@@ -1,8 +1,10 @@
 # GDD: Avenida do Assalto (Heist Avenue)
 
-**Versão:** 1.0 (primeiro teste) · **Data:** 15/12/2026 · **Plataforma:** Roblox (PC e celular) · **Produção:** em código (builder Python gera o `.rbxlx`, scripts em Luau), como o Zona Zero.
+**Versão:** 1.1 (primeiro teste) · **Data:** 15/12/2026 · **Plataforma:** Roblox (PC e celular) · **Produção:** em código (builder Python gera o `.rbxlx`, scripts em Luau), como o Zona Zero.
 
 **Status:** o rascunho v0.1 foi aprovado em 15/12/2026, com o invasor levando **40% do cofre** (opção A). As outras três sugestões do rascunho também valem: nocaute de desenho animado, nome provisório e o tamanho do primeiro teste. Onde este documento detalha algo que o rascunho não dizia, o texto marca como **(decisão minha)**.
+
+**Novo na 1.1:** a seção 13 (visual: arte, interface, efeitos e cutscenes), tirada de uma pesquisa no vidIQ sobre o que viraliza ensinando a deixar jogo do Roblox bonito. Ela traz o uso do Higgsfield, do VFX Studio, do Blender e do Figma já no primeiro teste. Também fecha três brechas que uma revisão do documento achou: ninguém fica preso no terreno (5.2), o dono não escapa de uma invasão recolhendo o cofre ou saindo do jogo (6.2 e 6.3), e quem carrega malote pode ser acertado na praça (4 e 10).
 
 Página do rascunho com as artes conceituais: https://claude.ai/artifact/1P5qkxCVH15pNxWAgQV36A
 
@@ -28,13 +30,13 @@ Página do rascunho com as artes conceituais: https://claude.ai/artifact/1P5qkxC
 
 **Objetivos do primeiro teste**
 - Testar o ciclo inteiro com amigos num servidor publicado: assaltar, voltar, evoluir, invadir e defender.
-- Medir as metas da seção 13.
+- Medir as metas da seção 14.
 - Deixar todos os números num `Config` só, para ajustar sem mexer na lógica.
 
 **Não objetivos (ficam para depois do teste)**
 - Banco, Museu e Cofre do Vulcão, as armas 8 a 10, os pistões de Titânio e Quântico e o decodificador Lendário. Os números já ficam no `Config`, desligados.
 - Compras com Robux, placares, eventos, rebirth, veículos, vingança e defesas extras.
-- Modelos 3D do Blender: no teste tudo é montado com peças pelo código.
+- Depender de arte pronta: o teste roda inteiro com peças montadas pelo código. Os modelos do Blender, os efeitos do VFX Studio e as imagens do Higgsfield entram por cima à medida que ficam prontos (seção 13).
 - Objetos de valor expostos na casa (opção B da decisão 1).
 
 **Seria fracasso, mesmo funcionando**
@@ -63,7 +65,7 @@ Tudo é plano, num terreno de grama. A praça fica no centro, as bases em volta 
 
 | Parte | Medidas |
 |---|---|
-| **Praça** | Círculo de raio 45 studs no ponto (0, 0, 0). Tem o ponto de nascimento, o **Ferro-Velho** (balcão da loja), uma placa com o nome do jogo e um chafariz. É **zona segura**: ninguém bate em ninguém lá dentro. |
+| **Praça** | Círculo de raio 45 studs no ponto (0, 0, 0). Tem o ponto de nascimento, o **Ferro-Velho** (balcão da loja), uma placa com o nome do jogo e um chafariz. É **zona segura** para quem está sem malote. Quem carrega malote pode ser acertado ali também (seção 10). |
 | **Bases** | 7 terrenos de 60 × 70 studs, em meia-lua a 140 studs do centro da praça, no lado oposto à avenida (ângulos de 90° a 270°, de 30° em 30°). Cada um tem um caminho até a praça e a frente virada para ela. |
 | **Avenida** | Começa na borda da praça e vai pelo eixo +X por 1.600 studs. A pista tem 36 studs de largura. Cada uma das 8 zonas ocupa 200 studs de comprimento por 240 de largura, com o bioma dos dois lados da pista e o estabelecimento ao lado dela. |
 
@@ -103,7 +105,7 @@ O cercado rodeia o terreno e tem **um portão** na frente.
 | 4 | Muro com Arame (depois) | 1.500 | $1,5M |
 | 5 | Muro Elétrico (depois): empurra quem encosta | 4.000 | $15M |
 
-- O dono e quem está na mesma base passam pelo portão normalmente. Para os outros ele é sólido.
+- O dono passa pelo portão nos dois sentidos. Para os outros, o portão é sólido para **entrar**, mas quem já está dentro do terreno **sai** por ele a qualquer momento. O portão nunca prende ninguém **(decisão minha)**.
 - O portão perde vida com golpes de arma. O Pé de Cabra causa 3x de dano em portão.
 - Com a vida zerada, o portão abre por **30 s** e depois volta com a vida cheia.
 - Se ninguém bater por 10 s, ele recupera 5% da vida por segundo **(decisão minha)**.
@@ -171,6 +173,7 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 4. **Cofre.** O invasor segura E no cofre por **3 s** e sai com um **malote de 40%** do cofre naquele momento. O valor sai do cofre na hora.
    - Cada invasor pega um malote por abertura. Um segundo invasor pega 40% do que sobrou.
    - Cofre abaixo de $10 não dá malote **(decisão minha)**.
+   - Enquanto um decodificador está trabalhando ou a porta está aberta, o cofre fica **trancado pelo alarme**: nem o dono consegue recolher **(decisão minha)**. Sem isso, o dono esvaziaria o cofre antes do invasor e a invasão nunca daria nada.
 5. **Fuga.** Ver o malote (seção 8).
 6. **Depois.** Quando a porta fecha, os pistões voltam e o progresso zera. Se alguém levou malote nessa abertura, a vítima fica **3 min protegida**: nesse tempo o portão não toma dano e a porta não aceita decodificador.
 
@@ -178,6 +181,7 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 - **Escudo de novato:** ninguém invade a base de quem tem menos de **10 min de jogo somados**. Esse tempo fica salvo.
 - **Pós-roubo:** 3 min (passo 6).
 - **Fora do jogo:** a base de quem saiu some, e o cofre fica salvo.
+  - Exceção: se o dono sai com uma invasão em andamento (decodificador trabalhando ou porta aberta), conta como invasão bem-sucedida. Antes do save final, 40% do cofre sai e vai direto para a carteira dos invasores que estavam no terreno, dividido igualmente. Eles recebem o aviso "O dono fugiu!" **(decisão minha)**.
 - **Sem invasão em casa própria:** o dono não pode "roubar" o próprio cofre.
 
 ---
@@ -285,7 +289,8 @@ Na velocidade inicial (16), o jogador sem malote empata com os mais rápidos e p
 - **Nocaute:** com o fôlego zerado, o personagem fica parado e tonto com estrelinhas por **3 s**. Ele solta o malote, se tiver, e não pode ser acertado nesse tempo. Depois levanta com o fôlego cheio. Sem queda realista e sem sangue: violência **Leve**.
   - Se o jogador cair do mapa, volta para a própria base.
 - **Proteção ao levantar:** 2 s sem levar dano depois de levantar.
-- **Onde vale:** dá para bater em jogadores em qualquer lugar menos na **praça**. Ninguém bate de dentro da praça, e ninguém é acertado dentro dela.
+- **Onde vale:** dá para bater em jogadores em qualquer lugar. Na **praça**, só vale acertar quem **carrega malote**. Quem está sem malote não é acertado lá dentro **(decisão minha)**.
+  - Sem isso, o caminho de volta passaria pela zona segura, e o roubo de malote dependeria só do desenho do mapa. Quem carrega malote fica com contorno dourado (13.2), então todo mundo sabe quem é alvo.
 - **Dono em casa:** dentro do próprio terreno, o dono leva **metade do dano** de invasores **(decisão minha)**. A vantagem pequena de defender em casa incentiva voltar quando o alarme toca.
 - **Servidor decide tudo:**
   - Corpo a corpo: o cliente manda só "ataquei". O servidor confere o intervalo, procura alvos no alcance e num cone de 70° à frente, confere a linha de visão e aplica o dano.
@@ -314,18 +319,184 @@ No teste essas melhorias são **compradas** no painel da base. A esteira de trei
 - **Alarme:** faixa vermelha no topo com "Fulano está invadindo sua casa!" e uma seta no mundo apontando para a base.
 - **Placas no mundo:** em cada base (dono, cofre, segurança e proteção), em cada zona (nome, perigo de 1 a 5 estrelas e arma recomendada) e em cada caixa (tempo para reabrir, só para você).
 - **Avisos curtos** no meio da tela: "+$1.500", "Decodificador Raro!", "Malote perdido!", "Estabelecimento fechado: 0:42".
-- **Tutorial** em 5 passos, com seta e texto, salvo para não repetir:
+- **Tutorial** em 5 passos, cada um com no máximo 4 palavras e uma seta 3D até o alvo (13.3), salvo para não repetir:
   1. Vá até a Pastelaria.
   2. Segure E no caixa.
-  3. Leve o malote para casa.
-  4. Abra o painel Base e melhore a farm.
-  5. Compre um Pistão de Ferro no Ferro-Velho.
+  3. Leve para casa!
+  4. Melhore a farm. (A seta aponta o botão Base.)
+  5. Compre o Chinelo. (A seta aponta o Ferro-Velho, com o progresso "$320 / $500".)
+  - O último passo era "compre um Pistão de Ferro" ($3K). Mudou para o Chinelo ($500), que abre a próxima zona: na pesquisa, os jogadores saíam logo depois do tutorial quando não tinham dinheiro para a próxima compra **(decisão minha)**.
+  - Um minuto antes do escudo de novato acabar, um aviso sugere comprar um pistão.
 - **Celular:** botões grandes para atacar e para o prompt. Os painéis cabem em tela de celular deitado.
 - **Idiomas:** português e inglês, escolhidos pelo idioma do jogador, como no Zona Zero. O servidor manda chaves de texto, não frases.
+- **Visual da interface:** regras e reaproveitamento na seção 13.3. As telas desenhadas ficam no Figma (13.7).
 
 ---
 
-## 13. O primeiro teste
+## 13. Visual: arte, interface, efeitos e cutscenes
+
+Esta seção vem de uma pesquisa no vidIQ feita em 15/12/2026. Foram vídeos que viralizaram no YouTube, no TikTok e no Instagram ensinando a deixar jogo do Roblox bonito (lista no fim). A ideia geral:
+- O jogo é **estilizado e colorido, de desenho animado**, como as artes do rascunho.
+- Tudo precisa dar para ler na tela do celular.
+- O jogo **funciona inteiro com peças montadas pelo código**. Os modelos do Blender, os efeitos do VFX Studio e as imagens do Higgsfield entram **por cima, pelo nome**, à medida que ficam prontos. Sem eles nada quebra.
+
+### 13.1 Direção de arte
+- **Estilo:** low poly de desenho animado, com cores saturadas, cantos chanfrados e contorno preto nos personagens.
+- **Paleta por zona** (a mesma do mapa da seção 4):
+
+| Zona | Cores | Luz da zona |
+|---|---|---|
+| 1 Bairro | verde-grama, creme, telhado vermelho | dia neutro |
+| 2 Praia | areia, turquesa, branco | mais quente e mais saturada |
+| 3 Deserto | laranja, terracota, verde-cacto | quente, com mais névoa |
+| 4 Cidade Neon | asfalto quase preto, roxo, ciano, rosa | anoitecer, brilho forte no neon |
+| 5 Bairro Nobre | verde-escuro, branco, dourado | fim de tarde dourado, com raios de sol |
+
+- **Variação:** o gerador varia o tom de cada peça em até ±6% de brilho, com uma semente fixa. Assim a grama, as paredes e o chão não ficam com cor de chapa.
+- **Sem cintilação (z-fighting):** nenhuma face pode coincidir com outra. O gerador afasta 0,05 stud as peças encostadas, e um teste confere isso.
+- **Materiais:** SmoothPlastic na maior parte, Neon só onde é para brilhar, e Grass, Sand e Concrete no chão de cada zona.
+- **Céu:** nuvens do próprio Roblox (`Clouds` no Terrain, cobertura 0,5). Um céu da Toolbox só entra se não tiver script **(decisão minha)**.
+
+### 13.2 Iluminação
+Valores de partida. O dono ajusta no Studio, e o número final vai para o gerador.
+
+| Objeto | Valores | Por quê (pesquisa) |
+|---|---|---|
+| `Lighting` | Technology Future (ou LightingStyle Realistic, se o Studio tiver), Brightness 3, ClockTime 14,5, Ambient (110, 120, 145), OutdoorAmbient (150, 160, 190), ShadowSoftness 0,5 | Luz "realista" dá sombra boa; o Ambient azulado define o tom da sombra. |
+| `Atmosphere` | Density 0,32, Offset 0, Glare 0,3 (cor clara), Haze 1 (Decay mais escuro) | Densidade entre 0,3 e 0,4, offset 0, pouco brilho claro e um pouco de névoa escura: profundidade sem cara de neblina. |
+| `BloomEffect` | Intensity 0,8, Size 40, Threshold 1,6 | O que brilha (neon, dinheiro, raridade) se destaca. |
+| `SunRaysEffect` | Intensity 0,05, Spread 0,6 | Um pouco, mais forte no fim de tarde. |
+| `ColorCorrectionEffect` | Contrast 0,2, Saturation 0,25, Brightness 0,02, TintColor (248, 244, 255) | Segundo os vídeos, é o ajuste que mais muda o visual. O contraste deixa a imagem "limpa", e o tom fica levemente lilás. Os vídeos usam até 0,5, mas para um público infantil começamos mais leve. |
+
+- **Luz por zona:** quando o jogador muda de zona, a tela dele faz uma transição de 1,5 s no tom, na hora do dia e no bloom (tabela da 13.1). É o mesmo esquema do `applyWorldSky` do Steal a Critter. Fica só na tela do jogador.
+- **Contorno (Highlight)** nos personagens, com contorno preto e preenchimento transparente, escondido atrás de paredes (DepthMode Occluded). É o visual "de desenho" dos vídeos e serve também para o jogo:
+  - quem carrega malote fica com contorno **dourado**, e todo mundo vê quem está levando dinheiro;
+  - segurança perseguindo fica com contorno **vermelho**.
+  - O Roblox desenha no máximo 31 Highlights ao mesmo tempo. A tela de cada jogador usa até 24: os 7 jogadores mais os seguranças mais perto **(decisão minha)**.
+
+### 13.3 Interface
+**Base reaproveitada do Steal a Critter:**
+- o `UIKit`, com fonte Fredoka One, `create`, `label`, botão que cresce e afunda, `popIn`, `pulse`, `shake` e `confirm`;
+- o `Juice`, com tremida de tela, confete e dinheiro saltando;
+- a escala automática para celular (`UIScale`) e o recuo para a barra nova do Roblox (58 px).
+
+A paleta muda para a do Avenida: painel azul-marinho escuro, dinheiro dourado, alarme vermelho e segurança ciano. Os valores exatos ficam no arquivo do Figma (13.7).
+
+**Regras tiradas da pesquisa:**
+1. **Ícone de verdade, nunca emoji nem formas coladas.**
+   - Ícones de interface (moeda, cadeado, escudo, casa, cerca, engrenagem, seta, X) são desenhados em vetor no Figma.
+   - Itens ilustrados (armas, decodificadores, pistões, Peças, malote, estabelecimentos) vêm do Higgsfield.
+   - Enquanto um ícone não tem ID no Roblox, o código mostra um rótulo curto em texto no lugar.
+2. **Contorno de texto sem falha:** `UIStroke` com `LineJoinMode` Miter. No modo Round, o contorno grosso sobrepõe as letras. Corrigir no `textStroke` do UIKit.
+3. **Barras com canto arredondado dentro de `CanvasGroup`.** Sem isso, a barra quebra quando fica curta. Vale para quatro barras: fôlego, segurar E, decodificador e cofre (o CanvasGroup gasta memória, por isso só nessas).
+4. **Painéis com `UIAspectRatioConstraint`** além do `UIScale`, para não esticar no iPad.
+   - As abas do Ferro-Velho usam `UIPageLayout`, que já desliza animado.
+   - As listas usam `ScrollingFrame.AutomaticCanvasSize = Y`.
+5. **Placas no mundo só aparecem de perto:** `MaxDistance` de 60 a 90 studs.
+   - A exceção é o **nome do dono**, em letras grandes bem acima da base, visível de longe (até 300 studs).
+   - Nos vídeos, placas gigantes sempre visíveis foram a primeira reclamação.
+6. **Tutorial com no máximo 4 palavras por passo e uma seta 3D** (Beam) do jogador até o alvo. Nada de telas de texto: criança pula sem ler. Os passos novos estão na seção 12.
+7. **Toda ação tem reação:** som, efeito e uma tremida pequena.
+   - Vale para golpe, nocaute, entrega, compra, subir de nível, alarme, cada ponto do decodificador e a porta abrindo.
+   - Um jogo sem reação parece "chapado", e esse é o erro nº 1 da lista de polimento.
+8. **Tela de título:** ao entrar, a câmera voa pela avenida atrás do logo "Avenida do Assalto" e de um botão JOGAR. Um toque e o jogador está jogando.
+
+### 13.4 Efeitos (VFX) e animações
+- **VFX Studio** é um plugin do Roblox Studio e roda no computador do dono.
+  - Os efeitos feitos nele ficam como modelos em `ReplicatedStorage/VFX/<Nome>`, com `ParticleEmitter`, `Beam` e `Attachment`.
+  - Cada emissor recebe o atributo `EmitCount`.
+  - O código toca qualquer efeito com uma função só: clona, chama `:Emit(EmitCount)` e apaga depois. É o padrão ensinado nos vídeos de VFX.
+- **Se o efeito ainda não existe,** o código usa uma versão simples montada nele mesmo, como faz o `WorldFX` do Steal a Critter.
+- **Quem toca:** o servidor só manda "toque X em Y" pelo remote `Effect`. Cada tela toca sozinha, o que é mais leve que partículas no servidor.
+- **Gráficos baixos** (já existe nos SETTINGS do Steal a Critter) corta partículas e luzes.
+- **Efeitos do primeiro teste:**
+
+| Efeito | Onde |
+|---|---|
+| Impacto do golpe (um por tipo de arma) e rastro do tiro (Beam + clarão na ponta) | combate |
+| Estrelinhas girando | nocaute |
+| Chuva de notas e brilho | entrega do malote, compra, subir de nível |
+| Luz giratória vermelha e sirene | base com alarme, estabelecimento assaltado |
+| Faíscas + anel de progresso | decodificador trabalhando |
+| Vapor + faíscas | pistões recuando, porta abrindo |
+| Brilho dourado nas costas | malote |
+| Feixe vermelho e cone de visão | laser da Joalheria, câmeras |
+
+- **Animações:** pegar o caixa, carregar o malote, um golpe por tipo de arma e o tonto.
+  - São feitas no Moon Animator 2 (plugin do Studio) ou no Blender, com rig R15.
+  - Um marcador de animação "hit" sincroniza o som e o efeito com o quadro do golpe.
+  - **Atenção:** animação só toca se for publicada pela mesma conta ou grupo dono do jogo. É tarefa do dono, e os IDs vão para o `Config`.
+  - Sem os IDs, o código usa as animações padrão do Roblox mais um balanço da arma feito por tween.
+
+### 13.5 Cutscenes
+As cutscenes são feitas com a câmera do Roblox: câmera em modo Scriptable, um caminho de pontos animado com TweenService, faixas pretas em cima e embaixo e um botão Pular. Ficam no código, sem vídeo. Reaproveita a câmera de suspense do ovo chocando do Steal a Critter.
+
+| Cutscene | Quando | Duração |
+|---|---|---|
+| **Abertura:** voo da praça até a zona 5, volta e pousa na base do jogador | primeira vez que entra (depois, só o voo curto atrás do título) | 8 a 10 s |
+| **Primeiro malote entregue:** a câmera gira em volta da casa enquanto o dinheiro cai | só no tutorial | 2 s |
+| **Estabelecimento novo destravado:** a câmera mostra o lugar na avenida | ao comprar a arma que destrava, no Ferro-Velho (praça segura) | 2 s |
+
+**Nenhuma cutscene tira o controle no meio de uma briga.** Porta abrindo e alarme usam só um "soco" de FOV e tremida **(decisão minha)**.
+
+### 13.6 Modelos 3D (Blender)
+- **O Blender roda aqui, na sessão da Claude,** como módulo Python (`bpy` 5.x, sem janela). Os modelos são feitos **por script**, no mesmo espírito do resto do jogo.
+  - Cada script gera um modelo low poly, exporta em FBX e renderiza uma prévia em PNG para conferir.
+  - Tudo fica em `avenida/art/blender/`: os scripts e as exportações.
+- **Prioridade no primeiro teste:**
+  1. armas 1 a 7 (trocam as peças do `WeaponBuilder`);
+  2. malote, os 3 decodificadores, os 3 pistões (visíveis na porta), o cofre e a caixa registradora;
+  3. as fachadas dos 5 estabelecimentos e as casas dos níveis 1 a 4.
+- **Limites:**
+  - até 1.500 triângulos por arma, 3.000 por objeto e 8.000 por fachada;
+  - sem textura: cada cor vira uma MeshPart com `Color`, que combina com o estilo de desenho;
+  - origem e escala em studs iguais às peças que o modelo substitui.
+- **Como entram no jogo:**
+  - O dono importa no Studio (3D Importer) para `ReplicatedStorage/Models3D` com o nome exato, e o código troca as peças pelo modelo, como no Zona Zero.
+  - Com uma chave da Open Cloud, a Claude também consegue enviar sozinha.
+- **Higgsfield 3D** (imagem para modelo) fica de reserva para algum objeto difícil de modelar por script.
+
+### 13.7 Figma
+- **Um arquivo "Avenida do Assalto: UI"** no time do dono no Figma, com:
+  - **guia de estilo:** paleta como variáveis, Fredoka One, tamanhos de texto, cantos, contornos e espaçamentos;
+  - **ícones de interface** em vetor;
+  - **telas:** HUD no PC e no celular, painel da Base, Ferro-Velho com as 3 abas, alarme, tutorial, tela de título e as placas da base e da zona.
+- **O Figma é a referência,** e o código reproduz as telas com o `UIKit` usando os mesmos números.
+- **Os ícones saem do Figma em PNG** de 256 × 256 com fundo transparente.
+- **A thumbnail do jogo** é uma cena renderizada no Blender com o título montado no Figma, o caminho mais usado nos vídeos. O Higgsfield fica como alternativa ilustrada.
+
+### 13.8 Higgsfield
+- **Ícones dos itens:** 7 armas, 3 decodificadores, 3 pistões, Peças, malote e 5 estabelecimentos.
+  - Todos usam o mesmo prompt de estilo, com fundo removido.
+  - São cerca de 25 imagens, uns **25 a 40 créditos**.
+- **Ícone do jogo** (512 × 512) e **3 thumbnails** (1920 × 1080) para a página do Roblox.
+- **As 5 artes do rascunho** servem de referência para os modelos do Blender.
+- O **trailer** fica para depois do teste.
+
+### 13.9 O que a pesquisa manda evitar
+- Brilho falso feito com retângulo branco. Brilho é partícula ou Beam.
+- Emoji como ícone e ícone montado com formas básicas.
+- Tutorial com parágrafos.
+- Placa gigante sempre visível.
+- Modelo grátis da Toolbox **com script** dentro, que é a porta de entrada de backdoor. Da Toolbox só entram efeitos e céus sem script, conferidos.
+- Peças sobrepostas cintilando.
+
+### 13.10 Fontes da pesquisa (vidIQ, 15/12/2026)
+| Vídeo | Visualizações | O que aproveitamos |
+|---|---|---|
+| Develuper, "Make Your Roblox Game Look 10x Better With Lighting" (YouTube, 2026) | 297 mil | Valores de Atmosphere, Bloom, SunRays e ColorCorrection, Highlight, variação de textura e cor |
+| KH Studios, "How To Make Your Roblox Lighting 100X Better!" (TikTok, 2026) | 1,1 milhão | Valores de Lighting, ColorCorrection e Highlight |
+| soysaucedev, "Polish Your Game DONT BE LAZY" (TikTok e Instagram, 2026) | 101 mil | As 5 falhas de polimento: z-fighting, ícones falsos, brilho falso, tutorial em texto, ação sem reação |
+| Develuper, "How to ACTUALLY Use VFX in Roblox" (YouTube, 2026) | 279 mil | Tipos de efeito, propriedades de partícula, `:Emit`, eventos de animação, plugin VFX Studio |
+| Hazaze, "How to SYNC VFX with your Animations in Moon Animator" (YouTube, 2024) | 351 mil | Atributo `EmitCount` e marcador de animação |
+| Stewiepfing, "Essential UI Tips & Tricks" (YouTube, 2024) | 326 mil | UIStroke, CanvasGroup, UIAspectRatioConstraint, UIPageLayout e tamanho de lista |
+| LanceyPoo, "I Tried Making a Viral Roblox Game With AI" (YouTube, 2026) | 615 mil | Placas que aparecem de perto, nome do dono no alto, ícones gerados no mesmo estilo e jogadores saindo depois do tutorial |
+| tef, "Building a Viral Roblox Game with AI" (YouTube, 2026) | 484 mil | Tela de título com o mapa no fundo e visual quente |
+| devfenzo e rblxdisconxt (TikTok, 2026) | 53 mil e 111 mil | Thumbnail com Blender e Figma |
+
+---
+
+## 14. O primeiro teste
 
 **Entra:** tudo marcado "sim" ou "no teste" acima.
 - 7 bases, praça e avenida com as zonas 1 a 5 funcionando.
@@ -349,7 +520,7 @@ No fim do teste, perguntar aos testadores o que acharam injusto.
 
 ---
 
-## 14. Abordagens consideradas
+## 15. Abordagens consideradas
 
 | Abordagem | Prós | Contras |
 |---|---|---|
@@ -361,7 +532,7 @@ O dono aprovou a abordagem A junto com o rascunho, na seção "Como vamos produz
 
 ---
 
-## 15. Produção (o que já está decidido)
+## 16. Produção (o que já está decidido)
 
 - **Pasta:** `avenida/`, com `builder/build.py`, `src/` no estilo Rojo, `place/AvenidaDoAssalto.rbxlx`, `tests/` e `LEIA-ME.md`.
 - **Gerador:** usa `tools/rbxlx.py`. O dono abre o `.rbxlx` no Studio e publica.
@@ -380,9 +551,9 @@ O dono aprovou a abordagem A junto com o rascunho, na seção "Como vamos produz
   - a IA de bots como ponto de partida dos seguranças (`Bots`);
   - a pasta `Models3D` que troca peças por modelo 3D pelo nome.
 - **Testes:** as fórmulas e regras puras (economia, decodificação, sorteio de itens, estrelas) ficam em módulos sem serviços do Roblox e são testadas com o Lune, como no Bate a Meta.
-- **Higgsfield:** as 5 artes conceituais do rascunho, depois o ícone, as thumbnails e o trailer.
-- **Blender:** casas por nível, os estabelecimentos e as armas, depois do teste. O Blender não está instalado na sessão da Claude: ou o dono modela, ou a Claude escreve scripts `bpy` para o dono rodar.
-- **VFX Studio:** efeitos de alarme, pistão recuando, chuva de notas na entrega e estrelinhas do nocaute, depois do teste.
+- **Reaproveitar do Steal a Critter, na tela do jogador:** `UIKit`, `Juice`, a escala para celular, o "gráficos baixos", a luz por mundo (`applyWorldSky`), a câmera de suspense e os efeitos base do `WorldFX` (seção 13).
+- **Higgsfield, VFX Studio, Blender e Figma:** já no primeiro teste, como diz a seção 13. O jogo funciona sem eles, e cada um deixa o jogo mais bonito quando fica pronto.
+- **Envio de arte para o Roblox:** ícones, modelos e animações precisam de ID do Roblox. Ou o dono importa no Studio, ou a Claude envia sozinha com uma chave da Open Cloud do dono (a decidir).
 - **Configuração no Creator Hub** (o dono faz):
   - tamanho do servidor 7;
   - *Enable Studio Access to API Services* ligado para testar o save no Studio;
@@ -390,7 +561,7 @@ O dono aprovou a abordagem A junto com o rascunho, na seção "Como vamos produz
 
 ---
 
-## 16. Fica a critério de quem construir
+## 17. Fica a critério de quem construir
 
 - Formas exatas e cores das casas, dos cercados, dos estabelecimentos e dos biomas, dentro das medidas da seção 4.
 - Rotas de patrulha dos seguranças e posições das câmeras e dos lasers.
@@ -400,11 +571,11 @@ O dono aprovou a abordagem A junto com o rascunho, na seção "Como vamos produz
 
 ---
 
-## 17. Depois do teste
+## 18. Depois do teste
 
 - Zonas 6 a 8, armas 8 a 10, Titânio, Quântico e Lendário. Casa 5 e 6, cercado 4 e 5, farm até 20.
 - Objetos de valor expostos na casa (opção B).
 - Veículos na avenida, defesas extras (câmera, cão de guarda, cola), vingança e polícia em eventos.
 - Robux: passes e produtos (por exemplo "Trancar Tudo" por 10 min), a decidir com os números do teste.
 - Placar semanal, eventos de fim de semana, Luva de Ouro e rebirth.
-- Modelos 3D do Blender e efeitos do VFX Studio.
+- Modelos das casas 5 e 6 e das zonas 6 a 8, efeitos novos e o trailer no Higgsfield.
