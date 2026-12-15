@@ -223,7 +223,7 @@ Config.Weapons = {
 	EscopetaEspuma = { Index = 9, Kind = "Ranged", Damage = 70, Range = 20, Cooldown = 1.2, Price = 10000000, Knockback = 30, Enabled = false },
 	BazucaGrana = { Index = 10, Kind = "Ranged", Damage = 140, Range = 120, Cooldown = 3.0, Price = 40000000, Radius = 12, Blueprint = true, Enabled = false },
 }
-Config.Stars = { MaxTest = 3, Max = 5, DamagePerStar = 0.15, PunchPrice = 200 }
+Config.Stars = { MaxTest = 3, Max = 5, DamagePerStar = 0.15, PunchPrice = 200, MoneyPct = 0.2, PartsPerStar = 2 }
 
 ---------------------------------------------------------------------
 -- COMBATE (GDD 10) E PERSONAGEM (GDD 11)

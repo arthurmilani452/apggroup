@@ -31,5 +31,6 @@ return function(t)
 	t.eq(#C.Zones, 8, "8 zonas")
 	t.eq(C.Map.PlotRadius, 160)
 	t.eq(C.Stars.MaxTest, 3)
+	t.eq(C.Stars.MoneyPct, 0.2); t.eq(C.Stars.PartsPerStar, 2)
 	t.eq(C.Decoders.Comum.Points, 1); t.eq(C.Pistons.Blindado.Points, 3)
 end

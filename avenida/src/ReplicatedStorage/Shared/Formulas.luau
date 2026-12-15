@@ -89,7 +89,7 @@ function Formulas.StarCost(weaponId: string, toStar: number): (number, number)
 	local w = Config.Weapons[weaponId]
 	local steps = toStar - 1
 	local price = if w.Price > 0 then w.Price else Config.Stars.PunchPrice
-	return round(price * 0.2 * steps), 2 * steps * w.Index
+	return round(price * Config.Stars.MoneyPct * steps), Config.Stars.PartsPerStar * steps * w.Index
 end
 
 function Formulas.WeaponDamage(weaponId: string, star: number): number
