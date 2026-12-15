@@ -91,7 +91,7 @@ Atributos de instância usados pela tela: no personagem `Stamina`, `MaxStamina`,
 
 ---
 
-### Tarefa 1: Esqueleto, ferramentas e o primeiro `.rbxlx`
+### Task 1: Esqueleto, ferramentas e o primeiro `.rbxlx`
 
 **Files:**
 - Create: `avenida/builder/common.py`, `avenida/builder/build.py`, `avenida/tests/run.luau`, `avenida/tests/strings_spec.luau`, `avenida/tests/test_builder.py`
@@ -160,7 +160,7 @@ Expected: `1 ok, 0 falharam`, pytest verde, selene sem erros, `wrote avenida/pla
 
 ---
 
-### Tarefa 2: `Config` completo e `Formulas`
+### Task 2: `Config` completo e `Formulas`
 
 **Files:**
 - Modify: `Shared/Config.luau`
@@ -214,7 +214,7 @@ t.eq(F.OfflineVault(100, 2, 600, 1000, 1100), 300)
 
 ---
 
-### Tarefa 3: Sorteio de itens (`Drops`)
+### Task 3: Sorteio de itens (`Drops`)
 
 **Files:** Create `Shared/Drops.luau`, `tests/drops_spec.luau`
 
@@ -238,7 +238,7 @@ t.eq(seen, 0, "Planta de arma que já tem")
 
 ---
 
-### Tarefa 4: Regras da invasão (`InvasionRules`)
+### Task 4: Regras da invasão (`InvasionRules`)
 
 **Files:** Create `Shared/InvasionRules.luau`, `tests/invasion_spec.luau`
 
@@ -274,7 +274,7 @@ t.eq(select(2, IR.CanStart(s, 3, 31, false, false)), "PROTECTED")   -- 3 min dep
 
 ---
 
-### Tarefa 5: Regras do malote, do combate e das compras
+### Task 5: Regras do malote, do combate e das compras
 
 **Files:** Create `Shared/CarryRules.luau`, `Shared/CombatRules.luau`, `Shared/PurchaseRules.luau`, `tests/carry_spec.luau`, `tests/combat_spec.luau`, `tests/purchase_spec.luau`
 
@@ -308,7 +308,7 @@ p.Wallet = 10; for _ = 1, 5 do PR.Apply(p, "Speed") end; t.eq(p.Speed, 0); t.che
 
 ---
 
-### Tarefa 6: O mapa no gerador
+### Task 6: O mapa no gerador
 
 **Files:** Create `avenida/builder/world.py`, `avenida/builder/shops.py`; Modify `build.py`, `tests/test_builder.py`
 
@@ -335,7 +335,7 @@ p.Wallet = 10; for _ = 1, 5 do PR.Apply(p, "Speed") end; t.eq(p.Speed, 0); t.che
 
 ---
 
-### Tarefa 7: Servidor base e terrenos (`Plots`)
+### Task 7: Servidor base e terrenos (`Plots`)
 
 **Files:** Create `Game/Plots.luau`; Modify `Main.server.luau`
 
@@ -355,7 +355,7 @@ p.Wallet = 10; for _ = 1, 5 do PR.Apply(p, "Speed") end; t.eq(p.Speed, 0); t.che
 
 ---
 
-### Tarefa 8: Economia (`Economy`)
+### Task 8: Economia (`Economy`)
 
 **Files:** Create `Game/Economy.luau`
 
@@ -375,7 +375,7 @@ p.Wallet = 10; for _ = 1, 5 do PR.Apply(p, "Speed") end; t.eq(p.Speed, 0); t.che
 
 ---
 
-### Tarefa 9: Malote (`Carry`)
+### Task 9: Malote (`Carry`)
 
 **Files:** Create `Game/Carry.luau`
 
@@ -395,7 +395,7 @@ p.Wallet = 10; for _ = 1, 5 do PR.Apply(p, "Speed") end; t.eq(p.Speed, 0); t.che
 
 ---
 
-### Tarefa 10: Assaltos (`Shops`) e HUD mínimo jogável
+### Task 10: Assaltos (`Shops`) e HUD mínimo jogável
 
 **Files:** Create `Game/Shops.luau`, `StarterPlayerScripts/UIKit.luau`, `Juice.luau`, `Hud.luau`, `ClientMain.client.luau`
 
@@ -413,7 +413,7 @@ p.Wallet = 10; for _ = 1, 5 do PR.Apply(p, "Speed") end; t.eq(p.Speed, 0); t.che
 
 ---
 
-### Tarefa 11: Combate, fôlego e armas
+### Task 11: Combate, fôlego e armas
 
 **Files:** Create `Game/Combat.luau`; Copy and adapt `Shared/WeaponBuilder.luau` (Zona Zero)
 
@@ -434,7 +434,7 @@ p.Wallet = 10; for _ = 1, 5 do PR.Apply(p, "Speed") end; t.eq(p.Speed, 0); t.che
 
 ---
 
-### Tarefa 12: Seguranças, câmeras e lasers (`Guards`)
+### Task 12: Seguranças, câmeras e lasers (`Guards`)
 
 **Files:** Create `Game/Guards.luau`
 
@@ -448,7 +448,7 @@ p.Wallet = 10; for _ = 1, 5 do PR.Apply(p, "Speed") end; t.eq(p.Speed, 0); t.che
 
 ---
 
-### Tarefa 13: Invasão (`Invasion`)
+### Task 13: Invasão (`Invasion`)
 
 **Files:** Create `Game/Invasion.luau`
 
@@ -466,7 +466,7 @@ p.Wallet = 10; for _ = 1, 5 do PR.Apply(p, "Speed") end; t.eq(p.Speed, 0); t.che
 
 ---
 
-### Tarefa 14: Painel da Base e Ferro-Velho
+### Task 14: Painel da Base e Ferro-Velho
 
 **Files:** Create `StarterPlayerScripts/BasePanel.luau`, `StarterPlayerScripts/JunkShop.luau`
 
@@ -479,7 +479,7 @@ p.Wallet = 10; for _ = 1, 5 do PR.Apply(p, "Speed") end; t.eq(p.Speed, 0); t.che
 
 ---
 
-### Tarefa 15: Mundo na tela: placas, contornos, luz por zona e efeitos
+### Task 15: Mundo na tela: placas, contornos, luz por zona e efeitos
 
 **Files:** Create `WorldSigns.luau`, `Highlights.luau`, `ZoneLight.luau`, `FX.luau`, `Alarm.luau`
 
@@ -495,7 +495,7 @@ p.Wallet = 10; for _ = 1, 5 do PR.Apply(p, "Speed") end; t.eq(p.Speed, 0); t.che
 
 ---
 
-### Tarefa 16: Tela de título, cutscenes e tutorial
+### Task 16: Tela de título, cutscenes e tutorial
 
 **Files:** Create `Cutscenes.luau`, `TutorialUI.luau`, `Game/Tutorial.luau`
 
@@ -509,7 +509,7 @@ p.Wallet = 10; for _ = 1, 5 do PR.Apply(p, "Speed") end; t.eq(p.Speed, 0); t.che
 
 ---
 
-### Tarefa 17: Analytics
+### Task 17: Analytics
 
 **Files:** Create `Game/Analytics.luau`
 
@@ -520,7 +520,7 @@ p.Wallet = 10; for _ = 1, 5 do PR.Apply(p, "Speed") end; t.eq(p.Speed, 0); t.che
 
 ---
 
-### Tarefa 18: LEIA-ME e lista de teste no Studio
+### Task 18: LEIA-ME e lista de teste no Studio
 
 **Files:** Create `avenida/LEIA-ME.md`
 
@@ -541,7 +541,7 @@ p.Wallet = 10; for _ = 1, 5 do PR.Apply(p, "Speed") end; t.eq(p.Speed, 0); t.che
 
 ---
 
-### Tarefa 19: Arte no Roblox (Open Cloud) e modelos do Blender
+### Task 19: Arte no Roblox (Open Cloud) e modelos do Blender
 
 **Depende de:** o dono dizer se a chave é da conta dele (número do usuário) ou do grupo `869887016`.
 
