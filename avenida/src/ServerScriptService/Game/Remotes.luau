@@ -1,0 +1,35 @@
+-- Remotes: canais entre servidor e jogadores (todos criados aqui).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Remotes = {}
+
+local folder = Instance.new("Folder")
+folder.Name = "Remotes"
+
+local function make(className: string, name: string): any
+	local r = Instance.new(className)
+	r.Name = name
+	r.Parent = folder
+	return r
+end
+
+Remotes.State = make("RemoteEvent", "State") -- servidor -> jogador: (snapshot) estado completo do jogador
+Remotes.Buy = make("RemoteFunction", "Buy") -- jogador -> servidor: (kind, id?) -> (ok, reasonKey?)
+Remotes.Attack = make("RemoteEvent", "Attack") -- jogador -> servidor: (weaponId, aimPoint?)
+Remotes.Effect = make("UnreliableRemoteEvent", "Effect") -- servidor -> jogadores: (name, at, extra?) pode perder um, tanto faz
+Remotes.Event = make("RemoteEvent", "Event") -- servidor -> jogador: (kind, data) não pode se perder
+Remotes.Notify = make("RemoteEvent", "Notify") -- servidor -> jogador(es): (chave do texto, args, "info"|"good"|"bad")
+Remotes.Alarm = make("RemoteEvent", "Alarm") -- servidor -> dono: (active, invaderName?, plotIndex?)
+Remotes.TitleDone = make("RemoteEvent", "TitleDone") -- jogador -> servidor: () saiu da tela de título
+
+folder.Parent = ReplicatedStorage
+
+function Remotes.NotifyPlayer(player: Player, key: string, args: { [string]: any }?, kind: string?)
+	Remotes.Notify:FireClient(player, key, args or {}, kind or "info")
+end
+
+function Remotes.NotifyAll(key: string, args: { [string]: any }?, kind: string?)
+	Remotes.Notify:FireAllClients(key, args or {}, kind or "info")
+end
+
+return Remotes
