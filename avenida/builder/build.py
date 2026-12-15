@@ -5,28 +5,21 @@ serviços, iluminação (GDD 13.2), o mapa e todos os scripts de avenida/src.
 
     python3 avenida/builder/build.py
 """
-import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from common import CYL, ROOT, part  # noqa: E402
-from rbxlx import CF, Color, Inst, Int, Token, scripts_from_dir, write_place  # noqa: E402
+import common  # noqa: E402
+import world  # noqa: E402
+from common import ROOT  # noqa: E402
+from rbxlx import Color, Inst, Token, scripts_from_dir, write_place  # noqa: E402
 
 OUT = os.path.join(ROOT, "place", "AvenidaDoAssalto.rbxlx")
 
 
-def build_plaza():
-    """Praça provisória: um disco de raio 45 (as próximas tarefas trocam por praça, terrenos e avenida)."""
-    plaza = Inst("Model", "Plaza")
-    # cilindro deitado: o eixo do cilindro é o X, então gira 90 graus em Z (tamanho = espessura, diâmetro, diâmetro)
-    plaza.add(part("Floor", (2, 90, 90), CF.angles(0, -1, 0, 0, 0, math.radians(90)), (150, 150, 158), "Concrete", shape=CYL))
-    plaza.add(part("SpawnLocation", (12, 1, 12), CF(0, 0.5, 0), (255, 200, 60), "Neon", cls="SpawnLocation", Neutral=True, Duration=Int(0)))
-    return plaza
-
-
 def build(out_path=None):
+    common.reset()
     src = os.path.join(ROOT, "src")
 
     def scripts(*parts):
@@ -51,7 +44,7 @@ def build(out_path=None):
     )
 
     terrain = Inst("Terrain", "Terrain", children=[Inst("Clouds", "Clouds", Cover=0.5)])
-    workspace = Inst("Workspace", "Workspace", StreamingEnabled=False, children=[build_plaza(), terrain])
+    workspace = Inst("Workspace", "Workspace", StreamingEnabled=False, children=[*world.build_world(), terrain])
 
     shared = Inst("Folder", "Shared", children=scripts("ReplicatedStorage", "Shared"))
     replicated = Inst("ReplicatedStorage", "ReplicatedStorage", children=[shared, Inst("Folder", "Models3D"), Inst("Folder", "VFX")])
