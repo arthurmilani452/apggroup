@@ -1,0 +1,56 @@
+-- Regras do malote (GDD 8). Puro: sem serviços do Roblox; posições são tabelas com .X/.Y/.Z (ou Vector3).
+local Config = require(script.Parent.Config)
+
+local CarryRules = {}
+
+-- maior deslocamento aceito entre duas checagens
+function CarryRules.TeleportLimit(speed: number, dt: number): number
+	local c = Config.Carry
+	return (speed * c.TeleportSpeedMult + c.TeleportBase) * dt + c.TeleportExtra
+end
+
+-- track = { Strikes, LastPos, LastT }. Duas passadas seguidas acima do limite = "drop".
+function CarryRules.Check(track, pos, t: number, speed: number): string
+	local last, lastT = track.LastPos, track.LastT
+	track.LastPos, track.LastT = pos, t
+	if last == nil or lastT == nil then
+		return "ok"
+	end
+	local dx, dy, dz = pos.X - last.X, pos.Y - last.Y, pos.Z - last.Z
+	local dist = math.sqrt(dx * dx + dy * dy + dz * dz)
+	if dist > CarryRules.TeleportLimit(speed, t - lastT) then
+		track.Strikes += 1
+		if track.Strikes >= Config.Carry.TeleportStrikes then
+			track.Strikes = 0
+			return "drop"
+		end
+	else
+		track.Strikes = 0
+	end
+	return "ok"
+end
+
+-- tempo mínimo possível para percorrer a distância carregando (com folga para lag)
+function CarryRules.MinDeliveryTime(distance: number, carrySpeed: number): number
+	return distance / (carrySpeed * Config.Carry.DeliverySlack)
+end
+
+function CarryRules.OnPickup(m, pickerId): string
+	if m.Kind == "invasion" and m.VictimId == pickerId then
+		return "return_to_vault"
+	end
+	return "carry"
+end
+
+function CarryRules.OnExpire(m): string
+	if m.Kind == "invasion" then
+		return "return_to_vault"
+	end
+	return "vanish"
+end
+
+function CarryRules.Expired(pickedAt: number, now: number): boolean
+	return now - pickedAt >= Config.Carry.MaxCarry
+end
+
+return CarryRules

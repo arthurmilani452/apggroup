@@ -1,0 +1,46 @@
+return function(t)
+	local CR = t.require("ReplicatedStorage/Shared/CarryRules")
+	local Config = t.require("ReplicatedStorage/Shared/Config")
+
+	t.check(math.abs(CR.TeleportLimit(16, 0.15) - 17.3) < 1e-9, "limite em 16 e 0,15 s")
+
+	local function at(x)
+		return { X = x, Y = 0, Z = 0 }
+	end
+	local track = { Strikes = 0 }
+	t.eq(CR.Check(track, at(0), 0, 16), "ok", "primeira chamada só registra")
+	t.eq(CR.Check(track, at(2), 0.15, 16), "ok", "andando normal")
+	t.eq(CR.Check(track, at(42), 0.30, 16), "ok", "salto de 40 uma vez")
+	t.eq(track.Strikes, 1)
+	t.eq(CR.Check(track, at(82), 0.45, 16), "drop", "duas seguidas")
+	t.eq(track.Strikes, 0, "zera depois de soltar")
+
+	local t2 = { Strikes = 0 }
+	CR.Check(t2, at(0), 0, 16)
+	CR.Check(t2, at(40), 0.15, 16)
+	t.eq(t2.Strikes, 1)
+	t.eq(CR.Check(t2, at(42), 0.30, 16), "ok")
+	t.eq(t2.Strikes, 0, "uma dentro zera as faltas")
+	t.eq(CR.Check(t2, at(82), 0.45, 16), "ok", "falta isolada de novo")
+
+	-- distância 3D
+	local t3 = { Strikes = 0 }
+	CR.Check(t3, { X = 0, Y = 0, Z = 0 }, 0, 16)
+	CR.Check(t3, { X = 0, Y = 40, Z = 0 }, 0.15, 16)
+	t.eq(t3.Strikes, 1, "salto vertical conta")
+
+	-- entrega
+	t.eq(CR.MinDeliveryTime(130, 10), 10, "130 / (10 * 1,3)")
+	t.eq(Config.Carry.DeliverySlack, 1.3)
+
+	-- pegar e expirar
+	local inv = { Kind = "invasion", VictimId = 7 }
+	t.eq(CR.OnPickup(inv, 7), "return_to_vault", "dono pega o malote da invasão")
+	t.eq(CR.OnPickup(inv, 8), "carry", "invasor pega")
+	t.eq(CR.OnPickup({ Kind = "shop" }, 7), "carry")
+	t.eq(CR.OnExpire(inv), "return_to_vault")
+	t.eq(CR.OnExpire({ Kind = "shop" }), "vanish", "assalto some")
+	t.check(not CR.Expired(0, 179.9))
+	t.check(CR.Expired(0, 180), "limite inclusivo")
+	t.check(CR.Expired(10, 500))
+end

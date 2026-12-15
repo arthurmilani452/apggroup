@@ -203,9 +203,11 @@ Config.Carry = {
 	PickHold = 0.5,
 	MaxCarry = 180, -- 3 min carregando e cai sozinho
 	CheckEvery = 0.15, -- anti-teleporte
-	TeleportBase = 30, -- salto > (vel * 2 + 30) * dt + 8 duas vezes seguidas = cai
+	TeleportSpeedMult = 2, -- salto > (vel * 2 + 30) * dt + 8 duas vezes seguidas = cai
+	TeleportBase = 30,
 	TeleportExtra = 8,
 	TeleportStrikes = 2,
+	DeliverySlack = 1.3, -- folga de 30% de lag no tempo mínimo de entrega
 }
 
 ---------------------------------------------------------------------
