@@ -457,10 +457,10 @@ As cutscenes são feitas com a câmera do Roblox: câmera em modo Scriptable, um
 - **Higgsfield 3D** (imagem para modelo) fica de reserva para algum objeto difícil de modelar por script.
 
 ### 13.7 Figma
-- **Um arquivo "Avenida do Assalto: UI"** no time do dono no Figma, com:
-  - **guia de estilo:** paleta como variáveis, Fredoka One, tamanhos de texto, cantos, contornos e espaçamentos;
-  - **ícones de interface** em vetor;
-  - **telas:** HUD no PC e no celular, painel da Base, Ferro-Velho com as 3 abas, alarme, tutorial, tela de título e as placas da base e da zona.
+- **O arquivo "Avenida do Assalto: UI"** já existe no Figma do dono: https://www.figma.com/design/lAWz0kgRJm4xeKzKJlf10L. Ele tem três páginas:
+  - **Estilo:** o guia de estilo. A paleta está em variáveis, com o nome do `UIKit` na descrição de cada uma. Também tem os 7 estilos de texto (Fredoka One e Nunito), cantos, contornos, espaçamentos, os 24 ícones e as regras da 13.3.
+  - **Componentes:** os 24 ícones em vetor, a peça de ícone em 8 cores, o botão em 6 estilos, a barra em 4 cores, o chip do HUD, a linha de melhoria, o card de arma e o cabeçalho de painel.
+  - **Telas:** título, HUD no PC, HUD no celular, painel da Base, Ferro-Velho (aba Armas desenhada; Pistões e Decodificadores usam o mesmo card), alarme com tutorial e assalto, e as placas da base, da zona e do caixa. O fundo das telas é a arte do rascunho.
 - **O Figma é a referência,** e o código reproduz as telas com o `UIKit` usando os mesmos números.
 - **Os ícones saem do Figma em PNG** de 256 × 256 com fundo transparente.
 - **A thumbnail do jogo** é uma cena renderizada no Blender com o título montado no Figma, o caminho mais usado nos vídeos. O Higgsfield fica como alternativa ilustrada.
