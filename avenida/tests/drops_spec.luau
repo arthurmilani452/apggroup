@@ -8,7 +8,7 @@ return function(t)
 	t.eq(out.Parts, 2, "Peças ×2 sempre")
 	t.check(out.Decoders ~= nil and out.Pistons ~= nil and out.Blueprints ~= nil, "as quatro chaves existem")
 
-	-- frequências com semente fixa
+	-- frequências com semente fixa (faixas de ~4-5 sigma; o teste é determinístico)
 	local N = 20000
 	local comum, planta, parts = 0, 0, 0
 	for _ = 1, N do
@@ -17,8 +17,8 @@ return function(t)
 		if o.Blueprints.PeDeCabra then planta += 1 end
 		parts += o.Parts
 	end
-	t.check(math.abs(comum / N - 0.25) <= 0.015, "Comum no Posto ≈ 25%")
-	t.check(math.abs(planta / N - 0.10) <= 0.015, "Planta do Pé de Cabra ≈ 10%")
+	t.check(math.abs(comum / N - 0.25) <= 0.008, "Comum no Posto ≈ 25%")
+	t.check(math.abs(planta / N - 0.10) <= 0.006, "Planta do Pé de Cabra ≈ 10%")
 	t.eq(parts, 2 * N, "Peças sempre caem")
 
 	-- quem já tem a arma ou a Planta nunca recebe a Planta
@@ -37,12 +37,12 @@ return function(t)
 		epico += Drops.Roll("Joalheria", r, none()).Decoders.Epico or 0
 	end
 	t.eq(anyParts, 0, "Pastelaria sem Peças")
-	t.check(math.abs(epico / N - 0.03) <= 0.015, "Joalheria Épico ≈ 3%")
+	t.check(math.abs(epico / N - 0.03) <= 0.004, "Joalheria Épico ≈ 3%")
 
 	-- pistão: Eletrônicos Aço ≈ 5%
 	local aco = 0
 	for _ = 1, N do aco += Drops.Roll("Eletronicos", r, none()).Pistons.Aco or 0 end
-	t.check(math.abs(aco / N - 0.05) <= 0.015, "Eletrônicos Aço ≈ 5%")
+	t.check(math.abs(aco / N - 0.05) <= 0.005, "Eletrônicos Aço ≈ 5%")
 
 	-- determinismo
 	local a = Drops.Roll("Joalheria", Rng.new(7), none())
