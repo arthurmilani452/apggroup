@@ -423,6 +423,20 @@ Config.UI = {
 	},
 	Attack = { W = 140, H = 76, RightInset = 28, BottomInset = 200 }, -- botão ATACAR no celular (acima do pulo)
 	Toast = { Duration = 2.5, Max = 4, Width = 440, Height = 44, Gap = 6, Fade = 0.4, Margin = 8 },
+	-- Painéis (Base e Ferro-Velho): tamanhos em pixels de referência (1280 x 720); no celular deitado o painel usa até MaxHeightFrac da altura
+	Panel = {
+		ScrimOpacity = 0.62, -- fundo escuro atrás do painel
+		MaxHeightFrac = 0.96,
+		Pad = 16,
+		Radius = 20,
+		HeaderH = 64,
+		CloseSize = 44,
+		ScrollBar = 6,
+		CheckEvery = 0.3, -- de quanto em quanto tempo confere se o jogador saiu do terreno / se afastou do balcão (s)
+		Base = { W = 680, H = 600, StatsH = 60, RowH = 84, RowGap = 8, IconSize = 56, ActionW = 160, ButtonH = 38 },
+		Shop = { W = 880, H = 620, TabH = 44, TabGap = 8, CardW = 264, CardH = 236, CardGap = 12, ChipW = 150, ChipH = 44, ButtonH = 54, IconSize = 64 },
+		TabTween = 0.25,
+	},
 }
 
 -- IDs de animação (do dono; vazio = usa as padrão do Roblox)

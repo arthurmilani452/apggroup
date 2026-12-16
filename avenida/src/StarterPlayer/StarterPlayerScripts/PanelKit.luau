@@ -1,0 +1,331 @@
+--[[
+	PanelKit (ModuleScript em StarterPlayer > StarterPlayerScripts)
+	Peças em comum dos painéis grandes (Base e Ferro-Velho), para os dois terem a mesma cara:
+	  • PanelKit.Init(playerGui, toast)  - cria o ScreenGui dos painéis e guarda a função de aviso do ClientMain
+	  • PanelKit.Shell(opts)             - fundo escuro (toque fecha) + painel azul-marinho + cabeçalho + botão X + Esc; só um painel por vez
+	  • PanelKit.Chip(...)               - "pílula" com ícone/legenda e valor
+	  • PanelKit.Style(botão, texto, "green"|"gray", texto) - cor e texto de um botão de compra
+	  • PanelKit.Buy(botão, tipo, id, snapshot) - confere igual ao servidor (PurchaseRules), chama Buy:InvokeServer sem duplicar
+	  • PanelKit.Inside(parte, posição)  - teste de caixa no espaço local da parte (igual ao do servidor)
+	O servidor decide tudo: aqui só pedimos e mostramos a resposta.
+]]
+
+local ContextActionService = game:GetService("ContextActionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Format = require(Shared:WaitForChild("Format"))
+local Locale = require(Shared:WaitForChild("Locale"))
+local PurchaseRules = require(Shared:WaitForChild("PurchaseRules"))
+
+local UI = require(script.Parent:WaitForChild("UIKit"))
+local Juice = require(script.Parent:WaitForChild("Juice"))
+
+local C = UI.Colors
+local P = Config.UI.Panel
+
+local PanelKit = {}
+
+local host: ScreenGui? = nil
+local toastFn: ((string, string?) -> ())? = nil
+local buyRemote: RemoteFunction? = nil
+local pending = false -- uma compra no ar por vez (sem compra dupla por clique duplo)
+local current: { Close: () -> () }? = nil
+
+function PanelKit.Init(playerGui: Instance, toast: (string, string?) -> ())
+	toastFn = toast
+	buyRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Buy") :: RemoteFunction
+	host = UI.create("ScreenGui", {
+		Name = "AvenidaPanels",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
+		DisplayOrder = 10,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		Parent = playerGui,
+	})
+end
+
+function PanelKit.Toast(key: string, kind: string?)
+	if toastFn then
+		toastFn(Locale.T(key), kind or "bad")
+	end
+end
+
+function PanelKit.Money(n: number): string
+	return "$" .. Format.Short(n)
+end
+
+function PanelKit.Full(n: number): string
+	return Format.Number(math.floor(n + 0.5), 0, if Locale.Language() == "pt" then "." else ",")
+end
+
+function PanelKit.CloseCurrent()
+	if current then
+		current.Close()
+	end
+end
+
+function PanelKit.RootPart(): BasePart?
+	local character = Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return root
+	end
+	return nil
+end
+
+function PanelKit.Inside(part: BasePart, position: Vector3): boolean
+	local rel = part.CFrame:PointToObjectSpace(position)
+	local half = part.Size / 2
+	return math.abs(rel.X) <= half.X and math.abs(rel.Y) <= half.Y and math.abs(rel.Z) <= half.Z
+end
+
+---------------------------------------------------------------------
+-- Painel: fundo, janela, cabeçalho, X, Esc
+---------------------------------------------------------------------
+export type PanelShell = {
+	Panel: Frame,
+	Body: Frame,
+	Header: Frame,
+	Close: () -> (),
+}
+
+-- opts: Name, Width, Height, Title, HeaderColor, OnClose
+function PanelKit.Shell(opts: { [string]: any }): PanelShell
+	assert(host, "PanelKit.Init não foi chamado")
+	PanelKit.CloseCurrent() -- só um painel aberto por vez
+
+	local scrim = UI.create("TextButton", {
+		Name = opts.Name .. "Scrim",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = C.Shadow,
+		BackgroundTransparency = 1 - P.ScrimOpacity,
+		AutoButtonColor = false,
+		Text = "",
+		ZIndex = 1,
+		Parent = host,
+	})
+
+	local panel = UI.create("Frame", {
+		Name = opts.Name,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(opts.Width, opts.Height),
+		BackgroundColor3 = C.Panel,
+		Active = true, -- tocar dentro do painel não fecha (nem passa para o fundo)
+		ZIndex = 2,
+		Parent = scrim,
+	}, { UI.corner(P.Radius), UI.border(C.Dark, 4) })
+	UI.autoScale(panel)
+	local aspect = UI.aspect(opts.Width / opts.Height)
+	aspect.Parent = panel
+
+	-- no celular deitado o painel usa até 96% da altura (e da largura); o resto rola dentro dele
+	local function resize()
+		local scale = UI.currentScale()
+		local view = UI.viewport()
+		local w = math.min(opts.Width, math.floor(P.MaxHeightFrac * view.X / scale))
+		local h = math.min(opts.Height, math.floor(P.MaxHeightFrac * view.Y / scale))
+		panel.Size = UDim2.fromOffset(w, h)
+		aspect.AspectRatio = w / h
+	end
+	resize()
+	local viewportConn: RBXScriptConnection? = nil
+	local camera = workspace.CurrentCamera
+	if camera then
+		viewportConn = camera:GetPropertyChangedSignal("ViewportSize"):Connect(resize)
+	end
+
+	local header = UI.create("Frame", {
+		Name = "Header",
+		Size = UDim2.new(1, 0, 0, P.HeaderH),
+		BackgroundColor3 = opts.HeaderColor,
+		ZIndex = 3,
+		Parent = panel,
+	}, { UI.corner(P.Radius), UI.shine() })
+	-- tapa os cantos de baixo do cabeçalho (só os de cima ficam redondos)
+	UI.create("Frame", {
+		Name = "HeaderFill",
+		Position = UDim2.new(0, 0, 1, -P.Radius),
+		Size = UDim2.new(1, 0, 0, P.Radius),
+		BackgroundColor3 = opts.HeaderColor,
+		BorderSizePixel = 0,
+		ZIndex = 3,
+		Parent = header,
+	}, { UI.shine() })
+	UI.label({
+		Name = "Title",
+		Position = UDim2.fromOffset(P.Pad, 8),
+		Size = UDim2.fromOffset(opts.TitleWidth or 280, P.HeaderH - 16),
+		Text = opts.Title,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		StrokeThickness = 3,
+		ZIndex = 4,
+		Parent = header,
+	})
+
+	local body = UI.create("Frame", {
+		Name = "Body",
+		Position = UDim2.fromOffset(P.Pad, P.HeaderH + P.Pad),
+		Size = UDim2.new(1, -2 * P.Pad, 1, -(P.HeaderH + 2 * P.Pad)),
+		BackgroundTransparency = 1,
+		ZIndex = 3,
+		Parent = panel,
+	})
+
+	local closed = false
+	local actionName = "AvenidaClose" .. opts.Name
+	local handle: any = {}
+	local function close()
+		if closed then
+			return
+		end
+		closed = true
+		ContextActionService:UnbindAction(actionName)
+		if viewportConn then
+			viewportConn:Disconnect()
+		end
+		if current == handle then
+			current = nil
+		end
+		scrim:Destroy()
+		if opts.OnClose then
+			opts.OnClose()
+		end
+	end
+	handle.Close = close
+	current = handle
+
+	UI.button({
+		Name = "CloseButton",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -12, 0.5, 0),
+		Size = UDim2.fromOffset(P.CloseSize, P.CloseSize),
+		BackgroundColor3 = C.Red,
+		ZIndex = 5,
+		Parent = header,
+	}, "X", close)
+	scrim.Activated:Connect(close)
+	ContextActionService:BindActionAtPriority(actionName, function(_, state)
+		if state == Enum.UserInputState.Begin then
+			close()
+		end
+		return Enum.ContextActionResult.Pass -- o menu do Roblox ainda abre; só fechamos o painel
+	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.Escape, Enum.KeyCode.ButtonB)
+
+	UI.popIn(panel)
+	return { Panel = panel, Body = body, Header = header, Close = close }
+end
+
+---------------------------------------------------------------------
+-- Pílula: ícone (ou rótulo) + legenda pequena + valor. Devolve o rótulo do valor.
+---------------------------------------------------------------------
+function PanelKit.Chip(parent: Instance, props: { [string]: any }, caption: string?, imageId: string?, iconText: string?): TextLabel
+	props.BackgroundColor3 = props.BackgroundColor3 or C.Row
+	local chip = UI.create("Frame", props, { UI.corner(12), UI.border(C.Dark, 2) })
+	chip.Parent = parent
+	local left = 8
+	if iconText then
+		UI.icon({
+			Name = "Icon",
+			Position = UDim2.fromOffset(8, 6),
+			Size = UDim2.new(0, 32, 1, -12),
+			ZIndex = props.ZIndex,
+			StrokeThickness = 1.5,
+			Parent = chip,
+		}, imageId, iconText)
+		left = 44
+	end
+	local captionH = if caption then 14 else 0
+	if caption then
+		UI.label({
+			Name = "Caption",
+			Position = UDim2.fromOffset(left, 3),
+			Size = UDim2.new(1, -left - 8, 0, captionH),
+			Text = caption,
+			TextColor3 = C.TextSoft,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			StrokeThickness = 1,
+			ZIndex = props.ZIndex,
+			Parent = chip,
+		})
+	end
+	return UI.label({
+		Name = "Value",
+		Position = UDim2.fromOffset(left, 3 + captionH),
+		Size = UDim2.new(1, -left - 8, 1, -6 - captionH),
+		Text = "",
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = props.ZIndex,
+		Parent = chip,
+	})
+end
+
+---------------------------------------------------------------------
+-- Botões de compra
+---------------------------------------------------------------------
+function PanelKit.Style(btn: TextButton, txt: TextLabel, state: string, text: string)
+	btn.BackgroundColor3 = if state == "green" then C.Green else C.Gray
+	txt.Text = text
+	btn:SetAttribute("State", state)
+	if not btn:GetAttribute("Busy") then
+		btn.Active = true
+		btn.BackgroundTransparency = 0
+	end
+end
+
+-- Pede a compra. Confere antes com as mesmas regras do servidor (PurchaseRules) e só chama o servidor se vale.
+function PanelKit.Buy(btn: TextButton, kind: string, id: string?, snapshot: any)
+	if pending or type(snapshot) ~= "table" or type(buyRemote) ~= "userdata" then
+		return
+	end
+	local valid, _, reason = PurchaseRules.Validate(snapshot, kind, id)
+	if not valid then
+		PanelKit.Toast(reason or "NO_MONEY", "bad")
+		UI.shake(btn)
+		return
+	end
+	pending = true
+	btn:SetAttribute("Busy", true)
+	btn.Active = false
+	btn.BackgroundTransparency = 0.45
+	local remote = buyRemote :: RemoteFunction
+	local called, ok, reasonKey = pcall(function()
+		return remote:InvokeServer(kind, id)
+	end)
+	pending = false
+	btn:SetAttribute("Busy", nil)
+	if btn.Parent then
+		btn.Active = true
+		btn.BackgroundTransparency = 0
+	end
+	if called and ok == true then
+		local root = PanelKit.RootPart()
+		if root then
+			Juice.MoneyPop(root, Locale.T("BOUGHT_POP"), C.Green)
+		end
+		if btn.Parent then
+			UI.pulse(btn, 0.1)
+		end
+	elseif called and type(reasonKey) == "string" then
+		PanelKit.Toast(reasonKey, "bad")
+	else
+		PanelKit.Toast("BUY_ERROR", "bad")
+	end
+end
+
+-- Rolagem padrão dos painéis: AutomaticCanvasSize = Y (o conteúdo manda no tamanho), barra fina
+function PanelKit.Scroller(props: { [string]: any }, children: { Instance }?): ScrollingFrame
+	props.BackgroundTransparency = 1
+	props.BorderSizePixel = 0
+	props.CanvasSize = UDim2.new()
+	props.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	props.ScrollingDirection = Enum.ScrollingDirection.Y
+	props.ScrollBarThickness = P.ScrollBar
+	props.ScrollBarImageColor3 = C.TextSoft
+	return UI.create("ScrollingFrame", props, children)
+end
+
+return PanelKit

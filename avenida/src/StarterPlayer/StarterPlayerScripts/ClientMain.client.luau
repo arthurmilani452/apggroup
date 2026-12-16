@@ -23,6 +23,9 @@ local Juice = require(script.Parent:WaitForChild("Juice"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local PromptFilter = require(script.Parent:WaitForChild("PromptFilter"))
 local AttackInput = require(script.Parent:WaitForChild("AttackInput"))
+local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
+local BasePanel = require(script.Parent:WaitForChild("BasePanel"))
+local JunkShop = require(script.Parent:WaitForChild("JunkShop"))
 
 local C = UI.Colors
 local T = Config.UI.Toast
@@ -56,6 +59,14 @@ local latestState: any = nil
 local hudReady = false
 Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	latestState = snapshot
+	-- os painéis (Base e Ferro-Velho) guardam o último State e recalculam os botões se estiverem abertos
+	local ok, err = pcall(function()
+		BasePanel.Update(snapshot)
+		JunkShop.Update(snapshot)
+	end)
+	if not ok then
+		warn("[ClientMain] painel falhou:", err)
+	end
 	if hudReady then
 		Hud.Update(snapshot)
 		PromptFilter.SetSnapshot(snapshot)
@@ -200,3 +211,19 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		toastDrops(data.drops)
 	end
 end)
+
+---------------------------------------------------------------------
+-- Painéis: botão Base (só dentro do próprio terreno) e balcão do Ferro-Velho (ProximityPrompt)
+---------------------------------------------------------------------
+local panelsOk, panelsErr = pcall(function()
+	PanelKit.Init(playerGui, toast)
+	BasePanel.Update(latestState)
+	JunkShop.Update(latestState)
+	Hud.OnBase = function()
+		BasePanel.Open(latestState)
+	end
+	JunkShop.Start()
+end)
+if not panelsOk then
+	warn("[ClientMain] painéis falharam:", panelsErr)
+end

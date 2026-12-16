@@ -111,11 +111,21 @@ UIKit.TOP_INSET = math.max(Config.UI.TopInset, GuiService:GetGuiInset().Y)
 local scales: { UIScale } = {}
 local scaleHooked = false
 
-local function updateScales()
+-- escala automática de agora (a mesma conta do autoScale) e o tamanho da tela
+function UIKit.viewport(): Vector2
 	local camera = workspace.CurrentCamera
 	local s = Config.UI.Scale
-	local size = if camera then camera.ViewportSize else Vector2.new(s.RefW, s.RefH)
-	local value = math.clamp(math.min(size.X / s.RefW, size.Y / s.RefH), s.Min, s.Max)
+	return if camera then camera.ViewportSize else Vector2.new(s.RefW, s.RefH)
+end
+
+function UIKit.currentScale(): number
+	local s = Config.UI.Scale
+	local size = UIKit.viewport()
+	return math.clamp(math.min(size.X / s.RefW, size.Y / s.RefH), s.Min, s.Max)
+end
+
+local function updateScales()
+	local value = UIKit.currentScale()
 	for _, scale in scales do
 		local final = value * (tonumber(scale:GetAttribute("Mul")) or 1)
 		scale.Scale = final
