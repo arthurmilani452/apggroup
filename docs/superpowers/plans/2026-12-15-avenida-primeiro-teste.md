@@ -601,3 +601,60 @@ p.Wallet = 10; for _ = 1, 5 do PR.Apply(p, "Speed") end; t.eq(p.Speed, 0); t.che
 - [ ] **Step 3: Implementar** os itens 1 a 8 em `decor.py`, `skyline.py`, `world.py` e `shops.py`.
 - [ ] **Step 4: Ver passar e gerar** (`python3 -m pytest avenida/tests -q && python3 avenida/builder/build.py`); gerar as imagens em `out/depois/` e comparar lado a lado com `out/antes/` e com os rascunhos. Corrigir o que estiver feio (cor brigando, vazio, peça flutuando) e gerar de novo.
 - [ ] **Step 5: Commit** (`avenida: map beauty pass and preview tool`), com uma folha de contato `avenida/art/preview_depois.jpg` (11 imagens reduzidas) no commit, para o dono ver.
+
+---
+
+## Fase 2: polimento (pedido do dono em 16/12)
+
+**Pedido:** "arruma todos os bugs, passa o fino do limpo, deixa o mapa bonito e bem feito, usa tudo que foi pesquisado nos vídeos; é com você." O jogo já tem experiência criada no grupo (universo `10788648688`, lugar `106982818972766`); publicar e testar em servidor do Roblox depende das permissões da chave (universe-places, luau-execution-sessions, universe, assets).
+
+**Regra visual (GDD 13.1, 13.9 e a pesquisa da 13.10):** terreno com textura em vez de chão de peça lisa, luz e pós-efeitos da 13.2, contorno (Highlight), variação de cor ±6%, nada tremendo, brilho só com partícula/Beam/Neon de verdade, estilo low poly colorido das artes `avenida/art/concept/`. Toda mudança visual é julgada nas fotos da ferramenta de prévia (`avenida/tools/preview`), antes e depois.
+
+### Task 21: Terreno do Roblox no lugar do chão de peças
+
+**Files:** Create `avenida/src/ReplicatedStorage/Shared/TerrainPlan.luau` (puro), `avenida/src/ServerScriptService/Game/TerrainBuilder.luau`, `avenida/tests/terrain_spec.luau`; Modify `avenida/builder/world.py` (tirar o chão de peças que vira terreno), `avenida/builder/build.py`, `avenida/tests/test_builder.py`, `avenida/tools/preview/*` (desenhar o terreno a partir do mesmo plano)
+
+**Interfaces:**
+- `TerrainPlan.Build(Config): { {Kind = "Fill", CFrame/Center = {x,y,z}, Size = {x,y,z}, Material = string} }` — lista determinística de blocos: grama geral (Grass), praça (Pavement ou Slate claro), terrenos das bases (Grass), cada zona com o chão do bioma (1 Grass, 2 Sand + faixa de Water com ondas, 3 Sandstone/Ground laranja, 4 Asphalt escuro, 5 Grass aparada, 6 Concrete, 7 Snow + Rock, 8 Basalt + CrackedLava), mais morros suaves fora da área de jogo.
+- `TerrainBuilder.Init()`: na partida do servidor aplica o plano com `Terrain:FillBlock`, define `Terrain:SetMaterialColor` pelas paletas do `Config.Zones`, `Terrain.Decoration = true` (grama animada), cor e ondas da água (`WaterColor`, `WaterWaveSize`, `WaterWaveSpeed`, `WaterReflectance`, `WaterTransparency` no Config). Roda antes de qualquer jogador nascer (é o primeiro do `SYSTEMS` depois do Analytics) e em `pcall`.
+- A avenida, calçadas, faixas e o piso da praça perto da fonte continuam peças (precisam ser lisos e retos).
+
+- [ ] Teste (Lune): o plano cobre toda a área jogável sem buracos (amostra uma grade de pontos de 8 em 8 studs dentro das bordas e confere que cada ponto cai em um bloco), a pista não fica coberta por terreno acima do asfalto, a praia tem água, nenhuma base fica dentro de água.
+- [ ] Teste (pytest): o mapa não tem mais `BaseGround`, `WestFloor` nem os pisos de zona que viraram terreno; continua sem z-fighting; contagem de peças cai.
+- [ ] Prévia: a ferramenta desenha o terreno do plano (cor do material, textura simples) e gera fotos antes/depois.
+- [ ] Commit.
+
+### Task 22: Bases bonitas (casas, cercas, farm, cofre, porta)
+
+**Files:** Modify `avenida/src/ServerScriptService/Game/PlotBuilder.luau`, `Config.PlotLook`; Create `avenida/tools/preview/plots.luau` (roda o `PlotBuilder` no Lune com `@lune/roblox` e exporta as peças dos 7 terrenos em níveis diferentes para a prévia)
+
+- Referência: `avenida/art/concept/rascunho_1.jpg`. Casa de nível 1 a 4 com telhado de duas águas (cunhas), beiral, janelas com moldura e vidro, porta com batente, chaminé, varanda; Sobrado com segundo andar de verdade e sacada. Materiais: madeira (`WoodPlanks`), tijolo (`Brick`), telha (`Slate`/`Wood`), concreto. Cercas: estacas com ripas (1), alambrado com postes e tela (`DiamondPlate` translúcido ou `ForceField` não; usar peças finas) (2), muro de tijolo com capa (3). Farm como "máquina de grana" com luz verde Neon e notas. Cofre redondo de desenho. Pistões grossos e brilhantes ao lado da porta (como no rascunho).
+- Mantém todos os nomes e atributos (`Built`, `Door`, `Piston1..N`, `Vault`, `Gate` com `GatePlot`, grupos de colisão, âncoras) — o resto do jogo depende deles.
+- Até 400 peças por base no nível 4.
+- [ ] Ferramenta de prévia com as bases montadas (nível 1 a 4 lado a lado + vista do terreno 4 de perto), fotos antes/depois.
+- [ ] Testes que já existem continuam verdes; selene; um teste Lune que roda o `PlotBuilder` no Lune e confere: peças dentro do terreno de 60 × 70, nenhuma peça visível sobreposta com face coplanar, nomes obrigatórios presentes em cada nível.
+- [ ] Commit.
+
+### Task 23: Seguranças e jogadores com cara de Roblox
+
+**Files:** Modify `avenida/src/ServerScriptService/Game/Guards.luau`, `Config.Guards`/`Config.GuardLook`
+
+- Seguranças passam a ser personagens R15 de verdade, criados com `Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)`, cores do corpo e roupas por tipo via `HumanoidDescription` (cores) mais peças soldadas de chapéu/boné/colete (o pasteleiro de chapéu de cozinheiro branco, salva-vidas vermelho e amarelo), e animação de andar/parado/correr tocando as animações padrão R15 do Roblox pelo `Animator` (IDs públicos no Config). Mesmos atributos e regras da Task 12.
+- [ ] selene + testes verdes; item do LEIA-ME atualizado.
+- [ ] Commit.
+
+### Task 24: Caça aos bugs
+
+**Files:** vários (os que os achados apontarem); Create `avenida/tools/smoke/` (script de teste em servidor do Roblox pela Open Cloud Luau Execution, quando a permissão existir)
+
+- Corrigir os itens de `avenida/docs/decisoes-e-pendencias.md` que são bug de verdade (não estilo): por exemplo dois `UIScale` no mesmo botão (Skip, JOGAR, ATACAR), laços do `Plots` sem `pcall`, corrida do `BagGlow`, estrelinhas do segurança durando 3 s em vez de 20, `CameraSpot`/`Laser` presos ligados sem tempo limite, alavanca de tempo do "primeiro assalto", `castSolid` 6ª peça, `spendAmmo` antes de validar, tiro da pistola sem contador na tela, e o que mais a lista tiver que afete o jogador.
+- Quando a chave tiver `luau-execution-sessions`: publicar como versão salva e rodar um script de fumaça num servidor do Roblox que confere que todos os sistemas ligaram (sem erro no Output), que o mapa tem os nomes que o código procura e que as funções puras rodam lá também. Guardar o log.
+- [ ] Commit por grupo de correções.
+
+### Task 25: Segunda passada de beleza no mapa
+
+**Files:** `avenida/builder/*.py`, `avenida/src/ReplicatedStorage/Shared/Config.luau` (luz por zona), `avenida/tools/preview/*`
+
+- Com o terreno (Task 21) e as bases (Task 22) prontos, olhar as 11 fotos e as fotos novas das bases e corrigir o que estiver feio: vazios, cores brigando, repetição, escala errada, peças flutuando, fachadas pobres. Mais vida perto da pista (pessoas paradas não, só objetos: bancas, carros parados, placas, lixeiras, hidrantes), árvores com copa em vários volumes, sombra e luz por zona ajustadas (13.2), mais neon na Cidade Neon, mais dourado no Bairro Nobre.
+- Até 7.000 peças no total.
+- [ ] Fotos antes/depois em `avenida/art/preview_*.jpg`, testes verdes, commit.
