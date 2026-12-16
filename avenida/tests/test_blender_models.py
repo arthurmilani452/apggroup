@@ -727,3 +727,141 @@ def test_mesa_hitboxes_inside_the_rock(monkeypatch):
     wide, deep = low[0], low[1]
     covered = wide[3] * wide[5] + deep[3] * deep[5] - min(wide[3], deep[3]) * min(wide[5], deep[5])
     assert covered >= 0.5 * area, (covered, area)
+
+
+# Task 12: barcos e píer da Praia (art/blender/Barcos.py; as medidas em builder/boats.py). Cada barco com a Pivot no nível
+# da água (y = 0: a quilha abaixo, a borda acima), proa para +Z local (como o props.boat), até 2.500 triângulos; o casco
+# (boats.BOATS[...]["hull"]) é a Hitbox. Por modelo: uma peça que fica na proa (+Z) e uma na popa (-Z), a prova de que a
+# proa olha +Z. Pier: píer de madeira de 4 x 24 com estacas, Pivot no chão (no meio do tabuado), o mar no +Z.
+BOAT_MODELS = {
+    "Lancha": ("Parabrisa", "Motor"),
+    "Veleiro": ("Bujarrona", "Retranca"),
+    "BarcoPesca": ("Mastro", "Rede"),
+    "Caiaque": ("Elastico", "Assento"),
+    "BoiaPato": ("Bico", "Asa"),
+}
+BOAT_TRIS = 2500
+
+
+def _boats():
+    sys.path.insert(0, os.path.join(AVENIDA, "builder"))
+    import boats
+    return boats
+
+
+def test_boat_models_stats():
+    boats = _boats()
+    stats = rows()
+    assert set(BOAT_MODELS) == set(boats.BOATS)
+    for name in (*BOAT_MODELS, "Pier"):
+        row = stats.get(name)
+        assert row is not None, f"{name} não está no models.json (rode o build_all.py Barcos)"
+        assert row.get("script") == "Barcos.py", f"{name}: script {row.get('script')}"
+        assert row.get("pivot") is True and "Pivot" in row["parts"], f"{name}: sem a peça Pivot"
+        assert row["limit"] == BOAT_TRIS, f"{name}: limite {row['limit']} (esperado {BOAT_TRIS})"
+        assert row["triangles"] <= BOAT_TRIS, f"{name}: {row['triangles']} triângulos (limite {BOAT_TRIS})"
+        painted = [p for p in row["parts"] if p != "Pivot"]
+        assert len(painted) >= 4 and all(len(p.split("_")) in (2, 3) for p in painted), f"{name}: peças {painted}"
+    for name, (front, back) in BOAT_MODELS.items():
+        row = stats[name]
+        W, z0, z1, keel, deck = boats.BOATS[name]["hull"]
+        # Pivot no nível da água: a quilha afunda e o convés sai da água
+        assert keel < -0.2 and deck > 0.3, (name, keel, deck)
+        assert row["min"][1] <= keel + 0.05, f"{name}: fundo em y = {row['min'][1]} (quilha {keel})"
+        assert row["max"][1] >= deck, f"{name}: topo em y = {row['max'][1]} (convés {deck})"
+        # a caixa do casco (a Hitbox) cabe na do modelo, centrada em x
+        assert row["min"][0] <= -W / 2 + 0.05 and row["max"][0] >= W / 2 - 0.05, f"{name}: largura {row['size'][0]} (casco {W})"
+        assert row["min"][2] <= z0 + 0.05 and row["max"][2] >= z1 - 0.05, f"{name}: comprimento {row['min'][2]}..{row['max'][2]}"
+        assert abs(row["center"][0]) <= 0.05 * row["size"][0], f"{name}: centro {row['center']} fora do meio"
+        # proa para +Z: a peça da proa na frente, a da popa atrás
+        have = {p.split("_")[0]: c for p, c in row["part_centers"].items()}
+        assert front in have and have[front][2] > 0.3, f"{name}: {front} em {have.get(front)} (tem de ficar na proa, +Z)"
+        assert back in have and have[back][2] < -0.3, f"{name}: {back} em {have.get(back)} (tem de ficar na popa, -Z)"
+        labels = [p.split("_")[0] for p in row["parts"] if p != "Pivot"]
+        if boats.BOATS[name]["casco"]:  # a âncora repinta o casco: uma peça só com o rótulo Casco
+            assert labels.count("Casco") == 1, f"{name}: Casco em {labels.count('Casco')} peças ({labels})"
+    pier = stats["Pier"]
+    p = boats.PIER
+    assert abs(pier["size"][2] - p["length"]) <= 1.0, f"Pier: comprimento {pier['size'][2]} (tabuado {p['length']})"
+    assert p["width"] <= pier["size"][0] <= p["width"] + 1.5, f"Pier: largura {pier['size'][0]} (tabuado {p['width']})"
+    assert pier["min"][1] <= -4.5, f"Pier: as estacas descem só até {pier['min'][1]} (o fundo do mar fica a uns -4)"
+    for label in ("Tabua", "Estaca", "Corda"):
+        assert any(q.split("_")[0] == label for q in pier["parts"]), f"Pier: sem {label} ({pier['parts']})"
+
+
+def _islands(bm):
+    """Ilhas de faces ligadas por arestas de uma malha (cada forma de um grupo de cor)."""
+    seen, out = set(), []
+    for f0 in bm.faces:
+        if f0.index in seen:
+            continue
+        stack, island = [f0], []
+        seen.add(f0.index)
+        while stack:
+            f = stack.pop()
+            island.append(f)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g.index not in seen:
+                        seen.add(g.index)
+                        stack.append(g)
+        out.append(island)
+    return out
+
+
+def test_boat_shells_closed_and_facing_out():
+    """Toda forma dos barcos e do píer é fechada (sem aresta solta) e com as faces para fora (volume positivo): o Roblox
+    não desenha o verso, e uma face virada vira um buraco no casco."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import Barcos
+
+    bad = []
+    for m in Barcos.build():
+        for g in m.groups.values():
+            bm = g["bm"]
+            bm.faces.ensure_lookup_table()
+            bm.faces.index_update()
+            for island in _islands(bm):
+                edges = {e for f in island for e in f.edges}
+                if any(len(e.link_faces) != 2 for e in edges):
+                    bad.append((m.name, g["label"], "aberta", len(island)))
+                    continue
+                vol = 0.0
+                for f in island:
+                    vs = [v.co for v in f.verts]
+                    for k in range(1, len(vs) - 1):
+                        vol += vs[0].dot(vs[k].cross(vs[k + 1])) / 6
+                if vol <= 0:
+                    bad.append((m.name, g["label"], "virada", round(vol, 4)))
+    assert bad == [], bad[:10]
+
+
+def test_boat_hulls_fit_their_hitboxes():
+    """O casco desenhado (Casco; o corpo da boia de pato: Corpo) até a altura do convés fica dentro da caixa do casco
+    (boats.hull_box, a Hitbox) com 0,3 de folga e chega nas faces dela (a Hitbox não fica maior que o barco que se vê); o
+    tabuado do píer (Tabua) é o retângulo de 4 x 24 com o topo em PIER["top"], e as estacas descem até o fundo do mar."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import Barcos
+
+    boats = _boats()
+    built = {m.name: m for m in Barcos.build()}
+    assert set(built) == set(BOAT_MODELS) | {"Pier"}
+    for name in BOAT_MODELS:
+        W, z0, z1, keel, deck = boats.BOATS[name]["hull"]
+        label = "Casco" if boats.BOATS[name]["casco"] else "Corpo"
+        cos = [v.co for g in built[name].groups.values() if g["label"] == label for v in g["bm"].verts if v.co.y <= deck + 1e-6]
+        assert cos, name
+        xs, ys, zs = [c.x for c in cos], [c.y for c in cos], [c.z for c in cos]
+        assert -W / 2 - 0.3 <= min(xs) <= -W / 2 + 0.3 and W / 2 - 0.3 <= max(xs) <= W / 2 + 0.3, (name, min(xs), max(xs), W)
+        assert z0 - 0.3 <= min(zs) <= z0 + 0.3 and z1 - 0.3 <= max(zs) <= z1 + 0.3, (name, min(zs), max(zs), z0, z1)
+        assert keel - 0.3 <= min(ys) <= keel + 0.3, (name, min(ys), keel)
+    p = boats.PIER
+    cos = [v.co for g in built["Pier"].groups.values() if g["label"].startswith("Tabua") for v in g["bm"].verts]
+    xs, ys, zs = [c.x for c in cos], [c.y for c in cos], [c.z for c in cos]
+    assert abs(min(xs) + p["width"] / 2) <= 0.05 and abs(max(xs) - p["width"] / 2) <= 0.05, (min(xs), max(xs))
+    assert abs(min(zs) + p["length"] / 2) <= 0.1 and abs(max(zs) - p["length"] / 2) <= 0.1, (min(zs), max(zs))
+    assert abs(max(ys) - p["top"]) <= 0.02 and min(ys) >= p["top"] - p["thick"] - 0.02, (min(ys), max(ys))
+    posts = [v.co.y for g in built["Pier"].groups.values() if g["label"] == "Estaca" for v in g["bm"].verts]
+    assert min(posts) <= -4.5, min(posts)

@@ -12,10 +12,11 @@ Convenção dos modelos virados: frame(x, z, ry) dá (u, w) -> (x, z), com u = d
 """
 import math
 
+import boats
 from common import RNG
 from decor import FLOOR, OVERLAY, SIDEWALK, B, C, D, DL, Wg, frame, light, rod, sign
 from rbxlx import Inst
-from swap import anchor, hitbox
+from swap import anchor, hitbox, hitboxes
 
 CAR_MODELS = ("CarroHatch", "CarroSeda", "CarroPicape")
 CAR_COLORS = [(220, 55, 50), (40, 120, 220), (255, 200, 61), (250, 250, 250), (46, 190, 180), (255, 140, 50),
@@ -74,24 +75,101 @@ def car(parent, x, z, ry, color=None, y0=FLOOR, s=1.15, rusty=False, neon=False)
     return m
 
 
-def boat(parent, x, z, ry, water, color=None, sail=False):
-    """Barquinho boiando (proa para +Z local): casco com a quilha 0,45 dentro da água, proa em cunha, faixa e cabine
-    (ou mastro e vela). Não colide."""
-    color = color or RNG.choice([(250, 250, 250), (255, 200, 61), (220, 60, 50), (46, 190, 210)])
+# cores do casco de cada barco (Color_Casco), que contrastam com a faixa e a borda do modelo
+HULL_COLORS = {
+    "Lancha": [(250, 250, 250), (255, 200, 61), (46, 190, 210), (255, 140, 180)],
+    "Veleiro": [(40, 110, 205), (220, 60, 50), (46, 190, 210), (120, 200, 90)],
+    "BarcoPesca": [(214, 58, 48), (255, 200, 61), (46, 190, 210), (60, 150, 90)],
+    "Caiaque": [(255, 140, 30), (255, 90, 80), (60, 190, 230), (120, 200, 90)],
+}
+DUCK = (255, 210, 40)
+
+
+def boat(parent, x, z, ry, water, color=None, sail=False, kind=None):
+    """Barco boiando, proa para +Z local (fase 3, Task 12): âncora do modelo `kind` do Blender (boats.BOATS: Lancha, Veleiro,
+    BarcoPesca, Caiaque ou BoiaPato; sem kind, o Veleiro com vela e, sem vela, Lancha ou BarcoPesca no sorteio) com a Anchor
+    no nível da água, Bob = true (balança, a Vida no mapa) e Color_Casco (a cor do casco; a boia de pato é sempre amarela).
+    Só a Hitbox colide: a caixa do casco (boats.solid_boxes), para subir no barco nadando. Os blocos seguem as medidas do
+    casco: casco com a quilha embaixo d'água, proa em cunha e faixa, e o que cada um tem em cima (para-brisa e motor, casa do
+    leme, mastro e vela; o caiaque com o assento e o remo; o pato com a cabeça e o bico)."""
+    kind = kind or ("Veleiro" if sail else RNG.choice(boats.MOTOR))
+    W, z0, z1, keel, deck = boats.BOATS[kind]["hull"]
     m = Inst("Model", "Boat")
     L = frame(x, z, ry)
-    by = water - 0.45  # fundo do casco
-    DL(m, "BoatHull", L, 0, -1, by + 0.8, 3.6, 1.6, 7, color, "SmoothPlastic", ry, shadow=True)
-    bx, bz = L(0, 2.5 + 1.25)
-    Wg(m, "BoatBow", bx, by + 0.8, bz, 3.6, 1.6, 2.5, color, "SmoothPlastic", ry + 180, shadow=True)
-    DL(m, "BoatStripe", L, 0, -1, by + 1.25, 3.7, 0.35, 7.1, (40, 60, 120), "SmoothPlastic", ry, exact=True, shadow=False)
-    if sail:
-        DL(m, "BoatMast", L, 0, 0.2, by + 4.6, 0.3, 6.4, 0.3, (150, 110, 70), "Wood", ry)
-        sx, sz = L(0.1, -1.3)
-        Wg(m, "BoatSail", sx, by + 4.9, sz, 0.15, 5.4, 2.9, (255, 255, 255), ry=ry, exact=True)
+    yc, hh = water + (keel + deck) / 2, deck - keel  # meio e altura do casco
+    top = water + deck
+    colors = None
+    if kind == "BoiaPato":
+        DL(m, "DuckBody", L, 0, (z0 + z1) / 2, yc, W - 0.4, hh, z1 - z0, DUCK, "SmoothPlastic", ry, exact=True, shadow=True)
+        hx, hz = L(0, z1 - 0.95)
+        B(m, "DuckHead", hx, top + 1.75, hz, 3.0, DUCK, exact=True)
+        DL(m, "DuckBeak", L, 0, z1 + 0.75, top + 1.55, 1.4, 0.5, 1.0, (255, 128, 24), "SmoothPlastic", ry, exact=True, shadow=False)
+        for k in (-1, 1):
+            ex, ez = L(k * 0.62, z1 + 0.27)
+            B(m, "DuckEye", ex, top + 2.25, ez, 0.7, (255, 255, 255), exact=True)
+        tx, tz = L(0, z0 + 0.6)
+        Wg(m, "DuckTail", tx, top + 0.5, tz, 1.6, 1.0, 1.2, DUCK, ry=ry, exact=True)
+    elif kind == "Caiaque":
+        color = color or RNG.choice(HULL_COLORS[kind])
+        colors = {"Casco": color}
+        end = 1.4  # as duas pontas em cunha
+        DL(m, "KayakHull", L, 0, (z0 + z1) / 2, yc, W, hh, z1 - z0 - 2 * end, color, "SmoothPlastic", ry, exact=True, shadow=True)
+        for w, turn in ((z1 - end / 2, 180), (z0 + end / 2, 0)):
+            bx, bz = L(0, w)
+            Wg(m, "KayakEnd", bx, yc, bz, W, hh, end, color, ry=ry + turn, exact=True, shadow=False)
+        DL(m, "KayakSeat", L, 0, -0.5, top + 0.05, 0.9, 0.1, 1.7, (40, 40, 46), "SmoothPlastic", ry, exact=True, shadow=False)
+        r = math.radians(ry + 18)
+        c = L(0.05, -0.3)
+        rod(m, "KayakPaddle", (c[0] - math.sin(r) * 2.4, top + 0.18, c[1] - math.cos(r) * 2.4),
+            (c[0] + math.sin(r) * 2.4, top + 0.18, c[1] + math.cos(r) * 2.4), 0.12, (255, 214, 40), exact=True, shadow=False)
     else:
-        DL(m, "BoatCabin", L, 0, -2.2, by + 2.2, 2.6, 1.3, 2.6, (245, 245, 245), "SmoothPlastic", ry, shadow=False)
-        DL(m, "BoatWindow", L, 0, -0.85, by + 2.25, 2.4, 0.7, 0.12, (70, 110, 150), "Glass", ry, exact=True)
+        color = color or RNG.choice(HULL_COLORS[kind])
+        colors = {"Casco": color}
+        bow = 2.6  # a proa em cunha
+        zb = z1 - bow
+        DL(m, "BoatHull", L, 0, (z0 + zb) / 2, yc, W, hh, zb - z0, color, "SmoothPlastic", ry, exact=True, shadow=True)
+        bx, bz = L(0, zb + bow / 2)
+        Wg(m, "BoatBow", bx, yc, bz, W, hh, bow, color, ry=ry + 180, exact=True, shadow=True)
+        DL(m, "BoatStripe", L, 0, (z0 + zb) / 2, top - 0.27, W + 0.1, 0.3, zb - z0 + 0.1, (40, 60, 120), "SmoothPlastic", ry,
+           exact=True, shadow=False)
+        if kind == "Veleiro":
+            zm = 1.0
+            DL(m, "BoatMast", L, 0, zm, top + 5.2, 0.3, 10.4, 0.3, (240, 240, 246), "SmoothPlastic", ry, exact=True)
+            sx, sz = L(0, zm - 2.7)
+            Wg(m, "BoatSail", sx, top + 6.0, sz, 0.15, 7.6, 5.0, (255, 255, 255), ry=ry, exact=True)
+        elif kind == "BarcoPesca":
+            DL(m, "BoatCabin", L, 0, -1.3, top + 1.2, 3.0, 2.4, 3.4, (246, 246, 242), "SmoothPlastic", ry, exact=True, shadow=True)
+            DL(m, "BoatRoof", L, 0, -1.25, top + 2.55, 3.5, 0.3, 4.1, (46, 120, 205), "SmoothPlastic", ry, exact=True, shadow=True)
+            DL(m, "BoatWindow", L, 0, 0.42, top + 1.55, 2.4, 0.85, 0.12, (130, 200, 240), "Glass", ry, exact=True)
+            DL(m, "BoatMast", L, 0, 2.6, top + 2.8, 0.25, 5.6, 0.25, (255, 204, 40), "SmoothPlastic", ry, exact=True)
+        else:  # Lancha
+            DL(m, "BoatWindow", L, 0, 1.0, top + 0.45, W - 0.8, 0.9, 0.12, (150, 214, 245), "Glass", ry, exact=True)
+            DL(m, "BoatSeat", L, 0, -1.6, top + 0.35, W - 0.9, 0.7, 2.6, (46, 120, 220), "SmoothPlastic", ry, exact=True, shadow=False)
+            DL(m, "BoatMotor", L, 0, z0 - 0.45, top - 0.25, 0.8, 1.7, 0.8, (54, 56, 66), "SmoothPlastic", ry, exact=True, shadow=False)
+    anchor(m, kind, x, water, z, ry=ry, colors=colors)
+    m.attributes["Bob"] = True
+    hitboxes(m, boats.solid_boxes(kind), x, water, z, ry)
+    parent.add(m)
+    return m
+
+
+def pier(parent, x, z, ry, y0=FLOOR):
+    """Píer de madeira (fase 3, Task 12): âncora do modelo Pier (boats.PIER: 4 x 24, o mar no +Z local) com a Anchor no chão
+    da areia, no meio do tabuado. Os blocos: o tabuado e as estacas, até o fundo do mar (as duas da ponta do mar sobem acima
+    do tabuado, onde as cordas dos barcos amarrados ficam). Só a Hitbox (o tabuado) colide; o píer não balança."""
+    p = boats.PIER
+    W, length, top, thick = p["width"], p["length"], p["top"], p["thick"]
+    m = Inst("Model", "Pier")
+    L = frame(x, z, ry)
+    DL(m, "PierDeck", L, 0, 0, y0 + top - thick / 2, W, thick, length, (186, 134, 86), "WoodPlanks", ry, exact=True, shadow=True)
+    bottom = y0 - 6.0
+    for w in (-length / 2 + 1.0, -3.5, 3.5, length / 2 - 0.4):
+        high = y0 + (top + 1.3 if w > length / 2 - 1 else top - thick)
+        for k in (-1, 1):
+            px, pz = L(k * (W / 2 + 0.12), w)
+            C(m, "PierPost", px, (bottom + high) / 2, pz, high - bottom, 0.6, (120, 88, 58), "Wood", exact=True)
+    anchor(m, "Pier", x, y0, z, ry=ry)
+    hitboxes(m, boats.solid_boxes("Pier"), x, y0, z, ry)
     parent.add(m)
     return m
 

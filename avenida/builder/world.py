@@ -12,9 +12,12 @@ em common.py). Decoração não colide, a não ser postes, prédios, pilares e t
 Fase 3 (Task 11): as casinhas do Bairro, as mansões do Bairro Nobre e os prédios da Cidade Neon são âncoras dos modelos do
 Blender (art/blender/Casas.py; medidas, escolha pelo formato e escala pela altura em buildings.py), e as mesas de arenito do
 Deserto são âncoras do modelo Mesa (R-A13). Os blocos ficam embaixo (sem modelo, nada muda) e só as Hitboxes colidem.
+Task 12: os barcos da Praia (Lancha, Veleiro, BarcoPesca, Caiaque e BoiaPato, props.boat) e o píer (Pier, props.pier) são
+âncoras dos modelos do Blender (art/blender/Barcos.py; medidas em boats.py), os barcos com Bob (balançam na Vida no mapa).
 """
 import math
 
+import boats
 import buildings
 import decor
 import ground
@@ -499,6 +502,17 @@ def biome_bairro(m, pl, x0):
                 decor.flowerbed(m, s[0], s[1], 8, 3.0)
 
 
+def boat_spot(spots, x0, side, zlo, zhi, gap=16.0, tries=60):
+    """Um lugar (x, z) no mar da Praia (zona que começa em x0, lado `side`, |z| entre zlo e zhi) a pelo menos `gap` dos barcos
+    de `spots` (e guarda nele)."""
+    for _ in range(tries):
+        x, z = RNG.uniform(x0 + 22, x0 + ZL - 22), side * RNG.uniform(zlo, zhi)
+        if all(math.hypot(x - a, z - b) >= gap for a, b in spots):
+            spots.append((x, z))
+            return x, z
+    return None
+
+
 def biome_praia(m, pl, x0):
     pal = ZONE_COLORS[2]
     shore = TERRAIN["Shore"]  # o mar (terreno com água de verdade) começa aqui
@@ -510,38 +524,39 @@ def biome_praia(m, pl, x0):
     if s:
         props.ferris_wheel(m, s[0], s[1], 60)
     for side in (-1, 1):
-        # passarela de madeira da calçada até o píer, e o píer com o barco (antes de reservar o mar)
-        z0, z1 = side * 24.2, side * (shore - 4)
+        # passarela de madeira da calçada até a areia seca e o píer (âncora Pier, 4 x 24) dali até o mar, com 2 barcos
+        # amarrados, um de cada lado (antes de reservar o mar)
+        land = shore - ground.BEACH_DRY  # |z| da ponta do píer na areia: a areia seca acaba aqui (começa a rampa do mar)
+        z0, z1 = side * 24.2, side * (land - 0.05)
         px = None
         for _ in range(60):
             cand = RNG.uniform(x0 + 30, x0 + ZL - 30)
-            if pl.free(cand, (z0 + z1) / 2, 7, abs(z1 - z0), 0.5):
+            if pl.free(cand, side * (24.2 + shore) / 2, 7, shore - 24.2, 0.5):
                 px = cand
                 break
         pl.reserve(x0 + ZL / 2, side * (shore + EDGE) / 2, ZL, EDGE - shore)
+        spots = []  # barcos deste lado (x, z): um não encosta no outro
         if px is not None:
-            pl.reserve(px, (z0 + z1) / 2, 7, abs(z1 - z0))
+            pl.reserve(px, side * (24.2 + shore) / 2, 7, shore - 24.2)
             D(m, "Boardwalk", px, 0.2, (z0 + z1) / 2, 4.6, 0.8, abs(z1 - z0), (175, 130, 85), "WoodPlanks", solid=True, shadow=False)
             for k in (-1, 1):
                 D(m, "BoardwalkRail", px + k * 2.45, 1.6, (z0 + z1) / 2, 0.3, 0.3, abs(z1 - z0) - 6, (240, 240, 235), "Wood", shadow=False)
                 for t in (0.06, 0.5, 0.94):
                     D(m, "BoardwalkPost", px + k * 2.45, 0.9, z0 + (z1 - z0) * t, 0.4, 1.6, 0.4, (240, 240, 235), "Wood")
-            pz0, pz1 = side * (shore - 4), side * (shore + 40)
-            D(m, "Pier", px, FLOOR + 1.3, (pz0 + pz1) / 2, 5, 0.4, abs(pz1 - pz0), (170, 125, 80), "WoodPlanks", shadow=True)
-            post0, post1 = -8.5, FLOOR + 1.1  # estacas do fundo do mar até embaixo do píer
-            for k in range(4):
-                C(m, "PierPost", px + 2.8 * (1 if k % 2 else -1), (post0 + post1) / 2, pz0 + side * (6 + k * 10), post1 - post0, 0.8, (120, 90, 60), "Wood")
-            # barco boiando: o casco afunda 0,45 na água
-            bz = (pz0 + pz1) / 2 + side * 6
-            by = water + 0.35 - 0.8  # fundo do casco
-            D(m, "BoatHull", px + 7, by + 0.8, bz, 4, 1.6, 11, (240, 240, 245), shadow=True)
-            D(m, "BoatStripe", px + 9.05, by + 1.0, bz, 0.1, 0.5, 11.1, (200, 60, 50), exact=True)
-            D(m, "BoatMast", px + 7, by + 4.85, bz, 0.4, 7, 0.4, (150, 110, 70), "Wood")
-            Wg(m, "BoatSail", px + 7.3, by + 5.05, bz + side * 2, 0.2, 6, 4, (255, 255, 255), ry=180 if side > 0 else 0, exact=True)
-        # mais barcos no mar (a vela ou a motor)
-        for k in range(2):
-            props.boat(m, RNG.uniform(x0 + 20, x0 + ZL - 20), side * RNG.uniform(shore + 50, shore + 130), RNG.uniform(0, 360), water,
-                       sail=k == 0)
+            pc, ry = side * (land + boats.PIER["length"] / 2), 0 if side > 0 else 180
+            props.pier(m, px, pc, ry)
+            Lp = frame(px, pc, ry)
+            for k, kind in ((-1, "Lancha"), (1, RNG.choice(("BarcoPesca", "Veleiro")))):
+                u, w = boats.moor_offset(kind)
+                spots.append(Lp(k * u, w))
+                props.boat(m, *spots[-1], ry, water, kind=kind)
+            spots.append(Lp(0, boats.PIER["length"] / 2))
+        # no mar, longe da areia: os 4 barquinhos de hoje (a vela e a motor) e mais 3 de cada lado: caiaque e boia de pato
+        # (mais perto, para ver da areia) e outro a motor
+        for kind, near in (("Veleiro", False), (None, False), ("Caiaque", True), ("BoiaPato", True), (None, False)):
+            s = boat_spot(spots, x0, side, shore + 22, shore + 80) if near else boat_spot(spots, x0, side, shore + 24, EDGE - 26)
+            if s:
+                props.boat(m, s[0], s[1], RNG.uniform(0, 360), water, kind=kind)
         for _ in range(7):
             s = pl.spot(x0, 9, 9, 28, shore - 6, side, 1.0)
             if s:

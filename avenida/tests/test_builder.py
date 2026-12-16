@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 import build  # noqa: E402
 import shops as shops_mod  # noqa: E402
+import boats  # noqa: E402
 import common  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1045,20 +1046,26 @@ def test_street_models_fit_hitbox(tmp_path):
 
 
 def test_swap_triangle_budget(tmp_path):
-    """Soma dos triângulos × âncoras (a conta do celular), em duas partes (R-A12): dentro dos muros, onde os jogadores
-    andam, até 350.000; o horizonte fora dos muros (montanhas, vulcão, torres e árvores distantes), que o Roblox simplifica
-    de longe (RenderFidelity automática das MeshParts), até 200.000 à parte."""
+    """A conta do celular (R-A14). Triângulos × âncoras: dentro dos muros, onde os jogadores andam, até 600.000; o horizonte
+    fora dos muros (montanhas, vulcão, torres e árvores distantes) até 250.000 à parte. O Roblox guarda a malha de um modelo
+    uma vez só (as âncoras do mesmo modelo dividem os dados), não desenha o que está fora da tela e simplifica de longe
+    (RenderFidelity automática): por isso a soma por âncora é só um teto grosso. A malha guardada é a soma dos triângulos de
+    cada modelo diferente usado por alguma âncora: até 250.000."""
     _workspace(tmp_path)
     stats = _models_json()
     inside = outside = 0
+    used = set()
     for name, (x, _, z), _, _ in common.ANCHORS:
         assert name in stats, name
+        used.add(name)
         if _inside_walls(x, z):
             inside += stats[name]["triangles"]
         else:
             outside += stats[name]["triangles"]
-    assert inside <= 350000, inside
-    assert outside <= 200000, outside
+    unique = sum(stats[name]["triangles"] for name in used)
+    assert inside <= 600000, inside
+    assert outside <= 250000, outside
+    assert unique <= 250000, (unique, len(used))
 
 
 def test_shop_sign_text_kept(tmp_path):
@@ -1470,3 +1477,194 @@ def test_far_trees_are_anchors(tmp_path):
         assert _outside_walls(xs, zs), (name, _pos(ghost))
     assert loose == [], loose[:5]
     assert used.get("ArvoreRedonda", 0) >= 60 and used.get("Pinheiro", 0) >= 10, used
+
+
+# ---------------------------------------------------------------- barcos e píer da Praia (fase 3, Task 12)
+
+BOAT_MODELS = set(boats.BOATS)
+BOAT_PARTS = ("Boat", "Kayak", "Duck", "Pier")  # o começo do nome das peças em blocos dos barcos e do píer
+BEACH = common.MAP["AvenueStartX"] + common.MAP["ZoneLength"], common.MAP["AvenueStartX"] + 2 * common.MAP["ZoneLength"]
+SEA_MARGIN = 8  # Config.Terrain.Beach.Margin: areia seca nas pontas da zona
+BOARDWALK_TOP = 0.6  # topo da passarela de madeira que vem da calçada (o tabuado do píer fica no mesmo nível)
+
+
+def _hitbox_points(hit, step=1.0):
+    """Pontos (x, z) da pegada de uma Hitbox (bordas incluídas), de step em step."""
+    p, axes, half = _box(hit)
+    flat = [j for j in range(3) if abs(axes[j][1]) < 0.5]
+    a, b = flat
+    na, nb = max(1, math.ceil(2 * half[a] / step)), max(1, math.ceil(2 * half[b] / step))
+    out = []
+    for i in range(na + 1):
+        for k in range(nb + 1):
+            u, w = -half[a] + 2 * half[a] * i / na, -half[b] + 2 * half[b] * k / nb
+            out.append((p[0] + u * axes[a][0] + w * axes[b][0], p[2] + u * axes[a][2] + w * axes[b][2]))
+    return out
+
+
+def _in_pond(x, z):
+    return any(abs(x - px) <= sx / 2 and abs(z - pz) <= sz / 2 for px, pz, sx, sz in common.TERRAIN["Ponds"])
+
+
+def _check_boxes(holder, model, scale=1.0):
+    """Cada caixa de boats.solid_boxes(model) tem a sua Hitbox, posta no frame da Anchor; e só elas."""
+    ghost = _kids(holder)["Anchor"]
+    g, axes, _ = _box(ghost)
+    hits = [p for p in _parts(holder) if _name(p) == "Hitbox"]
+    want = boats.solid_boxes(model)
+    assert len(hits) == len(want), (model, len(hits), len(want))
+    for cx, cy, cz, sx, sy, sz, _ in want:
+        c = [g[i] + axes[0][i] * cx * scale + axes[1][i] * cy * scale + axes[2][i] * cz * scale for i in range(3)]
+        found = [h for h in hits if all(abs(a - b) < 1e-3 for a, b in zip(_pos(h), c))
+                 and all(abs(a - b) < 1e-3 for a, b in zip(_size(h), (sx * scale, sy * scale, sz * scale)))]
+        assert found, (model, [round(v, 2) for v in c])
+
+
+def _piers(ws):
+    """[(Model do píer, Hitbox, (x, z) da ponta da areia, (x, z) da ponta do mar, rumo (x, z) para o mar)]."""
+    out = []
+    for m in _anchored(ws):
+        if _attrs(m)["Model3D"] != "Pier":
+            continue
+        hit = next(p for p in _parts(m) if _name(p) == "Hitbox")
+        ghost = _kids(m)["Anchor"]
+        _, axes, _ = _box(ghost)
+        to_sea = (axes[2][0], axes[2][2])  # o +Z local da âncora
+        p, _, half = _box(hit)
+        land = (p[0] - to_sea[0] * half[2], p[2] - to_sea[1] * half[2])
+        sea = (p[0] + to_sea[0] * half[2], p[2] + to_sea[1] * half[2])
+        out.append((m, hit, land, sea, to_sea))
+    return out
+
+
+def test_boats_on_the_water(tmp_path):
+    """Toda âncora de barco (Lancha, Veleiro, BarcoPesca, Caiaque, BoiaPato) boia no mar da Praia: a Anchor no nível da água,
+    a pegada da Hitbox (a caixa do casco, boats.solid_boxes) toda em cima de água do terreno (coluna com água, o fundo de
+    areia abaixo da quilha), dentro do mar da zona 2 e dos muros, fora dos lagos; com Bob = true (a Vida no mapa faz
+    balançar) e Color_Casco (a cor do casco em blocos) nos que repintam o casco. Os 4 barcos de hoje mais 6 (com caiaque e
+    boia de pato) ficam longe da areia; os amarrados no píer, junto dele (test_pier_links_dry_sand_to_water)."""
+    cols, cell = terrain_columns(tmp_path)
+    ws = _workspace(tmp_path)
+    found = [m for m in _anchored(ws) if _attrs(m)["Model3D"] in BOAT_MODELS]
+    piers = _piers(ws)
+    bad, free, kinds, free_kinds = [], 0, {}, set()
+    for m in found:
+        attrs = _attrs(m)
+        model = attrs["Model3D"]
+        kinds[model] = kinds.get(model, 0) + 1
+        assert attrs.get("Bob") is True, (model, attrs)
+        assert "Model3DScale" not in attrs, (model, attrs)
+        ghost = _kids(m)["Anchor"]
+        assert abs(_pos(ghost)[1] - common.TERRAIN["WaterTop"]) < 1e-6, (model, _pos(ghost))
+        _check_boxes(m, model)
+        hit = next(p for p in _parts(m) if _name(p) == "Hitbox")
+        keel = _pos(hit)[1] - _size(hit)[1] / 2
+        pts = _hitbox_points(hit)
+        for x, z in pts:
+            col = cols.get((math.floor(x / cell), math.floor(z / cell)))
+            ok = (BEACH[0] + SEA_MARGIN < x < BEACH[1] - SEA_MARGIN and abs(z) < EDGE_WALLS["Side"] - 2 and not _in_pond(x, z)
+                  and col is not None and col[2] == common.TERRAIN["WaterTop"] and col[0] is not False and col[0] < keel - 0.25)
+            if not ok:
+                bad.append((model, round(x, 1), round(z, 1), col))
+                break
+        if boats.BOATS[model]["casco"]:
+            hull = next(p for p in _parts(m) if _name(p) in ("BoatHull", "KayakHull"))
+            assert attrs.get("Color_Casco") == _rgb(hull), (model, attrs, _rgb(hull))
+            assert "Casco" in {q.split("_")[0] for q in _models_json()[model]["parts"]}, model
+        else:
+            assert not any(k.startswith("Color_") for k in attrs), (model, attrs)
+        moored = any(abs(_pos(hit)[0] - pier[0]) < 8 and abs(_pos(hit)[2] - pier[1]) < 14
+                     for pier in [(_pos(h)[0], _pos(h)[2]) for _, h, _, _, _ in piers])
+        if not moored:
+            free += 1
+            free_kinds.add(model)
+            assert min(abs(z) for _, z in pts) >= common.TERRAIN["Shore"] + 15, (model, "perto da areia", _pos(hit))
+    assert bad == [], bad[:10]
+    assert set(kinds) == BOAT_MODELS, kinds  # os 5 modelos aparecem
+    assert free >= 10 and {"Caiaque", "BoiaPato"} <= free_kinds, (free, free_kinds)
+    assert len(found) == free + 2 * len(piers), (len(found), free, len(piers))
+    # nenhum casco encosta em outro (nem no tabuado do píer)
+    hits = [next(p for p in _parts(m) if _name(p) == "Hitbox") for m in found] + [h for _, h, _, _, _ in piers]
+    for i, a in enumerate(hits):
+        for b in hits[i + 1:]:
+            assert not _overlap_xz(a, b), (_pos(a), _pos(b))
+
+
+def _overlap_xz(a, b):
+    """Se as pegadas (retângulos girados em Y) de duas peças se cruzam."""
+    p, axes, half = _box(b)
+    flat = [j for j in range(3) if abs(axes[j][1]) < 0.5]
+    return _hits_rect(a, _corners(a), (p[0], p[2]), [(axes[j][0], axes[j][2]) for j in flat], [half[j] for j in flat])
+
+
+def test_pier_links_dry_sand_to_water(tmp_path):
+    """O píer (âncora Pier, 4 x 24) sai da areia seca e entra no mar: a ponta da areia fica em cima de areia seca do terreno
+    (pelo menos 2 studs) e a do mar em cima de água (pelo menos 8); o tabuado (a Hitbox) fica no nível da passarela de madeira
+    que vem da calçada e encosta nela; 2 barcos amarrados, um de cada lado, com a proa para o mar e um vão de água entre o
+    casco e o tabuado. Sem Bob (o píer não balança)."""
+    cols, cell = terrain_columns(tmp_path)
+    ws = _workspace(tmp_path)
+    piers = _piers(ws)
+    assert 1 <= len(piers) <= 2, len(piers)
+    p = boats.PIER
+    boards = [q for q in _parts(ws) if _name(q) == "Boardwalk"]
+    boat_models = [m for m in _anchored(ws) if _attrs(m)["Model3D"] in BOAT_MODELS]
+    for m, hit, land, sea, to_sea in piers:
+        attrs = _attrs(m)
+        assert "Bob" not in attrs and "Model3DScale" not in attrs, attrs
+        ghost = _kids(m)["Anchor"]
+        assert abs(_pos(ghost)[1] - FLOOR) < 1e-6, _pos(ghost)
+        _check_boxes(m, "Pier")
+        assert abs(_pos(hit)[1] + _size(hit)[1] / 2 - BOARDWALK_TOP) < 1e-6, _pos(hit)
+        assert abs(to_sea[0]) < 1e-6 and abs(abs(to_sea[1]) - 1) < 1e-6 and to_sea[1] * land[1] > 0, (to_sea, land)  # mar para fora
+        # ao longo do meio do tabuado, da areia para o mar: areia seca e depois água
+        dry = wet = 0
+        n = int(p["length"])
+        for k in range(n + 1):
+            x, z = land[0] + to_sea[0] * k, land[1] + to_sea[1] * k
+            col = cols.get((math.floor(x / cell), math.floor(z / cell)))
+            if col[2] is False and col[0] == common.TERRAIN["Top"]:
+                assert wet == 0, ("areia depois da água", x, z)
+                dry += 1
+            elif col[2] == common.TERRAIN["WaterTop"]:
+                wet += 1
+            else:
+                raise AssertionError(("nem areia seca nem água", x, z, col))
+        assert dry >= 2 and wet >= 8, (dry, wet)
+        # encosta na passarela de madeira, no mesmo nível
+        touch = [b for b in boards if abs(_pos(b)[0] - _pos(hit)[0]) < 1.0 and abs(_pos(b)[1] + _size(b)[1] / 2 - BOARDWALK_TOP) < 1e-6
+                 and abs(abs(_pos(b)[2]) + _size(b)[2] / 2 - abs(land[1])) <= 0.1]
+        assert touch, ("passarela", land)
+        # 2 barcos amarrados, um de cada lado, paralelos ao píer com a proa para o mar
+        sides = []
+        for b in boat_models:
+            bh = next(q for q in _parts(b) if _name(q) == "Hitbox")
+            bx, _, bz = _pos(bh)
+            if abs(bx - _pos(hit)[0]) < 8 and abs(bz - _pos(hit)[2]) < 14:
+                gap = abs(bx - _pos(hit)[0]) - _size(bh)[0] / 2 - p["width"] / 2
+                assert 0.2 <= gap <= 1.0, (_attrs(b)["Model3D"], gap)
+                assert min(abs(bz) - _size(bh)[2] / 2, abs(bz) + _size(bh)[2] / 2) >= min(abs(land[1]), abs(sea[1])), "fora do píer"
+                _, baxes, _ = _box(_kids(b)["Anchor"])
+                assert abs(baxes[2][0] - to_sea[0]) < 1e-6 and abs(baxes[2][2] - to_sea[1]) < 1e-6, "proa para o mar"
+                sides.append(math.copysign(1, bx - _pos(hit)[0]))
+        assert sorted(sides) == [-1, 1], sides
+
+
+def test_boats_and_pier_only_hitboxes_collide(tmp_path):
+    """Nos barcos e no píer só a Hitbox colide (com CanQuery para a linha de visão, sem toque); os blocos e a Anchor não. E
+    nenhuma peça em blocos de barco ou de píer fica fora de uma âncora."""
+    ws = _workspace(tmp_path)
+    mp = _kids(ws)["Map"]
+    seen = 0
+    for m in _anchored(mp):
+        if _attrs(m)["Model3D"] not in BOAT_MODELS | {"Pier"}:
+            continue
+        seen += 1
+        for q in _parts(m):
+            if _name(q) == "Hitbox":
+                assert _flag(q, "CanCollide") and not _flag(q, "CanTouch") and _flag(q, "CanQuery"), _attrs(m)["Model3D"]
+            else:
+                assert not _flag(q, "CanCollide"), (_attrs(m)["Model3D"], _name(q))
+    assert seen >= 15, seen
+    loose = [(_name(q), _pos(q)) for q, holder in _anchor_of(mp) if holder is None and _name(q).startswith(BOAT_PARTS)]
+    assert loose == [], loose[:10]
