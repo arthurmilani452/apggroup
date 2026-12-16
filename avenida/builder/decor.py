@@ -11,8 +11,9 @@ Regras (GDD 13.1 e brief da Task 20):
 """
 import math
 
-from common import BALL, CYL, RNG, TERRAIN, box, part, vary
+from common import ANCHORS, BALL, CYL, MAP, RNG, SHOPS, TERRAIN, box, part, vary
 from rbxlx import CF, Color, Inst, Token, UDim2
+from swap import anchor, hitbox
 
 # O chão é terreno com a superfície em TERRAIN["Top"] (-0,05; medido no motor: -0,047). Os props que ficam em pé no
 # chão começam 0,1 ABAIXO dela (FLOOR = -0,15: enterrados um pouco, nada flutua); o que é só uma camada fina por cima
@@ -169,13 +170,79 @@ def rod(parent, name, p0, p1, d, color, mat="SmoothPlastic", solid=False, shadow
     return p
 
 
+# ------------------------------------------------------------------ árvores: poucas, longe de onde se corre, só o tronco colide
+TREE_MODELS = ("ArvoreRedonda", "Pinheiro", "Coqueiro", "Cacto")
+TREE_MAX = 80  # dentro dos muros (Config.Terrain.Edge)
+TREE_WALLS = (-260, 1700, 260)  # oeste, leste, lado
+TREE_CLEAR = 6  # folga até a pista, a praça, os caminhos das bases, as lojas e os lagos
+TREE_QUOTA = 8  # por zona da avenida (o fundo das bases tem 16): o corte espalha em vez de esvaziar uma ponta
+
+
+def _rect_dist(x, z, cx, cz, hx, hz, c=1.0, s=0.0):
+    dx, dz = x - cx, z - cz
+    u, v = dx * c + dz * s, -dx * s + dz * c
+    return math.hypot(max(abs(u) - hx, 0), max(abs(v) - hz, 0))
+
+
+def _tree_region(x):
+    return -1 if x < 45 else int((x - 45) // MAP["ZoneLength"])
+
+
+def tree_spot_ok(x, z):
+    """Se cabe mais uma árvore aqui: dentro dos muros, no máximo TREE_MAX e a cota da região, e a TREE_CLEAR de
+    onde se corre. Fora dos muros (o horizonte) é sempre sim."""
+    west, east, side = TREE_WALLS
+    if not (west <= x <= east and abs(z) <= side):
+        return True
+    placed = [p for n, p, _, _ in ANCHORS if n in TREE_MODELS and west <= p[0] <= east and abs(p[2]) <= side]
+    if len(placed) >= TREE_MAX:
+        return False
+    region = _tree_region(x)
+    if sum(1 for p in placed if _tree_region(p[0]) == region) >= (16 if region < 0 else TREE_QUOTA):
+        return False
+    if x >= MAP["AvenueStartX"] and _rect_dist(x, z, (45 + east) / 2, 0, (east - 45) / 2, 24) < TREE_CLEAR:
+        return False
+    if math.hypot(x, z) < MAP["PlazaRadius"] + TREE_CLEAR:
+        return False
+    r0, r1 = MAP["PlazaRadius"], MAP["PlotRadius"] - MAP["PlotDepth"] / 2
+    for ang in MAP["PlotAngles"]:
+        th = math.radians(ang)
+        c, s = math.cos(th), math.sin(th)
+        if _rect_dist(x, z, (r0 + r1) / 2 * c, (r0 + r1) / 2 * s, (r1 - r0) / 2, 5, c, s) < TREE_CLEAR:
+            return False
+    import shops
+    for sid in SHOPS:
+        cx, cz, w, d = shops.footprint(sid)
+        if _rect_dist(x, z, cx, cz, w / 2, d / 2) < TREE_CLEAR:
+            return False
+    for px, pz, sx, sz in TERRAIN["Ponds"]:
+        if _rect_dist(x, z, px, pz, sx / 2, sz / 2) < TREE_CLEAR:
+            return False
+    return True
+
+
+def _tree_model(parent, name, label, x, z, y0, s, ry, trunk_d, hit):
+    """Model da árvore em blocos (nada colide) com a âncora; `hit`: põe o cilindro do tronco (só dentro dos muros)."""
+    m = Inst("Model", label)
+    anchor(m, name, x, y0, z, ry=ry, scale=s)
+    if hit:
+        hitbox(m, x, y0 + 2.5 * s, z, trunk_d * s, 5 * s, trunk_d * s, round_=True)
+    parent.add(m)
+    return m
+
+
 def tree(parent, x, z, y0=FLOOR, s=1.0, kind="round", leaf=None, trunk=(110, 76, 48)):
-    """Árvore baixo-poli com a copa em vários volumes (cada árvore sorteia o arranjo).
+    """Árvore baixo-poli com a copa em vários volumes (cada árvore sorteia o arranjo): âncora do modelo ArvoreRedonda
+    (round e block) ou Pinheiro (pine); só o cilindro do tronco colide. Devolve False (e nada é posto) se o lugar não presta
+    (ver tree_spot_ok).
     kind: round (bolas de tamanhos diferentes e, nas grandes, um galho), block (cubos girados, como as artes) ou pine."""
+    if not tree_spot_ok(x, z):
+        return False
+    parent = _tree_model(parent, "Pinheiro" if kind == "pine" else "ArvoreRedonda", "Tree", x, z, y0, s, RNG.uniform(0, 360), 1.3, True)
     leaf = leaf or RNG.choice(LEAF)
     dark = tuple(int(c * 0.82) for c in leaf)
     light_ = tuple(min(255, int(c * 1.12)) for c in leaf)
-    solid = s >= 0.9  # tronco grosso colide
+    solid = False  # quem colide é só a Hitbox
     if kind == "pine":
         C(parent, "Trunk", x, y0 + 1.6 * s, z, 3.2 * s, 1.2 * s, trunk, "Wood", solid=solid)
         tiers = 4 if s >= 1.15 else 3
@@ -184,7 +251,7 @@ def tree(parent, x, z, y0=FLOOR, s=1.0, kind="round", leaf=None, trunk=(110, 76,
             hgt = 2.5 * s
             D(parent, "Pine", x, y0 + (3.0 + i * 2.15 + 1.25) * s, z, w, hgt, w, dark if i % 2 else leaf, "LeafyGrass",
               ry=RNG.uniform(0, 90))
-        return
+        return True
     h = 5.0 * s * RNG.uniform(0.9, 1.12)
     C(parent, "Trunk", x, y0 + h / 2, z, h, 1.3 * s, trunk, "Wood", solid=solid)
     if kind == "block":
@@ -197,7 +264,7 @@ def tree(parent, x, z, y0=FLOOR, s=1.0, kind="round", leaf=None, trunk=(110, 76,
         c = a * 0.5
         D(parent, "Leaves", x + a * 0.48 * math.cos(ang), y0 + h + a * 0.18, z + a * 0.48 * math.sin(ang), c, c * 0.85, c,
           light_, "LeafyGrass", ry=RNG.uniform(0, 90))
-        return
+        return True
     # copa: uma bola grande e três menores em volta (baixa de um lado, alta do outro e uma de frente)
     big = 7.5 * s * RNG.uniform(0.92, 1.08)
     B(parent, "Leaves", x, y0 + h + 2.0 * s, z, big, leaf, "LeafyGrass")
@@ -208,12 +275,16 @@ def tree(parent, x, z, y0=FLOOR, s=1.0, kind="round", leaf=None, trunk=(110, 76,
     B(parent, "Leaves", x + 2.6 * s * math.cos(b), y0 + h + 1.6 * s, z + 2.6 * s * math.sin(b), 4.2 * s, leaf, "LeafyGrass")
     if s >= 1.3:  # galho aparecendo embaixo da copa, na direção da bola de baixo
         rod(parent, "Branch", (x, y0 + h * 0.62, z), (x + 2.0 * s * math.cos(a), y0 + h + 0.1 * s, z + 2.0 * s * math.sin(a)), 0.55 * s, trunk, "Wood")
+    return True
 
 
 def palm(parent, x, z, y0=FLOOR, s=1.0, lean=None, far=False):
     """Coqueiro: tronco em 3 gomos inclinando para um lado e 5 folhas em cunha caindo para fora.
-    far=True: versão do horizonte (sem colisão e sem sombra)."""
+    far=True: versão do horizonte (sem Hitbox e sem sombra). Âncora do modelo Coqueiro. Devolve False se o lugar não presta."""
+    if not far and not tree_spot_ok(x, z):
+        return False
     lean = RNG.uniform(0, 360) if lean is None else lean
+    parent = _tree_model(parent, "Coqueiro", "Palm", x, z, y0, s, lean, 1.3, not far)
     dx, dz = math.cos(math.radians(lean)), math.sin(math.radians(lean))
     tones = [(150, 110, 70), (170, 128, 82)]
     y = y0
@@ -221,7 +292,7 @@ def palm(parent, x, z, y0=FLOOR, s=1.0, lean=None, far=False):
         hseg = 3.4 * s
         w = (1.3 - k * 0.15) * s
         off = (k * 0.55) * s
-        D(parent, "PalmTrunk", x + dx * off, y + hseg / 2, z + dz * off, w, hseg, w, tones[k % 2], "Wood", ry=lean, solid=(k == 0 and s >= 0.9 and not far), shadow=not far)
+        D(parent, "PalmTrunk", x + dx * off, y + hseg / 2, z + dz * off, w, hseg, w, tones[k % 2], "Wood", ry=lean, shadow=not far)
         y += hseg
     cx, cz = x + dx * 1.4 * s, z + dz * 1.4 * s
     base = RNG.uniform(0, 72)
@@ -233,13 +304,18 @@ def palm(parent, x, z, y0=FLOOR, s=1.0, lean=None, far=False):
         Wg(parent, "Frond", cx + ox, y + 0.35 * s + k * 0.06, cz + oz, 2.1 * s, 1.5 * s, 5.6 * s, RNG.choice([(60, 165, 85), (80, 180, 90), (45, 140, 75)]),
            "LeafyGrass", ry=ry, shadow=not far)
     B(parent, "Coconut", cx, y - 0.2 * s, cz, 1.3 * s, (120, 85, 50), "Wood", shadow=False)
+    return True
 
 
 def cactus(parent, x, z, y0=FLOOR, s=1.0, color=(90, 150, 80), ry=None):
+    """Cacto: âncora do modelo Cacto; só a coluna (diâmetro 1,6 do modelo) colide, os braços não. False se o lugar não presta."""
+    if not tree_spot_ok(x, z):
+        return False
     ry = RNG.uniform(0, 90) if ry is None else ry
+    parent = _tree_model(parent, "Cacto", "Cactus", x, z, y0, s, ry, 1.6, True)
     L = frame(x, z, ry)
     h = 6.5 * s
-    D(parent, "Cactus", x, y0 + h / 2, z, 1.5 * s, h, 1.5 * s, color, "LeafyGrass", ry, solid=s >= 0.9)
+    D(parent, "Cactus", x, y0 + h / 2, z, 1.5 * s, h, 1.5 * s, color, "LeafyGrass", ry)
     a1 = RNG.uniform(0.35, 0.55) * h
     DL(parent, "CactusArm", L, 1.55 * s, 0, y0 + a1, 1.6 * s, 0.9 * s, 0.9 * s, color, "LeafyGrass", ry)
     DL(parent, "CactusArm", L, 2.0 * s, 0, y0 + a1 + 1.2 * s, 0.9 * s, 2.5 * s, 0.85 * s, color, "LeafyGrass", ry)
@@ -248,6 +324,7 @@ def cactus(parent, x, z, y0=FLOOR, s=1.0, color=(90, 150, 80), ry=None):
     DL(parent, "CactusArm", L, -1.8 * s, 0, y0 + a2 + 0.95 * s, 0.85 * s, 1.9 * s, 0.75 * s, color, "LeafyGrass", ry)
     if RNG.random() < 0.6:
         D(parent, "CactusFlower", x, y0 + h + 0.25 * s, z, 0.7 * s, 0.5 * s, 0.7 * s, RNG.choice([(255, 111, 181), (255, 200, 61)]), ry=ry)
+    return True
 
 
 def bush(parent, x, z, y0=FLOOR, d=2.8, color=None):

@@ -386,10 +386,10 @@ def biome_bairro(m, pl, x0):
     s = pl.spot(x0, 22, 22, 30, 70, 1, 2.0)
     if s:
         x, z = s
-        decor.tree(m, x, z, FLOOR, 2.1, "round", leaf=(70, 150, 60))
-        D(m, "Branch", x + 3.6, FLOOR + 8.2, z, 5.6, 0.8, 0.8, (110, 76, 48), "Wood", shadow=True)
-        D(m, "SwingRope", x + 5.6, FLOOR + 5.6, z, 0.15, 4.4, 0.15, (90, 80, 60))
-        C(m, "TireSwing", x + 5.6, FLOOR + 2.4, z, 0.8, 2.4, (40, 40, 44), "Slate", axis="z")
+        if decor.tree(m, x, z, FLOOR, 2.1, "round", leaf=(70, 150, 60)):  # o balanço só fica onde a árvore ficou
+            D(m, "Branch", x + 3.6, FLOOR + 8.2, z, 5.6, 0.8, 0.8, (110, 76, 48), "Wood", shadow=True)
+            D(m, "SwingRope", x + 5.6, FLOOR + 5.6, z, 0.15, 4.4, 0.15, (90, 80, 60))
+            C(m, "TireSwing", x + 5.6, FLOOR + 2.4, z, 0.8, 2.4, (40, 40, 44), "Slate", axis="z")
         decor.bench(m, x - 6, z + 5, 120)
     s = pl.spot(x0, 22, 12, 34, 80, 1, 2.0)
     if s:
@@ -866,7 +866,7 @@ def build_plaza(m):
         x, z = 29.5 * math.cos(r), 29.5 * math.sin(r)
         C(deco, "Planter", x, 0.25 + 0.5, z, 1.0, 7, (190, 184, 176), "Concrete", solid=True)
         C(deco, "PlanterSoil", x, 1.28, z, 0.06, 6.2, (95, 70, 50), "Ground")
-        decor.tree(deco, x, z, 1.3, 1.25, "round")
+        decor.bush(deco, x, z, 1.3, 4.2)  # a praça é onde se corre: sem árvore, só um arbusto grande
     m.add(deco)
     # ponto de nascimento
     m.add(box("Spawn", 0, 0.21, 28, 10, 0.3, 10, (236, 222, 196), "Marble", cls="SpawnLocation", Neutral=True, Duration=Int(0)))

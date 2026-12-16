@@ -254,8 +254,9 @@ def test_no_coplanar_overlaps(tmp_path):
     build.build(str(tmp_path / "m.rbxlx"))
     checked, skipped = common.overlap_stats(common.BOXES)
     # o piso impede o teste de ir encolhendo sem ninguém ver: conferidas menos 5% (Task 20: 4280; Task 21, com o chão
-    # virando terreno e os lagos de terreno: 4237 conferidas, piso 4025; Task 25, segunda passada de beleza: 4614, piso 4383)
-    assert checked >= 4383, (checked, skipped)
+    # virando terreno e os lagos de terreno: 4237 conferidas, piso 4025; Task 25, segunda passada de beleza: 4614, piso 4383;
+    # fase 3 Task 4, com as árvores cortadas para no máximo 80: 4214 conferidas, piso 4000)
+    assert checked >= 4000, (checked, skipped)
     assert set(skipped) <= {"invisible", "round"}, skipped  # nenhuma peça girada fica de fora
     assert common.check_overlaps(common.BOXES) == []
 
@@ -801,3 +802,83 @@ def test_shop_reveal_camera_sees_register_from_road_side(tmp_path):
                 if _segment_hits_box(c, reg, p):
                     blockers.append(_name(p))
             assert blockers == [], (sid, label, sorted(set(blockers)))
+
+
+# ---------------------------------------------------------------- árvores cortadas e vulcão (fase 3, Task 4)
+
+TREE_MODELS = ("ArvoreRedonda", "Pinheiro", "Coqueiro", "Cacto")
+EDGE_WALLS = dict(West=-260, East=1700, Side=260)  # Config.Terrain.Edge
+
+
+def _tree_anchors(tmp_path):
+    _workspace(tmp_path)
+    return [(n, p) for n, p, _, _ in common.ANCHORS if n in TREE_MODELS]
+
+
+def _inside_walls(x, z):
+    return EDGE_WALLS["West"] <= x <= EDGE_WALLS["East"] and abs(z) <= EDGE_WALLS["Side"]
+
+
+def test_trees_at_most_80_inside_walls(tmp_path):
+    inside = [(n, p) for n, p in _tree_anchors(tmp_path) if _inside_walls(p[0], p[2])]
+    assert 20 <= len(inside) <= 80, len(inside)  # cortou, mas o mapa não ficou pelado
+
+
+def _dist_to_rect(x, z, cx, cz, hx, hz, c=1.0, s=0.0):
+    """Distância de (x, z) a um retângulo de centro (cx, cz), meio-tamanho (hx, hz) e eixo local (c, s)."""
+    dx, dz = x - cx, z - cz
+    u, v = dx * c + dz * s, -dx * s + dz * c
+    return math.hypot(max(abs(u) - hx, 0), max(abs(v) - hz, 0))
+
+
+def test_trees_clear_of_running_paths(tmp_path):
+    from shops import footprint
+    trees = [p for _, p in _tree_anchors(tmp_path) if _inside_walls(p[0], p[2])]
+    barrier = 45 + 5 * 200
+    r0, r1 = common.MAP["PlazaRadius"], common.MAP["PlotRadius"] - common.MAP["PlotDepth"] / 2
+    bad = []
+    for x, _, z in trees:
+        if x >= 45 and _dist_to_rect(x, z, (45 + 1700) / 2, 0, (1700 - 45) / 2, 24) < 6:
+            bad.append(("avenida", x, z))
+        if math.hypot(x, z) < common.MAP["PlazaRadius"] + 6:
+            bad.append(("praça", x, z))
+        for ang in common.MAP["PlotAngles"]:
+            th = math.radians(ang)
+            c, s = math.cos(th), math.sin(th)
+            mid = (r0 + r1) / 2
+            if _dist_to_rect(x, z, mid * c, mid * s, (r1 - r0) / 2, 5, c, s) < 6:
+                bad.append((f"caminho {ang}", x, z))
+        for sid in common.SHOPS:
+            cx, cz, w, d = footprint(sid)
+            if _dist_to_rect(x, z, cx, cz, w / 2, d / 2) < 6:
+                bad.append((sid, x, z))
+        for px, pz, sx, sz in common.TERRAIN["Ponds"]:
+            if _dist_to_rect(x, z, px, pz, sx / 2, sz / 2) < 6:
+                bad.append(("lago", x, z))
+    assert bad == [], bad[:20]
+    assert barrier > 0
+
+
+def test_tree_blocks_do_not_collide(tmp_path):
+    ws = _workspace(tmp_path)
+    models = [i for i in _walk(ws) if i.get("class") == "Model" and _attrs(i).get("Model3D") in TREE_MODELS]
+    assert models
+    for m in models:
+        for p in _parts(m):
+            name = _name(p)
+            if name == "Hitbox":
+                assert _flag(p, "CanCollide") and not _flag(p, "CanTouch"), name
+            else:
+                assert not _flag(p, "CanCollide"), (name, _pos(p))
+
+
+def test_volcano_is_anchor_with_smoke(tmp_path):
+    ws = _workspace(tmp_path)
+    vol = [a for a in common.ANCHORS if a[0] == "Vulcao"]
+    assert len(vol) == 1 and vol[0][2] == 0
+    smoke = next(i for i in _walk(ws) if i.get("class") == "Part" and _name(i) == "VolcanoSmoke")
+    emitters = [i for i in smoke.findall("Item") if i.get("class") == "ParticleEmitter"]
+    assert len(emitters) == 2
+    holder = [i for i in _walk(ws) if i.get("class") == "Model" and _attrs(i).get("Model3D") == "Vulcao"]
+    assert len(holder) == 1
+    assert smoke not in list(_walk(holder[0]))  # a fumaça fica fora do que o Swaps esconde

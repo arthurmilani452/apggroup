@@ -15,7 +15,7 @@ def anchor(model, name, x, y0, z, ry=0.0, scale=1.0):
     model.attributes["Model3D"] = name
     if scale != 1:
         model.attributes["Model3DScale"] = scale
-    ghost = common.ghost(model, "Anchor", x, y0, z, 0.2, 0.2, 0.2, ry=ry)
+    ghost = common.ghost(model, "Anchor", x, y0, z, 0.2, 0.2, 0.2, ry=ry, CastShadow=False)
     common.ANCHORS.append((name, (x, y0, z), ry, scale))
     return ghost
 

@@ -10,7 +10,9 @@ import math
 import decor
 from common import MAP, RNG, TERRAIN, ZONE_COLORS
 from decor import B, C, D
-from rbxlx import Inst
+from common import ghost
+from rbxlx import Color, ColorSeq, Inst, NumberRange, NumberSeq
+from swap import anchor
 
 EDGE = 260
 ROCKS = [(98, 108, 138), (90, 100, 132), (106, 112, 142), (94, 104, 128)]  # pedra azulada das montanhas distantes (longe = mais azul)
@@ -143,8 +145,13 @@ def lighthouse(m, x, z):
     C(m, "LighthouseRoof", x, y + 5 + 28 + 5, z, 2, 6.5, (220, 60, 50), exact=True, shadow=False)
 
 
-def volcano(m, cx, cz, base, h):
-    """Vulcão no fim da avenida: cone em degraus (cilindros), pedras em volta da base, cratera de lava (neon) e rios de lava."""
+def volcano(parent, cx, cz, base, h):
+    """Vulcão no fim da avenida: âncora `Vulcao` (ry 0: os rios de lava olham para -X, para a avenida) que embrulha o cone
+    em degraus (cilindros), as pedras em volta da base (6 morros), a borda, a cratera de lava (neon) e os rios de lava.
+    A fumaça e as faíscas (VolcanoSmoke) ficam fora do Model, na cratera, porque o Swaps esconde o que está dentro dele."""
+    m = Inst("Model", "Volcano")
+    anchor(m, "Vulcao", cx, TOP, cz)
+    parent.add(m)
     rock = ZONE_COLORS[8][0]
     lava = ZONE_COLORS[8][1]
     steps = 16  # degraus baixos: de longe o cone fica liso
@@ -167,6 +174,15 @@ def volcano(m, cx, cz, base, h):
             y = top - j * (h / steps) * 1.6
             _sk(m, "LavaFlow", cx + r * math.cos(a), y, cz + r * math.sin(a), 16 - j * 2.5, 4, 30, lava, "Neon",
                 ry=-math.degrees(a) + 90, exact=True)
+    smoke = ghost(parent, "VolcanoSmoke", cx, top + 10, cz, 4, 4, 4, CastShadow=False)
+    smoke.add(
+        Inst("ParticleEmitter", "Smoke", Rate=6.0, Lifetime=NumberRange(8, 12), Speed=NumberRange(10, 18),
+             Size=NumberSeq((0, 30), (1, 80)), Transparency=NumberSeq((0, 0.35), (0.7, 0.6), (1, 1)),
+             Color=ColorSeq((0, Color.rgb(95, 90, 90)), (1, Color.rgb(150, 145, 145))), LightEmission=0.0, LockedToPart=False),
+        Inst("ParticleEmitter", "Sparks", Rate=20.0, Lifetime=NumberRange(1.5, 2.5), Speed=NumberRange(10, 18),
+             Size=NumberSeq((0, 2), (1, 0)), Transparency=NumberSeq((0, 0), (1, 1)),
+             Color=ColorSeq((0, Color.rgb(255, 150, 40)), (1, Color.rgb(255, 90, 30))), LightEmission=1.0, LockedToPart=False),
+    )
 
 
 # ------------------------------------------------------------------ por faixa (norte e sul)
