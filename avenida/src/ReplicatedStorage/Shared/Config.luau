@@ -262,9 +262,29 @@ Config.GuardAI = {
 	ChaseRadius = 40,
 	LeashRadius = 60,
 	DownTime = 20, -- nocauteado, fica fora 20 s
+	Tick = 0.2, -- de quanto em quanto tempo a IA pensa (um laço só para todos)
+	AttackReach = 4.5, -- distância (studs) para bater no alvo
+	PatrolRadius = 8, -- passeio em volta do posto (studs)
+	PatrolPause = { 1.5, 4 }, -- espera entre um passeio e outro (s)
+	AttackerMemory = 10, -- depois de apanhar, persegue o agressor por 10 s
+	ExtraDownDelay = 2, -- reforço nocauteado some depois do efeito tonto (s)
+	StuckTime = 1.5, -- sem sair do lugar por este tempo (s): tenta o caminho com PathfindingService
+	PathCooldown = 2, -- mínimo entre dois cálculos de caminho do mesmo segurança (s)
 }
-Config.Cameras = { SeeTime = 2, MaxExtra = 2 } -- 2 s na mira chama reforço (máx. 2 extras)
-Config.Lasers = { Period = 2, Damage = 15 } -- liga/desliga a cada 2 s; tira 15 de fôlego
+Config.Cameras = {
+	SeeTime = 2, -- 2 s na mira chama reforço
+	MaxExtra = 2, -- máx. 2 extras vivos por loja
+	Range = 40, -- alcance da câmera (studs)
+	Cone = 70, -- cone total em graus
+	Tick = 0.2,
+}
+Config.Lasers = {
+	Period = 2, -- liga/desliga a cada 2 s
+	Damage = 15, -- tira 15 de fôlego
+	Height = 6, -- altura acima da faixa em que ainda queima (studs)
+	Margin = 0.5, -- folga lateral da pegada da faixa (raio do corpo)
+	OffTransparency = 0.85,
+}
 
 ---------------------------------------------------------------------
 -- MALOTE (GDD 8)

@@ -248,7 +248,10 @@ local function collectMelee(attacker: Player, from: Vector3): { Target }
 	if guards then
 		for _, model in guards:GetChildren() do
 			local root = if model:IsA("Model") and model:GetAttribute("IsGuard") == true then guardRoot(model) else nil
-			if root then
+			-- segurança caído (tonto ou sem vida) não segura o golpe de um alvo só
+			local health = if model:IsA("Model") then model:GetAttribute("Health") else nil
+			local down = model:GetAttribute("Knocked") == true or (type(health) == "number" and health <= 0)
+			if root and not down then
 				table.insert(list, { kind = "guard", model = model :: Model, instance = model, point = root.Position })
 			end
 		end

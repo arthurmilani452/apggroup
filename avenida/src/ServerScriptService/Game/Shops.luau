@@ -101,6 +101,14 @@ function Shops.AlarmOn(shopId: string): boolean
 	return untilAt ~= nil and os.clock() < untilAt
 end
 
+-- Liga o alarme de fora (lasers da joalheria): mesmo efeito de começar a segurar o caixa
+function Shops.StartAlarm(shopId: string)
+	local station = stations[shopId]
+	if station then
+		alarmOn(station)
+	end
+end
+
 ---------------------------------------------------------------------
 -- Caixa ocupado / livre
 ---------------------------------------------------------------------
