@@ -1,0 +1,684 @@
+--[[
+	Combat: fôlego, nocaute e armas (GDD 9 e 10). O servidor decide tudo; o cliente só pede "ataquei" (Attack).
+	- Fôlego nos atributos do personagem (Stamina, MaxStamina, LastHit). Zerou: nocaute (Knocked) sem sangue e sem morte.
+	- Attack(weaponId, aimPoint?): confere dono da arma, ferramenta na mão, intervalo, carga, nocaute; corpo a corpo usa
+	  cone + linha de visão; arma de longe usa raycast a partir da cabeça. Alvos: jogadores, seguranças (IsGuard) e portões (GatePlot).
+	- Empurrão: em jogador, quem aplica é o cliente da vítima (Event "Knockback"); em segurança, o servidor.
+	- Segurança e portão: Combat.DamageGuard baixa o atributo Health e avisa o Guards; o portão vai para o Invasion.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local CombatRules = require(ReplicatedStorage.Shared.CombatRules)
+local WeaponBuilder = require(ReplicatedStorage.Shared.WeaponBuilder)
+local Registry = require(script.Parent.Registry)
+
+local Combat = {}
+
+type Mag = { ammo: number, reloadUntil: number }
+
+local lastAttack: { [Player]: { [string]: number } } = {} -- os.clock do último golpe, por arma
+local mags: { [Player]: Mag } = {} -- carregador da Pistola
+local knockSerial: { [Player]: number } = {}
+
+---------------------------------------------------------------------
+-- Utilidades
+---------------------------------------------------------------------
+
+local function serverNow(): number
+	return Workspace:GetServerTimeNow()
+end
+
+local function num(inst: Instance, name: string, default: number): number
+	local v = inst:GetAttribute(name)
+	if type(v) == "number" and v == v then
+		return v
+	end
+	return default
+end
+
+local function rootOf(character: Instance?): BasePart?
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return root
+	end
+	return nil
+end
+
+local function headOf(character: Instance?): BasePart?
+	local head = character and character:FindFirstChild("Head")
+	if head and head:IsA("BasePart") then
+		return head
+	end
+	return rootOf(character)
+end
+
+local function dataOf(player: Player): any?
+	local profile = Registry.Data and Registry.Data.Get(player)
+	return if profile then profile.Data else nil
+end
+
+local function notify(player: Player, key: string, kind: string?)
+	if player.Parent and Registry.Remotes then
+		Registry.Remotes.NotifyPlayer(player, key, nil, kind)
+	end
+end
+
+local function effect(name: string, at: any, extra: any?)
+	if Registry.Remotes then
+		Registry.Remotes.Effect:FireAllClients(name, at, extra)
+	end
+end
+
+local function finite(v: Vector3): boolean
+	return v.X == v.X and v.Y == v.Y and v.Z == v.Z and math.abs(v.X) < 1e7 and math.abs(v.Y) < 1e7 and math.abs(v.Z) < 1e7
+end
+
+-- a praça fica no centro do mapa (0, 0)
+local function inPlaza(root: BasePart): boolean
+	local p = root.Position
+	return math.sqrt(p.X * p.X + p.Z * p.Z) <= Config.Map.PlazaRadius
+end
+
+local function horizontal(v: Vector3): Vector3
+	local flat = Vector3.new(v.X, 0, v.Z)
+	return if flat.Magnitude > 1e-3 then flat.Unit else Vector3.zero
+end
+
+local function findTool(player: Player, id: string): Tool?
+	for _, container in { player.Character, player:FindFirstChildOfClass("Backpack") } do
+		local tool = container and container:FindFirstChild(id)
+		if tool and tool:IsA("Tool") then
+			return tool
+		end
+	end
+	return nil
+end
+
+---------------------------------------------------------------------
+-- Fôlego, dano e nocaute
+---------------------------------------------------------------------
+
+local function getUp(player: Player, character: Model, serial: number)
+	if knockSerial[player] ~= serial or not character.Parent or player.Character ~= character then
+		return
+	end
+	if character:GetAttribute("Knocked") ~= true then
+		return
+	end
+	local root = rootOf(character)
+	if root then
+		root.Anchored = false
+	end
+	character:SetAttribute("Stamina", num(character, "MaxStamina", 100))
+	character:SetAttribute("ProtectedUntil", serverNow() + Config.Combat.GetUpProtect)
+	character:SetAttribute("Knocked", false)
+end
+
+-- Nocaute: fica tonto e parado por KnockTime, solta o malote e a arma
+function Combat.Knock(player: Player)
+	local character = player.Character
+	local root = rootOf(character)
+	if not (character and character.Parent and root) then
+		return
+	end
+	if character:GetAttribute("Knocked") == true then
+		return
+	end
+	character:SetAttribute("Stamina", 0)
+	character:SetAttribute("LastHit", serverNow())
+	character:SetAttribute("Knocked", true)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid:UnequipTools()
+	end
+	root.Anchored = true
+	effect("Dizzy", character)
+	if Registry.Carry then
+		Registry.Carry.Drop(player, "knocked")
+	end
+	if Registry.Remotes then
+		Registry.Remotes.Event:FireClient(player, "Knocked", { seconds = Config.Combat.KnockTime })
+	end
+	local serial = (knockSerial[player] or 0) + 1
+	knockSerial[player] = serial
+	task.delay(Config.Combat.KnockTime, getUp, player, character, serial)
+end
+
+-- Tira fôlego de um jogador (attacker = nil: ambiente/segurança). Nocauteado ou protegido não toma dano.
+function Combat.DamagePlayer(victim: Player, amount: number, attacker: Player?): boolean
+	if type(amount) ~= "number" or amount ~= amount or amount <= 0 then
+		return false
+	end
+	if attacker == victim then
+		return false
+	end
+	local character = victim.Character
+	if not (character and character.Parent and rootOf(character)) then
+		return false
+	end
+	local now = serverNow()
+	if character:GetAttribute("Knocked") == true or now < num(character, "ProtectedUntil", 0) then
+		return false
+	end
+	local stamina = math.max(0, num(character, "Stamina", 0) - amount)
+	character:SetAttribute("Stamina", stamina)
+	character:SetAttribute("LastHit", now)
+	if stamina <= 0 then
+		Combat.Knock(victim)
+	end
+	return true
+end
+
+-- O Guards é dono do nocaute e do renascimento do segurança; aqui só baixa a vida e avisa.
+function Combat.DamageGuard(model: Model, amount: number, attacker: Player?): boolean
+	if type(amount) ~= "number" or amount ~= amount or amount <= 0 or not model.Parent then
+		return false
+	end
+	local health = model:GetAttribute("Health")
+	if type(health) ~= "number" or health <= 0 or model:GetAttribute("Knocked") == true then
+		return false
+	end
+	model:SetAttribute("Health", math.max(0, health - amount))
+	local guards = Registry.Guards
+	if guards and type(guards.OnHit) == "function" then
+		local ok, err = pcall(guards.OnHit, model, attacker)
+		if not ok then
+			warn("[Combat] Guards.OnHit falhou:", err)
+		end
+	end
+	return true
+end
+
+local function damageGate(plotIndex: number, amount: number, attacker: Player)
+	local invasion = Registry.Invasion
+	if invasion and type(invasion.DamageGate) == "function" then
+		local ok, err = pcall(invasion.DamageGate, plotIndex, amount, attacker)
+		if not ok then
+			warn("[Combat] Invasion.DamageGate falhou:", err)
+		end
+	end
+end
+
+---------------------------------------------------------------------
+-- Alvos
+---------------------------------------------------------------------
+
+type Target = { kind: string, player: Player?, model: Model?, gatePart: BasePart?, plotIndex: number?, instance: Instance, point: Vector3 }
+
+-- ponto da peça mais perto de `from` (para portões grandes)
+local function closestPoint(part: BasePart, from: Vector3): Vector3
+	local local3 = part.CFrame:PointToObjectSpace(from)
+	local half = part.Size / 2
+	local clamped = Vector3.new(math.clamp(local3.X, -half.X, half.X), math.clamp(local3.Y, -half.Y, half.Y), math.clamp(local3.Z, -half.Z, half.Z))
+	return part.CFrame:PointToWorldSpace(clamped)
+end
+
+local function gatePartOf(plot: Model): BasePart?
+	local built = plot:FindFirstChild("Built")
+	local gate = built and built:FindFirstChild("Gate")
+	if gate and gate:IsA("BasePart") and type(gate:GetAttribute("GatePlot")) == "number" then
+		return gate
+	end
+	return nil
+end
+
+local function guardRoot(model: Model): BasePart?
+	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
+	if root and root:IsA("BasePart") then
+		return root
+	end
+	return nil
+end
+
+-- tudo que um golpe corpo a corpo pode acertar (menos o próprio atacante)
+local function collectMelee(attacker: Player, from: Vector3): { Target }
+	local list: { Target } = {}
+	for _, other in Players:GetPlayers() do
+		local character = other.Character
+		local root = rootOf(character)
+		if other ~= attacker and character and character.Parent and root then
+			table.insert(list, { kind = "player", player = other, instance = character, point = root.Position })
+		end
+	end
+	local guards = Workspace:FindFirstChild("Guards")
+	if guards then
+		for _, model in guards:GetChildren() do
+			local root = if model:IsA("Model") and model:GetAttribute("IsGuard") == true then guardRoot(model) else nil
+			if root then
+				table.insert(list, { kind = "guard", model = model :: Model, instance = model, point = root.Position })
+			end
+		end
+	end
+	local plots = Registry.Plots
+	local ownIndex = if plots then plots.IndexOf(attacker) else nil
+	if plots then
+		for index, plot in plots.Models() do
+			local gate = if index ~= ownIndex then gatePartOf(plot) else nil -- ninguém quebra o próprio portão
+			if gate then
+				table.insert(list, { kind = "gate", gatePart = gate, plotIndex = index, instance = gate, point = closestPoint(gate, from) })
+			end
+		end
+	end
+	return list
+end
+
+-- a linha da cabeça do atacante até o alvo não pode bater em mais nada
+local function lineOfSight(attackerCharacter: Model, from: Vector3, target: Target): boolean
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { attackerCharacter }
+	params.IgnoreWater = true
+	local result = Workspace:Raycast(from, target.point - from, params)
+	if not result then
+		return true
+	end
+	return result.Instance == target.instance or result.Instance:IsDescendantOf(target.instance)
+end
+
+-- quem foi atingido pelo raycast (peça -> jogador, segurança ou portão)
+local function resolveHit(instance: Instance, hitPoint: Vector3): Target?
+	if instance:IsA("BasePart") then
+		local gate = instance:GetAttribute("GatePlot")
+		if type(gate) == "number" then
+			return { kind = "gate", gatePart = instance, plotIndex = gate, instance = instance, point = hitPoint }
+		end
+	end
+	local model = instance:FindFirstAncestorOfClass("Model")
+	while model and model ~= Workspace do
+		local owner = Players:GetPlayerFromCharacter(model)
+		if owner then
+			return { kind = "player", player = owner, instance = model, point = hitPoint }
+		end
+		if model:GetAttribute("IsGuard") == true then
+			return { kind = "guard", model = model, instance = model, point = hitPoint }
+		end
+		model = model:FindFirstAncestorOfClass("Model")
+	end
+	return nil
+end
+
+local function combatantOf(player: Player, character: Model, root: BasePart): any
+	return {
+		Id = player.UserId,
+		Knocked = character:GetAttribute("Knocked") == true,
+		ProtectedUntil = num(character, "ProtectedUntil", 0),
+		InPlaza = inPlaza(root),
+		Carrying = num(character, "Carrying", 0) > 0,
+	}
+end
+
+-- o golpe pode acertar este jogador? (nocauteado, protegido e a praça sem malote não levam)
+local function canHitPlayer(attacker: Player, attackerCharacter: Model, attackerRoot: BasePart, victim: Player): boolean
+	local character = victim.Character
+	local root = rootOf(character)
+	if not (character and root) then
+		return false
+	end
+	return CombatRules.CanHit(combatantOf(attacker, attackerCharacter, attackerRoot), combatantOf(victim, character, root), serverNow())
+end
+
+---------------------------------------------------------------------
+-- Aplicar um golpe
+---------------------------------------------------------------------
+
+local function knockVelocity(def: any, from: Vector3, to: Vector3): Vector3
+	local dir = horizontal(to - from)
+	return dir * (def.Knockback * Config.Combat.KnockSpeedPerStud) + Vector3.new(0, Config.Combat.KnockLift, 0)
+end
+
+-- devolve true se o golpe realmente acertou
+local function applyHit(attacker: Player, attackerRoot: BasePart, weaponId: string, star: number, target: Target): boolean
+	local def = Config.Weapons[weaponId]
+	local hit = false
+	if target.kind == "player" and target.player then
+		local victim = target.player
+		local plot = Registry.Plots and Registry.Plots.Of(victim)
+		local atHome = plot ~= nil and Registry.Plots.IsInside(victim, plot)
+		local amount = CombatRules.Damage(weaponId, star, atHome, "player")
+		hit = Combat.DamagePlayer(victim, amount, attacker)
+		local character = victim.Character
+		if hit and def.Knockback and character and character:GetAttribute("Knocked") ~= true and Registry.Remotes then
+			-- o cliente da vítima é dono do corpo dela: ele aplica o empurrão
+			Registry.Remotes.Event:FireClient(victim, "Knockback", { velocity = knockVelocity(def, attackerRoot.Position, target.point) })
+		end
+	elseif target.kind == "guard" and target.model then
+		hit = Combat.DamageGuard(target.model, CombatRules.Damage(weaponId, star, false, "guard"), attacker)
+		local root = guardRoot(target.model)
+		if hit and def.Knockback and root then
+			root.AssemblyLinearVelocity = knockVelocity(def, attackerRoot.Position, root.Position) -- segurança é do servidor
+		end
+	elseif target.kind == "gate" and target.plotIndex then
+		damageGate(target.plotIndex, CombatRules.Damage(weaponId, star, false, "gate"), attacker)
+		hit = true
+	end
+	if hit then
+		effect("Hit_" .. (def.HitFx or weaponId), target.point)
+	end
+	return hit
+end
+
+local function doMelee(player: Player, character: Model, root: BasePart, weaponId: string, star: number)
+	local def = Config.Weapons[weaponId]
+	local head = headOf(character) or root
+	local from = head.Position
+	local slack = Config.Combat.RangeSlack
+	local look = root.CFrame.LookVector
+	local all = def.Radius ~= nil -- Taco de Alumínio: acerta todo mundo em volta
+	local reach = if all then def.Radius else def.Range
+
+	local found: { Target } = {}
+	for _, target in collectMelee(player, root.Position) do
+		local inReach = if all
+			then (target.point - root.Position).Magnitude <= reach + slack
+			else CombatRules.InCone(root.Position, look, target.point, reach + slack, Config.Combat.MeleeCone)
+		if inReach then
+			if target.kind ~= "player" or (target.player and canHitPlayer(player, character, root, target.player)) then
+				if lineOfSight(character, from, target) then
+					table.insert(found, target)
+				end
+			end
+		end
+	end
+	table.sort(found, function(a: Target, b: Target)
+		return (a.point - root.Position).Magnitude < (b.point - root.Position).Magnitude
+	end)
+	for _, target in found do
+		applyHit(player, root, weaponId, star, target)
+		if not all then
+			break -- só o alvo mais perto
+		end
+	end
+end
+
+local function muzzlePosition(player: Player, weaponId: string, fallback: Vector3): Vector3
+	local tool = findTool(player, weaponId)
+	local handle = tool and tool:FindFirstChild("Handle")
+	local muzzle = handle and handle:FindFirstChild("Muzzle")
+	if muzzle and muzzle:IsA("Attachment") then
+		return muzzle.WorldPosition
+	end
+	return fallback
+end
+
+local function doRanged(player: Player, character: Model, root: BasePart, weaponId: string, star: number, aim: Vector3)
+	local def = Config.Weapons[weaponId]
+	local head = headOf(character) or root
+	local origin = head.Position
+	local delta = aim - origin
+	if delta.Magnitude < 0.5 then
+		return
+	end
+	local direction = delta.Unit * def.Range -- sai da cabeça do servidor, no máximo até o alcance da arma
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local ignore: { Instance } = { character }
+	local drops = Workspace:FindFirstChild("Drops")
+	if drops then
+		table.insert(ignore, drops)
+	end
+	params.FilterDescendantsInstances = ignore
+	params.IgnoreWater = true
+	local result = Workspace:Raycast(origin, direction, params)
+	local endPoint = if result then result.Position else origin + direction
+
+	local from = muzzlePosition(player, weaponId, origin)
+	if weaponId == "Chinelo" then
+		effect("Throw", from, { to = endPoint, weapon = weaponId }) -- o chinelo "volta para a mão": a ferramenta fica
+	else
+		effect("Tracer", from, { to = endPoint, weapon = weaponId })
+	end
+
+	if result then
+		local target = resolveHit(result.Instance, result.Position)
+		if target and target.player == player then
+			target = nil
+		end
+		if target and target.kind == "gate" and target.plotIndex == (Registry.Plots and Registry.Plots.IndexOf(player)) then
+			target = nil
+		end
+		if target and (target.kind ~= "player" or (target.player and canHitPlayer(player, character, root, target.player))) then
+			applyHit(player, root, weaponId, star, target)
+		end
+	end
+end
+
+---------------------------------------------------------------------
+-- Pedido de ataque (Remotes.Attack)
+---------------------------------------------------------------------
+
+local function magOf(player: Player): Mag
+	local mag = mags[player]
+	if not mag then
+		mag = { ammo = Config.Weapons.Pistola.Magazine, reloadUntil = 0 }
+		mags[player] = mag
+	end
+	return mag
+end
+
+local function setAmmoAttribute(player: Player, mag: Mag)
+	local tool = findTool(player, "Pistola")
+	if tool then
+		tool:SetAttribute("Ammo", mag.ammo)
+	end
+end
+
+-- gasta um tiro; vazio: recarrega sozinho e avisa uma vez
+local function spendAmmo(player: Player, mag: Mag)
+	mag.ammo -= 1
+	setAmmoAttribute(player, mag)
+	if mag.ammo <= 0 then
+		local reload = Config.Weapons.Pistola.Reload
+		mag.reloadUntil = os.clock() + reload
+		notify(player, "RELOADING", "info")
+		task.delay(reload, function()
+			if mags[player] == mag then
+				mag.ammo = Config.Weapons.Pistola.Magazine
+				setAmmoAttribute(player, mag)
+			end
+		end)
+	end
+end
+
+local function onAttack(player: Player, weaponId: any, aimPoint: any)
+	if not (Registry.RateLimit and Registry.RateLimit.Allow(player, "Attack", 8)) then
+		return
+	end
+	if type(weaponId) ~= "string" then
+		return
+	end
+	local def = Config.Weapons[weaponId]
+	if not def or def.Enabled ~= true then
+		return
+	end
+	local data = dataOf(player)
+	if not data then
+		return
+	end
+	-- só ataca com arma que tem (o Soco é de todos)
+	local star = if type(data.Weapons) == "table" then data.Weapons[weaponId] else nil
+	if weaponId == "Soco" then
+		star = star or 1
+	end
+	if type(star) ~= "number" or star < 1 then
+		return
+	end
+
+	local character = player.Character
+	local root = rootOf(character)
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not (character and character.Parent and root and humanoid) then
+		return
+	end
+	if character:GetAttribute("Knocked") == true or num(character, "Carrying", 0) > 0 then
+		return
+	end
+	if Registry.Carry and Registry.Carry.IsCarrying(player) then
+		return
+	end
+
+	-- a ferramenta certa tem que estar na mão; o Soco só vale sem nenhuma ferramenta
+	local equipped = character:FindFirstChildOfClass("Tool")
+	if weaponId == "Soco" then
+		if equipped then
+			return
+		end
+	elseif not (equipped and equipped.Name == weaponId and equipped:GetAttribute("WeaponId") == weaponId) then
+		return
+	end
+
+	local aim: Vector3? = nil
+	if aimPoint ~= nil then
+		if typeof(aimPoint) ~= "Vector3" or not finite(aimPoint) then
+			return
+		end
+		aim = aimPoint
+	end
+	if def.Kind == "Ranged" and not aim then
+		return
+	end
+
+	-- carregador da Pistola
+	local mag: Mag? = nil
+	if def.Magazine then
+		mag = magOf(player)
+		if os.clock() < mag.reloadUntil then
+			return
+		end
+	end
+
+	-- intervalo da arma (com uma folga pequena para a rede)
+	local now = os.clock()
+	local times = lastAttack[player]
+	if not times then
+		times = {}
+		lastAttack[player] = times
+	end
+	local last = times[weaponId]
+	if last and now - last < def.Cooldown * Config.Combat.CooldownSlack then
+		return
+	end
+	times[weaponId] = now
+
+	if def.Kind == "Melee" then
+		doMelee(player, character, root, weaponId, star)
+	else
+		if mag then
+			spendAmmo(player, mag)
+		end
+		doRanged(player, character, root, weaponId, star, aim :: Vector3)
+	end
+end
+
+---------------------------------------------------------------------
+-- Ferramentas na mochila
+---------------------------------------------------------------------
+
+local function buildTool(id: string): Tool
+	local def = Config.Weapons[id]
+	local model = WeaponBuilder.Weapon(id)
+	local tool = Instance.new("Tool")
+	tool.Name = id
+	tool.RequiresHandle = true
+	tool.CanBeDropped = false
+	tool:SetAttribute("WeaponId", id) -- a tela traduz o nome/dica pelo WEAPON_<id>
+	tool:SetAttribute("Kind", def.Kind)
+	for _, child in model:GetChildren() do
+		child.Parent = tool
+	end
+	model:Destroy()
+	return tool
+end
+
+-- Deixa na mochila uma ferramenta para cada arma comprada (menos o Soco), sem repetir, e tira as que não são mais dele.
+function Combat.GiveWeapons(player: Player)
+	local data = dataOf(player)
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	if not data or not backpack or type(data.Weapons) ~= "table" then
+		return
+	end
+	local function owned(id: any): boolean
+		local def = if type(id) == "string" then Config.Weapons[id] else nil
+		return def ~= nil and def.Enabled == true and id ~= "Soco" and type(data.Weapons[id]) == "number"
+	end
+	local have: { [string]: boolean } = {}
+	for _, container in { backpack, player.Character } do
+		if container then
+			for _, child in container:GetChildren() do
+				if child:IsA("Tool") and child:GetAttribute("WeaponId") ~= nil then
+					local id = child:GetAttribute("WeaponId")
+					if owned(id) and not have[id] then
+						have[id] = true
+					else
+						child:Destroy()
+					end
+				end
+			end
+		end
+	end
+	for id in Config.Weapons do
+		if owned(id) and not have[id] then
+			local tool = buildTool(id)
+			if id == "Pistola" then
+				tool:SetAttribute("Ammo", magOf(player).ammo)
+			end
+			tool.Parent = backpack
+		end
+	end
+end
+
+---------------------------------------------------------------------
+-- Início
+---------------------------------------------------------------------
+
+function Combat.OnPlayerRemoving(player: Player)
+	lastAttack[player] = nil
+	mags[player] = nil
+	knockSerial[player] = nil
+end
+
+local function hook(player: Player)
+	local function onCharacter()
+		task.spawn(function()
+			if player:WaitForChild("Backpack", 10) then
+				Combat.GiveWeapons(player)
+			end
+		end)
+	end
+	player.CharacterAdded:Connect(onCharacter)
+	if player.Character then
+		onCharacter()
+	end
+end
+
+function Combat.Init()
+	Registry.Remotes.Attack.OnServerEvent:Connect(onAttack)
+
+	Players.PlayerAdded:Connect(hook)
+	for _, player in Players:GetPlayers() do
+		hook(player)
+	end
+
+	-- o fôlego volta sozinho depois de RegenDelay sem levar dano
+	task.spawn(function()
+		while true do
+			local dt = math.min(task.wait(Config.Combat.RegenTick), 1)
+			local now = serverNow()
+			for _, player in Players:GetPlayers() do
+				local character = player.Character
+				if character and character.Parent and character:GetAttribute("Knocked") ~= true then
+					local maxStamina = num(character, "MaxStamina", 0)
+					local stamina = num(character, "Stamina", 0)
+					if stamina < maxStamina and now - num(character, "LastHit", -math.huge) >= Config.Combat.RegenDelay then
+						character:SetAttribute("Stamina", math.min(maxStamina, stamina + Config.Combat.Regen * dt))
+					end
+				end
+			end
+		end
+	end)
+end
+
+return Combat

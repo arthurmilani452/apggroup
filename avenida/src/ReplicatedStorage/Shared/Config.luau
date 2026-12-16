@@ -319,6 +319,13 @@ Config.Combat = {
 	GetUpProtect = 2,
 	MeleeCone = 70,
 	OwnerHomeMult = 0.5,
+	RegenTick = 0.25, -- de quanto em quanto tempo o servidor devolve fôlego (s)
+	CooldownSlack = 0.85, -- o servidor aceita o golpe com 85% do intervalo (jitter de rede)
+	RangeSlack = 1.5, -- folga no alcance corpo a corpo (studs; latência)
+	KnockSpeedPerStud = 6, -- empurrão: velocidade horizontal = studs do Config.Weapons x isto
+	KnockLift = 18, -- e um pulinho na vertical (studs/s)
+	SwingTime = 0.12, -- tempo do balanço da arma/braço (s), só na tela de quem ataca
+	SwingAngle = 80, -- graus do balanço
 }
 
 Config.Upgrades = {
@@ -379,6 +386,7 @@ Config.UI = {
 		CounterH = 44,
 		IconSize = 34,
 	},
+	Attack = { W = 140, H = 76, RightInset = 28, BottomInset = 200 }, -- botão ATACAR no celular (acima do pulo)
 	Toast = { Duration = 2.5, Max = 4, Width = 440, Height = 44, Gap = 6, Fade = 0.4, Margin = 8 },
 }
 

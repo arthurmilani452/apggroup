@@ -22,6 +22,7 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local PromptFilter = require(script.Parent:WaitForChild("PromptFilter"))
+local AttackInput = require(script.Parent:WaitForChild("AttackInput"))
 
 local C = UI.Colors
 local T = Config.UI.Toast
@@ -76,6 +77,12 @@ if mounted then
 	end
 else
 	warn("[ClientMain] HUD falhou:", mountErr)
+end
+
+-- ataque (clique, ferramenta ou botão ATACAR no celular); se falhar, o resto da tela continua
+local attackOk, attackErr = pcall(AttackInput.Start, gui)
+if not attackOk then
+	warn("[ClientMain] AttackInput falhou:", attackErr)
 end
 
 ---------------------------------------------------------------------

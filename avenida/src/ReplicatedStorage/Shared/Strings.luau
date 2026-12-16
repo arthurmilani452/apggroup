@@ -70,6 +70,8 @@ return {
 		DROP_Piston = "Pistão {name} x{count}",
 		DROP_Parts = "+{count} Peças",
 		DROP_Blueprint = "Planta: {name}",
+		RELOADING = "RECARREGANDO...",
+		ATTACK_BUTTON = "ATACAR",
 	},
 	en = {
 		GAME_NAME = "HEIST AVENUE",
@@ -140,5 +142,7 @@ return {
 		DROP_Piston = "{name} Piston x{count}",
 		DROP_Parts = "+{count} Parts",
 		DROP_Blueprint = "Blueprint: {name}",
+		RELOADING = "RELOADING...",
+		ATTACK_BUTTON = "ATTACK",
 	},
 }
