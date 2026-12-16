@@ -199,18 +199,18 @@ Config.Invasion = {
 -- Drops: { Kind = "Decoder" | "Piston" | "Parts" | "Blueprint", Id, Chance 0..1, Count }
 Config.Shops = {
 	Pastelaria = {
-		Zone = 1, Start = 150, Hold = 3, Money = 60, Reopen = 20, Weapon = "Soco", Enabled = true,
+		Zone = 1, Start = 150, Side = 1, Hold = 3, Money = 60, Reopen = 20, Weapon = "Soco", Enabled = true,
 		Drops = { { Kind = "Decoder", Id = "Comum", Chance = 0.05, Count = 1 } },
 	},
 	Quiosque = {
-		Zone = 2, Start = 350, Hold = 4, Money = 300, Reopen = 40, Weapon = "Chinelo", Enabled = true,
+		Zone = 2, Start = 350, Side = -1, Hold = 4, Money = 300, Reopen = 40, Weapon = "Chinelo", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.15, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 1, Count = 1 },
 		},
 	},
 	Posto = {
-		Zone = 3, Start = 550, Hold = 6, Money = 1500, Reopen = 60, Weapon = "TacoMadeira", Enabled = true,
+		Zone = 3, Start = 550, Side = 1, Hold = 6, Money = 1500, Reopen = 60, Weapon = "TacoMadeira", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.25, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 1, Count = 2 },
@@ -218,7 +218,7 @@ Config.Shops = {
 		},
 	},
 	Eletronicos = {
-		Zone = 4, Start = 750, Hold = 8, Money = 8000, Reopen = 90, Weapon = "PeDeCabra", Enabled = true,
+		Zone = 4, Start = 750, Side = -1, Hold = 8, Money = 8000, Reopen = 90, Weapon = "PeDeCabra", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Raro", Chance = 0.15, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 1, Count = 3 },
@@ -226,7 +226,7 @@ Config.Shops = {
 		},
 	},
 	Joalheria = {
-		Zone = 5, Start = 950, Hold = 10, Money = 40000, Reopen = 120, Weapon = "Estilingue", Enabled = true,
+		Zone = 5, Start = 950, Side = 1, Hold = 10, Money = 40000, Reopen = 120, Weapon = "Estilingue", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Raro", Chance = 0.25, Count = 1 },
 			{ Kind = "Decoder", Id = "Epico", Chance = 0.03, Count = 1 },
@@ -405,6 +405,84 @@ Config.Lighting = {
 	ColorCorrection = { Contrast = 0.2, Saturation = 0.25, Brightness = 0.02, TintColor = { 248, 244, 255 } },
 	ZoneFade = 1.5,
 	ZoneCheck = 0.25, -- de quanto em quanto tempo a tela olha em que zona o jogador está (s)
+}
+
+-- Chão de terreno do Roblox (Task 21): o servidor monta quando liga (TerrainBuilder, plano em Shared/TerrainPlan).
+-- O voxel do terreno tem 4 studs: as bordas dos blocos ficam em múltiplos de 4 sempre que dá.
+-- A cor vale para o material no mapa inteiro (SetMaterialColor é global), então cada material tem um uso só:
+-- Grass (com grama animada) no Bairro e em volta das bases, LeafyGrass (sem grama animada) no Bairro Nobre e embaixo
+-- das peças lisas da parte verde, Sand na Praia, Ground laranja no Deserto, e assim por diante.
+-- Alturas: o topo do chão fica 0,1 abaixo do piso das peças (FLOOR = 0,05 no gerador): nada de faces coincidindo.
+Config.Terrain = {
+	Enabled = true,
+	Voxel = 4,
+	Top = -0.05, -- topo do chão
+	Bottom = -8, -- fundo do chão (2 voxels)
+	Extent = { West = -272, East = 1712, Side = 272 }, -- até onde vai o chão (12 studs além dos muros invisíveis)
+	Edge = { West = -260, East = 1700, Side = 260 }, -- muros invisíveis: dentro deles o chão é plano
+	Decoration = true, -- grama animada (só no material Grass)
+	GrassLength = 0.6, -- altura da grama animada (0,1 a 1); baixe se a grama atravessar degraus e canteiros
+	MaxVoxels = 600000, -- teto do plano (soma das caixas / 64): liga em bem menos de 1 s
+	Water = { Color = { 40, 190, 205 }, WaveSize = 0.2, WaveSpeed = 12, Reflectance = 0.5, Transparency = 0.45 },
+	Colors = {
+		Grass = { 104, 176, 84 },
+		LeafyGrass = { 72, 140, 68 },
+		Sand = { 240, 220, 160 },
+		Ground = { 226, 146, 72 },
+		Sandstone = { 196, 112, 76 },
+		Asphalt = { 38, 38, 50 },
+		Concrete = { 122, 130, 148 },
+		Snow = { 240, 245, 255 },
+		Rock = { 140, 152, 172 },
+		Basalt = { 58, 40, 40 },
+		CrackedLava = { 255, 96, 36 },
+		Cobblestone = { 196, 186, 170 },
+		Mud = { 118, 92, 66 },
+	},
+	West = { Floor = "Grass", Patch = "LeafyGrass", Patches = 46 }, -- praça, bases e em volta (x < 45)
+	-- chão de cada zona (Config.Zones na mesma ordem); Patch = manchas de outro material; Hill = morros fora dos muros
+	Zones = {
+		{ Floor = "Grass", Patch = "LeafyGrass", Patches = 16, Hill = "Grass" },
+		{ Floor = "Sand" }, -- a Praia tem o mar (Beach)
+		{ Floor = "Ground", Patch = "Sandstone", Patches = 14, Hill = "Sandstone" },
+		{ Floor = "Asphalt" },
+		{ Floor = "LeafyGrass", Hill = "LeafyGrass" }, -- gramado aparado (sem grama animada)
+		{ Floor = "Concrete" },
+		{ Floor = "Snow", Patch = "Rock", Patches = 8, Hill = "Snow" },
+		{ Floor = "Basalt", Patch = "CrackedLava", Patches = 8, Hill = "Basalt" },
+	},
+	Patch = { Radius = { 6, 14 }, RoadGap = 4 }, -- manchas redondas, longe da calçada
+	-- mar da Praia: areia até Shore; depois um degrau raso (Shelf) e o fundo; água até WaterTop; Margin de areia nas pontas
+	Beach = { Zone = 2, Shore = 80, Shelf = 12, ShelfTop = -4, SeaBed = -8, SeaBottom = -12, WaterTop = -0.8, Margin = 8, Far = 600 },
+	-- lagos entre as bases e a avenida (o gerador põe as pedras e as vitórias-régias em volta)
+	Ponds = { { X = 22, Z = -80, Radius = 10 }, { X = 22, Z = 80, Radius = 10 } },
+	PondFloor = -4,
+	-- chão embaixo das peças lisas (pista, praça, caminhos e pisos das bases): sem grama animada atravessando o piso
+	Under = {
+		Road = { Material = "Asphalt", Half = 24, From = 36, To = 1648 }, -- pista, guias e calçadas (|z| até 24)
+		Plaza = { Material = "Cobblestone", Radius = 48 },
+		Path = { Material = "LeafyGrass", Width = 16, Inside = 4 }, -- caminho de 8 + bordas + folga de voxel
+		Pads = { -- no referencial da base (U: tangente, W: frente); são o Walk, o HousePad e o FarmPad do gerador
+			{ U = 0, W = 17, SizeU = 8, SizeW = 36 },
+			{ U = 0, W = -14, SizeU = 30, SizeW = 24 },
+			{ U = -20, W = 8, SizeU = 14, SizeW = 18 },
+		},
+		PadMaterial = "LeafyGrass",
+		PadMargin = 3,
+		-- lojas em chão de Grass: piso da loja (44 x 36 a partir de |z| = 24, Config.Shops[id].Side) mais 4 de folga
+		Shop = { Width = 52, From = 24, Depth = 40 },
+	},
+	-- morros baixos fora dos muros (anéis de cilindros: Layers = {raio, altura} em fração do morro)
+	Hills = {
+		Gap = 6, -- distância mínima do muro até o pé do morro
+		Spacing = 40,
+		Radius = { 22, 34 },
+		Height = { 5, 12 },
+		Jitter = 16,
+		Layers = { { 1, 0.35 }, { 0.8, 0.65 }, { 0.58, 0.88 }, { 0.34, 1 } },
+	},
+	Seed = 20261216,
+	Fallback = "FallbackGround", -- chão reserva do gerador (Workspace.Map): some quando o terreno fica pronto sem erro
 }
 
 -- Paleta do Figma "Avenida do Assalto: UI" (hex)

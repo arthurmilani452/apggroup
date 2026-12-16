@@ -1,6 +1,6 @@
 """
 Props reaproveitáveis do mapa (Task 20): poste, banco, árvore, palmeira, cacto, arbusto, canteiro,
-faixa de pedestre, placa e arco de zona, toldo listrado, caixa de correio, mancha de grama.
+faixa de pedestre, placa e arco de zona, toldo listrado, caixa de correio (as manchas de grama agora são terreno).
 
 Regras (GDD 13.1 e brief da Task 20):
 - decoração não colide, não é tocada e fica fora das consultas (raycast), a não ser com solid=True
@@ -277,11 +277,6 @@ def mailbox(parent, x, z, ry, y0=FLOOR, color=(200, 60, 50)):
     D(parent, "MailPost", x, y0 + 1.6, z, 0.35, 3.2, 0.35, (120, 85, 55), "Wood", ry)
     DL(parent, "Mailbox", L, 0, 0.15, y0 + 3.55, 1.1, 0.9, 1.7, color, "Metal", ry)
     DL(parent, "MailFlag", L, 0.65, 0.3, y0 + 3.9, 0.12, 0.9, 0.25, (255, 200, 61), ry=ry, exact=True)
-
-
-def grass_patch(parent, x, z, w, d, ry, color, top=0.09, mat="Grass"):
-    """Mancha de grama (ou areia) fina sobre o piso: tira o ar de chapa. Topo em `top`."""
-    D(parent, "Patch", x, top - 0.015, z, w, 0.03, d, color, mat, ry, shadow=False)
 
 
 # ------------------------------------------------------------------ pista

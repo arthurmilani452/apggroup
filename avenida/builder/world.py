@@ -2,8 +2,10 @@
 O mapa do Avenida do Assalto (GDD 4 e 13.1): praça, 7 terrenos, avenida, 8 zonas com bioma, obras das zonas 6 a 8
 e o horizonte (skyline.py). Os props que se repetem estão em decor.py.
 
-Alturas (topo das peças): chão base 0, piso das zonas 0,05, praça 0,10 a 0,30 (anéis), terrenos 0,10, pista 0,12,
-calçada 0,30. Peças encostadas ficam afastadas 0,05 stud ou com as faces viradas para lados opostos (ver check_overlaps
+O chão (grama, areia, mar, lagos) é terreno do Roblox, montado pelo servidor quando liga (TerrainBuilder e
+Shared/TerrainPlan, Task 21); aqui ficam só as peças que precisam ser lisas e retas (pista, calçadas, praça, caminhos).
+Alturas (topo): terreno -0,05 (TERRAIN["Top"]), água -0,8, props das zonas a partir de 0,05 (FLOOR), praça 0,10 a 0,30
+(anéis), pisos das bases 0,20, pista 0,12, calçada 0,30. Peças encostadas ficam afastadas 0,05 stud ou com as faces viradas para lados opostos (ver check_overlaps
 em common.py). Decoração não colide, a não ser postes, prédios, pilares e troncos grossos (decor.py).
 """
 import math
@@ -11,7 +13,7 @@ import math
 import decor
 import shops
 import skyline
-from common import MAP, RNG, SHOPS, ZONE_COLORS, box, ghost, part, wall
+from common import MAP, RNG, SHOPS, TERRAIN, ZONE_COLORS, box, ghost, part, wall
 from decor import B, C, D, FLOOR, SIDEWALK, Wg, frame, sign
 from rbxlx import CF, Inst, Int
 
@@ -107,30 +109,6 @@ class Keepout:
                 self.circle(x, z, r)
                 return x, z
         return None
-
-
-def floor_tiles(m, x0, width, color, material, z_lo=-(EDGE - 1), z_hi=EDGE - 1, cols=4, rows=6, name="Floor"):
-    if x0 == X0:  # a pista começa em x = 45: o piso da zona 1 recua 0,05 para as faces não coincidirem
-        x0, width = x0 + 0.05, width - 0.05
-    if x0 + width == X0 + MAP["AvenueLength"]:  # idem no fim da pista
-        width -= 0.05
-    tw = width / cols
-    td = (z_hi - z_lo) / rows
-    for i in range(cols):
-        for j in range(rows):
-            D(m, name, x0 + tw * (i + 0.5), FLOOR - 0.25, z_lo + td * (j + 0.5), tw, 0.5, td, color, material, solid=True, shadow=False)
-
-
-def patches(m, pl, x0, colors, n, mat="Grass", zlo=26, zhi=250):
-    """Manchas de chão em 2 ou 3 tons (cada uma num lugar livre do Placer, sem se sobrepor)."""
-    for _ in range(n):
-        w, d = RNG.uniform(10, 26), RNG.uniform(8, 20)
-        ry = RNG.uniform(-12, 12)
-        c, s_ = abs(math.cos(math.radians(ry))), abs(math.sin(math.radians(ry)))
-        side = RNG.choice((-1, 1))
-        s = pl.spot(x0, w * c + d * s_, w * s_ + d * c, zlo, zhi, side, 0.5)
-        if s:
-            decor.grass_patch(m, s[0], s[1], w, d, ry, RNG.choice(colors), mat=mat)
 
 
 # ------------------------------------------------------------------ casas e prédios das zonas
@@ -296,8 +274,6 @@ def construction(m, pl, zone, x0, pal):
 
 def biome_bairro(m, pl, x0):
     pal = ZONE_COLORS[1]
-    floor_tiles(m, x0, ZL, pal[0], "Grass")
-    patches(m, pl, x0, [(118, 190, 90), (80, 150, 68), (135, 185, 85)], 16)
     walls = [pal[1], (250, 240, 215), (240, 225, 200), (255, 245, 230)]
     roofs = [pal[2], (185, 70, 55), (210, 85, 60)]
     # marcos: campinho de futebol, árvore grande com casa na árvore e parquinho
@@ -362,18 +338,9 @@ def biome_bairro(m, pl, x0):
 
 def biome_praia(m, pl, x0):
     pal = ZONE_COLORS[2]
-    shore = 78
-    floor_tiles(m, x0, ZL, pal[0], "Sand", z_lo=-shore, z_hi=shore, rows=2)
+    shore = TERRAIN["Shore"]  # o mar (terreno com água de verdade) começa aqui
+    water = TERRAIN["WaterTop"]
     for side in (-1, 1):
-        lo, hi = (shore, EDGE - 1) if side > 0 else (-(EDGE - 1), -shore)
-        floor_tiles(m, x0, ZL, (30, 140, 160), "Sand", z_lo=lo, z_hi=hi, rows=2, name="Seabed")
-        # mar: água translúcida por cima do fundo, espuma na beira e ondas
-        mid = side * (shore + EDGE - 1) / 2
-        D(m, "Sea", x0 + ZL / 2, FLOOR + 0.25, mid, ZL - 0.1, 0.4, EDGE - 1 - shore - 0.1, (46, 200, 215), "Glass", transparency=0.3, exact=True, shadow=False)
-        D(m, "Foam", x0 + ZL / 2, FLOOR + 0.5, side * (shore + 1.2), ZL - 0.2, 0.12, 2.4, pal[2], exact=True, shadow=False)
-        for k in range(10):
-            D(m, "Wave", RNG.uniform(x0 + 20, x0 + ZL - 20), FLOOR + 0.48 + 0.01 * k, side * RNG.uniform(shore + 8, 240), RNG.uniform(14, 34), 0.08,
-              RNG.uniform(0.8, 1.4), (235, 250, 255), ry=RNG.uniform(-10, 10), shadow=False)
         pl.reserve(x0 + ZL / 2, side * (shore + EDGE) / 2, ZL, EDGE - shore)
         for _ in range(7):
             s = pl.spot(x0, 9, 9, 28, shore - 6, side, 1.0)
@@ -428,13 +395,16 @@ def biome_praia(m, pl, x0):
         px = RNG.uniform(x0 + 30, x0 + ZL - 30)
         pz0, pz1 = side * (shore - 4), side * (shore + 40)
         D(m, "Pier", px, FLOOR + 1.3, (pz0 + pz1) / 2, 5, 0.4, abs(pz1 - pz0), (170, 125, 80), "WoodPlanks", shadow=True)
+        post0, post1 = -8.5, FLOOR + 1.1  # estacas do fundo do mar até embaixo do píer
         for k in range(4):
-            C(m, "PierPost", px + 2.8 * (1 if k % 2 else -1), FLOOR + 0.9, pz0 + side * (6 + k * 10), 2.2, 0.8, (120, 90, 60), "Wood")
+            C(m, "PierPost", px + 2.8 * (1 if k % 2 else -1), (post0 + post1) / 2, pz0 + side * (6 + k * 10), post1 - post0, 0.8, (120, 90, 60), "Wood")
+        # barco boiando: o casco afunda 0,45 na água
         bz = (pz0 + pz1) / 2 + side * 6
-        D(m, "BoatHull", px + 7, FLOOR + 0.95, bz, 4, 1.6, 11, (240, 240, 245), shadow=True)
-        D(m, "BoatStripe", px + 9.05, FLOOR + 1.1, bz, 0.1, 0.5, 11.1, (200, 60, 50), exact=True)
-        D(m, "BoatMast", px + 7, FLOOR + 5, bz, 0.4, 7, 0.4, (150, 110, 70), "Wood")
-        Wg(m, "BoatSail", px + 7.3, FLOOR + 5.2, bz + side * 2, 0.2, 6, 4, (255, 255, 255), ry=180 if side > 0 else 0, exact=True)
+        by = water + 0.35 - 0.8  # fundo do casco
+        D(m, "BoatHull", px + 7, by + 0.8, bz, 4, 1.6, 11, (240, 240, 245), shadow=True)
+        D(m, "BoatStripe", px + 9.05, by + 1.0, bz, 0.1, 0.5, 11.1, (200, 60, 50), exact=True)
+        D(m, "BoatMast", px + 7, by + 4.85, bz, 0.4, 7, 0.4, (150, 110, 70), "Wood")
+        Wg(m, "BoatSail", px + 7.3, by + 5.05, bz + side * 2, 0.2, 6, 4, (255, 255, 255), ry=180 if side > 0 else 0, exact=True)
         for _ in range(4):
             s = pl.spot(x0, 2, 2, 28, shore - 4, side, 0.5)
             if s:
@@ -443,9 +413,6 @@ def biome_praia(m, pl, x0):
 
 def biome_deserto(m, pl, x0):
     pal = ZONE_COLORS[3]
-    floor_tiles(m, x0, ZL, pal[0], "Sand")
-    patches(m, pl, x0, [(225, 140, 62), (245, 165, 85), (215, 130, 70)], 14, mat="Sand")
-    sand = (225, 140, 62)
     for side in (-1, 1):
         # marcos: mesa de pedra grande, arco de rocha e caixa-d'água
         s = pl.spot(x0, 46, 34, 110, 200, side, 4.0)
@@ -492,16 +459,10 @@ def biome_deserto(m, pl, x0):
             s = pl.spot(x0, 2, 2, 27, 120, side, 0.5)
             if s:
                 B(m, "Tumbleweed", s[0], FLOOR + 0.6, s[1], 1.4, (170, 130, 80), "Wood")
-        for _ in range(2):
-            s = pl.spot(x0, 24, 16, 40, 200, side, 2.0)
-            if s:
-                D(m, "Dune", s[0], FLOOR + 1.0, s[1], 24, 2, 16, sand, "Sand", ry=RNG.uniform(-8, 8), shadow=False)
-                D(m, "Dune", s[0] + 2, FLOOR + 2.6, s[1], 14, 1.2, 9, sand, "Sand", ry=RNG.uniform(-8, 8))
 
 
 def biome_neon(m, pl, x0):
     pal = ZONE_COLORS[4]
-    floor_tiles(m, x0, ZL, pal[0], "Asphalt")
     neon = pal[1:]
     for side in (-1, 1):
         for _ in range(5):
@@ -536,9 +497,7 @@ def biome_neon(m, pl, x0):
 
 
 def biome_nobre(m, pl, x0):
-    pal = ZONE_COLORS[5]
-    floor_tiles(m, x0, ZL, (66, 130, 66), "Grass")  # gramado aparado; o verde-escuro da paleta fica nas cercas vivas
-    patches(m, pl, x0, [(80, 145, 72), pal[0], (58, 118, 60)], 14)
+    pal = ZONE_COLORS[5]  # o gramado aparado é terreno (LeafyGrass); o verde-escuro da paleta fica nas cercas vivas
     gold = pal[2]
     for side in (-1, 1):
         for _ in range(2):
@@ -599,13 +558,11 @@ def biome_nobre(m, pl, x0):
 
 def biome_financeiro(m, pl, x0):
     pal = ZONE_COLORS[6]
-    floor_tiles(m, x0, ZL, pal[0], "Concrete")
     construction(m, pl, 6, x0, pal)
 
 
 def biome_montanha(m, pl, x0):
     pal = ZONE_COLORS[7]
-    floor_tiles(m, x0, ZL, pal[0], "Snow")
     construction(m, pl, 7, x0, pal)
     for side in (-1, 1):
         for _ in range(7):
@@ -624,7 +581,6 @@ def biome_montanha(m, pl, x0):
 
 def biome_vulcao(m, pl, x0):
     pal = ZONE_COLORS[8]
-    floor_tiles(m, x0, ZL, pal[0], "Slate")
     construction(m, pl, 8, x0, pal)
     for side in (-1, 1):
         for _ in range(3):
@@ -865,8 +821,9 @@ def build_plot(i, ang):
 
     pw, pd = MAP["PlotWidth"], MAP["PlotDepth"]
     plot = Inst("Model", f"Plot{i}", attributes={"Index": i, "AngleDeg": ang})
-    Bx(plot, "Ground", 0, TOP - 0.5, 0, pw, 1, pd, (110, 175, 90), "Grass", solid=True, shadow=False)
     x, z = L(0, 0)
+    # o chão da base é terreno (grama); a peça Ground fica só como referência do retângulo (invisível, sem colisão)
+    ghost(plot, "Ground", x, TOP - 0.5, z, pw, 1, pd, ry=ry)
     ghost(plot, "Bounds", x, TOP + 20, z, pw, 40, pd, ry=ry)
     # caminho do portão até a casa, pátio da casa e terra da farm
     Bx(plot, "Walk", 0, TOP + 0.05, 17, 8, 0.1, 36, (205, 198, 186), "Concrete", solid=True, shadow=False)
@@ -908,7 +865,6 @@ def build_bases_decor(m):
         ko.rect(R * math.cos(th), R * math.sin(th), ang, pd / 2 + 2, pw / 2 + 2)
         mid = (MAP["PlazaRadius"] + R - pd / 2) / 2
         ko.rect(mid * math.cos(th), mid * math.sin(th), ang, (R - pd / 2 - MAP["PlazaRadius"]) / 2 + 1, 6.5)
-    ko_patch = ko.copy()
     # cerca viva em anel atrás das bases (segmentos de 15 graus, alturas alternadas)
     rh = R + pd / 2 + 6
     for k, a in enumerate(range(75, 285, 15)):
@@ -946,21 +902,21 @@ def build_bases_decor(m):
             lx, lz = rr * math.cos(th) - off * math.sin(th), rr * math.sin(th) + off * math.cos(th)
             decor.garden_lamp(deco, lx, lz, FLOOR, h=6.5, lit=j != 1)
             ko.circle(lx, lz, 1.5)
-    # dois lagos com vitória-régia, entre a primeira e a última base e a avenida
-    for side in (-1, 1):
-        x, z = 22, side * 80
-        C(deco, "PondRim", x, FLOOR + 0.2, z, 0.4, 21, (170, 165, 155), "Rock", solid=True, shadow=False)
-        C(deco, "Pond", x, FLOOR + 0.45, z, 0.1, 18.6, (60, 170, 210), "Glass", exact=True, transparency=0.25)
-        C(deco, "PondBed", x, FLOOR + 0.41, z, 0.02, 18.4, (40, 110, 120), "Ground", exact=True)
-        for k in range(4):
+    # dois lagos (a água é terreno: Config.Terrain.Ponds), com pedras na beira, vitórias-régias e juncos
+    for x, z, pr in TERRAIN["Ponds"]:
+        side = 1 if z > 0 else -1
+        for k in range(7):  # pedras espalhadas na beira
+            a = math.radians(k * 360 / 7 + RNG.uniform(-12, 12))
+            rr = pr + 1.4
+            decor.rock(deco, x + rr * math.cos(a), z + rr * math.sin(a), RNG.uniform(1.2, 1.9), FLOOR, (150, 145, 135))
+        for k in range(5):
             a = RNG.uniform(0, 2 * math.pi)
-            r = RNG.uniform(2, 7)
-            C(deco, "LilyPad", x + r * math.cos(a), FLOOR + 0.53, z + r * math.sin(a), 0.06, RNG.uniform(1.4, 2.2), (70, 160, 70))
+            r = RNG.uniform(1.5, pr - 3.5)
+            C(deco, "LilyPad", x + r * math.cos(a), TERRAIN["WaterTop"] + 0.03, z + r * math.sin(a), 0.06, RNG.uniform(1.4, 2.2), (70, 160, 70))
         for k in range(5):
             a = math.radians(200 + k * 30) if side > 0 else math.radians(-20 + k * 30)
-            D(deco, "Reed", x + 9.8 * math.cos(a), FLOOR + 1.1, z + 9.8 * math.sin(a), 0.3, 2.2, 0.3, (90, 140, 60), "LeafyGrass")
-        decor.rock(deco, x + 10.5, z - side * 4, 2.2, FLOOR, (140, 135, 125))
-        ko.circle(x, z, 12.5)
+            D(deco, "Reed", x + (pr + 0.5) * math.cos(a), FLOOR + 1.1, z + (pr + 0.5) * math.sin(a), 0.3, 2.2, 0.3, (90, 140, 60), "LeafyGrass")
+        ko.circle(x, z, pr + 2.5)
     # mais vida perto da praça, entre os caminhos: bancos de frente para o caminho, arvorezinhas, arbustos e flores
     inner = lambda x, z: 52 < math.hypot(x, z) < 124  # noqa: E731
     for ang in MAP["PlotAngles"]:
@@ -983,12 +939,6 @@ def build_bases_decor(m):
         s = ko.spot(-150, 36, -150, 150, 1.3, pred=inner)
         if s:
             decor.flowers(deco, *s, FLOOR, 3)
-    # manchas de grama em 3 tons (não se sobrepõem)
-    for _ in range(46):
-        w, d = RNG.uniform(10, 26), RNG.uniform(8, 18)
-        s = ko_patch.spot(-250, 36, -250, 250, math.hypot(w, d) / 2)
-        if s:
-            decor.grass_patch(deco, *s, w, d, RNG.uniform(0, 90), RNG.choice([(118, 190, 90), (82, 150, 66), (135, 190, 85)]))
     # arbustos, flores e pedras
     for _ in range(26):
         s = ko.spot(-250, 38, -250, 250, 1.8)
@@ -1039,10 +989,13 @@ def build_edges(m):
 
 
 def build_world():
-    m = Inst("Model", "Map")
-    # chão do mundo e piso do lado oeste (a praça e os terrenos)
-    m.add(box("BaseGround", (X0 + MAP["AvenueLength"] + 55 - EDGE) / 2, -1, 0, X0 + MAP["AvenueLength"] + 55 + EDGE, 2, 2 * EDGE, (95, 150, 80), "Grass"))
-    floor_tiles(m, -EDGE + 1, X0 + EDGE - 1.05, ZONE_COLORS[1][0], "Grass", z_lo=-EDGE + 1, z_hi=EDGE - 1, cols=6, rows=8, name="WestFloor")
+    m = Inst("Model", "Map")  # o chão é terreno (TerrainBuilder): aqui só as peças
+    # chão reserva, embaixo de onde fica o terreno: aparece no modo de edição do Studio (o terreno nasce no Play) e segura
+    # os jogadores se o terreno falhar; o TerrainBuilder apaga quando monta o terreno sem erro
+    x0, x1, half = TERRAIN["Extent"]
+    fb = box("FallbackGround", (x0 + x1) / 2, TERRAIN["FallbackTop"] - 1, 0, x1 - x0, 2, 2 * half, (95, 150, 80), "Grass", CastShadow=False)
+    fb.attributes["EditOnly"] = True
+    m.add(fb)
     build_plaza(m)
     build_main_arch(m)
     build_avenue(m)

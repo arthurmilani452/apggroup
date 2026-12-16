@@ -23,6 +23,7 @@ Arquivo para abrir no Roblox Studio: **`avenida/place/AvenidaDoAssalto.rbxlx`**
 7. **Visão do servidor:** durante o Play, a aba **Test / Testar** tem o botão **Current: Client / Server** (Atual: Cliente / Servidor). *Client* mostra o que o jogador vê; *Server* mostra o mundo real do jogo, com `ServerScriptService` e os dados dos terrenos. Os comandos do *Command Bar* e a procura de atributos no *Explorer* só funcionam na **visão do servidor**: clique no botão para trocar para *Server* e, depois, volte para *Client* para jogar. Com *Clients and Servers*, use a janela marcada como Server.
 8. **Mudar um número do jogo:** no *Explorer*, abra **ReplicatedStorage > Shared > Config** com dois cliques e mude o valor. Faça isso com o jogo parado e rode de novo.
 9. Algo deu errado? Veja o *Output*: não deve aparecer `[ClientMain] ... falhou` nem erro vermelho. Anote o número do item e o que viu, e diga para a Claude.
+10. **O chão é terreno do Roblox** (grama, areia, mar e lagos), montado pelo servidor quando o jogo liga (`TerrainBuilder`, números em `Config.Terrain`). No modo de edição aparece só um chão verde liso de reserva (`Map > FallbackGround`); o chão de verdade aparece no Play. Para ver o terreno sem dar Play, veja o item 32. Pintar terreno à mão no Studio não fica: o jogo refaz o terreno do zero ao ligar (mude o `Config.Terrain`).
 
 ## Lista de teste no Studio
 Faça na ordem. Em cada item: **Faça** (o que fazer) e **Deve** (o que tem de acontecer). **Se falhar** diz o que anotar. Marque "ok" ou anote o que viu.
@@ -170,15 +171,24 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 - Se falhar: diga qual loja ou morro está "virado ao contrário" ou onde deu para pular.
 
 **29. Desempenho no celular**
-- Faça: no emulador de aparelho, ande pela avenida (o mapa tem cerca de 84 luzes e 5,5 mil peças). Se estiver lento, ligue Gráficos baixos (item 27).
+- Faça: no emulador de aparelho, ande pela avenida (o mapa tem cerca de 80 luzes, 5,2 mil peças e o chão de terreno). Se estiver lento, ligue Gráficos baixos (item 27).
 - Deve: o jogo roda fluido. Se não, anote em qual lugar e se melhorou com Gráficos baixos.
 
 **30. Toque no celular deitado (844 x 390)**
 - Faça: no emulador, toque no HUD, em Ajustes, JOGAR, Pular, nos painéis e nos botões.
 - Deve: tudo cabe na tela e responde ao toque. MELHORAR, o X, as abas, os botões das cartas, Base e Ajustes podem parecer pequenos, mas o toque pega numa área de pelo menos 44 px em volta de cada um (um toque um pouco acima ou abaixo do botão ainda vale). Diga quais ainda são difíceis de tocar.
 
+**31. Chão de terreno**
+- Faça: dê Play e olhe o *Output*. Ande pelas bases, pela praça e pela avenida até a zona 5, de perto e de longe; entre no mar da Praia e chegue perto dos dois lagos entre as bases e a avenida.
+- Deve: o Output mostra `[TerrainBuilder] 467 blocos em N ms`, com N bem abaixo de 1000, e nenhum aviso de bloco que falhou; o chão verde liso de reserva some. Grama com textura e folhinhas balançando nas bases e no Bairro, manchas de grama mais escura sem folhinhas, gramado aparado (sem folhinhas) no Bairro Nobre, areia na Praia, chão laranja com manchas de terracota no Deserto, asfalto escuro na Cidade Neon. Na Praia, mar de água de verdade com ondas, mais claro no raso e mais fundo depois (dá para nadar e sair de volta para a areia); os lagos têm água. Depois dos muros invisíveis, morros baixos (verdes, de arenito, de neve). Nenhuma folhinha de grama atravessando a pista, as calçadas, a praça, os caminhos, os pisos das bases e o chão da Pastelaria; nenhum piso piscando (cintilação) entre peça e terreno; ninguém cai do mapa nem fica preso.
+- Se falhar: anote o N do Output, o lugar onde a grama atravessa o piso (dá para baixar `Config.Terrain.GrassLength`) e as cores de chão que ficaram feias (`Config.Terrain.Colors`; a cor vale para o material no mapa inteiro). Se aparecer o aviso de blocos que falharam, copie a linha.
+
+**32. Terreno no modo de edição**
+- Faça: com o jogo parado, cole no *Command Bar*: `require(game.ServerScriptService.Game.TerrainBuilder).Init()`
+- Deve: o terreno aparece no modo de edição igual ao do Play e o chão de reserva some. Para voltar, feche o lugar sem salvar (se salvar, tudo bem: o jogo refaz o terreno do zero ao ligar).
+
 ### H. Analytics
-**31. Eventos**
+**33. Eventos**
 - Faça: jogue o primeiro assalto e uma invasão; saia e entre de novo. Veja o *Output*.
 - Deve: no Studio nada é enviado: o Output mostra uma linha `[Analytics] (Studio, não enviado)` por nome de evento (para enviar de verdade, ponha `Config.Analytics.LogInStudio` em `true`, no mesmo Config do item 21). Os eventos `primeiro_assalto` e `primeira_invasao` saem uma só vez por jogador, mesmo saindo e entrando de novo. Depois de publicar, e algumas horas depois, `primeiro_assalto` (segundos até o primeiro caixa), `assalto` (valor, loja, zona), `primeira_invasao`, `invasao_fim` (entregue, perdido ou devolvido) e `sessao_fim` (minutos e passo do tutorial) aparecem em Creator Hub > Analytics > Custom events.
 

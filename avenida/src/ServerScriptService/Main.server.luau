@@ -22,7 +22,8 @@ Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois
 
 -- Sistemas que ligam sozinhos (cada tarefa nova acrescenta o nome aqui). Se um der erro, os outros continuam.
 -- Models vem primeiro: carrega os modelos 3D em Models3D antes de alguém montar terreno, malote ou arma.
-local SYSTEMS: { string } = { "Models", "Analytics", "Plots", "Economy", "Carry", "Shops", "Combat", "Guards", "Invasion", "Tutorial" }
+-- TerrainBuilder monta o chão (grama, areia, mar) antes de qualquer jogador nascer.
+local SYSTEMS: { string } = { "Models", "Analytics", "TerrainBuilder", "Plots", "Economy", "Carry", "Shops", "Combat", "Guards", "Invasion", "Tutorial" }
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])

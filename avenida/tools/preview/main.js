@@ -72,6 +72,137 @@ function material(name, transparency) {
 	return m;
 }
 
+// ---------------------------------------------------------------- terreno (Config.Terrain + TerrainPlan, pelo export.py)
+
+// ruído de valor em GLSL: dá ao chão uma textura leve (manchas largas e grão fino), sem imagem
+const NOISE_GLSL = `
+	varying vec3 vWpos;
+	float tHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+	float tNoise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+		return mix(mix(tHash(i), tHash(i + vec2(1, 0)), u.x), mix(tHash(i + vec2(0, 1)), tHash(i + vec2(1, 1)), u.x), u.y); }
+`;
+
+// grain: atributo por vértice (0 a 1) com o quanto de grão fino o material tem (a grama mais, a neve menos)
+function textured(mat, coarse, fine, perVertex = false) {
+	mat.onBeforeCompile = (sh) => {
+		sh.vertexShader = sh.vertexShader
+			.replace('#include <common>', '#include <common>\nvarying vec3 vWpos;\nvarying float vGrain;' + (perVertex ? '\nattribute float grain;' : ''))
+			.replace('#include <begin_vertex>', `#include <begin_vertex>
+				vWpos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+				vGrain = ${perVertex ? 'grain' : '1.0'};`);
+		sh.fragmentShader = sh.fragmentShader
+			.replace('#include <common>', '#include <common>\nvarying float vGrain;\n' + NOISE_GLSL)
+			.replace('#include <color_fragment>', `#include <color_fragment>
+				float tBig = tNoise(vWpos.xz * 0.045) * 0.6 + tNoise(vWpos.xz * 0.11) * 0.4;
+				float tGrain = tNoise(vWpos.xz * 1.3) * 0.45 + tNoise(vWpos.xz * 3.7) * 0.35 + tNoise(vWpos.xz * 9.0) * 0.2;
+				float fine = ${fine.toFixed(3)} * vGrain;
+				diffuseColor.rgb *= (1.0 - ${coarse.toFixed(3)} + ${(2 * coarse).toFixed(3)} * tBig) * (1.0 - fine + 2.0 * fine * tGrain);`);
+	};
+	return mat;
+}
+
+// grão de cada material do terreno do Roblox (aproximação: a grama tem folhas, a neve é lisa)
+const GRAIN = { Grass: 1.0, LeafyGrass: 0.8, Ground: 0.7, Sand: 0.55, Sandstone: 0.6, Mud: 0.7, Rock: 0.7, Basalt: 0.6, CrackedLava: 0.8,
+	Cobblestone: 0.9, Asphalt: 0.4, Concrete: 0.4, Snow: 0.25, Pavement: 0.4 };
+
+// Colunas de 4 studs (topo, material, água) viram uma malha só: cada canto fica na média das colunas em volta
+// (o terreno do Roblox também arredonda os degraus entre voxels) e a cor mistura os materiais vizinhos.
+function terrainMeshes(T) {
+	const cell = T.cell;
+	let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+	for (const c of T.cells) {
+		x0 = Math.min(x0, c[0]); x1 = Math.max(x1, c[0]); z0 = Math.min(z0, c[1]); z1 = Math.max(z1, c[1]);
+	}
+	const nx = x1 - x0 + 1, nz = z1 - z0 + 1;
+	const top = new Float32Array(nx * nz).fill(NaN);
+	const water = new Float32Array(nx * nz).fill(NaN);
+	const mat = new Int16Array(nx * nz);
+	for (const [ix, iz, t, m, w] of T.cells) {
+		const k = (ix - x0) * nz + (iz - z0);
+		if (t !== false) top[k] = t;
+		if (w !== false) water[k] = w;
+		mat[k] = m;
+	}
+	const colorOf = T.materials.map((name) => rgb3(T.colors[name] || [128, 128, 128]));
+	const grainOf = T.materials.map((name) => GRAIN[name] ?? 0.5);
+	const hash = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+	// cantos: altura e cor médias das colunas com chão que tocam o canto
+	const cw = nz + 1;
+	const ch = new Float32Array((nx + 1) * cw), cr = new Float32Array((nx + 1) * cw), cg = new Float32Array((nx + 1) * cw), cb = new Float32Array((nx + 1) * cw);
+	const cgr = new Float32Array((nx + 1) * cw);
+	for (let i = 0; i <= nx; i++) {
+		for (let j = 0; j <= nz; j++) {
+			let h = 0, r = 0, g = 0, b = 0, gr = 0, n = 0;
+			for (const [di, dj] of [[-1, -1], [-1, 0], [0, -1], [0, 0]]) {
+				const a = i + di, c = j + dj;
+				if (a < 0 || c < 0 || a >= nx || c >= nz) continue;
+				const k = a * nz + c;
+				if (Number.isNaN(top[k])) continue;
+				const col = colorOf[mat[k] - 1];
+				h += top[k]; r += col.r; g += col.g; b += col.b; gr += grainOf[mat[k] - 1]; n++;
+			}
+			const q = i * cw + j;
+			const jit = 0.95 + 0.1 * hash(i + x0, j + z0);
+			ch[q] = n ? h / n : NaN; cr[q] = n ? r / n * jit : 0; cg[q] = n ? g / n * jit : 0; cb[q] = n ? b / n * jit : 0;
+			cgr[q] = n ? gr / n : 0;
+		}
+	}
+	const pos = [], colors = [], grains = [];
+	const wpos = [], walpha = [];
+	const corner = (i, j) => [(i + x0) * cell, ch[i * cw + j], (j + z0) * cell];
+	const cornerColor = (i, j) => { const q = i * cw + j; return [cr[q], cg[q], cb[q]]; };
+	for (let i = 0; i < nx; i++) {
+		for (let j = 0; j < nz; j++) {
+			const k = i * nz + j;
+			if (!Number.isNaN(top[k])) {
+				const A = [i, j], B = [i + 1, j], C = [i + 1, j + 1], D = [i, j + 1];
+				for (const [a, b, c] of [[A, D, C], [A, C, B]]) {
+					for (const v of [a, b, c]) {
+						pos.push(...corner(...v));
+						colors.push(...cornerColor(...v));
+						grains.push(cgr[v[0] * cw + v[1]]);
+					}
+				}
+			}
+			if (!Number.isNaN(water[k])) {
+				// água: mais transparente no raso, mais cheia no fundo (o Roblox escurece a água com a profundidade)
+				const y = water[k];
+				for (const [ci, cj] of [[i, j], [i, j + 1], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i + 1, j]]) {
+					wpos.push((ci + x0) * cell, y, (cj + z0) * cell);
+					const floor = ch[ci * cw + cj];
+					const depth = Number.isNaN(floor) ? 8 : Math.max(0, y - floor);
+					walpha.push(1, 1, 1, Math.min(0.92, 0.5 + depth * 0.06));
+				}
+			}
+		}
+	}
+	const g = new THREE.BufferGeometry();
+	g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+	g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+	g.setAttribute('grain', new THREE.Float32BufferAttribute(grains, 1));
+	g.computeVertexNormals();
+	const ground = new THREE.Mesh(g, textured(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }), 0.07, 0.13, true));
+	ground.receiveShadow = true;
+	ground.castShadow = true;
+	const out = [ground];
+	if (wpos.length) {
+		const wg = new THREE.BufferGeometry();
+		wg.setAttribute('position', new THREE.Float32BufferAttribute(wpos, 3));
+		wg.setAttribute('color', new THREE.Float32BufferAttribute(walpha, 4));
+		wg.computeVertexNormals();
+		const wt = T.water || {};
+		const wm = new THREE.MeshStandardMaterial({
+			color: rgb3(wt.Color || [40, 190, 205]), roughness: 0.08, metalness: 0.1, transparent: true, vertexColors: true,
+			opacity: 1 - (wt.Transparency ?? 0.45) * 0.4, depthWrite: false, envMapIntensity: 1.4,
+		});
+		const sea = new THREE.Mesh(wg, textured(wm, 0.05, 0.03));
+		sea.receiveShadow = true;
+		sea.renderOrder = 1;
+		out.push(sea);
+	}
+	return out;
+}
+
 // ---------------------------------------------------------------- textos (SurfaceGui)
 
 function textMesh(t) {
@@ -209,6 +340,7 @@ async function load() {
 		scene.add(im);
 	}
 	for (const t of DATA.texts) if (t.text) scene.add(textMesh(t));
+	if (DATA.terrain) for (const mesh of terrainMeshes(DATA.terrain)) scene.add(mesh);
 
 	// bloom seletivo: só o Neon brilha (no Roblox o Threshold 1,6 deixa de fora o plástico iluminado pelo sol)
 	const renderPass = new RenderPass(scene, camera);
@@ -272,6 +404,11 @@ function views() {
 		// do meio da zona, olhando a fachada do estabelecimento na diagonal (a pista segue ao fundo)
 		out[`zona${z.n}`] = { pos: V(z.x0 + 72, 5, -s * 8), target: V(shop[0] + 24, 6, s * 26), zone: z.n };
 	}
+	// a praia: da areia (do lado sem a loja), olhando o mar de terreno
+	const beach = mk.zones.find((q) => q.n === 2);
+	const kiosk = Object.values(mk.shops).find((s) => s[0] > beach.x0 && s[0] < beach.x1);
+	const bs = -Math.sign(kiosk[2]);
+	out.praia = { pos: V(beach.x0 + 14, 11, bs * 76), target: V(beach.x0 + 110, 0, bs * 150), zone: 2 };
 	const bx = mk.barrier[0];
 	out.obras = { pos: V(bx - 95, 5, -8), target: V(bx + 160, 24, 0), zone: 5 };
 	out.aereo = { pos: V(-250, 230, -160), target: V(420, 0, 30), aerial: true };
@@ -282,6 +419,8 @@ function views() {
 		extra[`loja_${id}`] = { pos: V(r[0] - 26, 6, -s * 6), target: V(r[0] + 2, 8, s * 26), zone: z.n };
 		extra[`topo_${id}`] = { pos: V(r[0] + 4, 16, -s * 14), target: V(r[0] + 4, 12, s * 34), zone: z.n };
 	}
+	// vista de cima do lado oeste (praça e bases), para conferir o chão de terreno
+	extra.topo_oeste = { pos: V(-100, 520, 0.1), target: V(-100, 0, 0), aerial: true };
 	Object.assign(out, extra);
 	return out;
 }

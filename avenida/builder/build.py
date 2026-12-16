@@ -43,7 +43,8 @@ def build(out_path=None):
         ],
     )
 
-    terrain = Inst("Terrain", "Terrain", children=[Inst("Clouds", "Clouds", Cover=0.5)])
+    # o chão de terreno é montado pelo servidor (TerrainBuilder, pelo Config.Terrain); aqui só as nuvens e a grama animada
+    terrain = Inst("Terrain", "Terrain", Decoration=True, children=[Inst("Clouds", "Clouds", Cover=0.5)])
     workspace = Inst("Workspace", "Workspace", StreamingEnabled=False, children=[*world.build_world(), terrain])
 
     shared = Inst("Folder", "Shared", children=scripts("ReplicatedStorage", "Shared"))

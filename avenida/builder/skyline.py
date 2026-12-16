@@ -8,7 +8,7 @@ Peças grandes, sem colisão, sem toque, fora das consultas e sem sombra (decor.
 import math
 
 import decor
-from common import MAP, RNG, ZONE_COLORS
+from common import MAP, RNG, TERRAIN, ZONE_COLORS
 from decor import B, C, D
 from rbxlx import Inst
 
@@ -17,7 +17,9 @@ ROCKS = [(104, 98, 96), (92, 98, 110), (112, 102, 92), (86, 92, 100)]  # pedra d
 X0 = MAP["AvenueStartX"]
 ZL = MAP["ZoneLength"]
 XE = X0 + MAP["AvenueLength"] + 55  # parede leste (1700)
-TOP = -0.05  # topo do chão de fora (um pouco abaixo do chão do mundo)
+TOP = -0.05  # pé das coisas de fora (no nível do terreno)
+GROUND_TOP = TERRAIN["Top"] - 0.4  # chão de fora: 0,4 abaixo do terreno (onde os dois se cruzam, o terreno fica por cima)
+SEA_TOP = TERRAIN["WaterTop"] - 0.05  # mar de peça depois do fim do mar de terreno (TERRAIN["Far"])
 FAR = 1150  # até onde vai o chão de fora
 
 
@@ -35,15 +37,15 @@ def _sk(m, name, cx, cy, cz, sx, sy, sz, color, mat="SmoothPlastic", ry=0.0, exa
     return D(m, name, cx, cy, cz, sx, sy, sz, color, mat, ry, shadow=False, exact=exact)
 
 
-def _ground(m, x0, x1, z0, z1, color, mat):
-    """Chão de fora em pedaços de no máximo 2.000 studs (limite de tamanho de peça)."""
+def _ground(m, x0, x1, z0, z1, color, mat, top=GROUND_TOP):
+    """Chão de fora em pedaços de no máximo 2.000 studs (limite de tamanho de peça), topo em `top`."""
     nx = max(1, math.ceil((x1 - x0) / 2000))
     nz = max(1, math.ceil((z1 - z0) / 2000))
     for i in range(nx):
         for j in range(nz):
             a0, a1 = x0 + (x1 - x0) * i / nx, x0 + (x1 - x0) * (i + 1) / nx
             b0, b1 = z0 + (z1 - z0) * j / nz, z0 + (z1 - z0) * (j + 1) / nz
-            _sk(m, "FarGround", (a0 + a1) / 2, TOP - 1, (b0 + b1) / 2, a1 - a0, 2, b1 - b0, color, mat)
+            _sk(m, "FarGround", (a0 + a1) / 2, top - 1, (b0 + b1) / 2, a1 - a0, 2, b1 - b0, color, mat)
 
 
 _COUNT = [0]
@@ -92,12 +94,13 @@ def mesa(m, cx, cz, w, h, colors):
 
 
 def far_tree(m, x, z, s, leaf):
-    C(m, "FarTrunk", x, TOP + 3 * s, z, 6 * s, 1.6 * s, (100, 72, 48), "Wood", shadow=False)
+    y0 = GROUND_TOP - 0.3  # o tronco entra um pouco no chão de fora (e nos morros de terreno)
+    C(m, "FarTrunk", x, y0 + 3 * s, z, 6 * s, 1.6 * s, (100, 72, 48), "Wood", shadow=False)
     if RNG.random() < 0.5:
-        B(m, "FarLeaves", x, TOP + 6 * s + 3 * s, z, 8.5 * s, leaf, "LeafyGrass", shadow=False)
+        B(m, "FarLeaves", x, y0 + 6 * s + 3 * s, z, 8.5 * s, leaf, "LeafyGrass", shadow=False)
     else:
         a = 7.5 * s
-        _sk(m, "FarLeaves", x, TOP + 6 * s + a * 0.35, z, a, a * 0.9, a, leaf, "LeafyGrass", ry=RNG.uniform(0, 90))
+        _sk(m, "FarLeaves", x, y0 + 6 * s + a * 0.35, z, a, a * 0.9, a, leaf, "LeafyGrass", ry=RNG.uniform(0, 90))
 
 
 def far_pine(m, x, z, s, snow=False):
@@ -120,20 +123,22 @@ def tower(m, x, z, w, d, h, body, band=None, band_mat="Neon", ry=0.0):
 
 
 def island(m, x, z, s):
-    """Ilha no mar da praia: areia, morrinho verde e coqueiros."""
-    _sk(m, "IslandSand", x, TOP + 0.6 * s, z, 46 * s, 1.4 * s, 34 * s, (240, 220, 160), "Sand", ry=RNG.uniform(0, 90))
-    _sk(m, "IslandHill", x + 4 * s, TOP + 3 * s, z, 22 * s, 5 * s, 18 * s, (90, 160, 80), "Grass", ry=RNG.uniform(0, 90))
+    """Ilha no mar da praia: areia, morrinho verde e coqueiros (a areia começa dentro da água)."""
+    y = TERRAIN["WaterTop"] - 0.6  # fundo da areia, embaixo da água
+    _sk(m, "IslandSand", x, y + 0.8, z, 46 * s, 1.6, 34 * s, (240, 220, 160), "Sand", ry=RNG.uniform(0, 90))
+    _sk(m, "IslandHill", x + 4 * s, y + 3.1 * s, z, 22 * s, 5 * s, 18 * s, (90, 160, 80), "Grass", ry=RNG.uniform(0, 90))
     for k in range(3):
         a = k * 2.1 + RNG.uniform(0, 0.5)
-        decor.palm(m, x + 13 * s * math.cos(a), z + 9 * s * math.sin(a), TOP + 1.3 * s, s * RNG.uniform(1.6, 2.0), far=True)
+        decor.palm(m, x + 13 * s * math.cos(a), z + 9 * s * math.sin(a), y + 1.4 * s, s * RNG.uniform(1.6, 2.0), far=True)
 
 
 def lighthouse(m, x, z):
-    _sk(m, "LighthouseRock", x, TOP + 2, z, 26, 5, 22, (120, 115, 110), "Rock", ry=20)
+    y = TERRAIN["WaterTop"] - 0.6  # a pedra começa dentro da água
+    _sk(m, "LighthouseRock", x, y + 2.5, z, 26, 5, 22, (120, 115, 110), "Rock", ry=20)
     for i, c in enumerate(((245, 245, 245), (220, 60, 50), (245, 245, 245), (220, 60, 50))):
-        C(m, "Lighthouse", x, TOP + 4.5 + i * 7 + 3.5, z, 7, 9 - i * 0.8, c, exact=True, shadow=False)
-    C(m, "LighthouseLamp", x, TOP + 4.5 + 28 + 2, z, 4, 5, (255, 230, 150), "Neon", exact=True, shadow=False)
-    C(m, "LighthouseRoof", x, TOP + 4.5 + 28 + 5, z, 2, 6.5, (220, 60, 50), exact=True, shadow=False)
+        C(m, "Lighthouse", x, y + 5 + i * 7 + 3.5, z, 7, 9 - i * 0.8, c, exact=True, shadow=False)
+    C(m, "LighthouseLamp", x, y + 5 + 28 + 2, z, 4, 5, (255, 230, 150), "Neon", exact=True, shadow=False)
+    C(m, "LighthouseRoof", x, y + 5 + 28 + 5, z, 2, 6.5, (220, 60, 50), exact=True, shadow=False)
 
 
 def volcano(m, cx, cz, base, h):
@@ -178,6 +183,10 @@ def side_band(m, side):
         segs.append((x0, x1, *floor))
     segs.append((XE, 2700, (55, 38, 36), "Slate"))
     for x0, x1, c, mat in segs:
+        if mat == "SmoothPlastic":  # Praia: o mar é terreno (água de verdade) até TERRAIN["Far"]; daí até o horizonte, peça
+            z0, z1 = (TERRAIN["Far"], FAR) if s > 0 else (-FAR, -TERRAIN["Far"])
+            _ground(m, x0, x1, z0, z1, c, mat, top=SEA_TOP)
+            continue
         z0, z1 = (EDGE, FAR) if s > 0 else (-FAR, -EDGE)
         _ground(m, x0, x1, z0, z1, c, mat)
 

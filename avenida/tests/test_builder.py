@@ -1,17 +1,24 @@
 import base64
+import json
 import math
 import os
 import re
+import shutil
 import struct
+import subprocess
 import sys
 import xml.etree.ElementTree as ET
+
+import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "builder"))
 
 import build  # noqa: E402
 import common  # noqa: E402
 
-CONFIG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "ReplicatedStorage", "Shared", "Config.luau")
+HERE = os.path.dirname(os.path.abspath(__file__))
+SHARED = os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared")
+CONFIG = os.path.join(SHARED, "Config.luau")
 
 
 def _value(el):
@@ -246,7 +253,9 @@ def test_shops(tmp_path):
 def test_no_coplanar_overlaps(tmp_path):
     build.build(str(tmp_path / "m.rbxlx"))
     checked, skipped = common.overlap_stats(common.BOXES)
-    assert checked >= 4280, (checked, skipped)  # o piso impede o teste de ir encolhendo sem ninguém ver (Task 20: total - 5%)
+    # o piso impede o teste de ir encolhendo sem ninguém ver: conferidas menos 5% (Task 20: 4280; Task 21, com o chão
+    # virando terreno: 4198 conferidas, piso 3988)
+    assert checked >= 3988, (checked, skipped)
     assert set(skipped) <= {"invisible", "round"}, skipped  # nenhuma peça girada fica de fora
     assert common.check_overlaps(common.BOXES) == []
 
@@ -285,14 +294,15 @@ def test_edge_walls_and_barrier_collide(tmp_path):
         assert _prop(mp[name], "Transparency").text == "1"
 
 
-def test_grass_tones_vary(tmp_path):
+def test_leaf_tones_vary(tmp_path):
+    """Copas, arbustos e cercas vivas (LeafyGrass) com tons variados em ±6% (o chão de grama agora é terreno)."""
     ws = _workspace(tmp_path)
-    grass = [_color(i) for i in _walk(ws) if i.get("class") == "Part" and _prop(i, "material") is None
-             and _prop(i, "Material") is not None and _prop(i, "Material").text == "1280"]
-    assert len(grass) > 50
-    same = sum(1 for a, b in zip(grass, grass[1:]) if a == b)
-    assert same / len(grass) < 0.05
-    assert len(set(grass)) > 20
+    leaves = [_color(i) for i in _walk(ws) if i.get("class") == "Part" and _prop(i, "Material") is not None
+              and _prop(i, "Material").text == "1284"]
+    assert len(leaves) > 50
+    same = sum(1 for a, b in zip(leaves, leaves[1:]) if a == b)
+    assert same / len(leaves) < 0.05
+    assert len(set(leaves)) > 20
 
 
 PART_CLASSES = ("Part", "SpawnLocation", "WedgePart", "CornerWedgePart", "Seat", "TrussPart")
@@ -301,7 +311,8 @@ PART_CLASSES = ("Part", "SpawnLocation", "WedgePart", "CornerWedgePart", "Seat",
 def test_part_budget(tmp_path):
     ws = _workspace(tmp_path)
     parts = [i for i in _walk(ws) if i.get("class") in PART_CLASSES]
-    assert len(parts) <= 6000, len(parts)
+    # Task 20: 5.496 peças; Task 21 tira o chão de peças (agora é terreno): a conta tem de cair
+    assert len(parts) <= 5250, len(parts)
 
 
 # ---------------------------------------------------------------- caminhos livres, postes, arcos e horizonte (Task 20)
@@ -493,6 +504,10 @@ def test_shops_match_config():
     found = {m[0]: (int(m[1]), int(m[2])) for m in re.findall(r"(\w+) = \{\s*Zone = (\d+), Start = (\d+)", block)}
     for sid, pair in common.SHOPS.items():
         assert found[sid] == pair, sid
+    # lado da pista de cada loja (o terreno põe chão sem grama animada embaixo da loja)
+    import shops
+    sides = {m[0]: int(m[1]) for m in re.findall(r"(\w+) = \{\s*Zone = \d+, Start = \d+, Side = (-?\d+)", block)}
+    assert sides == shops.SIDE
 
 
 def test_zone_colors_match_config():
@@ -503,3 +518,148 @@ def test_zone_colors_match_config():
     for n, row in enumerate(rows, 1):
         triples = [tuple(int(v) for v in t) for t in re.findall(r"\{ *(\d+), *(\d+), *(\d+) *\}", row + "}")]
         assert triples == common.ZONE_COLORS[n], n
+
+
+# ---------------------------------------------------------------- chão de terreno (Task 21)
+
+GONE = {"BaseGround", "WestFloor", "Floor", "Seabed", "Sea", "Foam", "Wave", "Patch", "Dune", "PondRim", "Pond", "PondBed"}
+
+
+def test_ground_is_terrain(tmp_path):
+    """O chão de peças virou terreno: sem BaseGround, WestFloor, pisos de zona, mar de vidro nem manchas."""
+    root = ET.parse(build.build(str(tmp_path / "t.rbxlx"))).getroot()
+    ws = next(i for i in root.findall("Item") if i.get("class") == "Workspace")
+    names = {_name(p) for p in _parts(_kids(ws)["Map"])}  # (o piso das lojas, em Shops, também se chama Floor)
+    assert not (names & GONE), names & GONE
+    terrain = next(i for i in ws.findall("Item") if i.get("class") == "Terrain")
+    assert _prop(terrain, "Decoration").text == "true"
+    assert any(i.get("class") == "Clouds" for i in terrain.findall("Item"))
+    # o Ground de cada base continua (mesmo retângulo), mas não aparece nem colide: embaixo dele está o terreno
+    for plot in _kids(_kids(ws)["Plots"]).values():
+        ground = _kids(plot)["Ground"]
+        assert _prop(ground, "Transparency").text == "1"
+        assert _prop(ground, "CanCollide").text == "false"
+    # chão reserva (modo de edição e terreno com erro): embaixo do terreno e do chão de fora, sem sombra, marcado EditOnly
+    fb = _kids(_kids(ws)["Map"])["FallbackGround"]
+    assert _attrs(fb)["EditOnly"] is True
+    top = _pos(fb)[1] + _size(fb)[1] / 2
+    assert top == common.TERRAIN["FallbackTop"] and top < common.TERRAIN["Top"] - 0.3, top
+    assert _prop(fb, "CastShadow").text == "false"
+    x0, x1, half = common.TERRAIN["Extent"]
+    assert _size(fb)[0] == x1 - x0 <= 2048 and _size(fb)[2] == 2 * half
+    # o servidor monta o terreno antes de qualquer jogador nascer (logo depois do Analytics)
+    sss = next(i for i in root.findall("Item") if i.get("class") == "ServerScriptService")
+    main = next(i for i in _walk(sss) if i.get("class") == "Script" and _name(i) == "Main")
+    source = _prop(main, "Source").text
+    order = re.search(r"local SYSTEMS: \{ string \} = \{([^}]*)\}", source).group(1)
+    systems = re.findall(r'"(\w+)"', order)
+    assert systems.index("TerrainBuilder") == systems.index("Analytics") + 1, systems
+
+
+def test_terrain_matches_config():
+    text = _config()
+    block = re.search(r"Config\.Terrain = \{(.*?)\n\}", text, re.S).group(1)
+    t = common.TERRAIN
+    assert float(re.search(r"\bTop = (-?[\d.]+)", block).group(1)) == t["Top"]
+    beach = re.search(r"Beach = \{([^}]*)\}", block).group(1)
+    for key, name in (("WaterTop", "WaterTop"), ("Shore", "Shore"), ("Far", "Far")):
+        assert float(re.search(rf"\b{name} = (-?[\d.]+)", beach).group(1)) == t[key], key
+    ponds = [tuple(int(v) for v in m) for m in re.findall(r"\{ X = (-?\d+), Z = (-?\d+), Radius = (\d+) \}", block)]
+    assert ponds == [tuple(p) for p in t["Ponds"]]
+    ext = re.search(r"Extent = \{ West = (-?\d+), East = (-?\d+), Side = (\d+) \}", block)
+    assert tuple(int(v) for v in ext.groups()) == t["Extent"]
+    assert re.search(r'Fallback = "FallbackGround"', block)
+    # o chão das peças (FLOOR) fica 0,1 acima do terreno
+    import decor
+    assert abs(decor.FLOOR - 0.1 - t["Top"]) < 1e-9
+
+
+def _flat_faces(item):
+    """Alturas das faces viradas para cima de uma peça visível (bloco, cunha pelo fundo, cilindro pela ponta)."""
+    cf = _prop(item, "CFrame")
+    y = float(cf.find("Y").text)
+    r = [float(cf.find(f"R{k // 3}{k % 3}").text) for k in range(9)]
+    size = _size(item)
+    shape = _prop(item, "shape")
+    shape = 1 if shape is None else int(shape.text)
+    out = []
+    for j in range(3):
+        if abs(abs(r[3 + j]) - 1) < 1e-4:  # o eixo local j está em pé
+            if shape == 0 or (shape == 2 and j != 0):
+                continue  # bola, ou cilindro deitado: sem face plana em cima
+            out.append(y + size[j] / 2)
+    return out
+
+
+def test_no_part_face_on_terrain_top(tmp_path):
+    """Nenhuma face de cima de peça visível no plano do topo do terreno (cintilaria com o chão)."""
+    ws = _workspace(tmp_path)
+    top = common.TERRAIN["Top"]
+    bad = []
+    for p in _parts(ws):
+        tr = _prop(p, "Transparency")
+        if tr is not None and float(tr.text) >= 1:
+            continue
+        if any(abs(f - top) < 0.03 for f in _flat_faces(p)):
+            bad.append((_name(p), [round(v, 2) for v in _pos(p)]))
+    assert bad == [], bad[:10]
+
+
+def _lune():
+    return shutil.which("lune") or next((p for p in [os.path.expanduser("~/.local/bin/lune")] if os.path.exists(p)), None)
+
+
+def terrain_columns(tmp_path):
+    """O plano do terreno visto de cima (pelo TerrainPlan, no Lune): {(ix, iz): (topo, material, água)} e o tamanho da coluna."""
+    lune = _lune()
+    if not lune:
+        pytest.skip("lune não instalado")
+    out = tmp_path / "terrain.json"
+    script = os.path.join(HERE, "..", "tools", "preview", "terrain.luau")
+    subprocess.run([lune, "run", script, CONFIG, os.path.join(SHARED, "TerrainPlan.luau"), str(out)], check=True, capture_output=True)
+    data = json.loads(out.read_text())
+    mats = data["materials"]
+    cols = {(c[0], c[1]): (c[2], mats[c[3] - 1] if c[3] else None, c[4]) for c in data["cells"]}
+    return cols, data["cell"]
+
+
+FLAT = {"Walk", "HousePad", "FarmPad", "PlazaPath", "PathBorder", "Avenue", "Apron", "Curb", "Sidewalk", "PlazaFloor",
+        "PlazaInner", "PlazaRing", "PlazaCenter", "Spawn", "Floor"}
+
+
+def test_flat_floors_sit_on_terrain_without_grass(tmp_path):
+    """Pisos lisos (pista, calçada, praça, caminhos, pisos das bases) em cima de terreno sem grama animada
+    (Grass) e sem água: a grama atravessaria o piso. Confere cada coluna de 4 studs embaixo de cada piso."""
+    cols, cell = terrain_columns(tmp_path)
+    ws = _workspace(tmp_path)
+    bad = []
+    seen = 0
+    for p in _parts(ws):
+        if _name(p) not in FLAT:
+            continue
+        seen += 1
+        pos, axes, half = _box(p)
+        shape = _prop(p, "shape")
+        if shape is not None and int(shape.text) == 2:  # cilindro em pé (praça): círculo de raio = metade do diâmetro
+            radius = half[1]
+            pts = [(pos[0] + radius * math.cos(a / 16 * math.pi), pos[2] + radius * math.sin(a / 16 * math.pi)) for a in range(32)]
+            pts += [(pos[0] + u, pos[2] + w) for u in range(-int(radius), int(radius) + 1, 2) for w in range(-int(radius), int(radius) + 1, 2)
+                    if u * u + w * w <= radius * radius]
+        else:
+            # pontos no retângulo do chão da peça (eixos locais deitados), de 1 em 1 stud, bordas incluídas
+            flat = [j for j in range(3) if abs(axes[j][1]) < 0.5]
+            (a, b) = flat
+            na, nb = max(1, math.ceil(half[a] * 2)), max(1, math.ceil(half[b] * 2))
+            pts = []
+            for i in range(na + 1):
+                for k in range(nb + 1):
+                    u = -half[a] + 2 * half[a] * i / na
+                    w = -half[b] + 2 * half[b] * k / nb
+                    pts.append((pos[0] + u * axes[a][0] + w * axes[b][0], pos[2] + u * axes[a][2] + w * axes[b][2]))
+        for x, z in pts:
+            col = cols.get((math.floor(x / cell), math.floor(z / cell)))
+            if col is None or col[0] is False or col[1] == "Grass" or col[2] is not False:
+                bad.append((_name(p), round(x, 1), round(z, 1), col))
+                break
+    assert seen > 150, seen
+    assert bad == [], bad[:10]

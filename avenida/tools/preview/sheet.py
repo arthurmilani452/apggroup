@@ -9,7 +9,7 @@ import sys
 
 from PIL import Image, ImageDraw
 
-ORDER = ["spawn", "praca", "bases", "base_perto", "zona1", "zona2", "zona3", "zona4", "zona5", "obras", "aereo"]
+ORDER = ["spawn", "praca", "bases", "base_perto", "zona1", "zona2", "praia", "zona3", "zona4", "zona5", "obras", "aereo"]
 
 
 def sheet(folder, out, width=1600, cols=3):

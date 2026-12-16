@@ -12,11 +12,20 @@ O JSON tem:
   lighting Lighting e Atmosphere/ColorCorrection/Bloom do lugar
   zones    a luz de cada zona (Config.Zones[i].Light, lida do ModuleScript Config embutido)
   marks    pontos para as câmeras: terrenos (âncoras), lojas (caixa), zonas, barreira
+  terrain  o chão de terreno visto de cima (o TerrainPlan e o Config EMBUTIDOS no lugar, rodados no Lune por
+           terrain.luau): colunas de 4 studs com topo, material e água, mais as cores dos materiais e da água.
+           Lugar sem TerrainPlan (versões antigas): sem terreno.
 """
 import json
+import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
+
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 PART_CLASSES = {"Part": None, "SpawnLocation": None, "Seat": None, "WedgePart": 3, "CornerWedgePart": 4, "TrussPart": None}
 MATERIAL_NAMES = {
@@ -156,8 +165,10 @@ class Exporter:
         name = name_of(item)
         here = path + [name]
         if cls in PART_CLASSES:
-            frame = self.part(item, props, here) or frame
             attrs = attributes(props)
+            if attrs.get("EditOnly"):
+                return  # chão reserva do modo de edição: o servidor apaga quando monta o terreno
+            frame = self.part(item, props, here) or frame
             if name == "Register" and "ShopId" in attrs:
                 self.marks["shops"][attrs["ShopId"]] = [round(v, 3) for v in cframe(props["CFrame"])[0]]
             if name == "Anchors" and len(path) >= 2 and path[-1].startswith("Plot"):
@@ -203,6 +214,29 @@ def zone_lights(root):
     return out
 
 
+def module_source(root, name):
+    for it in root.iter("Item"):
+        if it.get("class") == "ModuleScript" and name_of(it) == name:
+            return it.find("Properties/string[@name='Source']").text
+    return None
+
+
+def terrain(root):
+    """Roda o TerrainPlan embutido no lugar (com o Config embutido) no Lune e devolve o JSON do terrain.luau."""
+    plan, config = module_source(root, "TerrainPlan"), module_source(root, "Config")
+    if not plan or not config:
+        return None
+    lune = shutil.which("lune") or os.path.expanduser("~/.local/bin/lune")
+    with tempfile.TemporaryDirectory() as tmp:
+        paths = [os.path.join(tmp, n) for n in ("Config.luau", "TerrainPlan.luau", "terrain.json")]
+        for path, text in zip(paths, (config, plan)):
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+        subprocess.run([lune, "run", os.path.join(HERE, "terrain.luau"), *paths], check=True)
+        with open(paths[2], encoding="utf-8") as f:
+            return json.load(f)
+
+
 def lighting(root):
     lt = next(i for i in root.findall("Item") if i.get("class") == "Lighting")
     out = {}
@@ -227,10 +261,13 @@ def export(place, out_path):
         ex.walk(child, ["Workspace"])
     ex.marks["plots"].sort(key=lambda p: int(p["name"][4:]))
     ex.marks["zones"].sort(key=lambda z: z["n"])
-    data = dict(parts=ex.parts, lights=ex.lights, texts=ex.texts, lighting=lighting(root), zones=zone_lights(root), marks=ex.marks)
+    ground = terrain(root)
+    data = dict(parts=ex.parts, lights=ex.lights, texts=ex.texts, lighting=lighting(root), zones=zone_lights(root), marks=ex.marks,
+                terrain=ground)
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(data, f, separators=(",", ":"))
-    print(f"{out_path}: {len(ex.parts)} peças visíveis, {len(ex.lights)} luzes, {len(ex.texts)} textos")
+    cols = len(ground["cells"]) if ground else 0
+    print(f"{out_path}: {len(ex.parts)} peças visíveis, {len(ex.lights)} luzes, {len(ex.texts)} textos, {cols} colunas de terreno")
 
 
 if __name__ == "__main__":
