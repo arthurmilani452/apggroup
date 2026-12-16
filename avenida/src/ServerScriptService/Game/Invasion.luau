@@ -537,7 +537,8 @@ local function countTry(player: Player, data: any)
 	end
 	stats.InvasionTries = (tonumber(stats.InvasionTries) or 0) + 1
 	if stats.InvasionTries == 1 then
-		hook("Analytics", "Log", player, Config.Analytics.FirstInvasion, math.floor(Registry.Data.PlayTimeNow(player) / 60))
+		local minutes = math.floor(Registry.Data.PlayTimeNow(player) / 60 / Config.Analytics.MinutesStep + 0.5) * Config.Analytics.MinutesStep
+		hook("Analytics", "LogFirst", player, "FirstInvasionLogged", Config.Analytics.FirstInvasion, minutes)
 	end
 end
 

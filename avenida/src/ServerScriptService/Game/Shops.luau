@@ -182,6 +182,9 @@ local function onHoldBegan(station: Station, player: Player)
 	end
 	occupy(station, player, shop.Hold)
 	alarmOn(station)
+	if Registry.Analytics and Registry.Analytics.OnRegisterStarted then
+		Registry.Analytics.OnRegisterStarted(player, station.id)
+	end
 	if Registry.Tutorial and Registry.Tutorial.OnEvent then
 		Registry.Tutorial.OnEvent(player, "RegisterStarted", { shop = station.id })
 	end

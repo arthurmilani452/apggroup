@@ -575,6 +575,10 @@ Config.Analytics = {
 	InvasionEnd = "invasao_fim",
 	Heist = "assalto",
 	SessionEnd = "sessao_fim",
+	LogInStudio = false, -- true: envia de verdade também no Studio (senão só imprime uma vez por evento)
+	MaxFields = 3, -- o Roblox aceita até 3 campos extras por evento
+	SecondsStep = 1, -- arredondamento dos segundos (primeiro assalto)
+	MinutesStep = 0.1, -- arredondamento dos minutos (sessão, primeira invasão)
 }
 
 return Config

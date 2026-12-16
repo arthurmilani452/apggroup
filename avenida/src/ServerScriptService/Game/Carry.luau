@@ -192,6 +192,15 @@ end
 
 type Dropped = { model: Model, m: any, done: boolean, blocked: { [number]: number } }
 
+-- fim de um malote de invasão sem entrega (analytics): quem levava por último, se ainda estiver no servidor
+local function logInvasionLost(m: any, result: string)
+	local analytics = Registry.Analytics
+	local carrier = if m.CarrierId then Players:GetPlayerByUserId(m.CarrierId) else nil
+	if carrier and analytics and analytics.Log then
+		analytics.Log(carrier, Config.Analytics.InvasionEnd, 0, { result = result })
+	end
+end
+
 local function destroyDropped(d: Dropped)
 	d.done = true
 	d.model:Destroy()
@@ -210,6 +219,7 @@ local function expireDropped(d: Dropped)
 			Registry.Economy.AddVault(victim, d.m.Amount)
 			notify(victim, "MALOTE_RETURNED", { amount = math.floor(d.m.Amount) }, "good")
 		end
+		logInvasionLost(d.m, if victim then "returned" else "lost")
 	end
 end
 
@@ -231,6 +241,7 @@ local function onPickup(d: Dropped, player: Player)
 			Registry.Economy.AddVault(player, d.m.Amount)
 		end
 		notify(player, "MALOTE_RETURNED", { amount = math.floor(d.m.Amount) }, "good")
+		logInvasionLost(d.m, "returned")
 		return
 	end
 	-- "carry": só consome o malote do chão se o jogador realmente puder carregar
@@ -338,6 +349,7 @@ function Carry.Give(player: Player, m: any): boolean
 	local record = table.clone(m)
 	record.PickedAt = record.PickedAt or os.clock()
 	record.PickPos = record.PickPos or root.Position
+	record.CarrierId = player.UserId -- quem leva agora (analytics do fim da invasão)
 
 	local state: Carrier = {
 		m = record,
@@ -424,7 +436,6 @@ local function deliver(player: Player, state: Carrier)
 	local first = (stats.Delivered or 0) == 0
 	local drops = { Decoders = {}, Pistons = {}, Parts = 0, Blueprints = {} }
 	local origin = "invasion"
-	local firstOfKind = false
 
 	if Registry.Economy then
 		Registry.Economy.AddWallet(player, m.Amount)
@@ -440,10 +451,8 @@ local function deliver(player: Player, state: Carrier)
 		else
 			warn("[Carry] Drops.Roll falhou:", result)
 		end
-		firstOfKind = (stats.Robberies or 0) == 0
 		stats.Robberies = (stats.Robberies or 0) + 1
 	else
-		firstOfKind = (stats.Invasions or 0) == 0
 		stats.Invasions = (stats.Invasions or 0) + 1
 	end
 	stats.Delivered = (stats.Delivered or 0) + 1
@@ -461,8 +470,13 @@ local function deliver(player: Player, state: Carrier)
 	if Registry.Tutorial and Registry.Tutorial.OnEvent then
 		Registry.Tutorial.OnEvent(player, "Delivered", { amount = amount, origin = origin })
 	end
-	if Registry.Analytics and Registry.Analytics.Log and m.Kind == "shop" then
-		Registry.Analytics.Log(player, if firstOfKind then Config.Analytics.FirstHeist else Config.Analytics.Heist, { shop = origin, amount = amount })
+	if Registry.Analytics and Registry.Analytics.Log then
+		if m.Kind == "shop" then
+			local shop = Config.Shops[origin]
+			Registry.Analytics.Log(player, Config.Analytics.Heist, amount, { shop = origin, zone = tostring(shop and shop.Zone or 0) })
+		else
+			Registry.Analytics.Log(player, Config.Analytics.InvasionEnd, 1, { result = "home" })
+		end
 	end
 	if Registry.Economy then
 		Registry.Economy.Push(player)
