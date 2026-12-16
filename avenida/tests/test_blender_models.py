@@ -809,15 +809,20 @@ def _islands(bm):
     return out
 
 
-def test_boat_shells_closed_and_facing_out():
-    """Toda forma dos barcos e do píer é fechada (sem aresta solta) e com as faces para fora (volume positivo): o Roblox
-    não desenha o verso, e uma face virada vira um buraco no casco."""
-    pytest.importorskip("bpy")
-    sys.path.insert(0, BLENDER)
-    import Barcos
+def _volume(faces):
+    """Volume com sinal das faces (fechadas): positivo com as faces para fora."""
+    vol = 0.0
+    for f in faces:
+        vs = [v.co for v in f.verts]
+        for k in range(1, len(vs) - 1):
+            vol += vs[0].dot(vs[k].cross(vs[k + 1])) / 6
+    return vol
 
+
+def _bad_shells(models):
+    """As formas (ilhas de cada grupo de cor) abertas (com aresta solta) ou viradas (volume <= 0) dos modelos."""
     bad = []
-    for m in Barcos.build():
+    for m in models:
         for g in m.groups.values():
             bm = g["bm"]
             bm.faces.ensure_lookup_table()
@@ -827,14 +832,76 @@ def test_boat_shells_closed_and_facing_out():
                 if any(len(e.link_faces) != 2 for e in edges):
                     bad.append((m.name, g["label"], "aberta", len(island)))
                     continue
-                vol = 0.0
-                for f in island:
-                    vs = [v.co for v in f.verts]
-                    for k in range(1, len(vs) - 1):
-                        vol += vs[0].dot(vs[k].cross(vs[k + 1])) / 6
+                vol = _volume(island)
                 if vol <= 0:
                     bad.append((m.name, g["label"], "virada", round(vol, 4)))
+    return bad
+
+
+def test_boat_shells_closed_and_facing_out():
+    """Toda forma dos barcos e do píer é fechada (sem aresta solta) e com as faces para fora (volume positivo): o Roblox
+    não desenha o verso, e uma face virada vira um buraco no casco."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import Barcos
+
+    bad = _bad_shells(Barcos.build())
     assert bad == [], bad[:10]
+
+
+# Montanhas, vulcão e árvores têm faixas abertas de propósito (test_mountain_strips_face_out confere as delas).
+OPEN_STRIP_SCRIPTS = {"Montanhas", "Vulcao", "Arvores"}
+
+
+def test_shells_closed_and_facing_out():
+    """Toda forma de todo modelo do build_all (menos os de faixas abertas) é fechada e com as faces para fora: o Roblox
+    não desenha o verso, e uma bola virada (o shape_sphere e o shape_blob espelham ao trocar y e z) aparece oca."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import importlib
+
+    import build_all
+
+    assert OPEN_STRIP_SCRIPTS <= set(build_all.SCRIPTS)
+    models = []
+    for script in build_all.SCRIPTS:
+        if script not in OPEN_STRIP_SCRIPTS:
+            built = importlib.import_module(script).build()
+            models += built if isinstance(built, list) else [built]
+    bad = _bad_shells(models)
+    assert bad == [], f"{len(bad)} formas: {bad[:20]}"
+
+
+def test_sphere_and_blob_face_out():
+    """shape_sphere e shape_blob saem com as faces para fora, e o recalc_face_normals do Model.add não as vira: bolas
+    achatadas, a icosfera redonda na origem, bolotas tortas, postas no lugar (where) e cortadas no chão (floor)."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import bmesh
+    import lowpoly as lp
+
+    cases = [
+        (lp.shape_sphere, dict(radius=0.42, segments=10, rings=6, scale=(1, 1.15, 0.7))),
+        (lp.shape_sphere, dict(radius=0.22, segments=10, rings=6, scale=(1, 1, 0.7))),
+        (lp.shape_sphere, dict(radius=1.15, segments=10, rings=7)),
+        (lp.shape_sphere, dict(radius=0.07, segments=8, rings=6)),
+        (lp.shape_blob, dict(radius=0.45, subdivisions=1)),
+        (lp.shape_blob, dict(radius=1.0, subdivisions=2, scale=(1.25, 0.55, 0.9), lumps=0.22, seed=3)),
+        (lp.shape_blob, dict(radius=0.36, subdivisions=1, scale=(1.0, 0.75, 1.0),
+                             where=lp.place((3, 1, -2), (0, 40, 0)))),
+        (lp.shape_blob, dict(radius=2.0, subdivisions=2, lumps=0.15, seed=7, where=lp.place((0, 1, 0)), floor=0.0)),
+    ]
+    bad = []
+    for builder, kw in cases:
+        bm = bmesh.new()
+        builder(bm, **kw)
+        built = _volume(bm.faces)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        after = _volume(bm.faces)
+        if built <= 0 or after <= 0:
+            bad.append((builder.__name__, kw, round(built, 4), round(after, 4)))
+        bm.free()
+    assert bad == [], bad
 
 
 def test_boat_hulls_fit_their_hitboxes():

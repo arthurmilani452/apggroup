@@ -111,10 +111,29 @@ def shape_cylinder(bm, length, radius, radius2=None, segments=12, axis="Y", beve
                         profile=0.5, affect="EDGES", clamp_overlap=True)
 
 
+def signed_volume(bm):
+    """Volume com sinal de uma malha fechada: positivo com as faces para fora."""
+    vol = 0.0
+    for f in bm.faces:
+        vs = [v.co for v in f.verts]
+        for k in range(1, len(vs) - 1):
+            vol += vs[0].dot(vs[k].cross(vs[k + 1])) / 6
+    return vol
+
+
+def _face_out(bm):
+    """Vira as faces de uma forma fechada que saiu do avesso (volume negativo). Trocar y e z é um espelho, que vira as
+    faces, e o recalc_face_normals do Model.add nem sempre desvira (uma bola achatada, ou uma icosfera redonda na
+    origem): o Roblox não desenha o verso, e uma bola virada aparece oca."""
+    if signed_volume(bm) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+
+
 def shape_sphere(bm, radius, segments=12, rings=8, scale=(1, 1, 1)):
     bmesh.ops.create_uvsphere(bm, u_segments=segments, v_segments=rings, radius=radius)
     for v in bm.verts:
         v.co = Vector((v.co.x * scale[0], v.co.z * scale[1], v.co.y * scale[2]))  # polos no eixo Y
+    _face_out(bm)
 
 
 def shape_lathe(bm, profile, segments=12):
@@ -317,6 +336,7 @@ def shape_blob(bm, radius, subdivisions=2, scale=(1, 1, 1), lumps=0.0, seed=0, w
     if floor is not None:
         for v in bm.verts:
             v.co.y = max(v.co.y, floor)
+    _face_out(bm)
 
 
 def shape_text(bm, text, size, depth):

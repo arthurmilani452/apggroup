@@ -22,8 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "builder"))
 
-import lowpoly as lp  # noqa: E402  (o bpy antes do bmesh)
-import bmesh  # noqa: E402,I001
+import lowpoly as lp  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 import boats  # noqa: E402
@@ -129,41 +128,6 @@ def hull(m, name, secs, casco, faixa=None, borda=WHITE, deck=WOOD, rail=0.12, ra
     m.loop("Borda", borda, [(x, s, z) for x, z in deck_outline(secs)], rim, normal=(0, 1, 0), segments=6)
     if faixa is not None:
         m.sweep("Faixa", faixa, side_line(secs, rail_drop), rail, segments=6)
-
-
-# ---------------------------------------------------------------------------
-# bolas e bolotas com as faces para fora
-# ---------------------------------------------------------------------------
-
-def signed_volume(bm):
-    """Volume com sinal de uma malha fechada: positivo com as faces para fora."""
-    vol = 0.0
-    for f in bm.faces:
-        vs = [v.co for v in f.verts]
-        for k in range(1, len(vs) - 1):
-            vol += vs[0].dot(vs[k].cross(vs[k + 1])) / 6
-    return vol
-
-
-def outward(builder):
-    """A forma de `builder` com as faces para fora: o shape_sphere e o shape_blob do lowpoly trocam y e z (um espelho, que
-    vira as faces) e o recalc_face_normals do Model.add nem sempre desvira (uma bola achatada, por exemplo). O Roblox não
-    desenha o verso: uma bola virada aparece oca."""
-    def build(bm, **kw):
-        builder(bm, **kw)
-        if signed_volume(bm) < 0:
-            bmesh.ops.reverse_faces(bm, faces=bm.faces)
-    return build
-
-
-def sphere(m, label, color, radius, pos=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), segments=12, rings=8, material=""):
-    m.add(label, color, outward(lp.shape_sphere), lp.place(pos, rot), material, radius=radius, segments=segments, rings=rings,
-          scale=scale)
-
-
-def blob(m, label, color, radius, pos=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), subdivisions=2, lumps=0.0, seed=0, material=""):
-    m.add(label, color, outward(lp.shape_blob), None, material, radius=radius, subdivisions=subdivisions, scale=scale,
-          lumps=lumps, seed=seed, where=lp.place(pos, rot))
 
 
 # ---------------------------------------------------------------------------
@@ -366,26 +330,26 @@ def barco_pesca():
     m.cylinder("ChamineFaixa", lp.rgb(232, 64, 52), 0.3, 0.235, pos=(0.95, deck + hgt + 1.05, zc - 0.95), segments=8)
     # buzina e antena no teto, boia salva-vidas na parede do lado
     m.cylinder("Antena", lp.rgb(60, 60, 70), 1.6, 0.04, pos=(-1.1, deck + hgt + 1.05, zc - 0.9), segments=6)
-    sphere(m, "Antena", lp.rgb(60, 60, 70), 0.1, pos=(-1.1, deck + hgt + 1.85, zc - 0.9), segments=6, rings=4)
+    m.sphere("Antena", lp.rgb(60, 60, 70), 0.1, pos=(-1.1, deck + hgt + 1.85, zc - 0.9), segments=6, rings=4)
     life_ring(m, (-1.66, deck + 1.0, zc - 0.5), (0, 0, 90), radius=0.42, tube=0.13)
     # mastro na proa com a verga e o lampião
     zm = 2.6
     mast = lp.rgb(255, 204, 40)
     m.cylinder("Mastro", mast, 5.6, 0.12, pos=(0, deck + 2.8, zm), segments=8)
     m.cylinder("Mastro", mast, 2.4, 0.07, pos=(0, deck + 4.4, zm), axis="X", segments=6)
-    sphere(m, "Lampiao", lp.rgb(255, 226, 140), 0.22, pos=(0, deck + 5.75, zm), segments=8, rings=5, **NEON)
+    m.sphere("Lampiao", lp.rgb(255, 226, 140), 0.22, pos=(0, deck + 5.75, zm), segments=8, rings=5, **NEON)
     rope(m, "Estai", lp.rgb(70, 70, 80), (0, deck + 5.5, zm), (0, deck + 0.75, z1 - 0.3), radius=0.035)
     # a rede amontoada na popa com as boias laranja, duas varas de pescar e o caixote de peixes
     net = lp.rgb(40, 120, 122)
-    blob(m, "Rede", net, 1.0, pos=(-0.55, deck + 0.3, z0 + 1.35), scale=(1.25, 0.55, 0.9), lumps=0.22, seed=3, subdivisions=2)
+    m.blob("Rede", net, 1.0, pos=(-0.55, deck + 0.3, z0 + 1.35), scale=(1.25, 0.55, 0.9), lumps=0.22, seed=3, subdivisions=2)
     for k, (x, y, z) in enumerate(((-1.2, 0.72, -4.6), (-0.3, 0.82, -4.1), (0.15, 0.62, -4.75), (-0.8, 0.85, -3.75))):
-        sphere(m, "Flutuador", lp.rgb(255, 128, 30), 0.2, pos=(x, deck + y, z), segments=8, rings=5)
+        m.sphere("Flutuador", lp.rgb(255, 128, 30), 0.2, pos=(x, deck + y, z), segments=8, rings=5)
     crate = lp.rgb(196, 140, 82)
     m.box("Caixote", crate, (1.2, 0.55, 0.9), pos=(1.15, deck + 0.28, z0 + 1.2), rot=(0, 8, 0), bevel=0.06)
     fish = lp.rgb(150, 190, 220)
     for k, (dx, dz, turn) in enumerate(((-0.25, 0.05, 20), (0.25, -0.1, -25), (0.0, 0.2, 80))):
         p = Vector((1.15 + dx, deck + 0.62 + 0.04 * k, z0 + 1.2 + dz))
-        blob(m, "Peixe", fish, 0.18, pos=tuple(p), rot=(0, turn, 0), scale=(1.0, 0.7, 2.2), subdivisions=1, seed=k)
+        m.blob("Peixe", fish, 0.18, pos=tuple(p), rot=(0, turn, 0), scale=(1.0, 0.7, 2.2), subdivisions=1, seed=k)
         r = math.radians(turn)
         tail = p + Vector((-math.sin(r), 0, -math.cos(r))) * 0.42
         m.prism("Peixe", fish, [(0.0, 0.0), (-0.22, 0.17), (-0.22, -0.17)], 0.05, pos=tuple(tail), rot=(0, turn, 0), plane="ZY")
@@ -437,36 +401,36 @@ def boia_pato():
     yellow = lp.rgb(255, 210, 40)
     # o corpo: uma bolota larga embaixo (boiando: a base na água), o peito para a frente e o rabo arrebitado atrás
     cz = (z0 + z1) / 2
-    blob(m, "Corpo", yellow, 1.0, pos=(0, (keel + deck) / 2 + 0.05, cz), scale=(W / 2, (deck - keel) / 2 + 0.1, (z1 - z0) / 2),
+    m.blob("Corpo", yellow, 1.0, pos=(0, (keel + deck) / 2 + 0.05, cz), scale=(W / 2, (deck - keel) / 2 + 0.1, (z1 - z0) / 2),
            subdivisions=3)
-    blob(m, "Corpo", yellow, 1.0, pos=(0, deck - 0.05, z0 + 0.85), rot=(-50, 0, 0), scale=(0.8, 0.45, 0.95), subdivisions=2)
+    m.blob("Corpo", yellow, 1.0, pos=(0, deck - 0.05, z0 + 0.85), rot=(-50, 0, 0), scale=(0.8, 0.45, 0.95), subdivisions=2)
     # pescoço e cabeça na frente, de frente para +Z
     hy, hz = deck + 1.75, z1 - 0.95
-    blob(m, "Corpo", yellow, 1.0, pos=(0, deck + 0.45, z1 - 1.2), scale=(1.4, 1.2, 1.25), subdivisions=2)
-    blob(m, "Corpo", yellow, 1.55, pos=(0, hy, hz), subdivisions=3)
+    m.blob("Corpo", yellow, 1.0, pos=(0, deck + 0.45, z1 - 1.2), scale=(1.4, 1.2, 1.25), subdivisions=2)
+    m.blob("Corpo", yellow, 1.55, pos=(0, hy, hz), subdivisions=3)
     # bico laranja (de cima e de baixo, entreaberto num sorriso)
     beak = lp.rgb(255, 128, 24)
-    blob(m, "Bico", beak, 1.0, pos=(0, hy - 0.2, hz + 1.55), rot=(-6, 0, 0), scale=(0.75, 0.28, 0.7), subdivisions=2)
-    blob(m, "Bico", beak, 1.0, pos=(0, hy - 0.52, hz + 1.38), rot=(8, 0, 0), scale=(0.6, 0.2, 0.55), subdivisions=2)
+    m.blob("Bico", beak, 1.0, pos=(0, hy - 0.2, hz + 1.55), rot=(-6, 0, 0), scale=(0.75, 0.28, 0.7), subdivisions=2)
+    m.blob("Bico", beak, 1.0, pos=(0, hy - 0.52, hz + 1.38), rot=(8, 0, 0), scale=(0.6, 0.2, 0.55), subdivisions=2)
     # olhões: branco, pupila preta para a frente e o brilho
     for sx in (-1, 1):
         e = Vector((sx * 0.62, hy + 0.5, hz + 1.22))
-        sphere(m, "Olho", lp.rgb(255, 255, 255), 0.42, pos=tuple(e), scale=(1.0, 1.15, 0.7), segments=10, rings=6)
-        sphere(m, "Pupila", lp.rgb(24, 24, 30), 0.22, pos=tuple(e + Vector((sx * 0.02, -0.02, 0.27))), scale=(1, 1.15, 0.6),
+        m.sphere("Olho", lp.rgb(255, 255, 255), 0.42, pos=tuple(e), scale=(1.0, 1.15, 0.7), segments=10, rings=6)
+        m.sphere("Pupila", lp.rgb(24, 24, 30), 0.22, pos=tuple(e + Vector((sx * 0.02, -0.02, 0.27))), scale=(1, 1.15, 0.6),
                  segments=8, rings=5)
-        sphere(m, "Brilho", lp.rgb(254, 254, 254), 0.07, pos=tuple(e + Vector((sx * 0.08, 0.1, 0.4))), segments=6, rings=4)
+        m.sphere("Brilho", lp.rgb(254, 254, 254), 0.07, pos=tuple(e + Vector((sx * 0.08, 0.1, 0.4))), segments=6, rings=4)
         # bochecha rosa e a asinha do lado do corpo
-        sphere(m, "Bochecha", lp.rgb(255, 150, 175), 0.28, pos=(sx * 1.2, hy - 0.35, hz + 0.78), scale=(0.5, 0.75, 0.9),
+        m.sphere("Bochecha", lp.rgb(255, 150, 175), 0.28, pos=(sx * 1.2, hy - 0.35, hz + 0.78), scale=(0.5, 0.75, 0.9),
                  rot=(0, sx * 40, 0), segments=8, rings=5)
-        blob(m, "Asa", lp.rgb(246, 186, 26), 1.0, pos=(sx * (W / 2 - 0.3), 0.95, cz - 0.45), rot=(-18, 0, sx * -12),
+        m.blob("Asa", lp.rgb(246, 186, 26), 1.0, pos=(sx * (W / 2 - 0.3), 0.95, cz - 0.45), rot=(-18, 0, sx * -12),
                scale=(0.36, 0.62, 1.35), subdivisions=2)
     # topete na cabeça e um laço vermelho no pescoço
-    blob(m, "Corpo", yellow, 0.35, pos=(0.05, hy + 1.6, hz - 0.15), rot=(-20, 0, 15), scale=(0.6, 1.4, 0.8), subdivisions=1)
+    m.blob("Corpo", yellow, 0.35, pos=(0.05, hy + 1.6, hz - 0.15), rot=(-20, 0, 15), scale=(0.6, 1.4, 0.8), subdivisions=1)
     bow = lp.rgb(232, 40, 70)
     for sx in (-1, 1):
-        blob(m, "Laco", bow, 0.5, pos=(sx * 0.42, deck + 0.55, z1 + 0.02), rot=(0, 0, sx * 20), scale=(0.9, 0.55, 0.35),
+        m.blob("Laco", bow, 0.5, pos=(sx * 0.42, deck + 0.55, z1 + 0.02), rot=(0, 0, sx * 20), scale=(0.9, 0.55, 0.35),
                subdivisions=1)
-    sphere(m, "Laco", bow, 0.2, pos=(0, deck + 0.55, z1 + 0.12), segments=8, rings=5)
+    m.sphere("Laco", bow, 0.2, pos=(0, deck + 0.55, z1 + 0.12), segments=8, rings=5)
     m.pivot()
     return m
 
@@ -505,7 +469,7 @@ def pier():
     lamp = lp.rgb(246, 246, 240)
     m.cylinder("Poste", lamp, 3.6, 0.09, pos=(-W / 2 + 0.35, top + 1.8, L / 2 - 1.6), segments=8)
     m.box("Poste", lamp, (0.55, 0.12, 0.55), pos=(-W / 2 + 0.35, top + 3.62, L / 2 - 1.6), bevel=0.04)
-    sphere(m, "Lampiao", lp.rgb(255, 222, 150), 0.32, pos=(-W / 2 + 0.35, top + 3.95, L / 2 - 1.6), segments=8, rings=6, **NEON)
+    m.sphere("Lampiao", lp.rgb(255, 222, 150), 0.32, pos=(-W / 2 + 0.35, top + 3.95, L / 2 - 1.6), segments=8, rings=6, **NEON)
     m.box("Poste", lamp, (0.6, 0.12, 0.6), pos=(-W / 2 + 0.35, top + 4.3, L / 2 - 1.6), bevel=0.04)
     life_ring(m, (W / 2 + 0.47, top + 0.35, 3.5), (0, 0, 90), radius=0.45, tube=0.13)
     m.pivot()
