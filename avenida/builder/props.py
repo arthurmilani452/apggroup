@@ -15,7 +15,9 @@ import math
 from common import RNG
 from decor import FLOOR, OVERLAY, SIDEWALK, B, C, D, DL, Wg, frame, light, rod, sign
 from rbxlx import Inst
+from swap import anchor, hitbox
 
+CAR_MODELS = ("CarroHatch", "CarroSeda", "CarroPicape")
 CAR_COLORS = [(220, 55, 50), (40, 120, 220), (255, 200, 61), (250, 250, 250), (46, 190, 180), (255, 140, 50),
               (240, 110, 170), (120, 200, 90), (60, 62, 72)]
 WHEEL = (34, 34, 40)
@@ -28,19 +30,28 @@ def _cyl_yaw(parent, name, x, y, z, length, d, ry, color, mat="SmoothPlastic", *
                (x + math.cos(r) * length / 2, y, z - math.sin(r) * length / 2), d, color, mat, **kw)
 
 
+def _hit(m, L, u, w, cy, sx, sy, sz, ry):
+    """Hitbox em coordenadas locais (u, w) de um frame()."""
+    x, z = L(u, w)
+    return hitbox(m, x, cy, z, sx, sy, sz, ry=ry)
+
+
 # ------------------------------------------------------------------ carros e barcos
 
 def car(parent, x, z, ry, color=None, y0=FLOOR, s=1.15, rusty=False, neon=False):
-    """Carro parado de brinquedo (frente para +Z local): carroceria sólida, cabine, faixa de vidro em volta da cabine,
-    4 rodas, farol e lanterna. rusty=True: carcaça enferrujada sem vidro (o Deserto)."""
+    """Carro parado de brinquedo (frente para +Z local): carroceria, cabine, faixa de vidro em volta da cabine, 4 rodas,
+    farol e lanterna. rusty=True: carcaça enferrujada sem vidro (o Deserto).
+    Âncora do modelo CarroVelho (rusty) ou CarroHatch, CarroSeda ou CarroPicape (sorteio do RNG), desenhados em s = 1 (a escala
+    da âncora é o s); Color_Body repinta a carroceria na cor do carro. Só a Hitbox (a caixa da carroceria) colide."""
     color = color or RNG.choice(CAR_COLORS)
+    model = "CarroVelho" if rusty else RNG.choice(CAR_MODELS)
     m = Inst("Model", "ParkedCar")
     L = frame(x, z, ry)
     body = (150, 85, 55) if rusty else color
     mat = "CorrodedMetal" if rusty else "SmoothPlastic"
     bw, bl = 4.4 * s, 8.6 * s
     yb = y0 + 0.6 * s  # fundo da carroceria
-    DL(m, "CarBody", L, 0, 0, yb + 0.8 * s, bw, 1.6 * s, bl, body, mat, ry, solid=True, shadow=True, exact=not rusty)
+    DL(m, "CarBody", L, 0, 0, yb + 0.8 * s, bw, 1.6 * s, bl, body, mat, ry, shadow=True, exact=not rusty)
     ytop = yb + 1.6 * s
     cab_h = 1.45 * s
     DL(m, "CarCabin", L, 0, -0.5 * s, ytop - 0.05 + cab_h / 2, bw - 0.6 * s, cab_h, 4.5 * s, body, mat, ry, shadow=True, exact=not rusty)
@@ -57,6 +68,8 @@ def car(parent, x, z, ry, color=None, y0=FLOOR, s=1.15, rusty=False, neon=False)
        exact=True, shadow=False)
     DL(m, "Taillights", L, 0, -bl / 2 - 0.05, yb + 1.0 * s, bw - 0.8 * s, 0.4 * s, 0.1, (220, 40, 40), "Neon" if neon else "SmoothPlastic", ry,
        exact=True, shadow=False)
+    anchor(m, model, x, y0, z, ry=ry, scale=s, colors=None if rusty else {"Body": color})
+    hitbox(m, x, yb + 0.8 * s, z, bw, 1.6 * s, bl, ry=ry)
     parent.add(m)
     return m
 
@@ -86,15 +99,26 @@ def boat(parent, x, z, ry, water, color=None, sail=False):
 # ------------------------------------------------------------------ calçada
 
 def bin_(parent, x, z, y0=SIDEWALK, color=(60, 140, 90)):
-    """Lixeira redonda com tampa (não colide: é pequena)."""
-    C(parent, "Bin", x, y0 + 0.7, z, 1.5, 1.1, color, "Metal", shadow=False)
-    C(parent, "BinLid", x, y0 + 1.55, z, 0.2, 1.3, (60, 62, 70), "Metal", shadow=False)
+    """Lixeira redonda com tampa: âncora do modelo Lixeira (Color_Bin = a cor da zona); só a Hitbox (cilindro) colide."""
+    m = Inst("Model", "Bin")
+    C(m, "Bin", x, y0 + 0.7, z, 1.5, 1.1, color, "Metal", shadow=False)
+    C(m, "BinLid", x, y0 + 1.55, z, 0.2, 1.3, (60, 62, 70), "Metal", shadow=False)
+    anchor(m, "Lixeira", x, y0, z, colors={"Bin": color})
+    hitbox(m, x, y0 + 0.85, z, 1.3, 1.7, 1.3, round_=True)
+    parent.add(m)
+    return m
 
 
 def hydrant(parent, x, z, y0=SIDEWALK):
-    C(parent, "Hydrant", x, y0 + 0.6, z, 1.3, 0.8, (220, 50, 45), "Metal", shadow=False)
-    B(parent, "HydrantCap", x, y0 + 1.35, z, 0.7, (240, 200, 60), "Metal")
-    C(parent, "HydrantNozzle", x, y0 + 0.9, z, 0.9, 0.35, (220, 50, 45), "Metal", axis="z", shadow=False)
+    """Hidrante: âncora do modelo Hidrante; só a Hitbox (cilindro) colide."""
+    m = Inst("Model", "Hydrant")
+    C(m, "Hydrant", x, y0 + 0.6, z, 1.3, 0.8, (220, 50, 45), "Metal", shadow=False)
+    B(m, "HydrantCap", x, y0 + 1.35, z, 0.7, (240, 200, 60), "Metal")
+    C(m, "HydrantNozzle", x, y0 + 0.9, z, 0.9, 0.35, (220, 50, 45), "Metal", axis="z", shadow=False)
+    anchor(m, "Hidrante", x, y0, z)
+    hitbox(m, x, y0 + 0.875, z, 0.9, 1.75, 0.9, round_=True)
+    parent.add(m)
+    return m
 
 
 def planter(parent, x, z, ry, y0=SIDEWALK, box=(190, 184, 176), leaf=None, flowers_=None):
@@ -109,12 +133,18 @@ def planter(parent, x, z, ry, y0=SIDEWALK, box=(190, 184, 176), leaf=None, flowe
 
 
 def street_bench(parent, x, z, ry, y0=SIDEWALK, wood=(165, 112, 66), metal=(55, 58, 68)):
-    """Banco de praça (assento, encosto e dois pés) com o encosto para trás (-Z local)."""
+    """Banco de praça (assento, encosto e dois pés) com o encosto para trás (-Z local): âncora do modelo Banco a 0,88
+    (o banco desenhado tem 5 de largura); só a Hitbox (a caixa do assento) colide."""
+    m = Inst("Model", "Bench")
     L = frame(x, z, ry)
-    DL(parent, "BenchSeat", L, 0, 0, y0 + 1.25, 4.4, 0.3, 1.4, wood, "WoodPlanks", ry)
-    DL(parent, "BenchBack", L, 0, -0.65, y0 + 2.1, 4.4, 1.2, 0.25, wood, "WoodPlanks", ry)
+    DL(m, "BenchSeat", L, 0, 0, y0 + 1.25, 4.4, 0.3, 1.4, wood, "WoodPlanks", ry)
+    DL(m, "BenchBack", L, 0, -0.65, y0 + 2.1, 4.4, 1.2, 0.25, wood, "WoodPlanks", ry)
     for k in (-1, 1):
-        DL(parent, "BenchLeg", L, k * 1.8, -0.1, y0 + 0.55, 0.35, 1.1, 1.3, metal, "Metal", ry)
+        DL(m, "BenchLeg", L, k * 1.8, -0.1, y0 + 0.55, 0.35, 1.1, 1.3, metal, "Metal", ry)
+    anchor(m, "Banco", x, y0, z, ry=ry, scale=0.88)
+    hitbox(m, x, y0 + 0.7, z, 4.4, 1.4, 1.4, ry=ry)
+    parent.add(m)
+    return m
 
 
 def name_plate(parent, x, z, ry, y0=SIDEWALK, color=(30, 80, 160)):
@@ -124,35 +154,43 @@ def name_plate(parent, x, z, ry, y0=SIDEWALK, color=(30, 80, 160)):
 
 
 def bus_stop(parent, x, z, ry, y0=SIDEWALK, roof=(46, 160, 200), ad=(255, 200, 61), ad_neon=False):
-    """Ponto de ônibus virado para -Z local (a pista): teto, vidro de trás, 2 colunas sólidas, banco, painel de
-    propaganda de lado e a plaquinha "PONTO" (chave BUS_STOP) num poste."""
+    """Ponto de ônibus virado para -Z local (a pista): teto, vidro de trás, 2 colunas, banco, painel de propaganda de
+    lado e a plaquinha "PONTO" (chave BUS_STOP) num poste. Âncora do modelo PontoOnibus (Color_Roof, Color_Ad); só as 3
+    Hitboxes (as 2 colunas e o banco) colidem."""
     m = Inst("Model", "BusStop")
     L = frame(x, z, ry)
     DL(m, "ShelterRoof", L, 0, 0.2, y0 + 7.1, 8.6, 0.35, 3.8, roof, "Metal", ry, exact=True, shadow=True)
     DL(m, "ShelterGlass", L, 0, 1.45, y0 + 3.95, 7.6, 4.2, 0.15, (190, 225, 240), "Glass", ry, exact=True, transparency=0.45)
     for k in (-1, 1):
-        DL(m, "ShelterPost", L, k * 4.0, 1.45, y0 + 3.475, 0.35, 6.95, 0.35, (70, 74, 84), "Metal", ry, solid=True)
+        DL(m, "ShelterPost", L, k * 4.0, 1.45, y0 + 3.475, 0.35, 6.95, 0.35, (70, 74, 84), "Metal", ry)
     DL(m, "ShelterBench", L, 0, 0.85, y0 + 1.3, 6.0, 0.3, 0.9, (165, 112, 66), "WoodPlanks", ry)
     DL(m, "ShelterBenchLeg", L, 0, 0.85, y0 + 0.6, 0.4, 1.1, 0.7, (70, 74, 84), "Metal", ry)
     DL(m, "ShelterAd", L, 4.25, 0.3, y0 + 3.9, 0.15, 4.0, 2.4, ad, "Neon" if ad_neon else "SmoothPlastic", ry, exact=True, shadow=False)
     px, pz = L(-5.2, -0.6)
     C(m, "BusSignPole", px, y0 + 3.4, pz, 6.8, 0.25, (70, 74, 84), "Metal", shadow=False)
     sign(m, "BusSign", px, y0 + 6.3, pz, 1.7, 1.2, 0.12, (30, 80, 160), "PONTO", (255, 255, 255), ry=ry + 90, key="BUS_STOP", back=True)
+    anchor(m, "PontoOnibus", x, y0, z, ry=ry, colors={"Roof": roof, "Ad": ad})
+    for k in (-1, 1):
+        _hit(m, L, k * 4.0, 1.45, y0 + 3.475, 0.35, 6.95, 0.35, ry)
+    _hit(m, L, 0, 0.85, y0 + 0.725, 6.0, 1.45, 0.9, ry)
     parent.add(m)
     return m
 
 
 def newsstand(parent, x, z, ry, y0=FLOOR, color=(46, 120, 90)):
-    """Banca de jornal virada para -Z local: caixa sólida, toldo, balcão com revistas coloridas e letreiro (BANCA)."""
+    """Banca de jornal virada para -Z local: caixa, toldo, balcão com revistas coloridas e letreiro (BANCA). Âncora do modelo
+    Banca (Color_Body = a cor da caixa); só a Hitbox (a caixa) colide."""
     m = Inst("Model", "Newsstand")
     L = frame(x, z, ry)
-    DL(m, "StandBody", L, 0, 0.4, y0 + 1.9, 5.0, 3.8, 3.2, color, "Metal", ry, solid=True, shadow=True)
+    DL(m, "StandBody", L, 0, 0.4, y0 + 1.9, 5.0, 3.8, 3.2, color, "Metal", ry, shadow=True)
     DL(m, "StandRoof", L, 0, 0.1, y0 + 3.95, 5.6, 0.3, 4.2, (240, 240, 235), "Metal", ry, shadow=True)
     DL(m, "StandCounter", L, 0, -1.45, y0 + 1.1, 4.6, 0.25, 0.6, (240, 240, 235), "Metal", ry)
     for k, c in enumerate(((255, 90, 80), (255, 200, 61), (60, 190, 230), (255, 111, 181))):
         DL(m, "Magazine", L, -1.65 + k * 1.1, -1.25, y0 + 2.3, 0.85, 1.1, 0.1, c, "SmoothPlastic", ry, exact=True)
     sx, sz = L(0, -1.3)
     sign(m, "StandSign", sx, y0 + 3.35, sz, 4.6, 0.8, 0.12, (255, 200, 61), "BANCA", (30, 40, 60), ry=ry, key="NEWSSTAND")
+    anchor(m, "Banca", x, y0, z, ry=ry, colors={"Body": color})
+    _hit(m, L, 0, 0.4, y0 + 1.9, 5.0, 3.8, 3.2, ry)
     parent.add(m)
     return m
 

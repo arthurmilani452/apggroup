@@ -48,3 +48,27 @@ def test_reset_clears_anchors():
     assert common.ANCHORS
     common.reset()
     assert common.ANCHORS == []
+
+
+def test_anchor_colors_attribute():
+    import base64
+    import struct
+
+    m = Inst("Model", "Carro")
+    swap.anchor(m, "CarroHatch", 0, 0, 0, scale=1.15, colors={"Body": (255, 0, 0), "Trim": (10, 200, 30)})
+    assert m.attributes["Color_Body"] == (255, 0, 0) and m.attributes["Color_Trim"] == (10, 200, 30)
+    assert m.attributes["Model3D"] == "CarroHatch" and m.attributes["Model3DScale"] == 1.15
+    import rbxlx
+
+    data = base64.b64decode(rbxlx._attributes_blob({"Color_Body": (255, 0, 128)}))
+    n, kl = struct.unpack_from("<II", data, 0)
+    assert n == 1 and data[8:8 + kl] == b"Color_Body"
+    assert data[8 + kl] == 0x0F  # Color3
+    r, g, b = struct.unpack_from("<fff", data, 9 + kl)
+    assert (r, g, round(b, 4)) == (1.0, 0.0, round(128 / 255, 4)) and len(data) == 9 + kl + 12
+
+
+def test_anchor_without_colors_has_no_color_attributes():
+    m = Inst("Model", "Banco")
+    swap.anchor(m, "Banco", 0, 0, 0, colors={})
+    assert not [k for k in m.attributes if k.startswith("Color_")]

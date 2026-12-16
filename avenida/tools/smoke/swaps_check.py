@@ -12,7 +12,9 @@ game_check.py), cria modelos de teste em Models3D e âncoras de teste no Workspa
   2. chega atrasado: o modelo da âncora B entra em Models3D 0,5 s depois do Init e B troca em até 2 s;
   3. sem modelo: a âncora C fica igual (peça visível, sem Swapped);
   4. sem Pivot: o fundo da caixa fica no chão da âncora;
-  5. nenhum erro nem aviso no LogService.
+  5. cor por âncora: a âncora E (atributo Color_Body) repinta Body_FF0000 e deixa Trim_0000FF como está; a A (sem o atributo)
+     fica com a cor do modelo;
+  6. nenhum erro nem aviso no LogService.
 A chave da API não aparece aqui: o proxy de rede põe o cabeçalho (veja luau_exec.py). Nunca imprima cabeçalhos.
 """
 import json
@@ -80,7 +82,7 @@ models.Parent = ReplicatedStorage
 local function withPivot(name)
 	local m = Instance.new("Model")
 	m.Name = name
-	newPart(m, "Body_FF0000", Vector3.new(2, 2, 2), CFrame.new(0, 1, 0))
+	newPart(m, "Body_FF0000", Vector3.new(2, 2, 2), CFrame.new(0, 1, 0)).Color = Color3.fromRGB(255, 0, 0) -- o Models pinta pelo nome
 	local pivot = newPart(m, "Pivot", Vector3.new(0.2, 0.2, 0.2), CFrame.new(0, 0, 0))
 	pivot.Transparency = 1
 	local script = Instance.new("Script")
@@ -89,6 +91,9 @@ local function withPivot(name)
 	return m
 end
 withPivot("TesteSwap").Parent = models
+local colored = withPivot("TesteCor")
+newPart(colored, "Trim_0000FF", Vector3.new(1, 1, 1), CFrame.new(0, 3, 0)).Color = Color3.fromRGB(0, 0, 255)
+colored.Parent = models
 local noPivot = Instance.new("Model")
 noPivot.Name = "SemPivot"
 newPart(noPivot, "Body_00FF00", Vector3.new(2, 2, 2), CFrame.new(0, 3, 0))
@@ -116,6 +121,9 @@ local A = newAnchor("A", "TesteSwap", 2, CFrame.new(10, 0, 20) * CFrame.Angles(0
 local B = newAnchor("B", "TesteTarde", nil, CFrame.new(30, 0, 20))
 local C = newAnchor("C", "NaoExiste", nil, CFrame.new(50, 0, 20))
 local D = newAnchor("D", "SemPivot", nil, CFrame.new(70, 0, 20))
+local E = newAnchor("E", "TesteCor", nil, CFrame.new(90, 0, 20))
+E:SetAttribute("Color_Body", Color3.fromRGB(10, 200, 30))
+E:SetAttribute("Color_Outro", Color3.fromRGB(1, 2, 3)) -- rótulo que o modelo não tem: nada acontece
 
 local Swaps = require(GameFolder.Swaps)
 local t0 = os.clock()
@@ -175,6 +183,16 @@ if d3d then
 	out.d.bottom = body.Position.Y - body.Size.Y / 2
 end
 
+-- E: cor por âncora
+local e3d = E:FindFirstChild("Model3D")
+out.e = { has3D = e3d ~= nil }
+local function rgb(c) return { math.round(c.R * 255), math.round(c.G * 255), math.round(c.B * 255) } end
+if e3d then
+	out.e.body = rgb(e3d:FindFirstChild("Body_FF0000").Color)
+	out.e.trim = rgb(e3d:FindFirstChild("Trim_0000FF").Color)
+end
+out.a.bodyColor = a3d and rgb(a3d:FindFirstChild("Body_FF0000").Color) or false
+
 task.wait(0.5)
 logConn:Disconnect()
 root:Destroy()
@@ -223,6 +241,11 @@ def check(out):
 
     d = out["d"]
     row(d["has3D"] and abs(d.get("bottom", 99)) < 0.01, f"D: sem Pivot, o fundo da caixa no chão (fundo y = {d.get('bottom', float('nan')):.2f})")
+
+    e = out["e"]
+    row(e["has3D"] and e.get("body") == [10, 200, 30], f"E: Color_Body pinta Body_FF0000 de verde ({e.get('body')})")
+    row(e["has3D"] and e.get("trim") == [0, 0, 255], f"E: Trim_0000FF fica como está ({e.get('trim')})")
+    row(a.get("bodyColor") == [255, 0, 0], f"A: sem Color_ a cor do modelo continua ({a.get('bodyColor')})")
 
     row(not out["logs"], "nenhum erro nem aviso no LogService" + ("" if not out["logs"] else ": " + " | ".join(out["logs"][:3])))
     return failures

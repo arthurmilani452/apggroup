@@ -110,6 +110,9 @@ def _attrs(item):
         elif kind == 0x06:
             out[key] = struct.unpack_from("<d", data, pos)[0]
             pos += 8
+        elif kind == 0x0F:  # Color3: três float32 de 0 a 1
+            out[key] = tuple(round(c * 255) for c in struct.unpack_from("<fff", data, pos))
+            pos += 12
         else:
             vl = struct.unpack_from("<I", data, pos)[0]
             out[key] = data[pos + 4:pos + 4 + vl].decode()
@@ -332,7 +335,8 @@ def test_part_budget(tmp_path):
     parts = [i for i in _walk(ws) if i.get("class") in PART_CLASSES]
     # Task 20: 5.496 peças; Task 21 tira o chão de peças (agora é terreno): 5.181; Task 25 (segunda passada de beleza:
     # vida na calçada, carros, marcos das zonas, copas em vários volumes) sobe o teto para 7.000
-    assert len(parts) <= 7000, len(parts)
+    # Fase 3 (Task 8): âncoras e Hitboxes dos carros e objetos de rua; o teto passa a 10.000
+    assert len(parts) <= 10000, len(parts)
 
 
 # ---------------------------------------------------------------- caminhos livres, postes, arcos e horizonte (Task 20)
@@ -443,7 +447,7 @@ def test_avenue_lamp_every_40_studs(tmp_path):
     for x, z, m in lamps:
         assert any(i.get("class") == "PointLight" for i in _walk(m)), (x, z)
         pole = _kids(m)["Pole"]
-        assert _flag(pole, "CanCollide"), (x, z)  # poste bloqueia
+        assert any(_name(h) == "Hitbox" and _flag(h, "CanCollide") for h in _parts(m)), (x, z)  # poste bloqueia (a Hitbox)
         if zone4[0] < x < zone4[1]:
             assert _prop(pole, "Material").text == "288", (x, z)  # na Cidade Neon o poste é de neon
 
@@ -900,3 +904,199 @@ def test_volcano_is_anchor_with_smoke(tmp_path):
     holder = [i for i in _walk(ws) if i.get("class") == "Model" and _attrs(i).get("Model3D") == "Vulcao"]
     assert len(holder) == 1
     assert smoke not in list(_walk(holder[0]))  # a fumaça fica fora do que o Swaps esconde
+
+
+# ---------------------------------------------------------------- carros, objetos de rua, arcos e placas (fase 3, Task 8)
+
+STREET_MODELS = {"ParkedCar", "StreetLamp", "GardenLamp", "BusStop", "Newsstand", "Bench", "Bin", "Hydrant"}
+CAR_MODELS = {"CarroHatch", "CarroSeda", "CarroPicape", "CarroVelho"}
+BLENDER = os.path.join(HERE, "..", "art", "blender")
+
+
+def _models_json():
+    with open(os.path.join(BLENDER, "out", "models.json"), encoding="utf-8") as f:
+        return {row["name"]: row for row in json.load(f)}
+
+
+def _anchored(ws, names=None):
+    """Models com Model3D (e o nome do Model, se `names`)."""
+    return [i for i in _walk(ws) if i.get("class") == "Model" and "Model3D" in _attrs(i) and (names is None or _name(i) in names)]
+
+
+def test_street_props_are_anchors(tmp_path):
+    ws = _workspace(tmp_path)
+    seen = {}
+    for m in _walk(ws):
+        if m.get("class") != "Model" or _name(m) not in STREET_MODELS:
+            continue
+        seen[_name(m)] = seen.get(_name(m), 0) + 1
+        attrs = _attrs(m)
+        assert "Model3D" in attrs, (_name(m), _pos(next(iter(_parts(m)))))
+        kids = [_name(c) for c in m.findall("Item")]
+        assert "Anchor" in kids and "Hitbox" in kids, (_name(m), kids)
+        for p in _parts(m):
+            if _name(p) == "Hitbox":
+                assert _flag(p, "CanCollide") and not _flag(p, "CanTouch"), _name(m)
+            else:
+                assert not _flag(p, "CanCollide"), (_name(m), _name(p))
+    assert set(seen) == STREET_MODELS, seen
+    cars = [m for m in _anchored(ws, {"ParkedCar"})]
+    assert {_attrs(m)["Model3D"] for m in cars} <= CAR_MODELS and len(cars) >= 10
+    assert len({_attrs(m)["Model3D"] for m in cars}) == 4  # os 4 modelos aparecem
+    for m in cars:  # R-A1: o modelo é desenhado em s = 1; a escala da âncora é o s do carro
+        assert abs(_attrs(m).get("Model3DScale", 1) - 1.15) < 1e-9
+    for m in _anchored(ws, {"Bench"}):
+        assert _attrs(m)["Model3D"] == "Banco"
+    # o carro enferrujado é o CarroVelho (a carcaça sem vidro), e só ele
+    for m in cars:
+        rusty = any(_name(p) == "CarBody" and _prop(p, "Material").text == "1040" for p in _parts(m))
+        assert (_attrs(m)["Model3D"] == "CarroVelho") == rusty
+
+
+def test_street_props_recolour_attributes(tmp_path):
+    ws = _workspace(tmp_path)
+    colours = set()
+    for m in _anchored(ws, {"ParkedCar"}):
+        attrs = _attrs(m)
+        if attrs["Model3D"] == "CarroVelho":
+            continue
+        body = next(p for p in _parts(m) if _name(p) == "CarBody")
+        c = _color(body)
+        assert attrs["Color_Body"] == ((c >> 16) & 255, (c >> 8) & 255, c & 255), attrs
+        colours.add(attrs["Color_Body"])
+    assert len(colours) >= 4, colours  # os carros mantêm cores variadas
+    bins = {_attrs(m)["Color_Bin"] for m in _anchored(ws, {"Bin"})}
+    assert len(bins) >= 3, bins  # uma cor de lixeira por zona
+    lamps = [_attrs(m) for m in _anchored(ws, {"StreetLamp"})]
+    assert any("Color_Bulb" in a and "Color_Iron" in a for a in lamps)  # os postes neon e dourados
+    assert any("Color_Body" in _attrs(m) for m in _anchored(ws, {"Newsstand"}))
+
+
+def _local_footprint(anchor_model, hitboxes):
+    """(u0, u1, w0, w1) da união das Hitboxes no frame da Anchor (u = X local, w = Z local)."""
+    ghost = next(p for p in _parts(anchor_model) if _name(p) == "Anchor")
+    (px, _, pz), axes, _ = _box(ghost)
+    us, ws_ = [], []
+    for h in hitboxes:
+        for q in _corners(h):
+            us.append((q[0] - px) * axes[0][0] + (q[2] - pz) * axes[0][2])
+            ws_.append((q[0] - px) * axes[2][0] + (q[2] - pz) * axes[2][2])
+    return min(us), max(us), min(ws_), max(ws_)
+
+
+def _solid_footprints():
+    """Pegada no chão das partes sólidas do PontoOnibus (as ilhas de malha que tocam o chão e têm pelo menos 0,25 em x e z:
+    as 2 colunas e os pés do banco) e da Banca (a caixa: Body; o balcão, as revistas e a placa ficam por fora dela, como nos blocos), do desenho do Blender em Rua.py; o teto, o toldo,
+    a plaquinha e o painel que passam de 3 studs não contam (como nas versões em blocos)."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import Rua
+
+    models = {m.name: m for m in Rua.build()}
+    out = {}
+    banca = [v.co for g in models["Banca"].groups.values() if g["label"] == "Body" for v in g["bm"].verts]
+    out["Banca"] = (min(c.x for c in banca), max(c.x for c in banca), min(c.z for c in banca), max(c.z for c in banca))
+    cos = []
+    for g in models["PontoOnibus"].groups.values():
+        if g["label"] in ("Pivot", "Roof", "Glass"):
+            continue
+        seen = set()
+        for v0 in g["bm"].verts:
+            if v0.index in seen:
+                continue
+            island, stack = [], [v0]
+            seen.add(v0.index)
+            while stack:
+                v = stack.pop()
+                island.append(v.co)
+                for e in v.link_edges:
+                    o = e.other_vert(v)
+                    if o.index not in seen:
+                        seen.add(o.index)
+                        stack.append(o)
+            xs, ys, zs = [c.x for c in island], [c.y for c in island], [c.z for c in island]
+            if min(ys) <= 0.3 and max(xs) - min(xs) >= 0.25 and max(zs) - min(zs) >= 0.25:
+                cos += island
+    out["PontoOnibus"] = (min(c.x for c in cos), max(c.x for c in cos), min(c.z for c in cos), max(c.z for c in cos))
+    return out
+
+
+def test_street_models_fit_hitbox(tmp_path):
+    """O modelo no chão passa no máximo 0,5 stud de cada lado da Hitbox (senão o jogador atravessa o que vê). Ponto de ônibus
+    e banca (R-A9): a pegada das partes sólidas ao nível do chão (o teto e o toldo passam por cima, como nos blocos)."""
+    ws = _workspace(tmp_path)
+    stats = _models_json()
+    solid = _solid_footprints() if _anchored(ws, {"BusStop", "Newsstand"}) else {}
+    checked = {}
+    for m in _anchored(ws, {"ParkedCar", "Bench", "Bin", "Hydrant", "BusStop", "Newsstand"}):
+        attrs = _attrs(m)
+        name, scale = attrs["Model3D"], attrs.get("Model3DScale", 1)
+        hit = _local_footprint(m, [p for p in _parts(m) if _name(p) == "Hitbox"])
+        if name in solid:
+            box = solid[name]
+        else:
+            row = stats[name]
+            box = (row["min"][0], row["max"][0], row["min"][2], row["max"][2])
+        got = (box[0] * scale, box[1] * scale, box[2] * scale, box[3] * scale)
+        for side, (g, h, sign) in enumerate(zip(got, hit, (-1, 1, -1, 1))):
+            assert (g - h) * sign <= 0.5 + 1e-6, (name, "uuww"[side], round(g, 3), round(h, 3))
+        checked[name] = checked.get(name, 0) + 1
+    assert set(checked) == {"CarroHatch", "CarroSeda", "CarroPicape", "CarroVelho", "Banco", "Lixeira", "Hidrante", "PontoOnibus", "Banca"}, checked
+
+
+def test_swap_triangle_budget(tmp_path):
+    """Soma dos triângulos × âncoras de todo o mapa (a conta do celular)."""
+    _workspace(tmp_path)
+    stats = _models_json()
+    total = 0
+    for name, _, _, _ in common.ANCHORS:
+        assert name in stats, name
+        total += stats[name]["triangles"]
+    assert total <= 350000, total
+
+
+def test_shop_sign_text_kept(tmp_path):
+    ws = _workspace(tmp_path)
+    shops = [i for i in _walk(ws) if i.get("class") == "Model" and "ShopId" in _attrs(i) and _name(i) in common.SHOPS]
+    assert len(shops) == 5
+    for shop in shops:
+        sid = _name(shop)
+        holders = [c for c in shop.findall("Item") if c.get("class") == "Model" and _attrs(c).get("Model3D") == f"Placa{sid}"]
+        assert len(holders) == 1, sid
+        holder = holders[0]
+        sign = _kids(holder)["Sign"]
+        gui = sign.find("Item[@class='SurfaceGui']")
+        assert gui is not None and gui.find("Item[@class='TextLabel']") is not None, sid  # o texto fica na peça em blocos
+        assert _attrs(gui.find("Item[@class='TextLabel']"))["TextKey"] == f"SIGN_{sid}"
+        ghost = _kids(holder)["Anchor"]
+        s = shops_mod.SIDE[sid]
+        gx, gy, gz = _pos(ghost)
+        assert gx == shops_mod.center_x(sid) and abs(gz - s * 26.25) < 1e-6 and abs(gy - 15.756) < 1e-3, (sid, gx, gy, gz)
+        sx, sy, sz = _pos(sign)
+        assert abs(sx - gx) < 1e-6 and abs(sz - gz) < 1e-6 and sy > gy, sid  # a placa sobe do telhado, no mesmo eixo
+        assert "Hitbox" not in _kids(holder), sid  # a placa fica no telhado: sem colisão
+        assert not any(_flag(p, "CanCollide") for p in _parts(holder)), sid
+        assert shop.findall("Item[@class='Part']"), sid
+
+
+def test_shop_signs_clear_of_neighbours_and_arches(tmp_path):
+    """As placas dos modelos (44,6 de largura, mais largas que a de blocos, 39) não encostam na da loja do lado nem nos arcos."""
+    ws = _workspace(tmp_path)
+    stats = _models_json()
+    signs = []
+    for m in _anchored(ws):
+        name = _attrs(m)["Model3D"]
+        if name.startswith("Placa") or name.startswith("ArcoZona"):
+            ghost = next(p for p in _parts(m) if _name(p) == "Anchor")
+            x, _, z = _pos(ghost)
+            half_x = max(abs(stats[name]["min"][0]), abs(stats[name]["max"][0]))
+            half_z = max(abs(stats[name]["min"][2]), abs(stats[name]["max"][2]))
+            signs.append((name, x, z, half_x, half_z))  # a placa girada 180 ocupa o mesmo retângulo
+    assert sum(1 for s in signs if s[0].startswith("Placa")) == 5 and sum(1 for s in signs if s[0].startswith("ArcoZona")) == 5
+    for i, a in enumerate(signs):
+        for b in signs[i + 1:]:
+            if a[0].startswith("ArcoZona") and b[0].startswith("ArcoZona"):
+                continue
+            gap_x = abs(a[1] - b[1]) - a[3] - b[3]
+            gap_z = abs(a[2] - b[2]) - a[4] - b[4]
+            assert gap_x >= 5 or gap_z >= 5, (a[0], b[0], gap_x, gap_z)

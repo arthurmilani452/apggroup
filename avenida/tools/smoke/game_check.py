@@ -339,7 +339,7 @@ for id, def in Config.Shops do
 			local alarm = shop:FindFirstChild("Alarm")
 			need("Shops/" .. id .. "/Alarm (com luz)", isA(alarm, "BasePart") and alarm:FindFirstChildWhichIsA("Light") ~= nil)
 			need("Shops/" .. id .. "/GuardPosts", shop:FindFirstChild("GuardPosts") ~= nil)
-			need("Shops/" .. id .. "/Sign", isA(shop:FindFirstChild("Sign"), "BasePart"))
+			need("Shops/" .. id .. "/Sign", isA(shop:FindFirstChild("Sign", true), "BasePart"))
 		end
 	end
 end

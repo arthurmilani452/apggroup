@@ -15,7 +15,7 @@ O JSON tem:
   terrain  o chão de terreno visto de cima (o TerrainPlan e o Config EMBUTIDOS no lugar, rodados no Lune por
            terrain.luau): colunas de 4 studs com topo, material e água, mais as cores dos materiais e da água.
            Lugar sem TerrainPlan (versões antigas): sem terreno.
-  swaps    as âncoras de troca por modelo (Model com o atributo Model3D): [{name, model, pos, yaw, scale}]; "model" é o
+  swaps    as âncoras de troca por modelo (Model com o atributo Model3D): [{name, model, pos, yaw, scale, colors}]; "colors" é o Color_<Rótulo> da âncora ({Rótulo: "RRGGBB"}); "model" é o
            caminho do Model e as peças dentro dele levam o mesmo caminho no fim da linha (índice 20), para a
            prévia esconder a versão em blocos quando o FBX carrega.
   checker  o chão em xadrez (Workspace.Map.Checker): [{key, x, z, top, depth, tile}]; a prévia repete avenida/art/checker/
@@ -102,6 +102,10 @@ def attributes(props):
         elif kind == 0x06:
             out[key] = struct.unpack_from("<d", data, pos)[0]
             pos += 8
+        elif kind == 0x0F:  # Color3 (float32 r, g, b de 0 a 1): vira 0xRRGGBB
+            r, g, b = (max(0, min(255, round(c * 255))) for c in struct.unpack_from("<fff", data, pos))
+            out[key] = (r << 16) | (g << 8) | b
+            pos += 12
         else:
             vl = struct.unpack_from("<I", data, pos)[0]
             out[key] = data[pos + 4:pos + 4 + vl].decode()
@@ -180,7 +184,8 @@ class Exporter:
         if ghost is not None:
             p, r = cframe(props_of(ghost)["CFrame"])
             self.swaps.append(dict(name=attrs["Model3D"], model=self.model, pos=[round(v, 3) for v in p],
-                                   yaw=round(math.degrees(math.atan2(r[2], r[0])), 3), scale=attrs.get("Model3DScale", 1)))
+                                   yaw=round(math.degrees(math.atan2(r[2], r[0])), 3), scale=attrs.get("Model3DScale", 1),
+                                   colors={k[6:]: f"{v:06X}" for k, v in attrs.items() if k.startswith("Color_") and isinstance(v, int)}))
         try:
             for child in item.findall("Item"):
                 self.walk(child, here)

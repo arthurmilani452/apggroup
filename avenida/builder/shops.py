@@ -9,6 +9,7 @@ import decor
 import common
 from common import MAP, SHOPS
 from rbxlx import Color, Inst, Token, UDim2
+from swap import anchor
 
 FLOOR_TOP = 0.2  # topo do piso da loja (acima do piso da zona, que fica em 0,05)
 # Fase 3, Task 6: lojas 1,5 vez maiores. O desenho abaixo continua nas medidas antigas (W0, D0, H0, em "unidades de
@@ -21,6 +22,7 @@ EDGE = 24  # |z| onde a loja começa (depois da calçada)
 SIDE = dict(Pastelaria=1, Quiosque=-1, Posto=1, Eletronicos=-1, Joalheria=1)
 GUARD_KIND = dict(Pastelaria="Pasteleiro", Quiosque="SalvaVidas", Posto="Posto", Eletronicos="Eletronicos", Joalheria="Joalheria")
 FONT_BLACK, FACE_FRONT, SIZING_PPS = 20, 5, 1
+VISUAL = dict(collide=False, CanTouch=False, CanQuery=False)  # a placa do telhado só enfeita: nada colide
 
 PALETTE = dict(
     Pastelaria=dict(wall=(250, 225, 150), trim=(200, 60, 50), roof=(200, 60, 50), sign=(200, 60, 50), text=(255, 240, 200), title="PASTEL & CIA"),
@@ -88,10 +90,10 @@ def footprint(shop_id):
     return center_x(shop_id), s * (EDGE + D / 2), W + 4 + 2 * EXTRA_W.get(shop_id, 0), D + 4
 
 
-def _sign(parent, name, cx, cy, cz, sx, sy, sz, color, text, text_color, face_ry, key=None):
+def _sign(parent, name, cx, cy, cz, sx, sy, sz, color, text, text_color, face_ry, key=None, **kw):
     """Placa com texto (SurfaceGui na face da frente) virada para `face_ry` (0: olha -Z, 180: olha +Z).
     key vira o atributo TextKey do TextLabel (a tela troca o texto pelo idioma do jogador)."""
-    board = _pbox(parent, name, cx, cy, cz, sx, sy, sz, color, ry=face_ry)
+    board = _pbox(parent, name, cx, cy, cz, sx, sy, sz, color, ry=face_ry, **kw)
     board.add(Inst("SurfaceGui", "Gui", Face=Token(FACE_FRONT), SizingMode=Token(SIZING_PPS), PixelsPerStud=24.0, LightInfluence=0.0, AutoLocalize=False, children=[
         Inst("TextLabel", "Text", Size=UDim2(1, 0, 1, 0), BackgroundTransparency=1.0, Text=text, TextScaled=True,
              Font=Token(FONT_BLACK), TextColor3=Color.rgb(*text_color), attributes={"TextKey": key} if key else {}),
@@ -136,10 +138,14 @@ def build_shop(shop_id):
         _pbox(shop, f"Window{k}", xc + u, y0 + 4.25, Z(-0.3), 11, 4, 0.2, (190, 225, 240), "Glass", transparency=0.5)
         Bx(f"Skirt{k}", u, y0, -0.15, 15, 1.2, 0.3, pal["trim"])
     Bx("Roof", 0, y0 + H0, D0 / 2, W0 + 2, 1, D0 + 2, pal["roof"])
-    # placa com o nome, em cima do telhado, virada para a pista
-    _sign(shop, "Sign", xc, y0 + H0 + 1 + 3.05, Z(1.5), 26, 5, 0.6, pal["sign"], pal["title"], pal["text"], face, key=f"SIGN_{shop_id}")
+    # placa com o nome, em cima do telhado, virada para a pista: âncora do modelo Placa<ShopId> (a tábua e as 2 pernas em blocos;
+    # o SurfaceGui com o texto fica na tábua, que o Swaps deixa transparente). Sem Hitbox: fica no telhado.
+    placa = Inst("Model", f"Placa{shop_id}")
+    _sign(placa, "Sign", xc, y0 + H0 + 1 + 3.05, Z(1.5), 26, 5, 0.6, pal["sign"], pal["title"], pal["text"], face, key=f"SIGN_{shop_id}", **VISUAL)
     for k, u in enumerate((-9, 9)):
-        Bx(f"SignLeg{k}", u, y0 + H0 + 1.05, 1.5, 1, 0.5, 0.6, (60, 60, 70), "Metal")
+        _vbox(placa, f"SignLeg{k}", xc + u, y0 + H0 + 1.05 + 0.25, Z(1.5), 1, 0.5, 0.6, (60, 60, 70), "Metal", **VISUAL)
+    anchor(placa, f"Placa{shop_id}", xc, _Y(y0 + H0 + 1), _Z(Z(1.5)), ry=face)
+    shop.add(placa)
 
     # ---- caixa (Register) em cima do balcão
     Bx("Counter", 0, y0, 14, 14, 3, 3, pal["trim"])

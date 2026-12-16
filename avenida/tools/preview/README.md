@@ -53,9 +53,9 @@ Câmeras das bases (só pelo nome): `casa1` … `casa4` (o terreno N com a casa 
 ### Modelos do Blender (as âncoras)
 
 Cada Model com o atributo `Model3D` (uma âncora, ver `builder/swap.py`) vira, na prévia, o FBX `avenida/art/blender/out/<Model3D>.fbx`:
-o `export.py` lista as âncoras em `swaps` (`name`, `model`, `pos`, `yaw`, `scale`) e marca (índice 20 de cada peça) as
+o `export.py` lista as âncoras em `swaps` (`name`, `model`, `pos`, `yaw`, `scale`, `colors`) e marca (índice 20 de cada peça) as
 peças que estão dentro do Model; o `main.js` carrega o FBX (`/models/` do `render.mjs`), pinta cada malha pelo nome
-(`<Rótulo>_<RRGGBB>[_<Material>]`: `Neon` emissivo, `Glass` translúcido), põe no `pos`, no `yaw` e na escala da âncora e
+(`<Rótulo>_<RRGGBB>[_<Material>]`: `Neon` emissivo, `Glass` translúcido), repinta as malhas `<Rótulo>_...` pelos `Color_<Rótulo>` da âncora (como o `Swaps`), põe no `pos`, no `yaw` e na escala da âncora e
 **esconde as peças em blocos dessa âncora**. A malha `Pivot` não aparece; a origem do FBX é o ponto da âncora. FBX que não
 existe: a versão em blocos fica. Como o importador do Roblox, a prévia gira o FBX 180 graus no eixo vertical (o `lowpoly`
 exporta os modelos do mapa girados ao contrário, e eles aparecem como foram desenhados).

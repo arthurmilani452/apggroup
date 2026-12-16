@@ -19,6 +19,7 @@ import skyline
 from common import MAP, RNG, SHOPS, TERRAIN, ZONE_COLORS, box, ghost, part, wall
 from decor import B, C, D, FLOOR, OVERLAY, SIDEWALK, Wg, frame, sign
 from rbxlx import CF, Inst, Int
+from swap import anchor, hitbox
 
 TOP = 0.10  # topo da praça (borda) e dos terrenos
 ROAD = 0.12  # topo da pista
@@ -913,8 +914,8 @@ def build_main_arch(m):
     arch = Inst("Model", "ZoneArch1", attributes={"Zone": 1})
     half, h = 26.0, 22.0
     for k in (-1, 1):
-        D(arch, "ArchPillar", ax, FLOOR + 0.05 + h / 2, k * half, 4.2, h, 4.2, cream, "Concrete", solid=True)
-        D(arch, "ArchFoot", ax, FLOOR + 0.95, k * half, 5.4, 2, 5.4, navy, "Concrete", solid=True)
+        D(arch, "ArchPillar", ax, FLOOR + 0.05 + h / 2, k * half, 4.2, h, 4.2, cream, "Concrete")
+        D(arch, "ArchFoot", ax, FLOOR + 0.95, k * half, 5.4, 2, 5.4, navy, "Concrete")
         D(arch, "ArchBand", ax, FLOOR + 6, k * half, 4.6, 1.2, 4.6, gold, "Metal", exact=True)
         D(arch, "ArchCap", ax, FLOOR + h + 0.6, k * half, 5.6, 1.2, 5.6, gold, "Metal", exact=True)
         B(arch, "ArchBall", ax, FLOOR + h + 2.6, k * half, 2.6, gold, "Metal", exact=True)
@@ -926,6 +927,9 @@ def build_main_arch(m):
     s.add(Inst("Attachment", "SignPoint", CFrame=CF(0, 3.5, 0)))
     for k in (-1, 1):
         D(arch, "SignChain", ax, FLOOR + h - 3.3, k * 9, 0.3, 1.8, 0.3, (60, 60, 70), "Metal")
+    anchor(arch, "ArcoZona1", ax, FLOOR, 0)  # R-A8: o arco grande da praça é o modelo ArcoZona1
+    for k in (-1, 1):
+        hitbox(arch, ax, FLOOR + (h + 0.05) / 2, k * half, 4.6, h + 0.05, 4.6)
     m.add(arch)
 
 

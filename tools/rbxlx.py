@@ -209,7 +209,7 @@ class Inst:
 
 
 def _attributes_blob(attrs):
-    """Serializa atributos (AttributesSerialize) em base64. Suporta string, bool, número."""
+    """Serializa atributos (AttributesSerialize) em base64. Suporta string, bool, número e cor (tupla r, g, b de 0 a 255 vira Color3)."""
     import base64
     import struct
 
@@ -221,6 +221,8 @@ def _attributes_blob(attrs):
             out += bytes([0x03, 1 if value else 0])
         elif isinstance(value, (int, float)):
             out += bytes([0x06]) + struct.pack("<d", float(value))
+        elif isinstance(value, (tuple, list)) and len(value) == 3:
+            out += bytes([0x0F]) + struct.pack("<fff", *(c / 255 for c in value))  # Color3: três float32 de 0 a 1
         elif isinstance(value, str):
             vb = value.encode()
             out += bytes([0x02]) + struct.pack("<I", len(vb)) + vb

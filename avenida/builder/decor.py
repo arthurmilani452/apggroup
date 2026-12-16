@@ -101,34 +101,52 @@ def sign(parent, name, cx, cy, cz, sx, sy, sz, color, text, text_color, ry=0.0, 
 
 def street_lamp(parent, x, z, side, y0=SIDEWALK, glow=WARM, pole=(64, 66, 78), neon=None, lit=True, h=12.0):
     """Poste da calçada no lado `side` (+1/-1 em Z): base e coluna sólidas, braço e lanterna sobre a guia.
-    neon = cor: na Cidade Neon a coluna é de neon e a luz tem a cor dela."""
+    neon = cor: na Cidade Neon a coluna é de neon e a luz tem a cor dela.
+    Âncora do modelo PosteRua (desenhado com h = 12 e o braço para -Z, o de side = +1; side = -1 gira 180): Color_Iron,
+    Color_Bulb e Color_Gold repintam o ferro e a luz das variantes neon e dourada. Só a Hitbox (a coluna) colide."""
     m = Inst("Model", "StreetLamp")
     D(m, "Base", x, y0 + 0.5, z, 1.6, 1.0, 1.6, pole, "Metal", shadow=False)
+    colors = {}
     if neon:
-        C(m, "Pole", x, y0 + 1 + h / 2, z, h, 0.7, neon, "Neon", solid=True, exact=True, shadow=False)
+        C(m, "Pole", x, y0 + 1 + h / 2, z, h, 0.7, neon, "Neon", exact=True, shadow=False)
         glow = neon
+        colors = {"Iron": neon, "Bulb": neon, "Gold": (235, 235, 245)}
     else:
-        C(m, "Pole", x, y0 + 1 + h / 2, z, h, 0.7, pole, "Metal", solid=True)
+        C(m, "Pole", x, y0 + 1 + h / 2, z, h, 0.7, pole, "Metal")
+        if tuple(pole) != (64, 66, 78):
+            colors["Iron"] = pole
+        if tuple(glow) != WARM:
+            colors["Bulb"] = glow
     top = y0 + 1 + h
     D(m, "Arm", x, top - 0.2, z - side * 1.6, 0.4, 0.4, 3.6, pole, "Metal")
     D(m, "Head", x, top - 0.55, z - side * 3.2, 1.4, 0.6, 2.0, pole, "Metal")
     g = D(m, "Glow", x, top - 0.95, z - side * 3.2, 1.0, 0.2, 1.5, glow, "Neon", exact=True)
     if lit:
         light(g, glow, 30.0, 1.3)
+    anchor(m, "PosteRua", x, y0, z, ry=0 if side > 0 else 180, scale=(1 + h) / 13, colors=colors)
+    hitbox(m, x, y0 + (1 + h) / 2, z, 0.7, 1 + h, 0.7, round_=True)
     parent.add(m)
     return m
 
 
 def garden_lamp(parent, x, z, y0=FLOOR, glow=WARM, pole=(60, 62, 72), h=7.0, lit=True):
-    """Poste baixo de jardim (praça e caminhos das bases): coluna sólida e lanterna quadrada."""
+    """Poste baixo de jardim (praça e caminhos das bases): coluna e lanterna quadrada. Âncora do modelo PosteJardim (desenhado
+    com h = 7; a escala acompanha o h), Color_Iron e Color_Lantern para outras cores; só a Hitbox (a coluna) colide."""
     m = Inst("Model", "GardenLamp")
     D(m, "Base", x, y0 + 0.4, z, 1.2, 0.8, 1.2, pole, "Metal", shadow=False)
-    C(m, "Pole", x, y0 + 0.8 + h / 2, z, h, 0.45, pole, "Metal", solid=True)
+    C(m, "Pole", x, y0 + 0.8 + h / 2, z, h, 0.45, pole, "Metal")
     top = y0 + 0.8 + h
     D(m, "Lantern", x, top + 0.6, z, 1.1, 1.2, 1.1, glow, "Neon", exact=True)
     D(m, "Hat", x, top + 1.45, z, 1.6, 0.5, 1.6, pole, "Metal")
     if lit:
         light(m.children[-2], glow, 20.0, 1.0)
+    colors = {}
+    if tuple(pole) != (60, 62, 72):
+        colors["Iron"] = pole
+    if tuple(glow) != WARM:
+        colors["Lantern"] = glow
+    anchor(m, "PosteJardim", x, y0, z, scale=h / 7, colors=colors)
+    hitbox(m, x, y0 + (0.8 + h) / 2, z, 0.5, 0.8 + h, 0.5, round_=True)
     parent.add(m)
     return m
 
@@ -136,12 +154,18 @@ def garden_lamp(parent, x, z, y0=FLOOR, glow=WARM, pole=(60, 62, 72), h=7.0, lit
 # ------------------------------------------------------------------ móveis e plantas
 
 def bench(parent, x, z, ry, y0=FLOOR, wood=(165, 112, 66), metal=(55, 58, 68)):
-    """Banco virado para +Z local (giro ry): assento, encosto e dois pés."""
+    """Banco virado para +Z local (giro ry): assento, encosto e dois pés. Âncora do modelo Banco; só a Hitbox (a caixa do
+    assento) colide."""
+    m = Inst("Model", "Bench")
     L = frame(x, z, ry)
-    DL(parent, "BenchSeat", L, 0, 0, y0 + 1.4, 5, 0.35, 1.6, wood, "WoodPlanks", ry)
-    DL(parent, "BenchBack", L, 0, -0.75, y0 + 2.3, 5, 1.4, 0.3, wood, "WoodPlanks", ry)
+    DL(m, "BenchSeat", L, 0, 0, y0 + 1.4, 5, 0.35, 1.6, wood, "WoodPlanks", ry)
+    DL(m, "BenchBack", L, 0, -0.75, y0 + 2.3, 5, 1.4, 0.3, wood, "WoodPlanks", ry)
     for k in (-1, 1):
-        DL(parent, "BenchLeg", L, k * 2.05, -0.1, y0 + 0.62, 0.4, 1.15, 1.5, metal, "Metal", ry)
+        DL(m, "BenchLeg", L, k * 2.05, -0.1, y0 + 0.62, 0.4, 1.15, 1.5, metal, "Metal", ry)
+    anchor(m, "Banco", x, y0, z, ry=ry)
+    hitbox(m, x, y0 + 0.8, z, 5, 1.6, 1.6, ry=ry)
+    parent.add(m)
+    return m
 
 
 def DL(parent, name, L, u, w, cy, sx, sy, sz, color, mat="SmoothPlastic", ry=0.0, **kw):
@@ -427,13 +451,14 @@ def awning(parent, cx, cy, cz, w, d, colors, ry=0.0, n=None, rise=1.4):
 # ------------------------------------------------------------------ arcos de zona
 
 def zone_arch(parent, n, x, text, key, pillar, beam, board, text_color, neon=None, y0=SIDEWALK, half=25.0, h=17.0):
-    """Arco "N · NOME" sobre a pista na entrada da zona n: dois pilares sólidos fora da pista,
-    viga e placa sem colisão (a placa tem texto dos dois lados). O Attachment SignPoint é o apoio da placa da zona."""
+    """Arco "N · NOME" sobre a pista na entrada da zona n: dois pilares fora da pista, viga e placa sem colisão (a placa
+    tem texto dos dois lados). O Attachment SignPoint é o apoio da placa da zona. Âncora do modelo ArcoZona<n> (desenhado
+    com half = 26 e h = 17, nas cores de cada zona); só as 2 Hitboxes (os pilares) colidem."""
     m = Inst("Model", f"ZoneArch{n}", attributes={"Zone": n})
     for k in (-1, 1):
-        D(m, "Pillar", x, y0 + 0.05 + h / 2, k * half, 3.2, h, 3.2, pillar, "Concrete", solid=True)
+        D(m, "Pillar", x, y0 + 0.05 + h / 2, k * half, 3.2, h, 3.2, pillar, "Concrete")
         D(m, "PillarCap", x, y0 + h + 0.4, k * half, 4.0, 0.8, 4.0, beam, "Concrete")
-        D(m, "PillarFoot", x, y0 + 0.6, k * half, 4.0, 1.2, 4.0, beam, "Concrete", solid=True)
+        D(m, "PillarFoot", x, y0 + 0.6, k * half, 4.0, 1.2, 4.0, beam, "Concrete")
         if neon:
             D(m, "PillarNeon", x - 1.65, y0 + h / 2, k * half, 0.15, h - 2, 0.5, neon, "Neon", exact=True, shadow=False)
     D(m, "Beam", x, y0 + h - 1.0, 0, 2.6, 2.0, 2 * half - 3.2 - 0.1, beam, "Concrete")
@@ -444,5 +469,8 @@ def zone_arch(parent, n, x, text, key, pillar, beam, board, text_color, neon=Non
         D(m, "SignLeg", x, y0 + h + 0.4, k * 9, 1.0, 0.8, 1.0, beam, "Metal", exact=False)
     if neon:
         D(m, "SignNeon", x, y - 2.85, 0, 0.9, 0.3, 26.4, neon, "Neon", exact=True, shadow=False)
+    anchor(m, f"ArcoZona{n}", x, y0, 0)
+    for k in (-1, 1):
+        hitbox(m, x, y0 + (h + 0.05) / 2, k * half, 3.6, h + 0.05, 3.6)
     parent.add(m)
     return m

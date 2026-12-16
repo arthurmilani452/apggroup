@@ -7,6 +7,8 @@
 	  O Init não espera nada.
 	- Apply põe o clone do modelo na âncora e esconde as peças em blocos. Só a Hitbox colide: o modelo é visual,
 	  então sem modelo (ou com ele) a colisão do mapa é a mesma.
+	- Cor por âncora: cada atributo Color_<Rótulo> (Color3) da âncora repinta, no clone, toda peça chamada <Rótulo>_...
+	  (a carroceria de cada carro, a lixeira de cada zona, o ferro e a luz dos postes neon e dourados).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -38,6 +40,20 @@ local function origin(clone: Model): CFrame
 	return box * CFrame.new(0, -size.Y / 2, 0)
 end
 
+-- repinta as peças do clone pelos atributos Color_<Rótulo> da âncora (o nome da peça é <Rótulo>_<RRGGBB>[_<Material>])
+local function recolor(anchor: Model, clone: Model)
+	for key, value in anchor:GetAttributes() do
+		if string.sub(key, 1, 6) == "Color_" and typeof(value) == "Color3" then
+			local prefix = string.sub(key, 7) .. "_"
+			for _, d in clone:GetDescendants() do
+				if d:IsA("BasePart") and string.sub(d.Name, 1, #prefix) == prefix then
+					d.Color = value
+				end
+			end
+		end
+	end
+end
+
 function Swaps.Apply(anchor: Model, template: Instance): Model?
 	local ghost = anchor:FindFirstChild("Anchor")
 	if not ghost or not ghost:IsA("BasePart") then
@@ -67,6 +83,7 @@ function Swaps.Apply(anchor: Model, template: Instance): Model?
 			d.CanQuery = false
 		end
 	end
+	recolor(anchor, clone)
 	local scale = anchor:GetAttribute("Model3DScale")
 	clone:ScaleTo(if type(scale) == "number" and scale > 0 then scale else 1)
 	clone:PivotTo(ghost.CFrame)

@@ -378,6 +378,14 @@ async function placeSwaps() {
 		const tpl = cache.get(s.name);
 		if (!tpl) continue;
 		const inst = tpl.clone(true);
+		// Color_<Rótulo> da âncora: repinta as malhas chamadas <Rótulo>_... (como o Swaps do jogo)
+		for (const [label, hex] of Object.entries(s.colors || {})) {
+			inst.traverse((o) => {
+				if (!o.isMesh || !o.name.startsWith(`${label}_`)) return;
+				const m = FBX_NAME.exec(o.name);
+				o.material = modelMaterial(hex, m ? m[2] || 'Plastic' : 'Plastic');
+			});
+		}
 		inst.position.set(...s.pos);
 		inst.rotation.y = THREE.MathUtils.degToRad(s.yaw);
 		inst.scale.multiplyScalar(s.scale);

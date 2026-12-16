@@ -325,7 +325,7 @@ local function dressRegister(model: Model, register: BasePart)
 		clone:ScaleTo(clone:GetScale() * width / longest)
 	end
 	local box, scaled = clone:GetBoundingBox()
-	local sign = model:FindFirstChild("Sign")
+	local sign = model:FindFirstChild("Sign", true) -- a placa fica dentro da âncora Placa<ShopId>
 	local look = if sign and sign:IsA("BasePart") then sign.CFrame.LookVector else register.CFrame.LookVector
 	look = Vector3.new(look.X, 0, look.Z)
 	if look.Magnitude < 1e-3 then

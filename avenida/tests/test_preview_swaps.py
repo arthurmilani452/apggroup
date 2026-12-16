@@ -18,10 +18,10 @@ def load_export():
     return mod
 
 
-def place_with_anchor(tmp_path, ry=90, scale=1.5):
+def place_with_anchor(tmp_path, ry=90, scale=1.5, colors=None):
     common.reset()
     banco = Inst("Model", "Banco1")
-    swap.anchor(banco, "Banco", 10, 0.05, -30, ry=ry, scale=scale)
+    swap.anchor(banco, "Banco", 10, 0.05, -30, ry=ry, scale=scale, colors=colors)
     banco.add(common.box("Seat", 10, 1, -30, 4, 1, 2, (200, 100, 50)))
     swap.hitbox(banco, 10, 1, -30, 4, 2, 2)
     plain = Inst("Model", "Poste")
@@ -54,3 +54,18 @@ def test_export_swaps_default_scale_and_negative_yaw(tmp_path):
     load_export().export(place, out, bases=False)
     s = json.load(open(out))["swaps"][0]
     assert s["scale"] == 1 and abs(s["yaw"] + 30) < 1e-3
+
+
+def test_export_swaps_carry_colors(tmp_path):
+    place = place_with_anchor(tmp_path, colors={"Wood": (10, 200, 30), "Iron": (255, 0, 128)})
+    out = str(tmp_path / "m.json")
+    load_export().export(place, out, bases=False)
+    s = json.load(open(out))["swaps"][0]
+    assert s["colors"] == {"Wood": "0AC81E", "Iron": "FF0080"}
+    assert s["scale"] == 1.5 and s["name"] == "Banco"  # os outros atributos continuam lidos certo
+
+
+def test_export_swaps_without_colors(tmp_path):
+    out = str(tmp_path / "m.json")
+    load_export().export(place_with_anchor(tmp_path), out, bases=False)
+    assert json.load(open(out))["swaps"][0]["colors"] == {}
