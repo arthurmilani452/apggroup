@@ -1,0 +1,69 @@
+"""
+Gera todos os modelos 3D do Avenida do Assalto (FBX + prévia PNG em out/), grava out/models.json
+(triângulos, caixa em studs, centro, peças) e monta a folha de prévia avenida/art/blender/preview.jpg.
+
+  python3 avenida/art/blender/build_all.py            # todos
+  python3 avenida/art/blender/build_all.py Cofre      # só os que têm esse pedaço no nome do script
+
+Precisa do Blender como módulo Python (pip install bpy, versão 5.x) e do Pillow.
+"""
+import importlib
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import lowpoly as lp  # noqa: E402
+
+SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola",
+           "Malote", "Decodificador", "Pistao", "Cofre", "Caixa"]
+
+STATS = os.path.join(lp.OUT, "models.json")
+SHEET = os.path.join(HERE, "preview.jpg")
+
+
+def contact_sheet(stats, path, cell=300, columns=5):
+    from PIL import Image, ImageDraw, ImageFont
+
+    rows = (len(stats) + columns - 1) // columns
+    sheet = Image.new("RGB", (cell * columns, (cell + 40) * rows), (24, 26, 34))
+    draw = ImageDraw.Draw(sheet)
+    try:
+        font = ImageFont.truetype("DejaVuSans-Bold.ttf", 20)
+        small = ImageFont.truetype("DejaVuSans.ttf", 15)
+    except OSError:
+        font = small = ImageFont.load_default()
+    for i, row in enumerate(stats):
+        x, y = (i % columns) * cell, (i // columns) * (cell + 40)
+        png = os.path.join(lp.OUT, row["name"] + ".png")
+        if os.path.exists(png):
+            sheet.paste(Image.open(png).convert("RGB").resize((cell, cell)), (x, y))
+        draw.text((x + 10, y + cell + 2), row["name"], fill=(255, 255, 255), font=font)
+        size = " x ".join(f"{v:g}" for v in row["size"])
+        draw.text((x + 10, y + cell + 22), f"{row['triangles']} tri  {size} studs", fill=(170, 176, 190), font=small)
+    sheet.save(path, quality=88)
+
+
+def main(argv):
+    wanted = [s for s in SCRIPTS if not argv or any(a.lower() in s.lower() for a in argv)]
+    old = {}
+    if os.path.exists(STATS):
+        with open(STATS, encoding="utf-8") as f:
+            old = {row["name"]: row for row in json.load(f)}
+    for script in wanted:
+        module = importlib.import_module(script)
+        for row in lp.run(module.build):
+            old[row["name"]] = {**row, "script": script + ".py"}
+    order = {name: i for i, name in enumerate(SCRIPTS)}
+    stats = sorted(old.values(), key=lambda r: (order.get(r["script"][:-3], 99), r["name"]))
+    with open(STATS, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(stats, f, indent=1, ensure_ascii=False)
+        f.write("\n")
+    contact_sheet(stats, SHEET)
+    print(f"{len(stats)} modelos; folha de prévia em {SHEET}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

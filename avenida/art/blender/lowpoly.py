@@ -1,0 +1,478 @@
+"""
+lowpoly: ajudante dos scripts de modelos 3D do Avenida do Assalto (Blender como módulo Python, bpy 5.x, sem janela).
+
+Cada script (Chinelo.py, Cofre.py...) monta um Model com as funções daqui, em STUDS e nas coordenadas
+do Roblox (X direita, Y para cima, -Z é a frente, como o "Front" do Studio), com a pega (Handle)
+das armas na origem, igual às peças do WeaponBuilder. No fim:
+  - as peças da mesma cor viram uma malha só, chamada "<Rótulo>_<RRGGBB>" (ou "<Rótulo>_<RRGGBB>_<Material>"):
+    no Roblox cada uma vira uma MeshPart, e o carregador do jogo pinta pela cor do nome (sem textura);
+  - exporta out/<Nome>.fbx (Y para cima, -Z para a frente) e renderiza a prévia out/<Nome>.png (Cycles, CPU).
+
+Rodar um modelo:  python3 avenida/art/blender/Chinelo.py
+Rodar todos e montar a folha de prévia:  python3 avenida/art/blender/build_all.py
+"""
+import math
+import os
+
+import bpy  # antes do bmesh: o bmesh só existe depois do bpy
+import bmesh  # noqa: I001
+from mathutils import Euler, Matrix, Vector
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "out")
+
+WEAPON_TRIS = 1500  # GDD 13.6
+OBJECT_TRIS = 3000
+
+SHARP_ANGLE = math.radians(40)  # arestas mais fechadas que isso ficam vivas; o resto fica liso
+
+# Roblox (x, y, z) -> Blender (x, -z, y): giro de +90 graus no eixo X
+ROBLOX_TO_BLENDER = Matrix.Rotation(math.radians(90), 4, "X")
+
+
+def rgb(r, g, b):
+    return (r, g, b)
+
+
+def hexcolor(color):
+    return "".join(f"{int(c):02X}" for c in color)
+
+
+def place(pos=(0, 0, 0), rot=(0, 0, 0), scale=None):
+    """Matriz de posição (studs) e giro (graus, ordem X, Y, Z) no espaço do Roblox."""
+    m = Matrix.Translation(Vector(pos)) @ Euler([math.radians(a) for a in rot], "XYZ").to_matrix().to_4x4()
+    if scale is not None:
+        s = scale if isinstance(scale, (tuple, list)) else (scale, scale, scale)
+        m = m @ Matrix.Diagonal((*s, 1.0))
+    return m
+
+
+def _srgb_to_linear(c):
+    c = c / 255.0
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+# ---------------------------------------------------------------------------
+# formas (cada uma enche um bmesh temporário na origem)
+# ---------------------------------------------------------------------------
+
+def _axis_matrix(axis):
+    """Formas nascem no eixo Y; isto deita no eixo pedido."""
+    if axis == "Y":
+        return Matrix.Identity(4)
+    if axis == "X":
+        return Matrix.Rotation(math.radians(-90), 4, "Z")
+    if axis == "Z":
+        return Matrix.Rotation(math.radians(90), 4, "X")
+    raise ValueError(axis)
+
+
+def _bevel_all(bm, width, segments=1):
+    if width > 0:
+        bmesh.ops.bevel(bm, geom=list(bm.edges) + list(bm.verts), offset=width, segments=segments,
+                        profile=0.5, affect="EDGES", clamp_overlap=True)
+
+
+def shape_box(bm, size, bevel=0.0, segments=1):
+    bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        v.co = Vector((v.co.x * size[0], v.co.y * size[1], v.co.z * size[2]))
+    _bevel_all(bm, bevel, segments)
+
+
+def shape_cylinder(bm, length, radius, radius2=None, segments=12, axis="Y", bevel=0.0):
+    """Cilindro (ou cone, com radius2) centrado na origem, no eixo pedido."""
+    bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=segments, radius1=radius,
+                          radius2=radius if radius2 is None else radius2, depth=length)
+    # create_cone nasce no eixo Z: deita no Y e depois no eixo pedido
+    bmesh.ops.transform(bm, matrix=_axis_matrix(axis) @ Matrix.Rotation(math.radians(-90), 4, "X"), verts=bm.verts)
+    if bevel > 0:
+        caps = [e for e in bm.edges if not e.is_boundary and abs(e.calc_face_angle(0)) > math.radians(60)]
+        bmesh.ops.bevel(bm, geom=caps + list({v for e in caps for v in e.verts}), offset=bevel, segments=1,
+                        profile=0.5, affect="EDGES", clamp_overlap=True)
+
+
+def shape_sphere(bm, radius, segments=12, rings=8, scale=(1, 1, 1)):
+    bmesh.ops.create_uvsphere(bm, u_segments=segments, v_segments=rings, radius=radius)
+    for v in bm.verts:
+        v.co = Vector((v.co.x * scale[0], v.co.z * scale[1], v.co.y * scale[2]))  # polos no eixo Y
+
+
+def shape_lathe(bm, profile, segments=12):
+    """Torno: perfil [(raio, y), ...] de baixo para cima, girado no eixo Y. Raio 0 vira um polo."""
+    rings = []
+    for r, y in profile:
+        if r <= 1e-6:
+            rings.append([bm.verts.new((0.0, y, 0.0))])
+        else:
+            rings.append([bm.verts.new((r * math.cos(2 * math.pi * k / segments), y,
+                                        -r * math.sin(2 * math.pi * k / segments))) for k in range(segments)])
+    for a, b in zip(rings, rings[1:]):
+        for k in range(segments):
+            k2 = (k + 1) % segments
+            if len(a) == 1 and len(b) == 1:
+                continue
+            if len(a) == 1:
+                bm.faces.new((a[0], b[k2], b[k]))
+            elif len(b) == 1:
+                bm.faces.new((a[k], a[k2], b[0]))
+            else:
+                bm.faces.new((a[k], a[k2], b[k2], b[k]))
+    if len(rings[0]) > 1:
+        bm.faces.new(list(reversed(rings[0])))
+    if len(rings[-1]) > 1:
+        bm.faces.new(rings[-1])
+
+
+def shape_sweep(bm, points, radius, segments=8, caps=True):
+    """Tubo ao longo de uma linha de pontos; radius pode ser um número ou uma lista (um por ponto)."""
+    pts = [Vector(p) for p in points]
+    radii = radius if isinstance(radius, (list, tuple)) else [radius] * len(pts)
+    tangents = []
+    for i in range(len(pts)):
+        if i == 0:
+            t = pts[1] - pts[0]
+        elif i == len(pts) - 1:
+            t = pts[-1] - pts[-2]
+        else:
+            t = (pts[i + 1] - pts[i]).normalized() + (pts[i] - pts[i - 1]).normalized()
+        tangents.append(t.normalized())
+    t0 = tangents[0]
+    ref = Vector((0, 0, 1)) if abs(t0.z) < 0.9 else Vector((1, 0, 0))
+    n = t0.cross(ref).normalized()
+    rings = []
+    for p, t, r in zip(pts, tangents, radii):
+        n = (n - t * n.dot(t)).normalized()
+        b = t.cross(n)
+        rings.append([bm.verts.new(p + r * (math.cos(2 * math.pi * k / segments) * n +
+                                            math.sin(2 * math.pi * k / segments) * b)) for k in range(segments)])
+    for a, c in zip(rings, rings[1:]):
+        for k in range(segments):
+            k2 = (k + 1) % segments
+            bm.faces.new((a[k], a[k2], c[k2], c[k]))
+    if caps:
+        bm.faces.new(list(reversed(rings[0])))
+        bm.faces.new(rings[-1])
+
+
+def shape_prism(bm, outline, depth, plane="XZ", bevel=0.0):
+    """Contorno 2D extrudado. plane "XZ": pontos (x, z), espessura em Y; "ZY": pontos (z, y), espessura em X;
+    "XY": pontos (x, y), espessura em Z. Centrado na origem."""
+    def to3(u, v, w):
+        if plane == "XZ":
+            return (u, w, v)
+        if plane == "ZY":
+            return (w, v, u)
+        if plane == "XY":
+            return (u, v, w)
+        raise ValueError(plane)
+
+    low = [bm.verts.new(to3(u, v, -depth / 2)) for u, v in outline]
+    high = [bm.verts.new(to3(u, v, depth / 2)) for u, v in outline]
+    n = len(outline)
+    for k in range(n):
+        k2 = (k + 1) % n
+        bm.faces.new((low[k], low[k2], high[k2], high[k]))
+    bm.faces.new(list(reversed(low)))
+    bm.faces.new(high)
+    if bevel > 0:
+        rim = [e for e in bm.edges if (all(v in low for v in e.verts) or all(v in high for v in e.verts))]
+        bmesh.ops.bevel(bm, geom=rim + list({v for e in rim for v in e.verts}), offset=bevel, segments=1,
+                        profile=0.5, affect="EDGES", clamp_overlap=True)
+
+
+def shape_torus(bm, radius, tube, segments=16, tube_segments=6):
+    """Anel deitado (no plano XZ, furo no eixo Y)."""
+    rings = []
+    for i in range(segments):
+        a = 2 * math.pi * i / segments
+        center = Vector((radius * math.cos(a), 0, radius * math.sin(a)))
+        out = Vector((math.cos(a), 0, math.sin(a)))
+        rings.append([bm.verts.new(center + tube * (math.cos(2 * math.pi * k / tube_segments) * out +
+                                                    math.sin(2 * math.pi * k / tube_segments) * Vector((0, 1, 0))))
+                      for k in range(tube_segments)])
+    for i in range(segments):
+        a, c = rings[i], rings[(i + 1) % segments]
+        for k in range(tube_segments):
+            k2 = (k + 1) % tube_segments
+            bm.faces.new((a[k], a[k2], c[k2], c[k]))
+
+
+def shape_text(bm, text, size, depth):
+    """Letra/símbolo da fonte padrão do Blender, de frente para -Z (a frente do Roblox), centrado na origem."""
+    curve = bpy.data.curves.new("glyph", "FONT")
+    curve.body = text
+    curve.size = size
+    curve.extrude = depth / 2
+    curve.resolution_u = 2
+    curve.align_x = "CENTER"
+    curve.align_y = "CENTER"
+    obj = bpy.data.objects.new("glyph", curve)
+    bpy.context.scene.collection.objects.link(obj)
+    evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    mesh = bpy.data.meshes.new_from_object(evaluated)
+    bm.from_mesh(mesh)
+    bpy.data.objects.remove(obj)
+    bpy.data.curves.remove(curve)
+    bpy.data.meshes.remove(mesh)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    # a fonte nasce no plano XY olhando +Z; gira para olhar -Z
+    bmesh.ops.transform(bm, matrix=Matrix.Rotation(math.radians(180), 4, "Y"), verts=bm.verts)
+
+
+# ---------------------------------------------------------------------------
+# modelo
+# ---------------------------------------------------------------------------
+
+class Model:
+    def __init__(self, name, limit=OBJECT_TRIS, view=(1.0, 0.75, -1.4)):
+        self.name = name
+        self.limit = limit
+        self.view = view  # de onde a câmera da prévia olha (direção a partir do centro, coordenadas do Roblox)
+        self.groups = {}  # (hex, material) -> {"label", "color", "material", "bm"}
+
+    def add(self, label, color, builder, matrix=None, material="", **kw):
+        """Monta uma forma (shape_*), põe no lugar e junta no grupo da cor dela."""
+        tmp = bmesh.new()
+        builder(tmp, **kw)
+        bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
+        if matrix is not None:
+            bmesh.ops.transform(tmp, matrix=matrix, verts=tmp.verts)
+        key = (hexcolor(color), material)
+        group = self.groups.get(key)
+        if group is None:
+            group = {"label": label, "color": color, "material": material, "bm": bmesh.new()}
+            self.groups[key] = group
+        mesh = bpy.data.meshes.new("tmp")
+        tmp.to_mesh(mesh)
+        tmp.free()
+        group["bm"].from_mesh(mesh)
+        bpy.data.meshes.remove(mesh)
+
+    # atalhos
+    def box(self, label, color, size, pos=(0, 0, 0), rot=(0, 0, 0), bevel=0.0, segments=1, material=""):
+        self.add(label, color, shape_box, place(pos, rot), material, size=size, bevel=bevel, segments=segments)
+
+    def cylinder(self, label, color, length, radius, pos=(0, 0, 0), rot=(0, 0, 0), axis="Y", radius2=None,
+                 segments=12, bevel=0.0, material=""):
+        self.add(label, color, shape_cylinder, place(pos, rot), material, length=length, radius=radius,
+                 radius2=radius2, segments=segments, axis=axis, bevel=bevel)
+
+    def sphere(self, label, color, radius, pos=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), segments=12, rings=8,
+               material=""):
+        self.add(label, color, shape_sphere, place(pos, rot), material, radius=radius, segments=segments,
+                 rings=rings, scale=scale)
+
+    def lathe(self, label, color, profile, pos=(0, 0, 0), rot=(0, 0, 0), scale=None, segments=12, material=""):
+        self.add(label, color, shape_lathe, place(pos, rot, scale), material, profile=profile, segments=segments)
+
+    def sweep(self, label, color, points, radius, segments=8, caps=True, material=""):
+        self.add(label, color, shape_sweep, None, material, points=points, radius=radius, segments=segments, caps=caps)
+
+    def prism(self, label, color, outline, depth, pos=(0, 0, 0), rot=(0, 0, 0), plane="XZ", bevel=0.0, material=""):
+        self.add(label, color, shape_prism, place(pos, rot), material, outline=outline, depth=depth, plane=plane,
+                 bevel=bevel)
+
+    def torus(self, label, color, radius, tube, pos=(0, 0, 0), rot=(0, 0, 0), scale=None, segments=16,
+              tube_segments=6, material=""):
+        self.add(label, color, shape_torus, place(pos, rot, scale), material, radius=radius, tube=tube,
+                 segments=segments, tube_segments=tube_segments)
+
+    def text(self, label, color, text, size, depth, pos=(0, 0, 0), rot=(0, 0, 0), material=""):
+        self.add(label, color, shape_text, place(pos, rot), material, text=text, size=size, depth=depth)
+
+    # -----------------------------------------------------------------------
+
+    def stats(self):
+        """Triângulos, caixa (studs, coordenadas do Roblox), centro e maior lado."""
+        lo = Vector((math.inf,) * 3)
+        hi = Vector((-math.inf,) * 3)
+        tris = 0
+        for group in self.groups.values():
+            bm = group["bm"]
+            tris += sum(len(f.verts) - 2 for f in bm.faces)
+            for v in bm.verts:
+                lo = Vector(min(a, b) for a, b in zip(lo, v.co))
+                hi = Vector(max(a, b) for a, b in zip(hi, v.co))
+        size = hi - lo
+        return {
+            "name": self.name,
+            "triangles": tris,
+            "limit": self.limit,
+            "parts": sorted(self.part_name(g) for g in self.groups.values()),
+            "min": [round(c, 3) for c in lo],
+            "max": [round(c, 3) for c in hi],
+            "center": [round(c, 3) for c in (lo + hi) / 2],
+            "size": [round(c, 3) for c in size],
+            "longest": round(max(size), 3),
+        }
+
+    @staticmethod
+    def part_name(group):
+        name = f"{group['label']}_{hexcolor(group['color'])}"
+        return f"{name}_{group['material']}" if group["material"] else name
+
+    def realize(self):
+        """Cria um objeto do Blender por cor (triangulado, liso com arestas vivas) e devolve os objetos."""
+        reset_scene()
+        objects = []
+        for key in sorted(self.groups):
+            group = self.groups[key]
+            bm = group["bm"]
+            bmesh.ops.triangulate(bm, faces=bm.faces)
+            bmesh.ops.transform(bm, matrix=ROBLOX_TO_BLENDER, verts=bm.verts)
+            bm.normal_update()
+            for f in bm.faces:
+                f.smooth = True
+            for e in bm.edges:
+                if not e.is_manifold or e.calc_face_angle(math.pi) > SHARP_ANGLE:
+                    e.smooth = False
+            name = self.part_name(group)
+            mesh = bpy.data.meshes.new(name)
+            bm.to_mesh(mesh)
+            mesh.materials.append(make_material(name, group["color"], group["material"]))
+            obj = bpy.data.objects.new(name, mesh)
+            bpy.context.scene.collection.objects.link(obj)
+            objects.append(obj)
+        return objects
+
+    def build_files(self, out_dir=OUT, render=True):
+        stats = self.stats()
+        if stats["triangles"] > self.limit:
+            raise SystemExit(f"{self.name}: {stats['triangles']} triângulos (limite {self.limit})")
+        os.makedirs(out_dir, exist_ok=True)
+        self.realize()
+        export_fbx(os.path.join(out_dir, self.name + ".fbx"))
+        if render:
+            render_preview(os.path.join(out_dir, self.name + ".png"), self.view)
+        return stats
+
+
+# ---------------------------------------------------------------------------
+# cena, material, exportação e prévia
+# ---------------------------------------------------------------------------
+
+def reset_scene():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    # 1 unidade do Blender = 1 cm no FBX = 1 stud no Roblox (o importador do Roblox lê centímetros como studs)
+    scene.unit_settings.system = "METRIC"
+    scene.unit_settings.scale_length = 0.01
+
+
+def make_material(name, color, material):
+    mat = bpy.data.materials.new(name)
+    lin = [_srgb_to_linear(c) for c in color]
+    mat.diffuse_color = (*lin, 1.0)
+    try:
+        mat.use_nodes = True
+    except AttributeError:
+        pass
+    nodes = mat.node_tree.nodes if mat.node_tree else None
+    bsdf = nodes.get("Principled BSDF") if nodes else None
+    if bsdf is not None:
+        bsdf.inputs["Base Color"].default_value = (*lin, 1.0)
+        metal = material == "Metal"
+        bsdf.inputs["Metallic"].default_value = 0.55 if metal else 0.0
+        bsdf.inputs["Roughness"].default_value = 0.35 if metal else 0.55
+        if material == "Neon":
+            bsdf.inputs["Emission Color"].default_value = (*lin, 1.0)
+            bsdf.inputs["Emission Strength"].default_value = 2.0
+    return mat
+
+
+def export_fbx(path):
+    bpy.ops.export_scene.fbx(
+        filepath=path,
+        use_selection=False,
+        object_types={"MESH"},
+        apply_unit_scale=True,
+        apply_scale_options="FBX_SCALE_NONE",
+        axis_forward="-Z",
+        axis_up="Y",
+        bake_space_transform=True,
+        mesh_smooth_type="OFF",
+        use_mesh_modifiers=True,
+        add_leaf_bones=False,
+        path_mode="STRIP",
+        embed_textures=False,
+        use_custom_props=False,
+        bake_anim=False,
+    )
+
+
+def _enable_cycles():
+    import addon_utils
+
+    addon_utils.enable("cycles", default_set=True)
+
+
+def render_preview(path, view, size=420):
+    _enable_cycles()
+    scene = bpy.context.scene
+    objs = [o for o in scene.objects if o.type == "MESH"]
+    lo = Vector((math.inf,) * 3)
+    hi = Vector((-math.inf,) * 3)
+    for o in objs:
+        for v in o.data.vertices:
+            lo = Vector(min(a, b) for a, b in zip(lo, v.co))
+            hi = Vector(max(a, b) for a, b in zip(hi, v.co))
+    center = (lo + hi) / 2
+    radius = (hi - lo).length / 2
+
+    direction = (ROBLOX_TO_BLENDER.to_3x3() @ Vector(view)).normalized()
+    cam_data = bpy.data.cameras.new("PreviewCam")
+    cam_data.type = "ORTHO"
+    cam_data.ortho_scale = radius * 2.25
+    cam = bpy.data.objects.new("PreviewCam", cam_data)
+    cam.location = center + direction * (radius * 4 + 2)
+    cam.rotation_euler = (center - cam.location).to_track_quat("-Z", "Y").to_euler()
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+
+    # luz principal do lado da câmera, de cima; luz de preenchimento do outro lado
+    up = Vector((0, 0, 1))
+    side = up.cross(direction).normalized()
+    for name, toward, energy in (("Key", direction + 1.1 * up + 0.6 * side, 4.0),
+                                 ("Fill", direction - 0.9 * side + 0.2 * up, 1.4),
+                                 ("Rim", -direction + 0.8 * up, 1.2)):
+        light = bpy.data.objects.new(name, bpy.data.lights.new(name, "SUN"))
+        light.data.energy = energy
+        light.data.angle = math.radians(10)
+        light.rotation_euler = (-toward.normalized()).to_track_quat("-Z", "Y").to_euler()
+        scene.collection.objects.link(light)
+
+    world = bpy.data.worlds.new("PreviewWorld")
+    scene.world = world
+    try:
+        world.use_nodes = True
+    except AttributeError:
+        pass
+    bg = world.node_tree.nodes.get("Background") if world.node_tree else None
+    if bg is not None:
+        bg.inputs["Color"].default_value = (0.045, 0.05, 0.075, 1.0)
+        bg.inputs["Strength"].default_value = 1.8
+
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 48
+    scene.cycles.use_denoising = False
+    scene.render.resolution_x = size
+    scene.render.resolution_y = size
+    scene.render.film_transparent = False
+    scene.view_settings.view_transform = "Standard"
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+
+
+def run(build, **kw):
+    """Uso no fim de cada script: lowpoly.run(build). build() devolve um Model ou uma lista deles."""
+    models = build()
+    results = []
+    for model in models if isinstance(models, list) else [models]:
+        stats = model.build_files(**kw)
+        print(f"{stats['name']}: {stats['triangles']} triângulos, maior lado {stats['longest']} studs, "
+              f"centro {stats['center']}, peças {len(stats['parts'])}")
+        results.append(stats)
+    return results
