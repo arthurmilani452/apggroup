@@ -496,10 +496,10 @@ Config.Upgrades = {
 -- Cores em {r, g, b} (0-255). Light = luz da zona (transição de 1,5 s na tela do jogador)
 Config.Zones = {
 	{ Name = "Bairro", Biome = "Bairro", Colors = { { 96, 170, 80 }, { 245, 232, 200 }, { 200, 60, 50 } }, Light = { ClockTime = 14.5, Tint = { 248, 244, 255 }, Saturation = 0.25, Bloom = 0.8, Fog = 1 } },
-	{ Name = "Praia", Biome = "Praia", Colors = { { 240, 220, 160 }, { 46, 214, 200 }, { 255, 255, 255 } }, Light = { ClockTime = 13, Tint = { 255, 246, 235 }, Saturation = 0.4, Bloom = 0.8, Fog = 1 } },
+	{ Name = "Praia", Biome = "Praia", Colors = { { 240, 220, 160 }, { 46, 214, 200 }, { 255, 255, 255 } }, Light = { ClockTime = 13, Tint = { 255, 246, 235 }, Saturation = 0.35, Bloom = 0.8, Fog = 1 } },
 	{ Name = "Deserto", Biome = "Deserto", Colors = { { 235, 150, 70 }, { 190, 100, 70 }, { 90, 150, 80 } }, Light = { ClockTime = 12, Tint = { 255, 235, 215 }, Saturation = 0.3, Bloom = 0.8, Fog = 1.6 } },
 	{ Name = "Cidade Neon", Biome = "Cidade Neon", Colors = { { 22, 22, 32 }, { 163, 91, 255 }, { 46, 230, 214 }, { 255, 111, 181 } }, Light = { ClockTime = 18.5, Tint = { 235, 225, 255 }, Saturation = 0.35, Bloom = 1.4, Fog = 1 } },
-	{ Name = "Bairro Nobre", Biome = "Bairro Nobre", Colors = { { 40, 90, 50 }, { 255, 255, 255 }, { 255, 200, 61 } }, Light = { ClockTime = 17, Tint = { 255, 236, 205 }, Saturation = 0.3, Bloom = 0.9, Fog = 1, SunRays = 0.2 } },
+	{ Name = "Bairro Nobre", Biome = "Bairro Nobre", Colors = { { 40, 90, 50 }, { 255, 255, 255 }, { 255, 200, 61 } }, Light = { ClockTime = 16.3, Tint = { 255, 236, 205 }, Saturation = 0.3, Bloom = 0.9, Fog = 1, SunRays = 0.2 } },
 	{ Name = "Centro Financeiro", Biome = "Centro Financeiro", Colors = { { 120, 130, 150 }, { 60, 70, 90 } }, Light = { ClockTime = 14, Tint = { 248, 244, 255 }, Saturation = 0.2, Bloom = 0.8, Fog = 1 } },
 	{ Name = "Montanha Nevada", Biome = "Montanha Nevada", Colors = { { 240, 245, 255 }, { 140, 170, 210 } }, Light = { ClockTime = 12, Tint = { 235, 245, 255 }, Saturation = 0.1, Bloom = 0.8, Fog = 1.4 } },
 	{ Name = "Vulcao", Biome = "Vulcao", Colors = { { 50, 30, 30 }, { 255, 90, 30 } }, Light = { ClockTime = 19, Tint = { 255, 225, 210 }, Saturation = 0.35, Bloom = 1.2, Fog = 1.4 } },
@@ -528,7 +528,9 @@ Config.Lighting = {
 -- ALTURAS: todas as alturas daqui são da SUPERFÍCIE que aparece no jogo. Medido num servidor do Roblox: o terreno
 -- sólido aparece SurfaceLift studs acima do topo do bloco pedido no FillBlock (bloco até 0 => chão em 2,0); a água
 -- não sobe; o FillCylinder arredonda a altura para o voxel inteiro. O plano desconta o SurfaceLift dos sólidos.
--- O topo do chão fica 0,1 abaixo do piso das peças (FLOOR = 0,05 no gerador): nada de faces coincidindo.
+-- No gerador, os props em pé no chão começam 0,1 ABAIXO do topo do chão (FLOOR = -0,15: enterrados, nada flutua) e
+-- as camadas finas por cima dele (campinho, toalha, entrada de garagem) começam 0,1 acima (OVERLAY = 0,05): nada de
+-- faces coincidindo com o terreno.
 -- Também medido: Rock, Basalt, Slate, CrackedLava e Ice têm superfície ondulada (até ±1,2 stud) e Concrete,
 -- Cobblestone, Pavement, Brick e WoodPlanks arredondam a altura para 2 studs; por isso o chão e os pisos usam só
 -- materiais lisos, e os ondulados ficam nas manchas longe da pista e nos morros.

@@ -18,9 +18,12 @@ node avenida/tools/preview/render.mjs /tmp/m.json avenida/tools/preview/out/depo
 python3 avenida/tools/preview/sheet.py avenida/tools/preview/out/depois avenida/art/preview_depois.jpg
 ```
 
-`render.mjs` grava 12 imagens de 1280 × 720: `spawn`, `praca`, `bases`, `base_perto`, `zona1`, `zona2`, `praia`
-(da areia olhando o mar), `zona3` … `zona5`, `obras` e `aereo`. Quase todas na altura do jogador (5 a 11 studs),
-menos `aereo`. Para outras câmeras, passe os nomes no fim: `loja_<Id>` (a fachada de cada estabelecimento de
+`render.mjs` grava 17 imagens de 1280 × 720: `spawn` (do terreno 1, o Barraco sem cerca), `praca`, `bases`,
+`base_perto`, `zona1`, `calcada` (a calçada da zona 1), `zona2`, `praia` (de cima da água, olhando a areia e a
+roda-gigante), `zona3`, `deserto` (o posto com a cobertura e a placa alta), `zona4`, `neon_rua` (a rua de neon), `zona5`,
+`nobre` (as mansões e o obelisco), `obras`, `aereo` e `marcos` (os marcos das zonas em fila, de meia altura). Quase
+todas na altura do jogador (5 a 11 studs), menos `aereo` e `marcos`. A folha de contato da Task 25 junta essas 17 e
+`topo_oeste`. Qualquer outro ponto de vista: `cam:x,y,z:alvoX,alvoY,alvoZ[:zona]` (a zona escolhe a luz). Para outras câmeras, passe os nomes no fim: `loja_<Id>` (a fachada de cada estabelecimento de
 perto), `topo_<Id>` (a fachada vista de um pouco mais alto, com o que tem no telhado) e `topo_oeste` (a praça e
 as bases vistas de cima, para conferir o chão de terreno), por exemplo
 `node avenida/tools/preview/render.mjs /tmp/m.json /tmp/lojas loja_Pastelaria topo_Joalheria`.
@@ -66,7 +69,8 @@ Câmeras das bases (só pelo nome): `casa1` … `casa4` (o terreno N com a casa 
   grama animada. A conferência no motor de verdade é `avenida/tools/smoke/terrain_check.py`.
 - `index.html` + `main.js`: a cena (InstancedMesh por forma e material, céu em degradê com nuvens, sol com
   sombra, hemisfério com o `OutdoorAmbient`/`Ambient`, névoa pela `Atmosphere`, bloom só no Neon e o
-  `ColorCorrection` pelo CSS do canvas) e as câmeras (`views()`).
+  `ColorCorrection` pelo CSS do canvas) e as câmeras (`views()`). O bloom só pega o neon claro (limiar de luminância
+  0,15): o neon escuro das janelas acesas da Cidade Neon não brilha, como no Roblox com o `Threshold` 1,6.
 - `render.mjs`: sobe um servidor http local (o Chromium não carrega módulos de `file://`), abre a página
   no Chromium do Playwright (WebGL por software) e tira os screenshots.
 - `sheet.py`: junta as imagens numa folha de contato JPEG.

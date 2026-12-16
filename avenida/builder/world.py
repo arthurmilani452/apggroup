@@ -4,17 +4,19 @@ e o horizonte (skyline.py). Os props que se repetem estão em decor.py.
 
 O chão (grama, areia, mar, lagos) é terreno do Roblox, montado pelo servidor quando liga (TerrainBuilder e
 Shared/TerrainPlan, Task 21); aqui ficam só as peças que precisam ser lisas e retas (pista, calçadas, praça, caminhos).
-Alturas (topo): terreno -0,05 (TERRAIN["Top"]), água -0,8, props das zonas a partir de 0,05 (FLOOR), praça 0,10 a 0,30
+Alturas (topo): terreno -0,05 (TERRAIN["Top"]), água -0,8, props das zonas a partir de -0,15 (FLOOR: o pé fica 0,1
+enterrado no terreno, nada flutua), camadas finas por cima do chão a partir de 0,05 (OVERLAY), praça 0,10 a 0,30
 (anéis), pisos das bases 0,20, pista 0,12, calçada 0,30. Peças encostadas ficam afastadas 0,05 stud ou com as faces viradas para lados opostos (ver check_overlaps
 em common.py). Decoração não colide, a não ser postes, prédios, pilares e troncos grossos (decor.py).
 """
 import math
 
 import decor
+import props
 import shops
 import skyline
 from common import MAP, RNG, SHOPS, TERRAIN, ZONE_COLORS, box, ghost, part, wall
-from decor import B, C, D, FLOOR, SIDEWALK, Wg, frame, sign
+from decor import B, C, D, FLOOR, OVERLAY, SIDEWALK, Wg, frame, sign
 from rbxlx import CF, Inst, Int
 
 TOP = 0.10  # topo da praça (borda) e dos terrenos
@@ -113,36 +115,82 @@ class Keepout:
 
 # ------------------------------------------------------------------ casas e prédios das zonas
 
-def house(m, cx, cz, side, w, d, h, wall_c, roof_c, trim=(250, 248, 240), chimney=True):
-    """Casinha de frente para a pista: telhado de duas águas (cunhas), chaminé, porta, janelas com moldura e degrau."""
+HOUSE_WALLS = [(245, 232, 200), (250, 240, 215), (250, 226, 165), (192, 228, 205), (188, 216, 240), (250, 208, 180), (226, 212, 240)]
+HOUSE_ROOFS = [(200, 60, 50), (200, 60, 50), (210, 95, 55), (60, 86, 140), (72, 128, 82), (128, 86, 62)]
+DOORS = [(110, 70, 45), (60, 110, 150), (60, 120, 80), (200, 60, 50), (250, 250, 245)]
+
+
+def house(m, cx, cz, side, w, d, h, wall_c, roof_c, trim=(250, 248, 240), chimney=True, porch=False, fence=None, flowers=False):
+    """Casinha de frente para a pista: telhado de duas águas (cunhas), chaminé, porta, janelas com moldura e degrau.
+    porch: alpendre (laje e duas colunas) em cima da porta; fence: "white" (cerca branca de ripas com portãozinho) ou
+    "hedge" (cerca viva baixa) a 6 studs da frente; flowers: floreira embaixo das janelas."""
     f = -side  # a frente olha para a pista
     zf = cz + f * d / 2
     D(m, "HouseBody", cx, FLOOR + h / 2, cz, w, h, d, wall_c, solid=True)
+    D(m, "HouseBase", cx, FLOOR + 0.3, cz, w + 0.3, 0.7, d + 0.3, (190, 182, 170), "Concrete", shadow=False)
     rh = min(w, d) * 0.34
     front_ry = 0 if f < 0 else 180
     for k, ry in ((1, front_ry), (-1, front_ry + 180)):  # água da frente e água de trás
         Wg(m, "Roof", cx, FLOOR + h + rh / 2, cz + k * f * (d + 2) / 4, w + 2, rh, (d + 2) / 2, roof_c, ry=ry, shadow=True)
     if chimney:
         D(m, "Chimney", cx + w / 4, FLOOR + h + rh * 0.55 + 0.9, cz - f * d / 4, 1.6, rh * 0.9 + 1.8, 1.6, (160, 92, 72), "Brick", shadow=True)
-    D(m, "DoorFrame", cx, FLOOR + 2.8, zf + f * 0.1, 3.8, 5.6, 0.2, trim)
-    D(m, "Door", cx, FLOOR + 2.55, zf + f * 0.3, 3.0, 5.0, 0.2, RNG.choice([(110, 70, 45), (60, 110, 150), (60, 120, 80)]), "Wood")
+    D(m, "DoorFrame", cx, FLOOR + 2.95, zf + f * 0.1, 3.8, 5.6, 0.2, trim)
+    D(m, "Door", cx, FLOOR + 2.7, zf + f * 0.3, 3.0, 5.0, 0.2, RNG.choice(DOORS), "Wood")
+    wy = FLOOR + 0.15 + h * 0.56
     for k in (-1, 1):
         x = cx + k * w / 3.2
-        D(m, "WindowFrame", x, FLOOR + h * 0.58, zf + f * 0.1, 3.4, 3.4, 0.2, trim)
-        D(m, "Window", x, FLOOR + h * 0.58, zf + f * 0.3, 2.6, 2.6, 0.2, (175, 215, 235), exact=True)
-    D(m, "Step", cx, FLOOR + 0.2, zf + f * 1.2, 5, 0.4, 1.9, (200, 195, 185), "Concrete")
+        D(m, "WindowFrame", x, wy, zf + f * 0.1, 3.4, 3.4, 0.2, trim)
+        D(m, "Window", x, wy, zf + f * 0.3, 2.6, 2.6, 0.2, (175, 215, 235), exact=True)
+        if flowers:
+            D(m, "WindowBox", x, wy - 1.95, zf + f * 0.55, 3.0, 0.6, 0.7, (150, 100, 65), "WoodPlanks")
+            for j in (-1, 1):
+                B(m, "Flower", x + j * 0.7, wy - 1.45, zf + f * 0.6, 0.7, RNG.choice(decor.FLOWERS))
+    D(m, "Step", cx, FLOOR + 0.25, zf + f * 1.2, 5, 0.5, 1.9, (200, 195, 185), "Concrete")
+    if porch:
+        D(m, "PorchRoof", cx, FLOOR + 6.05, zf + f * 2.0, 5.2, 0.35, 3.5, roof_c, shadow=True)
+        for k in (-1, 1):
+            D(m, "PorchPost", cx + k * 2.25, FLOOR + 2.95, zf + f * 3.2, 0.35, 5.9, 0.35, trim)
+    if fence:
+        zy = zf + f * 6
+        half = w / 2 + 2
+        for k in (-1, 1):
+            u0, u1 = 1.7, half  # do portão até a ponta
+            fx = cx + k * (u0 + u1) / 2
+            if fence == "hedge":
+                D(m, "Hedge", fx, FLOOR + 0.9, zy, u1 - u0, 1.8, 1.2, (50, 125, 60), "LeafyGrass", shadow=False)
+            else:
+                D(m, "FenceRail", fx, FLOOR + 1.45, zy, u1 - u0, 0.3, 0.25, trim, "WoodPlanks", shadow=False)
+                D(m, "FenceBoard", fx, FLOOR + 0.75, zy, u1 - u0 - 0.1, 0.9, 0.2, trim, "WoodPlanks", shadow=False)
+                D(m, "FencePost", cx + k * u0, FLOOR + 1.0, zy, 0.45, 2.0, 0.45, trim, "WoodPlanks")
+                D(m, "FencePost", cx + k * (u1 - 0.15), FLOOR + 0.95, zy, 0.4, 1.9, 0.4, trim, "WoodPlanks")
 
 
 def mansion(m, cx, cz, side, pal):
-    """Mansão do Bairro Nobre: dois andares, pórtico com 4 colunas, frontão em cunhas, escada e janelas."""
+    """Mansão do Bairro Nobre: corpo de dois andares com rodapé, faixa dourada entre os andares, cornija e telhado de
+    duas águas de ardósia, duas chaminés, alas baixas dos lados, pórtico com 4 colunas e frontão, e porta e janelas com
+    moldura dourada."""
     f = -side
     w, d, h = 30, 20, 13
     zf = cz + f * d / 2
     white, gold = pal[1], pal[2]
+    slate = (64, 74, 100)
     D(m, "Mansion", cx, FLOOR + h / 2, cz, w, h, d, white, solid=True)
-    D(m, "MansionRoof", cx, FLOOR + h + 0.6, cz, w + 2, 1.2, d + 2, (70, 80, 95), "Slate", shadow=True)
-    D(m, "MansionTop", cx, FLOOR + h + 1.2 + 2, cz, w - 10, 4, d - 6, white, shadow=True)
-    D(m, "MansionTopRoof", cx, FLOOR + h + 5.2 + 0.4, cz, w - 8, 0.8, d - 4, (70, 80, 95), "Slate", shadow=True)
+    D(m, "MansionPlinth", cx, FLOOR + 0.4, cz, w + 0.4, 1.0, d + 0.3, (205, 200, 190), "Marble", shadow=False)
+    D(m, "MansionBand", cx, FLOOR + 6.6, cz, w + 0.3, 0.5, d + 0.3, gold, "Metal", exact=True, shadow=True)
+    D(m, "MansionCornice", cx, FLOOR + h + 0.4, cz, w + 1.2, 0.8, d + 1.2, (245, 243, 238), "Marble", shadow=True)
+    rtop = FLOOR + h + 0.8
+    front_ry = 0 if f < 0 else 180
+    for k, ry in ((1, front_ry), (-1, front_ry + 180)):
+        Wg(m, "MansionRoof", cx, rtop + 3.0, cz + k * f * (d + 1) / 4, w + 1, 6.0, (d + 1) / 2, slate, "Slate", ry=ry, shadow=True)
+    for k in (-1, 1):
+        D(m, "MansionChimney", cx + k * w / 3, rtop + 4.0, cz - f * 2.5, 1.8, 6.0, 1.8, (235, 230, 222), "Brick", shadow=True)
+    # alas baixas dos lados (um pouco para trás da frente)
+    for k in (-1, 1):
+        wx = cx + k * (w / 2 + 4.45)
+        D(m, "MansionWing", wx, FLOOR + 4.45, cz - f * 2, 9, 9, 14, white, solid=True)
+        D(m, "MansionWingTop", wx, FLOOR + 9.25, cz - f * 2, 9.6, 0.6, 14.6, gold, "Metal", exact=True, shadow=True)
+        D(m, "WindowFrame", wx, FLOOR + 4.6, cz + f * 5.1, 3.4, 4.2, 0.2, gold, "Metal", exact=True)
+        D(m, "Window", wx, FLOOR + 4.6, cz + f * 5.3, 2.6, 3.4, 0.2, (175, 215, 235), exact=True)
     # pórtico: laje e frontão triangular apoiados em 4 colunas
     pz = zf + f * 3.5
     D(m, "PorchFloor", cx, FLOOR + 0.35, pz, 16, 0.7, 7, (235, 232, 225), "Marble")
@@ -152,37 +200,67 @@ def mansion(m, cx, cz, side, pal):
     D(m, "PorchRoof", cx, FLOOR + 9.5 + 0.4, pz, 16.6, 0.8, 7.4, gold, "Metal", shadow=True)
     for k in (-1, 1):  # cunhas de lado (o triângulo olha para a frente), cada uma descendo para fora
         Wg(m, "Pediment", cx + k * 4.15, FLOOR + 10.35 + 1.6, pz, 7.2, 3.2, 8.3, white, ry=90 if k < 0 else -90, shadow=True)
-    D(m, "Door", cx, FLOOR + 0.7 + 3, zf + f * 0.15, 4, 6, 0.3, (90, 60, 40), "Wood")
+    D(m, "DoorFrame", cx, FLOOR + 0.72 + 3.2, zf + f * 0.1, 5.0, 6.4, 0.2, gold, "Metal", exact=True)
+    D(m, "Door", cx, FLOOR + 0.7 + 3, zf + f * 0.3, 4, 6, 0.3, (90, 60, 40), "Wood")
     for k in (-1, 1):
         for fl in range(2):
-            x = cx + k * (8 + fl * 0 + 3.5)
-            D(m, "WindowFrame", x, FLOOR + 3.6 + fl * 5.6, zf + f * 0.1, 3.4, 4.2, 0.2, gold, "Metal")
+            x = cx + k * 11.5
+            D(m, "WindowFrame", x, FLOOR + 3.6 + fl * 5.6, zf + f * 0.1, 3.4, 4.2, 0.2, gold, "Metal", exact=True)
             D(m, "Window", x, FLOOR + 3.6 + fl * 5.6, zf + f * 0.3, 2.6, 3.4, 0.2, (175, 215, 235), exact=True)
 
 
-def neon_tower(m, cx, cz, side, w, d, h, neon):
-    """Prédio da Cidade Neon: faixas de janela em neon na frente, faixa vertical na quina, letreiro e antena no topo."""
+WINDOW_LIT = [(54, 46, 100), (36, 80, 98), (92, 66, 50), (72, 42, 88), (42, 64, 108)]  # janelas acesas (neon fraco)
+BLADES = [("HOTEL", "NEON_HOTEL"), ("CINEMA", "NEON_CINEMA"), ("PIZZARIA", "NEON_PIZZA"), ("FLIPERAMA", "NEON_ARCADE"),
+          ("KARAOKÊ", "NEON_KARAOKE"), ("LANCHES", "NEON_SNACKS")]
+
+
+def neon_tower(m, cx, cz, side, w, d, h, neon, blade=None):
+    """Prédio da Cidade Neon: na frente, um painel de janelas acesas (neon fraco) com lajes e montantes escuros por
+    cima (a grade de janelas), faixa de neon no alto, faixa vertical na quina, letreiro e antena no topo e, com
+    blade=(texto, chave), um letreiro de bandeira saindo da fachada (texto dos dois lados)."""
     f = -side
     zf = cz + f * d / 2
-    D(m, "Tower", cx, FLOOR + h / 2, cz, w, h, d, (34, 34, 50), "Concrete", solid=True)
+    body = (34, 34, 50)
+    D(m, "Tower", cx, FLOOR + h / 2, cz, w, h, d, body, "Concrete", solid=True)
     c1, c2 = RNG.sample(neon, 2)
-    rows = int((h - 8) // 6)
-    for k in range(rows):
-        D(m, "WindowBand", cx, FLOOR + 6 + k * 6, zf + f * 0.15, w - 3, 1.2 if k % 2 else 0.8, 0.3, c1 if k % 3 else c2, "Neon", exact=True, shadow=False)
+    bot, top = 4.0, h - 3.0
+    D(m, "TowerWindows", cx, FLOOR + (bot + top) / 2, zf + f * 0.15, w - 2.4, top - bot, 0.2, RNG.choice(WINDOW_LIT), "Neon",
+      exact=True, shadow=False)
+    floors = max(2, int((top - bot) // 5))
+    for k in range(floors + 1):
+        y = FLOOR + bot + k * (top - bot) / floors
+        if k == floors:
+            D(m, "TowerNeonBand", cx, y, zf + f * 0.45, w - 1.6, 1.4, 0.3, c1, "Neon", exact=True, shadow=False)
+        else:
+            D(m, "TowerSlab", cx, y, zf + f * 0.45, w - 1.6, 1.4, 0.3, (46, 46, 64), "Concrete", shadow=False)
+    cols = max(2, int(w // 6))
+    for k in range(1, cols):
+        x = cx - (w - 2.4) / 2 + k * (w - 2.4) / cols
+        D(m, "TowerMullion", x, FLOOR + (bot + top) / 2, zf + f * 0.435, 0.7, top - bot, 0.23, (46, 46, 64), "Concrete", shadow=False)
     D(m, "CornerNeon", cx + (w / 2 + 0.15) * RNG.choice((-1, 1)), FLOOR + h / 2, zf - f * 1.2, 0.3, h - 4, 0.6, c2, "Neon", exact=True, shadow=False)
     D(m, "RoofBox", cx - w / 4, FLOOR + h + 1.2, cz, 5, 2.4, 5, (50, 50, 66), "Metal")
     D(m, "RoofSign", cx + w / 5, FLOOR + h + 2.05, zf - f * 2.5, w * 0.45, 4, 0.6, c1, "Neon", exact=True)
     C(m, "Antenna", cx - w / 4, FLOOR + h + 2.4 + 4, cz, 8, 0.35, (160, 160, 170), "Metal", shadow=False)
     B(m, "AntennaLight", cx - w / 4, FLOOR + h + 10.6, cz, 0.8, (255, 60, 80), "Neon", exact=True)
+    if blade:
+        text, key = blade
+        k = RNG.choice((-1, 1))
+        bx = cx + k * (w / 2 - 2.4)
+        by = FLOOR + min(h - 6, RNG.uniform(10, 16))
+        bz = zf + f * (0.6 + 3.0)  # sai da fachada (por cima das lajes) na direção da pista
+        sign(m, "BladeSign", bx, by, bz, 6.0, 2.6, 0.5, (24, 22, 36), text, c2, ry=90, key=key, back=True, shadow=True)
+        for dy in (-1.45, 1.45):
+            D(m, "BladeNeon", bx, by + dy, bz, 0.6, 0.3, 6.2, c2, "Neon", exact=True, shadow=False)
 
 
 # ------------------------------------------------------------------ obras (zonas 6 a 8)
 
-def cone(m, x, z):
-    D(m, "ConeBase", x, FLOOR + 0.15, z, 2, 0.3, 2, (40, 40, 44))
-    D(m, "Cone", x, FLOOR + 0.3 + 0.9, z, 1.2, 1.8, 1.2, (255, 120, 30))
-    D(m, "ConeStripe", x, FLOOR + 0.3 + 0.95, z, 1.3, 0.4, 1.3, (255, 255, 255), exact=True)
-    D(m, "ConeTip", x, FLOOR + 0.3 + 2.2, z, 0.7, 0.8, 0.7, (255, 120, 30))
+def cone(m, x, z, y0=FLOOR):
+    """Cone de obra com o pé em y0 (no chão de terreno, FLOOR; em cima da pista, ROAD)."""
+    D(m, "ConeBase", x, y0 + 0.15, z, 2, 0.3, 2, (40, 40, 44))
+    D(m, "Cone", x, y0 + 0.3 + 0.9, z, 1.2, 1.8, 1.2, (255, 120, 30))
+    D(m, "ConeStripe", x, y0 + 0.3 + 0.95, z, 1.3, 0.4, 1.3, (255, 255, 255), exact=True)
+    D(m, "ConeTip", x, y0 + 0.3 + 2.2, z, 0.7, 0.8, 0.7, (255, 120, 30))
 
 
 def barrier_board(m, x, z, y0=FLOOR):
@@ -272,19 +350,35 @@ def construction(m, pl, zone, x0, pal):
 
 # ------------------------------------------------------------------ biomas
 
+def pick(pl, xs, zs, w, d, margin=1.5):
+    """O primeiro lugar livre (w x d) entre os candidatos (x em xs, z em zs), já reservado; ou None."""
+    for x in xs:
+        for z in zs:
+            if pl.free(x, z, w, d, margin):
+                pl.reserve(x, z, w, d)
+                return x, z
+    return None
+
+
 def biome_bairro(m, pl, x0):
     pal = ZONE_COLORS[1]
-    walls = [pal[1], (250, 240, 215), (240, 225, 200), (255, 245, 230)]
-    roofs = [pal[2], (185, 70, 55), (210, 85, 60)]
+    # marco: torre do relógio numa pracinha perto da entrada (aparece da praça), com bancos e canteiros
+    s = pick(pl, [x0 + 30 + 4 * k for k in range(8)], [-44, -48, -52], 22, 18, 2.0)
+    if s:
+        x, z = s
+        props.clock_tower(m, x, z, 0)
+        for k in (-1, 1):
+            decor.bench(m, x + k * 8.2, z + 4.5, 90 * k)
+            decor.flowerbed(m, x + k * 8.2, z - 4.5, 3.2, 6.5, colors=[(255, 90, 80), (255, 200, 61), (255, 255, 255)])
     # marcos: campinho de futebol, árvore grande com casa na árvore e parquinho
     s = pl.spot(x0, 44, 28, 34, 70, -1, 2.0)
     if s:
         x, z = s
-        D(m, "Pitch", x, FLOOR + 0.04, z, 40, 0.08, 24, (90, 175, 80), "Grass", shadow=False)
+        D(m, "Pitch", x, OVERLAY + 0.04, z, 40, 0.08, 24, (90, 175, 80), "Grass", shadow=False)
         for dz in (-11.6, 11.6):
-            D(m, "PitchLine", x, FLOOR + 0.1, z + dz, 40, 0.04, 0.4, (250, 250, 250), exact=True, shadow=False)
+            D(m, "PitchLine", x, OVERLAY + 0.1, z + dz, 40, 0.04, 0.4, (250, 250, 250), exact=True, shadow=False)
         for dx in (-19.6, 0, 19.6):
-            D(m, "PitchLine", x + dx, FLOOR + 0.1, z, 0.4, 0.04, 22.8, (250, 250, 250), exact=True, shadow=False)
+            D(m, "PitchLine", x + dx, OVERLAY + 0.1, z, 0.4, 0.04, 22.8, (250, 250, 250), exact=True, shadow=False)
         for k in (-1, 1):
             for dz in (-3, 3):
                 D(m, "GoalPost", x + k * 20.6, FLOOR + 1.6, z + dz, 0.4, 3.2, 0.4, (250, 250, 250), exact=True, solid=True)
@@ -310,18 +404,39 @@ def biome_bairro(m, pl, x0):
             D(m, "SwingBar", x + dx, FLOOR + 5.35, z, 0.35, 0.3, 5.6, (255, 90, 80), "Metal", exact=True)
             D(m, "SwingSeat", x + dx, FLOOR + 1.3, z, 1.4, 0.2, 0.7, (255, 200, 61), exact=True)
             D(m, "SwingRope", x + dx, FLOOR + 3.3, z, 0.12, 3.9, 0.12, (60, 60, 60))
+    # casas em fileiras viradas para a pista (frente a |z| 40, 80, 120 e 160), cada uma com quintal: cerca branca ou
+    # cerca viva, alpendre ou floreira nas janelas; algumas com o carro parado do lado
     for side in (-1, 1):
-        for _ in range(10):
-            w, d, h = RNG.uniform(12, 16), RNG.uniform(11, 15), RNG.uniform(6, 8)
-            s = pl.spot(x0, w + 4, d + 6, 30, 235, side, 2.0)
-            if s:
-                house(m, s[0], s[1], side, w, d, h, RNG.choice(walls), RNG.choice(roofs))
-                fx = s[0] + RNG.choice((-1, 1)) * (w / 2 + 1.6)
-                decor.mailbox(m, fx, s[1] - side * (d / 2 + 2), 0 if side < 0 else 180)
+        built = 0
+        for row, limit in ((40, 5), (80, 4), (120, 2), (160, 1)):
+            x = x0 + 8 + RNG.uniform(0, 8)
+            n = 0
+            while x < x0 + ZL - 22 and n < limit and built < 10:
+                w, d, h = RNG.uniform(12, 15.5), RNG.uniform(11, 14), RNG.uniform(6.4, 8.2)
+                garage = RNG.random() < 0.3
+                span = w + 6 + (11 if garage else 0)
+                cx, cz = x + span / 2, side * (row - 7 + (d + 8) / 2)
+                if not pl.free(cx, cz, span, d + 8, 1.0):
+                    x += 6
+                    continue
+                pl.reserve(cx, cz, span, d + 8)
+                hx = x + 3 + w / 2
+                hz = side * (row + d / 2)
+                fence = None if garage else RNG.choice(("white", "white", "hedge", None))
+                wall_c = pal[1] if RNG.random() < 0.35 else RNG.choice(HOUSE_WALLS)
+                roof_c = pal[2] if RNG.random() < 0.4 else RNG.choice(HOUSE_ROOFS)
+                house(m, hx, hz, side, w, d, h, wall_c, roof_c, porch=RNG.random() < 0.45, fence=fence, flowers=RNG.random() < 0.4)
+                if fence or garage:
+                    decor.mailbox(m, hx + 2.8, side * (row - 7.2), 0 if side < 0 else 180)
+                if garage:
+                    props.car(m, x + 3 + w + 6.5, side * (row + 3), 180 if side > 0 else 0)
+                x += span + RNG.uniform(1, 6)
+                n += 1
+                built += 1
         for _ in range(14):
             s = pl.spot(x0, 8, 8, 28, 245, side, 1.0)
             if s:
-                decor.tree(m, *s, FLOOR, RNG.uniform(0.9, 1.4), RNG.choice(("round", "round", "block")))
+                decor.tree(m, *s, FLOOR, RNG.uniform(0.8, 1.6), RNG.choice(("round", "round", "block")))
         for _ in range(8):
             s = pl.spot(x0, 3, 3, 26, 200, side, 0.5)
             if s:
@@ -331,30 +446,71 @@ def biome_bairro(m, pl, x0):
             if s:
                 decor.flowers(m, *s, FLOOR, 3)
         for _ in range(2):
-            s = pl.spot(x0, 8, 3, 26, 60, side, 1.0)
+            s = pl.spot(x0, 9, 4, 26, 90, side, 1.0)
             if s:
-                decor.flowerbed(m, s[0], s[1], 7, 2.6)
+                decor.flowerbed(m, s[0], s[1], 8, 3.0)
 
 
 def biome_praia(m, pl, x0):
     pal = ZONE_COLORS[2]
     shore = TERRAIN["Shore"]  # o mar (terreno com água de verdade) começa aqui
     water = TERRAIN["WaterTop"]
+    huts = [pal[1], (255, 170, 200), (255, 222, 120), pal[2]]
+    # marco: roda-gigante na areia do lado sem loja, girada 60 graus: de longe (da praça e da avenida) aparece quase de
+    # frente, e de perto, da pista, de lado
+    s = pick(pl, [x0 + 60 + 8 * k for k in range(10)], [56, 58], 32, 42, 2.0)
+    if s:
+        props.ferris_wheel(m, s[0], s[1], 60)
     for side in (-1, 1):
+        # passarela de madeira da calçada até o píer, e o píer com o barco (antes de reservar o mar)
+        z0, z1 = side * 24.2, side * (shore - 4)
+        px = None
+        for _ in range(60):
+            cand = RNG.uniform(x0 + 30, x0 + ZL - 30)
+            if pl.free(cand, (z0 + z1) / 2, 7, abs(z1 - z0), 0.5):
+                px = cand
+                break
         pl.reserve(x0 + ZL / 2, side * (shore + EDGE) / 2, ZL, EDGE - shore)
+        if px is not None:
+            pl.reserve(px, (z0 + z1) / 2, 7, abs(z1 - z0))
+            D(m, "Boardwalk", px, 0.2, (z0 + z1) / 2, 4.6, 0.8, abs(z1 - z0), (175, 130, 85), "WoodPlanks", solid=True, shadow=False)
+            for k in (-1, 1):
+                D(m, "BoardwalkRail", px + k * 2.45, 1.6, (z0 + z1) / 2, 0.3, 0.3, abs(z1 - z0) - 6, (240, 240, 235), "Wood", shadow=False)
+                for t in (0.06, 0.5, 0.94):
+                    D(m, "BoardwalkPost", px + k * 2.45, 0.9, z0 + (z1 - z0) * t, 0.4, 1.6, 0.4, (240, 240, 235), "Wood")
+            pz0, pz1 = side * (shore - 4), side * (shore + 40)
+            D(m, "Pier", px, FLOOR + 1.3, (pz0 + pz1) / 2, 5, 0.4, abs(pz1 - pz0), (170, 125, 80), "WoodPlanks", shadow=True)
+            post0, post1 = -8.5, FLOOR + 1.1  # estacas do fundo do mar até embaixo do píer
+            for k in range(4):
+                C(m, "PierPost", px + 2.8 * (1 if k % 2 else -1), (post0 + post1) / 2, pz0 + side * (6 + k * 10), post1 - post0, 0.8, (120, 90, 60), "Wood")
+            # barco boiando: o casco afunda 0,45 na água
+            bz = (pz0 + pz1) / 2 + side * 6
+            by = water + 0.35 - 0.8  # fundo do casco
+            D(m, "BoatHull", px + 7, by + 0.8, bz, 4, 1.6, 11, (240, 240, 245), shadow=True)
+            D(m, "BoatStripe", px + 9.05, by + 1.0, bz, 0.1, 0.5, 11.1, (200, 60, 50), exact=True)
+            D(m, "BoatMast", px + 7, by + 4.85, bz, 0.4, 7, 0.4, (150, 110, 70), "Wood")
+            Wg(m, "BoatSail", px + 7.3, by + 5.05, bz + side * 2, 0.2, 6, 4, (255, 255, 255), ry=180 if side > 0 else 0, exact=True)
+        # mais barcos no mar (a vela ou a motor)
+        for k in range(2):
+            props.boat(m, RNG.uniform(x0 + 20, x0 + ZL - 20), side * RNG.uniform(shore + 50, shore + 130), RNG.uniform(0, 360), water,
+                       sail=k == 0)
         for _ in range(7):
             s = pl.spot(x0, 9, 9, 28, shore - 6, side, 1.0)
             if s:
-                decor.palm(m, *s, FLOOR, RNG.uniform(0.95, 1.25))
+                decor.palm(m, *s, FLOOR, RNG.uniform(0.95, 1.3))
         for _ in range(5):
             s = pl.spot(x0, 8, 8, 28, shore - 4, side, 0.8)
             if s:
                 x, z = s
                 c1 = RNG.choice([(255, 111, 181), (255, 200, 61), pal[1], (255, 90, 80)])
-                C(m, "UmbrellaPole", x, FLOOR + 3.2, z, 6.4, 0.4, (240, 240, 240), shadow=False)
+                C(m, "UmbrellaPole", x, FLOOR + 3.3, z, 6.6, 0.4, (240, 240, 240), shadow=False)
                 C(m, "Umbrella", x, FLOOR + 6.6, z, 0.6, 8, c1, exact=True, shadow=True)
                 C(m, "UmbrellaTop", x, FLOOR + 7.05, z, 0.3, 4, (255, 255, 255), exact=True)
-                D(m, "Towel", x + 3, FLOOR + 0.06, z, 2.2, 0.12, 4.4, RNG.choice([(255, 111, 181), (255, 255, 255), (255, 200, 61), (60, 190, 230)]), "Fabric")
+                towel = RNG.choice([(255, 111, 181), (255, 255, 255), (255, 200, 61), (60, 190, 230)])
+                if RNG.random() < 0.6:
+                    props.beach_chair(m, x + 2.6, z, 0 if side > 0 else 180, towel)
+                else:
+                    D(m, "Towel", x + 3, OVERLAY + 0.06, z, 2.2, 0.12, 4.4, towel, "Fabric")
         # marco: torre de salva-vidas (uma de cada lado), virada para o mar
         s = pl.spot(x0, 8, 8, 46, shore - 6, side, 2.0)
         if s:
@@ -368,23 +524,26 @@ def biome_praia(m, pl, x0):
             D(m, "TowerLadder", x, FLOOR + 3.1, z - side * 3.0, 1.6, 6.2, 0.3, (200, 170, 120), "WoodPlanks")
             C(m, "FlagPole", x + 2.5, FLOOR + 6.4 + 3.5, z + 2.5, 7, 0.25, (230, 230, 230), shadow=False)
             D(m, "Flag", x + 2.5, FLOOR + 12.6, z + 3.5, 0.1, 1.2, 1.8, (255, 200, 61), exact=True)
+        # quiosques de praia: paredes coloridas, telhado de palha em duas águas, toldo e pranchas fincadas na areia
         for _ in range(2):
-            s = pl.spot(x0, 12, 12, 34, shore - 6, side, 1.5)
+            s = pl.spot(x0, 14, 13, 34, shore - 6, side, 1.5)
             if s:
                 x, z = s
                 zf = z - side * 5
-                D(m, "HutBody", x, FLOOR + 3, z, 10, 6, 10, pal[2], solid=True)
-                D(m, "HutRoof", x, FLOOR + 6.7, z, 12.5, 1.4, 12.5, (205, 170, 105), "Fabric", shadow=True)
-                D(m, "HutRoofTop", x, FLOOR + 8.0, z, 7, 1.2, 7, (215, 180, 115), "Fabric", shadow=True)
+                D(m, "HutBody", x, FLOOR + 3, z, 10, 6, 10, RNG.choice(huts), solid=True)
+                for k, ry in ((-1, 0), (1, 180)):
+                    Wg(m, "HutRoof", x, FLOOR + 6 + 1.6, z + k * 3.25, 12.6, 3.2, 6.5, (210, 175, 110), "Fabric", ry=ry, shadow=True)
                 D(m, "HutDoor", x, FLOOR + 0.1 + 2.2, zf - side * 0.15, 3, 4.4, 0.3, pal[1], exact=True)
                 decor.awning(m, x, FLOOR + 5.2, zf - side * 1.6, 8, 3, [pal[1], (255, 255, 255)], ry=0 if side > 0 else 180)
+                for k, c in enumerate(((46, 214, 200), (255, 111, 181), (255, 200, 61))):
+                    D(m, "Surfboard", x + 6.0 + k * 0.9, FLOOR + 2.6, zf - side * (0.8 + 0.4 * k), 0.8, 5.4, 0.25, c, exact=True, ry=8 * (k - 1))
         for _ in range(3):
             s = pl.spot(x0, 5, 5, 28, shore - 4, side, 0.5)
             if s:
                 D(m, "Castle", s[0], FLOOR + 0.8, s[1], 4, 1.6, 4, (230, 205, 140), "Sand", shadow=False)
                 D(m, "Castle", s[0], FLOOR + 2.0, s[1], 2.4, 0.9, 2.4, (230, 205, 140), "Sand")
                 D(m, "CastleFlag", s[0], FLOOR + 3.0, s[1], 0.5, 1.1, 0.1, (255, 90, 80), exact=True)
-        # marco: vôlei de praia e píer com barco
+        # marco: vôlei de praia
         s = pl.spot(x0, 14, 10, 30, shore - 6, side, 1.5)
         if s:
             x, z = s
@@ -392,19 +551,6 @@ def biome_praia(m, pl, x0):
                 D(m, "NetPost", x, FLOOR + 2.4, z + k * 5, 0.4, 4.8, 0.4, (250, 250, 250), exact=True, solid=True)
             D(m, "Net", x, FLOOR + 3.6, z, 0.1, 1.6, 9.6, (250, 250, 250), exact=True, transparency=0.2)
             B(m, "Ball", x + 3, FLOOR + 0.6, z + 1, 1.2, (255, 200, 61), exact=True)
-        px = RNG.uniform(x0 + 30, x0 + ZL - 30)
-        pz0, pz1 = side * (shore - 4), side * (shore + 40)
-        D(m, "Pier", px, FLOOR + 1.3, (pz0 + pz1) / 2, 5, 0.4, abs(pz1 - pz0), (170, 125, 80), "WoodPlanks", shadow=True)
-        post0, post1 = -8.5, FLOOR + 1.1  # estacas do fundo do mar até embaixo do píer
-        for k in range(4):
-            C(m, "PierPost", px + 2.8 * (1 if k % 2 else -1), (post0 + post1) / 2, pz0 + side * (6 + k * 10), post1 - post0, 0.8, (120, 90, 60), "Wood")
-        # barco boiando: o casco afunda 0,45 na água
-        bz = (pz0 + pz1) / 2 + side * 6
-        by = water + 0.35 - 0.8  # fundo do casco
-        D(m, "BoatHull", px + 7, by + 0.8, bz, 4, 1.6, 11, (240, 240, 245), shadow=True)
-        D(m, "BoatStripe", px + 9.05, by + 1.0, bz, 0.1, 0.5, 11.1, (200, 60, 50), exact=True)
-        D(m, "BoatMast", px + 7, by + 4.85, bz, 0.4, 7, 0.4, (150, 110, 70), "Wood")
-        Wg(m, "BoatSail", px + 7.3, by + 5.05, bz + side * 2, 0.2, 6, 4, (255, 255, 255), ry=180 if side > 0 else 0, exact=True)
         for _ in range(4):
             s = pl.spot(x0, 2, 2, 28, shore - 4, side, 0.5)
             if s:
@@ -413,6 +559,26 @@ def biome_praia(m, pl, x0):
 
 def biome_deserto(m, pl, x0):
     pal = ZONE_COLORS[3]
+    # o posto de verdade: cobertura com as bombas ao lado da loja do Posto, um carro abastecendo e a placa alta de beira
+    # de estrada (marco do Deserto) com a seta para o posto
+    sx = shops.center_x("Posto")
+    ss = shops.SIDE["Posto"]
+    fw = shops.footprint("Posto")[2]
+    s = pick(pl, [sx - fw / 2 - 16 - 2 * k for k in range(6)], [ss * 39, ss * 42], 28, 18, 1.0)
+    if s:
+        x, z = s
+        props.gas_canopy(m, x, z, 0 if ss > 0 else 180)
+        props.car(m, x - 0.8, z, 0, color=(46, 120, 220))
+        p_ = pick(pl, [x - 22 - 2 * k for k in range(8)], [ss * 31, ss * 34], 15, 4, 1.0)
+        if p_:
+            props.gas_pylon(m, p_[0], p_[1], 0 if ss > 0 else 180, arrow_dir=1 if ss > 0 else -1)
+    # cata-vento de fazenda e uma carcaça de carro enferrujada do outro lado
+    s = pl.spot(x0, 10, 10, 50, 110, -ss, 2.0)
+    if s:
+        props.windmill(m, s[0], s[1], 0 if -ss > 0 else 180)
+    s = pl.spot(x0, 12, 8, 36, 90, -ss, 2.0)
+    if s:
+        props.car(m, s[0], s[1], RNG.uniform(60, 120), rusty=True)
     for side in (-1, 1):
         # marcos: mesa de pedra grande, arco de rocha e caixa-d'água
         s = pl.spot(x0, 46, 34, 110, 200, side, 4.0)
@@ -420,6 +586,12 @@ def biome_deserto(m, pl, x0):
             x, z = s
             for i, (k, c) in enumerate(zip((1.0, 0.86, 0.74), ((190, 100, 70), (210, 120, 75), (225, 140, 85)))):
                 D(m, "Mesa", x, FLOOR + 6 + i * 11, z, 42 * k, 12.2, 30 * k, c, "Sandstone", ry=i * 3, solid=True, shadow=True)
+        s = pl.spot(x0, 20, 16, 60, 120, side, 3.0)  # morrote de arenito no meio do caminho até as mesas (profundidade)
+        if s:
+            x, z = s
+            ry = RNG.uniform(0, 40)
+            for i, (k, c) in enumerate(zip((1.0, 0.78, 0.55), ((200, 110, 75), (215, 125, 80), (230, 145, 90)))):
+                D(m, "Butte", x, FLOOR + 3.5 + i * 6.8, z, 17 * k, 7.2, 13 * k, c, "Sandstone", ry=ry + i * 5, solid=True, shadow=True)
         s = pl.spot(x0, 26, 10, 40, 110, side, 3.0)
         if s:
             x, z = s
@@ -455,27 +627,41 @@ def biome_deserto(m, pl, x0):
             s = pl.spot(x0, 5, 5, 27, 240, side, 0.5)
             if s:
                 decor.rock(m, s[0], s[1], RNG.uniform(1.6, 4.0), FLOOR, (175, 105, 75), "Sandstone")
-        for _ in range(4):
-            s = pl.spot(x0, 2, 2, 27, 120, side, 0.5)
+        for _ in range(5):
+            s = pl.spot(x0, 3, 3, 27, 120, side, 0.5)
             if s:
-                B(m, "Tumbleweed", s[0], FLOOR + 0.6, s[1], 1.4, (170, 130, 80), "Wood")
+                props.tumbleweed(m, s[0], s[1])
 
 
 def biome_neon(m, pl, x0):
     pal = ZONE_COLORS[4]
     neon = pal[1:]
+    # marco: torre de TV com anéis de neon, no fundo do lado sem loja (aparece de longe)
+    s = pl.spot(x0, 18, 18, 120, 180, 1, 4.0, xpad=60)
+    if s:
+        props.neon_spire(m, *s)
+    # estacionamento perto da pista, do lado sem loja: 5 vagas pintadas e carros parados de frente para a pista
+    s = pl.spot(x0, 36, 16, 27, 50, 1, 2.0, xpad=24)
+    if s:
+        x, z = s
+        props.parking_lines(m, x - 16.25, x + 16.25, z - 7, z + 7, 5)
+        for k in range(5):
+            if k != 2:
+                props.car(m, x - 13 + k * 6.5, z + 0.5, 180)
+    blades = list(BLADES)
+    RNG.shuffle(blades)
     for side in (-1, 1):
         for _ in range(5):
             w, d, h = RNG.uniform(18, 26), RNG.uniform(16, 22), RNG.uniform(26, 56)
             s = pl.spot(x0, w + 3, d + 3, 30, 120, side, 2.0, xpad=18)
             if s:
-                neon_tower(m, s[0], s[1], side, w, d, h, neon)
+                neon_tower(m, s[0], s[1], side, w, d, h, neon, blade=blades.pop() if blades else None)
         for _ in range(3):
             w, d, h = RNG.uniform(22, 30), RNG.uniform(20, 26), RNG.uniform(40, 70)
             s = pl.spot(x0, w + 3, d + 3, 125, 240, side, 3.0, xpad=18)
             if s:
                 neon_tower(m, s[0], s[1], side, w, d, h, neon)
-        # outdoor (letreiro grande com texto) e letreiros verticais
+        # outdoor (letreiro grande com texto e neon embaixo) e letreiros verticais
         for text in RNG.sample(["24H", "ZAP!", "$$$", "NEON", "★★★"], 2):
             s = pl.spot(x0, 16, 3, 30, 70, side, 2.0)
             if s:
@@ -484,13 +670,14 @@ def biome_neon(m, pl, x0):
                 D(m, "BillboardPost", x, FLOOR + 7, z + side * 0.9, 1, 14, 1, (60, 60, 75), "Metal", solid=True, shadow=True)
                 D(m, "BillboardFrame", x, FLOOR + 17, z + side * 0.4, 16, 7, 0.4, (40, 40, 52), "Metal", shadow=True)
                 sign(m, "Billboard", x, FLOOR + 17, z, 15, 6, 0.4, c, text, (255, 255, 255), ry=0 if side > 0 else 180)
+                D(m, "BillboardNeon", x, FLOOR + 13.35, z - side * 0.05, 16.2, 0.3, 0.5, RNG.choice(neon), "Neon", exact=True, shadow=False)
         for _ in range(3):
             s = pl.spot(x0, 1.4, 1.4, 27, 80, side, 1.5)
             if s:
                 c = RNG.choice(neon)
                 D(m, "NeonSignPost", s[0], FLOOR + 1.5, s[1], 0.4, 3, 0.4, (60, 60, 75), "Metal")
                 D(m, "NeonSign", s[0], FLOOR + 5, s[1], 1.2, 4, 0.3, c, "Neon", exact=True, ry=RNG.choice((0, 90)))
-        for _ in range(6):
+        for _ in range(4):
             s = pl.spot(x0, 2, 2, 26, 110, side, 0.5)
             if s:
                 D(m, "Crate", s[0], FLOOR + 0.6, s[1], 1.2, 1.2, 1.2, (50, 50, 66), "Metal", ry=RNG.uniform(0, 90))
@@ -499,12 +686,22 @@ def biome_neon(m, pl, x0):
 def biome_nobre(m, pl, x0):
     pal = ZONE_COLORS[5]  # o gramado aparado é terreno (LeafyGrass); o verde-escuro da paleta fica nas cercas vivas
     gold = pal[2]
+    # marco: obelisco de mármore com ponta dourada num chafariz, do lado sem loja (aparece de longe)
+    side_free = -shops.SIDE["Joalheria"]
+    s = pick(pl, [x0 + 96 + 6 * k for k in range(8)], [side_free * 50, side_free * 56], 24, 24, 2.0)
+    if s:
+        props.obelisk(m, *s)
+        for k in (-1, 1):
+            props.topiary(m, s[0] + k * 9.5, s[1] - side_free * 9.5, kind="stack")
     for side in (-1, 1):
         for _ in range(2):
-            s = pl.spot(x0, 36, 48, 40, 150, side, 3.0)
+            s = pl.spot(x0, 52, 48, 40, 150, side, 3.0)
             if s:
                 x, z = s
                 mansion(m, x, z + side * 10, side, pal)
+                props.car(m, x, z - side * 13.5, 180 if side > 0 else 0, color=RNG.choice([(250, 250, 250), (60, 62, 72), gold, (40, 90, 50)]))
+                for k in (-1, 1):
+                    props.topiary(m, x + k * 4.6, z - side * 18.6)
                 # marco: portão dourado com cerca viva dos lados, na frente da mansão
                 gz = z - side * 21
                 for k in (-1, 1):
@@ -515,7 +712,7 @@ def biome_nobre(m, pl, x0):
                     D(m, "GateBar", x - 3.3 + k * 1.1, FLOOR + 2.4, gz, 0.3, 4.6, 0.3, gold, "Metal", exact=True, solid=True)
                 D(m, "GateRail", x, FLOOR + 4.85, gz, 8.6, 0.4, 0.4, gold, "Metal", exact=True)
                 D(m, "GateRail", x, FLOOR + 0.7, gz, 8.6, 0.3, 0.35, gold, "Metal", exact=True)
-                D(m, "Driveway", x, FLOOR + 0.04, z - side * 14.8, 6, 0.08, 11.6, (225, 220, 210), "Concrete", shadow=False)
+                D(m, "Driveway", x, OVERLAY + 0.04, z - side * 14.8, 6, 0.08, 11.6, (225, 220, 210), "Concrete", shadow=False)
         for _ in range(7):
             w = RNG.uniform(7, 12)
             s = pl.spot(x0, w, 2.4, 26.5, 200, side, 0.8)
@@ -529,6 +726,10 @@ def biome_nobre(m, pl, x0):
             s = pl.spot(x0, 8, 8, 30, 230, side, 1.0)
             if s:
                 decor.tree(m, *s, FLOOR, RNG.uniform(1.1, 1.5), "round", leaf=(45, 115, 60))
+        for _ in range(7):  # o fundo do Bairro Nobre não fica um gramado vazio: bosque de pinheiros e árvores
+            s = pl.spot(x0, 9, 9, 150, 240, side, 1.0)
+            if s:
+                decor.tree(m, *s, FLOOR, RNG.uniform(1.1, 1.7), RNG.choice(("pine", "round")), leaf=(40, 105, 55))
         s = pl.spot(x0, 13, 13, 30, 110, side, 2.0)
         if s:
             x, z = s
@@ -550,6 +751,10 @@ def biome_nobre(m, pl, x0):
             s = pl.spot(x0, 8, 3.4, 26, 80, side, 1.0)
             if s:
                 decor.flowerbed(m, s[0], s[1], 7.4, 3, colors=[(255, 255, 255), (255, 200, 61), (255, 111, 181)])
+        for _ in range(2):  # arcos de cerca viva com flores, como nas artes
+            s = pl.spot(x0, 10, 4, 30, 90, side, 1.5)
+            if s:
+                props.topiary_arch(m, s[0], s[1], 0, flower=RNG.choice([(255, 111, 181), (255, 200, 61), (255, 90, 80)]))
         for _ in range(5):
             s = pl.spot(x0, 3, 3, 26, 200, side, 0.5)
             if s:
@@ -664,7 +869,7 @@ def build_plaza(m):
         decor.tree(deco, x, z, 1.3, 1.25, "round")
     m.add(deco)
     # ponto de nascimento
-    m.add(box("Spawn", 0, TOP + 0.4, 28, 10, 0.6, 10, (236, 222, 196), "Marble", cls="SpawnLocation", Neutral=True, Duration=Int(0)))
+    m.add(box("Spawn", 0, 0.21, 28, 10, 0.3, 10, (236, 222, 196), "Marble", cls="SpawnLocation", Neutral=True, Duration=Int(0)))
     build_junkshop(m)
 
 
@@ -733,11 +938,25 @@ def build_avenue(m):
     m.add(box("Apron", X0 - 3.5, ROAD - 0.5, 0, 7, 1, W, asphalt, "Asphalt"))
     ave = Inst("Model", "AvenueDecor")
     # meio-fio e calçada em placas de dois tons, dos dois lados
+    # na Cidade Neon a rua brilha: as faixas da borda são de neon ciano, os tracejados de neon rosa e a beira de fora
+    # da calçada tem um friso de neon roxo
+    neon_x0, neon_x1 = zone_x0(4), zone_x0(5)
     for n in range(1, MAP["ZoneCount"] + 1):
         x0 = zone_x0(n)
         for k in (-1, 1):
             D(ave, "Curb", x0 + ZL / 2, 0.25, k * (ROAD_HALF + 0.45), ZL, 0.4, 0.8, (214, 214, 218), "Concrete", solid=True, shadow=False)
-            D(ave, "LaneLine", x0 + ZL / 2, ROAD + 0.025, k * 15.8, ZL, 0.05, 0.5, (240, 240, 235), exact=True, shadow=False)
+            if n == 4:
+                D(ave, "LaneLine", x0 + ZL / 2, ROAD + 0.025, k * 15.8, ZL, 0.05, 0.5, (46, 230, 214), "Neon", exact=True, shadow=False)
+                cuts = [(shops.center_x(sid) - shops.W / 2 - 1, shops.center_x(sid) + shops.W / 2 + 1) for sid in SHOPS
+                        if shops.SIDE[sid] == k and x0 < shops.center_x(sid) < x0 + ZL]
+                a = x0
+                for c0, c1 in sorted(cuts) + [(x0 + ZL, x0 + ZL)]:  # o friso para na frente da loja
+                    if c0 - a > 1:
+                        D(ave, "WalkNeon", (a + c0) / 2, SIDEWALK - 0.15, k * (WALK1 + 0.15), c0 - a, 0.5, 0.3, (163, 91, 255), "Neon",
+                          exact=True, shadow=False)
+                    a = c1
+            else:
+                D(ave, "LaneLine", x0 + ZL / 2, ROAD + 0.025, k * 15.8, ZL, 0.05, 0.5, (240, 240, 235), exact=True, shadow=False)
     tile = 20
     for i in range(int((BARRIER_X - X0) // tile)):
         for k in (-1, 1):
@@ -747,7 +966,11 @@ def build_avenue(m):
         for k in (-1, 1):
             D(ave, "Sidewalk", zone_x0(n) + ZL / 2, (SIDEWALK + FLOOR) / 2, k * (WALK0 + WALK1) / 2, ZL, SIDEWALK - FLOOR, WALK1 - WALK0, (200, 192, 180), "Concrete", solid=True, shadow=False)
     for i in range(64):
-        D(ave, "Dash", X0 + 12 + i * 25, ROAD + 0.025, 0, 8, 0.05, 0.6, (255, 215, 80), exact=True, shadow=False)
+        x = X0 + 12 + i * 25
+        if neon_x0 < x < neon_x1:
+            D(ave, "Dash", x, ROAD + 0.025, 0, 8, 0.05, 0.6, (255, 111, 181), "Neon", exact=True, shadow=False)
+        else:
+            D(ave, "Dash", x, ROAD + 0.025, 0, 8, 0.05, 0.6, (255, 215, 80), exact=True, shadow=False)
     # faixa de pedestre na porta de cada estabelecimento e bueiros
     for sid in SHOPS:
         decor.crosswalk(ave, shops.center_x(sid))
@@ -765,14 +988,6 @@ def build_avenue(m):
                               glow=(255, 200, 61) if zone == 5 else decor.WARM, pole=(200, 170, 70) if zone == 5 else (64, 66, 78))
             x += 40
             k += 1
-    # hidrantes e lixeiras na calçada (longe das portas)
-    for n in range(1, 6):
-        x0 = zone_x0(n)
-        for k, side in enumerate((1, -1)):
-            x = x0 + 40 + k * 70
-            D(ave, "Hydrant", x, SIDEWALK + 0.7, side * (WALK1 - 0.9), 0.9, 1.4, 0.9, (220, 50, 45), "Metal")
-            D(ave, "HydrantCap", x, SIDEWALK + 1.55, side * (WALK1 - 0.9), 0.6, 0.3, 0.6, (240, 200, 60), "Metal")
-            D(ave, "Bin", x + 60, SIDEWALK + 0.8, side * (WALK1 - 0.9), 1.2, 1.6, 1.2, (60, 140, 90), "Metal")
     m.add(ave)
     # arcos das zonas 2 a 5
     styles = {
@@ -787,8 +1002,8 @@ def build_avenue(m):
 
 
 def build_boulevard(pl):
-    """Árvores logo depois da calçada, entre os postes (20 studs de cada poste): árvores no Bairro e no Bairro Nobre,
-    coqueiros na Praia. Fora das frentes das lojas e dos pilares dos arcos."""
+    """Árvores logo depois da calçada, entre os postes (20 studs de cada poste): árvores no Bairro, coqueiros na Praia e
+    palmeiras-imperiais no Bairro Nobre. Fora das frentes das lojas e dos pilares dos arcos."""
     m = Inst("Model", "Boulevard")
     z0 = WALK1 + 3.6
     for side, first in ((1, X0 + 40), (-1, X0 + 30)):
@@ -801,10 +1016,116 @@ def build_boulevard(pl):
                 z = side * z0
                 if zone == 2:
                     decor.palm(m, x, z, FLOOR, RNG.uniform(1.0, 1.2), lean=RNG.choice((80, 100)) if side > 0 else RNG.choice((260, 280)))
+                elif zone == 5:
+                    props.royal_palm(m, x, z, FLOOR, RNG.uniform(1.0, 1.12))
                 else:
-                    decor.tree(m, x, z, FLOOR, RNG.uniform(1.0, 1.15), "round", leaf=(45, 115, 60) if zone == 5 else None)
+                    decor.tree(m, x, z, FLOOR, RNG.uniform(1.0, 1.2), "round")
                 pl.reserve(x, z, 8, 8)
             x += 40
+    return m
+
+
+STREET = {  # cor de cada zona: lixeira, teto do ponto de ônibus, propaganda do ponto (neon na Cidade Neon) e floreira
+    1: dict(bin=(60, 140, 90), roof=(46, 160, 200), ad=(255, 200, 61), box=(190, 184, 176)),
+    2: dict(bin=(46, 190, 200), roof=(255, 111, 181), ad=(46, 214, 200), box=(240, 235, 225)),
+    3: dict(bin=(220, 120, 50), roof=(190, 100, 70), ad=(255, 200, 61), box=(200, 110, 80)),
+    4: dict(bin=(120, 70, 200), roof=(40, 40, 56), ad=(255, 111, 181), box=(60, 60, 76), neon=True),
+    5: dict(bin=(40, 90, 50), roof=(255, 200, 61), ad=(255, 255, 255), box=(240, 238, 232)),
+}
+
+
+def lamp_xs(side):
+    """x de cada poste da avenida do lado `side` (o mesmo passo do build_avenue)."""
+    x, out = (X0 + 20 if side > 0 else X0 + 10), []
+    while x < BARRIER_X:
+        out.append(x)
+        x += 40
+    return out
+
+
+def build_street(pl):
+    """Vida na calçada (Task 25), zonas 1 a 5: bancos, lixeiras, floreiras e hidrante na beira de fora da calçada (o meio
+    fica livre para andar); ponto de ônibus e banca de jornal logo depois dela; a placa de rua com o nome da avenida; na
+    Cidade Neon, varais de lâmpadas de neon de poste a poste por cima da pista; no Bairro Nobre, balaustrada de mármore
+    na beira da calçada. Nada na frente das lojas, das faixas de pedestre e dos arcos."""
+    m = Inst("Model", "StreetLife")
+    zc = WALK1 - 0.8  # |z| dos móveis da calçada
+    for n in range(1, 6):
+        x0 = zone_x0(n)
+        th = STREET[n]
+        bus_side = 1 if n % 2 else -1
+        for side in (-1, 1):
+            busy = [(x - 2.0, x + 2.0) for x in lamp_xs(side) if x0 - 5 < x < x0 + ZL + 5]
+            busy += [(x0 - 8, x0 + 8), (x0 + ZL - 8, x0 + ZL + 8)]  # pilares dos arcos
+            for sid in SHOPS:
+                cx = shops.center_x(sid)
+                if shops.SIDE[sid] == side:
+                    busy.append((cx - shops.footprint(sid)[2] / 2 - 2, cx + shops.footprint(sid)[2] / 2 + 2))
+                busy.append((cx - 6, cx + 6))  # a faixa de pedestre chega dos dois lados
+
+            def put(w, pref, z=None):
+                """x livre na calçada (perto de pref) para um móvel de largura w; marca como ocupado."""
+                for off in [0] + [k * sgn for k in range(2, 70, 2) for sgn in (1, -1)]:
+                    x = pref + off
+                    if not (x0 + 6 < x < x0 + ZL - 6):
+                        continue
+                    a, b = x - w / 2 - 0.6, x + w / 2 + 0.6
+                    if all(b <= c0 or a >= c1 for c0, c1 in busy):
+                        if z is not None and not pl.free(x, z[0], z[1], z[2], 0.3):
+                            continue
+                        busy.append((a, b))
+                        return x
+                return None
+
+            shift = 0 if side > 0 else 17
+            # ponto de ônibus (um por zona, lados alternados) ou banca de jornal (zonas 1 e 4, do outro lado)
+            if side == bus_side:
+                x = put(11, x0 + 60 + shift, (side * 26.1, 11, 4.4))
+                if x is not None:
+                    pl.reserve(x, side * 26.1, 11, 4.4)
+                    props.bus_stop(m, x, side * 25.9, 0 if side > 0 else 180, FLOOR, th["roof"], th["ad"], th.get("neon", False))
+            elif n in (1, 4):
+                x = put(6.4, x0 + 130 + shift, (side * 26.4, 6.4, 5))
+                if x is not None:
+                    pl.reserve(x, side * 26.4, 6.4, 5)
+                    props.newsstand(m, x, side * 26.3, 0 if side > 0 else 180, FLOOR, color=(46, 120, 90) if n == 1 else (60, 50, 110))
+            for pref in (x0 + 48 + shift, x0 + 152 + shift):
+                x = put(4.4, pref)
+                if x is not None:
+                    props.street_bench(m, x, side * (WALK1 - 0.75), 180 if side > 0 else 0)
+            for pref in (x0 + 33 + shift, x0 + 118 + shift):
+                x = put(1.3, pref)
+                if x is not None:
+                    props.bin_(m, x, side * zc, color=th["bin"])
+            if n != 5:
+                for pref in (x0 + 84 + shift, x0 + 176 - shift):
+                    x = put(3.2, pref)
+                    if x is not None:
+                        flw = [(255, 111, 181), (255, 200, 61)] if n == 3 else None
+                        props.planter(m, x, side * zc, 0, box=th["box"], leaf=(90, 150, 80) if n == 3 else None, flowers_=flw)
+            x = put(0.9, x0 + 100 + shift)
+            if x is not None:
+                props.hydrant(m, x, side * zc)
+            if side > 0:
+                x = put(1.0, x0 + 14)
+                if x is not None:
+                    props.name_plate(m, x, side * (WALK1 - 0.5), 0)
+            if n == 5:  # balaustrada logo depois da calçada, em trechos (com passagens), fora da frente da loja
+                a = x0 + 9
+                while a < x0 + ZL - 12:
+                    b = min(a + 22, x0 + ZL - 9)
+                    clear = all(b + 0.5 <= c0 or a - 0.5 >= c1 for c0, c1 in busy if c1 - c0 > 8)
+                    if clear and b - a > 6:
+                        props.balustrade(m, a, b, side * (WALK1 + 0.45), FLOOR)
+                    a = b + 6
+        if n == 4:  # varais de neon cruzando a pista em zigue-zague, de poste a poste
+            cols = ZONE_COLORS[4][1:] + [(255, 200, 61)]
+            top = SIDEWALK + 12.9
+            for xa in lamp_xs(1):
+                if x0 < xa - 10 and xa < x0 + ZL:
+                    props.string_lights(m, (xa, top, LAMP_Z), (xa - 10, top, -LAMP_Z), cols)
+                if x0 < xa and xa + 30 < x0 + ZL:
+                    props.string_lights(m, (xa, top, LAMP_Z), (xa + 30, top, -LAMP_Z), cols[::-1], sag=2.6, bulbs=9)
     return m
 
 
@@ -997,7 +1318,7 @@ def build_edges(m):
     # cones na frente da barreira (enfeite: não colidem)
     obra = Inst("Model", "BarrierCones")
     for k in range(-4, 5):
-        cone(obra, bx - 5, k * 4.2)
+        cone(obra, bx - 5, k * 4.2, ROAD - 0.03)  # o pé entra um pouco na pista (as faixas pintadas ficam dentro dele)
     for k in (-1, 1):
         barrier_board(obra, bx - 8, k * 21.4, SIDEWALK)
     m.add(obra)
@@ -1023,6 +1344,7 @@ def build_world():
         pl.reserve(zone_x0(n), 26, 8, 8)  # pilares dos arcos
         pl.reserve(zone_x0(n), -26, 8, 8)
     m.add(build_boulevard(pl))
+    m.add(build_street(pl))
     for n in range(1, MAP["ZoneCount"] + 1):
         deco = Inst("Model", f"Zone{n}Decor")
         BIOMES[n](deco, pl, zone_x0(n))

@@ -13,7 +13,7 @@ from decor import B, C, D
 from rbxlx import Inst
 
 EDGE = 260
-ROCKS = [(104, 98, 96), (92, 98, 110), (112, 102, 92), (86, 92, 100)]  # pedra das montanhas distantes
+ROCKS = [(98, 108, 138), (90, 100, 132), (106, 112, 142), (94, 104, 128)]  # pedra azulada das montanhas distantes (longe = mais azul)
 X0 = MAP["AvenueStartX"]
 ZL = MAP["ZoneLength"]
 XE = X0 + MAP["AvenueLength"] + 55  # parede leste (1700)
@@ -115,8 +115,10 @@ def tower(m, x, z, w, d, h, body, band=None, band_mat="Neon", ry=0.0):
     y0 = TOP - RNG.uniform(0.6, 3.0)
     _sk(m, "FarTower", x, y0 + h / 2, z, w, h, d, body, "Concrete", ry=ry)
     if band:
-        for f in RNG.sample((0.3, 0.5, 0.7, 0.88), RNG.randint(1, 3)):
-            _sk(m, "FarTowerBand", x, TOP + h * f, z, w + 0.4, RNG.choice((0.8, 1.2, 2.0)), d + 0.4,
+        glass = band_mat == "Glass"  # prédio de vidro: mais faixas e mais grossas (de longe leem como andares)
+        fs = (0.2, 0.32, 0.44, 0.56, 0.68, 0.8, 0.9) if glass else (0.3, 0.5, 0.7, 0.88)
+        for f in RNG.sample(fs, RNG.randint(4, 6) if glass else RNG.randint(2, 4)):
+            _sk(m, "FarTowerBand", x, TOP + h * f, z, w + 0.4, RNG.choice((2.0, 3.0, 4.0) if glass else (0.8, 1.2, 2.0)), d + 0.4,
                 RNG.choice(band) if isinstance(band, list) else band, band_mat, ry=ry, exact=True)
     if RNG.random() < 0.5:
         _sk(m, "FarTowerTop", x, y0 + h + 2, z, w * 0.5, 4, d * 0.5, tuple(int(c * 0.8) for c in body), "Metal", ry=ry)
@@ -145,19 +147,19 @@ def volcano(m, cx, cz, base, h):
     """Vulcão no fim da avenida: cone em degraus (cilindros), pedras em volta da base, cratera de lava (neon) e rios de lava."""
     rock = ZONE_COLORS[8][0]
     lava = ZONE_COLORS[8][1]
-    steps = 10
+    steps = 16  # degraus baixos: de longe o cone fica liso
     for i in range(steps):
-        d = base * (1 - i * 0.088)
+        d = base * (1 - i * 0.055)
         sh = h / steps
-        c = tuple(int(v * (1.0 + 0.07 * i)) for v in (66, 44, 42))
+        c = tuple(int(v * (1.0 + 0.044 * i)) for v in (66, 44, 42))
         C(m, "Volcano", cx + RNG.uniform(-6, 6), TOP - 1 + sh * i + sh / 2 + 0.5, cz + RNG.uniform(-6, 6), sh + 1, d, c, "Slate", shadow=False)
     for k in range(6):
         a = k * 2 * math.pi / 6 + RNG.uniform(-0.3, 0.3)
         r = base * RNG.uniform(0.42, 0.5)
         mountain(m, cx + r * math.cos(a), cz + r * math.sin(a), RNG.uniform(140, 200), RNG.uniform(60, 120), (74, 52, 48), face=0, mat="Slate")
     top = TOP - 1 + h
-    C(m, "VolcanoRim", cx, top + 4, cz, 8, base * (1 - steps * 0.088) * 0.95, rock, "Slate", shadow=False)
-    C(m, "Lava", cx, top + 8.2, cz, 0.6, base * (1 - steps * 0.088) * 0.7, lava, "Neon", exact=True, shadow=False)
+    C(m, "VolcanoRim", cx, top + 4, cz, 8, base * (1 - steps * 0.055) * 0.95, rock, "Slate", shadow=False)
+    C(m, "Lava", cx, top + 8.2, cz, 0.6, base * (1 - steps * 0.055) * 0.7, lava, "Neon", exact=True, shadow=False)
     for k in range(4):
         a = math.radians(30 + k * 85 + RNG.uniform(-10, 10))
         for j in range(3):
@@ -233,7 +235,7 @@ def side_band(m, side):
     # 6 Centro Financeiro: prédios de vidro
     for k in range(7):
         tower(m, X0 + ZL * 5 + 15 + k * 28 + RNG.uniform(-4, 4), s * RNG.uniform(290, 400), RNG.uniform(22, 34), RNG.uniform(22, 34),
-              RNG.uniform(90, 200), (120, 130, 150), band=(150, 200, 235), band_mat="Glass")
+              RNG.uniform(90, 200), (134, 152, 186), band=(170, 215, 245), band_mat="Glass")
     # 7 Montanha Nevada: pinheiros e montanhas com neve
     for k in range(7):
         far_pine(m, X0 + ZL * 6 + 15 + k * 28 + RNG.uniform(-6, 6), s * _out(sc := RNG.uniform(2.0, 2.8)), sc, snow=True)

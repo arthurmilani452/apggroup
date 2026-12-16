@@ -254,8 +254,8 @@ def test_no_coplanar_overlaps(tmp_path):
     build.build(str(tmp_path / "m.rbxlx"))
     checked, skipped = common.overlap_stats(common.BOXES)
     # o piso impede o teste de ir encolhendo sem ninguém ver: conferidas menos 5% (Task 20: 4280; Task 21, com o chão
-    # virando terreno e os lagos de terreno: 4237 conferidas, piso 4025)
-    assert checked >= 4025, (checked, skipped)
+    # virando terreno e os lagos de terreno: 4237 conferidas, piso 4025; Task 25, segunda passada de beleza: 4614, piso 4383)
+    assert checked >= 4383, (checked, skipped)
     assert set(skipped) <= {"invisible", "round"}, skipped  # nenhuma peça girada fica de fora
     assert common.check_overlaps(common.BOXES) == []
 
@@ -311,8 +311,9 @@ PART_CLASSES = ("Part", "SpawnLocation", "WedgePart", "CornerWedgePart", "Seat",
 def test_part_budget(tmp_path):
     ws = _workspace(tmp_path)
     parts = [i for i in _walk(ws) if i.get("class") in PART_CLASSES]
-    # Task 20: 5.496 peças; Task 21 tira o chão de peças (agora é terreno): a conta tem de cair
-    assert len(parts) <= 5250, len(parts)
+    # Task 20: 5.496 peças; Task 21 tira o chão de peças (agora é terreno): 5.181; Task 25 (segunda passada de beleza:
+    # vida na calçada, carros, marcos das zonas, copas em vários volumes) sobe o teto para 7.000
+    assert len(parts) <= 7000, len(parts)
 
 
 # ---------------------------------------------------------------- caminhos livres, postes, arcos e horizonte (Task 20)
@@ -569,9 +570,10 @@ def test_terrain_matches_config():
     ext = re.search(r"Extent = \{ West = (-?\d+), East = (-?\d+), Side = (\d+) \}", block)
     assert tuple(int(v) for v in ext.groups()) == t["Extent"]
     assert re.search(r'Fallback = "FallbackGround"', block)
-    # o chão das peças (FLOOR) fica 0,1 acima do terreno
+    # o pé dos props (FLOOR) fica 0,1 enterrado no terreno (nada flutua) e as camadas finas (OVERLAY) 0,1 acima dele
     import decor
-    assert abs(decor.FLOOR - 0.1 - t["Top"]) < 1e-9
+    assert abs(decor.FLOOR + 0.1 - t["Top"]) < 1e-9
+    assert abs(decor.OVERLAY - 0.1 - t["Top"]) < 1e-9
 
 
 def _flat_faces(item):

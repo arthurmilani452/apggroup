@@ -11,10 +11,14 @@ Regras (GDD 13.1 e brief da Task 20):
 """
 import math
 
-from common import BALL, CYL, RNG, box, part, vary
+from common import BALL, CYL, RNG, TERRAIN, box, part, vary
 from rbxlx import CF, Color, Inst, Token, UDim2
 
-FLOOR = 0.05  # topo do piso das zonas
+# O chão é terreno com a superfície em TERRAIN["Top"] (-0,05; medido no motor: -0,047). Os props que ficam em pé no
+# chão começam 0,1 ABAIXO dela (FLOOR = -0,15: enterrados um pouco, nada flutua); o que é só uma camada fina por cima
+# do chão (campinho, toalha, entrada de garagem, faixas pintadas) fica em OVERLAY = 0,05 (0,1 acima: sem cintilar).
+FLOOR = TERRAIN["Top"] - 0.1  # pé dos props no chão de terreno
+OVERLAY = TERRAIN["Top"] + 0.1  # fundo das camadas finas por cima do terreno
 SIDEWALK = 0.30  # topo da calçada
 FONT_BLACK, FACE_FRONT, FACE_BACK, SIZING_PPS = 20, 5, 2, 1
 
@@ -145,31 +149,65 @@ def DL(parent, name, L, u, w, cy, sx, sy, sz, color, mat="SmoothPlastic", ry=0.0
     return D(parent, name, x, cy, z, sx, sy, sz, color, mat, ry, **kw)
 
 
+def rod(parent, name, p0, p1, d, color, mat="SmoothPlastic", solid=False, shadow=None, exact=False, **kw):
+    """Cilindro de diâmetro d de p0 a p1 (qualquer direção: cabos, galhos, pernas inclinadas).
+    O teste de cintilação deixa cilindros de fora ("round"), então o giro livre não atrapalha a conferência."""
+    dx, dy, dz = p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]
+    length = math.sqrt(dx * dx + dy * dy + dz * dz)
+    X = (dx / length, dy / length, dz / length)
+    if abs(X[1]) < 0.999:
+        n = math.hypot(X[0], X[2])
+        Z = (-X[2] / n, 0.0, X[0] / n)
+    else:
+        Z = (0.0, 0.0, 1.0)
+    Y = (Z[1] * X[2] - Z[2] * X[1], Z[2] * X[0] - Z[0] * X[2], Z[0] * X[1] - Z[1] * X[0])
+    r = (X[0], Y[0], Z[0], X[1], Y[1], Z[1], X[2], Y[2], Z[2])
+    c = color if exact else vary(color, RNG)
+    cx, cy, cz = (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2
+    p = part(name, (length, d, d), CF(cx, cy, cz, r), c, mat, shape=CYL, **_kw(solid, (length, d, d), shadow, kw))
+    parent.add(p)
+    return p
+
+
 def tree(parent, x, z, y0=FLOOR, s=1.0, kind="round", leaf=None, trunk=(110, 76, 48)):
-    """Árvore baixo-poli. kind: round (copa de bolas), block (copa de cubos, como as artes) ou pine."""
+    """Árvore baixo-poli com a copa em vários volumes (cada árvore sorteia o arranjo).
+    kind: round (bolas de tamanhos diferentes e, nas grandes, um galho), block (cubos girados, como as artes) ou pine."""
     leaf = leaf or RNG.choice(LEAF)
     dark = tuple(int(c * 0.82) for c in leaf)
+    light_ = tuple(min(255, int(c * 1.12)) for c in leaf)
     solid = s >= 0.9  # tronco grosso colide
     if kind == "pine":
         C(parent, "Trunk", x, y0 + 1.6 * s, z, 3.2 * s, 1.2 * s, trunk, "Wood", solid=solid)
-        for i in range(3):
-            w = (7.5 - i * 2.2) * s
-            D(parent, "Pine", x, y0 + (3.2 + i * 2.7 + 1.35) * s, z, w, 2.7 * s, w, dark if i % 2 else leaf, "LeafyGrass",
-              ry=RNG.uniform(0, 90), shadow=True)
+        tiers = 4 if s >= 1.15 else 3
+        for i in range(tiers):
+            w = (7.6 - i * (6.0 / tiers)) * s
+            hgt = 2.5 * s
+            D(parent, "Pine", x, y0 + (3.0 + i * 2.15 + 1.25) * s, z, w, hgt, w, dark if i % 2 else leaf, "LeafyGrass",
+              ry=RNG.uniform(0, 90))
         return
-    h = 5.0 * s
+    h = 5.0 * s * RNG.uniform(0.9, 1.12)
     C(parent, "Trunk", x, y0 + h / 2, z, h, 1.3 * s, trunk, "Wood", solid=solid)
     if kind == "block":
         a = 7.0 * s
-        D(parent, "Leaves", x, y0 + h + a * 0.4, z, a, a * 0.85, a, leaf, "LeafyGrass", ry=RNG.uniform(0, 90), shadow=True)
+        D(parent, "Leaves", x, y0 + h + a * 0.4, z, a, a * 0.85, a, leaf, "LeafyGrass", ry=RNG.uniform(0, 90))
         b = a * 0.62
         D(parent, "Leaves", x + RNG.uniform(-1, 1) * s, y0 + h + a * 0.82 + b * 0.25, z + RNG.uniform(-1, 1) * s, b, b * 0.8, b,
-          dark, "LeafyGrass", ry=RNG.uniform(0, 90), shadow=True)
+          dark, "LeafyGrass", ry=RNG.uniform(0, 90))
+        ang = RNG.uniform(0, 2 * math.pi)
+        c = a * 0.5
+        D(parent, "Leaves", x + a * 0.48 * math.cos(ang), y0 + h + a * 0.18, z + a * 0.48 * math.sin(ang), c, c * 0.85, c,
+          light_, "LeafyGrass", ry=RNG.uniform(0, 90))
         return
-    B(parent, "Leaves", x, y0 + h + 2.0 * s, z, 7.5 * s, leaf, "LeafyGrass", shadow=True)
+    # copa: uma bola grande e três menores em volta (baixa de um lado, alta do outro e uma de frente)
+    big = 7.5 * s * RNG.uniform(0.92, 1.08)
+    B(parent, "Leaves", x, y0 + h + 2.0 * s, z, big, leaf, "LeafyGrass")
     a = RNG.uniform(0, 2 * math.pi)
-    B(parent, "Leaves", x + 1.9 * s * math.cos(a), y0 + h + 0.6 * s, z + 1.9 * s * math.sin(a), 5.2 * s, dark, "LeafyGrass", shadow=True)
-    B(parent, "Leaves", x - 1.6 * s * math.cos(a + 0.6), y0 + h + 3.6 * s, z - 1.6 * s * math.sin(a + 0.6), 4.6 * s, leaf, "LeafyGrass", shadow=True)
+    B(parent, "Leaves", x + 2.1 * s * math.cos(a), y0 + h + 0.7 * s, z + 2.1 * s * math.sin(a), 5.2 * s, dark, "LeafyGrass")
+    B(parent, "Leaves", x - 1.7 * s * math.cos(a + 0.6), y0 + h + 3.7 * s, z - 1.7 * s * math.sin(a + 0.6), 4.6 * s, light_, "LeafyGrass")
+    b = a + math.pi * RNG.uniform(0.45, 0.65)
+    B(parent, "Leaves", x + 2.6 * s * math.cos(b), y0 + h + 1.6 * s, z + 2.6 * s * math.sin(b), 4.2 * s, leaf, "LeafyGrass")
+    if s >= 1.3:  # galho aparecendo embaixo da copa, na direção da bola de baixo
+        rod(parent, "Branch", (x, y0 + h * 0.62, z), (x + 2.0 * s * math.cos(a), y0 + h + 0.1 * s, z + 2.0 * s * math.sin(a)), 0.55 * s, trunk, "Wood")
 
 
 def palm(parent, x, z, y0=FLOOR, s=1.0, lean=None, far=False):
@@ -221,17 +259,16 @@ def bush(parent, x, z, y0=FLOOR, d=2.8, color=None):
 
 
 def flowers(parent, x, z, y0=FLOOR, n=3, spread=1.6, colors=None):
-    """Tufo de flores: folhas baixas e n cabecinhas coloridas em alturas diferentes (não colidem, sem sombra)."""
+    """Tufo de flores: um montinho de folhas e n flores redondas em cima, em alturas diferentes (não colidem, sem sombra)."""
     colors = colors or FLOWERS
     c = RNG.choice(colors)
     leaf = RNG.choice(LEAF)
-    D(parent, "FlowerLeaves", x, y0 - 0.09 + 0.3, z, spread * 1.3, 0.6, spread * 1.1, leaf, "LeafyGrass", ry=RNG.uniform(0, 90))
+    D(parent, "FlowerLeaves", x, y0 + 0.3, z, spread * 1.3, 0.6, spread * 1.1, leaf, "LeafyGrass", ry=RNG.uniform(0, 90))
     for k in range(n):
         a = k * 2 * math.pi / n + RNG.uniform(-0.4, 0.4)
-        r = spread * RNG.uniform(0.2, 0.45)
-        h = RNG.uniform(0.75, 1.15)
-        sink = 0.01 + 0.02 * k  # cada flor com o fundo numa altura diferente (sem faces coincidentes)
-        D(parent, "Flower", x + r * math.cos(a), y0 - sink + h / 2, z + r * math.sin(a), 0.55, h, 0.55, c if k % 2 == 0 else RNG.choice(colors), ry=RNG.uniform(0, 90))
+        r = spread * RNG.uniform(0.2, 0.42)
+        d = RNG.uniform(0.6, 0.8)
+        B(parent, "Flower", x + r * math.cos(a), y0 + 0.62 + RNG.uniform(0.0, 0.3), z + r * math.sin(a), d, c if k % 2 == 0 else RNG.choice(colors))
 
 
 def flowerbed(parent, cx, cz, w, d, ry=0.0, y0=FLOOR, border=(200, 195, 185), soil=(105, 75, 52), colors=None):
@@ -255,8 +292,8 @@ def flowerbed(parent, cx, cz, w, d, ry=0.0, y0=FLOOR, border=(200, 195, 185), so
             v = -((rows - 1) * step) / 2 + j * step
             if w >= 6 and abs(u) > w / 2 - 1.7:
                 continue
-            h = RNG.uniform(0.5, 0.9)
-            DL(parent, "Flower", L, u, v, top - RNG.uniform(0.01, 0.08) + h / 2, 0.6, h, 0.6, pal[(i // 2 + j) % len(pal)], ry=ry + RNG.uniform(-20, 20))
+            fx, fz = L(u, v)
+            B(parent, "Flower", fx, top + RNG.uniform(0.2, 0.45), fz, RNG.uniform(0.7, 0.9), pal[(i // 2 + j) % len(pal)])
 
 
 def hedge(parent, x, z, w, d=2.4, h=2.6, ry=0.0, y0=FLOOR, color=(40, 110, 55)):

@@ -347,7 +347,8 @@ async function load() {
 	bloomComposer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType }));
 	bloomComposer.renderToScreen = false;
 	bloomComposer.addPass(renderPass);
-	bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.8, 0.5, 0.0);
+	// limiar 0,15 (luminância linear): neon escuro (as janelas acesas) não brilha, como no Roblox com o Threshold 1,6
+	bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.8, 0.5, 0.15);
 	bloomComposer.addPass(bloom);
 	const mix = new ShaderPass(new THREE.ShaderMaterial({
 		uniforms: { baseTexture: { value: null }, bloomTexture: { value: bloomComposer.renderTarget2.texture } },
@@ -391,8 +392,9 @@ function views() {
 		const tan = V(f.z, 0, -f.x);
 		return V(...p.pos).addScaledVector(f, along).addScaledVector(tan, side).setY(up);
 	};
-	// quem nasce no terreno 4 (frente para a praça e para o arco)
-	out.spawn = { pos: base(4, 20, 0, 5), target: V(60, 11, 0) };
+	// quem nasce no terreno 1 (o Barraco sem cerca na prévia), olhando a praça e o arco (no terreno 4, com muro, a
+	// câmera só via o portão)
+	out.spawn = { pos: base(1, 20, 0, 5), target: V(60, 11, 0) };
 	out.praca = { pos: V(15, 6, 40), target: V(-24, 4, -22) };
 	// dos caminhos perto da praça, olhando a meia-lua das bases (os terrenos 4, 5 e 6)
 	out.bases = { pos: V(-48, 7, 14), target: V(-150, 2, -40) };
@@ -405,14 +407,24 @@ function views() {
 		// do meio da zona, olhando a fachada do estabelecimento na diagonal (a pista segue ao fundo)
 		out[`zona${z.n}`] = { pos: V(z.x0 + 72, 5, -s * 8), target: V(shop[0] + 24, 6, s * 26), zone: z.n };
 	}
-	// a praia: da areia (do lado sem a loja), olhando o mar de terreno
+	// a praia: de cima da água (do lado sem a loja), olhando a areia e a roda-gigante
 	const beach = mk.zones.find((q) => q.n === 2);
 	const kiosk = Object.values(mk.shops).find((s) => s[0] > beach.x0 && s[0] < beach.x1);
 	const bs = -Math.sign(kiosk[2]);
-	out.praia = { pos: V(beach.x0 + 14, 11, bs * 76), target: V(beach.x0 + 110, 0, bs * 150), zone: 2 };
+	out.praia = { pos: V(beach.x0 + 132, 9, bs * 108), target: V(beach.x0 + 66, 15, bs * 52), zone: 2 };
+	// Task 25: a vida na calçada, o posto com a cobertura e a placa alta, a rua de neon e o Bairro Nobre
+	const zx = (n) => mk.zones.find((q) => q.n === n).x0;
+	out.calcada = { pos: V(zx(1) + 50, 5.5, -20.2), target: V(zx(1) + 140, 3.5, -25), zone: 1 };
+	const posto = mk.shops.Posto;
+	out.deserto = { pos: V(posto[0] - 112, 7, -Math.sign(posto[2]) * 8), target: V(posto[0] - 45, 10, posto[2] - 6), zone: 3 };
+	out.neon_rua = { pos: V(zx(4) + 6, 5, 5), target: V(zx(4) + 190, 13, -2), zone: 4 };
+	const joia = mk.shops.Joalheria;
+	out.nobre = { pos: V(zx(5) + 40, 7, Math.sign(joia[2]) * 21), target: V(zx(5) + 118, 9, -Math.sign(joia[2]) * 50), zone: 5 };
 	const bx = mk.barrier[0];
 	out.obras = { pos: V(bx - 95, 5, -8), target: V(bx + 160, 24, 0), zone: 5 };
 	out.aereo = { pos: V(-250, 230, -160), target: V(420, 0, 30), aerial: true };
+	// os marcos de cada zona em fila, de meia altura, da boca da avenida
+	out.marcos = { pos: V(zx(1) - 20, 42, -95), target: V(zx(4), 18, 20), aerial: true };
 	// câmeras extras (não entram na lista padrão): a fachada de cada estabelecimento de perto
 	for (const [id, r] of Object.entries(mk.shops)) {
 		const s = Math.sign(r[2]);
@@ -510,8 +522,16 @@ function setLighting(v) {
 	document.getElementById('tint').style.background = `#${tint.getHexString(THREE.SRGBColorSpace)}`;
 }
 
+// câmera livre pelo nome: "cam:x,y,z:alvoX,alvoY,alvoZ[:zona]" (para olhar um prop de perto sem mexer na lista)
+function freeCam(name) {
+	const m = /^cam:([-\d.]+),([-\d.]+),([-\d.]+):([-\d.]+),([-\d.]+),([-\d.]+)(?::(\d))?$/.exec(name);
+	if (!m) return null;
+	const n = m.slice(1, 7).map(Number);
+	return { pos: new THREE.Vector3(n[0], n[1], n[2]), target: new THREE.Vector3(n[3], n[4], n[5]), zone: m[7] ? Number(m[7]) : undefined };
+}
+
 window.view = (name) => {
-	const v = views()[name];
+	const v = views()[name] || freeCam(name);
 	if (!v) throw new Error(`câmera desconhecida: ${name}`);
 	camera.position.copy(v.pos);
 	camera.lookAt(v.target);

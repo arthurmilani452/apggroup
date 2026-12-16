@@ -1,0 +1,435 @@
+"""
+Props da segunda passada de beleza (Task 25): móveis de rua, carros parados, barcos, palmeiras imperiais, topiarias,
+varal de luzes e os marcos de cada zona (torre do relógio, roda-gigante, placa do posto, cata-vento, torre neon,
+obelisco). Tudo de peças (Part, WedgePart, cilindro, bola), nas regras do decor.py:
+- decoração não colide, não é tocada e fica fora das consultas, a não ser com solid=True (corpo de carro, postes,
+  pilares e o que é grande e alguém esbarraria);
+- prop pequeno (maior lado menor que 3 studs) não faz sombra;
+- só giro em Y nos blocos; cilindros (rod) podem ir em qualquer direção (o teste de cintilação deixa os redondos de fora);
+- cor com ±6% de variação, a não ser exact=True (neon, letreiros, pintura de carro).
+
+Convenção dos modelos virados: frame(x, z, ry) dá (u, w) -> (x, z), com u = direita local (X) e w = frente local (Z).
+"""
+import math
+
+from common import RNG
+from decor import FLOOR, OVERLAY, SIDEWALK, B, C, D, DL, Wg, frame, light, rod, sign
+from rbxlx import Inst
+
+CAR_COLORS = [(220, 55, 50), (40, 120, 220), (255, 200, 61), (250, 250, 250), (46, 190, 180), (255, 140, 50),
+              (240, 110, 170), (120, 200, 90), (60, 62, 72)]
+WHEEL = (34, 34, 40)
+
+
+def _cyl_yaw(parent, name, x, y, z, length, d, ry, color, mat="SmoothPlastic", **kw):
+    """Cilindro deitado ao longo do X local de algo girado ry graus em Y (rodas, eixos)."""
+    r = math.radians(ry)
+    return rod(parent, name, (x - math.cos(r) * length / 2, y, z + math.sin(r) * length / 2),
+               (x + math.cos(r) * length / 2, y, z - math.sin(r) * length / 2), d, color, mat, **kw)
+
+
+# ------------------------------------------------------------------ carros e barcos
+
+def car(parent, x, z, ry, color=None, y0=FLOOR, s=1.15, rusty=False, neon=False):
+    """Carro parado de brinquedo (frente para +Z local): carroceria sólida, cabine, faixa de vidro em volta da cabine,
+    4 rodas, farol e lanterna. rusty=True: carcaça enferrujada sem vidro (o Deserto)."""
+    color = color or RNG.choice(CAR_COLORS)
+    m = Inst("Model", "ParkedCar")
+    L = frame(x, z, ry)
+    body = (150, 85, 55) if rusty else color
+    mat = "CorrodedMetal" if rusty else "SmoothPlastic"
+    bw, bl = 4.4 * s, 8.6 * s
+    yb = y0 + 0.6 * s  # fundo da carroceria
+    DL(m, "CarBody", L, 0, 0, yb + 0.8 * s, bw, 1.6 * s, bl, body, mat, ry, solid=True, shadow=True, exact=not rusty)
+    ytop = yb + 1.6 * s
+    cab_h = 1.45 * s
+    DL(m, "CarCabin", L, 0, -0.5 * s, ytop - 0.05 + cab_h / 2, bw - 0.6 * s, cab_h, 4.5 * s, body, mat, ry, shadow=True, exact=not rusty)
+    if not rusty:
+        DL(m, "CarGlass", L, 0, -0.5 * s, ytop + 0.62 * s, bw - 0.5 * s, 0.85 * s, 4.6 * s, (60, 85, 120), "Glass", ry,
+           exact=True, shadow=False)
+    rw = 0.95 * s  # raio da roda
+    for k in (-1, 1):
+        for j in (-1, 1):
+            wx, wz = L(k * (bw / 2 - 0.25 * s), j * 2.9 * s)
+            _cyl_yaw(m, "Wheel", wx, y0 + rw, wz, 0.9 * s, 2 * rw, ry, WHEEL, "Slate", shadow=False)
+    lamp = (255, 240, 190)
+    DL(m, "Headlights", L, 0, bl / 2 + 0.05, yb + 1.0 * s, bw - 0.8 * s, 0.45 * s, 0.1, lamp, "Neon" if neon else "SmoothPlastic", ry,
+       exact=True, shadow=False)
+    DL(m, "Taillights", L, 0, -bl / 2 - 0.05, yb + 1.0 * s, bw - 0.8 * s, 0.4 * s, 0.1, (220, 40, 40), "Neon" if neon else "SmoothPlastic", ry,
+       exact=True, shadow=False)
+    parent.add(m)
+    return m
+
+
+def boat(parent, x, z, ry, water, color=None, sail=False):
+    """Barquinho boiando (proa para +Z local): casco com a quilha 0,45 dentro da água, proa em cunha, faixa e cabine
+    (ou mastro e vela). Não colide."""
+    color = color or RNG.choice([(250, 250, 250), (255, 200, 61), (220, 60, 50), (46, 190, 210)])
+    m = Inst("Model", "Boat")
+    L = frame(x, z, ry)
+    by = water - 0.45  # fundo do casco
+    DL(m, "BoatHull", L, 0, -1, by + 0.8, 3.6, 1.6, 7, color, "SmoothPlastic", ry, shadow=True)
+    bx, bz = L(0, 2.5 + 1.25)
+    Wg(m, "BoatBow", bx, by + 0.8, bz, 3.6, 1.6, 2.5, color, "SmoothPlastic", ry + 180, shadow=True)
+    DL(m, "BoatStripe", L, 0, -1, by + 1.25, 3.7, 0.35, 7.1, (40, 60, 120), "SmoothPlastic", ry, exact=True, shadow=False)
+    if sail:
+        DL(m, "BoatMast", L, 0, 0.2, by + 4.6, 0.3, 6.4, 0.3, (150, 110, 70), "Wood", ry)
+        sx, sz = L(0.1, -1.3)
+        Wg(m, "BoatSail", sx, by + 4.9, sz, 0.15, 5.4, 2.9, (255, 255, 255), ry=ry, exact=True)
+    else:
+        DL(m, "BoatCabin", L, 0, -2.2, by + 2.2, 2.6, 1.3, 2.6, (245, 245, 245), "SmoothPlastic", ry, shadow=False)
+        DL(m, "BoatWindow", L, 0, -0.85, by + 2.25, 2.4, 0.7, 0.12, (70, 110, 150), "Glass", ry, exact=True)
+    parent.add(m)
+    return m
+
+
+# ------------------------------------------------------------------ calçada
+
+def bin_(parent, x, z, y0=SIDEWALK, color=(60, 140, 90)):
+    """Lixeira redonda com tampa (não colide: é pequena)."""
+    C(parent, "Bin", x, y0 + 0.7, z, 1.5, 1.1, color, "Metal", shadow=False)
+    C(parent, "BinLid", x, y0 + 1.55, z, 0.2, 1.3, (60, 62, 70), "Metal", shadow=False)
+
+
+def hydrant(parent, x, z, y0=SIDEWALK):
+    C(parent, "Hydrant", x, y0 + 0.6, z, 1.3, 0.8, (220, 50, 45), "Metal", shadow=False)
+    B(parent, "HydrantCap", x, y0 + 1.35, z, 0.7, (240, 200, 60), "Metal")
+    C(parent, "HydrantNozzle", x, y0 + 0.9, z, 0.9, 0.35, (220, 50, 45), "Metal", axis="z", shadow=False)
+
+
+def planter(parent, x, z, ry, y0=SIDEWALK, box=(190, 184, 176), leaf=None, flowers_=None):
+    """Floreira de concreto na calçada: caixa, um arbusto e duas flores."""
+    L = frame(x, z, ry)
+    D(parent, "Planter", x, y0 + 0.55, z, 3.2, 1.1, 1.3, box, "Concrete", ry, shadow=False)
+    B(parent, "PlanterBush", x, y0 + 1.35, z, 1.5, leaf or RNG.choice([(70, 150, 60), (55, 125, 55)]), "LeafyGrass")
+    cols = flowers_ or [(255, 111, 181), (255, 200, 61), (255, 90, 80), (170, 120, 255)]
+    for k in (-1, 1):
+        fx, fz = L(k * 1.05, 0)
+        B(parent, "Flower", fx, y0 + 1.25, fz, 0.75, RNG.choice(cols))
+
+
+def street_bench(parent, x, z, ry, y0=SIDEWALK, wood=(165, 112, 66), metal=(55, 58, 68)):
+    """Banco de praça (assento, encosto e dois pés) com o encosto para trás (-Z local)."""
+    L = frame(x, z, ry)
+    DL(parent, "BenchSeat", L, 0, 0, y0 + 1.25, 4.4, 0.3, 1.4, wood, "WoodPlanks", ry)
+    DL(parent, "BenchBack", L, 0, -0.65, y0 + 2.1, 4.4, 1.2, 0.25, wood, "WoodPlanks", ry)
+    for k in (-1, 1):
+        DL(parent, "BenchLeg", L, k * 1.8, -0.1, y0 + 0.55, 0.35, 1.1, 1.3, metal, "Metal", ry)
+
+
+def name_plate(parent, x, z, ry, y0=SIDEWALK, color=(30, 80, 160)):
+    """Placa de rua (o nome do jogo, pela chave GAME_NAME) num poste fino; a placa olha para os dois lados da calçada."""
+    C(parent, "PlatePole", x, y0 + 3.6, z, 7.2, 0.3, (70, 74, 84), "Metal", shadow=False)
+    sign(parent, "StreetPlate", x, y0 + 7.4, z, 5.2, 1.1, 0.15, color, "AVENIDA DO ASSALTO", (255, 255, 255), ry=ry, key="GAME_NAME", back=True)
+
+
+def bus_stop(parent, x, z, ry, y0=SIDEWALK, roof=(46, 160, 200), ad=(255, 200, 61), ad_neon=False):
+    """Ponto de ônibus virado para -Z local (a pista): teto, vidro de trás, 2 colunas sólidas, banco, painel de
+    propaganda de lado e a plaquinha "PONTO" (chave BUS_STOP) num poste."""
+    m = Inst("Model", "BusStop")
+    L = frame(x, z, ry)
+    DL(m, "ShelterRoof", L, 0, 0.2, y0 + 7.1, 8.6, 0.35, 3.8, roof, "Metal", ry, exact=True, shadow=True)
+    DL(m, "ShelterGlass", L, 0, 1.45, y0 + 3.95, 7.6, 4.2, 0.15, (190, 225, 240), "Glass", ry, exact=True, transparency=0.45)
+    for k in (-1, 1):
+        DL(m, "ShelterPost", L, k * 4.0, 1.45, y0 + 3.475, 0.35, 6.95, 0.35, (70, 74, 84), "Metal", ry, solid=True)
+    DL(m, "ShelterBench", L, 0, 0.85, y0 + 1.3, 6.0, 0.3, 0.9, (165, 112, 66), "WoodPlanks", ry)
+    DL(m, "ShelterBenchLeg", L, 0, 0.85, y0 + 0.6, 0.4, 1.1, 0.7, (70, 74, 84), "Metal", ry)
+    DL(m, "ShelterAd", L, 4.25, 0.3, y0 + 3.9, 0.15, 4.0, 2.4, ad, "Neon" if ad_neon else "SmoothPlastic", ry, exact=True, shadow=False)
+    px, pz = L(-5.2, -0.6)
+    C(m, "BusSignPole", px, y0 + 3.4, pz, 6.8, 0.25, (70, 74, 84), "Metal", shadow=False)
+    sign(m, "BusSign", px, y0 + 6.3, pz, 1.7, 1.2, 0.12, (30, 80, 160), "PONTO", (255, 255, 255), ry=ry + 90, key="BUS_STOP", back=True)
+    parent.add(m)
+    return m
+
+
+def newsstand(parent, x, z, ry, y0=FLOOR, color=(46, 120, 90)):
+    """Banca de jornal virada para -Z local: caixa sólida, toldo, balcão com revistas coloridas e letreiro (BANCA)."""
+    m = Inst("Model", "Newsstand")
+    L = frame(x, z, ry)
+    DL(m, "StandBody", L, 0, 0.4, y0 + 1.9, 5.0, 3.8, 3.2, color, "Metal", ry, solid=True, shadow=True)
+    DL(m, "StandRoof", L, 0, 0.1, y0 + 3.95, 5.6, 0.3, 4.2, (240, 240, 235), "Metal", ry, shadow=True)
+    DL(m, "StandCounter", L, 0, -1.45, y0 + 1.1, 4.6, 0.25, 0.6, (240, 240, 235), "Metal", ry)
+    for k, c in enumerate(((255, 90, 80), (255, 200, 61), (60, 190, 230), (255, 111, 181))):
+        DL(m, "Magazine", L, -1.65 + k * 1.1, -1.25, y0 + 2.3, 0.85, 1.1, 0.1, c, "SmoothPlastic", ry, exact=True)
+    sx, sz = L(0, -1.3)
+    sign(m, "StandSign", sx, y0 + 3.35, sz, 4.6, 0.8, 0.12, (255, 200, 61), "BANCA", (30, 40, 60), ry=ry, key="NEWSSTAND")
+    parent.add(m)
+    return m
+
+
+# ------------------------------------------------------------------ plantas
+
+def royal_palm(parent, x, z, y0=FLOOR, s=1.0):
+    """Palmeira-imperial (Bairro Nobre): tronco reto claro, palmito verde e 6 folhas caindo para fora."""
+    h1, h2 = 6.5 * s, 5.5 * s
+    C(parent, "PalmTrunk", x, y0 + h1 / 2, z, h1, 1.5 * s, (200, 195, 185), "Concrete", solid=s >= 0.9)
+    C(parent, "PalmTrunk", x, y0 + h1 + h2 / 2, z, h2, 1.25 * s, (210, 205, 195), "Concrete")
+    top = y0 + h1 + h2
+    C(parent, "PalmCrown", x, top + 1.1 * s, z, 2.2 * s, 1.3 * s, (90, 150, 70), "LeafyGrass")
+    base = RNG.uniform(0, 60)
+    for k in range(6):
+        ry = base + k * 60
+        r = math.radians(ry)
+        ox, oz = -math.sin(r) * 2.8 * s, -math.cos(r) * 2.8 * s
+        Wg(parent, "Frond", x + ox, top + 2.0 * s + k * 0.05, z + oz, 1.9 * s, 1.4 * s, 5.4 * s,
+           RNG.choice([(50, 140, 70), (70, 160, 80), (40, 125, 65)]), "LeafyGrass", ry=ry, shadow=True)
+
+
+def topiary(parent, x, z, y0=FLOOR, kind="ball", pot=(240, 240, 235), leaf=(40, 110, 55)):
+    """Topiaria num vaso: bola num cabo (ball) ou três bolas empilhadas (stack)."""
+    D(parent, "TopiaryPot", x, y0 + 0.6, z, 1.6, 1.2, 1.6, pot, "Marble")
+    if kind == "stack":
+        for k, (d, y) in enumerate(((2.2, 2.2), (1.7, 3.8), (1.2, 5.0))):
+            B(parent, "Topiary", x, y0 + y, z, d, leaf, "LeafyGrass")
+    else:
+        C(parent, "TopiaryStem", x, y0 + 2.0, z, 1.8, 0.3, (110, 76, 48), "Wood")
+        B(parent, "Topiary", x, y0 + 3.7, z, 2.6, leaf, "LeafyGrass")
+
+
+def tumbleweed(parent, x, z, y0=FLOOR):
+    d = RNG.uniform(1.6, 2.2)
+    B(parent, "Tumbleweed", x, y0 + d * 0.45, z, d, (175, 135, 85), "Wood")
+    a = RNG.uniform(0, 2 * math.pi)
+    B(parent, "Tumbleweed", x + d * 0.45 * math.cos(a), y0 + d * 0.3, z + d * 0.45 * math.sin(a), d * 0.6, (160, 120, 75), "Wood")
+
+
+def beach_chair(parent, x, z, ry, color):
+    """Espreguiçadeira (cabeceira para +Z local): assento e encosto em cunha."""
+    L = frame(x, z, ry)
+    DL(parent, "ChairSeat", L, 0, 0.1, FLOOR + 0.55, 1.7, 0.3, 4.6, color, "Fabric", ry, exact=True)
+    bx, bz = L(0, 1.7)
+    Wg(parent, "ChairBack", bx, FLOOR + 0.7 + 0.8, bz, 1.7, 1.6, 1.4, color, "Fabric", ry=ry, exact=True)
+    DL(parent, "ChairLegs", L, 0, 0.1, FLOOR + 0.22, 1.4, 0.45, 4.0, (240, 240, 240), "Metal", ry)
+
+
+# ------------------------------------------------------------------ varal de luzes (Cidade Neon)
+
+def string_lights(parent, p0, p1, colors, sag=2.2, bulbs=8):
+    """Varal de lâmpadas de neon entre dois pontos altos, em 4 trechos de cabo que caem no meio (não colide)."""
+    pts = []
+    n = 4
+    for k in range(n + 1):
+        t = k / n
+        pts.append((p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t - sag * 4 * t * (1 - t), p0[2] + (p1[2] - p0[2]) * t))
+    for a, b in zip(pts, pts[1:]):
+        rod(parent, "LightCable", a, b, 0.12, (30, 30, 40), "Metal", shadow=False)
+    for k in range(bulbs):
+        t = (k + 0.5) / bulbs
+        x = p0[0] + (p1[0] - p0[0]) * t
+        z = p0[2] + (p1[2] - p0[2]) * t
+        y = p0[1] + (p1[1] - p0[1]) * t - sag * 4 * t * (1 - t) - 0.45
+        B(parent, "LightBulb", x, y, z, 0.65, colors[k % len(colors)], "Neon", exact=True)
+
+
+# ------------------------------------------------------------------ marcos das zonas
+
+def clock_tower(parent, x, z, ry, y0=FLOOR):
+    """Torre do relógio do Bairro (marco: aparece da praça). Frente (relógio) para -Z local e de lado para -X local."""
+    m = Inst("Model", "ClockTower")
+    L = frame(x, z, ry)
+    brick, cream, roof = (185, 85, 60), (245, 232, 200), (200, 60, 50)
+    D(m, "TowerBase", x, y0 + 1.0, z, 9, 2.0, 9, (200, 195, 185), "Concrete", ry, solid=True, shadow=True)
+    D(m, "TowerBody", x, y0 + 2.0 + 11, z, 7, 22, 7, brick, "Brick", ry, solid=True, shadow=True)
+    D(m, "TowerBand", x, y0 + 13.5, z, 7.4, 0.8, 7.4, cream, "Concrete", ry, shadow=True)
+    D(m, "TowerCornice", x, y0 + 24.4, z, 8.2, 0.8, 8.2, cream, "Concrete", ry, shadow=True)
+    D(m, "TowerTop", x, y0 + 24.8 + 2.6, z, 6.2, 5.2, 6.2, cream, "Concrete", ry, shadow=True)
+    for u, w, face in ((0, -3.15, 0), (-3.15, 0, 90)):
+        cx, cz = L(u, w)
+        rr = math.radians(ry + face)
+        # mostrador: disco branco com aro dourado, ponteiros às 3 horas
+        ax = (-math.sin(rr), -math.cos(rr))  # normal da face (para fora)
+        rod(m, "ClockRim", (cx, y0 + 27.4, cz), (cx + ax[0] * 0.3, y0 + 27.4, cz + ax[1] * 0.3), 4.6, (255, 200, 61), "Metal", exact=True)
+        rod(m, "ClockFace", (cx, y0 + 27.4, cz), (cx + ax[0] * 0.45, y0 + 27.4, cz + ax[1] * 0.45), 3.9, (250, 248, 240), exact=True)
+        hx, hz = cx + ax[0] * 0.55, cz + ax[1] * 0.55
+        D(m, "ClockHand", hx, y0 + 28.15, hz, 0.25, 1.6, 0.1, (40, 40, 48), ry=ry + face, exact=True)
+        rx, rz = hx + math.cos(rr) * 0.6, hz - math.sin(rr) * 0.6
+        D(m, "ClockHand", rx, y0 + 27.4, rz, 1.4, 0.25, 0.12, (40, 40, 48), ry=ry + face, exact=True)
+    rtop = y0 + 30.0
+    for k, rr in ((1, 180), (-1, 0)):  # cada água sobe para o meio (a cunha sobe para o seu +Z local)
+        wx, wz = L(0, k * 1.85)
+        Wg(m, "TowerRoof", wx, rtop + 2.0, wz, 7.4, 4.0, 3.7, roof, ry=ry + rr, shadow=True)
+    C(m, "TowerSpire", x, rtop + 4.0 + 1.8, z, 3.6, 0.4, (255, 200, 61), "Metal", exact=True, shadow=False)
+    B(m, "TowerBall", x, rtop + 7.8, z, 1.0, (255, 200, 61), "Metal", exact=True)
+    parent.add(m)
+    return m
+
+
+def ferris_wheel(parent, x, z, ry=0.0, y0=FLOOR, r=17.0, n=12):
+    """Roda-gigante da Praia (marco): roda no plano do X local (de frente para o seu Z local, girada ry em Y), aro de
+    neon, raios, 12 cabines coloridas penduradas (sólidas: dá para subir), eixo e dois cavaletes sólidos."""
+    m = Inst("Model", "FerrisWheel")
+    L = frame(x, z, ry)
+    hy = y0 + r + 5.0
+    cols = [(255, 90, 80), (255, 200, 61), (46, 214, 200), (255, 111, 181), (60, 150, 240), (255, 150, 60)]
+    D(m, "WheelBase", x, y0 + 0.6, z, 2 * r * 0.75, 1.2, 9, (200, 195, 185), "Concrete", ry, solid=True, shadow=True)
+    for k in (-1, 1):
+        for j in (-1, 1):
+            bx, bz = L(j * r * 0.62, k * 3.2)
+            tx, tz = L(0, k * 1.4)
+            rod(m, "WheelLeg", (bx, y0 + 1.0, bz), (tx, hy, tz), 1.0, (240, 240, 245), "Metal", solid=True)
+    a0, a1 = L(0, -2.2), L(0, 2.2)
+    rod(m, "WheelAxle", (a0[0], hy, a0[1]), (a1[0], hy, a1[1]), 1.6, (200, 200, 210), "Metal")
+    h0, h1 = L(0, -0.5), L(0, 0.5)
+    rod(m, "WheelHub", (h0[0], hy, h0[1]), (h1[0], hy, h1[1]), 3.2, (255, 200, 61), "Metal", exact=True)
+    pts = []
+    for k in range(n):
+        ang = 2 * math.pi * k / n
+        px, pz = L(r * math.cos(ang), 0)
+        pts.append((px, hy + r * math.sin(ang), pz))
+    for k in range(n):
+        a, b = pts[k], pts[(k + 1) % n]
+        rod(m, "WheelRim", a, b, 0.7, (255, 111, 181), "Neon", exact=True, shadow=False)
+        rod(m, "WheelSpoke", (x, hy, z), a, 0.3, (245, 245, 250), "Metal", shadow=False)
+        D(m, "Gondola", a[0], a[1] - 1.6, a[2], 3.0, 2.5, 2.6, cols[k % len(cols)], "SmoothPlastic", ry, exact=True, solid=True, shadow=True)
+    parent.add(m)
+    return m
+
+
+def gas_pylon(parent, x, z, ry, y0=FLOOR, arrow_dir=1):
+    """Placa alta de beira de estrada do Posto (marco do Deserto): dois postes, placa com GASOLINA (chave ROAD_GAS)
+    virada para a pista (-Z local) e seta de neon apontando para o posto (arrow_dir = +1 ou -1 em u)."""
+    m = Inst("Model", "GasPylon")
+    L = frame(x, z, ry)
+    for k in (-1, 1):
+        px, pz = L(k * 3.5, 0)
+        C(m, "PylonPole", px, y0 + 11, pz, 22, 1.0, (200, 200, 205), "Metal", solid=True)
+    D(m, "PylonBoard", x, y0 + 25, z, 13, 6.4, 1.0, (200, 60, 50), "SmoothPlastic", ry, exact=True, shadow=True)
+    sx, sz = L(0, -0.55)
+    sign(m, "PylonSign", sx, y0 + 25.4, sz, 12, 4.4, 0.1, (255, 245, 220), "GASOLINA", (200, 60, 50), ry=ry, key="ROAD_GAS", back=False)
+    DL(m, "PylonNeonTop", L, 0, -0.6, y0 + 28.35, 13.2, 0.3, 0.2, (255, 200, 61), "Neon", ry, exact=True)
+    DL(m, "PylonNeonBottom", L, 0, -0.6, y0 + 21.65, 13.2, 0.3, 0.2, (255, 200, 61), "Neon", ry, exact=True)
+    DL(m, "ArrowShaft", L, -arrow_dir * 1.0, -0.6, y0 + 19.0, 7, 1.0, 0.3, (255, 200, 61), "Neon", ry, exact=True)
+    ax_, az_ = L(arrow_dir * 3.6, -0.6)
+    Wg(m, "ArrowHead", ax_, y0 + 19.0, az_, 0.3, 2.4, 2.2, (255, 200, 61), "Neon", ry=ry - arrow_dir * 90, exact=True)
+    parent.add(m)
+    return m
+
+
+def windmill(parent, x, z, ry, y0=FLOOR):
+    """Cata-vento de fazenda (Deserto): 4 pernas inclinadas, travessas, plataforma, rotor de frente para -Z local e leme."""
+    m = Inst("Model", "Windmill")
+    L = frame(x, z, ry)
+    top = y0 + 20
+    for k in (-1, 1):
+        for j in (-1, 1):
+            bx, bz = L(k * 3.2, j * 3.2)
+            tx, tz = L(k * 0.7, j * 0.7)
+            rod(m, "MillLeg", (bx, y0, bz), (tx, top, tz), 0.45, (120, 110, 100), "Metal", solid=True)
+    for f in (0.35, 0.68):
+        w = 3.2 - 2.5 * f
+        D(m, "MillBrace", x, y0 + 20 * f, z, 2 * w + 0.5, 0.3, 2 * w + 0.5, (120, 110, 100), "Metal", ry, shadow=False)
+    D(m, "MillDeck", x, top + 0.2, z, 2.6, 0.4, 2.6, (150, 110, 70), "WoodPlanks", ry)
+    D(m, "MillPost", x, top + 1.1, z, 0.5, 1.6, 0.5, (60, 60, 70), "Metal", ry)
+    hx, hz = L(0, -1.6)
+    rd = math.radians(ry)
+    nx, nz = -math.sin(rd), -math.cos(rd)
+    rod(m, "MillRotor", (hx, top + 2.4, hz), (hx + nx * 0.3, top + 2.4, hz + nz * 0.3), 9.0, (245, 245, 240), "Metal")
+    for (sx, sy, off) in ((8.6, 0.6, 0.4), (0.6, 8.6, 0.46)):  # as pás em profundidades diferentes (sem faces coincidentes)
+        D(m, "MillBlade", hx + nx * off, top + 2.4, hz + nz * off, sx, sy, 0.15, (200, 60, 50), ry=ry, exact=True)
+    rod(m, "MillHub", (hx, top + 2.4, hz), (hx + nx * 0.8, top + 2.4, hz + nz * 0.8), 1.4, (60, 60, 70), "Metal")
+    DL(m, "MillBody", L, 0, 0.1, top + 2.4, 1.0, 1.0, 3.4, (60, 60, 70), "Metal", ry)
+    DL(m, "MillTail", L, 0, 3.6, top + 2.6, 0.15, 2.2, 3.6, (245, 245, 240), "Metal", ry)
+    parent.add(m)
+    return m
+
+
+def neon_spire(parent, x, z, y0=FLOOR, h=92.0):
+    """Torre de TV da Cidade Neon (marco, aparece de longe): haste escura, anéis de neon, mirante e antena com luz."""
+    m = Inst("Model", "NeonSpire")
+    D(m, "SpireBase", x, y0 + 2.0, z, 14, 4.0, 14, (40, 40, 56), "Concrete", solid=True, shadow=True)
+    shaft = h * 0.86 + 1.0  # a haste termina dentro do mirante
+    C(m, "SpireShaft", x, y0 + 4 + shaft / 2, z, shaft, 4.4, (44, 44, 62), "Concrete", solid=True, shadow=True)
+    for k, (f, c) in enumerate(((0.28, (46, 230, 214)), (0.5, (163, 91, 255)), (0.72, (255, 111, 181)))):
+        C(m, "SpireRing", x, y0 + 4 + h * f, z, 0.7, 9.0 - k * 1.2, c, "Neon", exact=True, shadow=False)
+    pod = y0 + 4 + h * 0.86
+    C(m, "SpirePod", x, pod, z, 6.0, 15, (50, 50, 70), "Metal", shadow=True)
+    C(m, "SpirePodNeon", x, pod, z, 1.0, 15.4, (46, 230, 214), "Neon", exact=True, shadow=False)
+    C(m, "SpirePodTop", x, pod + 3.6, z, 1.2, 10, (60, 60, 80), "Metal", shadow=True)
+    C(m, "SpireAntenna", x, pod + 4.2 + 9, z, 18, 0.8, (180, 180, 190), "Metal", shadow=False)
+    B(m, "SpireLight", x, pod + 4.2 + 18.6, z, 1.6, (255, 60, 80), "Neon", exact=True)
+    parent.add(m)
+    return m
+
+
+def obelisk(parent, x, z, y0=FLOOR, gold=(255, 200, 61)):
+    """Obelisco de mármore com ponta dourada no meio de um chafariz redondo (marco do Bairro Nobre)."""
+    m = Inst("Model", "Obelisk")
+    C(m, "ObeliskBasin", x, y0 + 0.7, z, 1.4, 20, (235, 235, 240), "Marble", solid=True)
+    C(m, "ObeliskWater", x, y0 + 1.45, z, 0.2, 18.4, (70, 185, 235), "Glass", exact=True, transparency=0.3)
+    D(m, "ObeliskPlinth", x, y0 + 3.0, z, 7, 6.0, 7, (240, 238, 232), "Marble", solid=True, shadow=True)
+    D(m, "ObeliskBand", x, y0 + 6.25, z, 7.4, 0.5, 7.4, gold, "Metal", exact=True, shadow=True)
+    y = y0 + 6.5
+    for k, (w, hh) in enumerate(((4.4, 10), (3.8, 10), (3.2, 10))):
+        D(m, "ObeliskShaft", x, y - 0.05 * k + hh / 2, z, w, hh, w, (245, 243, 238), "Marble", solid=k == 0, shadow=True)
+        y += hh - 0.05
+    for k, rr in ((1, 180), (-1, 0)):  # 0,05 mais larga que a haste de cima (sem faces coincidentes)
+        Wg(m, "ObeliskTip", x, y - 0.15 + 1.6, z + k * 0.825, 3.3, 3.2, 1.65, gold, "Metal", ry=rr, exact=True, shadow=True)
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        C(m, "ObeliskJet", x + 6.2 * math.cos(a), y0 + 2.2, z + 6.2 * math.sin(a), 1.6, 0.5, (170, 235, 250), "Glass", exact=True,
+          transparency=0.35, shadow=False)
+    parent.add(m)
+    return m
+
+
+def topiary_arch(parent, x, z, ry, y0=FLOOR, leaf=(40, 105, 55), flower=(255, 111, 181)):
+    """Arco de cerca viva (como nas artes do Bairro Nobre): dois pilares de folhas, a viga em cima e flores."""
+    L = frame(x, z, ry)
+    for k in (-1, 1):
+        DL(parent, "HedgeArch", L, k * 3.0, 0, y0 + 3.0, 1.6, 6.0, 1.6, leaf, "LeafyGrass", ry, solid=True, shadow=True)
+        fx, fz = L(k * 3.0, -0.75)
+        B(parent, "ArchFlower", fx, y0 + 4.2, fz, 0.8, flower, exact=True)
+    DL(parent, "HedgeArch", L, 0, 0, y0 + 6.7, 7.6, 1.4, 1.8, leaf, "LeafyGrass", ry, shadow=True)
+    for k in (-1, 0, 1):
+        fx, fz = L(k * 2.4, -0.85)
+        B(parent, "ArchFlower", fx, y0 + 6.6, fz, 0.8, flower if k else (255, 255, 255), exact=True)
+
+
+def balustrade(parent, x0, x1, z, y0=SIDEWALK, gold=(255, 200, 61)):
+    """Balaustrada baixa de mármore ao longo de X (Bairro Nobre): rodapé, corrimão e pilares com bola dourada nas pontas
+    (não colide: é enfeite da beira da calçada)."""
+    w = x1 - x0 - 0.2
+    cx = (x0 + x1) / 2
+    D(parent, "BalBase", cx, y0 + 0.2, z, w, 0.4, 0.7, (235, 232, 225), "Marble", shadow=False)
+    D(parent, "BalSpindles", cx, y0 + 0.9, z, w - 0.4, 1.1, 0.3, (240, 238, 232), "Marble", shadow=False)
+    D(parent, "BalRail", cx, y0 + 1.55, z, w, 0.3, 0.6, (245, 243, 238), "Marble", shadow=False)
+    for x in (x0 + 0.55, x1 - 0.55):
+        D(parent, "BalPillar", x, y0 + 0.925, z, 1.0, 1.95, 1.0, (245, 243, 238), "Marble", shadow=False)
+        B(parent, "BalBall", x, y0 + 2.2, z, 0.7, gold, "Metal", exact=True)
+
+
+def pump_island(parent, x, z, ry, y0=FLOOR):
+    """Ilha de bomba de gasolina: meio-fio, bomba vermelha com tela e mangueira (a bomba é sólida)."""
+    L = frame(x, z, ry)
+    DL(parent, "PumpIsland", L, 0, 0, y0 + 0.4, 2.2, 0.8, 7.0, (220, 220, 225), "Concrete", ry, solid=True, shadow=False)
+    for k in (-1, 1):
+        DL(parent, "GasPump", L, 0, k * 1.9, y0 + 0.8 + 1.6, 1.5, 3.2, 1.1, (200, 60, 50), "SmoothPlastic", ry, solid=True, shadow=True,
+           exact=True)
+        DL(parent, "GasPumpScreen", L, 0.8, k * 1.9, y0 + 0.8 + 2.4, 0.1, 0.8, 0.8, (46, 230, 160), "Neon", ry, exact=True)
+        DL(parent, "GasPumpTop", L, 0, k * 1.9, y0 + 0.8 + 3.35, 1.7, 0.3, 1.3, (255, 245, 220), "SmoothPlastic", ry, exact=True)
+
+
+def gas_canopy(parent, x, z, ry, w=24.0, d=14.0, y0=FLOOR, color=(200, 60, 50)):
+    """Cobertura do posto (de frente para a pista): 4 colunas sólidas, laje branca com faixa vermelha e luz embaixo,
+    duas ilhas de bomba."""
+    m = Inst("Model", "GasCanopy")
+    L = frame(x, z, ry)
+    hgt = 8.2
+    for k in (-1, 1):
+        for j in (-1, 1):
+            DL(m, "CanopyPost", L, k * (w / 2 - 3), j * (d / 2 - 2.5), y0 + hgt / 2, 0.9, hgt, 0.9, (235, 235, 240), "Metal", ry, solid=True)
+    DL(m, "CanopyRoof", L, 0, 0, y0 + hgt + 0.6, w, 1.2, d, (250, 250, 250), "SmoothPlastic", ry, shadow=True)
+    DL(m, "CanopyStripe", L, 0, 0, y0 + hgt + 0.55, w + 0.2, 0.6, d + 0.2, color, "SmoothPlastic", ry, exact=True, shadow=False)
+    glow = DL(m, "CanopyLight", L, 0, 0, y0 + hgt - 0.08, w - 4, 0.12, 1.2, (255, 250, 230), "Neon", ry, exact=True)
+    light(glow, (255, 245, 220), 26.0, 1.0)
+    for k in (-1, 1):
+        pump_island(m, *L(k * (w / 2 - 7.5), 0), ry, y0)
+    parent.add(m)
+    return m
+
+
+def parking_lines(parent, x0, x1, z0, z1, n, y=OVERLAY):
+    """Faixas brancas de estacionamento (camada fina em cima do asfalto): n vagas ao longo de X."""
+    step = (x1 - x0) / n
+    for k in range(n + 1):
+        D(parent, "ParkingLine", x0 + k * step, y + 0.03, (z0 + z1) / 2, 0.35, 0.06, abs(z1 - z0), (235, 235, 230), exact=True, shadow=False)

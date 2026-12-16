@@ -171,7 +171,7 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 - Se falhar: diga qual loja ou morro está "virado ao contrário" ou onde deu para pular.
 
 **29. Desempenho no celular**
-- Faça: no emulador de aparelho, ande pela avenida (o mapa tem cerca de 80 luzes, 5,2 mil peças e o chão de terreno; cada base montada soma de 120 a 370 peças e 2 a 4 luzes, até umas 2,6 mil peças com as 7 bases no máximo). Se estiver lento, ligue Gráficos baixos (item 27).
+- Faça: no emulador de aparelho, ande pela avenida (o mapa tem cerca de 85 luzes, 6,6 mil peças e o chão de terreno; cada base montada soma de 120 a 370 peças e 2 a 4 luzes, até umas 2,6 mil peças com as 7 bases no máximo). Se estiver lento, ligue Gráficos baixos (item 27).
 - Deve: o jogo roda fluido. Se não, anote em qual lugar e se melhorou com Gráficos baixos.
 
 **30. Toque no celular deitado (844 x 390)**
@@ -193,8 +193,13 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 - Deve: no `Built` continuam `Door`, `Piston1`..`PistonN`, `Vault`, `Gate` (com cercado) e `FarmMachine1`..; as peças do cercado e o `Gate` estão no grupo `GatePlot<N>`; a porta no `DoorPlot<N>`.
 - Se falhar: mande um print de onde está feio ou piscando e o nível de casa/cercado/farm. A prévia sem Studio é `avenida/tools/preview` (câmeras `casa1`..`casa4`, `base_perto`, `portao`, `cercas`, `farm`, `cofre`, `aberta`).
 
+**34. Mapa bonito** (Task 25)
+- Faça: ande a avenida inteira pela calçada, de uma ponta à outra, e depois volte voando alto (ou olhe da praça); repita na zona 4 à noite (a luz da zona já é de anoitecer).
+- Deve: em cada zona, bancos, lixeiras, floreiras, hidrante, um ponto de ônibus com a placa "PONTO" (e a banca "BANCA" nas zonas 1 e 4), a placa da rua com o nome do jogo, sem nada na frente das lojas, das faixas de pedestre e dos arcos, e o meio da calçada livre. Zona 1: casas de cores e telhados diferentes em fileiras, com quintal (cerca branca ou viva), alpendre ou floreira, carros parados do lado de algumas e a torre do relógio perto da entrada. Zona 2: roda-gigante com aro de neon rosa na areia, passarela de madeira até o píer, espreguiçadeiras, barquinhos no mar e quiosques coloridos com telhado de palha. Zona 3: cobertura do posto com bombas e um carro ao lado da loja do Posto, a placa alta "GASOLINA" com a seta de neon, cata-vento, carcaça enferrujada, morrote de arenito e capim rolando. Zona 4: prédios com janelas acesas (grade de janelas), letreiros de bandeira (HOTEL, CINEMA...), faixas da pista e beira da calçada em neon, varais de lâmpadas cruzando a pista, estacionamento com carros e a torre de TV com anéis de neon. Zona 5: palmeiras-imperiais na beira da pista, balaustrada branca com bolas douradas, mansões com alas, faixa e molduras douradas, carro na entrada, topiarias, arcos de cerca viva com flores e o obelisco com ponta dourada num chafariz. As árvores têm copa de vários volumes e tamanhos diferentes; nada flutua nem pisca; nada atrapalha a pista e os caminhos das bases. As placas novas trocam para o inglês com o idioma (PONTO/BUS STOP, BANCA/NEWS, GASOLINA/GAS, letreiros da zona 4).
+- Se falhar: mande um print do lugar e diga a zona. A prévia sem Studio é `avenida/tools/preview` (câmeras `calcada`, `deserto`, `neon_rua`, `nobre` e `marcos`, e `cam:x,y,z:alvoX,alvoY,alvoZ` para olhar qualquer lugar).
+
 ### H. Analytics
-**34. Eventos**
+**35. Eventos**
 - Faça: jogue o primeiro assalto e uma invasão; saia e entre de novo. Veja o *Output*.
 - Deve: no Studio nada é enviado: o Output mostra uma linha `[Analytics] (Studio, não enviado)` por nome de evento (para enviar de verdade, ponha `Config.Analytics.LogInStudio` em `true`, no mesmo Config do item 21). Os eventos `primeiro_assalto` e `primeira_invasao` saem uma só vez por jogador, mesmo saindo e entrando de novo. Depois de publicar, e algumas horas depois, `primeiro_assalto` (segundos até o primeiro caixa), `assalto` (valor, loja, zona), `primeira_invasao`, `invasao_fim` (entregue, perdido ou devolvido) e `sessao_fim` (minutos e passo do tutorial) aparecem em Creator Hub > Analytics > Custom events.
 

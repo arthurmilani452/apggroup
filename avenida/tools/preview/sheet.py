@@ -9,8 +9,8 @@ import sys
 
 from PIL import Image, ImageDraw
 
-ORDER = ["spawn", "praca", "bases", "base_perto", "zona1", "zona2", "praia", "zona3", "zona4", "zona5", "obras", "aereo",
-         "casa1", "casa2", "casa3", "casa4", "portao", "cercas", "farm", "cofre", "bases_cima",
+ORDER = ["spawn", "praca", "bases", "base_perto", "zona1", "calcada", "zona2", "praia", "zona3", "deserto", "zona4", "neon_rua",
+         "zona5", "nobre", "obras", "aereo", "marcos", "topo_oeste", "casa1", "casa2", "casa3", "casa4", "portao", "cercas", "farm", "cofre", "bases_cima",
          "aberta", "portao_aberto"]
 
 
