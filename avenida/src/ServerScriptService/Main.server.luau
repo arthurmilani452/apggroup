@@ -21,7 +21,7 @@ Registry.RateLimit = require(GameFolder.RateLimit)
 Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois do título)
 
 -- Sistemas que ligam sozinhos (cada tarefa nova acrescenta o nome aqui). Se um der erro, os outros continuam.
-local SYSTEMS: { string } = { "Plots", "Economy" }
+local SYSTEMS: { string } = { "Plots", "Economy", "Carry" }
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])
@@ -120,6 +120,16 @@ local function onPlayerAdded(player: Player)
 end
 
 local function onPlayerRemoving(player: Player)
+	-- ganchos de saída dos sistemas (ex.: o malote cai onde o jogador estava), antes de salvar e soltar o terreno
+	for _, name in SYSTEMS do
+		local system = Registry[name]
+		if system and type(system.OnPlayerRemoving) == "function" then
+			local ok, err = pcall(system.OnPlayerRemoving, player)
+			if not ok then
+				warn("[Main] " .. name .. ".OnPlayerRemoving falhou:", err)
+			end
+		end
+	end
 	Registry.Data.Save(player, true)
 	if Registry.Plots then
 		Registry.Plots.Release(player)

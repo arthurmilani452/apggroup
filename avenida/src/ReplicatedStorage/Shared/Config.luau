@@ -270,6 +270,16 @@ Config.Carry = {
 	TeleportExtra = 8,
 	TeleportStrikes = 2,
 	DeliverySlack = 1.3, -- folga de 30% de lag no tempo mínimo de entrega
+	PromptDistance = 10, -- alcance do prompt de pegar o malote caído
+	DropRayUp = 3, -- o raio para achar o chão começa tantos studs acima da raiz
+	DropRayDown = 60, -- e desce até tantos studs
+	DropFallback = 3, -- sem chão achado: tantos studs abaixo da raiz
+	DropLift = 0.8, -- altura do centro do malote acima do chão
+	DropBlock = 3, -- quem derrubou por teleporte/tempo não repega o malote nestes segundos
+	BagSize = { 1.4, 1.7, 0.9 }, -- tamanho do malote (largura, altura, espessura)
+	BagBackOffset = 1.0, -- distância do malote às costas (studs, para trás do tronco)
+	LightRange = 14,
+	LightBrightness = 2,
 }
 
 ---------------------------------------------------------------------

@@ -1,0 +1,548 @@
+--[[
+	Carry: o malote (GDD 8).
+	- Um malote por jogador: nas costas, atributo Carrying, velocidade x SpeedMult, ferramentas vão para a mochila.
+	- Cai (Drop) por nocaute, teleporte suspeito, tempo (3 min), saída do jogo ou personagem removido/morto.
+	- Malote caído é um modelo "MaloteDrop" em Workspace.Drops com prompt de pegar; dura Config.Carry.DropTime.
+	- Entrega ao entrar no próprio terreno, depois de conferir o tempo mínimo de corrida (MinDeliveryTime).
+	- Registro do malote: { Kind = "shop" | "invasion", Amount, ShopId?, VictimId?, PickedAt (os.clock), PickPos }.
+	Tudo corre no mesmo thread sem yield entre conferir e mudar o estado, então não há corrida entre dois pedidos.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local CarryRules = require(ReplicatedStorage.Shared.CarryRules)
+local Drops = require(ReplicatedStorage.Shared.Drops)
+local Rng = require(ReplicatedStorage.Shared.Rng)
+local Registry = require(script.Parent.Registry)
+
+local Carry = {}
+
+type Carrier = {
+	m: any,
+	track: { Strikes: number, LastPos: Vector3?, LastT: number? },
+	bag: Instance?,
+	character: Model,
+	lastPos: Vector3,
+	conns: { RBXScriptConnection },
+}
+
+local carriers: { [Player]: Carrier } = {}
+local dropsFolder: Folder? = nil
+local rng: any = nil
+
+local GOLD = Color3.fromRGB(240, 190, 40)
+local BROWN = Color3.fromRGB(120, 78, 44)
+
+---------------------------------------------------------------------
+-- Utilidades
+---------------------------------------------------------------------
+
+local function rootOf(character: Model?): BasePart?
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return root
+	end
+	return nil
+end
+
+local function humanoidOf(character: Model?): Humanoid?
+	return character and character:FindFirstChildOfClass("Humanoid")
+end
+
+local function carrySpeed(character: Model, humanoid: Humanoid?): number
+	local base = character:GetAttribute("BaseWalkSpeed")
+	if type(base) ~= "number" then
+		base = if humanoid then humanoid.WalkSpeed else 16
+	end
+	return base * Config.Carry.SpeedMult
+end
+
+local function baseSpeed(character: Model): number?
+	local base = character:GetAttribute("BaseWalkSpeed")
+	return if type(base) == "number" then base else nil
+end
+
+local function notify(player: Player, key: string, args: { [string]: any }?, kind: string?)
+	if player.Parent and Registry.Remotes then
+		Registry.Remotes.NotifyPlayer(player, key, args, kind)
+	end
+end
+
+local function dataOf(player: Player): any?
+	local profile = Registry.Data and Registry.Data.Get(player)
+	return if profile then profile.Data else nil
+end
+
+-- malote (modelo): peças marrons com tiras douradas. Devolve (modelo, corpo).
+local function makeBag(anchored: boolean): (Model, BasePart)
+	local template = ReplicatedStorage:FindFirstChild("Models3D")
+	template = template and template:FindFirstChild("Malote")
+	local model: Model
+	local body: BasePart?
+	if template and template:IsA("Model") then
+		model = template:Clone()
+		body = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
+	end
+	if not model or not body then
+		model = Instance.new("Model")
+		local size = Config.Carry.BagSize
+		local bodyPart = Instance.new("Part")
+		bodyPart.Name = "Body"
+		bodyPart.Size = Vector3.new(size[1], size[2], size[3])
+		bodyPart.Color = BROWN
+		bodyPart.Material = Enum.Material.Fabric
+		bodyPart.Parent = model
+		local strap = Instance.new("Part")
+		strap.Name = "Strap"
+		strap.Size = Vector3.new(size[1] + 0.1, size[2] * 0.18, size[3] + 0.1)
+		strap.Color = GOLD
+		strap.Material = Enum.Material.SmoothPlastic
+		strap.CFrame = bodyPart.CFrame * CFrame.new(0, size[2] * 0.2, 0)
+		strap.Parent = model
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = bodyPart
+		weld.Part1 = strap
+		weld.Parent = strap
+		model.PrimaryPart = bodyPart
+		body = bodyPart
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = anchored
+			d.CanCollide = false
+			d.CanTouch = false
+			d.CanQuery = anchored -- o malote caído precisa ser achado pelo prompt; o das costas não
+			d.Massless = true
+		end
+	end
+	model.Name = if anchored then "MaloteDrop" else "MaloteBack"
+	return model, body :: BasePart
+end
+
+---------------------------------------------------------------------
+-- Malote nas costas
+---------------------------------------------------------------------
+
+local function attachBack(character: Model): Instance?
+	local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+	if not (torso and torso:IsA("BasePart")) then
+		return nil
+	end
+	local model, body = makeBag(false)
+	-- as costas do tronco ficam no +Z local (a frente é -Z)
+	model:PivotTo(torso.CFrame * CFrame.new(0, 0, Config.Carry.BagBackOffset))
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d ~= body then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = body
+			weld.Part1 = d
+			weld.Parent = d
+		end
+	end
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = torso
+	weld.Part1 = body
+	weld.Parent = body
+	model.Parent = character
+	return model
+end
+
+local function releaseVisuals(state: Carrier)
+	for _, c in state.conns do
+		c:Disconnect()
+	end
+	table.clear(state.conns)
+	if state.bag then
+		state.bag:Destroy()
+		state.bag = nil
+	end
+	local character = state.character
+	if character.Parent then
+		character:SetAttribute("Carrying", 0)
+		local humanoid = humanoidOf(character)
+		local base = baseSpeed(character)
+		if humanoid and base then
+			humanoid.WalkSpeed = base
+		end
+	end
+end
+
+---------------------------------------------------------------------
+-- Malote caído no chão
+---------------------------------------------------------------------
+
+local function groundPosition(at: Vector3): Vector3
+	local c = Config.Carry
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local ignore = { dropsFolder :: Instance? }
+	for _, p in Players:GetPlayers() do
+		table.insert(ignore, p.Character)
+	end
+	params.FilterDescendantsInstances = ignore
+	local result = Workspace:Raycast(at + Vector3.new(0, c.DropRayUp, 0), Vector3.new(0, -c.DropRayDown, 0), params)
+	if result then
+		return result.Position + Vector3.new(0, c.DropLift, 0)
+	end
+	return at - Vector3.new(0, c.DropFallback, 0)
+end
+
+type Dropped = { model: Model, m: any, done: boolean, blocked: { [number]: number } }
+
+local function destroyDropped(d: Dropped)
+	d.done = true
+	d.model:Destroy()
+end
+
+-- o tempo acabou: invasão volta para o cofre da vítima; assalto some
+local function expireDropped(d: Dropped)
+	if d.done then
+		return
+	end
+	destroyDropped(d)
+	if CarryRules.OnExpire(d.m) == "return_to_vault" then
+		-- se a vítima já saiu do servidor o dinheiro se perde (o save dela já foi gravado sem ele)
+		local victim = if d.m.VictimId then Players:GetPlayerByUserId(d.m.VictimId) else nil
+		if victim and Registry.Economy then
+			Registry.Economy.AddVault(victim, d.m.Amount)
+			notify(victim, "MALOTE_RETURNED", { amount = math.floor(d.m.Amount) }, "good")
+		end
+	end
+end
+
+local function onPickup(d: Dropped, player: Player)
+	if d.done or not player.Parent then
+		return
+	end
+	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "PickBag", 4) then
+		return
+	end
+	local blockedUntil = d.blocked[player.UserId]
+	if blockedUntil and os.clock() < blockedUntil then
+		return
+	end
+	local action = CarryRules.OnPickup(d.m, player.UserId)
+	if action == "return_to_vault" then
+		destroyDropped(d)
+		if Registry.Economy then
+			Registry.Economy.AddVault(player, d.m.Amount)
+		end
+		notify(player, "MALOTE_RETURNED", { amount = math.floor(d.m.Amount) }, "good")
+		return
+	end
+	-- "carry": só consome o malote do chão se o jogador realmente puder carregar
+	local m = table.clone(d.m)
+	m.PickedAt = os.clock()
+	m.PickPos = d.model:GetPivot().Position
+	if Carry.Give(player, m) then
+		destroyDropped(d)
+	else
+		notify(player, "ALREADY_CARRYING", nil, "bad")
+	end
+end
+
+local function spawnDropped(m: any, at: Vector3, blockedUserId: number?)
+	local folder = dropsFolder
+	if not folder then
+		return
+	end
+	local model, body = makeBag(true)
+	model.Name = "MaloteDrop"
+	model:PivotTo(CFrame.new(groundPosition(at)))
+	model:SetAttribute("Amount", m.Amount)
+	model:SetAttribute("Kind", m.Kind)
+
+	local light = Instance.new("PointLight")
+	light.Color = GOLD
+	light.Range = Config.Carry.LightRange
+	light.Brightness = Config.Carry.LightBrightness
+	light.Parent = body
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "Prompt"
+	prompt.ActionText = "Pegar"
+	prompt.ObjectText = "Malote"
+	prompt.HoldDuration = Config.Carry.PickHold
+	prompt.MaxActivationDistance = Config.Carry.PromptDistance
+	prompt.RequiresLineOfSight = false
+	prompt:SetAttribute("For", "All")
+	prompt:SetAttribute("ActionKey", "PROMPT_PICKUP")
+	prompt:SetAttribute("ObjectKey", "PROMPT_MALOTE")
+	prompt.Parent = body
+
+	local d: Dropped = { model = model, m = m, done = false, blocked = {} }
+	if blockedUserId then
+		d.blocked[blockedUserId] = os.clock() + Config.Carry.DropTime
+	end
+	prompt.Triggered:Connect(function(who: Player)
+		onPickup(d, who)
+	end)
+	model.Parent = folder
+	task.delay(Config.Carry.DropTime, expireDropped, d)
+end
+
+---------------------------------------------------------------------
+-- Dar, derrubar, entregar
+---------------------------------------------------------------------
+
+function Carry.IsCarrying(player: Player): boolean
+	return carriers[player] ~= nil
+end
+
+function Carry.Get(player: Player): any?
+	local state = carriers[player]
+	return if state then state.m else nil
+end
+
+-- Derruba o malote onde o jogador está (ou onde estava, se o personagem já sumiu).
+function Carry.Drop(player: Player, reason: string)
+	local state = carriers[player]
+	if not state then
+		return
+	end
+	carriers[player] = nil -- primeiro: um segundo Drop/Deliver no mesmo instante não encontra nada
+	local root = rootOf(state.character)
+	local at = if root and root.Parent then root.Position else state.lastPos
+	releaseVisuals(state)
+	local blocked = if reason == "teleport" or reason == "timeout" then player.UserId else nil
+	spawnDropped(state.m, at, blocked)
+	if reason == "knocked" then
+		notify(player, "MALOTE_LOST", nil, "bad")
+	elseif reason == "timeout" then
+		notify(player, "MALOTE_TIMEOUT", nil, "bad")
+	elseif reason == "teleport" then
+		notify(player, "MALOTE_TELEPORT", nil, "bad")
+	end
+end
+
+function Carry.Give(player: Player, m: any): boolean
+	if carriers[player] or not player.Parent then
+		return false
+	end
+	if type(m) ~= "table" or type(m.Amount) ~= "number" or m.Amount ~= m.Amount or m.Amount <= 0 then
+		return false
+	end
+	local character = player.Character
+	local root = rootOf(character)
+	local humanoid = humanoidOf(character)
+	if not (character and character.Parent and root and humanoid) then
+		return false
+	end
+	if character:GetAttribute("Knocked") == true then
+		return false
+	end
+
+	local record = table.clone(m)
+	record.PickedAt = record.PickedAt or os.clock()
+	record.PickPos = record.PickPos or root.Position
+
+	local state: Carrier = {
+		m = record,
+		track = { Strikes = 0 },
+		bag = nil,
+		character = character,
+		lastPos = root.Position,
+		conns = {},
+	}
+	carriers[player] = state
+
+	humanoid:UnequipTools() -- a arma vai para a mochila
+	humanoid.WalkSpeed = carrySpeed(character, humanoid)
+	character:SetAttribute("Carrying", record.Amount)
+	state.bag = attachBack(character)
+
+	-- enquanto carrega, ferramenta que aparecer no personagem volta para a mochila
+	table.insert(
+		state.conns,
+		character.ChildAdded:Connect(function(child)
+			if child:IsA("Tool") then
+				task.defer(function()
+					if carriers[player] == state and humanoid.Parent then
+						humanoid:UnequipTools()
+					end
+				end)
+			end
+		end)
+	)
+	-- personagem removido (respawn) ou morto: o malote cai onde estava
+	table.insert(
+		state.conns,
+		player.CharacterRemoving:Connect(function()
+			local r = rootOf(state.character)
+			if r then
+				state.lastPos = r.Position
+			end
+			Carry.Drop(player, "left")
+		end)
+	)
+	table.insert(
+		state.conns,
+		humanoid.Died:Connect(function()
+			Carry.Drop(player, "knocked")
+		end)
+	)
+
+	if Registry.Remotes then
+		Registry.Remotes.Effect:FireAllClients("BagGlow", character)
+	end
+	return true
+end
+
+local function mergeDrops(data: any, out: any): boolean
+	local pistonGained = false
+	for id, n in out.Decoders do
+		data.Decoders[id] = (data.Decoders[id] or 0) + n
+	end
+	for id, n in out.Pistons do
+		data.Pistons[id] = (data.Pistons[id] or 0) + n
+		if n > 0 then
+			pistonGained = true
+		end
+	end
+	data.Parts = (data.Parts or 0) + out.Parts
+	for id in out.Blueprints do
+		data.Blueprints[id] = true
+	end
+	return pistonGained
+end
+
+local function deliver(player: Player, state: Carrier)
+	local data = dataOf(player)
+	local root = rootOf(state.character)
+	if not data then
+		Carry.Drop(player, "teleport")
+		return
+	end
+	carriers[player] = nil
+	local m = state.m
+	releaseVisuals(state)
+
+	local stats = data.Stats
+	local first = (stats.Delivered or 0) == 0
+	local drops = { Decoders = {}, Pistons = {}, Parts = 0, Blueprints = {} }
+	local origin = "invasion"
+	local firstOfKind = false
+
+	if Registry.Economy then
+		Registry.Economy.AddWallet(player, m.Amount)
+	end
+	if m.Kind == "shop" and m.ShopId then
+		origin = m.ShopId
+		local ok, result = pcall(Drops.Roll, m.ShopId, rng, { Weapons = data.Weapons, Blueprints = data.Blueprints })
+		if ok then
+			drops = result
+			if mergeDrops(data, drops) and Registry.Plots then
+				Registry.Plots.Rebuild(player)
+			end
+		else
+			warn("[Carry] Drops.Roll falhou:", result)
+		end
+		firstOfKind = (stats.Robberies or 0) == 0
+		stats.Robberies = (stats.Robberies or 0) + 1
+	else
+		firstOfKind = (stats.Invasions or 0) == 0
+		stats.Invasions = (stats.Invasions or 0) + 1
+	end
+	stats.Delivered = (stats.Delivered or 0) + 1
+
+	local amount = math.floor(m.Amount)
+	if Registry.Remotes then
+		Registry.Remotes.Event:FireClient(player, "Delivered", { amount = amount, drops = drops, origin = origin })
+		if first then
+			Registry.Remotes.Event:FireClient(player, "FirstDelivery", {})
+		end
+		if root then
+			Registry.Remotes.Effect:FireAllClients("CashRain", root.Position)
+		end
+	end
+	if Registry.Tutorial and Registry.Tutorial.OnEvent then
+		Registry.Tutorial.OnEvent(player, "Delivered", { amount = amount, origin = origin })
+	end
+	if Registry.Analytics and Registry.Analytics.Log and m.Kind == "shop" then
+		Registry.Analytics.Log(player, if firstOfKind then Config.Analytics.FirstHeist else Config.Analytics.Heist, { shop = origin, amount = amount })
+	end
+	if Registry.Economy then
+		Registry.Economy.Push(player)
+	end
+end
+
+---------------------------------------------------------------------
+-- Laço de checagem
+---------------------------------------------------------------------
+
+local function step(player: Player, state: Carrier, now: number)
+	local character = state.character
+	local humanoid = humanoidOf(character)
+	local root = rootOf(character)
+	if not (character.Parent and humanoid and root) then
+		Carry.Drop(player, "left") -- personagem sumiu: cai na última posição conhecida
+		return
+	end
+	if character:GetAttribute("Knocked") == true then
+		Carry.Drop(player, "knocked")
+		return
+	end
+	local speed = carrySpeed(character, humanoid)
+	if CarryRules.Check(state.track, root.Position, now, speed) == "drop" then
+		Carry.Drop(player, "teleport")
+		return
+	end
+	state.lastPos = root.Position
+	if CarryRules.Expired(state.m.PickedAt, now) then
+		Carry.Drop(player, "timeout")
+		return
+	end
+	if humanoid.WalkSpeed ~= speed then
+		humanoid.WalkSpeed = speed -- mantém o -25% mesmo se a velocidade base mudar
+	end
+	local plots = Registry.Plots
+	local plot = plots and plots.Of(player)
+	if plot and plots.IsInside(player, plot) then
+		local distance = (root.Position - state.m.PickPos).Magnitude
+		if now - state.m.PickedAt >= CarryRules.MinDeliveryTime(distance, speed) then
+			deliver(player, state)
+		else
+			Carry.Drop(player, "teleport") -- chegou rápido demais para ser verdade
+		end
+	end
+end
+
+function Carry.OnPlayerRemoving(player: Player)
+	Carry.Drop(player, "left")
+end
+
+function Carry.Init()
+	local folder = Workspace:FindFirstChild("Drops")
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "Drops"
+		folder.Parent = Workspace
+	end
+	dropsFolder = folder
+	rng = Rng.new(math.floor(os.clock() * 1e6) + os.time())
+
+	task.spawn(function()
+		while true do
+			task.wait(Config.Carry.CheckEvery)
+			local now = os.clock()
+			local list = {}
+			for player, state in carriers do
+				table.insert(list, { player, state })
+			end
+			for _, entry in list do
+				local player, state = entry[1], entry[2]
+				if carriers[player] == state then
+					local ok, err = pcall(step, player, state, now)
+					if not ok then
+						warn("[Carry] erro no laço:", err)
+					end
+				end
+			end
+		end
+	end)
+end
+
+return Carry
