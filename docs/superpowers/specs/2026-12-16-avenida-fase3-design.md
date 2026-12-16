@@ -260,6 +260,21 @@ carro, 6.000 por conjunto de loja e 20.000 no vulcão.
   - É só visual, na tela de cada jogador, pela "Vida no mapa".
 - **Colisão:** Hitbox na base de cada marco.
 
+**A.6e Cidade Neon caprichada** (proposta aprovada pelo dono em 16/12)
+1. **Asfalto molhado:** pista com `Reflectance` e poças que refletem o neon.
+2. **Telões e letreiros animados:** telões nos prédios com imagens coloridas que trocam (gato acenando, setas, "ZAP!",
+   imagens geradas e enviadas ao grupo), e letreiros 3D que piscam e correm.
+3. **Hologramas:** logos 3D (diamante, raio, estrela) flutuando e girando em cima dos prédios. Modelos do Blender
+   semitransparentes (`Alpha_`), `Neon`.
+4. **Holofotes no céu:** feixes (`Beam`) cruzando o céu devagar, mais fortes à noite.
+5. **Vapor dos bueiros:** partículas subindo dos bueiros da zona 4, iluminadas.
+6. **Carros voadores:** 3 ou 4 passando lá no alto em rotas fixas, só na tela de cada jogador, sem colisão.
+7. **Barraquinhas de lanche de rua:** modelo do Blender com lanternas e letreiro de neon, nas calçadas da zona 4, com
+   Hitbox no balcão.
+
+Tudo o que se mexe é só visual, na tela de cada jogador, e entra na "Vida no mapa" com os atributos `Blink`, `Spin`, `Sky`
+e `Steam`.
+
 **A.7 Portas das lojas** (pedido do dono em 16/12)
 - Porta dupla de vidro com moldura colorida no vão da frente de cada loja (12 studs), modelo do Blender.
 - **Como abre:** perto dela aparece "Abrir" ou "Fechar"; apertar E (sem segurar) gira as duas folhas em ~0,4 s. Abre para
