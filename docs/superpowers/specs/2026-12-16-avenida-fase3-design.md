@@ -275,6 +275,22 @@ carro, 6.000 por conjunto de loja e 20.000 no vulcão.
 Tudo o que se mexe é só visual, na tela de cada jogador, e entra na "Vida no mapa" com os atributos `Blink`, `Spin`, `Sky`
 e `Steam`.
 
+**A.6f Trampolins** (pedido do dono em 16/12: "3D e funcional, com animação")
+- **Modelo do Blender `Trampolim`:** redondo, com molas, lona colorida e borda acolchoada. A lona é uma peça separada
+  (`Lona`), que afunda e volta.
+- **Lugares:** 3, no parquinho do Bairro, na areia da Praia e no gramado do Bairro Nobre. Ficam longe das bases e das
+  lojas: nenhum muro, cerca ou telhado de base ou loja a menos de 40 studs.
+- **Funciona:** quem pisa na lona é jogado para cima.
+  - O servidor confere o toque e dá a velocidade (`AssemblyLinearVelocity`), uns 30 studs de altura.
+  - Quem carrega malote pula só 8 studs.
+  - Intervalo de 0,5 s por jogador.
+- **Animação:**
+  - a lona afunda e volta (na tela de todos, pelo remote `Effect`);
+  - o boneco dá uma cambalhota no ar (só na tela de quem pulou);
+  - som de "boing";
+  - poeirinha de estrelas.
+- **Números:** `Config.Trampoline = { Height = 30, CarryHeight = 8, Cooldown = 0.5 }`.
+
 **A.7 Portas das lojas** (pedido do dono em 16/12)
 - Porta dupla de vidro com moldura colorida no vão da frente de cada loja (12 studs), modelo do Blender.
 - **Como abre:** perto dela aparece "Abrir" ou "Fechar"; apertar E (sem segurar) gira as duas folhas em ~0,4 s. Abre para
