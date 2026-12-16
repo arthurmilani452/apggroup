@@ -184,8 +184,11 @@ local function buildBody(name: string, kind: string): Model
 		weld.Parent = p
 	end
 	local humanoid = Instance.new("Humanoid")
-	humanoid.RigType = Enum.HumanoidRigType.R6
-	humanoid.HipHeight = 0
+	humanoid.RigType = Enum.HumanoidRigType.R15
+	-- Corpo de peças soldadas (sem Motor6D): o Humanoid R15 paira com o centro da raiz a
+	-- HipHeight + raiz.Size.Y/2 do chão. As pernas descem 3 studs do centro da raiz (centro em -2,
+	-- altura 2), então HipHeight + 1 = 3 => HipHeight = 2 e os pés ficam no chão.
+	humanoid.HipHeight = 3 - root.Size.Y / 2
 	humanoid.Parent = model
 	model.PrimaryPart = root
 	return model
@@ -201,6 +204,10 @@ local function makeBody(name: string, kind: string): Model
 		for _, d in clone:GetDescendants() do
 			if d:IsA("BasePart") then
 				d.Anchored = false
+				if d.Name ~= "HumanoidRootPart" then
+					d.CanCollide = false
+					d.Massless = true
+				end
 			end
 		end
 		if not clone:FindFirstChildOfClass("Humanoid") then
@@ -218,9 +225,9 @@ local function giveToServer(root: BasePart)
 	end)
 end
 
--- posição do centro do corpo com os pés no chão de `floorY`
+-- ponto no chão (`floorY`), virado para `lookAt`; o spawnGuard sobe até HipHeight + raiz/2
 local function spawnCFrame(x: number, floorY: number, z: number, lookAt: Vector3?): CFrame
-	local pos = Vector3.new(x, floorY + 3.2, z)
+	local pos = Vector3.new(x, floorY, z)
 	if lookAt then
 		return CFrame.lookAt(pos, Vector3.new(lookAt.X, pos.Y, lookAt.Z))
 	end
@@ -251,6 +258,11 @@ local function spawnGuard(shopId: string, name: string, kind: string, cf: CFrame
 	model:SetAttribute("Knocked", false)
 	model:SetAttribute("Chasing", false)
 	model:SetAttribute("Extra", extra)
+	for _, state in { Enum.HumanoidStateType.Seated, Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.Ragdoll, Enum.HumanoidStateType.Climbing } do
+		humanoid:SetStateEnabled(state, false) -- nada de segurança caído de lado ou voando
+	end
+	-- raiz exatamente em chão + HipHeight + raiz.Size.Y/2
+	cf = cf * CFrame.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)
 	model:PivotTo(cf)
 	model.Parent = folder
 	giveToServer(root)
