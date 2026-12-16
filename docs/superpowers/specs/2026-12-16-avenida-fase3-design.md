@@ -1,0 +1,302 @@
+# Avenida do Assalto, fase 3: mapa em 3D de verdade, interface dos jogos famosos e polícia
+
+Data: 16/12/2026. Projeto: `avenida/`. Base: o jogo publicado (versão 5 do lugar 106982818972766), o GDD
+(`avenida/docs/GDD.md`, seções 4, 7, 8, 10, 12 e 13) e as decisões R1–R23 (`avenida/docs/decisoes-e-pendencias.md`).
+
+## 1. Por que
+
+O dono jogou a versão 5 e achou o jogo **"cru" e "quadradão"**:
+- o mapa todo é feito de blocos e cilindros montados por código;
+- o vulcão é uma pilha de cilindros em degraus;
+- tem árvore demais, e os jogadores enganchavam nelas ("isso não é legal pras crianças");
+- carros e placas são quadrados;
+- as lojas por dentro são pobres;
+- os seguranças não convencem;
+- a interface não ficou parecida com a dos jogos famosos que ele mandou pesquisar.
+
+Ele quer:
+- **3D de verdade feito no Blender**, com o Higgsfield e o Figma onde servirem;
+- a **grama de quadradinho** dos jogos famosos;
+- **pedestres andando na rua**;
+- lojas bonitas por dentro;
+- seguranças com **farda de polícia e FBI**;
+- **bots de polícia que perseguem quem roubou**, para roubar não ficar tão fácil.
+
+Ele gostou da água e da Cidade Neon. Disse que "pode melhorar tudo". O público são crianças.
+
+**Referência:** o Steal An Egg ("roube um ovo"), o jogo mais jogado do Roblox em 2026 (pico de 14 milhões de jogadores), e o
+Steal a Brainrot. A pesquisa (vidIQ, 16/12/2026, dois vídeos de gameplay do Steal An Egg) achou:
+
+**Interface:**
+- botões retangulares de canto arredondado (8 a 12 px), cor viva chapada ou com gradiente simples, **contorno preto grosso
+  (2 a 4 px)** e sombra embaixo;
+- ícone branco à esquerda e texto branco com contorno preto;
+- o botão afunda e volta ao toque;
+- na lateral esquerda, botões grandes verdes empilhados (Loja, Índice) com **bolinha vermelha de aviso**;
+- embaixo à esquerda, **balões de contador** com ícone e "+" (dinheiro em verde, velocidade em azul);
+- no topo ao centro, a faixa de evento com cronômetro;
+- janelas com **faixa colorida no topo**, **X vermelho** (quadrado vermelho, X branco, contorno preto), corpo cinza-carvão,
+  cartões com **borda na cor da raridade** e o fundo do jogo escurecido;
+- aviso de compra no meio da tela, com visto verde e "OK!";
+- placas no mundo com painel preto e texto branco grosso (nome, raridade, "+$41K/s", dono);
+- números abreviados (1,2K, 1M, 1B).
+
+**Mapa:**
+- chão em **xadrez de dois tons** (no Steal An Egg, verde-limão claro e escuro), e cada bioma com o seu xadrez (roxo, areia,
+  carvão com rios de lava, neve);
+- zonas separadas por portais que brilham;
+- objetos estilizados, de cor bem saturada, com neon;
+- água clara com espuma.
+
+Observação: o Steal An Egg ainda é bem blocado. O que o dono quer de diferente aqui é o objeto **arredondado, de desenho**,
+feito no Blender.
+
+## 2. Objetivos
+
+1. Trocar os objetos quadrados do mapa por modelos 3D arredondados do Blender:
+   - vulcão;
+   - árvores;
+   - carros;
+   - placas e arcos das zonas;
+   - postes, bancos, ponto de ônibus, banca e lixeiras;
+   - o interior das 5 lojas, e depois as fachadas.
+2. Chão em xadrez de dois tons por bioma, mantendo a água como está.
+3. Menos árvores, e ninguém mais engancha nelas.
+4. Pedestres andando nas calçadas.
+5. Interface no estilo dos jogos famosos (seção 1), desenhada primeiro no Figma e aprovada pelo dono antes do código.
+6. Seguranças com farda bem feita (polícia, tropa de choque, FBI) usando peças 3D do Blender.
+7. Polícia que patrulha a avenida e persegue quem carrega malote.
+8. Cada parte termina com **fotos para o dono** antes de publicar.
+
+## 3. Não objetivos
+
+- Trânsito de carros andando: bateria nas crianças e gasta física. Os carros continuam estacionados.
+- Abrir as zonas 6 a 8 para jogar: continuam "Em breve". Ganham visual novo, mas sem loja funcionando.
+- Moeda nova, passe pago, evento com cronômetro.
+- Mexer na água, na luz por zona e nas regras de assalto, malote, invasão e combate, fora o que a polícia acrescenta (seção 6).
+
+## 4. O que seria fracasso (mesmo funcionando)
+
+- Lugar onde o boneco engancha ou fica preso: árvore, carro, poste, balcão, vulcão.
+- Celular travando: modelos pesados demais, ou pedestres e polícia gastando servidor.
+- Polícia tão forte que roubar fica impossível ou chato. Sempre tem que dar para fugir: correndo mais (melhoria de velocidade),
+  lutando ou chegando na praça ou na base.
+- Interface bonita que esconde o jogo no celular, ou que muda de lugar o que o jogador já sabe usar sem motivo.
+- O jogo quebrar quando um modelo não carregar. Tudo continua com a versão em blocos por baixo (GDD 13).
+- Violência acima de "leve": polícia sem arma de fogo (usa cassetete), sem sangue, nocaute com estrelinhas.
+
+## 5. Abordagens consideradas
+
+### 5.1 Como o 3D entra no jogo
+
+1. **Blender por script → FBX → Open Cloud (grupo) → `Config.Models` → o servidor carrega e troca as peças pelo nome**
+   (o caminho atual, conferido no servidor real pelo `models_check.py`).
+   - Automático do começo ao fim, com a versão em blocos por baixo.
+   - Contra: parado no Studio, o mapa ainda mostra os blocos (os modelos entram ao dar Play).
+2. **Higgsfield (imagem para 3D):** bom para forma orgânica difícil, mas a malha sai pesada e com textura, fora do estilo de cor
+   chapada, e gasta créditos.
+3. **Pacotes grátis prontos (KayKit, CC0):** rápido, mas é estilo de outro jogo, e o dono pediu os modelos feitos por nós no
+   Blender.
+
+**Escolha: 1 (decisão minha, o dono deixou o "como" comigo).** O 2 fica de reserva para uma peça que o script não resolva,
+com o custo em créditos mostrado antes. O 3 não entra.
+
+### 5.2 Interface
+
+1. **Repaginar pelo `UIKit`** (botão, painel, contador, aviso, placa no mundo) **e reorganizar o HUD** no layout da pesquisa.
+   O que já funciona (compras, painéis, tutorial, alarme) continua com a mesma lógica.
+2. Reescrever todas as telas do zero: mais risco de quebrar o que funciona, para o mesmo visual.
+3. Interface toda em imagens fatiadas (9-slice) exportadas do Figma: mais brilho, porém mais pesada e difícil de ajustar.
+
+**Escolha: 1 (decisão minha).** Imagem fatiada só onde o Figma mostrar que faz diferença (por exemplo, o fundo dos cartões
+de raridade).
+
+### 5.3 Polícia
+
+1. **Policiais a pé patrulhando cada zona** e perseguindo quem carrega malote, mais reforço quando o alarme toca.
+2. Viaturas andando pela avenida: física de carro, atropelamento de criança e bugs. Fica de fora.
+3. Polícia só chamada pelo alarme, que some depois: pouca presença, roubar continua fácil.
+
+**Escolha: 1 com o reforço do 3 (decisão minha).** As viaturas aparecem paradas, com a sirene piscando, como enfeite no posto
+policial de cada zona.
+
+## 6. O desenho
+
+A ordem de entrega é **A (mapa) → B (interface) → C (polícia)**. As telas do Figma da parte B são desenhadas enquanto a A é
+construída, porque precisam do "sim" do dono antes do código. Cada parte é publicada no fim, com fotos antes.
+
+### Parte A: mapa em 3D de verdade
+
+**A.1 Troca genérica por modelo**
+- O gerador continua montando a versão em blocos. Cada objeto trocável ganha um **ponto de troca**: o modelo em blocos de hoje
+  (`ParkedCar`, `StreetLamp`...) recebe o atributo `Model3D = "<Nome>"`.
+- Um sistema do servidor, depois do `Models`, troca cada ponto pelo clone de `Models3D/<Nome>`:
+  - mesma posição e giro;
+  - escala pelo maior lado da caixa do ponto;
+  - esconde as peças em blocos.
+- **A colisão fica numa caixa simples e invisível por objeto** (um bloco ou cilindro liso, sem quina para enganchar). As
+  peças do modelo não colidem.
+- Sem o modelo, nada muda.
+- O `Models` já pinta pelo nome, centraliza e ajusta o tamanho. Este sistema reaproveita isso.
+
+**A.2 Modelos novos do Blender**
+São feitos por script em `avenida/art/blender/`, com prévia PNG, no estilo dos 15 que já existem (cor por peça, sem textura,
+canto chanfrado, arredondado). Limites de triângulos por modelo: até 1.500 nos objetos de rua, 800 por árvore, 2.500 por
+carro, 6.000 por conjunto de loja e 20.000 no vulcão.
+
+| Prioridade | Modelos | Hoje |
+|---|---|---|
+| 1 | **Vulcão** liso com cratera, rios de lava (peças Neon) e pedras. Fumaça e faíscas saindo da cratera (efeito do jogo) | 16 cilindros em degraus |
+| 1 | **Árvores:** redonda, pinheiro, coqueiro e cacto, 2 tamanhos cada | 250 árvores em bolas e cubos |
+| 2 | **Carros:** hatch, sedã e picape, mais uma carcaça enferrujada para o Deserto | 14 carros em blocos |
+| 2 | **Placas:** os 5 arcos das zonas, as placas das lojas, placa de rua e totem da praça. O texto continua por código, em cima do modelo | blocos com texto |
+| 2 | **Rua:** poste de rua, poste de jardim, banco, lixeira, hidrante, ponto de ônibus, banca | 50 + 30 postes, 5 pontos, 2 bancas |
+| 3 | **Interior das lojas:** Pastelaria (balcão com vitrine de pastéis, fritadeira, mesas e banquinhos, cardápio na parede); Quiosque (balcão de palha, cocos, pranchas, boia, cadeira de salva-vidas); Posto (loja de conveniência com geladeiras de bebida, prateleiras de salgadinho, balcão com caixa); Eletrônicos (prateleiras com TVs, celulares e videogames, balcão de vidro, as 3 câmeras); Joalheria (vitrines de vidro com joias brilhando, colunas douradas, tapete vermelho, cofre grande). O caixa, os lasers, as câmeras e o posto do segurança ficam no mesmo lugar | poucos blocos |
+| 4 | **Fachadas** das 5 lojas e **casas das bases** (níveis 1 a 4), se der tempo nesta fase | blocos |
+
+**A.3 Menos árvores, sem enganchar**
+- De cerca de 250 para no máximo 80, só em canteiros, beiradas e fundos dos biomas.
+- Nenhuma árvore a menos de 6 studs da calçada, da pista ou dos caminhos das bases.
+- Colisão só no tronco: um cilindro liso invisível. A copa não colide.
+
+**A.4 Chão em xadrez**
+- O chão continua sendo **Terreno** (é ele que não deixa ninguém preso, GDD 5.2, e é a água que o dono gostou).
+- No chão plano de cada bioma, o gerador alterna **dois materiais do Terreno** em quadrados de **8 studs** (dois voxels de
+  4), cada material com a sua cor (`MaterialColors`). Fica o xadrez de dois tons:
+
+  | Bioma | Tons |
+  |---|---|
+  | Bairro e praça | dois verdes |
+  | Praia | duas areias |
+  | Deserto | dois laranjas |
+  | Cidade Neon | asfalto escuro com o quadrado roxo bem fraco |
+  | Bairro Nobre | dois verdes escuros |
+  | Montanha | dois brancos |
+  | Vulcão | dois carvões |
+
+- Morros, água e beira da praia ficam como estão.
+- O `TerrainPlan`, que é puro, ganha a regra do xadrez e um teste no Lune.
+- O `terrain_check.py` confere o nível do chão de novo.
+
+**A.5 Pedestres**
+- **No máximo 12 por jogador**, andando nas calçadas das zonas 1 a 5 e da praça, entre pontos de caminho que o gerador marca.
+- Ficam **só na tela de cada jogador** (o servidor não gasta nada): o cliente clona corpos de modelo e anima localmente.
+- **Os corpos de modelo** são 8 roupas diferentes, montadas pelo servidor ao ligar, no mesmo jeito do `GuardBody` (R15 com
+  roupa por código), e colocadas em `ReplicatedStorage`.
+- Sem colisão, sem dano, ninguém bate neles.
+- Quando o alarme de uma loja toca perto, os pedestres dali correm para longe (só visual).
+- No celular com "gráficos baixos", metade.
+
+### Parte B: interface dos jogos famosos
+
+**B.1 Figma primeiro**
+- No arquivo "Avenida do Assalto: UI" (`lAWz0kgRJm4xeKzKJlf10L`), uma página nova **"Fase 3"** com as telas no estilo da seção 1:
+  - HUD no celular e no PC;
+  - Ferro-Velho (loja);
+  - painel da Base;
+  - aviso de compra;
+  - alarme e assalto;
+  - placas no mundo (dono, cofre, caixa).
+- O dono aprova as telas antes do código. **As telas aprovadas são o desenho da parte B.**
+
+**B.2 Regras que já valem** (da pesquisa)
+- **Botão:**
+  - cor viva com gradiente simples de cima para baixo;
+  - contorno preto de 3 px e sombra deslocada embaixo;
+  - ícone branco à esquerda, texto branco grosso com contorno preto;
+  - afunda e volta ao toque.
+- **HUD:**
+  - botões grandes empilhados na **lateral esquerda** (Ferro-Velho, Base, Armas, Ajustes) com **bolinha vermelha** quando
+    tem algo novo para comprar ou fazer;
+  - **contadores em balão embaixo à esquerda:** dinheiro verde com "+", cofre dourado e fôlego;
+  - **faixa no topo ao centro** para a zona atual, o alarme e o aviso do tutorial;
+  - o botão ATACAR do celular continua onde o jogador espera.
+- **Janelas:**
+  - faixa de título colorida;
+  - **X vermelho** no canto (quadrado vermelho, X branco, contorno preto);
+  - corpo cinza-carvão, cartões com **borda na cor da raridade**;
+  - fundo do jogo escurecido em 50%.
+- **Aviso de compra:** no centro da tela, com visto verde e botão "OK!", mais o confete e o dinheiro saltando do `Juice`
+  que já existe.
+- **Placas no mundo:** painel preto arredondado com texto branco grosso (dono, cofre "$12,5K", "+$40/s"), cor da raridade
+  quando houver. As regras da GDD 13.3 continuam: só de perto, menos o nome do dono.
+- **Ícones de interface** (moeda, cadeado, escudo, casa, cerca, engrenagem, seta, X, sacola da loja, armas):
+  - os 24 vetores do Figma exportados em PNG 256 × 256;
+  - enviados ao grupo pelo `tools/roblox_assets.py` e gravados no `AssetIds`.
+  - Os 21 ícones de itens que já estão no ar continuam.
+
+### Parte C: polícia
+
+**C.1 Seguranças com farda nova** (`Config.GuardLook` e `GuardBody`)
+
+| Loja | Segurança |
+|---|---|
+| Pastelaria | Pasteleiro continua (é piada), com chapéu e avental do Blender |
+| Quiosque | Salva-vidas continua, com apito e boia do Blender |
+| Posto | **Policial:** farda azul-escura, quepe com distintivo, cinto com rádio e cassetete |
+| Eletrônicos | **Tropa de choque:** colete preto escrito POLÍCIA, capacete com viseira |
+| Joalheria | **Agente do FBI:** terno preto, colete azul com "FBI" em amarelo, óculos escuros e ponto no ouvido |
+
+- As peças da farda (quepe, capacete, colete, distintivo, rádio, cassetete, óculos) são modelos do Blender soldados no R15.
+- As letras (POLÍCIA, FBI) são texto do jogo por cima do colete.
+- Se um modelo faltar, fica a roupa feita por código que já existe.
+
+**C.2 Patrulha** (sistema novo do servidor, `Police`, com os números em `Config.Police`)
+
+- **Quem:** policiais a pé, com a farda do Policial.
+  - **1 por zona** nas zonas 1 e 2 e **2 por zona** nas zonas 3 a 5, mais uma viatura parada com a sirene piscando, como
+    enfeite, num posto policial à beira da calçada de cada zona.
+  - Valores de partida, ajustáveis no `Config`.
+- **Patrulha:** cada policial anda pela calçada da sua zona, entre pontos marcados pelo gerador.
+- **Persegue:**
+  - quem **carrega malote** num raio de 50 studs;
+  - quem bateu nele.
+  - Com o alarme de uma loja da zona tocando, os policiais da zona e 1 da zona vizinha correm para a loja.
+- **Velocidade 13:**
+  - quem carrega malote na velocidade inicial anda a 12 e é alcançado;
+  - quem melhorou a velocidade foge;
+  - quem não carrega nada sempre foge.
+- **Dano e vida:** como o Segurança do Posto (vida 100, golpe 12 a cada 1,2 s), com cassetete e estrelinhas no nocaute.
+  - Nocauteado, fica 20 s fora e volta ao ponto de patrulha.
+  - Contorno vermelho quando persegue (GDD 13.2).
+- **Até onde vai:** desiste quando o alvo sai da zona dele ou depois de 15 s sem chegar perto. Nunca entra na praça nem nas
+  bases. Lá é seguro, como hoje.
+- **Quando a polícia nocauteia quem carrega malote, ela recupera o malote** (decisão minha, para a polícia fazer diferença
+  como o dono pediu):
+  - assalto: o malote some, e aparece "A polícia recuperou o malote!";
+  - invasão: o dinheiro volta para o cofre da vítima.
+  - Nocaute por jogador ou segurança continua como hoje: o malote fica no chão por 20 s.
+- **Servidor leve:** no máximo 8 policiais, o mesmo motor dos seguranças (`Guards` e `GuardPose`), caminho simples pela
+  calçada (sem PathfindingService em todo passo), parados quando não tem jogador na zona.
+
+## 7. Como se confere
+
+**Fotos para o dono a cada entrega:**
+- a folha de prévias do Blender;
+- o mapa pelo renderizador do projeto (`avenida/tools/preview`), que passa a desenhar os modelos FBX no lugar dos blocos;
+- as telas do Figma.
+
+**Testes:**
+- **Puros no Lune:** regra do xadrez, escolha do alvo da polícia, desistência, recuperação do malote e caminho dos pedestres.
+- **No servidor de verdade (Open Cloud):**
+  - o `models_check` com os modelos novos;
+  - o `terrain_check` com o xadrez;
+  - o `game_check` com a polícia ligada;
+  - um `police_check` novo: um carregador falso perto do policial, perseguição, nocaute e malote recuperado; e um
+    carregador na praça sem ser seguido.
+- **Lista de teste no Studio** atualizada no `LEIA-ME`.
+- **Limites:**
+  - o mapa, depois das trocas, até cerca de 10 mil peças;
+  - nenhuma peça visível colidindo onde o boneco passa, conferido por raycast no `game_check`.
+
+**Publicação:** pela Open Cloud. Se der "Server is busy", pelo pacote (`avenida/tools/pacote`) ou pelo Studio.
+
+## 8. Fica a critério de quem construir
+
+- O desenho exato de cada modelo, dentro do estilo e dos limites.
+- Os tons exatos do xadrez de cada bioma (contraste suave, a grama não pode cansar a vista).
+- Os pontos de caminho dos pedestres e da polícia.
+- As 8 roupas dos pedestres.
+- A ordem das telas no Figma.
+- Os textos curtos dos avisos (PT, EN e ES, como o `Locale` de hoje).
+- Quantas árvores ficam, até o máximo de 80.
