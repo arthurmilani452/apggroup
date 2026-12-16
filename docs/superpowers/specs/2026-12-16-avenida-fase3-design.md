@@ -219,6 +219,37 @@ carro, 6.000 por conjunto de loja e 20.000 no vulcão.
 - Quando o alarme de uma loja toca perto, os pedestres dali correm para longe (só visual).
 - No celular com "gráficos baixos", metade.
 
+**A.7 Portas das lojas** (pedido do dono em 16/12)
+- Porta dupla de vidro com moldura colorida no vão da frente de cada loja (12 studs), modelo do Blender.
+- **Como abre:** perto dela aparece "Abrir" ou "Fechar"; apertar E (sem segurar) gira as duas folhas em ~0,4 s. Abre para
+  os dois lados.
+- **Colisão:** fechada bloqueia, aberta não.
+- **Tática:** seguranças e policiais empurram a porta fechada para passar e perdem ~0,8 s. Fechar a porta na fuga ganha tempo.
+- **Ninguém fica preso:** não tranca, qualquer um abre. Aberta e sem ninguém a 10 studs, fecha sozinha em 20 s.
+- A porta dos fundos continua como está.
+
+**A.8 Ambiente** (5 melhorias propostas e aprovadas pelo dono em 16/12)
+1. **Dia e noite:**
+   - ciclo de 12 min (8 de dia e 4 de noite), na tela de cada jogador;
+   - a luz de cada zona continua dando o tom, a saturação, o bloom e a névoa; a Cidade Neon fica sempre no fim de tarde;
+   - à noite acendem os postes, as janelas e o neon.
+2. **Vitrines que mostram o que roubar:** produtos brilhando atrás das vitrines de cada loja, vistos de fora (joias,
+   TVs ligadas, pastéis na estufa, cocos e pranchas, salgadinhos e bebidas). Entra junto com o interior das lojas e
+   não colide.
+3. **Sons de cada lugar:**
+   - som de fundo em laço por zona, que troca devagar ao mudar de zona: mar e gaivotas na praia, rua com buzinas
+     no bairro, música eletrônica baixa na Cidade Neon, vento no deserto, passarinhos no Bairro Nobre;
+   - som do chafariz na praça.
+   - O jogo hoje não tem som nenhum: os IDs do `Config.Sounds` estão vazios. Os áudios são gerados e enviados ao
+     grupo, com o custo em créditos mostrado ao dono antes.
+4. **Vida no mapa** (só na tela de cada jogador):
+   - gaivotas voando em círculo na praia;
+   - água caindo no chafariz (partículas);
+   - letreiros de neon piscando;
+   - bandeirinhas e varais de luz balançando.
+5. **Portais das zonas:** cada arco de entrada ganha uma cortina de luz da cor da zona, que ondula. Não colide e dá para
+   atravessar.
+
 ### Parte B: interface dos jogos famosos
 
 **B.1 Figma primeiro**

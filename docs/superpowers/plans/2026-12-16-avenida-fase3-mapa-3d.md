@@ -59,7 +59,7 @@ As fachadas das lojas e as casas das bases (prioridade 4 da spec, "se der tempo"
    atravessar o que vê. Teste: Task 8, `test_street_models_fit_hitbox`.
 4. **Celular:** a soma de triângulos de todas as trocas do mapa explode. Teste: Task 8 e Task 9,
    `test_swap_triangle_budget` (≤ 350.000).
-5. **Pedestre** andando na pista, dentro de loja ou na água. Teste: Task 15, `walkplan_spec` "pista do pedestre só na
+5. **Pedestre** andando na pista, dentro de loja ou na água. Teste: Task 20, `walkplan_spec` "pista do pedestre só na
    calçada".
 
 ---
@@ -439,7 +439,9 @@ A Task 4 escala as árvores pelo `s` de cada uma.
   (≤ 6.000 cada):
   - **frame da âncora:** origem em `(xc, FLOOR_TOP, s·EDGE)`, giro 0 quando `s = +1` e 180 quando `s = −1`;
   - no Blender, cada item vai em `x = s·u`, `z = d`, com o detalhe desenhado dentro da caixa dele;
-  - joias brilhando são peças `_Neon`, vidro `_Glass`.
+  - joias brilhando são peças `_Neon`, vidro `_Glass`;
+  - **vitrines (spec A.8, item 2):** itens `Vitrine*` logo atrás das vitrines da frente, para quem passa na calçada ver o
+    que tem para roubar.
 
 - [ ] **Step 1: Testes:**
   - `test_layout_keeps_gameplay_clear`. Nenhum item `solid`:
@@ -452,6 +454,9 @@ A Task 4 escala as árvores pelo `s` de cada uma.
   - `test_interior_anchor_per_shop`: cada loja com uma âncora `Interior<ShopId>`, e a Hitbox de cada item `solid`.
   - `test_interior_models_match_layout`: em `models.json`, a caixa de cada `Interior*` dentro da caixa da loja.
   - Atualizar `test_guard_posts_are_clear_of_solid_parts` se preciso: o teste continua valendo.
+  - `test_layout_has_window_displays`: cada loja tem itens `Vitrine*` (sem colisão) a até 3 studs atrás de cada
+    `Window` da frente, com peças `_Neon` ou `_Glass` (o que se vê de fora: joias, TVs ligadas, pastéis, cocos e pranchas,
+    salgadinhos e bebidas).
 - [ ] **Step 2:** rodar. Esperado: FALHA.
 - [ ] **Step 3: Implementar `interiors.py`, as mudanças no `shops.py` e o `Interiores.py`.** Depois rodar
   `python3 avenida/art/blender/build_all.py Interiores`, enviar como nas tarefas anteriores e rodar o `models_check.py`.
@@ -582,7 +587,42 @@ A Task 4 escala as árvores pelo `s` de cada uma.
 - [ ] **Step 5: Fotos** `avenida/art/fase3/11_fachadas.jpg`: `loja_<Id>` e `topo_<Id>` das 5 lojas.
 - [ ] **Step 6: Commit:** "avenida: Blender shop facades".
 
-### Task 14: Rua mais caprichada
+### Task 14: Portas das lojas que abrem e fecham
+
+**Files:**
+- Create: `avenida/art/blender/Portas.py`: `PortaLojaFolha`, uma folha de vidro com moldura (`Moldura` recolorível pela
+  âncora, `Vidro_..._Glass`), com o `Pivot` na dobradiça, no tamanho de meia porta (6 de largura por 9 de altura).
+- Modify: `avenida/builder/shops.py`: no vão da frente, um Model `FrontDoor` com 2 folhas.
+  - Cada folha é um Model `Leaf<1|2>`: âncora `PortaLojaFolha` com `Color_Moldura` da `trim` da loja, mais uma peça `Panel`
+    que colide (é a colisão da folha) e uma `Hinge` fantasma;
+  - um `ProximityPrompt` `DoorPrompt` na peça fantasma do meio (`MaxActivationDistance` 8, `HoldDuration` 0).
+- Create: `avenida/src/ServerScriptService/Game/ShopDoors.luau` (na `SYSTEMS` depois de `"Shops"`):
+  - `ShopDoors.Init()`
+  - `ShopDoors.Toggle(shopId: string, from: Vector3?)`: abre para longe de quem abriu, ~0,4 s, TweenService no pivô da folha;
+  - `ShopDoors.IsOpen(shopId: string): boolean`
+  - `ShopDoors.PushFor(shopId: string): number`: abre se estiver fechada e devolve o tempo de espera (0,8 s) para quem
+    empurra;
+  - aberta sem jogador a 10 studs, fecha em 20 s;
+  - os números ficam em `Config.ShopDoors = { Swing = 0.4, Angle = 95, AutoClose = 20, AutoCloseRadius = 10, PushDelay = 0.8 }`.
+- Modify: `avenida/src/ServerScriptService/Game/Guards.luau`: um segurança que persegue e tem a porta fechada da loja
+  entre ele e o alvo chama `PushFor` e para pelo tempo devolvido.
+- Modify: `avenida/src/ReplicatedStorage/Shared/Locale.luau`: textos do prompt em PT e EN (`DOOR_OPEN`, `DOOR_CLOSE`).
+- Modify: `avenida/tools/smoke/game_check.py`: abrir e fechar pelo `Toggle`; aberta não colide e fechada colide (raycast
+  no vão); fecha sozinha (tempo encurtado na sessão); um segurança perseguindo empurra a porta fechada.
+- Test: `avenida/tests/test_builder.py`, `test_blender_models.py`
+
+- [ ] **Step 1: Testes:**
+  - `test_front_doors`: cada loja tem `FrontDoor` com 2 folhas, `DoorPrompt`, e as folhas fechadas tapam o vão de 12;
+  - `test_door_models_stats`;
+  - as linhas novas do `game_check`.
+- [ ] **Step 2:** rodar. Esperado: FALHA.
+- [ ] **Step 3: Implementar**, rodar `build_all.py Portas`, enviar, e o `models_check.py` e o `swaps_check.py`.
+- [ ] **Step 4:** rodar todos os testes, o `game_check.py` e o `guards_check.py`. Esperado: 0 falhas.
+- [ ] **Step 5: Fotos** `avenida/art/fase3/12_portas.jpg`: `loja_<Id>` de 3 lojas, com a porta fechada numa e aberta na outra
+  (o `render.mjs` aceita um estado por loja).
+- [ ] **Step 6: Commit:** "avenida: shop front doors that open and close (guards push them, auto close)".
+
+### Task 15: Rua mais caprichada
 
 **Files:**
 - Modify: `avenida/builder/world.py` (`build_avenue`, `build_street`, `build_boulevard`) e `avenida/builder/decor.py`
@@ -604,10 +644,105 @@ A Task 4 escala as árvores pelo `s` de cada uma.
 - [ ] **Step 2:** rodar. Esperado: FALHA.
 - [ ] **Step 3: Implementar** e enviar a imagem.
 - [ ] **Step 4:** rodar todos os testes e o `game_check.py`. Esperado: PASSA, 0 falhas.
-- [ ] **Step 5: Fotos** `avenida/art/fase3/12_rua.jpg`: `calcada`, `zona1`, `neon_rua` e `zona5`.
+- [ ] **Step 5: Fotos** `avenida/art/fase3/13_rua.jpg`: `calcada`, `zona1`, `neon_rua` e `zona5`.
 - [ ] **Step 6: Commit:** "avenida: nicer street (paved sidewalks, round curbs, crosswalks, manholes)".
 
-### Task 15: Pedestres nas calçadas
+### Task 16: Dia e noite
+
+**Files:**
+- Create: `avenida/src/ReplicatedStorage/Shared/DayCycle.luau` (puro):
+  - `DayCycle.ClockAt(t: number, cfg) -> number`: hora do dia a partir do relógio do servidor (`workspace:GetServerTimeNow()`),
+    ciclo de `cfg.Length`, `cfg.Day` de dia;
+  - `DayCycle.IsNight(clock: number, cfg) -> boolean`.
+- Modify: `Config.luau`: `Config.DayCycle = { Length = 720, Day = 480, Sunrise = 6.5, Sunset = 18.5, NightLights = true }`
+- Modify: `avenida/src/StarterPlayer/StarterPlayerScripts/ZoneLight.luau`:
+  - a `ClockTime` vem do `DayCycle`;
+  - a zona continua dando tom, saturação, bloom e névoa;
+  - na Cidade Neon a `ClockTime` fica a da zona (fim de tarde).
+- Create: `avenida/src/StarterPlayer/StarterPlayerScripts/NightLights.luau`:
+  - à noite liga as `PointLight` e `SpotLight` dos postes (`StreetLamp`, `GardenLamp`) e acende as janelas;
+  - as janelas ganham o atributo `NightGlow` no gerador e viram `Neon` à noite;
+  - de dia apaga.
+- Modify: gerador (`decor.street_lamp`, `garden_lamp`, janelas das casas e prédios): luzes começam apagadas, janelas com
+  `NightGlow`.
+- Test: `avenida/tests/daycycle_spec.luau`; pytest para os atributos.
+
+- [ ] **Step 1: Testes:**
+  - `ClockAt` dá dia nos primeiros 480 s e noite nos 240 seguintes, contínuo na volta do ciclo;
+  - `IsNight` nas bordas.
+  - pytest: toda janela de casa e prédio tem `NightGlow`, e as luzes dos postes começam `Enabled = false`.
+- [ ] **Step 2:** rodar. Esperado: FALHA.
+- [ ] **Step 3: Implementar.**
+- [ ] **Step 4:** rodar todos os testes e o `game_check.py`. Esperado: 0 falhas.
+- [ ] **Step 5: Fotos** `avenida/art/fase3/14_dia_noite.jpg`: `zona1`, `nobre` e `aereo` de dia e de noite (a prévia aceita
+  a hora pela câmera `cam:` ou por uma opção nova `--clock`).
+- [ ] **Step 6: Commit:** "avenida: day and night cycle with lamps and windows lighting up".
+
+### Task 17: Sons de cada lugar
+
+**Antes de começar:** quem coordena gera os áudios e mostra o custo em créditos ao dono antes, pelo vidIQ (efeitos sonoros,
+música) ou pelo Higgsfield. São 6 laços de 20 a 40 s:
+- `praia` (mar e gaivotas);
+- `bairro` (rua tranquila, buzina de longe);
+- `neon` (música eletrônica baixa);
+- `deserto` (vento);
+- `nobre` (passarinhos);
+- `praca` (chafariz).
+
+Ficam em `avenida/art/sons/*.mp3`. Esta tarefa começa com os arquivos já lá.
+
+**Files:**
+- Modify: `tools/roblox_assets.py`: `--kind audio` (`.mp3`/`.ogg`, asset type `Audio`), IDs no `Shared/AssetIds.luau`
+  com a chave `som_<nome>`.
+- Modify: `Config.luau`: `Config.Ambience = { Volume = 0.35, Fade = 2, Zones = { [0] = "som_praca", "som_bairro", "som_praia", "som_deserto", "som_neon", "som_nobre" } }`
+- Create: `avenida/src/StarterPlayer/StarterPlayerScripts/Ambience.luau`:
+  - toca em laço o som da zona atual (`ZoneLight.Current()`);
+  - troca com fade de `Fade` s;
+  - ID vazio = silêncio.
+- Test: pytest do `roblox_assets` (audio); spec do Lune do mapa zona → som.
+
+- [ ] **Step 1: Testes.**
+- [ ] **Step 2:** rodar. Esperado: FALHA.
+- [ ] **Step 3: Implementar e enviar os áudios.**
+- [ ] **Step 4:** rodar todos os testes e o `game_check.py`. Esperado: 0 falhas.
+- [ ] **Step 5: Commit:** "avenida: ambient sound per zone".
+
+### Task 18: Vida no mapa
+
+**Files:**
+- Create: `avenida/src/StarterPlayer/StarterPlayerScripts/WorldLife.luau` (ligado pelo `ClientMain`; metade com `LowGfx`):
+  - **gaivotas:** 6 na Praia, voando em círculos e subindo e descendo; peças simples ou modelo `Gaivota` do Blender;
+  - **chafariz:** jatos de água com `ParticleEmitter` e `Beam` no chafariz da praça, que tem o atributo `Fountain` no gerador;
+  - **neon:** letreiros com o atributo `Blink` piscam ou correm, com tempos sorteados;
+  - **bandeirinhas e varais de luz:** com o atributo `Sway`, balançam (CFrame em seno).
+- Modify: o gerador marca `Fountain`, `Blink` (letreiros de neon da Cidade Neon e placas de loja com neon) e `Sway`
+  (`string_lights`, bandeirinhas).
+- Create (opcional): `avenida/art/blender/Gaivota.py` (até 300 triângulos).
+- Test: pytest dos atributos; `game_check` sem erro com o cliente fora (o `WorldLife` é do cliente: conferir que
+  compila no `selene`).
+
+- [ ] **Step 1: Testes.**
+- [ ] **Step 2:** rodar. Esperado: FALHA.
+- [ ] **Step 3: Implementar.**
+- [ ] **Step 4:** rodar todos os testes. Esperado: PASSA.
+- [ ] **Step 5: Foto** `avenida/art/fase3/15_vida.jpg`: praia com gaivotas e praça com o chafariz (a prévia desenha os
+  emissores como pontos).
+- [ ] **Step 6: Commit:** "avenida: life on the map (gulls, fountain, blinking neon, swaying flags)".
+
+### Task 19: Portais das zonas brilhando
+
+**Files:**
+- Modify: `avenida/builder/decor.py` (`zone_arch`): entre os pilares, uma cortina:
+  - peça fina sem colisão, sem toque e sem consulta, `Transparency` 0,6, com uma `Texture` de faixas claras ou um `Beam`;
+  - cor da zona (`ZONE_COLORS[n][1]`) e atributo `Portal`.
+- Modify: `WorldLife.luau` (Task 18): as cortinas `Portal` ondulam (deslocam a textura e pulsam a transparência).
+- Test: `avenida/tests/test_builder.py`: `test_zone_portals`, cada arco com a cortina que não colide.
+
+- [ ] **Step 1:** teste. **Step 2:** FALHA. **Step 3:** implementar. **Step 4:** todos os testes PASSAM.
+- [ ] **Step 5: Fotos** `avenida/art/fase3/16_portais.jpg`: `marcos` e `zona1`.
+- [ ] **Step 6: Commit:** "avenida: glowing zone portals".
+
+### Task 20: Pedestres nas calçadas
 
 **Files:**
 - Modify: `avenida/builder/world.py` (Folder `Workspace.Map.Walkways` com peças fantasmas `Lane`, atributo `Zone`: 0 para a
@@ -656,12 +791,12 @@ A Task 4 escala as árvores pelo `s` de cada uma.
   `test_walkways`: pelo menos 2 pistas por zona de 1 a 5 e 2 na praça, todas fantasmas.
 - [ ] **Step 4:** rodar todos os testes. Esperado: PASSA. O `game_check.py` confere `ReplicatedStorage/PedestrianBodies` com
   8 bonecos sem colisão depois da espera dos seguranças: 0 falhas.
-- [ ] **Step 5: Foto** `avenida/art/fase3/13_pedestres.jpg`: o `render.mjs` desenha um marcador (cápsula colorida com
+- [ ] **Step 5: Foto** `avenida/art/fase3/17_pedestres.jpg`: o `render.mjs` desenha um marcador (cápsula colorida com
   a cor da roupa) em cada ponto inicial do `WalkPlan.Spawn` nas vistas `calcada` e `zona1`. O boneco R15 de verdade só
   aparece no jogo; daqui o motor não tira foto.
 - [ ] **Step 6: Commit:** "avenida: pedestrians walking the sidewalks (client-side, no collision, flee from alarms)".
 
-### Task 16: Fechamento da parte A: conferência, documentos, publicação e fotos
+### Task 21: Fechamento da parte A: conferência, documentos, publicação e fotos
 
 **Files:**
 - Modify: `avenida/tools/smoke/game_check.py`: nova linha "trocas", com toda âncora de `Workspace` com modelo enviado
@@ -675,7 +810,7 @@ A Task 4 escala as árvores pelo `s` de cada uma.
   - os testes da seção Global Constraints;
   - `python3 avenida/tools/smoke/game_check.py`, `guards_check.py`, `terrain_check.py`, `models_check.py` e
     `swaps_check.py`: 0 falhas.
-- [ ] **Step 2: Folha final** `avenida/art/fase3/14_parte_a.jpg`, com as 17 vistas do `render.mjs` mais as câmeras das lojas.
+- [ ] **Step 2: Folha final** `avenida/art/fase3/18_parte_a.jpg`, com as 17 vistas do `render.mjs` mais as câmeras das lojas.
 - [ ] **Step 3: Publicar:**
   - Open Cloud: converter o `.rbxlx` em `.rbxl` pelo Lune (`roblox.serializePlace`) e mandar um POST em
     `universes/v1/10788648688/places/106982818972766/versions?versionType=Published`;
