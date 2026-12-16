@@ -7,9 +7,10 @@ Coordenadas locais da loja: u = deslocamento em X, d = distância a partir da ca
 """
 import decor
 import common
+import interiors
 from common import MAP, SHOPS
 from rbxlx import Color, Inst, Token, UDim2
-from swap import anchor
+from swap import anchor, hitbox
 
 FLOOR_TOP = 0.2  # topo do piso da loja (acima do piso da zona, que fica em 0,05)
 # Fase 3, Task 6: lojas 1,5 vez maiores. O desenho abaixo continua nas medidas antigas (W0, D0, H0, em "unidades de
@@ -32,6 +33,10 @@ PALETTE = dict(
     Joalheria=dict(wall=(250, 250, 250), trim=(255, 200, 61), roof=(240, 240, 235), sign=(40, 90, 50), text=(255, 200, 61), title="JOALHERIA ESTRELA"),
 )
 EXTRA_W = dict(Posto=10 * S)  # o Posto tem o totem de preços ao lado do prédio
+# vão da parede da frente atrás de cada vitrine (Window0 e Window1, em u = ±19,5), em studs da loja (u e altura acima do
+# piso): o vidro da vitrine (u de 11,25 a 27,75, altura 3,5 a 9,72) cobre o vão, então ninguém passa e a linha de visão
+# dos seguranças é a mesma; quem passa na calçada vê o interior (os itens Vitrine* do interiors.LAYOUT)
+WINDOW_OPENING = dict(u=(12.0, 27.0), y=(3.8, 9.4))
 
 
 # ---- envoltórios: recebem as medidas do desenho (antigas) e criam a peça na escala nova, em volta do canto da loja
@@ -58,10 +63,6 @@ def _boxlike(fn):
 
 _pbox, _vbox, _ghost = (_boxlike(f) for f in (common.pbox, common.vbox, common.ghost))
 DD, Wg = _boxlike(decor.D), _boxlike(decor.Wg)
-
-
-def _cyl(parent, name, cx, cy, cz, height, diameter, color, *a, **kw):
-    return common.cyl(parent, name, _X(cx), _Y(cy), _Z(cz), height * SY, diameter * S, color, *a, **kw)
 
 
 def C(parent, name, cx, cy, cz, h, d, color, *a, axis="y", **kw):
@@ -101,6 +102,20 @@ def _sign(parent, name, cx, cy, cz, sx, sy, sz, color, text, text_color, face_ry
     return board
 
 
+def _front_wall(shop, xc, s, door, color):
+    """Parede da frente (em studs da loja: d de 0 a 1,5, altura H), dos dois lados da porta (meia largura `door`), com o
+    vão de cada vitrine aberto (WINDOW_OPENING): FrontL/FrontR do lado da porta, Front?Outer na quina, o peitoril
+    (Sill?) embaixo do vão e a verga (Head?) em cima. Uma cor sorteada por lado, para a parede não ficar manchada."""
+    (o0, o1), (h0, h1) = WINDOW_OPENING["u"], WINDOW_OPENING["y"]
+    edge = W / 2 - 1.5  # a parede do lado começa aqui
+    z = s * (EDGE + 0.75)
+    for side, k in (("L", -1), ("R", 1)):
+        c = common.vary(color, common.RNG)
+        for name, u0, u1, y0, y1 in ((f"Front{side}", door, o0, 0, H), (f"Front{side}Outer", o1, edge, 0, H),
+                                      (f"Sill{side}", o0, o1, 0, h0), (f"Head{side}", o0, o1, h1, H)):
+            common.pbox(shop, name, xc + k * (u0 + u1) / 2, FLOOR_TOP + (y0 + y1) / 2, z, u1 - u0, y1 - y0, 1.5, c)
+
+
 def build_shop(shop_id):
     pal = PALETTE[shop_id]
     s = SIDE[shop_id]
@@ -129,9 +144,7 @@ def build_shop(shop_id):
     Bx("WallL", -W0 / 2 + 0.5, y0, (D0 - 1) / 2, 1, H0, D0 - 1, pal["wall"])
     Bx("WallR", W0 / 2 - 0.5, y0, (D0 - 1) / 2, 1, H0, D0 - 1, pal["wall"])
     gap = 4  # meia largura da porta
-    seg = (W0 - 2) / 2 - gap
-    Bx("FrontL", -(gap + seg / 2), y0, 0.5, seg, H0, 1, pal["wall"])
-    Bx("FrontR", (gap + seg / 2), y0, 0.5, seg, H0, 1, pal["wall"])
+    _front_wall(shop, xc, s, gap * S, pal["wall"])
     Bx("Lintel", 0, y0 + 6, 0.5, gap * 2, H0 - 6, 1, pal["trim"])
     # vitrines (vidro um pouco à frente da parede) e faixa colorida na base
     for k, u in enumerate((-13, 13)):
@@ -286,50 +299,81 @@ def _front_joalheria(shop, Z, xc, y0, pal, s):
     DD(shop, "GemCore", xc + u, base + 3.5, Z(d), 3.4, 0.6, 3.4, (46, 230, 214), "Neon", ry=45, exact=True)
 
 
+# ---- interior (fase 3, Task 9): o leiaute é o interiors.LAYOUT, em studs da loja de verdade (R-A11). Cada loja ganha a
+# âncora Interior<ShopId> (o modelo do Blender, giro 0 do lado +1 e 180 do lado -1), com a versão em blocos de cada item
+# (sem colisão) e uma Hitbox do tamanho da caixa de cada item que colide. Ficam fora dela e como estavam: o balcão, o
+# caixa, a luz pendurada, os postos, a porta dos fundos, o alarme, as câmeras e os lasers.
+
+# versão em blocos de cada item (quando o modelo não chega): cor e material
+INTERIOR_LOOK = dict(
+    Fritadeira=((172, 174, 184), "Metal"), Bancada=((226, 228, 236), "Metal"), Cardapio=((44, 62, 52), "SmoothPlastic"),
+    GeladeiraRefri=((214, 44, 50), "SmoothPlastic"), SacosFarinha=((240, 232, 212), "Fabric"),
+    Mesa=((255, 240, 200), "SmoothPlastic"), Banquinho=((214, 58, 52), "SmoothPlastic"), Luminaria=((255, 222, 160), "Neon"),
+    CadeiraSalvaVidas=((250, 250, 250), "Wood"), Cocos=((96, 168, 72), "SmoothPlastic"), Prancha=((46, 214, 200), "SmoothPlastic"),
+    Boia=((255, 90, 80), "SmoothPlastic"), Isopor=((240, 248, 255), "SmoothPlastic"), PrateleiraChinelos=((205, 165, 105), "Wood"),
+    Espreguicadeira=((255, 200, 61), "Fabric"),
+    Geladeira=((205, 212, 222), "Metal"), PrateleiraSalgadinho=((214, 84, 62), "SmoothPlastic"),
+    FreezerSorvete=((240, 245, 255), "SmoothPlastic"), PilhaPneus=((42, 42, 46), "Slate"), Barril=((206, 70, 52), "CorrodedMetal"),
+    PrateleiraTV=((52, 52, 66), "Metal"), ExpositorCelulares=((238, 238, 248), "SmoothPlastic"),
+    ExpositorVideogame=((40, 40, 56), "SmoothPlastic"), CadeiraGamer=((163, 91, 255), "SmoothPlastic"),
+    CaixaSom=((30, 30, 40), "SmoothPlastic"), NeonParede=((46, 230, 214), "Neon"),
+    Coluna=((255, 200, 61), "Metal"), TapeteVermelho=((190, 40, 50), "Fabric"), VitrineJoias=((250, 250, 250), "Marble"),
+    CofreGrande=((122, 128, 142), "DiamondPlate"), PedestalDiamante=((250, 250, 250), "Marble"), Lustre=((255, 200, 61), "Neon"),
+    Pufe=((40, 112, 62), "Fabric"),
+)
+# as vitrines da frente: uma base até o peitoril (WINDOW_OPENING) e, em cima, um bloco aceso na cor do que se vê de fora
+VITRINE_GLOW = dict(
+    VitrinePasteis=(255, 190, 90), VitrineSalgados=(255, 150, 60), VitrineCocos=(110, 220, 90), VitrinePranchas=(46, 214, 200),
+    VitrineBebidas=(255, 70, 80), VitrineSalgadinhos=(255, 200, 61), VitrineTVs=(46, 230, 214), VitrineGames=(163, 91, 255),
+    VitrineColares=(255, 200, 61), VitrineAneis=(120, 220, 255),
+)
+
+
+def _interior_blocks(model, it, cx, cz, pal):
+    """A versão em blocos de um item (sem colisão, fora das consultas), dentro da caixa dele."""
+    name = it["name"]
+    su, sy, sd = it["size"]
+    y0 = FLOOR_TOP + it["y"]
+    if name in VITRINE_GLOW:
+        base = WINDOW_OPENING["y"][0]
+        decor.D(model, name, cx, y0 + base / 2, cz, su, base, sd, pal["trim"])
+        decor.D(model, name + "Glow", cx, y0 + base + (sy - base) / 2, cz, su - 2, sy - base, sd - 1, VITRINE_GLOW[name], "Neon",
+                exact=True)
+        return
+    color, mat = INTERIOR_LOOK[name]
+    decor.D(model, name, cx, y0 + sy / 2, cz, su, sy, sd, color, mat, exact=mat == "Neon")
+
+
+def _interior(shop, shop_id, xc, pal):
+    s = SIDE[shop_id]
+    name = f"Interior{shop_id}"
+    model = Inst("Model", name)
+    anchor(model, name, xc, FLOOR_TOP, s * EDGE, ry=0 if s > 0 else 180, alphas=interiors.GLASS_ALPHA)
+    for it in interiors.LAYOUT[shop_id]:
+        su, sy, sd = it["size"]
+        cx, cy, cz = xc + it["u"], FLOOR_TOP + it["y"] + sy / 2, s * (EDGE + it["d"])
+        if not interiors.wraps_counter(it):  # o enfeite do balcão: a versão em blocos dele é o próprio Counter
+            _interior_blocks(model, it, cx, cz, pal)
+        if it["solid"]:
+            hitbox(model, cx, cy, cz, su, sy, sd)
+    shop.add(model)
+
+
 def _pastelaria(shop, Bx, Nx, Z, xc, y0, pal):
-    # fritadeira, vitrine de pastéis, mesas
-    Bx("Fryer", -16, y0, 28, 6, 3.4, 4, (160, 160, 170), "Metal")
-    Nx("FryerGlow", -16, y0 + 3.45, 28, 4, 0.3, 2.4, (255, 150, 40))
-    Bx("Display", 14, y0, 24, 8, 2.4, 3, (255, 255, 255))
-    _pbox(shop, "DisplayGlass", xc + 14, y0 + 3.1, Z(24), 8, 1.4, 3, (190, 225, 240), "Glass", transparency=0.45)
-    for k, u in enumerate((-14, -6, 6)):
-        _cyl(shop, f"Table{k}", xc + u, y0 + 1.4, Z(18), 0.4, 4, (255, 240, 200))
-        _cyl(shop, f"TableLeg{k}", xc + u, y0 + 0.7, Z(18), 1.4, 0.6, (120, 80, 50), "Wood")
-    for k in range(5):
-        _pbox(shop, f"Pastel{k}", xc + 11 + k * 1.4, y0 + 2.75, Z(24), 1, 0.5, 1.4, (230, 170, 80))
+    _interior(shop, "Pastelaria", xc, pal)
 
 
 def _quiosque(shop, Bx, Nx, Z, xc, y0, pal):
-    # cadeira alta de salva-vidas, pranchas, boia
-    Bx("ChairSeat", -8, y0 + 5, 10, 3, 0.4, 3, (255, 255, 255))
-    Bx("ChairBack", -8, y0 + 5.45, 11.3, 3, 2, 0.4, (255, 255, 255))
-    for k, (du, dd) in enumerate(((-1.2, 9), (1.2, 9), (-1.2, 11), (1.2, 11))):
-        Bx(f"ChairLeg{k}", -8 + du, y0, dd, 0.4, 5, 0.4, (200, 60, 50))
-    for k, c in enumerate(((46, 214, 200), (255, 111, 181), (255, 200, 61))):
-        Bx(f"Surfboard{k}", 15 + k * 2.2, y0, 30, 1.4, 9, 0.4, c)
-    for k in range(3):
-        _cyl(shop, f"Ring{k}", xc - 18, y0 + 3.2 + k * 0.15, Z(26), 0.4, 3, (255, 90, 80) if k % 2 else (255, 255, 255))
-    Bx("Cooler", 6, y0, 20, 4, 2.5, 3, (46, 214, 200))
+    _interior(shop, "Quiosque", xc, pal)
 
 
 def _posto(shop, Bx, Nx, Z, xc, y0, pal):
-    # duas bombas sob o telhado, pilhas de pneus e barris de óleo
-    for k, u in enumerate((-14, 14)):
-        Bx(f"PumpBase{k}", u, y0, 24, 5, 0.4, 3, (230, 230, 230))
-        Bx(f"Pump{k}", u, y0 + 0.4, 24, 2.4, 4.2, 1.6, (200, 60, 50))
-        Nx(f"PumpScreen{k}", u, y0 + 3.2, 23.1, 1.6, 0.9, 0.2, (46, 230, 160))
-        Bx(f"PumpHose{k}", u + 1.6, y0 + 0.4, 24, 0.3, 2.6, 0.3, (30, 30, 34))
-    for k in range(3):
-        _cyl(shop, f"Tire{k}", xc - 18, y0 + 0.6 + k * 1.2, Z(31), 1.2, 3.6, (40, 40, 44), "Slate")
-    for k in range(2):
-        _cyl(shop, f"Barrel{k}", xc + 17 + k * 2.4, y0 + 1.2, Z(31), 2.4, 2, (200, 70, 50), "CorrodedMetal")
+    _interior(shop, "Posto", xc, pal)
 
 
 def _eletronicos(shop, Bx, Nx, Z, xc, y0, pal):
-    # estantes com telas neon, faixas de neon nas paredes e as 3 câmeras no teto
-    for k, (u, c) in enumerate(((-16, (163, 91, 255)), (0, (46, 230, 214)), (16, (255, 111, 181)))):
-        Bx(f"Shelf{k}", u, y0, 24, 8, 4, 1.6, (60, 60, 75))
-        Nx(f"Screen{k}", u, y0 + 4.05, 24, 7, 3, 0.3, c)
+    # o interior, as faixas de neon nas paredes e as 3 câmeras no teto
+    _interior(shop, "Eletronicos", xc, pal)
     Nx("NeonBand", 0, y0 + 7.3, 35.3, 38, 0.6, 0.2, (163, 91, 255))
     Nx("NeonBandL", -21.4, y0 + 7.3, 17, 0.2, 0.6, 30, (46, 230, 214))
     Nx("NeonBandR", 21.4, y0 + 7.3, 17, 0.2, 0.6, 30, (255, 111, 181))
@@ -342,13 +386,8 @@ def _eletronicos(shop, Bx, Nx, Z, xc, y0, pal):
 
 
 def _joalheria(shop, Bx, Nx, Z, xc, y0, pal):
-    # vitrines de vidro com joias, colunas douradas e os 4 lasers no chão
-    for k, u in enumerate((-15, 15)):
-        Bx(f"Case{k}", u, y0, 30, 8, 2.4, 3, (255, 255, 255))
-        _pbox(shop, f"CaseGlass{k}", xc + u, y0 + 3.1, Z(30), 8, 1.4, 3, (190, 225, 240), "Glass", transparency=0.45)
-        _pbox(shop, f"Gem{k}", xc + u, y0 + 3.05, Z(30), 1.2, 1.2, 1.2, (46, 230, 214), "Neon", ry=45)
-    for k, u in enumerate((-19, 19)):
-        Bx(f"Column{k}", u, y0, 12, 2, H0, 2, (255, 200, 61))
+    # o interior (vitrines de joias, colunas douradas, tapete, cofre) e os 4 lasers no chão
+    _interior(shop, "Joalheria", xc, pal)
     lasers = Inst("Folder", "Lasers")
     shop.add(lasers)
     for k, d in enumerate((14, 19, 24, 29), 1):

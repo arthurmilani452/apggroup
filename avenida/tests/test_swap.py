@@ -72,3 +72,13 @@ def test_anchor_without_colors_has_no_color_attributes():
     m = Inst("Model", "Banco")
     swap.anchor(m, "Banco", 0, 0, 0, colors={})
     assert not [k for k in m.attributes if k.startswith("Color_")]
+
+
+def test_anchor_alphas_attribute():
+    """alphas: Alpha_<Rótulo> (número) deixa as peças <Rótulo>_... do modelo transparentes depois da troca (o vidro)."""
+    m = Inst("Model", "InteriorJoalheria")
+    swap.anchor(m, "InteriorJoalheria", 0, 0.2, 24, alphas={"Vidro": 0.55})
+    assert m.attributes["Alpha_Vidro"] == 0.55 and isinstance(m.attributes["Alpha_Vidro"], float)
+    n = Inst("Model", "Banco")
+    swap.anchor(n, "Banco", 0, 0, 0)
+    assert not [k for k in n.attributes if k.startswith("Alpha_")]

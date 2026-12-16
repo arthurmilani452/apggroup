@@ -14,7 +14,9 @@ game_check.py), cria modelos de teste em Models3D e âncoras de teste no Workspa
   4. sem Pivot: o fundo da caixa fica no chão da âncora;
   5. cor por âncora: a âncora E (atributo Color_Body) repinta Body_FF0000 e deixa Trim_0000FF como está; a A (sem o atributo)
      fica com a cor do modelo;
-  6. nenhum erro nem aviso no LogService.
+  6. transparência por âncora (o vidro dos interiores): a âncora E (atributo Alpha_Trim = 0,6) deixa Trim_0000FF com
+     Transparency 0,6 e o Body opaco; a A (sem o atributo) fica opaca;
+  7. nenhum erro nem aviso no LogService.
 A chave da API não aparece aqui: o proxy de rede põe o cabeçalho (veja luau_exec.py). Nunca imprima cabeçalhos.
 """
 import json
@@ -124,6 +126,8 @@ local D = newAnchor("D", "SemPivot", nil, CFrame.new(70, 0, 20))
 local E = newAnchor("E", "TesteCor", nil, CFrame.new(90, 0, 20))
 E:SetAttribute("Color_Body", Color3.fromRGB(10, 200, 30))
 E:SetAttribute("Color_Outro", Color3.fromRGB(1, 2, 3)) -- rótulo que o modelo não tem: nada acontece
+E:SetAttribute("Alpha_Trim", 0.6)
+E:SetAttribute("Alpha_Outro", 0.3) -- rótulo que o modelo não tem: nada acontece
 
 local Swaps = require(GameFolder.Swaps)
 local t0 = os.clock()
@@ -190,7 +194,10 @@ local function rgb(c) return { math.round(c.R * 255), math.round(c.G * 255), mat
 if e3d then
 	out.e.body = rgb(e3d:FindFirstChild("Body_FF0000").Color)
 	out.e.trim = rgb(e3d:FindFirstChild("Trim_0000FF").Color)
+	out.e.trimAlpha = e3d:FindFirstChild("Trim_0000FF").Transparency
+	out.e.bodyAlpha = e3d:FindFirstChild("Body_FF0000").Transparency
 end
+out.a.bodyAlpha = a3d and a3d:FindFirstChild("Body_FF0000").Transparency or false
 out.a.bodyColor = a3d and rgb(a3d:FindFirstChild("Body_FF0000").Color) or false
 
 task.wait(0.5)
@@ -246,6 +253,9 @@ def check(out):
     row(e["has3D"] and e.get("body") == [10, 200, 30], f"E: Color_Body pinta Body_FF0000 de verde ({e.get('body')})")
     row(e["has3D"] and e.get("trim") == [0, 0, 255], f"E: Trim_0000FF fica como está ({e.get('trim')})")
     row(a.get("bodyColor") == [255, 0, 0], f"A: sem Color_ a cor do modelo continua ({a.get('bodyColor')})")
+    row(e["has3D"] and abs(e.get("trimAlpha", -1) - 0.6) < 1e-3, f"E: Alpha_Trim deixa Trim_0000FF transparente ({e.get('trimAlpha')})")
+    row(e["has3D"] and e.get("bodyAlpha") == 0, f"E: o Body (sem Alpha_) fica opaco ({e.get('bodyAlpha')})")
+    row(a.get("bodyAlpha") == 0, f"A: sem Alpha_ o modelo fica opaco ({a.get('bodyAlpha')})")
 
     row(not out["logs"], "nenhum erro nem aviso no LogService" + ("" if not out["logs"] else ": " + " | ".join(out["logs"][:3])))
     return failures

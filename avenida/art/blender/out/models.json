@@ -2897,5 +2897,945 @@
   "longest": 44.615,
   "pivot": true,
   "script": "Placas.py"
+ },
+ {
+  "name": "InteriorEletronicos",
+  "triangles": 4648,
+  "limit": 6000,
+  "parts": [
+   "Console_FAFAFA",
+   "Counter_242434",
+   "Cup_FF68B0",
+   "Dock_808694",
+   "Ground_56BA4A_Neon",
+   "Hero_E63832_Neon",
+   "Neck_808694_Metal",
+   "Neon_2EE6D6_Neon",
+   "Neon_FF68B0_Neon",
+   "Pad_E63832",
+   "PhoneScreen_3A80EC_Neon",
+   "PhoneScreen_9E58FF_Neon",
+   "PhoneScreen_FFCE3C_Neon",
+   "Phone_3A80EC",
+   "Phone_3C3C4C",
+   "Phone_FFC43A",
+   "Pivot",
+   "Screen_243296_Neon",
+   "Screen_283CA0_Neon",
+   "Side_343444_Metal",
+   "Top_1A1A24",
+   "Trim_2EE6D6",
+   "Trim_9E58FF",
+   "Vidro_B0E2F8_Glass",
+   "Wave_FAFAFA_Neon"
+  ],
+  "part_centers": {
+   "Console_FAFAFA": [
+    -1.5,
+    3.578,
+    7.3
+   ],
+   "Counter_242434": [
+    0.0,
+    2.185,
+    21.0
+   ],
+   "Cup_FF68B0": [
+    -3.525,
+    3.616,
+    9.525
+   ],
+   "Dock_808694": [
+    0.0,
+    3.275,
+    17.1
+   ],
+   "Ground_56BA4A_Neon": [
+    -6.055,
+    4.3,
+    6.983
+   ],
+   "Hero_E63832_Neon": [
+    -22.7,
+    5.6,
+    3.355
+   ],
+   "Neck_808694_Metal": [
+    -10.0,
+    1.75,
+    12.87
+   ],
+   "Neon_2EE6D6_Neon": [
+    -0.025,
+    5.625,
+    24.25
+   ],
+   "Neon_FF68B0_Neon": [
+    0.025,
+    5.63,
+    24.77
+   ],
+   "Pad_E63832": [
+    -16.1,
+    3.98,
+    2.297
+   ],
+   "PhoneScreen_3A80EC_Neon": [
+    13.0,
+    3.93,
+    10.165
+   ],
+   "PhoneScreen_9E58FF_Neon": [
+    0.36,
+    5.12,
+    18.255
+   ],
+   "PhoneScreen_FFCE3C_Neon": [
+    -0.4,
+    3.96,
+    19.007
+   ],
+   "Phone_3A80EC": [
+    11.8,
+    3.95,
+    9.45
+   ],
+   "Phone_3C3C4C": [
+    0.0,
+    2.4,
+    18.57
+   ],
+   "Phone_FFC43A": [
+    10.6,
+    3.95,
+    10.25
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Screen_243296_Neon": [
+    -10.0,
+    4.075,
+    10.63
+   ],
+   "Screen_283CA0_Neon": [
+    -21.7,
+    6.05,
+    3.405
+   ],
+   "Side_343444_Metal": [
+    0.0,
+    5.0,
+    35.0
+   ],
+   "Top_1A1A24": [
+    0.0,
+    4.85,
+    19.038
+   ],
+   "Trim_2EE6D6": [
+    -17.65,
+    3.2,
+    5.425
+   ],
+   "Trim_9E58FF": [
+    3.804,
+    2.88,
+    8.825
+   ],
+   "Vidro_B0E2F8_Glass": [
+    0.0,
+    2.4,
+    18.45
+   ],
+   "Wave_FAFAFA_Neon": [
+    1.45,
+    6.51,
+    18.748
+   ]
+  },
+  "min": [
+   -31.35,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   31.35,
+   10.72,
+   46.9
+  ],
+  "center": [
+   0.0,
+   5.335,
+   23.425
+  ],
+  "size": [
+   62.7,
+   10.77,
+   46.95
+  ],
+  "longest": 62.7,
+  "pivot": true,
+  "script": "Interiores.py"
+ },
+ {
+  "name": "InteriorJoalheria",
+  "triangles": 5520,
+  "limit": 6000,
+  "parts": [
+   "Band_FAFAFA_Marble",
+   "Base_28603A",
+   "Body_707A8E_Metal",
+   "Border_FFC43A_Fabric",
+   "Bust_6E32AA",
+   "Candle_FAFAFA",
+   "Carpet_C41E2E_Fabric",
+   "Counter_F6F6F2_Marble",
+   "Cushion_C81E32",
+   "Diamond_D6F4FF_Neon",
+   "Door_96A0B2_Metal",
+   "Door_AAB4C4_Metal",
+   "Flame_FFD68C_Neon",
+   "Gem_2EE6D6_Neon",
+   "Gem_5AFF8C_Neon",
+   "Gem_9E58FF_Neon",
+   "Gem_FF3C50_Neon",
+   "Gem_FF68B0_Neon",
+   "Gem_FFCE3C_Neon",
+   "Gold_FFC43A_Metal",
+   "Keypad_1A1A24",
+   "Keys_50FF8C_Neon",
+   "Panel_247040",
+   "Pivot",
+   "RingBox_961E3C",
+   "Sparkle_FAFAFA_Neon",
+   "Trim_FFC43A",
+   "Velvet_247040_Fabric",
+   "Vidro_B0E2F8_Glass"
+  ],
+  "part_centers": {
+   "Band_FAFAFA_Marble": [
+    0.0,
+    7.0,
+    18.0
+   ],
+   "Base_28603A": [
+    0.0,
+    1.75,
+    3.1
+   ],
+   "Body_707A8E_Metal": [
+    -16.0,
+    5.35,
+    49.6
+   ],
+   "Border_FFC43A_Fabric": [
+    0.0,
+    0.024,
+    9.95
+   ],
+   "Bust_6E32AA": [
+    -19.5,
+    5.175,
+    3.45
+   ],
+   "Candle_FAFAFA": [
+    0.0,
+    12.15,
+    32.0
+   ],
+   "Carpet_C41E2E_Fabric": [
+    0.0,
+    0.04,
+    9.95
+   ],
+   "Counter_F6F6F2_Marble": [
+    0.0,
+    4.0,
+    26.077
+   ],
+   "Cushion_C81E32": [
+    6.0,
+    3.85,
+    48.0
+   ],
+   "Diamond_D6F4FF_Neon": [
+    1.922,
+    7.925,
+    38.922
+   ],
+   "Door_96A0B2_Metal": [
+    -16.0,
+    5.4,
+    47.025
+   ],
+   "Door_AAB4C4_Metal": [
+    -16.0,
+    5.4,
+    46.8
+   ],
+   "Flame_FFD68C_Neon": [
+    0.0,
+    12.6,
+    32.0
+   ],
+   "Gem_2EE6D6_Neon": [
+    -4.477,
+    4.261,
+    19.873
+   ],
+   "Gem_5AFF8C_Neon": [
+    27.652,
+    3.535,
+    29.67
+   ],
+   "Gem_9E58FF_Neon": [
+    0.639,
+    4.261,
+    19.584
+   ],
+   "Gem_FF3C50_Neon": [
+    -0.639,
+    4.261,
+    18.478
+   ],
+   "Gem_FF68B0_Neon": [
+    0.639,
+    4.261,
+    19.684
+   ],
+   "Gem_FFCE3C_Neon": [
+    -0.639,
+    4.261,
+    20.051
+   ],
+   "Gold_FFC43A_Metal": [
+    0.0,
+    7.0,
+    26.447
+   ],
+   "Keypad_1A1A24": [
+    -16.0,
+    1.4,
+    48.64
+   ],
+   "Keys_50FF8C_Neon": [
+    -12.0,
+    1.9,
+    47.06
+   ],
+   "Panel_247040": [
+    0.0,
+    2.2,
+    18.62
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "RingBox_961E3C": [
+    19.5,
+    4.504,
+    2.877
+   ],
+   "Sparkle_FAFAFA_Neon": [
+    -19.45,
+    7.65,
+    4.3
+   ],
+   "Trim_FFC43A": [
+    0.0,
+    3.65,
+    3.1
+   ],
+   "Velvet_247040_Fabric": [
+    0.0,
+    1.685,
+    23.35
+   ],
+   "Vidro_B0E2F8_Glass": [
+    0.0,
+    5.65,
+    26.003
+   ]
+  },
+  "min": [
+   -30.2,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   30.2,
+   14.0,
+   52.0
+  ],
+  "center": [
+   0.0,
+   6.975,
+   25.975
+  ],
+  "size": [
+   60.4,
+   14.05,
+   52.05
+  ],
+  "longest": 60.4,
+  "pivot": true,
+  "script": "Interiores.py"
+ },
+ {
+  "name": "InteriorPastelaria",
+  "triangles": 5552,
+  "limit": 6000,
+  "parts": [
+   "Back_FFD68C_Neon",
+   "Basket_808694_Metal",
+   "Board_2C4036",
+   "Bubble_FFCE3C_Neon",
+   "Counter_E63832",
+   "Coxinha_E8963C",
+   "Coxinha_FF8E30",
+   "Crate_DEB070",
+   "Crimp_FF8E30_Neon",
+   "Dough_FAE2B0",
+   "Drink_56BA4A",
+   "Drink_784628",
+   "Filling_964628",
+   "Handle_1A1A24",
+   "Kibe_B06034",
+   "Kick_282A36",
+   "Kick_A82228",
+   "Label_FFCE3C",
+   "Light_D6F4FF_Neon",
+   "Panel_FAFAFA_Neon",
+   "Pastel_F0AC46",
+   "Pin_A86C3E",
+   "Pivot",
+   "Shelf_C4C8D2_Metal",
+   "Sign_FFBE46_Neon",
+   "Tile_FAFAFA",
+   "Top_FFEEC8",
+   "Vidro_B0E2F8_Glass"
+  ],
+  "part_centers": {
+   "Back_FFD68C_Neon": [
+    0.0,
+    7.54,
+    7.8
+   ],
+   "Basket_808694_Metal": [
+    0.5,
+    2.112,
+    31.0
+   ],
+   "Board_2C4036": [
+    0.0,
+    9.75,
+    52.35
+   ],
+   "Bubble_FFCE3C_Neon": [
+    -3.081,
+    7.77,
+    40.82
+   ],
+   "Counter_E63832": [
+    -1.6,
+    5.975,
+    26.925
+   ],
+   "Coxinha_E8963C": [
+    15.7,
+    5.39,
+    3.075
+   ],
+   "Coxinha_FF8E30": [
+    -15.622,
+    5.62,
+    49.055
+   ],
+   "Crate_DEB070": [
+    -5.05,
+    2.03,
+    33.7
+   ],
+   "Crimp_FF8E30_Neon": [
+    -0.213,
+    5.955,
+    17.525
+   ],
+   "Dough_FAE2B0": [
+    14.797,
+    3.65,
+    31.281
+   ],
+   "Drink_56BA4A": [
+    -28.05,
+    3.79,
+    46.2
+   ],
+   "Drink_784628": [
+    -26.95,
+    3.79,
+    46.2
+   ],
+   "Filling_964628": [
+    19.4,
+    3.78,
+    30.4
+   ],
+   "Handle_1A1A24": [
+    -4.125,
+    7.0,
+    29.525
+   ],
+   "Kibe_B06034": [
+    23.75,
+    5.075,
+    3.1
+   ],
+   "Kick_282A36": [
+    0.0,
+    1.84,
+    20.9
+   ],
+   "Kick_A82228": [
+    0.0,
+    0.3,
+    18.6
+   ],
+   "Label_FFCE3C": [
+    1.35,
+    4.825,
+    40.635
+   ],
+   "Light_D6F4FF_Neon": [
+    -27.5,
+    4.4,
+    47.85
+   ],
+   "Panel_FAFAFA_Neon": [
+    -27.5,
+    8.85,
+    43.87
+   ],
+   "Pastel_F0AC46": [
+    -1.112,
+    5.518,
+    27.519
+   ],
+   "Pin_A86C3E": [
+    -7.575,
+    6.25,
+    40.98
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Shelf_C4C8D2_Metal": [
+    -1.819,
+    2.85,
+    24.9
+   ],
+   "Sign_FFBE46_Neon": [
+    -19.5,
+    7.78,
+    3.4
+   ],
+   "Tile_FAFAFA": [
+    -3.306,
+    6.07,
+    31.015
+   ],
+   "Top_FFEEC8": [
+    -0.216,
+    2.625,
+    19.25
+   ],
+   "Vidro_B0E2F8_Glass": [
+    -1.91,
+    4.65,
+    22.945
+   ]
+  },
+  "min": [
+   -30.5,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   27.3,
+   14.0,
+   52.45
+  ],
+  "center": [
+   -1.6,
+   6.975,
+   26.2
+  ],
+  "size": [
+   57.8,
+   14.05,
+   52.5
+  ],
+  "longest": 57.8,
+  "pivot": true,
+  "script": "Interiores.py"
+ },
+ {
+  "name": "InteriorPosto",
+  "triangles": 5668,
+  "limit": 6000,
+  "parts": [
+   "Bung_808694",
+   "Candy_2EE6D6",
+   "Candy_3A80EC",
+   "Candy_56BA4A",
+   "Candy_9E58FF",
+   "Candy_E63832",
+   "Candy_FF68B0",
+   "Candy_FF8E30",
+   "Counter_46A054",
+   "Frame_C4C8D2_Metal",
+   "Kick_1A1A24",
+   "Lid_C4C8D2",
+   "Light_D6F4FF_Neon",
+   "Panel_96DCFF_Neon",
+   "Pivot",
+   "PriceTag_FFCE3C_Neon",
+   "Rib_2B60B1",
+   "Rib_AC2A25",
+   "Shelf_808694_Metal",
+   "Sign_2EE6D6_Neon",
+   "Stick_DEB070",
+   "Stripe_FFCE3C",
+   "Top_FAFAFA",
+   "Vidro_B0E2F8_Glass"
+  ],
+  "part_centers": {
+   "Bung_808694": [
+    26.25,
+    4.15,
+    37.3
+   ],
+   "Candy_2EE6D6": [
+    -8.849,
+    2.4,
+    25.188
+   ],
+   "Candy_3A80EC": [
+    -0.962,
+    5.25,
+    26.968
+   ],
+   "Candy_56BA4A": [
+    -0.393,
+    3.902,
+    26.048
+   ],
+   "Candy_9E58FF": [
+    0.0,
+    3.752,
+    17.712
+   ],
+   "Candy_E63832": [
+    0.884,
+    3.845,
+    26.048
+   ],
+   "Candy_FF68B0": [
+    -12.856,
+    4.295,
+    26.048
+   ],
+   "Candy_FF8E30": [
+    0.0,
+    4.12,
+    26.03
+   ],
+   "Counter_46A054": [
+    0.0,
+    2.185,
+    12.475
+   ],
+   "Frame_C4C8D2_Metal": [
+    -0.125,
+    4.85,
+    40.5
+   ],
+   "Kick_1A1A24": [
+    0.565,
+    2.6,
+    29.65
+   ],
+   "Lid_C4C8D2": [
+    -19.375,
+    5.83,
+    3.1
+   ],
+   "Light_D6F4FF_Neon": [
+    -19.5,
+    5.5,
+    49.36
+   ],
+   "Panel_96DCFF_Neon": [
+    -19.5,
+    6.15,
+    4.5
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "PriceTag_FFCE3C_Neon": [
+    0.0,
+    7.033,
+    10.18
+   ],
+   "Rib_2B60B1": [
+    23.8,
+    2.1,
+    37.0
+   ],
+   "Rib_AC2A25": [
+    27.5,
+    2.1,
+    37.0
+   ],
+   "Shelf_808694_Metal": [
+    -0.478,
+    3.22,
+    29.5
+   ],
+   "Sign_2EE6D6_Neon": [
+    -14.3,
+    7.75,
+    4.35
+   ],
+   "Stick_DEB070": [
+    -22.2,
+    0.55,
+    30.06
+   ],
+   "Stripe_FFCE3C": [
+    0.394,
+    4.08,
+    25.88
+   ],
+   "Top_FAFAFA": [
+    0.931,
+    3.945,
+    25.935
+   ],
+   "Vidro_B0E2F8_Glass": [
+    -19.5,
+    4.85,
+    38.795
+   ]
+  },
+  "min": [
+   -28.25,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   29.18,
+   10.5,
+   52.0
+  ],
+  "center": [
+   0.465,
+   5.225,
+   25.975
+  ],
+  "size": [
+   57.43,
+   10.55,
+   52.05
+  ],
+  "longest": 57.43,
+  "pivot": true,
+  "script": "Interiores.py"
+ },
+ {
+  "name": "InteriorQuiosque",
+  "triangles": 4604,
+  "limit": 6000,
+  "parts": [
+   "Bamboo_C8BA60",
+   "Base_28CEC4",
+   "Board_144650",
+   "Coco_40A856",
+   "Coco_56BA4A",
+   "Coco_FF8E30_Neon",
+   "Counter_DEB070",
+   "Fin_1A1A24",
+   "Ice_FAFAFA",
+   "Leaf_40A856_Neon",
+   "Palm_FFCE3C_Neon",
+   "Pivot",
+   "Star_FF8E30",
+   "Straw_E4BE70",
+   "Straw_FF68B0",
+   "Straw_FFCE3C",
+   "Stripe_3A80EC",
+   "Tap_E63832",
+   "Top_A86C3E",
+   "Umbrella_2EE6D6",
+   "Vidro_B0E2F8_Glass",
+   "Water_F0ECC8",
+   "Wave_2EE6D6_Neon",
+   "Wheel_282A36"
+  ],
+  "part_centers": {
+   "Bamboo_C8BA60": [
+    0.0,
+    1.5,
+    18.57
+   ],
+   "Base_28CEC4": [
+    2.197,
+    4.86,
+    23.109
+   ],
+   "Board_144650": [
+    16.3,
+    7.2,
+    4.5
+   ],
+   "Coco_40A856": [
+    -0.952,
+    4.072,
+    8.052
+   ],
+   "Coco_56BA4A": [
+    -3.608,
+    3.092,
+    14.453
+   ],
+   "Coco_FF8E30_Neon": [
+    16.6,
+    7.45,
+    4.38
+   ],
+   "Counter_DEB070": [
+    -2.45,
+    4.0,
+    14.8
+   ],
+   "Fin_1A1A24": [
+    30.525,
+    0.6,
+    31.0
+   ],
+   "Ice_FAFAFA": [
+    -0.28,
+    5.8,
+    26.997
+   ],
+   "Leaf_40A856_Neon": [
+    16.451,
+    7.666,
+    4.38
+   ],
+   "Palm_FFCE3C_Neon": [
+    1.401,
+    7.157,
+    4.25
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Star_FF8E30": [
+    -17.753,
+    4.271,
+    22.94
+   ],
+   "Straw_E4BE70": [
+    0.0,
+    3.66,
+    18.43
+   ],
+   "Straw_FF68B0": [
+    -0.203,
+    4.881,
+    20.815
+   ],
+   "Straw_FFCE3C": [
+    -0.203,
+    4.881,
+    19.515
+   ],
+   "Stripe_3A80EC": [
+    -0.427,
+    4.626,
+    30.16
+   ],
+   "Tap_E63832": [
+    0.162,
+    6.295,
+    27.322
+   ],
+   "Top_A86C3E": [
+    -2.35,
+    4.883,
+    27.025
+   ],
+   "Umbrella_2EE6D6": [
+    -6.537,
+    4.545,
+    14.52
+   ],
+   "Vidro_B0E2F8_Glass": [
+    24.9,
+    5.09,
+    3.2
+   ],
+   "Water_F0ECC8": [
+    24.9,
+    4.85,
+    3.2
+   ],
+   "Wave_2EE6D6_Neon": [
+    -19.5,
+    8.0,
+    4.35
+   ],
+   "Wheel_282A36": [
+    -20.0,
+    0.85,
+    12.6
+   ]
+  },
+  "min": [
+   -31.4,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   30.893,
+   11.6,
+   52.45
+  ],
+  "center": [
+   -0.253,
+   5.775,
+   26.2
+  ],
+  "size": [
+   62.293,
+   11.65,
+   52.5
+  ],
+  "longest": 62.293,
+  "pivot": true,
+  "script": "Interiores.py"
  }
 ]

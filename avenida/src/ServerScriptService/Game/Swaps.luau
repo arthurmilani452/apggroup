@@ -9,6 +9,8 @@
 	  então sem modelo (ou com ele) a colisão do mapa é a mesma.
 	- Cor por âncora: cada atributo Color_<Rótulo> (Color3) da âncora repinta, no clone, toda peça chamada <Rótulo>_...
 	  (a carroceria de cada carro, a lixeira de cada zona, o ferro e a luz dos postes neon e dourados).
+	- Transparência por âncora: cada atributo Alpha_<Rótulo> (número) deixa essas peças com essa Transparency (o vidro dos
+	  interiores das lojas: o material Glass do Roblox só deixa ver o que tem atrás com Transparency acima de 0).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -40,14 +42,22 @@ local function origin(clone: Model): CFrame
 	return box * CFrame.new(0, -size.Y / 2, 0)
 end
 
--- repinta as peças do clone pelos atributos Color_<Rótulo> da âncora (o nome da peça é <Rótulo>_<RRGGBB>[_<Material>])
+-- repinta as peças do clone pelos atributos Color_<Rótulo> da âncora e deixa transparentes as dos Alpha_<Rótulo> (o nome
+-- da peça é <Rótulo>_<RRGGBB>[_<Material>])
 local function recolor(anchor: Model, clone: Model)
 	for key, value in anchor:GetAttributes() do
-		if string.sub(key, 1, 6) == "Color_" and typeof(value) == "Color3" then
+		local kind = string.sub(key, 1, 6)
+		local isColor = kind == "Color_" and typeof(value) == "Color3"
+		local isAlpha = kind == "Alpha_" and type(value) == "number"
+		if isColor or isAlpha then
 			local prefix = string.sub(key, 7) .. "_"
 			for _, d in clone:GetDescendants() do
 				if d:IsA("BasePart") and string.sub(d.Name, 1, #prefix) == prefix then
-					d.Color = value
+					if isColor then
+						d.Color = value :: Color3
+					else
+						d.Transparency = math.clamp(value :: number, 0, 1)
+					end
 				end
 			end
 		end

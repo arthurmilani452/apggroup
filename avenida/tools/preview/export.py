@@ -15,7 +15,8 @@ O JSON tem:
   terrain  o chão de terreno visto de cima (o TerrainPlan e o Config EMBUTIDOS no lugar, rodados no Lune por
            terrain.luau): colunas de 4 studs com topo, material e água, mais as cores dos materiais e da água.
            Lugar sem TerrainPlan (versões antigas): sem terreno.
-  swaps    as âncoras de troca por modelo (Model com o atributo Model3D): [{name, model, pos, yaw, scale, colors}]; "colors" é o Color_<Rótulo> da âncora ({Rótulo: "RRGGBB"}); "model" é o
+  swaps    as âncoras de troca por modelo (Model com o atributo Model3D): [{name, model, pos, yaw, scale, colors, alphas}];
+           "colors" é o Color_<Rótulo> da âncora ({Rótulo: "RRGGBB"}), "alphas" o Alpha_<Rótulo> ({Rótulo: transparência}); "model" é o
            caminho do Model e as peças dentro dele levam o mesmo caminho no fim da linha (índice 20), para a
            prévia esconder a versão em blocos quando o FBX carrega.
   checker  o chão em xadrez (Workspace.Map.Checker): [{key, x, z, top, depth, tile}]; a prévia repete avenida/art/checker/
@@ -185,7 +186,8 @@ class Exporter:
             p, r = cframe(props_of(ghost)["CFrame"])
             self.swaps.append(dict(name=attrs["Model3D"], model=self.model, pos=[round(v, 3) for v in p],
                                    yaw=round(math.degrees(math.atan2(r[2], r[0])), 3), scale=attrs.get("Model3DScale", 1),
-                                   colors={k[6:]: f"{v:06X}" for k, v in attrs.items() if k.startswith("Color_") and isinstance(v, int)}))
+                                   colors={k[6:]: f"{v:06X}" for k, v in attrs.items() if k.startswith("Color_") and isinstance(v, int)},
+                                   alphas={k[6:]: v for k, v in attrs.items() if k.startswith("Alpha_") and isinstance(v, float)}))
         try:
             for child in item.findall("Item"):
                 self.walk(child, here)

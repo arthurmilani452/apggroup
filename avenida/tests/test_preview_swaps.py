@@ -18,10 +18,10 @@ def load_export():
     return mod
 
 
-def place_with_anchor(tmp_path, ry=90, scale=1.5, colors=None):
+def place_with_anchor(tmp_path, ry=90, scale=1.5, colors=None, alphas=None):
     common.reset()
     banco = Inst("Model", "Banco1")
-    swap.anchor(banco, "Banco", 10, 0.05, -30, ry=ry, scale=scale, colors=colors)
+    swap.anchor(banco, "Banco", 10, 0.05, -30, ry=ry, scale=scale, colors=colors, alphas=alphas)
     banco.add(common.box("Seat", 10, 1, -30, 4, 1, 2, (200, 100, 50)))
     swap.hitbox(banco, 10, 1, -30, 4, 2, 2)
     plain = Inst("Model", "Poste")
@@ -69,3 +69,14 @@ def test_export_swaps_without_colors(tmp_path):
     out = str(tmp_path / "m.json")
     load_export().export(place_with_anchor(tmp_path), out, bases=False)
     assert json.load(open(out))["swaps"][0]["colors"] == {}
+
+
+def test_export_swaps_carry_alphas(tmp_path):
+    """Alpha_<Rótulo> da âncora (o vidro dos interiores) vai para "alphas"; sem o atributo, {}."""
+    out = str(tmp_path / "m.json")
+    load_export().export(place_with_anchor(tmp_path, alphas={"Vidro": 0.55}), out, bases=False)
+    s = json.load(open(out))["swaps"][0]
+    assert s["alphas"] == {"Vidro": 0.55} and s["scale"] == 1.5
+    out2 = str(tmp_path / "m2.json")
+    load_export().export(place_with_anchor(tmp_path), out2, bases=False)
+    assert json.load(open(out2))["swaps"][0]["alphas"] == {}

@@ -10,14 +10,18 @@ import common
 from common import CF, CYL
 
 
-def anchor(model, name, x, y0, z, ry=0.0, scale=1.0, colors=None):
+def anchor(model, name, x, y0, z, ry=0.0, scale=1.0, colors=None, alphas=None):
     """Marca `model` para trocar pelo modelo `name`; devolve a peça fantasma Anchor em (x, y0, z) girada ry graus em Y.
-    colors: {Rótulo: (r, g, b)} repinta, depois da troca, as peças do modelo chamadas <Rótulo>_... (atributo Color_<Rótulo>)."""
+    colors: {Rótulo: (r, g, b)} repinta, depois da troca, as peças do modelo chamadas <Rótulo>_... (atributo Color_<Rótulo>).
+    alphas: {Rótulo: transparência} deixa essas peças transparentes (atributo Alpha_<Rótulo>): o vidro do Roblox (material
+    Glass) só deixa ver o que tem atrás com Transparency acima de 0."""
     model.attributes["Model3D"] = name
     if scale != 1:
         model.attributes["Model3DScale"] = scale
     for label, rgb in (colors or {}).items():
         model.attributes[f"Color_{label}"] = tuple(int(c) for c in rgb)
+    for label, alpha in (alphas or {}).items():
+        model.attributes[f"Alpha_{label}"] = float(alpha)
     ghost = common.ghost(model, "Anchor", x, y0, z, 0.2, 0.2, 0.2, ry=ry, CastShadow=False)
     common.ANCHORS.append((name, (x, y0, z), ry, scale))
     return ghost

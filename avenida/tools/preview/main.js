@@ -386,6 +386,16 @@ async function placeSwaps() {
 				o.material = modelMaterial(hex, m ? m[2] || 'Plastic' : 'Plastic');
 			});
 		}
+		// Alpha_<Rótulo> da âncora: as malhas <Rótulo>_... ficam com essa transparência (o vidro dos interiores, como o Swaps)
+		for (const [label, alpha] of Object.entries(s.alphas || {})) {
+			inst.traverse((o) => {
+				if (!o.isMesh || !o.name.startsWith(`${label}_`)) return;
+				const m = FBX_NAME.exec(o.name);
+				const mat = material(m && m[2] ? m[2] : 'Plastic', alpha);
+				mat.color.copy(o.material.color);
+				o.material = mat;
+			});
+		}
 		inst.position.set(...s.pos);
 		inst.rotation.y = THREE.MathUtils.degToRad(s.yaw);
 		inst.scale.multiplyScalar(s.scale);
