@@ -1,0 +1,299 @@
+"""Toda chave de texto que o código usa existe em Strings.pt e Strings.en.
+
+Junta as chaves de:
+  - Locale.T("CHAVE" ...) e Locale.T(if x then "A" else "B" ...)
+  - atributos ActionKey / ObjectKey / TextKey (Luau) e key="..." das placas do builder (Python),
+    mais os TextKey de verdade do lugar gerado
+  - avisos: notify / notifyLimited / NotifyPlayer / NotifyAll / Toast / raiseAlarm
+  - motivos devolvidos pelo PurchaseRules e pelo Economy (return false, "CHAVE") e o REASON_KEY do Invasion
+  - campos Key = "CHAVE" e qualquer outro texto em MAIÚSCULAS_COM_TRAÇO no código (rede de segurança:
+    um texto assim ou é chave, ou entra na lista NOT_KEYS abaixo)
+  - prefixos dinâmicos ("WEAPON_" .. id, f"SIGN_{shop_id}" ...) abertos com os ids do Config
+Um prefixo novo sem regra em PREFIX_RULES faz o teste falhar (para alguém dizer quais ids ele usa).
+"""
+import glob
+import os
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, ".."))
+SRC = os.path.join(ROOT, "src")
+BUILDER = os.path.join(ROOT, "builder")
+SHARED = os.path.join(SRC, "ReplicatedStorage", "Shared")
+STRINGS = os.path.join(SHARED, "Strings.luau")
+CONFIG = os.path.join(SHARED, "Config.luau")
+
+sys.path.insert(0, HERE)
+sys.path.insert(0, BUILDER)
+
+import build  # noqa: E402
+from test_builder import _attrs, _walk  # noqa: E402
+
+# textos em MAIÚSCULAS que NÃO são chaves de texto (códigos internos, nomes de pasta...)
+NOT_KEYS = {
+    "AVENIDA",  # Cutscenes: primeira linha do logo do título (desenhado, não traduzido)
+    "NEON",  # world.py: nome de material
+    "OPEN", "OWNER", "PROTECTED", "SHIELD",  # InvasionRules: motivos internos (Invasion troca pelo REASON_KEY)
+    "VFX",  # pasta ReplicatedStorage/VFX
+    "XYZ",  # common.py
+}
+
+# rede de segurança: textos de 3+ letras em MAIÚSCULAS (com ou sem _); "K", "HP", "FX" etc. ficam de fora
+KEY_LITERAL = re.compile(r"""["']([A-Z][A-Z0-9]{2,}(?:_[A-Za-z0-9]+)*_?|[A-Z][A-Z0-9]*(?:_[A-Za-z0-9]+)+_?)["']""")
+
+
+def _strip_luau_comments(text):
+    """Tira comentários (-- e --[[ ]]) sem mexer no que está dentro de strings."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if c in "\"'":
+            j = i + 1
+            while j < n and text[j] != c and text[j] != "\n":
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        elif text.startswith("[[", i):
+            j = text.find("]]", i + 2)
+            j = n if j < 0 else j + 2
+            out.append(text[i:j])
+            i = j
+        elif text.startswith("--", i):
+            m = re.match(r"--\[(=*)\[", text[i:])
+            if m:
+                end = text.find("]" + m.group(1) + "]", i)
+                i = n if end < 0 else end + len(m.group(1)) + 2
+            else:
+                j = text.find("\n", i)
+                i = n if j < 0 else j
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
+def _strip_py_comments(text):
+    return re.sub(r"(?m)^\s*#.*$|\s+#\s.*$", "", text)
+
+
+def strings_keys():
+    text = open(STRINGS, encoding="utf-8").read()
+    pt = text[text.index("pt = {"):text.index("en = {")]
+    en = text[text.index("en = {"):]
+    pattern = re.compile(r"^\t\t([A-Za-z_][A-Za-z0-9_]*)\s*=", re.M)
+    return set(pattern.findall(pt)), set(pattern.findall(en))
+
+
+def luau_sources():
+    files = sorted(glob.glob(os.path.join(SRC, "**", "*.luau"), recursive=True))
+    return {f: _strip_luau_comments(open(f, encoding="utf-8").read()) for f in files if os.path.basename(f) != "Strings.luau"}
+
+
+def py_sources():
+    files = sorted(glob.glob(os.path.join(BUILDER, "*.py")))
+    return {f: _strip_py_comments(open(f, encoding="utf-8").read()) for f in files}
+
+
+# ------------------------------------------------------------------ Config (ids para abrir os prefixos)
+
+def _config_block(name):
+    text = open(CONFIG, encoding="utf-8").read()
+    m = re.search(r"^Config\." + name + r" = \{(.*?)^\}", text, re.S | re.M)
+    assert m, "Config." + name + " não achado"
+    return m.group(1)
+
+
+def config_ids(name, enabled_only):
+    """ids de uma tabela do Config (Weapons, Shops, House...), na ordem do arquivo."""
+    block = _config_block(name)
+    ids = []
+    for m in re.finditer(r"^\t(\[?\w+\]?) = \{(.*?)(?=^\t\[?\w+\]? = \{|\Z)", block, re.S | re.M):
+        key = m.group(1).strip("[]")
+        if enabled_only and "Enabled = true" not in m.group(2):
+            continue
+        ids.append(key)
+    assert ids, "Config." + name + " sem ids"
+    return ids
+
+
+def config_number(name, field):
+    m = re.search(r"\b" + field + r" = (\d+)", _config_block(name))
+    assert m, f"Config.{name}.{field} não achado"
+    return int(m.group(1))
+
+
+def base_panel_kinds():
+    text = open(os.path.join(SRC, "StarterPlayer", "StarterPlayerScripts", "BasePanel.luau"), encoding="utf-8").read()
+    kinds = re.findall(r'\{ Kind = "(\w+)", Icon =', text)
+    assert kinds, "linhas do BasePanel não achadas"
+    return kinds
+
+
+def hud_counters():
+    text = open(os.path.join(SRC, "StarterPlayer", "StarterPlayerScripts", "Hud.luau"), encoding="utf-8").read()
+    m = re.search(r"local COUNTERS = \{([^}]*)\}", text)
+    assert m, "COUNTERS do Hud não achado"
+    return re.findall(r'"(\w+)"', m.group(1))
+
+
+def prefix_rules():
+    weapons = config_ids("Weapons", True)
+    shops = config_ids("Shops", True)
+    return {
+        "WEAPON_": weapons,
+        "WDETAIL_": weapons,
+        "SHOP_": shops,
+        "SIGN_": shops,
+        "HUD_DEC_": config_ids("Decoders", True),
+        "HUD_PIS_": config_ids("Pistons", True),
+        "HUD_ICON_": hud_counters(),
+        "HOUSE_": config_ids("House", False),
+        "FENCE_": config_ids("Fence", False),
+        "TUT_": [str(n) for n in range(1, config_number("Tutorial", "Steps") + 1)],
+        "ZONE_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
+        "BASE_ROW_": base_panel_kinds(),
+        "BASE_ICON_": base_panel_kinds(),
+    }
+
+
+# ------------------------------------------------------------------ coleta
+
+def _literals(expr):
+    """(chaves inteiras, prefixos) de uma expressão: "A" é chave, "B_" .. x é prefixo."""
+    keys, prefixes = set(), set()
+    for m in re.finditer(r'"([^"\n]*)"(\s*\.\.)?', expr):
+        value = m.group(1)
+        if not re.fullmatch(r"[A-Z][A-Za-z0-9_]*", value):
+            continue
+        (prefixes if m.group(2) else keys).add(value)
+    return keys, prefixes
+
+
+def _arg(text, start):
+    """Texto do argumento que começa em start, até a vírgula ou o parêntese que o fecha (no mesmo nível)."""
+    depth, i = 0, start
+    while i < len(text):
+        c = text[i]
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            if depth == 0:
+                break
+            depth -= 1
+        elif c == "," and depth == 0:
+            break
+        elif c == '"':
+            j = text.find('"', i + 1)
+            i = j if j > 0 else i
+        i += 1
+    return text[start:i]
+
+
+# (regex até o começo do argumento que é a chave, nome)
+LUAU_KEY_ARGS = [
+    (r"Locale\.T\(", "Locale.T"),
+    (r"SetAttribute\(\s*\"(?:ActionKey|ObjectKey|TextKey)\"\s*,", "atributo *Key"),
+    (r"\b(?:notify|notifyLimited|NotifyPlayer)\([^,()]+,", "notify"),
+    (r"\b(?:NotifyAll|Toast)\(", "NotifyAll/Toast"),
+    (r"\braiseAlarm\([^,()]+,[^,()]+,[^,()]+,", "raiseAlarm"),
+    (r"\bmakePrompt\([^,()]+,[^,()]+,[^,()]+,", "makePrompt (ActionKey)"),
+]
+
+
+def collect():
+    """{chave: {onde}} e {prefixo: {onde}} de todo o código (Luau e builder)."""
+    keys, prefixes = {}, {}
+
+    def add(found, where, target):
+        for k in found:
+            if k not in NOT_KEYS:
+                target.setdefault(k, set()).add(where)
+
+    for path, text in luau_sources().items():
+        name = os.path.basename(path)
+        for pattern, label in LUAU_KEY_ARGS:
+            for m in re.finditer(pattern, text):
+                expr = _arg(text, m.end())
+                k, p = _literals(expr)
+                add(k, f"{name} ({label})", keys)
+                add(p, f"{name} ({label})", prefixes)
+                if label.startswith("makePrompt"):  # o argumento seguinte é o ObjectKey
+                    rest = m.end() + len(expr) + 1
+                    k, p = _literals(_arg(text, rest))
+                    add(k, f"{name} (makePrompt ObjectKey)", keys)
+                    add(p, f"{name} (makePrompt ObjectKey)", prefixes)
+        if name in ("PurchaseRules.luau", "Economy.luau"):
+            for m in re.finditer(r'return\s+(?:false|true|nil)\s*,\s*(?:nil\s*,\s*)?"([A-Z][A-Z0-9_]*)"', text):
+                add([m.group(1)], f"{name} (motivo)", keys)
+        for m in re.finditer(r"\bREASON_KEY\s*=\s*\{([^}]*)\}", text):
+            add(re.findall(r'=\s*"([A-Z][A-Z0-9_]*)"', m.group(1)), f"{name} (REASON_KEY)", keys)
+        for m in re.finditer(r'\bKey\s*=\s*"([A-Z][A-Za-z0-9_]*)"', text):
+            add([m.group(1)], f"{name} (Key =)", keys)
+        # rede de segurança: todo texto em MAIÚSCULAS_COM_TRAÇO
+        for m in KEY_LITERAL.finditer(text):
+            value = m.group(1)
+            after = text[m.end():m.end() + 4]
+            if re.match(r"\s*\.\.", after):
+                add([value], f"{name} (concatenação)", prefixes)
+            else:
+                add([value], f"{name} (texto)", keys)
+
+    for path, text in py_sources().items():
+        name = os.path.basename(path)
+        for m in re.finditer(r'\bkey=(f?)"([^"{]*)(\{?)', text):
+            value = m.group(2)
+            if m.group(1) and m.group(3):
+                add([value], f"{name} (key=f)", prefixes)
+            else:
+                add([value], f"{name} (key=)", keys)
+        for m in re.finditer(r'\(\s*"[^"]*"\s*,\s*"([A-Z][A-Z0-9]*(?:_[A-Za-z0-9]+)*)"\s*\)', text):
+            add([m.group(1)], f"{name} (tupla texto/chave)", keys)
+    return keys, prefixes
+
+
+def built_text_keys(tmp_path):
+    root = ET.parse(build.build(str(tmp_path / "keys.rbxlx"))).getroot()
+    found = set()
+    for top in root.findall("Item"):
+        for item in _walk(top):
+            key = _attrs(item).get("TextKey")
+            if key is not None:
+                found.add(key)
+    return found
+
+
+# ------------------------------------------------------------------ testes
+
+def test_collector_finds_the_usual_places():
+    """O coletor acha chaves de cada tipo de uso (se um padrão quebrar, este teste avisa)."""
+    keys, prefixes = collect()
+    for key in ("PROMPT_ROB", "PROMPT_COLLECT", "PROMPT_VAULT", "SHOP_CLOSED", "VAULT_ROBBED", "GATE_ALARM",
+                "NO_MONEY", "GO_HOME", "BASE_SHIELD", "TAB_WEAPONS", "SHOP_POINTS", "HUD_PARTS", "SOON", "SIGN_JUNKSHOP",
+                "GAME_NAME", "ZONE_1"):
+        assert key in keys, "o coletor não achou " + key
+    for prefix in ("WEAPON_", "SHOP_", "HUD_DEC_", "HOUSE_", "FENCE_", "TUT_", "SIGN_", "ZONE_"):
+        assert prefix in prefixes, "o coletor não achou o prefixo " + prefix
+
+
+def test_every_prefix_has_a_rule():
+    _, prefixes = collect()
+    rules = prefix_rules()
+    unknown = {p: sorted(w) for p, w in prefixes.items() if p not in rules}
+    assert not unknown, f"prefixo dinâmico sem regra em PREFIX_RULES (diga quais ids ele usa): {unknown}"
+
+
+def test_used_keys_exist_in_pt_and_en(tmp_path):
+    pt, en = strings_keys()
+    keys, prefixes = collect()
+    used = dict(keys)
+    rules = prefix_rules()
+    for prefix, where in prefixes.items():
+        for suffix in rules.get(prefix, []):
+            used.setdefault(prefix + suffix, set()).update(f"{w} [{prefix}..]" for w in where)
+    for key in built_text_keys(tmp_path):
+        used.setdefault(key, set()).add("lugar gerado (TextKey)")
+    missing = sorted(f"{k} ({'pt' if k not in pt else ''}{' en' if k not in en else ''}) <- {sorted(w)}"
+                     for k, w in used.items() if k not in pt or k not in en)
+    assert not missing, "chaves usadas que faltam em Strings:\n  " + "\n  ".join(missing)

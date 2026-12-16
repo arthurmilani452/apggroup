@@ -33,8 +33,88 @@ return function(t)
 	t.eq(C.Stars.MaxTest, 3)
 	t.eq(C.Stars.MoneyPct, 0.2); t.eq(C.Stars.PartsPerStar, 2)
 	t.eq(C.Decoders.Comum.Points, 1); t.eq(C.Pistons.Blindado.Points, 3)
+
+	-- números do GDD: mudar um deles sem mudar o GDD quebra este teste de propósito
+	local function pin(tbl: any, expected: { [string]: any }, label: string)
+		t.check(tbl ~= nil, label .. " existe")
+		if tbl == nil then
+			return
+		end
+		for key, value in expected do
+			t.eq(tbl[key], value, label .. "." .. key)
+		end
+	end
+
+	-- 5.1 Casa (Slots = vagas de pistão, Minutes = cofre em minutos de renda)
+	pin(C.House[1], { Slots = 1, Minutes = 5, Cost = 0, Enabled = true }, "House[1]")
+	pin(C.House[2], { Slots = 2, Minutes = 10, Cost = 2000, Enabled = true }, "House[2]")
+	pin(C.House[3], { Slots = 3, Minutes = 15, Cost = 25000, Enabled = true }, "House[3]")
+	pin(C.House[4], { Slots = 4, Minutes = 20, Cost = 250000, Enabled = true }, "House[4]")
+	pin(C.House[5], { Enabled = false }, "House[5]")
+	pin(C.House[6], { Enabled = false }, "House[6]")
+	-- 5.2 Cercado e portão
+	pin(C.Fence[1], { Gate = 100, Height = 3, Cost = 1000, Enabled = true }, "Fence[1]")
+	pin(C.Fence[2], { Gate = 250, Height = 12, Cost = 15000, Enabled = true }, "Fence[2]")
+	pin(C.Fence[3], { Gate = 600, Cost = 150000, Enabled = true }, "Fence[3]")
+	pin(C.Fence[4], { Gate = 1500, Enabled = false }, "Fence[4]")
+	pin(C.Fence[5], { Gate = 4000, Enabled = false }, "Fence[5]")
+	pin(C.Gate, { OpenFor = 30, RegenIdle = 10, RegenPercent = 0.05, AlarmEvery = 20 }, "Gate")
+	-- 5.3 Farm
+	pin(C.Farm, { Base = 2, Growth = 1.6, CostBase = 100, CostGrowth = 1.9, MaxLevel = 10, MaxLevelFull = 20, CollectHold = 0.5 }, "Farm")
+	-- 5.4 Pistões e 6.1 Decodificadores
+	pin(C.Pistons.Ferro, { Points = 1, Price = 3000, Enabled = true }, "Pistons.Ferro")
+	pin(C.Pistons.Aco, { Points = 2, Price = 40000, Enabled = true }, "Pistons.Aco")
+	pin(C.Pistons.Blindado, { Points = 3, Price = 500000, Enabled = true }, "Pistons.Blindado")
+	pin(C.Pistons.Titanio, { Points = 4, Enabled = false }, "Pistons.Titanio")
+	pin(C.Pistons.Quantico, { Points = 6, Enabled = false }, "Pistons.Quantico")
+	pin(C.Decoders.Comum, { Points = 1, Price = 5000, Enabled = true }, "Decoders.Comum")
+	pin(C.Decoders.Raro, { Points = 2, Enabled = true }, "Decoders.Raro")
+	pin(C.Decoders.Epico, { Points = 4, Enabled = true }, "Decoders.Epico")
+	pin(C.Decoders.Lendario, { Points = 7, Enabled = false }, "Decoders.Lendario")
+	-- 6.2 / 6.3 Invasão e proteções
+	pin(C.Invasion, {
+		SecondsPerPoint = 1.5, StayRadius = 10, ResetAfter = 45, OpenFor = 25, StealHold = 3, StealCut = 0.4,
+		ProtectAfterSteal = 180, NewbieShield = 600,
+	}, "Invasion")
+	-- 7.1 / 7.2 Estabelecimentos ligados (Start, Hold, Money, Reopen) e alarme de 30 s
+	pin(C.Shops.Pastelaria, { Start = 150, Hold = 3, Money = 60, Reopen = 20, Weapon = "Soco" }, "Shops.Pastelaria")
+	pin(C.Shops.Quiosque, { Start = 350, Hold = 4, Money = 300, Reopen = 40, Weapon = "Chinelo" }, "Shops.Quiosque")
+	pin(C.Shops.Posto, { Start = 550, Hold = 6, Money = 1500, Reopen = 60, Weapon = "TacoMadeira" }, "Shops.Posto")
+	pin(C.Shops.Eletronicos, { Start = 750, Hold = 8, Money = 8000, Reopen = 90, Weapon = "PeDeCabra" }, "Shops.Eletronicos")
+	pin(C.Shops.Joalheria, { Start = 950, Hold = 10, Money = 40000, Reopen = 120 }, "Shops.Joalheria")
 	t.check(type(C.Alarm) == "table", "Config.Alarm existe")
 	t.eq(C.Alarm and C.Alarm.Duration, 30, "Alarm.Duration")
 	-- "dentro do cercado" exige passar da face de dentro do cercado por pelo menos 1,5 stud (portão por fora não conta)
 	t.check(type(C.Plots.FenceInside) == "number" and C.Plots.FenceInside >= 1.5, "Plots.FenceInside >= 1.5")
+	-- 7.3 Seguranças, câmeras e lasers
+	pin(C.Guards.Pasteleiro, { Damage = 0 }, "Guards.Pasteleiro")
+	pin(C.Guards.SalvaVidas, { Health = 60, Damage = 8, Cooldown = 1.4, Speed = 12 }, "Guards.SalvaVidas")
+	pin(C.Guards.Posto, { Health = 100, Damage = 12, Cooldown = 1.2, Speed = 15 }, "Guards.Posto")
+	pin(C.Guards.Eletronicos, { Health = 160, Damage = 16, Cooldown = 1.1, Speed = 16 }, "Guards.Eletronicos")
+	pin(C.Guards.Joalheria, { Health = 260, Damage = 22, Cooldown = 1.0, Speed = 17 }, "Guards.Joalheria")
+	pin(C.GuardAI, { ChaseRadius = 40, LeashRadius = 60, DownTime = 20 }, "GuardAI")
+	pin(C.Cameras, { SeeTime = 2, MaxExtra = 2 }, "Cameras")
+	pin(C.Lasers, { Period = 2, Damage = 15 }, "Lasers")
+	-- 8 Malote
+	pin(C.Carry, {
+		SpeedMult = 0.75, DropTime = 20, PickHold = 0.5, MaxCarry = 180, CheckEvery = 0.15,
+		TeleportSpeedMult = 2, TeleportBase = 30, TeleportExtra = 8, TeleportStrikes = 2,
+	}, "Carry")
+	-- 9.1 Armas 1 a 7
+	pin(C.Weapons.Soco, { Index = 1, Kind = "Melee", Damage = 5, Range = 5, Cooldown = 0.5, Price = 0 }, "Weapons.Soco")
+	pin(C.Weapons.Chinelo, { Index = 2, Kind = "Ranged", Damage = 8, Range = 15, Cooldown = 0.7, Price = 500, Returns = true }, "Weapons.Chinelo")
+	pin(C.Weapons.TacoMadeira, { Index = 3, Kind = "Melee", Damage = 15, Range = 6, Cooldown = 0.8, Price = 5000, Knockback = 10 }, "Weapons.TacoMadeira")
+	pin(C.Weapons.PeDeCabra, { Index = 4, Kind = "Melee", Damage = 22, Range = 6, Cooldown = 0.8, Price = 25000, GateMult = 3, Blueprint = true }, "Weapons.PeDeCabra")
+	pin(C.Weapons.Estilingue, { Index = 5, Kind = "Ranged", Damage = 18, Range = 60, Cooldown = 0.9, Price = 80000 }, "Weapons.Estilingue")
+	pin(C.Weapons.TacoAluminio, { Index = 6, Kind = "Melee", Damage = 40, Range = 7, Cooldown = 1.0, Price = 250000, Radius = 7 }, "Weapons.TacoAluminio")
+	pin(C.Weapons.Pistola, { Index = 7, Kind = "Ranged", Damage = 35, Range = 100, Cooldown = 0.4, Price = 700000, Magazine = 8, Reload = 1.5, Blueprint = true }, "Weapons.Pistola")
+	-- 9.2 Estrelas
+	pin(C.Stars, { MaxTest = 3, Max = 5, DamagePerStar = 0.15, PunchPrice = 200, MoneyPct = 0.2, PartsPerStar = 2 }, "Stars")
+	-- 10 Combate
+	pin(C.Combat, { Regen = 10, RegenDelay = 4, KnockTime = 3, GetUpProtect = 2, MeleeCone = 70, OwnerHomeMult = 0.5 }, "Combat")
+	-- 11 Personagem
+	pin(C.Upgrades.Speed, { Base = 16, Per = 2, Max = 6, CostBase = 500, CostGrowth = 2.2 }, "Upgrades.Speed")
+	pin(C.Upgrades.Stamina, { Base = 100, Per = 20, Max = 5, CostBase = 800, CostGrowth = 2.4 }, "Upgrades.Stamina")
+	-- 4 Mapa
+	pin(C.Map, { PlazaRadius = 45, PlotWidth = 60, PlotDepth = 70, PlotCount = 7, AvenueLength = 1600, AvenueWidth = 36, ZoneLength = 200, ZoneWidth = 240, ZoneCount = 8, ActiveZones = 5 }, "Map")
 end
