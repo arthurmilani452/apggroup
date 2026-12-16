@@ -106,37 +106,101 @@ Config.Plots = {
 	Groups = { Gate = "GatePlot", Owner = "OwnerPlot", Exit = "ExitPlot", Door = "DoorPlot" },
 }
 
--- Visual do terreno (peças simples; um modelo em ReplicatedStorage/Models3D com o nome certo troca a peça)
--- Cores em {r, g, b}. W = largura, D = fundo (a partir da porta para dentro), H = altura da parede.
+-- Visual do terreno: peças montadas pelo PlotBuilder (um modelo em ReplicatedStorage/Models3D com o nome certo troca a peça)
+-- Cores em {r, g, b}. W = largura, D = fundo (a partir da porta para dentro), H = altura da parede (os dois andares no 4).
+-- Tudo em studs, no espaço do terreno (X: tangente, Z: frente, Y: para cima a partir do chão do terreno).
 Config.PlotLook = {
 	Wall = 1, -- espessura das paredes da casa e do cercado
-	Door = { Width = 4, Height = 6, Thick = 0.7, Color = { 110, 70, 45 }, Material = "Wood" },
-	Vault = { Size = { 3.2, 3, 2.4 }, Color = { 60, 62, 72 }, Material = "Metal", Dial = { 255, 200, 61 } },
-	Window = { Size = { 2.4, 2.4, 0.3 }, Color = { 170, 215, 240 }, Thick = 0.3 },
-	House = {
-		[1] = { W = 14, D = 18, H = 8, Floors = 1, Wall = { 150, 118, 86 }, Material = "CorrodedMetal", Roof = { 110, 90, 80 }, RoofMaterial = "Metal" },
-		[2] = { W = 16, D = 20, H = 9, Floors = 1, Wall = { 196, 146, 92 }, Material = "WoodPlanks", Roof = { 120, 72, 52 }, RoofMaterial = "Wood" },
-		[3] = { W = 20, D = 22, H = 10, Floors = 1, Wall = { 182, 92, 72 }, Material = "Brick", Roof = { 78, 70, 78 }, RoofMaterial = "Slate" },
-		[4] = { W = 24, D = 24, H = 16, Floors = 2, Wall = { 236, 226, 206 }, Material = "Concrete", Roof = { 60, 72, 104 }, RoofMaterial = "Slate" },
+	Jitter = 0.06, -- variação de brilho de cada peça (±6%, sorteio fixo por terreno: GDD 13.1)
+	Sink = 0.3, -- paredes, pilares, postes e degraus entram tanto no chão (sem fresta em cima do terreno)
+	FloorTop = 0.35, -- piso de dentro da casa e da varanda (o pátio de concreto fica em 0,1)
+	Door = {
+		Width = 4, Height = 6, Thick = 0.4, Trim = 0.45, -- batente
+		Material = "WoodPlanks", Knob = { 255, 200, 61 },
 	},
-	RoofThick = 0.6,
-	RoofOverhang = 1,
-	FloorSlab = 0.5,
+	Vault = {
+		Size = { 3.2, 3, 2.4 }, Color = { 58, 66, 84 }, Material = "Metal", Feet = 0.35,
+		Front = { 150, 158, 172 }, Dial = { 255, 200, 61 }, Dark = { 34, 38, 48 }, Gold = { 255, 200, 61 },
+		Rug = { 170, 46, 52 }, -- tapete embaixo do cofre
+	},
+	Window = { Frame = 0.35, Glass = { 170, 215, 240 }, GlassAlpha = 0.35, Room = { 255, 222, 160 }, Sill = { 236, 232, 222 } },
+	Lamp = { Color = { 255, 214, 150 }, Range = 16, Brightness = 1.2 }, -- lâmpada da varanda e do teto (sobre o cofre)
+	Roof = { Thick = 0.5, Eave = 1.1, Gable = 0.7, Ridge = 0.9 }, -- beiral na frente/fundo e nas laterais, cumeeira
+	House = {
+		-- Barraco: tábuas gastas, remendo de zinco, telhado de zinco, toldo na porta e cano de fogão
+		[1] = {
+			W = 14, D = 18, H = 8, Floors = 1, Rise = 3.4,
+			Wall = { 150, 124, 96 }, Material = "WoodPlanks", Trim = { 112, 86, 62 }, TrimMaterial = "Wood",
+			Roof = { 150, 156, 160 }, RoofMaterial = "CorrodedMetal", Door = { 120, 92, 66 },
+			Patch = { 176, 104, 62 }, Window = { 2.4, 2.2 }, Front = { 5.2 }, Side = 1,
+			Porch = "Awning", Chimney = "Pipe",
+		},
+		-- Casa de Madeira: tábuas cor de mel, cantos e molduras brancos, varanda com telhadinho, chaminé de tijolo
+		[2] = {
+			W = 16, D = 20, H = 9, Floors = 1, Rise = 4.2,
+			Wall = { 206, 152, 98 }, Material = "WoodPlanks", Trim = { 244, 240, 230 }, TrimMaterial = "SmoothPlastic",
+			Roof = { 120, 70, 52 }, RoofMaterial = "Slate", Door = { 66, 120, 92 },
+			Window = { 2.6, 2.8 }, Front = { 5.8 }, Side = 1, Flowers = true,
+			Porch = "Gable", Chimney = "Brick", Corners = "Boards",
+		},
+		-- Casa de Tijolo (como no rascunho): tijolo, cantoneiras de pedra, telhado vermelho, rodapé de pedra
+		[3] = {
+			W = 20, D = 22, H = 10, Floors = 1, Rise = 5.2,
+			Wall = { 182, 84, 64 }, Material = "Brick", Trim = { 200, 200, 196 }, TrimMaterial = "Concrete",
+			Roof = { 190, 56, 46 }, RoofMaterial = "Slate", Door = { 70, 74, 84 },
+			Window = { 2.6, 3 }, Front = { 6.2 }, Side = 2, Flowers = true, -- à esquerda da porta ficam as travas
+			Porch = "Gable", Chimney = "Brick", Corners = "Quoins", Plinth = { 140, 140, 136 },
+		},
+		-- Sobrado: dois andares de verdade (laje, faixa entre os andares), sacada com balaústres sobre a varanda
+		[4] = {
+			W = 24, D = 24, H = 16, Floors = 2, Rise = 6.2,
+			Wall = { 238, 228, 208 }, Material = "Concrete", Trim = { 252, 250, 246 }, TrimMaterial = "SmoothPlastic",
+			Roof = { 64, 80, 122 }, RoofMaterial = "Slate", Door = { 44, 66, 112 },
+			Window = { 2.8, 3.2 }, Front = { -9.2, 7.4 }, Upper = { -8, 8 }, Side = 1,
+			Porch = "Balcony", Chimney = "Brick", Corners = "Pilasters", Plinth = { 150, 146, 140 },
+		},
+	},
+	Brick = { 160, 74, 58 }, -- chaminé de tijolo
+	FloorSlab = 0.5, -- laje do segundo andar
+	Floor = { 176, 134, 92 }, -- assoalho de dentro
 	Fence = {
-		[1] = { Color = { 190, 140, 90 }, Material = "WoodPlanks", Gate = { 130, 85, 50 } },
-		[2] = { Color = { 150, 160, 172 }, Material = "Metal", Gate = { 90, 100, 112 } },
-		[3] = { Color = { 176, 96, 76 }, Material = "Brick", Gate = { 70, 62, 66 } },
+		-- Cerca de Madeira: estacas e ripas
+		[1] = { Color = { 182, 132, 86 }, Material = "WoodPlanks", Gate = { 150, 102, 62 }, Spacing = 4.8 },
+		-- Alambrado: postes de cano, tela (chapa fina translúcida) e canos em cima, no meio e embaixo
+		[2] = {
+			Color = { 170, 178, 188 }, Material = "Metal", Gate = { 150, 160, 172 }, Spacing = 5,
+			Mesh = { 160, 168, 178 }, MeshMaterial = "DiamondPlate", MeshAlpha = 0.45,
+		},
+		-- Muro de Tijolo: muro com rodapé e capa de concreto, pilares e portão de grade com lanças douradas
+		[3] = {
+			Color = { 176, 92, 72 }, Material = "Brick", Gate = { 48, 50, 58 }, Spacing = 12.5,
+			Pillar = { 150, 70, 56 }, Cap = { 214, 210, 202 }, Gold = { 255, 200, 61 },
+		},
 	},
 	GateWidth = 8,
+	Padlock = { 255, 196, 48 },
+	-- Pistões: travas grossas que atravessam a porta saindo de cilindros na parede (como no rascunho).
+	-- Size = a haste (diâmetro, comprimento, diâmetro); ao abrir, a haste entra no cilindro (Invasion: PistonSink).
 	Piston = {
-		Size = { 0.8, 3.2, 0.9 },
-		Gap = 0.9, -- distância entre um pistão e o seguinte
-		Colors = { Ferro = { 140, 140, 146 }, Aco = { 104, 138, 184 }, Blindado = { 150, 112, 28 } },
+		Size = { 0.5, 4.6, 0.5 },
+		Barrel = 1.05, -- diâmetro do cilindro
+		First = 1, -- altura da primeira trava acima do piso
+		Spacing = 1.25, -- distância entre uma trava e a seguinte
+		Colors = { Ferro = { 140, 140, 146 }, Aco = { 104, 138, 184 }, Blindado = { 196, 150, 40 } },
+		Rod = { 214, 220, 228 }, Stripe = { 255, 200, 61 }, Dark = { 42, 44, 52 },
+		On = { 60, 255, 110 }, Off = { 255, 70, 60 }, -- luz da vaga ocupada / vazia
 	},
 	-- Máquinas da farm: a partir do nível From, Count máquinas (a maior linha que couber vale)
 	FarmMachines = { { From = 10, Count = 3 }, { From = 5, Count = 2 }, { From = 1, Count = 1 } },
 	FarmSpacing = 5, -- distância entre máquinas no sentido da frente do terreno
-	Machine = { Body = { 3, 3.2, 3 }, Top = { 2, 0.6, 2 }, Lamp = 0.6, BodyColor = { 60, 170, 90 }, TopColor = { 255, 200, 61 } },
+	-- Máquina de grana (impressora): corpo, tambor com luz verde, bandeja com maços de notas; a frente olha o caminho
+	Machine = {
+		Size = { 3, 2.6, 4 }, -- fundo (para o caminho), altura do corpo, largura
+		BodyColor = { 58, 62, 74 }, TrimColor = { 255, 200, 61 }, Light = { 40, 230, 100 },
+		Bills = { 96, 170, 86 }, Band = { 246, 240, 214 }, Base = { 92, 96, 106 },
+	},
+	Bush = { 74, 150, 66 },
+	Flowers = { { 255, 111, 181 }, { 255, 200, 61 }, { 255, 90, 80 }, { 170, 120, 255 } },
 }
 
 ---------------------------------------------------------------------

@@ -1,0 +1,245 @@
+--[[
+	Roda o PlotBuilder de verdade (ServerScriptService/Game/PlotBuilder.luau) no Lune, sem o Roblox.
+	Usado pela prévia (plots.luau) e pelo teste (avenida/tests/plotbuilder_spec.luau).
+
+	  local Shim = luau.load(fs.readFile("avenida/tools/preview/plotshim.luau"))()
+	  local builder = Shim.Load({ Config = texto, Rng = texto, PlotBuilder = texto, ... })
+	  local built = Shim.Build(builder, plotModel, índice, { House = 4, Fence = 3, Farm = 10, Pistons = { Ferro = 4 } })
+
+	O que o shim põe no lugar do Roblox:
+	- Instance, Vector3, CFrame, Color3 e Enum vêm do @lune/roblox (as peças são instâncias de verdade);
+	- game:GetService("ReplicatedStorage") é uma pasta falsa: Shared.<Nome> vira um marcador que o require
+	  resolve pelo texto do módulo; FindFirstChild("Models3D") devolve nil (sem modelos 3D: as peças valem);
+	- o terreno passa por um "proxy" que dá WorldPosition/WorldCFrame às âncoras (o @lune/roblox não calcula
+	  propriedades que não são gravadas no arquivo); o resto vai direto para a instância.
+	Grupos de colisão são só o texto em CollisionGroup (o PhysicsService fica no Plots, que o shim não roda).
+]]
+
+local luau = require("@lune/luau")
+local roblox = require("@lune/roblox")
+
+local Shim = {}
+
+local MARK = {} -- metatable dos marcadores de módulo
+
+local function marker(name: string): any
+	return setmetatable({ Module = name }, MARK)
+end
+
+-- Carrega os módulos a partir dos textos (nome -> código). Devolve o PlotBuilder pronto e a função que carrega
+-- qualquer outro módulo pelo nome (o mesmo Config que o PlotBuilder vê).
+function Shim.Load(sources: { [string]: string }): any
+	local cache: { [string]: any } = {}
+	local shared = setmetatable({}, {
+		__index = function(_, key)
+			return marker(key)
+		end,
+	})
+	local replicated = {
+		Shared = shared,
+		FindFirstChild = function(_, _name)
+			return nil -- sem Models3D
+		end,
+	}
+	local fakeGame = {
+		GetService = function(_, name: string)
+			if name == "ReplicatedStorage" then
+				return replicated
+			end
+			error("o shim do PlotBuilder não tem o serviço " .. name)
+		end,
+	}
+	local load: (string) -> any
+	local function req(target: any): any
+		if type(target) == "table" and getmetatable(target) == MARK then
+			return load(target.Module)
+		end
+		error("require no shim só aceita módulos de ReplicatedStorage.Shared: " .. tostring(target))
+	end
+	local env = setmetatable({
+		game = fakeGame,
+		script = { Parent = shared },
+		require = req,
+		Instance = roblox.Instance,
+		Vector3 = roblox.Vector3,
+		CFrame = roblox.CFrame,
+		Color3 = roblox.Color3,
+		Enum = roblox.Enum,
+		warn = function(...)
+			print("[warn]", ...)
+		end,
+	}, { __index = _G })
+	load = function(name: string): any
+		if cache[name] == nil then
+			local source = sources[name]
+			if not source then
+				error("o shim não tem o módulo " .. name)
+			end
+			cache[name] = luau.load(source, { debugName = name, environment = env })()
+		end
+		return cache[name]
+	end
+	return load("PlotBuilder"), load
+end
+
+-- Move uma peça e o que está soldado nela (como o Roblox faz ao mudar o CFrame de uma peça ancorada)
+local function moveAssembly(root: any, target: any)
+	local delta = target * root.CFrame:Inverse()
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") and d:FindFirstChildOfClass("WeldConstraint") then
+			d.CFrame = delta * d.CFrame
+		end
+	end
+	root.CFrame = target
+end
+
+-- Base sendo invadida, com as mesmas contas do Invasion: a porta gira DoorSwing graus para dentro, as travas
+-- descem PistonSink da altura no Y local delas e o portão (com a vida zerada) fica OpenTransparency.
+function Shim.Open(built: any, Config: any)
+	local inv = Config.Invasion
+	local door = built:FindFirstChild("Door")
+	if door then
+		local closed = door.CFrame
+		local half = door.Size.X / 2
+		moveAssembly(door, closed * roblox.CFrame.new(-half, 0, 0) * roblox.CFrame.Angles(0, math.rad(inv.DoorSwing), 0) * roblox.CFrame.new(half, 0, 0))
+	end
+	for _, child in built:GetChildren() do
+		if child:IsA("BasePart") and string.match(child.Name, "^Piston%d+$") then
+			moveAssembly(child, child.CFrame * roblox.CFrame.new(0, -child.Size.Y * inv.PistonSink, 0))
+		end
+	end
+	local gate = built:FindFirstChild("Gate")
+	if gate then
+		for _, part in Shim.Parts(gate) do
+			part.Transparency = math.max(part.Transparency, Config.Gate.OpenTransparency)
+		end
+	end
+end
+
+-- Proxy de uma instância: as chaves vão para a instância (métodos com o self certo); extra[chave] vem antes
+local function proxy(inst: any, extra: { [string]: any }): any
+	return setmetatable({}, {
+		__index = function(_, key)
+			if extra[key] ~= nil then
+				return extra[key]
+			end
+			local value = inst[key]
+			if type(value) == "function" then
+				return function(_, ...)
+					return value(inst, ...)
+				end
+			end
+			return value
+		end,
+	})
+end
+
+-- O modelo do terreno visto pelo PlotBuilder: a peça Anchors e as Attachments com WorldPosition/WorldCFrame
+function Shim.PlotProxy(plot: any): any
+	local anchors = plot:FindFirstChild("Anchors")
+	local anchorsProxy = anchors
+		and proxy(anchors, {
+			FindFirstChild = function(_, name: string)
+				local att = anchors:FindFirstChild(name)
+				if not att or not att:IsA("Attachment") then
+					return att
+				end
+				local world = anchors.CFrame * att.CFrame
+				return proxy(att, { WorldCFrame = world, WorldPosition = world.Position })
+			end,
+		})
+	return proxy(plot, {
+		FindFirstChild = function(_, name: string)
+			if name == "Anchors" then
+				return anchorsProxy
+			end
+			return plot:FindFirstChild(name)
+		end,
+	})
+end
+
+-- Monta a base do terreno com os níveis de `data` e põe a pasta Built no modelo (troca a anterior)
+function Shim.Build(builder: any, plot: any, index: number, data: any): any
+	local old = plot:FindFirstChild("Built")
+	if old then
+		old:Destroy()
+	end
+	local built = builder.Build(Shim.PlotProxy(plot), index, data)
+	if built then
+		built.Parent = plot
+	end
+	return built
+end
+
+local function isPart(inst: any): boolean
+	return inst:IsA("BasePart")
+end
+
+-- Todas as peças de uma árvore (a própria raiz incluída, se for peça)
+function Shim.Parts(root: any): { any }
+	local list = {}
+	if isPart(root) then
+		table.insert(list, root)
+	end
+	for _, d in root:GetDescendants() do
+		if isPart(d) then
+			table.insert(list, d)
+		end
+	end
+	return list
+end
+
+local function round(v: number, k: number): number
+	return math.floor(v * k + 0.5) / k
+end
+
+-- Linha no formato do export.py: [forma, x, y, z, R00..R22, sx, sy, sz, cor 0xRRGGBB, material, transparência, sombra]
+-- forma: 0 bola, 1 bloco, 2 cilindro, 3 cunha, 4 canto
+function Shim.Row(part: any): { any }?
+	if part.Transparency >= 0.999 then
+		return nil
+	end
+	local shape = 1
+	if part.ClassName == "WedgePart" then
+		shape = 3
+	elseif part.ClassName == "CornerWedgePart" then
+		shape = 4
+	elseif part.ClassName == "Part" then
+		local s = part.Shape
+		shape = if s == roblox.Enum.PartType.Ball then 0 elseif s == roblox.Enum.PartType.Cylinder then 2 else 1
+	end
+	local c = { part.CFrame:GetComponents() }
+	local color = part.Color
+	local hex = math.floor(color.R * 255 + 0.5) * 65536 + math.floor(color.G * 255 + 0.5) * 256 + math.floor(color.B * 255 + 0.5)
+	local row: { any } = { shape }
+	for i = 1, 3 do
+		table.insert(row, round(c[i], 1000))
+	end
+	for i = 4, 12 do
+		table.insert(row, round(c[i], 100000))
+	end
+	table.insert(row, round(part.Size.X, 1000))
+	table.insert(row, round(part.Size.Y, 1000))
+	table.insert(row, round(part.Size.Z, 1000))
+	table.insert(row, hex)
+	table.insert(row, part.Material.Name)
+	table.insert(row, round(part.Transparency, 1000))
+	table.insert(row, if part.CastShadow then 1 else 0)
+	return row
+end
+
+-- Luzes (PointLight/SpotLight/SurfaceLight ligadas) no formato do export.py: [x, y, z, cor, alcance, brilho]
+function Shim.Lights(root: any): { any }
+	local list = {}
+	for _, d in root:GetDescendants() do
+		if (d:IsA("PointLight") or d:IsA("SpotLight") or d:IsA("SurfaceLight")) and d.Parent and d.Parent:IsA("BasePart") then
+			local p = d.Parent.CFrame.Position
+			local c = d.Color
+			local hex = math.floor(c.R * 255 + 0.5) * 65536 + math.floor(c.G * 255 + 0.5) * 256 + math.floor(c.B * 255 + 0.5)
+			table.insert(list, { round(p.X, 1000), round(p.Y, 1000), round(p.Z, 1000), hex, d.Range, d.Brightness })
+		end
+	end
+	return list
+end
+
+return Shim

@@ -2,7 +2,7 @@
 """
 Lê o .rbxlx gerado e escreve um JSON com o que aparece na tela, para a prévia em three.js (render.mjs).
 
-    python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx /tmp/m.json
+    python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx /tmp/m.json [--sem-bases]
 
 O JSON tem:
   parts    [forma, x, y, z, R00..R22, sx, sy, sz, cor 0xRRGGBB, material, transparência, sombra 0/1]
@@ -15,6 +15,9 @@ O JSON tem:
   terrain  o chão de terreno visto de cima (o TerrainPlan e o Config EMBUTIDOS no lugar, rodados no Lune por
            terrain.luau): colunas de 4 studs com topo, material e água, mais as cores dos materiais e da água.
            Lugar sem TerrainPlan (versões antigas): sem terreno.
+  bases    as 7 bases montadas pelo PlotBuilder EMBUTIDO no lugar (rodado no Lune por plots.luau, cada terreno num
+           nível): as peças e luzes entram em parts e lights; aqui fica o resumo (níveis e peças por terreno).
+           --sem-bases deixa os terrenos vazios.
 """
 import json
 import os
@@ -237,6 +240,19 @@ def terrain(root):
             return json.load(f)
 
 
+def built_plots(place):
+    """Roda o plots.luau no lugar: as bases montadas pelo PlotBuilder embutido (peças, luzes e resumo)."""
+    root = ET.parse(place).getroot()
+    if not module_source(root, "PlotBuilder"):
+        return None
+    lune = shutil.which("lune") or os.path.expanduser("~/.local/bin/lune")
+    with tempfile.TemporaryDirectory() as tmp:
+        out = os.path.join(tmp, "plots.json")
+        subprocess.run([lune, "run", os.path.join(HERE, "plots.luau"), place, out], check=True)
+        with open(out, encoding="utf-8") as f:
+            return json.load(f)
+
+
 def lighting(root):
     lt = next(i for i in root.findall("Item") if i.get("class") == "Lighting")
     out = {}
@@ -253,7 +269,7 @@ def lighting(root):
     return out
 
 
-def export(place, out_path):
+def export(place, out_path, bases=True):
     root = ET.parse(place).getroot()
     ws = next(i for i in root.findall("Item") if i.get("class") == "Workspace")
     ex = Exporter()
@@ -262,8 +278,12 @@ def export(place, out_path):
     ex.marks["plots"].sort(key=lambda p: int(p["name"][4:]))
     ex.marks["zones"].sort(key=lambda z: z["n"])
     ground = terrain(root)
+    built = built_plots(place) if bases else None
+    if built:
+        ex.parts.extend(built["parts"])
+        ex.lights.extend(built["lights"])
     data = dict(parts=ex.parts, lights=ex.lights, texts=ex.texts, lighting=lighting(root), zones=zone_lights(root), marks=ex.marks,
-                terrain=ground)
+                terrain=ground, bases=built["plots"] if built else None)
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(data, f, separators=(",", ":"))
     cols = len(ground["cells"]) if ground else 0
@@ -271,6 +291,7 @@ def export(place, out_path):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        sys.exit("uso: export.py <lugar.rbxlx> <saida.json>")
-    export(sys.argv[1], sys.argv[2])
+    argv = [a for a in sys.argv[1:] if a != "--sem-bases"]
+    if len(argv) != 2:
+        sys.exit("uso: export.py <lugar.rbxlx> <saida.json> [--sem-bases]")
+    export(argv[0], argv[1], bases="--sem-bases" not in sys.argv)

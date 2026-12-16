@@ -8,7 +8,7 @@ translúcido), sol e névoa do `Config.Lighting` e, em cada zona, a luz daquela 
 
 A partir de `/home/user/apggroup`:
 
-Precisa do Lune (`~/.local/bin/lune`) para o chão de terreno.
+Precisa do Lune (`~/.local/bin/lune`) para o chão de terreno e para as bases.
 
 ```sh
 cd avenida/tools/preview && npm install && cd -     # uma vez (só o three)
@@ -28,6 +28,25 @@ as bases vistas de cima, para conferir o chão de terreno), por exemplo
 Para comparar com uma versão antiga: `git show <commit>:avenida/place/AvenidaDoAssalto.rbxlx > /tmp/antes.rbxlx`
 e rode o export e o render nela (`out/antes`).
 
+### As bases (Task 22)
+
+O `export.py` monta as 7 bases com o `PlotBuilder` **embutido no lugar** (o mesmo código que o servidor roda,
+no Lune, por `plots.luau`), cada terreno num nível: 1 Barraco sem cerca, 2 Casa de Madeira com cerca de madeira,
+3 Casa de Tijolo com alambrado, 4 Sobrado com muro e farm 10, 5 a 7 misturados, e o 6 **sendo invadido** (porta
+girada, travas recolhidas e portão quebrado, com as contas do `Invasion`). `--sem-bases` deixa os terrenos
+vazios. Um lugar antigo (outro `PlotBuilder`) também serve: é assim que sai a foto "antes".
+
+```sh
+python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx /tmp/m.json
+node avenida/tools/preview/render.mjs /tmp/m.json /tmp/bases bases base_perto casa1 casa2 casa3 casa4 portao cercas farm cofre bases_cima aberta portao_aberto
+python3 avenida/tools/preview/sheet.py /tmp/bases avenida/art/bases_depois.jpg
+```
+
+Câmeras das bases (só pelo nome): `casa1` … `casa4` (o terreno N com a casa do nível N, de dentro do terreno),
+`base_perto` (a porta e as travas do Sobrado, também na lista padrão), `portao` (o portão de grade de fora),
+`cercas` (o alambrado e a cerca de madeira), `farm` (as 3 máquinas), `cofre` (de dentro da casa),
+`bases_cima` (o terreno 4 do alto), `aberta` e `portao_aberto` (o terreno 6 sendo invadido).
+
 ## Arquivos
 
 - `export.py`: lê o `.rbxlx` e escreve o JSON (peças visíveis, PointLights ligadas, textos de SurfaceGui,
@@ -35,6 +54,11 @@ e rode o export e o render nela (`out/antes`).
   terreno). O chão sai do mesmo plano que o servidor monta: o `TerrainPlan` e o `Config` **embutidos no lugar**
   rodam no Lune (`terrain.luau`). O chão reserva (`FallbackGround`, atributo `EditOnly`) fica de fora, porque o
   servidor apaga quando monta o terreno.
+- `plots.luau` (Lune): `lune run plots.luau <lugar.rbxlx> <saída.json>` monta as bases com o `PlotBuilder` e o
+  `Config` embutidos no lugar e escreve as peças e luzes no formato do `export.py` (o `export.py` chama sozinho).
+- `plotshim.luau` (Lune): roda o `PlotBuilder` de verdade fora do Roblox (`@lune/roblox` para Instance, CFrame,
+  Color3 e Enum; `ReplicatedStorage.Shared` falso que resolve o `require` pelo texto dos módulos; âncoras com
+  `WorldPosition`). O teste `avenida/tests/plotbuilder_spec.luau` usa o mesmo shim.
 - `terrain.luau` (Lune): `lune run terrain.luau <Config.luau> <TerrainPlan.luau> <saída.json>` escreve o terreno
   visto de cima (colunas de 4 studs: superfície do sólido, material, superfície da água) e as cores do
   `Config.Terrain`. As alturas já são as que aparecem no Roblox (o sólido sobe `SurfaceLift`, o cilindro arredonda
@@ -50,7 +74,9 @@ e rode o export e o render nela (`out/antes`).
 
 ## Limites
 
-- Os terrenos aparecem vazios: casa, cerca, farm e pistões são montados pelo servidor durante o jogo.
+- As bases da prévia são as do `PlotBuilder` com níveis escolhidos (`plots.luau`); no jogo cada uma segue o save do
+  dono, e terreno sem dono fica vazio. A porta aberta e as travas recolhidas do terreno 6 são as contas do
+  `Invasion` aplicadas na hora da foto (no Roblox, a solda leva os enfeites junto com a porta e a trava).
 - O chão de terreno é uma malha de colunas de 4 studs com a altura média nos cantos (o Roblox também arredonda
   os degraus entre voxels) e a cor do material com um grão de ruído; sem a grama animada, sem as ondas e sem os
   reflexos da água do Roblox (a água fica mais transparente no raso e mais cheia no fundo).

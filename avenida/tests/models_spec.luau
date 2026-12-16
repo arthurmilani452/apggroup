@@ -22,7 +22,8 @@ return function(t)
 	t.eq(sizes.Cofre, 3.2, "cofre do tamanho do Vault")
 	t.eq(sizes.Malote, 1.7, "malote do tamanho do BagSize")
 	for id in Config.Pistons do
-		t.eq(sizes["Pistao" .. id], 3.2, "pistão " .. id)
+		-- a trava da porta (Task 22): a haste de 4,6 studs que atravessa a porta
+		t.eq(sizes["Pistao" .. id], 4.6, "pistão " .. id)
 	end
 
 	-- todo nome que ganha tamanho tem lugar no Config.Models (para poder ser enviado)

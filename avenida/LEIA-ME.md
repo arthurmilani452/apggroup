@@ -114,14 +114,14 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 
 **16. Portão**
 - Faça: B bate no portão de A com uma arma. Teste também o Pé de Cabra e a Cerca de Madeira.
-- Deve: o portão perde vida (atributos `HP` e `MaxHP` do objeto `Gate` dentro de `Built`, no terreno de A; na visão do servidor, procure no *Explorer* dentro do terreno de A) e A recebe o alarme no primeiro golpe e no máximo um a cada 20 s. Vida zero deixa o portão transparente e sem colisão por 30 s (tiros passam pelo vão); depois volta com a vida cheia e, 10 s depois do último golpe, recupera 5% por s. O Pé de Cabra quebra 3x mais rápido; a Cerca de Madeira dá para pular.
+- Deve: o portão perde vida (atributos `HP` e `MaxHP` do objeto `Gate` dentro de `Built`, no terreno de A; na visão do servidor, procure no *Explorer* dentro do terreno de A) e A recebe o alarme no primeiro golpe e no máximo um a cada 20 s. Vida zero deixa o portão (grades, tábuas e o cadeado juntos) transparente e sem colisão por 30 s (tiros passam pelo vão); depois volta com a vida cheia e, 10 s depois do último golpe, recupera 5% por s. O Pé de Cabra quebra 3x mais rápido; a Cerca de Madeira dá para pular.
 - Faça: com o Alambrado de A fechado, B anda contra o portão por fora sem parar por 10 s (também na diagonal, encostado no canto do portão com a cerca); depois C bate em B com o Taco de Madeira empurrando B contra o portão várias vezes.
 - Deve: B nunca entra no terreno de A pelo portão fechado. Quem já está dentro (depois que o portão abriu) continua saindo pelo portão fechado sem ficar preso.
 
 **17. Porta e decodificador**
 - Faça: B e C seguram E na porta de A por 1 s cada. Teste afastar-se mais de 10 studs com o decodificador trabalhando.
-- Deve: cada um gasta 1 Comum (o contador do HUD cai) e A recebe o alarme (faixa vermelha) já no primeiro decodificador. Afastar mais de 10 studs ou ser nocauteado perde o decodificador ("Decodificador perdido!"). Com os dois perto, em 1,5 s os pontos somam 2/2, os pistões descem, a porta gira para dentro e fica sem colisão por 25 s.
-- Se falhar: diga se a porta gira de um jeito feio ou atravessa a parede, e como ficam os pistões e o portão com e sem modelos 3D (veja Models3D abaixo).
+- Deve: cada um gasta 1 Comum (o contador do HUD cai) e A recebe o alarme (faixa vermelha) já no primeiro decodificador. Afastar mais de 10 studs ou ser nocauteado perde o decodificador ("Decodificador perdido!"). Com os dois perto, em 1,5 s os pontos somam 2/2, as travas (hastes cromadas que atravessam a porta) recolhem para dentro dos cilindros à esquerda, a porta gira para dentro com a maçaneta e as almofadas junto e fica sem colisão por 25 s.
+- Se falhar: diga se a porta gira de um jeito feio ou atravessa a parede, se a maçaneta ou as almofadas ficam paradas no ar (devem girar soldadas na porta), se alguma haste fica atravessando o vão depois de abrir, e como ficam os pistões e o portão com e sem modelos 3D (veja Models3D abaixo).
 
 **18. Cofre durante a invasão**
 - Faça: com a porta aberta, A segura E no cofre; depois B segura E no cofre por 3 s; depois C; depois B tenta de novo.
@@ -129,7 +129,7 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 
 **19. Porta fecha e proteção**
 - Faça: espere a porta fechar com alguém dentro da casa; tente invadir A de novo.
-- Deve: os pistões sobem; quem ficou dentro sai pela frente da porta (não fica preso); o alarme desliga; A fica 3 min protegido (a placa mostra o tempo): o portão não toma dano e a porta recusa decodificador ("Base protegida!"). Comprar um pistão, cercado ou casa no meio da invasão mantém os prompts (sem duplicar), o portão aberto, a porta aberta e os pistões recuados.
+- Deve: as travas voltam a atravessar a porta; quem ficou dentro sai pela frente da porta (não fica preso); o alarme desliga; A fica 3 min protegido (a placa mostra o tempo): o portão não toma dano e a porta recusa decodificador ("Base protegida!"). Comprar um pistão, cercado ou casa no meio da invasão mantém os prompts (sem duplicar), o portão aberto, a porta aberta e os pistões recuados.
 
 **20. Casa sem pistão (segurança 0) e o dono foge**
 - Faça: (a) invada uma casa sem pistões e segure E no cofre; solte antes de 3 s; segure de novo em menos de 20 s; (b) com decodificador trabalhando e B e C dentro, A sai do jogo.
@@ -171,7 +171,7 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 - Se falhar: diga qual loja ou morro está "virado ao contrário" ou onde deu para pular.
 
 **29. Desempenho no celular**
-- Faça: no emulador de aparelho, ande pela avenida (o mapa tem cerca de 80 luzes, 5,2 mil peças e o chão de terreno). Se estiver lento, ligue Gráficos baixos (item 27).
+- Faça: no emulador de aparelho, ande pela avenida (o mapa tem cerca de 80 luzes, 5,2 mil peças e o chão de terreno; cada base montada soma de 120 a 370 peças e 2 a 4 luzes, até umas 2,6 mil peças com as 7 bases no máximo). Se estiver lento, ligue Gráficos baixos (item 27).
 - Deve: o jogo roda fluido. Se não, anote em qual lugar e se melhorou com Gráficos baixos.
 
 **30. Toque no celular deitado (844 x 390)**
@@ -187,8 +187,14 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 - Faça: com o jogo parado, cole no *Command Bar*: `require(game.ServerScriptService.Game.TerrainBuilder).Init()`
 - Deve: o terreno aparece no modo de edição igual ao do Play e o chão de reserva some. Para voltar, feche o lugar sem salvar (se salvar, tudo bem: o jogo refaz o terreno do zero ao ligar).
 
+**33. Bases bonitas** (Task 22)
+- Faça: compre Casa 2, 3 e 4, Cercado 1, 2 e 3, Farm 5 e 10 e pistões de tipos diferentes; olhe a base de perto e de longe a cada compra (de dia e à noite, se der). No *Explorer*, abra `Workspace > Plots > PlotN > Built`.
+- Deve: Barraco de tábuas com remendo de zinco e toldo; Casa de Madeira com cantos brancos e varanda de telhadinho; Casa de Tijolo com cantoneiras de pedra e telhado vermelho; Sobrado com dois andares, faixa, sacada com balaústres e colunas. Todas com telhado de duas águas com beiral, janelas com moldura e vidro, porta com batente e chaminé. Do lado esquerdo da porta, um cilindro por pistão (com a cor do tipo) e a haste cromada atravessando a porta; do lado direito, uma luz por vaga (verde ocupada, vermelha vazia). Cercado 1 de estacas e ripas, 2 de alambrado com tela e canos, 3 de muro de tijolo com pilares, capa e portão de grade com lanças douradas e lâmpadas; todo portão com cadeado. Farm com 1, 2 e 3 máquinas de grana (tubo verde aceso e maços de notas). Dentro da casa, o cofre redondo com aro dourado, segredo, alavanca e barras de ouro, embaixo de uma luminária. Nada piscando (cintilação), nada fora do terreno, nenhum enfeite segura o personagem (só paredes, pisos, telhado, cercado, portão, porta, cofre e máquinas colidem). O cartão da placa (cofre e segurança) aparece em cima da varanda, sem o telhado do Sobrado na frente.
+- Deve: no `Built` continuam `Door`, `Piston1`..`PistonN`, `Vault`, `Gate` (com cercado) e `FarmMachine1`..; as peças do cercado e o `Gate` estão no grupo `GatePlot<N>`; a porta no `DoorPlot<N>`.
+- Se falhar: mande um print de onde está feio ou piscando e o nível de casa/cercado/farm. A prévia sem Studio é `avenida/tools/preview` (câmeras `casa1`..`casa4`, `base_perto`, `portao`, `cercas`, `farm`, `cofre`, `aberta`).
+
 ### H. Analytics
-**33. Eventos**
+**34. Eventos**
 - Faça: jogue o primeiro assalto e uma invasão; saia e entre de novo. Veja o *Output*.
 - Deve: no Studio nada é enviado: o Output mostra uma linha `[Analytics] (Studio, não enviado)` por nome de evento (para enviar de verdade, ponha `Config.Analytics.LogInStudio` em `true`, no mesmo Config do item 21). Os eventos `primeiro_assalto` e `primeira_invasao` saem uma só vez por jogador, mesmo saindo e entrando de novo. Depois de publicar, e algumas horas depois, `primeiro_assalto` (segundos até o primeiro caixa), `assalto` (valor, loja, zona), `primeira_invasao`, `invasao_fim` (entregue, perdido ou devolvido) e `sessao_fim` (minutos e passo do tutorial) aparecem em Creator Hub > Analytics > Custom events.
 
@@ -227,6 +233,6 @@ Todos os números ficam em `ReplicatedStorage > Shared > Config`: renda, preços
 ## Para quem programa
 - `avenida/src`: scripts (Luau), um arquivo por script. `avenida/builder/build.py`: gera o `.rbxlx` (mapa, luzes, scripts). Rode `python3 avenida/builder/build.py` depois de mudar qualquer coisa em `src` ou no gerador.
 - Testes: `lune run avenida/tests/run`, `python3 -m pytest avenida/tests -q` e `selene avenida/src`.
-- Prévia do mapa sem abrir o Studio: `avenida/tools/preview/README.md` (as folhas de contato ficam em `avenida/art/`).
+- Prévia do mapa sem abrir o Studio: `avenida/tools/preview/README.md` (as folhas de contato ficam em `avenida/art/`; as bases montadas pelo `PlotBuilder` de verdade, rodado no Lune, em `bases_antes.jpg` e `bases_depois.jpg`).
 - Conferir o chão de terreno num servidor do Roblox de verdade (Open Cloud, Luau Execution; precisa da chave com a permissão de Luau Execution no grupo): `python3 avenida/tools/smoke/terrain_check.py`. Mede com raycast o nível do chão, a água, a beira da praia, as divisas das zonas e os morros; rode depois de mexer em `Config.Terrain` ou no `TerrainPlan`.
 - O servidor decide tudo: o jogador só pede ("ataquei", "comprar X") e o servidor confere. Detalhes das regras: `avenida/docs/GDD.md`.

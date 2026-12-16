@@ -844,8 +844,9 @@ def build_plot(i, ang):
         bx, bz = P(k * 4.35, 0)
         D(plot, "PathBorder", bx, TOP - 0.1 + 0.09, bz, 0.6, 0.38, plen - 0.2, (150, 140, 128), "Concrete", ry=ry, solid=True, shadow=False)
     # âncoras: Part invisível no centro do terreno, orientada como o terreno (frente = +Z local)
+    # a placa (Sign) fica na frente da fachada, em cima da varanda: o telhado do Sobrado não esconde o cartão
     anchors = ghost(plot, "Anchors", x, TOP, z, 1, 0.2, 1, ry=ry)
-    for name, (u, y, w) in dict(House=(0, 0, -14), Door=(0, 0, -2), Vault=(0, 1, -14), Farm=(-20, 0, 8), Gate=(0, 0, 34), Sign=(0, 24, -14), Spawn=(0, 0, 24)).items():
+    for name, (u, y, w) in dict(House=(0, 0, -14), Door=(0, 0, -2), Vault=(0, 1, -14), Farm=(-20, 0, 8), Gate=(0, 0, 34), Sign=(0, 24, 2), Spawn=(0, 0, 24)).items():
         anchors.add(Inst("Attachment", name, CFrame=CF(u, y, w)))
     return plot
 

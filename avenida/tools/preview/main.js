@@ -396,7 +396,8 @@ function views() {
 	out.praca = { pos: V(15, 6, 40), target: V(-24, 4, -22) };
 	// dos caminhos perto da praça, olhando a meia-lua das bases (os terrenos 4, 5 e 6)
 	out.bases = { pos: V(-48, 7, 14), target: V(-150, 2, -40) };
-	out.base_perto = { pos: base(5, 62, -14, 5), target: base(5, 28, 6, 4) };
+	// o terreno 4 de perto (export.py monta o Sobrado com muro, farm 10 e 4 pistões): porta, travas e varanda
+	out.base_perto = { pos: base(4, 9, 6, 4.6), target: base(4, -2.5, -1.5, 3.2) };
 	for (const z of mk.zones) {
 		if (z.n > 5) continue;
 		const shop = Object.values(mk.shops).find((s) => s[0] > z.x0 && s[0] < z.x1);
@@ -419,6 +420,15 @@ function views() {
 		extra[`loja_${id}`] = { pos: V(r[0] - 26, 6, -s * 6), target: V(r[0] + 2, 8, s * 26), zone: z.n };
 		extra[`topo_${id}`] = { pos: V(r[0] + 4, 16, -s * 14), target: V(r[0] + 4, 12, s * 34), zone: z.n };
 	}
+	// as bases montadas pelo export.py (terreno N com a casa do nível N, de 1 a 4), vistas de dentro do terreno
+	for (let i = 1; i <= 4; i++) extra[`casa${i}`] = { pos: base(i, 25, 15, 7), target: base(i, -9, -2, 5) };
+	extra.portao = { pos: base(4, 46, 9, 5.5), target: base(4, 33, 0, 5) }; // o portão de grade e os pilares, de fora
+	extra.cercas = { pos: base(3, 52, 36, 9), target: base(3, 10, 0, 3) }; // o alambrado (3) e a cerca de madeira (2) ao lado
+	extra.farm = { pos: base(4, 15, -6, 5), target: base(4, 7, -20, 2) }; // as 3 máquinas de grana do terreno 4
+	extra.cofre = { pos: base(4, -3.6, 3, 4.2), target: base(4, -14, 0, 2.2) }; // de dentro da casa, olhando o cofre
+	extra.bases_cima = { pos: base(4, 70, 40, 60), target: base(4, -5, 0, 0) }; // o terreno 4 do alto
+	extra.aberta = { pos: base(6, 9, 7, 4.5), target: base(6, -3, -1, 3) }; // o terreno 6 sendo invadido: porta e travas abertas
+	extra.portao_aberto = { pos: base(6, 41, -9, 5), target: base(6, 30, 1, 2) }; // e o portão quebrado
 	// vista de cima do lado oeste (praça e bases), para conferir o chão de terreno
 	extra.topo_oeste = { pos: V(-100, 520, 0.1), target: V(-100, 0, 0), aerial: true };
 	Object.assign(out, extra);
@@ -513,5 +523,7 @@ window.view = (name) => {
 	document.getElementById('label').textContent = name;
 	return true;
 };
-window.viewNames = () => Object.keys(views()).filter((n) => !n.startsWith('loja_') && !n.startsWith('topo_'));
+// câmeras extras (só quando pedidas pelo nome): fachadas das lojas, vistas de cima e as das bases
+const EXTRA = /^(loja_|topo_|casa\d|portao$|cercas$|farm$|cofre$|bases_cima$|aberta$|portao_aberto$)/;
+window.viewNames = () => Object.keys(views()).filter((n) => !EXTRA.test(n));
 window.ready = load().then(() => true);
