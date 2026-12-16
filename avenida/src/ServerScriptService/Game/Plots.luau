@@ -195,6 +195,10 @@ function Plots.Rebuild(player: Player)
 		built.Parent = plot
 	end
 	Plots.SetSignAttributes(player)
+	-- o Built foi refeito: o prompt do cofre precisa ser posto de novo
+	if Registry.Economy then
+		Registry.Economy.AttachPrompts(player)
+	end
 end
 
 -- Primeiro terreno livre; nil se o servidor está cheio

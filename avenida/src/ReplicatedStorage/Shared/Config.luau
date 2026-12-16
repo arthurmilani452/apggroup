@@ -134,6 +134,19 @@ Config.PlotLook = {
 }
 
 ---------------------------------------------------------------------
+-- ECONOMIA (GDD 5.3)
+---------------------------------------------------------------------
+Config.Economy = {
+	FarmTick = 1, -- de quanto em quanto tempo a farm soma no cofre (s)
+	PushRate = 4, -- máximo de State por segundo por jogador
+	BuyRate = 5, -- máximo de pedidos Buy por segundo por jogador
+	ShopRadius = 20, -- distância máxima do balcão do Ferro-Velho para comprar pistão, decodificador, arma e estrela (studs)
+	CollectHold = 0.5, -- segurar E no cofre para recolher (s)
+	PromptDistance = 8, -- alcance do ProximityPrompt do cofre (studs)
+	ShopPromptDistance = 10, -- alcance do ProximityPrompt do balcão (studs)
+}
+
+---------------------------------------------------------------------
 -- INVASÃO (GDD 6)
 ---------------------------------------------------------------------
 -- Price = nil: não se compra, só cai

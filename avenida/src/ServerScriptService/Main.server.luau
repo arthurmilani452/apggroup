@@ -21,7 +21,7 @@ Registry.RateLimit = require(GameFolder.RateLimit)
 Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois do título)
 
 -- Sistemas que ligam sozinhos (cada tarefa nova acrescenta o nome aqui). Se um der erro, os outros continuam.
-local SYSTEMS: { string } = { "Plots" }
+local SYSTEMS: { string } = { "Plots", "Economy" }
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])
@@ -48,7 +48,8 @@ local function onCharacter(player: Player, character: Model)
 	local data = if profile then profile.Data else {}
 	local maxStamina = Formulas.MaxStamina(data.Stamina or 0)
 
-	humanoid.WalkSpeed = Formulas.WalkSpeed(data.Speed or 0)
+	local baseSpeed = Formulas.WalkSpeed(data.Speed or 0)
+	humanoid.WalkSpeed = baseSpeed
 	humanoid.UseJumpPower = true
 	humanoid.JumpPower = Config.Player.JumpPower
 	humanoid.RequiresNeck = false
@@ -61,6 +62,7 @@ local function onCharacter(player: Player, character: Model)
 	character:SetAttribute("Stamina", maxStamina)
 	character:SetAttribute("Knocked", false)
 	character:SetAttribute("Carrying", 0)
+	character:SetAttribute("BaseWalkSpeed", baseSpeed)
 	character:SetAttribute("Plot", if plots then plots.IndexOf(player) or 0 else 0)
 	if plots then
 		plots.TeleportHome(player)
@@ -94,6 +96,9 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	player:SetAttribute("Loaded", true)
+	if Registry.Economy then
+		Registry.Economy.OnLoaded(player) -- farm offline (antes de qualquer save mexer no LastSeen)
+	end
 
 	local plots = Registry.Plots
 	if plots then

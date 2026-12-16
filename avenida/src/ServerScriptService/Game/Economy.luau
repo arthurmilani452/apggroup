@@ -1,0 +1,450 @@
+--[[
+	Economy: carteira, cofre, farm e compras (GDD 5.3).
+	- O cofre guarda dinheiro FRACIONADO (a renda é por segundo, sem arredondar). A tela e a placa mostram math.floor.
+	- A farm soma FarmIncome no cofre a cada Config.Economy.FarmTick, até o VaultCap (cofre cheio para a farm).
+	- Ao carregar o save, aplica a farm offline uma vez (antes de qualquer save mexer no LastSeen).
+	- Buy (RemoteFunction): sempre devolve (ok, chaveDoMotivo). O servidor decide tudo.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local PurchaseRules = require(ReplicatedStorage.Shared.PurchaseRules)
+local Registry = require(script.Parent.Registry)
+
+local Economy = {}
+
+local BASE_KINDS = { House = true, Fence = true, Farm = true }
+local PLOT_KINDS = { House = true, Fence = true, Farm = true, Speed = true, Stamina = true }
+local SHOP_KINDS = { Piston = true, Decoder = true, Weapon = true, Star = true }
+
+local loaded: { [Player]: boolean } = {}
+local pushState: { [Player]: { last: number, pending: boolean } } = {}
+
+local function dataOf(player: Player): any?
+	local profile = Registry.Data and Registry.Data.Get(player)
+	return if profile then profile.Data else nil
+end
+
+local function isNumber(x: any): boolean
+	return type(x) == "number" and x == x and x ~= math.huge and x ~= -math.huge
+end
+
+local function rootOf(player: Player): BasePart?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return root
+	end
+	return nil
+end
+
+local function capOf(data: any): number
+	return Formulas.VaultCap(data.House or 1, data.Farm or 1)
+end
+
+---------------------------------------------------------------------
+-- Estado enviado à tela
+---------------------------------------------------------------------
+
+local function copy(t: any): any
+	local out = {}
+	if type(t) == "table" then
+		for k, v in t do
+			out[k] = v
+		end
+	end
+	return out
+end
+
+function Economy.Snapshot(player: Player): any
+	local data = dataOf(player)
+	if not data then
+		return {}
+	end
+	local house = Config.House[data.House] or Config.House[1]
+	local invasion = Registry.Invasion
+	local shops = Registry.Shops
+	local shield = 0
+	if invasion and invasion.ShieldLeft then
+		shield = tonumber(invasion.ShieldLeft(player)) or 0
+	end
+	local cooldowns = {}
+	if shops and shops.Cooldowns then
+		cooldowns = shops.Cooldowns(player) or {}
+	end
+	return {
+		Wallet = data.Wallet,
+		Vault = math.floor(data.Vault),
+		VaultCap = capOf(data),
+		Income = Formulas.FarmIncome(data.Farm),
+		House = data.House,
+		Fence = data.Fence,
+		Farm = data.Farm,
+		Speed = data.Speed,
+		Stamina = data.Stamina,
+		Pistons = copy(data.Pistons),
+		Decoders = copy(data.Decoders),
+		Parts = data.Parts,
+		Blueprints = copy(data.Blueprints),
+		Weapons = copy(data.Weapons),
+		Security = Formulas.Security(data.Pistons or {}, house.Slots),
+		ProtectedUntil = tonumber(data.ProtectedUntil) or 0,
+		ShieldLeft = shield,
+		Cooldowns = cooldowns,
+		Tutorial = data.Tutorial,
+		PlotIndex = if Registry.Plots then Registry.Plots.IndexOf(player) or 0 else 0,
+	}
+end
+
+local function sendNow(player: Player)
+	if player.Parent == nil then
+		return
+	end
+	local snapshot = Economy.Snapshot(player)
+	if next(snapshot) == nil then
+		return
+	end
+	Registry.Remotes.State:FireClient(player, snapshot)
+end
+
+-- no máximo PushRate por segundo por jogador; o que passar disso espera e sai junto
+function Economy.Push(player: Player)
+	local state = pushState[player]
+	if not state then
+		state = { last = 0, pending = false }
+		pushState[player] = state
+	end
+	if state.pending then
+		return
+	end
+	local gap = 1 / math.max(1, Config.Economy.PushRate)
+	local wait = state.last + gap - os.clock()
+	if wait <= 0 then
+		state.last = os.clock()
+		sendNow(player)
+		return
+	end
+	state.pending = true
+	task.delay(wait, function()
+		state.pending = false
+		state.last = os.clock()
+		sendNow(player)
+	end)
+end
+
+---------------------------------------------------------------------
+-- Dinheiro
+---------------------------------------------------------------------
+
+function Economy.AddWallet(player: Player, amount: number, reasonKey: string?)
+	local data = dataOf(player)
+	if not data or not isNumber(amount) then
+		return
+	end
+	local whole = if amount >= 0 then math.floor(amount) else math.ceil(amount)
+	if whole == 0 then
+		return
+	end
+	data.Wallet = math.max(0, data.Wallet + whole)
+	if reasonKey then
+		Registry.Remotes.NotifyPlayer(player, reasonKey, { amount = math.abs(whole) }, if whole > 0 then "good" else "bad")
+	end
+	Economy.Push(player)
+end
+
+-- soma no cofre sem passar do tamanho; um cofre já acima do limite nunca diminui
+function Economy.AddVault(player: Player, amount: number)
+	local data = dataOf(player)
+	if not data or not isNumber(amount) or amount <= 0 then
+		return
+	end
+	local cap = capOf(data)
+	if data.Vault >= cap then
+		return
+	end
+	data.Vault = math.min(cap, data.Vault + amount)
+	Economy.Push(player)
+end
+
+local function effectPosition(player: Player): Vector3?
+	local plot = Registry.Plots and Registry.Plots.Of(player)
+	local built = plot and plot:FindFirstChild("Built")
+	local vault = built and built:FindFirstChild("Vault")
+	if vault and vault:IsA("BasePart") then
+		return vault.Position
+	end
+	local root = rootOf(player)
+	return if root then root.Position else nil
+end
+
+local function cashRain(player: Player)
+	local at = effectPosition(player)
+	if at then
+		Registry.Remotes.Effect:FireAllClients("CashRain", at)
+	end
+end
+
+function Economy.Collect(player: Player)
+	local data = dataOf(player)
+	if not data or not loaded[player] then
+		return
+	end
+	local plot = Registry.Plots and Registry.Plots.Of(player)
+	if not plot then
+		return
+	end
+	local invasion = Registry.Invasion
+	if invasion and invasion.VaultLocked and invasion.VaultLocked(player) then
+		Registry.Remotes.NotifyPlayer(player, "VAULT_LOCKED", {}, "bad")
+		return
+	end
+	local amount = math.floor(data.Vault)
+	if amount < 1 then
+		return
+	end
+	data.Vault -= amount -- fica a fração
+	data.Wallet += amount
+	Registry.Remotes.NotifyPlayer(player, "COLLECTED", { amount = amount }, "good")
+	cashRain(player)
+	if Registry.Plots then
+		Registry.Plots.SetSignAttributes(player)
+	end
+	Economy.Push(player)
+end
+
+---------------------------------------------------------------------
+-- ProximityPrompts
+---------------------------------------------------------------------
+
+local function makePrompt(parent: Instance, forWho: string, plotIndex: number, actionKey: string, objectKey: string, actionText: string, objectText: string): ProximityPrompt
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "Prompt"
+	prompt.ActionText = actionText
+	prompt.ObjectText = objectText
+	prompt.RequiresLineOfSight = false
+	prompt:SetAttribute("For", forWho)
+	prompt:SetAttribute("PlotIndex", plotIndex)
+	prompt:SetAttribute("ActionKey", actionKey)
+	prompt:SetAttribute("ObjectKey", objectKey)
+	prompt.Parent = parent
+	return prompt
+end
+
+-- (re)põe o prompt de recolher no cofre do terreno (o Built é recriado a cada Rebuild)
+function Economy.AttachPrompts(player: Player)
+	local plot = Registry.Plots and Registry.Plots.Of(player)
+	local index = Registry.Plots and Registry.Plots.IndexOf(player)
+	local built = plot and plot:FindFirstChild("Built")
+	local vault = built and built:FindFirstChild("Vault")
+	if not (index and vault and vault:IsA("BasePart")) then
+		return
+	end
+	local old = vault:FindFirstChild("Prompt")
+	if old then
+		old:Destroy()
+	end
+	local prompt = makePrompt(vault, "Owner", index, "PROMPT_COLLECT", "PROMPT_VAULT", "Recolher", "Cofre")
+	prompt.HoldDuration = Config.Economy.CollectHold
+	prompt.MaxActivationDistance = Config.Economy.PromptDistance
+	prompt.Triggered:Connect(function(who: Player)
+		-- só o dono (o servidor confere mesmo que a tela esconda o prompt dos outros)
+		if who ~= player or Registry.Plots.Of(who) ~= plot then
+			return
+		end
+		if not Registry.RateLimit.Allow(who, "Collect", 4) then
+			return
+		end
+		Economy.Collect(who)
+	end)
+end
+
+local function junkShopPoint(): Attachment?
+	local map = Workspace:FindFirstChild("Map")
+	local shop = map and map:FindFirstChild("JunkShop")
+	local point = shop and shop:FindFirstChild("PromptPoint", true)
+	if point and point:IsA("Attachment") then
+		return point
+	end
+	return nil
+end
+
+local function attachShopPrompt()
+	local point = junkShopPoint()
+	if not point then
+		warn("[Economy] Map.JunkShop.PromptPoint não existe")
+		return
+	end
+	if point:FindFirstChild("Prompt") then
+		return
+	end
+	local prompt = makePrompt(point, "All", 0, "PROMPT_SHOP", "PROMPT_JUNKSHOP", "Comprar", "Ferro-Velho")
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = Config.Economy.ShopPromptDistance
+	-- a tela abre o painel da loja ao ver este prompt; o servidor não faz nada aqui
+end
+
+---------------------------------------------------------------------
+-- Carga do save e farm
+---------------------------------------------------------------------
+
+function Economy.OnLoaded(player: Player)
+	if loaded[player] then
+		return
+	end
+	local data = dataOf(player)
+	if not data then
+		return
+	end
+	local now = os.time()
+	local lastSeen = tonumber(data.LastSeen) or 0
+	data.Vault = Formulas.OfflineVault(data.Vault, Formulas.FarmIncome(data.Farm), capOf(data), lastSeen, now)
+	data.LastSeen = now
+	loaded[player] = true
+	Economy.Push(player)
+end
+
+local function farmTick()
+	for player in loaded do
+		local data = dataOf(player)
+		if data then
+			local cap = capOf(data)
+			if data.Vault < cap then
+				data.Vault = math.min(cap, data.Vault + Formulas.FarmIncome(data.Farm) * Config.Economy.FarmTick)
+				Economy.Push(player)
+			end
+		end
+	end
+end
+
+---------------------------------------------------------------------
+-- Compras
+---------------------------------------------------------------------
+
+local function applyMovement(player: Player, kind: string, data: any)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not character or not humanoid then
+		return
+	end
+	if kind == "Speed" then
+		local speed = Formulas.WalkSpeed(data.Speed)
+		character:SetAttribute("BaseWalkSpeed", speed)
+		-- carregando o malote, quem manda na velocidade é a Carry (multiplicador)
+		if (character:GetAttribute("Carrying") or 0) == 0 then
+			humanoid.WalkSpeed = speed
+		end
+	elseif kind == "Stamina" then
+		local maxStamina = Formulas.MaxStamina(data.Stamina)
+		character:SetAttribute("MaxStamina", maxStamina)
+		character:SetAttribute("Stamina", maxStamina)
+	end
+end
+
+-- (ok, motivo) conferindo onde o jogador está
+local function checkLocation(player: Player, kind: string): (boolean, string?)
+	if PLOT_KINDS[kind] then
+		local plot = Registry.Plots and Registry.Plots.Of(player)
+		if not plot or not Registry.Plots.IsInside(player, plot) then
+			return false, "GO_HOME"
+		end
+	elseif SHOP_KINDS[kind] then
+		local point = junkShopPoint()
+		local root = rootOf(player)
+		if not point or not root or (root.Position - point.WorldPosition).Magnitude > Config.Economy.ShopRadius then
+			return false, "GO_JUNKSHOP"
+		end
+	end
+	return true, nil
+end
+
+local function onBought(player: Player, kind: string, id: string?, data: any)
+	if BASE_KINDS[kind] then
+		Registry.Plots.Rebuild(player)
+	else
+		Registry.Plots.SetSignAttributes(player)
+	end
+	if kind == "Speed" or kind == "Stamina" then
+		applyMovement(player, kind, data)
+	end
+	if (kind == "Weapon" or kind == "Star") and Registry.Combat and Registry.Combat.GiveWeapons then
+		Registry.Combat.GiveWeapons(player)
+	end
+
+	cashRain(player)
+	local event = Registry.Remotes.Event
+	event:FireClient(player, "Bought", { kind = kind, id = id })
+	if kind == "Weapon" and id then
+		for shopId, shop in Config.Shops do
+			if shop.Enabled and shop.Weapon == id then
+				event:FireClient(player, "Unlocked", { shopId = shopId })
+			end
+		end
+	end
+	if Registry.Tutorial and Registry.Tutorial.OnEvent then
+		Registry.Tutorial.OnEvent(player, "Bought", { kind = kind, id = id })
+	end
+	Economy.Push(player)
+end
+
+local function handleBuy(player: Player, kind: any, id: any): (boolean, string?)
+	if type(kind) ~= "string" or (id ~= nil and type(id) ~= "string") then
+		return false, "NOT_FOR_SALE"
+	end
+	if not Registry.RateLimit.Allow(player, "Buy", Config.Economy.BuyRate) then
+		return false, "TOO_FAST"
+	end
+	local data = dataOf(player)
+	if not data or not loaded[player] or not (PLOT_KINDS[kind] or SHOP_KINDS[kind]) then
+		return false, "NOT_FOR_SALE"
+	end
+	local inPlace, whyNot = checkLocation(player, kind)
+	if not inPlace then
+		return false, whyNot
+	end
+	local ok, reason = PurchaseRules.Apply(data, kind, id)
+	if not ok then
+		return false, reason or "NOT_FOR_SALE"
+	end
+	-- a compra já está feita: um erro nos efeitos não pode desfazer nem travar a resposta
+	local effectsOk, err = pcall(onBought, player, kind, id, data)
+	if not effectsOk then
+		warn("[Economy] efeitos da compra falharam:", err)
+	end
+	return true, nil
+end
+
+---------------------------------------------------------------------
+
+function Economy.Init()
+	Registry.Remotes.Buy.OnServerInvoke = function(player: Player, kind: any, id: any): (boolean, string?)
+		local ok, result, reason = pcall(handleBuy, player, kind, id)
+		if not ok then
+			warn("[Economy] Buy falhou:", result)
+			return false, "NOT_FOR_SALE"
+		end
+		return result, reason
+	end
+
+	attachShopPrompt()
+
+	task.spawn(function()
+		while true do
+			task.wait(Config.Economy.FarmTick)
+			local ok, err = pcall(farmTick)
+			if not ok then
+				warn("[Economy] farm falhou:", err)
+			end
+		end
+	end)
+
+	Players.PlayerRemoving:Connect(function(player)
+		loaded[player] = nil
+		pushState[player] = nil
+	end)
+end
+
+return Economy
