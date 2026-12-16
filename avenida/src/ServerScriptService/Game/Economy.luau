@@ -362,7 +362,7 @@ local function checkLocation(player: Player, kind: string): (boolean, string?)
 end
 
 local function onBought(player: Player, kind: string, id: string?, data: any)
-	if BASE_KINDS[kind] then
+	if BASE_KINDS[kind] or kind == "Piston" then
 		Registry.Plots.Rebuild(player)
 	else
 		Registry.Plots.SetSignAttributes(player)
