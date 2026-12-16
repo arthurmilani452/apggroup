@@ -5,6 +5,8 @@
 	  • Celular: botão ATACAR grande, em cima do botão de pulo; mira no centro da câmera.
 	  • Balanço: animação do Config.Animations se tiver ID; senão um tween rápido da ferramenta (Grip) ou do braço.
 	  • Evento "Knockback": o servidor manda o empurrão e a tela da vítima aplica na raiz do personagem.
+	  • Contador de balas: com uma arma de pente na mão (Pistola), um quadrinho no meio de baixo, acima da barra de
+	    ferramentas, mostra o atributo Ammo da ferramenta (o servidor conta) ou "RECARREGANDO...".
 ]]
 
 local Players = game:GetService("Players")
@@ -232,6 +234,70 @@ local function onCharacter(character: Model)
 end
 
 ---------------------------------------------------------------------
+-- Contador de balas (atributo Ammo da ferramenta na mão; quem conta é o servidor)
+---------------------------------------------------------------------
+local function buildAmmo(gui: ScreenGui)
+	local A = Config.UI.Ammo
+	local C = UI.Colors
+	local chip = UI.create("Frame", {
+		Name = "Ammo",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -A.Bottom),
+		Size = UDim2.fromOffset(A.W, A.H),
+		BackgroundColor3 = C.Panel,
+		Visible = false,
+		Parent = gui,
+	}, { UI.corner(10), UI.border(C.Dark, 3) })
+	UI.autoScale(chip)
+	local label = UI.label({
+		Name = "Count",
+		Size = UDim2.new(1, -16, 1, -8),
+		Position = UDim2.fromOffset(8, 4),
+		Text = "",
+		StrokeThickness = 1.5,
+		Parent = chip,
+	})
+	local toolConn: RBXScriptConnection? = nil
+	local function refresh()
+		local tool = equippedTool()
+		local ammo = if tool then tool:GetAttribute("Ammo") else nil
+		local def = if tool then Config.Weapons[tool:GetAttribute("WeaponId")] else nil
+		if type(ammo) ~= "number" or not (def and def.Magazine) then
+			chip.Visible = false
+			return
+		end
+		chip.Visible = true
+		if ammo <= 0 then
+			label.Text = Locale.T("RELOADING")
+			label.TextColor3 = C.Orange
+		else
+			label.Text = Locale.T("AMMO", { ammo = math.floor(ammo), max = def.Magazine })
+			label.TextColor3 = C.White
+		end
+	end
+	local function watchTool()
+		if toolConn then
+			toolConn:Disconnect()
+			toolConn = nil
+		end
+		local tool = equippedTool()
+		if tool then
+			toolConn = tool:GetAttributeChangedSignal("Ammo"):Connect(refresh)
+		end
+		refresh()
+	end
+	local function watchHands(character: Model)
+		character.ChildAdded:Connect(watchTool)
+		character.ChildRemoved:Connect(watchTool)
+		watchTool()
+	end
+	player.CharacterAdded:Connect(watchHands)
+	if player.Character then
+		watchHands(player.Character)
+	end
+end
+
+---------------------------------------------------------------------
 -- Início
 ---------------------------------------------------------------------
 function AttackInput.Start(gui: ScreenGui)
@@ -277,6 +343,11 @@ function AttackInput.Start(gui: ScreenGui)
 		if player.Character then
 			watchCharacter(player.Character)
 		end
+	end
+
+	local ammoOk, ammoErr = pcall(buildAmmo, gui)
+	if not ammoOk then
+		warn("[AttackInput] contador de balas falhou:", ammoErr)
 	end
 
 	Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: any)

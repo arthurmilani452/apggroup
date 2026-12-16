@@ -8,6 +8,10 @@
 	Todo efeito também toca o som do nome e dá uma tremida pequena se acontece perto do jogador (Config.FX.ShakeRange).
 	"Gráficos baixos" (atributo LowGfx do jogador): não cria partículas nem luzes; mantém sons, estrelas, balões e anéis.
 	Nomes: Siren, Pistons, Decoder, Dizzy, Hit_<arma|Guard>, Throw, Tracer, Shout, CameraSpot, Laser, CashRain, BagGlow.
+	O remoto é não confiável (um aviso pode se perder): o que fica ligado também confere um estado confiável do
+	servidor. Dizzy dura extra.seconds e some quando o atributo Knocked volta a false; CameraSpot some quando o
+	atributo Spotting da câmera não é true; Laser some quando o atributo On da faixa não é true; o brilho do malote
+	segue o atributo Carrying de cada personagem (vale também para quem entrou depois).
 ]]
 
 local Debris = game:GetService("Debris")
@@ -384,7 +388,7 @@ end
 
 -- Tonto: três estrelas girando sobre a cabeça (modelo do jogador ou do segurança)
 local dizzies: { [Instance]: () -> () } = setmetatable({}, weak) :: any
-handlers.Dizzy = function(_, part, _, _, at)
+handlers.Dizzy = function(_, part, extra, _, at)
 	local model = if typeof(at) == "Instance" then at else nil
 	local head = model and model:FindFirstChild("Head") or part
 	if not (model and head and head:IsA("BasePart")) then
@@ -426,7 +430,8 @@ handlers.Dizzy = function(_, part, _, _, at)
 	end
 	dizzies[model] = stop
 	local t0 = os.clock()
-	conn = RunService.Heartbeat:Connect(function()
+	local knockConn: RBXScriptConnection? = nil
+	local spin = RunService.Heartbeat:Connect(function()
 		local t = os.clock() - t0
 		for i, star in stars do
 			local a = t * cfg.Speed + (i - 1) * math.pi * 2 / #stars
@@ -438,8 +443,22 @@ handlers.Dizzy = function(_, part, _, _, at)
 			star.ZIndex = if depth > 0 then 2 else 1
 		end
 	end)
-	task.delay(Config.Combat.KnockTime, stop)
+	conn = spin
+	-- levantou (o segurança volta antes, ou o servidor mandou outro tempo): as estrelas somem junto
+	knockConn = model:GetAttributeChangedSignal("Knocked"):Connect(function()
+		if model:GetAttribute("Knocked") == false then
+			stop()
+		end
+	end)
+	local seconds = tonumber(extra and extra.seconds) or Config.Combat.KnockTime
+	task.delay(math.clamp(seconds, 0.1, cfg.MaxTime), stop)
 	head.Destroying:Connect(stop)
+	gui.Destroying:Connect(function()
+		if knockConn then
+			knockConn:Disconnect()
+			knockConn = nil
+		end
+	end)
 end
 
 -- Impacto: um estouro por arma (cor, tamanho e quantidade em Config.FX.Hit)
@@ -602,6 +621,31 @@ handlers.CameraSpot = function(_, part, extra, fancy)
 		table.insert(made, spot)
 	end
 	spots[part] = made
+	-- o "desligou" vem pelo remoto não confiável: o atributo Spotting da câmera (confiável) também apaga
+	local function off()
+		if spots[part] == made then
+			for _, inst in made do
+				inst:Destroy()
+			end
+			spots[part] = nil
+		end
+	end
+	local conn = part:GetAttributeChangedSignal("Spotting"):Connect(function()
+		if part:GetAttribute("Spotting") ~= true then
+			off()
+		end
+	end)
+	a0.Destroying:Connect(function()
+		conn:Disconnect()
+	end)
+	task.spawn(function()
+		while spots[part] == made do
+			task.wait(cfg.Recheck)
+			if spots[part] == made and part:GetAttribute("Spotting") ~= true then
+				off()
+			end
+		end
+	end)
 end
 
 -- Laser: brilho vermelho enquanto ligado (a transparência já é do servidor)
@@ -623,12 +667,23 @@ handlers.Laser = function(_, part, extra, fancy)
 	end
 	local cfg = F.Laser
 	if not (light and light.Parent) then
-		light = Instance.new("PointLight")
-		light.Color = rgb(cfg.Color)
-		light.Range = cfg.Range
-		light.Brightness = 0
-		light.Parent = part
-		lasers[part] = light
+		local made = Instance.new("PointLight")
+		made.Color = rgb(cfg.Color)
+		made.Range = cfg.Range
+		made.Brightness = 0
+		made.Parent = part
+		lasers[part] = made
+		light = made
+		-- o "desligou" vem pelo remoto não confiável: o atributo On da faixa (confiável) também apaga
+		local conn = part:GetAttributeChangedSignal("On"):Connect(function()
+			if part:GetAttribute("On") ~= true and lasers[part] == made then
+				made:Destroy()
+				lasers[part] = nil
+			end
+		end)
+		made.Destroying:Connect(function()
+			conn:Disconnect()
+		end)
 	end
 	TweenService:Create(light, TweenInfo.new(cfg.Pulse, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = cfg.Brightness }):Play()
 end
@@ -666,20 +721,26 @@ handlers.CashRain = function(pos, _, _, fancy)
 	end
 end
 
--- Brilho dourado no malote das costas enquanto Carrying > 0
-handlers.BagGlow = function(_, _, _, fancy, at)
-	if not fancy or typeof(at) ~= "Instance" then
+-- Brilho dourado no malote das costas enquanto Carrying > 0. Liga pelo efeito BagGlow e também pelo atributo
+-- Carrying de cada personagem (o efeito pode chegar antes do atributo, ou se perder, e quem entra depois não o
+-- recebe). Um brilho por personagem (glowing).
+local glowing: { [Instance]: boolean } = setmetatable({}, weak) :: any
+local function carrying(character: Instance): boolean
+	return (tonumber(character:GetAttribute("Carrying")) or 0) > 0
+end
+
+local function startGlow(character: Model)
+	if glowing[character] or lowGfx() then
 		return
 	end
-	local character = at
 	local cfg = F.BagGlow
-	if (tonumber(character:GetAttribute("Carrying")) or 0) <= 0 then
-		return
-	end
+	glowing[character] = true
 	task.spawn(function()
+		-- o malote é posto nas costas logo depois do atributo: espera um pouco por ele
 		local bag = character:FindFirstChild("MaloteBack") or character:WaitForChild("MaloteBack", cfg.WaitBag)
 		local body = bag and (if bag:IsA("Model") then bag.PrimaryPart or bag:FindFirstChildWhichIsA("BasePart", true) else bag)
-		if not (body and body:IsA("BasePart")) then
+		if not (body and body:IsA("BasePart")) or not carrying(character) then
+			glowing[character] = nil
 			return
 		end
 		local color = rgb(cfg.Color)
@@ -696,6 +757,7 @@ handlers.BagGlow = function(_, _, _, fancy, at)
 				return
 			end
 			done = true
+			glowing[character] = nil
 			if conn then
 				conn:Disconnect()
 			end
@@ -703,13 +765,49 @@ handlers.BagGlow = function(_, _, _, fancy, at)
 			sparkles:Destroy()
 		end
 		conn = character:GetAttributeChangedSignal("Carrying"):Connect(function()
-			if (tonumber(character:GetAttribute("Carrying")) or 0) <= 0 then
+			if not carrying(character) then
 				cleanup()
 			end
 		end)
 		body.Destroying:Connect(cleanup)
 		task.delay(cfg.MaxTime, cleanup)
 	end)
+end
+
+handlers.BagGlow = function(_, _, _, fancy, at)
+	if not fancy or typeof(at) ~= "Instance" or not at:IsA("Model") then
+		return
+	end
+	local character = at :: Model
+	task.spawn(function()
+		-- o efeito pode chegar antes do atributo Carrying: espera ele um pouco
+		local waited = 0
+		while not carrying(character) and waited < F.BagGlow.WaitBag do
+			waited += task.wait(0.1)
+		end
+		if carrying(character) then
+			startGlow(character)
+		end
+	end)
+end
+
+-- todo personagem: Carrying > 0 liga o brilho (quem entrou depois também vê)
+local function watchCarrying(character: Model)
+	character:GetAttributeChangedSignal("Carrying"):Connect(function()
+		if carrying(character) then
+			startGlow(character)
+		end
+	end)
+	if carrying(character) then
+		startGlow(character)
+	end
+end
+
+local function watchPlayer(other: Player)
+	if other.Character then
+		watchCarrying(other.Character)
+	end
+	other.CharacterAdded:Connect(watchCarrying)
 end
 
 ---------------------------------------------------------------------
@@ -740,6 +838,10 @@ function FX.Play(name: string, at: any, extra: any)
 end
 
 function FX.Start()
+	Players.PlayerAdded:Connect(watchPlayer)
+	for _, other in Players:GetPlayers() do
+		watchPlayer(other)
+	end
 	local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Effect") :: UnreliableRemoteEvent
 	remote.OnClientEvent:Connect(function(name: any, at: any, extra: any)
 		local ok, err = pcall(FX.Play, name, at, extra)

@@ -116,6 +116,7 @@ local function hide()
 	end
 	if banner then
 		banner.Visible = false
+		banner.BackgroundTransparency = 0 -- o pulso parado no meio não fica para o próximo alarme
 	end
 	clearBeam()
 	if onVisible then

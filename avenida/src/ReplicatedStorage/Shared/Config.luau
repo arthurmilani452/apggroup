@@ -632,6 +632,7 @@ Config.UI = {
 		IconSize = 34,
 	},
 	Attack = { W = 140, H = 76, RightInset = 28, BottomInset = 200 }, -- botão ATACAR no celular (acima do pulo)
+	Ammo = { W = 180, H = 40, Bottom = 84 }, -- contador de balas da Pistola: no meio de baixo, acima da barra de ferramentas
 	Toast = { Duration = 2.5, Max = 4, Width = 440, Height = 44, Gap = 6, Fade = 0.4, Margin = 8 },
 	-- Painéis (Base e Ferro-Velho): tamanhos em pixels de referência (1280 x 720); no celular deitado o painel usa até MaxHeightFrac da altura
 	Panel = {
@@ -688,11 +689,11 @@ Config.FX = {
 	Siren = { Color = { 255, 40, 40 }, SpinSpeed = 6, Range = 45, Angle = 50, Brightness = 5 },
 	Pistons = { Smoke = 14, Sparks = 10 },
 	Decoder = { RingSize = 84, RingThickness = 8, Offset = 4.5, Spread = 2.6, SparkRate = 14, Grace = 1 },
-	Dizzy = { Stars = 3, Radius = 1.4, Height = 2.6, Speed = 3.2, Size = 26, Color = { 255, 214, 61 } },
+	Dizzy = { Stars = 3, Radius = 1.4, Height = 2.6, Speed = 3.2, Size = 26, Color = { 255, 214, 61 }, MaxTime = 60 }, -- MaxTime: teto do extra.seconds (s)
 	Throw = { Speed = 60, MinTime = 0.12, Size = { 0.9, 0.2, 1.6 }, Color = { 255, 130, 60 } },
 	Tracer = { Time = 0.14, Width = 0.22, Colors = { Estilingue = { 90, 170, 255 }, Pistola = { 120, 255, 140 } }, FlashSize = 0.9 },
 	Shout = { Time = 1.5, W = 220, H = 52, Height = 3.4, MaxDistance = 80 },
-	CameraSpot = { Reach = 28, Width = 12, Angle = 60, Range = 40, Color = { 255, 50, 50 } },
+	CameraSpot = { Reach = 28, Width = 12, Angle = 60, Range = 40, Color = { 255, 50, 50 }, Recheck = 1 }, -- Recheck: confere o atributo Spotting a cada tantos s
 	Laser = { Range = 12, Brightness = 3, Pulse = 0.35, Color = { 255, 40, 40 } },
 	CashRain = { Bills = 14, LowBills = 5, Height = 9, Spread = 6, Fall = 1.3, Color = { 70, 200, 100 } },
 	BagGlow = { Color = { 255, 200, 61 }, Range = 8, Brightness = 1.5, Rate = 10, WaitBag = 1.5, MaxTime = 240 },
@@ -741,6 +742,7 @@ Config.Cutscenes = {
 		Fade = 0.5, -- sumir da tela (s)
 		CharWait = 10, -- espera o personagem existir para devolver a câmera (s)
 		Watchdog = 1, -- se a câmera ficar Scriptable sem cutscene, devolve a cada tanto (s)
+		OwnGuiPrefix = "Avenida", -- o título esconde só as telas do jogo com este começo de nome (as do Roblox, não)
 		LogoRotation = -4, PulseEvery = 1.4, PulseAmount = 0.07,
 		Gold = { 255, 200, 61 },
 		-- voo longo (primeira vez, ~9 s): praça -> avenida até a zona 5 -> volta -> desce até o terreno do jogador

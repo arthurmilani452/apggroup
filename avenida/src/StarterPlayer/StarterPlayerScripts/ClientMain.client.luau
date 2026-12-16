@@ -97,6 +97,7 @@ local latestState: any = nil
 local pendingOpen: { Which: string, At: number }? = nil
 local requestOpen: (string) -> () = function() end
 local hudReady = false
+local filterReady = false
 Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	latestState = snapshot
 	-- os painéis (Base e Ferro-Velho) guardam o último State e recalculam os botões se estiverem abertos
@@ -120,8 +121,16 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 		end
 	end
 	if hudReady then
-		Hud.Update(snapshot)
-		PromptFilter.SetSnapshot(snapshot)
+		local hudOk, hudErr = pcall(Hud.Update, snapshot)
+		if not hudOk then
+			warn("[ClientMain] HUD falhou:", hudErr)
+		end
+	end
+	if filterReady then
+		local filterOk, filterErr = pcall(PromptFilter.SetSnapshot, snapshot)
+		if not filterOk then
+			warn("[ClientMain] PromptFilter falhou:", filterErr)
+		end
 	end
 end)
 
@@ -141,18 +150,24 @@ if not titleOk then
 	sendTitleDone()
 end
 
-local mounted, mountErr = pcall(function()
-	Hud.Mount(gui)
-	PromptFilter.Start()
-end)
+-- HUD e filtro de prompts separados: um que falha não congela o outro
+local mounted, mountErr = pcall(Hud.Mount, gui)
 if mounted then
 	hudReady = true
 	if latestState ~= nil then
-		Hud.Update(latestState)
-		PromptFilter.SetSnapshot(latestState)
+		pcall(Hud.Update, latestState)
 	end
 else
 	warn("[ClientMain] HUD falhou:", mountErr)
+end
+local filterStarted, filterErr = pcall(PromptFilter.Start)
+if filterStarted then
+	filterReady = true
+	if latestState ~= nil then
+		pcall(PromptFilter.SetSnapshot, latestState)
+	end
+else
+	warn("[ClientMain] PromptFilter falhou:", filterErr)
 end
 
 -- ataque (clique, ferramenta ou botão ATACAR no celular); se falhar, o resto da tela continua
@@ -193,7 +208,8 @@ local toastHost = UI.create("Frame", {
 UI.autoScale(toastHost)
 
 local toastCount = 0
-local function toast(text: string, kind: string?)
+-- keep = true: aviso importante (o "+$" da entrega) que só sai por último quando passa do limite
+local function toast(text: string, kind: string?, keep: boolean?)
 	toastCount += 1
 	local color = toastColors[kind or "info"] or C.Blue
 	local box = UI.create("Frame", {
@@ -203,6 +219,9 @@ local function toast(text: string, kind: string?)
 		BackgroundColor3 = C.Panel,
 		Parent = toastHost,
 	}, { UI.corner(10), UI.border(color, 3) })
+	if keep then
+		box:SetAttribute("Keep", true)
+	end
 	local label = UI.label({
 		Size = UDim2.new(1, -20, 1, -10),
 		Position = UDim2.fromOffset(10, 5),
@@ -220,8 +239,16 @@ local function toast(text: string, kind: string?)
 	table.sort(boxes, function(a: any, b: any)
 		return a.LayoutOrder < b.LayoutOrder
 	end)
+	-- passou do limite: sai o mais antigo que não é importante (os prêmios da entrega não apagam o "+$")
 	while #boxes > T.Max do
-		table.remove(boxes, 1):Destroy()
+		local victim = 1
+		for i, b in boxes do
+			if b:GetAttribute("Keep") ~= true then
+				victim = i
+				break
+			end
+		end
+		table.remove(boxes, victim):Destroy()
 	end
 	task.delay(T.Duration, function()
 		if not box.Parent then
@@ -288,7 +315,7 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 			Juice.MoneyPop(root, "+$" .. moneyText(amount), C.Green)
 		end
 		Juice.Confetti(gui)
-		toast(Locale.T("DELIVERED_TOAST", { amount = moneyText(amount) }), "good")
+		toast(Locale.T("DELIVERED_TOAST", { amount = moneyText(amount) }), "good", true)
 		toastDrops(data.drops)
 	elseif kind == "Tutorial" and type(data) == "table" then
 		pcall(TutorialUI.SetStep, data.step)
@@ -316,8 +343,11 @@ end)
 
 requestOpen = function(which: string)
 	if latestState == nil then
+		-- um "Carregando…" só, mesmo apertando várias vezes
+		if not (pendingOpen and os.clock() - pendingOpen.At <= Config.UI.Panel.PendingOpenWindow) then
+			toast(Locale.T("LOADING"), "info")
+		end
 		pendingOpen = { Which = which, At = os.clock() }
-		toast(Locale.T("LOADING"), "info")
 		return
 	end
 	if which == "Base" then

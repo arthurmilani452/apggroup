@@ -227,36 +227,41 @@ end
 ---------------------------------------------------------------------
 
 -- roda seconds s: frameAt(alpha, câmera inicial) dá o CFrame de cada instante; a primeira parte mistura da câmera do jogador
+-- A montagem (tela, faixas, Pular) também fica dentro do pcall: um erro nela não pode deixar cinemaActive ligado
+-- (senão nenhuma cutscene rodaria mais nesta sessão)
 local function runCinema(seconds: number, frameAt: (number, CFrame) -> CFrame, caption: string?)
 	cinemaActive = true
-	local gui = UI.create("ScreenGui", {
-		Name = "AvenidaCinema",
-		ResetOnSpawn = false,
-		IgnoreGuiInset = true,
-		DisplayOrder = CC.DisplayOrder,
-		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		Parent = playerGui(),
-	})
-	local top, bottom = buildBars(gui)
+	local gui: ScreenGui? = nil
+	local top: Frame?, bottom: Frame? = nil, nil
 	local skipped = false
-	skipButton(gui, function()
-		skipped = true
-	end)
-	if caption then
-		UI.label({
-			Name = "Caption",
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -14),
-			Size = UDim2.fromOffset(520, 44),
-			Text = caption,
-			TextColor3 = C.Gold,
-			StrokeThickness = 2.5,
-			ZIndex = 5,
-			Parent = gui,
-		})
-	end
-
 	local ok, err = pcall(function()
+		local screen = UI.create("ScreenGui", {
+			Name = "AvenidaCinema",
+			ResetOnSpawn = false,
+			IgnoreGuiInset = true,
+			DisplayOrder = CC.DisplayOrder,
+			ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+			Parent = playerGui(),
+		})
+		gui = screen
+		top, bottom = buildBars(screen)
+		skipButton(screen, function()
+			skipped = true
+		end)
+		if caption then
+			UI.label({
+				Name = "Caption",
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 1, -14),
+				Size = UDim2.fromOffset(520, 44),
+				Text = caption,
+				TextColor3 = C.Gold,
+				StrokeThickness = 2.5,
+				ZIndex = 5,
+				Parent = screen,
+			})
+		end
+
 		local camera = workspace.CurrentCamera
 		if not camera then
 			return
@@ -285,9 +290,13 @@ local function runCinema(seconds: number, frameAt: (number, CFrame) -> CFrame, c
 	-- sempre devolve a câmera, mesmo com erro
 	pcall(restoreCamera)
 	cinemaActive = false
-	pcall(hideBars, top, bottom)
+	if top and bottom then
+		pcall(hideBars, top, bottom)
+	end
 	task.delay(CC.BarTime + 0.1, function()
-		gui:Destroy()
+		if gui then
+			gui:Destroy()
+		end
 	end)
 end
 
@@ -435,8 +444,9 @@ function Cutscenes.Title(onPlay: () -> ())
 			if gui then
 				gui:Destroy()
 			end
+			-- devolve só o que o título escondeu (e que ainda existe)
 			for other in hidden do
-				if other.Parent then
+				if other.Parent and not other.Enabled then
 					other.Enabled = true
 				end
 			end
@@ -472,8 +482,10 @@ function Cutscenes.Title(onPlay: () -> ())
 		})
 		gui = screen
 
+		-- só as telas do jogo (nome Avenida...): as do Roblox (TouchGui do analógico, chat...) são de quem as criou,
+		-- que liga e desliga sozinho; mexer nelas deixaria o analógico do celular escondido ou aparecendo fora de hora
 		local function hideOther(child: Instance)
-			if not finished and child:IsA("ScreenGui") and child ~= screen and child.Enabled then
+			if not finished and child:IsA("ScreenGui") and child ~= screen and child.Enabled and string.sub(child.Name, 1, #TC.OwnGuiPrefix) == TC.OwnGuiPrefix then
 				child.Enabled = false
 				hidden[child] = true
 			end

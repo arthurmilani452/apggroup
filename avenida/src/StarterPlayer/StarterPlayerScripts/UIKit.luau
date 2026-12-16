@@ -9,6 +9,9 @@
 	                pega numa área de pelo menos Config.UI.Touch.MinPx px na tela (touchArea)
 	  • iconButton() - botão com ícone grande em cima e texto embaixo (menus)
 	  • popIn() / pulse() / shake() - animações prontas (todas com TweenService)
+	Escala: o Roblox aplica UM UIScale por objeto. Aqui cada objeto tem um só, e o tamanho dele é a escala da tela
+	(autoScale, atributo Base) vezes as animações (mola do botão, popIn, pulse), cada uma num fator próprio: um
+	botão pode ter autoScale, mola e pulo juntos (JOGAR, Pular, ATACAR, comprar) sem um apagar o outro.
 	Exemplo:
 		local UI = require(script.Parent.UIKit)
 		UI.button({ Size = UDim2.fromOffset(200, 60), BackgroundColor3 = UI.Colors.Green, Parent = frame }, "PLAY", function() end)
@@ -112,6 +115,67 @@ UIKit.TOP_INSET = math.max(Config.UI.TopInset, GuiService:GetGuiInset().Y)
 local scales: { UIScale } = {}
 local scaleHooked = false
 
+-- Um UIScale por objeto: Scale = Base (escala da tela, 1 sem autoScale) x cada fator ("spring", "pop", "pulse").
+-- Cada fator é um NumberValue (filho do UIScale) que o TweenService anima; o UIScale recebe o produto.
+type Chain = { scale: UIScale, factors: { [string]: NumberValue }, tweens: { [string]: Tween } }
+local chains: { [UIScale]: Chain } = {}
+
+local function applyChain(chain: Chain)
+	local value = tonumber(chain.scale:GetAttribute("Base")) or 1
+	for _, f in chain.factors do
+		value *= f.Value
+	end
+	chain.scale.Scale = value
+end
+
+local function chainOf(obj: Instance): Chain
+	local s = obj:FindFirstChildOfClass("UIScale")
+	if not s then
+		s = Instance.new("UIScale")
+		s.Name = "Scale"
+		s.Parent = obj
+	end
+	local scale = s :: UIScale
+	local chain = chains[scale]
+	if not chain then
+		local made: Chain = { scale = scale, factors = {}, tweens = {} }
+		chains[scale] = made
+		scale.Destroying:Connect(function()
+			chains[scale] = nil
+		end)
+		chain = made
+	end
+	return chain :: Chain
+end
+
+-- anima o fator `key` de `from` (se houver) até `to`
+local function animateFactor(chain: Chain, key: string, to: number, info: TweenInfo, from: number?)
+	local f = chain.factors[key]
+	if not f then
+		local value = Instance.new("NumberValue")
+		value.Name = "Factor_" .. key
+		value.Value = 1
+		value.Parent = chain.scale
+		value.Changed:Connect(function()
+			applyChain(chain)
+		end)
+		chain.factors[key] = value
+		f = value
+	end
+	local factor = f :: NumberValue
+	local old = chain.tweens[key]
+	if old then
+		old:Cancel()
+	end
+	if from then
+		factor.Value = from
+	end
+	local tween = TweenService:Create(factor, info, { Value = to })
+	chain.tweens[key] = tween
+	tween:Play()
+	applyChain(chain)
+end
+
 -- escala automática de agora (a mesma conta do autoScale) e o tamanho da tela
 function UIKit.viewport(): Vector2
 	local camera = workspace.CurrentCamera
@@ -128,16 +192,21 @@ end
 local function updateScales()
 	local value = UIKit.currentScale()
 	for _, scale in scales do
-		local final = value * (tonumber(scale:GetAttribute("Mul")) or 1)
-		scale.Scale = final
-		scale:SetAttribute("Base", final) -- UIKit.popIn anima a partir deste tamanho
+		-- Base = a escala da tela deste objeto (as animações multiplicam por cima)
+		scale:SetAttribute("Base", value * (tonumber(scale:GetAttribute("Mul")) or 1))
+		applyChain(chainOf(scale.Parent :: Instance))
 	end
 end
 
--- Põe um UIScale que acompanha o tamanho da tela. Use UM por coluna/painel (os itens de dentro não têm o seu).
+-- O UIScale do objeto passa a acompanhar o tamanho da tela. Use UM por coluna/painel (os itens de dentro não têm o
+-- seu). Reaproveita o UIScale que o objeto já tiver (mola do botão, popIn): o Roblox só aplica um por objeto.
 function UIKit.autoScale(guiObject: GuiObject, multiplier: number?): UIScale
-	local scale = create("UIScale", { Name = "AutoScale", Parent = guiObject })
+	local scale = chainOf(guiObject).scale
 	scale:SetAttribute("Mul", multiplier or 1)
+	if table.find(scales, scale) then
+		updateScales()
+		return scale
+	end
 	table.insert(scales, scale)
 	scale.Destroying:Connect(function()
 		local i = table.find(scales, scale)
@@ -184,40 +253,36 @@ local PRESS = TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Ou
 local RELEASE = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
 -- input: de quem vêm os toques (padrão: o próprio botão; a área de toque do celular também anima o botão)
+-- A mola é o fator "spring" do UIScale do botão (por cima da escala da tela, se o botão tiver autoScale).
 function UIKit.springy(target: GuiButton, input: GuiButton?)
-	local scale = target:FindFirstChild("SpringScale") :: UIScale?
-	if not scale then
-		scale = create("UIScale", { Name = "SpringScale", Parent = target })
-	end
-	local s = scale :: UIScale
+	local chain = chainOf(target)
 	local source = input or target
 	local hovering = false
 	source.MouseEnter:Connect(function()
 		hovering = true
-		TweenService:Create(s, HOVER, { Scale = 1.07 }):Play()
+		animateFactor(chain, "spring", 1.07, HOVER)
 	end)
 	source.MouseLeave:Connect(function()
 		hovering = false
-		TweenService:Create(s, HOVER, { Scale = 1 }):Play()
+		animateFactor(chain, "spring", 1, HOVER)
 	end)
 	source.MouseButton1Down:Connect(function()
-		TweenService:Create(s, PRESS, { Scale = 0.92 }):Play()
+		animateFactor(chain, "spring", 0.92, PRESS)
 	end)
 	source.MouseButton1Up:Connect(function()
-		TweenService:Create(s, RELEASE, { Scale = if hovering then 1.07 else 1 }):Play()
+		animateFactor(chain, "spring", if hovering then 1.07 else 1, RELEASE)
 	end)
 	source.Activated:Connect(function()
 		-- no celular o "mouse" não sai do botão depois do toque: volta ao tamanho normal
 		if UserInputService:GetLastInputType() == Enum.UserInputType.Touch then
 			hovering = false
 		end
-		s.Scale = 0.94
-		TweenService:Create(s, RELEASE, { Scale = if hovering then 1.07 else 1 }):Play()
+		animateFactor(chain, "spring", if hovering then 1.07 else 1, RELEASE, 0.94)
 	end)
 end
 
 -- escala de agora e "em repouso" (sem a mola/pulo) que vale para obj: o UIScale de obj e de cada pai
--- (o Roblox usa um UIScale por objeto; o AutoScale guarda o valor de repouso no atributo Base)
+-- (o Roblox usa um UIScale por objeto; a escala da tela fica no atributo Base, sem as animações)
 local function scaleChain(obj: Instance): (number, number)
 	local now, rest = 1, 1
 	local node: Instance? = obj
@@ -395,29 +460,14 @@ function UIKit.confirm(parent: Instance, title: string, body: string, yesText: s
 	return shade
 end
 
--- Janela aparece "pulando" (use ao abrir menus)
--- (reaproveita o UIScale que já existe: o Roblox só usa UM UIScale por objeto)
+-- Janela aparece "pulando" (use ao abrir menus): fator "pop" de 0,75 até 1, por cima da escala da tela
 function UIKit.popIn(frame: GuiObject)
-	local scale = frame:FindFirstChildOfClass("UIScale")
-	if not scale then
-		scale = create("UIScale", { Name = "PopScale", Parent = frame })
-	end
-	local s = scale :: UIScale
-	local base = s:GetAttribute("Base")
-	local target = if typeof(base) == "number" then base else 1
-	s.Scale = target * 0.75
-	TweenService:Create(s, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = target }):Play()
+	animateFactor(chainOf(frame), "pop", 1, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), 0.75)
 end
 
--- Pulinho rápido (ex.: dinheiro aumentou)
+-- Pulinho rápido (ex.: dinheiro aumentou): fator "pulse", junto com a mola e a escala da tela
 function UIKit.pulse(object: GuiObject, amount: number?)
-	local scale = object:FindFirstChild("PulseScale") :: UIScale?
-	if not scale then
-		scale = create("UIScale", { Name = "PulseScale", Parent = object })
-	end
-	local s = scale :: UIScale
-	s.Scale = 1 + (amount or 0.12)
-	TweenService:Create(s, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	animateFactor(chainOf(object), "pulse", 1, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), 1 + (amount or 0.12))
 end
 
 -- Tremidinha (ex.: erro, sem dinheiro): vai e volta 3 vezes

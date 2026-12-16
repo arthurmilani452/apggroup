@@ -167,7 +167,16 @@ local function buildZone(arch: Model)
 	UI.label({
 		Size = UDim2.new(1, -20, 0, 26),
 		Position = UDim2.fromOffset(10, 44),
-		Text = Locale.T("SIGN_DANGER") .. " " .. string.rep("*", stars) .. string.rep("-", Config.Stars.Max - stars),
+		-- estrelas cheias e apagadas como no Ferro-Velho (★ dourada / ★ cinza)
+		Text = string.format(
+			'%s <font color="#%s">%s</font><font color="#%s">%s</font>',
+			Locale.T("SIGN_DANGER"),
+			C.Gold:ToHex(),
+			string.rep("★", stars),
+			C.Gray:ToHex(),
+			string.rep("★", Config.Stars.Max - stars)
+		),
+		RichText = true,
 		TextColor3 = C.Orange,
 		StrokeThickness = 1.5,
 		Parent = card,

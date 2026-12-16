@@ -834,6 +834,7 @@ Config.UI = {
 		IconSize = 34,
 	},
 	Attack = { W = 140, H = 76, RightInset = 28, BottomInset = 200 }, -- botão ATACAR no celular (acima do pulo)
+	Ammo = { W = 180, H = 40, Bottom = 84 }, -- contador de balas da Pistola: no meio de baixo, acima da barra de ferramentas
 	Toast = { Duration = 2.5, Max = 4, Width = 440, Height = 44, Gap = 6, Fade = 0.4, Margin = 8 },
 	-- Painéis (Base e Ferro-Velho): tamanhos em pixels de referência (1280 x 720); no celular deitado o painel usa até MaxHeightFrac da altura
 	Panel = {
@@ -890,11 +891,11 @@ Config.FX = {
 	Siren = { Color = { 255, 40, 40 }, SpinSpeed = 6, Range = 45, Angle = 50, Brightness = 5 },
 	Pistons = { Smoke = 14, Sparks = 10 },
 	Decoder = { RingSize = 84, RingThickness = 8, Offset = 4.5, Spread = 2.6, SparkRate = 14, Grace = 1 },
-	Dizzy = { Stars = 3, Radius = 1.4, Height = 2.6, Speed = 3.2, Size = 26, Color = { 255, 214, 61 } },
+	Dizzy = { Stars = 3, Radius = 1.4, Height = 2.6, Speed = 3.2, Size = 26, Color = { 255, 214, 61 }, MaxTime = 60 }, -- MaxTime: teto do extra.seconds (s)
 	Throw = { Speed = 60, MinTime = 0.12, Size = { 0.9, 0.2, 1.6 }, Color = { 255, 130, 60 } },
 	Tracer = { Time = 0.14, Width = 0.22, Colors = { Estilingue = { 90, 170, 255 }, Pistola = { 120, 255, 140 } }, FlashSize = 0.9 },
 	Shout = { Time = 1.5, W = 220, H = 52, Height = 3.4, MaxDistance = 80 },
-	CameraSpot = { Reach = 28, Width = 12, Angle = 60, Range = 40, Color = { 255, 50, 50 } },
+	CameraSpot = { Reach = 28, Width = 12, Angle = 60, Range = 40, Color = { 255, 50, 50 }, Recheck = 1 }, -- Recheck: confere o atributo Spotting a cada tantos s
 	Laser = { Range = 12, Brightness = 3, Pulse = 0.35, Color = { 255, 40, 40 } },
 	CashRain = { Bills = 14, LowBills = 5, Height = 9, Spread = 6, Fall = 1.3, Color = { 70, 200, 100 } },
 	BagGlow = { Color = { 255, 200, 61 }, Range = 8, Brightness = 1.5, Rate = 10, WaitBag = 1.5, MaxTime = 240 },
@@ -943,6 +944,7 @@ Config.Cutscenes = {
 		Fade = 0.5, -- sumir da tela (s)
 		CharWait = 10, -- espera o personagem existir para devolver a câmera (s)
 		Watchdog = 1, -- se a câmera ficar Scriptable sem cutscene, devolve a cada tanto (s)
+		OwnGuiPrefix = "Avenida", -- o título esconde só as telas do jogo com este começo de nome (as do Roblox, não)
 		LogoRotation = -4, PulseEvery = 1.4, PulseAmount = 0.07,
 		Gold = { 255, 200, 61 },
 		-- voo longo (primeira vez, ~9 s): praça -> avenida até a zona 5 -> volta -> desce até o terreno do jogador
@@ -2030,6 +2032,7 @@ return {
 		DROP_Parts = "+{count} Peças",
 		DROP_Blueprint = "Planta: {name}",
 		RELOADING = "RECARREGANDO...",
+		AMMO = "Balas {ammo}/{max}",
 		ATTACK_BUTTON = "ATACAR",
 		PROMPT_DECODER = "Encaixar decodificador",
 		PROMPT_DOOR = "Porta",
@@ -2232,6 +2235,7 @@ return {
 		DROP_Parts = "+{count} Parts",
 		DROP_Blueprint = "Blueprint: {name}",
 		RELOADING = "RELOADING...",
+		AMMO = "Ammo {ammo}/{max}",
 		ATTACK_BUTTON = "ATTACK",
 		PROMPT_DECODER = "Plug in decoder",
 		PROMPT_DOOR = "Door",
@@ -10358,6 +10362,7 @@ local function hide()
 	end
 	if banner then
 		banner.Visible = false
+		banner.BackgroundTransparency = 0 -- o pulso parado no meio não fica para o próximo alarme
 	end
 	clearBeam()
 	if onVisible then
@@ -10462,6 +10467,8 @@ return Alarm
 	  • Celular: botão ATACAR grande, em cima do botão de pulo; mira no centro da câmera.
 	  • Balanço: animação do Config.Animations se tiver ID; senão um tween rápido da ferramenta (Grip) ou do braço.
 	  • Evento "Knockback": o servidor manda o empurrão e a tela da vítima aplica na raiz do personagem.
+	  • Contador de balas: com uma arma de pente na mão (Pistola), um quadrinho no meio de baixo, acima da barra de
+	    ferramentas, mostra o atributo Ammo da ferramenta (o servidor conta) ou "RECARREGANDO...".
 ]]
 
 local Players = game:GetService("Players")
@@ -10689,6 +10696,70 @@ local function onCharacter(character: Model)
 end
 
 ---------------------------------------------------------------------
+-- Contador de balas (atributo Ammo da ferramenta na mão; quem conta é o servidor)
+---------------------------------------------------------------------
+local function buildAmmo(gui: ScreenGui)
+	local A = Config.UI.Ammo
+	local C = UI.Colors
+	local chip = UI.create("Frame", {
+		Name = "Ammo",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -A.Bottom),
+		Size = UDim2.fromOffset(A.W, A.H),
+		BackgroundColor3 = C.Panel,
+		Visible = false,
+		Parent = gui,
+	}, { UI.corner(10), UI.border(C.Dark, 3) })
+	UI.autoScale(chip)
+	local label = UI.label({
+		Name = "Count",
+		Size = UDim2.new(1, -16, 1, -8),
+		Position = UDim2.fromOffset(8, 4),
+		Text = "",
+		StrokeThickness = 1.5,
+		Parent = chip,
+	})
+	local toolConn: RBXScriptConnection? = nil
+	local function refresh()
+		local tool = equippedTool()
+		local ammo = if tool then tool:GetAttribute("Ammo") else nil
+		local def = if tool then Config.Weapons[tool:GetAttribute("WeaponId")] else nil
+		if type(ammo) ~= "number" or not (def and def.Magazine) then
+			chip.Visible = false
+			return
+		end
+		chip.Visible = true
+		if ammo <= 0 then
+			label.Text = Locale.T("RELOADING")
+			label.TextColor3 = C.Orange
+		else
+			label.Text = Locale.T("AMMO", { ammo = math.floor(ammo), max = def.Magazine })
+			label.TextColor3 = C.White
+		end
+	end
+	local function watchTool()
+		if toolConn then
+			toolConn:Disconnect()
+			toolConn = nil
+		end
+		local tool = equippedTool()
+		if tool then
+			toolConn = tool:GetAttributeChangedSignal("Ammo"):Connect(refresh)
+		end
+		refresh()
+	end
+	local function watchHands(character: Model)
+		character.ChildAdded:Connect(watchTool)
+		character.ChildRemoved:Connect(watchTool)
+		watchTool()
+	end
+	player.CharacterAdded:Connect(watchHands)
+	if player.Character then
+		watchHands(player.Character)
+	end
+end
+
+---------------------------------------------------------------------
 -- Início
 ---------------------------------------------------------------------
 function AttackInput.Start(gui: ScreenGui)
@@ -10734,6 +10805,11 @@ function AttackInput.Start(gui: ScreenGui)
 		if player.Character then
 			watchCharacter(player.Character)
 		end
+	end
+
+	local ammoOk, ammoErr = pcall(buildAmmo, gui)
+	if not ammoOk then
+		warn("[AttackInput] contador de balas falhou:", ammoErr)
 	end
 
 	Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: any)
@@ -11173,6 +11249,7 @@ local latestState: any = nil
 local pendingOpen: { Which: string, At: number }? = nil
 local requestOpen: (string) -> () = function() end
 local hudReady = false
+local filterReady = false
 Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	latestState = snapshot
 	-- os painéis (Base e Ferro-Velho) guardam o último State e recalculam os botões se estiverem abertos
@@ -11196,8 +11273,16 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 		end
 	end
 	if hudReady then
-		Hud.Update(snapshot)
-		PromptFilter.SetSnapshot(snapshot)
+		local hudOk, hudErr = pcall(Hud.Update, snapshot)
+		if not hudOk then
+			warn("[ClientMain] HUD falhou:", hudErr)
+		end
+	end
+	if filterReady then
+		local filterOk, filterErr = pcall(PromptFilter.SetSnapshot, snapshot)
+		if not filterOk then
+			warn("[ClientMain] PromptFilter falhou:", filterErr)
+		end
 	end
 end)
 
@@ -11217,18 +11302,24 @@ if not titleOk then
 	sendTitleDone()
 end
 
-local mounted, mountErr = pcall(function()
-	Hud.Mount(gui)
-	PromptFilter.Start()
-end)
+-- HUD e filtro de prompts separados: um que falha não congela o outro
+local mounted, mountErr = pcall(Hud.Mount, gui)
 if mounted then
 	hudReady = true
 	if latestState ~= nil then
-		Hud.Update(latestState)
-		PromptFilter.SetSnapshot(latestState)
+		pcall(Hud.Update, latestState)
 	end
 else
 	warn("[ClientMain] HUD falhou:", mountErr)
+end
+local filterStarted, filterErr = pcall(PromptFilter.Start)
+if filterStarted then
+	filterReady = true
+	if latestState ~= nil then
+		pcall(PromptFilter.SetSnapshot, latestState)
+	end
+else
+	warn("[ClientMain] PromptFilter falhou:", filterErr)
 end
 
 -- ataque (clique, ferramenta ou botão ATACAR no celular); se falhar, o resto da tela continua
@@ -11269,7 +11360,8 @@ local toastHost = UI.create("Frame", {
 UI.autoScale(toastHost)
 
 local toastCount = 0
-local function toast(text: string, kind: string?)
+-- keep = true: aviso importante (o "+$" da entrega) que só sai por último quando passa do limite
+local function toast(text: string, kind: string?, keep: boolean?)
 	toastCount += 1
 	local color = toastColors[kind or "info"] or C.Blue
 	local box = UI.create("Frame", {
@@ -11279,6 +11371,9 @@ local function toast(text: string, kind: string?)
 		BackgroundColor3 = C.Panel,
 		Parent = toastHost,
 	}, { UI.corner(10), UI.border(color, 3) })
+	if keep then
+		box:SetAttribute("Keep", true)
+	end
 	local label = UI.label({
 		Size = UDim2.new(1, -20, 1, -10),
 		Position = UDim2.fromOffset(10, 5),
@@ -11296,8 +11391,16 @@ local function toast(text: string, kind: string?)
 	table.sort(boxes, function(a: any, b: any)
 		return a.LayoutOrder < b.LayoutOrder
 	end)
+	-- passou do limite: sai o mais antigo que não é importante (os prêmios da entrega não apagam o "+$")
 	while #boxes > T.Max do
-		table.remove(boxes, 1):Destroy()
+		local victim = 1
+		for i, b in boxes do
+			if b:GetAttribute("Keep") ~= true then
+				victim = i
+				break
+			end
+		end
+		table.remove(boxes, victim):Destroy()
 	end
 	task.delay(T.Duration, function()
 		if not box.Parent then
@@ -11364,7 +11467,7 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 			Juice.MoneyPop(root, "+$" .. moneyText(amount), C.Green)
 		end
 		Juice.Confetti(gui)
-		toast(Locale.T("DELIVERED_TOAST", { amount = moneyText(amount) }), "good")
+		toast(Locale.T("DELIVERED_TOAST", { amount = moneyText(amount) }), "good", true)
 		toastDrops(data.drops)
 	elseif kind == "Tutorial" and type(data) == "table" then
 		pcall(TutorialUI.SetStep, data.step)
@@ -11392,8 +11495,11 @@ end)
 
 requestOpen = function(which: string)
 	if latestState == nil then
+		-- um "Carregando…" só, mesmo apertando várias vezes
+		if not (pendingOpen and os.clock() - pendingOpen.At <= Config.UI.Panel.PendingOpenWindow) then
+			toast(Locale.T("LOADING"), "info")
+		end
 		pendingOpen = { Which = which, At = os.clock() }
-		toast(Locale.T("LOADING"), "info")
 		return
 	end
 	if which == "Base" then
@@ -11700,36 +11806,41 @@ end
 ---------------------------------------------------------------------
 
 -- roda seconds s: frameAt(alpha, câmera inicial) dá o CFrame de cada instante; a primeira parte mistura da câmera do jogador
+-- A montagem (tela, faixas, Pular) também fica dentro do pcall: um erro nela não pode deixar cinemaActive ligado
+-- (senão nenhuma cutscene rodaria mais nesta sessão)
 local function runCinema(seconds: number, frameAt: (number, CFrame) -> CFrame, caption: string?)
 	cinemaActive = true
-	local gui = UI.create("ScreenGui", {
-		Name = "AvenidaCinema",
-		ResetOnSpawn = false,
-		IgnoreGuiInset = true,
-		DisplayOrder = CC.DisplayOrder,
-		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		Parent = playerGui(),
-	})
-	local top, bottom = buildBars(gui)
+	local gui: ScreenGui? = nil
+	local top: Frame?, bottom: Frame? = nil, nil
 	local skipped = false
-	skipButton(gui, function()
-		skipped = true
-	end)
-	if caption then
-		UI.label({
-			Name = "Caption",
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -14),
-			Size = UDim2.fromOffset(520, 44),
-			Text = caption,
-			TextColor3 = C.Gold,
-			StrokeThickness = 2.5,
-			ZIndex = 5,
-			Parent = gui,
-		})
-	end
-
 	local ok, err = pcall(function()
+		local screen = UI.create("ScreenGui", {
+			Name = "AvenidaCinema",
+			ResetOnSpawn = false,
+			IgnoreGuiInset = true,
+			DisplayOrder = CC.DisplayOrder,
+			ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+			Parent = playerGui(),
+		})
+		gui = screen
+		top, bottom = buildBars(screen)
+		skipButton(screen, function()
+			skipped = true
+		end)
+		if caption then
+			UI.label({
+				Name = "Caption",
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 1, -14),
+				Size = UDim2.fromOffset(520, 44),
+				Text = caption,
+				TextColor3 = C.Gold,
+				StrokeThickness = 2.5,
+				ZIndex = 5,
+				Parent = screen,
+			})
+		end
+
 		local camera = workspace.CurrentCamera
 		if not camera then
 			return
@@ -11758,9 +11869,13 @@ local function runCinema(seconds: number, frameAt: (number, CFrame) -> CFrame, c
 	-- sempre devolve a câmera, mesmo com erro
 	pcall(restoreCamera)
 	cinemaActive = false
-	pcall(hideBars, top, bottom)
+	if top and bottom then
+		pcall(hideBars, top, bottom)
+	end
 	task.delay(CC.BarTime + 0.1, function()
-		gui:Destroy()
+		if gui then
+			gui:Destroy()
+		end
 	end)
 end
 
@@ -11908,8 +12023,9 @@ function Cutscenes.Title(onPlay: () -> ())
 			if gui then
 				gui:Destroy()
 			end
+			-- devolve só o que o título escondeu (e que ainda existe)
 			for other in hidden do
-				if other.Parent then
+				if other.Parent and not other.Enabled then
 					other.Enabled = true
 				end
 			end
@@ -11945,8 +12061,10 @@ function Cutscenes.Title(onPlay: () -> ())
 		})
 		gui = screen
 
+		-- só as telas do jogo (nome Avenida...): as do Roblox (TouchGui do analógico, chat...) são de quem as criou,
+		-- que liga e desliga sozinho; mexer nelas deixaria o analógico do celular escondido ou aparecendo fora de hora
 		local function hideOther(child: Instance)
-			if not finished and child:IsA("ScreenGui") and child ~= screen and child.Enabled then
+			if not finished and child:IsA("ScreenGui") and child ~= screen and child.Enabled and string.sub(child.Name, 1, #TC.OwnGuiPrefix) == TC.OwnGuiPrefix then
 				child.Enabled = false
 				hidden[child] = true
 			end
@@ -12154,6 +12272,10 @@ return Cutscenes
 	Todo efeito também toca o som do nome e dá uma tremida pequena se acontece perto do jogador (Config.FX.ShakeRange).
 	"Gráficos baixos" (atributo LowGfx do jogador): não cria partículas nem luzes; mantém sons, estrelas, balões e anéis.
 	Nomes: Siren, Pistons, Decoder, Dizzy, Hit_<arma|Guard>, Throw, Tracer, Shout, CameraSpot, Laser, CashRain, BagGlow.
+	O remoto é não confiável (um aviso pode se perder): o que fica ligado também confere um estado confiável do
+	servidor. Dizzy dura extra.seconds e some quando o atributo Knocked volta a false; CameraSpot some quando o
+	atributo Spotting da câmera não é true; Laser some quando o atributo On da faixa não é true; o brilho do malote
+	segue o atributo Carrying de cada personagem (vale também para quem entrou depois).
 ]]
 
 local Debris = game:GetService("Debris")
@@ -12530,7 +12652,7 @@ end
 
 -- Tonto: três estrelas girando sobre a cabeça (modelo do jogador ou do segurança)
 local dizzies: { [Instance]: () -> () } = setmetatable({}, weak) :: any
-handlers.Dizzy = function(_, part, _, _, at)
+handlers.Dizzy = function(_, part, extra, _, at)
 	local model = if typeof(at) == "Instance" then at else nil
 	local head = model and model:FindFirstChild("Head") or part
 	if not (model and head and head:IsA("BasePart")) then
@@ -12572,7 +12694,8 @@ handlers.Dizzy = function(_, part, _, _, at)
 	end
 	dizzies[model] = stop
 	local t0 = os.clock()
-	conn = RunService.Heartbeat:Connect(function()
+	local knockConn: RBXScriptConnection? = nil
+	local spin = RunService.Heartbeat:Connect(function()
 		local t = os.clock() - t0
 		for i, star in stars do
 			local a = t * cfg.Speed + (i - 1) * math.pi * 2 / #stars
@@ -12584,8 +12707,22 @@ handlers.Dizzy = function(_, part, _, _, at)
 			star.ZIndex = if depth > 0 then 2 else 1
 		end
 	end)
-	task.delay(Config.Combat.KnockTime, stop)
+	conn = spin
+	-- levantou (o segurança volta antes, ou o servidor mandou outro tempo): as estrelas somem junto
+	knockConn = model:GetAttributeChangedSignal("Knocked"):Connect(function()
+		if model:GetAttribute("Knocked") == false then
+			stop()
+		end
+	end)
+	local seconds = tonumber(extra and extra.seconds) or Config.Combat.KnockTime
+	task.delay(math.clamp(seconds, 0.1, cfg.MaxTime), stop)
 	head.Destroying:Connect(stop)
+	gui.Destroying:Connect(function()
+		if knockConn then
+			knockConn:Disconnect()
+			knockConn = nil
+		end
+	end)
 end
 
 -- Impacto: um estouro por arma (cor, tamanho e quantidade em Config.FX.Hit)
@@ -12748,6 +12885,31 @@ handlers.CameraSpot = function(_, part, extra, fancy)
 		table.insert(made, spot)
 	end
 	spots[part] = made
+	-- o "desligou" vem pelo remoto não confiável: o atributo Spotting da câmera (confiável) também apaga
+	local function off()
+		if spots[part] == made then
+			for _, inst in made do
+				inst:Destroy()
+			end
+			spots[part] = nil
+		end
+	end
+	local conn = part:GetAttributeChangedSignal("Spotting"):Connect(function()
+		if part:GetAttribute("Spotting") ~= true then
+			off()
+		end
+	end)
+	a0.Destroying:Connect(function()
+		conn:Disconnect()
+	end)
+	task.spawn(function()
+		while spots[part] == made do
+			task.wait(cfg.Recheck)
+			if spots[part] == made and part:GetAttribute("Spotting") ~= true then
+				off()
+			end
+		end
+	end)
 end
 
 -- Laser: brilho vermelho enquanto ligado (a transparência já é do servidor)
@@ -12769,12 +12931,23 @@ handlers.Laser = function(_, part, extra, fancy)
 	end
 	local cfg = F.Laser
 	if not (light and light.Parent) then
-		light = Instance.new("PointLight")
-		light.Color = rgb(cfg.Color)
-		light.Range = cfg.Range
-		light.Brightness = 0
-		light.Parent = part
-		lasers[part] = light
+		local made = Instance.new("PointLight")
+		made.Color = rgb(cfg.Color)
+		made.Range = cfg.Range
+		made.Brightness = 0
+		made.Parent = part
+		lasers[part] = made
+		light = made
+		-- o "desligou" vem pelo remoto não confiável: o atributo On da faixa (confiável) também apaga
+		local conn = part:GetAttributeChangedSignal("On"):Connect(function()
+			if part:GetAttribute("On") ~= true and lasers[part] == made then
+				made:Destroy()
+				lasers[part] = nil
+			end
+		end)
+		made.Destroying:Connect(function()
+			conn:Disconnect()
+		end)
 	end
 	TweenService:Create(light, TweenInfo.new(cfg.Pulse, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = cfg.Brightness }):Play()
 end
@@ -12812,20 +12985,26 @@ handlers.CashRain = function(pos, _, _, fancy)
 	end
 end
 
--- Brilho dourado no malote das costas enquanto Carrying > 0
-handlers.BagGlow = function(_, _, _, fancy, at)
-	if not fancy or typeof(at) ~= "Instance" then
+-- Brilho dourado no malote das costas enquanto Carrying > 0. Liga pelo efeito BagGlow e também pelo atributo
+-- Carrying de cada personagem (o efeito pode chegar antes do atributo, ou se perder, e quem entra depois não o
+-- recebe). Um brilho por personagem (glowing).
+local glowing: { [Instance]: boolean } = setmetatable({}, weak) :: any
+local function carrying(character: Instance): boolean
+	return (tonumber(character:GetAttribute("Carrying")) or 0) > 0
+end
+
+local function startGlow(character: Model)
+	if glowing[character] or lowGfx() then
 		return
 	end
-	local character = at
 	local cfg = F.BagGlow
-	if (tonumber(character:GetAttribute("Carrying")) or 0) <= 0 then
-		return
-	end
+	glowing[character] = true
 	task.spawn(function()
+		-- o malote é posto nas costas logo depois do atributo: espera um pouco por ele
 		local bag = character:FindFirstChild("MaloteBack") or character:WaitForChild("MaloteBack", cfg.WaitBag)
 		local body = bag and (if bag:IsA("Model") then bag.PrimaryPart or bag:FindFirstChildWhichIsA("BasePart", true) else bag)
-		if not (body and body:IsA("BasePart")) then
+		if not (body and body:IsA("BasePart")) or not carrying(character) then
+			glowing[character] = nil
 			return
 		end
 		local color = rgb(cfg.Color)
@@ -12842,6 +13021,7 @@ handlers.BagGlow = function(_, _, _, fancy, at)
 				return
 			end
 			done = true
+			glowing[character] = nil
 			if conn then
 				conn:Disconnect()
 			end
@@ -12849,13 +13029,49 @@ handlers.BagGlow = function(_, _, _, fancy, at)
 			sparkles:Destroy()
 		end
 		conn = character:GetAttributeChangedSignal("Carrying"):Connect(function()
-			if (tonumber(character:GetAttribute("Carrying")) or 0) <= 0 then
+			if not carrying(character) then
 				cleanup()
 			end
 		end)
 		body.Destroying:Connect(cleanup)
 		task.delay(cfg.MaxTime, cleanup)
 	end)
+end
+
+handlers.BagGlow = function(_, _, _, fancy, at)
+	if not fancy or typeof(at) ~= "Instance" or not at:IsA("Model") then
+		return
+	end
+	local character = at :: Model
+	task.spawn(function()
+		-- o efeito pode chegar antes do atributo Carrying: espera ele um pouco
+		local waited = 0
+		while not carrying(character) and waited < F.BagGlow.WaitBag do
+			waited += task.wait(0.1)
+		end
+		if carrying(character) then
+			startGlow(character)
+		end
+	end)
+end
+
+-- todo personagem: Carrying > 0 liga o brilho (quem entrou depois também vê)
+local function watchCarrying(character: Model)
+	character:GetAttributeChangedSignal("Carrying"):Connect(function()
+		if carrying(character) then
+			startGlow(character)
+		end
+	end)
+	if carrying(character) then
+		startGlow(character)
+	end
+end
+
+local function watchPlayer(other: Player)
+	if other.Character then
+		watchCarrying(other.Character)
+	end
+	other.CharacterAdded:Connect(watchCarrying)
 end
 
 ---------------------------------------------------------------------
@@ -12886,6 +13102,10 @@ function FX.Play(name: string, at: any, extra: any)
 end
 
 function FX.Start()
+	Players.PlayerAdded:Connect(watchPlayer)
+	for _, other in Players:GetPlayers() do
+		watchPlayer(other)
+	end
 	local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Effect") :: UnreliableRemoteEvent
 	remote.OnClientEvent:Connect(function(name: any, at: any, extra: any)
 		local ok, err = pcall(FX.Play, name, at, extra)
@@ -15146,6 +15366,9 @@ return TutorialUI
 	                pega numa área de pelo menos Config.UI.Touch.MinPx px na tela (touchArea)
 	  • iconButton() - botão com ícone grande em cima e texto embaixo (menus)
 	  • popIn() / pulse() / shake() - animações prontas (todas com TweenService)
+	Escala: o Roblox aplica UM UIScale por objeto. Aqui cada objeto tem um só, e o tamanho dele é a escala da tela
+	(autoScale, atributo Base) vezes as animações (mola do botão, popIn, pulse), cada uma num fator próprio: um
+	botão pode ter autoScale, mola e pulo juntos (JOGAR, Pular, ATACAR, comprar) sem um apagar o outro.
 	Exemplo:
 		local UI = require(script.Parent.UIKit)
 		UI.button({ Size = UDim2.fromOffset(200, 60), BackgroundColor3 = UI.Colors.Green, Parent = frame }, "PLAY", function() end)
@@ -15249,6 +15472,67 @@ UIKit.TOP_INSET = math.max(Config.UI.TopInset, GuiService:GetGuiInset().Y)
 local scales: { UIScale } = {}
 local scaleHooked = false
 
+-- Um UIScale por objeto: Scale = Base (escala da tela, 1 sem autoScale) x cada fator ("spring", "pop", "pulse").
+-- Cada fator é um NumberValue (filho do UIScale) que o TweenService anima; o UIScale recebe o produto.
+type Chain = { scale: UIScale, factors: { [string]: NumberValue }, tweens: { [string]: Tween } }
+local chains: { [UIScale]: Chain } = {}
+
+local function applyChain(chain: Chain)
+	local value = tonumber(chain.scale:GetAttribute("Base")) or 1
+	for _, f in chain.factors do
+		value *= f.Value
+	end
+	chain.scale.Scale = value
+end
+
+local function chainOf(obj: Instance): Chain
+	local s = obj:FindFirstChildOfClass("UIScale")
+	if not s then
+		s = Instance.new("UIScale")
+		s.Name = "Scale"
+		s.Parent = obj
+	end
+	local scale = s :: UIScale
+	local chain = chains[scale]
+	if not chain then
+		local made: Chain = { scale = scale, factors = {}, tweens = {} }
+		chains[scale] = made
+		scale.Destroying:Connect(function()
+			chains[scale] = nil
+		end)
+		chain = made
+	end
+	return chain :: Chain
+end
+
+-- anima o fator `key` de `from` (se houver) até `to`
+local function animateFactor(chain: Chain, key: string, to: number, info: TweenInfo, from: number?)
+	local f = chain.factors[key]
+	if not f then
+		local value = Instance.new("NumberValue")
+		value.Name = "Factor_" .. key
+		value.Value = 1
+		value.Parent = chain.scale
+		value.Changed:Connect(function()
+			applyChain(chain)
+		end)
+		chain.factors[key] = value
+		f = value
+	end
+	local factor = f :: NumberValue
+	local old = chain.tweens[key]
+	if old then
+		old:Cancel()
+	end
+	if from then
+		factor.Value = from
+	end
+	local tween = TweenService:Create(factor, info, { Value = to })
+	chain.tweens[key] = tween
+	tween:Play()
+	applyChain(chain)
+end
+
 -- escala automática de agora (a mesma conta do autoScale) e o tamanho da tela
 function UIKit.viewport(): Vector2
 	local camera = workspace.CurrentCamera
@@ -15265,16 +15549,21 @@ end
 local function updateScales()
 	local value = UIKit.currentScale()
 	for _, scale in scales do
-		local final = value * (tonumber(scale:GetAttribute("Mul")) or 1)
-		scale.Scale = final
-		scale:SetAttribute("Base", final) -- UIKit.popIn anima a partir deste tamanho
+		-- Base = a escala da tela deste objeto (as animações multiplicam por cima)
+		scale:SetAttribute("Base", value * (tonumber(scale:GetAttribute("Mul")) or 1))
+		applyChain(chainOf(scale.Parent :: Instance))
 	end
 end
 
--- Põe um UIScale que acompanha o tamanho da tela. Use UM por coluna/painel (os itens de dentro não têm o seu).
+-- O UIScale do objeto passa a acompanhar o tamanho da tela. Use UM por coluna/painel (os itens de dentro não têm o
+-- seu). Reaproveita o UIScale que o objeto já tiver (mola do botão, popIn): o Roblox só aplica um por objeto.
 function UIKit.autoScale(guiObject: GuiObject, multiplier: number?): UIScale
-	local scale = create("UIScale", { Name = "AutoScale", Parent = guiObject })
+	local scale = chainOf(guiObject).scale
 	scale:SetAttribute("Mul", multiplier or 1)
+	if table.find(scales, scale) then
+		updateScales()
+		return scale
+	end
 	table.insert(scales, scale)
 	scale.Destroying:Connect(function()
 		local i = table.find(scales, scale)
@@ -15321,40 +15610,36 @@ local PRESS = TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Ou
 local RELEASE = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
 -- input: de quem vêm os toques (padrão: o próprio botão; a área de toque do celular também anima o botão)
+-- A mola é o fator "spring" do UIScale do botão (por cima da escala da tela, se o botão tiver autoScale).
 function UIKit.springy(target: GuiButton, input: GuiButton?)
-	local scale = target:FindFirstChild("SpringScale") :: UIScale?
-	if not scale then
-		scale = create("UIScale", { Name = "SpringScale", Parent = target })
-	end
-	local s = scale :: UIScale
+	local chain = chainOf(target)
 	local source = input or target
 	local hovering = false
 	source.MouseEnter:Connect(function()
 		hovering = true
-		TweenService:Create(s, HOVER, { Scale = 1.07 }):Play()
+		animateFactor(chain, "spring", 1.07, HOVER)
 	end)
 	source.MouseLeave:Connect(function()
 		hovering = false
-		TweenService:Create(s, HOVER, { Scale = 1 }):Play()
+		animateFactor(chain, "spring", 1, HOVER)
 	end)
 	source.MouseButton1Down:Connect(function()
-		TweenService:Create(s, PRESS, { Scale = 0.92 }):Play()
+		animateFactor(chain, "spring", 0.92, PRESS)
 	end)
 	source.MouseButton1Up:Connect(function()
-		TweenService:Create(s, RELEASE, { Scale = if hovering then 1.07 else 1 }):Play()
+		animateFactor(chain, "spring", if hovering then 1.07 else 1, RELEASE)
 	end)
 	source.Activated:Connect(function()
 		-- no celular o "mouse" não sai do botão depois do toque: volta ao tamanho normal
 		if UserInputService:GetLastInputType() == Enum.UserInputType.Touch then
 			hovering = false
 		end
-		s.Scale = 0.94
-		TweenService:Create(s, RELEASE, { Scale = if hovering then 1.07 else 1 }):Play()
+		animateFactor(chain, "spring", if hovering then 1.07 else 1, RELEASE, 0.94)
 	end)
 end
 
 -- escala de agora e "em repouso" (sem a mola/pulo) que vale para obj: o UIScale de obj e de cada pai
--- (o Roblox usa um UIScale por objeto; o AutoScale guarda o valor de repouso no atributo Base)
+-- (o Roblox usa um UIScale por objeto; a escala da tela fica no atributo Base, sem as animações)
 local function scaleChain(obj: Instance): (number, number)
 	local now, rest = 1, 1
 	local node: Instance? = obj
@@ -15532,29 +15817,14 @@ function UIKit.confirm(parent: Instance, title: string, body: string, yesText: s
 	return shade
 end
 
--- Janela aparece "pulando" (use ao abrir menus)
--- (reaproveita o UIScale que já existe: o Roblox só usa UM UIScale por objeto)
+-- Janela aparece "pulando" (use ao abrir menus): fator "pop" de 0,75 até 1, por cima da escala da tela
 function UIKit.popIn(frame: GuiObject)
-	local scale = frame:FindFirstChildOfClass("UIScale")
-	if not scale then
-		scale = create("UIScale", { Name = "PopScale", Parent = frame })
-	end
-	local s = scale :: UIScale
-	local base = s:GetAttribute("Base")
-	local target = if typeof(base) == "number" then base else 1
-	s.Scale = target * 0.75
-	TweenService:Create(s, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = target }):Play()
+	animateFactor(chainOf(frame), "pop", 1, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), 0.75)
 end
 
--- Pulinho rápido (ex.: dinheiro aumentou)
+-- Pulinho rápido (ex.: dinheiro aumentou): fator "pulse", junto com a mola e a escala da tela
 function UIKit.pulse(object: GuiObject, amount: number?)
-	local scale = object:FindFirstChild("PulseScale") :: UIScale?
-	if not scale then
-		scale = create("UIScale", { Name = "PulseScale", Parent = object })
-	end
-	local s = scale :: UIScale
-	s.Scale = 1 + (amount or 0.12)
-	TweenService:Create(s, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	animateFactor(chainOf(object), "pulse", 1, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), 1 + (amount or 0.12))
 end
 
 -- Tremidinha (ex.: erro, sem dinheiro): vai e volta 3 vezes
@@ -15747,7 +16017,16 @@ local function buildZone(arch: Model)
 	UI.label({
 		Size = UDim2.new(1, -20, 0, 26),
 		Position = UDim2.fromOffset(10, 44),
-		Text = Locale.T("SIGN_DANGER") .. " " .. string.rep("*", stars) .. string.rep("-", Config.Stars.Max - stars),
+		-- estrelas cheias e apagadas como no Ferro-Velho (★ dourada / ★ cinza)
+		Text = string.format(
+			'%s <font color="#%s">%s</font><font color="#%s">%s</font>',
+			Locale.T("SIGN_DANGER"),
+			C.Gold:ToHex(),
+			string.rep("★", stars),
+			C.Gray:ToHex(),
+			string.rep("★", Config.Stars.Max - stars)
+		),
+		RichText = true,
 		TextColor3 = C.Orange,
 		StrokeThickness = 1.5,
 		Parent = card,
