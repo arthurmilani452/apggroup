@@ -142,7 +142,11 @@ end
 
 local function buildZone(arch: Model)
 	local zone = arch:GetAttribute("Zone")
-	local point = arch:WaitForChild("SignPoint", 15) or arch:FindFirstChild("SignPoint", true)
+	local point = arch:FindFirstChild("SignPoint", true)
+	if not point then
+		local signPart = arch:WaitForChild("Sign", 15) -- o SignPoint é filho da peça Sign
+		point = signPart and signPart:WaitForChild("SignPoint", 15)
+	end
 	if type(zone) ~= "number" or not (point and point:IsA("Attachment")) or not point.Parent then
 		return
 	end

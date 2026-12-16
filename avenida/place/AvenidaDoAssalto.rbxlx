@@ -1611,7 +1611,7 @@ return {
 		DOOR_OPENED = "A porta abriu! Pegue o malote no cofre!",
 		DOOR_BROKEN = "Abriram a sua porta! Defenda o cofre!",
 		DOOR_LOCKED = "A porta está trancada: use decodificadores",
-		INVADING = "{name} está invadindo a sua base!",
+		INVADING = "{name} está invadindo sua casa!",
 		GATE_ALARM = "{name} está quebrando o seu portão!",
 		VAULT_ROBBED = "{name} roubou ${amount} do seu cofre!",
 		VAULT_EMPTY = "O cofre está quase vazio",
@@ -1798,7 +1798,7 @@ return {
 		DOOR_OPENED = "The door is open! Grab the loot from the vault!",
 		DOOR_BROKEN = "Your door was broken open! Defend the vault!",
 		DOOR_LOCKED = "The door is locked: use decoders",
-		INVADING = "{name} is raiding your base!",
+		INVADING = "{name} is breaking into your house!",
 		GATE_ALARM = "{name} is breaking your gate!",
 		VAULT_ROBBED = "{name} stole ${amount} from your vault!",
 		VAULT_EMPTY = "The vault is almost empty",
@@ -11428,7 +11428,11 @@ end
 
 local function buildZone(arch: Model)
 	local zone = arch:GetAttribute("Zone")
-	local point = arch:WaitForChild("SignPoint", 15) or arch:FindFirstChild("SignPoint", true)
+	local point = arch:FindFirstChild("SignPoint", true)
+	if not point then
+		local signPart = arch:WaitForChild("Sign", 15) -- o SignPoint é filho da peça Sign
+		point = signPart and signPart:WaitForChild("SignPoint", 15)
+	end
 	if type(zone) ~= "number" or not (point and point:IsA("Attachment")) or not point.Parent then
 		return
 	end
