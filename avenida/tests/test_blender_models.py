@@ -810,13 +810,18 @@ def _islands(bm):
 
 
 def _volume(faces):
-    """Volume com sinal das faces (fechadas): positivo com as faces para fora."""
+    """Volume com sinal das faces (fechadas): positivo com as faces para fora. Conta em volta do primeiro vértice e em
+    float do Python: o cross do mathutils é de 32 bits e, longe da origem, erra mais que o volume de uma forma
+    pequena."""
+    faces = list(faces)
+    ox, oy, oz = faces[0].verts[0].co
     vol = 0.0
     for f in faces:
-        vs = [v.co for v in f.verts]
-        for k in range(1, len(vs) - 1):
-            vol += vs[0].dot(vs[k].cross(vs[k + 1])) / 6
-    return vol
+        ps = [(v.co.x - ox, v.co.y - oy, v.co.z - oz) for v in f.verts]
+        ax, ay, az = ps[0]
+        for (bx, by, bz), (cx, cy, cz) in zip(ps[1:], ps[2:]):
+            vol += ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)
+    return vol / 6
 
 
 def _bad_shells(models):
@@ -890,6 +895,9 @@ def test_sphere_and_blob_face_out():
         (lp.shape_blob, dict(radius=0.36, subdivisions=1, scale=(1.0, 0.75, 1.0),
                              where=lp.place((3, 1, -2), (0, 40, 0)))),
         (lp.shape_blob, dict(radius=2.0, subdivisions=2, lumps=0.15, seed=7, where=lp.place((0, 1, 0)), floor=0.0)),
+        # bolotas pequenas longe da origem (o shape_blob já põe no lugar antes de virar as faces)
+        (lp.shape_blob, dict(radius=0.1, subdivisions=1, where=lp.place((-39, 57, 52)))),
+        (lp.shape_blob, dict(radius=0.05, subdivisions=2, where=lp.place((59, 38, -30)))),
     ]
     bad = []
     for builder, kw in cases:
@@ -902,6 +910,27 @@ def test_sphere_and_blob_face_out():
             bad.append((builder.__name__, kw, round(built, 4), round(after, 4)))
         bm.free()
     assert bad == [], bad
+
+
+def test_signed_volume_far_from_origin():
+    """O volume com sinal do lowpoly (que decide se a bola vira) acerta numa forma pequena longe da origem: um cubo de
+    0,1 a 50 studs tem volume 0,001, e o mesmo cubo do avesso, -0,001."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import bmesh
+    import lowpoly as lp
+    from mathutils import Matrix
+
+    bm = bmesh.new()
+    lp.shape_box(bm, (0.1, 0.1, 0.1))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.transform(bm, matrix=Matrix.Translation((50, -55, 60)), verts=bm.verts)
+    assert abs(_volume(bm.faces) - 0.001) < 1e-6  # o cubo saiu para fora (a régua do teste)
+    outward = lp.signed_volume(bm)
+    bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    inward = lp.signed_volume(bm)
+    bm.free()
+    assert abs(outward - 0.001) < 1e-6 and abs(inward + 0.001) < 1e-6, (outward, inward)
 
 
 def test_boat_hulls_fit_their_hitboxes():

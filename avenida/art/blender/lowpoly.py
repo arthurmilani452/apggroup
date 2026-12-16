@@ -112,13 +112,19 @@ def shape_cylinder(bm, length, radius, radius2=None, segments=12, axis="Y", beve
 
 
 def signed_volume(bm):
-    """Volume com sinal de uma malha fechada: positivo com as faces para fora."""
+    """Volume com sinal de uma malha fechada: positivo com as faces para fora. Conta em volta do primeiro vértice e em
+    float do Python: o cross do mathutils é de 32 bits e, longe da origem (uma bolota pequena posta a 50 studs), erra
+    mais que o volume todo."""
+    if not bm.faces:
+        return 0.0
+    ox, oy, oz = next(iter(bm.faces)).verts[0].co
     vol = 0.0
     for f in bm.faces:
-        vs = [v.co for v in f.verts]
-        for k in range(1, len(vs) - 1):
-            vol += vs[0].dot(vs[k].cross(vs[k + 1])) / 6
-    return vol
+        ps = [(v.co.x - ox, v.co.y - oy, v.co.z - oz) for v in f.verts]
+        ax, ay, az = ps[0]
+        for (bx, by, bz), (cx, cy, cz) in zip(ps[1:], ps[2:]):
+            vol += ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)
+    return vol / 6
 
 
 def _face_out(bm):
