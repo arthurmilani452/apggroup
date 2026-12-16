@@ -837,6 +837,37 @@ def test_boat_shells_closed_and_facing_out():
     assert bad == [], bad[:10]
 
 
+def test_every_model_shell_faces_out():
+    """Em TODO modelo do build_all.SCRIPTS cada peça fechada (ilha de malha fechada) tem volume com sinal positivo (as
+    faces para fora): o Roblox só desenha a frente da face, então uma bolinha virada do avesso aparece oca ou some."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import importlib
+
+    import build_all
+
+    bad = []
+    for script in build_all.SCRIPTS:
+        built = importlib.import_module(script).build()
+        for m in built if isinstance(built, list) else [built]:
+            for g in m.groups.values():
+                bm = g["bm"]
+                bm.faces.ensure_lookup_table()
+                bm.faces.index_update()
+                for island in _islands(bm):
+                    edges = {e for f in island for e in f.edges}
+                    if any(len(e.link_faces) != 2 for e in edges):
+                        continue  # ilha aberta (lâmina, tampa): sem volume
+                    vol = 0.0
+                    for f in island:
+                        vs = [v.co for v in f.verts]
+                        for k in range(1, len(vs) - 1):
+                            vol += vs[0].dot(vs[k].cross(vs[k + 1])) / 6
+                    if vol <= 0:
+                        bad.append((m.name, g["label"], round(vol, 4)))
+    assert bad == [], f"{len(bad)} peças viradas do avesso: {bad}"
+
+
 def test_boat_hulls_fit_their_hitboxes():
     """O casco desenhado (Casco; o corpo da boia de pato: Corpo) até a altura do convés fica dentro da caixa do casco
     (boats.hull_box, a Hitbox) com 0,3 de folga e chega nas faces dela (a Hitbox não fica maior que o barco que se vê); o

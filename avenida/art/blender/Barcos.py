@@ -23,7 +23,6 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "builder"))
 
 import lowpoly as lp  # noqa: E402  (o bpy antes do bmesh)
-import bmesh  # noqa: E402,I001
 from mathutils import Vector  # noqa: E402
 
 import boats  # noqa: E402
@@ -135,34 +134,13 @@ def hull(m, name, secs, casco, faixa=None, borda=WHITE, deck=WOOD, rail=0.12, ra
 # bolas e bolotas com as faces para fora
 # ---------------------------------------------------------------------------
 
-def signed_volume(bm):
-    """Volume com sinal de uma malha fechada: positivo com as faces para fora."""
-    vol = 0.0
-    for f in bm.faces:
-        vs = [v.co for v in f.verts]
-        for k in range(1, len(vs) - 1):
-            vol += vs[0].dot(vs[k].cross(vs[k + 1])) / 6
-    return vol
-
-
-def outward(builder):
-    """A forma de `builder` com as faces para fora: o shape_sphere e o shape_blob do lowpoly trocam y e z (um espelho, que
-    vira as faces) e o recalc_face_normals do Model.add nem sempre desvira (uma bola achatada, por exemplo). O Roblox não
-    desenha o verso: uma bola virada aparece oca."""
-    def build(bm, **kw):
-        builder(bm, **kw)
-        if signed_volume(bm) < 0:
-            bmesh.ops.reverse_faces(bm, faces=bm.faces)
-    return build
-
-
 def sphere(m, label, color, radius, pos=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), segments=12, rings=8, material=""):
-    m.add(label, color, outward(lp.shape_sphere), lp.place(pos, rot), material, radius=radius, segments=segments, rings=rings,
+    m.add(label, color, lp.shape_sphere, lp.place(pos, rot), material, radius=radius, segments=segments, rings=rings,
           scale=scale)
 
 
 def blob(m, label, color, radius, pos=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), subdivisions=2, lumps=0.0, seed=0, material=""):
-    m.add(label, color, outward(lp.shape_blob), None, material, radius=radius, subdivisions=subdivisions, scale=scale,
+    m.add(label, color, lp.shape_blob, None, material, radius=radius, subdivisions=subdivisions, scale=scale,
           lumps=lumps, seed=seed, where=lp.place(pos, rot))
 
 

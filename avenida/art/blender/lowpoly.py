@@ -75,6 +75,43 @@ def _srgb_to_linear(c):
 # formas (cada uma enche um bmesh temporário na origem)
 # ---------------------------------------------------------------------------
 
+def _islands(bm):
+    """Ilhas de faces ligadas por arestas de uma malha (cada forma de um grupo de cor)."""
+    bm.faces.ensure_lookup_table()
+    seen, out = set(), []
+    for f0 in bm.faces:
+        if f0.index in seen:
+            continue
+        stack, island = [f0], []
+        seen.add(f0.index)
+        while stack:
+            f = stack.pop()
+            island.append(f)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g.index not in seen:
+                        seen.add(g.index)
+                        stack.append(g)
+        out.append(island)
+    return out
+
+
+def face_out(bm):
+    """Vira para fora toda ilha FECHADA de bm com volume de sinal negativo. O Roblox desenha só a frente da face: uma
+    bolinha do avesso aparece oca. O recalc_face_normals do Blender não acerta sempre (formas achatadas, espelhos)."""
+    bm.faces.index_update()
+    for island in _islands(bm):
+        if any(len(e.link_faces) != 2 for f in island for e in f.edges):
+            continue  # aberta (lâmina, tampa): sem dentro nem fora
+        vol = 0.0
+        for f in island:
+            vs = [v.co for v in f.verts]
+            for k in range(1, len(vs) - 1):
+                vol += vs[0].dot(vs[k].cross(vs[k + 1])) / 6
+        if vol < 0:
+            bmesh.ops.reverse_faces(bm, faces=island)
+
+
 def _axis_matrix(axis):
     """Formas nascem no eixo Y; isto deita no eixo pedido."""
     if axis == "Y":
@@ -115,6 +152,7 @@ def shape_sphere(bm, radius, segments=12, rings=8, scale=(1, 1, 1)):
     bmesh.ops.create_uvsphere(bm, u_segments=segments, v_segments=rings, radius=radius)
     for v in bm.verts:
         v.co = Vector((v.co.x * scale[0], v.co.z * scale[1], v.co.y * scale[2]))  # polos no eixo Y
+    face_out(bm)
 
 
 def shape_lathe(bm, profile, segments=12):
@@ -317,6 +355,7 @@ def shape_blob(bm, radius, subdivisions=2, scale=(1, 1, 1), lumps=0.0, seed=0, w
     if floor is not None:
         for v in bm.verts:
             v.co.y = max(v.co.y, floor)
+    face_out(bm)
 
 
 def shape_text(bm, text, size, depth):
@@ -360,6 +399,7 @@ class Model:
         bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
         if matrix is not None:
             bmesh.ops.transform(tmp, matrix=matrix, verts=tmp.verts)
+        face_out(tmp)
         key = (hexcolor(color), material)
         group = self.groups.get(key)
         if group is None:
