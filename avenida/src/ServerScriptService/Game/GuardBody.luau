@@ -9,8 +9,8 @@
 	  (Config.Animations.Guard) pelo Animator com o GuardPose.
 	- A HipHeight é a que o Roblox calculou para o boneco (o pé fica no chão); o Guards não troca.
 	- Reserva: se o Roblox der erro ou demorar mais de Config.GuardLook.BuildTimeout, monta o corpo de blocos antigo
-	  (peças soldadas, sem animação). Depois de uma demora, os próximos vão direto para os blocos, para não travar
-	  o servidor de novo.
+	  (peças soldadas, sem animação). Depois de uma demora, os próximos vão direto para os blocos por
+	  Config.GuardLook.SlowRetryAfter (sem esperar o prazo de novo) e depois o R15 é tentado outra vez.
 	- ReplicatedStorage > Models3D > <Kind> (com HumanoidRootPart) troca o corpo inteiro, como antes.
 	Contrato com Combat, Highlights e FX: "Head" e "HumanoidRootPart" são filhos diretos do modelo.
 ]]
@@ -27,7 +27,7 @@ export type Anim = { tracks: { [string]: AnimationTrack }, pose: string?, rate: 
 local POSES = { "Idle", "Walk", "Run" }
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90)) -- cilindro do Roblox tem o eixo em X: assim fica em pé
 
-local slowRig = false -- o Roblox já demorou uma vez para montar o R15: os próximos vão direto para os blocos
+local slowUntil = 0 -- o Roblox demorou para montar o R15: até este os.clock() os próximos vão direto para os blocos
 
 local function rgb(c: { number }): Color3
 	return Color3.fromRGB(c[1], c[2], c[3])
@@ -49,7 +49,7 @@ end
 
 -- CreateHumanoidModelFromDescription com prazo: nil se der erro ou passar de BuildTimeout
 local function createRig(desc: HumanoidDescription): Model?
-	if slowRig then
+	if os.clock() < slowUntil then
 		return nil
 	end
 	local done, gaveUp = false, false
@@ -73,8 +73,14 @@ local function createRig(desc: HumanoidDescription): Model?
 	end
 	if not done then
 		gaveUp = true
-		slowRig = true
-		warn("[GuardBody] o Roblox demorou mais de " .. Config.GuardLook.BuildTimeout .. " s para montar o R15: usando o corpo de blocos")
+		slowUntil = os.clock() + Config.GuardLook.SlowRetryAfter
+		warn(
+			"[GuardBody] o Roblox demorou mais de "
+				.. Config.GuardLook.BuildTimeout
+				.. " s para montar o R15: corpo de blocos (tenta o R15 de novo em "
+				.. Config.GuardLook.SlowRetryAfter
+				.. " s)"
+		)
 	end
 	return result
 end

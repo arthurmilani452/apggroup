@@ -15,8 +15,11 @@ de raycast e de toque, soldado ao membro, acima do chão e do lado certo (distin
 costas...); cada animação de Config.Animations.Guard carrega no
 Animator (LoadAnimation sem erro e a duração chega, então o asset existe e é animação) e o SetPose liga e desliga as
 faixas; no máximo 40 peças por segurança. Também a reserva: o corpo de blocos (pé no chão) e duas cópias do GuardBody
-com a chamada ao Roblox trocada, uma que demora mais que o prazo (sai de blocos; o próximo vai direto para os blocos; o
-R15 que chega tarde é destruído) e uma que dá erro (sai de blocos). A sessão roda a versão PUBLICADA do lugar mas não roda os scripts
+com a chamada ao Roblox trocada, uma que demora mais que o prazo na primeira vez (sai de blocos; no descanso
+SlowRetryAfter o próximo vai direto para os blocos; o R15 que chega tarde é destruído; passado o descanso volta a sair
+R15) e uma que dá erro (sai de blocos). Por fim o Guards.Init de verdade (Registry vazio) nas lojas do lugar publicado,
+com uma cópia do GuardBody em que o Roblox cede 0,3 s por corpo: o Init volta sem ceder e os 10 seguranças nascem
+juntos depois, com atributos e animação tocando pelo laço da IA. A sessão roda a versão PUBLICADA do lugar mas não roda os scripts
 dele; a física e a animação não andam (só o carregamento e o estado das faixas são conferidos).
 """
 import json
@@ -43,7 +46,7 @@ MAX_REACH = 2.6  # peça de uniforme no máximo a tanto do centro do membro em q
 def config_blocks():
     text = open(os.path.join(SHARED, "Config.luau"), encoding="utf-8").read()
     out = ["local Config = {}"]
-    for name in ("GuardLook", "Guards", "Animations"):
+    for name in ("GuardLook", "Guards", "GuardAI", "Cameras", "Lasers", "Animations"):
         m = re.search(rf"^Config\.{name} = \{{\n.*?^\}}\n", text, re.M | re.S)
         if not m:
             raise SystemExit(f"Config.{name} não achado (precisa ser um bloco de várias linhas)")
@@ -52,11 +55,16 @@ def config_blocks():
 
 
 CALL = "pcall(Players.CreateHumanoidModelFromDescription, Players, desc, Enum.HumanoidRigType.R15)"
-# cópias do GuardBody para a reserva: o Roblox demorando (cede 0,6 s antes de montar; guarda o modelo que chegou
-# tarde em LATE) e o Roblox dando erro
-SLOW_CALL = ("pcall(function() task.wait(0.6) local m = Players:CreateHumanoidModelFromDescription(desc, "
-             "Enum.HumanoidRigType.R15) table.insert(LATE, m) return m end)")
+# cópias do GuardBody para a reserva: o Roblox demorando só na primeira chamada (cede 0,6 s antes de montar; guarda o
+# modelo que chegou tarde em LATE; as próximas são rápidas, para ver o R15 voltar depois do descanso) e o Roblox
+# dando erro
+SLOW_CALL = ("pcall(function() SLOW_CALLS += 1 local n = SLOW_CALLS if n == 1 then task.wait(0.6) end "
+             "local m = Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15) "
+             "if n == 1 then table.insert(LATE, m) end return m end)")
 ERROR_CALL = 'pcall(error, "erro de teste do guards_check")'
+# cópia em que o Roblox sempre cede 0,3 s (dentro do prazo): o Guards.Init tem de voltar sem esperar por ela
+LAGGY_CALL = ("pcall(function() task.wait(0.3) "
+              "return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15) end)")
 
 
 def inline_body(var="GuardBody", call=None):
@@ -70,9 +78,28 @@ def inline_body(var="GuardBody", call=None):
     return f"local {var} = (function()\n" + src + "\nend)()"
 
 
+def inline_pose():
+    src = open(os.path.join(SHARED, "GuardPose.luau"), encoding="utf-8").read()
+    return "local GuardPose = (function()\n" + src.replace("export type", "type") + "\nend)()"
+
+
+def inline_guards(body="GuardBody"):
+    """O Guards.luau de verdade, com o Registry vazio (sem lojas com alarme, sem remotes): para ver o Init."""
+    src = open(os.path.join(GAME, "Guards.luau"), encoding="utf-8").read()
+    for old, new in (("require(ReplicatedStorage.Shared.Config)", "Config"),
+                     ("require(ReplicatedStorage.Shared.GuardPose)", "GuardPose"),
+                     ("require(script.Parent.GuardBody)", body),
+                     ("require(script.Parent.Registry)", "{}"),
+                     ("GuardBody.Anim?", "any")):
+        if old not in src:
+            raise SystemExit(f"Guards.luau não tem mais {old!r}: atualize o guards_check.py")
+        src = src.replace(old, new)
+    return "local GuardsModule = (function()\n" + src + "\nend)()"
+
+
 def build_script():
     kinds = ", ".join(f'"{k}"' for k in KINDS)
-    return "\n".join([config_blocks(), "local LATE = {}", inline_body(), inline_body("SlowBody", SLOW_CALL),
+    return "\n".join([config_blocks(), "local LATE = {}\nlocal SLOW_CALLS = 0", inline_pose(), inline_body(), inline_body("LaggyBody", LAGGY_CALL), inline_guards("LaggyBody"), inline_body("SlowBody", SLOW_CALL),
                       inline_body("BrokenBody", ERROR_CALL), f"""
 local HttpService = game:GetService("HttpService")
 local KINDS = {{ {kinds} }}
@@ -262,6 +289,61 @@ for _, model in models do
 	model:Destroy()
 end
 
+-- Guards.Init de verdade nas lojas do lugar publicado, com o Roblox cedendo 0,3 s por corpo (LaggyBody): o Init volta
+-- na hora (não cede), os corpos nascem depois e juntos (cada um na sua thread, não um atrás do outro)
+local posts = 0
+local shopsFolder = workspace:FindFirstChild("Shops")
+if shopsFolder then
+	for _, shop in shopsFolder:GetChildren() do
+		local folder = shop:FindFirstChild("GuardPosts")
+		for _, post in if folder then folder:GetChildren() else {{}} do
+			if post:IsA("BasePart") and type(post:GetAttribute("Kind")) == "string" then
+				posts += 1
+			end
+		end
+	end
+end
+local co = coroutine.create(GuardsModule.Init)
+local okInit, errInit = coroutine.resume(co)
+out.init = {{ ok = okInit, err = if okInit then false else tostring(errInit), returned = coroutine.status(co) == "dead", posts = posts }}
+local guardsFolder = workspace:FindFirstChild("Guards")
+local countNow = 0
+if guardsFolder then
+	for _, m in guardsFolder:GetChildren() do
+		if m:GetAttribute("IsGuard") == true then countNow += 1 end
+	end
+end
+local function countGuards()
+	local n = 0
+	for _, m in if guardsFolder then guardsFolder:GetChildren() else {{}} do
+		if m:GetAttribute("IsGuard") == true then n += 1 end
+	end
+	return n
+end
+local tInit = os.clock()
+while countGuards() < posts and os.clock() - tInit < 6 do
+	task.wait(0.05)
+end
+out.init.allAfter = os.clock() - tInit
+task.wait(0.6) -- alguns passos do laço da IA
+local spawned, r15, animated, attrs = 0, 0, 0, 0
+if guardsFolder then
+	for _, m in guardsFolder:GetChildren() do
+		if m:GetAttribute("IsGuard") == true then
+			spawned += 1
+			if m:FindFirstChild("UpperTorso") then r15 += 1 end
+			local animator = m:FindFirstChildOfClass("Humanoid") and m:FindFirstChildOfClass("Humanoid"):FindFirstChildOfClass("Animator")
+			if animator and #animator:GetPlayingAnimationTracks() > 0 then animated += 1 end
+			if type(m:GetAttribute("Health")) == "number" and m:GetAttribute("Knocked") == false and type(m:GetAttribute("ShopId")) == "string" then
+				attrs += 1
+			end
+		end
+	end
+end
+out.init.spawned, out.init.r15, out.init.animated, out.init.attrs = spawned, r15, animated, attrs
+out.init.folder = guardsFolder ~= nil
+out.init.countNow = countNow
+
 -- reserva: o corpo de blocos antigo (sem juntas, sem animação), pé no chão
 local okBlocks, blocks = pcall(GuardBody.BuildBlocks, "Check_Blocks", "Posto", 1)
 if okBlocks then
@@ -278,7 +360,8 @@ else
 	out.blocks = {{ error = tostring(blocks) }}
 end
 
--- reserva quando o Roblox demora (cópia que cede 0,6 s, prazo 0,3 s) ou dá erro (cópia que falha)
+-- reserva quando o Roblox demora (cópia que cede 0,6 s na 1ª chamada, prazo 0,3 s, descanso 1 s) ou dá erro (cópia que
+-- falha)
 local function attempt(body, label)
 	local t0 = os.clock()
 	local ok, model = pcall(body.Build, "Check_" .. label, "Posto", 1)
@@ -293,14 +376,20 @@ local function attempt(body, label)
 	return r
 end
 Config.GuardLook.BuildTimeout = 0.3
+Config.GuardLook.SlowRetryAfter = 1
 out.slow = attempt(SlowBody, "Slow")
-out.slowAgain = attempt(SlowBody, "SlowAgain") -- depois de uma demora vai direto para os blocos
+out.slowAgain = attempt(SlowBody, "SlowAgain") -- no descanso vai direto para os blocos (nem chama o Roblox)
 task.wait(0.8) -- o modelo que chegou tarde
 out.lateCount = #LATE
 out.lateDestroyed = #LATE > 0 and not pcall(function()
 	LATE[1].Parent = workspace -- um modelo destruído não aceita Parent
 end)
+out.callsDuringCooldown = SLOW_CALLS
+task.wait(0.5) -- passou o descanso (1 s depois da demora): tenta o R15 de novo
+out.retry = attempt(SlowBody, "Retry")
+out.callsAfter = SLOW_CALLS
 Config.GuardLook.BuildTimeout = 5
+Config.GuardLook.SlowRetryAfter = 60
 out.broken = attempt(BrokenBody, "Broken")
 out.brokenAgain = attempt(BrokenBody, "BrokenAgain")
 floor:Destroy()
@@ -357,14 +446,31 @@ def check(result):
     else:
         row(blocks["humanoid"] and blocks["root"] and blocks["head"] and abs(blocks["feet"]) <= FEET_TOL and blocks["parts"] <= MAX_PARTS,
             f"corpo de blocos (reserva): pé a {blocks['feet']:+.3f} do chão, HipHeight {blocks['hip']:.2f}, {blocks['parts']} peças")
+    init = result["init"]
+    row(init["ok"] and init["returned"], f"Guards.Init volta na hora, sem ceder ({init['err'] or 'sem erro'})")
+    if init["posts"] == 0:
+        lines.append("info  o lugar publicado não tem Shops/GuardPosts: os corpos do Init não foram conferidos")
+    else:
+        row(init["countNow"] == 0, f"Guards.Init: nenhum corpo pronto quando o Init volta ({init['countNow']}): nascem depois")
+        row(init["spawned"] == init["posts"] and init["r15"] == init["posts"] and init["attrs"] == init["posts"]
+            and init["allAfter"] < 1.5,
+            f"Guards.Init: {init['spawned']} de {init['posts']} seguranças nasceram, todos em {init['allAfter']:.2f} s "
+            f"(juntos: um atrás do outro levaria {0.3 * init['posts']:.1f} s; R15 {init['r15']}, atributos {init['attrs']})")
+        row(init["animated"] == init["posts"], f"Guards.Init: o laço da IA já toca animação em {init['animated']} de {init['posts']}")
+
     def blocks_ok(r):
         return "error" not in r and not r["upperTorso"] and r["root"]
 
     slow, again = result["slow"], result["slowAgain"]
     row(blocks_ok(slow) and 250 <= slow["ms"] <= 1500,
         f"Roblox demorando (cede 0,6 s, prazo 0,3 s): saiu de blocos em {slow['ms']:.0f} ms" + (f" ({slow.get('error')})" if "error" in slow else ""))
-    row(blocks_ok(again) and again["ms"] < 50, f"depois da demora, o próximo vai direto para os blocos ({again['ms']:.0f} ms)")
+    row(blocks_ok(again) and again["ms"] < 50 and result["callsDuringCooldown"] == 1,
+        f"no descanso depois da demora, o próximo vai direto para os blocos ({again['ms']:.0f} ms, "
+        f"{result['callsDuringCooldown']} chamada ao Roblox)")
     row(result["lateCount"] == 1 and result["lateDestroyed"], f"o R15 que chegou tarde foi destruído ({result['lateCount']} chegou)")
+    retry = result["retry"]
+    row("error" not in retry and retry["upperTorso"] and result["callsAfter"] == 2,
+        f"passado o descanso, tenta o R15 de novo e volta a sair R15 ({retry.get('ms', 0):.0f} ms)")
     broken, broken2 = result["broken"], result["brokenAgain"]
     row(blocks_ok(broken) and blocks_ok(broken2), "Roblox dando erro: saiu de blocos (e o próximo tenta de novo, também blocos)")
     return lines, bad

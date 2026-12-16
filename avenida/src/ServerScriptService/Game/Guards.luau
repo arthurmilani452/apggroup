@@ -282,7 +282,12 @@ local function computePathAsync(guard: Guard, goal: Vector3)
 	task.spawn(function()
 		local waypoints: { PathWaypoint }? = nil
 		local ok = pcall(function()
-			local path = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 5, AgentCanJump = true, WaypointSpacing = 8 })
+			local path = PathfindingService:CreatePath({
+				AgentRadius = Config.GuardAI.AgentRadius,
+				AgentHeight = Config.GuardAI.AgentHeight,
+				AgentCanJump = true,
+				WaypointSpacing = 8,
+			})
 			path:ComputeAsync(guard.root.Position, goal)
 			if path.Status == Enum.PathStatus.Success then
 				waypoints = path:GetWaypoints()
@@ -686,7 +691,14 @@ local function setupShop(model: Model)
 			local kind = post:GetAttribute("Kind")
 			if post:IsA("BasePart") and type(kind) == "string" then
 				local cf = spawnCFrame(post.Position.X, post.Position.Y - post.Size.Y / 2, post.Position.Z, shop.register and shop.register.Position)
-				spawnGuard(id, id .. "_" .. post.Name, kind, cf, false)
+				local name = id .. "_" .. post.Name
+				-- o corpo R15 é pedido ao Roblox (pode ceder): cada um na sua thread, sem segurar o resto
+				task.spawn(function()
+					local ok, err = pcall(spawnGuard, id, name, kind, cf, false)
+					if not ok then
+						warn("[Guards] segurança " .. name .. " falhou:", err)
+					end
+				end)
 			end
 		end
 	end
@@ -716,6 +728,41 @@ local function setupShop(model: Model)
 	end
 end
 
+-- um passo do laço único: todos os seguranças (IA e animação) e as câmeras. Seguranças que ainda estão sendo
+-- montados só entram no laço quando nascem (spawnGuard põe em `guards` no fim).
+local function aiStep()
+	local now = os.clock()
+	local alarms: { [string]: boolean } = {}
+	for id in shops do
+		local okAlarm, on = pcall(function()
+			return Registry.Shops ~= nil and Registry.Shops.AlarmOn(id)
+		end)
+		alarms[id] = okAlarm and on == true
+	end
+	for _, guard in guards do
+		if guard.model.Parent then
+			local ok, err = pcall(stepGuard, guard, now, alarms)
+			if not ok then
+				warn("[Guards] erro na IA de " .. guard.model.Name .. ":", err)
+			end
+			if guard.anim and guard.model.Parent then
+				local okAnim, errAnim = pcall(animateGuard, guard)
+				if not okAnim then
+					warn("[Guards] erro na animação de " .. guard.model.Name .. ":", errAnim)
+				end
+			end
+		else
+			guards[guard.model] = nil
+		end
+	end
+	local ok, err = pcall(stepCameras, now, alarms)
+	if not ok then
+		warn("[Guards] erro nas câmeras:", err)
+	end
+end
+
+-- Não cede: o laço começa já (vazio) e as lojas e os corpos dos seguranças são montados em outras threads, para o
+-- Main ligar os outros sistemas (Invasion, Tutorial) e a entrada dos jogadores sem esperar pelo Roblox.
 function Guards.Init()
 	folder = Workspace:FindFirstChild("Guards") :: Folder
 	if not folder then
@@ -723,51 +770,27 @@ function Guards.Init()
 		folder.Name = "Guards"
 		folder.Parent = Workspace
 	end
-	local shopsFolder = Workspace:WaitForChild("Shops", 10)
-	if not shopsFolder then
-		warn("[Guards] Workspace.Shops não existe")
-		return
-	end
-	for _, child in shopsFolder:GetChildren() do
-		if child:IsA("Model") then
-			local ok, err = pcall(setupShop, child)
-			if not ok then
-				warn("[Guards] " .. child.Name .. " falhou:", err)
-			end
-		end
-	end
 
 	-- um laço só para todos os seguranças e câmeras
 	task.spawn(function()
 		while true do
 			task.wait(Config.GuardAI.Tick)
-			local now = os.clock()
-			local alarms: { [string]: boolean } = {}
-			for id in shops do
-				local okAlarm, on = pcall(function()
-					return Registry.Shops ~= nil and Registry.Shops.AlarmOn(id)
-				end)
-				alarms[id] = okAlarm and on == true
-			end
-			for _, guard in guards do
-				if guard.model.Parent then
-					local ok, err = pcall(stepGuard, guard, now, alarms)
-					if not ok then
-						warn("[Guards] erro na IA de " .. guard.model.Name .. ":", err)
-					end
-					if guard.anim and guard.model.Parent then
-						local okAnim, errAnim = pcall(animateGuard, guard)
-						if not okAnim then
-							warn("[Guards] erro na animação de " .. guard.model.Name .. ":", errAnim)
-						end
-					end
-				else
-					guards[guard.model] = nil
+			aiStep()
+		end
+	end)
+
+	task.spawn(function()
+		local shopsFolder = Workspace:WaitForChild("Shops", 10)
+		if not shopsFolder then
+			warn("[Guards] Workspace.Shops não existe")
+			return
+		end
+		for _, child in shopsFolder:GetChildren() do
+			if child:IsA("Model") then
+				local ok, err = pcall(setupShop, child)
+				if not ok then
+					warn("[Guards] " .. child.Name .. " falhou:", err)
 				end
-			end
-			local ok, err = pcall(stepCameras, now, alarms)
-			if not ok then
-				warn("[Guards] erro nas câmeras:", err)
 			end
 		end
 	end)

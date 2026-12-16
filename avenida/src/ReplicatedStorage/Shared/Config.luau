@@ -355,12 +355,15 @@ Config.GuardAI = {
 	ExtraDownDelay = 2, -- reforço nocauteado some depois do efeito tonto (s)
 	StuckTime = 1.5, -- sem sair do lugar por este tempo (s): tenta o caminho com PathfindingService
 	PathCooldown = 2, -- mínimo entre dois cálculos de caminho do mesmo segurança (s)
+	AgentRadius = 2, -- tamanho do segurança para o PathfindingService (studs)
+	AgentHeight = 6, -- o corpo R15 tem até ~5,7 de altura (o da Joalheria, maior); o chapéu não colide
 }
 -- Visual dos seguranças (Task 23): personagem R15 do Roblox (Players:CreateHumanoidModelFromDescription) com as
 -- cores do corpo do HumanoidDescription e peças de uniforme soldadas (sem colisão, sem massa). Cores em { R, G, B }.
 -- Um modelo ReplicatedStorage > Models3D > <Kind> (com HumanoidRootPart) ainda troca o corpo inteiro.
 Config.GuardLook = {
 	BuildTimeout = 5, -- (s) se o Roblox não montar o R15 nesse tempo (ou der erro), usa o corpo de blocos antigo
+	SlowRetryAfter = 60, -- (s) depois de uma demora, os próximos saem de blocos por este tempo; depois tenta o R15 de novo
 	-- tons de pele: cada segurança pega um pela ordem em que nasce (sempre a mesma, sem sorteio)
 	Skins = { { 255, 214, 180 }, { 198, 140, 100 }, { 234, 184, 146 }, { 140, 92, 60 }, { 110, 72, 48 } },
 	Shoes = { 38, 38, 44 },

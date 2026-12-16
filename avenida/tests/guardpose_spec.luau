@@ -53,6 +53,10 @@ return function(t)
 	-- visual: todo tipo de segurança tem roupa e cores válidas
 	local L = Config.GuardLook
 	t.eq(L.BuildTimeout, 5, "prazo do R15 (s)")
+	t.eq(L.SlowRetryAfter, 60, "descanso depois de uma demora do R15 (s)")
+	-- o PathfindingService precisa caber o segurança mais alto (o da Joalheria, ~5,7 studs com a escala 1,05)
+	t.check(Config.GuardAI.AgentHeight >= 6, "AgentHeight cabe o corpo R15")
+	t.check(Config.GuardAI.AgentRadius > 0, "AgentRadius")
 	t.check(#L.Skins >= 3, "paleta de pele")
 	local function color(c: any, label: string)
 		t.check(type(c) == "table" and #c == 3, label .. " é { R, G, B }")
