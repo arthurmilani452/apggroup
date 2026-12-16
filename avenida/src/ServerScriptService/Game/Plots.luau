@@ -199,6 +199,13 @@ function Plots.Rebuild(player: Player)
 	if Registry.Economy then
 		Registry.Economy.AttachPrompts(player)
 	end
+	-- e os prompts da invasão, o portão aberto, a porta aberta e os pistões recuados também
+	if Registry.Invasion and Registry.Invasion.ApplyVisuals then
+		local ok, err = pcall(Registry.Invasion.ApplyVisuals, index)
+		if not ok then
+			warn("[Plots] Invasion.ApplyVisuals falhou:", err)
+		end
+	end
 end
 
 -- Primeiro terreno livre; nil se o servidor está cheio

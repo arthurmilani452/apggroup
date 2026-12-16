@@ -21,7 +21,7 @@ Registry.RateLimit = require(GameFolder.RateLimit)
 Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois do título)
 
 -- Sistemas que ligam sozinhos (cada tarefa nova acrescenta o nome aqui). Se um der erro, os outros continuam.
-local SYSTEMS: { string } = { "Plots", "Economy", "Carry", "Shops", "Combat", "Guards" }
+local SYSTEMS: { string } = { "Plots", "Economy", "Carry", "Shops", "Combat", "Guards", "Invasion" }
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])

@@ -63,6 +63,8 @@ Config.Gate = {
 	RegenIdle = 10, -- sem golpes por 10 s, começa a recuperar
 	RegenPercent = 0.05, -- 5% da vida por segundo
 	AlarmEvery = 20, -- no máximo um aviso a cada 20 s
+	AlarmFor = 20, -- depois de um golpe, o alarme da base fica ligado por mais 20 s
+	OpenTransparency = 0.7, -- portão aberto (vida zerada) fica quase transparente e sem colisão
 }
 
 Config.Farm = {
@@ -169,6 +171,18 @@ Config.Invasion = {
 	ProtectAfterSteal = 180,
 	NewbieShield = 600,
 	NewbieWarnAt = 540,
+	StudioShield = false, -- no Studio o escudo de novato fica desligado (para testar a invasão); true = igual ao jogo
+	Tick = 0.25, -- laço dos decodificadores, da porta, do portão e do escudo (s)
+	PromptDistance = 8, -- alcance dos prompts da porta e do cofre para invasores (studs)
+	DistanceSlack = 4, -- folga de lag ao conferir a distância do cofre no Triggered (studs)
+	HoldTolerance = 0.8, -- o servidor exige ao menos 80% do tempo segurado antes do Triggered
+	HoldMargin = 3, -- e no máximo o tempo + 3 s (um segurar antigo não vale)
+	RateLimit = 4, -- pedidos por segundo (porta e cofre)
+	NotifyEvery = 2, -- o mesmo aviso para o mesmo jogador no máximo a cada 2 s
+	DoorSwing = 85, -- graus que a porta gira para dentro ao abrir
+	MoveTween = 0.4, -- tempo da porta girando e dos pistões recuando (s)
+	PistonSink = 0.85, -- fração da altura que o pistão desce ao recuar
+	EjectOut = 4, -- a porta fechou com invasor dentro da casa: ele sai tantos studs à frente da porta
 }
 
 ---------------------------------------------------------------------

@@ -1,0 +1,985 @@
+--[[
+	Invasion: portão, porta, decodificadores e roubo do cofre (GDD 5.2 e 6).
+	- Um estado por terreno com dono: as regras puras (InvasionRules), o portão e o alarme. O estado vale
+	  para um dono só: terreno com dono novo começa do zero.
+	- Portão: o Combat chama DamageGate. Vida zerada abre por Config.Gate.OpenFor e volta com a vida cheia;
+	  depois de RegenIdle sem golpe recupera RegenPercent da vida por segundo. Alarme ao dono no máximo a cada AlarmEvery.
+	- Porta: prompt "Invader" de HoldDoor s. Escolhe o decodificador (PickDecoder), gasta e roda Start. Um laço de
+	  Config.Invasion.Tick chama Cancel (longe, nocauteado, saiu) e Tick (abriu, fechou, zerou).
+	  Segurança 0: a porta fica sempre destrancada; o roubo abre uma abertura "virtual" (alarme, cofre trancado, proteção).
+	- Cofre: prompt "Invader" de StealHold s com a porta aberta: TrySteal -> Carry.Give (malote de invasão).
+	- Escudo de novato: Data.PlayTimeNow < NewbieShield protege a base do dono (ShieldUntil no save e na placa).
+	- Proteção pós-roubo: espelhada no save (ProtectedUntil) e na placa; nela o portão não toma dano e a porta não aceita decodificador.
+	- Dono sai com invasão em andamento: OwnerLeft divide 40% do cofre entre quem está no terreno, antes do save final.
+	- O Plots.Rebuild recria o Built: ApplyVisuals põe de novo os prompts e o estado do portão, da porta e dos pistões.
+	Nada aqui espera (yield) entre conferir e mudar o estado: dois pedidos no mesmo instante não se atropelam.
+	Efeitos (Remotes.Effect): "Decoder" (porta, { seconds, by } para começar; { stop = true, by? } para parar) e
+	"Pistons" (porta ou portão abrindo).
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local InvasionRules = require(ReplicatedStorage.Shared.InvasionRules)
+local Registry = require(script.Parent.Registry)
+
+local Invasion = {}
+
+type Gate = { HP: number, MaxHP: number, OpenUntil: number, LastHitAt: number, LastAlarmAt: number }
+type State = {
+	owner: Player,
+	rules: any, -- InvasionRules.new()
+	gate: Gate,
+	workers: { [number]: Player }, -- UserId -> invasor com decodificador trabalhando
+	raiders: { [number]: Player }, -- quem encaixou decodificador nesta invasão (recebe "a porta abriu")
+	alarm: boolean,
+	alarmUntil: number, -- o alarme do portão fica ligado até aqui (o da porta segue a invasão)
+	doorShown: boolean?, -- último estado aplicado na porta (nil = aplicar de novo)
+	shieldUntil: number, -- último ShieldUntil escrito (-1 = escrever de novo)
+	shieldWarned: boolean,
+}
+
+local Inv = Config.Invasion
+local PISTON_MODEL = "Pistao" -- prefixo dos modelos 3D de pistão (Models3D) que o PlotBuilder põe no Built
+local CLOCK_JITTER = 2 -- o tempo de jogo anda em segundos inteiros: diferença menor que isto não reescreve o ShieldUntil
+
+-- motivo do InvasionRules.CanStart -> aviso para o invasor
+local REASON_KEY = {
+	SHIELD = "BASE_SHIELD",
+	PROTECTED = "BASE_PROTECTED",
+	OPEN = "DOOR_OPEN",
+	NO_SECURITY = "NO_SECURITY",
+}
+
+local states: { [number]: State } = {}
+local gone: { [Player]: boolean } = {} -- dono saindo (entre o OnPlayerRemoving e o Release o terreno ainda é dele)
+local holds: { [Player]: { [string]: number } } = {} -- [jogador]["Door3"] = os.clock() do começo do segurar
+local lastNotice: { [Player]: { [string]: number } } = {}
+
+---------------------------------------------------------------------
+-- Utilidades
+---------------------------------------------------------------------
+
+local function serverNow(): number
+	return Workspace:GetServerTimeNow()
+end
+
+local function dataOf(player: Player): any?
+	local profile = Registry.Data and Registry.Data.Get(player)
+	return if profile then profile.Data else nil
+end
+
+local function rootOf(player: Player?): BasePart?
+	local character = player and player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return root
+	end
+	return nil
+end
+
+local function isKnocked(player: Player): boolean
+	return player.Character ~= nil and player.Character:GetAttribute("Knocked") == true
+end
+
+local function isCarrying(player: Player): boolean
+	local carry = Registry.Carry
+	return carry ~= nil and carry.IsCarrying(player)
+end
+
+local function plotModel(index: number): Model?
+	local plots = Registry.Plots
+	return if plots then plots.Models()[index] else nil
+end
+
+local function builtChild(index: number, name: string): Instance?
+	local plot = plotModel(index)
+	local built = plot and plot:FindFirstChild("Built")
+	return built and built:FindFirstChild(name)
+end
+
+local function builtPart(index: number, name: string): BasePart?
+	local part = builtChild(index, name)
+	return if part and part:IsA("BasePart") then part else nil
+end
+
+local function securityOf(data: any): number
+	local house = Config.House[data.House] or Config.House[1]
+	return Formulas.Security(data.Pistons or {}, house.Slots)
+end
+
+local function notify(player: Player, key: string, args: { [string]: any }?, kind: string?)
+	if player.Parent and Registry.Remotes then
+		Registry.Remotes.NotifyPlayer(player, key, args, kind)
+	end
+end
+
+-- o mesmo aviso para o mesmo jogador no máximo a cada NotifyEvery (golpes no portão se repetem muito)
+local function notifyLimited(player: Player, key: string, args: { [string]: any }?, kind: string?)
+	local list = lastNotice[player]
+	if not list then
+		list = {}
+		lastNotice[player] = list
+	end
+	local now = os.clock()
+	if list[key] and now - list[key] < Inv.NotifyEvery then
+		return
+	end
+	list[key] = now
+	notify(player, key, args, kind)
+end
+
+local function effect(name: string, at: Instance | Vector3, extra: { [string]: any }?)
+	if Registry.Remotes then
+		Registry.Remotes.Effect:FireAllClients(name, at, extra)
+	end
+end
+
+local function push(player: Player)
+	if player.Parent and Registry.Economy then
+		Registry.Economy.Push(player)
+	end
+end
+
+local function hook(system: string, fn: string, ...: any)
+	local mod = Registry[system]
+	if mod and type(mod[fn]) == "function" then
+		local ok, err = pcall(mod[fn], ...)
+		if not ok then
+			warn("[Invasion] " .. system .. "." .. fn .. " falhou:", err)
+		end
+	end
+end
+
+-- segurar o prompt: o servidor confere o tempo (pedido sem segurar de verdade não vale)
+local function holdBegan(player: Player, key: string)
+	local list = holds[player]
+	if not list then
+		list = {}
+		holds[player] = list
+	end
+	list[key] = os.clock()
+end
+
+local function holdEnded(player: Player, key: string, hold: number)
+	local list = holds[player]
+	local t = list and list[key]
+	if t and os.clock() - t < hold * Inv.HoldTolerance then
+		list[key] = nil -- soltou antes da hora
+	end
+end
+
+local function holdDone(player: Player, key: string, hold: number): boolean
+	if hold <= 0 then
+		return true
+	end
+	local list = holds[player]
+	local t = list and list[key]
+	if not t then
+		return false
+	end
+	list[key] = nil
+	local elapsed = os.clock() - t
+	return elapsed >= hold * Inv.HoldTolerance and elapsed <= hold + Inv.HoldMargin
+end
+
+---------------------------------------------------------------------
+-- Estado por terreno
+---------------------------------------------------------------------
+
+local function stateOf(index: number): State?
+	local plot = plotModel(index)
+	local owner = plot and Registry.Plots.OwnerOf(plot)
+	if not owner or gone[owner] then
+		states[index] = nil -- dono saindo: ninguém começa nada enquanto o save final corre
+		return nil
+	end
+	local st = states[index]
+	if st and st.owner == owner then
+		return st
+	end
+	local rules = InvasionRules.new()
+	local data = dataOf(owner)
+	rules.ProtectedUntil = if data then tonumber(data.ProtectedUntil) or 0 else 0 -- voltou dentro dos 3 min: continua protegido
+	local fresh: State = {
+		owner = owner,
+		rules = rules,
+		gate = { HP = 0, MaxHP = 0, OpenUntil = 0, LastHitAt = 0, LastAlarmAt = 0 },
+		workers = {},
+		raiders = {},
+		alarm = false,
+		alarmUntil = 0,
+		doorShown = nil,
+		shieldUntil = -1,
+		shieldWarned = false,
+	}
+	states[index] = fresh
+	return fresh
+end
+
+local function shieldOn(): boolean
+	return Inv.StudioShield or not RunService:IsStudio()
+end
+
+-- Segundos que faltam do escudo de novato (10 min de jogo somados); 0 = sem escudo
+function Invasion.ShieldLeft(player: Player): number
+	local data = Registry.Data
+	if not data or not data.Get(player) or not shieldOn() then
+		return 0
+	end
+	return math.max(0, Inv.NewbieShield - data.PlayTimeNow(player))
+end
+
+-- nil = pode invadir; senão a chave do aviso
+local function blockedBy(st: State, now: number): string?
+	if Invasion.ShieldLeft(st.owner) > 0 then
+		return "BASE_SHIELD"
+	end
+	if now < st.rules.ProtectedUntil then
+		return "BASE_PROTECTED"
+	end
+	return nil
+end
+
+-- escreve o ShieldUntil (save e placa) e avisa o dono 1 vez quando falta 1 minuto
+local function refreshShield(index: number, st: State, data: any)
+	local left = Invasion.ShieldLeft(st.owner)
+	local untilAt = if left > 0 then math.floor(serverNow() + left) else 0
+	if math.abs(untilAt - st.shieldUntil) >= CLOCK_JITTER or (untilAt == 0) ~= (st.shieldUntil == 0) then
+		local ended = untilAt == 0 and st.shieldUntil > 0
+		st.shieldUntil = untilAt
+		data.ShieldUntil = untilAt
+		local plot = plotModel(index)
+		if plot then
+			plot:SetAttribute("ShieldUntil", untilAt)
+		end
+		if ended then
+			push(st.owner)
+		end
+	end
+	if not st.shieldWarned and left > 0 and Registry.Data.PlayTimeNow(st.owner) >= Inv.NewbieWarnAt then
+		st.shieldWarned = true
+		notify(st.owner, "SHIELD_ENDING", nil, "info")
+	end
+end
+
+---------------------------------------------------------------------
+-- Alarme do dono
+---------------------------------------------------------------------
+
+local function invasionActive(st: State, now: number): boolean
+	local r = st.rules
+	return next(r.Working) ~= nil or r.Removed > 0 or r.Open or now < st.gate.OpenUntil
+end
+
+local function raiseAlarm(index: number, st: State, invader: Player, key: string, now: number)
+	st.alarm = true
+	st.alarmUntil = math.max(st.alarmUntil, now + Config.Gate.AlarmFor)
+	local plot = plotModel(index)
+	if plot then
+		plot:SetAttribute("Alarm", true)
+	end
+	local owner = st.owner
+	if owner.Parent and Registry.Remotes then
+		Registry.Remotes.Alarm:FireClient(owner, true, invader.DisplayName, index)
+		notify(owner, key, { name = invader.DisplayName }, "bad")
+	end
+end
+
+local function updateAlarm(index: number, st: State, now: number)
+	if not st.alarm or invasionActive(st, now) or now < st.alarmUntil then
+		return
+	end
+	st.alarm = false
+	local plot = plotModel(index)
+	if plot then
+		plot:SetAttribute("Alarm", false)
+	end
+	if st.owner.Parent and Registry.Remotes then
+		Registry.Remotes.Alarm:FireClient(st.owner, false)
+	end
+end
+
+---------------------------------------------------------------------
+-- Visual: portão, porta e pistões
+---------------------------------------------------------------------
+
+-- posição "fechada" de uma peça ou modelo, guardada na primeira vez (o Built novo sempre nasce fechado)
+local function closedPivot(inst: Instance): CFrame?
+	local saved = inst:GetAttribute("ClosedPivot")
+	if typeof(saved) == "CFrame" then
+		return saved
+	end
+	local cf = if inst:IsA("BasePart") then inst.CFrame elseif inst:IsA("Model") then inst:GetPivot() else nil
+	if cf then
+		inst:SetAttribute("ClosedPivot", cf)
+	end
+	return cf
+end
+
+local function moveTo(inst: Instance, cf: CFrame)
+	if inst:IsA("BasePart") then
+		TweenService:Create(inst, TweenInfo.new(Inv.MoveTween, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = cf }):Play()
+	elseif inst:IsA("Model") then
+		inst:PivotTo(cf)
+	end
+end
+
+local function isPiston(inst: Instance): boolean
+	return string.match(inst.Name, "^Piston%d+$") ~= nil or string.sub(inst.Name, 1, #PISTON_MODEL) == PISTON_MODEL
+end
+
+-- aberta: a porta gira para dentro (sem colisão) e os pistões descem; fechada: tudo volta
+local function showDoor(index: number, open: boolean)
+	local plot = plotModel(index)
+	local built = plot and plot:FindFirstChild("Built")
+	local door = built and built:FindFirstChild("Door")
+	if not (built and door and door:IsA("BasePart")) then
+		return
+	end
+	local closed = closedPivot(door) :: CFrame
+	local half = door.Size.X / 2
+	local swung = closed * CFrame.new(-half, 0, 0) * CFrame.Angles(0, math.rad(Inv.DoorSwing), 0) * CFrame.new(half, 0, 0)
+	local target = if open then swung else closed
+	door.CanCollide = not open
+	moveTo(door, target)
+	local model = built:FindFirstChild("Porta") -- modelo 3D da porta (Models3D), gira no mesmo eixo
+	local modelBase = model and closedPivot(model)
+	if model and modelBase then
+		moveTo(model, target * closed:Inverse() * modelBase)
+	end
+	for _, child in built:GetChildren() do
+		local base = if isPiston(child) then closedPivot(child) else nil
+		if base then
+			local height = if child:IsA("BasePart") then child.Size.Y elseif child:IsA("Model") then child:GetExtentsSize().Y else 0
+			moveTo(child, if open then base * CFrame.new(0, -height * Inv.PistonSink, 0) else base)
+		end
+	end
+end
+
+local function houseLook(data: any): any
+	local level = math.floor(tonumber(data.House) or 1)
+	local best = 1
+	for n in Config.PlotLook.House do
+		if n <= level and n > best then
+			best = n
+		end
+	end
+	return Config.PlotLook.House[best]
+end
+
+-- a porta fechou: quem não é dono e ficou dentro da casa sai pela frente (a porta nunca prende ninguém)
+local function ejectIntruders(index: number, st: State)
+	local door = builtPart(index, "Door")
+	local data = dataOf(st.owner)
+	local closed = door and closedPivot(door)
+	if not (door and data and closed) then
+		return
+	end
+	local look = houseLook(data)
+	for _, player in Players:GetPlayers() do
+		local root = rootOf(player)
+		if player ~= st.owner and root and player.Character then
+			local rel = closed:PointToObjectSpace(root.Position) -- a frente da porta é +Z; a casa fica em -Z
+			if rel.Z < 0 and rel.Z > -(look.D + 1) and math.abs(rel.X) < look.W / 2 and math.abs(rel.Y) < look.H then
+				player.Character:PivotTo(closed * CFrame.new(0, 0, Inv.EjectOut) * CFrame.Angles(0, math.pi, 0))
+			end
+		end
+	end
+end
+
+-- porta aberta = invasão abriu (ou casa sem segurança: destrancada para invasores). force: peças novas (Rebuild)
+local function refreshDoor(index: number, st: State, security: number, force: boolean?)
+	local want = st.rules.Open or security == 0
+	if st.doorShown == want and not force then
+		return
+	end
+	local wasOpen = st.doorShown
+	st.doorShown = want
+	showDoor(index, want)
+	if wasOpen == true and not want then
+		ejectIntruders(index, st)
+	end
+end
+
+local function showGate(index: number, open: boolean)
+	local gate = builtPart(index, "Gate")
+	if not gate then
+		return
+	end
+	local base = gate:GetAttribute("BaseTransparency")
+	if type(base) ~= "number" then
+		base = gate.Transparency
+		gate:SetAttribute("BaseTransparency", base)
+	end
+	gate.CanCollide = not open
+	gate.CanQuery = not open -- tiro passa pelo vão aberto (CanQuery só desliga com CanCollide desligado)
+	gate.Transparency = if open then math.max(base :: number, Config.Gate.OpenTransparency) else base :: number
+	gate:SetAttribute("Open", open)
+end
+
+local function showGateHP(index: number, g: Gate)
+	local gate = builtPart(index, "Gate")
+	if not gate then
+		return
+	end
+	local hp = math.ceil(g.HP)
+	if gate:GetAttribute("HP") ~= hp then
+		gate:SetAttribute("HP", hp)
+	end
+	if gate:GetAttribute("MaxHP") ~= g.MaxHP then
+		gate:SetAttribute("MaxHP", g.MaxHP)
+	end
+end
+
+-- vida máxima do portão pelo nível do cercado; cercado novo = portão novo (vida cheia, fechado). false = sem portão
+local function syncGate(st: State): boolean
+	local data = dataOf(st.owner)
+	local row = data and Config.Fence[data.Fence]
+	local max = if row and row.Enabled then row.Gate else 0
+	local g = st.gate
+	if max ~= g.MaxHP then
+		g.MaxHP = max
+		g.HP = max
+		g.OpenUntil = 0
+	end
+	return max > 0
+end
+
+---------------------------------------------------------------------
+-- Portão (chamado pelo Combat)
+---------------------------------------------------------------------
+
+function Invasion.DamageGate(plotIndex: number, amount: number, attacker: Player)
+	if type(plotIndex) ~= "number" or type(amount) ~= "number" or amount ~= amount or amount <= 0 or amount == math.huge then
+		return
+	end
+	if typeof(attacker) ~= "Instance" or not attacker:IsA("Player") then
+		return
+	end
+	local st = stateOf(plotIndex)
+	local gate = builtPart(plotIndex, "Gate")
+	if not st or not gate or attacker == st.owner or not syncGate(st) then
+		return
+	end
+	local now = serverNow()
+	local g = st.gate
+	if now < g.OpenUntil then
+		return -- já está aberto
+	end
+	local why = blockedBy(st, now)
+	if why then
+		notifyLimited(attacker, why, nil, "bad")
+		return
+	end
+	g.HP = math.max(0, g.HP - amount)
+	g.LastHitAt = now
+	-- o alarme fica ligado enquanto apanha; o aviso ao dono sai no máximo a cada AlarmEvery
+	st.alarmUntil = math.max(st.alarmUntil, now + Config.Gate.AlarmFor)
+	if now - g.LastAlarmAt >= Config.Gate.AlarmEvery then
+		g.LastAlarmAt = now
+		raiseAlarm(plotIndex, st, attacker, "GATE_ALARM", now)
+	end
+	if g.HP <= 0 then
+		g.OpenUntil = now + Config.Gate.OpenFor
+		showGate(plotIndex, true)
+		effect("Pistons", gate)
+	end
+	showGateHP(plotIndex, g)
+end
+
+local function stepGate(index: number, st: State, now: number, dt: number)
+	if not syncGate(st) then
+		return
+	end
+	local g = st.gate
+	if g.OpenUntil > 0 and now >= g.OpenUntil then
+		g.OpenUntil = 0
+		g.HP = g.MaxHP -- volta com a vida cheia
+		showGate(index, false)
+	elseif now >= g.OpenUntil and g.HP < g.MaxHP and now - g.LastHitAt >= Config.Gate.RegenIdle then
+		g.HP = math.min(g.MaxHP, g.HP + g.MaxHP * Config.Gate.RegenPercent * dt)
+	end
+	showGateHP(index, g)
+end
+
+---------------------------------------------------------------------
+-- Porta: decodificadores
+---------------------------------------------------------------------
+
+-- centro da porta fechada (a porta aberta gira; a distância conta sempre do vão)
+local function doorPoint(index: number): Vector3?
+	local door = builtPart(index, "Door")
+	local cf = door and closedPivot(door)
+	return if cf then cf.Position else nil
+end
+
+-- primeira invasão tentada (analytics), contada no save
+local function countTry(player: Player, data: any)
+	local stats = data.Stats
+	if type(stats) ~= "table" then
+		return
+	end
+	stats.InvasionTries = (tonumber(stats.InvasionTries) or 0) + 1
+	if stats.InvasionTries == 1 then
+		hook("Analytics", "Log", player, Config.Analytics.FirstInvasion, math.floor(Registry.Data.PlayTimeNow(player) / 60))
+	end
+end
+
+local function onDoorTriggered(index: number, player: Player)
+	if not Registry.RateLimit.Allow(player, "Decoder", Inv.RateLimit) then
+		return
+	end
+	local held = holdDone(player, "Door" .. index, Inv.HoldDoor)
+	local st = stateOf(index)
+	if not st or player == st.owner or not held then
+		return
+	end
+	local data, ownerData = dataOf(player), dataOf(st.owner)
+	local door, point, root = builtPart(index, "Door"), doorPoint(index), rootOf(player)
+	if not (data and ownerData and door and point and root) or isKnocked(player) then
+		return
+	end
+	if isCarrying(player) then
+		notifyLimited(player, "ALREADY_CARRYING", nil, "bad")
+		return
+	end
+	if (root.Position - point).Magnitude > Inv.StayRadius then
+		return
+	end
+	local now = serverNow()
+	local r = st.rules
+	local security = securityOf(ownerData)
+	local ok, reason = InvasionRules.CanStart(r, security, now, false, Invasion.ShieldLeft(st.owner) > 0)
+	if not ok then
+		notifyLimited(player, REASON_KEY[reason :: string] or "BASE_PROTECTED", nil, "bad")
+		return
+	end
+	if r.Working[player.UserId] then
+		notifyLimited(player, "DECODER_BUSY", nil, "bad")
+		return
+	end
+	local id = InvasionRules.PickDecoder(data.Decoders or {}, security - r.Removed)
+	if not id then
+		notifyLimited(player, "NO_DECODER", nil, "bad")
+		return
+	end
+	local points = Config.Decoders[id].Points
+	local fresh = next(r.Working) == nil and r.Removed == 0 -- primeiro decodificador desta invasão
+	if not InvasionRules.Start(r, player.UserId, points, now) then
+		return
+	end
+	data.Decoders[id] -= 1 -- gasto na hora (GDD 6.2)
+	if not st.raiders[player.UserId] then
+		countTry(player, data)
+	end
+	st.workers[player.UserId] = player
+	st.raiders[player.UserId] = player
+	if fresh then
+		raiseAlarm(index, st, player, "INVADING", now)
+	end
+	local seconds = points * Inv.SecondsPerPoint
+	effect("Decoder", door, { seconds = seconds, by = player.UserId })
+	notify(player, "DECODER_STARTED", { seconds = seconds }, "info")
+	push(player)
+end
+
+-- decodificador perdido: longe da porta, nocauteado, sem personagem ou fora do jogo
+local function cancelStrays(index: number, st: State)
+	local point = doorPoint(index)
+	local lost = {}
+	for uid in st.rules.Working do
+		local invader = st.workers[uid]
+		local root = if invader and invader.Parent then rootOf(invader) else nil
+		local far = point ~= nil and root ~= nil and (root.Position - point).Magnitude > Inv.StayRadius
+		if not invader or not root or far or isKnocked(invader) then
+			table.insert(lost, uid)
+		end
+	end
+	local door = builtPart(index, "Door")
+	for _, uid in lost do
+		InvasionRules.Cancel(st.rules, uid)
+		local invader = st.workers[uid]
+		st.workers[uid] = nil
+		if invader then
+			notify(invader, "DECODER_LOST", nil, "bad")
+		end
+		if door then
+			effect("Decoder", door, { stop = true, by = uid })
+		end
+	end
+end
+
+local function stopDecoders(index: number, st: State)
+	for uid in st.rules.Working do
+		InvasionRules.Cancel(st.rules, uid)
+	end
+	table.clear(st.workers)
+	local door = builtPart(index, "Door")
+	if door then
+		effect("Decoder", door, { stop = true })
+	end
+end
+
+local function stepPlot(index: number, now: number, dt: number)
+	local st = stateOf(index)
+	local data = st and dataOf(st.owner)
+	if not st or not data then
+		return
+	end
+	local r = st.rules
+	local security = securityOf(data)
+	refreshShield(index, st, data)
+	cancelStrays(index, st)
+
+	local before = {}
+	for uid in r.Working do
+		before[uid] = true
+	end
+	local result = InvasionRules.Tick(r, security, now)
+	for uid in before do
+		if not r.Working[uid] then -- terminou
+			local invader = st.workers[uid]
+			st.workers[uid] = nil
+			if invader and result ~= "closed" then
+				notify(invader, "DECODER_DONE", { done = math.min(r.Removed, security), total = security }, "good")
+			end
+		end
+	end
+
+	if result == "opened" then
+		stopDecoders(index, st) -- os que ainda trabalhavam não servem mais: a porta já abriu
+		local door = builtPart(index, "Door")
+		if door then
+			effect("Pistons", door)
+		end
+		for _, raider in st.raiders do
+			notify(raider, "DOOR_OPENED", nil, "good")
+		end
+		notify(st.owner, "DOOR_BROKEN", nil, "bad")
+	elseif result == "closed" then
+		stopDecoders(index, st)
+		table.clear(st.raiders)
+		if r.ProtectedUntil > now then -- alguém levou malote: proteção pós-roubo no save e na placa
+			data.ProtectedUntil = r.ProtectedUntil
+			notify(st.owner, "PROTECTED_NOW", { minutes = math.ceil(Inv.ProtectAfterSteal / 60) }, "good")
+		end
+		if Registry.Plots then
+			Registry.Plots.SetSignAttributes(st.owner)
+		end
+		push(st.owner)
+	elseif result == "reset" and next(r.Working) == nil then
+		-- 45 s sem terminar decodificador: o progresso zerou (um decodificador recém-encaixado continua valendo)
+		stopDecoders(index, st)
+		table.clear(st.raiders)
+	end
+
+	refreshDoor(index, st, security)
+	stepGate(index, st, now, dt)
+	updateAlarm(index, st, now)
+end
+
+---------------------------------------------------------------------
+-- Cofre: o malote de invasão
+---------------------------------------------------------------------
+
+-- confere quem está no cofre; devolve (estado, save do dono, segurança) ou nil
+local function vaultCheck(index: number, player: Player): (State?, any, number)
+	local st = stateOf(index)
+	if not st or player == st.owner then
+		return nil, nil, 0
+	end
+	local plot, vault, root = plotModel(index), builtPart(index, "Vault"), rootOf(player)
+	local ownerData = dataOf(st.owner)
+	if not (plot and vault and root and ownerData and dataOf(player)) or isKnocked(player) then
+		return nil, nil, 0
+	end
+	if isCarrying(player) then
+		notifyLimited(player, "ALREADY_CARRYING", nil, "bad")
+		return nil, nil, 0
+	end
+	if not Registry.Plots.IsInside(player, plot) or (root.Position - vault.Position).Magnitude > Inv.PromptDistance + Inv.DistanceSlack then
+		return nil, nil, 0
+	end
+	local why = blockedBy(st, serverNow())
+	if why then
+		notifyLimited(player, why, nil, "bad")
+		return nil, nil, 0
+	end
+	return st, ownerData, securityOf(ownerData)
+end
+
+-- casa sem segurança: a porta já está destrancada; mexer no cofre vale como uma abertura
+-- (alarme, cofre trancado para o dono e, se alguém levar malote, proteção quando fechar)
+local function openUnlocked(index: number, st: State, player: Player, ownerData: any, security: number, now: number)
+	local r = st.rules
+	if security ~= 0 or r.Open or Formulas.StealAmount(ownerData.Vault) <= 0 then
+		return
+	end
+	r.Open = true
+	r.OpenUntil = now + Inv.OpenFor
+	r.Removed = 0
+	r.StoleThisOpening = {}
+	raiseAlarm(index, st, player, "INVADING", now)
+end
+
+local function onVaultBegan(index: number, player: Player)
+	holdBegan(player, "Vault" .. index)
+	if not Registry.RateLimit.Allow(player, "StealBegin", Inv.RateLimit) then
+		return
+	end
+	local st, ownerData, security = vaultCheck(index, player)
+	if not st then
+		return
+	end
+	if security == 0 then
+		openUnlocked(index, st, player, ownerData, security, serverNow()) -- já tranca o cofre: o dono não esvazia antes
+	elseif not st.rules.Open then
+		notifyLimited(player, "DOOR_LOCKED", nil, "bad")
+	end
+end
+
+-- dá o malote; se der erro no meio, vale o que ficou (malote nas costas = dinheiro entregue)
+local function giveBag(player: Player, amount: number, owner: Player): boolean
+	local carry = Registry.Carry
+	if not carry then
+		return false
+	end
+	local ok, given = pcall(carry.Give, player, { Kind = "invasion", Amount = amount, VictimId = owner.UserId })
+	if ok then
+		return given == true
+	end
+	warn("[Invasion] Carry.Give falhou:", given)
+	return carry.IsCarrying(player)
+end
+
+local function onVaultTriggered(index: number, player: Player)
+	if not Registry.RateLimit.Allow(player, "Steal", Inv.RateLimit) then
+		return
+	end
+	if not holdDone(player, "Vault" .. index, Inv.StealHold) then
+		return
+	end
+	local st, ownerData, security = vaultCheck(index, player)
+	if not st then
+		return
+	end
+	local now = serverNow()
+	local r = st.rules
+	if Formulas.StealAmount(ownerData.Vault) <= 0 then
+		notifyLimited(player, "VAULT_EMPTY", nil, "bad")
+		return
+	end
+	openUnlocked(index, st, player, ownerData, security, now)
+	if not r.Open or now >= r.OpenUntil then
+		notifyLimited(player, "DOOR_LOCKED", nil, "bad")
+		return
+	end
+	if r.StoleThisOpening[player.UserId] then
+		notifyLimited(player, "ALREADY_STOLE", nil, "bad")
+		return
+	end
+	local amount = math.min(InvasionRules.TrySteal(r, player.UserId, ownerData.Vault, now), ownerData.Vault)
+	if amount <= 0 then
+		return
+	end
+	ownerData.Vault -= amount -- sai do cofre na hora (GDD 6.2)
+	if not giveBag(player, amount, st.owner) then
+		ownerData.Vault += amount -- devolve exatamente o que saiu
+		r.StoleThisOpening[player.UserId] = nil
+		return
+	end
+	local shown = math.floor(amount)
+	notify(st.owner, "VAULT_ROBBED", { name = player.DisplayName, amount = shown }, "bad")
+	notify(player, "YOU_STOLE", { amount = shown }, "good")
+	if Registry.Plots then
+		Registry.Plots.SetSignAttributes(st.owner)
+	end
+	push(st.owner)
+	push(player)
+	hook("Tutorial", "OnEvent", player, "Stole", { amount = shown })
+end
+
+---------------------------------------------------------------------
+-- Prompts (o Built é recriado a cada Rebuild: põe de novo)
+---------------------------------------------------------------------
+
+local function makePrompt(parent: BasePart, name: string, index: number, actionKey: string, objectKey: string, actionText: string, objectText: string, hold: number): ProximityPrompt
+	local old = parent:FindFirstChild(name)
+	if old then
+		old:Destroy()
+	end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = name
+	prompt.ActionText = actionText
+	prompt.ObjectText = objectText
+	prompt.HoldDuration = hold
+	prompt.MaxActivationDistance = Inv.PromptDistance
+	prompt.RequiresLineOfSight = false
+	prompt:SetAttribute("For", "Invader")
+	prompt:SetAttribute("PlotIndex", index)
+	prompt:SetAttribute("ActionKey", actionKey)
+	prompt:SetAttribute("ObjectKey", objectKey)
+	prompt.Parent = parent
+	return prompt
+end
+
+local function attachPrompts(index: number)
+	local door = builtPart(index, "Door")
+	if door then
+		local key = "Door" .. index
+		local prompt = makePrompt(door, "DecoderPrompt", index, "PROMPT_DECODER", "PROMPT_DOOR", "Encaixar decodificador", "Porta", Inv.HoldDoor)
+		prompt.PromptButtonHoldBegan:Connect(function(player: Player)
+			holdBegan(player, key)
+		end)
+		prompt.PromptButtonHoldEnded:Connect(function(player: Player)
+			holdEnded(player, key, Inv.HoldDoor)
+		end)
+		prompt.Triggered:Connect(function(player: Player)
+			onDoorTriggered(index, player)
+		end)
+	end
+	local vault = builtPart(index, "Vault")
+	if vault then
+		local key = "Vault" .. index
+		local prompt = makePrompt(vault, "StealPrompt", index, "PROMPT_STEAL", "PROMPT_VAULT", "Roubar", "Cofre", Inv.StealHold)
+		prompt.PromptButtonHoldBegan:Connect(function(player: Player)
+			onVaultBegan(index, player)
+		end)
+		prompt.PromptButtonHoldEnded:Connect(function(player: Player)
+			holdEnded(player, key, Inv.StealHold)
+		end)
+		prompt.Triggered:Connect(function(player: Player)
+			onVaultTriggered(index, player)
+		end)
+	end
+end
+
+-- Chamado pelo Plots.Rebuild depois de recriar o Built: prompts e estado visual de novo, sem duplicar nada
+function Invasion.ApplyVisuals(plotIndex: number)
+	local st = stateOf(plotIndex)
+	local data = st and dataOf(st.owner)
+	if not st or not data then
+		return
+	end
+	local now = serverNow()
+	attachPrompts(plotIndex)
+	if syncGate(st) then
+		showGate(plotIndex, now < st.gate.OpenUntil)
+		showGateHP(plotIndex, st.gate)
+	end
+	refreshDoor(plotIndex, st, securityOf(data), true) -- peças novas: aplica de novo (fechou agora? expulsa quem ficou dentro)
+	local door = builtPart(plotIndex, "Door")
+	if door then
+		for uid, w in st.rules.Working do -- o efeito dos decodificadores passa para a porta nova
+			local left = w.StartedAt + w.Points * Inv.SecondsPerPoint - now
+			if left > 0 then
+				effect("Decoder", door, { seconds = left, by = uid })
+			end
+		end
+	end
+	st.shieldUntil = -1
+	refreshShield(plotIndex, st, data)
+end
+
+---------------------------------------------------------------------
+-- Consultas e saída
+---------------------------------------------------------------------
+
+-- O cofre está trancado pelo alarme? (decodificador trabalhando ou porta aberta; o Economy.Collect pergunta)
+function Invasion.VaultLocked(owner: Player): boolean
+	local index = Registry.Plots and Registry.Plots.IndexOf(owner)
+	local st = if index then states[index] else nil
+	if not st or st.owner ~= owner then
+		return false
+	end
+	return InvasionRules.VaultLocked(st.rules, serverNow())
+end
+
+-- o dono saiu com invasão em andamento: 40% do cofre vai direto para a carteira de quem está no terreno
+local function ownerFled(index: number, st: State, owner: Player, now: number)
+	local data, plot, economy = dataOf(owner), plotModel(index), Registry.Economy
+	if not (data and plot and economy) then
+		return
+	end
+	local ids, byId = {}, {}
+	for _, other in Registry.Plots.PlayersInside(plot) do
+		if other ~= owner and other.Parent and dataOf(other) then
+			table.insert(ids, other.UserId)
+			byId[other.UserId] = other
+		end
+	end
+	local total = 0
+	for uid, share in InvasionRules.OwnerLeft(st.rules, data.Vault, ids, now) do
+		local invader = byId[uid]
+		if invader and share > 0 then
+			total += share
+			economy.AddWallet(invader, share)
+			Registry.Remotes.Event:FireClient(invader, "OwnerFled", { amount = share })
+			notify(invader, "OWNER_FLED", { amount = share }, "good")
+		end
+	end
+	data.Vault = math.max(0, data.Vault - total) -- antes do save final
+end
+
+-- Main chama antes do save final e de soltar o terreno
+function Invasion.OnPlayerRemoving(player: Player)
+	local now = serverNow()
+	local index = Registry.Plots and Registry.Plots.IndexOf(player)
+	local own = if index then states[index] else nil
+	if index and own and own.owner == player then
+		ownerFled(index, own, player, now)
+		stopDecoders(index, own)
+	end
+	if index then
+		gone[player] = true
+		states[index] = nil
+	end
+	-- invasor saindo: o decodificador dele é perdido
+	for i, st in states do
+		if st.rules.Working[player.UserId] then
+			InvasionRules.Cancel(st.rules, player.UserId)
+			local door = builtPart(i, "Door")
+			if door then
+				effect("Decoder", door, { stop = true, by = player.UserId })
+			end
+		end
+		st.workers[player.UserId] = nil
+		st.raiders[player.UserId] = nil
+	end
+	holds[player] = nil
+	lastNotice[player] = nil
+end
+
+function Invasion.Init()
+	task.spawn(function()
+		local last = serverNow()
+		while true do
+			task.wait(Inv.Tick)
+			local now = serverNow()
+			local dt = math.clamp(now - last, 0, 1)
+			last = now
+			for player in gone do
+				if not player.Parent then
+					gone[player] = nil -- já saiu de vez (o terreno foi solto)
+				end
+			end
+			local plots = Registry.Plots
+			if plots then
+				for index in plots.Models() do
+					local ok, err = pcall(stepPlot, index, now, dt)
+					if not ok then
+						warn("[Invasion] laço falhou no terreno " .. index .. ":", err)
+					end
+				end
+			end
+		end
+	end)
+end
+
+return Invasion

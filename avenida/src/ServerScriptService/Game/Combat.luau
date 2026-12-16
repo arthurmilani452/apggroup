@@ -220,7 +220,8 @@ end
 local function gatePartOf(plot: Model): BasePart?
 	local built = plot:FindFirstChild("Built")
 	local gate = built and built:FindFirstChild("Gate")
-	if gate and gate:IsA("BasePart") and type(gate:GetAttribute("GatePlot")) == "number" then
+	-- portão aberto (vida zerada, atributo Open do Invasion) não segura golpe de ninguém
+	if gate and gate:IsA("BasePart") and type(gate:GetAttribute("GatePlot")) == "number" and gate:GetAttribute("Open") ~= true then
 		return gate
 	end
 	return nil

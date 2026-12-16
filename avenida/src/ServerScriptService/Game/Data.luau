@@ -57,8 +57,10 @@ local function defaultData()
 		Blueprints = {},
 		Weapons = { Soco = 1 },
 		PlayTime = 0,
+		ProtectedUntil = 0, -- proteção pós-roubo (segundos Unix do servidor)
+		ShieldUntil = 0, -- fim do escudo de novato visto pela placa (0 = sem escudo)
 		Tutorial = 0,
-		Stats = { Robberies = 0, Invasions = 0, Delivered = 0 },
+		Stats = { Robberies = 0, Invasions = 0, Delivered = 0, InvasionTries = 0 },
 		SaveSeq = 0,
 	}
 end
@@ -147,6 +149,15 @@ end
 
 function Data.Get(player: Player): Profile?
 	return profiles[player]
+end
+
+-- Tempo de jogo somado até agora: o salvo mais o desta sessão desde o último save (escudo de novato)
+function Data.PlayTimeNow(player: Player): number
+	local profile = profiles[player]
+	if not profile then
+		return 0
+	end
+	return (tonumber(profile.Data.PlayTime) or 0) + math.max(0, os.time() - profile.SessionMark)
 end
 
 function Data.ActiveSaves(): number
