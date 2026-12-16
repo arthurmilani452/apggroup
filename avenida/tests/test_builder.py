@@ -688,6 +688,31 @@ def test_terrain_engine_check_script_compiles(tmp_path):
     assert len(terrain_check.probes()) >= 60
 
 
+def test_game_engine_check_script_compiles(tmp_path):
+    """O script do avenida/tools/smoke/game_check.py (todos os ModuleScripts de avenida/src + o que o Main faz ao
+    ligar + specs puros, para rodar num servidor do Roblox) compila como Luau e liga os sistemas na ordem do Main.
+    O check em si precisa da Open Cloud: rode à mão depois de mexer no servidor."""
+    lune = _lune()
+    if not lune:
+        pytest.skip("lune não instalado")
+    sys.path.insert(0, os.path.join(HERE, "..", "tools", "smoke"))
+    import game_check
+    script = game_check.build_script()
+    main = open(os.path.join(HERE, "..", "src", "ServerScriptService", "Main.server.luau"), encoding="utf-8").read()
+    assert game_check.systems() and all(f'"{name}"' in main for name in game_check.systems())
+    assert "m.Source = item[2]" in script and "Registry[name].Init()" in script
+    names = [n for n, _ in game_check.modules(os.path.join(HERE, "..", "src", "ServerScriptService", "Game"))]
+    assert set(game_check.systems()) <= set(names), "todo sistema do Main tem o seu ModuleScript"
+    spec_names = [n for n, _ in game_check.specs()[0]]
+    assert "plotbuilder_spec" not in spec_names and len(spec_names) >= 10  # o que usa o Lune fica de fora
+    (tmp_path / "check.luau").write_text(script)
+    runner = tmp_path / "compile.luau"
+    runner.write_text('local fs = require("@lune/fs")\nlocal luau = require("@lune/luau")\n'
+                      'local process = require("@lune/process")\nluau.compile(fs.readFile(process.args[1]))\nprint("ok")\n')
+    out = subprocess.run([lune, "run", str(runner), str(tmp_path / "check.luau")], capture_output=True, text=True)
+    assert out.returncode == 0 and "ok" in out.stdout, out.stderr[-2000:]
+
+
 def test_guards_engine_check_script_compiles(tmp_path):
     """O script do avenida/tools/smoke/guards_check.py (Config + GuardBody de verdade, para rodar num servidor do
     Roblox) compila como Luau. O check em si precisa da Open Cloud: rode à mão depois de mexer nos seguranças."""

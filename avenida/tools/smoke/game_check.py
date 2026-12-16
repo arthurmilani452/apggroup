@@ -1,0 +1,843 @@
+#!/usr/bin/env python3
+"""
+Teste de fumaça do jogo inteiro num servidor do Roblox de verdade (Open Cloud, Luau Execution), Task 24.
+
+    python3 avenida/tools/smoke/game_check.py            # roda e confere (sai com 1 se algo falhar)
+    python3 avenida/tools/smoke/game_check.py --script   # só imprime o script Luau que seria enviado
+
+A sessão roda a versão PUBLICADA do lugar (uma versão antiga, que já tem o mapa: Map, Plots, Zones, Shops) e NÃO roda
+os scripts dele; não há jogadores nem física. Então o script enviado:
+  1. troca ReplicatedStorage.Shared e ServerScriptService.Game do lugar pelos ModuleScripts de verdade do repositório
+     (avenida/src: o ModuleScript.Source pode ser escrito na sessão, então os require são os do Roblox, sem calço);
+  2. faz o que o Main.server.luau faz ao ligar: Registry, Remotes, Data, RateLimit e cada sistema da lista SYSTEMS do
+     Main (lida do arquivo, na mesma ordem), cada Init num pcall;
+  3. espera o trabalho que os sistemas soltam em outras threads (corpos dos seguranças, laços);
+  4. confere: todo Init sem erro e nenhum erro/aviso no LogService; a pasta Remotes com os remotes do contrato e as
+     classes certas; um segurança por posto em Workspace.Guards; o chão de terreno pronto; o mapa com os nomes que o
+     código procura; o PlotBuilder monta o Built de cada terreno em dois níveis (perfil falso, direto no builder);
+     a entrada e a saída de um "jogador" falso (tabela com UserId/Name, sem Player de verdade): Economy.OnLoaded,
+     Tutorial.OnLoaded, Plots.Assign (monta o terreno, põe os prompts do cofre e da invasão), Economy.Snapshot,
+     Shops.Cooldowns, Invasion.VaultLocked/ShieldLeft, um Rebuild depois de "comprar" a casa e o OnPlayerRemoving de
+     cada sistema + Plots.Release; o laço do Invasion, da farm e da placa rodando com esse dono falso; o cofre cheio
+     (Economy.AddVault devolve só o que coube, o resto vira carteira no Carry);
+  5. jogo sem jogadores: um segurança nocauteado pelo Combat.DamageGuard (Guards.OnHit: Knocked, ancorado) e de pé
+     de novo depois do tempo caído (DownTime encurtado na sessão); o alarme de uma loja (Shops.StartAlarm: AlarmOn e
+     a luz); os lasers da Joalheria ligando e desligando (atributo On, que a tela confere); um boneco R15 de verdade
+     como personagem de outro jogador falso, nocauteado no ar (Combat.Knock desce até o chão antes de ancorar; sem
+     física na sessão, ele ficaria parado onde está) e no chão (não mexe), e de pé de novo depois do KnockTime;
+  6. roda os specs puros de avenida/tests (os que não usam o Lune) dentro do Roblox: as funções puras valem lá também.
+Os nomes do mapa que faltam no lugar publicado são procurados também no .rbxlx gerado agora (avenida/place): faltar
+só no publicado (mapa antigo) é aviso; faltar nos dois é falha.
+
+A chave da API não aparece aqui: o proxy de rede põe o cabeçalho (veja luau_exec.py). Nunca imprima cabeçalhos.
+"""
+import json
+import os
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+AVENIDA = os.path.dirname(os.path.dirname(HERE))
+REPO = os.path.dirname(AVENIDA)
+sys.path.insert(0, HERE)
+
+import luau_exec  # noqa: E402
+
+SRC = os.path.join(AVENIDA, "src")
+SHARED = os.path.join(SRC, "ReplicatedStorage", "Shared")
+GAME = os.path.join(SRC, "ServerScriptService", "Game")
+MAIN = os.path.join(SRC, "ServerScriptService", "Main.server.luau")
+TESTS = os.path.join(AVENIDA, "tests")
+PLACE = os.path.join(AVENIDA, "place", "AvenidaDoAssalto.rbxlx")
+
+# contrato servidor <-> tela (plano, "Contratos entre servidor e tela")
+REMOTES = {
+    "State": "RemoteEvent", "Buy": "RemoteFunction", "Attack": "RemoteEvent", "Effect": "UnreliableRemoteEvent",
+    "Event": "RemoteEvent", "Notify": "RemoteEvent", "Alarm": "RemoteEvent", "TitleDone": "RemoteEvent",
+}
+# chaves do StateSnapshot (plano) que o Economy.Snapshot tem de mandar
+SNAPSHOT_KEYS = (
+    "Wallet", "Vault", "VaultCap", "Income", "House", "Fence", "Farm", "Speed", "Stamina", "Pistons", "Decoders",
+    "Parts", "Blueprints", "Weapons", "Security", "ProtectedUntil", "ShieldLeft", "Cooldowns", "Tutorial", "PlotIndex",
+)
+GUARD_WAIT = 12  # segundos até todos os seguranças nascerem
+SETTLE = 3  # segundos de laço (farm, placa, invasão, seguranças) com o dono falso no terreno
+
+
+def long_string(text):
+    """Texto Luau entre colchetes longos ([==[ ... ]==]) com um nível que não aparece no texto."""
+    level = 1
+    while f"]{'=' * level}]" in text:
+        level += 1
+    eq = "=" * level
+    # o Luau come a primeira quebra de linha logo depois do [==[: põe uma a mais
+    return f"[{eq}[\n{text}]{eq}]"
+
+
+def read(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def modules(folder):
+    out = []
+    for entry in sorted(os.listdir(folder)):
+        if entry.endswith(".luau"):
+            out.append((entry[:-5], read(os.path.join(folder, entry))))
+    return out
+
+
+def systems():
+    """A lista SYSTEMS do Main.server.luau, na ordem em que o Main liga."""
+    m = re.search(r"local SYSTEMS: \{ string \} = \{([^}]*)\}", read(MAIN))
+    if not m:
+        raise SystemExit("Main.server.luau: lista SYSTEMS não achada (atualize o game_check.py)")
+    return re.findall(r'"(\w+)"', m.group(1))
+
+
+def default_data():
+    """A função defaultData do Data.luau (o save de um jogador novo), para o perfil falso."""
+    m = re.search(r"^local function defaultData\(\)\n.*?^end\n", read(os.path.join(GAME, "Data.luau")), re.M | re.S)
+    if not m:
+        raise SystemExit("Data.luau: defaultData não achada (atualize o game_check.py)")
+    return m.group(0)
+
+
+def specs():
+    """Os specs puros (sem Lune) e os arquivos que eles leem com t.readFile."""
+    out, files = [], {}
+    for entry in sorted(os.listdir(TESTS)):
+        if not entry.endswith("_spec.luau"):
+            continue
+        text = read(os.path.join(TESTS, entry))
+        if '"@lune/' in text:
+            continue  # usa o Lune (fs, roblox): só roda no Lune
+        out.append((entry[:-5], text))
+        for path in re.findall(r'readFile\("([^"]+)"\)', text):
+            files[path] = read(os.path.join(REPO, path))
+    return out, files
+
+
+def lua_list(items):
+    return "{\n" + "".join(f"\t{{ {json.dumps(name)}, {long_string(src)} }},\n" for name, src in items) + "}"
+
+
+def build_script():
+    spec_list, spec_files = specs()
+    files = "{\n" + "".join(f"\t[{json.dumps(p)}] = {long_string(t)},\n" for p, t in spec_files.items()) + "}"
+    names = ", ".join(json.dumps(s) for s in systems())
+    remotes = ", ".join(f"{{ {json.dumps(k)}, {json.dumps(v)} }}" for k, v in REMOTES.items())
+    keys = ", ".join(json.dumps(k) for k in SNAPSHOT_KEYS)
+    return "\n".join([
+        "local SHARED_SOURCES = " + lua_list(modules(SHARED)),
+        "local GAME_SOURCES = " + lua_list(modules(GAME)),
+        "local SPEC_SOURCES = " + lua_list(spec_list),
+        "local SPEC_FILES = " + files,
+        default_data(),
+        f"""
+local HttpService = game:GetService("HttpService")
+local LogService = game:GetService("LogService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+local Workspace = game:GetService("Workspace")
+
+local SYSTEMS = {{ {names} }}
+local REMOTES = {{ {remotes} }}
+local SNAPSHOT_KEYS = {{ {keys} }}
+local out = {{ inits = {{}}, logs = {{}}, names = {{}}, plots = {{}}, fake = {{}}, specs = {{}}, play = {{}} }}
+
+-- tudo que o servidor escrever no Output a partir daqui (erros de threads soltas também caem aqui)
+local logConn = LogService.MessageOut:Connect(function(message, kind)
+	if kind == Enum.MessageType.MessageError or kind == Enum.MessageType.MessageWarning then
+		table.insert(out.logs, {{ kind = kind.Name, text = string.sub(message, 1, 400) }})
+	end
+end)
+
+-- servidor reaproveitado de uma rodada anterior? (a sessão costuma ser nova; se não for, limpa o que o jogo cria)
+out.reused = Workspace:GetAttribute("GameCheckRan") == true
+Workspace:SetAttribute("GameCheckRan", true)
+for _, inst in {{ ReplicatedStorage:FindFirstChild("Remotes"), Workspace:FindFirstChild("Guards"), Workspace:FindFirstChild("Drops") }} do
+	inst:Destroy()
+end
+
+-- 1) os ModuleScripts de verdade no lugar dos do lugar publicado
+for _, old in {{ ReplicatedStorage:FindFirstChild("Shared"), ServerScriptService:FindFirstChild("Game") }} do
+	old:Destroy()
+end
+local function makeFolder(parent, name, list)
+	local folder = Instance.new("Folder")
+	folder.Name = name
+	for _, item in list do
+		local m = Instance.new("ModuleScript")
+		m.Name = item[1]
+		m.Source = item[2]
+		m.Parent = folder
+	end
+	folder.Parent = parent
+	return folder
+end
+local Shared = makeFolder(ReplicatedStorage, "Shared", SHARED_SOURCES)
+local GameFolder = makeFolder(ServerScriptService, "Game", GAME_SOURCES)
+
+-- 2) o que o Main faz ao ligar
+local Config = require(Shared.Config)
+local Registry
+local okBase, errBase = pcall(function()
+	require(Shared.Locale)
+	require(Shared.Formulas)
+	Registry = require(GameFolder.Registry)
+	Registry.Remotes = require(GameFolder.Remotes)
+	Registry.Data = require(GameFolder.Data)
+	Registry.RateLimit = require(GameFolder.RateLimit)
+end)
+pcall(function()
+	Players.CharacterAutoLoads = false
+end)
+out.base = {{ ok = okBase, err = if okBase then false else tostring(errBase) }}
+if not okBase then
+	logConn:Disconnect()
+	return HttpService:JSONEncode(out)
+end
+for _, name in SYSTEMS do
+	local t0 = os.clock()
+	local ok, err = pcall(function()
+		Registry[name] = require(GameFolder[name])
+		Registry[name].Init()
+	end)
+	table.insert(out.inits, {{ name = name, ok = ok, err = if ok then false else tostring(err), ms = (os.clock() - t0) * 1000 }})
+end
+
+-- 3) os seguranças nascem em outras threads
+local posts = 0
+local shopsFolder = Workspace:FindFirstChild("Shops")
+for _, shop in if shopsFolder then shopsFolder:GetChildren() else {{}} do
+	local folder = shop:FindFirstChild("GuardPosts")
+	for _, post in if folder then folder:GetChildren() else {{}} do
+		if post:IsA("BasePart") and type(post:GetAttribute("Kind")) == "string" then
+			posts += 1
+		end
+	end
+end
+local function countGuards()
+	local n = 0
+	local folder = Workspace:FindFirstChild("Guards")
+	for _, m in if folder then folder:GetChildren() else {{}} do
+		if m:IsA("Model") and m:GetAttribute("IsGuard") == true then
+			n += 1
+		end
+	end
+	return n
+end
+local t0 = os.clock()
+while countGuards() < posts and os.clock() - t0 < {GUARD_WAIT} do
+	task.wait(0.2)
+end
+out.guards = {{ posts = posts, spawned = countGuards(), seconds = os.clock() - t0, folder = Workspace:FindFirstChild("Guards") ~= nil }}
+
+-- 4a) remotes do contrato
+local remotesFolder = ReplicatedStorage:FindFirstChild("Remotes")
+out.remotes = {{ folder = remotesFolder ~= nil, missing = {{}} }}
+for _, item in REMOTES do
+	local r = remotesFolder and remotesFolder:FindFirstChild(item[1])
+	if not (r and r.ClassName == item[2]) then
+		table.insert(out.remotes.missing, item[1] .. " (" .. item[2] .. ", veio " .. (if r then r.ClassName else "nada") .. ")")
+	end
+end
+
+-- 4b) chão de terreno: o centro de cada bloco do plano tem material (não é ar)
+do
+	local TerrainPlan = require(Shared.TerrainPlan)
+	local plan = TerrainPlan.Build(Config)
+	local terrain = Workspace.Terrain
+	local probed, solid, bad = 0, 0, {{}}
+	local step = math.max(1, math.floor(#plan / 60))
+	for i = 1, #plan, step do
+		local item = plan[i]
+		if item.Kind == "Block" and item.Material ~= "Air" and item.Material ~= "Water" then
+			local c = Vector3.new(item.Center[1], item.Center[2], item.Center[3])
+			local region = Region3.new(c - Vector3.new(2, 2, 2), c + Vector3.new(2, 2, 2)):ExpandToGrid(4)
+			local materials = terrain:ReadVoxels(region, 4)
+			local mat = materials[1][1][1]
+			probed += 1
+			if mat ~= Enum.Material.Air then
+				solid += 1
+			elseif #bad < 5 then
+				table.insert(bad, item.Material .. " em " .. tostring(c))
+			end
+		end
+	end
+	out.terrain = {{ blocks = #plan, probed = probed, solid = solid, bad = bad, fallback = Workspace:FindFirstChild("Map") ~= nil and Workspace.Map:FindFirstChild(Config.Terrain.Fallback) ~= nil }}
+end
+
+-- 4c) nomes do mapa que o código procura (servidor e tela)
+local function need(path, ok, detail)
+	if not ok then
+		table.insert(out.names, {{ path = path, detail = detail or "não achado" }})
+	end
+end
+local function isA(inst, class)
+	return inst ~= nil and inst:IsA(class)
+end
+local map = Workspace:FindFirstChild("Map")
+need("Map", isA(map, "Model"))
+if map then
+	local junk = map:FindFirstChild("JunkShop")
+	need("Map/JunkShop", junk ~= nil)
+	need("Map/JunkShop/**/PromptPoint", junk ~= nil and isA(junk:FindFirstChild("PromptPoint", true), "Attachment"))
+	need("Map/Plaza", isA(map:FindFirstChild("Plaza"), "BasePart"))
+	for z = 1, Config.Map.ActiveZones do
+		local arch = map:FindFirstChild("ZoneArch" .. z)
+		need("Map/ZoneArch" .. z, isA(arch, "Model"))
+		need("Map/ZoneArch" .. z .. "/**/SignPoint", arch ~= nil and isA(arch:FindFirstChild("SignPoint", true), "Attachment"))
+	end
+end
+local plotsFolder = Workspace:FindFirstChild("Plots")
+need("Plots", plotsFolder ~= nil)
+for i = 1, Config.Map.PlotCount do
+	local plot = plotsFolder and plotsFolder:FindFirstChild("Plot" .. i)
+	need("Plots/Plot" .. i, isA(plot, "Model"))
+	if plot then
+		need("Plots/Plot" .. i .. "@Index", plot:GetAttribute("Index") == i, "atributo Index = " .. tostring(plot:GetAttribute("Index")))
+		need("Plots/Plot" .. i .. "/Bounds", isA(plot:FindFirstChild("Bounds"), "BasePart"))
+		local anchors = plot:FindFirstChild("Anchors")
+		need("Plots/Plot" .. i .. "/Anchors", isA(anchors, "BasePart"))
+		for _, a in {{ "Spawn", "Door", "House", "Vault", "Farm", "Gate", "Sign" }} do
+			need("Plots/Plot" .. i .. "/Anchors/" .. a, anchors ~= nil and isA(anchors:FindFirstChild(a), "Attachment"))
+		end
+	end
+end
+local zones = Workspace:FindFirstChild("Zones")
+need("Zones", zones ~= nil)
+need("Zones/" .. Config.Tutorial.Zone1, zones ~= nil and isA(zones:FindFirstChild(Config.Tutorial.Zone1), "BasePart"))
+local zoneBoxes = 0
+for _, box in if zones then zones:GetChildren() else {{}} do
+	if box:IsA("BasePart") and type(box:GetAttribute("Zone")) == "number" then
+		zoneBoxes += 1
+	end
+end
+need("Zones/*@Zone", zoneBoxes >= Config.Map.ActiveZones, zoneBoxes .. " caixas com o atributo Zone")
+need("Shops", shopsFolder ~= nil)
+local byId = {{}}
+for _, shop in if shopsFolder then shopsFolder:GetChildren() else {{}} do
+	local id = shop:GetAttribute("ShopId")
+	if shop:IsA("Model") and type(id) == "string" then
+		byId[id] = shop
+	end
+end
+for id, def in Config.Shops do
+	if def.Enabled then
+		local shop = byId[id]
+		need("Shops/" .. id .. "@ShopId", shop ~= nil)
+		if shop then
+			local register = shop:FindFirstChild("Register")
+			need("Shops/" .. id .. "/Register", isA(register, "BasePart"))
+			local prompt = register and register:FindFirstChild("Prompt")
+			need("Shops/" .. id .. "/Register/Prompt (Shops.Init)", isA(prompt, "ProximityPrompt") and prompt:GetAttribute("ActionKey") == "PROMPT_ROB")
+			need("Shops/" .. id .. "/Register@HeldBy=0", register ~= nil and register:GetAttribute("HeldBy") == 0)
+			local alarm = shop:FindFirstChild("Alarm")
+			need("Shops/" .. id .. "/Alarm (com luz)", isA(alarm, "BasePart") and alarm:FindFirstChildWhichIsA("Light") ~= nil)
+			need("Shops/" .. id .. "/GuardPosts", shop:FindFirstChild("GuardPosts") ~= nil)
+			need("Shops/" .. id .. "/Sign", isA(shop:FindFirstChild("Sign"), "BasePart"))
+		end
+	end
+end
+local Lighting = game:GetService("Lighting")
+for _, class in {{ "ColorCorrectionEffect", "BloomEffect", "SunRaysEffect", "Atmosphere" }} do
+	need("Lighting/" .. class, Lighting:FindFirstChildWhichIsA(class) ~= nil)
+end
+need("Map/JunkShop/**/PromptPoint/Prompt (Economy.Init)", map ~= nil and map:FindFirstChild("JunkShop") ~= nil
+	and map.JunkShop:FindFirstChild("PromptPoint", true) ~= nil and isA(map.JunkShop:FindFirstChild("PromptPoint", true):FindFirstChild("Prompt"), "ProximityPrompt"))
+need("Drops (Carry.Init)", Workspace:FindFirstChild("Drops") ~= nil)
+need("ReplicatedStorage/Models3D (Models.Init)", ReplicatedStorage:FindFirstChild("Models3D") ~= nil)
+
+-- 4d) o PlotBuilder monta o Built de cada terreno em dois níveis (perfil falso, direto no builder)
+local PlotBuilder = require(GameFolder.PlotBuilder)
+local function levelData(house, fence, farm, pistons)
+	local data = defaultData()
+	data.House, data.Fence, data.Farm = house, fence, farm
+	data.Pistons = pistons
+	return data
+end
+local maxHouse, maxFence = 1, 0
+for lv, def in Config.House do
+	if def.Enabled and lv > maxHouse then maxHouse = lv end
+end
+for lv, def in Config.Fence do
+	if def.Enabled and lv > maxFence then maxFence = lv end
+end
+local LEVELS = {{
+	{{ name = "nível 1", data = levelData(1, 0, 1, {{ Ferro = 0, Aco = 0, Blindado = 0 }}) }},
+	{{ name = "máximo do teste", data = levelData(maxHouse, maxFence, Config.Farm.MaxLevel, {{ Ferro = 2, Aco = 1, Blindado = 1 }}) }},
+}}
+local plotModels = Registry.Plots and Registry.Plots.Models() or {{}}
+local plotCount = 0
+for _ in plotModels do plotCount += 1 end
+out.plotCount = plotCount
+for index, plot in plotModels do
+	for _, level in LEVELS do
+		local r = {{ index = index, level = level.name }}
+		local ok, built = pcall(PlotBuilder.Build, plot, index, level.data)
+		if not ok then
+			r.err = tostring(built)
+		elseif not built then
+			r.err = "Build devolveu nil"
+		else
+			built.Parent = plot
+			local parts = 0
+			for _, d in built:GetDescendants() do
+				if d:IsA("BasePart") then parts += 1 end
+			end
+			r.parts = parts
+			r.vault = isA(built:FindFirstChild("Vault"), "BasePart")
+			r.door = built:FindFirstChild("Door") ~= nil
+			local gate = built:FindFirstChild("Gate")
+			r.gate = if level.data.Fence > 0 then isA(gate, "BasePart") and gate:GetAttribute("GatePlot") == index else gate == nil
+			built:Destroy()
+		end
+		table.insert(out.plots, r)
+	end
+end
+
+-- 4e) um "jogador" falso entra, compra a casa e sai (tabela no lugar do Player: o código não pode exigir um Player
+-- de verdade para o caminho de dados; o que precisa de Player de verdade, como FireClient, fica de fora por Parent = nil)
+local attrs = {{}}
+local FAKE = {{ Name = "GameCheck", DisplayName = "GameCheck", UserId = -24242424, Parent = nil, Character = nil }}
+function FAKE:GetAttribute(name) return attrs[name] end
+function FAKE:SetAttribute(name, value) attrs[name] = value end
+function FAKE:FindFirstChild() return nil end
+function FAKE:FindFirstChildOfClass() return nil end
+function FAKE:IsA() return false end
+local profile = {{ Data = defaultData(), CanSave = false, Saving = false, Final = false, SessionMark = os.time() }}
+profile.Data.Vault = 37.5
+profile.Data.LastSeen = os.time() - 120
+local realGet = Registry.Data.Get
+Registry.Data.Get = function(player)
+	if player == FAKE then
+		return profile
+	end
+	return realGet(player)
+end
+local f = out.fake
+-- função de um sistema (nil se o sistema não ligou: o pcall do try registra o erro)
+local function fn(system, name)
+	local s = Registry[system]
+	return if type(s) == "table" then s[name] else nil
+end
+local function try(label, fn, ...)
+	local ok, result = pcall(fn, ...)
+	if not ok then
+		f[label] = "ERRO: " .. tostring(result)
+		return nil
+	end
+	return result
+end
+try("Economy.OnLoaded", fn("Economy", "OnLoaded"), FAKE)
+f.offlineVault = profile.Data.Vault
+try("Tutorial.OnLoaded", fn("Tutorial", "OnLoaded"), FAKE)
+f.tutorialAttr = attrs.Tutorial
+local index = try("Plots.Assign", fn("Plots", "Assign"), FAKE)
+f.index = index or false
+local plot = if index then plotModels[index] else nil
+if plot then
+	local built = plot:FindFirstChild("Built")
+	f.built = built ~= nil
+	f.owner = plot:GetAttribute("Owner") == FAKE.UserId
+	local vault = built and built:FindFirstChild("Vault")
+	local prompt = vault and vault:FindFirstChild("Prompt")
+	f.collectPrompt = isA(prompt, "ProximityPrompt") and prompt:GetAttribute("For") == "Owner"
+	local invasionPrompts = 0
+	for _, d in if built then built:GetDescendants() else {{}} do
+		if d:IsA("ProximityPrompt") and d:GetAttribute("For") == "Invader" then
+			invasionPrompts += 1
+		end
+	end
+	f.invasionPrompts = invasionPrompts
+end
+local snap = try("Economy.Snapshot", fn("Economy", "Snapshot"), FAKE)
+if type(snap) == "table" then
+	local missing = {{}}
+	for _, key in SNAPSHOT_KEYS do
+		if snap[key] == nil then table.insert(missing, key) end
+	end
+	f.snapshotMissing = missing
+	f.snapshotPlot = snap.PlotIndex
+end
+local cooldowns = try("Shops.Cooldowns", fn("Shops", "Cooldowns"), FAKE)
+f.cooldowns = type(cooldowns) == "table" and next(cooldowns) == nil
+f.vaultLocked = try("Invasion.VaultLocked", fn("Invasion", "VaultLocked"), FAKE)
+f.shieldLeft = try("Invasion.ShieldLeft", fn("Invasion", "ShieldLeft"), FAKE)
+f.carrying = try("Carry.IsCarrying", fn("Carry", "IsCarrying"), FAKE)
+-- cofre quase cheio: AddVault devolve só o que coube e o cofre para no tamanho (o resto é do Carry, para a carteira)
+do
+	local Formulas = require(Shared.Formulas)
+	local cap = Formulas.VaultCap(profile.Data.House, profile.Data.Farm)
+	local saved = profile.Data.Vault
+	profile.Data.Vault = cap - 10
+	local added = try("Economy.AddVault", fn("Economy", "AddVault"), FAKE, 100)
+	f.vaultAdded = added
+	f.vaultCapped = profile.Data.Vault == cap
+	f.vaultFull = try("Economy.AddVault cheio", fn("Economy", "AddVault"), FAKE, 5)
+	profile.Data.Vault = saved
+end
+task.wait({SETTLE}) -- laços (farm, placa, invasão) rodando com o dono falso
+f.signVault = plot and plot:GetAttribute("Vault")
+-- "comprou" casa, cercado e pistões: o Rebuild refaz o Built e o laço do Invasion põe a vida no portão novo
+profile.Data.House = math.min(2, maxHouse)
+profile.Data.Fence = maxFence
+profile.Data.Pistons = {{ Ferro = 1, Aco = 1, Blindado = 0 }}
+try("Plots.Rebuild", fn("Plots", "Rebuild"), FAKE)
+f.rebuilt = plot ~= nil and plot:FindFirstChild("Built") ~= nil
+task.wait(Config.Invasion.Tick * 3)
+local gate = plot and plot:FindFirstChild("Built") and plot.Built:FindFirstChild("Gate")
+f.gateHP = gate and gate:GetAttribute("HP") or false
+f.gateMax = gate and gate:GetAttribute("MaxHP") or false
+f.gateWant = Config.Fence[maxFence].Gate
+f.gateOpen = gate and gate:GetAttribute("Open")
+f.security = plot and plot:GetAttribute("Security")
+-- saída (o Main chama o OnPlayerRemoving de cada sistema, salva e solta o terreno)
+for _, name in SYSTEMS do
+	local system = Registry[name]
+	if system and type(system.OnPlayerRemoving) == "function" then
+		try(name .. ".OnPlayerRemoving", system.OnPlayerRemoving, FAKE)
+	end
+end
+try("Plots.Release", fn("Plots", "Release"), FAKE)
+f.released = plot ~= nil and plot:FindFirstChild("Built") == nil and plot:GetAttribute("Owner") == nil
+Registry.Data.Get = realGet
+task.wait(0.5)
+
+-- 5) jogo sem jogadores: segurança nocauteado e de pé de novo, alarme da loja, lasers
+local play = out.play
+do
+	local guardsFolder = Workspace:FindFirstChild("Guards")
+	local target
+	for _, m in if guardsFolder then guardsFolder:GetChildren() else {{}} do
+		if m:IsA("Model") and m:GetAttribute("IsGuard") == true and m:GetAttribute("Knocked") == false then
+			target = m
+			break
+		end
+	end
+	play.guard = target ~= nil
+	if target then
+		local root = target:FindFirstChild("HumanoidRootPart")
+		local maxHealth = target:GetAttribute("MaxHealth") or target:GetAttribute("Health")
+		local downTime = Config.GuardAI.DownTime
+		Config.GuardAI.DownTime = 1.5 -- só nesta sessão: não espera os 20 s
+		local hit = try("Combat.DamageGuard", fn("Combat", "DamageGuard"), target, 1e6, nil)
+		play.hit = hit
+		play.knocked = target:GetAttribute("Knocked") == true and target:GetAttribute("Health") == 0
+		play.anchored = root ~= nil and root.Anchored
+		local t1 = os.clock()
+		while target:GetAttribute("Knocked") == true and os.clock() - t1 < 6 do
+			task.wait(0.1)
+		end
+		play.upAfter = os.clock() - t1
+		play.recovered = target:GetAttribute("Knocked") == false and target:GetAttribute("Health") == maxHealth
+		play.unanchored = root ~= nil and not root.Anchored
+		Config.GuardAI.DownTime = downTime
+	end
+	local shopsReg = Registry.Shops
+	local shopId = Config.Tutorial.TargetShop
+	if shopsReg then
+		try("Shops.StartAlarm", shopsReg.StartAlarm, shopId)
+		play.alarmOn = shopsReg.AlarmOn(shopId) == true
+		local shop = byId[shopId]
+		local alarmPart = shop and shop:FindFirstChild("Alarm")
+		local light = alarmPart and alarmPart:FindFirstChildWhichIsA("Light")
+		play.alarmLight = light ~= nil and light.Enabled
+	end
+	local jewel
+	for id, shop in byId do
+		if shop:FindFirstChild("Lasers") then
+			jewel = shop
+		end
+	end
+	play.lasers = jewel ~= nil
+	-- nocaute no ar e no chão: boneco R15 num chão bem alto (longe do mapa)
+	local Players = game:GetService("Players")
+	local floorTop = 820
+	local floor = Instance.new("Part")
+	floor.Name = "GameCheckFloor"
+	floor.Anchored = true
+	floor.Size = Vector3.new(60, 2, 60)
+	floor.CFrame = CFrame.new(0, floorTop - 1, 0)
+	floor.Parent = Workspace
+	local function feetOf(model)
+		local lowest = math.huge
+		for _, p in model:GetChildren() do
+			if p:IsA("BasePart") then
+				local cf, size = p.CFrame, p.Size
+				local half = (math.abs(cf.RightVector.Y) * size.X + math.abs(cf.UpVector.Y) * size.Y + math.abs(cf.LookVector.Y) * size.Z) / 2
+				lowest = math.min(lowest, p.Position.Y - half)
+			end
+		end
+		return lowest
+	end
+	local function knockCase(label, lift)
+		local okRig, rig = pcall(function()
+			return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+		end)
+		if not okRig then
+			play[label] = {{ err = "boneco: " .. tostring(rig) }}
+			return
+		end
+		rig.Name = "GameCheck_" .. label
+		rig.Parent = Workspace
+		local root = rig:FindFirstChild("HumanoidRootPart")
+		root.Anchored = true -- sem física na sessão: fica onde for posto
+		rig:PivotTo(rig:GetPivot() + Vector3.new(0, floorTop - feetOf(rig) + lift, 0))
+		root.Anchored = false
+		rig:SetAttribute("MaxStamina", 100)
+		rig:SetAttribute("Stamina", 100)
+		rig:SetAttribute("Knocked", false)
+		local who = {{ Name = "GameCheckKnock", DisplayName = "GameCheckKnock", UserId = -24242425, Parent = nil, Character = rig }}
+		local before = feetOf(rig) - floorTop
+		local okKnock, errKnock = pcall(Registry.Combat.Knock, who)
+		local r = {{ before = before, after = feetOf(rig) - floorTop, knocked = rig:GetAttribute("Knocked") == true, anchored = root.Anchored }}
+		if not okKnock then
+			r.err = tostring(errKnock)
+		end
+		play[label] = r
+		return rig, root, r
+	end
+	local rigAir, rootAir, rAir = knockCase("knockAir", 9)
+	local rigGround = knockCase("knockGround", 0)
+	if rigAir then
+		task.wait(Config.Combat.KnockTime + 0.4)
+		rAir.upLater = rigAir:GetAttribute("Knocked") == false and not rootAir.Anchored
+		rigAir:Destroy()
+	end
+	if rigGround then
+		rigGround:Destroy()
+	end
+	floor:Destroy()
+	if jewel then
+		local strip = jewel.Lasers:FindFirstChildWhichIsA("BasePart")
+		local seen = {{}}
+		local t2 = os.clock()
+		while os.clock() - t2 < Config.Lasers.Period * 2 + 0.6 do
+			if strip then
+				seen[tostring(strip:GetAttribute("On"))] = true
+			end
+			task.wait(0.1)
+		end
+		play.laserToggles = seen["true"] == true and seen["false"] == true
+	end
+end
+
+-- 6) os specs puros dentro do Roblox
+local function walk(path)
+	local node = game
+	for part in string.gmatch(path, "[^/]+") do
+		node = if node == game then game:GetService(part) else node:FindFirstChild(part)
+		if not node then
+			error("caminho não encontrado: " .. path)
+		end
+	end
+	return node
+end
+local specFolder = makeFolder(ServerScriptService, "GameCheckSpecs", SPEC_SOURCES)
+for _, item in SPEC_SOURCES do
+	local errors = {{}}
+	local ctx = {{}}
+	ctx.require = function(path) return require(walk(path)) end
+	ctx.readFile = function(path)
+		local text = SPEC_FILES[path]
+		if not text then error("arquivo não embutido: " .. path) end
+		return text
+	end
+	function ctx.check(cond, msg)
+		if not cond then table.insert(errors, msg or "falhou") end
+	end
+	function ctx.eq(a, b, msg)
+		if a ~= b then
+			table.insert(errors, ("%s: esperado %s, veio %s"):format(msg or "eq", tostring(b), tostring(a)))
+		end
+	end
+	local t1 = os.clock()
+	local ok, err = pcall(function()
+		require(specFolder[item[1]])(ctx)
+	end)
+	if not ok then
+		table.insert(errors, "erro: " .. tostring(err))
+	end
+	table.insert(out.specs, {{ name = item[1], errors = {{ table.unpack(errors, 1, math.min(#errors, 5)) }}, count = #errors, ms = (os.clock() - t1) * 1000 }})
+	task.wait()
+end
+specFolder:Destroy()
+
+logConn:Disconnect()
+return HttpService:JSONEncode(out)
+"""])
+
+
+def place_paths():
+    """Caminhos (por nome) do Workspace e do Lighting do .rbxlx gerado agora, para separar mapa antigo de bug."""
+    if not os.path.exists(PLACE):
+        return None
+    root = ET.parse(PLACE).getroot()
+    paths = set()
+
+    def name_of(item):
+        props = item.find("Properties")
+        for p in props if props is not None else []:
+            if p.get("name") == "Name":
+                return p.text or ""
+        return ""
+
+    def walk(item, prefix):
+        for child in item.findall("Item"):
+            path = f"{prefix}/{name_of(child)}" if prefix else name_of(child)
+            paths.add((path, child.get("class")))
+            walk(child, path)
+
+    for item in root.findall("Item"):
+        if item.get("class") in ("Workspace", "Lighting"):
+            walk(item, "Lighting" if item.get("class") == "Lighting" else "")
+    return paths
+
+
+def in_current_build(path, paths):
+    """O nome existe no .rbxlx atual? (só a parte do caminho com nomes; ** = em qualquer nível)"""
+    if paths is None:
+        return None
+    plain = re.sub(r"\s*\(.*\)$", "", path).split("@")[0]
+    if "(" in path:
+        return None  # criado pelo jogo (Init), não pelo gerador
+    if plain.startswith("Lighting/"):
+        cls = plain.split("/", 1)[1]
+        return any(p.startswith("Lighting/") and c == cls for p, c in paths)
+    if "**" in plain:
+        head, tail = plain.split("/**/")
+        return any(p.startswith(head + "/") and p.endswith("/" + tail) for p, _ in paths)
+    if "*" in plain:
+        return None
+    return any(p == plain for p, _ in paths)
+
+
+def check(result):
+    lines, bad = [], 0
+
+    def row(ok, text):
+        nonlocal bad
+        bad += 0 if ok else 1
+        lines.append(("ok    " if ok else "FALHA ") + text)
+
+    def info(text):
+        lines.append("info  " + text)
+
+    if result.get("reused"):
+        info("servidor reaproveitado de outra rodada (limpou Remotes/Guards/Drops antes)")
+    base = result["base"]
+    row(base["ok"], f"Registry, Remotes, Data e RateLimit carregam ({base['err'] or 'sem erro'})")
+    if not base["ok"]:
+        return lines, bad
+    for r in result["inits"]:
+        row(r["ok"], f"{r['name']}.Init em {r['ms']:.0f} ms" + (f": {r['err']}" if r["err"] else ""))
+    rem = result["remotes"]
+    row(rem["folder"] and not rem["missing"], "ReplicatedStorage.Remotes com os 8 remotes do contrato e as classes certas"
+        + (f" (faltam: {rem['missing']})" if rem["missing"] else ""))
+    g = result["guards"]
+    row(g["folder"] and g["posts"] > 0 and g["spawned"] == g["posts"],
+        f"Workspace.Guards: {g['spawned']} seguranças para {g['posts']} postos (em {g['seconds']:.1f} s)")
+    t = result["terrain"]
+    row(t["probed"] >= 20 and t["solid"] == t["probed"],
+        f"terreno pronto: {t['solid']} de {t['probed']} blocos do plano conferidos têm chão ({t['blocks']} blocos)"
+        + (f"; sem chão: {t['bad']}" if t["bad"] else ""))
+    if t["fallback"]:
+        info("o chão reserva (Map.FallbackGround) ainda existe depois do TerrainBuilder")
+    paths = place_paths()
+    old_only = []
+    for n in result["names"]:
+        found = in_current_build(n["path"], paths)
+        if found:
+            old_only.append(n["path"])
+        else:
+            row(False, f"mapa: {n['path']} ({n['detail']})" + ("" if found is None else "; também falta no .rbxlx atual"))
+    row(not [n for n in result["names"] if n["path"] not in old_only],
+        "mapa: os nomes que o código procura (Map, Plots, Zones, Shops, Lighting e o que os Init criam)")
+    for p in old_only:
+        info(f"mapa antigo: {p} falta no lugar publicado, mas existe no .rbxlx gerado agora")
+    row(result["plotCount"] == 7, f"Plots.Models(): {result['plotCount']} terrenos")
+    for r in result["plots"]:
+        if "err" in r:
+            row(False, f"PlotBuilder terreno {r['index']} ({r['level']}): {r['err']}")
+    good = [r for r in result["plots"] if "err" not in r and r["vault"] and r["door"] and r["gate"]]
+    sizes = [r["parts"] for r in result["plots"] if "parts" in r]
+    row(len(good) == len(result["plots"]) and len(good) > 0,
+        f"PlotBuilder: {len(good)} de {len(result['plots'])} montagens com cofre, porta e portão certos"
+        + (f" ({min(sizes)} a {max(sizes)} peças)" if sizes else ""))
+    f = result["fake"]
+    errors = {k: v for k, v in f.items() if isinstance(v, str) and v.startswith("ERRO")}
+    row(not errors, "jogador falso: nenhuma função do caminho de dados deu erro" + (f": {errors}" if errors else ""))
+    row(isinstance(f.get("offlineVault"), (int, float)) and f["offlineVault"] >= 37.5,
+        f"Economy.OnLoaded: farm offline aplicada (cofre {f.get('offlineVault')})")
+    row(isinstance(f.get("tutorialAttr"), (int, float)), f"Tutorial.OnLoaded: atributo Tutorial = {f.get('tutorialAttr')}")
+    row(f.get("index") and f.get("built") and f.get("owner") and f.get("collectPrompt") and f.get("invasionPrompts", 0) >= 2,
+        f"Plots.Assign: terreno {f.get('index')}, Built, Owner, prompt de recolher e {f.get('invasionPrompts')} prompts de invasão")
+    row(f.get("snapshotMissing") == [] and f.get("snapshotPlot") == f.get("index"),
+        "Economy.Snapshot com todas as chaves do StateSnapshot" + (f" (faltam {f.get('snapshotMissing')})" if f.get("snapshotMissing") else ""))
+    row(f.get("cooldowns") is True and f.get("vaultLocked") is False and isinstance(f.get("shieldLeft"), (int, float))
+        and f.get("carrying") is False,
+        f"Shops.Cooldowns vazio, Invasion.VaultLocked false, ShieldLeft {f.get('shieldLeft')}, Carry.IsCarrying false")
+    row(isinstance(f.get("signVault"), (int, float)), f"placa do terreno acompanha o cofre (atributo Vault = {f.get('signVault')})")
+    row(f.get("rebuilt") is True and f.get("released") is True, "Plots.Rebuild depois da compra e Plots.Release na saída")
+    row(f.get("gateMax") == f.get("gateWant") and f.get("gateHP") == f.get("gateWant") and f.get("gateOpen") is not True,
+        f"portão do cercado novo com vida cheia pelo laço do Invasion (HP {f.get('gateHP')}/{f.get('gateMax')}, "
+        f"esperado {f.get('gateWant')}); segurança na placa {f.get('security')}")
+    row(f.get("vaultAdded") == 10 and f.get("vaultCapped") is True and f.get("vaultFull") == 0,
+        f"cofre cheio: AddVault devolve o que coube ({f.get('vaultAdded')} de 100; cheio: {f.get('vaultFull')})")
+    p = result["play"]
+    row(p.get("guard") and p.get("hit") is True and p.get("knocked") and p.get("anchored"),
+        "segurança nocauteado pelo Combat.DamageGuard (Knocked, vida 0, parado)")
+    row(p.get("recovered") is True and p.get("unanchored") is True,
+        f"segurança de pé de novo depois do tempo caído ({p.get('upAfter', 0):.1f} s, vida cheia, solto)")
+    row(p.get("alarmOn") is True and p.get("alarmLight") is True, "Shops.StartAlarm: AlarmOn e a luz do alarme acesa")
+    air, ground = p.get("knockAir") or {}, p.get("knockGround") or {}
+    row(not air.get("err") and air.get("knocked") and air.get("anchored") and abs(air.get("after", 99)) <= 0.3
+        and air.get("before", 0) > 5,
+        f"nocaute no ar: desceu até o chão antes de ancorar (pé de {air.get('before', 0):+.2f} para {air.get('after', 0):+.2f})"
+        + (f": {air.get('err')}" if air.get("err") else ""))
+    row(not ground.get("err") and ground.get("knocked") and abs(ground.get("after", 99) - ground.get("before", 0)) < 0.05,
+        f"nocaute no chão: não mexe (pé {ground.get('before', 0):+.2f} -> {ground.get('after', 0):+.2f})"
+        + (f": {ground.get('err')}" if ground.get("err") else ""))
+    row(air.get("upLater") is True, "de pé de novo depois do KnockTime (solto)")
+    if p.get("lasers"):
+        row(p.get("laserToggles") is True, "lasers da Joalheria ligam e desligam (atributo On)")
+    else:
+        info("o lugar publicado não tem Lasers na Joalheria: lasers não conferidos")
+    failed_specs = [s for s in result["specs"] if s["count"] > 0]
+    for s in failed_specs:
+        row(False, f"spec {s['name']} no Roblox: {s['count']} falhas {s['errors']}")
+    row(len(result["specs"]) >= 10 and not failed_specs,
+        f"specs puros dentro do Roblox: {len(result['specs']) - len(failed_specs)} de {len(result['specs'])} ok ("
+        + ", ".join(s["name"] for s in result["specs"]) + ")")
+    logs = result["logs"]
+    for entry in logs:
+        lines.append(f"log   {entry['kind']}: {entry['text']}")
+    row(not logs, f"Output sem erro nem aviso ({len(logs)} mensagens)")
+    return lines, bad
+
+
+def main():
+    script = build_script()
+    if "--script" in sys.argv:
+        print(script)
+        return 0
+    state, results, error, logs = luau_exec.run(script, timeout="240s", wait=300)
+    if state != "COMPLETE" or not results:
+        print("tarefa:", state, json.dumps(error, ensure_ascii=False) if error else "")
+        if logs:
+            print(json.dumps(logs, ensure_ascii=False)[:4000])
+        return 1
+    result = json.loads(results[0])
+    lines, bad = check(result)
+    print("\n".join(lines))
+    print(f"\n{sum(1 for x in lines if x.startswith('ok'))} ok, {bad} falharam")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
