@@ -20,8 +20,9 @@ Arquivo para abrir no Roblox Studio: **`avenida/place/AvenidaDoAssalto.rbxlx`**
 4. **Jogar:** aba **Test / Testar > Play** (1 jogador) ou **Clients and Servers** (escolha 2 ou 3 jogadores; abre uma janela por jogador).
 5. **Celular:** aba **Test / Testar > Device** (aparelho), escolha um aparelho e deite-o (844 x 390).
 6. **Começar como jogador novo** (o tutorial e a tela de título só aparecem para quem é novo): em *Game Settings > Security*, **desligue** *Enable Studio Access to API Services*. Sem ele o Studio não carrega nem grava save e todo teste começa do zero. Ligue de novo só para testar o save.
-7. **Mudar um número do jogo:** no *Explorer*, abra **ReplicatedStorage > Shared > Config** com dois cliques e mude o valor. Faça isso com o jogo parado e rode de novo.
-8. Algo deu errado? Veja o *Output*: não deve aparecer `[ClientMain] ... falhou` nem erro vermelho. Anote o número do item e o que viu, e diga para a Claude.
+7. **Visão do servidor:** durante o Play, a aba **Test / Testar** tem o botão **Current: Client / Server** (Atual: Cliente / Servidor). *Client* mostra o que o jogador vê; *Server* mostra o mundo real do jogo, com `ServerScriptService` e os dados dos terrenos. Os comandos do *Command Bar* e a procura de atributos no *Explorer* só funcionam na **visão do servidor**: clique no botão para trocar para *Server* e, depois, volte para *Client* para jogar. Com *Clients and Servers*, use a janela marcada como Server.
+8. **Mudar um número do jogo:** no *Explorer*, abra **ReplicatedStorage > Shared > Config** com dois cliques e mude o valor. Faça isso com o jogo parado e rode de novo.
+9. Algo deu errado? Veja o *Output*: não deve aparecer `[ClientMain] ... falhou` nem erro vermelho. Anote o número do item e o que viu, e diga para a Claude.
 
 ## Lista de teste no Studio
 Faça na ordem. Em cada item: **Faça** (o que fazer) e **Deve** (o que tem de acontecer). **Se falhar** diz o que anotar. Marque "ok" ou anote o que viu.
@@ -48,13 +49,13 @@ Faça na ordem. Em cada item: **Faça** (o que fazer) e **Deve** (o que tem de a
   - A primeira entrega gira a câmera 2 s em volta da casa enquanto o dinheiro cai, com faixas pretas e "Pular ›", e vira "4/5 Melhore a farm" (uma seta de tela pula embaixo do botão Base).
   - Comprar Farm 2 vira "5/5 Compre o Chinelo  $N / $500" com seta até o balcão do Ferro-Velho.
   - Comprar o Chinelo mostra 2 s a Quiosque na avenida com "Novo na avenida: Quiosque!" (só se estiver na praça; o painel do Ferro-Velho fecha) e a pílula some.
-  - Sair e entrar no meio retoma no mesmo passo; quem já tem Farm 2 pula o 4 e quem já tem o Chinelo pula o 5.
+  - Sair e entrar no meio retoma no mesmo passo (precisa do save: ligue de novo o acesso a API Services, passo 6); quem já tem Farm 2 pula o 4 e quem já tem o Chinelo pula o 5.
   - As cutscenes curtas não rodam, e param na hora (a câmera volta), se você está nocauteado, com malote ou com alarme ligado.
 - Se falhar: diga se a seta aponta para o lugar errado.
 
 ### B. Base e economia
 **5. Cofre e compras**
-- Faça: espere o cofre encher; segure E nele; compre Farm 2; saia do jogo e volte depois de um tempo.
+- Faça (ligue de novo o acesso a API Services, passo 6, para o save funcionar): espere o cofre encher; segure E nele; compre Farm 2; saia do jogo e volte depois de um tempo.
 - Deve: o cofre enche sozinho; segurar E recolhe (o valor vai para a carteira e o cofre guarda a fração); Farm 2 tira $100 e aumenta a renda; ao voltar o cofre está cheio (até o limite da casa).
 - Deve: pistão, decodificador, arma e estrela só compram perto do balcão do Ferro-Velho (longe aparece "Vá até o Ferro-Velho"); melhorias da base só dentro do próprio terreno.
 
@@ -75,7 +76,7 @@ Faça na ordem. Em cada item: **Faça** (o que fazer) e **Deve** (o que tem de a
 - Deve: o HUD mostra carteira, renda, barra de fôlego, decodificadores, Peças e o botão Base; o botão Reset do Roblox está desligado; textos certos em PT e EN.
 
 **9. Malote nas costas** (atalho para testar sem assaltar)
-- Faça: com o jogo rodando, no *Command Bar* (View > Command Bar), cole e dê Enter: `require(game.ServerScriptService.Game.Carry).Give(game.Players:GetPlayers()[1], {Kind="shop", Amount=500, ShopId="Pastelaria"})`. Ele dá o malote ao primeiro jogador da lista (com 2 jogadores, troque `[1]` por `[2]` para o outro). Depois entre no seu terreno.
+- Faça: com o jogo rodando, troque para a visão do servidor (passo 7) e, no *Command Bar* (View > Command Bar), cole e dê Enter: `require(game.ServerScriptService.Game.Carry).Give(game.Players:GetPlayers()[1], {Kind="shop", Amount=500, ShopId="Pastelaria"})`. Ele dá o malote ao primeiro jogador da lista (com 2 jogadores, troque `[1]` por `[2]` para o outro). Depois entre no seu terreno.
 - Deve: o malote aparece nas costas e brilha, a velocidade cai 25%, a arma vai para a mochila e não dá para equipar; entrar no terreno entrega na hora (carteira sobe, itens sorteados, chuva de dinheiro, aviso); a primeira entrega mostra o evento de primeira entrega.
 
 **10. Malote caído**
@@ -83,7 +84,7 @@ Faça na ordem. Em cada item: **Faça** (o que fazer) e **Deve** (o que tem de a
 - Deve: aparece um malote dourado no chão com o prompt "Pegar"; o B entrega e os itens sorteados são dele; **o malote continua com o B mesmo se ele for empurrado para fora de uma porta que fecha**; o dono de um malote de invasão que pega o próprio malote vê o valor voltar ao cofre; em 20 s sem ninguém, o de assalto some e o de invasão volta ao cofre da vítima; com dois jogadores ao mesmo tempo só um leva.
 
 **11. Limites do malote**
-- Faça: segure o malote 3 min; teleporte-se com ele (Command Bar: `game.Players:GetPlayers()[1].Character:PivotTo(CFrame.new(0, 60, 0))`); pegue e teleporte para dentro do terreno logo em seguida; morra ou resete com ele; tente pegar um segundo malote.
+- Faça: segure o malote 3 min; teleporte-se com ele (na visão do servidor, no Command Bar: `game.Players:GetPlayers()[1].Character:PivotTo(CFrame.new(0, 60, 0))`); pegue e teleporte para dentro do terreno logo em seguida; morra ou resete com ele; tente pegar um segundo malote.
 - Deve: aos 3 min ele cai; ao teleportar ele cai onde você estava; a entrega rápida demais derruba o malote em vez de entregar; morrer o deixa no chão; quem já tem um malote não pega outro.
 
 ### D. Combate
@@ -112,7 +113,7 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 
 **16. Portão**
 - Faça: B bate no portão de A com uma arma. Teste também o Pé de Cabra e a Cerca de Madeira.
-- Deve: o portão perde vida (atributos `HP` e `MaxHP` do objeto `Gate` dentro de `Built`, no terreno de A; no *Explorer* durante o Play, dentro do terreno de A) e A recebe o alarme no primeiro golpe e no máximo um a cada 20 s. Vida zero deixa o portão transparente e sem colisão por 30 s (tiros passam pelo vão); depois volta com a vida cheia e, 10 s depois do último golpe, recupera 5% por s. O Pé de Cabra quebra 3x mais rápido; a Cerca de Madeira dá para pular.
+- Deve: o portão perde vida (atributos `HP` e `MaxHP` do objeto `Gate` dentro de `Built`, no terreno de A; na visão do servidor, procure no *Explorer* dentro do terreno de A) e A recebe o alarme no primeiro golpe e no máximo um a cada 20 s. Vida zero deixa o portão transparente e sem colisão por 30 s (tiros passam pelo vão); depois volta com a vida cheia e, 10 s depois do último golpe, recupera 5% por s. O Pé de Cabra quebra 3x mais rápido; a Cerca de Madeira dá para pular.
 
 **17. Porta e decodificador**
 - Faça: B e C seguram E na porta de A por 1 s cada. Teste afastar-se mais de 10 studs com o decodificador trabalhando.
