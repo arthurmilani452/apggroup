@@ -555,6 +555,23 @@ do
 		end
 	end
 	play.lasers = jewel ~= nil
+	-- câmeras apontadas para o caixa (Guards.Init) com a lente na frente delas
+	local lenses, lensOk = 0, 0
+	for _, shop in byId do
+		local cams = shop:FindFirstChild("Cameras")
+		for _, cam in if cams then cams:GetChildren() else {{}} do
+			local n = cam:IsA("BasePart") and cam:GetAttribute("Camera")
+			local lens = n and shop:FindFirstChild("Lens" .. tostring(n))
+			if lens and lens:IsA("BasePart") then
+				lenses += 1
+				local want = (cam.CFrame * CFrame.new(0, 0, -(cam.Size.Z + lens.Size.Y) / 2)).Position
+				if (lens.Position - want).Magnitude < 0.05 and not lens.CanQuery then
+					lensOk += 1
+				end
+			end
+		end
+	end
+	play.lenses, play.lensOk = lenses, lensOk
 	-- nocaute no ar e no chão: boneco R15 num chão bem alto (longe do mapa)
 	local Players = game:GetService("Players")
 	local floorTop = 820
@@ -804,6 +821,10 @@ def check(result):
         f"nocaute no chão: não mexe (pé {ground.get('before', 0):+.2f} -> {ground.get('after', 0):+.2f})"
         + (f": {ground.get('err')}" if ground.get("err") else ""))
     row(air.get("upLater") is True, "de pé de novo depois do KnockTime (solto)")
+    if p.get("lenses"):
+        row(p.get("lensOk") == p.get("lenses"), f"lentes das câmeras na frente da câmera apontada ({p.get('lensOk')} de {p.get('lenses')})")
+    else:
+        info("o lugar publicado não tem lentes (Lens<n>) nas câmeras: não conferidas")
     if p.get("lasers"):
         row(p.get("laserToggles") is True, "lasers da Joalheria ligam e desligam (atributo On)")
     else:

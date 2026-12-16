@@ -721,6 +721,15 @@ local function setupShop(model: Model)
 			if part:IsA("BasePart") then
 				if shop.register then
 					part.CFrame = CFrame.lookAt(part.Position, shop.register.Position) -- aponta para o caixa
+					-- a lente vermelha (Lens<n> no modelo da loja, n = atributo Camera) vai junto: na frente (-Z) da
+					-- câmera, olhando para o caixa; é enfeite (sem colisão, fora dos raios)
+					local n = part:GetAttribute("Camera")
+					local lens = if n ~= nil then model:FindFirstChild("Lens" .. tostring(n)) else nil
+					if lens and lens:IsA("BasePart") then
+						lens.CFrame = part.CFrame * CFrame.new(0, 0, -(part.Size.Z + lens.Size.Y) / 2) * CFrame.Angles(math.rad(90), 0, 0)
+						lens.CanCollide = false
+						lens.CanQuery = false
+					end
 				end
 				table.insert(shop.cameras, { part = part, seen = {}, spotting = false })
 			end
