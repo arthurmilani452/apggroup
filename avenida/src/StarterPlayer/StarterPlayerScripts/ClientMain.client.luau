@@ -33,6 +33,38 @@ local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Alarm = require(script.Parent:WaitForChild("Alarm"))
 
+-- Cutscenes e TutorialUI nunca derrubam o resto: se o módulo falhar ao carregar, entra um substituto vazio
+-- (o título vira "libera o personagem na hora").
+local cutscenesLoaded, Cutscenes = pcall(function()
+	return require(script.Parent:WaitForChild("Cutscenes"))
+end)
+if not cutscenesLoaded then
+	warn("[ClientMain] Cutscenes falhou ao carregar:", Cutscenes)
+	Cutscenes = {
+		Title = function(onPlay: () -> ())
+			onPlay()
+		end,
+		Orbit = function()
+			return false
+		end,
+		Show = function()
+			return false
+		end,
+	}
+end
+local tutorialLoaded, TutorialUI = pcall(function()
+	return require(script.Parent:WaitForChild("TutorialUI"))
+end)
+if not tutorialLoaded then
+	warn("[ClientMain] TutorialUI falhou ao carregar:", TutorialUI)
+	TutorialUI = {
+		Start = function() end,
+		Update = function() end,
+		SetStep = function() end,
+		SetTop = function() end,
+	}
+end
+
 local C = UI.Colors
 local T = Config.UI.Toast
 
@@ -76,6 +108,10 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 		warn("[ClientMain] painel falhou:", err)
 	end
 	WorldSigns.SetSnapshot(snapshot) -- só guarda o State (o "Reabre em" lê o Cooldowns)
+	local tutorialOk, tutorialErr = pcall(TutorialUI.Update, snapshot)
+	if not tutorialOk then
+		warn("[ClientMain] tutorial falhou:", tutorialErr)
+	end
 	local pending = pendingOpen
 	if pending then
 		pendingOpen = nil
@@ -89,8 +125,21 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	end
 end)
 
--- a tela de título (Tarefa 16) vai assumir isto; por enquanto libera o personagem assim que o State está ligado
-Remotes:WaitForChild("TitleDone"):FireServer()
+-- Tela de título: o personagem só nasce depois do TitleDone (o servidor também libera sozinho pelo tempo limite).
+-- Qualquer falha no título cai direto no TitleDone: o jogador nunca fica preso nele.
+local titleSent = false
+local function sendTitleDone()
+	if titleSent then
+		return
+	end
+	titleSent = true
+	Remotes:WaitForChild("TitleDone"):FireServer()
+end
+local titleOk, titleErr = pcall(Cutscenes.Title, sendTitleDone)
+if not titleOk then
+	warn("[ClientMain] título falhou:", titleErr)
+	sendTitleDone()
+end
 
 local mounted, mountErr = pcall(function()
 	Hud.Mount(gui)
@@ -235,6 +284,22 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		Juice.Confetti(gui)
 		toast(Locale.T("DELIVERED_TOAST", { amount = moneyText(amount) }), "good")
 		toastDrops(data.drops)
+	elseif kind == "Tutorial" and type(data) == "table" then
+		pcall(TutorialUI.SetStep, data.step)
+	elseif kind == "FirstDelivery" then
+		-- 2 s girando em volta da casa enquanto o dinheiro cai (não roda com nocaute, malote ou alarme)
+		local ok, err = pcall(Cutscenes.Orbit, nil, Config.Cutscenes.Orbit.Seconds)
+		if not ok then
+			warn("[ClientMain] Orbit falhou:", err)
+		end
+	elseif kind == "Unlocked" and type(data) == "table" and type(data.shopId) == "string" then
+		-- estabelecimento novo: só se o jogador está na praça (a compra é no Ferro-Velho); fecha o painel antes
+		local ok, started = pcall(Cutscenes.Show, data.shopId, Config.Cutscenes.Show.Seconds)
+		if ok and started then
+			pcall(PanelKit.CloseCurrent)
+		elseif not ok then
+			warn("[ClientMain] Show falhou:", started)
+		end
 	end
 end)
 
@@ -291,9 +356,29 @@ do
 	end)
 end
 
--- a faixa do alarme fica no topo: os avisos descem para baixo dela enquanto ela está na tela
+-- o topo do meio, de cima para baixo: faixa do alarme, pílula do tutorial, avisos (cada um desce o seguinte)
+local alarmShift = 0
+local tutorialShift = 0
+local function layoutTop()
+	local base = UI.TOP_INSET + T.Margin + alarmShift
+	pcall(TutorialUI.SetTop, base)
+	toastHost.Position = UDim2.new(0.5, 0, 0, base + tutorialShift)
+end
+
+local tutorialStarted, tutorialStartErr = pcall(TutorialUI.Start, function(visible: boolean, height: number)
+	tutorialShift = if visible then height * UI.currentScale() else 0
+	layoutTop()
+end)
+if not tutorialStarted then
+	warn("[ClientMain] TutorialUI falhou:", tutorialStartErr)
+end
+if latestState ~= nil then
+	pcall(TutorialUI.Update, latestState)
+end
+
 local alarmOk, alarmErr = pcall(Alarm.Start, gui, function(visible: boolean, height: number)
-	toastHost.Position = UDim2.new(0.5, 0, 0, UI.TOP_INSET + T.Margin + (if visible then height * UI.currentScale() else 0))
+	alarmShift = if visible then height * UI.currentScale() else 0
+	layoutTop()
 end)
 if not alarmOk then
 	warn("[ClientMain] Alarm falhou:", alarmErr)

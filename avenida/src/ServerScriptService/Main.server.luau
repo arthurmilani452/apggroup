@@ -21,7 +21,7 @@ Registry.RateLimit = require(GameFolder.RateLimit)
 Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois do título)
 
 -- Sistemas que ligam sozinhos (cada tarefa nova acrescenta o nome aqui). Se um der erro, os outros continuam.
-local SYSTEMS: { string } = { "Plots", "Economy", "Carry", "Shops", "Combat", "Guards", "Invasion" }
+local SYSTEMS: { string } = { "Plots", "Economy", "Carry", "Shops", "Combat", "Guards", "Invasion", "Tutorial" }
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])
@@ -102,17 +102,26 @@ local function onPlayerAdded(player: Player)
 		player:Kick(Locale.T("SAVE_FAILED_KICK"))
 		return
 	end
-	player:SetAttribute("Loaded", true)
 	if Registry.Economy then
 		Registry.Economy.OnLoaded(player) -- farm offline (antes de qualquer save mexer no LastSeen)
 	end
+	if Registry.Tutorial then
+		-- passo salvo vira o atributo Tutorial (a tela escolhe o voo do título por ele) antes de avisar que carregou
+		local ok, err = pcall(Registry.Tutorial.OnLoaded, player)
+		if not ok then
+			warn("[Main] Tutorial.OnLoaded falhou:", err)
+		end
+	end
+	player:SetAttribute("Loaded", true)
 
 	local plots = Registry.Plots
 	if plots then
-		if not plots.Assign(player) then
+		local plotIndex = plots.Assign(player)
+		if not plotIndex then
 			player:Kick(Locale.T("SERVER_FULL"))
 			return
 		end
+		player:SetAttribute("Plot", plotIndex) -- o voo do título termina no terreno do jogador
 		-- o personagem só nasce depois do título (ou do tempo limite)
 		local started = os.clock()
 		while not titleDone[player] and player.Parent and os.clock() - started < Config.Plots.TitleTimeout do

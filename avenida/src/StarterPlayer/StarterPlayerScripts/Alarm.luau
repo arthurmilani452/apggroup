@@ -5,6 +5,7 @@
 	tremida pequena. Nunca muda o tipo da câmera nem tira o controle. (false) esconde tudo; some sozinho depois de
 	Config.Alarm.Timeout s se o servidor não mandar o fim.
 	  • Alarm.Start(screenGui, onVisible)  - onVisible(visible, height) avisa o ClientMain para descer os avisos
+	  • Alarm.IsActive()                   - true enquanto há alarme (as cutscenes não rodam nessa hora)
 ]]
 
 local Players = game:GetService("Players")
@@ -155,6 +156,10 @@ local function show(invaderName: string?, plotIndex: number?)
 			hide()
 		end
 	end)
+end
+
+function Alarm.IsActive(): boolean
+	return active
 end
 
 function Alarm.Start(gui: ScreenGui, visibleCallback: ((boolean, number) -> ())?)

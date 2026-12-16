@@ -6,6 +6,7 @@
 	  Hud.Update(snapshot)  - recebe o State do servidor
 	  Hud.OnBase            - função chamada ao tocar em Base (a Tarefa 14 liga o painel da base)
 	  Hud.OnSettings        - função chamada ao tocar em Ajustes (painel de gráficos baixos)
+	  Hud.BaseRect()        - posição e tamanho do botão Base na tela (a seta do tutorial aponta para ele)
 	O fôlego lê os atributos Stamina/MaxStamina do personagem ao vivo (não passa pelo State).
 	Textos pelo Locale; ícones por AssetIds[nome] (sem ID, mostra um rótulo curto de texto).
 ]]
@@ -33,6 +34,7 @@ local incomeLabel: TextLabel? = nil
 local staminaFill: Frame? = nil
 local staminaLabel: TextLabel? = nil
 local counterLabels: { [string]: TextLabel } = {}
+local baseButton: GuiObject? = nil
 local lastWallet: number? = nil
 local characterConns: { RBXScriptConnection } = {}
 
@@ -161,7 +163,7 @@ local function buildLeft(root: Instance)
 	})
 
 	-- botão Base (a Tarefa 14 abre o painel)
-	UI.iconButton({
+	baseButton = UI.iconButton({
 		Name = "Base",
 		Position = UDim2.fromOffset(0, L.WalletH + L.IncomeH + L.StaminaH + L.Gap * 2),
 		Size = UDim2.fromOffset(L.BaseW, L.BaseH),
@@ -239,6 +241,15 @@ local function buildRight(root: Instance)
 			Parent = row,
 		})
 	end
+end
+
+-- (AbsolutePosition, AbsoluteSize) do botão Base, ou nil se o HUD ainda não existe / está escondido
+function Hud.BaseRect(): (Vector2?, Vector2?)
+	local button = baseButton
+	if button and button.Parent and button.Visible then
+		return button.AbsolutePosition, button.AbsoluteSize
+	end
+	return nil, nil
 end
 
 function Hud.Mount(screenGui: ScreenGui)

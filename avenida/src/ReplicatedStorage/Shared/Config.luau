@@ -498,6 +498,61 @@ Config.Signs = {
 	Radius = 12,
 }
 
+-- Tutorial (GDD 12): 5 passos; o passo 6 quer dizer "terminou". Cores em {r, g, b}.
+Config.Tutorial = {
+	Steps = 5,
+	ZoneCheck = 0.5, -- de quanto em quanto tempo o servidor confere se o jogador entrou na zona 1 (passo 1) (s)
+	Zone1 = "Zone1", -- peça de Workspace.Zones que conta como "chegou na Pastelaria"
+	TargetShop = "Pastelaria", -- passos 1 e 2: o caixa dessa loja
+	WeaponId = "Chinelo", -- passo 5: a arma a comprar
+	FarmLevel = 2, -- passo 4 vale como feito a partir deste nível de Farm
+	-- pílula no topo
+	PillW = 400, PillH = 46, PillWProgress = 520, ProgressW = 150, Gap = 6,
+	-- seta 3D: linha fraca (Beam) + chevrons que andam até o alvo
+	Arrive = 7, -- perto assim do alvo a seta some (studs)
+	TargetTick = 0.5, -- de quanto em quanto tempo procura o alvo de novo se ele ainda não existe (s)
+	Beam = { Width = 0.5, Transparency = 0.6, Color = { 255, 200, 61 } },
+	Chevron = { Count = 8, Spacing = 5, Speed = 7, Range = 44, Size = { 0.5, 0.3, 2.2 }, Arm = 1.6, FootDrop = 2.6, Lift = 0.3, Color = { 255, 200, 61 } },
+	-- seta de tela (passo 4, aponta o botão Base)
+	UiArrow = { W = 44, H = 34, Bar = { 9, 26 }, Gap = 10, Bounce = 9, BounceTime = 0.4 },
+}
+
+-- Cutscenes (GDD 13.5): tudo em segundos, studs e graus. Pos/Look em coordenadas do mundo (a avenida corre no +X).
+Config.Cutscenes = {
+	BarFrac = 0.11, BarTime = 0.35, -- faixas pretas: fração da altura e tempo de entrada
+	DisplayOrder = 25, -- cutscenes curtas: acima dos avisos (20); o título fica em Title.DisplayOrder
+	Blend = 0.35, -- a câmera vai da posição do jogador até a cutscene curta nesse tempo (s)
+	Title = {
+		DisplayOrder = 30,
+		LoadWait = 3, -- espera pelo atributo Loaded do jogador (s)
+		Timeout = 20, -- sem clique até aqui: o título se fecha sozinho e libera o jogador (s)
+		Fade = 0.5, -- sumir da tela (s)
+		CharWait = 10, -- espera o personagem existir para devolver a câmera (s)
+		Watchdog = 1, -- se a câmera ficar Scriptable sem cutscene, devolve a cada tanto (s)
+		LogoRotation = -4, PulseEvery = 1.4, PulseAmount = 0.07,
+		Gold = { 255, 200, 61 },
+		-- voo longo (primeira vez, ~9 s): praça -> avenida até a zona 5 -> volta -> desce até o terreno do jogador
+		Long = {
+			{ Pos = { -70, 46, -90 }, Look = { 40, 8, 0 }, Time = 0 },
+			{ Pos = { 260, 24, -34 }, Look = { 520, 10, 0 }, Time = 1.8, Style = "Quad", Dir = "In" },
+			{ Pos = { 980, 30, -46 }, Look = { 1180, 12, 0 }, Time = 2.6, Style = "Linear", Dir = "Out" },
+			{ Pos = { 760, 90, 70 }, Look = { 220, 6, 0 }, Time = 2.2, Style = "Sine", Dir = "InOut" },
+		},
+		LongLand = { Time = 2.4, Back = 70, Up = 34 }, -- último trecho: até o terreno (recuado e acima, olhando a base)
+		LongNoPlot = { Pos = { -20, 50, 80 }, Look = { 0, 4, 0 } }, -- sem terreno ainda: olha a praça
+		-- voo curto (depois da primeira vez): vai e volta devagar pela avenida atrás do logo
+		Short = {
+			From = { Pos = { 70, 26, -50 }, Look = { 320, 10, 0 } },
+			To = { Pos = { 640, 32, 44 }, Look = { 900, 10, 0 } },
+			Time = 16,
+		},
+	},
+	-- primeira entrega: gira em volta da casa (Seconds) enquanto o dinheiro cai
+	Orbit = { Seconds = 2, Radius = 36, Height = 15, Turn = 150, LookUp = 3 },
+	-- estabelecimento novo: mostra o lugar, devagar para perto
+	Show = { Seconds = 2, Offset = { -34, 16, 42 }, LookUp = 4, Push = 0.25, Caption = true },
+}
+
 -- Faixa de alarme da invasão (só para o dono)
 Config.Alarm = {
 	BannerW = 520, BannerH = 56, Gap = 8, -- Gap: espaço entre a faixa e os avisos que descem
