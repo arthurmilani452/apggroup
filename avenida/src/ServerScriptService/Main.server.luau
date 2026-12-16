@@ -36,9 +36,16 @@ end
 local titleDone: { [Player]: boolean } = {}
 Registry.Remotes.TitleDone.OnServerEvent:Connect(function(player: Player)
 	titleDone[player] = true
+	-- o primeiro State pode ter saído antes do cliente existir: manda de novo agora
+	if Registry.Economy then
+		Registry.Economy.Push(player)
+	end
 end)
 
 local function onCharacter(player: Player, character: Model)
+	if Registry.Economy then
+		task.defer(Registry.Economy.Push, player)
+	end
 	local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
 	local root = character:WaitForChild("HumanoidRootPart", 10)
 	if not humanoid or not root then

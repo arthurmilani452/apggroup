@@ -49,8 +49,34 @@ local gui = UI.create("ScreenGui", {
 	Parent = playerGui,
 })
 
-Hud.Mount(gui)
-PromptFilter.Start()
+-- 1) escuta o State (guarda o último, mesmo com o HUD ainda não montado); 2) libera o personagem; 3) monta o HUD.
+-- Assim um erro no HUD não prende o jogador na espera do título, e o primeiro State nunca se perde.
+local latestState: any = nil
+local hudReady = false
+Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
+	latestState = snapshot
+	if hudReady then
+		Hud.Update(snapshot)
+		PromptFilter.SetSnapshot(snapshot)
+	end
+end)
+
+-- a tela de título (Tarefa 16) vai assumir isto; por enquanto libera o personagem assim que o State está ligado
+Remotes:WaitForChild("TitleDone"):FireServer()
+
+local mounted, mountErr = pcall(function()
+	Hud.Mount(gui)
+	PromptFilter.Start()
+end)
+if mounted then
+	hudReady = true
+	if latestState ~= nil then
+		Hud.Update(latestState)
+		PromptFilter.SetSnapshot(latestState)
+	end
+else
+	warn("[ClientMain] HUD falhou:", mountErr)
+end
 
 ---------------------------------------------------------------------
 -- Avisos curtos no meio do topo (empilhados)
@@ -130,14 +156,6 @@ Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key: any, args: an
 end)
 
 ---------------------------------------------------------------------
--- Estado do servidor
----------------------------------------------------------------------
-Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
-	Hud.Update(snapshot)
-	PromptFilter.SetSnapshot(snapshot)
-end)
-
----------------------------------------------------------------------
 -- Eventos: entrega do malote
 ---------------------------------------------------------------------
 local function moneyText(amount: number): string
@@ -175,6 +193,3 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		toastDrops(data.drops)
 	end
 end)
-
--- a tela de título (Tarefa 16) vai assumir isto; por enquanto libera o personagem assim que a tela carrega
-Remotes:WaitForChild("TitleDone"):FireServer()
