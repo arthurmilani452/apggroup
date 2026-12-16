@@ -219,6 +219,20 @@ carro, 6.000 por conjunto de loja e 20.000 no vulcão.
 - Quando o alarme de uma loja toca perto, os pedestres dali correm para longe (só visual).
 - No celular com "gráficos baixos", metade.
 
+**A.6b Tudo em 3D e mais detalhe por dentro** (pedido do dono em 16/12, depois de ver o interior das lojas)
+- **Lojas:**
+  - o interior ganha uma segunda passada, com mais objetos e prateleiras cheias (limite de 12.000 triângulos por loja);
+  - o chão, as paredes de dentro e o teto (com luminárias) também viram 3D do Blender, junto com a fachada (casca
+    completa, por dentro e por fora).
+- **Casas das bases:** cada nível ganha um interior completo do Blender, pela mesma planta única (uma fonte para o jogo e
+  para o Blender), com Hitbox nos móveis grandes:
+  - **Barraco:** colchão, caixote, fogareiro, lampião;
+  - **Casa de Madeira:** sofá, TV, mesa, cama;
+  - **Casa de Tijolo:** sala com sofá, TV e tapete, cozinha com geladeira e fogão, quarto com cama e guarda-roupa;
+  - **Sobrado:** o mesmo, maior, com escada e enfeites.
+
+  Limite de 12.000 triângulos por casa com interior.
+
 **A.7 Portas das lojas** (pedido do dono em 16/12)
 - Porta dupla de vidro com moldura colorida no vão da frente de cada loja (12 studs), modelo do Blender.
 - **Como abre:** perto dela aparece "Abrir" ou "Fechar"; apertar E (sem segurar) gira as duas folhas em ~0,4 s. Abre para
