@@ -56,6 +56,8 @@ local gui = UI.create("ScreenGui", {
 -- 1) escuta o State (guarda o último, mesmo com o HUD ainda não montado); 2) libera o personagem; 3) monta o HUD.
 -- Assim um erro no HUD não prende o jogador na espera do título, e o primeiro State nunca se perde.
 local latestState: any = nil
+local pendingOpen: { Which: string, At: number }? = nil
+local requestOpen: (string) -> () = function() end
 local hudReady = false
 Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	latestState = snapshot
@@ -66,6 +68,13 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	end)
 	if not ok then
 		warn("[ClientMain] painel falhou:", err)
+	end
+	local pending = pendingOpen
+	if pending then
+		pendingOpen = nil
+		if os.clock() - pending.At <= Config.UI.Panel.PendingOpenWindow then
+			requestOpen(pending.Which)
+		end
 	end
 	if hudReady then
 		Hud.Update(snapshot)
@@ -101,13 +110,23 @@ end
 ---------------------------------------------------------------------
 local toastColors: { [string]: Color3 } = { good = C.Green, bad = C.Red, info = C.Blue }
 
+-- avisos num ScreenGui próprio, acima dos painéis (senão ficam escondidos atrás do fundo escuro)
+local toastGui = UI.create("ScreenGui", {
+	Name = "AvenidaToasts",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = true,
+	DisplayOrder = Config.UI.Panel.ToastDisplayOrder,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	Parent = playerGui,
+})
+
 local toastHost = UI.create("Frame", {
 	Name = "Toasts",
 	AnchorPoint = Vector2.new(0.5, 0),
 	BackgroundTransparency = 1,
 	Position = UDim2.new(0.5, 0, 0, UI.TOP_INSET + T.Margin),
 	Size = UDim2.fromOffset(T.Width, (T.Height + T.Gap) * T.Max),
-	Parent = gui,
+	Parent = toastGui,
 }, {
 	UI.create("UIListLayout", {
 		Padding = UDim.new(0, T.Gap),
@@ -215,14 +234,31 @@ end)
 ---------------------------------------------------------------------
 -- Painéis: botão Base (só dentro do próprio terreno) e balcão do Ferro-Velho (ProximityPrompt)
 ---------------------------------------------------------------------
+-- abrir painel antes do primeiro State: avisa "Carregando…" e abre quando o State chegar (se foi há pouco)
+
+requestOpen = function(which: string)
+	if latestState == nil then
+		pendingOpen = { Which = which, At = os.clock() }
+		toast(Locale.T("LOADING"), "info")
+		return
+	end
+	if which == "Base" then
+		BasePanel.Open(latestState)
+	else
+		JunkShop.Open(latestState)
+	end
+end
+
 local panelsOk, panelsErr = pcall(function()
 	PanelKit.Init(playerGui, toast)
 	BasePanel.Update(latestState)
 	JunkShop.Update(latestState)
 	Hud.OnBase = function()
-		BasePanel.Open(latestState)
+		requestOpen("Base")
 	end
-	JunkShop.Start()
+	JunkShop.Start(function()
+		requestOpen("Shop")
+	end)
 end)
 if not panelsOk then
 	warn("[ClientMain] painéis falharam:", panelsErr)

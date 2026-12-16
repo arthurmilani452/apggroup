@@ -612,6 +612,9 @@ Config.UI = {
 	Toast = { Duration = 2.5, Max = 4, Width = 440, Height = 44, Gap = 6, Fade = 0.4, Margin = 8 },
 	-- Painéis (Base e Ferro-Velho): tamanhos em pixels de referência (1280 x 720); no celular deitado o painel usa até MaxHeightFrac da altura
 	Panel = {
+		DisplayOrder = 10, -- ScreenGui dos painéis (acima do HUD, que é 0)
+		ToastDisplayOrder = 20, -- avisos ficam acima dos painéis
+		PendingOpenWindow = 5, -- pedido de abrir antes do primeiro State vale por tantos segundos
 		ScrimOpacity = 0.62, -- fundo escuro atrás do painel
 		MaxHeightFrac = 0.96,
 		Pad = 16,
@@ -1605,6 +1608,7 @@ return {
 		SHOP_ICON_Decoder = "DE",
 		BOUGHT_POP = "Comprado!",
 		BUY_ERROR = "Não deu certo. Tente de novo!",
+		LOADING = "Carregando…",
 		WDETAIL_Soco = "Sempre com você. Golpe curto, sem custo.",
 		WDETAIL_Chinelo = "Voa e volta para a sua mão.",
 		WDETAIL_TacoMadeira = "Empurra o alvo para longe.",
@@ -1776,6 +1780,7 @@ return {
 		SHOP_ICON_Decoder = "DE",
 		BOUGHT_POP = "Bought!",
 		BUY_ERROR = "That did not work. Try again!",
+		LOADING = "Loading…",
 		WDETAIL_Soco = "Always with you. Short, free punch.",
 		WDETAIL_Chinelo = "Flies out and comes back to your hand.",
 		WDETAIL_TacoMadeira = "Knocks the target back.",
@@ -7861,6 +7866,8 @@ local gui = UI.create("ScreenGui", {
 -- 1) escuta o State (guarda o último, mesmo com o HUD ainda não montado); 2) libera o personagem; 3) monta o HUD.
 -- Assim um erro no HUD não prende o jogador na espera do título, e o primeiro State nunca se perde.
 local latestState: any = nil
+local pendingOpen: { Which: string, At: number }? = nil
+local requestOpen: (string) -> () = function() end
 local hudReady = false
 Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	latestState = snapshot
@@ -7871,6 +7878,13 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	end)
 	if not ok then
 		warn("[ClientMain] painel falhou:", err)
+	end
+	local pending = pendingOpen
+	if pending then
+		pendingOpen = nil
+		if os.clock() - pending.At <= Config.UI.Panel.PendingOpenWindow then
+			requestOpen(pending.Which)
+		end
 	end
 	if hudReady then
 		Hud.Update(snapshot)
@@ -7906,13 +7920,23 @@ end
 ---------------------------------------------------------------------
 local toastColors: { [string]: Color3 } = { good = C.Green, bad = C.Red, info = C.Blue }
 
+-- avisos num ScreenGui próprio, acima dos painéis (senão ficam escondidos atrás do fundo escuro)
+local toastGui = UI.create("ScreenGui", {
+	Name = "AvenidaToasts",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = true,
+	DisplayOrder = Config.UI.Panel.ToastDisplayOrder,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	Parent = playerGui,
+})
+
 local toastHost = UI.create("Frame", {
 	Name = "Toasts",
 	AnchorPoint = Vector2.new(0.5, 0),
 	BackgroundTransparency = 1,
 	Position = UDim2.new(0.5, 0, 0, UI.TOP_INSET + T.Margin),
 	Size = UDim2.fromOffset(T.Width, (T.Height + T.Gap) * T.Max),
-	Parent = gui,
+	Parent = toastGui,
 }, {
 	UI.create("UIListLayout", {
 		Padding = UDim.new(0, T.Gap),
@@ -8020,14 +8044,31 @@ end)
 ---------------------------------------------------------------------
 -- Painéis: botão Base (só dentro do próprio terreno) e balcão do Ferro-Velho (ProximityPrompt)
 ---------------------------------------------------------------------
+-- abrir painel antes do primeiro State: avisa "Carregando…" e abre quando o State chegar (se foi há pouco)
+
+requestOpen = function(which: string)
+	if latestState == nil then
+		pendingOpen = { Which = which, At = os.clock() }
+		toast(Locale.T("LOADING"), "info")
+		return
+	end
+	if which == "Base" then
+		BasePanel.Open(latestState)
+	else
+		JunkShop.Open(latestState)
+	end
+end
+
 local panelsOk, panelsErr = pcall(function()
 	PanelKit.Init(playerGui, toast)
 	BasePanel.Update(latestState)
 	JunkShop.Update(latestState)
 	Hud.OnBase = function()
-		BasePanel.Open(latestState)
+		requestOpen("Base")
 	end
-	JunkShop.Start()
+	JunkShop.Start(function()
+		requestOpen("Shop")
+	end)
 end)
 if not panelsOk then
 	warn("[ClientMain] painéis falharam:", panelsErr)
@@ -8528,20 +8569,36 @@ local function sortedIds(table_: { [string]: any }, key: string): { string }
 	return ids
 end
 
+-- ponto do balcão: guardado do prompt que abriu o painel; senão busca recursiva (o Attachment fica dentro do balcão)
+local cachedPoint: Attachment? = nil
+local warned = false
+
 local function shopPoint(): Attachment?
+	if cachedPoint and cachedPoint.Parent then
+		return cachedPoint
+	end
 	local map = workspace:FindFirstChild("Map")
 	local shop = map and map:FindFirstChild("JunkShop")
-	local point = shop and shop:FindFirstChild("PromptPoint")
+	local point = shop and shop:FindFirstChild("PromptPoint", true)
 	if point and point:IsA("Attachment") then
+		cachedPoint = point
 		return point
 	end
 	return nil
 end
 
+-- sem o ponto do balcão não dá para medir a distância: não fecha sozinho (avisa uma vez)
 local function nearShop(): boolean
 	local point = shopPoint()
 	local root = PanelKit.RootPart()
-	if not (point and root) then
+	if not point then
+		if not warned then
+			warned = true
+			warn("[JunkShop] PromptPoint não encontrado: o painel não fecha por distância")
+		end
+		return true
+	end
+	if not root then
 		return false
 	end
 	return (root.Position - point.WorldPosition).Magnitude <= Config.Economy.ShopRadius
@@ -8968,13 +9025,22 @@ function JunkShop.Open(snapshot: any)
 end
 
 -- O servidor não faz nada no Triggered do balcão: a tela abre o painel
-function JunkShop.Start()
+-- onTriggered (opcional): quem decide abrir (o ClientMain cuida do State que ainda não chegou)
+function JunkShop.Start(onTriggered: (() -> ())?)
 	local me = Players.LocalPlayer
 	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, who: Player)
 		if who ~= me or prompt:GetAttribute("ObjectKey") ~= "PROMPT_JUNKSHOP" then
 			return
 		end
-		JunkShop.Open(latest)
+		local parent = prompt.Parent
+		if parent and parent:IsA("Attachment") then
+			cachedPoint = parent
+		end
+		if onTriggered then
+			onTriggered()
+		else
+			JunkShop.Open(latest)
+		end
 	end)
 end
 
@@ -9028,7 +9094,7 @@ function PanelKit.Init(playerGui: Instance, toast: (string, string?) -> ())
 		Name = "AvenidaPanels",
 		ResetOnSpawn = false,
 		IgnoreGuiInset = true,
-		DisplayOrder = 10,
+		DisplayOrder = P.DisplayOrder,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = playerGui,
 	})

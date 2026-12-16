@@ -72,20 +72,36 @@ local function sortedIds(table_: { [string]: any }, key: string): { string }
 	return ids
 end
 
+-- ponto do balcão: guardado do prompt que abriu o painel; senão busca recursiva (o Attachment fica dentro do balcão)
+local cachedPoint: Attachment? = nil
+local warned = false
+
 local function shopPoint(): Attachment?
+	if cachedPoint and cachedPoint.Parent then
+		return cachedPoint
+	end
 	local map = workspace:FindFirstChild("Map")
 	local shop = map and map:FindFirstChild("JunkShop")
-	local point = shop and shop:FindFirstChild("PromptPoint")
+	local point = shop and shop:FindFirstChild("PromptPoint", true)
 	if point and point:IsA("Attachment") then
+		cachedPoint = point
 		return point
 	end
 	return nil
 end
 
+-- sem o ponto do balcão não dá para medir a distância: não fecha sozinho (avisa uma vez)
 local function nearShop(): boolean
 	local point = shopPoint()
 	local root = PanelKit.RootPart()
-	if not (point and root) then
+	if not point then
+		if not warned then
+			warned = true
+			warn("[JunkShop] PromptPoint não encontrado: o painel não fecha por distância")
+		end
+		return true
+	end
+	if not root then
 		return false
 	end
 	return (root.Position - point.WorldPosition).Magnitude <= Config.Economy.ShopRadius
@@ -512,13 +528,22 @@ function JunkShop.Open(snapshot: any)
 end
 
 -- O servidor não faz nada no Triggered do balcão: a tela abre o painel
-function JunkShop.Start()
+-- onTriggered (opcional): quem decide abrir (o ClientMain cuida do State que ainda não chegou)
+function JunkShop.Start(onTriggered: (() -> ())?)
 	local me = Players.LocalPlayer
 	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, who: Player)
 		if who ~= me or prompt:GetAttribute("ObjectKey") ~= "PROMPT_JUNKSHOP" then
 			return
 		end
-		JunkShop.Open(latest)
+		local parent = prompt.Parent
+		if parent and parent:IsA("Attachment") then
+			cachedPoint = parent
+		end
+		if onTriggered then
+			onTriggered()
+		else
+			JunkShop.Open(latest)
+		end
 	end)
 end
 

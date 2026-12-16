@@ -425,6 +425,9 @@ Config.UI = {
 	Toast = { Duration = 2.5, Max = 4, Width = 440, Height = 44, Gap = 6, Fade = 0.4, Margin = 8 },
 	-- Painéis (Base e Ferro-Velho): tamanhos em pixels de referência (1280 x 720); no celular deitado o painel usa até MaxHeightFrac da altura
 	Panel = {
+		DisplayOrder = 10, -- ScreenGui dos painéis (acima do HUD, que é 0)
+		ToastDisplayOrder = 20, -- avisos ficam acima dos painéis
+		PendingOpenWindow = 5, -- pedido de abrir antes do primeiro State vale por tantos segundos
 		ScrimOpacity = 0.62, -- fundo escuro atrás do painel
 		MaxHeightFrac = 0.96,
 		Pad = 16,

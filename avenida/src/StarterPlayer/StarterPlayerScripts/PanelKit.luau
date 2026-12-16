@@ -41,7 +41,7 @@ function PanelKit.Init(playerGui: Instance, toast: (string, string?) -> ())
 		Name = "AvenidaPanels",
 		ResetOnSpawn = false,
 		IgnoreGuiInset = true,
-		DisplayOrder = 10,
+		DisplayOrder = P.DisplayOrder,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = playerGui,
 	})
