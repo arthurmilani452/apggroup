@@ -356,6 +356,46 @@ Config.GuardAI = {
 	StuckTime = 1.5, -- sem sair do lugar por este tempo (s): tenta o caminho com PathfindingService
 	PathCooldown = 2, -- mínimo entre dois cálculos de caminho do mesmo segurança (s)
 }
+-- Visual dos seguranças (Task 23): personagem R15 do Roblox (Players:CreateHumanoidModelFromDescription) com as
+-- cores do corpo do HumanoidDescription e peças de uniforme soldadas (sem colisão, sem massa). Cores em { R, G, B }.
+-- Um modelo ReplicatedStorage > Models3D > <Kind> (com HumanoidRootPart) ainda troca o corpo inteiro.
+Config.GuardLook = {
+	BuildTimeout = 5, -- (s) se o Roblox não montar o R15 nesse tempo (ou der erro), usa o corpo de blocos antigo
+	-- tons de pele: cada segurança pega um pela ordem em que nasce (sempre a mesma, sem sorteio)
+	Skins = { { 255, 214, 180 }, { 198, 140, 100 }, { 234, 184, 146 }, { 140, 92, 60 }, { 110, 72, 48 } },
+	Shoes = { 38, 38, 44 },
+	Gold = { 255, 200, 61 }, -- distintivos e fivelas
+	Dark = { 34, 36, 44 }, -- rádio, botões, ponto eletrônico
+	Kinds = {
+		-- Pasteleiro: dólmã branco de cozinheiro, chapéu alto, lenço vermelho e avental cor de pastel (só grita)
+		Pasteleiro = {
+			Outfit = "Chef", Shirt = { 250, 250, 250 }, Pants = { 64, 64, 74 },
+			Hat = { 255, 255, 255 }, Apron = { 255, 214, 120 }, Scarf = { 220, 50, 50 },
+			Scale = { 1, 1.08, 1.12 }, -- altura, largura, profundidade (mais gordinho)
+		},
+		-- Salva-vidas: camiseta vermelha de manga curta, bermuda amarela, descalço, apito e boia nas costas
+		SalvaVidas = {
+			Outfit = "Lifeguard", Shirt = { 225, 50, 50 }, Pants = { 255, 205, 40 }, ShortSleeves = true, Shorts = true,
+			Barefoot = true, Hat = { 225, 50, 50 }, Whistle = { 255, 205, 40 }, Tube = { 255, 120, 40 },
+		},
+		-- Segurança do Posto: camisa azul-clara, colete azul-marinho com faixa amarela, boné com distintivo
+		Posto = {
+			Outfit = "Security", Shirt = { 130, 170, 220 }, Pants = { 44, 50, 68 }, ShortSleeves = true,
+			Vest = { 30, 44, 92 }, Band = { 255, 205, 40 }, Hat = { 30, 44, 92 },
+		},
+		-- Segurança dos Eletrônicos: camisa grafite, colete preto com faixa roxa acesa (Cidade Neon), boné preto
+		Eletronicos = {
+			Outfit = "Security", Shirt = { 72, 72, 86 }, Pants = { 28, 28, 36 },
+			Vest = { 22, 22, 28 }, Band = { 163, 91, 255 }, BandNeon = true, Hat = { 22, 22, 28 },
+		},
+		-- Segurança da Joalheria: terno preto, camisa branca, gravata dourada, óculos escuros e ponto no ouvido
+		Joalheria = {
+			Outfit = "Suit", Shirt = { 26, 26, 32 }, Pants = { 22, 22, 28 },
+			Collar = { 245, 245, 245 }, Tie = { 255, 200, 61 }, Hat = { 26, 26, 32 },
+			Scale = { 1.05, 1.12, 1.06 }, -- grandão
+		},
+	},
+}
 Config.Cameras = {
 	SeeTime = 2, -- 2 s na mira chama reforço
 	MaxExtra = 2, -- máx. 2 extras vivos por loja
@@ -732,7 +772,24 @@ Config.AlarmBanner = {
 }
 
 -- IDs de animação (do dono; vazio = usa as padrão do Roblox)
-Config.Animations = { GrabCash = "", Carry = "", Dizzy = "", Punch = "", Melee = "", Throw = "", Shoot = "" }
+Config.Animations = {
+	GrabCash = "", Carry = "", Dizzy = "", Punch = "", Melee = "", Throw = "", Shoot = "",
+	-- Seguranças (Task 23): as animações R15 padrão do próprio Roblox (do Roblox, públicas: tocam em qualquer jogo).
+	-- São as do script Animate que o Players:CreateHumanoidModelFromDescription põe no boneco R15 (idle.Animation1,
+	-- walk.WalkAnim, run.RunAnim), conferidas num servidor de verdade pelo avenida/tools/smoke/guards_check.py.
+	-- O servidor toca pelo Animator do segurança; quem escolhe é o GuardPose, pela velocidade no chão.
+	Guard = {
+		Idle = "rbxassetid://507766388", -- parado (respirando)
+		Walk = "rbxassetid://913402848", -- andando
+		Run = "rbxassetid://913376220", -- correndo
+		MoveAbove = 0.75, -- abaixo desta velocidade (studs/s) fica parado (Idle)
+		RunAbove = 10, -- desta velocidade para cima corre (Run); entre as duas anda (Walk)
+		WalkRef = 7, -- velocidade em que o Walk toca em 1x (o passo casa com o chão, como no Animate do Roblox)
+		RunRef = 14, -- velocidade em que o Run toca em 1x
+		MinRate = 0.6, MaxRate = 1.5, -- limites da velocidade da animação
+		Fade = 0.2, -- troca de uma para outra (s)
+	},
+}
 
 -- Modelos 3D do Blender (avenida/art/blender) enviados pela Open Cloud: nome -> ID do Model (0 = não enviado).
 -- Com ID, o servidor carrega o modelo (InsertService) em ReplicatedStorage > Models3D com esse nome e o jogo

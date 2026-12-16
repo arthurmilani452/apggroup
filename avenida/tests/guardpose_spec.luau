@@ -1,0 +1,101 @@
+--[[ GuardPose (Task 23): qual animação o segurança toca, e o Config que o corpo R15 e a animação leem ]]
+return function(t)
+	local GuardPose = t.require("ReplicatedStorage/Shared/GuardPose")
+	local Config = t.require("ReplicatedStorage/Shared/Config")
+	local A = Config.Animations.Guard
+
+	-- IDs: as animações R15 padrão do Roblox (as do Animate do boneco; conferidas no guards_check.py)
+	t.eq(A.Idle, "rbxassetid://507766388", "Idle")
+	t.eq(A.Walk, "rbxassetid://913402848", "Walk")
+	t.eq(A.Run, "rbxassetid://913376220", "Run")
+	-- o AttackInput só toca IDs em texto: a tabela Guard nunca é confundida com um ID
+	t.check(type(Config.Animations.Guard) == "table", "Guard é tabela")
+	for _, name in { "GrabCash", "Carry", "Dizzy", "Punch", "Melee", "Throw", "Shoot" } do
+		t.check(type(Config.Animations[name]) == "string", "Animations." .. name .. " continua texto")
+	end
+
+	-- tonto: nada toca
+	local pose, rate = GuardPose.Pick(A, 15, true)
+	t.eq(pose, nil, "tonto não toca nada")
+	pose = GuardPose.Pick(A, 0, true)
+	t.eq(pose, nil, "tonto parado também não")
+
+	-- parado
+	pose, rate = GuardPose.Pick(A, 0, false)
+	t.eq(pose, "Idle", "parado")
+	t.eq(rate, 1, "Idle em 1x")
+	t.eq((GuardPose.Pick(A, A.MoveAbove - 0.01, false)), "Idle", "quase parado")
+	t.eq((GuardPose.Pick(A, 0 / 0, false)), "Idle", "NaN conta como parado")
+
+	-- andando e correndo, com a velocidade da animação acompanhando o corpo
+	pose, rate = GuardPose.Pick(A, A.WalkRef, false)
+	t.eq(pose, "Walk", "andando")
+	t.check(math.abs(rate - 1) < 1e-9, "Walk em 1x na WalkRef")
+	pose, rate = GuardPose.Pick(A, A.RunRef, false)
+	t.eq(pose, "Run", "correndo")
+	t.check(math.abs(rate - 1) < 1e-9, "Run em 1x na RunRef")
+	t.eq((GuardPose.Pick(A, A.RunAbove - 0.01, false)), "Walk", "logo abaixo de RunAbove anda")
+	t.eq((GuardPose.Pick(A, A.RunAbove, false)), "Run", "em RunAbove corre")
+	pose, rate = GuardPose.Pick(A, 1000, false)
+	t.eq(pose, "Run", "muito rápido corre")
+	t.eq(rate, A.MaxRate, "velocidade da animação no teto")
+	pose, rate = GuardPose.Pick(A, A.MoveAbove, false)
+	t.eq(pose, "Walk", "começou a andar")
+	t.eq(rate, A.MinRate, "velocidade da animação no piso")
+
+	-- cada segurança na velocidade do Config: o pasteleiro (8) anda, os outros (12 a 17) correm
+	for kind, def in Config.Guards do
+		pose, rate = GuardPose.Pick(A, def.Speed, false)
+		t.eq(pose, if kind == "Pasteleiro" then "Walk" else "Run", "pose de " .. kind)
+		t.check(rate > 0.8 and rate < 1.3, "animação de " .. kind .. " perto de 1x: " .. rate)
+	end
+
+	-- visual: todo tipo de segurança tem roupa e cores válidas
+	local L = Config.GuardLook
+	t.eq(L.BuildTimeout, 5, "prazo do R15 (s)")
+	t.check(#L.Skins >= 3, "paleta de pele")
+	local function color(c: any, label: string)
+		t.check(type(c) == "table" and #c == 3, label .. " é { R, G, B }")
+		for _, v in c do
+			t.check(type(v) == "number" and v >= 0 and v <= 255 and v == math.floor(v), label .. " de 0 a 255")
+		end
+	end
+	for i, c in L.Skins do
+		color(c, "Skins[" .. i .. "]")
+	end
+	color(L.Shoes, "Shoes")
+	color(L.Gold, "Gold")
+	color(L.Dark, "Dark")
+	local need = {
+		Security = { "Vest", "Band", "Hat" },
+		Chef = { "Hat", "Apron", "Scarf" },
+		Lifeguard = { "Hat", "Whistle", "Tube" },
+		Suit = { "Collar", "Tie" },
+	}
+	for kind in Config.Guards do
+		local look = L.Kinds[kind]
+		t.check(look ~= nil, "GuardLook.Kinds." .. kind)
+		if look then
+			color(look.Shirt, kind .. ".Shirt")
+			color(look.Pants, kind .. ".Pants")
+			t.check(need[look.Outfit] ~= nil, kind .. ": roupa conhecida " .. tostring(look.Outfit))
+			for _, field in need[look.Outfit] or {} do
+				color(look[field], kind .. "." .. field)
+			end
+			if look.Scale then
+				t.eq(#look.Scale, 3, kind .. ".Scale tem altura, largura e profundidade")
+				for _, v in look.Scale do
+					t.check(v >= 0.9 and v <= 1.2, kind .. ".Scale perto de 1")
+				end
+			end
+		end
+	end
+	-- o GDD 7.3: pasteleiro de branco com chapéu de cozinheiro, salva-vidas de vermelho e amarelo
+	t.eq(L.Kinds.Pasteleiro.Outfit, "Chef")
+	t.eq(L.Kinds.SalvaVidas.Outfit, "Lifeguard")
+	t.check(L.Kinds.SalvaVidas.Shorts == true and L.Kinds.SalvaVidas.ShortSleeves == true, "salva-vidas de bermuda e manga curta")
+	for _, kind in { "Posto", "Eletronicos" } do
+		t.eq(L.Kinds[kind].Outfit, "Security", kind)
+	end
+	t.eq(L.Kinds.Joalheria.Outfit, "Suit")
+end

@@ -7,6 +7,8 @@
 	- Vida zero: nocaute (tonto, parado, ancorado) por DownTime e volta cheio no posto. Reforço (Extra) só some.
 	- Câmeras (Eletronicos): com alarme, jogador no cone por SeeTime traz um reforço pela BackDoor.
 	- Lasers (Joalheria): ligam/desligam a cada Period; pisar num ligado tira fôlego e liga o alarme.
+	- Corpo (Task 23): o GuardBody monta um R15 de verdade do Roblox com uniforme; o mesmo laço da IA escolhe a
+	  animação (Idle/Walk/Run, pelo GuardPose) pela velocidade no chão. Tonto não toca nada (as estrelas mostram).
 	Violência Leve: o Humanoid do segurança nunca morre.
 ]]
 
@@ -16,6 +18,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local GuardPose = require(ReplicatedStorage.Shared.GuardPose)
+local GuardBody = require(script.Parent.GuardBody)
 local Registry = require(script.Parent.Registry)
 
 local Guards = {}
@@ -44,6 +48,7 @@ type Guard = {
 	nextPath: number,
 	lastPos: Vector3,
 	lastMoveAt: number,
+	anim: GuardBody.Anim?, -- Idle/Walk/Run no Animator (nil no corpo de blocos)
 }
 
 type Shop = {
@@ -52,6 +57,7 @@ type Shop = {
 	register: BasePart?,
 	backDoor: BasePart?,
 	extras: number, -- contador só para dar nome
+	pendingExtras: number, -- reforços sendo montados (o corpo R15 pode demorar um pouco)
 	cameras: { Camera },
 	lasers: { BasePart },
 }
@@ -63,15 +69,7 @@ local guards: { [Model]: Guard } = {}
 local shops: { [string]: Shop } = {}
 local folder: Folder
 local laserHit: { [Player]: boolean } = {}
-
-local UNIFORM = {
-	Pasteleiro = { shirt = Color3.fromRGB(250, 250, 250), pants = Color3.fromRGB(235, 235, 240), hat = Color3.fromRGB(255, 255, 255) },
-	SalvaVidas = { shirt = Color3.fromRGB(255, 205, 40), pants = Color3.fromRGB(225, 50, 50), hat = Color3.fromRGB(225, 50, 50) },
-	Posto = { shirt = Color3.fromRGB(60, 110, 190), pants = Color3.fromRGB(50, 55, 70), hat = Color3.fromRGB(40, 70, 130) },
-	Eletronicos = { shirt = Color3.fromRGB(45, 45, 60), pants = Color3.fromRGB(30, 30, 40), hat = Color3.fromRGB(163, 91, 255) },
-	Joalheria = { shirt = Color3.fromRGB(30, 30, 36), pants = Color3.fromRGB(20, 20, 26), hat = Color3.fromRGB(255, 200, 61) },
-}
-local SKIN = { Color3.fromRGB(255, 205, 170), Color3.fromRGB(198, 140, 100), Color3.fromRGB(160, 105, 70), Color3.fromRGB(110, 70, 45) }
+local guardCount = 0 -- número de cada segurança na ordem em que nasce (escolhe o tom de pele)
 
 ---------------------------------------------------------------------
 -- Utilidades
@@ -133,91 +131,8 @@ local function clearLine(from: Vector3, to: Vector3, extraIgnore: { Instance }?,
 end
 
 ---------------------------------------------------------------------
--- Corpo
+-- Corpo (o GuardBody monta; aqui só nasce, cai e volta)
 ---------------------------------------------------------------------
-
-local function buildBody(name: string, kind: string): Model
-	local uniform = UNIFORM[kind] or UNIFORM.Posto
-	local skin = SKIN[rng:NextInteger(1, #SKIN)]
-	local model = Instance.new("Model")
-	model.Name = name
-	local function part(partName: string, size: Vector3, offset: Vector3, color: Color3, shape: Enum.PartType?): Part
-		local p = Instance.new("Part")
-		p.Name = partName
-		p.Size = size
-		p.Color = color
-		p.Material = Enum.Material.SmoothPlastic
-		p.TopSurface = Enum.SurfaceType.Smooth
-		p.BottomSurface = Enum.SurfaceType.Smooth
-		if shape then
-			p.Shape = shape
-		end
-		p.CFrame = CFrame.new(offset)
-		p.CanCollide = false
-		p.Massless = true
-		p.Parent = model
-		return p
-	end
-	local root = part("HumanoidRootPart", Vector3.new(2, 2, 1), Vector3.new(0, 3, 0), uniform.shirt)
-	root.Transparency = 1
-	root.CanCollide = true
-	root.Massless = false
-	local parts = {
-		part("Torso", Vector3.new(2, 2, 1), Vector3.new(0, 3, 0), uniform.shirt),
-		part("Head", Vector3.new(1.2, 1.2, 1.2), Vector3.new(0, 4.6, 0), skin),
-		part("Left Arm", Vector3.new(1, 2, 1), Vector3.new(-1.5, 3, 0), uniform.shirt),
-		part("Right Arm", Vector3.new(1, 2, 1), Vector3.new(1.5, 3, 0), uniform.shirt),
-		part("Left Leg", Vector3.new(1, 2, 1), Vector3.new(-0.5, 1, 0), uniform.pants),
-		part("Right Leg", Vector3.new(1, 2, 1), Vector3.new(0.5, 1, 0), uniform.pants),
-	}
-	if kind == "Pasteleiro" then
-		table.insert(parts, part("HatBand", Vector3.new(1.4, 0.5, 1.4), Vector3.new(0, 5.35, 0), uniform.hat))
-		table.insert(parts, part("HatPuff", Vector3.new(2, 1.6, 2), Vector3.new(0, 6.2, 0), uniform.hat, Enum.PartType.Ball))
-	else
-		table.insert(parts, part("Cap", Vector3.new(1.4, 0.4, 1.4), Vector3.new(0, 5.35, 0), uniform.hat))
-		table.insert(parts, part("Badge", Vector3.new(0.5, 0.5, 0.1), Vector3.new(0.5, 3.4, -0.55), Color3.fromRGB(255, 200, 61)))
-	end
-	for _, p in parts do
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0 = root
-		weld.Part1 = p
-		weld.Parent = p
-	end
-	local humanoid = Instance.new("Humanoid")
-	humanoid.RigType = Enum.HumanoidRigType.R15
-	-- Corpo de peças soldadas (sem Motor6D): o Humanoid R15 paira com o centro da raiz a
-	-- HipHeight + raiz.Size.Y/2 do chão. As pernas descem 3 studs do centro da raiz (centro em -2,
-	-- altura 2), então HipHeight + 1 = 3 => HipHeight = 2 e os pés ficam no chão.
-	humanoid.HipHeight = 3 - root.Size.Y / 2
-	humanoid.Parent = model
-	model.PrimaryPart = root
-	return model
-end
-
--- Usa ReplicatedStorage.Models3D.<Kind> se existir (precisa de HumanoidRootPart)
-local function makeBody(name: string, kind: string): Model
-	local models = ReplicatedStorage:FindFirstChild("Models3D")
-	local template = models and models:FindFirstChild(kind)
-	if template and template:IsA("Model") and template:FindFirstChild("HumanoidRootPart") then
-		local clone = template:Clone()
-		clone.Name = name
-		for _, d in clone:GetDescendants() do
-			if d:IsA("BasePart") then
-				d.Anchored = false
-				if d.Name ~= "HumanoidRootPart" then
-					d.CanCollide = false
-					d.Massless = true
-				end
-			end
-		end
-		if not clone:FindFirstChildOfClass("Humanoid") then
-			Instance.new("Humanoid").Parent = clone
-		end
-		clone.PrimaryPart = clone:FindFirstChild("HumanoidRootPart") :: BasePart
-		return clone
-	end
-	return buildBody(name, kind)
-end
 
 local function giveToServer(root: BasePart)
 	pcall(function()
@@ -239,7 +154,8 @@ local function spawnGuard(shopId: string, name: string, kind: string, cf: CFrame
 	if not def then
 		return nil
 	end
-	local model = makeBody(name, kind)
+	guardCount += 1
+	local model = GuardBody.Build(name, kind, guardCount)
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local root = model.PrimaryPart :: BasePart
 	humanoid.MaxHealth = math.huge -- Violência Leve: o Humanoid nunca morre; a vida é o atributo Health
@@ -248,6 +164,7 @@ local function spawnGuard(shopId: string, name: string, kind: string, cf: CFrame
 	humanoid.RequiresNeck = false
 	humanoid.WalkSpeed = def.Speed
 	humanoid.NameDisplayDistance = 0
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	model:SetAttribute("IsGuard", true)
 	model:SetAttribute("Kind", kind)
@@ -261,11 +178,14 @@ local function spawnGuard(shopId: string, name: string, kind: string, cf: CFrame
 	for _, state in { Enum.HumanoidStateType.Seated, Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.Ragdoll, Enum.HumanoidStateType.Climbing } do
 		humanoid:SetStateEnabled(state, false) -- nada de segurança caído de lado ou voando
 	end
-	-- raiz exatamente em chão + HipHeight + raiz.Size.Y/2
-	cf = cf * CFrame.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)
-	model:PivotTo(cf)
+	-- raiz exatamente em chão + HipHeight + raiz.Size.Y/2 (a HipHeight é a do boneco: o pé fica no chão)
+	cf = GuardBody.Place(model, cf)
 	model.Parent = folder
 	giveToServer(root)
+	local okAnim, anim = pcall(GuardBody.LoadAnim, model) -- precisa estar no Workspace
+	if not okAnim then
+		warn("[Guards] animações de " .. name .. " falharam:", anim)
+	end
 	local now = os.clock()
 	local guard: Guard = {
 		model = model,
@@ -291,6 +211,7 @@ local function spawnGuard(shopId: string, name: string, kind: string, cf: CFrame
 		nextPath = 0,
 		lastPos = root.Position,
 		lastMoveAt = now,
+		anim = if okAnim then anim else nil,
 	}
 	guards[model] = guard
 	return guard
@@ -316,6 +237,7 @@ local function knockGuard(guard: Guard)
 	guard.downUntil = now + (if guard.extra then Config.GuardAI.ExtraDownDelay else Config.GuardAI.DownTime)
 	guard.model:SetAttribute("Knocked", true)
 	guard.model:SetAttribute("Chasing", false)
+	GuardBody.SetPose(guard.anim, nil, 1) -- tonto não anda nem respira: as estrelas mostram
 	guard.humanoid:MoveTo(guard.root.Position)
 	guard.root.AssemblyLinearVelocity = Vector3.zero
 	guard.root.Anchored = true
@@ -568,6 +490,13 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 	end
 end
 
+-- animação pela velocidade no chão (o mesmo laço da IA, sem laço por segurança)
+local function animateGuard(guard: Guard)
+	local v = guard.root.AssemblyLinearVelocity
+	local pose, rate = GuardPose.Pick(Config.Animations.Guard, Vector3.new(v.X, 0, v.Z).Magnitude, guard.knocked)
+	GuardBody.SetPose(guard.anim, pose, rate)
+end
+
 ---------------------------------------------------------------------
 -- Câmeras (reforço pela porta dos fundos)
 ---------------------------------------------------------------------
@@ -583,7 +512,7 @@ local function spawnExtra(shop: Shop)
 			count += 1
 		end
 	end
-	if count >= Config.Cameras.MaxExtra then
+	if count + shop.pendingExtras >= Config.Cameras.MaxExtra then
 		return
 	end
 	shop.extras += 1
@@ -591,7 +520,16 @@ local function spawnExtra(shop: Shop)
 	local dir = if inward.Magnitude > 0.1 then inward.Unit else Vector3.new(0, 0, 1)
 	local at = door.Position + dir * 4
 	local cf = spawnCFrame(at.X, door.Position.Y - door.Size.Y / 2, at.Z, if register then register.Position else nil)
-	spawnGuard(shop.id, shop.id .. "_Extra" .. shop.extras, "Eletronicos", cf, true)
+	local name = shop.id .. "_Extra" .. shop.extras
+	-- o corpo R15 é pedido ao Roblox (pode ceder): monta fora do laço da IA, contando como pendente até nascer
+	shop.pendingExtras += 1
+	task.spawn(function()
+		local ok, err = pcall(spawnGuard, shop.id, name, "Eletronicos", cf, true)
+		shop.pendingExtras -= 1
+		if not ok then
+			warn("[Guards] reforço " .. name .. " falhou:", err)
+		end
+	end)
 end
 
 local function stepCameras(now: number, alarms: { [string]: boolean })
@@ -736,6 +674,7 @@ local function setupShop(model: Model)
 		register = if register and register:IsA("BasePart") then register else nil,
 		backDoor = if door and door:IsA("BasePart") then door else nil,
 		extras = 0,
+		pendingExtras = 0,
 		cameras = {},
 		lasers = {},
 	}
@@ -815,6 +754,12 @@ function Guards.Init()
 					local ok, err = pcall(stepGuard, guard, now, alarms)
 					if not ok then
 						warn("[Guards] erro na IA de " .. guard.model.Name .. ":", err)
+					end
+					if guard.anim and guard.model.Parent then
+						local okAnim, errAnim = pcall(animateGuard, guard)
+						if not okAnim then
+							warn("[Guards] erro na animação de " .. guard.model.Name .. ":", errAnim)
+						end
 					end
 				else
 					guards[guard.model] = nil

@@ -686,3 +686,22 @@ def test_terrain_engine_check_script_compiles(tmp_path):
     out = subprocess.run([lune, "run", str(runner), str(tmp_path / "check.luau")], capture_output=True, text=True)
     assert out.returncode == 0 and "ok" in out.stdout, out.stderr[-2000:]
     assert len(terrain_check.probes()) >= 60
+
+
+def test_guards_engine_check_script_compiles(tmp_path):
+    """O script do avenida/tools/smoke/guards_check.py (Config + GuardBody de verdade, para rodar num servidor do
+    Roblox) compila como Luau. O check em si precisa da Open Cloud: rode à mão depois de mexer nos seguranças."""
+    lune = _lune()
+    if not lune:
+        pytest.skip("lune não instalado")
+    sys.path.insert(0, os.path.join(HERE, "..", "tools", "smoke"))
+    import guards_check
+    script = guards_check.build_script()
+    assert "GuardBody.Build" in script and "CreateHumanoidModelFromDescription" in script
+    assert script.count("CreateHumanoidModelFromDescription") >= 3  # o GuardBody e as duas cópias da reserva
+    (tmp_path / "check.luau").write_text(script)
+    runner = tmp_path / "compile.luau"
+    runner.write_text('local fs = require("@lune/fs")\nlocal luau = require("@lune/luau")\n'
+                      'local process = require("@lune/process")\nluau.compile(fs.readFile(process.args[1]))\nprint("ok")\n')
+    out = subprocess.run([lune, "run", str(runner), str(tmp_path / "check.luau")], capture_output=True, text=True)
+    assert out.returncode == 0 and "ok" in out.stdout, out.stderr[-2000:]
