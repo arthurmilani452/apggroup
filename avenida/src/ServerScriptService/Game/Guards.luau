@@ -48,6 +48,7 @@ type Guard = {
 	nextPath: number,
 	lastPos: Vector3,
 	lastMoveAt: number,
+	lastStepAt: number, -- última vez que o moveToward rodou (parado antes disso = começou a andar agora)
 	anim: GuardBody.Anim?, -- Idle/Walk/Run no Animator (nil no corpo de blocos)
 }
 
@@ -211,6 +212,7 @@ local function spawnGuard(shopId: string, name: string, kind: string, cf: CFrame
 		nextPath = 0,
 		lastPos = root.Position,
 		lastMoveAt = now,
+		lastStepAt = 0,
 		anim = if okAnim then anim else nil,
 	}
 	guards[model] = guard
@@ -241,7 +243,7 @@ local function knockGuard(guard: Guard)
 	guard.humanoid:MoveTo(guard.root.Position)
 	guard.root.AssemblyLinearVelocity = Vector3.zero
 	guard.root.Anchored = true
-	effect("Dizzy", guard.model)
+	effect("Dizzy", guard.model, { seconds = guard.downUntil - now }) -- as estrelas duram o tempo caído
 end
 
 local function recoverGuard(guard: Guard)
@@ -308,6 +310,13 @@ local function moveToward(guard: Guard, goal: Vector3, now: number)
 	if flatDist(pos, goal) < 2 then
 		return
 	end
+	-- estava parado (pausa do passeio, batendo, voltando de tonto): o relógio de "travado" começa agora, senão o
+	-- primeiro passo depois da pausa parece travado e ele pula à toa
+	if now - guard.lastStepAt > Config.GuardAI.Tick * 3 then
+		guard.lastPos = pos
+		guard.lastMoveAt = now
+	end
+	guard.lastStepAt = now
 	-- travado (não saiu do lugar): pula e libera um cálculo de caminho
 	if now - guard.lastMoveAt >= Config.GuardAI.StuckTime then
 		if (pos - guard.lastPos).Magnitude < 1 then
@@ -460,7 +469,8 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 		local dist = (targetRoot.Position - root.Position).Magnitude
 		if dist <= Config.GuardAI.AttackReach then
 			guard.humanoid:MoveTo(root.Position)
-			if now >= guard.nextAttack then
+			-- só bate sem parede no meio (do peito dele até o do alvo)
+			if now >= guard.nextAttack and clearLine(root.Position, targetRoot.Position, nil, target.Character) then
 				guard.nextAttack = now + def.Cooldown
 				local combat = Registry.Combat
 				if combat and combat.DamagePlayer(target, def.Damage, nil) then
@@ -498,7 +508,8 @@ end
 -- animação pela velocidade no chão (o mesmo laço da IA, sem laço por segurança)
 local function animateGuard(guard: Guard)
 	local v = guard.root.AssemblyLinearVelocity
-	local pose, rate = GuardPose.Pick(Config.Animations.Guard, Vector3.new(v.X, 0, v.Z).Magnitude, guard.knocked)
+	local current = if guard.anim then guard.anim.pose else nil
+	local pose, rate = GuardPose.Pick(Config.Animations.Guard, Vector3.new(v.X, 0, v.Z).Magnitude, guard.knocked, current)
 	GuardBody.SetPose(guard.anim, pose, rate)
 end
 
@@ -575,6 +586,7 @@ local function stepCameras(now: number, alarms: { [string]: boolean })
 			local spotting = next(cam.seen) ~= nil
 			if spotting ~= cam.spotting then
 				cam.spotting = spotting
+				cam.part:SetAttribute("Spotting", spotting) -- confiável: a tela apaga o cone se o "desligou" se perder
 				effect("CameraSpot", cam.part, { on = spotting })
 			end
 		end

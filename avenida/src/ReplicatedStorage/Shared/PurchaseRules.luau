@@ -70,12 +70,13 @@ function PurchaseRules.Apply(profile, kind: string, id: string?): (boolean, stri
 	end
 	profile.Wallet = math.max(0, profile.Wallet - cost.Money)
 	profile.Parts = math.max(0, profile.Parts - cost.Parts)
+	-- nível ou contador ausente conta como 0 (o Validate já tratou assim): nunca dá erro depois de cobrar
 	if LEVELS[kind] then
-		profile[kind] += 1
+		profile[kind] = (profile[kind] or 0) + 1
 	elseif kind == "Piston" then
-		profile.Pistons[id :: string] += 1
+		profile.Pistons[id :: string] = (profile.Pistons[id :: string] or 0) + 1
 	elseif kind == "Decoder" then
-		profile.Decoders[id :: string] += 1
+		profile.Decoders[id :: string] = (profile.Decoders[id :: string] or 0) + 1
 	elseif kind == "Weapon" then
 		profile.Weapons[id :: string] = 1
 		profile.Blueprints[id :: string] = nil

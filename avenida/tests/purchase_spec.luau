@@ -13,6 +13,10 @@ return function(t)
 	t.eq(select(2, PR.Apply(p, "Star", "TacoMadeira")), "MAX_LEVEL")
 	t.eq(select(2, PR.Apply(p, "Decoder", "Raro")), "NOT_FOR_SALE")
 	p.Wallet = 10; for _ = 1, 5 do PR.Apply(p, "Speed") end; t.eq(p.Speed, 0); t.check(p.Wallet >= 0)
+	-- nível ou contador ausente conta como 0 (Task 24): compra sem erro depois de cobrar
+	p = fresh(); p.Speed = nil; p.Pistons.Ferro = nil; p.Wallet = 10^6
+	t.check(PR.Apply(p, "Speed"), "Speed ausente compra"); t.eq(p.Speed, 1, "Speed ausente vira 1")
+	t.check(PR.Apply(p, "Piston", "Ferro"), "Ferro ausente compra"); t.eq(p.Pistons.Ferro, 1, "Ferro ausente vira 1")
 
 	-- Validate devolve o custo
 	p = fresh()

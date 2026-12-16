@@ -113,6 +113,9 @@ end
 
 -- no máximo PushRate por segundo por jogador; o que passar disso espera e sai junto
 function Economy.Push(player: Player)
+	if player.Parent == nil then
+		return -- já saiu: não recria a entrada (o PlayerRemoving já limpou)
+	end
 	local state = pushState[player]
 	if not state then
 		state = { last = 0, pending = false }
@@ -132,7 +135,10 @@ function Economy.Push(player: Player)
 	task.delay(wait, function()
 		state.pending = false
 		state.last = os.clock()
-		sendNow(player)
+		local ok, err = pcall(sendNow, player)
+		if not ok then
+			warn("[Economy] State falhou:", err)
+		end
 	end)
 end
 
@@ -156,18 +162,21 @@ function Economy.AddWallet(player: Player, amount: number, reasonKey: string?)
 	Economy.Push(player)
 end
 
--- soma no cofre sem passar do tamanho; um cofre já acima do limite nunca diminui
-function Economy.AddVault(player: Player, amount: number)
+-- soma no cofre sem passar do tamanho; um cofre já acima do limite nunca diminui.
+-- Devolve quanto entrou (o resto não coube: quem chama decide o que fazer com ele).
+function Economy.AddVault(player: Player, amount: number): number
 	local data = dataOf(player)
 	if not data or not isNumber(amount) or amount <= 0 then
-		return
+		return 0
 	end
 	local cap = capOf(data)
 	if data.Vault >= cap then
-		return
+		return 0
 	end
+	local before = data.Vault
 	data.Vault = math.min(cap, data.Vault + amount)
 	Economy.Push(player)
+	return data.Vault - before
 end
 
 local function effectPosition(player: Player): Vector3?
@@ -396,11 +405,12 @@ local function onBought(player: Player, kind: string, id: string?, data: any)
 end
 
 local function handleBuy(player: Player, kind: any, id: any): (boolean, string?)
-	if type(kind) ~= "string" or (id ~= nil and type(id) ~= "string") then
-		return false, "NOT_FOR_SALE"
-	end
+	-- primeiro o RateLimit (todo pedido passa por ele, até os malformados), depois a validação
 	if not Registry.RateLimit.Allow(player, "Buy", Config.Economy.BuyRate) then
 		return false, "TOO_FAST"
+	end
+	if type(kind) ~= "string" or (id ~= nil and type(id) ~= "string") then
+		return false, "NOT_FOR_SALE"
 	end
 	local data = dataOf(player)
 	if not data or not loaded[player] or not (PLOT_KINDS[kind] or SHOP_KINDS[kind]) then

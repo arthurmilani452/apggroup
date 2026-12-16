@@ -43,7 +43,10 @@ Registry.Remotes.TitleDone.OnServerEvent:Connect(function(player: Player)
 	titleDone[player] = true
 	-- o primeiro State pode ter saído antes do cliente existir: manda de novo agora
 	if Registry.Economy then
-		Registry.Economy.Push(player)
+		local ok, err = pcall(Registry.Economy.Push, player)
+		if not ok then
+			warn("[Main] Economy.Push falhou:", err)
+		end
 	end
 end)
 

@@ -2,7 +2,9 @@
 	Models: os modelos 3D do Blender (avenida/art/blender) dentro do jogo.
 	- Init carrega cada Config.Models[nome] que tiver ID (InsertService:LoadAsset, em pcall) para
 	  ReplicatedStorage > Models3D com esse nome. Se já existir um modelo com o mesmo nome (importado à mão
-	  no Studio), ele vale e o ID é ignorado.
+	  no Studio), ele vale e o ID é ignorado. Os pedidos saem todos juntos (um por thread) e o Init espera no
+	  máximo Config.ModelsLoad.Wait segundos: um asset lento não segura a partida (o que chegar depois do prazo
+	  ainda entra em Models3D, para quem montar depois).
 	- Depois prepara os modelos do Blender que estiverem em Models3D (enviados ou importados à mão):
 	  pinta cada MeshPart pela cor do nome ("Body_3D8BFF", "Light_2EE6D6_Neon"), põe o pivô no centro da
 	  caixa do modelo e ajusta o tamanho ao da peça que ele troca (cofre, pistões, malote).
@@ -114,6 +116,16 @@ function Models.Prepare(model: Instance, size: number?)
 	end
 end
 
+local function prepare(target: Folder, name: string, size: number?)
+	local model = target:FindFirstChild(name)
+	if model then
+		local ok, err = pcall(Models.Prepare, model, size)
+		if not ok then
+			warn("[Models] " .. name .. " não ficou pronto:", err)
+		end
+	end
+end
+
 function Models.Init()
 	local target = folder()
 	local names = {}
@@ -121,21 +133,32 @@ function Models.Init()
 		table.insert(names, name)
 	end
 	table.sort(names)
+	local sizes = ModelNames.FitSizes(Config)
+	-- os modelos importados à mão (já em Models3D) ficam prontos na hora; os por ID carregam juntos, cada um na sua
+	-- thread, e ficam prontos assim que chegam
+	local pending = 0
 	for _, name in names do
 		local id = Config.Models[name]
-		if type(id) == "number" and id > 0 then
-			load(target, name, id)
+		if type(id) == "number" and id > 0 and not target:FindFirstChild(name) then
+			pending += 1
+			task.spawn(function()
+				local ok, err = pcall(load, target, name, id)
+				if not ok then
+					warn("[Models] " .. name .. " falhou:", err)
+				end
+				prepare(target, name, sizes[name])
+				pending -= 1
+			end)
+		else
+			prepare(target, name, sizes[name])
 		end
 	end
-	local sizes = ModelNames.FitSizes(Config)
-	for _, name in names do
-		local model = target:FindFirstChild(name)
-		if model then
-			local ok, err = pcall(Models.Prepare, model, sizes[name])
-			if not ok then
-				warn("[Models] " .. name .. " não ficou pronto:", err)
-			end
-		end
+	local started = os.clock()
+	while pending > 0 and os.clock() - started < Config.ModelsLoad.Wait do
+		task.wait(0.1)
+	end
+	if pending > 0 then
+		warn(("[Models] %d modelos ainda carregando depois de %d s: a partida segue com as peças"):format(pending, Config.ModelsLoad.Wait))
 	end
 end
 

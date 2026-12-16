@@ -8,7 +8,7 @@ return function(t)
 	t.eq(out.Parts, 2, "Peças ×2 sempre")
 	t.check(out.Decoders ~= nil and out.Pistons ~= nil and out.Blueprints ~= nil, "as quatro chaves existem")
 
-	-- frequências com semente fixa (faixas de ~4-5 sigma; o teste é determinístico)
+	-- frequências com semente fixa (faixas de ~2,6 a 3,3 sigma; o teste é determinístico)
 	local N = 20000
 	local comum, planta, parts = 0, 0, 0
 	for _ = 1, N do

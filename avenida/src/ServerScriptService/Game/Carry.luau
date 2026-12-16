@@ -183,6 +183,7 @@ local function groundPosition(at: Vector3): Vector3
 		table.insert(ignore, p.Character)
 	end
 	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true -- o malote cai no chão de verdade, não em cima de enfeite ou gatilho sem colisão
 	local result = Workspace:Raycast(at + Vector3.new(0, c.DropRayUp, 0), Vector3.new(0, -c.DropRayDown, 0), params)
 	if result then
 		return result.Position + Vector3.new(0, c.DropLift, 0)
@@ -201,6 +202,24 @@ local function logInvasionLost(m: any, result: string)
 	end
 end
 
+-- malote de invasão de volta para a vítima: o cofre nunca passa do tamanho, então o que não couber vai para a
+-- carteira dela (com aviso), em vez de sumir
+local function returnToVictim(victim: Player, amount: number)
+	local economy = Registry.Economy
+	if not economy then
+		return
+	end
+	local added = tonumber(economy.AddVault(victim, amount)) or 0
+	local overflow = math.floor(amount - added)
+	if added >= 1 then
+		notify(victim, "MALOTE_RETURNED", { amount = math.floor(added) }, "good")
+	end
+	if overflow >= 1 then
+		economy.AddWallet(victim, overflow)
+		notify(victim, "MALOTE_RETURNED_WALLET", { amount = overflow }, "good")
+	end
+end
+
 local function destroyDropped(d: Dropped)
 	d.done = true
 	d.model:Destroy()
@@ -215,9 +234,8 @@ local function expireDropped(d: Dropped)
 	if CarryRules.OnExpire(d.m) == "return_to_vault" then
 		-- se a vítima já saiu do servidor o dinheiro se perde (o save dela já foi gravado sem ele)
 		local victim = if d.m.VictimId then Players:GetPlayerByUserId(d.m.VictimId) else nil
-		if victim and Registry.Economy then
-			Registry.Economy.AddVault(victim, d.m.Amount)
-			notify(victim, "MALOTE_RETURNED", { amount = math.floor(d.m.Amount) }, "good")
+		if victim then
+			returnToVictim(victim, d.m.Amount)
 		end
 		logInvasionLost(d.m, if victim then "returned" else "lost")
 	end
@@ -242,10 +260,7 @@ local function onPickup(d: Dropped, player: Player)
 	local action = CarryRules.OnPickup(d.m, player.UserId)
 	if action == "return_to_vault" then
 		destroyDropped(d)
-		if Registry.Economy then
-			Registry.Economy.AddVault(player, d.m.Amount)
-		end
-		notify(player, "MALOTE_RETURNED", { amount = math.floor(d.m.Amount) }, "good")
+		returnToVictim(player, d.m.Amount)
 		logInvasionLost(d.m, "returned")
 		return
 	end
@@ -253,10 +268,11 @@ local function onPickup(d: Dropped, player: Player)
 	local m = table.clone(d.m)
 	m.PickedAt = os.clock()
 	m.PickPos = d.model:GetPivot().Position
-	if Carry.Give(player, m) then
+	local given, why = Carry.Give(player, m)
+	if given then
 		destroyDropped(d)
-	else
-		notify(player, "ALREADY_CARRYING", nil, "bad")
+	elseif why then
+		notify(player, why, nil, "bad") -- o motivo de verdade (já carregando, tonto)
 	end
 end
 
@@ -334,21 +350,29 @@ function Carry.Drop(player: Player, reason: string)
 	end
 end
 
-function Carry.Give(player: Player, m: any): boolean
-	if carriers[player] or not player.Parent then
-		return false
+-- Põe o malote nas costas. Devolve (true) ou (false, chave do aviso para o jogador ou nil se não há o que dizer).
+function Carry.Give(player: Player, m: any): (boolean, string?)
+	if not player.Parent then
+		return false, nil
+	end
+	if carriers[player] then
+		return false, "ALREADY_CARRYING"
 	end
 	if type(m) ~= "table" or type(m.Amount) ~= "number" or m.Amount ~= m.Amount or m.Amount <= 0 then
-		return false
+		return false, nil
 	end
 	local character = player.Character
 	local root = rootOf(character)
 	local humanoid = humanoidOf(character)
 	if not (character and character.Parent and root and humanoid) then
-		return false
+		return false, nil
 	end
 	if character:GetAttribute("Knocked") == true then
-		return false
+		return false, "MALOTE_KNOCKED"
+	end
+	-- sem a velocidade base o -25% seria aplicado em cima da velocidade já reduzida a cada passo do laço
+	if baseSpeed(character) == nil then
+		character:SetAttribute("BaseWalkSpeed", humanoid.WalkSpeed)
 	end
 
 	local record = table.clone(m)
@@ -405,7 +429,7 @@ function Carry.Give(player: Player, m: any): boolean
 	if Registry.Remotes then
 		Registry.Remotes.Effect:FireAllClients("BagGlow", character)
 	end
-	return true
+	return true, nil
 end
 
 local function mergeDrops(data: any, out: any): boolean
@@ -472,16 +496,27 @@ local function deliver(player: Player, state: Carrier)
 			Registry.Remotes.Effect:FireAllClients("CashRain", root.Position)
 		end
 	end
-	if Registry.Tutorial and Registry.Tutorial.OnEvent then
-		Registry.Tutorial.OnEvent(player, "Delivered", { amount = amount, origin = origin })
-	end
-	if Registry.Analytics and Registry.Analytics.Log then
-		if m.Kind == "shop" then
-			local shop = Config.Shops[origin]
-			Registry.Analytics.Log(player, Config.Analytics.Heist, amount, { shop = origin, zone = tostring(shop and shop.Zone or 0) })
-		else
-			Registry.Analytics.Log(player, Config.Analytics.InvasionEnd, 1, { result = "home" })
+	-- ganchos de outros sistemas: um erro neles não pode pular o Push (a tela ficaria sem o dinheiro novo)
+	local ok, err = pcall(function()
+		if Registry.Tutorial and Registry.Tutorial.OnEvent then
+			Registry.Tutorial.OnEvent(player, "Delivered", { amount = amount, origin = origin })
 		end
+	end)
+	if not ok then
+		warn("[Carry] Tutorial.OnEvent falhou:", err)
+	end
+	ok, err = pcall(function()
+		if Registry.Analytics and Registry.Analytics.Log then
+			if m.Kind == "shop" then
+				local shop = Config.Shops[origin]
+				Registry.Analytics.Log(player, Config.Analytics.Heist, amount, { shop = origin, zone = tostring(shop and shop.Zone or 0) })
+			else
+				Registry.Analytics.Log(player, Config.Analytics.InvasionEnd, 1, { result = "home" })
+			end
+		end
+	end)
+	if not ok then
+		warn("[Carry] Analytics.Log falhou:", err)
 	end
 	if Registry.Economy then
 		Registry.Economy.Push(player)

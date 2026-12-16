@@ -682,6 +682,9 @@ Config.Combat = {
 	KnockLift = 18, -- e um pulinho na vertical (studs/s)
 	SwingTime = 0.12, -- tempo do balanço da arma/braço (s), só na tela de quem ataca
 	SwingAngle = 80, -- graus do balanço
+	MinAim = 0.5, -- tiro com a mira a menos disto da cabeça (studs) é ignorado (sem gastar bala nem o intervalo)
+	KnockGroundRay = 60, -- nocaute no ar: procura o chão até tantos studs abaixo da raiz
+	KnockGroundSlack = 0.5, -- e desce o personagem até ele se estiver mais alto que isto (studs)
 }
 
 Config.Upgrades = {
@@ -992,6 +995,7 @@ Config.Animations = {
 		WalkRef = 7, -- velocidade em que o Walk toca em 1x (o passo casa com o chão, como no Animate do Roblox)
 		RunRef = 14, -- velocidade em que o Run toca em 1x
 		MinRate = 0.6, MaxRate = 1.5, -- limites da velocidade da animação
+		Hysteresis = 0.5, -- folga (studs/s) para trocar de pose: perto de um limite não fica piscando entre duas
 		Fade = 0.2, -- troca de uma para outra (s)
 	},
 }
@@ -1016,6 +1020,9 @@ Config.Models = {
 	TacoAluminio = 0,
 	TacoMadeira = 0,
 }
+
+-- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo isto (s) antes de seguir
+Config.ModelsLoad = { Wait = 8 }
 
 -- Eventos de analytics (GDD 14)
 Config.Analytics = {
@@ -1264,8 +1271,9 @@ function Formulas.Security(pistons: { [string]: number }, slots: number): number
 	local list = {}
 	for id, count in pistons do
 		local def = Config.Pistons[id]
-		if def and count > 0 then
-			for _ = 1, count do
+		if def and type(count) == "number" and count > 0 then
+			-- só as vagas contam: um número enorme (save estragado) não vira um laço gigante
+			for _ = 1, math.min(math.floor(count), slots) do
 				table.insert(list, def.Points)
 			end
 		end
@@ -1319,7 +1327,8 @@ return Formulas
 	GuardPose: qual animação o segurança toca (Task 23). Puro (sem serviços do Roblox; testado no Lune).
 	Pela velocidade no chão, como o Animate R15 do Roblox: parado (Idle), andando (Walk) ou correndo (Run), com a
 	velocidade da animação acompanhando a do corpo para o passo casar com o chão. Tonto não toca nada (as estrelas
-	do efeito Dizzy mostram).
+	do efeito Dizzy mostram). Com a pose de agora (current), troca só depois de passar do limite por Hysteresis
+	(studs/s): a velocidade oscilando em volta de um limite não fica piscando entre duas animações.
 ]]
 
 local GuardPose = {}
@@ -1331,18 +1340,24 @@ export type Settings = {
 	RunRef: number,
 	MinRate: number,
 	MaxRate: number,
+	Hysteresis: number?,
 }
 
--- cfg = Config.Animations.Guard; speed = velocidade no chão (studs/s)
+-- cfg = Config.Animations.Guard; speed = velocidade no chão (studs/s); current = pose tocando agora (opcional)
 -- devolve a pose ("Idle", "Walk", "Run" ou nil = nenhuma) e a velocidade da animação (1 = normal)
-function GuardPose.Pick(cfg: Settings, speed: number, knocked: boolean): (string?, number)
+function GuardPose.Pick(cfg: Settings, speed: number, knocked: boolean, current: string?): (string?, number)
 	if knocked then
 		return nil, 1
 	end
-	if speed ~= speed or speed < cfg.MoveAbove then -- NaN conta como parado
+	local band = cfg.Hysteresis or 0
+	-- andando ou correndo: só para abaixo de MoveAbove - band; parado: só anda acima de MoveAbove + band
+	local moveAbove = cfg.MoveAbove + (if current == "Walk" or current == "Run" then -band elseif current == "Idle" then band else 0)
+	-- correndo: só volta a andar abaixo de RunAbove - band; andando: só corre acima de RunAbove + band
+	local runAbove = cfg.RunAbove + (if current == "Run" then -band elseif current == "Walk" then band else 0)
+	if speed ~= speed or speed < moveAbove then -- NaN conta como parado
 		return "Idle", 1
 	end
-	if speed < cfg.RunAbove then
+	if speed < runAbove then
 		return "Walk", math.clamp(speed / cfg.WalkRef, cfg.MinRate, cfg.MaxRate)
 	end
 	return "Run", math.clamp(speed / cfg.RunRef, cfg.MinRate, cfg.MaxRate)
@@ -1695,12 +1710,13 @@ function PurchaseRules.Apply(profile, kind: string, id: string?): (boolean, stri
 	end
 	profile.Wallet = math.max(0, profile.Wallet - cost.Money)
 	profile.Parts = math.max(0, profile.Parts - cost.Parts)
+	-- nível ou contador ausente conta como 0 (o Validate já tratou assim): nunca dá erro depois de cobrar
 	if LEVELS[kind] then
-		profile[kind] += 1
+		profile[kind] = (profile[kind] or 0) + 1
 	elseif kind == "Piston" then
-		profile.Pistons[id :: string] += 1
+		profile.Pistons[id :: string] = (profile.Pistons[id :: string] or 0) + 1
 	elseif kind == "Decoder" then
-		profile.Decoders[id :: string] += 1
+		profile.Decoders[id :: string] = (profile.Decoders[id :: string] or 0) + 1
 	elseif kind == "Weapon" then
 		profile.Weapons[id :: string] = 1
 		profile.Blueprints[id :: string] = nil
@@ -1959,6 +1975,10 @@ return {
 		MALOTE_RETURNED = "${amount} voltaram para o seu cofre!",
 		MALOTE_DELIVERED = "Malote entregue: ${amount}!",
 		ALREADY_CARRYING = "Você já está carregando um malote",
+		MALOTE_RETURNED_WALLET = "Cofre cheio: ${amount} foram para a sua carteira!",
+		MALOTE_KNOCKED = "Tonto não pega malote!",
+		ROB_CARRYING = "Leve o malote para casa antes de assaltar de novo!",
+		ROB_KNOCKED = "Você está tonto: espere passar!",
 		PROMPT_ROB = "Assaltar",
 		SHOP_Pastelaria = "Pastelaria",
 		SHOP_Quiosque = "Quiosque",
@@ -2023,6 +2043,7 @@ return {
 		DECODER_STARTED = "Decodificador encaixado! Fique perto da porta por {seconds} s",
 		DECODER_DONE = "Segurança derrubada: {done}/{total}",
 		DECODER_LOST = "Decodificador perdido!",
+		DECODER_REFUND = "A porta abriu antes: seu decodificador voltou!",
 		DOOR_OPENED = "A porta abriu! Pegue o malote no cofre!",
 		DOOR_BROKEN = "Abriram a sua porta! Defenda o cofre!",
 		DOOR_LOCKED = "A porta está trancada: use decodificadores",
@@ -2156,6 +2177,10 @@ return {
 		MALOTE_RETURNED = "${amount} went back to your vault!",
 		MALOTE_DELIVERED = "Loot bag delivered: ${amount}!",
 		ALREADY_CARRYING = "You are already carrying a loot bag",
+		MALOTE_RETURNED_WALLET = "Vault full: ${amount} went to your wallet!",
+		MALOTE_KNOCKED = "You can't grab a loot bag while dizzy!",
+		ROB_CARRYING = "Take the loot bag home before robbing again!",
+		ROB_KNOCKED = "You're dizzy: wait for it to pass!",
 		PROMPT_ROB = "Rob",
 		SHOP_Pastelaria = "Pastry Shop",
 		SHOP_Quiosque = "Beach Kiosk",
@@ -2220,6 +2245,7 @@ return {
 		DECODER_STARTED = "Decoder plugged in! Stay near the door for {seconds}s",
 		DECODER_DONE = "Security down: {done}/{total}",
 		DECODER_LOST = "Decoder lost!",
+		DECODER_REFUND = "The door opened first: your decoder came back!",
 		DOOR_OPENED = "The door is open! Grab the loot from the vault!",
 		DOOR_BROKEN = "Your door was broken open! Defend the vault!",
 		DOOR_LOCKED = "The door is locked: use decoders",
@@ -2946,7 +2972,8 @@ return WeaponBuilder
 	Analytics (servidor): eventos personalizados do teste fechado (GDD 14), vistos no Creator Hub.
 	  Analytics.Log(player, eventName, value?, fields?)  - nunca dá erro; no Studio só imprime (Config.Analytics.LogInStudio liga o envio)
 	  Analytics.LogFirst(player, flag, eventName, value?, fields?) - só uma vez por jogador para sempre (flag salva em Stats)
-	  Analytics.OnRegisterStarted(player, shopId) - primeiro assalto começado: segundos desde a entrada
+	  Analytics.OnRegisterStarted(player, shopId) - primeiro assalto começado: segundos desde que o personagem nasceu
+	                                              pela primeira vez (sem o tempo de carregar e da tela de título)
 	  Analytics.OnPlayerRemoving(player)          - sessao_fim
 	Sem nomes nem UserIds nos campos: só loja, zona, resultado e passo do tutorial.
 ]]
@@ -2963,6 +2990,7 @@ local Analytics = {}
 
 local A = Config.Analytics
 local joinedAt: { [Player]: number } = {} -- os.clock() da entrada nesta sessão
+local spawnedAt: { [Player]: number } = {} -- os.clock() do primeiro personagem (o jogador começou a jogar)
 local printed: { [string]: boolean } = {} -- Studio: um print por nome de evento
 
 local function fieldKey(index: number): any
@@ -3022,7 +3050,7 @@ end
 
 -- primeiro assalto começado (caixa segurado), contado uma vez por jogador
 function Analytics.OnRegisterStarted(player: Player, shopId: string)
-	local joined = joinedAt[player]
+	local joined = spawnedAt[player] or joinedAt[player]
 	if not joined then
 		return
 	end
@@ -3038,6 +3066,7 @@ end
 function Analytics.OnPlayerRemoving(player: Player)
 	local joined = joinedAt[player]
 	joinedAt[player] = nil
+	spawnedAt[player] = nil
 	if not joined then
 		return
 	end
@@ -3047,12 +3076,24 @@ function Analytics.OnPlayerRemoving(player: Player)
 	Analytics.Log(player, A.SessionEnd, minutes, { tutorial = tostring(step or 0) })
 end
 
+local function track(player: Player)
+	joinedAt[player] = joinedAt[player] or os.clock()
+	-- o primeiro personagem nasce depois do título (TitleDone): o "primeiro assalto" conta daqui
+	local function spawned()
+		if spawnedAt[player] == nil and player.Parent then
+			spawnedAt[player] = os.clock()
+		end
+	end
+	if player.Character then
+		spawned()
+	end
+	player.CharacterAdded:Connect(spawned)
+end
+
 function Analytics.Init()
-	Players.PlayerAdded:Connect(function(player)
-		joinedAt[player] = os.clock()
-	end)
+	Players.PlayerAdded:Connect(track)
 	for _, player in Players:GetPlayers() do
-		joinedAt[player] = joinedAt[player] or os.clock()
+		track(player)
 	end
 end
 
@@ -3248,6 +3289,7 @@ local function groundPosition(at: Vector3): Vector3
 		table.insert(ignore, p.Character)
 	end
 	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true -- o malote cai no chão de verdade, não em cima de enfeite ou gatilho sem colisão
 	local result = Workspace:Raycast(at + Vector3.new(0, c.DropRayUp, 0), Vector3.new(0, -c.DropRayDown, 0), params)
 	if result then
 		return result.Position + Vector3.new(0, c.DropLift, 0)
@@ -3266,6 +3308,24 @@ local function logInvasionLost(m: any, result: string)
 	end
 end
 
+-- malote de invasão de volta para a vítima: o cofre nunca passa do tamanho, então o que não couber vai para a
+-- carteira dela (com aviso), em vez de sumir
+local function returnToVictim(victim: Player, amount: number)
+	local economy = Registry.Economy
+	if not economy then
+		return
+	end
+	local added = tonumber(economy.AddVault(victim, amount)) or 0
+	local overflow = math.floor(amount - added)
+	if added >= 1 then
+		notify(victim, "MALOTE_RETURNED", { amount = math.floor(added) }, "good")
+	end
+	if overflow >= 1 then
+		economy.AddWallet(victim, overflow)
+		notify(victim, "MALOTE_RETURNED_WALLET", { amount = overflow }, "good")
+	end
+end
+
 local function destroyDropped(d: Dropped)
 	d.done = true
 	d.model:Destroy()
@@ -3280,9 +3340,8 @@ local function expireDropped(d: Dropped)
 	if CarryRules.OnExpire(d.m) == "return_to_vault" then
 		-- se a vítima já saiu do servidor o dinheiro se perde (o save dela já foi gravado sem ele)
 		local victim = if d.m.VictimId then Players:GetPlayerByUserId(d.m.VictimId) else nil
-		if victim and Registry.Economy then
-			Registry.Economy.AddVault(victim, d.m.Amount)
-			notify(victim, "MALOTE_RETURNED", { amount = math.floor(d.m.Amount) }, "good")
+		if victim then
+			returnToVictim(victim, d.m.Amount)
 		end
 		logInvasionLost(d.m, if victim then "returned" else "lost")
 	end
@@ -3307,10 +3366,7 @@ local function onPickup(d: Dropped, player: Player)
 	local action = CarryRules.OnPickup(d.m, player.UserId)
 	if action == "return_to_vault" then
 		destroyDropped(d)
-		if Registry.Economy then
-			Registry.Economy.AddVault(player, d.m.Amount)
-		end
-		notify(player, "MALOTE_RETURNED", { amount = math.floor(d.m.Amount) }, "good")
+		returnToVictim(player, d.m.Amount)
 		logInvasionLost(d.m, "returned")
 		return
 	end
@@ -3318,10 +3374,11 @@ local function onPickup(d: Dropped, player: Player)
 	local m = table.clone(d.m)
 	m.PickedAt = os.clock()
 	m.PickPos = d.model:GetPivot().Position
-	if Carry.Give(player, m) then
+	local given, why = Carry.Give(player, m)
+	if given then
 		destroyDropped(d)
-	else
-		notify(player, "ALREADY_CARRYING", nil, "bad")
+	elseif why then
+		notify(player, why, nil, "bad") -- o motivo de verdade (já carregando, tonto)
 	end
 end
 
@@ -3399,21 +3456,29 @@ function Carry.Drop(player: Player, reason: string)
 	end
 end
 
-function Carry.Give(player: Player, m: any): boolean
-	if carriers[player] or not player.Parent then
-		return false
+-- Põe o malote nas costas. Devolve (true) ou (false, chave do aviso para o jogador ou nil se não há o que dizer).
+function Carry.Give(player: Player, m: any): (boolean, string?)
+	if not player.Parent then
+		return false, nil
+	end
+	if carriers[player] then
+		return false, "ALREADY_CARRYING"
 	end
 	if type(m) ~= "table" or type(m.Amount) ~= "number" or m.Amount ~= m.Amount or m.Amount <= 0 then
-		return false
+		return false, nil
 	end
 	local character = player.Character
 	local root = rootOf(character)
 	local humanoid = humanoidOf(character)
 	if not (character and character.Parent and root and humanoid) then
-		return false
+		return false, nil
 	end
 	if character:GetAttribute("Knocked") == true then
-		return false
+		return false, "MALOTE_KNOCKED"
+	end
+	-- sem a velocidade base o -25% seria aplicado em cima da velocidade já reduzida a cada passo do laço
+	if baseSpeed(character) == nil then
+		character:SetAttribute("BaseWalkSpeed", humanoid.WalkSpeed)
 	end
 
 	local record = table.clone(m)
@@ -3470,7 +3535,7 @@ function Carry.Give(player: Player, m: any): boolean
 	if Registry.Remotes then
 		Registry.Remotes.Effect:FireAllClients("BagGlow", character)
 	end
-	return true
+	return true, nil
 end
 
 local function mergeDrops(data: any, out: any): boolean
@@ -3537,16 +3602,27 @@ local function deliver(player: Player, state: Carrier)
 			Registry.Remotes.Effect:FireAllClients("CashRain", root.Position)
 		end
 	end
-	if Registry.Tutorial and Registry.Tutorial.OnEvent then
-		Registry.Tutorial.OnEvent(player, "Delivered", { amount = amount, origin = origin })
-	end
-	if Registry.Analytics and Registry.Analytics.Log then
-		if m.Kind == "shop" then
-			local shop = Config.Shops[origin]
-			Registry.Analytics.Log(player, Config.Analytics.Heist, amount, { shop = origin, zone = tostring(shop and shop.Zone or 0) })
-		else
-			Registry.Analytics.Log(player, Config.Analytics.InvasionEnd, 1, { result = "home" })
+	-- ganchos de outros sistemas: um erro neles não pode pular o Push (a tela ficaria sem o dinheiro novo)
+	local ok, err = pcall(function()
+		if Registry.Tutorial and Registry.Tutorial.OnEvent then
+			Registry.Tutorial.OnEvent(player, "Delivered", { amount = amount, origin = origin })
 		end
+	end)
+	if not ok then
+		warn("[Carry] Tutorial.OnEvent falhou:", err)
+	end
+	ok, err = pcall(function()
+		if Registry.Analytics and Registry.Analytics.Log then
+			if m.Kind == "shop" then
+				local shop = Config.Shops[origin]
+				Registry.Analytics.Log(player, Config.Analytics.Heist, amount, { shop = origin, zone = tostring(shop and shop.Zone or 0) })
+			else
+				Registry.Analytics.Log(player, Config.Analytics.InvasionEnd, 1, { result = "home" })
+			end
+		end
+	end)
+	if not ok then
+		warn("[Carry] Analytics.Log falhou:", err)
 	end
 	if Registry.Economy then
 		Registry.Economy.Push(player)
@@ -3756,6 +3832,39 @@ local function getUp(player: Player, character: Model, serial: number)
 	character:SetAttribute("Knocked", false)
 end
 
+-- Pulando ou caindo na hora do nocaute: desce o personagem até o chão antes de ancorar (senão fica parado no ar
+-- pelo KnockTime). Só desce: nunca sobe, e sem chão por perto fica onde está.
+local function settleOnGround(character: Model, root: BasePart)
+	-- da raiz até a sola do pé, pelas peças do corpo (vale para R15 e R6)
+	local lowest = root.Position.Y - root.Size.Y / 2
+	for _, part in character:GetChildren() do
+		if part:IsA("BasePart") then
+			local cf, size = part.CFrame, part.Size
+			local half = (math.abs(cf.RightVector.Y) * size.X + math.abs(cf.UpVector.Y) * size.Y + math.abs(cf.LookVector.Y) * size.Z) / 2
+			lowest = math.min(lowest, part.Position.Y - half)
+		end
+	end
+	local standing = root.Position.Y - lowest
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local ignore: { Instance } = { character }
+	local drops = Workspace:FindFirstChild("Drops")
+	if drops then
+		table.insert(ignore, drops)
+	end
+	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true
+	params.IgnoreWater = false -- na água, fica boiando na superfície
+	local result = Workspace:Raycast(root.Position, Vector3.new(0, -Config.Combat.KnockGroundRay, 0), params)
+	if not result then
+		return
+	end
+	local drop = result.Distance - standing
+	if drop > Config.Combat.KnockGroundSlack then
+		character:PivotTo(character:GetPivot() - Vector3.new(0, drop, 0))
+	end
+end
+
 -- Nocaute: fica tonto e parado por KnockTime, solta o malote e a arma
 function Combat.Knock(player: Player)
 	local character = player.Character
@@ -3773,12 +3882,17 @@ function Combat.Knock(player: Player)
 	if humanoid then
 		humanoid:UnequipTools()
 	end
+	local okGround, errGround = pcall(settleOnGround, character, root)
+	if not okGround then
+		warn("[Combat] nocaute no chão falhou:", errGround)
+	end
+	root.AssemblyLinearVelocity = Vector3.zero
 	root.Anchored = true
-	effect("Dizzy", character)
+	effect("Dizzy", character, { seconds = Config.Combat.KnockTime })
 	if Registry.Carry then
 		Registry.Carry.Drop(player, "knocked")
 	end
-	if Registry.Remotes then
+	if player.Parent and Registry.Remotes then
 		Registry.Remotes.Event:FireClient(player, "Knocked", { seconds = Config.Combat.KnockTime })
 	end
 	local serial = (knockSerial[player] or 0) + 1
@@ -3962,6 +4076,7 @@ local function castSolid(attackerCharacter: Model, from: Vector3, vector: Vector
 			return result
 		end
 	end
+	params.FilterDescendantsInstances = ignore -- a última peça vista através também fica de fora do raio final
 	return Workspace:Raycast(start, remaining, params)
 end
 
@@ -4104,7 +4219,7 @@ local function doRanged(player: Player, character: Model, root: BasePart, weapon
 	local head = headOf(character) or root
 	local origin = head.Position
 	local delta = aim - origin
-	if delta.Magnitude < 0.5 then
+	if delta.Magnitude < Config.Combat.MinAim then
 		return
 	end
 	local direction = delta.Unit * def.Range -- sai da cabeça do servidor, no máximo até o alcance da arma
@@ -4223,8 +4338,12 @@ local function onAttack(player: Player, weaponId: any, aimPoint: any)
 		end
 		aim = aimPoint
 	end
-	if def.Kind == "Ranged" and not aim then
-		return
+	if def.Kind == "Ranged" then
+		-- mira inválida (ausente ou em cima da cabeça) não gasta tiro nem o intervalo da arma
+		local head = headOf(character) or root
+		if not aim or (aim - head.Position).Magnitude < Config.Combat.MinAim then
+			return
+		end
 	end
 
 	-- carregador da Pistola
@@ -4326,15 +4445,29 @@ function Combat.OnPlayerRemoving(player: Player)
 	knockSerial[player] = nil
 end
 
+local function giveWeapons(player: Player)
+	local ok, err = pcall(Combat.GiveWeapons, player)
+	if not ok then
+		warn("[Combat] GiveWeapons falhou:", err)
+	end
+end
+
 local function hook(player: Player)
 	local function onCharacter()
 		task.spawn(function()
 			if player:WaitForChild("Backpack", 10) then
-				Combat.GiveWeapons(player)
+				giveWeapons(player)
 			end
 		end)
 	end
 	player.CharacterAdded:Connect(onCharacter)
+	-- o Roblox troca a mochila a cada personagem e ela pode chegar depois do CharacterAdded (a de antes some com
+	-- as ferramentas): a nova sempre recebe as armas (GiveWeapons não repete ferramenta)
+	player.ChildAdded:Connect(function(child)
+		if child:IsA("Backpack") then
+			task.defer(giveWeapons, player)
+		end
+	end)
 	if player.Character then
 		onCharacter()
 	end
@@ -4352,16 +4485,21 @@ function Combat.Init()
 	task.spawn(function()
 		while true do
 			local dt = math.min(task.wait(Config.Combat.RegenTick), 1)
-			local now = serverNow()
-			for _, player in Players:GetPlayers() do
-				local character = player.Character
-				if character and character.Parent and character:GetAttribute("Knocked") ~= true then
-					local maxStamina = num(character, "MaxStamina", 0)
-					local stamina = num(character, "Stamina", 0)
-					if stamina < maxStamina and now - num(character, "LastHit", -math.huge) >= Config.Combat.RegenDelay then
-						character:SetAttribute("Stamina", math.min(maxStamina, stamina + Config.Combat.Regen * dt))
+			local ok, err = pcall(function()
+				local now = serverNow()
+				for _, player in Players:GetPlayers() do
+					local character = player.Character
+					if character and character.Parent and character:GetAttribute("Knocked") ~= true then
+						local maxStamina = num(character, "MaxStamina", 0)
+						local stamina = num(character, "Stamina", 0)
+						if stamina < maxStamina and now - num(character, "LastHit", -math.huge) >= Config.Combat.RegenDelay then
+							character:SetAttribute("Stamina", math.min(maxStamina, stamina + Config.Combat.Regen * dt))
+						end
 					end
 				end
+			end)
+			if not ok then
+				warn("[Combat] fôlego falhou:", err)
 			end
 		end
 	end)
@@ -4749,6 +4887,9 @@ end
 
 -- no máximo PushRate por segundo por jogador; o que passar disso espera e sai junto
 function Economy.Push(player: Player)
+	if player.Parent == nil then
+		return -- já saiu: não recria a entrada (o PlayerRemoving já limpou)
+	end
 	local state = pushState[player]
 	if not state then
 		state = { last = 0, pending = false }
@@ -4768,7 +4909,10 @@ function Economy.Push(player: Player)
 	task.delay(wait, function()
 		state.pending = false
 		state.last = os.clock()
-		sendNow(player)
+		local ok, err = pcall(sendNow, player)
+		if not ok then
+			warn("[Economy] State falhou:", err)
+		end
 	end)
 end
 
@@ -4792,18 +4936,21 @@ function Economy.AddWallet(player: Player, amount: number, reasonKey: string?)
 	Economy.Push(player)
 end
 
--- soma no cofre sem passar do tamanho; um cofre já acima do limite nunca diminui
-function Economy.AddVault(player: Player, amount: number)
+-- soma no cofre sem passar do tamanho; um cofre já acima do limite nunca diminui.
+-- Devolve quanto entrou (o resto não coube: quem chama decide o que fazer com ele).
+function Economy.AddVault(player: Player, amount: number): number
 	local data = dataOf(player)
 	if not data or not isNumber(amount) or amount <= 0 then
-		return
+		return 0
 	end
 	local cap = capOf(data)
 	if data.Vault >= cap then
-		return
+		return 0
 	end
+	local before = data.Vault
 	data.Vault = math.min(cap, data.Vault + amount)
 	Economy.Push(player)
+	return data.Vault - before
 end
 
 local function effectPosition(player: Player): Vector3?
@@ -5032,11 +5179,12 @@ local function onBought(player: Player, kind: string, id: string?, data: any)
 end
 
 local function handleBuy(player: Player, kind: any, id: any): (boolean, string?)
-	if type(kind) ~= "string" or (id ~= nil and type(id) ~= "string") then
-		return false, "NOT_FOR_SALE"
-	end
+	-- primeiro o RateLimit (todo pedido passa por ele, até os malformados), depois a validação
 	if not Registry.RateLimit.Allow(player, "Buy", Config.Economy.BuyRate) then
 		return false, "TOO_FAST"
+	end
+	if type(kind) ~= "string" or (id ~= nil and type(id) ~= "string") then
+		return false, "NOT_FOR_SALE"
 	end
 	local data = dataOf(player)
 	if not data or not loaded[player] or not (PLOT_KINDS[kind] or SHOP_KINDS[kind]) then
@@ -5605,6 +5753,7 @@ type Guard = {
 	nextPath: number,
 	lastPos: Vector3,
 	lastMoveAt: number,
+	lastStepAt: number, -- última vez que o moveToward rodou (parado antes disso = começou a andar agora)
 	anim: GuardBody.Anim?, -- Idle/Walk/Run no Animator (nil no corpo de blocos)
 }
 
@@ -5768,6 +5917,7 @@ local function spawnGuard(shopId: string, name: string, kind: string, cf: CFrame
 		nextPath = 0,
 		lastPos = root.Position,
 		lastMoveAt = now,
+		lastStepAt = 0,
 		anim = if okAnim then anim else nil,
 	}
 	guards[model] = guard
@@ -5798,7 +5948,7 @@ local function knockGuard(guard: Guard)
 	guard.humanoid:MoveTo(guard.root.Position)
 	guard.root.AssemblyLinearVelocity = Vector3.zero
 	guard.root.Anchored = true
-	effect("Dizzy", guard.model)
+	effect("Dizzy", guard.model, { seconds = guard.downUntil - now }) -- as estrelas duram o tempo caído
 end
 
 local function recoverGuard(guard: Guard)
@@ -5865,6 +6015,13 @@ local function moveToward(guard: Guard, goal: Vector3, now: number)
 	if flatDist(pos, goal) < 2 then
 		return
 	end
+	-- estava parado (pausa do passeio, batendo, voltando de tonto): o relógio de "travado" começa agora, senão o
+	-- primeiro passo depois da pausa parece travado e ele pula à toa
+	if now - guard.lastStepAt > Config.GuardAI.Tick * 3 then
+		guard.lastPos = pos
+		guard.lastMoveAt = now
+	end
+	guard.lastStepAt = now
 	-- travado (não saiu do lugar): pula e libera um cálculo de caminho
 	if now - guard.lastMoveAt >= Config.GuardAI.StuckTime then
 		if (pos - guard.lastPos).Magnitude < 1 then
@@ -6017,7 +6174,8 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 		local dist = (targetRoot.Position - root.Position).Magnitude
 		if dist <= Config.GuardAI.AttackReach then
 			guard.humanoid:MoveTo(root.Position)
-			if now >= guard.nextAttack then
+			-- só bate sem parede no meio (do peito dele até o do alvo)
+			if now >= guard.nextAttack and clearLine(root.Position, targetRoot.Position, nil, target.Character) then
 				guard.nextAttack = now + def.Cooldown
 				local combat = Registry.Combat
 				if combat and combat.DamagePlayer(target, def.Damage, nil) then
@@ -6055,7 +6213,8 @@ end
 -- animação pela velocidade no chão (o mesmo laço da IA, sem laço por segurança)
 local function animateGuard(guard: Guard)
 	local v = guard.root.AssemblyLinearVelocity
-	local pose, rate = GuardPose.Pick(Config.Animations.Guard, Vector3.new(v.X, 0, v.Z).Magnitude, guard.knocked)
+	local current = if guard.anim then guard.anim.pose else nil
+	local pose, rate = GuardPose.Pick(Config.Animations.Guard, Vector3.new(v.X, 0, v.Z).Magnitude, guard.knocked, current)
 	GuardBody.SetPose(guard.anim, pose, rate)
 end
 
@@ -6132,6 +6291,7 @@ local function stepCameras(now: number, alarms: { [string]: boolean })
 			local spotting = next(cam.seen) ~= nil
 			if spotting ~= cam.spotting then
 				cam.spotting = spotting
+				cam.part:SetAttribute("Spotting", spotting) -- confiável: a tela apaga o cone se o "desligou" se perder
 				effect("CameraSpot", cam.part, { on = spotting })
 			end
 		end
@@ -6400,6 +6560,7 @@ type State = {
 	rules: any, -- InvasionRules.new()
 	gate: Gate,
 	workers: { [number]: Player }, -- UserId -> invasor com decodificador trabalhando
+	decoderIds: { [number]: string }, -- UserId -> qual decodificador está trabalhando (devolvido se a porta abrir antes)
 	raiders: { [number]: Player }, -- quem encaixou decodificador nesta invasão (recebe "a porta abriu")
 	alarm: boolean,
 	alarmUntil: number, -- o alarme do portão fica ligado até aqui (o da porta e do cofre segue a invasão)
@@ -6578,6 +6739,7 @@ local function stateOf(index: number): State?
 		rules = rules,
 		gate = { HP = 0, MaxHP = 0, OpenUntil = 0, LastHitAt = 0, LastAlarmAt = 0 },
 		workers = {},
+		decoderIds = {},
 		raiders = {},
 		alarm = false,
 		alarmUntil = 0,
@@ -6959,6 +7121,7 @@ local function onDoorTriggered(index: number, player: Player)
 		return
 	end
 	data.Decoders[id] -= 1 -- gasto na hora (GDD 6.2)
+	st.decoderIds[player.UserId] = id
 	if not st.raiders[player.UserId] then
 		countTry(player, data)
 	end
@@ -6999,11 +7162,26 @@ local function cancelStrays(index: number, st: State)
 	end
 end
 
+-- a porta abriu com os pontos de outros: quem ainda tinha decodificador trabalhando não tirou nada com ele, então ele
+-- volta para o inventário (perder fica só para quem se afasta ou é nocauteado, GDD 6.2)
+local function refundWorking(st: State)
+	for uid in st.rules.Working do
+		local invader, id = st.workers[uid], st.decoderIds[uid]
+		local data = if invader and invader.Parent then dataOf(invader) else nil
+		if data and id and type(data.Decoders) == "table" then
+			data.Decoders[id] = (tonumber(data.Decoders[id]) or 0) + 1
+			notify(invader, "DECODER_REFUND", nil, "good")
+			push(invader)
+		end
+	end
+end
+
 local function stopDecoders(index: number, st: State)
 	for uid in st.rules.Working do
 		InvasionRules.Cancel(st.rules, uid)
 	end
 	table.clear(st.workers)
+	table.clear(st.decoderIds)
 	local door = builtPart(index, "Door")
 	if door then
 		effect("Decoder", door, { stop = true })
@@ -7037,6 +7215,7 @@ local function stepPlot(index: number, now: number, dt: number)
 	end
 
 	if result == "opened" then
+		refundWorking(st)
 		stopDecoders(index, st) -- os que ainda trabalhavam não servem mais: a porta já abriu
 		local door = builtPart(index, "Door")
 		if door then
@@ -7452,7 +7631,9 @@ return Invasion
 	Models: os modelos 3D do Blender (avenida/art/blender) dentro do jogo.
 	- Init carrega cada Config.Models[nome] que tiver ID (InsertService:LoadAsset, em pcall) para
 	  ReplicatedStorage > Models3D com esse nome. Se já existir um modelo com o mesmo nome (importado à mão
-	  no Studio), ele vale e o ID é ignorado.
+	  no Studio), ele vale e o ID é ignorado. Os pedidos saem todos juntos (um por thread) e o Init espera no
+	  máximo Config.ModelsLoad.Wait segundos: um asset lento não segura a partida (o que chegar depois do prazo
+	  ainda entra em Models3D, para quem montar depois).
 	- Depois prepara os modelos do Blender que estiverem em Models3D (enviados ou importados à mão):
 	  pinta cada MeshPart pela cor do nome ("Body_3D8BFF", "Light_2EE6D6_Neon"), põe o pivô no centro da
 	  caixa do modelo e ajusta o tamanho ao da peça que ele troca (cofre, pistões, malote).
@@ -7564,6 +7745,16 @@ function Models.Prepare(model: Instance, size: number?)
 	end
 end
 
+local function prepare(target: Folder, name: string, size: number?)
+	local model = target:FindFirstChild(name)
+	if model then
+		local ok, err = pcall(Models.Prepare, model, size)
+		if not ok then
+			warn("[Models] " .. name .. " não ficou pronto:", err)
+		end
+	end
+end
+
 function Models.Init()
 	local target = folder()
 	local names = {}
@@ -7571,21 +7762,32 @@ function Models.Init()
 		table.insert(names, name)
 	end
 	table.sort(names)
+	local sizes = ModelNames.FitSizes(Config)
+	-- os modelos importados à mão (já em Models3D) ficam prontos na hora; os por ID carregam juntos, cada um na sua
+	-- thread, e ficam prontos assim que chegam
+	local pending = 0
 	for _, name in names do
 		local id = Config.Models[name]
-		if type(id) == "number" and id > 0 then
-			load(target, name, id)
+		if type(id) == "number" and id > 0 and not target:FindFirstChild(name) then
+			pending += 1
+			task.spawn(function()
+				local ok, err = pcall(load, target, name, id)
+				if not ok then
+					warn("[Models] " .. name .. " falhou:", err)
+				end
+				prepare(target, name, sizes[name])
+				pending -= 1
+			end)
+		else
+			prepare(target, name, sizes[name])
 		end
 	end
-	local sizes = ModelNames.FitSizes(Config)
-	for _, name in names do
-		local model = target:FindFirstChild(name)
-		if model then
-			local ok, err = pcall(Models.Prepare, model, sizes[name])
-			if not ok then
-				warn("[Models] " .. name .. " não ficou pronto:", err)
-			end
-		end
+	local started = os.clock()
+	while pending > 0 and os.clock() - started < Config.ModelsLoad.Wait do
+		task.wait(0.1)
+	end
+	if pending > 0 then
+		warn(("[Models] %d modelos ainda carregando depois de %d s: a partida segue com as peças"):format(pending, Config.ModelsLoad.Wait))
 	end
 end
 
@@ -8761,24 +8963,22 @@ end
 -- Quem não é dono e já passou do cercado de um terreno (teste estrito) passa a atravessar o portão dele,
 -- e continua atravessando até sair da Bounds inteira (assim sai pelo portão sem ficar preso).
 -- Encostado no portão por fora (empurrão, golpe, tranco da física) nunca vira "dentro".
-local function updateGroups()
-	for _, player in Players:GetPlayers() do
-		local character = player.Character
-		local root = rootOf(player)
-		local current = character and charGroup[character]
-		if character and root and current then
-			local group = ownGroup(player)
-			for index in models do
-				if indexOf[player] ~= index then
-					local exit = groupName("Exit", index)
-					if pointInside(index, root.Position, current ~= exit) then
-						group = exit
-						break
-					end
+local function updateGroup(player: Player)
+	local character = player.Character
+	local root = rootOf(player)
+	local current = character and charGroup[character]
+	if character and root and current then
+		local group = ownGroup(player)
+		for index in models do
+			if indexOf[player] ~= index then
+				local exit = groupName("Exit", index)
+				if pointInside(index, root.Position, current ~= exit) then
+					group = exit
+					break
 				end
 			end
-			setGroup(character, group)
 		end
+		setGroup(character, group)
 	end
 end
 
@@ -8958,35 +9158,45 @@ function Plots.Init()
 		trackPlayer(player)
 	end
 
-	task.spawn(function()
-		while true do
-			task.wait(Config.Plots.GroupCheck)
-			updateGroups()
-		end
-	end)
-
-	-- quem cai do mapa volta para a própria base
-	task.spawn(function()
-		while true do
-			task.wait(Config.Plots.FallCheck)
-			for _, player in Players:GetPlayers() do
-				local root = rootOf(player)
-				if root and root.Position.Y < Config.Plots.FallY then
-					Plots.TeleportHome(player)
+	-- laços sem fim, um passo por jogador: um erro só avisa no Output (o laço continua e os outros jogadores não
+	-- param; sem isso o portão, a volta da queda ou a placa parariam para o servidor inteiro)
+	local function forever(name: string, every: number, list: () -> { Player }, step: (Player) -> ())
+		task.spawn(function()
+			while true do
+				task.wait(every)
+				for _, player in list() do
+					local ok, err = pcall(step, player)
+					if not ok then
+						warn("[Plots] " .. name .. " falhou para " .. player.Name .. ":", err)
+					end
 				end
 			end
+		end)
+	end
+	local function everyone(): { Player }
+		return Players:GetPlayers()
+	end
+	local function owners(): { Player }
+		local list = {}
+		for _, player in ownerOf do
+			table.insert(list, player)
+		end
+		return list
+	end
+
+	-- quem passou do cercado de outro terreno atravessa o portão dele até sair
+	forever("grupo de colisão", Config.Plots.GroupCheck, everyone, updateGroup)
+
+	-- quem cai do mapa volta para a própria base
+	forever("volta da queda", Config.Plots.FallCheck, everyone, function(player: Player)
+		local root = rootOf(player)
+		if root and root.Position.Y < Config.Plots.FallY then
+			Plots.TeleportHome(player)
 		end
 	end)
 
 	-- a placa acompanha o cofre
-	task.spawn(function()
-		while true do
-			task.wait(Config.Plots.SignTick)
-			for _, player in ownerOf do
-				Plots.SetSignAttributes(player)
-			end
-		end
-	end)
+	forever("placa", Config.Plots.SignTick, owners, Plots.SetSignAttributes)
 end
 
 return Plots
@@ -9098,6 +9308,7 @@ return Remotes
 	- Cada caixa (Register) ganha um ProximityPrompt de segurar (Config.Shops[id].Hold).
 	- Quem começa a segurar "ocupa" o caixa (atributo HeldBy do Register = UserId; 0 = livre) e liga o alarme.
 	- Triggered confere tudo de novo e entrega o malote (Carry.Give); a loja fecha SÓ para esse jogador (Reopen).
+	  O fechamento fica guardado pelo UserId enquanto o servidor existir: sair e voltar não reabre a loja.
 	- Soltar o botão, ser nocauteado, trocar de personagem ou sair do jogo libera o caixa.
 	O servidor nunca liga/desliga o prompt: a tela esconde o que não vale para cada jogador (PromptFilter).
 ]]
@@ -9123,7 +9334,7 @@ type Station = {
 }
 
 local stations: { [string]: Station } = {}
-local cooldowns: { [Player]: { [string]: number } } = {} -- [jogador][loja] = os.time() em que reabre
+local cooldowns: { [number]: { [string]: number } } = {} -- [UserId][loja] = os.time() em que reabre (sobrevive a sair e voltar)
 local alarmUntil: { [string]: number } = {} -- [loja] = os.clock() em que o alarme acaba
 local nextToken = 0
 
@@ -9151,7 +9362,7 @@ end
 
 -- segundos que faltam para a loja reabrir para este jogador (0 = aberta)
 local function closedFor(player: Player, shopId: string): number
-	local list = cooldowns[player]
+	local list = cooldowns[player.UserId]
 	local reopenAt = list and list[shopId]
 	if not reopenAt then
 		return 0
@@ -9257,9 +9468,6 @@ local function onHoldBegan(station: Station, player: Player)
 	if station.holder and station.holder ~= player and station.holder.Parent then
 		return -- outro jogador já está no caixa
 	end
-	if station.holder == player then
-		return
-	end
 	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "RobBegin", Config.Robbery.RateLimit) then
 		return
 	end
@@ -9275,11 +9483,18 @@ local function onHoldBegan(station: Station, player: Player)
 		return
 	end
 	local carry = Registry.Carry
-	if (carry and carry.IsCarrying(player)) or isKnocked(player) then
+	if carry and carry.IsCarrying(player) then
+		notify(player, "ROB_CARRYING", nil, "bad")
 		return
 	end
+	if isKnocked(player) then
+		notify(player, "ROB_KNOCKED", nil, "bad")
+		return
+	end
+	-- o dono antigo já tinha saído, ou é o mesmo jogador apertando de novo dentro da folga (HoldGrace) do soltar:
+	-- começa uma ocupação nova (senão o segurar novo não valeria e o Triggered dele seria ignorado)
 	if station.holder then
-		release(station) -- o dono antigo já tinha saído
+		release(station)
 	end
 	occupy(station, player, shop.Hold)
 	alarmOn(station)
@@ -9328,8 +9543,9 @@ local function onTriggered(station: Station, player: Player)
 		return
 	end
 	if carry.Give(player, { Kind = "shop", Amount = shop.Money, ShopId = station.id }) then
-		cooldowns[player] = cooldowns[player] or {}
-		cooldowns[player][station.id] = os.time() + shop.Reopen
+		local list = cooldowns[player.UserId] or {}
+		cooldowns[player.UserId] = list
+		list[station.id] = os.time() + shop.Reopen
 		release(station)
 		if Registry.Economy then
 			Registry.Economy.Push(player)
@@ -9358,7 +9574,7 @@ end
 -- { [lojaId] = os.time() em que reabre } só com as lojas ainda fechadas (vai no State)
 function Shops.Cooldowns(player: Player): { [string]: number }
 	local out = {}
-	local list = cooldowns[player]
+	local list = cooldowns[player.UserId]
 	if list then
 		local now = os.time()
 		for shopId, reopenAt in list do
@@ -9378,7 +9594,19 @@ function Shops.OnPlayerRemoving(player: Player)
 			release(station)
 		end
 	end
-	cooldowns[player] = nil
+	-- o fechamento fica (sair e voltar não reabre a loja); só limpa o que já venceu
+	local list = cooldowns[player.UserId]
+	if list then
+		local now = os.time()
+		for shopId, reopenAt in list do
+			if reopenAt <= now then
+				list[shopId] = nil
+			end
+		end
+		if next(list) == nil then
+			cooldowns[player.UserId] = nil
+		end
+	end
 end
 
 ---------------------------------------------------------------------
@@ -9824,7 +10052,10 @@ Registry.Remotes.TitleDone.OnServerEvent:Connect(function(player: Player)
 	titleDone[player] = true
 	-- o primeiro State pode ter saído antes do cliente existir: manda de novo agora
 	if Registry.Economy then
-		Registry.Economy.Push(player)
+		local ok, err = pcall(Registry.Economy.Push, player)
+		if not ok then
+			warn("[Main] Economy.Push falhou:", err)
+		end
 	end
 end)
 

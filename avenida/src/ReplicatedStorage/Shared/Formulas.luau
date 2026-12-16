@@ -68,8 +68,9 @@ function Formulas.Security(pistons: { [string]: number }, slots: number): number
 	local list = {}
 	for id, count in pistons do
 		local def = Config.Pistons[id]
-		if def and count > 0 then
-			for _ = 1, count do
+		if def and type(count) == "number" and count > 0 then
+			-- só as vagas contam: um número enorme (save estragado) não vira um laço gigante
+			for _ = 1, math.min(math.floor(count), slots) do
 				table.insert(list, def.Points)
 			end
 		end

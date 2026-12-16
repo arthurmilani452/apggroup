@@ -124,24 +124,22 @@ end
 -- Quem não é dono e já passou do cercado de um terreno (teste estrito) passa a atravessar o portão dele,
 -- e continua atravessando até sair da Bounds inteira (assim sai pelo portão sem ficar preso).
 -- Encostado no portão por fora (empurrão, golpe, tranco da física) nunca vira "dentro".
-local function updateGroups()
-	for _, player in Players:GetPlayers() do
-		local character = player.Character
-		local root = rootOf(player)
-		local current = character and charGroup[character]
-		if character and root and current then
-			local group = ownGroup(player)
-			for index in models do
-				if indexOf[player] ~= index then
-					local exit = groupName("Exit", index)
-					if pointInside(index, root.Position, current ~= exit) then
-						group = exit
-						break
-					end
+local function updateGroup(player: Player)
+	local character = player.Character
+	local root = rootOf(player)
+	local current = character and charGroup[character]
+	if character and root and current then
+		local group = ownGroup(player)
+		for index in models do
+			if indexOf[player] ~= index then
+				local exit = groupName("Exit", index)
+				if pointInside(index, root.Position, current ~= exit) then
+					group = exit
+					break
 				end
 			end
-			setGroup(character, group)
 		end
+		setGroup(character, group)
 	end
 end
 
@@ -321,35 +319,45 @@ function Plots.Init()
 		trackPlayer(player)
 	end
 
-	task.spawn(function()
-		while true do
-			task.wait(Config.Plots.GroupCheck)
-			updateGroups()
-		end
-	end)
-
-	-- quem cai do mapa volta para a própria base
-	task.spawn(function()
-		while true do
-			task.wait(Config.Plots.FallCheck)
-			for _, player in Players:GetPlayers() do
-				local root = rootOf(player)
-				if root and root.Position.Y < Config.Plots.FallY then
-					Plots.TeleportHome(player)
+	-- laços sem fim, um passo por jogador: um erro só avisa no Output (o laço continua e os outros jogadores não
+	-- param; sem isso o portão, a volta da queda ou a placa parariam para o servidor inteiro)
+	local function forever(name: string, every: number, list: () -> { Player }, step: (Player) -> ())
+		task.spawn(function()
+			while true do
+				task.wait(every)
+				for _, player in list() do
+					local ok, err = pcall(step, player)
+					if not ok then
+						warn("[Plots] " .. name .. " falhou para " .. player.Name .. ":", err)
+					end
 				end
 			end
+		end)
+	end
+	local function everyone(): { Player }
+		return Players:GetPlayers()
+	end
+	local function owners(): { Player }
+		local list = {}
+		for _, player in ownerOf do
+			table.insert(list, player)
+		end
+		return list
+	end
+
+	-- quem passou do cercado de outro terreno atravessa o portão dele até sair
+	forever("grupo de colisão", Config.Plots.GroupCheck, everyone, updateGroup)
+
+	-- quem cai do mapa volta para a própria base
+	forever("volta da queda", Config.Plots.FallCheck, everyone, function(player: Player)
+		local root = rootOf(player)
+		if root and root.Position.Y < Config.Plots.FallY then
+			Plots.TeleportHome(player)
 		end
 	end)
 
 	-- a placa acompanha o cofre
-	task.spawn(function()
-		while true do
-			task.wait(Config.Plots.SignTick)
-			for _, player in ownerOf do
-				Plots.SetSignAttributes(player)
-			end
-		end
-	end)
+	forever("placa", Config.Plots.SignTick, owners, Plots.SetSignAttributes)
 end
 
 return Plots

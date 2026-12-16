@@ -38,6 +38,7 @@ type State = {
 	rules: any, -- InvasionRules.new()
 	gate: Gate,
 	workers: { [number]: Player }, -- UserId -> invasor com decodificador trabalhando
+	decoderIds: { [number]: string }, -- UserId -> qual decodificador está trabalhando (devolvido se a porta abrir antes)
 	raiders: { [number]: Player }, -- quem encaixou decodificador nesta invasão (recebe "a porta abriu")
 	alarm: boolean,
 	alarmUntil: number, -- o alarme do portão fica ligado até aqui (o da porta e do cofre segue a invasão)
@@ -216,6 +217,7 @@ local function stateOf(index: number): State?
 		rules = rules,
 		gate = { HP = 0, MaxHP = 0, OpenUntil = 0, LastHitAt = 0, LastAlarmAt = 0 },
 		workers = {},
+		decoderIds = {},
 		raiders = {},
 		alarm = false,
 		alarmUntil = 0,
@@ -597,6 +599,7 @@ local function onDoorTriggered(index: number, player: Player)
 		return
 	end
 	data.Decoders[id] -= 1 -- gasto na hora (GDD 6.2)
+	st.decoderIds[player.UserId] = id
 	if not st.raiders[player.UserId] then
 		countTry(player, data)
 	end
@@ -637,11 +640,26 @@ local function cancelStrays(index: number, st: State)
 	end
 end
 
+-- a porta abriu com os pontos de outros: quem ainda tinha decodificador trabalhando não tirou nada com ele, então ele
+-- volta para o inventário (perder fica só para quem se afasta ou é nocauteado, GDD 6.2)
+local function refundWorking(st: State)
+	for uid in st.rules.Working do
+		local invader, id = st.workers[uid], st.decoderIds[uid]
+		local data = if invader and invader.Parent then dataOf(invader) else nil
+		if data and id and type(data.Decoders) == "table" then
+			data.Decoders[id] = (tonumber(data.Decoders[id]) or 0) + 1
+			notify(invader, "DECODER_REFUND", nil, "good")
+			push(invader)
+		end
+	end
+end
+
 local function stopDecoders(index: number, st: State)
 	for uid in st.rules.Working do
 		InvasionRules.Cancel(st.rules, uid)
 	end
 	table.clear(st.workers)
+	table.clear(st.decoderIds)
 	local door = builtPart(index, "Door")
 	if door then
 		effect("Decoder", door, { stop = true })
@@ -675,6 +693,7 @@ local function stepPlot(index: number, now: number, dt: number)
 	end
 
 	if result == "opened" then
+		refundWorking(st)
 		stopDecoders(index, st) -- os que ainda trabalhavam não servem mais: a porta já abriu
 		local door = builtPart(index, "Door")
 		if door then

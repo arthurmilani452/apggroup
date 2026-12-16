@@ -2,7 +2,8 @@
 	Analytics (servidor): eventos personalizados do teste fechado (GDD 14), vistos no Creator Hub.
 	  Analytics.Log(player, eventName, value?, fields?)  - nunca dá erro; no Studio só imprime (Config.Analytics.LogInStudio liga o envio)
 	  Analytics.LogFirst(player, flag, eventName, value?, fields?) - só uma vez por jogador para sempre (flag salva em Stats)
-	  Analytics.OnRegisterStarted(player, shopId) - primeiro assalto começado: segundos desde a entrada
+	  Analytics.OnRegisterStarted(player, shopId) - primeiro assalto começado: segundos desde que o personagem nasceu
+	                                              pela primeira vez (sem o tempo de carregar e da tela de título)
 	  Analytics.OnPlayerRemoving(player)          - sessao_fim
 	Sem nomes nem UserIds nos campos: só loja, zona, resultado e passo do tutorial.
 ]]
@@ -19,6 +20,7 @@ local Analytics = {}
 
 local A = Config.Analytics
 local joinedAt: { [Player]: number } = {} -- os.clock() da entrada nesta sessão
+local spawnedAt: { [Player]: number } = {} -- os.clock() do primeiro personagem (o jogador começou a jogar)
 local printed: { [string]: boolean } = {} -- Studio: um print por nome de evento
 
 local function fieldKey(index: number): any
@@ -78,7 +80,7 @@ end
 
 -- primeiro assalto começado (caixa segurado), contado uma vez por jogador
 function Analytics.OnRegisterStarted(player: Player, shopId: string)
-	local joined = joinedAt[player]
+	local joined = spawnedAt[player] or joinedAt[player]
 	if not joined then
 		return
 	end
@@ -94,6 +96,7 @@ end
 function Analytics.OnPlayerRemoving(player: Player)
 	local joined = joinedAt[player]
 	joinedAt[player] = nil
+	spawnedAt[player] = nil
 	if not joined then
 		return
 	end
@@ -103,12 +106,24 @@ function Analytics.OnPlayerRemoving(player: Player)
 	Analytics.Log(player, A.SessionEnd, minutes, { tutorial = tostring(step or 0) })
 end
 
+local function track(player: Player)
+	joinedAt[player] = joinedAt[player] or os.clock()
+	-- o primeiro personagem nasce depois do título (TitleDone): o "primeiro assalto" conta daqui
+	local function spawned()
+		if spawnedAt[player] == nil and player.Parent then
+			spawnedAt[player] = os.clock()
+		end
+	end
+	if player.Character then
+		spawned()
+	end
+	player.CharacterAdded:Connect(spawned)
+end
+
 function Analytics.Init()
-	Players.PlayerAdded:Connect(function(player)
-		joinedAt[player] = os.clock()
-	end)
+	Players.PlayerAdded:Connect(track)
 	for _, player in Players:GetPlayers() do
-		joinedAt[player] = joinedAt[player] or os.clock()
+		track(player)
 	end
 end
 

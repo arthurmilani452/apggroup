@@ -43,6 +43,18 @@ return function(t)
 	t.eq(pose, "Walk", "começou a andar")
 	t.eq(rate, A.MinRate, "velocidade da animação no piso")
 
+	-- folga (Task 24): com a pose de agora, a troca só vem depois de passar do limite por Hysteresis
+	local band = A.Hysteresis
+	t.check(type(band) == "number" and band > 0 and band < A.MoveAbove * 2, "Hysteresis entre 0 e 2x MoveAbove")
+	t.eq((GuardPose.Pick(A, A.RunAbove - band / 2, false, "Run")), "Run", "correndo, um pouco abaixo de RunAbove continua correndo")
+	t.eq((GuardPose.Pick(A, A.RunAbove - band - 0.01, false, "Run")), "Walk", "correndo, bem abaixo de RunAbove volta a andar")
+	t.eq((GuardPose.Pick(A, A.RunAbove + band / 2, false, "Walk")), "Walk", "andando, um pouco acima de RunAbove continua andando")
+	t.eq((GuardPose.Pick(A, A.RunAbove + band + 0.01, false, "Walk")), "Run", "andando, bem acima de RunAbove corre")
+	t.eq((GuardPose.Pick(A, A.MoveAbove + band / 2, false, "Idle")), "Idle", "parado, um pouco acima de MoveAbove continua parado")
+	t.eq((GuardPose.Pick(A, A.MoveAbove - band / 2, false, "Walk")), "Walk", "andando, um pouco abaixo de MoveAbove continua andando")
+	t.eq((GuardPose.Pick(A, 0, false, "Run")), "Idle", "correndo e parou de vez")
+	t.eq((GuardPose.Pick(A, 15, true, "Run")), nil, "tonto não toca nada, com qualquer pose de antes")
+
 	-- cada segurança na velocidade do Config: o pasteleiro (8) anda, os outros (12 a 17) correm
 	for kind, def in Config.Guards do
 		pose, rate = GuardPose.Pick(A, def.Speed, false)

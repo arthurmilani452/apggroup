@@ -3,6 +3,7 @@
 	- Cada caixa (Register) ganha um ProximityPrompt de segurar (Config.Shops[id].Hold).
 	- Quem começa a segurar "ocupa" o caixa (atributo HeldBy do Register = UserId; 0 = livre) e liga o alarme.
 	- Triggered confere tudo de novo e entrega o malote (Carry.Give); a loja fecha SÓ para esse jogador (Reopen).
+	  O fechamento fica guardado pelo UserId enquanto o servidor existir: sair e voltar não reabre a loja.
 	- Soltar o botão, ser nocauteado, trocar de personagem ou sair do jogo libera o caixa.
 	O servidor nunca liga/desliga o prompt: a tela esconde o que não vale para cada jogador (PromptFilter).
 ]]
@@ -28,7 +29,7 @@ type Station = {
 }
 
 local stations: { [string]: Station } = {}
-local cooldowns: { [Player]: { [string]: number } } = {} -- [jogador][loja] = os.time() em que reabre
+local cooldowns: { [number]: { [string]: number } } = {} -- [UserId][loja] = os.time() em que reabre (sobrevive a sair e voltar)
 local alarmUntil: { [string]: number } = {} -- [loja] = os.clock() em que o alarme acaba
 local nextToken = 0
 
@@ -56,7 +57,7 @@ end
 
 -- segundos que faltam para a loja reabrir para este jogador (0 = aberta)
 local function closedFor(player: Player, shopId: string): number
-	local list = cooldowns[player]
+	local list = cooldowns[player.UserId]
 	local reopenAt = list and list[shopId]
 	if not reopenAt then
 		return 0
@@ -162,9 +163,6 @@ local function onHoldBegan(station: Station, player: Player)
 	if station.holder and station.holder ~= player and station.holder.Parent then
 		return -- outro jogador já está no caixa
 	end
-	if station.holder == player then
-		return
-	end
 	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "RobBegin", Config.Robbery.RateLimit) then
 		return
 	end
@@ -180,11 +178,18 @@ local function onHoldBegan(station: Station, player: Player)
 		return
 	end
 	local carry = Registry.Carry
-	if (carry and carry.IsCarrying(player)) or isKnocked(player) then
+	if carry and carry.IsCarrying(player) then
+		notify(player, "ROB_CARRYING", nil, "bad")
 		return
 	end
+	if isKnocked(player) then
+		notify(player, "ROB_KNOCKED", nil, "bad")
+		return
+	end
+	-- o dono antigo já tinha saído, ou é o mesmo jogador apertando de novo dentro da folga (HoldGrace) do soltar:
+	-- começa uma ocupação nova (senão o segurar novo não valeria e o Triggered dele seria ignorado)
 	if station.holder then
-		release(station) -- o dono antigo já tinha saído
+		release(station)
 	end
 	occupy(station, player, shop.Hold)
 	alarmOn(station)
@@ -233,8 +238,9 @@ local function onTriggered(station: Station, player: Player)
 		return
 	end
 	if carry.Give(player, { Kind = "shop", Amount = shop.Money, ShopId = station.id }) then
-		cooldowns[player] = cooldowns[player] or {}
-		cooldowns[player][station.id] = os.time() + shop.Reopen
+		local list = cooldowns[player.UserId] or {}
+		cooldowns[player.UserId] = list
+		list[station.id] = os.time() + shop.Reopen
 		release(station)
 		if Registry.Economy then
 			Registry.Economy.Push(player)
@@ -263,7 +269,7 @@ end
 -- { [lojaId] = os.time() em que reabre } só com as lojas ainda fechadas (vai no State)
 function Shops.Cooldowns(player: Player): { [string]: number }
 	local out = {}
-	local list = cooldowns[player]
+	local list = cooldowns[player.UserId]
 	if list then
 		local now = os.time()
 		for shopId, reopenAt in list do
@@ -283,7 +289,19 @@ function Shops.OnPlayerRemoving(player: Player)
 			release(station)
 		end
 	end
-	cooldowns[player] = nil
+	-- o fechamento fica (sair e voltar não reabre a loja); só limpa o que já venceu
+	local list = cooldowns[player.UserId]
+	if list then
+		local now = os.time()
+		for shopId, reopenAt in list do
+			if reopenAt <= now then
+				list[shopId] = nil
+			end
+		end
+		if next(list) == nil then
+			cooldowns[player.UserId] = nil
+		end
+	end
 end
 
 ---------------------------------------------------------------------

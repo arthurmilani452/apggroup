@@ -480,6 +480,9 @@ Config.Combat = {
 	KnockLift = 18, -- e um pulinho na vertical (studs/s)
 	SwingTime = 0.12, -- tempo do balanço da arma/braço (s), só na tela de quem ataca
 	SwingAngle = 80, -- graus do balanço
+	MinAim = 0.5, -- tiro com a mira a menos disto da cabeça (studs) é ignorado (sem gastar bala nem o intervalo)
+	KnockGroundRay = 60, -- nocaute no ar: procura o chão até tantos studs abaixo da raiz
+	KnockGroundSlack = 0.5, -- e desce o personagem até ele se estiver mais alto que isto (studs)
 }
 
 Config.Upgrades = {
@@ -790,6 +793,7 @@ Config.Animations = {
 		WalkRef = 7, -- velocidade em que o Walk toca em 1x (o passo casa com o chão, como no Animate do Roblox)
 		RunRef = 14, -- velocidade em que o Run toca em 1x
 		MinRate = 0.6, MaxRate = 1.5, -- limites da velocidade da animação
+		Hysteresis = 0.5, -- folga (studs/s) para trocar de pose: perto de um limite não fica piscando entre duas
 		Fade = 0.2, -- troca de uma para outra (s)
 	},
 }
@@ -814,6 +818,9 @@ Config.Models = {
 	TacoAluminio = 0,
 	TacoMadeira = 0,
 }
+
+-- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo isto (s) antes de seguir
+Config.ModelsLoad = { Wait = 8 }
 
 -- Eventos de analytics (GDD 14)
 Config.Analytics = {

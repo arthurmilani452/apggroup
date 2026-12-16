@@ -118,6 +118,39 @@ local function getUp(player: Player, character: Model, serial: number)
 	character:SetAttribute("Knocked", false)
 end
 
+-- Pulando ou caindo na hora do nocaute: desce o personagem até o chão antes de ancorar (senão fica parado no ar
+-- pelo KnockTime). Só desce: nunca sobe, e sem chão por perto fica onde está.
+local function settleOnGround(character: Model, root: BasePart)
+	-- da raiz até a sola do pé, pelas peças do corpo (vale para R15 e R6)
+	local lowest = root.Position.Y - root.Size.Y / 2
+	for _, part in character:GetChildren() do
+		if part:IsA("BasePart") then
+			local cf, size = part.CFrame, part.Size
+			local half = (math.abs(cf.RightVector.Y) * size.X + math.abs(cf.UpVector.Y) * size.Y + math.abs(cf.LookVector.Y) * size.Z) / 2
+			lowest = math.min(lowest, part.Position.Y - half)
+		end
+	end
+	local standing = root.Position.Y - lowest
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local ignore: { Instance } = { character }
+	local drops = Workspace:FindFirstChild("Drops")
+	if drops then
+		table.insert(ignore, drops)
+	end
+	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true
+	params.IgnoreWater = false -- na água, fica boiando na superfície
+	local result = Workspace:Raycast(root.Position, Vector3.new(0, -Config.Combat.KnockGroundRay, 0), params)
+	if not result then
+		return
+	end
+	local drop = result.Distance - standing
+	if drop > Config.Combat.KnockGroundSlack then
+		character:PivotTo(character:GetPivot() - Vector3.new(0, drop, 0))
+	end
+end
+
 -- Nocaute: fica tonto e parado por KnockTime, solta o malote e a arma
 function Combat.Knock(player: Player)
 	local character = player.Character
@@ -135,12 +168,17 @@ function Combat.Knock(player: Player)
 	if humanoid then
 		humanoid:UnequipTools()
 	end
+	local okGround, errGround = pcall(settleOnGround, character, root)
+	if not okGround then
+		warn("[Combat] nocaute no chão falhou:", errGround)
+	end
+	root.AssemblyLinearVelocity = Vector3.zero
 	root.Anchored = true
-	effect("Dizzy", character)
+	effect("Dizzy", character, { seconds = Config.Combat.KnockTime })
 	if Registry.Carry then
 		Registry.Carry.Drop(player, "knocked")
 	end
-	if Registry.Remotes then
+	if player.Parent and Registry.Remotes then
 		Registry.Remotes.Event:FireClient(player, "Knocked", { seconds = Config.Combat.KnockTime })
 	end
 	local serial = (knockSerial[player] or 0) + 1
@@ -324,6 +362,7 @@ local function castSolid(attackerCharacter: Model, from: Vector3, vector: Vector
 			return result
 		end
 	end
+	params.FilterDescendantsInstances = ignore -- a última peça vista através também fica de fora do raio final
 	return Workspace:Raycast(start, remaining, params)
 end
 
@@ -466,7 +505,7 @@ local function doRanged(player: Player, character: Model, root: BasePart, weapon
 	local head = headOf(character) or root
 	local origin = head.Position
 	local delta = aim - origin
-	if delta.Magnitude < 0.5 then
+	if delta.Magnitude < Config.Combat.MinAim then
 		return
 	end
 	local direction = delta.Unit * def.Range -- sai da cabeça do servidor, no máximo até o alcance da arma
@@ -585,8 +624,12 @@ local function onAttack(player: Player, weaponId: any, aimPoint: any)
 		end
 		aim = aimPoint
 	end
-	if def.Kind == "Ranged" and not aim then
-		return
+	if def.Kind == "Ranged" then
+		-- mira inválida (ausente ou em cima da cabeça) não gasta tiro nem o intervalo da arma
+		local head = headOf(character) or root
+		if not aim or (aim - head.Position).Magnitude < Config.Combat.MinAim then
+			return
+		end
 	end
 
 	-- carregador da Pistola
@@ -688,15 +731,29 @@ function Combat.OnPlayerRemoving(player: Player)
 	knockSerial[player] = nil
 end
 
+local function giveWeapons(player: Player)
+	local ok, err = pcall(Combat.GiveWeapons, player)
+	if not ok then
+		warn("[Combat] GiveWeapons falhou:", err)
+	end
+end
+
 local function hook(player: Player)
 	local function onCharacter()
 		task.spawn(function()
 			if player:WaitForChild("Backpack", 10) then
-				Combat.GiveWeapons(player)
+				giveWeapons(player)
 			end
 		end)
 	end
 	player.CharacterAdded:Connect(onCharacter)
+	-- o Roblox troca a mochila a cada personagem e ela pode chegar depois do CharacterAdded (a de antes some com
+	-- as ferramentas): a nova sempre recebe as armas (GiveWeapons não repete ferramenta)
+	player.ChildAdded:Connect(function(child)
+		if child:IsA("Backpack") then
+			task.defer(giveWeapons, player)
+		end
+	end)
 	if player.Character then
 		onCharacter()
 	end
@@ -714,16 +771,21 @@ function Combat.Init()
 	task.spawn(function()
 		while true do
 			local dt = math.min(task.wait(Config.Combat.RegenTick), 1)
-			local now = serverNow()
-			for _, player in Players:GetPlayers() do
-				local character = player.Character
-				if character and character.Parent and character:GetAttribute("Knocked") ~= true then
-					local maxStamina = num(character, "MaxStamina", 0)
-					local stamina = num(character, "Stamina", 0)
-					if stamina < maxStamina and now - num(character, "LastHit", -math.huge) >= Config.Combat.RegenDelay then
-						character:SetAttribute("Stamina", math.min(maxStamina, stamina + Config.Combat.Regen * dt))
+			local ok, err = pcall(function()
+				local now = serverNow()
+				for _, player in Players:GetPlayers() do
+					local character = player.Character
+					if character and character.Parent and character:GetAttribute("Knocked") ~= true then
+						local maxStamina = num(character, "MaxStamina", 0)
+						local stamina = num(character, "Stamina", 0)
+						if stamina < maxStamina and now - num(character, "LastHit", -math.huge) >= Config.Combat.RegenDelay then
+							character:SetAttribute("Stamina", math.min(maxStamina, stamina + Config.Combat.Regen * dt))
+						end
 					end
 				end
+			end)
+			if not ok then
+				warn("[Combat] fôlego falhou:", err)
 			end
 		end
 	end)
