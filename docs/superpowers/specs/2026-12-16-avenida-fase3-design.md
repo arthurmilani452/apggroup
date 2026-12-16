@@ -123,7 +123,11 @@ policial de cada zona.
 ## 6. O desenho
 
 A ordem de entrega é **A (mapa) → B (interface) → C (polícia)**. As telas do Figma da parte B são desenhadas enquanto a A é
-construída, porque precisam do "sim" do dono antes do código. Cada parte é publicada no fim, com fotos antes.
+construída, porque precisam do "sim" do dono antes do código.
+- **Publicação** (decisão minha): cada parte é publicada quando fica pronta, e as fotos vão junto. As correções do dono
+  entram na rodada seguinte.
+- **A única espera é o "sim" das telas do Figma** antes do código da parte B. Se ele ainda não tiver chegado quando a parte
+  A acabar, a C vem antes da B.
 
 ### Parte A: mapa em 3D de verdade
 
@@ -160,9 +164,20 @@ carro, 6.000 por conjunto de loja e 20.000 no vulcão.
 - Colisão só no tronco: um cilindro liso invisível. A copa não colide.
 
 **A.4 Chão em xadrez**
-- O chão continua sendo **Terreno** (é ele que não deixa ninguém preso, GDD 5.2, e é a água que o dono gostou).
-- No chão plano de cada bioma, o gerador alterna **dois materiais do Terreno** em quadrados de **8 studs** (dois voxels de
-  4), cada material com a sua cor (`MaterialColors`). Fica o xadrez de dois tons:
+- O chão continua sendo **Terreno** para andar e para a água (é ele que não deixa ninguém preso, GDD 5.2, e é a água que o
+  dono gostou). Morros, água e beira da praia ficam como estão.
+- O xadrez é uma **camada só de visual por cima** (decisão minha). Fazer o xadrez trocando material do Terreno sai borrado e
+  errado:
+  - o Terreno mistura os materiais por uns 2 studs em cada divisa (`Config.Terrain.Under.Blend`), o que borra metade de um
+    quadrado de 8;
+  - a cor de cada material (`MaterialColors`) vale para o mapa todo, então recolorir mudaria os morros;
+  - a grama animada só nasce num dos materiais.
+- **Como é a camada:**
+  - no chão plano de cada bioma, poucas peças finas (uma por área plana), 0,05 stud acima do chão;
+  - sem colisão, sem toque e sem consulta (`CanCollide`, `CanTouch` e `CanQuery` desligados);
+  - com uma **textura de xadrez de dois tons repetida** (`Texture` no topo, 16 studs por repetição, quadrados de 8);
+  - uma imagem PNG por bioma, gerada pelo projeto e enviada ao grupo.
+- **Tons por bioma:**
 
   | Bioma | Tons |
   |---|---|
@@ -174,9 +189,8 @@ carro, 6.000 por conjunto de loja e 20.000 no vulcão.
   | Montanha | dois brancos |
   | Vulcão | dois carvões |
 
-- Morros, água e beira da praia ficam como estão.
-- O `TerrainPlan`, que é puro, ganha a regra do xadrez e um teste no Lune.
-- O `terrain_check.py` confere o nível do chão de novo.
+- A grama animada do Terreno sai onde ela furar a camada.
+- O `game_check` confere que a camada não colide em lugar nenhum.
 
 **A.5 Pedestres**
 - **No máximo 12 por jogador**, andando nas calçadas das zonas 1 a 5 e da praça, entre pontos de caminho que o gerador marca.
@@ -206,9 +220,14 @@ carro, 6.000 por conjunto de loja e 20.000 no vulcão.
   - ícone branco à esquerda, texto branco grosso com contorno preto;
   - afunda e volta ao toque.
 - **HUD:**
-  - botões grandes empilhados na **lateral esquerda** (Ferro-Velho, Base, Armas, Ajustes) com **bolinha vermelha** quando
-    tem algo novo para comprar ou fazer;
-  - **contadores em balão embaixo à esquerda:** dinheiro verde com "+", cofre dourado e fôlego;
+  - botões grandes empilhados na **lateral esquerda** (Ferro-Velho, Base e Ajustes) com **bolinha vermelha** quando tem
+    algo novo para comprar ou fazer;
+  - **os painéis abrem de qualquer lugar para olhar, mas comprar continua como hoje** (decisão minha): o Ferro-Velho no
+    balcão da praça (`ShopRadius`) e a Base dentro do próprio terreno. Longe, o botão de comprar vira "Ir até lá" e mostra
+    a seta 3D até o lugar. O servidor e a regra da cutscene na praça não mudam;
+  - **sem botão de Armas:** as armas continuam na barra do Roblox;
+  - **contadores em balão embaixo à esquerda:** dinheiro verde, cofre dourado, decodificadores e Peças (GDD 12), com a barra
+    de fôlego. Sem "+" (o jogo não vende Robux);
   - **faixa no topo ao centro** para a zona atual, o alarme e o aviso do tutorial;
   - o botão ATACAR do celular continua onde o jogador espera.
 - **Janelas:**
@@ -244,18 +263,22 @@ carro, 6.000 por conjunto de loja e 20.000 no vulcão.
 **C.2 Patrulha** (sistema novo do servidor, `Police`, com os números em `Config.Police`)
 
 - **Quem:** policiais a pé, com a farda do Policial.
-  - **1 por zona** nas zonas 1 e 2 e **2 por zona** nas zonas 3 a 5, mais uma viatura parada com a sirene piscando, como
-    enfeite, num posto policial à beira da calçada de cada zona.
+  - **Nenhum na zona 1** (é a do tutorial), **1 na zona 2** e **2 nas zonas 3, 4 e 5**: 7 no total.
+  - Uma viatura parada com a sirene piscando, como enfeite, num posto policial à beira da calçada de cada zona com polícia.
   - Valores de partida, ajustáveis no `Config`.
 - **Patrulha:** cada policial anda pela calçada da sua zona, entre pontos marcados pelo gerador.
-- **Persegue:**
+- **Persegue** (decisão minha):
   - quem **carrega malote** num raio de 50 studs;
-  - quem bateu nele.
-  - Com o alarme de uma loja da zona tocando, os policiais da zona e 1 da zona vizinha correm para a loja.
-- **Velocidade 13:**
-  - quem carrega malote na velocidade inicial anda a 12 e é alcançado;
-  - quem melhorou a velocidade foge;
-  - quem não carrega nada sempre foge.
+  - quem bateu nele;
+  - com o alarme de uma loja da zona tocando, os policiais da zona e 1 da zona vizinha correm para a loja e perseguem
+    **quem está segurando E no caixa**, como os seguranças já fazem.
+  - **Não persegue quem ainda não terminou o tutorial.**
+- **Velocidade sobe por zona, como a dos seguranças:** 13 na zona 2, 15 na 3, 17 na 4 e 19 na 5 (decisão minha).
+  - Quem carrega malote anda a 12 mais 1,5 por melhoria de velocidade (16 × 0,75, mais 2 × 0,75 por nível).
+  - Para fugir correndo é preciso **1 melhoria na zona 2, 3 na zona 3, 4 na zona 4 e 5 na zona 5**. Assim a polícia pesa o
+    jogo todo, como o dono pediu, e melhorar a velocidade vale a pena.
+  - Sempre dá para escapar de outro jeito: nocautear o policial, sair da zona dele, esperar ele desistir ou chegar na praça
+    ou na base.
 - **Dano e vida:** como o Segurança do Posto (vida 100, golpe 12 a cada 1,2 s), com cassetete e estrelinhas no nocaute.
   - Nocauteado, fica 20 s fora e volta ao ponto de patrulha.
   - Contorno vermelho quando persegue (GDD 13.2).
@@ -298,5 +321,5 @@ carro, 6.000 por conjunto de loja e 20.000 no vulcão.
 - Os pontos de caminho dos pedestres e da polícia.
 - As 8 roupas dos pedestres.
 - A ordem das telas no Figma.
-- Os textos curtos dos avisos (PT, EN e ES, como o `Locale` de hoje).
+- Os textos curtos dos avisos (PT e EN, como o `Locale` de hoje).
 - Quantas árvores ficam, até o máximo de 80.
