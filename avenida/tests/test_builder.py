@@ -245,21 +245,44 @@ def test_shops(tmp_path):
 
 def test_no_coplanar_overlaps(tmp_path):
     build.build(str(tmp_path / "m.rbxlx"))
-    assert len(common.BOXES) > 500
+    checked, skipped = common.overlap_stats(common.BOXES)
+    assert checked >= 1900, (checked, skipped)  # o piso impede o teste de ir encolhendo sem ninguém ver
+    assert set(skipped) <= {"invisible", "round"}, skipped  # nenhuma peça girada fica de fora
     assert common.check_overlaps(common.BOXES) == []
 
 
 def test_check_overlaps_detects_zfighting():
     common.BOXES.clear()
-    a = ("A", (0, 0, 0), (4, 1, 4), 0.0, False)
-    b = ("B", (1, 0, 0), (4, 1, 4), 0.0, False)  # mesmo topo e fundo, áreas cruzadas
+    a = ("A", (0, 0, 0), (4, 1, 4), 0.0, None)
+    b = ("B", (1, 0, 0), (4, 1, 4), 0.0, None)  # mesmo topo e fundo, áreas cruzadas
     assert common.check_overlaps([a, b]) != []
-    c = ("C", (1.05, 0.05, 0.05), (4, 1, 4), 0.0, False)  # afastada 0,05 em todos os planos: ok
+    c = ("C", (1.05, 0.05, 0.05), (4, 1, 4), 0.0, None)  # afastada 0,05 em todos os planos: ok
     assert common.check_overlaps([a, c]) == []
-    d = ("D", (0, 0, 0), (1, 1, 4), 90.0, False)  # girada 90 graus: vira 4 x 1, topo coplanar com A
+    d = ("D", (0, 0, 0), (1, 1, 4), 90.0, None)  # girada 90 graus: vira 4 x 1, topo coplanar com A
     assert common.check_overlaps([a, d]) != []
-    e = ("E", (0, 0, 0), (4, 1, 4), 0.0, True)  # ignorada (invisível)
+    e = ("E", (0, 0, 0), (4, 1, 4), 0.0, "invisible")  # ignorada (invisível)
     assert common.check_overlaps([a, e]) == []
+
+
+def test_check_overlaps_covers_any_yaw():
+    a = ("A", (10, 0, 10), (6, 1, 4), 30.0, None)
+    b = ("B", (10, 0, 10), (6, 1, 4), 30.0, None)  # mesmo giro, caixa idêntica: faces coincidem
+    assert common.check_overlaps([a, b]) != []
+    c = ("C", (10, 0.05, 10), (6, 1, 4), 30.0, None)  # 0,05 acima: só o lado coincide (mesmo plano em Z)
+    assert any("Y" not in p.split("face ")[1][0] for p in common.check_overlaps([a, c]))
+    d = ("D", (11, 0, 10), (3, 1, 3), 75.0, None)  # outro giro, mesmo topo e fundo, áreas cruzadas
+    assert any("giros" in p for p in common.check_overlaps([a, d]))
+    e = ("E", (40, 0, 10), (3, 1, 3), 75.0, None)  # outro giro mas longe
+    assert common.check_overlaps([a, e]) == []
+
+
+def test_edge_walls_and_barrier_collide(tmp_path):
+    mp = _kids(_kids(_workspace(tmp_path))["Map"])
+    for name in ("EdgeN", "EdgeS", "EdgeW", "EdgeE", "Barrier"):
+        assert _prop(mp[name], "CanCollide") is None, name  # CanCollide padrão (true)
+    for name in ("EdgeN", "EdgeS", "EdgeW", "EdgeE"):
+        assert _size(mp[name])[1] >= 30, name
+        assert _prop(mp[name], "Transparency").text == "1"
 
 
 def test_grass_tones_vary(tmp_path):

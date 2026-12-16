@@ -48,8 +48,8 @@ CYL, BALL = 2, 0  # Enum.PartType
 
 GAP = 0.05  # afastamento (studs) entre peças que quase se tocam, para não cintilar (z-fighting)
 
-# (nome, centro, tamanho, giro Y em graus, ignorar) de toda peça criada; o teste de cintilação lê isto.
-# "ignorar" = invisível, cilindro/bola ou girada fora do eixo (não dá para conferir face a face).
+# (nome, centro, tamanho, giro Y em graus, motivo) de toda peça criada; o teste de cintilação lê isto.
+# motivo = None (conferida), "invisible" (Transparency 1), "round" (cilindro/bola) ou "other" (girada em X/Z).
 BOXES = []
 
 
@@ -63,6 +63,12 @@ def vary(color, rng):
     """Cor com ±6% de variação no brilho (tira o ar de plástico igual)."""
     k = 1 + rng.uniform(-0.06, 0.06)
     return tuple(max(0, min(255, round(c * k))) for c in color)
+
+
+def _reason(transparency, shape):
+    if transparency >= 1:
+        return "invisible"
+    return "round" if shape is not None else None
 
 
 def part(name, size, cframe, color, material="SmoothPlastic", cls="Part", shape=None, collide=True, transparency=0.0, **kw):
@@ -83,14 +89,14 @@ def part(name, size, cframe, color, material="SmoothPlastic", cls="Part", shape=
         props["Transparency"] = float(transparency)
     props.update(kw)
     x, y, z = cframe.p
-    BOXES.append((name, (x, y, z), tuple(size), 0.0, True))
+    BOXES.append((name, (x, y, z), tuple(size), 0.0, _reason(transparency, shape) or "other"))
     return Inst(cls, name, **props)
 
 
 def box(name, cx, cy, cz, sx, sy, sz, color, material="SmoothPlastic", ry=0.0, **kw):
     """Peça com centro (cx, cy, cz), tamanho (sx, sy, sz) e giro ry (graus) em volta do eixo Y."""
     p = part(name, (sx, sy, sz), CF.angles(cx, cy, cz, 0, math.radians(ry), 0), color, material, **kw)
-    BOXES[-1] = (name, (cx, cy, cz), (sx, sy, sz), ry, kw.get("transparency", 0) >= 1 or kw.get("shape") is not None)
+    BOXES[-1] = (name, (cx, cy, cz), (sx, sy, sz), ry, _reason(kw.get("transparency", 0), kw.get("shape")))
     return p
 
 
@@ -104,6 +110,13 @@ def vbox(parent, name, cx, cy, cz, sx, sy, sz, color, material="SmoothPlastic", 
 def pbox(parent, name, cx, cy, cz, sx, sy, sz, color, material="SmoothPlastic", ry=0.0, **kw):
     """box com a cor exata (neon, letreiros) já dentro de `parent`."""
     p = box(name, cx, cy, cz, sx, sy, sz, color, material, ry, **kw)
+    parent.add(p)
+    return p
+
+
+def wall(parent, name, cx, cy, cz, sx, sy, sz, **kw):
+    """Muro invisível que BLOQUEIA (CanCollide padrão), sem toque nem consulta."""
+    p = box(name, cx, cy, cz, sx, sy, sz, (255, 255, 255), transparency=1, CanTouch=False, CanQuery=False, **kw)
     parent.add(p)
     return p
 
@@ -129,17 +142,27 @@ def ball(parent, name, cx, cy, cz, diameter, color, material="SmoothPlastic", **
     return p
 
 
-def _faces(entry):
-    name, (cx, cy, cz), (sx, sy, sz), ry, skip = entry
-    if skip:
-        return []
-    r = ry % 180.0
-    if abs(r - 90.0) < 1e-4:
+def _norm_yaw(ry):
+    g = round(ry % 90.0, 3)
+    return 0.0 if g >= 89.999 else g
+
+
+def _local(entry):
+    """(grupo de giro, centro e meio-tamanho no referencial girado do grupo) de uma peça conferível."""
+    name, (cx, cy, cz), (sx, sy, sz), ry, reason = entry
+    g = _norm_yaw(ry)
+    k = round((ry - g) / 90.0)
+    if k % 2:
         sx, sz = sz, sx
-    elif not (r < 1e-4 or abs(r - 180.0) < 1e-4):
-        return []
-    lo = (cx - sx / 2, cy - sy / 2, cz - sz / 2)
-    hi = (cx + sx / 2, cy + sy / 2, cz + sz / 2)
+    r = math.radians(g)
+    u = cx * math.cos(r) - cz * math.sin(r)
+    w = cx * math.sin(r) + cz * math.cos(r)
+    return g, name, (u, cy, w), (sx, sy, sz)
+
+
+def _faces(g, name, c, size):
+    lo = [c[i] - size[i] / 2 for i in range(3)]
+    hi = [c[i] + size[i] / 2 for i in range(3)]
     faces = []
     for axis in range(3):
         a, b = [i for i in range(3) if i != axis]
@@ -149,14 +172,59 @@ def _faces(entry):
     return faces
 
 
-def check_overlaps(boxes):
-    """Acusa pares de peças com faces coplanares, viradas para o mesmo lado, cujas áreas se cruzam (z-fighting)."""
-    buckets = {}
+def _corners(entry):
+    name, (cx, cy, cz), (sx, sy, sz), ry, reason = entry
+    r = math.radians(ry)
+    xa, za = (math.cos(r), -math.sin(r)), (math.sin(r), math.cos(r))
+    pts = []
+    for a in (-1, 1):
+        for b in (-1, 1):
+            pts.append((cx + a * sx / 2 * xa[0] + b * sz / 2 * za[0], cz + a * sx / 2 * xa[1] + b * sz / 2 * za[1]))
+    return pts, (xa, za)
+
+
+def _footprints_intersect(e1, e2):
+    """Teste de eixos separadores entre dois retângulos girados; só áreas que se cruzam de verdade contam."""
+    p1, axes1 = _corners(e1)
+    p2, axes2 = _corners(e2)
+    for ax in (*axes1, *axes2):
+        d1 = [p[0] * ax[0] + p[1] * ax[1] for p in p1]
+        d2 = [p[0] * ax[0] + p[1] * ax[1] for p in p2]
+        if min(max(d1), max(d2)) - max(min(d1), min(d2)) <= 1e-3:
+            return False
+    return True
+
+
+def overlap_stats(boxes):
+    """Quantas peças o teste de cintilação confere e quantas ignora (por motivo)."""
+    skipped = {}
+    checked = 0
     for entry in boxes:
-        for axis, sign, plane, span, name in _faces(entry):
-            buckets.setdefault((axis, sign, round(plane, 3)), []).append((span, name))
+        if entry[4]:
+            skipped[entry[4]] = skipped.get(entry[4], 0) + 1
+        else:
+            checked += 1
+    return checked, skipped
+
+
+def check_overlaps(boxes):
+    """Acusa pares de peças com faces coplanares, viradas para o mesmo lado, cujas áreas se cruzam (z-fighting).
+
+    Qualquer giro em Y vale: as peças com o mesmo giro (módulo 90) são conferidas no referencial girado delas;
+    entre giros diferentes, faces horizontais no mesmo plano são conferidas pela sobreposição dos retângulos.
+    Peças invisíveis, cilindros/bolas e giradas em X/Z ficam de fora (ver overlap_stats)."""
+    buckets = {}
+    horizontal = {}
+    for entry in boxes:
+        if entry[4]:
+            continue
+        g, name, c, size = _local(entry)
+        for axis, sign, plane, span, nm in _faces(g, name, c, size):
+            buckets.setdefault((g, axis, sign, round(plane, 3)), []).append((span, nm))
+            if axis == 1:
+                horizontal.setdefault((sign, round(plane, 3)), []).append((g, entry))
     problems = []
-    for (axis, sign, plane), faces in buckets.items():
+    for (g, axis, sign, plane), faces in buckets.items():
         if len(faces) < 2:
             continue
         faces.sort(key=lambda f: f[0][0][0])
@@ -165,5 +233,10 @@ def check_overlaps(boxes):
                 if s2[0][0] >= s1[0][1] - 1e-3:
                     break
                 if min(s1[1][1], s2[1][1]) - max(s1[1][0], s2[1][0]) > 1e-3:
-                    problems.append(f"{n1} x {n2}: face {'XYZ'[axis]}{'+' if sign > 0 else '-'} em {plane}")
+                    problems.append(f"{n1} x {n2}: face {'XYZ'[axis]}{'+' if sign > 0 else '-'} em {plane} (giro {g})")
+    for (sign, plane), items in horizontal.items():
+        for i, (g1, e1) in enumerate(items):
+            for g2, e2 in items[i + 1:]:
+                if g1 != g2 and _footprints_intersect(e1, e2):
+                    problems.append(f"{e1[0]} x {e2[0]}: face Y{'+' if sign > 0 else '-'} em {plane} (giros {g1}/{g2})")
     return problems

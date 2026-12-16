@@ -7,7 +7,7 @@ Tudo que encosta é afastado 0,05 stud (ver check_overlaps em common.py). Formas
 import math
 
 import shops
-from common import CYL, MAP, RNG, SHOPS, ZONE_COLORS, ball, box, cyl, ghost, part, pbox, vbox
+from common import CYL, MAP, RNG, SHOPS, ZONE_COLORS, ball, box, cyl, ghost, part, pbox, vbox, wall
 from rbxlx import CF, Color, Inst, Int, Token, UDim2
 
 FLOOR = 0.05  # topo do piso das zonas
@@ -494,7 +494,7 @@ def build_plaza(m):
         r = math.radians(ry)
         zz = (math.sin(r), math.cos(r))
         vbox(m, "BenchSeat", bx, TOP + 1, bz, 5, 0.5, 1.6, (150, 105, 65), "WoodPlanks", ry=ry)
-        vbox(m, "BenchBack", bx - zz[0] * 0.8, TOP + 1.9, bz - zz[1] * 0.8, 5, 1.4, 0.4, (150, 105, 65), "WoodPlanks", ry=ry)
+        vbox(m, "BenchBack", bx - zz[0] * 0.8, TOP + 1.9, bz - zz[1] * 0.8, 4.8, 1.4, 0.4, (150, 105, 65), "WoodPlanks", ry=ry)
         lamp_a = math.radians(22.5 + 45 * k)
         lx, lz = 40 * math.cos(lamp_a), 40 * math.sin(lamp_a)
         cyl(m, "LampPole", lx, TOP + 4, lz, 8, 0.6, (70, 70, 80), "Metal")
@@ -607,7 +607,7 @@ def build_edges(m):
         ("EdgeW", (-EDGE, 40, 0), (2, 80, 2 * EDGE)), ("EdgeE", (X0 + MAP["AvenueLength"] + 55, 40, 0), (2, 80, 2 * EDGE)),
     ]
     for name, (cx, cy, cz), (sx, sy, sz) in walls:
-        ghost(m, name, cx, cy, cz, sx, sy, sz)
+        wall(m, name, cx, cy, cz, sx, sy, sz)
     # barreira: vai de um muro ao outro, 14 de altura
     bx = X0 + 5 * ZL
     m.add(box("Barrier", bx, 7, 0, 2, 14, 2 * EDGE, (150, 150, 158), "Concrete"))

@@ -177,7 +177,7 @@ def _joalheria(shop, Bx, Nx, Z, xc, y0, pal):
     for k, u in enumerate((-15, 15)):
         Bx(f"Case{k}", u, y0, 30, 8, 2.4, 3, (255, 255, 255))
         pbox(shop, f"CaseGlass{k}", xc + u, y0 + 3.1, Z(30), 8, 1.4, 3, (190, 225, 240), "Glass", transparency=0.45)
-        pbox(shop, f"Gem{k}", xc + u, y0 + 3.0, Z(30), 1.2, 1.2, 1.2, (46, 230, 214), "Neon", ry=45)
+        pbox(shop, f"Gem{k}", xc + u, y0 + 3.05, Z(30), 1.2, 1.2, 1.2, (46, 230, 214), "Neon", ry=45)
     for k, u in enumerate((-19, 19)):
         Bx(f"Column{k}", u, y0, 12, 2, H, 2, (255, 200, 61))
     lasers = Inst("Folder", "Lasers")
