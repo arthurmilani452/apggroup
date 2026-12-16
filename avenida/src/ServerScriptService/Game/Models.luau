@@ -1,0 +1,142 @@
+--[[
+	Models: os modelos 3D do Blender (avenida/art/blender) dentro do jogo.
+	- Init carrega cada Config.Models[nome] que tiver ID (InsertService:LoadAsset, em pcall) para
+	  ReplicatedStorage > Models3D com esse nome. Se já existir um modelo com o mesmo nome (importado à mão
+	  no Studio), ele vale e o ID é ignorado.
+	- Depois prepara os modelos do Blender que estiverem em Models3D (enviados ou importados à mão):
+	  pinta cada MeshPart pela cor do nome ("Body_3D8BFF", "Light_2EE6D6_Neon"), põe o pivô no centro da
+	  caixa do modelo e ajusta o tamanho ao da peça que ele troca (cofre, pistões, malote).
+	O Main liga este sistema antes dos outros: o PlotBuilder, o Carry, o Shops e o WeaponBuilder já acham
+	os modelos prontos em Models3D e trocam as peças pelo nome, sem mudar nada neles.
+]]
+
+local InsertService = game:GetService("InsertService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local ModelNames = require(ReplicatedStorage.Shared.ModelNames)
+
+local Models = {}
+
+local function folder(): Folder
+	local found = ReplicatedStorage:FindFirstChild("Models3D")
+	if found and found:IsA("Folder") then
+		return found
+	end
+	local created = Instance.new("Folder")
+	created.Name = "Models3D"
+	created.Parent = ReplicatedStorage
+	return created
+end
+
+-- LoadAsset devolve um Model com o conteúdo do asset dentro; um Model só dentro dele vira o modelo
+local function unwrap(container: Model): Model
+	local children = container:GetChildren()
+	if #children == 1 and children[1]:IsA("Model") then
+		local inner = children[1] :: Model
+		inner.Parent = nil
+		container:Destroy()
+		return inner
+	end
+	return container
+end
+
+local function load(target: Folder, name: string, id: number)
+	if target:FindFirstChild(name) then
+		return -- o importado à mão vale
+	end
+	local ok, result = pcall(InsertService.LoadAsset, InsertService, id)
+	if not ok or typeof(result) ~= "Instance" then
+		warn(("[Models] %s (%d) não carregou: %s"):format(name, id, tostring(result)))
+		return
+	end
+	local model = unwrap(result :: Model)
+	for _, d in model:GetDescendants() do
+		if d:IsA("LuaSourceContainer") then
+			d:Destroy() -- nada de scripts vindos de modelos enviados
+		end
+	end
+	model.Name = name
+	model.Parent = target
+end
+
+local function paint(model: Instance)
+	local parts: { BasePart } = {}
+	if model:IsA("BasePart") then
+		table.insert(parts, model)
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(parts, d)
+		end
+	end
+	for _, part in parts do
+		local hex, materialName = ModelNames.Parse(part.Name)
+		if hex then
+			part.Color = Color3.fromHex(hex)
+			-- nome de material inválido dá erro ao indexar o Enum: vira SmoothPlastic
+			local ok, material = pcall(function()
+				return (Enum.Material :: any)[materialName or "SmoothPlastic"]
+			end)
+			part.Material = if ok and typeof(material) == "EnumItem" then material else Enum.Material.SmoothPlastic
+		end
+	end
+end
+
+-- pivô no centro da caixa (o PlotBuilder e o WeaponBuilder põem o pivô no centro da peça que trocam)
+local function center(model: Model)
+	local box = model:GetBoundingBox()
+	local pivot = CFrame.new(box.Position)
+	local primary = model.PrimaryPart
+	if primary then
+		primary.PivotOffset = primary.CFrame:ToObjectSpace(pivot)
+	else
+		model.WorldPivot = pivot
+	end
+end
+
+local function fit(model: Model, target: number)
+	local _, size = model:GetBoundingBox()
+	local scale = ModelNames.FitScale(math.max(size.X, size.Y, size.Z), target)
+	if scale ~= 1 then
+		model:ScaleTo(model:GetScale() * scale)
+	end
+end
+
+function Models.Prepare(model: Instance, size: number?)
+	paint(model)
+	if model:IsA("Model") then
+		center(model)
+		if size then
+			fit(model, size)
+			center(model)
+		end
+	end
+end
+
+function Models.Init()
+	local target = folder()
+	local names = {}
+	for name in Config.Models do
+		table.insert(names, name)
+	end
+	table.sort(names)
+	for _, name in names do
+		local id = Config.Models[name]
+		if type(id) == "number" and id > 0 then
+			load(target, name, id)
+		end
+	end
+	local sizes = ModelNames.FitSizes(Config)
+	for _, name in names do
+		local model = target:FindFirstChild(name)
+		if model then
+			local ok, err = pcall(Models.Prepare, model, sizes[name])
+			if not ok then
+				warn("[Models] " .. name .. " não ficou pronto:", err)
+			end
+		end
+	end
+end
+
+return Models

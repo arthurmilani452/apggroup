@@ -184,12 +184,26 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 
 ## Modelos 3D, efeitos, sons e animações (opcionais)
 O jogo já vem com tudo montado com peças. Para trocar por algo melhor:
-- **`ReplicatedStorage > Models3D`:** um Model (ou MeshPart) com o nome exato troca a peça. Nomes: `Casa1` a `Casa4`, `Cerca1` a `Cerca3`, `Farm`, `Cofre`, `Porta`, `Pistao<Id>` (por exemplo `PistaoFerro`), `Malote`, o id de cada arma (`Soco`, `Chinelo`, `TacoMadeira`, `PeDeCabra`, `Estilingue`, `TacoAluminio`, `Pistola`) e o tipo de cada segurança (`Pasteleiro`, `SalvaVidas`, `Posto`, `Eletronicos`, `Joalheria`; o modelo de segurança precisa de `HumanoidRootPart`). Scripts que vierem junto são ignorados. Gere o modelo no gerador de 3D do Studio ou importe `.glb`/`.fbx`.
+- **`ReplicatedStorage > Models3D`:** um Model (ou MeshPart) com o nome exato troca a peça. Nomes: `Casa1` a `Casa4`, `Cerca1` a `Cerca3`, `Farm`, `Cofre`, `Porta`, `Pistao<Id>` (por exemplo `PistaoFerro`), `Malote`, o id de cada arma (`Soco`, `Chinelo`, `TacoMadeira`, `PeDeCabra`, `Estilingue`, `TacoAluminio`, `Pistola`) e o tipo de cada segurança (`Pasteleiro`, `SalvaVidas`, `Posto`, `Eletronicos`, `Joalheria`; o modelo de segurança precisa de `HumanoidRootPart`) e `Caixa` (a caixa registradora das lojas). Scripts que vierem junto são ignorados. Gere o modelo no gerador de 3D do Studio ou importe `.glb`/`.fbx` (os do Blender estão prontos: veja a seção abaixo).
 - **`ReplicatedStorage > VFX`:** uma peça com um `ParticleEmitter` e o atributo `EmitCount` (número de partículas por disparo) troca o efeito em código. Nomes: `Siren`, `Pistons`, `Decoder`, `Dizzy`, `Hit_<idDaArma>` (por exemplo `Hit_Soco`), `Hit_Guard`, `Throw`, `Tracer`, `Shout`, `CameraSpot`, `Laser`, `CashRain`, `BagGlow`. Sem `EmitCount`, vale `Config.FX.VFXEmitCount`.
 - **Sons:** em `Config.Sounds` cole IDs (`rbxassetid://...`). Vazio = silêncio, sem erro.
 - **Animações:** em `Config.Animations` (`GrabCash`, `Carry`, `Dizzy`, `Punch`, `Melee`, `Throw`, `Shoot`) cole IDs de animação. Vazio = animação padrão. O ID precisa ser da mesma conta ou grupo dono do jogo.
-- **Ícones na tela:** `Shared/AssetIds.luau`, vazio por enquanto (a tela mostra um rótulo de texto). Os 21 ícones prontos estão em `avenida/art/icons/` e serão enviados ao Roblox em um passo futuro, que preenche esse arquivo.
+- **Ícones na tela:** `Shared/AssetIds.luau` (veja a seção abaixo). Nome sem ID: a tela mostra um rótulo de texto.
 - **Arte de conceito:** `avenida/art/concept/`.
+
+## Arte no Roblox: ícones e modelos 3D do Blender
+**Situação:** nada enviado ainda. A chave da Open Cloud lê o grupo, mas a API de Assets responde `403 PERMISSION_DENIED: User not authenticated`. Para liberar: no Creator Hub > Open Cloud > API Keys, a chave precisa do sistema **Assets** com `asset:read` e `asset:write` valendo para o grupo **Critter Club Studios** (869887016); se a página não deixar escolher o grupo, crie a chave dentro do grupo e troque a chave salva na sessão. Depois peça à Claude para rodar os comandos abaixo, ou rode você mesmo com `ROBLOX_API_KEY` exportada.
+
+- **Ícones** (`avenida/art/icons/*.png`, 21 arquivos): os IDs ficam em `ReplicatedStorage > Shared > AssetIds`, com o nome do arquivo sem `.png` como chave (`taco_madeira`, `decod_raro`, `pecas`...).
+  ```
+  python3 tools/roblox_assets.py upload avenida/art/icons --creator group:869887016 --kind image --out avenida/src/ReplicatedStorage/Shared/AssetIds.luau
+  python3 avenida/builder/build.py
+  ```
+  Primeiro um só (`--only pecas`) para conferir; se a API não aceitar o tipo `Image`, use `--asset-type Decal`. Rodar de novo pula o que já tem ID.
+- **Modelos 3D:** `avenida/art/blender/` tem um script por modelo, as exportações `out/<Nome>.fbx` e a folha de prévia `preview.jpg`. São 15: `Chinelo`, `TacoMadeira`, `PeDeCabra`, `Estilingue`, `TacoAluminio`, `Pistola`, `Malote`, `DecodComum`, `DecodRaro`, `DecodEpico`, `PistaoFerro`, `PistaoAco`, `PistaoBlindado`, `Cofre` e `Caixa`. Sem textura: cada cor é uma peça chamada `<Parte>_<RRGGBB>` e o jogo pinta pela cor do nome (não renomeie as peças). Para refazer: `pip install bpy` e `python3 avenida/art/blender/build_all.py`.
+  - **Pela Open Cloud:** `python3 tools/roblox_assets.py upload avenida/art/blender/out --creator group:869887016 --kind model --out avenida/src/ReplicatedStorage/Shared/Config.luau` grava os IDs em `Config.Models`; depois `python3 avenida/builder/build.py`. Na partida, o servidor carrega cada ID (`InsertService`) para `ReplicatedStorage > Models3D`. Só funciona com o jogo publicado no mesmo grupo dono dos modelos.
+  - **À mão no Studio:** *Import 3D* (3D Importer), escolha o `.fbx`, unidade **Stud** se o importador perguntar, importe e arraste o Model para `ReplicatedStorage > Models3D` com o nome do arquivo (`Cofre`, `Malote`...). Um modelo importado à mão vale mais que o ID do `Config.Models`.
+  - O jogo encaixa sozinho: as armas na mão (o `WeaponBuilder` usa o tamanho e o centro de cada uma), o cofre, os pistões e o malote no tamanho das peças que trocam, e a `Caixa` no lugar do caixa de cada loja, virada para a pista. Os decodificadores ainda não aparecem no mapa.
 
 ## Ajustar o jogo
 Todos os números ficam em `ReplicatedStorage > Shared > Config`: renda, preços, armas, seguranças, zonas, invasão, malote, tutorial e analytics. Duas chaves úteis no Studio: `Config.Invasion.StudioShield` (escudo de novato, desligado no Studio) e `Config.Analytics.LogInStudio`.

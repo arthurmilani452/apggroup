@@ -28,6 +28,8 @@ Hud.OnSettings = nil :: (() -> ())?
 local C = UI.Colors
 local L = Config.UI.Hud
 local COUNTERS = { "Comum", "Raro", "Epico", "Parts" } -- ordem dos contadores da direita
+-- ícone de cada contador: nome do arquivo em avenida/art/icons (chave de AssetIds)
+local COUNTER_ICON = { Comum = "decod_comum", Raro = "decod_raro", Epico = "decod_epico", Parts = "pecas" }
 
 local walletLabel: TextLabel? = nil
 local incomeLabel: TextLabel? = nil
@@ -219,7 +221,7 @@ local function buildRight(root: Instance)
 			Position = UDim2.fromOffset(6, (L.CounterH - L.IconSize) // 2),
 			TextColor3 = if isParts then C.Teal else C.Purple,
 			Parent = row,
-		}, AssetIds[name], Locale.T("HUD_ICON_" .. name))
+		}, AssetIds[COUNTER_ICON[name]], Locale.T("HUD_ICON_" .. name))
 		UI.create("UIAspectRatioConstraint", { AspectRatio = 1, Parent = icon })
 		UI.label({
 			Name = "Name",

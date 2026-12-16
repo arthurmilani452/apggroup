@@ -290,6 +290,49 @@ end
 -- Montagem
 ---------------------------------------------------------------------
 
+-- Caixa registradora do Blender (Models3D.Caixa): fica no lugar do Register e da tela, com a frente (-Z)
+-- virada para a pista (para onde a placa da loja olha), a base na base do Register e a largura dele.
+-- O Register continua lá, invisível: o prompt e os atributos não mudam.
+local function dressRegister(model: Model, register: BasePart)
+	local models = ReplicatedStorage:FindFirstChild("Models3D")
+	local template = models and models:FindFirstChild("Caixa")
+	if not (template and template:IsA("Model")) then
+		return
+	end
+	local clone = template:Clone()
+	local _, size = clone:GetBoundingBox()
+	local longest = math.max(size.X, size.Y, size.Z)
+	local width = math.max(register.Size.X, register.Size.Z)
+	if longest > 0 then
+		clone:ScaleTo(clone:GetScale() * width / longest)
+	end
+	local box, scaled = clone:GetBoundingBox()
+	local sign = model:FindFirstChild("Sign")
+	local look = if sign and sign:IsA("BasePart") then sign.CFrame.LookVector else register.CFrame.LookVector
+	look = Vector3.new(look.X, 0, look.Z)
+	if look.Magnitude < 1e-3 then
+		look = Vector3.new(0, 0, -1)
+	end
+	local base = register.Position - Vector3.new(0, register.Size.Y / 2, 0)
+	local center = base + Vector3.new(0, scaled.Y / 2, 0)
+	clone:PivotTo(CFrame.lookAt(center, center + look.Unit) * box:ToObjectSpace(clone:GetPivot()))
+	for _, d in clone:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+		end
+	end
+	clone.Name = "Caixa3D"
+	clone.Parent = model
+	register.Transparency = 1
+	local screen = model:FindFirstChild("RegisterScreen")
+	if screen and screen:IsA("BasePart") then
+		screen.Transparency = 1
+	end
+end
+
 local function setup(model: Model)
 	local id = model:GetAttribute("ShopId")
 	local shop = if type(id) == "string" then Config.Shops[id] else nil
@@ -339,6 +382,7 @@ local function setup(model: Model)
 		onTriggered(station, player)
 	end)
 	prompt.Parent = register
+	dressRegister(model, register)
 end
 
 function Shops.Init()

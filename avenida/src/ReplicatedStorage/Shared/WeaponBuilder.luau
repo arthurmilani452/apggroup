@@ -6,6 +6,9 @@
 	com o MESMO nome do ID da arma (Chinelo, TacoMadeira, PeDeCabra, Estilingue, TacoAluminio, Pistola).
 	O jogo usa esse modelo no lugar das peças: ajusta o tamanho sozinho e encaixa na mão.
 	Dica: armas de corpo a corpo ficam em pé (eixo Y); armas de longe apontam para a frente (-Z, o "Front" do Studio).
+	Os modelos do Blender (avenida/art/blender) foram feitos nessas mesmas coordenadas, com a pega na origem:
+	o LENGTH e o centro de cada montador são o maior lado e o centro da caixa deles (out/models.json),
+	então o modelo entra exatamente onde foi desenhado.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,10 +31,10 @@ local WHITE = Color3.fromRGB(245, 245, 250)
 local LENGTH: { [string]: number } = {
 	Chinelo = 1.7,
 	TacoMadeira = 3.6,
-	PeDeCabra = 3.2,
+	PeDeCabra = 3.21,
 	Estilingue = 2.2,
 	TacoAluminio = 4.2,
-	Pistola = 2.2,
+	Pistola = 2.18,
 }
 
 local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Part
@@ -130,7 +133,7 @@ builders.Chinelo = function(model)
 	part(model, "Insole", Vector3.new(0.7, 0.08, 1.55), CFrame.new(0, 0.13, 0), WHITE)
 	part(model, "StrapL", Vector3.new(0.14, 0.14, 0.7), CFrame.new(-0.2, 0.3, -0.25) * CFrame.Angles(0, math.rad(25), 0), PINK)
 	part(model, "StrapR", Vector3.new(0.14, 0.14, 0.7), CFrame.new(0.2, 0.3, -0.25) * CFrame.Angles(0, math.rad(-25), 0), PINK)
-	return handle, Vector3.new(0, 0, -0.9), CFrame.new()
+	return handle, Vector3.new(0, 0, -0.9), CFrame.new(0, 0.13, 0)
 end
 
 builders.TacoMadeira = function(model)
@@ -146,7 +149,7 @@ builders.PeDeCabra = function(model)
 	part(model, "Hook", Vector3.new(0.3, 0.3, 0.9), CFrame.new(0, 2.65, -0.3) * CFrame.Angles(math.rad(35), 0, 0), RED)
 	part(model, "Claw", Vector3.new(0.3, 0.3, 0.6), CFrame.new(0, 2.95, -0.8) * CFrame.Angles(math.rad(-30), 0, 0), YELLOW)
 	part(model, "Grip", Vector3.new(0.36, 0.9, 0.36), CFrame.new(0, 0.2, 0), YELLOW)
-	return handle, Vector3.new(0, 3.0, -0.8), CFrame.new(0, 1.3, 0)
+	return handle, Vector3.new(0, 3.0, -0.8), CFrame.new(0, 1.29, -0.34)
 end
 
 builders.Estilingue = function(model)
@@ -155,7 +158,7 @@ builders.Estilingue = function(model)
 	part(model, "ForkR", Vector3.new(0.22, 1.0, 0.22), CFrame.new(0.32, 0.85, 0) * CFrame.Angles(0, 0, math.rad(-28)), WOOD, Enum.Material.Wood)
 	part(model, "Band", Vector3.new(0.8, 0.07, 0.07), CFrame.new(0, 1.15, 0), PINK)
 	part(model, "Pouch", Vector3.new(0.3, 0.2, 0.2), CFrame.new(0, 1.15, 0.12), TEAL)
-	return handle, Vector3.new(0, 1.4, 0), CFrame.new(0, 0.7, 0)
+	return handle, Vector3.new(0, 1.4, 0), CFrame.new(0, 0.46, 0.15)
 end
 
 builders.TacoAluminio = function(model)
@@ -165,7 +168,7 @@ builders.TacoAluminio = function(model)
 	post(model, "StripeB", 0.14, 0.78, CFrame.new(0, 1.55, 0), RED)
 	part(model, "Cap", Vector3.new(0.74, 0.74, 0.74), CFrame.new(0, 3.35, 0), SILVER, Enum.Material.Metal, Enum.PartType.Ball)
 	part(model, "Knob", Vector3.new(0.5, 0.5, 0.5), CFrame.new(0, -0.85, 0), YELLOW, nil, Enum.PartType.Ball)
-	return handle, Vector3.new(0, 3.35, 0), CFrame.new(0, 1.3, 0)
+	return handle, Vector3.new(0, 3.35, 0), CFrame.new(0, 1.2, 0)
 end
 
 builders.Pistola = function(model)
@@ -174,7 +177,7 @@ builders.Pistola = function(model)
 	tube(model, "Barrel", 0.8, 0.32, CFrame.new(0, 0.78, -1.75), YELLOW)
 	tube(model, "Tip", 0.12, 0.38, CFrame.new(0, 0.78, -2.18), RED)
 	part(model, "Sight", Vector3.new(0.16, 0.2, 0.2), CFrame.new(0, 1.18, -1.2), PINK)
-	return handle, Vector3.new(0, 0.78, -2.3), CFrame.new(0, 0.5, -0.6)
+	return handle, Vector3.new(0, 0.78, -2.3), CFrame.new(0, 0.36, -0.65)
 end
 
 --[[ Monta a arma. Devolve (model, handle, muzzleAttachment).

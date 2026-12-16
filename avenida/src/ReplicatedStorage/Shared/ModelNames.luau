@@ -1,0 +1,47 @@
+--[[
+	ModelNames (ModuleScript em ReplicatedStorage > Shared)
+	Regras puras dos modelos 3D do Blender (avenida/art/blender), testadas com o Lune.
+
+	Cada cor de um modelo do Blender vira uma MeshPart chamada "<Rótulo>_<RRGGBB>" ou "<Rótulo>_<RRGGBB>_<Material>"
+	(por exemplo "Body_3D8BFF" ou "Light_2EE6D6_Neon"). Sem textura: o servidor pinta cada peça pela cor do nome.
+	  ModelNames.Parse(nome)                -> (hex "RRGGBB" ou nil, nome do material ou nil)
+	  ModelNames.FitScale(maior, alvo)      -> fator para o maior lado do modelo virar o alvo (1 se não der)
+	  ModelNames.FitSizes(config)           -> { [nome do modelo] = maior lado em studs } das peças que cada um troca
+]]
+
+local ModelNames = {}
+
+function ModelNames.Parse(name: string): (string?, string?)
+	local hex, material = string.match(name, "_(%x%x%x%x%x%x)_(%a+)$")
+	if hex then
+		return string.upper(hex), material
+	end
+	hex = string.match(name, "_(%x%x%x%x%x%x)$")
+	return if hex then string.upper(hex) else nil, nil
+end
+
+function ModelNames.FitScale(longest: number, target: number): number
+	if not (longest > 0 and target > 0) or longest ~= longest or target ~= target then
+		return 1
+	end
+	return target / longest
+end
+
+local function longestOf(size: { number }): number
+	return math.max(size[1], size[2], size[3])
+end
+
+-- O maior lado de cada modelo do Blender no jogo é o da peça que ele troca (as armas o WeaponBuilder ajusta;
+-- a Caixa o Shops ajusta pelo Register; os decodificadores ainda não aparecem no mapa).
+function ModelNames.FitSizes(config: any): { [string]: number }
+	local sizes: { [string]: number } = {
+		Cofre = longestOf(config.PlotLook.Vault.Size),
+		Malote = longestOf(config.Carry.BagSize),
+	}
+	for id in config.Pistons do
+		sizes["Pistao" .. id] = longestOf(config.PlotLook.Piston.Size)
+	end
+	return sizes
+end
+
+return ModelNames

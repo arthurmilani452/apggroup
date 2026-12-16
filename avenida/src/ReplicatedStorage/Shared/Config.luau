@@ -580,6 +580,27 @@ Config.AlarmBanner = {
 -- IDs de animação (do dono; vazio = usa as padrão do Roblox)
 Config.Animations = { GrabCash = "", Carry = "", Dizzy = "", Punch = "", Melee = "", Throw = "", Shoot = "" }
 
+-- Modelos 3D do Blender (avenida/art/blender) enviados pela Open Cloud: nome -> ID do Model (0 = não enviado).
+-- Com ID, o servidor carrega o modelo (InsertService) em ReplicatedStorage > Models3D com esse nome e o jogo
+-- troca as peças por ele. Preenchido por tools/roblox_assets.py --kind model; o ID tem de ser do dono do jogo (o grupo).
+Config.Models = {
+	Caixa = 0,
+	Chinelo = 0,
+	Cofre = 0,
+	DecodComum = 0,
+	DecodEpico = 0,
+	DecodRaro = 0,
+	Estilingue = 0,
+	Malote = 0,
+	PeDeCabra = 0,
+	PistaoAco = 0,
+	PistaoBlindado = 0,
+	PistaoFerro = 0,
+	Pistola = 0,
+	TacoAluminio = 0,
+	TacoMadeira = 0,
+}
+
 -- Eventos de analytics (GDD 14)
 Config.Analytics = {
 	FirstHeist = "primeiro_assalto",
