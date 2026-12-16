@@ -18,7 +18,9 @@ sys.path.insert(0, HERE)
 import lowpoly as lp  # noqa: E402
 
 SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola",
-           "Malote", "Decodificador", "Pistao", "Cofre", "Caixa"]
+           "Malote", "Decodificador", "Pistao", "Cofre", "Caixa",
+           # modelos do mapa (fase 3): peça Pivot na origem, no chão
+           "Vulcao", "Arvores"]
 
 STATS = os.path.join(lp.OUT, "models.json")
 SHEET = os.path.join(HERE, "preview.jpg")
@@ -41,7 +43,7 @@ def contact_sheet(stats, path, cell=300, columns=5):
         if os.path.exists(png):
             sheet.paste(Image.open(png).convert("RGB").resize((cell, cell)), (x, y))
         draw.text((x + 10, y + cell + 2), row["name"], fill=(255, 255, 255), font=font)
-        size = " x ".join(f"{v:g}" for v in row["size"])
+        size = " x ".join(f"{v:.3g}" for v in row["size"])
         draw.text((x + 10, y + cell + 22), f"{row['triangles']} tri  {size} studs", fill=(170, 176, 190), font=small)
     sheet.save(path, quality=88)
 

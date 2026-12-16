@@ -7,12 +7,16 @@ das armas na origem, igual às peças do WeaponBuilder. No fim:
   - as peças da mesma cor viram uma malha só, chamada "<Rótulo>_<RRGGBB>" (ou "<Rótulo>_<RRGGBB>_<Material>"):
     no Roblox cada uma vira uma MeshPart, e o carregador do jogo pinta pela cor do nome (sem textura);
   - exporta out/<Nome>.fbx (Y para cima, -Z para a frente) e renderiza a prévia out/<Nome>.png (Cycles, CPU).
+Modelos do mapa (vulcão, árvores, rua...): desenhados no sistema da versão em blocos (chão em y = 0) e com Model.pivot(),
+a peça "Pivot" (cubo de 0,1) na origem, que o Swaps do jogo usa como origem do modelo; o models.json marca "pivot": true.
+O FBX deles sai girado 180 graus no eixo vertical, que o importador do Roblox desfaz (ROBLOX_IMPORT_TURN).
 
 Rodar um modelo:  python3 avenida/art/blender/Chinelo.py
 Rodar todos e montar a folha de prévia:  python3 avenida/art/blender/build_all.py
 """
 import math
 import os
+import random
 
 import bpy  # antes do bmesh: o bmesh só existe depois do bpy
 import bmesh  # noqa: I001
@@ -23,11 +27,24 @@ OUT = os.path.join(HERE, "out")
 
 WEAPON_TRIS = 1500  # GDD 13.6
 OBJECT_TRIS = 3000
+# modelos do mapa (fase 3): limite de triângulos por tipo
+TREE_TRIS = 800
+STREET_TRIS = 1500  # objetos de rua e placas
+CAR_TRIS = 2500
+INTERIOR_TRIS = 6000  # interior de uma loja
+VOLCANO_TRIS = 20000
+
+PIVOT = "Pivot"  # peça de nome exato na origem dos modelos do mapa (o chão, no centro): o Swaps do jogo põe ali a âncora
 
 SHARP_ANGLE = math.radians(40)  # arestas mais fechadas que isso ficam vivas; o resto fica liso
+ORGANIC_ANGLE = math.radians(65)  # árvores, pedras, morros: forma redonda com poucos triângulos, sombra lisa até aqui
 
 # Roblox (x, y, z) -> Blender (x, -z, y): giro de +90 graus no eixo X
 ROBLOX_TO_BLENDER = Matrix.Rotation(math.radians(90), 4, "X")
+# O importador do Roblox (Open Cloud) gira todo FBX 180 graus no eixo vertical (o models_check mediu no servidor: a porta
+# do Cofre, desenhada no +Z, chega no -Z, e as peças vêm sem giro). O FBX de um modelo do mapa (com Pivot) sai girado ao
+# contrário e chega como foi desenhado, no frame da versão em blocos; os de antes (armas, cofre...) saem como sempre.
+ROBLOX_IMPORT_TURN = Matrix.Rotation(math.radians(180), 4, "Z")  # eixo vertical do Blender
 
 
 def rgb(r, g, b):
@@ -198,6 +215,22 @@ def shape_torus(bm, radius, tube, segments=16, tube_segments=6):
             bm.faces.new((a[k], a[k2], c[k2], c[k]))
 
 
+def shape_blob(bm, radius, subdivisions=2, scale=(1, 1, 1), lumps=0.0, seed=0, where=None, floor=None):
+    """Bolota arredondada (icosfera: subdivisions 2 = 80 triângulos, 3 = 320), achatada ou esticada por scale e torta
+    por lumps (fração do raio, sorteio fixo por seed). Para copas, pedras e morros. where (matriz) já põe no lugar;
+    floor corta o que ficar abaixo desse y (pedra assentada no chão)."""
+    rng = random.Random(seed)
+    bmesh.ops.create_icosphere(bm, subdivisions=subdivisions, radius=radius)
+    for v in bm.verts:
+        k = 1.0 + lumps * rng.uniform(-1.0, 1.0)
+        v.co = Vector((v.co.x * scale[0] * k, v.co.z * scale[1] * k, v.co.y * scale[2] * k))  # polos no eixo Y
+    if where is not None:
+        bmesh.ops.transform(bm, matrix=where, verts=bm.verts)
+    if floor is not None:
+        for v in bm.verts:
+            v.co.y = max(v.co.y, floor)
+
+
 def shape_text(bm, text, size, depth):
     """Letra/símbolo da fonte padrão do Blender, de frente para -Z (a frente do Roblox), centrado na origem."""
     curve = bpy.data.curves.new("glyph", "FONT")
@@ -225,10 +258,11 @@ def shape_text(bm, text, size, depth):
 # ---------------------------------------------------------------------------
 
 class Model:
-    def __init__(self, name, limit=OBJECT_TRIS, view=(1.0, 0.75, -1.4)):
+    def __init__(self, name, limit=OBJECT_TRIS, view=(1.0, 0.75, -1.4), sharp=SHARP_ANGLE):
         self.name = name
         self.limit = limit
         self.view = view  # de onde a câmera da prévia olha (direção a partir do centro, coordenadas do Roblox)
+        self.sharp = sharp  # arestas mais fechadas que isso (radianos) ficam vivas
         self.groups = {}  # (hex, material) -> {"label", "color", "material", "bm"}
 
     def add(self, label, color, builder, matrix=None, material="", **kw):
@@ -281,6 +315,23 @@ class Model:
     def text(self, label, color, text, size, depth, pos=(0, 0, 0), rot=(0, 0, 0), material=""):
         self.add(label, color, shape_text, place(pos, rot), material, text=text, size=size, depth=depth)
 
+    def blob(self, label, color, radius, pos=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), subdivisions=2, lumps=0.0,
+             seed=0, floor=None, material=""):
+        self.add(label, color, shape_blob, None, material, radius=radius, subdivisions=subdivisions, scale=scale,
+                 lumps=lumps, seed=seed, where=place(pos, rot), floor=floor)
+
+    def pivot(self):
+        """A peça Pivot (cubo de 0,1, nome exato, sem cor no nome) na origem: o chão, no centro do modelo do mapa."""
+        tmp = bmesh.new()
+        shape_box(tmp, (0.1, 0.1, 0.1))
+        mesh = bpy.data.meshes.new("tmp")
+        tmp.to_mesh(mesh)
+        tmp.free()
+        group = {"label": PIVOT, "color": rgb(255, 255, 255), "material": "", "bm": bmesh.new(), "exact": True}
+        group["bm"].from_mesh(mesh)
+        bpy.data.meshes.remove(mesh)
+        self.groups[(PIVOT, "")] = group
+
     # -----------------------------------------------------------------------
 
     def stats(self):
@@ -295,7 +346,7 @@ class Model:
                 lo = Vector(min(a, b) for a, b in zip(lo, v.co))
                 hi = Vector(max(a, b) for a, b in zip(hi, v.co))
         size = hi - lo
-        return {
+        stats = {
             "name": self.name,
             "triangles": tris,
             "limit": self.limit,
@@ -306,9 +357,14 @@ class Model:
             "size": [round(c, 3) for c in size],
             "longest": round(max(size), 3),
         }
+        if (PIVOT, "") in self.groups:
+            stats["pivot"] = True  # modelo do mapa: o models_check cobra a peça Pivot no asset enviado
+        return stats
 
     @staticmethod
     def part_name(group):
+        if group.get("exact"):
+            return group["label"]
         name = f"{group['label']}_{hexcolor(group['color'])}"
         return f"{name}_{group['material']}" if group["material"] else name
 
@@ -325,7 +381,7 @@ class Model:
             for f in bm.faces:
                 f.smooth = True
             for e in bm.edges:
-                if not e.is_manifold or e.calc_face_angle(math.pi) > SHARP_ANGLE:
+                if not e.is_manifold or e.calc_face_angle(math.pi) > self.sharp:
                     e.smooth = False
             name = self.part_name(group)
             mesh = bpy.data.meshes.new(name)
@@ -342,7 +398,7 @@ class Model:
             raise SystemExit(f"{self.name}: {stats['triangles']} triângulos (limite {self.limit})")
         os.makedirs(out_dir, exist_ok=True)
         self.realize()
-        export_fbx(os.path.join(out_dir, self.name + ".fbx"))
+        export_fbx(os.path.join(out_dir, self.name + ".fbx"), turn=(PIVOT, "") in self.groups)
         if render:
             render_preview(os.path.join(out_dir, self.name + ".png"), self.view)
         return stats
@@ -381,7 +437,20 @@ def make_material(name, color, material):
     return mat
 
 
-def export_fbx(path):
+def export_fbx(path, turn=False):
+    """Exporta as malhas da cena. turn: o arquivo sai girado 180 graus no eixo vertical (ROBLOX_IMPORT_TURN) e a cena
+    volta como estava (a prévia renderizada depois mostra o modelo como foi desenhado)."""
+    meshes = [o.data for o in bpy.context.scene.objects if o.type == "MESH"] if turn else []
+    for mesh in meshes:
+        mesh.transform(ROBLOX_IMPORT_TURN)
+    try:
+        _export_fbx(path)
+    finally:
+        for mesh in meshes:
+            mesh.transform(ROBLOX_IMPORT_TURN)  # 180 + 180: volta
+
+
+def _export_fbx(path):
     bpy.ops.export_scene.fbx(
         filepath=path,
         use_selection=False,
@@ -424,6 +493,7 @@ def render_preview(path, view, size=420):
     cam_data = bpy.data.cameras.new("PreviewCam")
     cam_data.type = "ORTHO"
     cam_data.ortho_scale = radius * 2.25
+    cam_data.clip_end = max(100.0, radius * 10)  # o vulcão (620 studs) passa do corte padrão de 100
     cam = bpy.data.objects.new("PreviewCam", cam_data)
     cam.location = center + direction * (radius * 4 + 2)
     cam.rotation_euler = (center - cam.location).to_track_quat("-Z", "Y").to_euler()

@@ -8,7 +8,9 @@ Confere os modelos 3D do Blender (Config.Models) num servidor do Roblox de verda
 O script enviado troca ReplicatedStorage.Shared e ServerScriptService.Game pelos ModuleScripts do repositório (como o
 game_check.py) e, para cada nome de Config.Models com ID:
   1. carrega o asset cru (InsertService:LoadAsset) e mede a caixa: tem de ter o tamanho e os eixos do Blender
-     (avenida/art/blender/out/models.json), senão o modelo entra deitado ou virado no jogo;
+     (avenida/art/blender/out/models.json), senão o modelo entra deitado ou virado no jogo; os modelos do mapa
+     ("pivot": true no models.json) têm de ter a peça Pivot (a origem que o Swaps usa), com o centro da caixa no frame
+     dela igual ao do Blender (no pé e sem o giro de 180 graus do importador), e um ID no Config.Models;
   2. roda o Models.Init de verdade e confere Models3D: todo modelo chegou, sem scripts, cada MeshPart pintada com a cor
      do nome (e o material, quando o nome tem um), e os que trocam peça do terreno (Cofre, Malote, Pistao*) com o maior
      lado igual ao da peça (ModelNames.FitSizes);
@@ -29,12 +31,26 @@ import luau_exec  # noqa: E402
 
 BLENDER = os.path.join(AVENIDA, "art", "blender", "out", "models.json")
 TOLERANCE = 0.05  # 5% no tamanho de cada eixo
+PIVOT_TOLERANCE = 0.01  # centro do modelo do mapa no frame da Pivot: 1% do lado
 WEAPONS = ("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola")
 
 
-def blender_sizes():
+def blender_rows():
     with open(BLENDER, encoding="utf-8") as f:
-        return {m["name"]: m["size"] for m in json.load(f)}
+        return json.load(f)
+
+
+def blender_sizes():
+    return {m["name"]: m["size"] for m in blender_rows()}
+
+
+def blender_centers():
+    return {m["name"]: m.get("center", [0, 0, 0]) for m in blender_rows()}
+
+
+def blender_pivots():
+    """Os modelos do mapa: os que o Blender marcou com "pivot": true (peça Pivot na origem)."""
+    return sorted(m["name"] for m in blender_rows() if m.get("pivot"))
 
 
 def build_script():
@@ -91,7 +107,13 @@ for name, id in Config.Models do
 			if #kids == 1 and kids[1]:IsA("Model") then inner = kids[1] end
 			local box, size = inner:GetBoundingBox()
 			local rx, ry, rz = box:ToEulerAnglesXYZ()
-			out.raw[name] = {{ size = v3(size), rot = {{ math.deg(rx), math.deg(ry), math.deg(rz) }} }}
+			local pivot = inner:FindFirstChild("Pivot", true)
+			local hasPivot = pivot ~= nil and pivot:IsA("BasePart")
+			out.raw[name] = {{
+				size = v3(size), rot = {{ math.deg(rx), math.deg(ry), math.deg(rz) }}, pivot = hasPivot,
+				-- o centro da caixa no frame da Pivot (a origem que o Swaps usa): tem de ser o center do Blender
+				centerInPivot = if hasPivot then v3(pivot.CFrame:PointToObjectSpace(box.Position)) else nil,
+			}}
 			res:Destroy()
 		end
 	end
@@ -111,7 +133,7 @@ for name, id in Config.Models do
 			row.class = model.ClassName
 			row.parts, row.wrong, row.scripts = 0, {{}}, 0
 			for _, d in model:GetDescendants() do
-				if d:IsA("BasePart") then
+				if d:IsA("BasePart") and d.Name ~= "Pivot" then -- a Pivot não tem cor: o Swaps apaga ela no clone
 					row.parts += 1
 					local hex, material = ModelNames.Parse(d.Name)
 					if not hex then
@@ -178,6 +200,8 @@ def weapon_lengths():
 def check(out):
     failures = 0
     expected = blender_sizes()
+    pivots = blender_pivots()
+    centers = blender_centers()
     lengths = weapon_lengths()
 
     def row(ok, text):
@@ -201,6 +225,17 @@ def check(out):
         axes_ok = all(abs(g - w) <= TOLERANCE * max(w, 0.05) for g, w in zip(got, want))
         fmt = lambda v: "(" + ", ".join(f"{x:.2f}" for x in v) + ")"  # noqa: E731
         row(axes_ok and rot_ok, f"{name}: asset {fmt(got)} x Blender {fmt(want)}" + ("" if rot_ok else f" girado {fmt(raw['rot'])}"))
+        if name in pivots:
+            # 1% do lado (e não os 5% do tamanho): um giro de 180 graus no eixo vertical tem de aparecer
+            got_c = raw.get("centerInPivot")
+            want_c = centers[name]
+            c_ok = bool(raw.get("pivot")) and got_c is not None and all(
+                abs(g - w) <= max(0.05, PIVOT_TOLERANCE * s) for g, w, s in zip(got_c, want_c, want))
+            row(c_ok, f"{name}: peça Pivot no asset, no pé e sem giro (centro {fmt(got_c) if got_c else '-'}"
+                f" no frame da Pivot; Blender {fmt(want_c)})")
+    for name in pivots:
+        if name not in out["raw"]:
+            row(False, f"{name}: sem ID no Config.Models (modelo do mapa não enviado)")
     for name in sorted(out["prepared"]):
         p = out["prepared"][name]
         if not p["present"]:

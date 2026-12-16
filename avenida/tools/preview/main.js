@@ -326,11 +326,16 @@ function modelMaterial(hex, name) {
 	return modelMats.get(key);
 }
 
-// carrega /models/<nome>.fbx; devolve a árvore pintada, ou null se o arquivo não existe (fica a versão em blocos)
+// carrega /models/<nome>.fbx; devolve a árvore pintada, ou null se o arquivo não existe (fica a versão em blocos).
+// O importador do Roblox gira todo FBX 180 graus no eixo vertical (o models_check mediu): a prévia gira igual, para
+// mostrar o que o jogo mostra (o lowpoly já exporta os modelos do mapa girados ao contrário).
 async function loadModel(name) {
 	const res = await fetch(`/models/${encodeURIComponent(name)}.fbx`);
 	if (!res.ok) return null;
-	const root = new FBXLoader().parse(await res.arrayBuffer(), '');
+	const fbx = new FBXLoader().parse(await res.arrayBuffer(), '');
+	fbx.rotateY(Math.PI);
+	const root = new THREE.Group();
+	root.add(fbx);
 	root.traverse((o) => {
 		if (!o.isMesh) return;
 		if (o.name === 'Pivot') {

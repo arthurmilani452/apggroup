@@ -810,21 +810,26 @@ Config.Animations = {
 -- Com ID, o servidor carrega o modelo (InsertService) em ReplicatedStorage > Models3D com esse nome e o jogo
 -- troca as peças por ele. Preenchido por tools/roblox_assets.py --kind model; o ID tem de ser do dono do jogo (o grupo).
 Config.Models = {
+	ArvoreRedonda = 91273719945955,
+	Cacto = 138211133684625,
 	Caixa = 76162033033326,
 	Chinelo = 105293706890504,
 	Cofre = 106528985791173,
+	Coqueiro = 139574025676128,
 	DecodComum = 71382025447570,
 	DecodEpico = 106020176464774,
 	DecodRaro = 118703709393379,
 	Estilingue = 107668064787151,
 	Malote = 106617581517663,
 	PeDeCabra = 81268903754360,
+	Pinheiro = 138213117433106,
 	PistaoAco = 137793997775789,
 	PistaoBlindado = 79206858326239,
 	PistaoFerro = 105348707799598,
 	Pistola = 118461033566476,
 	TacoAluminio = 117483605779338,
 	TacoMadeira = 137233444502994,
+	Vulcao = 79549723127454,
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo isto (s) antes de seguir
