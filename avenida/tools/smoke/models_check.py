@@ -53,6 +53,17 @@ def blender_pivots():
     return sorted(m["name"] for m in blender_rows() if m.get("pivot"))
 
 
+def blender_part_centers():
+    return {m["name"]: m["part_centers"] for m in blender_rows() if m.get("part_centers")}
+
+
+def part_vectors(centers):
+    """{peça: vetor até a primeira peça (em ordem alfabética)}: não depende da origem do asset."""
+    names = sorted(centers)
+    ref = centers[names[0]]
+    return {n: [a - b for a, b in zip(centers[n], ref)] for n in names[1:]}
+
+
 def build_script():
     weapons = ", ".join(json.dumps(w) for w in WEAPONS)
     return "\n".join([
@@ -114,6 +125,13 @@ for name, id in Config.Models do
 				-- o centro da caixa no frame da Pivot (a origem que o Swaps usa): tem de ser o center do Blender
 				centerInPivot = if hasPivot then v3(pivot.CFrame:PointToObjectSpace(box.Position)) else nil,
 			}}
+			local centers = {{}}
+			for _, d in inner:GetDescendants() do
+				if d:IsA("BasePart") and centers[d.Name] == nil then
+					centers[d.Name] = v3(d.Position)
+				end
+			end
+			out.raw[name].partCenters = centers
 			res:Destroy()
 		end
 	end
@@ -197,11 +215,16 @@ def weapon_lengths():
     return {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", block.group(1))}
 
 
+def got_parts_for(got, want):
+    return {n: got[n] for n in want}
+
+
 def check(out):
     failures = 0
     expected = blender_sizes()
     pivots = blender_pivots()
     centers = blender_centers()
+    part_centers = blender_part_centers()
     lengths = weapon_lengths()
 
     def row(ok, text):
@@ -233,6 +256,19 @@ def check(out):
                 abs(g - w) <= max(0.05, PIVOT_TOLERANCE * s) for g, w, s in zip(got_c, want_c, want))
             row(c_ok, f"{name}: peça Pivot no asset, no pé e sem giro (centro {fmt(got_c) if got_c else '-'}"
                 f" no frame da Pivot; Blender {fmt(want_c)})")
+        want_parts = part_centers.get(name)
+        if want_parts:
+            # o vetor de cada peça até a primeira, no asset cru: um giro de 180 graus no eixo vertical troca o sinal de
+            # x e z deles (a origem do asset não importa). 2% do maior lado + 0,02
+            tol = 0.02 * max(want) + 0.02
+            got_parts = raw.get("partCenters") or {}
+            missing = [p for p in want_parts if p not in got_parts]
+            bad = []
+            if not missing:
+                got_v, want_v = part_vectors(got_parts_for(got_parts, want_parts)), part_vectors(want_parts)
+                bad = [p for p, v in want_v.items() if any(abs(g - w) > tol for g, w in zip(got_v[p], v))]
+            row(not missing and not bad, f"{name}: centros das peças no asset, como desenhado ({len(want_parts)} peças)"
+                + (f"; sem a peça {missing[:3]}" if missing else "") + (f"; fora do lugar {bad[:3]}" if bad else ""))
     for name in pivots:
         if name not in out["raw"]:
             row(False, f"{name}: sem ID no Config.Models (modelo do mapa não enviado)")

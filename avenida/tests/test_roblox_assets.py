@@ -269,3 +269,55 @@ def test_upload_models_skips_nonzero(tmp_path):
     assert json.loads(sent[0][1])["assetType"] == "Model"
     assert "Content-Type: model/fbx" in sent[1][0]
     assert ra.parse_config_models(config.read_text()) == {"Chinelo": 555, "TacoMadeira": 888}
+
+
+# ---------------------------------------------------------------------------
+# update: versão nova do mesmo asset (PATCH)
+# ---------------------------------------------------------------------------
+
+def test_update_asset_patches_same_id_with_multipart(monkeypatch):
+    monkeypatch.delenv("ROBLOX_API_KEY", raising=False)
+    http = FakeHttp([(200, {"path": "operations/op1", "operationId": "op1", "done": False})])
+    op = ra.update_asset(http, "555", "Chinelo.fbx", b"FBXDATA")
+    assert op["operationId"] == "op1"
+    call = http.calls[0]
+    assert call["method"] == "PATCH" and call["url"] == "https://apis.roblox.com/assets/v1/assets/555"
+    assert call["headers"]["Content-Type"].startswith("multipart/form-data; boundary=")
+    assert "x-api-key" not in {k.lower() for k in call["headers"]}
+    (head1, json_bytes), (head2, file_bytes) = parts_of(call["body"], call["headers"]["Content-Type"])
+    assert 'name="request"' in head1 and json.loads(json_bytes) == {"assetId": "555"}
+    assert 'name="fileContent"' in head2 and 'filename="Chinelo.fbx"' in head2
+    assert "Content-Type: model/fbx" in head2 and file_bytes == b"FBXDATA"
+
+
+def test_update_asset_error_keeps_status():
+    http = FakeHttp([(400, {"code": "INVALID_ARGUMENT", "message": "no versions for Model"})])
+    with pytest.raises(ra.ApiError) as err:
+        ra.update_asset(http, "555", "Chinelo.fbx", b"x")
+    assert err.value.status == 400 and "INVALID_ARGUMENT" in str(err.value)
+
+
+def test_update_folder_only_known_ids_keeps_config(tmp_path):
+    out_dir = tmp_path / "out"
+    make_files(str(out_dir), ["Chinelo", "TacoMadeira", "Pistola"], ext=".fbx")
+    config = tmp_path / "Config.luau"
+    config.write_text(CONFIG_SAMPLE)  # Chinelo = 555, TacoMadeira = 0; Pistola nem existe
+    http = FakeHttp([(200, {"operationId": "op1", "done": True, "response": {"assetId": "555"}})])
+    done = ra.update_folder(http, str(out_dir), "model", str(config), sleep=no_sleep)
+    assert done == {"Chinelo": "555"}  # só quem já tem ID; TacoMadeira (0) e Pistola (sem entrada) ficam de fora
+    assert [c["method"] for c in http.calls] == ["PATCH"]
+    assert http.calls[0]["url"].endswith("/assets/555")
+    assert config.read_text() == CONFIG_SAMPLE  # os IDs não mudam
+
+
+def test_update_folder_only_filter_and_changed_id_is_an_error(tmp_path):
+    out_dir = tmp_path / "out"
+    make_files(str(out_dir), ["Chinelo", "Pistola"], ext=".fbx")
+    config = tmp_path / "Config.luau"
+    config.write_text(CONFIG_SAMPLE.replace("TacoMadeira = 0,", "Pistola = 9,"))
+    http = FakeHttp([(200, {"operationId": "op2", "done": True, "response": {"assetId": "9"}})])
+    done = ra.update_folder(http, str(out_dir), "model", str(config), only=["Pistola"], sleep=no_sleep)
+    assert done == {"Pistola": "9"} and http.calls[0]["url"].endswith("/assets/9")
+    http = FakeHttp([(200, {"operationId": "op3", "done": True, "response": {"assetId": "12345"}})])
+    with pytest.raises(ra.ApiError):
+        ra.update_folder(http, str(out_dir), "model", str(config), only=["Chinelo"], sleep=no_sleep)

@@ -98,10 +98,10 @@ def _imported_centers(path):
     return out
 
 
-def test_map_model_fbx_is_turned_for_the_roblox_importer(tmp_path):
+def test_every_fbx_is_turned_for_the_roblox_importer(tmp_path):
     """O importador do Roblox gira todo FBX 180 graus no eixo vertical (o models_check mediu no servidor: a porta do
-    Cofre, desenhada no +Z, chega no -Z). O FBX de um modelo do mapa (com Pivot) sai girado ao contrário, para chegar
-    como foi desenhado; o de um modelo sem Pivot (armas, cofre...) sai como sempre saiu. A prévia renderizada não gira."""
+    Cofre, desenhada no +Z, chega no -Z). Todo FBX sai girado ao contrário, com ou sem Pivot, para chegar como foi
+    desenhado. A prévia renderizada não gira."""
     pytest.importorskip("bpy")
     sys.path.insert(0, BLENDER)
     import lowpoly as lp
@@ -116,13 +116,37 @@ def test_map_model_fbx_is_turned_for_the_roblox_importer(tmp_path):
         return _imported_centers(str(tmp_path / f"{name}.fbx"))
 
     # import padrão do Blender: x do FBX -> x, -z do FBX -> y (o FBX guarda as coordenadas do Roblox)
-    plain = model("SemPivot", pivot=False)
-    front, base = plain["Front_FF0000"], plain["Base_0000FF"]
-    assert front.x - base.x > 0 and front.y - base.y > 0, "sem Pivot: o FBX guarda o modelo como foi desenhado"
-    turned = model("ComPivot", pivot=True)
-    front, base = turned["Front_FF0000"], turned["Base_0000FF"]
-    assert front.x - base.x < 0 and front.y - base.y < 0, "com Pivot: o FBX sai girado 180 graus no eixo vertical"
-    assert abs(turned["Pivot"].length) < 1e-3, "a Pivot continua na origem"
+    for name, pivot in (("SemPivot", False), ("ComPivot", True)):
+        got = model(name, pivot)
+        front, base = got["Front_FF0000"], got["Base_0000FF"]
+        assert front.x - base.x < 0 and front.y - base.y < 0, f"{name}: o FBX sai girado 180 graus no eixo vertical"
+    assert abs(got["Pivot"].length) < 1e-3, "a Pivot continua na origem"
+
+
+def test_part_centers_match_the_parts():
+    """models.json: "part_centers" tem uma entrada por MeshPart exportada, com o centro (espaço do Roblox, como
+    desenhado) da caixa da peça."""
+    for name, row in rows().items():
+        centers = row.get("part_centers")
+        assert centers, f"{name}: sem part_centers (rode o build_all.py)"
+        assert sorted(centers) == sorted(row["parts"]), f"{name}: part_centers não bate com as peças"
+        for part, c in centers.items():
+            assert len(c) == 3
+            for axis in range(3):
+                assert row["min"][axis] - 0.01 <= c[axis] <= row["max"][axis] + 0.01, f"{name}/{part}: fora da caixa"
+
+
+def test_part_centers_computed_by_model():
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import lowpoly as lp
+
+    m = lp.Model("Teste", limit=lp.TREE_TRIS)
+    m.box("Body", lp.rgb(255, 0, 0), (2, 2, 2), pos=(3, 1, -2))
+    m.box("Top", lp.rgb(0, 0, 255), (1, 1, 1), pos=(0, 5, 4))
+    centers = m.stats()["part_centers"]
+    assert centers["Body_FF0000"] == pytest.approx([3, 1, -2], abs=1e-3)
+    assert centers["Top_0000FF"] == pytest.approx([0, 5, 4], abs=1e-3)
 
 
 def _models_check():
@@ -174,3 +198,40 @@ def test_models_check_script_compiles_and_skips_pivot_paint(tmp_path):
                       'local process = require("@lune/process")\nluau.compile(fs.readFile(process.args[1]))\nprint("ok")\n')
     out = subprocess.run([lune, "run", str(runner), str(tmp_path / "check.luau")], capture_output=True, text=True)
     assert out.returncode == 0 and "ok" in out.stdout, out.stderr[-2000:]
+
+
+def test_models_check_wants_part_centers_in_raw_asset(monkeypatch, capsys):
+    """Todo modelo com part_centers: no asset cru, o vetor de cada peça até a primeira bate com o models.json. Um giro
+    de 180 graus no eixo vertical (x e z de sinal trocado) falha, mesmo sem Pivot."""
+    mc = _models_check()
+    fake = [{"name": "Cofre", "size": [3.2, 3, 2.4], "center": [0, 0, 0],
+             "part_centers": {"Corpo_AAAAAA": [0, 1.5, 0], "Porta_BBBBBB": [0.5, 1.5, 1.2], "Roda_CCCCCC": [-1, 0.2, 0.8]}}]
+    monkeypatch.setattr(mc, "blender_rows", lambda: fake)
+    monkeypatch.setattr(mc, "weapon_lengths", dict)
+
+    def raw(shift, sx, sz):
+        # o asset cru: as peças como o Roblox as põe (qualquer origem), com x e z multiplicados por sx e sz
+        parts = {n: [shift[0] + sx * c[0], shift[1] + c[1], shift[2] + sz * c[2]]
+                 for n, c in fake[0]["part_centers"].items()}
+        return {"Cofre": {"size": [3.2, 3, 2.4], "rot": [0, 0, 0], "pivot": False, "partCenters": parts}}
+
+    assert mc.check(_fake_out(raw((7, 2, -3), 1, 1))) == 0  # a origem do asset não importa, só os vetores
+    assert mc.check(_fake_out(raw((7, 2, -3), -1, -1))) == 1
+    assert "FALHA Cofre: centros das peças" in capsys.readouterr().out
+    # a tolerância é 2% do maior lado + 0,02: 0,05 de erro passa, 0,2 falha
+    near = raw((0, 0, 0), 1, 1)
+    near["Cofre"]["partCenters"]["Porta_BBBBBB"][0] += 0.05
+    assert mc.check(_fake_out(near)) == 0
+    near["Cofre"]["partCenters"]["Porta_BBBBBB"][0] += 0.15
+    assert mc.check(_fake_out(near)) == 1
+    capsys.readouterr()
+    # asset cru sem as peças medidas: falha
+    missing = raw((0, 0, 0), 1, 1)
+    del missing["Cofre"]["partCenters"]
+    assert mc.check(_fake_out(missing)) == 1
+    assert "FALHA Cofre: centros das peças" in capsys.readouterr().out
+
+
+def test_models_check_script_measures_part_centers():
+    script = _models_check().build_script()
+    assert "partCenters" in script

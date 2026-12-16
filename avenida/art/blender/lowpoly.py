@@ -9,7 +9,7 @@ das armas na origem, igual às peças do WeaponBuilder. No fim:
   - exporta out/<Nome>.fbx (Y para cima, -Z para a frente) e renderiza a prévia out/<Nome>.png (Cycles, CPU).
 Modelos do mapa (vulcão, árvores, rua...): desenhados no sistema da versão em blocos (chão em y = 0) e com Model.pivot(),
 a peça "Pivot" (cubo de 0,1) na origem, que o Swaps do jogo usa como origem do modelo; o models.json marca "pivot": true.
-O FBX deles sai girado 180 graus no eixo vertical, que o importador do Roblox desfaz (ROBLOX_IMPORT_TURN).
+O FBX de todo modelo sai girado 180 graus no eixo vertical, que o importador do Roblox desfaz (ROBLOX_IMPORT_TURN).
 
 Rodar um modelo:  python3 avenida/art/blender/Chinelo.py
 Rodar todos e montar a folha de prévia:  python3 avenida/art/blender/build_all.py
@@ -339,18 +339,26 @@ class Model:
         lo = Vector((math.inf,) * 3)
         hi = Vector((-math.inf,) * 3)
         tris = 0
+        centers = {}
         for group in self.groups.values():
             bm = group["bm"]
             tris += sum(len(f.verts) - 2 for f in bm.faces)
+            glo = Vector((math.inf,) * 3)
+            ghi = Vector((-math.inf,) * 3)
             for v in bm.verts:
-                lo = Vector(min(a, b) for a, b in zip(lo, v.co))
-                hi = Vector(max(a, b) for a, b in zip(hi, v.co))
+                glo = Vector(min(a, b) for a, b in zip(glo, v.co))
+                ghi = Vector(max(a, b) for a, b in zip(ghi, v.co))
+            lo = Vector(min(a, b) for a, b in zip(lo, glo))
+            hi = Vector(max(a, b) for a, b in zip(hi, ghi))
+            # o centro da caixa da MeshPart (a posição que o Roblox dá a ela), no espaço do Roblox, como desenhado
+            centers[self.part_name(group)] = [round(c, 3) for c in (glo + ghi) / 2]
         size = hi - lo
         stats = {
             "name": self.name,
             "triangles": tris,
             "limit": self.limit,
             "parts": sorted(self.part_name(g) for g in self.groups.values()),
+            "part_centers": dict(sorted(centers.items())),
             "min": [round(c, 3) for c in lo],
             "max": [round(c, 3) for c in hi],
             "center": [round(c, 3) for c in (lo + hi) / 2],
@@ -398,7 +406,7 @@ class Model:
             raise SystemExit(f"{self.name}: {stats['triangles']} triângulos (limite {self.limit})")
         os.makedirs(out_dir, exist_ok=True)
         self.realize()
-        export_fbx(os.path.join(out_dir, self.name + ".fbx"), turn=(PIVOT, "") in self.groups)
+        export_fbx(os.path.join(out_dir, self.name + ".fbx"), turn=True)
         if render:
             render_preview(os.path.join(out_dir, self.name + ".png"), self.view)
         return stats
@@ -437,8 +445,8 @@ def make_material(name, color, material):
     return mat
 
 
-def export_fbx(path, turn=False):
-    """Exporta as malhas da cena. turn: o arquivo sai girado 180 graus no eixo vertical (ROBLOX_IMPORT_TURN) e a cena
+def export_fbx(path, turn=True):
+    """Exporta as malhas da cena. turn (sempre, em todo modelo): o arquivo sai girado 180 graus no eixo vertical (ROBLOX_IMPORT_TURN) e a cena
     volta como estava (a prévia renderizada depois mostra o modelo como foi desenhado)."""
     meshes = [o.data for o in bpy.context.scene.objects if o.type == "MESH"] if turn else []
     for mesh in meshes:

@@ -14,6 +14,10 @@ Envio de arte para o Roblox pela Open Cloud (Assets API), sem abrir o Studio.
   Opções: --only nome1,nome2 (só esses), --limit N (no máximo N envios), --asset-type Decal
   (se a API não aceitar Image), --dry-run (só lista o que seria enviado).
 
+  python3 tools/roblox_assets.py update avenida/art/blender/out --kind model --out avenida/src/ReplicatedStorage/Shared/Config.luau \\
+      --only Chinelo,Pistola
+      Manda uma versão nova do MESMO asset (PATCH) para cada nome que já tem ID em Config.Models; os IDs não mudam.
+
   python3 tools/roblox_assets.py info <assetId>
       Mostra o que a Open Cloud diz do asset (tipo, nome, moderação).
 
@@ -143,6 +147,16 @@ def create_asset(http, asset_type, name, filename, content, creator):
     status, data = http("POST", ASSETS_URL, body, headers)
     if status != 200 or not isinstance(data, dict):
         raise ApiError(status, data, f"envio de {name}: ")
+    return data
+
+
+def update_asset(http, asset_id, filename, content):
+    """PATCH /assets/v1/assets/{id}: versão nova do MESMO asset (o ID não muda). Devolve a operação (dict)."""
+    body, ctype = build_multipart({"assetId": str(asset_id)}, filename, content, content_type(filename))
+    headers = {"Content-Type": ctype, **auth_headers()}
+    status, data = http("PATCH", ASSET_URL.format(asset_id), body, headers)
+    if status != 200 or not isinstance(data, dict):
+        raise ApiError(status, data, f"versão nova de {asset_id}: ")
     return data
 
 
@@ -314,6 +328,34 @@ def upload_folder(http, folder, kind, creator, out, only=None, limit=None, asset
     return done
 
 
+def update_folder(http, folder, kind, out, only=None, sleep=time.sleep, log=None):
+    """Manda uma versão nova do mesmo asset para cada nome que já tem ID no Config.Models (os IDs não mudam)."""
+    if kind != "model":
+        raise ValueError("update só vale para --kind model")
+    ids = {name: value for name, value in parse_config_models(_read(out) or "").items() if value}
+    files = {}
+    for entry in sorted(os.listdir(folder)):
+        name, ext = os.path.splitext(entry)
+        if ext.lower() in KIND_EXTENSIONS[kind] and name not in files:
+            files[name] = os.path.join(folder, entry)
+    done = {}
+    for name in sorted(files):
+        if name not in ids or (only and name not in only):
+            continue
+        if done:
+            sleep(REQUEST_GAP)
+        with open(files[name], "rb") as f:
+            content = f.read()
+        op = update_asset(http, ids[name], os.path.basename(files[name]), content)
+        asset_id = wait_operation(http, op, sleep=sleep)
+        if asset_id != str(ids[name]):
+            raise ApiError(200, {"esperado": ids[name], "veio": asset_id}, f"{name}: a versão nova trouxe outro ID: ")
+        done[name] = asset_id
+        if log:
+            log(f"{name}: versão nova de {asset_id}")
+    return done
+
+
 # ---------------------------------------------------------------------------
 # linha de comando
 # ---------------------------------------------------------------------------
@@ -330,6 +372,11 @@ def main(argv=None):
     up.add_argument("--limit", type=int)
     up.add_argument("--asset-type", help="Image, Decal ou Model (padrão: Image para image, Model para model)")
     up.add_argument("--dry-run", action="store_true")
+    upd = sub.add_parser("update", help="manda uma versão nova do mesmo asset (IDs do Config.Models não mudam)")
+    upd.add_argument("folder")
+    upd.add_argument("--kind", choices=["model"], required=True)
+    upd.add_argument("--out", required=True, help="Config.luau")
+    upd.add_argument("--only", help="nomes separados por vírgula")
     info = sub.add_parser("info", help="mostra um asset")
     info.add_argument("asset_id")
     args = parser.parse_args(argv)
@@ -337,6 +384,11 @@ def main(argv=None):
     try:
         if args.command == "info":
             print(json.dumps(asset_info(urllib_http, args.asset_id), indent=2, ensure_ascii=False))
+            return 0
+        if args.command == "update":
+            only = [n.strip() for n in args.only.split(",")] if args.only else None
+            done = update_folder(urllib_http, args.folder, args.kind, args.out, only, log=lambda line: print(line, flush=True))
+            print(f"{len(done)} atualizado(s); IDs de {args.out} intactos")
             return 0
         creator = parse_creator(args.creator)
         only = [n.strip() for n in args.only.split(",")] if args.only else None
