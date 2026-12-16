@@ -1,0 +1,50 @@
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "builder"))
+
+import common  # noqa: E402
+import swap  # noqa: E402
+from rbxlx import Inst  # noqa: E402
+
+CYLINDER = common.CYL
+
+
+def setup_function():
+    common.reset()
+
+
+def test_anchor_sets_attributes_and_ghost():
+    m = Inst("Model", "Banco")
+    a = swap.anchor(m, "Banco", 10, 0.05, -30, ry=90, scale=1.5)
+    assert m.attributes == {"Model3D": "Banco", "Model3DScale": 1.5}
+    assert a.name == "Anchor" and a in m.children
+    assert a.props["Transparency"] == 1.0
+    assert a.props["CanCollide"] is False and a.props["CanQuery"] is False and a.props["CanTouch"] is False
+    assert common.ANCHORS[-1] == ("Banco", (10, 0.05, -30), 90, 1.5)
+
+
+def test_anchor_without_scale_has_no_scale_attribute():
+    m = Inst("Model", "Lixeira")
+    swap.anchor(m, "Lixeira", 0, 0, 0)
+    assert m.attributes == {"Model3D": "Lixeira"}
+
+
+def test_hitbox_is_invisible_solid_and_queryable():
+    m = Inst("Model", "Banco")
+    h = swap.hitbox(m, 1, 2, 3, 4, 5, 6)
+    assert h.name == "Hitbox" and h in m.children
+    assert h.props["Transparency"] == 1.0
+    assert h.props.get("CanCollide", True) is True
+    assert h.props["CanTouch"] is False
+    assert h.props.get("CanQuery", True) is True
+    r = swap.hitbox(m, 0, 1, 0, 2, 3, 2, round_=True)
+    assert r.props["Shape"].value == CYLINDER
+    assert r.props["Size"].x == 3 and r.props["Size"].y == 2  # altura no eixo do cilindro, diâmetro nos outros
+
+
+def test_reset_clears_anchors():
+    swap.anchor(Inst("Model", "A"), "A", 0, 0, 0)
+    assert common.ANCHORS
+    common.reset()
+    assert common.ANCHORS == []

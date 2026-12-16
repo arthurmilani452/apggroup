@@ -59,10 +59,14 @@ GAP = 0.05  # afastamento (studs) entre peças que quase se tocam, para não cin
 # motivo = None (conferida), "invisible" (Transparency 1), "round" (cilindro/bola) ou "other" (girada em X/Z).
 BOXES = []
 
+# (modelo, (x, y0, z), giro Y em graus, escala) de toda âncora de modelo 3D criada por swap.anchor
+ANCHORS = []
+
 
 def reset():
     """Zera o registro e a semente (cada build começa igual)."""
     BOXES.clear()
+    ANCHORS.clear()
     RNG.seed(SEED)
 
 
