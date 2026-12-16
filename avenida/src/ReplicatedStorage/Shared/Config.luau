@@ -183,6 +183,7 @@ Config.Invasion = {
 	MoveTween = 0.4, -- tempo da porta girando e dos pistões recuando (s)
 	PistonSink = 0.85, -- fração da altura que o pistão desce ao recuar
 	EjectOut = 4, -- a porta fechou com invasor dentro da casa: ele sai tantos studs à frente da porta
+	UnlockedGrace = 1, -- casa sem segurança: segurar o cofre tranca o cofre por StealHold + isto (s); só um roubo estende para OpenFor
 }
 
 ---------------------------------------------------------------------

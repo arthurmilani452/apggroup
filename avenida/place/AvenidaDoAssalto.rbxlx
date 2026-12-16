@@ -370,6 +370,7 @@ Config.Invasion = {
 	MoveTween = 0.4, -- tempo da porta girando e dos pistões recuando (s)
 	PistonSink = 0.85, -- fração da altura que o pistão desce ao recuar
 	EjectOut = 4, -- a porta fechou com invasor dentro da casa: ele sai tantos studs à frente da porta
+	UnlockedGrace = 1, -- casa sem segurança: segurar o cofre tranca o cofre por StealHold + isto (s); só um roubo estende para OpenFor
 }
 
 ---------------------------------------------------------------------
@@ -4697,7 +4698,9 @@ return Guards
 	  depois de RegenIdle sem golpe recupera RegenPercent da vida por segundo. Alarme ao dono no máximo a cada AlarmEvery.
 	- Porta: prompt "Invader" de HoldDoor s. Escolhe o decodificador (PickDecoder), gasta e roda Start. Um laço de
 	  Config.Invasion.Tick chama Cancel (longe, nocauteado, saiu) e Tick (abriu, fechou, zerou).
-	  Segurança 0: a porta fica sempre destrancada; o roubo abre uma abertura "virtual" (alarme, cofre trancado, proteção).
+	  Segurança 0: a porta fica sempre destrancada. Começar a segurar o cofre abre uma abertura "pendente" curta
+	  (StealHold + UnlockedGrace: cofre trancado, alarme no máximo a cada AlarmEvery); só um roubo a estende para OpenFor
+	  (e a proteção vem quando fechar). Soltar antes da hora sem roubo fecha na hora, sem proteção.
 	- Cofre: prompt "Invader" de StealHold s com a porta aberta: TrySteal -> Carry.Give (malote de invasão).
 	- Escudo de novato: Data.PlayTimeNow < NewbieShield protege a base do dono (ShieldUntil no save e na placa).
 	- Proteção pós-roubo: espelhada no save (ProtectedUntil) e na placa; nela o portão não toma dano e a porta não aceita decodificador.
@@ -4729,7 +4732,10 @@ type State = {
 	workers: { [number]: Player }, -- UserId -> invasor com decodificador trabalhando
 	raiders: { [number]: Player }, -- quem encaixou decodificador nesta invasão (recebe "a porta abriu")
 	alarm: boolean,
-	alarmUntil: number, -- o alarme do portão fica ligado até aqui (o da porta segue a invasão)
+	alarmUntil: number, -- o alarme do portão fica ligado até aqui (o da porta e do cofre segue a invasão)
+	pending: boolean, -- abertura de casa sem segurança aberta por quem começou a segurar o cofre, ainda sem roubo
+	vaultHolders: { [number]: boolean }, -- UserId de quem está segurando o cofre nessa abertura pendente
+	vaultAlarmAt: number, -- último alarme dado por segurar o cofre (no máximo um a cada AlarmEvery)
 	doorShown: boolean?, -- último estado aplicado na porta (nil = aplicar de novo)
 	shieldUntil: number, -- último ShieldUntil escrito (-1 = escrever de novo)
 	shieldWarned: boolean,
@@ -4905,6 +4911,9 @@ local function stateOf(index: number): State?
 		raiders = {},
 		alarm = false,
 		alarmUntil = 0,
+		pending = false,
+		vaultHolders = {},
+		vaultAlarmAt = 0,
 		doorShown = nil,
 		shieldUntil = -1,
 		shieldWarned = false,
@@ -4968,9 +4977,9 @@ local function invasionActive(st: State, now: number): boolean
 	return next(r.Working) ~= nil or r.Removed > 0 or r.Open or now < st.gate.OpenUntil
 end
 
-local function raiseAlarm(index: number, st: State, invader: Player, key: string, now: number)
+-- liga o alarme (atributo do terreno + Remotes.Alarm ao dono); key = aviso extra ao dono (nil = sem aviso)
+local function raiseAlarm(index: number, st: State, invader: Player, key: string?)
 	st.alarm = true
-	st.alarmUntil = math.max(st.alarmUntil, now + Config.Gate.AlarmFor)
 	local plot = plotModel(index)
 	if plot then
 		plot:SetAttribute("Alarm", true)
@@ -4978,7 +4987,9 @@ local function raiseAlarm(index: number, st: State, invader: Player, key: string
 	local owner = st.owner
 	if owner.Parent and Registry.Remotes then
 		Registry.Remotes.Alarm:FireClient(owner, true, invader.DisplayName, index)
-		notify(owner, key, { name = invader.DisplayName }, "bad")
+		if key then
+			notify(owner, key, { name = invader.DisplayName }, "bad")
+		end
 	end
 end
 
@@ -5174,7 +5185,7 @@ function Invasion.DamageGate(plotIndex: number, amount: number, attacker: Player
 	st.alarmUntil = math.max(st.alarmUntil, now + Config.Gate.AlarmFor)
 	if now - g.LastAlarmAt >= Config.Gate.AlarmEvery then
 		g.LastAlarmAt = now
-		raiseAlarm(plotIndex, st, attacker, "GATE_ALARM", now)
+		raiseAlarm(plotIndex, st, attacker, "GATE_ALARM")
 	end
 	if g.HP <= 0 then
 		g.OpenUntil = now + Config.Gate.OpenFor
@@ -5272,7 +5283,7 @@ local function onDoorTriggered(index: number, player: Player)
 	st.workers[player.UserId] = player
 	st.raiders[player.UserId] = player
 	if fresh then
-		raiseAlarm(index, st, player, "INVADING", now)
+		raiseAlarm(index, st, player, "INVADING")
 	end
 	local seconds = points * Inv.SecondsPerPoint
 	effect("Decoder", door, { seconds = seconds, by = player.UserId })
@@ -5356,6 +5367,8 @@ local function stepPlot(index: number, now: number, dt: number)
 	elseif result == "closed" then
 		stopDecoders(index, st)
 		table.clear(st.raiders)
+		st.pending = false
+		table.clear(st.vaultHolders)
 		if r.ProtectedUntil > now then -- alguém levou malote: proteção pós-roubo no save e na placa
 			data.ProtectedUntil = r.ProtectedUntil
 			notify(st.owner, "PROTECTED_NOW", { minutes = math.ceil(Inv.ProtectAfterSteal / 60) }, "good")
@@ -5405,18 +5418,45 @@ local function vaultCheck(index: number, player: Player): (State?, any, number)
 	return st, ownerData, securityOf(ownerData)
 end
 
--- casa sem segurança: a porta já está destrancada; mexer no cofre vale como uma abertura
--- (alarme, cofre trancado para o dono e, se alguém levar malote, proteção quando fechar)
+-- casa sem segurança: a porta já está destrancada. Segurar o cofre abre uma abertura PENDENTE curta (o dono não
+-- esvazia o cofre durante os 3 s); só um roubo a estende para OpenFor. O alarme por segurar sai no máximo a cada AlarmEvery.
 local function openUnlocked(index: number, st: State, player: Player, ownerData: any, security: number, now: number)
 	local r = st.rules
-	if security ~= 0 or r.Open or Formulas.StealAmount(ownerData.Vault) <= 0 then
+	if security ~= 0 or Formulas.StealAmount(ownerData.Vault) <= 0 then
+		return
+	end
+	local untilAt = now + Inv.StealHold + Inv.UnlockedGrace
+	if r.Open then
+		if st.pending then
+			r.OpenUntil = math.max(r.OpenUntil, untilAt) -- outro invasor começou a segurar depois
+		end
 		return
 	end
 	r.Open = true
-	r.OpenUntil = now + Inv.OpenFor
+	r.OpenUntil = untilAt
 	r.Removed = 0
 	r.StoleThisOpening = {}
-	raiseAlarm(index, st, player, "INVADING", now)
+	st.pending = true
+	if now - st.vaultAlarmAt >= Config.Gate.AlarmEvery then
+		st.vaultAlarmAt = now
+		raiseAlarm(index, st, player, "INVADING")
+	end
+end
+
+-- a abertura pendente terminou sem roubo (soltou antes, falhou ou o dono saiu): fecha na hora, sem proteção,
+-- e o alarme desliga se nada mais (decodificador, portão aberto, golpe recente) o segura. force: ignora quem ainda segura
+local function closePending(index: number, st: State, now: number, force: boolean?)
+	if not st.pending or (not force and next(st.vaultHolders) ~= nil) then
+		return
+	end
+	local r = st.rules
+	st.pending = false
+	table.clear(st.vaultHolders)
+	r.Open = false
+	r.OpenUntil = 0
+	r.Removed = 0
+	r.StoleThisOpening = {}
+	updateAlarm(index, st, now)
 end
 
 local function onVaultBegan(index: number, player: Player)
@@ -5430,6 +5470,9 @@ local function onVaultBegan(index: number, player: Player)
 	end
 	if security == 0 then
 		openUnlocked(index, st, player, ownerData, security, serverNow()) -- já tranca o cofre: o dono não esvazia antes
+		if st.pending then
+			st.vaultHolders[player.UserId] = true
+		end
 	elseif not st.rules.Open then
 		notifyLimited(player, "DOOR_LOCKED", nil, "bad")
 	end
@@ -5449,41 +5492,49 @@ local function giveBag(player: Player, amount: number, owner: Player): boolean
 	return carry.IsCarrying(player)
 end
 
-local function onVaultTriggered(index: number, player: Player)
+-- devolve true se o malote saiu
+local function tryVaultSteal(index: number, player: Player): boolean
 	if not Registry.RateLimit.Allow(player, "Steal", Inv.RateLimit) then
-		return
+		return false
 	end
 	if not holdDone(player, "Vault" .. index, Inv.StealHold) then
-		return
+		return false
 	end
 	local st, ownerData, security = vaultCheck(index, player)
 	if not st then
-		return
+		return false
 	end
 	local now = serverNow()
 	local r = st.rules
 	if Formulas.StealAmount(ownerData.Vault) <= 0 then
 		notifyLimited(player, "VAULT_EMPTY", nil, "bad")
-		return
+		return false
 	end
 	openUnlocked(index, st, player, ownerData, security, now)
 	if not r.Open or now >= r.OpenUntil then
 		notifyLimited(player, "DOOR_LOCKED", nil, "bad")
-		return
+		return false
 	end
 	if r.StoleThisOpening[player.UserId] then
 		notifyLimited(player, "ALREADY_STOLE", nil, "bad")
-		return
+		return false
 	end
 	local amount = math.min(InvasionRules.TrySteal(r, player.UserId, ownerData.Vault, now), ownerData.Vault)
 	if amount <= 0 then
-		return
+		return false
 	end
 	ownerData.Vault -= amount -- sai do cofre na hora (GDD 6.2)
 	if not giveBag(player, amount, st.owner) then
 		ownerData.Vault += amount -- devolve exatamente o que saiu
 		r.StoleThisOpening[player.UserId] = nil
-		return
+		return false
+	end
+	if st.pending then
+		st.pending = false
+		r.OpenUntil = now + Inv.OpenFor -- o roubo vale como abertura inteira: fecha com proteção
+	end
+	if not st.alarm then
+		raiseAlarm(index, st, player, nil) -- o aviso ao dono é o VAULT_ROBBED logo abaixo
 	end
 	local shown = math.floor(amount)
 	notify(st.owner, "VAULT_ROBBED", { name = player.DisplayName, amount = shown }, "bad")
@@ -5494,6 +5545,37 @@ local function onVaultTriggered(index: number, player: Player)
 	push(st.owner)
 	push(player)
 	hook("Tutorial", "OnEvent", player, "Stole", { amount = shown })
+	return true
+end
+
+local function onVaultTriggered(index: number, player: Player)
+	local st = states[index]
+	if st then
+		st.vaultHolders[player.UserId] = nil -- terminou de segurar
+	end
+	if not tryVaultSteal(index, player) then
+		st = states[index]
+		if st then
+			closePending(index, st, serverNow()) -- sem roubo: a abertura pendente não fica trancando o cofre
+		end
+	end
+end
+
+-- soltou o cofre antes da hora: sai da abertura pendente (e ela fecha se ninguém mais segura)
+local function onVaultEnded(index: number, player: Player)
+	local key = "Vault" .. index
+	local list = holds[player]
+	local began = list and list[key]
+	holdEnded(player, key, Inv.StealHold)
+	local st = states[index]
+	if not st or not st.vaultHolders[player.UserId] then
+		return
+	end
+	if began and os.clock() - began >= Inv.StealHold * Inv.HoldTolerance then
+		return -- segurou até o fim: o Triggered decide (ou a abertura curta vence sozinha no laço)
+	end
+	st.vaultHolders[player.UserId] = nil
+	closePending(index, st, serverNow())
 end
 
 ---------------------------------------------------------------------
@@ -5537,13 +5619,12 @@ local function attachPrompts(index: number)
 	end
 	local vault = builtPart(index, "Vault")
 	if vault then
-		local key = "Vault" .. index
 		local prompt = makePrompt(vault, "StealPrompt", index, "PROMPT_STEAL", "PROMPT_VAULT", "Roubar", "Cofre", Inv.StealHold)
 		prompt.PromptButtonHoldBegan:Connect(function(player: Player)
 			onVaultBegan(index, player)
 		end)
 		prompt.PromptButtonHoldEnded:Connect(function(player: Player)
-			holdEnded(player, key, Inv.StealHold)
+			onVaultEnded(index, player)
 		end)
 		prompt.Triggered:Connect(function(player: Player)
 			onVaultTriggered(index, player)
@@ -5598,6 +5679,7 @@ local function ownerFled(index: number, st: State, owner: Player, now: number)
 	if not (data and plot and economy) then
 		return
 	end
+	closePending(index, st, now, true) -- alguém só segurando o cofre (sem roubo) não é invasão em andamento
 	local ids, byId = {}, {}
 	for _, other in Registry.Plots.PlayersInside(plot) do
 		if other ~= owner and other.Parent and dataOf(other) then
@@ -5642,6 +5724,10 @@ function Invasion.OnPlayerRemoving(player: Player)
 		end
 		st.workers[player.UserId] = nil
 		st.raiders[player.UserId] = nil
+		if st.vaultHolders[player.UserId] then
+			st.vaultHolders[player.UserId] = nil
+			closePending(i, st, now)
+		end
 	end
 	holds[player] = nil
 	lastNotice[player] = nil
