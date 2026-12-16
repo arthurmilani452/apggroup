@@ -230,7 +230,7 @@ def check(result):
         row(good >= len(found) - 1, f"divisa x={x}: {found[0][1]} começa em ({detail})")
     for x, z, solid, mat in result["hills"]:
         row(solid is not False and solid > TERRAIN["Top"] + 2, f"morro em ({x:.0f}, {z:.0f}): topo {solid if solid is False else round(solid, 2)} {mat}")
-    row(result["props"]["Decoration"] is True, f"grama animada ligada; água {result['props']['WaterColor']}")
+    row(result["props"]["Decoration"] is False, f"grama animada desligada (o xadrez cobre o chão); água {result['props']['WaterColor']}")
     return lines, bad
 
 

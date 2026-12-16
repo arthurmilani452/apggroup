@@ -6,6 +6,7 @@ serviços, iluminação (GDD 13.2), o mapa e todos os scripts de avenida/src.
     python3 avenida/builder/build.py
 """
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -16,6 +17,13 @@ from common import ROOT  # noqa: E402
 from rbxlx import Color, Inst, Token, scripts_from_dir, write_place  # noqa: E402
 
 OUT = os.path.join(ROOT, "place", "AvenidaDoAssalto.rbxlx")
+ASSET_IDS = os.path.join(ROOT, "src", "ReplicatedStorage", "Shared", "AssetIds.luau")
+
+
+def read_asset_ids(path=ASSET_IDS):
+    """{nome: "rbxassetid://id"} do Shared/AssetIds.luau (as imagens enviadas ao Roblox)."""
+    with open(path, encoding="utf-8") as f:
+        return {k: f"rbxassetid://{v}" for k, v in re.findall(r'(\w+) = "rbxassetid://(\d+)"', f.read())}
 
 
 def build(out_path=None):
@@ -45,7 +53,7 @@ def build(out_path=None):
 
     # o chão de terreno é montado pelo servidor (TerrainBuilder, pelo Config.Terrain); aqui só as nuvens e a grama animada
     terrain = Inst("Terrain", "Terrain", Decoration=True, children=[Inst("Clouds", "Clouds", Cover=0.5)])
-    workspace = Inst("Workspace", "Workspace", StreamingEnabled=False, children=[*world.build_world(), terrain])
+    workspace = Inst("Workspace", "Workspace", StreamingEnabled=False, children=[*world.build_world(read_asset_ids()), terrain])
 
     shared = Inst("Folder", "Shared", children=scripts("ReplicatedStorage", "Shared"))
     replicated = Inst("ReplicatedStorage", "ReplicatedStorage", children=[shared, Inst("Folder", "Models3D"), Inst("Folder", "VFX")])

@@ -543,7 +543,7 @@ Config.Terrain = {
 	Bottom = -8, -- fundo dos blocos (coordenada do bloco, embaixo de tudo)
 	Extent = { West = -272, East = 1712, Side = 272 }, -- até onde vai o chão (12 studs além dos muros invisíveis)
 	Edge = { West = -260, East = 1700, Side = 260 }, -- muros invisíveis: dentro deles o chão é plano
-	Decoration = true, -- grama animada (só no material Grass)
+	Decoration = false, -- grama animada (só no material Grass): desligada, furava a camada do chão em xadrez (builder/ground.py)
 	GrassLength = 0.6, -- altura da grama animada (0,1 a 1); baixe se a grama atravessar degraus e canteiros
 	MaxVoxels = 600000, -- teto do plano (soma das caixas / 64): liga em bem menos de 1 s
 	Water = { Color = { 40, 190, 205 }, WaveSize = 0.2, WaveSpeed = 12, Reflectance = 0.5, Transparency = 0.45 },

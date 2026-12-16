@@ -387,6 +387,30 @@ async function placeSwaps() {
 	return hidden;
 }
 
+// Chão em xadrez: uma placa fina por região, com o PNG de avenida/art/checker repetido a cada `tile` studs (a Texture do Roblox)
+async function checkerLayer(list) {
+	const loader = new THREE.TextureLoader();
+	const tex = new Map();
+	for (const key of new Set(list.map((c) => c.key))) {
+		const t = await loader.loadAsync(`/checker/xadrez_${key}.png`);
+		t.wrapS = t.wrapT = THREE.RepeatWrapping;
+		t.colorSpace = THREE.SRGBColorSpace;
+		t.anisotropy = 8;
+		tex.set(key, t);
+	}
+	for (const c of list) {
+		const w = c.x[1] - c.x[0], d = c.z[1] - c.z[0];
+		const t = tex.get(c.key).clone();
+		t.needsUpdate = true;
+		t.repeat.set(w / c.tile[0], d / c.tile[1]);
+		const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, metalness: 0 }));
+		plane.rotation.x = -Math.PI / 2;
+		plane.position.set((c.x[0] + c.x[1]) / 2, c.top, (c.z[0] + c.z[1]) / 2);
+		plane.receiveShadow = true;
+		scene.add(plane);
+	}
+}
+
 async function load() {
 	const params = new URLSearchParams(location.search);
 	DATA = await (await fetch(params.get('scene') || '/scene.json')).json();
@@ -422,6 +446,7 @@ async function load() {
 	}
 	for (const t of DATA.texts) if (t.text) scene.add(textMesh(t));
 	if (DATA.terrain) for (const mesh of terrainMeshes(DATA.terrain)) scene.add(mesh);
+	await checkerLayer(DATA.checker || []);
 
 	// bloom seletivo: só o Neon brilha (no Roblox o Threshold 1,6 deixa de fora o plástico iluminado pelo sol)
 	const renderPass = new RenderPass(scene, camera);

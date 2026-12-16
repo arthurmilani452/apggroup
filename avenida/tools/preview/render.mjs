@@ -33,8 +33,9 @@ if (!fs.existsSync(THREE_DIR)) {
 	console.error('falta o three: rode "npm install" em avenida/tools/preview');
 	process.exit(1);
 }
+const CHECKER_DIR = path.join(HERE, '..', '..', 'art', 'checker');
 const MODELS_DIR = path.join(HERE, '..', '..', 'art', 'blender', 'out');
-const TYPES = { '.fbx': 'application/octet-stream', '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
+const TYPES = { '.png': 'image/png', '.fbx': 'application/octet-stream', '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
 
 const server = http.createServer((req, res) => {
 	const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -42,6 +43,7 @@ const server = http.createServer((req, res) => {
 	if (url === '/' || url === '/index.html') file = path.join(HERE, 'index.html');
 	else if (url === '/main.js') file = path.join(HERE, 'main.js');
 	else if (url === '/scene.json') file = scenePath;
+	else if (url.startsWith('/checker/')) file = path.join(CHECKER_DIR, path.basename(url));
 	else if (url.startsWith('/models/')) file = path.join(MODELS_DIR, path.basename(url));
 	else if (url.startsWith('/three/')) file = path.join(THREE_DIR, path.normalize(url.slice('/three/'.length)));
 	if (!file || !file.startsWith(url.startsWith('/three/') ? THREE_DIR : '/') || !fs.existsSync(file)) {

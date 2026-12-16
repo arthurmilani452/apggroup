@@ -12,6 +12,7 @@ em common.py). Decoração não colide, a não ser postes, prédios, pilares e t
 import math
 
 import decor
+import ground
 import props
 import shops
 import skyline
@@ -1324,7 +1325,7 @@ def build_edges(m):
     m.add(obra)
 
 
-def build_world():
+def build_world(asset_ids=None):
     m = Inst("Model", "Map")  # o chão é terreno (TerrainBuilder): aqui só as peças
     # chão reserva, embaixo de onde fica o terreno: aparece no modo de edição do Studio (o terreno nasce no Play) e segura
     # os jogadores se o terreno falhar; o TerrainBuilder apaga quando monta o terreno sem erro
@@ -1351,6 +1352,7 @@ def build_world():
         m.add(deco)
     build_edges(m)
     m.add(skyline.build_skyline())
+    m.add(ground.layer(asset_ids or {}))  # chão em xadrez (camada visual por cima do terreno)
 
     plots = Inst("Folder", "Plots")
     for i, ang in enumerate(MAP["PlotAngles"], 1):

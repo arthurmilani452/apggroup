@@ -18,6 +18,8 @@ O JSON tem:
   swaps    as âncoras de troca por modelo (Model com o atributo Model3D): [{name, model, pos, yaw, scale}]; "model" é o
            caminho do Model e as peças dentro dele levam o mesmo caminho no fim da linha (índice 20), para a
            prévia esconder a versão em blocos quando o FBX carrega.
+  checker  o chão em xadrez (Workspace.Map.Checker): [{key, x, z, top, depth, tile}]; a prévia repete avenida/art/checker/
+           xadrez_<key>.png em cada retângulo (a Texture do Roblox vira a imagem local, sem enviar nada).
   bases    as 7 bases montadas pelo PlotBuilder EMBUTIDO no lugar (rodado no Lune por plots.luau, cada terreno num
            nível): as peças e luzes entram em parts e lights; aqui fica o resumo (níveis e peças por terreno).
            --sem-bases deixa os terrenos vazios.
@@ -119,6 +121,7 @@ class Exporter:
     def __init__(self):
         self.parts, self.lights, self.texts = [], [], []
         self.swaps = []
+        self.checker = []
         self.model = None  # caminho do Model de âncora em que o walk está
         self.marks = dict(plots=[], shops={}, zones=[], spawn=None, barrier=None, arch=None)
 
@@ -184,6 +187,19 @@ class Exporter:
         finally:
             self.model = None
 
+    def checker_part(self, item, props):
+        """Camada do chão em xadrez (Workspace.Map.Checker): o retângulo, a altura do topo e a Texture repetida."""
+        tex = next((c for c in item.findall("Item") if c.get("class") == "Texture"), None)
+        if tex is None:
+            return
+        tp = props_of(tex)
+        p, _ = cframe(props["CFrame"])
+        size = vec3(props["size"])
+        key = name_of(item).split("_")[1]  # Checker_<bioma>_<n>
+        self.checker.append(dict(key=key, x=[round(p[0] - size[0] / 2, 3), round(p[0] + size[0] / 2, 3)],
+                                 z=[round(p[2] - size[2] / 2, 3), round(p[2] + size[2] / 2, 3)], top=round(p[1] + size[1] / 2, 3),
+                                 depth=round(size[1], 3), tile=[num(tp.get("StudsPerTileU"), 2), num(tp.get("StudsPerTileV"), 2)]))
+
     def walk(self, item, path, frame=None):
         cls = item.get("class")
         props = props_of(item)
@@ -195,6 +211,8 @@ class Exporter:
             attrs = attributes(props)
             if attrs.get("EditOnly"):
                 return  # chão reserva do modo de edição: o servidor apaga quando monta o terreno
+            if path[-1] == "Checker":
+                return self.checker_part(item, props)
             frame = self.part(item, props, here) or frame
             if name == "Register" and "ShopId" in attrs:
                 self.marks["shops"][attrs["ShopId"]] = [round(v, 3) for v in cframe(props["CFrame"])[0]]
@@ -307,7 +325,7 @@ def export(place, out_path, bases=True):
         ex.parts.extend(built["parts"])
         ex.lights.extend(built["lights"])
     data = dict(parts=ex.parts, lights=ex.lights, texts=ex.texts, lighting=lighting(root), zones=zone_lights(root), marks=ex.marks,
-                terrain=ground, swaps=ex.swaps, bases=built["plots"] if built else None)
+                terrain=ground, swaps=ex.swaps, checker=ex.checker, bases=built["plots"] if built else None)
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(data, f, separators=(",", ":"))
     cols = len(ground["cells"]) if ground else 0

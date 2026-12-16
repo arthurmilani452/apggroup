@@ -22,6 +22,14 @@ local AssetIds: { [string]: string } = {
 	soco = "rbxassetid://128221403796611",
 	taco_aluminio = "rbxassetid://107115048211535",
 	taco_madeira = "rbxassetid://92131723066669",
+	xadrez_bairro = "rbxassetid://130098465087303",
+	xadrez_deserto = "rbxassetid://89952288101749",
+	xadrez_financeiro = "rbxassetid://133899490775939",
+	xadrez_montanha = "rbxassetid://140127290540771",
+	xadrez_neon = "rbxassetid://117771658642546",
+	xadrez_nobre = "rbxassetid://70597137355933",
+	xadrez_praia = "rbxassetid://114728677761757",
+	xadrez_vulcao = "rbxassetid://113357843953747",
 }
 
 return AssetIds
