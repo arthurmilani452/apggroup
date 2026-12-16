@@ -59,7 +59,7 @@ As fachadas das lojas e as casas das bases (prioridade 4 da spec, "se der tempo"
    atravessar o que vê. Teste: Task 8, `test_street_models_fit_hitbox`.
 4. **Celular:** a soma de triângulos de todas as trocas do mapa explode. Teste: Task 8 e Task 9,
    `test_swap_triangle_budget` (≤ 350.000).
-5. **Pedestre** andando na pista, dentro de loja ou na água. Teste: Task 21, `walkplan_spec` "pista do pedestre só na
+5. **Pedestre** andando na pista, dentro de loja ou na água. Teste: Task 22, `walkplan_spec` "pista do pedestre só na
    calçada".
 
 ---
@@ -534,7 +534,34 @@ A Task 4 escala as árvores pelo `s` de cada uma.
 - [ ] **Step 5: Fotos** `avenida/art/fase3/09_casas_predios.jpg`: `zona1`, `calcada`, `neon_rua`, `nobre`, `zona4` e `aereo`.
 - [ ] **Step 6: Commit:** "avenida: Blender houses and buildings for the biomes, recolored per anchor".
 
-### Task 12: Casas das bases (`Casa1` a `Casa4`)
+### Task 12: Barcos na praia
+
+**Files:**
+- Create: `avenida/art/blender/Barcos.py`: `Lancha`, `Veleiro`, `BarcoPesca`, `Caiaque` e `BoiaPato`, todos com `Pivot` no
+  nível da água, proa para +Z local (como o `props.boat`), até 2.500 triângulos; e `Pier`, um píer de madeira de 4 × 24
+  com estacas.
+- Modify: `avenida/builder/props.py` (`boat` vira âncora pelo tipo: `sail=True` vira `Veleiro`, senão sorteia entre
+  `Lancha` e `BarcoPesca`) e `avenida/builder/world.py` (`biome_praia`):
+  - mais 6 barcos, incluindo `Caiaque` e `BoiaPato`, longe da areia;
+  - um `Pier` saindo da areia seca até a água, com 2 barcos amarrados;
+  - Hitbox: caixa do casco; o píer com a Hitbox do tabuado.
+  - Toda âncora de barco tem o atributo `Bob = true` (a Task 20 faz balançar).
+  - `Color_<Rótulo>` para variar o casco.
+- Modify: `build_all.py`, `Config.Models`
+- Test: `test_blender_models.py`, `test_builder.py`
+
+- [ ] **Step 1: Testes:**
+  - `test_boat_models_stats`;
+  - `test_boats_on_the_water`: toda âncora de barco na água da Praia, fora da areia e dos lagos, com `Bob`;
+  - o píer liga a areia seca à água;
+  - só as Hitbox colidem.
+- [ ] **Step 2:** rodar. Esperado: FALHA.
+- [ ] **Step 3: Implementar**, rodar `build_all.py Barcos`, enviar e rodar o `models_check.py`.
+- [ ] **Step 4:** rodar todos os testes e o `game_check.py`. Esperado: 0 falhas.
+- [ ] **Step 5: Fotos** `avenida/art/fase3/09b_barcos.jpg`: `praia`, `zona2` e uma câmera no píer.
+- [ ] **Step 6: Commit:** "avenida: Blender boats and a pier at the beach".
+
+### Task 13: Casas das bases (`Casa1` a `Casa4`)
 
 **Files:**
 - Create: `avenida/art/blender/CasasBase.py`: `Casa1` (Barraco), `Casa2` (Casa de Madeira), `Casa3` (Casa de Tijolo) e
@@ -569,7 +596,7 @@ A Task 4 escala as árvores pelo `s` de cada uma.
   pelo `plots.luau`; se ela não pegar os modelos, desenhar as 4 casas lado a lado com o `render.mjs` e um lugar de teste.
 - [ ] **Step 6: Commit:** "avenida: Blender houses for the bases (levels 1 to 4), structure keeps the collision".
 
-### Task 13: Fachadas das lojas
+### Task 14: Fachadas das lojas
 
 **Files:**
 - Create: `avenida/art/blender/Fachadas.py`: `FachadaPastelaria`, `FachadaQuiosque`, `FachadaPosto`, `FachadaEletronicos` e
@@ -597,7 +624,7 @@ A Task 4 escala as árvores pelo `s` de cada uma.
 - [ ] **Step 5: Fotos** `avenida/art/fase3/11_fachadas.jpg`: `loja_<Id>` e `topo_<Id>` das 5 lojas.
 - [ ] **Step 6: Commit:** "avenida: Blender shop facades".
 
-### Task 14: Interior das lojas, segunda passada (mais detalhe)
+### Task 15: Interior das lojas, segunda passada (mais detalhe)
 
 **Files:**
 - Modify: `avenida/builder/interiors.py` (mais itens, sem quebrar as regras da Task 9) e `avenida/art/blender/Interiores.py`
@@ -621,7 +648,7 @@ As versões novas sobem pelo `update` do `roblox_assets.py`: mesma ID, versão n
 - [ ] **Step 5: Fotos** `avenida/art/fase3/11b_lojas_detalhe.jpg` (as mesmas câmeras da Task 9).
 - [ ] **Step 6: Commit:** "avenida: richer shop interiors (second pass)".
 
-### Task 15: Portas das lojas que abrem e fecham
+### Task 16: Portas das lojas que abrem e fecham
 
 **Files:**
 - Create: `avenida/art/blender/Portas.py`: `PortaLojaFolha`, uma folha de vidro com moldura (`Moldura` recolorível pela
@@ -656,7 +683,7 @@ As versões novas sobem pelo `update` do `roblox_assets.py`: mesma ID, versão n
   (o `render.mjs` aceita um estado por loja).
 - [ ] **Step 6: Commit:** "avenida: shop front doors that open and close (guards push them, auto close)".
 
-### Task 16: Rua mais caprichada
+### Task 17: Rua mais caprichada
 
 **Files:**
 - Modify: `avenida/builder/world.py` (`build_avenue`, `build_street`, `build_boulevard`) e `avenida/builder/decor.py`
@@ -681,7 +708,7 @@ As versões novas sobem pelo `update` do `roblox_assets.py`: mesma ID, versão n
 - [ ] **Step 5: Fotos** `avenida/art/fase3/13_rua.jpg`: `calcada`, `zona1`, `neon_rua` e `zona5`.
 - [ ] **Step 6: Commit:** "avenida: nicer street (paved sidewalks, round curbs, crosswalks, manholes)".
 
-### Task 17: Dia e noite
+### Task 18: Dia e noite
 
 **Files:**
 - Create: `avenida/src/ReplicatedStorage/Shared/DayCycle.luau` (puro):
@@ -712,7 +739,7 @@ As versões novas sobem pelo `update` do `roblox_assets.py`: mesma ID, versão n
   a hora pela câmera `cam:` ou por uma opção nova `--clock`).
 - [ ] **Step 6: Commit:** "avenida: day and night cycle with lamps and windows lighting up".
 
-### Task 18: Sons de cada lugar
+### Task 19: Sons de cada lugar
 
 **Antes de começar:** quem coordena gera os áudios e mostra o custo em créditos ao dono antes, pelo vidIQ (efeitos sonoros,
 música) ou pelo Higgsfield. São 6 laços de 20 a 40 s:
@@ -741,14 +768,15 @@ Ficam em `avenida/art/sons/*.mp3`. Esta tarefa começa com os arquivos já lá.
 - [ ] **Step 4:** rodar todos os testes e o `game_check.py`. Esperado: 0 falhas.
 - [ ] **Step 5: Commit:** "avenida: ambient sound per zone".
 
-### Task 19: Vida no mapa
+### Task 20: Vida no mapa
 
 **Files:**
 - Create: `avenida/src/StarterPlayer/StarterPlayerScripts/WorldLife.luau` (ligado pelo `ClientMain`; metade com `LowGfx`):
   - **gaivotas:** 6 na Praia, voando em círculos e subindo e descendo; peças simples ou modelo `Gaivota` do Blender;
   - **chafariz:** jatos de água com `ParticleEmitter` e `Beam` no chafariz da praça, que tem o atributo `Fountain` no gerador;
   - **neon:** letreiros com o atributo `Blink` piscam ou correm, com tempos sorteados;
-  - **bandeirinhas e varais de luz:** com o atributo `Sway`, balançam (CFrame em seno).
+  - **bandeirinhas e varais de luz:** com o atributo `Sway`, balançam (CFrame em seno);
+  - **barcos:** âncoras com `Bob` sobem e descem ±0,15 e inclinam de leve.
 - Modify: o gerador marca `Fountain`, `Blink` (letreiros de neon da Cidade Neon e placas de loja com neon) e `Sway`
   (`string_lights`, bandeirinhas).
 - Create (opcional): `avenida/art/blender/Gaivota.py` (até 300 triângulos).
@@ -763,20 +791,20 @@ Ficam em `avenida/art/sons/*.mp3`. Esta tarefa começa com os arquivos já lá.
   emissores como pontos).
 - [ ] **Step 6: Commit:** "avenida: life on the map (gulls, fountain, blinking neon, swaying flags)".
 
-### Task 20: Portais das zonas brilhando
+### Task 21: Portais das zonas brilhando
 
 **Files:**
 - Modify: `avenida/builder/decor.py` (`zone_arch`): entre os pilares, uma cortina:
   - peça fina sem colisão, sem toque e sem consulta, `Transparency` 0,6, com uma `Texture` de faixas claras ou um `Beam`;
   - cor da zona (`ZONE_COLORS[n][1]`) e atributo `Portal`.
-- Modify: `WorldLife.luau` (Task 19): as cortinas `Portal` ondulam (deslocam a textura e pulsam a transparência).
+- Modify: `WorldLife.luau` (Task 20): as cortinas `Portal` ondulam (deslocam a textura e pulsam a transparência).
 - Test: `avenida/tests/test_builder.py`: `test_zone_portals`, cada arco com a cortina que não colide.
 
 - [ ] **Step 1:** teste. **Step 2:** FALHA. **Step 3:** implementar. **Step 4:** todos os testes PASSAM.
 - [ ] **Step 5: Fotos** `avenida/art/fase3/16_portais.jpg`: `marcos` e `zona1`.
 - [ ] **Step 6: Commit:** "avenida: glowing zone portals".
 
-### Task 21: Pedestres nas calçadas
+### Task 22: Pedestres nas calçadas
 
 **Files:**
 - Modify: `avenida/builder/world.py` (Folder `Workspace.Map.Walkways` com peças fantasmas `Lane`, atributo `Zone`: 0 para a
@@ -830,7 +858,7 @@ Ficam em `avenida/art/sons/*.mp3`. Esta tarefa começa com os arquivos já lá.
   aparece no jogo; daqui o motor não tira foto.
 - [ ] **Step 6: Commit:** "avenida: pedestrians walking the sidewalks (client-side, no collision, flee from alarms)".
 
-### Task 22: Fechamento da parte A: conferência, documentos, publicação e fotos
+### Task 23: Fechamento da parte A: conferência, documentos, publicação e fotos
 
 **Files:**
 - Modify: `avenida/tools/smoke/game_check.py`: nova linha "trocas", com toda âncora de `Workspace` com modelo enviado

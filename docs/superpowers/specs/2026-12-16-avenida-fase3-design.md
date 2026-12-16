@@ -233,6 +233,19 @@ carro, 6.000 por conjunto de loja e 20.000 no vulcão.
 
   Limite de 12.000 triângulos por casa com interior.
 
+**A.6c Barcos na praia** (pedido do dono em 16/12)
+- **Modelos do Blender**, até 2.500 triângulos cada:
+  - `Lancha`: branca com faixa colorida e para-brisa;
+  - `Veleiro`: com vela grande e listrada;
+  - `BarcoPesca`: com cabine, boia e rede;
+  - `Caiaque`: com remo;
+  - `BoiaPato`: boia de pato gigante, a cara de jogo de criança.
+- **No mar da Praia:**
+  - os 4 barquinhos de hoje viram âncoras e ganham mais 6, espalhados longe da areia;
+  - um **píer de madeira** curto saindo da areia, com 2 barcos amarrados nele.
+- **Colisão:** casco com Hitbox, então dá para subir no barco.
+- **Balanço:** os barcos balançam de leve (atributo `Bob`, animado na tela pela "Vida no mapa", ±0,15 stud, só visual).
+
 **A.7 Portas das lojas** (pedido do dono em 16/12)
 - Porta dupla de vidro com moldura colorida no vão da frente de cada loja (12 studs), modelo do Blender.
 - **Como abre:** perto dela aparece "Abrir" ou "Fechar"; apertar E (sem segurar) gira as duas folhas em ~0,4 s. Abre para
