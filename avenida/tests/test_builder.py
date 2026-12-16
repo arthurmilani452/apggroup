@@ -14,6 +14,7 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "builder"))
 
 import build  # noqa: E402
+import shops as shops_mod  # noqa: E402
 import common  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -248,6 +249,23 @@ def test_shops(tmp_path):
         assert any(i.get("class") == "PointLight" for i in _walk(kids["Alarm"]))
     assert len(_kids(shops["Eletronicos"])["Cameras"].findall("Item")) == 3
     assert len(_kids(shops["Joalheria"])["Lasers"].findall("Item")) == 4
+
+
+def test_shops_are_bigger(tmp_path):
+    """Fase 3, Task 6: lojas 1,5 vez maiores (piso 66 x 54, paredes de 14, vão da porta de 12, caixa a d = 21)."""
+    for sid, shop in _kids(_kids(_workspace(tmp_path))["Shops"]).items():
+        kids = {_name(i): i for i in shop.findall("Item")}
+        floor = kids["Floor"]
+        sx, _, sz = _size(floor)
+        assert abs(sx - 66) < 1e-6 and abs(sz - 53.9) < 1e-6, (sid, sx, sz)  # a folga de 0,1 de hoje
+        assert abs(_size(kids["BackWall"])[1] - 14) < 1e-6 and abs(_size(kids["FrontL"])[1] - 14) < 1e-6
+        xc = _pos(kids["Register"])[0]
+        left, right = _pos(kids["FrontL"])[0] + _size(kids["FrontL"])[0] / 2, _pos(kids["FrontR"])[0] - _size(kids["FrontR"])[0] / 2
+        assert abs((right - left) - 12) < 1e-6, (sid, right - left)
+        s = shops_mod.SIDE[sid]
+        assert abs(abs(_pos(kids["Register"])[2]) - (24 + 21)) < 1e-6 and (_pos(kids["Register"])[2] > 0) == (s > 0)
+        assert abs(_pos(kids["Register"])[0] - xc) < 1e-6
+        assert shops_mod.footprint(sid)[3] == 54 + 4
 
 
 def test_no_coplanar_overlaps(tmp_path):

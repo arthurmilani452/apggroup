@@ -532,11 +532,12 @@ function views() {
 	// os marcos de cada zona em fila, de meia altura, da boca da avenida
 	out.marcos = { pos: V(zx(1) - 20, 42, -95), target: V(zx(4), 18, 20), aerial: true };
 	// câmeras extras (não entram na lista padrão): a fachada de cada estabelecimento de perto
+	const K = 1.5; // as lojas são 1,5 vez maiores (shops.py, S): as câmeras se afastam na mesma proporção
 	for (const [id, r] of Object.entries(mk.shops)) {
 		const s = Math.sign(r[2]);
 		const z = mk.zones.find((q) => r[0] > q.x0 && r[0] < q.x1);
-		extra[`loja_${id}`] = { pos: V(r[0] - 26, 6, -s * 6), target: V(r[0] + 2, 8, s * 26), zone: z.n };
-		extra[`topo_${id}`] = { pos: V(r[0] + 4, 16, -s * 14), target: V(r[0] + 4, 12, s * 34), zone: z.n };
+		extra[`loja_${id}`] = { pos: V(r[0] - 26 * K, 6 * K, -s * 6 * K), target: V(r[0] + 2 * K, 8 * K, s * 26 * K), zone: z.n };
+		extra[`topo_${id}`] = { pos: V(r[0] + 4 * K, 16 * K, -s * 14 * K), target: V(r[0] + 4 * K, 12 * K, s * 34 * K), zone: z.n };
 	}
 	// as bases montadas pelo export.py (terreno N com a casa do nível N, de 1 a 4), vistas de dentro do terreno
 	for (let i = 1; i <= 4; i++) extra[`casa${i}`] = { pos: base(i, 25, 15, 7), target: base(i, -9, -2, 5) };

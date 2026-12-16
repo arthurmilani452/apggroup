@@ -594,8 +594,8 @@ Config.Terrain = {
 			{ U = -20, W = 8, SizeU = 14, SizeW = 18 },
 		},
 		PadMargin = 5,
-		-- lojas em chão de Grass: piso da loja (44 x 36 a partir de |z| = 24, lado em Config.Shops[id].Side) com folga
-		Shop = { Width = 56, From = 20, Depth = 48 },
+		-- lojas em chão de Grass: piso da loja (66 x 54 a partir de |z| = 24, lado em Config.Shops[id].Side) com folga
+		Shop = { Width = 78, From = 20, Depth = 66 },
 	},
 	-- morros baixos fora dos muros (anéis de cilindros: Layers = {raio, altura} em fração do morro)
 	Hills = {
@@ -768,9 +768,9 @@ Config.Cutscenes = {
 	Orbit = { Seconds = 2, Radius = 36, Height = 24, Turn = 150, LookUp = 3 },
 	-- estabelecimento novo: mostra o lugar, devagar para perto
 	-- A câmera mira o Register (o balcão fica no fundo, na mesma linha da porta). Offset = { x, altura, recuo }: o recuo
-	-- (sempre positivo) é aplicado para o lado da pista, qualquer que seja o lado da loja; com 44 de recuo, 3 de altura
-	-- e -8 de lado a linha câmera-caixa passa pela porta, por baixo do toldo (conferido em test_builder.py).
-	Show = { Seconds = 2, Offset = { -8, 3, 44 }, LookUp = 1, Push = 0.25, Caption = true },
+	-- (sempre positivo) é aplicado para o lado da pista, qualquer que seja o lado da loja; com 66 de recuo, 4,5 de altura
+	-- e -12 de lado a linha câmera-caixa passa pela porta, por baixo do toldo (conferido em test_builder.py).
+	Show = { Seconds = 2, Offset = { -12, 4.5, 66 }, LookUp = 1, Push = 0.25, Caption = true },
 }
 
 -- Faixa de alarme da invasão (só para o dono)
