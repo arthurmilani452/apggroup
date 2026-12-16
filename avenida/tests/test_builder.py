@@ -1100,3 +1100,103 @@ def test_shop_signs_clear_of_neighbours_and_arches(tmp_path):
             gap_x = abs(a[1] - b[1]) - a[3] - b[3]
             gap_z = abs(a[2] - b[2]) - a[4] - b[4]
             assert gap_x >= 5 or gap_z >= 5, (a[0], b[0], gap_x, gap_z)
+
+
+# ---------------------------------------------------------------- montanhas, mesas e morros do horizonte (fase 3, Task 10)
+
+MOUNTAIN_RATIOS = {1: 1.6, 2: 2.2, 3: 3.0}  # MontanhaPedra<k> / MontanhaNeve<k>: largura / altura da silhueta
+MOUNTAIN_NAMES = {f"Montanha{kind}{k}" for kind in ("Pedra", "Neve") for k in MOUNTAIN_RATIOS} | {"Mesa", "Morro"}
+
+
+def _yaw(item):
+    """Giro em Y (graus) de uma peça: o eixo X local no mundo é (cos, 0, -sen)."""
+    _, axes, _ = _box(item)
+    return math.degrees(math.atan2(-axes[0][2], axes[0][0]))
+
+
+def _outside_walls(xs, zs):
+    return max(zs) <= -EDGE_WALLS["Side"] or min(zs) >= EDGE_WALLS["Side"] or max(xs) <= EDGE_WALLS["West"] \
+        or min(xs) >= EDGE_WALLS["East"]
+
+
+def test_mountains_are_anchors(tmp_path):
+    """Toda montanha (Mountain e MountainCap, as cumeeiras), mesa (Mesa) e morro do horizonte fica dentro de uma âncora:
+    MontanhaPedra<k> ou MontanhaNeve<k> (k pela largura/altura mais perto; Neve se tem ponta), Morro (as de grama) e Mesa,
+    escala w / 100, girada para a largura do modelo (X) cruzar a cumeeira e o ombro ficar do lado do ombro em blocos. A
+    âncora e o modelo inteiro (a caixa do models.json, escalada e girada) ficam fora dos muros, sem Hitbox. Nenhuma âncora
+    dentro de outra (os morros em volta do vulcão continuam blocos dentro da âncora Vulcao)."""
+    ws = _workspace(tmp_path)
+    stats = _models_json()
+    loose = []
+
+    def visit(item, anchored):
+        anchored = anchored or (item.get("class") == "Model" and "Model3D" in _attrs(item))
+        if item.get("class") in PART_CLASSES and _name(item) in ("Mountain", "MountainCap", "Mesa") and not anchored:
+            loose.append((_name(item), _pos(item)))
+        for child in item.findall("Item"):
+            visit(child, anchored)
+
+    visit(_kids(_kids(ws)["Map"])["Skyline"], False)  # (as mesas de pedra da zona 3, dentro dos muros, são do world.py)
+    assert loose == [], loose[:10]
+    for m in _anchored(ws):
+        inner = [i for i in _walk(m) if i is not m and i.get("class") == "Model" and "Model3D" in _attrs(i)]
+        assert inner == [], (_attrs(m)["Model3D"], [_attrs(i)["Model3D"] for i in inner])
+
+    holders = [m for m in _anchored(ws) if _attrs(m)["Model3D"] in MOUNTAIN_NAMES]
+    used = {}
+    for m in holders:
+        attrs = _attrs(m)
+        name, scale = attrs["Model3D"], attrs.get("Model3DScale", 1)
+        used[name] = used.get(name, 0) + 1
+        kids = [c for c in m.findall("Item") if c.get("class") in PART_CLASSES]
+        ghost = next(p for p in kids if _name(p) == "Anchor")
+        assert "Hitbox" not in [_name(p) for p in kids], name
+        ax, ay, az = _pos(ghost)
+        yaw = _yaw(ghost)
+        if name == "Mesa":
+            base = next(p for p in kids if _name(p) == "Mesa")  # o bloco de baixo: largura w
+            assert abs(scale - _size(base)[0] / 100) < 1e-6, (name, scale, _size(base))
+            assert abs((yaw - _yaw(base) + 180) % 360 - 180) < 1e-3, (name, yaw, _yaw(base))
+            assert attrs["Color_Sand"] and attrs["Color_SandLow"] and attrs["Color_SandHigh"], attrs
+        else:
+            ridges = [p for p in kids if _name(p) == "Mountain"]
+            main, shoulder = ridges[:2], ridges[2:4]
+            w, h = 2 * _size(main[0])[2], _size(main[0])[1]
+            grass = _prop(main[0], "Material").text == "1280"
+            capped = any(_name(p) == "MountainCap" for p in kids)
+            k = min(MOUNTAIN_RATIOS, key=lambda j: abs(MOUNTAIN_RATIOS[j] - w / h))
+            want = "Morro" if grass else f"Montanha{'Neve' if capped else 'Pedra'}{k}"
+            assert name == want, (name, want, round(w, 1), round(h, 1), grass, capped)
+            assert abs(scale - w / 100) < 1e-6, (name, scale, w)
+            # a largura do modelo (X local) cruza a cumeeira (X local da cunha): 90 graus entre os dois
+            assert abs((yaw - _yaw(main[0])) % 180 - 90) < 1e-3, (name, yaw, _yaw(main[0]))
+            # o ombro (a cumeeira menor) fica no +X do modelo, como no desenho do Blender
+            sx, _, sz = _pos(shoulder[0])
+            r = math.radians(yaw)
+            assert (sx - ax) * math.cos(r) - (sz - az) * math.sin(r) > 0, (name, (ax, az), (sx, sz), yaw)
+            label = "Grass" if grass else "Rock"
+            c = _color(main[0])
+            block = ((c >> 16) & 255, (c >> 8) & 255, c & 255)
+            assert all(abs(a - b) <= 0.07 * max(block) + 1 for a, b in zip(attrs[f"Color_{label}"], block)), (attrs, block)
+            if capped:
+                assert "Color_Snow" in attrs, (name, attrs)
+        # todo Color_<Rótulo> da âncora pinta peças que o modelo tem
+        labels = {p.split("_")[0] for p in stats[name]["parts"]}
+        for key in attrs:
+            if key.startswith("Color_"):
+                assert key[6:] in labels, (name, key, sorted(labels))
+        # a caixa do modelo (escalada e girada) inteira fora dos muros
+        row = stats[name]
+        r = math.radians(yaw)
+        xs, zs = [], []
+        for u in (row["min"][0], row["max"][0]):
+            for v in (row["min"][2], row["max"][2]):
+                xs.append(ax + scale * (u * math.cos(r) + v * math.sin(r)))
+                zs.append(az + scale * (-u * math.sin(r) + v * math.cos(r)))
+        assert _outside_walls(xs, zs), (name, (round(ax), round(az)), round(min(xs)), round(max(xs)), round(min(zs)), round(max(zs)))
+        assert ay < 0, (name, ay)  # o pé fica um pouco enterrado
+        assert scale * row["longest"] < 1000, (name, scale)  # MeshPart: até 2.048 studs por eixo
+    assert used.get("Mesa") == 8, used
+    assert used.get("Morro", 0) >= 15, used
+    assert sum(v for n, v in used.items() if n.startswith("MontanhaNeve")) >= 20, used
+    assert sum(v for n, v in used.items() if n.startswith("MontanhaPedra")) >= 10, used

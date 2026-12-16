@@ -56,6 +56,115 @@ def test_map_models_stats():
         assert abs(got - width) <= SLACK * width, f"{name}: largura {got} (esperado {width})"
 
 
+# Task 10: montanhas, mesa e morro do horizonte (fora dos muros, sem Hitbox). Na escala 1 têm 100 studs de largura (X:
+# a silhueta que o jogador vê; o skyline gira a âncora para isso) e a âncora escala por w / 100. Largura / altura alvo de
+# cada um (as MontanhaNeve são as MontanhaPedra com a ponta de neve) e os rótulos que o skyline repinta por âncora
+# (Color_<Rótulo>: a cor da zona de cada montanha).
+MOUNTAIN_MODELS = {
+    "MontanhaPedra1": (1.6, ("RockLow", "Rock", "RockHigh", "Stone")),
+    "MontanhaPedra2": (2.2, ("RockLow", "Rock", "RockHigh", "Stone")),
+    "MontanhaPedra3": (3.0, ("RockLow", "Rock", "RockHigh", "Stone")),
+    "MontanhaNeve1": (1.6, ("RockLow", "Rock", "RockHigh", "Stone", "Snow")),
+    "MontanhaNeve2": (2.2, ("RockLow", "Rock", "RockHigh", "Stone", "Snow")),
+    "MontanhaNeve3": (3.0, ("RockLow", "Rock", "RockHigh", "Stone", "Snow")),
+    "Mesa": (2.0, ("SandLow", "Sand", "SandHigh")),
+    "Morro": (2.6, ("GrassLow", "Grass", "GrassHigh", "Bush")),
+}
+MOUNTAIN_TRIS = 3000
+MOUNTAIN_WIDTH = 100
+
+
+def test_mountain_models_stats():
+    stats = rows()
+    assert len(MOUNTAIN_MODELS) == 8
+    for name, (ratio, labels) in MOUNTAIN_MODELS.items():
+        row = stats.get(name)
+        assert row is not None, f"{name} não está no models.json (rode o build_all.py Montanhas)"
+        assert row.get("script") == "Montanhas.py", f"{name}: script {row.get('script')}"
+        assert row.get("pivot") is True and "Pivot" in row["parts"], f"{name}: sem a peça Pivot"
+        assert row["limit"] == MOUNTAIN_TRIS, f"{name}: limite {row['limit']} (esperado {MOUNTAIN_TRIS})"
+        assert row["triangles"] <= MOUNTAIN_TRIS, f"{name}: {row['triangles']} triângulos (limite {MOUNTAIN_TRIS})"
+        assert abs(row["min"][1]) <= 0.05 + 1e-9, f"{name}: fundo em y = {row['min'][1]} (tem de ser o chão)"
+        assert abs(row["size"][0] - MOUNTAIN_WIDTH) <= 0.05 * MOUNTAIN_WIDTH, f"{name}: largura {row['size'][0]}"
+        assert row["size"][2] <= row["size"][0], f"{name}: fundo {row['size'][2]} maior que a largura"
+        for axis in (0, 2):
+            assert abs(row["center"][axis]) <= 0.05 * row["size"][axis], f"{name}: centro {row['center']} longe da origem"
+        got = row["size"][0] / row["size"][1]
+        assert abs(got - ratio) <= 0.08 * ratio, f"{name}: largura/altura {got:.2f} (alvo {ratio})"
+        painted = [p for p in row["parts"] if p != "Pivot"]
+        assert all(len(p.split("_")) in (2, 3) for p in painted), f"{name}: peças {painted}"
+        have = {p.split("_")[0] for p in painted}
+        assert set(labels) <= have, f"{name}: faltam os rótulos {set(labels) - have} (peças {painted})"
+        if name.startswith("MontanhaPedra"):
+            assert "Snow" not in have, f"{name}: montanha de pedra com neve"
+    for k in (1, 2, 3):  # a de neve é a de pedra com a ponta branca: mesma silhueta
+        rock, snow = stats[f"MontanhaPedra{k}"], stats[f"MontanhaNeve{k}"]
+        for axis in range(3):
+            assert abs(rock["size"][axis] - snow["size"][axis]) <= 0.03 * rock["size"][axis], \
+                f"MontanhaNeve{k}: tamanho {snow['size']} (MontanhaPedra{k}: {rock['size']})"
+
+
+def test_mountain_colours_are_the_skyline_shades():
+    """O skyline repinta cada faixa com a cor da montanha vezes o fator do rótulo (skyline.MOUNTAIN_SHADES / HILL_SHADES,
+    a mesa com as cores dela por MESA_LABELS); as cores do models.json são essas contas para a cor padrão (a cordilheira
+    azulada ROCKS[0], o verde do Morro e a pal3 da mesa): o modelo sem âncora e o repintado são o mesmo desenho."""
+    sys.path.insert(0, os.path.join(AVENIDA, "builder"))
+    import skyline
+
+    stats = rows()
+
+    def colours(name):
+        return {p.split("_")[0]: tuple(int(p.split("_")[1][i:i + 2], 16) for i in (0, 2, 4)) for p in stats[name]["parts"]
+                if p != "Pivot"}
+
+    for name in MOUNTAIN_MODELS:
+        got = colours(name)
+        if name.startswith("Montanha"):
+            for label, k in skyline.MOUNTAIN_SHADES.items():
+                assert got[label] == skyline._shade(skyline.ROCKS[0], k), (name, label, got[label])
+        elif name == "Morro":
+            base = got["Grass"]
+            for label, k in skyline.HILL_SHADES.items():
+                assert got[label] == skyline._shade(base, k), (name, label, got[label])
+        else:
+            pal3 = [(205, 120, 75), (225, 140, 80), (240, 165, 95)]
+            assert [got[label] for label in skyline.MESA_LABELS] == pal3, got
+
+
+def test_mountain_strips_face_out(monkeypatch):
+    """As faixas abertas das montanhas (anéis em volta de cada massa, a borda grossa da neve e o topo da mesa) são montadas
+    com a normal para fora; o recalc_face_normals do Model.add não pode virar nenhuma (o Roblox não desenha o verso: uma
+    faixa virada vira um buraco)."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import bmesh
+    import lowpoly as lp
+    import Montanhas
+
+    flipped, seen = [], []
+    add = lp.Model.add
+
+    def spy(self, label, color, builder, matrix=None, material="", **kw):
+        if builder in (Montanhas.shape_rings, Montanhas.shape_fan):
+            bm = bmesh.new()
+            builder(bm, **kw)
+            bm.normal_update()
+            before = [f.normal.copy() for f in bm.faces]
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            bm.normal_update()
+            n = sum(1 for f, b in zip(bm.faces, before) if f.normal.dot(b) < 0)
+            seen.append(self.name)
+            if n:
+                flipped.append((self.name, label, n, len(bm.faces)))
+            bm.free()
+        return add(self, label, color, builder, matrix, material, **kw)
+
+    monkeypatch.setattr(lp.Model, "add", spy)
+    Montanhas.build()
+    assert set(seen) == set(MOUNTAIN_MODELS)
+    assert flipped == []
+
+
 # Task 7: carros, objetos de rua, arcos e placas. Cada um no frame da âncora da versão em blocos de hoje (origem no chão
 # embaixo do objeto, giro 0): a caixa (min, max) em studs das peças visíveis da versão em blocos e o limite de
 # triângulos. test_street_block_boxes_are_todays_builders confere estas caixas contra os geradores.

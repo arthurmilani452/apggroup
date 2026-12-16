@@ -3837,5 +3837,525 @@
   "longest": 62.293,
   "pivot": true,
   "script": "Interiores.py"
+ },
+ {
+  "name": "Mesa",
+  "triangles": 902,
+  "limit": 3000,
+  "parts": [
+   "Pivot",
+   "SandHigh_F0A55F",
+   "SandLow_CD784B",
+   "Sand_E18C50",
+   "Stripe_AA5C3E"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "SandHigh_F0A55F": [
+    6.446,
+    40.05,
+    -1.899
+   ],
+   "SandLow_CD784B": [
+    0.0,
+    14.075,
+    0.0
+   ],
+   "Sand_E18C50": [
+    6.716,
+    30.022,
+    -1.868
+   ],
+   "Stripe_AA5C3E": [
+    3.603,
+    27.175,
+    -0.588
+   ]
+  },
+  "min": [
+   -50.0,
+   -0.05,
+   -38.094
+  ],
+  "max": [
+   50.0,
+   50.0,
+   38.094
+  ],
+  "center": [
+   0.0,
+   24.975,
+   0.0
+  ],
+  "size": [
+   100.0,
+   50.05,
+   76.189
+  ],
+  "longest": 100.0,
+  "pivot": true,
+  "script": "Montanhas.py"
+ },
+ {
+  "name": "MontanhaNeve1",
+  "triangles": 1068,
+  "limit": 3000,
+  "parts": [
+   "Pivot",
+   "RockHigh_7A86AB",
+   "RockLow_474E63",
+   "Rock_626C8A",
+   "Snow_F0F5FF",
+   "Stone_525B74"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "RockHigh_7A86AB": [
+    4.568,
+    32.091,
+    -1.523
+   ],
+   "RockLow_474E63": [
+    0.0,
+    8.727,
+    0.0
+   ],
+   "Rock_626C8A": [
+    1.009,
+    21.721,
+    0.221
+   ],
+   "Snow_F0F5FF": [
+    5.17,
+    47.241,
+    -1.365
+   ],
+   "Stone_525B74": [
+    2.351,
+    20.196,
+    2.567
+   ]
+  },
+  "min": [
+   -50.0,
+   -0.05,
+   -31.822
+  ],
+  "max": [
+   50.0,
+   63.06,
+   31.822
+  ],
+  "center": [
+   0.0,
+   31.505,
+   0.0
+  ],
+  "size": [
+   100.0,
+   63.11,
+   63.644
+  ],
+  "longest": 100.0,
+  "pivot": true,
+  "script": "Montanhas.py"
+ },
+ {
+  "name": "MontanhaNeve2",
+  "triangles": 1116,
+  "limit": 3000,
+  "parts": [
+   "Pivot",
+   "RockHigh_7A86AB",
+   "RockLow_474E63",
+   "Rock_626C8A",
+   "Snow_F0F5FF",
+   "Stone_525B74"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "RockHigh_7A86AB": [
+    -1.105,
+    23.33,
+    -0.451
+   ],
+   "RockLow_474E63": [
+    0.0,
+    6.345,
+    0.0
+   ],
+   "Rock_626C8A": [
+    1.053,
+    15.41,
+    -0.254
+   ],
+   "Snow_F0F5FF": [
+    -1.107,
+    34.343,
+    -3.994
+   ],
+   "Stone_525B74": [
+    3.749,
+    9.892,
+    -1.221
+   ]
+  },
+  "min": [
+   -50.0,
+   -0.05,
+   -27.562
+  ],
+  "max": [
+   50.0,
+   46.015,
+   27.562
+  ],
+  "center": [
+   0.0,
+   22.982,
+   0.0
+  ],
+  "size": [
+   100.0,
+   46.065,
+   55.124
+  ],
+  "longest": 100.0,
+  "pivot": true,
+  "script": "Montanhas.py"
+ },
+ {
+  "name": "MontanhaNeve3",
+  "triangles": 1040,
+  "limit": 3000,
+  "parts": [
+   "Pivot",
+   "RockHigh_7A86AB",
+   "RockLow_474E63",
+   "Rock_626C8A",
+   "Snow_F0F5FF",
+   "Stone_525B74"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "RockHigh_7A86AB": [
+    3.341,
+    17.085,
+    -0.36
+   ],
+   "RockLow_474E63": [
+    0.0,
+    4.649,
+    0.0
+   ],
+   "Rock_626C8A": [
+    0.375,
+    11.298,
+    -0.437
+   ],
+   "Snow_F0F5FF": [
+    -3.759,
+    25.309,
+    -1.294
+   ],
+   "Stone_525B74": [
+    6.673,
+    9.401,
+    0.827
+   ]
+  },
+  "min": [
+   -50.0,
+   -0.05,
+   -24.392
+  ],
+  "max": [
+   50.0,
+   33.893,
+   24.392
+  ],
+  "center": [
+   0.0,
+   16.922,
+   0.0
+  ],
+  "size": [
+   100.0,
+   33.943,
+   48.783
+  ],
+  "longest": 100.0,
+  "pivot": true,
+  "script": "Montanhas.py"
+ },
+ {
+  "name": "MontanhaPedra1",
+  "triangles": 988,
+  "limit": 3000,
+  "parts": [
+   "Pivot",
+   "RockHigh_7A86AB",
+   "RockLow_474E63",
+   "Rock_626C8A",
+   "Stone_525B74"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "RockHigh_7A86AB": [
+    4.568,
+    43.498,
+    -1.523
+   ],
+   "RockLow_474E63": [
+    0.0,
+    8.727,
+    0.0
+   ],
+   "Rock_626C8A": [
+    1.009,
+    21.721,
+    0.221
+   ],
+   "Stone_525B74": [
+    2.351,
+    20.196,
+    2.567
+   ]
+  },
+  "min": [
+   -50.0,
+   -0.05,
+   -31.822
+  ],
+  "max": [
+   50.0,
+   62.5,
+   31.822
+  ],
+  "center": [
+   0.0,
+   31.225,
+   0.0
+  ],
+  "size": [
+   100.0,
+   62.55,
+   63.644
+  ],
+  "longest": 100.0,
+  "pivot": true,
+  "script": "Montanhas.py"
+ },
+ {
+  "name": "MontanhaPedra2",
+  "triangles": 1036,
+  "limit": 3000,
+  "parts": [
+   "Pivot",
+   "RockHigh_7A86AB",
+   "RockLow_474E63",
+   "Rock_626C8A",
+   "Stone_525B74"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "RockHigh_7A86AB": [
+    -1.105,
+    31.631,
+    -0.451
+   ],
+   "RockLow_474E63": [
+    0.0,
+    6.345,
+    0.0
+   ],
+   "Rock_626C8A": [
+    1.053,
+    15.41,
+    -0.254
+   ],
+   "Stone_525B74": [
+    3.749,
+    9.892,
+    -1.221
+   ]
+  },
+  "min": [
+   -50.0,
+   -0.05,
+   -27.562
+  ],
+  "max": [
+   50.0,
+   45.455,
+   27.562
+  ],
+  "center": [
+   0.0,
+   22.702,
+   0.0
+  ],
+  "size": [
+   100.0,
+   45.505,
+   55.124
+  ],
+  "longest": 100.0,
+  "pivot": true,
+  "script": "Montanhas.py"
+ },
+ {
+  "name": "MontanhaPedra3",
+  "triangles": 964,
+  "limit": 3000,
+  "parts": [
+   "Pivot",
+   "RockHigh_7A86AB",
+   "RockLow_474E63",
+   "Rock_626C8A",
+   "Stone_525B74"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "RockHigh_7A86AB": [
+    3.341,
+    23.185,
+    -0.36
+   ],
+   "RockLow_474E63": [
+    0.0,
+    4.649,
+    0.0
+   ],
+   "Rock_626C8A": [
+    0.375,
+    11.298,
+    -0.437
+   ],
+   "Stone_525B74": [
+    6.673,
+    9.401,
+    0.827
+   ]
+  },
+  "min": [
+   -50.0,
+   -0.05,
+   -24.392
+  ],
+  "max": [
+   50.0,
+   33.333,
+   24.392
+  ],
+  "center": [
+   0.0,
+   16.642,
+   0.0
+  ],
+  "size": [
+   100.0,
+   33.383,
+   48.783
+  ],
+  "longest": 100.0,
+  "pivot": true,
+  "script": "Montanhas.py"
+ },
+ {
+  "name": "Morro",
+  "triangles": 924,
+  "limit": 3000,
+  "parts": [
+   "Bush_589B4E",
+   "GrassHigh_65B259",
+   "GrassLow_42733A",
+   "Grass_54944A",
+   "Pivot",
+   "Stone_84827A"
+  ],
+  "part_centers": {
+   "Bush_589B4E": [
+    1.974,
+    13.824,
+    0.712
+   ],
+   "GrassHigh_65B259": [
+    -9.372,
+    30.342,
+    1.178
+   ],
+   "GrassLow_42733A": [
+    0.0,
+    6.903,
+    0.0
+   ],
+   "Grass_54944A": [
+    0.694,
+    18.176,
+    0.132
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Stone_84827A": [
+    -10.448,
+    4.08,
+    13.875
+   ]
+  },
+  "min": [
+   -50.0,
+   -0.05,
+   -32.389
+  ],
+  "max": [
+   50.0,
+   38.462,
+   32.389
+  ],
+  "center": [
+   0.0,
+   19.206,
+   0.0
+  ],
+  "size": [
+   100.0,
+   38.512,
+   64.777
+  ],
+  "longest": 100.0,
+  "pivot": true,
+  "script": "Montanhas.py"
  }
 ]

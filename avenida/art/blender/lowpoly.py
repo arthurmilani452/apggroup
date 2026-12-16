@@ -34,6 +34,7 @@ STREET_TRIS = 1500  # objetos de rua e placas
 CAR_TRIS = 2500
 INTERIOR_TRIS = 6000  # interior de uma loja
 VOLCANO_TRIS = 20000
+MOUNTAIN_TRIS = 3000  # montanhas, mesas e morros do horizonte
 
 PIVOT = "Pivot"  # peça de nome exato na origem dos modelos do mapa (o chão, no centro): o Swaps do jogo põe ali a âncora
 

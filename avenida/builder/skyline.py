@@ -4,6 +4,11 @@ para o fundo não ficar vazio: chão que continua até longe, linhas de árvores
 o mar da praia com ilhas, prédios distantes, cordilheira com neve e o vulcão no fim da avenida.
 
 Peças grandes, sem colisão, sem toque, fora das consultas e sem sombra (decor.D com shadow=False).
+
+Fase 3 (Task 10): cada montanha, morro de grama e mesa vira uma âncora dos modelos do Blender (art/blender/Montanhas.py):
+MontanhaPedra<k> ou MontanhaNeve<k> (k pela largura/altura mais perto; Neve quando tem ponta), Morro (as de grama) e Mesa,
+escala w / 100 e as faixas repintadas pela cor de cada uma. Os blocos continuam embaixo (sem modelo, nada muda). Os morros
+em volta do vulcão ficam em blocos dentro da âncora Vulcao (mountain_blocks: âncora não entra em âncora).
 """
 import math
 
@@ -63,9 +68,10 @@ def ridge(m, cx, y0, cz, length, width, h, color, mat, ry0, name="Mountain"):
         D(m, name, x, y0 + h / 2, z, length, h, width / 2, color, mat, ry=ry0 if s < 0 else ry0 + 180, cls="WedgePart", shadow=False)
 
 
-def mountain(m, cx, cz, w, h, rock, cap=None, face=90.0, mat="Rock"):
-    """Montanha baixo-poli: uma cumeeira grande e um ombro menor ao lado (silhueta em triângulos, de frente para
-    `face`, o rumo de onde os jogadores olham) e, com cap, uma ponta da mesma inclinação na cor dada (neve)."""
+def mountain_blocks(m, cx, cz, w, h, rock, cap=None, face=90.0, mat="Rock"):
+    """Montanha baixo-poli em blocos: uma cumeeira grande e um ombro menor ao lado (silhueta em triângulos, de frente para
+    `face`, o rumo de onde os jogadores olham) e, com cap, uma ponta da mesma inclinação na cor dada (neve).
+    Devolve (y0, ry0, lado): o fundo, o giro da cumeeira e de que lado (+1/-1 no Z local dela) fica o ombro."""
     _COUNT[0] += 1
     y0 = TOP - 1.0 - (_COUNT[0] * 0.01733) % 2.0  # cada montanha com o fundo numa altura só dela (sem faces coincidentes)
     ry0 = face + RNG.uniform(-14, 14)
@@ -82,17 +88,59 @@ def mountain(m, cx, cz, w, h, rock, cap=None, face=90.0, mat="Rock"):
         # a ponta fica 0,05 fora do plano do meio da cumeeira grande (sem faces coincidentes por dentro)
         ridge(m, cx + math.sin(r) * 0.05, y0 + h * (1 - k) + 0.45, cz + math.cos(r) * 0.05, length * 0.92, w * k, h * k, cap,
               "Snow" if cap[0] > 200 else mat, ry0, name="MountainCap")
+    return y0, ry0, 1 if side > 0 else -1
+
+
+# modelos do Blender das montanhas (art/blender/Montanhas.py): largura / altura de cada silhueta e o fator de cor de cada
+# faixa (os mesmos números do SHADES de lá): a âncora repinta <Rótulo>_... com a cor da montanha vezes o fator
+MOUNTAIN_RATIOS = {1: 1.6, 2: 2.2, 3: 3.0}
+MOUNTAIN_SHADES = {"RockLow": 0.72, "Rock": 1.0, "RockHigh": 1.24, "Stone": 0.84}
+HILL_SHADES = {"GrassLow": 0.78, "Grass": 1.0, "GrassHigh": 1.2, "Bush": 1.05}
+MESA_LABELS = ("SandLow", "Sand", "SandHigh")  # as faixas de baixo para cima (as cores do mesa())
+
+
+def _shade(color, k):
+    return tuple(max(0, min(255, int(round(c * k)))) for c in color)
+
+
+def mountain_model(w, h, cap=None, mat="Rock"):
+    """Qual modelo troca a montanha: Morro (de grama) ou Montanha<Neve|Pedra><k>, k pela largura/altura mais perto."""
+    if mat == "Grass":
+        return "Morro"
+    k = min(MOUNTAIN_RATIOS, key=lambda j: abs(MOUNTAIN_RATIOS[j] - w / h))
+    return f"Montanha{'Neve' if cap else 'Pedra'}{k}"
+
+
+def mountain(m, cx, cz, w, h, rock, cap=None, face=90.0, mat="Rock"):
+    """Montanha do horizonte: âncora do modelo do Blender (mountain_model) com a versão em blocos (mountain_blocks) embaixo.
+    O modelo tem 100 de largura no X dele: a escala é w / 100 e o giro põe o X cruzando a cumeeira, com o ombro do modelo
+    (no +X) do lado do ombro em blocos. As faixas pegam a cor `rock` (e a ponta, a cor `cap`)."""
+    holder = Inst("Model", "Mountain")
+    m.add(holder)
+    y0, ry0, side = mountain_blocks(holder, cx, cz, w, h, rock, cap, face, mat)
+    name = mountain_model(w, h, cap, mat)
+    shades = HILL_SHADES if name == "Morro" else MOUNTAIN_SHADES
+    colors = {label: _shade(rock, k) for label, k in shades.items()}
+    if cap and name != "Morro":
+        colors["Snow"] = cap
+    anchor(holder, name, cx, y0, cz, ry=ry0 - 90 if side > 0 else ry0 + 90, scale=w / 100, colors=colors)
+    return holder
 
 
 def mesa(m, cx, cz, w, h, colors):
-    """Mesa do deserto: blocos de arenito em faixas, topo reto."""
-    y = TOP - RNG.uniform(0.6, 2.0)
+    """Mesa do deserto: âncora do modelo Mesa (escala w / 100, faixas nas cores `colors`, de baixo para cima) com a versão
+    em blocos embaixo: blocos de arenito em faixas, topo reto."""
+    holder = Inst("Model", "Mesa")
+    m.add(holder)
+    y = y0 = TOP - RNG.uniform(0.6, 2.0)
     ry = RNG.uniform(0, 90)
     d = w * RNG.uniform(0.6, 0.9)
     for i, (k, c) in enumerate(zip((1.0, 0.9, 0.82), colors)):
         sh = h / 3 * (1.1 if i < 2 else 1.0)
-        _sk(m, "Mesa", cx, y + sh / 2, cz, w * k, sh, d * k, c, "Sandstone", ry=ry + i * 4)
+        _sk(holder, "Mesa", cx, y + sh / 2, cz, w * k, sh, d * k, c, "Sandstone", ry=ry + i * 4)
         y += h / 3
+    anchor(holder, "Mesa", cx, y0, cz, ry=ry, scale=w / 100, colors=dict(zip(MESA_LABELS, colors)))
+    return holder
 
 
 def far_tree(m, x, z, s, leaf):
@@ -163,7 +211,7 @@ def volcano(parent, cx, cz, base, h):
     for k in range(6):
         a = k * 2 * math.pi / 6 + RNG.uniform(-0.3, 0.3)
         r = base * RNG.uniform(0.42, 0.5)
-        mountain(m, cx + r * math.cos(a), cz + r * math.sin(a), RNG.uniform(140, 200), RNG.uniform(60, 120), (74, 52, 48), face=0, mat="Slate")
+        mountain_blocks(m, cx + r * math.cos(a), cz + r * math.sin(a), RNG.uniform(140, 200), RNG.uniform(60, 120), (74, 52, 48), face=0, mat="Slate")
     top = TOP - 1 + h
     C(m, "VolcanoRim", cx, top + 4, cz, 8, base * (1 - steps * 0.055) * 0.95, rock, "Slate", shadow=False)
     C(m, "Lava", cx, top + 8.2, cz, 0.6, base * (1 - steps * 0.055) * 0.7, lava, "Neon", exact=True, shadow=False)
