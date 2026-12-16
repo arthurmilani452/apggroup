@@ -234,6 +234,14 @@ Todos os números ficam em `ReplicatedStorage > Shared > Config`: renda, preços
 - **Places > Server Size:** 7 jogadores.
 - **Questionário de maturidade:** violência *Leve* (sem sangue).
 - **Publicar:** no Studio, File > Publish to Roblox. Se preferir, peça à Claude para publicar pelo Open Cloud quando a experiência já existir.
+- **Se publicar der "Save failed. Server is busy"** (aconteceu em 16/12, no Studio e na Open Cloud: publicar um arquivo por cima de um jogo de grupo com edição em equipe), use o **pacote do jogo**:
+  1. `python3 avenida/tools/pacote/pacote.py` (ou peça à Claude) monta o pacote a partir do lugar gerado e manda uma versão nova do modelo do grupo (ID em `avenida/tools/pacote/pacote.json`, hoje `85717722121636`).
+  2. No Studio, abra o **jogo** Avenida do Assalto do grupo (não o arquivo), abra **View > Command Bar**, cole a linha abaixo e aperte Enter. O Output mostra `PRONTO: ...`.
+     ```
+     local p = game:GetObjects("rbxassetid://85717722121636")[1] p.Parent = game:GetService("ServerStorage") print(require(p.Instalar)(p))
+     ```
+     O `Instalar` troca Lighting, ReplicatedStorage, ServerScriptService, StarterPlayerScripts e Workspace pelos do pacote (o terreno é limpo: o jogo cria o dele ao rodar) e acerta as propriedades dos serviços. Fora do lugar da Avenida ele não faz nada. Se o fim da linha disser "não deu para mudar", acerte essas propriedades à mão.
+  3. **File > Publish to Roblox.**
 
 ## Para quem programa
 - `avenida/src`: scripts (Luau), um arquivo por script. `avenida/builder/build.py`: gera o `.rbxlx` (mapa, luzes, scripts). Rode `python3 avenida/builder/build.py` depois de mudar qualquer coisa em `src` ou no gerador.
