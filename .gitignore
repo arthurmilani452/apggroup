@@ -1,2 +1,4 @@
 __pycache__/
 *.rbxlx.lock
+avenida/tools/preview/node_modules/
+avenida/tools/preview/out/

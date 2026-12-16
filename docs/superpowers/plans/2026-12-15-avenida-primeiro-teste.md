@@ -554,3 +554,50 @@ p.Wallet = 10; for _ = 1, 5 do PR.Apply(p, "Speed") end; t.eq(p.Speed, 0); t.che
 - Blender: `pip install bpy` (5.x). Um script por arma 1 a 7 (até 1.500 triângulos), depois malote, decodificadores, pistões, cofre e caixa registradora (até 3.000). Fachadas e casas só se sobrar tempo (até 8.000). Exporta FBX, renderiza a prévia em PNG para conferir e envia como `Model`. O `WeaponBuilder` e o `Plots` carregam por ID com `InsertService:LoadAsset` quando `Config.Models[id]` tiver número, e por `Models3D` quando não tiver.
 
 - [ ] **Step 1: Teste que falha** (`python3 -m pytest avenida/tests/test_roblox_assets.py -q`) · [ ] **Step 2: Implementar** · [ ] **Step 3: Ver passar** · [ ] **Step 4:** enviar um ícone e conferir o ID · [ ] **Step 5:** enviar todos e gerar `AssetIds.luau` · [ ] **Step 6:** modelos das armas no Blender · [ ] **Step 7: Commit e push** (`avenida: upload art to Roblox and weapon models`)
+
+---
+
+### Task 20: Mapa mais bonito (seção própria de polimento visual)
+
+**Pedido do dono (16/12):** uma seção só para deixar o mapa mais bonito. Roda logo depois da Task 11, antes da Task 12, porque mexe só no gerador.
+
+**Referências:** `avenida/art/concept/rascunho_0.jpg` (mapa inteiro: praça, avenida e biomas) e `rascunho_1.jpg` (base com casa, cerca e pistões), além do GDD 13.1 e 13.9. O alvo é o visual dessas artes: low poly de desenho animado, cores saturadas, cantos chanfrados, nada de chão chapado.
+
+**Files:**
+- Create: `avenida/tools/preview/export.py` (lê o `.rbxlx` gerado e escreve um JSON com as peças visíveis: forma, posição, rotação, tamanho, cor, material, transparência, luzes), `avenida/tools/preview/index.html` + `render.mjs` (three.js; câmeras fixas; tira screenshots com o Playwright que já está instalado), `avenida/tools/preview/package.json` (só `three`), `avenida/tools/preview/README.md`
+- Create: `avenida/builder/decor.py` (props reaproveitáveis: poste, banco, árvore, palmeira, cacto, arbusto, canteiro, faixa de pedestre, placa de zona, fachada com toldo), `avenida/builder/skyline.py` (fundo além das paredes da borda)
+- Modify: `avenida/builder/world.py`, `avenida/builder/shops.py`, `avenida/builder/build.py`, `avenida/tests/test_builder.py`
+- Ignore: `avenida/tools/preview/node_modules/`, `avenida/tools/preview/out/`
+
+**Interfaces:**
+- Consumes: tudo que as Tasks 6 e 7 fixaram (nomes, atributos e posições de `Plots`, `Zones`, `Shops`, `Map`, âncoras). Nada disso muda de nome nem de lugar; os testes de sincronia com o `Config` continuam passando.
+- Produces: `python3 avenida/tools/preview/export.py <place> <out.json>` e `node avenida/tools/preview/render.mjs <out.json> <pasta>`, que gravam `spawn.png`, `praca.png`, `bases.png`, `base_perto.png`, `zona1.png` … `zona5.png`, `obras.png`, `aereo.png` (1280 × 720). Uma câmera por arquivo, na altura do jogador (5 studs), menos `aereo`. A luz da cena imita o `Config.Lighting` (sol, ambiente, névoa); cada `zonaN` usa a luz daquela zona.
+
+**O que muda no mapa (a critério do construtor, dentro das medidas do GDD 4 e 17):**
+1. **Chão sem chapa:** manchas de grama em 2 ou 3 tons, canteiros de flor, caminhos de pedra entre a praça e as bases, calçada com meio-fio dos dois lados da avenida, faixas de pedestre na porta de cada estabelecimento, bueiros e faixas pintadas.
+2. **Praça:** piso em anéis, chafariz com água (peça azul translúcida, Glass) e borda de pedra, bancos, canteiros com árvores, postes, arco grande com o nome do jogo legível de quem nasce, e o Ferro-Velho com toldo e pilhas de sucata.
+3. **Bases:** cerca viva e árvores atrás da meia-lua. Na frente de cada terreno, fora dos 60 × 70, caixa de correio e canteiro.
+4. **Avenida:** um poste a cada 40 studs, com luz quente (`PointLight`); na Cidade Neon o poste é de neon. Na entrada de cada zona, um arco "N · NOME" sobre a pista, que também serve de apoio para a placa da zona.
+5. **Biomas, com 2 ou 3 marcos visíveis da pista em cada um:**
+   - Bairro: casinhas com chaminé.
+   - Praia: faixa de água com ondas, palmeiras, guarda-sóis e torre de salva-vidas.
+   - Deserto: mesas de pedra, arco de rocha, cactos e caixa-d'água.
+   - Cidade Neon: prédios altos com faixas de janela em Neon, letreiros e outdoor.
+   - Bairro Nobre: mansões com colunas, cercas vivas, chafariz e portão dourado.
+6. **Fachadas dos 5 estabelecimentos:** cada uma diferente, com toldo, vitrine, letreiro (SurfaceGui com `TextKey`) e o caixa visível da porta.
+7. **Horizonte:** fora das paredes da borda, montanhas low poly, prédios distantes e linhas de árvores, para o fundo não ficar vazio. Peças grandes, sem colisão e sem sombra.
+8. **Zonas 6 a 8:** gruas e andaimes que aparecem de longe.
+
+**Regras:**
+- Decoração com `CanCollide`, `CanQuery` e `CanTouch` desligados, exceto o que precisa bloquear: postes, prédios e árvores grossas colidem. Prop pequeno sem sombra (`CastShadow = false`).
+- Até **6.000 peças** no total. O teste confere o número.
+- Neon só onde brilha; variação de ±6% e semente fixa, como hoje.
+- Sem z-fighting: o `check_overlaps` continua limpo e conferindo no mínimo o número de peças atual (o teste sobe o piso para o novo total, menos 5%).
+- Sem modelo da Toolbox, sem marca de verdade.
+- Nada pode bloquear um caminho de jogo: da praça a cada base, e pela pista até a barreira. Teste: nenhuma peça que colide fica dentro da faixa da pista (|z| < 18, x de 45 até a barreira), nem nos caminhos das bases.
+
+- [ ] **Step 1: Ferramenta de prévia.** Montar o export e o render, gerar as 11 imagens do mapa atual em `avenida/tools/preview/out/antes/` e conferir que abrem e mostram o mapa. Run: `python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx /tmp/m.json && node avenida/tools/preview/render.mjs /tmp/m.json avenida/tools/preview/out/antes`
+- [ ] **Step 2: Testes que falham.** Limite de 6.000 peças, pista e caminhos sem peças que colidem, arco de entrada nas zonas 1 a 5, poste a cada 40 studs na avenida, horizonte além das paredes. Run: `python3 -m pytest avenida/tests -q` (FAIL)
+- [ ] **Step 3: Implementar** os itens 1 a 8 em `decor.py`, `skyline.py`, `world.py` e `shops.py`.
+- [ ] **Step 4: Ver passar e gerar** (`python3 -m pytest avenida/tests -q && python3 avenida/builder/build.py`); gerar as imagens em `out/depois/` e comparar lado a lado com `out/antes/` e com os rascunhos. Corrigir o que estiver feio (cor brigando, vazio, peça flutuando) e gerar de novo.
+- [ ] **Step 5: Commit** (`avenida: map beauty pass and preview tool`), com uma folha de contato `avenida/art/preview_depois.jpg` (11 imagens reduzidas) no commit, para o dono ver.
