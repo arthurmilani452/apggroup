@@ -59,7 +59,7 @@ As fachadas das lojas e as casas das bases (prioridade 4 da spec, "se der tempo"
    atravessar o que vê. Teste: Task 8, `test_street_models_fit_hitbox`.
 4. **Celular:** a soma de triângulos de todas as trocas do mapa explode. Teste: Task 8 e Task 9,
    `test_swap_triangle_budget` (≤ 350.000).
-5. **Pedestre** andando na pista, dentro de loja ou na água. Teste: Task 26, `walkplan_spec` "pista do pedestre só na
+5. **Pedestre** andando na pista, dentro de loja ou na água. Teste: Task 34, `walkplan_spec` "pista do pedestre só na
    calçada".
 
 ---
@@ -931,7 +931,111 @@ Ficam em `avenida/art/sons/*.mp3`. Esta tarefa começa com os arquivos já lá.
 - [ ] **Step 5: Fotos** `avenida/art/fase3/16_portais.jpg`: `marcos` e `zona1`.
 - [ ] **Step 6: Commit:** "avenida: glowing zone portals".
 
-### Task 26: Pedestres nas calçadas
+### Task 26: Ferro-Velho e praça em 3D (spec A.9 item 1)
+
+Cada tarefa segue o padrão das anteriores: modelos do Blender com `Pivot` no frame dos blocos de hoje, tabela única para o desenho, o gerador e os testes, envio pelo `roblox_assets.py` e `models_check.py`, só a Hitbox colide, fotos em `avenida/art/fase3/` e commit. O que se mexe é só visual, na tela de cada jogador, pelo `WorldLife` (Task 24), com metade das coisas com `LowGfx`.
+
+- **Modelos:**
+  - `FerroVelho`: balcão de sucata, ímã gigante num guindaste, pilha de carros amassados, placa;
+  - `Chafariz`: 3 níveis, água em `Glass` com `Alpha_`;
+  - `EstatuaMascote`: ladrãozinho de desenho com malote, dourado, personagem original;
+  - `CanteiroPraca`.
+- **Gerador:** `avenida/builder/world.py` (`build_plaza`, `build_junkshop`). O balcão de compra (as peças e o prompt que o
+  `JunkShop`/`Shops` usam hoje) não muda de nome nem de lugar.
+  - Atributo `Fountain` no chafariz: a Task 24 põe os jatos.
+- **Testes:** os nomes de gameplay do Ferro-Velho continuam (pytest); o `game_check` passa (compra no balcão).
+- **Fotos:** `20_praca_ferrovelho.jpg` (`praca`, `spawn` e uma câmera no balcão).
+
+### Task 27: Bases em 3D por completo (spec A.9 item 2)
+
+Cada tarefa segue o padrão das anteriores: modelos do Blender com `Pivot` no frame dos blocos de hoje, tabela única para o desenho, o gerador e os testes, envio pelo `roblox_assets.py` e `models_check.py`, só a Hitbox colide, fotos em `avenida/art/fase3/` e commit. O que se mexe é só visual, na tela de cada jogador, pelo `WorldLife` (Task 24), com metade das coisas com `LowGfx`.
+
+- **Modelos:**
+  - `Cerca1` a `Cerca3`: madeira, alambrado e muro, pelo nome que o `PlotBuilder` já troca (`swapModel("Cerca" .. level)`),
+    só o enfeite; a colisão e o portão de gameplay continuam como estão;
+  - `Farm`: a máquina de dinheiro, com as peças `Rolo` e `Nota` que se mexem (mecanismo da Task 13), mais o atributo
+    `Print` (a Task 24 anima as notas saindo);
+  - `PlacaDono`: moldura de neon do nome do dono, texto do jogo por cima.
+- **Código:** `avenida/src/ServerScriptService/Game/PlotBuilder.luau`, como na Task 16: a estrutura em blocos fica
+  invisível e continua colidindo; o modelo entra sem colisão.
+- **Testes:** `plotbuilder_spec` com modelos falsos; o `game_check` (portão, invasão, farm, placa) passa.
+- **Fotos:** `21_bases_completas.jpg` (`bases`, `base_perto`, `portao`, `farm`).
+
+### Task 28: Tirolesa e escadas (spec A.9 item 4)
+
+- **Modelos:** `TorreTirolesa` (alto e baixo), `Escada` (de mão, de madeira).
+- **Tirolesa:**
+  - **Lugar:** uma, do alto de um morro do lado oeste até a areia seca da Praia.
+  - **Sistema:** `avenida/src/ServerScriptService/Game/Zipline.luau`, com `Zipline.Ride(player, line)`:
+    - prompt "Descer" no topo;
+    - o servidor prende o personagem num `AlignPosition` ao longo do cabo, em `Config.Zipline.Time` segundos, e solta na
+      areia;
+    - recusa quem carrega malote ou está nocauteado, com aviso.
+  - **Números:** `Config.Zipline = { Time = 6, Cooldown = 2 }`.
+- **Escadas:** `TrussPart` invisível para subir, com o modelo por cima, em 4 telhados (2 casas do Bairro e 2 prédios da
+  Cidade Neon). Nenhuma escada nem tirolesa a menos de 40 studs de base ou loja (pytest).
+- **Testes:** Lune (tempo e posição ao longo do cabo); `game_check` (`Ride` num personagem falso chega na areia; recusa com
+  malote).
+- **Fotos:** `22_tirolesa.jpg`.
+
+### Task 29: Céu de desenho (spec A.9 item 5)
+
+- **Imagens:** `avenida/art/ceu/make.py` desenha as 6 faces do céu em 1024 × 1024 (`ceu_ft`, `bk`, `lf`, `rt`, `up`, `dn`):
+  - degradê azul de desenho;
+  - nuvens fofas brancas com sombra lilás;
+  - sem sol desenhado (o sol do Roblox continua).
+- **Envio:** ao grupo; IDs no `AssetIds`.
+- **Gerador:** objeto `Sky` no `Lighting` com as 6 imagens (sem ID, sem `Sky`: céu padrão).
+- O tom do pôr do sol vem do `DayCycle` (Task 22) pela `ColorCorrection`.
+- **Testes:** pytest (as 6 imagens, o `Sky` com os 6 IDs).
+- **Fotos:** `23_ceu.jpg` (`aereo`, `zona1`, `praia`; a prévia usa as mesmas 6 imagens como fundo).
+
+### Task 30: Clima de cada zona (spec A.9 item 6)
+
+- **Código:** `avenida/src/StarterPlayer/StarterPlayerScripts/Weather.luau` liga os efeitos pela zona do `ZoneLight.Current()`.
+  Os emissores ficam numa peça que segue a câmera:
+  - folhas (Bairro e Bairro Nobre);
+  - poeira (Deserto);
+  - neve (Montanha);
+  - cinzas (perto do Vulcão);
+  - nada na Praia, na Cidade Neon e na praça.
+- **Números:** `Config.Weather` (taxa, cor, tamanho por zona; metade com `LowGfx`).
+- **Testes:** Lune: o mapa zona → efeito.
+- **Fotos:** `24_clima.jpg` (a prévia desenha as partículas como pontos).
+
+### Task 31: Mar mais vivo (spec A.9 item 7)
+
+- **Modelos:** `Peixe`, `Golfinho`.
+- **Espuma:** faixa fina sem colisão na linha da água da Praia, com `Texture` de espuma (imagem desenhada por script) e
+  atributo `Foam` (vai e volta).
+- **`WorldLife`:**
+  - peixes saltando em arco em pontos sorteados do mar a cada 5 a 10 s;
+  - o golfinho salta a cada 30 a 60 s, longe da areia.
+- **Testes:** pytest (espuma sem colisão, na linha da água); Lune (o arco do salto).
+- **Fotos:** `25_mar.jpg`.
+
+### Task 32: Rua com mais detalhe (spec A.9 item 8)
+
+- **Modelos:** `Semaforo` (peças `Vermelho`, `Amarelo` e `Verde` com `_Neon`), `PlacaRua` (moldura e haste; nome do jogo
+  por cima), `TufoGrama`.
+- **Gerador:**
+  - semáforos nas faixas de pedestre, com atributo `Traffic`: a Task 24 troca as cores a cada 6 s, com 2 s de amarelo;
+  - placas de rua nas esquinas, com nomes engraçados no `Locale` (PT e EN; por exemplo "Rua do Pastel" e
+    "Av. do Malote");
+  - tufos de grama nos gramados, longe dos caminhos, sem colisão.
+- **Orçamento:** os tufos entram no orçamento de triângulos (R-A14).
+- **Testes:** pytest.
+- **Fotos:** `26_rua_detalhe.jpg`.
+
+### Task 33: Zonas em obras caprichadas (spec A.9 item 9)
+
+- **Modelos:** `Guindaste`, `Tapume` (moldura; a arte é uma imagem desenhada por script com o nome e um desenho simples de
+  cada zona que vem), `Operario` (corpo de bloco arredondado com capacete e colete, parado).
+- **Gerador:** `world.construction`, `crane` e `soon_sign` viram âncoras; as artes entram no `AssetIds`.
+- **Testes:** pytest.
+- **Fotos:** `27_obras.jpg` (`obras` e `aereo`).
+
+### Task 34: Pedestres nas calçadas
 
 **Files:**
 - Modify: `avenida/builder/world.py` (Folder `Workspace.Map.Walkways` com peças fantasmas `Lane`, atributo `Zone`: 0 para a
@@ -980,12 +1084,25 @@ Ficam em `avenida/art/sons/*.mp3`. Esta tarefa começa com os arquivos já lá.
   `test_walkways`: pelo menos 2 pistas por zona de 1 a 5 e 2 na praça, todas fantasmas.
 - [ ] **Step 4:** rodar todos os testes. Esperado: PASSA. O `game_check.py` confere `ReplicatedStorage/PedestrianBodies` com
   8 bonecos sem colisão depois da espera dos seguranças: 0 falhas.
-- [ ] **Step 5: Foto** `avenida/art/fase3/17_pedestres.jpg`: o `render.mjs` desenha um marcador (cápsula colorida com
+- [ ] **Step 5: Foto** `avenida/art/fase3/29_pedestres.jpg`: o `render.mjs` desenha um marcador (cápsula colorida com
   a cor da roupa) em cada ponto inicial do `WalkPlan.Spawn` nas vistas `calcada` e `zona1`. O boneco R15 de verdade só
   aparece no jogo; daqui o motor não tira foto.
 - [ ] **Step 6: Commit:** "avenida: pedestrians walking the sidewalks (client-side, no collision, flee from alarms)".
 
-### Task 27: Fechamento da parte A: conferência, documentos, publicação e fotos
+### Task 35: Bichinhos (spec A.9 item 3)
+
+Cada tarefa segue o padrão das anteriores: modelos do Blender com `Pivot` no frame dos blocos de hoje, tabela única para o desenho, o gerador e os testes, envio pelo `roblox_assets.py` e `models_check.py`, só a Hitbox colide, fotos em `avenida/art/fase3/` e commit. O que se mexe é só visual, na tela de cada jogador, pelo `WorldLife` (Task 24), com metade das coisas com `LowGfx`.
+
+- **Modelos:** `Pombo`, `Caranguejo`, `Cachorro` e `Gato`, até 600 triângulos.
+- **Código:** `avenida/src/StarterPlayer/StarterPlayerScripts/Critters.luau`, ligado pelo `ClientMain`:
+  - **pombos:** bandos na praça que bicam o chão e voam para longe quando um jogador chega a 8 studs, voltando depois;
+  - **caranguejos:** andam de lado na areia da Praia;
+  - **cachorros e gatos:** 1 em cada 4 pedestres da Task 34 anda com um, ao lado;
+  - os números ficam em `Config.Critters`.
+- **Testes:** Lune: a regra do pombo voar e voltar, e o caranguejo dentro da areia.
+- **Fotos:** `28_bichinhos.jpg`.
+
+### Task 36: Fechamento da parte A: conferência, documentos, publicação e fotos
 
 **Files:**
 - Modify: `avenida/tools/smoke/game_check.py`: nova linha "trocas", com toda âncora de `Workspace` com modelo enviado
@@ -999,7 +1116,7 @@ Ficam em `avenida/art/sons/*.mp3`. Esta tarefa começa com os arquivos já lá.
   - os testes da seção Global Constraints;
   - `python3 avenida/tools/smoke/game_check.py`, `guards_check.py`, `terrain_check.py`, `models_check.py` e
     `swaps_check.py`: 0 falhas.
-- [ ] **Step 2: Folha final** `avenida/art/fase3/18_parte_a.jpg`, com as 17 vistas do `render.mjs` mais as câmeras das lojas.
+- [ ] **Step 2: Folha final** `avenida/art/fase3/30_parte_a.jpg`, com as 17 vistas do `render.mjs` mais as câmeras das lojas.
 - [ ] **Step 3: Publicar:**
   - Open Cloud: converter o `.rbxlx` em `.rbxl` pelo Lune (`roblox.serializePlace`) e mandar um POST em
     `universes/v1/10788648688/places/106982818972766/versions?versionType=Published`;

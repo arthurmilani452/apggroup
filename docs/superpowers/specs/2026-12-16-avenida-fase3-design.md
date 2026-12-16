@@ -342,6 +342,48 @@ e `Steam`.
 5. **Portais das zonas:** cada arco de entrada ganha uma cortina de luz da cor da zona, que ondula. Não colide e dá para
    atravessar.
 
+**A.9 Mais melhorias do mapa** (propostas e aprovadas pelo dono em 16/12: "faz tudo isso aí")
+1. **Ferro-Velho e praça em 3D:**
+   - o Ferro-Velho com balcão de sucata, ímã gigante num guindaste e pilha de carros amassados;
+   - o chafariz em 3D, com água;
+   - uma estátua dourada do mascote do jogo (personagem original: um ladrãozinho de desenho com malote);
+   - canteiros.
+
+   O balcão de compra continua funcionando igual.
+2. **Bases em 3D por completo:**
+   - cercas e portão do Blender (`Cerca1` a `Cerca3`, pelos nomes que o `PlotBuilder` já troca);
+   - a máquina de dinheiro (`Farm`) imprimindo notas, com peças que se mexem;
+   - o nome do dono num letreiro 3D de neon.
+3. **Bichinhos** (só na tela de cada jogador, sem colisão):
+   - pombos na praça, que voam quando alguém chega perto;
+   - caranguejos andando de lado na praia;
+   - cachorros e gatos acompanhando alguns pedestres.
+4. **Tirolesa e escadas:**
+   - uma tirolesa do morro até a praia: "Descer" no topo, o boneco desliza preso ao cabo e cai na areia. Quem carrega
+     malote não usa, para não virar fuga;
+   - escadas para subir em alguns telhados do Bairro e da Cidade Neon, a 40 studs ou mais de bases e lojas.
+5. **Céu de desenho:**
+   - céu personalizado (Sky com 6 imagens) com nuvens fofas, desenhado por script, sem custo; o Higgsfield fica de
+     reserva;
+   - o tom do pôr do sol vem do dia e noite.
+6. **Clima de cada zona** (partículas em volta da câmera, metade com gráficos baixos):
+   - folhas caindo no Bairro;
+   - poeira girando no Deserto;
+   - neve fininha na Montanha;
+   - cinzas perto do Vulcão.
+7. **Mar mais vivo:**
+   - espuma na beira da areia, que vai e volta;
+   - peixinhos pulando;
+   - um golfinho que salta de vez em quando.
+8. **Rua com mais detalhe:**
+   - semáforos 3D que trocam de cor;
+   - placas de rua com nomes engraçados (PT e EN);
+   - tufos de grama alta nos gramados, sem colisão.
+9. **Zonas em obras caprichadas:**
+   - guindaste 3D;
+   - tapumes com o desenho do que vem (Centro Financeiro, Montanha Nevada, Vulcão);
+   - operários parados com capacete.
+
 ### Parte B: interface dos jogos famosos
 
 **B.1 Figma primeiro**
