@@ -678,6 +678,7 @@ Config.Combat = {
 	-- golpe e tiro atravessam peça com Transparency a partir disto (zonas, gatilhos e as caixas invisíveis da
 	-- cerca de madeira e do alambrado: de propósito, veja CombatRules.SeeThrough)
 	SeeThrough = 0.99,
+	WallModelAlpha = 0.98, -- caixas do muro de tijolo quando um modelo 3D (Cerca3) faz o visual: quase invisíveis, mas abaixo do SeeThrough (golpe e tiro não passam)
 	KnockSpeedPerStud = 6, -- empurrão: velocidade horizontal = studs do Config.Weapons x isto
 	KnockLift = 18, -- e um pulinho na vertical (studs/s)
 	SwingTime = 0.12, -- tempo do balanço da arma/braço (s), só na tela de quem ataca
@@ -821,7 +822,7 @@ Config.UI = {
 		Preto = "#000000", Sombra = "#070B18", Branco = "#FFFFFF",
 	},
 	TopInset = 58, -- a barra do Roblox ocupa ~58 px no topo
-	Scale = { Min = 0.55, Max = 1.25, RefW = 1280, RefH = 720 }, -- UIScale automático (celular/PC)
+	Scale = { Min = 0.55, Max = 1.25, RefW = 1280, RefH = 720, SkipMul = 1.8 }, -- UIScale automático (celular/PC); SkipMul: o botão Pular (46 de altura) fica com 46 x 0,55 x 1,8 = 45 pt no celular 844 x 390
 	Hud = {
 		Margin = 8,
 		Gap = 6,
@@ -835,7 +836,7 @@ Config.UI = {
 		CounterH = 44,
 		IconSize = 34,
 	},
-	Attack = { W = 140, H = 76, RightInset = 28, BottomInset = 200 }, -- botão ATACAR no celular (acima do pulo)
+	Attack = { W = 140, H = 76, RightInset = 28, BottomInset = 200, ScaleMul = 1.7 }, -- botão ATACAR no celular (acima do pulo); ScaleMul compensa a escala mínima da tela (celular 844 x 390: 76 x 0,55 x 1,7 = 71 pt, mais que o pulo do Roblox)
 	Ammo = { W = 180, H = 40, Bottom = 84 }, -- contador de balas da Pistola: no meio de baixo, acima da barra de ferramentas
 	Toast = { Duration = 2.5, Max = 4, Width = 440, Height = 44, Gap = 6, Fade = 0.4, Margin = 8 },
 	-- Painéis (Base e Ferro-Velho): tamanhos em pixels de referência (1280 x 720); no celular deitado o painel usa até MaxHeightFrac da altura
@@ -968,7 +969,10 @@ Config.Cutscenes = {
 	-- primeira entrega: gira em volta da casa (Seconds) enquanto o dinheiro cai
 	Orbit = { Seconds = 2, Radius = 36, Height = 24, Turn = 150, LookUp = 3 },
 	-- estabelecimento novo: mostra o lugar, devagar para perto
-	Show = { Seconds = 2, Offset = { -34, 16, 42 }, LookUp = 4, Push = 0.25, Caption = true },
+	-- A câmera mira o Register (o balcão fica no fundo, na mesma linha da porta). Offset = { x, altura, recuo }: o recuo
+	-- (sempre positivo) é aplicado para o lado da pista, qualquer que seja o lado da loja; com 44 de recuo, 3 de altura
+	-- e -8 de lado a linha câmera-caixa passa pela porta, por baixo do toldo (conferido em test_builder.py).
+	Show = { Seconds = 2, Offset = { -8, 3, 44 }, LookUp = 1, Push = 0.25, Caption = true },
 }
 
 -- Faixa de alarme da invasão (só para o dono)
@@ -1425,6 +1429,15 @@ end
 
 function InvasionRules.VaultLocked(s, now: number): boolean
 	return next(s.Working) ~= nil or now < s.OpenUntil
+end
+
+-- O dono saiu com a porta aberta depois de um roubo (antes de ela fechar)? Devolve até quando fica a proteção
+-- (o instante em que a porta fecharia + ProtectAfterSteal), ou nil se não há o que gravar.
+function InvasionRules.ProtectionOnLeave(s, inv): number?
+	if s.Open and next(s.StoleThisOpening) ~= nil then
+		return math.max(s.ProtectedUntil, s.OpenUntil + inv.ProtectAfterSteal)
+	end
+	return nil
 end
 
 function InvasionRules.CanStart(s, security: number, now: number, isOwner: boolean, shieldActive: boolean): (boolean, string?)
@@ -7601,6 +7614,12 @@ function Invasion.OnPlayerRemoving(player: Player)
 	local index = Registry.Plots and Registry.Plots.IndexOf(player)
 	local own = if index then states[index] else nil
 	if index and own and own.owner == player then
+		-- saiu depois de um roubo mas antes da porta fechar: a proteção pós-roubo só seria gravada no "closed"
+		local protectedUntil = InvasionRules.ProtectionOnLeave(own.rules, Inv)
+		local data = dataOf(player)
+		if protectedUntil and data then
+			data.ProtectedUntil = math.max(tonumber(data.ProtectedUntil) or 0, protectedUntil) -- o Main salva depois deste gancho
+		end
 		ownerFled(index, own, player, now)
 		stopDecoders(index, own)
 	end
@@ -8675,8 +8694,11 @@ local function buildFence(ctx: Ctx, gate: Vector3, level: number)
 	-- Na cerca de madeira (1) e no alambrado (2) a caixa é INVISÍVEL de propósito e os postes, ripas e tela são
 	-- enfeites: o Combat (CombatRules.SeeThrough) deixa golpe e tiro passarem por peça invisível, então dá para
 	-- atirar pelos vãos que se vê; o muro e o portão seguram. O plotbuilder_spec prende isso.
-	local wall = level == 3 and not decor
-	local pieceOpts: Opts = { solid = true, group = group, alpha = if wall then nil else 1, shadow = wall }
+	-- Com um modelo 3D (Cerca3) fazendo o visual, as caixas do muro ficam quase invisíveis (WallModelAlpha), mas
+	-- ainda abaixo do SeeThrough: o muro continua segurando golpe e tiro (R18).
+	local wall = level == 3
+	local alpha: number? = if not wall then 1 elseif decor then Config.Combat.WallModelAlpha else nil
+	local pieceOpts: Opts = { solid = true, group = group, alpha = alpha, shadow = wall and not decor }
 	local function piece(name: string, sx: number, x: number, z: number, sz: number)
 		box(ctx, m, name, x, (H + SINK) / 2, z, sx, H - SINK, sz, look.Color, look.Material, pieceOpts)
 	end
@@ -10821,7 +10843,7 @@ function AttackInput.Start(gui: ScreenGui)
 		}, Locale.T("ATTACK_BUTTON"), function()
 			attack(equippedTool())
 		end)
-		UI.autoScale(button)
+		UI.autoScale(button, A.ScaleMul)
 		local function refresh()
 			local character = player.Character
 			button.Visible = canAttackNow() and character ~= nil
@@ -11777,7 +11799,7 @@ local function skipButton(parent: Instance, onClick: () -> ()): TextButton
 		ZIndex = 5,
 		Parent = parent,
 	}, Locale.T("TITLE_SKIP"), onClick)
-	UI.autoScale(button)
+	UI.autoScale(button, Config.UI.Scale.SkipMul)
 	return button
 end
 
@@ -11967,8 +11989,12 @@ function Cutscenes.Show(shopId: string, seconds: number?): boolean
 		return false
 	end
 	local S = CC.Show
-	local target = shop:GetPivot().Position
-	local offset = v3(S.Offset)
+	-- mira o caixa (se não houver, o centro da loja); o recuo vai sempre para o lado da pista (as lojas de z > 0 olham
+	-- para -Z e as de z < 0 para +Z), senão a câmera mostraria os fundos
+	local register = shop:FindFirstChild("Register")
+	local target = if register and register:IsA("BasePart") then register.Position else shop:GetPivot().Position
+	local roadSide = if target.Z > 0 then -1 else 1
+	local offset = Vector3.new(S.Offset[1], S.Offset[2], roadSide * S.Offset[3])
 	local caption = if S.Caption then Locale.T("CUT_UNLOCKED", { name = Locale.T("SHOP_" .. shopId) }) else nil
 	startWatchdog()
 	task.spawn(
@@ -118937,7 +118963,7 @@ return ZoneLight
               <string name="Name">Post1</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>387</X><Y>1.7</Y><Z>-34</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>387</X><Y>1.7</Y><Z>-29</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>

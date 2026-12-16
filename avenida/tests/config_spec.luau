@@ -19,6 +19,11 @@ return function(t)
 		end
 	end
 	t.eq(count, 8, "8 lojas")
+	-- botões de toque no celular deitado (844 x 390): a escala cai ao mínimo e o botão tem de ficar >= 44 pt de altura
+	local phone = math.clamp(math.min(844 / C.UI.Scale.RefW, 390 / C.UI.Scale.RefH), C.UI.Scale.Min, C.UI.Scale.Max)
+	t.check(C.UI.Attack.H * phone * C.UI.Attack.ScaleMul >= 70, "ATACAR no celular nao menor que o pulo (70 pt)")
+	t.check(46 * phone * C.UI.Scale.SkipMul >= 44, "Pular no celular com 44 pt ou mais")
+	t.check(88 * phone >= 44, "JOGAR no celular com 44 pt ou mais")
 	for _, id in { "Soco", "Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola" } do
 		t.check(C.Weapons[id].Enabled == true, id .. " ligada")
 	end

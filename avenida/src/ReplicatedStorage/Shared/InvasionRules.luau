@@ -51,6 +51,15 @@ function InvasionRules.VaultLocked(s, now: number): boolean
 	return next(s.Working) ~= nil or now < s.OpenUntil
 end
 
+-- O dono saiu com a porta aberta depois de um roubo (antes de ela fechar)? Devolve até quando fica a proteção
+-- (o instante em que a porta fecharia + ProtectAfterSteal), ou nil se não há o que gravar.
+function InvasionRules.ProtectionOnLeave(s, inv): number?
+	if s.Open and next(s.StoleThisOpening) ~= nil then
+		return math.max(s.ProtectedUntil, s.OpenUntil + inv.ProtectAfterSteal)
+	end
+	return nil
+end
+
 function InvasionRules.CanStart(s, security: number, now: number, isOwner: boolean, shieldActive: boolean): (boolean, string?)
 	if isOwner then
 		return false, "OWNER"

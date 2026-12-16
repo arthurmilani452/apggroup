@@ -409,4 +409,33 @@ return function(t)
 	end
 	t.eq(table.concat(colorsA, "\n"), table.concat(colorsB, "\n"), "mesmo terreno, mesmos níveis: mesma base")
 	b:Destroy()
+
+	-- R18 com modelo 3D: se existir um Cerca3 em Models3D, as caixas do muro continuam segurando golpe e tiro
+	-- (quase invisíveis, mas abaixo do SeeThrough); a madeira (1) com modelo continua com caixas que deixam passar
+	local models = roblox.Instance.new("Folder")
+	models.Name = "Models3D"
+	for _, name in { "Cerca1", "Cerca2", "Cerca3" } do
+		local template = roblox.Instance.new("Part")
+		template.Name = name
+		template.Parent = models
+	end
+	local builderModels = Shim.Load(sources, models)
+	for fence = 1, 3 do
+		local built = Shim.Build(builderModels, plot, 1, { House = 2, Fence = fence, Farm = 1, Pistons = {} })
+		local fenceModel = built:FindFirstChild("Fence")
+		t.check(fenceModel and fenceModel:FindFirstChild("Cerca" .. fence) ~= nil, "cerca " .. fence .. ": o modelo 3D entrou")
+		for _, name in { "FenceL", "FenceR", "FenceBack", "FenceFrontL", "FenceFrontR" } do
+			local piece = fenceModel and fenceModel:FindFirstChild(name)
+			t.check(piece ~= nil and piece.CanCollide, "cerca " .. fence .. " com modelo: " .. name .. " sólida")
+			if piece then
+				if fence == 3 then
+					t.check(not seeThrough(piece), "muro com modelo 3D: " .. name .. " segura golpe e tiro (R18)")
+					t.check(piece.Transparency > 0.5, "muro com modelo 3D: " .. name .. " não aparece por cima do modelo")
+				else
+					t.check(seeThrough(piece), "cerca " .. fence .. " com modelo: golpe e tiro passam por " .. name)
+				end
+			end
+		end
+		built:Destroy()
+	end
 end

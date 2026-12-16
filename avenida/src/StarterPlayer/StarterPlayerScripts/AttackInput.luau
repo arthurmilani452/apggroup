@@ -329,7 +329,7 @@ function AttackInput.Start(gui: ScreenGui)
 		}, Locale.T("ATTACK_BUTTON"), function()
 			attack(equippedTool())
 		end)
-		UI.autoScale(button)
+		UI.autoScale(button, A.ScaleMul)
 		local function refresh()
 			local character = player.Character
 			button.Visible = canAttackNow() and character ~= nil

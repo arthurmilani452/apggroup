@@ -841,8 +841,11 @@ local function buildFence(ctx: Ctx, gate: Vector3, level: number)
 	-- Na cerca de madeira (1) e no alambrado (2) a caixa é INVISÍVEL de propósito e os postes, ripas e tela são
 	-- enfeites: o Combat (CombatRules.SeeThrough) deixa golpe e tiro passarem por peça invisível, então dá para
 	-- atirar pelos vãos que se vê; o muro e o portão seguram. O plotbuilder_spec prende isso.
-	local wall = level == 3 and not decor
-	local pieceOpts: Opts = { solid = true, group = group, alpha = if wall then nil else 1, shadow = wall }
+	-- Com um modelo 3D (Cerca3) fazendo o visual, as caixas do muro ficam quase invisíveis (WallModelAlpha), mas
+	-- ainda abaixo do SeeThrough: o muro continua segurando golpe e tiro (R18).
+	local wall = level == 3
+	local alpha: number? = if not wall then 1 elseif decor then Config.Combat.WallModelAlpha else nil
+	local pieceOpts: Opts = { solid = true, group = group, alpha = alpha, shadow = wall and not decor }
 	local function piece(name: string, sx: number, x: number, z: number, sz: number)
 		box(ctx, m, name, x, (H + SINK) / 2, z, sx, H - SINK, sz, look.Color, look.Material, pieceOpts)
 	end

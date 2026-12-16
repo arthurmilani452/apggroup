@@ -168,7 +168,7 @@ local function skipButton(parent: Instance, onClick: () -> ()): TextButton
 		ZIndex = 5,
 		Parent = parent,
 	}, Locale.T("TITLE_SKIP"), onClick)
-	UI.autoScale(button)
+	UI.autoScale(button, Config.UI.Scale.SkipMul)
 	return button
 end
 
@@ -358,8 +358,12 @@ function Cutscenes.Show(shopId: string, seconds: number?): boolean
 		return false
 	end
 	local S = CC.Show
-	local target = shop:GetPivot().Position
-	local offset = v3(S.Offset)
+	-- mira o caixa (se não houver, o centro da loja); o recuo vai sempre para o lado da pista (as lojas de z > 0 olham
+	-- para -Z e as de z < 0 para +Z), senão a câmera mostraria os fundos
+	local register = shop:FindFirstChild("Register")
+	local target = if register and register:IsA("BasePart") then register.Position else shop:GetPivot().Position
+	local roadSide = if target.Z > 0 then -1 else 1
+	local offset = Vector3.new(S.Offset[1], S.Offset[2], roadSide * S.Offset[3])
 	local caption = if S.Caption then Locale.T("CUT_UNLOCKED", { name = Locale.T("SHOP_" .. shopId) }) else nil
 	startWatchdog()
 	task.spawn(

@@ -10,6 +10,18 @@ return function(t)
 	t.eq(IR.PickDecoder({}, 1), nil)
 	t.eq(IR.PickDecoder({ Comum = 0 }, 1), nil, "contagem zero não conta")
 
+	-- dono sai com a porta aberta depois de um roubo: a proteção vale a partir do fechamento
+	do
+		local l = IR.new()
+		t.eq(IR.ProtectionOnLeave(l, C), nil, "porta fechada: nada a gravar")
+		l.Open, l.OpenUntil = true, 100
+		t.eq(IR.ProtectionOnLeave(l, C), nil, "aberta sem roubo: nada a gravar")
+		l.StoleThisOpening = { A = true }
+		t.eq(IR.ProtectionOnLeave(l, C), 100 + C.ProtectAfterSteal, "aberta com roubo: fechamento + proteção")
+		l.ProtectedUntil = 999999
+		t.eq(IR.ProtectionOnLeave(l, C), 999999, "nunca encurta uma proteção maior")
+	end
+
 	-- fluxo principal do GDD 6.2
 	local s = IR.new()
 	t.check(IR.Start(s, "A", 2, 0), "A começa")

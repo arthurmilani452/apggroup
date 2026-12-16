@@ -9,7 +9,7 @@
 	O que o shim põe no lugar do Roblox:
 	- Instance, Vector3, CFrame, Color3 e Enum vêm do @lune/roblox (as peças são instâncias de verdade);
 	- game:GetService("ReplicatedStorage") é uma pasta falsa: Shared.<Nome> vira um marcador que o require
-	  resolve pelo texto do módulo; FindFirstChild("Models3D") devolve nil (sem modelos 3D: as peças valem);
+	  resolve pelo texto do módulo; FindFirstChild("Models3D") devolve nil (sem modelos 3D: as peças valem) ou a pasta passada em Shim.Load(fontes, models);
 	- o terreno passa por um "proxy" que dá WorldPosition/WorldCFrame às âncoras (o @lune/roblox não calcula
 	  propriedades que não são gravadas no arquivo); o resto vai direto para a instância.
 	Grupos de colisão são só o texto em CollisionGroup (o PhysicsService fica no Plots, que o shim não roda).
@@ -28,7 +28,8 @@ end
 
 -- Carrega os módulos a partir dos textos (nome -> código). Devolve o PlotBuilder pronto e a função que carrega
 -- qualquer outro módulo pelo nome (o mesmo Config que o PlotBuilder vê).
-function Shim.Load(sources: { [string]: string }): any
+-- models (opcional): pasta Models3D de mentira (Instance Folder com modelos/peças) para testar a troca por 3D
+function Shim.Load(sources: { [string]: string }, models: any?): any
 	local cache: { [string]: any } = {}
 	local shared = setmetatable({}, {
 		__index = function(_, key)
@@ -37,8 +38,11 @@ function Shim.Load(sources: { [string]: string }): any
 	})
 	local replicated = {
 		Shared = shared,
-		FindFirstChild = function(_, _name)
-			return nil -- sem Models3D
+		FindFirstChild = function(_, name)
+			if name == "Models3D" then
+				return models -- nil = sem Models3D: as peças valem
+			end
+			return nil
 		end,
 	}
 	local fakeGame = {

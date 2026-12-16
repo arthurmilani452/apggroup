@@ -1045,6 +1045,12 @@ function Invasion.OnPlayerRemoving(player: Player)
 	local index = Registry.Plots and Registry.Plots.IndexOf(player)
 	local own = if index then states[index] else nil
 	if index and own and own.owner == player then
+		-- saiu depois de um roubo mas antes da porta fechar: a proteção pós-roubo só seria gravada no "closed"
+		local protectedUntil = InvasionRules.ProtectionOnLeave(own.rules, Inv)
+		local data = dataOf(player)
+		if protectedUntil and data then
+			data.ProtectedUntil = math.max(tonumber(data.ProtectedUntil) or 0, protectedUntil) -- o Main salva depois deste gancho
+		end
 		ownerFled(index, own, player, now)
 		stopDecoders(index, own)
 	end

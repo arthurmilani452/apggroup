@@ -732,3 +732,72 @@ def test_guards_engine_check_script_compiles(tmp_path):
                       'local process = require("@lune/process")\nluau.compile(fs.readFile(process.args[1]))\nprint("ok")\n')
     out = subprocess.run([lune, "run", str(runner), str(tmp_path / "check.luau")], capture_output=True, text=True)
     assert out.returncode == 0 and "ok" in out.stdout, out.stderr[-2000:]
+
+
+def test_guard_posts_are_clear_of_solid_parts(tmp_path):
+    """Revisão final fase 2: o segurança R15 não pode nascer dentro de peça que colide (a cadeira do salva-vidas
+    o prendia). Nenhuma peça sólida a menos de 2 studs do centro de um GuardPost, na altura do tronco/cabeça."""
+    ws = _workspace(tmp_path)
+    solid = [(p, pts) for p in _parts(ws) if _flag(p, "CanCollide") for pts in [_corners(p)]]
+    bad = []
+    for sid, shop in _kids(_kids(ws)["Shops"]).items():
+        for post in _kids(_kids(shop)["GuardPosts"]).values():
+            px, _, pz = _pos(post)
+            floor = 0.2  # topo do piso da loja
+            for p, pts in solid:
+                ys = [q[1] for q in pts]
+                if max(ys) <= floor + 0.6 or min(ys) >= floor + 5.2:  # fora da altura do tronco e da cabeça
+                    continue
+                if _hits_rect(p, pts, (px, pz), ((1, 0), (0, 1)), (2, 2)):
+                    bad.append((sid, _name(post), _name(p)))
+    assert bad == [], bad
+
+
+def _segment_hits_box(a, b, part):
+    """O segmento a-b atravessa a caixa (orientada) da peça?"""
+    c, axes, half = _box(part)
+
+    def local(v):
+        d = [v[i] - c[i] for i in range(3)]
+        return [sum(d[i] * axes[j][i] for i in range(3)) for j in range(3)]
+
+    la, lb = local(a), local(b)
+    t0, t1 = 0.0, 1.0
+    for i in range(3):
+        d = lb[i] - la[i]
+        if abs(d) < 1e-9:
+            if abs(la[i]) > half[i]:
+                return False
+            continue
+        u0, u1 = sorted(((-half[i] - la[i]) / d, (half[i] - la[i]) / d))
+        t0, t1 = max(t0, u0), min(t1, u1)
+        if t0 > t1:
+            return False
+    return True
+
+
+def test_shop_reveal_camera_sees_register_from_road_side(tmp_path):
+    """Revisão final fase 2 (Cutscenes.Show): a câmera da revelação fica do lado da pista de cada loja e nada visível
+    (Transparency < 0,9) atravessa a linha câmera-caixa, do começo ao fim do movimento (Push)."""
+    text = _config()
+    show = re.search(r"Show = \{ Seconds = [\d.]+, Offset = \{ (-?[\d.]+), (-?[\d.]+), (-?[\d.]+) \}.*?Push = ([\d.]+)", text)
+    assert show, "Config.Cutscenes.Show não encontrado"
+    ox, oy, oz, push = (float(v) for v in show.groups())
+    ws = _workspace(tmp_path)
+    everything = _parts(ws)
+    for sid, shop in _kids(_kids(ws)["Shops"]).items():
+        reg_part = _kids(shop)["Register"]
+        reg = _pos(reg_part)
+        side = -1 if reg[2] > 0 else 1  # mesma regra do Cutscenes.Show
+        cam = (reg[0] + ox, reg[1] + oy, reg[2] + side * oz)
+        end = tuple(cam[i] + (reg[i] - cam[i]) * push for i in range(3))
+        for label, c in (("início", cam), ("fim", end)):
+            assert abs(c[2]) < abs(reg[2]), (sid, label, "câmera atrás da loja")
+            blockers = []
+            for p in everything:
+                tr = _prop(p, "Transparency")
+                if (float(tr.text) if tr is not None else 0.0) >= 0.9 or p is reg_part:
+                    continue
+                if _segment_hits_box(c, reg, p):
+                    blockers.append(_name(p))
+            assert blockers == [], (sid, label, sorted(set(blockers)))

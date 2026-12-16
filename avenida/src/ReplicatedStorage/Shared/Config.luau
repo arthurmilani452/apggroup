@@ -476,6 +476,7 @@ Config.Combat = {
 	-- golpe e tiro atravessam peça com Transparency a partir disto (zonas, gatilhos e as caixas invisíveis da
 	-- cerca de madeira e do alambrado: de propósito, veja CombatRules.SeeThrough)
 	SeeThrough = 0.99,
+	WallModelAlpha = 0.98, -- caixas do muro de tijolo quando um modelo 3D (Cerca3) faz o visual: quase invisíveis, mas abaixo do SeeThrough (golpe e tiro não passam)
 	KnockSpeedPerStud = 6, -- empurrão: velocidade horizontal = studs do Config.Weapons x isto
 	KnockLift = 18, -- e um pulinho na vertical (studs/s)
 	SwingTime = 0.12, -- tempo do balanço da arma/braço (s), só na tela de quem ataca
@@ -619,7 +620,7 @@ Config.UI = {
 		Preto = "#000000", Sombra = "#070B18", Branco = "#FFFFFF",
 	},
 	TopInset = 58, -- a barra do Roblox ocupa ~58 px no topo
-	Scale = { Min = 0.55, Max = 1.25, RefW = 1280, RefH = 720 }, -- UIScale automático (celular/PC)
+	Scale = { Min = 0.55, Max = 1.25, RefW = 1280, RefH = 720, SkipMul = 1.8 }, -- UIScale automático (celular/PC); SkipMul: o botão Pular (46 de altura) fica com 46 x 0,55 x 1,8 = 45 pt no celular 844 x 390
 	Hud = {
 		Margin = 8,
 		Gap = 6,
@@ -633,7 +634,7 @@ Config.UI = {
 		CounterH = 44,
 		IconSize = 34,
 	},
-	Attack = { W = 140, H = 76, RightInset = 28, BottomInset = 200 }, -- botão ATACAR no celular (acima do pulo)
+	Attack = { W = 140, H = 76, RightInset = 28, BottomInset = 200, ScaleMul = 1.7 }, -- botão ATACAR no celular (acima do pulo); ScaleMul compensa a escala mínima da tela (celular 844 x 390: 76 x 0,55 x 1,7 = 71 pt, mais que o pulo do Roblox)
 	Ammo = { W = 180, H = 40, Bottom = 84 }, -- contador de balas da Pistola: no meio de baixo, acima da barra de ferramentas
 	Toast = { Duration = 2.5, Max = 4, Width = 440, Height = 44, Gap = 6, Fade = 0.4, Margin = 8 },
 	-- Painéis (Base e Ferro-Velho): tamanhos em pixels de referência (1280 x 720); no celular deitado o painel usa até MaxHeightFrac da altura
@@ -766,7 +767,10 @@ Config.Cutscenes = {
 	-- primeira entrega: gira em volta da casa (Seconds) enquanto o dinheiro cai
 	Orbit = { Seconds = 2, Radius = 36, Height = 24, Turn = 150, LookUp = 3 },
 	-- estabelecimento novo: mostra o lugar, devagar para perto
-	Show = { Seconds = 2, Offset = { -34, 16, 42 }, LookUp = 4, Push = 0.25, Caption = true },
+	-- A câmera mira o Register (o balcão fica no fundo, na mesma linha da porta). Offset = { x, altura, recuo }: o recuo
+	-- (sempre positivo) é aplicado para o lado da pista, qualquer que seja o lado da loja; com 44 de recuo, 3 de altura
+	-- e -8 de lado a linha câmera-caixa passa pela porta, por baixo do toldo (conferido em test_builder.py).
+	Show = { Seconds = 2, Offset = { -8, 3, 44 }, LookUp = 1, Push = 0.25, Caption = true },
 }
 
 -- Faixa de alarme da invasão (só para o dono)

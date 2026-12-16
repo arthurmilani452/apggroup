@@ -111,7 +111,7 @@ def build_shop(shop_id):
     kind = GUARD_KIND[shop_id]
     spots = dict(
         Pastelaria=[(7, 8)],
-        Quiosque=[(-8, 10)],
+        Quiosque=[(-8, 5)],  # à frente da cadeira (que fica em d 9 a 11,3): o R15 não nasce dentro dela
         Posto=[(-10, 6), (10, 6)],
         Eletronicos=[(-14, 8), (14, 8), (0, 28)],
         Joalheria=[(-14, 7), (14, 7), (0, 26)],
