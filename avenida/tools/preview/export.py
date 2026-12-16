@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+"""
+Lê o .rbxlx gerado e escreve um JSON com o que aparece na tela, para a prévia em three.js (render.mjs).
+
+    python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx /tmp/m.json
+
+O JSON tem:
+  parts    [forma, x, y, z, R00..R22, sx, sy, sz, cor 0xRRGGBB, material, transparência, sombra 0/1]
+           forma: 0 bola, 1 bloco, 2 cilindro, 3 cunha (WedgePart), 4 canto (CornerWedgePart)
+  lights   PointLight/SpotLight/SurfaceLight ligadas: [x, y, z, cor, alcance, brilho]
+  texts    SurfaceGui + TextLabel: centro, eixos e tamanho da face, texto e cor
+  lighting Lighting e Atmosphere/ColorCorrection/Bloom do lugar
+  zones    a luz de cada zona (Config.Zones[i].Light, lida do ModuleScript Config embutido)
+  marks    pontos para as câmeras: terrenos (âncoras), lojas (caixa), zonas, barreira
+"""
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+PART_CLASSES = {"Part": None, "SpawnLocation": None, "Seat": None, "WedgePart": 3, "CornerWedgePart": 4, "TrussPart": None}
+MATERIAL_NAMES = {
+    256: "Plastic", 272: "SmoothPlastic", 288: "Neon", 512: "Wood", 528: "WoodPlanks", 784: "Marble", 800: "Slate",
+    816: "Concrete", 832: "Granite", 848: "Brick", 864: "Pebble", 880: "Cobblestone", 896: "Rock", 912: "Sandstone",
+    1040: "CorrodedMetal", 1056: "DiamondPlate", 1072: "Foil", 1088: "Metal", 1280: "Grass", 1284: "LeafyGrass",
+    1296: "Sand", 1312: "Fabric", 1328: "Snow", 1344: "Mud", 1360: "Ground", 1376: "Asphalt", 1392: "Salt",
+    1536: "Ice", 1552: "Glacier", 1568: "Glass", 1584: "ForceField",
+}
+# Enum.NormalId: Right, Top, Back, Left, Bottom, Front
+FACES = {0: (1, 0, 0), 1: (0, 1, 0), 2: (0, 0, 1), 3: (-1, 0, 0), 4: (0, -1, 0), 5: (0, 0, -1)}
+
+
+def props_of(item):
+    return {el.get("name"): el for el in item.find("Properties")}
+
+
+def name_of(item):
+    return item.find("Properties/string[@name='Name']").text
+
+
+def num(el, default=0.0):
+    return default if el is None else float(el.text)
+
+
+def color3(el):
+    """Color3 (0-1) ou Color3uint8 como inteiro 0xRRGGBB."""
+    if el is None:
+        return 0xFFFFFF
+    if el.tag == "Color3uint8":
+        return int(el.text) & 0xFFFFFF
+    r, g, b = (max(0, min(255, round(float(el.find(c).text) * 255))) for c in "RGB")
+    return (r << 16) | (g << 8) | b
+
+
+def cframe(el):
+    p = [float(el.find(c).text) for c in "XYZ"]
+    r = [float(el.find(f"R{k // 3}{k % 3}").text) for k in range(9)]
+    return p, r
+
+
+def vec3(el):
+    return [float(el.find(c).text) for c in "XYZ"]
+
+
+def attributes(props):
+    """Só os atributos de texto/número/bool que a prévia usa (como no test_builder)."""
+    import base64
+    import struct
+    el = props.get("AttributesSerialize")
+    if el is None or not el.text:
+        return {}
+    data = base64.b64decode(el.text)
+    n = struct.unpack_from("<I", data, 0)[0]
+    pos, out = 4, {}
+    for _ in range(n):
+        kl = struct.unpack_from("<I", data, pos)[0]
+        key = data[pos + 4:pos + 4 + kl].decode()
+        pos += 4 + kl
+        kind = data[pos]
+        pos += 1
+        if kind == 0x03:
+            out[key] = bool(data[pos])
+            pos += 1
+        elif kind == 0x06:
+            out[key] = struct.unpack_from("<d", data, pos)[0]
+            pos += 8
+        else:
+            vl = struct.unpack_from("<I", data, pos)[0]
+            out[key] = data[pos + 4:pos + 4 + vl].decode()
+            pos += 4 + vl
+    return out
+
+
+def local_to_world(p, r, v):
+    return [p[i] + r[i * 3] * v[0] + r[i * 3 + 1] * v[1] + r[i * 3 + 2] * v[2] for i in range(3)]
+
+
+def rot(r, v):
+    return [r[i * 3] * v[0] + r[i * 3 + 1] * v[1] + r[i * 3 + 2] * v[2] for i in range(3)]
+
+
+class Exporter:
+    def __init__(self):
+        self.parts, self.lights, self.texts = [], [], []
+        self.marks = dict(plots=[], shops={}, zones=[], spawn=None, barrier=None, arch=None)
+
+    def part(self, item, props, path):
+        cls = item.get("class")
+        transparency = num(props.get("Transparency"))
+        if transparency >= 0.999 and not any(ch.get("class") in ("SurfaceGui",) for ch in item.findall("Item")):
+            return None
+        p, r = cframe(props["CFrame"])
+        size = vec3(props["size"])
+        shape = PART_CLASSES[cls]
+        if shape is None:
+            shape = int(props["shape"].text) if "shape" in props else 1
+        mat = int(props["Material"].text) if "Material" in props else 256
+        cast = props.get("CastShadow")
+        cast = 0 if (cast is not None and cast.text == "false") else 1
+        if transparency < 0.999:
+            self.parts.append([shape, *[round(v, 3) for v in p], *[round(v, 5) for v in r], *[round(v, 3) for v in size],
+                               color3(props.get("Color3uint8")), MATERIAL_NAMES.get(mat, "Plastic"), round(transparency, 3), cast])
+        return p, r, size
+
+    def gui(self, gui, part_frame):
+        props = props_of(gui)
+        face = int(props["Face"].text) if "Face" in props else 5
+        p, r, size = part_frame
+        n = FACES[face]
+        # eixos da face (u = direita do texto, v = para cima do texto) no referencial da peça
+        if face in (5, 2):
+            u = (-1, 0, 0) if face == 5 else (1, 0, 0)
+            v = (0, 1, 0)
+            w, h, d = size[0], size[1], size[2]
+        elif face in (0, 3):
+            u = (0, 0, -1) if face == 0 else (0, 0, 1)
+            v = (0, 1, 0)
+            w, h, d = size[2], size[1], size[0]
+        else:
+            u = (1, 0, 0)
+            v = (0, 0, -1) if face == 1 else (0, 0, 1)
+            w, h, d = size[0], size[2], size[1]
+        center = local_to_world(p, r, [n[i] * (d / 2 + 0.03) for i in range(3)])
+        for lab in gui.iter("Item"):
+            if lab.get("class") != "TextLabel":
+                continue
+            lp = props_of(lab)
+            text = lp["Text"].text if "Text" in lp and lp["Text"].text else ""
+            self.texts.append(dict(c=[round(x, 3) for x in center], u=[round(x, 5) for x in rot(r, u)], v=[round(x, 5) for x in rot(r, v)],
+                                   w=round(w, 3), h=round(h, 3), text=text, color=color3(lp.get("TextColor3")),
+                                   key=attributes(lp).get("TextKey")))
+
+    def walk(self, item, path, frame=None):
+        cls = item.get("class")
+        props = props_of(item)
+        name = name_of(item)
+        here = path + [name]
+        if cls in PART_CLASSES:
+            frame = self.part(item, props, here) or frame
+            attrs = attributes(props)
+            if name == "Register" and "ShopId" in attrs:
+                self.marks["shops"][attrs["ShopId"]] = [round(v, 3) for v in cframe(props["CFrame"])[0]]
+            if name == "Anchors" and len(path) >= 2 and path[-1].startswith("Plot"):
+                p, r = cframe(props["CFrame"])
+                self.marks["plots"].append(dict(name=path[-1], pos=p, front=[r[2], r[5], r[8]]))
+            if name.startswith("Zone") and path[-1] == "Zones":
+                c, s = vec3(props["CFrame"]), vec3(props["size"])
+                self.marks["zones"].append(dict(n=int(attrs.get("Zone", 0)), x0=c[0] - s[0] / 2, x1=c[0] + s[0] / 2))
+            if name == "Spawn" and cls == "SpawnLocation":
+                self.marks["spawn"] = cframe(props["CFrame"])[0]
+            if name == "Barrier":
+                self.marks["barrier"] = cframe(props["CFrame"])[0]
+        elif cls in ("PointLight", "SpotLight", "SurfaceLight") and frame is not None:
+            if props.get("Enabled") is None or props["Enabled"].text != "false":
+                self.lights.append([*[round(v, 3) for v in frame[0]], color3(props.get("Color")), num(props.get("Range"), 8), num(props.get("Brightness"), 1)])
+        elif cls == "SurfaceGui" and frame is not None:
+            self.gui(item, frame)
+            return
+        for child in item.findall("Item"):
+            self.walk(child, here, frame if cls in PART_CLASSES else None)
+
+
+def zone_lights(root):
+    """Config.Zones[i].Light, lido do código do ModuleScript Config embutido no lugar."""
+    src = None
+    for it in root.iter("Item"):
+        if it.get("class") == "ModuleScript" and name_of(it) == "Config":
+            src = it.find("Properties/string[@name='Source']").text
+            break
+    if not src:
+        return []
+    block = re.search(r"Config\.Zones = \{(.*?)\n\}", src, re.S)
+    out = []
+    for row in re.findall(r"Name = \"([^\"]+)\".*?Light = \{(.*?)\} \}", block.group(1) if block else ""):
+        name, light = row
+        entry = dict(name=name)
+        for key, val in re.findall(r"(\w+) = ([\d.]+)", light):
+            entry[key] = float(val)
+        tint = re.search(r"Tint = \{ *(\d+), *(\d+), *(\d+)", light)
+        if tint:
+            entry["Tint"] = [int(t) for t in tint.groups()]
+        out.append(entry)
+    return out
+
+
+def lighting(root):
+    lt = next(i for i in root.findall("Item") if i.get("class") == "Lighting")
+    out = {}
+    for item in [lt, *lt.findall("Item")]:
+        d = {}
+        for key, el in props_of(item).items():
+            if el.tag == "Color3":
+                d[key] = color3(el)
+            elif el.tag in ("float", "double", "int", "token"):
+                d[key] = float(el.text)
+            elif el.tag == "bool":
+                d[key] = el.text == "true"
+        out[item.get("class")] = d
+    return out
+
+
+def export(place, out_path):
+    root = ET.parse(place).getroot()
+    ws = next(i for i in root.findall("Item") if i.get("class") == "Workspace")
+    ex = Exporter()
+    for child in ws.findall("Item"):
+        ex.walk(child, ["Workspace"])
+    ex.marks["plots"].sort(key=lambda p: int(p["name"][4:]))
+    ex.marks["zones"].sort(key=lambda z: z["n"])
+    data = dict(parts=ex.parts, lights=ex.lights, texts=ex.texts, lighting=lighting(root), zones=zone_lights(root), marks=ex.marks)
+    with open(out_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, separators=(",", ":"))
+    print(f"{out_path}: {len(ex.parts)} peças visíveis, {len(ex.lights)} luzes, {len(ex.texts)} textos")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        sys.exit("uso: export.py <lugar.rbxlx> <saida.json>")
+    export(sys.argv[1], sys.argv[2])

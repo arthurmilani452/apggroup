@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Avenida do Assalto: prévia do mapa</title>
+<style>
+	html, body { margin: 0; padding: 0; background: #000; overflow: hidden; }
+	#wrap { position: relative; width: 1280px; height: 720px; }
+	canvas { display: block; }
+	/* TintColor do ColorCorrection: multiplica a imagem inteira */
+	#tint { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; background: rgb(248, 244, 255); }
+	#label { position: absolute; left: 10px; bottom: 8px; font: bold 15px sans-serif; color: #fff; text-shadow: 0 1px 3px #000; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="wrap"><div id="tint"></div><div id="label"></div></div>
+<script type="module" src="/main.js"></script>
+</body>
+</html>

@@ -41,7 +41,7 @@ M = {
     "Plastic": 256, "SmoothPlastic": 272, "Neon": 288, "Wood": 512, "WoodPlanks": 528, "Marble": 784,
     "Slate": 800, "Concrete": 816, "Granite": 832, "Brick": 848, "Pebble": 864, "Cobblestone": 880,
     "Rock": 896, "Sandstone": 912, "CorrodedMetal": 1040, "DiamondPlate": 1056, "Metal": 1088,
-    "Grass": 1280, "LeafyGrass": 1284, "Sand": 1296, "Fabric": 1312, "Ground": 1360,
+    "Grass": 1280, "LeafyGrass": 1284, "Sand": 1296, "Fabric": 1312, "Snow": 1328, "Ground": 1360,
     "Asphalt": 1376, "Glass": 1568,
 }
 CYL, BALL = 2, 0  # Enum.PartType

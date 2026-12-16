@@ -246,7 +246,7 @@ def test_shops(tmp_path):
 def test_no_coplanar_overlaps(tmp_path):
     build.build(str(tmp_path / "m.rbxlx"))
     checked, skipped = common.overlap_stats(common.BOXES)
-    assert checked >= 1900, (checked, skipped)  # o piso impede o teste de ir encolhendo sem ninguém ver
+    assert checked >= 4280, (checked, skipped)  # o piso impede o teste de ir encolhendo sem ninguém ver (Task 20: total - 5%)
     assert set(skipped) <= {"invisible", "round"}, skipped  # nenhuma peça girada fica de fora
     assert common.check_overlaps(common.BOXES) == []
 
@@ -295,10 +295,179 @@ def test_grass_tones_vary(tmp_path):
     assert len(set(grass)) > 20
 
 
+PART_CLASSES = ("Part", "SpawnLocation", "WedgePart", "CornerWedgePart", "Seat", "TrussPart")
+
+
 def test_part_budget(tmp_path):
     ws = _workspace(tmp_path)
-    parts = [i for i in _walk(ws) if i.get("class") in ("Part", "SpawnLocation")]
-    assert len(parts) < 4000
+    parts = [i for i in _walk(ws) if i.get("class") in PART_CLASSES]
+    assert len(parts) <= 6000, len(parts)
+
+
+# ---------------------------------------------------------------- caminhos livres, postes, arcos e horizonte (Task 20)
+
+def _box(item):
+    """(pos, eixos locais no mundo, meio-tamanho) de uma peça."""
+    cf = _prop(item, "CFrame")
+    p = [float(cf.find(c).text) for c in "XYZ"]
+    r = [float(cf.find(f"R{k // 3}{k % 3}").text) for k in range(9)]
+    axes = [(r[0 + j], r[3 + j], r[6 + j]) for j in range(3)]  # colunas da matriz = eixos locais X, Y, Z
+    half = [s / 2 for s in _size(item)]
+    return p, axes, half
+
+
+def _corners(item):
+    p, axes, half = _box(item)
+    out = []
+    for a in (-1, 1):
+        for b in (-1, 1):
+            for c in (-1, 1):
+                out.append(tuple(p[i] + a * half[0] * axes[0][i] + b * half[1] * axes[1][i] + c * half[2] * axes[2][i] for i in range(3)))
+    return out
+
+
+def _flag(item, name, default=True):
+    el = _prop(item, name)
+    return default if el is None else el.text == "true"
+
+
+def _parts(item):
+    return [i for i in _walk(item) if i.get("class") in PART_CLASSES]
+
+
+def _blocking(ws):
+    """Peças que colidem e ficam acima do chão (topo acima de 0,5 stud): as que podem travar alguém."""
+    out = []
+    for p in _parts(ws):
+        if not _flag(p, "CanCollide"):
+            continue
+        pts = _corners(p)
+        if max(q[1] for q in pts) > 0.5:
+            out.append((p, pts))
+    return out
+
+
+def _hits_rect(item, pts, center, axes, half):
+    """Teste de eixos separadores no plano XZ entre a peça e um retângulo (centro, 2 eixos, meio-tamanho)."""
+    _, local, _ = _box(item)
+    test_axes = list(axes)
+    for ax in local:
+        if abs(ax[1]) < 0.5:  # eixo local deitado: lado da pegada da peça
+            n = math.hypot(ax[0], ax[2])
+            test_axes.append((ax[0] / n, ax[2] / n))
+    rect = [(center[0] + a * half[0] * axes[0][0] + b * half[1] * axes[1][0], center[1] + a * half[0] * axes[0][1] + b * half[1] * axes[1][1])
+            for a in (-1, 1) for b in (-1, 1)]
+    for ax in test_axes:
+        d1 = [q[0] * ax[0] + q[2] * ax[1] for q in pts]
+        d2 = [q[0] * ax[0] + q[1] * ax[1] for q in rect]
+        if min(max(d1), max(d2)) - max(min(d1), min(d2)) <= 1e-3:
+            return False
+    return True
+
+
+def test_road_and_base_paths_are_clear(tmp_path):
+    ws = _workspace(tmp_path)
+    barrier = _pos(_kids(_kids(ws)["Map"])["Barrier"])[0]
+    blocking = _blocking(ws)
+    bad = []
+    # pista: |z| < 18 de x = 45 até a barreira
+    x0, x1 = 45, barrier - 1.5
+    for p, pts in blocking:
+        if _hits_rect(p, pts, ((x0 + x1) / 2, 0), ((1, 0), (0, 1)), ((x1 - x0) / 2, 18)):
+            bad.append(("pista", _name(p), round(_pos(p)[0], 1)))
+    # caminho da praça (raio 45) até a frente de cada terreno (raio 125), 8 de largura + 1 de folga de cada lado
+    r0, r1 = common.MAP["PlazaRadius"], common.MAP["PlotRadius"] - common.MAP["PlotDepth"] / 2
+    for ang in common.MAP["PlotAngles"]:
+        th = math.radians(ang)
+        c, s = math.cos(th), math.sin(th)
+        mid = (r0 + r1) / 2
+        for p, pts in blocking:
+            if _hits_rect(p, pts, (mid * c, mid * s), ((c, s), (-s, c)), ((r1 - r0) / 2, 5)):
+                bad.append((f"caminho {ang}", _name(p)))
+    assert bad == [], bad[:20]
+
+
+def _lamps(ws):
+    """(x, z, modelo) de cada StreetLamp, pela coluna (Pole)."""
+    out = []
+    for m in _walk(ws):
+        if m.get("class") == "Model" and _name(m) == "StreetLamp":
+            pole = _kids(m)["Pole"]
+            x, _, z = _pos(pole)
+            out.append((x, z, m))
+    return out
+
+
+def test_avenue_lamp_every_40_studs(tmp_path):
+    ws = _workspace(tmp_path)
+    barrier = _pos(_kids(_kids(ws)["Map"])["Barrier"])[0]
+    lamps = [l for l in _lamps(ws) if 45 <= l[0] <= barrier and 18 < abs(l[1]) < 26]
+    zone4 = (45 + 600, 45 + 800)
+    for side in (-1, 1):
+        xs = sorted(l[0] for l in lamps if l[1] * side > 0)
+        assert xs, side
+        assert xs[0] - 45 <= 40 and barrier - xs[-1] <= 40, (side, xs[0], xs[-1])
+        gaps = [b - a for a, b in zip(xs, xs[1:])]
+        assert max(gaps) <= 40, (side, max(gaps))
+    for x, z, m in lamps:
+        assert any(i.get("class") == "PointLight" for i in _walk(m)), (x, z)
+        pole = _kids(m)["Pole"]
+        assert _flag(pole, "CanCollide"), (x, z)  # poste bloqueia
+        if zone4[0] < x < zone4[1]:
+            assert _prop(pole, "Material").text == "288", (x, z)  # na Cidade Neon o poste é de neon
+
+
+def test_zone_entrance_arches(tmp_path):
+    mp = _kids(_kids(_workspace(tmp_path))["Map"])
+    for n in range(1, 6):
+        arch = mp[f"ZoneArch{n}"]
+        assert _attrs(arch)["Zone"] == n
+        x0 = 45 + 200 * (n - 1)
+        labels = [i for i in _walk(arch) if i.get("class") == "TextLabel"]
+        assert any(_prop(i, "Text").text.startswith(f"{n} ·") for i in labels), n
+        assert any(i.get("class") == "Attachment" and _name(i) == "SignPoint" for i in _walk(arch)), n
+        parts = _parts(arch)
+        over = [p for p in parts if min(q[2] for q in _corners(p)) < -10 and max(q[2] for q in _corners(p)) > 10]
+        assert over, n  # alguma peça atravessa a pista por cima
+        for p in over:
+            pts = _corners(p)
+            assert x0 - 5 <= sum(q[0] for q in pts) / 8 <= x0 + 15, (n, _name(p))
+            assert min(q[1] for q in pts) >= 12, (n, _name(p))  # passa por cima de todo mundo
+            assert not _flag(p, "CanCollide"), (n, _name(p))
+        pillars = [p for p in parts if _flag(p, "CanCollide")]
+        assert len(pillars) >= 2 and all(min(abs(q[2]) for q in _corners(p)) > 18 for p in pillars), n
+
+
+def test_skyline_beyond_edge_walls(tmp_path):
+    mp = _kids(_kids(_workspace(tmp_path))["Map"])
+    parts = _parts(mp["Skyline"])
+    assert len(parts) >= 150, len(parts)
+    sides = set()
+    tallest = 0
+    for p in parts:
+        pts = _corners(p)
+        xs, zs = [q[0] for q in pts], [q[2] for q in pts]
+        outside = max(zs) <= -260 or min(zs) >= 260 or max(xs) <= -260 or min(xs) >= 1700
+        assert outside, (_name(p), round(min(xs)), round(max(xs)), round(min(zs)), round(max(zs)))
+        assert not _flag(p, "CanCollide") and not _flag(p, "CastShadow"), _name(p)
+        sides |= {s for s, ok in (("N", max(zs) <= -260), ("S", min(zs) >= 260), ("W", max(xs) <= -260), ("E", min(xs) >= 1700)) if ok}
+        tallest = max(tallest, max(q[1] for q in pts))
+    assert sides == {"N", "S", "W", "E"}, sides
+    assert tallest >= 150, tallest
+
+
+def test_decor_flags(tmp_path):
+    """No mapa, prop pequeno não colide nem faz sombra; o que não colide também não é tocado nem consultado."""
+    mp = _kids(_workspace(tmp_path))["Map"]
+    bad = []
+    for p in _parts(mp):
+        if p.get("class") == "SpawnLocation" or _prop(p, "Transparency") is not None and _prop(p, "Transparency").text == "1":
+            continue
+        if max(_size(p)) < 3 and (_flag(p, "CanCollide") or _flag(p, "CastShadow")):
+            bad.append(("pequeno", _name(p)))
+        if not _flag(p, "CanCollide") and (_flag(p, "CanTouch") or _flag(p, "CanQuery")):
+            bad.append(("toque/consulta", _name(p)))
+    assert bad == [], (len(bad), bad[:15])
 
 
 # ---------------------------------------------------------------- sincronia com Config.luau

@@ -1,0 +1,339 @@
+"""
+Props reaproveitáveis do mapa (Task 20): poste, banco, árvore, palmeira, cacto, arbusto, canteiro,
+faixa de pedestre, placa e arco de zona, toldo listrado, caixa de correio, mancha de grama.
+
+Regras (GDD 13.1 e brief da Task 20):
+- decoração não colide, não é tocada e fica fora das consultas (raycast), a não ser com solid=True
+  (postes, prédios e troncos grossos);
+- prop pequeno (maior lado menor que 3 studs) não faz sombra;
+- só giro em Y: o teste de cintilação confere qualquer giro em Y (cilindros e bolas ficam de fora dele);
+- cor com ±6% de variação (semente fixa), a não ser exact=True (neon, letreiros).
+"""
+import math
+
+from common import BALL, CYL, RNG, box, part, vary
+from rbxlx import CF, Color, Inst, Token, UDim2
+
+FLOOR = 0.05  # topo do piso das zonas
+SIDEWALK = 0.30  # topo da calçada
+FONT_BLACK, FACE_FRONT, FACE_BACK, SIZING_PPS = 20, 5, 2, 1
+
+WARM = (255, 214, 150)  # luz quente dos postes
+LEAF = [(70, 150, 60), (90, 170, 70), (55, 125, 55), (110, 180, 75)]
+FLOWERS = [(255, 111, 181), (255, 200, 61), (255, 90, 80), (170, 120, 255), (255, 255, 255), (255, 150, 60)]
+
+
+def _kw(solid, size, shadow, kw):
+    if not solid:
+        kw.setdefault("collide", False)
+        kw.setdefault("CanTouch", False)
+        kw.setdefault("CanQuery", False)
+    if shadow is None:
+        shadow = max(size) >= 3
+    if not shadow:
+        kw["CastShadow"] = False
+    return kw
+
+
+def D(parent, name, cx, cy, cz, sx, sy, sz, color, mat="SmoothPlastic", ry=0.0, solid=False, shadow=None, exact=False, **kw):
+    """Bloco de decoração com centro (cx, cy, cz), tamanho (sx, sy, sz) e giro ry (graus) em Y."""
+    c = color if exact else vary(color, RNG)
+    p = box(name, cx, cy, cz, sx, sy, sz, c, mat, ry, **_kw(solid, (sx, sy, sz), shadow, kw))
+    parent.add(p)
+    return p
+
+
+def Wg(parent, name, cx, cy, cz, sx, sy, sz, color, mat="SmoothPlastic", ry=0.0, **kw):
+    """Cunha (WedgePart): fundo e costas (+Z local) inteiros, rampa descendo para a frente (-Z local)."""
+    return D(parent, name, cx, cy, cz, sx, sy, sz, color, mat, ry, cls="WedgePart", **kw)
+
+
+def C(parent, name, cx, cy, cz, h, d, color, mat="SmoothPlastic", axis="y", solid=False, shadow=None, exact=False, **kw):
+    """Cilindro de altura (comprimento) h e diâmetro d, deitado no eixo `axis` (y = em pé)."""
+    c = color if exact else vary(color, RNG)
+    rz = math.radians(90) if axis == "y" else 0.0
+    ry = math.radians(90) if axis == "z" else 0.0
+    p = part(name, (h, d, d), CF.angles(cx, cy, cz, 0, ry, rz), c, mat, shape=CYL, **_kw(solid, (h, d, d), shadow, kw))
+    parent.add(p)
+    return p
+
+
+def B(parent, name, cx, cy, cz, d, color, mat="SmoothPlastic", solid=False, shadow=None, exact=False, **kw):
+    c = color if exact else vary(color, RNG)
+    p = part(name, (d, d, d), CF(cx, cy, cz), c, mat, shape=BALL, **_kw(solid, (d, d, d), shadow, kw))
+    parent.add(p)
+    return p
+
+
+def frame(cx, cz, ry):
+    """Função (u, w) -> (x, z): u = direita local (X), w = frente local (Z) de algo girado ry graus em Y."""
+    r = math.radians(ry)
+    xa, za = (math.cos(r), -math.sin(r)), (math.sin(r), math.cos(r))
+    return lambda u, w: (cx + u * xa[0] + w * za[0], cz + u * xa[1] + w * za[1])
+
+
+def light(part_, color=WARM, rng=24.0, brightness=1.2):
+    part_.add(Inst("PointLight", "Light", Color=Color.rgb(*color), Range=float(rng), Brightness=float(brightness), Shadows=False))
+    return part_
+
+
+# ------------------------------------------------------------------ letreiros
+
+def sign(parent, name, cx, cy, cz, sx, sy, sz, color, text, text_color, ry=0.0, key=None, back=False, mat="SmoothPlastic",
+         solid=False, shadow=None):
+    """Tábua com texto (SurfaceGui + TextLabel) na face da frente (-Z local) e, com back=True, também atrás.
+    key vira o atributo TextKey do TextLabel (a tela troca o texto pelo idioma do jogador)."""
+    board = D(parent, name, cx, cy, cz, sx, sy, sz, color, mat, ry, solid=solid, shadow=shadow, exact=True)
+    for face in (FACE_FRONT, FACE_BACK) if back else (FACE_FRONT,):
+        label = Inst("TextLabel", "Text", Size=UDim2(1, 0, 1, 0), BackgroundTransparency=1.0, Text=text, TextScaled=True,
+                     Font=Token(FONT_BLACK), TextColor3=Color.rgb(*text_color), attributes={"TextKey": key} if key else {})
+        board.add(Inst("SurfaceGui", "Gui" if face == FACE_FRONT else "GuiBack", Face=Token(face), SizingMode=Token(SIZING_PPS),
+                       PixelsPerStud=24.0, LightInfluence=0.0, AutoLocalize=False, children=[label]))
+    return board
+
+
+# ------------------------------------------------------------------ postes
+
+def street_lamp(parent, x, z, side, y0=SIDEWALK, glow=WARM, pole=(64, 66, 78), neon=None, lit=True, h=12.0):
+    """Poste da calçada no lado `side` (+1/-1 em Z): base e coluna sólidas, braço e lanterna sobre a guia.
+    neon = cor: na Cidade Neon a coluna é de neon e a luz tem a cor dela."""
+    m = Inst("Model", "StreetLamp")
+    D(m, "Base", x, y0 + 0.5, z, 1.6, 1.0, 1.6, pole, "Metal", shadow=False)
+    if neon:
+        C(m, "Pole", x, y0 + 1 + h / 2, z, h, 0.7, neon, "Neon", solid=True, exact=True, shadow=False)
+        glow = neon
+    else:
+        C(m, "Pole", x, y0 + 1 + h / 2, z, h, 0.7, pole, "Metal", solid=True)
+    top = y0 + 1 + h
+    D(m, "Arm", x, top - 0.2, z - side * 1.6, 0.4, 0.4, 3.6, pole, "Metal")
+    D(m, "Head", x, top - 0.55, z - side * 3.2, 1.4, 0.6, 2.0, pole, "Metal")
+    g = D(m, "Glow", x, top - 0.95, z - side * 3.2, 1.0, 0.2, 1.5, glow, "Neon", exact=True)
+    if lit:
+        light(g, glow, 30.0, 1.3)
+    parent.add(m)
+    return m
+
+
+def garden_lamp(parent, x, z, y0=FLOOR, glow=WARM, pole=(60, 62, 72), h=7.0, lit=True):
+    """Poste baixo de jardim (praça e caminhos das bases): coluna sólida e lanterna quadrada."""
+    m = Inst("Model", "GardenLamp")
+    D(m, "Base", x, y0 + 0.4, z, 1.2, 0.8, 1.2, pole, "Metal", shadow=False)
+    C(m, "Pole", x, y0 + 0.8 + h / 2, z, h, 0.45, pole, "Metal", solid=True)
+    top = y0 + 0.8 + h
+    D(m, "Lantern", x, top + 0.6, z, 1.1, 1.2, 1.1, glow, "Neon", exact=True)
+    D(m, "Hat", x, top + 1.45, z, 1.6, 0.5, 1.6, pole, "Metal")
+    if lit:
+        light(m.children[-2], glow, 20.0, 1.0)
+    parent.add(m)
+    return m
+
+
+# ------------------------------------------------------------------ móveis e plantas
+
+def bench(parent, x, z, ry, y0=FLOOR, wood=(165, 112, 66), metal=(55, 58, 68)):
+    """Banco virado para +Z local (giro ry): assento, encosto e dois pés."""
+    L = frame(x, z, ry)
+    DL(parent, "BenchSeat", L, 0, 0, y0 + 1.4, 5, 0.35, 1.6, wood, "WoodPlanks", ry)
+    DL(parent, "BenchBack", L, 0, -0.75, y0 + 2.3, 5, 1.4, 0.3, wood, "WoodPlanks", ry)
+    for k in (-1, 1):
+        DL(parent, "BenchLeg", L, k * 2.05, -0.1, y0 + 0.62, 0.4, 1.15, 1.5, metal, "Metal", ry)
+
+
+def DL(parent, name, L, u, w, cy, sx, sy, sz, color, mat="SmoothPlastic", ry=0.0, **kw):
+    """D em coordenadas locais (u, w) de um frame()."""
+    x, z = L(u, w)
+    return D(parent, name, x, cy, z, sx, sy, sz, color, mat, ry, **kw)
+
+
+def tree(parent, x, z, y0=FLOOR, s=1.0, kind="round", leaf=None, trunk=(110, 76, 48)):
+    """Árvore baixo-poli. kind: round (copa de bolas), block (copa de cubos, como as artes) ou pine."""
+    leaf = leaf or RNG.choice(LEAF)
+    dark = tuple(int(c * 0.82) for c in leaf)
+    solid = s >= 0.9  # tronco grosso colide
+    if kind == "pine":
+        C(parent, "Trunk", x, y0 + 1.6 * s, z, 3.2 * s, 1.2 * s, trunk, "Wood", solid=solid)
+        for i in range(3):
+            w = (7.5 - i * 2.2) * s
+            D(parent, "Pine", x, y0 + (3.2 + i * 2.7 + 1.35) * s, z, w, 2.7 * s, w, dark if i % 2 else leaf, "LeafyGrass",
+              ry=RNG.uniform(0, 90), shadow=True)
+        return
+    h = 5.0 * s
+    C(parent, "Trunk", x, y0 + h / 2, z, h, 1.3 * s, trunk, "Wood", solid=solid)
+    if kind == "block":
+        a = 7.0 * s
+        D(parent, "Leaves", x, y0 + h + a * 0.4, z, a, a * 0.85, a, leaf, "LeafyGrass", ry=RNG.uniform(0, 90), shadow=True)
+        b = a * 0.62
+        D(parent, "Leaves", x + RNG.uniform(-1, 1) * s, y0 + h + a * 0.82 + b * 0.25, z + RNG.uniform(-1, 1) * s, b, b * 0.8, b,
+          dark, "LeafyGrass", ry=RNG.uniform(0, 90), shadow=True)
+        return
+    B(parent, "Leaves", x, y0 + h + 2.0 * s, z, 7.5 * s, leaf, "LeafyGrass", shadow=True)
+    a = RNG.uniform(0, 2 * math.pi)
+    B(parent, "Leaves", x + 1.9 * s * math.cos(a), y0 + h + 0.6 * s, z + 1.9 * s * math.sin(a), 5.2 * s, dark, "LeafyGrass", shadow=True)
+    B(parent, "Leaves", x - 1.6 * s * math.cos(a + 0.6), y0 + h + 3.6 * s, z - 1.6 * s * math.sin(a + 0.6), 4.6 * s, leaf, "LeafyGrass", shadow=True)
+
+
+def palm(parent, x, z, y0=FLOOR, s=1.0, lean=None, far=False):
+    """Coqueiro: tronco em 3 gomos inclinando para um lado e 5 folhas em cunha caindo para fora.
+    far=True: versão do horizonte (sem colisão e sem sombra)."""
+    lean = RNG.uniform(0, 360) if lean is None else lean
+    dx, dz = math.cos(math.radians(lean)), math.sin(math.radians(lean))
+    tones = [(150, 110, 70), (170, 128, 82)]
+    y = y0
+    for k in range(3):
+        hseg = 3.4 * s
+        w = (1.3 - k * 0.15) * s
+        off = (k * 0.55) * s
+        D(parent, "PalmTrunk", x + dx * off, y + hseg / 2, z + dz * off, w, hseg, w, tones[k % 2], "Wood", ry=lean, solid=(k == 0 and s >= 0.9 and not far), shadow=not far)
+        y += hseg
+    cx, cz = x + dx * 1.4 * s, z + dz * 1.4 * s
+    base = RNG.uniform(0, 72)
+    for k in range(5):
+        ry = base + k * 72
+        r = math.radians(ry)
+        # -Z local (ponta da folha) apontando para fora: centro deslocado 3 studs (vezes s) na direção da ponta
+        ox, oz = -math.sin(r) * 3.0 * s, -math.cos(r) * 3.0 * s
+        Wg(parent, "Frond", cx + ox, y + 0.35 * s + k * 0.06, cz + oz, 2.1 * s, 1.5 * s, 5.6 * s, RNG.choice([(60, 165, 85), (80, 180, 90), (45, 140, 75)]),
+           "LeafyGrass", ry=ry, shadow=not far)
+    B(parent, "Coconut", cx, y - 0.2 * s, cz, 1.3 * s, (120, 85, 50), "Wood", shadow=False)
+
+
+def cactus(parent, x, z, y0=FLOOR, s=1.0, color=(90, 150, 80), ry=None):
+    ry = RNG.uniform(0, 90) if ry is None else ry
+    L = frame(x, z, ry)
+    h = 6.5 * s
+    D(parent, "Cactus", x, y0 + h / 2, z, 1.5 * s, h, 1.5 * s, color, "LeafyGrass", ry, solid=s >= 0.9)
+    a1 = RNG.uniform(0.35, 0.55) * h
+    DL(parent, "CactusArm", L, 1.55 * s, 0, y0 + a1, 1.6 * s, 0.9 * s, 0.9 * s, color, "LeafyGrass", ry)
+    DL(parent, "CactusArm", L, 2.0 * s, 0, y0 + a1 + 1.2 * s, 0.9 * s, 2.5 * s, 0.85 * s, color, "LeafyGrass", ry)
+    a2 = RNG.uniform(0.5, 0.7) * h
+    DL(parent, "CactusArm", L, -1.4 * s, 0, y0 + a2, 1.3 * s, 0.85 * s, 0.8 * s, color, "LeafyGrass", ry)
+    DL(parent, "CactusArm", L, -1.8 * s, 0, y0 + a2 + 0.95 * s, 0.85 * s, 1.9 * s, 0.75 * s, color, "LeafyGrass", ry)
+    if RNG.random() < 0.6:
+        D(parent, "CactusFlower", x, y0 + h + 0.25 * s, z, 0.7 * s, 0.5 * s, 0.7 * s, RNG.choice([(255, 111, 181), (255, 200, 61)]), ry=ry)
+
+
+def bush(parent, x, z, y0=FLOOR, d=2.8, color=None):
+    color = color or RNG.choice(LEAF)
+    B(parent, "Bush", x, y0 + d * 0.32, z, d, color, "LeafyGrass")
+    if d >= 2.4:
+        a = RNG.uniform(0, 2 * math.pi)
+        B(parent, "Bush", x + d * 0.4 * math.cos(a), y0 + d * 0.22, z + d * 0.4 * math.sin(a), d * 0.7, tuple(int(c * 0.85) for c in color), "LeafyGrass")
+
+
+def flowers(parent, x, z, y0=FLOOR, n=3, spread=1.6, colors=None):
+    """Tufo de flores: folhas baixas e n cabecinhas coloridas em alturas diferentes (não colidem, sem sombra)."""
+    colors = colors or FLOWERS
+    c = RNG.choice(colors)
+    leaf = RNG.choice(LEAF)
+    D(parent, "FlowerLeaves", x, y0 - 0.09 + 0.3, z, spread * 1.3, 0.6, spread * 1.1, leaf, "LeafyGrass", ry=RNG.uniform(0, 90))
+    for k in range(n):
+        a = k * 2 * math.pi / n + RNG.uniform(-0.4, 0.4)
+        r = spread * RNG.uniform(0.2, 0.45)
+        h = RNG.uniform(0.75, 1.15)
+        sink = 0.01 + 0.02 * k  # cada flor com o fundo numa altura diferente (sem faces coincidentes)
+        D(parent, "Flower", x + r * math.cos(a), y0 - sink + h / 2, z + r * math.sin(a), 0.55, h, 0.55, c if k % 2 == 0 else RNG.choice(colors), ry=RNG.uniform(0, 90))
+
+
+def flowerbed(parent, cx, cz, w, d, ry=0.0, y0=FLOOR, border=(200, 195, 185), soil=(105, 75, 52), colors=None):
+    """Canteiro: borda de pedra, terra, flores em grade e um arbusto em cada ponta (se couber)."""
+    L = frame(cx, cz, ry)
+    D(parent, "BedBorder", cx, y0 + 0.3, cz, w, 0.6, d, border, "Concrete", ry)
+    D(parent, "BedSoil", cx, y0 + 0.62, cz, w - 0.7, 0.2, d - 0.7, soil, "Ground", ry)
+    top = y0 + 0.72
+    step = 1.3
+    cols = max(1, int((w - 1.0) // step))
+    rows = max(1, int((d - 0.6) // step))
+    colors = colors or FLOWERS
+    pal = RNG.sample(colors, min(len(colors), 3))
+    for k in (-1, 1):  # arbustinho em cada ponta
+        if w >= 6:
+            x, z = L(k * (w / 2 - 1.0), 0)
+            B(parent, "BedBush", x, top + 0.45, z, 1.5, RNG.choice(LEAF), "LeafyGrass")
+    for i in range(cols):
+        for j in range(rows):
+            u = -((cols - 1) * step) / 2 + i * step
+            v = -((rows - 1) * step) / 2 + j * step
+            if w >= 6 and abs(u) > w / 2 - 1.7:
+                continue
+            h = RNG.uniform(0.5, 0.9)
+            DL(parent, "Flower", L, u, v, top - RNG.uniform(0.01, 0.08) + h / 2, 0.6, h, 0.6, pal[(i // 2 + j) % len(pal)], ry=ry + RNG.uniform(-20, 20))
+
+
+def hedge(parent, x, z, w, d=2.4, h=2.6, ry=0.0, y0=FLOOR, color=(40, 110, 55)):
+    """Cerca viva: bloco de folhas (colide só se for alta)."""
+    D(parent, "Hedge", x, y0 + h / 2, z, w, h, d, color, "LeafyGrass", ry, solid=h >= 3)
+
+
+def rock(parent, x, z, s, y0=FLOOR, color=(125, 120, 112), mat="Rock"):
+    ry = RNG.uniform(0, 90)
+    D(parent, "Rock", x, y0 + s * 0.38, z, s * RNG.uniform(1.0, 1.5), s * 0.8, s * RNG.uniform(0.9, 1.3), color, mat, ry, solid=s >= 3)
+    if s >= 2:
+        D(parent, "Rock", x + s * 0.35, y0 + s * 0.62, z - s * 0.2, s * 0.6, s * 0.55, s * 0.6, tuple(int(c * 1.08) for c in color), mat, ry + 30)
+
+
+def mailbox(parent, x, z, ry, y0=FLOOR, color=(200, 60, 50)):
+    """Caixa de correio no poste (virada para +Z local)."""
+    L = frame(x, z, ry)
+    D(parent, "MailPost", x, y0 + 1.6, z, 0.35, 3.2, 0.35, (120, 85, 55), "Wood", ry)
+    DL(parent, "Mailbox", L, 0, 0.15, y0 + 3.55, 1.1, 0.9, 1.7, color, "Metal", ry)
+    DL(parent, "MailFlag", L, 0.65, 0.3, y0 + 3.9, 0.12, 0.9, 0.25, (255, 200, 61), ry=ry, exact=True)
+
+
+def grass_patch(parent, x, z, w, d, ry, color, top=0.09, mat="Grass"):
+    """Mancha de grama (ou areia) fina sobre o piso: tira o ar de chapa. Topo em `top`."""
+    D(parent, "Patch", x, top - 0.015, z, w, 0.03, d, color, mat, ry, shadow=False)
+
+
+# ------------------------------------------------------------------ pista
+
+def crosswalk(parent, x, half=4.0, road_top=0.12, road_half=18):
+    """Faixa de pedestre atravessando a pista em x (listras brancas, fora da faixa central amarela)."""
+    for k in range(5):
+        zc = 1.5 + 3 * k
+        if zc + 0.8 > road_half - 2:
+            break
+        for s in (-1, 1):
+            D(parent, "Zebra", x, road_top + 0.025, s * zc, half * 2, 0.05, 1.6, (245, 245, 240), ry=0, exact=True, shadow=False)
+
+
+def manhole(parent, x, z, road_top=0.12):
+    C(parent, "Manhole", x, road_top + 0.02, z, 0.04, 2.6, (128, 128, 136), "DiamondPlate", shadow=False)
+
+
+# ------------------------------------------------------------------ toldo
+
+def awning(parent, cx, cy, cz, w, d, colors, ry=0.0, n=None, rise=1.4):
+    """Toldo listrado inclinado (cunhas): a parte baixa olha para -Z local (para a rua), mais a barra da frente."""
+    L = frame(cx, cz, ry)
+    n = n or max(3, int(round(w / 3.0)))
+    sw = w / n
+    for k in range(n):
+        u = -w / 2 + sw * (k + 0.5)
+        DL(parent, "AwningStripe", L, u, 0, cy + rise / 2, sw, rise, d, colors[k % len(colors)], ry=ry, exact=True, cls="WedgePart")
+    for k in range(n):
+        u = -w / 2 + sw * (k + 0.5)
+        DL(parent, "AwningValance", L, u, -d / 2 - 0.1, cy - 0.35, sw, 0.7, 0.2, colors[(k + 1) % len(colors)], ry=ry, exact=True)
+
+
+# ------------------------------------------------------------------ arcos de zona
+
+def zone_arch(parent, n, x, text, key, pillar, beam, board, text_color, neon=None, y0=SIDEWALK, half=25.0, h=17.0):
+    """Arco "N · NOME" sobre a pista na entrada da zona n: dois pilares sólidos fora da pista,
+    viga e placa sem colisão (a placa tem texto dos dois lados). O Attachment SignPoint é o apoio da placa da zona."""
+    m = Inst("Model", f"ZoneArch{n}", attributes={"Zone": n})
+    for k in (-1, 1):
+        D(m, "Pillar", x, y0 + 0.05 + h / 2, k * half, 3.2, h, 3.2, pillar, "Concrete", solid=True)
+        D(m, "PillarCap", x, y0 + h + 0.4, k * half, 4.0, 0.8, 4.0, beam, "Concrete")
+        D(m, "PillarFoot", x, y0 + 0.6, k * half, 4.0, 1.2, 4.0, beam, "Concrete", solid=True)
+        if neon:
+            D(m, "PillarNeon", x - 1.65, y0 + h / 2, k * half, 0.15, h - 2, 0.5, neon, "Neon", exact=True, shadow=False)
+    D(m, "Beam", x, y0 + h - 1.0, 0, 2.6, 2.0, 2 * half - 3.2 - 0.1, beam, "Concrete")
+    y = y0 + h + 0.8 + 2.6
+    s = sign(m, "Sign", x, y, 0, 26, 5.2, 0.8, board, text, text_color, ry=90, key=key, back=True)
+    s.add(Inst("Attachment", "SignPoint", CFrame=CF(0, 4.5, 0)))
+    for k in (-1, 1):
+        D(m, "SignLeg", x, y0 + h + 0.4, k * 9, 1.0, 0.8, 1.0, beam, "Metal", exact=False)
+    if neon:
+        D(m, "SignNeon", x, y - 2.85, 0, 0.9, 0.3, 26.4, neon, "Neon", exact=True, shadow=False)
+    parent.add(m)
+    return m

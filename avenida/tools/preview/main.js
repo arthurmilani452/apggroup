@@ -1,0 +1,378 @@
+// Prévia do mapa do Avenida do Assalto em three.js.
+// Lê /scene.json (feito pelo export.py), monta as peças com InstancedMesh e expõe window.view(nome),
+// que posiciona a câmera, acerta a luz da zona e desenha um quadro. O render.mjs tira os screenshots.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+const W = 1280, H = 720;
+const LATITUDE = THREE.MathUtils.degToRad(41.73); // Lighting.GeographicLatitude padrão do Roblox
+
+// Material do Roblox -> aspereza e metal (aproximação; sem texturas)
+const MATS = {
+	Plastic: [0.6, 0], SmoothPlastic: [0.5, 0], Wood: [0.8, 0], WoodPlanks: [0.8, 0], Marble: [0.3, 0.05],
+	Slate: [0.85, 0], Concrete: [0.9, 0], Granite: [0.75, 0], Brick: [0.9, 0], Pebble: [0.9, 0], Cobblestone: [0.9, 0],
+	Rock: [0.9, 0], Sandstone: [0.9, 0], CorrodedMetal: [0.7, 0.35], DiamondPlate: [0.4, 0.55], Foil: [0.3, 0.6],
+	Metal: [0.4, 0.5], Grass: [0.95, 0], LeafyGrass: [0.95, 0], Sand: [0.95, 0], Fabric: [0.95, 0], Snow: [0.8, 0],
+	Mud: [0.95, 0], Ground: [0.95, 0], Asphalt: [0.95, 0], Salt: [0.9, 0], Ice: [0.15, 0], Glacier: [0.2, 0],
+	Glass: [0.05, 0], ForceField: [0.5, 0],
+};
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.0;
+document.getElementById('wrap').prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, W / H, 0.5, 9000); // FieldOfView 70 como no Roblox
+
+// ---------------------------------------------------------------- formas
+
+function wedgeGeometry() {
+	// WedgePart: fundo inteiro, costas (+Z) inteiras, rampa descendo para a frente (-Z)
+	const A = [-0.5, -0.5, -0.5], B = [0.5, -0.5, -0.5], C = [-0.5, -0.5, 0.5], D = [0.5, -0.5, 0.5];
+	const E = [-0.5, 0.5, 0.5], F = [0.5, 0.5, 0.5];
+	const tris = [A, B, D, A, D, C, C, D, F, C, F, E, A, E, F, A, F, B, A, C, E, B, F, D];
+	const g = new THREE.BufferGeometry();
+	g.setAttribute('position', new THREE.Float32BufferAttribute(tris.flat(), 3));
+	g.computeVertexNormals();
+	return g;
+}
+
+const GEO = {
+	0: new THREE.SphereGeometry(0.5, 24, 16),
+	1: new THREE.BoxGeometry(1, 1, 1),
+	2: new THREE.CylinderGeometry(0.5, 0.5, 1, 24).rotateZ(-Math.PI / 2), // eixo em X, como o Cylinder do Roblox
+	3: wedgeGeometry(),
+};
+GEO[4] = GEO[3];
+
+function material(name, transparency) {
+	if (name === 'Neon') {
+		const m = new THREE.MeshBasicMaterial({ color: 0xffffff });
+		m.color.setScalar(1.5); // Neon do Roblox: cor cheia, sem sombra; o brilho vem do bloom seletivo
+		m.userData.neon = true;
+		if (transparency > 0) Object.assign(m, { transparent: true, opacity: 1 - transparency, depthWrite: false });
+		return m;
+	}
+	const [roughness, metalness] = MATS[name] || MATS.Plastic;
+	const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness, metalness });
+	if (name === 'Glass') {
+		Object.assign(m, { transparent: true, opacity: Math.max(0.25, (1 - transparency) * 0.75), depthWrite: false, envMapIntensity: 1.6 });
+	} else if (transparency > 0) {
+		Object.assign(m, { transparent: true, opacity: 1 - transparency, depthWrite: false });
+	}
+	return m;
+}
+
+// ---------------------------------------------------------------- textos (SurfaceGui)
+
+function textMesh(t) {
+	const ppu = Math.min(48, 2048 / Math.max(t.w, t.h));
+	const cw = Math.max(32, Math.round(t.w * ppu)), ch = Math.max(16, Math.round(t.h * ppu));
+	const canvas = document.createElement('canvas');
+	canvas.width = cw;
+	canvas.height = ch;
+	const ctx = canvas.getContext('2d');
+	ctx.textAlign = 'center';
+	ctx.textBaseline = 'middle';
+	const color = '#' + t.color.toString(16).padStart(6, '0');
+	let size = ch * 0.86;
+	const font = (s) => `900 ${s}px "DejaVu Sans", "Liberation Sans", sans-serif`;
+	ctx.font = font(size);
+	const width = ctx.measureText(t.text).width;
+	if (width > cw * 0.96) size *= (cw * 0.96) / width;
+	ctx.font = font(size);
+	ctx.fillStyle = color;
+	ctx.fillText(t.text, cw / 2, ch / 2 + size * 0.04);
+	const tex = new THREE.CanvasTexture(canvas);
+	tex.colorSpace = THREE.SRGBColorSpace;
+	tex.anisotropy = 4;
+	const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false });
+	const mesh = new THREE.Mesh(new THREE.PlaneGeometry(t.w, t.h), mat);
+	const u = new THREE.Vector3(...t.u), v = new THREE.Vector3(...t.v);
+	const n = new THREE.Vector3().crossVectors(u, v);
+	mesh.matrixAutoUpdate = false;
+	mesh.matrix.makeBasis(u, v, n).setPosition(...t.c);
+	mesh.renderOrder = 2;
+	return mesh;
+}
+
+// ---------------------------------------------------------------- céu
+
+const skyUniforms = {
+	zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, below: { value: new THREE.Color() },
+	sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunColor: { value: new THREE.Color() }, cloud: { value: 0.5 },
+};
+const skyMat = new THREE.ShaderMaterial({
+	uniforms: skyUniforms, side: THREE.BackSide, depthWrite: false, fog: false,
+	vertexShader: `varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+	fragmentShader: `
+		uniform vec3 zenith; uniform vec3 horizon; uniform vec3 below; uniform vec3 sunDir; uniform vec3 sunColor; uniform float cloud;
+		varying vec3 vDir;
+		float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+		float noise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+			return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y); }
+		float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
+		void main() {
+			vec3 d = normalize(vDir);
+			float h = d.y;
+			vec3 col = h > 0.0 ? mix(horizon, zenith, pow(clamp(h, 0.0, 1.0), 0.55)) : mix(horizon, below, clamp(-h * 4.0, 0.0, 1.0));
+			float s = max(dot(d, sunDir), 0.0);
+			col += sunColor * (pow(s, 900.0) * 6.0 + pow(s, 12.0) * 0.18);
+			if (h > 0.02) {
+				vec2 uv = d.xz / (h + 0.12) * 1.6;
+				float c = smoothstep(1.0 - cloud * 0.95, 1.0 - cloud * 0.45, fbm(uv));
+				col = mix(col, mix(vec3(1.0), horizon, 0.25) * (0.75 + 0.35 * max(sunDir.y, 0.15)), c * smoothstep(0.02, 0.15, h) * 0.9);
+			}
+			gl_FragColor = vec4(col, 1.0);
+			#include <tonemapping_fragment>
+			#include <colorspace_fragment>
+		}`,
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 48, 24), skyMat);
+sky.frustumCulled = false;
+scene.add(sky);
+const skyScene = new THREE.Scene();
+skyScene.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), skyMat));
+
+// ---------------------------------------------------------------- luzes
+
+const sun = new THREE.DirectionalLight(0xffffff, 3);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.15;
+scene.add(sun, sun.target);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x445533, 0.6);
+scene.add(hemi);
+const pointLights = [];
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+let envRT = null;
+
+const rgb = (n) => new THREE.Color().setHex(n, THREE.SRGBColorSpace);
+const rgb3 = (a) => new THREE.Color().setRGB(a[0] / 255, a[1] / 255, a[2] / 255, THREE.SRGBColorSpace);
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+function sunDirection(clock) {
+	// sol ao meio-dia no sul (+Z), nasce no leste (+X) e se põe no oeste (-X); declinação 0
+	const hAng = THREE.MathUtils.degToRad((clock - 12) * 15);
+	const up = Math.cos(LATITUDE) * Math.cos(hAng);
+	const west = Math.sin(hAng);
+	const south = Math.cos(hAng) * Math.sin(LATITUDE);
+	return new THREE.Vector3(-west, up, south).normalize();
+}
+
+// ---------------------------------------------------------------- cena
+
+let DATA = null;
+let composer = null, bloomComposer = null, bloom = null;
+const dark = new THREE.MeshBasicMaterial({ color: 0x000000, fog: false });
+
+async function load() {
+	const params = new URLSearchParams(location.search);
+	DATA = await (await fetch(params.get('scene') || '/scene.json')).json();
+	const groups = new Map();
+	for (const p of DATA.parts) {
+		const [shape, , , , , , , , , , , , , , , , , mat, tr, cast] = p;
+		const t = Math.round(tr * 20) / 20;
+		const key = `${shape}|${mat}|${t}|${cast}`;
+		if (!groups.has(key)) groups.set(key, []);
+		groups.get(key).push(p);
+	}
+	const m4 = new THREE.Matrix4();
+	const col = new THREE.Color();
+	for (const [key, list] of groups) {
+		const [shape, mat, t, cast] = key.split('|');
+		const im = new THREE.InstancedMesh(GEO[shape], material(mat, Number(t)), list.length);
+		list.forEach((p, i) => {
+			const [, x, y, z, r0, r1, r2, r3, r4, r5, r6, r7, r8] = p;
+			let [sx, sy, sz] = [p[13], p[14], p[15]];
+			if (shape === '0') sx = sy = sz = Math.min(sx, sy, sz);
+			if (shape === '2') sy = sz = Math.min(sy, sz);
+			m4.set(r0 * sx, r1 * sy, r2 * sz, x, r3 * sx, r4 * sy, r5 * sz, y, r6 * sx, r7 * sy, r8 * sz, z, 0, 0, 0, 1);
+			im.setMatrixAt(i, m4);
+			im.setColorAt(i, col.setHex(p[16], THREE.SRGBColorSpace));
+		});
+		im.castShadow = cast === '1' && mat !== 'Glass' && Number(t) < 0.5;
+		im.receiveShadow = mat !== 'Neon';
+		im.computeBoundingSphere();
+		if (Number(t) > 0) im.renderOrder = 1;
+		scene.add(im);
+	}
+	for (const t of DATA.texts) if (t.text) scene.add(textMesh(t));
+
+	// bloom seletivo: só o Neon brilha (no Roblox o Threshold 1,6 deixa de fora o plástico iluminado pelo sol)
+	const renderPass = new RenderPass(scene, camera);
+	bloomComposer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType }));
+	bloomComposer.renderToScreen = false;
+	bloomComposer.addPass(renderPass);
+	bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.8, 0.5, 0.0);
+	bloomComposer.addPass(bloom);
+	const mix = new ShaderPass(new THREE.ShaderMaterial({
+		uniforms: { baseTexture: { value: null }, bloomTexture: { value: bloomComposer.renderTarget2.texture } },
+		vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+		fragmentShader: 'uniform sampler2D baseTexture; uniform sampler2D bloomTexture; varying vec2 vUv; void main() { gl_FragColor = texture2D(baseTexture, vUv) + texture2D(bloomTexture, vUv); }',
+	}), 'baseTexture');
+	mix.needsSwap = true;
+	composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 }));
+	composer.addPass(renderPass);
+	composer.addPass(mix);
+	composer.addPass(new OutputPass());
+}
+
+function renderFrame() {
+	const saved = [];
+	scene.traverse((o) => {
+		if (o.material && !o.material.userData.neon) {
+			saved.push([o, o.material]);
+			o.material = dark;
+		}
+	});
+	const bg = scene.background;
+	scene.background = null;
+	bloomComposer.render();
+	for (const [o, mat] of saved) o.material = mat;
+	scene.background = bg;
+	composer.render();
+}
+
+// ---------------------------------------------------------------- câmeras
+
+function views() {
+	const mk = DATA.marks;
+	const extra = {};
+	const V = (x, y, z) => new THREE.Vector3(x, y, z);
+	const out = {};
+	const plot = (i) => mk.plots.find((p) => p.name === `Plot${i}`);
+	const base = (i, along, side, up) => {
+		const p = plot(i);
+		const f = V(...p.front);
+		const tan = V(f.z, 0, -f.x);
+		return V(...p.pos).addScaledVector(f, along).addScaledVector(tan, side).setY(up);
+	};
+	// quem nasce no terreno 4 (frente para a praça e para o arco)
+	out.spawn = { pos: base(4, 20, 0, 5), target: V(60, 11, 0) };
+	out.praca = { pos: V(15, 6, 40), target: V(-24, 4, -22) };
+	// dos caminhos perto da praça, olhando a meia-lua das bases (os terrenos 4, 5 e 6)
+	out.bases = { pos: V(-48, 7, 14), target: V(-150, 2, -40) };
+	out.base_perto = { pos: base(5, 62, -14, 5), target: base(5, 28, 6, 4) };
+	for (const z of mk.zones) {
+		if (z.n > 5) continue;
+		const shop = Object.values(mk.shops).find((s) => s[0] > z.x0 && s[0] < z.x1);
+		const s = Math.sign(shop[2]);
+		// do meio da zona, olhando a fachada do estabelecimento na diagonal (a pista segue ao fundo)
+		out[`zona${z.n}`] = { pos: V(z.x0 + 72, 5, -s * 8), target: V(shop[0] + 24, 6, s * 26), zone: z.n };
+	}
+	const bx = mk.barrier[0];
+	out.obras = { pos: V(bx - 95, 5, -8), target: V(bx + 160, 24, 0), zone: 5 };
+	out.aereo = { pos: V(-250, 230, -160), target: V(420, 0, 30), aerial: true };
+	// câmeras extras (não entram na lista padrão): a fachada de cada estabelecimento de perto
+	for (const [id, r] of Object.entries(mk.shops)) {
+		const s = Math.sign(r[2]);
+		const z = mk.zones.find((q) => r[0] > q.x0 && r[0] < q.x1);
+		extra[`loja_${id}`] = { pos: V(r[0] - 26, 6, -s * 6), target: V(r[0] + 2, 8, s * 26), zone: z.n };
+		extra[`topo_${id}`] = { pos: V(r[0] + 4, 16, -s * 14), target: V(r[0] + 4, 12, s * 34), zone: z.n };
+	}
+	Object.assign(out, extra);
+	return out;
+}
+
+// ---------------------------------------------------------------- luz da cena (Config.Lighting + luz da zona)
+
+function setLighting(v) {
+	const L = DATA.lighting;
+	const lt = L.Lighting || {};
+	const zone = v.zone ? DATA.zones[v.zone - 1] : null;
+	const clock = zone?.ClockTime ?? lt.ClockTime ?? 14.5;
+	const dir = sunDirection(clock);
+	const day = smooth(-0.08, 0.3, dir.y);
+	const low = 1 - smooth(0.05, 0.45, dir.y);
+
+	const atm = L.Atmosphere || {};
+	const haze = rgb(atm.Color ?? 0xd7deeb);
+	const zenith = rgb3([66, 135, 228]).lerp(rgb3([28, 30, 72]), 1 - day);
+	const horizon = haze.clone().lerp(rgb3([255, 170, 120]), low * 0.55).lerp(rgb3([120, 80, 130]), (1 - day) * 0.6);
+	skyUniforms.zenith.value.copy(zenith);
+	skyUniforms.horizon.value.copy(horizon);
+	skyUniforms.below.value.copy(horizon).multiplyScalar(0.8);
+	skyUniforms.cloud.value = 0.5;
+	const sunCol = rgb3([255, 247, 232]).lerp(rgb3([255, 150, 80]), low);
+	skyUniforms.sunColor.value.copy(sunCol).multiplyScalar(day);
+	skyUniforms.sunDir.value.copy(dir);
+
+	const sunUp = dir.y > 0.02 ? dir : new THREE.Vector3(-dir.x, 0.6, -dir.z).normalize(); // abaixo do horizonte: luz fraca (lua)
+	sun.color.copy(dir.y > 0.02 ? sunCol : rgb3([150, 160, 255]));
+	sun.intensity = dir.y > 0.02 ? 2.5 * (0.35 + 0.65 * day) * (lt.Brightness ?? 3) / 3 : 0.35;
+	// sombra = cor da peça x OutdoorAmbient (como no Roblox): hemisfério com o OutdoorAmbient em cima e o Ambient embaixo
+	hemi.color.copy(rgb(lt.OutdoorAmbient ?? 0x96a0be)).lerp(new THREE.Color(1, 1, 1), 0.25);
+	hemi.groundColor.copy(rgb(lt.Ambient ?? 0x6e7891));
+	hemi.intensity = 0.55 + 0.75 * day;
+
+	// sombra: caixa em volta do que a câmera vê
+	const fwd = v.target.clone().sub(v.pos).setY(0).normalize();
+	const center = v.aerial ? v.target.clone() : v.pos.clone().addScaledVector(fwd, 120).setY(0);
+	const half = v.aerial ? 900 : 190;
+	sun.target.position.copy(center);
+	sun.position.copy(center).addScaledVector(sunUp, 2000);
+	const sc = sun.shadow.camera;
+	Object.assign(sc, { left: -half, right: half, top: half, bottom: -half, near: 10, far: 4500 });
+	sc.updateProjectionMatrix();
+	sun.shadow.normalBias = v.aerial ? 0.6 : 0.15;
+
+	// névoa (Atmosphere.Density, vezes o Fog da zona)
+	const density = (atm.Density ?? 0.32) * 0.0034 * (zone?.Fog ?? 1);
+	scene.fog = new THREE.FogExp2(horizon, v.aerial ? density * 0.45 : density);
+
+	// luz ambiente refletida (IBL) a partir do céu
+	if (envRT) envRT.dispose();
+	envRT = pmrem.fromScene(skyScene, 0.02);
+	scene.environment = envRT.texture;
+	scene.environmentIntensity = 0.12 + 0.18 * day;
+
+	// as PointLights mais perto do que a câmera vê
+	for (const l of pointLights) scene.remove(l);
+	pointLights.length = 0;
+	const look = v.pos.clone().addScaledVector(fwd, 60);
+	const near = DATA.lights.map((l) => [l, look.distanceTo(new THREE.Vector3(l[0], l[1], l[2]))])
+		.filter((a) => a[1] < 260).sort((a, b) => a[1] - b[1]).slice(0, 12);
+	for (const [l] of near) {
+		const pl = new THREE.PointLight(rgb(l[3]), l[5] * (dir.y > 0.2 ? 6 : 14), l[4] * 1.4, 1.3);
+		pl.position.set(l[0], l[1], l[2]);
+		pointLights.push(pl);
+		scene.add(pl);
+	}
+
+	// pós: bloom e ColorCorrection (contraste, saturação, brilho e tom) pelo CSS do canvas
+	const cc = L.ColorCorrectionEffect || {};
+	const bl = L.BloomEffect || {};
+	bloom.strength = 0.6 * (zone?.Bloom ?? bl.Intensity ?? 0.8) / 0.8;
+	const sat = zone?.Saturation ?? cc.Saturation ?? 0.25;
+	renderer.domElement.style.filter = `contrast(${1 + (cc.Contrast ?? 0.2) * 0.6}) saturate(${1 + sat * 0.8}) brightness(${1 + (cc.Brightness ?? 0.02)})`;
+	const tint = zone?.Tint ? rgb3(zone.Tint) : rgb(cc.TintColor ?? 0xf8f4ff);
+	document.getElementById('tint').style.background = `#${tint.getHexString(THREE.SRGBColorSpace)}`;
+}
+
+window.view = (name) => {
+	const v = views()[name];
+	if (!v) throw new Error(`câmera desconhecida: ${name}`);
+	camera.position.copy(v.pos);
+	camera.lookAt(v.target);
+	camera.updateMatrixWorld();
+	sky.position.copy(camera.position);
+	setLighting(v);
+	renderFrame();
+	renderer.getContext().finish();
+	document.getElementById('label').textContent = name;
+	return true;
+};
+window.viewNames = () => Object.keys(views()).filter((n) => !n.startsWith('loja_') && !n.startsWith('topo_'));
+window.ready = load().then(() => true);

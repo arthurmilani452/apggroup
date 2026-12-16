@@ -1,0 +1,9 @@
+{
+  "name": "avenida-preview",
+  "private": true,
+  "description": "Prévia do mapa do Avenida do Assalto em three.js (screenshots com o Playwright já instalado).",
+  "type": "module",
+  "dependencies": {
+    "three": "0.187.0"
+  }
+}
