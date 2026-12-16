@@ -291,6 +291,26 @@ e `Steam`.
   - poeirinha de estrelas.
 - **Números:** `Config.Trampoline = { Height = 30, CarryHeight = 8, Cooldown = 0.5 }`.
 
+**A.6g Praia caprichada** (pedido do dono em 16/12: "tá muito quadradão")
+- Viram modelos do Blender, arredondados:
+  - a torre do salva-vidas (`TorreSalvaVidas`, onde fica o salva-vidas);
+  - os quiosques de praia (`QuiosquePraia`, telhado de palha de verdade);
+  - os guarda-sóis (`GuardaSol`, com gomos listrados, no lugar dos discos rosa e amarelo);
+  - as cadeiras de praia (`CadeiraPraia`);
+  - o castelo de areia (`CasteloAreia`, torres redondas, bandeirinha);
+  - a rede e a bola de vôlei (`RedeVolei`);
+  - as flores na areia, que viram plantas de praia (`PlantaPraia`).
+- Cores variadas pela âncora (`Color_<Rótulo>`), como hoje.
+- Hitbox só onde hoje colide (pernas da torre, corpo do quiosque, postes da rede).
+- A roda-gigante já está nos marcos (A.6d).
+
+**A.6h Letreiros e varais de luz** (pedido do dono em 16/12: "essas placas, essas luzes estão muito feias")
+- Os varais de lâmpadas (`string_lights`), hoje bolas grandes num cabo reto, viram um modelo `VaralLuz`: cabo curvo,
+  bocal e lâmpadinha de vidro com brilho. Cada lâmpada mantém a cor de hoje.
+- Os letreiros de neon dos prédios da Cidade Neon (LANCHES, HOTEL, $$$, estrelas) ganham moldura 3D do Blender, com o
+  texto do jogo por cima, como as placas das lojas.
+- Os dois entram na tarefa da Cidade Neon. O varal vale para todo o mapa.
+
 **A.7 Portas das lojas** (pedido do dono em 16/12)
 - Porta dupla de vidro com moldura colorida no vão da frente de cada loja (12 studs), modelo do Blender.
 - **Como abre:** perto dela aparece "Abrir" ou "Fechar"; apertar E (sem segurar) gira as duas folhas em ~0,4 s. Abre para
