@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Locale = require(ReplicatedStorage.Shared.Locale)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local GameFolder = script.Parent:WaitForChild("Game")
 local Registry = require(GameFolder.Registry)
 
@@ -20,7 +21,7 @@ Registry.RateLimit = require(GameFolder.RateLimit)
 Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois do título)
 
 -- Sistemas que ligam sozinhos (cada tarefa nova acrescenta o nome aqui). Se um der erro, os outros continuam.
-local SYSTEMS: { string } = {}
+local SYSTEMS: { string } = { "Plots" }
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])
@@ -31,17 +32,48 @@ for _, name in SYSTEMS do
 	end
 end
 
-local function onCharacter(_player: Player, character: Model)
+-- quem já saiu da tela de título (o cliente avisa pelo TitleDone)
+local titleDone: { [Player]: boolean } = {}
+Registry.Remotes.TitleDone.OnServerEvent:Connect(function(player: Player)
+	titleDone[player] = true
+end)
+
+local function onCharacter(player: Player, character: Model)
 	local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
-	if not humanoid then
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if not humanoid or not root then
 		return
 	end
-	humanoid.WalkSpeed = Config.Player.WalkSpeed
+	local profile = Registry.Data.Get(player)
+	local data = if profile then profile.Data else {}
+	local maxStamina = Formulas.MaxStamina(data.Stamina or 0)
+
+	humanoid.WalkSpeed = Formulas.WalkSpeed(data.Speed or 0)
 	humanoid.UseJumpPower = true
 	humanoid.JumpPower = Config.Player.JumpPower
-	humanoid.MaxHealth = Config.Player.MaxHealth
-	humanoid.Health = Config.Player.MaxHealth
+	humanoid.RequiresNeck = false
 	humanoid.BreakJointsOnDeath = false
+	humanoid.MaxHealth = math.huge -- ninguém morre por dano (Violência Leve); o fôlego é o atributo Stamina
+	humanoid.Health = math.huge
+
+	local plots = Registry.Plots
+	character:SetAttribute("MaxStamina", maxStamina)
+	character:SetAttribute("Stamina", maxStamina)
+	character:SetAttribute("Knocked", false)
+	character:SetAttribute("Carrying", 0)
+	character:SetAttribute("Plot", if plots then plots.IndexOf(player) or 0 else 0)
+	if plots then
+		plots.TeleportHome(player)
+	end
+
+	-- se o Humanoid morrer mesmo assim (botão Reset), cria o personagem de novo
+	humanoid.Died:Connect(function()
+		task.delay(Config.Plots.ReloadDelay, function()
+			if player.Parent and player.Character == character then
+				player:LoadCharacter()
+			end
+		end)
+	end)
 end
 
 local function onPlayerAdded(player: Player)
@@ -62,12 +94,33 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	player:SetAttribute("Loaded", true)
-	player:LoadCharacter()
+
+	local plots = Registry.Plots
+	if plots then
+		if not plots.Assign(player) then
+			player:Kick(Locale.T("SERVER_FULL"))
+			return
+		end
+		-- o personagem só nasce depois do título (ou do tempo limite)
+		local started = os.clock()
+		while not titleDone[player] and player.Parent and os.clock() - started < Config.Plots.TitleTimeout do
+			task.wait(0.1)
+		end
+	else
+		warn("[Main] Plots indisponível: criando o personagem no ponto padrão")
+	end
+	if player.Parent then
+		player:LoadCharacter()
+	end
 end
 
 local function onPlayerRemoving(player: Player)
 	Registry.Data.Save(player, true)
+	if Registry.Plots then
+		Registry.Plots.Release(player)
+	end
 	Registry.Data.Remove(player)
+	titleDone[player] = nil
 end
 
 Players.PlayerAdded:Connect(onPlayerAdded)

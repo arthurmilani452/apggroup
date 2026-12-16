@@ -1,0 +1,315 @@
+--[[
+	Plots: os 7 terrenos. Dá um terreno a cada jogador, monta o visual (PlotBuilder), escreve os
+	atributos da placa, cuida das colisões do portão (só o dono entra; ninguém fica preso) e
+	traz de volta quem cai do mapa.
+]]
+
+local PhysicsService = game:GetService("PhysicsService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local Registry = require(script.Parent.Registry)
+local PlotBuilder = require(script.Parent.PlotBuilder)
+
+local Plots = {}
+
+local SIGN_ATTRIBUTES = { "Owner", "OwnerName", "Vault", "Security", "ProtectedUntil", "ShieldUntil", "Alarm" }
+
+local models: { [number]: Model } = {}
+local bounds: { [number]: BasePart } = {}
+local ownerOf: { [number]: Player } = {}
+local indexOf: { [Player]: number } = {}
+local charGroup: { [Model]: string } = {} -- grupo de colisão atual de cada personagem
+
+local function groupName(kind: string, index: number): string
+	return Config.Plots.Groups[kind] .. index
+end
+
+local function registerGroups()
+	local function register(name: string)
+		if not PhysicsService:IsCollisionGroupRegistered(name) then
+			PhysicsService:RegisterCollisionGroup(name)
+		end
+	end
+	for i = 1, Config.Map.PlotCount do
+		for _, kind in { "Gate", "Owner", "Exit", "Door" } do
+			register(groupName(kind, i))
+		end
+	end
+	for i = 1, Config.Map.PlotCount do
+		-- o portão e a cerca não seguram o dono nem quem está dentro e quer sair
+		PhysicsService:CollisionGroupSetCollidable(groupName("Owner", i), groupName("Gate", i), false)
+		PhysicsService:CollisionGroupSetCollidable(groupName("Exit", i), groupName("Gate", i), false)
+		-- a porta da casa só o dono atravessa (a invasão abre a porta para os outros)
+		PhysicsService:CollisionGroupSetCollidable(groupName("Owner", i), groupName("Door", i), false)
+	end
+end
+
+local function rootOf(player: Player): BasePart?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return root
+	end
+	return nil
+end
+
+local function pointInside(index: number, position: Vector3): boolean
+	local box = bounds[index]
+	if not box then
+		return false
+	end
+	local rel = box.CFrame:PointToObjectSpace(position)
+	local half = box.Size / 2
+	return math.abs(rel.X) <= half.X and math.abs(rel.Y) <= half.Y and math.abs(rel.Z) <= half.Z
+end
+
+local function setGroup(character: Model, group: string)
+	if charGroup[character] == group then
+		return
+	end
+	charGroup[character] = group
+	for _, d in character:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CollisionGroup = group
+		end
+	end
+end
+
+local function ownGroup(player: Player): string
+	local index = indexOf[player]
+	return if index then groupName("Owner", index) else "Default"
+end
+
+local function hookCharacter(player: Player, character: Model)
+	charGroup[character] = ownGroup(player)
+	for _, d in character:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CollisionGroup = charGroup[character]
+		end
+	end
+	-- peças que entram depois (acessórios, ferramentas) herdam o grupo atual
+	character.DescendantAdded:Connect(function(d)
+		local group = charGroup[character]
+		if group and d:IsA("BasePart") then
+			d.CollisionGroup = group
+		end
+	end)
+	character.Destroying:Connect(function()
+		charGroup[character] = nil
+	end)
+end
+
+-- Quem não é dono e está dentro da Bounds de um terreno passa a atravessar o portão dele
+local function updateGroups()
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local root = rootOf(player)
+		if character and root and charGroup[character] then
+			local group = ownGroup(player)
+			for index in models do
+				if indexOf[player] ~= index and pointInside(index, root.Position) then
+					group = groupName("Exit", index)
+					break
+				end
+			end
+			setGroup(character, group)
+		end
+	end
+end
+
+function Plots.Models(): { [number]: Model }
+	return models
+end
+
+function Plots.IndexOf(player: Player): number?
+	return indexOf[player]
+end
+
+function Plots.Of(player: Player): Model?
+	local index = indexOf[player]
+	return if index then models[index] else nil
+end
+
+function Plots.OwnerOf(plot: Model): Player?
+	local index = plot:GetAttribute("Index")
+	return if type(index) == "number" then ownerOf[index] else nil
+end
+
+function Plots.IsInside(player: Player, plot: Model): boolean
+	local root = rootOf(player)
+	local index = plot:GetAttribute("Index")
+	if not root or type(index) ~= "number" then
+		return false
+	end
+	return pointInside(index, root.Position)
+end
+
+function Plots.PlayersInside(plot: Model): { Player }
+	local list = {}
+	for _, player in Players:GetPlayers() do
+		if Plots.IsInside(player, plot) then
+			table.insert(list, player)
+		end
+	end
+	return list
+end
+
+-- Atributos da placa (a tela lê do modelo do terreno)
+function Plots.SetSignAttributes(player: Player)
+	local plot = Plots.Of(player)
+	local profile = Registry.Data and Registry.Data.Get(player)
+	if not plot or not profile then
+		return
+	end
+	local data = profile.Data
+	local house = Config.House[data.House] or Config.House[1]
+	plot:SetAttribute("Owner", player.UserId)
+	plot:SetAttribute("OwnerName", player.DisplayName)
+	plot:SetAttribute("Vault", math.floor(tonumber(data.Vault) or 0))
+	plot:SetAttribute("Security", Formulas.Security(data.Pistons or {}, house.Slots))
+	plot:SetAttribute("ProtectedUntil", tonumber(data.ProtectedUntil) or 0)
+	plot:SetAttribute("ShieldUntil", tonumber(data.ShieldUntil) or 0)
+	if plot:GetAttribute("Alarm") == nil then
+		plot:SetAttribute("Alarm", false)
+	end
+end
+
+-- Refaz casa, porta, pistões, cofre, farm, cercado e portão conforme os níveis do save
+function Plots.Rebuild(player: Player)
+	local plot = Plots.Of(player)
+	local index = indexOf[player]
+	local profile = Registry.Data and Registry.Data.Get(player)
+	if not plot or not index or not profile then
+		return
+	end
+	local built = PlotBuilder.Build(plot, index, profile.Data)
+	local old = plot:FindFirstChild("Built")
+	if old then
+		old:Destroy()
+	end
+	if built then
+		built.Parent = plot
+	end
+	Plots.SetSignAttributes(player)
+end
+
+-- Primeiro terreno livre; nil se o servidor está cheio
+function Plots.Assign(player: Player): number?
+	if indexOf[player] then
+		return indexOf[player]
+	end
+	local free: number? = nil
+	for index in models do
+		if not ownerOf[index] and (free == nil or index < free) then
+			free = index
+		end
+	end
+	if not free then
+		return nil
+	end
+	ownerOf[free] = player
+	indexOf[player] = free
+	models[free]:SetAttribute("Alarm", false)
+	Plots.Rebuild(player)
+	return free
+end
+
+function Plots.Release(player: Player)
+	local index = indexOf[player]
+	if not index then
+		return
+	end
+	indexOf[player] = nil
+	ownerOf[index] = nil
+	local plot = models[index]
+	for _, name in SIGN_ATTRIBUTES do
+		plot:SetAttribute(name, nil)
+	end
+	local built = plot:FindFirstChild("Built")
+	if built then
+		built:Destroy()
+	end
+end
+
+-- Leva o personagem para o ponto Spawn do próprio terreno
+function Plots.TeleportHome(player: Player): boolean
+	local plot = Plots.Of(player)
+	local character = player.Character
+	local root = rootOf(player)
+	local anchors = plot and plot:FindFirstChild("Anchors")
+	local spawn = anchors and anchors:FindFirstChild("Spawn")
+	if not (character and root and spawn and spawn:IsA("Attachment")) then
+		return false
+	end
+	character:PivotTo(spawn.WorldCFrame * CFrame.new(0, Config.Plots.SpawnLift, 0))
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.AssemblyAngularVelocity = Vector3.zero
+	return true
+end
+
+function Plots.Init()
+	registerGroups()
+
+	local folder = Workspace:WaitForChild("Plots", 10)
+	if not folder then
+		warn("[Plots] Workspace.Plots não existe")
+		return
+	end
+	for _, child in folder:GetChildren() do
+		local index = child:GetAttribute("Index")
+		local box = child:FindFirstChild("Bounds")
+		if child:IsA("Model") and type(index) == "number" and box and box:IsA("BasePart") then
+			models[index] = child
+			bounds[index] = box
+		end
+	end
+
+	local function trackPlayer(player: Player)
+		if player.Character then
+			hookCharacter(player, player.Character)
+		end
+		player.CharacterAdded:Connect(function(character)
+			hookCharacter(player, character)
+		end)
+	end
+	Players.PlayerAdded:Connect(trackPlayer)
+	for _, player in Players:GetPlayers() do
+		trackPlayer(player)
+	end
+
+	task.spawn(function()
+		while true do
+			task.wait(Config.Plots.GroupCheck)
+			updateGroups()
+		end
+	end)
+
+	-- quem cai do mapa volta para a própria base
+	task.spawn(function()
+		while true do
+			task.wait(Config.Plots.FallCheck)
+			for _, player in Players:GetPlayers() do
+				local root = rootOf(player)
+				if root and root.Position.Y < Config.Plots.FallY then
+					Plots.TeleportHome(player)
+				end
+			end
+		end
+	end)
+
+	-- a placa acompanha o cofre
+	task.spawn(function()
+		while true do
+			task.wait(Config.Plots.SignTick)
+			for _, player in ownerOf do
+				Plots.SetSignAttributes(player)
+			end
+		end
+	end)
+end
+
+return Plots

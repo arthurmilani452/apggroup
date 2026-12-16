@@ -20,6 +20,7 @@ export type Profile = {
 	CanSave: boolean,
 	Saving: boolean,
 	Final: boolean,
+	SessionMark: number, -- os.time() do último save (ou da entrada): o tempo desde então vai para o PlayTime
 }
 
 local SESSION_TIMEOUT = 150
@@ -135,6 +136,7 @@ function Data.Load(player: Player): Profile
 		CanSave = loaded,
 		Saving = false,
 		Final = false,
+		SessionMark = os.time(),
 	}
 	profiles[player] = profile
 	if not loaded then
@@ -176,6 +178,10 @@ function Data.Save(player: Player, isFinal: boolean?): boolean
 	if isFinal then
 		profile.Final = true
 	end
+	local now = os.time()
+	profile.Data.PlayTime = (tonumber(profile.Data.PlayTime) or 0) + math.max(0, now - profile.SessionMark)
+	profile.SessionMark = now
+	profile.Data.LastSeen = now
 	profile.Data.SaveSeq = (tonumber(profile.Data.SaveSeq) or 0) + 1
 	local snapshot = table.clone(profile.Data)
 

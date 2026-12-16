@@ -85,6 +85,55 @@ Config.Pistons = {
 }
 
 ---------------------------------------------------------------------
+-- SERVIDOR DOS TERRENOS (GDD 5, 10)
+---------------------------------------------------------------------
+Config.Plots = {
+	TitleTimeout = 20, -- espera pelo TitleDone antes de criar o personagem (s)
+	SpawnLift = 3, -- o personagem nasce tantos studs acima do ponto Spawn
+	ReloadDelay = 2, -- se o Humanoid morrer (botão Reset), recria o personagem depois disso (s)
+	FallY = -50, -- abaixo disso o jogador volta para a própria base
+	FallCheck = 0.5, -- de quanto em quanto tempo confere a queda (s)
+	GroupCheck = 0.2, -- de quanto em quanto tempo confere quem está dentro de qual terreno (s)
+	SignTick = 1, -- de quanto em quanto tempo atualiza os atributos da placa (s)
+	PieceGap = 0.05, -- afastamento entre peças que se tocam (sem cintilação)
+	-- Grupos de colisão (um de cada por terreno): nome + índice do terreno
+	Groups = { Gate = "GatePlot", Owner = "OwnerPlot", Exit = "ExitPlot", Door = "DoorPlot" },
+}
+
+-- Visual do terreno (peças simples; um modelo em ReplicatedStorage/Models3D com o nome certo troca a peça)
+-- Cores em {r, g, b}. W = largura, D = fundo (a partir da porta para dentro), H = altura da parede.
+Config.PlotLook = {
+	Wall = 1, -- espessura das paredes da casa e do cercado
+	Door = { Width = 4, Height = 6, Thick = 0.7, Color = { 110, 70, 45 }, Material = "Wood" },
+	Vault = { Size = { 3.2, 3, 2.4 }, Color = { 60, 62, 72 }, Material = "Metal", Dial = { 255, 200, 61 } },
+	Window = { Size = { 2.4, 2.4, 0.3 }, Color = { 170, 215, 240 }, Thick = 0.3 },
+	House = {
+		[1] = { W = 14, D = 18, H = 8, Floors = 1, Wall = { 150, 118, 86 }, Material = "CorrodedMetal", Roof = { 110, 90, 80 }, RoofMaterial = "Metal" },
+		[2] = { W = 16, D = 20, H = 9, Floors = 1, Wall = { 196, 146, 92 }, Material = "WoodPlanks", Roof = { 120, 72, 52 }, RoofMaterial = "Wood" },
+		[3] = { W = 20, D = 22, H = 10, Floors = 1, Wall = { 182, 92, 72 }, Material = "Brick", Roof = { 78, 70, 78 }, RoofMaterial = "Slate" },
+		[4] = { W = 24, D = 24, H = 16, Floors = 2, Wall = { 236, 226, 206 }, Material = "Concrete", Roof = { 60, 72, 104 }, RoofMaterial = "Slate" },
+	},
+	RoofThick = 0.6,
+	RoofOverhang = 1,
+	FloorSlab = 0.5,
+	Fence = {
+		[1] = { Color = { 190, 140, 90 }, Material = "WoodPlanks", Gate = { 130, 85, 50 } },
+		[2] = { Color = { 150, 160, 172 }, Material = "Metal", Gate = { 90, 100, 112 } },
+		[3] = { Color = { 176, 96, 76 }, Material = "Brick", Gate = { 70, 62, 66 } },
+	},
+	GateWidth = 8,
+	Piston = {
+		Size = { 0.8, 3.2, 0.9 },
+		Gap = 0.9, -- distância entre um pistão e o seguinte
+		Colors = { Ferro = { 140, 140, 146 }, Aco = { 104, 138, 184 }, Blindado = { 150, 112, 28 } },
+	},
+	-- Máquinas da farm: a partir do nível From, Count máquinas (a maior linha que couber vale)
+	FarmMachines = { { From = 10, Count = 3 }, { From = 5, Count = 2 }, { From = 1, Count = 1 } },
+	FarmSpacing = 5, -- distância entre máquinas no sentido da frente do terreno
+	Machine = { Body = { 3, 3.2, 3 }, Top = { 2, 0.6, 2 }, Lamp = 0.6, BodyColor = { 60, 170, 90 }, TopColor = { 255, 200, 61 } },
+}
+
+---------------------------------------------------------------------
 -- INVASÃO (GDD 6)
 ---------------------------------------------------------------------
 -- Price = nil: não se compra, só cai
