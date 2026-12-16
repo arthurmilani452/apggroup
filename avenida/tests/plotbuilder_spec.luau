@@ -150,6 +150,17 @@ end
 
 return function(t)
 	local Config = t.require("ReplicatedStorage/Shared/Config")
+	local CombatRules = t.require("ReplicatedStorage/Shared/CombatRules")
+	-- a peça vista pelo Combat (CombatRules.SeeThrough): golpe e tiro passam?
+	local function seeThrough(part: any): boolean
+		return CombatRules.SeeThrough({
+			IsPart = true,
+			Gate = part:GetAttribute("GatePlot") ~= nil,
+			Transparency = part.Transparency,
+			CanCollide = part.CanCollide,
+			Character = false,
+		})
+	end
 	local Shim = luau.load(fs.readFile("avenida/tools/preview/plotshim.luau"), { debugName = "plotshim" })()
 	local sources = { PlotBuilder = fs.readFile(BUILDER) }
 	for _, entry in fs.readDir(SHARED) do
@@ -232,12 +243,23 @@ return function(t)
 					t.eq(gate:GetAttribute("GatePlot"), index, label .. ": Gate.GatePlot")
 					t.eq(gate.CollisionGroup, Config.Plots.Groups.Gate .. index, label .. ": grupo do portão")
 					t.check(gate.CanCollide and gate.CanQuery, label .. ": portão sólido e consultável (golpes)")
+					t.check(not seeThrough(gate), label .. ": o portão segura golpe e tiro")
 				end
 				local fenceModel = built:FindFirstChild("Fence")
 				for _, name in { "FenceL", "FenceR", "FenceBack", "FenceFrontL", "FenceFrontR" } do
 					local piece = fenceModel and fenceModel:FindFirstChild(name)
 					t.check(piece and piece.CanCollide and piece.CollisionGroup == Config.Plots.Groups.Gate .. index, label .. ": " .. name .. " no grupo do portão")
 					if piece then
+						-- linha de visão (decisão R18): madeira e alambrado deixam golpe e tiro passar (caixa invisível,
+						-- os vãos que se vê), o muro de tijolo segura; a caixa nunca é portão
+						t.check(piece:GetAttribute("GatePlot") == nil, label .. ": " .. name .. " não é portão")
+						if fence <= 2 then
+							t.check(piece.Transparency >= Config.Combat.SeeThrough and piece.CanCollide, label .. ": " .. name .. " invisível e sólida")
+							t.check(seeThrough(piece), label .. ": golpe e tiro passam por " .. name)
+						else
+							t.check(piece.Transparency < Config.Combat.SeeThrough and piece.CanCollide, label .. ": " .. name .. " (muro) visível e sólido")
+							t.check(not seeThrough(piece), label .. ": o muro " .. name .. " segura golpe e tiro")
+						end
 						-- a linha do cercado não mudou (o Plots mede "dentro" por Config.PlotLook.Wall)
 						local rel = base:ToObjectSpace(piece.CFrame).Position
 						local thick = if name == "FenceL" or name == "FenceR" then piece.Size.X else piece.Size.Z

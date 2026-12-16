@@ -39,4 +39,23 @@ return function(t)
 	t.check(not CB.InCone(o, look, deg(0), 2.9, 70), "fora do alcance")
 	t.check(CB.InCone(o, look, deg(0), 3, 70), "alcance inclusivo")
 	t.check(CB.InCone(o, look, o, 5, 70), "alvo na origem")
+
+	-- linha de visão (Combat.castSolid): o acordo com o PlotBuilder sobre o cercado (Task 22, decisão R18)
+	local C = t.require("ReplicatedStorage/Shared/Config")
+	local function piece(o)
+		local b = { IsPart = true, Gate = false, Transparency = 0, CanCollide = true, Character = false }
+		for k, v in o or {} do
+			b[k] = v
+		end
+		return b
+	end
+	t.check(CB.SeeThrough(piece({ Transparency = 1 })), "caixa invisível que colide (cerca de madeira e alambrado): passa")
+	t.check(CB.SeeThrough(piece({ Transparency = C.Combat.SeeThrough })), "invisível no limite: passa")
+	t.check(not CB.SeeThrough(piece()), "peça visível que colide (parede, muro de tijolo): segura")
+	t.check(not CB.SeeThrough(piece({ Transparency = 0.98 })), "quase invisível ainda segura")
+	t.check(CB.SeeThrough(piece({ CanCollide = false })), "enfeite sem colisão: passa")
+	t.check(not CB.SeeThrough(piece({ Gate = true, Transparency = 1 })), "portão (GatePlot) invisível: sempre segura")
+	t.check(not CB.SeeThrough(piece({ Gate = true, CanCollide = false })), "portão aberto ainda é alvo")
+	t.check(not CB.SeeThrough(piece({ Character = true, Transparency = 1 })), "peça de personagem/segurança: segura")
+	t.check(not CB.SeeThrough(piece({ IsPart = false })), "o que não é peça: segura")
 end

@@ -29,6 +29,21 @@ function CombatRules.Damage(weaponId: string, star: number, victimIsOwnerAtHome:
 	return dmg
 end
 
+-- Linha de visão do combate (Combat.castSolid): a peça que o raio acertou deixa o golpe/tiro passar?
+-- p = { IsPart, Gate (tem atributo GatePlot), Transparency, CanCollide, Character (dentro de personagem/segurança) }
+-- - portão (GatePlot), personagem e segurança: sempre obstáculo (o portão é alvo, mesmo invisível);
+-- - peça invisível (Transparency >= Config.Combat.SeeThrough) ou sem colisão: passa. Isso inclui, DE PROPÓSITO, as
+--   caixas de colisão invisíveis da cerca de madeira (1) e do alambrado (2) do PlotBuilder: dá para atirar pelos
+--   vãos das ripas e da tela, como se vê; o muro de tijolo (3) é visível e segura (é o upgrade de cobertura).
+--   O plotbuilder_spec e o combat_spec prendem esse acordo;
+-- - o resto (paredes, muro): obstáculo.
+function CombatRules.SeeThrough(p: { IsPart: boolean, Gate: boolean, Transparency: number, CanCollide: boolean, Character: boolean }): boolean
+	if not p.IsPart or p.Gate or p.Character then
+		return false
+	end
+	return p.Transparency >= Config.Combat.SeeThrough or not p.CanCollide
+end
+
 function CombatRules.InCone(origin, look, target, range: number, coneDeg: number): boolean
 	local dx, dy, dz = target.X - origin.X, target.Y - origin.Y, target.Z - origin.Z
 	local dist = math.sqrt(dx * dx + dy * dy + dz * dz)

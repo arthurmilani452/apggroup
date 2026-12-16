@@ -430,6 +430,9 @@ Config.Combat = {
 	CooldownSlack = 0.85, -- o servidor aceita o golpe com 85% do intervalo (jitter de rede)
 	AttackRate = 8, -- pedidos de ataque por segundo por jogador (o intervalo da arma é conferido depois)
 	RangeSlack = 1.5, -- folga no alcance corpo a corpo (studs; latência)
+	-- golpe e tiro atravessam peça com Transparency a partir disto (zonas, gatilhos e as caixas invisíveis da
+	-- cerca de madeira e do alambrado: de propósito, veja CombatRules.SeeThrough)
+	SeeThrough = 0.99,
 	KnockSpeedPerStud = 6, -- empurrão: velocidade horizontal = studs do Config.Weapons x isto
 	KnockLift = 18, -- e um pulinho na vertical (studs/s)
 	SwingTime = 0.12, -- tempo do balanço da arma/braço (s), só na tela de quem ataca

@@ -538,7 +538,9 @@ local function buildFront(ctx: Ctx, m: Model, h: House)
 	for _, s in { -1, 1 } do
 		local bx = x0 + s * (W / 2 - 1.2)
 		span(ctx, m, "Bush", bx - 1.0, bx + 1.0, SINK + Gap, 0.78, f + 0.35, f + 1.75, Look.Bush, "Grass")
-		span(ctx, m, "Bush", bx - 0.6 + s * 0.15, bx + 0.6 + s * 0.15, 0.78, 1.3, f + 0.6, f + 1.45, { Look.Bush[1] * 1.2, Look.Bush[2] * 1.15, Look.Bush[3] * 1.1 }, "Grass")
+		if s > 0 then -- à esquerda fica baixo: em cima dele passam os cilindros das travas
+			span(ctx, m, "Bush", bx - 0.45, bx + 0.75, 0.78, 1.3, f + 0.6, f + 1.45, { Look.Bush[1] * 1.2, Look.Bush[2] * 1.15, Look.Bush[3] * 1.1 }, "Grass")
+		end
 	end
 end
 
@@ -628,8 +630,10 @@ local function buildPistons(ctx: Ctx, h: House, data: any, slots: number)
 	local len, rodD, barD = pl.Size[2], pl.Size[1], pl.Barrel
 	local zc = f + 0.4 + barD / 2 -- eixo das travas, na frente do batente
 	local xEnd = x0 - ow / 2 - Gap -- boca do cilindro (no batente esquerdo)
-	local barrelLen = math.ceil((len * Config.Invasion.PistonSink + 0.3 + 0.1) * 10) / 10 -- a haste recolhida cabe nele
-	local rod0 = xEnd - 0.3 -- a haste começa 0,3 dentro do cilindro
+	-- a haste começa `inside` dentro do cilindro: recolhida (PistonSink), a ponta fica rente à boca
+	local inside = len * (1 - Config.Invasion.PistonSink) + Gap
+	local barrelLen = math.ceil((len * Config.Invasion.PistonSink + inside + 0.1) * 10) / 10 -- a haste recolhida cabe nele
+	local rod0 = xEnd - inside
 	local function rowY(k: number): number
 		return FT + pl.First + (k - 1) * pl.Spacing
 	end
@@ -651,7 +655,8 @@ local function buildPistons(ctx: Ctx, h: House, data: any, slots: number)
 			cyl(ctx, locks, "Gland", CFrame.new(xEnd - 0.15, y, zc), 0.3, barD + 0.1, pl.Dark, "Metal")
 			cyl(ctx, locks, "Stripe", CFrame.new(xEnd - 0.75, y, zc), 0.4, barD + 0.06, pl.Stripe, "SmoothPlastic", EXACT)
 			span(ctx, locks, "Mount", (b0 + xEnd) / 2 - 0.35, (b0 + xEnd) / 2 + 0.35, y - 0.25, y + 0.25, f - Gap, f + 0.45, pl.Dark, "Metal")
-			span(ctx, locks, "Catch", x0 + ow / 2 + 0.2, x0 + ow / 2 + 0.8, y - 0.42, y + 0.42, f + 0.35, zc + barD / 2, pl.Dark, "Metal")
+			local tipEnd = rod0 + len
+			span(ctx, locks, "Catch", tipEnd + Gap, tipEnd + Gap + 0.6, y - 0.42, y + 0.42, f + 0.35, zc + barD / 2, pl.Dark, "Metal")
 		end
 	end
 	-- luzes das vagas (do lado direito da porta, atrás dos encaixes)
@@ -832,7 +837,11 @@ local function buildFence(ctx: Ctx, gate: Vector3, level: number)
 	local group = groupName("Gate", index)
 	local m = model(ctx.built, "Fence")
 	local decor = swapModel("Cerca" .. level, ctx.base, m, false)
-	local wall = level == 3 and not decor -- o muro de tijolo aparece; a madeira e o alambrado são enfeites na frente
+	-- Caixas de colisão do cercado (sempre na mesma linha). O muro de tijolo (3) é a própria caixa, visível.
+	-- Na cerca de madeira (1) e no alambrado (2) a caixa é INVISÍVEL de propósito e os postes, ripas e tela são
+	-- enfeites: o Combat (CombatRules.SeeThrough) deixa golpe e tiro passarem por peça invisível, então dá para
+	-- atirar pelos vãos que se vê; o muro e o portão seguram. O plotbuilder_spec prende isso.
+	local wall = level == 3 and not decor
 	local pieceOpts: Opts = { solid = true, group = group, alpha = if wall then nil else 1, shadow = wall }
 	local function piece(name: string, sx: number, x: number, z: number, sz: number)
 		box(ctx, m, name, x, (H + SINK) / 2, z, sx, H - SINK, sz, look.Color, look.Material, pieceOpts)

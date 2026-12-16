@@ -274,22 +274,30 @@ end
 -- invisíveis ou sem colisão (zonas, gatilhos). Devolve o primeiro obstáculo de verdade, ou nil.
 local PASS_MAX = 6
 
--- peça invisível ou sem colisão (zona, gatilho) não é obstáculo; portão, jogador e segurança sempre contam
+-- peça invisível ou sem colisão (zona, gatilho) não é obstáculo; portão, jogador e segurança sempre contam.
+-- Acordo com o PlotBuilder: as caixas de colisão da cerca de madeira e do alambrado são invisíveis DE PROPÓSITO,
+-- então golpe e tiro passam por elas (os vãos que se vê); o muro de tijolo é visível e segura, e o portão
+-- (GatePlot) sempre segura. A regra é a CombatRules.SeeThrough (testada no combat_spec e no plotbuilder_spec).
 local function canSeeThrough(part: Instance): boolean
-	if not part:IsA("BasePart") or part:GetAttribute("GatePlot") ~= nil then
+	if not part:IsA("BasePart") then
 		return false
 	end
-	if part.Transparency < 0.99 and part.CanCollide then
-		return false
-	end
+	local inCharacter = false
 	local model = part:FindFirstAncestorOfClass("Model")
 	while model do
 		if model:FindFirstChildOfClass("Humanoid") or model:GetAttribute("IsGuard") == true then
-			return false
+			inCharacter = true
+			break
 		end
 		model = model:FindFirstAncestorOfClass("Model")
 	end
-	return true
+	return CombatRules.SeeThrough({
+		IsPart = true,
+		Gate = part:GetAttribute("GatePlot") ~= nil,
+		Transparency = part.Transparency,
+		CanCollide = part.CanCollide,
+		Character = inCharacter,
+	})
 end
 
 local function castSolid(attackerCharacter: Model, from: Vector3, vector: Vector3): RaycastResult?
