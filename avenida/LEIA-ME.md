@@ -96,8 +96,8 @@ Faça na ordem. Em cada item: **Faça** (o que fazer) e **Deve** (o que tem de a
 
 **13. Armas**
 - Faça: compre cada arma no Ferro-Velho (dê dinheiro pelo Config se precisar), equipe e clique. Morra e reapareça.
-- Deve: a ferramenta vai para a mochila (sem repetir, também depois de morrer); equipar e clicar usa a arma. Chinelo, Estilingue e Pistola acertam por mira (rastro azul/verde); Taco de Madeira empurra o alvo uns 10 studs; Pé de Cabra quebra o portão do outro 3x e não o seu; Taco de Alumínio acerta todos num raio de 7; Pistola gasta 8 tiros e mostra "RECARREGANDO..." por 1,5 s. Segurando malote não dá para atacar (o botão ATACAR some no celular). Pedir ataque sem a arma na mão não faz nada.
-- Se falhar: diga qual arma fica torta na mão ou balança para o lado errado. A munição da Pistola ainda não aparece na tela (fica no atributo `Ammo` da ferramenta, no *Explorer*, dentro de Backpack/personagem durante o Play).
+- Deve: a ferramenta vai para a mochila (sem repetir, também depois de morrer); equipar e clicar usa a arma. Chinelo, Estilingue e Pistola acertam por mira (rastro azul/verde); Taco de Madeira empurra o alvo uns 10 studs; Pé de Cabra quebra o portão do outro 3x e não o seu; Taco de Alumínio acerta todos num raio de 7; Pistola gasta 8 tiros, mostra o contador "Balas 5/8" no meio de baixo da tela (acima da barra de ferramentas) e "RECARREGANDO..." por 1,5 s no lugar dele. Segurando malote não dá para atacar (o botão ATACAR some no celular). Pedir ataque sem a arma na mão não faz nada.
+- Se falhar: diga qual arma fica torta na mão ou balança para o lado errado. Se o contador "Balas" não bater com os tiros que você deu, diga quantos tiros foram (a conta é do servidor, no atributo `Ammo` da ferramenta, no *Explorer*, dentro de Backpack/personagem durante o Play).
 
 ### E. Seguranças, câmeras e lasers
 **14. Seguranças**
@@ -150,7 +150,7 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 - Deve: todo personagem tem contorno preto (atrás de parede não aparece); quem leva malote fica dourado; o segurança que persegue fica vermelho; com mais de 24 personagens por perto só os mais próximos têm contorno.
 
 **24. Efeitos** (um a um)
-- Deve: sirene da loja com luz vermelha girando durante o alarme; pistão e portão com fumaça e faíscas; decodificador com faíscas e anel enchendo no sentido horário, no tempo certo, e sumindo no fim ou ao parar; tonto com 3 estrelas por 3 s (jogadores e seguranças); impacto de cor e tamanho diferentes por arma e no segurança; chinelo voando e voltando; rastro azul (Estilingue) e verde (Pistola) com clarão; balão "PEGA LADRÃO!" por 1,5 s; câmera da loja com cone vermelho só enquanto vê alguém; laser com brilho enquanto ligado; chuva de notas ao entregar; malote com brilho dourado até entregar ou largar.
+- Deve: sirene da loja com luz vermelha girando durante o alarme; pistão e portão com fumaça e faíscas; decodificador com faíscas e anel enchendo no sentido horário, no tempo certo, e sumindo no fim ou ao parar; tonto com 3 estrelas (jogador: por 3 s; segurança nocauteado: pelos 20 s em que fica fora); impacto de cor e tamanho diferentes por arma e no segurança; chinelo voando e voltando; rastro azul (Estilingue) e verde (Pistola) com clarão; balão "PEGA LADRÃO!" por 1,5 s; câmera da loja com cone vermelho só enquanto vê alguém; laser com brilho enquanto ligado; chuva de notas ao entregar; malote com brilho dourado até entregar ou largar.
 - Se falhar: diga se o cone da câmera aponta para o lado errado (a Claude ajusta o eixo).
 
 **25. Sons e efeitos trocáveis**
@@ -159,7 +159,7 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 
 **26. Alarme do dono**
 - Faça: com outro jogador invadindo a sua porta, olhe a tela do dono.
-- Deve: faixa vermelha pulsando "Fulano está invadindo a sua base!" no topo (os avisos descem para baixo dela, sem cobrir), seta vermelha até a porta, soco de FOV (+8 por 0,25 s) e tremida pequena, sem perder o controle nem mudar a câmera. Some quando a invasão acaba e sozinha em 60 s.
+- Deve: faixa vermelha pulsando "Fulano está invadindo sua casa!" no topo (os avisos descem para baixo dela, sem cobrir), seta vermelha até a porta, soco de FOV (+8 por 0,25 s) e tremida pequena, sem perder o controle nem mudar a câmera. Some quando a invasão acaba e sozinha em 60 s.
 
 **27. Gráficos baixos**
 - Faça: toque em Ajustes (ao lado do botão Base) e ligue "Gráficos baixos".
@@ -167,7 +167,7 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 
 **28. Formato dos telhados, toldos e morros**
 - Faça: dê uma volta de perto e de longe pelas lojas e pelos morros da avenida.
-- Deve: telhados, toldos e morros têm a ponta para cima (cumeeira), nunca um vale. A colina da zona 5 perto da barreira não serve de rampa para pular para as zonas 6 a 8.
+- Deve: telhados, toldos e morros têm a ponta para cima (cumeeira), nunca um vale. Os morros fora dos muros são terreno (ou peças sem colisão): dá para andar nos morros baixos, mas nenhum serve de rampa para pular o muro ou a barreira para as outras zonas.
 - Se falhar: diga qual loja ou morro está "virado ao contrário" ou onde deu para pular.
 
 **29. Desempenho no celular**
@@ -176,7 +176,7 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 
 **30. Toque no celular deitado (844 x 390)**
 - Faça: no emulador, toque no HUD, em Ajustes, JOGAR, Pular, nos painéis e nos botões.
-- Deve: tudo cabe na tela e responde ao toque. MELHORAR, o X, as abas, os botões das cartas, Base e Ajustes podem parecer pequenos, mas o toque pega numa área de pelo menos 44 px em volta de cada um (um toque um pouco acima ou abaixo do botão ainda vale). Diga quais ainda são difíceis de tocar.
+- Deve: tudo cabe na tela e responde ao toque. O botão ATACAR (vermelho, acima do pulo, só aparece com arma e sem malote) e o Pular (da abertura) ficam grandes o bastante: ATACAR com cerca de 70 pt de altura, Pular e JOGAR com mais de 44 pt; o contador "Balas" da Pistola aparece sem cobrir o ATACAR. MELHORAR, o X, as abas, os botões das cartas, Base e Ajustes podem parecer pequenos, mas o toque pega numa área de pelo menos 44 px em volta de cada um (um toque um pouco acima ou abaixo do botão ainda vale). Diga quais ainda são difíceis de tocar.
 
 **31. Chão de terreno**
 - Faça: dê Play e olhe o *Output*. Ande pelas bases, pela praça e pela avenida até a zona 5, de perto e de longe; entre no mar da Praia e chegue perto dos dois lagos entre as bases e a avenida.
@@ -185,7 +185,7 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 
 **32. Terreno no modo de edição**
 - Faça: com o jogo parado, cole no *Command Bar*: `require(game.ServerScriptService.Game.TerrainBuilder).Init()`
-- Deve: o terreno aparece no modo de edição igual ao do Play e o chão de reserva some. Para voltar, feche o lugar sem salvar (se salvar, tudo bem: o jogo refaz o terreno do zero ao ligar).
+- Deve: o terreno aparece no modo de edição igual ao do Play e o chão de reserva some. Para voltar, desfaça com Ctrl+Z (ou feche o lugar). NÃO salve o lugar depois de rodar isto: o comando apaga o chão de reserva (`FallbackGround`) e, se o lugar for salvo assim, o Play fica sem o chão de reserva caso o terreno falhe.
 
 **33. Bases bonitas** (Task 22)
 - Faça: compre Casa 2, 3 e 4, Cercado 1, 2 e 3, Farm 5 e 10 e pistões de tipos diferentes; olhe a base de perto e de longe a cada compra (de dia e à noite, se der). No *Explorer*, abra `Workspace > Plots > PlotN > Built`.

@@ -24,6 +24,8 @@ Registro das decisões tomadas durante a construção (onde o plano ou o GDD nã
 - Task 13: review 1 → 1 Important (I-1: hold-begin on a security-0 vault locks it 25 s repeatably with no theft). Ruling (supersedes my earlier acceptance): fix with (a)+(b) — the hold-begin virtual opening lasts only StealHold + margin, extends to OpenFor on a successful theft, and closes on HoldEnded with no theft (no protection, alarm cleared if nothing else is active) — cost if wrong: small.
 - Ruling R15 (Task 16): the server mirrors Data.Tutorial into the player attribute `Tutorial` at load and on every advance (replicates before the first State), so the title screen can pick the long or short flight before TitleDone; R11's immediate TitleDone is replaced by JOGAR/PULAR, with a safety: if the title module errors or 20 s pass, fire TitleDone anyway — cost: none.
 - Ruling R16 (Task 17): Analytics.Log keeps the plan signature (player, eventName, value?, fields?) with fields {[string]=string} mapped to Enum.AnalyticsCustomFieldKeys.CustomField01..03; existing callers (Carry passes a table as 3rd arg; Invasion via hook) are updated to the signature in Task 17 — cost: none.
+- Ruling R17: treat "Killer Club Studios" as the voice transcription of Critter Club Studios and upload to group 869887016; state it to the user so they can correct — cost if wrong: assets land in the user's other group (can be archived and re-uploaded).
+- Ruling R18: keep wood (1) and chain-link (2) fences see-through for shots/melee LOS and brick (3) + gate solid — matches what players see (rails/mesh with gaps) and makes the brick wall the cover upgrade in the progression — pin it with a spec and a comment — cost if wrong: one-line canSeeThrough change.
 - Ruling: one fix wave covers C1, I1, I2, M1–M7 and the two fix-before-playtest triage items — they're all small and land before the first Studio playtest — cost if wrong: a few extra lines.
 
 ## Pendências pequenas (ficaram para depois do primeiro teste)
@@ -61,6 +63,11 @@ Registro das decisões tomadas durante a construção (onde o plano ou o GDD nã
 - Task 16: minor (deferred): runCinema sets cinemaActive before setup outside pcall (could disable cutscenes for the session); title re-enables every hidden ScreenGui and hides TouchGui; pill pop may be skipped; UI arrow bars fixed px; slow DataStore → short flight for new players
 - Task 17: minor (deferred): invasao_fim undercounts lost when the last carrier left / dropped by first carrier; Studio testing consumes persisted first-flags; first-heist seconds include title/tutorial time; float noise in 0.1 rounding (duplicated in Invasion)
 - Task 18: minor (deferred): MeshPart not valid for Malote/guards; list PistaoAco/PistaoBlindado too; "Places > Server Size" menu path unverified; STUDIO-CHECKLIST stub; animation ownership fact unsourced in spec
+- Task 19: minor (deferred): Models loader would LoadAsset sequentially at startup once ids exist (spawn per model / bounded wait); models_spec covers pure helpers only + hardcoded sizes; no Decal→Image resolver
+- Task 21: minor (deferred): engine check probes centres not margin edges; Mud shared by pond beds and zone 8 (one global color); part budget 5181/5250 tight; Studio edit mode shows FallbackGround not terrain
+- Task 22: minor (deferred): retracted rod tip pokes 0.39 out of the barrel; Sign anchor value untested; Sobrado 2nd floor/balcony unreachable shell; brick-fence pillars non-colliding decor; Blender Pistao models must be authored lying down
+- Task 23: minor (deferred): AgentHeight 5 vs Joalheria 5.67; pose thresholds no hysteresis; Models3D override without Animator slides; skin order depends on spawn order
+- Task 25: minor (deferred): Map/Spawn height changed (unused by code); cars skip ±6% variation; palm trunk 9 studs from barrier; cars make zone-1 roofs reachable; mobile perf unmeasured (65 SurfaceGuis, 2762 shadow casters); engine checks ran on the old published map
 
 ## Revisão final
 
@@ -68,6 +75,8 @@ Registro das decisões tomadas durante a construção (onde o plano ou o GDD nã
 - Final fix wave: implementer (opus), base 02f3aac
 - Final fix wave: a2fbdee9c4db57abe done 02f3aac..ca5bbd9 (4 commits) — notes: Skip/JOGAR/ATACAR carry two UIScales (pre-existing); Plots loops not pcall'd
 - Final fix wave re-review: all addressed, no new Critical/Important (minor: two UIScales on Skip/JOGAR/ATACAR → touch area not enlarged there; TouchArea may overlap neighbours; Carry distance from model pivot)
+- Revisão final da fase 2 (opus) → com correções: ATACAR ficava com ~77 x 42 pt no celular (autoScale; agora Config.UI.Attack.ScaleMul e Config.UI.Scale.SkipMul), salva-vidas do Quiosque nascia dentro da cadeira (posto movido para a frente dela), dono que sai depois de um roubo e antes da porta fechar perdia a proteção de 3 min, LEIA-ME desatualizado (itens 13, 24, 26, 28, 30, 32), este documento sem R17/R18 e sem as pendências da fase 2, caixas do muro de tijolo virariam passa-tiro com um modelo Cerca3 (Config.Combat.WallModelAlpha) e a câmera da revelação de loja mostrava os fundos das lojas do lado +z (agora mira o caixa, pelo lado da pista).
+- Revisão final da fase 2: comprar Farm reconstrói a base inteira (adiado para depois do primeiro teste) — custo se errado: poucas linhas em Plots/PlotBuilder.
 
 ## Caça aos bugs (Task 24, 16/12/2026)
 
