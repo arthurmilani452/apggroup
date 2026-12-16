@@ -68,3 +68,14 @@ Registro das decisões tomadas durante a construção (onde o plano ou o GDD nã
 - Final fix wave: implementer (opus), base 02f3aac
 - Final fix wave: a2fbdee9c4db57abe done 02f3aac..ca5bbd9 (4 commits) — notes: Skip/JOGAR/ATACAR carry two UIScales (pre-existing); Plots loops not pcall'd
 - Final fix wave re-review: all addressed, no new Critical/Important (minor: two UIScales on Skip/JOGAR/ATACAR → touch area not enlarged there; TouchArea may overlap neighbours; Carry distance from model pivot)
+
+## Caça aos bugs (Task 24, 16/12/2026)
+
+Cada pendência pequena acima (Tasks 2 a 23 e a revisão final) foi olhada: o que pode afetar o jogador (comportamento errado, travar, aviso que não aparece, dinheiro perdido, brecha, defeito visual que se nota, desempenho) foi corrigido; estilo, nomes, testes e documentação ficaram, menos o que era trivial. A tabela completa (item → corrigido / ficou, e o porquê) está no relatório da tarefa: `.superpowers/sdd/2026-12-15-avenida-primeiro-teste/task-24-report.md`.
+
+- Ruling R19: a decoder still working when the door opens (opened by other invaders' points) is refunded to its owner (DECODER_REFUND): it removed nothing; losing a decoder stays reserved for walking away / being knocked (GDD 6.2) — cost if wrong: one call in Invasion.stepPlot.
+- Ruling R20: shop reopen cooldowns are kept per UserId for the server's lifetime (leaving and rejoining the same server no longer reopens a shop); expired entries are pruned on leave — cost if wrong: one table key.
+- Ruling R21: a returned invasion malote that does not fit in the victim's vault (the vault never exceeds VaultCap, GDD 5.3) goes to the victim's wallet with the MALOTE_RETURNED_WALLET notice — cost if wrong: one branch in Carry.returnToVictim.
+- Ruling R22: the title screen hides only the game's own ScreenGuis (name prefix Config.Cutscenes.Title.OwnGuiPrefix = "Avenida") and restores only those; Roblox's own guis (TouchGui of the mobile thumbstick, chat) are left to their owners — cost if wrong: a prefix.
+- Ruling R23: UIKit keeps ONE UIScale per GuiObject: Scale = Base (screen autoScale) × factors ("spring", "pop", "pulse", each a NumberValue tweened by TweenService) — fixes Skip/JOGAR/ATACAR/buy buttons whose second UIScale was ignored — cost if wrong: UIKit only.
+- Engine smoke test: `avenida/tools/smoke/game_check.py` runs the real ModuleScripts (ModuleScript.Source can be set in a Luau Execution session) on the published place: every Init, remotes, guards, terrain, map names, PlotBuilder on every plot, a fake player's join/buy/leave, guard knockout/recovery, shop alarm, lasers, a mid-air knockout settling to the ground, and the pure specs inside Roblox. 37 ok, 0 failed, Output clean.
