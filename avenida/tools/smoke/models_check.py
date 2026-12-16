@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+"""
+Confere os modelos 3D do Blender (Config.Models) num servidor do Roblox de verdade (Open Cloud, Luau Execution).
+
+    python3 avenida/tools/smoke/models_check.py            # roda e confere (sai com 1 se algo falhar)
+    python3 avenida/tools/smoke/models_check.py --script   # só imprime o script Luau que seria enviado
+
+O script enviado troca ReplicatedStorage.Shared e ServerScriptService.Game pelos ModuleScripts do repositório (como o
+game_check.py) e, para cada nome de Config.Models com ID:
+  1. carrega o asset cru (InsertService:LoadAsset) e mede a caixa: tem de ter o tamanho e os eixos do Blender
+     (avenida/art/blender/out/models.json), senão o modelo entra deitado ou virado no jogo;
+  2. roda o Models.Init de verdade e confere Models3D: todo modelo chegou, sem scripts, cada MeshPart pintada com a cor
+     do nome (e o material, quando o nome tem um), e os que trocam peça do terreno (Cofre, Malote, Pistao*) com o maior
+     lado igual ao da peça (ModelNames.FitSizes);
+  3. monta cada arma com o WeaponBuilder: o modelo 3D entra (Model3D), com o maior lado do tamanho da arma e as peças
+     feitas por código escondidas.
+A chave da API não aparece aqui: o proxy de rede põe o cabeçalho (veja luau_exec.py). Nunca imprima cabeçalhos.
+"""
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+AVENIDA = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+
+import game_check  # noqa: E402
+import luau_exec  # noqa: E402
+
+BLENDER = os.path.join(AVENIDA, "art", "blender", "out", "models.json")
+TOLERANCE = 0.05  # 5% no tamanho de cada eixo
+WEAPONS = ("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola")
+
+
+def blender_sizes():
+    with open(BLENDER, encoding="utf-8") as f:
+        return {m["name"]: m["size"] for m in json.load(f)}
+
+
+def build_script():
+    weapons = ", ".join(json.dumps(w) for w in WEAPONS)
+    return "\n".join([
+        "local SHARED_SOURCES = " + game_check.lua_list(game_check.modules(game_check.SHARED)),
+        "local GAME_SOURCES = " + game_check.lua_list(game_check.modules(game_check.GAME)),
+        f"""
+local HttpService = game:GetService("HttpService")
+local InsertService = game:GetService("InsertService")
+local LogService = game:GetService("LogService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+local WEAPONS = {{ {weapons} }}
+local out = {{ raw = {{}}, prepared = {{}}, weapons = {{}}, logs = {{}} }}
+
+local logConn = LogService.MessageOut:Connect(function(message, kind)
+	if kind == Enum.MessageType.MessageError or kind == Enum.MessageType.MessageWarning then
+		table.insert(out.logs, string.sub(message, 1, 300))
+	end
+end)
+
+for _, old in {{ ReplicatedStorage:FindFirstChild("Shared"), ServerScriptService:FindFirstChild("Game"), ReplicatedStorage:FindFirstChild("Models3D") }} do
+	old:Destroy()
+end
+local function makeFolder(parent, name, list)
+	local folder = Instance.new("Folder")
+	folder.Name = name
+	for _, item in list do
+		local m = Instance.new("ModuleScript")
+		m.Name = item[1]
+		m.Source = item[2]
+		m.Parent = folder
+	end
+	folder.Parent = parent
+	return folder
+end
+local Shared = makeFolder(ReplicatedStorage, "Shared", SHARED_SOURCES)
+local GameFolder = makeFolder(ServerScriptService, "Game", GAME_SOURCES)
+local Config = require(Shared.Config)
+local ModelNames = require(Shared.ModelNames)
+
+local function v3(v) return {{ v.X, v.Y, v.Z }} end
+
+-- 1) o asset cru: a caixa no espaço do pivô (o pivô de um asset novo é o centro, sem giro)
+for name, id in Config.Models do
+	if type(id) == "number" and id > 0 then
+		local ok, res = pcall(InsertService.LoadAsset, InsertService, id)
+		if not ok then
+			out.raw[name] = {{ err = tostring(res) }}
+		else
+			local inner = res
+			local kids = res:GetChildren()
+			if #kids == 1 and kids[1]:IsA("Model") then inner = kids[1] end
+			local box, size = inner:GetBoundingBox()
+			local rx, ry, rz = box:ToEulerAnglesXYZ()
+			out.raw[name] = {{ size = v3(size), rot = {{ math.deg(rx), math.deg(ry), math.deg(rz) }} }}
+			res:Destroy()
+		end
+	end
+end
+
+-- 2) o Models.Init de verdade
+local Models = require(GameFolder.Models)
+local okInit, errInit = pcall(Models.Init)
+out.init = {{ ok = okInit, err = if okInit then false else tostring(errInit) }}
+local folder = ReplicatedStorage:FindFirstChild("Models3D")
+local sizes = ModelNames.FitSizes(Config)
+for name, id in Config.Models do
+	if type(id) == "number" and id > 0 then
+		local model = folder and folder:FindFirstChild(name)
+		local row = {{ present = model ~= nil }}
+		if model then
+			row.class = model.ClassName
+			row.parts, row.wrong, row.scripts = 0, {{}}, 0
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") then
+					row.parts += 1
+					local hex, material = ModelNames.Parse(d.Name)
+					if not hex then
+						table.insert(row.wrong, d.Name .. ": nome sem cor")
+					elseif string.upper(d.Color:ToHex()) ~= hex then
+						table.insert(row.wrong, d.Name .. ": cor " .. d.Color:ToHex())
+					elseif material and d.Material.Name ~= material then
+						table.insert(row.wrong, d.Name .. ": material " .. d.Material.Name)
+					end
+				elseif d:IsA("LuaSourceContainer") then
+					row.scripts += 1
+				end
+			end
+			if model:IsA("Model") then
+				local _, size = model:GetBoundingBox()
+				row.longest = math.max(size.X, size.Y, size.Z)
+			end
+			row.target = sizes[name] or false
+		end
+		out.prepared[name] = row
+	end
+end
+
+-- 3) as armas montadas
+local WeaponBuilder = require(Shared.WeaponBuilder)
+for _, id in WEAPONS do
+	local ok, model = pcall(WeaponBuilder.Weapon, id)
+	local row = {{ ok = ok }}
+	if not ok then
+		row.err = tostring(model)
+	else
+		local m3d = model:FindFirstChild("Model3D", true)
+		row.has3D = m3d ~= nil
+		if m3d then
+			local _, size = m3d:GetBoundingBox()
+			row.longest = math.max(size.X, size.Y, size.Z)
+		end
+		row.visibleCode = 0
+		for _, d in model:GetChildren() do
+			if d:IsA("BasePart") and d.Transparency < 1 then
+				row.visibleCode += 1
+			end
+		end
+		model:Destroy()
+	end
+	out.weapons[id] = row
+end
+
+task.wait(0.5)
+logConn:Disconnect()
+return HttpService:JSONEncode(out)
+""",
+    ])
+
+
+def weapon_lengths():
+    """O LENGTH de cada arma, lido do WeaponBuilder.luau."""
+    import re
+    text = game_check.read(os.path.join(game_check.SHARED, "WeaponBuilder.luau"))
+    block = re.search(r"local LENGTH: \{ \[string\]: number \} = \{([^}]*)\}", text)
+    return {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", block.group(1))}
+
+
+def check(out):
+    failures = 0
+    expected = blender_sizes()
+    lengths = weapon_lengths()
+
+    def row(ok, text):
+        nonlocal failures
+        if not ok:
+            failures += 1
+        print(("OK   " if ok else "FALHA ") + text)
+
+    row(out["init"]["ok"], "Models.Init sem erro" + ("" if out["init"]["ok"] else f": {out['init']['err']}"))
+    for name in sorted(out["raw"]):
+        raw = out["raw"][name]
+        if raw.get("err"):
+            row(False, f"{name}: LoadAsset falhou: {raw['err']}")
+            continue
+        want = expected.get(name)
+        got = raw["size"]
+        rot_ok = all(abs(a) < 0.5 for a in raw["rot"])
+        if want is None:
+            row(False, f"{name}: não está no models.json")
+            continue
+        axes_ok = all(abs(g - w) <= TOLERANCE * max(w, 0.05) for g, w in zip(got, want))
+        fmt = lambda v: "(" + ", ".join(f"{x:.2f}" for x in v) + ")"  # noqa: E731
+        row(axes_ok and rot_ok, f"{name}: asset {fmt(got)} x Blender {fmt(want)}" + ("" if rot_ok else f" girado {fmt(raw['rot'])}"))
+    for name in sorted(out["prepared"]):
+        p = out["prepared"][name]
+        if not p["present"]:
+            row(False, f"{name}: não chegou em Models3D")
+            continue
+        row(p["scripts"] == 0, f"{name}: sem scripts ({p['scripts']})")
+        row(not p["wrong"], f"{name}: {p['parts']} peças pintadas pelo nome" + ("" if not p["wrong"] else ": " + "; ".join(p["wrong"][:4])))
+        if p.get("target"):
+            ok = abs(p["longest"] - p["target"]) <= TOLERANCE * p["target"]
+            row(ok, f"{name}: maior lado {p['longest']:.2f} (peça {p['target']:.2f})")
+    for wid in sorted(out["weapons"]):
+        w = out["weapons"][wid]
+        if not w["ok"]:
+            row(False, f"arma {wid}: WeaponBuilder falhou: {w['err']}")
+            continue
+        row(w["has3D"], f"arma {wid}: modelo 3D na mão")
+        if w["has3D"]:
+            want = lengths.get(wid, 0)
+            row(abs(w["longest"] - want) <= TOLERANCE * want, f"arma {wid}: maior lado {w['longest']:.2f} (LENGTH {want:.2f})")
+        row(w["visibleCode"] == 0, f"arma {wid}: peças de código escondidas ({w['visibleCode']} visíveis)")
+    model_logs = [line for line in out["logs"] if "[Models]" in line]
+    row(not model_logs, "nenhum aviso do [Models]" + ("" if not model_logs else ": " + " | ".join(model_logs[:3])))
+    for line in out["logs"]:
+        if "[Models]" not in line:
+            print("info  log: " + line)
+    return failures
+
+
+def main():
+    script = build_script()
+    if "--script" in sys.argv:
+        print(script)
+        return
+    state, results, error, _logs = luau_exec.run(script, timeout="240s", wait=300)
+    if state != "COMPLETE":
+        print(f"FALHA tarefa {state}: {error}")
+        sys.exit(1)
+    failures = check(json.loads(results[0]))
+    print(f"\n{failures} falha(s)")
+    sys.exit(1 if failures else 0)
+
+
+if __name__ == "__main__":
+    main()
