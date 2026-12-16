@@ -721,8 +721,8 @@ Config.Cutscenes = {
 		-- voo longo (primeira vez, ~9 s): praça -> avenida até a zona 5 -> volta -> desce até o terreno do jogador
 		Long = {
 			{ Pos = { -70, 46, -90 }, Look = { 40, 8, 0 }, Time = 0 },
-			{ Pos = { 260, 24, -34 }, Look = { 520, 10, 0 }, Time = 1.8, Style = "Quad", Dir = "In" },
-			{ Pos = { 980, 30, -46 }, Look = { 1180, 12, 0 }, Time = 2.6, Style = "Linear", Dir = "Out" },
+			{ Pos = { 260, 30, 0 }, Look = { 520, 12, 0 }, Time = 1.8, Style = "Quad", Dir = "In" },
+			{ Pos = { 980, 34, 0 }, Look = { 1180, 14, 0 }, Time = 2.6, Style = "Linear", Dir = "Out" },
 			{ Pos = { 760, 90, 70 }, Look = { 220, 6, 0 }, Time = 2.2, Style = "Sine", Dir = "InOut" },
 		},
 		LongLand = { Time = 2.4, Back = 70, Up = 34 }, -- último trecho: até o terreno (recuado e acima, olhando a base)
@@ -735,7 +735,7 @@ Config.Cutscenes = {
 		},
 	},
 	-- primeira entrega: gira em volta da casa (Seconds) enquanto o dinheiro cai
-	Orbit = { Seconds = 2, Radius = 36, Height = 15, Turn = 150, LookUp = 3 },
+	Orbit = { Seconds = 2, Radius = 36, Height = 24, Turn = 150, LookUp = 3 },
 	-- estabelecimento novo: mostra o lugar, devagar para perto
 	Show = { Seconds = 2, Offset = { -34, 16, 42 }, LookUp = 4, Push = 0.25, Caption = true },
 }
@@ -1928,8 +1928,8 @@ return {
 		BOUGHT_POP = "Bought!",
 		BUY_ERROR = "That did not work. Try again!",
 		LOADING = "Loading…",
-		TUT_1 = "Go to the Pastry Shop",
-		TUT_2 = "Hold E at the register",
+		TUT_1 = "Visit the Pastry Shop",
+		TUT_2 = "Hold E: register",
 		TUT_3 = "Take it home!",
 		TUT_4 = "Upgrade your farm",
 		TUT_5 = "Buy the Flip-Flop",
@@ -8962,7 +8962,17 @@ local function plotModel(plot: any): Model?
 	return nil
 end
 
--- onde fica "a casa" do terreno: o Attachment Spawn (ou o centro do modelo)
+-- a casa do terreno: o Attachment House (ou o centro do modelo); a órbita da primeira entrega gira em volta dela
+local function houseCenter(model: Model): Vector3
+	local anchors = model:FindFirstChild("Anchors")
+	local house = anchors and anchors:FindFirstChild("House")
+	if house and house:IsA("Attachment") then
+		return house.WorldPosition
+	end
+	return model:GetPivot().Position
+end
+
+-- o ponto Spawn do terreno (o título pousa olhando para ele), ou o centro do modelo
 local function plotCenter(model: Model): Vector3
 	local anchors = model:FindFirstChild("Anchors")
 	local spawn = anchors and anchors:FindFirstChild("Spawn")
@@ -9065,7 +9075,7 @@ function Cutscenes.Orbit(plot: any, seconds: number?): boolean
 	end
 	local model = plotModel(plot)
 	local root = rootPart()
-	local center = if model then plotCenter(model) elseif root then root.Position else nil
+	local center = if model then houseCenter(model) elseif root then root.Position else nil
 	if not center then
 		return false
 	end

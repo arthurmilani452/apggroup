@@ -193,7 +193,17 @@ local function plotModel(plot: any): Model?
 	return nil
 end
 
--- onde fica "a casa" do terreno: o Attachment Spawn (ou o centro do modelo)
+-- a casa do terreno: o Attachment House (ou o centro do modelo); a órbita da primeira entrega gira em volta dela
+local function houseCenter(model: Model): Vector3
+	local anchors = model:FindFirstChild("Anchors")
+	local house = anchors and anchors:FindFirstChild("House")
+	if house and house:IsA("Attachment") then
+		return house.WorldPosition
+	end
+	return model:GetPivot().Position
+end
+
+-- o ponto Spawn do terreno (o título pousa olhando para ele), ou o centro do modelo
 local function plotCenter(model: Model): Vector3
 	local anchors = model:FindFirstChild("Anchors")
 	local spawn = anchors and anchors:FindFirstChild("Spawn")
@@ -296,7 +306,7 @@ function Cutscenes.Orbit(plot: any, seconds: number?): boolean
 	end
 	local model = plotModel(plot)
 	local root = rootPart()
-	local center = if model then plotCenter(model) elseif root then root.Position else nil
+	local center = if model then houseCenter(model) elseif root then root.Position else nil
 	if not center then
 		return false
 	end

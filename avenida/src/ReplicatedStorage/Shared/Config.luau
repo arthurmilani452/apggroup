@@ -534,8 +534,8 @@ Config.Cutscenes = {
 		-- voo longo (primeira vez, ~9 s): praça -> avenida até a zona 5 -> volta -> desce até o terreno do jogador
 		Long = {
 			{ Pos = { -70, 46, -90 }, Look = { 40, 8, 0 }, Time = 0 },
-			{ Pos = { 260, 24, -34 }, Look = { 520, 10, 0 }, Time = 1.8, Style = "Quad", Dir = "In" },
-			{ Pos = { 980, 30, -46 }, Look = { 1180, 12, 0 }, Time = 2.6, Style = "Linear", Dir = "Out" },
+			{ Pos = { 260, 30, 0 }, Look = { 520, 12, 0 }, Time = 1.8, Style = "Quad", Dir = "In" },
+			{ Pos = { 980, 34, 0 }, Look = { 1180, 14, 0 }, Time = 2.6, Style = "Linear", Dir = "Out" },
 			{ Pos = { 760, 90, 70 }, Look = { 220, 6, 0 }, Time = 2.2, Style = "Sine", Dir = "InOut" },
 		},
 		LongLand = { Time = 2.4, Back = 70, Up = 34 }, -- último trecho: até o terreno (recuado e acima, olhando a base)
@@ -548,7 +548,7 @@ Config.Cutscenes = {
 		},
 	},
 	-- primeira entrega: gira em volta da casa (Seconds) enquanto o dinheiro cai
-	Orbit = { Seconds = 2, Radius = 36, Height = 15, Turn = 150, LookUp = 3 },
+	Orbit = { Seconds = 2, Radius = 36, Height = 24, Turn = 150, LookUp = 3 },
 	-- estabelecimento novo: mostra o lugar, devagar para perto
 	Show = { Seconds = 2, Offset = { -34, 16, 42 }, LookUp = 4, Push = 0.25, Caption = true },
 }
