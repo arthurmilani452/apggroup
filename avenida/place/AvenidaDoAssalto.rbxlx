@@ -77192,7 +77192,7 @@ return ZoneLight
           <string name="Name">BarrierPost</string>
           <bool name="Anchored">true</bool>
           <token name="BottomSurface">0</token>
-          <CoordinateFrame name="CFrame"><X>1043.6</X><Y>7</Y><Z>-18</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+          <CoordinateFrame name="CFrame"><X>1043.7</X><Y>7</Y><Z>-18</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanQuery">false</bool>
           <bool name="CanTouch">false</bool>
@@ -77208,7 +77208,7 @@ return ZoneLight
           <string name="Name">BarrierPost</string>
           <bool name="Anchored">true</bool>
           <token name="BottomSurface">0</token>
-          <CoordinateFrame name="CFrame"><X>1043.6</X><Y>7</Y><Z>18</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+          <CoordinateFrame name="CFrame"><X>1043.7</X><Y>7</Y><Z>18</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanQuery">false</bool>
           <bool name="CanTouch">false</bool>
@@ -77224,7 +77224,7 @@ return ZoneLight
           <string name="Name">BarrierSign</string>
           <bool name="Anchored">true</bool>
           <token name="BottomSurface">0</token>
-          <CoordinateFrame name="CFrame"><X>1043.55</X><Y>9.4</Y><Z>0</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+          <CoordinateFrame name="CFrame"><X>1043.75</X><Y>9.4</Y><Z>0</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
           <bool name="CanCollide">false</bool>
           <bool name="CanQuery">false</bool>
           <bool name="CanTouch">false</bool>

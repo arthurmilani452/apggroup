@@ -988,9 +988,12 @@ def build_edges(m):
     for k in range(30):
         c = (230, 60, 50) if k % 2 == 0 else (250, 250, 250)
         D(m, "BarrierStripe", bx - 1.2, 3.2, -58.5 + k * 4, 0.3, 2.4, 4, c, exact=True, shadow=False)
+    # placa encostada na face da barreira (bx - 1) com o afastamento padrão de 0,05 (sem cintilação); os postes
+    # um afastamento a mais, para a face de trás não coincidir com a das faixas (que também encostam na barreira)
+    face = bx - 1 - 0.05
     for k in (-1, 1):
-        D(m, "BarrierPost", bx - 1.4, 7, k * 18, 0.4, 14, 1.0, (255, 200, 61), "Metal", exact=True, shadow=False)
-    sign(m, "BarrierSign", bx - 1.45, 9.4, 0, 30, 6, 0.4, (255, 200, 61), "EM BREVE", (40, 40, 48), ry=90, key="SOON", shadow=False)
+        D(m, "BarrierPost", face - 0.05 - 0.2, 7, k * 18, 0.4, 14, 1.0, (255, 200, 61), "Metal", exact=True, shadow=False)
+    sign(m, "BarrierSign", face - 0.2, 9.4, 0, 30, 6, 0.4, (255, 200, 61), "EM BREVE", (40, 40, 48), ry=90, key="SOON", shadow=False)
     # cones na frente da barreira (enfeite: não colidem)
     obra = Inst("Model", "BarrierCones")
     for k in range(-4, 5):
