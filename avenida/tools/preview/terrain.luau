@@ -4,7 +4,7 @@
 
 	  lune run avenida/tools/preview/terrain.luau <Config.luau> <TerrainPlan.luau> <saída.json>
 
-	JSON: cell (studs), materials (nomes), cells = [ix, iz, topo ou false, índice do material (1..) ou 0, água ou false],
+	JSON: cell (studs), materials (nomes), cells = [ix, iz, superfície do sólido ou false, índice do material (1..) ou 0, superfície da água ou false],
 	colors (Config.Terrain.Colors), water (Config.Terrain.Water), top, bottom, items (blocos do plano), voxels (estimativa).
 	A coluna ix, iz vai de ix * cell a (ix + 1) * cell em X (idem em Z).
 ]]
@@ -35,7 +35,7 @@ local Config = load(args[1])
 local TerrainPlan = load(args[2])
 local T = Config.Terrain
 local plan = TerrainPlan.Build(Config)
-local grid = TerrainPlan.Rasterize(plan, T.Voxel)
+local grid = TerrainPlan.Rasterize(plan, T.Voxel, T.SurfaceLift)
 
 local materials: { string } = {}
 local index: { [string]: number } = {}

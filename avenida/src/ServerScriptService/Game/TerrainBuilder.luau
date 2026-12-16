@@ -1,6 +1,8 @@
 --[[
 	TerrainBuilder: monta o chão de terreno do Roblox quando o servidor liga (Task 21).
-	O plano (TerrainPlan.Build) diz cada bloco na ordem; aqui só vira Terrain:FillBlock / FillCylinder.
+	O plano (TerrainPlan.Build) diz cada bloco na ordem; aqui só vira Terrain:FillBlock / FillWedge / FillCylinder.
+	O plano já desconta o SurfaceLift (o Roblox desenha o sólido 2 studs acima do topo do bloco): conferido num
+	servidor do Roblox por avenida/tools/smoke/terrain_check.py.
 	Depois pinta os materiais (SetMaterialColor, que vale para o mapa inteiro), liga a grama animada
 	e acerta a cor e as ondas da água. Tudo pelo Config.Terrain. Não espera nada (sem yield).
 	O gerador deixa um chão reserva de peça (Map.FallbackGround) para o modo de edição; ele sai quando o terreno
@@ -36,6 +38,9 @@ local function fill(terrain: Terrain, item: TerrainPlan.Item, mat: Enum.Material
 	if item.Kind == "Block" then
 		local size = item.Size :: { number }
 		terrain:FillBlock(cf, Vector3.new(size[1], size[2], size[3]), mat)
+	elseif item.Kind == "Wedge" then
+		local size = item.Size :: { number }
+		terrain:FillWedge(cf, Vector3.new(size[1], size[2], size[3]), mat)
 	elseif item.Kind == "Cylinder" then
 		terrain:FillCylinder(cf, item.Height :: number, item.Radius :: number, mat)
 	else

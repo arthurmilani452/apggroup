@@ -254,8 +254,8 @@ def test_no_coplanar_overlaps(tmp_path):
     build.build(str(tmp_path / "m.rbxlx"))
     checked, skipped = common.overlap_stats(common.BOXES)
     # o piso impede o teste de ir encolhendo sem ninguém ver: conferidas menos 5% (Task 20: 4280; Task 21, com o chão
-    # virando terreno: 4198 conferidas, piso 3988)
-    assert checked >= 3988, (checked, skipped)
+    # virando terreno e os lagos de terreno: 4237 conferidas, piso 4025)
+    assert checked >= 4025, (checked, skipped)
     assert set(skipped) <= {"invisible", "round"}, skipped  # nenhuma peça girada fica de fora
     assert common.check_overlaps(common.BOXES) == []
 
@@ -564,7 +564,7 @@ def test_terrain_matches_config():
     beach = re.search(r"Beach = \{([^}]*)\}", block).group(1)
     for key, name in (("WaterTop", "WaterTop"), ("Shore", "Shore"), ("Far", "Far")):
         assert float(re.search(rf"\b{name} = (-?[\d.]+)", beach).group(1)) == t[key], key
-    ponds = [tuple(int(v) for v in m) for m in re.findall(r"\{ X = (-?\d+), Z = (-?\d+), Radius = (\d+) \}", block)]
+    ponds = [tuple(int(v) for v in m) for m in re.findall(r"\{ X = (-?\d+), Z = (-?\d+), SizeX = (\d+), SizeZ = (\d+) \}", block)]
     assert ponds == [tuple(p) for p in t["Ponds"]]
     ext = re.search(r"Extent = \{ West = (-?\d+), East = (-?\d+), Side = (\d+) \}", block)
     assert tuple(int(v) for v in ext.groups()) == t["Extent"]
@@ -625,11 +625,14 @@ def terrain_columns(tmp_path):
 
 FLAT = {"Walk", "HousePad", "FarmPad", "PlazaPath", "PathBorder", "Avenue", "Apron", "Curb", "Sidewalk", "PlazaFloor",
         "PlazaInner", "PlazaRing", "PlazaCenter", "Spawn", "Floor"}
+# o Roblox mistura o material da borda numa faixa de ~2 studs (medido num servidor: Config.Terrain.Under.Blend)
+BLEND = 2
 
 
 def test_flat_floors_sit_on_terrain_without_grass(tmp_path):
     """Pisos lisos (pista, calçada, praça, caminhos, pisos das bases) em cima de terreno sem grama animada
-    (Grass) e sem água: a grama atravessaria o piso. Confere cada coluna de 4 studs embaixo de cada piso."""
+    (Grass) e sem água: a grama atravessaria o piso. Confere cada coluna de 4 studs embaixo de cada piso, com a
+    faixa de mistura de material (BLEND) em volta, e que o terreno fica abaixo do piso."""
     cols, cell = terrain_columns(tmp_path)
     ws = _workspace(tmp_path)
     bad = []
@@ -641,7 +644,7 @@ def test_flat_floors_sit_on_terrain_without_grass(tmp_path):
         pos, axes, half = _box(p)
         shape = _prop(p, "shape")
         if shape is not None and int(shape.text) == 2:  # cilindro em pé (praça): círculo de raio = metade do diâmetro
-            radius = half[1]
+            radius = half[1] + BLEND
             pts = [(pos[0] + radius * math.cos(a / 16 * math.pi), pos[2] + radius * math.sin(a / 16 * math.pi)) for a in range(32)]
             pts += [(pos[0] + u, pos[2] + w) for u in range(-int(radius), int(radius) + 1, 2) for w in range(-int(radius), int(radius) + 1, 2)
                     if u * u + w * w <= radius * radius]
@@ -649,17 +652,37 @@ def test_flat_floors_sit_on_terrain_without_grass(tmp_path):
             # pontos no retângulo do chão da peça (eixos locais deitados), de 1 em 1 stud, bordas incluídas
             flat = [j for j in range(3) if abs(axes[j][1]) < 0.5]
             (a, b) = flat
-            na, nb = max(1, math.ceil(half[a] * 2)), max(1, math.ceil(half[b] * 2))
+            ha, hb = half[a] + BLEND, half[b] + BLEND
+            na, nb = max(1, math.ceil(ha * 2)), max(1, math.ceil(hb * 2))
             pts = []
             for i in range(na + 1):
                 for k in range(nb + 1):
-                    u = -half[a] + 2 * half[a] * i / na
-                    w = -half[b] + 2 * half[b] * k / nb
+                    u = -ha + 2 * ha * i / na
+                    w = -hb + 2 * hb * k / nb
                     pts.append((pos[0] + u * axes[a][0] + w * axes[b][0], pos[2] + u * axes[a][2] + w * axes[b][2]))
         for x, z in pts:
             col = cols.get((math.floor(x / cell), math.floor(z / cell)))
-            if col is None or col[0] is False or col[1] == "Grass" or col[2] is not False:
+            if col is None or col[0] is False or col[1] == "Grass" or col[2] is not False or col[0] > common.TERRAIN["Top"] + 1e-6:
                 bad.append((_name(p), round(x, 1), round(z, 1), col))
                 break
     assert seen > 150, seen
     assert bad == [], bad[:10]
+
+
+def test_terrain_engine_check_script_compiles(tmp_path):
+    """O script do avenida/tools/smoke/terrain_check.py (Config + TerrainPlan + TerrainBuilder de verdade, para rodar
+    num servidor do Roblox) compila como Luau. O check em si precisa da Open Cloud: rode à mão depois de mexer no terreno."""
+    lune = _lune()
+    if not lune:
+        pytest.skip("lune não instalado")
+    sys.path.insert(0, os.path.join(HERE, "..", "tools", "smoke"))
+    import terrain_check
+    script = terrain_check.build_script()
+    assert "TerrainBuilder.Init()" in script and "SurfaceLift" in script
+    (tmp_path / "check.luau").write_text(script)
+    runner = tmp_path / "compile.luau"
+    runner.write_text('local fs = require("@lune/fs")\nlocal luau = require("@lune/luau")\n'
+                      'local process = require("@lune/process")\nluau.compile(fs.readFile(process.args[1]))\nprint("ok")\n')
+    out = subprocess.run([lune, "run", str(runner), str(tmp_path / "check.luau")], capture_output=True, text=True)
+    assert out.returncode == 0 and "ok" in out.stdout, out.stderr[-2000:]
+    assert len(terrain_check.probes()) >= 60

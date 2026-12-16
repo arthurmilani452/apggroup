@@ -412,12 +412,19 @@ Config.Lighting = {
 -- A cor vale para o material no mapa inteiro (SetMaterialColor é global), então cada material tem um uso só:
 -- Grass (com grama animada) no Bairro e em volta das bases, LeafyGrass (sem grama animada) no Bairro Nobre e embaixo
 -- das peças lisas da parte verde, Sand na Praia, Ground laranja no Deserto, e assim por diante.
--- Alturas: o topo do chão fica 0,1 abaixo do piso das peças (FLOOR = 0,05 no gerador): nada de faces coincidindo.
+-- ALTURAS: todas as alturas daqui são da SUPERFÍCIE que aparece no jogo. Medido num servidor do Roblox: o terreno
+-- sólido aparece SurfaceLift studs acima do topo do bloco pedido no FillBlock (bloco até 0 => chão em 2,0); a água
+-- não sobe; o FillCylinder arredonda a altura para o voxel inteiro. O plano desconta o SurfaceLift dos sólidos.
+-- O topo do chão fica 0,1 abaixo do piso das peças (FLOOR = 0,05 no gerador): nada de faces coincidindo.
+-- Também medido: Rock, Basalt, Slate, CrackedLava e Ice têm superfície ondulada (até ±1,2 stud) e Concrete,
+-- Cobblestone, Pavement, Brick e WoodPlanks arredondam a altura para 2 studs; por isso o chão e os pisos usam só
+-- materiais lisos, e os ondulados ficam nas manchas longe da pista e nos morros.
 Config.Terrain = {
 	Enabled = true,
 	Voxel = 4,
-	Top = -0.05, -- topo do chão
-	Bottom = -8, -- fundo do chão (2 voxels)
+	SurfaceLift = 2, -- o sólido aparece 2 studs acima do topo do bloco (medido no motor)
+	Top = -0.05, -- superfície do chão
+	Bottom = -8, -- fundo dos blocos (coordenada do bloco, embaixo de tudo)
 	Extent = { West = -272, East = 1712, Side = 272 }, -- até onde vai o chão (12 studs além dos muros invisíveis)
 	Edge = { West = -260, East = 1700, Side = 260 }, -- muros invisíveis: dentro deles o chão é plano
 	Decoration = true, -- grama animada (só no material Grass)
@@ -431,13 +438,12 @@ Config.Terrain = {
 		Ground = { 226, 146, 72 },
 		Sandstone = { 196, 112, 76 },
 		Asphalt = { 38, 38, 50 },
-		Concrete = { 122, 130, 148 },
+		Limestone = { 122, 130, 148 },
 		Snow = { 240, 245, 255 },
 		Rock = { 140, 152, 172 },
 		Basalt = { 58, 40, 40 },
 		CrackedLava = { 255, 96, 36 },
-		Cobblestone = { 196, 186, 170 },
-		Mud = { 118, 92, 66 },
+		Mud = { 62, 44, 42 },
 	},
 	West = { Floor = "Grass", Patch = "LeafyGrass", Patches = 46 }, -- praça, bases e em volta (x < 45)
 	-- chão de cada zona (Config.Zones na mesma ordem); Patch = manchas de outro material; Hill = morros fora dos muros
@@ -447,30 +453,33 @@ Config.Terrain = {
 		{ Floor = "Ground", Patch = "Sandstone", Patches = 14, Hill = "Sandstone" },
 		{ Floor = "Asphalt" },
 		{ Floor = "LeafyGrass", Hill = "LeafyGrass" }, -- gramado aparado (sem grama animada)
-		{ Floor = "Concrete" },
+		{ Floor = "Limestone" }, -- pedra cinza lisa (o Concrete do Roblox arredonda a altura)
 		{ Floor = "Snow", Patch = "Rock", Patches = 8, Hill = "Snow" },
-		{ Floor = "Basalt", Patch = "CrackedLava", Patches = 8, Hill = "Basalt" },
+		{ Floor = "Mud", Patch = "CrackedLava", Patches = 8, Hill = "Basalt" }, -- chão escuro liso (Basalt é ondulado)
 	},
-	Patch = { Radius = { 6, 14 }, RoadGap = 4 }, -- manchas redondas, longe da calçada
-	-- mar da Praia: areia até Shore; depois um degrau raso (Shelf) e o fundo; água até WaterTop; Margin de areia nas pontas
-	Beach = { Zone = 2, Shore = 80, Shelf = 12, ShelfTop = -4, SeaBed = -8, SeaBottom = -12, WaterTop = -0.8, Margin = 8, Far = 600 },
-	-- lagos entre as bases e a avenida (o gerador põe as pedras e as vitórias-régias em volta)
-	Ponds = { { X = 22, Z = -80, Radius = 10 }, { X = 22, Z = 80, Radius = 10 } },
-	PondFloor = -4,
-	-- chão embaixo das peças lisas (pista, praça, caminhos e pisos das bases): sem grama animada atravessando o piso
+	Patch = { Radius = { 6, 14 }, RoadGap = 4 }, -- manchas (dois quadrados girados, quase redondas), longe da calçada
+	-- mar da Praia: areia seca até Shore; depois a areia desce em rampa (Slope) até o fundo SeaBed, embaixo da água
+	-- (WaterTop); Margin de areia seca nas pontas da zona; o mar vai até Far (depois do muro, o mar é de peça)
+	Beach = { Zone = 2, Shore = 80, Slope = 24, SeaBed = -6, SeaBottom = -14, WaterTop = -0.8, Margin = 8, Far = 600 },
+	-- lagos retangulares entre as bases e a avenida (bordas em múltiplos de 4; o gerador põe pedras e vitórias-régias)
+	Ponds = { { X = 22, Z = -80, SizeX = 20, SizeZ = 16 }, { X = 22, Z = 80, SizeX = 20, SizeZ = 16 } },
+	PondFloor = -2, -- superfície do fundo de lama dos lagos (múltiplo de 4 menos o SurfaceLift: fundo e água não dividem voxel)
+	-- chão sem grama animada embaixo das peças lisas (pista, praça, caminhos, pisos das bases e loja em zona de grama).
+	-- O Roblox mistura o material da borda numa faixa de ~2 studs (Blend, medido): as folgas abaixo já contam com ela.
 	Under = {
-		Road = { Material = "Asphalt", Half = 24, From = 36, To = 1648 }, -- pista, guias e calçadas (|z| até 24)
-		Plaza = { Material = "Cobblestone", Radius = 48 },
-		Path = { Material = "LeafyGrass", Width = 16, Inside = 4 }, -- caminho de 8 + bordas + folga de voxel
+		Material = "LeafyGrass",
+		Blend = 2,
+		Road = { Half = 28 }, -- pista, guias e calçadas (|z| até 24) nas zonas de Grass, com folga
+		Plaza = { Radius = 50 }, -- 16 lados em volta da praça (raio da praça 45)
+		Path = { Width = 20, Inside = 4 }, -- caminho de 8 + bordas de pedra (9,3) + folga de voxel e de mistura
 		Pads = { -- no referencial da base (U: tangente, W: frente); são o Walk, o HousePad e o FarmPad do gerador
 			{ U = 0, W = 17, SizeU = 8, SizeW = 36 },
 			{ U = 0, W = -14, SizeU = 30, SizeW = 24 },
 			{ U = -20, W = 8, SizeU = 14, SizeW = 18 },
 		},
-		PadMaterial = "LeafyGrass",
-		PadMargin = 3,
-		-- lojas em chão de Grass: piso da loja (44 x 36 a partir de |z| = 24, Config.Shops[id].Side) mais 4 de folga
-		Shop = { Width = 52, From = 24, Depth = 40 },
+		PadMargin = 5,
+		-- lojas em chão de Grass: piso da loja (44 x 36 a partir de |z| = 24, lado em Config.Shops[id].Side) com folga
+		Shop = { Width = 56, From = 20, Depth = 48 },
 	},
 	-- morros baixos fora dos muros (anéis de cilindros: Layers = {raio, altura} em fração do morro)
 	Hills = {

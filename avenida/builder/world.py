@@ -902,21 +902,32 @@ def build_bases_decor(m):
             lx, lz = rr * math.cos(th) - off * math.sin(th), rr * math.sin(th) + off * math.cos(th)
             decor.garden_lamp(deco, lx, lz, FLOOR, h=6.5, lit=j != 1)
             ko.circle(lx, lz, 1.5)
-    # dois lagos (a água é terreno: Config.Terrain.Ponds), com pedras na beira, vitórias-régias e juncos
-    for x, z, pr in TERRAIN["Ponds"]:
-        side = 1 if z > 0 else -1
-        for k in range(7):  # pedras espalhadas na beira
-            a = math.radians(k * 360 / 7 + RNG.uniform(-12, 12))
-            rr = pr + 1.4
-            decor.rock(deco, x + rr * math.cos(a), z + rr * math.sin(a), RNG.uniform(1.2, 1.9), FLOOR, (150, 145, 135))
+    # dois lagos retangulares (a água é terreno: Config.Terrain.Ponds), com pedras na beira, vitórias-régias e juncos.
+    # A beira desce (medido num servidor do Roblox): do topo, 3 studs antes da borda, até o fundo, 1 stud depois;
+    # as pedras ficam a 2,2 da borda (chão ~0,4 abaixo do topo) e os juncos a 1 da borda (chão ~0,7 abaixo)
+    rock_y, reed_y = TERRAIN["Top"] - 0.45, TERRAIN["Top"] - 0.85
+    for x, z, sx, sz in TERRAIN["Ponds"]:
+        for k in range(10):  # pedras em volta da beira (o lado da avenida fica com os juncos)
+            t = (k + RNG.uniform(0.2, 0.8)) / 10
+            per = 2 * (sx + sz)
+            d = t * per
+            if d < sx:
+                px, pz = x - sx / 2 + d, z - sz / 2 - 2.2
+            elif d < sx + sz:
+                px, pz = x + sx / 2 + 2.2, z - sz / 2 + (d - sx)
+            elif d < 2 * sx + sz:
+                px, pz = x + sx / 2 - (d - sx - sz), z + sz / 2 + 2.2
+            else:
+                px, pz = x - sx / 2 - 2.2, z + sz / 2 - (d - 2 * sx - sz)
+            if px > x + sx / 2:
+                continue
+            decor.rock(deco, px, pz, RNG.uniform(1.2, 1.9), rock_y, (150, 145, 135))
         for k in range(5):
-            a = RNG.uniform(0, 2 * math.pi)
-            r = RNG.uniform(1.5, pr - 3.5)
-            C(deco, "LilyPad", x + r * math.cos(a), TERRAIN["WaterTop"] + 0.03, z + r * math.sin(a), 0.06, RNG.uniform(1.4, 2.2), (70, 160, 70))
+            C(deco, "LilyPad", x + RNG.uniform(-sx / 2 + 2.5, sx / 2 - 2.5), TERRAIN["WaterTop"] + 0.03, z + RNG.uniform(-sz / 2 + 2.5, sz / 2 - 2.5),
+              0.06, RNG.uniform(1.4, 2.2), (70, 160, 70))
         for k in range(5):
-            a = math.radians(200 + k * 30) if side > 0 else math.radians(-20 + k * 30)
-            D(deco, "Reed", x + (pr + 0.5) * math.cos(a), FLOOR + 1.1, z + (pr + 0.5) * math.sin(a), 0.3, 2.2, 0.3, (90, 140, 60), "LeafyGrass")
-        ko.circle(x, z, pr + 2.5)
+            D(deco, "Reed", x + sx / 2 + 1.0, reed_y + 1.1, z + (k - 2) * sz / 5.5, 0.3, 2.2, 0.3, (90, 140, 60), "LeafyGrass")
+        ko.circle(x, z, math.hypot(sx, sz) / 2 + 2.5)
     # mais vida perto da praça, entre os caminhos: bancos de frente para o caminho, arvorezinhas, arbustos e flores
     inner = lambda x, z: 52 < math.hypot(x, z) < 124  # noqa: E731
     for ang in MAP["PlotAngles"]:

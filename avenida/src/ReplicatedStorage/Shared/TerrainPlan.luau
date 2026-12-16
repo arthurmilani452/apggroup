@@ -3,11 +3,17 @@
 	O plano do chão de terreno do Roblox (Task 21): grama, areia, mar, manchas, pisos embaixo das peças lisas e morros.
 	Puro (sem serviços do Roblox): o servidor (TerrainBuilder), os testes (Lune) e a prévia do mapa usam o mesmo plano.
 
-	TerrainPlan.Build(Config) -> lista de blocos, na ordem em que o Terrain recebe (o que vem depois pinta por cima):
+	TerrainPlan.Build(Config) -> lista de blocos, na ordem em que o Terrain recebe (o que vem depois pinta por cima),
+	em COORDENADAS DE BLOCO (o que vai para o FillBlock / FillWedge / FillCylinder):
 	  { Kind = "Block", Center = {x, y, z}, Size = {sx, sy, sz}, Yaw = graus em Y, Material = "Grass", Tag = "floor" }
-	  { Kind = "Cylinder", Center = {x, y, z}, Radius = r, Height = h, Material = "Water", Tag = "pond" } (em pé)
+	  { Kind = "Wedge", ... igual ao Block } (rampa como a WedgePart: alta no +Z local, baixa no -Z local)
+	  { Kind = "Cylinder", Center = {x, y, z}, Radius = r, Height = h, Material = "Grass", Tag = "hill" } (em pé)
 	  Material "Air" apaga; "Water" enche de água. Tag diz para que serve (floor, patch, sea, pond, under, hill).
-	TerrainPlan.Rasterize(plan, cell) -> grade vista de cima: Cols[ix][iz] = { Top, Bottom, Material, Water }
+	O Config.Terrain fala em SUPERFÍCIE (o que aparece no jogo). Medido num servidor do Roblox: o sólido aparece
+	SurfaceLift (2) studs acima do topo do bloco; a água não sobe; o FillCylinder arredonda a altura para o voxel
+	inteiro. Por isso todo topo de bloco sólido aqui é "superfície - SurfaceLift".
+	TerrainPlan.Rasterize(plan, cell, lift) -> grade vista de cima, já em superfície:
+	  Cols[ix][iz] = { Top = superfície do sólido, Material, Water = superfície da água (só se estiver acima do sólido) }
 	TerrainPlan.SurfaceAt(grade, x, z) -> a coluna que contém o ponto (ou nil)
 	TerrainPlan.VoxelEstimate(plan) -> soma das caixas em voxels de 4 studs (custo de montar)
 ]]
@@ -38,34 +44,37 @@ function TerrainPlan.Build(Config: any): { Item }
 	local T = Config.Terrain
 	local M = Config.Map
 	local V = T.Voxel
-	local top, bottom = T.Top, T.Bottom
+	local lift = T.SurfaceLift
+	local top = T.Top - lift -- topo de bloco que aparece na superfície T.Top
+	local bottom = T.Bottom
 	local plan: { Item } = {}
 	local rand = newRng(T.Seed)
 
 	local function snap(v: number): number
 		return math.floor(v / V + 0.5) * V
 	end
-	-- bloco pelos limites (x0..x1, y0..y1, z0..z1), sem giro
-	local function block(tag: string, mat: string, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number)
+	local function add(kind: string, tag: string, mat: string, cx: number, cz: number, su: number, sw: number, yaw: number, y0: number, y1: number)
 		table.insert(plan, {
-			Kind = "Block",
-			Center = { (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2 },
-			Size = { x1 - x0, y1 - y0, z1 - z0 },
-			Yaw = 0,
-			Material = mat,
-			Tag = tag,
-		})
-	end
-	-- bloco girado em Y pelo centro (cx, cz) e tamanho no chão (su ao longo do X local, sw ao longo do Z local)
-	local function turned(tag: string, mat: string, cx: number, cz: number, su: number, sw: number, yaw: number, y0: number, y1: number)
-		table.insert(plan, {
-			Kind = "Block",
+			Kind = kind,
 			Center = { cx, (y0 + y1) / 2, cz },
 			Size = { su, y1 - y0, sw },
 			Yaw = yaw,
 			Material = mat,
 			Tag = tag,
 		})
+	end
+	-- bloco pelos limites (x0..x1, y0..y1, z0..z1), sem giro
+	local function block(tag: string, mat: string, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number)
+		add("Block", tag, mat, (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, 0, y0, y1)
+	end
+	-- bloco girado em Y pelo centro (cx, cz) e tamanho no chão (su ao longo do X local, sw ao longo do Z local)
+	local function turned(tag: string, mat: string, cx: number, cz: number, su: number, sw: number, yaw: number, y0: number, y1: number)
+		add("Block", tag, mat, cx, cz, su, sw, yaw, y0, y1)
+	end
+	-- mancha quase redonda: dois quadrados (um girado 45 graus) com o mesmo topo; só troca o material da superfície
+	local function blob(tag: string, mat: string, x: number, z: number, r: number, yaw: number)
+		turned(tag, mat, x, z, 2 * r * 0.9, 2 * r * 0.9, yaw, top - V, top)
+		turned(tag, mat, x, z, 2 * r * 0.9, 2 * r * 0.9, yaw + 45, top - V, top)
 	end
 	local function cylinder(tag: string, mat: string, x: number, z: number, r: number, y0: number, y1: number)
 		table.insert(plan, { Kind = "Cylinder", Center = { x, (y0 + y1) / 2, z }, Radius = r, Height = y1 - y0, Material = mat, Tag = tag })
@@ -88,15 +97,17 @@ function TerrainPlan.Build(Config: any): { Item }
 		block("floor", zone.Floor, x0, x1, bottom, top, -side, side)
 	end
 
-	-- 2. manchas redondas (troca só o material da superfície)
-	local roadClear = T.Under.Road.Half + T.Patch.RoadGap
+	-- 2. manchas quase redondas (troca só o material da superfície; o mesmo topo deixa o chão plano)
+	local U = T.Under
+	local roadClear = U.Road.Half + T.Patch.RoadGap
 	local function patches(mat: string, count: number, x0: number, x1: number, avoid: (number, number, number) -> boolean)
 		for _ = 1, count do
 			local r = rand(T.Patch.Radius[1], T.Patch.Radius[2])
 			local x = rand(x0 + r, x1 - r)
 			local z = rand(-(X.Side - 4 - r), X.Side - 4 - r)
+			local yaw = rand(0, 45)
 			if not avoid(x, z, r) then
-				cylinder("patch", mat, x, z, r, top - V, top)
+				blob("patch", mat, x, z, r, yaw)
 			end
 		end
 	end
@@ -114,10 +125,12 @@ function TerrainPlan.Build(Config: any): { Item }
 		end
 	end
 
-	-- 3. mar da praia (dos dois lados): degrau raso e fundo de areia, água por cima, areia seca nas pontas
+	-- 3. mar da praia (dos dois lados): fundo de areia, rampa da beira até o fundo, água por cima, areia seca nas pontas.
+	-- A água vem depois da areia e só enche o vão (no Roblox a água não apaga o sólido).
 	do
 		local x0, x1 = zoneX(B.Zone)
 		local s0, s1 = x0 + B.Margin, x1 - B.Margin
+		local bed = B.SeaBed - lift
 		for _, side in { -1, 1 } do
 			local function zr(a: number, b: number): (number, number)
 				if side > 0 then
@@ -125,46 +138,54 @@ function TerrainPlan.Build(Config: any): { Item }
 				end
 				return -b, -a
 			end
-			local shelf0, shelf1 = zr(B.Shore, B.Shore + B.Shelf)
-			local deep0, deep1 = zr(B.Shore + B.Shelf, B.Far)
 			local all0, all1 = zr(B.Shore, B.Far)
-			block("sea", "Sand", s0, s1, bottom, B.ShelfTop, shelf0, shelf1)
-			block("sea", "Sand", s0, s1, B.SeaBottom, B.SeaBed, deep0, deep1)
+			block("sea", "Sand", s0, s1, B.SeaBottom, bed, all0, all1)
+			-- rampa: alta (topo do chão) na beira da areia, baixa (fundo) depois de Slope studs; começa 8 antes da beira
+			local r0, r1 = zr(B.Shore - 2 * V, B.Shore + B.Slope)
+			add("Wedge", "sea", "Sand", (s0 + s1) / 2, (r0 + r1) / 2, s1 - s0, r1 - r0, if side > 0 then 180 else 0, bed, top)
 			block("sea", "Sand", x0, s0, bottom, top, all0, all1)
 			block("sea", "Sand", s1, x1, bottom, top, all0, all1)
-			block("sea", "Water", s0, s1, B.ShelfTop, B.WaterTop, shelf0, shelf1)
-			block("sea", "Water", s0, s1, B.SeaBed, B.WaterTop, deep0, deep1)
+			block("sea", "Water", s0, s1, bed, B.WaterTop, all0, all1)
 		end
 	end
 
-	-- 4. lagos: apaga o chão, põe fundo de lama e enche de água até o nível do mar
+	-- 4. lagos: apaga o chão até o fundo, pinta o fundo de lama e enche de água até o nível do mar
+	-- (fundo e água em múltiplos de 4: o sólido e a água não dividem voxel)
+	local pondBed = T.PondFloor - lift
 	for _, p in T.Ponds do
-		cylinder("pond", "Air", p.X, p.Z, p.Radius, T.PondFloor, top + V)
-		cylinder("pond", "Mud", p.X, p.Z, p.Radius, bottom, T.PondFloor)
-		cylinder("pond", "Water", p.X, p.Z, p.Radius, T.PondFloor, B.WaterTop)
+		local x0, x1 = p.X - p.SizeX / 2, p.X + p.SizeX / 2
+		local z0, z1 = p.Z - p.SizeZ / 2, p.Z + p.SizeZ / 2
+		block("pond", "Air", x0, x1, pondBed, top + 2 * V, z0, z1)
+		block("pond", "Mud", x0, x1, bottom, pondBed, z0, z1)
+		block("pond", "Water", x0, x1, pondBed, B.WaterTop, z0, z1)
 	end
 
-	-- 5. embaixo das peças lisas: pista com calçadas, praça, caminhos e pisos das bases (sem grama animada)
-	local U = T.Under
-	block("under", U.Road.Material, U.Road.From, U.Road.To, bottom, top, -U.Road.Half, U.Road.Half)
-	cylinder("under", U.Plaza.Material, 0, 0, U.Plaza.Radius, bottom, top)
+	-- 5. embaixo das peças lisas (sem grama animada): pista e calçadas nas zonas de Grass, praça, caminhos, pisos das
+	-- bases e loja em zona de Grass. O mesmo topo do chão: só troca o material
+	for n, zone in T.Zones do
+		if zone.Floor == "Grass" then
+			local x0, x1 = zoneX(n)
+			block("under", U.Material, x0, x1, top - V, top, -U.Road.Half, U.Road.Half)
+		end
+	end
+	for k = 0, 3 do -- praça: 4 quadrados girados (polígono de 16 lados com raio interno Radius)
+		turned("under", U.Material, 0, 0, 2 * U.Plaza.Radius, 2 * U.Plaza.Radius, k * 22.5, top - V, top)
+	end
 	local r0 = M.PlazaRadius - U.Path.Inside
 	local r1 = M.PlotRadius - M.PlotDepth / 2 + U.Path.Inside
 	for _, ang in M.PlotAngles do
 		local th = math.rad(ang)
 		local yaw = math.deg(math.atan2(-math.cos(th), -math.sin(th))) -- frente da base virada para a praça
 		local mid = (r0 + r1) / 2
-		turned("under", U.Path.Material, mid * math.cos(th), mid * math.sin(th), U.Path.Width, r1 - r0, yaw, bottom, top)
+		turned("under", U.Material, mid * math.cos(th), mid * math.sin(th), U.Path.Width, r1 - r0, yaw, top - V, top)
 		local cx, cz = M.PlotRadius * math.cos(th), M.PlotRadius * math.sin(th)
 		local r = math.rad(yaw)
 		for _, pad in U.Pads do
 			local x = cx + pad.U * math.cos(r) + pad.W * math.sin(r)
 			local z = cz - pad.U * math.sin(r) + pad.W * math.cos(r)
-			turned("under", U.PadMaterial, x, z, pad.SizeU + 2 * U.PadMargin, pad.SizeW + 2 * U.PadMargin, yaw, bottom, top)
+			turned("under", U.Material, x, z, pad.SizeU + 2 * U.PadMargin, pad.SizeW + 2 * U.PadMargin, yaw, top - V, top)
 		end
 	end
-
-	-- lojas em zona de grama animada: o piso da loja é fino, a grama atravessaria
 	local shopIds = {}
 	for id in Config.Shops do
 		table.insert(shopIds, id)
@@ -179,11 +200,12 @@ function TerrainPlan.Build(Config: any): { Item }
 			if shop.Side < 0 then
 				z0, z1 = -z1, -z0
 			end
-			block("under", U.PadMaterial, x - U.Shop.Width / 2, x + U.Shop.Width / 2, bottom, top, z0, z1)
+			block("under", U.Material, x - U.Shop.Width / 2, x + U.Shop.Width / 2, top - V, top, z0, z1)
 		end
 	end
 
-	-- 6. morros baixos fora dos muros: anéis de cilindros (o terreno arredonda os degraus)
+	-- 6. morros baixos fora dos muros: anéis de cilindros (o FillCylinder arredonda para o voxel; o terreno
+	-- arredonda os degraus)
 	local H = T.Hills
 	local function hill(mat: string, x: number, z: number, radius: number, height: number)
 		for _, layer in H.Layers do
@@ -223,9 +245,9 @@ function TerrainPlan.Build(Config: any): { Item }
 	return plan
 end
 
--- Fundo e topo de um bloco do plano
+-- Fundo e topo (coordenada de bloco) de um bloco do plano
 local function itemSpan(item: Item): (number, number)
-	local h = if item.Kind == "Block" then (item.Size :: { number })[2] else item.Height :: number
+	local h = if item.Kind == "Cylinder" then item.Height :: number else (item.Size :: { number })[2]
 	return item.Center[2] - h / 2, item.Center[2] + h / 2
 end
 
@@ -244,52 +266,63 @@ local function footprint(item: Item): (number, number, number, number)
 	return cx - hx, cx + hx, cz - hz, cz + hz
 end
 
--- O ponto (x, z) está dentro do bloco visto de cima? (o mesmo giro do CFrame.Angles(0, yaw, 0))
-local function covers(item: Item, x: number, z: number): boolean
+-- O ponto (x, z) está dentro do bloco visto de cima? Devolve também o Z local (o mesmo giro do CFrame.Angles(0, yaw, 0))
+local function covers(item: Item, x: number, z: number): (boolean, number)
 	local dx, dz = x - item.Center[1], z - item.Center[3]
 	if item.Kind == "Cylinder" then
 		local r = item.Radius :: number
-		return dx * dx + dz * dz <= r * r
+		return dx * dx + dz * dz <= r * r, 0
 	end
 	local size = item.Size :: { number }
 	local yaw = math.rad(item.Yaw or 0)
 	local c, s = math.cos(yaw), math.sin(yaw)
 	local u = c * dx - s * dz
 	local w = s * dx + c * dz
-	return math.abs(u) <= size[1] / 2 + 1e-9 and math.abs(w) <= size[3] / 2 + 1e-9
+	return math.abs(u) <= size[1] / 2 + 1e-9 and math.abs(w) <= size[3] / 2 + 1e-9, w
 end
 
--- Pinta um bloco numa coluna (o centro da coluna está dentro dele), como o voxel do Roblox: o último ganha
+-- Topo (coordenada de bloco) do bloco nesta coluna: rampa sobe ao longo do Z local; cilindro arredonda para o voxel
+local function columnTop(item: Item, w: number, y0: number, y1: number, cell: number): number
+	if item.Kind == "Wedge" then
+		local sz = (item.Size :: { number })[3]
+		local t = math.clamp((w + sz / 2) / sz, 0, 1)
+		return y0 + (y1 - y0) * t
+	elseif item.Kind == "Cylinder" then
+		local k = math.floor(y1 / cell)
+		return if y1 / cell - k >= 0.5 then (k + 1) * cell else k * cell
+	end
+	return y1
+end
+
+-- Pinta um bloco numa coluna (o centro da coluna está dentro dele), como o voxel do Roblox: o último sólido ganha;
+-- a água só enche o vão (não apaga o sólido). Tudo em coordenada de bloco; a superfície sai no fim.
 local function paint(col: any, mat: string, y0: number, y1: number)
 	local eps = 1e-6
 	if mat == "Air" then
-		if col.Top and col.Top > y0 + eps and col.Top <= y1 + eps then
+		if col.Nom and col.Nom > y0 + eps and col.Nom <= y1 + eps then
 			if col.Bottom and col.Bottom >= y0 - eps then
-				col.Top, col.Bottom, col.Material = nil, nil, nil
+				col.Nom, col.Bottom, col.Material = nil, nil, nil
 			else
-				col.Top = y0
+				col.Nom = y0
 			end
 		end
 		if col.Water and col.Water > y0 + eps then
 			col.Water = nil
 		end
 	elseif mat == "Water" then
-		if not col.Top or col.Top < y1 - eps then
+		if y1 > y0 + eps then
 			col.Water = math.max(col.Water or y1, y1)
 		end
-	else
-		if not col.Top or y1 >= col.Top - eps then
-			col.Top = y1
+	elseif y1 > y0 + eps then
+		if not col.Nom or y1 >= col.Nom - eps then
+			col.Nom = y1
 			col.Material = mat
 			col.Bottom = math.min(col.Bottom or y0, y0)
-			if col.Water and col.Water <= y1 + eps then
-				col.Water = nil
-			end
 		end
 	end
 end
 
-function TerrainPlan.Rasterize(plan: { Item }, cell: number): { Cell: number, Cols: { [number]: { [number]: any } } }
+function TerrainPlan.Rasterize(plan: { Item }, cell: number, lift: number): { Cell: number, Cols: { [number]: { [number]: any } } }
 	local cols: { [number]: { [number]: any } } = {}
 	for _, item in plan do
 		local x0, x1, z0, z1 = footprint(item)
@@ -298,7 +331,8 @@ function TerrainPlan.Rasterize(plan: { Item }, cell: number): { Cell: number, Co
 			local x = (ix + 0.5) * cell
 			for iz = math.floor(z0 / cell), math.ceil(z1 / cell) - 1 do
 				local z = (iz + 0.5) * cell
-				if covers(item, x, z) then
+				local inside, w = covers(item, x, z)
+				if inside then
 					local rowCols = cols[ix]
 					if not rowCols then
 						rowCols = {}
@@ -309,8 +343,17 @@ function TerrainPlan.Rasterize(plan: { Item }, cell: number): { Cell: number, Co
 						col = {}
 						rowCols[iz] = col
 					end
-					paint(col, item.Material, y0, y1)
+					paint(col, item.Material, y0, columnTop(item, w, y0, y1, cell))
 				end
+			end
+		end
+	end
+	-- superfície: o sólido aparece `lift` acima do topo do bloco; a água só aparece se ficar acima do sólido
+	for _, rowCols in cols do
+		for _, col in rowCols do
+			col.Top = if col.Nom then col.Nom + lift else nil
+			if col.Water and col.Top and col.Water <= col.Top + 1e-6 then
+				col.Water = nil
 			end
 		end
 	end

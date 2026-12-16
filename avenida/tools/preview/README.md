@@ -36,8 +36,10 @@ e rode o export e o render nela (`out/antes`).
   rodam no Lune (`terrain.luau`). O chão reserva (`FallbackGround`, atributo `EditOnly`) fica de fora, porque o
   servidor apaga quando monta o terreno.
 - `terrain.luau` (Lune): `lune run terrain.luau <Config.luau> <TerrainPlan.luau> <saída.json>` escreve o terreno
-  visto de cima (colunas de 4 studs: topo, material, água) e as cores do `Config.Terrain`. O pytest usa o mesmo
-  script para conferir que nenhum piso liso fica em cima de grama animada.
+  visto de cima (colunas de 4 studs: superfície do sólido, material, superfície da água) e as cores do
+  `Config.Terrain`. As alturas já são as que aparecem no Roblox (o sólido sobe `SurfaceLift`, o cilindro arredonda
+  para o voxel; medido num servidor). O pytest usa o mesmo script para conferir que nenhum piso liso fica em cima de
+  grama animada. A conferência no motor de verdade é `avenida/tools/smoke/terrain_check.py`.
 - `index.html` + `main.js`: a cena (InstancedMesh por forma e material, céu em degradê com nuvens, sol com
   sombra, hemisfério com o `OutdoorAmbient`/`Ambient`, névoa pela `Atmosphere`, bloom só no Neon e o
   `ColorCorrection` pelo CSS do canvas) e as câmeras (`views()`).

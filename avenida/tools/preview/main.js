@@ -103,7 +103,7 @@ function textured(mat, coarse, fine, perVertex = false) {
 
 // grão de cada material do terreno do Roblox (aproximação: a grama tem folhas, a neve é lisa)
 const GRAIN = { Grass: 1.0, LeafyGrass: 0.8, Ground: 0.7, Sand: 0.55, Sandstone: 0.6, Mud: 0.7, Rock: 0.7, Basalt: 0.6, CrackedLava: 0.8,
-	Cobblestone: 0.9, Asphalt: 0.4, Concrete: 0.4, Snow: 0.25, Pavement: 0.4 };
+	Limestone: 0.5, Asphalt: 0.4, Snow: 0.25, Salt: 0.5, Glacier: 0.2 };
 
 // Colunas de 4 studs (topo, material, água) viram uma malha só: cada canto fica na média das colunas em volta
 // (o terreno do Roblox também arredonda os degraus entre voxels) e a cor mistura os materiais vizinhos.
