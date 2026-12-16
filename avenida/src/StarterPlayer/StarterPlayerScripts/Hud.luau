@@ -5,6 +5,7 @@
 	  Hud.Mount(screenGui)  - cria tudo (chamar uma vez; o ScreenGui deve ter IgnoreGuiInset = true)
 	  Hud.Update(snapshot)  - recebe o State do servidor
 	  Hud.OnBase            - função chamada ao tocar em Base (a Tarefa 14 liga o painel da base)
+	  Hud.OnSettings        - função chamada ao tocar em Ajustes (painel de gráficos baixos)
 	O fôlego lê os atributos Stamina/MaxStamina do personagem ao vivo (não passa pelo State).
 	Textos pelo Locale; ícones por AssetIds[nome] (sem ID, mostra um rótulo curto de texto).
 ]]
@@ -21,6 +22,7 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local Hud = {}
 Hud.OnBase = nil :: (() -> ())?
+Hud.OnSettings = nil :: (() -> ())?
 
 local C = UI.Colors
 local L = Config.UI.Hud
@@ -168,6 +170,19 @@ local function buildLeft(root: Instance)
 	}, AssetIds.Base, Locale.T("HUD_ICON_Base"), Locale.T("HUD_BASE"), function()
 		if Hud.OnBase then
 			Hud.OnBase()
+		end
+	end)
+
+	-- botão Ajustes, ao lado do Base (gráficos baixos)
+	UI.iconButton({
+		Name = "Settings",
+		Position = UDim2.fromOffset(L.BaseW + L.Gap, L.WalletH + L.IncomeH + L.StaminaH + L.Gap * 2),
+		Size = UDim2.fromOffset(L.ChipW - L.BaseW - L.Gap, L.BaseH),
+		BackgroundColor3 = C.Gray,
+		Parent = column,
+	}, AssetIds.Settings, Locale.T("HUD_ICON_Settings"), Locale.T("HUD_SETTINGS"), function()
+		if Hud.OnSettings then
+			Hud.OnSettings()
 		end
 	end)
 end

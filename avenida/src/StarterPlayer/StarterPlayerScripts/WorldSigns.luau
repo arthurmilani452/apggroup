@@ -1,0 +1,275 @@
+--[[
+	WorldSigns (ModuleScript em StarterPlayer > StarterPlayerScripts)
+	Placas no mundo (BillboardGui só na tela do jogador, AlwaysOnTop desligado):
+	  • terreno: nome do dono grande no attachment Sign (de longe) + cartão embaixo com cofre, segurança e
+	    "protegida 2:31" / "escudo de novato" (de perto)
+	  • arco da zona: nome, perigo em estrelas e arma recomendada, no attachment SignPoint
+	  • caixa da loja: "Reabre em 0:42", só para você (pelo Cooldowns do State)
+	Um laço a cada Config.Signs.Tick atualiza os textos (só troca o texto se mudou); as placas são filhas das peças
+	do mundo, então somem junto com elas.
+	  • WorldSigns.Start()
+	  • WorldSigns.SetSnapshot(snapshot)
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Format = require(Shared:WaitForChild("Format"))
+local Locale = require(Shared:WaitForChild("Locale"))
+local UI = require(script.Parent:WaitForChild("UIKit"))
+
+local WorldSigns = {}
+
+local S = Config.Signs
+local C = UI.Colors
+local updaters: { { Gui: Instance, Update: () -> () } } = {}
+local snapshot: { [string]: any }? = nil
+local started = false
+
+local function setText(label: TextLabel, text: string)
+	if label.Text ~= text then
+		label.Text = text
+	end
+end
+
+-- cartão escuro arredondado dentro de um BillboardGui; devolve a placa e o cartão
+-- anchorY: 0.5 = a placa fica acima do ponto, -0.5 = abaixo, 0 = centrada
+local function board(adornee: Instance, name: string, w: number, h: number, maxDistance: number, anchorY: number, offset: Vector3?): (BillboardGui, Frame)
+	local gui = UI.create("BillboardGui", {
+		Name = name,
+		Adornee = adornee,
+		Size = UDim2.fromOffset(w, h),
+		SizeOffset = Vector2.new(0, anchorY),
+		StudsOffsetWorldSpace = offset or Vector3.zero,
+		MaxDistance = maxDistance,
+		AlwaysOnTop = false,
+		LightInfluence = 0,
+		ResetOnSpawn = false,
+	})
+	local card = UI.create("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = C.Panel,
+		Parent = gui,
+	}, { UI.corner(S.Radius), UI.border(C.Dark, 3) })
+	return gui, card
+end
+
+local function register(gui: Instance, update: () -> ())
+	table.insert(updaters, { Gui = gui, Update = update })
+	update()
+end
+
+local function nowTime(): number
+	return workspace:GetServerTimeNow()
+end
+
+---------------------------------------------------------------------
+-- Terrenos
+---------------------------------------------------------------------
+local function buildPlot(plot: Model)
+	local anchors = plot:WaitForChild("Anchors", 15)
+	local sign = anchors and anchors:WaitForChild("Sign", 15)
+	if not (anchors and sign and anchors:IsA("BasePart") and sign:IsA("Attachment")) then
+		return
+	end
+	if anchors:FindFirstChild("OwnerSign") then
+		return
+	end
+
+	-- nome do dono, grande, visto de longe
+	local ownerGui, ownerCard = board(sign, "OwnerSign", S.Owner.W, S.Owner.H, S.OwnerMax, 0.5)
+	local ownerLabel = UI.label({ Size = UDim2.new(1, -20, 1, -12), Position = UDim2.fromOffset(10, 6), Text = "", Parent = ownerCard })
+	ownerGui.Parent = anchors
+
+	-- cartão de detalhes, colado embaixo do nome, visto de perto
+	local d = S.Detail
+	local detailGui, detailCard = board(sign, "DetailSign", d.W, d.H, S.DetailMax, -0.5)
+	local lines: { TextLabel } = {}
+	for i = 1, 3 do
+		lines[i] = UI.label({
+			Size = UDim2.new(1, -20, 0, d.Line),
+			Position = UDim2.fromOffset(10, 6 + (i - 1) * d.Line),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			StrokeThickness = 1.5,
+			Text = "",
+			Parent = detailCard,
+		})
+	end
+	detailGui.Parent = anchors
+
+	register(ownerGui, function()
+		local owned = (tonumber(plot:GetAttribute("Owner")) or 0) > 0
+		local name = plot:GetAttribute("OwnerName")
+		setText(ownerLabel, if owned and type(name) == "string" and name ~= "" then name else Locale.T("SIGN_FREE"))
+		ownerLabel.TextColor3 = if owned then C.White else C.TextSoft
+		detailGui.Enabled = owned
+		if not owned then
+			return
+		end
+		local vault = tonumber(plot:GetAttribute("Vault")) or 0
+		setText(lines[1], Locale.T("SIGN_VAULT", { amount = Format.Short(vault) }))
+		lines[1].TextColor3 = C.Gold
+		setText(lines[2], Locale.T("SIGN_SECURITY", { n = tonumber(plot:GetAttribute("Security")) or 0 }))
+		local now = nowTime()
+		local protectedLeft = (tonumber(plot:GetAttribute("ProtectedUntil")) or 0) - now
+		local shieldLeft = (tonumber(plot:GetAttribute("ShieldUntil")) or 0) - now
+		if protectedLeft > 0 then
+			setText(lines[3], Locale.T("SIGN_PROTECTED", { time = Locale.Time(protectedLeft) }))
+			lines[3].TextColor3 = C.Teal
+		elseif shieldLeft > 0 then
+			setText(lines[3], Locale.T("SIGN_SHIELD", { time = Locale.Time(shieldLeft) }))
+			lines[3].TextColor3 = C.Teal
+		else
+			setText(lines[3], "")
+		end
+	end)
+end
+
+---------------------------------------------------------------------
+-- Arcos das zonas
+---------------------------------------------------------------------
+local function recommendedWeapon(zone: number): string?
+	local best: string? = nil
+	for _, def in Config.Shops do
+		if def.Zone == zone and def.Enabled and def.Weapon then
+			best = def.Weapon
+			break
+		end
+	end
+	return best
+end
+
+local function buildZone(arch: Model)
+	local zone = arch:GetAttribute("Zone")
+	local point = arch:WaitForChild("SignPoint", 15) or arch:FindFirstChild("SignPoint", true)
+	if type(zone) ~= "number" or not (point and point:IsA("Attachment")) or not point.Parent then
+		return
+	end
+	if point.Parent:FindFirstChild("ZoneInfoSign") then
+		return
+	end
+	local z = S.Zone
+	local gui, card = board(point, "ZoneInfoSign", z.W, z.H, S.ZoneMax, 0.5, Vector3.new(0, z.Offset, 0))
+	UI.label({
+		Size = UDim2.new(1, -20, 0, 36),
+		Position = UDim2.fromOffset(10, 6),
+		Text = Locale.T("ZONE_" .. zone),
+		Parent = card,
+	})
+	local stars = math.clamp(zone, 0, Config.Stars.Max)
+	UI.label({
+		Size = UDim2.new(1, -20, 0, 26),
+		Position = UDim2.fromOffset(10, 44),
+		Text = Locale.T("SIGN_DANGER") .. " " .. string.rep("*", stars) .. string.rep("-", Config.Stars.Max - stars),
+		TextColor3 = C.Orange,
+		StrokeThickness = 1.5,
+		Parent = card,
+	})
+	local weapon = recommendedWeapon(zone)
+	if weapon then
+		UI.label({
+			Size = UDim2.new(1, -20, 0, 26),
+			Position = UDim2.fromOffset(10, 72),
+			Text = Locale.T("SIGN_WEAPON", { weapon = Locale.T("WEAPON_" .. weapon) }),
+			TextColor3 = C.TextSoft,
+			StrokeThickness = 1.5,
+			Parent = card,
+		})
+	end
+	gui.Parent = point.Parent
+end
+
+---------------------------------------------------------------------
+-- Caixas das lojas (tempo para reabrir, só para você)
+---------------------------------------------------------------------
+local function buildRegister(shopId: string, registerPart: BasePart)
+	if registerPart:FindFirstChild("ReopenSign") then
+		return
+	end
+	local r = S.Register
+	local gui, card = board(registerPart, "ReopenSign", r.W, r.H, S.RegisterMax, 0, Vector3.new(0, r.Height, 0))
+	local label = UI.label({ Size = UDim2.new(1, -16, 1, -8), Position = UDim2.fromOffset(8, 4), Text = "", TextColor3 = C.Orange, Parent = card })
+	gui.Enabled = false
+	gui.Parent = registerPart
+	register(gui, function()
+		local cooldowns = snapshot and snapshot.Cooldowns
+		local reopenAt = if type(cooldowns) == "table" then tonumber(cooldowns[shopId]) else nil
+		local left = if reopenAt then reopenAt - nowTime() else 0
+		if left > 0 then
+			setText(label, Locale.T("SIGN_REOPEN", { time = Locale.Time(left) }))
+			gui.Enabled = true
+		else
+			gui.Enabled = false
+		end
+	end)
+end
+
+---------------------------------------------------------------------
+-- Montagem e laço
+---------------------------------------------------------------------
+local function watch(parent: Instance?, build: (Instance) -> ())
+	if not parent then
+		return
+	end
+	for _, child in parent:GetChildren() do
+		task.spawn(build, child)
+	end
+	parent.ChildAdded:Connect(function(child)
+		task.spawn(build, child)
+	end)
+end
+
+function WorldSigns.SetSnapshot(s: any)
+	if type(s) == "table" then
+		snapshot = s
+	end
+end
+
+function WorldSigns.Start()
+	if started then
+		return
+	end
+	started = true
+	local plots = workspace:WaitForChild("Plots", 30)
+	watch(plots, function(plot)
+		if plot:IsA("Model") then
+			buildPlot(plot)
+		end
+	end)
+	local map = workspace:WaitForChild("Map", 30)
+	watch(map, function(child)
+		if child:IsA("Model") and string.sub(child.Name, 1, 8) == "ZoneArch" then
+			buildZone(child)
+		end
+	end)
+	local shops = workspace:WaitForChild("Shops", 30)
+	watch(shops, function(shop)
+		local reg = shop:WaitForChild("Register", 15)
+		local shopId = shop:GetAttribute("ShopId") or (reg and reg:GetAttribute("ShopId")) or shop.Name
+		if reg and reg:IsA("BasePart") and type(shopId) == "string" then
+			buildRegister(shopId, reg)
+		end
+	end)
+
+	task.spawn(function()
+		while true do
+			local i = 1
+			while i <= #updaters do
+				local u = updaters[i]
+				if u.Gui.Parent == nil then
+					table.remove(updaters, i)
+				else
+					local ok, err = pcall(u.Update)
+					if not ok then
+						warn("[WorldSigns]", err)
+					end
+					i += 1
+				end
+			end
+			task.wait(S.Tick)
+		end
+	end)
+end
+
+return WorldSigns

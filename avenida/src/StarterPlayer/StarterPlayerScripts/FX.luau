@@ -1,0 +1,753 @@
+--[[
+	FX (ModuleScript em StarterPlayer > StarterPlayerScripts)
+	Todos os efeitos de tela que o servidor pede por Remotes.Effect (name, at, extra), só na tela do jogador:
+	  • FX.Start()               - liga o Remotes.Effect
+	  • FX.Play(name, at, extra) - se existir ReplicatedStorage/VFX/<name>, clona em `at`, chama :Emit(EmitCount) nos emissores
+	                               e apaga depois; senão usa a versão em código abaixo
+	  • FX.Sound(name, pos?)     - toca Config.Sounds[name] (sem ID = mudo)
+	Todo efeito também toca o som do nome e dá uma tremida pequena se acontece perto do jogador (Config.FX.ShakeRange).
+	"Gráficos baixos" (atributo LowGfx do jogador): não cria partículas nem luzes; mantém sons, estrelas, balões e anéis.
+	Nomes: Siren, Pistons, Decoder, Dizzy, Hit_<arma|Guard>, Throw, Tracer, Shout, CameraSpot, Laser, CashRain, BagGlow.
+]]
+
+local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Locale = require(Shared:WaitForChild("Locale"))
+local UI = require(script.Parent:WaitForChild("UIKit"))
+local Juice = require(script.Parent:WaitForChild("Juice"))
+
+local FX = {}
+
+local player = Players.LocalPlayer
+local F = Config.FX
+local C = UI.Colors
+local weak = { __mode = "k" }
+
+local fxFolder: Folder? = nil
+local warned: { [string]: boolean } = {}
+
+---------------------------------------------------------------------
+-- Ajudantes
+---------------------------------------------------------------------
+local function lowGfx(): boolean
+	return player:GetAttribute("LowGfx") == true
+end
+
+local function rgb(c: { number }): Color3
+	return Color3.fromRGB(c[1], c[2], c[3])
+end
+
+local function folder(): Folder
+	local f = fxFolder
+	if f and f.Parent then
+		return f
+	end
+	f = Instance.new("Folder")
+	f.Name = F.Folder
+	f.Parent = workspace
+	fxFolder = f
+	return f
+end
+
+-- posição (e peça, se houver) de um Vector3 / peça / modelo / attachment
+local function resolve(at: any): (Vector3?, BasePart?)
+	if typeof(at) == "Vector3" then
+		return at, nil
+	elseif typeof(at) == "Instance" then
+		if at:IsA("BasePart") then
+			return at.Position, at
+		elseif at:IsA("Model") then
+			local ok, cf = pcall(at.GetPivot, at)
+			if ok then
+				return cf.Position, at.PrimaryPart or at:FindFirstChildWhichIsA("BasePart", true)
+			end
+		elseif at:IsA("Attachment") and at.Parent and at.Parent:IsA("BasePart") then
+			return at.WorldPosition, at.Parent
+		end
+	end
+	return nil, nil
+end
+
+-- peça invisível, ancorada, só na tela; some sozinha
+local function anchorPart(pos: Vector3, life: number): Part
+	local p = Instance.new("Part")
+	p.Name = "FXAnchor"
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.Transparency = 1
+	p.Size = Vector3.new(0.2, 0.2, 0.2)
+	p.CFrame = CFrame.new(pos)
+	p.Parent = folder()
+	Debris:AddItem(p, life)
+	return p
+end
+
+local function fade(from: number, to: number): NumberSequence
+	return NumberSequence.new({ NumberSequenceKeypoint.new(0, from), NumberSequenceKeypoint.new(1, to) })
+end
+
+local function emitter(parent: Instance, color: Color3, size: number, life: number, speed: number, rate: number?): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	e.Rate = rate or 0
+	e.Lifetime = NumberRange.new(life * 0.6, life)
+	e.Speed = NumberRange.new(speed * 0.5, speed)
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Size = fade(size, 0)
+	e.Transparency = fade(0, 1)
+	e.Color = ColorSequence.new(color)
+	e.LightEmission = 1
+	e.Drag = 2
+	e.Parent = parent
+	return e
+end
+
+local function burst(pos: Vector3, color: Color3, size: number, count: number, speed: number, life: number): ParticleEmitter
+	local a = anchorPart(pos, life + 0.6)
+	local e = emitter(a, color, size, life, speed)
+	e:Emit(count)
+	return e
+end
+
+-- Sound em SoundService (sem posição) ou numa peça no ponto (3D)
+function FX.Sound(name: string, pos: Vector3?)
+	local id = Config.Sounds[name]
+	if type(id) ~= "string" or id == "" then
+		return
+	end
+	local s = Instance.new("Sound")
+	s.SoundId = id
+	s.Volume = Config.Sounds.Volume
+	if pos then
+		s.RollOffMaxDistance = Config.Sounds.MaxDistance
+		s.Parent = anchorPart(pos, 8)
+	else
+		s.Parent = SoundService
+	end
+	s:Play()
+	Debris:AddItem(s, 8)
+end
+
+local function nearShake(name: string, pos: Vector3)
+	local power = F.Shake[name]
+	if power == nil then
+		power = F.Shake.Default
+	end
+	if power <= 0 then
+		return
+	end
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") and (root.Position - pos).Magnitude <= F.ShakeRange then
+		Juice.Shake(power, F.ShakeTime)
+	end
+end
+
+-- Modelo de ReplicatedStorage/VFX/<name> (feito no Studio): clona, solta os emissores e apaga. true = tocou.
+local function playTemplate(name: string, pos: Vector3): boolean
+	local vfx = ReplicatedStorage:FindFirstChild("VFX")
+	local tpl = vfx and vfx:FindFirstChild(name)
+	if not tpl then
+		return false
+	end
+	if lowGfx() then
+		return true -- existe, mas gráficos baixos: sem partículas (o código de tela também não cria)
+	end
+	local clone = tpl:Clone()
+	local holder: Instance = clone
+	if clone:IsA("BasePart") then
+		clone.CFrame = CFrame.new(pos)
+	elseif clone:IsA("Model") then
+		clone:PivotTo(CFrame.new(pos))
+	else
+		holder = anchorPart(pos, F.VFXMinLife)
+		clone.Parent = holder
+	end
+	local life = F.VFXMinLife
+	local all = clone:GetDescendants()
+	table.insert(all, clone)
+	for _, d in all do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanTouch = false
+			d.CanQuery = false
+		elseif d:IsA("ParticleEmitter") then
+			d:Emit(tonumber(d:GetAttribute("EmitCount")) or F.VFXEmitCount)
+			life = math.max(life, d.Lifetime.Max + 0.3)
+		elseif d:IsA("Beam") then
+			d.Enabled = true
+			task.delay(0.3, function()
+				if d.Parent then
+					d.Enabled = false
+				end
+			end)
+		end
+	end
+	holder.Parent = folder()
+	Debris:AddItem(holder, life)
+	return true
+end
+
+---------------------------------------------------------------------
+-- Versões em código
+---------------------------------------------------------------------
+-- handler(pos, part, extra, fancy, at, name); fancy = pode criar partículas e luzes (sem VFX do Studio e sem gráficos baixos)
+local handlers: { [string]: (Vector3, BasePart?, any, boolean, any, string) -> () } = {}
+
+-- Sirene: luz vermelha girando na luz de alarme da loja
+local sirens: { [Instance]: Part } = setmetatable({}, weak) :: any
+handlers.Siren = function(pos, part, extra, fancy)
+	if not fancy then
+		return
+	end
+	local cfg = F.Siren
+	local duration = tonumber(extra and extra.duration) or 10
+	local old = part and sirens[part]
+	if old then
+		old:Destroy()
+	end
+	local p = anchorPart(pos, duration + 1)
+	if part then
+		sirens[part] = p
+	end
+	local color = rgb(cfg.Color)
+	local spot = Instance.new("SpotLight")
+	spot.Face = Enum.NormalId.Front
+	spot.Angle = cfg.Angle
+	spot.Range = cfg.Range
+	spot.Brightness = cfg.Brightness
+	spot.Color = color
+	spot.Parent = p
+	local glow = Instance.new("PointLight")
+	glow.Color = color
+	glow.Range = 14
+	glow.Brightness = 2
+	glow.Parent = p
+	local puffs = emitter(p, color, 1.4, 0.7, 3, 6)
+	task.spawn(function()
+		local t0 = os.clock()
+		while p.Parent and os.clock() - t0 < duration do
+			p.CFrame = CFrame.new(pos) * CFrame.Angles(0, (os.clock() - t0) * cfg.SpinSpeed, 0)
+			RunService.Heartbeat:Wait()
+		end
+		puffs.Enabled = false
+		spot.Enabled = false
+		glow.Enabled = false
+	end)
+end
+
+-- Pistões: fumaça + faíscas
+handlers.Pistons = function(pos, _, _, fancy)
+	if not fancy then
+		return
+	end
+	local smoke = burst(pos, Color3.fromRGB(235, 235, 240), 3, F.Pistons.Smoke, 7, 0.9)
+	smoke.SpreadAngle = Vector2.new(35, 35)
+	smoke.Acceleration = Vector3.new(0, 4, 0)
+	smoke.Transparency = fade(0.3, 1)
+	smoke.Size = fade(1, 3.5)
+	burst(pos, Color3.fromRGB(255, 190, 80), 0.5, F.Pistons.Sparks, 22, 0.5)
+end
+
+-- Decodificador: faíscas e anel que enche. rings[porta][por] = { gui, anchor, tweens }
+type Ring = { gui: BillboardGui, anchor: Part?, tweens: { Tween } }
+local rings: { [Instance]: { [string]: Ring } } = setmetatable({}, weak) :: any
+
+local function killRing(set: { [string]: Ring }, key: string)
+	local ring = set[key]
+	if not ring then
+		return
+	end
+	set[key] = nil
+	for _, tw in ring.tweens do
+		tw:Cancel()
+	end
+	ring.gui:Destroy()
+	if ring.anchor then
+		ring.anchor:Destroy()
+	end
+end
+
+-- metade do anel: o quadro recorta a metade, o círculo dentro tem a borda com UIGradient girando
+local function halfRing(parent: Instance, right: boolean, size: number, thick: number, color: Color3): UIGradient
+	local clip = UI.create("Frame", {
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		Size = UDim2.new(0.5, 0, 1, 0),
+		Position = UDim2.fromScale(if right then 0.5 else 0, 0),
+		Parent = parent,
+	})
+	local gradient = UI.create("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.5, 0),
+			NumberSequenceKeypoint.new(0.501, 1),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Rotation = if right then 0 else 180,
+	})
+	UI.create("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(size - 2 * thick, size - 2 * thick),
+		Position = UDim2.fromOffset(if right then thick - size / 2 else thick, thick),
+		Parent = clip,
+	}, {
+		UI.create("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+		UI.create("UIStroke", { Thickness = thick, Color = color, Transparency = 0 }, { gradient }),
+	})
+	return gradient
+end
+
+handlers.Decoder = function(pos, part, extra, fancy)
+	if not part then
+		return
+	end
+	local set = rings[part]
+	if not set then
+		set = {}
+		rings[part] = set
+	end
+	local by = if extra and extra.by ~= nil then tostring(extra.by) else "0"
+	if extra and extra.stop then
+		if extra.by ~= nil then
+			killRing(set, by)
+		else
+			for key in set do
+				killRing(set, key)
+			end
+		end
+		return
+	end
+	killRing(set, by)
+	local cfg = F.Decoder
+	local seconds = math.max(0.1, tonumber(extra and extra.seconds) or 1)
+	local count = 0
+	for _ in set do
+		count += 1
+	end
+	local size, thick = cfg.RingSize, cfg.RingThickness
+	local gui = UI.create("BillboardGui", {
+		Name = "DecoderRing",
+		Adornee = part,
+		Size = UDim2.fromOffset(size, size),
+		StudsOffsetWorldSpace = Vector3.new(count * cfg.Spread, cfg.Offset, 0),
+		AlwaysOnTop = false,
+		LightInfluence = 0,
+		MaxDistance = Config.Signs.DetailMax,
+		Parent = part,
+	}, {
+		UI.create("Frame", {
+			BackgroundTransparency = 1,
+			Size = UDim2.fromOffset(size - 2 * thick, size - 2 * thick),
+			Position = UDim2.fromOffset(thick, thick),
+		}, {
+			UI.create("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+			UI.create("UIStroke", { Thickness = thick, Color = C.Dark, Transparency = 0.35 }),
+		}),
+	})
+	local rightG = halfRing(gui, true, size, thick, C.Gold)
+	local leftG = halfRing(gui, false, size, thick, C.Gold)
+	local half = seconds / 2
+	local ring: Ring = {
+		gui = gui,
+		anchor = nil,
+		tweens = {
+			TweenService:Create(rightG, TweenInfo.new(half, Enum.EasingStyle.Linear), { Rotation = 180 }),
+			TweenService:Create(leftG, TweenInfo.new(half, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, half), { Rotation = 360 }),
+		},
+	}
+	for _, tw in ring.tweens do
+		tw:Play()
+	end
+	if fancy then
+		local a = anchorPart(pos, seconds + cfg.Grace + 1)
+		emitter(a, Color3.fromRGB(255, 200, 80), 0.4, 0.4, 14, cfg.SparkRate)
+		ring.anchor = a
+	end
+	set[by] = ring
+	-- o remoto é não confiável: o anel some sozinho depois do tempo + folga
+	task.delay(seconds + cfg.Grace, function()
+		if set[by] == ring then
+			killRing(set, by)
+		end
+	end)
+end
+
+-- Tonto: três estrelas girando sobre a cabeça (modelo do jogador ou do segurança)
+local dizzies: { [Instance]: () -> () } = setmetatable({}, weak) :: any
+handlers.Dizzy = function(_, part, _, _, at)
+	local model = if typeof(at) == "Instance" then at else nil
+	local head = model and model:FindFirstChild("Head") or part
+	if not (model and head and head:IsA("BasePart")) then
+		return
+	end
+	local stopOld = dizzies[model]
+	if stopOld then
+		stopOld()
+	end
+	local cfg = F.Dizzy
+	local gui = UI.create("BillboardGui", {
+		Name = "DizzyStars",
+		Adornee = head,
+		Size = UDim2.fromOffset(150, 70),
+		StudsOffsetWorldSpace = Vector3.new(0, cfg.Height, 0),
+		LightInfluence = 0,
+		MaxDistance = Config.Signs.DetailMax,
+		Parent = head,
+	})
+	local stars = {}
+	for i = 1, cfg.Stars do
+		stars[i] = UI.create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundColor3 = rgb(cfg.Color),
+			Size = UDim2.fromOffset(cfg.Size, cfg.Size),
+			Parent = gui,
+		}, { UI.corner(4), UI.border(C.Dark, 2) })
+	end
+	local conn: RBXScriptConnection? = nil
+	local function stop()
+		if conn then
+			conn:Disconnect()
+			conn = nil
+		end
+		gui:Destroy()
+		if dizzies[model] == stop then
+			dizzies[model] = nil
+		end
+	end
+	dizzies[model] = stop
+	local t0 = os.clock()
+	conn = RunService.Heartbeat:Connect(function()
+		local t = os.clock() - t0
+		for i, star in stars do
+			local a = t * cfg.Speed + (i - 1) * math.pi * 2 / #stars
+			local depth = math.sin(a) -- >0: na frente
+			star.Position = UDim2.new(0.5, math.cos(a) * 52, 0.5, depth * 8)
+			star.Rotation = t * 240 + i * 40
+			local s = cfg.Size * (0.8 + 0.2 * depth)
+			star.Size = UDim2.fromOffset(s, s)
+			star.ZIndex = if depth > 0 then 2 else 1
+		end
+	end)
+	task.delay(Config.Combat.KnockTime, stop)
+	head.Destroying:Connect(stop)
+end
+
+-- Impacto: um estouro por arma (cor, tamanho e quantidade em Config.FX.Hit)
+handlers.Hit = function(pos, _, _, fancy, _, name)
+	if not fancy then
+		return
+	end
+	local spec = F.Hit[string.sub(name, 5)] or F.Hit.Soco
+	burst(pos, rgb(spec.Color), spec.Size, spec.Count, spec.Speed, F.HitLife)
+end
+
+-- Chinelo: sai da mão até o alvo e volta
+handlers.Throw = function(pos, _, extra)
+	local to = extra and extra.to
+	if typeof(to) ~= "Vector3" or (to - pos).Magnitude < 0.05 then
+		return
+	end
+	local cfg = F.Throw
+	local p = Instance.new("Part")
+	p.Name = "ThrownSlipper"
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.Size = Vector3.new(cfg.Size[1], cfg.Size[2], cfg.Size[3])
+	p.Color = rgb(cfg.Color)
+	p.Material = Enum.Material.SmoothPlastic
+	p.CFrame = CFrame.new(pos)
+	p.Parent = folder()
+	local t = math.max(cfg.MinTime, (to - pos).Magnitude / cfg.Speed)
+	local info = TweenInfo.new(t, Enum.EasingStyle.Linear)
+	local out = TweenService:Create(p, info, { CFrame = CFrame.lookAt(to, to + (to - pos).Unit) })
+	out.Completed:Connect(function()
+		if p.Parent then
+			local back = TweenService:Create(p, info, { CFrame = CFrame.new(pos) })
+			back.Completed:Connect(function()
+				p:Destroy()
+			end)
+			back:Play()
+		end
+	end)
+	out:Play()
+	Debris:AddItem(p, t * 2 + 1)
+end
+
+-- Estilingue / Pistola: raio fino de lá até aqui + clarão na boca
+handlers.Tracer = function(pos, _, extra, fancy)
+	local to = extra and extra.to
+	if typeof(to) ~= "Vector3" then
+		return
+	end
+	local cfg = F.Tracer
+	local colorSpec = cfg.Colors[extra and extra.weapon or ""] or { 255, 255, 255 }
+	local color = rgb(colorSpec)
+	local a0 = anchorPart(pos, cfg.Time + 0.6)
+	local a1 = anchorPart(to, cfg.Time + 0.6)
+	local at0 = Instance.new("Attachment")
+	at0.Parent = a0
+	local at1 = Instance.new("Attachment")
+	at1.Parent = a1
+	local beam = Instance.new("Beam")
+	beam.Attachment0 = at0
+	beam.Attachment1 = at1
+	beam.Width0 = cfg.Width
+	beam.Width1 = cfg.Width
+	beam.FaceCamera = true
+	beam.LightEmission = 1
+	beam.Color = ColorSequence.new(color)
+	beam.Parent = a0
+	TweenService:Create(beam, TweenInfo.new(cfg.Time), { Width0 = 0, Width1 = 0 }):Play()
+	if fancy then
+		burst(pos, color, cfg.FlashSize, 6, 10, 0.2)
+		local light = Instance.new("PointLight")
+		light.Color = color
+		light.Range = 10
+		light.Brightness = 3
+		light.Parent = a0
+		Debris:AddItem(light, 0.1)
+	end
+end
+
+-- Balão "PEGA LADRÃO!" sobre a cabeça do segurança
+handlers.Shout = function(_, part)
+	if not part then
+		return
+	end
+	local cfg = F.Shout
+	local gui = UI.create("BillboardGui", {
+		Name = "ShoutBubble",
+		Adornee = part,
+		Size = UDim2.fromOffset(cfg.W, cfg.H),
+		StudsOffsetWorldSpace = Vector3.new(0, cfg.Height, 0),
+		LightInfluence = 0,
+		AlwaysOnTop = false,
+		MaxDistance = cfg.MaxDistance,
+		Parent = part,
+	}, {
+		UI.create("Frame", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = C.White,
+		}, {
+			UI.corner(14),
+			UI.border(C.Dark, 3),
+			UI.label({
+				Size = UDim2.new(1, -16, 1, -10),
+				Position = UDim2.fromOffset(8, 5),
+				Text = Locale.T("PEGA_LADRAO"),
+				TextColor3 = C.Red,
+				StrokeThickness = 1.5,
+			}),
+		}),
+	})
+	Debris:AddItem(gui, cfg.Time)
+end
+
+-- Câmera de segurança: cone vermelho (Beam) e luz enquanto vê alguém. spots[câmera] = { instâncias }
+local spots: { [Instance]: { Instance } } = setmetatable({}, weak) :: any
+handlers.CameraSpot = function(_, part, extra, fancy)
+	if not part then
+		return
+	end
+	local old = spots[part]
+	if old then
+		for _, inst in old do
+			inst:Destroy()
+		end
+		spots[part] = nil
+	end
+	if not (extra and extra.on) then
+		return
+	end
+	local cfg = F.CameraSpot
+	local color = rgb(cfg.Color)
+	local a0 = Instance.new("Attachment")
+	a0.Name = "SpotFxA"
+	a0.Parent = part
+	local a1 = Instance.new("Attachment")
+	a1.Name = "SpotFxB"
+	a1.CFrame = CFrame.new(0, 0, -cfg.Reach) -- o cone sai pela frente (-Z) da peça
+	a1.Parent = part
+	local beam = Instance.new("Beam")
+	beam.Attachment0 = a0
+	beam.Attachment1 = a1
+	beam.Width0 = 0.3
+	beam.Width1 = cfg.Width
+	beam.FaceCamera = true
+	beam.LightEmission = 1
+	beam.Transparency = NumberSequence.new(0.65)
+	beam.Color = ColorSequence.new(color)
+	beam.Parent = a0
+	local made: { Instance } = { a0, a1 }
+	if fancy then
+		local spot = Instance.new("SpotLight")
+		spot.Face = Enum.NormalId.Front
+		spot.Angle = cfg.Angle
+		spot.Range = cfg.Range
+		spot.Brightness = 4
+		spot.Color = color
+		spot.Parent = part
+		table.insert(made, spot)
+	end
+	spots[part] = made
+end
+
+-- Laser: brilho vermelho enquanto ligado (a transparência já é do servidor)
+local lasers: { [Instance]: PointLight } = setmetatable({}, weak) :: any
+handlers.Laser = function(_, part, extra, fancy)
+	if not part then
+		return
+	end
+	local light = lasers[part]
+	if not (extra and extra.on) then
+		if light then
+			light:Destroy()
+			lasers[part] = nil
+		end
+		return
+	end
+	if not fancy then
+		return
+	end
+	local cfg = F.Laser
+	if not (light and light.Parent) then
+		light = Instance.new("PointLight")
+		light.Color = rgb(cfg.Color)
+		light.Range = cfg.Range
+		light.Brightness = 0
+		light.Parent = part
+		lasers[part] = light
+	end
+	TweenService:Create(light, TweenInfo.new(cfg.Pulse, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = cfg.Brightness }):Play()
+end
+
+-- Chuva de dinheiro: notas caindo + brilho
+handlers.CashRain = function(pos, _, _, fancy)
+	local cfg = F.CashRain
+	local n = if lowGfx() then cfg.LowBills else cfg.Bills
+	local color = rgb(cfg.Color)
+	for _ = 1, n do
+		local bill = Instance.new("Part")
+		bill.Name = "FxBill"
+		bill.Anchored = true
+		bill.CanCollide = false
+		bill.CanTouch = false
+		bill.CanQuery = false
+		bill.Size = Vector3.new(1.1, 0.05, 0.55)
+		bill.Color = color
+		bill.Material = Enum.Material.SmoothPlastic
+		local sx, sz = (math.random() - 0.5) * cfg.Spread, (math.random() - 0.5) * cfg.Spread
+		bill.CFrame = CFrame.new(pos + Vector3.new(sx, cfg.Height + math.random() * 2, sz)) * CFrame.Angles(math.random() * 6, math.random() * 6, 0)
+		bill.Parent = folder()
+		local t = cfg.Fall * (0.8 + math.random() * 0.4)
+		local tw = TweenService:Create(bill, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			CFrame = CFrame.new(pos + Vector3.new(sx * 0.6, 0.4, sz * 0.6)) * CFrame.Angles(math.random() * 6, math.random() * 6, 0),
+		})
+		tw.Completed:Connect(function()
+			bill:Destroy()
+		end)
+		tw:Play()
+		Debris:AddItem(bill, t + 1)
+	end
+	if fancy then
+		burst(pos + Vector3.new(0, 1.5, 0), Color3.fromRGB(255, 220, 90), 0.7, 16, 12, 0.8)
+	end
+end
+
+-- Brilho dourado no malote das costas enquanto Carrying > 0
+handlers.BagGlow = function(_, _, _, fancy, at)
+	if not fancy or typeof(at) ~= "Instance" then
+		return
+	end
+	local character = at
+	local cfg = F.BagGlow
+	if (tonumber(character:GetAttribute("Carrying")) or 0) <= 0 then
+		return
+	end
+	task.spawn(function()
+		local bag = character:FindFirstChild("MaloteBack") or character:WaitForChild("MaloteBack", cfg.WaitBag)
+		local body = bag and (if bag:IsA("Model") then bag.PrimaryPart or bag:FindFirstChildWhichIsA("BasePart", true) else bag)
+		if not (body and body:IsA("BasePart")) then
+			return
+		end
+		local color = rgb(cfg.Color)
+		local light = Instance.new("PointLight")
+		light.Color = color
+		light.Range = cfg.Range
+		light.Brightness = cfg.Brightness
+		light.Parent = body
+		local sparkles = emitter(body, color, 0.5, 0.8, 3, cfg.Rate)
+		local conn: RBXScriptConnection? = nil
+		local done = false
+		local function cleanup()
+			if done then
+				return
+			end
+			done = true
+			if conn then
+				conn:Disconnect()
+			end
+			light:Destroy()
+			sparkles:Destroy()
+		end
+		conn = character:GetAttributeChangedSignal("Carrying"):Connect(function()
+			if (tonumber(character:GetAttribute("Carrying")) or 0) <= 0 then
+				cleanup()
+			end
+		end)
+		body.Destroying:Connect(cleanup)
+		task.delay(cfg.MaxTime, cleanup)
+	end)
+end
+
+---------------------------------------------------------------------
+-- Entrada
+---------------------------------------------------------------------
+function FX.Play(name: string, at: any, extra: any)
+	if type(name) ~= "string" then
+		return
+	end
+	local pos, part = resolve(at)
+	if not pos then
+		return
+	end
+	local handler = handlers[name]
+	if not handler and string.sub(name, 1, 4) == "Hit_" then
+		handler = handlers.Hit
+	end
+	local stopping = type(extra) == "table" and (extra.stop == true or extra.on == false)
+	local template = false
+	if not stopping then
+		FX.Sound(name, pos)
+		nearShake(name, pos)
+		template = playTemplate(name, pos)
+	end
+	if handler then
+		handler(pos, part, if type(extra) == "table" then extra else nil, not template and not lowGfx(), at, name)
+	end
+end
+
+function FX.Start()
+	local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Effect") :: UnreliableRemoteEvent
+	remote.OnClientEvent:Connect(function(name: any, at: any, extra: any)
+		local ok, err = pcall(FX.Play, name, at, extra)
+		if not ok and not warned[tostring(name)] then
+			warned[tostring(name)] = true
+			warn("[FX]", name, err)
+		end
+	end)
+end
+
+return FX

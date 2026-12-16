@@ -26,6 +26,12 @@ local AttackInput = require(script.Parent:WaitForChild("AttackInput"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local BasePanel = require(script.Parent:WaitForChild("BasePanel"))
 local JunkShop = require(script.Parent:WaitForChild("JunkShop"))
+local SettingsPanel = require(script.Parent:WaitForChild("SettingsPanel"))
+local WorldSigns = require(script.Parent:WaitForChild("WorldSigns"))
+local Highlights = require(script.Parent:WaitForChild("Highlights"))
+local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
+local FX = require(script.Parent:WaitForChild("FX"))
+local Alarm = require(script.Parent:WaitForChild("Alarm"))
 
 local C = UI.Colors
 local T = Config.UI.Toast
@@ -69,6 +75,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	if not ok then
 		warn("[ClientMain] painel falhou:", err)
 	end
+	WorldSigns.SetSnapshot(snapshot) -- só guarda o State (o "Reabre em" lê o Cooldowns)
 	local pending = pendingOpen
 	if pending then
 		pendingOpen = nil
@@ -256,10 +263,38 @@ local panelsOk, panelsErr = pcall(function()
 	Hud.OnBase = function()
 		requestOpen("Base")
 	end
+	Hud.OnSettings = SettingsPanel.Open
 	JunkShop.Start(function()
 		requestOpen("Shop")
 	end)
 end)
 if not panelsOk then
 	warn("[ClientMain] painéis falharam:", panelsErr)
+end
+
+---------------------------------------------------------------------
+-- Mundo na tela: placas, contornos, luz por zona, efeitos e alarme (cada um sozinho: um que falha não derruba os outros)
+---------------------------------------------------------------------
+for name, start in
+	{
+		WorldSigns = WorldSigns.Start,
+		Highlights = Highlights.Start,
+		ZoneLight = ZoneLight.Start,
+		FX = FX.Start,
+	}
+do
+	task.spawn(function()
+		local ok, err = pcall(start)
+		if not ok then
+			warn("[ClientMain] " .. name .. " falhou:", err)
+		end
+	end)
+end
+
+-- a faixa do alarme fica no topo: os avisos descem para baixo dela enquanto ela está na tela
+local alarmOk, alarmErr = pcall(Alarm.Start, gui, function(visible: boolean, height: number)
+	toastHost.Position = UDim2.new(0.5, 0, 0, UI.TOP_INSET + T.Margin + (if visible then height * UI.currentScale() else 0))
+end)
+if not alarmOk then
+	warn("[ClientMain] Alarm falhou:", alarmErr)
 end

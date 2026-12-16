@@ -395,6 +395,7 @@ Config.Lighting = {
 	SunRays = { Intensity = 0.05, Spread = 0.6 },
 	ColorCorrection = { Contrast = 0.2, Saturation = 0.25, Brightness = 0.02, TintColor = { 248, 244, 255 } },
 	ZoneFade = 1.5,
+	ZoneCheck = 0.25, -- de quanto em quanto tempo a tela olha em que zona o jogador está (s)
 }
 
 -- Paleta do Figma "Avenida do Assalto: UI" (hex)
@@ -440,6 +441,73 @@ Config.UI = {
 		Shop = { W = 880, H = 620, TabH = 44, TabGap = 8, CardW = 264, CardH = 236, CardGap = 12, ChipW = 150, ChipH = 44, ButtonH = 54, IconSize = 64 },
 		TabTween = 0.25,
 	},
+	Settings = { W = 520, H = 240, RowH = 100, ButtonW = 150, ButtonH = 52 }, -- painel de Ajustes
+}
+
+-- Sons (rbxassetid://...; vazio = mudo). A chave é o nome do efeito (Remotes.Effect) ou do aviso.
+Config.Sounds = {
+	Siren = "", Pistons = "", Decoder = "", Dizzy = "", Shout = "", Throw = "", Tracer = "", CameraSpot = "", Laser = "", CashRain = "", BagGlow = "",
+	Alarm = "", -- faixa vermelha de invasão
+	Hit_Soco = "", Hit_Chinelo = "", Hit_TacoMadeira = "", Hit_PeDeCabra = "", Hit_Estilingue = "", Hit_TacoAluminio = "", Hit_Pistola = "", Hit_Guard = "",
+	Volume = 0.8,
+	MaxDistance = 90, -- o som some com a distância (studs)
+}
+
+-- Efeitos na tela (Remotes.Effect). Cores em {r, g, b}.
+Config.FX = {
+	ShakeRange = 30, -- tremida pequena só se o efeito for tão perto do jogador (studs)
+	ShakeTime = 0.25,
+	Shake = { Default = 0.25, Laser = 0, CameraSpot = 0, BagGlow = 0, Shout = 0, Throw = 0, Decoder = 0.12, Siren = 0.15, Pistons = 0.4, Hit_TacoAluminio = 0.5, Hit_Pistola = 0.35 },
+	Folder = "AvenidaFX", -- pasta local (só na tela) das partes dos efeitos
+	VFXEmitCount = 20, -- EmitCount padrão dos emissores de ReplicatedStorage/VFX
+	VFXMinLife = 1, -- tempo mínimo até apagar o modelo clonado (s)
+	-- impacto por arma: cor, tamanho das faíscas, quantidade, velocidade
+	Hit = {
+		Soco = { Color = { 255, 255, 255 }, Size = 0.6, Count = 8, Speed = 14 },
+		Chinelo = { Color = { 255, 170, 70 }, Size = 0.7, Count = 10, Speed = 14 },
+		TacoMadeira = { Color = { 190, 140, 80 }, Size = 0.9, Count = 14, Speed = 18 },
+		PeDeCabra = { Color = { 190, 200, 215 }, Size = 0.9, Count = 16, Speed = 20 },
+		Estilingue = { Color = { 90, 170, 255 }, Size = 0.8, Count = 12, Speed = 22 },
+		TacoAluminio = { Color = { 235, 240, 250 }, Size = 1.3, Count = 24, Speed = 26 },
+		Pistola = { Color = { 255, 220, 90 }, Size = 0.9, Count = 18, Speed = 30 },
+		Guard = { Color = { 255, 90, 90 }, Size = 0.8, Count = 10, Speed = 14 },
+	},
+	HitLife = 0.5,
+	Siren = { Color = { 255, 40, 40 }, SpinSpeed = 6, Range = 45, Angle = 50, Brightness = 5 },
+	Pistons = { Smoke = 14, Sparks = 10 },
+	Decoder = { RingSize = 84, RingThickness = 8, Offset = 4.5, Spread = 2.6, SparkRate = 14, Grace = 1 },
+	Dizzy = { Stars = 3, Radius = 1.4, Height = 2.6, Speed = 3.2, Size = 26, Color = { 255, 214, 61 } },
+	Throw = { Speed = 60, MinTime = 0.12, Size = { 0.9, 0.2, 1.6 }, Color = { 255, 130, 60 } },
+	Tracer = { Time = 0.14, Width = 0.22, Colors = { Estilingue = { 90, 170, 255 }, Pistola = { 120, 255, 140 } }, FlashSize = 0.9 },
+	Shout = { Time = 1.5, W = 220, H = 52, Height = 3.4, MaxDistance = 80 },
+	CameraSpot = { Reach = 28, Width = 12, Angle = 60, Range = 40, Color = { 255, 50, 50 } },
+	Laser = { Range = 12, Brightness = 3, Pulse = 0.35, Color = { 255, 40, 40 } },
+	CashRain = { Bills = 14, LowBills = 5, Height = 9, Spread = 6, Fall = 1.3, Color = { 70, 200, 100 } },
+	BagGlow = { Color = { 255, 200, 61 }, Range = 8, Brightness = 1.5, Rate = 10, WaitBag = 1.5, MaxTime = 240 },
+	Highlights = { Max = 24, MaxLow = 8, Tick = 0.25, Gold = { 255, 200, 61 }, Red = { 255, 60, 60 }, Black = { 0, 0, 0 } },
+}
+
+-- Placas no mundo (BillboardGui local)
+Config.Signs = {
+	Tick = 0.5, -- de quanto em quanto tempo os textos mudam (s)
+	OwnerMax = 300, DetailMax = 90, ZoneMax = 90, RegisterMax = 60, -- MaxDistance (studs)
+	Owner = { W = 300, H = 60 },
+	Detail = { W = 230, H = 92, Line = 26 },
+	Zone = { W = 260, H = 104, Offset = -1.5 },
+	Register = { W = 190, H = 40, Height = 4 },
+	Radius = 12,
+}
+
+-- Faixa de alarme da invasão (só para o dono)
+Config.Alarm = {
+	BannerW = 520, BannerH = 56, Gap = 8, -- Gap: espaço entre a faixa e os avisos que descem
+	Pulse = 0.45, -- meia volta da pulsação (s)
+	FovPunch = 8, FovTime = 0.125, -- graus a mais e tempo de ida (volta leva o mesmo)
+	Shake = 0.5, ShakeTime = 0.4,
+	Timeout = 60, -- some sozinha se o servidor não mandar o fim (s)
+	RespawnWait = 0.5, -- espera o corpo novo antes de refazer a seta (s)
+	Repunch = 10, -- novo soco de FOV/tremida só depois de tantos s
+	BeamWidth = 0.7, BeamColor = { 255, 60, 60 },
 }
 
 -- IDs de animação (do dono; vazio = usa as padrão do Roblox)
