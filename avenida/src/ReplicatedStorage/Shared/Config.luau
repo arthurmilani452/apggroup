@@ -240,6 +240,16 @@ Config.Shops = {
 
 Config.Alarm = { Duration = 30 }
 
+-- Assalto ao caixa (7.2): o prompt do Register e as conferências do servidor
+Config.Robbery = {
+	PromptDistance = 10, -- alcance do prompt do caixa (studs)
+	DistanceSlack = 4, -- folga de lag ao conferir a distância no Triggered
+	HoldTolerance = 0.8, -- o servidor exige ao menos 80% do tempo segurado (Hold) antes do Triggered
+	HoldGrace = 0.6, -- se soltar o botão ao fim do Hold, o caixa espera o Triggered por este tempo
+	HoldMargin = 3, -- guarda: o caixa se libera sozinho Hold + 3 s depois de ocupado
+	RateLimit = 4, -- pedidos por segundo
+}
+
 -- Seguranças (7.3). Damage 0 = só grita (pasteleiro)
 Config.Guards = {
 	Pasteleiro = { Health = 60, Damage = 0, Cooldown = 1, Speed = 8 },
@@ -354,6 +364,22 @@ Config.UI = {
 		Ciano = "#2EE6D6", Cinza = "#6B7591", Roxo = "#A35BFF", Laranja = "#FF9F43", Rosa = "#FF6FB5",
 		Preto = "#000000", Sombra = "#070B18", Branco = "#FFFFFF",
 	},
+	TopInset = 58, -- a barra do Roblox ocupa ~58 px no topo
+	Scale = { Min = 0.55, Max = 1.25, RefW = 1280, RefH = 720 }, -- UIScale automático (celular/PC)
+	Hud = {
+		Margin = 8,
+		Gap = 6,
+		ChipW = 260,
+		WalletH = 64,
+		IncomeH = 22,
+		StaminaH = 24,
+		BaseW = 130,
+		BaseH = 54,
+		CounterW = 170,
+		CounterH = 44,
+		IconSize = 34,
+	},
+	Toast = { Duration = 2.5, Max = 4, Width = 440, Height = 44, Gap = 6, Fade = 0.4, Margin = 8 },
 }
 
 -- IDs de animação (do dono; vazio = usa as padrão do Roblox)

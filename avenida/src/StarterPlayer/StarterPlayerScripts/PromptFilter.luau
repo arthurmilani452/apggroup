@@ -1,0 +1,174 @@
+--[[
+	PromptFilter (ModuleScript em StarterPlayer > StarterPlayerScripts)
+	Cuida dos ProximityPrompt do mapa só na tela deste jogador (o servidor nunca liga/desliga prompt):
+	  • textos: ActionText/ObjectText vêm do Locale, pelos atributos ActionKey/ObjectKey do prompt
+	  • visibilidade (Enabled local), pelo atributo For:
+	      "All"     - todo mundo
+	      "Owner"   - só o dono do terreno PlotIndex (Workspace.Plots.Plot<N>, atributo Owner = UserId)
+	      "Invader" - só quem NÃO é o dono daquele terreno
+	    Caixa de loja (Parent com atributo ShopId): some se outro jogador o ocupa (HeldBy) ou se a loja
+	    ainda está fechada para este jogador (Cooldowns do State, em segundos Unix do servidor).
+	O servidor confere tudo de novo; isto só evita mostrar um botão que não serve.
+]]
+
+local Players = game:GetService("Players")
+
+local Locale = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Locale"))
+
+local PromptFilter = {}
+
+local player = Players.LocalPlayer
+local cooldowns: { [string]: number } = {}
+local tracked: { [ProximityPrompt]: { RBXScriptConnection } } = {}
+local watchedPlots: { [Instance]: boolean } = {}
+
+-- Segundos Unix do servidor (o mesmo relógio do os.time() do servidor)
+local function serverNow(): number
+	return workspace:GetServerTimeNow()
+end
+
+local function plotOf(prompt: ProximityPrompt): Instance?
+	local index = prompt:GetAttribute("PlotIndex")
+	local folder = workspace:FindFirstChild("Plots")
+	if type(index) ~= "number" or not folder then
+		return nil
+	end
+	return folder:FindFirstChild("Plot" .. index)
+end
+
+local function visibleForMe(prompt: ProximityPrompt): boolean
+	local who = prompt:GetAttribute("For")
+	if who == "Owner" or who == "Invader" then
+		local plot = plotOf(prompt)
+		local isOwner = plot ~= nil and plot:GetAttribute("Owner") == player.UserId
+		if who == "Owner" and not isOwner then
+			return false
+		end
+		if who == "Invader" and isOwner then
+			return false
+		end
+	end
+	local holder = prompt.Parent
+	local shopId = holder and holder:GetAttribute("ShopId")
+	if type(shopId) == "string" then
+		local heldBy = holder:GetAttribute("HeldBy")
+		if type(heldBy) == "number" and heldBy ~= 0 and heldBy ~= player.UserId then
+			return false
+		end
+		local reopenAt = cooldowns[shopId]
+		if reopenAt and reopenAt > serverNow() then
+			return false
+		end
+	end
+	return true
+end
+
+local function apply(prompt: ProximityPrompt)
+	local actionKey = prompt:GetAttribute("ActionKey")
+	if type(actionKey) == "string" then
+		prompt.ActionText = Locale.T(actionKey)
+	end
+	local objectKey = prompt:GetAttribute("ObjectKey")
+	if type(objectKey) == "string" then
+		prompt.ObjectText = Locale.T(objectKey)
+	end
+	if prompt:GetAttribute("For") ~= nil then
+		local visible = visibleForMe(prompt)
+		if prompt.Enabled ~= visible then
+			prompt.Enabled = visible
+		end
+	end
+end
+
+local function untrack(prompt: ProximityPrompt)
+	local conns = tracked[prompt]
+	if conns then
+		for _, c in conns do
+			c:Disconnect()
+		end
+		tracked[prompt] = nil
+	end
+end
+
+local function reevaluateAll()
+	for prompt in tracked do
+		apply(prompt)
+	end
+end
+
+local function watchPlot(plot: Instance)
+	if watchedPlots[plot] then
+		return
+	end
+	watchedPlots[plot] = true
+	plot:GetAttributeChangedSignal("Owner"):Connect(reevaluateAll)
+end
+
+local function track(prompt: ProximityPrompt)
+	if tracked[prompt] or not prompt:IsDescendantOf(workspace) then
+		return
+	end
+	local conns: { RBXScriptConnection } = {}
+	tracked[prompt] = conns
+	table.insert(
+		conns,
+		prompt.AttributeChanged:Connect(function()
+			apply(prompt)
+		end)
+	)
+	table.insert(
+		conns,
+		prompt.AncestryChanged:Connect(function(_, parent)
+			if parent == nil then
+				untrack(prompt)
+			end
+		end)
+	)
+	local holder = prompt.Parent
+	if holder and holder:GetAttribute("ShopId") ~= nil then
+		table.insert(conns, holder:GetAttributeChangedSignal("HeldBy"):Connect(function()
+			apply(prompt)
+		end))
+	end
+	local plot = plotOf(prompt)
+	if plot then
+		watchPlot(plot)
+	end
+	apply(prompt)
+end
+
+-- Guarda o último State (só interessam os Cooldowns) e reavalia na hora
+function PromptFilter.SetSnapshot(snapshot: { [string]: any })
+	local list = if type(snapshot) == "table" then snapshot.Cooldowns else nil
+	cooldowns = if type(list) == "table" then list else {}
+	reevaluateAll()
+end
+
+function PromptFilter.Start()
+	for _, descendant in workspace:GetDescendants() do
+		if descendant:IsA("ProximityPrompt") then
+			track(descendant)
+		end
+	end
+	workspace.DescendantAdded:Connect(function(descendant)
+		if descendant:IsA("ProximityPrompt") then
+			-- espera um quadro: o servidor define os atributos antes de pôr o Parent, mas por garantia
+			task.defer(track, descendant)
+		end
+	end)
+	-- a cada segundo: a loja reabre sozinha quando o relógio passa do Cooldown; e terrenos que chegaram depois
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			for prompt in tracked do
+				local plot = plotOf(prompt)
+				if plot then
+					watchPlot(plot)
+				end
+			end
+			reevaluateAll()
+		end
+	end)
+end
+
+return PromptFilter

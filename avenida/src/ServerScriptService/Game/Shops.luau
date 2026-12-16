@@ -1,0 +1,343 @@
+--[[
+	Shops: assaltos aos estabelecimentos (GDD 7.2).
+	- Cada caixa (Register) ganha um ProximityPrompt de segurar (Config.Shops[id].Hold).
+	- Quem começa a segurar "ocupa" o caixa (atributo HeldBy do Register = UserId; 0 = livre) e liga o alarme.
+	- Triggered confere tudo de novo e entrega o malote (Carry.Give); a loja fecha SÓ para esse jogador (Reopen).
+	- Soltar o botão, ser nocauteado, trocar de personagem ou sair do jogo libera o caixa.
+	O servidor nunca liga/desliga o prompt: a tela esconde o que não vale para cada jogador (PromptFilter).
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Registry = require(script.Parent.Registry)
+
+local Shops = {}
+
+type Station = {
+	id: string,
+	model: Model,
+	register: BasePart,
+	prompt: ProximityPrompt,
+	alarm: BasePart?,
+	holder: Player?,
+	token: number, -- muda a cada ocupação: temporizadores velhos não soltam o caixa de outro
+	beganAt: number,
+	conns: { RBXScriptConnection },
+}
+
+local stations: { [string]: Station } = {}
+local cooldowns: { [Player]: { [string]: number } } = {} -- [jogador][loja] = os.time() em que reabre
+local alarmUntil: { [string]: number } = {} -- [loja] = os.clock() em que o alarme acaba
+local nextToken = 0
+
+---------------------------------------------------------------------
+-- Utilidades
+---------------------------------------------------------------------
+
+local function notify(player: Player, key: string, args: { [string]: any }?, kind: string?)
+	if player.Parent and Registry.Remotes then
+		Registry.Remotes.NotifyPlayer(player, key, args, kind)
+	end
+end
+
+local function rootOf(player: Player): BasePart?
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return root
+	end
+	return nil
+end
+
+local function isKnocked(player: Player): boolean
+	return player.Character ~= nil and player.Character:GetAttribute("Knocked") == true
+end
+
+-- segundos que faltam para a loja reabrir para este jogador (0 = aberta)
+local function closedFor(player: Player, shopId: string): number
+	local list = cooldowns[player]
+	local reopenAt = list and list[shopId]
+	if not reopenAt then
+		return 0
+	end
+	return math.max(0, reopenAt - os.time())
+end
+
+---------------------------------------------------------------------
+-- Alarme
+---------------------------------------------------------------------
+
+local function alarmLight(station: Station): Light?
+	local part = station.alarm
+	local light = part and part:FindFirstChildWhichIsA("Light")
+	return light
+end
+
+local function alarmOn(station: Station)
+	local duration = Config.Alarm.Duration
+	alarmUntil[station.id] = os.clock() + duration -- vale a partir do início mais recente
+	local light = alarmLight(station)
+	if light then
+		light.Enabled = true
+	end
+	if station.alarm and Registry.Remotes then
+		Registry.Remotes.Effect:FireAllClients("Siren", station.alarm, { duration = duration })
+	end
+	local until_ = alarmUntil[station.id]
+	task.delay(duration, function()
+		if alarmUntil[station.id] == until_ then -- ninguém reiniciou o alarme nesse meio tempo
+			local l = alarmLight(station)
+			if l then
+				l.Enabled = false
+			end
+		end
+	end)
+end
+
+-- Os seguranças leem isto: o alarme dessa loja está tocando?
+function Shops.AlarmOn(shopId: string): boolean
+	local untilAt = alarmUntil[shopId]
+	return untilAt ~= nil and os.clock() < untilAt
+end
+
+---------------------------------------------------------------------
+-- Caixa ocupado / livre
+---------------------------------------------------------------------
+
+local function release(station: Station)
+	for _, c in station.conns do
+		c:Disconnect()
+	end
+	table.clear(station.conns)
+	station.holder = nil
+	station.token = 0
+	station.register:SetAttribute("HeldBy", 0)
+end
+
+local function occupy(station: Station, player: Player, hold: number)
+	nextToken += 1
+	local token = nextToken
+	station.holder = player
+	station.token = token
+	station.beganAt = os.clock()
+	station.register:SetAttribute("HeldBy", player.UserId)
+
+	local function dropIfHolder()
+		if station.holder == player and station.token == token then
+			release(station)
+		end
+	end
+	local character = player.Character
+	if character then
+		table.insert(
+			station.conns,
+			character:GetAttributeChangedSignal("Knocked"):Connect(function()
+				if character:GetAttribute("Knocked") == true then
+					dropIfHolder()
+				end
+			end)
+		)
+		table.insert(station.conns, character.AncestryChanged:Connect(function(_, parent)
+			if parent == nil then
+				dropIfHolder()
+			end
+		end))
+	end
+	table.insert(station.conns, player.CharacterRemoving:Connect(dropIfHolder))
+	-- guarda: se o evento de soltar se perder, o caixa não fica preso
+	task.delay(hold + Config.Robbery.HoldMargin, dropIfHolder)
+end
+
+local function onHoldBegan(station: Station, player: Player)
+	local shop = Config.Shops[station.id]
+	if station.holder and station.holder ~= player and station.holder.Parent then
+		return -- outro jogador já está no caixa
+	end
+	if station.holder == player then
+		return
+	end
+	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "RobBegin", Config.Robbery.RateLimit) then
+		return
+	end
+	local left = closedFor(player, station.id)
+	if left > 0 then
+		notify(player, "SHOP_CLOSED", { time = left }, "bad")
+		return
+	end
+	local carry = Registry.Carry
+	if (carry and carry.IsCarrying(player)) or isKnocked(player) then
+		return
+	end
+	if station.holder then
+		release(station) -- o dono antigo já tinha saído
+	end
+	occupy(station, player, shop.Hold)
+	alarmOn(station)
+	if Registry.Tutorial and Registry.Tutorial.OnEvent then
+		Registry.Tutorial.OnEvent(player, "RegisterStarted", { shop = station.id })
+	end
+end
+
+local function onHoldEnded(station: Station, player: Player)
+	if station.holder ~= player then
+		return
+	end
+	local token = station.token
+	local shop = Config.Shops[station.id]
+	-- se o botão foi solto no fim do tempo, o Triggered pode chegar logo depois: espera um pouco
+	if os.clock() - station.beganAt >= shop.Hold * Config.Robbery.HoldTolerance then
+		task.delay(Config.Robbery.HoldGrace, function()
+			if station.holder == player and station.token == token then
+				release(station)
+			end
+		end)
+	else
+		release(station)
+	end
+end
+
+local function onTriggered(station: Station, player: Player)
+	local shop = Config.Shops[station.id]
+	if station.holder ~= player then
+		return
+	end
+	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "Rob", Config.Robbery.RateLimit) then
+		return
+	end
+	local root = rootOf(player)
+	local carry = Registry.Carry
+	local ok = root ~= nil
+		and os.clock() - station.beganAt >= shop.Hold * Config.Robbery.HoldTolerance
+		and (root.Position - station.register.Position).Magnitude <= station.prompt.MaxActivationDistance + Config.Robbery.DistanceSlack
+		and closedFor(player, station.id) <= 0
+		and carry ~= nil
+		and not carry.IsCarrying(player)
+		and not isKnocked(player)
+	if not ok then
+		release(station)
+		return
+	end
+	if carry.Give(player, { Kind = "shop", Amount = shop.Money, ShopId = station.id }) then
+		cooldowns[player] = cooldowns[player] or {}
+		cooldowns[player][station.id] = os.time() + shop.Reopen
+		release(station)
+		if Registry.Economy then
+			Registry.Economy.Push(player)
+		end
+		if Registry.Tutorial and Registry.Tutorial.OnEvent then
+			Registry.Tutorial.OnEvent(player, "RegisterDone", { shop = station.id })
+		end
+	else
+		release(station)
+	end
+end
+
+---------------------------------------------------------------------
+-- Consultas
+---------------------------------------------------------------------
+
+function Shops.Holder(shopId: string): Player?
+	local station = stations[shopId]
+	local holder = station and station.holder
+	if holder and holder.Parent then
+		return holder
+	end
+	return nil
+end
+
+-- { [lojaId] = os.time() em que reabre } só com as lojas ainda fechadas (vai no State)
+function Shops.Cooldowns(player: Player): { [string]: number }
+	local out = {}
+	local list = cooldowns[player]
+	if list then
+		local now = os.time()
+		for shopId, reopenAt in list do
+			if reopenAt > now then
+				out[shopId] = reopenAt
+			else
+				list[shopId] = nil
+			end
+		end
+	end
+	return out
+end
+
+function Shops.OnPlayerRemoving(player: Player)
+	for _, station in stations do
+		if station.holder == player then
+			release(station)
+		end
+	end
+	cooldowns[player] = nil
+end
+
+---------------------------------------------------------------------
+-- Montagem
+---------------------------------------------------------------------
+
+local function setup(model: Model)
+	local id = model:GetAttribute("ShopId")
+	local shop = if type(id) == "string" then Config.Shops[id] else nil
+	if not shop or not shop.Enabled then
+		return -- loja "depois": sem prompt
+	end
+	local register = model:FindFirstChild("Register")
+	if not (register and register:IsA("BasePart")) then
+		warn("[Shops] " .. tostring(id) .. " sem Register")
+		return
+	end
+	local alarm = model:FindFirstChild("Alarm")
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "Prompt"
+	prompt.ActionText = "Assaltar"
+	prompt.ObjectText = id :: string
+	prompt.HoldDuration = shop.Hold
+	prompt.MaxActivationDistance = Config.Robbery.PromptDistance
+	prompt.RequiresLineOfSight = false
+	prompt:SetAttribute("For", "All")
+	prompt:SetAttribute("ActionKey", "PROMPT_ROB")
+	prompt:SetAttribute("ObjectKey", "SHOP_" .. (id :: string))
+	register:SetAttribute("ShopId", id)
+	register:SetAttribute("HeldBy", 0)
+
+	local station: Station = {
+		id = id :: string,
+		model = model,
+		register = register,
+		prompt = prompt,
+		alarm = if alarm and alarm:IsA("BasePart") then alarm else nil,
+		holder = nil,
+		token = 0,
+		beganAt = 0,
+		conns = {},
+	}
+	stations[id :: string] = station
+
+	prompt.PromptButtonHoldBegan:Connect(function(player: Player)
+		onHoldBegan(station, player)
+	end)
+	prompt.PromptButtonHoldEnded:Connect(function(player: Player)
+		onHoldEnded(station, player)
+	end)
+	prompt.Triggered:Connect(function(player: Player)
+		onTriggered(station, player)
+	end)
+	prompt.Parent = register
+end
+
+function Shops.Init()
+	local folder = Workspace:WaitForChild("Shops", 10)
+	if not folder then
+		warn("[Shops] Workspace.Shops não existe")
+		return
+	end
+	for _, child in folder:GetChildren() do
+		if child:IsA("Model") then
+			setup(child)
+		end
+	end
+end
+
+return Shops

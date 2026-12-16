@@ -1,0 +1,363 @@
+--[[
+	UIKit (ModuleScript em StarterPlayer > StarterPlayerScripts)
+	O "kit" de interface do jogo: use em TODOS os menus para tudo ficar com a mesma cara.
+	  • Paleta de cores (UIKit.Colors, vinda de Config.UI.Colors) e fonte Fredoka One
+	  • autoScale() e TOP_INSET - escala automática 0,55 a 1,25 (base 1280 x 720) e a margem da barra do Roblox
+	  • create()  - cria qualquer objeto com propriedades e filhos
+	  • label()   - texto com contorno
+	  • button()  - botão arredondado que CRESCE quando o dedo/mouse passa e "aperta" ao tocar
+	  • iconButton() - botão com ícone grande em cima e texto embaixo (menus)
+	  • popIn() / pulse() / shake() - animações prontas (todas com TweenService)
+	Exemplo:
+		local UI = require(script.Parent.UIKit)
+		UI.button({ Size = UDim2.fromOffset(200, 60), BackgroundColor3 = UI.Colors.Green, Parent = frame }, "PLAY", function() end)
+]]
+
+local GuiService = game:GetService("GuiService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Locale = require(Shared:WaitForChild("Locale"))
+
+local UIKit = {}
+
+UIKit.Font = Enum.Font.FredokaOne
+
+-- Paleta: vem do Figma "Avenida do Assalto: UI" (Config.UI.Colors, em hexadecimal)
+local palette = Config.UI.Colors
+local function hex(name: string): Color3
+	return Color3.fromHex(palette[name])
+end
+UIKit.Colors = {
+	White = hex("Branco"),
+	Text = hex("Texto"),
+	TextSoft = hex("TextoSuave"),
+	Dark = hex("Borda"),
+	Shadow = hex("Sombra"),
+	Panel = hex("Painel"),
+	Row = hex("PainelClaro"),
+	Green = hex("Verde"),
+	Blue = hex("Azul"),
+	Purple = hex("Roxo"),
+	Red = hex("Vermelho"),
+	Gold = hex("Dinheiro"),
+	Orange = hex("Laranja"),
+	Pink = hex("Rosa"),
+	Teal = hex("Ciano"),
+	Gray = hex("Cinza"),
+}
+
+UIKit.Radius = 12
+
+local C = UIKit.Colors
+
+function UIKit.create(className: string, props: { [string]: any }, children: { Instance }?): any
+	local instance = Instance.new(className)
+	for key, value in props do
+		if key ~= "Parent" then
+			(instance :: any)[key] = value
+		end
+	end
+	if children then
+		for _, child in children do
+			child.Parent = instance
+		end
+	end
+	if props.Parent then
+		instance.Parent = props.Parent
+	end
+	return instance
+end
+
+local create = UIKit.create
+
+function UIKit.corner(radius: number?): UICorner
+	return create("UICorner", { CornerRadius = UDim.new(0, radius or UIKit.Radius) })
+end
+
+function UIKit.border(color: Color3?, thickness: number?): UIStroke
+	return create("UIStroke", {
+		Color = color or C.Dark,
+		Thickness = thickness or 3,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+	})
+end
+
+function UIKit.shine(): UIGradient
+	return create("UIGradient", {
+		Color = ColorSequence.new(C.White, Color3.fromRGB(200, 200, 200)),
+		Rotation = 90,
+	})
+end
+
+function UIKit.textStroke(thickness: number?): UIStroke
+	-- Miter: as pontas das letras ficam retas (Round deixa o contorno "inchado")
+	return create("UIStroke", {
+		Color = C.Dark,
+		Thickness = thickness or 2,
+		LineJoinMode = Enum.LineJoinMode.Miter,
+	})
+end
+
+---------------------------------------------------------------------
+-- Escala automática e margem do topo
+---------------------------------------------------------------------
+-- a barra nova do Roblox tem ~58 px (o GetGuiInset às vezes ainda diz 36): usa o maior
+UIKit.TOP_INSET = math.max(Config.UI.TopInset, GuiService:GetGuiInset().Y)
+
+local scales: { UIScale } = {}
+local scaleHooked = false
+
+local function updateScales()
+	local camera = workspace.CurrentCamera
+	local s = Config.UI.Scale
+	local size = if camera then camera.ViewportSize else Vector2.new(s.RefW, s.RefH)
+	local value = math.clamp(math.min(size.X / s.RefW, size.Y / s.RefH), s.Min, s.Max)
+	for _, scale in scales do
+		local final = value * (tonumber(scale:GetAttribute("Mul")) or 1)
+		scale.Scale = final
+		scale:SetAttribute("Base", final) -- UIKit.popIn anima a partir deste tamanho
+	end
+end
+
+-- Põe um UIScale que acompanha o tamanho da tela. Use UM por coluna/painel (os itens de dentro não têm o seu).
+function UIKit.autoScale(guiObject: GuiObject, multiplier: number?): UIScale
+	local scale = create("UIScale", { Name = "AutoScale", Parent = guiObject })
+	scale:SetAttribute("Mul", multiplier or 1)
+	table.insert(scales, scale)
+	scale.Destroying:Connect(function()
+		local i = table.find(scales, scale)
+		if i then
+			table.remove(scales, i)
+		end
+	end)
+	if not scaleHooked then
+		scaleHooked = true
+		workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+			local camera = workspace.CurrentCamera
+			if camera then
+				camera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScales)
+			end
+			updateScales()
+		end)
+		local camera = workspace.CurrentCamera
+		if camera then
+			camera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScales)
+		end
+	end
+	updateScales()
+	return scale
+end
+
+-- Quadrado (ou outra proporção) que acompanha a escala: ícones, botões redondos
+function UIKit.aspect(ratio: number?): UIAspectRatioConstraint
+	return create("UIAspectRatioConstraint", { AspectRatio = ratio or 1 })
+end
+
+function UIKit.label(props: { [string]: any }): TextLabel
+	local thickness = props.StrokeThickness
+	props.StrokeThickness = nil
+	props.BackgroundTransparency = props.BackgroundTransparency or 1
+	props.Font = props.Font or UIKit.Font
+	props.TextScaled = if props.TextScaled == nil then true else props.TextScaled
+	props.TextColor3 = props.TextColor3 or C.White
+	return create("TextLabel", props, { UIKit.textStroke(thickness) })
+end
+
+-- Animação de "mola": cresce ao passar o mouse/dedo, aperta ao tocar, volta ao soltar
+local HOVER = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local PRESS = TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local RELEASE = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+
+function UIKit.springy(target: GuiButton)
+	local scale = target:FindFirstChild("SpringScale") :: UIScale?
+	if not scale then
+		scale = create("UIScale", { Name = "SpringScale", Parent = target })
+	end
+	local s = scale :: UIScale
+	local hovering = false
+	target.MouseEnter:Connect(function()
+		hovering = true
+		TweenService:Create(s, HOVER, { Scale = 1.07 }):Play()
+	end)
+	target.MouseLeave:Connect(function()
+		hovering = false
+		TweenService:Create(s, HOVER, { Scale = 1 }):Play()
+	end)
+	target.MouseButton1Down:Connect(function()
+		TweenService:Create(s, PRESS, { Scale = 0.92 }):Play()
+	end)
+	target.MouseButton1Up:Connect(function()
+		TweenService:Create(s, RELEASE, { Scale = if hovering then 1.07 else 1 }):Play()
+	end)
+	target.Activated:Connect(function()
+		-- no celular o "mouse" não sai do botão depois do toque: volta ao tamanho normal
+		if UserInputService:GetLastInputType() == Enum.UserInputType.Touch then
+			hovering = false
+		end
+		s.Scale = 0.94
+		TweenService:Create(s, RELEASE, { Scale = if hovering then 1.07 else 1 }):Play()
+	end)
+end
+
+function UIKit.button(props: { [string]: any }, text: string, onClick: () -> ()): (TextButton, TextLabel)
+	props.Text = ""
+	props.AutoButtonColor = true
+	local btn = create("TextButton", props, { UIKit.corner(), UIKit.border(C.Dark, 3), UIKit.shine() })
+	local txt = UIKit.label({
+		Size = UDim2.new(1, -12, 1, -8),
+		Position = UDim2.fromOffset(6, 4),
+		Text = text,
+		ZIndex = props.ZIndex,
+		Parent = btn,
+	})
+	UIKit.springy(btn)
+	btn.Activated:Connect(onClick)
+	return btn, txt
+end
+
+-- Ícone: imagem se houver ID ("rbxassetid://..."), senão um rótulo curto de texto (nada de emoji)
+function UIKit.icon(props: { [string]: any }, imageId: string?, fallbackText: string): GuiObject
+	if imageId and imageId ~= "" then
+		props.StrokeThickness = nil -- propriedades de texto não existem no ImageLabel
+		props.TextColor3 = nil
+		props.BackgroundTransparency = 1
+		props.Image = imageId
+		props.ScaleType = Enum.ScaleType.Fit
+		return create("ImageLabel", props)
+	end
+	props.Text = fallbackText
+	return UIKit.label(props)
+end
+
+-- Botão de menu: ícone grande em cima, texto embaixo
+function UIKit.iconButton(props: { [string]: any }, imageId: string?, iconText: string, text: string, onClick: () -> ()): (TextButton, TextLabel)
+	local btn, txt = UIKit.button(props, "", onClick)
+	txt.Size = UDim2.new(1, -8, 0.34, 0)
+	txt.Position = UDim2.new(0, 4, 0.62, -2)
+	txt.Text = text
+	UIKit.icon({
+		Name = "Icon",
+		Size = UDim2.new(1, -8, 0.6, 0),
+		Position = UDim2.fromOffset(4, 3),
+		ZIndex = props.ZIndex,
+		StrokeThickness = 0,
+		Parent = btn,
+	}, imageId, iconText)
+	return btn, txt
+end
+
+-- Caixa de confirmação ("Tem certeza?") por cima de tudo. scaleWith = função que aplica a escala do celular.
+function UIKit.confirm(parent: Instance, title: string, body: string, yesText: string, yesColor: Color3, onYes: () -> (), scaleWith: ((GuiObject) -> ())?)
+	local old = parent:FindFirstChild("ConfirmDialog")
+	if old then
+		old:Destroy()
+	end
+	local shade = create("TextButton", {
+		Name = "ConfirmDialog",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = C.Dark,
+		BackgroundTransparency = 0.45,
+		AutoButtonColor = false,
+		Text = "",
+		ZIndex = 40,
+		Parent = parent,
+	})
+	local box = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(460, 250),
+		BackgroundColor3 = C.Panel,
+		Active = true, -- tocar dentro da caixa não fecha
+		ZIndex = 41,
+		Parent = shade,
+	}, { UIKit.corner(20), UIKit.border(yesColor, 4) })
+	if scaleWith then
+		scaleWith(box)
+	end
+	UIKit.label({ Size = UDim2.new(1, -30, 0, 44), Position = UDim2.fromOffset(15, 12), Text = title, TextColor3 = yesColor, ZIndex = 42, Parent = box })
+	UIKit.label({
+		Size = UDim2.new(1, -40, 0, 96),
+		Position = UDim2.fromOffset(20, 60),
+		Text = body,
+		TextWrapped = true,
+		StrokeThickness = 1.5,
+		ZIndex = 42,
+		Parent = box,
+	})
+	local function close()
+		shade:Destroy()
+	end
+	UIKit.button({
+		Position = UDim2.new(0, 20, 1, -76),
+		Size = UDim2.new(0.5, -30, 0, 58),
+		BackgroundColor3 = C.Gray,
+		ZIndex = 42,
+		Parent = box,
+	}, Locale.T("UI_CANCEL"), close)
+	UIKit.button({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -20, 1, -76),
+		Size = UDim2.new(0.5, -30, 0, 58),
+		BackgroundColor3 = yesColor,
+		ZIndex = 42,
+		Parent = box,
+	}, yesText, function()
+		close()
+		onYes()
+	end)
+	shade.Activated:Connect(close)
+	UIKit.popIn(box)
+	-- controle de videogame: começa no CANCELAR (mais seguro)
+	if UserInputService:GetLastInputType().Name:find("Gamepad") then
+		local cancel = box:FindFirstChildOfClass("TextButton")
+		if cancel then
+			game:GetService("GuiService").SelectedObject = cancel
+		end
+	end
+	return shade
+end
+
+-- Janela aparece "pulando" (use ao abrir menus)
+-- (reaproveita o UIScale que já existe: o Roblox só usa UM UIScale por objeto)
+function UIKit.popIn(frame: GuiObject)
+	local scale = frame:FindFirstChildOfClass("UIScale")
+	if not scale then
+		scale = create("UIScale", { Name = "PopScale", Parent = frame })
+	end
+	local s = scale :: UIScale
+	local base = s:GetAttribute("Base")
+	local target = if typeof(base) == "number" then base else 1
+	s.Scale = target * 0.75
+	TweenService:Create(s, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = target }):Play()
+end
+
+-- Pulinho rápido (ex.: dinheiro aumentou)
+function UIKit.pulse(object: GuiObject, amount: number?)
+	local scale = object:FindFirstChild("PulseScale") :: UIScale?
+	if not scale then
+		scale = create("UIScale", { Name = "PulseScale", Parent = object })
+	end
+	local s = scale :: UIScale
+	s.Scale = 1 + (amount or 0.12)
+	TweenService:Create(s, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+end
+
+-- Tremidinha (ex.: erro, sem dinheiro): vai e volta 3 vezes
+function UIKit.shake(object: GuiObject)
+	local start = object:GetAttribute("ShakeHome")
+	if typeof(start) ~= "UDim2" then
+		start = object.Position
+		object:SetAttribute("ShakeHome", start)
+	end
+	object.Position = start :: UDim2
+	local tween = TweenService:Create(object, TweenInfo.new(0.05, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3, true), {
+		Position = (start :: UDim2) + UDim2.fromOffset(7, 0),
+	})
+	tween:Play()
+end
+
+return UIKit
