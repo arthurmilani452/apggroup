@@ -1,0 +1,512 @@
+# Avenida do Assalto, fase 3, parte A: mapa em 3D de verdade — Plano de implementação
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Trocar os objetos quadrados do mapa por modelos arredondados do Blender (vulcão, árvores, carros, objetos de rua,
+placas, interior das lojas), pôr o chão em xadrez, cortar e consertar as árvores e colocar pedestres nas calçadas, mandando
+fotos ao dono a cada passo.
+
+**Architecture:**
+- O gerador em Python continua montando a versão em blocos. Cada objeto trocável vira uma **âncora**: um Model com o atributo
+  `Model3D`, uma peça fantasma `Anchor` (o ponto e o giro no chão) e, se colide, uma `Hitbox` lisa e invisível.
+- Os modelos do Blender sobem ao grupo pela Open Cloud e entram em `ReplicatedStorage/Models3D` pelo `Models`, que já existe.
+- Um sistema novo do servidor, o `Swaps`, troca cada âncora pelo clone do modelo. O xadrez é uma camada visual por cima do
+  Terreno. Os pedestres vivem só na tela de cada jogador.
+
+**Tech Stack:** Luau (Roblox), Python 3 (gerador e `tools/rbxlx.py`), Blender 5.x como módulo Python (`bpy`), Pillow,
+three.js + Playwright (prévia), Lune (testes puros), pytest, selene, Open Cloud (Assets e Luau Execution).
+
+**Spec:** `docs/superpowers/specs/2026-12-16-avenida-fase3-design.md` (parte A; as partes B e C ganham planos próprios).
+As fachadas das lojas e as casas das bases (prioridade 4 da spec, "se der tempo") ficam para um plano seguinte.
+
+## Global Constraints
+
+- **Sem modelo, nada quebra:** a versão em blocos aparece e a colisão é a mesma, porque só a `Hitbox` colide.
+- **Peça de modelo nunca colide nem entra em consulta** (`CanCollide`, `CanTouch` e `CanQuery` desligados). Quem colide é
+  só a `Hitbox`: bloco ou cilindro em pé, liso, invisível, com `CanQuery` ligado (para a linha de visão).
+- **Limite de triângulos por modelo:** rua e placa 1.500; árvore 800; carro 2.500; interior de loja 6.000; vulcão 20.000.
+- **Estilo:**
+  - cor chapada por peça, sem textura, canto chanfrado, formas arredondadas, cor saturada;
+  - cada cor vira uma MeshPart chamada `<Rótulo>_<RRGGBB>` ou `<Rótulo>_<RRGGBB>_<Material>` (o `Models` pinta pelo nome).
+- **Desenho do modelo de mapa:** em studs, no **mesmo sistema local da versão em blocos** (o frame da `Anchor`: chão em
+  y = 0), com uma peça chamada exatamente `Pivot` na origem.
+- **Envio:**
+  - ao grupo 869887016 pelo `tools/roblox_assets.py`;
+  - IDs dos modelos em `Config.Models` e das imagens no `Shared/AssetIds.luau`;
+  - a chave nunca aparece em comando, log ou arquivo (o proxy de rede põe o cabeçalho).
+- **Não mudam:** a água, a luz por zona e as regras de assalto, malote, invasão e combate.
+- **Peças do mapa gerado:** no máximo 10.000 (o `test_part_budget` passa a valer isso).
+- **Testes que têm de passar ao fim de cada tarefa:**
+  - `~/.local/bin/lune run avenida/tests/run`
+  - `python3 -m pytest -q avenida`
+  - `selene avenida/src`, rodado da raiz do repositório
+  - `python3 avenida/builder/build.py`
+- **Commits:** na branch `claude/awesome-tesla-ey147e`, terminando com:
+  ```
+  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+  Claude-Session: https://claude.ai/code/session_01Pqt9fzfRJgc5dxSdMgNt2X
+  ```
+- **Fotos para o dono:** toda tarefa com resultado visível termina com imagens em `avenida/art/fase3/` (JPG, nome dito na
+  tarefa). Quem coordena manda essas imagens ao dono.
+
+## Review Focus
+
+1. Modelo que chega **depois** do `Swaps.Init` (LoadAsset lento) tem de trocar quando chegar, e não ficar em blocos para
+   sempre. Teste: Task 1, `swaps_check` "chega atrasado".
+2. Camada do xadrez **coplanar** com o topo de um piso de peça (praça, bases, pista, lojas) cintila. Teste: Task 5,
+   `test_checker_layer_not_coplanar`.
+3. Modelo **maior que a sua Hitbox** no chão (carro, banco, ponto de ônibus, banca, lixeira, hidrante) deixa o jogador
+   atravessar o que vê. Teste: Task 7, `test_street_models_fit_hitbox`.
+4. **Celular:** a soma de triângulos de todas as trocas do mapa explode. Teste: Task 7 e Task 8,
+   `test_swap_triangle_budget` (≤ 350.000).
+5. **Pedestre** andando na pista, dentro de loja ou na água. Teste: Task 9, `walkplan_spec` "pista do pedestre só na
+   calçada".
+
+---
+
+### Task 1: Troca por modelo (âncora, Hitbox e o sistema `Swaps`)
+
+**Files:**
+- Create: `avenida/builder/swap.py`
+- Modify: `avenida/builder/common.py` (registro `ANCHORS`, zerado no `reset()`)
+- Create: `avenida/src/ServerScriptService/Game/Swaps.luau`
+- Modify: `avenida/src/ServerScriptService/Main.server.luau` (`"Swaps"` logo depois de `"Models"` na `SYSTEMS`)
+- Create: `avenida/tools/smoke/swaps_check.py`
+- Test: `avenida/tests/test_builder.py`, `avenida/tests/test_swap.py` (novo)
+
+**Interfaces:**
+- Produces (Python, `swap.py`):
+  - `anchor(model: Inst, name: str, x: float, y0: float, z: float, ry: float = 0.0, scale: float = 1.0) -> Inst`
+    - põe `model.attributes["Model3D"] = name` e, se `scale != 1`, `model.attributes["Model3DScale"] = scale`;
+    - adiciona a peça fantasma `Anchor` (0,2 × 0,2 × 0,2) em `(x, y0, z)` com giro `ry` graus em Y, sem colisão, toque nem
+      consulta;
+    - registra `(name, (x, y0, z), ry, scale)` em `common.ANCHORS` e devolve a `Anchor`.
+  - `hitbox(parent: Inst, cx, cy, cz, sx, sy, sz, ry: float = 0.0, round_: bool = False) -> Inst`
+    - peça `Hitbox` invisível que colide, `CanTouch=False`, `CanQuery=True`;
+    - `round_=True` faz um cilindro em pé (diâmetro `sx`, altura `sy`), como o `cyl()`.
+- Produces (Luau, `Swaps.luau`):
+  - `Swaps.Init()`
+    - troca toda âncora (Model com atributo `Model3D` em `Workspace`) cujo modelo já está em `ReplicatedStorage/Models3D`;
+    - as outras trocam quando o modelo chegar (`Models3D.ChildAdded`);
+    - não bloqueia (sem `wait` no Init).
+  - `Swaps.Apply(anchor: Model, template: Instance): Model?`
+    - clona e apaga scripts do clone;
+    - origem: a peça `Pivot` do clone (que é apagada depois). Sem `Pivot`, o centro de baixo da caixa;
+    - `ScaleTo(Model3DScale ou 1)` e `PivotTo(anchor.Anchor.CFrame)`;
+    - todas as peças do clone ancoradas, sem colisão, toque nem consulta;
+    - clone com o nome `Model3D` dentro da âncora;
+    - toda BasePart da âncora que não se chama `Hitbox` nem `Anchor` fica com `Transparency = 1` e `CastShadow = false`
+      (`SurfaceGui` continua aparecendo);
+    - marca o atributo `Swapped = true`;
+    - devolve o clone, ou `nil` se a âncora não tem `Anchor`.
+
+- [ ] **Step 1: Testes do gerador** em `avenida/tests/test_swap.py`:
+  - `test_anchor_sets_attributes_and_ghost`: `anchor(m, "Banco", 10, 0.05, -30, ry=90, scale=1.5)` dá
+    `m.attributes == {"Model3D": "Banco", "Model3DScale": 1.5}` e um filho `Anchor` com `Transparency 1`,
+    `CanCollide False`, `CanQuery False` e `CanTouch False`. `common.ANCHORS[-1] == ("Banco", (10, 0.05, -30), 90, 1.5)`.
+  - `test_hitbox_is_invisible_solid_and_queryable`: `Transparency 1`, sem `CanCollide=False`, com `CanTouch False`; e
+    `round_=True` dá `Shape` cilindro.
+  - `test_reset_clears_anchors`.
+- [ ] **Step 2:** `python3 -m pytest -q avenida/tests/test_swap.py`. Esperado: FALHA (`No module named 'swap'`).
+- [ ] **Step 3: Implementar `swap.py` e o `ANCHORS` no `common.py`.** As peças entram no `BOXES` com o motivo `"invisible"`.
+- [ ] **Step 4:** `python3 -m pytest -q avenida/tests/test_swap.py`. Esperado: PASSA.
+- [ ] **Step 5: Escrever `avenida/tools/smoke/swaps_check.py`** no molde do `models_check.py`: monta Shared e Game do
+  repositório na sessão, como o `game_check`, e cria em `Models3D` um modelo `TesteSwap` com `Body_FF0000` (caixa 2 × 2 × 2
+  com centro em (0, 1, 0)) e um `Pivot` em (0, 0, 0). Confere:
+  - âncora A (`Model3D="TesteSwap"`, `Model3DScale=2`, `Anchor` em (10, 0, 20) girada 90° em Y, peça `Block` visível,
+    `Hitbox` que colide):
+    - depois do `Swaps.Init()`, `A.Model3D.Body_FF0000` está em (10, 2, 20) com 4 × 4 × 4 e sem colisão nem consulta;
+    - `Block.Transparency == 1`;
+    - a `Hitbox` continua colidindo;
+    - `Swapped == true`.
+  - **chega atrasado:** âncora B com `Model3D="TesteTarde"`; o modelo é posto em `Models3D` 0,5 s depois do Init e B troca
+    em até 2 s.
+  - **sem modelo:** âncora C com `Model3D="NaoExiste"` fica igual (`Block` visível, sem `Swapped`).
+  - **sem Pivot:** modelo `SemPivot` (caixa com centro em (0, 3, 0) e altura 2) põe o fundo da caixa no chão da âncora.
+  - nenhum erro nem aviso no `LogService`.
+- [ ] **Step 6:** `python3 avenida/tools/smoke/swaps_check.py`. Esperado: FALHA (`Swaps` não existe).
+- [ ] **Step 7: Implementar `Swaps.luau` e pôr `"Swaps"` na `SYSTEMS` do `Main`** depois de `"Models"`. O `game_check.py`
+  lê a lista sozinho.
+- [ ] **Step 8:** `python3 avenida/tools/smoke/swaps_check.py` (0 falhas) e `python3 avenida/tools/smoke/game_check.py`
+  (38/0 ou mais), mais os testes da seção Global Constraints.
+- [ ] **Step 9: Commit:** "avenida: swap anchors and the Swaps system (3D models replace block props, hitbox keeps the collision)".
+
+### Task 2: A prévia desenha os modelos FBX (as fotos do dono)
+
+**Files:**
+- Modify: `avenida/tools/preview/export.py` (lista `swaps` no JSON)
+- Modify: `avenida/tools/preview/main.js` (carrega FBX, pinta pelo nome, esconde a versão em blocos)
+- Modify: `avenida/tools/preview/render.mjs` (serve `avenida/art/blender/out` em `/models/`; opção `--check-models`)
+- Modify: `avenida/tools/preview/README.md`
+- Test: `avenida/tests/test_preview_swaps.py` (novo)
+
+**Interfaces:**
+- Consumes: as âncoras da Task 1 no `.rbxlx` (Model com `Model3D`, `Model3DScale` e o filho `Anchor`).
+- Produces:
+  - JSON do `export.py` com `swaps: [{ "name", "model", "pos": [x, y, z], "yaw": graus, "scale" }]`, onde `model` é o
+    caminho do Model da âncora (o mesmo que as peças levam em `model`, para esconder);
+  - `node render.mjs <json> <pasta> --check-models` imprime, para cada FBX usado, a caixa carregada contra a de
+    `avenida/art/blender/out/models.json`, e sai com 1 se algum eixo diferir mais de 5%.
+
+- [ ] **Step 1: Teste** `test_export_lists_swaps`: um `.rbxlx` mínimo com uma âncora (feito com `swap.anchor` e
+  `rbxlx.write_place` num `tmp_path`) gera `swaps` com `name`, `pos`, `yaw` e `scale` certos.
+- [ ] **Step 2:** rodar. Esperado: FALHA (`KeyError: 'swaps'`).
+- [ ] **Step 3: Implementar no `export.py`.**
+- [ ] **Step 4:** rodar. Esperado: PASSA.
+- [ ] **Step 5: Implementar no `main.js`.**
+  - `FBXLoader` de `three/addons/loaders/FBXLoader.js`.
+  - Cada malha é pintada pelo nome: regex `_([0-9A-Fa-f]{6})(?:_(\w+))?$`; `Neon` vira material emissivo, `Glass`
+    translúcido, o resto o material do projeto para aquele nome.
+  - A origem é a malha `Pivot` (que não aparece); pôr no `pos` e `yaw` da âncora, com a escala.
+  - Esconder as peças da âncora (menos nada: `Hitbox` e `Anchor` já são invisíveis).
+  - FBX que não existe: a versão em blocos fica.
+- [ ] **Step 6:** `node avenida/tools/preview/render.mjs /tmp/m.json /tmp/chk --check-models` com o `Chinelo.fbx` numa
+  âncora de teste. Esperado: caixa igual à do `models.json` (a unidade do FBX acertada no carregamento).
+- [ ] **Step 7: Commit:** "avenida: map preview draws the Blender FBX models in place of the block props".
+
+### Task 3: Blender, leva 1 (vulcão e árvores) e envio
+
+**Files:**
+- Modify: `avenida/art/blender/lowpoly.py`
+  - constantes `TREE_TRIS = 800`, `STREET_TRIS = 1500`, `CAR_TRIS = 2500`, `INTERIOR_TRIS = 6000`, `VOLCANO_TRIS = 20000`;
+  - `Model.pivot()`, que põe a peça `Pivot` (cubo de 0,1) na origem;
+  - `models.json` ganha `"pivot": true` nesses modelos.
+- Create: `avenida/art/blender/Vulcao.py`, `avenida/art/blender/Arvores.py`. `Arvores.py` gera 4 modelos: `ArvoreRedonda`,
+  `Pinheiro`, `Coqueiro` e `Cacto`.
+- Modify: `avenida/art/blender/build_all.py` (`SCRIPTS`)
+- Modify: `avenida/src/ReplicatedStorage/Shared/Config.luau` (`Config.Models` com os 5 IDs, gravados pelo upload)
+- Modify: `avenida/tools/smoke/models_check.py` (modelo com `"pivot": true` precisa ter a peça `Pivot` no asset cru)
+- Test: `avenida/tests/test_blender_models.py` (novo)
+
+**Interfaces:**
+- Produces: modelos `Vulcao`, `ArvoreRedonda`, `Pinheiro`, `Coqueiro` e `Cacto` em `Config.Models`, todos com `Pivot`
+  na origem, no chão.
+
+**Tamanhos em escala 1:**
+- `ArvoreRedonda`: tronco 5 de altura, copa de uns 8 de largura (a árvore `s = 1` de hoje).
+- `Pinheiro`: 11 de altura.
+- `Coqueiro`: 14 de altura.
+- `Cacto`: 6 de altura.
+- `Vulcao`: 620 de diâmetro na base e 330 de altura, com cratera, rios de lava (`_Neon`) e pedras na base.
+
+A Task 4 escala as árvores pelo `s` de cada uma.
+
+- [ ] **Step 1: Teste `test_map_models_stats`**, que lê `out/models.json`:
+  - os 5 nomes existem, com `"pivot": true`;
+  - triângulos dentro dos limites (`Vulcao` ≤ 20.000, árvores ≤ 800);
+  - caixa com o fundo em y ≈ 0 (|min y| ≤ 0,05);
+  - centro em x e z perto da origem (≤ 5% do lado);
+  - a altura de cada um igual à da lista acima, com 10% de folga.
+- [ ] **Step 2:** rodar. Esperado: FALHA.
+- [ ] **Step 3: Escrever os scripts** com as formas do `lowpoly` (`lathe` para o cone do vulcão e os troncos, `sphere`
+  achatada e torta para as copas, `prism` e `sweep` para folhas de coqueiro e braços do cacto). Depois rodar
+  `python3 avenida/art/blender/build_all.py Vulcao Arvores`.
+- [ ] **Step 4:** rodar o teste. Esperado: PASSA.
+- [ ] **Step 5: Enviar e gravar os IDs:**
+  ```bash
+  python3 tools/roblox_assets.py upload avenida/art/blender/out --creator group:869887016 --kind model --out avenida/src/ReplicatedStorage/Shared/Config.luau --only Vulcao,ArvoreRedonda,Pinheiro,Coqueiro,Cacto
+  ```
+- [ ] **Step 6:** `python3 avenida/tools/smoke/models_check.py`. Esperado: 0 falhas, com os 5 novos e o `Pivot` presente.
+- [ ] **Step 7: Foto** `avenida/art/fase3/01_modelos_vulcao_arvores.jpg`: a folha `avenida/art/blender/preview.jpg`
+  recortada nos 5.
+- [ ] **Step 8: Commit:** "avenida: Blender volcano and trees (round, pine, palm, cactus) uploaded to the group".
+
+### Task 4: Árvores no mapa (máx. 80, longe de onde se corre, só o tronco colide) e o vulcão
+
+**Files:**
+- Modify: `avenida/builder/decor.py`
+  - `tree()`, `palm()` e `cactus()` viram âncoras:
+    - `round` e `block` → `ArvoreRedonda`; `pine` → `Pinheiro`; palmeira → `Coqueiro`; cacto → `Cacto`;
+    - `scale = s`;
+    - a versão em blocos fica e não colide;
+    - `hitbox(..., round_=True)` do tronco: diâmetro `1.3*s`, altura `5*s`;
+    - longe do muro (`far=True`) não tem Hitbox.
+- Modify: `avenida/builder/world.py` e `avenida/builder/skyline.py` (onde as árvores são postas; o `volcano()` vira uma
+  âncora `Vulcao` que embrulha o cone, a borda, a lava, os rios e os 6 morros de pé)
+- Modify: `avenida/builder/skyline.py`: uma peça fantasma `VolcanoSmoke` na cratera com dois `ParticleEmitter`
+  (`rbxlx.NumberSeq` e `ColorSeq`):
+  - **fumaça:** cinza, `Rate` 6, `Lifetime` 8 a 12, `Size` 30→80, `Speed` 10 a 18, para cima;
+  - **faíscas:** laranja, `LightEmission` 1, `Rate` 20, `Lifetime` 1,5 a 2,5, `Size` 2→0.
+- Test: `avenida/tests/test_builder.py`
+
+- [ ] **Step 1: Testes:**
+  - `test_trees_at_most_80_inside_walls`: âncoras `ArvoreRedonda`, `Pinheiro`, `Coqueiro` e `Cacto` com |x| e |z| dentro de
+    `TERRAIN.Extent` e dos muros (`Config.Terrain.Edge`): no máximo 80.
+  - `test_trees_clear_of_running_paths`: nenhuma âncora de árvore dentro dos muros a menos de 6 studs:
+    - da faixa da pista mais calçada (|z| < 24, de x = 45 ao fim da avenida);
+    - da praça (raio 45);
+    - dos caminhos das bases (a mesma geometria do `test_road_and_base_paths_are_clear`);
+    - dos retângulos das lojas (`shops.footprint`);
+    - dos lagos.
+  - `test_tree_blocks_do_not_collide`: dentro de toda âncora de árvore, só a `Hitbox` colide.
+  - `test_volcano_is_anchor_with_smoke`: uma âncora `Vulcao` e `VolcanoSmoke` com 2 `ParticleEmitter`.
+- [ ] **Step 2:** rodar. Esperado: FALHA.
+- [ ] **Step 3: Implementar.** Cortar as árvores escolhendo as de canteiro, beirada e fundo; não espalhar mais. Atualizar o
+  `test_part_budget` para 10.000 se o número subir.
+- [ ] **Step 4:** rodar todos os testes. Esperado: PASSA. `python3 avenida/tools/smoke/game_check.py`: 0 falhas.
+- [ ] **Step 5: Fotos:**
+  ```bash
+  python3 avenida/builder/build.py
+  python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx /tmp/m.json
+  node avenida/tools/preview/render.mjs /tmp/m.json avenida/tools/preview/out/fase3 zona1 zona3 obras aereo "cam:1500,60,0:2150,160,0:8"
+  ```
+  Juntar com o `sheet.py` em `avenida/art/fase3/02_arvores_vulcao.jpg`.
+- [ ] **Step 6: Commit:** "avenida: fewer trees, away from running paths, trunk-only collision; volcano model with smoke".
+
+### Task 5: Chão em xadrez (camada visual por cima do Terreno)
+
+**Files:**
+- Create: `avenida/builder/ground.py`
+- Create: `avenida/art/checker/make.py` e as imagens `avenida/art/checker/xadrez_<bioma>.png`
+- Modify: `avenida/builder/build.py` (camada em `Workspace.Map.Checker`)
+- Modify: `avenida/src/ReplicatedStorage/Shared/AssetIds.luau` (8 IDs, gravados pelo upload)
+- Modify: `avenida/src/ReplicatedStorage/Shared/Config.luau` (`Config.Terrain.Decoration = false`: a grama animada furava a camada)
+- Modify: `avenida/tools/preview/main.js` (desenha a `Texture` repetida, com o PNG local de `avenida/art/checker`)
+- Test: `avenida/tests/test_ground.py` (novo)
+
+**Interfaces:**
+- `ground.TONES: dict[str, tuple[tuple[int, int, int], tuple[int, int, int]]]`. Valores de partida (claro, escuro):
+
+  | Chave | Claro | Escuro |
+  |---|---|---|
+  | `bairro` | (118, 196, 86) | (98, 172, 72) |
+  | `praia` | (244, 226, 170) | (232, 210, 150) |
+  | `deserto` | (236, 160, 84) | (222, 142, 70) |
+  | `neon` | (34, 34, 46) | (44, 36, 64) |
+  | `nobre` | (70, 140, 70) | (56, 120, 60) |
+  | `financeiro` | (150, 156, 170) | (132, 138, 152) |
+  | `montanha` | (244, 248, 255) | (222, 232, 246) |
+  | `vulcao` | (64, 46, 44) | (52, 38, 36) |
+
+- `ground.regions() -> list[tuple[str, float, float, float, float]]` devolve `(chave, x0, x1, z0, z1)`:
+  - o lado oeste (`bairro`, de x −260 até 45, todo o |z| até 260);
+  - cada zona i (x de 45 + 200·(i−1) até 45 + 200·i, |z| até 260), com a chave do bioma;
+  - na Praia, só a areia seca (até `Config.Terrain.Beach.Shore` do lado do mar);
+  - retângulos sem os lagos;
+  - nenhum lado maior que 2.048.
+- `ground.layer(asset_ids: dict[str, str]) -> Inst`: Folder `Checker` com uma peça fina por região:
+  - 0,1 de espessura, topo em `TERRAIN["Top"] + 0.05`;
+  - `CanCollide`, `CanTouch` e `CanQuery` desligados, `CastShadow` desligado;
+  - uma `Texture` na face de cima com o ID `xadrez_<chave>`, `StudsPerTileU = StudsPerTileV = 16`;
+  - região sem ID não ganha peça.
+- `make.py` grava PNG de 256 × 256: 2 × 2 quadrados de 128 px nas duas cores do `TONES`, cada quadrado com borda de 6 px
+  num tom 8% mais escuro (cara de ladrilho).
+
+- [ ] **Step 1: Testes em `test_ground.py`:**
+  - `test_regions_cover_floor_without_water`: nenhuma região cobre lago nem mar (centro de cada lago e um ponto no mar fora
+    de todas).
+  - `test_layer_is_visual_only`.
+  - `test_layer_reads_asset_ids` (sem ID, sem peça).
+  - `test_checker_layer_not_coplanar`: para toda peça do `BOXES` com a face de cima dentro de alguma região, |topo − topo
+    da camada| ≥ 0,05.
+  - `test_make_png_two_tones`: pixel (64, 64) = claro, (192, 64) = escuro, (2, 2) = borda.
+- [ ] **Step 2:** rodar. Esperado: FALHA.
+- [ ] **Step 3: Implementar.** Gerar as imagens e enviar:
+  ```bash
+  python3 avenida/art/checker/make.py
+  python3 tools/roblox_assets.py upload avenida/art/checker --creator group:869887016 --kind image --out avenida/src/ReplicatedStorage/Shared/AssetIds.luau
+  ```
+  O `build.py` lê o `AssetIds.luau` (regex `(\w+) = "rbxassetid://(\d+)"`) e passa ao `ground.layer`.
+- [ ] **Step 4:** rodar todos os testes. Esperado: PASSA. Rodar `python3 avenida/tools/smoke/terrain_check.py` e o
+  `game_check.py`: 0 falhas. A camada não colide, e o chão medido por raycast é o do Terreno.
+- [ ] **Step 5: Fotos** `avenida/art/fase3/03_xadrez.jpg`: `praca`, `bases`, `zona1`, `zona2`, `zona3` e `neon_rua`.
+- [ ] **Step 6: Commit:** "avenida: two-tone checker ground per biome (visual layer over the terrain)".
+
+### Task 6: Blender, leva 2 (carros, objetos de rua, arcos e placas) e envio
+
+**Files:**
+- Create: `avenida/art/blender/Carros.py`, `avenida/art/blender/Rua.py`, `avenida/art/blender/Placas.py`
+- Modify: `avenida/art/blender/build_all.py`, `Config.Models` (IDs gravados pelo upload)
+- Test: `avenida/tests/test_blender_models.py`
+
+**Interfaces:**
+- Produces, todos com `Pivot`, no mesmo frame local da versão em blocos de hoje:
+  - **Carros** (≤ 2.500): `CarroHatch`, `CarroSeda`, `CarroPicape` e `CarroVelho` (carcaça enferrujada do Deserto). Frente
+    para +Z local, como o `props.car`; 4,4 × 8,6 na escala do `s = 1`.
+  - **Rua** (≤ 1.500): `PosteRua` (o braço aponta para onde o `decor.street_lamp` aponta), `PosteJardim`, `Banco`,
+    `Lixeira`, `Hidrante`, `PontoOnibus` e `Banca`.
+  - **Arcos e placas** (≤ 1.500): `ArcoZona1` a `ArcoZona5`, com as cores do `decor.zone_arch` de cada zona; e
+    `PlacaPastelaria`, `PlacaQuiosque`, `PlacaPosto`, `PlacaEletronicos` e `PlacaJoalheria`, com a cor do `PALETTE` de cada
+    loja.
+  - A face onde o texto do jogo aparece fica **0,1 stud atrás** da face da frente da placa em blocos de hoje, para o
+    `SurfaceGui` aparecer na frente.
+
+- [ ] **Step 1: Teste `test_street_models_stats`** (como o da Task 3): os 21 nomes, `pivot`, triângulos e, para cada nome,
+  a caixa do modelo contra a medida da versão em blocos de hoje, com 15% de folga.
+- [ ] **Step 2:** rodar. Esperado: FALHA.
+- [ ] **Step 3: Escrever os scripts e rodar** `python3 avenida/art/blender/build_all.py Carros Rua Placas`.
+- [ ] **Step 4:** rodar. Esperado: PASSA.
+- [ ] **Step 5: Enviar** (o comando da Task 3, sem `--only`: só sobe o que está com 0) e rodar o `models_check.py` (0 falhas).
+- [ ] **Step 6: Foto** `avenida/art/fase3/04_modelos_rua.jpg` (folha dos 21).
+- [ ] **Step 7: Commit:** "avenida: Blender cars, street props, zone arches and shop signs uploaded to the group".
+
+### Task 7: Carros, objetos de rua, arcos e placas no mapa
+
+**Files:**
+- Modify: `avenida/builder/props.py` (`car`, `bin_`, `hydrant`, `street_bench`, `bus_stop`, `newsstand`)
+- Modify: `avenida/builder/decor.py` (`street_lamp`, `garden_lamp`, `bench`, `zone_arch`)
+- Modify: `avenida/builder/shops.py` (`_sign` do nome da loja vira âncora `Placa<ShopId>`; o `SurfaceGui` continua na peça
+  em blocos, que o `Swaps` deixa transparente)
+- Test: `avenida/tests/test_builder.py`
+
+**Interfaces:**
+- Consumes: `swap.anchor`, `swap.hitbox` (Task 1) e os modelos da Task 6.
+- **Cada objeto vira âncora com Hitbox:**
+
+  | Objeto | Hitbox |
+  |---|---|
+  | carro | caixa da carroceria |
+  | poste | cilindro do poste |
+  | banco | caixa do assento |
+  | lixeira e hidrante | cilindro |
+  | ponto de ônibus | os 2 postes e o banco |
+  | banca | caixa |
+  | arco | os 2 pilares |
+  | placa da loja | sem Hitbox (fica no telhado) |
+
+  A versão em blocos não colide.
+- **Modelo de carro:** `CarroVelho` quando `rusty=True`; senão `CarroHatch`, `CarroSeda` ou `CarroPicape` pelo `RNG` do
+  gerador, com a escala `s / 1.15`. O `s` de hoje é 1,15.
+
+- [ ] **Step 1: Testes:**
+  - `test_street_props_are_anchors`: todo `ParkedCar`, `StreetLamp`, `GardenLamp`, `BusStop` e `Newsstand`, e todo banco,
+    lixeira e hidrante, tem `Model3D` e `Anchor`; e só a `Hitbox` colide dentro deles.
+  - `test_street_models_fit_hitbox`: para carro, banco, lixeira, hidrante, ponto de ônibus e banca, o retângulo do modelo
+    no chão (de `models.json` vezes a escala) passa no máximo 0,5 stud de cada lado da Hitbox.
+  - `test_swap_triangle_budget`: soma de triângulos × âncoras de todo o mapa ≤ 350.000.
+  - `test_shop_sign_text_kept`: a peça com `SurfaceGui` de cada placa de loja continua no lugar, dentro da âncora.
+- [ ] **Step 2:** rodar. Esperado: FALHA.
+- [ ] **Step 3: Implementar.**
+- [ ] **Step 4:** rodar todos os testes e o `game_check.py`. Esperado: PASSA, 0 falhas.
+- [ ] **Step 5: Fotos** `avenida/art/fase3/05_rua.jpg`: `calcada`, `zona1`, `deserto`, `neon_rua`, `nobre`, `marcos` e
+  `loja_Pastelaria`.
+- [ ] **Step 6: Commit:** "avenida: rounded cars, street props, zone arches and shop signs on the map".
+
+### Task 8: Interior das 5 lojas
+
+**Files:**
+- Create: `avenida/builder/interiors.py` (o leiaute, fonte única para o gerador e o Blender)
+- Modify: `avenida/builder/shops.py`: `_pastelaria`, `_quiosque`, `_posto`, `_eletronicos` e `_joalheria` passam a desenhar a
+  versão em blocos e a Hitbox a partir do leiaute. Ficam como estão: `Cameras`, `Lasers`, `Pendant`, `Register`,
+  `Counter`, `GuardPosts`, `BackDoor` e `Alarm`.
+- Create: `avenida/art/blender/Interiores.py` (lê `avenida/builder/interiors.py` e `shops.SIDE`)
+- Modify: `avenida/art/blender/build_all.py`, `Config.Models` (IDs gravados pelo upload)
+- Test: `avenida/tests/test_interiors.py` (novo)
+
+**Interfaces:**
+- `interiors.LAYOUT: dict[str, list[dict]]`. Cada item é
+  `{"name": str, "u": float, "d": float, "y": float, "size": (su, sy, sd), "solid": bool}`, em coordenadas da loja
+  (`u` em X como hoje, `d` profundidade a partir da calçada, `y` acima do `FLOOR_TOP`).
+- **Conteúdo mínimo:**
+
+  | Loja | Itens |
+  |---|---|
+  | Pastelaria | `Balcao`, `VitrinePasteis`, `Fritadeira`, 3 `Mesa` com 2 `Banquinho` cada, `Cardapio` (na parede do fundo) |
+  | Quiosque | `BalcaoPalha`, `Cocos`, `CadeiraSalvaVidas` (no mesmo lugar da de hoje), 3 `Prancha`, `Boia`, `Isopor` |
+  | Posto | 2 `Geladeira`, 2 `PrateleiraSalgadinho`, `BalcaoCaixa`, `PilhaPneus`, 2 `Barril` |
+  | Eletrônicos | 3 `PrateleiraTV`, `BalcaoVidro`, `ExpositorCelulares`, `ExpositorVideogame` |
+  | Joalheria | 2 `VitrineJoias`, 2 `Coluna`, `TapeteVermelho` (sem colisão), `CofreGrande` |
+
+- **Os modelos** `InteriorPastelaria`, `InteriorQuiosque`, `InteriorPosto`, `InteriorEletronicos` e `InteriorJoalheria`
+  (≤ 6.000 cada):
+  - **frame da âncora:** origem em `(xc, FLOOR_TOP, s·EDGE)`, giro 0 quando `s = +1` e 180 quando `s = −1`;
+  - no Blender, cada item vai em `x = s·u`, `z = d`, com o detalhe desenhado dentro da caixa dele;
+  - joias brilhando são peças `_Neon`, vidro `_Glass`.
+
+- [ ] **Step 1: Testes:**
+  - `test_layout_keeps_gameplay_clear`. Nenhum item `solid`:
+    - a menos de 1,5 stud do `Register` e do `Counter`;
+    - a menos de 2 studs de um posto de segurança;
+    - em cima de um laser da Joalheria (faixa de 1 stud em volta de cada `d`);
+    - na frente da `BackDoor` (5 de largura × 4 de profundidade);
+    - num corredor de 6 studs de largura entre a porta (u = 0, d = 0) e o balcão (d = 12).
+  - `test_layout_inside_shop`: tudo dentro das paredes (|u| ≤ W/2 − 1, 1 ≤ d ≤ D − 1, topo ≤ H).
+  - `test_interior_anchor_per_shop`: cada loja com uma âncora `Interior<ShopId>`, e a Hitbox de cada item `solid`.
+  - `test_interior_models_match_layout`: em `models.json`, a caixa de cada `Interior*` dentro da caixa da loja.
+  - Atualizar `test_guard_posts_are_clear_of_solid_parts` se preciso: o teste continua valendo.
+- [ ] **Step 2:** rodar. Esperado: FALHA.
+- [ ] **Step 3: Implementar `interiors.py`, as mudanças no `shops.py` e o `Interiores.py`.** Depois rodar
+  `python3 avenida/art/blender/build_all.py Interiores`, enviar como nas tarefas anteriores e rodar o `models_check.py`.
+- [ ] **Step 4:** rodar todos os testes, o `game_check.py` e o `guards_check.py`. Esperado: 0 falhas. Os seguranças nascem e
+  andam, e a linha de visão das câmeras e dos lasers não muda.
+- [ ] **Step 5: Fotos** `avenida/art/fase3/06_lojas_por_dentro.jpg`: uma câmera dentro de cada loja, olhando da porta para
+  o caixa (`cam:` com os pontos de cada loja), mais a folha dos 5 modelos.
+- [ ] **Step 6: Commit:** "avenida: Blender shop interiors (pastelaria, quiosque, posto, eletrônicos, joalheria) with
+  hitboxes from one layout".
+
+### Task 9: Pedestres nas calçadas
+
+**Files:**
+- Modify: `avenida/builder/world.py` (Folder `Workspace.Map.Walkways` com peças fantasmas `Lane`, atributo `Zone`: 0 para a
+  praça, 1 a 5 nas zonas)
+- Create: `avenida/src/ReplicatedStorage/Shared/WalkPlan.luau` (puro)
+- Create: `avenida/src/ServerScriptService/Game/PedestrianBodies.luau` (entra na `SYSTEMS` depois de `"Guards"`)
+- Create: `avenida/src/StarterPlayer/StarterPlayerScripts/Pedestrians.luau` (ligado pelo `ClientMain`)
+- Modify: `Config.luau`: `Config.Pedestrians = { PerPlayer = 12, LowGfx = 6, Outfits = 8, Speed = { 4, 6.5 }, Pause = { 1, 3 }, FleeRadius = 60, FleeTime = 6, FleeSpeed = 14 }`
+- Test: `avenida/tests/walkplan_spec.luau`, `avenida/tests/test_builder.py`
+
+**Interfaces:**
+- **Lane** no `.rbxlx`: peça fantasma comprida; a pista do pedestre é o segmento do centro dela ao longo do maior lado.
+- **`WalkPlan` (puro):**
+  - `WalkPlan.Lanes(parts: { { Pos: {number}, Size: {number}, Yaw: number, Zone: number } }) -> { Lane }`, onde
+    `Lane = { A = {x, y, z}, B = {x, y, z}, Zone = number }`;
+  - `WalkPlan.Near(lanes: { Lane }, zone: number) -> { number }`: índices das pistas da zona, das vizinhas e da praça;
+  - `WalkPlan.Spawn(lanes, indices, count: number, seed: number, cfg) -> { Walker }`, onde
+    `Walker = { Lane: number, T: number, Dir: number, Speed: number, Wait: number, FleeLeft: number }`;
+  - `WalkPlan.Step(w: Walker, lane: Lane, dt: number, rand: (number, number) -> number, cfg) -> (number, number, number, number)`:
+    devolve x, y, z e o giro; volta no fim da pista com pausa sorteada em `cfg.Pause`;
+  - `WalkPlan.Flee(w: Walker, lane: Lane, fromX: number, fromZ: number, cfg)`: vira para longe do ponto e corre a
+    `cfg.FleeSpeed` por `cfg.FleeTime`.
+- **`PedestrianBodies.Init()`:**
+  - sem bloquear, monta `Config.Pedestrians.Outfits` bonecos R15 pelo mesmo caminho do `GuardBody`
+    (`CreateHumanoidModelFromDescription`, com o tempo limite do `GuardLook.BuildTimeout`);
+  - pele, camisa e calça variadas, sem bloco reserva;
+  - põe em `ReplicatedStorage/PedestrianBodies`, sem scripts, com todas as peças sem colisão, toque nem consulta e o
+    `HumanoidRootPart` ancorado.
+- **`Pedestrians.Start()` (cliente):**
+  - clona até `PerPlayer` (ou `LowGfx` com o atributo `LowGfx` do jogador) nas pistas de `WalkPlan.Near` da zona onde o
+    jogador está; troca quando ele muda de zona;
+  - move pelo `CFrame` a 30 Hz e toca `Config.Animations.Guard.Walk` no `Animator`;
+  - corre ao receber `Remotes.Effect` com o nome `"Siren"` (alvo: a peça `Alarm` da loja) a até `FleeRadius`;
+  - sem corpos em 15 s: sem pedestres, em silêncio.
+
+- [ ] **Step 1: `walkplan_spec.luau`:**
+  - "pista do pedestre só na calçada": toda `Lane` do lugar gerado (lida com `t.readFile` do `.rbxlx`, como o `plotbuilder_spec`)
+    tem os dois pontos com 18 < |z| < 24 nas zonas 1 a 5, ou dentro da praça fora do chafariz e do balcão;
+  - `Step` vai e volta entre A e B sem sair do segmento;
+  - a pausa respeita `Pause`;
+  - `Flee` vira para longe e volta ao normal depois de `FleeTime`;
+  - `Spawn` com a mesma semente sai igual;
+  - `Near` inclui a zona, as vizinhas e a 0.
+- [ ] **Step 2:** `lune run avenida/tests/run`. Esperado: FALHA.
+- [ ] **Step 3: Implementar** as pistas no gerador, o `WalkPlan`, o `PedestrianBodies` e o `Pedestrians`. Teste do gerador
+  `test_walkways`: pelo menos 2 pistas por zona de 1 a 5 e 2 na praça, todas fantasmas.
+- [ ] **Step 4:** rodar todos os testes. Esperado: PASSA. O `game_check.py` confere `ReplicatedStorage/PedestrianBodies` com
+  8 bonecos sem colisão depois da espera dos seguranças: 0 falhas.
+- [ ] **Step 5: Foto** `avenida/art/fase3/07_pedestres.jpg`: o `render.mjs` desenha um marcador (cápsula colorida com
+  a cor da roupa) em cada ponto inicial do `WalkPlan.Spawn` nas vistas `calcada` e `zona1`. O boneco R15 de verdade só
+  aparece no jogo; daqui o motor não tira foto.
+- [ ] **Step 6: Commit:** "avenida: pedestrians walking the sidewalks (client-side, no collision, flee from alarms)".
+
+### Task 10: Fechamento da parte A: conferência, documentos, publicação e fotos
+
+**Files:**
+- Modify: `avenida/tools/smoke/game_check.py`: nova linha "trocas", com toda âncora de `Workspace` com modelo enviado
+  trocada (`Swapped`) depois do `Models.Init` e do `Swaps.Init`, e dentro das âncoras só a `Hitbox` colidindo.
+- Modify: `avenida/LEIA-ME.md`:
+  - lista de teste no Studio: árvores sem enganchar, xadrez, carros, lojas por dentro, pedestres;
+  - a observação de que, parado no Studio, o mapa mostra os blocos: os modelos entram ao dar Play.
+- Modify: `avenida/docs/decisoes-e-pendencias.md` (as decisões desta parte, numeradas depois da R23)
+
+- [ ] **Step 1: Rodar tudo:**
+  - os testes da seção Global Constraints;
+  - `python3 avenida/tools/smoke/game_check.py`, `guards_check.py`, `terrain_check.py`, `models_check.py` e
+    `swaps_check.py`: 0 falhas.
+- [ ] **Step 2: Folha final** `avenida/art/fase3/08_parte_a.jpg`, com as 17 vistas do `render.mjs` mais as câmeras das lojas.
+- [ ] **Step 3: Publicar:**
+  - Open Cloud: converter o `.rbxlx` em `.rbxl` pelo Lune (`roblox.serializePlace`) e mandar um POST em
+    `universes/v1/10788648688/places/106982818972766/versions?versionType=Published`;
+  - se der "Server is busy": `python3 avenida/tools/pacote/pacote.py` e passar ao dono a linha da barra de comandos.
+- [ ] **Step 4: Conferir no ar:** o comparador de scripts da sessão (tamanho de cada `Source` no ar contra o gerado) dá
+  iguais, e a versão do lugar subiu.
+- [ ] **Step 5: Commit:** "avenida: phase 3 part A closed (checks, docs, publish)".
