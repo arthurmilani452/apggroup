@@ -1,8 +1,10 @@
 """Modelos 3D do mapa feitos no Blender (avenida/art/blender): o que o out/models.json diz deles, a peça Pivot do
 lowpoly e o models_check (que confere o asset enviado num servidor do Roblox) exigindo o Pivot.
 
-Os números do models.json saem do build_all.py (python3 avenida/art/blender/build_all.py Vulcao Arvores)."""
+Os números do models.json saem do build_all.py (python3 avenida/art/blender/build_all.py Vulcao Arvores Carros Rua
+Placas)."""
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -54,6 +56,207 @@ def test_map_models_stats():
         assert abs(got - width) <= SLACK * width, f"{name}: largura {got} (esperado {width})"
 
 
+# Task 7: carros, objetos de rua, arcos e placas. Cada um no frame da âncora da versão em blocos de hoje (origem no chão
+# embaixo do objeto, giro 0): a caixa (min, max) em studs das peças visíveis da versão em blocos e o limite de
+# triângulos. test_street_block_boxes_are_todays_builders confere estas caixas contra os geradores.
+#   carros: props.car(s = 1), frente +Z: carroceria 4,4 x 8,6, rodas 0,2 para fora de cada lado, faróis 0,1 à frente
+#   PosteRua: decor.street_lamp(side = +1), braço para -Z (side = -1 é o mesmo modelo girado 180)
+#   PosteJardim: decor.garden_lamp(h = 7); Banco: decor.bench (o props.street_bench é ele na escala 0,88)
+#   ArcoZona1: world.build_main_arch (o arco grande com o nome do jogo); ArcoZona2 a 5: decor.zone_arch(half = 26)
+#   Placa<Loja>: a placa do nome e as duas pernas (shops.build_shop), origem no topo do telhado embaixo do centro da
+#   placa, girada para olhar a pista (frente -Z)
+CAR = ((-2.4, 0.0, -4.4), (2.4, 3.6, 4.4))
+SIGN = ((-19.5, 0.078, -0.45), (19.5, 8.633, 0.45))
+ARCH = ((-2.0, 0.0, -28.0), (2.0, 23.0, 28.0))
+STREET_MODELS = {
+    "CarroHatch": (CAR, 2500),
+    "CarroSeda": (CAR, 2500),
+    "CarroPicape": (CAR, 2500),
+    "CarroVelho": (CAR, 2500),
+    "PosteRua": (((-0.8, 0.0, -4.2), (0.8, 13.0, 0.8)), 1500),
+    "PosteJardim": (((-0.8, 0.0, -0.8), (0.8, 9.5, 0.8)), 1500),
+    "Banco": (((-2.5, 0.045, -0.9), (2.5, 3.0, 0.8)), 1500),
+    "Lixeira": (((-0.65, -0.05, -0.65), (0.65, 1.65, 0.65)), 1500),
+    "Hidrante": (((-0.4, -0.05, -0.45), (0.4, 1.7, 0.45)), 1500),
+    "PontoOnibus": (((-5.325, 0.0, -1.7), (4.325, 7.275, 2.1)), 1500),
+    "Banca": (((-2.8, 0.0, -2.0), (2.8, 4.1, 2.2)), 1500),
+    "ArcoZona1": (((-2.8, -0.05, -28.8), (2.8, 30.7, 28.8)), 1500),
+    "ArcoZona2": (ARCH, 1500),
+    "ArcoZona3": (ARCH, 1500),
+    "ArcoZona4": (ARCH, 1500),
+    "ArcoZona5": (ARCH, 1500),
+    "PlacaPastelaria": (SIGN, 1500),
+    "PlacaQuiosque": (SIGN, 1500),
+    "PlacaPosto": (SIGN, 1500),
+    "PlacaEletronicos": (SIGN, 1500),
+    "PlacaJoalheria": (SIGN, 1500),
+}
+STREET_SLACK = 0.15  # cada lado da caixa do modelo a até 15% do tamanho da versão em blocos naquele eixo
+
+
+def test_street_models_stats():
+    stats = rows()
+    assert len(STREET_MODELS) == 21
+    for name, ((lo, hi), limit) in STREET_MODELS.items():
+        row = stats.get(name)
+        assert row is not None, f"{name} não está no models.json (rode o build_all.py Carros Rua Placas)"
+        assert row.get("pivot") is True, f"{name}: sem \"pivot\": true"
+        assert "Pivot" in row["parts"], f"{name}: sem a peça Pivot"
+        assert row["limit"] == limit, f"{name}: limite {row['limit']} (esperado {limit})"
+        assert row["triangles"] <= limit, f"{name}: {row['triangles']} triângulos (limite {limit})"
+        painted = [p for p in row["parts"] if p != "Pivot"]
+        assert len(painted) >= 2 and all(len(p.split("_")) in (2, 3) for p in painted), f"{name}: peças {painted}"
+        for axis in range(3):
+            slack = STREET_SLACK * (hi[axis] - lo[axis])
+            for got, want, side in ((row["min"][axis], lo[axis], "min"), (row["max"][axis], hi[axis], "max")):
+                assert abs(got - want) <= slack + 1e-6, \
+                    f"{name}: {side}[{'xyz'[axis]}] = {got} (versão em blocos {want}, folga {slack:.3f})"
+
+
+def _builder():
+    sys.path.insert(0, os.path.join(AVENIDA, "builder"))
+    import common
+    import decor
+    import props
+    import shops
+    import world
+    return common, decor, props, shops, world
+
+
+def _visible_box(parts, origin=(0.0, 0.0, 0.0), turn=False):
+    """Caixa (min, max) das peças visíveis (Transparency < 1), no frame de origem `origin` (girado 180 se turn)."""
+    lo, hi = [float("inf")] * 3, [float("-inf")] * 3
+    for p in parts:
+        if "Size" not in p.props or "CFrame" not in p.props or p.props.get("Transparency", 0) >= 1:
+            continue
+        size, cf = p.props["Size"], p.props["CFrame"]
+        half = (size.x / 2, size.y / 2, size.z / 2)
+        for a in range(3):
+            ext = sum(abs(cf.r[3 * a + k]) * half[k] for k in range(3))
+            c = cf.p[a] - origin[a]
+            if turn and a != 1:
+                c = -c
+            lo[a], hi[a] = min(lo[a], c - ext), max(hi[a], c + ext)
+    return lo, hi
+
+
+def _flat(box):
+    return [*box[0], *box[1]]
+
+
+def _walk_inst(inst):
+    yield inst
+    for child in inst.children:
+        yield from _walk_inst(child)
+
+
+def test_street_block_boxes_are_todays_builders():
+    """As caixas de STREET_MODELS são as da versão em blocos que os geradores fazem hoje (se um gerador mudar, o modelo do
+    Blender tem de mudar junto). O sorteio e os registros do gerador voltam como estavam."""
+    common, decor, props, shops, world = _builder()
+    from rbxlx import Inst
+
+    builders = {
+        "CarroHatch": lambda m: props.car(m, 0, 0, 0, y0=0, s=1.0),
+        "CarroVelho": lambda m: props.car(m, 0, 0, 0, y0=0, s=1.0, rusty=True),
+        "PosteRua": lambda m: decor.street_lamp(m, 0, 0, 1, y0=0),
+        "PosteJardim": lambda m: decor.garden_lamp(m, 0, 0, y0=0),
+        "Banco": lambda m: decor.bench(m, 0, 0, 0, y0=0),
+        "Lixeira": lambda m: props.bin_(m, 0, 0, y0=0),
+        "Hidrante": lambda m: props.hydrant(m, 0, 0, y0=0),
+        "PontoOnibus": lambda m: props.bus_stop(m, 0, 0, 0, y0=0),
+        "Banca": lambda m: props.newsstand(m, 0, 0, 0, y0=0),
+        "ArcoZona2": lambda m: decor.zone_arch(m, 2, 0, "2", "ZONE_2", (1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1), y0=0,
+                                               half=26.0),
+        "ArcoZona4": lambda m: decor.zone_arch(m, 4, 0, "4", "ZONE_4", (1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1),
+                                               neon=(1, 1, 1), y0=0, half=26.0),
+    }
+    state, boxes, anchors = common.RNG.getstate(), len(common.BOXES), len(common.ANCHORS)
+    try:
+        for name, build in builders.items():
+            parent = Inst("Model", "Test")
+            build(parent)
+            lo, hi = _visible_box(list(_walk_inst(parent)))
+            assert _flat((lo, hi)) == pytest.approx(_flat(STREET_MODELS[name][0]), abs=0.002), name
+        arch = Inst("Model", "Test")
+        world.build_main_arch(arch)
+        lo, hi = _visible_box(list(_walk_inst(arch)), origin=(world.X0 + 2, decor.FLOOR, 0))
+        assert _flat((lo, hi)) == pytest.approx(_flat(STREET_MODELS["ArcoZona1"][0]), abs=0.002)
+        roof_top = shops.FLOOR_TOP + (shops.H0 + 1) * shops.SY
+        for shop_id, side in shops.SIDE.items():
+            shop = shops.build_shop(shop_id)
+            parts = [p for p in _walk_inst(shop) if p.name == "Sign" or p.name.startswith("SignLeg")]
+            assert len(parts) == 3, shop_id
+            sign_z = next(p for p in parts if p.name == "Sign").props["CFrame"].p[2]
+            lo, hi = _visible_box(parts, origin=(shops.center_x(shop_id), roof_top, sign_z), turn=side < 0)
+            assert _flat((lo, hi)) == pytest.approx(_flat(STREET_MODELS["Placa" + shop_id][0]), abs=0.002), shop_id
+            roof = next(p for p in _walk_inst(shop) if p.name == "Roof")
+            assert roof.props["CFrame"].p[1] + roof.props["Size"].y / 2 == pytest.approx(roof_top, abs=1e-6), shop_id
+    finally:
+        common.RNG.setstate(state)
+        del common.BOXES[boxes:]
+        del common.ANCHORS[anchors:]
+
+
+# Onde o jogo escreve: o SurfaceGui fica na peça em blocos (que o Swaps deixa transparente), então a face do modelo
+# embaixo do texto fica 0,1 atrás da face da peça em blocos e nada do modelo fica na frente do texto.
+# (eixo da normal, face em blocos, para dentro +1/-1, faixa no outro eixo do chão, faixa em y, quanto atrás)
+TEXT_FACES = {
+    **{f"Placa{shop}": [("z", -0.45, 1, (-19.5, 19.5), (0.856, 8.633), 0.1)]
+       for shop in ("Pastelaria", "Quiosque", "Posto", "Eletronicos", "Joalheria")},
+    # o nome da zona, dos dois lados da placa (26 x 5,2 x 0,8, olhando -X e +X)
+    **{f"ArcoZona{n}": [("x", -0.4, 1, (-13, 13), (17.8, 23.0), 0.1), ("x", 0.4, -1, (-13, 13), (17.8, 23.0), 0.1)]
+       for n in range(2, 6)},
+    # o nome do jogo (56 x 8 x 1,6) e a placa da zona 1 pendurada embaixo (22 x 4,4 x 0,8), dos dois lados
+    "ArcoZona1": [("x", -0.8, 1, (-28, 28), (22.4, 30.4), 0.1), ("x", 0.8, -1, (-28, 28), (22.4, 30.4), 0.1),
+                  ("x", -0.4, 1, (-11, 11), (13.4, 17.8), 0.1), ("x", 0.4, -1, (-11, 11), (13.4, 17.8), 0.1)],
+    # BANCA na frente da banca (4,6 x 0,8 x 0,12)
+    "Banca": [("z", -1.36, 1, (-2.3, 2.3), (2.95, 3.75), 0.1)],
+    # PONTO dos dois lados (1,7 x 1,2 x 0,12, olhando -X e +X): a placa em blocos é fina demais para 0,1 dos dois lados;
+    # a do modelo é uma tábua de 0,02 no meio (0,05 atrás de cada face)
+    "PontoOnibus": [("x", -5.26, 1, (-1.45, 0.25), (5.7, 6.9), 0.05), ("x", -5.14, -1, (-1.45, 0.25), (5.7, 6.9), 0.05)],
+}
+
+
+def _built_models(scripts):
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import importlib
+
+    out = {}
+    for script in scripts:
+        for model in importlib.import_module(script).build():
+            out[model.name] = model
+    return out
+
+
+def test_sign_text_faces_sit_behind_the_block_faces():
+    """Raios de fora para dentro numa grade sobre cada área de texto: o primeiro que o raio acerta no modelo é a face dele,
+    a 0,1 (0,05 no PONTO) atrás da face da peça em blocos, em toda a área (nem buraco, nem nada na frente do texto)."""
+    models = _built_models(["Placas", "Rua"])
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    for name, faces in TEXT_FACES.items():
+        trees = [BVHTree.FromBMesh(g["bm"]) for k, g in models[name].groups.items() if k[0] != "Pivot"]
+        for axis, face, inward, (u0, u1), (v0, v1), depth in faces:
+            n = 0 if axis == "x" else 2
+            other = 2 if axis == "x" else 0
+            for i in range(9):
+                for j in range(5):
+                    p = [0.0, 0.0, 0.0]
+                    p[other] = u0 + 0.25 + (u1 - u0 - 0.5) * i / 8
+                    p[1] = v0 + 0.25 + (v1 - v0 - 0.5) * j / 4
+                    p[n] = face - inward * 1.0
+                    d = [0.0, 0.0, 0.0]
+                    d[n] = float(inward)
+                    hits = [h[0][n] for h in (t.ray_cast(Vector(p), Vector(d), 3.0) for t in trees) if h[0] is not None]
+                    assert hits, f"{name}: sem face do modelo atrás do texto em {p}"
+                    first = min(hits) if inward > 0 else max(hits)
+                    assert abs(first - (face + inward * depth)) <= 0.01, \
+                        f"{name}: face em {axis} = {first:.3f} sob o texto em {p} (esperado {face + inward * depth:.3f})"
+
+
 def test_volcano_has_neon_lava_and_trees_have_color_parts():
     stats = rows()
     assert any(p.endswith("_Neon") for p in stats["Vulcao"]["parts"]), "lava do vulcão em Neon"
@@ -81,6 +284,40 @@ def test_model_pivot_part_and_flag():
     assert stats["parts"] == ["Body_FF0000", "Pivot"]
     assert stats["min"][1] == -0.05 and stats["max"][1] == 2.0
     assert stats["triangles"] == 24
+
+
+def test_rounded_slab_and_loop_shapes():
+    """lowpoly: rounded_outline arredonda os cantos sem sair do contorno; shape_slab extruda com a borda redonda sem
+    mudar a caixa; shape_loop é um tubo fechado (achatado na normal) em volta do laço."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import lowpoly as lp
+
+    pts = lp.rounded_outline([(-2, -1), (2, -1), (2, 1), (-2, 1)], [0.5, 0.5, 0, 0.5], steps=3)
+    assert len(pts) == 4 + 3 * 3  # um ponto no canto vivo, quatro em cada arco
+    assert all(-2 - 1e-6 <= u <= 2 + 1e-6 and -1 - 1e-6 <= v <= 1 + 1e-6 for u, v in pts)
+    assert (2, 1) in [(round(u, 6), round(v, 6)) for u, v in pts]  # o canto de raio 0 fica vivo
+    assert min(math.hypot(u + 2, v + 1) for u, v in pts) > 0.2  # o canto arredondado foi cortado
+    m = lp.Model("Teste", limit=lp.STREET_TRIS)
+    m.slab("Body", lp.rgb(255, 0, 0), pts, 3.0, pos=(0, 1, 0), bevel=0.3, segments=2)  # pontos (z, y), espessura em X
+    stats = m.stats()
+    assert stats["min"] == pytest.approx([-1.5, 0, -2], abs=1e-3) and stats["max"] == pytest.approx([1.5, 2, 2], abs=1e-3)
+    body = next(g["bm"] for g in m.groups.values() if g["label"] == "Body")
+    assert len({round(v.co.x, 4) for v in body.verts}) > 2  # a borda arredondada põe vértices entre as duas faces
+    # arco de roda com só 0,15 em cima: a borda de 0,3 engole o pedaço fino e a face cruzaria a si mesma (triângulos
+    # para fora, listras escuras no jogo); com 0,8 em cima passa
+    arch = [(math.cos(math.pi * (1 - k / 8)), math.sin(math.pi * (1 - k / 8))) for k in range(9)]
+    with pytest.raises(ValueError):
+        m.slab("Body", lp.rgb(255, 0, 0), [(-2, 0), *arch, (2, 0), (2, 1.15), (-2, 1.15)], 1.0, bevel=0.3)
+    m.slab("Body", lp.rgb(255, 0, 0), [(-2, 0), *arch, (2, 0), (2, 1.8), (-2, 1.8)], 1.0, bevel=0.3)
+    ring = [(0, v, u) for u, v in lp.rounded_outline([(-3, 5), (3, 5), (3, 9), (-3, 9)], 1.0, steps=3)]
+    m = lp.Model("Teste", limit=lp.STREET_TRIS)
+    m.loop("Rim", lp.rgb(0, 0, 255), ring, 0.25, depth_radius=0.5, normal=(1, 0, 0), segments=8)
+    stats = m.stats()
+    assert stats["min"][0] == pytest.approx(-0.5, abs=1e-3) and stats["max"][0] == pytest.approx(0.5, abs=1e-3)
+    assert stats["min"][2] < -3.2 and stats["max"][1] > 9.2  # o tubo passa por fora do laço
+    rim = next(g["bm"] for g in m.groups.values() if g["label"] == "Rim")
+    assert len(rim.faces) == len(ring) * 8 and all(e.is_manifold for e in rim.edges)  # fechado, sem pontas
 
 
 def _imported_centers(path):

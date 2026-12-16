@@ -1307,5 +1307,1595 @@
   "longest": 11.05,
   "pivot": true,
   "script": "Arvores.py"
+ },
+ {
+  "name": "CarroHatch",
+  "triangles": 2140,
+  "limit": 2500,
+  "parts": [
+   "Body_EC3E3A",
+   "Bumper_D6DAE2",
+   "Chassis_282830",
+   "Glass_96D6F5",
+   "Grille_343642",
+   "Hub_ECEEF2",
+   "Lamp_FFF4BC",
+   "Pivot",
+   "Plate_FAFAFA",
+   "Tail_EB2832",
+   "Tire_2E2E36"
+  ],
+  "part_centers": {
+   "Body_EC3E3A": [
+    0.0,
+    2.035,
+    0.0
+   ],
+   "Bumper_D6DAE2": [
+    0.0,
+    0.78,
+    0.0
+   ],
+   "Chassis_282830": [
+    0.0,
+    1.15,
+    0.0
+   ],
+   "Glass_96D6F5": [
+    0.0,
+    3.001,
+    -1.311
+   ],
+   "Grille_343642": [
+    0.0,
+    1.3,
+    4.3
+   ],
+   "Hub_ECEEF2": [
+    0.0,
+    0.88,
+    0.0
+   ],
+   "Lamp_FFF4BC": [
+    0.0,
+    1.38,
+    4.335
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Plate_FAFAFA": [
+    0.0,
+    0.8,
+    0.0
+   ],
+   "Tail_EB2832": [
+    0.0,
+    1.62,
+    -4.32
+   ],
+   "Tire_2E2E36": [
+    0.0,
+    0.88,
+    0.0
+   ]
+  },
+  "min": [
+   -2.27,
+   -0.05,
+   -4.61
+  ],
+  "max": [
+   2.27,
+   3.62,
+   4.61
+  ],
+  "center": [
+   0.0,
+   1.785,
+   0.0
+  ],
+  "size": [
+   4.54,
+   3.67,
+   9.22
+  ],
+  "longest": 9.22,
+  "pivot": true,
+  "script": "Carros.py"
+ },
+ {
+  "name": "CarroPicape",
+  "triangles": 2440,
+  "limit": 2500,
+  "parts": [
+   "Body_FF9228",
+   "Bumper_D6DAE2",
+   "Chassis_282830",
+   "Crate_C48C52",
+   "Glass_96D6F5",
+   "Grille_343642",
+   "Hub_ECEEF2",
+   "Lamp_FFF4BC",
+   "Melon_2E9640",
+   "Pivot",
+   "Plate_FAFAFA",
+   "Tail_EB2832",
+   "Tire_2E2E36"
+  ],
+  "part_centers": {
+   "Body_FF9228": [
+    0.0,
+    2.035,
+    -0.02
+   ],
+   "Bumper_D6DAE2": [
+    0.0,
+    0.78,
+    0.0
+   ],
+   "Chassis_282830": [
+    0.0,
+    1.15,
+    0.0
+   ],
+   "Crate_C48C52": [
+    0.0,
+    2.75,
+    -2.669
+   ],
+   "Glass_96D6F5": [
+    0.0,
+    2.998,
+    0.568
+   ],
+   "Grille_343642": [
+    0.0,
+    1.3,
+    4.3
+   ],
+   "Hub_ECEEF2": [
+    0.0,
+    0.88,
+    0.0
+   ],
+   "Lamp_FFF4BC": [
+    0.0,
+    1.38,
+    4.335
+   ],
+   "Melon_2E9640": [
+    -0.003,
+    3.25,
+    -2.637
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Plate_FAFAFA": [
+    0.0,
+    0.8,
+    0.0
+   ],
+   "Tail_EB2832": [
+    0.0,
+    1.62,
+    -4.32
+   ],
+   "Tire_2E2E36": [
+    0.0,
+    0.88,
+    0.0
+   ]
+  },
+  "min": [
+   -2.27,
+   -0.05,
+   -4.61
+  ],
+  "max": [
+   2.27,
+   3.7,
+   4.61
+  ],
+  "center": [
+   0.0,
+   1.825,
+   0.0
+  ],
+  "size": [
+   4.54,
+   3.75,
+   9.22
+  ],
+  "longest": 9.22,
+  "pivot": true,
+  "script": "Carros.py"
+ },
+ {
+  "name": "CarroSeda",
+  "triangles": 2204,
+  "limit": 2500,
+  "parts": [
+   "Body_3080EC",
+   "Bumper_D6DAE2",
+   "Chassis_282830",
+   "Glass_96D6F5",
+   "Grille_343642",
+   "Hub_ECEEF2",
+   "Lamp_FFF4BC",
+   "Pivot",
+   "Plate_FAFAFA",
+   "Tail_EB2832",
+   "Tire_2E2E36"
+  ],
+  "part_centers": {
+   "Body_3080EC": [
+    0.0,
+    2.025,
+    0.0
+   ],
+   "Bumper_D6DAE2": [
+    0.0,
+    0.78,
+    0.0
+   ],
+   "Chassis_282830": [
+    0.0,
+    1.15,
+    0.0
+   ],
+   "Glass_96D6F5": [
+    0.0,
+    2.99,
+    -0.555
+   ],
+   "Grille_343642": [
+    0.0,
+    1.3,
+    4.3
+   ],
+   "Hub_ECEEF2": [
+    0.0,
+    0.88,
+    0.0
+   ],
+   "Lamp_FFF4BC": [
+    0.0,
+    1.38,
+    4.335
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Plate_FAFAFA": [
+    0.0,
+    1.215,
+    0.0
+   ],
+   "Tail_EB2832": [
+    0.0,
+    1.62,
+    -4.32
+   ],
+   "Tire_2E2E36": [
+    0.0,
+    0.88,
+    0.0
+   ]
+  },
+  "min": [
+   -2.27,
+   -0.05,
+   -4.61
+  ],
+  "max": [
+   2.27,
+   3.6,
+   4.61
+  ],
+  "center": [
+   0.0,
+   1.775,
+   0.0
+  ],
+  "size": [
+   4.54,
+   3.65,
+   9.22
+  ],
+  "longest": 9.22,
+  "pivot": true,
+  "script": "Carros.py"
+ },
+ {
+  "name": "CarroVelho",
+  "triangles": 2060,
+  "limit": 2500,
+  "parts": [
+   "Body_965537_CorrodedMetal",
+   "Bumper_8C8076",
+   "Chassis_282830",
+   "Glass_2E221E",
+   "Grille_343642",
+   "Patch_623828",
+   "Patch_C47038",
+   "Pivot",
+   "Tail_EB2832",
+   "Tire_2E2E36"
+  ],
+  "part_centers": {
+   "Body_965537_CorrodedMetal": [
+    0.0,
+    2.015,
+    0.0
+   ],
+   "Bumper_8C8076": [
+    0.0,
+    0.78,
+    0.0
+   ],
+   "Chassis_282830": [
+    0.0,
+    1.15,
+    0.0
+   ],
+   "Glass_2E221E": [
+    0.0,
+    2.215,
+    0.818
+   ],
+   "Grille_343642": [
+    0.0,
+    1.3,
+    4.3
+   ],
+   "Patch_623828": [
+    0.0,
+    1.986,
+    0.0
+   ],
+   "Patch_C47038": [
+    0.0,
+    1.5,
+    0.719
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tail_EB2832": [
+    0.0,
+    1.62,
+    -4.32
+   ],
+   "Tire_2E2E36": [
+    0.0,
+    0.88,
+    0.0
+   ]
+  },
+  "min": [
+   -2.24,
+   -0.05,
+   -4.57
+  ],
+  "max": [
+   2.24,
+   3.635,
+   4.57
+  ],
+  "center": [
+   0.0,
+   1.793,
+   0.0
+  ],
+  "size": [
+   4.48,
+   3.685,
+   9.14
+  ],
+  "longest": 9.14,
+  "pivot": true,
+  "script": "Carros.py"
+ },
+ {
+  "name": "Banca",
+  "triangles": 928,
+  "limit": 1500,
+  "parts": [
+   "Body_289868",
+   "Mag_3CBEE6",
+   "Mag_FF5A50",
+   "Mag_FF6FB5",
+   "Mag_FFC83D",
+   "Pivot",
+   "Stripe_E84040",
+   "Trim_FAFAF6"
+  ],
+  "part_centers": {
+   "Body_289868": [
+    0.0,
+    1.9,
+    0.4
+   ],
+   "Mag_3CBEE6": [
+    0.55,
+    2.3,
+    -1.25
+   ],
+   "Mag_FF5A50": [
+    -1.65,
+    2.3,
+    -1.25
+   ],
+   "Mag_FF6FB5": [
+    1.65,
+    2.3,
+    -1.25
+   ],
+   "Mag_FFC83D": [
+    0.0,
+    2.772,
+    -1.16
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Stripe_E84040": [
+    0.0,
+    3.95,
+    0.1
+   ],
+   "Trim_FAFAF6": [
+    0.0,
+    2.17,
+    0.1
+   ]
+  },
+  "min": [
+   -2.85,
+   -0.05,
+   -2.05
+  ],
+  "max": [
+   2.85,
+   4.1,
+   2.25
+  ],
+  "center": [
+   0.0,
+   2.025,
+   0.1
+  ],
+  "size": [
+   5.7,
+   4.15,
+   4.3
+  ],
+  "longest": 5.7,
+  "pivot": true,
+  "script": "Rua.py"
+ },
+ {
+  "name": "Banco",
+  "triangles": 944,
+  "limit": 1500,
+  "parts": [
+   "Iron_267052",
+   "Pivot",
+   "Wood_D68E4C"
+  ],
+  "part_centers": {
+   "Iron_267052": [
+    0.0,
+    1.575,
+    -0.071
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Wood_D68E4C": [
+    0.0,
+    2.177,
+    -0.106
+   ]
+  },
+  "min": [
+   -2.46,
+   -0.05,
+   -0.973
+  ],
+  "max": [
+   2.46,
+   3.15,
+   0.83
+  ],
+  "center": [
+   0.0,
+   1.55,
+   -0.071
+  ],
+  "size": [
+   4.92,
+   3.2,
+   1.803
+  ],
+  "longest": 4.92,
+  "pivot": true,
+  "script": "Rua.py"
+ },
+ {
+  "name": "Hidrante",
+  "triangles": 560,
+  "limit": 1500,
+  "parts": [
+   "Body_E4342E",
+   "Cap_FFCE3C",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Body_E4342E": [
+    0.0,
+    0.57,
+    0.0
+   ],
+   "Cap_FFCE3C": [
+    0.0,
+    1.125,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.4,
+   -0.05,
+   -0.505
+  ],
+  "max": [
+   0.4,
+   1.69,
+   0.505
+  ],
+  "center": [
+   0.0,
+   0.82,
+   0.0
+  ],
+  "size": [
+   0.8,
+   1.74,
+   1.01
+  ],
+  "longest": 1.74,
+  "pivot": true,
+  "script": "Rua.py"
+ },
+ {
+  "name": "Lixeira",
+  "triangles": 540,
+  "limit": 1500,
+  "parts": [
+   "Band_FAFAFA",
+   "Bin_34A85C",
+   "Lid_404654",
+   "Pivot",
+   "Slot_1E2228"
+  ],
+  "part_centers": {
+   "Band_FAFAFA": [
+    0.0,
+    0.69,
+    0.0
+   ],
+   "Bin_34A85C": [
+    0.0,
+    0.68,
+    0.0
+   ],
+   "Lid_404654": [
+    0.0,
+    1.555,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Slot_1E2228": [
+    0.0,
+    1.2,
+    -0.58
+   ]
+  },
+  "min": [
+   -0.66,
+   -0.05,
+   -0.68
+  ],
+  "max": [
+   0.66,
+   1.79,
+   0.643
+  ],
+  "center": [
+   0.0,
+   0.87,
+   -0.018
+  ],
+  "size": [
+   1.32,
+   1.84,
+   1.323
+  ],
+  "longest": 1.84,
+  "pivot": true,
+  "script": "Rua.py"
+ },
+ {
+  "name": "PontoOnibus",
+  "triangles": 1152,
+  "limit": 1500,
+  "parts": [
+   "Ad_FFCC40",
+   "Cone_E89648",
+   "Glass_B2E2F6",
+   "Pivot",
+   "Post_3A4256",
+   "Roof_24A8DE",
+   "Scoop_78D2FF",
+   "Scoop_FAFAFA",
+   "Scoop_FF78B2",
+   "Sign_1E50A0",
+   "Wood_D68E4C"
+  ],
+  "part_centers": {
+   "Ad_FFCC40": [
+    4.25,
+    3.9,
+    0.3
+   ],
+   "Cone_E89648": [
+    4.25,
+    3.25,
+    0.3
+   ],
+   "Glass_B2E2F6": [
+    0.0,
+    3.95,
+    1.45
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Post_3A4256": [
+    -0.48,
+    3.475,
+    0.345
+   ],
+   "Roof_24A8DE": [
+    0.0,
+    7.008,
+    0.19
+   ],
+   "Scoop_78D2FF": [
+    4.25,
+    4.15,
+    0.62
+   ],
+   "Scoop_FAFAFA": [
+    -0.426,
+    5.615,
+    -0.465
+   ],
+   "Scoop_FF78B2": [
+    4.25,
+    4.15,
+    -0.02
+   ],
+   "Sign_1E50A0": [
+    -5.2,
+    6.3,
+    -0.6
+   ],
+   "Wood_D68E4C": [
+    0.0,
+    1.36,
+    0.86
+   ]
+  },
+  "min": [
+   -5.31,
+   -0.05,
+   -1.72
+  ],
+  "max": [
+   4.4,
+   7.275,
+   2.1
+  ],
+  "center": [
+   -0.455,
+   3.612,
+   0.19
+  ],
+  "size": [
+   9.71,
+   7.325,
+   3.82
+  ],
+  "longest": 9.71,
+  "pivot": true,
+  "script": "Rua.py"
+ },
+ {
+  "name": "PosteJardim",
+  "triangles": 790,
+  "limit": 1500,
+  "parts": [
+   "Gold_FFC440",
+   "Iron_30384E",
+   "Lantern_FFD696_Neon",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Gold_FFC440": [
+    0.0,
+    5.875,
+    0.0
+   ],
+   "Iron_30384E": [
+    0.0,
+    4.775,
+    0.0
+   ],
+   "Lantern_FFD696_Neon": [
+    0.0,
+    8.39,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.8,
+   -0.05,
+   -0.8
+  ],
+  "max": [
+   0.8,
+   9.75,
+   0.8
+  ],
+  "center": [
+   0.0,
+   4.85,
+   0.0
+  ],
+  "size": [
+   1.6,
+   9.8,
+   1.6
+  ],
+  "longest": 9.8,
+  "pivot": true,
+  "script": "Rua.py"
+ },
+ {
+  "name": "PosteRua",
+  "triangles": 930,
+  "limit": 1500,
+  "parts": [
+   "Bulb_FFD696_Neon",
+   "Gold_FFC440",
+   "Iron_30384E",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Bulb_FFD696_Neon": [
+    0.0,
+    12.06,
+    -3.2
+   ],
+   "Gold_FFC440": [
+    0.0,
+    7.07,
+    0.0
+   ],
+   "Iron_30384E": [
+    0.0,
+    6.475,
+    -1.63
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.86,
+   -0.05,
+   -4.06
+  ],
+  "max": [
+   0.86,
+   12.95,
+   0.8
+  ],
+  "center": [
+   0.0,
+   6.45,
+   -1.63
+  ],
+  "size": [
+   1.72,
+   13.0,
+   4.86
+  ],
+  "longest": 13.0,
+  "pivot": true,
+  "script": "Rua.py"
+ },
+ {
+  "name": "ArcoZona1",
+  "triangles": 1352,
+  "limit": 1500,
+  "parts": [
+   "Chain_383A46",
+   "Foot_16213E",
+   "Glow_FFC83D_Neon",
+   "Gold_FFC83D_Metal",
+   "Pillar_EEEAE2",
+   "Pivot",
+   "Rim_FAFAFA",
+   "Sign_C83C32"
+  ],
+  "part_centers": {
+   "Chain_383A46": [
+    0.0,
+    18.9,
+    0.0
+   ],
+   "Foot_16213E": [
+    0.0,
+    15.225,
+    0.0
+   ],
+   "Glow_FFC83D_Neon": [
+    0.0,
+    26.4,
+    0.0
+   ],
+   "Gold_FFC83D_Metal": [
+    0.0,
+    19.55,
+    0.0
+   ],
+   "Pillar_EEEAE2": [
+    0.0,
+    11.6,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rim_FAFAFA": [
+    0.0,
+    15.6,
+    0.0
+   ],
+   "Sign_C83C32": [
+    0.0,
+    15.6,
+    0.0
+   ]
+  },
+  "min": [
+   -2.8,
+   -0.05,
+   -28.8
+  ],
+  "max": [
+   2.8,
+   33.7,
+   28.8
+  ],
+  "center": [
+   0.0,
+   16.825,
+   0.0
+  ],
+  "size": [
+   5.6,
+   33.75,
+   57.6
+  ],
+  "longest": 57.6,
+  "pivot": true,
+  "script": "Placas.py"
+ },
+ {
+  "name": "ArcoZona2",
+  "triangles": 1036,
+  "limit": 1500,
+  "parts": [
+   "Flag_FF6FB5",
+   "Flag_FFCC3C",
+   "Foot_2ED6C8",
+   "Pillar_FAFAFA",
+   "Pivot",
+   "Star_FF8C3C"
+  ],
+  "part_centers": {
+   "Flag_FF6FB5": [
+    0.0,
+    14.35,
+    0.0
+   ],
+   "Flag_FFCC3C": [
+    0.0,
+    14.35,
+    -3.467
+   ],
+   "Foot_2ED6C8": [
+    0.0,
+    11.8,
+    0.0
+   ],
+   "Pillar_FAFAFA": [
+    0.0,
+    9.0,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Star_FF8C3C": [
+    0.0,
+    20.071,
+    0.0
+   ]
+  },
+  "min": [
+   -2.0,
+   -0.05,
+   -28.0
+  ],
+  "max": [
+   2.0,
+   23.6,
+   28.0
+  ],
+  "center": [
+   0.0,
+   11.775,
+   0.0
+  ],
+  "size": [
+   4.0,
+   23.65,
+   56.0
+  ],
+  "longest": 56.0,
+  "pivot": true,
+  "script": "Placas.py"
+ },
+ {
+  "name": "ArcoZona3",
+  "triangles": 1352,
+  "limit": 1500,
+  "parts": [
+   "Cactus_40A856",
+   "Flag_5AAA5A",
+   "Flag_F0DCA0",
+   "Flag_FFA028",
+   "Flower_FF68AC",
+   "Foot_AA5A41",
+   "Pillar_CD7850",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Cactus_40A856": [
+    0.0,
+    19.736,
+    0.0
+   ],
+   "Flag_5AAA5A": [
+    0.0,
+    14.35,
+    3.467
+   ],
+   "Flag_F0DCA0": [
+    0.0,
+    18.4,
+    0.0
+   ],
+   "Flag_FFA028": [
+    0.0,
+    14.35,
+    -3.467
+   ],
+   "Flower_FF68AC": [
+    -0.0,
+    21.672,
+    0.0
+   ],
+   "Foot_AA5A41": [
+    0.0,
+    11.8,
+    0.0
+   ],
+   "Pillar_CD7850": [
+    0.0,
+    9.0,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -2.0,
+   -0.05,
+   -28.0
+  ],
+  "max": [
+   2.0,
+   23.6,
+   28.0
+  ],
+  "center": [
+   0.0,
+   11.775,
+   0.0
+  ],
+  "size": [
+   4.0,
+   23.65,
+   56.0
+  ],
+  "longest": 56.0,
+  "pivot": true,
+  "script": "Placas.py"
+ },
+ {
+  "name": "ArcoZona4",
+  "triangles": 1292,
+  "limit": 1500,
+  "parts": [
+   "Board_161620",
+   "Foot_1A1A26",
+   "Neon_A35BFF_Neon",
+   "Pillar_222230",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Board_161620": [
+    0.0,
+    20.4,
+    0.0
+   ],
+   "Foot_1A1A26": [
+    0.0,
+    9.406,
+    0.0
+   ],
+   "Neon_A35BFF_Neon": [
+    0.0,
+    12.7,
+    0.0
+   ],
+   "Pillar_222230": [
+    0.0,
+    9.0,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -2.0,
+   -0.05,
+   -28.0
+  ],
+  "max": [
+   2.0,
+   23.6,
+   28.0
+  ],
+  "center": [
+   0.0,
+   11.775,
+   0.0
+  ],
+  "size": [
+   4.0,
+   23.65,
+   56.0
+  ],
+  "longest": 56.0,
+  "pivot": true,
+  "script": "Placas.py"
+ },
+ {
+  "name": "ArcoZona5",
+  "triangles": 1276,
+  "limit": 1500,
+  "parts": [
+   "Flag_285A32",
+   "Foot_FFC83D",
+   "Gold_FFC83D_Metal",
+   "Pillar_FAFAFA",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Flag_285A32": [
+    0.0,
+    18.4,
+    -1.733
+   ],
+   "Foot_FFC83D": [
+    0.0,
+    11.8,
+    0.0
+   ],
+   "Gold_FFC83D_Metal": [
+    -0.0,
+    20.028,
+    0.0
+   ],
+   "Pillar_FAFAFA": [
+    0.0,
+    10.04,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -2.0,
+   -0.05,
+   -28.0
+  ],
+  "max": [
+   2.0,
+   23.6,
+   28.0
+  ],
+  "center": [
+   0.0,
+   11.775,
+   0.0
+  ],
+  "size": [
+   4.0,
+   23.65,
+   56.0
+  ],
+  "longest": 56.0,
+  "pivot": true,
+  "script": "Placas.py"
+ },
+ {
+  "name": "PlacaEletronicos",
+  "triangles": 1064,
+  "limit": 1500,
+  "parts": [
+   "Board_161620",
+   "Bolt_FFE23C_Neon",
+   "Bulb_2EE6D6_Neon",
+   "Frame_A35BFF_Neon",
+   "Leg_383A46",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Board_161620": [
+    0.0,
+    4.745,
+    0.0
+   ],
+   "Bolt_FFE23C_Neon": [
+    0.0,
+    2.8,
+    0.0
+   ],
+   "Bulb_2EE6D6_Neon": [
+    0.0,
+    4.744,
+    -0.487
+   ],
+   "Frame_A35BFF_Neon": [
+    0.0,
+    4.744,
+    0.0
+   ],
+   "Leg_383A46": [
+    0.0,
+    0.3,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -24.0,
+   -0.05,
+   -0.554
+  ],
+  "max": [
+   24.0,
+   9.233,
+   0.45
+  ],
+  "center": [
+   0.0,
+   4.591,
+   -0.052
+  ],
+  "size": [
+   48.0,
+   9.283,
+   1.004
+  ],
+  "longest": 48.0,
+  "pivot": true,
+  "script": "Placas.py"
+ },
+ {
+  "name": "PlacaJoalheria",
+  "triangles": 1064,
+  "limit": 1500,
+  "parts": [
+   "Board_285A32",
+   "Bulb_FFFFFF_Neon",
+   "Frame_FFC83D_Metal",
+   "Gem_78DCFF",
+   "Leg_383A46",
+   "Pivot",
+   "Shine_E6FAFF"
+  ],
+  "part_centers": {
+   "Board_285A32": [
+    0.0,
+    4.745,
+    0.0
+   ],
+   "Bulb_FFFFFF_Neon": [
+    0.0,
+    4.744,
+    -0.487
+   ],
+   "Frame_FFC83D_Metal": [
+    0.0,
+    4.744,
+    0.0
+   ],
+   "Gem_78DCFF": [
+    0.0,
+    3.05,
+    0.0
+   ],
+   "Leg_383A46": [
+    0.0,
+    0.3,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Shine_E6FAFF": [
+    0.0,
+    4.75,
+    0.0
+   ]
+  },
+  "min": [
+   -24.6,
+   -0.05,
+   -0.554
+  ],
+  "max": [
+   24.6,
+   9.233,
+   0.48
+  ],
+  "center": [
+   0.0,
+   4.591,
+   -0.037
+  ],
+  "size": [
+   49.2,
+   9.283,
+   1.034
+  ],
+  "longest": 49.2,
+  "pivot": true,
+  "script": "Placas.py"
+ },
+ {
+  "name": "PlacaPastelaria",
+  "triangles": 1216,
+  "limit": 1500,
+  "parts": [
+   "Board_C83C32",
+   "Bulb_FFECAA_Neon",
+   "Cup_E63C3C",
+   "Cup_FAFAFA",
+   "Frame_FFE8AA",
+   "Leg_383A46",
+   "Pastel_F2BA4A",
+   "Pivot",
+   "Straw_FFD23C"
+  ],
+  "part_centers": {
+   "Board_C83C32": [
+    0.0,
+    4.745,
+    0.0
+   ],
+   "Bulb_FFECAA_Neon": [
+    0.0,
+    4.744,
+    -0.487
+   ],
+   "Cup_E63C3C": [
+    22.6,
+    2.4,
+    0.0
+   ],
+   "Cup_FAFAFA": [
+    22.6,
+    1.95,
+    0.0
+   ],
+   "Frame_FFE8AA": [
+    0.0,
+    4.744,
+    0.0
+   ],
+   "Leg_383A46": [
+    0.0,
+    0.3,
+    0.0
+   ],
+   "Pastel_F2BA4A": [
+    -22.6,
+    1.559,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Straw_FFD23C": [
+    23.0,
+    4.7,
+    0.0
+   ]
+  },
+  "min": [
+   -24.979,
+   -0.05,
+   -0.554
+  ],
+  "max": [
+   23.95,
+   9.233,
+   0.5
+  ],
+  "center": [
+   -0.514,
+   4.591,
+   -0.027
+  ],
+  "size": [
+   48.929,
+   9.283,
+   1.054
+  ],
+  "longest": 48.929,
+  "pivot": true,
+  "script": "Placas.py"
+ },
+ {
+  "name": "PlacaPosto",
+  "triangles": 1256,
+  "limit": 1500,
+  "parts": [
+   "Board_5A9650",
+   "Bulb_FFECAA_Neon",
+   "Drop_F04038",
+   "Frame_FFCC3C",
+   "Leg_383A46",
+   "Pivot",
+   "Window_FAFAFA"
+  ],
+  "part_centers": {
+   "Board_5A9650": [
+    0.0,
+    4.745,
+    0.0
+   ],
+   "Bulb_FFECAA_Neon": [
+    0.0,
+    4.744,
+    -0.487
+   ],
+   "Drop_F04038": [
+    -0.199,
+    2.6,
+    0.0
+   ],
+   "Frame_FFCC3C": [
+    0.0,
+    4.744,
+    0.0
+   ],
+   "Leg_383A46": [
+    5.454,
+    1.377,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Window_FAFAFA": [
+    22.6,
+    3.3,
+    0.0
+   ]
+  },
+  "min": [
+   -24.197,
+   -0.05,
+   -0.554
+  ],
+  "max": [
+   24.859,
+   9.233,
+   0.49
+  ],
+  "center": [
+   0.331,
+   4.591,
+   -0.032
+  ],
+  "size": [
+   49.056,
+   9.283,
+   1.044
+  ],
+  "longest": 49.056,
+  "pivot": true,
+  "script": "Placas.py"
+ },
+ {
+  "name": "PlacaQuiosque",
+  "triangles": 1220,
+  "limit": 1500,
+  "parts": [
+   "Board_2ED6C8",
+   "Bulb_FFFADC_Neon",
+   "Coco_60B04A",
+   "Frame_FAFAFA",
+   "Leg_383A46",
+   "Pivot",
+   "Star_FF8C3C",
+   "Straw_FF6FB5",
+   "Umbrella_FFCC3C"
+  ],
+  "part_centers": {
+   "Board_2ED6C8": [
+    0.0,
+    4.745,
+    0.0
+   ],
+   "Bulb_FFFADC_Neon": [
+    0.0,
+    4.744,
+    -0.487
+   ],
+   "Coco_60B04A": [
+    -22.6,
+    2.0,
+    0.0
+   ],
+   "Frame_FAFAFA": [
+    0.0,
+    4.744,
+    0.0
+   ],
+   "Leg_383A46": [
+    0.0,
+    0.3,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Star_FF8C3C": [
+    22.6,
+    2.601,
+    0.0
+   ],
+   "Straw_FF6FB5": [
+    -22.05,
+    4.2,
+    0.0
+   ],
+   "Umbrella_FFCC3C": [
+    -23.3,
+    5.35,
+    0.0
+   ]
+  },
+  "min": [
+   -24.355,
+   -0.05,
+   -0.554
+  ],
+  "max": [
+   24.597,
+   9.233,
+   0.45
+  ],
+  "center": [
+   0.121,
+   4.591,
+   -0.052
+  ],
+  "size": [
+   48.952,
+   9.283,
+   1.004
+  ],
+  "longest": 48.952,
+  "pivot": true,
+  "script": "Placas.py"
  }
 ]

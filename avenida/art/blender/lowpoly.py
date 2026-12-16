@@ -21,6 +21,7 @@ import random
 import bpy  # antes do bmesh: o bmesh só existe depois do bpy
 import bmesh  # noqa: I001
 from mathutils import Euler, Matrix, Vector
+from mathutils.geometry import intersect_line_line_2d
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
@@ -198,6 +199,92 @@ def shape_prism(bm, outline, depth, plane="XZ", bevel=0.0):
                         profile=0.5, affect="EDGES", clamp_overlap=True)
 
 
+def rounded_outline(corners, radius, steps=3):
+    """Contorno 2D de cantos arredondados: corners [(u, v), ...] e radius (um número ou um por canto; 0 = canto vivo).
+    Cada canto vira um arco de steps + 1 pontos (o raio encolhe se o lado for curto). Para shape_prism e shape_slab."""
+    radii = radius if isinstance(radius, (list, tuple)) else [radius] * len(corners)
+    pts = []
+    n = len(corners)
+    for i in range(n):
+        p, a, b = Vector(corners[i]), Vector(corners[i - 1]), Vector(corners[(i + 1) % n])
+        r = radii[i]
+        da, db = a - p, b - p
+        if r <= 0 or da.length < 1e-6 or db.length < 1e-6:
+            pts.append(tuple(p))
+            continue
+        half = da.angle(db) / 2
+        t = min(r / math.tan(half), 0.49 * da.length, 0.49 * db.length)
+        da.normalize()
+        db.normalize()
+        c = p + (da + db).normalized() * (t / math.cos(half))
+        p1, p2 = p + da * t, p + db * t
+        a1 = math.atan2(p1.y - c.y, p1.x - c.x)
+        sweep = (math.atan2(p2.y - c.y, p2.x - c.x) - a1 + math.pi) % (2 * math.pi) - math.pi
+        rr = (p1 - c).length
+        for k in range(steps + 1):
+            ang = a1 + sweep * k / steps
+            pts.append((c.x + rr * math.cos(ang), c.y + rr * math.sin(ang)))
+    return pts
+
+
+def shape_slab(bm, outline, depth, plane="ZY", bevel=0.0, segments=2):
+    """Contorno 2D extrudado (shape_prism) com a borda das duas faces arredondada (bevel, em segments passos): a
+    carroceria de um carro, um toldo, uma placa. plane "ZY": pontos (z, y), espessura em X (o perfil de lado).
+    Um contorno fino demais para a borda (ela engole um pedaço e a face cruza a si mesma) dá ValueError."""
+    shape_prism(bm, outline, depth, plane)
+    if bevel > 0:
+        axis = {"XZ": Vector((0, 1, 0)), "ZY": Vector((1, 0, 0)), "XY": Vector((0, 0, 1))}[plane]
+        bm.normal_update()
+        caps = [f for f in bm.faces if abs(f.normal.dot(axis)) > 0.99]
+        rim = list({e for f in caps for e in f.edges})
+        bmesh.ops.bevel(bm, geom=rim + list({v for e in rim for v in e.verts}), offset=bevel, segments=segments,
+                        profile=0.5, affect="EDGES", clamp_overlap=True)
+        # as duas faces planas ficam com a sombra lisa só delas: sem isso a borda redonda puxa a normal dos vértices e
+        # os triângulos compridos da face fazem listras escuras
+        bm.normal_update()
+        for f in bm.faces:
+            if abs(f.normal.dot(axis)) > 0.999:
+                if _crosses_itself([v.co for v in f.verts], axis):
+                    raise ValueError(f"shape_slab: contorno fino demais para a borda redonda de {bevel}")
+                for e in f.edges:
+                    e.smooth = False
+
+
+def _crosses_itself(points, axis):
+    """Se o polígono plano (perpendicular a axis) cruza a si mesmo (a borda redonda engoliu uma parte fina)."""
+    u = 1 if axis.x > 0.5 else 0
+    w = 1 if axis.z > 0.5 else 2
+    pts = [Vector((p[u], p[w])) for p in points]
+    n = len(pts)
+    for i in range(n):
+        for j in range(i + 2, n):
+            if i == 0 and j == n - 1:
+                continue  # o último lado encosta no primeiro
+            if intersect_line_line_2d(pts[i], pts[(i + 1) % n], pts[j], pts[(j + 1) % n]) is not None:
+                return True
+    return False
+
+
+def shape_loop(bm, points, radius, depth_radius=None, normal=(1, 0, 0), segments=8):
+    """Tubo fechado ao longo de um laço plano (a moldura de uma placa): points [(x, y, z), ...] no plano de normal
+    `normal`; radius no plano e depth_radius (padrão: radius) na direção da normal (tubo achatado ou fundo)."""
+    pts = [Vector(p) for p in points]
+    nrm = Vector(normal).normalized()
+    rd = radius if depth_radius is None else depth_radius
+    rings = []
+    n = len(pts)
+    for i in range(n):
+        t = (pts[(i + 1) % n] - pts[i - 1]).normalized()
+        side = t.cross(nrm).normalized()
+        rings.append([bm.verts.new(pts[i] + radius * math.cos(2 * math.pi * k / segments) * side +
+                                   rd * math.sin(2 * math.pi * k / segments) * nrm) for k in range(segments)])
+    for i in range(n):
+        a, c = rings[i], rings[(i + 1) % n]
+        for k in range(segments):
+            k2 = (k + 1) % segments
+            bm.faces.new((a[k], a[k2], c[k2], c[k]))
+
+
 def shape_torus(bm, radius, tube, segments=16, tube_segments=6):
     """Anel deitado (no plano XZ, furo no eixo Y)."""
     rings = []
@@ -311,6 +398,15 @@ class Model:
               tube_segments=6, material=""):
         self.add(label, color, shape_torus, place(pos, rot, scale), material, radius=radius, tube=tube,
                  segments=segments, tube_segments=tube_segments)
+
+    def slab(self, label, color, outline, depth, pos=(0, 0, 0), rot=(0, 0, 0), plane="ZY", bevel=0.0, segments=2,
+             material=""):
+        self.add(label, color, shape_slab, place(pos, rot), material, outline=outline, depth=depth, plane=plane,
+                 bevel=bevel, segments=segments)
+
+    def loop(self, label, color, points, radius, depth_radius=None, normal=(1, 0, 0), segments=8, material=""):
+        self.add(label, color, shape_loop, None, material, points=points, radius=radius, depth_radius=depth_radius,
+                 normal=normal, segments=segments)
 
     def text(self, label, color, text, size, depth, pos=(0, 0, 0), rot=(0, 0, 0), material=""):
         self.add(label, color, shape_text, place(pos, rot), material, text=text, size=size, depth=depth)
