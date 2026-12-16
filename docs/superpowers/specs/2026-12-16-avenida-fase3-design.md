@@ -142,6 +142,8 @@ construída, porque precisam do "sim" do dono antes do código.
   peças do modelo não colidem.
 - Sem o modelo, nada muda.
 - O `Models` já pinta pelo nome, centraliza e ajusta o tamanho. Este sistema reaproveita isso.
+- **Cor por âncora:** um atributo `Color_<Rótulo>` (Color3) na âncora pinta as peças `<Rótulo>_...` do clone com essa cor.
+  Assim uma casa do Blender sai em várias cores, como as casas em blocos de hoje.
 
 **A.2 Modelos novos do Blender**
 São feitos por script em `avenida/art/blender/`, com prévia PNG, no estilo dos 15 que já existem (cor por peça, sem textura,
@@ -156,7 +158,11 @@ carro, 6.000 por conjunto de loja e 20.000 no vulcão.
 | 2 | **Placas:** os 5 arcos das zonas, as placas das lojas, placa de rua e totem da praça. O texto continua por código, em cima do modelo | blocos com texto |
 | 2 | **Rua:** poste de rua, poste de jardim, banco, lixeira, hidrante, ponto de ônibus, banca | 50 + 30 postes, 5 pontos, 2 bancas |
 | 3 | **Interior das lojas:** Pastelaria (balcão com vitrine de pastéis, fritadeira, mesas e banquinhos, cardápio na parede); Quiosque (balcão de palha, cocos, pranchas, boia, cadeira de salva-vidas); Posto (loja de conveniência com geladeiras de bebida, prateleiras de salgadinho, balcão com caixa); Eletrônicos (prateleiras com TVs, celulares e videogames, balcão de vidro, as 3 câmeras); Joalheria (vitrines de vidro com joias brilhando, colunas douradas, tapete vermelho, cofre grande). O caixa, os lasers, as câmeras e o posto do segurança ficam no mesmo lugar | poucos blocos |
-| 4 | **Fachadas** das 5 lojas e **casas das bases** (níveis 1 a 4), se der tempo nesta fase | blocos |
+| 3 | **Montanhas** (pedido do dono em 16/12): montanha de pedra e montanha com neve em 3 silhuetas cada, a mesa do Deserto e o morro verde, no lugar das cumeeiras em triângulo do horizonte e dos morros em volta do vulcão | 284 peças de cumeeira |
+| 3 | **Casas e prédios dos biomas** (pedido do dono em 16/12): casinhas do Bairro, mansões do Bairro Nobre, prédios de neon, prédios do Centro Financeiro e torres do horizonte. Um modelo serve para várias cores: a âncora pode trocar a cor de uma peça pelo rótulo (seção A.1) | blocos |
+| 3 | **Casas das bases** (níveis 1 a 4: `Casa1` a `Casa4`), pelos nomes que o `PlotBuilder` já troca | blocos |
+| 3 | **Fachadas** das 5 lojas (paredes, telhado, toldo e enfeites de fora), no tamanho novo da A.6 | blocos |
+| 3 | **Rua** (pedido do dono em 16/12): meio-fio arredondado, calçada em ladrilho (textura repetida, como o xadrez), faixas de pedestre e bueiros mais caprichados | blocos |
 
 **A.3 Menos árvores, sem enganchar**
 - De cerca de 250 para no máximo 80, só em canteiros, beiradas e fundos dos biomas.

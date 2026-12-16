@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Aumentar as lojas 1,5 vez, trocar os objetos quadrados do mapa por modelos arredondados do Blender (vulcão, árvores, carros, objetos de rua,
+**Goal:** Aumentar as lojas 1,5 vez, trocar os objetos quadrados (inclusive montanhas, casas, prédios, casas das bases e fachadas) do mapa por modelos arredondados do Blender (vulcão, árvores, carros, objetos de rua,
 placas, interior das lojas), pôr o chão em xadrez, cortar e consertar as árvores e colocar pedestres nas calçadas, mandando
 fotos ao dono a cada passo.
 
@@ -59,7 +59,7 @@ As fachadas das lojas e as casas das bases (prioridade 4 da spec, "se der tempo"
    atravessar o que vê. Teste: Task 8, `test_street_models_fit_hitbox`.
 4. **Celular:** a soma de triângulos de todas as trocas do mapa explode. Teste: Task 8 e Task 9,
    `test_swap_triangle_budget` (≤ 350.000).
-5. **Pedestre** andando na pista, dentro de loja ou na água. Teste: Task 10, `walkplan_spec` "pista do pedestre só na
+5. **Pedestre** andando na pista, dentro de loja ou na água. Teste: Task 15, `walkplan_spec` "pista do pedestre só na
    calçada".
 
 ---
@@ -462,7 +462,152 @@ A Task 4 escala as árvores pelo `s` de cada uma.
 - [ ] **Step 6: Commit:** "avenida: Blender shop interiors (pastelaria, quiosque, posto, eletrônicos, joalheria) with
   hitboxes from one layout".
 
-### Task 10: Pedestres nas calçadas
+### Task 10: Montanhas do Blender
+
+**Files:**
+- Create: `avenida/art/blender/Montanhas.py`. Modelos com `Pivot`:
+  - `MontanhaPedra1`, `MontanhaPedra2` e `MontanhaPedra3`: silhuetas com largura/altura ≈ 1,6, 2,2 e 3,0;
+  - `MontanhaNeve1` a `MontanhaNeve3`: as mesmas, com ponta de neve;
+  - `Mesa`: arenito em faixas, topo reto;
+  - `Morro`: verde e arredondado.
+
+  Cada um com até 3.000 triângulos e 100 studs de largura na escala 1. Sem Hitbox: ficam fora dos muros.
+- Modify: `avenida/builder/skyline.py`: `mountain()` (e a `ridge()` que ela usa) e `mesa()` viram âncoras.
+  - variante pelo w/h mais perto e pela neve (`cap`);
+  - `scale = w / 100`;
+  - giro `face`;
+  - os morros de grama do lado oeste (`west_band`), se forem cumeeiras, viram `Morro`.
+- Modify: `build_all.py`, `Config.Models` (IDs gravados pelo upload)
+- Test: `avenida/tests/test_blender_models.py`, `avenida/tests/test_builder.py`
+
+- [ ] **Step 1: Testes:**
+  - `test_mountain_models_stats`: 8 nomes, `pivot`, triângulos e w/h perto do alvo de cada um;
+  - `test_mountains_are_anchors`: nenhuma peça `Mountain` ou `MountainCap` fora de uma âncora, e toda âncora de montanha
+    fora dos muros.
+- [ ] **Step 2:** rodar. Esperado: FALHA.
+- [ ] **Step 3: Implementar.** Modelos arredondados de desenho, com rochas e camadas de cor, e neve com borda ondulada.
+  Rodar `build_all.py Montanhas`, enviar (comando da Task 3, sem `--only`) e o `models_check.py` (0 falhas).
+- [ ] **Step 4:** rodar todos os testes e o `game_check.py`. Esperado: PASSA, 0 falhas.
+- [ ] **Step 5: Fotos** `avenida/art/fase3/08_montanhas.jpg`: `aereo`, `marcos`, `zona3`, `obras` e a vista do vulcão.
+- [ ] **Step 6: Commit:** "avenida: Blender mountains, mesas and hills on the horizon".
+
+### Task 11: Casas e prédios dos biomas (e cor por âncora)
+
+**Files:**
+- Modify: `avenida/src/ServerScriptService/Game/Swaps.luau`: atributo `Color_<Rótulo>` (Color3) na âncora pinta as peças do
+  clone cujo nome começa com `<Rótulo>_`.
+- Modify: `avenida/tools/smoke/swaps_check.py`: caso novo, uma âncora com `Color_Body` pinta `Body_FF0000` com a cor dada.
+- Modify: `avenida/builder/swap.py`: `anchor(..., colors: dict[str, tuple[int, int, int]] | None = None)` grava
+  `Color_<Rótulo>`. O `rbxlx` precisa gravar atributo Color3; se ainda não grava, acrescentar.
+- Create: `avenida/art/blender/Casas.py`. Modelos com `Pivot`, frente para onde a versão em blocos olha, rótulos `Parede` e
+  `Telhado` (e `Faixa` nos prédios de neon) para receber a cor:
+  - `CasinhaBairro1` a `CasinhaBairro3`;
+  - `Mansao`;
+  - `PredioNeon1` (baixo) e `PredioNeon2` (alto);
+  - `PredioFinanceiro1` e `PredioFinanceiro2`;
+  - `TorreHorizonte`.
+
+  Limites: até 4.000 triângulos por casa e 6.000 por prédio.
+- Modify: `avenida/builder/world.py`: `house()`, `mansion()` e `neon_tower()` viram âncoras.
+  - escala pela altura e variante pelo formato;
+  - cores da versão em blocos passadas em `colors`;
+  - Hitbox caixa do corpo;
+  - a versão em blocos não colide.
+- Modify: `avenida/builder/skyline.py`: `tower()` vira âncora `TorreHorizonte`, sem Hitbox.
+- Modify: `build_all.py`, `Config.Models`
+- Test: `avenida/tests/test_swap.py`, `test_blender_models.py`, `test_builder.py`
+
+- [ ] **Step 1: Testes:**
+  - `test_anchor_colors_attribute`;
+  - `test_building_models_stats`;
+  - `test_houses_are_anchors_with_hitbox`: toda `HouseBody`, mansão e prédio de neon dentro de âncora; só a Hitbox colide;
+    a Hitbox cobre o corpo.
+  - O caso novo no `swaps_check.py`.
+- [ ] **Step 2:** rodar. Esperado: FALHA.
+- [ ] **Step 3: Implementar**, rodar `build_all.py Casas`, enviar, e o `models_check.py` e o `swaps_check.py` (0 falhas).
+- [ ] **Step 4:** rodar todos os testes e o `game_check.py`. Esperado: PASSA, 0 falhas.
+- [ ] **Step 5: Fotos** `avenida/art/fase3/09_casas_predios.jpg`: `zona1`, `calcada`, `neon_rua`, `nobre`, `zona4` e `aereo`.
+- [ ] **Step 6: Commit:** "avenida: Blender houses and buildings for the biomes, recolored per anchor".
+
+### Task 12: Casas das bases (`Casa1` a `Casa4`)
+
+**Files:**
+- Create: `avenida/art/blender/CasasBase.py`: `Casa1` (Barraco), `Casa2` (Casa de Madeira), `Casa3` (Casa de Tijolo) e
+  `Casa4` (Sobrado), até 6.000 triângulos cada.
+  - No tamanho e no lugar exato da casa em blocos do `PlotBuilder` de cada nível;
+  - com o **vão da porta** onde fica a `Porta` (que gira na invasão e continua sendo peça do jogo);
+  - com o vão das travas (pistões) e o lugar do cofre livres.
+- Modify: `avenida/src/ServerScriptService/Game/PlotBuilder.luau`: quando `Casa<lv>` existe em `Models3D`:
+  - as peças de estrutura da casa em blocos (paredes, piso, telhado) ficam invisíveis e **continuam colidindo**;
+  - o modelo entra sem colisão (`solid = false`);
+  - assim a regra "só a colisão lisa de sempre" vale também nas bases.
+  - O alinhamento leva em conta o `Models.Prepare`, que põe o pivô no centro da caixa.
+- Modify: `build_all.py`, `Config.Models`
+- Test: `avenida/tests/plotbuilder_spec.luau` (Lune): com um `Casa1` falso em `Models3D`, a estrutura fica invisível e
+  colidindo, e o modelo sem colisão. `avenida/tests/test_blender_models.py`: a caixa de cada `Casa<lv>` contra a casa em
+  blocos do nível.
+
+- [ ] **Step 1: Testes** acima.
+- [ ] **Step 2:** rodar. Esperado: FALHA.
+- [ ] **Step 3: Implementar**, rodar `build_all.py CasasBase`, enviar, e o `models_check.py` (0 falhas).
+- [ ] **Step 4:** rodar todos os testes, o `game_check.py` (PlotBuilder em todos os terrenos, invasão com a porta girando) e
+  o `guards_check.py`. Esperado: 0 falhas.
+- [ ] **Step 5: Fotos** `avenida/art/fase3/10_casas_bases.jpg`: `bases`, `base_perto` e `spawn`. A prévia monta as bases
+  pelo `plots.luau`; se ela não pegar os modelos, desenhar as 4 casas lado a lado com o `render.mjs` e um lugar de teste.
+- [ ] **Step 6: Commit:** "avenida: Blender houses for the bases (levels 1 to 4), structure keeps the collision".
+
+### Task 13: Fachadas das lojas
+
+**Files:**
+- Create: `avenida/art/blender/Fachadas.py`: `FachadaPastelaria`, `FachadaQuiosque`, `FachadaPosto`, `FachadaEletronicos` e
+  `FachadaJoalheria`, até 8.000 triângulos.
+  - paredes, telhado, toldos e enfeites de fora, no tamanho da Task 6;
+  - porta e vitrines abertas, para o interior aparecer;
+  - frame da âncora igual ao do interior (Task 9).
+- Modify: `avenida/builder/shops.py`: as peças da casca (paredes, telhado, faixas, toldos, enfeites de fora, `_front_*`)
+  vão para um Model `Shell` com a âncora `Fachada<ShopId>`.
+  - as paredes continuam colidindo: o `Swaps` só as deixa invisíveis;
+  - enfeite de fora não colide.
+  - A placa da loja (Task 8) e o interior (Task 9) continuam âncoras separadas.
+- Modify: `build_all.py`, `Config.Models`
+- Test: `avenida/tests/test_builder.py`, `test_blender_models.py`
+
+- [ ] **Step 1: Testes:**
+  - `test_shop_shell_anchor`: as paredes e o telhado dentro da `Shell`, e ninguém de gameplay dentro dela (`Register`,
+    `GuardPosts`, `Cameras`, `Lasers`, `BackDoor`, `Alarm`);
+  - `test_facade_models_stats`: a caixa do modelo dentro da caixa da loja, com até 2 studs a mais de beiral.
+- [ ] **Step 2:** rodar. Esperado: FALHA.
+- [ ] **Step 3: Implementar**, rodar `build_all.py Fachadas`, enviar, e o `models_check.py` (0 falhas).
+- [ ] **Step 4:** rodar todos os testes, o `game_check.py` e o `guards_check.py`. Esperado: 0 falhas.
+- [ ] **Step 5: Fotos** `avenida/art/fase3/11_fachadas.jpg`: `loja_<Id>` e `topo_<Id>` das 5 lojas.
+- [ ] **Step 6: Commit:** "avenida: Blender shop facades".
+
+### Task 14: Rua mais caprichada
+
+**Files:**
+- Modify: `avenida/builder/world.py` (`build_avenue`, `build_street`, `build_boulevard`) e `avenida/builder/decor.py`
+  (`crosswalk`, `manhole`):
+  - calçada com textura de ladrilho repetida (imagem `ladrilho_calcada.png`, gerada como as do xadrez, enviada ao grupo,
+    ID no `AssetIds`);
+  - meio-fio com quina arredondada: um cilindro deitado na borda, sem colisão; a peça do meio-fio continua colidindo como
+    hoje;
+  - faixa de pedestre com listras mais largas;
+  - bueiro redondo com grade;
+  - na Cidade Neon, a faixa da pista com brilho.
+- Create: `avenida/art/checker/ladrilho.py` (ou mais uma função no `make.py`)
+- Test: `avenida/tests/test_builder.py`
+
+- [ ] **Step 1: Testes:**
+  - `test_sidewalk_has_paving_texture`;
+  - `test_curb_round_is_visual_only`;
+  - o `test_no_coplanar_overlaps` e o `test_road_and_base_paths_are_clear` continuam passando.
+- [ ] **Step 2:** rodar. Esperado: FALHA.
+- [ ] **Step 3: Implementar** e enviar a imagem.
+- [ ] **Step 4:** rodar todos os testes e o `game_check.py`. Esperado: PASSA, 0 falhas.
+- [ ] **Step 5: Fotos** `avenida/art/fase3/12_rua.jpg`: `calcada`, `zona1`, `neon_rua` e `zona5`.
+- [ ] **Step 6: Commit:** "avenida: nicer street (paved sidewalks, round curbs, crosswalks, manholes)".
+
+### Task 15: Pedestres nas calçadas
 
 **Files:**
 - Modify: `avenida/builder/world.py` (Folder `Workspace.Map.Walkways` com peças fantasmas `Lane`, atributo `Zone`: 0 para a
@@ -511,12 +656,12 @@ A Task 4 escala as árvores pelo `s` de cada uma.
   `test_walkways`: pelo menos 2 pistas por zona de 1 a 5 e 2 na praça, todas fantasmas.
 - [ ] **Step 4:** rodar todos os testes. Esperado: PASSA. O `game_check.py` confere `ReplicatedStorage/PedestrianBodies` com
   8 bonecos sem colisão depois da espera dos seguranças: 0 falhas.
-- [ ] **Step 5: Foto** `avenida/art/fase3/08_pedestres.jpg`: o `render.mjs` desenha um marcador (cápsula colorida com
+- [ ] **Step 5: Foto** `avenida/art/fase3/13_pedestres.jpg`: o `render.mjs` desenha um marcador (cápsula colorida com
   a cor da roupa) em cada ponto inicial do `WalkPlan.Spawn` nas vistas `calcada` e `zona1`. O boneco R15 de verdade só
   aparece no jogo; daqui o motor não tira foto.
 - [ ] **Step 6: Commit:** "avenida: pedestrians walking the sidewalks (client-side, no collision, flee from alarms)".
 
-### Task 11: Fechamento da parte A: conferência, documentos, publicação e fotos
+### Task 16: Fechamento da parte A: conferência, documentos, publicação e fotos
 
 **Files:**
 - Modify: `avenida/tools/smoke/game_check.py`: nova linha "trocas", com toda âncora de `Workspace` com modelo enviado
@@ -530,7 +675,7 @@ A Task 4 escala as árvores pelo `s` de cada uma.
   - os testes da seção Global Constraints;
   - `python3 avenida/tools/smoke/game_check.py`, `guards_check.py`, `terrain_check.py`, `models_check.py` e
     `swaps_check.py`: 0 falhas.
-- [ ] **Step 2: Folha final** `avenida/art/fase3/09_parte_a.jpg`, com as 17 vistas do `render.mjs` mais as câmeras das lojas.
+- [ ] **Step 2: Folha final** `avenida/art/fase3/14_parte_a.jpg`, com as 17 vistas do `render.mjs` mais as câmeras das lojas.
 - [ ] **Step 3: Publicar:**
   - Open Cloud: converter o `.rbxlx` em `.rbxl` pelo Lune (`roblox.serializePlace`) e mandar um POST em
     `universes/v1/10788648688/places/106982818972766/versions?versionType=Published`;
