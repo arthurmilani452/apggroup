@@ -91,7 +91,7 @@ STREET_MODELS = {
     "PlacaEletronicos": (SIGN, 1500),
     "PlacaJoalheria": (SIGN, 1500),
 }
-STREET_SLACK = 0.15  # cada lado da caixa do modelo a até 15% do tamanho da versão em blocos naquele eixo
+STREET_SLACK = 0.15  # o tamanho e cada lado da caixa do modelo a até 15% do tamanho da versão em blocos naquele eixo
 
 
 def test_street_models_stats():
@@ -108,6 +108,8 @@ def test_street_models_stats():
         assert len(painted) >= 2 and all(len(p.split("_")) in (2, 3) for p in painted), f"{name}: peças {painted}"
         for axis in range(3):
             slack = STREET_SLACK * (hi[axis] - lo[axis])
+            assert abs(row["size"][axis] - (hi[axis] - lo[axis])) <= slack + 1e-6, \
+                f"{name}: tamanho em {'xyz'[axis]} = {row['size'][axis]} (versão em blocos {hi[axis] - lo[axis]:.3f})"
             for got, want, side in ((row["min"][axis], lo[axis], "min"), (row["max"][axis], hi[axis], "max")):
                 assert abs(got - want) <= slack + 1e-6, \
                     f"{name}: {side}[{'xyz'[axis]}] = {got} (versão em blocos {want}, folga {slack:.3f})"
