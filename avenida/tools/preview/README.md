@@ -57,7 +57,8 @@ o `export.py` lista as âncoras em `swaps` (`name`, `model`, `pos`, `yaw`, `scal
 peças que estão dentro do Model; o `main.js` carrega o FBX (`/models/` do `render.mjs`), pinta cada malha pelo nome
 (`<Rótulo>_<RRGGBB>[_<Material>]`: `Neon` emissivo, `Glass` translúcido), põe no `pos`, no `yaw` e na escala da âncora e
 **esconde as peças em blocos dessa âncora**. A malha `Pivot` não aparece; a origem do FBX é o ponto da âncora. FBX que não
-existe: a versão em blocos fica.
+existe: a versão em blocos fica. Como o importador do Roblox, a prévia gira o FBX 180 graus no eixo vertical (o `lowpoly`
+exporta os modelos do mapa girados ao contrário, e eles aparecem como foram desenhados).
 
 ```sh
 node avenida/tools/preview/render.mjs /tmp/m.json /tmp/chk --check-models
