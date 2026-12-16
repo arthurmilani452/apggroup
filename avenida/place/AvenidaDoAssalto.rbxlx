@@ -285,6 +285,9 @@ Config.Plots = {
 	GroupCheck = 0.2, -- de quanto em quanto tempo confere quem está dentro de qual terreno (s)
 	SignTick = 1, -- de quanto em quanto tempo atualiza os atributos da placa (s)
 	PieceGap = 0.05, -- afastamento entre peças que se tocam (sem cintilação)
+	-- "dentro do cercado" (atravessar o portão por dentro, rateio do dono que fugiu): a raiz tem de passar da face
+	-- de dentro do cercado por tantos studs nos 4 lados; encostado no portão por fora não conta (>= 1,5)
+	FenceInside = 1.5,
 	-- Grupos de colisão (um de cada por terreno): nome + índice do terreno
 	Groups = { Gate = "GatePlot", Owner = "OwnerPlot", Exit = "ExitPlot", Door = "DoorPlot" },
 }
@@ -6148,7 +6151,7 @@ local function ownerFled(index: number, st: State, owner: Player, now: number)
 	end
 	closePending(index, st, now, true) -- alguém só segurando o cofre (sem roubo) não é invasão em andamento
 	local ids, byId = {}, {}
-	for _, other in Registry.Plots.PlayersInside(plot) do
+	for _, other in Registry.Plots.PlayersInside(plot, true) do -- só quem passou do cercado (encostado no portão por fora não ganha)
 		if other ~= owner and other.Parent and dataOf(other) then
 			table.insert(ids, other.UserId)
 			byId[other.UserId] = other
@@ -6546,6 +6549,7 @@ local SIGN_ATTRIBUTES = { "Owner", "OwnerName", "Vault", "Security", "ProtectedU
 
 local models: { [number]: Model } = {}
 local bounds: { [number]: BasePart } = {}
+local insets: { [number]: number } = {} -- studs da borda da Bounds até "dentro do cercado" (teste estrito)
 local ownerOf: { [number]: Player } = {}
 local indexOf: { [Player]: number } = {}
 local charGroup: { [Model]: string } = {} -- grupo de colisão atual de cada personagem
@@ -6583,14 +6587,31 @@ local function rootOf(player: Player): BasePart?
 	return nil
 end
 
-local function pointInside(index: number, position: Vector3): boolean
+-- strict = true: só conta quem já passou do cercado (insets[index] studs para dentro da borda, nos 4 lados);
+-- quem está encostado no portão por fora não conta
+local function pointInside(index: number, position: Vector3, strict: boolean?): boolean
 	local box = bounds[index]
 	if not box then
 		return false
 	end
 	local rel = box.CFrame:PointToObjectSpace(position)
 	local half = box.Size / 2
-	return math.abs(rel.X) <= half.X and math.abs(rel.Y) <= half.Y and math.abs(rel.Z) <= half.Z
+	local inset = if strict then insets[index] or 0 else 0
+	return math.abs(rel.X) <= half.X - inset and math.abs(rel.Y) <= half.Y and math.abs(rel.Z) <= half.Z - inset
+end
+
+-- O cercado encosta na borda nas laterais e no fundo; na frente fica na âncora Gate (um pouco para dentro).
+-- Dentro de verdade = passou da face de dentro do cercado por Config.Plots.FenceInside studs.
+local function fenceInset(plot: Model, box: BasePart): number
+	local wall = Config.PlotLook.Wall
+	local inset = wall
+	local anchors = plot:FindFirstChild("Anchors")
+	local gate = anchors and anchors:FindFirstChild("Gate")
+	if gate and gate:IsA("Attachment") then
+		local z = math.abs(box.CFrame:PointToObjectSpace(gate.WorldPosition).Z)
+		inset = math.max(inset, box.Size.Z / 2 - (z - wall / 2))
+	end
+	return inset + Config.Plots.FenceInside
 end
 
 local function setGroup(character: Model, group: string)
@@ -6629,17 +6650,23 @@ local function hookCharacter(player: Player, character: Model)
 	end)
 end
 
--- Quem não é dono e está dentro da Bounds de um terreno passa a atravessar o portão dele
+-- Quem não é dono e já passou do cercado de um terreno (teste estrito) passa a atravessar o portão dele,
+-- e continua atravessando até sair da Bounds inteira (assim sai pelo portão sem ficar preso).
+-- Encostado no portão por fora (empurrão, golpe, tranco da física) nunca vira "dentro".
 local function updateGroups()
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local root = rootOf(player)
-		if character and root and charGroup[character] then
+		local current = character and charGroup[character]
+		if character and root and current then
 			local group = ownGroup(player)
 			for index in models do
-				if indexOf[player] ~= index and pointInside(index, root.Position) then
-					group = groupName("Exit", index)
-					break
+				if indexOf[player] ~= index then
+					local exit = groupName("Exit", index)
+					if pointInside(index, root.Position, current ~= exit) then
+						group = exit
+						break
+					end
 				end
 			end
 			setGroup(character, group)
@@ -6665,19 +6692,20 @@ function Plots.OwnerOf(plot: Model): Player?
 	return if type(index) == "number" then ownerOf[index] else nil
 end
 
-function Plots.IsInside(player: Player, plot: Model): boolean
+-- strict = true: só quem já passou do cercado (veja pointInside)
+function Plots.IsInside(player: Player, plot: Model, strict: boolean?): boolean
 	local root = rootOf(player)
 	local index = plot:GetAttribute("Index")
 	if not root or type(index) ~= "number" then
 		return false
 	end
-	return pointInside(index, root.Position)
+	return pointInside(index, root.Position, strict)
 end
 
-function Plots.PlayersInside(plot: Model): { Player }
+function Plots.PlayersInside(plot: Model, strict: boolean?): { Player }
 	local list = {}
 	for _, player in Players:GetPlayers() do
-		if Plots.IsInside(player, plot) then
+		if Plots.IsInside(player, plot, strict) then
 			table.insert(list, player)
 		end
 	end
@@ -6802,6 +6830,7 @@ function Plots.Init()
 		if child:IsA("Model") and type(index) == "number" and box and box:IsA("BasePart") then
 			models[index] = child
 			bounds[index] = box
+			insets[index] = fenceInset(child, box)
 		end
 	end
 

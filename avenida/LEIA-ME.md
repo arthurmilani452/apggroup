@@ -114,6 +114,8 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 **16. Portão**
 - Faça: B bate no portão de A com uma arma. Teste também o Pé de Cabra e a Cerca de Madeira.
 - Deve: o portão perde vida (atributos `HP` e `MaxHP` do objeto `Gate` dentro de `Built`, no terreno de A; na visão do servidor, procure no *Explorer* dentro do terreno de A) e A recebe o alarme no primeiro golpe e no máximo um a cada 20 s. Vida zero deixa o portão transparente e sem colisão por 30 s (tiros passam pelo vão); depois volta com a vida cheia e, 10 s depois do último golpe, recupera 5% por s. O Pé de Cabra quebra 3x mais rápido; a Cerca de Madeira dá para pular.
+- Faça: com o Alambrado de A fechado, B anda contra o portão por fora sem parar por 10 s (também na diagonal, encostado no canto do portão com a cerca); depois C bate em B com o Taco de Madeira empurrando B contra o portão várias vezes.
+- Deve: B nunca entra no terreno de A pelo portão fechado. Quem já está dentro (depois que o portão abriu) continua saindo pelo portão fechado sem ficar preso.
 
 **17. Porta e decodificador**
 - Faça: B e C seguram E na porta de A por 1 s cada. Teste afastar-se mais de 10 studs com o decodificador trabalhando.

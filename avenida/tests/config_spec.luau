@@ -35,4 +35,6 @@ return function(t)
 	t.eq(C.Decoders.Comum.Points, 1); t.eq(C.Pistons.Blindado.Points, 3)
 	t.check(type(C.Alarm) == "table", "Config.Alarm existe")
 	t.eq(C.Alarm and C.Alarm.Duration, 30, "Alarm.Duration")
+	-- "dentro do cercado" exige passar da face de dentro do cercado por pelo menos 1,5 stud (portão por fora não conta)
+	t.check(type(C.Plots.FenceInside) == "number" and C.Plots.FenceInside >= 1.5, "Plots.FenceInside >= 1.5")
 end

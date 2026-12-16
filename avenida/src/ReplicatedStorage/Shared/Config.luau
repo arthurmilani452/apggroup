@@ -98,6 +98,9 @@ Config.Plots = {
 	GroupCheck = 0.2, -- de quanto em quanto tempo confere quem está dentro de qual terreno (s)
 	SignTick = 1, -- de quanto em quanto tempo atualiza os atributos da placa (s)
 	PieceGap = 0.05, -- afastamento entre peças que se tocam (sem cintilação)
+	-- "dentro do cercado" (atravessar o portão por dentro, rateio do dono que fugiu): a raiz tem de passar da face
+	-- de dentro do cercado por tantos studs nos 4 lados; encostado no portão por fora não conta (>= 1,5)
+	FenceInside = 1.5,
 	-- Grupos de colisão (um de cada por terreno): nome + índice do terreno
 	Groups = { Gate = "GatePlot", Owner = "OwnerPlot", Exit = "ExitPlot", Door = "DoorPlot" },
 }

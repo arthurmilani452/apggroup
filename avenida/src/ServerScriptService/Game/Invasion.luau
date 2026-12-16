@@ -990,7 +990,7 @@ local function ownerFled(index: number, st: State, owner: Player, now: number)
 	end
 	closePending(index, st, now, true) -- alguém só segurando o cofre (sem roubo) não é invasão em andamento
 	local ids, byId = {}, {}
-	for _, other in Registry.Plots.PlayersInside(plot) do
+	for _, other in Registry.Plots.PlayersInside(plot, true) do -- só quem passou do cercado (encostado no portão por fora não ganha)
 		if other ~= owner and other.Parent and dataOf(other) then
 			table.insert(ids, other.UserId)
 			byId[other.UserId] = other
