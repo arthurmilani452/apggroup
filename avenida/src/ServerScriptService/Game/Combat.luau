@@ -266,13 +266,58 @@ local function collectMelee(attacker: Player, from: Vector3): { Target }
 	return list
 end
 
--- a linha da cabeça do atacante até o alvo não pode bater em mais nada
-local function lineOfSight(attackerCharacter: Model, from: Vector3, target: Target): boolean
+-- Raycast único (golpe corpo a corpo e tiro): ignora o atacante e os malotes caídos, e atravessa peças
+-- invisíveis ou sem colisão (zonas, gatilhos). Devolve o primeiro obstáculo de verdade, ou nil.
+local PASS_MAX = 6
+
+-- peça invisível ou sem colisão (zona, gatilho) não é obstáculo; portão, jogador e segurança sempre contam
+local function canSeeThrough(part: Instance): boolean
+	if not part:IsA("BasePart") or part:GetAttribute("GatePlot") ~= nil then
+		return false
+	end
+	if part.Transparency < 0.99 and part.CanCollide then
+		return false
+	end
+	local model = part:FindFirstAncestorOfClass("Model")
+	while model do
+		if model:FindFirstChildOfClass("Humanoid") or model:GetAttribute("IsGuard") == true then
+			return false
+		end
+		model = model:FindFirstAncestorOfClass("Model")
+	end
+	return true
+end
+
+local function castSolid(attackerCharacter: Model, from: Vector3, vector: Vector3): RaycastResult?
+	local ignore: { Instance } = { attackerCharacter }
+	local drops = Workspace:FindFirstChild("Drops")
+	if drops then
+		table.insert(ignore, drops)
+	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { attackerCharacter }
 	params.IgnoreWater = true
-	local result = Workspace:Raycast(from, target.point - from, params)
+	local start = from
+	local remaining = vector
+	for _ = 1, PASS_MAX do
+		params.FilterDescendantsInstances = ignore
+		local result = Workspace:Raycast(start, remaining, params)
+		if not result then
+			return nil
+		end
+		local part = result.Instance
+		if canSeeThrough(part) then
+			table.insert(ignore, part)
+		else
+			return result
+		end
+	end
+	return Workspace:Raycast(start, remaining, params)
+end
+
+-- a linha da cabeça do atacante até o alvo não pode bater em mais nada
+local function lineOfSight(attackerCharacter: Model, from: Vector3, target: Target): boolean
+	local result = castSolid(attackerCharacter, from, target.point - from)
 	if not result then
 		return true
 	end
@@ -413,16 +458,7 @@ local function doRanged(player: Player, character: Model, root: BasePart, weapon
 		return
 	end
 	local direction = delta.Unit * def.Range -- sai da cabeça do servidor, no máximo até o alcance da arma
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	local ignore: { Instance } = { character }
-	local drops = Workspace:FindFirstChild("Drops")
-	if drops then
-		table.insert(ignore, drops)
-	end
-	params.FilterDescendantsInstances = ignore
-	params.IgnoreWater = true
-	local result = Workspace:Raycast(origin, direction, params)
+	local result = castSolid(character, origin, direction)
 	local endPoint = if result then result.Position else origin + direction
 
 	local from = muzzlePosition(player, weaponId, origin)
