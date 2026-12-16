@@ -246,6 +246,20 @@ carro, 6.000 por conjunto de loja e 20.000 no vulcão.
 - **Colisão:** casco com Hitbox, então dá para subir no barco.
 - **Balanço:** os barcos balançam de leve (atributo `Bob`, animado na tela pela "Vida no mapa", ±0,15 stud, só visual).
 
+**A.6d Marcos das zonas em 3D** (pedido do dono em 16/12: "o relógio também, coloca em 3D")
+- **Modelos do Blender**, no lugar e no tamanho dos marcos em blocos de hoje:
+  - `TorreRelogio` (Bairro);
+  - `RodaGigante` (Praia);
+  - `Moinho` (Deserto);
+  - `TorreNeon` (Cidade Neon);
+  - `Obelisco` (Bairro Nobre);
+  - `TotemPosto` (o totem de preço do Posto).
+- **O que se mexe:**
+  - os ponteiros do relógio andam com a hora do jogo (o dia e noite);
+  - a roda-gigante e as pás do moinho giram devagar (atributo `Spin`).
+  - É só visual, na tela de cada jogador, pela "Vida no mapa".
+- **Colisão:** Hitbox na base de cada marco.
+
 **A.7 Portas das lojas** (pedido do dono em 16/12)
 - Porta dupla de vidro com moldura colorida no vão da frente de cada loja (12 studs), modelo do Blender.
 - **Como abre:** perto dela aparece "Abrir" ou "Fechar"; apertar E (sem segurar) gira as duas folhas em ~0,4 s. Abre para
