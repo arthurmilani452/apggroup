@@ -7,6 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 
 const W = 1280, H = 720;
 const LATITUDE = THREE.MathUtils.degToRad(41.73); // Lighting.GeographicLatitude padrão do Roblox
@@ -308,11 +309,86 @@ let DATA = null;
 let composer = null, bloomComposer = null, bloom = null;
 const dark = new THREE.MeshBasicMaterial({ color: 0x000000, fog: false });
 
+// ---------------------------------------------------------------- modelos do Blender (FBX no lugar da versão em blocos)
+
+const FBX_NAME = /_([0-9A-Fa-f]{6})(?:_(\w+?))?(?:\.\d+)?$/; // <Rótulo>_<RRGGBB>[_<Material>] (o Models do jogo pinta pelo nome)
+const modelMats = new Map();
+
+// cada malha vira cor chapada: Neon emissivo, Glass translúcido, o resto o material do projeto para aquele nome
+function modelMaterial(hex, name) {
+	const key = `${hex}|${name}`;
+	if (!modelMats.has(key)) {
+		const m = material(MATS[name] || name === 'Neon' ? name : 'Plastic', 0);
+		m.color.setHex(parseInt(hex, 16), THREE.SRGBColorSpace);
+		if (name === 'Neon') m.color.multiplyScalar(1.5);
+		modelMats.set(key, m);
+	}
+	return modelMats.get(key);
+}
+
+// carrega /models/<nome>.fbx; devolve a árvore pintada, ou null se o arquivo não existe (fica a versão em blocos)
+async function loadModel(name) {
+	const res = await fetch(`/models/${encodeURIComponent(name)}.fbx`);
+	if (!res.ok) return null;
+	const root = new FBXLoader().parse(await res.arrayBuffer(), '');
+	root.traverse((o) => {
+		if (!o.isMesh) return;
+		if (o.name === 'Pivot') {
+			o.visible = false; // a origem do modelo: não aparece
+			return;
+		}
+		const m = FBX_NAME.exec(o.name);
+		o.material = m ? modelMaterial(m[1], m[2] || 'Plastic') : modelMaterial('B4B4B4', 'Plastic');
+		o.castShadow = !(m && m[2] === 'Glass' || m && m[2] === 'Neon');
+		o.receiveShadow = !(m && m[2] === 'Neon');
+	});
+	return root;
+}
+
+// caixa do modelo carregado, sem a malha Pivot (para o --check-models do render.mjs)
+function modelBox(root) {
+	root.updateMatrixWorld(true);
+	const box = new THREE.Box3();
+	root.traverse((o) => { if (o.isMesh && o.visible) box.expandByObject(o); });
+	return { min: box.min.toArray(), max: box.max.toArray(), size: box.getSize(new THREE.Vector3()).toArray() };
+}
+
+const MODEL_BOXES = {};
+window.modelBoxes = () => MODEL_BOXES;
+
+async function placeSwaps() {
+	const swaps = DATA.swaps || [];
+	const cache = new Map();
+	for (const name of new Set(swaps.map((s) => s.name))) {
+		try {
+			cache.set(name, await loadModel(name));
+		} catch (e) {
+			console.error(`modelo ${name}: ${e.message}`);
+			cache.set(name, null);
+		}
+		MODEL_BOXES[name] = cache.get(name) ? modelBox(cache.get(name)) : null;
+	}
+	const hidden = new Set();
+	for (const s of swaps) {
+		const tpl = cache.get(s.name);
+		if (!tpl) continue;
+		const inst = tpl.clone(true);
+		inst.position.set(...s.pos);
+		inst.rotation.y = THREE.MathUtils.degToRad(s.yaw);
+		inst.scale.multiplyScalar(s.scale);
+		scene.add(inst);
+		hidden.add(s.model);
+	}
+	return hidden;
+}
+
 async function load() {
 	const params = new URLSearchParams(location.search);
 	DATA = await (await fetch(params.get('scene') || '/scene.json')).json();
+	const hidden = await placeSwaps(); // as peças em blocos de uma âncora com modelo carregado somem
 	const groups = new Map();
 	for (const p of DATA.parts) {
+		if (p[20] && hidden.has(p[20])) continue;
 		const [shape, , , , , , , , , , , , , , , , , mat, tr, cast] = p;
 		const t = Math.round(tr * 20) / 20;
 		const key = `${shape}|${mat}|${t}|${cast}`;
@@ -531,7 +607,7 @@ function freeCam(name) {
 }
 
 window.view = (name) => {
-	const v = views()[name] || freeCam(name);
+	const v = freeCam(name) || views()[name];
 	if (!v) throw new Error(`câmera desconhecida: ${name}`);
 	camera.position.copy(v.pos);
 	camera.lookAt(v.target);

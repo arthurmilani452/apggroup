@@ -1,6 +1,9 @@
 // Tira os screenshots da prévia do mapa (1280 x 720), uma imagem por câmera.
 //
-//   node avenida/tools/preview/render.mjs <cena.json> <pasta> [câmera ...]
+//   node avenida/tools/preview/render.mjs <cena.json> <pasta> [--check-models] [câmera ...]
+//
+// --check-models: em vez das fotos, imprime a caixa de cada FBX usado nas âncoras contra a do art/blender/out/models.json
+// e sai com 1 se algum eixo diferir mais de 5% (a unidade e os eixos do FBX).
 //
 // Sobe um servidor http local (o Chromium não carrega módulos ES de file://), abre a index.html
 // no Chromium do Playwright (WebGL por software, SwiftShader) e grava <pasta>/<câmera>.png.
@@ -14,9 +17,11 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const [sceneArg, outArg, ...only] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const checkModels = args.includes('--check-models');
+const [sceneArg, outArg, ...only] = args.filter((a) => a !== '--check-models');
 if (!sceneArg || !outArg) {
-	console.error('uso: node render.mjs <cena.json> <pasta> [câmera ...]');
+	console.error('uso: node render.mjs <cena.json> <pasta> [--check-models] [câmera ...]');
 	process.exit(1);
 }
 const scenePath = path.resolve(sceneArg);
@@ -28,7 +33,8 @@ if (!fs.existsSync(THREE_DIR)) {
 	console.error('falta o three: rode "npm install" em avenida/tools/preview');
 	process.exit(1);
 }
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
+const MODELS_DIR = path.join(HERE, '..', '..', 'art', 'blender', 'out');
+const TYPES = { '.fbx': 'application/octet-stream', '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
 
 const server = http.createServer((req, res) => {
 	const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -36,6 +42,7 @@ const server = http.createServer((req, res) => {
 	if (url === '/' || url === '/index.html') file = path.join(HERE, 'index.html');
 	else if (url === '/main.js') file = path.join(HERE, 'main.js');
 	else if (url === '/scene.json') file = scenePath;
+	else if (url.startsWith('/models/')) file = path.join(MODELS_DIR, path.basename(url));
 	else if (url.startsWith('/three/')) file = path.join(THREE_DIR, path.normalize(url.slice('/three/'.length)));
 	if (!file || !file.startsWith(url.startsWith('/three/') ? THREE_DIR : '/') || !fs.existsSync(file)) {
 		res.writeHead(404);
@@ -52,10 +59,50 @@ const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--ena
 try {
 	const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
 	page.on('pageerror', (e) => console.error('erro na página:', e.message));
-	page.on('console', (m) => { if (m.type() === 'error') console.error('console:', m.text()); });
+	// um FBX que não existe devolve 404 de propósito (a versão em blocos fica): não é erro
+	page.on('console', (m) => { if (m.type() === 'error' && !m.location().url.includes('/models/')) console.error('console:', m.text()); });
 	await page.goto(`http://127.0.0.1:${port}/`);
 	await page.waitForFunction(() => window.ready !== undefined, null, { timeout: 60000 });
 	await page.evaluate(() => window.ready);
+	if (checkModels) process.exitCode = await checkBoxes(page);
+	else await shoot(page);
+} finally {
+	await browser.close();
+	server.close();
+}
+
+// --check-models: a caixa de cada FBX carregado contra a do models.json (min, max e tamanho, tolerância de 5% do tamanho)
+async function checkBoxes(page) {
+	const boxes = await page.evaluate(() => window.modelBoxes());
+	const ref = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(MODELS_DIR, 'models.json'), 'utf-8')).map((m) => [m.name, m]));
+	const f = (v) => v.map((n) => n.toFixed(3)).join(', ');
+	let bad = 0;
+	for (const [name, box] of Object.entries(boxes)) {
+		const want = ref[name];
+		if (!box) {
+			console.log(`${name}: FBX não carregou`);
+			bad++;
+			continue;
+		}
+		if (!want) {
+			console.log(`${name}: sem referência no models.json; caixa carregada min [${f(box.min)}] max [${f(box.max)}]`);
+			continue;
+		}
+		const off = [];
+		for (let i = 0; i < 3; i++) {
+			const tol = Math.max(0.05 * want.size[i], 0.02);
+			for (const k of ['min', 'max', 'size']) if (Math.abs(box[k][i] - want[k][i]) > tol) off.push('xyz'[i] + ' ' + k);
+		}
+		console.log(`${name}: ${off.length ? 'DIFERE (' + off.join(', ') + ')' : 'ok'}`);
+		console.log(`  carregada  min [${f(box.min)}] max [${f(box.max)}] tamanho [${f(box.size)}]`);
+		console.log(`  models.json min [${f(want.min)}] max [${f(want.max)}] tamanho [${f(want.size)}]`);
+		if (off.length) bad++;
+	}
+	if (!Object.keys(boxes).length) console.log('nenhuma âncora com modelo na cena');
+	return bad ? 1 : 0;
+}
+
+async function shoot(page) {
 	const names = only.length ? only : await page.evaluate(() => window.viewNames());
 	for (const name of names) {
 		const t0 = Date.now();
@@ -64,7 +111,4 @@ try {
 		await page.locator('#wrap').screenshot({ path: file });
 		console.log(`${path.relative(process.cwd(), file)} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 	}
-} finally {
-	await browser.close();
-	server.close();
 }

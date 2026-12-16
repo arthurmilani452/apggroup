@@ -50,6 +50,22 @@ Câmeras das bases (só pelo nome): `casa1` … `casa4` (o terreno N com a casa 
 `cercas` (o alambrado e a cerca de madeira), `farm` (as 3 máquinas), `cofre` (de dentro da casa),
 `bases_cima` (o terreno 4 do alto), `aberta` e `portao_aberto` (o terreno 6 sendo invadido).
 
+### Modelos do Blender (as âncoras)
+
+Cada Model com o atributo `Model3D` (uma âncora, ver `builder/swap.py`) vira, na prévia, o FBX `avenida/art/blender/out/<Model3D>.fbx`:
+o `export.py` lista as âncoras em `swaps` (`name`, `model`, `pos`, `yaw`, `scale`) e marca (índice 20 de cada peça) as
+peças que estão dentro do Model; o `main.js` carrega o FBX (`/models/` do `render.mjs`), pinta cada malha pelo nome
+(`<Rótulo>_<RRGGBB>[_<Material>]`: `Neon` emissivo, `Glass` translúcido), põe no `pos`, no `yaw` e na escala da âncora e
+**esconde as peças em blocos dessa âncora**. A malha `Pivot` não aparece; a origem do FBX é o ponto da âncora. FBX que não
+existe: a versão em blocos fica.
+
+```sh
+node avenida/tools/preview/render.mjs /tmp/m.json /tmp/chk --check-models
+```
+
+`--check-models` não tira fotos: imprime, para cada FBX usado, a caixa carregada contra a do `art/blender/out/models.json`
+e sai com 1 se algum eixo (min, max ou tamanho) diferir mais de 5% do tamanho (mínimo 0,02 stud), ou se o FBX não carregar.
+
 ## Arquivos
 
 - `export.py`: lê o `.rbxlx` e escreve o JSON (peças visíveis, PointLights ligadas, textos de SurfaceGui,

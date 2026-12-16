@@ -15,11 +15,15 @@ O JSON tem:
   terrain  o chão de terreno visto de cima (o TerrainPlan e o Config EMBUTIDOS no lugar, rodados no Lune por
            terrain.luau): colunas de 4 studs com topo, material e água, mais as cores dos materiais e da água.
            Lugar sem TerrainPlan (versões antigas): sem terreno.
+  swaps    as âncoras de troca por modelo (Model com o atributo Model3D): [{name, model, pos, yaw, scale}]; "model" é o
+           caminho do Model e as peças dentro dele levam o mesmo caminho no fim da linha (índice 20), para a
+           prévia esconder a versão em blocos quando o FBX carrega.
   bases    as 7 bases montadas pelo PlotBuilder EMBUTIDO no lugar (rodado no Lune por plots.luau, cada terreno num
            nível): as peças e luzes entram em parts e lights; aqui fica o resumo (níveis e peças por terreno).
            --sem-bases deixa os terrenos vazios.
 """
 import json
+import math
 import os
 import re
 import shutil
@@ -114,6 +118,8 @@ def rot(r, v):
 class Exporter:
     def __init__(self):
         self.parts, self.lights, self.texts = [], [], []
+        self.swaps = []
+        self.model = None  # caminho do Model de âncora em que o walk está
         self.marks = dict(plots=[], shops={}, zones=[], spawn=None, barrier=None, arch=None)
 
     def part(self, item, props, path):
@@ -131,7 +137,8 @@ class Exporter:
         cast = 0 if (cast is not None and cast.text == "false") else 1
         if transparency < 0.999:
             self.parts.append([shape, *[round(v, 3) for v in p], *[round(v, 5) for v in r], *[round(v, 3) for v in size],
-                               color3(props.get("Color3uint8")), MATERIAL_NAMES.get(mat, "Plastic"), round(transparency, 3), cast])
+                               color3(props.get("Color3uint8")), MATERIAL_NAMES.get(mat, "Plastic"), round(transparency, 3), cast,
+                               *([self.model] if self.model else [])])
         return p, r, size
 
     def gui(self, gui, part_frame):
@@ -162,11 +169,28 @@ class Exporter:
                                    w=round(w, 3), h=round(h, 3), text=text, color=color3(lp.get("TextColor3")),
                                    key=attributes(lp).get("TextKey")))
 
+    def swap_model(self, item, here):
+        """Âncora de troca: anota name/pos/yaw/scale a partir da peça Anchor e anda nos filhos com self.model marcado."""
+        attrs = attributes(props_of(item))
+        ghost = next((c for c in item.findall("Item") if c.get("class") in PART_CLASSES and name_of(c) == "Anchor"), None)
+        self.model = "/".join(here)
+        if ghost is not None:
+            p, r = cframe(props_of(ghost)["CFrame"])
+            self.swaps.append(dict(name=attrs["Model3D"], model=self.model, pos=[round(v, 3) for v in p],
+                                   yaw=round(math.degrees(math.atan2(r[2], r[0])), 3), scale=attrs.get("Model3DScale", 1)))
+        try:
+            for child in item.findall("Item"):
+                self.walk(child, here)
+        finally:
+            self.model = None
+
     def walk(self, item, path, frame=None):
         cls = item.get("class")
         props = props_of(item)
         name = name_of(item)
         here = path + [name]
+        if cls == "Model" and attributes(props).get("Model3D") and not self.model:
+            return self.swap_model(item, here)
         if cls in PART_CLASSES:
             attrs = attributes(props)
             if attrs.get("EditOnly"):
@@ -283,11 +307,11 @@ def export(place, out_path, bases=True):
         ex.parts.extend(built["parts"])
         ex.lights.extend(built["lights"])
     data = dict(parts=ex.parts, lights=ex.lights, texts=ex.texts, lighting=lighting(root), zones=zone_lights(root), marks=ex.marks,
-                terrain=ground, bases=built["plots"] if built else None)
+                terrain=ground, swaps=ex.swaps, bases=built["plots"] if built else None)
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(data, f, separators=(",", ":"))
     cols = len(ground["cells"]) if ground else 0
-    print(f"{out_path}: {len(ex.parts)} peças visíveis, {len(ex.lights)} luzes, {len(ex.texts)} textos, {cols} colunas de terreno")
+    print(f"{out_path}: {len(ex.parts)} peças visíveis, {len(ex.swaps)} trocas, {len(ex.lights)} luzes, {len(ex.texts)} textos, {cols} colunas de terreno")
 
 
 if __name__ == "__main__":
