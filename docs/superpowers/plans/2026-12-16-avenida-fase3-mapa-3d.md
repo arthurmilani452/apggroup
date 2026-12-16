@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Trocar os objetos quadrados do mapa por modelos arredondados do Blender (vulcão, árvores, carros, objetos de rua,
+**Goal:** Aumentar as lojas 1,5 vez, trocar os objetos quadrados do mapa por modelos arredondados do Blender (vulcão, árvores, carros, objetos de rua,
 placas, interior das lojas), pôr o chão em xadrez, cortar e consertar as árvores e colocar pedestres nas calçadas, mandando
 fotos ao dono a cada passo.
 
@@ -56,10 +56,10 @@ As fachadas das lojas e as casas das bases (prioridade 4 da spec, "se der tempo"
 2. Camada do xadrez **coplanar** com o topo de um piso de peça (praça, bases, pista, lojas) cintila. Teste: Task 5,
    `test_checker_layer_not_coplanar`.
 3. Modelo **maior que a sua Hitbox** no chão (carro, banco, ponto de ônibus, banca, lixeira, hidrante) deixa o jogador
-   atravessar o que vê. Teste: Task 7, `test_street_models_fit_hitbox`.
-4. **Celular:** a soma de triângulos de todas as trocas do mapa explode. Teste: Task 7 e Task 8,
+   atravessar o que vê. Teste: Task 8, `test_street_models_fit_hitbox`.
+4. **Celular:** a soma de triângulos de todas as trocas do mapa explode. Teste: Task 8 e Task 9,
    `test_swap_triangle_budget` (≤ 350.000).
-5. **Pedestre** andando na pista, dentro de loja ou na água. Teste: Task 9, `walkplan_spec` "pista do pedestre só na
+5. **Pedestre** andando na pista, dentro de loja ou na água. Teste: Task 10, `walkplan_spec` "pista do pedestre só na
    calçada".
 
 ---
@@ -312,7 +312,35 @@ A Task 4 escala as árvores pelo `s` de cada uma.
 - [ ] **Step 5: Fotos** `avenida/art/fase3/03_xadrez.jpg`: `praca`, `bases`, `zona1`, `zona2`, `zona3` e `neon_rua`.
 - [ ] **Step 6: Commit:** "avenida: two-tone checker ground per biome (visual layer over the terrain)".
 
-### Task 6: Blender, leva 2 (carros, objetos de rua, arcos e placas) e envio
+### Task 6: Lojas 1,5 vez maiores
+
+**Files:**
+- Modify: `avenida/builder/shops.py`
+  - `W, D, H = 66, 54, 14` (eram 44, 36, 9);
+  - meia largura da porta 6 (era 4);
+  - toda medida local de hoje (u, d e tamanhos no chão) vezes `S = 1.5`, e as alturas na proporção das paredes:
+    caixa e balcão, `GuardPosts`, `Cameras` (no teto novo), `Lasers` (faixas nos `d` vezes 1,5, largura 45), `BackDoor`,
+    `Alarm`, `Pendant`, `Sign` e `SignLeg`, `Window`, `Skirt`, os `_front_*` e os enfeites de dentro (`_pastelaria`...);
+  - `EXTRA_W` do Posto vezes 1,5.
+- Modify: `avenida/src/ReplicatedStorage/Shared/Config.luau` (o `Offset` da câmera de apresentação da loja vezes 1,5, para ver
+  o caixa pela porta)
+- Modify: `avenida/tools/preview/main.js` se as câmeras `loja_<Id>` e `topo_<Id>` usarem medidas fixas da loja
+- Test: `avenida/tests/test_builder.py`
+
+- [ ] **Step 1: Teste** `test_shops_are_bigger`: o `Floor` de cada loja mede 66 × 54 (com a folga de hoje), as paredes 14 de
+  altura, o vão da porta 12, o `Register` a d = 21 (era 14). Os testes que já existem continuam:
+  - `test_guard_posts_are_clear_of_solid_parts`;
+  - `test_shop_reveal_camera_sees_register_from_road_side`;
+  - `test_no_coplanar_overlaps`;
+  - `test_road_and_base_paths_are_clear`.
+- [ ] **Step 2:** rodar. Esperado: FALHA.
+- [ ] **Step 3: Implementar** com a escala num lugar só (constante `S`), sem número solto repetido.
+- [ ] **Step 4:** rodar todos os testes, o `game_check.py` (seguranças, câmeras, lasers, alarme) e o `guards_check.py`. Esperado:
+  0 falhas.
+- [ ] **Step 5: Fotos** `avenida/art/fase3/04_lojas_maiores.jpg`: `loja_<Id>` das 5 lojas, mais `zona1` e `zona4`.
+- [ ] **Step 6: Commit:** "avenida: shops 1.5x bigger (floor 66x54, walls 14, door 12) with everything inside scaled".
+
+### Task 7: Blender, leva 2 (carros, objetos de rua, arcos e placas) e envio
 
 **Files:**
 - Create: `avenida/art/blender/Carros.py`, `avenida/art/blender/Rua.py`, `avenida/art/blender/Placas.py`
@@ -337,10 +365,10 @@ A Task 4 escala as árvores pelo `s` de cada uma.
 - [ ] **Step 3: Escrever os scripts e rodar** `python3 avenida/art/blender/build_all.py Carros Rua Placas`.
 - [ ] **Step 4:** rodar. Esperado: PASSA.
 - [ ] **Step 5: Enviar** (o comando da Task 3, sem `--only`: só sobe o que está com 0) e rodar o `models_check.py` (0 falhas).
-- [ ] **Step 6: Foto** `avenida/art/fase3/04_modelos_rua.jpg` (folha dos 21).
+- [ ] **Step 6: Foto** `avenida/art/fase3/05_modelos_rua.jpg` (folha dos 21).
 - [ ] **Step 7: Commit:** "avenida: Blender cars, street props, zone arches and shop signs uploaded to the group".
 
-### Task 7: Carros, objetos de rua, arcos e placas no mapa
+### Task 8: Carros, objetos de rua, arcos e placas no mapa
 
 **Files:**
 - Modify: `avenida/builder/props.py` (`car`, `bin_`, `hydrant`, `street_bench`, `bus_stop`, `newsstand`)
@@ -350,7 +378,7 @@ A Task 4 escala as árvores pelo `s` de cada uma.
 - Test: `avenida/tests/test_builder.py`
 
 **Interfaces:**
-- Consumes: `swap.anchor`, `swap.hitbox` (Task 1) e os modelos da Task 6.
+- Consumes: `swap.anchor`, `swap.hitbox` (Task 1) e os modelos da Task 7.
 - **Cada objeto vira âncora com Hitbox:**
 
   | Objeto | Hitbox |
@@ -378,11 +406,11 @@ A Task 4 escala as árvores pelo `s` de cada uma.
 - [ ] **Step 2:** rodar. Esperado: FALHA.
 - [ ] **Step 3: Implementar.**
 - [ ] **Step 4:** rodar todos os testes e o `game_check.py`. Esperado: PASSA, 0 falhas.
-- [ ] **Step 5: Fotos** `avenida/art/fase3/05_rua.jpg`: `calcada`, `zona1`, `deserto`, `neon_rua`, `nobre`, `marcos` e
+- [ ] **Step 5: Fotos** `avenida/art/fase3/06_rua.jpg`: `calcada`, `zona1`, `deserto`, `neon_rua`, `nobre`, `marcos` e
   `loja_Pastelaria`.
 - [ ] **Step 6: Commit:** "avenida: rounded cars, street props, zone arches and shop signs on the map".
 
-### Task 8: Interior das 5 lojas
+### Task 9: Interior das 5 lojas
 
 **Files:**
 - Create: `avenida/builder/interiors.py` (o leiaute, fonte única para o gerador e o Blender)
@@ -429,12 +457,12 @@ A Task 4 escala as árvores pelo `s` de cada uma.
   `python3 avenida/art/blender/build_all.py Interiores`, enviar como nas tarefas anteriores e rodar o `models_check.py`.
 - [ ] **Step 4:** rodar todos os testes, o `game_check.py` e o `guards_check.py`. Esperado: 0 falhas. Os seguranças nascem e
   andam, e a linha de visão das câmeras e dos lasers não muda.
-- [ ] **Step 5: Fotos** `avenida/art/fase3/06_lojas_por_dentro.jpg`: uma câmera dentro de cada loja, olhando da porta para
+- [ ] **Step 5: Fotos** `avenida/art/fase3/07_lojas_por_dentro.jpg`: uma câmera dentro de cada loja, olhando da porta para
   o caixa (`cam:` com os pontos de cada loja), mais a folha dos 5 modelos.
 - [ ] **Step 6: Commit:** "avenida: Blender shop interiors (pastelaria, quiosque, posto, eletrônicos, joalheria) with
   hitboxes from one layout".
 
-### Task 9: Pedestres nas calçadas
+### Task 10: Pedestres nas calçadas
 
 **Files:**
 - Modify: `avenida/builder/world.py` (Folder `Workspace.Map.Walkways` com peças fantasmas `Lane`, atributo `Zone`: 0 para a
@@ -483,12 +511,12 @@ A Task 4 escala as árvores pelo `s` de cada uma.
   `test_walkways`: pelo menos 2 pistas por zona de 1 a 5 e 2 na praça, todas fantasmas.
 - [ ] **Step 4:** rodar todos os testes. Esperado: PASSA. O `game_check.py` confere `ReplicatedStorage/PedestrianBodies` com
   8 bonecos sem colisão depois da espera dos seguranças: 0 falhas.
-- [ ] **Step 5: Foto** `avenida/art/fase3/07_pedestres.jpg`: o `render.mjs` desenha um marcador (cápsula colorida com
+- [ ] **Step 5: Foto** `avenida/art/fase3/08_pedestres.jpg`: o `render.mjs` desenha um marcador (cápsula colorida com
   a cor da roupa) em cada ponto inicial do `WalkPlan.Spawn` nas vistas `calcada` e `zona1`. O boneco R15 de verdade só
   aparece no jogo; daqui o motor não tira foto.
 - [ ] **Step 6: Commit:** "avenida: pedestrians walking the sidewalks (client-side, no collision, flee from alarms)".
 
-### Task 10: Fechamento da parte A: conferência, documentos, publicação e fotos
+### Task 11: Fechamento da parte A: conferência, documentos, publicação e fotos
 
 **Files:**
 - Modify: `avenida/tools/smoke/game_check.py`: nova linha "trocas", com toda âncora de `Workspace` com modelo enviado
@@ -502,7 +530,7 @@ A Task 4 escala as árvores pelo `s` de cada uma.
   - os testes da seção Global Constraints;
   - `python3 avenida/tools/smoke/game_check.py`, `guards_check.py`, `terrain_check.py`, `models_check.py` e
     `swaps_check.py`: 0 falhas.
-- [ ] **Step 2: Folha final** `avenida/art/fase3/08_parte_a.jpg`, com as 17 vistas do `render.mjs` mais as câmeras das lojas.
+- [ ] **Step 2: Folha final** `avenida/art/fase3/09_parte_a.jpg`, com as 17 vistas do `render.mjs` mais as câmeras das lojas.
 - [ ] **Step 3: Publicar:**
   - Open Cloud: converter o `.rbxlx` em `.rbxl` pelo Lune (`roblox.serializePlace`) e mandar um POST em
     `universes/v1/10788648688/places/106982818972766/versions?versionType=Published`;

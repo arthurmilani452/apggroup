@@ -122,12 +122,12 @@ policial de cada zona.
 
 ## 6. O desenho
 
-A ordem de entrega é **A (mapa) → B (interface) → C (polícia)**. As telas do Figma da parte B são desenhadas enquanto a A é
+A ordem de entrega é **A (mapa) → D (roubo com cara de filme) → B (interface) → C (polícia)** (a D entrou em 16/12). As telas do Figma da parte B são desenhadas enquanto a A é
 construída, porque precisam do "sim" do dono antes do código.
 - **Publicação** (decisão minha): cada parte é publicada quando fica pronta, e as fotos vão junto. As correções do dono
   entram na rodada seguinte.
 - **A única espera é o "sim" das telas do Figma** antes do código da parte B. Se ele ainda não tiver chegado quando a parte
-  A acabar, a C vem antes da B.
+  D acabar, a C vem antes da B.
 
 ### Parte A: mapa em 3D de verdade
 
@@ -191,6 +191,18 @@ carro, 6.000 por conjunto de loja e 20.000 no vulcão.
 
 - A grama animada do Terreno sai onde ela furar a camada.
 - O `game_check` confere que a camada não colide em lugar nenhum.
+
+**A.6 Lojas maiores** (pedido do dono em 16/12: "as lojas que o pessoal rouba tão muito pequenas")
+- As 5 lojas ficam **1,5 vez maiores** no chão (de 44 × 36 para 66 × 54 studs) e **mais altas** (paredes de 9 para 14).
+- A porta passa de 8 para 12 de largura.
+- Crescem junto, na mesma proporção:
+  - o caixa e o balcão;
+  - os postos dos seguranças;
+  - as câmeras dos Eletrônicos e os lasers da Joalheria;
+  - a porta dos fundos, a luz do alarme e a placa;
+  - a fachada;
+  - a câmera de apresentação da loja (`Config`).
+- Entra antes dos modelos de placa e do interior, que já são desenhados no tamanho novo.
 
 **A.5 Pedestres**
 - **No máximo 12 por jogador**, andando nas calçadas das zonas 1 a 5 e da praça, entre pontos de caminho que o gerador marca.
@@ -291,6 +303,36 @@ carro, 6.000 por conjunto de loja e 20.000 no vulcão.
   - Nocaute por jogador ou segurança continua como hoje: o malote fica no chão por 20 s.
 - **Servidor leve:** no máximo 8 policiais, o mesmo motor dos seguranças (`Guards` e `GuardPose`), caminho simples pela
   calçada (sem PathfindingService em todo passo), parados quando não tem jogador na zona.
+
+### Parte D: roubo com cara de filme (pedido do dono em 16/12)
+
+O VFX Studio é um plugin do Studio do dono e não roda aqui. Os efeitos são feitos no código com as mesmas peças
+(`ParticleEmitter`, `Beam`, luzes), como o `FX` já faz. Um efeito que o dono fizer no VFX Studio e salvar em
+`ReplicatedStorage/VFX/<Nome>` toma o lugar do feito no código (GDD 13.4).
+
+**Segurando E no caixa:**
+- o boneco faz a animação de enfiar as mãos no caixa, mexendo os braços pelo código (`Motor6D.Transform`), sem animação
+  publicada;
+- a gaveta da caixa registradora abre;
+- notas voam do caixa para a mão;
+- um anel de progresso gira em volta do caixa;
+- "tchaching" a cada quarto do tempo.
+
+**Alarme disparando:**
+- a luz da loja fica vermelha;
+- a sirene gira;
+- a borda da tela pisca em vermelho para quem está dentro.
+
+**Malote na mão:**
+- explosão de notas e confete;
+- **"ASSALTO!"** grande na tela;
+- "soco" de câmera (FOV e tremida).
+
+**Cutscene curta (1,5 s), só no primeiro roubo de cada loja:** a câmera gira em volta do jogador com o malote. Nos outros
+roubos, só o soco de câmera. Segue a regra da GDD 13.5: nenhuma cutscene tira o controle no meio de uma briga ou fuga,
+então ela não roda se um segurança ou policial estiver perseguindo o jogador.
+
+**Ordem das partes:** A (mapa, com as lojas maiores) → D → B (interface) → C (polícia).
 
 ## 7. Como se confere
 
