@@ -9,9 +9,14 @@ Fase 3 (Task 10): cada montanha, morro de grama e mesa vira uma âncora dos mode
 MontanhaPedra<k> ou MontanhaNeve<k> (k pela largura/altura mais perto; Neve quando tem ponta), Morro (as de grama) e Mesa,
 escala w / 100 e as faixas repintadas pela cor de cada uma. Os blocos continuam embaixo (sem modelo, nada muda). Os morros
 em volta do vulcão ficam em blocos dentro da âncora Vulcao (mountain_blocks: âncora não entra em âncora).
+
+Fase 3 (Task 11): os prédios distantes viram âncoras (as torres de vidro do Centro Financeiro o PredioFinanceiro<k>, as
+escuras de neon o TorreHorizonte; art/blender/Casas.py) e as árvores e pinheiros distantes, âncoras ArvoreRedonda e Pinheiro
+(R-A13), tudo sem Hitbox e na altura da versão em blocos.
 """
 import math
 
+import buildings
 import decor
 from common import MAP, RNG, TERRAIN, ZONE_COLORS
 from decor import B, C, D
@@ -143,35 +148,66 @@ def mesa(m, cx, cz, w, h, colors):
     return holder
 
 
+FAR_TREE_K = {"ArvoreRedonda": 11.029, "Pinheiro": 11.0}  # altura dos modelos do Blender na escala 1 (models.json)
+
+
+def _far_yaw(x, z):
+    """Giro fixo pela posição (sem sorteio: o resto do horizonte continua igual)."""
+    return (x * 37.0 + z * 11.0) % 360.0
+
+
 def far_tree(m, x, z, s, leaf):
+    """Árvore do horizonte (R-A13): âncora ArvoreRedonda sem Hitbox, na altura da versão em blocos (tronco e copa)."""
+    t = Inst("Model", "Tree")
+    m.add(t)
     y0 = GROUND_TOP - 0.3  # o tronco entra um pouco no chão de fora (e nos morros de terreno)
-    C(m, "FarTrunk", x, y0 + 3 * s, z, 6 * s, 1.6 * s, (100, 72, 48), "Wood", shadow=False)
+    C(t, "FarTrunk", x, y0 + 3 * s, z, 6 * s, 1.6 * s, (100, 72, 48), "Wood", shadow=False)
     if RNG.random() < 0.5:
-        B(m, "FarLeaves", x, y0 + 6 * s + 3 * s, z, 8.5 * s, leaf, "LeafyGrass", shadow=False)
+        B(t, "FarLeaves", x, y0 + 6 * s + 3 * s, z, 8.5 * s, leaf, "LeafyGrass", shadow=False)
+        top = 6 * s + 3 * s + 4.25 * s
     else:
         a = 7.5 * s
-        _sk(m, "FarLeaves", x, y0 + 6 * s + a * 0.35, z, a, a * 0.9, a, leaf, "LeafyGrass", ry=RNG.uniform(0, 90))
+        _sk(t, "FarLeaves", x, y0 + 6 * s + a * 0.35, z, a, a * 0.9, a, leaf, "LeafyGrass", ry=RNG.uniform(0, 90))
+        top = 6 * s + a * 0.8
+    anchor(t, "ArvoreRedonda", x, y0, z, ry=_far_yaw(x, z), scale=top / FAR_TREE_K["ArvoreRedonda"])
+    return t
 
 
 def far_pine(m, x, z, s, snow=False):
+    """Pinheiro do horizonte (R-A13): âncora Pinheiro sem Hitbox, na altura da versão em blocos."""
+    t = Inst("Model", "Tree")
+    m.add(t)
     y0 = TOP - RNG.uniform(0.5, 2.0)
-    _sk(m, "FarPine", x, y0 + 5 * s, z, 7 * s, 10 * s, 7 * s, (40, 95, 70), "LeafyGrass", ry=RNG.uniform(0, 90))
-    _sk(m, "FarPine", x, y0 + 12 * s, z, 4.2 * s, 6 * s, 4.2 * s, (240, 245, 255) if snow else (50, 110, 80),
+    _sk(t, "FarPine", x, y0 + 5 * s, z, 7 * s, 10 * s, 7 * s, (40, 95, 70), "LeafyGrass", ry=RNG.uniform(0, 90))
+    _sk(t, "FarPine", x, y0 + 12 * s, z, 4.2 * s, 6 * s, 4.2 * s, (240, 245, 255) if snow else (50, 110, 80),
         "Snow" if snow else "LeafyGrass", ry=RNG.uniform(0, 90))
+    anchor(t, "Pinheiro", x, y0, z, ry=_far_yaw(x, z), scale=15 * s / FAR_TREE_K["Pinheiro"])
+    return t
 
 
 def tower(m, x, z, w, d, h, body, band=None, band_mat="Neon", ry=0.0):
-    """Prédio distante: corpo e algumas faixas (neon na Cidade Neon, vidro no Centro Financeiro)."""
+    """Prédio distante: corpo e algumas faixas (neon na Cidade Neon, vidro no Centro Financeiro). Âncora sem Hitbox
+    (Task 11): as de vidro o PredioFinanceiro<k> (altura/largura mais perto), as outras o TorreHorizonte; escala pela altura,
+    frente para a pista, Color_Parede = o corpo e Color_Faixa = a primeira faixa de neon."""
+    t = Inst("Model", "SkyTower")
+    m.add(t)
     y0 = TOP - RNG.uniform(0.6, 3.0)
-    _sk(m, "FarTower", x, y0 + h / 2, z, w, h, d, body, "Concrete", ry=ry)
+    _sk(t, "FarTower", x, y0 + h / 2, z, w, h, d, body, "Concrete", ry=ry)
+    colors = {"Parede": body}
     if band:
         glass = band_mat == "Glass"  # prédio de vidro: mais faixas e mais grossas (de longe leem como andares)
         fs = (0.2, 0.32, 0.44, 0.56, 0.68, 0.8, 0.9) if glass else (0.3, 0.5, 0.7, 0.88)
         for f in RNG.sample(fs, RNG.randint(4, 6) if glass else RNG.randint(2, 4)):
-            _sk(m, "FarTowerBand", x, TOP + h * f, z, w + 0.4, RNG.choice((2.0, 3.0, 4.0) if glass else (0.8, 1.2, 2.0)), d + 0.4,
-                RNG.choice(band) if isinstance(band, list) else band, band_mat, ry=ry, exact=True)
+            bh = RNG.choice((2.0, 3.0, 4.0) if glass else (0.8, 1.2, 2.0))
+            c = RNG.choice(band) if isinstance(band, list) else band
+            _sk(t, "FarTowerBand", x, TOP + h * f, z, w + 0.4, bh, d + 0.4, c, band_mat, ry=ry, exact=True)
+            if not glass:
+                colors.setdefault("Faixa", c)
     if RNG.random() < 0.5:
-        _sk(m, "FarTowerTop", x, y0 + h + 2, z, w * 0.5, 4, d * 0.5, tuple(int(c * 0.8) for c in body), "Metal", ry=ry)
+        _sk(t, "FarTowerTop", x, y0 + h + 2, z, w * 0.5, 4, d * 0.5, tuple(int(c * 0.8) for c in body), "Metal", ry=ry)
+    name = buildings.tower_model("glass", w, h) if band_mat == "Glass" else "TorreHorizonte"
+    anchor(t, name, x, y0, z, ry=0 if z > 0 else 180, scale=h / buildings.MODELS[name]["body"][1], colors=colors)
+    return t
 
 
 def island(m, x, z, s):

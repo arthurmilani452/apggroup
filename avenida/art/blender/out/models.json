@@ -4357,5 +4357,905 @@
   "longest": 100.0,
   "pivot": true,
   "script": "Montanhas.py"
+ },
+ {
+  "name": "CasinhaBairro1",
+  "triangles": 2252,
+  "limit": 4000,
+  "parts": [
+   "Arbusto_4CA042",
+   "Base_BEB6AA",
+   "ChamineTopo_7A483C",
+   "Chamine_B0604A",
+   "Degrau_CCC6BC",
+   "Ferro_3C3E48_Metal",
+   "Flor_FF5A50",
+   "Flor_FF6FB5",
+   "Flor_FFC83D",
+   "Floreira_966441",
+   "Folha_34803C",
+   "Janela_AFD7EB",
+   "Luz_FFD696_Neon",
+   "Macaneta_FFC83D_Metal",
+   "Moldura_FAF8F0",
+   "Parede_F5E8C8",
+   "Pivot",
+   "Porta_6E462D",
+   "Telhado_C83C32"
+  ],
+  "part_centers": {
+   "Arbusto_4CA042": [
+    -0.034,
+    0.657,
+    -7.499
+   ],
+   "Base_BEB6AA": [
+    0.0,
+    0.25,
+    0.0
+   ],
+   "ChamineTopo_7A483C": [
+    3.2,
+    12.294,
+    3.0
+   ],
+   "Chamine_B0604A": [
+    3.2,
+    9.997,
+    3.0
+   ],
+   "Degrau_CCC6BC": [
+    0.0,
+    0.16,
+    -7.02
+   ],
+   "Ferro_3C3E48_Metal": [
+    -2.25,
+    4.3,
+    -6.44
+   ],
+   "Flor_FF5A50": [
+    0.75,
+    2.72,
+    -6.85
+   ],
+   "Flor_FF6FB5": [
+    -0.75,
+    2.72,
+    -6.85
+   ],
+   "Flor_FFC83D": [
+    0.0,
+    2.72,
+    -6.85
+   ],
+   "Floreira_966441": [
+    0.0,
+    2.1,
+    -6.8
+   ],
+   "Folha_34803C": [
+    0.0,
+    2.52,
+    -6.8
+   ],
+   "Janela_AFD7EB": [
+    0.0,
+    6.33,
+    -2.655
+   ],
+   "Luz_FFD696_Neon": [
+    -2.25,
+    4.25,
+    -6.72
+   ],
+   "Macaneta_FFC83D_Metal": [
+    1.05,
+    2.35,
+    -6.55
+   ],
+   "Moldura_FAF8F0": [
+    0.0,
+    4.913,
+    -0.165
+   ],
+   "Parede_F5E8C8": [
+    0.0,
+    5.816,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Porta_6E462D": [
+    0.0,
+    2.5,
+    -6.36
+   ],
+   "Telhado_C83C32": [
+    0.0,
+    8.861,
+    0.0
+   ]
+  },
+  "min": [
+   -7.1,
+   -0.06,
+   -8.359
+  ],
+  "max": [
+   7.1,
+   12.504,
+   7.658
+  ],
+  "center": [
+   0.0,
+   6.222,
+   -0.351
+  ],
+  "size": [
+   14.2,
+   12.564,
+   16.017
+  ],
+  "longest": 16.017,
+  "pivot": true,
+  "script": "Casas.py"
+ },
+ {
+  "name": "CasinhaBairro2",
+  "triangles": 2436,
+  "limit": 4000,
+  "parts": [
+   "Arbusto_4CA042",
+   "Base_BEB6AA",
+   "ChamineTopo_7A483C",
+   "Chamine_B0604A",
+   "Degrau_CCC6BC",
+   "Deque_C49260",
+   "Ferro_3C3E48_Metal",
+   "Janela_AFD7EB",
+   "Luz_FFD696_Neon",
+   "Macaneta_FFC83D_Metal",
+   "Moldura_FAF8F0",
+   "Parede_C0E4CD",
+   "Pivot",
+   "Porta_6E462D",
+   "Telhado_3C568C"
+  ],
+  "part_centers": {
+   "Arbusto_4CA042": [
+    0.019,
+    0.623,
+    -7.408
+   ],
+   "Base_BEB6AA": [
+    0.0,
+    0.25,
+    0.0
+   ],
+   "ChamineTopo_7A483C": [
+    -3.6,
+    12.368,
+    3.0
+   ],
+   "Chamine_B0604A": [
+    -3.6,
+    10.034,
+    3.0
+   ],
+   "Degrau_CCC6BC": [
+    0.0,
+    0.08,
+    -10.75
+   ],
+   "Deque_C49260": [
+    0.0,
+    0.18,
+    -8.35
+   ],
+   "Ferro_3C3E48_Metal": [
+    2.2,
+    4.4,
+    -6.49
+   ],
+   "Janela_AFD7EB": [
+    0.0,
+    4.2,
+    -2.68
+   ],
+   "Luz_FFD696_Neon": [
+    2.2,
+    4.35,
+    -6.77
+   ],
+   "Macaneta_FFC83D_Metal": [
+    1.05,
+    2.663,
+    -6.6
+   ],
+   "Moldura_FAF8F0": [
+    0.0,
+    3.775,
+    -1.69
+   ],
+   "Parede_C0E4CD": [
+    0.0,
+    5.865,
+    -1.6
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Porta_6E462D": [
+    0.0,
+    2.967,
+    -6.425
+   ],
+   "Telhado_3C568C": [
+    0.0,
+    9.342,
+    -1.244
+   ]
+  },
+  "min": [
+   -7.8,
+   -0.06,
+   -11.25
+  ],
+  "max": [
+   7.8,
+   12.578,
+   7.712
+  ],
+  "center": [
+   0.0,
+   6.259,
+   -1.769
+  ],
+  "size": [
+   15.6,
+   12.638,
+   18.962
+  ],
+  "longest": 18.962,
+  "pivot": true,
+  "script": "Casas.py"
+ },
+ {
+  "name": "CasinhaBairro3",
+  "triangles": 1892,
+  "limit": 4000,
+  "parts": [
+   "Arbusto_4CA042",
+   "Base_BEB6AA",
+   "ChamineTopo_7A483C",
+   "Chamine_B0604A",
+   "Degrau_CCC6BC",
+   "Ferro_3C3E48_Metal",
+   "Flor_AA78FF",
+   "Flor_FF5A50",
+   "Flor_FF6FB5",
+   "Flor_FFC83D",
+   "Floreira_966441",
+   "Folha_34803C",
+   "Janela_AFD7EB",
+   "Luz_FFD696_Neon",
+   "Macaneta_FFC83D_Metal",
+   "Moldura_FAF8F0",
+   "Parede_FAE2A5",
+   "Pivot",
+   "Porta_6E462D",
+   "Telhado_D25F37"
+  ],
+  "part_centers": {
+   "Arbusto_4CA042": [
+    3.529,
+    0.68,
+    -7.097
+   ],
+   "Base_BEB6AA": [
+    0.0,
+    0.25,
+    0.0
+   ],
+   "ChamineTopo_7A483C": [
+    4.2,
+    11.824,
+    2.2
+   ],
+   "Chamine_B0604A": [
+    4.2,
+    9.662,
+    2.2
+   ],
+   "Degrau_CCC6BC": [
+    3.7,
+    0.16,
+    -6.72
+   ],
+   "Ferro_3C3E48_Metal": [
+    1.45,
+    4.3,
+    -6.14
+   ],
+   "Flor_AA78FF": [
+    -1.55,
+    2.37,
+    -6.55
+   ],
+   "Flor_FF5A50": [
+    -2.717,
+    2.37,
+    -6.55
+   ],
+   "Flor_FF6FB5": [
+    -5.05,
+    2.37,
+    -6.55
+   ],
+   "Flor_FFC83D": [
+    -3.883,
+    2.37,
+    -6.55
+   ],
+   "Floreira_966441": [
+    -3.3,
+    1.75,
+    -6.5
+   ],
+   "Folha_34803C": [
+    -3.3,
+    2.17,
+    -6.5
+   ],
+   "Janela_AFD7EB": [
+    0.0,
+    6.137,
+    -2.465
+   ],
+   "Luz_FFD696_Neon": [
+    1.45,
+    4.25,
+    -6.42
+   ],
+   "Macaneta_FFC83D_Metal": [
+    4.75,
+    2.35,
+    -6.25
+   ],
+   "Moldura_FAF8F0": [
+    0.0,
+    4.921,
+    -0.165
+   ],
+   "Parede_FAE2A5": [
+    0.0,
+    5.872,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Porta_6E462D": [
+    3.7,
+    2.5,
+    -6.06
+   ],
+   "Telhado_D25F37": [
+    0.0,
+    8.909,
+    -0.124
+   ]
+  },
+  "min": [
+   -8.829,
+   -0.06,
+   -8.041
+  ],
+  "max": [
+   8.829,
+   12.519,
+   6.9
+  ],
+  "center": [
+   0.0,
+   6.229,
+   -0.571
+  ],
+  "size": [
+   17.658,
+   12.579,
+   14.941
+  ],
+  "longest": 17.658,
+  "pivot": true,
+  "script": "Casas.py"
+ },
+ {
+  "name": "Mansao",
+  "triangles": 3692,
+  "limit": 4000,
+  "parts": [
+   "Base_CDC8BE",
+   "Chamine_EBE6DE",
+   "Dourado_FFC83D_Metal",
+   "Janela_AFD7EB",
+   "Marmore_F5F3EE",
+   "Moldura_FAF8F0",
+   "Parede_FFFFFF",
+   "Piso_EBE8E1",
+   "Pivot",
+   "Porta_5A3C28",
+   "Telhado_404A64"
+  ],
+  "part_centers": {
+   "Base_CDC8BE": [
+    0.0,
+    0.5,
+    0.0
+   ],
+   "Chamine_EBE6DE": [
+    0.0,
+    17.8,
+    2.6
+   ],
+   "Dourado_FFC83D_Metal": [
+    0.0,
+    10.363,
+    -3.6
+   ],
+   "Janela_AFD7EB": [
+    0.0,
+    9.789,
+    -7.53
+   ],
+   "Marmore_F5F3EE": [
+    0.0,
+    11.125,
+    -3.3
+   ],
+   "Moldura_FAF8F0": [
+    0.0,
+    8.639,
+    -7.7
+   ],
+   "Parede_FFFFFF": [
+    0.0,
+    9.164,
+    -3.6
+   ],
+   "Piso_EBE8E1": [
+    0.0,
+    0.35,
+    -14.675
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Porta_5A3C28": [
+    0.0,
+    3.7,
+    -10.06
+   ],
+   "Telhado_404A64": [
+    0.0,
+    16.882,
+    0.0
+   ]
+  },
+  "min": [
+   -24.25,
+   -0.05,
+   -19.35
+  ],
+  "max": [
+   24.25,
+   21.55,
+   10.6
+  ],
+  "center": [
+   0.0,
+   10.75,
+   -4.375
+  ],
+  "size": [
+   48.5,
+   21.6,
+   29.95
+  ],
+  "longest": 48.5,
+  "pivot": true,
+  "script": "Casas.py"
+ },
+ {
+  "name": "PredioFinanceiro1",
+  "triangles": 744,
+  "limit": 6000,
+  "parts": [
+   "Entrada_465A78",
+   "Janela_AAD7F5",
+   "Luz_FF3C50_Neon",
+   "Parede_8698BA",
+   "Pivot",
+   "Telhado_606E8C_Metal"
+  ],
+  "part_centers": {
+   "Entrada_465A78": [
+    0.0,
+    2.6,
+    -13.05
+   ],
+   "Janela_AAD7F5": [
+    0.0,
+    56.5,
+    0.0
+   ],
+   "Luz_FF3C50_Neon": [
+    0.0,
+    118.2,
+    0.0
+   ],
+   "Parede_8698BA": [
+    0.0,
+    52.5,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Telhado_606E8C_Metal": [
+    0.0,
+    112.5,
+    0.0
+   ]
+  },
+  "min": [
+   -13.1,
+   -0.05,
+   -13.2
+  ],
+  "max": [
+   13.1,
+   120.65,
+   13.1
+  ],
+  "center": [
+   0.0,
+   60.3,
+   -0.05
+  ],
+  "size": [
+   26.2,
+   120.7,
+   26.3
+  ],
+  "longest": 120.7,
+  "pivot": true,
+  "script": "Casas.py"
+ },
+ {
+  "name": "PredioFinanceiro2",
+  "triangles": 888,
+  "limit": 6000,
+  "parts": [
+   "Entrada_465A78",
+   "Janela_AAD7F5",
+   "Luz_FF3C50_Neon",
+   "Parede_8698BA",
+   "Pivot",
+   "Telhado_606E8C_Metal"
+  ],
+  "part_centers": {
+   "Entrada_465A78": [
+    0.0,
+    2.6,
+    -12.05
+   ],
+   "Janela_AAD7F5": [
+    0.0,
+    81.5,
+    0.0
+   ],
+   "Luz_FF3C50_Neon": [
+    0.0,
+    178.3,
+    0.0
+   ],
+   "Parede_8698BA": [
+    0.0,
+    77.5,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Telhado_606E8C_Metal": [
+    0.0,
+    166.5,
+    0.0
+   ]
+  },
+  "min": [
+   -12.1,
+   -0.05,
+   -12.2
+  ],
+  "max": [
+   12.1,
+   178.9,
+   12.1
+  ],
+  "center": [
+   0.0,
+   89.425,
+   -0.05
+  ],
+  "size": [
+   24.2,
+   178.95,
+   24.3
+  ],
+  "longest": 178.95,
+  "pivot": true,
+  "script": "Casas.py"
+ },
+ {
+  "name": "PredioNeon1",
+  "triangles": 1228,
+  "limit": 6000,
+  "parts": [
+   "Entrada_464E70",
+   "Faixa_A35BFF_Neon",
+   "Janela_362E64_Neon",
+   "Laje_2E2E40",
+   "Luz_FF3C50_Neon",
+   "Parede_222232",
+   "Pivot",
+   "Quina_2EE6D6_Neon",
+   "Telhado_323242_Metal"
+  ],
+  "part_centers": {
+   "Entrada_464E70": [
+    0.0,
+    1.6,
+    -9.52
+   ],
+   "Faixa_A35BFF_Neon": [
+    0.0,
+    20.71,
+    -0.975
+   ],
+   "Janela_362E64_Neon": [
+    0.0,
+    17.5,
+    0.0
+   ],
+   "Laje_2E2E40": [
+    0.0,
+    19.31,
+    -1.05
+   ],
+   "Luz_FF3C50_Neon": [
+    -5.5,
+    41.3,
+    3.167
+   ],
+   "Parede_222232": [
+    0.0,
+    17.0,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Quina_2EE6D6_Neon": [
+    -11.45,
+    17.5,
+    -7.2
+   ],
+   "Telhado_323242_Metal": [
+    0.0,
+    37.525,
+    0.0
+   ]
+  },
+  "min": [
+   -11.675,
+   -0.05,
+   -12.03
+  ],
+  "max": [
+   11.58,
+   41.75,
+   10.08
+  ],
+  "center": [
+   -0.048,
+   20.85,
+   -0.975
+  ],
+  "size": [
+   23.255,
+   41.8,
+   22.11
+  ],
+  "longest": 41.8,
+  "pivot": true,
+  "script": "Casas.py"
+ },
+ {
+  "name": "PredioNeon2",
+  "triangles": 1448,
+  "limit": 6000,
+  "parts": [
+   "Entrada_464E70",
+   "Faixa_A35BFF_Neon",
+   "Janela_362E64_Neon",
+   "Laje_2E2E40",
+   "Luz_FF3C50_Neon",
+   "Parede_222232",
+   "Pivot",
+   "Quina_2EE6D6_Neon",
+   "Telhado_323242_Metal"
+  ],
+  "part_centers": {
+   "Entrada_464E70": [
+    0.0,
+    1.6,
+    -9.52
+   ],
+   "Faixa_A35BFF_Neon": [
+    0.0,
+    31.71,
+    -0.975
+   ],
+   "Janela_362E64_Neon": [
+    0.0,
+    28.5,
+    0.0
+   ],
+   "Laje_2E2E40": [
+    0.0,
+    30.31,
+    -1.05
+   ],
+   "Luz_FF3C50_Neon": [
+    -5.5,
+    65.3,
+    3.167
+   ],
+   "Parede_222232": [
+    0.0,
+    28.0,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Quina_2EE6D6_Neon": [
+    -11.45,
+    28.5,
+    -7.2
+   ],
+   "Telhado_323242_Metal": [
+    0.0,
+    60.525,
+    0.0
+   ]
+  },
+  "min": [
+   -11.675,
+   -0.05,
+   -12.03
+  ],
+  "max": [
+   11.58,
+   65.75,
+   10.08
+  ],
+  "center": [
+   -0.048,
+   32.85,
+   -0.975
+  ],
+  "size": [
+   23.255,
+   65.8,
+   22.11
+  ],
+  "longest": 65.8,
+  "pivot": true,
+  "script": "Casas.py"
+ },
+ {
+  "name": "TorreHorizonte",
+  "triangles": 476,
+  "limit": 6000,
+  "parts": [
+   "Faixa_A35BFF_Neon",
+   "Janela_362E64_Neon",
+   "Laje_2E2E40",
+   "Luz_FF3C50_Neon",
+   "Parede_242234",
+   "Pivot",
+   "Telhado_323242_Metal"
+  ],
+  "part_centers": {
+   "Faixa_A35BFF_Neon": [
+    0.0,
+    53.275,
+    0.0
+   ],
+   "Janela_362E64_Neon": [
+    0.0,
+    36.5,
+    0.0
+   ],
+   "Laje_2E2E40": [
+    0.0,
+    36.5,
+    0.0
+   ],
+   "Luz_FF3C50_Neon": [
+    3.6,
+    85.2,
+    0.0
+   ],
+   "Parede_242234": [
+    0.0,
+    36.0,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Telhado_323242_Metal": [
+    0.0,
+    78.5,
+    0.0
+   ]
+  },
+  "min": [
+   -12.799,
+   -0.05,
+   -12.799
+  ],
+  "max": [
+   12.799,
+   85.65,
+   12.799
+  ],
+  "center": [
+   0.0,
+   42.8,
+   0.0
+  ],
+  "size": [
+   25.599,
+   85.7,
+   25.599
+  ],
+  "longest": 85.7,
+  "pivot": true,
+  "script": "Casas.py"
  }
 ]

@@ -37,3 +37,15 @@ def hitbox(parent, cx, cy, cz, sx, sy, sz, ry=0.0, round_=False):
         p = common.box("Hitbox", cx, cy, cz, sx, sy, sz, (255, 255, 255), ry=ry, transparency=1, CanTouch=False)
     parent.add(p)
     return p
+
+
+def hitboxes(parent, boxes, x, y0, z, ry=0.0, scale=1.0):
+    """Uma Hitbox por caixa do modelo (cx, cy, cz, sx, sy, sz, redondo), dada no frame da âncora em (x, y0, z) girada ry
+    e na escala `scale` (as caixas que colidem de um modelo do Blender, como buildings.solid_boxes)."""
+    r = math.radians(ry)
+    out = []
+    for cx, cy, cz, sx, sy, sz, rnd in boxes:
+        u, w = cx * scale, cz * scale
+        wx, wz = x + u * math.cos(r) + w * math.sin(r), z - u * math.sin(r) + w * math.cos(r)
+        out.append(hitbox(parent, wx, y0 + cy * scale, wz, sx * scale, sy * scale, sz * scale, ry=ry, round_=rnd))
+    return out

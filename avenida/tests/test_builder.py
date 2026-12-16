@@ -1045,14 +1045,20 @@ def test_street_models_fit_hitbox(tmp_path):
 
 
 def test_swap_triangle_budget(tmp_path):
-    """Soma dos triângulos × âncoras de todo o mapa (a conta do celular)."""
+    """Soma dos triângulos × âncoras (a conta do celular), em duas partes (R-A12): dentro dos muros, onde os jogadores
+    andam, até 350.000; o horizonte fora dos muros (montanhas, vulcão, torres e árvores distantes), que o Roblox simplifica
+    de longe (RenderFidelity automática das MeshParts), até 200.000 à parte."""
     _workspace(tmp_path)
     stats = _models_json()
-    total = 0
-    for name, _, _, _ in common.ANCHORS:
+    inside = outside = 0
+    for name, (x, _, z), _, _ in common.ANCHORS:
         assert name in stats, name
-        total += stats[name]["triangles"]
-    assert total <= 350000, total
+        if _inside_walls(x, z):
+            inside += stats[name]["triangles"]
+        else:
+            outside += stats[name]["triangles"]
+    assert inside <= 350000, inside
+    assert outside <= 200000, outside
 
 
 def test_shop_sign_text_kept(tmp_path):
@@ -1136,13 +1142,14 @@ def test_mountains_are_anchors(tmp_path):
         for child in item.findall("Item"):
             visit(child, anchored)
 
-    visit(_kids(_kids(ws)["Map"])["Skyline"], False)  # (as mesas de pedra da zona 3, dentro dos muros, são do world.py)
+    sky = _kids(_kids(ws)["Map"])["Skyline"]
+    visit(sky, False)  # (as mesas de pedra da zona 3, dentro dos muros, são do world.py: test_desert_mesas_are_anchors)
     assert loose == [], loose[:10]
     for m in _anchored(ws):
         inner = [i for i in _walk(m) if i is not m and i.get("class") == "Model" and "Model3D" in _attrs(i)]
         assert inner == [], (_attrs(m)["Model3D"], [_attrs(i)["Model3D"] for i in inner])
 
-    holders = [m for m in _anchored(ws) if _attrs(m)["Model3D"] in MOUNTAIN_NAMES]
+    holders = [m for m in _anchored(sky) if _attrs(m)["Model3D"] in MOUNTAIN_NAMES]
     used = {}
     for m in holders:
         attrs = _attrs(m)
@@ -1200,3 +1207,266 @@ def test_mountains_are_anchors(tmp_path):
     assert used.get("Morro", 0) >= 15, used
     assert sum(v for n, v in used.items() if n.startswith("MontanhaNeve")) >= 20, used
     assert sum(v for n, v in used.items() if n.startswith("MontanhaPedra")) >= 10, used
+
+
+# ---------------------------------------------------------------- casas e prédios dos biomas (fase 3, Task 11)
+
+import buildings  # noqa: E402
+
+FLOOR = common.TERRAIN["Top"] - 0.1  # decor.FLOOR: o pé das coisas no chão de terreno
+# peça do corpo em blocos -> (nome do Model da âncora, modelos possíveis)
+BUILDING_PARTS = {"HouseBody": ("House", buildings.HOUSES), "Mansion": ("Mansion", ("Mansao",)),
+                  "Tower": ("NeonTower", buildings.TOWERS["neon"])}
+
+
+def _anchor_of(root):
+    """[(peça, o Model da âncora mais perto acima dela ou None)] para todas as peças de root."""
+    out = []
+
+    def visit(item, holder):
+        if item.get("class") == "Model" and "Model3D" in _attrs(item):
+            holder = item
+        if item.get("class") in PART_CLASSES:
+            out.append((item, holder))
+        for c in item.findall("Item"):
+            visit(c, holder)
+
+    visit(root, None)
+    return out
+
+
+def _in_part_box(q, part, slack=1e-3):
+    p, axes, half = _box(part)
+    return all(abs(sum((q[i] - p[i]) * axes[k][i] for i in range(3))) <= half[k] + slack for k in range(3))
+
+
+def _rgb(item):
+    c = _color(item)
+    return ((c >> 16) & 255, (c >> 8) & 255, c & 255)
+
+
+def _near(a, b, k=0.07):
+    return all(abs(x - y) <= k * max(b) + 1 for x, y in zip(a, b))
+
+
+def _front(ghost):
+    """O rumo (x, z) da frente do modelo (o -Z local da Anchor) no mundo."""
+    _, axes, _ = _box(ghost)
+    return -axes[2][0], -axes[2][2]
+
+
+def _check_solids(holder, model, scale):
+    """Cada caixa de buildings.solid_boxes(model) tem a sua Hitbox: escalada e posta no frame da Anchor."""
+    ghost = _kids(holder)["Anchor"]
+    g, axes, _ = _box(ghost)
+    hits = [p for p in _parts(holder) if _name(p) == "Hitbox"]
+    want = buildings.solid_boxes(model)
+    assert len(hits) == len(want), (model, len(hits), len(want))
+    for cx, cy, cz, sx, sy, sz, rnd in want:
+        c = [g[i] + axes[0][i] * cx * scale + axes[1][i] * cy * scale + axes[2][i] * cz * scale for i in range(3)]
+        size = (sy * scale, sx * scale, sx * scale) if rnd else (sx * scale, sy * scale, sz * scale)
+        found = [h for h in hits if all(abs(a - b) < 1e-3 for a, b in zip(_pos(h), c))
+                 and all(abs(a - b) < 1e-3 for a, b in zip(_size(h), size))]
+        assert found, (model, (cx, cy, cz), [round(v, 2) for v in c], size)
+
+
+def test_houses_are_anchors_with_hitbox(tmp_path):
+    """Toda casa (HouseBody), mansão (Mansion) e prédio de neon (Tower) fica dentro de uma âncora: modelo pela forma, escala
+    pela altura (o corpo do modelo na escala da âncora é o corpo em blocos), frente para a pista, cores da versão em blocos;
+    só a Hitbox colide, e a Hitbox cobre o corpo (uma por caixa de buildings.solid_boxes)."""
+    ws = _workspace(tmp_path)
+    mp = _kids(ws)["Map"]
+    loose, seen = [], {}
+    for p, holder in _anchor_of(mp):
+        part = _name(p)
+        if part not in BUILDING_PARTS:
+            continue
+        label, models = BUILDING_PARTS[part]
+        if holder is None or _name(holder) != label:
+            loose.append((part, _pos(p)))
+            continue
+        attrs = _attrs(holder)
+        model, scale = attrs["Model3D"], attrs.get("Model3DScale", 1)
+        assert model in models, (part, model)
+        seen[model] = seen.get(model, 0) + 1
+        for k in _parts(holder):
+            if _name(k) == "Hitbox":
+                assert _flag(k, "CanCollide") and not _flag(k, "CanTouch") and _flag(k, "CanQuery"), model
+            else:
+                assert not _flag(k, "CanCollide"), (model, _name(k))
+        hits = [k for k in _parts(holder) if _name(k) == "Hitbox"]
+        assert any(all(_in_part_box(q, h) for q in _corners(p)) for h in hits), (model, _pos(p))  # a Hitbox cobre o corpo
+        W, H, D = buildings.MODELS[model]["body"]
+        assert all(abs(a - b) < 1e-3 for a, b in zip(_size(p), (W * scale, H * scale, D * scale))), (model, _size(p), scale)
+        ghost = _kids(holder)["Anchor"]
+        gx, gy, gz = _pos(ghost)
+        bx, by, bz = _pos(p)
+        assert abs(gx - bx) < 1e-6 and abs(gz - bz) < 1e-6 and abs(gy - FLOOR) < 1e-6, (model, (gx, gy, gz), (bx, bz))
+        assert abs(by - _size(p)[1] / 2 - FLOOR) < 1e-6, (model, by)
+        fx, fz = _front(ghost)
+        assert abs(fx) < 1e-6 and fz * (-1 if gz > 0 else 1) > 0.999, (model, gz, (fx, fz))  # a frente olha a pista
+        _check_solids(holder, model, scale)
+        assert "Color_Parede" in attrs and "Color_Telhado" in attrs, (model, attrs)
+        assert _near(attrs["Color_Parede"], _rgb(p)), (model, attrs["Color_Parede"], _rgb(p))
+        if part == "HouseBody":
+            assert "Color_Porta" in attrs, attrs
+            roof = next(k for k in _parts(holder) if _name(k) == "Roof")
+            assert _near(attrs["Color_Telhado"], _rgb(roof)), (attrs["Color_Telhado"], _rgb(roof))
+        if part == "Tower":
+            assert "Color_Faixa" in attrs and "Color_Janela" in attrs, attrs
+        labels = {q.split("_")[0] for q in _models_json()[model]["parts"]}
+        assert {k[6:] for k in attrs if k.startswith("Color_")} <= labels, (model, attrs, labels)
+    assert loose == [], loose[:10]
+    assert sum(seen.get(n, 0) for n in buildings.HOUSES) >= 15 and all(seen.get(n) for n in buildings.HOUSES), seen
+    assert seen.get("Mansao", 0) >= 3, seen
+    assert sum(seen.get(n, 0) for n in buildings.TOWERS["neon"]) >= 12 and all(seen.get(n) for n in buildings.TOWERS["neon"]), seen
+
+
+def test_neon_blade_signs_stay_blocks(tmp_path):
+    """A placa de bandeira dos prédios de neon (o texto do jogo) fica em blocos, fora da âncora (o Swaps não esconde), e
+    encosta nas lajes do modelo: a ponta de dentro fica na frente das lajes (PLATE_OUT da caixa do corpo, na escala)."""
+    ws = _workspace(tmp_path)
+    mp = _kids(ws)["Map"]
+    towers = [h for h in _anchored(mp, {"NeonTower"})]
+    blades = [(p, holder) for p, holder in _anchor_of(mp) if _name(p) == "BladeSign"]
+    assert len(blades) >= 4, len(blades)
+    for p, holder in blades:
+        assert holder is None, _pos(p)
+        assert p.find("Item[@class='SurfaceGui']") is not None
+        x, _, z = _pos(p)
+        t = min(towers, key=lambda h: math.hypot(_pos(_kids(h)["Anchor"])[0] - x, _pos(_kids(h)["Anchor"])[2] - z))
+        body = next(k for k in _parts(t) if _name(k) == "Tower")
+        scale = _attrs(t).get("Model3DScale", 1)
+        bx, _, bz = _pos(body)
+        w, _, d = _size(body)
+        side = 1 if bz > 0 else -1
+        plates = bz - side * (d / 2 + buildings.PLATE_OUT * scale)  # a frente das lajes, do lado da pista
+        zs = [q[2] for q in _corners(p)]
+        inner = max(zs) if side > 0 else min(zs)
+        assert abs(inner - plates) < 0.06, (round(inner, 3), round(plates, 3))
+        assert abs(x - bx) <= w / 2, (x, bx, w)
+
+
+SKY_TOWERS = {"TorreHorizonte", "PredioFinanceiro1", "PredioFinanceiro2"}
+
+
+def _model_box_world(ghost, name, scale):
+    """xs, zs dos cantos da caixa do models.json do modelo, escalada e girada pela Anchor."""
+    row = _models_json()[name]
+    g, axes, _ = _box(ghost)
+    xs, zs = [], []
+    for u in (row["min"][0], row["max"][0]):
+        for v in (row["min"][2], row["max"][2]):
+            xs.append(g[0] + scale * (u * axes[0][0] + v * axes[2][0]))
+            zs.append(g[2] + scale * (u * axes[0][2] + v * axes[2][2]))
+    return xs, zs
+
+
+def test_far_towers_are_anchors(tmp_path):
+    """Os prédios do horizonte (skyline.tower) viram âncoras sem Hitbox: as torres escuras de neon da zona 4 o TorreHorizonte,
+    as de vidro do Centro Financeiro o PredioFinanceiro<k> (altura/largura mais perto); escala pela altura do bloco, frente
+    para a pista, modelo inteiro fora dos muros."""
+    ws = _workspace(tmp_path)
+    sky = _kids(_kids(ws)["Map"])["Skyline"]
+    loose, used = [], {}
+    for p, holder in _anchor_of(sky):
+        if _name(p) != "FarTower":
+            continue
+        if holder is None or _name(holder) != "SkyTower":
+            loose.append(_pos(p))
+            continue
+        attrs = _attrs(holder)
+        name, scale = attrs["Model3D"], attrs.get("Model3DScale", 1)
+        used[name] = used.get(name, 0) + 1
+        glass = any(_name(k) == "FarTowerBand" and _prop(k, "Material").text == "1568" for k in _parts(holder))
+        w, h, _ = _size(p)
+        assert name == (buildings.tower_model("glass", w, h) if glass else "TorreHorizonte"), (name, glass, w, h)
+        assert abs(scale - h / buildings.MODELS[name]["body"][1]) < 1e-6, (name, scale, h)
+        assert "Hitbox" not in [_name(k) for k in _parts(holder)], name
+        ghost = _kids(holder)["Anchor"]
+        gx, gy, gz = _pos(ghost)
+        px, py, pz = _pos(p)
+        assert abs(gx - px) < 1e-5 and abs(gz - pz) < 1e-5 and abs(gy - (py - h / 2)) < 1e-5, (name, _pos(ghost), _pos(p))
+        fx, fz = _front(ghost)
+        assert fz * (-1 if gz > 0 else 1) > 0.999, (name, gz, fz)
+        assert "Color_Parede" in attrs, attrs
+        xs, zs = _model_box_world(ghost, name, scale)
+        assert _outside_walls(xs, zs), (name, round(gx), round(gz))
+    assert loose == [], loose[:5]
+    assert used.get("TorreHorizonte", 0) >= 10 and used.get("PredioFinanceiro1") and used.get("PredioFinanceiro2"), used
+
+
+def test_desert_mesas_are_anchors(tmp_path):
+    """R-A13: as mesas de arenito do Deserto, dentro dos muros (world.py: a mesa grande, Mesa, e o morrote, Butte), viram
+    âncoras do modelo Mesa (escala largura/100, o giro do bloco de baixo, as faixas nas cores dos blocos) com Hitboxes
+    dentro da caixa do modelo; os blocos não colidem."""
+    ws = _workspace(tmp_path)
+    mp = _kids(ws)["Map"]
+    sky = _kids(mp)["Skyline"]
+    sky_parts = {id(p) for p in _parts(sky)}
+    holders = []
+    for p, holder in _anchor_of(mp):
+        if _name(p) not in ("Mesa", "Butte") or id(p) in sky_parts:
+            continue
+        assert holder is not None and _attrs(holder)["Model3D"] == "Mesa", (_name(p), _pos(p))
+        if holder not in holders:
+            holders.append(holder)
+    assert len(holders) >= 3, len(holders)
+    stats = _models_json()
+    for m in holders:
+        attrs = _attrs(m)
+        scale = attrs["Model3DScale"]
+        blocks = [k for k in _parts(m) if _name(k) in ("Mesa", "Butte")]
+        base = max(blocks, key=lambda k: _size(k)[0])
+        assert abs(scale - _size(base)[0] / 100) < 1e-6, (scale, _size(base))
+        ghost = _kids(m)["Anchor"]
+        assert abs((_yaw(ghost) - _yaw(base) + 180) % 360 - 180) < 1e-3, (_yaw(ghost), _yaw(base))
+        gx, gy, gz = _pos(ghost)
+        assert _inside_walls(gx, gz) and abs(gy - FLOOR) < 1e-6, (gx, gy, gz)
+        assert {"Color_SandLow", "Color_Sand", "Color_SandHigh"} <= set(attrs), attrs
+        hits = [k for k in _parts(m) if _name(k) == "Hitbox"]
+        assert hits
+        row = stats["Mesa"]
+        _, axes, _ = _box(ghost)
+        for k in _parts(m):
+            if _name(k) == "Hitbox":
+                assert _flag(k, "CanCollide") and not _flag(k, "CanTouch"), "Hitbox"
+                for q in _corners(k):  # dentro da caixa do modelo (no frame da âncora)
+                    u = (q[0] - gx) * axes[0][0] + (q[2] - gz) * axes[0][2]
+                    v = (q[0] - gx) * axes[2][0] + (q[2] - gz) * axes[2][2]
+                    assert row["min"][0] * scale <= u <= row["max"][0] * scale and row["min"][2] * scale <= v <= row["max"][2] * scale
+                    assert q[1] <= gy + row["max"][1] * scale + 1e-3
+            else:
+                assert not _flag(k, "CanCollide"), _name(k)
+        assert any(_in_part_box(_pos(base), h) for h in hits)  # a Hitbox pega o miolo da mesa
+
+
+def test_far_trees_are_anchors(tmp_path):
+    """R-A13: as árvores do horizonte (skyline.far_tree e far_pine) viram âncoras ArvoreRedonda e Pinheiro, sem Hitbox, na
+    altura da versão em blocos, fora dos muros."""
+    ws = _workspace(tmp_path)
+    sky = _kids(_kids(ws)["Map"])["Skyline"]
+    stats = _models_json()
+    loose, used = [], {}
+    for p, holder in _anchor_of(sky):
+        if _name(p) not in ("FarTrunk", "FarLeaves", "FarPine"):
+            continue
+        if holder is None:
+            loose.append((_name(p), _pos(p)))
+            continue
+        name = _attrs(holder)["Model3D"]
+        assert name == ("Pinheiro" if _name(p) == "FarPine" else "ArvoreRedonda"), (_name(p), name)
+    for m in _anchored(sky, {"Tree"}):
+        attrs = _attrs(m)
+        name, scale = attrs["Model3D"], attrs.get("Model3DScale", 1)
+        used[name] = used.get(name, 0) + 1
+        assert "Hitbox" not in [_name(k) for k in _parts(m)], name
+        assert not any(_flag(k, "CanCollide") for k in _parts(m)), name
+        ghost = _kids(m)["Anchor"]
+        gy = _pos(ghost)[1]
+        top = max(q[1] for k in _parts(m) if _name(k) != "Anchor" for q in _corners(k))
+        assert abs(stats[name]["max"][1] * scale - (top - gy)) <= 0.12 * (top - gy), (name, scale, top - gy)
+        xs, zs = _model_box_world(ghost, name, scale)
+        assert _outside_walls(xs, zs), (name, _pos(ghost))
+    assert loose == [], loose[:5]
+    assert used.get("ArvoreRedonda", 0) >= 60 and used.get("Pinheiro", 0) >= 10, used

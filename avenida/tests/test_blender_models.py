@@ -583,3 +583,147 @@ def test_models_check_wants_part_centers_in_raw_asset(monkeypatch, capsys):
 def test_models_check_script_measures_part_centers():
     script = _models_check().build_script()
     assert "partCenters" in script
+
+
+# Task 11: casas e prédios dos biomas (art/blender/Casas.py), no frame da âncora da versão em blocos: chão em y = 0, corpo
+# centrado em x = z = 0, frente para -Z. As medidas na escala 1 ficam em builder/buildings.py (MODELS[nome]["body"] = W, H,
+# D, a caixa das paredes que a Hitbox cobre); a âncora escala pela altura. Limite de triângulos: 4.000 por casa, 6.000 por
+# prédio. Os rótulos que a âncora repinta (Color_<Rótulo>): Parede e Telhado em todos, Faixa (o neon) nos prédios de neon e
+# nas torres escuras do horizonte; Janela é o vidro (a Task 17, dia e noite, acende as janelas por esse rótulo).
+BUILDING_MODELS = {
+    "CasinhaBairro1": (4000, ("Parede", "Telhado", "Porta", "Janela")),
+    "CasinhaBairro2": (4000, ("Parede", "Telhado", "Porta", "Janela")),
+    "CasinhaBairro3": (4000, ("Parede", "Telhado", "Porta", "Janela")),
+    "Mansao": (4000, ("Parede", "Telhado", "Janela")),
+    "PredioNeon1": (6000, ("Parede", "Telhado", "Faixa", "Janela")),
+    "PredioNeon2": (6000, ("Parede", "Telhado", "Faixa", "Janela")),
+    "PredioFinanceiro1": (6000, ("Parede", "Telhado", "Janela")),
+    "PredioFinanceiro2": (6000, ("Parede", "Telhado", "Janela")),
+    "TorreHorizonte": (6000, ("Parede", "Telhado", "Faixa", "Janela")),
+}
+
+
+def _buildings():
+    sys.path.insert(0, os.path.join(AVENIDA, "builder"))
+    import buildings
+    return buildings
+
+
+def test_building_models_stats():
+    buildings = _buildings()
+    stats = rows()
+    assert set(BUILDING_MODELS) == set(buildings.MODELS)
+    for name, (limit, labels) in BUILDING_MODELS.items():
+        row = stats.get(name)
+        assert row is not None, f"{name} não está no models.json (rode o build_all.py Casas)"
+        assert row.get("script") == "Casas.py", f"{name}: script {row.get('script')}"
+        assert row.get("pivot") is True and "Pivot" in row["parts"], f"{name}: sem a peça Pivot"
+        assert row["limit"] == limit, f"{name}: limite {row['limit']} (esperado {limit})"
+        assert row["triangles"] <= limit, f"{name}: {row['triangles']} triângulos (limite {limit})"
+        assert -0.1 <= row["min"][1] <= 0.05 + 1e-9, f"{name}: fundo em y = {row['min'][1]} (tem de ser o chão)"
+        W, H, D = buildings.MODELS[name]["body"]
+        # a caixa do modelo contém o corpo; beirais, alpendre e pórtico passam um pouco, o centro fica no meio em x
+        assert row["min"][0] <= -W / 2 + 0.05 and row["max"][0] >= W / 2 - 0.05, f"{name}: largura {row['size'][0]} (corpo {W})"
+        assert row["min"][2] <= -D / 2 + 0.05 and row["max"][2] >= D / 2 - 0.05, f"{name}: fundo {row['size'][2]} (corpo {D})"
+        assert row["max"][1] >= H, f"{name}: altura {row['max'][1]} (corpo {H})"
+        assert abs(row["center"][0]) <= 0.05 * row["size"][0], f"{name}: centro {row['center']} fora do meio"
+        wide = 2 * max(abs(b[0]) + b[3] / 2 for b in buildings.solid_boxes(name))  # as alas da mansão
+        assert row["size"][0] <= max(W, wide) * 1.25, f"{name}: largura {row['size'][0]} (corpo {W})"
+        painted = [p for p in row["parts"] if p != "Pivot"]
+        assert all(len(p.split("_")) in (2, 3) for p in painted), f"{name}: peças {painted}"
+        have = [p.split("_")[0] for p in painted]
+        assert set(labels) <= set(have), f"{name}: faltam os rótulos {set(labels) - set(have)} (peças {painted})"
+        for label in ("Parede", "Telhado", "Faixa", "Porta"):  # um rótulo repintado é uma peça só (uma cor)
+            assert have.count(label) <= 1, f"{name}: {label} em mais de uma peça {painted}"
+
+
+def test_building_walls_inside_their_hitboxes():
+    """As paredes (Parede) de cada modelo, na altura de quem anda (até 6 studs), ficam dentro das caixas que colidem
+    (buildings.solid_boxes, a Hitbox) com até 0,5 stud de folga em x e z, e chegam até as faces do corpo (a Hitbox não fica
+    maior que a casa que se vê). Mais alto (o oitão do alpendre) pode passar."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import Casas
+
+    buildings = _buildings()
+    built = {m.name: m for m in Casas.build()}
+    assert set(built) == set(BUILDING_MODELS)
+    for name, m in built.items():
+        boxes = buildings.solid_boxes(name)
+        cos = [v.co for g in m.groups.values() if g["label"] == "Parede" for v in g["bm"].verts]
+        assert cos, name
+        out = []
+        for c in cos:
+            if c.y <= 6.0 and not any(abs(c.x - b[0]) <= b[3] / 2 + 0.5 and abs(c.z - b[2]) <= (b[3] if b[6] else b[5]) / 2 + 0.5 for b in boxes):
+                out.append((round(c.x, 2), round(c.y, 2), round(c.z, 2)))
+        assert out == [], (name, len(out), out[:5])
+        W, H, D = buildings.MODELS[name]["body"]
+        body = [c for c in cos if abs(c.x) <= W / 2 + 0.5 and abs(c.z) <= D / 2 + 0.5 and c.y <= H]
+        xs, zs = [c.x for c in body], [c.z for c in body]
+        assert min(xs) <= -W / 2 + 0.5 and max(xs) >= W / 2 - 0.5, (name, min(xs), max(xs), W)
+        assert min(zs) <= -D / 2 + 0.5 and max(zs) >= D / 2 - 0.5, (name, min(zs), max(zs), D)
+
+
+def _inside_poly(x, z, poly):
+    c = False
+    for i in range(len(poly)):
+        (x1, z1), (x2, z2) = poly[i - 1], poly[i]
+        if (z1 > z) != (z2 > z) and x < x1 + (z - z1) * (x2 - x1) / (z2 - z1):
+            c = not c
+    return c
+
+
+def test_mesa_hitboxes_inside_the_rock(monkeypatch):
+    """R-A13: as Hitboxes da Mesa dentro dos muros (buildings.MESA_SOLIDS, escala 1) ficam dentro do paredão do desenho: em
+    cada anel do contorno (Montanhas.MESA_PROFILE e SPIRE_PROFILE, depois do acerto para 100 de largura) na altura da caixa,
+    a borda da caixa fica dentro do anel. E pegam o grosso da mesa: a área das caixas de baixo é pelo menos metade da do anel
+    do pé do paredão."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import Montanhas
+
+    buildings = _buildings()
+    rec = {}
+    orig = Montanhas.normalize_width
+
+    def spy(m):
+        xs = [v.co.x for g in m.groups.values() for v in g["bm"].verts]
+        zs = [v.co.z for g in m.groups.values() for v in g["bm"].verts]
+        rec.update(k=Montanhas.WIDTH / (max(xs) - min(xs)), cx=(max(xs) + min(xs)) / 2, cz=(max(zs) + min(zs)) / 2)
+        orig(m)
+
+    monkeypatch.setattr(Montanhas, "normalize_width", spy)
+    Montanhas.mesa()
+    k, cx0, cz0 = rec["k"], rec["cx"], rec["cz"]
+    height = Montanhas.WIDTH / 2.0
+
+    def rings(outline, bx, bz, h, profile, drift=(0.0, 0.0)):
+        out = []
+        for _, rs in profile:
+            for r in rs:
+                y, f, grooved = r[0], r[1], r[2]
+                dx, dz = drift if y > 0.56 else (0.0, 0.0)
+                poly = [((bx + dx + rr * f * (g if grooved else 1.0) * math.cos(t) - cx0) * k,
+                         (bz + dz - rr * f * (g if grooved else 1.0) * math.sin(t) - cz0) * k) for t, rr, g in outline]
+                out.append((y * h, poly))
+        return out
+
+    # os mesmos números do Montanhas.mesa()
+    main = rings(Montanhas.mesa_outline(20, 42, 37, 61), -9.0, 0.0, height, Montanhas.MESA_PROFILE, drift=(2.5, -1.5))
+    spire = rings(Montanhas.mesa_outline(10, 10, 9, 64, bumps=0.5, power=2.4), 39.0, 7.0, height * 0.7, Montanhas.SPIRE_PROFILE)
+    for cx, cy, cz, sx, sy, sz, _ in buildings.MESA_SOLIDS:
+        y0, y1 = cy - sy / 2, cy + sy / 2
+        rs = spire if cx > 30 else main
+        near = [p for y, p in rs if y0 - 1e-6 <= y <= y1 + 1e-6 and y >= 0.1 * height]  # o cascalho do pé fica de fora
+        assert near, (cx, cy, cz)
+        for poly in near:
+            for a in range(-4, 5):
+                for b in (-1, 1):
+                    for px, pz in ((cx + sx / 2 * a / 4, cz + sz / 2 * b), (cx + sx / 2 * b, cz + sz / 2 * a / 4)):
+                        assert _inside_poly(px, pz, poly), ((cx, cy, cz, sx, sy, sz), (round(px, 2), round(pz, 2)))
+    foot = next(p for y, p in main if y >= 0.24 * height)
+    area = abs(sum(x1 * z2 - x2 * z1 for (x1, z1), (x2, z2) in zip(foot, foot[1:] + foot[:1]))) / 2
+    low = [b for b in buildings.MESA_SOLIDS if b[1] - b[4] / 2 < 1 and b[0] < 30]
+    wide, deep = low[0], low[1]
+    covered = wide[3] * wide[5] + deep[3] * deep[5] - min(wide[3], deep[3]) * min(wide[5], deep[5])
+    assert covered >= 0.5 * area, (covered, area)

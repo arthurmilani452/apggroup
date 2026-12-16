@@ -82,3 +82,16 @@ def test_anchor_alphas_attribute():
     n = Inst("Model", "Banco")
     swap.anchor(n, "Banco", 0, 0, 0)
     assert not [k for k in n.attributes if k.startswith("Alpha_")]
+
+
+def test_hitboxes_place_model_boxes_in_the_anchor_frame():
+    """swap.hitboxes: as caixas do modelo (frame da âncora, escala 1) viram Hitboxes escaladas, giradas e no lugar."""
+    m = Inst("Model", "Casa")
+    hs = swap.hitboxes(m, [(0, 2, 0, 4, 4, 6, False), (1, 3, -5, 0.5, 6, 0.5, True)], 100, -0.15, 50, ry=180, scale=2)
+    assert len(hs) == 2 and all(h.name == "Hitbox" and h in m.children for h in hs)
+    body, post = hs
+    assert tuple(round(c, 6) for c in body.props["CFrame"].p) == (100, 3.85, 50)
+    assert (body.props["Size"].x, body.props["Size"].y, body.props["Size"].z) == (8, 8, 12)
+    # giro 180: o +X e o -Z do modelo viram -X e +Z do mundo
+    assert tuple(round(c, 6) for c in post.props["CFrame"].p) == (98, 5.85, 60)
+    assert post.props["Shape"].value == CYLINDER and post.props["Size"].x == 12 and post.props["Size"].y == 1

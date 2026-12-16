@@ -8,9 +8,14 @@ Alturas (topo): terreno -0,05 (TERRAIN["Top"]), água -0,8, props das zonas a pa
 enterrado no terreno, nada flutua), camadas finas por cima do chão a partir de 0,05 (OVERLAY), praça 0,10 a 0,30
 (anéis), pisos das bases 0,20, pista 0,12, calçada 0,30. Peças encostadas ficam afastadas 0,05 stud ou com as faces viradas para lados opostos (ver check_overlaps
 em common.py). Decoração não colide, a não ser postes, prédios, pilares e troncos grossos (decor.py).
+
+Fase 3 (Task 11): as casinhas do Bairro, as mansões do Bairro Nobre e os prédios da Cidade Neon são âncoras dos modelos do
+Blender (art/blender/Casas.py; medidas, escolha pelo formato e escala pela altura em buildings.py), e as mesas de arenito do
+Deserto são âncoras do modelo Mesa (R-A13). Os blocos ficam embaixo (sem modelo, nada muda) e só as Hitboxes colidem.
 """
 import math
 
+import buildings
 import decor
 import ground
 import props
@@ -19,7 +24,7 @@ import skyline
 from common import MAP, RNG, SHOPS, TERRAIN, ZONE_COLORS, box, ghost, part, wall
 from decor import B, C, D, FLOOR, OVERLAY, SIDEWALK, Wg, frame, sign
 from rbxlx import CF, Inst, Int
-from swap import anchor, hitbox
+from swap import anchor, hitbox, hitboxes
 
 TOP = 0.10  # topo da praça (borda) e dos terrenos
 ROAD = 0.12  # topo da pista
@@ -122,36 +127,56 @@ HOUSE_ROOFS = [(200, 60, 50), (200, 60, 50), (210, 95, 55), (60, 86, 140), (72, 
 DOORS = [(110, 70, 45), (60, 110, 150), (60, 120, 80), (200, 60, 50), (250, 250, 245)]
 
 
-def house(m, cx, cz, side, w, d, h, wall_c, roof_c, trim=(250, 248, 240), chimney=True, porch=False, fence=None, flowers=False):
-    """Casinha de frente para a pista: telhado de duas águas (cunhas), chaminé, porta, janelas com moldura e degrau.
-    porch: alpendre (laje e duas colunas) em cima da porta; fence: "white" (cerca branca de ripas com portãozinho) ou
-    "hedge" (cerca viva baixa) a 6 studs da frente; flowers: floreira embaixo das janelas."""
+def house(m, cx, zf, side, name, s, wall_c, roof_c, trim=(250, 248, 240), fence=None):
+    """Casinha do Bairro com a frente em zf olhando a pista: âncora do modelo `name` (CasinhaBairro<k>, buildings.house_model)
+    na escala s; o corpo em blocos é o corpo do modelo nessa escala (buildings.fit), e só as Hitboxes (o corpo e, no
+    alpendre, as duas colunas) colidem. Color_Parede, Color_Telhado e Color_Porta repintam o modelo nas cores sorteadas.
+    Versão em blocos: corpo, rodapé, telhado de duas águas (cunhas; a CasinhaBairro3 com a empena para a rua), chaminé, porta,
+    janelas com moldura e degrau; alpendre (laje e duas colunas) na CasinhaBairro2 e floreiras na CasinhaBairro1.
+    fence: "white" (cerca branca de ripas com portãozinho) ou "hedge" (cerca viva baixa) a 6 studs da frente, fora da
+    âncora (fica em blocos)."""
     f = -side  # a frente olha para a pista
-    zf = cz + f * d / 2
-    D(m, "HouseBody", cx, FLOOR + h / 2, cz, w, h, d, wall_c, solid=True)
-    D(m, "HouseBase", cx, FLOOR + 0.3, cz, w + 0.3, 0.7, d + 0.3, (190, 182, 170), "Concrete", shadow=False)
+    ry = 0 if side > 0 else 180  # o -Z do modelo para a pista
+    W, H, Dp = buildings.MODELS[name]["body"]
+    w, h, d = W * s, H * s, Dp * s
+    cz = zf - f * d / 2
+    hold = Inst("Model", "House")
+    door_c = RNG.choice(DOORS)
+    D(hold, "HouseBody", cx, FLOOR + h / 2, cz, w, h, d, wall_c)
+    D(hold, "HouseBase", cx, FLOOR + 0.3, cz, w + 0.3, 0.7, d + 0.3, (190, 182, 170), "Concrete", shadow=False)
     rh = min(w, d) * 0.34
-    front_ry = 0 if f < 0 else 180
-    for k, ry in ((1, front_ry), (-1, front_ry + 180)):  # água da frente e água de trás
-        Wg(m, "Roof", cx, FLOOR + h + rh / 2, cz + k * f * (d + 2) / 4, w + 2, rh, (d + 2) / 2, roof_c, ry=ry, shadow=True)
-    if chimney:
-        D(m, "Chimney", cx + w / 4, FLOOR + h + rh * 0.55 + 0.9, cz - f * d / 4, 1.6, rh * 0.9 + 1.8, 1.6, (160, 92, 72), "Brick", shadow=True)
-    D(m, "DoorFrame", cx, FLOOR + 2.95, zf + f * 0.1, 3.8, 5.6, 0.2, trim)
-    D(m, "Door", cx, FLOOR + 2.7, zf + f * 0.3, 3.0, 5.0, 0.2, RNG.choice(DOORS), "Wood")
+    if name == "CasinhaBairro3":  # a empena para a rua: as duas águas para os lados
+        for k, wry in ((-1, ry + 90), (1, ry - 90)):
+            x, z = frame(cx, cz, ry)(k * (w + 2) / 4, 0)
+            Wg(hold, "Roof", x, FLOOR + h + rh / 2, z, d + 2, rh, (w + 2) / 2, roof_c, ry=wry, shadow=True)
+    else:
+        for k, wry in ((1, ry), (-1, ry + 180)):  # água da frente e água de trás
+            Wg(hold, "Roof", cx, FLOOR + h + rh / 2, cz + k * f * (d + 2) / 4, w + 2, rh, (d + 2) / 2, roof_c, ry=wry, shadow=True)
+    D(hold, "Chimney", cx + w / 4, FLOOR + h + rh * 0.55 + 0.9, cz - f * d / 4, 1.6, rh * 0.9 + 1.8, 1.6, (160, 92, 72), "Brick", shadow=True)
+    D(hold, "DoorFrame", cx, FLOOR + 2.95, zf + f * 0.1, 3.8, 5.6, 0.2, trim)
+    D(hold, "Door", cx, FLOOR + 2.7, zf + f * 0.3, 3.0, 5.0, 0.2, door_c, "Wood")
     wy = FLOOR + 0.15 + h * 0.56
     for k in (-1, 1):
         x = cx + k * w / 3.2
-        D(m, "WindowFrame", x, wy, zf + f * 0.1, 3.4, 3.4, 0.2, trim)
-        D(m, "Window", x, wy, zf + f * 0.3, 2.6, 2.6, 0.2, (175, 215, 235), exact=True)
-        if flowers:
-            D(m, "WindowBox", x, wy - 1.95, zf + f * 0.55, 3.0, 0.6, 0.7, (150, 100, 65), "WoodPlanks")
+        D(hold, "WindowFrame", x, wy, zf + f * 0.1, 3.4, 3.4, 0.2, trim)
+        D(hold, "Window", x, wy, zf + f * 0.3, 2.6, 2.6, 0.2, (175, 215, 235), exact=True)
+        if name == "CasinhaBairro1":  # floreira
+            D(hold, "WindowBox", x, wy - 1.95, zf + f * 0.55, 3.0, 0.6, 0.7, (150, 100, 65), "WoodPlanks")
             for j in (-1, 1):
-                B(m, "Flower", x + j * 0.7, wy - 1.45, zf + f * 0.6, 0.7, RNG.choice(decor.FLOWERS))
-    D(m, "Step", cx, FLOOR + 0.25, zf + f * 1.2, 5, 0.5, 1.9, (200, 195, 185), "Concrete")
-    if porch:
-        D(m, "PorchRoof", cx, FLOOR + 6.05, zf + f * 2.0, 5.2, 0.35, 3.5, roof_c, shadow=True)
-        for k in (-1, 1):
-            D(m, "PorchPost", cx + k * 2.25, FLOOR + 2.95, zf + f * 3.2, 0.35, 5.9, 0.35, trim)
+                B(hold, "Flower", x + j * 0.7, wy - 1.45, zf + f * 0.6, 0.7, RNG.choice(decor.FLOWERS))
+    D(hold, "Step", cx, FLOOR + 0.25, zf + f * 1.2, 5, 0.5, 1.9, (200, 195, 185), "Concrete")
+    if name == "CasinhaBairro2":  # alpendre: laje em cima das duas colunas do modelo (as Hitboxes redondas)
+        posts = buildings.MODELS[name]["solids"]
+        top = posts[0][1] * s + posts[0][4] * s / 2
+        pz = -posts[0][2] * s  # da frente da casa ao meio das colunas (o corpo vai de -d/2 a d/2)
+        D(hold, "PorchRoof", cx, FLOOR + top + 0.18, zf + f * (pz - d / 2) * 0.5 + f * 0.6, abs(posts[0][0]) * 2 * s + 2.4, 0.35,
+          pz - d / 2 + 1.6, roof_c, shadow=True)
+        for px, py, pzz, pd, ph, _, _ in posts:
+            x, z = frame(cx, cz, ry)(px * s, pzz * s)
+            D(hold, "PorchPost", x, FLOOR + py * s, z, 0.35, ph * s, 0.35, trim)
+    anchor(hold, name, cx, FLOOR, cz, ry=ry, scale=s, colors={"Parede": wall_c, "Telhado": roof_c, "Porta": door_c})
+    hitboxes(hold, buildings.solid_boxes(name), cx, FLOOR, cz, ry, s)
+    m.add(hold)
     if fence:
         zy = zf + f * 6
         half = w / 2 + 2
@@ -170,26 +195,30 @@ def house(m, cx, cz, side, w, d, h, wall_c, roof_c, trim=(250, 248, 240), chimne
 def mansion(m, cx, cz, side, pal):
     """Mansão do Bairro Nobre: corpo de dois andares com rodapé, faixa dourada entre os andares, cornija e telhado de
     duas águas de ardósia, duas chaminés, alas baixas dos lados, pórtico com 4 colunas e frontão, e porta e janelas com
-    moldura dourada."""
+    moldura dourada. Âncora do modelo Mansao (desenhado neste tamanho, escala 1); só as Hitboxes colidem (o corpo, as alas,
+    o piso do pórtico e as 4 colunas: buildings.solid_boxes)."""
     f = -side
-    w, d, h = 30, 20, 13
+    ry = 0 if side > 0 else 180
+    W, H, Dp = buildings.MODELS["Mansao"]["body"]
+    w, d, h = W, Dp, H
+    root, m = m, Inst("Model", "Mansion")
     zf = cz + f * d / 2
     white, gold = pal[1], pal[2]
     slate = (64, 74, 100)
-    D(m, "Mansion", cx, FLOOR + h / 2, cz, w, h, d, white, solid=True)
+    D(m, "Mansion", cx, FLOOR + h / 2, cz, w, h, d, white)
     D(m, "MansionPlinth", cx, FLOOR + 0.4, cz, w + 0.4, 1.0, d + 0.3, (205, 200, 190), "Marble", shadow=False)
     D(m, "MansionBand", cx, FLOOR + 6.6, cz, w + 0.3, 0.5, d + 0.3, gold, "Metal", exact=True, shadow=True)
     D(m, "MansionCornice", cx, FLOOR + h + 0.4, cz, w + 1.2, 0.8, d + 1.2, (245, 243, 238), "Marble", shadow=True)
     rtop = FLOOR + h + 0.8
     front_ry = 0 if f < 0 else 180
-    for k, ry in ((1, front_ry), (-1, front_ry + 180)):
-        Wg(m, "MansionRoof", cx, rtop + 3.0, cz + k * f * (d + 1) / 4, w + 1, 6.0, (d + 1) / 2, slate, "Slate", ry=ry, shadow=True)
+    for k, wry in ((1, front_ry), (-1, front_ry + 180)):
+        Wg(m, "MansionRoof", cx, rtop + 3.0, cz + k * f * (d + 1) / 4, w + 1, 6.0, (d + 1) / 2, slate, "Slate", ry=wry, shadow=True)
     for k in (-1, 1):
         D(m, "MansionChimney", cx + k * w / 3, rtop + 4.0, cz - f * 2.5, 1.8, 6.0, 1.8, (235, 230, 222), "Brick", shadow=True)
     # alas baixas dos lados (um pouco para trás da frente)
     for k in (-1, 1):
         wx = cx + k * (w / 2 + 4.45)
-        D(m, "MansionWing", wx, FLOOR + 4.45, cz - f * 2, 9, 9, 14, white, solid=True)
+        D(m, "MansionWing", wx, FLOOR + 4.45, cz - f * 2, 9, 9, 14, white)
         D(m, "MansionWingTop", wx, FLOOR + 9.25, cz - f * 2, 9.6, 0.6, 14.6, gold, "Metal", exact=True, shadow=True)
         D(m, "WindowFrame", wx, FLOOR + 4.6, cz + f * 5.1, 3.4, 4.2, 0.2, gold, "Metal", exact=True)
         D(m, "Window", wx, FLOOR + 4.6, cz + f * 5.3, 2.6, 3.4, 0.2, (175, 215, 235), exact=True)
@@ -198,7 +227,7 @@ def mansion(m, cx, cz, side, pal):
     D(m, "PorchFloor", cx, FLOOR + 0.35, pz, 16, 0.7, 7, (235, 232, 225), "Marble")
     D(m, "PorchStep", cx, FLOOR + 0.15, zf + f * 7.75, 12, 0.3, 1.4, (235, 232, 225), "Marble")
     for k in range(4):
-        C(m, "Column", cx - 6 + k * 4, FLOOR + 0.7 + 4.4, pz + f * 2.5, 8.8, 1.3, white, "Marble", solid=True)
+        C(m, "Column", cx - 6 + k * 4, FLOOR + 0.7 + 4.4, pz + f * 2.5, 8.8, 1.3, white, "Marble")
     D(m, "PorchRoof", cx, FLOOR + 9.5 + 0.4, pz, 16.6, 0.8, 7.4, gold, "Metal", shadow=True)
     for k in (-1, 1):  # cunhas de lado (o triângulo olha para a frente), cada uma descendo para fora
         Wg(m, "Pediment", cx + k * 4.15, FLOOR + 10.35 + 1.6, pz, 7.2, 3.2, 8.3, white, ry=90 if k < 0 else -90, shadow=True)
@@ -209,6 +238,9 @@ def mansion(m, cx, cz, side, pal):
             x = cx + k * 11.5
             D(m, "WindowFrame", x, FLOOR + 3.6 + fl * 5.6, zf + f * 0.1, 3.4, 4.2, 0.2, gold, "Metal", exact=True)
             D(m, "Window", x, FLOOR + 3.6 + fl * 5.6, zf + f * 0.3, 2.6, 3.4, 0.2, (175, 215, 235), exact=True)
+    anchor(m, "Mansao", cx, FLOOR, cz, ry=ry, colors={"Parede": white, "Telhado": slate})
+    hitboxes(m, buildings.solid_boxes("Mansao"), cx, FLOOR, cz, ry)
+    root.add(m)
 
 
 WINDOW_LIT = [(54, 46, 100), (36, 80, 98), (92, 66, 50), (72, 42, 88), (42, 64, 108)]  # janelas acesas (neon fraco)
@@ -216,40 +248,53 @@ BLADES = [("HOTEL", "NEON_HOTEL"), ("CINEMA", "NEON_CINEMA"), ("PIZZARIA", "NEON
           ("KARAOKÊ", "NEON_KARAOKE"), ("LANCHES", "NEON_SNACKS")]
 
 
-def neon_tower(m, cx, cz, side, w, d, h, neon, blade=None):
-    """Prédio da Cidade Neon: na frente, um painel de janelas acesas (neon fraco) com lajes e montantes escuros por
-    cima (a grade de janelas), faixa de neon no alto, faixa vertical na quina, letreiro e antena no topo e, com
-    blade=(texto, chave), um letreiro de bandeira saindo da fachada (texto dos dois lados)."""
+def neon_tower(m, cx, cz, side, name, s, neon, blade=None):
+    """Prédio da Cidade Neon: âncora do modelo `name` (PredioNeon1 baixo ou PredioNeon2 alto, buildings.tower_model) na
+    escala s, com o corpo em blocos do tamanho do corpo do modelo nessa escala; só a Hitbox (o corpo) colide. Color_Parede,
+    Color_Janela (as janelas acesas), Color_Faixa (a faixa de neon do alto e o letreiro) e Color_Quina (o neon da quina)
+    repintam o modelo. Versão em blocos: na frente, um painel de janelas acesas (neon fraco) com lajes e montantes escuros
+    por cima (a grade de janelas), faixa de neon no alto, faixa vertical na quina, letreiro e antena no topo.
+    blade=(texto, chave): o letreiro de bandeira com o texto (dos dois lados) sai de um montante da frente e encosta nas
+    lajes do modelo; fica fora da âncora (em blocos: o texto continua aparecendo)."""
     f = -side
+    ry = 0 if side > 0 else 180
+    W, H, Dp = buildings.MODELS[name]["body"]
+    w, h, d = W * s, H * s, Dp * s
     zf = cz + f * d / 2
+    L = frame(cx, cz, ry)
+    hold = Inst("Model", "NeonTower")
     body = (34, 34, 50)
-    D(m, "Tower", cx, FLOOR + h / 2, cz, w, h, d, body, "Concrete", solid=True)
     c1, c2 = RNG.sample(neon, 2)
+    lit = RNG.choice(WINDOW_LIT)
+    D(hold, "Tower", cx, FLOOR + h / 2, cz, w, h, d, body, "Concrete")
     bot, top = 4.0, h - 3.0
-    D(m, "TowerWindows", cx, FLOOR + (bot + top) / 2, zf + f * 0.15, w - 2.4, top - bot, 0.2, RNG.choice(WINDOW_LIT), "Neon",
-      exact=True, shadow=False)
+    D(hold, "TowerWindows", cx, FLOOR + (bot + top) / 2, zf + f * 0.15, w - 2.4, top - bot, 0.2, lit, "Neon", exact=True, shadow=False)
     floors = max(2, int((top - bot) // 5))
     for k in range(floors + 1):
         y = FLOOR + bot + k * (top - bot) / floors
         if k == floors:
-            D(m, "TowerNeonBand", cx, y, zf + f * 0.45, w - 1.6, 1.4, 0.3, c1, "Neon", exact=True, shadow=False)
+            D(hold, "TowerNeonBand", cx, y, zf + f * 0.45, w - 1.6, 1.4, 0.3, c1, "Neon", exact=True, shadow=False)
         else:
-            D(m, "TowerSlab", cx, y, zf + f * 0.45, w - 1.6, 1.4, 0.3, (46, 46, 64), "Concrete", shadow=False)
+            D(hold, "TowerSlab", cx, y, zf + f * 0.45, w - 1.6, 1.4, 0.3, (46, 46, 64), "Concrete", shadow=False)
     cols = max(2, int(w // 6))
     for k in range(1, cols):
         x = cx - (w - 2.4) / 2 + k * (w - 2.4) / cols
-        D(m, "TowerMullion", x, FLOOR + (bot + top) / 2, zf + f * 0.435, 0.7, top - bot, 0.23, (46, 46, 64), "Concrete", shadow=False)
-    D(m, "CornerNeon", cx + (w / 2 + 0.15) * RNG.choice((-1, 1)), FLOOR + h / 2, zf - f * 1.2, 0.3, h - 4, 0.6, c2, "Neon", exact=True, shadow=False)
-    D(m, "RoofBox", cx - w / 4, FLOOR + h + 1.2, cz, 5, 2.4, 5, (50, 50, 66), "Metal")
-    D(m, "RoofSign", cx + w / 5, FLOOR + h + 2.05, zf - f * 2.5, w * 0.45, 4, 0.6, c1, "Neon", exact=True)
-    C(m, "Antenna", cx - w / 4, FLOOR + h + 2.4 + 4, cz, 8, 0.35, (160, 160, 170), "Metal", shadow=False)
-    B(m, "AntennaLight", cx - w / 4, FLOOR + h + 10.6, cz, 0.8, (255, 60, 80), "Neon", exact=True)
+        D(hold, "TowerMullion", x, FLOOR + (bot + top) / 2, zf + f * 0.435, 0.7, top - bot, 0.23, (46, 46, 64), "Concrete", shadow=False)
+    x, z = L(-(w / 2 + 0.15), -d / 2 + 1.2)  # a quina de neon do modelo: à direita de quem olha a frente
+    D(hold, "CornerNeon", x, FLOOR + h / 2, z, 0.3, h - 4, 0.6, c2, "Neon", exact=True, shadow=False)
+    D(hold, "RoofBox", cx - w / 4, FLOOR + h + 1.2, cz, 5, 2.4, 5, (50, 50, 66), "Metal")
+    D(hold, "RoofSign", cx + w / 5, FLOOR + h + 2.05, zf - f * 2.5, w * 0.45, 4, 0.6, c1, "Neon", exact=True)
+    C(hold, "Antenna", cx - w / 4, FLOOR + h + 2.4 + 4, cz, 8, 0.35, (160, 160, 170), "Metal", shadow=False)
+    B(hold, "AntennaLight", cx - w / 4, FLOOR + h + 10.6, cz, 0.8, (255, 60, 80), "Neon", exact=True)
+    anchor(hold, name, cx, FLOOR, cz, ry=ry, scale=s, colors={"Parede": body, "Telhado": (50, 50, 66), "Janela": lit, "Faixa": c1, "Quina": c2})
+    hitboxes(hold, buildings.solid_boxes(name), cx, FLOOR, cz, ry, s)
+    m.add(hold)
     if blade:
         text, key = blade
         k = RNG.choice((-1, 1))
-        bx = cx + k * (w / 2 - 2.4)
+        bx = cx + k * (W / 2 - buildings.BLADE_INSET) * s  # no montante da frente
         by = FLOOR + min(h - 6, RNG.uniform(10, 16))
-        bz = zf + f * (0.6 + 3.0)  # sai da fachada (por cima das lajes) na direção da pista
+        bz = zf + f * (buildings.PLATE_OUT * s + 3.0)  # sai das lajes do modelo na direção da pista
         sign(m, "BladeSign", bx, by, bz, 6.0, 2.6, 0.5, (24, 22, 36), text, c2, ry=90, key=key, back=True, shadow=True)
         for dy in (-1.45, 1.45):
             D(m, "BladeNeon", bx, by + dy, bz, 0.6, 0.3, 6.2, c2, "Neon", exact=True, shadow=False)
@@ -416,6 +461,8 @@ def biome_bairro(m, pl, x0):
             while x < x0 + ZL - 22 and n < limit and built < 10:
                 w, d, h = RNG.uniform(12, 15.5), RNG.uniform(11, 14), RNG.uniform(6.4, 8.2)
                 garage = RNG.random() < 0.3
+                name = buildings.house_model(w, d)  # a casinha pelo formato, na escala da altura
+                k, (w, h, d) = buildings.fit(name, h)
                 span = w + 6 + (11 if garage else 0)
                 cx, cz = x + span / 2, side * (row - 7 + (d + 8) / 2)
                 if not pl.free(cx, cz, span, d + 8, 1.0):
@@ -423,11 +470,10 @@ def biome_bairro(m, pl, x0):
                     continue
                 pl.reserve(cx, cz, span, d + 8)
                 hx = x + 3 + w / 2
-                hz = side * (row + d / 2)
                 fence = None if garage else RNG.choice(("white", "white", "hedge", None))
                 wall_c = pal[1] if RNG.random() < 0.35 else RNG.choice(HOUSE_WALLS)
                 roof_c = pal[2] if RNG.random() < 0.4 else RNG.choice(HOUSE_ROOFS)
-                house(m, hx, hz, side, w, d, h, wall_c, roof_c, porch=RNG.random() < 0.45, fence=fence, flowers=RNG.random() < 0.4)
+                house(m, hx, side * row, side, name, k, wall_c, roof_c, fence=fence)
                 if fence or garage:
                     decor.mailbox(m, hx + 2.8, side * (row - 7.2), 0 if side < 0 else 180)
                 if garage:
@@ -586,14 +632,24 @@ def biome_deserto(m, pl, x0):
         s = pl.spot(x0, 46, 34, 110, 200, side, 4.0)
         if s:
             x, z = s
-            for i, (k, c) in enumerate(zip((1.0, 0.86, 0.74), ((190, 100, 70), (210, 120, 75), (225, 140, 85)))):
-                D(m, "Mesa", x, FLOOR + 6 + i * 11, z, 42 * k, 12.2, 30 * k, c, "Sandstone", ry=i * 3, solid=True, shadow=True)
+            mesa = Inst("Model", "Mesa")  # R-A13: âncora do modelo Mesa (o da Task 10), Hitboxes em cruz dentro do paredão
+            colors = ((190, 100, 70), (210, 120, 75), (225, 140, 85))
+            for i, (k, c) in enumerate(zip((1.0, 0.86, 0.74), colors)):
+                D(mesa, "Mesa", x, FLOOR + 6 + i * 11, z, 42 * k, 12.2, 30 * k, c, "Sandstone", ry=i * 3, shadow=True)
+            anchor(mesa, "Mesa", x, FLOOR, z, scale=42 / 100, colors=dict(zip(skyline.MESA_LABELS, colors)))
+            hitboxes(mesa, buildings.MESA_SOLIDS, x, FLOOR, z, 0.0, 42 / 100)
+            m.add(mesa)
         s = pl.spot(x0, 20, 16, 60, 120, side, 3.0)  # morrote de arenito no meio do caminho até as mesas (profundidade)
         if s:
             x, z = s
             ry = RNG.uniform(0, 40)
-            for i, (k, c) in enumerate(zip((1.0, 0.78, 0.55), ((200, 110, 75), (215, 125, 80), (230, 145, 90)))):
-                D(m, "Butte", x, FLOOR + 3.5 + i * 6.8, z, 17 * k, 7.2, 13 * k, c, "Sandstone", ry=ry + i * 5, solid=True, shadow=True)
+            butte = Inst("Model", "Mesa")  # R-A13: o modelo Mesa pequeno (17 de largura), como a mesa grande
+            colors = ((200, 110, 75), (215, 125, 80), (230, 145, 90))
+            for i, (k, c) in enumerate(zip((1.0, 0.78, 0.55), colors)):
+                D(butte, "Butte", x, FLOOR + 3.5 + i * 6.8, z, 17 * k, 7.2, 13 * k, c, "Sandstone", ry=ry + i * 5, shadow=True)
+            anchor(butte, "Mesa", x, FLOOR, z, ry=ry, scale=17 / 100, colors=dict(zip(skyline.MESA_LABELS, colors)))
+            hitboxes(butte, buildings.MESA_SOLIDS, x, FLOOR, z, ry, 17 / 100)
+            m.add(butte)
         s = pl.spot(x0, 26, 10, 40, 110, side, 3.0)
         if s:
             x, z = s
@@ -653,16 +709,15 @@ def biome_neon(m, pl, x0):
     blades = list(BLADES)
     RNG.shuffle(blades)
     for side in (-1, 1):
-        for _ in range(5):
-            w, d, h = RNG.uniform(18, 26), RNG.uniform(16, 22), RNG.uniform(26, 56)
-            s = pl.spot(x0, w + 3, d + 3, 30, 120, side, 2.0, xpad=18)
-            if s:
-                neon_tower(m, s[0], s[1], side, w, d, h, neon, blade=blades.pop() if blades else None)
-        for _ in range(3):
-            w, d, h = RNG.uniform(22, 30), RNG.uniform(20, 26), RNG.uniform(40, 70)
-            s = pl.spot(x0, w + 3, d + 3, 125, 240, side, 3.0, xpad=18)
-            if s:
-                neon_tower(m, s[0], s[1], side, w, d, h, neon)
+        for row, n, (wa, wb), (da, db), (ha, hb), (zlo, zhi), margin in (
+                ("front", 5, (18, 26), (16, 22), (26, 56), (30, 120), 2.0), ("back", 3, (22, 30), (20, 26), (40, 70), (125, 240), 3.0)):
+            for _ in range(n):
+                w, d, h = RNG.uniform(wa, wb), RNG.uniform(da, db), RNG.uniform(ha, hb)
+                name = buildings.tower_model("neon", w, h)  # o prédio pelo formato, na escala da altura
+                k, (w, h, d) = buildings.fit(name, h)
+                s = pl.spot(x0, w + 3, d + 3, zlo, zhi, side, margin, xpad=18)
+                if s:
+                    neon_tower(m, s[0], s[1], side, name, k, neon, blade=(blades.pop() if blades else None) if row == "front" else None)
         # outdoor (letreiro grande com texto e neon embaixo) e letreiros verticais
         for text in RNG.sample(["24H", "ZAP!", "$$$", "NEON", "★★★"], 2):
             s = pl.spot(x0, 16, 3, 30, 70, side, 2.0)
