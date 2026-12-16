@@ -253,7 +253,7 @@ Config.Shops = {
 	},
 }
 
-Config.Alarm = { Duration = 30 }
+Config.Alarm = { Duration = 30 } -- alarme da loja (sirene, seguranças correm, câmeras chamam reforço) (s)
 
 -- Assalto ao caixa (7.2): o prompt do Register e as conferências do servidor
 Config.Robbery = {
@@ -554,7 +554,7 @@ Config.Cutscenes = {
 }
 
 -- Faixa de alarme da invasão (só para o dono)
-Config.Alarm = {
+Config.AlarmBanner = {
 	BannerW = 520, BannerH = 56, Gap = 8, -- Gap: espaço entre a faixa e os avisos que descem
 	Pulse = 0.45, -- meia volta da pulsação (s)
 	FovPunch = 8, FovTime = 0.125, -- graus a mais e tempo de ida (volta leva o mesmo)

@@ -33,4 +33,6 @@ return function(t)
 	t.eq(C.Stars.MaxTest, 3)
 	t.eq(C.Stars.MoneyPct, 0.2); t.eq(C.Stars.PartsPerStar, 2)
 	t.eq(C.Decoders.Comum.Points, 1); t.eq(C.Pistons.Blindado.Points, 3)
+	t.check(type(C.Alarm) == "table", "Config.Alarm existe")
+	t.eq(C.Alarm and C.Alarm.Duration, 30, "Alarm.Duration")
 end

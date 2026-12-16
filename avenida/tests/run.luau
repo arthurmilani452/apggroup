@@ -10,6 +10,7 @@
 
 	Cada arquivo *_spec.luau desta pasta devolve uma função(ctx) onde:
 	  ctx.require(caminho)   -- ex.: ctx.require("ReplicatedStorage/Shared/Rng")
+	  ctx.readFile(caminho)  -- texto de um arquivo (caminho a partir da pasta do repositório)
 	  ctx.check(cond, msg)   -- falha o teste com a mensagem
 	  ctx.eq(a, b, msg)
 ]]
@@ -165,6 +166,7 @@ for _, entry in fs.readDir(TESTS) do
 		local ctx = {}
 		local errors = {}
 		ctx.require = requirePath
+		ctx.readFile = fs.readFile
 		function ctx.check(cond: any, msg: string?)
 			if not cond then
 				table.insert(errors, msg or "falhou")

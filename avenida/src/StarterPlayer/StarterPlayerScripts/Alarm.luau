@@ -1,9 +1,9 @@
 --[[
 	Alarm (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Alarme da invasão, só para o dono (Remotes.Alarm: active, invaderName?, plotIndex?): faixa vermelha pulsando no topo
-	("<nome> está invadindo a sua base!"), uma seta no mundo (Beam) do jogador até a porta da base, "soco" de FOV e
+	("<nome> está invadindo sua casa!"), uma seta no mundo (Beam) do jogador até a porta da base, "soco" de FOV e
 	tremida pequena. Nunca muda o tipo da câmera nem tira o controle. (false) esconde tudo; some sozinho depois de
-	Config.Alarm.Timeout s se o servidor não mandar o fim.
+	Config.AlarmBanner.Timeout s se o servidor não mandar o fim.
 	  • Alarm.Start(screenGui, onVisible)  - onVisible(visible, height) avisa o ClientMain para descer os avisos
 	  • Alarm.IsActive()                   - true enquanto há alarme (as cutscenes não rodam nessa hora)
 ]]
@@ -21,7 +21,7 @@ local FX = require(script.Parent:WaitForChild("FX"))
 
 local Alarm = {}
 
-local A = Config.Alarm
+local A = Config.AlarmBanner
 local C = UI.Colors
 local player = Players.LocalPlayer
 

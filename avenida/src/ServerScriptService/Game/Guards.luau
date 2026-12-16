@@ -650,48 +650,56 @@ local function paintLaser(strip: BasePart, on: boolean)
 	effect("Laser", strip, { on = on })
 end
 
-local function laserLoop(shop: Shop)
-	local on = false
-	for _, strip in shop.lasers do
-		paintLaser(strip, false)
-	end
-	local nextToggle = os.clock() + Config.Lasers.Period
-	while shop.model.Parent do
-		task.wait(0.1)
-		local now = os.clock()
-		if now >= nextToggle then
-			nextToggle = now + Config.Lasers.Period
-			on = not on
-			table.clear(laserHit) -- cada ativação queima cada jogador uma vez só
-			for _, strip in shop.lasers do
-				paintLaser(strip, on)
-			end
+-- um passo do laço dos lasers; state = { on, nextToggle }
+local function laserStep(shop: Shop, state: { on: boolean, nextToggle: number })
+	local now = os.clock()
+	if now >= state.nextToggle then
+		state.nextToggle = now + Config.Lasers.Period
+		state.on = not state.on
+		table.clear(laserHit) -- cada ativação queima cada jogador uma vez só
+		for _, strip in shop.lasers do
+			paintLaser(strip, state.on)
 		end
-		if on then
-			for _, player in Players:GetPlayers() do
-				local root = rootOf(player)
-				if root and not laserHit[player] and not playerKnocked(player) then
-					for _, strip in shop.lasers do
-						local p = strip.CFrame:PointToObjectSpace(root.Position)
-						local half = strip.Size / 2
-						if
-							math.abs(p.X) <= half.X + Config.Lasers.Margin
-							and math.abs(p.Z) <= half.Z + Config.Lasers.Margin
-							and p.Y >= -1
-							and p.Y <= Config.Lasers.Height
-						then
-							laserHit[player] = true
-							if Registry.Combat then
-								Registry.Combat.DamagePlayer(player, Config.Lasers.Damage, nil)
-							end
-							if Registry.Shops then
-								Registry.Shops.StartAlarm(shop.id)
-							end
-							break
-						end
+	end
+	if not state.on then
+		return
+	end
+	for _, player in Players:GetPlayers() do
+		local root = rootOf(player)
+		if root and not laserHit[player] and not playerKnocked(player) then
+			for _, strip in shop.lasers do
+				local p = strip.CFrame:PointToObjectSpace(root.Position)
+				local half = strip.Size / 2
+				if
+					math.abs(p.X) <= half.X + Config.Lasers.Margin
+					and math.abs(p.Z) <= half.Z + Config.Lasers.Margin
+					and p.Y >= -1
+					and p.Y <= Config.Lasers.Height
+				then
+					laserHit[player] = true
+					if Registry.Combat then
+						Registry.Combat.DamagePlayer(player, Config.Lasers.Damage, nil)
 					end
+					if Registry.Shops then
+						Registry.Shops.StartAlarm(shop.id)
+					end
+					break
 				end
 			end
+		end
+	end
+end
+
+local function laserLoop(shop: Shop)
+	for _, strip in shop.lasers do
+		pcall(paintLaser, strip, false)
+	end
+	local state = { on = false, nextToggle = os.clock() + Config.Lasers.Period }
+	while shop.model.Parent do
+		task.wait(0.1)
+		local ok, err = pcall(laserStep, shop, state) -- um erro não mata o laço
+		if not ok then
+			warn("[Guards] erro nos lasers de " .. shop.id .. ":", err)
 		end
 	end
 end
@@ -797,7 +805,10 @@ function Guards.Init()
 			local now = os.clock()
 			local alarms: { [string]: boolean } = {}
 			for id in shops do
-				alarms[id] = Registry.Shops ~= nil and Registry.Shops.AlarmOn(id)
+				local okAlarm, on = pcall(function()
+					return Registry.Shops ~= nil and Registry.Shops.AlarmOn(id)
+				end)
+				alarms[id] = okAlarm and on == true
 			end
 			for _, guard in guards do
 				if guard.model.Parent then
