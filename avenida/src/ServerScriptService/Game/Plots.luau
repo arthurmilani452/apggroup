@@ -222,7 +222,10 @@ function Plots.Rebuild(player: Player)
 	Plots.SetSignAttributes(player)
 	-- o Built foi refeito: o prompt do cofre precisa ser posto de novo
 	if Registry.Economy then
-		Registry.Economy.AttachPrompts(player)
+		local ok, err = pcall(Registry.Economy.AttachPrompts, player)
+		if not ok then
+			warn("[Plots] Economy.AttachPrompts falhou:", err)
+		end
 	end
 	-- e os prompts da invasão, o portão aberto, a porta aberta e os pistões recuados também
 	if Registry.Invasion and Registry.Invasion.ApplyVisuals then

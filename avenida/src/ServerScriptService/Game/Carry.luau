@@ -227,7 +227,12 @@ local function onPickup(d: Dropped, player: Player)
 	if d.done or not player.Parent then
 		return
 	end
-	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "PickBag", 4) then
+	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "PickBag", Config.Carry.PickRate) then
+		return
+	end
+	-- o Triggered pode vir de longe (cliente modificado): confere a distância até o malote no chão
+	local root = rootOf(player.Character)
+	if not root or (root.Position - d.model:GetPivot().Position).Magnitude > Config.Carry.PromptDistance + Config.Carry.DistanceSlack then
 		return
 	end
 	local blockedUntil = d.blocked[player.UserId]

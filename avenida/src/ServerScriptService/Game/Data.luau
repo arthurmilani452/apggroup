@@ -93,6 +93,20 @@ local function lockedByOther(value: any): boolean
 	return session.JobId ~= game.JobId and os.time() - (tonumber(session.Time) or 0) < SESSION_TIMEOUT
 end
 
+-- Cópia funda (subtabelas também). O UpdateAsync roda a função depois de um yield: com uma cópia rasa,
+-- Pistons/Weapons/Decoders... ainda apontariam para os dados vivos e poderiam ir no save mais novos que a
+-- Wallet (ex.: "item comprado, dinheiro não gasto" se o servidor cair antes do próximo save).
+local function deepCopy(value: any): any
+	if type(value) ~= "table" then
+		return value
+	end
+	local out = {}
+	for k, v in value do
+		out[k] = deepCopy(v)
+	end
+	return out
+end
+
 function Data.Load(player: Player): Profile
 	-- quem saiu e voltou no MESMO servidor espera o save da saída terminar
 	local waited = 0
@@ -194,7 +208,7 @@ function Data.Save(player: Player, isFinal: boolean?): boolean
 	profile.SessionMark = now
 	profile.Data.LastSeen = now
 	profile.Data.SaveSeq = (tonumber(profile.Data.SaveSeq) or 0) + 1
-	local snapshot = table.clone(profile.Data)
+	local snapshot = deepCopy(profile.Data) -- foto inteira agora, antes de qualquer yield
 
 	local success, lostLock = false, false
 	for attempt = 1, if isFinal then 5 else 3 do

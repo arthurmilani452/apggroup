@@ -5,7 +5,8 @@
 	  • autoScale() e TOP_INSET - escala automática 0,55 a 1,25 (base 1280 x 720) e a margem da barra do Roblox
 	  • create()  - cria qualquer objeto com propriedades e filhos
 	  • label()   - texto com contorno
-	  • button()  - botão arredondado que CRESCE quando o dedo/mouse passa e "aperta" ao tocar
+	  • button()  - botão arredondado que CRESCE quando o dedo/mouse passa e "aperta" ao tocar; no celular o toque
+	                pega numa área de pelo menos Config.UI.Touch.MinPx px na tela (touchArea)
 	  • iconButton() - botão com ícone grande em cima e texto embaixo (menus)
 	  • popIn() / pulse() / shake() - animações prontas (todas com TweenService)
 	Exemplo:
@@ -182,28 +183,30 @@ local HOVER = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Ou
 local PRESS = TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local RELEASE = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
-function UIKit.springy(target: GuiButton)
+-- input: de quem vêm os toques (padrão: o próprio botão; a área de toque do celular também anima o botão)
+function UIKit.springy(target: GuiButton, input: GuiButton?)
 	local scale = target:FindFirstChild("SpringScale") :: UIScale?
 	if not scale then
 		scale = create("UIScale", { Name = "SpringScale", Parent = target })
 	end
 	local s = scale :: UIScale
+	local source = input or target
 	local hovering = false
-	target.MouseEnter:Connect(function()
+	source.MouseEnter:Connect(function()
 		hovering = true
 		TweenService:Create(s, HOVER, { Scale = 1.07 }):Play()
 	end)
-	target.MouseLeave:Connect(function()
+	source.MouseLeave:Connect(function()
 		hovering = false
 		TweenService:Create(s, HOVER, { Scale = 1 }):Play()
 	end)
-	target.MouseButton1Down:Connect(function()
+	source.MouseButton1Down:Connect(function()
 		TweenService:Create(s, PRESS, { Scale = 0.92 }):Play()
 	end)
-	target.MouseButton1Up:Connect(function()
+	source.MouseButton1Up:Connect(function()
 		TweenService:Create(s, RELEASE, { Scale = if hovering then 1.07 else 1 }):Play()
 	end)
-	target.Activated:Connect(function()
+	source.Activated:Connect(function()
 		-- no celular o "mouse" não sai do botão depois do toque: volta ao tamanho normal
 		if UserInputService:GetLastInputType() == Enum.UserInputType.Touch then
 			hovering = false
@@ -211,6 +214,63 @@ function UIKit.springy(target: GuiButton)
 		s.Scale = 0.94
 		TweenService:Create(s, RELEASE, { Scale = if hovering then 1.07 else 1 }):Play()
 	end)
+end
+
+-- escala de agora e "em repouso" (sem a mola/pulo) que vale para obj: o UIScale de obj e de cada pai
+-- (o Roblox usa um UIScale por objeto; o AutoScale guarda o valor de repouso no atributo Base)
+local function scaleChain(obj: Instance): (number, number)
+	local now, rest = 1, 1
+	local node: Instance? = obj
+	while node and node:IsA("GuiObject") do
+		local s = node:FindFirstChildOfClass("UIScale")
+		if s then
+			now *= s.Scale
+			rest *= tonumber(s:GetAttribute("Base")) or 1
+		end
+		node = node.Parent
+	end
+	return now, rest
+end
+
+-- Celular: o toque pega numa área de pelo menos Config.UI.Touch.MinPx px na tela (depois do UIScale), mesmo
+-- quando o botão desenhado é menor (ex.: MELHORAR a 0,55 tem ~21 px). A área é invisível, filha do botão e
+-- centrada nele, e chama a mesma ação; o desenho e o layout não mudam. Sem toque (PC/console): nada.
+function UIKit.touchArea(btn: GuiButton, onClick: () -> ()): TextButton?
+	if not UserInputService.TouchEnabled then
+		return nil
+	end
+	local area = create("TextButton", {
+		Name = "TouchArea",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+		Selectable = false,
+		ZIndex = btn.ZIndex + 2,
+		Parent = btn,
+	})
+	local function fit()
+		local now, rest = scaleChain(btn)
+		if now <= 0 or rest <= 0 then
+			return
+		end
+		local minDesign = Config.UI.Touch.MinPx / rest -- em unidades do botão, para dar MinPx na tela em repouso
+		local w = btn.AbsoluteSize.X / now
+		local h = btn.AbsoluteSize.Y / now
+		area.Size = UDim2.new(1, math.max(0, minDesign - w), 1, math.max(0, minDesign - h))
+	end
+	btn:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	btn:GetPropertyChangedSignal("ZIndex"):Connect(function()
+		area.ZIndex = btn.ZIndex + 2
+	end)
+	btn:GetPropertyChangedSignal("Active"):Connect(function()
+		area.Active = btn.Active
+	end)
+	fit()
+	area.Activated:Connect(onClick)
+	return area
 end
 
 function UIKit.button(props: { [string]: any }, text: string, onClick: () -> ()): (TextButton, TextLabel)
@@ -226,6 +286,10 @@ function UIKit.button(props: { [string]: any }, text: string, onClick: () -> ())
 	})
 	UIKit.springy(btn)
 	btn.Activated:Connect(onClick)
+	local area = UIKit.touchArea(btn, onClick)
+	if area then
+		UIKit.springy(btn, area)
+	end
 	return btn, txt
 end
 

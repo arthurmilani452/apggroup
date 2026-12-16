@@ -255,7 +255,12 @@ function Economy.AttachPrompts(player: Player)
 		if who ~= player or Registry.Plots.Of(who) ~= plot then
 			return
 		end
-		if not Registry.RateLimit.Allow(who, "Collect", 4) then
+		if not Registry.RateLimit.Allow(who, "Collect", Config.Economy.CollectRate) then
+			return
+		end
+		-- o Triggered pode vir de longe (cliente modificado): confere a distância até o cofre
+		local root = rootOf(who)
+		if not root or (root.Position - (vault :: BasePart).Position).Magnitude > prompt.MaxActivationDistance + Config.Economy.DistanceSlack then
 			return
 		end
 		Economy.Collect(who)

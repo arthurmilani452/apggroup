@@ -241,19 +241,25 @@ local function toast(text: string, kind: string?)
 	end)
 end
 
+local function moneyText(amount: number): string
+	return Format.Number(amount, 0, if Locale.Language() == "pt" then "." else ",")
+end
+
+-- Combinado dos avisos: o argumento `amount` é sempre dinheiro e chega como número; a tela formata ("12.345")
 Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key: any, args: any, kind: any)
 	if type(key) ~= "string" then
 		return
 	end
-	toast(Locale.T(key, if type(args) == "table" then args else nil), if type(kind) == "string" then kind else "info")
+	local fields = if type(args) == "table" then table.clone(args) else nil
+	if fields and type(fields.amount) == "number" then
+		fields.amount = moneyText(fields.amount)
+	end
+	toast(Locale.T(key, fields), if type(kind) == "string" then kind else "info")
 end)
 
 ---------------------------------------------------------------------
 -- Eventos: entrega do malote
 ---------------------------------------------------------------------
-local function moneyText(amount: number): string
-	return Format.Number(amount, 0, if Locale.Language() == "pt" then "." else ",")
-end
 
 local function toastDrops(drops: any)
 	if type(drops) ~= "table" then

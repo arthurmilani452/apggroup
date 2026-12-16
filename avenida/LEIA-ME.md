@@ -45,7 +45,7 @@ Faça na ordem. Em cada item: **Faça** (o que fazer) e **Deve** (o que tem de a
 - Faça: siga a pílula do topo.
 - Deve (cada mudança de passo faz a pílula pular):
   - "1/5 Vá até a Pastelaria": seta dourada no mundo até o caixa.
-  - Entrar na zona 1 vira "2/5 Segure E no caixa"; segurar E vira "3/5 Leve para casa!" (seta até a base).
+  - Entrar na zona 1 vira "2/5 Segure E no caixa"; terminar de segurar E (o malote nas costas) vira "3/5 Leve para casa!" (seta até a base); soltar antes do fim continua no 2/5.
   - A primeira entrega gira a câmera 2 s em volta da casa enquanto o dinheiro cai, com faixas pretas e "Pular ›", e vira "4/5 Melhore a farm" (uma seta de tela pula embaixo do botão Base).
   - Comprar Farm 2 vira "5/5 Compre o Chinelo  $N / $500" com seta até o balcão do Ferro-Velho.
   - Comprar o Chinelo mostra 2 s a Quiosque na avenida com "Novo na avenida: Quiosque!" (só se estiver na praça; o painel do Ferro-Velho fecha) e a pílula some.
@@ -175,7 +175,7 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 
 **30. Toque no celular deitado (844 x 390)**
 - Faça: no emulador, toque no HUD, em Ajustes, JOGAR, Pular, nos painéis e nos botões.
-- Deve: tudo cabe na tela e responde ao toque. Alguns botões têm só 21 a 30 px de altura: diga quais são difíceis de tocar.
+- Deve: tudo cabe na tela e responde ao toque. MELHORAR, o X, as abas, os botões das cartas, Base e Ajustes podem parecer pequenos, mas o toque pega numa área de pelo menos 44 px em volta de cada um (um toque um pouco acima ou abaixo do botão ainda vale). Diga quais ainda são difíceis de tocar.
 
 ### H. Analytics
 **31. Eventos**

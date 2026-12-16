@@ -5,6 +5,8 @@
 	    "protegida 2:31" / "escudo de novato" (de perto)
 	  • arco da zona: nome, perigo em estrelas e arma recomendada, no attachment SignPoint
 	  • caixa da loja: "Reabre em 0:42", só para você (pelo Cooldowns do State)
+	  • placas do builder (SurfaceGui no mundo): todo TextLabel com o atributo TextKey ganha o texto no idioma do
+	    jogador (Locale.T); sem a chave nos Strings fica o texto que o builder escreveu
 	Um laço a cada Config.Signs.Tick atualiza os textos (só troca o texto se mudou); as placas são filhas das peças
 	do mundo, então somem junto com elas.
 	  • WorldSigns.Start()
@@ -210,6 +212,38 @@ local function buildRegister(shopId: string, registerPart: BasePart)
 end
 
 ---------------------------------------------------------------------
+-- Placas do builder (TextKey)
+---------------------------------------------------------------------
+local function localizeLabel(obj: Instance)
+	if not obj:IsA("TextLabel") then
+		return
+	end
+	local key = obj:GetAttribute("TextKey")
+	if type(key) ~= "string" or key == "" then
+		return
+	end
+	local text = Locale.T(key)
+	if text ~= key then -- Locale.T devolve a própria chave quando ela não existe: fica o texto do builder
+		obj.Text = text
+	end
+end
+
+local function localizeWorld()
+	for _, obj in workspace:GetDescendants() do
+		local ok, err = pcall(localizeLabel, obj)
+		if not ok then
+			warn("[WorldSigns] TextKey:", err)
+		end
+	end
+	workspace.DescendantAdded:Connect(function(obj)
+		local ok, err = pcall(localizeLabel, obj)
+		if not ok then
+			warn("[WorldSigns] TextKey:", err)
+		end
+	end)
+end
+
+---------------------------------------------------------------------
 -- Montagem e laço
 ---------------------------------------------------------------------
 local function watch(parent: Instance?, build: (Instance) -> ())
@@ -235,6 +269,7 @@ function WorldSigns.Start()
 		return
 	end
 	started = true
+	localizeWorld()
 	local plots = workspace:WaitForChild("Plots", 30)
 	watch(plots, function(plot)
 		if plot:IsA("Model") then

@@ -524,7 +524,7 @@ local function spendAmmo(player: Player, mag: Mag)
 end
 
 local function onAttack(player: Player, weaponId: any, aimPoint: any)
-	if not (Registry.RateLimit and Registry.RateLimit.Allow(player, "Attack", 8)) then
+	if not (Registry.RateLimit and Registry.RateLimit.Allow(player, "Attack", Config.Combat.AttackRate)) then
 		return
 	end
 	if type(weaponId) ~= "string" then

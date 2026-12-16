@@ -91,6 +91,7 @@ Config.Pistons = {
 ---------------------------------------------------------------------
 Config.Plots = {
 	TitleTimeout = 20, -- espera pelo TitleDone antes de criar o personagem (s)
+	TitleDoneRate = 2, -- pedidos TitleDone por segundo por jogador
 	SpawnLift = 3, -- o personagem nasce tantos studs acima do ponto Spawn
 	ReloadDelay = 2, -- se o Humanoid morrer (botão Reset), recria o personagem depois disso (s)
 	FallY = -50, -- abaixo disso o jogador volta para a própria base
@@ -148,6 +149,8 @@ Config.Economy = {
 	ShopRadius = 20, -- distância máxima do balcão do Ferro-Velho para comprar pistão, decodificador, arma e estrela (studs)
 	CollectHold = 0.5, -- segurar E no cofre para recolher (s)
 	PromptDistance = 8, -- alcance do ProximityPrompt do cofre (studs)
+	DistanceSlack = 4, -- folga de lag ao conferir a distância do cofre no Triggered (studs)
+	CollectRate = 4, -- pedidos de recolher o cofre por segundo por jogador
 	ShopPromptDistance = 10, -- alcance do ProximityPrompt do balcão (studs)
 }
 
@@ -319,6 +322,8 @@ Config.Carry = {
 	TeleportStrikes = 2,
 	DeliverySlack = 1.3, -- folga de 30% de lag no tempo mínimo de entrega
 	PromptDistance = 10, -- alcance do prompt de pegar o malote caído
+	DistanceSlack = 4, -- folga de lag ao conferir a distância do malote no Triggered (studs)
+	PickRate = 4, -- pedidos de pegar malote por segundo por jogador
 	DropRayUp = 3, -- o raio para achar o chão começa tantos studs acima da raiz
 	DropRayDown = 60, -- e desce até tantos studs
 	DropFallback = 3, -- sem chão achado: tantos studs abaixo da raiz
@@ -359,6 +364,7 @@ Config.Combat = {
 	OwnerHomeMult = 0.5,
 	RegenTick = 0.25, -- de quanto em quanto tempo o servidor devolve fôlego (s)
 	CooldownSlack = 0.85, -- o servidor aceita o golpe com 85% do intervalo (jitter de rede)
+	AttackRate = 8, -- pedidos de ataque por segundo por jogador (o intervalo da arma é conferido depois)
 	RangeSlack = 1.5, -- folga no alcance corpo a corpo (studs; latência)
 	KnockSpeedPerStud = 6, -- empurrão: velocidade horizontal = studs do Config.Weapons x isto
 	KnockLift = 18, -- e um pulinho na vertical (studs/s)
@@ -445,6 +451,9 @@ Config.UI = {
 		TabTween = 0.25,
 	},
 	Settings = { W = 520, H = 240, RowH = 100, ButtonW = 150, ButtonH = 52 }, -- painel de Ajustes
+	-- celular: todo botão (painéis, abas, X, Base, Ajustes) pega o toque numa área de pelo menos MinPx px na tela,
+	-- já com o UIScale (a área invisível cresce em volta do botão; o desenho não muda)
+	Touch = { MinPx = 44 },
 }
 
 -- Sons (rbxassetid://...; vazio = mudo). A chave é o nome do efeito (Remotes.Effect) ou do aviso.

@@ -35,6 +35,9 @@ end
 -- quem já saiu da tela de título (o cliente avisa pelo TitleDone)
 local titleDone: { [Player]: boolean } = {}
 Registry.Remotes.TitleDone.OnServerEvent:Connect(function(player: Player)
+	if not Registry.RateLimit.Allow(player, "TitleDone", Config.Plots.TitleDoneRate) then
+		return
+	end
 	titleDone[player] = true
 	-- o primeiro State pode ter saído antes do cliente existir: manda de novo agora
 	if Registry.Economy then
@@ -85,6 +88,15 @@ local function onCharacter(player: Player, character: Model)
 	end)
 end
 
+-- roda um passo da entrada; um erro só avisa no Output (o jogador nasce mesmo assim)
+local function step(name: string, fn: (...any) -> ...any, ...: any): (boolean, any)
+	local ok, result = pcall(fn, ...)
+	if not ok then
+		warn("[Main] " .. name .. " falhou:", result)
+	end
+	return ok, result
+end
+
 local function onPlayerAdded(player: Player)
 	player.CharacterAdded:Connect(function(character)
 		onCharacter(player, character)
@@ -103,25 +115,30 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	if Registry.Economy then
-		Registry.Economy.OnLoaded(player) -- farm offline (antes de qualquer save mexer no LastSeen)
+		step("Economy.OnLoaded", Registry.Economy.OnLoaded, player) -- farm offline (antes de qualquer save mexer no LastSeen)
 	end
 	if Registry.Tutorial then
 		-- passo salvo vira o atributo Tutorial (a tela escolhe o voo do título por ele) antes de avisar que carregou
-		local ok, err = pcall(Registry.Tutorial.OnLoaded, player)
-		if not ok then
-			warn("[Main] Tutorial.OnLoaded falhou:", err)
-		end
+		step("Tutorial.OnLoaded", Registry.Tutorial.OnLoaded, player)
 	end
 	player:SetAttribute("Loaded", true)
 
 	local plots = Registry.Plots
 	if plots then
-		local plotIndex = plots.Assign(player)
-		if not plotIndex then
-			player:Kick(Locale.T("SERVER_FULL"))
+		local ok, plotIndex = step("Plots.Assign", plots.Assign, player)
+		if ok and not plotIndex then
+			player:Kick(Locale.T("SERVER_FULL")) -- só quando não sobrou terreno (não num erro)
 			return
 		end
-		player:SetAttribute("Plot", plotIndex) -- o voo do título termina no terreno do jogador
+		if not ok then
+			-- erro no meio da montagem: se o terreno chegou a ser dado, nasce nele; senão no Spawn da praça
+			local _, index = step("Plots.IndexOf", plots.IndexOf, player)
+			plotIndex = index
+			warn("[Main] " .. player.Name .. " entra " .. (if plotIndex then "no terreno " .. plotIndex else "no Spawn da praça"))
+		end
+		if plotIndex then
+			player:SetAttribute("Plot", plotIndex) -- o voo do título termina no terreno do jogador
+		end
 		-- o personagem só nasce depois do título (ou do tempo limite)
 		local started = os.clock()
 		while not titleDone[player] and player.Parent and os.clock() - started < Config.Plots.TitleTimeout do
@@ -131,7 +148,9 @@ local function onPlayerAdded(player: Player)
 		warn("[Main] Plots indisponível: criando o personagem no ponto padrão")
 	end
 	if player.Parent then
-		player:LoadCharacter()
+		step("LoadCharacter", function()
+			player:LoadCharacter()
+		end)
 	end
 end
 

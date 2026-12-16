@@ -278,6 +278,7 @@ Config.Pistons = {
 ---------------------------------------------------------------------
 Config.Plots = {
 	TitleTimeout = 20, -- espera pelo TitleDone antes de criar o personagem (s)
+	TitleDoneRate = 2, -- pedidos TitleDone por segundo por jogador
 	SpawnLift = 3, -- o personagem nasce tantos studs acima do ponto Spawn
 	ReloadDelay = 2, -- se o Humanoid morrer (botão Reset), recria o personagem depois disso (s)
 	FallY = -50, -- abaixo disso o jogador volta para a própria base
@@ -335,6 +336,8 @@ Config.Economy = {
 	ShopRadius = 20, -- distância máxima do balcão do Ferro-Velho para comprar pistão, decodificador, arma e estrela (studs)
 	CollectHold = 0.5, -- segurar E no cofre para recolher (s)
 	PromptDistance = 8, -- alcance do ProximityPrompt do cofre (studs)
+	DistanceSlack = 4, -- folga de lag ao conferir a distância do cofre no Triggered (studs)
+	CollectRate = 4, -- pedidos de recolher o cofre por segundo por jogador
 	ShopPromptDistance = 10, -- alcance do ProximityPrompt do balcão (studs)
 }
 
@@ -506,6 +509,8 @@ Config.Carry = {
 	TeleportStrikes = 2,
 	DeliverySlack = 1.3, -- folga de 30% de lag no tempo mínimo de entrega
 	PromptDistance = 10, -- alcance do prompt de pegar o malote caído
+	DistanceSlack = 4, -- folga de lag ao conferir a distância do malote no Triggered (studs)
+	PickRate = 4, -- pedidos de pegar malote por segundo por jogador
 	DropRayUp = 3, -- o raio para achar o chão começa tantos studs acima da raiz
 	DropRayDown = 60, -- e desce até tantos studs
 	DropFallback = 3, -- sem chão achado: tantos studs abaixo da raiz
@@ -546,6 +551,7 @@ Config.Combat = {
 	OwnerHomeMult = 0.5,
 	RegenTick = 0.25, -- de quanto em quanto tempo o servidor devolve fôlego (s)
 	CooldownSlack = 0.85, -- o servidor aceita o golpe com 85% do intervalo (jitter de rede)
+	AttackRate = 8, -- pedidos de ataque por segundo por jogador (o intervalo da arma é conferido depois)
 	RangeSlack = 1.5, -- folga no alcance corpo a corpo (studs; latência)
 	KnockSpeedPerStud = 6, -- empurrão: velocidade horizontal = studs do Config.Weapons x isto
 	KnockLift = 18, -- e um pulinho na vertical (studs/s)
@@ -632,6 +638,9 @@ Config.UI = {
 		TabTween = 0.25,
 	},
 	Settings = { W = 520, H = 240, RowH = 100, ButtonW = 150, ButtonH = 52 }, -- painel de Ajustes
+	-- celular: todo botão (painéis, abas, X, Base, Ajustes) pega o toque numa área de pelo menos MinPx px na tela,
+	-- já com o UIScale (a área invisível cresce em volta do botão; o desenho não muda)
+	Touch = { MinPx = 44 },
 }
 
 -- Sons (rbxassetid://...; vazio = mudo). A chave é o nome do efeito (Remotes.Effect) ou do aviso.
@@ -2553,7 +2562,12 @@ local function onPickup(d: Dropped, player: Player)
 	if d.done or not player.Parent then
 		return
 	end
-	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "PickBag", 4) then
+	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "PickBag", Config.Carry.PickRate) then
+		return
+	end
+	-- o Triggered pode vir de longe (cliente modificado): confere a distância até o malote no chão
+	local root = rootOf(player.Character)
+	if not root or (root.Position - d.model:GetPivot().Position).Magnitude > Config.Carry.PromptDistance + Config.Carry.DistanceSlack then
 		return
 	end
 	local blockedUntil = d.blocked[player.UserId]
@@ -3418,7 +3432,7 @@ local function spendAmmo(player: Player, mag: Mag)
 end
 
 local function onAttack(player: Player, weaponId: any, aimPoint: any)
-	if not (Registry.RateLimit and Registry.RateLimit.Allow(player, "Attack", 8)) then
+	if not (Registry.RateLimit and Registry.RateLimit.Allow(player, "Attack", Config.Combat.AttackRate)) then
 		return
 	end
 	if type(weaponId) ~= "string" then
@@ -3717,6 +3731,20 @@ local function lockedByOther(value: any): boolean
 	return session.JobId ~= game.JobId and os.time() - (tonumber(session.Time) or 0) < SESSION_TIMEOUT
 end
 
+-- Cópia funda (subtabelas também). O UpdateAsync roda a função depois de um yield: com uma cópia rasa,
+-- Pistons/Weapons/Decoders... ainda apontariam para os dados vivos e poderiam ir no save mais novos que a
+-- Wallet (ex.: "item comprado, dinheiro não gasto" se o servidor cair antes do próximo save).
+local function deepCopy(value: any): any
+	if type(value) ~= "table" then
+		return value
+	end
+	local out = {}
+	for k, v in value do
+		out[k] = deepCopy(v)
+	end
+	return out
+end
+
 function Data.Load(player: Player): Profile
 	-- quem saiu e voltou no MESMO servidor espera o save da saída terminar
 	local waited = 0
@@ -3818,7 +3846,7 @@ function Data.Save(player: Player, isFinal: boolean?): boolean
 	profile.SessionMark = now
 	profile.Data.LastSeen = now
 	profile.Data.SaveSeq = (tonumber(profile.Data.SaveSeq) or 0) + 1
-	local snapshot = table.clone(profile.Data)
+	local snapshot = deepCopy(profile.Data) -- foto inteira agora, antes de qualquer yield
 
 	local success, lostLock = false, false
 	for attempt = 1, if isFinal then 5 else 3 do
@@ -4125,7 +4153,12 @@ function Economy.AttachPrompts(player: Player)
 		if who ~= player or Registry.Plots.Of(who) ~= plot then
 			return
 		end
-		if not Registry.RateLimit.Allow(who, "Collect", 4) then
+		if not Registry.RateLimit.Allow(who, "Collect", Config.Economy.CollectRate) then
+			return
+		end
+		-- o Triggered pode vir de longe (cliente modificado): confere a distância até o cofre
+		local root = rootOf(who)
+		if not root or (root.Position - (vault :: BasePart).Position).Magnitude > prompt.MaxActivationDistance + Config.Economy.DistanceSlack then
 			return
 		end
 		Economy.Collect(who)
@@ -6753,7 +6786,10 @@ function Plots.Rebuild(player: Player)
 	Plots.SetSignAttributes(player)
 	-- o Built foi refeito: o prompt do cofre precisa ser posto de novo
 	if Registry.Economy then
-		Registry.Economy.AttachPrompts(player)
+		local ok, err = pcall(Registry.Economy.AttachPrompts, player)
+		if not ok then
+			warn("[Plots] Economy.AttachPrompts falhou:", err)
+		end
 	end
 	-- e os prompts da invasão, o portão aberto, a porta aberta e os pistões recuados também
 	if Registry.Invasion and Registry.Invasion.ApplyVisuals then
@@ -7154,6 +7190,12 @@ local function onHoldBegan(station: Station, player: Player)
 	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "RobBegin", Config.Robbery.RateLimit) then
 		return
 	end
+	-- o começo do segurar pode vir de longe (cliente modificado): sem isso daria para ocupar o caixa e
+	-- disparar o alarme de qualquer lugar
+	local root = rootOf(player)
+	if not root or (root.Position - station.register.Position).Magnitude > station.prompt.MaxActivationDistance + Config.Robbery.DistanceSlack then
+		return
+	end
 	local left = closedFor(player, station.id)
 	if left > 0 then
 		notify(player, "SHOP_CLOSED", { time = left }, "bad")
@@ -7170,9 +7212,6 @@ local function onHoldBegan(station: Station, player: Player)
 	alarmOn(station)
 	if Registry.Analytics and Registry.Analytics.OnRegisterStarted then
 		Registry.Analytics.OnRegisterStarted(player, station.id)
-	end
-	if Registry.Tutorial and Registry.Tutorial.OnEvent then
-		Registry.Tutorial.OnEvent(player, "RegisterStarted", { shop = station.id })
 	end
 end
 
@@ -7348,7 +7387,7 @@ return Shops
 	Tutorial (servidor): os 5 passos do GDD 12, salvos em Data.Tutorial.
 	  0 = jogador novo (passo 1 ainda não cumprido) · 1..5 = passo atual · 6 = terminou.
 	  1 Vá até a Pastelaria  -> a raiz do personagem entra em Workspace.Zones.Zone1 (conferido a cada ZoneCheck s)
-	  2 Segure E no caixa    -> "RegisterStarted"
+	  2 Segure E no caixa    -> "RegisterDone" (o roubo terminou: o malote está nas costas)
 	  3 Leve para casa!      -> "Delivered" (primeira entrega)
 	  4 Melhore a farm       -> "Bought" com kind "Farm" (Farm >= Config.Tutorial.FarmLevel)
 	  5 Compre o Chinelo     -> "Bought" com kind "Weapon" e id "Chinelo" (ou já tem)
@@ -7459,7 +7498,7 @@ function Tutorial.OnEvent(player: Player, name: string, _info: any)
 	if not data or not started[player] or Tutorial.Step(player) >= DONE then
 		return
 	end
-	if name == "RegisterStarted" then
+	if name == "RegisterDone" then
 		if Tutorial.Step(player) == 1 then
 			Tutorial.Advance(player, 1)
 		end
@@ -7555,6 +7594,9 @@ end
 -- quem já saiu da tela de título (o cliente avisa pelo TitleDone)
 local titleDone: { [Player]: boolean } = {}
 Registry.Remotes.TitleDone.OnServerEvent:Connect(function(player: Player)
+	if not Registry.RateLimit.Allow(player, "TitleDone", Config.Plots.TitleDoneRate) then
+		return
+	end
 	titleDone[player] = true
 	-- o primeiro State pode ter saído antes do cliente existir: manda de novo agora
 	if Registry.Economy then
@@ -7605,6 +7647,15 @@ local function onCharacter(player: Player, character: Model)
 	end)
 end
 
+-- roda um passo da entrada; um erro só avisa no Output (o jogador nasce mesmo assim)
+local function step(name: string, fn: (...any) -> ...any, ...: any): (boolean, any)
+	local ok, result = pcall(fn, ...)
+	if not ok then
+		warn("[Main] " .. name .. " falhou:", result)
+	end
+	return ok, result
+end
+
 local function onPlayerAdded(player: Player)
 	player.CharacterAdded:Connect(function(character)
 		onCharacter(player, character)
@@ -7623,25 +7674,30 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	if Registry.Economy then
-		Registry.Economy.OnLoaded(player) -- farm offline (antes de qualquer save mexer no LastSeen)
+		step("Economy.OnLoaded", Registry.Economy.OnLoaded, player) -- farm offline (antes de qualquer save mexer no LastSeen)
 	end
 	if Registry.Tutorial then
 		-- passo salvo vira o atributo Tutorial (a tela escolhe o voo do título por ele) antes de avisar que carregou
-		local ok, err = pcall(Registry.Tutorial.OnLoaded, player)
-		if not ok then
-			warn("[Main] Tutorial.OnLoaded falhou:", err)
-		end
+		step("Tutorial.OnLoaded", Registry.Tutorial.OnLoaded, player)
 	end
 	player:SetAttribute("Loaded", true)
 
 	local plots = Registry.Plots
 	if plots then
-		local plotIndex = plots.Assign(player)
-		if not plotIndex then
-			player:Kick(Locale.T("SERVER_FULL"))
+		local ok, plotIndex = step("Plots.Assign", plots.Assign, player)
+		if ok and not plotIndex then
+			player:Kick(Locale.T("SERVER_FULL")) -- só quando não sobrou terreno (não num erro)
 			return
 		end
-		player:SetAttribute("Plot", plotIndex) -- o voo do título termina no terreno do jogador
+		if not ok then
+			-- erro no meio da montagem: se o terreno chegou a ser dado, nasce nele; senão no Spawn da praça
+			local _, index = step("Plots.IndexOf", plots.IndexOf, player)
+			plotIndex = index
+			warn("[Main] " .. player.Name .. " entra " .. (if plotIndex then "no terreno " .. plotIndex else "no Spawn da praça"))
+		end
+		if plotIndex then
+			player:SetAttribute("Plot", plotIndex) -- o voo do título termina no terreno do jogador
+		end
 		-- o personagem só nasce depois do título (ou do tempo limite)
 		local started = os.clock()
 		while not titleDone[player] and player.Parent and os.clock() - started < Config.Plots.TitleTimeout do
@@ -7651,7 +7707,9 @@ local function onPlayerAdded(player: Player)
 		warn("[Main] Plots indisponível: criando o personagem no ponto padrão")
 	end
 	if player.Parent then
-		player:LoadCharacter()
+		step("LoadCharacter", function()
+			player:LoadCharacter()
+		end)
 	end
 end
 
@@ -8804,19 +8862,25 @@ local function toast(text: string, kind: string?)
 	end)
 end
 
+local function moneyText(amount: number): string
+	return Format.Number(amount, 0, if Locale.Language() == "pt" then "." else ",")
+end
+
+-- Combinado dos avisos: o argumento `amount` é sempre dinheiro e chega como número; a tela formata ("12.345")
 Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key: any, args: any, kind: any)
 	if type(key) ~= "string" then
 		return
 	end
-	toast(Locale.T(key, if type(args) == "table" then args else nil), if type(kind) == "string" then kind else "info")
+	local fields = if type(args) == "table" then table.clone(args) else nil
+	if fields and type(fields.amount) == "number" then
+		fields.amount = moneyText(fields.amount)
+	end
+	toast(Locale.T(key, fields), if type(kind) == "string" then kind else "info")
 end)
 
 ---------------------------------------------------------------------
 -- Eventos: entrega do malote
 ---------------------------------------------------------------------
-local function moneyText(amount: number): string
-	return Format.Number(amount, 0, if Locale.Language() == "pt" then "." else ",")
-end
 
 local function toastDrops(drops: any)
 	if type(drops) ~= "table" then
@@ -12621,7 +12685,8 @@ return TutorialUI
 	  • autoScale() e TOP_INSET - escala automática 0,55 a 1,25 (base 1280 x 720) e a margem da barra do Roblox
 	  • create()  - cria qualquer objeto com propriedades e filhos
 	  • label()   - texto com contorno
-	  • button()  - botão arredondado que CRESCE quando o dedo/mouse passa e "aperta" ao tocar
+	  • button()  - botão arredondado que CRESCE quando o dedo/mouse passa e "aperta" ao tocar; no celular o toque
+	                pega numa área de pelo menos Config.UI.Touch.MinPx px na tela (touchArea)
 	  • iconButton() - botão com ícone grande em cima e texto embaixo (menus)
 	  • popIn() / pulse() / shake() - animações prontas (todas com TweenService)
 	Exemplo:
@@ -12798,28 +12863,30 @@ local HOVER = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Ou
 local PRESS = TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local RELEASE = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
-function UIKit.springy(target: GuiButton)
+-- input: de quem vêm os toques (padrão: o próprio botão; a área de toque do celular também anima o botão)
+function UIKit.springy(target: GuiButton, input: GuiButton?)
 	local scale = target:FindFirstChild("SpringScale") :: UIScale?
 	if not scale then
 		scale = create("UIScale", { Name = "SpringScale", Parent = target })
 	end
 	local s = scale :: UIScale
+	local source = input or target
 	local hovering = false
-	target.MouseEnter:Connect(function()
+	source.MouseEnter:Connect(function()
 		hovering = true
 		TweenService:Create(s, HOVER, { Scale = 1.07 }):Play()
 	end)
-	target.MouseLeave:Connect(function()
+	source.MouseLeave:Connect(function()
 		hovering = false
 		TweenService:Create(s, HOVER, { Scale = 1 }):Play()
 	end)
-	target.MouseButton1Down:Connect(function()
+	source.MouseButton1Down:Connect(function()
 		TweenService:Create(s, PRESS, { Scale = 0.92 }):Play()
 	end)
-	target.MouseButton1Up:Connect(function()
+	source.MouseButton1Up:Connect(function()
 		TweenService:Create(s, RELEASE, { Scale = if hovering then 1.07 else 1 }):Play()
 	end)
-	target.Activated:Connect(function()
+	source.Activated:Connect(function()
 		-- no celular o "mouse" não sai do botão depois do toque: volta ao tamanho normal
 		if UserInputService:GetLastInputType() == Enum.UserInputType.Touch then
 			hovering = false
@@ -12827,6 +12894,63 @@ function UIKit.springy(target: GuiButton)
 		s.Scale = 0.94
 		TweenService:Create(s, RELEASE, { Scale = if hovering then 1.07 else 1 }):Play()
 	end)
+end
+
+-- escala de agora e "em repouso" (sem a mola/pulo) que vale para obj: o UIScale de obj e de cada pai
+-- (o Roblox usa um UIScale por objeto; o AutoScale guarda o valor de repouso no atributo Base)
+local function scaleChain(obj: Instance): (number, number)
+	local now, rest = 1, 1
+	local node: Instance? = obj
+	while node and node:IsA("GuiObject") do
+		local s = node:FindFirstChildOfClass("UIScale")
+		if s then
+			now *= s.Scale
+			rest *= tonumber(s:GetAttribute("Base")) or 1
+		end
+		node = node.Parent
+	end
+	return now, rest
+end
+
+-- Celular: o toque pega numa área de pelo menos Config.UI.Touch.MinPx px na tela (depois do UIScale), mesmo
+-- quando o botão desenhado é menor (ex.: MELHORAR a 0,55 tem ~21 px). A área é invisível, filha do botão e
+-- centrada nele, e chama a mesma ação; o desenho e o layout não mudam. Sem toque (PC/console): nada.
+function UIKit.touchArea(btn: GuiButton, onClick: () -> ()): TextButton?
+	if not UserInputService.TouchEnabled then
+		return nil
+	end
+	local area = create("TextButton", {
+		Name = "TouchArea",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+		Selectable = false,
+		ZIndex = btn.ZIndex + 2,
+		Parent = btn,
+	})
+	local function fit()
+		local now, rest = scaleChain(btn)
+		if now <= 0 or rest <= 0 then
+			return
+		end
+		local minDesign = Config.UI.Touch.MinPx / rest -- em unidades do botão, para dar MinPx na tela em repouso
+		local w = btn.AbsoluteSize.X / now
+		local h = btn.AbsoluteSize.Y / now
+		area.Size = UDim2.new(1, math.max(0, minDesign - w), 1, math.max(0, minDesign - h))
+	end
+	btn:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	btn:GetPropertyChangedSignal("ZIndex"):Connect(function()
+		area.ZIndex = btn.ZIndex + 2
+	end)
+	btn:GetPropertyChangedSignal("Active"):Connect(function()
+		area.Active = btn.Active
+	end)
+	fit()
+	area.Activated:Connect(onClick)
+	return area
 end
 
 function UIKit.button(props: { [string]: any }, text: string, onClick: () -> ()): (TextButton, TextLabel)
@@ -12842,6 +12966,10 @@ function UIKit.button(props: { [string]: any }, text: string, onClick: () -> ())
 	})
 	UIKit.springy(btn)
 	btn.Activated:Connect(onClick)
+	local area = UIKit.touchArea(btn, onClick)
+	if area then
+		UIKit.springy(btn, area)
+	end
 	return btn, txt
 end
 
@@ -13000,6 +13128,8 @@ return UIKit
 	    "protegida 2:31" / "escudo de novato" (de perto)
 	  • arco da zona: nome, perigo em estrelas e arma recomendada, no attachment SignPoint
 	  • caixa da loja: "Reabre em 0:42", só para você (pelo Cooldowns do State)
+	  • placas do builder (SurfaceGui no mundo): todo TextLabel com o atributo TextKey ganha o texto no idioma do
+	    jogador (Locale.T); sem a chave nos Strings fica o texto que o builder escreveu
 	Um laço a cada Config.Signs.Tick atualiza os textos (só troca o texto se mudou); as placas são filhas das peças
 	do mundo, então somem junto com elas.
 	  • WorldSigns.Start()
@@ -13205,6 +13335,38 @@ local function buildRegister(shopId: string, registerPart: BasePart)
 end
 
 ---------------------------------------------------------------------
+-- Placas do builder (TextKey)
+---------------------------------------------------------------------
+local function localizeLabel(obj: Instance)
+	if not obj:IsA("TextLabel") then
+		return
+	end
+	local key = obj:GetAttribute("TextKey")
+	if type(key) ~= "string" or key == "" then
+		return
+	end
+	local text = Locale.T(key)
+	if text ~= key then -- Locale.T devolve a própria chave quando ela não existe: fica o texto do builder
+		obj.Text = text
+	end
+end
+
+local function localizeWorld()
+	for _, obj in workspace:GetDescendants() do
+		local ok, err = pcall(localizeLabel, obj)
+		if not ok then
+			warn("[WorldSigns] TextKey:", err)
+		end
+	end
+	workspace.DescendantAdded:Connect(function(obj)
+		local ok, err = pcall(localizeLabel, obj)
+		if not ok then
+			warn("[WorldSigns] TextKey:", err)
+		end
+	end)
+end
+
+---------------------------------------------------------------------
 -- Montagem e laço
 ---------------------------------------------------------------------
 local function watch(parent: Instance?, build: (Instance) -> ())
@@ -13230,6 +13392,7 @@ function WorldSigns.Start()
 		return
 	end
 	started = true
+	localizeWorld()
 	local plots = workspace:WaitForChild("Plots", 30)
 	watch(plots, function(plot)
 		if plot:IsA("Model") then

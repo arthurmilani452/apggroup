@@ -168,6 +168,12 @@ local function onHoldBegan(station: Station, player: Player)
 	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "RobBegin", Config.Robbery.RateLimit) then
 		return
 	end
+	-- o começo do segurar pode vir de longe (cliente modificado): sem isso daria para ocupar o caixa e
+	-- disparar o alarme de qualquer lugar
+	local root = rootOf(player)
+	if not root or (root.Position - station.register.Position).Magnitude > station.prompt.MaxActivationDistance + Config.Robbery.DistanceSlack then
+		return
+	end
 	local left = closedFor(player, station.id)
 	if left > 0 then
 		notify(player, "SHOP_CLOSED", { time = left }, "bad")
@@ -184,9 +190,6 @@ local function onHoldBegan(station: Station, player: Player)
 	alarmOn(station)
 	if Registry.Analytics and Registry.Analytics.OnRegisterStarted then
 		Registry.Analytics.OnRegisterStarted(player, station.id)
-	end
-	if Registry.Tutorial and Registry.Tutorial.OnEvent then
-		Registry.Tutorial.OnEvent(player, "RegisterStarted", { shop = station.id })
 	end
 end
 

@@ -2,7 +2,7 @@
 	Tutorial (servidor): os 5 passos do GDD 12, salvos em Data.Tutorial.
 	  0 = jogador novo (passo 1 ainda não cumprido) · 1..5 = passo atual · 6 = terminou.
 	  1 Vá até a Pastelaria  -> a raiz do personagem entra em Workspace.Zones.Zone1 (conferido a cada ZoneCheck s)
-	  2 Segure E no caixa    -> "RegisterStarted"
+	  2 Segure E no caixa    -> "RegisterDone" (o roubo terminou: o malote está nas costas)
 	  3 Leve para casa!      -> "Delivered" (primeira entrega)
 	  4 Melhore a farm       -> "Bought" com kind "Farm" (Farm >= Config.Tutorial.FarmLevel)
 	  5 Compre o Chinelo     -> "Bought" com kind "Weapon" e id "Chinelo" (ou já tem)
@@ -113,7 +113,7 @@ function Tutorial.OnEvent(player: Player, name: string, _info: any)
 	if not data or not started[player] or Tutorial.Step(player) >= DONE then
 		return
 	end
-	if name == "RegisterStarted" then
+	if name == "RegisterDone" then
 		if Tutorial.Step(player) == 1 then
 			Tutorial.Advance(player, 1)
 		end
