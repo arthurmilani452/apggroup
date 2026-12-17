@@ -63,6 +63,14 @@ if not pedestriansLoaded then
 	warn("[ClientMain] Pedestrians falhou ao carregar:", Pedestrians)
 	Pedestrians = { Start = function() end }
 end
+-- Clima de cada zona (Task 30): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ele
+local weatherLoaded, Weather = pcall(function()
+	return require(script.Parent:WaitForChild("Weather"))
+end)
+if not weatherLoaded then
+	warn("[ClientMain] Weather falhou ao carregar:", Weather)
+	Weather = { Start = function() end }
+end
 local tutorialLoaded, TutorialUI = pcall(function()
 	return require(script.Parent:WaitForChild("TutorialUI"))
 end)
@@ -386,7 +394,7 @@ if not panelsOk then
 end
 
 ---------------------------------------------------------------------
--- Mundo na tela: placas, contornos, luz por zona, efeitos, Vida no mapa, pedestres e alarme (cada um sozinho: um que falha
+-- Mundo na tela: placas, contornos, luz por zona, efeitos, Vida no mapa, pedestres, clima e alarme (cada um sozinho: um que falha
 -- não derruba os outros)
 ---------------------------------------------------------------------
 for name, start in
@@ -398,6 +406,7 @@ for name, start in
 		WorldLife = WorldLife.Start,
 		NightLights = NightLights.Start,
 		Pedestrians = Pedestrians.Start,
+		Weather = Weather.Start,
 	}
 do
 	task.spawn(function()

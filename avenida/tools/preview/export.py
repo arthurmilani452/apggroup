@@ -42,6 +42,9 @@ O JSON tem:
            Attachments Jato do chafariz ({p: a boca no mundo, dir: [x, z] para onde a água vai no chão, style, reach, rise,
            drop}); gulls, as peças Gaivotas ({pos, n}); fountain e gull, os números do Config.WorldLife.Fountain e .Gulls
            embutido no lugar. A prévia desenha as gotas como pontos, o fio d'água como um tubo e as gaivotas paradas no ar.
+  weather     o clima de cada zona (Task 30), que no jogo só a tela de cada jogador mostra (StarterPlayerScripts/Weather): o Config e o
+           WeatherRules EMBUTIDOS no lugar, rodados no Lune (weather.luau): a caixa em volta da câmera e, por zona, o efeito (tipo,
+           taxa, cor, tamanho, vida, velocidade, vento, altura). O render.mjs --clima desenha como pontos. Lugar sem WeatherRules: null.
   pedestrians os pedestres das calçadas (Task 34), que no jogo só a tela de cada jogador mostra (StarterPlayerScripts/
            Pedestrians): o WalkPlan e o Config EMBUTIDOS no lugar, rodados no Lune (pedestrians.luau) nas peças Lane do
            Map.Walkways: lanes ([ax, ay, az, bx, by, bz, zona]) e zones ({zona: [{x, y, z, yaw, outfit, shirt, pants, skin, hair}]},
@@ -442,6 +445,22 @@ def pedestrians(place):
             return json.load(f)
 
 
+def weather(root):
+    """Roda o weather.luau com o Config e o WeatherRules embutidos no lugar: o clima de cada zona (Task 30)."""
+    rules, config = module_source(root, "WeatherRules"), module_source(root, "Config")
+    if not rules or not config:
+        return None
+    lune = shutil.which("lune") or os.path.expanduser("~/.local/bin/lune")
+    with tempfile.TemporaryDirectory() as tmp:
+        paths = [os.path.join(tmp, n) for n in ("Config.luau", "WeatherRules.luau", "weather.json")]
+        for path, text in zip(paths, (config, rules)):
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+        subprocess.run([lune, "run", os.path.join(HERE, "weather.luau"), *paths], check=True)
+        with open(paths[2], encoding="utf-8") as f:
+            return json.load(f)
+
+
 def lighting(root):
     lt = next(i for i in root.findall("Item") if i.get("class") == "Lighting")
     out = {}
@@ -479,7 +498,7 @@ def export(place, out_path, bases=True):
     ex.life["fountain"], ex.life["gull"] = life_config(root)
     data = dict(parts=ex.parts, lights=ex.lights, texts=ex.texts, lighting=lighting(root), zones=zone_lights(root), marks=ex.marks,
                 terrain=ground, swaps=ex.swaps, glows=ex.glows, checker=ex.checker, textures=ex.textures, bases=built["plots"] if built else None,
-                pictures=ex.pictures, life=ex.life, pedestrians=pedestrians(place))
+                pictures=ex.pictures, life=ex.life, pedestrians=pedestrians(place), weather=weather(root))
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(data, f, separators=(",", ":"))
     cols = len(ground["cells"]) if ground else 0

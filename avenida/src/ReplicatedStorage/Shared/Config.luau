@@ -1116,6 +1116,24 @@ Config.WorldLife = {
 	Print = { Label = "Nota", Every = 1.2, Out = 0.5, Slide = 0.8, Burst = 3 },
 }
 
+-- Clima de cada zona (StarterPlayerScripts/Weather, Task 30): partículas que seguem a câmera, só na tela de cada jogador.
+-- Zones é pelo NOME da zona (Config.Zones[i].Name; sem entrada = sem clima: praça, Praia, Cidade Neon e Centro Financeiro).
+-- Cada efeito: Kind (o nome), Rate (partículas por segundo na caixa inteira), Color {r,g,b}, Size {de, até} (studs), Life {de, até}
+-- (s), Speed {de, até} (studs/s, para baixo; negativo sobe), Wind (studs/s², vento no X), Drop (a altura da caixa acima da câmera) e
+-- Spin (giro, graus/s). Box = a caixa de emissão {x, y, z} (studs) em volta da câmera. LowGfx = a parte da taxa com "gráficos baixos".
+local LEAVES = { Kind = "Folhas", Rate = 24, Color = { 214, 150, 40 }, Size = { 0.45, 0.8 }, Life = { 5, 8 }, Speed = { 2, 4 }, Wind = 1.2, Drop = 24, Spin = 120 }
+Config.Weather = {
+	Box = { 90, 40, 90 },
+	LowGfx = 0.5,
+	Zones = {
+		Bairro = LEAVES,
+		["Bairro Nobre"] = LEAVES,
+		Deserto = { Kind = "Poeira", Rate = 36, Color = { 232, 190, 130 }, Size = { 0.6, 1.4 }, Life = { 3, 5 }, Speed = { 0, 0.6 }, Wind = 9, Drop = 14, Spin = 0 },
+		["Montanha Nevada"] = { Kind = "Neve", Rate = 60, Color = { 245, 250, 255 }, Size = { 0.25, 0.5 }, Life = { 6, 9 }, Speed = { 3, 5 }, Wind = 0.8, Drop = 30, Spin = 40 },
+		Vulcao = { Kind = "Cinzas", Rate = 36, Color = { 110, 100, 100 }, Size = { 0.3, 0.7 }, Life = { 5, 8 }, Speed = { 1.5, 3 }, Wind = 1.5, Drop = 30, Spin = 60 },
+	},
+}
+
 -- Pedestres nas calçadas (Task 34, spec A.5): gente andando nas calçadas e na praça, só na tela de cada jogador
 -- (StarterPlayerScripts/Pedestrians; as contas no Shared/WalkPlan; as pistas são as peças Lane da pasta Map.Walkways). Puro
 -- enfeite: sem colisão, toque nem consulta; não mexem no jogo, nos seguranças nem na polícia. PerPlayer pedestres por jogador

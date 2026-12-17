@@ -699,6 +699,46 @@ function pedestrianLayer(ped, zone) {
 	}
 }
 
+// o clima da zona da câmera (Task 30, ?clima=1 do render.mjs --clima): no jogo, partículas que seguem a câmera (StarterPlayerScripts/
+// Weather); aqui uma foto parada: pontos soltos na caixa em volta da câmera (DATA.weather.box, a mesma do Config.Weather), tantos
+// quanto o ParticleEmitter tem vivos (taxa x vida média), na cor e no tamanho do efeito. Zona sem clima (ou sem zona): nada.
+let weatherPoints = null;
+function weatherLayer(v) {
+	if (weatherPoints) {
+		scene.remove(weatherPoints);
+		weatherPoints.geometry.dispose();
+		weatherPoints = null;
+	}
+	const W = DATA.weather;
+	const fx = W && v.zone ? W.zones[String(v.zone)] : null;
+	if (!fx) return;
+	const count = Math.round(fx.rate * (fx.life[0] + fx.life[1]) / 2);
+	const pos = [];
+	let seed = 7;
+	const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+	const c = v.pos;
+	for (let k = 0; k < count; k++) {
+		pos.push(c.x + (rnd() - 0.5) * W.box[0], c.y + fx.drop + (rnd() - 0.5) * W.box[1], c.z + (rnd() - 0.5) * W.box[2]);
+	}
+	const geo = new THREE.BufferGeometry();
+	geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+	const cv = document.createElement('canvas');
+	cv.width = cv.height = 32;
+	const ctx = cv.getContext('2d');
+	const grad = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+	grad.addColorStop(0, 'rgba(255,255,255,1)');
+	grad.addColorStop(0.6, 'rgba(255,255,255,0.9)');
+	grad.addColorStop(1, 'rgba(255,255,255,0)');
+	ctx.fillStyle = grad;
+	ctx.fillRect(0, 0, 32, 32);
+	// o ponto é do tamanho médio da partícula (um pouco maior: um ponto de 0,3 stud some numa foto de 1280 px)
+	weatherPoints = new THREE.Points(geo, new THREE.PointsMaterial({ color: new THREE.Color().setHex(fx.color, THREE.SRGBColorSpace),
+		size: ((fx.size[0] + fx.size[1]) / 2) * 2.2, sizeAttenuation: true, map: new THREE.CanvasTexture(cv), transparent: true,
+		opacity: 0.95, depthWrite: false }));
+	weatherPoints.renderOrder = 4;
+	scene.add(weatherPoints);
+}
+
 async function load() {
 	const params = new URLSearchParams(location.search);
 	DATA = await (await fetch(params.get('scene') || '/scene.json')).json();
@@ -945,6 +985,7 @@ window.view = (name) => {
 	camera.updateMatrixWorld();
 	sky.position.copy(camera.position);
 	setLighting(v);
+	if (new URLSearchParams(location.search).has('clima')) weatherLayer(v);
 	renderFrame();
 	renderer.getContext().finish();
 	document.getElementById('label').textContent = name;

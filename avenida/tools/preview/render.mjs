@@ -1,7 +1,7 @@
 // Tira os screenshots da prévia do mapa (1280 x 720), uma imagem por câmera.
 //
 //   node avenida/tools/preview/render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>]
-//        [--pedestres[=<zona>]] [câmera ...]
+//        [--pedestres[=<zona>]] [--clima] [câmera ...]
 //
 // --clock=<hora>: a hora do dia (0 a 24, a do Lighting.ClockTime) de todas as fotos, como o ciclo de dia e noite do jogo
 // (Task 22): o sol, o céu e, entre 18,5 e 6,5, a noite (as luzes dos postes e as janelas acesas). A zona com FixedClock (a
@@ -13,6 +13,8 @@
 // e sai com 1 se algum eixo diferir mais de 5% (a unidade e os eixos do FBX).
 // --pedestres[=<zona>]: os pedestres das calçadas (Task 34) de quem está na zona (1 sem número): um marcador (a cápsula na cor
 // da roupa) em cada ponto onde um pedestre começa (o WalkPlan.Spawn, pelo export.py) e as pistas como uma faixa no chão.
+// --clima: o clima da zona de cada câmera (Task 30): as partículas (folhas, poeira, neve, cinzas) como pontos em volta da câmera, com
+// os números do Config.Weather (pelo export.py); zona sem clima (Praia, praça...) fica como está. Sem a opção, nada muda.
 //
 // Sobe um servidor http local (o Chromium não carrega módulos ES de file://), abre a index.html
 // no Chromium do Playwright (WebGL por software, SwiftShader) e grava <pasta>/<câmera>.png.
@@ -33,6 +35,7 @@ const doors = doorsAt >= 0 ? args[doorsAt + 1] || '' : '';
 const skip = new Set(doorsAt >= 0 ? [doorsAt, doorsAt + 1] : []);
 const pedArg = args.find((a) => a === '--pedestres' || a.startsWith('--pedestres='));
 const pedZone = pedArg ? (pedArg.split('=')[1] || '1') : null;
+const weatherArg = args.includes('--clima');
 const clockArg = args.find((a) => a.startsWith('--clock='));
 const clock = clockArg ? Number(clockArg.slice('--clock='.length)) : null;
 if (clockArg && !(clock >= 0 && clock < 24)) {
@@ -40,10 +43,10 @@ if (clockArg && !(clock >= 0 && clock < 24)) {
 	process.exit(1);
 }
 const [sceneArg, outArg, ...only] = args.filter(
-	(a, i) => a !== '--check-models' && !skip.has(i) && !a.startsWith('--clock=') && a !== pedArg,
+	(a, i) => a !== '--check-models' && !skip.has(i) && !a.startsWith('--clock=') && a !== pedArg && a !== '--clima',
 );
 if (!sceneArg || !outArg) {
-	console.error('uso: node render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>] [--pedestres[=<zona>]] [câmera ...]');
+	console.error('uso: node render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>] [--pedestres[=<zona>]] [--clima] [câmera ...]');
 	process.exit(1);
 }
 const scenePath = path.resolve(sceneArg);
@@ -92,6 +95,7 @@ try {
 	const query = [];
 	if (doors) query.push(`portas=${encodeURIComponent(doors)}`);
 	if (clock !== null) query.push(`clock=${clock}`);
+	if (weatherArg) query.push('clima=1');
 	if (pedZone !== null) query.push(`pedestres=${encodeURIComponent(pedZone)}`);
 	await page.goto(`http://127.0.0.1:${port}/` + (query.length ? `?${query.join('&')}` : ''));
 	await page.waitForFunction(() => window.ready !== undefined, null, { timeout: 60000 });

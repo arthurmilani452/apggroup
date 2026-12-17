@@ -74,6 +74,18 @@ anda) e as pistas como uma faixa amarela fina no chão; sem a opção, nada muda
 node avenida/tools/preview/render.mjs /tmp/m.json /tmp/pedestres --pedestres=1 calcada zona1 praca
 ```
 
+### Clima das zonas (Task 30)
+
+No jogo, a tela de cada jogador (`StarterPlayerScripts/Weather`) liga partículas que seguem a câmera conforme a zona: folhas (Bairro e
+Bairro Nobre), poeira (Deserto), neve (Montanha Nevada) e cinzas (Vulcão); Praia, Cidade Neon, Centro Financeiro e a praça ficam sem.
+O `export.py` roda o `Config` e o `WeatherRules` **embutidos no lugar** no Lune (`weather.luau`) e guarda em `weather` a caixa em
+volta da câmera e o efeito de cada zona. `render.mjs --clima` desenha, na zona de cada câmera, as partículas como pontos soltos na
+caixa (tantos quanto o emissor tem vivos); sem a opção, nada muda. A folha de contato leva os textos de `sheet.py ... --rotulos`.
+
+```sh
+node avenida/tools/preview/render.mjs /tmp/m.json /tmp/clima --clima zona1 praia deserto "cam:1290,6,-8:1380,14,8:7" "cam:1500,6,-8:1590,16,8:8"
+```
+
 ### As bases (Task 22)
 
 O `export.py` monta as 7 bases com o `PlotBuilder` **embutido no lugar** (o mesmo código que o servidor roda,
@@ -130,6 +142,8 @@ e sai com 1 se algum eixo (min, max ou tamanho) diferir mais de 5% do tamanho (m
 - `pedestrians.luau` (Lune): `lune run pedestrians.luau <lugar.rbxlx> <saída.json>` roda o `WalkPlan` e o `Config` embutidos
   no lugar nas peças `Lane` do `Map.Walkways` e escreve as pistas e onde começam os pedestres de quem está em cada zona (o
   `export.py` chama sozinho; lugar sem `WalkPlan`: sem pedestres).
+- `weather.luau` (Lune): `lune run weather.luau <Config.luau> <WeatherRules.luau> <saída.json>` escreve a caixa e o efeito de cada zona com clima
+  (o `export.py` chama sozinho).
 - `terrain.luau` (Lune): `lune run terrain.luau <Config.luau> <TerrainPlan.luau> <saída.json>` escreve o terreno
   visto de cima (colunas de 4 studs: superfície do sólido, material, superfície da água) e as cores do
   `Config.Terrain`. As alturas já são as que aparecem no Roblox (o sólido sobe `SurfaceLift`, o cilindro arredonda
