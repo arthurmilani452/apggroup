@@ -398,7 +398,9 @@ async function placeSwaps() {
 		}
 		inst.position.set(...s.pos);
 		inst.rotation.y = THREE.MathUtils.degToRad(s.yaw);
-		inst.scale.multiplyScalar(s.scale);
+		// Model3DScale: um número (a mesma escala nos 3 eixos) ou [x, y, z], cada eixo do frame do modelo (como o Swaps)
+		if (Array.isArray(s.scale)) inst.scale.set(...s.scale);
+		else inst.scale.multiplyScalar(s.scale);
 		scene.add(inst);
 		hidden.add(s.model);
 	}

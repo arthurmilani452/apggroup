@@ -577,8 +577,9 @@ Config.Terrain = {
 	-- mar da Praia: areia seca até Shore; depois a areia desce em rampa (Slope) até o fundo SeaBed, embaixo da água
 	-- (WaterTop); Margin de areia seca nas pontas da zona; o mar vai até Far (depois do muro, o mar é de peça)
 	Beach = { Zone = 2, Shore = 80, Slope = 24, SeaBed = -6, SeaBottom = -14, WaterTop = -0.8, Margin = 8, Far = 600 },
-	-- lagos retangulares entre as bases e a avenida (bordas em múltiplos de 4; o gerador põe pedras e vitórias-régias)
-	Ponds = { { X = 22, Z = -80, SizeX = 20, SizeZ = 16 }, { X = 22, Z = 80, SizeX = 20, SizeZ = 16 } },
+	-- lagos retangulares { X, Z, SizeX, SizeZ } (bordas em múltiplos de 4). Os dois do lado da praça (x = 22, z = +-80)
+	-- saíram na fase 3 (Task 19b, pedido do dono); o gramado deles fica livre (world.PLAZA_LAWNS)
+	Ponds = {},
 	PondFloor = -2, -- superfície do fundo de lama dos lagos (múltiplo de 4 menos o SurfaceLift: fundo e água não dividem voxel)
 	-- chão sem grama animada embaixo das peças lisas (pista, praça, caminhos, pisos das bases e loja em zona de grama).
 	-- O Roblox mistura o material da borda numa faixa de ~2 studs (Blend, medido): as folgas abaixo já contam com ela.
@@ -819,6 +820,10 @@ Config.Animations = {
 -- Com ID, o servidor carrega o modelo (InsertService) em ReplicatedStorage > Models3D com esse nome e o jogo
 -- troca as peças por ele. Preenchido por tools/roblox_assets.py --kind model; o ID tem de ser do dono do jogo (o grupo).
 Config.Models = {
+	Arbusto1 = 92839245603935,
+	Arbusto2 = 100776506616883,
+	Arbusto3 = 129733376462582,
+	ArcoCercaViva = 133417181534416,
 	ArcoZona1 = 104822826918924,
 	ArcoZona2 = 89525326754677,
 	ArcoZona3 = 90271509375327,
@@ -833,6 +838,7 @@ Config.Models = {
 	CadeiraPraia = 95996382100190,
 	Caiaque = 81297232992584,
 	Caixa = 76162033033326,
+	Canteiro = 72455317926832,
 	CarroHatch = 113927635450494,
 	CarroPicape = 125937435099647,
 	CarroSeda = 93297391459787,
@@ -841,6 +847,7 @@ Config.Models = {
 	CasinhaBairro2 = 116756912714367,
 	CasinhaBairro3 = 106001447284729,
 	CasteloAreia = 74551089417493,
+	CercaViva = 119987509384855,
 	Chinelo = 105293706890504,
 	Cofre = 106528985791173,
 	Coqueiro = 124554006443349,
@@ -848,6 +855,7 @@ Config.Models = {
 	DecodEpico = 106020176464774,
 	DecodRaro = 118703709393379,
 	Estilingue = 107668064787151,
+	Flores = 103314003924812,
 	GuardaSol = 122546593138175,
 	Hidrante = 121998121678853,
 	InteriorEletronicos = 93406713310144,
@@ -870,6 +878,11 @@ Config.Models = {
 	Morro = 113660558595709,
 	Obelisco = 108188894877586,
 	PeDeCabra = 81268903754360,
+	Pedra1 = 126958012800352,
+	Pedra2 = 111283687150090,
+	Pedra3 = 136713721353190,
+	PedraDeserto1 = 135240798986095,
+	PedraDeserto2 = 73634666815732,
 	Pier = 84309983321281,
 	Pinheiro = 138213117433106,
 	PistaoAco = 137793997775789,
@@ -900,6 +913,7 @@ Config.Models = {
 	TorreSalvaVidas = 122150318771495,
 	TotemPosto = 101952682585155,
 	Trampolim = 127497004568887,
+	Vaso = 136233491867641,
 	Veleiro = 137654462642565,
 	Vulcao = 79549723127454,
 }

@@ -23,7 +23,10 @@ game_check.py), cria modelos de teste em Models3D e âncoras de teste no Workspa
      leva a peça para o outro lado do eixo e descer o pivô (PivotTo(pivô * CFrame.new(0, -0,6, 0))) desce a peça: a tela
      mexe sem recalcular nada. A cor por âncora vale nelas também; rótulo sem peça não vira Model vazio; a âncora A (sem
      Pivot_) fica sem Model filho;
-  8. nenhum erro nem aviso no LogService.
+  8. escala por eixo (Task 19b; a cerca viva, o canteiro e a pedra): na âncora G (girada 90 graus) o Model3DScale em
+     Vector3 (4, 1, 0,5) estica o modelo no frame dele: o corpo 2 x 2 x 2 com o centro em (1, 1, 1) vira 8 x 2 x 1 com o
+     centro em (4, 1, 0,5) do frame da âncora;
+  9. nenhum erro nem aviso no LogService.
 A chave da API não aparece aqui: o proxy de rede põe o cabeçalho (veja luau_exec.py). Nunca imprima cabeçalhos.
 """
 import json
@@ -109,6 +112,12 @@ newPart(moving, "Roda_00FF00", Vector3.new(1, 1, 1), CFrame.new(2, 3, 0))
 newPart(moving, "Roda_0000FF_Neon", Vector3.new(1, 1, 1), CFrame.new(-2, 3, 0))
 newPart(moving, "Lona_FFFF00", Vector3.new(2, 0.2, 2), CFrame.new(0, 0.5, 2))
 moving.Parent = models
+-- escala por eixo: o corpo fora do eixo (centro em (1, 1, 1)), para conferir que o centro estica junto
+local stretch = Instance.new("Model")
+stretch.Name = "TesteEstica"
+newPart(stretch, "Body_FF0000", Vector3.new(2, 2, 2), CFrame.new(1, 1, 1))
+newPart(stretch, "Pivot", Vector3.new(0.2, 0.2, 0.2), CFrame.new(0, 0, 0)).Transparency = 1
+stretch.Parent = models
 local noPivot = Instance.new("Model")
 noPivot.Name = "SemPivot"
 newPart(noPivot, "Body_00FF00", Vector3.new(2, 2, 2), CFrame.new(0, 3, 0))
@@ -150,6 +159,7 @@ F:SetAttribute("Pivot_Nada", Vector3.new(0, 1, 0)) -- rótulo que o modelo não 
 F:SetAttribute("Axis_Nada", Vector3.new(0, 1, 0))
 F:SetAttribute("Color_Roda", Color3.fromRGB(9, 9, 9))
 F:SetAttribute("Spin", "Roda:0.5")
+local G = newAnchor("G", "TesteEstica", Vector3.new(4, 1, 0.5), CFrame.new(130, 0, 20) * CFrame.Angles(0, math.rad(90), 0))
 
 local Swaps = require(GameFolder.Swaps)
 local t0 = os.clock()
@@ -256,6 +266,16 @@ if f3d then
 		out.f.lonaAfter = v3(lona.Lona_FFFF00.Position)
 	end
 end
+-- G: escala por eixo
+local g3d = G:FindFirstChild("Model3D")
+out.g = { has3D = g3d ~= nil }
+if g3d and g3d:FindFirstChild("Body_FF0000") then
+	local body = g3d.Body_FF0000
+	out.g.pos = v3(body.Position)
+	out.g.size = v3(body.Size)
+	out.g.right = v3(body.CFrame.RightVector)
+end
+
 local aModels = 0
 for _, k in (a3d and a3d:GetChildren() or {}) do
 	if k:IsA("Model") then aModels += 1 end
@@ -333,6 +353,11 @@ def check(out):
         f"F: pivô da Lona {fmt(f.get('lonaPivot', (0, 0, 0)))} com o UpVector para cima")
     row(near(f.get("lonaAfter", (9e9,) * 3), (114, 0.4, 20)), f"F: descer o pivô da Lona 0,6 desce a peça ({fmt(f.get('lonaAfter', (0, 0, 0)))})")
     row(a.get("childModels") == 0, f"A: sem Pivot_ nenhum Model filho ({a.get('childModels')})")
+
+    g = out["g"]
+    row(g["has3D"] and near(g.get("size", (0, 0, 0)), (8, 2, 1)), f"G: Model3DScale (4, 1, 0,5) estica o corpo para {fmt(g.get('size', (0, 0, 0)))} (8 x 2 x 1)")
+    row(near(g.get("pos", (9e9,) * 3), (130.5, 1, 16)) and near(g.get("right", (0, 0, 0)), (0, 0, -1), 1e-3),
+        f"G: o centro estica junto, no frame da âncora girada: {fmt(g.get('pos', (0, 0, 0)))} (esperado (130.50, 1.00, 16.00))")
 
     row(not out["logs"], "nenhum erro nem aviso no LogService" + ("" if not out["logs"] else ": " + " | ".join(out["logs"][:3])))
     return failures

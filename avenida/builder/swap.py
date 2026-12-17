@@ -13,6 +13,8 @@ from rbxlx import V3
 
 def anchor(model, name, x, y0, z, ry=0.0, scale=1.0, colors=None, alphas=None, parts=None):
     """Marca `model` para trocar pelo modelo `name`; devolve a peça fantasma Anchor em (x, y0, z) girada ry graus em Y.
+    scale: um número (a mesma escala nos 3 eixos) ou (x, y, z), a escala de cada eixo do frame do modelo (atributo
+    Model3DScale em Vector3: a cerca viva estica no comprimento sem engrossar).
     colors: {Rótulo: (r, g, b)} repinta, depois da troca, as peças do modelo chamadas <Rótulo>_... (atributo Color_<Rótulo>).
     alphas: {Rótulo: transparência} deixa essas peças transparentes (atributo Alpha_<Rótulo>): o vidro do Roblox (material
     Glass) só deixa ver o que tem atrás com Transparency acima de 0.
@@ -21,7 +23,10 @@ def anchor(model, name, x, y0, z, ry=0.0, scale=1.0, colors=None, alphas=None, p
     <Rótulo>_... num Model <Rótulo> dentro do clone com o pivô no ponto e o UpVector no eixo (a tela só gira ou desliza o
     Model)."""
     model.attributes["Model3D"] = name
-    if scale != 1:
+    if isinstance(scale, (tuple, list)):
+        if any(s != 1 for s in scale):
+            model.attributes["Model3DScale"] = V3(*(float(s) for s in scale))
+    elif scale != 1:
         model.attributes["Model3DScale"] = scale
     for label, rgb in (colors or {}).items():
         model.attributes[f"Color_{label}"] = tuple(int(c) for c in rgb)

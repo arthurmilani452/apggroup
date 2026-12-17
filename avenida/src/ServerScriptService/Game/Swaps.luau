@@ -9,6 +9,8 @@
 	  então sem modelo (ou com ele) a colisão do mapa é a mesma.
 	- Cor por âncora: cada atributo Color_<Rótulo> (Color3) da âncora repinta, no clone, toda peça chamada <Rótulo>_...
 	  (a carroceria de cada carro, a lixeira de cada zona, o ferro e a luz dos postes neon e dourados).
+	- Escala: o atributo Model3DScale é um número (a mesma escala nos 3 eixos, Model:ScaleTo) ou um Vector3, a escala de
+	  cada eixo do frame do modelo (a cerca viva, o canteiro e a pedra esticam no tamanho do bloco, Task 19b).
 	- Transparência por âncora: cada atributo Alpha_<Rótulo> (número) deixa essas peças com essa Transparency (o vidro dos
 	  interiores das lojas: o material Glass do Roblox só deixa ver o que tem atrás com Transparency acima de 0).
 	- Peças que se mexem (a roda-gigante, as pás do moinho, os ponteiros do relógio, a lona do trampolim): cada atributo
@@ -70,6 +72,31 @@ local function recolor(anchor: Model, clone: Model)
 	end
 end
 
+-- escala o clone (ainda na origem dele) pelo Model3DScale: número, a mesma nos 3 eixos (ScaleTo); Vector3, cada eixo do
+-- frame do modelo (a origem): o centro de cada peça vai junto e cada lado dela estica pelo eixo do modelo em que está (as
+-- MeshParts do Blender vêm sem giro: lado X no X). Devolve a escala por eixo (para os pivôs das peças que se mexem)
+local function scaleClone(clone: Model, scale: any): Vector3
+	if typeof(scale) == "Vector3" and scale.X > 0 and scale.Y > 0 and scale.Z > 0 then
+		local frame = clone.WorldPivot
+		for _, d in clone:GetDescendants() do
+			if d:IsA("BasePart") then
+				local rel = frame:ToObjectSpace(d.CFrame)
+				local size = d.Size
+				d.Size = Vector3.new(
+					size.X * (rel.RightVector * scale).Magnitude,
+					size.Y * (rel.UpVector * scale).Magnitude,
+					size.Z * (rel.LookVector * scale).Magnitude
+				)
+				d.CFrame = frame * CFrame.new(rel.Position * scale) * rel.Rotation
+			end
+		end
+		return scale
+	end
+	local k = if type(scale) == "number" and scale > 0 then scale else 1
+	clone:ScaleTo(k)
+	return Vector3.one * k
+end
+
 -- o frame com a origem em `at` e o UpVector em `up` (de tamanho 1); o RightVector é o da âncora (ou a frente dela, se o
 -- eixo for o lado), sem a parte no eixo
 function Swaps.AxisFrame(at: Vector3, up: Vector3, frame: CFrame): CFrame
@@ -83,7 +110,7 @@ end
 
 -- as peças que se mexem: um Model <Rótulo> por atributo Pivot_<Rótulo>, com as peças <Rótulo>_... do clone (já posto
 -- no lugar e na escala) e o pivô no ponto, com o UpVector no eixo (Axis_<Rótulo>; sem ele, para cima)
-local function movers(anchor: Model, clone: Model, frame: CFrame, scale: number)
+local function movers(anchor: Model, clone: Model, frame: CFrame, scale: Vector3)
 	for key, value in anchor:GetAttributes() do
 		if string.sub(key, 1, 6) == "Pivot_" and typeof(value) == "Vector3" then
 			local label = string.sub(key, 7)
@@ -143,11 +170,9 @@ function Swaps.Apply(anchor: Model, template: Instance): Model?
 		end
 	end
 	recolor(anchor, clone)
-	local scale = anchor:GetAttribute("Model3DScale")
-	local k = if type(scale) == "number" and scale > 0 then scale else 1
-	clone:ScaleTo(k)
+	local scale = scaleClone(clone, anchor:GetAttribute("Model3DScale"))
 	clone:PivotTo(ghost.CFrame)
-	movers(anchor, clone, ghost.CFrame, k)
+	movers(anchor, clone, ghost.CFrame, scale)
 	-- some a versão em blocos (menos a Hitbox, que colide, e a Anchor); o SurfaceGui continua na peça
 	for _, d in anchor:GetDescendants() do
 		if d:IsA("BasePart") and d.Name ~= "Hitbox" and d.Name ~= "Anchor" then
