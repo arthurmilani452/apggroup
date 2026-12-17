@@ -19,6 +19,10 @@ function FeedbackRules.Validate(stars: any, text: any): (boolean, string?)
 	if type(text) ~= "string" then
 		return false, "FEEDBACK_TEXT"
 	end
+	-- teto em bytes ANTES de aparar: o gsub de espaços é quadrático num texto enorme de espaços (4 bytes por letra no máximo)
+	if #text > Config.Feedback.MaxChars * 4 + 64 then
+		return false, "FEEDBACK_TEXT"
+	end
 	local letters = utf8.len(FeedbackRules.Clean(text))
 	if letters == nil or letters > Config.Feedback.MaxChars then -- nil: bytes que não são texto UTF-8
 		return false, "FEEDBACK_TEXT"

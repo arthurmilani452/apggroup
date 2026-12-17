@@ -238,7 +238,7 @@ return CombatRules
 local Config = {}
 
 Config.GameName = "AVENIDA DO ASSALTO"
-Config.Feedback = { StoreName = "Feedback_v1", Interval = 600, MaxChars = 300 } -- botão de opinião (nunca mude o nome: tools/feedback/ler.py lê esse DataStore)
+Config.Feedback = { StoreName = "Feedback_v1", Interval = 600, MaxChars = 300, CallsPerSecond = 1 } -- botão de opinião (nunca mude o nome: tools/feedback/ler.py lê esse DataStore)
 Config.DataStoreName = "AvenidaDoAssalto_v1" -- nunca mude depois de lançar (apaga o progresso de todo mundo)
 
 ---------------------------------------------------------------------
@@ -1225,6 +1225,10 @@ function FeedbackRules.Validate(stars: any, text: any): (boolean, string?)
 		return false, "FEEDBACK_STARS"
 	end
 	if type(text) ~= "string" then
+		return false, "FEEDBACK_TEXT"
+	end
+	-- teto em bytes ANTES de aparar: o gsub de espaços é quadrático num texto enorme de espaços (4 bytes por letra no máximo)
+	if #text > Config.Feedback.MaxChars * 4 + 64 then
 		return false, "FEEDBACK_TEXT"
 	end
 	local letters = utf8.len(FeedbackRules.Clean(text))
@@ -5792,13 +5796,13 @@ function Feedback.Make(deps: Deps)
 		if type(userId) ~= "number" then
 			return false, "FEEDBACK_FAIL"
 		end
+		local now = deps.Now()
+		if not Rules.CanSend(lastSent[userId], now) then -- a conferência barata vem primeiro
+			return false, "FEEDBACK_WAIT"
+		end
 		local ok, reason = Rules.Validate(stars, text)
 		if not ok then
 			return false, reason
-		end
-		local now = deps.Now()
-		if not Rules.CanSend(lastSent[userId], now) then
-			return false, "FEEDBACK_WAIT"
 		end
 		local store = deps.Store
 		if store == nil then
@@ -5845,6 +5849,9 @@ function Feedback.Init()
 	})
 	Feedback.Submit = system.Submit
 	Registry.Remotes.SendFeedback.OnServerInvoke = function(player: Player, stars: any, text: any): (boolean, string?)
+		if not Registry.RateLimit.Allow(player, "SendFeedback", Config.Feedback.CallsPerSecond) then
+			return false, "FEEDBACK_WAIT"
+		end
 		local ok, result, reason = pcall(system.Submit, player, stars, text)
 		if not ok then
 			warn("[Feedback] SendFeedback falhou:", result)

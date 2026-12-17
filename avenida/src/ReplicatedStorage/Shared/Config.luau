@@ -6,7 +6,7 @@
 local Config = {}
 
 Config.GameName = "AVENIDA DO ASSALTO"
-Config.Feedback = { StoreName = "Feedback_v1", Interval = 600, MaxChars = 300 } -- botão de opinião (nunca mude o nome: tools/feedback/ler.py lê esse DataStore)
+Config.Feedback = { StoreName = "Feedback_v1", Interval = 600, MaxChars = 300, CallsPerSecond = 1 } -- botão de opinião (nunca mude o nome: tools/feedback/ler.py lê esse DataStore)
 Config.DataStoreName = "AvenidaDoAssalto_v1" -- nunca mude depois de lançar (apaga o progresso de todo mundo)
 
 ---------------------------------------------------------------------

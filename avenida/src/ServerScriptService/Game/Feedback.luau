@@ -36,13 +36,13 @@ function Feedback.Make(deps: Deps)
 		if type(userId) ~= "number" then
 			return false, "FEEDBACK_FAIL"
 		end
+		local now = deps.Now()
+		if not Rules.CanSend(lastSent[userId], now) then -- a conferência barata vem primeiro
+			return false, "FEEDBACK_WAIT"
+		end
 		local ok, reason = Rules.Validate(stars, text)
 		if not ok then
 			return false, reason
-		end
-		local now = deps.Now()
-		if not Rules.CanSend(lastSent[userId], now) then
-			return false, "FEEDBACK_WAIT"
 		end
 		local store = deps.Store
 		if store == nil then
@@ -89,6 +89,9 @@ function Feedback.Init()
 	})
 	Feedback.Submit = system.Submit
 	Registry.Remotes.SendFeedback.OnServerInvoke = function(player: Player, stars: any, text: any): (boolean, string?)
+		if not Registry.RateLimit.Allow(player, "SendFeedback", Config.Feedback.CallsPerSecond) then
+			return false, "FEEDBACK_WAIT"
+		end
 		local ok, result, reason = pcall(system.Submit, player, stars, text)
 		if not ok then
 			warn("[Feedback] SendFeedback falhou:", result)

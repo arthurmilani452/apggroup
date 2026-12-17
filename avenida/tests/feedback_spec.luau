@@ -23,6 +23,11 @@ return function(t)
 	t.eq(Rules.Clean(nil), "", "Clean de nada")
 
 	-- CanSend: uma a cada 600 s
+	-- texto enorme é recusado depressa, sem aparar (o gsub de espaços seria quadrático)
+	local started = os.clock()
+	t.eq(select(2, Rules.Validate(3, string.rep(" ", 100000) .. "x")), "FEEDBACK_TEXT", "100k espaços recusa")
+	t.check(os.clock() - started < 0.5, "recusa de 100k espaços é rápida")
+
 	t.check(Rules.CanSend(nil, 1000), "primeira vez")
 	t.check(not Rules.CanSend(1000, 1599), "antes de 600 s")
 	t.check(Rules.CanSend(1000, 1600), "600 s depois")
