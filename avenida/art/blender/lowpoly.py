@@ -39,7 +39,9 @@ INTERIOR_TRIS = 12000  # interior de uma loja (Task 18: mais cheio, o dobro)
 VOLCANO_TRIS = 20000
 MOUNTAIN_TRIS = 3000  # montanhas, mesas e morros do horizonte
 ITEM_TRIS = 1200  # cada item das vitrines das lojas (Task 18b)
-CRITTER_TRIS = 600  # cada bichinho (Task 35: pombo, caranguejo, cachorro e gato, só na tela de cada jogador)
+# cada bichinho (Task 35: pombo, caranguejo, cachorro e gato, só na tela de cada jogador); Task 35b: 600 -> 1.500, o limite de
+# rua e placa, para as formas ficarem redondas
+CRITTER_TRIS = 1500
 
 PIVOT = "Pivot"  # peça de nome exato na origem dos modelos do mapa (o chão, no centro): o Swaps do jogo põe ali a âncora
 
@@ -215,6 +217,99 @@ def shape_sweep(bm, points, radius, segments=8, caps=True):
     if caps:
         bm.faces.new(list(reversed(rings[0])))
         bm.faces.new(rings[-1])
+
+
+def capsule_profile(length, radius, radius2=None, rings=3):
+    """Perfil (raio, y) de uma cápsula no eixo Y, centrada na origem, para shape_lathe: a meia-esfera de baixo (radius) com o
+    centro em y = -length/2, a de cima (radius2, padrão radius) em y = +length/2 e o tubo entre elas (afinando, se os raios
+    diferem). rings anéis em cada meia-esfera, de polo a polo."""
+    r2 = radius if radius2 is None else radius2
+    h = length / 2
+    prof = [(0.0, -h - radius)]
+    for k in range(1, rings + 1):
+        a = math.pi / 2 * (k / rings - 1)  # de -90 a 0 graus
+        prof.append((radius * math.cos(a), -h + radius * math.sin(a)))
+    for k in range(rings):
+        a = math.pi / 2 * k / rings  # de 0 a 90 graus (o polo vem depois)
+        prof.append((r2 * math.cos(a), h + r2 * math.sin(a)))
+    prof.append((0.0, h + r2))
+    return prof
+
+
+def shape_capsule(bm, length, radius, radius2=None, segments=10, rings=3):
+    """Cápsula (capsule_profile) no eixo Y, centrada na origem: tubo de pontas redondas, sem tampa chata nem quina. Para
+    pernas, orelhas e bicos de bichinhos. Triângulos: 4 * segments * rings."""
+    shape_lathe(bm, capsule_profile(length, radius, radius2, rings), segments)
+
+
+def dome_profile(radius, height=None, rings=3):
+    """Perfil (raio, y) de uma cúpula (meio elipsoide) no eixo Y, para shape_lathe: a base chata em y = 0 (o meio dela é um
+    polo), a borda de raio `radius` e o arco de `rings` passos até o polo de cima, em y = height (padrão: radius)."""
+    h = radius if height is None else height
+    prof = [(0.0, 0.0)]
+    for k in range(rings):
+        a = math.pi / 2 * k / rings
+        prof.append((radius * math.cos(a), h * math.sin(a)))
+    prof.append((0.0, h))
+    return prof
+
+
+def shape_dome(bm, radius, height=None, segments=12, rings=3):
+    """Cúpula (dome_profile) no eixo Y, a base chata em y = 0 e o topo em +Y: a meia bola do que encosta numa superfície
+    (olho, pupila, nariz, pezinho), sem a metade de trás que ficaria enterrada. Triângulos: 2 * segments * rings."""
+    shape_lathe(bm, dome_profile(radius, height, rings), segments)
+
+
+def shape_tube(bm, points, radius, segments=8, cap_rings=2):
+    """Tubo ao longo de uma linha de pontos (como shape_sweep) de pontas redondas: cada ponta fecha numa meia-esfera do raio
+    dela, em cap_rings passos até o polo (cap_rings 1: a ponta vira um bico). radius é um número ou um por ponto. Para rabos,
+    patas e braços de bichinhos."""
+    pts = [Vector(p) for p in points]
+    radii = list(radius) if isinstance(radius, (list, tuple)) else [radius] * len(pts)
+    tangents = []
+    for i in range(len(pts)):
+        if i == 0:
+            t = pts[1] - pts[0]
+        elif i == len(pts) - 1:
+            t = pts[-1] - pts[-2]
+        else:
+            t = (pts[i + 1] - pts[i]).normalized() + (pts[i] - pts[i - 1]).normalized()
+        tangents.append(t.normalized())
+    t0 = tangents[0]
+    ref = Vector((0, 0, 1)) if abs(t0.z) < 0.9 else Vector((1, 0, 0))
+    n = t0.cross(ref).normalized()
+    frames = []
+    for t in tangents:
+        n = (n - t * n.dot(t)).normalized()
+        frames.append((n, t.cross(n)))
+
+    def ring(c, r, frame):
+        nn, bb = frame
+        return [bm.verts.new(c + r * (math.cos(2 * math.pi * k / segments) * nn + math.sin(2 * math.pi * k / segments) * bb))
+                for k in range(segments)]
+
+    rings = []
+    # a ponta do começo: do polo até o primeiro anel (o ângulo a partir do eixo do tubo)
+    p, t, r = pts[0], tangents[0], radii[0]
+    first = bm.verts.new(p - t * r)
+    for k in range(1, cap_rings):
+        a = math.pi / 2 * k / cap_rings
+        rings.append(ring(p - t * r * math.cos(a), r * math.sin(a), frames[0]))
+    for p, r, frame in zip(pts, radii, frames):
+        rings.append(ring(p, r, frame))
+    p, t, r = pts[-1], tangents[-1], radii[-1]
+    for k in range(cap_rings - 1, 0, -1):
+        a = math.pi / 2 * k / cap_rings
+        rings.append(ring(p + t * r * math.cos(a), r * math.sin(a), frames[-1]))
+    last = bm.verts.new(p + t * r)
+    for a, c in zip(rings, rings[1:]):
+        for k in range(segments):
+            k2 = (k + 1) % segments
+            bm.faces.new((a[k], a[k2], c[k2], c[k]))
+    for k in range(segments):
+        k2 = (k + 1) % segments
+        bm.faces.new((first, rings[0][k2], rings[0][k]))
+        bm.faces.new((rings[-1][k], rings[-1][k2], last))
 
 
 def shape_prism(bm, outline, depth, plane="XZ", bevel=0.0):
@@ -455,6 +550,20 @@ class Model:
 
     def sweep(self, label, color, points, radius, segments=8, caps=True, material=""):
         self.add(label, color, shape_sweep, None, material, points=points, radius=radius, segments=segments, caps=caps)
+
+    def capsule(self, label, color, length, radius, pos=(0, 0, 0), rot=(0, 0, 0), radius2=None, scale=None, segments=10,
+                rings=3, material=""):
+        self.add(label, color, shape_capsule, place(pos, rot, scale), material, length=length, radius=radius,
+                 radius2=radius2, segments=segments, rings=rings)
+
+    def dome(self, label, color, radius, height=None, pos=(0, 0, 0), rot=(0, 0, 0), scale=None, segments=12, rings=3,
+             material=""):
+        self.add(label, color, shape_dome, place(pos, rot, scale), material, radius=radius, height=height,
+                 segments=segments, rings=rings)
+
+    def tube(self, label, color, points, radius, segments=8, cap_rings=2, material=""):
+        self.add(label, color, shape_tube, None, material, points=points, radius=radius, segments=segments,
+                 cap_rings=cap_rings)
 
     def prism(self, label, color, outline, depth, pos=(0, 0, 0), rot=(0, 0, 0), plane="XZ", bevel=0.0, material=""):
         self.add(label, color, shape_prism, place(pos, rot), material, outline=outline, depth=depth, plane=plane,
