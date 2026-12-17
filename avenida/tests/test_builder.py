@@ -219,7 +219,7 @@ def test_avenue_and_zones(tmp_path):
         z = zones[f"Zone{n}"]
         x, _, zz = _pos(z)
         sx, sy, sz = _size(z)
-        assert (sx, sy, sz) == (200, 60, 240)
+        assert (sx, sy, sz) == (200, 60, 2 * EDGE_WALLS["Side"])  # Task 32: de muro a muro em Z (Config.Terrain.Edge.Side)
         assert x - sx / 2 == 45 + 200 * (n - 1) and x + sx / 2 == 45 + 200 * n
         assert _attrs(z)["Zone"] == n
         assert _prop(z, "Transparency").text == "1"

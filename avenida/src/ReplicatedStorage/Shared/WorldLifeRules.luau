@@ -53,7 +53,7 @@
 	Task 32 (rua com mais detalhe: os semáforos das faixas de pedestre; T = Config.WorldLife.Traffic):
 	  • TrafficLamp(t, half, T)            -> "Verde" | "Amarelo" | "Vermelho": a lâmpada acesa no instante t (s) do semáforo
 	                                          da fase `half` (0 ou 1, o atributo Traffic): cada fase dura T.Phase s e os últimos
-	                                          T.Yellow s do "anda" são o amarelo; a fase 1 é a 0 deslocada de T.Phase (oposta)
+	                                          T.Yellow s do "anda" são o amarelo; a fase 1 é a 0 deslocada de T.Phase (meio ciclo)
 ]]
 
 local WorldLifeRules = {}

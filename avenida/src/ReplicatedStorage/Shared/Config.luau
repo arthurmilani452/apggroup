@@ -1160,8 +1160,9 @@ Config.WorldLife = {
 	-- Task 32 (rua com mais detalhe, spec A.9 item 8). Semáforos (atributo Traffic na âncora do Semaforo: 0 ou 1, a fase): as
 	-- lâmpadas Vermelho, Amarelo e Verde do modelo (as peças _Neon que o Swaps junta nos Models de mesmo nome) acendem uma de
 	-- cada vez pelo relógio do servidor (todo mundo vê a mesma cor). Cada fase (o "anda" e o "para") dura Phase s e os últimos
-	-- Yellow s do "anda" são o amarelo: verde 4 s, amarelo 2 s, vermelho 6 s. Os dois da faixa ficam em fases opostas; apagada,
-	-- a lâmpada vira plástico com Dim da cor. Com "gráficos baixos" continuam trocando (como o relógio: só escreve na troca)
+	-- Yellow s do "anda" são o amarelo: verde 4 s, amarelo 2 s, vermelho 6 s (a fase 1 é a 0 meio ciclo depois). Os dois da
+	-- faixa ficam na mesma fase (os carros dos dois sentidos param juntos para o pedestre atravessar); apagada, a lâmpada vira
+	-- plástico com Dim da cor. Com "gráficos baixos" continuam trocando (como o relógio: só escreve na troca)
 	Traffic = { Phase = 6, Yellow = 2, Dim = 0.25 },
 }
 

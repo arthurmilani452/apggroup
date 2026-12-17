@@ -50,7 +50,7 @@ O JSON tem:
            Stagger, Splash, Colors). A prévia põe um cardume e um golfinho parados no meio do salto (posados para a foto).
            Task 32: traffic, os números do Config.WorldLife.Traffic embutido (Phase, Yellow, Dim); a troca do semáforo leva
            "traffic" (a fase da âncora, o atributo Traffic) e a prévia acende só a lâmpada da vez no instante da foto
-           (render.mjs --semaforo=<s>; sem a opção, 0 s: a fase 0 no verde e a 1 no vermelho).
+           (render.mjs --semaforo=<s>; sem a opção, 0 s: a fase 0 no verde, a 1 no vermelho).
   pedestrians os pedestres das calçadas (Task 34), que no jogo só a tela de cada jogador mostra (StarterPlayerScripts/
            Pedestrians): o WalkPlan e o Config EMBUTIDOS no lugar, rodados no Lune (pedestrians.luau) nas peças Lane do
            Map.Walkways: lanes ([ax, ay, az, bx, by, bz, zona]) e zones ({zona: [{x, y, z, yaw, outfit, shirt, pants, skin, hair}]},

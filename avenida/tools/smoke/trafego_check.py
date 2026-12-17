@@ -9,13 +9,13 @@ PlacaRua) num servidor do Roblox de verdade (Open Cloud, Luau Execution).
 Como o worldlife_check.py: o WorldLife.luau DE VERDADE num ModuleScript (o jogador local vira uma pasta falsa com o atributo
 LowGfx e a câmera uma tabela), o Shared e o Game do repositório no lugar, o Models.Init de verdade carregando só o Semaforo e a
 PlacaRua do Config.Models (os assets enviados) para o Models3D e o Swaps.Apply de verdade em cada âncora. A cena, longe do mapa:
-os dois semáforos de uma faixa (fases 0 e 1, como o gerador põe, com os Pivot_/Axis_ das lâmpadas do builder/street.py), um
-terceiro sem modelo (as lâmpadas em blocos) e uma placa de rua. Confere:
+os dois semáforos de uma faixa (a mesma fase, como o gerador põe, com os Pivot_/Axis_ das lâmpadas do builder/street.py), um
+terceiro sem modelo (as lâmpadas em blocos, na fase 1: outra faixa, meio ciclo depois) e uma placa de rua. Confere:
   1. os modelos chegam no Models3D e o Swaps junta as lâmpadas do Semaforo (Vermelho, Amarelo e Verde, de Neon) em Models com o
      nome delas;
   2. com a câmera perto, em cada amostra: uma lâmpada acesa só (o Neon da cor dela) e as outras apagadas (plástico com
      Traffic.Dim da cor), a da vez pelo WorldLifeRules.TrafficLamp no relógio do servidor (fora uns décimos de segundo da troca),
-     as três cores aparecem, e os dois da faixa sempre em fases opostas; o sem modelo troca as peças em blocos;
+     as três cores aparecem, e os dois da faixa (a mesma fase) sempre na mesma cor; o sem modelo troca as peças em blocos;
   3. "gráficos baixos": continuam trocando;
   4. longe da câmera: param (nada é escrito) e, de volta, mostram a cor da vez;
   5. a placa de rua: o modelo entra, a placa em blocos fica transparente e o texto (SurfaceGui com o nome do jogo e o da rua)
@@ -148,8 +148,8 @@ local function semaforo(name, at, side, phase, model)
 	return m
 end
 local lightA = semaforo("SemaforoA", O + Vector3.new(0, 0.3, 21.4), 1, 0, true)
-local lightB = semaforo("SemaforoB", O + Vector3.new(15, 0.3, -21.4), -1, 1, true)
-local lightC = semaforo("SemaforoC", O + Vector3.new(-15, 0.3, -21.4), -1, 0, false)
+local lightB = semaforo("SemaforoB", O + Vector3.new(15, 0.3, -21.4), -1, 0, true)
+local lightC = semaforo("SemaforoC", O + Vector3.new(-15, 0.3, -21.4), -1, 1, false)
 
 -- 1. o Swaps juntou as lâmpadas do modelo em Models com o nome delas
 local groups = {}
@@ -214,7 +214,7 @@ local function lampsOf(m)
 	end
 	return out_
 end
-local lights = { A = { m = lightA, phase = 0 }, B = { m = lightB, phase = 1 }, C = { m = lightC, phase = 0 } }
+local lights = { A = { m = lightA, phase = 0 }, B = { m = lightB, phase = 0 }, C = { m = lightC, phase = 1 } }
 for _, l in lights do
 	l.lamps = lampsOf(l.m)
 	l.colors = {}
@@ -256,7 +256,7 @@ local function state(l)
 	return lit, darkOk
 end
 
-local s = { samples = 0, wrong = 0, multi = 0, dark = true, seen = {}, opposite = 0, changes = { A = 0, B = 0, C = 0 } }
+local s = { samples = 0, wrong = 0, multi = 0, dark = true, seen = {}, apart = 0, changes = { A = 0, B = 0, C = 0 } }
 local last = {}
 local function sample(tag, check)
 	local now = Workspace:GetServerTimeNow()
@@ -282,11 +282,11 @@ local function sample(tag, check)
 		end
 		last[name] = lit
 	end
-	if check and got.A and got.B and got.A ~= "+" and got.B ~= "+" and (got.A == "Vermelho") == (got.B == "Vermelho") then
-		-- fora uns décimos de segundo da troca, um anda e o outro para
+	if check and got.A ~= got.B then
+		-- os dois da faixa (a mesma fase) na mesma cor, fora uns décimos de segundo da troca
 		local now2 = Workspace:GetServerTimeNow()
-		if (R.TrafficLamp(now2 - 0.25, 0, T) == R.TrafficLamp(now2 + 0.25, 0, T)) then
-			s.opposite += 1
+		if R.TrafficLamp(now2 - 0.25, 0, T) == R.TrafficLamp(now2 + 0.25, 0, T) then
+			s.apart += 1
 		end
 	end
 	return got
@@ -297,7 +297,7 @@ for _ = 1, 140 do -- 14 s: mais que um ciclo (12 s)
 	sample("perto", true)
 	task.wait(0.1)
 end
-out.near = { samples = s.samples, wrong = s.wrong, multi = s.multi, dark = s.dark, seen = s.seen, opposite = s.opposite,
+out.near = { samples = s.samples, wrong = s.wrong, multi = s.multi, dark = s.dark, seen = s.seen, apart = s.apart,
 	changes = table.clone(s.changes) }
 
 -- 3. gráficos baixos: continuam trocando
@@ -330,7 +330,7 @@ task.wait(0.4)
 local back = sample("volta", false)
 local now = Workspace:GetServerTimeNow()
 out.back = { A = back.A == R.TrafficLamp(now, 0, T) or back.A == R.TrafficLamp(now - 0.4, 0, T),
-	B = back.B == R.TrafficLamp(now, 1, T) or back.B == R.TrafficLamp(now - 0.4, 1, T) }
+	B = back.B == R.TrafficLamp(now, 0, T) or back.B == R.TrafficLamp(now - 0.4, 0, T) }
 
 task.wait(0.2)
 logConn:Disconnect()
@@ -368,7 +368,7 @@ def check(out):
     seen = n["seen"]
     row(all(seen.get(k + c) for k in ("A", "B", "C") for c in ("Vermelho", "Amarelo", "Verde")),
         f"as três cores aparecem nos três semáforos em 14 s ({sorted(seen)})")
-    row(n["opposite"] == 0, f"os dois da faixa em fases opostas (um anda, o outro para; {n['opposite']} amostras juntos)")
+    row(n["apart"] == 0, f"os dois da faixa (a mesma fase) sempre na mesma cor ({n['apart']} amostras com cores diferentes)")
     row(n["dark"], f"apagada, a lâmpada vira plástico com Dim ({out.get('dim')}) da cor dela")
     row(n["changes"]["C"] >= 3, f"o semáforo sem modelo troca as peças em blocos ({n['changes']['C']} trocas em 14 s)")
     lc = out["lowChanges"]

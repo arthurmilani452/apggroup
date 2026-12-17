@@ -9,8 +9,8 @@ peça Pivot na origem):
             pedestres passa do lado), o braço por cima da pista (o +X do modelo) e a cabeça pendurada na ponta dele, olhando o
             trânsito que chega (o -Z do modelo), com a placa preta de fundo, as palas e as 3 lâmpadas (Vermelho em cima,
             Amarelo, Verde embaixo; _Neon). As lâmpadas são peças que se mexem (SPIN: o Swaps junta cada uma num Model com o
-            nome dela) e a Vida no mapa acende uma de cada vez (o atributo Traffic, a fase: 0 ou 1). Só a coluna colide (a
-            Hitbox, um cilindro de TRAFFIC["hit"]).
+            nome dela) e a Vida no mapa acende uma de cada vez (o atributo Traffic, a fase: CROSSING["phase"]). Só a coluna
+            colide (a Hitbox, um cilindro de TRAFFIC["hit"]).
   PlacaRua  a placa de rua: o pé e a haste, a braçadeira e a moldura branca em volta da placa azul (a faixa de cima mais
             escura). O texto é do jogo: o SurfaceGui das duas faces da peça em blocos (o Swaps a deixa transparente), com o
             nome do jogo por cima, pequeno (a parte SIGN["top"] da altura), e o nome engraçado da rua da zona embaixo (STREETS:
@@ -30,7 +30,8 @@ SIGN: o pé (diâmetro, altura), a haste (diâmetro), a placa em blocos (largura
 CROSSING: onde ficam, ao longo da avenida, o semáforo e a placa de cada lado da faixa (studs do meio dela): `near` do lado sem
   loja; do lado da loja, longe da folha da porta da frente girando para fora (`shop_light` para o semáforo, na linha dos postes,
   e `shop_sign` para a placa, na beira de fora da calçada). O semáforo fica depois da faixa para quem anda do lado dele (o
-  trânsito anda pela direita), a placa na esquina de antes.
+  trânsito anda pela direita), a placa na esquina de antes. `phase`: o atributo Traffic dos dois semáforos de toda faixa (a
+  mesma fase dos dois lados: os carros dos dois sentidos param juntos para o pedestre atravessar).
 SIGN_Z: |z| das placas (a beira de fora da calçada, onde ficava a placa em blocos com o nome do jogo).
 
 As casinhas do Bairro (A.10: alinhadas para a rua, cada uma com uma ruazinha da calçada até a porta):
@@ -42,6 +43,8 @@ HOUSES  rows      |z| da frente do corpo das 3 fileiras (a da frente, a do meio 
         gate      meia largura do portãozinho (o pilar fica fora da ruazinha)
         mailbox   distância da caixa de correio ao meio da ruazinha (do lado do meio da casinha)
         yard      quanto o terreno da casinha vai à frente da frente do corpo (a cerca fica a 6) e atrás do fundo
+        cars      quantos carros parados o Bairro tem pelo menos (os 5 de antes da Task 32): os das garagens sorteadas e, se
+                  faltar, no gramado da frente das casinhas da frente (world.bairro_car)
 PATH    width, thick, tuck (quanto entra embaixo do degrau), material, color e trunk (a menor distância do meio da ruazinha ao
         tronco de uma árvore da calçada: a copa passa por cima)
 """
@@ -50,7 +53,7 @@ import buildings
 TRAFFIC = dict(base=(1.2, 0.5), pole=(0.5, 11.0), arm=(11.8, 0.35), head=(1.3, 3.5, 1.5), head_x=11.2,
                lamp=(0.9, 1.1, 0.15), hit=1.0)
 SIGN = dict(base=(0.6, 0.2), pole=0.3, board=(5.0, 1.8, 0.35), board_y=7.7, top=0.32, pad=0.04, hit=0.6)
-CROSSING = dict(near=7.5, shop_light=16.0, shop_sign=18.5)
+CROSSING = dict(near=7.5, shop_light=16.0, shop_sign=18.5, phase=0)
 SIGN_Z = 23.45  # world.WALK1 - 0,5
 
 # o nome engraçado da rua de cada zona aberta: (o texto em PT, a chave do Strings, em PT e EN)
@@ -81,7 +84,7 @@ MODELS = {
                      tris=STREET_TRIS),
 }
 
-HOUSES = dict(rows=(40.0, 80.0, 120.0), pitch=26.0, first=23.0, fence_out=2.0, gate=2.0, mailbox=2.6, yard=(8.0, 1.5))
+HOUSES = dict(rows=(40.0, 80.0, 120.0), pitch=26.0, first=23.0, fence_out=2.0, gate=2.0, mailbox=2.6, yard=(8.0, 1.5), cars=5)
 PATH = dict(width=2.6, thick=0.08, tuck=0.3, material="Cobblestone", color=(184, 176, 162), trunk=3.0)
 BLOCK_STEP = 2.15  # a frente do degrau em blocos da casinha (world.house: o Step vai de 0,25 a 2,15 da frente do corpo)
 

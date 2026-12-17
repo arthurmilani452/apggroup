@@ -1,7 +1,8 @@
 """Rua com mais detalhe (fase 3, Task 32; spec A.9 item 8 e A.10). Sem tufo de grama: o dono mandou tirar a grama (A.10).
   • os semáforos: em cada faixa de pedestre (a porta de cada loja), um de cada lado da avenida, na linha dos postes da
     calçada, com o braço por cima da pista e a cabeça olhando o trânsito que chega (o que anda do lado dele); âncoras do
-    modelo Semaforo (art/blender/Sinalizacao.py) com o atributo Traffic (0 e 1: os dois da faixa em fases opostas) e as
+    modelo Semaforo (art/blender/Sinalizacao.py) com o atributo Traffic (a fase: os dois da faixa na mesma, os carros dos
+    dois sentidos param juntos para o pedestre atravessar) e as
     lâmpadas Vermelho, Amarelo e Verde (_Neon) como peças que se mexem (Pivot_/Axis_: o Swaps junta cada uma num Model). Quem
     troca as cores é a tela (StarterPlayerScripts/WorldLife, a conta no Shared/WorldLifeRules: trafego_spec.luau);
   • as placas de rua: nas outras duas esquinas de cada faixa e na entrada de cada zona (onde ficava a placa em blocos com o
@@ -128,14 +129,16 @@ def _near_crossing(models, cx):
 def test_traffic_lights_at_every_crossing(mapa):
     """Em cada faixa, dois semáforos, um de cada lado, na linha dos postes (o pé não corta a pista dos pedestres), depois da
     faixa para quem anda do lado dele (o trânsito anda pela direita: do lado +Z para +X, do lado -Z para -X), com a cabeça
-    olhando quem chega (o -Z do modelo) e o braço (o +X do modelo) por cima da pista; Traffic 0 e 1 (fases opostas)."""
+    olhando quem chega (o -Z do modelo) e o braço (o +X do modelo) por cima da pista; os dois com o mesmo Traffic (a mesma
+    fase: numa faixa no meio da quadra, os carros dos dois sentidos param juntos para o pedestre atravessar)."""
     root, _, _ = mapa
     lights = _anchored(root, "Semaforo")
     assert len(lights) == 2 * len(common.SHOPS), len(lights)
     for cx, shop_side in _crossings():
         pair = _near_crossing(lights, cx)
         assert sorted(1 if _pos(_ghost(m))[2] > 0 else -1 for m in pair) == [-1, 1], (cx, len(pair))
-        assert sorted(m.attributes["Traffic"] for m in pair) == [0, 1], cx
+        phases = [m.attributes["Traffic"] for m in pair]
+        assert phases[0] == phases[1] and phases[0] in (0, 1), (cx, phases)
         for m in pair:
             g = _ghost(m)
             x, y, z = _pos(g)
@@ -670,3 +673,84 @@ def test_traffic_engine_check_script_compiles(tmp_path):
                       'local process = require("@lune/process")\nluau.compile(fs.readFile(process.args[1]))\nprint("ok")\n')
     out = subprocess.run([lune, "run", str(runner), str(tmp_path / "check.luau")], capture_output=True, text=True)
     assert out.returncode == 0 and "ok" in out.stdout, out.stderr[-2000:]
+
+
+# ---------------------------------------------------------------------------- fix round 1: os carros do Bairro e as zonas
+
+def test_bairro_keeps_its_parked_cars(mapa):
+    """O Bairro tem pelo menos street.HOUSES["cars"] carros parados (os 5 de antes da Task 32): no gramado da frente, ao lado
+    da ruazinha da casinha, ou do lado ou atrás dela. Nenhum fica na calçada nem na pista, nem tapa uma ruazinha (o
+    test_footpaths_are_clear confere que nada que colide fica em cima dela) ou o tronco de uma árvore."""
+    root, anchors, _ = mapa
+    zone = next(c for c in _walk(_map(root)) if c.name == "Zone1Decor")
+    cars = [m for m in _walk(zone) if m.cls == "Model" and m.name == "ParkedCar"]
+    assert len(cars) >= street.HOUSES["cars"] == 5, len(cars)
+    trunks = [(x, z) for name, (x, _, z), _, _ in anchors if name in ("ArvoreRedonda", "Pinheiro")]
+    paths = [_aabb(p) for p in _paths(root)]
+    front = 0
+    for car in cars:
+        (hit,) = [p for p in _parts(car) if p.name == "Hitbox"]
+        lo, hi = _aabb(hit)
+        assert min(abs(lo[2]), abs(hi[2])) >= world.WALK1 + 1, (lo, hi)  # fora da calçada e da pista
+        front += max(abs(lo[2]), abs(hi[2])) < street.HOUSES["rows"][0] - street.HOUSES["yard"][0]
+        for a, b in paths:
+            assert lo[0] >= b[0] - 0.05 or hi[0] <= a[0] + 0.05 or lo[2] >= b[2] - 0.05 or hi[2] <= a[2] + 0.05, (lo, hi)
+        for tx, tz in trunks:
+            assert math.hypot(max(lo[0] - tx, 0, tx - hi[0]), max(lo[2] - tz, 0, tz - hi[2])) >= 0.9, (tx, tz, lo, hi)
+    assert front >= 1, front  # pelo menos um no gramado da frente, à vista de quem passa na avenida
+
+
+def _zone_boxes(root):
+    folder = next(c for c in root.children if c.name == "Zones")
+    out = {}
+    for p in folder.children:
+        (x, y, z), (sx, sy, sz) = _pos(p), _size(p)
+        out[p.attributes["Zone"]] = ((x - sx / 2, y - sy / 2, z - sz / 2), (x + sx / 2, y + sy / 2, z + sz / 2))
+    return out
+
+
+def _inside(box, x, y, z):
+    lo, hi = box
+    return lo[0] <= x <= hi[0] and lo[1] <= y <= hi[1] and lo[2] <= z <= hi[2]
+
+
+def test_zone_ghosts_reach_the_side_walls(mapa):
+    """As caixas de Workspace.Zones (ZoneLight, Pedestrians, o passo 1 do Tutorial e, na trilha do jogo, o clima e os bichos)
+    vão de muro a muro em Z (Config.Terrain.Edge.Side, o world.EDGE dos muros), com o X e o Y de antes: quem está em pé em
+    qualquer âncora de uma zona (os marcos do Bairro, que ficam atrás das casinhas, inclusive) está na caixa dela; e nenhuma
+    caixa pega a praça nem um terreno de jogador (ali é a zona 0)."""
+    root, _, _ = mapa
+    side = int(re.search(r"Edge = \{ West = -?\d+, East = \d+, Side = (\d+) \}", _read(CONFIG)).group(1))
+    assert world.EDGE == side
+    boxes = _zone_boxes(root)
+    assert sorted(boxes) == list(range(1, common.MAP["ZoneCount"] + 1))
+    for n, (lo, hi) in boxes.items():
+        assert (lo[2], hi[2]) == (-side, side), (n, lo, hi)
+        assert (lo[0], hi[0]) == (world.zone_x0(n), world.zone_x0(n) + world.ZL) and (lo[1], hi[1]) == (0, 60), (n, lo, hi)
+    stand = decor.FLOOR + 3  # o meio de quem está em pé ali (o HumanoidRootPart)
+    mp = _map(root)
+    for n in boxes:
+        deco = next(c for c in mp.children if c.name == f"Zone{n}Decor")
+        found = 0
+        for m in _walk(deco):
+            if m.cls == "Model" and "Model3D" in m.attributes:
+                x, _, z = _pos(_ghost(m))
+                found += 1
+                assert _inside(boxes[n], x, stand, z), (n, m.attributes["Model3D"], round(x, 1), round(z, 1))
+        assert found or n > 5, n  # as zonas abertas têm âncoras (a 6, em obras, ainda é de blocos: Task 33)
+    bairro = next(c for c in mp.children if c.name == "Zone1Decor")
+    marks = [c for c in _walk(bairro) if c.name in ("Pitch", "SlideDeck", "TireSwing", "Trampoline", "ClockTower")]
+    assert {c.name for c in marks} == {"Pitch", "SlideDeck", "TireSwing", "Trampoline", "ClockTower"}
+    for c in marks:
+        x, _, z = _pos(_ghost(c)) if c.cls == "Model" else _pos(c)
+        assert abs(z) > 120 or c.name == "ClockTower"  # fora da caixa de antes (|z| <= 120): agora dentro
+        assert _inside(boxes[1], x, stand, z), (c.name, x, z)
+    # a praça (o círculo de PlazaRadius) e os terrenos (retângulos girados) ficam fora de toda caixa
+    plots = trampolines.plot_rects(common.MAP)
+    for n, (lo, hi) in boxes.items():
+        gap = math.hypot(max(lo[0], 0, -hi[0]), max(lo[2], 0, -hi[2]))
+        assert gap >= common.MAP["PlazaRadius"], (n, gap)
+        for cx, cz, ax, az, ha, hb in plots:
+            corners = [(cx + i * ha * ax - j * hb * az, cz + i * ha * az + j * hb * ax) for i in (-1, 1) for j in (-1, 1)]
+            xs, zs = [x for x, _ in corners], [z for _, z in corners]  # a caixa do terreno girado: fora dela, fora dele
+            assert max(xs) < lo[0] or min(xs) > hi[0] or max(zs) < lo[2] or min(zs) > hi[2], (n, cx, cz)

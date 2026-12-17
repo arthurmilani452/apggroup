@@ -89,8 +89,8 @@ node avenida/tools/preview/render.mjs /tmp/m.json /tmp/pedestres --pedestres=1 c
 Os semáforos das faixas (âncoras `Semaforo` com o atributo `Traffic`, a fase) saem do `export.py` com `traffic` na troca e os
 números do `Config.WorldLife.Traffic` embutido em `life.traffic`; o `main.js` acende só a lâmpada da vez (as mesmas contas do
 `WorldLifeRules.TrafficLamp`) e deixa as outras de plástico escuro da cor delas, como a tela do jogo. `render.mjs
---semaforo=<s>` escolhe o instante do ciclo (sem a opção, 0 s: a fase 0 no verde e a 1 no vermelho; aos 4 s a 0 no amarelo,
-aos 6 s as duas trocam). As placas de rua (`PlacaRua`) têm duas linhas de texto na mesma face (o nome do jogo em cima, o da
+--semaforo=<s>` escolhe o instante do ciclo (sem a opção, 0 s: os dois de cada faixa, na mesma fase, no verde; aos 4 s no
+amarelo, aos 6 s no vermelho). As placas de rua (`PlacaRua`) têm duas linhas de texto na mesma face (o nome do jogo em cima, o da
 rua embaixo): cada `TextLabel` sai no pedaço da face que o `Position` e o `Size` dele pegam.
 
 ```sh

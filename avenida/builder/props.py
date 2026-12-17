@@ -289,8 +289,8 @@ def traffic_light(parent, x, z, side, phase, y0=SIDEWALK):
     e a coluna, o braço por cima da pista e a cabeça pendurada na ponta dele com as 3 lâmpadas de Neon (Vermelho, Amarelo e
     Verde, de cima para baixo, peças com esses nomes) olhando o trânsito que chega. Âncora do modelo Semaforo girada 90 * side
     (o -Z do modelo, a frente da cabeça, olha -X do lado +Z; o +X, o braço, vai para a pista), com o atributo Traffic = phase
-    (a fase, 0 ou 1: a Vida no mapa acende uma lâmpada de cada vez) e as lâmpadas como peças que se mexem (street.SPIN: o Swaps
-    junta cada uma num Model com o nome dela). Só a Hitbox (a coluna) colide; nada sorteia."""
+    (a fase, 0 ou 1, a mesma nos dois da faixa: a Vida no mapa acende uma lâmpada de cada vez) e as lâmpadas como peças que se
+    mexem (street.SPIN: o Swaps junta cada uma num Model com o nome dela). Só a Hitbox (a coluna) colide; nada sorteia."""
     T = street.TRAFFIC
     ry = 90.0 * side
     L = frame(x, z, ry)

@@ -13,8 +13,8 @@
 // e sai com 1 se algum eixo diferir mais de 5% (a unidade e os eixos do FBX).
 // --pedestres[=<zona>]: os pedestres das calçadas (Task 34) de quem está na zona (1 sem número): um marcador (a cápsula na cor
 // da roupa) em cada ponto onde um pedestre começa (o WalkPlan.Spawn, pelo export.py) e as pistas como uma faixa no chão.
-// --semaforo=<s>: o instante (s) do ciclo dos semáforos das faixas (Task 32) na foto; sem a opção, 0 s (a fase 0 no verde e
-// a 1 no vermelho; aos 4 s a 0 fica no amarelo, aos 6 s as duas trocam).
+// --semaforo=<s>: o instante (s) do ciclo dos semáforos das faixas (Task 32) na foto; sem a opção, 0 s (a fase 0 no verde,
+// aos 4 s no amarelo, aos 6 s no vermelho; a fase 1 meio ciclo depois).
 //
 // Sobe um servidor http local (o Chromium não carrega módulos ES de file://), abre a index.html
 // no Chromium do Playwright (WebGL por software, SwiftShader) e grava <pasta>/<câmera>.png.

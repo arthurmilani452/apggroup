@@ -114,6 +114,15 @@ class Placer:
         self.reserve(cx, cz, w, d)
         self.crowns.append((self.rects[-1], (cx, cz)))
 
+    def free_under_crowns(self, cx, cz, w, d, m, trunk):
+        """Como free, mas a reserva de uma árvore da calçada só conta no tronco: o retângulo a `trunk` ou mais do meio dele (a
+        copa passa por cima de um carro parado no gramado da frente, Task 32)."""
+        x0, z0, x1, z1 = cx - w / 2 - m, cz - d / 2 - m, cx + w / 2 + m, cz + d / 2 + m
+        crowns = {r for r, _ in self.crowns}
+        if not all(x1 <= r[0] or x0 >= r[2] or z1 <= r[1] or z0 >= r[3] for r in self.rects if r not in crowns):
+            return False
+        return all(math.hypot(max(x0 - tx, 0, tx - x1), max(z0 - tz, 0, tz - z1)) >= trunk for _, (tx, tz) in self.crowns)
+
     def path_free(self, x, z0, z1, width, trunk, m=0.5):
         """A ruazinha (Task 32) de largura `width` em x, de z0 a z1 (do mesmo lado), livre: fora das reservas (a de uma árvore da
         calçada só conta no tronco: o meio da ruazinha a `trunk` ou mais dele) e, na boca dela (a beira da calçada), fora dos
@@ -291,11 +300,13 @@ def bairro_houses(m, pl, x0, pal):
     fica vazio se a casinha com o terreno dela (a cerca e a caixa de correio na frente, um pouco atrás) ou a ruazinha não cabem
     (a torre do relógio, a loja, o ponto de ônibus, uma casinha da frente...): a de trás só entra onde a da frente ficou vazia.
     Cada casinha sorteia o modelo e a altura (se não cabe, tenta as outras, a mais estreita primeiro), a garagem (o carro
-    parado do lado, depois da ponta da cerca, se couber), a cerca (a CasinhaBairro3, de porta de lado, nunca a branca: um lado
-    ficaria curto demais para o modelo da cerca) e as cores."""
+    parado, bairro_car), a cerca (a CasinhaBairro3, de porta de lado, nunca a branca: um lado ficaria curto demais para o
+    modelo da cerca) e as cores. Os carros entram depois de todas as casinhas e ruazinhas dos dois lados (um carro não tapa a
+    ruazinha de outra casinha): primeiro os das garagens sorteadas e, se o Bairro ainda tem menos de HOUSES["cars"], os das
+    casinhas da frente, na ordem dos lugares, até chegar lá."""
     H, P = street_spec.HOUSES, street_spec.PATH
+    homes, garages = [], []
     for side in (-1, 1):
-        garages = []
         for k, hx in bairro_slots(x0):
             row = H["rows"][k]
             first = buildings.house_model(RNG.uniform(12, 15.5), RNG.uniform(11, 14))  # a casinha pelo formato
@@ -326,19 +337,43 @@ def bairro_houses(m, pl, x0, pal):
             if fence or garage:  # a caixa de correio do lado da ruazinha (do lado do meio da casinha)
                 mail = H["mailbox"] * (-1 if door > hx + 0.5 else 1)
                 decor.mailbox(m, door + mail, side * (row - 7.2), 0 if side < 0 else 180)
+            homes.append((side, k, hx, row, w, d, door))
             if garage:
-                garages.append((hx, row, w, d))
-        # o carro parado do lado da casinha (ou, sem lugar do lado, no quintal de trás, de lado), depois de todas as ruazinhas
-        # daquele lado da zona (o carro não tapa a de outra casinha), se couber
-        for hx, row, w, d in garages:
-            beside = w / 2 + H["fence_out"] + 3.0
-            spots = [(hx + k2 * beside, side * (row + 3), 5.4, 10.4, 180 if side > 0 else 0) for k2 in (1, -1)]
-            spots.append((hx, side * (row + d + H["yard"][1] + 3.4), 10.4, 5.4, 90))
-            for gx, gz, sw, sd, ry in spots:
-                if pl.free(gx, gz, sw, sd, 0.3):
-                    pl.reserve(gx, gz, sw, sd)
-                    props.car(m, gx, gz, ry)
-                    break
+                garages.append(homes[-1])
+    parked = sum(bairro_car(m, pl, *home) for home in garages)
+    for home in homes:
+        if parked >= H["cars"]:
+            break
+        if home[1] == 0 and home not in garages:
+            parked += bairro_car(m, pl, *home)
+
+
+CAR_BODY = (4.4 * 1.15, 8.6 * 1.15)  # a carroceria (a Hitbox) do props.car na escala de sempre: largura e comprimento
+
+
+def bairro_car(m, pl, side, k, hx, row, w, d, door):
+    """O carro parado de uma casinha do Bairro (Task 32), no primeiro lugar livre (no Placer) de: na fileira da frente, o
+    gramado da frente, de lado para a pista, colado na ruazinha dela (um de cada lado, entre a calçada e o terreno da casinha;
+    a copa das árvores da calçada passa por cima, só o tronco conta); do lado da casinha, depois da ponta da cerca; e no
+    quintal de trás, de lado. Devolve 1 se parou o carro, 0 se não coube."""
+    H, P = street_spec.HOUSES, street_spec.PATH
+    cw, cl = CAR_BODY
+    spots = []
+    if k == 0:
+        lawn = (WALK1 + row - H["yard"][0]) / 2  # o meio do gramado entre a calçada e o terreno da casinha
+        for k2 in (1, -1):
+            gx = door + k2 * (P["width"] / 2 + 0.25 + cl / 2)
+            spots.append((gx, side * lawn, cl, cw, 90 * k2, True))
+    beside = w / 2 + H["fence_out"] + 3.0
+    spots += [(hx + k2 * beside, side * (row + 3), 5.4, 10.4, 180 if side > 0 else 0, False) for k2 in (1, -1)]
+    spots.append((hx, side * (row + d + H["yard"][1] + 3.4), 10.4, 5.4, 90, False))
+    for gx, gz, sw, sd, ry, lawn_spot in spots:
+        ok = pl.free_under_crowns(gx, gz, sw, sd, 0.2, CAR_TRUNK) if lawn_spot else pl.free(gx, gz, sw, sd, 0.3)
+        if ok:
+            pl.reserve(gx, gz, sw, sd)
+            props.car(m, gx, gz, ry)
+            return 1
+    return 0
 
 
 def mansion(m, cx, cz, side, pal):
@@ -593,6 +628,7 @@ def volley_spot(pl, x0, side, zlo, zhi, w=14.0, d=10.0):
 
 
 BAIRRO_BACK = 140  # |z| de onde ficam os marcos do Bairro (Task 32): atrás das fileiras de casinhas
+CAR_TRUNK = 1.0  # a menor distância de um carro parado no gramado ao meio do tronco de uma árvore da calçada (Task 32)
 
 
 def biome_bairro(m, pl, x0):
@@ -1543,7 +1579,8 @@ def lamp_xs(side):
 def crossing_corners():
     """Task 32: o semáforo e a placa de rua de cada lado de cada faixa de pedestre (street.CROSSING), [(tipo, x, lado, fase)]:
     "light" na linha dos postes, depois da faixa para quem anda daquele lado (o trânsito anda pela direita: do lado +Z para +X),
-    com a fase (o atributo Traffic: 0 do lado +Z, 1 do -Z, opostas); "sign" na beira de fora da calçada, na esquina de antes.
+    com a fase (o atributo Traffic, a mesma nos dois da faixa: numa faixa no meio da quadra os carros dos dois sentidos param
+    juntos para o pedestre atravessar); "sign" na beira de fora da calçada, na esquina de antes.
     Do lado da loja, os dois ficam longe da folha da porta da frente girando para fora."""
     K = street_spec.CROSSING
     out = []
@@ -1551,7 +1588,7 @@ def crossing_corners():
         cx, shop_side = shops.center_x(sid), shops.SIDE[sid]
         for side in (1, -1):
             own = side == shop_side
-            out.append(("light", cx + side * (K["shop_light"] if own else K["near"]), side, 0 if side > 0 else 1))
+            out.append(("light", cx + side * (K["shop_light"] if own else K["near"]), side, K["phase"]))
             out.append(("sign", cx - side * (K["shop_sign"] if own else K["near"]), side, None))
     return out
 
@@ -1846,9 +1883,12 @@ def build_bases_decor(m):
 
 
 def build_zone_parts(zones):
+    """As caixas fantasmas de Workspace.Zones (a zona de quem está nelas: ZoneLight, Pedestrians, o passo 1 do Tutorial):
+    o trecho da avenida da zona em X, de 0 a 60 em Y e, em Z, de muro a muro (Task 32: EDGE, o Config.Terrain.Edge.Side; com
+    a largura da zona, ZoneWidth, o que ficava a mais de 120 da pista, como os marcos do Bairro, contava como a praça)."""
     for n in range(1, MAP["ZoneCount"] + 1):
         x0 = zone_x0(n)
-        z = ghost(zones, f"Zone{n}", x0 + ZL / 2, 30, 0, ZL, 60, ZW)
+        z = ghost(zones, f"Zone{n}", x0 + ZL / 2, 30, 0, ZL, 60, 2 * EDGE)
         z.attributes["Zone"] = n
 
 

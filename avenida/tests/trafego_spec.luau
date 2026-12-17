@@ -2,7 +2,8 @@
 -- Traffic) no Shared/WorldLifeRules: que lâmpada está acesa no instante t. Cada fase (o "anda" e o "para") dura Phase s
 -- (Config.WorldLife.Traffic: troca a cada 6 s) e os últimos Yellow s do "anda" são o amarelo (2 s): verde 4 s, amarelo 2 s,
 -- vermelho 6 s. Os dois semáforos de uma faixa (um em cada lado da avenida, cada um olhando o trânsito que chega nele) ficam
--- em fases opostas (Traffic = 0 e 1): quando um anda, o outro para.
+-- na mesma fase (o mesmo Traffic): numa faixa no meio da quadra, os carros dos dois sentidos param juntos para o pedestre
+-- atravessar. A fase 1 é a 0 meio ciclo depois (uma faixa pode andar desencontrada de outra).
 return function(t)
 	local R = t.require("ReplicatedStorage/Shared/WorldLifeRules")
 	local Config = t.require("ReplicatedStorage/Shared/Config")
@@ -44,14 +45,19 @@ return function(t)
 	t.eq(count.Vermelho, 600, "vermelho 6 s")
 	t.eq(changes, 2, "dentro de um ciclo: verde -> amarelo -> vermelho")
 
-	-- os dois da faixa em fases opostas: um anda (verde ou amarelo) quando o outro para (vermelho), o tempo todo
+	-- os dois da faixa, na mesma fase, mostram a mesma cor o tempo todo (os carros dos dois sentidos param juntos)
 	for i = 0, 2399 do
 		local s = i / 100
-		local a, b = at(s, 0), at(s, 1)
-		t.check((a == "Vermelho") ~= (b == "Vermelho"), "um anda, o outro para (" .. s .. " s)")
+		t.eq(at(s, 0), at(s, 0 + 2), "a mesma fase, a mesma cor (" .. s .. " s)")
 	end
-	t.eq(at(0, 1), "Vermelho", "o semáforo 1 começa no vermelho")
-	t.eq(at(6, 1), "Verde", "e abre quando o 0 fecha")
+	-- a fase 1 é a 0 meio ciclo (Phase s) depois: anda quando a 0 para
+	for i = 0, 2399 do
+		local s = i / 100
+		t.eq(at(s, 1), at(s + T.Phase, 0), "a fase 1 é a 0 deslocada de Phase (" .. s .. " s)")
+		t.check((at(s, 0) == "Vermelho") ~= (at(s, 1) == "Vermelho"), "fases 0 e 1: uma anda, a outra para (" .. s .. " s)")
+	end
+	t.eq(at(0, 1), "Vermelho", "a fase 1 começa no vermelho")
+	t.eq(at(6, 1), "Verde", "e abre quando a 0 fecha")
 
 	-- só uma lâmpada por vez, sempre uma das três
 	for i = 0, 300 do
