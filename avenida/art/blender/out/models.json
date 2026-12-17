@@ -8223,5 +8223,1487 @@
   "longest": 3.2,
   "pivot": true,
   "script": "Natureza.py"
+ },
+ {
+  "name": "Balaustrada",
+  "triangles": 1252,
+  "limit": 1500,
+  "parts": [
+   "Capitel_FFC83D_Metal",
+   "Corrimao_F2F0EA",
+   "Pivot",
+   "Rodape_DEDAD2"
+  ],
+  "part_centers": {
+   "Capitel_FFC83D_Metal": [
+    0.0,
+    2.2,
+    0.0
+   ],
+   "Corrimao_F2F0EA": [
+    0.0,
+    0.875,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rodape_DEDAD2": [
+    0.0,
+    0.975,
+    0.0
+   ]
+  },
+  "min": [
+   -4.06,
+   -0.05,
+   -0.56
+  ],
+  "max": [
+   4.06,
+   2.55,
+   0.56
+  ],
+  "center": [
+   0.0,
+   1.25,
+   0.0
+  ],
+  "size": [
+   8.12,
+   2.6,
+   1.12
+  ],
+  "longest": 8.12,
+  "pivot": true,
+  "script": "Construcoes.py"
+ },
+ {
+  "name": "CaixaDagua",
+  "triangles": 1956,
+  "limit": 3000,
+  "parts": [
+   "Aro_3A4656",
+   "Bola_FFCC28",
+   "Escada_5A463C",
+   "Escada_786050",
+   "Perna_966842",
+   "Pivot",
+   "Sapata_C4BAAA",
+   "Tablado_C49260",
+   "Tanque_60A0C4",
+   "Telhado_CC6844",
+   "Viga_704C32"
+  ],
+  "part_centers": {
+   "Aro_3A4656": [
+    0.0,
+    12.267,
+    0.0
+   ],
+   "Bola_FFCC28": [
+    0.0,
+    20.35,
+    0.0
+   ],
+   "Escada_5A463C": [
+    4.7,
+    8.0,
+    0.0
+   ],
+   "Escada_786050": [
+    4.7,
+    7.732,
+    0.0
+   ],
+   "Perna_966842": [
+    0.0,
+    6.1,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sapata_C4BAAA": [
+    0.0,
+    0.25,
+    0.0
+   ],
+   "Tablado_C49260": [
+    0.0,
+    11.9,
+    0.0
+   ],
+   "Tanque_60A0C4": [
+    0.0,
+    15.0,
+    0.0
+   ],
+   "Telhado_CC6844": [
+    0.0,
+    19.05,
+    0.0
+   ],
+   "Viga_704C32": [
+    0.0,
+    8.924,
+    0.0
+   ]
+  },
+  "min": [
+   -5.05,
+   -0.05,
+   -5.05
+  ],
+  "max": [
+   5.05,
+   20.7,
+   5.05
+  ],
+  "center": [
+   0.0,
+   10.325,
+   0.0
+  ],
+  "size": [
+   10.1,
+   20.75,
+   10.1
+  ],
+  "longest": 20.75,
+  "pivot": true,
+  "script": "Construcoes.py"
+ },
+ {
+  "name": "Carrossel",
+  "triangles": 3564,
+  "limit": 4000,
+  "parts": [
+   "Base_F2F0EA",
+   "Faixa_F8F8FA",
+   "Friso_FFC83D_Metal",
+   "Giro_965A32",
+   "Giro_AAC8FF",
+   "Giro_B4DCF0_Glass",
+   "Giro_C43C46",
+   "Giro_E43A38",
+   "Giro_F8F8FA",
+   "Giro_FF6FB5",
+   "Giro_FFC83D",
+   "Giro_FFC83D_Metal",
+   "Giro_FFD678",
+   "Lampada_FFE678_Neon",
+   "Lona_FF6FB5",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Base_F2F0EA": [
+    0.0,
+    0.3,
+    0.0
+   ],
+   "Faixa_F8F8FA": [
+    0.0,
+    6.45,
+    0.0
+   ],
+   "Friso_FFC83D_Metal": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "Giro_965A32": [
+    0.0,
+    3.199,
+    -0.0
+   ],
+   "Giro_AAC8FF": [
+    0.0,
+    3.004,
+    -0.006
+   ],
+   "Giro_B4DCF0_Glass": [
+    0.0,
+    5.2,
+    0.0
+   ],
+   "Giro_C43C46": [
+    0.0,
+    0.72,
+    0.0
+   ],
+   "Giro_E43A38": [
+    0.0,
+    3.27,
+    0.0
+   ],
+   "Giro_F8F8FA": [
+    -0.013,
+    3.004,
+    0.0
+   ],
+   "Giro_FF6FB5": [
+    0.0,
+    5.2,
+    0.0
+   ],
+   "Giro_FFC83D": [
+    0.0,
+    3.199,
+    0.0
+   ],
+   "Giro_FFC83D_Metal": [
+    0.0,
+    3.8,
+    0.0
+   ],
+   "Giro_FFD678": [
+    -0.0,
+    3.006,
+    0.0
+   ],
+   "Lampada_FFE678_Neon": [
+    0.0,
+    7.35,
+    0.013
+   ],
+   "Lona_FF6FB5": [
+    0.0,
+    9.029,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -5.76,
+   -0.05,
+   -5.75
+  ],
+  "max": [
+   5.76,
+   11.75,
+   5.76
+  ],
+  "center": [
+   0.0,
+   5.85,
+   0.005
+  ],
+  "size": [
+   11.52,
+   11.8,
+   11.51
+  ],
+  "longest": 11.8,
+  "pivot": true,
+  "spin_axes": {
+   "Giro": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "script": "Construcoes.py"
+ },
+ {
+  "name": "CasaVila1",
+  "triangles": 1840,
+  "limit": 4000,
+  "parts": [
+   "Batente_EED2AA",
+   "Batente_FFC83D",
+   "Degrau_D6BEA0",
+   "Janela_463228",
+   "Laje_AA5C42",
+   "Parede_BE6446",
+   "Pimenta_785A3C",
+   "Pimenta_DC2824",
+   "Pivot",
+   "Porta_6E462D",
+   "Rodape_96523A",
+   "Toldo_5A9650",
+   "Toldo_F0E6C8",
+   "Vaso_509646",
+   "Vaso_C4623A",
+   "Vaso_FF6FB5",
+   "Veneziana_2E78C8",
+   "Viga_704C32",
+   "Viga_C8BEAA"
+  ],
+  "part_centers": {
+   "Batente_EED2AA": [
+    1.668,
+    2.721,
+    -6.12
+   ],
+   "Batente_FFC83D": [
+    0.85,
+    2.5,
+    -6.22
+   ],
+   "Degrau_D6BEA0": [
+    0.0,
+    0.15,
+    -6.5
+   ],
+   "Janela_463228": [
+    3.906,
+    4.0,
+    -6.02
+   ],
+   "Laje_AA5C42": [
+    0.0,
+    6.742,
+    0.0
+   ],
+   "Parede_BE6446": [
+    0.0,
+    3.225,
+    0.0
+   ],
+   "Pimenta_785A3C": [
+    -2.025,
+    4.1,
+    -6.17
+   ],
+   "Pimenta_DC2824": [
+    -2.0,
+    4.0,
+    -6.17
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Porta_6E462D": [
+    0.0,
+    2.5,
+    -6.02
+   ],
+   "Rodape_96523A": [
+    0.0,
+    0.275,
+    0.0
+   ],
+   "Toldo_5A9650": [
+    0.0,
+    5.758,
+    -7.28
+   ],
+   "Toldo_F0E6C8": [
+    0.0,
+    5.758,
+    -7.28
+   ],
+   "Vaso_509646": [
+    -0.05,
+    1.14,
+    -6.725
+   ],
+   "Vaso_C4623A": [
+    0.0,
+    0.45,
+    0.0
+   ],
+   "Vaso_FF6FB5": [
+    -0.05,
+    1.66,
+    -6.725
+   ],
+   "Veneziana_2E78C8": [
+    3.906,
+    4.0,
+    -6.2
+   ],
+   "Viga_704C32": [
+    0.0,
+    6.35,
+    -1.675
+   ],
+   "Viga_C8BEAA": [
+    -5.65,
+    6.45,
+    -6.6
+   ]
+  },
+  "min": [
+   -7.0,
+   -0.05,
+   -8.52
+  ],
+  "max": [
+   7.0,
+   7.159,
+   6.45
+  ],
+  "center": [
+   0.0,
+   3.555,
+   -1.035
+  ],
+  "size": [
+   14.0,
+   7.209,
+   14.97
+  ],
+  "longest": 14.97,
+  "pivot": true,
+  "script": "Construcoes.py"
+ },
+ {
+  "name": "CasaVila2",
+  "triangles": 2044,
+  "limit": 4000,
+  "parts": [
+   "Batente_EED2AA",
+   "Batente_FFC83D",
+   "Cupula_3C96C8",
+   "Cupula_F6F0E4",
+   "Degrau_D6BEA0",
+   "Janela_463228",
+   "Laje_AA5C42",
+   "Lanterna_3C322C",
+   "Lanterna_FFCC28_Neon",
+   "Parede_BE6446",
+   "Pivot",
+   "Porta_6E462D",
+   "Rodape_96523A",
+   "Toldo_5A9650",
+   "Toldo_F0E6C8",
+   "Vaso_509646",
+   "Vaso_C4623A",
+   "Vaso_FF6FB5",
+   "Viga_704C32"
+  ],
+  "part_centers": {
+   "Batente_EED2AA": [
+    0.0,
+    2.721,
+    -6.11
+   ],
+   "Batente_FFC83D": [
+    0.85,
+    2.5,
+    -6.22
+   ],
+   "Cupula_3C96C8": [
+    0.0,
+    10.15,
+    0.0
+   ],
+   "Cupula_F6F0E4": [
+    0.0,
+    8.35,
+    0.0
+   ],
+   "Degrau_D6BEA0": [
+    0.0,
+    0.15,
+    -6.5
+   ],
+   "Janela_463228": [
+    0.0,
+    3.9,
+    -6.04
+   ],
+   "Laje_AA5C42": [
+    0.0,
+    6.742,
+    0.0
+   ],
+   "Lanterna_3C322C": [
+    1.9,
+    5.0,
+    -6.12
+   ],
+   "Lanterna_FFCC28_Neon": [
+    1.9,
+    4.65,
+    -6.12
+   ],
+   "Parede_BE6446": [
+    0.0,
+    3.225,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Porta_6E462D": [
+    0.0,
+    2.5,
+    -6.02
+   ],
+   "Rodape_96523A": [
+    0.0,
+    0.275,
+    0.0
+   ],
+   "Toldo_5A9650": [
+    0.0,
+    5.758,
+    -7.28
+   ],
+   "Toldo_F0E6C8": [
+    0.0,
+    5.758,
+    -7.28
+   ],
+   "Vaso_509646": [
+    -0.05,
+    1.14,
+    -6.725
+   ],
+   "Vaso_C4623A": [
+    0.0,
+    0.45,
+    0.0
+   ],
+   "Vaso_FF6FB5": [
+    -0.05,
+    1.66,
+    -6.725
+   ],
+   "Viga_704C32": [
+    0.0,
+    6.35,
+    -1.675
+   ]
+  },
+  "min": [
+   -7.0,
+   -0.05,
+   -8.52
+  ],
+  "max": [
+   7.0,
+   10.45,
+   6.45
+  ],
+  "center": [
+   0.0,
+   5.2,
+   -1.035
+  ],
+  "size": [
+   14.0,
+   10.5,
+   14.97
+  ],
+  "longest": 14.97,
+  "pivot": true,
+  "script": "Construcoes.py"
+ },
+ {
+  "name": "CercaBranca",
+  "triangles": 548,
+  "limit": 800,
+  "parts": [
+   "Bola_F8F8FA",
+   "Pilar_F4F2EC",
+   "Pivot",
+   "Ripa_FAF8F0",
+   "Trilho_E8E4DC"
+  ],
+  "part_centers": {
+   "Bola_F8F8FA": [
+    -0.085,
+    1.845,
+    0.0
+   ],
+   "Pilar_F4F2EC": [
+    -0.085,
+    0.9,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Ripa_FAF8F0": [
+    -0.075,
+    0.91,
+    -0.06
+   ],
+   "Trilho_E8E4DC": [
+    0.0,
+    1.02,
+    0.06
+   ]
+  },
+  "min": [
+   -3.96,
+   -0.05,
+   -0.21
+  ],
+  "max": [
+   3.79,
+   2.102,
+   0.21
+  ],
+  "center": [
+   -0.085,
+   1.026,
+   0.0
+  ],
+  "size": [
+   7.75,
+   2.152,
+   0.42
+  ],
+  "longest": 7.75,
+  "pivot": true,
+  "script": "Construcoes.py"
+ },
+ {
+  "name": "CoberturaPosto",
+  "triangles": 2480,
+  "limit": 3000,
+  "parts": [
+   "Bomba_D63430",
+   "Cobertura_FAFAFC",
+   "Coluna_ECECF2",
+   "Faixa_E43A38",
+   "Ilha_D6D6DC",
+   "Linha_FFCC28",
+   "Luz_FFFAE6_Neon",
+   "Mangueira_28282E",
+   "Pivot",
+   "Sapata_C8C8CD",
+   "Tela_2EE6A0_Neon",
+   "Topo_FFF5DC"
+  ],
+  "part_centers": {
+   "Bomba_D63430": [
+    0.0,
+    2.3,
+    0.0
+   ],
+   "Cobertura_FAFAFC": [
+    0.0,
+    8.875,
+    0.0
+   ],
+   "Coluna_ECECF2": [
+    0.0,
+    4.1,
+    0.0
+   ],
+   "Faixa_E43A38": [
+    0.0,
+    5.03,
+    0.0
+   ],
+   "Ilha_D6D6DC": [
+    0.0,
+    0.4,
+    0.0
+   ],
+   "Linha_FFCC28": [
+    0.0,
+    4.435,
+    0.0
+   ],
+   "Luz_FFFAE6_Neon": [
+    0.0,
+    8.245,
+    0.0
+   ],
+   "Mangueira_28282E": [
+    0.0,
+    2.964,
+    0.087
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sapata_C8C8CD": [
+    0.0,
+    0.15,
+    0.0
+   ],
+   "Tela_2EE6A0_Neon": [
+    0.0,
+    3.15,
+    0.0
+   ],
+   "Topo_FFF5DC": [
+    0.0,
+    3.385,
+    0.0
+   ]
+  },
+  "min": [
+   -12.1,
+   -0.05,
+   -7.1
+  ],
+  "max": [
+   12.1,
+   9.45,
+   7.1
+  ],
+  "center": [
+   0.0,
+   4.7,
+   0.0
+  ],
+  "size": [
+   24.2,
+   9.5,
+   14.2
+  ],
+  "longest": 24.2,
+  "pivot": true,
+  "script": "Construcoes.py"
+ },
+ {
+  "name": "Farol",
+  "triangles": 2880,
+  "limit": 4000,
+  "parts": [
+   "Base_D6CEC0",
+   "Bola_FFCC28",
+   "Friso_3C3E48",
+   "Janela_28466E",
+   "Luz_3C3E48",
+   "Luz_FFEC8C_Neon",
+   "PedraClara_9E9892",
+   "PedraEscura_64605E",
+   "Pedra_807A76",
+   "Pivot",
+   "Porta_704C32",
+   "Torre_E43A38",
+   "Torre_F8F8FA",
+   "Vidro_96D6F5_Glass"
+  ],
+  "part_centers": {
+   "Base_D6CEC0": [
+    0.0,
+    4.925,
+    0.0
+   ],
+   "Bola_FFCC28": [
+    0.0,
+    39.35,
+    0.0
+   ],
+   "Friso_3C3E48": [
+    0.0,
+    22.954,
+    0.0
+   ],
+   "Janela_28466E": [
+    -0.179,
+    20.95,
+    -0.125
+   ],
+   "Luz_3C3E48": [
+    0.0,
+    34.0,
+    0.0
+   ],
+   "Luz_FFEC8C_Neon": [
+    0.0,
+    35.0,
+    0.0
+   ],
+   "PedraClara_9E9892": [
+    -0.04,
+    1.342,
+    0.952
+   ],
+   "PedraEscura_64605E": [
+    -0.033,
+    1.854,
+    -1.509
+   ],
+   "Pedra_807A76": [
+    0.06,
+    2.595,
+    0.283
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Porta_704C32": [
+    -0.0,
+    6.9,
+    -4.45
+   ],
+   "Torre_E43A38": [
+    0.0,
+    25.53,
+    0.0
+   ],
+   "Torre_F8F8FA": [
+    0.0,
+    19.785,
+    0.0
+   ],
+   "Vidro_96D6F5_Glass": [
+    0.0,
+    35.225,
+    0.0
+   ]
+  },
+  "min": [
+   -12.66,
+   -0.05,
+   -10.13
+  ],
+  "max": [
+   12.78,
+   40.6,
+   10.296
+  ],
+  "center": [
+   0.06,
+   20.275,
+   0.083
+  ],
+  "size": [
+   25.44,
+   40.65,
+   20.426
+  ],
+  "longest": 40.65,
+  "pivot": true,
+  "spin_axes": {
+   "Luz": {
+    "point": [
+     0.0,
+     35.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "script": "Construcoes.py"
+ },
+ {
+  "name": "FonteNobre",
+  "triangles": 1644,
+  "limit": 3000,
+  "parts": [
+   "Agua_46B9EB_Glass",
+   "Bacia_F2F0EA",
+   "Friso_DEDAD2",
+   "Jato_46B9EB_Glass",
+   "Pivot",
+   "Taca_FFC83D_Metal"
+  ],
+  "part_centers": {
+   "Agua_46B9EB_Glass": [
+    0.0,
+    0.95,
+    0.0
+   ],
+   "Bacia_F2F0EA": [
+    0.0,
+    2.65,
+    0.0
+   ],
+   "Friso_DEDAD2": [
+    0.0,
+    0.45,
+    0.0
+   ],
+   "Jato_46B9EB_Glass": [
+    0.015,
+    4.667,
+    -0.015
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Taca_FFC83D_Metal": [
+    0.0,
+    6.385,
+    0.0
+   ]
+  },
+  "min": [
+   -6.06,
+   -0.05,
+   -6.06
+  ],
+  "max": [
+   6.06,
+   8.2,
+   6.06
+  ],
+  "center": [
+   0.0,
+   4.075,
+   0.0
+  ],
+  "size": [
+   12.12,
+   8.25,
+   12.12
+  ],
+  "longest": 12.12,
+  "pivot": true,
+  "script": "Construcoes.py"
+ },
+ {
+  "name": "MuroDeserto",
+  "triangles": 1576,
+  "limit": 4000,
+  "parts": [
+   "Cacto_509646",
+   "Flor_FF6FB5",
+   "PedraClara_E28C5A",
+   "PedraEscura_B25E3E",
+   "Pedra_C86E4B",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Cacto_509646": [
+    -0.765,
+    19.65,
+    0.4
+   ],
+   "Flor_FF6FB5": [
+    -1.0,
+    20.45,
+    0.4
+   ],
+   "PedraClara_E28C5A": [
+    0.08,
+    11.025,
+    0.0
+   ],
+   "PedraEscura_B25E3E": [
+    -0.073,
+    9.265,
+    -0.003
+   ],
+   "Pedra_C86E4B": [
+    0.0,
+    8.8,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -13.194,
+   -0.05,
+   -3.745
+  ],
+  "max": [
+   13.047,
+   20.61,
+   3.739
+  ],
+  "center": [
+   -0.073,
+   10.28,
+   -0.003
+  ],
+  "size": [
+   26.241,
+   20.66,
+   7.484
+  ],
+  "longest": 26.241,
+  "pivot": true,
+  "script": "Construcoes.py"
+ },
+ {
+  "name": "PalmeiraImperial",
+  "triangles": 748,
+  "limit": 800,
+  "parts": [
+   "Anel_B0AAA0",
+   "Folha_287D41",
+   "Folha_328C46",
+   "Folha_46A050",
+   "Palmito_609C48",
+   "Pivot",
+   "Tronco_CEC8BE"
+  ],
+  "part_centers": {
+   "Anel_B0AAA0": [
+    0.0,
+    6.4,
+    0.0
+   ],
+   "Folha_287D41": [
+    0.0,
+    13.639,
+    0.0
+   ],
+   "Folha_328C46": [
+    0.0,
+    13.639,
+    0.0
+   ],
+   "Folha_46A050": [
+    0.0,
+    14.521,
+    0.0
+   ],
+   "Palmito_609C48": [
+    0.0,
+    13.25,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tronco_CEC8BE": [
+    0.0,
+    6.0,
+    0.0
+   ]
+  },
+  "min": [
+   -4.696,
+   -0.05,
+   -5.409
+  ],
+  "max": [
+   4.696,
+   16.54,
+   5.409
+  ],
+  "center": [
+   0.0,
+   8.245,
+   0.0
+  ],
+  "size": [
+   9.392,
+   16.59,
+   10.818
+  ],
+  "longest": 16.59,
+  "pivot": true,
+  "script": "Construcoes.py"
+ },
+ {
+  "name": "Parquinho",
+  "triangles": 1248,
+  "limit": 2500,
+  "parts": [
+   "Balanco_505056",
+   "Balanco_FF5A50_Metal",
+   "Balanco_FFCC28",
+   "Escorregador_2E78DC",
+   "Escorregador_2E78DC_Metal",
+   "Escorregador_3CBEE6",
+   "Escorregador_E43A38",
+   "Escorregador_F0F0F0",
+   "Escorregador_FFCC28",
+   "Pivot",
+   "Poste_D2D2D7",
+   "Poste_FF5A50_Metal"
+  ],
+  "part_centers": {
+   "Balanco_505056": [
+    7.75,
+    3.325,
+    0.0
+   ],
+   "Balanco_FF5A50_Metal": [
+    7.75,
+    5.35,
+    0.0
+   ],
+   "Balanco_FFCC28": [
+    7.75,
+    3.395,
+    0.0
+   ],
+   "Escorregador_2E78DC": [
+    -4.592,
+    2.0,
+    0.0
+   ],
+   "Escorregador_2E78DC_Metal": [
+    -3.0,
+    2.65,
+    0.0
+   ],
+   "Escorregador_3CBEE6": [
+    1.448,
+    2.422,
+    0.0
+   ],
+   "Escorregador_E43A38": [
+    -3.043,
+    4.695,
+    0.0
+   ],
+   "Escorregador_F0F0F0": [
+    -4.55,
+    2.108,
+    0.0
+   ],
+   "Escorregador_FFCC28": [
+    -3.0,
+    4.685,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Poste_D2D2D7": [
+    7.75,
+    0.15,
+    0.0
+   ],
+   "Poste_FF5A50_Metal": [
+    7.75,
+    2.6,
+    0.0
+   ]
+  },
+  "min": [
+   -4.665,
+   -0.05,
+   -3.04
+  ],
+  "max": [
+   10.2,
+   5.59,
+   3.04
+  ],
+  "center": [
+   2.768,
+   2.77,
+   0.0
+  ],
+  "size": [
+   14.865,
+   5.64,
+   6.08
+  ],
+  "longest": 14.865,
+  "pivot": true,
+  "script": "Construcoes.py"
+ },
+ {
+  "name": "Passarela",
+  "triangles": 1224,
+  "limit": 1500,
+  "parts": [
+   "Corrimao_ECECE6",
+   "Corrimao_F8F8FA",
+   "Pivot",
+   "Tabua_A6764A",
+   "Tabua_BA8858",
+   "Viga_704C32"
+  ],
+  "part_centers": {
+   "Corrimao_ECECE6": [
+    0.0,
+    1.95,
+    0.0
+   ],
+   "Corrimao_F8F8FA": [
+    0.0,
+    1.12,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tabua_A6764A": [
+    0.0,
+    0.66,
+    0.0
+   ],
+   "Tabua_BA8858": [
+    0.0,
+    0.66,
+    0.0
+   ],
+   "Viga_704C32": [
+    0.0,
+    0.28,
+    0.0
+   ]
+  },
+  "min": [
+   -2.641,
+   -0.05,
+   -23.835
+  ],
+  "max": [
+   2.641,
+   2.17,
+   23.835
+  ],
+  "center": [
+   0.0,
+   1.06,
+   0.0
+  ],
+  "size": [
+   5.281,
+   2.22,
+   47.67
+  ],
+  "longest": 47.67,
+  "pivot": true,
+  "script": "Construcoes.py"
+ },
+ {
+  "name": "PortaoMansao",
+  "triangles": 1264,
+  "limit": 1500,
+  "parts": [
+   "Arabesco_FFC83D_Metal",
+   "Brasao_1E50A0",
+   "Capitel_FFC83D_Metal",
+   "Pilar_DEDAD2",
+   "Pilar_F2F0EA",
+   "Pivot",
+   "Trilho_FFC83D_Metal"
+  ],
+  "part_centers": {
+   "Arabesco_FFC83D_Metal": [
+    0.0,
+    5.255,
+    0.0
+   ],
+   "Brasao_1E50A0": [
+    0.0,
+    5.335,
+    0.0
+   ],
+   "Capitel_FFC83D_Metal": [
+    0.0,
+    3.7,
+    0.0
+   ],
+   "Pilar_DEDAD2": [
+    0.0,
+    2.97,
+    0.0
+   ],
+   "Pilar_F2F0EA": [
+    0.0,
+    3.1,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Trilho_FFC83D_Metal": [
+    0.0,
+    2.555,
+    0.0
+   ]
+  },
+  "min": [
+   -6.075,
+   -0.05,
+   -0.875
+  ],
+  "max": [
+   6.075,
+   7.3,
+   0.875
+  ],
+  "center": [
+   0.0,
+   3.625,
+   0.0
+  ],
+  "size": [
+   12.15,
+   7.35,
+   1.75
+  ],
+  "longest": 12.15,
+  "pivot": true,
+  "script": "Construcoes.py"
+ },
+ {
+  "name": "TopiariaBola",
+  "triangles": 556,
+  "limit": 800,
+  "parts": [
+   "Cabo_966842",
+   "FolhaClara_408C46",
+   "FolhaEscura_1E582E",
+   "Folha_286E37",
+   "Friso_FFC83D_Metal",
+   "Pivot",
+   "Vaso_F2F0EA"
+  ],
+  "part_centers": {
+   "Cabo_966842": [
+    0.0,
+    2.0,
+    0.0
+   ],
+   "FolhaClara_408C46": [
+    -0.11,
+    4.483,
+    -0.037
+   ],
+   "FolhaEscura_1E582E": [
+    0.0,
+    3.345,
+    -0.0
+   ],
+   "Folha_286E37": [
+    0.0,
+    3.72,
+    0.0
+   ],
+   "Friso_FFC83D_Metal": [
+    0.0,
+    0.75,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Vaso_F2F0EA": [
+    0.0,
+    0.61,
+    0.0
+   ]
+  },
+  "min": [
+   -1.25,
+   -0.05,
+   -1.25
+  ],
+  "max": [
+   1.25,
+   4.994,
+   1.25
+  ],
+  "center": [
+   0.0,
+   2.472,
+   0.0
+  ],
+  "size": [
+   2.5,
+   5.044,
+   2.5
+  ],
+  "longest": 5.044,
+  "pivot": true,
+  "script": "Construcoes.py"
+ },
+ {
+  "name": "TopiariaTorre",
+  "triangles": 768,
+  "limit": 800,
+  "parts": [
+   "FolhaClara_408C46",
+   "FolhaEscura_1E582E",
+   "Folha_286E37",
+   "Friso_FFC83D_Metal",
+   "Pivot",
+   "Vaso_F2F0EA"
+  ],
+  "part_centers": {
+   "FolhaClara_408C46": [
+    0.104,
+    4.026,
+    0.507
+   ],
+   "FolhaEscura_1E582E": [
+    0.0,
+    3.229,
+    0.0
+   ],
+   "Folha_286E37": [
+    0.0,
+    3.36,
+    0.0
+   ],
+   "Friso_FFC83D_Metal": [
+    0.0,
+    3.273,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Vaso_F2F0EA": [
+    0.0,
+    0.61,
+    0.0
+   ]
+  },
+  "min": [
+   -1.027,
+   -0.05,
+   -1.08
+  ],
+  "max": [
+   1.027,
+   5.84,
+   1.08
+  ],
+  "center": [
+   0.0,
+   2.895,
+   0.0
+  ],
+  "size": [
+   2.054,
+   5.89,
+   2.16
+  ],
+  "longest": 5.89,
+  "pivot": true,
+  "script": "Construcoes.py"
  }
 ]

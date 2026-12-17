@@ -5,6 +5,10 @@ obelisco; fase 3, Task 13: âncoras dos modelos do Blender de art/blender/Marcos
 praia (fase 3, Task 15: torre de salva-vidas, quiosque, guarda-sol, espreguiçadeira, castelo de areia, rede de vôlei e
 planta; âncoras dos modelos de art/blender/Praia.py, com as medidas de beach.py). Task 19b: a floreira (Vaso) e o arco de
 cerca viva (ArcoCercaViva) são âncoras dos modelos de art/blender/Natureza.py, com as medidas de nature.py.
+Task 19c: as construções que ainda eram blocos (a caixa-d'água, as casinhas de adobe e o muro do Deserto, o carrossel, o
+chafariz, o portão, a palmeira-imperial, a balaustrada e as topiarias do Bairro Nobre, a cobertura do posto, a cerca branca
+e o parquinho do Bairro, a passarela da Praia) são âncoras dos modelos de art/blender/Construcoes.py, com as medidas de
+structures.py, sorteando o mesmo que os blocos de antes (o mapa é semeado).
 Tudo de peças (Part, WedgePart, cilindro, bola), nas regras do decor.py:
 - decoração não colide, não é tocada e fica fora das consultas, a não ser com solid=True (corpo de carro, postes,
   pilares e o que é grande e alguém esbarraria);
@@ -21,8 +25,9 @@ import boats
 import common
 import landmarks
 import nature
+import structures
 import trampolines
-from common import CF, CYL, RNG
+from common import CF, CYL, RNG, vary
 from decor import FLOOR, OVERLAY, SIDEWALK, B, C, D, DL, Wg, awning, flower_tuft, frame, light, rod, sign
 from rbxlx import Inst
 from swap import anchor, hitbox, hitboxes
@@ -44,6 +49,27 @@ def _hit(m, L, u, w, cy, sx, sy, sz, ry):
     """Hitbox em coordenadas locais (u, w) de um frame()."""
     x, z = L(u, w)
     return hitbox(m, x, cy, z, sx, sy, sz, ry=ry)
+
+
+def structure_anchor(m, parent, name, x, y0, z, ry=0.0, scale=1.0, colors=None, hits=None):
+    """Âncora da construção `name` (structures.MODELS, Task 19c) com as peças que se mexem (Pivot_/Axis_ de structures.SPIN
+    e Spin de structures.RPM), o vidro e a água (Alpha_ de structures.ALPHAS) e as Hitboxes: as de structures.solid_boxes na
+    escala da âncora (um número) ou, com hits, as caixas dadas no mundo (cx, cy, cz, sx, sy, sz, redondo, giro). Põe `m` em
+    `parent`."""
+    anchor(m, name, x, y0, z, ry=ry, scale=scale, colors=colors, alphas=structures.ALPHAS.get(name), parts=structures.SPIN.get(name))
+    if structures.spin_attribute(name):
+        m.attributes["Spin"] = structures.spin_attribute(name)
+    if hits is None:
+        L = frame(x, z, ry)
+        hits = []
+        for b in structures.solid_boxes(name):
+            cx, cy, cz, sx, sy, sz, rnd = b[:7]
+            wx, wz = L(cx * scale, cz * scale)
+            hits.append((wx, y0 + cy * scale, wz, sx * scale, sy * scale, sz * scale, rnd, ry + (b[7] if len(b) > 7 else 0.0)))
+    for cx, cy, cz, sx, sy, sz, rnd, hry in hits:
+        hitbox(m, cx, cy, cz, sx, sy, sz, ry=hry, round_=rnd)
+    parent.add(m)
+    return m
 
 
 # ------------------------------------------------------------------ carros e barcos
@@ -294,30 +320,37 @@ def newsstand(parent, x, z, ry, y0=FLOOR, color=(46, 120, 90)):
 # ------------------------------------------------------------------ plantas
 
 def royal_palm(parent, x, z, y0=FLOOR, s=1.0):
-    """Palmeira-imperial (Bairro Nobre): tronco reto claro, palmito verde e 6 folhas caindo para fora."""
+    """Palmeira-imperial (Bairro Nobre): tronco reto claro, palmito verde e 6 folhas caindo para fora. Âncora do modelo
+    PalmeiraImperial (structures.py) na escala s, girada como as folhas (a primeira folha no -Z do modelo); só a Hitbox (o
+    tronco de baixo, o bloco que colidia com s >= 0,9) colide."""
+    m = Inst("Model", "RoyalPalm")
     h1, h2 = 6.5 * s, 5.5 * s
-    C(parent, "PalmTrunk", x, y0 + h1 / 2, z, h1, 1.5 * s, (200, 195, 185), "Concrete", solid=s >= 0.9)
-    C(parent, "PalmTrunk", x, y0 + h1 + h2 / 2, z, h2, 1.25 * s, (210, 205, 195), "Concrete")
+    C(m, "PalmTrunk", x, y0 + h1 / 2, z, h1, 1.5 * s, (200, 195, 185), "Concrete")
+    C(m, "PalmTrunk", x, y0 + h1 + h2 / 2, z, h2, 1.25 * s, (210, 205, 195), "Concrete")
     top = y0 + h1 + h2
-    C(parent, "PalmCrown", x, top + 1.1 * s, z, 2.2 * s, 1.3 * s, (90, 150, 70), "LeafyGrass")
+    C(m, "PalmCrown", x, top + 1.1 * s, z, 2.2 * s, 1.3 * s, (90, 150, 70), "LeafyGrass")
     base = RNG.uniform(0, 60)
     for k in range(6):
         ry = base + k * 60
         r = math.radians(ry)
         ox, oz = -math.sin(r) * 2.8 * s, -math.cos(r) * 2.8 * s
-        Wg(parent, "Frond", x + ox, top + 2.0 * s + k * 0.05, z + oz, 1.9 * s, 1.4 * s, 5.4 * s,
+        Wg(m, "Frond", x + ox, top + 2.0 * s + k * 0.05, z + oz, 1.9 * s, 1.4 * s, 5.4 * s,
            RNG.choice([(50, 140, 70), (70, 160, 80), (40, 125, 65)]), "LeafyGrass", ry=ry, shadow=True)
+    return structure_anchor(m, parent, "PalmeiraImperial", x, y0, z, ry=base, scale=s, hits=None if s >= 0.9 else [])
 
 
 def topiary(parent, x, z, y0=FLOOR, kind="ball", pot=(240, 240, 235), leaf=(40, 110, 55)):
-    """Topiaria num vaso: bola num cabo (ball) ou três bolas empilhadas (stack)."""
-    D(parent, "TopiaryPot", x, y0 + 0.6, z, 1.6, 1.2, 1.6, pot, "Marble")
+    """Topiaria num vaso: bola num cabo (ball) ou três bolas empilhadas (stack). Âncora do modelo TopiariaBola ou
+    TopiariaTorre (structures.py); nada colide."""
+    m = Inst("Model", "Topiary")
+    D(m, "TopiaryPot", x, y0 + 0.6, z, 1.6, 1.2, 1.6, pot, "Marble")
     if kind == "stack":
         for k, (d, y) in enumerate(((2.2, 2.2), (1.7, 3.8), (1.2, 5.0))):
-            B(parent, "Topiary", x, y0 + y, z, d, leaf, "LeafyGrass")
+            B(m, "Topiary", x, y0 + y, z, d, leaf, "LeafyGrass")
     else:
-        C(parent, "TopiaryStem", x, y0 + 2.0, z, 1.8, 0.3, (110, 76, 48), "Wood")
-        B(parent, "Topiary", x, y0 + 3.7, z, 2.6, leaf, "LeafyGrass")
+        C(m, "TopiaryStem", x, y0 + 2.0, z, 1.8, 0.3, (110, 76, 48), "Wood")
+        B(m, "Topiary", x, y0 + 3.7, z, 2.6, leaf, "LeafyGrass")
+    return structure_anchor(m, parent, "TopiariaTorre" if kind == "stack" else "TopiariaBola", x, y0, z)
 
 
 def tumbleweed(parent, x, z, y0=FLOOR):
@@ -646,45 +679,60 @@ def topiary_arch(parent, x, z, ry, y0=FLOOR, leaf=(40, 105, 55), flower=(255, 11
 
 def balustrade(parent, x0, x1, z, y0=SIDEWALK, gold=(255, 200, 61)):
     """Balaustrada baixa de mármore ao longo de X (Bairro Nobre): rodapé, corrimão e pilares com bola dourada nas pontas
-    (não colide: é enfeite da beira da calçada)."""
-    w = x1 - x0 - 0.2
-    cx = (x0 + x1) / 2
-    D(parent, "BalBase", cx, y0 + 0.2, z, w, 0.4, 0.7, (235, 232, 225), "Marble", shadow=False)
-    D(parent, "BalSpindles", cx, y0 + 0.9, z, w - 0.4, 1.1, 0.3, (240, 238, 232), "Marble", shadow=False)
-    D(parent, "BalRail", cx, y0 + 1.55, z, w, 0.3, 0.6, (245, 243, 238), "Marble", shadow=False)
-    for x in (x0 + 0.55, x1 - 0.55):
-        D(parent, "BalPillar", x, y0 + 0.925, z, 1.0, 1.95, 1.0, (245, 243, 238), "Marble", shadow=False)
-        B(parent, "BalBall", x, y0 + 2.2, z, 0.7, gold, "Metal", exact=True)
+    (não colide: é enfeite da beira da calçada). Fase 3 (Task 19c): entre os pilares das pontas, trechos iguais de mais ou
+    menos BALUSTER["piece"] (de centro a centro de pilar), cada um uma âncora do modelo Balaustrada esticada no X (o pilar
+    de cada ponta do trecho fica no modelo), com os blocos dele: o rodapé, os balaústres e o corrimão do trecho e o pilar
+    da esquerda (o último também o da direita). Nos pilares do meio, o rodapé, os balaústres e o corrimão de cada trecho
+    acabam dentro do pilar, cada um num ponto (sem faces coincidentes). As cores sorteadas uma vez e na ordem de antes (o
+    rodapé, os balaústres, o corrimão e os dois pilares das pontas; os pilares do meio pegam a do primeiro)."""
+    base, spindles, rail = vary((235, 232, 225), RNG), vary((240, 238, 232), RNG), vary((245, 243, 238), RNG)
+    pillars = [vary((245, 243, 238), RNG) for _ in range(2)]
+    p0, p1 = x0 + 0.55, x1 - 0.55
+    n = max(1, round((p1 - p0) / structures.BALUSTER["piece"]))
+    step = (p1 - p0) / n
+    for i in range(n):
+        a, b = p0 + i * step, p0 + (i + 1) * step
+        m = Inst("Model", "Balustrade")
+        for name, cy, sy, sz, c, end, inset in (("BalBase", 0.2, 0.4, 0.7, base, 0.1, 0.2),
+                                                ("BalSpindles", 0.9, 1.1, 0.3, spindles, 0.3, 0.3),
+                                                ("BalRail", 1.55, 0.3, 0.6, rail, 0.1, 0.1)):
+            lo, hi = (x0 + end if i == 0 else a + inset), (x1 - end if i == n - 1 else b - inset)
+            D(m, name, (lo + hi) / 2, y0 + cy, z, hi - lo, sy, sz, c, "Marble", shadow=False, exact=True)
+        for x, c in [(a, pillars[0])] + ([(b, pillars[1])] if i == n - 1 else []):
+            D(m, "BalPillar", x, y0 + 0.925, z, 1.0, 1.95, 1.0, c, "Marble", shadow=False, exact=True)
+            B(m, "BalBall", x, y0 + 2.2, z, 0.7, gold, "Metal", exact=True)
+        structure_anchor(m, parent, "Balaustrada", (a + b) / 2, y0, z, scale=(step / structures.BALUSTER["piece"], 1.0, 1.0), hits=[])
 
 
 def pump_island(parent, x, z, ry, y0=FLOOR):
-    """Ilha de bomba de gasolina: meio-fio, bomba vermelha com tela e mangueira (a bomba é sólida)."""
+    """Ilha de bomba de gasolina: meio-fio, bomba vermelha com tela e mangueira. Os blocos não colidem: as Hitboxes da ilha e
+    das bombas são da âncora CoberturaPosto (gas_canopy)."""
     L = frame(x, z, ry)
-    DL(parent, "PumpIsland", L, 0, 0, y0 + 0.4, 2.2, 0.8, 7.0, (220, 220, 225), "Concrete", ry, solid=True, shadow=False)
+    DL(parent, "PumpIsland", L, 0, 0, y0 + 0.4, 2.2, 0.8, 7.0, (220, 220, 225), "Concrete", ry, shadow=False)
     for k in (-1, 1):
-        DL(parent, "GasPump", L, 0, k * 1.9, y0 + 0.8 + 1.6, 1.5, 3.2, 1.1, (200, 60, 50), "SmoothPlastic", ry, solid=True, shadow=True,
+        DL(parent, "GasPump", L, 0, k * 1.9, y0 + 0.8 + 1.6, 1.5, 3.2, 1.1, (200, 60, 50), "SmoothPlastic", ry, shadow=True,
            exact=True)
         DL(parent, "GasPumpScreen", L, 0.8, k * 1.9, y0 + 0.8 + 2.4, 0.1, 0.8, 0.8, (46, 230, 160), "Neon", ry, exact=True)
         DL(parent, "GasPumpTop", L, 0, k * 1.9, y0 + 0.8 + 3.35, 1.7, 0.3, 1.3, (255, 245, 220), "SmoothPlastic", ry, exact=True)
 
 
 def gas_canopy(parent, x, z, ry, w=24.0, d=14.0, y0=FLOOR, color=(200, 60, 50)):
-    """Cobertura do posto (de frente para a pista): 4 colunas sólidas, laje branca com faixa vermelha e luz embaixo,
-    duas ilhas de bomba."""
+    """Cobertura do posto (de frente para a pista): 4 colunas, laje branca com faixa vermelha e luz embaixo, duas ilhas de
+    bomba. Âncora do modelo CoberturaPosto (structures.py, desenhado com w x d = CANOPY); só as Hitboxes (as colunas, as
+    ilhas e as bombas, os blocos que colidiam) colidem. A luz (PointLight) fica no bloco da faixa de luz."""
     m = Inst("Model", "GasCanopy")
     L = frame(x, z, ry)
     hgt = 8.2
     for k in (-1, 1):
         for j in (-1, 1):
-            DL(m, "CanopyPost", L, k * (w / 2 - 3), j * (d / 2 - 2.5), y0 + hgt / 2, 0.9, hgt, 0.9, (235, 235, 240), "Metal", ry, solid=True)
+            DL(m, "CanopyPost", L, k * (w / 2 - 3), j * (d / 2 - 2.5), y0 + hgt / 2, 0.9, hgt, 0.9, (235, 235, 240), "Metal", ry)
     DL(m, "CanopyRoof", L, 0, 0, y0 + hgt + 0.6, w, 1.2, d, (250, 250, 250), "SmoothPlastic", ry, shadow=True)
     DL(m, "CanopyStripe", L, 0, 0, y0 + hgt + 0.55, w + 0.2, 0.6, d + 0.2, color, "SmoothPlastic", ry, exact=True, shadow=False)
     glow = DL(m, "CanopyLight", L, 0, 0, y0 + hgt - 0.08, w - 4, 0.12, 1.2, (255, 250, 230), "Neon", ry, exact=True)
     light(glow, (255, 245, 220), 26.0, 1.0)
     for k in (-1, 1):
         pump_island(m, *L(k * (w / 2 - 7.5), 0), ry, y0)
-    parent.add(m)
-    return m
+    return structure_anchor(m, parent, "CoberturaPosto", x, y0, z, ry=ry, scale=w / structures.CANOPY[0])
 
 
 def parking_lines(parent, x0, x1, z0, z1, n, y=OVERLAY):
@@ -715,3 +763,137 @@ def trampoline(parent, x, z, y0=FLOOR):
     m.add(pad)
     parent.add(m)
     return m
+
+
+# ------------------------------------------------------------------ construções (fase 3, Task 19c)
+
+def water_tank(parent, x, z, y0=FLOOR):
+    """Caixa-d'água do Deserto: 4 pernas de madeira, o tanque redondo, o telhado em cone e a escada (+X). Âncora do modelo
+    CaixaDagua (structures.py); só as Hitboxes (as pernas e o tanque, os blocos que colidiam) colidem."""
+    m = Inst("Model", "WaterTank")
+    for dx, dz in ((-3, -3), (-3, 3), (3, -3), (3, 3)):
+        D(m, "TankLeg", x + dx, y0 + 6, z + dz, 0.6, 12, 0.6, (120, 90, 70), "Wood", shadow=True)
+    C(m, "WaterTank", x, y0 + 15, z, 6, 9, (110, 160, 190), "Metal", shadow=True)
+    C(m, "TankRoof", x, y0 + 18.6, z, 1.2, 10, (190, 100, 70), "Metal", shadow=True)
+    C(m, "TankRoofTop", x, y0 + 19.7, z, 1.0, 4, (190, 100, 70), "Metal")
+    D(m, "TankLadder", x + 4.7, y0 + 8, z, 0.3, 16, 1.4, (90, 70, 60), "Metal")
+    return structure_anchor(m, parent, "CaixaDagua", x, y0, z)
+
+
+def adobe_house(parent, x, z, w, d, side, wall, k, y0=FLOOR):
+    """Casinha de adobe da vila do Deserto (corpo w x 6,4 x d) no lado `side` (+1/-1 em Z), com a porta, a janela e o toldo
+    listrado na frente (para a pista). Âncora do modelo CasaVila1 (k par) ou CasaVila2 (k ímpar), esticada em x e z para o
+    corpo (structures.VILLA), com o -Z do modelo para a pista e Color_Parede = a cor sorteada da parede; só a Hitbox (o
+    corpo, o bloco que colidia) colide."""
+    m = Inst("Model", "AdobeHouse")
+    zf = z - side * d / 2
+    body = D(m, "AdobeBody", x, y0 + 3.2, z, w, 6.4, d, wall, "Sandstone")
+    D(m, "AdobeRoof", x, y0 + 6.4 + 0.4, z, w + 1, 0.8, d + 1, (170, 90, 65), "Sandstone", shadow=True)
+    D(m, "Door", x, y0 + 2.5, zf - side * 0.15, 3, 5, 0.3, (110, 70, 45), "Wood")
+    D(m, "Window", x + w / 3.2, y0 + 4, zf - side * 0.15, 2.4, 2, 0.3, (90, 60, 45), "Wood")
+    awning(m, x, y0 + 5.4, zf - side * 1.3, 4.6, 2.4, [(90, 150, 80), (240, 230, 200)], ry=0 if side > 0 else 180)
+    c = body.props["Color"]
+    W, H, Dp = structures.VILLA
+    return structure_anchor(m, parent, f"CasaVila{1 + k % 2}", x, y0, z, ry=0 if side > 0 else 180, scale=(w / W, 1.0, d / Dp),
+                            colors={"Parede": (c.r, c.g, c.b)}, hits=[(x, y0 + 3.2, z, w, 6.4, d, False, 0.0)])
+
+
+def desert_wall(parent, x, z, y0=FLOOR):
+    """Muro de arenito com o arco do Deserto (o arco de pedra em blocos: 2 pilares e a viga em cima). Âncora do modelo
+    MuroDeserto (structures.py); só as Hitboxes (os 2 pilares, os blocos que colidiam, girados como eles) colidem."""
+    m = Inst("Model", "DesertWall")
+    for k in (-1, 1):
+        D(m, "ArchRock", x + k * 9, y0 + 7, z, 6, 14, 7, (200, 110, 75), "Sandstone", ry=k * 4, shadow=True)
+    D(m, "ArchRock", x, y0 + 15.5, z, 26, 4.2, 6.4, (210, 120, 80), "Sandstone", ry=2, shadow=True)
+    D(m, "ArchRock", x - 2, y0 + 18.2, z + 0.4, 15, 1.6, 4.6, (220, 135, 85), "Sandstone", ry=5, shadow=True)
+    return structure_anchor(m, parent, "MuroDeserto", x, y0, z)
+
+
+def carousel(parent, x, z, gold, y0=FLOOR):
+    """Carrossel do Bairro Nobre (o gazebo em blocos: o chão redondo, 6 colunas, o teto dourado e o topo). Âncora do modelo
+    Carrossel (structures.py): o Giro (o tablado e os cavalinhos) é a peça que roda (Pivot_Giro, Axis_Giro e Spin); só as
+    Hitboxes (as 6 colunas, os blocos que colidiam) colidem."""
+    m = Inst("Model", "Carousel")
+    C(m, "GazeboFloor", x, y0 + 0.3, z, 0.6, 11, (240, 240, 235), "Marble")
+    for k in range(6):
+        a = k * math.pi / 3
+        C(m, "GazeboColumn", x + 4.4 * math.cos(a), y0 + 3.6, z + 4.4 * math.sin(a), 6.6, 0.7, (250, 250, 250), "Marble")
+    C(m, "GazeboRoof", x, y0 + 7.3, z, 0.8, 11.4, gold, "Metal", exact=True)
+    C(m, "GazeboRoofTop", x, y0 + 8.1, z, 0.8, 6, (240, 240, 235), "Marble")
+    return structure_anchor(m, parent, "Carrossel", x, y0, z)
+
+
+def nobre_fountain(parent, x, z, gold, y0=FLOOR):
+    """Chafariz do Bairro Nobre: a bacia de mármore com a água, a coluna, a taça e a bola douradas. Âncora do modelo
+    FonteNobre (structures.py; a água com Alpha_); só as Hitboxes (a bacia e a coluna, os blocos que colidiam) colidem."""
+    m = Inst("Model", "Fountain")
+    C(m, "FountainBasin", x, y0 + 0.7, z, 1.4, 12, (235, 235, 240), "Marble")
+    C(m, "FountainWater", x, y0 + 1.45, z, 0.2, 10.4, (70, 185, 235), "Glass", exact=True, transparency=0.3)
+    C(m, "FountainPillar", x, y0 + 3.4, z, 4, 1.6, (235, 235, 240), "Marble")
+    C(m, "FountainBowl", x, y0 + 5.6, z, 0.6, 5, gold, "Metal", exact=True)
+    B(m, "FountainTop", x, y0 + 6.5, z, 1.4, gold, "Metal", exact=True)
+    return structure_anchor(m, parent, "FonteNobre", x, y0, z)
+
+
+def mansion_gate(parent, x, gz, side, gold, hedge, y0=FLOOR):
+    """Portão dourado na frente da mansão (ao longo de X, em z = gz): 2 pilares de mármore com bola dourada, 7 grades e 2
+    trilhos; `hedge(k)` põe a cerca viva do lado k (-1/+1) em `parent`, fora da âncora, na ordem de antes (depois do pilar
+    desse lado). Âncora do modelo PortaoMansao (structures.py) com o -Z para a pista; só as Hitboxes (os pilares e as
+    grades, os blocos que colidiam) colidem."""
+    m = Inst("Model", "Gate")
+    for k in (-1, 1):
+        D(m, "GatePillar", x + k * 5.2, y0 + 3, gz, 1.6, 6, 1.6, (245, 245, 240), "Marble")
+        B(m, "GatePillarBall", x + k * 5.2, y0 + 6.6, gz, 1.4, gold, "Metal", exact=True)
+        hedge(k)
+    for k in range(7):
+        D(m, "GateBar", x - 3.3 + k * 1.1, y0 + 2.4, gz, 0.3, 4.6, 0.3, gold, "Metal", exact=True)
+    D(m, "GateRail", x, y0 + 4.85, gz, 8.6, 0.4, 0.4, gold, "Metal", exact=True)
+    D(m, "GateRail", x, y0 + 0.7, gz, 8.6, 0.3, 0.35, gold, "Metal", exact=True)
+    return structure_anchor(m, parent, "PortaoMansao", x, y0, gz, ry=0 if side > 0 else 180)
+
+
+def picket_fence(parent, cx, zy, k, u0, u1, trim, y0=FLOOR):
+    """Um lado (k = -1/+1) da cerca branca de ripas da casinha do Bairro, de cx + k * u0 (o pilar do portãozinho) até
+    cx + k * u1 (a ponta), em z = zy. Âncora do modelo CercaBranca esticada no X (structures.FENCE), com o pilar do portão no
+    -X do modelo (girada 180 no lado k = -1). Nada colide (como os blocos)."""
+    m = Inst("Model", "PicketFence")
+    fx = cx + k * (u0 + u1) / 2
+    D(m, "FenceRail", fx, y0 + 1.45, zy, u1 - u0, 0.3, 0.25, trim, "WoodPlanks", shadow=False)
+    D(m, "FenceBoard", fx, y0 + 0.75, zy, u1 - u0 - 0.1, 0.9, 0.2, trim, "WoodPlanks", shadow=False)
+    D(m, "FencePost", cx + k * u0, y0 + 1.0, zy, 0.45, 2.0, 0.45, trim, "WoodPlanks")
+    D(m, "FencePost", cx + k * (u1 - 0.15), y0 + 0.95, zy, 0.4, 1.9, 0.4, trim, "WoodPlanks")
+    return structure_anchor(m, parent, "CercaBranca", fx, y0, zy, ry=0 if k > 0 else 180,
+                            scale=((u1 - u0) / structures.FENCE["length"], 1.0, 1.0), hits=[])
+
+
+def playground(parent, x, z, y0=FLOOR):
+    """Parquinho do Bairro: o escorregador (a torre em x - 3 e a rampa para +X) e os 2 balanços (em x + 6 e x + 9,5). Âncora do
+    modelo Parquinho (structures.py); só as Hitboxes (os postes dos balanços, os blocos que colidiam) colidem."""
+    m = Inst("Model", "Playground")
+    D(m, "SlideDeck", x - 3, y0 + 4, z, 3, 0.5, 3, (255, 200, 61), exact=True, shadow=True)
+    for dx, dz in ((-1.3, -1.3), (-1.3, 1.3), (1.3, -1.3), (1.3, 1.3)):
+        D(m, "SlideLeg", x - 3 + dx, y0 + 1.9, z + dz, 0.3, 3.8, 0.3, (60, 120, 220), "Metal", exact=True)
+    Wg(m, "Slide", x + 1.5, y0 + 2.0, z, 2.2, 3.8, 6, (60, 190, 230), ry=-90, exact=True, shadow=True)
+    for dx in (6.0, 9.5):
+        D(m, "SwingPost", x + dx, y0 + 2.6, z - 2.6, 0.35, 5.2, 0.35, (255, 90, 80), "Metal", exact=True)
+        D(m, "SwingPost", x + dx, y0 + 2.6, z + 2.6, 0.35, 5.2, 0.35, (255, 90, 80), "Metal", exact=True)
+        D(m, "SwingBar", x + dx, y0 + 5.35, z, 0.35, 0.3, 5.6, (255, 90, 80), "Metal", exact=True)
+        D(m, "SwingSeat", x + dx, y0 + 1.3, z, 1.4, 0.2, 0.7, (255, 200, 61), exact=True)
+        D(m, "SwingRope", x + dx, y0 + 3.3, z, 0.12, 3.9, 0.12, (60, 60, 60))
+    return structure_anchor(m, parent, "Parquinho", x, y0, z)
+
+
+def boardwalk(parent, px, z0, z1):
+    """Passarela de madeira da calçada (z0) até a ponta do píer na areia (z1), em x = px: o tabuado, os corrimãos e os
+    postes. Âncora do modelo Passarela (structures.py; ao longo de Z, esticada no comprimento) com o pé no fundo do tabuado;
+    só a Hitbox (o tabuado, o bloco que colidia: anda-se nele) colide."""
+    m = Inst("Model", "Boardwalk")
+    D(m, "Boardwalk", px, 0.2, (z0 + z1) / 2, 4.6, 0.8, abs(z1 - z0), (175, 130, 85), "WoodPlanks", shadow=False)
+    for k in (-1, 1):
+        D(m, "BoardwalkRail", px + k * 2.45, 1.6, (z0 + z1) / 2, 0.3, 0.3, abs(z1 - z0) - 6, (240, 240, 235), "Wood", shadow=False)
+        for t in (0.06, 0.5, 0.94):
+            D(m, "BoardwalkPost", px + k * 2.45, 0.9, z0 + (z1 - z0) * t, 0.4, 1.6, 0.4, (240, 240, 235), "Wood")
+    length = abs(z1 - z0)
+    return structure_anchor(m, parent, "Passarela", px, -0.2, (z0 + z1) / 2, scale=(1.0, 1.0, length / structures.BOARDWALK[2]),
+                            hits=[(px, 0.2, (z0 + z1) / 2, 4.6, 0.8, length, False, 0.0)])
+
