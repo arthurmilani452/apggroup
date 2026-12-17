@@ -19,16 +19,30 @@ BILL = lp.rgb(92, 196, 86)
 
 # lado (z, y): fundo alto atrás, teclado inclinado na frente (-Z)
 SIDE = [(1.25, -1.1), (1.25, 0.62), (0.45, 0.86), (-0.75, 0.2), (-1.25, 0.2), (-1.25, -1.1)]
+CAV_TOP = -0.25
+CAV_BOTTOM = -0.95  # a cavidade da gaveta: de y -0,95 a -0,25, de z -1,25 (frente) a 0,1
+DRAWER_OUT = 0.8  # = Config.RobberyFX.DrawerOut
+UPPER = [(1.25, CAV_TOP), (1.25, 0.62), (0.45, 0.86), (-0.75, 0.2), (-1.25, 0.2), (-1.25, CAV_TOP)]
 
 
 def build():
     m = lp.Model("Caixa", view=(1.0, 0.8, -1.4))
-    m.prism("Body", BODY, SIDE, 4.0, plane="ZY", bevel=0.08)
-    # gaveta com puxador e notas
-    m.box("Drawer", DRAWER, (3.4, 0.62, 0.12), pos=(0, -0.62, -1.28), bevel=0.04)
-    m.box("Base", DARK, (3.0, 0.1, 0.1), pos=(0, -0.5, -1.36), bevel=0.02)
+    # corpo: duas laterais e, entre elas, a parte de cima, o fundo e o fundo da cavidade da gaveta (aberta na frente)
+    m.slide("Gaveta", (0, 0, -1), DRAWER_OUT)
+    m.prism("Body", BODY, SIDE, 0.3, pos=(-1.85, 0, 0), plane="ZY", bevel=0.05)
+    m.prism("Body", BODY, SIDE, 0.3, pos=(1.85, 0, 0), plane="ZY", bevel=0.05)
+    m.prism("Body", BODY, UPPER, 3.4, plane="ZY")
+    m.box("Body", BODY, (3.4, 0.15, 2.5), pos=(0, -1.025, 0))
+    m.box("Body", BODY, (3.4, CAV_TOP - CAV_BOTTOM, 1.15), pos=(0, (CAV_TOP + CAV_BOTTOM) / 2, 0.675))
+    # gaveta: caixa dentro da cavidade (rente à frente quando fechada), com frente, fundo, laterais, puxador e notas;
+    # o jogo a desliza para a frente (-Z) por Config.RobberyFX.DrawerOut
+    m.box("Gaveta", DRAWER, (3.3, 0.62, 0.12), pos=(0, -0.6, -1.19), bevel=0.04)
+    m.box("Gaveta", DARK, (3.3, 0.06, 1.2), pos=(0, -0.88, -0.6))
+    for x in (-1.6, 1.6):
+        m.box("Gaveta", DARK, (0.1, 0.4, 1.1), pos=(x, -0.65, -0.55))
+    m.box("Gaveta", DARK, (1.0, 0.1, 0.1), pos=(0, -0.6, -1.3), bevel=0.02)
     for x in (-0.9, 0.0, 0.9):
-        m.box("Bill", BILL, (0.5, 0.05, 0.22), pos=(x, -0.27, -1.26), rot=(-12, 0, 0))
+        m.box("Gaveta", BILL, (0.5, 0.05, 0.6), pos=(x, -0.82, -0.55))
     # teclas no plano inclinado
     slope = math.degrees(math.atan2(0.86 - 0.2, 0.45 + 0.75))
     for row in range(3):

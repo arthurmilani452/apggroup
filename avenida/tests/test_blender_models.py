@@ -2119,3 +2119,20 @@ def test_pets_fit_the_pedestrian_lane():
     pet = world.CRITTERS["pet"]
     assert pet["side"] == num("Side")
     assert pet["half"][0] >= long and pet["half"][1] >= half, (pet["half"], long, half)
+
+
+# Task 8a: a gaveta da caixa registradora (art/blender/Caixa.py) é uma peça só dela, "Gaveta_<cor>", numa cavidade do corpo; o
+# models.json grava "slide_axes": rótulo -> direção (vetor unitário, espaço do Roblox como desenhado; -Z é a frente) e distância
+# em studs (Config.RobberyFX.DrawerOut), para o cliente deslizá-la ao roubar.
+def test_caixa_has_drawer_part_and_slide_data():
+    row = rows()["Caixa"]
+    drawer = [p for p in row["parts"] if p.split("_")[0] == "Gaveta"]
+    assert drawer, f"Caixa sem peça Gaveta_... ({row['parts']})"
+    assert all(len(p.split("_")) == 2 for p in drawer), drawer
+    assert set(row["slide_axes"]) == {"Gaveta"}
+    slide = row["slide_axes"]["Gaveta"]
+    assert slide["direction"] == [0.0, 0.0, -1.0]  # reto para a frente da caixa (a frente olha para -Z)
+    assert slide["distance"] == pytest.approx(0.8)  # Config.RobberyFX.DrawerOut
+    assert row["triangles"] <= row["limit"] == 3000
+    assert row["size"][0] == pytest.approx(4.0, abs=0.01)  # o jogo escala pelo maior lado (Shops.dressRegister)
+    assert row["size"][1] == pytest.approx(3.245, abs=0.01)

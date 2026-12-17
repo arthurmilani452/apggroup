@@ -494,6 +494,7 @@ class Model:
         self.groups = {}
         self.own = set()  # rótulos que nunca juntam com outro da mesma cor (separate: as peças que se mexem, a seta do totem)
         self.spin_axes = {}  # rótulo -> {"point": [x, y, z], "axis": [x, y, z]}
+        self.slide_axes = {}  # rótulo -> {"direction": [x, y, z], "distance": studs}
 
     def separate(self, label):
         """As formas de `label` viram MeshParts só dele (uma por cor), sem juntar com outro rótulo da mesma cor: a âncora
@@ -509,6 +510,15 @@ class Model:
         n = math.sqrt(sum(a * a for a in axis))
         self.spin_axes[label] = {"point": [round(float(c), 4) + 0.0 for c in point],
                                  "axis": [round(a / n, 6) + 0.0 for a in axis]}
+
+    def slide(self, label, direction, distance):
+        """Peça que desliza (a gaveta da caixa): as formas de `label` viram MeshParts só dela (separate) e o models.json grava
+        a direção (vetor de tamanho 1, no espaço do Roblox como desenhado) e a distância em studs ("slide_axes"). Chame
+        antes de desenhar a peça."""
+        self.separate(label)
+        n = math.sqrt(sum(a * a for a in direction))
+        self.slide_axes[label] = {"direction": [round(a / n, 6) + 0.0 for a in direction],
+                                  "distance": round(float(distance), 4) + 0.0}
 
     def add(self, label, color, builder, matrix=None, material="", **kw):
         """Monta uma forma (shape_*), põe no lugar e junta no grupo da cor dela (de uma peça que se mexe: no grupo da cor
@@ -641,6 +651,8 @@ class Model:
             stats["pivot"] = True  # modelo do mapa: o models_check cobra a peça Pivot no asset enviado
         if self.spin_axes:
             stats["spin_axes"] = dict(sorted(self.spin_axes.items()))
+        if self.slide_axes:
+            stats["slide_axes"] = dict(sorted(self.slide_axes.items()))
         return stats
 
     @staticmethod
