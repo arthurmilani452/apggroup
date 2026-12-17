@@ -815,18 +815,26 @@ As versões novas sobem pelo `update` do `roblox_assets.py`: mesma ID, versão n
 
 Cada tarefa segue o padrão das anteriores: modelos do Blender com `Pivot` no frame dos blocos de hoje, tabela única para o desenho, o gerador e os testes, envio pelo `roblox_assets.py` e `models_check.py`, só a Hitbox colide, fotos em `avenida/art/fase3/` e commit.
 
-- **Modelos** (`avenida/art/blender/Itens.py`), até 1.200 triângulos cada, bem chamativos e redondos:
-  - Pastelaria: `ItemPastelGigante`, `ItemTachoOuro`;
-  - Quiosque: `ItemCocoDourado`, `ItemPrancha`;
-  - Posto: `ItemGalaoDourado`, `ItemPneuCromado`;
-  - Eletrônicos: `ItemCelular`, `ItemNotebook`, `ItemVideogame`;
-  - Joalheria: `ItemAnel`, `ItemColar`, `ItemCoroa`, `ItemDiamante`.
+- **Modelos** (`avenida/art/blender/Itens.py`), até 1.200 triângulos cada, bem chamativos e redondos, a lista fechada pelo
+  dono (spec A.10), com a raridade de cada um:
+  - Pastelaria: `ItemCoxinha` (Comum), `ItemPastelQueijo` (Comum), `ItemPastelGigante` (Raro), `ItemCaldoCana` (Épico),
+    `ItemTachoOuro` (Lendário);
+  - Quiosque: `ItemCoco` (Comum), `ItemChinelo` (Comum), `ItemPrancha` (Raro), `ItemBoiaFlamingo` (Épico),
+    `ItemCocoDourado` (Lendário);
+  - Posto: `ItemGalao` (Comum), `ItemPneu` (Comum), `ItemPneuCromado` (Raro), `ItemMotorTurbo` (Épico),
+    `ItemGalaoDourado` (Lendário);
+  - Eletrônicos: `ItemFone` (Comum), `ItemCelular` (Comum), `ItemVideogame` (Raro), `ItemNotebookGamer` (Épico),
+    `ItemRoboOuro` (Lendário);
+  - Joalheria: `ItemAnelPrata` (Comum), `ItemColarPerolas` (Raro), `ItemRelogioOuro` (Raro), `ItemCoroa` (Épico),
+    `ItemCetro` (Épico), `ItemDiamanteGigante` (Lendário).
+- **Lugares:** o `interiors.LOOT` passa a seguir essa lista: a Pastelaria e o Quiosque ganham um pedestal (5 lugares), os
+  interiores dos dois sobem por `roblox_assets.py update` (mesma ID) e o `Shared/LootSpots.luau` é gerado de novo.
 - **Gerador:** um item em cada `LootSpot` da Task 18, como âncora sem Hitbox (o pedestal colide), com o atributo `Spin`.
   A Task 24 gira devagar.
 - **Testes:**
   - `test_blender_models.py`: stats, frente e cascas para fora;
   - `test_builder.py`: todo `LootSpot` tem um item da loja certa.
-- **Fotos:** `11c_itens.jpg`, com os 13 itens lado a lado com o nome e uma câmera de perto em cada loja.
+- **Fotos:** `11c_itens.jpg`, com os 26 itens lado a lado com o nome e a raridade, e uma câmera de perto em cada loja.
 
 ### Task 19: Portas das lojas que abrem e fecham
 

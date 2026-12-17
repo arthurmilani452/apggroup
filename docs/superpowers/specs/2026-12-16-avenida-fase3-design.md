@@ -400,6 +400,16 @@ e `Steam`.
 
   Cada item tem uma raridade com brilho de cor: Comum verde, Raro azul, Épico roxo, Lendário dourado. Na parte A eles só
   aparecem; quem faz o roubo funcionar é a parte D.
+
+  **Lista fechada pelo dono em 17/12** ("pode ser essa lista aí ... qualquer coisa depois nós troca"): toda loja tem um item
+  de cada raridade; a Pastelaria e o Quiosque ganham mais um pedestal (5), a Joalheria fica com 6.
+  | Loja | Comum | Raro | Épico | Lendário |
+  | --- | --- | --- | --- | --- |
+  | Pastelaria | Coxinha, Pastel de queijo | Pastel gigante | Garrafão de caldo de cana | Tacho de ouro |
+  | Quiosque | Coco, Chinelo | Prancha de surf | Boia de flamingo | Coco dourado |
+  | Posto | Galão de gasolina, Pneu | Pneu cromado | Motor turbo | Galão dourado |
+  | Eletrônicos | Fone de ouvido, Celular | Videogame | Notebook gamer | Robô de ouro |
+  | Joalheria | Anel de prata | Colar de pérolas, Relógio de ouro | Coroa, Cetro | Diamante gigante |
 - **Natureza em 3D:** arbustos, flores, cercas vivas, vasos e pedras de todo o mapa viram modelos do Blender, redondos e
   caprichados, e não blocos. As plantas das bases também. O lago e as pedras sem graça do lado da praça saem.
 - **Construções que ainda são blocos viram 3D:**
