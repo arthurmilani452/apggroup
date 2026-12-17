@@ -26,7 +26,11 @@ game_check.py), cria modelos de teste em Models3D e âncoras de teste no Workspa
   8. escala por eixo (Task 19b; a cerca viva, o canteiro e a pedra): na âncora G (girada 90 graus) o Model3DScale em
      Vector3 (4, 1, 0,5) estica o modelo no frame dele: o corpo 2 x 2 x 2 com o centro em (1, 1, 1) vira 8 x 2 x 1 com o
      centro em (4, 1, 0,5) do frame da âncora;
-  9. nenhum erro nem aviso no LogService.
+  9. estrutura que continua colidindo (Task 17; a casca das lojas): na âncora H a peça Wall, que colide, fica quase
+     invisível (Config.Combat.WallModelAlpha, abaixo do SeeThrough) e continua colidindo e na consulta: golpe e tiro não
+     passam por ela (CombatRules.SeeThrough falso), como antes da troca; o enfeite em blocos (sem colisão) some
+     (Transparency 1);
+ 10. nenhum erro nem aviso no LogService.
 A chave da API não aparece aqui: o proxy de rede põe o cabeçalho (veja luau_exec.py). Nunca imprima cabeçalhos.
 """
 import json
@@ -136,7 +140,8 @@ local function newAnchor(name, model3d, scale, cf)
 	local a = newPart(m, "Anchor", Vector3.new(0.2, 0.2, 0.2), cf)
 	a.Transparency = 1
 	a.CanCollide = false
-	newPart(m, "Block", Vector3.new(3, 3, 3), cf * CFrame.new(0, 1.5, 0))
+	local block = newPart(m, "Block", Vector3.new(3, 3, 3), cf * CFrame.new(0, 1.5, 0))
+	block.CanCollide, block.CanTouch, block.CanQuery = false, false, false -- o enfeite em blocos do mapa não colide
 	newPart(m, "Hitbox", Vector3.new(3, 3, 3), cf * CFrame.new(0, 1.5, 0)).Transparency = 1
 	m.Parent = root
 	return m
@@ -160,6 +165,9 @@ F:SetAttribute("Axis_Nada", Vector3.new(0, 1, 0))
 F:SetAttribute("Color_Roda", Color3.fromRGB(9, 9, 9))
 F:SetAttribute("Spin", "Roda:0.5")
 local G = newAnchor("G", "TesteEstica", Vector3.new(4, 1, 0.5), CFrame.new(130, 0, 20) * CFrame.Angles(0, math.rad(90), 0))
+-- H: a casca de uma loja (Task 17): a parede em blocos colide (a estrutura continua colidindo depois da troca)
+local H = newAnchor("H", "TesteSwap", nil, CFrame.new(150, 0, 20))
+newPart(H, "Wall", Vector3.new(6, 4, 1), CFrame.new(150, 2, 23))
 
 local Swaps = require(GameFolder.Swaps)
 local t0 = os.clock()
@@ -276,6 +284,24 @@ if g3d and g3d:FindFirstChild("Body_FF0000") then
 	out.g.right = v3(body.CFrame.RightVector)
 end
 
+-- H: a estrutura que colide
+local wallH = H:FindFirstChild("Wall")
+local CombatRules = require(ReplicatedStorage.Shared.CombatRules)
+local Config = require(ReplicatedStorage.Shared.Config)
+out.h = { swapped = H:GetAttribute("Swapped") == true, alphaWanted = Config.Combat.WallModelAlpha }
+if wallH then
+	out.h.wallTransparency = wallH.Transparency
+	out.h.wallCollide, out.h.wallQuery, out.h.wallShadow = wallH.CanCollide, wallH.CanQuery, wallH.CastShadow
+	out.h.seeThrough = CombatRules.SeeThrough({
+		IsPart = true,
+		Gate = false,
+		Transparency = wallH.Transparency,
+		CanCollide = wallH.CanCollide,
+		Character = false,
+	})
+end
+out.h.blockTransparency = H.Block.Transparency
+
 local aModels = 0
 for _, k in (a3d and a3d:GetChildren() or {}) do
 	if k:IsA("Model") then aModels += 1 end
@@ -358,6 +384,13 @@ def check(out):
     row(g["has3D"] and near(g.get("size", (0, 0, 0)), (8, 2, 1)), f"G: Model3DScale (4, 1, 0,5) estica o corpo para {fmt(g.get('size', (0, 0, 0)))} (8 x 2 x 1)")
     row(near(g.get("pos", (9e9,) * 3), (130.5, 1, 16)) and near(g.get("right", (0, 0, 0)), (0, 0, -1), 1e-3),
         f"G: o centro estica junto, no frame da âncora girada: {fmt(g.get('pos', (0, 0, 0)))} (esperado (130.50, 1.00, 16.00))")
+
+    h = out["h"]
+    row(h["swapped"] and abs(h.get("wallTransparency", -1) - h["alphaWanted"]) < 1e-6 and h.get("wallShadow") is False,
+        f"H: a estrutura que colide fica quase invisível ({h.get('wallTransparency')}, WallModelAlpha {h['alphaWanted']}), sem sombra")
+    row(h.get("wallCollide") is True and h.get("wallQuery") is True and h.get("seeThrough") is False,
+        "H: a estrutura continua colidindo e na consulta, e golpe e tiro não passam (CombatRules.SeeThrough falso)")
+    row(h["blockTransparency"] == 1, "H: o enfeite em blocos (sem colisão) some (Transparency 1)")
 
     row(not out["logs"], "nenhum erro nem aviso no LogService" + ("" if not out["logs"] else ": " + " | ".join(out["logs"][:3])))
     return failures
