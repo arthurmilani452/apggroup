@@ -945,6 +945,7 @@ Config.Models = {
 	FerroVelho = 134310921006361,
 	Flores = 103314003924812,
 	FonteNobre = 139456656734431,
+	Golfinho = 77034306272927,
 	GuardaSol = 122546593138175,
 	Hidrante = 121998121678853,
 	Holofote = 124966108798122,
@@ -1009,6 +1010,7 @@ Config.Models = {
 	Pedra3 = 136713721353190,
 	PedraDeserto1 = 135240798986095,
 	PedraDeserto2 = 73634666815732,
+	Peixe = 77561295045102,
 	Pier = 84309983321281,
 	Pinheiro = 138213117433106,
 	PistaoAco = 137793997775789,
@@ -1125,6 +1127,32 @@ Config.WorldLife = {
 	-- rótulo) sai Slide studs pelo eixo dela na parte Out do ciclo de Every s (sem número) e, a cada ciclo, Burst brilhos
 	-- verdes voam dela
 	Print = { Label = "Nota", Every = 1.2, Out = 0.5, Slide = 0.8, Burst = 3 },
+	-- Task 31 (mar mais vivo, spec A.9 item 7). A água do terreno não muda: tudo isto fica em cima dela.
+	-- Espuma (atributo Foam numa faixa fina e invisível na linha da água da Praia, com a Texture de espuma; o número é quantos
+	-- studs ela vai para a areia e volta): vai e volta a cada Period s, a Texture com a Transparency Alpha[1] lá na areia (mais
+	-- branca) até Alpha[2] de volta no mar, e os desenhos correm Drift studs/s ao longo da praia; com "gráficos baixos" fica parada
+	Foam = { Period = 5.5, Alpha = { 0.05, 0.6 }, Drift = 0.4 },
+	-- peixes (atributo Fish numa peça fantasma em cima do mar; os pontos são os Attachments Salto dela, o meio do arco): a cada
+	-- Every s (sorteado) de 1 até School peixes saltam juntos num ponto sorteado, lado a lado (Spread studs entre vizinhos), um
+	-- Stagger s depois do outro, no rumo ao longo da praia girado até Turn graus. O salto: Time s, Length studs no chão, sobe
+	-- até Height acima da água e começa e acaba Depth abaixo dela; Splash gotas ao furar a água. Cada peixe da tela tem uma
+	-- das Colors (o Corpo; a Barbatana um pouco mais escura). Os clones do Peixe (Models3D) são feitos uma vez e reaproveitados
+	Fish = {
+		Every = { 5, 10 },
+		School = 3,
+		Spread = 2.2,
+		Stagger = 0.22,
+		Turn = 35,
+		Time = 1.1,
+		Length = 7,
+		Height = 3.2,
+		Depth = 1.2,
+		Splash = 8,
+		Colors = { { 255, 150, 40 }, { 255, 210, 50 }, { 70, 170, 255 }, { 255, 105, 160 }, { 120, 220, 110 } },
+	},
+	-- golfinho (atributo Dolphin numa peça fantasma longe da areia, os pontos nos Attachments Salto): um salto a cada Every s
+	-- (sorteado), os números do salto como os dos peixes
+	Dolphin = { Every = { 30, 60 }, Turn = 30, Time = 1.9, Length = 16, Height = 6, Depth = 3, Splash = 18 },
 }
 
 -- Pedestres nas calçadas (Task 34, spec A.5): gente andando nas calçadas e na praça, só na tela de cada jogador

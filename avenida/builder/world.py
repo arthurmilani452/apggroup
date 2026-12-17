@@ -42,6 +42,8 @@ Task 27 (fase 3, bases em 3D; medidas em bases.py, modelo em art/blender/Bases.p
 Task 28 (fase 3, tirolesa e escadas; medidas em zipline.py, modelos em art/blender/Tirolesa.py): a tirolesa do morro do Bairro
 (o Config.Terrain.Mound) até a areia da Praia (build_zipline) e as escadas de mão em 4 telhados (build_ladders), depois das
 zonas e sem sorteio.
+Task 31 (fase 3, mar mais vivo; medidas em beach.py): no fim da Praia (sea_life, sem sorteio), a faixa de espuma na linha da
+água e os pontos dos saltos dos peixes e do golfinho, longe do cabo da tirolesa, do píer e dos barcos. A água não muda.
 """
 import math
 
@@ -668,6 +670,7 @@ def biome_praia(m, pl, x0):
         if net:
             props.volley_net(m, *net)
     gull_spots(m, x0, shore)
+    sea_life(m, x0, shore)
 
 
 def gull_spots(m, x0, shore):
@@ -677,6 +680,51 @@ def gull_spots(m, x0, shore):
     for u, side, height, count in beach.GULLS["spots"]:
         ghost(m, "Gaivotas", x0 + u, height, side * (shore + beach.GULLS["sea"]), 1, 1, 1, CastShadow=False,
               attributes={"Gulls": int(count)})
+
+
+def sea_keepouts(x0):
+    """O que os saltos do mar evitam (Task 31), como segmentos no chão com a grossura de cada um (ax, az, bx, bz, raio): o
+    cabo da tirolesa (da roldana no alto até o fim na trave, visto de cima), cada píer (o tabuado) e cada barco (a caixa do
+    casco em volta da âncora) que a zona que começa em x0 já pôs."""
+    c = zipline.cable()
+    out = [(c["start"][0], c["start"][2], c["end"][0], c["end"][2], 0.0)]
+    for name, (x, _, z), ry, _ in ANCHORS:
+        if not x0 <= x <= x0 + ZL:
+            continue
+        if name == "Pier":
+            half = boats.PIER["length"] / 2
+            dx, dz = -math.sin(math.radians(ry)) * half, -math.cos(math.radians(ry)) * half  # ao longo do Z da âncora
+            out.append((x - dx, z - dz, x + dx, z + dz, boats.PIER["width"] / 2))
+        elif name in boats.BOATS:
+            W, z0, z1, _, _ = boats.BOATS[name]["hull"]
+            out.append((x, z, x, z, math.hypot(W / 2, max(abs(z0), abs(z1)))))
+    return out
+
+
+def sea_life(m, x0, shore):
+    """O mar mais vivo da Praia (Task 31, spec A.9 item 7; medidas em beach.FOAM e beach.LEAPS), de cada lado da avenida:
+    a faixa de espuma (Espuma) na linha da água, invisível, sem colisão, toque, consulta nem sombra, com a Texture de espuma
+    (a imagem beach.FOAM["image"] do Shared/AssetIds; sem a imagem, sem faixa) e o atributo Foam (o vai e volta); e as peças
+    fantasma dos saltos (SaltosPeixe com Fish, SaltosGolfinho com Dolphin) com um Attachment Salto em cada ponto, longe do cabo
+    da tirolesa, do píer e dos barcos que a zona já pôs (sea_keepouts). A tela (WorldLife) mexe a espuma e faz os peixes e o
+    golfinho saltarem. A água do terreno não muda. Não sorteia nada."""
+    water = TERRAIN["WaterTop"]
+    F = beach.FOAM
+    url = ASSET_IDS.get(F["image"])
+    keep = sea_keepouts(x0)
+    for side in (1, -1):
+        if url:
+            cx, cy, cz, sx, sy, sz, ry = beach.foam_strip(x0, ZL, shore, water, side)
+            foam = box("Espuma", cx, cy, cz, sx, sy, sz, (255, 255, 255), ry=ry, transparency=1, collide=False, CanTouch=False,
+                       CanQuery=False, CastShadow=False)
+            foam.attributes["Foam"] = F["amp"]
+            foam.add(Inst("Texture", "Bolhas", Face=Token(1), StudsPerTileU=F["tile"], StudsPerTileV=F["width"], Texture=Content(url)))
+            m.add(foam)
+        for kind, L in beach.LEAPS.items():
+            gx, gz = x0 + ZL / 2, side * (shore + (L["near"] + L["far"]) / 2)
+            spots = ghost(m, L["ghost"], gx, water, gz, 1, 1, 1, CastShadow=False, attributes={L["attr"]: True})
+            for x, z in beach.leap_spots(kind, x0, ZL, shore, side, keep, EDGE):
+                spots.add(Inst("Attachment", "Salto", CFrame=CF(round(x - gx, 3), 0.0, round(z - gz, 3))))
 
 
 def biome_deserto(m, pl, x0):

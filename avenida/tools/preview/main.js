@@ -479,6 +479,8 @@ async function textureLayer(list) {
 		t.repeat.set(f.w / f.tile[0], f.h / f.tile[1]);
 		const mat = new THREE.MeshStandardMaterial({ map: t, color: new THREE.Color().setHex(f.color, THREE.SRGBColorSpace), roughness: 0.9,
 			metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+		// a imagem sozinha numa peça invisível (a espuma do mar, Task 31): com a transparência dela, por cima da água
+		if (f.alone) Object.assign(mat, { transparent: true, depthWrite: false });
 		const plane = new THREE.Mesh(new THREE.PlaneGeometry(f.w, f.h), mat);
 		const u = new THREE.Vector3(...f.u), v = new THREE.Vector3(...f.v);
 		plane.quaternion.setFromRotationMatrix(basis.makeBasis(u, v, new THREE.Vector3().crossVectors(u, v)));
@@ -633,6 +635,76 @@ function lifeGulls(life) {
 	});
 }
 
+// os saltos do mar (Task 31): no jogo, a tela (WorldLife, Fish e Dolphin) faz um cardume saltar a cada 5 a 10 s e o golfinho
+// a cada 30 a 60 s, num ponto sorteado; a foto parada POSA um cardume (School peixes, cada um de uma cor das Colors) e um
+// golfinho no meio do salto, no ponto de cada peça de saltos mais perto do meio dela, indo para +X, com as mesmas contas
+// (WorldLifeRules.Leap, School e LeapSurface) e os respingos de quando saíram da água
+function leapAt(u, L) {
+	const k = Math.min(Math.max(u, 0), 1), rise = L.Height + L.Depth;
+	return [L.Length * k, -L.Depth + rise * 4 * k * (1 - k), Math.atan2(rise * 4 * (1 - 2 * k), L.Length)];
+}
+
+const LEAP_POSE = { Peixe: { cfg: 'Fish', u: 0.5 }, Golfinho: { cfg: 'Dolphin', u: 0.42 } };
+
+async function lifeLeaps(life) {
+	const drops = [];
+	let seed = 7;
+	const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+	const hex = (c, k = 1) => c.map((v) => Math.round(v * k).toString(16).padStart(2, '0')).join('').toUpperCase();
+	const models = new Map();
+	for (const leap of life.leaps || []) {
+		const pose = LEAP_POSE[leap.model];
+		const L = pose && (life.sea || {})[pose.cfg];
+		if (!L || !leap.spots.length) continue;
+		if (!models.has(leap.model)) models.set(leap.model, await loadModel(leap.model));
+		const tpl = models.get(leap.model);
+		if (!tpl) continue;
+		const at = leap.spots.reduce((a, b) => (Math.hypot(b[0] - leap.pos[0], b[2] - leap.pos[2]) < Math.hypot(a[0] - leap.pos[0], a[2] - leap.pos[2]) ? b : a));
+		const n = L.School || 1, rise = L.Height + L.Depth, uOut = (1 - Math.sqrt(1 - L.Depth / rise)) / 2;
+		for (let k = 1; k <= n; k++) {
+			const side = (k - (n + 1) / 2) * (L.Spread || 0), delay = (k - 1) * (L.Stagger || 0);
+			const u = pose.u - delay / L.Time;
+			const [along, up, pitch] = leapAt(u, L);
+			const p = new THREE.Vector3(at[0] + along - L.Length / 2, at[1] + up, at[2] + side); // o lado (-dz, 0, dx) do rumo +X é +Z
+			const fwd = new THREE.Vector3(Math.cos(pitch), Math.sin(pitch), 0);
+			const body = tpl.clone(true);
+			if (L.Colors) { // o Corpo de uma cor e a Barbatana um pouco mais escura, como a tela pinta cada peixe
+				const c = L.Colors[(k - 1) % L.Colors.length];
+				body.traverse((o) => {
+					if (o.isMesh && o.name.startsWith('Corpo_')) o.material = modelMaterial(hex(c), 'Plastic');
+					if (o.isMesh && o.name.startsWith('Barbatana_')) o.material = modelMaterial(hex(c, 0.82), 'Plastic');
+				});
+			}
+			body.matrixAutoUpdate = false;
+			body.matrix.copy(new THREE.Matrix4().lookAt(p, p.clone().add(fwd), new THREE.Vector3(0, 1, 0)).setPosition(p));
+			body.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+			scene.add(body);
+			// os respingos de quando saiu da água, ainda caindo
+			const out = new THREE.Vector3(at[0] + L.Length * uOut - L.Length / 2, at[1], at[2] + side);
+			for (let i = 0; i < (L.Splash || 8) * 2; i++) {
+				const a = rnd() * Math.PI * 2, r = rnd() * L.Length * 0.12, h = rnd() * L.Length * 0.18;
+				drops.push(out.x + Math.cos(a) * r, out.y + 0.1 + h, out.z + Math.sin(a) * r);
+			}
+		}
+	}
+	if (!drops.length) return;
+	const geo = new THREE.BufferGeometry();
+	geo.setAttribute('position', new THREE.Float32BufferAttribute(drops, 3));
+	const c = document.createElement('canvas');
+	c.width = c.height = 32;
+	const ctx = c.getContext('2d');
+	const grad = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+	grad.addColorStop(0, 'rgba(255,255,255,1)');
+	grad.addColorStop(0.6, 'rgba(255,255,255,0.8)');
+	grad.addColorStop(1, 'rgba(255,255,255,0)');
+	ctx.fillStyle = grad;
+	ctx.fillRect(0, 0, 32, 32);
+	const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xe1f5ff, size: 0.45, sizeAttenuation: true,
+		map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.95, depthWrite: false }));
+	pts.renderOrder = 3;
+	scene.add(pts);
+}
+
 // os pedestres das calçadas (Task 34, ?pedestres=<zona> do render.mjs --pedestres): no jogo, R15 de verdade só na tela de cada
 // jogador; aqui um marcador em cada ponto onde começa um pedestre de quem está na zona (o WalkPlan.Spawn do export.py): a
 // cápsula na cor da camisa, a faixa da calça embaixo e a cabeça na cor da pele com o cabelo, do tamanho do R15 (5,2 de altura),
@@ -718,6 +790,7 @@ async function load() {
 	if (DATA.life) {
 		lifeJets(DATA.life);
 		lifeGulls(DATA.life);
+		await lifeLeaps(DATA.life);
 	}
 	if (params.has('pedestres')) pedestrianLayer(DATA.pedestrians, params.get('pedestres') || '1');
 

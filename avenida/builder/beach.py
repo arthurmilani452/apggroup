@@ -20,7 +20,11 @@ MODELS[nome]:
   loose   os rótulos do desenho que ficam fora das Hitboxes na altura de quem anda, e não colidem (como na versão em
           blocos: a escada da torre, as pranchas e o toldo do quiosque, a rede e a bola)
   tris    limite de triângulos
+
+Task 31 (mar mais vivo, spec A.9 item 7): a espuma na linha da água (FOAM) e os pontos dos saltos dos peixes e do golfinho
+(LEAPS), que o world.sea_life põe e a tela (WorldLife) mexe. A água do terreno não muda.
 """
+import math
 
 TOWER_LEG = (2.0, 0.5, 6.0)  # as pernas da torre: em (+-2, +-2), 0,5 de lado e 6 de altura (o posto começa em cima delas)
 HUT_BODY = (10.0, 6.0, 10.0)  # o corpo do quiosque (a Hitbox)
@@ -50,3 +54,72 @@ MODELS = {
 def solid_boxes(name):
     """As Hitboxes do modelo na escala 1, no frame da âncora: (cx, cy, cz, sx, sy, sz, redondo)."""
     return list(MODELS[name]["solids"])
+
+
+# ---------------------------------------------------------------------------- Task 31: mar mais vivo
+# O mar da Praia (o Config.Terrain.Beach): de cada lado da avenida, de |z| = TERRAIN["Shore"] (a linha da água) para fora, e
+# em x da ponta da zona arredondada para o voxel mais `margin` até a outra ponta menos `margin` (as pontas são areia seca).
+SEA = dict(voxel=4.0, margin=8.0)
+# A espuma: uma faixa fina (thick) e invisível de cada lado, com a Texture `image` (art/checker/espuma.py) na face de cima,
+# que repete a cada `tile` studs ao longo da praia e uma vez na largura (`width`; a renda branca da imagem fica no meio).
+# O meio da faixa fica `out` depois da linha da água, `lift` acima da água (acima das ondas), ao longo do mar todo menos
+# `inset` em cada ponta: a renda beira a areia. O atributo Foam = `amp`: a tela leva a faixa `amp` para a areia (a onda
+# subindo: a borda da faixa some embaixo da areia molhada) e `amp` para o mar, e volta.
+FOAM = dict(lift=0.2, thick=0.1, width=3.0, out=0.5, tile=12.0, amp=0.8, inset=0.5, image="espuma")
+# Os pontos dos saltos (o meio do arco, no nível da água): uma peça fantasma `ghost` de cada lado com o atributo `attr` e um
+# Attachment Salto em cada ponto de uma grade de `step` studs na faixa do mar de `near` a `far` da linha da água. O arco no
+# chão, em qualquer rumo, cabe num círculo de raio `reach` em volta do ponto (metade do Length do Config.WorldLife e, nos
+# peixes, o cardume ao lado); o círculo fica a `clear` das pontas de areia seca, do muro do mundo, do cabo da tirolesa, do
+# píer e dos barcos. O golfinho salta longe da areia.
+LEAPS = {
+    "Peixe": dict(ghost="SaltosPeixe", attr="Fish", near=16.0, far=70.0, step=12.0, reach=6.0, clear=6.0),
+    "Golfinho": dict(ghost="SaltosGolfinho", attr="Dolphin", near=64.0, far=150.0, step=16.0, reach=9.0, clear=10.0),
+}
+
+
+def sea_x(x0, zl):
+    """(x0, x1) do mar da zona que começa em x0 (comprimento zl), como o TerrainPlan monta."""
+    v = SEA["voxel"]
+
+    def snap(a):
+        return math.floor(a / v + 0.5) * v
+
+    return snap(x0) + SEA["margin"], snap(x0 + zl) - SEA["margin"]
+
+
+def foam_strip(x0, zl, shore, water, side):
+    """A faixa de espuma do lado `side` (+1 ou -1): (cx, cy, cz, sx, sy, sz, ry). O -Z dela olha a areia (ry 0 do lado +z,
+    180 do lado -z)."""
+    F = FOAM
+    s0, s1 = sea_x(x0, zl)
+    cy = water + F["lift"] - F["thick"] / 2
+    cz = side * (shore + F["out"])
+    return (s0 + s1) / 2, cy, cz, s1 - s0 - 2 * F["inset"], F["thick"], F["width"], 0.0 if side > 0 else 180.0
+
+
+def _seg_dist(px, pz, ax, az, bx, bz):
+    dx, dz = bx - ax, bz - az
+    n = dx * dx + dz * dz
+    t = 0.0 if n == 0 else max(0.0, min(1.0, ((px - ax) * dx + (pz - az) * dz) / n))
+    return math.hypot(px - (ax + t * dx), pz - (az + t * dz))
+
+
+def leap_spots(kind, x0, zl, shore, side, keepouts, edge):
+    """Os pontos (x, z) dos saltos de `kind` (Peixe ou Golfinho) no mar do lado `side`: a grade de LEAPS[kind] sem os pontos
+    cujo círculo (reach) chega a menos de `clear` de um dos `keepouts` ((ax, az, bx, bz, raio): um segmento no chão com a
+    grossura dele; um ponto é um segmento de ponta igual) ou do muro `edge` (|z|). Não sorteia nada."""
+    L = LEAPS[kind]
+    s0, s1 = sea_x(x0, zl)
+    r, clear, step = L["reach"], L["clear"], L["step"]
+    lo, hi = s0 + clear + r, s1 - clear - r
+    n = int((hi - lo) // step)
+    xs = [lo + (hi - lo - n * step) / 2 + k * step for k in range(n + 1)]  # a grade no meio do mar
+    out = []
+    w = shore + L["near"]
+    while w <= min(shore + L["far"], edge - clear - r) + 1e-9:
+        for x in (round(a, 3) for a in xs):
+            z = round(side * w, 3)
+            if all(_seg_dist(x, z, ax, az, bx, bz) - rad - r >= clear for ax, az, bx, bz, rad in keepouts):
+                out.append((x, z))
+        w += step
+    return out

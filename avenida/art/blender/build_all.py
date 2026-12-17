@@ -20,7 +20,7 @@ import lowpoly as lp  # noqa: E402
 SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola",
            "Malote", "Decodificador", "Pistao", "Cofre", "Caixa",
            # modelos do mapa (fase 3): peça Pivot na origem, no chão
-           "Vulcao", "Arvores", "Carros", "Rua", "Placas", "Interiores", "Montanhas", "Casas", "Barcos", "Marcos", "Trampolim", "Praia", "CasasBase", "Natureza", "Fachadas", "Construcoes", "Portas", "Neon", "Praca", "Bases", "Tirolesa", "Itens"]
+           "Vulcao", "Arvores", "Carros", "Rua", "Placas", "Interiores", "Montanhas", "Casas", "Barcos", "Marcos", "Trampolim", "Praia", "CasasBase", "Natureza", "Fachadas", "Construcoes", "Portas", "Neon", "Praca", "Bases", "Tirolesa", "Itens", "Mar"]
 
 STATS = os.path.join(lp.OUT, "models.json")
 SHEET = os.path.join(HERE, "preview.jpg")

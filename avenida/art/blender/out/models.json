@@ -17645,5 +17645,153 @@
   "longest": 16.25,
   "pivot": true,
   "script": "Tirolesa.py"
+ },
+ {
+  "name": "Peixe",
+  "triangles": 620,
+  "limit": 800,
+  "parts": [
+   "Barbatana_E6691E",
+   "Barriga_FFEEC8",
+   "Boca_F05A6E",
+   "Corpo_FF9628",
+   "Olho_FFFFFF",
+   "Pivot",
+   "Pupila_181A22"
+  ],
+  "part_centers": {
+   "Barbatana_E6691E": [
+    0.0,
+    0.155,
+    0.515
+   ],
+   "Barriga_FFEEC8": [
+    0.0,
+    -0.435,
+    -0.2
+   ],
+   "Boca_F05A6E": [
+    0.0,
+    -0.06,
+    -1.36
+   ],
+   "Corpo_FF9628": [
+    0.0,
+    0.315,
+    -0.2
+   ],
+   "Olho_FFFFFF": [
+    0.0,
+    0.25,
+    -0.85
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Pupila_181A22": [
+    0.0,
+    0.274,
+    -0.938
+   ]
+  },
+  "min": [
+   -0.683,
+   -0.75,
+   -1.479
+  ],
+  "max": [
+   0.683,
+   1.05,
+   1.58
+  ],
+  "center": [
+   0.0,
+   0.15,
+   0.05
+  ],
+  "size": [
+   1.367,
+   1.8,
+   3.059
+  ],
+  "longest": 3.059,
+  "pivot": true,
+  "script": "Mar.py"
+ },
+ {
+  "name": "Golfinho",
+  "triangles": 1136,
+  "limit": 1500,
+  "parts": [
+   "Barbatana_4C84C4",
+   "Barriga_E8F2FA",
+   "Boca_28344C",
+   "Corpo_5C98D6",
+   "Olho_FFFFFF",
+   "Pivot",
+   "Pupila_181A22"
+  ],
+  "part_centers": {
+   "Barbatana_4C84C4": [
+    -0.0,
+    0.666,
+    1.675
+   ],
+   "Barriga_E8F2FA": [
+    0.0,
+    -0.784,
+    -0.014
+   ],
+   "Boca_28344C": [
+    0.001,
+    0.504,
+    -2.57
+   ],
+   "Corpo_5C98D6": [
+    0.0,
+    0.484,
+    -0.05
+   ],
+   "Olho_FFFFFF": [
+    0.0,
+    0.3,
+    -2.2
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Pupila_181A22": [
+    0.0,
+    0.336,
+    -2.281
+   ]
+  },
+  "min": [
+   -1.314,
+   -1.267,
+   -4.4
+  ],
+  "max": [
+   1.314,
+   2.5,
+   4.863
+  ],
+  "center": [
+   -0.0,
+   0.616,
+   0.232
+  ],
+  "size": [
+   2.628,
+   3.767,
+   9.263
+  ],
+  "longest": 9.263,
+  "pivot": true,
+  "script": "Mar.py"
  }
 ]

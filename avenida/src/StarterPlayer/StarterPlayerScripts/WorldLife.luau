@@ -33,6 +33,16 @@
 	             segundos e brilhos verdes voam dela.
 	  As peças que se mexem são os Models <rótulo> que o Swaps monta no clone Model3D (Pivot_/Axis_ da âncora; o UpVector do
 	  pivô é o eixo) ou, fora do Swaps (o PlotBuilder monta a máquina de dinheiro), um Model <rótulo> qualquer lá dentro.
+	Task 31 (o mar mais vivo da Praia; a água do terreno não muda) põe:
+	  • Foam     (a faixa fina e invisível na linha da água, o número é quantos studs ela vai e volta): a faixa vai para a areia
+	             e volta pelo -Z dela e a Texture de espuma fica mais branca lá na areia e corre devagar ao longo da praia; com
+	             "gráficos baixos" fica parada;
+	  • Fish     (a peça fantasma com os Attachments Salto, os pontos no mar): a cada 5 a 10 s (Config.WorldLife.Fish) um
+	             cardume de 1 a School peixes (clones do Peixe do Models3D, cada um de uma cor) salta em arco num ponto
+	             sorteado, espirrando água ao sair e ao entrar;
+	  • Dolphin  (igual, longe da areia): o golfinho (o clone do Golfinho) salta a cada 30 a 60 s.
+	  Os clones são feitos uma vez (no máximo School peixes ou um golfinho por peça fantasma) e reaproveitados em todo salto;
+	  sem o modelo no Models3D, ninguém salta (tenta de novo a cada Retry s).
 	  • WorldLife.Start()
 	Como fica leve:
 	  - um laço só (RunService.Heartbeat) para tudo;
@@ -45,7 +55,8 @@
 	  - o que se mexe é achado uma vez e guardado (com o pivô de quando parado): nada de GetDescendants por quadro; o que
 	    ainda não chegou é procurado de novo a cada Config.WorldLife.Retry s; o neon só é escrito quando acende ou apaga;
 	  - "gráficos baixos" (atributo LowGfx do jogador): sem vapor, metade dos feixes e dos carros voadores e (LowGfx.Every) metade
-	    das gaivotas, dos jatos, dos balanços, dos barcos, dos letreiros piscando e das máquinas de dinheiro.
+	    das gaivotas, dos jatos, dos balanços, dos barcos, dos letreiros piscando e das máquinas de dinheiro; e (Task 31) a
+	    espuma parada e metade dos pontos de salto dos peixes e do golfinho.
 	Para pôr um efeito novo: uma entrada em HANDLERS com o nome do atributo e as funções add (monta a entrada; devolve nil se
 	não der), step (cada quadro, perto da câmera) e, se precisar, sleep (quando se afasta) e drop (quando sai do mapa: apaga o
 	que a tela criou). Cada uma roda num pcall: uma entrada com erro sai da lista e o resto continua. As contas puras ficam no
@@ -427,6 +438,216 @@ end
 local function relight(e: Entry)
 	for _, l in e.lights or {} do
 		setLight(l, true)
+	end
+end
+
+-- Task 31 ----------------------------------------------------------
+
+local sea = Random.new() -- o sorteio dos saltos (só da tela)
+
+-- o clone de um bicho do mar (o Peixe ou o Golfinho do Models3D): a origem na peça Pivot (o meio do corpo), nada colide,
+-- toca, entra em consulta nem faz sombra
+local function seaClone(template: Model): Model
+	local m = template:Clone()
+	local pivot = m:FindFirstChild("Pivot", true)
+	if pivot and pivot:IsA("BasePart") then
+		m.WorldPivot = pivot.CFrame
+		pivot:Destroy()
+	end
+	for _, d in m:GetDescendants() do
+		if d:IsA("LuaSourceContainer") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanTouch = false
+			d.CanQuery = false
+			d.CastShadow = false
+		end
+	end
+	return m
+end
+
+-- pinta as peças <rótulo>_ do clone (o corpo e as nadadeiras de cada peixe)
+local function paint(m: Model, label: string, color: Color3)
+	local prefix = label .. "_"
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") and string.sub(d.Name, 1, #prefix) == prefix then
+			d.Color = color
+		end
+	end
+end
+
+-- os pontos dos saltos: os Attachments Salto da peça fantasma, no mundo (o meio do arco, no nível da água)
+local function leapSpots(ghost: BasePart): { Vector3 }
+	local out = {}
+	for _, a in ghost:GetChildren() do
+		if a:IsA("Attachment") and a.Name == "Salto" then
+			table.insert(out, a.WorldPosition)
+		end
+	end
+	return out
+end
+
+-- os respingos quando o bicho fura a água: um ParticleEmitter só por peça fantasma (feito no primeiro), levado até o ponto
+local function splash(e: Entry, L: any, at: Vector3)
+	local fx = e.splash
+	if not (fx and fx.Parent and fx.Parent.Parent) then
+		local holder = Instance.new("Attachment")
+		holder.Name = "Respingo"
+		holder.Parent = e.inst
+		fx = Instance.new("ParticleEmitter")
+		fx.Name = "Respingo"
+		fx.Texture = SPARKLE
+		fx.EmissionDirection = Enum.NormalId.Top
+		fx.Rate = 0
+		fx.Speed = NumberRange.new(L.Length * 0.7, L.Length * 1.1)
+		fx.SpreadAngle = Vector2.new(35, 35)
+		fx.Acceleration = Vector3.new(0, -45, 0)
+		fx.Lifetime = NumberRange.new(0.45, 0.8)
+		fx.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, L.Length * 0.05), NumberSequenceKeypoint.new(1, L.Length * 0.02) })
+		fx.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+		fx.Color = ColorSequence.new(Color3.fromRGB(225, 245, 255))
+		fx.LightEmission = 0.3
+		fx.Parent = holder
+		e.splash = fx
+	end
+	local holder = fx and fx.Parent
+	if fx and holder and holder:IsA("Attachment") then
+		holder.WorldPosition = at
+		fx:Emit(L.Splash)
+	end
+end
+
+-- os clones da entrada saem da tela (parados, longe ou com "gráficos baixos")
+local function hideLeap(e: Entry)
+	e.jump = nil
+	e.next = nil
+	for _, c in e.pool do
+		c.Parent = nil
+	end
+end
+
+-- começa um salto: o ponto, o rumo e quantos (o cardume); os clones que faltam são feitos aqui, no máximo School (ou um) por
+-- entrada; sem o modelo no Models3D devolve nil
+local function startLeap(e: Entry, model: string, L: any, t: number): any
+	local models = ReplicatedStorage:FindFirstChild("Models3D")
+	local template = models and models:FindFirstChild(model)
+	if not (template and template:IsA("Model")) then
+		return nil
+	end
+	local n = if L.School then sea:NextInteger(1, L.School) else 1
+	for k = #e.pool + 1, n do
+		e.pool[k] = seaClone(template)
+	end
+	if L.Colors then
+		for k = 1, n do
+			local c = rgb(L.Colors[sea:NextInteger(1, #L.Colors)])
+			paint(e.pool[k], "Corpo", c)
+			paint(e.pool[k], "Barbatana", c:Lerp(Color3.new(0, 0, 0), 0.18))
+		end
+	end
+	local dx, dz = R.LeapDir(sea:NextNumber(), sea:NextNumber(), L.Turn)
+	return {
+		start = t,
+		at = e.spots[sea:NextInteger(1, #e.spots)],
+		dir = Vector3.new(dx, 0, dz),
+		side = Vector3.new(-dz, 0, dx),
+		n = n,
+		out = {},
+		back = {},
+	}
+end
+
+-- anda o salto: cada bicho no arco (o nariz seguindo a curva), respingos ao sair e ao entrar; false quando todos voltaram
+local function stepLeap(e: Entry, L: any, j: any, t: number): boolean
+	local uOut, uIn = R.LeapSurface(L)
+	local running = false
+	for k = 1, j.n do
+		local body = e.pool[k]
+		local side, delay = R.School(k, j.n, L.Spread or 0, L.Stagger or 0)
+		local u = (t - j.start - delay) / L.Time
+		if u < 0 then
+			running = true
+			body.Parent = nil
+		elseif u > 1 then
+			body.Parent = nil
+		else
+			running = true
+			local along, up, pitch = R.Leap(u, L)
+			local ground = j.at + j.side * side + j.dir * (along - L.Length / 2)
+			local p = ground + Vector3.new(0, up, 0)
+			body:PivotTo(CFrame.lookAt(p, p + j.dir * math.cos(pitch) + Vector3.yAxis * math.sin(pitch)))
+			body.Parent = folder()
+			local cross = j.at + j.side * side + j.dir * (L.Length * (if u < 0.5 then uOut else uIn) - L.Length / 2)
+			if u >= uOut and not j.out[k] then
+				j.out[k] = true
+				splash(e, L, cross)
+			end
+			if u >= uIn and not j.back[k] then
+				j.back[k] = true
+				splash(e, L, cross)
+			end
+		end
+	end
+	return running
+end
+
+-- a entrada dos bichos do mar (atributo Fish ou Dolphin na peça fantasma dos saltos): o modelo do Models3D e os números L
+local function leaper(model: string, L: any)
+	return {
+		add = function(inst: Instance)
+			if not inst:IsA("BasePart") then
+				return nil
+			end
+			local spots = leapSpots(inst)
+			if #spots == 0 then
+				return nil
+			end
+			return { pos = inst.Position, spots = spots, pool = {} }
+		end,
+		step = function(e: Entry, t: number)
+			if not R.Shown(e.index, low, LOW_EVERY) then
+				if e.next then
+					hideLeap(e)
+				end
+				return
+			end
+			if not e.next then
+				e.next = t + sea:NextNumber(1, L.Every[1]) -- o primeiro salto logo depois de chegar perto
+			end
+			if not e.jump and t >= e.next then
+				e.jump = startLeap(e, model, L, t)
+				e.next = if e.jump then t + R.LeapGap(sea:NextNumber(), L.Every) else t + W.Retry
+			end
+			if e.jump and not stepLeap(e, L, e.jump, t) then
+				e.jump = nil
+			end
+		end,
+		sleep = hideLeap,
+		drop = function(e: Entry)
+			for _, c in e.pool do
+				c:Destroy()
+			end
+			e.pool = {}
+			local holder = e.splash and e.splash.Parent
+			if holder then
+				holder:Destroy()
+			end
+		end,
+	}
+end
+
+-- a espuma volta ao lugar, com a Texture na transparência de lá na areia
+local function restFoam(e: Entry)
+	if not e.rested then
+		local part = e.inst :: BasePart
+		e.rested = true
+		part.CFrame = e.base
+		for _, tex in e.textures do
+			tex.Transparency = W.Foam.Alpha[1]
+			tex.OffsetStudsU = 0
+		end
 	end
 end
 
@@ -903,6 +1124,42 @@ local HANDLERS: { [string]: any } = {
 			end
 		end,
 	},
+
+	-- Task 31 ------------------------------------------------------
+	Foam = {
+		add = function(inst: Instance)
+			local amp = inst:GetAttribute("Foam")
+			if not (inst:IsA("BasePart") and type(amp) == "number" and amp > 0) then
+				return nil
+			end
+			local textures = {}
+			for _, c in inst:GetChildren() do
+				if c:IsA("Texture") then
+					table.insert(textures, c)
+				end
+			end
+			local p = inst.Position
+			return { pos = p, amp = amp, base = inst.CFrame, textures = textures, phase = R.Hash(p.X, p.Y, p.Z, 5) * 2 * math.pi }
+		end,
+		step = function(e: Entry, t: number)
+			if low then
+				restFoam(e)
+				return
+			end
+			e.rested = false
+			local Fo = W.Foam
+			local part = e.inst :: BasePart
+			local off, alpha = R.Foam(t, e.amp, Fo.Period, e.phase, Fo.Alpha)
+			part.CFrame = e.base * CFrame.new(0, 0, -off) -- o -Z da faixa olha a areia: offset > 0 sobe na areia
+			for _, tex in e.textures do
+				tex.Transparency = alpha
+				tex.OffsetStudsU = (t * Fo.Drift) % math.max(tex.StudsPerTileU, 1e-3)
+			end
+		end,
+		sleep = restFoam,
+	},
+	Fish = leaper("Peixe", W.Fish),
+	Dolphin = leaper("Golfinho", W.Dolphin),
 }
 
 -- as rotas do céu (a pasta SkyRoutes, não um atributo): um carro voador por rota

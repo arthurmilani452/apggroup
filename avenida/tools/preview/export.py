@@ -34,7 +34,8 @@ O JSON tem:
   textures as Textures da face de cima das outras peças (o ladrilho da calçada, Task 20): [{image, c, u, v, w, h, tile,
            color}]; image é o nome da imagem no Shared/AssetIds embutido no lugar (a prévia usa avenida/art/checker/
            <image>.png), c o centro da face, u e v os eixos dela, w e h o tamanho, tile o StudsPerTileU/V e color a tinta
-           (Texture.Color3). Imagem sem nome no AssetIds fica de fora.
+           (Texture.Color3). Imagem sem nome no AssetIds fica de fora. alone (Task 31): a peça é invisível e só a imagem
+           aparece, com a transparência dela (a espuma do mar; a imagem em avenida/art/checker/<image>.png).
   bases    as 7 bases montadas pelo PlotBuilder EMBUTIDO no lugar (rodado no Lune por plots.luau, cada terreno num
            nível): as peças e luzes entram em parts e lights; aqui fica o resumo (níveis e peças por terreno).
            --sem-bases deixa os terrenos vazios.
@@ -42,6 +43,9 @@ O JSON tem:
            Attachments Jato do chafariz ({p: a boca no mundo, dir: [x, z] para onde a água vai no chão, style, reach, rise,
            drop}); gulls, as peças Gaivotas ({pos, n}); fountain e gull, os números do Config.WorldLife.Fountain e .Gulls
            embutido no lugar. A prévia desenha as gotas como pontos, o fio d'água como um tubo e as gaivotas paradas no ar.
+           Task 31: leaps, as peças dos saltos do mar ({model: Peixe ou Golfinho, pos, spots: os Attachments Salto no mundo})
+           e sea, os números do Config.WorldLife.Fish e .Dolphin embutido (Length, Height, Depth, Time, School, Spread,
+           Stagger, Splash, Colors). A prévia põe um cardume e um golfinho parados no meio do salto (posados para a foto).
   pedestrians os pedestres das calçadas (Task 34), que no jogo só a tela de cada jogador mostra (StarterPlayerScripts/
            Pedestrians): o WalkPlan e o Config EMBUTIDOS no lugar, rodados no Lune (pedestrians.luau) nas peças Lane do
            Map.Walkways: lanes ([ax, ay, az, bx, by, bz, zona]) e zones ({zona: [{x, y, z, yaw, outfit, shirt, pants, skin, hair}]},
@@ -148,6 +152,11 @@ def rot(r, v):
     return [r[i * 3] * v[0] + r[i * 3 + 1] * v[1] + r[i * 3 + 2] * v[2] for i in range(3)]
 
 
+class Frame(tuple):
+    """O frame de uma peça, (p, r, size); alone: a peça é invisível (Transparency 1) e só o que ela leva aparece."""
+    alone = False
+
+
 class Exporter:
     def __init__(self):
         self.parts, self.lights, self.texts = [], [], []
@@ -159,7 +168,7 @@ class Exporter:
         self.model = None  # caminho do Model de âncora em que o walk está
         self.door_angle = None  # Config.ShopDoors.Angle (graus), do Config embutido: as folhas da porta das lojas
         self.marks = dict(plots=[], shops={}, zones=[], spawn=None, barrier=None, arch=None)
-        self.life = dict(jets=[], gulls=[])  # Task 24: os jatos do chafariz e os pontos das gaivotas
+        self.life = dict(jets=[], gulls=[], leaps=[])  # Task 24: os jatos do chafariz e as gaivotas; Task 31: os saltos do mar
 
     def part(self, item, props, path):
         """Guarda a peça visível e devolve o frame dela (p, r, size). A peça invisível (Transparency 1) não é desenhada, mas
@@ -181,7 +190,9 @@ class Exporter:
             self.parts.append([shape, *[round(v, 3) for v in p], *[round(v, 5) for v in r], *[round(v, 3) for v in size],
                                color3(props.get("Color3uint8")), MATERIAL_NAMES.get(mat, "Plastic"), round(transparency, 3), cast,
                                *([self.model] if self.model else [])])
-        return p, r, size
+        frame = Frame((p, r, size))
+        frame.alone = transparency >= 0.999
+        return frame
 
     def gui(self, gui, part_frame):
         props = props_of(gui)
@@ -295,6 +306,19 @@ class Exporter:
                                   w=round(size[0], 3), h=round(size[2], 3),
                                   tile=[num(props.get("StudsPerTileU"), 2), num(props.get("StudsPerTileV"), 2)],
                                   color=color3(props.get("Color3")) if "Color3" in props else 0xFFFFFF))
+        if getattr(part_frame, "alone", False):
+            self.textures[-1]["alone"] = True  # a peça invisível: só a imagem aparece (a espuma do mar, Task 31)
+
+    def leaps(self, item, model, part_frame):
+        """Peça dos saltos do mar (Task 31: SaltosPeixe com Fish, SaltosGolfinho com Dolphin): o modelo e os pontos (os
+        Attachments Salto) no mundo."""
+        p, r, _ = part_frame
+        spots = []
+        for child in item.findall("Item"):
+            if child.get("class") == "Attachment" and name_of(child) == "Salto":
+                lp, _ = cframe(props_of(child)["CFrame"])
+                spots.append([round(v, 3) for v in local_to_world(p, r, lp)])
+        self.life["leaps"].append(dict(model=model, pos=[round(v, 3) for v in p], spots=spots))
 
     def walk(self, item, path, frame=None):
         cls = item.get("class")
@@ -324,6 +348,9 @@ class Exporter:
                 self.marks["barrier"] = cframe(props["CFrame"])[0]
             if name == "Gaivotas" and isinstance(attrs.get("Gulls"), (int, float)):
                 self.life["gulls"].append(dict(pos=[round(v, 3) for v in cframe(props["CFrame"])[0]], n=int(attrs["Gulls"])))
+            for attr, model in (("Fish", "Peixe"), ("Dolphin", "Golfinho")):
+                if attrs.get(attr) is True:
+                    self.leaps(item, model, frame)
         elif cls == "Attachment" and name == "Jato" and frame is not None:
             self.jet(props, frame)
             return
@@ -390,6 +417,26 @@ def life_config(root):
         fcfg = nums(fountain.group(1).split("Styles")[0])
         fcfg["Styles"] = {k: nums(v) for k, v in re.findall(r"(\w+) = \{([^}]*)\}", styles.group(1) if styles else "")}
     return fcfg, nums(gulls.group(1)) if gulls else None
+
+
+def sea_config(root):
+    """Os números do Config.WorldLife.Fish e .Dolphin do Config embutido (Task 31): {Fish: {...}, Dolphin: {...}}, com as
+    Colors dos peixes em listas [r, g, b]."""
+    src = module_source(root, "Config") or ""
+    block = re.search(r"Config\.WorldLife = \{(.*?)\n\}", src, re.S)
+    out = {}
+    for key in ("Fish", "Dolphin"):
+        m = block and (re.search(rf"\n\t{key} = \{{\n(.*?)\n\t\}},", block.group(1), re.S)
+                       or re.search(rf"^\t{key} = \{{(.*)\}},$", block.group(1), re.M))
+        if not m:
+            continue
+        text = m.group(1)
+        colors = re.search(r"Colors = \{(.*)\}", text)
+        cfg = {k: float(v) for k, v in re.findall(r"\b(\w+) = (-?[\d.]+)\b", re.sub(r"Colors = \{.*\}", "", text))}
+        if colors:
+            cfg["Colors"] = [[int(c) for c in rgb] for rgb in re.findall(r"\{ *(\d+), *(\d+), *(\d+) *\}", colors.group(1))]
+        out[key] = cfg
+    return out
 
 
 def module_source(root, name):
@@ -477,6 +524,7 @@ def export(place, out_path, bases=True):
         ex.lights.extend(built["lights"])
         ex.swaps.extend(built.get("swaps", []))  # as casas do Blender (Casa<n>) que o PlotBuilder pôs nas bases
     ex.life["fountain"], ex.life["gull"] = life_config(root)
+    ex.life["sea"] = sea_config(root)
     data = dict(parts=ex.parts, lights=ex.lights, texts=ex.texts, lighting=lighting(root), zones=zone_lights(root), marks=ex.marks,
                 terrain=ground, swaps=ex.swaps, glows=ex.glows, checker=ex.checker, textures=ex.textures, bases=built["plots"] if built else None,
                 pictures=ex.pictures, life=ex.life, pedestrians=pedestrians(place))
