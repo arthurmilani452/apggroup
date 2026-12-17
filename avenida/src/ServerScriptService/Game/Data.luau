@@ -60,7 +60,7 @@ local function defaultData()
 		ProtectedUntil = 0, -- proteção pós-roubo (segundos Unix do servidor)
 		ShieldUntil = 0, -- fim do escudo de novato visto pela placa (0 = sem escudo)
 		Tutorial = 0,
-		Stats = { Robberies = 0, Invasions = 0, Delivered = 0, InvasionTries = 0, FirstHeistLogged = false, FirstInvasionLogged = false },
+		Stats = { Robberies = 0, Invasions = 0, Loot = 0, Delivered = 0, InvasionTries = 0, FirstHeistLogged = false, FirstInvasionLogged = false },
 		SaveSeq = 0,
 	}
 end

@@ -35,6 +35,16 @@ function CarryRules.MinDeliveryTime(distance: number, carrySpeed: number): numbe
 	return distance / (carrySpeed * Config.Carry.DeliverySlack)
 end
 
+-- campo de Stats que a entrega soma, por tipo de registro
+function CarryRules.StatFor(kind: string?): string
+	if kind == "shop" then
+		return "Robberies"
+	elseif kind == "loot" then
+		return "Loot"
+	end
+	return "Invasions"
+end
+
 function CarryRules.OnPickup(m, pickerId): string
 	if m.Kind == "invasion" and m.VictimId == pickerId then
 		return "return_to_vault"

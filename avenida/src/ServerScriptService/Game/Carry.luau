@@ -77,14 +77,45 @@ local function dataOf(player: Player): any?
 end
 
 -- malote (modelo): peças marrons com tiras douradas. Devolve (modelo, corpo).
-local function makeBag(anchored: boolean): (Model, BasePart)
-	local template = ReplicatedStorage:FindFirstChild("Models3D")
-	template = template and template:FindFirstChild("Malote")
+-- Item roubado (Kind "loot"): clone de Models3D.Item<Nome> com o lado mais comprido em Config.Carry.ItemBackSize.
+-- Sem modelo (ou sem peça): nil e quem chama usa o malote.
+local function makeItemModel(m: any): (Model?, BasePart?)
+	if type(m) ~= "table" or m.Kind ~= "loot" or type(m.Item) ~= "string" then
+		return nil, nil
+	end
+	local folder = ReplicatedStorage:FindFirstChild("Models3D")
+	local template = folder and folder:FindFirstChild("Item" .. m.Item)
+	if not (template and template:IsA("Model")) then
+		return nil, nil
+	end
+	local model = template:Clone()
+	local body = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
+	if not body then
+		model:Destroy()
+		return nil, nil
+	end
+	model.PrimaryPart = body
+	local size = model:GetExtentsSize()
+	local longest = math.max(size.X, size.Y, size.Z)
+	if longest > 0 then
+		model:ScaleTo(model:GetScale() * Config.Carry.ItemBackSize / longest)
+	end
+	return model, body
+end
+
+local function makeBag(anchored: boolean, m: any?): (Model, BasePart)
 	local model: Model
 	local body: BasePart?
-	if template and template:IsA("Model") then
-		model = template:Clone()
-		body = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
+	local itemModel, itemBody = makeItemModel(m)
+	if itemModel then
+		model, body = itemModel, itemBody
+	else
+		local folder = ReplicatedStorage:FindFirstChild("Models3D")
+		local template = folder and folder:FindFirstChild("Malote")
+		if template and template:IsA("Model") then
+			model = template:Clone()
+			body = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
+		end
 	end
 	if not model or not body then
 		model = Instance.new("Model")
@@ -126,12 +157,12 @@ end
 -- Malote nas costas
 ---------------------------------------------------------------------
 
-local function attachBack(character: Model): Instance?
+local function attachBack(character: Model, m: any?): Instance?
 	local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
 	if not (torso and torso:IsA("BasePart")) then
 		return nil
 	end
-	local model, body = makeBag(false)
+	local model, body = makeBag(false, m)
 	-- as costas do tronco ficam no +Z local (a frente é -Z)
 	model:PivotTo(torso.CFrame * CFrame.new(0, 0, Config.Carry.BagBackOffset))
 	for _, d in model:GetDescendants() do
@@ -281,11 +312,15 @@ local function spawnDropped(m: any, at: Vector3, blockedUserId: number?)
 	if not folder then
 		return
 	end
-	local model, body = makeBag(true)
+	local model, body = makeBag(true, m)
 	model.Name = "MaloteDrop"
 	model:PivotTo(CFrame.new(groundPosition(at)))
 	model:SetAttribute("Amount", m.Amount)
 	model:SetAttribute("Kind", m.Kind)
+	if m.Kind == "loot" then
+		model:SetAttribute("Item", m.Item)
+		model:SetAttribute("Rarity", m.Rarity)
+	end
 
 	local light = Instance.new("PointLight")
 	light.Color = GOLD
@@ -397,7 +432,7 @@ function Carry.Give(player: Player, m: any): (boolean, string?)
 	humanoid:UnequipTools() -- a arma vai para a mochila
 	humanoid.WalkSpeed = carrySpeed(character, humanoid)
 	character:SetAttribute("Carrying", record.Amount)
-	state.bag = attachBack(character)
+	state.bag = attachBack(character, record)
 
 	-- enquanto carrega, ferramenta que aparecer no personagem volta para a mochila
 	table.insert(
@@ -473,7 +508,9 @@ local function deliver(player: Player, state: Carrier)
 	if Registry.Economy then
 		Registry.Economy.AddWallet(player, m.Amount)
 	end
-	if m.Kind == "shop" and m.ShopId then
+	if m.Kind == "loot" then
+		origin = m.ShopId or "loot"
+	elseif m.Kind == "shop" and m.ShopId then
 		origin = m.ShopId
 		local ok, result = pcall(Drops.Roll, m.ShopId, rng, { Weapons = data.Weapons, Blueprints = data.Blueprints })
 		if ok then
@@ -484,15 +521,21 @@ local function deliver(player: Player, state: Carrier)
 		else
 			warn("[Carry] Drops.Roll falhou:", result)
 		end
-		stats.Robberies = (stats.Robberies or 0) + 1
-	else
-		stats.Invasions = (stats.Invasions or 0) + 1
 	end
+	local statKey = CarryRules.StatFor(m.Kind)
+	if m.Kind == "shop" and not m.ShopId then
+		statKey = "Invasions" -- registro de loja sem loja: contava como invasão antes
+	end
+	stats[statKey] = (stats[statKey] or 0) + 1
 	stats.Delivered = (stats.Delivered or 0) + 1
 
 	local amount = math.floor(m.Amount)
 	if Registry.Remotes then
-		Registry.Remotes.Event:FireClient(player, "Delivered", { amount = amount, drops = drops, origin = origin })
+		local payload = { amount = amount, drops = drops, origin = origin }
+		if m.Kind == "loot" then
+			payload.item, payload.rarity = m.Item, m.Rarity
+		end
+		Registry.Remotes.Event:FireClient(player, "Delivered", payload)
 		if first then
 			Registry.Remotes.Event:FireClient(player, "FirstDelivery", {})
 		end
@@ -511,7 +554,9 @@ local function deliver(player: Player, state: Carrier)
 	end
 	ok, err = pcall(function()
 		if Registry.Analytics and Registry.Analytics.Log then
-			if m.Kind == "shop" then
+			if m.Kind == "loot" then
+				Registry.Analytics.Log(player, Config.Analytics.Loot, amount, { shop = origin, rarity = tostring(m.Rarity), item = tostring(m.Item) })
+			elseif m.Kind == "shop" then
 				local shop = Config.Shops[origin]
 				Registry.Analytics.Log(player, Config.Analytics.Heist, amount, { shop = origin, zone = tostring(shop and shop.Zone or 0) })
 			else

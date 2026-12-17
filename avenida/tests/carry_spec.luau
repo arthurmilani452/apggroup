@@ -43,4 +43,20 @@ return function(t)
 	t.check(not CR.Expired(0, 179.9))
 	t.check(CR.Expired(0, 180), "limite inclusivo")
 	t.check(CR.Expired(10, 500))
+
+	-- tipo "loot" (item da vitrine nas costas)
+	local loot = { Kind = "loot", Amount = 500, ShopId = "Padaria", Item = "Coxinha", Rarity = "Raro" }
+	t.eq(CR.OnPickup(loot, 7), "carry", "item roubado: qualquer um pega")
+	t.eq(CR.OnExpire(loot), "vanish", "item no chão some")
+	t.eq(CR.StatFor("loot"), "Loot")
+	t.eq(CR.StatFor("shop"), "Robberies")
+	t.eq(CR.StatFor("invasion"), "Invasions")
+	t.check(type(Config.Carry.ItemBackSize) == "number" and Config.Carry.ItemBackSize > 0, "tamanho do item nas costas")
+
+	-- velocidade máxima entrega: 32 de base com malote (x0,75) não pode cair no "rápido demais"
+	local top = 32 * Config.Carry.SpeedMult
+	for _, d in { 50, 130, 400, 1000 } do
+		local real = d / top -- tempo de correr d na velocidade máxima carregando
+		t.check(CR.MinDeliveryTime(d, top) < real, "entrega rápida legítima a 32 não é flagrada (d = " .. d .. ")")
+	end
 end
