@@ -49,6 +49,9 @@ os scripts dele; não há jogadores nem física. Então o script enviado:
      leva a raiz pela linha do cabo, o PlatformStand, a roldana e o atributo Zipline; no fim, de pé na areia (o pé no
      Landing) e tudo limpo; logo depois, o intervalo; na areia, longe do prompt; com malote e tonto, recusa; morrendo,
      saindo do jogo e nocauteado (o Combat desce até o chão) no meio do caminho, solta e limpa.
+  9. trocas (Task 36): toda âncora do Workspace (atributo Model3D) com modelo enviado trocada (Swapped) depois do Models.Init e
+     do Swaps.Init, e dentro das âncoras só a Hitbox colidindo. O lugar publicado é mais antigo e pode não ter âncoras: então
+     a linha só avisa (info) e passa a valer depois de publicar este mapa.
 Os nomes do mapa que faltam no lugar publicado são procurados também no .rbxlx gerado agora (avenida/place): faltar
 só no publicado (mapa antigo) é aviso; faltar nos dois é falha.
 
@@ -1511,6 +1514,74 @@ do
 	end
 end
 
+-- 5z) as trocas (Task 36): toda âncora do Workspace (Model com o atributo Model3D) cujo modelo foi enviado (está em
+-- Models3D depois do Models.Init) tem de estar trocada (Swapped) depois do Swaps.Init, e dentro da âncora só a Hitbox
+-- colide (a estrutura em blocos da casca das lojas colide quase invisível; o clone do modelo nunca colide nem entra em consulta)
+do
+	local models3D = ReplicatedStorage:FindFirstChild("Models3D")
+	local function anchorList()
+		local list = {{}}
+		for _, d in Workspace:GetDescendants() do
+			if d:IsA("Model") and type(d:GetAttribute("Model3D")) == "string" then
+				table.insert(list, d)
+			end
+		end
+		return list
+	end
+	local function pendingCount()
+		local n = 0
+		for _, a in anchorList() do
+			if a:GetAttribute("Swapped") ~= true and models3D and models3D:FindFirstChild(a:GetAttribute("Model3D")) then
+				n += 1
+			end
+		end
+		return n
+	end
+	-- o que chega depois do Init troca quando chegar: dá o prazo do Models e mais um pouco
+	local deadline = os.clock() + Config.ModelsLoad.Wait + 4
+	while pendingCount() > 0 and os.clock() < deadline do
+		task.wait(0.25)
+	end
+	local anchors = anchorList()
+	local t = {{ anchors = #anchors, sent = 0, swapped = 0, unswapped = {{}}, noModel = 0, badClone = {{}}, badSolid = {{}}, hitboxes = 0, models = 0 }}
+	local seenNames = {{}}
+	for _, a in anchors do
+		local name = a:GetAttribute("Model3D")
+		local sent = models3D ~= nil and models3D:FindFirstChild(name) ~= nil
+		if sent then
+			t.sent += 1
+			seenNames[name] = true
+			if a:GetAttribute("Swapped") == true and a:FindFirstChild("Model3D") then
+				t.swapped += 1
+			elseif #t.unswapped < 6 then
+				table.insert(t.unswapped, a:GetFullName() .. " (" .. name .. ")")
+			end
+		else
+			t.noModel += 1
+		end
+		for _, d in a:GetDescendants() do
+			if d:IsA("BasePart") then
+				local inClone = d:FindFirstAncestor("Model3D") ~= nil and d:FindFirstAncestor("Model3D") ~= a and d:FindFirstAncestor("Model3D"):IsDescendantOf(a)
+				if inClone then
+					if (d.CanCollide or d.CanQuery or d.CanTouch) and #t.badClone < 6 then
+						table.insert(t.badClone, d:GetFullName())
+					end
+				elseif a:GetAttribute("Swapped") == true then
+					if d.Name == "Hitbox" then
+						t.hitboxes += 1
+					elseif d.CanCollide and math.abs(d.Transparency - Config.Combat.WallModelAlpha) > 1e-3 and #t.badSolid < 6 then
+						table.insert(t.badSolid, d:GetFullName())
+					end
+				end
+			end
+		end
+	end
+	for _ in seenNames do
+		t.models += 1
+	end
+	out.swaps = t
+end
+
 -- 6) os specs puros dentro do Roblox
 local function walk(path)
 	local node = game
@@ -1872,6 +1943,23 @@ def check(result):
             and z.get("knockDrop", 0) > 3,
             f"nocauteado no meio do caminho: a tirolesa solta e limpa, e o Combat desce {z.get('knockDrop', 0):.1f} studs até o chão "
             "embaixo do cabo e ancora")
+    sw = result.get("swaps") or {}
+    if not sw.get("anchors"):
+        info("trocas: o lugar publicado ainda não tem âncoras (Model com o atributo Model3D) no Workspace; só depois de "
+             "publicar este mapa a linha é conferida")
+    elif not sw.get("sent"):
+        info(f"trocas: {sw['anchors']} âncoras no lugar publicado, mas nenhum modelo enviado em Models3D (Config.Models sem ID "
+             "ou sem LoadAsset): nada a conferir")
+    else:
+        row(sw["swapped"] == sw["sent"],
+            f"trocas: {sw['swapped']} de {sw['sent']} âncoras com modelo enviado trocadas (Swapped) depois do Models.Init e do "
+            f"Swaps.Init, {sw['models']} modelos diferentes" + (f"; sem troca: {sw['unswapped']}" if sw["unswapped"] else ""))
+        row(not sw["badClone"] and not sw["badSolid"],
+            "trocas: dentro das âncoras trocadas só a Hitbox colide (os clones dos modelos sem colisão nem consulta; "
+            f"{sw['hitboxes']} Hitbox)" + (f"; clone com colisão: {sw['badClone']}" if sw["badClone"] else "")
+            + (f"; peça em blocos colidindo fora da Hitbox: {sw['badSolid']}" if sw["badSolid"] else ""))
+    if sw.get("noModel"):
+        info(f"trocas: {sw['noModel']} âncoras sem modelo enviado ficam em blocos (como deve ser)")
     failed_specs = [s for s in result["specs"] if s["count"] > 0]
     for s in failed_specs:
         row(False, f"spec {s['name']} no Roblox: {s['count']} falhas {s['errors']}")

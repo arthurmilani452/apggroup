@@ -88,3 +88,92 @@ Cada pendência pequena acima (Tasks 2 a 23 e a revisão final) foi olhada: o qu
 - Ruling R22: the title screen hides only the game's own ScreenGuis (name prefix Config.Cutscenes.Title.OwnGuiPrefix = "Avenida") and restores only those; Roblox's own guis (TouchGui of the mobile thumbstick, chat) are left to their owners — cost if wrong: a prefix.
 - Ruling R23: UIKit keeps ONE UIScale per GuiObject: Scale = Base (screen autoScale) × factors ("spring", "pop", "pulse", each a NumberValue tweened by TweenService) — fixes Skip/JOGAR/ATACAR/buy buttons whose second UIScale was ignored — cost if wrong: UIKit only.
 - Engine smoke test: `avenida/tools/smoke/game_check.py` runs the real ModuleScripts (ModuleScript.Source can be set in a Luau Execution session) on the published place: every Init, remotes, guards, terrain, map names, PlotBuilder on every plot, a fake player's join/buy/leave, guard knockout/recovery, shop alarm, lasers, a mid-air knockout settling to the ground, and the pure specs inside Roblox. 38 ok, 0 failed, Output clean; the camera lens now follows the camera re-aimed at the register.
+
+## Fase 3, parte A: mapa em 3D (16 e 17/12/2026)
+
+Decisões do controle durante a parte A (o mapa em 3D), em português simples. Cada uma diz quanto custa se estiver errada. As entradas "R-A" do registro de trabalho viraram R24 em diante.
+
+- Decisão R24 (era R-A1): o carro do Blender é desenhado no tamanho do bloco (escala s, não s/1,15), então modelo e bloco ficam do mesmo tamanho — custo se errada: carros 15% fora do tamanho, e o teste de encaixe ainda passa.
+- Decisão R25 (era R-A2 e R-A3): o `game_check` ganhou a linha dos pedestres (a Task 9 pedia a conferência); o xadrez do chão não ganhou linha nova, porque os testes de pytest já fixam que a camada não colide nem entra em consulta — custo se errada: nenhum, o `terrain_check` pegaria uma camada que colide.
+- Decisão R26 (era R-A5): o Roblox gira todo FBX 180 graus em Y ao importar (medido). Os modelos do mapa já saem do Blender pré-girados, e os 15 modelos da fase 2 (armas, Cofre, Malote, Pistões, Decodificadores, Caixa) foram reexportados e subidos de novo (Task 3b) — custo se errada: uma rodada de envio.
+- Decisão R27 (era R-A6): o cacto colide com Ø 1,6 vezes a escala (a coluna do modelo); os outros troncos com Ø 1,3 vezes a escala — custo se errada: a colisão do cacto fica um pouco larga.
+- Decisão R28 (era R-A7): os alcances de jogo não crescem com as lojas de 1,5 vez (câmeras com alcance 40 a 15, 30 e 45 de fundo, ponto de alcance 28, perseguição 40, coleira 60, patrulha 8); continuam cobrindo a loja de 54 de fundo — custo se errada: uma rodada de ajuste fino.
+- Decisão R29 (era R-A8, R-A9 e R-A13): o arco da entrada (`ArcoZona1`), as mesas de deserto, as árvores do horizonte e os enfeites em blocos viram âncoras também; no ponto de ônibus e na banca a Hitbox cobre só o que é sólido no chão (a cobertura acima de 3 studs de altura pode passar da Hitbox, como no bloco de antes) — custo se errada: um modelo maior que a colisão em alguns pontos.
+- Decisão R30 (era R-A10): a cor por âncora (`Color_<Rótulo>`) foi para o `Swaps` na Task 8, para os carros terem cores diferentes e as lixeiras e postes a cor da zona — custo se errada: nenhum.
+- Decisão R31 (era R-A11): as plantas dos interiores das lojas usam studs finais (loja 66 x 54 x 14, caixa a 21, lasers a 21, 28,5, 36 e 43,5, largura 45, porta dos fundos a 18 de lado), porque o script do Blender precisa de medida real — custo se errada: refazer um arquivo.
+- Decisão R32 (era R-A12, R-A14, R-A16 a R-A16d): o limite de triângulos mudou várias vezes, porque a soma ingênua (instância x triângulos) superestima o que o celular desenha de uma vez (o Roblox reaproveita a malha, corta o que está fora da tela e reduz peças longe). Valem hoje: por vista (os modelos a até 300 studs do centro de cada zona, mais as bases no pior caso) até 600.000; o mapa todo dentro das paredes até 1.200.000; malhas únicas até 400.000; horizonte fora das paredes até 250.000. Os modelos ficam com o `RenderFidelity` automático. "Gráficos baixos" (corta metade do enfeite) é a saída para celular fraco — custo se errada: taxa de quadros no celular; o teste no celular do dono, depois de publicar, decide, e a saída é afinar zona por zona.
+- Decisão R33 (era R-A15): as formas esfera e blob do `lowpoly` podiam sair viradas do avesso (o Roblox desenha oco); a Task 12b consertou as formas, pôs um teste de normais para fora em todo modelo e reenviou os afetados com os mesmos IDs — custo se errada: modelos ocos no jogo.
+- Decisão R34: lojas — a Pastelaria, o Posto e outras ficaram em 4/3 de tamanho (a regra da spec é "o maior que couber, no mínimo 1,3"; 1,5 pediria mover lojas); o Quiosque só cresce ao longo da avenida (piso 88 x 54, paredes 18, porta 16, três áreas), com o interior ainda em escala 1 até a Task 18 — custo se errada: o dono quer maior, então mover as lojas para o meio das zonas.
+- Decisão R35: a semente do sorteio é uma por zona (isola a mudança de uma zona das outras e deixa duas frentes trabalharem em paz), mas completa: bordas, horizonte, terrenos e tudo depois do laço das zonas têm semente própria, com um teste de que um sorteio a mais numa zona não mexe em outra nem nas bases — custo se errada: o mapa muda em relação à versão 8 (aceito; as fotos foram refeitas).
+- Decisão R36: as duas redes de vôlei (postes novos e sólidos) ficam, porque o dono aprovou a rede de vôlei na lista da praia; a ordem da praia (torres e cabanas antes de palmeiras e guarda-sóis) fica, para o que é importante pegar espaço primeiro — custo se errada: uma linha para tirar a rede, ou um conflito de mesclagem em `biome_praia`.
+- Decisão R37: sai o tufo de grama alta (o dono disse "tira a grama"; o tufo pareceria a grama que ele tirou), e a grama animada do terreno saiu de vez na versão 8 — custo se errada: pôr os tufos de volta na Task 32.
+- Decisão R38: duas frentes de trabalho ao mesmo tempo (17/12, pedido do dono: "liga duas frentes"): a do jogo (Luau, na cópia principal) e a do Blender (num worktree à parte, na branch local `trilha-blender`, mesclada na principal pelo controle depois de cada revisão limpa, com o lugar reconstruído e os testes rodados de novo; conflitos de `models.json`, `Config.Models` e arquivos de teste resolvidos por união) — custo se errada: conflito de mesclagem, resolvido com o `resolve_merge.py`.
+- Decisão R39: as tarefas foram redistribuídas entre as frentes para o ritmo não parar: Pedestres, Céu e Clima ficaram com a do jogo (muito Luau); Bichinhos e Obras também; a do Blender manteve Tirolesa, Mar, Rua com detalhe e o resto — custo se errada: um conflito a mais em `models.json` ou `Config.Models`.
+- Decisão R40: o céu usa a orientação de faces da documentação do Roblox (Ft -Z, Bk +Z, Rt +X, Lf -X, Up +Y, Dn -Y), aceita sem poder ver (a Open Cloud não renderiza); as faces são degradês suaves, então erro só deixaria emendas — custo se errada: trocar as linhas de `AssetIds`, sem refazer a arte. Conferir no jogo depois de publicar.
+- Decisão R41: as caixas das zonas (os fantasmas de luz, clima e céu) eram mais estreitas (±120) que o terreno jogável (lados em ±260), então tudo além de |z| 120 valia como praça (luz, céu, clima e pedestres da praça), e a Task 32 levou o trampolim, o campo e o parquinho para |z| 140 a 245 e isso apareceu: elas foram alargadas até as paredes dos lados, com teste de que nunca cobrem a praça nem um terreno — custo se errada: uma constante do gerador.
+- Decisão R42: a espuma do mar é uma faixa branca visível (Transparency em torno de 0,6, animada entre 0,55 e 0,70) e a renda de bolhas vai por cima como Texture. Foi assim porque ninguém garante se o Roblox mostra textura em peça invisível; a faixa visível aparece sob qualquer das duas leituras — custo se errada: a espuma fica um pouco mais branca que o desenho.
+- Decisão R43: as duas luzes de uma mesma faixa de pedestre, no meio do quarteirão, ficam na mesma fase (as duas viradas para os carros fecham o trânsito juntas); o plano inicial dizia fase oposta, o que estava errado — custo se errada: um valor de atributo.
+- Decisão R44: o clima do Centro Financeiro não existe (a lista da spec não o cita; só Bairro, Deserto, Montanha e Vulcão) — custo se errada: barato de pôr depois.
+- Decisão R45: os bichinhos (Task 35) vão pela frente do jogo, porque o `Critters.luau` se liga aos pedestres; os 4 modelos pequenos saem do mesmo `lowpoly.py`. Depois o dono pediu "melhorar esse cachorro, esse gato, o pombo e o caranguejo, estão muito quadradão", e o limite de triângulos dos bichinhos subiu de 600 para 1.500 (o mesmo limite de rua e placa) na Task 35b, com os mesmos IDs (atualização) — custo se errada: folga do limite por vista (cerca de 24.000 a mais na vista da praça).
+- Decisão R46: "PDFs" do dono são as folhas de fotos que o controle manda (o dono confirmou em 17/12: "Sim, as fotos"); as folhas ganharam texto de câmera só no modo `--debug`, layout novo, título e destaque, e o álbum `album_fase3.pdf` com capa e sete páginas — custo se errada: refazer o layout.
+- Decisão R47: o `game_check` ganhou a linha "trocas" (Task 36): toda âncora do mapa com modelo enviado tem de estar trocada (`Swapped`) depois do `Models.Init` e do `Swaps.Init`, e dentro das âncoras só a `Hitbox` colide (a casca em blocos das lojas colide quase invisível, de propósito). O lugar publicado é mais antigo que a branch e pode não ter âncoras: então a linha só avisa nesse caso e passa a valer depois de publicar este mapa — custo se errada: uma linha de conferência.
+
+## Pendências da fase 3, parte A (por área)
+
+Só entram as que ainda importam; o que foi corrigido depois ficou de fora.
+
+**Para ver com o dono no celular (ao publicar)**
+- Taxa de quadros e memória no celular com tudo em 3D (limites da decisão R32); se travar, afinar zona por zona ou pôr LOD nas casas.
+- Orientação das faces do céu, textura do xadrez (fase e direção) e atributos `Vector3` no Studio: nada disso dá para ver sem renderizar de verdade.
+- Botão de feedback e rebote do trampolim (conferir no jogo).
+- A primeira troca nas lojas: o interior do Posto e da Joalheria está com 11.892 e 11.904 dos 12.000 triângulos (sem folga para crescer).
+
+**Terreno, xadrez e mar**
+- A faixa de praia sem xadrez (8 studs) e a ponta leste sem xadrez (1645 a 1700) não estão documentadas nos testes; `BEACH_DRY` guarda o voxel 4 fixo.
+- Espuma com "Gráficos baixos" fica parada em vez de reduzida (só 2 faixas); o golfinho tem 2 fantasmas e um lado perde o golfinho (igual a peixes e gaivotas); o splash compartilhado por fantasma move e emite para até 3 peixes por quadro sem ter sido visto.
+- Os comentários de `beach.py` e `world.py` dizem a regra do motor como fato; a prévia agora desenha textura em peça transparente (portais conferidos, 0 px de diferença).
+
+**Colisão e encaixe**
+- Hitboxes de pernas da roda-gigante e do moinho um pouco grandes (cerca de 0,65 invisível); copa da palmeira só cobre os 5 de baixo; os testes de encaixe dependem do `bpy` e pulam sem Blender (rodar na máquina com Blender); vão estreitos de 0,4 a 1,5 entre sólidos dos interiores (mesa, banquinho, pranchas, barris) para alargar a 1,5; itens redondos usam Hitbox quadrada.
+- `Swaps`: sem aviso quando a âncora não tem `Anchor` nem é Model; Apply só roda no Init (âncora criada depois precisa chamar o Apply: o `PlotBuilder` já faz); o ramo "peça colidindo que não é Hitbox" só tem teste ao vivo (`swaps_check` H), sem spec do Lune; `scaleClone` só dimensiona certo por eixo em peça sem giro.
+- O `PlotBuilder` destrói qualquer descendente chamado `Pivot` (inclusive uma peça de segurança com esse nome); tapete em bloco colado ao modelo do cofre quando só a Casa existe.
+
+**Lojas e interiores**
+- Pasteleiro e outros: faixas de espaço dos interiores (`PARTITION_D`, `PASSAGE`) à mão para o interior provisório; refazer após a Task 18; a lâmpada de teto do Barraco sumiu (só a lanterna a 7 studs); a escada do Sobrado é só enfeite.
+- Portas das lojas: jogador apertando E pode fechar uma porta que o segurança acabou de empurrar (travar o fechamento depois do empurrão); o tutorial não fecha a porta da Pastelaria a menos de 8 studs; trocar o sentido no meio do giro inverte a direção; falta spec do Lune para `ShopDoors`.
+- Os alcances de jogo ficaram como antes das lojas de 1,5 vez (decisão R28): uma rodada de ajuste se o dono sentir os seguranças curtos.
+- O teste ao vivo da guarita 3 e da câmera 3 (Eletrônicos) e do laser 4 (Joalheria), movidos para os fundos, passou no último publicado (v9); refazer no próximo.
+
+**Pedestres e bichinhos**
+- Os corpos dos pedestres só aparecem na pasta depois dos 8 trajes prontos; se demorar, o cliente desiste em 15 s naquela sessão; corpo meio montado não é destruído se der erro; teleporte na troca de zona pode aparecer na vista perto de uma divisa.
+- Bichinhos: qualquer erro do Heartbeat para os pombos e caranguejos juntos (`stepPets` deveria ter seu `pcall`); `LowGfx` não desliga a conexão depois do `stop()`; a fuga dos pombos ignora a geometria (o bando do leste pode passar pelo topo do `ArcoZona1`, só visual); bando em voo que sai do alcance congela no ar até a câmera voltar; a lógica da passada assume calçadas alinhadas em X.
+- `WorldLife`: `consider()` marca como visto mesmo se o `add` devolver nil (morde se ligarem streaming); `stepLeap` aloca vetores por quadro no pulo.
+
+**Céu, clima e luz**
+- `ZoneLight`: sem guarda contra duplo `Start`; `applySky` reescaneia o Sky a cada Heartbeat quando faltam imagens; as faces da tarde e da noite não têm `PreloadAsync` (possível piscada no primeiro corte); o teste do céu compara 18 PNGs com igualdade exata (frágil entre versões do numpy e lento).
+- Clima: um fechamento e um `CFrame` por quadro no `step`; ao trocar de zona só desliga o `Enabled`, e as partículas velhas ficam 5 a 9 s (falta `:Clear()`); um refazer que falhe depois do `rebuilt` não é repetido até trocar de zona; pasta `WeatherClient` órfã se tirarem do Workspace; `MAX_FAILS` = 60 quadros vale 1 s só a 60 quadros por segundo; `WeatherRules.For(Config, nil)` sem spec.
+- Faixa de neon `NeonBand` a 0,98 pode brilhar fraco; `Quiosque` com palha lisa; a cortina da zona 1 fica 0,2 na frente da placa da zona 1 (cobre o texto); textura dos portais parada quando dorme ou com `LowGfx`.
+
+**Rua, obras e placas**
+- Semáforos e placas: sem faixa de todos-vermelhos entre lados (sem importância depois da decisão R43); a linha do nome do jogo na placa fica com 14 px de altura, só se lê de perto; o spec "mesma fase" compara fase 0 com fase 2 (vazio) e precisa de conserto; `world.ZW` e `HALF` sem uso.
+- Tampa de bueiro pode ser empurrada para outra faixa (grampo sequencial); tampa perdeu o `DiamondPlate`; `LaneGlow` e `DashGlow` a 0,01 a 0,03 da pista (pode cintilar de longe); o poste de neon perdeu o brilho do poste (rótulo sem `_Neon`).
+- Obras: os cones da barreira (2,9 de altura em z de mais ou menos 16,8) escondem a borda de baixo da arte do tapume vista da avenida; a Hitbox do operário (1,4 de fundo) é menor que o modelo (1,8, pá), inalcançável atrás da barreira; `art/obras/make.py` cai em fonte padrão sem aviso se faltar a `DejaVuSans-Bold`; `MonteTerra` foi refeito, mas olhar de novo na neve.
+- Vulcão e neve: modelo quadrado de neve no vulcão (sem brilho); revisar nas Tasks 24 e 29 se o dono notar.
+
+**Tirolesa**
+- As Hitboxes de telhado inclinado ficam dentro do modelo `Ladder`; o gancho da `Zipline` roda em todo `DescendantAdded`; os testes de folga do morro usam centros; a prévia de terreno mostra o morro em colunas de 4 studs.
+- Descer logo depois de cair, parado em cima do prompt (já coberto: intervalo `cooldown`).
+
+**Trampolim e movimento**
+- O `FX Flip` multiplica o CFrame da raiz a cada Heartbeat (briga com a física se pousar cedo; zera inclinação e rolagem); ficar parado na lona não relança (o `Touched` só dispara em contato novo).
+
+**Bases e lojas (Task 27, 16c, 19b)**
+- O cartão do dono cobre a moldura no celular (dimensionar o cartão pela moldura na parte B); pilha de caixotes improvisada; esteira com `Belt` e `Console` sempre sólidos (de propósito); o `FerroVelho` ao vivo diverge até a próxima publicação.
+- Cerca viva, canteiro e pedra: o `Canteiro` sempre tem arbustos nas pontas e `HEDGE_TONES` só mexe nos blocos escondidos; contagens mágicas de lagos fora no `test_natureza`.
+- Casas: `CasasBase.py` com cerca de 1.200 linhas; `HouseLayout` duplica fórmulas de casa e pistões; sem spec ligando a zona de Travas aos pistões reais.
+
+**Feedback e ferramentas**
+- Botão de feedback: `lastSent` só vale por servidor (trocar de servidor zera o limite); `InvokeServer` pode travar se o `Feedback.Init` falhou (o botão fica cinza); o limite de 1/s devolve `FEEDBACK_WAIT` (o texto fala em 10 min); textos com "300" fixo; `Config.Feedback` e `Config.UI.Feedback` com o mesmo nome; `ler.py` repete o tratamento de 401, 403 e 404, sem backoff para 429, com o id do universo fixo.
+- Folhas de fotos (Task 36a): o grão de fundo (mais ou menos 1,2) incha os JPEG (370 a 750 KB) e o álbum (5,2 MB); o álbum recodifica os JPEG (segunda geração com perda; `img2pdf` guardaria sem perda); `date.today()` nas folhas refaz todos os binários a cada reconstrução (fixar a data ou usar `--data`); `_wrap` corta com "…" sem avisar passando do máximo de linhas.
+- Modelos e ferramentas do Blender: `models.json` e `preview.jpg` mudam a cada build; 5 envios antigos sem uso no grupo (mais um órfão de `Casa4` e um do erro desconhecido); testes que dependem do `bpy` pulam sem Blender (rodar na máquina com Blender); `FBX_NAME` do `main.js` sem âncora no último `_RRGGBB`; `--check-models` sem teste automático; `ITEM_TRIS` duplicado no `test_blender_models`.
+

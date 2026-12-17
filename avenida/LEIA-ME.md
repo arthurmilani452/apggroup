@@ -19,6 +19,7 @@ Arquivo para abrir no Roblox Studio: **`avenida/place/AvenidaDoAssalto.rbxlx`**
 3. **Game Settings > Security:** ligue *Enable Studio Access to API Services* para o save funcionar no Studio.
 4. **Jogar:** aba **Test / Testar > Play** (1 jogador) ou **Clients and Servers** (escolha 2 ou 3 jogadores; abre uma janela por jogador).
 5. **Celular:** aba **Test / Testar > Device** (aparelho), escolha um aparelho e deite-o (844 x 390).
+   **Parado no Studio, o mapa mostra os blocos.** Os modelos 3D do Blender (árvores, carros, lojas por dentro, vulcão e o resto) entram quando o jogo liga: **aperte Play** (aba Test / Testar) para ver o mapa de verdade. É normal ver tudo quadrado na tela de edição.
 6. **Começar como jogador novo** (o tutorial e a tela de título só aparecem para quem é novo): em *Game Settings > Security*, **desligue** *Enable Studio Access to API Services*. Sem ele o Studio não carrega nem grava save e todo teste começa do zero. Ligue de novo só para testar o save.
 7. **Visão do servidor:** durante o Play, a aba **Test / Testar** tem o botão **Current: Client / Server** (Atual: Cliente / Servidor). *Client* mostra o que o jogador vê; *Server* mostra o mundo real do jogo, com `ServerScriptService` e os dados dos terrenos. Os comandos do *Command Bar* e a procura de atributos no *Explorer* só funcionam na **visão do servidor**: clique no botão para trocar para *Server* e, depois, volte para *Client* para jogar. Com *Clients and Servers*, use a janela marcada como Server.
 8. **Mudar um número do jogo:** no *Explorer*, abra **ReplicatedStorage > Shared > Config** com dois cliques e mude o valor. Faça isso com o jogo parado e rode de novo.
@@ -198,6 +199,52 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 - Deve: em cada zona, bancos, lixeiras, floreiras, hidrante, um ponto de ônibus com a placa "PONTO" (e a banca "BANCA" nas zonas 1 e 4), a placa da rua com o nome do jogo, sem nada na frente das lojas, das faixas de pedestre e dos arcos, e o meio da calçada livre. Zona 1: casas de cores e telhados diferentes em fileiras, com quintal (cerca branca ou viva), alpendre ou floreira, carros parados do lado de algumas e a torre do relógio perto da entrada. Zona 2: roda-gigante com aro de neon rosa na areia, passarela de madeira até o píer, espreguiçadeiras, barquinhos no mar e quiosques coloridos com telhado de palha. Zona 3: cobertura do posto com bombas e um carro ao lado da loja do Posto, a placa alta "GASOLINA" com a seta de neon, cata-vento, carcaça enferrujada, morrote de arenito e capim rolando. Zona 4: prédios com janelas acesas (grade de janelas), letreiros de bandeira (HOTEL, CINEMA...), faixas da pista e beira da calçada em neon, varais de lâmpadas cruzando a pista, estacionamento com carros e a torre de TV com anéis de neon. Zona 5: palmeiras-imperiais na beira da pista, balaustrada branca com bolas douradas, mansões com alas, faixa e molduras douradas, carro na entrada, topiarias, arcos de cerca viva com flores e o obelisco com ponta dourada num chafariz. As árvores têm copa de vários volumes e tamanhos diferentes; nada flutua nem pisca; nada atrapalha a pista e os caminhos das bases. As placas novas trocam para o inglês com o idioma (PONTO/BUS STOP, BANCA/NEWS, GASOLINA/GAS, letreiros da zona 4).
 - Se falhar: mande um print do lugar e diga a zona. A prévia sem Studio é `avenida/tools/preview` (câmeras `calcada`, `deserto`, `neon_rua`, `nobre` e `marcos`, e `cam:x,y,z:alvoX,alvoY,alvoZ` para olhar qualquer lugar).
 
+### I. Mapa em 3D (fase 3, parte A)
+Aperte **Play** antes: parado, o mapa mostra os blocos (veja "Como abrir e testar"). Os itens 36 a 45 só valem com os modelos carregados; se um modelo demorar, o objeto fica em bloco por uns segundos e troca sozinho quando chegar.
+
+**36. Árvores sem enganchar**
+- Faça: ande colado nos troncos de árvores, palmeiras e cactos da avenida e das bases; pule perto da copa.
+- Deve: só o tronco bloqueia (uma coluna lisa, sem quina nem degrau); a copa e as folhas não prendem o personagem nem a câmera. Os arbustos, flores, vasos e pedras não travam o caminho.
+- Se falhar: diga a árvore (zona e perto de quê). A colisão é a peça `Hitbox` da âncora; a Claude ajusta o tamanho dela.
+
+**37. Chão em xadrez**
+- Faça: ande pela grama, pela areia e pela neve, e olhe o chão de longe e de perto.
+- Deve: o chão tem um xadrez suave por cima do terreno, em cada bioma, sem cintilar, sem piscar e sem aparecer dentro das lojas, da praça, da pista e das bases (nessas, vale o piso delas). O xadrez não atrapalha andar nem acertar golpe e tiro. A água e a espuma da beira da praia ficam como estavam.
+
+**38. Carros e objetos de rua**
+- Faça: olhe os carros parados e o que está na calçada (bancos, lixeiras, postes, hidrantes, ponto de ônibus, banca).
+- Deve: tudo é redondo e cheio de cor, cada carro com uma cor de carroceria, as lixeiras e postes na cor da zona. Não dá para atravessar um carro, um banco ou um ponto de ônibus que você vê, e o que você não vê não bloqueia.
+
+**39. Lojas por dentro**
+- Faça: entre nas 5 lojas (abra a porta com E) e ande pelo salão e pela sala dos fundos.
+- Deve: cada loja é bem maior (cerca de 1,5 vez), com salão, vitrines, prateleiras e sala dos fundos em 3D; as vitrines mostram itens com brilho da cor da raridade (verde, azul, roxo, dourado). O caixa, o alarme, as câmeras, os lasers e os seguranças funcionam como antes. O vidro deixa ver o que tem atrás.
+
+**40. Pedestres, bichinhos e mar**
+- Faça: fique um tempo na praça e na calçada; depois vá à praia.
+- Deve: pedestres de roupas diferentes andam só pelas calçadas (nunca na pista, dentro de loja nem na água) e só você os vê. Alguns têm cachorro ou gato. Na praça há pombos que voam quando você chega perto; na areia, caranguejos andando de lado. No mar: espuma que vai e volta na beira, peixinhos pulando e, de vez em quando, um golfinho. Nenhum desses bichos bloqueia nem leva golpe.
+
+**41. Céu por hora do dia**
+- Faça: espere o dia virar tarde e noite (ou olhe para cima de vez em quando).
+- Deve: o céu de desenho muda de dia para tarde e para noite, com nuvens fofas e o tom do pôr do sol vindo da hora. Não há emenda nem listra nas bordas do céu.
+- Se falhar: diga a hora e para onde olhava (se uma lateral estiver trocada, a Claude inverte as imagens em `Shared/AssetIds.luau`, sem refazer a arte).
+
+**42. Clima de cada zona**
+- Faça: cruze as zonas na ordem, olhando para cima.
+- Deve: folhas caindo no Bairro, poeira girando no Deserto, neve fininha na Montanha Nevada e cinzas perto do Vulcão; o Centro Financeiro e as outras zonas ficam sem clima. Passando para outra zona, o efeito antigo acaba em segundos. Com "Gráficos baixos" ligado, sai metade das partículas.
+
+**43. Semáforos e placas de rua**
+- Faça: vá a uma faixa de pedestre da avenida e espere uns 30 s; leia as placas de rua.
+- Deve: os dois semáforos da mesma faixa trocam de cor juntos (verde, amarelo, vermelho) e os carros param no vermelho. As placas de rua têm nomes engraçados e trocam para o inglês com o idioma.
+
+**44. Zonas em obras**
+- Faça: vá até o fim da avenida e olhe as zonas em obras (Centro Financeiro, Montanha Nevada e Vulcão).
+- Deve: um tapume com o desenho do que vem em cada uma, voltado para a avenida (aparece inteiro de onde você anda), guindaste em 3D, operários parados de capacete, cones e montes de terra. Não dá para entrar nas obras.
+
+**45. Chão das zonas e bases**
+- Faça: ande pelas laterais da avenida e pelas bases (o desenho dos terrenos).
+- Deve: as linhas pintadas no chão marcam o terreno de cada base; o clima, a luz e o céu da zona valem até as laterais (nada de voltar para a luz da praça só por sair da faixa central). Nenhum modelo flutua nem fica enterrado.
+- Se falhar: mande um print e diga onde estava.
+
 ### H. Analytics
 **35. Eventos**
 - Faça: jogue o primeiro assalto e uma invasão; saia e entre de novo. Veja o *Output*.
@@ -252,5 +299,5 @@ Todos os números ficam em `ReplicatedStorage > Shared > Config`: renda, preços
 - Conferir os pedestres das calçadas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/pedestrians_check.py`. Roda o `Pedestrians` da tela de verdade com um jogador e uma câmera de mentira, as pistas do gerador (`Map.Walkways`) e os corpos do `PedestrianBodies`, e confere: sem os corpos em `Config.PedestrianLook.BodyWait` s, nenhum pedestre e nenhum aviso; com eles, `Config.Pedestrians.PerPlayer` bonecos sem colisão, consulta nem toque, cada um em cima de uma pista da zona da câmera, das vizinhas ou da praça, andando com a animação tocando; o alarme de uma loja faz quem está perto da porta correr para longe; "gráficos baixos" deixa `LowGfx` bonecos. Rode depois de mexer nos pedestres.
 - Conferir os bichinhos num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/critters_check.py`. Roda o `Critters` da tela de verdade com um jogador, uma câmera e uma lista de jogadores de mentira, os lugares do gerador (`Map.Critters`: os bandos de pombos da praça e os trechos de areia da Praia) e 12 pedestres de mentira, e confere: sem os modelos, bichinhos de blocos; quando os modelos chegam, viram o Pombo, o Caranguejo, o Cachorro e o Gato do `Config.Models`; nada colide, entra em consulta ou toca; os pombos bicam no lugar deles, voam quando um jogador chega a 8 studs (batendo as asas) e pousam de novo depois; os caranguejos andam de lado dentro da areia; 1 em cada 4 pedestres anda com o bicho certo, ao lado dele (a `Config.Critters.Pets.Side` de lado, no máximo 0,8 na frente), que vai junto com o dono; "gráficos baixos" deixa metade dos pombos. Rode depois de mexer nos bichinhos.
 - Conferir os modelos 3D num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/models_check.py`. Carrega cada ID de `Config.Models` e confere: o tamanho e os eixos batem com o Blender (`out/models.json`; modelo deitado ou virado falha), o `Models.Init` de verdade põe todos em `Models3D` sem scripts, cada peça pintada pela cor do nome, o cofre, o malote e os pistões no tamanho das peças que trocam, e cada arma do `WeaponBuilder` com o modelo 3D na mão, no tamanho dela. Rode depois de enviar ou refazer um modelo.
-- Conferir o jogo inteiro num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/game_check.py`. Põe os ModuleScripts de `avenida/src` (Shared e Game) no lugar publicado, liga os sistemas como o `Main` (na mesma ordem, cada `Init` num `pcall`) e confere: nenhum erro nem aviso no Output, os 8 remotes, um segurança por posto, o chão de terreno, os nomes do mapa que o código procura (o que falta só no lugar publicado, que é antigo, mas existe no `.rbxlx` gerado agora vira aviso), o `PlotBuilder` em todos os terrenos, a entrada e a saída de um jogador falso (cofre, placa, portão, `Snapshot`), um segurança nocauteado e de pé de novo, o alarme e os lasers de uma loja, o nocaute no ar descendo até o chão e os specs puros de `avenida/tests` rodando dentro do Roblox. Sem jogadores de verdade: o que precisa de clique ou de `FireClient` continua na lista de teste do Studio. Rode antes de publicar.
+- Conferir o jogo inteiro num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/game_check.py`. Põe os ModuleScripts de `avenida/src` (Shared e Game) no lugar publicado, liga os sistemas como o `Main` (na mesma ordem, cada `Init` num `pcall`) e confere: nenhum erro nem aviso no Output, os 8 remotes, um segurança por posto, o chão de terreno, os nomes do mapa que o código procura (o que falta só no lugar publicado, que é antigo, mas existe no `.rbxlx` gerado agora vira aviso), o `PlotBuilder` em todos os terrenos, a entrada e a saída de um jogador falso (cofre, placa, portão, `Snapshot`), um segurança nocauteado e de pé de novo, o alarme e os lasers de uma loja, o nocaute no ar descendo até o chão, toda âncora com modelo enviado trocada pelo `Swaps` (só a `Hitbox` colide; o lugar publicado antigo pode não ter âncoras: então a linha "trocas" só avisa e passa a valer depois de publicar) e os specs puros de `avenida/tests` rodando dentro do Roblox. Sem jogadores de verdade: o que precisa de clique ou de `FireClient` continua na lista de teste do Studio. Rode antes de publicar.
 - O servidor decide tudo: o jogador só pede ("ataquei", "comprar X") e o servidor confere. Detalhes das regras: `avenida/docs/GDD.md`.
