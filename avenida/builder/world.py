@@ -302,8 +302,8 @@ def bairro_houses(m, pl, x0, pal):
     Cada casinha sorteia o modelo e a altura (se não cabe, tenta as outras, a mais estreita primeiro), a garagem (o carro
     parado, bairro_car), a cerca (a CasinhaBairro3, de porta de lado, nunca a branca: um lado ficaria curto demais para o
     modelo da cerca) e as cores. Os carros entram depois de todas as casinhas e ruazinhas dos dois lados (um carro não tapa a
-    ruazinha de outra casinha): primeiro os das garagens sorteadas e, se o Bairro ainda tem menos de HOUSES["cars"], os das
-    casinhas da frente, na ordem dos lugares, até chegar lá."""
+    ruazinha de outra casinha): primeiro no gramado da frente da fileira da frente, à vista de quem passa, onde couber; depois
+    o das garagens sorteadas; e, se o Bairro ainda tem menos de HOUSES["cars"], nos quintais das casinhas até chegar lá."""
     H, P = street_spec.HOUSES, street_spec.PATH
     homes, garages = [], []
     for side in (-1, 1):
@@ -340,16 +340,25 @@ def bairro_houses(m, pl, x0, pal):
             homes.append((side, k, hx, row, w, d, door))
             if garage:
                 garages.append(homes[-1])
-    parked = sum(bairro_car(m, pl, *home) for home in garages)
-    for lawn_only in (True, False):  # primeiro no gramado, ao lado da ruazinha (à vista); só depois do lado ou atrás
-        for home in homes:
-            if parked >= H["cars"]:
-                break
-            if home not in garages:
-                got = bairro_car(m, pl, *home, lawn_only=lawn_only)
-                parked += got
-                if got:
-                    garages.append(home)
+    # os carros (bairro_car): primeiro no gramado da frente da fileira da frente, à vista de quem passa na avenida, onde couber
+    # (até HOUSES["cars"]); depois o das garagens sorteadas que ainda não têm; e, se faltar, nos quintais da frente das de trás
+    # e, por último, do lado ou atrás da casinha
+    have = set()
+
+    def park(i, kinds):
+        if i not in have and bairro_car(m, pl, *homes[i], kinds=kinds):
+            have.add(i)
+
+    for i in range(len(homes)):
+        if len(have) < H["cars"]:
+            park(i, ("front",))
+    for i, home in enumerate(homes):
+        if home in garages:
+            park(i, CAR_KINDS)
+    for kinds in (("yard",), ("side", "back")):
+        for i in range(len(homes)):
+            if len(have) < H["cars"]:
+                park(i, kinds)
 
 
 # a pegada no chão do MODELO do carro parado (largura, comprimento), que passa um pouco da Hitbox (props.CAR_DRAWN na escala de
@@ -358,29 +367,40 @@ CAR_SPOT = tuple(c * props.CAR_SCALE for c in props.CAR_DRAWN)
 CAR_CLEAR = 0.2
 
 
-def bairro_car(m, pl, side, k, hx, row, w, d, door, lawn_only=False):
+CAR_KINDS = ("front", "yard", "side", "back")
+
+
+def bairro_car(m, pl, side, k, hx, row, w, d, door, kinds=CAR_KINDS):
     """O carro parado de uma casinha do Bairro (Task 32), no primeiro lugar livre (no Placer, pela pegada do modelo, CAR_SPOT,
-    com CAR_CLEAR de folga) de: o gramado da frente, de lado para a pista, colado na ruazinha dela (um de cada lado; na fileira
-    da frente entre a calçada e o terreno da casinha, onde a copa das árvores da calçada passa por cima e só o tronco conta; nas
-    de trás, encostado no terreno dela); do lado da casinha, depois da ponta da cerca; e no quintal de trás, de lado. Com
-    lawn_only, só o gramado da frente. Devolve 1 se parou o carro, 0 se não coube."""
+    com CAR_CLEAR de folga) dos tipos `kinds`, nesta ordem:
+      front  o gramado da frente da fileira da frente (entre a calçada e o terreno das casinhas da frente, à vista de quem passa
+             na avenida), de lado para a pista, colado na ruazinha da casinha (um de cada lado; a copa das árvores da calçada
+             passa por cima, só o tronco conta). Entre duas ruazinhas a 13 studs não cabe: cabe onde a do lado falta (na ponta
+             de uma fileira, do lado de uma ruazinha que passa por um lugar vazio da frente);
+      yard   nas fileiras de trás, o quintal da frente da casinha, encostado no terreno dela, colado na ruazinha;
+      side   do lado da casinha, depois da ponta da cerca;
+      back   no quintal de trás, de lado.
+    Devolve o tipo do lugar, ou None se não coube."""
     H, P = street_spec.HOUSES, street_spec.PATH
     cw, cl = CAR_SPOT
-    front = row - H["yard"][0]  # a frente do terreno da casinha
-    lawn = (WALK1 + front) / 2 if k == 0 else front - CAR_CLEAR - cw / 2 - 0.3
-    spots = [(door + k2 * (P["width"] / 2 + CAR_CLEAR + cl / 2), side * lawn, cl, cw, 90 * k2, True) for k2 in (1, -1)]
+    along = P["width"] / 2 + CAR_CLEAR + cl / 2  # do meio da ruazinha ao meio do carro de lado para a pista
+    lawn = (WALK1 + H["rows"][0] - H["yard"][0]) / 2  # o meio do gramado da frente da fileira da frente
+    spots = [("front", door + k2 * along, side * lawn, cl, cw, 90 * k2) for k2 in (1, -1)]
+    if k > 0:
+        yard = row - H["yard"][0] - CAR_CLEAR - cw / 2 - 0.3
+        spots += [("yard", door + k2 * along, side * yard, cl, cw, 90 * k2) for k2 in (1, -1)]
     beside = w / 2 + H["fence_out"] + CAR_CLEAR + cw / 2
-    spots += [(hx + k2 * beside, side * (row + 3), cw, cl, 180 if side > 0 else 0, False) for k2 in (1, -1)]
-    spots.append((hx, side * (row + d + H["yard"][1] + CAR_CLEAR + cw / 2), cl, cw, 90, False))
+    spots += [("side", hx + k2 * beside, side * (row + 3), cw, cl, 180 if side > 0 else 0) for k2 in (1, -1)]
+    spots.append(("back", hx, side * (row + d + H["yard"][1] + CAR_CLEAR + cw / 2), cl, cw, 90))
     m_ = CAR_CLEAR - 0.05  # a folga na conferência (um pouco menos que a do lugar: o arredondamento não tira o lugar)
-    for gx, gz, sw, sd, ry, lawn_spot in spots:
-        if lawn_only and not lawn_spot:
+    for kind, gx, gz, sw, sd, ry in spots:
+        if kind not in kinds:
             continue
-        if pl.free_under_crowns(gx, gz, sw, sd, m_, CAR_TRUNK) if lawn_spot else pl.free(gx, gz, sw, sd, m_):
+        if pl.free_under_crowns(gx, gz, sw, sd, m_, CAR_TRUNK) if kind in ("front", "yard") else pl.free(gx, gz, sw, sd, m_):
             pl.reserve(gx, gz, sw, sd)
             props.car(m, gx, gz, ry)
-            return 1
-    return 0
+            return kind
+    return None
 
 
 def mansion(m, cx, cz, side, pal):

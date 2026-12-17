@@ -43,8 +43,8 @@ HOUSES  rows      |z| da frente do corpo das 3 fileiras (a da frente, a do meio 
         gate      meia largura do portãozinho (o pilar fica fora da ruazinha)
         mailbox   distância da caixa de correio ao meio da ruazinha (do lado do meio da casinha)
         yard      quanto o terreno da casinha vai à frente da frente do corpo (a cerca fica a 6) e atrás do fundo
-        cars      quantos carros parados o Bairro tem pelo menos (os 5 de antes da Task 32): os das garagens sorteadas e, se
-                  faltar, no gramado da frente das casinhas, ao lado da ruazinha (world.bairro_car)
+        cars      quantos carros parados o Bairro tem pelo menos (os 5 de antes da Task 32; world.bairro_car)
+        front_cars quantos deles ficam pelo menos no gramado da frente da fileira da frente, à vista de quem passa na avenida
 PATH    width, thick, tuck (quanto entra embaixo do degrau), material, color e trunk (a menor distância do meio da ruazinha ao
         tronco de uma árvore da calçada: a copa passa por cima)
 """
@@ -84,7 +84,8 @@ MODELS = {
                      tris=STREET_TRIS),
 }
 
-HOUSES = dict(rows=(40.0, 80.0, 120.0), pitch=26.0, first=23.0, fence_out=2.0, gate=2.0, mailbox=2.6, yard=(8.0, 1.5), cars=5)
+HOUSES = dict(rows=(40.0, 80.0, 120.0), pitch=26.0, first=23.0, fence_out=2.0, gate=2.0, mailbox=2.6, yard=(8.0, 1.5), cars=5,
+              front_cars=2)
 PATH = dict(width=2.6, thick=0.08, tuck=0.3, material="Cobblestone", color=(184, 176, 162), trunk=3.0)
 BLOCK_STEP = 2.15  # a frente do degrau em blocos da casinha (world.house: o Step vai de 0,25 a 2,15 da frente do corpo)
 
