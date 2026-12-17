@@ -1023,6 +1023,7 @@ Config.Models = {
 	PlacaPastelaria = 105273872952637,
 	PlacaPosto = 125228411650497,
 	PlacaQuiosque = 84876104863628,
+	PlacaRua = 89770152939494,
 	PlantaPraia = 93831900787256,
 	PontoOnibus = 122077278571383,
 	PortaLojaFolha = 99076207205089,
@@ -1036,6 +1037,7 @@ Config.Models = {
 	QuiosquePraia = 103834246216121,
 	RedeVolei = 78915168197018,
 	RodaGigante = 128605075184123,
+	Semaforo = 136669977910617,
 	TacoAluminio = 117483605779338,
 	TacoMadeira = 137233444502994,
 	TopiariaBola = 71783475626387,
@@ -1155,6 +1157,12 @@ Config.WorldLife = {
 	-- golfinho (atributo Dolphin numa peça fantasma longe da areia, os pontos nos Attachments Salto): um salto a cada Every s
 	-- (sorteado), os números do salto como os dos peixes
 	Dolphin = { Every = { 30, 60 }, Turn = 30, Time = 1.9, Length = 16, Height = 6, Depth = 3, Splash = 18 },
+	-- Task 32 (rua com mais detalhe, spec A.9 item 8). Semáforos (atributo Traffic na âncora do Semaforo: 0 ou 1, a fase): as
+	-- lâmpadas Vermelho, Amarelo e Verde do modelo (as peças _Neon que o Swaps junta nos Models de mesmo nome) acendem uma de
+	-- cada vez pelo relógio do servidor (todo mundo vê a mesma cor). Cada fase (o "anda" e o "para") dura Phase s e os últimos
+	-- Yellow s do "anda" são o amarelo: verde 4 s, amarelo 2 s, vermelho 6 s. Os dois da faixa ficam em fases opostas; apagada,
+	-- a lâmpada vira plástico com Dim da cor. Com "gráficos baixos" continuam trocando (como o relógio: só escreve na troca)
+	Traffic = { Phase = 6, Yellow = 2, Dim = 0.25 },
 }
 
 -- Pedestres nas calçadas (Task 34, spec A.5): gente andando nas calçadas e na praça, só na tela de cada jogador

@@ -50,6 +50,10 @@
 	                                          entre vizinhos) e quantos segundos depois do primeiro ele salta
 	  • Foam(t, amp, period, phase, alpha) -> offset, transparency: quanto a espuma foi para a areia (de -amp a amp) e a
 	                                          Transparency da Texture (alpha[1] lá na areia, mais branca, até alpha[2] no mar)
+	Task 32 (rua com mais detalhe: os semáforos das faixas de pedestre; T = Config.WorldLife.Traffic):
+	  • TrafficLamp(t, half, T)            -> "Verde" | "Amarelo" | "Vermelho": a lâmpada acesa no instante t (s) do semáforo
+	                                          da fase `half` (0 ou 1, o atributo Traffic): cada fase dura T.Phase s e os últimos
+	                                          T.Yellow s do "anda" são o amarelo; a fase 1 é a 0 deslocada de T.Phase (oposta)
 ]]
 
 local WorldLifeRules = {}
@@ -370,6 +374,22 @@ end
 function WorldLifeRules.Foam(t: number, amp: number, period: number, phase: number, alpha: { number }): (number, number)
 	local s = math.sin(2 * math.pi * t / math.max(period, 1e-3) + phase)
 	return amp * s, alpha[1] + (alpha[2] - alpha[1]) * (1 - s) / 2
+end
+
+---------------------------------------------------------------------
+-- Task 32 (os semáforos)
+---------------------------------------------------------------------
+
+-- o ciclo de 2 fases: o "anda" (verde e, no fim, amarelo) e o "para" (vermelho); a fase 1 começa no "para"
+function WorldLifeRules.TrafficLamp(t: number, half: number, T: any): string
+	local phase = math.max(T.Phase, 1e-3)
+	local u = (t + (half % 2) * phase) % (2 * phase)
+	if u < phase - T.Yellow then
+		return "Verde"
+	elseif u < phase then
+		return "Amarelo"
+	end
+	return "Vermelho"
 end
 
 return WorldLifeRules

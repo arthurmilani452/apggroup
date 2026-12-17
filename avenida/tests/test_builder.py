@@ -1699,7 +1699,7 @@ def test_shop_signs_clear_of_neighbours_and_arches(tmp_path):
     signs = []
     for m in _anchored(ws):
         name = _attrs(m)["Model3D"]
-        if name.startswith("Placa") or name.startswith("ArcoZona"):
+        if name[5:] in common.SHOPS and name.startswith("Placa") or name.startswith("ArcoZona"):  # (a PlacaRua é da calçada)
             ghost = next(p for p in _parts(m) if _name(p) == "Anchor")
             x, _, z = _pos(ghost)
             k = _attrs(m).get("Model3DScale", 1)  # a placa da loja entra S2 vezes maior (Task 16c)

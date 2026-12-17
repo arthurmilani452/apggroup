@@ -1,7 +1,7 @@
 // Tira os screenshots da prévia do mapa (1280 x 720), uma imagem por câmera.
 //
 //   node avenida/tools/preview/render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>]
-//        [--pedestres[=<zona>]] [câmera ...]
+//        [--pedestres[=<zona>]] [--semaforo=<s>] [câmera ...]
 //
 // --clock=<hora>: a hora do dia (0 a 24, a do Lighting.ClockTime) de todas as fotos, como o ciclo de dia e noite do jogo
 // (Task 22): o sol, o céu e, entre 18,5 e 6,5, a noite (as luzes dos postes e as janelas acesas). A zona com FixedClock (a
@@ -13,6 +13,8 @@
 // e sai com 1 se algum eixo diferir mais de 5% (a unidade e os eixos do FBX).
 // --pedestres[=<zona>]: os pedestres das calçadas (Task 34) de quem está na zona (1 sem número): um marcador (a cápsula na cor
 // da roupa) em cada ponto onde um pedestre começa (o WalkPlan.Spawn, pelo export.py) e as pistas como uma faixa no chão.
+// --semaforo=<s>: o instante (s) do ciclo dos semáforos das faixas (Task 32) na foto; sem a opção, 0 s (a fase 0 no verde e
+// a 1 no vermelho; aos 4 s a 0 fica no amarelo, aos 6 s as duas trocam).
 //
 // Sobe um servidor http local (o Chromium não carrega módulos ES de file://), abre a index.html
 // no Chromium do Playwright (WebGL por software, SwiftShader) e grava <pasta>/<câmera>.png.
@@ -35,15 +37,21 @@ const pedArg = args.find((a) => a === '--pedestres' || a.startsWith('--pedestres
 const pedZone = pedArg ? (pedArg.split('=')[1] || '1') : null;
 const clockArg = args.find((a) => a.startsWith('--clock='));
 const clock = clockArg ? Number(clockArg.slice('--clock='.length)) : null;
+const trafficArg = args.find((a) => a.startsWith('--semaforo='));
+const traffic = trafficArg ? Number(trafficArg.slice('--semaforo='.length)) : null;
+if (trafficArg && !Number.isFinite(traffic)) {
+	console.error('--semaforo=<s> pede um número (segundos)');
+	process.exit(1);
+}
 if (clockArg && !(clock >= 0 && clock < 24)) {
 	console.error('--clock=<hora> pede um número de 0 a 24');
 	process.exit(1);
 }
 const [sceneArg, outArg, ...only] = args.filter(
-	(a, i) => a !== '--check-models' && !skip.has(i) && !a.startsWith('--clock=') && a !== pedArg,
+	(a, i) => a !== '--check-models' && !skip.has(i) && !a.startsWith('--clock=') && a !== pedArg && a !== trafficArg,
 );
 if (!sceneArg || !outArg) {
-	console.error('uso: node render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>] [--pedestres[=<zona>]] [câmera ...]');
+	console.error('uso: node render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>] [--pedestres[=<zona>]] [--semaforo=<s>] [câmera ...]');
 	process.exit(1);
 }
 const scenePath = path.resolve(sceneArg);
@@ -91,6 +99,7 @@ try {
 	if (doors) query.push(`portas=${encodeURIComponent(doors)}`);
 	if (clock !== null) query.push(`clock=${clock}`);
 	if (pedZone !== null) query.push(`pedestres=${encodeURIComponent(pedZone)}`);
+	if (traffic !== null) query.push(`semaforo=${traffic}`);
 	await page.goto(`http://127.0.0.1:${port}/` + (query.length ? `?${query.join('&')}` : ''));
 	await page.waitForFunction(() => window.ready !== undefined, null, { timeout: 60000 });
 	await page.evaluate(() => window.ready);

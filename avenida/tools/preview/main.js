@@ -316,6 +316,17 @@ function windowLook(x, y, z) {
 	return h % 5 === 0 ? null : WARM_HEX[h % 3];
 }
 
+// ---------------------------------------------------------------- semáforos (Task 32)
+
+// ?semaforo=<s> (a opção --semaforo do render.mjs): o instante da foto no ciclo dos semáforos; sem ela, 0 s
+const TRAFFIC_T = new URLSearchParams(location.search).has('semaforo') ? Number(new URLSearchParams(location.search).get('semaforo')) : 0;
+// a lâmpada acesa no instante t da fase `phase` (as mesmas contas do WorldLifeRules.TrafficLamp; T = Config.WorldLife.Traffic)
+function trafficLamp(t, phase, T) {
+	const p = Math.max(T.Phase, 1e-3);
+	const u = (((t + (phase % 2) * p) % (2 * p)) + 2 * p) % (2 * p);
+	return u < p - T.Yellow ? 'Verde' : u < p ? 'Amarelo' : 'Vermelho';
+}
+
 // ---------------------------------------------------------------- cena
 
 let DATA = null;
@@ -417,6 +428,18 @@ async function placeSwaps() {
 				const mat = material(m && m[2] ? m[2] : 'Plastic', alpha);
 				mat.color.copy(o.material.color);
 				o.material = mat;
+			});
+		}
+		// o semáforo (Task 32): só a lâmpada da vez acesa; as outras viram plástico escuro da cor delas (como a Vida no mapa)
+		const T = DATA.life && DATA.life.traffic;
+		if (s.traffic !== undefined && T) {
+			const lit = trafficLamp(TRAFFIC_T, s.traffic, T);
+			inst.traverse((o) => {
+				const m = o.isMesh && /^(Vermelho|Amarelo|Verde)_([0-9A-Fa-f]{6})/.exec(o.name);
+				if (!m || m[1] === lit) return;
+				const c = parseInt(m[2], 16);
+				const off = [16, 8, 0].map((k) => Math.round(((c >> k) & 255) * T.Dim).toString(16).padStart(2, '0')).join('');
+				o.material = modelMaterial(off, 'SmoothPlastic');
 			});
 		}
 		inst.position.set(...s.pos);

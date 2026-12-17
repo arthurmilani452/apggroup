@@ -84,6 +84,19 @@ anda) e as pistas como uma faixa amarela fina no chão; sem a opção, nada muda
 node avenida/tools/preview/render.mjs /tmp/m.json /tmp/pedestres --pedestres=1 calcada zona1 praca
 ```
 
+### Rua com mais detalhe (Task 32)
+
+Os semáforos das faixas (âncoras `Semaforo` com o atributo `Traffic`, a fase) saem do `export.py` com `traffic` na troca e os
+números do `Config.WorldLife.Traffic` embutido em `life.traffic`; o `main.js` acende só a lâmpada da vez (as mesmas contas do
+`WorldLifeRules.TrafficLamp`) e deixa as outras de plástico escuro da cor delas, como a tela do jogo. `render.mjs
+--semaforo=<s>` escolhe o instante do ciclo (sem a opção, 0 s: a fase 0 no verde e a 1 no vermelho; aos 4 s a 0 no amarelo,
+aos 6 s as duas trocam). As placas de rua (`PlacaRua`) têm duas linhas de texto na mesma face (o nome do jogo em cima, o da
+rua embaixo): cada `TextLabel` sai no pedaço da face que o `Position` e o `Size` dele pegam.
+
+```sh
+node avenida/tools/preview/render.mjs /tmp/m.json /tmp/rua --semaforo=8 "cam:196,6,-2:187.5,8.5,-10:1" "cam:52,7.6,16:59.5,7.8,23.45:1"
+```
+
 ### As bases (Task 22)
 
 O `export.py` monta as 7 bases com o `PlotBuilder` **embutido no lugar** (o mesmo código que o servidor roda,

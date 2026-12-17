@@ -232,6 +232,12 @@ return {
 		WDETAIL_Estilingue = "Acerta de longe, de mira firme.",
 		WDETAIL_TacoAluminio = "Acerta todo mundo em volta.",
 		WDETAIL_Pistola = "{mag} tiros por pente. Precisa da Planta.",
+		-- placas de rua (Task 32): o nome engraçado da rua de cada zona (embaixo do nome do jogo)
+		STREET_PASTEL = "Rua do Pastel",
+		STREET_CHINELO = "Rua do Chinelo",
+		STREET_CALOR = "Rua do Calorão",
+		STREET_PISCA = "Av. Pisca-Pisca",
+		STREET_MALOTE = "Av. do Malote",
 	},
 	en = {
 		GAME_NAME = "HEIST AVENUE",
@@ -463,5 +469,11 @@ return {
 		WDETAIL_Estilingue = "Hits from far away with a steady aim.",
 		WDETAIL_TacoAluminio = "Hits everyone around you.",
 		WDETAIL_Pistola = "{mag} shots per magazine. Needs the Blueprint.",
+		-- street signs (Task 32)
+		STREET_PASTEL = "Pastry Street",
+		STREET_CHINELO = "Flip-Flop Road",
+		STREET_CALOR = "Sweaty Street",
+		STREET_PISCA = "Blinky Blvd.",
+		STREET_MALOTE = "Loot Bag Ave.",
 	},
 }
