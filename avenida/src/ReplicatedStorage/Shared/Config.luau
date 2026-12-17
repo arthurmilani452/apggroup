@@ -709,7 +709,7 @@ Config.UI = {
 		Shop = { W = 880, H = 620, TabH = 44, TabGap = 8, CardW = 264, CardH = 236, CardGap = 12, ChipW = 150, ChipH = 44, ButtonH = 54, IconSize = 64 },
 		TabTween = 0.25,
 	},
-	Settings = { W = 520, H = 240, RowH = 100, ButtonW = 150, ButtonH = 52 }, -- painel de Ajustes
+	Settings = { W = 520, H = 320, RowH = 100, RowGap = 12, ButtonW = 150, ButtonH = 52 }, -- painel de Ajustes (2 linhas: gráficos e som)
 	Feedback = { W = 560, H = 440, StarSize = 64, StarGap = 10, BoxH = 150, ButtonH = 56 }, -- painel de Opinião (estrelas, texto, Enviar)
 	-- celular: todo botão (painéis, abas, X, Base, Ajustes) pega o toque numa área de pelo menos MinPx px na tela,
 	-- já com o UIScale (a área invisível cresce em volta do botão; o desenho não muda)
@@ -720,11 +720,19 @@ Config.UI = {
 Config.Sounds = {
 	Siren = "", Pistons = "", Decoder = "", Dizzy = "", Shout = "", Throw = "", Tracer = "", CameraSpot = "", Laser = "", CashRain = "", BagGlow = "",
 	Alarm = "", -- faixa vermelha de invasão
-	Boing = "", -- o trampolim (a Task 23 gera o som)
+	Boing = "rbxassetid://128157788139289", -- o trampolim (Task 23: o som_boing do Shared/AssetIds, art/sons/boing.ogg)
 	Hit_Soco = "", Hit_Chinelo = "", Hit_TacoMadeira = "", Hit_PeDeCabra = "", Hit_Estilingue = "", Hit_TacoAluminio = "", Hit_Pistola = "", Hit_Guard = "",
 	Volume = 0.8,
 	MaxDistance = 90, -- o som some com a distância (studs)
 }
+
+-- Som de fundo de cada lugar (StarterPlayerScripts/Ambience, Task 23): um laço por zona, só na tela de cada jogador. Zones é pelo
+-- NÚMERO da zona (o do ZoneLight.Current(): 0 = praça, depois a ordem do Config.Zones: 1 Bairro, 2 Praia, 3 Deserto, 4 Cidade Neon,
+-- 5 Bairro Nobre) e dá a chave som_<nome> do Shared/AssetIds (os arquivos de avenida/art/sons, feitos pelo make.py de lá). Zona
+-- sem entrada (as que estão em obra) ou som ainda sem ID = silêncio. Volume (0 a 1) baixo de propósito, embaixo dos efeitos
+-- (Config.Sounds.Volume); Fade = a troca de um som para o outro (s), e o botão "Som de fundo" dos Ajustes (atributo AmbienceOff do
+-- jogador) desce a 0 e volta no mesmo tempo. Os números ficam escritos ([1] = ...) para a tabela não misturar lista e dicionário.
+Config.Ambience = { Volume = 0.35, Fade = 2, Zones = { [0] = "som_praca", [1] = "som_bairro", [2] = "som_praia", [3] = "som_deserto", [4] = "som_neon", [5] = "som_nobre" } }
 
 -- Efeitos na tela (Remotes.Effect). Cores em {r, g, b}.
 Config.FX = {

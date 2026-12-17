@@ -1,5 +1,6 @@
--- IDs de imagem enviados ao Roblox, por nome de ícone (os arquivos de avenida/art/icons, sem o .png).
--- Gerado por tools/roblox_assets.py (rodar de novo pula os nomes que já têm ID). Nome sem ID: a tela mostra um rótulo de texto.
+-- IDs de imagem enviados ao Roblox, por nome de ícone (os arquivos de avenida/art/icons, sem o .png), e de som, som_<nome>
+-- (os laços de avenida/art/sons). Gerado por tools/roblox_assets.py (rodar de novo pula os nomes que já têm ID).
+-- Nome sem ID: a tela mostra um rótulo de texto; som sem ID fica mudo.
 local AssetIds: { [string]: string } = {
 	ceu_bk = "rbxassetid://123551786689670",
 	ceu_dn = "rbxassetid://74499100796017",
@@ -42,6 +43,13 @@ local AssetIds: { [string]: string } = {
 	posto = "rbxassetid://123552849722176",
 	quiosque = "rbxassetid://100606107852693",
 	soco = "rbxassetid://128221403796611",
+	som_bairro = "rbxassetid://77503223611416",
+	som_boing = "rbxassetid://128157788139289",
+	som_deserto = "rbxassetid://78306543803339",
+	som_neon = "rbxassetid://118028535935495",
+	som_nobre = "rbxassetid://79121330617181",
+	som_praca = "rbxassetid://71292680089250",
+	som_praia = "rbxassetid://108972107499067",
 	taco_aluminio = "rbxassetid://107115048211535",
 	taco_madeira = "rbxassetid://92131723066669",
 	tela_1 = "rbxassetid://100065068488281",

@@ -321,3 +321,71 @@ def test_update_folder_only_filter_and_changed_id_is_an_error(tmp_path):
     http = FakeHttp([(200, {"operationId": "op3", "done": True, "response": {"assetId": "12345"}})])
     with pytest.raises(ra.ApiError):
         ra.update_folder(http, str(out_dir), "model", str(config), only=["Chinelo"], sleep=no_sleep)
+
+
+# ---------------------------------------------------------------------------
+# --kind audio: os sons de cada lugar (Task 23), IDs no AssetIds.luau com a chave som_<nome>
+# ---------------------------------------------------------------------------
+
+def test_audio_content_types_and_kind():
+    assert ra.content_type("sons/praia.mp3") == "audio/mpeg"
+    assert ra.content_type("sons/praia.OGG") == "audio/ogg"
+    assert ra.KIND_EXTENSIONS["audio"] == (".mp3", ".ogg")
+    assert ra.KIND_ASSET_TYPE["audio"] == "Audio"
+    assert ra.id_key("audio", "praia") == "som_praia"
+    assert ra.id_key("image", "chinelo") == "chinelo" and ra.id_key("model", "Chinelo") == "Chinelo"
+
+
+def test_upload_audio_writes_som_keys_and_is_idempotent(tmp_path):
+    sons = tmp_path / "sons"
+    make_files(str(sons), ["praca", "neon"], ext=".ogg")
+    make_files(str(sons), ["boing"], ext=".mp3")
+    make_files(str(sons / "originais"), ["praca", "neon"], ext=".mp3")  # os originais ficam numa subpasta: não sobem
+    (sons / "make.py").write_text("# o script que faz os laços\n")
+    out = tmp_path / "AssetIds.luau"
+    out.write_text(ra.render_asset_ids({"chinelo": "rbxassetid://111"}))
+
+    http = FakeHttp(upload_responses(["21", "22", "23"]))
+    done = ra.upload_folder(http, str(sons), "audio", {"groupId": "869887016"}, str(out), sleep=no_sleep)
+    assert done == {"som_boing": "21", "som_neon": "22", "som_praca": "23"}  # ordem alfabética
+    posts = [c for c in http.calls if c["method"] == "POST"]
+    assert len(posts) == 3
+    sent = parts_of(posts[1]["body"], posts[1]["headers"]["Content-Type"])
+    request = json.loads(sent[0][1])
+    assert request["assetType"] == "Audio" and request["displayName"] == "Avenida - som_neon"
+    assert request["creationContext"] == {"creator": {"groupId": "869887016"}}
+    assert 'filename="neon.ogg"' in sent[1][0] and "Content-Type: audio/ogg" in sent[1][0]
+    assert sent[1][1] == b"data-neon"
+    boing = parts_of(posts[0]["body"], posts[0]["headers"]["Content-Type"])
+    assert "Content-Type: audio/mpeg" in boing[1][0]
+    text = out.read_text()
+    assert ra.parse_asset_ids(text) == {
+        "chinelo": "rbxassetid://111",
+        "som_boing": "rbxassetid://21",
+        "som_neon": "rbxassetid://22",
+        "som_praca": "rbxassetid://23",
+    }
+
+    again = FakeHttp([])
+    assert ra.upload_folder(again, str(sons), "audio", {"groupId": "869887016"}, str(out), sleep=no_sleep) == {}
+    assert again.calls == [] and out.read_text() == text
+
+
+def test_upload_audio_only_takes_file_or_key_names(tmp_path):
+    sons = tmp_path / "sons"
+    make_files(str(sons), ["praca", "praia", "neon"], ext=".ogg")
+    out = tmp_path / "AssetIds.luau"
+    out.write_text(ra.render_asset_ids({"som_praia": "rbxassetid://5"}))
+    assert [n for n, _ in ra.pending_files(str(sons), "audio", str(out))] == ["neon", "praca"]  # praia já tem ID
+    assert [n for n, _ in ra.pending_files(str(sons), "audio", str(out), only=["praca"])] == ["praca"]
+    assert [n for n, _ in ra.pending_files(str(sons), "audio", str(out), only=["som_neon"])] == ["neon"]
+
+
+def test_cli_audio_dry_run_lists_som_keys(tmp_path, capsys):
+    sons = tmp_path / "sons"
+    make_files(str(sons), ["deserto"], ext=".ogg")
+    out = tmp_path / "AssetIds.luau"
+    assert ra.main(["upload", str(sons), "--creator", "group:869887016", "--kind", "audio", "--out", str(out), "--dry-run"]) == 0
+    printed = capsys.readouterr().out
+    assert "som_deserto" in printed and "deserto.ogg" in printed
+    assert not out.exists()  # dry-run não grava nada
