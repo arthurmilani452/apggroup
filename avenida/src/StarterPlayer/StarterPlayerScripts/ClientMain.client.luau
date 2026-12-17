@@ -80,6 +80,14 @@ if not weatherLoaded then
 	warn("[ClientMain] Weather falhou ao carregar:", Weather)
 	Weather = { Start = function() end }
 end
+-- Som de fundo de cada lugar (Task 23): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ele (em silêncio)
+local ambienceLoaded, Ambience = pcall(function()
+	return require(script.Parent:WaitForChild("Ambience"))
+end)
+if not ambienceLoaded then
+	warn("[ClientMain] Ambience falhou ao carregar:", Ambience)
+	Ambience = { Start = function() end }
+end
 local tutorialLoaded, TutorialUI = pcall(function()
 	return require(script.Parent:WaitForChild("TutorialUI"))
 end)
@@ -403,8 +411,8 @@ if not panelsOk then
 end
 
 ---------------------------------------------------------------------
--- Mundo na tela: placas, contornos, luz por zona, efeitos, Vida no mapa, pedestres, bichinhos, clima e alarme (cada um
--- sozinho: um que falha não derruba os outros)
+-- Mundo na tela: placas, contornos, luz por zona, efeitos, Vida no mapa, pedestres, bichinhos, clima, som de fundo e alarme (cada
+-- um sozinho: um que falha não derruba os outros)
 ---------------------------------------------------------------------
 for name, start in
 	{
@@ -419,6 +427,7 @@ for name, start in
 			Critters.Start(Pedestrians) -- os bichos dos pedestres leem o Pedestrians.Each
 		end,
 		Weather = Weather.Start,
+		Ambience = Ambience.Start,
 	}
 do
 	task.spawn(function()

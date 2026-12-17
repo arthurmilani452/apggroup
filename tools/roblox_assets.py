@@ -11,8 +11,13 @@ Envio de arte para o Roblox pela Open Cloud (Assets API), sem abrir o Studio.
       --out avenida/src/ReplicatedStorage/Shared/Config.luau
       Envia cada .fbx como Model e grava o ID em Config.Models (só os que ainda estão com 0).
 
-  Opções: --only nome1,nome2 (só esses), --limit N (no máximo N envios), --asset-type Decal
-  (se a API não aceitar Image), --dry-run (só lista o que seria enviado).
+  python3 tools/roblox_assets.py upload avenida/art/sons --creator group:869887016 --kind audio \\
+      --out avenida/src/ReplicatedStorage/Shared/AssetIds.luau
+      Envia cada .mp3/.ogg da pasta (não as subpastas) como Audio e grava { som_<nome> = "rbxassetid://<id>" } no AssetIds.luau.
+      O Roblox modera cada áudio e tem uma cota mensal de envios de áudio: um envio recusado para no erro (os anteriores ficam).
+
+  Opções: --only nome1,nome2 (só esses; no áudio vale o nome do arquivo ou a chave som_<nome>), --limit N (no máximo N envios),
+  --asset-type Decal (se a API não aceitar Image), --dry-run (só lista o que seria enviado).
 
   python3 tools/roblox_assets.py update avenida/art/blender/out --kind model --out avenida/src/ReplicatedStorage/Shared/Config.luau \\
       --only Chinelo,Pistola
@@ -53,12 +58,19 @@ CONTENT_TYPES = {
     ".tga": "image/tga",
     ".fbx": "model/fbx",
     ".glb": "model/gltf-binary",
+    ".mp3": "audio/mpeg",
+    ".ogg": "audio/ogg",
 }
 KIND_EXTENSIONS = {
     "image": (".png", ".jpg", ".jpeg", ".bmp", ".tga"),
     "model": (".fbx", ".glb"),
+    "audio": (".mp3", ".ogg"),
 }
-KIND_ASSET_TYPE = {"image": "Image", "model": "Model"}
+KIND_ASSET_TYPE = {"image": "Image", "model": "Model", "audio": "Audio"}
+# a chave do ID no arquivo de saída: o nome do arquivo (imagem e modelo) ou som_<nome> (áudio, no AssetIds.luau)
+KIND_KEY_PREFIX = {"audio": "som_"}
+# os tipos que gravam no AssetIds.luau (os outros gravam no Config.Models)
+ASSET_ID_KINDS = ("image", "audio")
 
 IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
@@ -198,8 +210,9 @@ def asset_info(http, asset_id):
 # AssetIds.luau (ícones)
 # ---------------------------------------------------------------------------
 
-ASSET_IDS_HEADER = """-- IDs de imagem enviados ao Roblox, por nome de ícone (os arquivos de avenida/art/icons, sem o .png).
--- Gerado por tools/roblox_assets.py (rodar de novo pula os nomes que já têm ID). Nome sem ID: a tela mostra um rótulo de texto.
+ASSET_IDS_HEADER = """-- IDs de imagem enviados ao Roblox, por nome de ícone (os arquivos de avenida/art/icons, sem o .png), e de som, som_<nome>
+-- (os laços de avenida/art/sons). Gerado por tools/roblox_assets.py (rodar de novo pula os nomes que já têm ID).
+-- Nome sem ID: a tela mostra um rótulo de texto; som sem ID fica mudo.
 """
 
 _ASSET_LINE = re.compile(r'^\s*(?:([A-Za-z_][A-Za-z0-9_]*)|\["([^"]+)"\])\s*=\s*"(rbxassetid://\d+)"\s*,?\s*$')
@@ -268,6 +281,11 @@ def update_config_models(text, ids):
 # envio de uma pasta
 # ---------------------------------------------------------------------------
 
+def id_key(kind, name):
+    """A chave do ID no arquivo de saída para o arquivo `name` (sem extensão): som_<nome> no áudio, o próprio nome no resto."""
+    return KIND_KEY_PREFIX.get(kind, "") + name
+
+
 def _read(path):
     if not os.path.exists(path):
         return None
@@ -282,7 +300,7 @@ def _write(path, text):
 
 def existing_ids(kind, out):
     text = _read(out)
-    if kind == "image":
+    if kind in ASSET_ID_KINDS:
         return set(parse_asset_ids(text or ""))
     if text is None:
         raise ValueError(f"{out} não existe")
@@ -290,28 +308,33 @@ def existing_ids(kind, out):
 
 
 def save_id(kind, out, name, asset_id):
-    if kind == "image":
+    if kind in ASSET_ID_KINDS:
         ids = parse_asset_ids(_read(out) or "")
-        ids[name] = f"rbxassetid://{asset_id}"
+        ids[id_key(kind, name)] = f"rbxassetid://{asset_id}"
         _write(out, render_asset_ids(ids))
     else:
         _write(out, update_config_models(_read(out), {name: asset_id}))
 
 
 def pending_files(folder, kind, out, only=None, limit=None):
-    """[(nome, caminho)] em ordem alfabética, sem os nomes que já têm ID."""
+    """[(nome, caminho)] em ordem alfabética, sem os nomes que já têm ID (a chave id_key no arquivo de saída).
+    `only` aceita o nome do arquivo ou a chave (som_<nome> no áudio)."""
     have = existing_ids(kind, out)
     files = {}
     for entry in sorted(os.listdir(folder)):
         name, ext = os.path.splitext(entry)
-        if ext.lower() in KIND_EXTENSIONS[kind] and name not in files:
+        if ext.lower() in KIND_EXTENSIONS[kind] and name not in files and os.path.isfile(os.path.join(folder, entry)):
             files[name] = os.path.join(folder, entry)
-    todo = [(name, files[name]) for name in sorted(files) if name not in have and (not only or name in only)]
+    todo = [
+        (name, files[name]) for name in sorted(files)
+        if id_key(kind, name) not in have and (not only or name in only or id_key(kind, name) in only)
+    ]
     return todo[:limit] if limit else todo
 
 
 def upload_folder(http, folder, kind, creator, out, only=None, limit=None, asset_type=None, sleep=time.sleep, log=None):
-    """Envia o que falta e grava cada ID assim que sai (um erro no meio não perde os anteriores)."""
+    """Envia o que falta e grava cada ID assim que sai (um erro no meio não perde os anteriores). Devolve {chave: id}
+    (a chave é a do arquivo de saída: som_<nome> no áudio)."""
     asset_type = asset_type or KIND_ASSET_TYPE[kind]
     done = {}
     for i, (name, path) in enumerate(pending_files(folder, kind, out, only, limit)):
@@ -319,12 +342,13 @@ def upload_folder(http, folder, kind, creator, out, only=None, limit=None, asset
             sleep(REQUEST_GAP)
         with open(path, "rb") as f:
             content = f.read()
-        op = create_asset(http, asset_type, name, os.path.basename(path), content, creator)
+        key = id_key(kind, name)
+        op = create_asset(http, asset_type, key, os.path.basename(path), content, creator)
         asset_id = wait_operation(http, op, sleep=sleep)
         save_id(kind, out, name, asset_id)
-        done[name] = asset_id
+        done[key] = asset_id
         if log:
-            log(f"{name}: {asset_id}")
+            log(f"{key}: {asset_id}")
     return done
 
 
@@ -367,10 +391,10 @@ def main(argv=None):
     up.add_argument("folder")
     up.add_argument("--creator", required=True, help="group:<id> ou user:<id>")
     up.add_argument("--kind", choices=sorted(KIND_EXTENSIONS), required=True)
-    up.add_argument("--out", required=True, help="AssetIds.luau (image) ou Config.luau (model)")
+    up.add_argument("--out", required=True, help="AssetIds.luau (image e audio) ou Config.luau (model)")
     up.add_argument("--only", help="nomes separados por vírgula")
     up.add_argument("--limit", type=int)
-    up.add_argument("--asset-type", help="Image, Decal ou Model (padrão: Image para image, Model para model)")
+    up.add_argument("--asset-type", help="Image, Decal, Model ou Audio (padrão: Image, Model e Audio pelo --kind)")
     up.add_argument("--dry-run", action="store_true")
     upd = sub.add_parser("update", help="manda uma versão nova do mesmo asset (IDs do Config.Models não mudam)")
     upd.add_argument("folder")
@@ -394,7 +418,7 @@ def main(argv=None):
         only = [n.strip() for n in args.only.split(",")] if args.only else None
         if args.dry_run:
             for name, path in pending_files(args.folder, args.kind, args.out, only, args.limit):
-                print(f"enviaria {name} ({path})")
+                print(f"enviaria {id_key(args.kind, name)} ({path})")
             return 0
         done = upload_folder(urllib_http, args.folder, args.kind, creator, args.out, only, args.limit,
                              args.asset_type, log=lambda line: print(line, flush=True))
