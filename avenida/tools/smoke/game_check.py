@@ -1728,6 +1728,9 @@ def in_current_build(path, paths):
     return any(p == plain for p, _ in paths)
 
 
+HITBOX_FAMILY_COUNT = len(hitbox_families())  # 0 = o .rbxlx não foi lido: a linha das Hitbox falha em vez de passar vazia
+
+
 def check(result):
     lines, bad = [], 0
 
@@ -2015,9 +2018,11 @@ def check(result):
             "trocas: dentro das âncoras trocadas só a Hitbox colide (os clones dos modelos sem colisão nem consulta; "
             f"{sw['hitboxes']} Hitbox)" + (f"; clone com colisão: {sw['badClone']}" if sw["badClone"] else "")
             + (f"; peça em blocos colidindo fora da Hitbox: {sw['badSolid']}" if sw["badSolid"] else ""))
-        row(not sw["noHitbox"],
+        row(HITBOX_FAMILY_COUNT > 0 and sw["families"] > 0 and not sw["noHitbox"],
             f"trocas: {sw['families']} âncoras trocadas de famílias que colidem (todas as do nome têm Hitbox no .rbxlx gerado agora) "
-            "ainda têm a Hitbox" + (f"; sem Hitbox: {sw['noHitbox']}" if sw["noHitbox"] else ""))
+            "ainda têm a Hitbox" + (f"; sem Hitbox: {sw['noHitbox']}" if sw["noHitbox"] else "")
+            + ("; ZERO famílias que colidem lidas do .rbxlx (arquivo ausente ou sem âncoras): nada conferido"
+               if not HITBOX_FAMILY_COUNT else "") + ("; nenhuma âncora trocada dessas famílias" if HITBOX_FAMILY_COUNT and not sw["families"] else ""))
         if sw.get("noModel"):
             info(f"trocas: {sw['noModel']} âncoras sem modelo enviado (sem ID em Config.Models) ficam em blocos")
     failed_specs = [s for s in result["specs"] if s["count"] > 0]

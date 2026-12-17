@@ -1091,6 +1091,18 @@ def test_terrain_seam_tolerance_is_half_a_voxel():
     assert not terrain_check.seam_ok(241, 245) and not terrain_check.seam_ok(248, 245) and not terrain_check.seam_ok(None, 245)
 
 
+def test_game_check_hitbox_families_from_the_committed_place():
+    """O game_check lê do .rbxlx gerado quais famílias de âncora colidem (todas as âncoras do nome têm Hitbox): lista vazia deixaria
+    a conferência das Hitbox passar sem olhar nada."""
+    sys.path.insert(0, os.path.join(HERE, "..", "tools", "smoke"))
+    import game_check
+    fam = set(game_check.hitbox_families())
+    assert len(fam) >= 30, len(fam)
+    assert {"CarroSeda", "Trampolim", "Banco"} <= fam, sorted(fam)[:20]
+    assert not fam & {"Cone", "Cavalete"}, "cones e cavaletes não colidiam"
+    assert game_check.HITBOX_FAMILY_COUNT == len(fam)
+
+
 def test_game_engine_check_script_compiles(tmp_path):
     """O script do avenida/tools/smoke/game_check.py (todos os ModuleScripts de avenida/src + o que o Main faz ao
     ligar + specs puros, para rodar num servidor do Roblox) compila como Luau e liga os sistemas na ordem do Main.
