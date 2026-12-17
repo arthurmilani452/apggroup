@@ -1021,6 +1021,7 @@ Config.UI = {
 		CounterH = 44,
 		IconSize = 34,
 	},
+	Stock = { W = 300, TimerH = 30, ShopH = 30, Pad = 4 }, -- o chip do relógio e do estoque no topo do meio (parte D, Task 2); TimerH + ShopH: a linha da loja só aparece dentro de uma zona
 	Attack = { W = 140, H = 76, RightInset = 28, BottomInset = 200, ScaleMul = 1.7 }, -- botão ATACAR no celular (acima do pulo); ScaleMul compensa a escala mínima da tela (celular 844 x 390: 76 x 0,55 x 1,7 = 71 pt, mais que o pulo do Roblox)
 	Ammo = { W = 180, H = 40, Bottom = 84 }, -- contador de balas da Pistola: no meio de baixo, acima da barra de ferramentas
 	Toast = { Duration = 2.5, Max = 4, Width = 440, Height = 44, Gap = 6, Fade = 0.4, Margin = 8 },
@@ -3551,6 +3552,7 @@ return Rng
 	  StockRules.CanTake(state, shopId, exempt): boolean
 	  StockRules.Take(state, shopId, exempt): boolean          gasta 1 e devolve true; sem estoque, false
 	  StockRules.Put(state, shopId, exempt): boolean           devolve 1 (o malote não saiu depois do Take), até o cheio
+	  StockRules.Dots(left, per): string                       as bolinhas do estoque, ex.: "●●○" (o chip do topo da tela e a placa)
 ]]
 
 local StockRules = {}
@@ -3609,6 +3611,11 @@ function StockRules.Put(state: State, shopId: string, exempt: boolean): boolean
 	end
 	state.Left[shopId] = left + 1
 	return true
+end
+
+function StockRules.Dots(left: number, per: number): string
+	local full = math.clamp(math.floor(left), 0, math.max(per, 0))
+	return string.rep("●", full) .. string.rep("○", math.max(per, 0) - full)
 end
 
 return StockRules
@@ -3697,6 +3704,7 @@ return {
 		NEON_SNACKS = "LANCHES",
 		UI_CANCEL = "CANCELAR",
 		HUD_BASE = "Base",
+		HUD_STOCK_TIMER = "Lojas reabastecem em {time}", -- o chip do topo da tela (parte D, Task 2)
 		HUD_INCOME = "+${amount}/s no cofre",
 		HUD_STAMINA = "Fôlego",
 		HUD_DIZZY = "Tonto!",
@@ -3937,6 +3945,7 @@ return {
 		NEON_KARAOKE = "KARAOKE",
 		NEON_SNACKS = "SNACKS",
 		UI_CANCEL = "CANCEL",
+		HUD_STOCK_TIMER = "Shops restock in {time}", -- the chip at the top of the screen (part D, Task 2)
 		HUD_BASE = "Base",
 		HUD_INCOME = "+${amount}/s in vault",
 		HUD_STAMINA = "Stamina",
@@ -16264,14 +16273,23 @@ do
 	end)
 end
 
--- o topo do meio, de cima para baixo: faixa do alarme, pílula do tutorial, avisos (cada um desce o seguinte)
+-- o topo do meio, de cima para baixo: faixa do alarme, pílula do tutorial, chip do relógio e do estoque, avisos (cada um
+-- desce o seguinte)
 local alarmShift = 0
 local tutorialShift = 0
+local stockShift = 0
 local function layoutTop()
 	local base = UI.TOP_INSET + T.Margin + alarmShift
 	pcall(TutorialUI.SetTop, base)
-	toastHost.Position = UDim2.new(0.5, 0, 0, base + tutorialShift)
+	pcall(Hud.SetStockTop, base + tutorialShift)
+	local stockGap = if stockShift > 0 then T.Gap else 0
+	toastHost.Position = UDim2.new(0.5, 0, 0, base + tutorialShift + stockShift + stockGap)
 end
+Hud.OnStockHeight = function(height: number)
+	stockShift = height
+	layoutTop()
+end
+stockShift = Hud.StockHeight() -- o chip já pode ter aparecido antes (o Hud.Mount roda antes deste trecho)
 
 local tutorialStarted, tutorialStartErr = pcall(TutorialUI.Start, function(visible: boolean, height: number)
 	tutorialShift = if visible then height * UI.currentScale() else 0
@@ -18753,6 +18771,11 @@ return Highlights
 	  Hud.OnSettings        - função chamada ao tocar em Ajustes (painel de gráficos baixos)
 	  Hud.OnFeedback        - função chamada ao tocar em Opinião (painel de estrelas e texto)
 	  Hud.BaseRect()        - posição e tamanho do botão Base na tela (a seta do tutorial aponta para ele)
+	  Hud.SetStockTop(y)    - onde fica o chip do relógio (topo do meio, o ClientMain o põe abaixo do alarme e do tutorial)
+	  Hud.StockHeight()     - a altura do chip na tela agora
+	  Hud.OnStockHeight     - função chamada com a altura do chip na tela (0 = escondido) quando ela muda (os avisos descem)
+	O chip do topo (parte D, Task 2): "Lojas reabastecem em 4:32" (Workspace.Shops.RoundEndsAt contra o relógio do servidor)
+	e, dentro de uma zona, o nome da loja dela com as bolinhas do estoque (atributo Stock da loja; "FECHADA" quando acaba).
 	O fôlego lê os atributos Stamina/MaxStamina do personagem ao vivo (não passa pelo State).
 	Textos pelo Locale; ícones por AssetIds[nome] (sem ID, mostra um rótulo curto de texto).
 ]]
@@ -18765,12 +18788,15 @@ local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local StockRules = require(Shared:WaitForChild("StockRules"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
+local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
 
 local Hud = {}
 Hud.OnBase = nil :: (() -> ())?
 Hud.OnSettings = nil :: (() -> ())?
 Hud.OnFeedback = nil :: (() -> ())?
+Hud.OnStockHeight = nil :: ((number) -> ())?
 
 local C = UI.Colors
 local L = Config.UI.Hud
@@ -18786,6 +18812,18 @@ local counterLabels: { [string]: TextLabel } = {}
 local baseButton: GuiObject? = nil
 local lastWallet: number? = nil
 local characterConns: { RBXScriptConnection } = {}
+local stockChip: Frame? = nil
+local stockTimer: TextLabel? = nil
+local stockShopName: TextLabel? = nil
+local stockShopDots: TextLabel? = nil
+local stockTop = UI.TOP_INSET + Config.UI.Toast.Margin
+local stockHeightSent: number? = nil
+local SHOP_OF_ZONE: { [number]: string } = {} -- número da zona -> id da loja (Config.Shops[id].Zone)
+for id, shop in Config.Shops do
+	if shop.Enabled ~= false then
+		SHOP_OF_ZONE[shop.Zone] = id
+	end
+end
 
 local function money(n: number): string
 	local sep = if Locale.Language() == "pt" then "." else ","
@@ -19005,6 +19043,129 @@ local function buildRight(root: Instance)
 	end
 end
 
+---------------------------------------------------------------------
+-- Chip do relógio e do estoque (topo do meio)
+---------------------------------------------------------------------
+
+local function buildStock(root: Instance)
+	local S = Config.UI.Stock
+	local frame = chip({
+		Name = "Stock",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, stockTop),
+		Size = UDim2.fromOffset(S.W, S.TimerH + S.Pad * 2),
+		Visible = false,
+		Parent = root,
+	})
+	UI.autoScale(frame)
+	stockChip = frame
+	stockTimer = UI.label({
+		Name = "Timer",
+		Size = UDim2.new(1, -16, 0, S.TimerH - 4),
+		Position = UDim2.fromOffset(8, S.Pad),
+		Text = "",
+		TextColor3 = C.TextSoft,
+		StrokeThickness = 1.5,
+		Parent = frame,
+	})
+	stockShopName = UI.label({
+		Name = "ShopName",
+		Size = UDim2.new(0.55, -10, 0, S.ShopH - 4),
+		Position = UDim2.fromOffset(10, S.Pad + S.TimerH),
+		Text = "",
+		StrokeThickness = 1.5,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Visible = false,
+		Parent = frame,
+	})
+	stockShopDots = UI.label({
+		Name = "ShopDots",
+		AnchorPoint = Vector2.new(1, 0),
+		Size = UDim2.new(0.45, -10, 0, S.ShopH - 4),
+		Position = UDim2.new(1, -10, 0, S.Pad + S.TimerH),
+		Text = "",
+		TextColor3 = C.Gold,
+		StrokeThickness = 1.5,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Visible = false,
+		Parent = frame,
+	})
+end
+
+-- a loja da zona do jogador: (nome, bolinhas ou FECHADA, fechada?) ou nil na praça
+local function currentShop(): (string?, string?, boolean)
+	local id = SHOP_OF_ZONE[ZoneLight.Current()]
+	if not id then
+		return nil, nil, false
+	end
+	local shops = workspace:FindFirstChild("Shops")
+	local model = shops and shops:FindFirstChild(id)
+	local per = Config.ShopStock.PerRound
+	local left = if model then tonumber(model:GetAttribute("Stock")) else nil
+	local closed = model ~= nil and (model:GetAttribute("Closed") == true or (left or per) <= 0)
+	if closed then
+		return Locale.T("SHOP_" .. id), Locale.T("SHOP_FECHADA"), true
+	end
+	return Locale.T("SHOP_" .. id), StockRules.Dots(left or per, per), false
+end
+
+local function refreshStock()
+	local frame, timer, nameLabel, dotsLabel = stockChip, stockTimer, stockShopName, stockShopDots
+	if not (frame and timer and nameLabel and dotsLabel) then
+		return
+	end
+	local S = Config.UI.Stock
+	local shops = workspace:FindFirstChild("Shops")
+	local endsAt = if shops then tonumber(shops:GetAttribute("RoundEndsAt")) else nil
+	local height = 0
+	if endsAt then
+		timer.Text = Locale.T("HUD_STOCK_TIMER", { time = Locale.Time(endsAt - workspace:GetServerTimeNow()) })
+		local shopName, shopStock, closed = currentShop()
+		nameLabel.Visible = shopName ~= nil
+		dotsLabel.Visible = shopName ~= nil
+		if shopName and shopStock then
+			nameLabel.Text = shopName
+			dotsLabel.Text = shopStock
+			dotsLabel.TextColor3 = if closed then C.Red else C.Gold
+		end
+		local h = S.TimerH + S.Pad * 2 + (if shopName then S.ShopH else 0)
+		frame.Size = UDim2.fromOffset(S.W, h)
+		height = h
+	end
+	frame.Visible = endsAt ~= nil
+	local scaled = math.floor(height * UI.currentScale() + 0.5)
+	if scaled ~= stockHeightSent then
+		stockHeightSent = scaled
+		if Hud.OnStockHeight then
+			Hud.OnStockHeight(scaled)
+		end
+	end
+end
+
+-- a altura do chip na tela agora (0 = escondido)
+function Hud.StockHeight(): number
+	return stockHeightSent or 0
+end
+
+function Hud.SetStockTop(y: number)
+	stockTop = y
+	if stockChip then
+		stockChip.Position = UDim2.new(0.5, 0, 0, y)
+	end
+end
+
+local function startStock()
+	task.spawn(function()
+		while true do
+			local ok, err = pcall(refreshStock)
+			if not ok then
+				warn("[Hud] chip do estoque falhou:", err)
+			end
+			task.wait(0.25) -- o texto só muda de segundo em segundo, mas a zona e o estoque pedem resposta rápida
+		end
+	end)
+end
+
 -- (AbsolutePosition, AbsoluteSize) do botão Base, ou nil se o HUD ainda não existe / está escondido
 function Hud.BaseRect(): (Vector2?, Vector2?)
 	local button = baseButton
@@ -19017,6 +19178,8 @@ end
 function Hud.Mount(screenGui: ScreenGui)
 	buildLeft(screenGui)
 	buildRight(screenGui)
+	buildStock(screenGui)
+	startStock()
 
 	local player = Players.LocalPlayer
 	if player.Character then

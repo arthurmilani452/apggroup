@@ -14,6 +14,7 @@
 	  StockRules.CanTake(state, shopId, exempt): boolean
 	  StockRules.Take(state, shopId, exempt): boolean          gasta 1 e devolve true; sem estoque, false
 	  StockRules.Put(state, shopId, exempt): boolean           devolve 1 (o malote não saiu depois do Take), até o cheio
+	  StockRules.Dots(left, per): string                       as bolinhas do estoque, ex.: "●●○" (o chip do topo da tela e a placa)
 ]]
 
 local StockRules = {}
@@ -72,6 +73,11 @@ function StockRules.Put(state: State, shopId: string, exempt: boolean): boolean
 	end
 	state.Left[shopId] = left + 1
 	return true
+end
+
+function StockRules.Dots(left: number, per: number): string
+	local full = math.clamp(math.floor(left), 0, math.max(per, 0))
+	return string.rep("●", full) .. string.rep("○", math.max(per, 0) - full)
 end
 
 return StockRules

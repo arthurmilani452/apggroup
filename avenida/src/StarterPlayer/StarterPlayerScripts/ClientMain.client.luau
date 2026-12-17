@@ -462,14 +462,23 @@ do
 	end)
 end
 
--- o topo do meio, de cima para baixo: faixa do alarme, pílula do tutorial, avisos (cada um desce o seguinte)
+-- o topo do meio, de cima para baixo: faixa do alarme, pílula do tutorial, chip do relógio e do estoque, avisos (cada um
+-- desce o seguinte)
 local alarmShift = 0
 local tutorialShift = 0
+local stockShift = 0
 local function layoutTop()
 	local base = UI.TOP_INSET + T.Margin + alarmShift
 	pcall(TutorialUI.SetTop, base)
-	toastHost.Position = UDim2.new(0.5, 0, 0, base + tutorialShift)
+	pcall(Hud.SetStockTop, base + tutorialShift)
+	local stockGap = if stockShift > 0 then T.Gap else 0
+	toastHost.Position = UDim2.new(0.5, 0, 0, base + tutorialShift + stockShift + stockGap)
 end
+Hud.OnStockHeight = function(height: number)
+	stockShift = height
+	layoutTop()
+end
+stockShift = Hud.StockHeight() -- o chip já pode ter aparecido antes (o Hud.Mount roda antes deste trecho)
 
 local tutorialStarted, tutorialStartErr = pcall(TutorialUI.Start, function(visible: boolean, height: number)
 	tutorialShift = if visible then height * UI.currentScale() else 0

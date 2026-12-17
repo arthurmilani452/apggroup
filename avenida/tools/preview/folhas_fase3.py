@@ -17,8 +17,12 @@ agora, nas três horas.
 
 As folhas da parte D começam na 31_estoque (Task 1): a porta das lojas com estoque e FECHADA. A placa FECHADA só o servidor
 acende, então as fotos dela são quadros posados (render.mjs --fechada=<Id>), ditos na legenda.
+A 32_relogio (Task 2) mostra o chip do relógio e do estoque no topo da tela: a tela do jogo não sai da prévia 3D, então os
+quadros são desenhos do Pillow do chip, nos tamanhos do Config.UI.Stock e nas cores do Config.UI.Colors (uma folha com
+"desenhos" em vez de câmeras: a função desenha os quadros 1280 x 720 em vez do render.mjs).
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -208,6 +212,25 @@ FOLHAS = [
              "|Tutorial: a Pastelaria nunca fecha para quem está no tutorial."
              "|* Quadro posado na prévia: no jogo quem acende a placa é o servidor, quando a loja fica sem estoque. O relógio "
              "no topo da tela vem na próxima tarefa."),
+    dict(
+        nome="32_relogio", titulo="Relógio e estoque no topo da tela", destaque=True, desenhos="relogio",
+        subtitulo="Um chip no topo do meio da tela mostra quando as lojas reabastecem. Dentro de uma zona ele ganha uma "
+                  "segunda linha com a loja dela e as bolinhas do estoque; sem estoque vira FECHADA em vermelho.",
+        fotos=[
+            ("aberta", None, [], ("Dentro da zona 1*|A Pastelaria já levou 1 roubo da rodada: sobram 2 de 3 bolinhas "
+             "cheias.")),
+            ("fechada", None, [], ("Sem estoque*|O 3º roubo da rodada: as bolinhas viram FECHADA, em vermelho, até o "
+             "relógio chegar a 0:00.")),
+            ("cheia", None, [], "Rodada nova, loja cheia (zona 2)*"),
+            ("praca", None, [], "Na praça só o relógio: nenhuma loja por perto*"),
+            ("celular", None, [], "No celular (844 x 390): o chip cabe entre as duas colunas*"),
+        ],
+        nota="Como funciona"
+             "|Relógio: conta até o fim da rodada de 5 minutos do servidor, o mesmo para todo mundo, e atualiza sozinho."
+             "|Loja: a da zona onde o jogador está (zonas 1 a 5); some na praça. As bolinhas cheias são os roubos que "
+             "sobram; a Pastelaria do tutorial segue sempre aberta."
+             "|* Desenho do Pillow do chip do jogo (mesmas medidas e cores do Config.UI), sobre um fundo de cena: não é "
+             "uma captura da tela do Roblox."),
 ]
 
 
@@ -216,9 +239,95 @@ def _run(cmd):
     subprocess.run(cmd, check=True, cwd=ROOT)
 
 
+def _config_ui():
+    """As medidas e cores do chip, lidas do Config.luau (a fonte única): (Stock, cores em RGB)."""
+    with open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8") as f:
+        text = f.read()
+    stock = {k: int(v) for k, v in re.findall(r"(\w+) = (\d+)", re.search(r"\tStock = \{([^}]*)\}", text).group(1))}
+    block = re.search(r"Config\.UI = \{\s*Colors = \{(.*?)\n\t\},", text, re.S).group(1)
+    cores = {k: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for k, h in re.findall(r'(\w+) = "(#[0-9A-Fa-f]{6})"', block)}
+    return stock, cores
+
+
+def desenhos_relogio(pasta):
+    """Os quadros da 32_relogio: o chip desenhado no Pillow, em 1280 x 720 (a escala de referência da tela), sobre um fundo
+    de cena (céu em degradê e uma calçada). O texto do chip é o do jogo (Strings.luau, pt)."""
+    stock, cor = _config_ui()
+    with open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Strings.luau"), encoding="utf-8") as f:
+        pt = f.read().split("pt = {", 1)[1].split("\n\ten = {", 1)[0]
+    texto = lambda k: re.search(rf'\b{k} = "([^"]*)"', pt).group(1)  # noqa: E731
+    pen = sheet._Pen(sheet.find_fonts(), 1)
+
+    def fundo(w, h):
+        img = Image.new("RGB", (w, h))
+        d = ImageDraw.Draw(img)
+        for y in range(h):
+            t = y / h
+            d.line([(0, y), (w, y)], fill=tuple(int(a + (b - a) * t) for a, b in zip((88, 140, 215), (232, 188, 160))))
+        d.rectangle([0, int(h * 0.72), w, h], fill=(86, 92, 110))
+        d.rectangle([0, int(h * 0.72), w, int(h * 0.72) + 10], fill=(150, 156, 172))
+        for x in range(0, w, 160):
+            d.rectangle([x + 20, int(h * 0.55), x + 120, int(h * 0.72)], fill=(70, 84, 120))
+        return img
+
+    def chip(img, cx, topo, escala, loja, tempo="4:32"):
+        """loja: None (praça) ou (nome, bolinhas ou FECHADA, fechada?)."""
+        d = ImageDraw.Draw(img)
+        w = stock["W"] * escala
+        h = (stock["TimerH"] + stock["Pad"] * 2 + (stock["ShopH"] if loja else 0)) * escala
+        x0, y0 = cx - w / 2, topo
+        d.rounded_rectangle([x0, y0, x0 + w, y0 + h], radius=10 * escala, fill=cor["Painel"], outline=cor["Borda"],
+                            width=max(2, int(3 * escala)))
+        f1 = pen("label", int(stock["TimerH"] * 0.62 * escala))
+        d.text((cx, y0 + (stock["Pad"] + stock["TimerH"] / 2) * escala), texto("HUD_STOCK_TIMER").replace("{time}", tempo),
+               font=f1, fill=cor["TextoSuave"], anchor="mm", stroke_width=max(1, int(escala)), stroke_fill=cor["Borda"])
+        if loja:
+            nome, estoque, fechada = loja
+            ym = y0 + (stock["Pad"] + stock["TimerH"] + stock["ShopH"] / 2) * escala
+            f2 = pen("label", int(stock["ShopH"] * 0.62 * escala))
+            d.text((x0 + 12 * escala, ym), nome, font=f2, fill=cor["Texto"], anchor="lm", stroke_width=max(1, int(escala)),
+                   stroke_fill=cor["Borda"])
+            d.text((x0 + w - 12 * escala, ym), estoque, font=f2, fill=cor["Vermelho" if fechada else "Dinheiro"],
+                   anchor="rm", stroke_width=max(1, int(escala)), stroke_fill=cor["Borda"])
+
+    fecha = texto("SHOP_FECHADA")
+    quadros = {
+        "aberta": ((1280, 720), 2.0, ("Pastelaria", "●●○", False), "4:32"),
+        "fechada": ((1280, 720), 2.0, ("Pastelaria", fecha, True), "1:07"),
+        "cheia": ((1280, 720), 2.0, ("Quiosque", "●●●", False), "5:00"),
+        "praca": ((1280, 720), 2.0, None, "2:48"),
+    }
+    os.makedirs(pasta, exist_ok=True)
+    for nome, (tam, escala, loja, tempo) in quadros.items():
+        img = fundo(*tam)
+        chip(img, tam[0] / 2, 58 * escala / 2 + 8, escala, loja, tempo)
+        img.save(os.path.join(pasta, f"{nome}.png"))
+    # o celular deitado (844 x 390): a tela é redimensionada para 1280 x 720 como as outras; o chip fica na escala mínima
+    # (0,55) entre as colunas da esquerda (260) e da direita (170), com a margem da barra do Roblox no topo
+    cel = fundo(844, 390)
+    esc = 0.55
+    chip(cel, 844 / 2, 58 + 8 * esc, esc, ("Pastelaria", "●●○", False))
+    d = ImageDraw.Draw(cel)
+    with open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8") as f:
+        hud = {k: int(v) for k, v in re.findall(r"(\w+) = (\d+)", re.search(r"\tHud = \{([^}]*)\}", f.read()).group(1))}
+    m = hud["Margin"]
+    d.rounded_rectangle([m, 58 + m, m + hud["ChipW"] * esc, 58 + m + (hud["WalletH"] + hud["IncomeH"]) * esc], radius=6,
+                        fill=cor["Painel"], outline=cor["Borda"], width=2)
+    d.rounded_rectangle([844 - m - hud["CounterW"] * esc, 58 + m, 844 - m, 58 + m + hud["CounterH"] * esc], radius=6,
+                        fill=cor["Painel"], outline=cor["Borda"], width=2)
+    d.rectangle([0, 0, 844, 58 * 0.85], fill=(30, 30, 34))  # a barra do Roblox
+    cel.resize((1280, 592), Image.LANCZOS).save(os.path.join(pasta, "celular.png"))
+
+
+DESENHOS = {"relogio": desenhos_relogio}
+
+
 def tirar_fotos(folha, scene):
     """Uma rodada do render.mjs por conjunto de opções; cada foto copiada para <pasta>/<arquivo>.png."""
     pasta = os.path.join(WORK, folha["nome"])
+    if folha.get("desenhos"):  # quadros desenhados no Pillow, sem render.mjs
+        DESENHOS[folha["desenhos"]](pasta)
+        return
     grupos = {}
     for arquivo, cam, opts, _ in folha["fotos"]:
         grupos.setdefault(tuple(opts), []).append((arquivo, cam))

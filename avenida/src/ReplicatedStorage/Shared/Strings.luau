@@ -77,6 +77,7 @@ return {
 		NEON_SNACKS = "LANCHES",
 		UI_CANCEL = "CANCELAR",
 		HUD_BASE = "Base",
+		HUD_STOCK_TIMER = "Lojas reabastecem em {time}", -- o chip do topo da tela (parte D, Task 2)
 		HUD_INCOME = "+${amount}/s no cofre",
 		HUD_STAMINA = "Fôlego",
 		HUD_DIZZY = "Tonto!",
@@ -317,6 +318,7 @@ return {
 		NEON_KARAOKE = "KARAOKE",
 		NEON_SNACKS = "SNACKS",
 		UI_CANCEL = "CANCEL",
+		HUD_STOCK_TIMER = "Shops restock in {time}", -- the chip at the top of the screen (part D, Task 2)
 		HUD_BASE = "Base",
 		HUD_INCOME = "+${amount}/s in vault",
 		HUD_STAMINA = "Stamina",
