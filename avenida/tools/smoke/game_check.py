@@ -50,12 +50,16 @@ os scripts dele; não há jogadores nem física. Então o script enviado:
      Landing) e tudo limpo; logo depois, o intervalo; na areia, longe do prompt; com malote e tonto, recusa; morrendo,
      saindo do jogo e nocauteado (o Combat desce até o chão) no meio do caminho, solta e limpa.
   9. trocas (Task 36): toda âncora do Workspace (atributo Model3D) com modelo enviado trocada (Swapped) depois do Models.Init e
-     do Swaps.Init, e dentro das âncoras só a Hitbox colidindo. FALHA quando: o Workspace publicado não tem nenhuma âncora; um
-     modelo com ID em Config.Models usado por uma âncora não chegou em Models3D (Models.Init quebrado); alguma âncora com modelo
-     enviado não trocou; um clone colide ou entra em consulta, ou uma peça em blocos colide fora da Hitbox; uma âncora trocada de uma
-     família que colide (todas as âncoras do nome têm Hitbox no .rbxlx gerado agora; cones e cavaletes não colidiam) perdeu a
-     Hitbox; ou o .rbxlx não deu família nenhuma (ou nenhuma âncora trocada delas): nada conferido. Só INFORMA (info) as âncoras
-     sem ID em Config.Models, que ficam em blocos de propósito.
+     do Swaps.Init, e dentro das âncoras só a Hitbox colidindo. FALHA quando: a sessão não devolve o resultado das trocas (o
+     bloco 5z do script não rodou); o Workspace publicado não tem nenhuma âncora; um modelo com ID em Config.Models
+     usado por uma âncora não chegou em Models3D (Models.Init quebrado); alguma âncora com modelo enviado não trocou; uma peça do
+     clone do modelo colide, entra em consulta ou dispara toque; numa âncora trocada, uma peça em blocos colide fora da Hitbox (a
+     casca em blocos das lojas, na transparência Config.Combat.WallModelAlpha, colide de propósito e não conta); uma âncora
+     trocada de uma família que colide (todas as âncoras do nome têm Hitbox no .rbxlx gerado agora; cones e cavaletes não
+     colidiam) perdeu a Hitbox; ou uma das conferências ficou sem nada para olhar: nenhuma âncora com ID em Config.Models,
+     nenhuma com modelo enviado, nenhuma família que colide lida do .rbxlx ou nenhuma âncora trocada dessas famílias. Só
+     INFORMA (info) quantas âncoras com nome sem ID em Config.Models (ID 0 conta como sem ID) e sem modelo em Models3D ficaram em
+     blocos, de propósito.
 Os nomes do mapa que faltam no lugar publicado são procurados também no .rbxlx gerado agora (avenida/place): faltar
 só no publicado (mapa antigo) é aviso; faltar nos dois é falha.
 
@@ -1588,12 +1592,13 @@ do
 		task.wait(0.25)
 	end
 	local anchors = anchorList()
-	local t = {{ anchors = #anchors, expected = 0, sent = 0, swapped = 0, unswapped = {{}}, missing = {{}}, noModel = 0, badClone = {{}}, badSolid = {{}}, hitboxes = 0, models = 0, noHitbox = {{}}, families = 0 }}
+	local t = {{ anchors = #anchors, expected = 0, sent = 0, swapped = 0, unswapped = {{}}, missing = {{}}, missingCount = 0, noId = 0, badClone = {{}}, badSolid = {{}}, hitboxes = 0, models = 0, noHitbox = {{}}, families = 0 }}
 	local seenNames = {{}}
 	for _, a in anchors do
 		local name = a:GetAttribute("Model3D")
 		local sent = models3D ~= nil and models3D:FindFirstChild(name) ~= nil
-		local wanted = type(Config.Models[name]) == "number" -- tem ID no Config.Models: o Models.Init tinha de ter carregado
+		local id = Config.Models[name]
+		local wanted = type(id) == "number" and id > 0 -- tem ID no Config.Models (0 = não enviado): o Models.Init tinha de ter carregado
 		if wanted then
 			t.expected += 1
 		end
@@ -1605,11 +1610,13 @@ do
 			elseif #t.unswapped < 6 then
 				table.insert(t.unswapped, a:GetFullName() .. " (" .. name .. ")")
 			end
-		else
-			t.noModel += 1
-			if wanted and #t.missing < 6 then
+		elseif wanted then
+			t.missingCount += 1
+			if #t.missing < 6 then
 				table.insert(t.missing, name)
 			end
+		else
+			t.noId += 1 -- sem ID no Config.Models e sem modelo em Models3D: fica em blocos de propósito
 		end
 		if a:GetAttribute("Swapped") == true and HITBOX_FAMILIES[name] then
 			t.families += 1
@@ -1731,6 +1738,39 @@ def in_current_build(path, paths):
 
 
 HITBOX_FAMILY_COUNT = len(hitbox_families())  # 0 = o .rbxlx não foi lido: a linha das Hitbox falha em vez de passar vazia
+
+
+def swap_rows(sw, family_count, row, info):
+    """As linhas "trocas" (bloco 5z do script) a partir do out.swaps da sessão e do número de famílias que colidem lidas do
+    .rbxlx (HITBOX_FAMILY_COUNT); row(ok, texto) e info(texto) são os do check. Fora do check para o teste offline."""
+    if not isinstance(sw, dict) or "anchors" not in sw:
+        row(False, "trocas: a sessão não devolveu o resultado das trocas (o bloco 5z do script não rodou): nada conferido")
+        return
+    if not sw["anchors"]:
+        row(False, "trocas: nenhuma âncora (Model com o atributo Model3D) no Workspace do lugar publicado: nada conferido "
+                   "(só acontece com um lugar publicado anterior ao mapa em 3D)")
+        return
+    row(sw["missingCount"] == 0 and sw["expected"] > 0,
+        f"trocas: todo modelo com ID em Config.Models usado por uma âncora chegou em Models3D (Models.Init: "
+        f"{sw['expected'] - sw['missingCount']} de {sw['expected']} âncoras)"
+        + (f"; faltam: {sw['missing']}" if sw["missingCount"] else "")
+        + ("; nenhuma âncora com ID em Config.Models: nada conferido" if not sw["expected"] else ""))
+    row(sw["sent"] > 0 and sw["swapped"] == sw["sent"],
+        f"trocas: {sw['swapped']} de {sw['sent']} âncoras com modelo enviado trocadas (Swapped) depois do Models.Init e do "
+        f"Swaps.Init, {sw['models']} modelos diferentes" + (f"; sem troca: {sw['unswapped']}" if sw["unswapped"] else "")
+        + ("; nenhuma âncora com modelo enviado: nada conferido" if not sw["sent"] else ""))
+    row(not sw["badClone"] and not sw["badSolid"],
+        "trocas: dentro das âncoras trocadas só a Hitbox colide (os clones dos modelos sem colisão, consulta nem toque; "
+        f"{sw['hitboxes']} Hitbox)" + (f"; clone com colisão, consulta ou toque: {sw['badClone']}" if sw["badClone"] else "")
+        + (f"; peça em blocos colidindo fora da Hitbox: {sw['badSolid']}" if sw["badSolid"] else ""))
+    row(family_count > 0 and sw["families"] > 0 and not sw["noHitbox"],
+        f"trocas: {sw['families']} âncoras trocadas de famílias que colidem (todas as do nome têm Hitbox no .rbxlx gerado agora) "
+        "ainda têm a Hitbox" + (f"; sem Hitbox: {sw['noHitbox']}" if sw["noHitbox"] else "")
+        + ("; ZERO famílias que colidem lidas do .rbxlx (arquivo ausente ou sem âncoras): nada conferido"
+           if not family_count else "") + ("; nenhuma âncora trocada dessas famílias: nada conferido"
+                                           if family_count and not sw["families"] else ""))
+    if sw["noId"]:
+        info(f"trocas: {sw['noId']} âncoras com nome sem ID em Config.Models (nem modelo em Models3D) ficam em blocos, de propósito")
 
 
 def check(result):
@@ -2004,29 +2044,7 @@ def check(result):
             and z.get("knockDrop", 0) > 3,
             f"nocauteado no meio do caminho: a tirolesa solta e limpa, e o Combat desce {z.get('knockDrop', 0):.1f} studs até o chão "
             "embaixo do cabo e ancora")
-    sw = result.get("swaps") or {}
-    if not sw.get("anchors"):
-        row(False, "trocas: nenhuma âncora (Model com o atributo Model3D) no Workspace do lugar publicado: nada conferido "
-                   "(só acontece com um lugar publicado anterior ao mapa em 3D)")
-    else:
-        row(not sw["missing"] and sw["expected"] > 0,
-            f"trocas: todo modelo com ID em Config.Models usado por uma âncora chegou em Models3D (Models.Init: "
-            f"{sw['expected'] - len(sw['missing'])} de {sw['expected']} âncoras)"
-            + (f"; faltam: {sw['missing']}" if sw["missing"] else ""))
-        row(sw["sent"] > 0 and sw["swapped"] == sw["sent"],
-            f"trocas: {sw['swapped']} de {sw['sent']} âncoras com modelo enviado trocadas (Swapped) depois do Models.Init e do "
-            f"Swaps.Init, {sw['models']} modelos diferentes" + (f"; sem troca: {sw['unswapped']}" if sw["unswapped"] else ""))
-        row(not sw["badClone"] and not sw["badSolid"],
-            "trocas: dentro das âncoras trocadas só a Hitbox colide (os clones dos modelos sem colisão nem consulta; "
-            f"{sw['hitboxes']} Hitbox)" + (f"; clone com colisão: {sw['badClone']}" if sw["badClone"] else "")
-            + (f"; peça em blocos colidindo fora da Hitbox: {sw['badSolid']}" if sw["badSolid"] else ""))
-        row(HITBOX_FAMILY_COUNT > 0 and sw["families"] > 0 and not sw["noHitbox"],
-            f"trocas: {sw['families']} âncoras trocadas de famílias que colidem (todas as do nome têm Hitbox no .rbxlx gerado agora) "
-            "ainda têm a Hitbox" + (f"; sem Hitbox: {sw['noHitbox']}" if sw["noHitbox"] else "")
-            + ("; ZERO famílias que colidem lidas do .rbxlx (arquivo ausente ou sem âncoras): nada conferido"
-               if not HITBOX_FAMILY_COUNT else "") + ("; nenhuma âncora trocada dessas famílias" if HITBOX_FAMILY_COUNT and not sw["families"] else ""))
-        if sw.get("noModel"):
-            info(f"trocas: {sw['noModel']} âncoras sem modelo enviado (sem ID em Config.Models) ficam em blocos")
+    swap_rows(result.get("swaps"), HITBOX_FAMILY_COUNT, row, info)
     failed_specs = [s for s in result["specs"] if s["count"] > 0]
     for s in failed_specs:
         row(False, f"spec {s['name']} no Roblox: {s['count']} falhas {s['errors']}")

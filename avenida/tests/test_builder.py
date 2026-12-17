@@ -1103,6 +1103,52 @@ def test_game_check_hitbox_families_from_the_committed_place():
     assert game_check.HITBOX_FAMILY_COUNT == len(fam)
 
 
+def test_game_check_swap_rows_offline():
+    """As linhas "trocas" do game_check com resultados falsos da sessão (sem Open Cloud): resultado ausente e lugar sem âncoras
+    falham cada um com a sua mensagem; a linha info conta só as âncoras sem ID em Config.Models, não as que têm ID e não
+    chegaram (essas já falham na linha do Models.Init, com a contagem certa mesmo com mais de 6 faltando)."""
+    sys.path.insert(0, os.path.join(HERE, "..", "tools", "smoke"))
+    import game_check
+
+    def run(sw, families=68):
+        rows, infos = [], []
+        game_check.swap_rows(sw, families, lambda ok, text: rows.append((ok, text)), infos.append)
+        return rows, infos
+
+    def good(**over):
+        sw = {"anchors": 940, "expected": 938, "sent": 938, "swapped": 938, "unswapped": [], "missing": [], "missingCount": 0,
+              "noId": 2, "badClone": [], "badSolid": [], "hitboxes": 596, "models": 104, "noHitbox": [], "families": 278}
+        sw.update(over)
+        return sw
+
+    for missing in (None, {}, []):  # o bloco 5z não rodou (Luau devolve [] para tabela vazia)
+        rows, infos = run(missing)
+        assert len(rows) == 1 and not rows[0][0] and "não devolveu o resultado" in rows[0][1] and not infos
+    rows, infos = run(good(anchors=0, expected=0, sent=0, swapped=0, noId=0, families=0))
+    assert len(rows) == 1 and not rows[0][0] and "nenhuma âncora" in rows[0][1] and "não devolveu" not in rows[0][1]
+
+    rows, infos = run(good())
+    assert len(rows) == 4 and all(ok for ok, _ in rows), rows
+    assert infos == ["trocas: 2 âncoras com nome sem ID em Config.Models (nem modelo em Models3D) ficam em blocos, de propósito"]
+
+    # 8 âncoras com ID não chegaram (a lista para em 6): falha com 930 de 938, e a info não conta essas 8
+    rows, infos = run(good(sent=930, swapped=930, missing=["Banco"] * 6, missingCount=8))
+    assert not rows[0][0] and "930 de 938" in rows[0][1] and all(ok for ok, _ in rows[1:]), rows
+    assert infos and infos[0].startswith("trocas: 2 âncoras")
+    rows, infos = run(good(noId=0))
+    assert not infos
+
+    # conferências sem nada para olhar falham
+    assert not run(good(expected=0))[0][0][0]
+    assert not run(good(sent=0, swapped=0))[0][1][0]
+    assert not run(good(families=0))[0][3][0]
+    assert not run(good(), families=0)[0][3][0]
+    # cada falha de verdade
+    assert not run(good(swapped=937, unswapped=["Workspace.Map.Banco (Banco)"]))[0][1][0]
+    assert not run(good(badClone=["x"]))[0][2][0] and not run(good(badSolid=["y"]))[0][2][0]
+    assert not run(good(noHitbox=["z"]))[0][3][0]
+
+
 def test_game_engine_check_script_compiles(tmp_path):
     """O script do avenida/tools/smoke/game_check.py (todos os ModuleScripts de avenida/src + o que o Main faz ao
     ligar + specs puros, para rodar num servidor do Roblox) compila como Luau e liga os sistemas na ordem do Main.
