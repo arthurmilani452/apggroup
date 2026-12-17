@@ -6,6 +6,7 @@
 local Config = {}
 
 Config.GameName = "AVENIDA DO ASSALTO"
+Config.Feedback = { StoreName = "Feedback_v1", Interval = 600, MaxChars = 300 } -- botão de opinião (nunca mude o nome: tools/feedback/ler.py lê esse DataStore)
 Config.DataStoreName = "AvenidaDoAssalto_v1" -- nunca mude depois de lançar (apaga o progresso de todo mundo)
 
 ---------------------------------------------------------------------
@@ -630,6 +631,7 @@ Config.UI = {
 		StaminaH = 24,
 		BaseW = 130,
 		BaseH = 54,
+		FeedbackH = 40, -- botão Opinião, embaixo de Base e Ajustes
 		CounterW = 170,
 		CounterH = 44,
 		IconSize = 34,
@@ -655,6 +657,7 @@ Config.UI = {
 		TabTween = 0.25,
 	},
 	Settings = { W = 520, H = 240, RowH = 100, ButtonW = 150, ButtonH = 52 }, -- painel de Ajustes
+	Feedback = { W = 560, H = 440, StarSize = 64, StarGap = 10, BoxH = 150, ButtonH = 56 }, -- painel de Opinião (estrelas, texto, Enviar)
 	-- celular: todo botão (painéis, abas, X, Base, Ajustes) pega o toque numa área de pelo menos MinPx px na tela,
 	-- já com o UIScale (a área invisível cresce em volta do botão; o desenho não muda)
 	Touch = { MinPx = 44 },

@@ -21,6 +21,7 @@ Remotes.Event = make("RemoteEvent", "Event") -- servidor -> jogador: (kind, data
 Remotes.Notify = make("RemoteEvent", "Notify") -- servidor -> jogador(es): (chave do texto, args, "info"|"good"|"bad")
 Remotes.Alarm = make("RemoteEvent", "Alarm") -- servidor -> dono: (active, invaderName?, plotIndex?)
 Remotes.TitleDone = make("RemoteEvent", "TitleDone") -- jogador -> servidor: () saiu da tela de título
+Remotes.SendFeedback = make("RemoteFunction", "SendFeedback") -- jogador -> servidor: (stars, text) -> (ok, reasonKey?) botão de opinião
 
 folder.Parent = ReplicatedStorage
 

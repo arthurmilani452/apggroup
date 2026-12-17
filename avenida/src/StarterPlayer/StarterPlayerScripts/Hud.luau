@@ -6,6 +6,7 @@
 	  Hud.Update(snapshot)  - recebe o State do servidor
 	  Hud.OnBase            - função chamada ao tocar em Base (a Tarefa 14 liga o painel da base)
 	  Hud.OnSettings        - função chamada ao tocar em Ajustes (painel de gráficos baixos)
+	  Hud.OnFeedback        - função chamada ao tocar em Opinião (painel de estrelas e texto)
 	  Hud.BaseRect()        - posição e tamanho do botão Base na tela (a seta do tutorial aponta para ele)
 	O fôlego lê os atributos Stamina/MaxStamina do personagem ao vivo (não passa pelo State).
 	Textos pelo Locale; ícones por AssetIds[nome] (sem ID, mostra um rótulo curto de texto).
@@ -24,6 +25,7 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 local Hud = {}
 Hud.OnBase = nil :: (() -> ())?
 Hud.OnSettings = nil :: (() -> ())?
+Hud.OnFeedback = nil :: (() -> ())?
 
 local C = UI.Colors
 local L = Config.UI.Hud
@@ -95,7 +97,7 @@ local function buildLeft(root: Instance)
 		Name = "Left",
 		BackgroundTransparency = 1,
 		Position = UDim2.fromOffset(L.Margin, UI.TOP_INSET + L.Margin),
-		Size = UDim2.fromOffset(L.ChipW, L.WalletH + L.IncomeH + L.StaminaH + L.BaseH + L.Gap * 3),
+		Size = UDim2.fromOffset(L.ChipW, L.WalletH + L.IncomeH + L.StaminaH + L.BaseH + L.FeedbackH + L.Gap * 4),
 		Parent = root,
 	})
 	UI.autoScale(column)
@@ -187,6 +189,19 @@ local function buildLeft(root: Instance)
 	}, AssetIds.Settings, Locale.T("HUD_ICON_Settings"), Locale.T("HUD_SETTINGS"), function()
 		if Hud.OnSettings then
 			Hud.OnSettings()
+		end
+	end)
+
+	-- botão Opinião, uma faixa embaixo (estrelas e texto para o time)
+	UI.button({
+		Name = "Feedback",
+		Position = UDim2.fromOffset(0, L.WalletH + L.IncomeH + L.StaminaH + L.BaseH + L.Gap * 3),
+		Size = UDim2.fromOffset(L.ChipW, L.FeedbackH),
+		BackgroundColor3 = C.Purple,
+		Parent = column,
+	}, Locale.T("HUD_FEEDBACK"), function()
+		if Hud.OnFeedback then
+			Hud.OnFeedback()
 		end
 	end)
 end

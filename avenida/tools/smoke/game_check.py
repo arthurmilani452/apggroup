@@ -58,6 +58,7 @@ PLACE = os.path.join(AVENIDA, "place", "AvenidaDoAssalto.rbxlx")
 REMOTES = {
     "State": "RemoteEvent", "Buy": "RemoteFunction", "Attack": "RemoteEvent", "Effect": "UnreliableRemoteEvent",
     "Event": "RemoteEvent", "Notify": "RemoteEvent", "Alarm": "RemoteEvent", "TitleDone": "RemoteEvent",
+    "SendFeedback": "RemoteFunction",
 }
 # chaves do StateSnapshot (plano) que o Economy.Snapshot tem de mandar
 SNAPSHOT_KEYS = (
@@ -774,6 +775,22 @@ do
 	end
 end
 
+-- 5b) botão de opinião: o sistema ligou e recusa o que é inválido (antes de tocar no DataStore: nada é gravado)
+do
+	local fb = Registry.Feedback
+	local who = {{ UserId = -24242427, Name = "GameCheckFeedback" }}
+	local r = {{ exists = fb ~= nil and type(fb.Submit) == "function" }}
+	if r.exists then
+		local ok0, a0, why0 = pcall(fb.Submit, who, 0, "x")
+		local ok6, a6, why6 = pcall(fb.Submit, who, 6, "x")
+		local okT, aT, whyT = pcall(fb.Submit, who, 3, string.rep("a", 301))
+		r.stars0, r.why0 = ok0 and a0 == false, why0
+		r.stars6, r.why6 = ok6 and a6 == false, why6
+		r.text301, r.whyT = okT and aT == false, whyT
+	end
+	play.feedback = r
+end
+
 -- 6) os specs puros dentro do Roblox
 local function walk(path)
 	local node = game
@@ -884,7 +901,7 @@ def check(result):
     for r in result["inits"]:
         row(r["ok"], f"{r['name']}.Init em {r['ms']:.0f} ms" + (f": {r['err']}" if r["err"] else ""))
     rem = result["remotes"]
-    row(rem["folder"] and not rem["missing"], "ReplicatedStorage.Remotes com os 8 remotes do contrato e as classes certas"
+    row(rem["folder"] and not rem["missing"], "ReplicatedStorage.Remotes com os 9 remotes do contrato e as classes certas"
         + (f" (faltam: {rem['missing']})" if rem["missing"] else ""))
     g = result["guards"]
     row(g["folder"] and g["posts"] > 0 and g["spawned"] == g["posts"],
@@ -991,6 +1008,11 @@ def check(result):
         row(p.get("laserToggles") is True, "lasers da Joalheria ligam e desligam (atributo On)")
     else:
         info("o lugar publicado não tem Lasers na Joalheria: lasers não conferidos")
+    fb = p.get("feedback") or {}
+    row(fb.get("exists") is True and fb.get("stars0") and fb.get("why0") == "FEEDBACK_STARS" and fb.get("stars6")
+        and fb.get("why6") == "FEEDBACK_STARS" and fb.get("text301") and fb.get("whyT") == "FEEDBACK_TEXT",
+        f"Feedback: remoto SendFeedback existe e recusa 0 e 6 estrelas e texto de 301 letras "
+        f"(motivos {fb.get('why0')}, {fb.get('why6')}, {fb.get('whyT')})")
     failed_specs = [s for s in result["specs"] if s["count"] > 0]
     for s in failed_specs:
         row(False, f"spec {s['name']} no Roblox: {s['count']} falhas {s['errors']}")
