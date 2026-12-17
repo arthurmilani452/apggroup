@@ -239,31 +239,59 @@ function textMesh(t) {
 
 // ---------------------------------------------------------------- céu
 
+// O céu de desenho (Task 29): as 6 faces de art/ceu (as mesmas que vão para o Sky do jogo, servidas em /ceu/), em três horas (dia, tarde e
+// noite, pela hora como o DayCycle.SkyPhase). O mapeamento é o do art/ceu/make.py: ft olha -Z, bk +Z, rt +X, lf -X, up +Y, dn -Y. O sol
+// do Roblox continua (o brilho somado por cima); a imagem não tem sol.
+const SKY_FACES = ['ft', 'bk', 'lf', 'rt', 'up', 'dn'];
+const SKY_DUSK = 1; // Config.DayCycle.SkyDusk
+function skyPhase(clock) {
+	const near = (c) => clock >= c - SKY_DUSK && clock < c + SKY_DUSK;
+	if (near(SUNRISE) || near(SUNSET)) return 'tarde';
+	return clock >= SUNRISE && clock < SUNSET ? 'dia' : 'noite';
+}
+const skyTextures = {}; // fase -> { ft, bk, ... } (carregadas no load())
+async function loadSkyTextures() {
+	const loader = new THREE.TextureLoader();
+	for (const phase of ['dia', 'tarde', 'noite']) {
+		skyTextures[phase] = {};
+		for (const f of SKY_FACES) {
+			const t = await loader.loadAsync(`/ceu/${phase === 'dia' ? 'ceu' : 'ceu_' + phase}_${f}.png`);
+			t.colorSpace = THREE.SRGBColorSpace;
+			t.generateMipmaps = false;
+			t.minFilter = t.magFilter = THREE.LinearFilter;
+			t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+			skyTextures[phase][f] = t;
+		}
+	}
+}
 const skyUniforms = {
-	zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, below: { value: new THREE.Color() },
-	sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunColor: { value: new THREE.Color() }, cloud: { value: 0.5 },
+	sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunColor: { value: new THREE.Color() },
+	...Object.fromEntries(SKY_FACES.map((f) => [f, { value: null }])),
 };
 const skyMat = new THREE.ShaderMaterial({
 	uniforms: skyUniforms, side: THREE.BackSide, depthWrite: false, fog: false,
 	vertexShader: `varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
 	fragmentShader: `
-		uniform vec3 zenith; uniform vec3 horizon; uniform vec3 below; uniform vec3 sunDir; uniform vec3 sunColor; uniform float cloud;
+		uniform sampler2D ft; uniform sampler2D bk; uniform sampler2D lf; uniform sampler2D rt; uniform sampler2D up; uniform sampler2D dn;
+		uniform vec3 sunDir; uniform vec3 sunColor;
 		varying vec3 vDir;
-		float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-		float noise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
-			return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y); }
-		float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
 		void main() {
 			vec3 d = normalize(vDir);
-			float h = d.y;
-			vec3 col = h > 0.0 ? mix(horizon, zenith, pow(clamp(h, 0.0, 1.0), 0.55)) : mix(horizon, below, clamp(-h * 4.0, 0.0, 1.0));
+			vec3 a = abs(d);
+			vec3 col;
+			if (a.z >= a.x && a.z >= a.y) {
+				if (d.z < 0.0) col = texture2D(ft, vec2(d.x / -d.z, d.y / -d.z) * 0.5 + 0.5).rgb;
+				else col = texture2D(bk, vec2(-d.x / d.z, d.y / d.z) * 0.5 + 0.5).rgb;
+			} else if (a.x >= a.y) {
+				if (d.x > 0.0) col = texture2D(rt, vec2(d.z / d.x, d.y / d.x) * 0.5 + 0.5).rgb;
+				else col = texture2D(lf, vec2(d.z / d.x, d.y / -d.x) * 0.5 + 0.5).rgb;
+			} else if (d.y > 0.0) {
+				col = texture2D(up, vec2(-d.x / d.y, -d.z / d.y) * 0.5 + 0.5).rgb;
+			} else {
+				col = texture2D(dn, vec2(d.x / -d.y, -d.z / -d.y) * 0.5 + 0.5).rgb;
+			}
 			float s = max(dot(d, sunDir), 0.0);
 			col += sunColor * (pow(s, 900.0) * 6.0 + pow(s, 12.0) * 0.18);
-			if (h > 0.02) {
-				vec2 uv = d.xz / (h + 0.12) * 1.6;
-				float c = smoothstep(1.0 - cloud * 0.95, 1.0 - cloud * 0.45, fbm(uv));
-				col = mix(col, mix(vec3(1.0), horizon, 0.25) * (0.75 + 0.35 * max(sunDir.y, 0.15)), c * smoothstep(0.02, 0.15, h) * 0.9);
-			}
 			gl_FragColor = vec4(col, 1.0);
 			#include <tonemapping_fragment>
 			#include <colorspace_fragment>
@@ -735,10 +763,10 @@ async function lifeLeaps(life) {
 // jogador; aqui um marcador em cada ponto onde começa um pedestre de quem está na zona (o WalkPlan.Spawn do export.py): a
 // cápsula na cor da camisa, a faixa da calça embaixo e a cabeça na cor da pele com o cabelo, do tamanho do R15 (5,2 de altura),
 // virada para onde ele anda; e as pistas (as peças Lane) como uma faixa fina no chão
-function pedestrianLayer(ped, zone) {
+function pedestrianLayer(ped, zone, lanes = true) {
 	if (!ped || !ped.zones || !ped.zones[zone]) return;
 	const stripe = new THREE.MeshBasicMaterial({ color: 0xfff3a0, transparent: true, opacity: 0.55, depthWrite: false });
-	for (const [ax, ay, az, bx, by, bz] of ped.lanes) {
+	for (const [ax, ay, az, bx, by, bz] of lanes ? ped.lanes : []) {
 		const len = Math.hypot(bx - ax, bz - az);
 		const m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.04, 0.35), stripe);
 		m.position.set((ax + bx) / 2, Math.max(ay, by) + 0.03, (az + bz) / 2);
@@ -767,6 +795,106 @@ function pedestrianLayer(ped, zone) {
 		g.rotation.y = w.yaw; // CFrame.Angles(0, yaw, 0): a frente -Z olha para onde anda
 		scene.add(g);
 	}
+}
+
+// os bichinhos (Task 35, ?bichos=<zona> do render.mjs --bichos): no jogo, a tela de cada jogador (StarterPlayerScripts/Critters)
+// põe os modelos do Blender; aqui os mesmos FBX (Pombo, Caranguejo, Cachorro, Gato) onde o CritterRules do export.py diz, numa
+// foto parada: os pombos bicando (o corpo inclinado pelo pitch em volta do quadril) e o 1º bando subindo com as asas abertas (as
+// malhas AsaE_/AsaD_ giradas pelo wing em volta do Z da dobradiça), os caranguejos na areia, o jogador que espantou o bando (uma
+// cápsula azul) e o cachorro ou o gato de cada pedestre de quem está na zona, com os pedestres (sem a faixa das pistas, se o
+// --pedestres não foi pedido). Sem o FBX, o bicho não aparece.
+async function critterLayer(cr, ped, zone, withLanes) {
+	if (!cr) return;
+	const models = {};
+	for (const name of ['Pombo', 'Caranguejo', 'Cachorro', 'Gato']) {
+		try {
+			models[name] = await loadModel(name);
+		} catch (e) {
+			console.error(`modelo ${name}: ${e.message}`);
+		}
+	}
+	const hinge = cr.hinge || [0, 0, 0];
+	const put = (b) => {
+		const tpl = models[b.kind];
+		if (!tpl) return;
+		const inst = tpl.clone(true);
+		if (b.wing) {
+			// as asas: cada malha AsaD_/AsaE_ vai para um grupo na dobradiça (a da esquerda no espelho) e gira em volta do Z
+			const wings = [];
+			inst.traverse((o) => { if (o.isMesh && /^Asa[DE]_/.test(o.name)) wings.push(o); });
+			inst.updateMatrixWorld(true);
+			for (const o of wings) {
+				const side = o.name.startsWith('AsaD_') ? 1 : -1;
+				const pivot = new THREE.Group();
+				pivot.position.set(side * hinge[0], hinge[1], hinge[2]);
+				inst.add(pivot);
+				pivot.updateMatrixWorld(true);
+				pivot.attach(o);
+				pivot.rotation.z = side * b.wing;
+			}
+		}
+		// CFrame.new(x, y, z) * CFrame.Angles(0, yaw, 0) * quadril * CFrame.Angles(pitch, 0, 0) * quadril⁻¹ (o Critters)
+		const outer = new THREE.Group();
+		outer.position.set(b.x, b.y, b.z);
+		outer.rotation.y = b.yaw;
+		const hip = new THREE.Group();
+		hip.position.set(0, 0.3, 0);
+		hip.rotation.x = b.pitch || 0;
+		inst.position.set(0, -0.3, 0);
+		hip.add(inst);
+		outer.add(hip);
+		scene.add(outer);
+	};
+	for (const b of cr.bodies || []) put(b);
+	for (const p of cr.players || []) {
+		const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.9, 3.2, 6, 16), new THREE.MeshStandardMaterial({ color: 0x3c82ff, roughness: 0.5 }));
+		m.position.set(p.x, p.y + 2.5, p.z);
+		m.castShadow = true;
+		scene.add(m);
+	}
+	if (zone === null) return;
+	for (const b of (cr.pets || {})[zone] || []) put({ ...b, pitch: 0, wing: 0 });
+	pedestrianLayer(ped, zone, withLanes);
+}
+
+// o clima da zona da câmera (Task 30, ?clima=1 do render.mjs --clima): no jogo, partículas que seguem a câmera (StarterPlayerScripts/
+// Weather); aqui uma foto parada: pontos soltos na caixa em volta da câmera (DATA.weather.box, a mesma do Config.Weather), tantos
+// quanto o ParticleEmitter tem vivos (taxa x vida média), na cor e no tamanho do efeito. Zona sem clima (ou sem zona): nada.
+let weatherPoints = null;
+function weatherLayer(v) {
+	if (weatherPoints) {
+		scene.remove(weatherPoints);
+		weatherPoints.geometry.dispose();
+		weatherPoints = null;
+	}
+	const W = DATA.weather;
+	const fx = W && v.zone ? W.zones[String(v.zone)] : null;
+	if (!fx) return;
+	const count = Math.round(fx.rate * (fx.life[0] + fx.life[1]) / 2);
+	const pos = [];
+	let seed = 7;
+	const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+	const c = v.pos;
+	for (let k = 0; k < count; k++) {
+		pos.push(c.x + (rnd() - 0.5) * W.box[0], c.y + fx.drop + (rnd() - 0.5) * W.box[1], c.z + (rnd() - 0.5) * W.box[2]);
+	}
+	const geo = new THREE.BufferGeometry();
+	geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+	const cv = document.createElement('canvas');
+	cv.width = cv.height = 32;
+	const ctx = cv.getContext('2d');
+	const grad = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+	grad.addColorStop(0, 'rgba(255,255,255,1)');
+	grad.addColorStop(0.6, 'rgba(255,255,255,0.9)');
+	grad.addColorStop(1, 'rgba(255,255,255,0)');
+	ctx.fillStyle = grad;
+	ctx.fillRect(0, 0, 32, 32);
+	// o ponto é do tamanho médio da partícula (um pouco maior: um ponto de 0,3 stud some numa foto de 1280 px)
+	weatherPoints = new THREE.Points(geo, new THREE.PointsMaterial({ color: new THREE.Color().setHex(fx.color, THREE.SRGBColorSpace),
+		size: ((fx.size[0] + fx.size[1]) / 2) * 2.2, sizeAttenuation: true, map: new THREE.CanvasTexture(cv), transparent: true,
+		opacity: 0.95, depthWrite: false }));
+	weatherPoints.renderOrder = 4;
+	scene.add(weatherPoints);
 }
 
 async function load() {
@@ -810,6 +938,7 @@ async function load() {
 	}
 	for (const t of DATA.texts) if (t.text) scene.add(textMesh(t));
 	if (DATA.terrain) for (const mesh of terrainMeshes(DATA.terrain)) scene.add(mesh);
+	await loadSkyTextures();
 	await checkerLayer(DATA.checker || []);
 	await textureLayer(DATA.textures || []);
 	await pictureLayer(DATA.pictures || []);
@@ -818,7 +947,8 @@ async function load() {
 		lifeGulls(DATA.life);
 		await lifeLeaps(DATA.life);
 	}
-	if (params.has('pedestres')) pedestrianLayer(DATA.pedestrians, params.get('pedestres') || '1');
+	if (params.has('bichos')) await critterLayer(DATA.critters, DATA.pedestrians, params.get('bichos') || '1', params.has('pedestres'));
+	if (params.has('pedestres') && params.get('pedestres') !== params.get('bichos')) pedestrianLayer(DATA.pedestrians, params.get('pedestres') || '1');
 
 	// bloom seletivo: só o Neon brilha (no Roblox o Threshold 1,6 deixa de fora o plástico iluminado pelo sol)
 	const renderPass = new RenderPass(scene, camera);
@@ -940,12 +1070,9 @@ function setLighting(v) {
 
 	const atm = L.Atmosphere || {};
 	const haze = rgb(atm.Color ?? 0xd7deeb);
-	const zenith = rgb3([66, 135, 228]).lerp(rgb3([28, 30, 72]), 1 - day);
-	const horizon = haze.clone().lerp(rgb3([255, 170, 120]), low * 0.55).lerp(rgb3([120, 80, 130]), (1 - day) * 0.6);
-	skyUniforms.zenith.value.copy(zenith);
-	skyUniforms.horizon.value.copy(horizon);
-	skyUniforms.below.value.copy(horizon).multiplyScalar(0.8);
-	skyUniforms.cloud.value = 0.5;
+	const horizon = haze.clone().lerp(rgb3([255, 170, 120]), low * 0.55).lerp(rgb3([120, 80, 130]), (1 - day) * 0.6); // a névoa
+	const faces = skyTextures[skyPhase(clock)];
+	for (const f of SKY_FACES) skyUniforms[f].value = faces[f];
 	const sunCol = rgb3([255, 247, 232]).lerp(rgb3([255, 150, 80]), low);
 	skyUniforms.sunColor.value.copy(sunCol).multiplyScalar(day);
 	skyUniforms.sunDir.value.copy(dir);
@@ -1018,6 +1145,7 @@ window.view = (name) => {
 	camera.updateMatrixWorld();
 	sky.position.copy(camera.position);
 	setLighting(v);
+	if (new URLSearchParams(location.search).has('clima')) weatherLayer(v);
 	renderFrame();
 	renderer.getContext().finish();
 	document.getElementById('label').textContent = name;

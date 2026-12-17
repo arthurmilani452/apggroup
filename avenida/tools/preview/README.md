@@ -47,6 +47,12 @@ node avenida/tools/preview/render.mjs /tmp/m.json /tmp/dia --clock=14 zona1 nobr
 node avenida/tools/preview/render.mjs /tmp/m.json /tmp/noite --clock=23 zona1 nobre aereo
 ```
 
+### Céu de desenho (Task 29)
+
+O fundo da prévia é o céu de verdade do jogo: as 6 faces de `avenida/art/ceu` (`make.py`; o render serve a pasta em `/ceu/`), em três
+horas como o `DayCycle.SkyPhase` (dia, tarde de 17h30 às 19h30 e de 5h30 às 7h30, noite), por isso `--clock=22` dá o céu azul-marinho.
+O sol do Roblox continua (um brilho somado por cima; a imagem não tem sol).
+
 ### Vida no mapa (Task 24)
 
 No jogo, a tela de cada jogador (`StarterPlayerScripts/WorldLife`) cria os jatos do chafariz e as gaivotas. O `export.py` lê do
@@ -95,6 +101,35 @@ rua embaixo): cada `TextLabel` sai no pedaço da face que o `Position` e o `Size
 
 ```sh
 node avenida/tools/preview/render.mjs /tmp/m.json /tmp/rua --semaforo=8 "cam:196,6,-2:187.5,8.5,-10:1" "cam:52,7.6,16:59.5,7.8,23.45:1"
+```
+
+### Bichinhos (Task 35)
+
+No jogo, a tela de cada jogador (`StarterPlayerScripts/Critters`) põe os pombos nos bandos da praça, os caranguejos nos trechos de
+areia da Praia (as peças fantasmas `Pombos` e `Areia` da pasta `Map.Critters`) e um cachorro ou um gato com 1 em cada 4 pedestres.
+O `export.py` roda o `CritterRules`, o `WalkPlan` e o `Config` **embutidos no lugar** no Lune (`critters.luau`) e guarda em
+`critters` uma foto parada: os pombos bicando o chão (o 1º bando subindo, porque um jogador chegou perto dele), os caranguejos na
+areia e, para quem está em cada zona, o bicho de cada pedestre que tem um, ao lado dele (no lado da pista com mais espaço, o
+atributo `PetSide` da peça `Lane`; perto dos trechos de `PetBlocks` ele espera no lado ou vai atrás do dono). `render.mjs --bichos[=<zona>]` (1 sem número) põe os
+FBX do Blender (`Pombo`, `Caranguejo`, `Cachorro`, `Gato`) nesses lugares (as asas do pombo abertas pelo giro do voo, o corpo
+inclinado quando bica), o jogador que espantou o bando como uma cápsula azul e os marcadores dos pedestres da zona (as pistas só
+com `--pedestres`); sem a opção, nada muda. A folha da Task 35 (`avenida/art/fase3/28_bichinhos.jpg`) sai de câmeras `cam:` de
+perto e do `sheet.py --rotulos`.
+
+```sh
+node avenida/tools/preview/render.mjs /tmp/m.json /tmp/bichos --bichos=1 "cam:-4.5,2.6,-32:0.5,0.6,-38.5:0" "cam:276,2.6,-58:276.5,0.3,-66:2"
+```
+
+### Clima das zonas (Task 30)
+
+No jogo, a tela de cada jogador (`StarterPlayerScripts/Weather`) liga partículas que seguem a câmera conforme a zona: folhas (Bairro e
+Bairro Nobre), poeira (Deserto), neve (Montanha Nevada) e cinzas (Vulcão); Praia, Cidade Neon, Centro Financeiro e a praça ficam sem.
+O `export.py` roda o `Config` e o `WeatherRules` **embutidos no lugar** no Lune (`weather.luau`) e guarda em `weather` a caixa em
+volta da câmera e o efeito de cada zona. `render.mjs --clima` desenha, na zona de cada câmera, as partículas como pontos soltos na
+caixa (tantos quanto o emissor tem vivos); sem a opção, nada muda. A folha de contato leva os textos de `sheet.py ... --rotulos`.
+
+```sh
+node avenida/tools/preview/render.mjs /tmp/m.json /tmp/clima --clima zona1 praia deserto "cam:1290,6,-8:1380,14,8:7" "cam:1500,6,-8:1590,16,8:8"
 ```
 
 ### As bases (Task 22)
@@ -153,6 +188,11 @@ e sai com 1 se algum eixo (min, max ou tamanho) diferir mais de 5% do tamanho (m
 - `pedestrians.luau` (Lune): `lune run pedestrians.luau <lugar.rbxlx> <saída.json>` roda o `WalkPlan` e o `Config` embutidos
   no lugar nas peças `Lane` do `Map.Walkways` e escreve as pistas e onde começam os pedestres de quem está em cada zona (o
   `export.py` chama sozinho; lugar sem `WalkPlan`: sem pedestres).
+- `critters.luau` (Lune): `lune run critters.luau <lugar.rbxlx> <saída.json>` roda o `CritterRules`, o `WalkPlan` e o `Config`
+  embutidos no lugar nas peças de `Map.Critters` e nas pistas e escreve onde ficam os pombos, os caranguejos e os bichos dos pedestres
+  numa foto parada (o `export.py` chama sozinho; lugar sem `CritterRules`: sem bichinhos).
+- `weather.luau` (Lune): `lune run weather.luau <Config.luau> <WeatherRules.luau> <saída.json>` escreve a caixa e o efeito de cada zona com clima
+  (o `export.py` chama sozinho).
 - `terrain.luau` (Lune): `lune run terrain.luau <Config.luau> <TerrainPlan.luau> <saída.json>` escreve o terreno
   visto de cima (colunas de 4 studs: superfície do sólido, material, superfície da água) e as cores do
   `Config.Terrain`. As alturas já são as que aparecem no Roblox (o sólido sobe `SurfaceLift`, o cilindro arredonda

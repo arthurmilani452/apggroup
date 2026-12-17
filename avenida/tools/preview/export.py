@@ -51,11 +51,20 @@ O JSON tem:
            Task 32: traffic, os números do Config.WorldLife.Traffic embutido (Phase, Yellow, Dim); a troca do semáforo leva
            "traffic" (a fase da âncora, o atributo Traffic) e a prévia acende só a lâmpada da vez no instante da foto
            (render.mjs --semaforo=<s>; sem a opção, 0 s: a fase 0 no verde, a 1 no vermelho).
+  weather     o clima de cada zona (Task 30), que no jogo só a tela de cada jogador mostra (StarterPlayerScripts/Weather): o Config e o
+           WeatherRules EMBUTIDOS no lugar, rodados no Lune (weather.luau): a caixa em volta da câmera e, por zona, o efeito (tipo,
+           taxa, cor, tamanho, vida, velocidade, vento, altura). O render.mjs --clima desenha como pontos. Lugar sem WeatherRules: null.
   pedestrians os pedestres das calçadas (Task 34), que no jogo só a tela de cada jogador mostra (StarterPlayerScripts/
            Pedestrians): o WalkPlan e o Config EMBUTIDOS no lugar, rodados no Lune (pedestrians.luau) nas peças Lane do
            Map.Walkways: lanes ([ax, ay, az, bx, by, bz, zona]) e zones ({zona: [{x, y, z, yaw, outfit, shirt, pants, skin, hair}]},
            onde cada pedestre de quem está naquela zona começa e as cores da roupa). O render.mjs --pedestres=<zona> desenha.
            Lugar sem WalkPlan: sem pedestres.
+  critters os bichinhos (Task 35), que no jogo só a tela de cada jogador mostra (StarterPlayerScripts/Critters): o CritterRules, o
+           WalkPlan e o Config EMBUTIDOS no lugar, rodados no Lune (critters.luau) nas peças da pasta Map.Critters e nas pistas do
+           Map.Walkways, numa foto parada: hinge (a dobradiça da asa do pombo), bodies ([{kind, x, y, z, yaw, pitch, wing}]: os
+           pombos bicando, o 1º bando subindo porque um jogador chegou perto, e os caranguejos), players (onde está esse jogador) e
+           pets ({zona: [{kind, walker, x, y, z, yaw}]}: o cachorro ou o gato de cada pedestre que tem um, walker é o índice dele em
+           pedestrians.zones). O render.mjs --bichos=<zona> desenha. Lugar sem CritterRules: null.
 """
 import json
 import math
@@ -518,6 +527,35 @@ def pedestrians(place):
             return json.load(f)
 
 
+def critters(place):
+    """Roda o critters.luau no lugar: os pombos, os caranguejos e os bichos dos pedestres numa foto parada (Task 35)."""
+    root = ET.parse(place).getroot()
+    if not module_source(root, "CritterRules"):
+        return None
+    lune = shutil.which("lune") or os.path.expanduser("~/.local/bin/lune")
+    with tempfile.TemporaryDirectory() as tmp:
+        out = os.path.join(tmp, "critters.json")
+        subprocess.run([lune, "run", os.path.join(HERE, "critters.luau"), place, out], check=True)
+        with open(out, encoding="utf-8") as f:
+            return json.load(f)
+
+
+def weather(root):
+    """Roda o weather.luau com o Config e o WeatherRules embutidos no lugar: o clima de cada zona (Task 30)."""
+    rules, config = module_source(root, "WeatherRules"), module_source(root, "Config")
+    if not rules or not config:
+        return None
+    lune = shutil.which("lune") or os.path.expanduser("~/.local/bin/lune")
+    with tempfile.TemporaryDirectory() as tmp:
+        paths = [os.path.join(tmp, n) for n in ("Config.luau", "WeatherRules.luau", "weather.json")]
+        for path, text in zip(paths, (config, rules)):
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+        subprocess.run([lune, "run", os.path.join(HERE, "weather.luau"), *paths], check=True)
+        with open(paths[2], encoding="utf-8") as f:
+            return json.load(f)
+
+
 def lighting(root):
     lt = next(i for i in root.findall("Item") if i.get("class") == "Lighting")
     out = {}
@@ -557,7 +595,8 @@ def export(place, out_path, bases=True):
     ex.life["traffic"] = traffic_config(root)
     data = dict(parts=ex.parts, lights=ex.lights, texts=ex.texts, lighting=lighting(root), zones=zone_lights(root), marks=ex.marks,
                 terrain=ground, swaps=ex.swaps, glows=ex.glows, checker=ex.checker, textures=ex.textures, bases=built["plots"] if built else None,
-                pictures=ex.pictures, life=ex.life, pedestrians=pedestrians(place))
+                pictures=ex.pictures, life=ex.life, pedestrians=pedestrians(place), weather=weather(root),
+                critters=critters(place))
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(data, f, separators=(",", ":"))
     cols = len(ground["cells"]) if ground else 0

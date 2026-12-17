@@ -550,7 +550,9 @@ Config.Zones = {
 -- Dia e noite (Task 22, Shared/DayCycle): o ciclo roda no relógio do servidor. Length = o ciclo inteiro (s), Day = quanto dele é dia
 -- (do Sunrise ao Sunset, em horas do jogo; o resto é a noite). À noite (NightLights) acendem as luzes dos postes e as janelas.
 -- A zona com Light.FixedClock (a Cidade Neon) fica na ClockTime dela (fim de tarde) em vez de seguir o ciclo.
-Config.DayCycle = { Length = 720, Day = 480, Sunrise = 6.5, Sunset = 18.5, NightLights = true }
+-- SkyDusk (Task 29, o céu de desenho): a face de céu da "tarde" (quente, lilás) vale de SkyDusk h antes a SkyDusk h depois do nascer e
+-- do pôr do sol; entre as tardes do dia é o céu "dia" (azul) e fora delas o da "noite" (azul-marinho), pelo DayCycle.SkyPhase.
+Config.DayCycle = { Length = 720, Day = 480, Sunrise = 6.5, Sunset = 18.5, NightLights = true, SkyDusk = 1 }
 
 Config.Lighting = {
 	Technology = "Future",
@@ -895,6 +897,7 @@ Config.Models = {
 	BarcoPesca = 95426671586273,
 	BarracaLanche = 89294591631849,
 	BoiaPato = 117066891808581,
+	Cachorro = 100005246990168,
 	Cacto = 138211133684625,
 	CadeiraPraia = 95996382100190,
 	Caiaque = 81297232992584,
@@ -902,6 +905,7 @@ Config.Models = {
 	CaixaDagua = 122551255073772,
 	Canteiro = 72455317926832,
 	CanteiroPraca = 88928332047704,
+	Caranguejo = 108188531677871,
 	CarroHatch = 113927635450494,
 	CarroPicape = 125937435099647,
 	CarroSeda = 93297391459787,
@@ -945,6 +949,7 @@ Config.Models = {
 	FerroVelho = 134310921006361,
 	Flores = 103314003924812,
 	FonteNobre = 139456656734431,
+	Gato = 133641704114857,
 	Golfinho = 77034306272927,
 	GuardaSol = 122546593138175,
 	Hidrante = 121998121678853,
@@ -1025,6 +1030,7 @@ Config.Models = {
 	PlacaQuiosque = 84876104863628,
 	PlacaRua = 89770152939494,
 	PlantaPraia = 93831900787256,
+	Pombo = 130665807344654,
 	PontoOnibus = 122077278571383,
 	PortaLojaFolha = 99076207205089,
 	PortaoMansao = 91760554258666,
@@ -1166,6 +1172,24 @@ Config.WorldLife = {
 	Traffic = { Phase = 6, Yellow = 2, Dim = 0.25 },
 }
 
+-- Clima de cada zona (StarterPlayerScripts/Weather, Task 30): partículas que seguem a câmera, só na tela de cada jogador.
+-- Zones é pelo NOME da zona (Config.Zones[i].Name; sem entrada = sem clima: praça, Praia, Cidade Neon e Centro Financeiro).
+-- Cada efeito: Kind (o nome), Rate (partículas por segundo na caixa inteira), Color {r,g,b}, Size {de, até} (studs), Life {de, até}
+-- (s), Speed {de, até} (studs/s, para baixo; negativo sobe), Wind (studs/s², vento no X), Drop (a altura da caixa acima da câmera) e
+-- Spin (giro, graus/s). Box = a caixa de emissão {x, y, z} (studs) em volta da câmera. LowGfx = a parte da taxa com "gráficos baixos".
+local LEAVES = { Kind = "Folhas", Rate = 24, Color = { 214, 150, 40 }, Size = { 0.45, 0.8 }, Life = { 5, 8 }, Speed = { 2, 4 }, Wind = 1.2, Drop = 24, Spin = 120 }
+Config.Weather = {
+	Box = { 90, 40, 90 },
+	LowGfx = 0.5,
+	Zones = {
+		Bairro = LEAVES,
+		["Bairro Nobre"] = LEAVES,
+		Deserto = { Kind = "Poeira", Rate = 36, Color = { 232, 190, 130 }, Size = { 0.6, 1.4 }, Life = { 3, 5 }, Speed = { 0, 0.6 }, Wind = 9, Drop = 14, Spin = 0 },
+		["Montanha Nevada"] = { Kind = "Neve", Rate = 60, Color = { 245, 250, 255 }, Size = { 0.25, 0.5 }, Life = { 6, 9 }, Speed = { 3, 5 }, Wind = 0.8, Drop = 30, Spin = 40 },
+		Vulcao = { Kind = "Cinzas", Rate = 36, Color = { 110, 100, 100 }, Size = { 0.3, 0.7 }, Life = { 5, 8 }, Speed = { 1.5, 3 }, Wind = 1.5, Drop = 30, Spin = 60 },
+	},
+}
+
 -- Pedestres nas calçadas (Task 34, spec A.5): gente andando nas calçadas e na praça, só na tela de cada jogador
 -- (StarterPlayerScripts/Pedestrians; as contas no Shared/WalkPlan; as pistas são as peças Lane da pasta Map.Walkways). Puro
 -- enfeite: sem colisão, toque nem consulta; não mexem no jogo, nos seguranças nem na polícia. PerPlayer pedestres por jogador
@@ -1194,6 +1218,58 @@ Config.PedestrianLook = {
 		{ Shirt = { 220, 60, 60 }, Pants = { 40, 60, 110 }, Hair = { 24, 22, 24 }, Cap = { 40, 90, 200 }, Scale = { 1.05, 1.05, 1 } },
 		{ Shirt = { 245, 245, 240 }, Pants = { 40, 52, 92 }, Hair = { 205, 205, 205 } },
 	},
+}
+
+-- Bichinhos (Task 35, spec A.9 item 3): pombos na praça, caranguejos na areia da Praia e um cachorro ou um gato com 1 em cada 4
+-- pedestres, só na tela de cada jogador (StarterPlayerScripts/Critters; as contas no Shared/CritterRules; os lugares são as peças
+-- fantasmas da pasta Map.Critters, do gerador). Puro enfeite: sem colisão, toque nem consulta. Os modelos são o Pombo, o
+-- Caranguejo, o Cachorro e o Gato do Config.Models (sem eles, um bichinho de blocos, trocado pelo modelo quando ele chega: a tela
+-- procura de novo a cada Retry s). A mais de Range studs da câmera o bicho fica parado, sem conta nenhuma; com "gráficos baixos"
+-- (LowGfx) fica 1 em cada LowGfx pombos e caranguejos (os bichos dos pedestres caem pela metade junto com os pedestres).
+Config.Critters = {
+	Range = 200,
+	LowGfx = 2,
+	Retry = 1,
+	-- pombos (peças Pombos: o chão de um bando): PerFlock por bando, cada um andando numa volta de Wander studs (WanderSpeed rad/s)
+	-- em volta do lugar dele, com o corpo (Body) dentro do lugar, e bicando o chão (abaixa a cabeça Peck.Angle graus na parte
+	-- Share de cada Peck.Period s). Um jogador a até FleeRadius studs de um pombo (no chão, e até isso de altura): o bando voa
+	-- Distance studs para o outro lado e Height (±Lift) para cima em TakeOff s, espalhado Scatter vezes como no chão, e dá voltas
+	-- de raio Circle (CircleSpeed rad/s) lá longe; depois de ReturnAfter s, sem ninguém a até ReturnRadius do lugar, pousa em
+	-- Landing s. No voo as asas (AsaE e AsaD do modelo, em volta do eixo Z na dobradiça Hinge, a da direita; a da esquerda é o
+	-- espelho em X) batem Flap graus FlapRate vezes por segundo.
+	Pigeons = {
+		PerFlock = 6,
+		Body = 1,
+		Wander = 0.5,
+		WanderSpeed = { 0.35, 0.7 },
+		Peck = { Period = { 1.4, 2.6 }, Share = 0.3, Angle = 40 },
+		FleeRadius = 8,
+		ReturnRadius = 16,
+		ReturnAfter = 8,
+		TakeOff = 1.5,
+		Landing = 3,
+		Distance = 36,
+		Height = 22,
+		Lift = 2,
+		Scatter = 1.5,
+		Circle = 7,
+		CircleSpeed = 1.1,
+		Flap = 55,
+		FlapRate = 6,
+		Hinge = { 0.3, 0.86, 0.05 },
+	},
+	-- caranguejos (peças Areia: um trecho de areia da Praia): PerArea por trecho, andando de lado a Speed studs/s por Walk s,
+	-- parando Pause s e virando até Turn graus; o corpo (Radius: as patas e as garras) nunca sai do trecho
+	Crabs = { PerArea = 3, Radius = 1.2, Speed = { 1.5, 3 }, Walk = { 1, 3 }, Pause = { 0.5, 2.5 }, Turn = 70 },
+	-- cachorros e gatos: 1 em cada Every pedestres (os Kinds em roda, pelo número do pedestre) anda com um AO LADO dele, como na
+	-- guia: Side studs de lado da linha da pista (o corpo do dono, 1, a meia largura do cachorro, 0,59, e uma folga), no lado da
+	-- pista com mais espaço (o atributo PetSide da peça Lane, do gerador; o mesmo a pista inteira) e Ahead na frente. Onde ao
+	-- lado bateria em alguma coisa (PetBlocks): perto das pontas da pista espera no lado, na beira do trecho livre, e o dono passa;
+	-- no meio da pista para no lado, deixa o dono passar e entra atrás dele, na linha da pista, a Heel dele (e sai de novo para o
+	-- lado depois). O lugar muda aos poucos enquanto o dono anda (CritterRules.PetSpot) e nunca passa pelo corpo dele.
+	-- Corre atrás desse lugar a até Follow studs/s (a mais de Snap, pula para lá: o pedestre renasceu em outra pista) e, andando,
+	-- quica Hop studs StepRate vezes por segundo
+	Pets = { Every = 4, Kinds = { "Cachorro", "Gato" }, Side = 1.7, Ahead = 0.5, Heel = 2.6, Follow = 16, Snap = 12, Hop = 0.12, StepRate = 4 },
 }
 
 -- Eventos de analytics (GDD 14)

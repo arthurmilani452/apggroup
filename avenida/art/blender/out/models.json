@@ -17413,6 +17413,334 @@
   "script": "Bases.py"
  },
  {
+  "name": "Cachorro",
+  "triangles": 566,
+  "limit": 600,
+  "parts": [
+   "Coleira_E83240",
+   "Focinho_FCFAF4",
+   "Nariz_1C1C24",
+   "Orelha_845430",
+   "Pelo_D6924A",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Coleira_E83240": [
+    0.0,
+    1.2,
+    -0.45
+   ],
+   "Focinho_FCFAF4": [
+    0.0,
+    1.33,
+    -1.07
+   ],
+   "Nariz_1C1C24": [
+    0.0,
+    1.523,
+    -1.213
+   ],
+   "Orelha_845430": [
+    0.0,
+    1.5,
+    -0.6
+   ],
+   "Pelo_D6924A": [
+    0.0,
+    1.0,
+    -0.041
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.587,
+   -0.05,
+   -1.43
+  ],
+  "max": [
+   0.587,
+   2.0,
+   1.074
+  ],
+  "center": [
+   0.0,
+   0.975,
+   -0.178
+  ],
+  "size": [
+   1.173,
+   2.05,
+   2.504
+  ],
+  "longest": 2.504,
+  "pivot": true,
+  "script": "Bichinhos.py"
+ },
+ {
+  "name": "Caranguejo",
+  "triangles": 576,
+  "limit": 600,
+  "parts": [
+   "Casco_F05436",
+   "Garra_FF7048",
+   "Olho_1C1C24",
+   "Olho_FCFAF4",
+   "Pata_D6422C",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Casco_F05436": [
+    0.0,
+    0.501,
+    0.05
+   ],
+   "Garra_FF7048": [
+    -0.0,
+    0.471,
+    -0.706
+   ],
+   "Olho_1C1C24": [
+    0.0,
+    0.961,
+    -0.373
+   ],
+   "Olho_FCFAF4": [
+    -0.0,
+    0.95,
+    -0.31
+   ],
+   "Pata_D6422C": [
+    0.001,
+    0.247,
+    0.157
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.032,
+   -0.05,
+   -1.191
+  ],
+  "max": [
+   1.034,
+   1.06,
+   0.547
+  ],
+  "center": [
+   0.001,
+   0.505,
+   -0.322
+  ],
+  "size": [
+   2.066,
+   1.11,
+   1.738
+  ],
+  "longest": 2.066,
+  "pivot": true,
+  "script": "Bichinhos.py"
+ },
+ {
+  "name": "Gato",
+  "triangles": 582,
+  "limit": 600,
+  "parts": [
+   "Focinho_FCFAF4",
+   "Olho_1C1C24",
+   "Olho_78D654",
+   "Orelha_FF96AC",
+   "Pelo_F8963A",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Focinho_FCFAF4": [
+    0.0,
+    0.95,
+    -0.88
+   ],
+   "Olho_1C1C24": [
+    0.0,
+    1.17,
+    -0.947
+   ],
+   "Olho_78D654": [
+    -0.0,
+    1.16,
+    -0.88
+   ],
+   "Orelha_FF96AC": [
+    0.0,
+    1.272,
+    -0.764
+   ],
+   "Pelo_F8963A": [
+    -0.0,
+    0.836,
+    0.102
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.399,
+   -0.05,
+   -1.039
+  ],
+  "max": [
+   0.399,
+   1.671,
+   1.144
+  ],
+  "center": [
+   -0.0,
+   0.811,
+   0.053
+  ],
+  "size": [
+   0.799,
+   1.721,
+   2.183
+  ],
+  "longest": 2.183,
+  "pivot": true,
+  "script": "Bichinhos.py"
+ },
+ {
+  "name": "Pombo",
+  "triangles": 520,
+  "limit": 600,
+  "parts": [
+   "AsaD_BAC2E0",
+   "AsaE_BAC2E0",
+   "Bico_FFC83C",
+   "Cabeca_767EB0",
+   "Corpo_9EA6C8",
+   "Olho_1C1C24",
+   "Olho_FCFAF4",
+   "Pe_FF7C96",
+   "Pescoco_46C4AA",
+   "Pivot",
+   "Rabo_606896"
+  ],
+  "part_centers": {
+   "AsaD_BAC2E0": [
+    0.36,
+    0.67,
+    0.14
+   ],
+   "AsaE_BAC2E0": [
+    -0.36,
+    0.67,
+    0.14
+   ],
+   "Bico_FFC83C": [
+    0.0,
+    1.127,
+    -0.74
+   ],
+   "Cabeca_767EB0": [
+    0.0,
+    1.16,
+    -0.42
+   ],
+   "Corpo_9EA6C8": [
+    -0.0,
+    0.6,
+    0.08
+   ],
+   "Olho_1C1C24": [
+    0.0,
+    1.248,
+    -0.629
+   ],
+   "Olho_FCFAF4": [
+    -0.0,
+    1.24,
+    -0.58
+   ],
+   "Pe_FF7C96": [
+    0.0,
+    0.14,
+    0.055
+   ],
+   "Pescoco_46C4AA": [
+    0.0,
+    0.94,
+    -0.28
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rabo_606896": [
+    0.0,
+    0.711,
+    0.754
+   ]
+  },
+  "min": [
+   -0.441,
+   -0.05,
+   -0.86
+  ],
+  "max": [
+   0.441,
+   1.43,
+   0.966
+  ],
+  "center": [
+   0.0,
+   0.69,
+   0.053
+  ],
+  "size": [
+   0.882,
+   1.48,
+   1.826
+  ],
+  "longest": 1.826,
+  "pivot": true,
+  "spin_axes": {
+   "AsaD": {
+    "point": [
+     0.3,
+     0.86,
+     0.05
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "AsaE": {
+    "point": [
+     -0.3,
+     0.86,
+     0.05
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "script": "Bichinhos.py"
+ },
+ {
   "name": "Escada",
   "triangles": 352,
   "limit": 600,

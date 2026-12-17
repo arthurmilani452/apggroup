@@ -1,7 +1,7 @@
 // Tira os screenshots da prévia do mapa (1280 x 720), uma imagem por câmera.
 //
 //   node avenida/tools/preview/render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>]
-//        [--pedestres[=<zona>]] [--semaforo=<s>] [câmera ...]
+//        [--pedestres[=<zona>]] [--bichos[=<zona>]] [--clima] [--semaforo=<s>] [câmera ...]
 //
 // --clock=<hora>: a hora do dia (0 a 24, a do Lighting.ClockTime) de todas as fotos, como o ciclo de dia e noite do jogo
 // (Task 22): o sol, o céu e, entre 18,5 e 6,5, a noite (as luzes dos postes e as janelas acesas). A zona com FixedClock (a
@@ -15,6 +15,11 @@
 // da roupa) em cada ponto onde um pedestre começa (o WalkPlan.Spawn, pelo export.py) e as pistas como uma faixa no chão.
 // --semaforo=<s>: o instante (s) do ciclo dos semáforos das faixas (Task 32) na foto; sem a opção, 0 s (a fase 0 no verde,
 // aos 4 s no amarelo, aos 6 s no vermelho; a fase 1 meio ciclo depois).
+// --bichos[=<zona>]: os bichinhos (Task 35): os pombos dos bandos da praça (o 1º subindo, espantado por um jogador, a cápsula
+// azul), os caranguejos da areia da Praia e o cachorro ou o gato dos pedestres de quem está na zona (1 sem número), com os
+// pedestres (as pistas só com --pedestres): os FBX do Blender onde o CritterRules do export.py diz.
+// --clima: o clima da zona de cada câmera (Task 30): as partículas (folhas, poeira, neve, cinzas) como pontos em volta da câmera, com
+// os números do Config.Weather (pelo export.py); zona sem clima (Praia, praça...) fica como está. Sem a opção, nada muda.
 //
 // Sobe um servidor http local (o Chromium não carrega módulos ES de file://), abre a index.html
 // no Chromium do Playwright (WebGL por software, SwiftShader) e grava <pasta>/<câmera>.png.
@@ -35,6 +40,9 @@ const doors = doorsAt >= 0 ? args[doorsAt + 1] || '' : '';
 const skip = new Set(doorsAt >= 0 ? [doorsAt, doorsAt + 1] : []);
 const pedArg = args.find((a) => a === '--pedestres' || a.startsWith('--pedestres='));
 const pedZone = pedArg ? (pedArg.split('=')[1] || '1') : null;
+const weatherArg = args.includes('--clima');
+const critterArg = args.find((a) => a === '--bichos' || a.startsWith('--bichos='));
+const critterZone = critterArg ? (critterArg.split('=')[1] || '1') : null;
 const clockArg = args.find((a) => a.startsWith('--clock='));
 const clock = clockArg ? Number(clockArg.slice('--clock='.length)) : null;
 const trafficArg = args.find((a) => a.startsWith('--semaforo='));
@@ -48,10 +56,10 @@ if (clockArg && !(clock >= 0 && clock < 24)) {
 	process.exit(1);
 }
 const [sceneArg, outArg, ...only] = args.filter(
-	(a, i) => a !== '--check-models' && !skip.has(i) && !a.startsWith('--clock=') && a !== pedArg && a !== trafficArg,
+	(a, i) => a !== '--check-models' && !skip.has(i) && !a.startsWith('--clock=') && a !== pedArg && a !== critterArg && a !== '--clima' && a !== trafficArg,
 );
 if (!sceneArg || !outArg) {
-	console.error('uso: node render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>] [--pedestres[=<zona>]] [--semaforo=<s>] [câmera ...]');
+	console.error('uso: node render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>] [--pedestres[=<zona>]] [--bichos[=<zona>]] [--semaforo=<s>] [--clima] [câmera ...]');
 	process.exit(1);
 }
 const scenePath = path.resolve(sceneArg);
@@ -64,6 +72,7 @@ if (!fs.existsSync(THREE_DIR)) {
 	process.exit(1);
 }
 const CHECKER_DIR = path.join(HERE, '..', '..', 'art', 'checker');
+const CEU_DIR = path.join(HERE, '..', '..', 'art', 'ceu');
 const MODELS_DIR = path.join(HERE, '..', '..', 'art', 'blender', 'out');
 const TELAS_DIR = path.join(HERE, '..', '..', 'art', 'neon', 'telas');
 const TYPES = { '.png': 'image/png', '.fbx': 'application/octet-stream', '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
@@ -75,6 +84,7 @@ const server = http.createServer((req, res) => {
 	else if (url === '/main.js') file = path.join(HERE, 'main.js');
 	else if (url === '/scene.json') file = scenePath;
 	else if (url.startsWith('/checker/')) file = path.join(CHECKER_DIR, path.basename(url));
+	else if (url.startsWith('/ceu/')) file = path.join(CEU_DIR, path.basename(url));
 	else if (url.startsWith('/models/')) file = path.join(MODELS_DIR, path.basename(url));
 	else if (url.startsWith('/telas/')) file = path.join(TELAS_DIR, path.basename(url));
 	else if (url.startsWith('/three/')) file = path.join(THREE_DIR, path.normalize(url.slice('/three/'.length)));
@@ -98,8 +108,10 @@ try {
 	const query = [];
 	if (doors) query.push(`portas=${encodeURIComponent(doors)}`);
 	if (clock !== null) query.push(`clock=${clock}`);
+	if (weatherArg) query.push('clima=1');
 	if (pedZone !== null) query.push(`pedestres=${encodeURIComponent(pedZone)}`);
 	if (traffic !== null) query.push(`semaforo=${traffic}`);
+	if (critterZone !== null) query.push(`bichos=${encodeURIComponent(critterZone)}`);
 	await page.goto(`http://127.0.0.1:${port}/` + (query.length ? `?${query.join('&')}` : ''));
 	await page.waitForFunction(() => window.ready !== undefined, null, { timeout: 60000 });
 	await page.evaluate(() => window.ready);

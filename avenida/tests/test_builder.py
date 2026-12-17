@@ -1617,9 +1617,10 @@ def test_swap_triangle_budget(tmp_path):
     pesada e o pistão mais pesado em todas as vagas, no lugar de cada terreno; contam em (a), (b) e, as casas, em (c) (o
     cofre e os pistões já vinham antes). Task 27: também a cerca mais pesada (Cerca1 a 3), as 3 máquinas de dinheiro (Farm)
     da farm 10, a moldura da placa do dono (PlacaDono) e a esteira (Esteira), em (a), (b) e (c). A mensagem de erro mostra
-    os números de cada vista (já com as bases) e quanto as bases somam em cada uma ("bases por zona"). O Roblox ainda
-    simplifica de longe (RenderFidelity automática) e não desenha o que está fora da tela."""
-    _workspace(tmp_path)
+    os números de cada vista (já com as bases) e quanto as bases somam em cada uma ("bases por zona"). Task 35: os bichinhos
+    da tela (os bandos de pombos e os caranguejos de Map.Critters e os cachorros e gatos dos pedestres) também contam em (a),
+    (b) e (c). O Roblox ainda simplifica de longe (RenderFidelity automática) e não desenha o que está fora da tela."""
+    ws = _workspace(tmp_path)
     stats = _models_json()
     centres = _zone_centres()
     view = dict.fromkeys(centres, 0)
@@ -1656,7 +1657,29 @@ def test_swap_triangle_budget(tmp_path):
                 view[n] += per_plot
     unique = sum(stats[name]["triangles"] for name in used) + sum(stats[h]["triangles"] for h in houses) \
         + sum(stats[name]["triangles"] for name in runtime)
-    numbers = {"por zona": view, "bases por zona": bases, "dentro": inside, "horizonte": outside, "malha": unique}
+    # Task 35: os bichinhos que a tela de cada jogador põe (não são âncoras): os pombos de cada bando e os caranguejos de cada
+    # trecho de areia (Map.Critters) e os cachorros e gatos dos pedestres (o pior caso: todos do bicho mais pesado, com os
+    # pedestres na zona da vista, de 0 a 5); contam em (a), (b) e, os 4 modelos, em (c)
+    text = _config()
+    block = re.search(r"^Config\.Critters = \{(.*?)\n\}", text, re.S | re.M).group(1)
+    per_flock = int(re.search(r"\bPerFlock = (\d+)", block).group(1))
+    per_area = int(re.search(r"\bPerArea = (\d+)", block).group(1))
+    every = int(re.search(r"\bPets = \{ Every = (\d+)", block).group(1))
+    walkers = int(re.search(r"^Config\.Pedestrians = \{ PerPlayer = (\d+)", text, re.M).group(1))
+    critters = 0
+    for _, name, (x, _, z), _, _ in _critter_spots(ws):
+        tris = per_flock * stats["Pombo"]["triangles"] if name == "Pombos" else per_area * stats["Caranguejo"]["triangles"]
+        critters += tris
+        for n, (cx, cz) in centres.items():
+            if math.hypot(x - cx, z - cz) <= VIEW_RADIUS:
+                view[n] += tris
+    pets = walkers // every * max(stats["Cachorro"]["triangles"], stats["Gato"]["triangles"])
+    for n in range(0, 6):
+        view[n] += pets
+    inside += critters + pets
+    unique += sum(stats[name]["triangles"] for name in ("Pombo", "Caranguejo", "Cachorro", "Gato"))
+    numbers = {"por zona": view, "bases por zona": bases, "dentro": inside, "horizonte": outside, "malha": unique,
+               "bichinhos": critters + pets}
     assert all(v <= 600000 for v in view.values()), numbers  # R-A16d
     assert inside <= 1200000, numbers  # R-A16d
     assert unique <= 400000, (numbers, len(used))  # R-A16d
@@ -2765,6 +2788,112 @@ def test_pedestrians_engine_check_script_compiles(tmp_path):
     import pedestrians_check
     script = pedestrians_check.build_script()
     assert "_G.PedestriansTestPlayer" in script and "_G.PedestriansTestCamera" in script and "PedestrianBodies" in script
+    (tmp_path / "check.luau").write_text(script)
+    runner = tmp_path / "compile.luau"
+    runner.write_text('local fs = require("@lune/fs")\nlocal luau = require("@lune/luau")\n'
+                      'local process = require("@lune/process")\nluau.compile(fs.readFile(process.args[1]))\nprint("ok")\n')
+    out = subprocess.run([lune, "run", str(runner), str(tmp_path / "check.luau")], capture_output=True, text=True)
+    assert out.returncode == 0 and "ok" in out.stdout, out.stderr[-2000:]
+
+
+# ---------------------------------------------------------------- bichinhos (fase 3, Task 35)
+
+def _critter_spots(ws):
+    """Os lugares dos bichinhos (Map.Critters): [(peça, nome, centro, meio-tamanho, chão)]."""
+    out = []
+    for item in _kids(_kids(ws)["Map"])["Critters"].findall("Item"):
+        p, axes, half = _box(item)
+        out.append((item, _name(item), p, half, p[1] - half[1]))
+    return out
+
+
+def test_critter_spots(tmp_path):
+    """Task 35 (spec A.9 item 3): os lugares dos bichinhos são peças fantasmas na pasta Workspace.Map.Critters (sem colisão,
+    toque nem consulta, invisíveis, ancoradas, sem giro), com o fundo no chão: CRITTERS["flocks"] Pombos (o chão de um bando,
+    flock x flock) no piso da praça e CRITTERS["sands"] Areia (sand) de cada lado da avenida, na Praia, no topo da camada em
+    xadrez (a areia). Um lugar não encosta no outro. Que ficam livres, longe das pistas e em cima da areia de terreno de verdade é
+    o critters_spec (Lune) que confere, no lugar gerado."""
+    import world
+    W = world.CRITTERS
+    ws = _workspace(tmp_path)
+    assert _kids(_kids(ws)["Map"])["Critters"].get("class") == "Folder"
+    spots = _critter_spots(ws)
+    flocks = [s for s in spots if s[1] == "Pombos"]
+    sands = [s for s in spots if s[1] == "Areia"]
+    assert len(flocks) == W["flocks"] and len(sands) == 2 * W["sands"], [(s[1], s[2]) for s in spots]
+    assert len(spots) == len(flocks) + len(sands)
+    x0 = world.zone_x0(2)
+    for item, name, p, half, g in spots:
+        where = (name, [round(v, 1) for v in p])
+        assert item.get("class") == "Part" and _prop(item, "Transparency").text == "1" and not _flag(item, "CanCollide"), where
+        assert not _flag(item, "CanTouch") and not _flag(item, "CanQuery") and _flag(item, "Anchored", False), where
+        _, axes, _ = _box(item)
+        assert abs(axes[0][0] - 1) < 1e-9 and abs(axes[1][1] - 1) < 1e-9, where  # sem giro
+        if name == "Pombos":
+            assert half[0] == half[2] == W["flock"] / 2, where
+            assert math.hypot(p[0], p[2]) + math.hypot(half[0], half[2]) <= common.MAP["PlazaRadius"] - 1, where
+            assert 0.1 <= g <= 0.31, where  # o piso da praça (anéis de 0,15 a 0,30)
+        else:
+            assert (2 * half[0], 2 * half[2]) == W["sand"], where
+            assert x0 + W["sand_end"] <= p[0] - half[0] and p[0] + half[0] <= x0 + world.ZL - W["sand_end"], where
+            assert W["sand_z"][0] <= abs(p[2]) - half[2] and abs(p[2]) + half[2] <= W["sand_z"][1], where
+            assert abs(g - (common.TERRAIN["Top"] + 0.05)) < 1e-9, where  # o topo da camada em xadrez
+    assert {math.copysign(1, s[2][2]) for s in sands} == {-1, 1}  # dos dois lados da avenida
+    for i, a in enumerate(spots):
+        for b in spots[i + 1:]:
+            assert abs(a[2][0] - b[2][0]) >= a[3][0] + b[3][0] or abs(a[2][2] - b[2][2]) >= a[3][2] + b[3][2], (a[1], a[2], b[1], b[2])
+    assert W["sand_z"][1] < common.TERRAIN["Shore"] - world.ground.BEACH_DRY  # antes da rampa do mar
+    # os bichos dos pedestres: cada Lane com o lado (PetSide, +1 à direita de quem anda de A para B) e os trechos bloqueados
+    # (PetBlocks, "de:até;..." desde A); nas calçadas das zonas o lado é o de fora (longe da pista dos carros)
+    for lane, a, b, zone in _lanes(ws):
+        at = _attrs(lane)
+        assert at.get("PetSide") in (1, -1), at
+        length = math.hypot(b[0] - a[0], b[2] - a[2])
+        for item in filter(None, at.get("PetBlocks", "").split(";")):
+            lo, hi = (float(v) for v in item.split(":"))
+            assert -0.1 <= lo < hi <= length + 0.1, (item, length)
+        if zone != 0:
+            ux, uz = (b[0] - a[0]) / length, (b[2] - a[2]) / length
+            right_z = ux  # à direita de A para B: (-uz, ux)
+            assert math.copysign(1, at["PetSide"] * right_z) == math.copysign(1, a[2]), (zone, a, at["PetSide"])
+
+
+def test_critters_wired():
+    """Task 35: a tela liga o Critters (ClientMain, num pcall como os outros do mundo na tela) passando o Pedestrians, que mostra os
+    pedestres só para ler (Pedestrians.Each: a vaga, o walker, a pista e se está perto); o Critters usa o Shared/CritterRules e o
+    Config.Critters tem os números da tarefa (8 studs, 1 em cada 4 pedestres, cachorros e gatos)."""
+    src = os.path.join(HERE, "..", "src", "StarterPlayer", "StarterPlayerScripts")
+    client = open(os.path.join(src, "ClientMain.client.luau"), encoding="utf-8").read()
+    assert re.search(r'local crittersLoaded, Critters = pcall\(function\(\)\n\treturn require\(script\.Parent:WaitForChild\("Critters"\)\)', client)
+    assert re.search(r"\bCritters = \{ Start = function\(\) end \}", client)
+    assert re.search(r"\bCritters = function\(\)\n\t+Critters\.Start\(Pedestrians\)", client)
+    peds = open(os.path.join(src, "Pedestrians.luau"), encoding="utf-8").read()
+    assert re.search(r"function Pedestrians\.Each\(fn: \(number, WalkPlan\.Walker, WalkPlan\.Lane, boolean\) -> \(\)\)\n"
+                     r"\tfor k, ped in peds do\n\t\tfn\(k, ped\.walker, lanes\[ped\.walker\.Lane\], ped\.awake\)\n\tend\nend", peds)
+    # as pistas levam o lado do bicho e os trechos bloqueados (os atributos do gerador) até o CritterRules.PetSpot
+    assert 'PetSide = p:GetAttribute("PetSide"),' in peds and 'PetBlocks = p:GetAttribute("PetBlocks"),' in peds
+    critters = open(os.path.join(src, "Critters.luau"), encoding="utf-8").read()
+    assert 'require(Shared:WaitForChild("CritterRules"))' in critters and "pedestrians.Each(" in critters
+    assert 'GetAttributeChangedSignal("LowGfx")' in critters and ":BulkMoveTo(" in critters
+    text = _config()
+    block = re.search(r"^Config\.Critters = \{(.*?)\n\}", text, re.S | re.M).group(1)
+    assert re.search(r"\bFleeRadius = 8,", block)
+    assert re.search(r'\bPets = \{ Every = 4, Kinds = \{ "Cachorro", "Gato" \},', block)
+    for name in ("Pombo", "Caranguejo", "Cachorro", "Gato"):
+        assert re.search(rf"^\t{name} = \d+,$", text, re.M), f"{name} sem ID no Config.Models"
+
+
+def test_critters_engine_check_script_compiles(tmp_path):
+    """O script do avenida/tools/smoke/critters_check.py (o Critters.luau de verdade com o jogador, a câmera e a lista de jogadores
+    de mentira, os lugares e as pistas do gerador e os modelos do Config.Models, para rodar num servidor do Roblox) compila como
+    Luau. O check em si precisa da Open Cloud: rode à mão depois de mexer nos bichinhos."""
+    lune = _lune()
+    if not lune:
+        pytest.skip("lune não instalado")
+    sys.path.insert(0, os.path.join(HERE, "..", "tools", "smoke"))
+    import critters_check
+    script = critters_check.build_script()
+    assert "_G.CrittersTestPlayer" in script and "_G.CrittersTestCamera" in script and "_G.CrittersTestPlayers" in script
     (tmp_path / "check.luau").write_text(script)
     runner = tmp_path / "compile.luau"
     runner.write_text('local fs = require("@lune/fs")\nlocal luau = require("@lune/luau")\n'

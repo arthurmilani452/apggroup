@@ -5,6 +5,8 @@
 	  • Pedestrians.Start()      espera os corpos e liga o laço (o ClientMain chama, num pcall)
 	  • Pedestrians.Siren(at)    o alarme de uma loja (Remotes.Effect "Siren", `at` = a peça Alarm): quem está a até
 	                             Config.Pedestrians.FleeRadius da porta da frente dessa loja corre para longe
+	  • Pedestrians.Each(fn)     só para ler (Task 35, os cachorros e gatos do Critters): fn(id, walker, lane, awake) para cada
+	                             pedestre de agora
 	Como funciona:
 	  - os corpos são os R15 que o servidor monta (ServerScriptService/Game/PedestrianBodies) em ReplicatedStorage.PedestrianBodies;
 	    sem eles em Config.PedestrianLook.BodyWait s, nenhum pedestre, em silêncio;
@@ -103,6 +105,8 @@ local function readLanes(): { WalkPlan.Lane }
 				Size = { p.Size.X, p.Size.Y, p.Size.Z },
 				Yaw = math.atan2(-look.X, -look.Z),
 				Zone = z,
+				PetSide = p:GetAttribute("PetSide"), -- Task 35: para os bichos dos pedestres (o Critters lê pelo Each)
+				PetBlocks = p:GetAttribute("PetBlocks"),
 			})
 		end
 	end
@@ -340,6 +344,15 @@ function Pedestrians.Siren(at: any)
 		if (x - origin.X) ^ 2 + (z - origin.Z) ^ 2 <= r2 then
 			WalkPlan.Flee(ped.walker, lane, origin.X, origin.Z, P)
 		end
+	end
+end
+
+-- Task 35 (os bichos dos pedestres, StarterPlayerScripts/Critters): cada pedestre de agora, só para ler. id é a vaga dele (fixa
+-- enquanto ele existe; ao mudar de zona, quem renasce em outra pista fica na mesma vaga), walker e lane são os do WalkPlan (não
+-- mude) e awake diz se ele anda na tela (perto da câmera)
+function Pedestrians.Each(fn: (number, WalkPlan.Walker, WalkPlan.Lane, boolean) -> ())
+	for k, ped in peds do
+		fn(k, ped.walker, lanes[ped.walker.Lane], ped.awake)
 	end
 end
 

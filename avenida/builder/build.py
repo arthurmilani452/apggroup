@@ -16,7 +16,7 @@ import interiors  # noqa: E402
 import shops  # noqa: E402
 import world  # noqa: E402
 from common import ROOT  # noqa: E402
-from rbxlx import Color, Inst, Token, scripts_from_dir, write_place  # noqa: E402
+from rbxlx import Color, Content, Inst, Token, scripts_from_dir, write_place  # noqa: E402
 
 OUT = os.path.join(ROOT, "place", "AvenidaDoAssalto.rbxlx")
 ASSET_IDS = os.path.join(ROOT, "src", "ReplicatedStorage", "Shared", "AssetIds.luau")
@@ -28,6 +28,19 @@ def read_asset_ids(path=ASSET_IDS):
     """{nome: "rbxassetid://id"} do Shared/AssetIds.luau (as imagens enviadas ao Roblox)."""
     with open(path, encoding="utf-8") as f:
         return {k: f"rbxassetid://{v}" for k, v in re.findall(r'(\w+) = "rbxassetid://(\d+)"', f.read())}
+
+
+SKY_FACES = dict(ft="SkyboxFt", bk="SkyboxBk", lf="SkyboxLf", rt="SkyboxRt", up="SkyboxUp", dn="SkyboxDn")
+
+
+def sky_inst(ids):
+    """O céu de desenho (Task 29, art/ceu/make.py): o Sky do Lighting com as 6 imagens do dia (ceu_ft ... ceu_dn do AssetIds). A tarde
+    e a noite entram na tela do jogador (ZoneLight, pela hora do DayCycle), porque o Sky do Roblox não escurece sozinho. Sem as 6
+    IDs não há Sky: o céu padrão do Roblox fica. O sol e a lua do Roblox continuam (CelestialBodiesShown)."""
+    if not all(f"ceu_{f}" in ids for f in SKY_FACES):
+        return None
+    faces = {prop: Content(ids[f"ceu_{f}"]) for f, prop in SKY_FACES.items()}
+    return Inst("Sky", "Sky", CelestialBodiesShown=True, **faces)
 
 
 def build(out_path=None):
@@ -42,6 +55,7 @@ def build(out_path=None):
         path = os.path.join(src, *parts)
         return scripts_from_dir(path) if os.path.isdir(path) else []
 
+    sky = sky_inst(read_asset_ids())
     lighting = Inst(
         "Lighting", "Lighting",
         Technology=Token(4),  # Future
@@ -56,12 +70,15 @@ def build(out_path=None):
             Inst("ColorCorrectionEffect", "ColorCorrection", Contrast=0.2, Saturation=0.25, Brightness=0.02, TintColor=Color.rgb(248, 244, 255)),
             Inst("BloomEffect", "Bloom", Intensity=0.8, Size=40, Threshold=1.6),
             Inst("SunRaysEffect", "SunRays", Intensity=0.05, Spread=0.6),
+            *([sky] if sky else []),
         ],
     )
 
     # o chão de terreno é montado pelo servidor (TerrainBuilder, pelo Config.Terrain); aqui só as nuvens.
     # A grama animada fica desligada já no arquivo: o cliente usa o valor do arquivo, e ela furava o chão em xadrez.
-    terrain = Inst("Terrain", "Terrain", Decoration=False, children=[Inst("Clouds", "Clouds", Cover=0.5)])
+    # As nuvens de 3D ficam finas (Cover 0,15, Density 0,3): as nuvens fofas são as do céu de desenho (art/ceu), e as duas na mesma
+    # intensidade dobrariam a nuvem. Um fio de nuvem que anda e muda de lugar com a câmera só dá profundidade ao céu pintado.
+    terrain = Inst("Terrain", "Terrain", Decoration=False, children=[Inst("Clouds", "Clouds", Cover=0.15, Density=0.3)])
     workspace = Inst("Workspace", "Workspace", StreamingEnabled=False, children=[*world.build_world(read_asset_ids()), terrain])
 
     shared = Inst("Folder", "Shared", children=scripts("ReplicatedStorage", "Shared"))

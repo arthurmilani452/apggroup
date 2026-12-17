@@ -6,6 +6,8 @@
 	A ClockTime vem do ciclo de dia e noite (Shared/DayCycle, no relógio do servidor: todo jogador vê a mesma hora); a zona com
 	Light.FixedClock (a Cidade Neon) fica na ClockTime dela (fim de tarde): ao entrar a hora passa do ciclo para a da zona em
 	Config.Lighting.ZoneFade s, e ao sair volta.
+	O céu de desenho (Task 29, art/ceu): o Sky do Lighting troca as 6 imagens pela fase da hora (DayCycle.SkyPhase: dia, tarde ou noite;
+	as IDs são as ceu_<face>, ceu_tarde_<face> e ceu_noite_<face> do AssetIds), porque o Sky do Roblox não escurece sozinho à noite.
 	"Gráficos baixos": desliga o Bloom e o SunRays.
 	  • ZoneLight.Start()
 	  • ZoneLight.Current() -> número da zona onde o jogador está agora (0 = praça)
@@ -19,6 +21,7 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local DayCycle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DayCycle"))
+local AssetIds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AssetIds"))
 
 local ZoneLight = {}
 
@@ -30,6 +33,8 @@ local tweens: { Tween } = {}
 local fixedClock: number? = nil -- a hora da zona com FixedClock em que o jogador está (nil: segue o ciclo)
 local blend = 0 -- 0 = a hora do ciclo, 1 = a hora fixa da zona (anda em ZoneFade s)
 local fixedHold = L.ClockTime -- a última hora fixa (a volta da zona ainda mistura com ela)
+local SKY_FACES = { ft = "SkyboxFt", bk = "SkyboxBk", lf = "SkyboxLf", rt = "SkyboxRt", up = "SkyboxUp", dn = "SkyboxDn" }
+local skyPhase: string? = nil -- a fase do céu que está no Sky agora (nil: ainda a do arquivo do lugar, a do dia)
 
 -- a hora do ciclo agora (o relógio do servidor)
 function ZoneLight.CycleClock(): number
@@ -109,6 +114,31 @@ local function applyGfx()
 	end
 end
 
+-- as 6 imagens do céu da fase da hora (só troca quando a fase muda; sem as 6 IDs da fase, fica como está)
+local function applySky(clock: number)
+	local phase = DayCycle.SkyPhase(clock, Config.DayCycle)
+	if phase == skyPhase then
+		return
+	end
+	local sky = Lighting:FindFirstChildWhichIsA("Sky")
+	if not sky then
+		return
+	end
+	local prefix = if phase == "dia" then "ceu_" else "ceu_" .. phase .. "_"
+	local ids: { [string]: string } = {}
+	for face, prop in SKY_FACES do
+		local id = AssetIds[prefix .. face]
+		if not id then
+			return
+		end
+		ids[prop] = id
+	end
+	skyPhase = phase
+	for prop, id in ids do
+		(sky :: any)[prop] = id
+	end
+end
+
 -- a ClockTime a cada quadro: a hora do ciclo, misturada com a da zona fixa enquanto o jogador está nela (e na ida e na volta)
 local function stepClock(dt: number)
 	local goal = if fixedClock then 1 else 0
@@ -121,6 +151,7 @@ local function stepClock(dt: number)
 	end
 	local cycle = ZoneLight.CycleClock()
 	Lighting.ClockTime = if blend > 0 then DayCycle.Mix(cycle, fixedHold, blend) else cycle
+	applySky(Lighting.ClockTime)
 end
 
 function ZoneLight.Current(): number
@@ -129,6 +160,7 @@ end
 
 function ZoneLight.Start()
 	Lighting.ClockTime = ZoneLight.CycleClock()
+	applySky(Lighting.ClockTime)
 	RunService.Heartbeat:Connect(stepClock)
 	task.spawn(function()
 		while true do
