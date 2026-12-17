@@ -219,7 +219,7 @@ def test_avenue_and_zones(tmp_path):
         z = zones[f"Zone{n}"]
         x, _, zz = _pos(z)
         sx, sy, sz = _size(z)
-        assert (sx, sy, sz) == (200, 60, 240)
+        assert (sx, sy, sz) == (200, 60, 2 * EDGE_WALLS["Side"])  # Task 32: de muro a muro em Z (Config.Terrain.Edge.Side)
         assert x - sx / 2 == 45 + 200 * (n - 1) and x + sx / 2 == 45 + 200 * n
         assert _attrs(z)["Zone"] == n
         assert _prop(z, "Transparency").text == "1"
@@ -1722,7 +1722,7 @@ def test_shop_signs_clear_of_neighbours_and_arches(tmp_path):
     signs = []
     for m in _anchored(ws):
         name = _attrs(m)["Model3D"]
-        if name.startswith("Placa") or name.startswith("ArcoZona"):
+        if name[5:] in common.SHOPS and name.startswith("Placa") or name.startswith("ArcoZona"):  # (a PlacaRua é da calçada)
             ghost = next(p for p in _parts(m) if _name(p) == "Anchor")
             x, _, z = _pos(ghost)
             k = _attrs(m).get("Model3DScale", 1)  # a placa da loja entra S2 vezes maior (Task 16c)

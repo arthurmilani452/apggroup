@@ -19025,5 +19025,185 @@
   "longest": 26.6,
   "pivot": true,
   "script": "Obras.py"
+ },
+ {
+  "name": "Semaforo",
+  "triangles": 1046,
+  "limit": 1500,
+  "parts": [
+   "Amarelo_FFBA24_Neon",
+   "Caixa_22242C",
+   "Faixa_FFC428",
+   "Ferro_343A4A",
+   "Fundo_141418",
+   "Pivot",
+   "Verde_28E878_Neon",
+   "Vermelho_FF3830_Neon"
+  ],
+  "part_centers": {
+   "Amarelo_FFBA24_Neon": [
+    11.2,
+    8.9,
+    -0.775
+   ],
+   "Caixa_22242C": [
+    11.2,
+    8.9,
+    -0.15
+   ],
+   "Faixa_FFC428": [
+    6.002,
+    5.99,
+    0.254
+   ],
+   "Ferro_343A4A": [
+    5.6,
+    5.675,
+    0.0
+   ],
+   "Fundo_141418": [
+    11.2,
+    8.9,
+    0.73
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Verde_28E878_Neon": [
+    11.2,
+    7.8,
+    -0.775
+   ],
+   "Vermelho_FF3830_Neon": [
+    11.2,
+    10.0,
+    -0.775
+   ]
+  },
+  "min": [
+   -0.6,
+   -0.05,
+   -1.0
+  ],
+  "max": [
+   12.27,
+   11.35,
+   0.787
+  ],
+  "center": [
+   5.835,
+   5.65,
+   -0.106
+  ],
+  "size": [
+   12.87,
+   11.4,
+   1.787
+  ],
+  "longest": 12.87,
+  "pivot": true,
+  "spin_axes": {
+   "Amarelo": {
+    "point": [
+     11.2,
+     8.9,
+     -0.825
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ]
+   },
+   "Verde": {
+    "point": [
+     11.2,
+     7.8,
+     -0.825
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ]
+   },
+   "Vermelho": {
+    "point": [
+     11.2,
+     10.0,
+     -0.825
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     -1.0
+    ]
+   }
+  },
+  "script": "Sinalizacao.py"
+ },
+ {
+  "name": "PlacaRua",
+  "triangles": 310,
+  "limit": 1500,
+  "parts": [
+   "Ferro_343A4A",
+   "Moldura_FAFAFA",
+   "Pivot",
+   "Placa_143476",
+   "Placa_1E50A0"
+  ],
+  "part_centers": {
+   "Ferro_343A4A": [
+    0.0,
+    3.46,
+    0.0
+   ],
+   "Moldura_FAFAFA": [
+    0.0,
+    7.7,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Placa_143476": [
+    0.0,
+    8.312,
+    0.0
+   ],
+   "Placa_1E50A0": [
+    0.0,
+    7.412,
+    0.0
+   ]
+  },
+  "min": [
+   -2.72,
+   -0.05,
+   -0.285
+  ],
+  "max": [
+   2.72,
+   8.82,
+   0.285
+  ],
+  "center": [
+   0.0,
+   4.385,
+   0.0
+  ],
+  "size": [
+   5.44,
+   8.87,
+   0.571
+  ],
+  "longest": 8.87,
+  "pivot": true,
+  "script": "Sinalizacao.py"
  }
 ]

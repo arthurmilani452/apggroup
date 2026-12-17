@@ -90,6 +90,19 @@ anda) e as pistas como uma faixa amarela fina no chão; sem a opção, nada muda
 node avenida/tools/preview/render.mjs /tmp/m.json /tmp/pedestres --pedestres=1 calcada zona1 praca
 ```
 
+### Rua com mais detalhe (Task 32)
+
+Os semáforos das faixas (âncoras `Semaforo` com o atributo `Traffic`, a fase) saem do `export.py` com `traffic` na troca e os
+números do `Config.WorldLife.Traffic` embutido em `life.traffic`; o `main.js` acende só a lâmpada da vez (as mesmas contas do
+`WorldLifeRules.TrafficLamp`) e deixa as outras de plástico escuro da cor delas, como a tela do jogo. `render.mjs
+--semaforo=<s>` escolhe o instante do ciclo (sem a opção, 0 s: os dois de cada faixa, na mesma fase, no verde; aos 4 s no
+amarelo, aos 6 s no vermelho). As placas de rua (`PlacaRua`) têm duas linhas de texto na mesma face (o nome do jogo em cima, o da
+rua embaixo): cada `TextLabel` sai no pedaço da face que o `Position` e o `Size` dele pegam.
+
+```sh
+node avenida/tools/preview/render.mjs /tmp/m.json /tmp/rua --semaforo=8 "cam:196,6,-2:187.5,8.5,-10:1" "cam:52,7.6,16:59.5,7.8,23.45:1"
+```
+
 ### Bichinhos (Task 35)
 
 No jogo, a tela de cada jogador (`StarterPlayerScripts/Critters`) põe os pombos nos bandos da praça, os caranguejos nos trechos de

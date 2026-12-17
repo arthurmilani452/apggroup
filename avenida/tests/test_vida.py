@@ -191,7 +191,7 @@ def test_shop_signs_blink(mapa):
     no modelo."""
     mp, _ = mapa
     stats = rows()
-    signs = _anchors(mp, lambda m: m.attributes["Model3D"].startswith("Placa"))
+    signs = _anchors(mp, lambda m: m.attributes["Model3D"].startswith("Placa") and m.attributes["Model3D"] != "PlacaRua")
     assert {m.attributes["Model3D"] for m in signs} == {f"Placa{s}" for s in shops.SIGN_BLINK}
     for m in signs:
         shop = m.attributes["Model3D"][5:]

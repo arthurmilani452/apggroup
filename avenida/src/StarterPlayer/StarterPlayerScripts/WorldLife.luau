@@ -44,6 +44,11 @@
 	  • Dolphin  (igual, longe da areia): o golfinho (o clone do Golfinho) salta a cada 30 a 60 s.
 	  Os clones são feitos uma vez (no máximo School peixes ou um golfinho por peça fantasma) e reaproveitados em todo salto;
 	  sem o modelo no Models3D, ninguém salta (tenta de novo a cada Retry s).
+	Task 32 (rua com mais detalhe) põe:
+	  • Traffic  (a âncora do Semaforo, a fase: 0 ou 1): das lâmpadas Vermelho, Amarelo e Verde (os Models que o Swaps junta no
+	             clone; sem o modelo, as peças em blocos com esses nomes) só fica acesa a da vez (WorldLifeRules.TrafficLamp no
+	             relógio do servidor: todo mundo vê a mesma cor; troca a cada 6 s, com 2 s de amarelo); apagada, a lâmpada vira
+	             plástico escuro da cor dela. Só escreve quando a cor troca, então continua com "gráficos baixos" (como o relógio).
 	  • WorldLife.Start()
 	Como fica leve:
 	  - um laço só (RunService.Heartbeat) para tudo;
@@ -57,7 +62,7 @@
 	    ainda não chegou é procurado de novo a cada Config.WorldLife.Retry s; o neon só é escrito quando acende ou apaga;
 	  - "gráficos baixos" (atributo LowGfx do jogador): sem vapor, metade dos feixes e dos carros voadores e (LowGfx.Every) metade
 	    das gaivotas, dos jatos, dos balanços, dos barcos, dos letreiros piscando e das máquinas de dinheiro; e (Task 31) a
-	    espuma parada e metade dos pontos de salto dos peixes e do golfinho.
+	    espuma parada e metade dos pontos de salto dos peixes e do golfinho. Os semáforos (Task 32) continuam trocando.
 	Para pôr um efeito novo: uma entrada em HANDLERS com o nome do atributo e as funções add (monta a entrada; devolve nil se
 	não der), step (cada quadro, perto da câmera) e, se precisar, sleep (quando se afasta) e drop (quando sai do mapa: apaga o
 	que a tela criou). Cada uma roda num pcall: uma entrada com erro sai da lista e o resto continua. As contas puras ficam no
@@ -653,6 +658,51 @@ local function restFoam(e: Entry)
 	end
 end
 
+-- Task 32 ----------------------------------------------------------
+
+local TRAFFIC_LAMPS = { "Vermelho", "Amarelo", "Verde" }
+
+-- as lâmpadas do semáforo (rótulo -> luzes): as peças do Model <rótulo> que o Swaps juntou no clone ou, sem o modelo, as peças
+-- em blocos com o nome do rótulo
+local function trafficLamps(inst: Instance, clone: Instance?): { [string]: { Light } }
+	local out = {}
+	local dim = W.Traffic.Dim
+	for _, label in TRAFFIC_LAMPS do
+		local parts: { BasePart } = {}
+		local group = clone and clone:FindFirstChild(label)
+		if group then
+			for _, d in group:GetDescendants() do
+				if d:IsA("BasePart") then
+					table.insert(parts, d)
+				end
+			end
+		elseif not clone then
+			for _, d in inst:GetChildren() do
+				if d.Name == label and d:IsA("BasePart") then
+					table.insert(parts, d)
+				end
+			end
+		end
+		local lights = {}
+		for _, p in parts do
+			local c = p.Color
+			table.insert(lights, { part = p, material = p.Material, color = c, dark = Color3.new(c.R * dim, c.G * dim, c.B * dim), lit = true })
+		end
+		out[label] = lights
+	end
+	return out
+end
+
+-- acende de volta as três (como o gerador e o modelo puseram)
+local function trafficReset(e: Entry)
+	for _, lights in e.lamps or {} do
+		for _, l in lights do
+			setLight(l, true)
+		end
+	end
+	e.lit = nil
+end
+
 ---------------------------------------------------------------------
 -- Os efeitos, por atributo
 ---------------------------------------------------------------------
@@ -1171,6 +1221,36 @@ local HANDLERS: { [string]: any } = {
 	},
 	Fish = leaper("Peixe", W.Fish),
 	Dolphin = leaper("Golfinho", W.Dolphin),
+	Traffic = {
+		add = function(inst: Instance)
+			local phase = inst:GetAttribute("Traffic")
+			local pos = placeOf(inst)
+			if type(phase) ~= "number" or not pos then
+				return nil
+			end
+			return { pos = pos, phase = phase }
+		end,
+		step = function(e: Entry)
+			local clone = e.inst:FindFirstChild("Model3D")
+			if not e.lamps or clone ~= e.model then
+				-- o modelo chegou (ou trocou): acende as de antes e pega as lâmpadas novas, uma vez
+				trafficReset(e)
+				e.model = clone
+				e.lamps = trafficLamps(e.inst, clone)
+			end
+			-- o relógio do servidor (todo mundo vê a mesma cor); só escreve quando a cor troca
+			local lit = R.TrafficLamp(Workspace:GetServerTimeNow(), e.phase, W.Traffic)
+			if lit ~= e.lit then
+				e.lit = lit
+				for label, lights in e.lamps do
+					for _, l in lights do
+						setLight(l, label == lit)
+					end
+				end
+			end
+		end,
+		drop = trafficReset,
+	},
 }
 
 -- as rotas do céu (a pasta SkyRoutes, não um atributo): um carro voador por rota

@@ -38,6 +38,9 @@ MODELS = {
     "TorreHorizonte": dict(body=(24.0, 72.0, 24.0), solids=[]),
 }
 HOUSES = ("CasinhaBairro1", "CasinhaBairro2", "CasinhaBairro3")
+# Task 32: a porta das casinhas no modelo (art/blender/Casas.py), escala 1: (x do meio da porta, z do meio do degrau, fundo do
+# degrau). A ruazinha do Bairro (street.PATH) vai da calçada até esse degrau; a CasinhaBairro3 tem a porta de lado
+DOOR_STEP = {"CasinhaBairro1": (0.0, -7.02, 1.5), "CasinhaBairro2": (0.0, -10.75, 1.0), "CasinhaBairro3": (3.7, -6.72, 1.5)}
 TOWERS = {"neon": ("PredioNeon1", "PredioNeon2"), "glass": ("PredioFinanceiro1", "PredioFinanceiro2"), "far": ("TorreHorizonte",)}
 
 # Hitboxes do modelo Mesa na escala 1 (frame da âncora), (cx, cy, cz, sx, sy, sz, redondo)

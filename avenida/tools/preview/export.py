@@ -12,7 +12,8 @@ O JSON tem:
            noturno
   glows    os índices em parts das peças com NightGlow (as janelas em blocos que acendem à noite, Task 22); nas trocas,
            "glow" é o rótulo das peças do modelo que acendem (NightGlow da âncora, "Janela")
-  texts    SurfaceGui + TextLabel: centro, eixos e tamanho da face, texto e cor
+  texts    SurfaceGui + TextLabel: centro, eixos e tamanho do pedaço da face que o TextLabel pega (o Position e o Size
+           dele: a placa de rua da Task 32 tem o nome do jogo em cima e o da rua embaixo; sem eles, a face inteira), texto e cor
   pictures SurfaceGui + ImageLabel (os telões da Cidade Neon, Task 21; as artes dos tapumes das obras, Task 33): centro, eixos e
            tamanho da face e a imagem (o nome dela no Shared/AssetIds embutido no lugar; a prévia usa avenida/art/neon/telas/<image>.png
            ou avenida/art/obras/<image>.png). Sem nome: fica de fora.
@@ -48,6 +49,9 @@ O JSON tem:
            Task 31: leaps, as peças dos saltos do mar ({model: Peixe ou Golfinho, pos, spots: os Attachments Salto no mundo})
            e sea, os números do Config.WorldLife.Fish e .Dolphin embutido (Length, Height, Depth, Time, School, Spread,
            Stagger, Splash, Colors). A prévia põe um cardume e um golfinho parados no meio do salto (posados para a foto).
+           Task 32: traffic, os números do Config.WorldLife.Traffic embutido (Phase, Yellow, Dim); a troca do semáforo leva
+           "traffic" (a fase da âncora, o atributo Traffic) e a prévia acende só a lâmpada da vez no instante da foto
+           (render.mjs --semaforo=<s>; sem a opção, 0 s: a fase 0 no verde, a 1 no vermelho).
   weather     o clima de cada zona (Task 30), que no jogo só a tela de cada jogador mostra (StarterPlayerScripts/Weather): o Config e o
            WeatherRules EMBUTIDOS no lugar, rodados no Lune (weather.luau): a caixa em volta da câmera e, por zona, o efeito (tipo,
            taxa, cor, tamanho, vida, velocidade, vento, altura). O render.mjs --clima desenha como pontos. Lugar sem WeatherRules: null.
@@ -237,8 +241,15 @@ class Exporter:
                 continue
             lp = props_of(lab)
             text = lp["Text"].text if "Text" in lp and lp["Text"].text else ""
-            self.texts.append(dict(c=[round(x, 3) for x in center], u=[round(x, 5) for x in rot(r, u)], v=[round(x, 5) for x in rot(r, v)],
-                                   w=round(w, 3), h=round(h, 3), text=text, color=color3(lp.get("TextColor3")),
+            # o pedaço da face do TextLabel (Position e Size: a escala da face mais os pixels, PixelsPerStud por stud), com o
+            # v de cima para baixo como na tela
+            pps = num(props.get("PixelsPerStud"), 50.0)
+            (px, py), (sx, sy) = udim2(lp.get("Position"), (0, 0, 0, 0), w, h, pps), udim2(lp.get("Size"), (1, 0, 1, 0), w, h, pps)
+            du, dv = px + sx / 2 - w / 2, h / 2 - (py + sy / 2)
+            ru, rv = rot(r, u), rot(r, v)
+            c = [center[i] + du * ru[i] + dv * rv[i] for i in range(3)]
+            self.texts.append(dict(c=[round(x, 3) for x in c], u=[round(x, 5) for x in ru], v=[round(x, 5) for x in rv],
+                                   w=round(sx, 3), h=round(sy, 3), text=text, color=color3(lp.get("TextColor3")),
                                    key=attributes(lp).get("TextKey")))
 
     def swap_model(self, item, here):
@@ -257,6 +268,8 @@ class Exporter:
                 self.swaps[-1]["door"] = door
             if isinstance(attrs.get("NightGlow"), str):
                 self.swaps[-1]["glow"] = attrs["NightGlow"]
+            if isinstance(attrs.get("Traffic"), (int, float)):  # o semáforo (Task 32): a fase
+                self.swaps[-1]["traffic"] = int(attrs["Traffic"])
             if abs(r[3]) > 1e-6:  # inclinada em volta do Z do modelo (CFrame.Angles(0, yaw, tilt): R10 = sen(tilt))
                 self.swaps[-1]["tilt"] = round(math.degrees(math.asin(max(-1.0, min(1.0, r[3])))), 3)
         try:
@@ -451,6 +464,20 @@ def sea_config(root):
     return out
 
 
+def traffic_config(root):
+    """Os números do Config.WorldLife.Traffic do Config embutido (Task 32): {Phase, Yellow, Dim} ou None."""
+    src = module_source(root, "Config") or ""
+    block = re.search(r"Config\.WorldLife = \{(.*?)\n\}", src, re.S)
+    m = block and re.search(r"^\tTraffic = \{(.*)\},$", block.group(1), re.M)
+    return {k: float(v) for k, v in re.findall(r"\b(\w+) = (-?[\d.]+)", m.group(1))} if m else None
+
+
+def udim2(el, default, w, h, pps):
+    """Um UDim2 (XS, XO, YS, YO) em studs numa face de w x h (os pixels pelo PixelsPerStud): (x, y)."""
+    xs, xo, ys, yo = default if el is None else (num(el.find("XS")), num(el.find("XO")), num(el.find("YS")), num(el.find("YO")))
+    return xs * w + xo / pps, ys * h + yo / pps
+
+
 def module_source(root, name):
     for it in root.iter("Item"):
         if it.get("class") == "ModuleScript" and name_of(it) == name:
@@ -566,6 +593,7 @@ def export(place, out_path, bases=True):
         ex.swaps.extend(built.get("swaps", []))  # as casas do Blender (Casa<n>) que o PlotBuilder pôs nas bases
     ex.life["fountain"], ex.life["gull"] = life_config(root)
     ex.life["sea"] = sea_config(root)
+    ex.life["traffic"] = traffic_config(root)
     data = dict(parts=ex.parts, lights=ex.lights, texts=ex.texts, lighting=lighting(root), zones=zone_lights(root), marks=ex.marks,
                 terrain=ground, swaps=ex.swaps, glows=ex.glows, checker=ex.checker, textures=ex.textures, bases=built["plots"] if built else None,
                 pictures=ex.pictures, life=ex.life, pedestrians=pedestrians(place), weather=weather(root),

@@ -12,6 +12,8 @@ structures.py, sorteando o mesmo que os blocos de antes (o mapa é semeado).
 Task 21 (Cidade Neon caprichada): o varal de luzes (VaralLuz, em todo o mapa), o letreiro de bandeira dos prédios
 (LetreiroNeon), o outdoor de poste (Outdoor), o holograma (Holograma1..3), o holofote (Holofote) e a barraquinha de lanche
 (BarracaLanche) são âncoras dos modelos de art/blender/Neon.py, com as medidas de neon.py.
+Task 32 (rua com mais detalhe): o semáforo das faixas de pedestre (Semaforo, com o atributo Traffic) e a placa de rua
+(PlacaRua, o texto do jogo nas duas faces) são âncoras dos modelos de art/blender/Sinalizacao.py, com as medidas de street.py.
 Tudo de peças (Part, WedgePart, cilindro, bola), nas regras do decor.py:
 - decoração não colide, não é tocada e fica fora das consultas, a não ser com solid=True (corpo de carro, postes,
   pilares e o que é grande e alguém esbarraria);
@@ -29,14 +31,20 @@ import common
 import landmarks
 import nature
 import neon
+import street
 import structures
 import trampolines
 from common import CF, CYL, RNG, vary
-from decor import FLOOR, OVERLAY, SIDEWALK, B, C, D, DL, Wg, awning, flower_tuft, frame, light, rod, sign
-from rbxlx import Inst
+from decor import (FACE_BACK, FACE_FRONT, FLOOR, FONT_BLACK, OVERLAY, SIDEWALK, SIZING_PPS, B, C, D, DL, Wg, awning, flower_tuft, frame,
+                   light, rod, sign)
+from rbxlx import Color, Inst, Token, UDim2
 from swap import anchor, hitbox, hitboxes
 
 CAR_MODELS = ("CarroHatch", "CarroSeda", "CarroPicape")
+# a caixa no chão (largura, comprimento; studs, escala 1) dos modelos de CAR_MODELS, a maior dos três (models.json; o
+# test_rua_detalhe confere): o modelo passa um pouco da carroceria em blocos (a Hitbox). E a escala de sempre do carro parado
+CAR_DRAWN = (4.54, 9.22)
+CAR_SCALE = 1.15
 CAR_COLORS = [(220, 55, 50), (40, 120, 220), (255, 200, 61), (250, 250, 250), (46, 190, 180), (255, 140, 50),
               (240, 110, 170), (120, 200, 90), (60, 62, 72)]
 WHEEL = (34, 34, 40)
@@ -79,7 +87,7 @@ def structure_anchor(m, parent, name, x, y0, z, ry=0.0, scale=1.0, colors=None, 
 
 # ------------------------------------------------------------------ carros e barcos
 
-def car(parent, x, z, ry, color=None, y0=FLOOR, s=1.15, rusty=False, neon=False):
+def car(parent, x, z, ry, color=None, y0=FLOOR, s=CAR_SCALE, rusty=False, neon=False):
     """Carro parado de brinquedo (frente para +Z local): carroceria, cabine, faixa de vidro em volta da cabine, 4 rodas,
     farol e lanterna. rusty=True: carcaça enferrujada sem vidro (o Deserto).
     Âncora do modelo CarroVelho (rusty) ou CarroHatch, CarroSeda ou CarroPicape (sorteio do RNG), desenhados em s = 1 (a escala
@@ -274,10 +282,65 @@ def street_bench(parent, x, z, ry, y0=SIDEWALK, wood=(165, 112, 66), metal=(55, 
     return m
 
 
-def name_plate(parent, x, z, ry, y0=SIDEWALK, color=(30, 80, 160)):
-    """Placa de rua (o nome do jogo, pela chave GAME_NAME) num poste fino; a placa olha para os dois lados da calçada."""
-    C(parent, "PlatePole", x, y0 + 3.6, z, 7.2, 0.3, (70, 74, 84), "Metal", shadow=False)
-    sign(parent, "StreetPlate", x, y0 + 7.4, z, 5.2, 1.1, 0.15, color, "AVENIDA DO ASSALTO", (255, 255, 255), ry=ry, key="GAME_NAME", back=True)
+SIGNAL_DARK = (52, 56, 66)  # o ferro do semáforo e da placa de rua
+SIGNAL_HEAD = (36, 38, 46)
+SIGNAL_LAMPS = {"Vermelho": (235, 52, 46), "Amarelo": (255, 190, 40), "Verde": (40, 220, 110)}
+SIGN_BLUE = (30, 80, 160)
+
+
+def traffic_light(parent, x, z, side, phase, y0=SIDEWALK):
+    """Semáforo de braço da faixa de pedestre (Task 32), no lado `side` da avenida, na linha dos postes (street.TRAFFIC): a base
+    e a coluna, o braço por cima da pista e a cabeça pendurada na ponta dele com as 3 lâmpadas de Neon (Vermelho, Amarelo e
+    Verde, de cima para baixo, peças com esses nomes) olhando o trânsito que chega. Âncora do modelo Semaforo girada 90 * side
+    (o -Z do modelo, a frente da cabeça, olha -X do lado +Z; o +X, o braço, vai para a pista), com o atributo Traffic = phase
+    (a fase, 0 ou 1, a mesma nos dois da faixa: a Vida no mapa acende uma lâmpada de cada vez) e as lâmpadas como peças que se
+    mexem (street.SPIN: o Swaps junta cada uma num Model com o nome dela). Só a Hitbox (a coluna) colide; nada sorteia."""
+    T = street.TRAFFIC
+    ry = 90.0 * side
+    L = frame(x, z, ry)
+    m = Inst("Model", "TrafficLight")
+    bd, bh = T["base"]
+    pd, ph = T["pole"]
+    al, at = T["arm"]
+    hw, hh, hd = T["head"]
+    C(m, "SignalBase", x, y0 + bh / 2, z, bh, bd, SIGNAL_DARK, "Metal", exact=True, shadow=False)
+    C(m, "SignalPole", x, y0 + ph / 2, z, ph, pd, SIGNAL_DARK, "Metal", exact=True, shadow=False)
+    ax, az = L(al / 2, 0)
+    D(m, "SignalArm", ax, y0 + ph - at / 2, az, al, at, at, SIGNAL_DARK, "Metal", ry, exact=True, shadow=False)
+    hx, hz = L(T["head_x"], 0)
+    D(m, "SignalHead", hx, y0 + ph - at - hh / 2, hz, hw, hh, hd, SIGNAL_HEAD, "SmoothPlastic", ry, exact=True, shadow=True)
+    for label, ((px, py, pz), _) in street.SPIN["Semaforo"].items():
+        lx, lz = L(px, pz)
+        # disco deitado no eixo da cabeça (o Z do modelo, que é o X do mundo nos dois lados)
+        C(m, label, lx, y0 + py, lz, T["lamp"][2], T["lamp"][0], SIGNAL_LAMPS[label], "Neon", axis="x", exact=True, shadow=False)
+    m.attributes["Traffic"] = int(phase)
+    return structure_anchor(m, parent, "Semaforo", x, y0, z, ry=ry, spec=street)
+
+
+def street_sign(parent, x, z, name, y0=SIDEWALK, ry=0.0):
+    """Placa de rua (Task 32; street.SIGN): o pé e a haste, e a placa azul com o texto do jogo nas duas faces (SurfaceGui): o
+    nome do jogo por cima, pequeno (chave GAME_NAME), e o nome da rua embaixo (name = (texto em PT, chave STREET_*), como em
+    street.STREETS: a tela troca o texto pela chave, no idioma do jogador). Âncora do modelo PlacaRua (a moldura branca fica
+    em volta da placa; o Swaps deixa a placa em blocos transparente e o texto continua). Só a Hitbox (a haste) colide; nada
+    sorteia."""
+    S = street.SIGN
+    w, h, d = S["board"]
+    bd, bh = S["base"]
+    low = S["board_y"] - h / 2
+    m = Inst("Model", "StreetSign")
+    C(m, "SignBase", x, y0 + bh / 2, z, bh, bd, SIGNAL_DARK, "Metal", exact=True, shadow=False)
+    C(m, "SignPole", x, y0 + low / 2, z, low, S["pole"], SIGNAL_DARK, "Metal", exact=True, shadow=False)
+    board = D(m, "SignBoard", x, y0 + S["board_y"], z, w, h, d, SIGN_BLUE, "SmoothPlastic", ry, exact=True, shadow=False)
+    pad, top = S["pad"], S["top"]
+    for face, gui in ((FACE_FRONT, "Gui"), (FACE_BACK, "GuiBack")):
+        lines = [Inst("TextLabel", label, Position=UDim2(pad, 0, y, 0), Size=UDim2(1 - 2 * pad, 0, size, 0),
+                      BackgroundTransparency=1.0, Text=text, TextScaled=True, Font=Token(FONT_BLACK),
+                      TextColor3=Color.rgb(255, 255, 255), attributes={"TextKey": k})
+                 for label, y, size, text, k in (("Top", 0.0, top, "AVENIDA DO ASSALTO", "GAME_NAME"),
+                                                 ("Name", top, 1 - top, *name))]
+        board.add(Inst("SurfaceGui", gui, Face=Token(face), SizingMode=Token(SIZING_PPS), PixelsPerStud=24.0, LightInfluence=0.0,
+                       AutoLocalize=False, children=lines))
+    return structure_anchor(m, parent, "PlacaRua", x, y0, z, ry=ry, spec=street)
 
 
 def bus_stop(parent, x, z, ry, y0=SIDEWALK, roof=(46, 160, 200), ad=(255, 200, 61), ad_neon=False):

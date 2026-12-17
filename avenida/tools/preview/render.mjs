@@ -1,7 +1,7 @@
 // Tira os screenshots da prévia do mapa (1280 x 720), uma imagem por câmera.
 //
 //   node avenida/tools/preview/render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>]
-//        [--pedestres[=<zona>]] [--bichos[=<zona>]] [--clima] [câmera ...]
+//        [--pedestres[=<zona>]] [--bichos[=<zona>]] [--clima] [--semaforo=<s>] [câmera ...]
 //
 // --clock=<hora>: a hora do dia (0 a 24, a do Lighting.ClockTime) de todas as fotos, como o ciclo de dia e noite do jogo
 // (Task 22): o sol, o céu e, entre 18,5 e 6,5, a noite (as luzes dos postes e as janelas acesas). A zona com FixedClock (a
@@ -13,6 +13,8 @@
 // e sai com 1 se algum eixo diferir mais de 5% (a unidade e os eixos do FBX).
 // --pedestres[=<zona>]: os pedestres das calçadas (Task 34) de quem está na zona (1 sem número): um marcador (a cápsula na cor
 // da roupa) em cada ponto onde um pedestre começa (o WalkPlan.Spawn, pelo export.py) e as pistas como uma faixa no chão.
+// --semaforo=<s>: o instante (s) do ciclo dos semáforos das faixas (Task 32) na foto; sem a opção, 0 s (a fase 0 no verde,
+// aos 4 s no amarelo, aos 6 s no vermelho; a fase 1 meio ciclo depois).
 // --bichos[=<zona>]: os bichinhos (Task 35): os pombos dos bandos da praça (o 1º subindo, espantado por um jogador, a cápsula
 // azul), os caranguejos da areia da Praia e o cachorro ou o gato dos pedestres de quem está na zona (1 sem número), com os
 // pedestres (as pistas só com --pedestres): os FBX do Blender onde o CritterRules do export.py diz.
@@ -43,15 +45,21 @@ const critterArg = args.find((a) => a === '--bichos' || a.startsWith('--bichos='
 const critterZone = critterArg ? (critterArg.split('=')[1] || '1') : null;
 const clockArg = args.find((a) => a.startsWith('--clock='));
 const clock = clockArg ? Number(clockArg.slice('--clock='.length)) : null;
+const trafficArg = args.find((a) => a.startsWith('--semaforo='));
+const traffic = trafficArg ? Number(trafficArg.slice('--semaforo='.length)) : null;
+if (trafficArg && !Number.isFinite(traffic)) {
+	console.error('--semaforo=<s> pede um número (segundos)');
+	process.exit(1);
+}
 if (clockArg && !(clock >= 0 && clock < 24)) {
 	console.error('--clock=<hora> pede um número de 0 a 24');
 	process.exit(1);
 }
 const [sceneArg, outArg, ...only] = args.filter(
-	(a, i) => a !== '--check-models' && !skip.has(i) && !a.startsWith('--clock=') && a !== pedArg && a !== critterArg && a !== '--clima',
+	(a, i) => a !== '--check-models' && !skip.has(i) && !a.startsWith('--clock=') && a !== pedArg && a !== critterArg && a !== '--clima' && a !== trafficArg,
 );
 if (!sceneArg || !outArg) {
-	console.error('uso: node render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>] [--pedestres[=<zona>]] [--bichos[=<zona>]] [--clima] [câmera ...]');
+	console.error('uso: node render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>] [--pedestres[=<zona>]] [--bichos[=<zona>]] [--semaforo=<s>] [--clima] [câmera ...]');
 	process.exit(1);
 }
 const scenePath = path.resolve(sceneArg);
@@ -107,6 +115,7 @@ try {
 	if (clock !== null) query.push(`clock=${clock}`);
 	if (weatherArg) query.push('clima=1');
 	if (pedZone !== null) query.push(`pedestres=${encodeURIComponent(pedZone)}`);
+	if (traffic !== null) query.push(`semaforo=${traffic}`);
 	if (critterZone !== null) query.push(`bichos=${encodeURIComponent(critterZone)}`);
 	await page.goto(`http://127.0.0.1:${port}/` + (query.length ? `?${query.join('&')}` : ''));
 	await page.waitForFunction(() => window.ready !== undefined, null, { timeout: 60000 });
