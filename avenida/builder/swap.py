@@ -11,7 +11,7 @@ from common import CF, CYL
 from rbxlx import V3
 
 
-def anchor(model, name, x, y0, z, ry=0.0, scale=1.0, colors=None, alphas=None, parts=None):
+def anchor(model, name, x, y0, z, ry=0.0, scale=1.0, colors=None, alphas=None, parts=None, tilt=0.0):
     """Marca `model` para trocar pelo modelo `name`; devolve a peça fantasma Anchor em (x, y0, z) girada ry graus em Y.
     scale: um número (a mesma escala nos 3 eixos) ou (x, y, z), a escala de cada eixo do frame do modelo (atributo
     Model3DScale em Vector3: a cerca viva estica no comprimento sem engrossar).
@@ -21,7 +21,9 @@ def anchor(model, name, x, y0, z, ry=0.0, scale=1.0, colors=None, alphas=None, p
     parts: {Rótulo: (ponto, eixo)} as peças que se mexem (a roda, as pás, os ponteiros, a lona): atributos Pivot_<Rótulo>
     (Vector3, o ponto no frame do modelo, escala 1) e Axis_<Rótulo> (Vector3, o eixo, de tamanho 1). O Swaps junta as peças
     <Rótulo>_... num Model <Rótulo> dentro do clone com o pivô no ponto e o UpVector no eixo (a tela só gira ou desliza o
-    Model)."""
+    Model).
+    tilt: graus em volta do Z do modelo depois do giro em Y (o X do modelo sobe ou desce: o trecho do varal ao longo da
+    corda, Task 21); o Swaps põe o clone no CFrame inteiro da Anchor."""
     model.attributes["Model3D"] = name
     if isinstance(scale, (tuple, list)):
         if any(s != 1 for s in scale):
@@ -36,7 +38,13 @@ def anchor(model, name, x, y0, z, ry=0.0, scale=1.0, colors=None, alphas=None, p
         n = math.sqrt(sum(a * a for a in axis))
         model.attributes[f"Pivot_{label}"] = V3(*(float(c) for c in point))
         model.attributes[f"Axis_{label}"] = V3(*(a / n + 0.0 for a in axis))
-    ghost = common.ghost(model, "Anchor", x, y0, z, 0.2, 0.2, 0.2, ry=ry, CastShadow=False)
+    if tilt:
+        ghost = common.part("Anchor", (0.2, 0.2, 0.2), CF.angles(x, y0, z, 0, math.radians(ry), math.radians(tilt)), (255, 255, 255),
+                            transparency=1, collide=False, CanTouch=False, CanQuery=False, CastShadow=False)
+        common.BOXES[-1] = ("Anchor", (x, y0, z), (0.2, 0.2, 0.2), ry, "invisible")
+        model.add(ghost)
+    else:
+        ghost = common.ghost(model, "Anchor", x, y0, z, 0.2, 0.2, 0.2, ry=ry, CastShadow=False)
     common.ANCHORS.append((name, (x, y0, z), ry, scale))
     return ghost
 

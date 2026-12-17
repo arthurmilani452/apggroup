@@ -9,6 +9,9 @@ Task 19c: as construções que ainda eram blocos (a caixa-d'água, as casinhas d
 chafariz, o portão, a palmeira-imperial, a balaustrada e as topiarias do Bairro Nobre, a cobertura do posto, a cerca branca
 e o parquinho do Bairro, a passarela da Praia) são âncoras dos modelos de art/blender/Construcoes.py, com as medidas de
 structures.py, sorteando o mesmo que os blocos de antes (o mapa é semeado).
+Task 21 (Cidade Neon caprichada): o varal de luzes (VaralLuz, em todo o mapa), o letreiro de bandeira dos prédios
+(LetreiroNeon), o outdoor de poste (Outdoor), o holograma (Holograma1..3), o holofote (Holofote) e a barraquinha de lanche
+(BarracaLanche) são âncoras dos modelos de art/blender/Neon.py, com as medidas de neon.py.
 Tudo de peças (Part, WedgePart, cilindro, bola), nas regras do decor.py:
 - decoração não colide, não é tocada e fica fora das consultas, a não ser com solid=True (corpo de carro, postes,
   pilares e o que é grande e alguém esbarraria);
@@ -25,6 +28,7 @@ import boats
 import common
 import landmarks
 import nature
+import neon
 import structures
 import trampolines
 from common import CF, CYL, RNG, vary
@@ -454,23 +458,39 @@ def beach_plant(parent, x, z, y0=FLOOR, colors=((255, 140, 180), (255, 220, 120)
     return _beach(m, parent, "PlantaPraia", x, y0, z, colors={"Flor": flower, "Folha": leaf})
 
 
-# ------------------------------------------------------------------ varal de luzes (Cidade Neon)
+# ------------------------------------------------------------------ varal de luzes (em todo o mapa)
 
 def string_lights(parent, p0, p1, colors, sag=2.2, bulbs=8):
-    """Varal de lâmpadas de neon entre dois pontos altos, em 4 trechos de cabo que caem no meio (não colide)."""
-    pts = []
-    n = 4
-    for k in range(n + 1):
-        t = k / n
-        pts.append((p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t - sag * 4 * t * (1 - t), p0[2] + (p1[2] - p0[2]) * t))
-    for a, b in zip(pts, pts[1:]):
-        rod(parent, "LightCable", a, b, 0.12, (30, 30, 40), "Metal", shadow=False)
-    for k in range(bulbs):
-        t = (k + 0.5) / bulbs
-        x = p0[0] + (p1[0] - p0[0]) * t
-        z = p0[2] + (p1[2] - p0[2]) * t
-        y = p0[1] + (p1[1] - p0[1]) * t - sag * 4 * t * (1 - t) - 0.45
-        B(parent, "LightBulb", x, y, z, 0.65, colors[k % len(colors)], "Neon", exact=True)
+    """Varal de lâmpadas entre dois pontos altos, o cabo caindo `sag` no meio (não colide). Fase 3, Task 21 (spec A.6h): em
+    trechos iguais de neon.VARAL["bulbs"] lâmpadas (round(bulbs / 4) trechos, pelo menos 1), cada um a âncora do modelo VaralLuz
+    (cabo curvo, bocal e lâmpada de vidro com brilho) no meio da corda do trecho, inclinada ao longo dela (tilt), esticada no X
+    (a corda) e no Y (o quanto o cabo cai no meio do trecho), com Color_Lampada1..4 = a cor de cada lâmpada (as de antes, na
+    ordem). Os blocos: 2 cabos por trecho (num varal de 2 trechos, os 4 de antes, sorteando a mesma cor) e as lâmpadas."""
+    per = neon.VARAL["bulbs"]
+    n = max(1, round(bulbs / per))
+
+    def at(t):
+        return (p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t - sag * 4 * t * (1 - t), p0[2] + (p1[2] - p0[2]) * t)
+
+    for k in range(n):
+        a, mid, b = at(k / n), at((k + 0.5) / n), at((k + 1) / n)
+        m = Inst("Model", "StringLights")
+        rod(m, "LightCable", a, mid, neon.VARAL["cable"], (30, 30, 40), "Metal", shadow=False)
+        rod(m, "LightCable", mid, b, neon.VARAL["cable"], (30, 30, 40), "Metal", shadow=False)
+        cols = []
+        for j in range(per):
+            i = k * per + j
+            x, y, z = at((i + 0.5) / (n * per))
+            cols.append(colors[i % len(colors)])
+            B(m, "LightBulb", x, y - neon.VARAL["drop"], z, neon.VARAL["ball"], cols[-1], "Neon", exact=True)
+        chord = [b[i] - a[i] for i in range(3)]
+        flat = math.hypot(chord[0], chord[2])
+        length = math.hypot(flat, chord[1])
+        drop = (a[1] + b[1]) / 2 - mid[1]
+        anchor(m, "VaralLuz", (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, ry=math.degrees(math.atan2(-chord[2], chord[0])),
+               tilt=math.degrees(math.atan2(chord[1], flat)), scale=(length / neon.VARAL["length"], drop / neon.VARAL["sag"], 1.0),
+               colors={f"Lampada{j + 1}": c for j, c in enumerate(cols)}, alphas=neon.ALPHAS["VaralLuz"])
+        parent.add(m)
 
 
 # ------------------------------------------------------------------ marcos das zonas
@@ -897,3 +917,121 @@ def boardwalk(parent, px, z0, z1):
     return structure_anchor(m, parent, "Passarela", px, -0.2, (z0 + z1) / 2, scale=(1.0, 1.0, length / structures.BOARDWALK[2]),
                             hits=[(px, 0.2, (z0 + z1) / 2, 4.6, 0.8, length, False, 0.0)])
 
+
+# ------------------------------------------------------------------ Cidade Neon caprichada (fase 3, Task 21)
+
+def neon_blade(parent, bx, by, bz, text, key, color, side):
+    """Letreiro de bandeira de um prédio de neon (world.neon_tower): a placa com o texto do jogo dos dois lados e as 2 faixas de
+    neon, saindo da fachada do prédio do lado `side` para a pista. Âncora do modelo LetreiroNeon (neon.py; a moldura do
+    Blender, spec A.6h) no centro da placa, com o +X do modelo para a pista (o -X encosta nas lajes), Color_Neon = a cor do
+    neon e Blink = "Neon" (a Vida no mapa pisca); nada colide (como os blocos). Não sorteia nada."""
+    m = Inst("Model", "NeonLetreiro")
+    bl, bh, bt = neon.LETREIRO["board"]
+    nl, nh, nt, ny = neon.LETREIRO["neon"]
+    sign(m, "BladeSign", bx, by, bz, bl, bh, bt, (24, 22, 36), text, color, ry=90, key=key, back=True, shadow=True)
+    for dy in (-ny, ny):
+        D(m, "BladeNeon", bx, by + dy, bz, nt, nh, nl, color, "Neon", exact=True, shadow=False)
+    anchor(m, "LetreiroNeon", bx, by, bz, ry=90 if side > 0 else -90, colors={"Neon": color})
+    m.attributes["Blink"] = "Neon"
+    parent.add(m)
+    return m
+
+
+def billboard(parent, x, z, side, text, colors, y0=FLOOR):
+    """Outdoor de poste da Cidade Neon virado para a pista (lado `side`): a tela com o texto do jogo, a moldura atrás, o poste,
+    a faixa de neon embaixo e (novas, sem sortear) as 3 luminárias em cima. Âncora do modelo Outdoor (neon.py) com
+    Color_Tela = a cor sorteada do painel, Color_Neon = a do neon e Blink = "Neon"; só a Hitbox (o poste, o bloco que
+    colidia) colide. Sorteia o mesmo que os blocos de antes (world.biome_neon)."""
+    m = Inst("Model", "Outdoor")
+    ry = 0 if side > 0 else 180
+    L = frame(x, z, ry)
+    pw, ph, pt, py = neon.OUTDOOR["panel"]
+    fw, fh, ft, fz = neon.OUTDOOR["frame"]
+    sw, sh, sd, sz = neon.OUTDOOR["post"]
+    c = RNG.choice(colors)
+    D(m, "BillboardPost", x, y0 + sh / 2, z + side * sz, sw, sh, sd, (60, 60, 75), "Metal", shadow=True)
+    D(m, "BillboardFrame", x, y0 + py, z + side * fz, fw, fh, ft, (40, 40, 52), "Metal", shadow=True)
+    sign(m, "Billboard", x, y0 + py, z, pw, ph, pt, c, text, (255, 255, 255), ry=ry)
+    nw, nh, nd, ny, nz = neon.OUTDOOR["neon"]
+    glow = RNG.choice(colors)
+    D(m, "BillboardNeon", x, y0 + ny, z + side * nz, nw, nh, nd, glow, "Neon", exact=True, shadow=False)
+    lw, lh, ld, ly, lz = neon.OUTDOOR["lamp"]
+    for u in neon.OUTDOOR["lamps"]:
+        DL(m, "BillboardLamp", L, u, lz, y0 + ly, lw, lh, ld, (60, 60, 75), "Metal", ry, exact=True, shadow=False)
+    anchor(m, "Outdoor", x, y0, z, ry=ry, colors={"Tela": c, "Neon": glow})
+    m.attributes["Blink"] = "Neon"
+    hitbox(m, x, y0 + sh / 2, z + side * sz, sw, sh, sd)
+    parent.add(m)
+    return m
+
+
+def hologram(parent, k, x, y0, z, ry=0.0):
+    """Holograma do telhado de um prédio de neon (k = 1 diamante, 2 raio, 3 estrela): o projetor redondo com o anel de neon e,
+    em cima, o desenho de neon translúcido (nos blocos, uma bola). Âncora do modelo Holograma<k> (neon.py) com o Holo que gira
+    (Spin) e sobe e desce (Hover) em volta do eixo Y (Pivot_Holo, Axis_Holo), Alpha_Holo e Alpha_Feixe; nada colide (fica no
+    telhado). Não sorteia nada."""
+    name = f"Holograma{k}"
+    m = Inst("Model", "Hologram")
+    r, h = neon.HOLO["base"]
+    color = neon.HOLO["colors"][k]
+    C(m, "HoloBase", x, y0 + h / 2, z, h, 2 * r, (40, 40, 56), "Metal", exact=True, shadow=False)
+    C(m, "HoloRing", x, y0 + h + 0.075, z, 0.15, 2 * r - 0.4, color, "Neon", exact=True, shadow=False)
+    B(m, "Holo", x, y0 + neon.HOLO["center"], z, neon.HOLO["ball"], color, "Neon", exact=True, shadow=False, transparency=0.5)
+    anchor(m, name, x, y0, z, ry=ry, alphas=neon.ALPHAS[name], parts=neon.SPIN[name])
+    m.attributes["Spin"] = neon.spin_attribute(name)
+    m.attributes["Hover"] = neon.hover_attribute(name)
+    parent.add(m)
+    return m
+
+
+def searchlight(parent, x, y0, z, ry, phase, scale=1.0):
+    """Holofote do telhado de um prédio de neon: a base redonda, o garfo e o canhão virado para o céu (para -Z local), na
+    escala `scale`. Âncora do modelo Holofote (neon.py) com a cabeça que gira em volta do eixo Y (Pivot_Cabeca, Axis_Cabeca), o
+    atributo Sky = `phase` (o ângulo de saída, em graus: a Vida no mapa varre o céu com o feixe, de um lado para o outro) e o
+    Attachment Beam na Anchor, na altura do eixo do canhão (de onde o feixe sai); nada colide. Não sorteia nada."""
+    m = Inst("Model", "Searchlight")
+    L = frame(x, z, ry)
+    r, h = (v * scale for v in neon.SPOT["base"])
+    py = neon.SPOT["pivot"] * scale
+    length, radius = (v * scale for v in neon.SPOT["barrel"])
+    C(m, "SpotBase", x, y0 + h / 2, z, h, 2 * r, (44, 44, 60), "Metal", exact=True, shadow=False)
+    for k in (-1, 1):
+        DL(m, "SpotYoke", L, k * (radius + 0.2 * scale), 0, y0 + (h + py + 0.3 * scale) / 2, 0.25 * scale, py + 0.3 * scale - h,
+           0.6 * scale, (60, 60, 76), "Metal", ry, exact=True, shadow=False)
+    up = math.radians(neon.SPOT["tilt"])
+    back, front = L(0, math.cos(up) * length / 2), L(0, -math.cos(up) * length / 2)
+    rod(m, "SpotBarrel", (back[0], y0 + py - math.sin(up) * length / 2, back[1]), (front[0], y0 + py + math.sin(up) * length / 2, front[1]),
+        2 * radius, (230, 230, 240), "Metal", exact=True, shadow=False)
+    ghost = anchor(m, "Holofote", x, y0, z, ry=ry, scale=scale, parts=neon.SPIN["Holofote"])
+    ghost.add(Inst("Attachment", "Beam", CFrame=CF(0, py, 0)))
+    m.attributes["Sky"] = float(phase)
+    parent.add(m)
+    return m
+
+
+def food_stall(parent, x, z, ry, color, y0=FLOOR):
+    """Barraquinha de lanche de rua da Cidade Neon, com a frente (o balcão) para -Z local (a pista): o carrinho, os 4 postes,
+    o toldo, as 3 lanternas e o letreiro LANCHES (o texto do jogo, chave NEON_SNACKS) na cor de neon `color`. Âncora do modelo
+    BarracaLanche (neon.py) com Color_Toldo e Color_Neon = `color` e Blink = "Neon"; só a Hitbox (o carrinho com o balcão)
+    colide. Não sorteia nada."""
+    m = Inst("Model", "FoodStall")
+    L = frame(x, z, ry)
+    bw, bh, bd, bz = neon.STALL["body"]
+    rw, ryy, rt, rd = neon.STALL["roof"]
+    DL(m, "StallBody", L, 0, bz, y0 + bh / 2, bw, bh, bd, (60, 56, 80), "SmoothPlastic", ry, exact=True, shadow=True)
+    DL(m, "StallRoof", L, 0, bz - 0.1, y0 + ryy, rw, rt, rd, color, "SmoothPlastic", ry, exact=True, shadow=True)
+    low = ryy - rt / 2
+    for u, w in neon.STALL["posts"]:
+        DL(m, "StallPost", L, u, w, y0 + (bh + low) / 2, 0.24, low - bh, 0.24, (230, 230, 235), "Metal", ry, exact=True)
+    sw, sh, st, sy, sz = neon.STALL["sign"]
+    gx, gz = L(0, sz)
+    sign(m, "StallSign", gx, y0 + sy, gz, sw, sh, st, (24, 22, 36), "LANCHES", color, ry=ry, key="NEON_SNACKS")
+    for u, yy, w in neon.STALL["lanterns"]:
+        lx, lz = L(u, w)
+        B(m, "StallLantern", lx, y0 + yy, lz, neon.STALL["lantern_d"], color, "Neon", exact=True)
+    anchor(m, "BarracaLanche", x, y0, z, ry=ry, colors={"Toldo": color, "Neon": color})
+    m.attributes["Blink"] = "Neon"
+    hx, hz = L(0, bz)
+    hitbox(m, hx, y0 + bh / 2, hz, bw, bh, bd, ry=ry)
+    parent.add(m)
+    return m

@@ -398,6 +398,8 @@ async function placeSwaps() {
 		}
 		inst.position.set(...s.pos);
 		inst.rotation.y = THREE.MathUtils.degToRad(s.yaw);
+		// a âncora inclinada (o trecho do varal, Task 21): CFrame.Angles(0, yaw, tilt) = a ordem XYZ do three com x = 0
+		if (s.tilt) inst.rotation.z = THREE.MathUtils.degToRad(s.tilt);
 		// Model3DScale: um número (a mesma escala nos 3 eixos) ou [x, y, z], cada eixo do frame do modelo (como o Swaps)
 		if (Array.isArray(s.scale)) inst.scale.set(...s.scale);
 		else inst.scale.multiplyScalar(s.scale);
@@ -460,6 +462,24 @@ async function textureLayer(list) {
 	}
 }
 
+// Telões da Cidade Neon (Task 21): o ImageLabel do SurfaceGui vira uma placa com o PNG de avenida/art/neon/telas (a primeira
+// imagem do atributo Screens; na tela do jogo elas trocam), sem luz (brilha como o SurfaceGui com LightInfluence 0)
+async function pictureLayer(list) {
+	const loader = new THREE.TextureLoader();
+	const basis = new THREE.Matrix4();
+	for (const f of list) {
+		const t = await loader.loadAsync(`/telas/${f.image}.png`);
+		t.colorSpace = THREE.SRGBColorSpace;
+		t.anisotropy = 8;
+		const plane = new THREE.Mesh(new THREE.PlaneGeometry(f.w, f.h), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
+		const u = new THREE.Vector3(...f.u), v = new THREE.Vector3(...f.v);
+		plane.quaternion.setFromRotationMatrix(basis.makeBasis(u, v, new THREE.Vector3().crossVectors(u, v)));
+		plane.position.set(...f.c);
+		plane.renderOrder = 2;
+		scene.add(plane);
+	}
+}
+
 async function load() {
 	const params = new URLSearchParams(location.search);
 	DATA = await (await fetch(params.get('scene') || '/scene.json')).json();
@@ -497,6 +517,7 @@ async function load() {
 	if (DATA.terrain) for (const mesh of terrainMeshes(DATA.terrain)) scene.add(mesh);
 	await checkerLayer(DATA.checker || []);
 	await textureLayer(DATA.textures || []);
+	await pictureLayer(DATA.pictures || []);
 
 	// bloom seletivo: só o Neon brilha (no Roblox o Threshold 1,6 deixa de fora o plástico iluminado pelo sol)
 	const renderPass = new RenderPass(scene, camera);

@@ -838,6 +838,7 @@ Config.Models = {
 	Banca = 93802380321724,
 	Banco = 108211065874825,
 	BarcoPesca = 95426671586273,
+	BarracaLanche = 89294591631849,
 	BoiaPato = 117066891808581,
 	Cacto = 138211133684625,
 	CadeiraPraia = 95996382100190,
@@ -849,6 +850,7 @@ Config.Models = {
 	CarroPicape = 125937435099647,
 	CarroSeda = 93297391459787,
 	CarroVelho = 96152031607158,
+	CarroVoador = 86392364717475,
 	Carrossel = 114606294565927,
 	Casa1 = 87849829099867,
 	Casa2 = 87914692071629,
@@ -875,12 +877,17 @@ Config.Models = {
 	FonteNobre = 139456656734431,
 	GuardaSol = 122546593138175,
 	Hidrante = 121998121678853,
+	Holofote = 124966108798122,
+	Holograma1 = 102541950196873,
+	Holograma2 = 127893222519355,
+	Holograma3 = 96634440020441,
 	InteriorEletronicos = 93406713310144,
 	InteriorJoalheria = 111710060305854,
 	InteriorPastelaria = 139831488859392,
 	InteriorPosto = 130666935563394,
 	InteriorQuiosque = 123633585521663,
 	Lancha = 84428653413556,
+	LetreiroNeon = 109376867981614,
 	Lixeira = 91196379322679,
 	Malote = 106617581517663,
 	Mansao = 104052089547672,
@@ -895,6 +902,7 @@ Config.Models = {
 	Morro = 113660558595709,
 	MuroDeserto = 128434683468965,
 	Obelisco = 108188894877586,
+	Outdoor = 84183645641064,
 	PalmeiraImperial = 117403570490872,
 	Parquinho = 133179554550299,
 	Passarela = 94394060856505,
@@ -937,6 +945,7 @@ Config.Models = {
 	TorreSalvaVidas = 122150318771495,
 	TotemPosto = 101952682585155,
 	Trampolim = 127497004568887,
+	VaralLuz = 100227863187986,
 	Vaso = 136233491867641,
 	Veleiro = 137654462642565,
 	Vulcao = 79549723127454,
@@ -944,6 +953,22 @@ Config.Models = {
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo isto (s) antes de seguir
 Config.ModelsLoad = { Wait = 8 }
+
+-- Vida no mapa (StarterPlayerScripts/WorldLife, Task 21): o que se mexe só na tela de cada jogador. Nada roda a mais de
+-- Range studs da câmera; com "gráficos baixos" (LowGfx) sai o vapor e fica metade dos carros voadores e dos feixes.
+Config.WorldLife = {
+	Range = 450,
+	ScreenEvery = 3, -- s entre as imagens de um telão (atributo Screens)
+	Hover = { Period = 4 }, -- s de um sobe e desce do holograma (a altura vem do atributo Hover)
+	-- holofotes (atributo Sky): vão e voltam Swing graus em volta do ângulo de saída em Period s, o feixe Tilt graus da
+	-- vertical (como o canhão do modelo Holofote, neon.SPOT), Length studs, da largura Width[1] na boca até Width[2] lá em
+	-- cima, com o brilho Day de dia e Night de noite
+	Sky = { Swing = 55, Period = 14, Tilt = 20, Length = 320, Width = { 3, 24 }, Day = 0.6, Night = 2.2, Color = { 225, 235, 255 } },
+	-- vapor dos bueiros (atributo Steam): partículas por segundo, vida, velocidade e tamanho (de, até), a cor (iluminada pelo neon)
+	Steam = { Rate = 7, Life = { 2.5, 4 }, Speed = { 3, 5.5 }, Size = { 1.2, 5.5 }, Color = { 214, 200, 255 } },
+	SkyRoutes = { Range = 700 }, -- os carros voadores andam quando a câmera está a até isto do meio da rota
+	LowGfx = { CarsEvery = 2, BeamsEvery = 2 },
+}
 
 -- Eventos de analytics (GDD 14)
 Config.Analytics = {

@@ -525,14 +525,15 @@ def crosswalk(parent, x, half=CROSSWALK_HALF, road_top=0.12, road_half=18):
 def manhole(parent, x, z, road_top=0.12):
     """Bueiro redondo com grade: o aro claro (Manhole, o cilindro de sempre, que sorteia a cor como antes), o fundo
     escuro um pouco mais alto (ManholeHole) e 5 barras paralelas por cima (ManholeBar), do comprimento que cabe no fundo.
-    As alturas sobem de 0,03 em 0,03 (sem cintilar); nada colide."""
-    C(parent, "Manhole", x, road_top + 0.02, z, 0.04, MANHOLE_D, (160, 162, 170), shadow=False)
+    As alturas sobem de 0,03 em 0,03 (sem cintilar); nada colide. Devolve o aro (a Cidade Neon põe nele o vapor, Task 21)."""
+    rim = C(parent, "Manhole", x, road_top + 0.02, z, 0.04, MANHOLE_D, (160, 162, 170), shadow=False)
     C(parent, "ManholeHole", x, road_top + 0.05, z, 0.04, MANHOLE_HOLE, (34, 34, 40), exact=True, shadow=False)
     r, w = MANHOLE_HOLE / 2, 0.22
     for k in range(-2, 3):
         off = k * 0.42
         length = 2 * math.sqrt(r * r - (abs(off) + w / 2) ** 2)
         D(parent, "ManholeBar", x + off, road_top + 0.08, z, w, 0.04, length, (128, 132, 144), exact=True, shadow=False)
+    return rim
 
 
 # ------------------------------------------------------------------ toldo

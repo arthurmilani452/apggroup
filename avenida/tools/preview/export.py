@@ -9,13 +9,16 @@ O JSON tem:
            forma: 0 bola, 1 bloco, 2 cilindro, 3 cunha (WedgePart), 4 canto (CornerWedgePart)
   lights   PointLight/SpotLight/SurfaceLight ligadas: [x, y, z, cor, alcance, brilho]
   texts    SurfaceGui + TextLabel: centro, eixos e tamanho da face, texto e cor
+  pictures SurfaceGui + ImageLabel (os telões da Cidade Neon, Task 21): centro, eixos e tamanho da face e a imagem (o nome
+           dela no Shared/AssetIds embutido no lugar; a prévia usa avenida/art/neon/telas/<image>.png). Sem nome: fica de fora.
   lighting Lighting e Atmosphere/ColorCorrection/Bloom do lugar
   zones    a luz de cada zona (Config.Zones[i].Light, lida do ModuleScript Config embutido)
   marks    pontos para as câmeras: terrenos (âncoras), lojas (caixa), zonas, barreira
   terrain  o chão de terreno visto de cima (o TerrainPlan e o Config EMBUTIDOS no lugar, rodados no Lune por
            terrain.luau): colunas de 4 studs com topo, material e água, mais as cores dos materiais e da água.
            Lugar sem TerrainPlan (versões antigas): sem terreno.
-  swaps    as âncoras de troca por modelo (Model com o atributo Model3D): [{name, model, pos, yaw, scale, colors, alphas}];
+  swaps    as âncoras de troca por modelo (Model com o atributo Model3D): [{name, model, pos, yaw, scale, colors, alphas}]
+           e, na âncora inclinada (o varal, Task 21), tilt (graus em volta do Z do modelo, depois do yaw);
            "colors" é o Color_<Rótulo> da âncora ({Rótulo: "RRGGBB"}), "alphas" o Alpha_<Rótulo> ({Rótulo: transparência}); "model" é o
            caminho do Model e as peças dentro dele levam o mesmo caminho no fim da linha (índice 20), para a
            prévia esconder a versão em blocos quando o FBX carrega.
@@ -135,6 +138,7 @@ class Exporter:
         self.swaps = []
         self.checker = []
         self.textures, self.images = [], {}  # images: {url: nome} do Shared/AssetIds embutido no lugar
+        self.pictures = []
         self.model = None  # caminho do Model de âncora em que o walk está
         self.marks = dict(plots=[], shops={}, zones=[], spawn=None, barrier=None, arch=None)
 
@@ -177,6 +181,13 @@ class Exporter:
             w, h, d = size[0], size[2], size[1]
         center = local_to_world(p, r, [n[i] * (d / 2 + 0.03) for i in range(3)])
         for lab in gui.iter("Item"):
+            if lab.get("class") == "ImageLabel":
+                image = props_of(lab).get("Image")
+                url = image.find("url").text if image is not None and image.find("url") is not None else None
+                if url in self.images:
+                    self.pictures.append(dict(c=[round(x, 3) for x in center], u=[round(x, 5) for x in rot(r, u)],
+                                              v=[round(x, 5) for x in rot(r, v)], w=round(w, 3), h=round(h, 3), image=self.images[url]))
+                continue
             if lab.get("class") != "TextLabel":
                 continue
             lp = props_of(lab)
@@ -193,9 +204,11 @@ class Exporter:
         if ghost is not None:
             p, r = cframe(props_of(ghost)["CFrame"])
             self.swaps.append(dict(name=attrs["Model3D"], model=self.model, pos=[round(v, 3) for v in p],
-                                   yaw=round(math.degrees(math.atan2(r[2], r[0])), 3), scale=attrs.get("Model3DScale", 1),
+                                   yaw=round(math.degrees(math.atan2(r[2], r[8])), 3), scale=attrs.get("Model3DScale", 1),
                                    colors={k[6:]: f"{v:06X}" for k, v in attrs.items() if k.startswith("Color_") and isinstance(v, int)},
                                    alphas={k[6:]: v for k, v in attrs.items() if k.startswith("Alpha_") and isinstance(v, float)}))
+            if abs(r[3]) > 1e-6:  # inclinada em volta do Z do modelo (CFrame.Angles(0, yaw, tilt): R10 = sen(tilt))
+                self.swaps[-1]["tilt"] = round(math.degrees(math.asin(max(-1.0, min(1.0, r[3])))), 3)
         try:
             for child in item.findall("Item"):
                 self.walk(child, here)
@@ -362,7 +375,8 @@ def export(place, out_path, bases=True):
         ex.lights.extend(built["lights"])
         ex.swaps.extend(built.get("swaps", []))  # as casas do Blender (Casa<n>) que o PlotBuilder pôs nas bases
     data = dict(parts=ex.parts, lights=ex.lights, texts=ex.texts, lighting=lighting(root), zones=zone_lights(root), marks=ex.marks,
-                terrain=ground, swaps=ex.swaps, checker=ex.checker, textures=ex.textures, bases=built["plots"] if built else None)
+                terrain=ground, swaps=ex.swaps, checker=ex.checker, textures=ex.textures, bases=built["plots"] if built else None,
+                pictures=ex.pictures)
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(data, f, separators=(",", ":"))
     cols = len(ground["cells"]) if ground else 0

@@ -28,6 +28,11 @@ do mar fica no skyline.py.
 Task 20 (fase 3, build_avenue): a calçada de ladrilho (Texture com a imagem art/checker/ladrilho_calcada.png, tingida na cor
 de cada placa), a quina redonda do meio-fio (um cilindro só visual), as faixas de pedestre de listras largas, os bueiros
 redondos com grade e o halo de brilho das faixas da Cidade Neon.
+Task 21 (fase 3, Cidade Neon caprichada; medidas em neon.py, modelos em art/blender/Neon.py): a pista da zona 4 molhada
+(Reflectance) com poças de vidro, o vapor do bueiro (atributo Steam), o letreiro de bandeira dos prédios na moldura
+LetreiroNeon e os outdoors na âncora Outdoor (os dois sorteando o mesmo de antes) e, depois de tudo o que a zona já sorteava
+(neon_extras), os telões das fachadas (Screens), os hologramas e os holofotes (Sky) nos telhados, as barraquinhas de lanche e
+as rotas dos carros voadores (SkyRoutes). O que se mexe é da Vida no mapa (StarterPlayerScripts/WorldLife).
 """
 import math
 
@@ -35,13 +40,14 @@ import boats
 import buildings
 import decor
 import ground
+import neon as neon_spec  # as medidas da Task 21 (o nome `neon` é a paleta da zona nas funções daqui)
 import props
 import shops
 import skyline
 import trampolines
 from common import MAP, PART_SEEDS, RNG, SHOPS, TERRAIN, ZONE_COLORS, box, ghost, part, reseed, wall
 from decor import B, C, D, FLOOR, OVERLAY, SIDEWALK, Wg, frame, sign
-from rbxlx import CF, Color, Content, Inst, Int, Token
+from rbxlx import CF, Color, Content, Inst, Int, Token, UDim2
 from swap import anchor, hitbox, hitboxes
 
 TOP = 0.10  # topo da praça (borda) e dos terrenos
@@ -62,6 +68,7 @@ PAVING, PAVING_TILE = "ladrilho_calcada", 5.0  # a imagem e de quantos em quanto
 CURB_ROUND, CURB_ROUND_OUT = 0.5, 0.08  # diâmetro do cilindro na quina do meio-fio e quanto ele passa das faces do bloco
 ZONE_SIGNS = {1: ("1 · BAIRRO", "ZONE_1"), 2: ("2 · PRAIA", "ZONE_2"), 3: ("3 · DESERTO", "ZONE_3"),
               4: ("4 · CIDADE NEON", "ZONE_4"), 5: ("5 · BAIRRO NOBRE", "ZONE_5")}
+ASSET_IDS = {}  # as imagens enviadas (Shared/AssetIds) do build_world em andamento: os telões da Cidade Neon (Task 21)
 
 
 def zone_x0(n):
@@ -274,7 +281,9 @@ def neon_tower(m, cx, cz, side, name, s, neon, blade=None):
     repintam o modelo. Versão em blocos: na frente, um painel de janelas acesas (neon fraco) com lajes e montantes escuros
     por cima (a grade de janelas), faixa de neon no alto, faixa vertical na quina, letreiro e antena no topo.
     blade=(texto, chave): o letreiro de bandeira com o texto (dos dois lados) sai de um montante da frente e encosta nas
-    lajes do modelo; fica fora da âncora (em blocos: o texto continua aparecendo)."""
+    lajes do modelo, fora da âncora do prédio, na âncora dele (props.neon_blade: a moldura LetreiroNeon, Task 21).
+    Devolve o prédio (o centro, o lado, o modelo, a escala, o tamanho do corpo, o giro, a cor da faixa e se tem letreiro):
+    os telões, os hologramas e os holofotes da Task 21 vão nele (neon_extras)."""
     f = -side
     ry = 0 if side > 0 else 180
     W, H, Dp = buildings.MODELS[name]["body"]
@@ -314,9 +323,8 @@ def neon_tower(m, cx, cz, side, name, s, neon, blade=None):
         bx = cx + k * (W / 2 - buildings.BLADE_INSET) * s  # no montante da frente
         by = FLOOR + min(h - 6, RNG.uniform(10, 16))
         bz = zf + f * (buildings.PLATE_OUT * s + 3.0)  # sai das lajes do modelo na direção da pista
-        sign(m, "BladeSign", bx, by, bz, 6.0, 2.6, 0.5, (24, 22, 36), text, c2, ry=90, key=key, back=True, shadow=True)
-        for dy in (-1.45, 1.45):
-            D(m, "BladeNeon", bx, by + dy, bz, 0.6, 0.3, 6.2, c2, "Neon", exact=True, shadow=False)
+        props.neon_blade(m, bx, by, bz, text, key, c2, side)
+    return dict(cx=cx, cz=cz, side=side, name=name, s=s, w=w, h=h, d=d, ry=ry, glow=c1, blade=bool(blade))
 
 
 # ------------------------------------------------------------------ obras (zonas 6 a 8)
@@ -731,6 +739,7 @@ def biome_neon(m, pl, x0):
                 props.car(m, x - 13 + k * 6.5, z + 0.5, 180)
     blades = list(BLADES)
     RNG.shuffle(blades)
+    towers = []
     for side in (-1, 1):
         for row, n, (wa, wb), (da, db), (ha, hb), (zlo, zhi), margin in (
                 ("front", 5, (18, 26), (16, 22), (26, 56), (30, 120), 2.0), ("back", 3, (22, 30), (20, 26), (40, 70), (125, 240), 3.0)):
@@ -740,17 +749,13 @@ def biome_neon(m, pl, x0):
                 k, (w, h, d) = buildings.fit(name, h)
                 s = pl.spot(x0, w + 3, d + 3, zlo, zhi, side, margin, xpad=18)
                 if s:
-                    neon_tower(m, s[0], s[1], side, name, k, neon, blade=(blades.pop() if blades else None) if row == "front" else None)
-        # outdoor (letreiro grande com texto e neon embaixo) e letreiros verticais
+                    t = neon_tower(m, s[0], s[1], side, name, k, neon, blade=(blades.pop() if blades else None) if row == "front" else None)
+                    towers.append(dict(t, row=row))
+        # outdoor (letreiro grande com texto e neon embaixo: a âncora Outdoor, Task 21) e letreiros verticais
         for text in RNG.sample(["24H", "ZAP!", "$$$", "NEON", "★★★"], 2):
             s = pl.spot(x0, 16, 3, 30, 70, side, 2.0)
             if s:
-                x, z = s
-                c = RNG.choice(neon)
-                D(m, "BillboardPost", x, FLOOR + 7, z + side * 0.9, 1, 14, 1, (60, 60, 75), "Metal", solid=True, shadow=True)
-                D(m, "BillboardFrame", x, FLOOR + 17, z + side * 0.4, 16, 7, 0.4, (40, 40, 52), "Metal", shadow=True)
-                sign(m, "Billboard", x, FLOOR + 17, z, 15, 6, 0.4, c, text, (255, 255, 255), ry=0 if side > 0 else 180)
-                D(m, "BillboardNeon", x, FLOOR + 13.35, z - side * 0.05, 16.2, 0.3, 0.5, RNG.choice(neon), "Neon", exact=True, shadow=False)
+                props.billboard(m, s[0], s[1], side, text, neon)
         for _ in range(3):
             s = pl.spot(x0, 1.4, 1.4, 27, 80, side, 1.5)
             if s:
@@ -761,6 +766,119 @@ def biome_neon(m, pl, x0):
             s = pl.spot(x0, 2, 2, 26, 110, side, 0.5)
             if s:
                 D(m, "Crate", s[0], FLOOR + 0.6, s[1], 1.2, 1.2, 1.2, (50, 50, 66), "Metal", ry=RNG.uniform(0, 90))
+    neon_extras(m, pl, x0, towers)
+
+
+def roof_spot(t, which):
+    """(x, y0, z, giro) no telhado do prédio de neon t (o dicionário do neon_tower): o ponto neon_spec.ROOF_SPOT[which] do
+    frame do modelo na escala dele, em cima do telhado do modelo."""
+    u, w = neon_spec.ROOF_SPOT[which]
+    x, z = frame(t["cx"], t["cz"], t["ry"])(u * t["s"], w * t["s"])
+    return x, FLOOR + t["h"] + neon_spec.ROOF_SPOT["top"] * t["s"], z, t["ry"]
+
+
+def screen_size(t):
+    """(largura, altura, y do meio) do telão no prédio de neon t: SCREEN["width"] da largura do prédio (até max), 16:9, o meio
+    em SCREEN["mid"] da altura do prédio e pelo menos SCREEN["low"] (acima dos outdoors), embaixo da coroa."""
+    S = neon_spec.SCREEN
+    sw = min(S["max"], S["width"] * t["w"])
+    sh = sw * S["ratio"]
+    return sw, sh, FLOOR + min(max(t["h"] * S["mid"], S["low"]), t["h"] - 3 - sh / 2 - S["border"] - 1.5)
+
+
+def screen_hidden(t, towers):
+    """Se outro prédio, mais perto da pista do mesmo lado, fica na frente do telão do prédio t (cobre a largura dele acima do
+    pé da tela): da rua não se veria a tela."""
+    sw, sh, y = screen_size(t)
+    x0, x1 = t["cx"] - sw / 2, t["cx"] + sw / 2
+    return any(o is not t and o["side"] == t["side"] and abs(o["cz"]) < abs(t["cz"]) and o["cx"] - o["w"] / 2 < x1
+               and o["cx"] + o["w"] / 2 > x0 and FLOOR + o["h"] > y - sh / 2 for o in towers)
+
+
+def neon_screen(m, t, i):
+    """Telão na fachada (para a pista) do prédio de neon t: a moldura escura encostada na frente das lajes do modelo, a tela
+    com o SurfaceGui e o ImageLabel (já com a primeira imagem, pelo Shared/AssetIds) e a faixa de neon embaixo, na cor da
+    faixa do prédio; nada colide. Atributo Screens: 3 imagens das neon_spec.SCREENS, a partir da i-ésima (a Vida no mapa
+    troca a cada Config.WorldLife.ScreenEvery s)."""
+    S = neon_spec.SCREEN
+    f = -t["side"]
+    sw, sh, y = screen_size(t)
+    b = S["border"]
+    plates = t["cz"] + f * (t["d"] / 2 + buildings.PLATE_OUT * t["s"])
+    fz = plates + f * (S["gap"] + S["depth"] / 2)
+    D(m, "ScreenFrame", t["cx"], y, fz, sw + 2 * b, sh + 2 * b, S["depth"], (30, 30, 44), "Metal", t["ry"], exact=True, shadow=False)
+    D(m, "ScreenNeon", t["cx"], y - sh / 2 - b - 0.2, fz, sw + 2 * b, 0.3, 0.3, t["glow"], "Neon", t["ry"], exact=True, shadow=False)
+    screen = D(m, "Screen", t["cx"], y, plates + f * (S["gap"] + S["depth"] + S["face"] / 2), sw, sh, S["face"], (12, 12, 20),
+               "SmoothPlastic", t["ry"], exact=True, shadow=False)
+    keys = [neon_spec.SCREENS[(i + 2 * k) % len(neon_spec.SCREENS)] for k in range(3)]
+    screen.attributes["Screens"] = ",".join(keys)
+    image = dict(Image=Content(ASSET_IDS[keys[0]])) if keys[0] in ASSET_IDS else {}
+    label = Inst("ImageLabel", "Image", Size=UDim2(1, 0, 1, 0), BackgroundColor3=Color.rgb(12, 12, 20), BorderSizePixel=Int(0), **image)
+    screen.add(Inst("SurfaceGui", "Gui", Face=Token(decor.FACE_FRONT), SizingMode=Token(decor.SIZING_PPS), PixelsPerStud=24.0,
+                    LightInfluence=0.0, AutoLocalize=False, children=[label]))
+    return screen
+
+
+def neon_stalls(m, pl, x0):
+    """As barraquinhas de lanche (Task 21): neon_spec.STALL_COUNT, metade de cada lado, logo depois da calçada (o balcão a 1
+    stud dela), viradas para a pista, fora da frente das faixas de pedestre, longe das lojas e dos pilares dos arcos e do que
+    já está no Placer."""
+    colors = ZONE_COLORS[4][1:] + [(255, 200, 61)]
+    crossings = [shops.center_x(sid) for sid in SHOPS]
+    feet = [shops.footprint(sid) for sid in SHOPS]
+    for i in range(neon_spec.STALL_COUNT):
+        side = 1 if i % 2 == 0 else -1
+        for _ in range(80):
+            x = RNG.uniform(x0 + 12, x0 + ZL - 12)
+            z = side * RNG.uniform(neon_spec.STALL_Z[0] + 1.9, neon_spec.STALL_Z[1] - 2.0)
+            if any(abs(x - cx) < decor.CROSSWALK_HALF + 2 + 4.6 for cx in crossings):
+                continue
+            if not all(abs(x - fx) > fw / 2 + 6.5 or abs(z - fz) > fd / 2 + 5.0 for fx, fz, fw, fd in feet):
+                continue
+            if pl.free(x, z, 8, 5.5, 1.0):
+                pl.reserve(x, z, 8, 5.5)
+                props.food_stall(m, x, z, 0 if side > 0 else 180, colors[i % len(colors)])
+                break
+
+
+def sky_routes(m, x0):
+    """As rotas do céu dos carros voadores (Task 21): a pasta SkyRoutes com uma rota por neon_spec.SKY_ROUTES (Route1...), os
+    pontos fantasmas P1, P2... na altura da rota, e os atributos Speed (studs/s), Color_Body e Alpha_Vidro (o vidro da
+    cúpula); a Vida no mapa põe um CarroVoador em cada rota (só na tela de cada jogador, sem colisão)."""
+    folder = Inst("Folder", "SkyRoutes")
+    for k, (y, speed, color, pts) in enumerate(neon_spec.SKY_ROUTES, 1):
+        route = Inst("Model", f"Route{k}", attributes={"Speed": float(speed), "Color_Body": tuple(color),
+                                                       **{f"Alpha_{label}": a for label, a in neon_spec.ALPHAS["CarroVoador"].items()}})
+        for j, (dx, z) in enumerate(pts, 1):
+            ghost(route, f"P{j}", x0 + dx, y, z, 0.4, 0.4, 0.4)
+        folder.add(route)
+    m.add(folder)
+
+
+def neon_extras(m, pl, x0, towers):
+    """O que a Task 21 pôs na Cidade Neon, depois de tudo o que a zona já sorteava (o resto fica igual): os telões nos prédios
+    altos da frente mais perto da pista que se veem da rua (no alto da fachada, acima dos outdoors), os 3 hologramas nos
+    telhados de 3 prédios da frente (longe um do outro), os holofotes nos 2 prédios de trás mais altos de cada lado
+    (completando com os da frente), as barraquinhas e as rotas do céu."""
+    front = sorted((t for t in towers if t["row"] == "front"), key=lambda t: abs(t["cz"]))
+    seen = [t for t in front if not screen_hidden(t, towers)]  # da rua dá para ver a fachada
+    tall = [t for t in seen if t["h"] >= neon_spec.SCREEN["tall"]]
+    for i, t in enumerate((tall + [t for t in seen if t not in tall])[:neon_spec.SCREEN_COUNT]):
+        neon_screen(m, t, i)
+    chosen = []
+    for t in front:
+        if len(chosen) < neon_spec.HOLOGRAM_COUNT and all(abs(t["cx"] - c["cx"]) >= 40 for c in chosen):
+            chosen.append(t)
+    for k, t in enumerate(chosen, 1):
+        props.hologram(m, k, *roof_spot(t, "holo"))
+    spots = []
+    for side in (-1, 1):
+        spots += sorted((t for t in towers if t["row"] == "back" and t["side"] == side), key=lambda t: -t["h"])[:2]
+    spots += sorted((t for t in front if t not in chosen), key=lambda t: -t["h"])
+    for k, t in enumerate(spots[:neon_spec.SPOT_COUNT]):
+        props.searchlight(m, *roof_spot(t, "spot"), phase=(-35.0, 35.0, -12.0, 12.0)[k], scale=neon_spec.SPOT_SCALE * t["s"])
+    neon_stalls(m, pl, x0)
+    sky_routes(m, x0)
 
 
 def biome_nobre(m, pl, x0):
@@ -1047,7 +1165,11 @@ def build_avenue(m, asset_ids=None):
     L = MAP["AvenueLength"]
     W = MAP["AvenueWidth"]
     asphalt = (92, 92, 102)
-    m.add(box("Avenue", X0 + L / 2, ROAD - 0.5, 0, L, 1, W, asphalt, "Asphalt"))
+    # a pista em 3 peças (a mesma faixa de antes): a da Cidade Neon molhada, refletindo o neon (Task 21)
+    wet0, wet1 = zone_x0(4), zone_x0(5)
+    for a, b in ((X0, wet0), (wet0, wet1), (wet1, X0 + L)):
+        wet = dict(Reflectance=neon_spec.WET["reflect"]) if a == wet0 else {}
+        m.add(box("Avenue", (a + b) / 2, ROAD - 0.5, 0, b - a, 1, W, neon_spec.WET["color"] if wet else asphalt, "Asphalt", **wet))
     m.add(box("Apron", X0 - 3.5, ROAD - 0.5, 0, 7, 1, W, asphalt, "Asphalt"))
     ave = Inst("Model", "AvenueDecor")
     # meio-fio (com a quina redonda) e calçada em placas de dois tons de ladrilho, dos dois lados
@@ -1099,7 +1221,9 @@ def build_avenue(m, asset_ids=None):
         for cx in crossings:
             if abs(x - cx) < clear:
                 x = cx + clear if x >= cx else cx - clear
-        decor.manhole(ave, x, z)
+        rim = decor.manhole(ave, x, z)
+        if n == 4:
+            rim.attributes["Steam"] = True  # o vapor iluminado da Cidade Neon (a Vida no mapa, Task 21)
     # postes: um a cada 40 studs de cada lado (desencontrados), até a barreira; na Cidade Neon, de neon; no Bairro Nobre, dourados
     neon = ZONE_COLORS[4][1:]
     for side, first in ((1, X0 + 20), (-1, X0 + 10)):
@@ -1123,6 +1247,35 @@ def build_avenue(m, asset_ids=None):
     for n, st in styles.items():
         text, key = ZONE_SIGNS[n]
         decor.zone_arch(m, n, zone_x0(n), text, key, st["pillar"], st["beam"], st["board"], st["text"], neon=st.get("neon"), y0=FLOOR, half=26.0)
+    wet_puddles(ave)
+
+
+def wet_puddles(ave):
+    """Poças na pista molhada da Cidade Neon (Task 21), depois de tudo o que a avenida já sorteava: discos finos de vidro (Glass,
+    Reflectance, um pouco translúcidos) PUDDLES["lift"] acima da pista, sem colisão, toque nem consulta, entre o tracejado do
+    meio e as faixas da borda, fora da frente das faixas de pedestre e do bueiro e sem encostar uma na outra (nenhuma outra
+    peça fica ali: sem cintilar)."""
+    P = neon_spec.PUDDLES
+    x0, x1 = zone_x0(4), zone_x0(5)
+    crossings = [shops.center_x(sid) for sid in SHOPS if x0 < shops.center_x(sid) < x1]
+    rims = [p.props["CFrame"].p for p in ave.children if p.name == "Manhole" and x0 < p.props["CFrame"].p[0] < x1]
+    placed = []
+    for _ in range(400):
+        if len(placed) == P["count"]:
+            break
+        d = RNG.uniform(*P["d"])
+        r = d / 2
+        x = RNG.uniform(x0 + r + 1, x1 - r - 1)
+        z = RNG.choice((-1, 1)) * RNG.uniform(P["z"][0] + r, P["z"][1] - r)
+        if any(abs(x - cx) < decor.CROSSWALK_HALF + r + 0.5 for cx in crossings):
+            continue
+        if any(math.hypot(x - q[0], z - q[2]) < decor.MANHOLE_D / 2 + r + 0.5 for q in rims):
+            continue
+        if any(math.hypot(x - px, z - pz) < r + pr + 1.0 for px, pz, pr in placed):
+            continue
+        placed.append((x, z, r))
+        C(ave, "Puddle", x, ROAD + P["lift"] + P["thick"] / 2, z, P["thick"], d, P["color"], "Glass", exact=True, shadow=False,
+          transparency=P["alpha"], Reflectance=P["reflect"])
 
 
 def build_boulevard(pl):
@@ -1451,6 +1604,8 @@ def build_edges(m):
 
 def build_world(asset_ids=None):
     m = Inst("Model", "Map")  # o chão é terreno (TerrainBuilder): aqui só as peças
+    ASSET_IDS.clear()
+    ASSET_IDS.update(asset_ids or {})
     # chão reserva, embaixo de onde fica o terreno: aparece no modo de edição do Studio (o terreno nasce no Play) e segura
     # os jogadores se o terreno falhar; o TerrainBuilder apaga quando monta o terreno sem erro
     x0, x1, half = TERRAIN["Extent"]
