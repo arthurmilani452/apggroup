@@ -8,6 +8,7 @@ local AssetIds: { [string]: string } = {
 	eletronicos = "rbxassetid://94356652636686",
 	estilingue = "rbxassetid://87265296107609",
 	joalheria = "rbxassetid://70439165739864",
+	ladrilho_calcada = "rbxassetid://131681089432017",
 	malote = "rbxassetid://139866255984951",
 	pastelaria = "rbxassetid://124274949920649",
 	pe_de_cabra = "rbxassetid://85429820542866",

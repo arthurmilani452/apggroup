@@ -21,6 +21,10 @@ O JSON tem:
            prévia esconder a versão em blocos quando o FBX carrega.
   checker  o chão em xadrez (Workspace.Map.Checker): [{key, x, z, top, depth, tile}]; a prévia repete avenida/art/checker/
            xadrez_<key>.png em cada retângulo (a Texture do Roblox vira a imagem local, sem enviar nada).
+  textures as Textures da face de cima das outras peças (o ladrilho da calçada, Task 20): [{image, c, u, v, w, h, tile,
+           color}]; image é o nome da imagem no Shared/AssetIds embutido no lugar (a prévia usa avenida/art/checker/
+           <image>.png), c o centro da face, u e v os eixos dela, w e h o tamanho, tile o StudsPerTileU/V e color a tinta
+           (Texture.Color3). Imagem sem nome no AssetIds fica de fora.
   bases    as 7 bases montadas pelo PlotBuilder EMBUTIDO no lugar (rodado no Lune por plots.luau, cada terreno num
            nível): as peças e luzes entram em parts e lights; aqui fica o resumo (níveis e peças por terreno).
            --sem-bases deixa os terrenos vazios.
@@ -130,6 +134,7 @@ class Exporter:
         self.parts, self.lights, self.texts = [], [], []
         self.swaps = []
         self.checker = []
+        self.textures, self.images = [], {}  # images: {url: nome} do Shared/AssetIds embutido no lugar
         self.model = None  # caminho do Model de âncora em que o walk está
         self.marks = dict(plots=[], shops={}, zones=[], spawn=None, barrier=None, arch=None)
 
@@ -210,6 +215,21 @@ class Exporter:
                                  z=[round(p[2] - size[2] / 2, 3), round(p[2] + size[2] / 2, 3)], top=round(p[1] + size[1] / 2, 3),
                                  depth=round(size[1], 3), tile=[num(tp.get("StudsPerTileU"), 2), num(tp.get("StudsPerTileV"), 2)]))
 
+    def texture(self, item, part_frame):
+        """Texture na face de cima (Top) de uma peça: o retângulo da face, a repetição e a tinta. Só a face de cima (é a
+        que o mapa usa: a calçada)."""
+        props = props_of(item)
+        face = int(props["Face"].text) if "Face" in props else 5
+        url = props["Texture"].find("url").text if "Texture" in props and props["Texture"].find("url") is not None else None
+        if face != 1 or url not in self.images:
+            return
+        p, r, size = part_frame
+        self.textures.append(dict(image=self.images[url], c=[round(x, 3) for x in local_to_world(p, r, [0, size[1] / 2, 0])],
+                                  u=[round(x, 5) for x in rot(r, (1, 0, 0))], v=[round(x, 5) for x in rot(r, (0, 0, -1))],
+                                  w=round(size[0], 3), h=round(size[2], 3),
+                                  tile=[num(props.get("StudsPerTileU"), 2), num(props.get("StudsPerTileV"), 2)],
+                                  color=color3(props.get("Color3")) if "Color3" in props else 0xFFFFFF))
+
     def walk(self, item, path, frame=None):
         cls = item.get("class")
         props = props_of(item)
@@ -241,6 +261,9 @@ class Exporter:
                 self.lights.append([*[round(v, 3) for v in frame[0]], color3(props.get("Color")), num(props.get("Range"), 8), num(props.get("Brightness"), 1)])
         elif cls == "SurfaceGui" and frame is not None:
             self.gui(item, frame)
+            return
+        elif cls == "Texture" and frame is not None:
+            self.texture(item, frame)
             return
         for child in item.findall("Item"):
             self.walk(child, here, frame if cls in PART_CLASSES else None)
@@ -326,6 +349,8 @@ def export(place, out_path, bases=True):
     root = ET.parse(place).getroot()
     ws = next(i for i in root.findall("Item") if i.get("class") == "Workspace")
     ex = Exporter()
+    ids = module_source(root, "AssetIds") or ""
+    ex.images = {url: name for name, url in re.findall(r'(\w+) = "(rbxassetid://\d+)"', ids)}
     for child in ws.findall("Item"):
         ex.walk(child, ["Workspace"])
     ex.marks["plots"].sort(key=lambda p: int(p["name"][4:]))
@@ -337,7 +362,7 @@ def export(place, out_path, bases=True):
         ex.lights.extend(built["lights"])
         ex.swaps.extend(built.get("swaps", []))  # as casas do Blender (Casa<n>) que o PlotBuilder pôs nas bases
     data = dict(parts=ex.parts, lights=ex.lights, texts=ex.texts, lighting=lighting(root), zones=zone_lights(root), marks=ex.marks,
-                terrain=ground, swaps=ex.swaps, checker=ex.checker, bases=built["plots"] if built else None)
+                terrain=ground, swaps=ex.swaps, checker=ex.checker, textures=ex.textures, bases=built["plots"] if built else None)
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(data, f, separators=(",", ":"))
     cols = len(ground["cells"]) if ground else 0

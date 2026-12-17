@@ -25,6 +25,9 @@ os blocos nos ajudantes do props.py): a caixa-d'água, as casinhas de adobe e o 
 posto, a cerca branca e o parquinho do Bairro e a passarela da Praia; os morros de neve da zona 7 viram o modelo
 MontanhaNeve (o do horizonte, Task 10), e o morro com cratera da zona 8 também (lava_hill, com a ponta cor de lava). O farol
 do mar fica no skyline.py.
+Task 20 (fase 3, build_avenue): a calçada de ladrilho (Texture com a imagem art/checker/ladrilho_calcada.png, tingida na cor
+de cada placa), a quina redonda do meio-fio (um cilindro só visual), as faixas de pedestre de listras largas, os bueiros
+redondos com grade e o halo de brilho das faixas da Cidade Neon.
 """
 import math
 
@@ -38,7 +41,7 @@ import skyline
 import trampolines
 from common import MAP, PART_SEEDS, RNG, SHOPS, TERRAIN, ZONE_COLORS, box, ghost, part, reseed, wall
 from decor import B, C, D, FLOOR, OVERLAY, SIDEWALK, Wg, frame, sign
-from rbxlx import CF, Inst, Int
+from rbxlx import CF, Color, Content, Inst, Int, Token
 from swap import anchor, hitbox, hitboxes
 
 TOP = 0.10  # topo da praça (borda) e dos terrenos
@@ -53,6 +56,10 @@ EDGE = 260  # limite do mundo (muros invisíveis)
 WALK0, WALK1 = ROAD_HALF + 0.9, 23.95  # calçada: |z| de 18,9 a 23,95 (as lojas começam em 24)
 LAMP_Z = (WALK0 + WALK1) / 2
 BARRIER_X = X0 + 5 * ZL
+# Task 20 (fase 3): a calçada de ladrilho (a imagem do art/checker/ladrilho.py, com o ID no Shared/AssetIds) e o meio-fio
+# de quina redonda
+PAVING, PAVING_TILE = "ladrilho_calcada", 5.0  # a imagem e de quantos em quantos studs ela repete (2 x 2 ladrilhos)
+CURB_ROUND, CURB_ROUND_OUT = 0.5, 0.08  # diâmetro do cilindro na quina do meio-fio e quanto ele passa das faces do bloco
 ZONE_SIGNS = {1: ("1 · BAIRRO", "ZONE_1"), 2: ("2 · PRAIA", "ZONE_2"), 3: ("3 · DESERTO", "ZONE_3"),
               4: ("4 · CIDADE NEON", "ZONE_4"), 5: ("5 · BAIRRO NOBRE", "ZONE_5")}
 
@@ -1016,23 +1023,47 @@ def build_main_arch(m):
 
 # ------------------------------------------------------------------ avenida
 
-def build_avenue(m):
+def curb_round(parent, curb, side):
+    """Quina arredondada do meio-fio do lado da pista (Task 20): um cilindro deitado no X, do comprimento e da cor do bloco,
+    com o centro dentro do bloco e passando CURB_ROUND_OUT das faces de cima e do lado (o canto fica dentro dele). Só
+    visual: o bloco do meio-fio continua sendo o que colide."""
+    (x, y, z), size, c = curb.props["CFrame"].p, curb.props["Size"], curb.props["Color"]
+    inset = CURB_ROUND / 2 - CURB_ROUND_OUT
+    edge = abs(z) - size.z / 2
+    C(parent, "CurbRound", x, y + size.y / 2 - inset, side * (edge + inset), size.x, CURB_ROUND, (c.r, c.g, c.b), "Concrete",
+      axis="x", exact=True, shadow=False)
+
+
+def pave(walk, url):
+    """Ladrilho na face de cima de uma placa da calçada (Task 20): a Texture repete a imagem a cada PAVING_TILE studs,
+    tingida na cor da placa (a imagem é quase branca). Sem a imagem enviada (url vazio), a placa fica lisa."""
+    if url:
+        c = walk.props["Color"]
+        walk.add(Inst("Texture", "Ladrilho", Face=Token(1), StudsPerTileU=PAVING_TILE, StudsPerTileV=PAVING_TILE,
+                      Texture=Content(url), Color3=Color.rgb(c.r, c.g, c.b)))
+
+
+def build_avenue(m, asset_ids=None):
     L = MAP["AvenueLength"]
     W = MAP["AvenueWidth"]
     asphalt = (92, 92, 102)
     m.add(box("Avenue", X0 + L / 2, ROAD - 0.5, 0, L, 1, W, asphalt, "Asphalt"))
     m.add(box("Apron", X0 - 3.5, ROAD - 0.5, 0, 7, 1, W, asphalt, "Asphalt"))
     ave = Inst("Model", "AvenueDecor")
-    # meio-fio e calçada em placas de dois tons, dos dois lados
-    # na Cidade Neon a rua brilha: as faixas da borda são de neon ciano, os tracejados de neon rosa e a beira de fora
-    # da calçada tem um friso de neon roxo
+    # meio-fio (com a quina redonda) e calçada em placas de dois tons de ladrilho, dos dois lados
+    # na Cidade Neon a rua brilha: as faixas da borda são de neon ciano, os tracejados de neon rosa (as duas com um halo
+    # translúcido em volta, por baixo delas) e a beira de fora da calçada tem um friso de neon roxo
+    paving = (asset_ids or {}).get(PAVING)
     neon_x0, neon_x1 = zone_x0(4), zone_x0(5)
     for n in range(1, MAP["ZoneCount"] + 1):
         x0 = zone_x0(n)
         for k in (-1, 1):
-            D(ave, "Curb", x0 + ZL / 2, 0.25, k * (ROAD_HALF + 0.45), ZL, 0.4, 0.8, (214, 214, 218), "Concrete", solid=True, shadow=False)
+            curb = D(ave, "Curb", x0 + ZL / 2, 0.25, k * (ROAD_HALF + 0.45), ZL, 0.4, 0.8, (214, 214, 218), "Concrete", solid=True, shadow=False)
+            curb_round(ave, curb, k)
             if n == 4:
                 D(ave, "LaneLine", x0 + ZL / 2, ROAD + 0.025, k * 15.8, ZL, 0.05, 0.5, (46, 230, 214), "Neon", exact=True, shadow=False)
+                D(ave, "LaneGlow", x0 + ZL / 2, ROAD + 0.02, k * 15.8, ZL - 0.1, 0.02, 2.0, (46, 230, 214), "Neon", exact=True,
+                  shadow=False, transparency=0.7)
                 cuts = [(shops.center_x(sid) - shops.size(sid)[0] / 2 - 1, shops.center_x(sid) + shops.size(sid)[0] / 2 + 1)
                         for sid in SHOPS if shops.SIDE[sid] == k and x0 < shops.center_x(sid) < x0 + ZL]
                 a = x0
@@ -1047,21 +1078,28 @@ def build_avenue(m):
     for i in range(int((BARRIER_X - X0) // tile)):
         for k in (-1, 1):
             c = (214, 205, 190) if i % 2 else (190, 180, 168)
-            D(ave, "Sidewalk", X0 + tile * (i + 0.5), (SIDEWALK + FLOOR) / 2, k * (WALK0 + WALK1) / 2, tile, SIDEWALK - FLOOR, WALK1 - WALK0, c, "Concrete", solid=True, shadow=False)
+            pave(D(ave, "Sidewalk", X0 + tile * (i + 0.5), (SIDEWALK + FLOOR) / 2, k * (WALK0 + WALK1) / 2, tile, SIDEWALK - FLOOR, WALK1 - WALK0, c, "Concrete", solid=True, shadow=False), paving)
     for n in range(6, MAP["ZoneCount"] + 1):
         for k in (-1, 1):
-            D(ave, "Sidewalk", zone_x0(n) + ZL / 2, (SIDEWALK + FLOOR) / 2, k * (WALK0 + WALK1) / 2, ZL, SIDEWALK - FLOOR, WALK1 - WALK0, (200, 192, 180), "Concrete", solid=True, shadow=False)
+            pave(D(ave, "Sidewalk", zone_x0(n) + ZL / 2, (SIDEWALK + FLOOR) / 2, k * (WALK0 + WALK1) / 2, ZL, SIDEWALK - FLOOR, WALK1 - WALK0, (200, 192, 180), "Concrete", solid=True, shadow=False), paving)
     for i in range(64):
         x = X0 + 12 + i * 25
         if neon_x0 < x < neon_x1:
             D(ave, "Dash", x, ROAD + 0.025, 0, 8, 0.05, 0.6, (255, 111, 181), "Neon", exact=True, shadow=False)
+            D(ave, "DashGlow", x, ROAD + 0.02, 0, 9, 0.02, 1.6, (255, 111, 181), "Neon", exact=True, shadow=False, transparency=0.7)
         else:
             D(ave, "Dash", x, ROAD + 0.025, 0, 8, 0.05, 0.6, (255, 215, 80), exact=True, shadow=False)
-    # faixa de pedestre na porta de cada estabelecimento e bueiros
-    for sid in SHOPS:
-        decor.crosswalk(ave, shops.center_x(sid))
+    # faixa de pedestre na porta de cada estabelecimento e bueiros (fora das faixas: o aro inteiro com meio stud de folga)
+    crossings = [shops.center_x(sid) for sid in SHOPS]
+    for cx in crossings:
+        decor.crosswalk(ave, cx)
+    clear = decor.CROSSWALK_HALF + decor.MANHOLE_D / 2 + 0.5
     for n in range(1, MAP["ZoneCount"] + 1):
-        decor.manhole(ave, zone_x0(n) + RNG.uniform(60, 120), RNG.choice((-1, 1)) * 9)
+        x, z = zone_x0(n) + RNG.uniform(60, 120), RNG.choice((-1, 1)) * 9
+        for cx in crossings:
+            if abs(x - cx) < clear:
+                x = cx + clear if x >= cx else cx - clear
+        decor.manhole(ave, x, z)
     # postes: um a cada 40 studs de cada lado (desencontrados), até a barreira; na Cidade Neon, de neon; no Bairro Nobre, dourados
     neon = ZONE_COLORS[4][1:]
     for side, first in ((1, X0 + 20), (-1, X0 + 10)):
@@ -1148,7 +1186,7 @@ def build_street(pl):
                 if shops.SIDE[sid] == side:
                     fx, _, fw, _ = shops.footprint(sid)
                     busy.append((fx - fw / 2 - 2, fx + fw / 2 + 2))
-                busy.append((cx - 6, cx + 6))  # a faixa de pedestre chega dos dois lados
+                busy.append((cx - decor.CROSSWALK_HALF - 2, cx + decor.CROSSWALK_HALF + 2))  # a faixa de pedestre chega dos dois lados
 
             def put(w, pref, z=None):
                 """x livre na calçada (perto de pref) para um móvel de largura w; marca como ocupado."""
@@ -1425,7 +1463,7 @@ def build_world(asset_ids=None):
     reseed(PART_SEEDS["main_arch"])
     build_main_arch(m)
     reseed(PART_SEEDS["avenue"])
-    build_avenue(m)
+    build_avenue(m, asset_ids or {})
     reseed(PART_SEEDS["bases_decor"])
     build_bases_decor(m)
 

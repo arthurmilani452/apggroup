@@ -431,6 +431,35 @@ async function checkerLayer(list) {
 	}
 }
 
+// Texture na face de cima de uma peça (o ladrilho da calçada, Task 20): uma placa por face com o PNG de avenida/art/checker
+// repetido a cada `tile` studs e tingido pela `color` (Texture.Color3 multiplica a imagem, como no Roblox), um pouco à frente
+// da face (polygonOffset) para não cintilar com a peça, que continua sendo desenhada embaixo
+async function textureLayer(list) {
+	const loader = new THREE.TextureLoader();
+	const tex = new Map();
+	for (const name of new Set(list.map((t) => t.image))) {
+		const t = await loader.loadAsync(`/checker/${name}.png`);
+		t.wrapS = t.wrapT = THREE.RepeatWrapping;
+		t.colorSpace = THREE.SRGBColorSpace;
+		t.anisotropy = 8;
+		tex.set(name, t);
+	}
+	const basis = new THREE.Matrix4();
+	for (const f of list) {
+		const t = tex.get(f.image).clone();
+		t.needsUpdate = true;
+		t.repeat.set(f.w / f.tile[0], f.h / f.tile[1]);
+		const mat = new THREE.MeshStandardMaterial({ map: t, color: new THREE.Color().setHex(f.color, THREE.SRGBColorSpace), roughness: 0.9,
+			metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+		const plane = new THREE.Mesh(new THREE.PlaneGeometry(f.w, f.h), mat);
+		const u = new THREE.Vector3(...f.u), v = new THREE.Vector3(...f.v);
+		plane.quaternion.setFromRotationMatrix(basis.makeBasis(u, v, new THREE.Vector3().crossVectors(u, v)));
+		plane.position.set(...f.c);
+		plane.receiveShadow = true;
+		scene.add(plane);
+	}
+}
+
 async function load() {
 	const params = new URLSearchParams(location.search);
 	DATA = await (await fetch(params.get('scene') || '/scene.json')).json();
@@ -467,6 +496,7 @@ async function load() {
 	for (const t of DATA.texts) if (t.text) scene.add(textMesh(t));
 	if (DATA.terrain) for (const mesh of terrainMeshes(DATA.terrain)) scene.add(mesh);
 	await checkerLayer(DATA.checker || []);
+	await textureLayer(DATA.textures || []);
 
 	// bloom seletivo: só o Neon brilha (no Roblox o Threshold 1,6 deixa de fora o plástico iluminado pelo sol)
 	const renderPass = new RenderPass(scene, camera);

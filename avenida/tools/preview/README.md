@@ -104,5 +104,6 @@ e sai com 1 se algum eixo (min, max ou tamanho) diferir mais de 5% do tamanho (m
 - O chão de terreno é uma malha de colunas de 4 studs com a altura média nos cantos (o Roblox também arredonda
   os degraus entre voxels) e a cor do material com um grão de ruído; sem a grama animada, sem as ondas e sem os
   reflexos da água do Roblox (a água fica mais transparente no raso e mais cheia no fundo).
-- Sem texturas de material nas peças, sem as nuvens do Terrain e sem a névoa exata da `Atmosphere`; o sol segue a
-  `ClockTime` com a `GeographicLatitude` padrão (41,73), nascendo em +X.
+- Sem texturas de material nas peças (a `Texture` da face de cima aparece, tingida pelo `Color3`, quando a imagem está
+  no `Shared/AssetIds` embutido e em `avenida/art/checker/`: o ladrilho da calçada), sem as nuvens do Terrain e sem a
+  névoa exata da `Atmosphere`; o sol segue a `ClockTime` com a `GeographicLatitude` padrão (41,73), nascendo em +X.
