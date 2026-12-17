@@ -429,10 +429,10 @@ local function petRows()
 	for _, r in pets(snap()) do
 		local best, bd, beside = nil, math.huge, false
 		for id = 1, count do
-			local x, _, z, _, side = CR.PetSpot(walkers[id], lanes[walkers[id].Lane], PET)
+			local x, _, z, _, mode = CR.PetSpot(walkers[id], lanes[walkers[id].Lane], PET)
 			local d = math.sqrt((r.x - x) ^ 2 + (r.z - z) ^ 2)
 			if d < bd then
-				best, bd, beside = id, d, side
+				best, bd, beside = id, d, mode == "beside"
 			end
 		end
 		-- de lado e na frente do dono: o meio do modelo em relação ao pé do dono, no frame de quem anda

@@ -31,12 +31,15 @@
 	      de Left s para rand(cfg.Pause) s, vira até cfg.Turn graus e sorteia o lado
 	Cachorros e gatos (cfg = Config.Critters.Pets; os pedestres são os do Shared/WalkPlan):
 	  CritterRules.PetFor(id, cfg) -> string?      o bicho do pedestre de número id: 1 em cada cfg.Every, os cfg.Kinds em roda
-	  CritterRules.PetSpot(w, lane, cfg) -> (x, y, z, yaw, beside)
-	      onde fica o bicho do pedestre w (um WalkPlan.Walker) na pista dele, olhando para onde o dono anda: AO LADO do dono
-	      (beside), cfg.Side da linha da pista no lado lane.PetSide (+1 à direita de quem anda de A para B, -1 à esquerda; o
-	      gerador escolhe o lado com mais espaço, o mesmo a pista inteira) e cfg.Ahead na frente dele, sem passar da ponta; nos
-	      trechos de lane.PetBlocks ("de:até;..." em studs desde A, onde ao lado bateria em alguma coisa) fica atrás do dono, na
-	      linha da pista, a cfg.Heel dele (na frente, se atrás passa do começo), a pelo menos cfg.Inset das pontas
+	  CritterRules.PetSpot(w, lane, cfg) -> (x, y, z, yaw, mode)
+	      onde fica o bicho do pedestre w (um WalkPlan.Walker) na pista dele, olhando para onde o dono anda; muda aos poucos
+	      enquanto o dono anda (sem pulos) e nunca passa pelo corpo do dono. mode:
+	        "beside"  AO LADO do dono: cfg.Side da linha da pista no lado lane.PetSide (+1 à direita de quem anda de A para B, -1 à
+	                  esquerda; o gerador escolhe o lado com mais espaço, o mesmo a pista inteira) e cfg.Ahead na frente dele;
+	        "wait"    no lado, parado na beira do trecho livre: perto de uma ponta da pista (e dos trechos bloqueados das pontas,
+	                  lane.PetBlocks "de:até;..." em studs desde A) o dono passa e o bicho espera, sem ir para trás dele;
+	        "heel"    num trecho bloqueado do meio da pista: atrás do dono, na linha da pista, a cfg.Heel dele;
+	        "step"    a troca entre os dois: o bicho para no lado e deixa o dono passar, e entra atrás dele (e ao contrário)
 ]]
 
 local Rng = require(script.Parent.Rng)
@@ -297,56 +300,104 @@ function CritterRules.PetFor(id: number, cfg: any): string?
 	return cfg.Kinds[(id // cfg.Every - 1) % #cfg.Kinds + 1]
 end
 
--- os trechos bloqueados de uma pista (o atributo PetBlocks: "de:até;..." em studs desde A), lidos de novo só quando o texto muda
-local blocksOf: { [any]: { text: string, list: { { number } } } } = setmetatable({}, { __mode = "k" }) :: any
+-- O plano do bicho numa pista (lido de novo só quando o PetBlocks muda): os trechos bloqueados ("de:até;..." em studs desde A)
+-- viram (1) o trecho livre do lado [P0, P1], sem os bloqueados das pontas, onde o bicho ao lado espera quando o dono passa dele
+-- (o bicho fica no lado, nunca vai para trás do dono perto da ponta), e (2) os trechos do meio (heels), juntados quando ficam a
+-- menos de 2R + Heel + Ahead um do outro (não dá para sair e entrar de novo); um trecho a menos de R + Heel do trecho livre
+-- (sem lugar para a troca) conta como da ponta. R = 2 (Ahead + Heel): o caminho da troca, em studs que o dono anda.
+type Plan = { text: string, len: number, p0: number, p1: number, heels: { { number } } }
+local plans: { [any]: Plan } = setmetatable({}, { __mode = "k" }) :: any
 
-local function blocks(lane: any): { { number } }
+local function planOf(lane: any, len: number, cfg: any): Plan
 	local text = if type(lane.PetBlocks) == "string" then lane.PetBlocks else ""
-	local cached = blocksOf[lane]
-	if cached == nil or cached.text ~= text then
-		local list = {}
-		for a, b in string.gmatch(text, "([%d%.%-]+):([%d%.%-]+)") do
-			table.insert(list, { tonumber(a) :: number, tonumber(b) :: number })
-		end
-		cached = { text = text, list = list }
-		blocksOf[lane] = cached
+	local cached = plans[lane]
+	if cached and cached.text == text and cached.len == len then
+		return cached
 	end
-	return cached.list
+	local list = {}
+	for a, b in string.gmatch(text, "([%d%.%-]+):([%d%.%-]+)") do
+		table.insert(list, { tonumber(a) :: number, tonumber(b) :: number })
+	end
+	table.sort(list, function(x, y)
+		return x[1] < y[1]
+	end)
+	local R = 2 * (cfg.Ahead + cfg.Heel)
+	local merged = {}
+	for _, block in list do
+		local last = merged[#merged]
+		if last and block[1] - last[2] < 2 * R + cfg.Heel + cfg.Ahead then
+			last[2] = math.max(last[2], block[2])
+		else
+			table.insert(merged, { block[1], block[2] })
+		end
+	end
+	local p0, p1 = 0, len
+	local first, last = 1, #merged
+	while first <= last and merged[first][1] < p0 + R + cfg.Heel do
+		p0 = math.max(p0, merged[first][2])
+		first += 1
+	end
+	while last >= first and merged[last][2] > p1 - R - cfg.Heel do
+		p1 = math.min(p1, merged[last][1])
+		last -= 1
+	end
+	local heels = {}
+	for k = first, last do
+		table.insert(heels, merged[k])
+	end
+	if p0 > p1 then -- o lado inteiro bloqueado (não acontece no mapa): espera no meio
+		p0 = (p0 + p1) / 2
+		p1 = p0
+	end
+	local plan: Plan = { text = text, len = len, p0 = p0, p1 = p1, heels = heels }
+	plans[lane] = plan
+	return plan
 end
 
-function CritterRules.PetSpot(w: any, lane: any, cfg: any): (number, number, number, number, boolean)
+-- de 0 (ao lado) a 2 (atrás do dono) com o dono em `here`, andando para dir: em cada trecho do meio a troca anda junto com o
+-- dono por R studs antes dele (de 0 a 1: o bicho para no lado e deixa o dono passar; de 1 a 2: entra atrás dele) e por R depois
+-- (de 2 a 1: sai para o lado; de 1 a 0: corre de volta para a frente dele)
+local function heelLevel(plan: Plan, here: number, dir: number, cfg: any): number
+	local half = cfg.Ahead + cfg.Heel -- R / 2
+	local q = dir * here -- no sentido em que o dono anda
+	local level = 0
+	for _, block in plan.heels do
+		local lo, hi = if dir == 1 then block[1] else -block[2], if dir == 1 then block[2] else -block[1]
+		local enter = math.clamp((q - (lo - cfg.Ahead - 2 * half)) / half, 0, 2)
+		local leave = math.clamp(((hi + cfg.Heel + 2 * half) - q) / half, 0, 2)
+		level = math.max(level, math.min(enter, leave))
+	end
+	return level
+end
+
+function CritterRules.PetSpot(w: any, lane: any, cfg: any): (number, number, number, number, string)
 	local a, b = lane.A, lane.B
 	local dx, dz = b[1] - a[1], b[3] - a[3]
 	local len = math.sqrt(dx * dx + dz * dz)
 	if len < 1e-6 then
-		return a[1], a[2], a[3], 0, false
+		return a[1], a[2], a[3], 0, "wait"
 	end
 	local ux, uz = dx / len, dz / len
-	local fx, fz = ux * w.Dir, uz * w.Dir -- para onde o dono olha
+	local dir = if w.Dir == -1 then -1 else 1
+	local fx, fz = ux * dir, uz * dir -- para onde o dono olha
 	local here = w.T * len
-	-- ao lado: no lado PetSide da pista (à direita de quem anda de A para B: (-uz, ux)), um pouco na frente do dono, sem passar
-	-- da ponta
-	local at = math.clamp(here + w.Dir * cfg.Ahead, 0, len)
-	local free = true
-	for _, block in blocks(lane) do
-		if at >= block[1] and at <= block[2] then
-			free = false
-			break
-		end
-	end
-	local side = 0
-	if free then
-		side = (if lane.PetSide == -1 then -1 else 1) * cfg.Side
+	local plan = planOf(lane, len, cfg)
+	local level = heelLevel(plan, here, dir, cfg)
+	local side = (if lane.PetSide == -1 then -1 else 1) * cfg.Side
+	local at, lat, mode
+	if level <= 1 then
+		-- no lado (PetSide, à direita de quem anda de A para B: (-uz, ux)): de Ahead na frente do dono (0) até Heel atrás dele
+		-- (1), no trecho livre; fora dele, espera na beira
+		local want = here + dir * (cfg.Ahead - (cfg.Ahead + cfg.Heel) * level)
+		at, lat = math.clamp(want, plan.p0, plan.p1), side
+		mode = if level > 0 then "step" elseif math.abs(at - want) > 1e-9 then "wait" else "beside"
 	else
-		-- trecho bloqueado: atrás do dono, na linha da pista (na frente, se atrás passa do começo dela)
-		at = here - w.Dir * cfg.Heel
-		if at < cfg.Inset or at > len - cfg.Inset then
-			at = here + w.Dir * cfg.Heel
-		end
-		at = math.clamp(at, math.min(cfg.Inset, len / 2), math.max(len - cfg.Inset, len / 2))
+		-- atrás do dono, Heel dele: do lado (1) até a linha da pista (2)
+		at, lat = here - dir * cfg.Heel, side * (2 - level)
+		mode = if level >= 2 then "heel" else "step"
 	end
 	local k = at / len
-	return a[1] + dx * k - uz * side, a[2] + (b[2] - a[2]) * k, a[3] + dz * k + ux * side, yawOf(fx, fz), free
+	return a[1] + dx * k - uz * lat, a[2] + (b[2] - a[2]) * k, a[3] + dz * k + ux * lat, yawOf(fx, fz), mode
 end
 
 return CritterRules

@@ -9,8 +9,9 @@
 	    depois, quando ninguém está perto;
 	  - caranguejos: PerArea em cada peça Areia (um trecho de areia da Praia), andando de lado sem sair dele;
 	  - cachorros e gatos: 1 em cada 4 pedestres (o número da vaga dele no Pedestrians, sempre o mesmo bicho para a mesma vaga)
-	    anda com um AO LADO dele, como na guia (no lado da pista com mais espaço, o PetSide do gerador; atrás dele nos trechos
-	    bloqueados), correndo atrás quando o dono corre do alarme.
+	    anda com um AO LADO dele, como na guia (no lado da pista com mais espaço, o PetSide do gerador; perto de um trecho
+	    bloqueado espera no lado ou vai atrás do dono, sem pular e sem passar pelo corpo dele), correndo atrás quando o dono corre
+	    do alarme.
 	As contas são do Shared/CritterRules (testado no Lune); aqui só se monta e mexe. Os modelos são o Pombo, o Caranguejo, o
 	Cachorro e o Gato de ReplicatedStorage.Models3D (o Models do servidor carrega pelo Config.Models), postos pela peça Pivot (o
 	chão, no meio do bicho); sem o modelo, um bichinho de blocos, trocado pelo modelo quando ele chega (procura a cada Retry s).

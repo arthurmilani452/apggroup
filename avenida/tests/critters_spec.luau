@@ -284,6 +284,34 @@ return function(t)
 		t.check(ok and small.ground, "trecho pequeno: o caranguejo fica no meio")
 	end
 
+	-- o dono anda a pista inteira no sentido dir, em passos de `step` studs: onde fica o bicho a cada passo (no frame da pista:
+	-- along desde A, lat + à direita de A para B), o maior pulo do bicho entre dois passos, a menor folga entre o pé do bicho (a
+	-- caixa hl x hw, olhando para onde o dono anda) e o corpo do dono (um círculo de raio BODY) e quantos pontos em cada jeito
+	local function walkLane(lane: any, dir: number, step: number, hl: number, hw: number): any
+		local a, b = lane.A, lane.B
+		local len = math.sqrt((b[1] - a[1]) ^ 2 + (b[3] - a[3]) ^ 2)
+		local ux, uz = (b[1] - a[1]) / len, (b[3] - a[3]) / len
+		local res = { jump = 0, clear = math.huge, modes = { beside = 0, wait = 0, step = 0, heel = 0 }, points = {}, len = len }
+		local prev = nil
+		local n = math.ceil(len / step - 1e-9)
+		for k = 0, n do
+			local here = if dir == 1 then math.min(k * step, len) else math.max(len - k * step, 0)
+			local w = { Lane = 1, T = here / len, Dir = dir, Speed = 5, Wait = 0, FleeLeft = 0, Outfit = 1 }
+			local x, y, z, yaw, mode = CR.PetSpot(w, lane, Pet)
+			local along = (x - a[1]) * ux + (z - a[3]) * uz
+			local lat = -(x - a[1]) * uz + (z - a[3]) * ux
+			res.modes[mode] = (res.modes[mode] or 0) + 1
+			if prev then
+				res.jump = math.max(res.jump, math.sqrt((x - prev[1]) ^ 2 + (z - prev[2]) ^ 2))
+			end
+			prev = { x, z }
+			local gap = math.sqrt(math.max(math.abs(along - here) - hl, 0) ^ 2 + math.max(math.abs(lat) - hw, 0) ^ 2)
+			res.clear = math.min(res.clear, gap)
+			table.insert(res.points, { here = here, along = along, lat = lat, x = x, y = y, z = z, yaw = yaw, mode = mode })
+		end
+		return res
+	end
+
 	---------------------------------------------------------------- cachorros e gatos dos pedestres
 	do
 		local kinds = {}
@@ -320,12 +348,12 @@ return function(t)
 
 		local lane = { A = { 0, 0.3, 0 }, B = { 20, 0.3, 0 }, Zone = 1, PetSide = 1, PetBlocks = "" }
 		local w = { Lane = 1, T = 0.5, Dir = 1, Speed = 5, Wait = 0, FleeLeft = 0, Outfit = 1 }
-		local x, y, z, yaw, beside = CR.PetSpot(w, lane, Pet)
-		t.check(beside and near(x, 10 + Pet.Ahead) and near(y, 0.3) and near(z, Pet.Side), "ao lado do dono (à direita de A para B), um pouco na frente")
+		local x, y, z, yaw, mode = CR.PetSpot(w, lane, Pet)
+		t.check(mode == "beside" and near(x, 10 + Pet.Ahead) and near(y, 0.3) and near(z, Pet.Side), "ao lado do dono (à direita de A para B), um pouco na frente")
 		t.check(near(yaw, -math.pi / 2), "olhando para onde o dono anda (+X)")
 		w.Dir = -1
-		x, _, z, yaw, beside = CR.PetSpot(w, lane, Pet)
-		t.check(beside and near(x, 10 - Pet.Ahead) and near(z, Pet.Side) and near(yaw, math.pi / 2),
+		x, _, z, yaw, mode = CR.PetSpot(w, lane, Pet)
+		t.check(mode == "beside" and near(x, 10 - Pet.Ahead) and near(z, Pet.Side) and near(yaw, math.pi / 2),
 			"o dono vira: o bicho fica no mesmo lado da pista (agora à esquerda dele), um pouco na frente")
 		lane.PetSide = -1
 		x, _, z = CR.PetSpot(w, lane, Pet)
@@ -334,22 +362,86 @@ return function(t)
 		x, _, z = CR.PetSpot(w, lane, Pet)
 		t.check(near(z, Pet.Side), "sem PetSide: à direita de A para B")
 		w.T, w.Dir = 1, 1
-		x, _, z, _, beside = CR.PetSpot(w, lane, Pet)
-		t.check(beside and near(x, 20) and near(z, Pet.Side), "na ponta da pista, ao lado do dono (não passa da ponta)")
-		-- um trecho bloqueado: o bicho anda atrás do dono, na linha da pista (à frente, se atrás passa da ponta)
-		lane.PetSide, lane.PetBlocks = 1, "8:13;0:3"
-		w.T, w.Dir = 0.5, 1
-		x, _, z, _, beside = CR.PetSpot(w, lane, Pet)
-		t.check(not beside and near(x, 10 - Pet.Heel) and near(z, 0), "no trecho bloqueado: atrás do dono, na linha da pista")
-		w.Dir = -1
-		x, _, z, _, beside = CR.PetSpot(w, lane, Pet)
-		t.check(not beside and near(x, 10 + Pet.Heel) and near(z, 0), "o dono vira: o bicho vai atrás dele de novo")
-		w.T, w.Dir = 0.05, 1
-		x, _, z, _, beside = CR.PetSpot(w, lane, Pet)
-		t.check(not beside and near(x, 1 + Pet.Heel) and near(z, 0), "atrás passaria do começo da pista: vai na frente do dono")
-		w.T = 0.75
-		x, _, z, _, beside = CR.PetSpot(w, lane, Pet)
-		t.check(beside and near(x, 15 + Pet.Ahead) and near(z, Pet.Side), "depois do trecho, ao lado de novo")
+		x, _, z, _, mode = CR.PetSpot(w, lane, Pet)
+		t.check(mode == "wait" and near(x, 20) and near(z, Pet.Side), "na ponta da pista o bicho espera ao lado (não passa da ponta)")
+
+		-- o exemplo da revisão: o dono sai da ponta (Dir -1) com 10 studs bloqueados ali; e no começo da pista (Dir +1)
+		local lane40 = { A = { 0, 0.3, 0 }, B = { 40, 0.3, 0 }, Zone = 1, PetSide = 1, PetBlocks = "29.95:40.05" }
+		local w1 = { Lane = 1, T = (40 - 4.1) / 40, Dir = -1, Speed = 5, Wait = 0, FleeLeft = 0, Outfit = 1 }
+		local w2 = { Lane = 1, T = (40 - 4.2) / 40, Dir = -1, Speed = 5, Wait = 0, FleeLeft = 0, Outfit = 1 }
+		local x1, _, z1, _, m1 = CR.PetSpot(w1, lane40, Pet)
+		local x2, _, z2, _, m2 = CR.PetSpot(w2, lane40, Pet)
+		t.check(m1 == "wait" and m2 == "wait" and near(x1, 29.95) and near(x2, 29.95) and near(z1, Pet.Side) and near(z2, Pet.Side),
+			("ponta bloqueada: o bicho espera ao lado, na beira do trecho livre (%.2f, %.2f -> %.2f, %.2f)"):format(x1, z1, x2, z2))
+		local lane40b = { A = { 0, 0.3, 0 }, B = { 40, 0.3, 0 }, Zone = 1, PetSide = 1, PetBlocks = "-0.05:4.7" }
+		for _, lane_ in { lane40, lane40b } do
+			for _, dir in { 1, -1 } do
+				local res = walkLane(lane_, dir, 0.1, long, half)
+				t.check(res.jump <= 0.3, ("pista %s, Dir %d: o bicho não pula (o maior passo %.2f)"):format(lane_.PetBlocks, dir, res.jump))
+				t.check(res.clear >= BODY - 1e-9, ("pista %s, Dir %d: nunca encosta no dono (folga %.2f)"):format(lane_.PetBlocks, dir, res.clear))
+				t.check(res.modes.heel == 0 and res.modes.step == 0, "ponta bloqueada: espera ao lado, sem ir para trás do dono")
+				for _, q in res.points do
+					if q.lat > 1e-6 and (q.along < 4.7 - 1e-6 and lane_ == lane40b or q.along > 29.95 + 1e-6 and lane_ == lane40) then
+						t.check(false, ("o bicho ao lado num trecho bloqueado (%.2f)"):format(q.along))
+						break
+					end
+				end
+			end
+		end
+
+		-- um trecho bloqueado no meio da pista: o bicho para no lado dele e deixa o dono passar, entra atrás do dono, vai atrás
+		-- dele pelo trecho e sai de novo para o lado depois; sem pular e sem encostar no dono
+		local lane60 = { A = { 0, 0.3, 0 }, B = { 60, 0.3, 0 }, Zone = 1, PetSide = 1, PetBlocks = "28:32" }
+		local R = 2 * (Pet.Ahead + Pet.Heel)
+		for _, dir in { 1, -1 } do
+			local res = walkLane(lane60, dir, 0.1, long, half)
+			t.check(res.jump <= 0.3, ("meio da pista, Dir %d: o bicho não pula (o maior passo %.2f)"):format(dir, res.jump))
+			t.check(res.clear >= BODY - 1e-9, ("meio da pista, Dir %d: nunca encosta no dono (folga %.2f)"):format(dir, res.clear))
+			t.check(res.modes.beside > 0 and res.modes.step > 0 and res.modes.heel > 0, ("Dir %d: ao lado, a troca e atrás do dono"):format(dir))
+			local wrong = ""
+			for _, q in res.points do
+				if q.lat > 1e-6 and q.along > 28 - 1e-6 and q.along < 32 + 1e-6 then
+					wrong = ("fora da linha no trecho bloqueado em %.2f (%.2f de lado)"):format(q.along, q.lat)
+				end
+				if q.mode == "heel" and not (near(q.lat, 0, 1e-6) and near(q.along, q.here - dir * Pet.Heel, 1e-6)) then
+					wrong = ("atrás do dono fora do lugar em %.2f"):format(q.here)
+				end
+				if q.mode == "beside" and not (near(q.lat, Pet.Side, 1e-6) and near(q.along, q.here + dir * Pet.Ahead, 1e-6)) then
+					wrong = ("ao lado fora do lugar em %.2f"):format(q.here)
+				end
+				-- o dono a mais de R (a troca) do trecho: ao lado
+				local far = if dir == 1 then q.here < 28 - Pet.Ahead - R - 1e-6 or q.here > 32 + Pet.Heel + R + 1e-6
+					else q.here > 32 + Pet.Ahead + R + 1e-6 or q.here < 28 - Pet.Heel - R - 1e-6
+				local nearEnd = q.here > 60 - Pet.Ahead - 1e-6 or q.here < Pet.Ahead + 1e-6 -- na ponta, espera ao lado
+				if far and q.mode ~= "beside" and not (nearEnd and q.mode == "wait") then
+					wrong = ("longe do trecho e não está ao lado em %.2f (%s)"):format(q.here, q.mode)
+				end
+			end
+			t.check(wrong == "", ("meio da pista, Dir %d: %s"):format(dir, wrong))
+		end
+		-- dois trechos perto um do outro: vai atrás do dono pelos dois, sem sair entre eles
+		local lane80 = { A = { 0, 0.3, 0 }, B = { 80, 0.3, 0 }, Zone = 1, PetSide = 1, PetBlocks = "30:32;38:40" }
+		for _, dir in { 1, -1 } do
+			local res = walkLane(lane80, dir, 0.1, long, half)
+			local out = 0
+			for _, q in res.points do
+				if q.here >= 30 and q.here <= 40 and q.mode ~= "heel" then
+					out += 1
+				end
+			end
+			t.check(out == 0 and res.jump <= 0.3 and res.clear >= BODY - 1e-9, ("dois trechos perto, Dir %d: atrás do dono pelos dois"):format(dir))
+		end
+		-- um trecho perto da ponta (sem lugar para a troca): vira ponta bloqueada, o bicho espera ao lado
+		local lane60b = { A = { 0, 0.3, 0 }, B = { 60, 0.3, 0 }, Zone = 1, PetSide = 1, PetBlocks = "5:7" }
+		for _, dir in { 1, -1 } do
+			local res = walkLane(lane60b, dir, 0.1, long, half)
+			local blocked = false
+			for _, q in res.points do
+				blocked = blocked or (q.along < 7 - 1e-6 and q.lat > 1e-6)
+			end
+			t.check(res.modes.heel == 0 and not blocked and res.jump <= 0.3 and res.clear >= BODY - 1e-9,
+				("trecho perto da ponta, Dir %d: espera ao lado na beira do trecho livre"):format(dir))
+		end
 	end
 
 	---------------------------------------------------------------- o mapa gerado
@@ -594,6 +686,7 @@ return function(t)
 		end
 	end
 	local bad, offside, besideCount, total = {}, {}, 0, 0
+	local jumpWorst, clearWorst = 0, math.huge
 	for li, lane in lanes do
 		local a, b = lane.A, lane.B
 		local len = math.sqrt((b[1] - a[1]) ^ 2 + (b[3] - a[3]) ^ 2)
@@ -601,22 +694,29 @@ return function(t)
 		t.check(lane.PetSide == 1 or lane.PetSide == -1, ("pista %d: PetSide +1 ou -1"):format(li))
 		t.check(type(lane.PetBlocks) == "string", ("pista %d: PetBlocks"):format(li))
 		local g = a[2]
-		for k = 0, math.floor(len / 0.1) do
-			for _, dir in { 1, -1 } do
-				local here = math.min(k * 0.1, len)
-				local w = { Lane = 1, T = here / len, Dir = dir, Speed = 5, Wait = 0, FleeLeft = 0, Outfit = 1 }
-				local x, y, z, _, beside = CR.PetSpot(w, lane, Pet)
+		local sideSign = if lane.PetSide == -1 then -1 else 1
+		for _, dir in { 1, -1 } do
+			local res = walkLane(lane, dir, 0.1, hl, hw)
+			jumpWorst, clearWorst = math.max(jumpWorst, res.jump), math.min(clearWorst, res.clear)
+			for _, q in res.points do
+				local here, along, lat, x, y, z, mode = q.here, q.along, q.lat, q.x, q.y, q.z, q.mode
 				total += 1
-				local along = (x - a[1]) * ux + (z - a[3]) * uz
-				local side = -(x - a[1]) * uz + (z - a[3]) * ux -- + à direita de A para B
 				local where = ("pista %d (%.1f, %.1f) em %.1f, Dir %d"):format(li, a[1], a[3], here, dir)
-				if beside then
+				if mode == "beside" then
 					besideCount += 1
-					if not (near(side, lane.PetSide * Pet.Side, 1e-6) and (along - here) * dir >= -1e-6 and (along - here) * dir <= Pet.Ahead + 1e-6) then
-						table.insert(offside, where .. (": %.2f de lado, %.2f na frente"):format(side, (along - here) * dir))
+					if not (near(lat, sideSign * Pet.Side, 1e-6) and near(along, here + dir * Pet.Ahead, 1e-6)) then
+						table.insert(offside, where .. (": ao lado em %.2f de lado, %.2f na frente"):format(lat, (along - here) * dir))
 					end
-				elseif not (near(side, 0, 1e-6) and math.abs(math.abs(along - here) - Pet.Heel) < 1e-6) then
-					table.insert(offside, where .. (": atrás a %.2f, %.2f de lado"):format(along - here, side))
+				elseif mode == "wait" then
+					if not near(lat, sideSign * Pet.Side, 1e-6) then
+						table.insert(offside, where .. (": esperando fora do lado (%.2f)"):format(lat))
+					end
+				elseif mode == "heel" then
+					if not (near(lat, 0, 1e-6) and near(along, here - dir * Pet.Heel, 1e-6)) then
+						table.insert(offside, where .. (": atrás a %.2f, %.2f de lado"):format(along - here, lat))
+					end
+				elseif not (lat * sideSign >= -1e-6 and lat * sideSign <= Pet.Side + 1e-6) then
+					table.insert(offside, where .. (": trocando fora do lado (%.2f)"):format(lat))
 				end
 				if not near(y, g, 1e-6) or along < -1e-6 or along > len + 1e-6 then
 					table.insert(offside, where .. ": fora da pista")
@@ -625,9 +725,9 @@ return function(t)
 				local fx, fz = ux * dir, uz * dir
 				local p0x, p0z, p1x, p1z = x - fx * hl, z - fz * hl, x + fx * hl, z + fz * hl
 				if lane.Zone ~= 0 then -- a calçada: nem a pista dos carros (nem o meio-fio) nem a loja
-					for _, q in { { p0x, p0z }, { p1x, p1z } } do
+					for _, pt in { { p0x, p0z }, { p1x, p1z } } do
 						for _, sgn in { -1, 1 } do
-							local zz = math.abs(q[2] + sgn * fx * hw)
+							local zz = math.abs(pt[2] + sgn * fx * hw)
 							if zz < WALK0 - 1e-6 or zz > WALK1 + 1e-6 then
 								table.insert(bad, where .. (": fora da calçada (|z| %.2f)"):format(zz))
 							end
@@ -643,7 +743,7 @@ return function(t)
 							if not seen[f] then
 								seen[f] = true
 								if (f.spawn or (f.y1 > g + FLAT and f.y0 < g + PET_HEIGHT)) and segFoot(p0x, p0z, p1x, p1z, f) < hw - 1e-6 then
-									table.insert(bad, where .. (if beside then " (ao lado)" else " (atrás)") .. ": bate em " .. f.p:GetFullName())
+									table.insert(bad, where .. " (" .. mode .. "): bate em " .. f.p:GetFullName())
 								end
 							end
 						end
@@ -651,7 +751,20 @@ return function(t)
 				end
 			end
 		end
+		-- o dono vira nas pontas: o bicho continua no lado dele (vai de um ponto a outro do lado, sem passar pelo dono)
+		for _, T in { 0, 1 } do
+			local pa = { CR.PetSpot({ Lane = 1, T = T, Dir = 1, Speed = 5, Wait = 0, FleeLeft = 0, Outfit = 1 }, lane, Pet) }
+			local pb = { CR.PetSpot({ Lane = 1, T = T, Dir = -1, Speed = 5, Wait = 0, FleeLeft = 0, Outfit = 1 }, lane, Pet) }
+			local la = -(pa[1] - a[1]) * uz + (pa[3] - a[3]) * ux
+			local lb = -(pb[1] - a[1]) * uz + (pb[3] - a[3]) * ux
+			local move = math.sqrt((pa[1] - pb[1]) ^ 2 + (pa[3] - pb[3]) ^ 2)
+			if not (near(la, sideSign * Pet.Side, 1e-6) and near(lb, sideSign * Pet.Side, 1e-6) and move <= 2 * Pet.Ahead + 1e-6) then
+				table.insert(offside, ("pista %d: na ponta %d o dono vira e o bicho sai do lado dele (%.2f, %.2f; %.2f)"):format(li, T, la, lb, move))
+			end
+		end
 	end
+	t.check(jumpWorst <= 0.3, ("o bicho não pula enquanto o dono anda (o maior passo: %.2f studs por passo de 0,1)"):format(jumpWorst))
+	t.check(clearWorst >= BODY - 1e-9, ("o bicho nunca encosta no corpo do dono (a menor folga: %.2f)"):format(clearWorst))
 	t.check(#offside == 0, "o bicho fica ao lado do dono (ou atrás, na linha): " .. table.concat(offside, " | ", 1, math.min(#offside, 4)))
 	t.check(#bad == 0, ("o bicho não sai da calçada nem atravessa nada (%d): "):format(#bad) .. table.concat(bad, " | ", 1, math.min(#bad, 6)))
 	t.check(besideCount >= 0.9 * total, ("ao lado do dono quase sempre (%d de %d pontos)"):format(besideCount, total))

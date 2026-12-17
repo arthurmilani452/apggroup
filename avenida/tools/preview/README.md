@@ -81,7 +81,7 @@ areia da Praia (as peças fantasmas `Pombos` e `Areia` da pasta `Map.Critters`) 
 O `export.py` roda o `CritterRules`, o `WalkPlan` e o `Config` **embutidos no lugar** no Lune (`critters.luau`) e guarda em
 `critters` uma foto parada: os pombos bicando o chão (o 1º bando subindo, porque um jogador chegou perto dele), os caranguejos na
 areia e, para quem está em cada zona, o bicho de cada pedestre que tem um, ao lado dele (no lado da pista com mais espaço, o
-atributo `PetSide` da peça `Lane`; atrás dele nos trechos de `PetBlocks`). `render.mjs --bichos[=<zona>]` (1 sem número) põe os
+atributo `PetSide` da peça `Lane`; perto dos trechos de `PetBlocks` ele espera no lado ou vai atrás do dono). `render.mjs --bichos[=<zona>]` (1 sem número) põe os
 FBX do Blender (`Pombo`, `Caranguejo`, `Cachorro`, `Gato`) nesses lugares (as asas do pombo abertas pelo giro do voo, o corpo
 inclinado quando bica), o jogador que espantou o bando como uma cápsula azul e os marcadores dos pedestres da zona (as pistas só
 com `--pedestres`); sem a opção, nada muda. A folha da Task 35 (`avenida/art/fase3/28_bichinhos.jpg`) sai de câmeras `cam:` de

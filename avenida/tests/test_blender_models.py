@@ -2097,8 +2097,8 @@ def test_pets_fit_the_pedestrian_lane():
     """Task 35: o cachorro e o gato andam AO LADO do dono (CritterRules.PetSpot), como na guia: o meio do bicho a Side da linha da
     pista, pelo menos a meia largura do dono (world.WALK["body"], os ombros do R15), a do bicho mais largo (a caixa do models.json)
     e uma folga; no máximo 0,8 (Ahead) na frente. O gerador mede o lado (world.CRITTERS["pet"]) com o mesmo Side e uma caixa que
-    cobre os dois bichos. Atrás do dono (nos trechos bloqueados), o focinho não encosta nele (Heel) e o bicho não passa da ponta
-    da pista (Inset, o meio comprimento)."""
+    cobre os dois bichos. Atrás do dono (nos trechos bloqueados do meio da pista), o focinho não encosta nele (Heel). Que o bicho
+    muda de lugar aos poucos e nunca passa pelo corpo do dono, em toda pista do mapa, é o critters_spec (Lune) que confere."""
     sys.path.insert(0, os.path.join(AVENIDA, "builder"))
     sys.path.insert(0, os.path.join(os.path.dirname(AVENIDA), "tools"))
     import world
@@ -2115,7 +2115,6 @@ def test_pets_fit_the_pedestrian_lane():
     assert num("Side") >= body + half + gap - 1e-9, (num("Side"), body, half)
     assert 0 <= num("Ahead") <= 0.8, num("Ahead")
     assert num("Heel") >= body + long + gap - 1e-9, (num("Heel"), long)
-    assert num("Inset") >= long, (num("Inset"), long)
     pet = world.CRITTERS["pet"]
     assert pet["side"] == num("Side")
     assert pet["half"][0] >= long and pet["half"][1] >= half, (pet["half"], long, half)
