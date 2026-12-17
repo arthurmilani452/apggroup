@@ -4,8 +4,8 @@
 	em SUPERFÍCIE (o que aparece no jogo: o sólido SurfaceLift acima do topo do bloco, a água no topo dela, o cilindro
 	arredondado para o voxel; medido num servidor do Roblox, veja avenida/tools/smoke/terrain_check.py):
 	sem buracos dentro dos muros, chão no nível certo, pista sem terreno por cima, praia com mar, nenhuma base na água,
-	pisos lisos sem grama animada embaixo (com a faixa de mistura de material), morros só fora dos muros e o plano
-	pequeno o bastante para ligar rápido.
+	pisos lisos sem grama animada embaixo (com a faixa de mistura de material), morros só fora dos muros (fora o morro da
+	tirolesa, Task 28: zipline_spec.luau) e o plano pequeno o bastante para ligar rápido.
 ]]
 return function(t)
 	local Config = t.require("ReplicatedStorage/Shared/Config")
@@ -55,8 +55,8 @@ return function(t)
 			t.check(item.Size[1] > 0 and item.Size[2] > 0 and item.Size[3] > 0, ("bloco %d com tamanho"):format(i))
 		elseif item.Kind == "Cylinder" then
 			t.check(item.Radius > 0 and item.Height > 0, ("cilindro %d com tamanho"):format(i))
-			-- o FillCylinder arredonda a altura para o voxel: só os morros (fora dos muros) usam cilindro
-			t.check(item.Tag == "hill", "cilindro só nos morros: " .. tostring(item.Tag))
+			-- o FillCylinder arredonda a altura para o voxel: só os morros (fora dos muros) e o morro da tirolesa usam cilindro
+			t.check(item.Tag == "hill" or item.Tag == "mound", "cilindro só nos morros: " .. tostring(item.Tag))
 		else
 			t.check(false, ("bloco %d de tipo desconhecido: %s"):format(i, tostring(item.Kind)))
 		end
@@ -102,6 +102,15 @@ return function(t)
 	local function at(x: number, z: number)
 		return TP.SurfaceAt(grid, x, z)
 	end
+	-- o morro da tirolesa (Task 28, Config.Terrain.Mound): o único lugar dentro dos muros acima do piso (zipline_spec.luau)
+	local function inMound(x: number, z: number, pad: number): boolean
+		local mound = T.Mound
+		if not mound then
+			return false
+		end
+		local r = mound.Tiers[1][1] + pad
+		return (x - mound.X) ^ 2 + (z - mound.Z) ^ 2 <= r * r
+	end
 
 	-- 1. dentro dos muros: chão (ou água) em todo ponto de uma grade de 8 em 8, e nada acima do piso do chão
 	local holes, high = 0, 0
@@ -114,7 +123,7 @@ return function(t)
 				if holes <= 5 then
 					t.check(false, ("buraco no chão em x=%d z=%d"):format(x, z))
 				end
-			elseif (col.Top and col.Top > T.Top + EPS) or (col.Water and col.Water > T.Top + EPS) then
+			elseif ((col.Top and col.Top > T.Top + EPS) or (col.Water and col.Water > T.Top + EPS)) and not inMound(x, z, T.Voxel) then
 				high += 1
 				if high <= 5 then
 					t.check(false, ("terreno acima do piso em x=%d z=%d (%s)"):format(x, z, tostring(col.Top)))
@@ -142,7 +151,7 @@ return function(t)
 	for x = E.West + 4, E.East - 4, 8 do
 		for z = -E.Side + 4, E.Side - 4, 8 do
 			local col = at(x, z)
-			if col and not inSea(x, z) and not inPond(x, z, T.Voxel) and (not col.Top or math.abs(col.Top - T.Top) > EPS) then
+			if col and not inSea(x, z) and not inPond(x, z, T.Voxel) and not inMound(x, z, T.Voxel) and (not col.Top or math.abs(col.Top - T.Top) > EPS) then
 				level += 1
 			end
 		end
@@ -301,7 +310,9 @@ return function(t)
 	local hills: { [string]: number } = {}
 	for _, item in plan do
 		local yTop = item.Center[2] + (if item.Kind == "Cylinder" then item.Height else item.Size[2]) / 2
-		if yTop + T.SurfaceLift > T.Top + EPS and item.Material ~= "Air" and item.Material ~= "Water" then
+		if item.Tag == "mound" then
+			t.check(inMound(item.Center[1], item.Center[3], 0) and item.Radius <= T.Mound.Tiers[1][1], "o morro da tirolesa é o do Config")
+		elseif yTop + T.SurfaceLift > T.Top + EPS and item.Material ~= "Air" and item.Material ~= "Water" then
 			t.check(item.Tag == "hill", "só os morros passam do topo do chão: " .. tostring(item.Tag))
 			hills[item.Material] = (hills[item.Material] or 0) + 1
 			local x, z = item.Center[1], item.Center[3]

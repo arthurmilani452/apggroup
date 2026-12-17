@@ -370,6 +370,10 @@ function Carry.Give(player: Player, m: any): (boolean, string?)
 	if character:GetAttribute("Knocked") == true then
 		return false, "MALOTE_KNOCKED"
 	end
+	-- na tirolesa não se pega malote (Task 28): nenhum malote anda no cabo (quem carrega já não sobe nela)
+	if Registry.Zipline and Registry.Zipline.IsRiding(player) then
+		return false, "ZIPLINE_RIDING"
+	end
 	-- sem a velocidade base o -25% seria aplicado em cima da velocidade já reduzida a cada passo do laço
 	if baseSpeed(character) == nil then
 		character:SetAttribute("BaseWalkSpeed", humanoid.WalkSpeed)

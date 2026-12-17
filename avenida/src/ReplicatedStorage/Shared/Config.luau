@@ -653,6 +653,11 @@ Config.Terrain = {
 		Jitter = 16,
 		Layers = { { 1, 0.35 }, { 0.8, 0.65 }, { 0.58, 0.88 }, { 0.34, 1 } },
 	},
+	-- o morro da tirolesa (Task 28): o único morro DENTRO dos muros (os de cima ficam fora), no fundo do Bairro de frente para o
+	-- mar; degraus de cilindro { raio, superfície do topo } de fora para dentro, de 4 em 4 (o FillCylinder arredonda para o
+	-- voxel: superfície 4k + SurfaceLift) com 8 de largura cada: o terreno arredonda numa rampa e sobe-se andando.
+	-- O builder/zipline.py tem os mesmos números (o pytest confere)
+	Mound = { X = 200, Z = 212, Material = "Grass", Tiers = { { 36, 2 }, { 28, 6 }, { 20, 10 }, { 12, 14 } } },
 	Seed = 20261216,
 	Fallback = "FallbackGround", -- chão reserva do gerador (Workspace.Map): some quando o terreno fica pronto sem erro
 }
@@ -760,6 +765,11 @@ Config.FX = {
 -- volta com mola até DipTime. FlipTime: a cambalhota (s). Stars: as estrelinhas de poeira. Cores em {r, g, b}.
 Config.Trampoline = { Height = 30, CarryHeight = 8, Cooldown = 0.5, Reach = 7, Dip = 0.6, DipTime = 0.35, DownTime = 0.08,
 	FlipTime = 0.6, Stars = 10, StarColor = { 255, 226, 120 }, StarSize = 0.9, StarSpeed = 16 }
+
+-- Tirolesa (Task 28, Game/Zipline): a descida do morro do Bairro até a areia da Praia leva Time s (desliza Time - Drop s pelo
+-- cabo, na curva Ease: 0 = velocidade igual, 1 = sai e chega devagar, e cai na areia em Drop s); Cooldown s entre uma descida
+-- e outra; a raiz fica Hang studs abaixo do cabo (o builder/zipline.py tem o mesmo); Rate toques no prompt por segundo
+Config.Zipline = { Time = 6, Cooldown = 2, Drop = 0.4, Ease = 0.6, Hang = 4.5, Rate = 2 }
 
 -- Placas no mundo (BillboardGui local)
 Config.Signs = {
@@ -921,6 +931,7 @@ Config.Models = {
 	DecodComum = 71382025447570,
 	DecodEpico = 106020176464774,
 	DecodRaro = 118703709393379,
+	Escada = 81925181507601,
 	EstatuaMascote = 112094876459089,
 	Esteira = 106987007715027,
 	Estilingue = 107668064787151,
@@ -1005,6 +1016,8 @@ Config.Models = {
 	TorreNeon = 81747956819796,
 	TorreRelogio = 77014898984753,
 	TorreSalvaVidas = 122150318771495,
+	TorreTirolesa = 140723558841205,
+	TorreTirolesaBaixa = 79580792977045,
 	TotemPosto = 101952682585155,
 	Trampolim = 127497004568887,
 	VaralLuz = 100227863187986,

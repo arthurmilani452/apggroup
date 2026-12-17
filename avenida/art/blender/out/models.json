@@ -15315,5 +15315,239 @@
   "longest": 29.8,
   "pivot": true,
   "script": "Bases.py"
+ },
+ {
+  "name": "Escada",
+  "triangles": 352,
+  "limit": 600,
+  "parts": [
+   "Escada_E2B67C",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Escada_E2B67C": [
+    0.0,
+    5.0,
+    0.89
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.94,
+   -0.05,
+   -0.11
+  ],
+  "max": [
+   0.94,
+   10.0,
+   1.89
+  ],
+  "center": [
+   0.0,
+   4.975,
+   0.89
+  ],
+  "size": [
+   1.88,
+   10.05,
+   2.0
+  ],
+  "longest": 10.05,
+  "pivot": true,
+  "script": "Tirolesa.py"
+ },
+ {
+  "name": "TorreTirolesa",
+  "triangles": 2284,
+  "limit": 4000,
+  "parts": [
+   "Corrimao_E8383C",
+   "Deck_E2B67C",
+   "Garra_343846_Metal",
+   "Garra_96A0B2_Metal",
+   "Grade_F8F8FA",
+   "Pivot",
+   "Portico_FFCC28",
+   "Poste_96643E",
+   "Sapata_AAA69E",
+   "Tabua_AA7648",
+   "Viga_CC9660"
+  ],
+  "part_centers": {
+   "Corrimao_E8383C": [
+    0.0,
+    19.065,
+    0.356
+   ],
+   "Deck_E2B67C": [
+    0.0,
+    6.425,
+    0.98
+   ],
+   "Garra_343846_Metal": [
+    0.0,
+    20.45,
+    -2.6
+   ],
+   "Garra_96A0B2_Metal": [
+    0.0,
+    20.1,
+    -2.6
+   ],
+   "Grade_F8F8FA": [
+    0.0,
+    18.35,
+    0.326
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Portico_FFCC28": [
+    0.55,
+    22.675,
+    -2.6
+   ],
+   "Poste_96643E": [
+    0.0,
+    10.9,
+    -0.0
+   ],
+   "Sapata_AAA69E": [
+    0.0,
+    0.2,
+    0.0
+   ],
+   "Tabua_AA7648": [
+    0.0,
+    12.01,
+    0.0
+   ],
+   "Viga_CC9660": [
+    0.0,
+    10.21,
+    0.0
+   ]
+  },
+  "min": [
+   -3.5,
+   -0.05,
+   -3.5
+  ],
+  "max": [
+   4.2,
+   24.96,
+   5.46
+  ],
+  "center": [
+   0.35,
+   12.455,
+   0.98
+  ],
+  "size": [
+   7.7,
+   25.01,
+   8.96
+  ],
+  "longest": 25.01,
+  "pivot": true,
+  "script": "Tirolesa.py"
+ },
+ {
+  "name": "TorreTirolesaBaixa",
+  "triangles": 856,
+  "limit": 1500,
+  "parts": [
+   "Freio_343846",
+   "Garra_343846_Metal",
+   "Mastro_F8F8FA",
+   "Mola_96A0B2_Metal",
+   "Pivot",
+   "Poste_96643E",
+   "Sapata_AAA69E",
+   "Tapete_E8383C",
+   "Trave_FFCC28",
+   "Viga_CC9660"
+  ],
+  "part_centers": {
+   "Freio_343846": [
+    0.0,
+    11.475,
+    -1.3
+   ],
+   "Garra_343846_Metal": [
+    0.0,
+    12.22,
+    0.0
+   ],
+   "Mastro_F8F8FA": [
+    2.8,
+    14.9,
+    0.0
+   ],
+   "Mola_96A0B2_Metal": [
+    0.0,
+    11.404,
+    -0.625
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Poste_96643E": [
+    0.0,
+    6.95,
+    0.0
+   ],
+   "Sapata_AAA69E": [
+    0.0,
+    0.2,
+    2.01
+   ],
+   "Tapete_E8383C": [
+    0.0,
+    0.22,
+    -2.5
+   ],
+   "Trave_FFCC28": [
+    0.4,
+    8.117,
+    -2.25
+   ],
+   "Viga_CC9660": [
+    -0.013,
+    5.125,
+    2.2
+   ]
+  },
+  "min": [
+   -3.38,
+   -0.05,
+   -4.85
+  ],
+  "max": [
+   4.1,
+   16.2,
+   4.6
+  ],
+  "center": [
+   0.36,
+   8.075,
+   -0.125
+  ],
+  "size": [
+   7.48,
+   16.25,
+   9.45
+  ],
+  "longest": 16.25,
+  "pivot": true,
+  "script": "Tirolesa.py"
  }
 ]

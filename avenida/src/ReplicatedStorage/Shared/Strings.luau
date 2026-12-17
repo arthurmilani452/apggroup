@@ -40,6 +40,11 @@ return {
 		PROMPT_ROB = "Assaltar",
 		PROMPT_DOOR_OPEN = "Abrir", -- a porta da frente das lojas (Task 19)
 		PROMPT_DOOR_CLOSE = "Fechar",
+		PROMPT_ZIPLINE = "Descer", -- a tirolesa do morro do Bairro (Task 28)
+		PROMPT_TIROLESA = "Tirolesa",
+		ZIPLINE_CARRYING = "Com malote não dá para descer de tirolesa: leve para casa a pé!",
+		ZIPLINE_KNOCKED = "Tonto não desce de tirolesa!",
+		ZIPLINE_RIDING = "Na tirolesa não dá para pegar malote!",
 		SHOP_Pastelaria = "Pastelaria",
 		SHOP_Quiosque = "Quiosque",
 		SHOP_Posto = "Posto",
@@ -267,6 +272,11 @@ return {
 		PROMPT_ROB = "Rob",
 		PROMPT_DOOR_OPEN = "Open", -- the shops' front door (Task 19)
 		PROMPT_DOOR_CLOSE = "Close",
+		PROMPT_ZIPLINE = "Ride down", -- the zipline on the Neighborhood hill (Task 28)
+		PROMPT_TIROLESA = "Zipline",
+		ZIPLINE_CARRYING = "You can't ride the zipline with a loot bag: carry it home on foot!",
+		ZIPLINE_KNOCKED = "You can't ride the zipline while dizzy!",
+		ZIPLINE_RIDING = "You can't grab a loot bag on the zipline!",
 		SHOP_Pastelaria = "Pastry Shop",
 		SHOP_Quiosque = "Beach Kiosk",
 		SHOP_Posto = "Gas Station",
