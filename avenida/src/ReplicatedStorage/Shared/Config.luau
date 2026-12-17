@@ -887,6 +887,7 @@ Config.Models = {
 	BarcoPesca = 95426671586273,
 	BarracaLanche = 89294591631849,
 	BoiaPato = 117066891808581,
+	Cachorro = 100005246990168,
 	Cacto = 138211133684625,
 	CadeiraPraia = 95996382100190,
 	Caiaque = 81297232992584,
@@ -894,6 +895,7 @@ Config.Models = {
 	CaixaDagua = 122551255073772,
 	Canteiro = 72455317926832,
 	CanteiroPraca = 88928332047704,
+	Caranguejo = 108188531677871,
 	CarroHatch = 113927635450494,
 	CarroPicape = 125937435099647,
 	CarroSeda = 93297391459787,
@@ -936,6 +938,7 @@ Config.Models = {
 	FerroVelho = 134310921006361,
 	Flores = 103314003924812,
 	FonteNobre = 139456656734431,
+	Gato = 133641704114857,
 	GuardaSol = 122546593138175,
 	Hidrante = 121998121678853,
 	Holofote = 124966108798122,
@@ -1013,6 +1016,7 @@ Config.Models = {
 	PlacaPosto = 125228411650497,
 	PlacaQuiosque = 84876104863628,
 	PlantaPraia = 93831900787256,
+	Pombo = 130665807344654,
 	PontoOnibus = 122077278571383,
 	PortaLojaFolha = 99076207205089,
 	PortaoMansao = 91760554258666,
@@ -1162,6 +1166,54 @@ Config.PedestrianLook = {
 		{ Shirt = { 220, 60, 60 }, Pants = { 40, 60, 110 }, Hair = { 24, 22, 24 }, Cap = { 40, 90, 200 }, Scale = { 1.05, 1.05, 1 } },
 		{ Shirt = { 245, 245, 240 }, Pants = { 40, 52, 92 }, Hair = { 205, 205, 205 } },
 	},
+}
+
+-- Bichinhos (Task 35, spec A.9 item 3): pombos na praça, caranguejos na areia da Praia e um cachorro ou um gato com 1 em cada 4
+-- pedestres, só na tela de cada jogador (StarterPlayerScripts/Critters; as contas no Shared/CritterRules; os lugares são as peças
+-- fantasmas da pasta Map.Critters, do gerador). Puro enfeite: sem colisão, toque nem consulta. Os modelos são o Pombo, o
+-- Caranguejo, o Cachorro e o Gato do Config.Models (sem eles, um bichinho de blocos, trocado pelo modelo quando ele chega: a tela
+-- procura de novo a cada Retry s). A mais de Range studs da câmera o bicho fica parado, sem conta nenhuma; com "gráficos baixos"
+-- (LowGfx) fica 1 em cada LowGfx pombos e caranguejos (os bichos dos pedestres caem pela metade junto com os pedestres).
+Config.Critters = {
+	Range = 200,
+	LowGfx = 2,
+	Retry = 1,
+	-- pombos (peças Pombos: o chão de um bando): PerFlock por bando, cada um andando numa volta de Wander studs (WanderSpeed rad/s)
+	-- em volta do lugar dele, com o corpo (Body) dentro do lugar, e bicando o chão (abaixa a cabeça Peck.Angle graus na parte
+	-- Share de cada Peck.Period s). Um jogador a até FleeRadius studs de um pombo (no chão, e até isso de altura): o bando voa
+	-- Distance studs para o outro lado e Height (±Lift) para cima em TakeOff s, espalhado Scatter vezes como no chão, e dá voltas
+	-- de raio Circle (CircleSpeed rad/s) lá longe; depois de ReturnAfter s, sem ninguém a até ReturnRadius do lugar, pousa em
+	-- Landing s. No voo as asas (AsaE e AsaD do modelo, em volta do eixo Z na dobradiça Hinge, a da direita; a da esquerda é o
+	-- espelho em X) batem Flap graus FlapRate vezes por segundo.
+	Pigeons = {
+		PerFlock = 6,
+		Body = 1,
+		Wander = 0.5,
+		WanderSpeed = { 0.35, 0.7 },
+		Peck = { Period = { 1.4, 2.6 }, Share = 0.3, Angle = 40 },
+		FleeRadius = 8,
+		ReturnRadius = 16,
+		ReturnAfter = 8,
+		TakeOff = 1.5,
+		Landing = 3,
+		Distance = 36,
+		Height = 22,
+		Lift = 2,
+		Scatter = 1.5,
+		Circle = 7,
+		CircleSpeed = 1.1,
+		Flap = 55,
+		FlapRate = 6,
+		Hinge = { 0.3, 0.86, 0.05 },
+	},
+	-- caranguejos (peças Areia: um trecho de areia da Praia): PerArea por trecho, andando de lado a Speed studs/s por Walk s,
+	-- parando Pause s e virando até Turn graus; o corpo (Radius: as patas e as garras) nunca sai do trecho
+	Crabs = { PerArea = 3, Radius = 1.2, Speed = { 1.5, 3 }, Walk = { 1, 3 }, Pause = { 0.5, 2.5 }, Turn = 70 },
+	-- cachorros e gatos: 1 em cada Every pedestres (os Kinds em roda, pelo número do pedestre) anda com um, Ahead studs na frente
+	-- do dono (atrás, no fim da pista), Side à direita dele e nunca a menos de Inset de uma ponta da pista; corre atrás desse lugar
+	-- a até Follow studs/s (a mais de Snap, pula para lá: o pedestre renasceu em outra pista) e, andando, quica Hop studs StepRate
+	-- vezes por segundo
+	Pets = { Every = 4, Kinds = { "Cachorro", "Gato" }, Ahead = 2.2, Side = 0.3, Inset = 0.6, Follow = 16, Snap = 12, Hop = 0.12, StepRate = 4 },
 }
 
 -- Eventos de analytics (GDD 14)

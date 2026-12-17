@@ -39,6 +39,8 @@ níveis, com o atributo Fountain), a estátua dourada do mascote em cima dele (E
 fica com o nome e no lugar) viram âncoras dos modelos do Blender, sorteando o mesmo que os blocos de antes.
 Task 27 (fase 3, bases em 3D; medidas em bases.py, modelo em art/blender/Bases.py): as linhas pintadas em volta de cada base
 (a âncora LinhasBase, na cor da base, e as faixas em blocos) e a âncora Treadmill da esteira de velocidade (o PlotBuilder monta).
+Task 35 (fase 3, bichinhos): os lugares dos pombos na praça e dos caranguejos na areia da Praia (build_critters, peças fantasmas
+na pasta Map.Critters, do mapa já montado, sem sorteio); a tela de cada jogador põe os bichos (StarterPlayerScripts/Critters).
 """
 import math
 
@@ -1869,6 +1871,137 @@ def build_walkways(m, shop_folder):
     return folder
 
 
+# ------------------------------------------------------------------ bichinhos (Task 35)
+
+# Task 35 (fase 3, spec A.9 item 3): os lugares dos bichinhos, que só a tela de cada jogador mostra (StarterPlayerScripts/
+# Critters; as contas no Shared/CritterRules). Cada lugar é uma peça fantasma na pasta Map.Critters, com o fundo no chão:
+#   Pombos  o chão de um bando de pombos na praça (flock x flock), em cima do piso dela (sem degrau maior que flat), longe das
+#           pistas dos pedestres da praça (lane_gap: ninguém pisa no bando) e do Spawn (spawn_gap: quem nasce não espanta)
+#   Areia   um trecho de areia da Praia com caranguejos (sand: x, z), na faixa |z| de sand_z (da areia do meio até antes da rampa
+#           do mar, ground.BEACH_DRY), sands de cada lado da avenida, longe das pontas da zona (sand_end)
+# Nada que colide ou aparece (nem o Spawn) fica em cima de um lugar, crescido clear: de step (o piso da praça; na areia, step_sand:
+# nem toalha, calçada ou passarela) até head acima do chão. Os lugares saem de uma grade (grid) do mapa já montado, os mais
+# espalhados (o primeiro bando o mais perto da avenida; a primeira areia de cada lado a mais perto do mar). Nada aqui sorteia.
+CRITTERS = dict(flock=8.0, flocks=4, lane_gap=2.5, spawn_gap=12.0, sand=(12.0, 6.0), sands=2, sand_z=(30.0, TERRAIN["Shore"] - ground.BEACH_DRY - 1),
+                sand_end=14.0, step=0.5, step_sand=0.05, head=4.0, clear=1.5, flat=0.06, grid=2.0, height=1.0)
+
+
+def _critter_cells(parts, cell=8.0):
+    """As peças (de _walk_parts) em baldes de cell x cell no chão, pela caixa alinhada do pé: {(i, j): [(peça, forma, ex, ez)]}."""
+    out = {}
+    for p, shape, _ in parts:
+        if shape[0] == "circle":
+            ex = ez = shape[2]
+        else:
+            (ux, uz), (vx, vz) = shape[2]
+            hu, hv = shape[3]
+            ex, ez = abs(ux) * hu + abs(vx) * hv, abs(uz) * hu + abs(vz) * hv
+        cx, cz = shape[1]
+        for i in range(math.floor((cx - ex) / cell), math.floor((cx + ex) / cell) + 1):
+            for j in range(math.floor((cz - ez) / cell), math.floor((cz + ez) / cell) + 1):
+                out.setdefault((i, j), []).append((p, shape, ex, ez))
+    return out
+
+
+def _critter_free(cells, cx, cz, hx, hz, g, step, cell=8.0):
+    """Nada que aparece ou colide em cima do retângulo (cx ± hx, cz ± hz) crescido CRITTERS["clear"], de g + step até g + head
+    (o Spawn de qualquer altura), pela caixa alinhada do pé de cada peça."""
+    c = CRITTERS["clear"]
+    seen = set()
+    for i in range(math.floor((cx - hx - c) / cell), math.floor((cx + hx + c) / cell) + 1):
+        for j in range(math.floor((cz - hz - c) / cell), math.floor((cz + hz + c) / cell) + 1):
+            for p, shape, ex, ez in cells.get((i, j), ()):
+                if id(p) in seen:
+                    continue
+                seen.add(id(p))
+                if p.cls != "SpawnLocation" and (shape[-1] <= g + step or shape[-2] >= g + CRITTERS["head"]):
+                    continue
+                if abs(shape[1][0] - cx) < hx + c + ex and abs(shape[1][1] - cz) < hz + c + ez:
+                    return False
+    return True
+
+
+def _critter_spread(cands, count, first, apart):
+    """count lugares (x, z, ...) dos candidatos, os mais espalhados: o primeiro pelo `first` (menor), depois sempre o mais longe
+    dos já escolhidos, a pelo menos `apart` de cada um (a diagonal do lugar: um não encosta no outro)."""
+    if not cands:
+        return []
+    chosen = [min(cands, key=first)]
+    while len(chosen) < count:
+        def gap(q):
+            return min(math.hypot(q[0] - c[0], q[1] - c[1]) for c in chosen)
+        best = max(cands, key=gap)
+        if gap(best) < apart:
+            break
+        chosen.append(best)
+    return chosen
+
+
+def build_critters(m, shop_folder, walkways):
+    """A pasta Critters com os lugares dos bichinhos (veja CRITTERS), a partir do mapa `m`, das lojas e das pistas dos pedestres."""
+    folder = Inst("Folder", "Critters")
+    parts = _walk_parts([m, shop_folder])
+    cells = _critter_cells(parts)
+    floors = [q for q in parts if q[1][-1] <= CRITTERS["step"]]
+    floor_cells = _critter_cells(floors)
+    grid, half = CRITTERS["grid"], CRITTERS["flock"] / 2
+    # pombos: as pistas da praça (zona 0) e o Spawn
+    lanes = []
+    for lane in walkways.children:
+        if lane.attributes.get("Zone") != 0:
+            continue
+        cf, size = lane.props["CFrame"], lane.props["Size"]
+        ux, uz = cf.r[0], cf.r[6]  # o X da peça (a pista vai ao longo do lado maior, o X)
+        (x, _, z), h = cf.p, size.x / 2
+        lanes.append(("box", (x, z), ((ux, uz), (-uz, ux)), (h, size.z / 2)))
+    spawn = next(p for p, _, _ in parts if p.cls == "SpawnLocation")
+    sx, _, sz = spawn.props["CFrame"].p
+    reach = MAP["PlazaRadius"] - half * math.sqrt(2) - 1
+    flocks = []
+    for i in range(-int(reach // grid), int(reach // grid) + 1):
+        for j in range(-int(reach // grid), int(reach // grid) + 1):
+            x, z = i * grid, j * grid
+            if math.hypot(x, z) > reach or math.hypot(x - sx, z - sz) < CRITTERS["spawn_gap"]:
+                continue
+            tops = []
+            for dx in (-half, 0, half):
+                for dz in (-half, 0, half):
+                    px, pz = x + dx, z + dz
+                    tops.append(max((s[-1] for _, s, _, _ in floor_cells.get((math.floor(px / 8), math.floor(pz / 8)), ())
+                                     if _walk_inside(px, pz, s)), default=TERRAIN["Top"]))
+            g = max(tops)
+            if g - min(tops) > CRITTERS["flat"] or g < 0.1:
+                continue
+            box_ = ("box", (x, z), ((1, 0), (0, 1)), (half, half))
+            if any(_span_hit(_lane_end(l, -1), _lane_end(l, 1), box_, CRITTERS["lane_gap"]) for l in lanes):
+                continue
+            if _critter_free(cells, x, z, half, half, g, CRITTERS["step"]):
+                flocks.append((x, z, g))
+    for x, z, g in _critter_spread(flocks, CRITTERS["flocks"], lambda q: (-q[0], q[1]), CRITTERS["flock"] * math.sqrt(2)):
+        ghost(folder, "Pombos", x, g + CRITTERS["height"] / 2, z, CRITTERS["flock"], CRITTERS["height"], CRITTERS["flock"])
+    # caranguejos: a areia seca da Praia, de cada lado da avenida
+    (w, d), (z0, z1) = CRITTERS["sand"], CRITTERS["sand_z"]
+    g = TERRAIN["Top"] + 0.05  # o topo da camada em xadrez (ground.layer)
+    x0 = zone_x0(ground.BEACH_ZONE)
+    for side in (1, -1):
+        sands = []
+        for i in range(int((ZL - 2 * CRITTERS["sand_end"] - w) // grid) + 1):
+            x = x0 + CRITTERS["sand_end"] + w / 2 + i * grid
+            for j in range(int((z1 - z0 - d) // grid) + 1):
+                z = side * (z0 + d / 2 + j * grid)
+                if _critter_free(cells, x, z, w / 2, d / 2, g, CRITTERS["step_sand"]):
+                    sands.append((x, z))
+        for x, z in _critter_spread(sands, CRITTERS["sands"], lambda q: (-abs(q[1]), q[0]), math.hypot(w, d)):
+            ghost(folder, "Areia", x, g + CRITTERS["height"] / 2, z, w, CRITTERS["height"], d)
+    return folder
+
+
+def _lane_end(lane, k):
+    """A ponta (x, z) da pista (a caixa do pé de uma peça Lane): k = -1 no começo, 1 no fim."""
+    (x, z), ((ux, uz), _), (h, _) = lane[1], lane[2], lane[3]
+    return x + k * ux * h, z + k * uz * h
+
+
 def build_world(asset_ids=None):
     m = Inst("Model", "Map")  # o chão é terreno (TerrainBuilder): aqui só as peças
     ASSET_IDS.clear()
@@ -1917,5 +2050,7 @@ def build_world(asset_ids=None):
     zones = Inst("Folder", "Zones")
     build_zone_parts(zones)
     shop_folder = shops.build_shops()
-    m.add(build_walkways(m, shop_folder))  # Task 34: as pistas dos pedestres, do mapa já montado (não sorteia)
+    walkways = build_walkways(m, shop_folder)  # Task 34: as pistas dos pedestres, do mapa já montado (não sorteia)
+    m.add(walkways)
+    m.add(build_critters(m, shop_folder, walkways))  # Task 35: os lugares dos bichinhos, do mapa e das pistas (não sorteia)
     return [m, plots, zones, shop_folder]

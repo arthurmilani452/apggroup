@@ -6,6 +6,7 @@ Placas)."""
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -2048,3 +2049,64 @@ def test_item_models_spin_inside_the_glass():
         for key in ("triangles", "parts", "part_centers", "min", "max"):
             assert now[key] == row[key], (item, key)
 
+
+
+# Task 35: os bichinhos (Bichinhos.py), que a tela de cada jogador põe (StarterPlayerScripts/Critters): até 600 triângulos cada,
+# a Pivot no chão, no meio do bicho (a tela põe a Pivot no ponto do chão), a frente para -Z e, de altura, o tamanho do desenho
+CRITTER_MODELS = {"Pombo": 1.4, "Caranguejo": 1.0, "Cachorro": 2.0, "Gato": 1.7}
+CRITTER_TRIS = 600
+CONFIG = os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Config.luau")
+
+
+def _critters_config():
+    text = open(CONFIG, encoding="utf-8").read()
+    return re.search(r"^Config\.Critters = \{(.*?)\n\}", text, re.S | re.M).group(1)
+
+
+def test_critter_models_stats():
+    stats = rows()
+    for name, height in CRITTER_MODELS.items():
+        row = stats.get(name)
+        assert row is not None, f"{name} não está no models.json (rode o build_all.py Bichinhos)"
+        assert row.get("script") == "Bichinhos.py", f"{name}: script {row.get('script')}"
+        assert row.get("pivot") is True and "Pivot" in row["parts"], f"{name}: sem a peça Pivot"
+        assert row["limit"] == CRITTER_TRIS and row["triangles"] <= CRITTER_TRIS, f"{name}: {row['triangles']} triângulos"
+        painted = [p for p in row["parts"] if p != "Pivot"]
+        assert len(painted) >= 4 and all(len(p.split("_")) in (2, 3) for p in painted), f"{name}: peças {painted}"
+        # o bicho em pé no chão (o fundo é o cubo da Pivot, 0,05 abaixo), no meio em X (simétrico) e pequeno
+        assert abs(row["min"][1] + 0.05) <= 1e-6, f"{name}: fundo em y = {row['min'][1]}"
+        assert abs(row["min"][0] + row["max"][0]) <= 0.01, f"{name}: torto em X ({row['min'][0]}, {row['max'][0]})"
+        assert abs(row["max"][1] - height) <= 0.1 * height, f"{name}: altura {row['max'][1]} (esperado {height})"
+        assert row["longest"] <= 3, f"{name}: maior lado {row['longest']}"
+    # as asas do pombo: peças só delas (AsaE à esquerda, -X; AsaD à direita, +X), giradas pela tela em volta do eixo Z na
+    # dobradiça (o models.json grava; o Config.Critters.Pigeons.Hinge é a da direita)
+    pombo = stats["Pombo"]
+    assert any(p.startswith("AsaE_") for p in pombo["parts"]) and any(p.startswith("AsaD_") for p in pombo["parts"])
+    assert pombo["part_centers"][next(p for p in pombo["parts"] if p.startswith("AsaD_"))][0] > 0.2
+    spin = pombo["spin_axes"]
+    hinge = [float(v) for v in re.search(r"\bHinge = \{ ([^}]*) \}", _critters_config()).group(1).split(",")]
+    assert spin["AsaD"]["point"] == pytest.approx(hinge) and spin["AsaD"]["axis"] == [0, 0, 1]
+    assert spin["AsaE"]["point"] == pytest.approx([-hinge[0], hinge[1], hinge[2]]) and spin["AsaE"]["axis"] == [0, 0, 1]
+    # o caranguejo é largo (anda de lado, no X) e os bichos dos pedestres compridos (andam para a frente, no Z)
+    assert stats["Caranguejo"]["size"][0] > stats["Caranguejo"]["size"][2]
+    for name in ("Cachorro", "Gato", "Pombo"):
+        assert stats[name]["size"][2] > stats[name]["size"][0], name
+
+
+def test_pets_fit_the_pedestrian_lane():
+    """Task 35: o cachorro e o gato andam na pista do dono (CritterRules.PetSpot): Side de lado e o meio a pelo menos Inset das
+    pontas. A pista fica a world.WALK["body"] + slack de tudo o que aparece ou colide (no corpo do pedestre e nas pontas), então o
+    bicho inteiro (a caixa do models.json: a meia largura de lado, o focinho e o rabo nas pontas) cabe nessa folga."""
+    sys.path.insert(0, os.path.join(AVENIDA, "builder"))
+    sys.path.insert(0, os.path.join(os.path.dirname(AVENIDA), "tools"))
+    import world
+
+    pets = re.search(r"^\tPets = \{(.*)\},?$", _critters_config(), re.M).group(1)
+    side = float(re.search(r"\bSide = ([\d.]+)", pets).group(1))
+    inset = float(re.search(r"\bInset = ([\d.]+)", pets).group(1))
+    clear = world.WALK["body"] + world.WALK["slack"]
+    stats = rows()
+    for name in ("Cachorro", "Gato"):
+        lo, hi = stats[name]["min"], stats[name]["max"]
+        assert side + max(-lo[0], hi[0]) <= clear, (name, side, lo[0], hi[0])
+        assert max(-lo[2], hi[2]) - inset <= clear, (name, inset, lo[2], hi[2])

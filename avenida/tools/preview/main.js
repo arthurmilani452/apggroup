@@ -665,10 +665,10 @@ function lifeGulls(life) {
 // jogador; aqui um marcador em cada ponto onde começa um pedestre de quem está na zona (o WalkPlan.Spawn do export.py): a
 // cápsula na cor da camisa, a faixa da calça embaixo e a cabeça na cor da pele com o cabelo, do tamanho do R15 (5,2 de altura),
 // virada para onde ele anda; e as pistas (as peças Lane) como uma faixa fina no chão
-function pedestrianLayer(ped, zone) {
+function pedestrianLayer(ped, zone, lanes = true) {
 	if (!ped || !ped.zones || !ped.zones[zone]) return;
 	const stripe = new THREE.MeshBasicMaterial({ color: 0xfff3a0, transparent: true, opacity: 0.55, depthWrite: false });
-	for (const [ax, ay, az, bx, by, bz] of ped.lanes) {
+	for (const [ax, ay, az, bx, by, bz] of lanes ? ped.lanes : []) {
 		const len = Math.hypot(bx - ax, bz - az);
 		const m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.04, 0.35), stripe);
 		m.position.set((ax + bx) / 2, Math.max(ay, by) + 0.03, (az + bz) / 2);
@@ -697,6 +697,66 @@ function pedestrianLayer(ped, zone) {
 		g.rotation.y = w.yaw; // CFrame.Angles(0, yaw, 0): a frente -Z olha para onde anda
 		scene.add(g);
 	}
+}
+
+// os bichinhos (Task 35, ?bichos=<zona> do render.mjs --bichos): no jogo, a tela de cada jogador (StarterPlayerScripts/Critters)
+// põe os modelos do Blender; aqui os mesmos FBX (Pombo, Caranguejo, Cachorro, Gato) onde o CritterRules do export.py diz, numa
+// foto parada: os pombos bicando (o corpo inclinado pelo pitch em volta do quadril) e o 1º bando subindo com as asas abertas (as
+// malhas AsaE_/AsaD_ giradas pelo wing em volta do Z da dobradiça), os caranguejos na areia, o jogador que espantou o bando (uma
+// cápsula azul) e o cachorro ou o gato de cada pedestre de quem está na zona, com os pedestres (sem a faixa das pistas, se o
+// --pedestres não foi pedido). Sem o FBX, o bicho não aparece.
+async function critterLayer(cr, ped, zone, withLanes) {
+	if (!cr) return;
+	const models = {};
+	for (const name of ['Pombo', 'Caranguejo', 'Cachorro', 'Gato']) {
+		try {
+			models[name] = await loadModel(name);
+		} catch (e) {
+			console.error(`modelo ${name}: ${e.message}`);
+		}
+	}
+	const hinge = cr.hinge || [0, 0, 0];
+	const put = (b) => {
+		const tpl = models[b.kind];
+		if (!tpl) return;
+		const inst = tpl.clone(true);
+		if (b.wing) {
+			// as asas: cada malha AsaD_/AsaE_ vai para um grupo na dobradiça (a da esquerda no espelho) e gira em volta do Z
+			const wings = [];
+			inst.traverse((o) => { if (o.isMesh && /^Asa[DE]_/.test(o.name)) wings.push(o); });
+			inst.updateMatrixWorld(true);
+			for (const o of wings) {
+				const side = o.name.startsWith('AsaD_') ? 1 : -1;
+				const pivot = new THREE.Group();
+				pivot.position.set(side * hinge[0], hinge[1], hinge[2]);
+				inst.add(pivot);
+				pivot.updateMatrixWorld(true);
+				pivot.attach(o);
+				pivot.rotation.z = side * b.wing;
+			}
+		}
+		// CFrame.new(x, y, z) * CFrame.Angles(0, yaw, 0) * quadril * CFrame.Angles(pitch, 0, 0) * quadril⁻¹ (o Critters)
+		const outer = new THREE.Group();
+		outer.position.set(b.x, b.y, b.z);
+		outer.rotation.y = b.yaw;
+		const hip = new THREE.Group();
+		hip.position.set(0, 0.3, 0);
+		hip.rotation.x = b.pitch || 0;
+		inst.position.set(0, -0.3, 0);
+		hip.add(inst);
+		outer.add(hip);
+		scene.add(outer);
+	};
+	for (const b of cr.bodies || []) put(b);
+	for (const p of cr.players || []) {
+		const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.9, 3.2, 6, 16), new THREE.MeshStandardMaterial({ color: 0x3c82ff, roughness: 0.5 }));
+		m.position.set(p.x, p.y + 2.5, p.z);
+		m.castShadow = true;
+		scene.add(m);
+	}
+	if (zone === null) return;
+	for (const b of (cr.pets || {})[zone] || []) put({ ...b, pitch: 0, wing: 0 });
+	pedestrianLayer(ped, zone, withLanes);
 }
 
 // o clima da zona da câmera (Task 30, ?clima=1 do render.mjs --clima): no jogo, partículas que seguem a câmera (StarterPlayerScripts/
@@ -788,7 +848,8 @@ async function load() {
 		lifeJets(DATA.life);
 		lifeGulls(DATA.life);
 	}
-	if (params.has('pedestres')) pedestrianLayer(DATA.pedestrians, params.get('pedestres') || '1');
+	if (params.has('bichos')) await critterLayer(DATA.critters, DATA.pedestrians, params.get('bichos') || '1', params.has('pedestres'));
+	if (params.has('pedestres') && params.get('pedestres') !== params.get('bichos')) pedestrianLayer(DATA.pedestrians, params.get('pedestres') || '1');
 
 	// bloom seletivo: só o Neon brilha (no Roblox o Threshold 1,6 deixa de fora o plástico iluminado pelo sol)
 	const renderPass = new RenderPass(scene, camera);

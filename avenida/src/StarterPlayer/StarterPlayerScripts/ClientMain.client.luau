@@ -63,6 +63,15 @@ if not pedestriansLoaded then
 	warn("[ClientMain] Pedestrians falhou ao carregar:", Pedestrians)
 	Pedestrians = { Start = function() end }
 end
+-- Bichinhos (Task 35): pombos, caranguejos e os cachorros e gatos dos pedestres; puro enfeite: se o módulo falhar ao carregar,
+-- a tela segue sem eles
+local crittersLoaded, Critters = pcall(function()
+	return require(script.Parent:WaitForChild("Critters"))
+end)
+if not crittersLoaded then
+	warn("[ClientMain] Critters falhou ao carregar:", Critters)
+	Critters = { Start = function() end }
+end
 -- Clima de cada zona (Task 30): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ele
 local weatherLoaded, Weather = pcall(function()
 	return require(script.Parent:WaitForChild("Weather"))
@@ -394,8 +403,8 @@ if not panelsOk then
 end
 
 ---------------------------------------------------------------------
--- Mundo na tela: placas, contornos, luz por zona, efeitos, Vida no mapa, pedestres, clima e alarme (cada um sozinho: um que falha
--- não derruba os outros)
+-- Mundo na tela: placas, contornos, luz por zona, efeitos, Vida no mapa, pedestres, bichinhos, clima e alarme (cada um
+-- sozinho: um que falha não derruba os outros)
 ---------------------------------------------------------------------
 for name, start in
 	{
@@ -406,6 +415,9 @@ for name, start in
 		WorldLife = WorldLife.Start,
 		NightLights = NightLights.Start,
 		Pedestrians = Pedestrians.Start,
+		Critters = function()
+			Critters.Start(Pedestrians) -- os bichos dos pedestres leem o Pedestrians.Each
+		end,
 		Weather = Weather.Start,
 	}
 do

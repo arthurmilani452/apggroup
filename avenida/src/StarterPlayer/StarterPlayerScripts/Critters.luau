@@ -1,0 +1,491 @@
+--[[
+	Critters (ModuleScript em StarterPlayer > StarterPlayerScripts): os bichinhos (Task 35, spec A.9 item 3), só na tela de cada
+	jogador. Puro enfeite: nada colide, entra em consulta ou dispara toque, e o servidor nem sabe deles.
+	  • Critters.Start(pedestrians)   liga o laço (o ClientMain chama, num pcall, com o módulo Pedestrians)
+	O que aparece:
+	  - pombos: um bando (Config.Critters.Pigeons.PerFlock) em cada peça fantasma Pombos da pasta Workspace.Map.Critters (o
+	    gerador, world.build_critters), andando em volta e bicando o chão; um jogador a até FleeRadius (8) studs de um pombo faz o
+	    bando voar para longe, batendo as asas (as peças AsaE e AsaD do modelo giram na dobradiça Hinge), e ele volta e pousa
+	    depois, quando ninguém está perto;
+	  - caranguejos: PerArea em cada peça Areia (um trecho de areia da Praia), andando de lado sem sair dele;
+	  - cachorros e gatos: 1 em cada 4 pedestres (o número da vaga dele no Pedestrians, sempre o mesmo bicho para a mesma vaga)
+	    anda com um, na pista dele, na frente (ou atrás no fim da pista), correndo atrás quando o dono corre do alarme.
+	As contas são do Shared/CritterRules (testado no Lune); aqui só se monta e mexe. Os modelos são o Pombo, o Caranguejo, o
+	Cachorro e o Gato de ReplicatedStorage.Models3D (o Models do servidor carrega pelo Config.Models), postos pela peça Pivot (o
+	chão, no meio do bicho); sem o modelo, um bichinho de blocos, trocado pelo modelo quando ele chega (procura a cada Retry s).
+	Como fica leve:
+	  - um laço só (RunService.Heartbeat) a 30 passos por segundo, e um Workspace:BulkMoveTo por passo para todas as peças;
+	  - bando ou trecho de areia a mais de Config.Critters.Range studs da câmera fica parado, sem conta nenhuma; o bicho de um
+	    pedestre longe da câmera também (o pedestre fica parado);
+	  - "gráficos baixos" (atributo LowGfx do jogador): fica 1 em cada Config.Critters.LowGfx pombos e caranguejos;
+	  - o laço roda num pcall: um erro avisa uma vez, tira os bichinhos e não derruba nada da tela.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local CR = require(Shared:WaitForChild("CritterRules"))
+local WorldLifeRules = require(Shared:WaitForChild("WorldLifeRules"))
+
+local Critters = {}
+
+local C = Config.Critters
+local P, K, PET = C.Pigeons, C.Crabs, C.Pets
+local TICK = 1 / 30 -- 30 passos por segundo
+local MAX_STEP = 0.25 -- um quadro muito longo (a tela travou) anda no máximo isto (s)
+local CRAB_SEED = 20261218
+local HIP = CFrame.new(0, 0.3, 0) -- o pombo bica girando em volta do quadril
+local player = Players.LocalPlayer
+
+-- o bichinho de blocos de cada bicho (sem o modelo): { forma, tamanho, posição (o pé na origem, a frente -Z), cor }
+local BALL, BLOCK = Enum.PartType.Ball, Enum.PartType.Block
+local FALLBACK = {
+	Pombo = {
+		{ BALL, Vector3.new(0.8, 0.8, 0.8), Vector3.new(0, 0.6, 0.05), Color3.fromRGB(158, 166, 200) },
+		{ BALL, Vector3.new(0.5, 0.5, 0.5), Vector3.new(0, 1.12, -0.4), Color3.fromRGB(118, 126, 176) },
+		{ BLOCK, Vector3.new(0.12, 0.1, 0.25), Vector3.new(0, 1.1, -0.7), Color3.fromRGB(255, 200, 60) },
+	},
+	Caranguejo = {
+		{ BLOCK, Vector3.new(1.3, 0.45, 0.9), Vector3.new(0, 0.38, 0.05), Color3.fromRGB(240, 84, 54) },
+		{ BALL, Vector3.new(0.45, 0.45, 0.45), Vector3.new(0.7, 0.45, -0.85), Color3.fromRGB(255, 112, 72) },
+		{ BALL, Vector3.new(0.45, 0.45, 0.45), Vector3.new(-0.7, 0.45, -0.85), Color3.fromRGB(255, 112, 72) },
+	},
+	Cachorro = {
+		{ BLOCK, Vector3.new(0.9, 0.85, 1.5), Vector3.new(0, 0.9, 0.08), Color3.fromRGB(214, 146, 74) },
+		{ BLOCK, Vector3.new(0.9, 0.9, 0.9), Vector3.new(0, 1.5, -0.7), Color3.fromRGB(214, 146, 74) },
+	},
+	Gato = {
+		{ BLOCK, Vector3.new(0.7, 0.65, 1.25), Vector3.new(0, 0.64, 0.05), Color3.fromRGB(248, 150, 58) },
+		{ BLOCK, Vector3.new(0.75, 0.72, 0.72), Vector3.new(0, 1.08, -0.56), Color3.fromRGB(248, 150, 58) },
+	},
+}
+
+-- um bicho na tela: as peças e onde cada uma fica em relação ao pivô (o pé); as asas (o pombo) giram na dobradiça
+type Body = { model: Model, real: boolean, parts: { BasePart }, offsets: { CFrame }, wing: { number } }
+type Holder = { kind: string, body: Body?, shown: boolean }
+-- o bicho de um pedestre: onde está agora (corre atrás do lugar dele) e se o pedestre ainda existe (seen)
+type Pet = { kind: string, body: Body?, shown: boolean, x: number, y: number, z: number, seen: boolean }
+
+local folder: Folder? = nil
+local conn: RBXScriptConnection? = nil
+local started = false
+local low = false
+
+local flocks: { { f: CR.Flock, birds: { Holder }, first: number } } = {}
+local beaches: { { area: CR.Area, crabs: { CR.Crab }, bodies: { Holder }, first: number } } = {}
+local pets: { [number]: Pet } = {}
+
+local rng = Random.new()
+local function rand(a: number, b: number): number
+	return rng:NextNumber(a, b)
+end
+
+local function localFolder(): Folder
+	local f = folder
+	if f and f.Parent then
+		return f
+	end
+	local created = Instance.new("Folder")
+	created.Name = "Critters"
+	created.Parent = Workspace
+	folder = created
+	return created
+end
+
+local function quiet(p: BasePart)
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+end
+
+---------------------------------------------------------------------
+-- corpos: o modelo do Blender ou o bichinho de blocos
+---------------------------------------------------------------------
+
+local function template(kind: string): Model?
+	local models = ReplicatedStorage:FindFirstChild("Models3D")
+	local found = models and models:FindFirstChild(kind)
+	return if found and found:IsA("Model") then found else nil
+end
+
+local function build(kind: string): Body
+	local source = template(kind)
+	local model: Model
+	local real = false
+	if source then
+		model = source:Clone()
+		model.PrimaryPart = nil
+		local pivot = model:FindFirstChild("Pivot", true)
+		if pivot and pivot:IsA("BasePart") then
+			model.WorldPivot = pivot.CFrame
+			pivot:Destroy()
+		else
+			local box, size = model:GetBoundingBox()
+			model.WorldPivot = box * CFrame.new(0, -size.Y / 2, 0)
+		end
+		for _, d in model:GetDescendants() do
+			if d:IsA("LuaSourceContainer") then
+				d:Destroy()
+			end
+		end
+		real = true
+	else
+		model = Instance.new("Model")
+		for i, spec in FALLBACK[kind] or FALLBACK.Pombo do
+			local p = Instance.new("Part")
+			p.Name = "Bloco" .. i
+			p.Shape = spec[1]
+			p.Size = spec[2]
+			p.CFrame = CFrame.new(spec[3])
+			p.Color = spec[4]
+			p.Material = Enum.Material.SmoothPlastic
+			p.TopSurface = Enum.SurfaceType.Smooth
+			p.BottomSurface = Enum.SurfaceType.Smooth
+			p.Parent = model
+		end
+		model.WorldPivot = CFrame.new()
+	end
+	model.Name = kind
+	local origin = model.WorldPivot
+	local body: Body = { model = model, real = real, parts = {}, offsets = {}, wing = {} }
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			quiet(d)
+			table.insert(body.parts, d)
+			table.insert(body.offsets, origin:ToObjectSpace(d.CFrame))
+			-- a asa do pombo: +1 a direita (AsaD), -1 a esquerda (AsaE); 0 o resto
+			local side = if string.sub(d.Name, 1, 5) == "AsaD_" then 1 elseif string.sub(d.Name, 1, 5) == "AsaE_" then -1 else 0
+			table.insert(body.wing, side)
+		end
+	end
+	return body
+end
+
+-- o corpo do bicho (montado na primeira vez; o de blocos vira o modelo quando ele chega, em refresh)
+local function bodyOf(h: Holder): Body
+	local body = h.body
+	if not body then
+		body = build(h.kind)
+		h.body = body
+	end
+	return body :: Body
+end
+
+local function show(h: Holder, on: boolean)
+	h.shown = on
+	local body = h.body
+	if body then
+		body.model.Parent = if on then localFolder() else nil
+	end
+end
+
+local function drop(h: Holder)
+	if h.body then
+		h.body.model:Destroy()
+		h.body = nil
+	end
+end
+
+---------------------------------------------------------------------
+-- o passo: junta as peças e os CFrames de todo mundo e manda de uma vez (BulkMoveTo)
+---------------------------------------------------------------------
+
+local moveParts: { BasePart } = {}
+local moveFrames: { CFrame } = {}
+local hingeR = CFrame.new(P.Hinge[1], P.Hinge[2], P.Hinge[3])
+local hingeL = CFrame.new(-P.Hinge[1], P.Hinge[2], P.Hinge[3])
+
+local function place(h: Holder, cf: CFrame, wing: number)
+	if not h.shown then
+		return
+	end
+	local body = bodyOf(h)
+	if body.model.Parent == nil then
+		body.model.Parent = localFolder()
+	end
+	local flapR = if wing ~= 0 then hingeR * CFrame.Angles(0, 0, wing) * hingeR:Inverse() else nil
+	local flapL = if wing ~= 0 then hingeL * CFrame.Angles(0, 0, -wing) * hingeL:Inverse() else nil
+	for i, part in body.parts do
+		local side = body.wing[i]
+		local frame = cf
+		if side == 1 and flapR then
+			frame = cf * flapR
+		elseif side == -1 and flapL then
+			frame = cf * flapL
+		end
+		table.insert(moveParts, part)
+		table.insert(moveFrames, frame * body.offsets[i])
+	end
+end
+
+local threats: { { number } } = {}
+local function readThreats()
+	local n = 0
+	for _, p in Players:GetPlayers() do
+		local char = p.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			n += 1
+			local pos = root.Position
+			local t = threats[n]
+			if t then
+				t[1], t[2], t[3] = pos.X, pos.Y, pos.Z
+			else
+				threats[n] = { pos.X, pos.Y, pos.Z }
+			end
+		end
+	end
+	for k = #threats, n + 1, -1 do
+		threats[k] = nil
+	end
+end
+
+local function far(eye: Vector3?, x: number, y: number, z: number): boolean
+	return eye ~= nil and (x - eye.X) ^ 2 + (y - eye.Y) ^ 2 + (z - eye.Z) ^ 2 > C.Range * C.Range
+end
+
+local function stepPigeons(eye: Vector3?, now: number, dt: number)
+	for _, g in flocks do
+		local a = g.f.Area
+		if not far(eye, a.X, a.Y, a.Z) then
+			CR.FlockStep(g.f, threats, now, dt, P)
+			for i, h in g.birds do
+				if h.shown then
+					local x, y, z, yaw, pitch, wing = CR.Pigeon(g.f, i, now, P)
+					local cf = CFrame.new(x, y, z) * CFrame.Angles(0, yaw, 0)
+					if pitch ~= 0 then
+						cf = cf * HIP * CFrame.Angles(pitch, 0, 0) * HIP:Inverse()
+					end
+					place(h, cf, wing)
+				end
+			end
+		end
+	end
+end
+
+local function stepCrabs(eye: Vector3?, now: number, dt: number)
+	for _, b in beaches do
+		local a = b.area
+		if not far(eye, a.X, a.Y, a.Z) then
+			for i, c in b.crabs do
+				local x, y, z, yaw, moving = CR.CrabStep(c, a, dt, rand, K)
+				local h = b.bodies[i]
+				if h.shown then
+					-- andando, balança de um lado para o outro e quica de leve
+					local wob = if moving then math.sin(now * 14 + i) else 0
+					place(h, CFrame.new(x, y + 0.04 * math.abs(wob), z) * CFrame.Angles(0, yaw, math.rad(7) * wob), 0)
+				end
+			end
+		end
+	end
+end
+
+local function stepPets(pedestrians: any, now: number, dt: number)
+	for _, pet in pets do
+		pet.seen = false
+	end
+	if type(pedestrians) == "table" and type(pedestrians.Each) == "function" then
+		pedestrians.Each(function(id: number, w: any, lane: any, awake: boolean)
+			local kind = CR.PetFor(id, PET)
+			if not (kind and lane) then
+				return
+			end
+			local pet = pets[id]
+			if pet == nil or pet.kind ~= kind then
+				if pet then
+					drop(pet)
+				end
+				local tx, ty, tz = CR.PetSpot(w, lane, PET)
+				pet = { kind = kind, body = nil, shown = true, x = tx, y = ty, z = tz, seen = true }
+				pets[id] = pet :: Pet
+			end
+			local p = pet :: Pet
+			p.seen = true
+			if not awake then
+				return -- o dono está longe da câmera e parado: o bicho também
+			end
+			local tx, ty, tz, yaw = CR.PetSpot(w, lane, PET)
+			local dx, dz = tx - p.x, tz - p.z
+			local d = math.sqrt(dx * dx + dz * dz)
+			if d > PET.Snap then
+				p.x, p.z = tx, tz -- o dono renasceu em outra pista
+			elseif d > 1e-3 then
+				local k = math.min(1, PET.Follow * dt / d)
+				p.x, p.z = p.x + dx * k, p.z + dz * k
+				if d > 1 then
+					yaw = math.atan2(-dx, -dz) -- correndo para o lugar: olha para onde corre
+				end
+			end
+			p.y = ty
+			local walking = (w.Wait <= 0) or d > 0.3
+			local hop = if walking then PET.Hop * math.abs(math.sin(math.pi * PET.StepRate * now + id)) else 0
+			place(p, CFrame.new(p.x, p.y + hop, p.z) * CFrame.Angles(0, yaw, 0), 0)
+		end)
+	end
+	for id, pet in pets do
+		if not pet.seen then
+			drop(pet)
+			pets[id] = nil
+		end
+	end
+end
+
+-- gráficos baixos: fica 1 em cada C.LowGfx pombos e caranguejos (a contagem passa por todos, bando por bando)
+local function applyLow()
+	low = player:GetAttribute("LowGfx") == true
+	for _, g in flocks do
+		for i, h in g.birds do
+			show(h, WorldLifeRules.Shown(g.first + i, low, C.LowGfx))
+		end
+	end
+	for _, b in beaches do
+		for i, h in b.bodies do
+			show(h, WorldLifeRules.Shown(b.first + i, low, C.LowGfx))
+		end
+	end
+end
+
+-- o modelo que chegou depois: troca o bichinho de blocos por ele
+local function upgrade()
+	local function check(h: any)
+		local body = h.body
+		if body and not body.real and template(h.kind) then
+			drop(h)
+			show(h, h.shown)
+		end
+	end
+	for _, g in flocks do
+		for _, h in g.birds do
+			check(h)
+		end
+	end
+	for _, b in beaches do
+		for _, h in b.bodies do
+			check(h)
+		end
+	end
+	for _, pet in pets do
+		check(pet)
+	end
+end
+
+---------------------------------------------------------------------
+-- os lugares e o laço
+---------------------------------------------------------------------
+
+local function readAreas(): ({ CR.Area }, { CR.Area })
+	local map = Workspace:WaitForChild("Map", 10)
+	local spots = map and map:WaitForChild("Critters", 10)
+	local pigeons, sands = {}, {}
+	for _, p in if spots then spots:GetChildren() else {} do
+		if p:IsA("BasePart") and (p.Name == "Pombos" or p.Name == "Areia") then
+			local cf = p.CFrame
+			local look = cf.LookVector
+			local spec = { Pos = { cf.X, cf.Y, cf.Z }, Size = { p.Size.X, p.Size.Y, p.Size.Z }, Yaw = math.atan2(-look.X, -look.Z) }
+			table.insert(if p.Name == "Pombos" then pigeons else sands, spec)
+		end
+	end
+	-- em ordem fixa (a mesma em toda tela): pelo X e depois pelo Z
+	local function order(a: any, b: any): boolean
+		return if a.Pos[1] ~= b.Pos[1] then a.Pos[1] < b.Pos[1] else a.Pos[3] < b.Pos[3]
+	end
+	table.sort(pigeons, order)
+	table.sort(sands, order)
+	return CR.Areas(pigeons), CR.Areas(sands)
+end
+
+local function stop()
+	if conn then
+		conn:Disconnect()
+		conn = nil
+	end
+	for _, g in flocks do
+		for _, h in g.birds do
+			pcall(drop, h)
+		end
+	end
+	for _, b in beaches do
+		for _, h in b.bodies do
+			pcall(drop, h)
+		end
+	end
+	for _, pet in pets do
+		pcall(drop, pet)
+	end
+	table.clear(flocks)
+	table.clear(beaches)
+	table.clear(pets)
+	if folder then
+		folder:Destroy()
+		folder = nil
+	end
+end
+
+function Critters.Start(pedestrians: any)
+	if started then
+		return
+	end
+	started = true
+	local pigeonAreas, sandAreas = readAreas()
+	local count = 0
+	for k, area in pigeonAreas do
+		local g = { f = CR.Flock(area, P.PerFlock, k, P), birds = {}, first = count }
+		for i = 1, P.PerFlock do
+			g.birds[i] = { kind = "Pombo", body = nil, shown = true }
+		end
+		count += P.PerFlock
+		table.insert(flocks, g)
+	end
+	count = 0
+	for k, area in sandAreas do
+		local b = { area = area, crabs = CR.Crabs(area, K.PerArea, CRAB_SEED + k, K), bodies = {}, first = count }
+		for i = 1, K.PerArea do
+			b.bodies[i] = { kind = "Caranguejo", body = nil, shown = true }
+		end
+		count += K.PerArea
+		table.insert(beaches, b)
+	end
+	applyLow()
+	player:GetAttributeChangedSignal("LowGfx"):Connect(function()
+		pcall(applyLow)
+	end)
+	local acc, since, now = 0, 0, 0
+	conn = RunService.Heartbeat:Connect(function(frame: number)
+		acc += frame
+		if acc < TICK then
+			return
+		end
+		local dt = math.min(acc, MAX_STEP)
+		acc = 0
+		local ok, err = pcall(function()
+			now += dt
+			since += dt
+			if since >= C.Retry then
+				since = 0
+				upgrade()
+			end
+			local camera = Workspace.CurrentCamera
+			local eye = if camera then camera.CFrame.Position else nil
+			readThreats()
+			table.clear(moveParts)
+			table.clear(moveFrames)
+			stepPigeons(eye, now, dt)
+			stepCrabs(eye, now, dt)
+			stepPets(pedestrians, now, dt)
+			if #moveParts > 0 then
+				Workspace:BulkMoveTo(moveParts, moveFrames, Enum.BulkMoveMode.FireCFrameChanged)
+			end
+		end)
+		if not ok then
+			warn("[Critters] parou:", err)
+			stop()
+		end
+	end)
+end
+
+return Critters

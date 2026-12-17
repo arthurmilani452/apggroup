@@ -39,6 +39,7 @@ INTERIOR_TRIS = 12000  # interior de uma loja (Task 18: mais cheio, o dobro)
 VOLCANO_TRIS = 20000
 MOUNTAIN_TRIS = 3000  # montanhas, mesas e morros do horizonte
 ITEM_TRIS = 1200  # cada item das vitrines das lojas (Task 18b)
+CRITTER_TRIS = 600  # cada bichinho (Task 35: pombo, caranguejo, cachorro e gato, só na tela de cada jogador)
 
 PIVOT = "Pivot"  # peça de nome exato na origem dos modelos do mapa (o chão, no centro): o Swaps do jogo põe ali a âncora
 

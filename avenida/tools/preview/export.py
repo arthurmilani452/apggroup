@@ -50,6 +50,12 @@ O JSON tem:
            Map.Walkways: lanes ([ax, ay, az, bx, by, bz, zona]) e zones ({zona: [{x, y, z, yaw, outfit, shirt, pants, skin, hair}]},
            onde cada pedestre de quem está naquela zona começa e as cores da roupa). O render.mjs --pedestres=<zona> desenha.
            Lugar sem WalkPlan: sem pedestres.
+  critters os bichinhos (Task 35), que no jogo só a tela de cada jogador mostra (StarterPlayerScripts/Critters): o CritterRules, o
+           WalkPlan e o Config EMBUTIDOS no lugar, rodados no Lune (critters.luau) nas peças da pasta Map.Critters e nas pistas do
+           Map.Walkways, numa foto parada: hinge (a dobradiça da asa do pombo), bodies ([{kind, x, y, z, yaw, pitch, wing}]: os
+           pombos bicando, o 1º bando subindo porque um jogador chegou perto, e os caranguejos), players (onde está esse jogador) e
+           pets ({zona: [{kind, walker, x, y, z, yaw}]}: o cachorro ou o gato de cada pedestre que tem um, walker é o índice dele em
+           pedestrians.zones). O render.mjs --bichos=<zona> desenha. Lugar sem CritterRules: null.
 """
 import json
 import math
@@ -445,6 +451,19 @@ def pedestrians(place):
             return json.load(f)
 
 
+def critters(place):
+    """Roda o critters.luau no lugar: os pombos, os caranguejos e os bichos dos pedestres numa foto parada (Task 35)."""
+    root = ET.parse(place).getroot()
+    if not module_source(root, "CritterRules"):
+        return None
+    lune = shutil.which("lune") or os.path.expanduser("~/.local/bin/lune")
+    with tempfile.TemporaryDirectory() as tmp:
+        out = os.path.join(tmp, "critters.json")
+        subprocess.run([lune, "run", os.path.join(HERE, "critters.luau"), place, out], check=True)
+        with open(out, encoding="utf-8") as f:
+            return json.load(f)
+
+
 def weather(root):
     """Roda o weather.luau com o Config e o WeatherRules embutidos no lugar: o clima de cada zona (Task 30)."""
     rules, config = module_source(root, "WeatherRules"), module_source(root, "Config")
@@ -498,7 +517,8 @@ def export(place, out_path, bases=True):
     ex.life["fountain"], ex.life["gull"] = life_config(root)
     data = dict(parts=ex.parts, lights=ex.lights, texts=ex.texts, lighting=lighting(root), zones=zone_lights(root), marks=ex.marks,
                 terrain=ground, swaps=ex.swaps, glows=ex.glows, checker=ex.checker, textures=ex.textures, bases=built["plots"] if built else None,
-                pictures=ex.pictures, life=ex.life, pedestrians=pedestrians(place), weather=weather(root))
+                pictures=ex.pictures, life=ex.life, pedestrians=pedestrians(place), weather=weather(root),
+                critters=critters(place))
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(data, f, separators=(",", ":"))
     cols = len(ground["cells"]) if ground else 0
