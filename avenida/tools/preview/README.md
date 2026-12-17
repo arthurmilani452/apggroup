@@ -32,6 +32,11 @@ A porta da frente de cada loja (Task 19) sai fechada; `--portas <Id>=<estado>,..
 `node avenida/tools/preview/render.mjs /tmp/m.json /tmp/portas --portas Joalheria=aberta,Posto=fora loja_Pastelaria loja_Joalheria loja_Posto`
 (cada folha é a âncora `PortaLojaFolha` na dobradiça; o `export.py` dá o giro dela em `swaps[].door`).
 
+A placa FECHADA da porta de cada loja (parte D, Task 1: a peça `FechadoSign`) fica apagada no lugar e só o servidor a acende,
+quando a loja fica sem estoque na rodada; o `export.py` a guarda acesa em `closed` (a SurfaceGui desligada fica fora da foto,
+como no Roblox) e `--fechada=<Id>,...` posa essas lojas FECHADAS (a placa e a luz vermelha acesas), por exemplo
+`node avenida/tools/preview/render.mjs /tmp/m.json /tmp/fechada --fechada=Pastelaria "cam:195,6,4:195,10,24:1"`.
+
 As fotos saem limpas, sem texto (Task 36a); `--debug` escreve o nome da câmera (ou o `cam:...`) no canto de baixo de
 cada uma, para achar a câmera depois.
 

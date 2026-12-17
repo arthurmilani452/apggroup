@@ -24,7 +24,11 @@ os scripts dele; não há jogadores nem física. Então o script enviado:
      (Economy.AddVault devolve só o que coube, o resto vira carteira no Carry);
   5. jogo sem jogadores: um segurança nocauteado pelo Combat.DamageGuard (Guards.OnHit: Knocked, ancorado) e de pé
      de novo depois do tempo caído (DownTime encurtado na sessão); o alarme de uma loja (Shops.StartAlarm: AlarmOn e
-     a luz); os lasers da Joalheria ligando e desligando (atributo On, que a tela confere); um boneco R15 de verdade
+     a luz); o estoque das lojas (parte D, Task 1: a rodada do ShopStock no relógio do servidor e o RoundEndsAt, toda loja
+     ligada cheia e aberta; numa loja que não é a do tutorial, PerRound ShopStock.Take do jogador falso deixam o Stock 0, o
+     Closed na loja e no caixa, a placa FechadoSign e a luz vermelha acesas, recusam o seguinte e o CanRob; o Refund reabre
+     e apaga a placa; a loja do lugar publicado sem a placa ganha a do gerador de agora, como a porta);
+     os lasers da Joalheria ligando e desligando (atributo On, que a tela confere); um boneco R15 de verdade
      como personagem de outro jogador falso, nocauteado no ar (Combat.Knock desce até o chão antes de ancorar; sem
      física na sessão, ele ficaria parado onde está) e no chão (não mexe), e de pé de novo depois do KnockTime;
   6. roda os specs puros de avenida/tests (os que não usam o Lune) dentro do Roblox: as funções puras valem lá também;
@@ -176,6 +180,26 @@ def front_doors():
     return out
 
 
+def closed_signs():
+    """A placa FECHADA (a peça FechadoSign, parte D Task 1) de cada loja, montada agora pelo gerador (shops.build_shop, na
+    semente da loja): {ShopId: Inst}."""
+    sys.path.insert(0, os.path.join(AVENIDA, "builder"))
+    import common
+    import shops
+
+    out = {}
+    state = common.RNG.getstate()
+    try:
+        for k, sid in enumerate(common.SHOPS):
+            common.reseed(300 + k)
+            sign = shops.build_shop(sid).find("FechadoSign")
+            if sign is not None:
+                out[sid] = sign
+    finally:
+        common.RNG.setstate(state)
+    return out
+
+
 def zipline_model():
     """A Tirolesa (Task 28) montada agora pelo gerador (world.build_zipline: nada sorteia): Inst."""
     sys.path.insert(0, os.path.join(AVENIDA, "builder"))
@@ -187,7 +211,7 @@ def zipline_model():
 
 def lua_value(v):
     """Uma propriedade ou um atributo do gerador (tools/rbxlx.py) como valor Luau; o Token (enum) vira { token = n }."""
-    from rbxlx import CF, Color, Color8, Token, V3
+    from rbxlx import CF, Color, Color8, Token, UDim2, V3
 
     if isinstance(v, bool):
         return "true" if v else "false"
@@ -205,6 +229,9 @@ def lua_value(v):
         return f"Color3.new({v.r}, {v.g}, {v.b})"
     if isinstance(v, Token):
         return f"{{ token = {v.value} }}"
+    if isinstance(v, UDim2):  # o pedaço da face de um TextLabel (a placa FECHADA)
+        xs, xo, ys, yo = v.v
+        return f"UDim2.new({float(xs)!r}, {int(xo)}, {float(ys)!r}, {int(yo)})"
     if isinstance(v, (tuple, list)) and len(v) == 3:  # atributo de cor (r, g, b de 0 a 255)
         return f"Color3.fromRGB({int(v[0])}, {int(v[1])}, {int(v[2])})"
     raise TypeError(f"valor sem Luau: {v!r}")
@@ -275,6 +302,7 @@ def build_script():
         "local SPEC_SOURCES = " + lua_list(spec_list),
         "local SPEC_FILES = " + files,
         "local FRONT_DOORS = {\n" + "".join(f"\t[{json.dumps(sid)}] = {lua_inst(door)},\n" for sid, door in front_doors().items()) + "}",
+        "local CLOSED_SIGNS = {\n" + "".join(f"\t[{json.dumps(sid)}] = {lua_inst(sign)},\n" for sid, sign in closed_signs().items()) + "}",
         "local ZIPLINE = " + lua_inst(zipline_model()),
         "local HITBOX_FAMILIES = {" + ", ".join(f"[{json.dumps(n)}] = true" for n in hitbox_families()) + "}",
         default_data(),
@@ -360,6 +388,10 @@ do
 		if shop:IsA("Model") and type(id) == "string" and FRONT_DOORS[id] and not shop:FindFirstChild("FrontDoor") then
 			buildNode(FRONT_DOORS[id], shop)
 			table.insert(out.doorsBuilt, id)
+		end
+		-- a placa FECHADA (parte D, Task 1), apagada como o gerador põe
+		if shop:IsA("Model") and type(id) == "string" and CLOSED_SIGNS[id] and not shop:FindFirstChild("FechadoSign") then
+			buildNode(CLOSED_SIGNS[id], shop)
 		end
 	end
 end
@@ -1015,6 +1047,63 @@ do
 		end
 	end
 	play.lenses, play.lensOk = lenses, lensOk
+	-- estoque das lojas (parte D, Task 1)
+	local stockReg = Registry.ShopStock
+	local st = {{}}
+	play.stock = st
+	if stockReg then
+		local per = Config.ShopStock.PerRound
+		local index, endsAt = stockReg.Round()
+		local t0 = Workspace:GetServerTimeNow()
+		st.round = index == math.floor(t0 / Config.ShopStock.Round) and endsAt == (index + 1) * Config.ShopStock.Round
+		st.endsAttr = shopsFolder ~= nil and shopsFolder:GetAttribute("RoundEndsAt") == endsAt
+		st.enabled, st.full, st.open = 0, 0, 0
+		local target
+		for id, def in Config.Shops do
+			local shop = byId[id]
+			if def.Enabled and shop then
+				st.enabled += 1
+				local register = shop:FindFirstChild("Register")
+				if shop:GetAttribute("Stock") == per then
+					st.full += 1
+				end
+				if shop:GetAttribute("Closed") == false and register and register:GetAttribute("Closed") == false then
+					st.open += 1
+				end
+				if id ~= Config.Tutorial.TargetShop and not target then
+					target = id
+				end
+			end
+		end
+		local shop = target and byId[target]
+		local sign = shop and shop:FindFirstChild("FechadoSign")
+		local gui = sign and sign:FindFirstChildWhichIsA("SurfaceGui")
+		local light = sign and sign:FindFirstChildWhichIsA("Light")
+		st.shop, st.sign = target or false, sign ~= nil and gui ~= nil and light ~= nil
+		if shop and st.sign then
+			if endsAt - Workspace:GetServerTimeNow() < 2 then
+				task.wait(endsAt - Workspace:GetServerTimeNow() + 0.3) -- a rodada não vira no meio das conferências
+			end
+			local before = stockReg.Round()
+			st.signOff = sign.Transparency == 1 and not gui.Enabled and not light.Enabled
+			st.taken = 0
+			for _ = 1, per do
+				if try("ShopStock.Take", stockReg.Take, FAKE, target) == true then
+					st.taken += 1
+				end
+			end
+			st.extra = try("ShopStock.Take a mais", stockReg.Take, FAKE, target)
+			st.canRob = try("ShopStock.CanRob", stockReg.CanRob, FAKE, target)
+			local register = shop:FindFirstChild("Register")
+			st.closed = shop:GetAttribute("Stock") == 0 and shop:GetAttribute("Closed") == true and register ~= nil
+				and register:GetAttribute("Closed") == true
+			st.signOn = sign.Transparency == 0 and gui.Enabled and light.Enabled
+			try("ShopStock.Refund", stockReg.Refund, FAKE, target)
+			st.reopened = shop:GetAttribute("Stock") == 1 and shop:GetAttribute("Closed") == false and register ~= nil
+				and register:GetAttribute("Closed") == false and sign.Transparency == 1 and not gui.Enabled and not light.Enabled
+			st.sameRound = stockReg.Round() == before
+		end
+	end
 	-- nocaute no ar e no chão: boneco R15 num chão bem alto (longe do mapa)
 	local Players = game:GetService("Players")
 	local floorTop = 820
@@ -1961,6 +2050,16 @@ def check(result):
     row(p.get("recovered") is True and p.get("unanchored") is True,
         f"segurança de pé de novo depois do tempo caído ({p.get('upAfter', 0):.1f} s, vida cheia, solto)")
     row(p.get("alarmOn") is True and p.get("alarmLight") is True, "Shops.StartAlarm: AlarmOn e a luz do alarme acesa")
+    st = p.get("stock") or {}
+    row(st.get("round") is True and st.get("endsAttr") is True and st.get("enabled", 0) > 0
+        and st.get("full") == st.get("enabled") and st.get("open") == st.get("enabled"),
+        f"ShopStock: a rodada do relógio do servidor no RoundEndsAt; {st.get('full')} de {st.get('enabled')} lojas cheias e "
+        f"{st.get('open')} abertas (Stock, Closed na loja e no caixa)")
+    row(st.get("sign") is True and st.get("signOff") is True and st.get("sameRound") is True and st.get("taken") == 3
+        and st.get("extra") is False and st.get("canRob") is False and st.get("closed") is True and st.get("signOn") is True,
+        f"estoque na {st.get('shop')}: placa apagada; {st.get('taken')} roubos fecham (Stock 0, Closed, placa e luz vermelha "
+        f"acesas), o seguinte e o CanRob recusam")
+    row(st.get("reopened") is True, "ShopStock.Refund devolve 1: a loja reabre e a placa apaga")
     air, ground = p.get("knockAir") or {}, p.get("knockGround") or {}
     row(not air.get("err") and air.get("knocked") and air.get("anchored") and abs(air.get("after", 99)) <= 0.3
         and air.get("before", 0) > 5,

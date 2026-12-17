@@ -4,6 +4,9 @@
 	- Quem começa a segurar "ocupa" o caixa (atributo HeldBy do Register = UserId; 0 = livre) e liga o alarme.
 	- Triggered confere tudo de novo e entrega o malote (Carry.Give); a loja fecha SÓ para esse jogador (Reopen).
 	  O fechamento fica guardado pelo UserId enquanto o servidor existir: sair e voltar não reabre a loja.
+	- Estoque (parte D, Task 1, o ShopStock): a loja sem estoque na rodada recusa o começo do segurar (SHOP_FECHADA); o
+	  Triggered gasta 1 do estoque da rodada daquele instante antes do malote (sem estoque: FECHADA e nada de malote). O
+	  "Reabre" de cada jogador continua valendo por cima.
 	- Soltar o botão, ser nocauteado, trocar de personagem ou sair do jogo libera o caixa.
 	O servidor nunca liga/desliga o prompt: a tela esconde o que não vale para cada jogador (PromptFilter).
 ]]
@@ -172,6 +175,11 @@ local function onHoldBegan(station: Station, player: Player)
 	if not root or (root.Position - station.register.Position).Magnitude > station.prompt.MaxActivationDistance + Config.Robbery.DistanceSlack then
 		return
 	end
+	local stock = Registry.ShopStock
+	if stock and not stock.CanRob(player, station.id) then
+		notify(player, "SHOP_FECHADA", nil, "bad") -- sem estoque até a rodada seguinte (vale para todo mundo)
+		return
+	end
 	local left = closedFor(player, station.id)
 	if left > 0 then
 		notify(player, "SHOP_CLOSED", { time = left }, "bad")
@@ -237,6 +245,14 @@ local function onTriggered(station: Station, player: Player)
 		release(station)
 		return
 	end
+	-- o estoque da rodada deste instante (quem começou na rodada anterior gasta da nova); o último estoque é de quem chega
+	-- primeiro: o outro recebe FECHADA e não perde nada
+	local stock = Registry.ShopStock
+	if stock and not stock.Take(player, station.id) then
+		notify(player, "SHOP_FECHADA", nil, "bad")
+		release(station)
+		return
+	end
 	if carry.Give(player, { Kind = "shop", Amount = shop.Money, ShopId = station.id }) then
 		local list = cooldowns[player.UserId] or {}
 		cooldowns[player.UserId] = list
@@ -249,6 +265,9 @@ local function onTriggered(station: Station, player: Player)
 			Registry.Tutorial.OnEvent(player, "RegisterDone", { shop = station.id })
 		end
 	else
+		if stock then
+			stock.Refund(player, station.id) -- o malote não saiu: o estoque volta
+		end
 		release(station)
 	end
 end

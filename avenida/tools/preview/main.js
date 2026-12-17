@@ -901,6 +901,18 @@ function weatherLayer(v) {
 async function load() {
 	const params = new URLSearchParams(location.search);
 	DATA = await (await fetch(params.get('scene') || '/scene.json')).json();
+	// a loja FECHADA, posada (parte D, Task 1; ?fechada=Pastelaria,...): a placa da porta e a luz vermelha acesas como o servidor
+	// acende quando a loja fica sem estoque (o export.py guarda a placa acesa em closed; no lugar ela fica apagada)
+	for (const id of (params.get('fechada') || '').split(',').filter(Boolean)) {
+		const c = (DATA.closed || {})[id];
+		if (!c) {
+			console.error(`fechada: a loja ${id} não tem a placa FechadoSign`);
+			continue;
+		}
+		DATA.parts.push(...c.parts);
+		DATA.texts.push(...c.texts);
+		DATA.lights.push(...c.lights);
+	}
 	const hidden = await placeSwaps(); // as peças em blocos de uma âncora com modelo carregado somem
 	const groups = new Map();
 	const glowing = new Set(NIGHT ? DATA.glows || [] : []);

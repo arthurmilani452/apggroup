@@ -1,7 +1,7 @@
 // Tira os screenshots da prévia do mapa (1280 x 720), uma imagem por câmera.
 //
 //   node avenida/tools/preview/render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>]
-//        [--pedestres[=<zona>]] [--bichos[=<zona>]] [--clima] [--semaforo=<s>] [--debug] [câmera ...]
+//        [--pedestres[=<zona>]] [--bichos[=<zona>]] [--clima] [--semaforo=<s>] [--fechada=<Id>,...] [--debug] [câmera ...]
 //
 // --debug: o nome da câmera (ou o "cam:...") escrito no canto de baixo de cada foto, para achar a câmera depois. Sem a opção
 // (Task 36a), as fotos saem sem nenhum texto: são as que vão para o dono.
@@ -12,6 +12,9 @@
 //
 // --portas: a porta da frente de cada loja na foto (Task 19): aberta (para dentro), fora (aberta para fora) ou fechada
 // (o padrão), por exemplo --portas Pastelaria=fechada,Joalheria=aberta,Posto=fora.
+// --fechada=<Id>,...: a loja FECHADA, posada (parte D, Task 1): a placa FECHADA da porta e a luz vermelha acesas como o servidor
+// (ShopStock) acende quando a loja fica sem estoque na rodada (o export.py guarda a placa acesa em closed). Sem a opção, as
+// placas ficam apagadas, como no lugar.
 // --check-models: em vez das fotos, imprime a caixa de cada FBX usado nas âncoras contra a do art/blender/out/models.json
 // e sai com 1 se algum eixo diferir mais de 5% (a unidade e os eixos do FBX).
 // --pedestres[=<zona>]: os pedestres das calçadas (Task 34) de quem está na zona (1 sem número): um marcador (a cápsula na cor
@@ -50,6 +53,8 @@ const critterZone = critterArg ? (critterArg.split('=')[1] || '1') : null;
 const clockArg = args.find((a) => a.startsWith('--clock='));
 const clock = clockArg ? Number(clockArg.slice('--clock='.length)) : null;
 const trafficArg = args.find((a) => a.startsWith('--semaforo='));
+const closedArg = args.find((a) => a.startsWith('--fechada='));
+const closedShops = closedArg ? closedArg.slice('--fechada='.length) : null;
 const traffic = trafficArg ? Number(trafficArg.slice('--semaforo='.length)) : null;
 if (trafficArg && !Number.isFinite(traffic)) {
 	console.error('--semaforo=<s> pede um número (segundos)');
@@ -60,10 +65,10 @@ if (clockArg && !(clock >= 0 && clock < 24)) {
 	process.exit(1);
 }
 const [sceneArg, outArg, ...only] = args.filter(
-	(a, i) => a !== '--check-models' && !skip.has(i) && !a.startsWith('--clock=') && a !== pedArg && a !== critterArg && a !== '--clima' && a !== trafficArg && a !== '--debug',
+	(a, i) => a !== '--check-models' && !skip.has(i) && !a.startsWith('--clock=') && a !== pedArg && a !== critterArg && a !== '--clima' && a !== trafficArg && a !== closedArg && a !== '--debug',
 );
 if (!sceneArg || !outArg) {
-	console.error('uso: node render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>] [--pedestres[=<zona>]] [--bichos[=<zona>]] [--semaforo=<s>] [--clima] [--debug] [câmera ...]');
+	console.error('uso: node render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>] [--pedestres[=<zona>]] [--bichos[=<zona>]] [--semaforo=<s>] [--clima] [--fechada=<Id>,...] [--debug] [câmera ...]');
 	process.exit(1);
 }
 const scenePath = path.resolve(sceneArg);
@@ -121,6 +126,7 @@ try {
 	if (pedZone !== null) query.push(`pedestres=${encodeURIComponent(pedZone)}`);
 	if (traffic !== null) query.push(`semaforo=${traffic}`);
 	if (critterZone !== null) query.push(`bichos=${encodeURIComponent(critterZone)}`);
+	if (closedShops) query.push(`fechada=${encodeURIComponent(closedShops)}`);
 	if (debugArg) query.push('debug=1');
 	await page.goto(`http://127.0.0.1:${port}/` + (query.length ? `?${query.join('&')}` : ''));
 	await page.waitForFunction(() => window.ready !== undefined, null, { timeout: 60000 });

@@ -6,14 +6,18 @@
 	      "All"     - todo mundo
 	      "Owner"   - só o dono do terreno PlotIndex (Workspace.Plots.Plot<N>, atributo Owner = UserId)
 	      "Invader" - só quem NÃO é o dono daquele terreno
-	    Caixa de loja (Parent com atributo ShopId): some se outro jogador o ocupa (HeldBy) ou se a loja
-	    ainda está fechada para este jogador (Cooldowns do State, em segundos Unix do servidor).
+	    Caixa de loja (Parent com atributo ShopId): some se outro jogador o ocupa (HeldBy), se a loja ainda está
+	    fechada para este jogador (Cooldowns do State, em segundos Unix do servidor) ou se ela ficou sem estoque na
+	    rodada (atributo Closed do caixa, parte D, Task 1), menos para quem está no tutorial (atributo Tutorial do
+	    jogador até Config.Tutorial.Steps) e a loja é a dele (Config.Tutorial.TargetShop): essa nunca fecha para ele.
 	O servidor confere tudo de novo; isto só evita mostrar um botão que não serve.
 ]]
 
 local Players = game:GetService("Players")
 
-local Locale = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Locale"))
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Locale = require(Shared:WaitForChild("Locale"))
 
 local PromptFilter = {}
 
@@ -25,6 +29,12 @@ local watchedPlots: { [Instance]: boolean } = {}
 -- Segundos Unix do servidor (o mesmo relógio do os.time() do servidor)
 local function serverNow(): number
 	return workspace:GetServerTimeNow()
+end
+
+-- quem está no tutorial vê o caixa da loja dele mesmo com ela FECHADA (o servidor não barra nem gasta)
+local function tutorialShop(shopId: string): boolean
+	local step = player:GetAttribute("Tutorial")
+	return shopId == Config.Tutorial.TargetShop and type(step) == "number" and step <= Config.Tutorial.Steps
 end
 
 local function plotOf(prompt: ProximityPrompt): Instance?
@@ -58,6 +68,9 @@ local function visibleForMe(prompt: ProximityPrompt): boolean
 		local reopenAt = cooldowns[shopId]
 		if reopenAt and reopenAt > serverNow() then
 			return false
+		end
+		if holder:GetAttribute("Closed") == true and not tutorialShop(shopId) then
+			return false -- sem estoque até a rodada seguinte
 		end
 	end
 	return true
@@ -129,6 +142,9 @@ local function track(prompt: ProximityPrompt)
 		table.insert(conns, holder:GetAttributeChangedSignal("HeldBy"):Connect(function()
 			apply(prompt)
 		end))
+		table.insert(conns, holder:GetAttributeChangedSignal("Closed"):Connect(function()
+			apply(prompt)
+		end))
 	end
 	local plot = plotOf(prompt)
 	if plot then
@@ -156,6 +172,7 @@ function PromptFilter.Start()
 			task.defer(track, descendant)
 		end
 	end)
+	player:GetAttributeChangedSignal("Tutorial"):Connect(reevaluateAll) -- terminou o tutorial: a loja dele pode estar FECHADA
 	-- a cada segundo: a loja reabre sozinha quando o relógio passa do Cooldown; e terrenos que chegaram depois
 	task.spawn(function()
 		while true do

@@ -51,6 +51,7 @@ return {
 		SHOP_Eletronicos = "Eletrônicos",
 		SHOP_Joalheria = "Joalheria",
 		SHOP_CLOSED = "Fechado! Reabre em {time}s",
+		SHOP_FECHADA = "FECHADA", -- a loja sem estoque até a rodada seguinte (placa da porta e aviso; parte D, Task 1)
 		PEGA_LADRAO = "PEGA LADRÃO!",
 		SIGN_Pastelaria = "PASTEL & CIA",
 		SIGN_Quiosque = "QUIOSQUE MARÉ",
@@ -292,6 +293,7 @@ return {
 		SHOP_Eletronicos = "Electronics",
 		SHOP_Joalheria = "Jewelry Store",
 		SHOP_CLOSED = "Closed! Reopens in {time}s",
+		SHOP_FECHADA = "CLOSED", -- the shop is out of stock until the next round (door sign and notice; part D, Task 1)
 		PEGA_LADRAO = "STOP, THIEF!",
 		SIGN_Pastelaria = "PASTRY & CO.",
 		SIGN_Quiosque = "TIDE KIOSK",

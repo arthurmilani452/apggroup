@@ -14,6 +14,9 @@ script do modelo (precisa do bpy; sem ele, usa a de avenida/art/blender/out, se 
 
 A folha 23_ceu era "antes e depois": o antes (as nuvens do código) não sai do lugar atual, então a folha mostra só o céu de
 agora, nas três horas.
+
+As folhas da parte D começam na 31_estoque (Task 1): a porta das lojas com estoque e FECHADA. A placa FECHADA só o servidor
+acende, então as fotos dela são quadros posados (render.mjs --fechada=<Id>), ditos na legenda.
 """
 import os
 import shutil
@@ -35,6 +38,7 @@ import sheet  # noqa: E402
 
 ALBUM = os.path.join(ART, "album_fase3.pdf")
 SEMAFORO = "cam:199,7,5.5:211,8.8,10.4:1"
+PORTA_PASTELARIA = "cam:195,6,4:195,10,24:1"  # a porta da Pastelaria de frente, da calçada (31_estoque)
 
 # cada foto: (arquivo, câmera, opções do render.mjs, legenda); "modelos": o cartão das prévias do Blender
 FOLHAS = [
@@ -181,6 +185,29 @@ FOLHAS = [
             ("Eletronicos", "loja_Eletronicos", [], "Eletrônicos (zona 4)"),
             ("Joalheria", "loja_Joalheria", [], "Joalheria (zona 5)"),
         ]),
+    dict(
+        nome="31_estoque", titulo="Estoque das lojas", destaque=True,
+        subtitulo="A cada 5 minutos todas as lojas reabastecem. Cada loja aguenta 3 roubos por rodada, somando todos os "
+                  "jogadores; depois do terceiro ela fica FECHADA até a rodada seguinte, com a placa e a luz vermelha na porta.",
+        fotos=[
+            ("fechada", PORTA_PASTELARIA, ["--fechada=Pastelaria"], ("Pastelaria FECHADA*|Depois do 3º roubo da rodada: a "
+             "placa acende na porta, com a luz vermelha, e o botão de assaltar o caixa some.")),
+            ("aberta", PORTA_PASTELARIA, [], ("Com estoque|A mesma porta numa rodada com estoque: a placa fica apagada "
+             "(invisível).")),
+            ("noite", "cam:192,5.5,6:195,9,24:1", ["--fechada=Pastelaria", "--clock=21"], "À noite: a luz vermelha da porta*"),
+            ("rua", "loja_Pastelaria", ["--fechada=Pastelaria"], "Da rua: a placa no vão da porta*"),
+            ("porta", "cam:203,7,9:195,9,24:1", ["--fechada=Pastelaria", "--portas", "Pastelaria=aberta"],
+             "Fechada, a porta ainda abre: os seguranças continuam lá*"),
+            ("joalheria", "cam:995,6,4:995,10,24:5", ["--fechada=Joalheria"], "Toda loja tem a sua (aqui, a Joalheria)*"),
+        ],
+        nota="Como funciona"
+             "|Rodada: a cada 5 minutos, no relógio do servidor (um só para todo mundo), todas as lojas voltam a ter 3 roubos."
+             "|FECHADA: o 3º roubo de caixa da rodada fecha a loja para todos até a rodada seguinte. Se dois jogadores chegam "
+             "no último ao mesmo tempo, só um leva; o outro vê FECHADA e não perde nada."
+             "|O \"Reabre\" de hoje continua: quem roubou espera o tempo dele naquela loja, mesmo que ela tenha estoque."
+             "|Tutorial: a Pastelaria nunca fecha para quem está no tutorial."
+             "|* Quadro posado na prévia: no jogo quem acende a placa é o servidor, quando a loja fica sem estoque. O relógio "
+             "no topo da tela vem na próxima tarefa."),
 ]
 
 

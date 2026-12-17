@@ -44,6 +44,14 @@ LEAF_X = (-0.3, LEAF_HINGE - 0.05)
 LEAF_Y = (0.4, DOOR_TOP - 0.3)  # 0,4 de folga embaixo (passa por cima do meio-fio e do tapete) e 0,3 até a verga
 LEAF_T = 0.4  # espessura
 LEAF_GLASS_ALPHA = 0.9  # o Panel na versão em blocos: vidro quase invisível (não tapa a câmera da revelação; segura tiro)
+# Parte D, Task 1: a placa FECHADA da porta (FechadoSign), direto na loja (fora da Shell e do FrontDoor: o Swaps esconderia
+# as peças de uma âncora). No lugar ela fica apagada: invisível, sem colisão, toque nem consulta, com a SurfaceGui (o texto
+# SHOP_FECHADA, que a tela traduz) e a luz vermelha desligadas; o servidor (ShopStock) acende tudo quando a loja fica sem
+# estoque na rodada. Fica no meio do vão da porta, entre a frente da parede e o vidro das folhas fechadas (não bate na folha
+# que abre para dentro; a que abre para fora só passa por ela no giro), pendurada a GAP da verga, acima da cabeça de quem
+# entra, virada para a rua. Nada aqui sorteia.
+CLOSED_SIGN = dict(w=9.0, h=2.2, t=0.2, gap=0.3, color=(200, 32, 44), text=(255, 246, 236))
+CLOSED_LIGHT = dict(color=(255, 40, 40), range=14.0, brightness=3.0)
 ROOF_TOP = FLOOR_TOP + (H0 + 1) * SY  # topo do telhado (1 de espessura no desenho)
 EDGE = 24  # |z| onde a loja começa (depois da calçada)
 SIDE = dict(Pastelaria=1, Quiosque=-1, Posto=1, Eletronicos=-1, Joalheria=1)
@@ -306,7 +314,26 @@ def build_shop(shop_id):
     facade = dict(Pastelaria=_front_pastelaria, Quiosque=_front_quiosque, Posto=_front_posto, Eletronicos=_front_eletronicos, Joalheria=_front_joalheria)[shop_id]
     facade(shell, Z, xc, y0, pal, s)
     _front_door(shop, shop_id, xc, s, pal["trim"], face)
+    _closed_sign(shop, shop_id, xc, s, face)
     return shop
+
+
+def _closed_sign(shop, shop_id, xc, s, face):
+    """A placa FECHADA apagada no vão da porta (veja CLOSED_SIGN): a frente da peça (a face da SurfaceGui) olha para a rua."""
+    c = CLOSED_SIGN
+    glass = scale(shop_id) / 2 - LEAF_T / 2  # a frente do vidro das folhas fechadas, a partir da frente da parede
+    top = FLOOR_TOP + DOOR_TOP - c["gap"]
+    sign = common.pbox(shop, "FechadoSign", xc, top - c["h"] / 2, s * (EDGE + glass / 2), c["w"], c["h"], c["t"], c["color"],
+                       ry=face, transparency=1, collide=False, CanTouch=False, CanQuery=False)
+    sign.add(Inst("SurfaceGui", "Gui", Face=Token(FACE_FRONT), SizingMode=Token(SIZING_PPS), PixelsPerStud=24.0, LightInfluence=0.0,
+                  AutoLocalize=False, Enabled=False, children=[
+                      Inst("TextLabel", "Text", Position=UDim2(0.04, 0, 0.1, 0), Size=UDim2(0.92, 0, 0.8, 0), BackgroundTransparency=1.0,
+                           Text="FECHADA", TextScaled=True, Font=Token(FONT_BLACK), TextColor3=Color.rgb(*c["text"]),
+                           attributes={"TextKey": "SHOP_FECHADA"}),
+                  ]))
+    sign.add(Inst("PointLight", "Light", Color=Color.rgb(*CLOSED_LIGHT["color"]), Range=CLOSED_LIGHT["range"],
+                  Brightness=CLOSED_LIGHT["brightness"], Enabled=False))
+    return sign
 
 
 def _front_door(shop, shop_id, xc, s, trim, face):

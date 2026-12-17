@@ -13,7 +13,11 @@ O JSON tem:
   glows    os índices em parts das peças com NightGlow (as janelas em blocos que acendem à noite, Task 22); nas trocas,
            "glow" é o rótulo das peças do modelo que acendem (NightGlow da âncora, "Janela")
   texts    SurfaceGui + TextLabel: centro, eixos e tamanho do pedaço da face que o TextLabel pega (o Position e o Size
-           dele: a placa de rua da Task 32 tem o nome do jogo em cima e o da rua embaixo; sem eles, a face inteira), texto e cor
+           dele: a placa de rua da Task 32 tem o nome do jogo em cima e o da rua embaixo; sem eles, a face inteira), texto e cor.
+           A SurfaceGui desligada (Enabled false) fica de fora, como no Roblox
+  closed   a placa FECHADA de cada loja (Workspace/Shops/<Id>/FechadoSign, parte D Task 1), que no lugar fica apagada e só o
+           servidor (ShopStock) acende quando a loja fica sem estoque: {<Id>: {parts, texts, lights}} já acesa (a peça
+           visível, o texto e a luz vermelha). Fica fora da foto; o render.mjs --fechada=<Id>,... posa a loja FECHADA
   pictures SurfaceGui + ImageLabel (os telões da Cidade Neon, Task 21; as artes dos tapumes das obras, Task 33): centro, eixos e
            tamanho da face e a imagem (o nome dela no Shared/AssetIds embutido no lugar; a prévia usa avenida/art/neon/telas/<image>.png
            ou avenida/art/obras/<image>.png). Sem nome: fica de fora.
@@ -184,6 +188,7 @@ class Exporter:
         self.model = None  # caminho do Model de âncora em que o walk está
         self.door_angle = None  # Config.ShopDoors.Angle (graus), do Config embutido: as folhas da porta das lojas
         self.marks = dict(plots=[], shops={}, zones=[], spawn=None, barrier=None, arch=None)
+        self.closed = {}  # parte D, Task 1: a placa FECHADA de cada loja, acesa (só com render.mjs --fechada)
         self.life = dict(jets=[], gulls=[], leaps=[])  # Task 24: os jatos do chafariz e as gaivotas; Task 31: os saltos do mar
 
     def part(self, item, props, path):
@@ -251,6 +256,25 @@ class Exporter:
             self.texts.append(dict(c=[round(x, 3) for x in c], u=[round(x, 5) for x in ru], v=[round(x, 5) for x in rv],
                                    w=round(sx, 3), h=round(sy, 3), text=text, color=color3(lp.get("TextColor3")),
                                    key=attributes(lp).get("TextKey")))
+
+    def closed_sign(self, item, props, here):
+        """A placa FECHADA de uma loja (Workspace/Shops/<Id>/FechadoSign): vai para closed[<Id>] como o servidor a acende (a
+        peça visível, a SurfaceGui e a luz ligadas), fora das listas da foto."""
+        saved = self.parts, self.texts, self.lights
+        self.parts, self.texts, self.lights = [], [], []
+        try:
+            frame = self.part(item, {k: v for k, v in props.items() if k != "Transparency"}, here)
+            for child in item.findall("Item"):
+                cls = child.get("class")
+                if cls == "SurfaceGui":
+                    self.gui(child, frame)
+                elif cls in ("PointLight", "SpotLight", "SurfaceLight"):
+                    cp = props_of(child)
+                    self.lights.append([*[round(v, 3) for v in frame[0]], color3(cp.get("Color")), num(cp.get("Range"), 8),
+                                        num(cp.get("Brightness"), 1)])
+            self.closed[here[-2]] = dict(parts=self.parts, texts=self.texts, lights=self.lights)
+        finally:
+            self.parts, self.texts, self.lights = saved
 
     def swap_model(self, item, here):
         """Âncora de troca: anota name/pos/yaw/scale a partir da peça Anchor e anda nos filhos com self.model marcado."""
@@ -358,6 +382,8 @@ class Exporter:
                 return  # chão reserva do modo de edição: o servidor apaga quando monta o terreno
             if path[-1] == "Checker":
                 return self.checker_part(item, props)
+            if name == "FechadoSign" and len(path) >= 2 and path[-2] == "Shops" and not self.model:
+                return self.closed_sign(item, props, here)
             frame = self.part(item, props, here) or frame
             if name == "Register" and "ShopId" in attrs:
                 self.marks["shops"][attrs["ShopId"]] = [round(v, 3) for v in cframe(props["CFrame"])[0]]
@@ -386,7 +412,8 @@ class Exporter:
             elif attributes(props).get("NightLight") is True:
                 self.lights.append([*row, 1])
         elif cls == "SurfaceGui" and frame is not None:
-            self.gui(item, frame)
+            if props.get("Enabled") is None or props["Enabled"].text != "false":  # desligada não aparece (como no Roblox)
+                self.gui(item, frame)
             return
         elif cls == "Texture" and frame is not None:
             self.texture(item, frame)
@@ -597,7 +624,7 @@ def export(place, out_path, bases=True):
     data = dict(parts=ex.parts, lights=ex.lights, texts=ex.texts, lighting=lighting(root), zones=zone_lights(root), marks=ex.marks,
                 terrain=ground, swaps=ex.swaps, glows=ex.glows, checker=ex.checker, textures=ex.textures, bases=built["plots"] if built else None,
                 pictures=ex.pictures, life=ex.life, pedestrians=pedestrians(place), weather=weather(root),
-                critters=critters(place))
+                critters=critters(place), closed=ex.closed)
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(data, f, separators=(",", ":"))
     cols = len(ground["cells"]) if ground else 0
