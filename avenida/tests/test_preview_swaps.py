@@ -91,3 +91,39 @@ def test_export_reads_past_vector3_attributes(tmp_path):
     s = json.load(open(out))["swaps"][0]
     assert s["colors"] == {"Wood": "0AC81E"} and s["alphas"] == {"Vidro": 0.5}
     assert s["scale"] == 1.5 and s["name"] == "Banco"
+
+
+def test_bases_carry_the_house_models(tmp_path):
+    """Task 16: o plots.luau (pelo export.py) monta as bases como no jogo com a Casa<n> do Blender quando o FBX existe: a casa
+    vira uma troca no frame da âncora Door (no chão, girada como o terreno), com o vidro transparente; sem a pasta dos FBX,
+    as bases ficam em blocos e sem trocas."""
+    import shutil
+    import subprocess
+
+    import pytest
+
+    lune = shutil.which("lune") or next((p for p in [os.path.expanduser("~/.local/bin/lune")] if os.path.exists(p)), None)
+    if not lune:
+        pytest.skip("lune não instalado")
+    place = os.path.join(HERE, "..", "place", "AvenidaDoAssalto.rbxlx")
+    script = os.path.join(HERE, "..", "tools", "preview", "plots.luau")
+    fbx = tmp_path / "fbx"
+    fbx.mkdir()
+    for n in (1, 3):
+        (fbx / f"Casa{n}.fbx").write_bytes(b"")
+    out = tmp_path / "plots.json"
+    subprocess.run([lune, "run", script, place, str(out), str(fbx)], check=True, capture_output=True)
+    data = json.loads(out.read_text())
+    swaps = {s["model"]: s for s in data["swaps"]}
+    levels = {p["index"]: p["house"] for p in data["plots"]}
+    want = {i for i, lv in levels.items() if lv in (1, 3)}
+    assert {int(m.split("/")[0][4:]) for m in swaps} == want, (sorted(swaps), levels)
+    for model, s in swaps.items():
+        assert s["name"] == f"Casa{levels[int(model.split('/')[0][4:])]}" and s["scale"] == 1, s
+        assert s["alphas"] == {"Vidro": 0.55}, s
+    # terreno 1 (Barraco, frente para -Z na praça a +Z): a âncora Door fica 2 studs atrás do centro do terreno
+    one = next(s for m, s in swaps.items() if m.startswith("Plot1/"))
+    assert one["pos"][0] == pytest.approx(0, abs=1e-3) and one["pos"][2] == pytest.approx(162, abs=1e-3), one
+    assert one["yaw"] == pytest.approx(180, abs=1e-3), one
+    subprocess.run([lune, "run", script, place, str(out)], check=True, capture_output=True)
+    assert json.loads(out.read_text()).get("swaps", []) == []

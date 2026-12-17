@@ -6,6 +6,7 @@
 local Config = {}
 
 Config.GameName = "AVENIDA DO ASSALTO"
+Config.Feedback = { StoreName = "Feedback_v1", Interval = 600, MaxChars = 300, CallsPerSecond = 1 } -- botão de opinião (nunca mude o nome: tools/feedback/ler.py lê esse DataStore)
 Config.DataStoreName = "AvenidaDoAssalto_v1" -- nunca mude depois de lançar (apaga o progresso de todo mundo)
 
 ---------------------------------------------------------------------
@@ -595,8 +596,8 @@ Config.Terrain = {
 			{ U = -20, W = 8, SizeU = 14, SizeW = 18 },
 		},
 		PadMargin = 5,
-		-- lojas em chão de Grass: piso da loja (66 x 54 a partir de |z| = 24, lado em Config.Shops[id].Side) com folga
-		Shop = { Width = 78, From = 20, Depth = 66 },
+		-- lojas em chão de Grass: piso da loja (88 x 72 a partir de |z| = 24, lado em Config.Shops[id].Side) com folga
+		Shop = { Width = 100, From = 20, Depth = 84 },
 	},
 	-- morros baixos fora dos muros (anéis de cilindros: Layers = {raio, altura} em fração do morro)
 	Hills = {
@@ -631,6 +632,7 @@ Config.UI = {
 		StaminaH = 24,
 		BaseW = 130,
 		BaseH = 54,
+		FeedbackH = 40, -- botão Opinião, embaixo de Base e Ajustes
 		CounterW = 170,
 		CounterH = 44,
 		IconSize = 34,
@@ -656,6 +658,7 @@ Config.UI = {
 		TabTween = 0.25,
 	},
 	Settings = { W = 520, H = 240, RowH = 100, ButtonW = 150, ButtonH = 52 }, -- painel de Ajustes
+	Feedback = { W = 560, H = 440, StarSize = 64, StarGap = 10, BoxH = 150, ButtonH = 56 }, -- painel de Opinião (estrelas, texto, Enviar)
 	-- celular: todo botão (painéis, abas, X, Base, Ajustes) pega o toque numa área de pelo menos MinPx px na tela,
 	-- já com o UIScale (a área invisível cresce em volta do botão; o desenho não muda)
 	Touch = { MinPx = 44 },
@@ -778,9 +781,10 @@ Config.Cutscenes = {
 	Orbit = { Seconds = 2, Radius = 36, Height = 24, Turn = 150, LookUp = 3 },
 	-- estabelecimento novo: mostra o lugar, devagar para perto
 	-- A câmera mira o Register (o balcão fica no fundo, na mesma linha da porta). Offset = { x, altura, recuo }: o recuo
-	-- (sempre positivo) é aplicado para o lado da pista, qualquer que seja o lado da loja; com 66 de recuo, 4,5 de altura
-	-- e -12 de lado a linha câmera-caixa passa pela porta, por baixo do toldo (conferido em test_builder.py).
-	Show = { Seconds = 2, Offset = { -12, 4.5, 66 }, LookUp = 1, Push = 0.25, Caption = true },
+	-- (sempre positivo) é aplicado para o lado da pista, qualquer que seja o lado da loja; com 88 de recuo, 6 de altura
+	-- e -16 de lado (a loja da Task 16c, 4/3 da Task 6) a linha câmera-caixa passa pela porta, por baixo do toldo
+	-- (conferido em test_builder.py).
+	Show = { Seconds = 2, Offset = { -16, 6, 88 }, LookUp = 1, Push = 0.25, Caption = true },
 }
 
 -- Faixa de alarme da invasão (só para o dono)
@@ -846,6 +850,10 @@ Config.Models = {
 	CarroSeda = 93297391459787,
 	CarroVelho = 96152031607158,
 	Carrossel = 114606294565927,
+	Casa1 = 87849829099867,
+	Casa2 = 87914692071629,
+	Casa3 = 105775094121281,
+	Casa4 = 105785918534766,
 	CasaVila1 = 102653528818335,
 	CasaVila2 = 90416974413549,
 	CasinhaBairro1 = 79579013191146,

@@ -14,7 +14,9 @@ os scripts dele; não há jogadores nem física. Então o script enviado:
   3. espera o trabalho que os sistemas soltam em outras threads (corpos dos seguranças, laços);
   4. confere: todo Init sem erro e nenhum erro/aviso no LogService; a pasta Remotes com os remotes do contrato e as
      classes certas; um segurança por posto em Workspace.Guards; o chão de terreno pronto; o mapa com os nomes que o
-     código procura; o PlotBuilder monta o Built de cada terreno em dois níveis (perfil falso, direto no builder);
+     código procura; o PlotBuilder monta o Built de cada terreno em dois níveis (perfil falso, direto no builder), e com
+     a Casa<n> do Blender carregada: o modelo sem colisão no frame da porta, a estrutura em blocos quase invisível e
+     colidindo, uma Hitbox por móvel grande da planta (HouseLayout), as luzes, o vidro e a porta girando sem bater em móvel;
      a entrada e a saída de um "jogador" falso (tabela com UserId/Name, sem Player de verdade): Economy.OnLoaded,
      Tutorial.OnLoaded, Plots.Assign (monta o terreno, põe os prompts do cofre e da invasão), Economy.Snapshot,
      Shops.Cooldowns, Invasion.VaultLocked/ShieldLeft, um Rebuild depois de "comprar" a casa e o OnPlayerRemoving de
@@ -56,6 +58,7 @@ PLACE = os.path.join(AVENIDA, "place", "AvenidaDoAssalto.rbxlx")
 REMOTES = {
     "State": "RemoteEvent", "Buy": "RemoteFunction", "Attack": "RemoteEvent", "Effect": "UnreliableRemoteEvent",
     "Event": "RemoteEvent", "Notify": "RemoteEvent", "Alarm": "RemoteEvent", "TitleDone": "RemoteEvent",
+    "SendFeedback": "RemoteFunction",
 }
 # chaves do StateSnapshot (plano) que o Economy.Snapshot tem de mandar
 SNAPSHOT_KEYS = (
@@ -395,6 +398,72 @@ for index, plot in plotModels do
 			r.door = built:FindFirstChild("Door") ~= nil
 			local gate = built:FindFirstChild("Gate")
 			r.gate = if level.data.Fence > 0 then isA(gate, "BasePart") and gate:GetAttribute("GatePlot") == index else gate == nil
+			-- Task 16: com a Casa<n> do Blender (Models.Init carregou do Config.Models), o modelo entra sem colisão no frame
+			-- da âncora Door, a estrutura em blocos fica quase invisível e colidindo, cada móvel grande da planta tem a
+			-- Hitbox dele e a porta gira (as contas do Invasion) sem entrar em Hitbox nenhuma
+			local lv = level.data.House
+			local houseModel = built:FindFirstChild("Casa" .. lv)
+			local house = built:FindFirstChild("House")
+			r.houseLevel = lv
+			local models3D = ReplicatedStorage:FindFirstChild("Models3D")
+			r.houseModel = houseModel ~= nil and models3D ~= nil and models3D:FindFirstChild("Casa" .. lv) ~= nil
+			if houseModel and house then
+				local HouseLayout = require(Shared.HouseLayout)
+				local anchors = plot:FindFirstChild("Anchors")
+				local doorAt = anchors.Door.Position
+				local frame = anchors.CFrame * CFrame.new(doorAt.X, 0, doorAt.Z)
+				r.pivotOff = (houseModel:GetPivot().Position - frame.Position).Magnitude
+				r.pivotLeft = houseModel:FindFirstChild("Pivot", true) ~= nil
+				local modelParts, solidModel, glass, glassOk = 0, 0, 0, 0
+				for _, d in houseModel:GetDescendants() do
+					if d:IsA("BasePart") then
+						modelParts += 1
+						if d.CanCollide or d.CanQuery or d.CanTouch then solidModel += 1 end
+						if string.sub(d.Name, 1, 6) == "Vidro_" then
+							glass += 1
+							if math.abs(d.Transparency - HouseLayout.GlassAlpha) < 1e-3 then glassOk += 1 end
+						end
+					end
+				end
+				r.modelParts, r.solidModel, r.glass, r.glassOk = modelParts, solidModel, glass, glassOk
+				local structure, hiddenOk, decor, hitboxes, lights = 0, 0, 0, {{}}, 0
+				for _, d in house:GetDescendants() do
+					if d:IsA("BasePart") then
+						if d.Name == "Hitbox" then
+							table.insert(hitboxes, d)
+						elseif d.Name == "Light" then
+							if d:FindFirstChildOfClass("PointLight") then lights += 1 end
+						elseif d.CanCollide then
+							structure += 1
+							if math.abs(d.Transparency - Config.Combat.WallModelAlpha) < 1e-3 and d.CanQuery then hiddenOk += 1 end
+						else
+							decor += 1
+						end
+					end
+				end
+				local want = 0
+				for _, it in HouseLayout.Items[lv] do
+					if it.Solid then want += 1 end
+				end
+				r.structure, r.hiddenOk, r.decor, r.hitboxes, r.hitboxWant = structure, hiddenOk, decor, #hitboxes, want
+				r.lights, r.lightWant = lights, #HouseLayout.Lights[lv]
+				-- a porta aberta (Invasion: DoorSwing graus pela dobradiça da esquerda) num molde do tamanho dela
+				local door = built:FindFirstChild("Door")
+				if door and #hitboxes > 0 then
+					local half = door.Size.X / 2
+					local probe = Instance.new("Part")
+					probe.Anchored, probe.CanCollide, probe.CanTouch, probe.CanQuery = true, false, false, false
+					probe.Size = door.Size
+					probe.CFrame = door.CFrame * CFrame.new(-half, 0, 0) * CFrame.Angles(0, math.rad(Config.Invasion.DoorSwing), 0) * CFrame.new(half, 0, 0)
+					probe.Parent = built
+					local params = OverlapParams.new()
+					params.FilterType = Enum.RaycastFilterType.Include
+					params.FilterDescendantsInstances = hitboxes
+					local hits = Workspace:GetPartsInPart(probe, params)
+					r.swingHits = #hits
+					probe:Destroy()
+				end
+			end
 			built:Destroy()
 		end
 		table.insert(out.plots, r)
@@ -706,6 +775,22 @@ do
 	end
 end
 
+-- 5b) botão de opinião: o sistema ligou e recusa o que é inválido (antes de tocar no DataStore: nada é gravado)
+do
+	local fb = Registry.Feedback
+	local who = {{ UserId = -24242427, Name = "GameCheckFeedback" }}
+	local r = {{ exists = fb ~= nil and type(fb.Submit) == "function" }}
+	if r.exists then
+		local ok0, a0, why0 = pcall(fb.Submit, who, 0, "x")
+		local ok6, a6, why6 = pcall(fb.Submit, who, 6, "x")
+		local okT, aT, whyT = pcall(fb.Submit, who, 3, string.rep("a", 301))
+		r.stars0, r.why0 = ok0 and a0 == false, why0
+		r.stars6, r.why6 = ok6 and a6 == false, why6
+		r.text301, r.whyT = okT and aT == false, whyT
+	end
+	play.feedback = r
+end
+
 -- 6) os specs puros dentro do Roblox
 local function walk(path)
 	local node = game
@@ -816,7 +901,7 @@ def check(result):
     for r in result["inits"]:
         row(r["ok"], f"{r['name']}.Init em {r['ms']:.0f} ms" + (f": {r['err']}" if r["err"] else ""))
     rem = result["remotes"]
-    row(rem["folder"] and not rem["missing"], "ReplicatedStorage.Remotes com os 8 remotes do contrato e as classes certas"
+    row(rem["folder"] and not rem["missing"], "ReplicatedStorage.Remotes com os 9 remotes do contrato e as classes certas"
         + (f" (faltam: {rem['missing']})" if rem["missing"] else ""))
     g = result["guards"]
     row(g["folder"] and g["posts"] > 0 and g["spawned"] == g["posts"],
@@ -843,6 +928,22 @@ def check(result):
     for r in result["plots"]:
         if "err" in r:
             row(False, f"PlotBuilder terreno {r['index']} ({r['level']}): {r['err']}")
+    houses = [r for r in result["plots"] if r.get("houseModel")]
+    for r in houses:
+        where = f"terreno {r['index']}, Casa{r['houseLevel']}"
+        row(r.get("pivotOff", 99) < 1e-3 and not r.get("pivotLeft") and r.get("solidModel") == 0 and r.get("modelParts", 0) > 20,
+            f"{where}: modelo no frame da porta pela Pivot (a {r.get('pivotOff', 99):.4f}), {r.get('modelParts')} peças sem colisão"
+            + (f" ({r.get('solidModel')} colidem ou entram em consulta)" if r.get("solidModel") else ""))
+        row(r.get("structure", 0) >= 10 and r.get("hiddenOk") == r.get("structure") and r.get("decor") == 0,
+            f"{where}: estrutura em blocos quase invisível e colidindo ({r.get('hiddenOk')} de {r.get('structure')}), "
+            f"{r.get('decor')} enfeites em blocos")
+        row(r.get("hitboxes") == r.get("hitboxWant") and r.get("lights") == r.get("lightWant")
+            and r.get("glass", 0) > 0 and r.get("glassOk") == r.get("glass"),
+            f"{where}: {r.get('hitboxes')} Hitbox de móvel (planta: {r.get('hitboxWant')}), {r.get('lights')} luzes, "
+            f"vidro transparente ({r.get('glassOk')} de {r.get('glass')})")
+        row(r.get("swingHits") == 0, f"{where}: a porta gira na invasão sem bater em móvel ({r.get('swingHits')} Hitbox no caminho)")
+    if not houses:
+        info("Models3D sem Casa<n> no servidor: as casas do Blender não foram conferidas")
     good = [r for r in result["plots"] if "err" not in r and r["vault"] and r["door"] and r["gate"]]
     sizes = [r["parts"] for r in result["plots"] if "parts" in r]
     row(len(good) == len(result["plots"]) and len(good) > 0,
@@ -907,6 +1008,11 @@ def check(result):
         row(p.get("laserToggles") is True, "lasers da Joalheria ligam e desligam (atributo On)")
     else:
         info("o lugar publicado não tem Lasers na Joalheria: lasers não conferidos")
+    fb = p.get("feedback") or {}
+    row(fb.get("exists") is True and fb.get("stars0") and fb.get("why0") == "FEEDBACK_STARS" and fb.get("stars6")
+        and fb.get("why6") == "FEEDBACK_STARS" and fb.get("text301") and fb.get("whyT") == "FEEDBACK_TEXT",
+        f"Feedback: remoto SendFeedback existe e recusa 0 e 6 estrelas e texto de 301 letras "
+        f"(motivos {fb.get('why0')}, {fb.get('why6')}, {fb.get('whyT')})")
     failed_specs = [s for s in result["specs"] if s["count"] > 0]
     for s in failed_specs:
         row(False, f"spec {s['name']} no Roblox: {s['count']} falhas {s['errors']}")

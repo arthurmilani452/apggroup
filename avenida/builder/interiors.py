@@ -2,8 +2,10 @@
 Leiaute do interior das 5 lojas (fase 3, Task 9): a fonte única para o gerador (shops.py: a versão em blocos e as
 Hitboxes) e para o Blender (avenida/art/blender/Interiores.py: os modelos Interior<ShopId>).
 
-Medidas em studs da loja de verdade (a loja 1,5 vez maior da Task 6: 66 x 54, paredes de 14; ruling R-A11), em
-coordenadas da loja:
+Medidas em studs da loja 1,5 vez maior da Task 6 (66 x 54, paredes de 14; ruling R-A11), onde o modelo do Blender foi
+desenhado. A loja da Task 16c é shops.S2 vezes maior: até a Task 18 redesenhar o interior nela, o gerador põe cada item
+vezes S2 (scaled) e a âncora tem Model3DScale = S2 (o Swaps aumenta o modelo em volta da origem da âncora, então o modelo
+e as Hitboxes continuam juntos). Em coordenadas da loja:
   u      centro em X, a partir do centro da loja (xc): x do mundo = xc + u, dos dois lados da avenida;
   d      centro na profundidade, a partir da frente da loja (a calçada) para o fundo: z do mundo = s·(EDGE + d);
   y      o fundo do item, acima do FLOOR_TOP (o topo do piso da loja);
@@ -116,6 +118,12 @@ LAYOUT = {
         item("Pufe", 11, 11, (4, 2, 4)),
     ],
 }
+
+
+def scaled(it, k):
+    """O item k vezes maior em volta da origem da âncora: centro (u, d), fundo y e tamanho vezes k (a mesma conta que o
+    Swaps faz com o modelo de Model3DScale = k)."""
+    return item(it["name"], it["u"] * k, it["d"] * k, tuple(v * k for v in it["size"]), y=it["y"] * k, solid=it["solid"])
 
 
 def box(it):

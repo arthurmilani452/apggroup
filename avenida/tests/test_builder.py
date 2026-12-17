@@ -260,21 +260,267 @@ def test_shops(tmp_path):
     assert len(_kids(shops["Joalheria"])["Lasers"].findall("Item")) == 4
 
 
+# Task 16c: o chão de cada loja (largura, profundidade) e a d do caixa. 4/3 da Task 6 (o maior que cabe na zona); o
+# Quiosque só fica mais largo (o mar começa logo atrás dele, test_quiosque_grows_along_the_avenue)
+SHOP_FLOORS = dict(Pastelaria=(88, 72, 28), Quiosque=(88, 54, 21), Posto=(88, 72, 28), Eletronicos=(88, 72, 28),
+                   Joalheria=(88, 72, 28))
+
+
 def test_shops_are_bigger(tmp_path):
-    """Fase 3, Task 6: lojas 1,5 vez maiores (piso 66 x 54, paredes de 14, vão da porta de 12, caixa a d = 21)."""
+    """Fase 3, Task 6 (1,5 vez) e Task 16c (mais S2, o maior que cabe): piso 88 x 72 (o Quiosque, 88 x 54), paredes de 18,
+    vão da porta de 16, o caixa na d de hoje vezes S2."""
+    for sid, k in shops_mod.S2.items():
+        assert 1.3 <= k <= 1.5 or (sid == "Quiosque" and k == 1), (sid, k)
     for sid, shop in _kids(_kids(_workspace(tmp_path))["Shops"]).items():
+        w, d, reg_d = SHOP_FLOORS[sid]
+        assert shops_mod.size(sid) == (w, d), sid
         kids = {_name(i): i for i in shop.findall("Item")}
         floor = kids["Floor"]
         sx, _, sz = _size(floor)
-        assert abs(sx - 66) < 1e-6 and abs(sz - 53.9) < 1e-6, (sid, sx, sz)  # a folga de 0,1 de hoje
-        assert abs(_size(kids["BackWall"])[1] - 14) < 1e-6 and abs(_size(kids["FrontL"])[1] - 14) < 1e-6
+        assert abs(sx - w) < 1e-6 and abs(sz - (d - 0.1)) < 1e-6, (sid, sx, sz)  # a folga de 0,1 de hoje
+        assert abs(_size(kids["BackWall"])[1] - 18) < 1e-6 and abs(_size(kids["FrontL"])[1] - 18) < 1e-6
         xc = _pos(kids["Register"])[0]
         left, right = _pos(kids["FrontL"])[0] + _size(kids["FrontL"])[0] / 2, _pos(kids["FrontR"])[0] - _size(kids["FrontR"])[0] / 2
-        assert abs((right - left) - 12) < 1e-6, (sid, right - left)
+        assert abs((right - left) - 16) < 1e-6, (sid, right - left)
         s = shops_mod.SIDE[sid]
-        assert abs(abs(_pos(kids["Register"])[2]) - (24 + 21)) < 1e-6 and (_pos(kids["Register"])[2] > 0) == (s > 0)
+        assert abs(abs(_pos(kids["Register"])[2]) - (24 + reg_d)) < 1e-6 and (_pos(kids["Register"])[2] > 0) == (s > 0)
         assert abs(_pos(kids["Register"])[0] - xc) < 1e-6
-        assert shops_mod.footprint(sid)[3] == 54 + 4
+        assert shops_mod.footprint(sid)[3] == d + 4
+
+
+def test_quiosque_grows_along_the_avenue():
+    """O Quiosque cresce só ao longo da avenida: tem a largura das outras lojas, cabe na reserva da zona dele (4 studs antes
+    dos pilares dos arcos) e o fundo, com a faixa de mistura do terreno (BLEND), não chega ao mar da Praia (|z| = Shore; a
+    água não muda): 1,3 vez mais fundo, ele ficaria em cima da água."""
+    width, depth = shops_mod.size("Quiosque")
+    assert (width, depth) == (shops_mod.size("Pastelaria")[0], 54), (width, depth)
+    zone, zl, x0 = common.SHOPS["Quiosque"][0], common.MAP["ZoneLength"], common.MAP["AvenueStartX"]
+    cx, _, w, _ = shops_mod.footprint("Quiosque")
+    assert x0 + (zone - 1) * zl + 4 <= cx - w / 2 and cx + w / 2 <= x0 + zone * zl - 4, (cx - w / 2, cx + w / 2)
+    back = shops_mod.EDGE + depth + BLEND
+    assert back <= common.TERRAIN["Shore"] < shops_mod.EDGE + 1.3 * depth + BLEND, back
+
+
+def _flat_tree(inst, skip=()):
+    """Cada peça e Model de inst (menos os filhos chamados em skip), em ordem: caminho, classe, propriedades e atributos."""
+    def val(v):
+        if isinstance(v, dict) or hasattr(v, "__dict__"):
+            return tuple((k, val(x)) for k, x in sorted((v if isinstance(v, dict) else vars(v)).items()))
+        if isinstance(v, (tuple, list)):
+            return tuple(val(x) for x in v)
+        return round(v, 6) if isinstance(v, float) else v
+
+    out = []
+
+    def visit(i, path):
+        out.append((path, i.cls, val(i.props), val(i.attributes)))
+        for c in i.children:
+            if c.name not in skip:
+                visit(c, f"{path}/{c.name}")
+
+    visit(inst, inst.name)
+    return out
+
+
+# as partes que sorteiam (Task 16c, common.reseed) e o que um sorteio a mais nelas pode mudar: (módulo, função, só quando
+# este argumento vem, o que muda). "o que muda" é o nome de um filho do Map, um caminho Plots/... ou Shops/..., ou "fio" para
+# as que põem peças direto no Map (a faixa de filhos que a função pôs)
+SEED_PARTS = [("BIOMES", 1, None, "Zone1Decor"), ("BIOMES", 8, None, "Zone8Decor"), ("world", "build_bases_decor", None, "fio"),
+              ("world", "build_edges", None, "fio"), ("skyline", "build_skyline", None, "Skyline"),
+              ("world", "build_plot", 1, "Plots/Plot1"), ("shops", "build_shop", "Pastelaria", "Shops/Pastelaria")]
+
+
+@pytest.mark.parametrize("part", SEED_PARTS, ids=lambda p: f"{p[1]}" if p[2] is None else f"{p[1]}-{p[2]}")
+def test_each_part_draws_from_its_own_seed(monkeypatch, part):
+    """Sementes por parte (Task 16c, common.reseed): um sorteio a mais no começo de uma parte (uma zona, a última inclusive,
+    a decoração das bases, os muros, o horizonte, um terreno, uma loja) muda só essa parte. O resto do mapa (as outras
+    zonas, os muros, o horizonte, as bases, os terrenos e as lojas) sai igual: as mesmas peças, nos mesmos lugares, com as
+    mesmas âncoras."""
+    import skyline
+    import world
+    kind, name, only, changes = part
+    mod = dict(world=world, skyline=skyline, shops=shops_mod).get(kind)
+    orig = world.BIOMES[name] if kind == "BIOMES" else getattr(mod, name)
+
+    def build(extra):
+        spans = []
+
+        def wrapped(*args):
+            if extra and (only is None or only in args):
+                common.RNG.random()
+            holder = args[0] if changes == "fio" else None
+            n0 = len(holder.children) if holder else 0
+            out = orig(*args)
+            if holder:
+                spans.append((n0, len(holder.children)))
+            return out
+
+        if kind == "BIOMES":
+            monkeypatch.setitem(world.BIOMES, name, wrapped)
+        else:
+            monkeypatch.setattr(mod, name, wrapped)
+        common.reset()
+        out = world.build_world({})
+        monkeypatch.undo()
+        return out, spans
+
+    def flat(folders, spans):
+        rows, varied = [], []
+        for top in folders:
+            for k, c in enumerate(top.children):
+                path = f"{top.name}/{c.name}"
+                hit = (top.name == "Map" and any(a <= k < b for a, b in spans)) or changes in (c.name, path)
+                (varied if hit else rows).append(_flat_tree(c))
+        return rows, varied
+
+    normal, shifted = build(False), build(True)
+    assert [f.name for f in normal[0]] == [f.name for f in shifted[0]] == ["Map", "Plots", "Zones", "Shops"]
+    rows0, varied0 = flat(*normal)
+    rows1, varied1 = flat(*shifted)
+    assert varied0 and varied1 and varied0 != varied1, part  # a parte foi achada e o sorteio a mais mudou ela
+    assert len(rows0) == len(rows1), (part, len(rows0), len(rows1))
+    for a, b in zip(rows0, rows1):
+        assert a == b, (part, a[0][0])
+
+
+def test_shops_fit_their_zones(tmp_path):
+    """Task 16c: a pegada de cada loja (shops.footprint, com o totem do Posto) fica dentro da zona dela e fora da reserva
+    dos pilares dos arcos (4 studs de cada lado da divisa), nenhuma peça da loja encosta num arco, e o S2 é o maior que
+    cabe: a loja mais apertada encosta na reserva."""
+    ws = _workspace(tmp_path)
+    zl, x0 = common.MAP["ZoneLength"], common.MAP["AvenueStartX"]
+    slack = []
+    for sid, (zone, _) in common.SHOPS.items():
+        cx, _, w, _ = shops_mod.footprint(sid)
+        lo, hi = x0 + (zone - 1) * zl + 4, x0 + zone * zl - 4
+        slack.append(min(cx - w / 2 - lo, hi - (cx + w / 2)))
+        assert slack[-1] >= -1e-6, (sid, cx - w / 2, cx + w / 2, lo, hi)
+    assert min(slack) < 0.5, slack  # com S2 maior, alguma loja passaria da reserva
+    def visible(p):
+        tr = _prop(p, "Transparency")
+        return tr is None or float(tr.text) < 1
+
+    arches = [(_name(p), _corners(p)) for m in _walk(_kids(ws)["Map"])
+              if m.get("class") == "Model" and _name(m).startswith("ZoneArch") for p in _parts(m) if visible(p)]
+    assert arches
+    for sid, shop in _kids(_kids(ws)["Shops"]).items():
+        for p in _parts(shop):
+            if not visible(p):
+                continue
+            pts = _corners(p)
+            for name, qs in arches:
+                apart = any(max(a[i] for a in pts) <= min(b[i] for b in qs) + 1e-3 or
+                            max(b[i] for b in qs) <= min(a[i] for a in pts) + 1e-3 for i in range(3))
+                assert apart, (sid, _name(p), name)
+
+
+ROOMS = ("SalesFloor", "DisplayArea", "BackRoom")
+
+
+def _shop_frame(shop):
+    """(xc, s) da loja: o x do caixa e o lado da avenida."""
+    reg = _pos(_kids(shop)["Register"])
+    return reg[0], (1 if reg[2] > 0 else -1)
+
+
+def _local_box(shop, part):
+    """(u0, u1, y0, y1, d0, d1) da peça em coordenadas da loja (u em X a partir do caixa, d a partir da frente)."""
+    xc, s = _shop_frame(shop)
+    pts = _corners(part)
+    xs, ys, ds = [q[0] - xc for q in pts], [q[1] for q in pts], [s * q[2] - shops_mod.EDGE for q in pts]
+    return min(xs), max(xs), min(ys), max(ys), min(ds), max(ds)
+
+
+def test_shop_rooms(tmp_path):
+    """Task 16c: por dentro, três ambientes (peças fantasmas na pasta Rooms), da frente para o fundo: o salão com o caixa,
+    as vitrines (o espaço livre da Task 18) e a sala dos fundos, com a porta dos fundos. Entre as vitrines e os fundos, a
+    divisória (Partition, colide) vai de parede a parede e do chão ao teto, com um só vão de pelo menos 8 studs."""
+    for sid, shop in _kids(_kids(_workspace(tmp_path))["Shops"]).items():
+        (w, d), wall = shops_mod.size(sid), shops_mod.scale(sid)
+        inner_u = w / 2 - wall
+        kids = _kids(shop)
+        rooms = _kids(kids["Rooms"])
+        assert tuple(rooms) == ROOMS, (sid, list(rooms))
+        boxes = []
+        for name in ROOMS:
+            p = rooms[name]
+            assert _prop(p, "Transparency").text == "1" and not _flag(p, "CanCollide") and not _flag(p, "CanQuery"), (sid, name)
+            b = _local_box(shop, p)
+            assert abs(b[0] + inner_u) < 1e-6 and abs(b[1] - inner_u) < 1e-6, (sid, name, b)  # de parede a parede
+            assert abs(b[3] - b[2] - shops_mod.H) < 1e-6, (sid, name, b)
+            boxes.append(b)
+        sales, display, back = boxes
+        assert abs(sales[4] - wall) < 1e-6 and abs(back[5] - (d - wall)) < 1e-6, sid
+        assert sales[5] <= display[4] + 1e-6 and display[5] < back[4], sid
+        for name, b, least in (("SalesFloor", sales, 20), ("DisplayArea", display, 10), ("BackRoom", back, 12)):
+            assert b[5] - b[4] >= least, (sid, name, b[5] - b[4])
+        reg = _local_box(shop, kids["Register"])
+        assert sales[4] < reg[4] and reg[5] < sales[5], (sid, reg)
+        door = _local_box(shop, kids["BackDoor"])
+        assert back[0] < door[0] and door[1] < back[1] and door[4] >= back[5], (sid, door)
+        # a divisória: preenche o espaço entre as vitrines e os fundos, menos um vão
+        walls = [p for p in shop.findall("Item") if _name(p) == "Partition"]
+        assert len(walls) == 2, sid
+        spans = []
+        for p in walls:
+            b = _local_box(shop, p)
+            assert _flag(p, "CanCollide"), sid
+            assert abs(b[4] - display[5]) < 1e-6 and abs(b[5] - back[4]) < 1e-6, (sid, b)
+            assert abs(b[2] - shops_mod.FLOOR_TOP) < 1e-6 and abs(b[3] - (shops_mod.FLOOR_TOP + shops_mod.H)) < 1e-6, (sid, b)
+            spans.append((b[0], b[1]))
+        (a0, a1), (b0, b1) = sorted(spans)
+        assert abs(a0 + inner_u) < 1e-6 and abs(b1 - inner_u) < 1e-6, (sid, spans)
+        assert b0 - a1 >= 8 - 1e-6, (sid, "vão", b0 - a1)
+
+
+def test_shop_rooms_are_reachable(tmp_path):
+    """Task 16c: andando de dentro da porta da frente, com a largura de um segurança (Config.GuardAI.AgentRadius = 2), dá
+    para chegar ao alcance do caixa (10 studs), às vitrines e à sala dos fundos pelo vão, e ao ponto onde nasce o reforço
+    (4 studs da porta dos fundos na direção do caixa); e sobra chão livre nas vitrines e nos fundos para a Task 18."""
+    radius, step = 2.0, 0.5
+    for sid, shop in _kids(_kids(_workspace(tmp_path))["Shops"]).items():
+        kids = _kids(shop)
+        solid = []
+        for p in _parts(shop):
+            if not _flag(p, "CanCollide"):
+                continue
+            b = _local_box(shop, p)
+            if b[3] <= shops_mod.FLOOR_TOP + 0.6 or b[2] >= shops_mod.FLOOR_TOP + 5.2:  # fora da altura do corpo
+                continue
+            solid.append(b)
+        (w, depth), wall = shops_mod.size(sid), shops_mod.scale(sid)
+        inner = w / 2 - wall
+        nu, nd = int(2 * inner / step), int((depth - wall) / step)
+
+        def cell_free(i, j):
+            u, d = -inner + (i + 0.5) * step, (j + 0.5) * step
+            return all(u + radius <= b[0] or u - radius >= b[1] or d + radius <= b[4] or d - radius >= b[5] for b in solid) \
+                and abs(u) + radius <= inner and wall + radius <= d
+
+        free = {(i, j) for i in range(nu) for j in range(nd) if cell_free(i, j)}
+        start = (nu // 2, int((wall + radius + 0.5) / step))
+        assert start in free, sid
+        seen, todo = {start}, [start]
+        while todo:
+            i, j = todo.pop()
+            for n in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+                if n in free and n not in seen:
+                    seen.add(n)
+                    todo.append(n)
+        pts = [(-inner + (i + 0.5) * step, (j + 0.5) * step) for i, j in seen]
+        reg = _local_box(shop, kids["Register"])
+        ru, rd = (reg[0] + reg[1]) / 2, (reg[4] + reg[5]) / 2
+        assert any(math.hypot(u - ru, d - rd) <= 10 for u, d in pts), (sid, "caixa")
+        door = _local_box(shop, kids["BackDoor"])
+        du, dd = (door[0] + door[1]) / 2, (door[4] + door[5]) / 2
+        n = math.hypot(ru - du, rd - dd)
+        su, sd = du + 4 * (ru - du) / n, dd + 4 * (rd - dd) / n
+        assert any(math.hypot(u - su, d - sd) <= 1.0 for u, d in pts), (sid, "reforço", round(su, 1), round(sd, 1))
+        rooms = _kids(kids["Rooms"])
+        for name, least in (("DisplayArea", 300), ("BackRoom", 200)):
+            b = _local_box(shop, rooms[name])
+            area = sum(step * step for u, d in pts if b[4] <= d <= b[5])
+            assert area >= least, (sid, name, area)
 
 
 def test_no_coplanar_overlaps(tmp_path):
@@ -1133,7 +1379,11 @@ def test_shop_sign_text_kept(tmp_path):
         ghost = _kids(holder)["Anchor"]
         s = shops_mod.SIDE[sid]
         gx, gy, gz = _pos(ghost)
-        assert gx == shops_mod.center_x(sid) and abs(gz - s * 26.25) < 1e-6 and abs(gy - 15.756) < 1e-3, (sid, gx, gy, gz)
+        # Task 16c: a 1,5 da frente no desenho (d = 3; no Quiosque, 2,25), no topo do telhado (20,2), S2 vezes maior que a
+        # placa da Task 6
+        k = shops_mod.S2[sid]
+        assert gx == shops_mod.center_x(sid) and abs(gz - s * (24 + 2.25 * k)) < 1e-6 and abs(gy - 20.2) < 1e-6, (sid, gx, gy, gz)
+        assert _attrs(holder).get("Model3DScale", 1) == k, sid
         sx, sy, sz = _pos(sign)
         assert abs(sx - gx) < 1e-6 and abs(sz - gz) < 1e-6 and sy > gy, sid  # a placa sobe do telhado, no mesmo eixo
         assert "Hitbox" not in _kids(holder), sid  # a placa fica no telhado: sem colisão
@@ -1142,7 +1392,8 @@ def test_shop_sign_text_kept(tmp_path):
 
 
 def test_shop_signs_clear_of_neighbours_and_arches(tmp_path):
-    """As placas dos modelos (44,6 de largura, mais largas que a de blocos, 39) não encostam na da loja do lado nem nos arcos."""
+    """As placas dos modelos (44,6 de largura vezes a escala da âncora, S2: 59,5; a de blocos tem 52) não encostam na da
+    loja do lado nem nos arcos."""
     ws = _workspace(tmp_path)
     stats = _models_json()
     signs = []
@@ -1151,8 +1402,9 @@ def test_shop_signs_clear_of_neighbours_and_arches(tmp_path):
         if name.startswith("Placa") or name.startswith("ArcoZona"):
             ghost = next(p for p in _parts(m) if _name(p) == "Anchor")
             x, _, z = _pos(ghost)
-            half_x = max(abs(stats[name]["min"][0]), abs(stats[name]["max"][0]))
-            half_z = max(abs(stats[name]["min"][2]), abs(stats[name]["max"][2]))
+            k = _attrs(m).get("Model3DScale", 1)  # a placa da loja entra S2 vezes maior (Task 16c)
+            half_x = k * max(abs(stats[name]["min"][0]), abs(stats[name]["max"][0]))
+            half_z = k * max(abs(stats[name]["min"][2]), abs(stats[name]["max"][2]))
             signs.append((name, x, z, half_x, half_z))  # a placa girada 180 ocupa o mesmo retângulo
     assert sum(1 for s in signs if s[0].startswith("Placa")) == 5 and sum(1 for s in signs if s[0].startswith("ArcoZona")) == 5
     for i, a in enumerate(signs):

@@ -27,6 +27,7 @@ local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local BasePanel = require(script.Parent:WaitForChild("BasePanel"))
 local JunkShop = require(script.Parent:WaitForChild("JunkShop"))
 local SettingsPanel = require(script.Parent:WaitForChild("SettingsPanel"))
+local FeedbackPanel = require(script.Parent:WaitForChild("FeedbackPanel"))
 local WorldSigns = require(script.Parent:WaitForChild("WorldSigns"))
 local Highlights = require(script.Parent:WaitForChild("Highlights"))
 local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
@@ -365,6 +366,7 @@ local panelsOk, panelsErr = pcall(function()
 		requestOpen("Base")
 	end
 	Hud.OnSettings = SettingsPanel.Open
+	Hud.OnFeedback = FeedbackPanel.Open
 	JunkShop.Start(function()
 		requestOpen("Shop")
 	end)
