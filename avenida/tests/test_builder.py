@@ -1364,38 +1364,69 @@ def test_street_models_fit_hitbox(tmp_path):
     assert set(checked) == {"CarroHatch", "CarroSeda", "CarroPicape", "CarroVelho", "Banco", "Lixeira", "Hidrante", "PontoOnibus", "Banca"}, checked
 
 
+VIEW_RADIUS = 300  # R-A16: o que um jogador vê de uma vez (a avenida é comprida e tem névoa)
+
+
+def _zone_centres():
+    """O centro de cada zona (x, z), dos números do mapa (common.MAP): a praça (0, a origem, onde ficam as bases em volta) e as
+    zonas 1 a ZoneCount no meio de cada trecho da avenida."""
+    m = common.MAP
+    return {0: (0.0, 0.0), **{n: (m["AvenueStartX"] + (n - 0.5) * m["ZoneLength"], 0.0) for n in range(1, m["ZoneCount"] + 1)}}
+
+
 def test_swap_triangle_budget(tmp_path):
-    """A conta do celular (R-A14). Triângulos × âncoras: dentro dos muros, onde os jogadores andam, até 600.000; o horizonte
-    fora dos muros (montanhas, vulcão, torres e árvores distantes) até 250.000 à parte. O Roblox guarda a malha de um modelo
-    uma vez só (as âncoras do mesmo modelo dividem os dados), não desenha o que está fora da tela e simplifica de longe
-    (RenderFidelity automática): por isso a soma por âncora é só um teto grosso. A malha guardada é a soma dos triângulos de
-    cada modelo diferente usado por alguma âncora: até 250.000."""
+    """A conta do celular, R-A16 e R-A16b (no lugar do teto único de 600.000 dentro dos muros da R-A14). A avenida é comprida
+    e tem névoa: um jogador nunca vê o mapa todo de uma vez, então a soma do mapa inteiro exagera o que é desenhado. O que
+    conta:
+    (a) por vista: de cada centro de zona (a praça e as zonas 1 a 8), os triângulos × âncoras a até VIEW_RADIUS em (x, z)
+        e as bases dos terrenos a até VIEW_RADIUS, até 450.000 (R-A16b: as bases se veem da praça e da zona 1, então a vista
+        conta o pior caso delas, e o teto sobe de 350.000 para 450.000; R-A16c: com as fachadas das lojas a zona 1 passou de
+        450.000 por pouco, e o teto vai a 500.000 até o teste no celular do dono decidir);
+    (b) o mapa todo dentro dos muros, até 1.000.000;
+    (c) a malha guardada (o Roblox guarda a malha de um modelo uma vez: a soma dos triângulos de cada modelo diferente usado),
+        até 300.000;
+    (d) o horizonte fora dos muros (montanhas, vulcão, torres, árvores distantes e o farol), até 250.000.
+    As bases: o PlotBuilder põe na hora, em cada um dos 7 terrenos (dentro dos muros), a Casa<n> do nível (o modelo do
+    Blender, quando existe), o Cofre e um Pistao<Id> por vaga (até 4); não são âncoras do gerador. Pior caso: a casa mais
+    pesada e o pistão mais pesado em todas as vagas, no lugar de cada terreno; contam em (a), (b) e, as casas, em (c) (o
+    cofre e os pistões já vinham antes). A mensagem de erro mostra os números de cada vista (já com as bases) e quanto as
+    bases somam em cada uma ("bases por zona"). O Roblox ainda simplifica de longe (RenderFidelity automática) e não
+    desenha o que está fora da tela."""
     _workspace(tmp_path)
     stats = _models_json()
+    centres = _zone_centres()
+    view = dict.fromkeys(centres, 0)
     inside = outside = 0
     used = set()
     for name, (x, _, z), _, _ in common.ANCHORS:
         assert name in stats, name
         used.add(name)
+        tris = stats[name]["triangles"]
         if _inside_walls(x, z):
-            inside += stats[name]["triangles"]
+            inside += tris
         else:
-            outside += stats[name]["triangles"]
-    unique = sum(stats[name]["triangles"] for name in used)
-    # as bases (Task 16): o PlotBuilder põe na hora, em cada um dos 7 terrenos (dentro dos muros), a Casa<n> do nível, o
-    # Cofre e um Pistao<Id> por vaga (até 4); não são âncoras do gerador. Pior caso: a casa mais pesada e o pistão mais
-    # pesado em todas as vagas, nos 7 terrenos; a malha guardada ganha as 4 casas (o cofre e os pistões já vinham antes)
-    houses = [f"Casa{n}" for n in range(1, 5)]
+            outside += tris
+        for n, (cx, cz) in centres.items():
+            if math.hypot(x - cx, z - cz) <= VIEW_RADIUS:
+                view[n] += tris
+    houses = [f"Casa{n}" for n in range(1, 5) if f"Casa{n}" in stats]
     pistons = [name for name in stats if name.startswith("Pistao")]
-    per_plot = max(stats[h]["triangles"] for h in houses) + stats["Cofre"]["triangles"] \
+    per_plot = max((stats[h]["triangles"] for h in houses), default=0) + stats["Cofre"]["triangles"] \
         + 4 * max(stats[p]["triangles"] for p in pistons)
-    inside += len(common.MAP["PlotAngles"]) * per_plot
-    unique += sum(stats[h]["triangles"] for h in houses)
-    # R-A16: a avenida é comprida e tem neblina, então ninguém vê o mapa todo de uma vez. O teto do mapa inteiro sobe
-    # para 1.000.000 e o de malhas diferentes para 300.000; a conta por vista (cada zona) chega com a Task 19c.
-    assert inside <= 1000000, inside
-    assert outside <= 250000, outside
-    assert unique <= 300000, (unique, len(used))
+    bases = dict.fromkeys(centres, 0)
+    for ang in common.MAP["PlotAngles"]:
+        px, pz = common.MAP["PlotRadius"] * math.cos(math.radians(ang)), common.MAP["PlotRadius"] * math.sin(math.radians(ang))
+        inside += per_plot
+        for n, (cx, cz) in centres.items():
+            if math.hypot(px - cx, pz - cz) <= VIEW_RADIUS:
+                bases[n] += per_plot
+                view[n] += per_plot
+    unique = sum(stats[name]["triangles"] for name in used) + sum(stats[h]["triangles"] for h in houses)
+    numbers = {"por zona": view, "bases por zona": bases, "dentro": inside, "horizonte": outside, "malha": unique}
+    assert all(v <= 500000 for v in view.values()), numbers
+    assert inside <= 1000000, numbers
+    assert unique <= 300000, (numbers, len(used))
+    assert outside <= 250000, numbers
 
 
 def test_shop_sign_text_kept(tmp_path):

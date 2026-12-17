@@ -13,11 +13,16 @@ em volta do vulcão ficam em blocos dentro da âncora Vulcao (mountain_blocks: �
 Fase 3 (Task 11): os prédios distantes viram âncoras (as torres de vidro do Centro Financeiro o PredioFinanceiro<k>, as
 escuras de neon o TorreHorizonte; art/blender/Casas.py) e as árvores e pinheiros distantes, âncoras ArvoreRedonda e Pinheiro
 (R-A13), tudo sem Hitbox e na altura da versão em blocos.
+
+Fase 3 (Task 19c): o farol do mar da Praia vira âncora do modelo Farol (art/blender/Construcoes.py; medidas em
+structures.py), com a luz que gira.
 """
 import math
 
 import buildings
 import decor
+import props
+import structures
 from common import MAP, RNG, TERRAIN, ZONE_COLORS
 from decor import B, C, D
 from common import ghost
@@ -221,12 +226,17 @@ def island(m, x, z, s):
 
 
 def lighthouse(m, x, z):
+    """Farol no mar da Praia: a pedra, a torre listrada, a lanterna e o teto. Fase 3 (Task 19c): âncora do modelo Farol
+    (structures.py) girada como a pedra, com a luz (Luz) que gira (Spin) e o vidro da lanterna (Alpha_Vidro); sem Hitbox
+    (fora dos muros)."""
+    holder = Inst("Model", "Lighthouse")
     y = TERRAIN["WaterTop"] - 0.6  # a pedra começa dentro da água
-    _sk(m, "LighthouseRock", x, y + 2.5, z, 26, 5, 22, (120, 115, 110), "Rock", ry=20)
+    _sk(holder, "LighthouseRock", x, y + 2.5, z, 26, 5, 22, (120, 115, 110), "Rock", ry=structures.LIGHTHOUSE["ry"])
     for i, c in enumerate(((245, 245, 245), (220, 60, 50), (245, 245, 245), (220, 60, 50))):
-        C(m, "Lighthouse", x, y + 5 + i * 7 + 3.5, z, 7, 9 - i * 0.8, c, exact=True, shadow=False)
-    C(m, "LighthouseLamp", x, y + 5 + 28 + 2, z, 4, 5, (255, 230, 150), "Neon", exact=True, shadow=False)
-    C(m, "LighthouseRoof", x, y + 5 + 28 + 5, z, 2, 6.5, (220, 60, 50), exact=True, shadow=False)
+        C(holder, "Lighthouse", x, y + 5 + i * 7 + 3.5, z, 7, 9 - i * 0.8, c, exact=True, shadow=False)
+    C(holder, "LighthouseLamp", x, y + 5 + 28 + 2, z, 4, 5, (255, 230, 150), "Neon", exact=True, shadow=False)
+    C(holder, "LighthouseRoof", x, y + 5 + 28 + 5, z, 2, 6.5, (220, 60, 50), exact=True, shadow=False)
+    props.structure_anchor(holder, m, "Farol", x, y, z, ry=structures.LIGHTHOUSE["ry"])
 
 
 def volcano(parent, cx, cz, base, h):

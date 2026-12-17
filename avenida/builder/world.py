@@ -19,6 +19,15 @@ as plantas da Praia são âncoras dos modelos do Blender (art/blender/Praia.py; 
 Task 19b: os arbustos, as flores, os canteiros, as cercas vivas (também a das casinhas), as floreiras, as pedras e os arcos
 de cerca viva são âncoras dos modelos do Blender (art/blender/Natureza.py; medidas em nature.py, os blocos em decor.py e
 props.py), e os dois lagos do lado da praça saíram (PLAZA_LAWNS).
+Task 19c: o que ainda era blocos vira âncora dos modelos do Blender (art/blender/Construcoes.py; medidas em structures.py,
+os blocos nos ajudantes do props.py): a caixa-d'água, as casinhas de adobe e o muro (o arco de pedra) do Deserto, o carrossel
+(o gazebo), o chafariz, os portões, as palmeiras-imperiais, a balaustrada e as topiarias do Bairro Nobre, a cobertura do
+posto, a cerca branca e o parquinho do Bairro e a passarela da Praia; os morros de neve da zona 7 viram o modelo
+MontanhaNeve (o do horizonte, Task 10), e o morro com cratera da zona 8 também (lava_hill, com a ponta cor de lava). O farol
+do mar fica no skyline.py.
+Task 20 (fase 3, build_avenue): a calçada de ladrilho (Texture com a imagem art/checker/ladrilho_calcada.png, tingida na cor
+de cada placa), a quina redonda do meio-fio (um cilindro só visual), as faixas de pedestre de listras largas, os bueiros
+redondos com grade e o halo de brilho das faixas da Cidade Neon.
 """
 import math
 
@@ -32,7 +41,7 @@ import skyline
 import trampolines
 from common import MAP, PART_SEEDS, RNG, SHOPS, TERRAIN, ZONE_COLORS, box, ghost, part, reseed, wall
 from decor import B, C, D, FLOOR, OVERLAY, SIDEWALK, Wg, frame, sign
-from rbxlx import CF, Inst, Int
+from rbxlx import CF, Color, Content, Inst, Int, Token
 from swap import anchor, hitbox, hitboxes
 
 TOP = 0.10  # topo da praça (borda) e dos terrenos
@@ -47,6 +56,10 @@ EDGE = 260  # limite do mundo (muros invisíveis)
 WALK0, WALK1 = ROAD_HALF + 0.9, 23.95  # calçada: |z| de 18,9 a 23,95 (as lojas começam em 24)
 LAMP_Z = (WALK0 + WALK1) / 2
 BARRIER_X = X0 + 5 * ZL
+# Task 20 (fase 3): a calçada de ladrilho (a imagem do art/checker/ladrilho.py, com o ID no Shared/AssetIds) e o meio-fio
+# de quina redonda
+PAVING, PAVING_TILE = "ladrilho_calcada", 5.0  # a imagem e de quantos em quantos studs ela repete (2 x 2 ladrilhos)
+CURB_ROUND, CURB_ROUND_OUT = 0.5, 0.08  # diâmetro do cilindro na quina do meio-fio e quanto ele passa das faces do bloco
 ZONE_SIGNS = {1: ("1 · BAIRRO", "ZONE_1"), 2: ("2 · PRAIA", "ZONE_2"), 3: ("3 · DESERTO", "ZONE_3"),
               4: ("4 · CIDADE NEON", "ZONE_4"), 5: ("5 · BAIRRO NOBRE", "ZONE_5")}
 
@@ -142,8 +155,8 @@ def house(m, cx, zf, side, name, s, wall_c, roof_c, trim=(250, 248, 240), fence=
     alpendre, as duas colunas) colidem. Color_Parede, Color_Telhado e Color_Porta repintam o modelo nas cores sorteadas.
     Versão em blocos: corpo, rodapé, telhado de duas águas (cunhas; a CasinhaBairro3 com a empena para a rua), chaminé, porta,
     janelas com moldura e degrau; alpendre (laje e duas colunas) na CasinhaBairro2 e floreiras na CasinhaBairro1.
-    fence: "white" (cerca branca de ripas com portãozinho, em blocos) ou "hedge" (cerca viva baixa, âncora do modelo
-    CercaViva pelo decor.hedge) a 6 studs da frente, fora da âncora da casinha."""
+    fence: "white" (cerca branca de ripas com portãozinho, âncoras do modelo CercaBranca pelo props.picket_fence) ou "hedge"
+    (cerca viva baixa, âncora do modelo CercaViva pelo decor.hedge) a 6 studs da frente, fora da âncora da casinha."""
     f = -side  # a frente olha para a pista
     ry = 0 if side > 0 else 180  # o -Z do modelo para a pista
     W, H, Dp = buildings.MODELS[name]["body"]
@@ -195,10 +208,7 @@ def house(m, cx, zf, side, name, s, wall_c, roof_c, trim=(250, 248, 240), fence=
             if fence == "hedge":
                 decor.hedge(m, fx, zy, u1 - u0, 1.2, 1.8, y0=FLOOR, color=(50, 125, 60), shadow=False)
             else:
-                D(m, "FenceRail", fx, FLOOR + 1.45, zy, u1 - u0, 0.3, 0.25, trim, "WoodPlanks", shadow=False)
-                D(m, "FenceBoard", fx, FLOOR + 0.75, zy, u1 - u0 - 0.1, 0.9, 0.2, trim, "WoodPlanks", shadow=False)
-                D(m, "FencePost", cx + k * u0, FLOOR + 1.0, zy, 0.45, 2.0, 0.45, trim, "WoodPlanks")
-                D(m, "FencePost", cx + k * (u1 - 0.15), FLOOR + 0.95, zy, 0.4, 1.9, 0.4, trim, "WoodPlanks")
+                props.picket_fence(m, cx, zy, k, u0, u1, trim)
 
 
 def mansion(m, cx, cz, side, pal):
@@ -485,16 +495,7 @@ def biome_bairro(m, pl, x0):
     s = pl.spot(x0, 22, 12, 34, 80, 1, 2.0)
     if s:
         x, z = s
-        D(m, "SlideDeck", x - 3, FLOOR + 4, z, 3, 0.5, 3, (255, 200, 61), exact=True, shadow=True)
-        for dx, dz in ((-1.3, -1.3), (-1.3, 1.3), (1.3, -1.3), (1.3, 1.3)):
-            D(m, "SlideLeg", x - 3 + dx, FLOOR + 1.9, z + dz, 0.3, 3.8, 0.3, (60, 120, 220), "Metal", exact=True)
-        Wg(m, "Slide", x + 1.5, FLOOR + 2.0, z, 2.2, 3.8, 6, (60, 190, 230), ry=-90, exact=True, shadow=True)
-        for dx in (6.0, 9.5):
-            D(m, "SwingPost", x + dx, FLOOR + 2.6, z - 2.6, 0.35, 5.2, 0.35, (255, 90, 80), "Metal", exact=True, solid=True)
-            D(m, "SwingPost", x + dx, FLOOR + 2.6, z + 2.6, 0.35, 5.2, 0.35, (255, 90, 80), "Metal", exact=True, solid=True)
-            D(m, "SwingBar", x + dx, FLOOR + 5.35, z, 0.35, 0.3, 5.6, (255, 90, 80), "Metal", exact=True)
-            D(m, "SwingSeat", x + dx, FLOOR + 1.3, z, 1.4, 0.2, 0.7, (255, 200, 61), exact=True)
-            D(m, "SwingRope", x + dx, FLOOR + 3.3, z, 0.12, 3.9, 0.12, (60, 60, 60))
+        props.playground(m, x, z)
         # marco: trampolim (3D, a lona afunda e a pessoa cambalhota) ao lado do parquinho
         s = trampoline_spot(pl, x0, 30, 120, (x, z))
         if s:
@@ -587,11 +588,7 @@ def biome_praia(m, pl, x0):
         spots = []  # barcos deste lado (x, z): um não encosta no outro
         if px is not None:
             pl.reserve(px, side * (24.2 + shore) / 2, 7, shore - 24.2)
-            D(m, "Boardwalk", px, 0.2, (z0 + z1) / 2, 4.6, 0.8, abs(z1 - z0), (175, 130, 85), "WoodPlanks", solid=True, shadow=False)
-            for k in (-1, 1):
-                D(m, "BoardwalkRail", px + k * 2.45, 1.6, (z0 + z1) / 2, 0.3, 0.3, abs(z1 - z0) - 6, (240, 240, 235), "Wood", shadow=False)
-                for t in (0.06, 0.5, 0.94):
-                    D(m, "BoardwalkPost", px + k * 2.45, 0.9, z0 + (z1 - z0) * t, 0.4, 1.6, 0.4, (240, 240, 235), "Wood")
+            props.boardwalk(m, px, z0, z1)
             pc, ry = side * (land + boats.PIER["length"] / 2), 0 if side > 0 else 180
             props.pier(m, px, pc, ry)
             Lp = frame(px, pc, ry)
@@ -670,7 +667,7 @@ def biome_deserto(m, pl, x0):
     if s:
         props.car(m, s[0], s[1], RNG.uniform(60, 120), rusty=True)
     for side in (-1, 1):
-        # marcos: mesa de pedra grande, arco de rocha e caixa-d'água
+        # marcos: mesa de pedra grande, arco de rocha (o muro, MuroDeserto) e caixa-d'água
         s = pl.spot(x0, 46, 34, 110, 200, side, 4.0)
         if s:
             x, z = s
@@ -694,31 +691,15 @@ def biome_deserto(m, pl, x0):
             m.add(butte)
         s = pl.spot(x0, 26, 10, 40, 110, side, 3.0)
         if s:
-            x, z = s
-            for k in (-1, 1):
-                D(m, "ArchRock", x + k * 9, FLOOR + 7, z, 6, 14, 7, (200, 110, 75), "Sandstone", ry=k * 4, solid=True, shadow=True)
-            D(m, "ArchRock", x, FLOOR + 15.5, z, 26, 4.2, 6.4, (210, 120, 80), "Sandstone", ry=2, shadow=True)
-            D(m, "ArchRock", x - 2, FLOOR + 18.2, z + 0.4, 15, 1.6, 4.6, (220, 135, 85), "Sandstone", ry=5, shadow=True)
+            props.desert_wall(m, *s)  # o arco de pedra (o "muro quadradão" que o dono viu)
         s = pl.spot(x0, 10, 10, 36, 100, side, 2.0)
         if s:
-            x, z = s
-            for dx, dz in ((-3, -3), (-3, 3), (3, -3), (3, 3)):
-                D(m, "TankLeg", x + dx, FLOOR + 6, z + dz, 0.6, 12, 0.6, (120, 90, 70), "Wood", solid=True, shadow=True)
-            C(m, "WaterTank", x, FLOOR + 15, z, 6, 9, (110, 160, 190), "Metal", solid=True, shadow=True)
-            C(m, "TankRoof", x, FLOOR + 18.6, z, 1.2, 10, (190, 100, 70), "Metal", shadow=True)
-            C(m, "TankRoofTop", x, FLOOR + 19.7, z, 1.0, 4, (190, 100, 70), "Metal")
-            D(m, "TankLadder", x + 4.7, FLOOR + 8, z, 0.3, 16, 1.4, (90, 70, 60), "Metal")
-        for _ in range(2):
+            props.water_tank(m, *s)
+        for k in range(2):  # a vila: duas casinhas de adobe de cada lado
             w, d = RNG.uniform(11, 14), RNG.uniform(11, 13)
             s = pl.spot(x0, w + 2, d + 4, 30, 100, side, 2.0)
             if s:
-                x, z = s
-                zf = z - side * d / 2
-                D(m, "AdobeBody", x, FLOOR + 3.2, z, w, 6.4, d, pal[1], "Sandstone", solid=True)
-                D(m, "AdobeRoof", x, FLOOR + 6.4 + 0.4, z, w + 1, 0.8, d + 1, (170, 90, 65), "Sandstone", shadow=True)
-                D(m, "Door", x, FLOOR + 2.5, zf - side * 0.15, 3, 5, 0.3, (110, 70, 45), "Wood")
-                D(m, "Window", x + w / 3.2, FLOOR + 4, zf - side * 0.15, 2.4, 2, 0.3, (90, 60, 45), "Wood")
-                decor.awning(m, x, FLOOR + 5.4, zf - side * 1.3, 4.6, 2.4, [(90, 150, 80), (240, 230, 200)], ry=0 if side > 0 else 180)
+                props.adobe_house(m, s[0], s[1], w, d, side, pal[1], k)
         for _ in range(15):
             s = pl.spot(x0, 6, 6, 27, 240, side, 1.0)
             if s:
@@ -807,14 +788,7 @@ def biome_nobre(m, pl, x0):
                     props.topiary(m, x + k * 4.6, z - side * 18.6)
                 # marco: portão dourado com cerca viva dos lados, na frente da mansão
                 gz = z - side * 21
-                for k in (-1, 1):
-                    D(m, "GatePillar", x + k * 5.2, FLOOR + 3, gz, 1.6, 6, 1.6, (245, 245, 240), "Marble", solid=True)
-                    B(m, "GatePillarBall", x + k * 5.2, FLOOR + 6.6, gz, 1.4, gold, "Metal", exact=True)
-                    decor.hedge(m, x + k * 11.2, gz, 9.6, 2.2, 3.2, color=(35, 100, 50))
-                for k in range(7):
-                    D(m, "GateBar", x - 3.3 + k * 1.1, FLOOR + 2.4, gz, 0.3, 4.6, 0.3, gold, "Metal", exact=True, solid=True)
-                D(m, "GateRail", x, FLOOR + 4.85, gz, 8.6, 0.4, 0.4, gold, "Metal", exact=True)
-                D(m, "GateRail", x, FLOOR + 0.7, gz, 8.6, 0.3, 0.35, gold, "Metal", exact=True)
+                props.mansion_gate(m, x, gz, side, gold, lambda k: decor.hedge(m, x + k * 11.2, gz, 9.6, 2.2, 3.2, color=(35, 100, 50)))
                 D(m, "Driveway", x, OVERLAY + 0.04, z - side * 14.8, 6, 0.08, 11.6, (225, 220, 210), "Concrete", shadow=False)
         for _ in range(7):
             w = RNG.uniform(7, 12)
@@ -835,21 +809,10 @@ def biome_nobre(m, pl, x0):
                 decor.tree(m, *s, FLOOR, RNG.uniform(1.1, 1.7), RNG.choice(("pine", "round")), leaf=(40, 105, 55))
         s = pl.spot(x0, 13, 13, 30, 110, side, 2.0)
         if s:
-            x, z = s
-            C(m, "FountainBasin", x, FLOOR + 0.7, z, 1.4, 12, (235, 235, 240), "Marble", solid=True)
-            C(m, "FountainWater", x, FLOOR + 1.45, z, 0.2, 10.4, (70, 185, 235), "Glass", exact=True, transparency=0.3)
-            C(m, "FountainPillar", x, FLOOR + 3.4, z, 4, 1.6, (235, 235, 240), "Marble", solid=True)
-            C(m, "FountainBowl", x, FLOOR + 5.6, z, 0.6, 5, gold, "Metal", exact=True)
-            B(m, "FountainTop", x, FLOOR + 6.5, z, 1.4, gold, "Metal", exact=True)
+            props.nobre_fountain(m, *s, gold)
         s = pl.spot(x0, 12, 12, 40, 140, side, 2.0)
         if s:
-            x, z = s
-            C(m, "GazeboFloor", x, FLOOR + 0.3, z, 0.6, 11, (240, 240, 235), "Marble")
-            for k in range(6):
-                a = k * math.pi / 3
-                C(m, "GazeboColumn", x + 4.4 * math.cos(a), FLOOR + 3.6, z + 4.4 * math.sin(a), 6.6, 0.7, (250, 250, 250), "Marble", solid=True)
-            C(m, "GazeboRoof", x, FLOOR + 7.3, z, 0.8, 11.4, gold, "Metal", exact=True)
-            C(m, "GazeboRoofTop", x, FLOOR + 8.1, z, 0.8, 6, (240, 240, 235), "Marble")
+            props.carousel(m, *s, gold)  # o gazebo virou o carrossel (o dono: "um carrossel, que é um trem mó feião")
         for _ in range(3):
             s = pl.spot(x0, 8, 3.4, 26, 80, side, 1.0)
             if s:
@@ -869,6 +832,22 @@ def biome_financeiro(m, pl, x0):
     construction(m, pl, 6, x0, pal)
 
 
+def snow_hill(m, x, z, pal):
+    """Morro de neve da Montanha (zona 7): 4 lajes de 60 x 50 em escada, a de cima de neve. Task 19c: âncora do modelo do
+    horizonte (MontanhaNeve<k>, skyline.mountain_model; 100 de largura e largura / altura MOUNTAIN_RATIOS[k]) na largura dos
+    blocos e esticada para a altura deles (49), as faixas na cor das lajes e a neve na cor da neve; nada colide."""
+    hill = Inst("Model", "Hill")
+    for i in range(4):
+        k = 1 - i * 0.24
+        c = pal[0] if i == 3 else pal[1]
+        D(hill, "Hill", x, FLOOR + i * 12 + 6.5, z, 60 * k, 13, 50 * k, c, "Snow" if i == 3 else "Slate", ry=i * 7, shadow=True)
+    name = skyline.mountain_model(60, 49, cap=pal[0])
+    colors = {label: skyline._shade(pal[1], f) for label, f in skyline.MOUNTAIN_SHADES.items()}
+    anchor(hill, name, x, FLOOR, z, scale=(0.6, 49 / (100 / skyline.MOUNTAIN_RATIOS[int(name[-1])]), 0.6),
+           colors={**colors, "Snow": pal[0]})
+    m.add(hill)
+
+
 def biome_montanha(m, pl, x0):
     pal = ZONE_COLORS[7]
     construction(m, pl, 7, x0, pal)
@@ -880,11 +859,7 @@ def biome_montanha(m, pl, x0):
         for _ in range(2):
             s = pl.spot(x0, 60, 50, 130, 245, side, 4.0)
             if s:
-                x, z = s
-                for i in range(4):
-                    k = 1 - i * 0.24
-                    c = pal[0] if i == 3 else pal[1]
-                    D(m, "Hill", x, FLOOR + i * 12 + 6.5, z, 60 * k, 13, 50 * k, c, "Snow" if i == 3 else "Slate", ry=i * 7, shadow=True)
+                snow_hill(m, *s, pal)
 
 
 def biome_vulcao(m, pl, x0):
@@ -901,11 +876,23 @@ def biome_vulcao(m, pl, x0):
                 decor.rock(m, s[0], s[1], RNG.uniform(2, 4), FLOOR, (60, 45, 45), "Slate")
     s = pl.spot(x0, 90, 80, 140, 245, 1, 4.0)
     if s:
-        x, z = s
-        for i in range(5):
-            k = 1 - i * 0.18
-            D(m, "Hill", x, FLOOR + i * 18 + 9.5, z, 90 * k, 19, 80 * k, pal[0], "Slate", ry=i * 6, shadow=True)
-        D(m, "Crater", x, FLOOR + 91 + 0.3, z, 26, 0.6, 22, pal[1], "Neon", exact=True, ry=24, shadow=False)
+        lava_hill(m, *s, pal)
+
+
+def lava_hill(m, x, z, pal):
+    """Morro do Vulcão (zona 8): 5 lajes de 90 x 80 em escada e a cratera de lava em cima. Âncora do modelo de montanha com
+    ponta (MontanhaNeve<k>, como o snow_hill da zona 7) na largura dos blocos e esticada para a altura deles (91), as faixas
+    na cor das lajes e a ponta na cor da lava; nada colide. Sorteia o mesmo que os blocos soltos de antes."""
+    hill = Inst("Model", "Hill")
+    for i in range(5):
+        k = 1 - i * 0.18
+        D(hill, "Hill", x, FLOOR + i * 18 + 9.5, z, 90 * k, 19, 80 * k, pal[0], "Slate", ry=i * 6, shadow=True)
+    D(hill, "Crater", x, FLOOR + 91 + 0.3, z, 26, 0.6, 22, pal[1], "Neon", exact=True, ry=24, shadow=False)
+    name = skyline.mountain_model(90, 91, cap=pal[1])
+    colors = {label: skyline._shade(pal[0], f) for label, f in skyline.MOUNTAIN_SHADES.items()}
+    anchor(hill, name, x, FLOOR, z, scale=(0.9, 91 / (100 / skyline.MOUNTAIN_RATIOS[int(name[-1])]), 0.9),
+           colors={**colors, "Snow": pal[1]})
+    m.add(hill)
 
 
 BIOMES = {1: biome_bairro, 2: biome_praia, 3: biome_deserto, 4: biome_neon, 5: biome_nobre, 6: biome_financeiro, 7: biome_montanha, 8: biome_vulcao}
@@ -1036,23 +1023,47 @@ def build_main_arch(m):
 
 # ------------------------------------------------------------------ avenida
 
-def build_avenue(m):
+def curb_round(parent, curb, side):
+    """Quina arredondada do meio-fio do lado da pista (Task 20): um cilindro deitado no X, do comprimento e da cor do bloco,
+    com o centro dentro do bloco e passando CURB_ROUND_OUT das faces de cima e do lado (o canto fica dentro dele). Só
+    visual: o bloco do meio-fio continua sendo o que colide."""
+    (x, y, z), size, c = curb.props["CFrame"].p, curb.props["Size"], curb.props["Color"]
+    inset = CURB_ROUND / 2 - CURB_ROUND_OUT
+    edge = abs(z) - size.z / 2
+    C(parent, "CurbRound", x, y + size.y / 2 - inset, side * (edge + inset), size.x, CURB_ROUND, (c.r, c.g, c.b), "Concrete",
+      axis="x", exact=True, shadow=False)
+
+
+def pave(walk, url):
+    """Ladrilho na face de cima de uma placa da calçada (Task 20): a Texture repete a imagem a cada PAVING_TILE studs,
+    tingida na cor da placa (a imagem é quase branca). Sem a imagem enviada (url vazio), a placa fica lisa."""
+    if url:
+        c = walk.props["Color"]
+        walk.add(Inst("Texture", "Ladrilho", Face=Token(1), StudsPerTileU=PAVING_TILE, StudsPerTileV=PAVING_TILE,
+                      Texture=Content(url), Color3=Color.rgb(c.r, c.g, c.b)))
+
+
+def build_avenue(m, asset_ids=None):
     L = MAP["AvenueLength"]
     W = MAP["AvenueWidth"]
     asphalt = (92, 92, 102)
     m.add(box("Avenue", X0 + L / 2, ROAD - 0.5, 0, L, 1, W, asphalt, "Asphalt"))
     m.add(box("Apron", X0 - 3.5, ROAD - 0.5, 0, 7, 1, W, asphalt, "Asphalt"))
     ave = Inst("Model", "AvenueDecor")
-    # meio-fio e calçada em placas de dois tons, dos dois lados
-    # na Cidade Neon a rua brilha: as faixas da borda são de neon ciano, os tracejados de neon rosa e a beira de fora
-    # da calçada tem um friso de neon roxo
+    # meio-fio (com a quina redonda) e calçada em placas de dois tons de ladrilho, dos dois lados
+    # na Cidade Neon a rua brilha: as faixas da borda são de neon ciano, os tracejados de neon rosa (as duas com um halo
+    # translúcido em volta, por baixo delas) e a beira de fora da calçada tem um friso de neon roxo
+    paving = (asset_ids or {}).get(PAVING)
     neon_x0, neon_x1 = zone_x0(4), zone_x0(5)
     for n in range(1, MAP["ZoneCount"] + 1):
         x0 = zone_x0(n)
         for k in (-1, 1):
-            D(ave, "Curb", x0 + ZL / 2, 0.25, k * (ROAD_HALF + 0.45), ZL, 0.4, 0.8, (214, 214, 218), "Concrete", solid=True, shadow=False)
+            curb = D(ave, "Curb", x0 + ZL / 2, 0.25, k * (ROAD_HALF + 0.45), ZL, 0.4, 0.8, (214, 214, 218), "Concrete", solid=True, shadow=False)
+            curb_round(ave, curb, k)
             if n == 4:
                 D(ave, "LaneLine", x0 + ZL / 2, ROAD + 0.025, k * 15.8, ZL, 0.05, 0.5, (46, 230, 214), "Neon", exact=True, shadow=False)
+                D(ave, "LaneGlow", x0 + ZL / 2, ROAD + 0.02, k * 15.8, ZL - 0.1, 0.02, 2.0, (46, 230, 214), "Neon", exact=True,
+                  shadow=False, transparency=0.7)
                 cuts = [(shops.center_x(sid) - shops.size(sid)[0] / 2 - 1, shops.center_x(sid) + shops.size(sid)[0] / 2 + 1)
                         for sid in SHOPS if shops.SIDE[sid] == k and x0 < shops.center_x(sid) < x0 + ZL]
                 a = x0
@@ -1067,21 +1078,28 @@ def build_avenue(m):
     for i in range(int((BARRIER_X - X0) // tile)):
         for k in (-1, 1):
             c = (214, 205, 190) if i % 2 else (190, 180, 168)
-            D(ave, "Sidewalk", X0 + tile * (i + 0.5), (SIDEWALK + FLOOR) / 2, k * (WALK0 + WALK1) / 2, tile, SIDEWALK - FLOOR, WALK1 - WALK0, c, "Concrete", solid=True, shadow=False)
+            pave(D(ave, "Sidewalk", X0 + tile * (i + 0.5), (SIDEWALK + FLOOR) / 2, k * (WALK0 + WALK1) / 2, tile, SIDEWALK - FLOOR, WALK1 - WALK0, c, "Concrete", solid=True, shadow=False), paving)
     for n in range(6, MAP["ZoneCount"] + 1):
         for k in (-1, 1):
-            D(ave, "Sidewalk", zone_x0(n) + ZL / 2, (SIDEWALK + FLOOR) / 2, k * (WALK0 + WALK1) / 2, ZL, SIDEWALK - FLOOR, WALK1 - WALK0, (200, 192, 180), "Concrete", solid=True, shadow=False)
+            pave(D(ave, "Sidewalk", zone_x0(n) + ZL / 2, (SIDEWALK + FLOOR) / 2, k * (WALK0 + WALK1) / 2, ZL, SIDEWALK - FLOOR, WALK1 - WALK0, (200, 192, 180), "Concrete", solid=True, shadow=False), paving)
     for i in range(64):
         x = X0 + 12 + i * 25
         if neon_x0 < x < neon_x1:
             D(ave, "Dash", x, ROAD + 0.025, 0, 8, 0.05, 0.6, (255, 111, 181), "Neon", exact=True, shadow=False)
+            D(ave, "DashGlow", x, ROAD + 0.02, 0, 9, 0.02, 1.6, (255, 111, 181), "Neon", exact=True, shadow=False, transparency=0.7)
         else:
             D(ave, "Dash", x, ROAD + 0.025, 0, 8, 0.05, 0.6, (255, 215, 80), exact=True, shadow=False)
-    # faixa de pedestre na porta de cada estabelecimento e bueiros
-    for sid in SHOPS:
-        decor.crosswalk(ave, shops.center_x(sid))
+    # faixa de pedestre na porta de cada estabelecimento e bueiros (fora das faixas: o aro inteiro com meio stud de folga)
+    crossings = [shops.center_x(sid) for sid in SHOPS]
+    for cx in crossings:
+        decor.crosswalk(ave, cx)
+    clear = decor.CROSSWALK_HALF + decor.MANHOLE_D / 2 + 0.5
     for n in range(1, MAP["ZoneCount"] + 1):
-        decor.manhole(ave, zone_x0(n) + RNG.uniform(60, 120), RNG.choice((-1, 1)) * 9)
+        x, z = zone_x0(n) + RNG.uniform(60, 120), RNG.choice((-1, 1)) * 9
+        for cx in crossings:
+            if abs(x - cx) < clear:
+                x = cx + clear if x >= cx else cx - clear
+        decor.manhole(ave, x, z)
     # postes: um a cada 40 studs de cada lado (desencontrados), até a barreira; na Cidade Neon, de neon; no Bairro Nobre, dourados
     neon = ZONE_COLORS[4][1:]
     for side, first in ((1, X0 + 20), (-1, X0 + 10)):
@@ -1168,7 +1186,7 @@ def build_street(pl):
                 if shops.SIDE[sid] == side:
                     fx, _, fw, _ = shops.footprint(sid)
                     busy.append((fx - fw / 2 - 2, fx + fw / 2 + 2))
-                busy.append((cx - 6, cx + 6))  # a faixa de pedestre chega dos dois lados
+                busy.append((cx - decor.CROSSWALK_HALF - 2, cx + decor.CROSSWALK_HALF + 2))  # a faixa de pedestre chega dos dois lados
 
             def put(w, pref, z=None):
                 """x livre na calçada (perto de pref) para um móvel de largura w; marca como ocupado."""
@@ -1369,25 +1387,25 @@ def build_bases_decor(m):
         s = ko.spot(-150, 36, -150, 150, 3.2, pred=inner)
         if s:
             decor.tree(deco, *s, FLOOR, RNG.uniform(0.75, 0.88), RNG.choice(("round", "block")))
-    # (Task 19b: as flores daqui e os arbustos de fora são modelos do Blender; para caber no orçamento de triângulos, R-A14,
-    # fica um tufo de flores em cada 2 e um arbusto de fora em cada 2: os outros só sorteiam, decor.skipped)
+    # (Task 19b: as flores daqui e os arbustos de fora são modelos do Blender; a Task 19c pôs de volta todos, com o orçamento
+    # de triângulos por vista da R-A16)
     for _ in range(14):
         s = ko.spot(-150, 36, -150, 150, 1.6, pred=inner)
         if s:
             decor.bush(deco, *s, FLOOR, RNG.uniform(1.8, 2.8))
-    for k in range(30):
+    for _ in range(30):
         s = ko.spot(-150, 36, -150, 150, 1.3, pred=inner)
         if s:
-            (decor.flowers if k % 2 == 0 else decor.skipped(decor.flowers))(deco, *s, FLOOR, 3)
+            decor.flowers(deco, *s, FLOOR, 3)
     # arbustos, flores e pedras
-    for k in range(26):
+    for _ in range(26):
         s = ko.spot(-250, 38, -250, 250, 1.8)
         if s:
-            (decor.bush if k % 2 == 0 else decor.skipped(decor.bush))(deco, *s, FLOOR, RNG.uniform(2.0, 3.2))
-    for k in range(42):
+            decor.bush(deco, *s, FLOOR, RNG.uniform(2.0, 3.2))
+    for _ in range(42):
         s = ko.spot(-250, 38, -250, 250, 1.4)
         if s:
-            (decor.flowers if k % 2 == 0 else decor.skipped(decor.flowers))(deco, *s, FLOOR, 3)
+            decor.flowers(deco, *s, FLOOR, 3)
     for _ in range(10):
         s = ko.spot(-250, 38, -250, 250, 2.2)
         if s:
@@ -1445,7 +1463,7 @@ def build_world(asset_ids=None):
     reseed(PART_SEEDS["main_arch"])
     build_main_arch(m)
     reseed(PART_SEEDS["avenue"])
-    build_avenue(m)
+    build_avenue(m, asset_ids or {})
     reseed(PART_SEEDS["bases_decor"])
     build_bases_decor(m)
 
