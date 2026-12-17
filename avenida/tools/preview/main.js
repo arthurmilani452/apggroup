@@ -550,7 +550,7 @@ function views() {
 	// os marcos de cada zona em fila, de meia altura, da boca da avenida
 	out.marcos = { pos: V(zx(1) - 20, 42, -95), target: V(zx(4), 18, 20), aerial: true };
 	// câmeras extras (não entram na lista padrão): a fachada de cada estabelecimento de perto
-	const K = 1.5; // as lojas são 1,5 vez maiores (shops.py, S): as câmeras se afastam na mesma proporção
+	const K = 2; // as lojas são 2 vezes maiores que o desenho antigo (shops.py, scale = S·S2): as câmeras se afastam junto
 	for (const [id, r] of Object.entries(mk.shops)) {
 		const s = Math.sign(r[2]);
 		const z = mk.zones.find((q) => r[0] > q.x0 && r[0] < q.x1);

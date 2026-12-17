@@ -172,8 +172,8 @@ def test_mountain_strips_face_out(monkeypatch):
 #   PosteRua: decor.street_lamp(side = +1), braço para -Z (side = -1 é o mesmo modelo girado 180)
 #   PosteJardim: decor.garden_lamp(h = 7); Banco: decor.bench (o props.street_bench é ele na escala 0,88)
 #   ArcoZona1: world.build_main_arch (o arco grande com o nome do jogo); ArcoZona2 a 5: decor.zone_arch(half = 26)
-#   Placa<Loja>: a placa do nome e as duas pernas (shops.build_shop), origem no topo do telhado embaixo do centro da
-#   placa, girada para olhar a pista (frente -Z)
+#   Placa<Loja>: a placa do nome e as duas pernas (shops.build_shop) da loja da Task 6, origem no topo do telhado embaixo
+#   do centro da placa, girada para olhar a pista (frente -Z); na loja da Task 16c tudo vezes S2 (Model3DScale da âncora)
 CAR = ((-2.4, 0.0, -4.4), (2.4, 3.6, 4.4))
 SIGN = ((-19.5, 0.078, -0.45), (19.5, 8.633, 0.45))
 ARCH = ((-2.0, 0.0, -28.0), (2.0, 23.0, 28.0))
@@ -300,7 +300,9 @@ def test_street_block_boxes_are_todays_builders():
             assert len(parts) == 3, shop_id
             sign_z = next(p for p in parts if p.name == "Sign").props["CFrame"].p[2]
             lo, hi = _visible_box(parts, origin=(shops.center_x(shop_id), roof_top, sign_z), turn=side < 0)
-            assert _flat((lo, hi)) == pytest.approx(_flat(STREET_MODELS["Placa" + shop_id][0]), abs=0.002), shop_id
+            # Task 16c: a placa em blocos é a da Task 6 inteira vezes S2 (a âncora tem Model3DScale = S2)
+            want = [v * shops.S2[shop_id] for v in _flat(STREET_MODELS["Placa" + shop_id][0])]
+            assert _flat((lo, hi)) == pytest.approx(want, abs=0.002), shop_id
             roof = next(p for p in _walk_inst(shop) if p.name == "Roof")
             assert roof.props["CFrame"].p[1] + roof.props["Size"].y / 2 == pytest.approx(roof_top, abs=1e-6), shop_id
     finally:

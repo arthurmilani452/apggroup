@@ -2,8 +2,9 @@
 shops.py monta a partir dele, as vitrines que se veem da calçada e os modelos Interior<ShopId> do Blender
 (avenida/art/blender/Interiores.py, out/models.json).
 
-Medidas em studs da loja de verdade (R-A11): u em X a partir do centro da loja, d a partir da frente (a calçada) para o
-fundo, y acima do topo do piso (FLOOR_TOP)."""
+Medidas do leiaute em studs da loja da Task 6 (R-A11), onde o modelo do Blender foi desenhado: u em X a partir do centro
+da loja, d a partir da frente (a calçada) para o fundo, y acima do topo do piso (FLOOR_TOP). A loja da Task 16c é S2 vezes
+maior: a âncora do interior tem Model3DScale = S2 e o gerador põe tudo vezes S2 (interiors.scaled) até a Task 18."""
 import json
 import math
 import os
@@ -22,6 +23,9 @@ import interiors  # noqa: E402
 import shops  # noqa: E402
 
 EPS = 1e-6
+K = shops.S2  # o modelo, a versão em blocos e as Hitboxes do interior na loja de verdade: o leiaute vezes K[loja]
+# a loja em que o leiaute foi desenhado (a da Task 6: 66 x 54, paredes de 14)
+DRAWN_W, DRAWN_D, DRAWN_H = shops.W0 * shops.S, shops.D0 * shops.S, shops.H6
 NEON = common.M["Neon"]
 GLASS = common.M["Glass"]
 
@@ -97,6 +101,11 @@ def _kid(inst, name):
     return next(c for c in inst.children if c.name == name)
 
 
+def _placed(sid):
+    """Os itens de uma loja como o gerador põe na loja de verdade (o leiaute vezes K da loja)."""
+    return [interiors.scaled(it, K[sid]) for it in interiors.LAYOUT[sid]]
+
+
 
 # ---------------------------------------------------------------- o leiaute
 
@@ -119,16 +128,24 @@ def test_layout_minimum_content():
     carpet = next(it for it in interiors.LAYOUT["Joalheria"] if it["name"] == "TapeteVermelho")
     assert carpet["solid"] is False
     menu = next(it for it in pastelaria if it["name"] == "Cardapio")
-    assert abs(interiors.box(menu)[5] - (shops.D - 1.5)) <= 0.1 and menu["solid"] is False  # na parede do fundo
+    assert abs(interiors.box(menu)[5] - (DRAWN_D - 1.5)) <= 0.1 and menu["solid"] is False  # na parede do fundo
 
 
 def test_layout_inside_shop():
+    """Cada item dentro das paredes da loja do desenho e, vezes K, dentro das paredes da loja de verdade, sem passar do
+    telhado (o que ia até o teto de 14 chega a 14·K, dentro da laje do telhado, e não aparece por cima dela)."""
+    roof = shops.ROOF_TOP - shops.FLOOR_TOP
     for sid, items in interiors.LAYOUT.items():
+        (w, d), wall = shops.size(sid), shops.scale(sid)
         for it in items:
             u0, u1, y0, y1, d0, d1 = interiors.box(it)
-            assert max(-u0, u1) <= shops.W / 2 - 1 + EPS, (sid, it["name"], u0, u1)
-            assert d0 >= 1 - EPS and d1 <= shops.D - 1 + EPS, (sid, it["name"], d0, d1)
-            assert y0 >= -EPS and y1 <= shops.H + EPS, (sid, it["name"], y0, y1)
+            assert max(-u0, u1) <= DRAWN_W / 2 - 1 + EPS, (sid, it["name"], u0, u1)
+            assert d0 >= 1 - EPS and d1 <= DRAWN_D - 1 + EPS, (sid, it["name"], d0, d1)
+            assert y0 >= -EPS and y1 <= DRAWN_H + EPS, (sid, it["name"], y0, y1)
+            u0, u1, y0, y1, d0, d1 = interiors.box(interiors.scaled(it, K[sid]))
+            assert max(-u0, u1) <= w / 2 - wall + EPS, (sid, it["name"], u0, u1)
+            assert d0 >= wall - EPS and d1 <= d - wall + EPS, (sid, it["name"], d0, d1)
+            assert y1 <= roof - 0.5, (sid, it["name"], y1, roof)
 
 
 def test_layout_items_do_not_overlap():
@@ -167,7 +184,7 @@ def test_layout_keeps_gameplay_clear(built):
     fundos (a largura dela, no mínimo 5, por 4 de fundo); no corredor de 6 de largura da porta até o balcão."""
     models, _ = built
     bad = []
-    for sid, items in interiors.LAYOUT.items():
+    for sid in interiors.LAYOUT:
         g = _gameplay(sid, models[sid])
         counter, register = _foot(g["Counter"]), _foot(g["Register"])
         zones = [("posto", (pu - 2, pu + 2, pd - 2, pd + 2))
@@ -182,7 +199,7 @@ def test_layout_keeps_gameplay_clear(built):
         zones.append(("porta dos fundos", (dm - half, dm + half, back - 4, back)))
         zones.append(("corredor", (-3.0, 3.0, 0.0, counter[2])))
         assert counter[2] >= 12 - EPS  # o corredor vai pelo menos até d = 12
-        for it in items:
+        for it in _placed(sid):
             if not it["solid"]:
                 continue
             f = _foot(interiors.box(it))
@@ -194,6 +211,40 @@ def test_layout_keeps_gameplay_clear(built):
                     bad.append((sid, it["name"], label))
     assert bad == [], bad
     assert len(_gameplay("Joalheria", models["Joalheria"])["lasers"]) == 4
+
+
+def test_counter_dress_wraps_the_counter(built):
+    """O enfeite do balcão (Balcao*, o leiaute vezes K) embrulha o Counter de blocos por inteiro e fica logo abaixo do
+    caixa, nas lojas da Task 16c como na da Task 6: o balcão e o caixa crescem nas alturas do interior, não nas da parede."""
+    models, _ = built
+    for sid, shop in models.items():
+        drawn = next(it for it in interiors.LAYOUT[sid] if interiors.wraps_counter(it))
+        b = interiors.box(interiors.scaled(drawn, K[sid]))
+        counter, register = _shop_box(sid, _kid(shop, "Counter")), _shop_box(sid, _kid(shop, "Register"))
+        assert b[0] < counter[0] and counter[1] < b[1] and b[4] < counter[4] and counter[5] < b[5], (sid, b, counter)
+        assert counter[3] < b[3] <= register[2] + EPS, (sid, counter[3], b[3], register[2])
+
+
+def test_partition_clear_of_the_interior(built):
+    """A divisória da sala dos fundos (Task 16c) não atravessa nenhum item do interior posto na loja (o leiaute vezes K),
+    nem os postos de segurança e os lasers; só a faixa de neon das paredes do lado dos Eletrônicos (NeonParede, sem
+    colisão, encostada na parede lá no alto) passa por ela e segue na sala dos fundos."""
+    models, _ = built
+    bad = []
+    for sid, shop in models.items():
+        g = _gameplay(sid, shop)
+        walls = [_shop_box(sid, p) for p in shop.children if p.name == "Partition"]
+        assert len(walls) == 2, sid
+        others = [(it["name"], interiors.box(it)) for it in _placed(sid) if it["name"] != "NeonParede"]
+        for p in g["posts"]:  # o segurança ocupa 2 studs em volta do posto
+            pu, pd = (p[0] + p[1]) / 2, (p[4] + p[5]) / 2
+            others.append(("posto", (pu - 2, pu + 2, p[2], p[3], pd - 2, pd + 2)))
+        others += [("laser", lz) for lz in g["lasers"]]
+        for w in walls:
+            for name, b in others:
+                if all(min(w[k + 1], b[k + 1]) - max(w[k], b[k]) > -0.05 for k in (0, 2, 4)):
+                    bad.append((sid, name))
+    assert bad == [], bad
 
 
 def test_gameplay_objects_stay_out_of_the_interior(built):
@@ -223,9 +274,10 @@ def test_interior_anchor_per_shop(built):
         assert cf.p == pytest.approx((xc, shops.FLOOR_TOP, s * shops.EDGE)), sid
         assert cf.r[0] == pytest.approx(1.0 if s > 0 else -1.0, abs=1e-9), sid  # giro 0 (s = +1) ou 180 (s = -1)
         ry = 0 if s > 0 else 180
-        assert (name, (xc, shops.FLOOR_TOP, s * shops.EDGE), ry, 1.0) in [(n, tuple(p), r, k) for n, p, r, k in anchors], sid
+        assert holder.attributes.get("Model3DScale", 1) == K[sid], sid  # o modelo da loja da Task 6, K vezes maior (até a Task 18)
+        assert (name, (xc, shops.FLOOR_TOP, s * shops.EDGE), ry, K[sid]) in [(n, tuple(p), r, k) for n, p, r, k in anchors], sid
         hits = [c for c in holder.children if c.name == "Hitbox"]
-        solid = [it for it in interiors.LAYOUT[sid] if it["solid"]]
+        solid = [it for it in _placed(sid) if it["solid"]]
         assert len(hits) == len(solid), (sid, len(hits), len(solid))
         boxes = [_shop_box(sid, h) for h in hits]
         for it in solid:
@@ -241,15 +293,38 @@ def test_interior_anchor_per_shop(built):
                 assert p.props.get("CanCollide") is False, (sid, p.name)
                 assert p.props.get("CanTouch") is False and p.props.get("CanQuery") is False, (sid, p.name)
         # a versão em blocos: cada item tem bloco(s) dentro da caixa dele, menos o enfeite do balcão (o Counter é ele)
-        for it in interiors.LAYOUT[sid]:
+        for drawn, it in zip(interiors.LAYOUT[sid], _placed(sid)):
             blocks = [p for p in holder.children if p.name.startswith(it["name"]) and "CFrame" in p.props]
             want = interiors.box(it)
             inside = [b for b in blocks if all(want[2 * k] - EPS <= _shop_box(sid, b)[2 * k] and
                                                _shop_box(sid, b)[2 * k + 1] <= want[2 * k + 1] + EPS for k in range(3))]
-            if interiors.wraps_counter(it):
+            if interiors.wraps_counter(drawn):
                 assert not blocks, (sid, it["name"])
             else:
                 assert inside, (sid, it["name"])
+
+
+def test_interior_hitboxes_follow_the_scaled_model(built):
+    """O modelo do Blender desenha cada item no frame da âncora (x = s·u, y, z = d, na medida do leiaute); o Swaps põe o
+    modelo com ScaleTo(Model3DScale) em volta da origem e PivotTo(Anchor.CFrame). Feita essa mesma conta com a caixa de
+    cada item que colide, cai em cima de uma Hitbox do interior: o modelo maior e as Hitboxes maiores ficam juntos."""
+    models, _ = built
+    for sid, shop in models.items():
+        s = shops.SIDE[sid]
+        holder = _kid(shop, f"Interior{sid}")
+        k = holder.attributes.get("Model3DScale", 1)
+        cf = _kid(holder, "Anchor").props["CFrame"]
+        hits = [_extent(h) for h in holder.children if h.name == "Hitbox"]
+        for it in interiors.LAYOUT[sid]:
+            if not it["solid"]:
+                continue
+            u0, u1, y0, y1, d0, d1 = interiors.box(it)
+            corners = [(s * u, y, d) for u in (u0, u1) for y in (y0, y1) for d in (d0, d1)]
+            world = [[cf.p[a] + sum(cf.r[3 * a + j] * k * v[j] for j in range(3)) for a in range(3)] for v in corners]
+            lo = [min(w[a] for w in world) for a in range(3)]
+            hi = [max(w[a] for w in world) for a in range(3)]
+            assert any(all(abs(h[0][a] - lo[a]) < 1e-6 and abs(h[1][a] - hi[a]) < 1e-6 for a in range(3)) for h in hits), \
+                (sid, it["name"], lo, hi)
 
 
 def _models_json():
@@ -274,10 +349,10 @@ def test_interior_models_match_layout():
         assert any(p.endswith("_Neon") for p in painted), sid
         glass = [p for p in painted if p.endswith("_Glass")]
         assert all(p.startswith("Vidro_") for p in glass), (sid, glass)
-        lo, hi = row["min"], row["max"]
-        assert max(-lo[0], hi[0]) <= shops.W / 2 - 1 + EPS, (sid, lo, hi)
-        assert lo[1] >= -0.05 - EPS and hi[1] <= shops.H + EPS, (sid, lo, hi)
-        assert lo[2] >= -0.05 - EPS and hi[2] <= shops.D - 1 + EPS, (sid, lo, hi)
+        lo, hi = row["min"], row["max"]  # na medida do desenho (a loja da Task 6); o mapa põe K vezes maior
+        assert max(-lo[0], hi[0]) <= DRAWN_W / 2 - 1 + EPS, (sid, lo, hi)
+        assert lo[1] >= -0.05 - EPS and hi[1] <= DRAWN_H + EPS, (sid, lo, hi)
+        assert lo[2] >= -0.05 - EPS and hi[2] <= DRAWN_D - 1 + EPS, (sid, lo, hi)
         deepest = max(interiors.box(it)[5] for it in interiors.LAYOUT[sid])
         assert hi[2] >= deepest - 1, (sid, hi[2], deepest)  # o modelo chega aos itens do fundo
 
@@ -315,12 +390,13 @@ def test_layout_has_window_displays(built):
         for w in windows:
             wb = _shop_box(sid, w)
             # o vidro (que colide) cobre o vão aberto: ninguém passa pela vitrine e a linha de visão é a mesma
-            (o0, o1), (h0, h1) = shops.WINDOW_OPENING["u"], shops.WINDOW_OPENING["y"]
+            opening = shops.window_opening(sid)
+            (o0, o1), (h0, h1) = opening["u"], opening["y"]
             assert w.props.get("CanCollide", True) is True, (sid, w.name)
             lo_u, hi_u = (-o1, -o0) if wb[0] < 0 else (o0, o1)
             assert wb[0] <= lo_u and hi_u <= wb[1] and wb[2] <= h0 and h1 <= wb[3], (sid, w.name, wb)
             shows = []
-            for it in interiors.LAYOUT[sid]:
+            for it in _placed(sid):
                 b = interiors.box(it)
                 cover = min(b[1], wb[1]) - max(b[0], wb[0])
                 if it["name"].startswith("Vitrine") and cover >= 0.8 * (b[1] - b[0]) and -EPS <= b[4] - wb[5] <= 3 + EPS:

@@ -27,7 +27,7 @@ import props
 import shops
 import skyline
 import trampolines
-from common import MAP, RNG, SHOPS, TERRAIN, ZONE_COLORS, box, ghost, part, wall
+from common import MAP, RNG, SEED, SHOPS, TERRAIN, ZONE_COLORS, box, ghost, part, wall
 from decor import B, C, D, FLOOR, OVERLAY, SIDEWALK, Wg, frame, sign
 from rbxlx import CF, Inst, Int
 from swap import anchor, hitbox, hitboxes
@@ -603,6 +603,17 @@ def biome_praia(m, pl, x0):
             s = boat_spot(spots, x0, side, shore + 22, shore + 80) if near else boat_spot(spots, x0, side, shore + 24, EDGE - 26)
             if s:
                 props.boat(m, s[0], s[1], RNG.uniform(0, 360), water, kind=kind)
+        # os marcos e o que mais ocupa areia vêm antes dos coqueiros e dos guarda-sóis (senão a areia lotada fica sem eles):
+        # marco: torre de salva-vidas (uma de cada lado), virada para o mar
+        s = pl.spot(x0, 8, 8, 46, shore - 6, side, 2.0)
+        if s:
+            props.lifeguard_tower(m, *s, side)
+        # quiosques de praia: paredes coloridas, telhado de palha, toldo e pranchas fincadas na areia
+        for _ in range(2):
+            s = pl.spot(x0, 14, 13, 34, shore - 6, side, 1.5)
+            if s:
+                wall = RNG.choice(huts)
+                props.beach_hut(m, *s, side, wall, pal[1])
         for _ in range(7):
             s = pl.spot(x0, 9, 9, 28, shore - 6, side, 1.0)
             if s:
@@ -618,16 +629,6 @@ def biome_praia(m, pl, x0):
                     props.beach_chair(m, x + 2.6, z, 0 if side > 0 else 180, towel)
                 else:
                     D(m, "Towel", x + 3, OVERLAY + 0.06, z, 2.2, 0.12, 4.4, towel, "Fabric")
-        # marco: torre de salva-vidas (uma de cada lado), virada para o mar
-        s = pl.spot(x0, 8, 8, 46, shore - 6, side, 2.0)
-        if s:
-            props.lifeguard_tower(m, *s, side)
-        # quiosques de praia: paredes coloridas, telhado de palha, toldo e pranchas fincadas na areia
-        for _ in range(2):
-            s = pl.spot(x0, 14, 13, 34, shore - 6, side, 1.5)
-            if s:
-                wall = RNG.choice(huts)
-                props.beach_hut(m, *s, side, wall, pal[1])
         for _ in range(3):
             s = pl.spot(x0, 5, 5, 28, shore - 4, side, 0.5)
             if s:
@@ -647,10 +648,9 @@ def biome_deserto(m, pl, x0):
     pal = ZONE_COLORS[3]
     # o posto de verdade: cobertura com as bombas ao lado da loja do Posto, um carro abastecendo e a placa alta de beira
     # de estrada (marco do Deserto) com a seta para o posto
-    sx = shops.center_x("Posto")
     ss = shops.SIDE["Posto"]
-    fw = shops.footprint("Posto")[2]
-    s = pick(pl, [sx - fw / 2 - 16 - 2 * k for k in range(6)], [ss * 39, ss * 42], 28, 18, 1.0)
+    fx, _, fw, _ = shops.footprint("Posto")  # com o totem de preços do lado -X
+    s = pick(pl, [fx - fw / 2 - 16 - 2 * k for k in range(6)], [ss * 39, ss * 42], 28, 18, 1.0)
     if s:
         x, z = s
         props.gas_canopy(m, x, z, 0 if ss > 0 else 180)
@@ -1049,8 +1049,8 @@ def build_avenue(m):
             D(ave, "Curb", x0 + ZL / 2, 0.25, k * (ROAD_HALF + 0.45), ZL, 0.4, 0.8, (214, 214, 218), "Concrete", solid=True, shadow=False)
             if n == 4:
                 D(ave, "LaneLine", x0 + ZL / 2, ROAD + 0.025, k * 15.8, ZL, 0.05, 0.5, (46, 230, 214), "Neon", exact=True, shadow=False)
-                cuts = [(shops.center_x(sid) - shops.W / 2 - 1, shops.center_x(sid) + shops.W / 2 + 1) for sid in SHOPS
-                        if shops.SIDE[sid] == k and x0 < shops.center_x(sid) < x0 + ZL]
+                cuts = [(shops.center_x(sid) - shops.size(sid)[0] / 2 - 1, shops.center_x(sid) + shops.size(sid)[0] / 2 + 1)
+                        for sid in SHOPS if shops.SIDE[sid] == k and x0 < shops.center_x(sid) < x0 + ZL]
                 a = x0
                 for c0, c1 in sorted(cuts) + [(x0 + ZL, x0 + ZL)]:  # o friso para na frente da loja
                     if c0 - a > 1:
@@ -1113,7 +1113,7 @@ def build_boulevard(pl):
         while x < BARRIER_X - 6:
             zone = int((x - X0) // ZL) + 1
             near_arch = min(abs(x - zone_x0(n)) for n in range(1, 7)) < 9
-            near_shop = any(shops.SIDE[sid] == side and abs(x - shops.center_x(sid)) < shops.footprint(sid)[2] / 2 + 4 for sid in SHOPS)
+            near_shop = any(shops.SIDE[sid] == side and abs(x - shops.footprint(sid)[0]) < shops.footprint(sid)[2] / 2 + 4 for sid in SHOPS)
             if zone in (1, 2, 5) and not near_arch and not near_shop:
                 z = side * z0
                 if zone == 2:
@@ -1162,7 +1162,8 @@ def build_street(pl):
             for sid in SHOPS:
                 cx = shops.center_x(sid)
                 if shops.SIDE[sid] == side:
-                    busy.append((cx - shops.footprint(sid)[2] / 2 - 2, cx + shops.footprint(sid)[2] / 2 + 2))
+                    fx, _, fw, _ = shops.footprint(sid)
+                    busy.append((fx - fw / 2 - 2, fx + fw / 2 + 2))
                 busy.append((cx - 6, cx + 6))  # a faixa de pedestre chega dos dois lados
 
             def put(w, pref, z=None):
@@ -1449,6 +1450,7 @@ def build_world(asset_ids=None):
     m.add(build_street(pl))
     for n in range(1, MAP["ZoneCount"] + 1):
         deco = Inst("Model", f"Zone{n}Decor")
+        RNG.seed(SEED * 10 + n)  # cada zona sorteia da sua semente: mudar uma zona não embaralha as outras
         BIOMES[n](deco, pl, zone_x0(n))
         m.add(deco)
     build_edges(m)

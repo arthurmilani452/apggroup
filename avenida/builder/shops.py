@@ -13,12 +13,24 @@ from rbxlx import Color, Inst, Token, UDim2
 from swap import anchor, hitbox
 
 FLOOR_TOP = 0.2  # topo do piso da loja (acima do piso da zona, que fica em 0,05)
-# Fase 3, Task 6: lojas 1,5 vez maiores. O desenho abaixo continua nas medidas antigas (W0, D0, H0, em "unidades de
-# desenho"); toda peça passa pelos envoltórios _pbox, _vbox, _DD... que multiplicam u e d por S e as alturas por SY.
-S = 1.5  # escala no chão (u, d e tamanhos horizontais)
+# Fase 3: lojas maiores. O desenho abaixo continua nas medidas antigas (W0, D0, H0, em "unidades de desenho"); toda peça
+# passa pelos envoltórios _pbox, _vbox, _DD... que multiplicam u e d por scale(loja) e as alturas por SY.
+S = 1.5  # Task 6: 1,5 vez maiores no chão (66 x 54, paredes de 14)
+# Task 16c (spec A.10): mais S2 no chão, o maior que cabe em cada loja (test_shops_fit_their_zones). As medidas de cada
+# loja saem só daqui (scale, size).
+#   - 1,5 não cabe em nenhuma: o meio de cada loja fica a 50 studs da divisa com a zona seguinte, e a pegada (footprint,
+#     W + 4) passaria da reserva dos pilares do arco (4 studs antes da divisa). O maior que cabe é 4/3: 33·S2 + 2 = 46,
+#     a loja de 88 x 72.
+#   - o Quiosque não cresce no chão: o mar da Praia começa em |z| = 80 (a água não muda) e o fundo dele, com a faixa de
+#     mistura do terreno, já chega lá (24 + 54 + 2). Ele fica com o chão da Task 6 (66 x 54) e ganha o resto (paredes, porta,
+#     os três ambientes).
+S2 = dict(Pastelaria=4 / 3, Quiosque=1.0, Posto=4 / 3, Eletronicos=4 / 3, Joalheria=4 / 3)
 W0, D0, H0 = 44, 36, 9  # largura, profundidade e altura das paredes no desenho
-W, D, H = W0 * S, D0 * S, 14  # a loja de verdade: 66 x 54, paredes de 14 (altura na proporção das paredes)
-SY = H / H0  # escala das alturas
+H = 18  # paredes de 18 em todas
+SY = H / H0  # escala das alturas: 2
+H6 = 14  # a parede da loja da Task 6: os modelos da placa (Task 8) e do interior (Task 9) foram desenhados nela
+DOOR = 8  # meia largura da porta da frente
+ROOF_TOP = FLOOR_TOP + (H0 + 1) * SY  # topo do telhado (1 de espessura no desenho)
 EDGE = 24  # |z| onde a loja começa (depois da calçada)
 SIDE = dict(Pastelaria=1, Quiosque=-1, Posto=1, Eletronicos=-1, Joalheria=1)
 GUARD_KIND = dict(Pastelaria="Pasteleiro", Quiosque="SalvaVidas", Posto="Posto", Eletronicos="Eletronicos", Joalheria="Joalheria")
@@ -32,23 +44,51 @@ PALETTE = dict(
     Eletronicos=dict(wall=(34, 34, 48), trim=(163, 91, 255), roof=(26, 26, 38), sign=(22, 22, 32), text=(46, 230, 214), title="ELETRO ZAP"),
     Joalheria=dict(wall=(250, 250, 250), trim=(255, 200, 61), roof=(240, 240, 235), sign=(40, 90, 50), text=(255, 200, 61), title="JOALHERIA ESTRELA"),
 )
-EXTRA_W = dict(Posto=10 * S)  # o Posto tem o totem de preços ao lado do prédio
-# vão da parede da frente atrás de cada vitrine (Window0 e Window1, em u = ±19,5), em studs da loja (u e altura acima do
-# piso): o vidro da vitrine (u de 11,25 a 27,75, altura 3,5 a 9,72) cobre o vão, então ninguém passa e a linha de visão
+EXTRA_W = dict(Posto=10)  # o Posto tem o totem de preços ao lado do prédio, do lado do começo da zona (-X), no desenho
+# vão da parede da frente atrás de cada vitrine (Window0 e Window1): em u, no desenho (o vidro vai de 7,5 a 18,5); em
+# altura, em studs acima do piso (o vidro vai de 4,5 a 12,5). O vidro cobre o vão, então ninguém passa e a linha de visão
 # dos seguranças é a mesma; quem passa na calçada vê o interior (os itens Vitrine* do interiors.LAYOUT)
-WINDOW_OPENING = dict(u=(12.0, 27.0), y=(3.8, 9.4))
+WINDOW_OPENING = dict(u=(8.0, 18.0), y=(4.8, 12.2))
+# Task 16c: por dentro, três ambientes (em studs da loja: u em X a partir do centro, d a partir da frente para o fundo),
+# marcados por peças fantasmas na pasta Rooms, de parede a parede e do chão ao teto:
+#   SalesFloor   o salão, da porta até SALES_END (no desenho; 1,5 atrás do balcão): o caixa fica nele, onde sempre esteve;
+#   DisplayArea  as vitrines, do salão até a divisória: o espaço livre das vitrines de itens da Task 18;
+#   BackRoom     a sala dos fundos, da divisória até a parede do fundo: a porta dos fundos e o lugar do item mais raro.
+# A divisória (duas peças Partition, que colidem) tem o vão PASSAGE (u0, u1, em studs) do chão ao teto. Ela fica, em cada
+# loja, onde o interior provisório (o da Task 9 vezes S2), os postos de segurança e os lasers deixam livre (PARTITION_D,
+# o meio dela, em studs); o vão fica na linha da câmera do fundo dos Eletrônicos até o caixa.
+SALES_END = 17
+PARTITION_D = dict(Pastelaria=54.5, Quiosque=37.175, Posto=57.0, Eletronicos=52.0, Joalheria=54.6)
+PARTITION_T = 1.0
+PASSAGE = (-23.0, -13.0)
+
+
+def scale(shop_id):
+    """Do desenho para a loja de verdade, no chão (u, d e tamanhos): S·S2. A parede tem 1 no desenho."""
+    return S * S2[shop_id]
+
+
+def size(shop_id):
+    """(W, D): largura e profundidade da loja de verdade (88 x 72; o Quiosque, 66 x 54)."""
+    return W0 * scale(shop_id), D0 * scale(shop_id)
+
+
+def window_opening(shop_id):
+    """O vão atrás de cada vitrine em studs da loja: u (u0, u1) e altura acima do piso (y0, y1)."""
+    k = scale(shop_id)
+    return dict(u=tuple(u * k for u in WINDOW_OPENING["u"]), y=WINDOW_OPENING["y"])
 
 
 # ---- envoltórios: recebem as medidas do desenho (antigas) e criam a peça na escala nova, em volta do canto da loja
-_O = dict(xc=0.0, zo=0.0)
+_O = dict(xc=0.0, zo=0.0, k=S)  # o canto da loja que está sendo montada e a escala dela no chão (scale)
 
 
 def _X(x):
-    return _O["xc"] + (x - _O["xc"]) * S
+    return _O["xc"] + (x - _O["xc"]) * _O["k"]
 
 
 def _Z(z):
-    return _O["zo"] + (z - _O["zo"]) * S
+    return _O["zo"] + (z - _O["zo"]) * _O["k"]
 
 
 def _Y(y):
@@ -57,7 +97,7 @@ def _Y(y):
 
 def _boxlike(fn):
     def wrap(parent, name, cx, cy, cz, sx, sy, sz, *a, **kw):
-        return fn(parent, name, _X(cx), _Y(cy), _Z(cz), sx * S, sy * SY, sz * S, *a, **kw)
+        return fn(parent, name, _X(cx), _Y(cy), _Z(cz), sx * _O["k"], sy * SY, sz * _O["k"], *a, **kw)
     return wrap
 
 
@@ -65,20 +105,33 @@ _pbox, _vbox, _ghost = (_boxlike(f) for f in (common.pbox, common.vbox, common.g
 DD, Wg = _boxlike(decor.D), _boxlike(decor.Wg)
 
 
+def _furniture(fn):
+    """Como _boxlike, mas com as alturas do interior (as da loja da Task 6 vezes S2, como o modelo Interior<ShopId>): o
+    balcão e o caixa, que o enfeite Balcao* do interior embrulha."""
+    def wrap(parent, name, cx, cy, cz, sx, sy, sz, *a, **kw):
+        ky = H6 / H0 * _O["k"] / S
+        return fn(parent, name, _X(cx), FLOOR_TOP + (cy - FLOOR_TOP) * ky, _Z(cz), sx * _O["k"], sy * ky, sz * _O["k"], *a, **kw)
+    return wrap
+
+
+_fpbox, _fvbox = _furniture(common.pbox), _furniture(common.vbox)
+
+
 def C(parent, name, cx, cy, cz, h, d, color, *a, axis="y", **kw):
-    return decor.C(parent, name, _X(cx), _Y(cy), _Z(cz), h * (SY if axis == "y" else S), d * S, color, *a, axis=axis, **kw)
+    return decor.C(parent, name, _X(cx), _Y(cy), _Z(cz), h * (SY if axis == "y" else _O["k"]), d * _O["k"], color, *a, axis=axis,
+                   **kw)
 
 
 def B(parent, name, cx, cy, cz, d, color, *a, **kw):
-    return decor.B(parent, name, _X(cx), _Y(cy), _Z(cz), d * S, color, *a, **kw)
+    return decor.B(parent, name, _X(cx), _Y(cy), _Z(cz), d * _O["k"], color, *a, **kw)
 
 
 def _dsign(parent, name, cx, cy, cz, sx, sy, sz, *a, **kw):
-    return decor.sign(parent, name, _X(cx), _Y(cy), _Z(cz), sx * S, sy * SY, sz * S, *a, **kw)
+    return decor.sign(parent, name, _X(cx), _Y(cy), _Z(cz), sx * _O["k"], sy * SY, sz * _O["k"], *a, **kw)
 
 
 def _light(part_, color, rng, brightness):
-    decor.light(part_, color, rng * S, brightness)
+    decor.light(part_, color, rng * _O["k"], brightness)
 
 
 def center_x(shop_id):
@@ -86,15 +139,17 @@ def center_x(shop_id):
 
 
 def footprint(shop_id):
-    """(cx, cz, largura, profundidade) ocupados pela loja, para os biomas não pisarem em cima."""
-    s = SIDE[shop_id]
-    return center_x(shop_id), s * (EDGE + D / 2), W + 4 + 2 * EXTRA_W.get(shop_id, 0), D + 4
+    """(cx, cz, largura, profundidade) ocupados pela loja, para os biomas não pisarem em cima: o prédio com 2 studs de
+    folga e, no Posto, o totem do lado -X (então cx fica à esquerda do meio da loja)."""
+    s, (w, d) = SIDE[shop_id], size(shop_id)
+    extra = EXTRA_W.get(shop_id, 0) * scale(shop_id)
+    return center_x(shop_id) - extra / 2, s * (EDGE + d / 2), w + 4 + extra, d + 4
 
 
 def _sign(parent, name, cx, cy, cz, sx, sy, sz, color, text, text_color, face_ry, key=None, **kw):
-    """Placa com texto (SurfaceGui na face da frente) virada para `face_ry` (0: olha -Z, 180: olha +Z).
+    """Placa com texto (SurfaceGui na face da frente) virada para `face_ry` (0: olha -Z, 180: olha +Z), em studs de verdade.
     key vira o atributo TextKey do TextLabel (a tela troca o texto pelo idioma do jogador)."""
-    board = _pbox(parent, name, cx, cy, cz, sx, sy, sz, color, ry=face_ry, **kw)
+    board = common.pbox(parent, name, cx, cy, cz, sx, sy, sz, color, ry=face_ry, **kw)
     board.add(Inst("SurfaceGui", "Gui", Face=Token(FACE_FRONT), SizingMode=Token(SIZING_PPS), PixelsPerStud=24.0, LightInfluence=0.0, AutoLocalize=False, children=[
         Inst("TextLabel", "Text", Size=UDim2(1, 0, 1, 0), BackgroundTransparency=1.0, Text=text, TextScaled=True,
              Font=Token(FONT_BLACK), TextColor3=Color.rgb(*text_color), attributes={"TextKey": key} if key else {}),
@@ -102,18 +157,32 @@ def _sign(parent, name, cx, cy, cz, sx, sy, sz, color, text, text_color, face_ry
     return board
 
 
-def _front_wall(shop, xc, s, door, color):
-    """Parede da frente (em studs da loja: d de 0 a 1,5, altura H), dos dois lados da porta (meia largura `door`), com o
-    vão de cada vitrine aberto (WINDOW_OPENING): FrontL/FrontR do lado da porta, Front?Outer na quina, o peitoril
+def _front_wall(shop, shop_id, xc, s, color):
+    """Parede da frente (em studs da loja: d de 0 a 1 no desenho, altura H), dos dois lados da porta (meia largura DOOR),
+    com o vão de cada vitrine aberto (window_opening): FrontL/FrontR do lado da porta, Front?Outer na quina, o peitoril
     (Sill?) embaixo do vão e a verga (Head?) em cima. Uma cor sorteada por lado, para a parede não ficar manchada."""
-    (o0, o1), (h0, h1) = WINDOW_OPENING["u"], WINDOW_OPENING["y"]
-    edge = W / 2 - 1.5  # a parede do lado começa aqui
-    z = s * (EDGE + 0.75)
+    opening, wall, door = window_opening(shop_id), scale(shop_id), DOOR
+    (o0, o1), (h0, h1) = opening["u"], opening["y"]
+    edge = size(shop_id)[0] / 2 - wall  # a parede do lado começa aqui
+    z = s * (EDGE + wall / 2)
     for side, k in (("L", -1), ("R", 1)):
         c = common.vary(color, common.RNG)
         for name, u0, u1, y0, y1 in ((f"Front{side}", door, o0, 0, H), (f"Front{side}Outer", o1, edge, 0, H),
                                       (f"Sill{side}", o0, o1, 0, h0), (f"Head{side}", o0, o1, h1, H)):
-            common.pbox(shop, name, xc + k * (u0 + u1) / 2, FLOOR_TOP + (y0 + y1) / 2, z, u1 - u0, y1 - y0, 1.5, c)
+            common.pbox(shop, name, xc + k * (u0 + u1) / 2, FLOOR_TOP + (y0 + y1) / 2, z, u1 - u0, y1 - y0, wall, c)
+
+
+def _rooms(shop, shop_id, xc, s, color):
+    """Os três ambientes (peças fantasmas na pasta Rooms) e a divisória com o vão (Partition, na cor `color`, a do
+    acabamento da loja: de dentro se vê onde acaba o salão), em studs da loja."""
+    (w, d), wall = size(shop_id), scale(shop_id)
+    inner, sales, mid, half = w / 2 - wall, SALES_END * wall, PARTITION_D[shop_id], PARTITION_T / 2
+    rooms = Inst("Folder", "Rooms")
+    shop.add(rooms)
+    for name, d0, d1 in (("SalesFloor", wall, sales), ("DisplayArea", sales, mid - half), ("BackRoom", mid + half, d - wall)):
+        common.ghost(rooms, name, xc, FLOOR_TOP + H / 2, s * (EDGE + (d0 + d1) / 2), 2 * inner, H, d1 - d0)
+    for u0, u1 in ((-inner, PASSAGE[0]), (PASSAGE[1], inner)):
+        common.pbox(shop, "Partition", xc + (u0 + u1) / 2, FLOOR_TOP + H / 2, s * (EDGE + mid), u1 - u0, H, PARTITION_T, color)
 
 
 def build_shop(shop_id):
@@ -123,7 +192,8 @@ def build_shop(shop_id):
     zone = SHOPS[shop_id][0]
     face = 0 if s > 0 else 180  # a placa olha para a pista
 
-    _O.update(xc=xc, zo=s * EDGE)
+    _O.update(xc=xc, zo=s * EDGE, k=scale(shop_id))
+    width, depth = size(shop_id)
     shop = Inst("Model", shop_id, attributes={"ShopId": shop_id, "Zone": zone})
 
     def Z(d):
@@ -138,14 +208,13 @@ def build_shop(shop_id):
 
     # ---- casca do prédio (as paredes se encostam sem se sobrepor)
     # (o piso não ganha altura: seu topo continua em FLOOR_TOP, acima do piso da zona)
-    common.vbox(shop, "Floor", xc, FLOOR_TOP - 0.15, s * (EDGE + D / 2), W, 0.3, D - 0.1, (190, 190, 195), "Concrete")
+    common.vbox(shop, "Floor", xc, FLOOR_TOP - 0.15, s * (EDGE + depth / 2), width, 0.3, depth - 0.1, (190, 190, 195), "Concrete")
     y0 = FLOOR_TOP
     Bx("BackWall", 0, y0, D0 - 0.5, W0, H0, 1, pal["wall"])
     Bx("WallL", -W0 / 2 + 0.5, y0, (D0 - 1) / 2, 1, H0, D0 - 1, pal["wall"])
     Bx("WallR", W0 / 2 - 0.5, y0, (D0 - 1) / 2, 1, H0, D0 - 1, pal["wall"])
-    gap = 4  # meia largura da porta
-    _front_wall(shop, xc, s, gap * S, pal["wall"])
-    Bx("Lintel", 0, y0 + 6, 0.5, gap * 2, H0 - 6, 1, pal["trim"])
+    _front_wall(shop, shop_id, xc, s, pal["wall"])
+    Bx("Lintel", 0, y0 + 6, 0.5, 2 * DOOR / _O["k"], H0 - 6, 1, pal["trim"])
     # vitrines (vidro um pouco à frente da parede) e faixa colorida na base
     for k, u in enumerate((-13, 13)):
         _pbox(shop, f"Window{k}", xc + u, y0 + 4.25, Z(-0.3), 11, 4, 0.2, (190, 225, 240), "Glass", transparency=0.5)
@@ -153,18 +222,24 @@ def build_shop(shop_id):
     Bx("Roof", 0, y0 + H0, D0 / 2, W0 + 2, 1, D0 + 2, pal["roof"])
     # placa com o nome, em cima do telhado, virada para a pista: âncora do modelo Placa<ShopId> (a tábua e as 2 pernas em blocos;
     # o SurfaceGui com o texto fica na tábua, que o Swaps deixa transparente). Sem Hitbox: fica no telhado.
+    # O modelo foi desenhado na placa da Task 6; aqui ela é essa mesma placa, S2 vezes maior por inteiro (no chão scale, nas
+    # alturas H6/H0·S2), e a âncora tem Model3DScale = S2.
+    k2, kx = S2[shop_id], scale(shop_id)
+    ky = H6 / H0 * k2
+    zs = _Z(Z(1.5))
     placa = Inst("Model", f"Placa{shop_id}")
-    _sign(placa, "Sign", xc, y0 + H0 + 1 + 3.05, Z(1.5), 26, 5, 0.6, pal["sign"], pal["title"], pal["text"], face, key=f"SIGN_{shop_id}", **VISUAL)
+    _sign(placa, "Sign", xc, ROOF_TOP + 3.05 * ky, zs, 26 * kx, 5 * ky, 0.6 * kx, pal["sign"], pal["title"], pal["text"], face,
+          key=f"SIGN_{shop_id}", **VISUAL)
     for k, u in enumerate((-9, 9)):
-        _vbox(placa, f"SignLeg{k}", xc + u, y0 + H0 + 1.05 + 0.25, Z(1.5), 1, 0.5, 0.6, (60, 60, 70), "Metal", **VISUAL)
-    anchor(placa, f"Placa{shop_id}", xc, _Y(y0 + H0 + 1), _Z(Z(1.5)), ry=face)
+        common.vbox(placa, f"SignLeg{k}", xc + u * kx, ROOF_TOP + 0.3 * ky, zs, kx, 0.5 * ky, 0.6 * kx, (60, 60, 70), "Metal", **VISUAL)
+    anchor(placa, f"Placa{shop_id}", xc, ROOF_TOP, zs, ry=face, scale=k2)
     shop.add(placa)
 
-    # ---- caixa (Register) em cima do balcão
-    Bx("Counter", 0, y0, 14, 14, 3, 3, pal["trim"])
-    register = Nx("Register", 0, y0 + 3.05, 14, 4, 2.2, 2.5, (255, 200, 61), mat="SmoothPlastic")
+    # ---- caixa (Register) em cima do balcão (nas alturas do interior, que embrulha o balcão)
+    _fvbox(shop, "Counter", xc, y0 + 1.5, Z(14), 14, 3, 3, pal["trim"])
+    register = _fpbox(shop, "Register", xc, y0 + 3.05 + 1.1, Z(14), 4, 2.2, 2.5, (255, 200, 61))
     register.attributes["ShopId"] = shop_id
-    Nx("RegisterScreen", 0, y0 + 5.3, 14, 2.4, 1.2, 0.3, (46, 230, 160))
+    _fpbox(shop, "RegisterScreen", xc, y0 + 5.3 + 0.6, Z(14), 2.4, 1.2, 0.3, (46, 230, 160), "Neon")
     # luz pendurada em cima do caixa: o caixa aparece de quem olha da porta
     pend = DD(shop, "Pendant", xc, y0 + 7.85, Z(14), 3, 0.3, 1.2, (255, 226, 160), "Neon", exact=True)
     _light(pend, (255, 220, 170), 30.0, 1.6)
@@ -174,7 +249,7 @@ def build_shop(shop_id):
     # ---- porta dos fundos e luz de alarme
     _pbox(shop, "BackDoor", xc + 12, y0 + 3.55, Z(D0 + 0.1), 5, 7, 0.4, (90, 70, 60), "Metal")
     beacon = _pbox(shop, "Alarm", xc + W0 / 2 - 3, y0 + H0 + 1.05 + 1, Z(D0 - 3), 2, 2, 2, (150, 30, 30), "SmoothPlastic")
-    beacon.add(Inst("PointLight", "Light", Color=Color.rgb(255, 40, 40), Range=40.0 * S, Brightness=4.0, Enabled=False))
+    beacon.add(Inst("PointLight", "Light", Color=Color.rgb(255, 40, 40), Range=40.0 * _O["k"], Brightness=4.0, Enabled=False))
 
     # ---- postos de segurança (invisíveis; o servidor põe os guardas aqui)
     posts = Inst("Folder", "GuardPosts")
@@ -191,6 +266,9 @@ def build_shop(shop_id):
         p = _ghost(posts, f"Post{i}", xc + u, y0 + 1.5, Z(d), 2, 3, 2)
         p.attributes["Kind"] = kind
 
+    # ---- os três ambientes e a divisória da sala dos fundos (Task 16c)
+    _rooms(shop, shop_id, xc, s, pal["trim"])
+
     # ---- enfeites e coisas de cada loja
     extras = dict(Pastelaria=_pastelaria, Quiosque=_quiosque, Posto=_posto, Eletronicos=_eletronicos, Joalheria=_joalheria)[shop_id]
     extras(shop, Bx, Nx, Z, xc, y0, pal)
@@ -203,7 +281,7 @@ def build_shop(shop_id):
 
 def _awning(shop, Z, xc, u, y, w, depth, colors, s):
     """Toldo listrado inclinado na frente da loja (a parte baixa olha para a pista)."""
-    decor.awning(shop, _X(xc + u), _Y(y), _Z(Z(-depth / 2)), w * S, depth * S, colors, ry=0 if s > 0 else 180,
+    decor.awning(shop, _X(xc + u), _Y(y), _Z(Z(-depth / 2)), w * _O["k"], depth * _O["k"], colors, ry=0 if s > 0 else 180,
                  n=max(3, round(w / 3.0)), rise=1.4 * SY)
 
 
@@ -248,8 +326,9 @@ def _front_posto(shop, Z, xc, y0, pal, s):
     _awning(shop, Z, xc, 0, y0 + 6.6, 12, 3.2, [green, (255, 245, 220)], s)
     for k, u in enumerate((-13, 13)):
         _awning(shop, Z, xc, u, y0 + 6.6, 11, 2.4, [(255, 160, 60), (255, 245, 220)], s)
-    # totem de preços ao lado do prédio (marca inventada: só "$" e faixas)
-    u, d = W0 / 2 + 5, 3
+    # totem de preços ao lado do prédio, do lado do começo da zona (do outro, a loja encosta no arco da zona seguinte),
+    # junto da cobertura das bombas (marca inventada: só "$" e faixas)
+    u, d = -(W0 / 2 + 5), 3
     DD(shop, "TotemBase", xc + u, y0 + 0.5, Z(d), 3.4, 1.0, 3.4, (90, 90, 100), "Concrete", solid=True)
     DD(shop, "TotemPole", xc + u, y0 + 1 + 7, Z(d), 1.4, 14, 1.4, (200, 200, 205), "Metal", solid=True)
     DD(shop, "TotemBox", xc + u, y0 + 15 + 4.5, Z(d), 8, 9, 1.6, green, shadow=True)
@@ -299,10 +378,12 @@ def _front_joalheria(shop, Z, xc, y0, pal, s):
     DD(shop, "GemCore", xc + u, base + 3.5, Z(d), 3.4, 0.6, 3.4, (46, 230, 214), "Neon", ry=45, exact=True)
 
 
-# ---- interior (fase 3, Task 9): o leiaute é o interiors.LAYOUT, em studs da loja de verdade (R-A11). Cada loja ganha a
-# âncora Interior<ShopId> (o modelo do Blender, giro 0 do lado +1 e 180 do lado -1), com a versão em blocos de cada item
-# (sem colisão) e uma Hitbox do tamanho da caixa de cada item que colide. Ficam fora dela e como estavam: o balcão, o
-# caixa, a luz pendurada, os postos, a porta dos fundos, o alarme, as câmeras e os lasers.
+# ---- interior (fase 3, Task 9): o leiaute é o interiors.LAYOUT, em studs da loja da Task 6 (R-A11), onde o modelo do
+# Blender foi desenhado. Cada loja ganha a âncora Interior<ShopId> (o modelo, giro 0 do lado +1 e 180 do lado -1), com a
+# versão em blocos de cada item (sem colisão) e uma Hitbox do tamanho da caixa de cada item que colide. Ficam fora dela e
+# como estavam: o balcão, o caixa, a luz pendurada, os postos, a porta dos fundos, o alarme, as câmeras e os lasers.
+# Task 16c: a loja é S2 vezes maior; até a Task 18 redesenhar o interior, a âncora tem Model3DScale = S2 da loja (o Swaps
+# aumenta o modelo em volta da origem da âncora) e os blocos e as Hitboxes vão no leiaute vezes S2 (interiors.scaled).
 
 # versão em blocos de cada item (quando o modelo não chega): cor e material
 INTERIOR_LOOK = dict(
@@ -321,7 +402,7 @@ INTERIOR_LOOK = dict(
     CofreGrande=((122, 128, 142), "DiamondPlate"), PedestalDiamante=((250, 250, 250), "Marble"), Lustre=((255, 200, 61), "Neon"),
     Pufe=((40, 112, 62), "Fabric"),
 )
-# as vitrines da frente: uma base até o peitoril (WINDOW_OPENING) e, em cima, um bloco aceso na cor do que se vê de fora
+# as vitrines da frente: uma base até o peitoril (WINDOW_OPENING, y) e, em cima, um bloco aceso na cor do que se vê de fora
 VITRINE_GLOW = dict(
     VitrinePasteis=(255, 190, 90), VitrineSalgados=(255, 150, 60), VitrineCocos=(110, 220, 90), VitrinePranchas=(46, 214, 200),
     VitrineBebidas=(255, 70, 80), VitrineSalgadinhos=(255, 200, 61), VitrineTVs=(46, 230, 214), VitrineGames=(163, 91, 255),
@@ -348,11 +429,12 @@ def _interior(shop, shop_id, xc, pal):
     s = SIDE[shop_id]
     name = f"Interior{shop_id}"
     model = Inst("Model", name)
-    anchor(model, name, xc, FLOOR_TOP, s * EDGE, ry=0 if s > 0 else 180, alphas=interiors.GLASS_ALPHA)
-    for it in interiors.LAYOUT[shop_id]:
+    anchor(model, name, xc, FLOOR_TOP, s * EDGE, ry=0 if s > 0 else 180, scale=S2[shop_id], alphas=interiors.GLASS_ALPHA)
+    for drawn in interiors.LAYOUT[shop_id]:
+        it = interiors.scaled(drawn, S2[shop_id])
         su, sy, sd = it["size"]
         cx, cy, cz = xc + it["u"], FLOOR_TOP + it["y"] + sy / 2, s * (EDGE + it["d"])
-        if not interiors.wraps_counter(it):  # o enfeite do balcão: a versão em blocos dele é o próprio Counter
+        if not interiors.wraps_counter(drawn):  # o enfeite do balcão: a versão em blocos dele é o próprio Counter
             _interior_blocks(model, it, cx, cz, pal)
         if it["solid"]:
             hitbox(model, cx, cy, cz, su, sy, sd)
