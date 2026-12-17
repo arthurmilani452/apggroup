@@ -14,8 +14,10 @@ Convenção dos modelos virados: frame(x, z, ry) dá (u, w) -> (x, z), com u = d
 import math
 
 import boats
+import common
 import landmarks
-from common import RNG
+import trampolines
+from common import CF, CYL, RNG
 from decor import FLOOR, OVERLAY, SIDEWALK, B, C, D, DL, Wg, frame, light, rod, sign
 from rbxlx import Inst
 from swap import anchor, hitbox, hitboxes
@@ -584,3 +586,26 @@ def parking_lines(parent, x0, x1, z0, z1, n, y=OVERLAY):
     step = (x1 - x0) / n
     for k in range(n + 1):
         D(parent, "ParkingLine", x0 + k * step, y + 0.03, (z0 + z1) / 2, 0.35, 0.06, abs(z1 - z0), (235, 235, 230), exact=True, shadow=False)
+
+
+def trampoline(parent, x, z, y0=FLOOR):
+    """Trampolim de parquinho (fase 3, Task 14): âncora do modelo Trampolim (trampolines.py). A versão em blocos é a base, a
+    borda e a lona redondas; só a Hitbox (o cilindro da base até a altura da lona) colide. A lona é a peça que se mexe
+    (Pivot_Lona, Axis_Lona: o servidor afunda ela com o Effect Bounce) e a peça fantasma Bounce em cima dela (CanTouch
+    ligado, atributo Trampoline = true, sem colisão nem consulta) é o que o Trampolines (servidor) escuta."""
+    t = trampolines
+    m = Inst("Model", "Trampoline")
+    top = t.MAT_TOP
+    C(m, "TrampolineBase", x, y0 + 0.8, z, 1.6, t.DIAMETER - 0.8, (120, 130, 152), "Metal", exact=True, shadow=True)
+    C(m, "TrampolinePad", x, y0 + top - 0.2, z, 0.6, t.DIAMETER, (232, 56, 60), exact=True, shadow=True)
+    C(m, "TrampolineMat", x, y0 + top - 0.1, z, 0.2, 2 * t.MAT_RADIUS, (60, 150, 240), exact=True, shadow=False)
+    anchor(m, t.MODEL, x, y0, z, parts=t.SPIN[t.MODEL])
+    hitboxes(m, t.solid_boxes(), x, y0, z)
+    cx, cy, cz, d, h = t.bounce_box()
+    pad = common.part("Bounce", (h, d, d), CF.angles(x + cx, y0 + cy, z + cz, 0, 0, math.radians(90)), (255, 255, 255), shape=CYL,
+                      collide=False, transparency=1, CanTouch=True, CanQuery=False, CastShadow=False)
+    common.BOXES[-1] = ("Bounce", (x + cx, y0 + cy, z + cz), (d, h, d), 0.0, "invisible")
+    pad.attributes["Trampoline"] = True
+    m.add(pad)
+    parent.add(m)
+    return m

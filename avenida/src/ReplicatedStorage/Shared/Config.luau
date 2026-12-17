@@ -664,6 +664,7 @@ Config.UI = {
 Config.Sounds = {
 	Siren = "", Pistons = "", Decoder = "", Dizzy = "", Shout = "", Throw = "", Tracer = "", CameraSpot = "", Laser = "", CashRain = "", BagGlow = "",
 	Alarm = "", -- faixa vermelha de invasão
+	Boing = "", -- o trampolim (a Task 23 gera o som)
 	Hit_Soco = "", Hit_Chinelo = "", Hit_TacoMadeira = "", Hit_PeDeCabra = "", Hit_Estilingue = "", Hit_TacoAluminio = "", Hit_Pistola = "", Hit_Guard = "",
 	Volume = 0.8,
 	MaxDistance = 90, -- o som some com a distância (studs)
@@ -673,7 +674,7 @@ Config.Sounds = {
 Config.FX = {
 	ShakeRange = 30, -- tremida pequena só se o efeito for tão perto do jogador (studs)
 	ShakeTime = 0.25,
-	Shake = { Default = 0.25, Laser = 0, CameraSpot = 0, BagGlow = 0, Shout = 0, Throw = 0, Decoder = 0.12, Siren = 0.15, Pistons = 0.4, Hit_TacoAluminio = 0.5, Hit_Pistola = 0.35 },
+	Shake = { Default = 0.25, Laser = 0, CameraSpot = 0, BagGlow = 0, Shout = 0, Throw = 0, Decoder = 0.12, Siren = 0.15, Pistons = 0.4, Hit_TacoAluminio = 0.5, Hit_Pistola = 0.35, Bounce = 0, Flip = 0 },
 	Folder = "AvenidaFX", -- pasta local (só na tela) das partes dos efeitos
 	VFXEmitCount = 20, -- EmitCount padrão dos emissores de ReplicatedStorage/VFX
 	VFXMinLife = 1, -- tempo mínimo até apagar o modelo clonado (s)
@@ -702,6 +703,14 @@ Config.FX = {
 	BagGlow = { Color = { 255, 200, 61 }, Range = 8, Brightness = 1.5, Rate = 10, WaitBag = 1.5, MaxTime = 240 },
 	Highlights = { Max = 24, MaxLow = 8, Tick = 0.25, Gold = { 255, 200, 61 }, Red = { 255, 60, 60 }, Black = { 0, 0, 0 } },
 }
+
+-- Trampolins (fase 3, Task 14): a peça Bounce (atributo Trampoline) em cima da lona lança quem encosta nela.
+-- Height/CarryHeight: a altura do pulo (studs); com malote só o pulinho (não dá para fugir por cima do muro). Cooldown: o
+-- intervalo entre dois lançamentos do mesmo jogador (s). Reach: até que altura acima do centro da peça Bounce o jogador
+-- conta como "em cima" (studs). Dip/DipTime/DownTime: a lona afunda Dip (studs), leva DownTime (s) para chegar no fundo e
+-- volta com mola até DipTime. FlipTime: a cambalhota (s). Stars: as estrelinhas de poeira. Cores em {r, g, b}.
+Config.Trampoline = { Height = 30, CarryHeight = 8, Cooldown = 0.5, Reach = 7, Dip = 0.6, DipTime = 0.35, DownTime = 0.08,
+	FlipTime = 0.6, Stars = 10, StarColor = { 255, 226, 120 }, StarSize = 0.9, StarSpeed = 16 }
 
 -- Placas no mundo (BillboardGui local)
 Config.Signs = {
@@ -883,6 +892,7 @@ Config.Models = {
 	TorreNeon = 81747956819796,
 	TorreRelogio = 77014898984753,
 	TotemPosto = 101952682585155,
+	Trampolim = 127497004568887,
 	Veleiro = 137654462642565,
 	Vulcao = 79549723127454,
 }

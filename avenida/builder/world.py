@@ -24,6 +24,7 @@ import ground
 import props
 import shops
 import skyline
+import trampolines
 from common import MAP, RNG, SHOPS, TERRAIN, ZONE_COLORS, box, ghost, part, wall
 from decor import B, C, D, FLOOR, OVERLAY, SIDEWALK, Wg, frame, sign
 from rbxlx import CF, Inst, Int
@@ -410,6 +411,28 @@ def pick(pl, xs, zs, w, d, margin=1.5):
     return None
 
 
+def trampoline_spot(pl, x0, zlo, zhi, around, w=14.0):
+    """Lugar do trampolim (props.trampoline): o mais perto de `around` (x, z) com w x w livres no Placer, |z| entre zlo e zhi
+    (os dois lados da zona), a pelo menos trampolines.MIN_CLEAR studs de qualquer base e loja (quem pula 30 studs não cai
+    em muro nem telhado). Sem sorteio: a grade é varrida do mais perto para o mais longe, então o resto do mapa não muda."""
+    plots = trampolines.plot_rects(MAP)
+    shop_rects = [shops.footprint(sid) for sid in SHOPS]
+    best = None
+    for k in range(int((ZL - w - 6) // 2) + 1):
+        cx = x0 + w / 2 + 3 + 2 * k
+        for side in (-1, 1):
+            for j in range(int((zhi - zlo - w) // 2) + 1):
+                cz = side * (zlo + w / 2 + 2 * j)
+                d = math.hypot(cx - around[0], cz - around[1])
+                if (best is None or d < best[0]) and pl.free(cx, cz, w, w, 1.5) and \
+                        trampolines.wall_gap(cx, cz, plots, shop_rects) - trampolines.DIAMETER / 2 >= trampolines.MIN_CLEAR:
+                    best = (d, cx, cz)
+    if best is None:
+        return None
+    pl.reserve(best[1], best[2], w, w)
+    return best[1], best[2]
+
+
 def biome_bairro(m, pl, x0):
     pal = ZONE_COLORS[1]
     # marco: torre do relógio numa pracinha perto da entrada (aparece da praça), com bancos e canteiros
@@ -454,6 +477,10 @@ def biome_bairro(m, pl, x0):
             D(m, "SwingBar", x + dx, FLOOR + 5.35, z, 0.35, 0.3, 5.6, (255, 90, 80), "Metal", exact=True)
             D(m, "SwingSeat", x + dx, FLOOR + 1.3, z, 1.4, 0.2, 0.7, (255, 200, 61), exact=True)
             D(m, "SwingRope", x + dx, FLOOR + 3.3, z, 0.12, 3.9, 0.12, (60, 60, 60))
+        # marco: trampolim (3D, a lona afunda e a pessoa cambalhota) ao lado do parquinho
+        s = trampoline_spot(pl, x0, 30, 120, (x, z))
+        if s:
+            props.trampoline(m, *s)
     # casas em fileiras viradas para a pista (frente a |z| 40, 80, 120 e 160), cada uma com quintal: cerca branca ou
     # cerca viva, alpendre ou floreira nas janelas; algumas com o carro parado do lado
     for side in (-1, 1):
@@ -523,6 +550,10 @@ def biome_praia(m, pl, x0):
     s = pick(pl, [x0 + 60 + 8 * k for k in range(10)], [56, 58], 32, 42, 2.0)
     if s:
         props.ferris_wheel(m, s[0], s[1], 60)
+    # marco: trampolim na areia seca, perto da roda-gigante (entre a calçada e o mar)
+    s = trampoline_spot(pl, x0, 30, shore - ground.BEACH_DRY - 3, (x0 + 100, 50))
+    if s:
+        props.trampoline(m, *s)
     for side in (-1, 1):
         # passarela de madeira da calçada até a areia seca e o píer (âncora Pier, 4 x 24) dali até o mar, com 2 barcos
         # amarrados, um de cada lado (antes de reservar o mar)
@@ -765,6 +796,10 @@ def biome_nobre(m, pl, x0):
         props.obelisk(m, *s)
         for k in (-1, 1):
             props.topiary(m, s[0] + k * 9.5, s[1] - side_free * 9.5, kind="stack")
+    # marco: trampolim no gramado aparado, no meio da zona
+    s = trampoline_spot(pl, x0, 30, 110, (x0 + 100, side_free * 80))
+    if s:
+        props.trampoline(m, *s)
     for side in (-1, 1):
         for _ in range(2):
             s = pl.spot(x0, 52, 48, 40, 150, side, 3.0)

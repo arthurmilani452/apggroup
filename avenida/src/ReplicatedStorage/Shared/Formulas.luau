@@ -44,7 +44,35 @@ function Formulas.UpgradeCost(kind: string, nextLevel: number): number?
 		if nextLevel < 2 or nextLevel > Config.Farm.MaxLevel then
 			return nil
 		end
-		return Formulas.FarmCost(nextLevel)
+		-- Trampolim: a velocidade para cima que sobe `height` studs com a gravidade `gravity` (v = raiz(2 g h)); 0 se não der
+function Formulas.BounceSpeed(height: number, gravity: number): number
+	if height ~= height or gravity ~= gravity or height <= 0 or gravity <= 0 then
+		return 0
+	end
+	return math.sqrt(2 * gravity * height)
+end
+
+-- a altura do pulo do trampolim: com malote só o pulinho
+function Formulas.BounceHeight(carrying: boolean): number
+	local t = Config.Trampoline
+	return if carrying then t.CarryHeight else t.Height
+end
+
+-- quanto a lona está afundada (studs) t segundos depois do pulo: desce Dip até DownTime e volta com mola (passa um pouco
+-- do ponto: valor negativo = a lona sobe acima de parada) até DipTime
+function Formulas.PadDip(t: number): number
+	local c = Config.Trampoline
+	if t ~= t or t <= 0 or t >= c.DipTime then
+		return 0
+	end
+	if t < c.DownTime then
+		return c.Dip * math.sin(t / c.DownTime * math.pi / 2)
+	end
+	local u = (t - c.DownTime) / (c.DipTime - c.DownTime)
+	return c.Dip * (1 - u) ^ 2 * math.cos(u * 2.5 * math.pi)
+end
+
+return Formulas.FarmCost(nextLevel)
 	end
 	local u = (Config.Upgrades :: any)[kind]
 	if u == nil or nextLevel < 1 or nextLevel > u.Max then
@@ -111,6 +139,34 @@ function Formulas.OfflineVault(vault: number, income: number, cap: number, lastS
 		return vault
 	end
 	return math.max(vault, math.min(cap, vault + income * (now - lastSeen)))
+end
+
+-- Trampolim: a velocidade para cima que sobe `height` studs com a gravidade `gravity` (v = raiz(2 g h)); 0 se não der
+function Formulas.BounceSpeed(height: number, gravity: number): number
+	if height ~= height or gravity ~= gravity or height <= 0 or gravity <= 0 then
+		return 0
+	end
+	return math.sqrt(2 * gravity * height)
+end
+
+-- a altura do pulo do trampolim: com malote só o pulinho
+function Formulas.BounceHeight(carrying: boolean): number
+	local t = Config.Trampoline
+	return if carrying then t.CarryHeight else t.Height
+end
+
+-- quanto a lona está afundada (studs) t segundos depois do pulo: desce Dip até DownTime e volta com mola (passa um pouco
+-- do ponto: valor negativo = a lona sobe acima de parada) até DipTime
+function Formulas.PadDip(t: number): number
+	local c = Config.Trampoline
+	if t ~= t or t <= 0 or t >= c.DipTime then
+		return 0
+	end
+	if t < c.DownTime then
+		return c.Dip * math.sin(t / c.DownTime * math.pi / 2)
+	end
+	local u = (t - c.DownTime) / (c.DipTime - c.DownTime)
+	return c.Dip * (1 - u) ^ 2 * math.cos(u * 2.5 * math.pi)
 end
 
 return Formulas

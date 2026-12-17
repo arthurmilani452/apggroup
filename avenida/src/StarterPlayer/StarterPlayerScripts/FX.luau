@@ -7,7 +7,9 @@
 	  • FX.Sound(name, pos?)     - toca Config.Sounds[name] (sem ID = mudo)
 	Todo efeito também toca o som do nome e dá uma tremida pequena se acontece perto do jogador (Config.FX.ShakeRange).
 	"Gráficos baixos" (atributo LowGfx do jogador): não cria partículas nem luzes; mantém sons, estrelas, balões e anéis.
-	Nomes: Siren, Pistons, Decoder, Dizzy, Hit_<arma|Guard>, Throw, Tracer, Shout, CameraSpot, Laser, CashRain, BagGlow.
+	Nomes: Siren, Pistons, Decoder, Dizzy, Hit_<arma|Guard>, Throw, Tracer, Shout, CameraSpot, Laser, CashRain, BagGlow, Bounce, Flip.
+	Trampolim: Bounce (para todos) afunda a Lona do modelo (Model3D) 0,6 e solta com mola (Formulas.PadDip) com poeira de estrelas e
+	o som Boing; Flip (só para quem pulou) é a cambalhota de 360 graus do personagem em Config.Trampoline.FlipTime.
 	O remoto é não confiável (um aviso pode se perder): o que fica ligado também confere um estado confiável do
 	servidor. Dizzy dura extra.seconds e some quando o atributo Knocked volta a false; CameraSpot some quando o
 	atributo Spotting da câmera não é true; Laser some quando o atributo On da faixa não é true; o brilho do malote
@@ -24,6 +26,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local Formulas = require(Shared:WaitForChild("Formulas"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 
@@ -686,6 +689,80 @@ handlers.Laser = function(_, part, extra, fancy)
 		end)
 	end
 	TweenService:Create(light, TweenInfo.new(cfg.Pulse, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = cfg.Brightness }):Play()
+end
+
+-- Trampolim: a Lona do clone (Model3D, o Model que o Swaps montou com o pivô no centro e o UpVector para cima) desce Dip e
+-- volta com mola (Formulas.PadDip), com poeira de estrelas e o som Boing. `at` é a peça Bounce (irmã do Model3D).
+local lonaRest: { [Instance]: CFrame } = setmetatable({}, weak) :: any
+local lonaTask: { [Instance]: thread } = setmetatable({}, weak) :: any
+handlers.Bounce = function(pos, part, _, fancy)
+	FX.Sound("Boing", pos)
+	local cfg = Config.Trampoline
+	if fancy then
+		local stars = burst(pos + Vector3.new(0, 0.5, 0), rgb(cfg.StarColor), cfg.StarSize, cfg.Stars, cfg.StarSpeed, 0.7)
+		stars.SpreadAngle = Vector2.new(60, 60)
+		stars.Acceleration = Vector3.new(0, -20, 0)
+	end
+	local holder = part and part.Parent
+	local model3d = holder and holder:FindFirstChild("Model3D")
+	local lona = model3d and model3d:FindFirstChild("Lona")
+	if not (lona and lona:IsA("Model")) then
+		return -- sem modelo (a versão em blocos): só as estrelas e o som
+	end
+	local rest = lonaRest[lona]
+	if not rest then
+		rest = lona:GetPivot()
+		lonaRest[lona] = rest
+	end
+	local old = lonaTask[lona]
+	if old then
+		pcall(task.cancel, old)
+	end
+	lonaTask[lona] = task.spawn(function()
+		local t0 = os.clock()
+		while lona.Parent do
+			local t = os.clock() - t0
+			if t >= cfg.DipTime then
+				break
+			end
+			lona:PivotTo(rest * CFrame.new(0, -Formulas.PadDip(t), 0))
+			RunService.Heartbeat:Wait()
+		end
+		if lona.Parent then
+			lona:PivotTo(rest)
+		end
+		lonaTask[lona] = nil
+	end)
+end
+
+-- Cambalhota: o personagem de quem pulou dá uma volta de 360 graus em FlipTime e termina de pé, de frente para onde olhava
+local flipping = false
+handlers.Flip = function()
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if flipping or not (root and root:IsA("BasePart") and humanoid and humanoid.Health > 0) then
+		return
+	end
+	flipping = true
+	local time = Config.Trampoline.FlipTime
+	task.spawn(function()
+		local t0, done = os.clock(), 0
+		while root.Parent and humanoid.Health > 0 do
+			local a = math.min((os.clock() - t0) / time, 1)
+			root.CFrame = root.CFrame * CFrame.Angles(-(a - done) * 2 * math.pi, 0, 0)
+			done = a
+			if a >= 1 then
+				break
+			end
+			RunService.Heartbeat:Wait()
+		end
+		if root.Parent then
+			local look = root.CFrame.LookVector
+			root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, math.atan2(-look.X, -look.Z), 0)
+		end
+		flipping = false
+	end)
 end
 
 -- Chuva de dinheiro: notas caindo + brilho

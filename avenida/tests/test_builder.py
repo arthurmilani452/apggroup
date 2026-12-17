@@ -17,6 +17,8 @@ import build  # noqa: E402
 import shops as shops_mod  # noqa: E402
 import boats  # noqa: E402
 import common  # noqa: E402
+import ground as ground_mod  # noqa: E402
+import trampolines  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SHARED = os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared")
@@ -1768,3 +1770,97 @@ def test_gas_pylon_arrow_both_ways():
         for c in parent.children:
             if c.name in arrows:
                 assert c.props.get("CanCollide") is False
+
+
+# ---------------------------------------------------------------- trampolins (fase 3, Task 14)
+
+def _trampoline_anchors(ws):
+    return [m for m in _walk(ws) if m.get("class") == "Model" and _attrs(m).get("Model3D") == "Trampolim"]
+
+
+def test_trampolines_are_anchors_with_bounce(tmp_path):
+    """3 trampolins: no parquinho do Bairro (zona 1), na areia da Praia (zona 2) e no gramado do Bairro Nobre (zona 5), um em
+    cada. Cada um é uma âncora do modelo Trampolim com a Hitbox da base (trampolines.solid_boxes: o único que colide), a
+    lona como peça que se mexe (Pivot_Lona, Axis_Lona) e a peça fantasma Bounce em cima da lona: CanTouch ligado, sem
+    colisão nem consulta, atributo Trampoline = true."""
+    t = trampolines
+    ws = _workspace(tmp_path)
+    found = _trampoline_anchors(_kids(ws)["Map"])
+    assert len(found) == 3, len(found)
+    zones = sorted(int((_pos(_kids(m)["Anchor"])[0] - common.MAP["AvenueStartX"]) // common.MAP["ZoneLength"]) + 1 for m in found)
+    assert zones == [1, 2, 5], zones
+    for m in found:
+        attrs, kids = _attrs(m), _kids(m)
+        assert attrs["Pivot_Lona"] == pytest.approx(t.LONA_POINT, abs=1e-4) and attrs["Axis_Lona"] == pytest.approx(t.LONA_AXIS)
+        assert "Model3DScale" not in attrs
+        gx, gy, gz = _pos(kids["Anchor"])
+        assert abs(gy - FLOOR) < 1e-6
+        hits = [p for p in _parts(m) if _name(p) == "Hitbox"]
+        assert len(hits) == 1
+        (cx, cy, cz, sx, sy, sz, rnd), = t.solid_boxes()
+        assert rnd and _size(hits[0]) == pytest.approx((sy, sx, sx), abs=1e-3)
+        assert _pos(hits[0]) == pytest.approx((gx + cx, gy + cy, gz + cz), abs=1e-3)
+        assert _flag(hits[0], "CanCollide") and not _flag(hits[0], "CanTouch") and _flag(hits[0], "CanQuery")
+        bounce = [p for p in _parts(m) if _name(p) == "Bounce"]
+        assert len(bounce) == 1
+        b = bounce[0]
+        bx, by, bz, bd, bh = t.bounce_box()
+        assert _pos(b) == pytest.approx((gx + bx, gy + by, gz + bz), abs=1e-3) and _size(b) == pytest.approx((bh, bd, bd), abs=1e-3)
+        assert _flag(b, "CanTouch") and not _flag(b, "CanCollide") and not _flag(b, "CanQuery")
+        assert _prop(b, "Transparency") is not None and float(_prop(b, "Transparency").text) == 1.0
+        assert _attrs(b).get("Trampoline") is True
+        assert [_name(p) for p in _parts(m) if _flag(p, "CanCollide") and _name(p) != "Hitbox"] == []
+        top = _pos(b)[1] + _size(b)[0] / 2 - gy
+        assert top > t.MAT_TOP > _pos(b)[1] - _size(b)[0] / 2 - gy  # a lona fica dentro do Bounce: quem pisa encosta nele
+
+
+def test_trampolines_are_far_from_bases_and_shops(tmp_path):
+    """Pula-se 30 studs: o trampolim fica a pelo menos 40 studs (da borda) de qualquer base (muro, cerca e telhado ficam
+    dentro do retângulo do terreno) e de qualquer loja (a pegada de shops.footprint)."""
+    ws = _workspace(tmp_path)
+    found = _trampoline_anchors(_kids(ws)["Map"])
+    assert len(found) == 3
+    R, pw, pd = common.MAP["PlotRadius"], common.MAP["PlotWidth"], common.MAP["PlotDepth"]
+    for m in found:
+        x, _, z = _pos(_kids(m)["Anchor"])
+        for ang in common.MAP["PlotAngles"]:
+            th = math.radians(ang)
+            dx, dz = x - R * math.cos(th), z - R * math.sin(th)
+            u, w = -dx * math.sin(th) + dz * math.cos(th), dx * math.cos(th) + dz * math.sin(th)
+            gap = math.hypot(max(abs(u) - pw / 2, 0), max(abs(w) - pd / 2, 0))
+            assert gap - trampolines.DIAMETER / 2 >= trampolines.MIN_CLEAR, (x, z, ang, gap)
+        for sid in common.SHOPS:
+            cx, cz, w, d = shops_mod.footprint(sid)
+            gap = math.hypot(max(abs(x - cx) - w / 2, 0), max(abs(z - cz) - d / 2, 0))
+            assert gap - trampolines.DIAMETER / 2 >= trampolines.MIN_CLEAR, (x, z, sid, gap)
+        assert trampolines.wall_gap(x, z, trampolines.plot_rects(common.MAP), [shops_mod.footprint(s) for s in common.SHOPS]) \
+            - trampolines.DIAMETER / 2 >= trampolines.MIN_CLEAR
+
+
+def test_trampolines_stand_where_promised(tmp_path):
+    """O do Bairro fica perto do parquinho (o escorregador SlideDeck), o da Praia na areia seca (entre a calçada e o mar) e
+    o do Bairro Nobre no gramado (fora dos canteiros e da pista); nenhum em cima de outra peça que colide."""
+    ws = _workspace(tmp_path)
+    mp = _kids(ws)["Map"]
+    found = sorted(_trampoline_anchors(mp), key=lambda m: _pos(_kids(m)["Anchor"])[0])
+    slide = [p for p in _walk(mp) if p.get("class") == "Part" and _name(p) == "SlideDeck"]
+    assert len(slide) == 1
+    sx, _, sz = _pos(slide[0])
+    ax, _, az = _pos(_kids(found[0])["Anchor"])
+    assert math.hypot(ax - sx, az - sz) <= 45, (ax, az, sx, sz)
+    px, _, pz = _pos(_kids(found[1])["Anchor"])
+    assert 26 <= abs(pz) <= common.TERRAIN["Shore"] - ground_mod.BEACH_DRY - 5, pz
+    for m in found:
+        x, _, z = _pos(_kids(m)["Anchor"])
+        assert abs(z) >= 26 + 5, (x, z)  # fora da pista e da calçada
+        mine = {id(p) for p in _walk(m)}
+        r = trampolines.DIAMETER / 2
+        for p in _parts(mp):
+            if id(p) in mine or not _flag(p, "CanCollide"):
+                continue
+            pts = _corners(p)
+            if max(q[1] for q in pts) <= 0.5:
+                continue
+            overlap = (min(q[0] for q in pts) < x + r and max(q[0] for q in pts) > x - r
+                       and min(q[2] for q in pts) < z + r and max(q[2] for q in pts) > z - r)
+            assert not overlap, (_name(p), x, z)

@@ -32,6 +32,7 @@ só no publicado (mapa antigo) é aviso; faltar nos dois é falha.
 A chave da API não aparece aqui: o proxy de rede põe o cabeçalho (veja luau_exec.py). Nunca imprima cabeçalhos.
 """
 import json
+import math
 import os
 import re
 import sys
@@ -629,6 +630,67 @@ do
 	if rigGround then
 		rigGround:Destroy()
 	end
+	-- trampolim: Trampolines.Launch num boneco R15 em cima de uma peça Bounce (falsa, no chão alto): a velocidade para cima
+	-- é raiz(2 g h), o segundo pulo no mesmo instante é recusado (intervalo), com malote só o pulinho, e longe da peça não
+	-- lança. O Effect "Bounce" sai para todos (o remoto do contrato) e o "Flip" só para um Player de verdade (aqui é falso).
+	do
+		local okRig, rig = pcall(function()
+			return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+		end)
+		local T = Registry.Trampolines
+		if not okRig or not T then
+			play.launch = {{ err = if okRig then "Registry.Trampolines não existe" else "boneco: " .. tostring(rig) }}
+		else
+			local pad = Instance.new("Part")
+			pad.Name = "GameCheckPad"
+			pad.Shape = Enum.PartType.Cylinder
+			pad.Size = Vector3.new(0.8, 8.4, 8.4)
+			pad.CFrame = CFrame.new(0, floorTop + 2.7, 0) * CFrame.Angles(0, 0, math.rad(90))
+			pad.Anchored = true
+			pad.CanCollide = false
+			pad.CanQuery = false
+			pad:SetAttribute("Trampoline", true)
+			pad.Parent = Workspace
+			rig.Name = "GameCheck_launch"
+			rig.Parent = Workspace
+			local root = rig:FindFirstChild("HumanoidRootPart")
+			root.Anchored = true
+			rig:PivotTo(CFrame.new(0, floorTop + 5.7, 0))
+			root.Anchored = false
+			local who = {{ Name = "GameCheckLaunch", DisplayName = "GameCheckLaunch", UserId = -24242426, Parent = nil, Character = rig }}
+			local r = {{ gravity = Workspace.Gravity, height = Config.Trampoline.Height, carryHeight = Config.Trampoline.CarryHeight,
+				cooldown = Config.Trampoline.Cooldown }}
+			local function launch()
+				root.AssemblyLinearVelocity = Vector3.zero
+				local speed, why = T.Launch(who, pad)
+				return speed, why, root.AssemblyLinearVelocity.Y
+			end
+			r.speed1, r.why1, r.vy1 = launch()
+			r.speed2, r.why2 = T.Launch(who, pad)
+			task.wait(Config.Trampoline.Cooldown + 0.1)
+			r.speed3, r.why3, r.vy3 = launch()
+			task.wait(Config.Trampoline.Cooldown + 0.1)
+			local realCarry = Registry.Carry.IsCarrying
+			Registry.Carry.IsCarrying = function()
+				return true
+			end
+			r.speedCarry, r.whyCarry, r.vyCarry = launch()
+			Registry.Carry.IsCarrying = realCarry
+			task.wait(Config.Trampoline.Cooldown + 0.1)
+			root.Anchored = true
+			rig:PivotTo(CFrame.new(40, floorTop + 5.7, 0))
+			root.Anchored = false
+			r.speedFar, r.whyFar = T.Launch(who, pad)
+			root.Anchored = true
+			rig:PivotTo(CFrame.new(0, floorTop - 3, 0))
+			root.Anchored = false
+			r.speedBelow, r.whyBelow = T.Launch(who, pad)
+			r.speedNoPad, r.whyNoPad = T.Launch(who, floor)
+			play.launch = r
+			rig:Destroy()
+			pad:Destroy()
+		end
+	end
 	floor:Destroy()
 	if jewel then
 		local strip = jewel.Lasers:FindFirstChildWhichIsA("BasePart")
@@ -821,6 +883,22 @@ def check(result):
         f"nocaute no chão: não mexe (pé {ground.get('before', 0):+.2f} -> {ground.get('after', 0):+.2f})"
         + (f": {ground.get('err')}" if ground.get("err") else ""))
     row(air.get("upLater") is True, "de pé de novo depois do KnockTime (solto)")
+    launch = p.get("launch") or {}
+    g, h, ch = launch.get("gravity", 196.2), launch.get("height", 30), launch.get("carryHeight", 8)
+    want, want_carry = math.sqrt(2 * g * 30), math.sqrt(2 * g * 8)
+    row(not launch.get("err") and h == 30 and ch == 8 and launch.get("cooldown") == 0.5,
+        f"Config.Trampoline: altura {h}, com malote {ch}, intervalo {launch.get('cooldown')}" + (f": {launch.get('err')}" if launch.get("err") else ""))
+    row(abs((launch.get("speed1") or 0) - want) < 0.01 and abs((launch.get("vy1") or 0) - want) < 0.5,
+        f"Trampolines.Launch num R15 falso: velocidade para cima {launch.get('vy1')} (esperado {want:.2f} = raiz(2 g 30), g = {g})")
+    row(launch.get("speed2") is None and launch.get("why2") == "cooldown",
+        f"Launch no mesmo instante é recusado pelo intervalo (motivo {launch.get('why2')})")
+    row(abs((launch.get("speed3") or 0) - want) < 0.01, f"Launch de novo depois do intervalo ({launch.get('why3') or 'ok'})")
+    row(abs((launch.get("speedCarry") or 0) - want_carry) < 0.01 and abs((launch.get("vyCarry") or 0) - want_carry) < 0.5,
+        f"com malote só o pulinho: {launch.get('vyCarry')} (esperado {want_carry:.2f} = raiz(2 g 8))")
+    row(launch.get("speedFar") is None and launch.get("whyFar") == "position"
+        and launch.get("speedBelow") is None and launch.get("whyBelow") == "position"
+        and launch.get("speedNoPad") is None and launch.get("whyNoPad") == "pad",
+        f"longe, por baixo e numa peça sem o atributo Trampoline não lança ({launch.get('whyFar')}, {launch.get('whyBelow')}, {launch.get('whyNoPad')})")
     if p.get("lenses"):
         row(p.get("lensOk") == p.get("lenses"), f"lentes das câmeras na frente da câmera apontada ({p.get('lensOk')} de {p.get('lenses')})")
     else:

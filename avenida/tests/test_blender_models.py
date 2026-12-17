@@ -1094,3 +1094,56 @@ def test_landmark_models_fit_their_hitboxes():
             else:
                 assert min(c.x for c in near) <= cx - sx / 2 + 0.6 and max(c.x for c in near) >= cx + sx / 2 - 0.6, (name, b)
                 assert min(c.z for c in near) <= cz - sz / 2 + 0.6 and max(c.z for c in near) >= cz + sz / 2 - 0.6, (name, b)
+
+
+# Task 14: o trampolim (art/blender/Trampolim.py; as medidas em builder/trampolines.py). Ø 10, até 2.500 triângulos; a Lona
+# é uma peça só dela (rótulo próprio, o models.json grava "spin_axes": o ponto e o eixo em cima da lona) e a Hitbox é o
+# cilindro da base até a altura da lona.
+TRAMPOLINE_TRIS = 2500
+
+
+def _trampolines():
+    sys.path.insert(0, os.path.join(AVENIDA, "builder"))
+    import trampolines
+    return trampolines
+
+
+def test_trampoline_model_stats():
+    t = _trampolines()
+    row = rows().get(t.MODEL)
+    assert row is not None, f"{t.MODEL} não está no models.json (rode o build_all.py Trampolim)"
+    assert row.get("script") == "Trampolim.py"
+    assert row.get("pivot") is True and "Pivot" in row["parts"]
+    assert row["limit"] == TRAMPOLINE_TRIS and row["triangles"] <= TRAMPOLINE_TRIS, (row["limit"], row["triangles"])
+    assert abs(row["min"][1]) <= 0.05 + 1e-9, row["min"]
+    for axis in (0, 2):
+        assert abs(row["size"][axis] - t.DIAMETER) <= 0.3, (axis, row["size"])
+        assert abs(row["center"][axis]) <= 0.05, row["center"]
+    assert t.MAT_TOP <= row["size"][1] <= t.MAT_TOP + 1.0, row["size"]
+    labels = {p.split("_")[0] for p in row["parts"] if p != "Pivot"}
+    assert {"Lona", "Mola", "Borda"} <= labels, labels
+    assert set(row["spin_axes"]) == {"Lona"}
+    got, (point, axis) = row["spin_axes"]["Lona"], t.SPIN[t.MODEL]["Lona"]
+    assert got["point"] == pytest.approx(list(point), abs=1e-3) and got["axis"] == pytest.approx(list(axis), abs=1e-6)
+    assert all(len(p.split("_")) in (2, 3) for p in row["parts"] if p != "Pivot"), row["parts"]
+
+
+def test_trampoline_mat_and_hitbox():
+    """A Lona é só dela, redonda, com o topo em MAT_TOP; o resto do modelo até o topo da lona cabe no cilindro da Hitbox
+    (ninguém atravessa o que vê) e a Hitbox chega na borda do modelo (ninguém esbarra em ar)."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import Trampolim
+
+    t = _trampolines()
+    m = {x.name: x for x in Trampolim.build()}[t.MODEL]
+    mat = [g for g in m.groups.values() if g["label"] == "Lona"]
+    assert mat and all(g["labels"] == {"Lona"} for g in mat)
+    cos = [v.co for g in mat for v in g["bm"].verts]
+    assert abs(max(c.y for c in cos) - t.MAT_TOP) <= 0.02, max(c.y for c in cos)
+    assert abs(max(math.hypot(c.x, c.z) for c in cos) - t.MAT_RADIUS) <= 0.1
+    boxes = t.solid_boxes()
+    pts = [c for g in m.groups.values() if g["label"] not in ("Lona", "Pivot") for c in _edge_points(g["bm"])]
+    out = [(round(c.x, 2), round(c.y, 2), round(c.z, 2)) for c in pts if not any(_in_hitbox(c, b, 0.05, 0.3) for b in boxes)]
+    assert out == [], (len(out), out[:6])
+    assert max(math.hypot(c.x, c.z) for c in pts) >= t.DIAMETER / 2 - 0.1  # a borda chega na Hitbox
