@@ -31,6 +31,18 @@ as bases vistas de cima, para conferir o chão de terreno), por exemplo
 Para comparar com uma versão antiga: `git show <commit>:avenida/place/AvenidaDoAssalto.rbxlx > /tmp/antes.rbxlx`
 e rode o export e o render nela (`out/antes`).
 
+### Dia e noite (Task 22)
+
+`render.mjs ... --clock=<hora>` (0 a 24) tira todas as fotos na hora dada, como o ciclo do jogo: o sol e o céu seguem a hora e, de
+18,5 às 6,5, é noite: as luzes dos postes (atributo `NightLight`) e as janelas (atributo `NightGlow`, nas peças em blocos e nas
+peças `Janela_...` dos modelos) acendem. A Cidade Neon (zona com `FixedClock`) mantém o fim de tarde no céu. Sem a opção, cada zona
+usa a hora dela, como antes.
+
+```sh
+node avenida/tools/preview/render.mjs /tmp/m.json /tmp/dia --clock=14 zona1 nobre aereo
+node avenida/tools/preview/render.mjs /tmp/m.json /tmp/noite --clock=23 zona1 nobre aereo
+```
+
 ### As bases (Task 22)
 
 O `export.py` monta as 7 bases com o `PlotBuilder` **embutido no lugar** (o mesmo código que o servidor roda,

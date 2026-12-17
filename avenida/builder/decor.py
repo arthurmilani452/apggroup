@@ -80,8 +80,11 @@ def frame(cx, cz, ry):
     return lambda u, w: (cx + u * xa[0] + w * za[0], cz + u * xa[1] + w * za[1])
 
 
-def light(part_, color=WARM, rng=24.0, brightness=1.2):
-    part_.add(Inst("PointLight", "Light", Color=Color.rgb(*color), Range=float(rng), Brightness=float(brightness), Shadows=False))
+def light(part_, color=WARM, rng=24.0, brightness=1.2, night=False):
+    """PointLight na peça. night=True: a luz de um poste (Task 22), que começa apagada (Enabled = false) e leva o atributo
+    NightLight: a tela (NightLights) liga à noite e apaga de dia."""
+    extra = dict(Enabled=False, attributes={"NightLight": True}) if night else {}
+    part_.add(Inst("PointLight", "Light", Color=Color.rgb(*color), Range=float(rng), Brightness=float(brightness), Shadows=False, **extra))
     return part_
 
 
@@ -125,7 +128,7 @@ def street_lamp(parent, x, z, side, y0=SIDEWALK, glow=WARM, pole=(64, 66, 78), n
     D(m, "Head", x, top - 0.55, z - side * 3.2, 1.4, 0.6, 2.0, pole, "Metal")
     g = D(m, "Glow", x, top - 0.95, z - side * 3.2, 1.0, 0.2, 1.5, glow, "Neon", exact=True)
     if lit:
-        light(g, glow, 30.0, 1.3)
+        light(g, glow, 30.0, 1.3, night=True)
     anchor(m, "PosteRua", x, y0, z, ry=0 if side > 0 else 180, scale=(1 + h) / 13, colors=colors)
     hitbox(m, x, y0 + (1 + h) / 2, z, 0.7, 1 + h, 0.7, round_=True)
     parent.add(m)
@@ -142,7 +145,7 @@ def garden_lamp(parent, x, z, y0=FLOOR, glow=WARM, pole=(60, 62, 72), h=7.0, lit
     D(m, "Lantern", x, top + 0.6, z, 1.1, 1.2, 1.1, glow, "Neon", exact=True)
     D(m, "Hat", x, top + 1.45, z, 1.6, 0.5, 1.6, pole, "Metal")
     if lit:
-        light(m.children[-2], glow, 20.0, 1.0)
+        light(m.children[-2], glow, 20.0, 1.0, night=True)
     colors = {}
     if tuple(pole) != (60, 62, 72):
         colors["Iron"] = pole

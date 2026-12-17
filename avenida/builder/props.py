@@ -810,7 +810,7 @@ def adobe_house(parent, x, z, w, d, side, wall, k, y0=FLOOR):
     body = D(m, "AdobeBody", x, y0 + 3.2, z, w, 6.4, d, wall, "Sandstone")
     D(m, "AdobeRoof", x, y0 + 6.4 + 0.4, z, w + 1, 0.8, d + 1, (170, 90, 65), "Sandstone", shadow=True)
     D(m, "Door", x, y0 + 2.5, zf - side * 0.15, 3, 5, 0.3, (110, 70, 45), "Wood")
-    D(m, "Window", x + w / 3.2, y0 + 4, zf - side * 0.15, 2.4, 2, 0.3, (90, 60, 45), "Wood")
+    D(m, "Window", x + w / 3.2, y0 + 4, zf - side * 0.15, 2.4, 2, 0.3, (90, 60, 45), "Wood", attributes={"NightGlow": True})
     awning(m, x, y0 + 5.4, zf - side * 1.3, 4.6, 2.4, [(90, 150, 80), (240, 230, 200)], ry=0 if side > 0 else 180)
     c = body.props["Color"]
     W, H, Dp = structures.VILLA

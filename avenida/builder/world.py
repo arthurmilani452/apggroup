@@ -156,6 +156,9 @@ HOUSE_ROOFS = [(200, 60, 50), (200, 60, 50), (210, 95, 55), (60, 86, 140), (72, 
 DOORS = [(110, 70, 45), (60, 110, 150), (60, 120, 80), (200, 60, 50), (250, 250, 245)]
 
 
+GLOW = {"NightGlow": True}  # a janela acende à noite (Task 22: a tela, StarterPlayerScripts/NightLights, a põe em Neon)
+
+
 def house(m, cx, zf, side, name, s, wall_c, roof_c, trim=(250, 248, 240), fence=None):
     """Casinha do Bairro com a frente em zf olhando a pista: âncora do modelo `name` (CasinhaBairro<k>, buildings.house_model)
     na escala s; o corpo em blocos é o corpo do modelo nessa escala (buildings.fit), e só as Hitboxes (o corpo e, no
@@ -188,7 +191,7 @@ def house(m, cx, zf, side, name, s, wall_c, roof_c, trim=(250, 248, 240), fence=
     for k in (-1, 1):
         x = cx + k * w / 3.2
         D(hold, "WindowFrame", x, wy, zf + f * 0.1, 3.4, 3.4, 0.2, trim)
-        D(hold, "Window", x, wy, zf + f * 0.3, 2.6, 2.6, 0.2, (175, 215, 235), exact=True)
+        D(hold, "Window", x, wy, zf + f * 0.3, 2.6, 2.6, 0.2, (175, 215, 235), exact=True, attributes=GLOW)
         if name == "CasinhaBairro1":  # floreira
             D(hold, "WindowBox", x, wy - 1.95, zf + f * 0.55, 3.0, 0.6, 0.7, (150, 100, 65), "WoodPlanks")
             for j in (-1, 1):
@@ -247,7 +250,7 @@ def mansion(m, cx, cz, side, pal):
         D(m, "MansionWing", wx, FLOOR + 4.45, cz - f * 2, 9, 9, 14, white)
         D(m, "MansionWingTop", wx, FLOOR + 9.25, cz - f * 2, 9.6, 0.6, 14.6, gold, "Metal", exact=True, shadow=True)
         D(m, "WindowFrame", wx, FLOOR + 4.6, cz + f * 5.1, 3.4, 4.2, 0.2, gold, "Metal", exact=True)
-        D(m, "Window", wx, FLOOR + 4.6, cz + f * 5.3, 2.6, 3.4, 0.2, (175, 215, 235), exact=True)
+        D(m, "Window", wx, FLOOR + 4.6, cz + f * 5.3, 2.6, 3.4, 0.2, (175, 215, 235), exact=True, attributes=GLOW)
     # pórtico: laje e frontão triangular apoiados em 4 colunas
     pz = zf + f * 3.5
     D(m, "PorchFloor", cx, FLOOR + 0.35, pz, 16, 0.7, 7, (235, 232, 225), "Marble")
@@ -263,7 +266,7 @@ def mansion(m, cx, cz, side, pal):
         for fl in range(2):
             x = cx + k * 11.5
             D(m, "WindowFrame", x, FLOOR + 3.6 + fl * 5.6, zf + f * 0.1, 3.4, 4.2, 0.2, gold, "Metal", exact=True)
-            D(m, "Window", x, FLOOR + 3.6 + fl * 5.6, zf + f * 0.3, 2.6, 3.4, 0.2, (175, 215, 235), exact=True)
+            D(m, "Window", x, FLOOR + 3.6 + fl * 5.6, zf + f * 0.3, 2.6, 3.4, 0.2, (175, 215, 235), exact=True, attributes=GLOW)
     anchor(m, "Mansao", cx, FLOOR, cz, ry=ry, colors={"Parede": white, "Telhado": slate})
     hitboxes(m, buildings.solid_boxes("Mansao"), cx, FLOOR, cz, ry)
     root.add(m)

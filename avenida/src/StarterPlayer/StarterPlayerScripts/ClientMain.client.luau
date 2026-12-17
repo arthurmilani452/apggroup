@@ -34,6 +34,7 @@ local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Alarm = require(script.Parent:WaitForChild("Alarm"))
 local WorldLife = require(script.Parent:WaitForChild("WorldLife"))
+local NightLights = require(script.Parent:WaitForChild("NightLights"))
 
 -- Cutscenes e TutorialUI nunca derrubam o resto: se o módulo falhar ao carregar, entra um substituto vazio
 -- (o título vira "libera o personagem na hora").
@@ -387,6 +388,7 @@ for name, start in
 		ZoneLight = ZoneLight.Start,
 		FX = FX.Start,
 		WorldLife = WorldLife.Start,
+		NightLights = NightLights.Start,
 	}
 do
 	task.spawn(function()

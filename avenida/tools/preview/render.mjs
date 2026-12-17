@@ -1,6 +1,10 @@
 // Tira os screenshots da prévia do mapa (1280 x 720), uma imagem por câmera.
 //
-//   node avenida/tools/preview/render.mjs <cena.json> <pasta> [--check-models] [câmera ...]
+//   node avenida/tools/preview/render.mjs <cena.json> <pasta> [--check-models] [--clock=<hora>] [câmera ...]
+//
+// --clock=<hora>: a hora do dia (0 a 24, a do Lighting.ClockTime) de todas as fotos, como o ciclo de dia e noite do jogo
+// (Task 22): o sol, o céu e, entre 18,5 e 6,5, a noite (as luzes dos postes e as janelas acesas). A zona com FixedClock (a
+// Cidade Neon) mantém a hora dela no céu. Sem a opção, cada zona usa a hora dela, como antes.
 //
 // --check-models: em vez das fotos, imprime a caixa de cada FBX usado nas âncoras contra a do art/blender/out/models.json
 // e sai com 1 se algum eixo diferir mais de 5% (a unidade e os eixos do FBX).
@@ -19,7 +23,13 @@ const { chromium } = require('playwright');
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const checkModels = args.includes('--check-models');
-const [sceneArg, outArg, ...only] = args.filter((a) => a !== '--check-models');
+const clockArg = args.find((a) => a.startsWith('--clock='));
+const clock = clockArg ? Number(clockArg.slice('--clock='.length)) : null;
+if (clockArg && !(clock >= 0 && clock < 24)) {
+	console.error('--clock=<hora> pede um número de 0 a 24');
+	process.exit(1);
+}
+const [sceneArg, outArg, ...only] = args.filter((a) => a !== '--check-models' && !a.startsWith('--clock='));
 if (!sceneArg || !outArg) {
 	console.error('uso: node render.mjs <cena.json> <pasta> [--check-models] [câmera ...]');
 	process.exit(1);
@@ -65,7 +75,7 @@ try {
 	page.on('pageerror', (e) => console.error('erro na página:', e.message));
 	// um FBX que não existe devolve 404 de propósito (a versão em blocos fica): não é erro
 	page.on('console', (m) => { if (m.type() === 'error' && !m.location().url.includes('/models/')) console.error('console:', m.text()); });
-	await page.goto(`http://127.0.0.1:${port}/`);
+	await page.goto(`http://127.0.0.1:${port}/${clock === null ? '' : `?clock=${clock}`}`);
 	await page.waitForFunction(() => window.ready !== undefined, null, { timeout: 60000 });
 	await page.evaluate(() => window.ready);
 	if (checkModels) process.exitCode = await checkBoxes(page);

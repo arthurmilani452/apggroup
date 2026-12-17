@@ -10,6 +10,14 @@ import common
 from common import CF, CYL
 from rbxlx import V3
 
+# Modelos do Blender com a peça Janela_<cor> (o vidro, uma peça só com todas as janelas) que NÃO é neon: a âncora deles leva
+# NightGlow = "Janela" e a tela (StarterPlayerScripts/NightLights) troca essa peça do clone para Neon à noite. Os de neon
+# (PredioNeon, TorreHorizonte) já são acesos. test_dia_noite.py confere esta lista com o models.json.
+NIGHT_WINDOWS = frozenset({
+    "CasinhaBairro1", "CasinhaBairro2", "CasinhaBairro3", "Mansao", "PredioFinanceiro1", "PredioFinanceiro2", "BarcoPesca",
+    "TorreRelogio", "QuiosquePraia", "TorreSalvaVidas", "CasaVila1", "CasaVila2", "Farol",
+})
+
 
 def anchor(model, name, x, y0, z, ry=0.0, scale=1.0, colors=None, alphas=None, parts=None, tilt=0.0):
     """Marca `model` para trocar pelo modelo `name`; devolve a peça fantasma Anchor em (x, y0, z) girada ry graus em Y.
@@ -25,6 +33,8 @@ def anchor(model, name, x, y0, z, ry=0.0, scale=1.0, colors=None, alphas=None, p
     tilt: graus em volta do Z do modelo depois do giro em Y (o X do modelo sobe ou desce: o trecho do varal ao longo da
     corda, Task 21); o Swaps põe o clone no CFrame inteiro da Anchor."""
     model.attributes["Model3D"] = name
+    if name in NIGHT_WINDOWS:
+        model.attributes["NightGlow"] = "Janela"
     if isinstance(scale, (tuple, list)):
         if any(s != 1 for s in scale):
             model.attributes["Model3DScale"] = V3(*(float(s) for s in scale))
