@@ -42,6 +42,11 @@ O JSON tem:
            Attachments Jato do chafariz ({p: a boca no mundo, dir: [x, z] para onde a água vai no chão, style, reach, rise,
            drop}); gulls, as peças Gaivotas ({pos, n}); fountain e gull, os números do Config.WorldLife.Fountain e .Gulls
            embutido no lugar. A prévia desenha as gotas como pontos, o fio d'água como um tubo e as gaivotas paradas no ar.
+  pedestrians os pedestres das calçadas (Task 34), que no jogo só a tela de cada jogador mostra (StarterPlayerScripts/
+           Pedestrians): o WalkPlan e o Config EMBUTIDOS no lugar, rodados no Lune (pedestrians.luau) nas peças Lane do
+           Map.Walkways: lanes ([ax, ay, az, bx, by, bz, zona]) e zones ({zona: [{x, y, z, yaw, outfit, shirt, pants, skin, hair}]},
+           onde cada pedestre de quem está naquela zona começa e as cores da roupa). O render.mjs --pedestres=<zona> desenha.
+           Lugar sem WalkPlan: sem pedestres.
 """
 import json
 import math
@@ -424,6 +429,19 @@ def built_plots(place):
             return json.load(f)
 
 
+def pedestrians(place):
+    """Roda o pedestrians.luau no lugar: as pistas e onde começam os pedestres de quem está em cada zona (Task 34)."""
+    root = ET.parse(place).getroot()
+    if not module_source(root, "WalkPlan"):
+        return None
+    lune = shutil.which("lune") or os.path.expanduser("~/.local/bin/lune")
+    with tempfile.TemporaryDirectory() as tmp:
+        out = os.path.join(tmp, "pedestrians.json")
+        subprocess.run([lune, "run", os.path.join(HERE, "pedestrians.luau"), place, out], check=True)
+        with open(out, encoding="utf-8") as f:
+            return json.load(f)
+
+
 def lighting(root):
     lt = next(i for i in root.findall("Item") if i.get("class") == "Lighting")
     out = {}
@@ -461,7 +479,7 @@ def export(place, out_path, bases=True):
     ex.life["fountain"], ex.life["gull"] = life_config(root)
     data = dict(parts=ex.parts, lights=ex.lights, texts=ex.texts, lighting=lighting(root), zones=zone_lights(root), marks=ex.marks,
                 terrain=ground, swaps=ex.swaps, glows=ex.glows, checker=ex.checker, textures=ex.textures, bases=built["plots"] if built else None,
-                pictures=ex.pictures, life=ex.life)
+                pictures=ex.pictures, life=ex.life, pedestrians=pedestrians(place))
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(data, f, separators=(",", ":"))
     cols = len(ground["cells"]) if ground else 0

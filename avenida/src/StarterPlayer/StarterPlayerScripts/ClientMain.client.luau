@@ -55,6 +55,14 @@ if not cutscenesLoaded then
 		end,
 	}
 end
+-- Pedestres (Task 34): puro enfeite; se o módulo falhar ao carregar, a tela segue sem eles
+local pedestriansLoaded, Pedestrians = pcall(function()
+	return require(script.Parent:WaitForChild("Pedestrians"))
+end)
+if not pedestriansLoaded then
+	warn("[ClientMain] Pedestrians falhou ao carregar:", Pedestrians)
+	Pedestrians = { Start = function() end }
+end
 local tutorialLoaded, TutorialUI = pcall(function()
 	return require(script.Parent:WaitForChild("TutorialUI"))
 end)
@@ -378,8 +386,8 @@ if not panelsOk then
 end
 
 ---------------------------------------------------------------------
--- Mundo na tela: placas, contornos, luz por zona, efeitos, Vida no mapa e alarme (cada um sozinho: um que falha não derruba
--- os outros)
+-- Mundo na tela: placas, contornos, luz por zona, efeitos, Vida no mapa, pedestres e alarme (cada um sozinho: um que falha
+-- não derruba os outros)
 ---------------------------------------------------------------------
 for name, start in
 	{
@@ -389,6 +397,7 @@ for name, start in
 		FX = FX.Start,
 		WorldLife = WorldLife.Start,
 		NightLights = NightLights.Start,
+		Pedestrians = Pedestrians.Start,
 	}
 do
 	task.spawn(function()

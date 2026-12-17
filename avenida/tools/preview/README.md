@@ -55,6 +55,19 @@ embutido) em `life`, e o `main.js` desenha uma foto parada: as gotas como pontos
 `WorldLifeRules.Jet`, e as gaivotas com as mesmas peças e contas (`GullPlan`, `Gull`, `GullWing`) no instante 6,2 s. O que
 pisca, balança e gira (neon, varais, bandeirinhas, barcos, marcos, relógio) não aparece mexendo numa foto.
 
+### Pedestres (Task 34)
+
+No jogo, a tela de cada jogador (`StarterPlayerScripts/Pedestrians`) põe bonecos R15 de verdade andando nas pistas do mapa (as
+peças fantasmas `Lane` da pasta `Map.Walkways`). O `export.py` roda o `WalkPlan` e o `Config` **embutidos no lugar** no Lune
+(`pedestrians.luau`) e guarda em `pedestrians` as pistas e, para quem está em cada zona (0 a 5), onde cada pedestre começa (o
+`WalkPlan.Spawn`) e as cores da roupa dele. `render.mjs --pedestres[=<zona>]` (1 sem número) desenha um marcador por pedestre
+de quem está na zona (a cápsula na cor da camisa, a calça embaixo, a cabeça na cor da pele com o cabelo, virada para onde ele
+anda) e as pistas como uma faixa amarela fina no chão; sem a opção, nada muda nas outras fotos.
+
+```sh
+node avenida/tools/preview/render.mjs /tmp/m.json /tmp/pedestres --pedestres=1 calcada zona1 praca
+```
+
 ### As bases (Task 22)
 
 O `export.py` monta as 7 bases com o `PlotBuilder` **embutido no lugar** (o mesmo código que o servidor roda,
@@ -108,6 +121,9 @@ e sai com 1 se algum eixo (min, max ou tamanho) diferir mais de 5% do tamanho (m
 - `plotshim.luau` (Lune): roda o `PlotBuilder` de verdade fora do Roblox (`@lune/roblox` para Instance, CFrame,
   Color3 e Enum; `ReplicatedStorage.Shared` falso que resolve o `require` pelo texto dos módulos; âncoras com
   `WorldPosition`). O teste `avenida/tests/plotbuilder_spec.luau` usa o mesmo shim.
+- `pedestrians.luau` (Lune): `lune run pedestrians.luau <lugar.rbxlx> <saída.json>` roda o `WalkPlan` e o `Config` embutidos
+  no lugar nas peças `Lane` do `Map.Walkways` e escreve as pistas e onde começam os pedestres de quem está em cada zona (o
+  `export.py` chama sozinho; lugar sem `WalkPlan`: sem pedestres).
 - `terrain.luau` (Lune): `lune run terrain.luau <Config.luau> <TerrainPlan.luau> <saída.json>` escreve o terreno
   visto de cima (colunas de 4 studs: superfície do sólido, material, superfície da água) e as cores do
   `Config.Terrain`. As alturas já são as que aparecem no Roblox (o sólido sobe `SurfaceLift`, o cilindro arredonda

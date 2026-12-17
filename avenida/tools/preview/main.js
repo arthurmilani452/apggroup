@@ -633,6 +633,44 @@ function lifeGulls(life) {
 	});
 }
 
+// os pedestres das calçadas (Task 34, ?pedestres=<zona> do render.mjs --pedestres): no jogo, R15 de verdade só na tela de cada
+// jogador; aqui um marcador em cada ponto onde começa um pedestre de quem está na zona (o WalkPlan.Spawn do export.py): a
+// cápsula na cor da camisa, a faixa da calça embaixo e a cabeça na cor da pele com o cabelo, do tamanho do R15 (5,2 de altura),
+// virada para onde ele anda; e as pistas (as peças Lane) como uma faixa fina no chão
+function pedestrianLayer(ped, zone) {
+	if (!ped || !ped.zones || !ped.zones[zone]) return;
+	const stripe = new THREE.MeshBasicMaterial({ color: 0xfff3a0, transparent: true, opacity: 0.55, depthWrite: false });
+	for (const [ax, ay, az, bx, by, bz] of ped.lanes) {
+		const len = Math.hypot(bx - ax, bz - az);
+		const m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.04, 0.35), stripe);
+		m.position.set((ax + bx) / 2, Math.max(ay, by) + 0.03, (az + bz) / 2);
+		m.rotation.y = Math.atan2(-(bz - az), bx - ax);
+		m.renderOrder = 2;
+		scene.add(m);
+	}
+	const mat = (c) => new THREE.MeshStandardMaterial({ color: new THREE.Color().setHex(c, THREE.SRGBColorSpace), roughness: 0.55, metalness: 0 });
+	for (const w of ped.zones[zone]) {
+		const g = new THREE.Group();
+		const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.85, 2.3, 6, 16), mat(w.shirt));
+		body.position.y = 2.0;
+		const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 1.5, 16), mat(w.pants));
+		legs.position.y = 0.75;
+		const head = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 12), mat(w.skin));
+		head.position.y = 4.45;
+		const hair = new THREE.Mesh(new THREE.SphereGeometry(0.66, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.42), mat(w.hair));
+		hair.position.y = 4.5;
+		const nose = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.35), mat(w.shirt)); // a frente (-Z), para onde anda
+		nose.position.set(0, 3.0, -0.9);
+		for (const m of [body, legs, head, hair, nose]) {
+			m.castShadow = true;
+			g.add(m);
+		}
+		g.position.set(w.x, w.y, w.z);
+		g.rotation.y = w.yaw; // CFrame.Angles(0, yaw, 0): a frente -Z olha para onde anda
+		scene.add(g);
+	}
+}
+
 async function load() {
 	const params = new URLSearchParams(location.search);
 	DATA = await (await fetch(params.get('scene') || '/scene.json')).json();
@@ -681,6 +719,7 @@ async function load() {
 		lifeJets(DATA.life);
 		lifeGulls(DATA.life);
 	}
+	if (params.has('pedestres')) pedestrianLayer(DATA.pedestrians, params.get('pedestres') || '1');
 
 	// bloom seletivo: só o Neon brilha (no Roblox o Threshold 1,6 deixa de fora o plástico iluminado pelo sol)
 	const renderPass = new RenderPass(scene, camera);

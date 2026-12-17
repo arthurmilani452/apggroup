@@ -1114,6 +1114,36 @@ Config.WorldLife = {
 	Print = { Label = "Nota", Every = 1.2, Out = 0.5, Slide = 0.8, Burst = 3 },
 }
 
+-- Pedestres nas calçadas (Task 34, spec A.5): gente andando nas calçadas e na praça, só na tela de cada jogador
+-- (StarterPlayerScripts/Pedestrians; as contas no Shared/WalkPlan; as pistas são as peças Lane da pasta Map.Walkways). Puro
+-- enfeite: sem colisão, toque nem consulta; não mexem no jogo, nos seguranças nem na polícia. PerPlayer pedestres por jogador
+-- (LowGfx com "gráficos baixos") nas pistas da zona dele, das vizinhas e da praça, com Outfits roupas; andam de Speed[1] a
+-- Speed[2] studs/s, param de Pause[1] a Pause[2] s na ponta da pista e, com o alarme de uma loja (Remotes.Effect "Siren") a
+-- até FleeRadius studs (da porta da frente da loja), correm para longe a FleeSpeed studs/s por FleeTime s.
+Config.Pedestrians = { PerPlayer = 12, LowGfx = 6, Outfits = 8, Speed = { 4, 6.5 }, Pause = { 1, 3 }, FleeRadius = 60, FleeTime = 6, FleeSpeed = 14 }
+-- Os corpos dos pedestres (ServerScriptService/Game/PedestrianBodies): um R15 do Roblox por roupa de Clothes (na ordem; tantas
+-- quanto Config.Pedestrians.Outfits), pelo mesmo caminho dos seguranças (Players:CreateHumanoidModelFromDescription, com o prazo
+-- Config.GuardLook.BuildTimeout), em ReplicatedStorage.PedestrianBodies. Cada roupa: camisa (Shirt), calça (Pants), cabelo
+-- (Hair), manga curta (ShortSleeves), bermuda (Shorts), boné (Cap, a cor) e o tamanho (Scale: altura, largura e profundidade);
+-- a pele é Skins em roda. A tela espera os corpos BodyWait s (sem eles, nenhum pedestre, sem aviso) e só mexe nos pedestres a até
+-- Range studs da câmera. Cores em { R, G, B }.
+Config.PedestrianLook = {
+	BodyWait = 15,
+	Range = 300,
+	Shoes = { 46, 46, 54 },
+	Skins = { { 255, 214, 180 }, { 140, 92, 60 }, { 234, 184, 146 }, { 198, 140, 100 }, { 110, 72, 48 }, { 245, 200, 165 } },
+	Clothes = {
+		{ Shirt = { 255, 140, 60 }, Pants = { 60, 92, 150 }, Hair = { 60, 40, 28 }, ShortSleeves = true },
+		{ Shirt = { 46, 190, 180 }, Pants = { 196, 176, 128 }, Hair = { 24, 22, 24 } },
+		{ Shirt = { 255, 111, 181 }, Pants = { 240, 238, 230 }, Hair = { 230, 190, 100 }, Scale = { 0.95, 0.95, 0.95 } },
+		{ Shirt = { 255, 205, 60 }, Pants = { 62, 64, 76 }, Hair = { 40, 30, 24 }, ShortSleeves = true, Cap = { 200, 50, 50 } },
+		{ Shirt = { 150, 90, 220 }, Pants = { 34, 34, 44 }, Hair = { 110, 70, 40 } },
+		{ Shirt = { 90, 170, 80 }, Pants = { 222, 204, 160 }, Hair = { 150, 70, 40 }, ShortSleeves = true, Shorts = true },
+		{ Shirt = { 220, 60, 60 }, Pants = { 40, 60, 110 }, Hair = { 24, 22, 24 }, Cap = { 40, 90, 200 }, Scale = { 1.05, 1.05, 1 } },
+		{ Shirt = { 245, 245, 240 }, Pants = { 40, 52, 92 }, Hair = { 205, 205, 205 } },
+	},
+}
+
 -- Eventos de analytics (GDD 14)
 Config.Analytics = {
 	FirstHeist = "primeiro_assalto",
