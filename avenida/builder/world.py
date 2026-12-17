@@ -46,6 +46,7 @@ zonas e sem sorteio.
 import math
 
 import bases
+import beach
 import boats
 import buildings
 import decor
@@ -666,6 +667,16 @@ def biome_praia(m, pl, x0):
         net = net or volley_spot(pl, x0, side, 30, shore - 6)
         if net:
             props.volley_net(m, *net)
+    gull_spots(m, x0, shore)
+
+
+def gull_spots(m, x0, shore):
+    """As gaivotas da Praia (Task 24): uma peça fantasma Gaivotas em cada ponto de beach.GULLS, em cima do mar (a `sea` da
+    linha da água, longe da roda-gigante), com o atributo Gulls = quantas voam em círculo dali (a tela, WorldLife, faz as
+    gaivotas). Não sorteia nada."""
+    for u, side, height, count in beach.GULLS["spots"]:
+        ghost(m, "Gaivotas", x0 + u, height, side * (shore + beach.GULLS["sea"]), 1, 1, 1, CastShadow=False,
+              attributes={"Gulls": int(count)})
 
 
 def biome_deserto(m, pl, x0):
@@ -1083,9 +1094,9 @@ def build_plaza(m):
 def plaza_fountain(parent, top):
     """Chafariz da praça, 3 níveis: a bacia de mármore com a borda de granito em 12 blocos e a água, a coluna, a bacia do meio
     com a água, o pescoço, a taça dourada de cima e os 4 esguichos. Âncora do modelo Chafariz (plaza.py) com o pé em `top`, o
-    atributo Fountain (a Task 24 põe os jatos) e a água translúcida (Alpha_Agua, Alpha_Jato); só as Hitboxes (a bacia e a
-    coluna, os blocos que colidiam) colidem. O jato e o borrifo do alto de antes saíram: a estátua (mascot_statue) fica em
-    cima da taça. Sorteia o mesmo que os blocos de antes."""
+    atributo Fountain com os jatos d'água (fountain_jets, Task 24) e a água translúcida (Alpha_Agua, Alpha_Jato); só as
+    Hitboxes (a bacia e a coluna, os blocos que colidiam) colidem. O jato e o borrifo do alto de antes saíram: a estátua
+    (mascot_statue) fica em cima da taça. Sorteia o mesmo que os blocos de antes."""
     m = Inst("Model", "PlazaFountain")
     C(m, "FountainBasin", 0, top + 0.5, 0, 1.0, 22, (232, 232, 238), "Marble")
     for k in range(12):
@@ -1103,7 +1114,22 @@ def plaza_fountain(parent, top):
         a = math.radians(45 + 90 * k)
         C(m, "FountainJet", 6.4 * math.cos(a), top + 2.1, 6.4 * math.sin(a), 1.6, 0.5, (170, 235, 250), "Glass", exact=True, transparency=0.35)
     m.attributes["Fountain"] = True
-    return props.structure_anchor(m, parent, "Chafariz", 0, top, 0, spec=plaza_spec)
+    props.structure_anchor(m, parent, "Chafariz", 0, top, 0, spec=plaza_spec)
+    fountain_jets(m.find("Anchor"))
+    return m
+
+
+def fountain_jets(ghost):
+    """Os jatos d'água do chafariz (Task 24): um Attachment Jato por jato de plaza.JETS na Anchor (o frame do modelo), na boca,
+    com o LookVector para onde a água vai no chão e os atributos Style, Reach (o alcance), Rise (a subida acima da boca) e
+    Drop (a queda do fim abaixo da boca). A tela (WorldLife, atributo Fountain) faz as gotas e o fio d'água. Não sorteia."""
+    for style, r, y, ang, reach, rise, drop in plaza_spec.JETS:
+        t = math.radians(ang)
+        dx, dz = (math.cos(t), math.sin(t)) if reach > 0 else (-math.cos(t), -math.sin(t))
+        # CFrame.Angles(0, ry, 0) olha para (-sen ry, 0, -cos ry)
+        cf = CF.angles(r * math.cos(t), y, r * math.sin(t), 0.0, math.atan2(-dx, -dz), 0.0)
+        ghost.add(Inst("Attachment", "Jato", CFrame=cf, attributes={"Style": style, "Reach": float(abs(reach)),
+                                                                     "Rise": float(rise), "Drop": float(drop)}))
 
 
 def mascot_statue(parent, x, y0, z, ry):
@@ -1873,6 +1899,182 @@ def _ladder(zone, kind, name, s, x, z, ry, inner, edge):
     return lad
 
 
+# ------------------------------------------------------------------ pedestres (Task 34)
+
+# Task 34 (fase 3, spec A.5): as pistas dos pedestres, que só a tela de cada jogador mostra (StarterPlayerScripts/Pedestrians;
+# as contas no Shared/WalkPlan). Cada pista é uma peça fantasma Lane na pasta Map.Walkways, com o atributo Zone (0 na praça, 1 a
+# 5 nas zonas): o pedestre anda no segmento do meio dela, ao longo do lado maior, com o pé no fundo da peça (o chão).
+# Elas saem do mapa já montado: uma linha em cada calçada de cada zona (LANE_Z) e, na praça, o quadrado em volta do chafariz e
+# o hexágono de fora, cortadas onde o corpo (raio body, mais slack) passaria por uma peça que colide (as Hitboxes também) ou
+# que aparece na altura do corpo (de step acima do chão, o que o pé passa por cima como o meio-fio e a faixa pintada, até
+# head), pelo Spawn (de qualquer altura) ou pelo alcance das folhas da porta da frente das lojas (a folha inteira girando em
+# volta da dobradiça, em qualquer ângulo). Cada trecho livre com pelo menos `min` studs vira uma pista. Nada aqui sorteia.
+#   body    raio do corpo do pedestre (o R15: ombros de 2 studs)        foot    meia largura dos pés (o pé inteiro na calçada)
+#   square  meio lado do quadrado em volta do chafariz                   ring    o hexágono de fora: raio, lados, giro do 1º canto
+#   height  altura da peça Lane (a pista fica no fundo dela)
+WALK = dict(body=1.0, foot=0.5, step=0.5, head=5.5, slack=0.05, min=10.0, square=13.5, ring=(31.0, 6, 30.0), height=1.0)
+LAMP_FOOT = 0.8  # meia largura da base do poste da calçada (decor.street_lamp, a peça Base de 1,6)
+# |z| da linha das calçadas: entre o pé inteiro na calçada (WALK0 + foot) e o corpo encostando na base dos postes (LAMP_Z -
+# LAMP_FOOT - body); do lado da pista, porque os móveis ficam na beira de fora (build_street) e os postes no meio
+LANE_Z = ((WALK0 + WALK["foot"]) + (LAMP_Z - LAMP_FOOT - WALK["body"])) / 2
+
+
+def _walk_shape(p):
+    """O pé de uma peça no chão e a altura dela: ("circle", (x, z), raio, y0, y1) para bola e cilindro em pé; ("box", (x, z),
+    (eixo u, eixo v), (hu, hv), y0, y1) para peça só girada em Y; e a caixa alinhada das 8 quinas para a inclinada."""
+    cf, s = p.props["CFrame"], p.props["Size"]
+    c, r = cf.p, cf.r
+    axes = [(r[j], r[3 + j], r[6 + j]) for j in range(3)]
+    half = (s.x / 2, s.y / 2, s.z / 2)
+    ext = sum(abs(axes[j][1]) * half[j] for j in range(3))
+    y0, y1 = c[1] - ext, c[1] + ext
+    shape = p.props.get("Shape")
+    shape = shape.value if shape is not None else 1
+    up = [j for j in range(3) if abs(abs(axes[j][1]) - 1) < 1e-6]
+    if shape == 0:
+        return "circle", (c[0], c[2]), min(half), y0, y1
+    if shape == 2 and up == [0]:
+        return "circle", (c[0], c[2]), min(half[1], half[2]), y0, y1
+    if up:
+        u, v = [j for j in range(3) if j != up[0]]
+        return "box", (c[0], c[2]), ((axes[u][0], axes[u][2]), (axes[v][0], axes[v][2])), (half[u], half[v]), y0, y1
+    signs = [(a, b, d) for a in (-1, 1) for b in (-1, 1) for d in (-1, 1)]
+    xs = [c[0] + sum(k[j] * axes[j][0] * half[j] for j in range(3)) for k in signs]
+    zs = [c[2] + sum(k[j] * axes[j][2] * half[j] for j in range(3)) for k in signs]
+    center, size = ((min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2), ((max(xs) - min(xs)) / 2, (max(zs) - min(zs)) / 2)
+    return "box", center, ((1, 0), (0, 1)), size, y0, y1
+
+
+def _walk_parts(roots):
+    """As peças que contam para os pedestres (as que colidem ou aparecem, e o Spawn): [(peça, forma, raio que cobre o pé)]."""
+    out = []
+
+    def visit(inst):
+        for child in inst.children:
+            if child.cls in ("Part", "SpawnLocation", "WedgePart", "CornerWedgePart", "Seat", "TrussPart"):
+                if child.props.get("CanCollide", True) or child.props.get("Transparency", 0.0) < 1 or child.cls == "SpawnLocation":
+                    shape = _walk_shape(child)
+                    out.append((child, shape, shape[2] if shape[0] == "circle" else math.hypot(*shape[3])))
+            visit(child)
+
+    for root in roots:
+        visit(root)
+    return out
+
+
+def _span_hit(a, b, shape, margin):
+    """O trecho (t0, t1) do segmento a-b (no chão, t de 0 a 1) a menos de `margin` do pé `shape` (a caixa, crescida margin
+    nos dois eixos dela); None se não chega."""
+    d = (b[0] - a[0], b[1] - a[1])
+    if shape[0] == "circle":
+        (cx, cz), r = shape[1], shape[2] + margin
+        f = (a[0] - cx, a[1] - cz)
+        qa, qb, qc = d[0] ** 2 + d[1] ** 2, 2 * (f[0] * d[0] + f[1] * d[1]), f[0] ** 2 + f[1] ** 2 - r * r
+        disc = qb * qb - 4 * qa * qc
+        if qa < 1e-12 or disc <= 0:
+            return None
+        t0, t1 = (-qb - math.sqrt(disc)) / (2 * qa), (-qb + math.sqrt(disc)) / (2 * qa)
+        return (max(0.0, t0), min(1.0, t1)) if t1 >= 0 and t0 <= 1 else None
+    (cx, cz), axes, half = shape[1], shape[2], shape[3]
+    t0, t1 = 0.0, 1.0
+    for (ux, uz), h in zip(axes, half):
+        p0 = (a[0] - cx) * ux + (a[1] - cz) * uz
+        dp = d[0] * ux + d[1] * uz
+        h += margin
+        if abs(dp) < 1e-12:
+            if abs(p0) > h:
+                return None
+            continue
+        s0, s1 = sorted(((-h - p0) / dp, (h - p0) / dp))
+        t0, t1 = max(t0, s0), min(t1, s1)
+        if t0 > t1:
+            return None
+    return t0, t1
+
+
+def _walk_inside(x, z, shape):
+    """O ponto (x, z) está no pé `shape`?"""
+    (cx, cz) = shape[1]
+    if shape[0] == "circle":
+        return math.hypot(x - cx, z - cz) <= shape[2]
+    return all(abs((x - cx) * ux + (z - cz) * uz) <= h for (ux, uz), h in zip(shape[2], shape[3]))
+
+
+def _walk_ground(a, b, floors, n=9):
+    """O chão embaixo de n pontos da pista a-b (o topo mais alto das peças baixas, `floors`, até WALK["step"], em cada ponto; sem
+    peça, o terreno): o mais baixo e o mais alto deles."""
+    tops = []
+    for k in range(n):
+        x, z = a[0] + (b[0] - a[0]) * k / (n - 1), a[1] + (b[1] - a[1]) * k / (n - 1)
+        tops.append(max((shape[-1] for _, shape, _ in floors if _walk_inside(x, z, shape)), default=TERRAIN["Top"]))
+    return min(tops), max(tops)
+
+
+def _door_reaches(shop_folder):
+    """O alcance de cada folha da porta da frente das lojas: [(x, z da dobradiça, raio)], o canto da folha mais longe da
+    dobradiça (a folha gira inteira em volta dela, para dentro ou para fora)."""
+    out = []
+    for shop in shop_folder.children:
+        door = shop.find("FrontDoor")
+        for leaf in door.children if door is not None else []:
+            hinge = leaf.find("Hinge")
+            if hinge is None:
+                continue
+            hx, _, hz = hinge.props["CFrame"].p
+            reach = 0.0
+            for child, shape, cover in _walk_parts([leaf]):
+                if child.name not in ("Hinge", "Anchor"):
+                    reach = max(reach, math.hypot(shape[1][0] - hx, shape[1][1] - hz) + cover)
+            out.append(((hx, hz), reach))
+    return out
+
+
+def build_walkways(m, shop_folder):
+    """A pasta Walkways com as pistas dos pedestres (veja WALK), a partir do mapa `m` e das lojas já montados."""
+    folder = Inst("Folder", "Walkways")
+    parts = _walk_parts([m, shop_folder])
+    floors = [q for q in parts if q[1][-1] <= WALK["step"]]
+    doors = [(("circle", c, r, -1e9, 1e9), r) for c, r in _door_reaches(shop_folder)]
+    margin = WALK["body"] + WALK["slack"]
+    candidates = []  # (a, b, zona): na praça, o quadrado e o hexágono; nas zonas 1 a 5, a linha de cada calçada
+    h = WALK["square"]
+    sq = [(h, h), (-h, h), (-h, -h), (h, -h)]
+    candidates += [(sq[k], sq[(k + 1) % 4], 0) for k in range(4)]
+    r, n, a0 = WALK["ring"]
+    hexa = [(r * math.cos(math.radians(a0 + 360 * k / n)), r * math.sin(math.radians(a0 + 360 * k / n))) for k in range(n)]
+    candidates += [(hexa[k], hexa[(k + 1) % n], 0) for k in range(n)]
+    for zone in range(1, round((BARRIER_X - X0) / ZL) + 1):  # as zonas abertas (a barreira fecha a 5)
+        for side in (1, -1):
+            candidates.append(((zone_x0(zone), side * LANE_Z), (zone_x0(zone) + ZL, side * LANE_Z), zone))
+    for a, b, zone in candidates:
+        lo, hi = (min(a[0], b[0]) - margin, min(a[1], b[1]) - margin), (max(a[0], b[0]) + margin, max(a[1], b[1]) + margin)
+        under = [q for q in floors if lo[0] - q[2] <= q[1][1][0] <= hi[0] + q[2] and lo[1] - q[2] <= q[1][1][1] <= hi[1] + q[2]]
+        g = _walk_ground(a, b, under, 41)[0]  # o chão mais baixo da linha: o que fica até step acima dele o pé passa
+        cuts = []
+        for p, shape, cover in parts + [(None, s, c) for s, c in doors]:
+            (cx, cz) = shape[1]
+            if not (lo[0] - cover <= cx <= hi[0] + cover and lo[1] - cover <= cz <= hi[1] + cover):
+                continue
+            if (p is None or p.cls != "SpawnLocation") and (shape[-1] <= g + WALK["step"] or shape[-2] >= g + WALK["head"]):
+                continue
+            hit = _span_hit(a, b, shape, margin)
+            if hit:
+                cuts.append(hit)
+        length = math.hypot(b[0] - a[0], b[1] - a[1])
+        t = 0.0
+        for c0, c1 in sorted(cuts) + [(1.0, 1.0)]:
+            if (c0 - t) * length >= WALK["min"]:
+                p0 = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+                p1 = (a[0] + (b[0] - a[0]) * c0, a[1] + (b[1] - a[1]) * c0)
+                size = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
+                y = _walk_ground(p0, p1, under)[1]  # o pé no chão mais alto do trecho (o tapete da Joalheria fica no corte da porta)
+                lane = ghost(folder, "Lane", round((p0[0] + p1[0]) / 2, 3), round(y + WALK["height"] / 2, 3), round((p0[1] + p1[1]) / 2, 3),
+                             round(size, 3), WALK["height"], 2 * WALK["body"], ry=math.degrees(math.atan2(-(p1[1] - p0[1]), p1[0] - p0[0])))
+                lane.attributes["Zone"] = zone
+            t = max(t, c1)
+    return folder
+
+
 def build_world(asset_ids=None):
     m = Inst("Model", "Map")  # o chão é terreno (TerrainBuilder): aqui só as peças
     ASSET_IDS.clear()
@@ -1923,4 +2125,6 @@ def build_world(asset_ids=None):
         plots.add(build_plot(i, ang))
     zones = Inst("Folder", "Zones")
     build_zone_parts(zones)
-    return [m, plots, zones, shops.build_shops()]
+    shop_folder = shops.build_shops()
+    m.add(build_walkways(m, shop_folder))  # Task 34: as pistas dos pedestres, do mapa já montado (não sorteia)
+    return [m, plots, zones, shop_folder]

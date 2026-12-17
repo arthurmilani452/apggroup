@@ -157,3 +157,23 @@ def test_export_marks_shop_door_leaves(tmp_path):
     assert sorted(count.values()) == [2] * len(common.SHOPS), count
     others = [s for s in data["swaps"] if s["name"] != "PortaLojaFolha"]
     assert others and all("door" not in s for s in others)
+
+
+def test_export_lights_in_invisible_parts(tmp_path):
+    """Task 18b: a PointLight de uma peça invisível (a luz da vitrine de cada item, a peça fantasma ItemLight) acende no
+    Roblox, então a prévia também acende: a luz vai para "lights" no ponto da peça; a peça invisível não é desenhada."""
+    import decor
+
+    common.reset()
+    item = Inst("Model", "LootItem")
+    lamp = common.ghost(item, "ItemLight", 4, 9, -2, 0.2, 0.2, 0.2)
+    decor.light(lamp, (255, 244, 228), 6.0, 2.5)
+    path = str(tmp_path / "place.rbxlx")
+    write_place(path, [Inst("Lighting", "Lighting"), Inst("Workspace", "Workspace", children=[item])])
+    out = str(tmp_path / "m.json")
+    load_export().export(path, out, bases=False)
+    data = json.load(open(out))
+    assert data["parts"] == []
+    assert len(data["lights"]) == 1
+    x, y, z, color, rng, brightness = data["lights"][0][:6]
+    assert (x, y, z) == (4, 9, -2) and rng == 6 and brightness == 2.5, data["lights"][0]

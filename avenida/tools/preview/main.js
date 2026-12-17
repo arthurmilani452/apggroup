@@ -506,6 +506,171 @@ async function pictureLayer(list) {
 	}
 }
 
+// ---------------------------------------------------------------- vida no mapa (Task 24)
+
+// No jogo, a tela de cada jogador (StarterPlayerScripts/WorldLife) cria isto; a prévia desenha uma foto parada, no instante
+// LIFE_T s: os jatos do chafariz (as gotas como pontos e o fio d'água como um tubo, na mesma parábola do WorldLifeRules.Jet)
+// e as gaivotas (as mesmas peças e as mesmas contas do GullPlan/Gull/GullWing).
+const LIFE_T = 6.2;
+
+// o arco do jato: os pontos (no mundo) da boca até onde cai (a forma não depende da gravidade)
+function jetArc(j, n) {
+	const vy = Math.sqrt(2 * j.rise);
+	const T = vy + Math.sqrt(2 * (j.rise + j.drop));
+	const out = [];
+	for (let i = 0; i <= n; i++) {
+		const t = (T * i) / n;
+		const d = (j.reach * t) / T, y = vy * t - (t * t) / 2;
+		out.push(new THREE.Vector3(j.p[0] + j.dir[0] * d, j.p[1] + y, j.p[2] + j.dir[1] * d));
+	}
+	return out;
+}
+
+function lifeJets(life) {
+	const F = life.fountain;
+	if (!F || !life.jets.length) return;
+	const water = rgb3(F.Color);
+	const drops = [];
+	let seed = 1;
+	const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+	for (const j of life.jets) {
+		const st = F.Styles[j.style];
+		if (!st) continue;
+		const arc = jetArc(j, 48);
+		// as gotas: espalhadas ao longo do arco (Rate x tempo de voo, como o ParticleEmitter vivo), um pouco tremidas
+		const count = Math.max(6, Math.round(st.Rate * 1.4));
+		for (let k = 0; k < count; k++) {
+			const p = arc[Math.floor(rnd() * arc.length)];
+			drops.push(p.x + (rnd() - 0.5) * 0.25, p.y + (rnd() - 0.5) * 0.25, p.z + (rnd() - 0.5) * 0.25);
+		}
+		if (st.Beam > 0) {
+			const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arc), 40, st.Beam / 2, 6, false);
+			const mesh = new THREE.Mesh(tube, new THREE.MeshStandardMaterial({ color: water, roughness: 0.15, metalness: 0,
+				transparent: true, opacity: 0.6, depthWrite: false }));
+			mesh.renderOrder = 2;
+			scene.add(mesh);
+		}
+	}
+	const geo = new THREE.BufferGeometry();
+	geo.setAttribute('position', new THREE.Float32BufferAttribute(drops, 3));
+	// a gota redonda (o ParticleEmitter do jogo usa a textura de brilho): um disco macio desenhado num canvas
+	const c = document.createElement('canvas');
+	c.width = c.height = 32;
+	const ctx = c.getContext('2d');
+	const grad = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+	grad.addColorStop(0, 'rgba(255,255,255,1)');
+	grad.addColorStop(0.55, 'rgba(255,255,255,0.85)');
+	grad.addColorStop(1, 'rgba(255,255,255,0)');
+	ctx.fillStyle = grad;
+	ctx.fillRect(0, 0, 32, 32);
+	const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: water.clone().lerp(new THREE.Color(1, 1, 1), 0.6), size: 0.42,
+		sizeAttenuation: true, map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.95, depthWrite: false }));
+	pts.renderOrder = 3;
+	scene.add(pts);
+}
+
+// as contas do WorldLifeRules (GullPlan, Gull, GullWing), iguais
+function gullPlan(i, n, G) {
+	const frac = (k, off) => { const v = i * k + off; return v - Math.floor(v); };
+	const lerp = (r, u) => r[0] + (r[1] - r[0]) * u;
+	const f1 = frac(0.618034, 0.11), f2 = frac(0.414214, 0.3), f3 = frac(0.732051, 0.6);
+	const r = lerp(G.Radius, f1), speed = lerp(G.Speed, f2), dir = i % 2 === 0 ? -1 : 1;
+	const ca = (2 * Math.PI * (i - 1)) / Math.max(n, 1), cd = G.Spread * (0.45 + 0.55 * f3);
+	const rad = THREE.MathUtils.degToRad;
+	return { cx: cd * Math.cos(ca), cz: cd * Math.sin(ca), h0: (2 * f2 - 1) * G.Height, r, w: (dir * speed) / r, phase: 2 * Math.PI * f3,
+		bob: G.Bob, bobPeriod: lerp(G.BobPeriod, f1), bank: rad(G.Bank), cycle: lerp(G.Cycle, f3), share: G.FlapShare, flap: rad(G.Flap),
+		rate: G.FlapRate, glide: rad(G.Glide), tip: rad(G.Tip) };
+}
+
+function gullAt(t, p) {
+	const a = p.phase + p.w * t, b = (2 * Math.PI) / p.bobPeriod;
+	const pos = new THREE.Vector3(p.cx + p.r * Math.cos(a), p.h0 + p.bob * Math.sin(b * t + p.phase), p.cz + p.r * Math.sin(a));
+	const vel = new THREE.Vector3(-p.r * p.w * Math.sin(a), p.bob * b * Math.cos(b * t + p.phase), p.r * p.w * Math.cos(a));
+	const u = (((t + (p.phase / (2 * Math.PI)) * p.cycle) % p.cycle) + p.cycle) % p.cycle / p.cycle;
+	let wing = p.glide, tip = p.tip;
+	if (u < p.share) {
+		const beat = Math.sin((Math.PI * u) / p.share) * Math.sin(2 * Math.PI * p.rate * t);
+		wing = p.glide + p.flap * beat;
+		tip = p.tip - 0.5 * p.flap * beat;
+	}
+	return { pos, vel, bank: p.w > 0 ? -p.bank : p.bank, wing, tip };
+}
+
+function lifeGulls(life) {
+	const G = life.gull;
+	if (!G || !life.gulls.length) return;
+	const k = G.Size;
+	const mat = (c) => new THREE.MeshStandardMaterial({ color: rgb3(c), roughness: 0.6, metalness: 0 });
+	const white = mat([246, 246, 242]), gray = mat([204, 210, 220]), dark = mat([52, 56, 66]), beak = mat([255, 190, 40]);
+	const box = (x, y, z, m) => new THREE.Mesh(new THREE.BoxGeometry(x * k, y * k, z * k), m);
+	const M = (x, y, z) => new THREE.Matrix4().makeTranslation(x * k, y * k, z * k);
+	const Rz = (a) => new THREE.Matrix4().makeRotationZ(a);
+	life.gulls.forEach((spot, s) => {
+		for (let i = 1; i <= spot.n; i++) {
+			const g = gullAt(LIFE_T, gullPlan(s * spot.n + i, spot.n, G));
+			const at = g.pos.add(new THREE.Vector3(...spot.pos));
+			// CFrame.lookAt(at, at + vel) * CFrame.Angles(0, 0, bank): a frente (-Z) para onde voa
+			const body = new THREE.Matrix4().lookAt(at, at.clone().add(g.vel), new THREE.Vector3(0, 1, 0)).setPosition(at).multiply(Rz(g.bank));
+			const parts = [];
+			// o corpo: a bola esticada (a SpecialMesh Sphere do jogo), a escala na matriz
+			parts.push([new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 10), white),
+				body.clone().multiply(new THREE.Matrix4().makeScale(0.75 * k, 0.7 * k, 2.3 * k))]);
+			parts.push([new THREE.Mesh(new THREE.SphereGeometry(0.31 * k, 12, 8), white), body.clone().multiply(M(0, 0.22, -1.05))]);
+			parts.push([box(0.14, 0.12, 0.5, beak), body.clone().multiply(M(0, 0.16, -1.5))]);
+			parts.push([box(0.55, 0.08, 0.7, gray), body.clone().multiply(M(0, 0.05, 1.3))]);
+			for (const sd of [-1, 1]) {
+				const hinge = body.clone().multiply(M(sd * 0.3, 0.18, -0.15)).multiply(Rz(sd * g.wing));
+				parts.push([box(2.0, 0.09, 0.85, gray), hinge.clone().multiply(M(sd * 1.0, 0, 0))]);
+				parts.push([box(1.0, 0.08, 0.62, dark), hinge.clone().multiply(M(sd * 2.0, 0, 0)).multiply(Rz(sd * g.tip)).multiply(M(sd * 0.5, 0, 0))]);
+			}
+			for (const [mesh, m] of parts) {
+				mesh.matrixAutoUpdate = false;
+				mesh.matrix.copy(m);
+				mesh.castShadow = true;
+				scene.add(mesh);
+			}
+		}
+	});
+}
+
+// os pedestres das calçadas (Task 34, ?pedestres=<zona> do render.mjs --pedestres): no jogo, R15 de verdade só na tela de cada
+// jogador; aqui um marcador em cada ponto onde começa um pedestre de quem está na zona (o WalkPlan.Spawn do export.py): a
+// cápsula na cor da camisa, a faixa da calça embaixo e a cabeça na cor da pele com o cabelo, do tamanho do R15 (5,2 de altura),
+// virada para onde ele anda; e as pistas (as peças Lane) como uma faixa fina no chão
+function pedestrianLayer(ped, zone) {
+	if (!ped || !ped.zones || !ped.zones[zone]) return;
+	const stripe = new THREE.MeshBasicMaterial({ color: 0xfff3a0, transparent: true, opacity: 0.55, depthWrite: false });
+	for (const [ax, ay, az, bx, by, bz] of ped.lanes) {
+		const len = Math.hypot(bx - ax, bz - az);
+		const m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.04, 0.35), stripe);
+		m.position.set((ax + bx) / 2, Math.max(ay, by) + 0.03, (az + bz) / 2);
+		m.rotation.y = Math.atan2(-(bz - az), bx - ax);
+		m.renderOrder = 2;
+		scene.add(m);
+	}
+	const mat = (c) => new THREE.MeshStandardMaterial({ color: new THREE.Color().setHex(c, THREE.SRGBColorSpace), roughness: 0.55, metalness: 0 });
+	for (const w of ped.zones[zone]) {
+		const g = new THREE.Group();
+		const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.85, 2.3, 6, 16), mat(w.shirt));
+		body.position.y = 2.0;
+		const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 1.5, 16), mat(w.pants));
+		legs.position.y = 0.75;
+		const head = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 12), mat(w.skin));
+		head.position.y = 4.45;
+		const hair = new THREE.Mesh(new THREE.SphereGeometry(0.66, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.42), mat(w.hair));
+		hair.position.y = 4.5;
+		const nose = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.35), mat(w.shirt)); // a frente (-Z), para onde anda
+		nose.position.set(0, 3.0, -0.9);
+		for (const m of [body, legs, head, hair, nose]) {
+			m.castShadow = true;
+			g.add(m);
+		}
+		g.position.set(w.x, w.y, w.z);
+		g.rotation.y = w.yaw; // CFrame.Angles(0, yaw, 0): a frente -Z olha para onde anda
+		scene.add(g);
+	}
+}
+
 async function load() {
 	const params = new URLSearchParams(location.search);
 	DATA = await (await fetch(params.get('scene') || '/scene.json')).json();
@@ -550,6 +715,11 @@ async function load() {
 	await checkerLayer(DATA.checker || []);
 	await textureLayer(DATA.textures || []);
 	await pictureLayer(DATA.pictures || []);
+	if (DATA.life) {
+		lifeJets(DATA.life);
+		lifeGulls(DATA.life);
+	}
+	if (params.has('pedestres')) pedestrianLayer(DATA.pedestrians, params.get('pedestres') || '1');
 
 	// bloom seletivo: só o Neon brilha (no Roblox o Threshold 1,6 deixa de fora o plástico iluminado pelo sol)
 	const renderPass = new RenderPass(scene, camera);

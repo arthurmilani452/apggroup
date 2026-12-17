@@ -597,6 +597,44 @@ def test_shop_shell_anchor(tmp_path):
             assert any(_pos(p) == pytest.approx(_pos(h)) and sorted(_size(p)) == pytest.approx(sorted(_size(h))) for p in decor), sid
 
 
+def test_every_loot_spot_has_its_item(tmp_path):
+    """Task 18b: no lugar montado, todo LootSpot (a pasta LootSpots de cada loja) tem em cima o item dele, um só, da loja
+    certa: o LootItem da pasta LootItems com o mesmo Slot, a âncora do modelo "Item" + Item (um modelo do Blender da lista
+    do dono, interiors.ITEMS, desta loja e da raridade do lugar), com a peça Anchor no ponto do LootSpot; o item não
+    colide (sem Hitbox: quem colide é o pedestal) e gira (Spin)."""
+    import interiors
+
+    ws = _workspace(tmp_path)
+    stats = json.load(open(os.path.join(HERE, "..", "art", "blender", "out", "models.json"), encoding="utf-8"))
+    built = {row["name"] for row in stats}
+    seen = 0
+    for sid, shop in _kids(_kids(ws)["Shops"]).items():
+        kids = _kids(shop)
+        spots = [p for p in kids["LootSpots"].findall("Item")]
+        items = [m for m in kids["LootItems"].findall("Item")]
+        assert spots and len(items) == len(spots), (sid, len(spots), len(items))
+        by_slot = {}
+        for m in items:
+            by_slot.setdefault(_attrs(m)["Slot"], []).append(m)
+        for spot in spots:
+            a = _attrs(spot)
+            assert a["ShopId"] == sid, (sid, a)
+            mine = by_slot.get(a["Slot"], [])
+            assert len(mine) == 1, (sid, a["Slot"], len(mine))
+            m = mine[0]
+            ma = _attrs(m)
+            name = ma["Model3D"]
+            assert m.get("class") == "Model" and name == "Item" + a["Item"] and ma["Item"] == a["Item"], (sid, ma)
+            spec = interiors.ITEMS[a["Item"]]
+            assert spec["shop"] == sid and spec["rarity"] == a["Rarity"] == ma["Rarity"], (sid, a, spec)
+            assert name in built, f"{name} não está no models.json (rode o build_all.py Itens)"
+            assert _pos(_kids(m)["Anchor"]) == pytest.approx(_pos(spot)), (sid, a)
+            assert "Hitbox" not in _kids(m) and not any(_flag(p, "CanCollide") for p in _parts(m)), (sid, name)
+            assert ma.get("Spin") == interiors.item_spin_attribute(), (sid, ma)
+            seen += 1
+    assert seen == 26
+
+
 def test_no_coplanar_overlaps(tmp_path):
     build.build(str(tmp_path / "m.rbxlx"))
     checked, skipped = common.overlap_stats(common.BOXES)
@@ -2552,3 +2590,184 @@ def test_beach_props_recolour_like_the_blocks(tmp_path):
                 seen.setdefault((model, label), set()).add(rgb)
     assert len(seen[("GuardaSol", "Gomo")]) >= 3 and len(seen[("CadeiraPraia", "Lona")]) >= 2, seen
     assert len(seen[("PlantaPraia", "Flor")]) == 2 and len(seen[("QuiosquePraia", "Parede")]) >= 2, seen
+
+
+# ---------------------------------------------------------------- pedestres nas calçadas (fase 3, Task 34)
+
+def _lanes(ws):
+    """As pistas dos pedestres (Map.Walkways): [(peça, A, B, zona)], A e B nas pontas do lado maior, no chão (o fundo da peça)."""
+    out = []
+    for item in _kids(_kids(ws)["Map"])["Walkways"].findall("Item"):
+        p, axes, half = _box(item)
+        j = 0 if half[0] >= half[2] else 2
+        g = p[1] - half[1]
+        a = (p[0] - axes[j][0] * half[j], g, p[2] - axes[j][2] * half[j])
+        b = (p[0] + axes[j][0] * half[j], g, p[2] + axes[j][2] * half[j])
+        out.append((item, a, b, _attrs(item).get("Zone")))
+    return out
+
+
+def _footprint(item):
+    """O pé da peça no chão: ("circle", (x, z), raio) para bola e cilindro em pé; ("box", (x, z), (eixo u, eixo v), (hu, hv))
+    para peça só girada em Y; e, para a inclinada, a caixa alinhada das 8 quinas."""
+    p, axes, half = _box(item)
+    shape = _prop(item, "shape")
+    shape = 1 if shape is None else int(shape.text)
+    up = [j for j in range(3) if abs(abs(axes[j][1]) - 1) < 1e-4]
+    if shape == 0:
+        return "circle", (p[0], p[2]), min(half)
+    if shape == 2 and up == [0]:
+        return "circle", (p[0], p[2]), min(half[1], half[2])
+    if up:
+        flat = [j for j in range(3) if j != up[0]]
+        return "box", (p[0], p[2]), [(axes[j][0], axes[j][2]) for j in flat], [half[j] for j in flat]
+    pts = _corners(item)
+    xs, zs = [q[0] for q in pts], [q[2] for q in pts]
+    return "box", ((min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2), [(1, 0), (0, 1)], [(max(xs) - min(xs)) / 2, (max(zs) - min(zs)) / 2]
+
+
+def _seg_point(a, b, x, z):
+    """Distância no chão (x, z) do segmento a-b até o ponto."""
+    dx, dz = b[0] - a[0], b[2] - a[2]
+    k = max(0.0, min(1.0, ((x - a[0]) * dx + (z - a[2]) * dz) / max(dx * dx + dz * dz, 1e-12)))
+    return math.hypot(a[0] + k * dx - x, a[2] + k * dz - z)
+
+
+def _seg_footprint(a, b, fp):
+    """Distância no chão do segmento a-b até o pé da peça (_footprint); 0 se cruzar."""
+    if fp[0] == "circle":
+        return max(0.0, _seg_point(a, b, *fp[1]) - fp[2])
+    _, c, (u, v), (hu, hv) = fp
+
+    def loc(x, z):
+        return (x - c[0]) * u[0] + (z - c[1]) * u[1], (x - c[0]) * v[0] + (z - c[1]) * v[1]
+
+    (au, av), (bu, bv) = loc(a[0], a[2]), loc(b[0], b[2])
+    t0, t1, crosses = 0.0, 1.0, True
+    for p0, dp, h in ((au, bu - au, hu), (av, bv - av, hv)):
+        if abs(dp) < 1e-12:
+            crosses = crosses and abs(p0) <= h
+            continue
+        s0, s1 = sorted(((-h - p0) / dp, (h - p0) / dp))
+        t0, t1 = max(t0, s0), min(t1, s1)
+        crosses = crosses and t0 <= t1
+    if crosses:
+        return 0.0
+    box_d = [math.hypot(max(abs(q) - hu, 0), max(abs(w) - hv, 0)) for q, w in ((au, av), (bu, bv))]
+    corner_d = [_seg_point((au, 0, av), (bu, 0, bv), cu, cv) for cu in (-hu, hu) for cv in (-hv, hv)]
+    return min(box_d + corner_d)
+
+
+def test_walkways(tmp_path):
+    """Task 34 (spec A.5): as pistas dos pedestres são peças fantasmas Lane na pasta Workspace.Map.Walkways (sem colisão, toque
+    nem consulta, invisíveis, ancoradas, só giradas em Y), com o atributo Zone (0 na praça, 1 a 5 nas zonas): pelo menos 2 por
+    zona de 1 a 5 e 2 na praça, nenhuma depois da barreira, cada uma com pelo menos world.WALK["min"] studs."""
+    import world
+    ws = _workspace(tmp_path)
+    walk = _kids(_kids(ws)["Map"])["Walkways"]
+    assert walk.get("class") == "Folder"
+    lanes = _lanes(ws)
+    count, length = {}, {}
+    for item, a, b, zone in lanes:
+        where = (_name(item), zone, [round(v, 1) for v in a], [round(v, 1) for v in b])
+        assert item.get("class") == "Part" and _name(item) == "Lane", where
+        assert _prop(item, "Transparency").text == "1" and not _flag(item, "CanCollide"), where
+        assert not _flag(item, "CanTouch") and not _flag(item, "CanQuery") and _flag(item, "Anchored", False), where
+        _, axes, _ = _box(item)
+        assert abs(axes[1][1] - 1) < 1e-9, where  # deitada no chão: só giro em Y
+        assert isinstance(zone, float) and zone == int(zone) and 0 <= zone <= 5, where
+        assert math.hypot(b[0] - a[0], b[2] - a[2]) >= world.WALK["min"] - 1e-6, where
+        count[int(zone)] = count.get(int(zone), 0) + 1
+        side = 0 if zone == 0 else (1 if a[2] > 0 else -1)
+        length[int(zone), side] = length.get((int(zone), side), 0) + math.hypot(b[0] - a[0], b[2] - a[2])
+    assert all(count.get(z, 0) >= 2 for z in range(6)), count
+    assert set(count) <= set(range(6)), count
+    # o pedestre anda de verdade: cada calçada de cada zona com pelo menos 120 studs de pista, e a praça com 150
+    assert all(length.get((z, s), 0) >= 120 for z in range(1, 6) for s in (1, -1)) and length[0, 0] >= 150, length
+
+
+def test_walkways_are_clear(tmp_path):
+    """Task 34: nenhum pedestre atravessa o que se vê ou o que colide. Cada pista (o segmento no chão, com o raio do corpo,
+    world.WALK["body"], de pelo menos 1: os ombros do R15 têm 2 studs) fica longe de toda Hitbox, de toda peça que colide e de
+    toda peça visível na altura do corpo (do pé passando o que fica até WALK["step"] acima do chão, como o meio-fio e a faixa
+    pintada, até WALK["head"]): postes, bancos, lixeiras, hidrantes, floreiras, a placa da rua, o ponto de ônibus, as
+    barraquinhas da Cidade Neon, as fachadas e os enfeites das lojas, os portais e os pilares dos arcos, a barreira, o
+    chafariz, o Ferro-Velho com a pilha de carros e as floreiras da praça. O Spawn (o piso de nascer) também, de qualquer
+    altura. E nenhuma folha da porta da frente das lojas alcança uma pista, aberta em qualquer ângulo (para dentro ou para
+    fora): a pista fica a mais que o alcance da folha (o canto dela mais longe da dobradiça) mais o corpo de cada dobradiça."""
+    import world
+    W = world.WALK
+    assert W["body"] >= 1.0 and W["head"] >= 5.2
+    ws = _workspace(tmp_path)
+    lanes = _lanes(ws)
+    obstacles = []
+    for p in _parts(ws):
+        visible = _prop(p, "Transparency") is None or float(_prop(p, "Transparency").text) < 1
+        if not (_flag(p, "CanCollide") or visible or p.get("class") == "SpawnLocation"):
+            continue
+        ys = [q[1] for q in _corners(p)]
+        fp = _footprint(p)
+        reach = fp[2] if fp[0] == "circle" else math.hypot(*fp[3])
+        obstacles.append((p, min(ys), max(ys), fp, reach))
+    bad = []
+    for lane, a, b, zone in lanes:
+        g = a[1]
+        lo, hi = (min(a[0], b[0]), min(a[2], b[2])), (max(a[0], b[0]), max(a[2], b[2]))
+        for p, y0, y1, fp, reach in obstacles:
+            c = fp[1]
+            if c[0] < lo[0] - reach - 2 or c[0] > hi[0] + reach + 2 or c[1] < lo[1] - reach - 2 or c[1] > hi[1] + reach + 2:
+                continue
+            if p.get("class") != "SpawnLocation" and (y1 <= g + W["step"] or y0 >= g + W["head"]):
+                continue
+            d = _seg_footprint(a, b, fp)
+            if d < W["body"] - 1e-6:
+                bad.append((int(zone), [round(v, 1) for v in a], [round(v, 1) for v in b], _name(p), round(d, 3)))
+    # as portas da frente: o alcance de cada folha (o canto mais longe da dobradiça, no chão)
+    doors = 0
+    for shop in _kids(_kids(ws)["Shops"]).values():
+        for name in ("Leaf1", "Leaf2"):
+            leaf = _kids(_kids(_kids(shop)["FrontDoor"])[name])
+            hx, _, hz = _pos(leaf["Hinge"])
+            reach = max(math.hypot(q[0] - hx, q[2] - hz) for p in _parts(_kids(_kids(shop)["FrontDoor"])[name])
+                        if _name(p) not in ("Hinge", "Anchor") for q in _corners(p))
+            assert reach > 7, (_name(shop), name, reach)  # a folha inteira (8 de meia porta)
+            doors += 1
+            for lane, a, b, zone in lanes:
+                d = _seg_point(a, b, hx, hz)
+                if d < reach + W["body"] - 1e-6:
+                    bad.append((int(zone), [round(v, 1) for v in a], [round(v, 1) for v in b], f"{_name(shop)}/{name}", round(d, 2)))
+    assert doors == 2 * len(common.SHOPS)
+    assert bad == [], bad[:20]
+
+
+def test_pedestrians_wired():
+    """Task 34: o PedestrianBodies liga no servidor logo depois do Guards (Main, SYSTEMS), a tela liga o Pedestrians (ClientMain,
+    num pcall como os outros do mundo na tela) e o Config.Pedestrians tem os números da tarefa."""
+    src = os.path.join(HERE, "..", "src")
+    main = open(os.path.join(src, "ServerScriptService", "Main.server.luau"), encoding="utf-8").read()
+    systems = re.findall(r'"(\w+)"', re.search(r"local SYSTEMS: \{ string \} = \{([^}]*)\}", main).group(1))
+    assert systems.index("PedestrianBodies") == systems.index("Guards") + 1, systems
+    client = open(os.path.join(src, "StarterPlayer", "StarterPlayerScripts", "ClientMain.client.luau"), encoding="utf-8").read()
+    assert re.search(r'local pedestriansLoaded, Pedestrians = pcall\(function\(\)\n\treturn require\(script\.Parent:WaitForChild\("Pedestrians"\)\)', client)
+    assert re.search(r"\bPedestrians = Pedestrians\.Start,", client)
+    assert re.search(r"^Config\.Pedestrians = \{ PerPlayer = 12, LowGfx = 6, Outfits = 8, Speed = \{ 4, 6\.5 \}, Pause = \{ 1, 3 \}, "
+                     r"FleeRadius = 60, FleeTime = 6, FleeSpeed = 14 \}", _config(), re.M)
+
+
+def test_pedestrians_engine_check_script_compiles(tmp_path):
+    """O script do avenida/tools/smoke/pedestrians_check.py (o Pedestrians.luau de verdade com o jogador e a câmera de mentira,
+    as pistas do gerador e os corpos do PedestrianBodies, para rodar num servidor do Roblox) compila como Luau. O check em si
+    precisa da Open Cloud: rode à mão depois de mexer nos pedestres."""
+    lune = _lune()
+    if not lune:
+        pytest.skip("lune não instalado")
+    sys.path.insert(0, os.path.join(HERE, "..", "tools", "smoke"))
+    import pedestrians_check
+    script = pedestrians_check.build_script()
+    assert "_G.PedestriansTestPlayer" in script and "_G.PedestriansTestCamera" in script and "PedestrianBodies" in script
+    (tmp_path / "check.luau").write_text(script)
+    runner = tmp_path / "compile.luau"
+    runner.write_text('local fs = require("@lune/fs")\nlocal luau = require("@lune/luau")\n'
+                      'local process = require("@lune/process")\nluau.compile(fs.readFile(process.args[1]))\nprint("ok")\n')
+    out = subprocess.run([lune, "run", str(runner), str(tmp_path / "check.luau")], capture_output=True, text=True)
+    assert out.returncode == 0 and "ok" in out.stdout, out.stderr[-2000:]

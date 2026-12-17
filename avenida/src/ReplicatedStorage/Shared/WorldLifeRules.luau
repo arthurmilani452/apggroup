@@ -15,6 +15,29 @@
 	  • RouteLength(points), Route(points, dist) -> o laço fechado dos carros voadores ({ {x, y, z}, ... }): o tamanho (pelas
 	                                          retas) e o ponto na distância dist (x, y, z) com a direção (tx, ty, tz), por uma
 	                                          curva (Catmull-Rom) que passa em cada ponto
+	Task 24 (gaivotas, chafariz, neon piscando, bandeirinhas, barcos, marcos, relógio e a máquina de dinheiro):
+	  • Shown(index, low, every)           -> se a entrada aparece: com "gráficos baixos" fica 1 em cada `every`
+	  • Hash(x, y, z, salt)                -> de 0 a 1 (exclusive), fixo para a posição: o sorteio de cada coisa do mapa
+	  • ClockHands(clock)                  -> o giro (radianos, sentido horário a partir das 12) do ponteiro das horas e do
+	                                          dos minutos na hora `clock` (0 a 24)
+	  • Bob(t, phase, B)                   -> dy (studs), roll e pitch (radianos) do barco (Config.WorldLife.Bob)
+	  • Sway(t, ampDeg, period, phase)     -> o giro (radianos) da bandeirinha ou do varal: vai e volta até ampDeg
+	  • WindPhase(x, z, wave)              -> a fase do balanço no ponto: a onda do vento passando pelo mapa
+	  • BlinkPlan(h1, h2, h3, K)           -> { mode = "pisca" | "falha" | "corre", period, duty, phase, every }, sorteado pelos
+	                                          números h1..h3 (de Hash) e o Config.WorldLife.Blink (every: a falha tem every períodos)
+	  • BlinkLit(t, plan, k, n)            -> se a peça k (de n) do letreiro está acesa
+	  • Jet(reach, rise, drop, g)          -> vh, vy, T: o arco de água que anda reach no chão, sobe rise acima da boca e acaba
+	                                          drop abaixo dela, na gravidade g: as velocidades na boca e o tempo; nil se não dá
+	  • JetPoint(vh, vy, g, t)             -> dh, dy: onde a gota está t s depois de sair da boca
+	  • JetCurve(vh, vy, g, T)             -> c0, c1, endVy: os tamanhos da curva do Beam (CurveSize0 e CurveSize1, com os eixos
+	                                          dos Attachments na direção da água na boca e no fim) e a velocidade vertical no fim
+	  • GullPlan(i, n, G)                  -> o voo da gaivota i de n (Config.WorldLife.Gulls): o centro (cx, cz) e a altura (h0)
+	                                          em volta do ponto, o raio r, a velocidade da volta w (rad/s, o sinal é o lado), ...
+	  • Gull(t, plan)                      -> x, y, z (em volta do ponto), vx, vy, vz (a direção do voo) e bank (o giro em volta
+	                                          da frente: para dentro da volta)
+	  • GullWing(t, plan)                  -> o giro (radianos, para cima) da asa e o da ponta em relação à asa
+	  • PrintStep(t, every, out)           -> n, slide: o número da nota (uma a cada `every` s) e quanto ela já saiu (0 a 1: sai
+	                                          na parte `out` do ciclo e fica toda para fora até a próxima)
 ]]
 
 local WorldLifeRules = {}
@@ -147,6 +170,153 @@ function WorldLifeRules.Route(points: { { number } }, dist: number): (number, nu
 		return x, y, z, 0, 0, -1
 	end
 	return x, y, z, tx / len, ty / len, tz / len
+end
+
+---------------------------------------------------------------------
+-- Task 24
+---------------------------------------------------------------------
+
+function WorldLifeRules.Shown(index: number, low: boolean, every: number): boolean
+	return not (low and index % math.max(every, 1) == 0)
+end
+
+function WorldLifeRules.Hash(x: number, y: number, z: number, salt: number): number
+	local v = math.sin(x * 12.9898 + y * 4.1414 + z * 78.233 + salt * 37.719) * 43758.5453
+	return v - math.floor(v)
+end
+
+function WorldLifeRules.ClockHands(clock: number): (number, number)
+	local h = clock % 12
+	return h / 12 * 2 * math.pi, (clock % 1) * 2 * math.pi
+end
+
+local function wave(t: number, period: number, phase: number): number
+	return math.sin(2 * math.pi * t / math.max(period, 1e-3) + phase)
+end
+
+function WorldLifeRules.Bob(t: number, phase: number, B: any): (number, number, number)
+	local dy = B.Amp * wave(t, B.Period, phase)
+	local roll = math.rad(B.Roll) * wave(t, B.Period * 1.37, phase * 1.7 + 0.4)
+	local pitch = math.rad(B.Pitch) * wave(t, B.Period * 0.83, phase * 0.6 + 1.1)
+	return dy, roll, pitch
+end
+
+function WorldLifeRules.Sway(t: number, ampDeg: number, period: number, phase: number): number
+	-- a onda principal e uma rajada mais curta por cima (0,7 + 0,3: nunca passa de ampDeg)
+	return math.rad(ampDeg) * (0.7 * wave(t, period, phase) + 0.3 * wave(t, period / 2.13, phase * 1.9 + 0.5))
+end
+
+function WorldLifeRules.WindPhase(x: number, z: number, wavePerStud: number): number
+	return -(x + 0.6 * z) * wavePerStud
+end
+
+local function lerp(range: { number }, u: number): number
+	return range[1] + (range[2] - range[1]) * u
+end
+
+function WorldLifeRules.BlinkPlan(h1: number, h2: number, h3: number, K: any): any
+	local mode = if h1 < K.Chase then "corre" elseif h1 < K.Chase + K.Flicker then "falha" else "pisca"
+	local period = lerp(K.Period, h2)
+	local cycle = if mode == "falha" then period * K.FlickerEvery else period
+	return { mode = mode, period = period, duty = lerp(K.Duty, h3), phase = ((h2 + h3) % 1) * cycle, every = K.FlickerEvery }
+end
+
+function WorldLifeRules.BlinkLit(t: number, plan: any, k: number, n: number): boolean
+	local mode = plan.mode
+	if mode == "corre" and n >= 2 then
+		-- a luz anda: com 2 peças, uma de cada vez; com mais, uma apagada passando por todas (letreiro de parque)
+		local step = math.floor((t + plan.phase) / (plan.period / n))
+		if n == 2 then
+			return step % 2 == k - 1
+		end
+		return (step + k) % n ~= 0
+	elseif mode == "falha" then
+		-- quase sempre aceso, com duas piscadas rápidas no começo de cada ciclo (neon com defeito)
+		local cycle = plan.period * (plan.every or 3)
+		local u = ((t + plan.phase) % cycle) / cycle
+		return not (u < 0.05 or (u >= 0.1 and u < 0.14))
+	end
+	local u = ((t + plan.phase) % plan.period) / plan.period
+	return u < plan.duty
+end
+
+function WorldLifeRules.Jet(reach: number, rise: number, drop: number, g: number): (number?, number?, number?)
+	if reach <= 0 or rise < 0 or g <= 0 or rise + drop <= 0 then
+		return nil, nil, nil
+	end
+	local vy = math.sqrt(2 * g * rise)
+	local T = vy / g + math.sqrt(2 * (rise + drop) / g)
+	return reach / T, vy, T
+end
+
+function WorldLifeRules.JetPoint(vh: number, vy: number, g: number, t: number): (number, number)
+	return vh * t, vy * t - g * t * t / 2
+end
+
+-- o arco (uma parábola) é a curva de Bézier cúbica com os pontos de controle a 1/3 do tempo na velocidade da boca e na do fim
+function WorldLifeRules.JetCurve(vh: number, vy: number, g: number, T: number): (number, number, number)
+	local endVy = vy - g * T
+	return math.sqrt(vh * vh + vy * vy) * T / 3, math.sqrt(vh * vh + endVy * endVy) * T / 3, endVy
+end
+
+-- frações fixas e bem espalhadas para a gaivota i (a razão áurea e outras irracionais)
+local function frac(i: number, k: number, offset: number): number
+	local v = i * k + offset
+	return v - math.floor(v)
+end
+
+function WorldLifeRules.GullPlan(i: number, n: number, G: any): any
+	local f1, f2, f3 = frac(i, 0.618034, 0.11), frac(i, 0.414214, 0.3), frac(i, 0.732051, 0.6)
+	local r = lerp(G.Radius, f1)
+	local speed = lerp(G.Speed, f2)
+	local dir = if i % 2 == 0 then -1 else 1
+	local ca = 2 * math.pi * (i - 1) / math.max(n, 1)
+	local cd = G.Spread * (0.45 + 0.55 * f3)
+	return {
+		cx = cd * math.cos(ca),
+		cz = cd * math.sin(ca),
+		h0 = (2 * f2 - 1) * G.Height,
+		r = r,
+		w = dir * speed / r,
+		phase = 2 * math.pi * f3,
+		bob = G.Bob,
+		bobPeriod = lerp(G.BobPeriod, f1),
+		bank = math.rad(G.Bank),
+		cycle = lerp(G.Cycle, f3),
+		share = G.FlapShare,
+		flap = math.rad(G.Flap),
+		rate = G.FlapRate,
+		glide = math.rad(G.Glide),
+		tip = math.rad(G.Tip),
+	}
+end
+
+function WorldLifeRules.Gull(t: number, p: any): (number, number, number, number, number, number, number)
+	local a = p.phase + p.w * t
+	local c, s = math.cos(a), math.sin(a)
+	local b = 2 * math.pi / p.bobPeriod
+	local y = p.h0 + p.bob * math.sin(b * t + p.phase)
+	local vx, vz = -p.r * p.w * s, p.r * p.w * c
+	local vy = p.bob * b * math.cos(b * t + p.phase)
+	-- girando para + (w > 0) o centro fica à direita de quem voa: inclina para a direita (bank negativo, em volta da frente)
+	local bank = if p.w > 0 then -p.bank else p.bank
+	return p.cx + p.r * c, y, p.cz + p.r * s, vx, vy, vz, bank
+end
+
+function WorldLifeRules.GullWing(t: number, p: any): (number, number)
+	local u = ((t + p.phase / (2 * math.pi) * p.cycle) % p.cycle) / p.cycle
+	if u >= p.share then
+		return p.glide, p.tip -- planando
+	end
+	local beat = math.sin(math.pi * u / p.share) * math.sin(2 * math.pi * p.rate * t)
+	return p.glide + p.flap * beat, p.tip - 0.5 * p.flap * beat
+end
+
+function WorldLifeRules.PrintStep(t: number, every: number, out: number): (number, number)
+	local e = math.max(every, 1e-3)
+	local n = math.floor(math.max(t, 0) / e)
+	local u = (math.max(t, 0) - n * e) / e
+	return n, math.min(1, u / math.max(out, 1e-3))
 end
 
 return WorldLifeRules

@@ -83,6 +83,7 @@ HOVER = {f"Holograma{k}": ("Holo", 0.6) for k in (1, 2, 3)}
 ALPHAS = {**{f"Holograma{k}": {"Holo": 0.3, "Feixe": 0.65} for k in (1, 2, 3)}, "CarroVoador": {"Vidro": 0.35},
           "VaralLuz": {"Vidro": 0.55}}
 HOLOGRAMS = ("Holograma1", "Holograma2", "Holograma3")
+SWAY = 6.0  # o varal de luzes balança (Task 24): o atributo Sway, os graus que o trecho inteiro gira em volta da corda
 
 # Onde as coisas ficam na Cidade Neon (o world.biome_neon, depois de tudo o que sorteava antes, para não mudar o resto):
 # o holograma e o holofote no telhado do prédio (no frame do modelo do prédio, na escala 1: o meio, um pouco para a frente ou

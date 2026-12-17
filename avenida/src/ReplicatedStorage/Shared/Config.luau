@@ -956,6 +956,32 @@ Config.Models = {
 	InteriorPastelaria = 139831488859392,
 	InteriorPosto = 130666935563394,
 	InteriorQuiosque = 123633585521663,
+	ItemAnelPrata = 101246812726574,
+	ItemBoiaFlamingo = 116151778759536,
+	ItemCaldoCana = 130971227022442,
+	ItemCelular = 83291702266285,
+	ItemCetro = 132577822300946,
+	ItemChinelo = 115386766066172,
+	ItemCoco = 100868077380430,
+	ItemCocoDourado = 139165290121863,
+	ItemColarPerolas = 91995063925575,
+	ItemCoroa = 125428617413706,
+	ItemCoxinha = 110790794840108,
+	ItemDiamanteGigante = 120625431637578,
+	ItemFone = 93713536151330,
+	ItemGalao = 105561212677007,
+	ItemGalaoDourado = 104198012275953,
+	ItemMotorTurbo = 110886954560333,
+	ItemNotebookGamer = 133575079653850,
+	ItemPastelGigante = 86352910960693,
+	ItemPastelQueijo = 91074559899666,
+	ItemPneu = 89525088436202,
+	ItemPneuCromado = 131349948209867,
+	ItemPrancha = 76997888675034,
+	ItemRelogioOuro = 77139276777124,
+	ItemRoboOuro = 111328619596080,
+	ItemTachoOuro = 95014601515924,
+	ItemVideogame = 76462258712967,
 	Lancha = 84428653413556,
 	LetreiroNeon = 109376867981614,
 	LinhasBase = 98659707675263,
@@ -1029,8 +1055,9 @@ Config.Models = {
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo isto (s) antes de seguir
 Config.ModelsLoad = { Wait = 8 }
 
--- Vida no mapa (StarterPlayerScripts/WorldLife, Task 21): o que se mexe só na tela de cada jogador. Nada roda a mais de
--- Range studs da câmera; com "gráficos baixos" (LowGfx) sai o vapor e fica metade dos carros voadores e dos feixes.
+-- Vida no mapa (StarterPlayerScripts/WorldLife, Tasks 21 e 24): o que se mexe só na tela de cada jogador. Nada roda a mais
+-- de Range studs da câmera; com "gráficos baixos" (LowGfx) sai o vapor e fica metade dos carros voadores, dos feixes, das
+-- gaivotas, dos jatos do chafariz, dos balanços e dos letreiros piscando.
 Config.WorldLife = {
 	Range = 450,
 	ScreenEvery = 3, -- s entre as imagens de um telão (atributo Screens)
@@ -1045,7 +1072,89 @@ Config.WorldLife = {
 	-- confere com decor.PORTAL_ALPHA); pulsa Amp em volta dela a cada Period s e os brilhos sobem Speed studs/s (Tile = studs por ladrilho)
 	Portal = { Alpha = 0.6, Amp = 0.12, Period = 3.5, Speed = 2.5, Tile = 8 },
 	SkyRoutes = { Range = 700 }, -- os carros voadores andam quando a câmera está a até isto do meio da rota
-	LowGfx = { CarsEvery = 2, BeamsEvery = 2 },
+	-- "gráficos baixos": metade dos carros voadores e dos feixes; e (Task 24) fica 1 em cada Every das gaivotas, dos jatos do
+	-- chafariz, dos balanços (bandeirinhas, varais e barcos), dos letreiros piscando e das máquinas de dinheiro
+	LowGfx = { CarsEvery = 2, BeamsEvery = 2, Every = 2 },
+	-- Task 24. Peça que se mexe que ainda não chegou (o modelo do Blender carrega devagar): procura de novo a cada Retry s
+	Retry = 1,
+	-- relógio (atributo Clock, a torre do Bairro): os ponteiros andam com a hora do DayCycle, olhando a hora a cada Every s
+	Clock = { Every = 0.25 },
+	-- barcos (atributo Bob): sobem e descem Amp studs (spec A.6c: ±0,15) a cada Period s e inclinam Roll e Pitch graus
+	Bob = { Amp = 0.15, Period = 4.2, Roll = 1.6, Pitch = 0.9 },
+	-- bandeirinhas e varais (atributo Sway, os graus): vão e voltam em Period s; a onda do vento anda Wave radianos por stud
+	-- (vizinhos balançam quase juntos)
+	Sway = { Period = 3.2, Wave = 0.012 },
+	-- letreiros (atributo Blink, os rótulos das peças de neon): cada um sorteia (pela posição) o jeito (Chase dos letreiros
+	-- correm, Flicker falham, os outros piscam), o período (s) e a parte acesa do período (Duty); a falha tem FlickerEvery
+	-- vezes o período; apagado, o neon vira plástico com Dim da cor
+	Blink = { Period = { 0.9, 2.4 }, Duty = { 0.55, 0.85 }, Chase = 0.3, Flicker = 0.3, FlickerEvery = 3, Dim = 0.3 },
+	-- chafariz (atributo Fountain; os jatos são os Attachments Jato da Anchor, plaza.JETS no gerador): a gravidade da água
+	-- (studs/s²), a cor e, por estilo, as gotas por segundo (Rate), o tamanho delas (Size) e a largura do fio d'água (Beam, 0
+	-- = sem fio)
+	Fountain = {
+		Gravity = 30,
+		Color = { 205, 240, 255 },
+		Styles = {
+			Esguicho = { Rate = 14, Size = 0.35, Beam = 0.32 },
+			Taca = { Rate = 10, Size = 0.28, Beam = 0.22 },
+			Cortina = { Rate = 9, Size = 0.4, Beam = 0 },
+			Bacia = { Rate = 10, Size = 0.3, Beam = 0.24 },
+		},
+	},
+	-- gaivotas (atributo Gulls numa peça fantasma em cima do mar: quantas voam dali): cada uma voa em círculo (raio Radius,
+	-- Speed studs/s, o centro a até Spread do ponto, a altura a até Height dele), sobe e desce Bob studs em BobPeriod s,
+	-- inclina Bank graus para dentro da volta e, a cada Cycle s, bate as asas (Flap graus, FlapRate vezes por s) na parte
+	-- FlapShare do ciclo e plana no resto (as asas Glide graus acima, a ponta Tip graus); Size = a escala (envergadura 6,6 x Size)
+	Gulls = {
+		Radius = { 12, 26 },
+		Speed = { 7, 11 },
+		Spread = 14,
+		Height = 5,
+		Bob = 2.5,
+		BobPeriod = { 5, 9 },
+		Bank = 16,
+		Cycle = { 3.5, 6 },
+		Flap = 32,
+		FlapRate = 3,
+		FlapShare = 0.45,
+		Glide = 8,
+		Tip = -14,
+		Size = 1.1,
+	},
+	-- máquina de dinheiro das bases (atributo Print = "<rótulo>:<s>", Task 27: "Nota:1.2"): a peça <rótulo> (Label sem
+	-- rótulo) sai Slide studs pelo eixo dela na parte Out do ciclo de Every s (sem número) e, a cada ciclo, Burst brilhos
+	-- verdes voam dela
+	Print = { Label = "Nota", Every = 1.2, Out = 0.5, Slide = 0.8, Burst = 3 },
+}
+
+-- Pedestres nas calçadas (Task 34, spec A.5): gente andando nas calçadas e na praça, só na tela de cada jogador
+-- (StarterPlayerScripts/Pedestrians; as contas no Shared/WalkPlan; as pistas são as peças Lane da pasta Map.Walkways). Puro
+-- enfeite: sem colisão, toque nem consulta; não mexem no jogo, nos seguranças nem na polícia. PerPlayer pedestres por jogador
+-- (LowGfx com "gráficos baixos") nas pistas da zona dele, das vizinhas e da praça, com Outfits roupas; andam de Speed[1] a
+-- Speed[2] studs/s, param de Pause[1] a Pause[2] s na ponta da pista e, com o alarme de uma loja (Remotes.Effect "Siren") a
+-- até FleeRadius studs (da porta da frente da loja), correm para longe a FleeSpeed studs/s por FleeTime s.
+Config.Pedestrians = { PerPlayer = 12, LowGfx = 6, Outfits = 8, Speed = { 4, 6.5 }, Pause = { 1, 3 }, FleeRadius = 60, FleeTime = 6, FleeSpeed = 14 }
+-- Os corpos dos pedestres (ServerScriptService/Game/PedestrianBodies): um R15 do Roblox por roupa de Clothes (na ordem; tantas
+-- quanto Config.Pedestrians.Outfits), pelo mesmo caminho dos seguranças (Players:CreateHumanoidModelFromDescription, com o prazo
+-- Config.GuardLook.BuildTimeout), em ReplicatedStorage.PedestrianBodies. Cada roupa: camisa (Shirt), calça (Pants), cabelo
+-- (Hair), manga curta (ShortSleeves), bermuda (Shorts), boné (Cap, a cor) e o tamanho (Scale: altura, largura e profundidade);
+-- a pele é Skins em roda. A tela espera os corpos BodyWait s (sem eles, nenhum pedestre, sem aviso) e só mexe nos pedestres a até
+-- Range studs da câmera. Cores em { R, G, B }.
+Config.PedestrianLook = {
+	BodyWait = 15,
+	Range = 300,
+	Shoes = { 46, 46, 54 },
+	Skins = { { 255, 214, 180 }, { 140, 92, 60 }, { 234, 184, 146 }, { 198, 140, 100 }, { 110, 72, 48 }, { 245, 200, 165 } },
+	Clothes = {
+		{ Shirt = { 255, 140, 60 }, Pants = { 60, 92, 150 }, Hair = { 60, 40, 28 }, ShortSleeves = true },
+		{ Shirt = { 46, 190, 180 }, Pants = { 196, 176, 128 }, Hair = { 24, 22, 24 } },
+		{ Shirt = { 255, 111, 181 }, Pants = { 240, 238, 230 }, Hair = { 230, 190, 100 }, Scale = { 0.95, 0.95, 0.95 } },
+		{ Shirt = { 255, 205, 60 }, Pants = { 62, 64, 76 }, Hair = { 40, 30, 24 }, ShortSleeves = true, Cap = { 200, 50, 50 } },
+		{ Shirt = { 150, 90, 220 }, Pants = { 34, 34, 44 }, Hair = { 110, 70, 40 } },
+		{ Shirt = { 90, 170, 80 }, Pants = { 222, 204, 160 }, Hair = { 150, 70, 40 }, ShortSleeves = true, Shorts = true },
+		{ Shirt = { 220, 60, 60 }, Pants = { 40, 60, 110 }, Hair = { 24, 22, 24 }, Cap = { 40, 90, 200 }, Scale = { 1.05, 1.05, 1 } },
+		{ Shirt = { 245, 245, 240 }, Pants = { 40, 52, 92 }, Hair = { 205, 205, 205 } },
+	},
 }
 
 -- Eventos de analytics (GDD 14)

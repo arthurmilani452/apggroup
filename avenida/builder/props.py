@@ -466,7 +466,8 @@ def string_lights(parent, p0, p1, colors, sag=2.2, bulbs=8):
     trechos iguais de neon.VARAL["bulbs"] lâmpadas (round(bulbs / 4) trechos, pelo menos 1), cada um a âncora do modelo VaralLuz
     (cabo curvo, bocal e lâmpada de vidro com brilho) no meio da corda do trecho, inclinada ao longo dela (tilt), esticada no X
     (a corda) e no Y (o quanto o cabo cai no meio do trecho), com Color_Lampada1..4 = a cor de cada lâmpada (as de antes, na
-    ordem). Os blocos: 2 cabos por trecho (num varal de 2 trechos, os 4 de antes, sorteando a mesma cor) e as lâmpadas."""
+    ordem). Os blocos: 2 cabos por trecho (num varal de 2 trechos, os 4 de antes, sorteando a mesma cor) e as lâmpadas.
+    Cada trecho balança inteiro em volta da corda (Sway = neon.SWAY graus, Task 24: a Vida no mapa)."""
     per = neon.VARAL["bulbs"]
     n = max(1, round(bulbs / per))
 
@@ -491,6 +492,7 @@ def string_lights(parent, p0, p1, colors, sag=2.2, bulbs=8):
         anchor(m, "VaralLuz", (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, ry=math.degrees(math.atan2(-chord[2], chord[0])),
                tilt=math.degrees(math.atan2(chord[1], flat)), scale=(length / neon.VARAL["length"], drop / neon.VARAL["sag"], 1.0),
                colors={f"Lampada{j + 1}": c for j, c in enumerate(cols)}, alphas=neon.ALPHAS["VaralLuz"])
+        m.attributes["Sway"] = neon.SWAY
         parent.add(m)
 
 

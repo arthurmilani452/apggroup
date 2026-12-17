@@ -28,6 +28,10 @@ os scripts dele; não há jogadores nem física. Então o script enviado:
      como personagem de outro jogador falso, nocauteado no ar (Combat.Knock desce até o chão antes de ancorar; sem
      física na sessão, ele ficaria parado onde está) e no chão (não mexe), e de pé de novo depois do KnockTime;
   6. roda os specs puros de avenida/tests (os que não usam o Lune) dentro do Roblox: as funções puras valem lá também;
+  6b. pedestres (Task 34): depois da espera dos seguranças, ReplicatedStorage.PedestrianBodies com Config.Pedestrians.Outfits
+     bonecos R15 (Pedestrian1..N, Outfit e HipHeight), sem scripts nem Humanoid, nenhuma peça colidindo, entrando em consulta ou
+     disparando toque, a HumanoidRootPart ancorada (e só ela) e um AnimationController com Animator; uma cópia no Workspace
+     carrega e toca o Walk do Config.Animations.Guard pelo Animator dela (o que a tela faz);
   7. portas das lojas (Task 19): o lugar publicado pode não ter a porta da frente (Model FrontDoor); antes de ligar os
      sistemas, a sessão monta em cada loja sem ela a porta que o gerador monta agora (shops.build_shop), peça por peça,
      então o Swaps, o ShopDoors e o Guards a encontram como no jogo. Confere: o prompt de cada porta; fechada, raios no vão
@@ -83,6 +87,7 @@ SNAPSHOT_KEYS = (
     "Parts", "Blueprints", "Weapons", "Security", "ProtectedUntil", "ShieldLeft", "Cooldowns", "Tutorial", "PlotIndex",
 )
 GUARD_WAIT = 12  # segundos até todos os seguranças nascerem
+PED_WAIT = 20  # segundos (depois dos seguranças) até a pasta dos corpos dos pedestres aparecer
 SETTLE = 3  # segundos de laço (farm, placa, invasão, seguranças) com o dono falso no terreno
 
 
@@ -244,7 +249,7 @@ end)
 -- servidor reaproveitado de uma rodada anterior? (a sessão costuma ser nova; se não for, limpa o que o jogo cria)
 out.reused = Workspace:GetAttribute("GameCheckRan") == true
 Workspace:SetAttribute("GameCheckRan", true)
-for _, inst in {{ ReplicatedStorage:FindFirstChild("Remotes"), Workspace:FindFirstChild("Guards"), Workspace:FindFirstChild("Drops") }} do
+for _, inst in {{ ReplicatedStorage:FindFirstChild("Remotes"), Workspace:FindFirstChild("Guards"), Workspace:FindFirstChild("Drops"), ReplicatedStorage:FindFirstChild("PedestrianBodies") }} do
 	inst:Destroy()
 end
 
@@ -377,6 +382,62 @@ while countGuards() < posts and os.clock() - t0 < {GUARD_WAIT} do
 	task.wait(0.2)
 end
 out.guards = {{ posts = posts, spawned = countGuards(), seconds = os.clock() - t0, folder = Workspace:FindFirstChild("Guards") ~= nil }}
+
+-- 3b) os corpos dos pedestres (Task 34): o PedestrianBodies monta numa thread, um de cada vez, e põe a pasta pronta
+do
+	local t1 = os.clock()
+	while not ReplicatedStorage:FindFirstChild("PedestrianBodies") and os.clock() - t1 < {PED_WAIT} do
+		task.wait(0.2)
+	end
+	local folder = ReplicatedStorage:FindFirstChild("PedestrianBodies")
+	local bodies = {{}}
+	for _, m in if folder then folder:GetChildren() else {{}} do
+		local r = {{ name = m.Name, model = m:IsA("Model"), parts = 0, solid = 0, anchored = 0, scripts = 0,
+			humanoid = m:FindFirstChildOfClass("Humanoid") ~= nil, outfit = m:GetAttribute("Outfit"), hip = m:GetAttribute("HipHeight") }}
+		local root = m:FindFirstChild("HumanoidRootPart")
+		r.root = root ~= nil and root:IsA("BasePart") and root.Anchored
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") then
+				r.parts += 1
+				if d.CanCollide or d.CanQuery or d.CanTouch then
+					r.solid += 1
+				end
+				if d.Anchored and d ~= root then
+					r.anchored += 1
+				end
+			elseif d:IsA("LuaSourceContainer") then
+				r.scripts += 1
+			end
+		end
+		local controller = m:FindFirstChildOfClass("AnimationController")
+		r.animator = controller ~= nil and controller:FindFirstChildOfClass("Animator") ~= nil
+		table.insert(bodies, r)
+	end
+	local play = {{}}
+	local first = folder and folder:FindFirstChildWhichIsA("Model")
+	if first then
+		local clone = first:Clone()
+		clone.Parent = Workspace
+		local okPlay, errPlay = pcall(function()
+			local animator = clone:FindFirstChildOfClass("AnimationController"):FindFirstChildOfClass("Animator")
+			local animation = Instance.new("Animation")
+			animation.AnimationId = Config.Animations.Guard.Walk
+			local track = animator:LoadAnimation(animation)
+			local t2 = os.clock()
+			while track.Length == 0 and os.clock() - t2 < 10 do
+				task.wait(0.1)
+			end
+			track.Looped = true
+			track:Play(0.1, 1, 0.8)
+			play.length, play.playing = track.Length, track.IsPlaying
+			track:Stop(0)
+		end)
+		play.ok, play.err = okPlay, if okPlay then false else tostring(errPlay)
+		clone:Destroy()
+	end
+	out.pedestrians = {{ folder = folder ~= nil, count = if folder then folder:GetAttribute("Count") else nil, want = Config.Pedestrians.Outfits,
+		seconds = os.clock() - t0, bodies = bodies, play = play }}
+end
 
 -- 4a) remotes do contrato
 local remotesFolder = ReplicatedStorage:FindFirstChild("Remotes")
@@ -1552,7 +1613,7 @@ def check(result):
         lines.append("info  " + text)
 
     if result.get("reused"):
-        info("servidor reaproveitado de outra rodada (limpou Remotes/Guards/Drops antes)")
+        info("servidor reaproveitado de outra rodada (limpou Remotes/Guards/Drops/PedestrianBodies antes)")
     base = result["base"]
     row(base["ok"], f"Registry, Remotes, Data e RateLimit carregam ({base['err'] or 'sem erro'})")
     if not base["ok"]:
@@ -1565,6 +1626,23 @@ def check(result):
     g = result["guards"]
     row(g["folder"] and g["posts"] > 0 and g["spawned"] == g["posts"],
         f"Workspace.Guards: {g['spawned']} seguranças para {g['posts']} postos (em {g['seconds']:.1f} s)")
+    pd = result.get("pedestrians") or {}
+    bodies = pd.get("bodies") or []
+    row(pd.get("folder") and pd.get("count") == pd.get("want") == len(bodies) == 8,
+        f"ReplicatedStorage.PedestrianBodies: {len(bodies)} bonecos (Count {pd.get('count')}, Outfits {pd.get('want')}) "
+        f"em {pd.get('seconds', 0):.1f} s")
+    outfits = sorted(b.get("outfit") or 0 for b in bodies)
+    for b in bodies:
+        row(b["model"] and b["parts"] >= 15 and b["solid"] == 0 and b["root"] and b["anchored"] == 0 and b["scripts"] == 0
+            and not b["humanoid"] and b["animator"] and isinstance(b.get("hip"), (int, float)) and b["hip"] > 0,
+            f"{b['name']}: {b['parts']} peças sem colisão, consulta nem toque ({b['solid']} com), raiz ancorada {b['root']} "
+            f"({b['anchored']} outras ancoradas), {b['scripts']} scripts, Humanoid {b['humanoid']}, Animator {b['animator']}, "
+            f"HipHeight {b.get('hip')}, Outfit {b.get('outfit')}")
+    row(outfits == list(range(1, len(bodies) + 1)), f"pedestres: uma roupa por boneco ({outfits})")
+    pp = pd.get("play") or {}
+    row(pp.get("ok") and (pp.get("length") or 0) > 0 and pp.get("playing"),
+        f"pedestres: uma cópia no Workspace toca o Walk pelo Animator do AnimationController (duração {pp.get('length')}, "
+        f"tocando {pp.get('playing')}{', ' + pp['err'] if pp.get('err') else ''})")
     t = result["terrain"]
     row(t["probed"] >= 20 and t["solid"] == t["probed"],
         f"terreno pronto: {t['solid']} de {t['probed']} blocos do plano conferidos têm chão ({t['blocks']} blocos)"
