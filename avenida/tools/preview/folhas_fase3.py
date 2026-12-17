@@ -123,7 +123,7 @@ FOLHAS = [
         ],
         modelos=dict(arquivo="modelos", script="Bichinhos",
                      nomes=[("Pombo", "Pombo"), ("Caranguejo", "Caranguejo"), ("Cachorro", "Cachorro"), ("Gato", "Gato")],
-                     legenda="Os 4 modelos do Blender (até 600 triângulos cada)")),
+                     legenda="Os 4 modelos do Blender (até 1.500 triângulos cada)")),
     dict(
         nome="29_pedestres", titulo="Pedestres nas calçadas", destaque=True,
         subtitulo="Gente andando na calçada e na praça, só na tela de cada jogador (sem colisão: não atrapalha ninguém).",

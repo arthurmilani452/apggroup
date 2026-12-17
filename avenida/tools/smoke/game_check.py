@@ -50,10 +50,12 @@ os scripts dele; não há jogadores nem física. Então o script enviado:
      Landing) e tudo limpo; logo depois, o intervalo; na areia, longe do prompt; com malote e tonto, recusa; morrendo,
      saindo do jogo e nocauteado (o Combat desce até o chão) no meio do caminho, solta e limpa.
   9. trocas (Task 36): toda âncora do Workspace (atributo Model3D) com modelo enviado trocada (Swapped) depois do Models.Init e
-     do Swaps.Init, e dentro das âncoras só a Hitbox colidindo. Falha se um modelo com ID em Config.Models (usado por uma âncora)
-     não chegou em Models3D (Models.Init quebrado) e se uma âncora trocada de uma família que colide (todas as âncoras do nome têm
-     Hitbox no .rbxlx gerado agora; cones e cavaletes não colidiam e não têm) perdeu a Hitbox. Só avisa se o lugar publicado
-     não tem âncoras, o que não acontece hoje.
+     do Swaps.Init, e dentro das âncoras só a Hitbox colidindo. FALHA quando: o Workspace publicado não tem nenhuma âncora; um
+     modelo com ID em Config.Models usado por uma âncora não chegou em Models3D (Models.Init quebrado); alguma âncora com modelo
+     enviado não trocou; um clone colide ou entra em consulta, ou uma peça em blocos colide fora da Hitbox; uma âncora trocada de uma
+     família que colide (todas as âncoras do nome têm Hitbox no .rbxlx gerado agora; cones e cavaletes não colidiam) perdeu a
+     Hitbox; ou o .rbxlx não deu família nenhuma (ou nenhuma âncora trocada delas): nada conferido. Só INFORMA (info) as âncoras
+     sem ID em Config.Models, que ficam em blocos de propósito.
 Os nomes do mapa que faltam no lugar publicado são procurados também no .rbxlx gerado agora (avenida/place): faltar
 só no publicado (mapa antigo) é aviso; faltar nos dois é falha.
 
@@ -2004,8 +2006,8 @@ def check(result):
             "embaixo do cabo e ancora")
     sw = result.get("swaps") or {}
     if not sw.get("anchors"):
-        info("trocas: o lugar publicado não tem âncoras (Model com o atributo Model3D) no Workspace; não acontece hoje, "
-             "mas então a linha só avisa")
+        row(False, "trocas: nenhuma âncora (Model com o atributo Model3D) no Workspace do lugar publicado: nada conferido "
+                   "(só acontece com um lugar publicado anterior ao mapa em 3D)")
     else:
         row(not sw["missing"] and sw["expected"] > 0,
             f"trocas: todo modelo com ID em Config.Models usado por uma âncora chegou em Models3D (Models.Init: "
