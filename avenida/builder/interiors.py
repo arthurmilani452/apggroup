@@ -28,9 +28,10 @@ Onde fica cada coisa (os testes em avenida/tests/test_interiors.py conferem):
 O Blender desenha cada item dentro da caixa dele, no frame da âncora (origem em (xc, FLOOR_TOP, s·EDGE), giro 0 quando
 s = +1 e 180 quando s = −1): x = s·u, z = d.
 
-Itens das vitrines (spec A.10; a parte D faz o roubo, a Task 18b faz os modelos "Item" + nome): LOOT, de 4 a 6 lugares por
-loja, cada um em cima de um pedestal da raridade dele (Pedestal<Raridade>, com o vidro e o anel de luz na cor da
-raridade); o Lendário na sala dos fundos. O gerador põe uma peça fantasma LootSpot em cada lugar e escreve o módulo
+Itens das vitrines (spec A.10; a parte D faz o roubo): LOOT, 5 lugares por loja (6 na Joalheria), um para cada item da
+lista fechada pelo dono (ITEMS), cada um em cima de um pedestal da raridade dele (Pedestal<Raridade>, com o vidro e o anel
+de luz na cor da raridade); o Lendário na sala dos fundos. O gerador põe uma peça fantasma LootSpot em cada lugar, o item
+em cima (Task 18b: a âncora LootItem do modelo "Item" + nome, avenida/art/blender/Itens.py) e escreve o módulo
 Shared/LootSpots.luau (loot_luau), que a parte D lê.
 """
 
@@ -43,10 +44,10 @@ RARITIES = ("Comum", "Raro", "Epico", "Lendario")
 RARITY_COLOR = dict(Comum=(70, 225, 95), Raro=(60, 150, 255), Epico=(178, 84, 255), Lendario=(255, 192, 36))
 
 # os pedestais dos itens: o item fica no meio do tampo (a altura top); o vidro vai do tampo até o alto da caixa. O do
-# Lendário fica num tablado redondo, mais largo e mais alto (o item mais raro da loja aparece mais). A caixa de vidro tem
-# por dentro 3,8 x 5,2 x 3,8 (4,4 x 5,0 x 4,4 no Lendário): o item da Task 18b cabe nela
-PEDESTAL = dict(size=(4.4, 9.6, 4.4), top=4.0)
-PEDESTAL_LENDARIO = dict(size=(6.8, 10.4, 6.8), top=4.4)
+# Lendário fica num tablado redondo, mais largo e mais alto (o item mais raro da loja aparece mais). case: a caixa de
+# vidro (o Interiores.py desenha), largura (em X e em Z) e altura acima do tampo: o item da Task 18b cabe nela
+PEDESTAL = dict(size=(4.4, 9.6, 4.4), top=4.0, case=(3.8, 5.2))
+PEDESTAL_LENDARIO = dict(size=(6.8, 10.4, 6.8), top=4.4, case=(4.4, 5.0))
 
 K = 4 / 3  # as lojas da Task 16c (S2): os itens desenhados na Task 9 ficam K vezes maiores nelas
 
@@ -99,27 +100,93 @@ def _side(name, u, d, size, y=0.0, solid=True):
     return item(name, u, d, size, y=y, solid=solid, face="center")
 
 
-# ---- os lugares dos itens das vitrines: (slot, item, raridade, u, d), o item em cima do pedestal. Os itens de cada loja
-# são os da spec A.10 (o modelo do Blender de cada um é "Item" + nome, Task 18b). A spec não diz a raridade de cada item;
-# aqui: o item dourado de cada loja (e o diamante, o notebook) é o Lendário, um só, na sala dos fundos; os outros lugares
-# ficam nas vitrines, com mais raridade nas lojas das zonas altas (Épico a partir do Posto)
+# ---- os itens das vitrines (Task 18b): a lista fechada pelo dono em 17/12 (spec A.10: "pode ser essa lista aí"), toda
+# loja com um item de cada raridade. O modelo do Blender de cada um é "Item" + nome (avenida/art/blender/Itens.py), no
+# frame da âncora LootItem: a Pivot no meio do tampo do pedestal (o ponto do LootSpot), a frente para −Z (a âncora gira
+# como o interior: a frente olha a porta da loja). Cada item:
+#   shop, rarity  a loja e a raridade;
+#   size          (largura em X, altura, fundo em Z): a caixa do item, de pé no eixo do giro, ITEM_FLOAT acima do tampo: a
+#                 versão em blocos (sem o modelo) e a medida do desenho; cabe na caixa de vidro do pedestal (case);
+#   color         a cor da versão em blocos (material `material`);
+#   front         a cor da peça que é a frente do item (a tela, o mostrador, os olhos), que fica para −Z; None se é redondo.
+# O item flutua um pouco acima do tampo (acima do anel de luz) e gira devagar em volta do eixo Y que passa pela Pivot (o
+# atributo Spin "Item:<ITEM_RPM>": todas as peças do modelo têm o rótulo Item; a Vida no mapa gira)
+ITEM_FLOAT = 0.3
+ITEM_RPM = 6.0
+# a luz da vitrine (uma PointLight sem sombra): no alto da caixa de vidro, do lado da porta, para a frente do item não ficar
+# escura embaixo da tampa do pedestal (dentro da loja só chega a luz ambiente e a dos pendentes)
+ITEM_LIGHT = dict(color=(255, 244, 228), range=6.0, brightness=2.5)
+ITEM_SPIN = {"Item": ((0.0, 0.0, 0.0), (0.0, 1.0, 0.0))}
+
+
+def _it(shop, rarity, size, color, material="SmoothPlastic", front=None):
+    return dict(shop=shop, rarity=rarity, size=tuple(float(v) for v in size), color=color, material=material, front=front)
+
+
+ITEMS = {
+    "Coxinha": _it("Pastelaria", "Comum", (2.3, 2.85, 2.3), (236, 150, 56)),
+    "PastelQueijo": _it("Pastelaria", "Comum", (3.1, 1.8, 1.3), (246, 196, 92)),
+    "PastelGigante": _it("Pastelaria", "Raro", (3.2, 3.2, 1.3), (232, 160, 60)),
+    "CaldoCana": _it("Pastelaria", "Epico", (2.9, 4.65, 2.6), (140, 214, 70)),
+    "TachoOuro": _it("Pastelaria", "Lendario", (3.9, 4, 3.1), (255, 196, 58), "Metal"),
+    "Coco": _it("Quiosque", "Comum", (2.2, 3.3, 2.3), (96, 182, 72)),
+    "Chinelo": _it("Quiosque", "Comum", (1.4, 3.1, 1.1), (46, 120, 230), front=(255, 214, 60)),
+    "Prancha": _it("Quiosque", "Raro", (1.8, 4.4, 0.8), (40, 206, 196)),
+    "BoiaFlamingo": _it("Quiosque", "Epico", (3, 3.5, 3.1), (255, 120, 176)),
+    "CocoDourado": _it("Quiosque", "Lendario", (3.4, 4.25, 2.6), (255, 196, 58), "Metal"),
+    "Galao": _it("Posto", "Comum", (2, 2.95, 1.2), (226, 52, 46), front=(255, 214, 60)),
+    "Pneu": _it("Posto", "Comum", (3.1, 3.1, 1), (44, 44, 52)),
+    "PneuCromado": _it("Posto", "Raro", (3.2, 3.2, 1.1), (44, 44, 52)),
+    "MotorTurbo": _it("Posto", "Epico", (3, 2.55, 1.7), (110, 116, 130), "Metal"),
+    "GalaoDourado": _it("Posto", "Lendario", (3.2, 4.15, 1.5), (255, 196, 58), "Metal", front=(255, 236, 150)),
+    "Fone": _it("Eletronicos", "Comum", (2.9, 2.6, 1.2), (255, 90, 170)),
+    "Celular": _it("Eletronicos", "Comum", (1.7, 3.2, 0.4), (40, 42, 58), front=(60, 220, 255)),
+    "Videogame": _it("Eletronicos", "Raro", (3, 1.7, 0.9), (60, 52, 92), front=(80, 220, 110)),
+    "NotebookGamer": _it("Eletronicos", "Epico", (2.6, 1.8, 2.2), (34, 34, 46), front=(255, 70, 190)),
+    "RoboOuro": _it("Eletronicos", "Lendario", (3.4, 4.15, 1.2), (255, 196, 58), "Metal", front=(70, 235, 255)),
+    "AnelPrata": _it("Joalheria", "Comum", (2.3, 3.25, 1.1), (214, 220, 232), "Metal"),
+    "ColarPerolas": _it("Joalheria", "Raro", (2.3, 3.5, 1.8), (110, 40, 150), "Fabric", front=(255, 120, 190)),
+    "RelogioOuro": _it("Joalheria", "Raro", (1.6, 2.45, 2.5), (255, 196, 58), "Metal", front=(250, 250, 250)),
+    "Coroa": _it("Joalheria", "Epico", (2.6, 1.95, 2.8), (255, 196, 58), "Metal"),
+    "Cetro": _it("Joalheria", "Epico", (1.6, 4.65, 1.1), (255, 196, 58), "Metal"),
+    "DiamanteGigante": _it("Joalheria", "Lendario", (3.7, 3.65, 3.7), (150, 236, 255), "Neon"),
+}
+
+
+def item_light_at(rarity):
+    """Onde fica a luz da vitrine do item, no frame da âncora LootItem (acima do tampo, para a frente −z): (y, z)."""
+    cw, ch = pedestal_of(rarity)["case"]
+    return ch - 0.6, -(cw / 2 - 0.45)
+
+
+def item_spin_attribute():
+    """O valor do atributo Spin da âncora de um item das vitrines ("Item:<rpm>")."""
+    return f"Item:{ITEM_RPM:g}"
+
+
+# ---- os lugares dos itens das vitrines: (slot, item, raridade, u, d), o item em cima do pedestal: um lugar para cada item
+# de ITEMS, na ordem das raridades (o Lendário por último, um só, na sala dos fundos); os outros nas vitrines (Task 18b: a
+# Pastelaria e o Quiosque ganham o pedestal do Épico, a Pastelaria atrás da cozinha e o Quiosque do lado do vão da
+# divisória, longe do caminho dele)
 def spot(slot, item_name, rarity, u, d):
     return {"slot": slot, "item": item_name, "rarity": rarity, "u": float(u), "d": float(d)}
 
 
 LOOT = {
-    "Pastelaria": [spot(1, "PastelGigante", "Comum", -34, 42.5), spot(2, "PastelGigante", "Comum", -21, 42.5),
-                   spot(3, "PastelGigante", "Raro", -8, 45.5), spot(4, "TachoOuro", "Lendario", -33, 63)],
-    "Quiosque": [spot(1, "Prancha", "Comum", -34, 31), spot(2, "Prancha", "Comum", 2, 31), spot(3, "Prancha", "Raro", 24, 31),
-                 spot(4, "CocoDourado", "Lendario", -32, 45.5)],
-    "Posto": [spot(1, "PneuCromado", "Comum", -22, 41), spot(2, "PneuCromado", "Comum", -8, 45),
-              spot(3, "PneuCromado", "Raro", 6, 45), spot(4, "PneuCromado", "Epico", 20, 41),
+    "Pastelaria": [spot(1, "Coxinha", "Comum", -34, 42.5), spot(2, "PastelQueijo", "Comum", -21, 42.5),
+                   spot(3, "PastelGigante", "Raro", -8, 45.5), spot(4, "CaldoCana", "Epico", 8, 48),
+                   spot(5, "TachoOuro", "Lendario", -33, 63)],
+    "Quiosque": [spot(1, "Coco", "Comum", -34, 31), spot(2, "Chinelo", "Comum", 2, 31), spot(3, "Prancha", "Raro", 24, 31),
+                 spot(4, "BoiaFlamingo", "Epico", -26.5, 31), spot(5, "CocoDourado", "Lendario", -32, 45.5)],
+    "Posto": [spot(1, "Galao", "Comum", -22, 41), spot(2, "Pneu", "Comum", -8, 45),
+              spot(3, "PneuCromado", "Raro", 6, 45), spot(4, "MotorTurbo", "Epico", 20, 41),
               spot(5, "GalaoDourado", "Lendario", 8, 66.4)],
-    "Eletronicos": [spot(1, "Celular", "Comum", -36, 40), spot(2, "Celular", "Comum", -24, 40.5),
-                    spot(3, "Videogame", "Raro", 0, 40.5), spot(4, "Videogame", "Epico", 30, 40),
-                    spot(5, "Notebook", "Lendario", -33, 62)],
-    "Joalheria": [spot(1, "Anel", "Comum", -34, 43), spot(2, "Anel", "Raro", 34, 43), spot(3, "Colar", "Raro", -17, 43),
-                  spot(4, "Colar", "Epico", 17, 43), spot(5, "Coroa", "Epico", 0, 43), spot(6, "Diamante", "Lendario", 8, 63)],
+    "Eletronicos": [spot(1, "Fone", "Comum", -36, 40), spot(2, "Celular", "Comum", -24, 40.5),
+                    spot(3, "Videogame", "Raro", 0, 40.5), spot(4, "NotebookGamer", "Epico", 30, 40),
+                    spot(5, "RoboOuro", "Lendario", -33, 62)],
+    "Joalheria": [spot(1, "AnelPrata", "Comum", -34, 43), spot(2, "ColarPerolas", "Raro", 34, 43),
+                  spot(3, "RelogioOuro", "Raro", -17, 43), spot(4, "Cetro", "Epico", 17, 43),
+                  spot(5, "Coroa", "Epico", 0, 43), spot(6, "DiamanteGigante", "Lendario", 8, 63)],
 }
 
 
@@ -317,9 +384,11 @@ def loot_luau(spots):
         "-- GERADO pelo avenida/builder/build.py da tabela LOOT do avenida/builder/interiors.py: não edite aqui (mude a tabela",
         "-- e rode o build.py; o pytest confere que este arquivo é igual à tabela).",
         "--",
-        "-- Os lugares dos itens das vitrines das lojas (fase 3, Task 18; o roubo é a parte D): de 4 a 6 por loja, cada um em",
-        "-- cima de um pedestal com vidro e o anel de luz na cor da raridade; o Lendário fica na sala dos fundos. Na loja, a",
-        "-- pasta LootSpots tem uma peça fantasma LootSpot em cada lugar, com os mesmos atributos (ShopId, Slot, Rarity, Item).",
+        "-- Os lugares dos itens das vitrines das lojas (fase 3, Tasks 18 e 18b; o roubo é a parte D): 5 por loja (6 na",
+        "-- Joalheria), um para cada item da lista do dono, cada um em cima de um pedestal com vidro e o anel de luz na cor da",
+        "-- raridade; o Lendário fica na sala dos fundos. Na loja, a pasta LootSpots tem uma peça fantasma LootSpot em cada",
+        "-- lugar, com os mesmos atributos (ShopId, Slot, Rarity, Item), e a pasta LootItems tem o item de cada lugar (o Model",
+        "-- LootItem, com os mesmos atributos: a âncora do modelo \"Item\" .. Item, que gira devagar).",
         "export type Rarity = \"Comum\" | \"Raro\" | \"Epico\" | \"Lendario\"",
         "export type Spot = {",
         "\tShopId: string, -- a loja (o Model em Workspace.Shops)",

@@ -152,10 +152,11 @@ class Exporter:
         self.marks = dict(plots=[], shops={}, zones=[], spawn=None, barrier=None, arch=None)
 
     def part(self, item, props, path):
+        """Guarda a peça visível e devolve o frame dela (p, r, size). A peça invisível (Transparency 1) não é desenhada, mas
+        o frame vale para o que ela leva: a SurfaceGui e a luz (no Roblox a PointLight de uma peça invisível acende: a luz
+        da vitrine dos itens, Task 18b)."""
         cls = item.get("class")
         transparency = num(props.get("Transparency"))
-        if transparency >= 0.999 and not any(ch.get("class") in ("SurfaceGui",) for ch in item.findall("Item")):
-            return None
         p, r = cframe(props["CFrame"])
         size = vec3(props["size"])
         shape = PART_CLASSES[cls]

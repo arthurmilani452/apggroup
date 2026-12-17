@@ -511,7 +511,8 @@ def _front_joalheria(shell, Z, xc, y0, pal, s):
 # loja ganha a âncora Interior<ShopId> (o modelo, giro 0 do lado +1 e 180 do lado -1, sem escala), com a versão em blocos
 # de cada item (sem colisão, na cor exata: o interior não sorteia nada) e uma Hitbox do tamanho da caixa de cada item que
 # colide. Ficam fora dela e como estavam: o balcão, o caixa, a luz pendurada, os postos, a porta dos fundos, o alarme, as
-# câmeras e os lasers; e, na pasta LootSpots, os lugares dos itens das vitrines (interiors.LOOT).
+# câmeras e os lasers; e, na pasta LootSpots, os lugares dos itens das vitrines (interiors.LOOT), com o item de cada
+# lugar na pasta LootItems (Task 18b).
 
 # versão em blocos de cada item (quando o modelo não chega): cor e material
 INTERIOR_LOOK = dict(
@@ -584,6 +585,7 @@ def _interior(shop, shop_id, xc, pal):
             hitbox(model, cx, cy, cz, su, sy, sd)
     shop.add(model)
     _loot_spots(shop, shop_id)
+    _loot_items(shop, shop_id)
 
 
 def loot_spots():
@@ -608,6 +610,35 @@ def _loot_spots(shop, shop_id):
             continue
         p = common.ghost(folder, "LootSpot", *row["Position"], *LOOT_SPOT)
         p.attributes.update(ShopId=shop_id, Slot=row["Slot"], Rarity=row["Rarity"], Item=row["Item"])
+
+
+def _loot_items(shop, shop_id):
+    """A pasta LootItems (Task 18b): o item em cima de cada pedestal, um Model LootItem por lugar com os atributos do lugar
+    (ShopId, Slot, Rarity, Item; a parte D esconde o item roubado e põe de volta): a âncora do modelo "Item" + Item no
+    ponto do LootSpot, com o giro do interior (a frente do item olha a porta da loja), o Spin (todas as peças do modelo
+    giram devagar em volta do eixo Y que passa pela Pivot) e, sem o modelo, um bloco da cor do item na caixa dele
+    (interiors.ITEMS), flutuando dentro do vidro; e a luz da vitrine (a peça fantasma ItemLight com a PointLight, no alto
+    da caixa de vidro, do lado da porta: acende a frente do item embaixo da tampa do pedestal). Sem Hitbox: quem colide é o
+    pedestal. Não sorteia nada."""
+    folder = Inst("Folder", "LootItems")
+    shop.add(folder)
+    ry = 0 if SIDE[shop_id] > 0 else 180
+    for row in loot_spots():
+        if row["ShopId"] != shop_id:
+            continue
+        spec = interiors.ITEMS[row["Item"]]
+        x, y, z = row["Position"]
+        w, h, d = spec["size"]
+        m = Inst("Model", "LootItem")
+        m.attributes.update(ShopId=shop_id, Slot=row["Slot"], Rarity=row["Rarity"], Item=row["Item"])
+        decor.D(m, "Item", x, y + interiors.ITEM_FLOAT + h / 2, z, w, h, d, spec["color"], spec["material"], ry=ry,
+                exact=True, shadow=False)
+        ly, lz = interiors.item_light_at(row["Rarity"])
+        lamp = common.ghost(m, "ItemLight", x, y + ly, z + lz * SIDE[shop_id], 0.2, 0.2, 0.2, CastShadow=False)
+        decor.light(lamp, interiors.ITEM_LIGHT["color"], interiors.ITEM_LIGHT["range"], interiors.ITEM_LIGHT["brightness"])
+        anchor(m, "Item" + row["Item"], x, y, z, ry=ry, parts=interiors.ITEM_SPIN)
+        m.attributes["Spin"] = interiors.item_spin_attribute()
+        folder.add(m)
 
 
 def _pastelaria(shop, Bx, Nx, Z, xc, y0, pal):

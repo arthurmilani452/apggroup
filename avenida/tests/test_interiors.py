@@ -43,18 +43,24 @@ MIN_CONTENT = {
 }
 MIN_ITEMS = 25  # itens por loja, fora os pedestais dos itens das vitrines (Task 18)
 WALL_DECOR = {"Quadro", "Relogio", "Cartaz"}  # enfeites de parede: quadros, relógio, cartazes
-# os itens das vitrines de cada loja (spec A.10; o modelo do Blender de cada um é "Item" + nome, Task 18b)
+# os itens das vitrines de cada loja com a raridade de cada um: a lista fechada pelo dono em 17/12 (spec A.10; o modelo do
+# Blender de cada um é "Item" + nome, Task 18b). Toda loja tem um item de cada raridade
 SPEC_ITEMS = {
-    "Pastelaria": {"PastelGigante", "TachoOuro"},
-    "Quiosque": {"CocoDourado", "Prancha"},
-    "Posto": {"GalaoDourado", "PneuCromado"},
-    "Eletronicos": {"Celular", "Notebook", "Videogame"},
-    "Joalheria": {"Anel", "Colar", "Coroa", "Diamante"},
+    "Pastelaria": {"Coxinha": "Comum", "PastelQueijo": "Comum", "PastelGigante": "Raro", "CaldoCana": "Epico",
+                   "TachoOuro": "Lendario"},
+    "Quiosque": {"Coco": "Comum", "Chinelo": "Comum", "Prancha": "Raro", "BoiaFlamingo": "Epico", "CocoDourado": "Lendario"},
+    "Posto": {"Galao": "Comum", "Pneu": "Comum", "PneuCromado": "Raro", "MotorTurbo": "Epico", "GalaoDourado": "Lendario"},
+    "Eletronicos": {"Fone": "Comum", "Celular": "Comum", "Videogame": "Raro", "NotebookGamer": "Epico",
+                    "RoboOuro": "Lendario"},
+    "Joalheria": {"AnelPrata": "Comum", "ColarPerolas": "Raro", "RelogioOuro": "Raro", "Coroa": "Epico", "Cetro": "Epico",
+                  "DiamanteGigante": "Lendario"},
 }
+# os lugares de cada loja (Task 18b: a Pastelaria e o Quiosque ganham um pedestal, o do Épico)
+SLOTS = dict(Pastelaria=5, Quiosque=5, Posto=5, Eletronicos=5, Joalheria=6)
 # a cor do brilho de cada raridade (spec A.10): Comum verde, Raro azul, Épico roxo, Lendário dourado
 RARITY_HUE = {"Comum": "green", "Raro": "blue", "Epico": "purple", "Lendario": "gold"}
 # as peças de jogo de cada loja: ficam como estavam, fora da âncora do interior
-GAMEPLAY = ("Register", "Counter", "Pendant", "GuardPosts", "BackDoor", "Alarm", "LootSpots")
+GAMEPLAY = ("Register", "Counter", "Pendant", "GuardPosts", "BackDoor", "Alarm", "LootSpots", "LootItems")
 
 
 def _walk(inst):
@@ -301,7 +307,8 @@ def test_gameplay_objects_stay_out_of_the_interior(built):
         assert set(GAMEPLAY) <= names, sid
         interior = _kid(shop, f"Interior{sid}")
         inside = {p.name for p in _walk(interior)}
-        assert not (inside & {*GAMEPLAY, "LootSpot", "Cameras", "Lasers", "Window0", "Window1"}), (sid, inside & set(GAMEPLAY))
+        assert not (inside & {*GAMEPLAY, "LootSpot", "LootItem", "Cameras", "Lasers", "Window0", "Window1"}), \
+            (sid, inside & set(GAMEPLAY))
     assert "Cameras" in {c.name for c in models["Eletronicos"].children}
     assert "Lasers" in {c.name for c in models["Joalheria"].children}
 
@@ -429,17 +436,22 @@ def test_rarity_colors():
 # ---------------------------------------------------------------- os lugares dos itens das vitrines (LootSpot)
 
 def test_loot_table():
-    """De 4 a 6 lugares por loja (Slot 1 a N), cada um com um item da loja (spec A.10; todos os itens dela aparecem) e uma
-    raridade; um Lendário só por loja. Cada lugar fica em cima de um pedestal da raridade dele (Pedestal<Raridade>, no
-    meio do tampo), e cada pedestal tem o seu lugar."""
+    """Os lugares de cada loja (Slot 1 a N: 5, e 6 na Joalheria), um para cada item da lista fechada pelo dono (spec A.10),
+    com a raridade dele: toda loja tem um item de cada raridade, o Lendário um só e no último lugar, na ordem das
+    raridades. Cada lugar fica em cima de um pedestal da raridade dele (Pedestal<Raridade>, no meio do tampo), e cada
+    pedestal tem o seu lugar."""
     assert set(interiors.LOOT) == set(common.SHOPS)
     for sid, spots in interiors.LOOT.items():
-        assert 4 <= len(spots) <= 6, (sid, len(spots))
+        assert len(spots) == SLOTS[sid], (sid, len(spots))
         assert [s["slot"] for s in spots] == list(range(1, len(spots) + 1)), sid
         for spot in spots:
             assert set(spot) == {"slot", "item", "rarity", "u", "d"}, spot
             assert spot["rarity"] in interiors.RARITIES, spot
-        assert {s["item"] for s in spots} == SPEC_ITEMS[sid], sid
+        assert {s["item"]: s["rarity"] for s in spots} == SPEC_ITEMS[sid], sid
+        assert len({s["item"] for s in spots}) == len(spots), sid  # cada item uma vez
+        assert set(s["rarity"] for s in spots) == set(interiors.RARITIES), sid
+        order = [interiors.RARITIES.index(s["rarity"]) for s in spots]
+        assert order == sorted(order) and spots[-1]["rarity"] == "Lendario", sid
         assert [s["rarity"] for s in spots].count("Lendario") == 1, sid
         pedestals = [it for it in interiors.LAYOUT[sid] if _pedestal(it)]
         assert len(pedestals) == len(spots), sid
@@ -448,6 +460,82 @@ def test_loot_table():
             assert len(mine) == 1 and mine[0]["name"] == f"Pedestal{spot['rarity']}", (sid, spot)
             assert mine[0]["solid"] is True, (sid, spot)
             assert interiors.spot_top(spot) < mine[0]["size"][1] - 3, (sid, spot)  # o vidro passa 3 acima do tampo
+
+
+def test_item_table():
+    """Task 18b: interiors.ITEMS, a tabela única dos 26 itens das vitrines (o Itens.py desenha, o gerador monta a versão em
+    blocos, os testes conferem): a loja e a raridade da lista do dono, a caixa do item (a versão em blocos, de pé no eixo
+    do giro, ITEM_FLOAT acima do tampo) dentro da caixa de vidro do pedestal da raridade dele, com folga, e a cor."""
+    want = {item: (sid, rarity) for sid, items in SPEC_ITEMS.items() for item, rarity in items.items()}
+    assert len(want) == 26
+    assert {k: (v["shop"], v["rarity"]) for k, v in interiors.ITEMS.items()} == want
+    assert 0.2 <= interiors.ITEM_FLOAT <= 0.5  # acima do anel de luz do tampo (0,14), flutuando
+    for name, spec in interiors.ITEMS.items():
+        assert set(spec) == {"shop", "rarity", "size", "color", "material", "front"}, name
+        w, h, d = spec["size"]
+        cw, ch = interiors.pedestal_of(spec["rarity"])["case"]
+        assert w <= cw - 0.3 + EPS and d <= cw - 0.3 + EPS, (name, spec["size"], cw)
+        assert interiors.ITEM_FLOAT + h <= ch - 0.15 + EPS, (name, spec["size"], ch)
+        assert min(w, h, d) >= 0.4 and max(w, h) >= 2.4, (name, "pequeno demais para ler de longe")
+        assert len(spec["color"]) == 3 and all(0 <= c <= 255 for c in spec["color"]), name
+        assert spec["material"] in ("SmoothPlastic", "Metal", "Neon", "Glass", "Fabric"), name
+        assert spec["front"] is None or len(spec["front"]) == 3, name
+    assert interiors.PEDESTAL["case"] == (3.8, 5.2) and interiors.PEDESTAL_LENDARIO["case"] == (4.4, 5.0)
+    assert interiors.item_spin_attribute() == f"Item:{interiors.ITEM_RPM:g}" and 2 <= interiors.ITEM_RPM <= 10
+    assert interiors.ITEM_SPIN == {"Item": ((0.0, 0.0, 0.0), (0.0, 1.0, 0.0))}
+
+
+def test_loot_item_anchors(built):
+    """Task 18b: a pasta LootItems da loja (fora da âncora do interior) com um item em cada lugar: o Model LootItem, âncora
+    do modelo "Item" + nome do item no ponto do LootSpot (o meio do tampo do pedestal), com o giro do interior (a frente do
+    item olha a porta da loja), sem escala e sem Hitbox (quem colide é o pedestal); os atributos ShopId, Slot, Rarity e
+    Item do lugar; o Spin ("Item:<rpm>", a Vida no mapa gira devagar) com o pivô no ponto e o eixo para cima (Pivot_Item,
+    Axis_Item); a versão em blocos (Item) e a luz da vitrine (a peça fantasma ItemLight com a PointLight sem sombra, no alto
+    da caixa, do lado da porta) dentro da caixa de vidro, sem colidir, tocar nem entrar em consulta."""
+    models, anchors = built
+    table = shops.loot_spots()
+    listed = [(n, tuple(p), r, k) for n, p, r, k in anchors]
+    for sid, shop in models.items():
+        s = shops.SIDE[sid]
+        items = _kid(shop, "LootItems").children
+        mine = [row for row in table if row["ShopId"] == sid]
+        assert len(items) == len(mine) == SLOTS[sid], sid
+        for m, row in zip(sorted(items, key=lambda m: m.attributes["Slot"]), mine):
+            name = "Item" + row["Item"]
+            a = m.attributes
+            assert m.cls == "Model" and m.name == "LootItem", (sid, m.name)
+            assert a["Model3D"] == name and "Model3DScale" not in a, (sid, a)
+            assert {k: a[k] for k in ("ShopId", "Slot", "Rarity", "Item")} == \
+                {k: row[k] for k in ("ShopId", "Slot", "Rarity", "Item")}, (sid, a)
+            assert a["Spin"] == interiors.item_spin_attribute(), (sid, a)
+            point, axis = a["Pivot_Item"], a["Axis_Item"]
+            assert (point.x, point.y, point.z) == (0.0, 0.0, 0.0) and (axis.x, axis.y, axis.z) == (0.0, 1.0, 0.0), sid
+            ghost = _kid(m, "Anchor")
+            cf = ghost.props["CFrame"]
+            assert cf.p == pytest.approx(row["Position"]), (sid, row)
+            assert cf.r[0] == pytest.approx(1.0 if s > 0 else -1.0, abs=1e-9), sid  # o giro do interior
+            assert (name, tuple(row["Position"]), 0 if s > 0 else 180, 1.0) in listed, (sid, name)
+            assert "Hitbox" not in {c.name for c in m.children}, sid
+            parts = [c for c in m.children if "CFrame" in c.props and c.name != "Anchor"]
+            assert sorted(c.name for c in parts) == ["Item", "ItemLight"], (sid, [c.name for c in parts])
+            cw, ch = interiors.pedestal_of(row["Rarity"])["case"]
+            x, y, z = row["Position"]
+            lamp = _kid(m, "ItemLight")
+            light = _kid(lamp, "Light")
+            assert light.cls == "PointLight" and light.props["Shadows"] is False, sid
+            assert light.props["Range"] == interiors.ITEM_LIGHT["range"], sid
+            assert light.props["Brightness"] == interiors.ITEM_LIGHT["brightness"], sid
+            assert lamp.props["Transparency"] == 1, sid
+            ly, lz = interiors.item_light_at(row["Rarity"])
+            assert lamp.props["CFrame"].p == pytest.approx((x, y + ly, z + s * lz)), sid  # o lado da porta é -s em z
+            assert lz < 0, sid
+            for b in parts:
+                assert b.props.get("CanCollide") is False and b.props.get("CanTouch") is False, (sid, b.name)
+                assert b.props.get("CanQuery") is False, (sid, b.name)
+                lo, hi = _extent(b)
+                assert lo[1] >= y + interiors.ITEM_FLOAT - EPS and hi[1] <= y + ch - 0.15 + EPS, (sid, b.name, lo, hi)
+                for k, c in ((0, x), (2, z)):
+                    assert lo[k] >= c - cw / 2 + 0.15 - EPS and hi[k] <= c + cw / 2 - 0.15 + EPS, (sid, b.name, k)
 
 
 def test_loot_spots_where_they_belong(built):

@@ -597,6 +597,44 @@ def test_shop_shell_anchor(tmp_path):
             assert any(_pos(p) == pytest.approx(_pos(h)) and sorted(_size(p)) == pytest.approx(sorted(_size(h))) for p in decor), sid
 
 
+def test_every_loot_spot_has_its_item(tmp_path):
+    """Task 18b: no lugar montado, todo LootSpot (a pasta LootSpots de cada loja) tem em cima o item dele, um só, da loja
+    certa: o LootItem da pasta LootItems com o mesmo Slot, a âncora do modelo "Item" + Item (um modelo do Blender da lista
+    do dono, interiors.ITEMS, desta loja e da raridade do lugar), com a peça Anchor no ponto do LootSpot; o item não
+    colide (sem Hitbox: quem colide é o pedestal) e gira (Spin)."""
+    import interiors
+
+    ws = _workspace(tmp_path)
+    stats = json.load(open(os.path.join(HERE, "..", "art", "blender", "out", "models.json"), encoding="utf-8"))
+    built = {row["name"] for row in stats}
+    seen = 0
+    for sid, shop in _kids(_kids(ws)["Shops"]).items():
+        kids = _kids(shop)
+        spots = [p for p in kids["LootSpots"].findall("Item")]
+        items = [m for m in kids["LootItems"].findall("Item")]
+        assert spots and len(items) == len(spots), (sid, len(spots), len(items))
+        by_slot = {}
+        for m in items:
+            by_slot.setdefault(_attrs(m)["Slot"], []).append(m)
+        for spot in spots:
+            a = _attrs(spot)
+            assert a["ShopId"] == sid, (sid, a)
+            mine = by_slot.get(a["Slot"], [])
+            assert len(mine) == 1, (sid, a["Slot"], len(mine))
+            m = mine[0]
+            ma = _attrs(m)
+            name = ma["Model3D"]
+            assert m.get("class") == "Model" and name == "Item" + a["Item"] and ma["Item"] == a["Item"], (sid, ma)
+            spec = interiors.ITEMS[a["Item"]]
+            assert spec["shop"] == sid and spec["rarity"] == a["Rarity"] == ma["Rarity"], (sid, a, spec)
+            assert name in built, f"{name} não está no models.json (rode o build_all.py Itens)"
+            assert _pos(_kids(m)["Anchor"]) == pytest.approx(_pos(spot)), (sid, a)
+            assert "Hitbox" not in _kids(m) and not any(_flag(p, "CanCollide") for p in _parts(m)), (sid, name)
+            assert ma.get("Spin") == interiors.item_spin_attribute(), (sid, ma)
+            seen += 1
+    assert seen == 26
+
+
 def test_no_coplanar_overlaps(tmp_path):
     build.build(str(tmp_path / "m.rbxlx"))
     checked, skipped = common.overlap_stats(common.BOXES)

@@ -390,7 +390,7 @@ def test_model_pivot_part_and_flag():
 
     # Task 18: o interior de loja dobra (12.000)
     for const, value in (("TREE_TRIS", 800), ("STREET_TRIS", 1500), ("CAR_TRIS", 2500), ("INTERIOR_TRIS", 12000),
-                         ("VOLCANO_TRIS", 20000)):
+                         ("VOLCANO_TRIS", 20000), ("ITEM_TRIS", 1200)):
         assert getattr(lp, const) == value, const
     m = lp.Model("Teste", limit=lp.TREE_TRIS)
     m.box("Body", lp.rgb(255, 0, 0), (2, 2, 2), pos=(0, 1, 0))
@@ -1914,3 +1914,137 @@ def test_door_model_open_and_closed_leave_the_shop_free():
                     if lo[0] + 0.02 < lx < hi[0] - 0.02 and lo[1] + 0.02 < ly < hi[1] - 0.02 and lo[2] + 0.02 < lz < hi[2] - 0.02:
                         bad.append((sid, way, name, round(q.x, 2), round(q.y, 2), round(q.z, 2)))
     assert bad == [], (len(bad), bad[:12])
+
+
+# ---------------------------------------------------------------- os itens das vitrines (Task 18b)
+
+ITEM_TRIS = 1200  # cada item das vitrines (Task 18b)
+ITEM_SLACK = 0.25  # o modelo e a caixa do item (a versão em blocos, interiors.ITEMS) a até 25% (no mínimo 0,4 stud)
+GOLD_HUE = ((230, 255), (150, 215), (0, 110))  # o dourado: R, G, B (o brilho do Lendário)
+
+
+def _items_table():
+    sys.path.insert(0, os.path.join(AVENIDA, "builder"))
+    import interiors
+    return interiors
+
+
+def _part_hex(part):
+    """(RRGGBB, material) de uma peça <Rótulo>_<RRGGBB>[_<Material>]."""
+    bits = part.split("_")
+    return bits[1], (bits[2] if len(bits) > 2 else "")
+
+
+def test_item_models_stats():
+    """models.json: os 26 itens das vitrines (interiors.ITEMS; o modelo é "Item" + nome) do Itens.py, cada um com a Pivot
+    no meio do tampo do pedestal (o ponto do LootSpot), até 1.200 triângulos, todas as peças com o rótulo Item (o Model
+    que gira: "spin_axes" Item no eixo Y que passa pela Pivot), coloridas (pelo menos 3 cores), na caixa da versão em blocos
+    (com folga; a caixa do models.json desce até a Pivot, o fundo do item o teste do Blender confere) e dentro da caixa de
+    vidro do pedestal da raridade. Quanto mais raro, mais caprichado: o Lendário tem o dourado de metal (o brilho) e o
+    dourado aceso (Neon)."""
+    interiors = _items_table()
+    stats = rows()
+    assert len(interiors.ITEMS) == 26
+    for item, spec in interiors.ITEMS.items():
+        name = "Item" + item
+        row = stats.get(name)
+        assert row is not None, f"{name} não está no models.json (rode o build_all.py Itens)"
+        assert row.get("script") == "Itens.py", f"{name}: script {row.get('script')}"
+        assert row.get("pivot") is True and "Pivot" in row["parts"], f"{name}: sem a peça Pivot"
+        assert row["limit"] == ITEM_TRIS and row["triangles"] <= ITEM_TRIS, (name, row["triangles"])
+        painted = [p for p in row["parts"] if p != "Pivot"]
+        assert all(p.split("_")[0] == "Item" and len(p.split("_")) in (2, 3) for p in painted), (name, painted)
+        assert len({_part_hex(p)[0] for p in painted}) >= 3, (name, "poucas cores", painted)
+        spin = {"Item": {"point": [0.0, 0.0, 0.0], "axis": [0.0, 1.0, 0.0]}}
+        assert row.get("spin_axes") == spin, (name, row.get("spin_axes"))
+        w, h, d = spec["size"]
+        lo = (-w / 2, interiors.ITEM_FLOAT, -d / 2)
+        hi = (w / 2, interiors.ITEM_FLOAT + h, d / 2)
+        for a in range(3):
+            slack = max(ITEM_SLACK * (hi[a] - lo[a]), 0.4)
+            assert abs(row["max"][a] - hi[a]) <= slack, (name, "xyz"[a], "max", row["max"][a], hi[a])
+            if a != 1:
+                assert abs(row["min"][a] - lo[a]) <= slack, (name, "xyz"[a], "min", row["min"][a], lo[a])
+        assert row["min"][1] == -0.05, (name, "nada abaixo da Pivot (o tampo do pedestal)", row["min"][1])
+        cw, ch = interiors.pedestal_of(spec["rarity"])["case"]
+        assert row["max"][1] <= ch - 0.15, (name, "bate na tampa da caixa de vidro", row["max"][1])
+        for a in (0, 2):
+            assert max(-row["min"][a], row["max"][a]) <= cw / 2 - 0.15, (name, "xyz"[a], "fora do vidro")
+        if spec["rarity"] == "Lendario":
+            def gold(hexa):
+                rgb = [int(hexa[k:k + 2], 16) for k in (0, 2, 4)]
+                return all(lo_ <= c <= hi_ for c, (lo_, hi_) in zip(rgb, GOLD_HUE))
+            assert any(gold(_part_hex(p)[0]) and _part_hex(p)[1] == "Metal" for p in painted), (name, "sem ouro", painted)
+            assert any(gold(_part_hex(p)[0]) and _part_hex(p)[1] == "Neon" for p in painted), (name, "sem brilho", painted)
+
+
+def test_item_models_face_the_front():
+    """A frente de cada item que tem frente (a tela do celular, o mostrador do relógio, os olhos do robô...: a peça da cor
+    interiors.ITEMS[item]["front"]) fica para -Z, o lado que a âncora vira para a porta da loja."""
+    interiors = _items_table()
+    stats = rows()
+    fronts = {item: spec["front"] for item, spec in interiors.ITEMS.items() if spec["front"]}
+    assert len(fronts) >= 8, sorted(fronts)
+    for item, color in fronts.items():
+        hexa = "".join(f"{c:02X}" for c in color)
+        centers = [c for p, c in stats["Item" + item]["part_centers"].items() if p != "Pivot" and _part_hex(p)[0] == hexa]
+        assert centers, (item, hexa, sorted(stats["Item" + item]["part_centers"]))
+        assert all(c[2] <= -0.1 for c in centers), (item, hexa, centers)
+
+
+def _itens():
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import Itens
+    return {m.name: m for m in Itens.build()}
+
+
+def test_item_shells_closed_and_facing_out():
+    """Toda forma dos itens é fechada (sem aresta solta) e com as faces para fora (volume positivo): o Roblox não desenha
+    o verso, e uma face virada vira um buraco no item. E o Itens está no build_all (o test_every_model_shell_faces_out
+    confere de novo)."""
+    built = _itens()
+    import build_all
+
+    assert "Itens" in build_all.SCRIPTS
+    assert set(built) == {"Item" + item for item in _items_table().ITEMS}
+    bad = []
+    for m in built.values():
+        for g in m.groups.values():
+            bm = g["bm"]
+            bm.faces.ensure_lookup_table()
+            bm.faces.index_update()
+            for island in _islands(bm):
+                edges = {e for f in island for e in f.edges}
+                if any(len(e.link_faces) != 2 for e in edges):
+                    bad.append((m.name, g["label"], "aberta", len(island)))
+                    continue
+                vol = 0.0
+                for f in island:
+                    vs = [v.co for v in f.verts]
+                    for k in range(1, len(vs) - 1):
+                        vol += vs[0].dot(vs[k].cross(vs[k + 1])) / 6
+                if vol <= 0:
+                    bad.append((m.name, g["label"], "virada", round(vol, 4)))
+    assert bad == [], bad[:10]
+
+
+def test_item_models_spin_inside_the_glass():
+    """Girando em volta do eixo Y da Pivot (o Spin), nenhum ponto do item passa da caixa de vidro do pedestal: a distância
+    ao eixo fica até a metade da largura de dentro do vidro menos 0,15 (as quinas e o vidro ficam de fora); o item flutua
+    acima do anel de luz do tampo (0,2 ou mais acima da Pivot). E o Itens.py montado hoje dá os mesmos itens do
+    models.json (e do Roblox)."""
+    interiors = _items_table()
+    built = _itens()
+    stats = rows()
+    for item, spec in interiors.ITEMS.items():
+        m = built["Item" + item]
+        cw, _ = interiors.pedestal_of(spec["rarity"])["case"]
+        verts = [v.co for g in m.groups.values() if g["label"] != "Pivot" for v in g["bm"].verts]
+        reach = max(math.hypot(c.x, c.z) for c in verts)
+        assert reach <= cw / 2 - 0.15, (item, round(reach, 3), cw)
+        assert min(c.y for c in verts) >= 0.2, (item, "encosta no anel de luz do tampo", round(min(c.y for c in verts), 3))
+        now, row = m.stats(), stats["Item" + item]
+        for key in ("triangles", "parts", "part_centers", "min", "max"):
+            assert now[key] == row[key], (item, key)
+
