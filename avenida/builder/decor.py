@@ -559,6 +559,12 @@ def awning(parent, cx, cy, cz, w, d, colors, ry=0.0, n=None, rise=1.4):
 PORTAL_ALPHA = 0.6  # Transparency da cortina (Config.WorldLife.Portal.Alpha; o pytest confere)
 PORTAL_TEXTURE = "rbxasset://textures/particles/sparkles_main.dds"  # brilhos que o WorldLife desliza pela cortina
 PORTAL_TILE = 8.0  # studs por ladrilho da Texture (Config.WorldLife.Portal.Tile)
+# as bandeirinhas embaixo da viga dos arcos (art/blender/Placas.py, pennants: nas zonas ARCH_FLAGS) balançam (Task 24, a Vida
+# no mapa): as peças Flag_ do modelo são a peça que se mexe Flag, girando em volta da linha de onde pendem (o pé da viga, a
+# H - 2 = 15 do chão, ao longo de Z), até PENNANT_SWAY graus (o atributo Sway = "Flag:<graus>")
+ARCH_FLAGS = (2, 3, 5)
+PENNANTS = {"Flag": ((0.0, 15.0, 0.0), (0.0, 0.0, 1.0))}
+PENNANT_SWAY = 10.0
 
 
 def zone_portal(parent, n, x, y0, half, h, foot, beam_drop, dx=0.0):
@@ -582,7 +588,8 @@ def zone_portal(parent, n, x, y0, half, h, foot, beam_drop, dx=0.0):
 def zone_arch(parent, n, x, text, key, pillar, beam, board, text_color, neon=None, y0=SIDEWALK, half=25.0, h=17.0):
     """Arco "N · NOME" sobre a pista na entrada da zona n: dois pilares fora da pista, viga e placa sem colisão (a placa
     tem texto dos dois lados). O Attachment SignPoint é o apoio da placa da zona. Âncora do modelo ArcoZona<n> (desenhado
-    com half = 26 e h = 17, nas cores de cada zona); só as 2 Hitboxes (os pilares) colidem."""
+    com half = 26 e h = 17, nas cores de cada zona); só as 2 Hitboxes (os pilares) colidem. Nas zonas com bandeirinhas
+    (ARCH_FLAGS), elas balançam (Sway e a peça que se mexe Flag, PENNANTS: a Vida no mapa)."""
     m = Inst("Model", f"ZoneArch{n}", attributes={"Zone": n})
     for k in (-1, 1):
         D(m, "Pillar", x, y0 + 0.05 + h / 2, k * half, 3.2, h, 3.2, pillar, "Concrete")
@@ -598,7 +605,10 @@ def zone_arch(parent, n, x, text, key, pillar, beam, board, text_color, neon=Non
         D(m, "SignLeg", x, y0 + h + 0.4, k * 9, 1.0, 0.8, 1.0, beam, "Metal", exact=False)
     if neon:
         D(m, "SignNeon", x, y - 2.85, 0, 0.9, 0.3, 26.4, neon, "Neon", exact=True, shadow=False)
-    anchor(m, f"ArcoZona{n}", x, y0, 0)
+    flags = n in ARCH_FLAGS
+    anchor(m, f"ArcoZona{n}", x, y0, 0, parts=PENNANTS if flags else None)
+    if flags:
+        m.attributes["Sway"] = f"Flag:{PENNANT_SWAY:g}"
     for k in (-1, 1):
         hitbox(m, x, y0 + (h + 0.05) / 2, k * half, 3.6, h + 0.05, 3.6)
     parent.add(m)

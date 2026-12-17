@@ -26,6 +26,10 @@ TOWER_LEG = (2.0, 0.5, 6.0)  # as pernas da torre: em (+-2, +-2), 0,5 de lado e 
 HUT_BODY = (10.0, 6.0, 10.0)  # o corpo do quiosque (a Hitbox)
 NET_POST = (5.0, 0.4, 4.8)  # os postes da rede: em z = +-5, 0,4 de lado e 4,8 de altura
 BALL = (3.0, 0.6, 1.0, 1.2)  # a bola de vôlei na areia: centro (x, y, z) e diâmetro
+# as gaivotas (Task 24, a Vida no mapa): os pontos de onde voam em círculo, em cima do mar a `sea` da linha da água (o
+# TERRAIN["Shore"]), um de cada lado da avenida: (x desde o começo da zona, lado em z, altura, quantas). As voltas (o
+# Config.WorldLife.Gulls) ficam longe da roda-gigante (no lado +z, x desde o começo da zona perto de 60) e dentro do muro.
+GULLS = dict(sea=32.0, spots=[(150.0, 1, 32.0, 3), (70.0, -1, 36.0, 3)])
 
 MODELS = {
     "TorreSalvaVidas": dict(

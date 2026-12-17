@@ -1000,8 +1000,9 @@ Config.Models = {
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo isto (s) antes de seguir
 Config.ModelsLoad = { Wait = 8 }
 
--- Vida no mapa (StarterPlayerScripts/WorldLife, Task 21): o que se mexe só na tela de cada jogador. Nada roda a mais de
--- Range studs da câmera; com "gráficos baixos" (LowGfx) sai o vapor e fica metade dos carros voadores e dos feixes.
+-- Vida no mapa (StarterPlayerScripts/WorldLife, Tasks 21 e 24): o que se mexe só na tela de cada jogador. Nada roda a mais
+-- de Range studs da câmera; com "gráficos baixos" (LowGfx) sai o vapor e fica metade dos carros voadores, dos feixes, das
+-- gaivotas, dos jatos do chafariz, dos balanços e dos letreiros piscando.
 Config.WorldLife = {
 	Range = 450,
 	ScreenEvery = 3, -- s entre as imagens de um telão (atributo Screens)
@@ -1016,7 +1017,59 @@ Config.WorldLife = {
 	-- confere com decor.PORTAL_ALPHA); pulsa Amp em volta dela a cada Period s e os brilhos sobem Speed studs/s (Tile = studs por ladrilho)
 	Portal = { Alpha = 0.6, Amp = 0.12, Period = 3.5, Speed = 2.5, Tile = 8 },
 	SkyRoutes = { Range = 700 }, -- os carros voadores andam quando a câmera está a até isto do meio da rota
-	LowGfx = { CarsEvery = 2, BeamsEvery = 2 },
+	-- "gráficos baixos": metade dos carros voadores e dos feixes; e (Task 24) fica 1 em cada Every das gaivotas, dos jatos do
+	-- chafariz, dos balanços (bandeirinhas, varais e barcos), dos letreiros piscando e das máquinas de dinheiro
+	LowGfx = { CarsEvery = 2, BeamsEvery = 2, Every = 2 },
+	-- Task 24. Peça que se mexe que ainda não chegou (o modelo do Blender carrega devagar): procura de novo a cada Retry s
+	Retry = 1,
+	-- relógio (atributo Clock, a torre do Bairro): os ponteiros andam com a hora do DayCycle, olhando a hora a cada Every s
+	Clock = { Every = 0.25 },
+	-- barcos (atributo Bob): sobem e descem Amp studs (spec A.6c: ±0,15) a cada Period s e inclinam Roll e Pitch graus
+	Bob = { Amp = 0.15, Period = 4.2, Roll = 1.6, Pitch = 0.9 },
+	-- bandeirinhas e varais (atributo Sway, os graus): vão e voltam em Period s; a onda do vento anda Wave radianos por stud
+	-- (vizinhos balançam quase juntos)
+	Sway = { Period = 3.2, Wave = 0.012 },
+	-- letreiros (atributo Blink, os rótulos das peças de neon): cada um sorteia (pela posição) o jeito (Chase dos letreiros
+	-- correm, Flicker falham, os outros piscam), o período (s) e a parte acesa do período (Duty); a falha tem FlickerEvery
+	-- vezes o período; apagado, o neon vira plástico com Dim da cor
+	Blink = { Period = { 0.9, 2.4 }, Duty = { 0.55, 0.85 }, Chase = 0.3, Flicker = 0.3, FlickerEvery = 3, Dim = 0.3 },
+	-- chafariz (atributo Fountain; os jatos são os Attachments Jato da Anchor, plaza.JETS no gerador): a gravidade da água
+	-- (studs/s²), a cor e, por estilo, as gotas por segundo (Rate), o tamanho delas (Size) e a largura do fio d'água (Beam, 0
+	-- = sem fio)
+	Fountain = {
+		Gravity = 30,
+		Color = { 205, 240, 255 },
+		Styles = {
+			Esguicho = { Rate = 14, Size = 0.35, Beam = 0.32 },
+			Taca = { Rate = 10, Size = 0.28, Beam = 0.22 },
+			Cortina = { Rate = 9, Size = 0.4, Beam = 0 },
+			Bacia = { Rate = 10, Size = 0.3, Beam = 0.24 },
+		},
+	},
+	-- gaivotas (atributo Gulls numa peça fantasma em cima do mar: quantas voam dali): cada uma voa em círculo (raio Radius,
+	-- Speed studs/s, o centro a até Spread do ponto, a altura a até Height dele), sobe e desce Bob studs em BobPeriod s,
+	-- inclina Bank graus para dentro da volta e, a cada Cycle s, bate as asas (Flap graus, FlapRate vezes por s) na parte
+	-- FlapShare do ciclo e plana no resto (as asas Glide graus acima, a ponta Tip graus); Size = a escala (envergadura 6,6 x Size)
+	Gulls = {
+		Radius = { 12, 26 },
+		Speed = { 7, 11 },
+		Spread = 14,
+		Height = 5,
+		Bob = 2.5,
+		BobPeriod = { 5, 9 },
+		Bank = 16,
+		Cycle = { 3.5, 6 },
+		Flap = 32,
+		FlapRate = 3,
+		FlapShare = 0.45,
+		Glide = 8,
+		Tip = -14,
+		Size = 1.1,
+	},
+	-- máquina de dinheiro das bases (atributo Print = "<rótulo>:<s>", Task 27: "Nota:1.2"): a peça <rótulo> (Label sem
+	-- rótulo) sai Slide studs pelo eixo dela na parte Out do ciclo de Every s (sem número) e, a cada ciclo, Burst brilhos
+	-- verdes voam dela
+	Print = { Label = "Nota", Every = 1.2, Out = 0.5, Slide = 0.8, Burst = 3 },
 }
 
 -- Eventos de analytics (GDD 14)

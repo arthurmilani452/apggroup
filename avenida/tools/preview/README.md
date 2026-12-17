@@ -47,6 +47,14 @@ node avenida/tools/preview/render.mjs /tmp/m.json /tmp/dia --clock=14 zona1 nobr
 node avenida/tools/preview/render.mjs /tmp/m.json /tmp/noite --clock=23 zona1 nobre aereo
 ```
 
+### Vida no mapa (Task 24)
+
+No jogo, a tela de cada jogador (`StarterPlayerScripts/WorldLife`) cria os jatos do chafariz e as gaivotas. O `export.py` lê do
+lugar o que o gerador marca (os Attachments `Jato` do chafariz e as peças `Gaivotas`, com os números do `Config.WorldLife`
+embutido) em `life`, e o `main.js` desenha uma foto parada: as gotas como pontos e o fio d'água como um tubo, no mesmo arco do
+`WorldLifeRules.Jet`, e as gaivotas com as mesmas peças e contas (`GullPlan`, `Gull`, `GullWing`) no instante 6,2 s. O que
+pisca, balança e gira (neon, varais, bandeirinhas, barcos, marcos, relógio) não aparece mexendo numa foto.
+
 ### As bases (Task 22)
 
 O `export.py` monta as 7 bases com o `PlotBuilder` **embutido no lugar** (o mesmo código que o servidor roda,

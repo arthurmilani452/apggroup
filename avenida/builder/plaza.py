@@ -80,6 +80,26 @@ MODELS = {
         colors=(), loose=("Flor", "Flor2", "Flor3", "Miolo", "Folha"), tall=1.7, tris=1200, text=[]),
 }
 
+# a água da Vida no mapa (Task 24). As bordas do modelo Chafariz (art/blender/Praca.py), no frame dele: (raio, altura) da
+# borda da taça de cima (em volta dos pés da estátua), da borda da bacia do meio e do bico dos 4 esguichos; o raio de dentro da
+# bacia grande (a água acaba nele)
+RIMS = dict(cup=(1.9, 9.42), plate=(4.72, 6.95), nozzle=(6.4, 1.12), basin=10.45)
+# os jatos: (estilo, raio, altura, ângulo em graus em volta do Y, alcance, subida, queda), no frame do modelo. O jato sai da boca
+# (raio, altura, ângulo) e vai `alcance` studs no chão para fora (alcance > 0) ou para a coluna (< 0), subindo `subida` acima
+# da boca e acabando `queda` abaixo dela (o arco de água na gravidade, o WorldLifeRules.Jet). O gerador põe um Attachment Jato
+# por jato na Anchor do chafariz; a tela (WorldLife, atributo Fountain) faz as gotas (ParticleEmitter) e o fio d'água (Beam)
+# de cada um. Nenhum passa pela estátua (ela fica em cima da taça) e todos caem dentro da bacia grande.
+#   Esguicho  o arco dos 4 esguichos da bacia grande até a coluna (o arco Jato do modelo)
+#   Taca      em volta dos pés da estátua: da borda da taça, para fora, caindo na bacia do meio
+#   Cortina   as gotas descendo a cortina d'água da bacia do meio (6 das 12 fitas do modelo) até a bacia grande
+#   Bacia     os repuxos na água da bacia grande, entre os esguichos
+JETS = [
+    *[("Esguicho", 6.3, 1.4, 45.0 + 90.0 * k, -4.2, 1.55, 0.2) for k in range(4)],
+    *[("Taca", 1.98, 9.45, 60.0 * k, 1.6, 0.8, 2.5) for k in range(6)],
+    *[("Cortina", 4.78, 6.95, 15.0 + 60.0 * k, 1.1, 0.0, 5.9) for k in range(6)],
+    *[("Bacia", 8.6, 1.0, 22.5 + 45.0 * k, 0.5, 3.0, 0.0) for k in range(8)],
+]
+
 SPIN = {"FerroVelho": {"Ima": ((MAGNET["at"][0], MAGNET["cable_top"], MAGNET["at"][1]), (0.0, 1.0, 0.0))}}
 RPM = {"FerroVelho": ("Ima", 2.0)}
 HOVER = {"FerroVelho": ("Ima", 0.4)}

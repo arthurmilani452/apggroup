@@ -50,6 +50,9 @@ SIDE = dict(Pastelaria=1, Quiosque=-1, Posto=1, Eletronicos=-1, Joalheria=1)
 GUARD_KIND = dict(Pastelaria="Pasteleiro", Quiosque="SalvaVidas", Posto="Posto", Eletronicos="Eletronicos", Joalheria="Joalheria")
 FONT_BLACK, FACE_FRONT, SIZING_PPS = 20, 5, 1
 VISUAL = dict(collide=False, CanTouch=False, CanQuery=False)  # a placa do telhado só enfeita: nada colide
+# a placa do telhado pisca (Task 24, a Vida no mapa): o atributo Blink da âncora Placa<Loja>, os rótulos das peças de neon do
+# modelo (art/blender/Placas.py) que piscam ou correm: as lâmpadas da moldura e, nos Eletrônicos, também o raio
+SIGN_BLINK = dict(Pastelaria="Bulb", Quiosque="Bulb", Posto="Bulb", Eletronicos="Bulb,Bolt", Joalheria="Bulb")
 
 PALETTE = dict(
     Pastelaria=dict(wall=(250, 225, 150), trim=(200, 60, 50), roof=(200, 60, 50), sign=(200, 60, 50), text=(255, 240, 200), title="PASTEL & CIA"),
@@ -250,7 +253,7 @@ def build_shop(shop_id):
     # placa com o nome, em cima do telhado, virada para a pista: âncora do modelo Placa<ShopId> (a tábua e as 2 pernas em blocos;
     # o SurfaceGui com o texto fica na tábua, que o Swaps deixa transparente). Sem Hitbox: fica no telhado.
     # O modelo foi desenhado na placa da Task 6; aqui ela é essa mesma placa, S2 vezes maior por inteiro (no chão scale, nas
-    # alturas H6/H0·S2), e a âncora tem Model3DScale = S2.
+    # alturas H6/H0·S2), e a âncora tem Model3DScale = S2. As lâmpadas piscam (Blink = SIGN_BLINK, a Vida no mapa).
     k2, kx = S2[shop_id], scale(shop_id)
     ky = H6 / H0 * k2
     zs = _Z(Z(1.5))
@@ -260,6 +263,7 @@ def build_shop(shop_id):
     for k, u in enumerate((-9, 9)):
         common.vbox(placa, f"SignLeg{k}", xc + u * kx, ROOF_TOP + 0.3 * ky, zs, kx, 0.5 * ky, 0.6 * kx, (60, 60, 70), "Metal", **VISUAL)
     anchor(placa, f"Placa{shop_id}", xc, ROOF_TOP, zs, ry=face, scale=k2)
+    placa.attributes["Blink"] = SIGN_BLINK[shop_id]
     shop.add(placa)
 
     # ---- caixa (Register) em cima do balcão (nas alturas do interior, que embrulha o balcão)

@@ -13,17 +13,43 @@
 	  • Steam    (o aro do bueiro): o vapor iluminado subindo (ParticleEmitter);
 	  • SkyRoutes (a pasta de rotas): um CarroVoador (ReplicatedStorage.Models3D) em cada rota, voando em laço pelos pontos P1,
 	             P2... na velocidade Speed, na cor Color_Body (e o Alpha_ do vidro), sem colisão.
+	Task 24 (a Vida no mapa da spec A.8, os barcos da A.6c e os marcos da A.6d) põe:
+	  • Spin     (a âncora, "<rótulo>:<rpm>"): a peça que se mexe <rótulo> gira no rpm em volta do eixo dela (a roda-gigante,
+	             as pás do moinho, a luz do farol, o carrossel, os itens das vitrines, o Rolo da máquina de dinheiro). Pula as
+	             âncoras com Hover (o Hover já gira). Item escondido (transparente) ou tirado do mapa dorme, sem erro;
+	  • Clock    (a torre do relógio): os ponteiros (Pivot_Ponteiro...; os PonteiroMin... são dos minutos) andam com a hora do
+	             DayCycle, desenhados nas 12;
+	  • Bob      (os barcos): o clone do modelo sobe e desce ±Bob.Amp e inclina de leve;
+	  • Sway     (graus, um número: o clone inteiro gira em volta do X da âncora, o varal de luzes em volta da corda; ou
+	             "<rótulo>:<graus>": a peça que se mexe <rótulo>, as bandeirinhas dos arcos em volta da linha de onde pendem);
+	  • Blink    ("<rótulo>[,<rótulo>...]", as peças de neon <rótulo>_ do clone; sem o modelo, as de Neon em blocos): piscam,
+	             falham ou correm, com o jeito e os tempos sorteados pela posição; apagado, o neon vira plástico escuro;
+	  • Fountain (o chafariz da praça): cada Attachment Jato da Anchor (o gerador põe: Style, Reach, Rise, Drop) vira o arco de
+	             água (WorldLifeRules.Jet): as gotas (ParticleEmitter) e, nos estilos com Beam, o fio d'água (Beam na mesma
+	             parábola, a textura correndo);
+	  • Gulls    (uma peça fantasma em cima do mar, quantas): as gaivotas (peças simples, na pasta WorldLife) voam em círculo,
+	             sobem e descem, inclinam na curva e batem as asas de vez em quando;
+	  • Print    (a máquina de dinheiro das bases, Task 27: "Nota:1.2"): a peça <rótulo> sai pelo eixo dela a cada tantos
+	             segundos e brilhos verdes voam dela.
+	  As peças que se mexem são os Models <rótulo> que o Swaps monta no clone Model3D (Pivot_/Axis_ da âncora; o UpVector do
+	  pivô é o eixo) ou, fora do Swaps (o PlotBuilder monta a máquina de dinheiro), um Model <rótulo> qualquer lá dentro.
 	  • WorldLife.Start()
 	Como fica leve:
 	  - um laço só (RunService.Heartbeat) para tudo;
 	  - cada coisa com um atributo da tabela HANDLERS (e cada rota do céu) vira uma entrada quando aparece (o Workspace
-	    inteiro no começo e o DescendantAdded depois), com o ponto e o alcance dela;
+	    inteiro no começo e o DescendantAdded depois), com o ponto e o alcance dela; a que sai do mapa sai da lista (e entra
+	    de novo se voltar);
 	  - a cada quadro só andam as entradas a até o alcance da câmera (Config.WorldLife.Range; as rotas, SkyRoutes.Range); a
-	    que se afasta dorme (o vapor, o feixe e o carro somem) e o telão só mexe quando a imagem muda;
-	  - "gráficos baixos" (atributo LowGfx do jogador): sem vapor, metade dos feixes e metade dos carros voadores.
-	Para pôr um efeito novo (Task 24): uma entrada em HANDLERS com o nome do atributo e as funções add (monta a entrada;
-	devolve nil se não der), step (cada quadro, perto da câmera) e, se precisar, sleep (quando se afasta). As contas puras
-	ficam no Shared/WorldLifeRules (o Lune testa).
+	    que se afasta dorme (o vapor, o feixe, os jatos, as gaivotas e o carro somem, o neon fica aceso) e o telão só mexe
+	    quando a imagem muda;
+	  - o que se mexe é achado uma vez e guardado (com o pivô de quando parado): nada de GetDescendants por quadro; o que
+	    ainda não chegou é procurado de novo a cada Config.WorldLife.Retry s; o neon só é escrito quando acende ou apaga;
+	  - "gráficos baixos" (atributo LowGfx do jogador): sem vapor, metade dos feixes e dos carros voadores e (LowGfx.Every) metade
+	    das gaivotas, dos jatos, dos balanços, dos barcos, dos letreiros piscando e das máquinas de dinheiro.
+	Para pôr um efeito novo: uma entrada em HANDLERS com o nome do atributo e as funções add (monta a entrada; devolve nil se
+	não der), step (cada quadro, perto da câmera) e, se precisar, sleep (quando se afasta) e drop (quando sai do mapa: apaga o
+	que a tela criou). Cada uma roda num pcall: uma entrada com erro sai da lista e o resto continua. As contas puras ficam no
+	Shared/WorldLifeRules (o Lune testa).
 ]]
 
 local Lighting = game:GetService("Lighting")
@@ -35,6 +61,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local AssetIds = require(Shared:WaitForChild("AssetIds"))
+local DayCycle = require(Shared:WaitForChild("DayCycle"))
 local R = require(Shared:WaitForChild("WorldLifeRules"))
 
 local WorldLife = {}
@@ -75,7 +102,7 @@ local function mover(model: Instance, label: string): Model?
 	return if found and found:IsA("Model") then found else nil
 end
 
--- a pasta só da tela (os carros voadores)
+-- a pasta só da tela (os carros voadores e as gaivotas)
 local function folder(): Folder
 	local f = localFolder
 	if f and f.Parent then
@@ -86,6 +113,321 @@ local function folder(): Folder
 	created.Parent = Workspace
 	localFolder = created
 	return created
+end
+
+-- Task 24 ----------------------------------------------------------
+
+local LOW_EVERY = W.LowGfx.Every
+local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
+
+-- o ponto da entrada: a Anchor da âncora, o pivô do Model ou a peça
+local function placeOf(inst: Instance): Vector3?
+	local ghost = ghostOf(inst)
+	if ghost then
+		return ghost.Position
+	elseif inst:IsA("Model") then
+		return inst:GetPivot().Position
+	elseif inst:IsA("BasePart") then
+		return inst.Position
+	end
+	return nil
+end
+
+-- o Model <rótulo> que se mexe: o que o Swaps monta no clone Model3D ou, fora do Swaps (o PlotBuilder), um Model com esse
+-- nome lá dentro (a busca funda só roda quando não achou, no máximo a cada W.Retry s)
+local function searchMover(inst: Instance, label: string): Model?
+	local fast = mover(inst, label)
+	if fast then
+		return fast
+	end
+	for _, d in inst:GetDescendants() do
+		if d.Name == label and d:IsA("Model") then
+			return d
+		end
+	end
+	return nil
+end
+
+type Mover = { model: Model, base: CFrame, sample: BasePart? }
+
+-- a peça que se mexe `label` da entrada, guardada com o pivô de quando foi achada (o "parado"); nil se ainda não chegou ou
+-- saiu da âncora
+local function moverOf(e: Entry, label: string, t: number): Mover?
+	local cache = e.movers
+	if not cache then
+		cache = {}
+		e.movers = cache
+	end
+	local c = cache[label]
+	if c then
+		if c.model:IsDescendantOf(e.inst) then
+			return c
+		end
+		cache[label] = nil
+	end
+	local retry = e.retry
+	if retry and retry[label] and t < retry[label] then
+		return nil
+	end
+	local found = searchMover(e.inst, label)
+	if not found then
+		e.retry = retry or {}
+		e.retry[label] = t + W.Retry
+		return nil
+	end
+	local made: Mover = { model = found, base = found:GetPivot(), sample = found:FindFirstChildWhichIsA("BasePart", true) }
+	cache[label] = made
+	return made
+end
+
+-- o clone Model3D inteiro da âncora (o barco, o trecho do varal), guardado com o pivô de quando parado
+local function cloneOf(e: Entry): Mover?
+	local clone = e.inst:FindFirstChild("Model3D")
+	if not (clone and clone:IsA("Model")) then
+		return nil
+	end
+	local c = e.clone
+	if not c or c.model ~= clone then
+		c = { model = clone, base = clone:GetPivot(), sample = clone:FindFirstChildWhichIsA("BasePart", true) }
+		e.clone = c
+	end
+	return c
+end
+
+-- escondida (a parte D esconde o item roubado: transparente) ou sem peça: não mexe
+local function isHidden(c: Mover): boolean
+	local s = c.sample
+	if not (s and s.Parent) then
+		s = c.model:FindFirstChildWhichIsA("BasePart", true)
+		c.sample = s
+	end
+	return s == nil or s.Transparency >= 0.99
+end
+
+-- mexe a peça (ou o clone) para `cf`; com "gráficos baixos" esta entrada fica parada: volta ao pivô de parada uma vez
+local function moveTo(e: Entry, c: Mover, cf: CFrame?)
+	if cf then
+		e.rested = false
+		c.model:PivotTo(cf)
+	elseif not e.rested then
+		e.rested = true
+		c.model:PivotTo(c.base)
+	end
+end
+
+local function piece(name: string, size: Vector3, color: { number }, shape: Enum.PartType?): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.Color = rgb(color)
+	p.Material = Enum.Material.SmoothPlastic
+	if shape then
+		p.Shape = shape
+	end
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.CastShadow = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	return p
+end
+
+-- a gaivota de peças simples (a tela só): corpo redondo, cabeça, bico, cauda e as asas (a de dentro clara, a ponta escura),
+-- com a escala Gulls.Size (a envergadura dá uns 6,6 x Size)
+type Gull = { model: Model, parts: { BasePart }, k: number }
+
+local WHITE, GRAY, DARK, BEAK = { 246, 246, 242 }, { 204, 210, 220 }, { 52, 56, 66 }, { 255, 190, 40 }
+
+local function makeGull(): Gull
+	local k = W.Gulls.Size
+	local m = Instance.new("Model")
+	m.Name = "Gaivota"
+	local body = piece("Corpo", Vector3.new(0.75, 0.7, 2.3) * k, WHITE)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = body
+	local parts = {
+		body,
+		piece("Cabeca", Vector3.one * 0.62 * k, WHITE, Enum.PartType.Ball),
+		piece("Bico", Vector3.new(0.14, 0.12, 0.5) * k, BEAK),
+		piece("Cauda", Vector3.new(0.55, 0.08, 0.7) * k, GRAY),
+		piece("AsaE", Vector3.new(2.0, 0.09, 0.85) * k, GRAY),
+		piece("PontaE", Vector3.new(1.0, 0.08, 0.62) * k, DARK),
+		piece("AsaD", Vector3.new(2.0, 0.09, 0.85) * k, GRAY),
+		piece("PontaD", Vector3.new(1.0, 0.08, 0.62) * k, DARK),
+	}
+	for _, p in parts do
+		p.Parent = m
+	end
+	return { model = m, parts = parts, k = k }
+end
+
+-- põe a gaivota no CFrame do corpo (a frente -Z), com a asa girada `wing` para cima e a ponta `tip` em relação à asa
+local function placeGull(g: Gull, body: CFrame, wing: number, tip: number)
+	local k, p = g.k, g.parts
+	p[1].CFrame = body
+	p[2].CFrame = body * CFrame.new(0, 0.22 * k, -1.05 * k)
+	p[3].CFrame = body * CFrame.new(0, 0.16 * k, -1.5 * k)
+	p[4].CFrame = body * CFrame.new(0, 0.05 * k, 1.3 * k)
+	for i, s in { -1, 1 } do
+		local hinge = body * CFrame.new(s * 0.3 * k, 0.18 * k, -0.15 * k) * CFrame.Angles(0, 0, s * wing)
+		p[3 + 2 * i].CFrame = hinge * CFrame.new(s * 1.0 * k, 0, 0)
+		p[4 + 2 * i].CFrame = hinge * CFrame.new(s * 2.0 * k, 0, 0) * CFrame.Angles(0, 0, s * tip) * CFrame.new(s * 0.5 * k, 0, 0)
+	end
+end
+
+-- o Attachment no ponto p com o eixo X (o Axis, por onde o Beam curva e o ParticleEmitter Right solta) na direção dir, dentro
+-- de `holder` (uma peça)
+local function axisAttachment(holder: BasePart, name: string, p: Vector3, dir: Vector3, side: Vector3): Attachment
+	local a = Instance.new("Attachment")
+	a.Name = name
+	a.Parent = holder
+	local x = dir.Unit
+	a.WorldCFrame = CFrame.fromMatrix(p, x, side:Cross(x), side)
+	return a
+end
+
+type Jet = { start: Attachment, fx: ParticleEmitter, beam: Beam?, on: boolean }
+
+-- um jato do chafariz: o Attachment Jato do gerador (a boca, o LookVector para onde a água vai) vira as gotas e o fio d'água
+local function makeJet(ghost: BasePart, at: Attachment): Jet?
+	local F = W.Fountain
+	local style = F.Styles[at:GetAttribute("Style")]
+	local reach, rise, drop = at:GetAttribute("Reach"), at:GetAttribute("Rise"), at:GetAttribute("Drop")
+	if not (style and type(reach) == "number" and type(rise) == "number" and type(drop) == "number") then
+		return nil
+	end
+	local g = F.Gravity
+	local vh, vy, T = R.Jet(reach, rise, drop, g)
+	if not (vh and vy and T) then
+		return nil
+	end
+	local look = at.WorldCFrame.LookVector
+	local h = Vector3.new(look.X, 0, look.Z)
+	if h.Magnitude < 1e-3 then
+		return nil
+	end
+	h = h.Unit
+	local side = h:Cross(Vector3.yAxis) -- deitado, de lado do arco (o Z dos Attachments)
+	local c0, c1, endVy = R.JetCurve(vh, vy, g, T)
+	local mouth = at.WorldPosition
+	local start = axisAttachment(ghost, "JatoBoca", mouth, h * vh + Vector3.yAxis * vy, side)
+	local color = rgb(F.Color)
+	local fx = Instance.new("ParticleEmitter")
+	fx.Name = "Gotas"
+	fx.Texture = SPARKLE
+	fx.EmissionDirection = Enum.NormalId.Right
+	local speed = math.sqrt(vh * vh + vy * vy)
+	fx.Speed = NumberRange.new(speed * 0.97, speed * 1.03)
+	fx.Acceleration = Vector3.new(0, -g, 0)
+	fx.Drag = 0
+	fx.Lifetime = NumberRange.new(T * 0.92, T)
+	fx.Rate = style.Rate
+	fx.SpreadAngle = Vector2.new(3, 3)
+	fx.Rotation = NumberRange.new(0, 360)
+	fx.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, style.Size), NumberSequenceKeypoint.new(1, style.Size * 0.6) })
+	fx.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.2),
+		NumberSequenceKeypoint.new(0.8, 0.45),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	fx.Color = ColorSequence.new(color)
+	fx.LightEmission = 0.35
+	fx.LightInfluence = 0.7
+	fx.Enabled = false
+	fx.Parent = start
+	local beam: Beam? = nil
+	if style.Beam > 0 then
+		local land = mouth + h * reach - Vector3.yAxis * drop
+		local stop = axisAttachment(ghost, "JatoFim", land, h * vh + Vector3.yAxis * endVy, side)
+		local b = Instance.new("Beam")
+		b.Name = "Fio"
+		b.Attachment0 = start
+		b.Attachment1 = stop
+		b.CurveSize0 = c0
+		b.CurveSize1 = c1
+		b.Segments = 12
+		b.FaceCamera = true
+		b.Width0 = style.Beam
+		b.Width1 = style.Beam * 0.8
+		b.Texture = SPARKLE
+		b.TextureMode = Enum.TextureMode.Wrap
+		b.TextureLength = 1.2
+		b.TextureSpeed = 1.6
+		b.Color = ColorSequence.new(color)
+		b.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.3),
+			NumberSequenceKeypoint.new(0.85, 0.45),
+			NumberSequenceKeypoint.new(1, 0.9),
+		})
+		b.LightEmission = 0.4
+		b.LightInfluence = 0.6
+		b.Enabled = false
+		b.Parent = start
+		beam = b
+	end
+	return { start = start, fx = fx, beam = beam, on = false }
+end
+
+local function setJet(j: Jet, on: boolean)
+	if j.on ~= on then
+		j.on = on
+		j.fx.Enabled = on
+		if j.beam then
+			j.beam.Enabled = on
+		end
+	end
+end
+
+-- as peças de neon que piscam: as <rótulo>_ do clone (na ordem dos rótulos e dos nomes); sem o modelo, as de Neon em blocos
+type Light = { part: BasePart, material: Enum.Material, color: Color3, dark: Color3, lit: boolean }
+
+local function neonLights(inst: Instance, clone: Instance?, labels: { string }): { Light }
+	local found: { BasePart } = {}
+	if clone then
+		for _, label in labels do
+			local prefix = label .. "_"
+			local group = {}
+			for _, d in clone:GetDescendants() do
+				if d:IsA("BasePart") and string.sub(d.Name, 1, #prefix) == prefix and d.Material == Enum.Material.Neon then
+					table.insert(group, d)
+				end
+			end
+			table.sort(group, function(a, b)
+				return a.Name < b.Name
+			end)
+			table.move(group, 1, #group, #found + 1, found)
+		end
+	else
+		for _, d in inst:GetDescendants() do
+			if d:IsA("BasePart") and d.Material == Enum.Material.Neon and d.Transparency < 1 then
+				table.insert(found, d)
+			end
+		end
+	end
+	local out = {}
+	local dim = W.Blink.Dim
+	for _, p in found do
+		local c = p.Color
+		table.insert(out, { part = p, material = p.Material, color = c, dark = Color3.new(c.R * dim, c.G * dim, c.B * dim), lit = true })
+	end
+	return out
+end
+
+local function setLight(l: Light, on: boolean)
+	if l.lit ~= on then
+		l.lit = on
+		l.part.Material = if on then l.material else Enum.Material.SmoothPlastic
+		l.part.Color = if on then l.color else l.dark
+	end
+end
+
+local function relight(e: Entry)
+	for _, l in e.lights or {} do
+		setLight(l, true)
+	end
 end
 
 ---------------------------------------------------------------------
@@ -188,6 +530,10 @@ local HANDLERS: { [string]: any } = {
 		sleep = function(e: Entry)
 			e.beam.Enabled = false
 		end,
+		drop = function(e: Entry)
+			e.beam:Destroy()
+			e.tip:Destroy()
+		end,
 	},
 	Portal = {
 		add = function(inst: Instance)
@@ -258,6 +604,303 @@ local HANDLERS: { [string]: any } = {
 		end,
 		sleep = function(e: Entry)
 			e.fx.Enabled = false
+		end,
+		drop = function(e: Entry)
+			local at = e.fx.Parent
+			if at then
+				at:Destroy()
+			end
+		end,
+	},
+
+	-- Task 24 ------------------------------------------------------
+	Spin = {
+		add = function(inst: Instance)
+			if inst:GetAttribute("Hover") ~= nil then
+				return nil -- o Hover já gira a peça (os hologramas, o ímã do Ferro-Velho)
+			end
+			local label, rpm = R.LabelValue(inst:GetAttribute("Spin"))
+			local pos = placeOf(inst)
+			if not (label and rpm and pos) then
+				return nil
+			end
+			return { pos = pos, label = label, rpm = rpm, fixed = ghostOf(inst) ~= nil }
+		end,
+		step = function(e: Entry, t: number)
+			local c = moverOf(e, e.label, t)
+			if not c or isHidden(c) then
+				return
+			end
+			if not e.fixed then
+				e.pos = c.base.Position -- fora do Swaps (sem Anchor): o ponto é o da peça
+			end
+			c.model:PivotTo(c.base * CFrame.Angles(0, R.SpinAngle(t, e.rpm) + e.index * 2.4, 0))
+		end,
+	},
+	Clock = {
+		add = function(inst: Instance)
+			local pos = placeOf(inst)
+			local hands = {}
+			for key in inst:GetAttributes() do
+				local label = string.match(key, "^Pivot_(Ponteiro%w*)$")
+				if label then
+					table.insert(hands, { label = label, minute = string.sub(label, 1, 11) == "PonteiroMin" })
+				end
+			end
+			if not pos or #hands == 0 then
+				return nil
+			end
+			return { pos = pos, hands = hands, nextAt = 0 }
+		end,
+		step = function(e: Entry, t: number)
+			if t < e.nextAt then
+				return
+			end
+			e.nextAt = t + W.Clock.Every
+			local hour, minute = R.ClockHands(DayCycle.ClockAt(Workspace:GetServerTimeNow(), Config.DayCycle))
+			for _, hand in e.hands do
+				local c = moverOf(e, hand.label, t)
+				if c then
+					c.model:PivotTo(c.base * CFrame.Angles(0, if hand.minute then minute else hour, 0))
+				end
+			end
+		end,
+		sleep = function(e: Entry)
+			e.nextAt = 0
+		end,
+	},
+	Bob = {
+		add = function(inst: Instance)
+			local ghost = ghostOf(inst)
+			if not (inst:IsA("Model") and ghost) then
+				return nil
+			end
+			local p = ghost.Position
+			return { pos = p, phase = R.Hash(p.X, p.Y, p.Z, 4) * 2 * math.pi }
+		end,
+		step = function(e: Entry, t: number)
+			local c = cloneOf(e)
+			if not c then
+				return
+			end
+			if not R.Shown(e.index, low, LOW_EVERY) then
+				moveTo(e, c, nil)
+				return
+			end
+			local dy, roll, pitch = R.Bob(t, e.phase, W.Bob)
+			moveTo(e, c, c.base * CFrame.new(0, dy, 0) * CFrame.Angles(pitch, 0, roll))
+		end,
+	},
+	Sway = {
+		add = function(inst: Instance)
+			local value = inst:GetAttribute("Sway")
+			local pos = placeOf(inst)
+			local label, amp = nil, nil
+			if type(value) == "number" then
+				amp = value
+			else
+				label, amp = R.LabelValue(value)
+			end
+			if not (pos and amp and amp > 0) then
+				return nil
+			end
+			return { pos = pos, label = label, amp = amp, phase = R.WindPhase(pos.X, pos.Z, W.Sway.Wave) }
+		end,
+		step = function(e: Entry, t: number)
+			local c = if e.label then moverOf(e, e.label, t) else cloneOf(e)
+			if not c then
+				return
+			end
+			if not R.Shown(e.index, low, LOW_EVERY) then
+				moveTo(e, c, nil)
+				return
+			end
+			local a = R.Sway(t, e.amp, W.Sway.Period, e.phase)
+			-- a peça que se mexe gira em volta do eixo dela (o UpVector); o clone inteiro, em volta do X da âncora (a corda)
+			moveTo(e, c, c.base * (if e.label then CFrame.Angles(0, a, 0) else CFrame.Angles(a, 0, 0)))
+		end,
+	},
+	Blink = {
+		add = function(inst: Instance)
+			local labels = R.List(inst:GetAttribute("Blink"))
+			local p = placeOf(inst)
+			if #labels == 0 or not p then
+				return nil
+			end
+			local plan = R.BlinkPlan(R.Hash(p.X, p.Y, p.Z, 1), R.Hash(p.X, p.Y, p.Z, 2), R.Hash(p.X, p.Y, p.Z, 3), W.Blink)
+			return { pos = p, labels = labels, plan = plan, scanned = false }
+		end,
+		step = function(e: Entry, t: number)
+			local clone = e.inst:FindFirstChild("Model3D")
+			if not e.scanned or clone ~= e.model then
+				-- o modelo chegou (ou trocou): volta a acender as peças de antes e pega as novas, uma vez
+				relight(e)
+				e.scanned, e.model = true, clone
+				e.lights = neonLights(e.inst, clone, e.labels)
+			end
+			local steady = not R.Shown(e.index, low, LOW_EVERY)
+			local n = #e.lights
+			for k, l in e.lights do
+				setLight(l, steady or R.BlinkLit(t, e.plan, k, n))
+			end
+		end,
+		sleep = relight,
+		drop = relight,
+	},
+	Fountain = {
+		add = function(inst: Instance)
+			local ghost = ghostOf(inst)
+			if not ghost then
+				return nil
+			end
+			local jets = {}
+			for _, at in ghost:GetChildren() do
+				if at:IsA("Attachment") and at.Name == "Jato" then
+					local ok, jet = pcall(makeJet, ghost, at) -- um jato com erro não leva o chafariz junto
+					if ok and jet then
+						table.insert(jets, jet)
+					elseif not ok then
+						warn("[WorldLife] jato em " .. at:GetFullName() .. " falhou:", jet)
+					end
+				end
+			end
+			if #jets == 0 then
+				return nil
+			end
+			return { pos = ghost.Position, jets = jets }
+		end,
+		step = function(e: Entry)
+			for k, jet in e.jets do
+				setJet(jet, R.Shown(k, low, LOW_EVERY))
+			end
+		end,
+		sleep = function(e: Entry)
+			for _, jet in e.jets do
+				setJet(jet, false)
+			end
+		end,
+		drop = function(e: Entry)
+			for _, jet in e.jets do
+				local stop = jet.beam and jet.beam.Attachment1
+				jet.start:Destroy()
+				if stop then
+					stop:Destroy()
+				end
+			end
+		end,
+	},
+	Gulls = {
+		add = function(inst: Instance)
+			local n = inst:GetAttribute("Gulls")
+			if not (inst:IsA("BasePart") and type(n) == "number" and n >= 1) then
+				return nil
+			end
+			return { pos = inst.Position, count = math.floor(n), birds = {} }
+		end,
+		step = function(e: Entry, t: number)
+			if not e.plans then
+				-- cada ponto voa diferente: as gaivotas dele são as de número (ponto - 1) * n + 1 até ponto * n
+				e.plans = {}
+				for i = 1, e.count do
+					e.plans[i] = R.GullPlan((e.index - 1) * e.count + i, e.count, W.Gulls)
+				end
+			end
+			local spot = (e.inst :: BasePart).Position
+			for i, plan in e.plans do
+				local bird = e.birds[i]
+				if not R.Shown((e.index - 1) * e.count + i, low, LOW_EVERY) then
+					if bird then
+						bird.model.Parent = nil
+					end
+					continue
+				end
+				if not bird then
+					bird = makeGull()
+					e.birds[i] = bird
+				end
+				local x, y, z, vx, vy, vz, bank = R.Gull(t, plan)
+				local at = spot + Vector3.new(x, y, z)
+				local wing, tip = R.GullWing(t, plan)
+				placeGull(bird, CFrame.lookAt(at, at + Vector3.new(vx, vy, vz)) * CFrame.Angles(0, 0, bank), wing, tip)
+				bird.model.Parent = folder()
+			end
+		end,
+		sleep = function(e: Entry)
+			for _, bird in e.birds do
+				bird.model.Parent = nil
+			end
+		end,
+		drop = function(e: Entry)
+			for _, bird in e.birds do
+				bird.model:Destroy()
+			end
+		end,
+	},
+	Print = {
+		add = function(inst: Instance)
+			local P = W.Print
+			local value = inst:GetAttribute("Print")
+			local label, every = R.LabelValue(value)
+			if value == true then
+				label = P.Label
+			elseif type(value) == "number" then
+				label, every = P.Label, value
+			end
+			local pos = placeOf(inst)
+			if not (label and pos) then
+				return nil
+			end
+			return { pos = pos, label = label, every = if every and every > 0 then every else P.Every, fixed = ghostOf(inst) ~= nil, last = -1 }
+		end,
+		step = function(e: Entry, t: number)
+			local c = moverOf(e, e.label, t)
+			if not c or isHidden(c) then
+				return
+			end
+			if not e.fixed then
+				e.pos = c.base.Position
+			end
+			if not R.Shown(e.index, low, LOW_EVERY) then
+				moveTo(e, c, nil)
+				return
+			end
+			local P = W.Print
+			local n, slide = R.PrintStep(t, e.every, P.Out)
+			moveTo(e, c, c.base * CFrame.new(0, slide * P.Slide, 0))
+			if n ~= e.last then
+				e.last = n
+				local fx = e.fx
+				if not (fx and fx.Parent and fx.Parent.Parent) and c.sample then
+					local at = Instance.new("Attachment")
+					at.Name = "Notas"
+					at.Parent = c.sample
+					fx = Instance.new("ParticleEmitter")
+					fx.Name = "Notas"
+					fx.Texture = SPARKLE
+					fx.EmissionDirection = Enum.NormalId.Top
+					fx.Speed = NumberRange.new(4, 6)
+					fx.SpreadAngle = Vector2.new(25, 25)
+					fx.Acceleration = Vector3.new(0, -6, 0)
+					fx.Lifetime = NumberRange.new(0.8, 1.2)
+					fx.Rate = 0
+					fx.Size = NumberSequence.new(0.35)
+					fx.Color = ColorSequence.new(Color3.fromRGB(90, 220, 110))
+					fx.LightEmission = 0.5
+					fx.Parent = at
+					e.fx = fx
+				end
+				local at = fx and fx.Parent
+				if fx and at and at:IsA("Attachment") then
+					-- os brilhos verdes saem da boca da máquina (o fim do curso da nota), pelo eixo dela
+					at.WorldCFrame = c.base * CFrame.new(0, P.Slide, 0)
+					fx:Emit(P.Burst)
+				end
+			end
+		end,
+		drop = function(e: Entry)
+			if e.fx and e.fx.Parent then
+				e.fx.Parent:Destroy()
+			end
 		end,
 	},
 }
@@ -372,8 +1015,12 @@ local function consider(inst: Instance)
 		end
 		return
 	end
+	local attrs = inst:GetAttributes()
+	if next(attrs) == nil then
+		return -- quase tudo no mapa: sem atributo nenhum
+	end
 	for name, kind in HANDLERS do
-		if inst:GetAttribute(name) ~= nil then
+		if attrs[name] ~= nil then
 			seen[inst] = true
 			register(kind, name, inst)
 		end
@@ -394,10 +1041,13 @@ local function step()
 	local i = 1
 	while i <= #entries do
 		local e = entries[i]
-		if not e.inst.Parent then
-			if e.kind.sleep then
-				pcall(e.kind.sleep, e)
+		if not e.inst:IsDescendantOf(Workspace) then
+			-- saiu do mapa (o item roubado, a base reconstruída): apaga o que a tela criou e, se voltar, entra de novo
+			local undo = e.kind.drop or e.kind.sleep
+			if undo then
+				pcall(undo, e)
 			end
+			seen[e.inst] = nil
 			table.remove(entries, i)
 			continue
 		end

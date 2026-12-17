@@ -40,6 +40,7 @@ fica com o nome e no lugar) viram âncoras dos modelos do Blender, sorteando o m
 """
 import math
 
+import beach
 import boats
 import buildings
 import decor
@@ -659,6 +660,16 @@ def biome_praia(m, pl, x0):
         net = net or volley_spot(pl, x0, side, 30, shore - 6)
         if net:
             props.volley_net(m, *net)
+    gull_spots(m, x0, shore)
+
+
+def gull_spots(m, x0, shore):
+    """As gaivotas da Praia (Task 24): uma peça fantasma Gaivotas em cada ponto de beach.GULLS, em cima do mar (a `sea` da
+    linha da água, longe da roda-gigante), com o atributo Gulls = quantas voam em círculo dali (a tela, WorldLife, faz as
+    gaivotas). Não sorteia nada."""
+    for u, side, height, count in beach.GULLS["spots"]:
+        ghost(m, "Gaivotas", x0 + u, height, side * (shore + beach.GULLS["sea"]), 1, 1, 1, CastShadow=False,
+              attributes={"Gulls": int(count)})
 
 
 def biome_deserto(m, pl, x0):
@@ -1076,9 +1087,9 @@ def build_plaza(m):
 def plaza_fountain(parent, top):
     """Chafariz da praça, 3 níveis: a bacia de mármore com a borda de granito em 12 blocos e a água, a coluna, a bacia do meio
     com a água, o pescoço, a taça dourada de cima e os 4 esguichos. Âncora do modelo Chafariz (plaza.py) com o pé em `top`, o
-    atributo Fountain (a Task 24 põe os jatos) e a água translúcida (Alpha_Agua, Alpha_Jato); só as Hitboxes (a bacia e a
-    coluna, os blocos que colidiam) colidem. O jato e o borrifo do alto de antes saíram: a estátua (mascot_statue) fica em
-    cima da taça. Sorteia o mesmo que os blocos de antes."""
+    atributo Fountain com os jatos d'água (fountain_jets, Task 24) e a água translúcida (Alpha_Agua, Alpha_Jato); só as
+    Hitboxes (a bacia e a coluna, os blocos que colidiam) colidem. O jato e o borrifo do alto de antes saíram: a estátua
+    (mascot_statue) fica em cima da taça. Sorteia o mesmo que os blocos de antes."""
     m = Inst("Model", "PlazaFountain")
     C(m, "FountainBasin", 0, top + 0.5, 0, 1.0, 22, (232, 232, 238), "Marble")
     for k in range(12):
@@ -1096,7 +1107,22 @@ def plaza_fountain(parent, top):
         a = math.radians(45 + 90 * k)
         C(m, "FountainJet", 6.4 * math.cos(a), top + 2.1, 6.4 * math.sin(a), 1.6, 0.5, (170, 235, 250), "Glass", exact=True, transparency=0.35)
     m.attributes["Fountain"] = True
-    return props.structure_anchor(m, parent, "Chafariz", 0, top, 0, spec=plaza_spec)
+    props.structure_anchor(m, parent, "Chafariz", 0, top, 0, spec=plaza_spec)
+    fountain_jets(m.find("Anchor"))
+    return m
+
+
+def fountain_jets(ghost):
+    """Os jatos d'água do chafariz (Task 24): um Attachment Jato por jato de plaza.JETS na Anchor (o frame do modelo), na boca,
+    com o LookVector para onde a água vai no chão e os atributos Style, Reach (o alcance), Rise (a subida acima da boca) e
+    Drop (a queda do fim abaixo da boca). A tela (WorldLife, atributo Fountain) faz as gotas e o fio d'água. Não sorteia."""
+    for style, r, y, ang, reach, rise, drop in plaza_spec.JETS:
+        t = math.radians(ang)
+        dx, dz = (math.cos(t), math.sin(t)) if reach > 0 else (-math.cos(t), -math.sin(t))
+        # CFrame.Angles(0, ry, 0) olha para (-sen ry, 0, -cos ry)
+        cf = CF.angles(r * math.cos(t), y, r * math.sin(t), 0.0, math.atan2(-dx, -dz), 0.0)
+        ghost.add(Inst("Attachment", "Jato", CFrame=cf, attributes={"Style": style, "Reach": float(abs(reach)),
+                                                                     "Rise": float(rise), "Drop": float(drop)}))
 
 
 def mascot_statue(parent, x, y0, z, ry):

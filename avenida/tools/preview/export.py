@@ -38,6 +38,10 @@ O JSON tem:
   bases    as 7 bases montadas pelo PlotBuilder EMBUTIDO no lugar (rodado no Lune por plots.luau, cada terreno num
            nível): as peças e luzes entram em parts e lights; aqui fica o resumo (níveis e peças por terreno).
            --sem-bases deixa os terrenos vazios.
+  life     a Vida no mapa (Task 24), que no jogo a tela de cada jogador cria (StarterPlayerScripts/WorldLife): jets, os
+           Attachments Jato do chafariz ({p: a boca no mundo, dir: [x, z] para onde a água vai no chão, style, reach, rise,
+           drop}); gulls, as peças Gaivotas ({pos, n}); fountain e gull, os números do Config.WorldLife.Fountain e .Gulls
+           embutido no lugar. A prévia desenha as gotas como pontos, o fio d'água como um tubo e as gaivotas paradas no ar.
 """
 import json
 import math
@@ -150,6 +154,7 @@ class Exporter:
         self.model = None  # caminho do Model de âncora em que o walk está
         self.door_angle = None  # Config.ShopDoors.Angle (graus), do Config embutido: as folhas da porta das lojas
         self.marks = dict(plots=[], shops={}, zones=[], spawn=None, barrier=None, arch=None)
+        self.life = dict(jets=[], gulls=[])  # Task 24: os jatos do chafariz e os pontos das gaivotas
 
     def part(self, item, props, path):
         """Guarda a peça visível e devolve o frame dela (p, r, size). A peça invisível (Transparency 1) não é desenhada, mas
@@ -248,6 +253,16 @@ class Exporter:
         sign = 1 if -vx * inward > 0 else -1
         return dict(shop=here[-3], turn=sign * self.door_angle)
 
+    def jet(self, props, part_frame):
+        """Jato do chafariz (Task 24): a boca no mundo e a direção no chão (o LookVector do Attachment na peça Anchor)."""
+        attrs = attributes(props)
+        p, r, _ = part_frame
+        lp, lr = cframe(props["CFrame"])
+        look = rot(r, (-lr[2], -lr[5], -lr[8]))
+        flat = math.hypot(look[0], look[2]) or 1.0
+        self.life["jets"].append(dict(p=[round(v, 3) for v in local_to_world(p, r, lp)], dir=[round(look[0] / flat, 5), round(look[2] / flat, 5)],
+                                      style=attrs.get("Style"), reach=attrs.get("Reach"), rise=attrs.get("Rise"), drop=attrs.get("Drop")))
+
     def checker_part(self, item, props):
         """Camada do chão em xadrez (Workspace.Map.Checker): o retângulo, a altura do topo e a Texture repetida."""
         tex = next((c for c in item.findall("Item") if c.get("class") == "Texture"), None)
@@ -302,6 +317,11 @@ class Exporter:
                 self.marks["spawn"] = cframe(props["CFrame"])[0]
             if name == "Barrier":
                 self.marks["barrier"] = cframe(props["CFrame"])[0]
+            if name == "Gaivotas" and isinstance(attrs.get("Gulls"), (int, float)):
+                self.life["gulls"].append(dict(pos=[round(v, 3) for v in cframe(props["CFrame"])[0]], n=int(attrs["Gulls"])))
+        elif cls == "Attachment" and name == "Jato" and frame is not None:
+            self.jet(props, frame)
+            return
         elif cls in ("PointLight", "SpotLight", "SurfaceLight") and frame is not None:
             row = [*[round(v, 3) for v in frame[0]], color3(props.get("Color")), num(props.get("Range"), 8), num(props.get("Brightness"), 1)]
             if props.get("Enabled") is None or props["Enabled"].text != "false":
@@ -341,6 +361,30 @@ def zone_lights(root):
             entry["Tint"] = [int(t) for t in tint.groups()]
         out.append(entry)
     return out
+
+
+def life_config(root):
+    """Os números do Config.WorldLife.Fountain (Gravity, Color e os Styles: Rate, Size, Beam) e .Gulls do Config embutido."""
+    src = module_source(root, "Config") or ""
+    block = re.search(r"Config\.WorldLife = \{(.*?)\n\}", src, re.S)
+    if not block:
+        return None, None
+
+    def nums(text):
+        out = {}
+        for key, val in re.findall(r"(\w+) = (\{[^}]*\}|-?[\d.]+)", text):
+            vals = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", val)]
+            out[key] = vals if val.startswith("{") else vals[0]
+        return out
+
+    fountain = re.search(r"\n\tFountain = \{(.*?)\n\t\},", block.group(1), re.S)
+    gulls = re.search(r"\n\tGulls = \{(.*?)\n\t\},", block.group(1), re.S)
+    fcfg = None
+    if fountain:
+        styles = re.search(r"Styles = \{(.*?)\n\t\t\}", fountain.group(1), re.S)
+        fcfg = nums(fountain.group(1).split("Styles")[0])
+        fcfg["Styles"] = {k: nums(v) for k, v in re.findall(r"(\w+) = \{([^}]*)\}", styles.group(1) if styles else "")}
+    return fcfg, nums(gulls.group(1)) if gulls else None
 
 
 def module_source(root, name):
@@ -414,9 +458,10 @@ def export(place, out_path, bases=True):
         ex.parts.extend(built["parts"])
         ex.lights.extend(built["lights"])
         ex.swaps.extend(built.get("swaps", []))  # as casas do Blender (Casa<n>) que o PlotBuilder pôs nas bases
+    ex.life["fountain"], ex.life["gull"] = life_config(root)
     data = dict(parts=ex.parts, lights=ex.lights, texts=ex.texts, lighting=lighting(root), zones=zone_lights(root), marks=ex.marks,
                 terrain=ground, swaps=ex.swaps, glows=ex.glows, checker=ex.checker, textures=ex.textures, bases=built["plots"] if built else None,
-                pictures=ex.pictures)
+                pictures=ex.pictures, life=ex.life)
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(data, f, separators=(",", ":"))
     cols = len(ground["cells"]) if ground else 0
