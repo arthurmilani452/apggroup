@@ -164,7 +164,7 @@ def _sign(parent, name, cx, cy, cz, sx, sy, sz, color, text, text_color, face_ry
     return board
 
 
-def _front_wall(shop, shop_id, xc, s, color):
+def _front_wall(shell, shop_id, xc, s, color):
     """Parede da frente (em studs da loja: d de 0 a 1 no desenho, altura H), dos dois lados da porta (meia largura DOOR),
     com o vão de cada vitrine aberto (window_opening): FrontL/FrontR do lado da porta, Front?Outer na quina, o peitoril
     (Sill?) embaixo do vão e a verga (Head?) em cima. Uma cor sorteada por lado, para a parede não ficar manchada."""
@@ -176,12 +176,12 @@ def _front_wall(shop, shop_id, xc, s, color):
         c = common.vary(color, common.RNG)
         for name, u0, u1, y0, y1 in ((f"Front{side}", door, o0, 0, H), (f"Front{side}Outer", o1, edge, 0, H),
                                       (f"Sill{side}", o0, o1, 0, h0), (f"Head{side}", o0, o1, h1, H)):
-            common.pbox(shop, name, xc + k * (u0 + u1) / 2, FLOOR_TOP + (y0 + y1) / 2, z, u1 - u0, y1 - y0, wall, c)
+            common.pbox(shell, name, xc + k * (u0 + u1) / 2, FLOOR_TOP + (y0 + y1) / 2, z, u1 - u0, y1 - y0, wall, c)
 
 
-def _rooms(shop, shop_id, xc, s, color):
-    """Os três ambientes (peças fantasmas na pasta Rooms) e a divisória com o vão (Partition, na cor `color`, a do
-    acabamento da loja: de dentro se vê onde acaba o salão), em studs da loja."""
+def _rooms(shop, shell, shop_id, xc, s, color):
+    """Os três ambientes (peças fantasmas na pasta Rooms, na loja) e a divisória com o vão (Partition, na casca `shell`, na
+    cor `color`, a do acabamento da loja: de dentro se vê onde acaba o salão), em studs da loja."""
     (w, d), wall = size(shop_id), scale(shop_id)
     inner, sales, mid, half = w / 2 - wall, SALES_END * wall, PARTITION_D[shop_id], PARTITION_T / 2
     rooms = Inst("Folder", "Rooms")
@@ -189,7 +189,7 @@ def _rooms(shop, shop_id, xc, s, color):
     for name, d0, d1 in (("SalesFloor", wall, sales), ("DisplayArea", sales, mid - half), ("BackRoom", mid + half, d - wall)):
         common.ghost(rooms, name, xc, FLOOR_TOP + H / 2, s * (EDGE + (d0 + d1) / 2), 2 * inner, H, d1 - d0)
     for u0, u1 in ((-inner, PASSAGE[0]), (PASSAGE[1], inner)):
-        common.pbox(shop, "Partition", xc + (u0 + u1) / 2, FLOOR_TOP + H / 2, s * (EDGE + mid), u1 - u0, H, PARTITION_T, color)
+        common.pbox(shell, "Partition", xc + (u0 + u1) / 2, FLOOR_TOP + H / 2, s * (EDGE + mid), u1 - u0, H, PARTITION_T, color)
 
 
 def build_shop(shop_id):
@@ -203,29 +203,35 @@ def build_shop(shop_id):
     w0 = _O["w0"]
     width, depth = size(shop_id)
     shop = Inst("Model", shop_id, attributes={"ShopId": shop_id, "Zone": zone})
+    # Task 17: a casca (paredes, piso, telhado, divisória, vitrines, faixas, toldos e enfeites de fora) é a âncora do modelo
+    # Fachada<ShopId>, no frame do interior (Task 9) e já no tamanho da Task 16c (escala 1). Quem colide na versão em
+    # blocos continua colidindo com o modelo (o Swaps só deixa a estrutura quase invisível); enfeite não colide
+    shell = Inst("Model", "Shell")
+    anchor(shell, f"Fachada{shop_id}", xc, FLOOR_TOP, s * EDGE, ry=0 if s > 0 else 180, alphas=interiors.GLASS_ALPHA)
+    shop.add(shell)
 
     def Z(d):
         return s * (EDGE + d)
 
     def Bx(name, u, y0, d, su, sy, sd, color, mat="SmoothPlastic", **kw):
-        """Peça em coordenadas da loja: u (X), y0 (fundo), d (profundidade), tamanhos su, sy, sd."""
-        return _vbox(shop, name, xc + u, y0 + sy / 2, Z(d), su, sy, sd, color, mat, **kw)
+        """Peça da casca em coordenadas da loja: u (X), y0 (fundo), d (profundidade), tamanhos su, sy, sd."""
+        return _vbox(shell, name, xc + u, y0 + sy / 2, Z(d), su, sy, sd, color, mat, **kw)
 
     def Nx(name, u, y0, d, su, sy, sd, color, mat="Neon", **kw):
-        return _pbox(shop, name, xc + u, y0 + sy / 2, Z(d), su, sy, sd, color, mat, **kw)
+        return _pbox(shell, name, xc + u, y0 + sy / 2, Z(d), su, sy, sd, color, mat, **kw)
 
     # ---- casca do prédio (as paredes se encostam sem se sobrepor)
     # (o piso não ganha altura: seu topo continua em FLOOR_TOP, acima do piso da zona)
-    common.vbox(shop, "Floor", xc, FLOOR_TOP - 0.15, s * (EDGE + depth / 2), width, 0.3, depth - 0.1, (190, 190, 195), "Concrete")
+    common.vbox(shell, "Floor", xc, FLOOR_TOP - 0.15, s * (EDGE + depth / 2), width, 0.3, depth - 0.1, (190, 190, 195), "Concrete")
     y0 = FLOOR_TOP
     Bx("BackWall", 0, y0, D0 - 0.5, w0, H0, 1, pal["wall"])
     Bx("WallL", -w0 / 2 + 0.5, y0, (D0 - 1) / 2, 1, H0, D0 - 1, pal["wall"])
     Bx("WallR", w0 / 2 - 0.5, y0, (D0 - 1) / 2, 1, H0, D0 - 1, pal["wall"])
-    _front_wall(shop, shop_id, xc, s, pal["wall"])
+    _front_wall(shell, shop_id, xc, s, pal["wall"])
     Bx("Lintel", 0, y0 + 6, 0.5, 2 * DOOR / _O["k"], H0 - 6, 1, pal["trim"])
     # vitrines (vidro um pouco à frente da parede) e faixa colorida na base
     for k, u in enumerate((-13, 13)):
-        _pbox(shop, f"Window{k}", xc + u, y0 + 4.25, Z(-0.3), 11, 4, 0.2, (190, 225, 240), "Glass", transparency=0.5)
+        _pbox(shell, f"Window{k}", xc + u, y0 + 4.25, Z(-0.3), 11, 4, 0.2, (190, 225, 240), "Glass", transparency=0.5)
         Bx(f"Skirt{k}", u, y0, -0.15, 15, 1.2, 0.3, pal["trim"])
     Bx("Roof", 0, y0 + H0, D0 / 2, w0 + 2, 1, D0 + 2, pal["roof"])
     # placa com o nome, em cima do telhado, virada para a pista: âncora do modelo Placa<ShopId> (a tábua e as 2 pernas em blocos;
@@ -275,117 +281,168 @@ def build_shop(shop_id):
         p.attributes["Kind"] = kind
 
     # ---- os três ambientes e a divisória da sala dos fundos (Task 16c)
-    _rooms(shop, shop_id, xc, s, pal["trim"])
+    _rooms(shop, shell, shop_id, xc, s, pal["trim"])
 
     # ---- enfeites e coisas de cada loja
     extras = dict(Pastelaria=_pastelaria, Quiosque=_quiosque, Posto=_posto, Eletronicos=_eletronicos, Joalheria=_joalheria)[shop_id]
     extras(shop, Bx, Nx, Z, xc, y0, pal)
     facade = dict(Pastelaria=_front_pastelaria, Quiosque=_front_quiosque, Posto=_front_posto, Eletronicos=_front_eletronicos, Joalheria=_front_joalheria)[shop_id]
-    facade(shop, Z, xc, y0, pal, s)
+    facade(shell, Z, xc, y0, pal, s)
     return shop
 
 
-# ---- fachadas (Task 20): cada loja com a sua cara; tudo do lado de fora é decoração (não colide)
+def frame_parts(shop_id):
+    """Todas as peças de uma loja no frame da âncora Fachada<ShopId> (o do interior: x = s·u, y acima do FLOOR_TOP, z = d),
+    cada uma um dict: path (o caminho dentro da loja, como "Shell/BackWall" ou "Cameras/Camera1"), name, cls, pos (o
+    centro), rot (o giro, matriz 3 x 3 por linhas), size, collide e transparency. Para o Blender (art/blender/Fachadas.py)
+    e os testes: monta a loja na semente dela e devolve o sorteio e os registros do gerador como estavam."""
+    state, nb, na = common.RNG.getstate(), len(common.BOXES), len(common.ANCHORS)
+    try:
+        common.reseed(300 + list(SHOPS).index(shop_id))
+        shop = build_shop(shop_id)
+    finally:
+        common.RNG.setstate(state)
+        del common.BOXES[nb:]
+        del common.ANCHORS[na:]
+    s, xc = SIDE[shop_id], center_x(shop_id)
+    flip = (s, 1, s)  # o giro da âncora (0 ou 180 graus em Y)
 
-def _awning(shop, Z, xc, u, y, w, depth, colors, s):
+    def walk(inst, path):
+        for child in inst.children:
+            yield f"{path}{child.name}", child
+            yield from walk(child, f"{path}{child.name}/")
+
+    out = []
+    for path, p in walk(shop, ""):
+        if "CFrame" not in p.props or p.name == "Anchor":
+            continue
+        cf, sz = p.props["CFrame"], p.props["Size"]
+        x, y, z = cf.p
+        out.append(dict(path=path, name=p.name, cls=p.cls, pos=(s * (x - xc), y - FLOOR_TOP, s * z - EDGE),
+                        rot=tuple(flip[i // 3] * cf.r[i] + 0.0 for i in range(9)), size=(sz.x, sz.y, sz.z),
+                        collide=p.props.get("CanCollide", True), transparency=float(p.props.get("Transparency", 0.0))))
+    return out
+
+
+def shell_parts(shop_id):
+    """As peças da casca (o Model Shell) de uma loja no frame da âncora Fachada<ShopId> (veja frame_parts)."""
+    return [p for p in frame_parts(shop_id) if p["path"].startswith("Shell/")]
+
+
+# ---- fachadas (Task 20): cada loja com a sua cara; tudo do lado de fora é decoração (não colide). Task 17: elas ficam
+# na casca (o Model Shell); o enfeite que era sólido (o totem do Posto, as colunas da Joalheria) ganha uma Hitbox do
+# tamanho dele, e quem colide é só ela
+
+
+def _solid(shell, part, round_=False):
+    """Hitbox no lugar e do tamanho do enfeite `part` (que não colide); round_: cilindro em pé (Size = altura, diâmetro,
+    diâmetro)."""
+    x, y, z = part.props["CFrame"].p
+    sz = part.props["Size"]
+    if round_:
+        return hitbox(shell, x, y, z, sz.y, sz.x, sz.y, round_=True)
+    return hitbox(shell, x, y, z, sz.x, sz.y, sz.z)
+
+
+def _awning(shell, Z, xc, u, y, w, depth, colors, s):
     """Toldo listrado inclinado na frente da loja (a parte baixa olha para a pista)."""
-    decor.awning(shop, _X(xc + u), _Y(y), _Z(Z(-depth / 2)), w * _O["k"], depth * _O["k"], colors, ry=0 if s > 0 else 180,
+    decor.awning(shell, _X(xc + u), _Y(y), _Z(Z(-depth / 2)), w * _O["k"], depth * _O["k"], colors, ry=0 if s > 0 else 180,
                  n=max(3, round(w / 3.0)), rise=1.4 * SY)
 
 
-def _pot(shop, x, z, y0, leaf=(60, 140, 70), pot=(200, 110, 80)):
-    DD(shop, "Pot", x, y0 + 0.5, z, 1.4, 1.0, 1.4, pot)
-    B(shop, "PotPlant", x, y0 + 1.6, z, 1.8, leaf, "LeafyGrass")
+def _pot(shell, x, z, y0, leaf=(60, 140, 70), pot=(200, 110, 80)):
+    DD(shell, "Pot", x, y0 + 0.5, z, 1.4, 1.0, 1.4, pot)
+    B(shell, "PotPlant", x, y0 + 1.6, z, 1.8, leaf, "LeafyGrass")
 
 
-def _front_pastelaria(shop, Z, xc, y0, pal, s):
+def _front_pastelaria(shell, Z, xc, y0, pal, s):
     red, white = pal["trim"], (255, 250, 240)
-    _awning(shop, Z, xc, 0, y0 + 6.6, _O["w0"] - 4, 3.4, [red, white], s)
+    _awning(shell, Z, xc, 0, y0 + 6.6, _O["w0"] - 4, 3.4, [red, white], s)
     # pastel gigante atrás da placa: a metade de cima (meia-lua) aparece por cima dela, com a borda mais escura
     top = y0 + H0 + 1
     sign_top = top + 5.55
-    DD(shop, "PastelStand", xc, top + 0.8, Z(4.2), 10, 1.6, 3, pal["trim"], shadow=True)
-    C(shop, "GiantPastel", xc, sign_top, Z(4.2), 2.4, 10, (238, 182, 92), axis="z", shadow=True)
-    C(shop, "GiantPastelEdge", xc, sign_top, Z(4.2), 2.0, 10.8, (205, 140, 65), axis="z", shadow=True)
+    DD(shell, "PastelStand", xc, top + 0.8, Z(4.2), 10, 1.6, 3, pal["trim"], shadow=True)
+    C(shell, "GiantPastel", xc, sign_top, Z(4.2), 2.4, 10, (238, 182, 92), axis="z", shadow=True)
+    C(shell, "GiantPastelEdge", xc, sign_top, Z(4.2), 2.0, 10.8, (205, 140, 65), axis="z", shadow=True)
     for k in (-1, 1):
-        _pot(shop, xc + k * 5.6, Z(-1.2), 0.3)
-    DD(shop, "MenuBoard", xc - 8.5, y0 + 1.7, Z(-1.2), 2.6, 3.0, 0.25, (45, 50, 45), "Wood", ry=0)
+        _pot(shell, xc + k * 5.6, Z(-1.2), 0.3)
+    DD(shell, "MenuBoard", xc - 8.5, y0 + 1.7, Z(-1.2), 2.6, 3.0, 0.25, (45, 50, 45), "Wood", ry=0)
     for k in range(3):
-        DD(shop, "MenuLine", xc - 8.5, y0 + 2.3 + k * 0.6, Z(-1.2) - s * 0.16, 1.8, 0.18, 0.05, [(255, 255, 255), (255, 200, 61), (255, 150, 150)][k], exact=True)
+        DD(shell, "MenuLine", xc - 8.5, y0 + 2.3 + k * 0.6, Z(-1.2) - s * 0.16, 1.8, 0.18, 0.05, [(255, 255, 255), (255, 200, 61), (255, 150, 150)][k], exact=True)
 
 
-def _front_quiosque(shop, Z, xc, y0, pal, s):
+def _front_quiosque(shell, Z, xc, y0, pal, s):
     straw = (215, 180, 110)
     w0 = _O["w0"]
-    DD(shop, "Thatch", xc, y0 + H0 + 1.4, Z(D0 / 2), w0 + 8, 0.8, D0 + 8, straw, "Fabric", shadow=True)
-    DD(shop, "ThatchTop", xc, y0 + H0 + 2.2, Z(D0 / 2 + 3), w0 - 10, 0.8, D0 - 14, (225, 190, 120), "Fabric", shadow=True)
-    _awning(shop, Z, xc, 0, y0 + 6.6, w0 - 4, 3.0, [pal["trim"], (255, 255, 255)], s)
+    DD(shell, "Thatch", xc, y0 + H0 + 1.4, Z(D0 / 2), w0 + 8, 0.8, D0 + 8, straw, "Fabric", shadow=True)
+    DD(shell, "ThatchTop", xc, y0 + H0 + 2.2, Z(D0 / 2 + 3), w0 - 10, 0.8, D0 - 14, (225, 190, 120), "Fabric", shadow=True)
+    _awning(shell, Z, xc, 0, y0 + 6.6, w0 - 4, 3.0, [pal["trim"], (255, 255, 255)], s)
     for k, c in enumerate(((46, 214, 200), (255, 111, 181), (255, 200, 61))):
-        DD(shop, "Surfboard", xc - 17 - k * 1.8, y0 + 3.0, Z(-0.7), 1.3, 6.0, 0.35, c, exact=True)
+        DD(shell, "Surfboard", xc - 17 - k * 1.8, y0 + 3.0, Z(-0.7), 1.3, 6.0, 0.35, c, exact=True)
     # coco gigante com canudo e guarda-chuvinha no telhado de palha
     top = y0 + H0 + 2.6
-    B(shop, "GiantCoconut", xc + 15, top + 2.6, Z(12), 6, (120, 80, 45), "Wood", shadow=True)
-    DD(shop, "GiantStraw", xc + 15.8, top + 6.6, Z(12), 0.5, 3.6, 0.5, (255, 90, 80), exact=True)
-    C(shop, "GiantUmbrella", xc + 14.0, top + 6.6, Z(12), 0.3, 4.0, (255, 111, 181), exact=True)
-    DD(shop, "GiantUmbrellaStick", xc + 14.0, top + 5.6, Z(12), 0.2, 2.0, 0.2, (250, 250, 250), exact=True)
+    B(shell, "GiantCoconut", xc + 15, top + 2.6, Z(12), 6, (120, 80, 45), "Wood", shadow=True)
+    DD(shell, "GiantStraw", xc + 15.8, top + 6.6, Z(12), 0.5, 3.6, 0.5, (255, 90, 80), exact=True)
+    C(shell, "GiantUmbrella", xc + 14.0, top + 6.6, Z(12), 0.3, 4.0, (255, 111, 181), exact=True)
+    DD(shell, "GiantUmbrellaStick", xc + 14.0, top + 5.6, Z(12), 0.2, 2.0, 0.2, (250, 250, 250), exact=True)
 
 
-def _front_posto(shop, Z, xc, y0, pal, s):
+def _front_posto(shell, Z, xc, y0, pal, s):
     green = pal["sign"]
-    _awning(shop, Z, xc, 0, y0 + 6.6, 12, 3.2, [green, (255, 245, 220)], s)
+    _awning(shell, Z, xc, 0, y0 + 6.6, 12, 3.2, [green, (255, 245, 220)], s)
     for k, u in enumerate((-13, 13)):
-        _awning(shop, Z, xc, u, y0 + 6.6, 11, 2.4, [(255, 160, 60), (255, 245, 220)], s)
+        _awning(shell, Z, xc, u, y0 + 6.6, 11, 2.4, [(255, 160, 60), (255, 245, 220)], s)
     # totem de preços ao lado do prédio, do lado do começo da zona (do outro, a loja encosta no arco da zona seguinte),
     # junto da cobertura das bombas (marca inventada: só "$" e faixas)
     u, d = -(_O["w0"] / 2 + 5), 3
-    DD(shop, "TotemBase", xc + u, y0 + 0.5, Z(d), 3.4, 1.0, 3.4, (90, 90, 100), "Concrete", solid=True)
-    DD(shop, "TotemPole", xc + u, y0 + 1 + 7, Z(d), 1.4, 14, 1.4, (200, 200, 205), "Metal", solid=True)
-    DD(shop, "TotemBox", xc + u, y0 + 15 + 4.5, Z(d), 8, 9, 1.6, green, shadow=True)
-    _dsign(shop, "TotemSign", xc + u, y0 + 15 + 6.4, Z(d) - s * 0.85, 6.6, 3.6, 0.1, (255, 245, 220), "$", green, ry=0 if s > 0 else 180, back=False)
+    _solid(shell, DD(shell, "TotemBase", xc + u, y0 + 0.5, Z(d), 3.4, 1.0, 3.4, (90, 90, 100), "Concrete"))
+    _solid(shell, DD(shell, "TotemPole", xc + u, y0 + 1 + 7, Z(d), 1.4, 14, 1.4, (200, 200, 205), "Metal"))
+    DD(shell, "TotemBox", xc + u, y0 + 15 + 4.5, Z(d), 8, 9, 1.6, green, shadow=True)
+    _dsign(shell, "TotemSign", xc + u, y0 + 15 + 6.4, Z(d) - s * 0.85, 6.6, 3.6, 0.1, (255, 245, 220), "$", green, ry=0 if s > 0 else 180, back=False)
     for k in range(3):
-        DD(shop, "TotemPrice", xc + u, y0 + 16.4 + k * 1.1, Z(d) - s * 0.85, 6.0, 0.6, 0.1, [(255, 200, 61), (255, 120, 60), (255, 255, 255)][k], "Neon", exact=True)
+        DD(shell, "TotemPrice", xc + u, y0 + 16.4 + k * 1.1, Z(d) - s * 0.85, 6.0, 0.6, 0.1, [(255, 200, 61), (255, 120, 60), (255, 255, 255)][k], "Neon", exact=True)
     for k in range(3):
-        C(shop, "TireStack", xc - _O["w0"] / 2 + 2.5, y0 + 0.35 + k * 0.72, Z(-1.6), 0.7, 2.6, (40, 40, 44), "Slate")
+        C(shell, "TireStack", xc - _O["w0"] / 2 + 2.5, y0 + 0.35 + k * 0.72, Z(-1.6), 0.7, 2.6, (40, 40, 44), "Slate")
 
 
-def _front_eletronicos(shop, Z, xc, y0, pal, s):
+def _front_eletronicos(shell, Z, xc, y0, pal, s):
     cyan, purple, pink = (46, 230, 214), (163, 91, 255), (255, 111, 181)
     w0 = _O["w0"]
-    DD(shop, "FrameNeonTop", xc, y0 + H0 - 0.4, Z(-0.15), w0 - 1, 0.3, 0.3, purple, "Neon", exact=True)
+    DD(shell, "FrameNeonTop", xc, y0 + H0 - 0.4, Z(-0.15), w0 - 1, 0.3, 0.3, purple, "Neon", exact=True)
     for k in (-1, 1):
-        DD(shop, "FrameNeonSide", xc + k * (w0 / 2 - 0.65), y0 + H0 / 2, Z(-0.15), 0.3, H0 - 1.4, 0.3, cyan if k < 0 else pink, "Neon", exact=True)
-    DD(shop, "Canopy", xc, y0 + 6.65, Z(-1.7), 12, 0.4, 3.4, (40, 40, 56), "Metal", shadow=True)
-    DD(shop, "CanopyNeon", xc, y0 + 6.3, Z(-3.3), 12, 0.2, 0.2, cyan, "Neon", exact=True)
+        DD(shell, "FrameNeonSide", xc + k * (w0 / 2 - 0.65), y0 + H0 / 2, Z(-0.15), 0.3, H0 - 1.4, 0.3, cyan if k < 0 else pink, "Neon", exact=True)
+    DD(shell, "Canopy", xc, y0 + 6.65, Z(-1.7), 12, 0.4, 3.4, (40, 40, 56), "Metal", shadow=True)
+    DD(shell, "CanopyNeon", xc, y0 + 6.3, Z(-3.3), 12, 0.2, 0.2, cyan, "Neon", exact=True)
     # notebook gigante no telhado, atrás da placa
     top = y0 + H0 + 1 + 3.0  # num pedestal, para a tela aparecer por cima da placa
-    DD(shop, "LaptopStand", xc, top - 1.5, Z(12), 8, 3.0, 5, (40, 40, 56), "Metal", shadow=True)
-    DD(shop, "LaptopBase", xc, top + 0.4, Z(12), 14, 0.8, 9, (60, 62, 76), "Metal", shadow=True)
-    DD(shop, "LaptopScreen", xc, top + 0.8 + 4.5, Z(16.2), 14, 9, 0.6, (60, 62, 76), "Metal", shadow=True)
-    DD(shop, "LaptopDisplay", xc, top + 0.8 + 4.5, Z(15.85), 12.6, 7.6, 0.1, cyan, "Neon", exact=True)
-    DD(shop, "LaptopKeys", xc, top + 0.85, Z(10.8), 11, 0.1, 4.6, (30, 30, 40), exact=True)
+    DD(shell, "LaptopStand", xc, top - 1.5, Z(12), 8, 3.0, 5, (40, 40, 56), "Metal", shadow=True)
+    DD(shell, "LaptopBase", xc, top + 0.4, Z(12), 14, 0.8, 9, (60, 62, 76), "Metal", shadow=True)
+    DD(shell, "LaptopScreen", xc, top + 0.8 + 4.5, Z(16.2), 14, 9, 0.6, (60, 62, 76), "Metal", shadow=True)
+    DD(shell, "LaptopDisplay", xc, top + 0.8 + 4.5, Z(15.85), 12.6, 7.6, 0.1, cyan, "Neon", exact=True)
+    DD(shell, "LaptopKeys", xc, top + 0.85, Z(10.8), 11, 0.1, 4.6, (30, 30, 40), exact=True)
 
 
-def _front_joalheria(shop, Z, xc, y0, pal, s):
+def _front_joalheria(shell, Z, xc, y0, pal, s):
     gold, green = pal["trim"], pal["sign"]
     for k in (-1, 1):
-        C(shop, "DoorColumn", xc + k * 5.4, y0 + 4.1, Z(-1.3), 8.2, 1.5, gold, "Metal", exact=True, solid=True)
-        DD(shop, "ColumnCap", xc + k * 5.4, y0 + 8.45, Z(-1.3), 2.2, 0.5, 2.2, gold, "Metal", exact=True)
-    DD(shop, "Entablature", xc, y0 + 9.1, Z(-1.3), 14, 0.8, 2.8, (250, 250, 250), "Marble")
+        _solid(shell, C(shell, "DoorColumn", xc + k * 5.4, y0 + 4.1, Z(-1.3), 8.2, 1.5, gold, "Metal", exact=True), round_=True)
+        DD(shell, "ColumnCap", xc + k * 5.4, y0 + 8.45, Z(-1.3), 2.2, 0.5, 2.2, gold, "Metal", exact=True)
+    DD(shell, "Entablature", xc, y0 + 9.1, Z(-1.3), 14, 0.8, 2.8, (250, 250, 250), "Marble")
     for k in (-1, 1):
-        Wg(shop, "Pediment", xc + k * 3.5, y0 + 9.5 + 1.2, Z(-1.3), 2.6, 2.4, 7, (250, 250, 250), ry=90 if k < 0 else -90)
+        Wg(shell, "Pediment", xc + k * 3.5, y0 + 9.5 + 1.2, Z(-1.3), 2.6, 2.4, 7, (250, 250, 250), ry=90 if k < 0 else -90)
     for u in (-13, 13):
-        _awning(shop, Z, xc, u, y0 + 6.6, 12, 2.8, [green, gold], s)
-    DD(shop, "Carpet", xc, 0.32, Z(-2.55), 6, 0.04, 5.0, (190, 40, 50), "Fabric")
+        _awning(shell, Z, xc, u, y0 + 6.6, 12, 2.8, [green, gold], s)
+    DD(shell, "Carpet", xc, 0.32, Z(-2.55), 6, 0.04, 5.0, (190, 40, 50), "Fabric")
     for k in (-1, 1):
-        _pot(shop, xc + k * 8, Z(-1.2), 0.3, leaf=(40, 110, 55), pot=gold)
+        _pot(shell, xc + k * 8, Z(-1.2), 0.3, leaf=(40, 110, 55), pot=gold)
     # diamante gigante (blocos de vidro girados 45 graus, miolo de neon) numa coluna dourada atrás da placa
     top = y0 + H0 + 1
     u, d = 0, 6
-    DD(shop, "GemStand", xc + u, top + 2.6, Z(d), 2.2, 5.2, 2.2, gold, "Metal", exact=True, shadow=True)
+    DD(shell, "GemStand", xc + u, top + 2.6, Z(d), 2.2, 5.2, 2.2, gold, "Metal", exact=True, shadow=True)
     base = top + 5.2
     for k, (w, h, y) in enumerate(((2.4, 1.4, 0.7), (4.6, 1.6, 2.2), (7.4, 1.0, 3.5), (5.8, 1.2, 4.6), (3.6, 0.6, 5.5))):
-        DD(shop, "Gem", xc + u, base + y, Z(d), w, h, w, (150, 240, 255), "Glass", ry=45, exact=True, shadow=True, transparency=0.15)
-    DD(shop, "GemCore", xc + u, base + 3.5, Z(d), 3.4, 0.6, 3.4, (46, 230, 214), "Neon", ry=45, exact=True)
+        DD(shell, "Gem", xc + u, base + y, Z(d), w, h, w, (150, 240, 255), "Glass", ry=45, exact=True, shadow=True, transparency=0.15)
+    DD(shell, "GemCore", xc + u, base + 3.5, Z(d), 3.4, 0.6, 3.4, (46, 230, 214), "Neon", ry=45, exact=True)
 
 
 # ---- interior (fase 3, Task 9): o leiaute é o interiors.LAYOUT, em studs da loja da Task 6 (R-A11), onde o modelo do

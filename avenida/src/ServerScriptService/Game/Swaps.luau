@@ -6,7 +6,9 @@
 	  trocam quando o modelo chegar (Models3D.ChildAdded): um asset lento não deixa o objeto em blocos para sempre.
 	  O Init não espera nada.
 	- Apply põe o clone do modelo na âncora e esconde as peças em blocos. Só a Hitbox colide: o modelo é visual,
-	  então sem modelo (ou com ele) a colisão do mapa é a mesma.
+	  então sem modelo (ou com ele) a colisão do mapa é a mesma. A casca das lojas (Task 17) é a exceção: as paredes, o
+	  piso e o telhado em blocos continuam colidindo, quase invisíveis (Config.Combat.WallModelAlpha, abaixo do
+	  SeeThrough: golpe e tiro não passam, como antes), e o modelo da fachada as embrulha.
 	- Cor por âncora: cada atributo Color_<Rótulo> (Color3) da âncora repinta, no clone, toda peça chamada <Rótulo>_...
 	  (a carroceria de cada carro, a lixeira de cada zona, o ferro e a luz dos postes neon e dourados).
 	- Escala: o atributo Model3DScale é um número (a mesma escala nos 3 eixos, Model:ScaleTo) ou um Vector3, a escala de
@@ -23,6 +25,8 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
 
 local Swaps = {}
 
@@ -173,10 +177,12 @@ function Swaps.Apply(anchor: Model, template: Instance): Model?
 	local scale = scaleClone(clone, anchor:GetAttribute("Model3DScale"))
 	clone:PivotTo(ghost.CFrame)
 	movers(anchor, clone, ghost.CFrame, scale)
-	-- some a versão em blocos (menos a Hitbox, que colide, e a Anchor); o SurfaceGui continua na peça
+	-- some a versão em blocos (menos a Hitbox, que colide, e a Anchor); o SurfaceGui continua na peça. A peça em blocos
+	-- que colide (a casca das lojas: paredes, piso, telhado) é a estrutura, que continua colidindo: fica quase invisível
+	-- (WallModelAlpha, abaixo do SeeThrough), então golpe e tiro não passam por ela, como antes da troca
 	for _, d in anchor:GetDescendants() do
 		if d:IsA("BasePart") and d.Name ~= "Hitbox" and d.Name ~= "Anchor" then
-			d.Transparency = 1
+			d.Transparency = if d.CanCollide then Config.Combat.WallModelAlpha else 1
 			d.CastShadow = false
 		end
 	end

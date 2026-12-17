@@ -101,6 +101,11 @@ def _kid(inst, name):
     return next(c for c in inst.children if c.name == name)
 
 
+def _shell(shop):
+    """As filhas do Model Shell (a casca da loja, âncora da fachada da Task 17)."""
+    return _kid(shop, "Shell").children
+
+
 def _placed(sid):
     """Os itens de uma loja como o gerador põe na loja de verdade (o leiaute vezes K da loja)."""
     return [interiors.scaled(it, K[sid]) for it in interiors.LAYOUT[sid]]
@@ -162,7 +167,7 @@ def test_layout_items_do_not_overlap():
 def _gameplay(sid, shop):
     """Caixas (em coordenadas da loja) das peças de jogo de uma loja montada."""
     out = {"Counter": _shop_box(sid, _kid(shop, "Counter")), "Register": _shop_box(sid, _kid(shop, "Register")),
-           "BackWall": _shop_box(sid, _kid(shop, "BackWall")), "BackDoor": _shop_box(sid, _kid(shop, "BackDoor"))}
+           "BackWall": _shop_box(sid, _kid(_kid(shop, "Shell"), "BackWall")), "BackDoor": _shop_box(sid, _kid(shop, "BackDoor"))}
     out["posts"] = [_shop_box(sid, p) for p in _kid(shop, "GuardPosts").children]
     lasers = next((c for c in shop.children if c.name == "Lasers"), None)
     out["lasers"] = [_shop_box(sid, p) for p in lasers.children] if lasers else []
@@ -233,7 +238,7 @@ def test_partition_clear_of_the_interior(built):
     bad = []
     for sid, shop in models.items():
         g = _gameplay(sid, shop)
-        walls = [_shop_box(sid, p) for p in shop.children if p.name == "Partition"]
+        walls = [_shop_box(sid, p) for p in _shell(shop) if p.name == "Partition"]
         assert len(walls) == 2, sid
         others = [(it["name"], interiors.box(it)) for it in _placed(sid) if it["name"] != "NeonParede"]
         for p in g["posts"]:  # o segurança ocupa 2 studs em volta do posto
@@ -385,7 +390,7 @@ def test_layout_has_window_displays(built):
         holder = _kid(shop, f"Interior{sid}")
         inner = {id(p) for p in _walk(holder)}
         opaque = [p for p in _walk(shop) if "CFrame" in p.props and id(p) not in inner and p.props.get("Transparency", 0) < 0.45]
-        windows = [c for c in shop.children if c.name.startswith("Window")]
+        windows = [c for c in _shell(shop) if c.name.startswith("Window")]
         assert len(windows) == 2, sid
         for w in windows:
             wb = _shop_box(sid, w)

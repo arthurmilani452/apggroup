@@ -10091,5 +10091,909 @@
   "longest": 3.2,
   "pivot": true,
   "script": "Natureza.py"
+ },
+ {
+  "name": "FachadaEletronicos",
+  "triangles": 6028,
+  "limit": 8000,
+  "parts": [
+   "Antena_505468_Metal",
+   "Antena_C8CCDC_Metal",
+   "Base_161620",
+   "Celular_181628",
+   "Celular_78FF8C_Neon",
+   "Controle_46406E",
+   "Forro_3A305C",
+   "Grade_463C82",
+   "Lampada_343642",
+   "Luminaria_C8F0FF_Neon",
+   "Marquise_302E44",
+   "Moldura_2EE6D6_Neon",
+   "NeonFachada_A35BFF_Neon",
+   "NeonFachada_FF6FB5_Neon",
+   "Notebook_505468",
+   "Parede_242434",
+   "Piso_282638",
+   "Pivot",
+   "Platibanda_3E3A5A",
+   "Raio_FFCE3C_Neon",
+   "Rodape_2EE6D6",
+   "Sanca_A35BFF",
+   "Soleira_8C909C",
+   "Teclas_1E1E28",
+   "Telhado_1C1C28",
+   "Teto_1E1C2C",
+   "Vidro_B0E2F8_Glass"
+  ],
+  "part_centers": {
+   "Antena_505468_Metal": [
+    26.0,
+    24.5,
+    52.0
+   ],
+   "Antena_C8CCDC_Metal": [
+    -26.0,
+    24.347,
+    51.082
+   ],
+   "Base_161620": [
+    0.0,
+    1.1,
+    35.85
+   ],
+   "Celular_181628": [
+    0.0,
+    9.0,
+    18.0
+   ],
+   "Celular_78FF8C_Neon": [
+    0.0,
+    9.15,
+    37.95
+   ],
+   "Controle_46406E": [
+    0.0,
+    9.0,
+    58.0
+   ],
+   "Forro_3A305C": [
+    0.0,
+    8.985,
+    36.0
+   ],
+   "Grade_463C82": [
+    0.0,
+    0.025,
+    36.0
+   ],
+   "Lampada_343642": [
+    -24.552,
+    20.075,
+    62.525
+   ],
+   "Luminaria_C8F0FF_Neon": [
+    0.0,
+    17.53,
+    36.425
+   ],
+   "Marquise_302E44": [
+    0.0,
+    19.45,
+    11.1
+   ],
+   "Moldura_2EE6D6_Neon": [
+    0.48,
+    22.45,
+    33.4
+   ],
+   "NeonFachada_A35BFF_Neon": [
+    0.0,
+    9.45,
+    34.32
+   ],
+   "NeonFachada_FF6FB5_Neon": [
+    0.0,
+    20.15,
+    36.0
+   ],
+   "Notebook_505468": [
+    0.0,
+    35.8,
+    24.15
+   ],
+   "Parede_242434": [
+    0.0,
+    8.85,
+    36.0
+   ],
+   "Piso_282638": [
+    0.0,
+    -0.115,
+    36.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Platibanda_3E3A5A": [
+    0.0,
+    10.5,
+    35.85
+   ],
+   "Raio_FFCE3C_Neon": [
+    0.0,
+    10.35,
+    30.54
+   ],
+   "Rodape_2EE6D6": [
+    0.0,
+    0.47,
+    36.0
+   ],
+   "Sanca_A35BFF": [
+    0.0,
+    8.985,
+    36.0
+   ],
+   "Soleira_8C909C": [
+    0.0,
+    -0.055,
+    0.45
+   ],
+   "Teclas_1E1E28": [
+    0.0,
+    27.675,
+    20.6
+   ],
+   "Telhado_1C1C28": [
+    0.0,
+    19.0,
+    36.0
+   ],
+   "Teto_1E1C2C": [
+    0.0,
+    17.89,
+    36.0
+   ],
+   "Vidro_B0E2F8_Glass": [
+    0.0,
+    8.5,
+    -0.6
+   ]
+  },
+  "min": [
+   -46.05,
+   -0.3,
+   -6.8
+  ],
+  "max": [
+   46.05,
+   45.6,
+   74.05
+  ],
+  "center": [
+   0.0,
+   22.65,
+   33.625
+  ],
+  "size": [
+   92.1,
+   45.9,
+   80.85
+  ],
+  "longest": 92.1,
+  "pivot": true,
+  "script": "Fachadas.py"
+ },
+ {
+  "name": "FachadaJoalheria",
+  "triangles": 7194,
+  "limit": 8000,
+  "parts": [
+   "Brilho_FAFAF7_Neon",
+   "Corda_961432",
+   "Diamante_2EE6D6_Neon",
+   "Forro_24603C",
+   "Frontao_96F0FF_Neon",
+   "Lampada_343642",
+   "Lampada_FFDEA0_Neon",
+   "Parede_F8F6F0",
+   "Pedestal_FFC43A_Metal",
+   "Piso_FAF8F4",
+   "Pivot",
+   "Platibanda_FFC43A",
+   "Tapete_BE1E32",
+   "Telhado_EEECE6",
+   "Teto_FCFAF4",
+   "Toldo_247040",
+   "Topiario_28783C",
+   "Veio_C4C4CC",
+   "Vidro_96ECFF_Glass",
+   "Vidro_B0E2F8_Glass"
+  ],
+  "part_centers": {
+   "Brilho_FAFAF7_Neon": [
+    -0.1,
+    37.6,
+    12.0
+   ],
+   "Corda_961432": [
+    0.0,
+    2.509,
+    -7.175
+   ],
+   "Diamante_2EE6D6_Neon": [
+    0.0,
+    37.75,
+    12.0
+   ],
+   "Forro_24603C": [
+    0.0,
+    8.825,
+    35.85
+   ],
+   "Frontao_96F0FF_Neon": [
+    0.0,
+    20.774,
+    -5.4
+   ],
+   "Lampada_343642": [
+    24.0,
+    17.1,
+    72.7
+   ],
+   "Lampada_FFDEA0_Neon": [
+    0.0,
+    17.04,
+    41.8
+   ],
+   "Parede_F8F6F0": [
+    0.0,
+    11.75,
+    33.95
+   ],
+   "Pedestal_FFC43A_Metal": [
+    0.0,
+    15.95,
+    2.572
+   ],
+   "Piso_FAF8F4": [
+    0.0,
+    -0.115,
+    36.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Platibanda_FFC43A": [
+    0.0,
+    12.013,
+    31.975
+   ],
+   "Tapete_BE1E32": [
+    0.0,
+    0.16,
+    -5.05
+   ],
+   "Telhado_EEECE6": [
+    0.0,
+    19.0,
+    36.0
+   ],
+   "Teto_FCFAF4": [
+    0.0,
+    17.89,
+    36.0
+   ],
+   "Toldo_247040": [
+    0.0,
+    13.873,
+    -2.772
+   ],
+   "Topiario_28783C": [
+    0.025,
+    4.567,
+    -2.378
+   ],
+   "Veio_C4C4CC": [
+    0.0,
+    8.898,
+    32.93
+   ],
+   "Vidro_96ECFF_Glass": [
+    0.0,
+    37.6,
+    12.0
+   ],
+   "Vidro_B0E2F8_Glass": [
+    0.0,
+    8.5,
+    -0.6
+   ]
+  },
+  "min": [
+   -46.05,
+   -0.3,
+   -10.1
+  ],
+  "max": [
+   46.05,
+   43.4,
+   74.05
+  ],
+  "center": [
+   0.0,
+   21.55,
+   31.975
+  ],
+  "size": [
+   92.1,
+   43.7,
+   84.15
+  ],
+  "longest": 92.1,
+  "pivot": true,
+  "script": "Fachadas.py"
+ },
+ {
+  "name": "FachadaPastelaria",
+  "triangles": 7644,
+  "limit": 8000,
+  "parts": [
+   "Arbusto_46A048",
+   "Base_AA2424",
+   "Cardapio_28382E",
+   "Cardapio_AA7040",
+   "Cardapio_FF9696",
+   "Cardapio_FFCE3C",
+   "Forro_FFF4DE",
+   "Lampada_343642",
+   "Lampada_FFDEA0_Neon",
+   "Parede_FFE49C",
+   "Pastel_D68834",
+   "Pastel_F0AC46",
+   "Pastel_FAC86E",
+   "Pivot",
+   "Platibanda_FAFAF7",
+   "Rodape_DE342E",
+   "Soleira_8C909C",
+   "Telhado_CE362E",
+   "Teto_FFFAF0",
+   "Vidro_B0E2F8_Glass"
+  ],
+  "part_centers": {
+   "Arbusto_46A048": [
+    0.059,
+    3.477,
+    -2.541
+   ],
+   "Base_AA2424": [
+    0.0,
+    1.1,
+    35.85
+   ],
+   "Cardapio_28382E": [
+    -17.0,
+    3.35,
+    -4.93
+   ],
+   "Cardapio_AA7040": [
+    -17.0,
+    3.2,
+    -4.05
+   ],
+   "Cardapio_FF9696": [
+    -17.0,
+    2.8,
+    -4.87
+   ],
+   "Cardapio_FFCE3C": [
+    -17.0,
+    3.7,
+    -5.06
+   ],
+   "Forro_FFF4DE": [
+    0.0,
+    8.985,
+    36.0
+   ],
+   "Lampada_343642": [
+    -10.469,
+    16.895,
+    34.9
+   ],
+   "Lampada_FFDEA0_Neon": [
+    0.0,
+    17.04,
+    41.8
+   ],
+   "Parede_FFE49C": [
+    0.0,
+    8.85,
+    36.0
+   ],
+   "Pastel_D68834": [
+    0.0,
+    35.691,
+    9.0
+   ],
+   "Pastel_F0AC46": [
+    -17.285,
+    26.55,
+    2.95
+   ],
+   "Pastel_FAC86E": [
+    0.457,
+    34.35,
+    9.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Platibanda_FAFAF7": [
+    -0.156,
+    20.965,
+    33.535
+   ],
+   "Rodape_DE342E": [
+    -0.525,
+    14.2,
+    33.268
+   ],
+   "Soleira_8C909C": [
+    0.0,
+    -0.055,
+    0.45
+   ],
+   "Telhado_CE362E": [
+    0.0,
+    19.0,
+    36.0
+   ],
+   "Teto_FFFAF0": [
+    0.0,
+    17.89,
+    36.0
+   ],
+   "Vidro_B0E2F8_Glass": [
+    0.0,
+    8.5,
+    -0.6
+   ]
+  },
+  "min": [
+   -46.57,
+   -0.3,
+   -6.98
+  ],
+  "max": [
+   46.05,
+   42.4,
+   74.05
+  ],
+  "center": [
+   -0.26,
+   21.05,
+   33.535
+  ],
+  "size": [
+   92.62,
+   42.7,
+   81.03
+  ],
+  "longest": 92.62,
+  "pivot": true,
+  "script": "Fachadas.py"
+ },
+ {
+  "name": "FachadaPosto",
+  "triangles": 7468,
+  "limit": 8000,
+  "parts": [
+   "ArCondicionado_D6DAE2",
+   "Base_784632",
+   "Cartaz_DE342E",
+   "Cartaz_FAFAF7",
+   "Cartaz_FF963C",
+   "Faixa_FFCE3C",
+   "Forro_FFF6E4",
+   "Gelo_3A80EC",
+   "Junta_C4C4CC",
+   "Lampada_343642",
+   "Lampada_FFDEA0_Neon",
+   "Luminaria_E6F6FF_Neon",
+   "Parede_E29264",
+   "Piso_ECE8DE",
+   "Pivot",
+   "Platibanda_308C4C",
+   "Pneu_28282E",
+   "Pneu_9696A0_Metal",
+   "Preco_FAFAF7_Neon",
+   "Preco_FF963C_Neon",
+   "Preco_FFCE3C_Neon",
+   "Sanca_FAF0D6",
+   "Soleira_8C909C",
+   "Tambor_3C3C46",
+   "Telhado_AE5C42",
+   "Teto_FAF8F2",
+   "Totem_60606C",
+   "Totem_C4C8D2_Metal",
+   "Vidro_B0E2F8_Glass"
+  ],
+  "part_centers": {
+   "ArCondicionado_D6DAE2": [
+    0.0,
+    21.45,
+    40.0
+   ],
+   "Base_784632": [
+    0.0,
+    1.1,
+    35.85
+   ],
+   "Cartaz_DE342E": [
+    0.0,
+    15.55,
+    23.775
+   ],
+   "Cartaz_FAFAF7": [
+    0.0,
+    16.85,
+    23.275
+   ],
+   "Cartaz_FF963C": [
+    0.0,
+    10.139,
+    24.494
+   ],
+   "Faixa_FFCE3C": [
+    -5.338,
+    27.65,
+    26.54
+   ],
+   "Forro_FFF6E4": [
+    0.0,
+    8.985,
+    36.0
+   ],
+   "Gelo_3A80EC": [
+    36.603,
+    1.9,
+    -2.0
+   ],
+   "Junta_C4C4CC": [
+    0.0,
+    0.026,
+    36.0
+   ],
+   "Lampada_343642": [
+    0.0,
+    20.0,
+    55.8
+   ],
+   "Lampada_FFDEA0_Neon": [
+    24.0,
+    16.7,
+    72.8
+   ],
+   "Luminaria_E6F6FF_Neon": [
+    0.0,
+    17.53,
+    37.675
+   ],
+   "Parede_E29264": [
+    0.0,
+    8.85,
+    36.0
+   ],
+   "Piso_ECE8DE": [
+    0.0,
+    -0.115,
+    36.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Platibanda_308C4C": [
+    -7.975,
+    23.85,
+    33.951
+   ],
+   "Pneu_28282E": [
+    -39.0,
+    2.14,
+    -3.2
+   ],
+   "Pneu_9696A0_Metal": [
+    -39.0,
+    2.14,
+    -3.2
+   ],
+   "Preco_FAFAF7_Neon": [
+    -54.0,
+    37.2,
+    4.4
+   ],
+   "Preco_FF963C_Neon": [
+    -54.0,
+    35.0,
+    4.4
+   ],
+   "Preco_FFCE3C_Neon": [
+    -54.0,
+    32.8,
+    4.4
+   ],
+   "Sanca_FAF0D6": [
+    -8.175,
+    23.575,
+    33.65
+   ],
+   "Soleira_8C909C": [
+    0.0,
+    -0.055,
+    0.45
+   ],
+   "Tambor_3C3C46": [
+    34.1,
+    2.4,
+    -1.9
+   ],
+   "Telhado_AE5C42": [
+    0.0,
+    19.0,
+    36.0
+   ],
+   "Teto_FAF8F2": [
+    0.0,
+    17.89,
+    36.0
+   ],
+   "Totem_60606C": [
+    -54.0,
+    0.85,
+    6.0
+   ],
+   "Totem_C4C8D2_Metal": [
+    -54.0,
+    16.0,
+    6.0
+   ],
+   "Vidro_B0E2F8_Glass": [
+    0.0,
+    8.5,
+    -0.6
+   ]
+  },
+  "min": [
+   -62.0,
+   -0.3,
+   -6.148
+  ],
+  "max": [
+   46.05,
+   49.9,
+   74.05
+  ],
+  "center": [
+   -7.975,
+   24.8,
+   33.951
+  ],
+  "size": [
+   108.05,
+   50.2,
+   80.198
+  ],
+  "longest": 108.05,
+  "pivot": true,
+  "script": "Fachadas.py"
+ },
+ {
+  "name": "FachadaQuiosque",
+  "triangles": 6704,
+  "limit": 8000,
+  "parts": [
+   "Bambu_B0924E",
+   "Bambu_D6BA70",
+   "Base_24AAA0",
+   "Canudo_FF5A50",
+   "Coco_805430",
+   "Coco_ECE6D2",
+   "Estrela_FF9230",
+   "Forro_E2F8F6",
+   "Friso_D6E8EC",
+   "Guardachuva_FF6FB5",
+   "Junta_A87A48",
+   "Lampada_343642",
+   "Lampada_FFDEA0_Neon",
+   "Moldura_2ED6C8",
+   "Palha_C4964E",
+   "Palha_CCA056",
+   "Palha_DEB66A",
+   "Palha_F0CE88",
+   "Parede_FAFAF6",
+   "Piso_D6A86C",
+   "Pivot",
+   "Prancha_FFCE3C",
+   "Rodape_AA7040",
+   "Sanca_FAFAF7",
+   "Soleira_8C909C",
+   "Telhado_CCA05C",
+   "Teto_F0DEBA",
+   "Vidro_B0E2F8_Glass"
+  ],
+  "part_centers": {
+   "Bambu_B0924E": [
+    0.0,
+    11.0,
+    27.0
+   ],
+   "Bambu_D6BA70": [
+    0.0,
+    9.5,
+    27.0
+   ],
+   "Base_24AAA0": [
+    0.0,
+    1.075,
+    26.925
+   ],
+   "Canudo_FF5A50": [
+    -31.098,
+    23.364,
+    8.504
+   ],
+   "Coco_805430": [
+    -22.513,
+    28.23,
+    17.945
+   ],
+   "Coco_ECE6D2": [
+    -22.5,
+    31.64,
+    18.0
+   ],
+   "Estrela_FF9230": [
+    11.4,
+    15.124,
+    -0.23
+   ],
+   "Forro_E2F8F6": [
+    0.0,
+    8.985,
+    27.0
+   ],
+   "Friso_D6E8EC": [
+    0.0,
+    9.0,
+    26.235
+   ],
+   "Guardachuva_FF6FB5": [
+    4.973,
+    19.129,
+    9.411
+   ],
+   "Junta_A87A48": [
+    0.0,
+    0.026,
+    27.0
+   ],
+   "Lampada_343642": [
+    -18.0,
+    17.1,
+    54.7
+   ],
+   "Lampada_FFDEA0_Neon": [
+    0.0,
+    17.04,
+    31.35
+   ],
+   "Moldura_2ED6C8": [
+    0.0,
+    8.088,
+    24.866
+   ],
+   "Palha_C4964E": [
+    0.0,
+    18.5,
+    27.0
+   ],
+   "Palha_CCA056": [
+    0.0,
+    24.75,
+    31.5
+   ],
+   "Palha_DEB66A": [
+    0.0,
+    19.6,
+    27.0
+   ],
+   "Palha_F0CE88": [
+    0.0,
+    22.352,
+    31.5
+   ],
+   "Parede_FAFAF6": [
+    0.0,
+    8.85,
+    27.0
+   ],
+   "Piso_D6A86C": [
+    0.0,
+    -0.115,
+    27.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Prancha_FFCE3C": [
+    34.553,
+    6.1,
+    -1.3
+   ],
+   "Rodape_AA7040": [
+    0.0,
+    0.47,
+    27.0
+   ],
+   "Sanca_FAFAF7": [
+    0.0,
+    18.46,
+    24.75
+   ],
+   "Soleira_8C909C": [
+    0.0,
+    -0.055,
+    0.2
+   ],
+   "Telhado_CCA05C": [
+    0.0,
+    19.0,
+    27.0
+   ],
+   "Teto_F0DEBA": [
+    0.0,
+    17.89,
+    27.0
+   ],
+   "Vidro_B0E2F8_Glass": [
+    0.0,
+    8.5,
+    -0.45
+   ]
+  },
+  "min": [
+   -50.0,
+   -0.3,
+   -6.0
+  ],
+  "max": [
+   50.0,
+   40.228,
+   60.0
+  ],
+  "center": [
+   0.0,
+   19.964,
+   27.0
+  ],
+  "size": [
+   100.0,
+   40.528,
+   66.0
+  ],
+  "longest": 100.0,
+  "pivot": true,
+  "script": "Fachadas.py"
  }
 ]

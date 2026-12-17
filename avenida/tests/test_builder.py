@@ -275,6 +275,7 @@ def test_shops_are_bigger(tmp_path):
         w, d, reg_d = SHOP_FLOORS[sid]
         assert shops_mod.size(sid) == (w, d), sid
         kids = {_name(i): i for i in shop.findall("Item")}
+        kids.update(_shell(shop))  # Task 17: a casca fica no Model Shell (a âncora da fachada)
         floor = kids["Floor"]
         sx, _, sz = _size(floor)
         assert abs(sx - w) < 1e-6 and abs(sz - (d - 0.1)) < 1e-6, (sid, sx, sz)  # a folga de 0,1 de hoje
@@ -459,7 +460,7 @@ def test_shop_rooms(tmp_path):
         door = _local_box(shop, kids["BackDoor"])
         assert back[0] < door[0] and door[1] < back[1] and door[4] >= back[5], (sid, door)
         # a divisória: preenche o espaço entre as vitrines e os fundos, menos um vão
-        walls = [p for p in shop.findall("Item") if _name(p) == "Partition"]
+        walls = [p for p in kids["Shell"].findall("Item") if _name(p) == "Partition"]
         assert len(walls) == 2, sid
         spans = []
         for p in walls:
@@ -521,6 +522,70 @@ def test_shop_rooms_are_reachable(tmp_path):
             b = _local_box(shop, rooms[name])
             area = sum(step * step for u, d in pts if b[4] <= d <= b[5])
             assert area >= least, (sid, name, area)
+
+
+# ---------------------------------------------------------------- fachadas das lojas (fase 3, Task 17)
+
+# as peças da casca que continuam colidindo (o Swaps só as deixa quase invisíveis): as paredes, o piso, o telhado, a
+# divisória, as vitrines, as faixas da base e as faixas de neon de dentro dos Eletrônicos
+SHELL_SOLID = {"Floor", "BackWall", "WallL", "WallR", "FrontL", "FrontR", "FrontLOuter", "FrontROuter", "SillL", "SillR",
+               "HeadL", "HeadR", "Lintel", "Window0", "Window1", "Skirt0", "Skirt1", "Roof", "Partition", "NeonBand",
+               "NeonBandL", "NeonBandR"}
+# o que é do jogo: fica direto na loja, fora da Shell
+SHOP_GAMEPLAY = ("Register", "RegisterScreen", "Counter", "Pendant", "GuardPosts", "BackDoor", "Alarm", "Rooms")
+# os enfeites de fora que eram sólidos (o totem do Posto, as colunas da Joalheria): uma Hitbox do tamanho de cada um
+SOLID_DECOR = dict(Posto=2, Joalheria=2)
+
+
+def _shell(shop):
+    """As filhas do Model Shell (a casca) de uma loja, pelo nome (a Partition aparece uma vez só)."""
+    return _kids(_kids(shop)["Shell"])
+
+
+def test_shop_shell_anchor(tmp_path):
+    """Task 17: a casca de cada loja (paredes, piso, telhado, divisória, vitrines, faixas, toldos e enfeites de fora) fica
+    no Model Shell, a âncora Fachada<ShopId>: no frame da âncora do interior (Task 9), na escala 1 (o modelo vem no tamanho
+    da Task 16c) e com o vidro transparente. As peças da estrutura continuam colidindo e visíveis na versão em blocos (o
+    Swaps só as esconde); enfeite não colide (o que era sólido ganha uma Hitbox do mesmo tamanho); nada de jogo (caixa,
+    balcão, postos, câmeras, lasers, porta dos fundos, alarme, ambientes) fica dentro dela."""
+    ws = _workspace(tmp_path)
+    anchors = {}
+    for name, pos, ry, scale in common.ANCHORS:
+        anchors.setdefault(name, []).append((tuple(pos), ry, scale))
+    for sid, shop in _kids(_kids(ws)["Shops"]).items():
+        kids = _kids(shop)
+        shell = kids["Shell"]
+        attrs = _attrs(shell)
+        assert shell.get("class") == "Model" and attrs.get("Model3D") == f"Fachada{sid}", sid
+        assert "Model3DScale" not in attrs, sid
+        assert attrs.get("Alpha_Vidro") == pytest.approx(0.55), sid
+        s, xc = shops_mod.SIDE[sid], shops_mod.center_x(sid)
+        assert anchors[f"Fachada{sid}"] == [((xc, shops_mod.FLOOR_TOP, s * shops_mod.EDGE), 0 if s > 0 else 180, 1.0)], sid
+        here, interior = _box(_shell(shop)["Anchor"]), _box(_kids(kids[f"Interior{sid}"])["Anchor"])
+        assert here[0] == pytest.approx(interior[0]) and here[1] == pytest.approx(interior[1]), sid  # o frame do interior
+        names = {_name(p) for p in _walk(shell)}
+        assert {"Floor", "BackWall", "WallL", "WallR", "FrontL", "FrontR", "Lintel", "Roof", "Window0", "Window1",
+                "Partition"} <= names, sid
+        assert not names & {*SHOP_GAMEPLAY, "Cameras", "Lasers", "Camera1", "Laser1", "Lens1"}, sid
+        assert set(SHOP_GAMEPLAY) <= set(kids) and not set(kids) & SHELL_SOLID, sid  # mudaram de lugar, sem cópia
+        decor, hits = [], []
+        for p in _parts(shell):
+            name, alpha = _name(p), _prop(p, "Transparency")
+            alpha = float(alpha.text) if alpha is not None else 0.0
+            if name == "Anchor":
+                continue
+            if name == "Hitbox":
+                assert _flag(p, "CanCollide") and not _flag(p, "CanTouch") and _flag(p, "CanQuery") and alpha == 1, sid
+                hits.append(p)
+            elif name in SHELL_SOLID:
+                assert _flag(p, "CanCollide") and alpha < 1, (sid, name)
+            else:
+                assert not _flag(p, "CanCollide") and not _flag(p, "CanTouch") and not _flag(p, "CanQuery"), (sid, name)
+                decor.append(p)
+        assert len(decor) >= 5, sid
+        assert len(hits) == SOLID_DECOR.get(sid, 0), (sid, len(hits))
+        for h in hits:  # cada Hitbox no lugar e do tamanho de um enfeite que era sólido
+            assert any(_pos(p) == pytest.approx(_pos(h)) and sorted(_size(p)) == pytest.approx(sorted(_size(h))) for p in decor), sid
 
 
 def test_no_coplanar_overlaps(tmp_path):

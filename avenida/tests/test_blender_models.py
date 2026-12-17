@@ -1474,3 +1474,278 @@ def test_house_shells_closed_and_facing_out():
                 if vol <= 0:
                     bad.append((m.name, g["label"], round(vol, 4)))
     assert bad == [], bad[:10]
+
+
+# ---------------------------------------------------------------- fachadas das lojas (Task 17)
+
+FACADE_TRIS = 8000
+EAVE = 2.0  # o modelo passa da caixa da loja em blocos (a Shell) por até tanto em cada lado: o beiral
+GROW = 0.05  # o modelo embrulha a casca em blocos (que fica no jogo quase invisível e colidindo) por tanto
+FACADE_SHOPS = ("Pastelaria", "Quiosque", "Posto", "Eletronicos", "Joalheria")
+
+
+def _shops():
+    sys.path.insert(0, os.path.join(AVENIDA, "builder"))
+    import shops
+    return shops
+
+
+def _part_box(p):
+    """(min, max) de uma peça de shops.shell_parts (no frame da âncora)."""
+    half = [v / 2 for v in p["size"]]
+    lo, hi = [], []
+    for a in range(3):
+        ext = sum(abs(p["rot"][3 * a + k]) * half[k] for k in range(3))
+        lo.append(p["pos"][a] - ext)
+        hi.append(p["pos"][a] + ext)
+    return lo, hi
+
+
+def _shell_box(sid):
+    """A caixa da loja em blocos: as peças visíveis da Shell, no frame da âncora Fachada<ShopId>."""
+    lo, hi = [float("inf")] * 3, [float("-inf")] * 3
+    for p in _shops().shell_parts(sid):
+        if p["transparency"] >= 1:
+            continue
+        plo, phi = _part_box(p)
+        lo = [min(a, b) for a, b in zip(lo, plo)]
+        hi = [max(a, b) for a, b in zip(hi, phi)]
+    return lo, hi
+
+
+def test_facade_models_stats():
+    """models.json: Fachada<ShopId> das 5 lojas, do Fachadas.py, com a Pivot, até 8.000 triângulos, peças
+    <Rótulo>_<RRGGBB>[_<Material>], o vidro das vitrines (Vidro_..._Glass, que a âncora deixa transparente) e luz acesa
+    (Neon). A caixa do modelo fica dentro da caixa da loja em blocos (a Shell, no frame da âncora), com até 2 studs a mais
+    de beiral, e passa das paredes e do telhado em blocos de todos os lados (o modelo embrulha a casca)."""
+    shops = _shops()
+    stats = rows()
+    for sid in FACADE_SHOPS:
+        name = f"Fachada{sid}"
+        row = stats.get(name)
+        assert row is not None, f"{name} não está no models.json (rode o build_all.py Fachadas)"
+        assert row.get("script") == "Fachadas.py", f"{name}: script {row.get('script')}"
+        assert row.get("pivot") is True and "Pivot" in row["parts"], f"{name}: sem a peça Pivot"
+        assert row["limit"] == FACADE_TRIS and row["triangles"] <= FACADE_TRIS, (name, row["limit"], row["triangles"])
+        painted = [p for p in row["parts"] if p != "Pivot"]
+        assert all(len(p.split("_")) in (2, 3) for p in painted), f"{name}: {painted}"
+        assert any(p.startswith("Vidro_") and p.endswith("_Glass") for p in painted), f"{name}: sem vidro"
+        assert all(p.startswith("Vidro_") for p in painted if p.endswith("_Glass")), f"{name}: vidro sem o rótulo Vidro"
+        assert any(p.endswith("_Neon") for p in painted), f"{name}: sem luz acesa"
+        lo, hi = _shell_box(sid)
+        for a in range(3):
+            assert row["min"][a] >= lo[a] - EAVE - 1e-6, (name, "min", "xyz"[a], row["min"][a], lo[a])
+            assert row["max"][a] <= hi[a] + EAVE + 1e-6, (name, "max", "xyz"[a], row["max"][a], hi[a])
+        w, d = shops.size(sid)
+        roof = next(p for p in shops.shell_parts(sid) if p["name"] == "Roof")
+        top = _part_box(roof)[1][1]
+        assert row["min"][0] <= -w / 2 - GROW + 1e-3 and row["max"][0] >= w / 2 + GROW - 1e-3, (name, row["min"], row["max"])
+        assert row["min"][2] <= -GROW + 1e-3 and row["max"][2] >= d + GROW - 1e-3, (name, row["min"], row["max"])
+        assert row["max"][1] >= top + GROW - 1e-3, (name, row["max"][1], top)
+
+
+def _facades():
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import Fachadas
+
+    return {m.name: m for m in Fachadas.build()}
+
+
+def _built_shop(sid):
+    """A loja montada pelo gerador (o sorteio e os registros do gerador voltam como estavam)."""
+    common, _, _, shops, _ = _builder()
+    state, nb, na = common.RNG.getstate(), len(common.BOXES), len(common.ANCHORS)
+    try:
+        return shops.build_shop(sid)
+    finally:
+        common.RNG.setstate(state)
+        del common.BOXES[nb:]
+        del common.ANCHORS[na:]
+
+
+def _shop_frame_box(shops, sid, part):
+    """(u0, u1, y0, y1, d0, d1) de uma peça montada, em coordenadas da loja (u = X - xc, y acima do FLOOR_TOP, d da frente)."""
+    s, xc = shops.SIDE[sid], shops.center_x(sid)
+    cf, size = part.props["CFrame"], part.props["Size"]
+    half = (size.x / 2, size.y / 2, size.z / 2)
+    lo, hi = [], []
+    for a in range(3):
+        ext = sum(abs(cf.r[3 * a + k]) * half[k] for k in range(3))
+        lo.append(cf.p[a] - ext)
+        hi.append(cf.p[a] + ext)
+    d0, d1 = sorted((s * lo[2] - shops.EDGE, s * hi[2] - shops.EDGE))
+    return lo[0] - xc, hi[0] - xc, lo[1] - shops.FLOOR_TOP, hi[1] - shops.FLOOR_TOP, d0, d1
+
+
+def _grow(b, du, dy, dd):
+    return b[0] - du, b[1] + du, b[2] - dy, b[3] + dy, b[4] - dd, b[5] + dd
+
+
+def _facade_clear_zones(shops, sid, shop):
+    """As áreas (u0, u1, y0, y1, d0, d1, em coordenadas da loja) onde a fachada não põe nada: a passagem da porta da frente
+    (a Task 19 põe a porta), o vão de cada vitrine (fora o vidro), o vão da divisória, o balcão e o caixa até o teto, cada
+    posto de segurança, as câmeras, os lasers, a frente da porta dos fundos, o alarme e o meio dos três ambientes (o
+    interior e as vitrines de itens da Task 18)."""
+    def kid(inst, name):
+        return next(c for c in inst.children if c.name == name)
+
+    def walk(inst):
+        yield inst
+        for c in inst.children:
+            yield from walk(c)
+
+    box = lambda p: _shop_frame_box(shops, sid, p)  # noqa: E731
+    shell = kid(shop, "Shell")
+    t, depth = shops.scale(sid), shops.size(sid)[1]
+    lintel = box(kid(shell, "Lintel"))
+    zones = [("porta", (-shops.DOOR + 0.1, shops.DOOR - 0.1, 0.5, lintel[2] - 0.1, -1.5, t + 1.5))]
+    op = shops.window_opening(sid)
+    (o0, o1), (h0, h1) = op["u"], op["y"]
+    for k in (-1, 1):
+        a, b = sorted((k * o0, k * o1))
+        zones.append(("vitrine", (a + 0.05, b - 0.05, h0 + 0.05, h1 - 0.05, -1.5, t + 0.5)))
+    walls = [box(p) for p in shell.children if p.name == "Partition"]
+    mid = (walls[0][4] + walls[0][5]) / 2
+    zones.append(("vão da divisória", (shops.PASSAGE[0] + 0.05, shops.PASSAGE[1] - 0.05, 0.5, shops.H - 0.5, mid - 1.5, mid + 1.5)))
+    counter, register = box(kid(shop, "Counter")), box(kid(shop, "Register"))
+    zones.append(("caixa", (min(counter[0], register[0]) - 1, max(counter[1], register[1]) + 1, 0.5, shops.H - 0.4,
+                            min(counter[4], register[4]) - 1, max(counter[5], register[5]) + 1)))
+    for p in kid(shop, "GuardPosts").children:
+        b = box(p)
+        u, d = (b[0] + b[1]) / 2, (b[4] + b[5]) / 2
+        zones.append(("posto", (u - 2, u + 2, 0.5, 7.0, d - 2, d + 2)))
+    for p in walk(shop):
+        if p.name.startswith("Camera") and "CFrame" in p.props or p.name.startswith("Lens"):
+            b = box(p)
+            zones.append(("câmera", (b[0] - 0.5, b[1] + 0.5, b[2] - 0.5, b[3], b[4] - 0.5, b[5] + 0.5)))
+        elif p.name.startswith("Laser") and "CFrame" in p.props:
+            b = _grow(box(p), 0.3, 0.3, 0.3)
+            zones.append(("laser", (b[0], b[1], 0.1, b[3], b[4], b[5])))  # o desenho do piso fica embaixo
+    door = box(kid(shop, "BackDoor"))
+    zones.append(("porta dos fundos", (door[0] - 0.3, door[1] + 0.3, door[2], door[3] + 0.3, depth + 0.1, door[5] + 1.0)))
+    zones.append(("alarme", _grow(box(kid(shop, "Alarm")), 0.3, 0.3, 0.3)))
+    for room in kid(shop, "Rooms").children:
+        b = box(room)
+        zones.append((room.name, (b[0] + 1, b[1] - 1, 1.0, 16.5, b[4] + 1, b[5] - 1)))
+    return zones
+
+
+def _segment_hits_triangle(a, b, tri, eps=1e-9):
+    """O segmento a-b cruza o triângulo (Möller–Trumbore)?"""
+    v0, v1, v2 = tri
+    direction = b - a
+    e1, e2 = v1 - v0, v2 - v0
+    p = direction.cross(e2)
+    det = e1.dot(p)
+    if abs(det) < eps:
+        return False
+    inv = 1.0 / det
+    tv = a - v0
+    u = tv.dot(p) * inv
+    if u < 0 or u > 1:
+        return False
+    q = tv.cross(e1)
+    v = direction.dot(q) * inv
+    if v < 0 or u + v > 1:
+        return False
+    t = e2.dot(q) * inv
+    return 0.0 <= t <= 1.0
+
+
+def _sight_lines(shops, sid, shop):
+    """Linhas (a, b, nome) em coordenadas da loja que o modelo não pode tapar (o vidro, transparente, não conta): a câmera
+    da revelação (Cutscenes.Show) até o caixa, do começo e do fim do movimento, e quem anda na calçada olhando o
+    interior pelas vitrines (da altura dos olhos até a da câmera)."""
+    import re
+
+    with open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8") as f:
+        text = f.read()
+    show = re.search(r"Show = \{ Seconds = [\d.]+, Offset = \{ (-?[\d.]+), (-?[\d.]+), (-?[\d.]+) \}.*?Push = ([\d.]+)", text)
+    ox, oy, oz, push = (float(v) for v in show.groups())
+    reg = next(c for c in shop.children if c.name == "Register")
+    b = _shop_frame_box(shops, sid, reg)
+    r = ((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2)
+    cam = (r[0] + ox, r[1] + oy, r[2] - oz)  # o recuo vai para o lado da pista (d < 0)
+    end = tuple(cam[i] + (r[i] - cam[i]) * push for i in range(3))
+    lines = [(cam, r, "câmera da revelação (início)"), (end, r, "câmera da revelação (fim)")]
+    op = shops.window_opening(sid)
+    t = shops.scale(sid)
+    for k in (-1, 1):
+        u = k * sum(op["u"]) / 2
+        for y in (5.0, 6.5, 8.0):
+            lines.append(((u, y, -8.0), (u, y, t + 1.0), f"vitrine {k:+d} a {y}"))
+    return lines
+
+
+def test_facade_models_leave_gameplay_free():
+    """A fachada não tapa nada do jogo: nenhum vértice nas áreas livres (_facade_clear_zones) e nenhum triângulo opaco (o
+    vidro não conta) nas linhas da câmera da revelação até o caixa e de quem olha as vitrines da calçada."""
+    models = _facades()
+    from mathutils import Vector  # depois do bpy
+
+    shops = _shops()
+    eps = 0.02
+    bad = []
+    for sid in FACADE_SHOPS:
+        m, s = models[f"Fachada{sid}"], shops.SIDE[sid]
+        shop = _built_shop(sid)
+        zones = _facade_clear_zones(shops, sid, shop)
+        lines = [(Vector((s * a[0], a[1], a[2])), Vector((s * b[0], b[1], b[2])), name)
+                 for a, b, name in _sight_lines(shops, sid, shop)]
+        for g in m.groups.values():
+            if g["label"] == "Pivot":
+                continue
+            bm = g["bm"].copy()
+            for v in bm.verts:
+                u, y, d = s * v.co.x, v.co.y, v.co.z
+                for name, z in zones:
+                    if z[0] + eps < u < z[1] - eps and z[2] + eps < y < z[3] - eps and z[4] + eps < d < z[5] - eps:
+                        bad.append((sid, name, g["label"], round(u, 2), round(y, 2), round(d, 2)))
+            if g["label"] != "Vidro":
+                import bmesh
+
+                bmesh.ops.triangulate(bm, faces=bm.faces)
+                for f in bm.faces:
+                    tri = [v.co.copy() for v in f.verts]
+                    for a, b, name in lines:
+                        if _segment_hits_triangle(a, b, tri):
+                            bad.append((sid, name, g["label"], [round(c, 2) for c in tri[0]]))
+            bm.free()
+    assert bad == [], (len(bad), bad[:12])
+
+
+def test_facade_wraps_the_block_shell():
+    """O modelo embrulha a casca em blocos, que fica no jogo quase invisível (WallModelAlpha) e colidindo: as paredes de
+    fora 0,05 para fora das de blocos, o piso 0,02 acima do de blocos, o forro 0,05 abaixo do telhado de blocos e a
+    divisória 0,05 mais grossa dos dois lados; e o Fachadas está no build_all."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import build_all
+
+    assert "Fachadas" in build_all.SCRIPTS
+    shops = _shops()
+    models = _facades()
+    for sid in FACADE_SHOPS:
+        m = models[f"Fachada{sid}"]
+        (w, depth), t = shops.size(sid), shops.scale(sid)
+        verts = lambda *labels: [v.co for g in m.groups.values() if g["labels"] & set(labels) for v in g["bm"].verts]  # noqa: E731
+        walls = verts("Parede")
+        assert min(c.x for c in walls) <= -w / 2 - GROW + 1e-4 and max(c.x for c in walls) >= w / 2 + GROW - 1e-4, sid
+        assert min(c.z for c in walls) <= -GROW + 1e-4 and max(c.z for c in walls) >= depth + GROW - 1e-4, sid
+        roof = next(p for p in shops.shell_parts(sid) if p["name"] == "Roof")
+        (rx0, ry0, rz0), (rx1, ry1, rz1) = _part_box(roof)
+        cover = verts("Telhado")
+        assert min(c.x for c in cover) <= rx0 - GROW + 1e-4 and max(c.x for c in cover) >= rx1 - 1e-4, sid
+        assert min(c.z for c in cover) <= rz0 - GROW + 1e-4 and max(c.y for c in cover) >= ry1 + GROW - 1e-4, sid
+        x0, x1 = -w / 2 + t + GROW, w / 2 - t - GROW
+        for y, labels in ((0.02, ("Piso",)), (ry0 - GROW, ("Teto",))):
+            plane = [c for c in verts(*labels) if abs(c.y - y) < 1e-4]
+            assert plane and min(c.x for c in plane) <= x0 + 1e-4 and max(c.x for c in plane) >= x1 - 1e-4, (sid, labels, y)
+            assert min(c.z for c in plane) <= t + GROW + 1e-4 and max(c.z for c in plane) >= depth - t - GROW - 1e-4, (sid, y)
+        for p in shops.shell_parts(sid):
+            if p["name"] != "Partition":
+                continue
+            (px0, _, pz0), (px1, _, pz1) = _part_box(p)
+            near = [c for c in verts("Divisoria") if px0 - 0.01 <= c.x <= px1 + 0.01]
+            assert near and min(c.z for c in near) <= pz0 - GROW + 1e-4 and max(c.z for c in near) >= pz1 + GROW - 1e-4, sid
