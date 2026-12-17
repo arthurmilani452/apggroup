@@ -37,6 +37,9 @@ return function(t)
 	t.check(Fo.Period >= 3 and Fo.Period <= 10, "a espuma vai e volta devagar")
 	t.check(Fo.Alpha[1] >= 0 and Fo.Alpha[1] < Fo.Alpha[2] and Fo.Alpha[2] < 1, "mais branca lá na areia, nunca some")
 	t.check(Fo.Drift >= 0, "os desenhos correm devagar ao longo da praia")
+	-- a peça é a faixa de espuma (a renda da Texture pode ou não apagar junto com ela): branca e meio transparente, mais
+	-- branca lá na areia, nunca some nem fica sólida
+	t.check(Fo.Part ~= nil and 0.5 <= Fo.Part[1] and Fo.Part[1] < Fo.Part[2] and Fo.Part[2] <= 0.7, "a faixa de 0,5 a 0,7")
 
 	-- o arco do salto: sai de Depth abaixo da água, anda Length, sobe até Height no meio e volta a Depth abaixo
 	for _, L in { F, D } do
@@ -143,6 +146,9 @@ return function(t)
 	local back, backAlpha = R.Foam(3 * Fo.Period / 4, 1.0, Fo.Period, 0, Fo.Alpha)
 	t.check(near(up, 1) and near(upAlpha, Fo.Alpha[1]), "lá na areia: mais branca")
 	t.check(near(back, -1) and near(backAlpha, Fo.Alpha[2]), "de volta no mar: mais clara")
+	local _, partUp = R.Foam(Fo.Period / 4, 1.0, Fo.Period, 0, Fo.Part)
+	local _, partBack = R.Foam(3 * Fo.Period / 4, 1.0, Fo.Period, 0, Fo.Part)
+	t.check(near(partUp, Fo.Part[1]) and near(partBack, Fo.Part[2]), "a faixa também fica mais branca lá na areia")
 	local a1 = R.Foam(1, 1, Fo.Period, 0, Fo.Alpha)
 	local a2 = R.Foam(1, 1, Fo.Period, 2, Fo.Alpha)
 	t.check(not near(a1, a2, 1e-3), "cada faixa na sua fase")

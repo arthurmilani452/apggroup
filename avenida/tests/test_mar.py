@@ -1,10 +1,10 @@
 """Mar mais vivo (fase 3, Task 31; spec A.9 item 7): o gerador marca no mar da Praia o que a tela de cada jogador mexe
 (StarterPlayerScripts/WorldLife.luau; as contas no Shared/WorldLifeRules, testadas no mar_spec.luau). A água do terreno não
 muda (cor, ondas e transparência ficam como estão): só entra o que fica em cima dela.
-  • a espuma: uma faixa fina (Espuma) de cada lado, na linha da água (o TERRAIN["Shore"]), sem colisão, toque nem consulta,
-    quase invisível (Transparency 0,98: a Texture aparece seja qual for a regra do motor para peça toda transparente), com a
-    Texture de espuma (avenida/art/checker/espuma.png, desenhada por script) na face de cima e o atributo Foam (quantos studs
-    ela vai e volta, para a areia e para o mar);
+  • a espuma: uma faixa fina (Espuma) de cada lado, na linha da água (o TERRAIN["Shore"]), sem colisão, toque nem consulta.
+    A própria peça é a faixa de espuma (branca, meio transparente); por cima, a Texture de espuma (avenida/art/checker/
+    espuma.png, desenhada por script) põe a renda, que o motor pode ou não apagar junto com a transparência da peça: a faixa
+    aparece de um jeito ou de outro. O atributo Foam é quantos studs ela vai e volta, para a areia e para o mar;
   • os pontos dos saltos: uma peça fantasma SaltosPeixe (atributo Fish) e uma SaltosGolfinho (atributo Dolphin) de cada lado,
     com um Attachment Salto em cada ponto (o meio do arco, no nível da água). O arco inteiro, em qualquer rumo, fica dentro
     do mar, longe do cabo da tirolesa, do píer e dos barcos, sem tocar a areia do fundo; o golfinho, longe da areia;
@@ -140,11 +140,12 @@ def test_foam_image_is_drawn_and_uploaded():
 
 def test_foam_strips_on_the_water_line(mapa):
     """Uma faixa Espuma de cada lado, na linha da água: o meio (a renda da imagem) out (até 1 stud) depois da linha da água,
-    em |z| = Shore; fina, quase invisível (Transparency beach.FOAM alpha, abaixo de 0,99: a Texture aparece seja qual for a
-    regra do motor para peça toda transparente, e a água não fica tingida), sem colisão, toque, consulta nem sombra, com o
-    atributo Foam (o vai e volta) e a Texture de espuma na face de cima (repete a cada tile studs ao longo da praia; uma vez na largura). Ao longo do mar todo
-    (de uma ponta de areia seca à outra) e acima da água (lift): a água não muda. O -Z da faixa olha a areia (o vai e volta
-    anda nele)."""
+    em |z| = Shore. A peça é a faixa de espuma: branca, SmoothPlastic, meio transparente (beach.FOAM alpha, de 0,5 a 0,7, no
+    intervalo que a tela usa, Config.WorldLife.Foam.Part), sem colisão, toque, consulta nem sombra, com o atributo Foam (o vai
+    e volta); por cima, a Texture de espuma na face de cima (a renda; repete a cada tile studs ao longo da praia, uma vez na
+    largura), que aparece ou não apagada junto com a peça conforme o motor: a faixa vale nos dois casos. Ao longo do mar
+    todo (de uma ponta de areia seca à outra) e acima da água (lift): a água não muda. O -Z da faixa olha a areia (o vai e
+    volta anda nele)."""
     root, _, _ = mapa
     F = beach.FOAM
     foams = _foams(root)
@@ -157,7 +158,11 @@ def test_foam_strips_on_the_water_line(mapa):
         side = 1 if z > 0 else -1
         sides.add(side)
         sx, sy, sz = (p.props["Size"].x, p.props["Size"].y, p.props["Size"].z)
-        assert p.props["Transparency"] == F["alpha"] and 0.95 <= F["alpha"] < 0.99, p.props["Transparency"]
+        part = _numbers(_table(_worldlife_block(), "Foam"), "Part")
+        assert p.props["Transparency"] == F["alpha"] and 0.5 <= F["alpha"] <= 0.7, p.props["Transparency"]
+        assert 0.5 <= part[0] <= F["alpha"] <= part[1] <= 0.7, part  # a tela anima a peça nesse intervalo
+        assert (p.props["Color"].r, p.props["Color"].g, p.props["Color"].b) == (255, 255, 255)
+        assert p.props["Material"].value == common.M["SmoothPlastic"]
         assert p.props["CanCollide"] is False
         assert p.props["CanTouch"] is False and p.props["CanQuery"] is False and p.props["CastShadow"] is False
         assert p.props["Anchored"] is True
@@ -206,9 +211,9 @@ def test_foam_floats_over_the_sea(mapa, chao):
 
 
 def test_foam_not_coplanar(mapa):
-    """A faixa é quase invisível (Transparency abaixo de 1), então o teste de cintilação confere ela como as outras peças
-    (motivo None): nenhuma face dela coincide com a de outra peça, ou a Texture cintilaria. E ela não fica no plano da água
-    nem no do chão."""
+    """A faixa é uma peça visível (meio transparente), e o teste de cintilação confere ela como as outras peças (motivo None):
+    nenhuma face dela coincide com a de outra peça, ou ela e a Texture cintilariam. E ela não fica no plano da água nem no do
+    chão."""
     _, _, boxes = mapa
     foam = [e for e in boxes if e[0] == "Espuma"]
     assert len(foam) == 2 and all(e[4] is None for e in foam), foam
@@ -437,27 +442,33 @@ def test_sea_triangle_budget(mapa):
 # ---------------------------------------------------------------------------- a prévia
 
 def test_preview_exports_the_sea(tmp_path):
-    """A prévia (tools/preview/export.py): a faixa de espuma quase invisível sai como as outras peças (com a transparência
-    dela) e a Texture da face de cima dela sai em textures como qualquer outra (a prévia desenha a imagem com o alfa dela,
-    seja qual for a transparência da peça, como o Roblox); as peças dos saltos saem em life.leaps (o modelo, os pontos)."""
+    """A prévia (tools/preview/export.py): a faixa de espuma sai como as outras peças (branca, com a transparência dela) e a
+    Texture da face de cima dela sai em textures com part (a Transparency da peça: a prévia desenha a imagem com o alfa dela,
+    depois da água); a Texture de uma peça opaca sai sem part, como antes (o ladrilho). As peças dos saltos saem em
+    life.leaps (o modelo, os pontos)."""
     common.reset()
     foam = common.box("Espuma", 300, -0.65, 81.5, 100, 0.1, 3, (255, 255, 255), transparency=beach.FOAM["alpha"], collide=False)
     foam.add(Inst("Texture", "Espuma", Face=Token(1), StudsPerTileU=12.0, StudsPerTileV=3.0, Texture=Content("rbxassetid://77")))
+    walk = common.box("Sidewalk", 300, 0.15, 20, 10, 0.3, 5, (200, 200, 200))
+    walk.add(Inst("Texture", "Ladrilho", Face=Token(1), StudsPerTileU=5.0, StudsPerTileV=5.0, Texture=Content("rbxassetid://78")))
     fish = common.ghost(Inst("Folder", "x"), "SaltosPeixe", 300, WATER, 120, 1, 1, 1, attributes={"Fish": True})
     fish.add(Inst("Attachment", "Salto", CFrame=common.CF(5, 0, -2)))
     dolphin = common.ghost(Inst("Folder", "y"), "SaltosGolfinho", 300, WATER, 200, 1, 1, 1, attributes={"Dolphin": True})
     dolphin.add(Inst("Attachment", "Salto", CFrame=common.CF(0, 0, 0)))
-    ids = Inst("ModuleScript", "AssetIds", Source='return { espuma = "rbxassetid://77" }')
+    ids = Inst("ModuleScript", "AssetIds", Source='return { espuma = "rbxassetid://77", ladrilho_calcada = "rbxassetid://78" }')
     path = str(tmp_path / "mar.rbxlx")
     write_place(path, [Inst("Lighting", "Lighting"), Inst("ReplicatedStorage", "ReplicatedStorage", children=[ids]),
-                       Inst("Workspace", "Workspace", children=[Inst("Folder", "Mar", children=[foam, fish, dolphin])])])
+                       Inst("Workspace", "Workspace", children=[Inst("Folder", "Mar", children=[foam, walk, fish, dolphin])])])
     out = str(tmp_path / "m.json")
     load_export().export(path, out, bases=False)
     data = json.load(open(out))
     tex = [t for t in data["textures"] if t["image"] == "espuma"]
     assert len(tex) == 1 and abs(tex[0]["c"][1] + 0.6) < 1e-3 and tex[0]["w"] == 100 and tex[0]["h"] == 3
+    assert abs(tex[0]["part"] - beach.FOAM["alpha"]) < 1e-3
+    tile = [t for t in data["textures"] if t["image"] == "ladrilho_calcada"]
+    assert len(tile) == 1 and "part" not in tile[0]  # a peça opaca: como antes
     strip = [p for p in data["parts"] if abs(p[2] + 0.65) < 1e-3 and abs(p[13] - 100) < 1e-3]
-    assert len(strip) == 1 and abs(strip[0][18] - beach.FOAM["alpha"]) < 1e-3  # a peça, quase invisível
+    assert len(strip) == 1 and abs(strip[0][18] - beach.FOAM["alpha"]) < 1e-3  # a faixa, meio transparente
     leaps = data["life"]["leaps"]
     assert sorted(entry["model"] for entry in leaps) == ["Golfinho", "Peixe"]
     fish_entry = next(entry for entry in leaps if entry["model"] == "Peixe")

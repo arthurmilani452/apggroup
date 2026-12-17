@@ -57,9 +57,10 @@ pisca, balança e gira (neon, varais, bandeirinhas, barcos, marcos, relógio) n�
 
 ### Mar mais vivo (Task 31)
 
-A espuma da Praia é uma peça quase invisível (Transparency 0,98) com uma `Texture` na face de cima: como toda Texture, a
-prévia desenha a imagem (`avenida/art/checker/espuma.png`) com a transparência dela (o alfa do PNG), seja qual for a da peça,
-por cima da água. No jogo a faixa vai e volta; na foto fica parada no lugar. Os peixes e o golfinho, que no jogo a tela faz
+A espuma da Praia é uma peça branca meio transparente (Transparency 0,6: a faixa de espuma) com uma `Texture` na face de
+cima (a renda). O `export.py` marca a Texture de peça transparente com `part` (a Transparency da peça) e a prévia desenha
+essa imagem (`avenida/art/checker/espuma.png`) com o alfa do PNG, depois da água; a Texture de peça opaca (o ladrilho) sai
+como antes. No Roblox, não se sabe ao certo se a Texture apaga junto com a peça; a faixa vale de um jeito ou de outro. No jogo a faixa vai e volta; na foto fica parada no lugar. Os peixes e o golfinho, que no jogo a tela faz
 saltar de vez em quando (`StarterPlayerScripts/WorldLife`, atributos `Fish` e `Dolphin`), saem do `export.py` em `life.leaps`
 (as peças de saltos e os pontos `Salto`) e `life.sea` (os números do `Config.WorldLife.Fish` e `.Dolphin` embutido); o
 `main.js` **posa** um cardume (os peixes do `School`, cada um de uma das `Colors`) e um golfinho no meio do salto, no ponto

@@ -1368,10 +1368,12 @@ Config.WorldLife = {
 	-- verdes voam dela
 	Print = { Label = "Nota", Every = 1.2, Out = 0.5, Slide = 0.8, Burst = 3 },
 	-- Task 31 (mar mais vivo, spec A.9 item 7). A água do terreno não muda: tudo isto fica em cima dela.
-	-- Espuma (atributo Foam numa faixa fina e invisível na linha da água da Praia, com a Texture de espuma; o número é quantos
-	-- studs ela vai para a areia e volta): vai e volta a cada Period s, a Texture com a Transparency Alpha[1] lá na areia (mais
-	-- branca) até Alpha[2] de volta no mar, e os desenhos correm Drift studs/s ao longo da praia; com "gráficos baixos" fica parada
-	Foam = { Period = 5.5, Alpha = { 0.05, 0.6 }, Drift = 0.4 },
+	-- Espuma (atributo Foam numa faixa fina na linha da água da Praia; o número é quantos studs ela vai para a areia e volta).
+	-- A peça é a faixa de espuma (branca, meio transparente) e a Texture de espuma por cima põe a renda, que o motor pode ou
+	-- não apagar junto com a peça. Vai e volta a cada Period s; lá na areia fica mais branca: a peça com a Transparency
+	-- Part[1] até Part[2] de volta no mar, a Texture com Alpha[1] até Alpha[2]; os desenhos correm Drift studs/s ao longo
+	-- da praia; com "gráficos baixos" fica parada (a peça como o gerador pôs)
+	Foam = { Period = 5.5, Alpha = { 0.05, 0.6 }, Part = { 0.55, 0.7 }, Drift = 0.4 },
 	-- peixes (atributo Fish numa peça fantasma em cima do mar; os pontos são os Attachments Salto dela, o meio do arco): a cada
 	-- Every s (sorteado) de 1 até School peixes saltam juntos num ponto sorteado, lado a lado (Spread studs entre vizinhos), um
 	-- Stagger s depois do outro, no rumo ao longo da praia girado até Turn graus. O salto: Time s, Length studs no chão, sobe
@@ -20007,9 +20009,10 @@ return UIKit
 	  As peças que se mexem são os Models <rótulo> que o Swaps monta no clone Model3D (Pivot_/Axis_ da âncora; o UpVector do
 	  pivô é o eixo) ou, fora do Swaps (o PlotBuilder monta a máquina de dinheiro), um Model <rótulo> qualquer lá dentro.
 	Task 31 (o mar mais vivo da Praia; a água do terreno não muda) põe:
-	  • Foam     (a faixa fina e invisível na linha da água, o número é quantos studs ela vai e volta): a faixa vai para a areia
-	             e volta pelo -Z dela e a Texture de espuma fica mais branca lá na areia e corre devagar ao longo da praia; com
-	             "gráficos baixos" fica parada;
+	  • Foam     (a faixa fina na linha da água, o número é quantos studs ela vai e volta; a peça é a faixa de espuma e a
+	             Texture põe a renda): a faixa vai para a areia e volta pelo -Z dela, e lá na areia fica mais branca (a
+	             Transparency da peça e a da Texture: o efeito vale mesmo se o motor apagar a Texture junto com a peça); a
+	             renda corre devagar ao longo da praia; com "gráficos baixos" fica parada;
 	  • Fish     (a peça fantasma com os Attachments Salto, os pontos no mar): a cada 5 a 10 s (Config.WorldLife.Fish) um
 	             cardume de 1 a School peixes (clones do Peixe do Models3D, cada um de uma cor) salta em arco num ponto
 	             sorteado, espirrando água ao sair e ao entrar;
@@ -20611,12 +20614,13 @@ local function leaper(model: string, L: any)
 	}
 end
 
--- a espuma volta ao lugar, com a Texture na transparência de lá na areia
+-- a espuma volta ao lugar, a peça como o gerador pôs e a Texture na transparência de lá na areia
 local function restFoam(e: Entry)
 	if not e.rested then
 		local part = e.inst :: BasePart
 		e.rested = true
 		part.CFrame = e.base
+		part.Transparency = e.alpha
 		for _, tex in e.textures do
 			tex.Transparency = W.Foam.Alpha[1]
 			tex.OffsetStudsU = 0
@@ -21112,7 +21116,14 @@ local HANDLERS: { [string]: any } = {
 				end
 			end
 			local p = inst.Position
-			return { pos = p, amp = amp, base = inst.CFrame, textures = textures, phase = R.Hash(p.X, p.Y, p.Z, 5) * 2 * math.pi }
+			return {
+				pos = p,
+				amp = amp,
+				base = inst.CFrame,
+				alpha = inst.Transparency,
+				textures = textures,
+				phase = R.Hash(p.X, p.Y, p.Z, 5) * 2 * math.pi,
+			}
 		end,
 		step = function(e: Entry, t: number)
 			if low then
@@ -21123,7 +21134,9 @@ local HANDLERS: { [string]: any } = {
 			local Fo = W.Foam
 			local part = e.inst :: BasePart
 			local off, alpha = R.Foam(t, e.amp, Fo.Period, e.phase, Fo.Alpha)
+			local _, partAlpha = R.Foam(t, e.amp, Fo.Period, e.phase, Fo.Part)
 			part.CFrame = e.base * CFrame.new(0, 0, -off) -- o -Z da faixa olha a areia: offset > 0 sobe na areia
+			part.Transparency = partAlpha -- a faixa (a peça) também fica mais branca lá na areia
 			for _, tex in e.textures do
 				tex.Transparency = alpha
 				tex.OffsetStudsU = (t * Fo.Drift) % math.max(tex.StudsPerTileU, 1e-3)
@@ -95260,7 +95273,7 @@ return ZoneLight
             <token name="Material">272</token>
             <Vector3 name="size"><X>183</X><Y>0.1</Y><Z>3</Z></Vector3>
             <token name="TopSurface">0</token>
-            <float name="Transparency">0.98</float>
+            <float name="Transparency">0.6</float>
             <BinaryString name="AttributesSerialize">AQAAAAQAAABGb2FtBpqZmZmZmek/</BinaryString>
           </Properties>
           <Item class="Texture" referent="5153">
@@ -95791,7 +95804,7 @@ return ZoneLight
             <token name="Material">272</token>
             <Vector3 name="size"><X>183</X><Y>0.1</Y><Z>3</Z></Vector3>
             <token name="TopSurface">0</token>
-            <float name="Transparency">0.98</float>
+            <float name="Transparency">0.6</float>
             <BinaryString name="AttributesSerialize">AQAAAAQAAABGb2FtBpqZmZmZmek/</BinaryString>
           </Properties>
           <Item class="Texture" referent="5235">

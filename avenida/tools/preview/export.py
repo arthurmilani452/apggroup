@@ -35,7 +35,8 @@ O JSON tem:
            color}]; image é o nome da imagem no Shared/AssetIds embutido no lugar (a prévia usa avenida/art/checker/
            <image>.png), c o centro da face, u e v os eixos dela, w e h o tamanho, tile o StudsPerTileU/V e color a tinta
            (Texture.Color3). Imagem sem nome no AssetIds fica de fora. A Texture sai qualquer que seja a transparência da
-           peça (no Roblox ela tem a dela): a espuma do mar (Task 31) fica numa peça quase invisível.
+           peça; numa peça transparente leva também part, a Transparency dela (a espuma do mar, Task 31: a peça branca meio
+           transparente é a faixa e a Texture põe a renda), e a prévia desenha a imagem com o alfa dela, depois da água.
   bases    as 7 bases montadas pelo PlotBuilder EMBUTIDO no lugar (rodado no Lune por plots.luau, cada terreno num
            nível): as peças e luzes entram em parts e lights; aqui fica o resumo (níveis e peças por terreno).
            --sem-bases deixa os terrenos vazios.
@@ -152,6 +153,12 @@ def rot(r, v):
     return [r[i * 3] * v[0] + r[i * 3 + 1] * v[1] + r[i * 3 + 2] * v[2] for i in range(3)]
 
 
+class Frame(tuple):
+    """O frame de uma peça, (p, r, size), e a Transparency dela (alpha): a Texture de uma peça transparente é desenhada junto
+    com as coisas translúcidas (Task 31)."""
+    alpha = 0.0
+
+
 class Exporter:
     def __init__(self):
         self.parts, self.lights, self.texts = [], [], []
@@ -185,7 +192,9 @@ class Exporter:
             self.parts.append([shape, *[round(v, 3) for v in p], *[round(v, 5) for v in r], *[round(v, 3) for v in size],
                                color3(props.get("Color3uint8")), MATERIAL_NAMES.get(mat, "Plastic"), round(transparency, 3), cast,
                                *([self.model] if self.model else [])])
-        return p, r, size
+        frame = Frame((p, r, size))
+        frame.alpha = transparency
+        return frame
 
     def gui(self, gui, part_frame):
         props = props_of(gui)
@@ -299,6 +308,8 @@ class Exporter:
                                   w=round(size[0], 3), h=round(size[2], 3),
                                   tile=[num(props.get("StudsPerTileU"), 2), num(props.get("StudsPerTileV"), 2)],
                                   color=color3(props.get("Color3")) if "Color3" in props else 0xFFFFFF))
+        if getattr(part_frame, "alpha", 0) > 0:
+            self.textures[-1]["part"] = round(part_frame.alpha, 3)  # numa peça transparente (a espuma do mar, Task 31)
 
     def leaps(self, item, model, part_frame):
         """Peça dos saltos do mar (Task 31: SaltosPeixe com Fish, SaltosGolfinho com Dolphin): o modelo e os pontos (os

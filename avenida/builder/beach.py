@@ -60,14 +60,15 @@ def solid_boxes(name):
 # O mar da Praia (o Config.Terrain.Beach): de cada lado da avenida, de |z| = TERRAIN["Shore"] (a linha da água) para fora, e
 # em x da ponta da zona arredondada para o voxel mais `margin` até a outra ponta menos `margin` (as pontas são areia seca).
 SEA = dict(voxel=4.0, margin=8.0)
-# A espuma: uma faixa fina (thick) e quase invisível (Transparency `alpha`) de cada lado, com a Texture `image`
-# (art/checker/espuma.py) na face de cima, que repete a cada `tile` studs ao longo da praia e uma vez na largura (`width`; a
-# renda branca da imagem fica no meio).
+# A espuma: uma faixa fina (thick) de cada lado. A própria peça é a faixa de espuma: branca, SmoothPlastic, meio transparente
+# (Transparency `alpha`). Por cima, a Texture `image` (art/checker/espuma.py) na face de cima põe a renda: repete a cada
+# `tile` studs ao longo da praia e uma vez na largura (`width`; a renda branca da imagem fica no meio). Não se sabe ao certo
+# se o motor apaga a Texture junto com a transparência da peça; a faixa aparece como espuma de um jeito ou de outro.
 # O meio da faixa fica `out` depois da linha da água, `lift` acima da água (acima das ondas), ao longo do mar todo menos
 # `inset` em cada ponta: a renda beira a areia. O atributo Foam = `amp`: a tela leva a faixa `amp` para a areia (a onda
 # subindo: a borda da faixa some embaixo da areia molhada) e `amp` para o mar, e volta.
-# alpha 0,98 e não 1: a Texture aparece seja qual for a regra do motor para peça toda transparente, e a faixa não tinge a água
-FOAM = dict(lift=0.2, thick=0.1, width=3.0, out=0.5, tile=12.0, amp=0.8, inset=0.5, image="espuma", alpha=0.98)
+# alpha: a transparência da faixa no lugar (a tela anima a peça entre Config.WorldLife.Foam.Part[1] e [2], em volta dela)
+FOAM = dict(lift=0.2, thick=0.1, width=3.0, out=0.5, tile=12.0, amp=0.8, inset=0.5, image="espuma", alpha=0.6)
 # Os pontos dos saltos (o meio do arco, no nível da água): uma peça fantasma `ghost` de cada lado com o atributo `attr` e um
 # Attachment Salto em cada ponto de uma grade de `step` studs na faixa do mar de `near` a `far` da linha da água. O arco no
 # chão, em qualquer rumo, cabe num círculo de raio `reach` em volta do ponto (metade do Length do Config.WorldLife e, nos

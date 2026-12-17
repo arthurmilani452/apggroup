@@ -17,9 +17,11 @@ peixes, uma do golfinho e uma faixa de espuma. Confere:
   2. o arco: cada bicho a até meio Length (mais o cardume) de um ponto Salto, entre Depth abaixo e Height acima da água, o nariz
      para a frente e para cima subindo, para baixo descendo;
   3. um só emissor de respingos (Attachment Respingo) por peça de saltos, feito uma vez;
-  4. a espuma vai e volta só no -Z dela (até Foam studs para cada lado), a Texture na transparência do Config.Foam;
-  5. longe da câmera: os bichos somem e a espuma volta ao lugar;
-  6. "gráficos baixos": a espuma parada no lugar e só uma das duas peças de saltos dos peixes salta;
+  4. a espuma vai e volta só no -Z dela (até Foam studs para cada lado), a Texture e a peça na transparência do Config.Foam
+     (Alpha e Part);
+  5. longe da câmera: os bichos somem e a espuma volta ao lugar, a peça na transparência do gerador;
+  6. "gráficos baixos": a espuma parada no lugar (a peça na transparência do gerador) e só uma das duas peças de saltos dos
+     peixes salta;
   7. nenhum erro nem aviso no LogService.
 A chave da API não aparece aqui: o proxy de rede põe o cabeçalho (veja luau_exec.py). Nunca imprima cabeçalhos.
 """
@@ -81,7 +83,7 @@ local Config = require(Shared.Config)
 local W = Config.WorldLife
 local F, D, Fo = W.Fish, W.Dolphin, W.Foam
 out.cfg = { school = F.School, fishLength = F.Length, spread = F.Spread, fishHeight = F.Height, fishDepth = F.Depth,
-	dolphinLength = D.Length, dolphinHeight = D.Height, dolphinDepth = D.Depth, alpha = Fo.Alpha }
+	dolphinLength = D.Length, dolphinHeight = D.Height, dolphinDepth = D.Depth, alpha = Fo.Alpha, part = Fo.Part }
 -- só o Peixe e o Golfinho, e saltos mais seguidos (o teste não espera 5 a 60 s)
 Config.Models = { Peixe = Config.Models.Peixe, Golfinho = Config.Models.Golfinho }
 F.Every = { 2.0, 2.2 }
@@ -132,7 +134,7 @@ foam.Name = "Espuma"
 foam.Size = Vector3.new(40, 0.1, 3)
 foam.CFrame = foamCF
 foam.Anchored = true
-foam.Transparency = 0.98 -- como a faixa do gerador (beach.FOAM alpha)
+foam.Transparency = 0.6 -- como a faixa do gerador (beach.FOAM alpha): a peça é a faixa de espuma
 foam.CanCollide = false
 foam.CanQuery = false
 foam.CanTouch = false
@@ -182,7 +184,7 @@ end
 local s = { seen = { Peixe = {}, Golfinho = {} }, count = { Peixe = 0, Golfinho = 0 }, perGhost = {}, far = { Peixe = 0, Golfinho = 0 },
 	low = { Peixe = math.huge, Golfinho = math.huge }, high = { Peixe = -math.huge, Golfinho = -math.huge }, noseBad = 0, noseChecked = 0,
 	solid = false, pivot = false, colors = {}, foamMin = math.huge, foamMax = -math.huge, foamSide = 0, alphaMin = math.huge, alphaMax = -math.huge,
-	jumps = { Peixe = 0, Golfinho = 0 } }
+	partMin = math.huge, partMax = -math.huge, jumps = { Peixe = 0, Golfinho = 0 } }
 local last, lastAt = {}, {}
 local wasVisible = {}
 local tick = 0
@@ -256,6 +258,8 @@ local function sample(lowPhase)
 		s.foamSide = math.max(s.foamSide, math.abs(rel.X) + math.abs(rel.Y))
 		s.alphaMin = math.min(s.alphaMin, tex.Transparency)
 		s.alphaMax = math.max(s.alphaMax, tex.Transparency)
+		s.partMin = math.min(s.partMin, foam.Transparency)
+		s.partMax = math.max(s.partMax, foam.Transparency)
 	end
 end
 
@@ -291,6 +295,7 @@ for _, m in (wl and wl:GetChildren() or {}) do
 	end
 end
 out.farFoam = (foam.CFrame.Position - foamCF.Position).Magnitude
+out.farPart = foam.Transparency
 
 -- "gráficos baixos": a espuma parada e só uma das duas peças de saltos dos peixes
 camera.CFrame = CFrame.new(O + Vector3.new(0, 12, -70))
@@ -305,6 +310,7 @@ while os.clock() - t0 < 4 do
 end
 out.lowFoam = lowFoam
 out.lowAlpha = tex.Transparency
+out.lowPart = foam.Transparency
 out.lowFish = (s.lowGhosts[fishA] and 1 or 0) + (s.lowGhosts[fishB] and 1 or 0)
 out.lowDolphin = s.lowGhosts[dolphin] == true
 
@@ -314,7 +320,7 @@ for _ in s.colors do
 end
 out.samples = { count = s.count, far = s.far, low = s.low, high = s.high, noseBad = s.noseBad, noseChecked = s.noseChecked,
 	solid = s.solid, pivot = s.pivot, colors = colors, foamMin = s.foamMin, foamMax = s.foamMax, foamSide = s.foamSide,
-	alphaMin = s.alphaMin, alphaMax = s.alphaMax, jumps = s.jumps }
+	alphaMin = s.alphaMin, alphaMax = s.alphaMax, partMin = s.partMin, partMax = s.partMax, jumps = s.jumps }
 
 task.wait(0.2)
 logConn:Disconnect()
@@ -368,11 +374,16 @@ def check(out):
     a = c["alpha"]
     row(a[0] - 1e-3 <= s["alphaMin"] < s["alphaMax"] <= a[1] + 1e-3,
         f"a Texture da espuma de {s['alphaMin']:.2f} a {s['alphaMax']:.2f} de transparência (Config {a[0]} a {a[1]})")
-    row(out["farAnimals"] == 0 and out["farFoam"] < 1e-3,
-        f"longe da câmera: os bichos somem ({out['farAnimals']}) e a espuma volta ao lugar ({out['farFoam']:.1e})")
-    row(out["lowFoam"] < 1e-3 and abs(out["lowAlpha"] - a[0]) < 1e-3 and out["lowFish"] == 1 and out["lowDolphin"],
-        f"gráficos baixos: a espuma parada ({out['lowFoam']:.1e}, transparência {out['lowAlpha']:.2f}), uma das duas peças de "
-        f"peixes salta ({out['lowFish']}) e o golfinho (a única peça dele) também ({out['lowDolphin']})")
+    pa = c["part"]
+    row(pa[0] - 1e-3 <= s["partMin"] < s["partMax"] <= pa[1] + 1e-3 and s["partMax"] - s["partMin"] > 0.5 * (pa[1] - pa[0]),
+        f"a peça da espuma (a faixa) de {s['partMin']:.2f} a {s['partMax']:.2f} de transparência (Config Part {pa[0]} a {pa[1]})")
+    row(out["farAnimals"] == 0 and out["farFoam"] < 1e-3 and abs(out["farPart"] - 0.6) < 1e-3,
+        f"longe da câmera: os bichos somem ({out['farAnimals']}) e a espuma volta ao lugar ({out['farFoam']:.1e}, a peça em "
+        f"{out['farPart']:.2f})")
+    row(out["lowFoam"] < 1e-3 and abs(out["lowAlpha"] - a[0]) < 1e-3 and abs(out["lowPart"] - 0.6) < 1e-3 and out["lowFish"] == 1
+        and out["lowDolphin"],
+        f"gráficos baixos: a espuma parada ({out['lowFoam']:.1e}, Texture {out['lowAlpha']:.2f}, peça {out['lowPart']:.2f}), uma das "
+        f"duas peças de peixes salta ({out['lowFish']}) e o golfinho (a única peça dele) também ({out['lowDolphin']})")
     row(not out["logs"], "nenhum erro nem aviso no LogService" + ("" if not out["logs"] else ": " + " | ".join(out["logs"][:3])))
     return failures
 

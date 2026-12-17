@@ -1128,10 +1128,12 @@ Config.WorldLife = {
 	-- verdes voam dela
 	Print = { Label = "Nota", Every = 1.2, Out = 0.5, Slide = 0.8, Burst = 3 },
 	-- Task 31 (mar mais vivo, spec A.9 item 7). A água do terreno não muda: tudo isto fica em cima dela.
-	-- Espuma (atributo Foam numa faixa fina e invisível na linha da água da Praia, com a Texture de espuma; o número é quantos
-	-- studs ela vai para a areia e volta): vai e volta a cada Period s, a Texture com a Transparency Alpha[1] lá na areia (mais
-	-- branca) até Alpha[2] de volta no mar, e os desenhos correm Drift studs/s ao longo da praia; com "gráficos baixos" fica parada
-	Foam = { Period = 5.5, Alpha = { 0.05, 0.6 }, Drift = 0.4 },
+	-- Espuma (atributo Foam numa faixa fina na linha da água da Praia; o número é quantos studs ela vai para a areia e volta).
+	-- A peça é a faixa de espuma (branca, meio transparente) e a Texture de espuma por cima põe a renda, que o motor pode ou
+	-- não apagar junto com a peça. Vai e volta a cada Period s; lá na areia fica mais branca: a peça com a Transparency
+	-- Part[1] até Part[2] de volta no mar, a Texture com Alpha[1] até Alpha[2]; os desenhos correm Drift studs/s ao longo
+	-- da praia; com "gráficos baixos" fica parada (a peça como o gerador pôs)
+	Foam = { Period = 5.5, Alpha = { 0.05, 0.6 }, Part = { 0.55, 0.7 }, Drift = 0.4 },
 	-- peixes (atributo Fish numa peça fantasma em cima do mar; os pontos são os Attachments Salto dela, o meio do arco): a cada
 	-- Every s (sorteado) de 1 até School peixes saltam juntos num ponto sorteado, lado a lado (Spread studs entre vizinhos), um
 	-- Stagger s depois do outro, no rumo ao longo da praia girado até Turn graus. O salto: Time s, Length studs no chão, sobe

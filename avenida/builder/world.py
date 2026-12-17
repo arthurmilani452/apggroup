@@ -703,11 +703,12 @@ def sea_keepouts(x0):
 
 def sea_life(m, x0, shore):
     """O mar mais vivo da Praia (Task 31, spec A.9 item 7; medidas em beach.FOAM e beach.LEAPS), de cada lado da avenida: a faixa
-    de espuma (Espuma) na linha da água, quase invisível (beach.FOAM alpha), sem colisão, toque, consulta nem sombra, com a
-    Texture de espuma (a imagem beach.FOAM["image"] do Shared/AssetIds; sem a imagem, sem faixa) e o atributo Foam (o vai e
-    volta); e as peças fantasma dos saltos (SaltosPeixe com Fish, SaltosGolfinho com Dolphin) com um Attachment Salto em
-    cada ponto, longe do cabo da tirolesa, do píer e dos barcos que a zona já pôs (sea_keepouts). A tela (WorldLife) mexe a
-    espuma e faz os peixes e o golfinho saltarem. A água do terreno não muda. Não sorteia nada."""
+    de espuma (Espuma) na linha da água, a própria peça branca e meio transparente (beach.FOAM alpha), sem colisão, toque,
+    consulta nem sombra, com a renda da Texture de espuma por cima (a imagem beach.FOAM["image"] do Shared/AssetIds; sem a
+    imagem, sem faixa) e o atributo Foam (o vai e volta); e as peças fantasma dos saltos (SaltosPeixe com Fish,
+    SaltosGolfinho com Dolphin) com um Attachment Salto em cada ponto, longe do cabo da tirolesa, do píer e dos barcos que a
+    zona já pôs (sea_keepouts). A tela (WorldLife) mexe a espuma e faz os peixes e o golfinho saltarem. A água do terreno
+    não muda. Não sorteia nada."""
     water = TERRAIN["WaterTop"]
     F = beach.FOAM
     url = ASSET_IDS.get(F["image"])
@@ -715,7 +716,7 @@ def sea_life(m, x0, shore):
     for side in (1, -1):
         if url:
             cx, cy, cz, sx, sy, sz, ry = beach.foam_strip(x0, ZL, shore, water, side)
-            # 0,98 e não 1 (beach.FOAM alpha): a Texture aparece seja qual for a regra do motor, e a água não fica tingida
+            # a peça é a faixa de espuma (branca, meio transparente); a Texture põe a renda, que o motor pode ou não apagar junto
             foam = box("Espuma", cx, cy, cz, sx, sy, sz, (255, 255, 255), ry=ry, transparency=F["alpha"], collide=False,
                        CanTouch=False, CanQuery=False, CastShadow=False)
             foam.attributes["Foam"] = F["amp"]

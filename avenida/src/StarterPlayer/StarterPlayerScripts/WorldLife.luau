@@ -34,9 +34,10 @@
 	  As peças que se mexem são os Models <rótulo> que o Swaps monta no clone Model3D (Pivot_/Axis_ da âncora; o UpVector do
 	  pivô é o eixo) ou, fora do Swaps (o PlotBuilder monta a máquina de dinheiro), um Model <rótulo> qualquer lá dentro.
 	Task 31 (o mar mais vivo da Praia; a água do terreno não muda) põe:
-	  • Foam     (a faixa fina e invisível na linha da água, o número é quantos studs ela vai e volta): a faixa vai para a areia
-	             e volta pelo -Z dela e a Texture de espuma fica mais branca lá na areia e corre devagar ao longo da praia; com
-	             "gráficos baixos" fica parada;
+	  • Foam     (a faixa fina na linha da água, o número é quantos studs ela vai e volta; a peça é a faixa de espuma e a
+	             Texture põe a renda): a faixa vai para a areia e volta pelo -Z dela, e lá na areia fica mais branca (a
+	             Transparency da peça e a da Texture: o efeito vale mesmo se o motor apagar a Texture junto com a peça); a
+	             renda corre devagar ao longo da praia; com "gráficos baixos" fica parada;
 	  • Fish     (a peça fantasma com os Attachments Salto, os pontos no mar): a cada 5 a 10 s (Config.WorldLife.Fish) um
 	             cardume de 1 a School peixes (clones do Peixe do Models3D, cada um de uma cor) salta em arco num ponto
 	             sorteado, espirrando água ao sair e ao entrar;
@@ -638,12 +639,13 @@ local function leaper(model: string, L: any)
 	}
 end
 
--- a espuma volta ao lugar, com a Texture na transparência de lá na areia
+-- a espuma volta ao lugar, a peça como o gerador pôs e a Texture na transparência de lá na areia
 local function restFoam(e: Entry)
 	if not e.rested then
 		local part = e.inst :: BasePart
 		e.rested = true
 		part.CFrame = e.base
+		part.Transparency = e.alpha
 		for _, tex in e.textures do
 			tex.Transparency = W.Foam.Alpha[1]
 			tex.OffsetStudsU = 0
@@ -1139,7 +1141,14 @@ local HANDLERS: { [string]: any } = {
 				end
 			end
 			local p = inst.Position
-			return { pos = p, amp = amp, base = inst.CFrame, textures = textures, phase = R.Hash(p.X, p.Y, p.Z, 5) * 2 * math.pi }
+			return {
+				pos = p,
+				amp = amp,
+				base = inst.CFrame,
+				alpha = inst.Transparency,
+				textures = textures,
+				phase = R.Hash(p.X, p.Y, p.Z, 5) * 2 * math.pi,
+			}
 		end,
 		step = function(e: Entry, t: number)
 			if low then
@@ -1150,7 +1159,9 @@ local HANDLERS: { [string]: any } = {
 			local Fo = W.Foam
 			local part = e.inst :: BasePart
 			local off, alpha = R.Foam(t, e.amp, Fo.Period, e.phase, Fo.Alpha)
+			local _, partAlpha = R.Foam(t, e.amp, Fo.Period, e.phase, Fo.Part)
 			part.CFrame = e.base * CFrame.new(0, 0, -off) -- o -Z da faixa olha a areia: offset > 0 sobe na areia
+			part.Transparency = partAlpha -- a faixa (a peça) também fica mais branca lá na areia
 			for _, tex in e.textures do
 				tex.Transparency = alpha
 				tex.OffsetStudsU = (t * Fo.Drift) % math.max(tex.StudsPerTileU, 1e-3)
