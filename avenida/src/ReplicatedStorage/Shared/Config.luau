@@ -527,9 +527,28 @@ Config.Combat = {
 	KnockGroundSlack = 0.5, -- e desce o personagem até ele se estiver mais alto que isto (studs)
 }
 
+-- a Velocidade saiu (parte D, D-1): quem dá velocidade agora é a esteira (Config.Treadmill); o save antigo migra
 Config.Upgrades = {
-	Speed = { Base = 16, Per = 2, Max = 6, CostBase = 500, CostGrowth = 2.2 },
 	Stamina = { Base = 100, Per = 20, Max = 5, CostBase = 800, CostGrowth = 2.4 },
+}
+
+-- Esteira de velocidade de cada base (parte D, D-2; regras no Shared/TreadmillRules): WalkSpeed = Base + Per por nível, até
+-- MaxLevel; o nível n pede NeedBase × NeedGrowth^n de barra; correndo na esteira a barra enche FillPerSecond por segundo vezes
+-- a Rate do tier; Tiers = as esteiras 1 a 5, compradas no painel da base (Price; a 1 vem com a base)
+Config.Treadmill = {
+	Base = 16,
+	Per = 0.2,
+	MaxLevel = 80,
+	NeedBase = 30,
+	NeedGrowth = 1.08,
+	FillPerSecond = 1,
+	Tiers = {
+		{ Price = 0, Rate = 1 },
+		{ Price = 25000, Rate = 1.5 },
+		{ Price = 250000, Rate = 2 },
+		{ Price = 2500000, Rate = 3 },
+		{ Price = 25000000, Rate = 4 },
+	},
 }
 
 ---------------------------------------------------------------------

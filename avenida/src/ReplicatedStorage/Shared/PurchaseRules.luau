@@ -1,16 +1,24 @@
 -- Regras de compra (GDD 5, 9). Puro: sem serviços do Roblox. `profile` é a tabela do save.
 local Config = require(script.Parent.Config)
 local Formulas = require(script.Parent.Formulas)
+local TreadmillRules = require(script.Parent.TreadmillRules)
 
 local PurchaseRules = {}
 
-local LEVELS = { House = true, Fence = true, Farm = true, Speed = true, Stamina = true }
+-- a Velocidade saiu (parte D, D-1): a esteira ("Treadmill") compra o próximo tier, guardado em profile.Treadmill.Tier
+local LEVELS = { House = true, Fence = true, Farm = true, Stamina = true }
 
 -- devolve (ok, custo, motivo)
 function PurchaseRules.Validate(profile, kind: string, id: string?)
 	local money, parts = 0, 0
 	if LEVELS[kind] then
 		local cost = Formulas.UpgradeCost(kind, (profile[kind] or 0) + 1)
+		if cost == nil then
+			return false, nil, "MAX_LEVEL"
+		end
+		money = cost
+	elseif kind == "Treadmill" then
+		local cost = Formulas.UpgradeCost(kind, TreadmillRules.TierOf(profile) + 1)
 		if cost == nil then
 			return false, nil, "MAX_LEVEL"
 		end
@@ -73,6 +81,12 @@ function PurchaseRules.Apply(profile, kind: string, id: string?): (boolean, stri
 	-- nível ou contador ausente conta como 0 (o Validate já tratou assim): nunca dá erro depois de cobrar
 	if LEVELS[kind] then
 		profile[kind] = (profile[kind] or 0) + 1
+	elseif kind == "Treadmill" then
+		local tier = TreadmillRules.TierOf(profile) + 1
+		if type(profile.Treadmill) ~= "table" then
+			profile.Treadmill = { Tier = 1, Level = 0, Bar = 0 }
+		end
+		profile.Treadmill.Tier = tier
 	elseif kind == "Piston" then
 		profile.Pistons[id :: string] = (profile.Pistons[id :: string] or 0) + 1
 	elseif kind == "Decoder" then

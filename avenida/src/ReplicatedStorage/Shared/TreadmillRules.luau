@@ -1,0 +1,115 @@
+--[[
+	TreadmillRules (ModuleScript em ReplicatedStorage > Shared)
+	Regras puras da esteira de velocidade de cada base (parte D; decisões D-1 e D-2 do plano). Sem serviços do Roblox:
+	testadas no Lune (tests/treadmill_spec). Todo número vem do Config.Treadmill. O servidor decide; a tela só mostra.
+	O save guarda data.Treadmill = { Tier (1 a 5: a esteira comprada), Level (0 a MaxLevel), Bar (barra do próximo nível) }.
+
+	  TreadmillRules.Need(level)          barra para ir de level a level + 1 (o nível n pede NeedBase × NeedGrowth^n, então
+	                                      Need(level) = NeedBase × NeedGrowth^(level + 1)); nil no máximo
+	  TreadmillRules.Speed(level)         WalkSpeed = Base + Per × level, com o nível entre 0 e MaxLevel
+	  TreadmillRules.Add(state, amount)   soma amount na barra de state ({ Level, Bar }) e sobe quantos níveis couberem;
+	                                      devolve quantos subiu. No máximo a barra fica vazia; quantidade ruim não faz nada
+	  TreadmillRules.TierPrice(tier)      preço da esteira tier (0 na 1); nil se não existe
+	  TreadmillRules.Rate(tier)           quanto a esteira tier multiplica o enchimento (tier ruim: o mais perto que existe)
+	  TreadmillRules.TierOf(data)         o tier do save (1 se falta ou está estragado)
+	  TreadmillRules.LevelOf(data)        o nível do save (0 se falta ou está estragado)
+	  TreadmillRules.Migrate(data)        D-1: quem tinha a melhoria Velocidade (data.Speed = s > 0) ganha 10 × s níveis da
+	                                      esteira (a mesma velocidade: 10 × 0,2 = 2 = 1 nível antigo) e Speed vai a 0. Só com
+	                                      Speed > 0: rodar de novo não muda nada. Devolve true se migrou.
+]]
+
+local Config = require(script.Parent.Config)
+
+local TreadmillRules = {}
+
+local T = Config.Treadmill
+local LEVELS_PER_OLD_SPEED = 10 -- D-1: 1 nível da Velocidade antiga (+2) = 10 níveis da esteira (+0,2 cada)
+
+local function finite(x: any): boolean
+	return type(x) == "number" and x == x and x ~= math.huge and x ~= -math.huge
+end
+
+-- nível inteiro entre 0 e MaxLevel (número ruim conta como 0)
+local function cleanLevel(level: any): number
+	if not finite(level) then
+		return 0
+	end
+	return math.clamp(math.floor(level), 0, T.MaxLevel)
+end
+
+function TreadmillRules.Need(level: number): number?
+	local l = cleanLevel(level)
+	if l >= T.MaxLevel then
+		return nil
+	end
+	return T.NeedBase * T.NeedGrowth ^ (l + 1)
+end
+
+function TreadmillRules.Speed(level: number): number
+	-- arredonda nos centésimos: 16 + 0,2 × 1 dá 16,2 (e não 16,200000000000003 na tela)
+	return math.floor((T.Base + T.Per * cleanLevel(level)) * 100 + 0.5) / 100
+end
+
+function TreadmillRules.Add(state: { Level: number, Bar: number }, amount: number): number
+	if not finite(amount) or amount <= 0 then
+		return 0
+	end
+	local level = cleanLevel(state.Level)
+	local bar = if finite(state.Bar) and state.Bar > 0 then state.Bar else 0
+	bar += amount
+	local gained = 0
+	local need = TreadmillRules.Need(level)
+	while need and bar >= need do
+		bar -= need
+		level += 1
+		gained += 1
+		need = TreadmillRules.Need(level)
+	end
+	state.Level = level
+	state.Bar = if need == nil then 0 else bar
+	return gained
+end
+
+function TreadmillRules.TierPrice(tier: number): number?
+	local row = T.Tiers[tier]
+	return if row then row.Price else nil
+end
+
+local function cleanTier(tier: any): number
+	if not finite(tier) then
+		return 1
+	end
+	return math.clamp(math.floor(tier), 1, #T.Tiers)
+end
+
+function TreadmillRules.Rate(tier: number): number
+	return T.Tiers[cleanTier(tier)].Rate
+end
+
+function TreadmillRules.TierOf(data: any): number
+	local tread = if type(data) == "table" then data.Treadmill else nil
+	return cleanTier(if type(tread) == "table" then tread.Tier else nil)
+end
+
+function TreadmillRules.LevelOf(data: any): number
+	local tread = if type(data) == "table" then data.Treadmill else nil
+	return cleanLevel(if type(tread) == "table" then tread.Level else nil)
+end
+
+function TreadmillRules.Migrate(data: any): boolean
+	local speed = data.Speed
+	if not finite(speed) or speed <= 0 then
+		return false
+	end
+	local tread = data.Treadmill
+	if type(tread) ~= "table" then
+		tread = { Tier = 1, Level = 0, Bar = 0 }
+		data.Treadmill = tread
+	end
+	-- soma (e não troca): se um servidor antigo vendeu Velocidade depois da migração, ninguém perde a compra
+	tread.Level = math.min(T.MaxLevel, TreadmillRules.LevelOf(data) + math.floor(LEVELS_PER_OLD_SPEED * speed + 0.5))
+	data.Speed = 0
+	return true
+end
+
+return TreadmillRules

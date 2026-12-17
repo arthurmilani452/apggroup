@@ -63,7 +63,7 @@ Faça na ordem. Em cada item: **Faça** (o que fazer) e **Deve** (o que tem de a
 
 **6. Painel da Base** (celular deitado)
 - Faça: dentro do terreno, toque no botão Base.
-- Deve: "MINHA BASE" abre pulando e cabe na tela; mostra cofre, renda, segurança e 5 linhas (Casa, Cercado, Farm, Velocidade, Fôlego) com o "próximo:" certo. Botão verde (MELHORAR) com dinheiro, cinza com o preço sem dinheiro, cinza "MÁX" no máximo. Dois toques rápidos compram uma vez só; sem dinheiro aparece o aviso e o botão treme. Fora do terreno o botão diz "Vá até a sua base"; sair com o painel aberto fecha o painel.
+- Deve: "MINHA BASE" abre pulando e cabe na tela; mostra cofre, renda, segurança e 5 linhas (Casa, Cercado, Farm, Esteira, Fôlego) com o "próximo:" certo (a Esteira mostra o tier, 1 a 5, e compra o próximo). Botão verde (MELHORAR) com dinheiro, cinza com o preço sem dinheiro, cinza "MÁX" no máximo. Dois toques rápidos compram uma vez só; sem dinheiro aparece o aviso e o botão treme. Fora do terreno o botão diz "Vá até a sua base"; sair com o painel aberto fecha o painel.
 
 **7. Painel do Ferro-Velho**
 - Faça: no balcão do Ferro-Velho (praça), segure o prompt (E); troque de aba; role a lista com o dedo; ande mais de 20 studs para longe.

@@ -94,7 +94,7 @@ REMOTES = {
 }
 # chaves do StateSnapshot (plano) que o Economy.Snapshot tem de mandar
 SNAPSHOT_KEYS = (
-    "Wallet", "Vault", "VaultCap", "Income", "House", "Fence", "Farm", "Speed", "Stamina", "Pistons", "Decoders",
+    "Wallet", "Vault", "VaultCap", "Income", "House", "Fence", "Farm", "Treadmill", "Stamina", "Pistons", "Decoders",
     "Parts", "Blueprints", "Weapons", "Security", "ProtectedUntil", "ShieldLeft", "Cooldowns", "Tutorial", "PlotIndex",
 )
 GUARD_WAIT = 12  # segundos até todos os seguranças nascerem

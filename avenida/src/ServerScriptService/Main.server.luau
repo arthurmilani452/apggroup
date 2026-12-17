@@ -63,7 +63,8 @@ local function onCharacter(player: Player, character: Model)
 	local data = if profile then profile.Data else {}
 	local maxStamina = Formulas.MaxStamina(data.Stamina or 0)
 
-	local baseSpeed = Formulas.WalkSpeed(data.Speed or 0)
+	-- a esteira dá a velocidade (parte D, D-1); nível ruim ou ausente conta como 0 (TreadmillRules.Speed)
+	local baseSpeed = Formulas.WalkSpeed(if type(data.Treadmill) == "table" then data.Treadmill.Level else 0)
 	humanoid.WalkSpeed = baseSpeed
 	humanoid.UseJumpPower = true
 	humanoid.JumpPower = Config.Player.JumpPower

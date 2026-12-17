@@ -3,7 +3,7 @@ return function(t)
 	local Strings = t.require("ReplicatedStorage/Shared/Strings")
 
 	local function fresh()
-		return { Wallet = 600, Parts = 0, House = 1, Fence = 0, Farm = 1, Speed = 0, Stamina = 0, Pistons = { Ferro = 0, Aco = 0, Blindado = 0 }, Decoders = { Comum = 0, Raro = 0, Epico = 0 }, Blueprints = {}, Weapons = { Soco = 1 } }
+		return { Wallet = 600, Parts = 0, House = 1, Fence = 0, Farm = 1, Treadmill = { Tier = 1, Level = 0, Bar = 0 }, Stamina = 0, Pistons = { Ferro = 0, Aco = 0, Blindado = 0 }, Decoders = { Comum = 0, Raro = 0, Epico = 0 }, Blueprints = {}, Weapons = { Soco = 1 } }
 	end
 	local p = fresh()
 	t.check(PR.Apply(p, "Weapon", "Chinelo")); t.eq(p.Wallet, 100); t.eq(p.Weapons.Chinelo, 1)
@@ -12,19 +12,23 @@ return function(t)
 	p.Wallet = 10^9; p.Parts = 999; p.Weapons.TacoMadeira = 3
 	t.eq(select(2, PR.Apply(p, "Star", "TacoMadeira")), "MAX_LEVEL")
 	t.eq(select(2, PR.Apply(p, "Decoder", "Raro")), "NOT_FOR_SALE")
-	p.Wallet = 10; for _ = 1, 5 do PR.Apply(p, "Speed") end; t.eq(p.Speed, 0); t.check(p.Wallet >= 0)
+	p.Wallet = 10; for _ = 1, 5 do PR.Apply(p, "Stamina") end; t.eq(p.Stamina, 0); t.check(p.Wallet >= 0)
+	for _ = 1, 5 do PR.Apply(p, "Treadmill") end; t.eq(p.Treadmill.Tier, 1); t.eq(p.Wallet, 10)
 	-- nível ou contador ausente conta como 0 (Task 24): compra sem erro depois de cobrar
-	p = fresh(); p.Speed = nil; p.Pistons.Ferro = nil; p.Wallet = 10^6
-	t.check(PR.Apply(p, "Speed"), "Speed ausente compra"); t.eq(p.Speed, 1, "Speed ausente vira 1")
+	p = fresh(); p.Stamina = nil; p.Treadmill = nil; p.Pistons.Ferro = nil; p.Wallet = 10^6
+	t.check(PR.Apply(p, "Stamina"), "Stamina ausente compra"); t.eq(p.Stamina, 1, "Stamina ausente vira 1")
+	t.check(PR.Apply(p, "Treadmill"), "Treadmill ausente compra"); t.eq(p.Treadmill.Tier, 2, "Treadmill ausente vira a esteira 2")
 	t.check(PR.Apply(p, "Piston", "Ferro"), "Ferro ausente compra"); t.eq(p.Pistons.Ferro, 1, "Ferro ausente vira 1")
 
 	-- Validate devolve o custo
-	p = fresh()
-	local ok, cost = PR.Validate(p, "Speed")
-	t.check(ok); t.eq(cost.Money, 500); t.eq(cost.Parts, 0)
+	p = fresh(); p.Wallet = 900
+	local ok, cost = PR.Validate(p, "Stamina")
+	t.check(ok); t.eq(cost.Money, 800); t.eq(cost.Parts, 0)
 	t.eq(select(3, PR.Validate(p, "Fence")), "NO_MONEY", "cerca 1 custa 1000")
 	p.Wallet = 100
-	t.eq(select(3, PR.Validate(p, "Speed")), "NO_MONEY")
+	t.eq(select(3, PR.Validate(p, "Stamina")), "NO_MONEY")
+	t.eq(select(3, PR.Validate(p, "Treadmill")), "NO_MONEY", "a esteira 2 custa $25K")
+	t.eq(select(3, PR.Validate(p, "Speed")), "NOT_FOR_SALE", "a Velocidade saiu (D-1)")
 
 	-- ordem e motivos
 	t.eq(select(3, PR.Validate(p, "Weapon", "Banana")), "NOT_FOR_SALE", "id desconhecido")
@@ -58,8 +62,10 @@ return function(t)
 	t.check(PR.Apply(p, "Farm")); t.eq(p.Farm, 2)
 	p.Wallet = 10^9; p.House = 4
 	t.eq(select(2, PR.Apply(p, "House")), "MAX_LEVEL", "Mansão desligada")
-	p.Speed = 6
-	t.eq(select(2, PR.Apply(p, "Speed")), "MAX_LEVEL")
+	p.Stamina = 5
+	t.eq(select(2, PR.Apply(p, "Stamina")), "MAX_LEVEL")
+	p.Treadmill.Tier = 5
+	t.eq(select(2, PR.Apply(p, "Treadmill")), "MAX_LEVEL", "a esteira 5 é a última")
 
 	-- Pistão e decodificador (sem teto de contagem)
 	p = fresh(); p.Wallet = 20000
