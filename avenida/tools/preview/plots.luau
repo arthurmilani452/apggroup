@@ -7,7 +7,10 @@
 	Com a pasta dos FBX (avenida/art/blender/out), cada Casa<n>.fbx que existir entra como um modelo de mentira em Models3D
 	(só a peça Pivot): o PlotBuilder monta a casa como no jogo com o modelo (a estrutura quase invisível, sem enfeites em
 	blocos, as luzes da planta) e o JSON ganha swaps = [{ name, model, pos, yaw, scale, colors, alphas }] no frame da casa
-	(o mesmo formato das âncoras do export.py): a prévia põe o FBX ali.
+	(o mesmo formato das âncoras do export.py): a prévia põe o FBX ali. Task 27: o mesmo para os outros modelos que o
+	PlotBuilder troca na hora (Cerca1..3, Farm, PlacaDono, Esteira), cada um no frame em que o PlotBuilder o pôs (o pivô do
+	clone); a moldura da placa do dono leva Color_Neon na cor do terreno, a tela do alambrado o alpha da tela e o portão de
+	um terreno sendo invadido o alpha do portão aberto.
 
 	Cada terreno ganha um nível diferente (LEVELS abaixo): do Barraco sem cerca (1) ao Sobrado com muro (4).
 	O terreno 6 aparece sendo invadido (Open: porta girada, travas recolhidas e portão quebrado, com as contas do
@@ -57,17 +60,26 @@ for _, d in game:GetService("ServerScriptService"):GetDescendants() do
 end
 assert(sources.PlotBuilder, "o lugar não tem o PlotBuilder")
 
--- as casas do Blender que existem: um Model de mentira (só a Pivot, na origem) em Models3D
+-- os modelos do Blender das bases que existem: um Model de mentira (só a Pivot, na origem) em Models3D
 local models = roblox.Instance.new("Folder")
 models.Name = "Models3D"
 local fbx = if sources.HouseLayout then args[3] else nil -- lugar antigo (sem a planta das casas): só os blocos
-for lv = 1, 4 do
-	if fbx and fs.isFile(fbx .. "/Casa" .. lv .. ".fbx") then
+local RUNTIME = { "Casa1", "Casa2", "Casa3", "Casa4", "Cerca1", "Cerca2", "Cerca3", "Farm", "PlacaDono", "Esteira" }
+for _, name in RUNTIME do
+	if fbx and fs.isFile(fbx .. "/" .. name .. ".fbx") then
 		local m = roblox.Instance.new("Model")
-		m.Name = "Casa" .. lv
+		m.Name = name
 		local pivot = roblox.Instance.new("Part")
 		pivot.Name = "Pivot"
 		pivot.Parent = m
+		if string.sub(name, 1, 5) == "Cerca" then
+			-- uma folha do portão de mentira (invisível): o PlotBuilder põe na peça Gate e deixa a caixa do portão invisível,
+			-- como com o modelo de verdade (as folhas aparecem pelo FBX)
+			local leaf = roblox.Instance.new("Part")
+			leaf.Name = "Portao_000000"
+			leaf.Transparency = 1
+			leaf.Parent = m
+		end
 		m.Parent = models
 	end
 end
@@ -99,6 +111,54 @@ for _, plot in plots:GetChildren() do
 				colors = {},
 				alphas = { Vidro = glass },
 			})
+		end
+		-- Task 27: os outros modelos que o PlotBuilder pôs (o frame é o pivô do clone)
+		local function swap(name: string, clone: any, path: string, colors: any, alphas: any)
+			local c = { clone.WorldPivot:GetComponents() }
+			table.insert(swaps, {
+				name = name,
+				model = "Plot" .. index .. "/Built/" .. path,
+				pos = { c[1], c[2], c[3] },
+				yaw = math.deg(math.atan2(c[6], c[4])),
+				scale = 1,
+				colors = colors,
+				alphas = alphas,
+			})
+		end
+		if built then
+			local fence = built:FindFirstChild("Fence")
+			local cerca = fence and fence:FindFirstChild("Cerca" .. data.Fence)
+			if cerca then
+				local alphas = {}
+				if data.Fence == 2 then
+					-- a tela da cerca (Tela) e a do portão (a peça Portao na cor da tela) translúcidas, como o PlotBuilder deixa
+					local look = Config.PlotLook.Fence[2]
+					alphas.Tela = look.MeshAlpha
+					alphas[("Portao_%02X%02X%02X"):format(look.Mesh[1], look.Mesh[2], look.Mesh[3])] = look.MeshAlpha
+				end
+				if data.Open then
+					alphas.Portao = Config.Gate.OpenTransparency
+				end
+				swap(cerca.Name, cerca, "Fence/" .. cerca.Name, {}, alphas)
+			end
+			for k = 1, 3 do
+				local machine = built:FindFirstChild("FarmMachine" .. k)
+				local clone = machine and machine:FindFirstChild("Model3D")
+				if clone then
+					swap("Farm", clone, machine.Name .. "/Model3D", {}, {})
+				end
+			end
+			local sign = built:FindFirstChild("NameSign")
+			local placa = sign and sign:FindFirstChild("PlacaDono")
+			if placa then
+				local rgb = Config.PlotLook.Colors[index]
+				swap("PlacaDono", placa, "NameSign/PlacaDono", { Neon = ("%02X%02X%02X"):format(rgb[1], rgb[2], rgb[3]) }, {})
+			end
+			local tread = built:FindFirstChild("Treadmill")
+			local esteira = tread and tread:FindFirstChild("Esteira")
+			if esteira then
+				swap("Esteira", esteira, "Treadmill/Esteira", {}, {})
+			end
 		end
 		if built and data.Open then
 			Shim.Open(built, Config)

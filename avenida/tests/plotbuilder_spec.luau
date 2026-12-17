@@ -33,6 +33,7 @@ local STRUCTURE = {
 	Floor2 = true, Threshold = true, Gable = true, Roof = true, Landing = true, Balcony = true, Door = true, Gate = true,
 	FenceL = true, FenceR = true, FenceBack = true, FenceFrontL = true, FenceFrontR = true, Base = true, Body = true,
 	Vault = true,
+	Belt = true, Console = true, -- Task 27: a lona e o painel da esteira
 }
 
 local function round(v: number): number

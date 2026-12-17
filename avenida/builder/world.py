@@ -37,9 +37,12 @@ Task 26 (fase 3, praça e Ferro-Velho; medidas em plaza.py, modelos em art/blend
 níveis, com o atributo Fountain), a estátua dourada do mascote em cima dele (EstatuaMascote), as 2 floreiras redondas
 (CanteiroPraca) e o Ferro-Velho (o Map.JunkShop é a âncora do FerroVelho: o balcão de compra, a peça Counter com o PromptPoint,
 fica com o nome e no lugar) viram âncoras dos modelos do Blender, sorteando o mesmo que os blocos de antes.
+Task 27 (fase 3, bases em 3D; medidas em bases.py, modelo em art/blender/Bases.py): as linhas pintadas em volta de cada base
+(a âncora LinhasBase, na cor da base, e as faixas em blocos) e a âncora Treadmill da esteira de velocidade (o PlotBuilder monta).
 """
 import math
 
+import bases
 import beach
 import boats
 import buildings
@@ -1507,10 +1510,18 @@ def build_plot(i, ang):
     Bx(plot, "HousePad", 0, TOP + 0.05, -14, 30, 0.1, 24, (168, 162, 154), "Concrete", solid=True, shadow=False)
     Bx(plot, "FarmPad", -20, TOP + 0.05, 8, 14, 0.1, 18, (120, 90, 62), "Ground", solid=True, shadow=False)
     # estacas coloridas nos cantos (cada terreno tem a sua cor)
-    flag = [(255, 90, 80), (255, 160, 60), (255, 220, 70), (90, 200, 110), (60, 190, 230), (110, 120, 250), (230, 110, 220)][i - 1]
+    flag = bases.COLORS[i - 1]
     for su in (-1, 1):
         for sw in (-1, 1):
             Bx(plot, "Stake", su * 29, TOP + 1.5, sw * 34, 0.8, 3, 0.8, flag, exact=True)
+    # linhas pintadas no chão em volta da base, na cor dela (Task 27, spec A.10): a âncora do LinhasBase (cantos redondos) e as
+    # faixas em blocos (finas, sem colisão, toque nem consulta, entre o chão de terreno e os pisos da base; cantos retos)
+    lines = Inst("Model", "Lines")
+    anchor(lines, "LinhasBase", x, OVERLAY, z, ry=ry, colors={"Linha": flag})
+    thick = bases.LINES["thick"]
+    for u0, u1, w0, w1 in bases.line_strips():
+        Bx(lines, "Line", (u0 + u1) / 2, OVERLAY + thick / 2, (w0 + w1) / 2, u1 - u0, thick, w1 - w0, flag, exact=True, shadow=False)
+    plot.add(lines)
     # caminho de pedra da praça até a frente do terreno, com bordas
     mid = (MAP["PlazaRadius"] + R - pd / 2) / 2
     plen = R - pd / 2 - MAP["PlazaRadius"]
@@ -1523,7 +1534,9 @@ def build_plot(i, ang):
     # âncoras: Part invisível no centro do terreno, orientada como o terreno (frente = +Z local)
     # a placa (Sign) fica na frente da fachada, em cima da varanda: o telhado do Sobrado não esconde o cartão
     anchors = ghost(plot, "Anchors", x, TOP, z, 1, 0.2, 1, ry=ry)
-    for name, (u, y, w) in dict(House=(0, 0, -14), Door=(0, 0, -2), Vault=(0, 1, -14), Farm=(-20, 0, 8), Gate=(0, 0, 34), Sign=(0, 24, 2), Spawn=(0, 0, 24)).items():
+    # Treadmill (Task 27): a esteira de velocidade, do outro lado do caminho em frente à farm (bases.TREADMILL)
+    for name, (u, y, w) in dict(House=(0, 0, -14), Door=(0, 0, -2), Vault=(0, 1, -14), Farm=(-20, 0, 8), Gate=(0, 0, 34), Sign=(0, 24, 2), Spawn=(0, 0, 24),
+                                Treadmill=(bases.TREADMILL[0], 0, bases.TREADMILL[1])).items():
         anchors.add(Inst("Attachment", name, CFrame=CF(u, y, w)))
     return plot
 
@@ -1594,7 +1607,7 @@ def build_bases_decor(m):
             decor.flowerbed(deco, x, z, 10, 2.8, ry=ry)
             ko.circle(x, z, 5.5)
         x, z = L(6.6, pd / 2 + 2.4)
-        decor.mailbox(deco, x, z, ry, color=[(255, 90, 80), (255, 160, 60), (255, 220, 70), (90, 200, 110), (60, 190, 230), (110, 120, 250), (230, 110, 220)][i - 1])
+        decor.mailbox(deco, x, z, ry, color=bases.COLORS[i - 1])
         ko.circle(x, z, 1.5)
         # postes de jardim ao longo do caminho, alternando os lados
         for j, rr in enumerate((62, 88, 114)):

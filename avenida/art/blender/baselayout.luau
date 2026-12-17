@@ -1,0 +1,161 @@
+--[[
+	Exporta em JSON, para o Blender (Bases.py) e para o pytest (tests/test_bases.py), as peças em blocos que o PlotBuilder de
+	verdade (no Lune, pelo shim da prévia) monta para as coisas das bases que o Task 27 troca por modelos: as cercas 1 a 3
+	(com o portão), a máquina de dinheiro, a placa do dono e a esteira, cada uma no frame do modelo dela, mais as medidas do
+	Config.PlotLook e as âncoras do terreno (do lugar gerado: rode o build.py antes).
+
+	  lune run avenida/art/blender/baselayout.luau <raiz do repositório> <saída.json>
+
+	JSON: plot (width, depth), anchors (nome -> { x, y, z } no frame do terreno), look (Wall, Sink, FloorTop, GateWidth,
+	FenceHeight, Fence, Machine, FarmMachines, FarmSpacing, OwnerSign, Treadmill, Colors, Lamp, WallModelAlpha), fences =
+	[{ level, blocks (Built.Fence), gate (Built.Gate e as filhas) }] no frame do terreno, machine/sign/treadmill = { frame
+	(o ponto do frame no terreno), blocks } e treadmill.signPoint. Cada peça: { name, class, shape, pos, rot (9, por linhas),
+	size, color, material, alpha, solid, parent }. As cores saem sem a variação de brilho por peça (Jitter = 0).
+]]
+
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
+
+local args = process.args
+if #args < 2 then
+	print("uso: lune run baselayout.luau <raiz do repositório> <saída.json>")
+	process.exit(1)
+end
+local ROOT = args[1]
+local SHARED = ROOT .. "/avenida/src/ReplicatedStorage/Shared"
+
+local sources: { [string]: string } = {
+	PlotBuilder = fs.readFile(ROOT .. "/avenida/src/ServerScriptService/Game/PlotBuilder.luau"),
+}
+for _, entry in fs.readDir(SHARED) do
+	if string.sub(entry, -5) == ".luau" then
+		sources[string.sub(entry, 1, -6)] = fs.readFile(SHARED .. "/" .. entry)
+	end
+end
+local Shim = luau.load(fs.readFile(ROOT .. "/avenida/tools/preview/plotshim.luau"), { debugName = "plotshim" })()
+local builder, load = Shim.Load(sources)
+local Config = load("Config")
+local Look = Config.PlotLook
+-- as cores exatas do Config, sem a variação de brilho por peça: o modelo junta as peças da mesma cor numa MeshPart só
+Look.Jitter = 0
+
+local function round(v: number): number
+	return math.floor(v * 1000 + 0.5) / 1000
+end
+
+-- o terreno 1 do lugar gerado (todo terreno tem as mesmas âncoras no frame dele)
+local game = roblox.deserializePlace(fs.readFile(ROOT .. "/avenida/place/AvenidaDoAssalto.rbxlx"))
+local plot = nil
+for _, p in game:GetService("Workspace"):FindFirstChild("Plots"):GetChildren() do
+	if p:GetAttribute("Index") == 1 then
+		plot = p
+	end
+end
+assert(plot, "o lugar não tem o terreno 1")
+local base = plot:FindFirstChild("Anchors").CFrame
+local anchors = {}
+for _, att in plot:FindFirstChild("Anchors"):GetChildren() do
+	if att:IsA("Attachment") then
+		local p = att.CFrame.Position
+		anchors[att.Name] = { round(p.X), round(p.Y), round(p.Z) }
+	end
+end
+
+-- uma peça no frame `frame` (no espaço do terreno)
+local function row(part: any, frame: any): any
+	local rel = frame:ToObjectSpace(base:ToObjectSpace(part.CFrame))
+	local c = { rel:GetComponents() }
+	local rot = {}
+	for i = 4, 12 do
+		table.insert(rot, round(c[i]))
+	end
+	local s = part.Size
+	local shape = "Block"
+	if part.ClassName == "Part" then
+		shape = part.Shape.Name
+	end
+	return {
+		name = part.Name,
+		class = part.ClassName,
+		shape = shape,
+		pos = { round(c[1]), round(c[2]), round(c[3]) },
+		rot = rot,
+		size = { round(s.X), round(s.Y), round(s.Z) },
+		color = { math.floor(part.Color.R * 255 + 0.5), math.floor(part.Color.G * 255 + 0.5), math.floor(part.Color.B * 255 + 0.5) },
+		material = part.Material.Name,
+		alpha = round(part.Transparency),
+		solid = part.CanCollide,
+		parent = part.Parent and part.Parent.Name or "",
+	}
+end
+
+local function rows(root: any, frame: any): { any }
+	local list = {}
+	if root then
+		for _, part in Shim.Parts(root) do
+			table.insert(list, row(part, frame))
+		end
+	end
+	return list
+end
+
+local fences = {}
+local heights = {}
+for level = 1, 3 do
+	heights[level] = Config.Fence[level].Height
+	local built = Shim.Build(builder, plot, 1, { House = 1, Fence = level, Farm = 1, Pistons = {} })
+	table.insert(fences, {
+		level = level,
+		blocks = rows(built:FindFirstChild("Fence"), roblox.CFrame.identity),
+		gate = rows(built:FindFirstChild("Gate"), roblox.CFrame.identity),
+	})
+	built:Destroy()
+end
+
+local built = Shim.Build(builder, plot, 1, { House = 1, Fence = 0, Farm = 1, Pistons = {} })
+local farm, sign = anchors.Farm, anchors.Sign
+local tread = anchors.Treadmill or { Look.Treadmill.At[1], 0, Look.Treadmill.At[2] }
+local machineAt = { farm[1], 0, farm[3] }
+local signAt = { sign[1], 0, round(sign[3] - Look.OwnerSign.Back) }
+local treadAt = { tread[1], 0, tread[3] }
+local function frameOf(at: { number }): any
+	return roblox.CFrame.new(at[1], at[2], at[3])
+end
+local console = built:FindFirstChild("Treadmill"):FindFirstChild("Console")
+local point = (base:ToObjectSpace(console.CFrame * console:FindFirstChild("SignPoint").CFrame)).Position - frameOf(treadAt).Position
+
+local out = {
+	plot = { width = Config.Map.PlotWidth, depth = Config.Map.PlotDepth },
+	anchors = anchors,
+	look = {
+		Wall = Look.Wall,
+		Sink = Look.Sink,
+		FloorTop = Look.FloorTop,
+		GateWidth = Look.GateWidth,
+		FenceHeight = heights,
+		Fence = Look.Fence,
+		Machine = Look.Machine,
+		FarmMachines = Look.FarmMachines,
+		FarmSpacing = Look.FarmSpacing,
+		OwnerSign = Look.OwnerSign,
+		Treadmill = Look.Treadmill,
+		Colors = Look.Colors,
+		Lamp = Look.Lamp,
+		Padlock = Look.Padlock,
+		WallModelAlpha = Config.Combat.WallModelAlpha,
+	},
+	fences = fences,
+	machine = { frame = machineAt, blocks = rows(built:FindFirstChild("FarmMachine1"), frameOf(machineAt)) },
+	sign = { frame = signAt, blocks = rows(built:FindFirstChild("NameSign"), frameOf(signAt)) },
+	treadmill = {
+		frame = treadAt,
+		blocks = rows(built:FindFirstChild("Treadmill"), frameOf(treadAt)),
+		signPoint = { round(point.X), round(point.Y), round(point.Z) },
+	},
+}
+built:Destroy()
+fs.writeFile(args[2], serde.encode("json", out))
+print(("%s: %d cercas, %d peças da máquina, %d da placa, %d da esteira"):format(args[2], #fences, #out.machine.blocks, #out.sign.blocks, #out.treadmill.blocks))

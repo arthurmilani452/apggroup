@@ -102,7 +102,9 @@ e sai com 1 se algum eixo (min, max ou tamanho) diferir mais de 5% do tamanho (m
   `PlotBuilder` e o `Config` embutidos no lugar e escreve as peças e luzes no formato do `export.py` (o `export.py` chama
   sozinho, com `art/blender/out`). Cada `Casa<n>.fbx` que existir entra como modelo de mentira em `Models3D`: a base sai
   como no jogo com a casa do Blender (estrutura em blocos quase invisível, luzes da planta) e o JSON ganha `swaps` com a
-  casa no frame da âncora Door, que a prévia põe como as outras âncoras.
+  casa no frame da âncora Door, que a prévia põe como as outras âncoras. Task 27: o mesmo com `Cerca1..3`, `Farm`,
+  `PlacaDono` e `Esteira` (cada troca no frame em que o `PlotBuilder` pôs o modelo; a moldura leva a cor do terreno, a
+  tela do alambrado e o portão de um terreno invadido o alpha deles).
 - `plotshim.luau` (Lune): roda o `PlotBuilder` de verdade fora do Roblox (`@lune/roblox` para Instance, CFrame,
   Color3 e Enum; `ReplicatedStorage.Shared` falso que resolve o `require` pelo texto dos módulos; âncoras com
   `WorldPosition`). O teste `avenida/tests/plotbuilder_spec.luau` usa o mesmo shim.

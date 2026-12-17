@@ -199,9 +199,44 @@ Config.PlotLook = {
 		Size = { 3, 2.6, 4 }, -- fundo (para o caminho), altura do corpo, largura
 		BodyColor = { 58, 62, 74 }, TrimColor = { 255, 200, 61 }, Light = { 40, 230, 100 },
 		Bills = { 96, 170, 86 }, Band = { 246, 240, 214 }, Base = { 92, 96, 106 },
+		-- Task 27: as peças que se mexem da Farm do Blender (no frame da máquina: no chão, a frente +X), como as âncoras do
+		-- mapa (Pivot_/Axis_): o Rolo gira no eixo dele (Spin = "<rótulo>:<rpm>") e a Nota sai da fenda ao longo do eixo dela
+		-- até a bandeja (Print = "<rótulo>:<studs>"); quem mexe é a Vida no mapa (Task 24)
+		Moving = {
+			Rolo = { Point = { 1.62, 2.55, 0 }, Axis = { 0, 0, 1 } },
+			Nota = { Point = { 1.55, 2.12, 0 }, Axis = { 0.8, -0.6, 0 } },
+		},
+		Spin = "Rolo:40",
+		Print = "Nota:1.2",
 	},
 	Bush = { 74, 150, 66 },
 	Flowers = { { 255, 111, 181 }, { 255, 200, 61 }, { 255, 90, 80 }, { 170, 120, 255 } },
+	-- Task 27: a cor de cada terreno, na ordem dos terrenos (as estacas dos cantos e as linhas pintadas do gerador, que tem a
+	-- mesma lista em builder/bases.py, e o neon da placa do dono)
+	Colors = {
+		{ 255, 90, 80 }, { 255, 160, 60 }, { 255, 220, 70 }, { 90, 200, 110 }, { 60, 190, 230 }, { 110, 120, 250 },
+		{ 230, 110, 220 },
+	},
+	-- Placa do dono (o PlacaDono do Blender): a moldura de neon na cor do terreno flutuando em volta do ponto Sign, sem
+	-- postes (fix da Task 27: os postes de 28 studs enfeiavam a base), sem colisão nem consulta (não segura ninguém nem tiro).
+	-- A placa com o nome é da tela (WorldSigns) e fica por cima: a moldura fica Back atrás do ponto. Frame: no chão, embaixo
+	-- do ponto, Back para trás; X = tangente, Y = para cima.
+	OwnerSign = {
+		Half = 6.25, -- meia largura da moldura (x da face de fora das barras dos lados)
+		Back = 0.8,
+		Bottom = 20.6, Top = 27.4, -- y do meio da barra de baixo e da de cima da moldura (o ponto Sign fica entre elas)
+		Bar = 0.4, -- grossura das barras de neon
+	},
+	-- Esteira de velocidade (o Esteira do Blender; a parte D faz funcionar): na âncora Treadmill do terreno, no chão; a lona
+	-- corre no eixo X e o painel fica no -X (quem corre olha para o caminho do meio). Colidem a lona (Belt, onde se pisa) e o
+	-- painel (Console, com o Attachment SignPoint da placa da esteira); o resto é enfeite.
+	Treadmill = {
+		At = { 20, 8 }, -- (x, z) no terreno: o lugar antigo, sem a âncora Treadmill, usa este
+		Belt = { X0 = -4.2, X1 = 5, Half = 2.4, Top = 0.8 }, -- a lona: de X0 a X1, meia largura em z, topo
+		Console = { X0 = -5, Top = 4.4 }, -- o painel: de X0 até a lona, até Top
+		SignPoint = { -4.6, 5.8 }, -- a placa da esteira (parte D): x e y, no meio (z = 0)
+		Colors = { Belt = { 40, 42, 52 }, Frame = { 200, 206, 216 }, Screen = { 60, 190, 255 } },
+	},
 }
 
 ---------------------------------------------------------------------
@@ -873,6 +908,9 @@ Config.Models = {
 	CasinhaBairro2 = 116756912714367,
 	CasinhaBairro3 = 106001447284729,
 	CasteloAreia = 74551089417493,
+	Cerca1 = 96204251605229,
+	Cerca2 = 108766847518748,
+	Cerca3 = 140146646664755,
 	CercaBranca = 109532585341679,
 	CercaViva = 119987509384855,
 	Chafariz = 71742809602963,
@@ -884,12 +922,14 @@ Config.Models = {
 	DecodEpico = 106020176464774,
 	DecodRaro = 118703709393379,
 	EstatuaMascote = 112094876459089,
+	Esteira = 106987007715027,
 	Estilingue = 107668064787151,
 	FachadaEletronicos = 133830429905692,
 	FachadaJoalheria = 74626252686679,
 	FachadaPastelaria = 84233016362773,
 	FachadaPosto = 121196283703482,
 	FachadaQuiosque = 87193667680333,
+	Farm = 128556910146425,
 	Farol = 138448425172597,
 	FerroVelho = 134310921006361,
 	Flores = 103314003924812,
@@ -933,6 +973,7 @@ Config.Models = {
 	ItemVideogame = 76462258712967,
 	Lancha = 84428653413556,
 	LetreiroNeon = 109376867981614,
+	LinhasBase = 98659707675263,
 	Lixeira = 91196379322679,
 	Malote = 106617581517663,
 	Mansao = 104052089547672,
@@ -963,6 +1004,7 @@ Config.Models = {
 	PistaoBlindado = 79206858326239,
 	PistaoFerro = 105348707799598,
 	Pistola = 118461033566476,
+	PlacaDono = 84691633657015,
 	PlacaEletronicos = 79213646192362,
 	PlacaJoalheria = 118931804808328,
 	PlacaPastelaria = 105273872952637,

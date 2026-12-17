@@ -46,8 +46,9 @@ JUNK = dict(at=(-26.0, -24.0))
 # o guindaste: o mastro no canto de trás à esquerda do barraco (x, z, lado), dentro da Hitbox do fundo; o alto do mastro, as
 # vigas da lança (de baixo, de cima; a lança vai até o ímã), a ponta da torre e o carrinho na ponta da lança (de baixo, de cima)
 CRANE = dict(mast=(-6.35, -3.62, 1.0), top=15.2, jib=(15.3, 16.3), peak=17.6, trolley=(14.3, 15.35))
-# a pilha de carros amassados (a Hitbox): o centro (x, z) e o tamanho (x, y, z), encostada no lado direito do barraco
-PILE = dict(center=(8.85, -2.1), size=(4.0, 3.4, 3.0))
+# a pilha de carros amassados (a Hitbox): o centro (x, z) e o tamanho (x, y, z), encostada no lado direito do barraco; Task 27:
+# 1,5 stud para -x (o modelo e a Hitbox juntos), para a linha reta da praça até a base de 240 graus passar livre
+PILE = dict(center=(7.35, -2.1), size=(4.0, 3.4, 3.0))
 # o ímã: onde ele pende (x, z: em cima da metade de fora da pilha, longe do toldo quando gira), o alto do cabo (o Pivot_Ima,
 # dentro do carrinho na ponta da lança) e o alto e o pé do ímã
 MAGNET = dict(at=(9.6, -2.1), cable_top=14.9, top=9.0, bottom=6.3)

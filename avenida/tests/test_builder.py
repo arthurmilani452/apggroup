@@ -1603,17 +1603,22 @@ def test_swap_triangle_budget(tmp_path):
     (a) por vista: de cada centro de zona (a praça e as zonas 1 a 8), os triângulos × âncoras a até VIEW_RADIUS em (x, z)
         e as bases dos terrenos a até VIEW_RADIUS, até 450.000 (R-A16b: as bases se veem da praça e da zona 1, então a vista
         conta o pior caso delas, e o teto sobe de 350.000 para 450.000; R-A16c: com as fachadas das lojas a zona 1 passou de
-        450.000 por pouco, e o teto vai a 500.000 até o teste no celular do dono decidir);
-    (b) o mapa todo dentro dos muros, até 1.000.000;
+        450.000 por pouco, e o teto vai a 500.000 até o teste no celular do dono decidir; R-A16d: com os itens das vitrines
+        (Task 18b) e o resto das bases em 3D (Task 27) o teto vai a 600.000);
+    (b) o mapa todo dentro dos muros, até 1.200.000 (R-A16d; era 1.000.000);
     (c) a malha guardada (o Roblox guarda a malha de um modelo uma vez: a soma dos triângulos de cada modelo diferente usado),
-        até 300.000;
+        até 400.000 (R-A16d; era 300.000);
     (d) o horizonte fora dos muros (montanhas, vulcão, torres, árvores distantes e o farol), até 250.000.
+    R-A16d (os tetos de agora): a malha guardada custa memória uma vez, não a cada quadro, e o Roblox simplifica sozinho as
+    MeshParts de longe (LOD automático); o teste no celular do dono na próxima publicação decide, e os gráficos baixos
+    (LowGfx) são a saída se pesar. Os modelos continuam enxutos.
     As bases: o PlotBuilder põe na hora, em cada um dos 7 terrenos (dentro dos muros), a Casa<n> do nível (o modelo do
     Blender, quando existe), o Cofre e um Pistao<Id> por vaga (até 4); não são âncoras do gerador. Pior caso: a casa mais
     pesada e o pistão mais pesado em todas as vagas, no lugar de cada terreno; contam em (a), (b) e, as casas, em (c) (o
-    cofre e os pistões já vinham antes). A mensagem de erro mostra os números de cada vista (já com as bases) e quanto as
-    bases somam em cada uma ("bases por zona"). O Roblox ainda simplifica de longe (RenderFidelity automática) e não
-    desenha o que está fora da tela."""
+    cofre e os pistões já vinham antes). Task 27: também a cerca mais pesada (Cerca1 a 3), as 3 máquinas de dinheiro (Farm)
+    da farm 10, a moldura da placa do dono (PlacaDono) e a esteira (Esteira), em (a), (b) e (c). A mensagem de erro mostra
+    os números de cada vista (já com as bases) e quanto as bases somam em cada uma ("bases por zona"). O Roblox ainda
+    simplifica de longe (RenderFidelity automática) e não desenha o que está fora da tela."""
     _workspace(tmp_path)
     stats = _models_json()
     centres = _zone_centres()
@@ -1635,6 +1640,12 @@ def test_swap_triangle_budget(tmp_path):
     pistons = [name for name in stats if name.startswith("Pistao")]
     per_plot = max((stats[h]["triangles"] for h in houses), default=0) + stats["Cofre"]["triangles"] \
         + 4 * max(stats[p]["triangles"] for p in pistons)
+    # Task 27: o resto da base que o PlotBuilder troca na hora (a cerca mais pesada, as 3 máquinas de dinheiro da farm 10, a
+    # moldura da placa do dono e a esteira; as linhas pintadas são âncoras do gerador e já contam acima)
+    fences = [f"Cerca{n}" for n in range(1, 4)]
+    runtime = fences + ["Farm", "PlacaDono", "Esteira"]
+    per_plot += max(stats[f]["triangles"] for f in fences) + 3 * stats["Farm"]["triangles"] \
+        + stats["PlacaDono"]["triangles"] + stats["Esteira"]["triangles"]
     bases = dict.fromkeys(centres, 0)
     for ang in common.MAP["PlotAngles"]:
         px, pz = common.MAP["PlotRadius"] * math.cos(math.radians(ang)), common.MAP["PlotRadius"] * math.sin(math.radians(ang))
@@ -1643,11 +1654,12 @@ def test_swap_triangle_budget(tmp_path):
             if math.hypot(px - cx, pz - cz) <= VIEW_RADIUS:
                 bases[n] += per_plot
                 view[n] += per_plot
-    unique = sum(stats[name]["triangles"] for name in used) + sum(stats[h]["triangles"] for h in houses)
+    unique = sum(stats[name]["triangles"] for name in used) + sum(stats[h]["triangles"] for h in houses) \
+        + sum(stats[name]["triangles"] for name in runtime)
     numbers = {"por zona": view, "bases por zona": bases, "dentro": inside, "horizonte": outside, "malha": unique}
-    assert all(v <= 500000 for v in view.values()), numbers
-    assert inside <= 1000000, numbers
-    assert unique <= 300000, (numbers, len(used))
+    assert all(v <= 600000 for v in view.values()), numbers  # R-A16d
+    assert inside <= 1200000, numbers  # R-A16d
+    assert unique <= 400000, (numbers, len(used))  # R-A16d
     assert outside <= 250000, numbers
 
 
