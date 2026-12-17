@@ -1130,6 +1130,9 @@ function setLighting(v) {
 	document.getElementById('tint').style.background = `#${tint.getHexString(THREE.SRGBColorSpace)}`;
 }
 
+// o nome da câmera no canto de baixo da foto (o carimbo): só com o render.mjs --debug (Task 36a); as fotos do dono saem limpas
+const DEBUG = new URLSearchParams(location.search).has('debug');
+
 // câmera livre pelo nome: "cam:x,y,z:alvoX,alvoY,alvoZ[:zona]" (para olhar um prop de perto sem mexer na lista)
 function freeCam(name) {
 	const m = /^cam:([-\d.]+),([-\d.]+),([-\d.]+):([-\d.]+),([-\d.]+),([-\d.]+)(?::(\d))?$/.exec(name);
@@ -1149,7 +1152,7 @@ window.view = (name) => {
 	if (new URLSearchParams(location.search).has('clima')) weatherLayer(v);
 	renderFrame();
 	renderer.getContext().finish();
-	document.getElementById('label').textContent = name;
+	if (DEBUG) document.getElementById('label').textContent = name;
 	return true;
 };
 // câmeras extras (só quando pedidas pelo nome): fachadas das lojas, vistas de cima e as das bases

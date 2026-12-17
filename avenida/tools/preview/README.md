@@ -32,8 +32,33 @@ A porta da frente de cada loja (Task 19) sai fechada; `--portas <Id>=<estado>,..
 `node avenida/tools/preview/render.mjs /tmp/m.json /tmp/portas --portas Joalheria=aberta,Posto=fora loja_Pastelaria loja_Joalheria loja_Posto`
 (cada folha é a âncora `PortaLojaFolha` na dobradiça; o `export.py` dá o giro dela em `swaps[].door`).
 
+As fotos saem limpas, sem texto (Task 36a); `--debug` escreve o nome da câmera (ou o `cam:...`) no canto de baixo de
+cada uma, para achar a câmera depois.
+
 Para comparar com uma versão antiga: `git show <commit>:avenida/place/AvenidaDoAssalto.rbxlx > /tmp/antes.rbxlx`
 e rode o export e o render nela (`out/antes`).
+
+### Folhas de fotos para o dono (Task 36a)
+
+`sheet.py` monta a folha no estilo do jogo: fundo azul-marinho em degradê, título e subtítulo (`--titulo`, `--subtitulo`), cada
+foto num cartão arredondado com sombra e a legenda embaixo (o número numa bolinha amarela, turquesa ou vermelha; no rótulo,
+`Título|descrição` põe uma linha menor embaixo), `--destaque` (a 1ª foto ocupa duas colunas e duas linhas), `--colunas <n>`
+(3), `--nota "<título>|<linha>|..."` (um cartão largo depois das fotos) e o rodapé com "Avenida do Assalto · Fase 3" e a data.
+Fontes Inter (Inter Display Black no título, Inter SemiBold nas legendas; DejaVu Sans Bold de reserva). JPEG qualidade 93,
+1800 px de largura por padrão; `--pdf` grava também o PDF da folha (uma página). `--rotulos` continua igual (a vírgula pode
+aparecer no texto). `sheet.py --album <saida.pdf> <folha.jpg> ...` junta as folhas num PDF com uma capa (a lista das folhas,
+cada uma com a 1ª foto, o título e o subtítulo que o `sheet.py` grava no comentário do JPEG).
+
+```sh
+python3 avenida/tools/preview/sheet.py /tmp/clima avenida/art/fase3/24_clima.jpg --titulo "Clima das zonas" \
+  --subtitulo "Cada zona com o seu" --rotulos "zona1=Bairro: folhas caindo,praia=Praia: sem clima,deserto=Deserto: poeira" --pdf
+```
+
+`folhas_fase3.py` refaz as folhas da fase 3 das tarefas 29 a 35 (`23_ceu` a `29_pedestres`, com as câmeras, as opções e as
+legendas de cada uma) a partir do lugar atual, em `out/fase3/<folha>/`, e o álbum `avenida/art/fase3/album_fase3.pdf`;
+`folhas_fase3.py 28_bichinhos` refaz só essa (o álbum junta as que existem), `--sem-fotos` só remonta. O cartão dos modelos
+(o semáforo e a placa; os 4 bichinhos) usa a prévia do Blender de cada modelo, renderizada na hora pelo script dele (bpy) numa
+pasta de trabalho. A `23_ceu` era "antes e depois": o antes não sai do lugar atual, então ela mostra o céu de agora nas três horas.
 
 ### Dia e noite (Task 22)
 
@@ -114,7 +139,7 @@ atributo `PetSide` da peça `Lane`; perto dos trechos de `PetBlocks` ele espera 
 FBX do Blender (`Pombo`, `Caranguejo`, `Cachorro`, `Gato`) nesses lugares (as asas do pombo abertas pelo giro do voo, o corpo
 inclinado quando bica), o jogador que espantou o bando como uma cápsula azul e os marcadores dos pedestres da zona (as pistas só
 com `--pedestres`); sem a opção, nada muda. A folha da Task 35 (`avenida/art/fase3/28_bichinhos.jpg`) sai de câmeras `cam:` de
-perto e do `sheet.py --rotulos`.
+perto e do `sheet.py --rotulos`; desde a Task 36a, de `folhas_fase3.py 28_bichinhos` (as câmeras e as legendas estão lá).
 
 ```sh
 node avenida/tools/preview/render.mjs /tmp/m.json /tmp/bichos --bichos=1 "cam:-4.5,2.6,-32:0.5,0.6,-38.5:0" "cam:276,2.6,-58:276.5,0.3,-66:2"
@@ -204,7 +229,8 @@ e sai com 1 se algum eixo (min, max ou tamanho) diferir mais de 5% do tamanho (m
   0,15): o neon escuro das janelas acesas da Cidade Neon não brilha, como no Roblox com o `Threshold` 1,6.
 - `render.mjs`: sobe um servidor http local (o Chromium não carrega módulos de `file://`), abre a página
   no Chromium do Playwright (WebGL por software) e tira os screenshots.
-- `sheet.py`: junta as imagens numa folha de contato JPEG.
+- `sheet.py`: junta as imagens numa folha de fotos JPEG no estilo do jogo (e o PDF da folha, e o álbum em PDF).
+- `folhas_fase3.py`: tira as fotos e monta as folhas `23_ceu` a `29_pedestres` da fase 3 e o álbum.
 - `node_modules/` e `out/` ficam fora do git.
 
 ## Limites

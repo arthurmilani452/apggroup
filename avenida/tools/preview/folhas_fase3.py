@@ -1,0 +1,274 @@
+#!/usr/bin/env python3
+"""
+As folhas de fotos da fase 3 que vão para o dono (Task 36a), refeitas no estilo do jogo, e o álbum em PDF.
+
+    python3 avenida/tools/preview/folhas_fase3.py                  # todas as folhas e o álbum
+    python3 avenida/tools/preview/folhas_fase3.py 28_bichinhos     # só essa folha (o álbum junta as que existem)
+    python3 avenida/tools/preview/folhas_fase3.py --sem-fotos ...  # monta com as fotos já tiradas (para mexer só nos textos)
+
+Exporta o lugar atual (avenida/place/AvenidaDoAssalto.rbxlx) e tira as fotos de cada folha com o render.mjs (sem o carimbo
+da câmera), nas câmeras das tarefas 29 a 35, em avenida/tools/preview/out/fase3/<folha>/; monta cada folha com o sheet.py
+em avenida/art/fase3/<folha>.jpg (o mesmo nome de antes) e junta todas, com uma capa, em avenida/art/fase3/album_fase3.pdf.
+O cartão dos modelos (o semáforo e a placa; os 4 bichinhos) usa a prévia do Blender de cada modelo, renderizada na hora com o
+script do modelo (precisa do bpy; sem ele, usa a de avenida/art/blender/out, se existir).
+
+A folha 23_ceu era "antes e depois": o antes (as nuvens do código) não sai do lugar atual, então a folha mostra só o céu de
+agora, nas três horas.
+"""
+import os
+import shutil
+import subprocess
+import sys
+
+from PIL import Image, ImageDraw
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
+AVENIDA = os.path.join(ROOT, "avenida")
+PLACE = os.path.join(AVENIDA, "place", "AvenidaDoAssalto.rbxlx")
+ART = os.path.join(AVENIDA, "art", "fase3")
+BLENDER = os.path.join(AVENIDA, "art", "blender")
+WORK = os.path.join(HERE, "out", "fase3")
+sys.path.insert(0, HERE)
+
+import sheet  # noqa: E402
+
+ALBUM = os.path.join(ART, "album_fase3.pdf")
+SEMAFORO = "cam:199,7,5.5:211,8.8,10.4:1"
+
+# cada foto: (arquivo, câmera, opções do render.mjs, legenda); "modelos": o cartão das prévias do Blender
+FOLHAS = [
+    dict(
+        nome="23_ceu", titulo="Céu de desenho", destaque=True,
+        subtitulo="As seis faces do céu agora são desenhadas, em três horas: dia, fim de tarde e noite. O sol do Roblox "
+                  "continua, e as nuvens 3D do terreno ficaram bem mais finas (de 0,5 para 0,15).",
+        fotos=[
+            ("aereo", "aereo", [], "Vista aérea de dia: azul macio e nuvens brancas com sombra lilás"),
+            ("zona1", "zona1", [], "Bairro de dia"),
+            ("praia", "praia", [], "Praia de dia, com a roda-gigante"),
+            ("tarde", "zona1", ["--clock=18.5"], "Fim de tarde (das 17h30 às 19h30): rosa e lilás"),
+            ("neon", "neon_rua", [], "Cidade Neon: sempre no fim de tarde"),
+            ("noite", "zona1", ["--clock=22"], "Noite (22 h): azul-marinho e nuvens apagadas"),
+        ]),
+    dict(
+        nome="24_clima", titulo="Clima das zonas",
+        subtitulo="Cada zona com o seu: folhas caindo no Bairro e no Bairro Nobre, poeira no Deserto, neve na Montanha "
+                  "Nevada e cinzas no Vulcão. A praça, a Praia, a Cidade Neon e o Centro Financeiro ficam sem.",
+        fotos=[
+            ("bairro", "zona1", ["--clima"], "Bairro: folhas caindo"),
+            ("praia", "praia", ["--clima"], "Praia: sem clima"),
+            ("deserto", "deserto", ["--clima"], "Deserto: poeira"),
+            ("montanha", "cam:1290,6,-8:1380,14,8:7", ["--clima"], "Montanha Nevada: neve"),
+            ("vulcao", "cam:1500,6,-8:1590,16,8:8", ["--clima"], "Vulcão: cinzas"),
+        ]),
+    dict(
+        nome="25_mar", titulo="Mar mais vivo", destaque=True,
+        subtitulo="Espuma na beira da areia que vai e volta, peixinhos pulando e um golfinho que salta de vez em quando. "
+                  "A água continua igual: só entrou o que fica em cima dela.",
+        fotos=[
+            ("areia", "cam:335,4.5,70:352,2.5,150:2", [], "Da areia: a espuma na beira, os peixes e o golfinho lá longe"),
+            ("espuma", "cam:328,5,74:342,-0.6,82:2", [], "A espuma de perto: renda branca na linha da água"),
+            ("peixes", "cam:348.5,2.6,107:348.5,2.2,120:2", [], "Peixes saltando em arco: até 3, cada um de uma cor*"),
+            ("golfinho", "cam:350,4.6,176:351,4.4,192:2", [], "O golfinho saltando, longe da areia*"),
+            ("cima", "cam:420,42,50:335,0,150:2", [], "A Praia de cima: espuma nos dois lados do píer"),
+        ],
+        nota="O que se mexe no mar"
+             "|Espuma: na beira da areia, vai e volta a cada 5,5 s e fica mais branca quando sobe na areia."
+             "|Peixes: a cada 5 a 10 s, de 1 a 3 saltam em arco num ponto sorteado do mar, cada um de uma cor."
+             "|Golfinho: a cada 30 a 60 s, longe da areia. Respingos quando saem e quando voltam para a água."
+             "|Os saltos ficam longe do cabo da tirolesa, do píer e dos barcos."
+             "|Só na tela de cada jogador; com gráficos baixos, a espuma fica parada e há metade dos pontos de salto."
+             "|* Na foto, os peixes e o golfinho foram posados no meio do salto; no jogo eles pulam de vez em quando."),
+    dict(
+        nome="26_rua_detalhe", titulo="Rua com mais detalhe",
+        subtitulo="Semáforos nas faixas, os dois da faixa sempre na mesma cor (verde 4 s, amarelo 2 s, vermelho 6 s), "
+                  "placas de rua com o nome do jogo e o da rua, e as casinhas do Bairro em fileiras, com caminhos de pedra.",
+        fotos=[
+            ("verde", SEMAFORO, [], "Semáforo da Pastelaria: verde"),
+            ("amarelo", SEMAFORO, ["--semaforo=4"], "Aos 4 s: amarelo (por 2 s)"),
+            ("vermelho", SEMAFORO, ["--semaforo=8"], "Aos 8 s: vermelho (por 6 s)"),
+            ("outro_lado", "cam:196,6,-2:187.5,8.5,-10:1", ["--semaforo=8"], "O do outro lado também: vermelho"),
+            ("esquina", "cam:166,7,-14:196,5,-2:1", [], "A esquina: semáforos e placas"),
+            ("placa", "cam:52,7.6,16:59.5,7.8,23.45:1", ["--semaforo=8"], "Placa: nome do jogo e Rua do Pastel"),
+            ("casinhas", "cam:120,55,-8:160,0,-85:1", [], "Casinhas alinhadas e as ruazinhas"),
+            ("carro", "cam:105,9,-6:80,3,-28:1", [], "Carro parado no gramado da frente"),
+        ],
+        modelos=dict(arquivo="modelos", script="Sinalizacao", nomes=[("Semaforo", "Semáforo"), ("PlacaRua", "Placa de rua")],
+                     legenda="Os modelos do Blender: semáforo e placa de rua")),
+    dict(
+        nome="27_obras", titulo="Obras: as zonas que vêm", destaque=True,
+        subtitulo="No fim da zona 5, a barreira EM BREVE mostra a arte das zonas 6, 7 e 8. Atrás dela, cada zona está em "
+                  "obra: tapume com a arte da zona, guindaste, andaime, operário e monte de terra.",
+        fotos=[
+            ("pista", "cam:1019,5,3:1044,4.4,0:5", [], "Da pista da zona 5: as zonas que vêm"),
+            ("barreira", "obras", [], "A barreira no fim da zona 5"),
+            ("aereo", "aereo", [], "Vista aérea"),
+            ("tapume6", "cam:1128,8,-14:1114,6,-44:6", [], "Tapume do Centro Financeiro (zona 6) e o operário"),
+            ("tapume7", "cam:1288,7,8:1278,6.5,31.3:7", [], "Tapume da Montanha Nevada (zona 7)"),
+            ("tapume8", "cam:1512,8,-20:1500,6.5,-46:8", [], "Tapume do Vulcão (zona 8)"),
+            ("andaime", "cam:1072,17,48:1093,11,74:6", [], "Operário no alto do andaime e o monte de terra"),
+            ("guindaste", "cam:1318,12,58:1338,9,84:7", [], "Andaime e guindaste com a viga pendurada (zona 7)"),
+            ("predio", "cam:1175,22,40:1215,35,95:6", [], "Prédio em obra e guindaste (zona 6)"),
+        ]),
+    dict(
+        nome="28_bichinhos", titulo="Bichinhos", destaque=True,
+        subtitulo="Pombos nos bandos da praça, caranguejos na areia da Praia e um cachorro ou um gato com 1 em cada 4 "
+                  "pedestres. Só na tela de cada jogador.",
+        fotos=[
+            ("pombos", "cam:-4.5,2.6,-32:0.5,0.6,-38.5:0", ["--bichos=1"], "Pombos bicando o chão da praça (bandos de 6)"),
+            ("voa", "cam:-28,3,9:-38,7.5,0:0", ["--bichos=1"], "Jogador chegou a 8 studs: o bando voa (e volta)"),
+            ("caranguejos", "cam:276,2.6,-58:276.5,0.3,-66:2", ["--bichos=1"], "Caranguejos andando de lado na areia da Praia"),
+            ("cachorro", "cam:150,3.4,16.5:158,1.3,20.6:1", ["--bichos=1"], "Cachorro ao lado do dono (1 em cada 4 pedestres)"),
+            ("gato", "cam:-9.5,3.2,-16:-14.4,1.2,-9:0", ["--bichos=1"], "E o gato ao lado do dono (aqui na praça)"),
+        ],
+        modelos=dict(arquivo="modelos", script="Bichinhos",
+                     nomes=[("Pombo", "Pombo"), ("Caranguejo", "Caranguejo"), ("Cachorro", "Cachorro"), ("Gato", "Gato")],
+                     legenda="Os 4 modelos do Blender (até 600 triângulos cada)")),
+    dict(
+        nome="29_pedestres", titulo="Pedestres nas calçadas", destaque=True,
+        subtitulo="Gente andando na calçada e na praça, só na tela de cada jogador (sem colisão: não atrapalha ninguém).",
+        fotos=[
+            ("calcada", "calcada", ["--pedestres=1"], ("Calçada da zona 1|Cada boneco colorido é onde um pedestre começa "
+             "(a cor da camisa dele); a faixa amarela no chão é a pista dele.")),
+            ("zona1", "zona1", ["--pedestres=1"], ("Zona 1, Bairro|Pedestres nos dois lados da avenida. Ninguém anda na "
+             "pista dos carros, dentro da loja ou na água.")),
+            ("perto", "cam:58,6.5,25:200,3,18:1", ["--pedestres=1"], ("De perto, na calçada|O pedestre anda do lado da "
+             "pista, entre o meio-fio e os postes; bancos, lixeiras e floreiras ficam livres.")),
+            ("pastelaria", "cam:150,30,-50:165,0,14:1", ["--pedestres=1"], ("A Pastelaria vista de cima|A pista para antes "
+             "da porta da loja: a folha da porta abre para fora e nunca bate em pedestre.")),
+            ("praca", "cam:-30,70,70:10,0,0", ["--pedestres=1"], ("A praça|O quadrado em volta do chafariz e o hexágono "
+             "de fora, longe do Ferro-Velho, da pilha de carros e do Spawn.")),
+        ],
+        nota="No jogo"
+             "|São bonecos R15 de verdade, com 8 roupas diferentes (camisa, calça, cabelo ou boné), andando e parando um pouco "
+             "na ponta da pista. Aqui a prévia mostra um marcador por pedestre."
+             "|Quantos: 12 por jogador (6 com gráficos baixos), na zona dele, nas vizinhas e na praça; trocam quando ele muda "
+             "de zona."
+             "|Alarme: quando toca o alarme de uma loja, quem está a até 60 studs da porta corre para longe por 6 segundos."
+             "|Pistas: 26 no mapa, 10 na praça e 3 ou 4 em cada zona de 1 a 5, cortadas longe de postes, móveis, portas e "
+             "enfeites."),
+]
+
+
+def _run(cmd):
+    print("$", " ".join(cmd), flush=True)
+    subprocess.run(cmd, check=True, cwd=ROOT)
+
+
+def tirar_fotos(folha, scene):
+    """Uma rodada do render.mjs por conjunto de opções; cada foto copiada para <pasta>/<arquivo>.png."""
+    pasta = os.path.join(WORK, folha["nome"])
+    grupos = {}
+    for arquivo, cam, opts, _ in folha["fotos"]:
+        grupos.setdefault(tuple(opts), []).append((arquivo, cam))
+    for k, (opts, fotos) in enumerate(grupos.items()):
+        cru = os.path.join(pasta, "cru", str(k))
+        cams = list(dict.fromkeys(cam for _, cam in fotos))
+        _run(["node", os.path.join(HERE, "render.mjs"), scene, cru, *opts, *cams])
+        for arquivo, cam in fotos:
+            shutil.copyfile(os.path.join(cru, f"{cam}.png"), os.path.join(pasta, f"{arquivo}.png"))
+
+
+def _previas(script, nomes, pasta):
+    """As prévias do Blender (PNG 420 x 420) e os triângulos de cada modelo: renderizadas agora pelo script do modelo, numa
+    pasta de trabalho (o art/blender/out fica como está); sem o bpy, as que já existem no art/blender/out."""
+    destino = os.path.join(pasta, "blender")
+    os.makedirs(destino, exist_ok=True)
+    tris = {}
+    try:
+        sys.path.insert(0, BLENDER)
+        import importlib
+
+        import lowpoly
+
+        for row in lowpoly.run(importlib.import_module(script).build, out_dir=destino):
+            tris[row["name"]] = row["triangles"]
+    except ImportError as e:
+        print(f"sem o Blender como módulo ({e}): uso as prévias de avenida/art/blender/out")
+        import json
+
+        with open(os.path.join(BLENDER, "out", "models.json"), encoding="utf-8") as f:
+            tris = {row["name"]: row["triangles"] for row in json.load(f)}
+        destino = os.path.join(BLENDER, "out")
+    return {nome: (os.path.join(destino, f"{nome}.png"), tris.get(nome)) for nome, _ in nomes}
+
+
+def cartao_modelos(modelos, pasta):
+    """Uma imagem 16:9 com a prévia do Blender de cada modelo num quadro arredondado (cortada perto do modelo), o nome e os
+    triângulos: até 2 modelos lado a lado com o texto embaixo; 3 ou 4 numa grade 2 x 2 com o texto ao lado. As letras são
+    grandes porque a folha diminui o cartão (1280 px viram uns 540)."""
+    previas = _previas(modelos["script"], modelos["nomes"], pasta)
+    W, H = 1280, 720
+    img = Image.new("RGB", (W, H), sheet.CARTAO)
+    draw = ImageDraw.Draw(img)
+    pen = sheet._Pen(sheet.find_fonts(), 1)
+    n = len(modelos["nomes"])
+    f1, f2 = pen("title", 60), pen("sub", 42)
+
+    def quadro(nome, x, y, lado):
+        with Image.open(previas[nome][0]) as im:
+            m = im.width // 10  # a prévia tem bastante fundo em volta do modelo
+            pic = im.convert("RGB").crop((m, m, im.width - m, im.height - m)).resize((lado, lado), Image.LANCZOS)
+        img.paste(pic, (x, y), sheet._rounded_mask((lado, lado), 26))
+
+    for i, (nome, rotulo) in enumerate(modelos["nomes"]):
+        tris = previas[nome][1]
+        if n <= 2:
+            lado, gap = 440, 60
+            x = (W - (lado * n + gap * (n - 1))) // 2 + i * (lado + gap)
+            y = 40
+            quadro(nome, x, y, lado)
+            draw.text((x + lado / 2, y + lado + 26), rotulo, font=f1, fill=sheet.BRANCO, anchor="ma")
+            if tris:
+                draw.text((x + lado / 2, y + lado + 26 + f1.size + 16), f"{tris} triângulos", font=f2,
+                          fill=sheet.APAGADO, anchor="ma")
+        else:
+            lado = 290
+            cx, cy = 36 + (i % 2) * 622, 46 + (i // 2) * (lado + 38)
+            quadro(nome, cx, cy, lado)
+            tx, mid = cx + lado + 28, cy + lado / 2
+            room = cx + 600 - tx  # até o começo da outra coluna (ou a borda)
+            size = 60
+            while pen("title", size).getlength(rotulo) > room:
+                size -= 2
+            draw.text((tx, mid - 6), rotulo, font=pen("title", size), fill=sheet.BRANCO, anchor="ls")
+            if tris:
+                draw.text((tx, mid + 14), f"{tris}", font=f1, fill=sheet.AMARELO, anchor="lt")
+                draw.text((tx, mid + 14 + f1.size + 6), "triângulos", font=f2, fill=sheet.APAGADO, anchor="lt")
+    img.save(os.path.join(pasta, f"{modelos['arquivo']}.png"))
+
+
+def montar(folha):
+    pasta = os.path.join(WORK, folha["nome"])
+    rotulos = {arquivo: legenda for arquivo, _, _, legenda in folha["fotos"]}
+    if folha.get("modelos"):
+        cartao_modelos(folha["modelos"], pasta)
+        rotulos[folha["modelos"]["arquivo"]] = folha["modelos"]["legenda"]
+    faltam = [a for a in rotulos if not os.path.exists(os.path.join(pasta, f"{a}.png"))]
+    if faltam:
+        sys.exit(f"{folha['nome']}: faltam as fotos {faltam} (rode sem --sem-fotos)")
+    sheet.sheet(pasta, os.path.join(ART, folha["nome"] + ".jpg"), labels=rotulos, title=folha["titulo"],
+                subtitle=folha["subtitulo"], hero=folha.get("destaque", False), note=folha.get("nota"))
+
+
+def main(argv):
+    sem_fotos = "--sem-fotos" in argv
+    nomes = [a for a in argv if a != "--sem-fotos"]
+    desconhecidas = set(nomes) - {f["nome"] for f in FOLHAS}
+    if desconhecidas:
+        sys.exit(f"folhas desconhecidas: {sorted(desconhecidas)}; as folhas: {[f['nome'] for f in FOLHAS]}")
+    folhas = [f for f in FOLHAS if not nomes or f["nome"] in nomes]
+    os.makedirs(WORK, exist_ok=True)
+    if not sem_fotos:
+        scene = os.path.join(WORK, "m.json")
+        _run([sys.executable, os.path.join(HERE, "export.py"), PLACE, scene])
+        for folha in folhas:
+            tirar_fotos(folha, scene)
+    for folha in folhas:
+        montar(folha)
+    prontas = [os.path.join(ART, f["nome"] + ".jpg") for f in FOLHAS if os.path.exists(os.path.join(ART, f["nome"] + ".jpg"))]
+    sheet.album(ALBUM, prontas, title="Avenida do Assalto", subtitle="Fase 3: o mapa em 3D, nas fotos da prévia")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
