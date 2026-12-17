@@ -341,35 +341,42 @@ def bairro_houses(m, pl, x0, pal):
             if garage:
                 garages.append(homes[-1])
     parked = sum(bairro_car(m, pl, *home) for home in garages)
-    for home in homes:
-        if parked >= H["cars"]:
-            break
-        if home[1] == 0 and home not in garages:
-            parked += bairro_car(m, pl, *home)
+    for lawn_only in (True, False):  # primeiro no gramado, ao lado da ruazinha (à vista); só depois do lado ou atrás
+        for home in homes:
+            if parked >= H["cars"]:
+                break
+            if home not in garages:
+                got = bairro_car(m, pl, *home, lawn_only=lawn_only)
+                parked += got
+                if got:
+                    garages.append(home)
 
 
-CAR_BODY = (4.4 * 1.15, 8.6 * 1.15)  # a carroceria (a Hitbox) do props.car na escala de sempre: largura e comprimento
+# a pegada no chão do MODELO do carro parado (largura, comprimento), que passa um pouco da Hitbox (props.CAR_DRAWN na escala de
+# sempre), e a folga dela para uma ruazinha ou outra reserva do Placer
+CAR_SPOT = tuple(c * props.CAR_SCALE for c in props.CAR_DRAWN)
+CAR_CLEAR = 0.2
 
 
-def bairro_car(m, pl, side, k, hx, row, w, d, door):
-    """O carro parado de uma casinha do Bairro (Task 32), no primeiro lugar livre (no Placer) de: na fileira da frente, o
-    gramado da frente, de lado para a pista, colado na ruazinha dela (um de cada lado, entre a calçada e o terreno da casinha;
-    a copa das árvores da calçada passa por cima, só o tronco conta); do lado da casinha, depois da ponta da cerca; e no
-    quintal de trás, de lado. Devolve 1 se parou o carro, 0 se não coube."""
+def bairro_car(m, pl, side, k, hx, row, w, d, door, lawn_only=False):
+    """O carro parado de uma casinha do Bairro (Task 32), no primeiro lugar livre (no Placer, pela pegada do modelo, CAR_SPOT,
+    com CAR_CLEAR de folga) de: o gramado da frente, de lado para a pista, colado na ruazinha dela (um de cada lado; na fileira
+    da frente entre a calçada e o terreno da casinha, onde a copa das árvores da calçada passa por cima e só o tronco conta; nas
+    de trás, encostado no terreno dela); do lado da casinha, depois da ponta da cerca; e no quintal de trás, de lado. Com
+    lawn_only, só o gramado da frente. Devolve 1 se parou o carro, 0 se não coube."""
     H, P = street_spec.HOUSES, street_spec.PATH
-    cw, cl = CAR_BODY
-    spots = []
-    if k == 0:
-        lawn = (WALK1 + row - H["yard"][0]) / 2  # o meio do gramado entre a calçada e o terreno da casinha
-        for k2 in (1, -1):
-            gx = door + k2 * (P["width"] / 2 + 0.25 + cl / 2)
-            spots.append((gx, side * lawn, cl, cw, 90 * k2, True))
-    beside = w / 2 + H["fence_out"] + 3.0
-    spots += [(hx + k2 * beside, side * (row + 3), 5.4, 10.4, 180 if side > 0 else 0, False) for k2 in (1, -1)]
-    spots.append((hx, side * (row + d + H["yard"][1] + 3.4), 10.4, 5.4, 90, False))
+    cw, cl = CAR_SPOT
+    front = row - H["yard"][0]  # a frente do terreno da casinha
+    lawn = (WALK1 + front) / 2 if k == 0 else front - CAR_CLEAR - cw / 2 - 0.3
+    spots = [(door + k2 * (P["width"] / 2 + CAR_CLEAR + cl / 2), side * lawn, cl, cw, 90 * k2, True) for k2 in (1, -1)]
+    beside = w / 2 + H["fence_out"] + CAR_CLEAR + cw / 2
+    spots += [(hx + k2 * beside, side * (row + 3), cw, cl, 180 if side > 0 else 0, False) for k2 in (1, -1)]
+    spots.append((hx, side * (row + d + H["yard"][1] + CAR_CLEAR + cw / 2), cl, cw, 90, False))
+    m_ = CAR_CLEAR - 0.05  # a folga na conferência (um pouco menos que a do lugar: o arredondamento não tira o lugar)
     for gx, gz, sw, sd, ry, lawn_spot in spots:
-        ok = pl.free_under_crowns(gx, gz, sw, sd, 0.2, CAR_TRUNK) if lawn_spot else pl.free(gx, gz, sw, sd, 0.3)
-        if ok:
+        if lawn_only and not lawn_spot:
+            continue
+        if pl.free_under_crowns(gx, gz, sw, sd, m_, CAR_TRUNK) if lawn_spot else pl.free(gx, gz, sw, sd, m_):
             pl.reserve(gx, gz, sw, sd)
             props.car(m, gx, gz, ry)
             return 1

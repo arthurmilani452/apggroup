@@ -85077,7 +85077,7 @@ return ZoneLight
               <string name="Name">CarBody</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>204.495</X><Y>1.46</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>198</X><Y>1.46</Y><Z>-57.157814</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85092,7 +85092,7 @@ return ZoneLight
               <string name="Name">CarCabin</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>203.92</X><Y>3.16375</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>197.425</X><Y>3.16375</Y><Z>-57.157814</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85107,7 +85107,7 @@ return ZoneLight
               <string name="Name">CarGlass</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>203.92</X><Y>3.093</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>197.425</X><Y>3.093</Y><Z>-57.157814</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85123,7 +85123,7 @@ return ZoneLight
               <string name="Name">Wheel</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>201.16</X><Y>0.9425</Y><Z>-25.7325</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>194.665</X><Y>0.9425</Y><Z>-54.915314</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85140,7 +85140,7 @@ return ZoneLight
               <string name="Name">Wheel</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>207.83</X><Y>0.9425</Y><Z>-25.7325</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>201.335</X><Y>0.9425</Y><Z>-54.915314</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85157,7 +85157,7 @@ return ZoneLight
               <string name="Name">Wheel</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>201.16</X><Y>0.9425</Y><Z>-30.2175</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>194.665</X><Y>0.9425</Y><Z>-59.400314</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85174,7 +85174,7 @@ return ZoneLight
               <string name="Name">Wheel</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>207.83</X><Y>0.9425</Y><Z>-30.2175</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>201.335</X><Y>0.9425</Y><Z>-59.400314</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85191,7 +85191,7 @@ return ZoneLight
               <string name="Name">Headlights</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>209.49</X><Y>1.69</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>202.995</X><Y>1.69</Y><Z>-57.157814</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85207,7 +85207,7 @@ return ZoneLight
               <string name="Name">Taillights</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>199.5</X><Y>1.69</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>193.005</X><Y>1.69</Y><Z>-57.157814</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85223,7 +85223,7 @@ return ZoneLight
               <string name="Name">Anchor</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>204.495</X><Y>-0.15</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>198</X><Y>-0.15</Y><Z>-57.157814</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85240,7 +85240,7 @@ return ZoneLight
               <string name="Name">Hitbox</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>204.495</X><Y>1.46</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>198</X><Y>1.46</Y><Z>-57.157814</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16777215</Color3uint8>
               <token name="Material">272</token>
@@ -85260,7 +85260,7 @@ return ZoneLight
               <string name="Name">CarBody</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>118.749704</X><Y>1.46</Y><Z>83</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>113.8015</X><Y>1.46</Y><Z>68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85275,7 +85275,7 @@ return ZoneLight
               <string name="Name">CarCabin</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>118.749704</X><Y>3.16375</Y><Z>83.575</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>113.2265</X><Y>3.16375</Y><Z>68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85290,7 +85290,7 @@ return ZoneLight
               <string name="Name">CarGlass</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>118.749704</X><Y>3.093</Y><Z>83.575</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>113.2265</X><Y>3.093</Y><Z>68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85306,7 +85306,7 @@ return ZoneLight
               <string name="Name">Wheel</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>120.992204</X><Y>0.9425</Y><Z>86.335</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>110.4665</X><Y>0.9425</Y><Z>71.132</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85323,7 +85323,7 @@ return ZoneLight
               <string name="Name">Wheel</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>120.992204</X><Y>0.9425</Y><Z>79.665</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>117.1365</X><Y>0.9425</Y><Z>71.132</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85340,7 +85340,7 @@ return ZoneLight
               <string name="Name">Wheel</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>116.507204</X><Y>0.9425</Y><Z>86.335</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>110.4665</X><Y>0.9425</Y><Z>66.647</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85357,7 +85357,7 @@ return ZoneLight
               <string name="Name">Wheel</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>116.507204</X><Y>0.9425</Y><Z>79.665</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>117.1365</X><Y>0.9425</Y><Z>66.647</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85374,7 +85374,7 @@ return ZoneLight
               <string name="Name">Headlights</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>118.749704</X><Y>1.69</Y><Z>78.005</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>118.7965</X><Y>1.69</Y><Z>68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85390,7 +85390,7 @@ return ZoneLight
               <string name="Name">Taillights</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>118.749704</X><Y>1.69</Y><Z>87.995</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>108.8065</X><Y>1.69</Y><Z>68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85406,7 +85406,7 @@ return ZoneLight
               <string name="Name">Anchor</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>118.749704</X><Y>-0.15</Y><Z>83</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>113.8015</X><Y>-0.15</Y><Z>68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85423,7 +85423,7 @@ return ZoneLight
               <string name="Name">Hitbox</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>118.749704</X><Y>1.46</Y><Z>83</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>113.8015</X><Y>1.46</Y><Z>68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16777215</Color3uint8>
               <token name="Material">272</token>
@@ -85443,7 +85443,7 @@ return ZoneLight
               <string name="Name">CarBody</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>126.495</X><Y>1.46</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>113.8015</X><Y>1.46</Y><Z>-68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85458,7 +85458,7 @@ return ZoneLight
               <string name="Name">CarCabin</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>125.92</X><Y>3.16375</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>113.2265</X><Y>3.16375</Y><Z>-68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85473,7 +85473,7 @@ return ZoneLight
               <string name="Name">CarGlass</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>125.92</X><Y>3.093</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>113.2265</X><Y>3.093</Y><Z>-68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85489,7 +85489,7 @@ return ZoneLight
               <string name="Name">Wheel</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>123.16</X><Y>0.9425</Y><Z>-25.7325</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>110.4665</X><Y>0.9425</Y><Z>-66.647</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85506,7 +85506,7 @@ return ZoneLight
               <string name="Name">Wheel</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>129.83</X><Y>0.9425</Y><Z>-25.7325</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>117.1365</X><Y>0.9425</Y><Z>-66.647</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85523,7 +85523,7 @@ return ZoneLight
               <string name="Name">Wheel</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>123.16</X><Y>0.9425</Y><Z>-30.2175</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>110.4665</X><Y>0.9425</Y><Z>-71.132</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85540,7 +85540,7 @@ return ZoneLight
               <string name="Name">Wheel</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>129.83</X><Y>0.9425</Y><Z>-30.2175</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>117.1365</X><Y>0.9425</Y><Z>-71.132</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85557,7 +85557,7 @@ return ZoneLight
               <string name="Name">Headlights</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>131.49</X><Y>1.69</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>118.7965</X><Y>1.69</Y><Z>-68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85573,7 +85573,7 @@ return ZoneLight
               <string name="Name">Taillights</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>121.5</X><Y>1.69</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>108.8065</X><Y>1.69</Y><Z>-68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85589,7 +85589,7 @@ return ZoneLight
               <string name="Name">Anchor</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>126.495</X><Y>-0.15</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>113.8015</X><Y>-0.15</Y><Z>-68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85606,7 +85606,7 @@ return ZoneLight
               <string name="Name">Hitbox</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>126.495</X><Y>1.46</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>113.8015</X><Y>1.46</Y><Z>-68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16777215</Color3uint8>
               <token name="Material">272</token>
@@ -85626,7 +85626,7 @@ return ZoneLight
               <string name="Name">CarBody</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>148.571559</X><Y>1.46</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>139.8015</X><Y>1.46</Y><Z>-68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85641,7 +85641,7 @@ return ZoneLight
               <string name="Name">CarCabin</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>147.996559</X><Y>3.16375</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>139.2265</X><Y>3.16375</Y><Z>-68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85656,7 +85656,7 @@ return ZoneLight
               <string name="Name">CarGlass</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>147.996559</X><Y>3.093</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>139.2265</X><Y>3.093</Y><Z>-68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85672,7 +85672,7 @@ return ZoneLight
               <string name="Name">Wheel</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>145.236559</X><Y>0.9425</Y><Z>-25.7325</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>136.4665</X><Y>0.9425</Y><Z>-66.647</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85689,7 +85689,7 @@ return ZoneLight
               <string name="Name">Wheel</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>151.906559</X><Y>0.9425</Y><Z>-25.7325</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>143.1365</X><Y>0.9425</Y><Z>-66.647</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85706,7 +85706,7 @@ return ZoneLight
               <string name="Name">Wheel</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>145.236559</X><Y>0.9425</Y><Z>-30.2175</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>136.4665</X><Y>0.9425</Y><Z>-71.132</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85723,7 +85723,7 @@ return ZoneLight
               <string name="Name">Wheel</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>151.906559</X><Y>0.9425</Y><Z>-30.2175</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>143.1365</X><Y>0.9425</Y><Z>-71.132</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85740,7 +85740,7 @@ return ZoneLight
               <string name="Name">Headlights</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>153.566559</X><Y>1.69</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>144.7965</X><Y>1.69</Y><Z>-68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85756,7 +85756,7 @@ return ZoneLight
               <string name="Name">Taillights</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>143.576559</X><Y>1.69</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>134.8065</X><Y>1.69</Y><Z>-68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85772,7 +85772,7 @@ return ZoneLight
               <string name="Name">Anchor</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>148.571559</X><Y>-0.15</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>139.8015</X><Y>-0.15</Y><Z>-68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85789,7 +85789,7 @@ return ZoneLight
               <string name="Name">Hitbox</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>148.571559</X><Y>1.46</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>139.8015</X><Y>1.46</Y><Z>-68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16777215</Color3uint8>
               <token name="Material">272</token>
@@ -85809,7 +85809,7 @@ return ZoneLight
               <string name="Name">CarBody</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>178.495</X><Y>1.46</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>165.8015</X><Y>1.46</Y><Z>-68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85824,7 +85824,7 @@ return ZoneLight
               <string name="Name">CarCabin</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>177.92</X><Y>3.16375</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>165.2265</X><Y>3.16375</Y><Z>-68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85839,7 +85839,7 @@ return ZoneLight
               <string name="Name">CarGlass</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>177.92</X><Y>3.093</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>165.2265</X><Y>3.093</Y><Z>-68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85855,7 +85855,7 @@ return ZoneLight
               <string name="Name">Wheel</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>175.16</X><Y>0.9425</Y><Z>-25.7325</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>162.4665</X><Y>0.9425</Y><Z>-66.647</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85872,7 +85872,7 @@ return ZoneLight
               <string name="Name">Wheel</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>181.83</X><Y>0.9425</Y><Z>-25.7325</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>169.1365</X><Y>0.9425</Y><Z>-66.647</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85889,7 +85889,7 @@ return ZoneLight
               <string name="Name">Wheel</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>175.16</X><Y>0.9425</Y><Z>-30.2175</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>162.4665</X><Y>0.9425</Y><Z>-71.132</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85906,7 +85906,7 @@ return ZoneLight
               <string name="Name">Wheel</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>181.83</X><Y>0.9425</Y><Z>-30.2175</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>169.1365</X><Y>0.9425</Y><Z>-71.132</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85923,7 +85923,7 @@ return ZoneLight
               <string name="Name">Headlights</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>183.49</X><Y>1.69</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>170.7965</X><Y>1.69</Y><Z>-68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85939,7 +85939,7 @@ return ZoneLight
               <string name="Name">Taillights</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>173.5</X><Y>1.69</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>160.8065</X><Y>1.69</Y><Z>-68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85955,7 +85955,7 @@ return ZoneLight
               <string name="Name">Anchor</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>178.495</X><Y>-0.15</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>165.8015</X><Y>-0.15</Y><Z>-68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -85972,7 +85972,7 @@ return ZoneLight
               <string name="Name">Hitbox</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>178.495</X><Y>1.46</Y><Z>-27.975</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>165.8015</X><Y>1.46</Y><Z>-68.8895</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16777215</Color3uint8>
               <token name="Material">272</token>

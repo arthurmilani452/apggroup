@@ -41,6 +41,10 @@ from rbxlx import Color, Inst, Token, UDim2
 from swap import anchor, hitbox, hitboxes
 
 CAR_MODELS = ("CarroHatch", "CarroSeda", "CarroPicape")
+# a caixa no chão (largura, comprimento; studs, escala 1) dos modelos de CAR_MODELS, a maior dos três (models.json; o
+# test_rua_detalhe confere): o modelo passa um pouco da carroceria em blocos (a Hitbox). E a escala de sempre do carro parado
+CAR_DRAWN = (4.54, 9.22)
+CAR_SCALE = 1.15
 CAR_COLORS = [(220, 55, 50), (40, 120, 220), (255, 200, 61), (250, 250, 250), (46, 190, 180), (255, 140, 50),
               (240, 110, 170), (120, 200, 90), (60, 62, 72)]
 WHEEL = (34, 34, 40)
@@ -83,7 +87,7 @@ def structure_anchor(m, parent, name, x, y0, z, ry=0.0, scale=1.0, colors=None, 
 
 # ------------------------------------------------------------------ carros e barcos
 
-def car(parent, x, z, ry, color=None, y0=FLOOR, s=1.15, rusty=False, neon=False):
+def car(parent, x, z, ry, color=None, y0=FLOOR, s=CAR_SCALE, rusty=False, neon=False):
     """Carro parado de brinquedo (frente para +Z local): carroceria, cabine, faixa de vidro em volta da cabine, 4 rodas,
     farol e lanterna. rusty=True: carcaça enferrujada sem vidro (o Deserto).
     Âncora do modelo CarroVelho (rusty) ou CarroHatch, CarroSeda ou CarroPicape (sorteio do RNG), desenhados em s = 1 (a escala

@@ -677,27 +677,59 @@ def test_traffic_engine_check_script_compiles(tmp_path):
 
 # ---------------------------------------------------------------------------- fix round 1: os carros do Bairro e as zonas
 
+def _car_footprint(car, stats):
+    """A pegada no chão (min, max) do modelo do carro parado (a caixa do models.json na escala da âncora, girada como ela): o
+    modelo passa um pouco da Hitbox (test_street_models_fit_hitbox deixa até 0,5)."""
+    g = _ghost(car)
+    (gx, _, gz), r = _pos(g), g.props["CFrame"].r
+    row = stats[car.attributes["Model3D"]]
+    s = float(car.attributes.get("Model3DScale", 1))
+    xs, zs = [], []
+    for lx in (row["min"][0] * s, row["max"][0] * s):
+        for lz in (row["min"][2] * s, row["max"][2] * s):
+            xs.append(gx + lx * r[0] + lz * r[2])
+            zs.append(gz + lx * r[6] + lz * r[8])
+    return (min(xs), min(zs)), (max(xs), max(zs))
+
+
+def test_car_drawn_box_is_the_models():
+    """props.CAR_DRAWN (a caixa dos modelos de carro parado na escala 1: largura e comprimento, a maior dos três) é a do
+    models.json: o Bairro afasta o carro das ruazinhas pelo tamanho do modelo, não só pela Hitbox."""
+    import props
+    stats = rows()
+    width = max(stats[n]["size"][0] for n in props.CAR_MODELS)
+    length = max(stats[n]["size"][2] for n in props.CAR_MODELS)
+    assert props.CAR_DRAWN == pytest.approx((width, length), abs=1e-6), (props.CAR_DRAWN, width, length)
+
+
 def test_bairro_keeps_its_parked_cars(mapa):
-    """O Bairro tem pelo menos street.HOUSES["cars"] carros parados (os 5 de antes da Task 32): no gramado da frente, ao lado
-    da ruazinha da casinha, ou do lado ou atrás dela. Nenhum fica na calçada nem na pista, nem tapa uma ruazinha (o
-    test_footpaths_are_clear confere que nada que colide fica em cima dela) ou o tronco de uma árvore."""
+    """O Bairro tem pelo menos street.HOUSES["cars"] carros parados (os 5 de antes da Task 32), a maioria no gramado da frente
+    de uma casinha, colado na ruazinha dela (de lado); os outros do lado ou atrás da casinha. Nenhum fica na calçada nem na
+    pista, perto do tronco de uma árvore, ou com o MODELO (a caixa do models.json na escala dele, que passa um pouco da
+    Hitbox) a menos de 0,1 de uma ruazinha (a Hitbox o test_footpaths_are_clear já confere)."""
     root, anchors, _ = mapa
+    stats = rows()
     zone = next(c for c in _walk(_map(root)) if c.name == "Zone1Decor")
     cars = [m for m in _walk(zone) if m.cls == "Model" and m.name == "ParkedCar"]
     assert len(cars) >= street.HOUSES["cars"] == 5, len(cars)
     trunks = [(x, z) for name, (x, _, z), _, _ in anchors if name in ("ArvoreRedonda", "Pinheiro")]
     paths = [_aabb(p) for p in _paths(root)]
-    front = 0
+    lawn = 0
     for car in cars:
         (hit,) = [p for p in _parts(car) if p.name == "Hitbox"]
         lo, hi = _aabb(hit)
         assert min(abs(lo[2]), abs(hi[2])) >= world.WALK1 + 1, (lo, hi)  # fora da calçada e da pista
-        front += max(abs(lo[2]), abs(hi[2])) < street.HOUSES["rows"][0] - street.HOUSES["yard"][0]
+        (mx0, mz0), (mx1, mz1) = _car_footprint(car, stats)
+        assert mx0 <= lo[0] and mx1 >= hi[0]  # a pegada do modelo cobre a da Hitbox
+        beside = False
         for a, b in paths:
-            assert lo[0] >= b[0] - 0.05 or hi[0] <= a[0] + 0.05 or lo[2] >= b[2] - 0.05 or hi[2] <= a[2] + 0.05, (lo, hi)
+            gap = max(a[0] - mx1, mx0 - b[0], a[2] - mz1, mz0 - b[2])
+            assert gap >= 0.1 - EPS, (car.attributes["Model3D"], round(gap, 3), (mx0, mz0, mx1, mz1))
+            beside = beside or (gap < 0.5 and min(mz1, b[2]) - max(mz0, a[2]) > 2)  # colado na ruazinha, ao lado dela
+        lawn += beside
         for tx, tz in trunks:
-            assert math.hypot(max(lo[0] - tx, 0, tx - hi[0]), max(lo[2] - tz, 0, tz - hi[2])) >= 0.9, (tx, tz, lo, hi)
-    assert front >= 1, front  # pelo menos um no gramado da frente, à vista de quem passa na avenida
+            assert math.hypot(max(mx0 - tx, 0, tx - mx1), max(mz0 - tz, 0, tz - mz1)) >= 0.9, (tx, tz, mx0, mx1)
+    assert 2 * lawn > len(cars), (lawn, len(cars))  # a maioria no gramado, ao lado da ruazinha, à vista de quem passa
 
 
 def _zone_boxes(root):

@@ -44,7 +44,7 @@ HOUSES  rows      |z| da frente do corpo das 3 fileiras (a da frente, a do meio 
         mailbox   distância da caixa de correio ao meio da ruazinha (do lado do meio da casinha)
         yard      quanto o terreno da casinha vai à frente da frente do corpo (a cerca fica a 6) e atrás do fundo
         cars      quantos carros parados o Bairro tem pelo menos (os 5 de antes da Task 32): os das garagens sorteadas e, se
-                  faltar, no gramado da frente das casinhas da frente (world.bairro_car)
+                  faltar, no gramado da frente das casinhas, ao lado da ruazinha (world.bairro_car)
 PATH    width, thick, tuck (quanto entra embaixo do degrau), material, color e trunk (a menor distância do meio da ruazinha ao
         tronco de uma árvore da calçada: a copa passa por cima)
 """
