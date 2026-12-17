@@ -10,7 +10,8 @@
 	        material sozinha; por isso o clone é varrido quando chega: DescendantAdded, que também pega o modelo que chega
 	        depois do Swaps.Init). O modelo que nunca chega deixa a janela em blocos, que já acende.
 	    Uma parte das janelas (uma em cada cinco, pela posição) fica apagada, para a vizinhança não parecer toda igual.
-	  • Config.DayCycle.NightLights = false desliga tudo.
+	  • Config.DayCycle.NightLights = false desliga o ciclo: as janelas ficam como de dia e as luzes dos postes (que o gerador deixa
+	    apagadas) ficam sempre ligadas (DayCycle.LampsOn), em vez de mortas.
 	Como fica leve: um laço de meio em meio segundo só olha a hora e age quando o dia vira noite (ou a noite, dia); nenhum laço
 	por quadro e nenhuma varredura do mapa depois da primeira. As luzes e janelas entram numa lista quando aparecem.
 	  • NightLights.Start()
@@ -55,7 +56,7 @@ local function lowGfx(): boolean
 end
 
 local function setLight(light: Light)
-	light.Enabled = night and not lowGfx()
+	light.Enabled = DayCycle.LampsOn(night, CFG) and not lowGfx()
 end
 
 local function setGlow(g: Glow)
@@ -145,11 +146,11 @@ local function applyAll()
 end
 
 function NightLights.Start()
-	if started or not CFG.NightLights then
+	if started then
 		return
 	end
 	started = true
-	night = nightNow()
+	night = CFG.NightLights and nightNow()
 	for _, d in Workspace:GetDescendants() do
 		consider(d)
 	end
@@ -161,6 +162,9 @@ function NightLights.Start()
 			end
 		end
 	end)
+	if not CFG.NightLights then
+		return -- sem ciclo: nada vira de dia para noite
+	end
 	task.spawn(function()
 		while true do
 			local now = nightNow()

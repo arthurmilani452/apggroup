@@ -6,6 +6,8 @@
 	emenda do ciclo.
 	  • DayCycle.ClockAt(t, cfg)       -> hora do dia, de 0 a 24 (exclusive), no instante t (s) do relógio do servidor
 	  • DayCycle.IsNight(clock, cfg)   -> verdadeiro da hora do pôr do sol até a do nascer do sol
+	  • DayCycle.LampsOn(night, cfg)   -> se as luzes dos postes ficam ligadas: à noite; sem o ciclo (cfg.NightLights = false) sempre,
+	                                      para as luzes que o gerador deixa apagadas não ficarem mortas
 	  • DayCycle.Mix(a, b, w)          -> hora entre a e b (w de 0 a 1) pelo caminho curto do relógio de 24 h (a transição
 	                                      para a hora fixa de uma zona, a Cidade Neon)
 ]]
@@ -26,6 +28,10 @@ end
 
 function DayCycle.IsNight(clock: number, cfg: any): boolean
 	return clock >= cfg.Sunset or clock < cfg.Sunrise
+end
+
+function DayCycle.LampsOn(night: boolean, cfg: any): boolean
+	return night or not cfg.NightLights
 end
 
 function DayCycle.Mix(a: number, b: number, w: number): number

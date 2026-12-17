@@ -12,9 +12,11 @@ from rbxlx import V3
 
 # Modelos do Blender com a peça Janela_<cor> (o vidro, uma peça só com todas as janelas) que NÃO é neon: a âncora deles leva
 # NightGlow = "Janela" e a tela (StarterPlayerScripts/NightLights) troca essa peça do clone para Neon à noite. Os de neon
-# (PredioNeon, TorreHorizonte) já são acesos. test_dia_noite.py confere esta lista com o models.json.
+# (PredioNeon, TorreHorizonte) já são acesos. Ficam de fora as peças Janela_ que são a pele inteira do prédio (o vidro das
+# torres PredioFinanceiro, ~40% da superfície do modelo): acesas virariam uma coluna sólida de luz; de noite o vidro escuro já
+# lê como noite. test_dia_noite.py confere a lista com o models.json pela área da peça Janela_ (no máximo 10% do modelo).
 NIGHT_WINDOWS = frozenset({
-    "CasinhaBairro1", "CasinhaBairro2", "CasinhaBairro3", "Mansao", "PredioFinanceiro1", "PredioFinanceiro2", "BarcoPesca",
+    "CasinhaBairro1", "CasinhaBairro2", "CasinhaBairro3", "Mansao", "BarcoPesca",
     "TorreRelogio", "QuiosquePraia", "TorreSalvaVidas", "CasaVila1", "CasaVila2", "Farol",
 })
 

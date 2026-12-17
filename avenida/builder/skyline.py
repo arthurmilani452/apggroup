@@ -50,8 +50,8 @@ def _clear(w):
     return EDGE + 8 + w * 0.8 + RNG.uniform(0, 90)
 
 
-def _sk(m, name, cx, cy, cz, sx, sy, sz, color, mat="SmoothPlastic", ry=0.0, exact=False, **kw):
-    return D(m, name, cx, cy, cz, sx, sy, sz, color, mat, ry, shadow=False, exact=exact, **kw)
+def _sk(m, name, cx, cy, cz, sx, sy, sz, color, mat="SmoothPlastic", ry=0.0, exact=False):
+    return D(m, name, cx, cy, cz, sx, sy, sz, color, mat, ry, shadow=False, exact=exact)
 
 
 def _ground(m, x0, x1, z0, z1, color, mat, top=GROUND_TOP):
@@ -205,8 +205,7 @@ def tower(m, x, z, w, d, h, body, band=None, band_mat="Neon", ry=0.0):
         for f in RNG.sample(fs, RNG.randint(4, 6) if glass else RNG.randint(2, 4)):
             bh = RNG.choice((2.0, 3.0, 4.0) if glass else (0.8, 1.2, 2.0))
             c = RNG.choice(band) if isinstance(band, list) else band
-            _sk(t, "FarTowerBand", x, TOP + h * f, z, w + 0.4, bh, d + 0.4, c, band_mat, ry=ry, exact=True,
-                **({"attributes": {"NightGlow": True}} if glass else {}))
+            _sk(t, "FarTowerBand", x, TOP + h * f, z, w + 0.4, bh, d + 0.4, c, band_mat, ry=ry, exact=True)
             if not glass:
                 colors.setdefault("Faixa", c)
     if RNG.random() < 0.5:

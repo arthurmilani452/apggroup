@@ -65,6 +65,16 @@ return function(t)
 	t.eq(DayCycle.IsNight(DayCycle.ClockAt(719.9, cfg), cfg), true, "719,9 s ainda é noite")
 	t.eq(DayCycle.IsNight(DayCycle.ClockAt(720, cfg), cfg), false, "720 s volta ao dia")
 
+	-- LampsOn: com o ciclo, só à noite; sem o ciclo (NightLights = false) sempre, as luzes não ficam mortas
+	t.eq(DayCycle.LampsOn(false, cfg), false, "de dia as luzes apagam")
+	t.eq(DayCycle.LampsOn(true, cfg), true, "de noite acendem")
+	local off = { NightLights = false }
+	t.eq(DayCycle.LampsOn(false, off), true, "sem o ciclo ficam ligadas de dia")
+	t.eq(DayCycle.LampsOn(true, off), true, "e de noite")
+	local nl2 = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/NightLights.luau")
+	t.check(string.find(nl2, "LampsOn", 1, true) ~= nil, "NightLights usa o LampsOn")
+	t.check(string.find(nl2, "if started or not CFG.NightLights", 1, true) == nil, "sem retorno antecipado que deixa os postes apagados")
+
 	-- Mix: a hora da zona fixa (Cidade Neon) entra pelo caminho curto do relógio de 24 h
 	t.check(near(DayCycle.Mix(10, 18.5, 0), 10), "sem peso fica no ciclo")
 	t.check(near(DayCycle.Mix(10, 18.5, 1), 18.5), "com peso cheio fica na zona")

@@ -48,29 +48,65 @@ def test_block_windows_have_night_glow(mapa):
     assert not bad, f"{len(bad)} janelas sem NightGlow"
 
 
-def test_glass_tower_bands_have_night_glow(mapa):
-    """As faixas de vidro dos prédios distantes (versão em blocos do PredioFinanceiro) também acendem."""
+def test_glass_towers_are_not_lit_slabs(mapa):
+    """As torres de vidro (PredioFinanceiro) ficam como estão à noite: nem as faixas de vidro em blocos nem a âncora levam
+    NightGlow (acesas, a pele inteira do prédio viraria uma coluna sólida de luz)."""
     mp, _ = mapa
     bands = [p for p in _walk(mp) if p.name == "FarTowerBand" and p.props["Material"].value == common.M["Glass"]]
     assert bands
-    assert all(p.attributes.get("NightGlow") is True for p in bands)
+    assert all("NightGlow" not in p.attributes for p in bands)
+    towers = [m for m in _walk(mp) if m.cls == "Model" and m.attributes.get("Model3D", "").startswith("PredioFinanceiro")]
+    assert towers and all("NightGlow" not in m.attributes for m in towers)
+
+
+@pytest.fixture(scope="module")
+def window_area():
+    """{modelo: fração da superfície do modelo que é a peça Janela_<cor> não neon}, medida nos FBX (Blender)."""
+    bpy = pytest.importorskip("bpy")
+    out = {}
+    for name in sorted(_models_with_window()):
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        bpy.ops.import_scene.fbx(filepath=os.path.join(AVENIDA, "art", "blender", "out", f"{name}.fbx"))
+        meshes = [o for o in bpy.context.scene.objects if o.type == "MESH" and o.name != "Pivot"]
+        total = sum(p.area for o in meshes for p in o.data.polygons)
+        win = sum(p.area for o in meshes if o.name.startswith("Janela_") for p in o.data.polygons)
+        out[name] = win / total
+    return out
+
+
+MAX_WINDOW_AREA = 0.10  # janelas de verdade ficam em 0,4% a 2,7% da superfície; a pele de vidro de uma torre, em ~40%
+
+
+def test_night_windows_are_window_sized(window_area):
+    """Acender a peça Janela_ inteira só vale quando ela são janelas (no máximo 10% da superfície do modelo: as casas, o farol e
+    os outros ficam em 0,4% a 2,7%); as de pele inteira (as torres de vidro, ~40%) NÃO podem estar em NIGHT_WINDOWS. A lista é
+    exatamente os modelos com Janela_ de janelas."""
+    import swap
+
+    small = {n for n, a in window_area.items() if a <= MAX_WINDOW_AREA}
+    assert swap.NIGHT_WINDOWS == small, (swap.NIGHT_WINDOWS ^ small, window_area)
+    for name in swap.NIGHT_WINDOWS:
+        assert window_area[name] <= MAX_WINDOW_AREA, (name, window_area[name])
+    skins = set(window_area) - small
+    assert {"PredioFinanceiro1", "PredioFinanceiro2"} <= skins
 
 
 def test_anchors_with_model_windows_get_label(mapa):
-    """A âncora de um modelo com a peça Janela_<cor> leva NightGlow = "Janela" (o rótulo a acender no clone); as outras não."""
+    """A âncora de um modelo cujas Janela_ são janelas leva NightGlow = "Janela" (o rótulo a acender no clone); as outras não."""
+    import swap
+
     mp, anchors = mapa
-    with_window = _models_with_window()
     seen = set()
     for m in _walk(mp):
         name = m.attributes.get("Model3D") if m.cls == "Model" else None
         if not name:
             continue
-        if name in with_window:
+        if name in swap.NIGHT_WINDOWS:
             assert m.attributes.get("NightGlow") == "Janela", name
             seen.add(name)
         else:
             assert "NightGlow" not in m.attributes, name
-    for name in ("CasinhaBairro1", "CasinhaBairro2", "CasinhaBairro3", "Mansao", "CasaVila1", "PredioFinanceiro1"):
+    for name in ("CasinhaBairro1", "CasinhaBairro2", "CasinhaBairro3", "Mansao", "CasaVila1"):
         assert name in seen, f"nenhuma âncora {name} no mapa"
 
 

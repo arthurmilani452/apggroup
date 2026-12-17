@@ -1247,6 +1247,8 @@ return Config
 	emenda do ciclo.
 	  • DayCycle.ClockAt(t, cfg)       -> hora do dia, de 0 a 24 (exclusive), no instante t (s) do relógio do servidor
 	  • DayCycle.IsNight(clock, cfg)   -> verdadeiro da hora do pôr do sol até a do nascer do sol
+	  • DayCycle.LampsOn(night, cfg)   -> se as luzes dos postes ficam ligadas: à noite; sem o ciclo (cfg.NightLights = false) sempre,
+	                                      para as luzes que o gerador deixa apagadas não ficarem mortas
 	  • DayCycle.Mix(a, b, w)          -> hora entre a e b (w de 0 a 1) pelo caminho curto do relógio de 24 h (a transição
 	                                      para a hora fixa de uma zona, a Cidade Neon)
 ]]
@@ -1267,6 +1269,10 @@ end
 
 function DayCycle.IsNight(clock: number, cfg: any): boolean
 	return clock >= cfg.Sunset or clock < cfg.Sunrise
+end
+
+function DayCycle.LampsOn(night: boolean, cfg: any): boolean
+	return night or not cfg.NightLights
 end
 
 function DayCycle.Mix(a: number, b: number, w: number): number
@@ -15872,7 +15878,8 @@ return JunkShop
 	        material sozinha; por isso o clone é varrido quando chega: DescendantAdded, que também pega o modelo que chega
 	        depois do Swaps.Init). O modelo que nunca chega deixa a janela em blocos, que já acende.
 	    Uma parte das janelas (uma em cada cinco, pela posição) fica apagada, para a vizinhança não parecer toda igual.
-	  • Config.DayCycle.NightLights = false desliga tudo.
+	  • Config.DayCycle.NightLights = false desliga o ciclo: as janelas ficam como de dia e as luzes dos postes (que o gerador deixa
+	    apagadas) ficam sempre ligadas (DayCycle.LampsOn), em vez de mortas.
 	Como fica leve: um laço de meio em meio segundo só olha a hora e age quando o dia vira noite (ou a noite, dia); nenhum laço
 	por quadro e nenhuma varredura do mapa depois da primeira. As luzes e janelas entram numa lista quando aparecem.
 	  • NightLights.Start()
@@ -15917,7 +15924,7 @@ local function lowGfx(): boolean
 end
 
 local function setLight(light: Light)
-	light.Enabled = night and not lowGfx()
+	light.Enabled = DayCycle.LampsOn(night, CFG) and not lowGfx()
 end
 
 local function setGlow(g: Glow)
@@ -16007,11 +16014,11 @@ local function applyAll()
 end
 
 function NightLights.Start()
-	if started or not CFG.NightLights then
+	if started then
 		return
 	end
 	started = true
-	night = nightNow()
+	night = CFG.NightLights and nightNow()
 	for _, d in Workspace:GetDescendants() do
 		consider(d)
 	end
@@ -16023,6 +16030,9 @@ function NightLights.Start()
 			end
 		end
 	end)
+	if not CFG.NightLights then
+		return -- sem ciclo: nada vira de dia para noite
+	end
 	task.spawn(function()
 		while true do
 			local now = nightNow()
@@ -128135,7 +128145,7 @@ return ZoneLight
         <Item class="Model" referent="7592">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMgkAAABOaWdodEdsb3cCBgAAAEphbmVsYQwAAABNb2RlbDNEU2NhbGUGUMRz/eNj8D8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMgwAAABNb2RlbDNEU2NhbGUGUMRz/eNj8D8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
           </Properties>
           <Item class="Part" referent="7593">
             <Properties>
@@ -128167,7 +128177,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>24.494148</X><Y>4</Y><Z>23.083676</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7595">
@@ -128184,7 +128193,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>24.494148</X><Y>2</Y><Z>23.083676</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7596">
@@ -128201,7 +128209,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>24.494148</X><Y>2</Y><Z>23.083676</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7597">
@@ -128218,7 +128225,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>24.494148</X><Y>3</Y><Z>23.083676</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7598">
@@ -128235,7 +128241,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>24.494148</X><Y>3</Y><Z>23.083676</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7599">
@@ -128275,7 +128280,7 @@ return ZoneLight
         <Item class="Model" referent="7601">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQkAAABOaWdodEdsb3cCBgAAAEphbmVsYQwAAABNb2RlbDNEU2NhbGUGCsPuxJ926j8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGCsPuxJ926j8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
           </Properties>
           <Item class="Part" referent="7602">
             <Properties>
@@ -128307,7 +128312,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>33.495093</X><Y>2</Y><Z>25.048281</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7604">
@@ -128324,7 +128328,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>33.495093</X><Y>3</Y><Z>25.048281</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7605">
@@ -128341,7 +128344,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>33.495093</X><Y>4</Y><Z>25.048281</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7606">
@@ -128358,7 +128360,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>33.495093</X><Y>2</Y><Z>25.048281</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7607">
@@ -128375,7 +128376,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>33.495093</X><Y>2</Y><Z>25.048281</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7608">
@@ -128415,7 +128415,7 @@ return ZoneLight
         <Item class="Model" referent="7610">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMgkAAABOaWdodEdsb3cCBgAAAEphbmVsYQwAAABNb2RlbDNEU2NhbGUGQA6V7vQI7T8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMgwAAABNb2RlbDNEU2NhbGUGQA6V7vQI7T8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
           </Properties>
           <Item class="Part" referent="7611">
             <Properties>
@@ -128447,7 +128447,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>22.523758</X><Y>3</Y><Z>27.669623</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7613">
@@ -128464,7 +128463,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>22.523758</X><Y>3</Y><Z>27.669623</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7614">
@@ -128481,7 +128479,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>22.523758</X><Y>3</Y><Z>27.669623</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7615">
@@ -128498,7 +128495,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>22.523758</X><Y>2</Y><Z>27.669623</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7616">
@@ -128538,7 +128534,7 @@ return ZoneLight
         <Item class="Model" referent="7618">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMgkAAABOaWdodEdsb3cCBgAAAEphbmVsYQwAAABNb2RlbDNEU2NhbGUGf3EL0i9j8z8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMgwAAABNb2RlbDNEU2NhbGUGf3EL0i9j8z8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
           </Properties>
           <Item class="Part" referent="7619">
             <Properties>
@@ -128570,7 +128566,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>30.385531</X><Y>4</Y><Z>23.004559</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7621">
@@ -128587,7 +128582,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>30.385531</X><Y>4</Y><Z>23.004559</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7622">
@@ -128604,7 +128598,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>30.385531</X><Y>2</Y><Z>23.004559</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7623">
@@ -128621,7 +128614,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>30.385531</X><Y>4</Y><Z>23.004559</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7624">
@@ -128638,7 +128630,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>30.385531</X><Y>2</Y><Z>23.004559</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7625">
@@ -128655,7 +128646,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>30.385531</X><Y>2</Y><Z>23.004559</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7626">
@@ -128679,7 +128669,7 @@ return ZoneLight
         <Item class="Model" referent="7627">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMgkAAABOaWdodEdsb3cCBgAAAEphbmVsYQwAAABNb2RlbDNEU2NhbGUGdrs4Yub+8z8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMgwAAABNb2RlbDNEU2NhbGUGdrs4Yub+8z8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
           </Properties>
           <Item class="Part" referent="7628">
             <Properties>
@@ -128711,7 +128701,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>30.7664</X><Y>4</Y><Z>29.164412</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7630">
@@ -128728,7 +128717,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>30.7664</X><Y>2</Y><Z>29.164412</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7631">
@@ -128745,7 +128733,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>30.7664</X><Y>2</Y><Z>29.164412</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7632">
@@ -128762,7 +128749,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>30.7664</X><Y>3</Y><Z>29.164412</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7633">
@@ -128802,7 +128788,7 @@ return ZoneLight
         <Item class="Model" referent="7635">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQkAAABOaWdodEdsb3cCBgAAAEphbmVsYQwAAABNb2RlbDNEU2NhbGUGQ4BypH2x+T8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGQ4BypH2x+T8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
           </Properties>
           <Item class="Part" referent="7636">
             <Properties>
@@ -128834,7 +128820,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>33.15052</X><Y>4</Y><Z>31.344536</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7638">
@@ -128851,7 +128836,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>33.15052</X><Y>4</Y><Z>31.344536</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7639">
@@ -128868,7 +128852,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>33.15052</X><Y>3</Y><Z>31.344536</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7640">
@@ -128885,7 +128868,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>33.15052</X><Y>3</Y><Z>31.344536</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7641">
@@ -128925,7 +128907,7 @@ return ZoneLight
         <Item class="Model" referent="7643">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQkAAABOaWdodEdsb3cCBgAAAEphbmVsYQwAAABNb2RlbDNEU2NhbGUGjbmCCZlj8z8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGjbmCCZlj8z8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
           </Properties>
           <Item class="Part" referent="7644">
             <Properties>
@@ -128957,7 +128939,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>34.349849</X><Y>3</Y><Z>34.312328</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7646">
@@ -128974,7 +128955,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>34.349849</X><Y>3</Y><Z>34.312328</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7647">
@@ -128991,7 +128971,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>34.349849</X><Y>3</Y><Z>34.312328</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7648">
@@ -129008,7 +128987,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>34.349849</X><Y>3</Y><Z>34.312328</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7649">
@@ -129025,7 +129003,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>34.349849</X><Y>4</Y><Z>34.312328</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="7650">
@@ -134943,7 +134920,7 @@ return ZoneLight
         <Item class="Model" referent="8056">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQkAAABOaWdodEdsb3cCBgAAAEphbmVsYQwAAABNb2RlbDNEU2NhbGUGKGiMlurL9z8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGKGiMlurL9z8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
           </Properties>
           <Item class="Part" referent="8057">
             <Properties>
@@ -134975,7 +134952,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>32.147656</X><Y>3</Y><Z>26.438388</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8059">
@@ -134992,7 +134968,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>32.147656</X><Y>2</Y><Z>26.438388</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8060">
@@ -135009,7 +134984,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>32.147656</X><Y>3</Y><Z>26.438388</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8061">
@@ -135026,7 +135000,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>32.147656</X><Y>2</Y><Z>26.438388</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8062">
@@ -135050,7 +135023,7 @@ return ZoneLight
         <Item class="Model" referent="8063">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQkAAABOaWdodEdsb3cCBgAAAEphbmVsYQwAAABNb2RlbDNEU2NhbGUG2rVPMp3p8T8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUG2rVPMp3p8T8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
           </Properties>
           <Item class="Part" referent="8064">
             <Properties>
@@ -135082,7 +135055,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>25.639578</X><Y>3</Y><Z>28.441401</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8066">
@@ -135099,7 +135071,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>25.639578</X><Y>4</Y><Z>28.441401</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8067">
@@ -135116,7 +135087,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>25.639578</X><Y>3</Y><Z>28.441401</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8068">
@@ -135133,7 +135103,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>25.639578</X><Y>2</Y><Z>28.441401</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8069">
@@ -135150,7 +135119,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>25.639578</X><Y>4</Y><Z>28.441401</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8070">
@@ -135174,7 +135142,7 @@ return ZoneLight
         <Item class="Model" referent="8071">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQkAAABOaWdodEdsb3cCBgAAAEphbmVsYQwAAABNb2RlbDNEU2NhbGUGIbnNf32k9D8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGIbnNf32k9D8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
           </Properties>
           <Item class="Part" referent="8072">
             <Properties>
@@ -135206,7 +135174,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>31.386804</X><Y>2</Y><Z>23.023067</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8074">
@@ -135223,7 +135190,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>31.386804</X><Y>4</Y><Z>23.023067</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8075">
@@ -135240,7 +135206,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>31.386804</X><Y>2</Y><Z>23.023067</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8076">
@@ -135257,7 +135222,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>31.386804</X><Y>2</Y><Z>23.023067</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8077">
@@ -135274,7 +135238,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>31.386804</X><Y>2</Y><Z>23.023067</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8078">
@@ -135291,7 +135254,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>31.386804</X><Y>3</Y><Z>23.023067</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8079">
@@ -135315,7 +135277,7 @@ return ZoneLight
         <Item class="Model" referent="8080">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQkAAABOaWdodEdsb3cCBgAAAEphbmVsYQwAAABNb2RlbDNEU2NhbGUGsYLu6s7w8j8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGsYLu6s7w8j8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
           </Properties>
           <Item class="Part" referent="8081">
             <Properties>
@@ -135347,7 +135309,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>28.119374</X><Y>3</Y><Z>26.767288</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8083">
@@ -135364,7 +135325,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>28.119374</X><Y>3</Y><Z>26.767288</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8084">
@@ -135381,7 +135341,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>28.119374</X><Y>2</Y><Z>26.767288</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8085">
@@ -135398,7 +135357,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>28.119374</X><Y>4</Y><Z>26.767288</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8086">
@@ -135438,7 +135396,7 @@ return ZoneLight
         <Item class="Model" referent="8088">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQkAAABOaWdodEdsb3cCBgAAAEphbmVsYQwAAABNb2RlbDNEU2NhbGUGO35yHzXe7T8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGO35yHzXe7T8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
           </Properties>
           <Item class="Part" referent="8089">
             <Properties>
@@ -135470,7 +135428,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>25.764744</X><Y>3</Y><Z>25.680496</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8091">
@@ -135487,7 +135444,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>25.764744</X><Y>2</Y><Z>25.680496</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8092">
@@ -135504,7 +135460,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>25.764744</X><Y>3</Y><Z>25.680496</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8093">
@@ -135521,7 +135476,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>25.764744</X><Y>4</Y><Z>25.680496</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8094">
@@ -135545,7 +135499,7 @@ return ZoneLight
         <Item class="Model" referent="8095">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQkAAABOaWdodEdsb3cCBgAAAEphbmVsYQwAAABNb2RlbDNEU2NhbGUGk9Rf0l9x8D8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGk9Rf0l9x8D8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
           </Properties>
           <Item class="Part" referent="8096">
             <Properties>
@@ -135577,7 +135531,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>26.150614</X><Y>2</Y><Z>23.080523</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8098">
@@ -135594,7 +135547,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>26.150614</X><Y>3</Y><Z>23.080523</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8099">
@@ -135611,7 +135563,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>26.150614</X><Y>2</Y><Z>23.080523</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8100">
@@ -135628,7 +135579,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>26.150614</X><Y>2</Y><Z>23.080523</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8101">
@@ -135645,7 +135595,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>26.150614</X><Y>4</Y><Z>23.080523</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8102">
@@ -135669,7 +135618,7 @@ return ZoneLight
         <Item class="Model" referent="8103">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQkAAABOaWdodEdsb3cCBgAAAEphbmVsYQwAAABNb2RlbDNEU2NhbGUGWxQ5KyzV8j8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGWxQ5KyzV8j8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
           </Properties>
           <Item class="Part" referent="8104">
             <Properties>
@@ -135701,7 +135650,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>26.975316</X><Y>3</Y><Z>29.924445</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8106">
@@ -135718,7 +135666,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>26.975316</X><Y>3</Y><Z>29.924445</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8107">
@@ -135735,7 +135682,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>26.975316</X><Y>4</Y><Z>29.924445</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8108">
@@ -135752,7 +135698,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>26.975316</X><Y>4</Y><Z>29.924445</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8109">
@@ -135769,7 +135714,6 @@ return ZoneLight
               <token name="Material">1568</token>
               <Vector3 name="size"><X>26.975316</X><Y>3</Y><Z>29.924445</Z></Vector3>
               <token name="TopSurface">0</token>
-              <BinaryString name="AttributesSerialize">AQAAAAkAAABOaWdodEdsb3cDAQ==</BinaryString>
             </Properties>
           </Item>
           <Item class="Part" referent="8110">
