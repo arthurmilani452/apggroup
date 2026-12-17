@@ -41,6 +41,14 @@ os scripts dele; não há jogadores nem física. Então o script enviado:
      segura aberta (ShopDoors.Step com gente falsa); quem está no tutorial abre a da Pastelaria chegando perto; o
      PushFor abre e devolve PushDelay; e um segurança perseguindo um boneco R15 do outro lado da porta fechada empurra
      a porta e fica parado o tempo do PushFor.
+  8. tirolesa (Task 28): o lugar publicado pode não ter a Tirolesa (o Model com o atributo Zipline); antes de ligar os
+     sistemas, a sessão monta a do gerador de agora (world.build_zipline), peça por peça, no Map. Confere: o prompt
+     "Descer"; as duas torres trocadas pelo modelo (Swaps); o morro (o TerrainBuilder de agora) no topo da torre e a areia
+     seca onde se cai, por raio só no terreno; Zipline.Ride num boneco R15 de um jogador falso: começa, recusa uma segunda
+     descida no meio desta, o Carry.Give recusa o malote de quem está descendo (ZIPLINE_RIDING), o AlignPosition rígido
+     leva a raiz pela linha do cabo, o PlatformStand, a roldana e o atributo Zipline; no fim, de pé na areia (o pé no
+     Landing) e tudo limpo; logo depois, o intervalo; na areia, longe do prompt; com malote e tonto, recusa; morrendo,
+     saindo do jogo e nocauteado (o Combat desce até o chão) no meio do caminho, solta e limpa.
 Os nomes do mapa que faltam no lugar publicado são procurados também no .rbxlx gerado agora (avenida/place): faltar
 só no publicado (mapa antigo) é aviso; faltar nos dois é falha.
 
@@ -157,6 +165,15 @@ def front_doors():
     return out
 
 
+def zipline_model():
+    """A Tirolesa (Task 28) montada agora pelo gerador (world.build_zipline: nada sorteia): Inst."""
+    sys.path.insert(0, os.path.join(AVENIDA, "builder"))
+    import world
+    from rbxlx import Inst
+
+    return world.build_zipline(Inst("Model", "Map"), world.Placer())
+
+
 def lua_value(v):
     """Uma propriedade ou um atributo do gerador (tools/rbxlx.py) como valor Luau; o Token (enum) vira { token = n }."""
     from rbxlx import CF, Color, Color8, Token, V3
@@ -207,6 +224,7 @@ def build_script():
         "local SPEC_SOURCES = " + lua_list(spec_list),
         "local SPEC_FILES = " + files,
         "local FRONT_DOORS = {\n" + "".join(f"\t[{json.dumps(sid)}] = {lua_inst(door)},\n" for sid, door in front_doors().items()) + "}",
+        "local ZIPLINE = " + lua_inst(zipline_model()),
         default_data(),
         f"""
 local HttpService = game:GetService("HttpService")
@@ -291,6 +309,22 @@ do
 			buildNode(FRONT_DOORS[id], shop)
 			table.insert(out.doorsBuilt, id)
 		end
+	end
+end
+
+-- 1c) a tirolesa (Task 28): o lugar publicado que não tem ganha a do gerador de agora (no Map, como no jogo)
+out.ziplineBuilt = false
+do
+	local has = false
+	for _, d in Workspace:GetDescendants() do
+		if d:IsA("Model") and d:GetAttribute("Zipline") == true then
+			has = true
+			break
+		end
+	end
+	if not has then
+		buildNode(ZIPLINE, Workspace:FindFirstChild("Map") or Workspace)
+		out.ziplineBuilt = true
 	end
 end
 
@@ -1298,6 +1332,185 @@ do
 	end
 end
 
+-- 5d) tirolesa (Task 28): Zipline.Ride num boneco R15 de um jogador falso, as recusas e a limpeza
+do
+	local Z = Registry.Zipline
+	local model = nil
+	for _, d in Workspace:GetDescendants() do
+		if d:IsA("Model") and d:GetAttribute("Zipline") == true then
+			model = d
+			break
+		end
+	end
+	local r = {{ exists = type(Z) == "table" and type(Z.Ride) == "function" and model ~= nil }}
+	play.zipline = r
+	if r.exists then
+		local C = Config.Zipline
+		local start, stop, landing = model.Start.Position, model.Stop.Position, model.Landing.Position
+		local prompt = model.Launch:FindFirstChildWhichIsA("ProximityPrompt")
+		r.prompt = prompt ~= nil and prompt:GetAttribute("ActionKey") == "PROMPT_ZIPLINE" and prompt.HoldDuration == 0
+		r.swapped = model.TorreAlta:GetAttribute("Swapped") == true and model.TorreBaixa:GetAttribute("Swapped") == true
+		-- o morro e a areia no terreno que o TerrainBuilder montou: raio de cima só no terreno
+		local onlyTerrain = RaycastParams.new()
+		onlyTerrain.FilterType = Enum.RaycastFilterType.Include
+		onlyTerrain.FilterDescendantsInstances = {{ Workspace.Terrain }}
+		local look = Vector3.new(stop.X - start.X, 0, stop.Z - start.Z).Unit
+		local top = model.TorreAlta.Anchor.Position
+		local function down(p)
+			local hit = Workspace:Raycast(Vector3.new(p.X, 80, p.Z), Vector3.new(0, -120, 0), onlyTerrain)
+			return if hit then hit.Position.Y else nil, if hit then hit.Material.Name else nil
+		end
+		-- embaixo das 4 pernas da torre alta (a 2,6 do meio, nos dois eixos dela) o morro fica no topo; o mais baixo deles
+		local side = Vector3.new(-look.Z, 0, look.X)
+		r.hillY, r.hillMat = math.huge, nil
+		for _, k in {{ {{ 1, 1 }}, {{ 1, -1 }}, {{ -1, 1 }}, {{ -1, -1 }} }} do
+			local y, mat = down(top + (side * k[1] + look * k[2]) * 2.6)
+			if y and y < r.hillY then
+				r.hillY, r.hillMat = y, mat
+			end
+		end
+		r.towerFoot = top.Y
+		r.sandY, r.sandMat = down(landing)
+		r.landingY = landing.Y
+		local function feetOf(m)
+			local lowest = math.huge
+			for _, q in m:GetChildren() do
+				if q:IsA("BasePart") then
+					local cf, size = q.CFrame, q.Size
+					local half = (math.abs(cf.RightVector.Y) * size.X + math.abs(cf.UpVector.Y) * size.Y + math.abs(cf.LookVector.Y) * size.Z) / 2
+					lowest = math.min(lowest, q.Position.Y - half)
+				end
+			end
+			return lowest
+		end
+		local function leftovers(m)
+			local n = 0
+			for _, q in m:GetDescendants() do
+				if q.Name == "ZiplineAlign" or q.Name == "ZiplineTurn" or q.Name == "ZiplineAttach" or q.Name == "ZiplineHandle" then
+					n += 1
+				end
+			end
+			return n
+		end
+		local function newRig(label, userId, parent)
+			local okRig, rig = pcall(function()
+				return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+			end)
+			if not okRig then
+				r.err = "boneco: " .. tostring(rig)
+				return nil
+			end
+			rig.Name = "GameCheck_" .. label
+			rig.Parent = Workspace
+			-- Parent: o Carry.Give só olha um jogador que está no jogo (o do malote); os outros sem Parent (nada manda remoto a eles)
+			local who = {{ Name = "GameCheck" .. label, DisplayName = "GameCheck" .. label, UserId = userId, Parent = parent, Character = rig }}
+			return rig, who
+		end
+		-- no deck, embaixo da roldana (sem física na sessão: fica onde for posto)
+		local function onDeck(rig)
+			local root = rig.HumanoidRootPart
+			root.Anchored = true
+			rig:PivotTo(CFrame.lookAt(start - Vector3.new(0, C.Hang, 0), start - Vector3.new(0, C.Hang, 0) + look))
+			root.Anchored = false
+		end
+		local rig, who = newRig("Zip", -24242428, Players)
+		if rig then
+			local root, humanoid = rig.HumanoidRootPart, rig:FindFirstChildOfClass("Humanoid")
+			onDeck(rig)
+			r.ok1, r.why1 = Z.Ride(who, model)
+			r.ok2, r.why2 = Z.Ride(who, model)
+			r.riding = Z.IsRiding(who)
+			local okGive, given, giveWhy = pcall(Registry.Carry.Give, who, {{ Kind = "shop", Amount = 10, ShopId = "Pastelaria" }})
+			r.give, r.giveWhy, r.carrying = okGive and given, if okGive then giveWhy else tostring(given), Registry.Carry.IsCarrying(who)
+			if r.carrying then
+				Registry.Carry.Drop(who, "left")
+			end
+			local align = root:FindFirstChild("ZiplineAlign")
+			local a, b = start - Vector3.new(0, C.Hang, 0), stop - Vector3.new(0, C.Hang, 0)
+			r.startOff = if align then (align.Position - a).Magnitude else -1
+			task.wait(C.Time / 2)
+			align = root:FindFirstChild("ZiplineAlign")
+			r.align = align ~= nil and align:IsA("AlignPosition") and align.RigidityEnabled and align.Mode == Enum.PositionAlignmentMode.OneAttachment
+			r.turn = root:FindFirstChild("ZiplineTurn") ~= nil
+			r.handle = rig:FindFirstChild("ZiplineHandle") ~= nil
+			r.platform = humanoid.PlatformStand
+			r.attr = rig:GetAttribute("Zipline") == true
+			if align then
+				local ab = b - a
+				local k = (align.Position - a):Dot(ab) / ab:Dot(ab)
+				r.midK = k
+				r.midOff = (align.Position - (a + ab * k)).Magnitude
+			end
+			task.wait(C.Time / 2 + 0.4)
+			r.landDist = Vector2.new(root.Position.X - landing.X, root.Position.Z - landing.Z).Magnitude
+			r.feetY = feetOf(rig) - landing.Y
+			r.ridingAfter = Z.IsRiding(who)
+			r.left = leftovers(rig)
+			r.platformAfter = humanoid.PlatformStand
+			r.attrAfter = rig:GetAttribute("Zipline")
+			r.okCool, r.whyCool = Z.Ride(who, model)
+			task.wait(C.Cooldown + 0.1)
+			r.okFar, r.whyFar = Z.Ride(who, model) -- na areia: longe do prompt
+			onDeck(rig)
+			local realCarry = Registry.Carry.IsCarrying
+			Registry.Carry.IsCarrying = function()
+				return true
+			end
+			r.okCarry, r.whyCarry = Z.Ride(who, model)
+			Registry.Carry.IsCarrying = realCarry
+			rig:SetAttribute("Knocked", true)
+			r.okKnocked, r.whyKnocked = Z.Ride(who, model)
+			rig:SetAttribute("Knocked", false)
+			-- morre no meio do caminho: solta e limpa
+			r.okDie = Z.Ride(who, model)
+			task.wait(0.3)
+			humanoid.Health = 0
+			task.wait(0.2)
+			r.dieRiding = Z.IsRiding(who)
+			r.dieLeft = leftovers(rig)
+			Z.OnPlayerRemoving(who)
+			rig:Destroy()
+		end
+		-- sai do jogo no meio do caminho
+		local rig2, who2 = newRig("Zip2", -24242429, nil)
+		if rig2 then
+			onDeck(rig2)
+			r.okLeave = Z.Ride(who2, model)
+			task.wait(0.3)
+			Z.OnPlayerRemoving(who2)
+			r.leaveRiding = Z.IsRiding(who2)
+			r.leaveLeft = leftovers(rig2)
+			r.leavePlatform = rig2:FindFirstChildOfClass("Humanoid").PlatformStand
+			rig2:Destroy()
+		end
+		-- nocauteado no meio do caminho: o Combat desce até o chão embaixo do cabo e ancora; a tirolesa solta
+		local rig3, who3 = newRig("Zip3", -24242430, nil)
+		if rig3 then
+			rig3:SetAttribute("MaxStamina", 100)
+			rig3:SetAttribute("Stamina", 100)
+			rig3:SetAttribute("Knocked", false)
+			onDeck(rig3)
+			r.okKnock = Z.Ride(who3, model)
+			task.wait(0.3)
+			-- (sem física o boneco não andou: põe no meio do cabo, onde o AlignPosition estaria)
+			local root3 = rig3.HumanoidRootPart
+			root3.Anchored = true
+			local mid = start + (stop - start) * 0.5 - Vector3.new(0, C.Hang, 0)
+			rig3:PivotTo(CFrame.lookAt(mid, mid + look))
+			root3.Anchored = false
+			local before = feetOf(rig3)
+			pcall(Registry.Combat.Knock, who3)
+			task.wait(0.2)
+			r.knockRiding = Z.IsRiding(who3)
+			r.knockLeft = leftovers(rig3)
+			r.knockDrop = before - feetOf(rig3)
+			r.knockAnchored = root3.Anchored
+			Z.OnPlayerRemoving(who3)
+			rig3:Destroy()
+		end
+	end
+end
+
 -- 6) os specs puros dentro do Roblox
 local function walk(path)
 	local node = game
@@ -1621,6 +1834,44 @@ def check(result):
                 f"depois volta a andar ({g})")
         else:
             info("sem segurança do Quiosque na sessão: o empurrão da porta não foi conferido")
+    z = p.get("zipline") or {}
+    if result.get("ziplineBuilt"):
+        info("o lugar publicado não tem a Tirolesa: montada na sessão pelo gerador de agora (world.build_zipline)")
+    row(z.get("exists") is True and z.get("prompt") is True and not z.get("err"),
+        "Zipline ligou e a Tirolesa tem o ZiplinePrompt (PROMPT_ZIPLINE, sem segurar)" + (f": {z.get('err')}" if z.get("err") else ""))
+    if z.get("exists"):
+        row(z.get("swapped") is True, "as duas torres da tirolesa trocadas pelos modelos TorreTirolesa e TorreTirolesaBaixa (Swaps)")
+        hy, foot = z.get("hillY"), z.get("towerFoot", 0)
+        row(hy is not None and abs(hy - (foot + 0.1)) <= 0.15 and z.get("hillMat") == "Grass",
+            f"o morro no terreno: grama embaixo das 4 pernas da torre alta, a mais baixa em {hy} (o pé da torre em {foot:.2f}, "
+            "0,1 enterrado)")
+        sy, ly = z.get("sandY"), z.get("landingY", 0)
+        row(sy is not None and abs(sy - ly) <= 0.15 and z.get("sandMat") == "Sand",
+            f"onde se cai: areia seca em {sy} (o Landing em {ly:.2f}, material {z.get('sandMat')})")
+        row(z.get("ok1") is True and z.get("ok2") is False and z.get("why2") == "riding" and z.get("riding") is True,
+            f"Zipline.Ride num R15 falso começa, e outra descida no meio desta é recusada ({z.get('why1')}, {z.get('why2')})")
+        row(not z.get("give") and z.get("giveWhy") == "ZIPLINE_RIDING" and not z.get("carrying"),
+            f"descendo, o Carry.Give recusa o malote ({z.get('giveWhy')}): nenhum malote anda no cabo")
+        row(abs(z.get("startOff", 99)) < 0.05 and z.get("align") is True and z.get("turn") is True and z.get("handle") is True
+            and z.get("platform") is True and z.get("attr") is True and 0.2 < z.get("midK", 0) < 0.8 and z.get("midOff", 99) < 0.05,
+            f"no meio: AlignPosition rígido na linha do cabo (fração {z.get('midK', 0):.2f}, fora da linha {z.get('midOff', 99):.3f}), "
+            "AlignOrientation, roldana, PlatformStand e o atributo Zipline")
+        row(z.get("landDist", 99) < 0.2 and abs(z.get("feetY", 99)) < 0.3 and z.get("ridingAfter") is False and z.get("left") == 0
+            and z.get("platformAfter") is False and z.get("attrAfter") is None,
+            f"no fim (Config.Zipline.Time): de pé na areia (a {z.get('landDist', 99):.2f} do Landing, o pé a "
+            f"{z.get('feetY', 99):+.2f}), solto e tudo limpo ({z.get('left')} restos)")
+        row(z.get("okCool") is False and z.get("whyCool") == "cooldown" and z.get("okFar") is False and z.get("whyFar") == "far",
+            f"logo depois recusa pelo intervalo ({z.get('whyCool')}); na areia, longe do prompt ({z.get('whyFar')})")
+        row(z.get("okCarry") is False and z.get("whyCarry") == "carrying" and z.get("okKnocked") is False and z.get("whyKnocked") == "knocked",
+            f"com malote e tonto não desce ({z.get('whyCarry')}, {z.get('whyKnocked')})")
+        row(z.get("okDie") is True and z.get("dieRiding") is False and z.get("dieLeft") == 0,
+            f"morreu no meio do caminho: solto e limpo ({z.get('dieLeft')} restos)")
+        row(z.get("okLeave") is True and z.get("leaveRiding") is False and z.get("leaveLeft") == 0 and z.get("leavePlatform") is False,
+            f"saiu do jogo no meio do caminho (OnPlayerRemoving): solto e limpo ({z.get('leaveLeft')} restos)")
+        row(z.get("okKnock") is True and z.get("knockRiding") is False and z.get("knockLeft") == 0 and z.get("knockAnchored") is True
+            and z.get("knockDrop", 0) > 3,
+            f"nocauteado no meio do caminho: a tirolesa solta e limpa, e o Combat desce {z.get('knockDrop', 0):.1f} studs até o chão "
+            "embaixo do cabo e ancora")
     failed_specs = [s for s in result["specs"] if s["count"] > 0]
     for s in failed_specs:
         row(False, f"spec {s['name']} no Roblox: {s['count']} falhas {s['errors']}")

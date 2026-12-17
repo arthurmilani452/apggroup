@@ -61,6 +61,22 @@ embutido) em `life`, e o `main.js` desenha uma foto parada: as gotas como pontos
 `WorldLifeRules.Jet`, e as gaivotas com as mesmas peças e contas (`GullPlan`, `Gull`, `GullWing`) no instante 6,2 s. O que
 pisca, balança e gira (neon, varais, bandeirinhas, barcos, marcos, relógio) não aparece mexendo numa foto.
 
+### Mar mais vivo (Task 31)
+
+A espuma da Praia é uma peça branca meio transparente (Transparency 0,6: a faixa de espuma) com uma `Texture` na face de
+cima (a renda). O `export.py` marca a Texture de peça transparente com `part` (a Transparency da peça) e a prévia desenha
+essa imagem (`avenida/art/checker/espuma.png`) com o alfa do PNG, depois da água; a Texture de peça opaca (o ladrilho) sai
+como antes. No Roblox, não se sabe ao certo se a Texture apaga junto com a peça; a faixa vale de um jeito ou de outro. No jogo a faixa vai e volta; na foto fica parada no lugar. Os peixes e o golfinho, que no jogo a tela faz
+saltar de vez em quando (`StarterPlayerScripts/WorldLife`, atributos `Fish` e `Dolphin`), saem do `export.py` em `life.leaps`
+(as peças de saltos e os pontos `Salto`) e `life.sea` (os números do `Config.WorldLife.Fish` e `.Dolphin` embutido); o
+`main.js` **posa** um cardume (os peixes do `School`, cada um de uma das `Colors`) e um golfinho no meio do salto, no ponto
+de cada peça de saltos mais perto do meio dela, indo para +X, com as mesmas contas (`WorldLifeRules.Leap`, `School`,
+`LeapSurface`) e os respingos de quando saíram da água. O FBX vem de `art/blender/out` (`Peixe.fbx`, `Golfinho.fbx`).
+
+```sh
+node avenida/tools/preview/render.mjs /tmp/m.json /tmp/mar "cam:335,4.5,70:352,2.5,150:2" "cam:348.5,2.6,107:348.5,2.2,120:2"
+```
+
 ### Pedestres (Task 34)
 
 No jogo, a tela de cada jogador (`StarterPlayerScripts/Pedestrians`) põe bonecos R15 de verdade andando nas pistas do mapa (as

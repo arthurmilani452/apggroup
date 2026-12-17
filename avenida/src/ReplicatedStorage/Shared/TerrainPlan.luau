@@ -8,7 +8,7 @@
 	  { Kind = "Block", Center = {x, y, z}, Size = {sx, sy, sz}, Yaw = graus em Y, Material = "Grass", Tag = "floor" }
 	  { Kind = "Wedge", ... igual ao Block } (rampa como a WedgePart: alta no +Z local, baixa no -Z local)
 	  { Kind = "Cylinder", Center = {x, y, z}, Radius = r, Height = h, Material = "Grass", Tag = "hill" } (em pé)
-	  Material "Air" apaga; "Water" enche de água. Tag diz para que serve (floor, patch, sea, pond, under, hill).
+	  Material "Air" apaga; "Water" enche de água. Tag diz para que serve (floor, patch, sea, pond, under, hill, mound).
 	O Config.Terrain fala em SUPERFÍCIE (o que aparece no jogo). Medido num servidor do Roblox: o sólido aparece
 	SurfaceLift (2) studs acima do topo do bloco; a água não sobe; o FillCylinder arredonda a altura para o voxel
 	inteiro. Por isso todo topo de bloco sólido aqui é "superfície - SurfaceLift".
@@ -239,6 +239,15 @@ function TerrainPlan.Build(Config: any): { Item }
 			row(seg[1], seg[2] + H.Spacing / 2, seg[3] - H.Spacing / 4, function(along, radius, out)
 				return along, side * (X.Side + H.Gap + radius + out)
 			end)
+		end
+	end
+
+	-- 7. o morro da tirolesa (Task 28): o único DENTRO dos muros; um cilindro por degrau, de fora para dentro (o de dentro
+	-- pinta por cima), cada um com o topo na superfície pedida (Tiers: { raio, superfície })
+	local mound = T.Mound
+	if mound then
+		for _, tier in mound.Tiers do
+			cylinder("mound", mound.Material, mound.X, mound.Z, tier[1], bottom, tier[2] - lift)
 		end
 	end
 

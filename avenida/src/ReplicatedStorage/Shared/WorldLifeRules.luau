@@ -38,6 +38,18 @@
 	  • GullWing(t, plan)                  -> o giro (radianos, para cima) da asa e o da ponta em relação à asa
 	  • PrintStep(t, every, out)           -> n, slide: o número da nota (uma a cada `every` s) e quanto ela já saiu (0 a 1: sai
 	                                          na parte `out` do ciclo e fica toda para fora até a próxima)
+	Task 31 (mar mais vivo: os peixes, o golfinho e a espuma da Praia; L = Config.WorldLife.Fish ou .Dolphin):
+	  • Leap(u, L)                         -> along, up, pitch: na fração u (0 a 1) do salto, quanto andou no chão (0 a Length),
+	                                          a altura em relação à água (sai de Depth abaixo, sobe até Height no meio e volta a
+	                                          Depth abaixo) e o giro do nariz (radianos, para cima > 0) seguindo o arco
+	  • LeapSurface(L)                     -> uOut, uIn: as frações do salto em que ele fura a água (sai e volta)
+	  • LeapGap(h, every)                  -> os segundos até o próximo salto, de every[1] a every[2] pelo sorteio h (0 a 1)
+	  • LeapDir(h1, h2, turnDeg)           -> dx, dz: o rumo no chão (tamanho 1), ao longo da praia (+X com h1 < 0,5, senão
+	                                          -X), girado até turnDeg graus (por h2): quem está na areia vê o salto de lado
+	  • School(k, n, spread, stagger)      -> side, delay: o peixe k de n do cardume, de lado (studs, em volta do ponto, spread
+	                                          entre vizinhos) e quantos segundos depois do primeiro ele salta
+	  • Foam(t, amp, period, phase, alpha) -> offset, transparency: quanto a espuma foi para a areia (de -amp a amp) e a
+	                                          Transparency da Texture (alpha[1] lá na areia, mais branca, até alpha[2] no mar)
 ]]
 
 local WorldLifeRules = {}
@@ -317,6 +329,47 @@ function WorldLifeRules.PrintStep(t: number, every: number, out: number): (numbe
 	local n = math.floor(math.max(t, 0) / e)
 	local u = (math.max(t, 0) - n * e) / e
 	return n, math.min(1, u / math.max(out, 1e-3))
+end
+
+---------------------------------------------------------------------
+-- Task 31 (mar mais vivo)
+---------------------------------------------------------------------
+
+-- a parábola de Depth abaixo da água até Height acima (no meio) e de volta, andando Length no chão em passo igual
+function WorldLifeRules.Leap(u: number, L: any): (number, number, number)
+	local k = math.clamp(u, 0, 1)
+	local rise = L.Height + L.Depth
+	local up = -L.Depth + rise * 4 * k * (1 - k)
+	-- o nariz na direção do arco: a derivada da altura (rise * 4 * (1 - 2k)) sobre a do chão (Length), as duas por u
+	return L.Length * k, up, math.atan2(rise * 4 * (1 - 2 * k), L.Length)
+end
+
+function WorldLifeRules.LeapSurface(L: any): (number, number)
+	local rise = L.Height + L.Depth
+	if L.Depth <= 0 or rise <= 0 then
+		return 0, 1
+	end
+	-- -Depth + rise * 4u(1 - u) = 0
+	local d = math.sqrt(1 - L.Depth / rise)
+	return (1 - d) / 2, (1 + d) / 2
+end
+
+function WorldLifeRules.LeapGap(h: number, every: { number }): number
+	return every[1] + (every[2] - every[1]) * math.clamp(h, 0, 1)
+end
+
+function WorldLifeRules.LeapDir(h1: number, h2: number, turnDeg: number): (number, number)
+	local a = math.rad((2 * h2 - 1) * turnDeg) + (if h1 < 0.5 then 0 else math.pi)
+	return math.cos(a), math.sin(a)
+end
+
+function WorldLifeRules.School(k: number, n: number, spread: number, stagger: number): (number, number)
+	return (k - (n + 1) / 2) * spread, (k - 1) * stagger
+end
+
+function WorldLifeRules.Foam(t: number, amp: number, period: number, phase: number, alpha: { number }): (number, number)
+	local s = math.sin(2 * math.pi * t / math.max(period, 1e-3) + phase)
+	return amp * s, alpha[1] + (alpha[2] - alpha[1]) * (1 - s) / 2
 end
 
 return WorldLifeRules

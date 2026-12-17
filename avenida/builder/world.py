@@ -39,6 +39,11 @@ níveis, com o atributo Fountain), a estátua dourada do mascote em cima dele (E
 fica com o nome e no lugar) viram âncoras dos modelos do Blender, sorteando o mesmo que os blocos de antes.
 Task 27 (fase 3, bases em 3D; medidas em bases.py, modelo em art/blender/Bases.py): as linhas pintadas em volta de cada base
 (a âncora LinhasBase, na cor da base, e as faixas em blocos) e a âncora Treadmill da esteira de velocidade (o PlotBuilder monta).
+Task 28 (fase 3, tirolesa e escadas; medidas em zipline.py, modelos em art/blender/Tirolesa.py): a tirolesa do morro do Bairro
+(o Config.Terrain.Mound) até a areia da Praia (build_zipline) e as escadas de mão em 4 telhados (build_ladders), depois das
+zonas e sem sorteio.
+Task 31 (fase 3, mar mais vivo; medidas em beach.py): no fim da Praia (sea_life, sem sorteio), a faixa de espuma na linha da
+água e os pontos dos saltos dos peixes e do golfinho, longe do cabo da tirolesa, do píer e dos barcos. A água não muda.
 Task 35 (fase 3, bichinhos): os lugares dos pombos na praça e dos caranguejos na areia da Praia (build_critters, peças fantasmas
 na pasta Map.Critters, do mapa já montado, sem sorteio); a tela de cada jogador põe os bichos (StarterPlayerScripts/Critters).
 """
@@ -56,7 +61,8 @@ import props
 import shops
 import skyline
 import trampolines
-from common import MAP, PART_SEEDS, RNG, SHOPS, TERRAIN, ZONE_COLORS, box, ghost, part, reseed, wall
+import zipline
+from common import ANCHORS, MAP, PART_SEEDS, RNG, SHOPS, TERRAIN, ZONE_COLORS, box, ghost, part, reseed, wall
 from decor import B, C, D, FLOOR, OVERLAY, SIDEWALK, Wg, frame, sign
 from rbxlx import CF, Color, Content, Inst, Int, Token, UDim2
 from swap import anchor, hitbox, hitboxes
@@ -666,6 +672,7 @@ def biome_praia(m, pl, x0):
         if net:
             props.volley_net(m, *net)
     gull_spots(m, x0, shore)
+    sea_life(m, x0, shore)
 
 
 def gull_spots(m, x0, shore):
@@ -675,6 +682,53 @@ def gull_spots(m, x0, shore):
     for u, side, height, count in beach.GULLS["spots"]:
         ghost(m, "Gaivotas", x0 + u, height, side * (shore + beach.GULLS["sea"]), 1, 1, 1, CastShadow=False,
               attributes={"Gulls": int(count)})
+
+
+def sea_keepouts(x0):
+    """O que os saltos do mar evitam (Task 31), como segmentos no chão com a grossura de cada um (ax, az, bx, bz, raio): o
+    cabo da tirolesa (da roldana no alto até o fim na trave, visto de cima), cada píer (o tabuado) e cada barco (a caixa do
+    casco em volta da âncora) que a zona que começa em x0 já pôs."""
+    c = zipline.cable()
+    out = [(c["start"][0], c["start"][2], c["end"][0], c["end"][2], 0.0)]
+    for name, (x, _, z), ry, _ in ANCHORS:
+        if not x0 <= x <= x0 + ZL:
+            continue
+        if name == "Pier":
+            half = boats.PIER["length"] / 2
+            dx, dz = -math.sin(math.radians(ry)) * half, -math.cos(math.radians(ry)) * half  # ao longo do Z da âncora
+            out.append((x - dx, z - dz, x + dx, z + dz, boats.PIER["width"] / 2))
+        elif name in boats.BOATS:
+            W, z0, z1, _, _ = boats.BOATS[name]["hull"]
+            out.append((x, z, x, z, math.hypot(W / 2, max(abs(z0), abs(z1)))))
+    return out
+
+
+def sea_life(m, x0, shore):
+    """O mar mais vivo da Praia (Task 31, spec A.9 item 7; medidas em beach.FOAM e beach.LEAPS), de cada lado da avenida: a faixa
+    de espuma (Espuma) na linha da água, a própria peça branca e meio transparente (beach.FOAM alpha), sem colisão, toque,
+    consulta nem sombra, com a renda da Texture de espuma por cima (a imagem beach.FOAM["image"] do Shared/AssetIds; sem a
+    imagem, sem faixa) e o atributo Foam (o vai e volta); e as peças fantasma dos saltos (SaltosPeixe com Fish,
+    SaltosGolfinho com Dolphin) com um Attachment Salto em cada ponto, longe do cabo da tirolesa, do píer e dos barcos que a
+    zona já pôs (sea_keepouts). A tela (WorldLife) mexe a espuma e faz os peixes e o golfinho saltarem. A água do terreno
+    não muda. Não sorteia nada."""
+    water = TERRAIN["WaterTop"]
+    F = beach.FOAM
+    url = ASSET_IDS.get(F["image"])
+    keep = sea_keepouts(x0)
+    for side in (1, -1):
+        if url:
+            cx, cy, cz, sx, sy, sz, ry = beach.foam_strip(x0, ZL, shore, water, side)
+            # a peça é a faixa de espuma (branca, meio transparente); a Texture põe a renda, que o motor pode ou não apagar junto
+            foam = box("Espuma", cx, cy, cz, sx, sy, sz, (255, 255, 255), ry=ry, transparency=F["alpha"], collide=False,
+                       CanTouch=False, CanQuery=False, CastShadow=False)
+            foam.attributes["Foam"] = F["amp"]
+            foam.add(Inst("Texture", "Bolhas", Face=Token(1), StudsPerTileU=F["tile"], StudsPerTileV=F["width"], Texture=Content(url)))
+            m.add(foam)
+        for kind, L in beach.LEAPS.items():
+            gx, gz = x0 + ZL / 2, side * (shore + (L["near"] + L["far"]) / 2)
+            spots = ghost(m, L["ghost"], gx, water, gz, 1, 1, 1, CastShadow=False, attributes={L["attr"]: True})
+            for x, z in beach.leap_spots(kind, x0, ZL, shore, side, keep, EDGE):
+                spots.add(Inst("Attachment", "Salto", CFrame=CF(round(x - gx, 3), 0.0, round(z - gz, 3))))
 
 
 def biome_deserto(m, pl, x0):
@@ -1695,6 +1749,208 @@ def build_edges(m):
     m.add(obra)
 
 
+# ------------------------------------------------------------------ tirolesa e escadas (Task 28)
+
+CABLE = (52, 56, 70)  # o cabo de aço escuro
+LADDER_WOOD = (226, 182, 124)  # a madeira clara da escada de mão (a do modelo Escada)
+
+
+def _truss(parent, x, y, z, length, ry):
+    """A TrussPart invisível de 2 x `length` x 2 (o Roblox só deixa esse corte) em pé, com o centro em (x, y, z): só ela colide
+    (o jogador sobe por ela); sem toque, na consulta (a linha de visão e o raycast de quem sobe a enxergam)."""
+    p = part("Truss", (zipline.TRUSS, length, zipline.TRUSS), CF.angles(x, y, z, 0, math.radians(ry), 0), (255, 255, 255),
+             cls="TrussPart", transparency=1, CanTouch=False, CastShadow=False)
+    parent.add(p)
+    return p
+
+
+def _tilted_hitbox(parent, x, y, z, size, ry, tilt):
+    """Hitbox invisível girada ry graus em Y e depois tilt graus no X dela (a água do telhado: CFrame.Angles(0, ry, 0) *
+    CFrame.Angles(tilt, 0, 0))."""
+    a, b = math.radians(ry), math.radians(tilt)
+    c, s, ct, st = math.cos(a), math.sin(a), math.cos(b), math.sin(b)
+    r = (c, s * st, s * ct, 0.0, ct, -st, -s, c * st, c * ct)
+    p = part("Hitbox", size, CF(x, y, z, r), (255, 255, 255), transparency=1, CanTouch=False)
+    parent.add(p)
+    return p
+
+
+def build_zipline(m, pl):
+    """A tirolesa (Task 28, spec A.9 item 4; medidas em zipline.py, modelos em art/blender/Tirolesa.py), do topo do morro do
+    Bairro (o Config.Terrain.Mound, o único morro dentro dos muros) até a areia seca da Praia. Nada sorteia: o resto do mapa
+    fica igual. O Model Tirolesa (atributo Zipline = true) tem:
+      TorreAlta    a âncora TorreTirolesa no topo do morro, de frente para o cabo, com as Hitboxes de zipline.tower_solids (as
+                   pernas, o deck e o guarda-corpo) e a TrussPart Truss atrás, do topo do morro até o deck (sobe-se por ela);
+                   os blocos (quando o modelo não chega) não colidem
+      TorreBaixa   a âncora TorreTirolesaBaixa na areia, com os 2 postes (Hitboxes)
+      Cabo         o cabo (cilindro fino, não colide) da garra do pórtico até a trave da torre baixa
+      Start, Stop, Landing, Launch  as peças fantasmas que o servidor (Game/Zipline) lê: a roldana no começo e onde ela para,
+                   o pé na areia e o prompt "Descer" (ZiplinePrompt, apertar E, sem segurar) em cima do deck
+    Reserva no Placer o morro e a chegada (o que vier depois não pisa neles)."""
+    c = zipline.cable()
+    T = zipline.TOWER
+    hold = Inst("Model", "Tirolesa", attributes={"Zipline": True})
+    # a torre alta: os blocos (4 pernas, o deck, os guarda-corpos, o pórtico e a escada de trás), a âncora e as Hitboxes
+    x, y0, z, ry = c["top"]
+    L = frame(x, z, ry)
+    top = Inst("Model", "TorreAlta")
+    wood, dark = (204, 150, 96), (150, 100, 62)
+    for kx in (-1, 1):
+        for kz in (-1, 1):
+            h = (T["gantry"] if kz < 0 else T["canopy"]) - 0.05  # (o topo 0,05 abaixo da viga e da cobertura: sem cintilar)
+            u, w = L(kx * T["leg"], kz * T["leg"])
+            D(top, "TowerPost", u, y0 + h / 2, w, 0.8, h, 0.8, dark, "Wood", ry, exact=True)
+    u, w = L(0, 0)
+    D(top, "TowerDeck", u, y0 + T["deck"] - T["thick"] / 2, w, 2 * T["half"], T["thick"], 2 * T["half"], wood, "WoodPlanks", ry,
+      exact=True)
+    for kx in (-1, 1):
+        u, w = L(kx * (T["half"] - 0.15), 0)
+        D(top, "TowerRail", u, y0 + T["deck"] + T["rail"] - 0.15, w, 0.3, 0.3, 2 * T["half"], (232, 56, 60), "SmoothPlastic", ry,
+          exact=True)
+    u, w = L(0, -T["leg"])
+    D(top, "TowerBeam", u, y0 + T["gantry"] - T["beam"] / 2, w, 2 * T["leg"] + 1.0, T["beam"], 0.9, (255, 204, 40),
+      "SmoothPlastic", ry, exact=True)
+    u, w = L(0, T["leg"] - 0.5)
+    D(top, "TowerRoof", u, y0 + T["canopy"] + 0.15, w, 2 * T["leg"] + 1.6, 0.3, 5.0, (232, 56, 60), "Fabric", ry, exact=True)
+    tx, ty, tz, tl = zipline.tower_truss()
+    for k in (-1, 1):
+        u, w = L(tx + k * zipline.LADDER["rail_x"], tz + zipline.TRUSS / 2 - 0.2)
+        D(top, "TowerLadder", u, y0 + (T["deck"] + zipline.LADDER["up"]) / 2, w, 0.28, T["deck"] + zipline.LADDER["up"], 0.22,
+          LADDER_WOOD, "Wood", ry, exact=True)
+    anchor(top, "TorreTirolesa", x, y0, z, ry=ry)
+    hitboxes(top, zipline.tower_solids(), x, y0, z, ry)
+    hold.add(top)
+    u, w = L(tx, tz)
+    _truss(hold, u, y0 + ty, w, tl, ry)
+    # a torre baixa: os 2 postes e a trave em blocos, a âncora e os postes (Hitboxes)
+    bx, by0, bz, bry = c["low"]
+    Lb = frame(bx, bz, bry)
+    low = Inst("Model", "TorreBaixa")
+    W = zipline.LOW
+    for k in (-1, 1):
+        u, w = Lb(k * W["post"], 0)
+        D(low, "LowPost", u, by0 + (W["top"] - 0.05) / 2, w, 0.8, W["top"] - 0.05, 0.8, dark, "Wood", bry, exact=True)
+    u, w = Lb(0, 0)
+    D(low, "LowBeam", u, by0 + W["top"] - W["beam"] / 2, w, 2 * W["post"] + 1.0, W["beam"], 0.9, (255, 204, 40),
+      "SmoothPlastic", bry, exact=True)
+    anchor(low, "TorreTirolesaBaixa", bx, by0, bz, ry=bry)
+    hitboxes(low, zipline.low_solids(), bx, by0, bz, bry)
+    hold.add(low)
+    # o cabo e os pontos do servidor
+    decor.rod(hold, "Cabo", c["start"], c["end"], 0.4, CABLE, "Metal", exact=True, shadow=False)
+    for name in ("start", "stop", "landing"):
+        ghost(hold, name.capitalize(), *c[name], 0.4, 0.4, 0.4)
+    launch = ghost(hold, "Launch", *c["launch"], 1.0, 1.0, 1.0, ry=ry)
+    launch.add(Inst("ProximityPrompt", "ZiplinePrompt", ActionText="Descer", ObjectText="Tirolesa", MaxActivationDistance=8.0,
+                    HoldDuration=0.0, RequiresLineOfSight=False,
+                    attributes={"ActionKey": "PROMPT_ZIPLINE", "ObjectKey": "PROMPT_TIROLESA"}))
+    m.add(hold)
+    r = zipline.MOUND["tiers"][0][0]
+    pl.reserve(zipline.MOUND["x"], zipline.MOUND["z"], 2 * r, 2 * r)
+    pl.reserve(c["landing"][0], c["landing"][2], 8, 8)
+    return hold
+
+
+def _ladder_candidates(m):
+    """[(tipo, Model da zona, Model do prédio, modelo, escala, x, z, giro)] das casinhas (House) e dos prédios de neon
+    (NeonTower) já postos nas zonas, na ordem do mapa."""
+    out = []
+    for zone in m.children:
+        if zone.cls != "Model" or not zone.name.startswith("Zone"):
+            continue
+        for b in zone.children:
+            if b.cls == "Model" and b.name in ("House", "NeonTower") and "Model3D" in b.attributes:
+                g = b.find("Anchor").props["CFrame"]
+                ry = math.degrees(math.atan2(g.r[2], g.r[0]))
+                out.append((b.name, zone, b, b.attributes["Model3D"], float(b.attributes.get("Model3DScale", 1)), g.p[0], g.p[2], ry))
+    return out
+
+
+def _roof_props():
+    """(x, z) das âncoras dos telhados dos prédios de neon (os hologramas e os holofotes da Task 21)."""
+    return [(x, z) for name, (x, _, z), _, _ in ANCHORS if name.startswith(("Holograma", "Holofote"))]
+
+
+def build_ladders(m, pl):
+    """As escadas de mão (Task 28, spec A.9 item 4; medidas em zipline.py, modelo Escada em art/blender/Tirolesa.py) em 4
+    telhados, escolhidos sem sorteio entre os prédios que as zonas já puseram (o mapa fica igual):
+      2 casinhas do Bairro de cumeeira na largura (CasinhaBairro1 e 2, zipline.ROOFS: o beiral fica atrás), as mais perto da
+        praça (o menor x);
+      2 prédios da Cidade Neon sem holograma nem holofote no telhado, os mais baixos (a subida mais curta);
+    os dois só onde o prédio inteiro e a escada ficam a zipline.MIN_CLEAR ou mais de toda base e loja e o lugar da escada
+    (atrás do prédio, o lado longe da pista) está livre no Placer. Cada uma é um Model Ladder (atributo Ladder = o tipo do
+    prédio) na zona do prédio, com: a TrussPart Truss (invisível, a única peça que colide; do chão até um pouco acima da
+    beirada do telhado), os lances do modelo Escada por cima dela (âncoras Escada1..n, esticadas em Y; os blocos dos trilhos
+    e degraus não colidem) e, na casinha, as 2 Hitboxes inclinadas das águas do telhado (zipline.roof_planes): a Hitbox da
+    casinha é só o corpo, até o beiral, e o telhado de duas águas fica em cima dela."""
+    plots = trampolines.plot_rects(MAP)
+    shop_rects = [shops.footprint(sid) for sid in SHOPS]
+    roof_props = _roof_props()
+    picked = {"House": [], "NeonTower": []}
+    for kind, zone, b, name, s, x, z, ry in _ladder_candidates(m):
+        if kind == "House" and name not in zipline.ROOFS:
+            continue
+        W, H, Dp = buildings.MODELS[name]["body"]
+        if kind == "NeonTower" and any(abs(px - x) <= W * s / 2 + 1 and abs(pz - z) <= Dp * s / 2 + 1 for px, pz in roof_props):
+            continue
+        inner, edge = zipline.ladder_spot(kind, name, s)
+        L = frame(x, z, ry)
+        tx, tz = L(0, inner + zipline.TRUSS / 2)
+        # o prédio inteiro e a escada longe de base e loja (a borda de 1 em 1 stud)
+        pts = [L(u, w) for u in [i - W * s / 2 for i in range(int(W * s) + 1)] + [W * s / 2] for w in (-Dp * s / 2, Dp * s / 2)]
+        pts += [L(u, w) for w in [i - Dp * s / 2 for i in range(int(Dp * s) + 1)] + [Dp * s / 2] for u in (-W * s / 2, W * s / 2)]
+        pts += [L(u, w) for u in (-1, 1) for w in (inner, inner + zipline.TRUSS)]
+        if min(zipline.gap_to_bases_and_shops(px, pz, plots, shop_rects) for px, pz in pts) < zipline.MIN_CLEAR:
+            continue
+        # o lugar da escada livre no Placer (fora a reserva do próprio prédio, que passa um pouco da parede de trás)
+        rx0, rx1 = tx - zipline.TRUSS / 2 - 0.5, tx + zipline.TRUSS / 2 + 0.5
+        rz0, rz1 = tz - zipline.TRUSS / 2 - 0.5, tz + zipline.TRUSS / 2 + 0.5
+        own = [r for r in pl.rects if r[0] <= x <= r[2] and r[1] <= z <= r[3]]
+        if any(not (rx1 <= r[0] or rx0 >= r[2] or rz1 <= r[1] or rz0 >= r[3]) for r in pl.rects if r not in own):
+            continue
+        picked[kind].append((zone, name, s, x, z, ry, inner, edge, (tx, tz)))
+    picked["House"].sort(key=lambda t: (t[3], t[4]))
+    picked["NeonTower"].sort(key=lambda t: buildings.MODELS[t[1]]["body"][1] * t[2])
+    out = []
+    for kind in ("House", "NeonTower"):
+        for zone, name, s, x, z, ry, inner, edge, (tx, tz) in picked[kind][:zipline.LADDER_COUNT[kind]]:
+            out.append(_ladder(zone, kind, name, s, x, z, ry, inner, edge))
+            pl.reserve(tx, tz, zipline.TRUSS, zipline.TRUSS)
+    return out
+
+
+def _ladder(zone, kind, name, s, x, z, ry, inner, edge):
+    """Uma escada de mão atrás do prédio (veja build_ladders) no Model da zona."""
+    La = zipline.LADDER
+    L = frame(x, z, ry)
+    lad = Inst("Model", "Ladder", attributes={"Ladder": kind})
+    length = zipline.truss_length(edge)
+    tx, tz = L(0, inner + zipline.TRUSS / 2)
+    _truss(lad, tx, FLOOR + length / 2, tz, length, ry)
+    # os lances do modelo Escada, no plano da face de fora da TrussPart, com o +Z (os ganchos) para a parede
+    plane = inner + zipline.TRUSS - 0.2
+    height = edge + La["up"]
+    n, sy = zipline.ladder_segments(height)
+    seg = La["seg"] * sy
+    px, pz = L(0, plane)
+    for k in range(n):
+        step = Inst("Model", f"Escada{k + 1}")
+        y0 = FLOOR + k * seg
+        for j in (-1, 1):
+            u, w = L(j * La["rail_x"], plane)
+            D(step, "LadderRail", u, y0 + seg / 2, w, La["rail"][0], seg, La["rail"][1], LADDER_WOOD, "Wood", ry, exact=True)
+        for i in range(5):
+            D(step, "LadderRung", px, y0 + (i + 0.5) * seg / 5, pz, 2 * La["rail_x"], 0.2, 0.2, LADDER_WOOD, "Wood", ry, exact=True)
+        anchor(step, "Escada", px, y0, pz, ry=ry + 180, scale=(1.0, sy, 1.0))
+        lad.add(step)
+    if kind == "House":
+        for cy, cz, length_x, thick, slant, tilt in zipline.roof_planes(name):
+            u, w = L(0, cz * s)
+            _tilted_hitbox(lad, u, FLOOR + cy * s, w, (length_x * s, thick * s, slant * s), ry, tilt)
+    zone.add(lad)
+    return lad
+
+
 # ------------------------------------------------------------------ pedestres (Task 34)
 
 # Task 34 (fase 3, spec A.5): as pistas dos pedestres, que só a tela de cada jogador mostra (StarterPlayerScripts/Pedestrians;
@@ -2120,6 +2376,9 @@ def build_world(asset_ids=None):
         reseed(n)
         BIOMES[n](deco, pl, zone_x0(n))
         m.add(deco)
+    # Task 28: a tirolesa do morro do Bairro até a areia da Praia e as escadas em 4 telhados (sem sorteio, depois das zonas)
+    build_zipline(m, pl)
+    build_ladders(m, pl)
     reseed(PART_SEEDS["edges"])
     build_edges(m)
     reseed(PART_SEEDS["skyline"])
