@@ -2843,6 +2843,19 @@ def test_critter_spots(tmp_path):
         for b in spots[i + 1:]:
             assert abs(a[2][0] - b[2][0]) >= a[3][0] + b[3][0] or abs(a[2][2] - b[2][2]) >= a[3][2] + b[3][2], (a[1], a[2], b[1], b[2])
     assert W["sand_z"][1] < common.TERRAIN["Shore"] - world.ground.BEACH_DRY  # antes da rampa do mar
+    # os bichos dos pedestres: cada Lane com o lado (PetSide, +1 à direita de quem anda de A para B) e os trechos bloqueados
+    # (PetBlocks, "de:até;..." desde A); nas calçadas das zonas o lado é o de fora (longe da pista dos carros)
+    for lane, a, b, zone in _lanes(ws):
+        at = _attrs(lane)
+        assert at.get("PetSide") in (1, -1), at
+        length = math.hypot(b[0] - a[0], b[2] - a[2])
+        for item in filter(None, at.get("PetBlocks", "").split(";")):
+            lo, hi = (float(v) for v in item.split(":"))
+            assert -0.1 <= lo < hi <= length + 0.1, (item, length)
+        if zone != 0:
+            ux, uz = (b[0] - a[0]) / length, (b[2] - a[2]) / length
+            right_z = ux  # à direita de A para B: (-uz, ux)
+            assert math.copysign(1, at["PetSide"] * right_z) == math.copysign(1, a[2]), (zone, a, at["PetSide"])
 
 
 def test_critters_wired():
@@ -2857,6 +2870,8 @@ def test_critters_wired():
     peds = open(os.path.join(src, "Pedestrians.luau"), encoding="utf-8").read()
     assert re.search(r"function Pedestrians\.Each\(fn: \(number, WalkPlan\.Walker, WalkPlan\.Lane, boolean\) -> \(\)\)\n"
                      r"\tfor k, ped in peds do\n\t\tfn\(k, ped\.walker, lanes\[ped\.walker\.Lane\], ped\.awake\)\n\tend\nend", peds)
+    # as pistas levam o lado do bicho e os trechos bloqueados (os atributos do gerador) até o CritterRules.PetSpot
+    assert 'PetSide = p:GetAttribute("PetSide"),' in peds and 'PetBlocks = p:GetAttribute("PetBlocks"),' in peds
     critters = open(os.path.join(src, "Critters.luau"), encoding="utf-8").read()
     assert 'require(Shared:WaitForChild("CritterRules"))' in critters and "pedestrians.Each(" in critters
     assert 'GetAttributeChangedSignal("LowGfx")' in critters and ":BulkMoveTo(" in critters

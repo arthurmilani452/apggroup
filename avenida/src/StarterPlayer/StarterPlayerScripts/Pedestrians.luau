@@ -105,6 +105,8 @@ local function readLanes(): { WalkPlan.Lane }
 				Size = { p.Size.X, p.Size.Y, p.Size.Z },
 				Yaw = math.atan2(-look.X, -look.Z),
 				Zone = z,
+				PetSide = p:GetAttribute("PetSide"), -- Task 35: para os bichos dos pedestres (o Critters lê pelo Each)
+				PetBlocks = p:GetAttribute("PetBlocks"),
 			})
 		end
 	end

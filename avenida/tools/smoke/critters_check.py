@@ -18,8 +18,9 @@ Confere:
   3. cada bando bica dentro do lugar dele, no chão; um jogador a 7 studs de um pombo: esse bando sobe (os outros ficam), batendo
      as asas (a AsaD gira em relação ao corpo); o jogador sai: o bando pousa de novo no lugar dele;
   4. a câmera na Praia: os caranguejos aparecem dentro da areia e andam de lado;
-  5. 1 em cada 4 pedestres (as vagas 4, 8 e 12) com o bicho certo (Cachorro, Gato, Cachorro) no lugar do CritterRules.PetSpot;
-     o dono anda e o bicho vai junto; o dono some e o bicho também;
+  5. 1 em cada 4 pedestres (as vagas 4, 8 e 12) com o bicho certo (Cachorro, Gato, Cachorro) no lugar do CritterRules.PetSpot,
+     ao lado do dono (o pé do bicho a Config.Critters.Pets.Side de lado e no máximo 0,8 na frente); o dono anda e o bicho vai
+     junto; o dono some e o bicho também;
   6. gráficos baixos (LowGfx): metade dos pombos; de volta, todos;
   7. nenhum erro nem aviso no LogService.
 A chave da API não aparece aqui: o proxy de rede põe o cabeçalho (veja luau_exec.py). Nunca imprima cabeçalhos.
@@ -68,6 +69,19 @@ def map_folders():
         common.ANCHORS[:] = anchors
 
 
+def centers():
+    """A tabela Luau CENTERS: para o cachorro e o gato, a MeshPart do pelo (Pelo_<cor>) e o centro dela no frame do bicho (o
+    models.json, part_centers): o pé do bicho é o CFrame dessa peça menos esse centro."""
+    with open(os.path.join(game_check.AVENIDA, "art", "blender", "out", "models.json"), encoding="utf-8") as f:
+        rows = {r["name"]: r for r in json.load(f)}
+    out = []
+    for n in ("Cachorro", "Gato"):
+        part = next(p for p in rows[n]["part_centers"] if p.startswith("Pelo_"))
+        c = rows[n]["part_centers"][part]
+        out.append(f'{n} = {{ part = "{part}", c = {{ {", ".join(repr(v) for v in c)} }} }}')
+    return "{ " + ", ".join(out) + " }"
+
+
 def build_script():
     walkways, critters = map_folders()
     return "\n".join([
@@ -76,6 +90,7 @@ def build_script():
         "local CRITTERS_SOURCE = " + game_check.long_string(critters_source()),
         "local WALKWAYS = " + game_check.lua_inst(walkways),
         "local CRITTER_SPOTS = " + game_check.lua_inst(critters),
+        "local CENTERS = " + centers(),
         """
 local HttpService = game:GetService("HttpService")
 local InsertService = game:GetService("InsertService")
@@ -157,7 +172,7 @@ local CR = require(Shared.CritterRules)
 local WalkPlan = require(Shared.WalkPlan)
 local C = Config.Critters
 local P, K, PET = C.Pigeons, C.Crabs, C.Pets
-out.perFlock, out.perArea, out.retry = P.PerFlock, K.PerArea, C.Retry
+out.perFlock, out.perArea, out.retry, out.petSide = P.PerFlock, K.PerArea, C.Retry, PET.Side
 
 local function areasOf(name)
 	local list = {}
@@ -178,7 +193,8 @@ local parts = {}
 for _, p in map.Walkways:GetChildren() do
 	local cf = p.CFrame
 	table.insert(parts, { Pos = { cf.X, cf.Y, cf.Z }, Size = { p.Size.X, p.Size.Y, p.Size.Z },
-		Yaw = math.atan2(-cf.LookVector.X, -cf.LookVector.Z), Zone = p:GetAttribute("Zone") })
+		Yaw = math.atan2(-cf.LookVector.X, -cf.LookVector.Z), Zone = p:GetAttribute("Zone"),
+		PetSide = p:GetAttribute("PetSide"), PetBlocks = p:GetAttribute("PetBlocks") })
 end
 local lanes = WalkPlan.Lanes(parts)
 local zone1 = {}
@@ -247,6 +263,10 @@ local function snap()
 		end
 		local box, size = m:GetBoundingBox()
 		r.x, r.z, r.bottom = box.X, box.Z, box.Y - size.Y / 2
+		-- o pé do bicho (a Pivot do desenho): o CFrame da peça do pelo menos o centro dela no desenho (o models.json)
+		local ref = CENTERS[m.Name]
+		local fur = ref and m:FindFirstChild(ref.part)
+		r.foot = if fur then fur.CFrame:PointToWorldSpace(Vector3.new(-ref.c[1], -ref.c[2], -ref.c[3])) else box.Position
 		list[m] = r
 	end
 	return list
@@ -407,15 +427,23 @@ end
 local function petRows()
 	local rows = {}
 	for _, r in pets(snap()) do
-		local best, bd = nil, math.huge
+		local best, bd, beside = nil, math.huge, false
 		for id = 1, count do
-			local x, _, z = CR.PetSpot(walkers[id], lanes[walkers[id].Lane], PET)
+			local x, _, z, _, side = CR.PetSpot(walkers[id], lanes[walkers[id].Lane], PET)
 			local d = math.sqrt((r.x - x) ^ 2 + (r.z - z) ^ 2)
 			if d < bd then
-				best, bd = id, d
+				best, bd, beside = id, d, side
 			end
 		end
-		table.insert(rows, { kind = r.kind, id = best, d = bd, solid = r.solid })
+		-- de lado e na frente do dono: o meio do modelo em relação ao pé do dono, no frame de quem anda
+		local w = walkers[best]
+		local lane = lanes[w.Lane]
+		local x0, _, z0 = WalkPlan.At(w, lane)
+		local len = math.sqrt((lane.B[1] - lane.A[1]) ^ 2 + (lane.B[3] - lane.A[3]) ^ 2)
+		local fx, fz = (lane.B[1] - lane.A[1]) / len * w.Dir, (lane.B[3] - lane.A[3]) / len * w.Dir
+		local px, pz = r.foot.X - x0, r.foot.Z - z0
+		table.insert(rows, { kind = r.kind, id = best, d = bd, solid = r.solid, beside = beside,
+			lateral = math.abs(-px * fz + pz * fx), ahead = px * fx + pz * fz })
 	end
 	return rows
 end
@@ -507,6 +535,10 @@ def check(out):
     row([(p["id"], p["kind"]) for p in pets] == [(4, "Cachorro"), (8, "Gato"), (12, "Cachorro")],
         "1 em cada 4 pedestres com o bicho certo: " + ", ".join(f"{p['id']} {p['kind']}" for p in pets))
     row(all(p["d"] < 0.6 and p["solid"] == 0 for p in pets), "cada bicho no lugar do PetSpot (" + ", ".join(f"{p['d']:.2f}" for p in pets) + ")")
+    side = [p for p in pets if p["beside"]]
+    row(len(side) >= 2 and all(p["lateral"] >= out["petSide"] - 0.1 and -0.1 <= p["ahead"] <= 0.8 for p in side),
+        "ao lado do dono (" + ", ".join(f"{p['lateral']:.2f} de lado, {p['ahead']:.2f} na frente" for p in side)
+        + f"; Side {out['petSide']}, no máximo 0,8 na frente)")
     follow = [p for p in out["follow"] if p["id"] == 4]
     row(len(follow) == 1 and follow[0]["d"] < 0.6, "o dono anda 4 studs e o bicho vai junto")
     row(sorted(p["id"] for p in out["after"]) == [4], "o dono some (só 7 pedestres): o bicho dele some junto")

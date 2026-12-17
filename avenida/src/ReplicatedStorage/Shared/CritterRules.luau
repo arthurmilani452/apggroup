@@ -31,9 +31,12 @@
 	      de Left s para rand(cfg.Pause) s, vira até cfg.Turn graus e sorteia o lado
 	Cachorros e gatos (cfg = Config.Critters.Pets; os pedestres são os do Shared/WalkPlan):
 	  CritterRules.PetFor(id, cfg) -> string?      o bicho do pedestre de número id: 1 em cada cfg.Every, os cfg.Kinds em roda
-	  CritterRules.PetSpot(w, lane, cfg) -> (x, y, z, yaw)
-	      onde fica o bicho do pedestre w (um WalkPlan.Walker) na pista dele: cfg.Ahead na frente do dono (atrás, se a frente
-	      passa da ponta), cfg.Side à direita dele e nunca a menos de cfg.Inset de uma ponta da pista; olhando para onde o dono anda
+	  CritterRules.PetSpot(w, lane, cfg) -> (x, y, z, yaw, beside)
+	      onde fica o bicho do pedestre w (um WalkPlan.Walker) na pista dele, olhando para onde o dono anda: AO LADO do dono
+	      (beside), cfg.Side da linha da pista no lado lane.PetSide (+1 à direita de quem anda de A para B, -1 à esquerda; o
+	      gerador escolhe o lado com mais espaço, o mesmo a pista inteira) e cfg.Ahead na frente dele, sem passar da ponta; nos
+	      trechos de lane.PetBlocks ("de:até;..." em studs desde A, onde ao lado bateria em alguma coisa) fica atrás do dono, na
+	      linha da pista, a cfg.Heel dele (na frente, se atrás passa do começo), a pelo menos cfg.Inset das pontas
 ]]
 
 local Rng = require(script.Parent.Rng)
@@ -294,24 +297,56 @@ function CritterRules.PetFor(id: number, cfg: any): string?
 	return cfg.Kinds[(id // cfg.Every - 1) % #cfg.Kinds + 1]
 end
 
-function CritterRules.PetSpot(w: any, lane: any, cfg: any): (number, number, number, number)
+-- os trechos bloqueados de uma pista (o atributo PetBlocks: "de:até;..." em studs desde A), lidos de novo só quando o texto muda
+local blocksOf: { [any]: { text: string, list: { { number } } } } = setmetatable({}, { __mode = "k" }) :: any
+
+local function blocks(lane: any): { { number } }
+	local text = if type(lane.PetBlocks) == "string" then lane.PetBlocks else ""
+	local cached = blocksOf[lane]
+	if cached == nil or cached.text ~= text then
+		local list = {}
+		for a, b in string.gmatch(text, "([%d%.%-]+):([%d%.%-]+)") do
+			table.insert(list, { tonumber(a) :: number, tonumber(b) :: number })
+		end
+		cached = { text = text, list = list }
+		blocksOf[lane] = cached
+	end
+	return cached.list
+end
+
+function CritterRules.PetSpot(w: any, lane: any, cfg: any): (number, number, number, number, boolean)
 	local a, b = lane.A, lane.B
 	local dx, dz = b[1] - a[1], b[3] - a[3]
 	local len = math.sqrt(dx * dx + dz * dz)
 	if len < 1e-6 then
-		return a[1], a[2], a[3], 0
+		return a[1], a[2], a[3], 0, false
 	end
-	local lo, hi = cfg.Inset, len - cfg.Inset
+	local ux, uz = dx / len, dz / len
+	local fx, fz = ux * w.Dir, uz * w.Dir -- para onde o dono olha
 	local here = w.T * len
-	local at = here + w.Dir * cfg.Ahead
-	if at > hi or at < lo then
-		at = here - w.Dir * cfg.Ahead -- a frente passa da ponta: fica atrás do dono
+	-- ao lado: no lado PetSide da pista (à direita de quem anda de A para B: (-uz, ux)), um pouco na frente do dono, sem passar
+	-- da ponta
+	local at = math.clamp(here + w.Dir * cfg.Ahead, 0, len)
+	local free = true
+	for _, block in blocks(lane) do
+		if at >= block[1] and at <= block[2] then
+			free = false
+			break
+		end
 	end
-	at = if lo <= hi then math.clamp(at, lo, hi) else len / 2
-	local fx, fz = dx / len * w.Dir, dz / len * w.Dir -- para onde o dono olha
+	local side = 0
+	if free then
+		side = (if lane.PetSide == -1 then -1 else 1) * cfg.Side
+	else
+		-- trecho bloqueado: atrás do dono, na linha da pista (na frente, se atrás passa do começo dela)
+		at = here - w.Dir * cfg.Heel
+		if at < cfg.Inset or at > len - cfg.Inset then
+			at = here + w.Dir * cfg.Heel
+		end
+		at = math.clamp(at, math.min(cfg.Inset, len / 2), math.max(len - cfg.Inset, len / 2))
+	end
 	local k = at / len
-	-- à direita de quem olha (fx, fz): (-fz, fx)
-	return a[1] + dx * k - fz * cfg.Side, a[2] + (b[2] - a[2]) * k, a[3] + dz * k + fx * cfg.Side, yawOf(fx, fz)
+	return a[1] + dx * k - uz * side, a[2] + (b[2] - a[2]) * k, a[3] + dz * k + ux * side, yawOf(fx, fz), free
 end
 
 return CritterRules

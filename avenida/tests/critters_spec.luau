@@ -7,14 +7,22 @@
 	- "o caranguejo fica na areia": anda de lado (no eixo X dele) e nunca sai do trecho de areia; cada trecho do mapa é areia de
 	  terreno de verdade (o TerrainPlan: Sand, sem água), na Praia, sem nada em cima (calçada, toalha, quiosque, coqueiro...);
 	- os bandos de pombos ficam na praça, no chão dela, sem nada em volta e longe das pistas dos pedestres;
-	- 1 em cada 4 pedestres anda com um cachorro ou um gato, sempre o mesmo pelo número dele; o bicho anda na pista do dono,
-	  na frente dele (atrás no fim da pista), um pouco de lado, sem passar da ponta da pista.
+	- 1 em cada 4 pedestres anda com um cachorro ou um gato, sempre o mesmo pelo número dele; o bicho anda AO LADO do dono (de
+	  lado pelo menos a meia largura do dono, a do bicho e uma folga; no máximo 0,8 na frente), no lado da pista com mais espaço
+	  (PetSide do gerador), o mesmo lado a pista inteira; nos trechos bloqueados (PetBlocks) anda atrás do dono, na linha da pista;
+	  nunca na pista dos carros, no meio-fio ou dentro de uma loja, e não atravessa nada do mapa (fora os postes).
 ]]
 local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
 
 local PLACE = "avenida/place/AvenidaDoAssalto.rbxlx"
 local BODY = 1.0 -- o raio do corpo do pedestre (world.WALK["body"])
 local HEAD = 4.0 -- até esta altura acima do chão o que estiver em cima do lugar atrapalha o bicho (world.CRITTERS["head"])
+local MODELS = "avenida/art/blender/out/models.json"
+local GAP = 0.1 -- a folga entre o bicho e o dono, de lado
+local WALK0, WALK1 = 18.9, 23.95 -- a calçada: |z| do meio-fio até a frente das lojas (world.WALK0 e WALK1)
+local PET_HEIGHT = 2.2 -- até esta altura acima do chão o que estiver no caminho bate no bicho (world.CRITTERS["pet"]["height"])
+local FLAT = 0.06 -- o que fica até isso acima do chão o bicho pisa por cima (world.CRITTERS["flat"])
 
 local function near(a: number, b: number, e: number?): boolean
 	return math.abs(a - b) <= (e or 1e-6)
@@ -296,17 +304,52 @@ return function(t)
 		end
 		t.eq(twelve, 3, "3 bichos entre os 12 pedestres")
 
-		local lane = { A = { 0, 0.3, 0 }, B = { 20, 0.3, 0 }, Zone = 1 }
+		-- ao lado: a meia largura do dono (o corpo do pedestre), a do bicho (a maior, do models.json) e a folga; no máximo 0,8 na frente
+		local rows = {}
+		for _, row in serde.decode("json", t.readFile(MODELS)) do
+			rows[row.name] = row
+		end
+		local half, long = 0, 0
+		for _, kind in Pet.Kinds do
+			half = math.max(half, -rows[kind].min[1], rows[kind].max[1])
+			long = math.max(long, -rows[kind].min[3], rows[kind].max[3])
+		end
+		t.check(Pet.Side >= BODY + half + GAP - 1e-9, ("de lado: %.2f >= dono %.2f + bicho %.2f + folga %.2f"):format(Pet.Side, BODY, half, GAP))
+		t.check(Pet.Ahead >= 0 and Pet.Ahead <= 0.8, "no máximo 0,8 na frente do dono (a guia)")
+		t.check(Pet.Heel >= BODY + long + GAP - 1e-9, "atrás do dono, o focinho não encosta nele")
+
+		local lane = { A = { 0, 0.3, 0 }, B = { 20, 0.3, 0 }, Zone = 1, PetSide = 1, PetBlocks = "" }
 		local w = { Lane = 1, T = 0.5, Dir = 1, Speed = 5, Wait = 0, FleeLeft = 0, Outfit = 1 }
-		local x, y, z, yaw = CR.PetSpot(w, lane, Pet)
-		t.check(near(x, 10 + Pet.Ahead) and near(y, 0.3) and near(z, Pet.Side), "na frente do dono, um pouco à direita dele")
+		local x, y, z, yaw, beside = CR.PetSpot(w, lane, Pet)
+		t.check(beside and near(x, 10 + Pet.Ahead) and near(y, 0.3) and near(z, Pet.Side), "ao lado do dono (à direita de A para B), um pouco na frente")
 		t.check(near(yaw, -math.pi / 2), "olhando para onde o dono anda (+X)")
 		w.Dir = -1
-		x, _, z, yaw = CR.PetSpot(w, lane, Pet)
-		t.check(near(x, 10 - Pet.Ahead) and near(z, -Pet.Side) and near(yaw, math.pi / 2), "o dono vira: o bicho vai para a frente dele")
-		w.Dir, w.T = 1, 0.98
-		x = CR.PetSpot(w, lane, Pet)
-		t.check(near(x, 19.6 - Pet.Ahead), "no fim da pista o bicho fica atrás do dono")
+		x, _, z, yaw, beside = CR.PetSpot(w, lane, Pet)
+		t.check(beside and near(x, 10 - Pet.Ahead) and near(z, Pet.Side) and near(yaw, math.pi / 2),
+			"o dono vira: o bicho fica no mesmo lado da pista (agora à esquerda dele), um pouco na frente")
+		lane.PetSide = -1
+		x, _, z = CR.PetSpot(w, lane, Pet)
+		t.check(near(z, -Pet.Side), "PetSide -1: do outro lado da pista")
+		lane.PetSide = nil
+		x, _, z = CR.PetSpot(w, lane, Pet)
+		t.check(near(z, Pet.Side), "sem PetSide: à direita de A para B")
+		w.T, w.Dir = 1, 1
+		x, _, z, _, beside = CR.PetSpot(w, lane, Pet)
+		t.check(beside and near(x, 20) and near(z, Pet.Side), "na ponta da pista, ao lado do dono (não passa da ponta)")
+		-- um trecho bloqueado: o bicho anda atrás do dono, na linha da pista (à frente, se atrás passa da ponta)
+		lane.PetSide, lane.PetBlocks = 1, "8:13;0:3"
+		w.T, w.Dir = 0.5, 1
+		x, _, z, _, beside = CR.PetSpot(w, lane, Pet)
+		t.check(not beside and near(x, 10 - Pet.Heel) and near(z, 0), "no trecho bloqueado: atrás do dono, na linha da pista")
+		w.Dir = -1
+		x, _, z, _, beside = CR.PetSpot(w, lane, Pet)
+		t.check(not beside and near(x, 10 + Pet.Heel) and near(z, 0), "o dono vira: o bicho vai atrás dele de novo")
+		w.T, w.Dir = 0.05, 1
+		x, _, z, _, beside = CR.PetSpot(w, lane, Pet)
+		t.check(not beside and near(x, 1 + Pet.Heel) and near(z, 0), "atrás passaria do começo da pista: vai na frente do dono")
+		w.T = 0.75
+		x, _, z, _, beside = CR.PetSpot(w, lane, Pet)
+		t.check(beside and near(x, 15 + Pet.Ahead) and near(z, Pet.Side), "depois do trecho, ao lado de novo")
 	end
 
 	---------------------------------------------------------------- o mapa gerado
@@ -376,6 +419,8 @@ return function(t)
 			A = { cf.Position.X - ax.X * half, g, cf.Position.Z - ax.Z * half },
 			B = { cf.Position.X + ax.X * half, g, cf.Position.Z + ax.Z * half },
 			Zone = p:GetAttribute("Zone"),
+			PetSide = p:GetAttribute("PetSide"),
+			PetBlocks = p:GetAttribute("PetBlocks"),
 		})
 	end
 	t.check(#lanes > 20, "as pistas dos pedestres (Map.Walkways)")
@@ -439,24 +484,175 @@ return function(t)
 		t.check(res.inside and res.ground, where .. ": os caranguejos ficam na areia")
 	end
 
-	-- o bicho de estimação anda na pista do dono, sem passar da ponta: em toda pista do mapa, em todo ponto e nos dois sentidos
-	local worst = ""
-	for _, lane in lanes do
-		local a, b = lane.A, lane.B
-		local len = math.sqrt((b[1] - a[1]) ^ 2 + (b[3] - a[3]) ^ 2)
-		local ux, uz = (b[1] - a[1]) / len, (b[3] - a[3]) / len
-		for k = 0, 100 do
-			for _, dir in { 1, -1 } do
-				local w = { Lane = 1, T = k / 100, Dir = dir, Speed = 5, Wait = 0, FleeLeft = 0, Outfit = 1 }
-				local x, y, z = CR.PetSpot(w, lane, Pet)
-				local along = (x - a[1]) * ux + (z - a[3]) * uz
-				local side = math.abs(-(x - a[1]) * uz + (z - a[3]) * ux)
-				if along < Pet.Inset - 1e-6 or along > len - Pet.Inset + 1e-6 or not near(side, Pet.Side, 1e-6) or not near(y, a[2], 1e-6) then
-					worst = ("pista (%.1f, %.1f) T=%.2f Dir=%d: %.2f ao longo, %.2f de lado"):format(a[1], a[3], k / 100, dir, along, side)
+	-- os bichos dos pedestres: em toda pista do mapa, a cada 0,1 stud do dono e nos dois sentidos, o bicho (a caixa do maior: o
+	-- meio comprimento e a meia largura) fica ao lado (no PetSide, a Side da linha) ou atrás do dono na linha; nunca na pista dos
+	-- carros, no meio-fio ou numa loja, e não atravessa nada do mapa que aparece ou colide (os postes não contam)
+	local lampOf = {}
+	for _, d in ws:GetDescendants() do
+		if d:IsA("Model") and (d.Name == "StreetLamp" or d.Name == "GardenLamp") then
+			for _, q in d:GetDescendants() do
+				lampOf[q] = true
+			end
+		end
+	end
+	-- o pé de cada peça no chão: círculo (cilindro em pé e bola), caixa girada (peça só girada em Y) ou a caixa alinhada das quinas
+	local feet, cells = {}, {}
+	local function shapeOf(p: any): string
+		local ok, value = pcall(function()
+			return p.Shape
+		end)
+		return if ok and value then value.Name else "Block"
+	end
+	for _, b in boxes do
+		local p = b.p
+		if not lampOf[p] and p.Parent and p.Parent.Name ~= "Walkways" then
+			local cf, s = p.CFrame, p.Size
+			local axes = { cf.RightVector, cf.UpVector, -cf.LookVector }
+			local sizes = { s.X / 2, s.Y / 2, s.Z / 2 }
+			local up = nil
+			for k = 1, 3 do
+				if math.abs(math.abs(axes[k].Y) - 1) < 1e-4 then
+					up = k
+				end
+			end
+			local shape = shapeOf(p)
+			local f
+			if shape == "Ball" then
+				f = { circle = true, x = cf.Position.X, z = cf.Position.Z, r = math.min(sizes[1], sizes[2], sizes[3]) }
+			elseif shape == "Cylinder" and up == 1 then
+				f = { circle = true, x = cf.Position.X, z = cf.Position.Z, r = math.min(sizes[2], sizes[3]) }
+			elseif up then
+				local i, j = if up == 1 then 2 else 1, if up == 3 then 2 else 3
+				f = { x = cf.Position.X, z = cf.Position.Z, ux = axes[i].X, uz = axes[i].Z, vx = axes[j].X, vz = axes[j].Z, hu = sizes[i], hv = sizes[j] }
+			else
+				f = { x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2, ux = 1, uz = 0, vx = 0, vz = 1, hu = (b.x1 - b.x0) / 2, hv = (b.z1 - b.z0) / 2 }
+			end
+			f.p, f.y0, f.y1, f.spawn = p, b.y0, b.y1, p:IsA("SpawnLocation")
+			table.insert(feet, f)
+			for i = math.floor(b.x0 / 8), math.floor(b.x1 / 8) do
+				for j = math.floor(b.z0 / 8), math.floor(b.z1 / 8) do
+					local key = i * 100000 + j
+					cells[key] = cells[key] or {}
+					table.insert(cells[key], f)
 				end
 			end
 		end
 	end
-	t.check(worst == "", "o bicho fica na pista do dono: " .. worst)
-	t.check(Pet.Side + 0.6 <= BODY, "o bicho (meia largura até 0,6) cabe na folga do corpo do pedestre")
+	-- distância no chão do segmento a-b até o ponto (u, v) e até o pé f (0 se cruzar)
+	local function segPoint(ax: number, az: number, bx: number, bz: number, x: number, z: number): number
+		local dx, dz = bx - ax, bz - az
+		local k = math.clamp(((x - ax) * dx + (z - az) * dz) / math.max(dx * dx + dz * dz, 1e-12), 0, 1)
+		return math.sqrt((ax + k * dx - x) ^ 2 + (az + k * dz - z) ^ 2)
+	end
+	local function segFoot(ax: number, az: number, bx: number, bz: number, f: any): number
+		if f.circle then
+			return math.max(0, segPoint(ax, az, bx, bz, f.x, f.z) - f.r)
+		end
+		local function loc(x: number, z: number): (number, number)
+			return (x - f.x) * f.ux + (z - f.z) * f.uz, (x - f.x) * f.vx + (z - f.z) * f.vz
+		end
+		local au, av = loc(ax, az)
+		local bu, bv = loc(bx, bz)
+		local t0, t1, crosses = 0, 1, true
+		for _, axis in { { au, bu - au, f.hu }, { av, bv - av, f.hv } } do
+			local p0, dp, h = axis[1], axis[2], axis[3]
+			if math.abs(dp) < 1e-12 then
+				crosses = crosses and math.abs(p0) <= h
+			else
+				local s0, s1 = (-h - p0) / dp, (h - p0) / dp
+				if s0 > s1 then
+					s0, s1 = s1, s0
+				end
+				t0, t1 = math.max(t0, s0), math.min(t1, s1)
+				crosses = crosses and t0 <= t1
+			end
+		end
+		if crosses then
+			return 0
+		end
+		local best = math.huge
+		for _, q in { { au, av }, { bu, bv } } do
+			best = math.min(best, math.sqrt(math.max(math.abs(q[1]) - f.hu, 0) ^ 2 + math.max(math.abs(q[2]) - f.hv, 0) ^ 2))
+		end
+		for _, cu in { -f.hu, f.hu } do
+			for _, cv in { -f.hv, f.hv } do
+				best = math.min(best, segPoint(au, av, bu, bv, cu, cv))
+			end
+		end
+		return best
+	end
+	local hl = 0
+	local hw = 0
+	do
+		local rows = {}
+		for _, row in serde.decode("json", t.readFile(MODELS)) do
+			rows[row.name] = row
+		end
+		for _, kind in Pet.Kinds do
+			hw = math.max(hw, -rows[kind].min[1], rows[kind].max[1])
+			hl = math.max(hl, -rows[kind].min[3], rows[kind].max[3])
+		end
+	end
+	local bad, offside, besideCount, total = {}, {}, 0, 0
+	for li, lane in lanes do
+		local a, b = lane.A, lane.B
+		local len = math.sqrt((b[1] - a[1]) ^ 2 + (b[3] - a[3]) ^ 2)
+		local ux, uz = (b[1] - a[1]) / len, (b[3] - a[3]) / len
+		t.check(lane.PetSide == 1 or lane.PetSide == -1, ("pista %d: PetSide +1 ou -1"):format(li))
+		t.check(type(lane.PetBlocks) == "string", ("pista %d: PetBlocks"):format(li))
+		local g = a[2]
+		for k = 0, math.floor(len / 0.1) do
+			for _, dir in { 1, -1 } do
+				local here = math.min(k * 0.1, len)
+				local w = { Lane = 1, T = here / len, Dir = dir, Speed = 5, Wait = 0, FleeLeft = 0, Outfit = 1 }
+				local x, y, z, _, beside = CR.PetSpot(w, lane, Pet)
+				total += 1
+				local along = (x - a[1]) * ux + (z - a[3]) * uz
+				local side = -(x - a[1]) * uz + (z - a[3]) * ux -- + à direita de A para B
+				local where = ("pista %d (%.1f, %.1f) em %.1f, Dir %d"):format(li, a[1], a[3], here, dir)
+				if beside then
+					besideCount += 1
+					if not (near(side, lane.PetSide * Pet.Side, 1e-6) and (along - here) * dir >= -1e-6 and (along - here) * dir <= Pet.Ahead + 1e-6) then
+						table.insert(offside, where .. (": %.2f de lado, %.2f na frente"):format(side, (along - here) * dir))
+					end
+				elseif not (near(side, 0, 1e-6) and math.abs(math.abs(along - here) - Pet.Heel) < 1e-6) then
+					table.insert(offside, where .. (": atrás a %.2f, %.2f de lado"):format(along - here, side))
+				end
+				if not near(y, g, 1e-6) or along < -1e-6 or along > len + 1e-6 then
+					table.insert(offside, where .. ": fora da pista")
+				end
+				-- o pé do bicho: hl para a frente e para trás (ele olha para onde o dono anda), hw de lado
+				local fx, fz = ux * dir, uz * dir
+				local p0x, p0z, p1x, p1z = x - fx * hl, z - fz * hl, x + fx * hl, z + fz * hl
+				if lane.Zone ~= 0 then -- a calçada: nem a pista dos carros (nem o meio-fio) nem a loja
+					for _, q in { { p0x, p0z }, { p1x, p1z } } do
+						for _, sgn in { -1, 1 } do
+							local zz = math.abs(q[2] + sgn * fx * hw)
+							if zz < WALK0 - 1e-6 or zz > WALK1 + 1e-6 then
+								table.insert(bad, where .. (": fora da calçada (|z| %.2f)"):format(zz))
+							end
+						end
+					end
+				elseif math.sqrt(x * x + z * z) + hl > plazaR then
+					table.insert(bad, where .. ": fora da praça")
+				end
+				local seen = {}
+				for i = math.floor((x - hl - 1) / 8), math.floor((x + hl + 1) / 8) do
+					for j = math.floor((z - hl - 1) / 8), math.floor((z + hl + 1) / 8) do
+						for _, f in cells[i * 100000 + j] or {} do
+							if not seen[f] then
+								seen[f] = true
+								if (f.spawn or (f.y1 > g + FLAT and f.y0 < g + PET_HEIGHT)) and segFoot(p0x, p0z, p1x, p1z, f) < hw - 1e-6 then
+									table.insert(bad, where .. (if beside then " (ao lado)" else " (atrás)") .. ": bate em " .. f.p:GetFullName())
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	t.check(#offside == 0, "o bicho fica ao lado do dono (ou atrás, na linha): " .. table.concat(offside, " | ", 1, math.min(#offside, 4)))
+	t.check(#bad == 0, ("o bicho não sai da calçada nem atravessa nada (%d): "):format(#bad) .. table.concat(bad, " | ", 1, math.min(#bad, 6)))
+	t.check(besideCount >= 0.9 * total, ("ao lado do dono quase sempre (%d de %d pontos)"):format(besideCount, total))
 end

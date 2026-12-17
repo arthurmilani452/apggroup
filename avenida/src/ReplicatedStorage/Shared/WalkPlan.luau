@@ -5,7 +5,8 @@
 	world.build_walkways), cada uma com o atributo Zone (0 na praça, 1 a 5 nas zonas).
 	  WalkPlan.Lanes(parts) -> { Lane }
 	      cada peça { Pos = {x, y, z}, Size = {x, y, z}, Yaw (radianos, o giro em Y do CFrame), Zone } vira a pista do meio
-	      dela, ao longo do lado maior (X ou Z), no chão (o fundo da peça): Lane = { A = {x, y, z}, B = {x, y, z}, Zone }
+	      dela, ao longo do lado maior (X ou Z), no chão (o fundo da peça): Lane = { A = {x, y, z}, B = {x, y, z}, Zone }; o PetSide
+	      e o PetBlocks da peça (Task 35, os atributos do gerador para os bichos dos pedestres) passam para a pista como estão
 	  WalkPlan.Near(lanes, zone) -> { number }
 	      os índices (em ordem) das pistas da zona, das zonas vizinhas e da praça (0)
 	  WalkPlan.Spawn(lanes, indices, count, seed, cfg) -> { Walker }
@@ -25,9 +26,9 @@ local Rng = require(script.Parent.Rng)
 
 local WalkPlan = {}
 
-export type Lane = { A: { number }, B: { number }, Zone: number }
+export type Lane = { A: { number }, B: { number }, Zone: number, PetSide: number?, PetBlocks: string? }
 export type Walker = { Lane: number, T: number, Dir: number, Speed: number, Wait: number, FleeLeft: number, Outfit: number }
-export type Part = { Pos: { number }, Size: { number }, Yaw: number, Zone: number }
+export type Part = { Pos: { number }, Size: { number }, Yaw: number, Zone: number, PetSide: number?, PetBlocks: string? }
 
 local SEED = 20261217
 
@@ -47,6 +48,8 @@ function WalkPlan.Lanes(parts: { Part }): { Lane }
 			A = { c[1] - ax * half, y, c[3] - az * half },
 			B = { c[1] + ax * half, y, c[3] + az * half },
 			Zone = p.Zone,
+			PetSide = p.PetSide, -- Task 35: o lado do bicho do pedestre e os trechos bloqueados (CritterRules.PetSpot)
+			PetBlocks = p.PetBlocks,
 		})
 	end
 	return out

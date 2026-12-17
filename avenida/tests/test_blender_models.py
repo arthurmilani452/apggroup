@@ -2094,19 +2094,28 @@ def test_critter_models_stats():
 
 
 def test_pets_fit_the_pedestrian_lane():
-    """Task 35: o cachorro e o gato andam na pista do dono (CritterRules.PetSpot): Side de lado e o meio a pelo menos Inset das
-    pontas. A pista fica a world.WALK["body"] + slack de tudo o que aparece ou colide (no corpo do pedestre e nas pontas), então o
-    bicho inteiro (a caixa do models.json: a meia largura de lado, o focinho e o rabo nas pontas) cabe nessa folga."""
+    """Task 35: o cachorro e o gato andam AO LADO do dono (CritterRules.PetSpot), como na guia: o meio do bicho a Side da linha da
+    pista, pelo menos a meia largura do dono (world.WALK["body"], os ombros do R15), a do bicho mais largo (a caixa do models.json)
+    e uma folga; no máximo 0,8 (Ahead) na frente. O gerador mede o lado (world.CRITTERS["pet"]) com o mesmo Side e uma caixa que
+    cobre os dois bichos. Atrás do dono (nos trechos bloqueados), o focinho não encosta nele (Heel) e o bicho não passa da ponta
+    da pista (Inset, o meio comprimento)."""
     sys.path.insert(0, os.path.join(AVENIDA, "builder"))
     sys.path.insert(0, os.path.join(os.path.dirname(AVENIDA), "tools"))
     import world
 
     pets = re.search(r"^\tPets = \{(.*)\},?$", _critters_config(), re.M).group(1)
-    side = float(re.search(r"\bSide = ([\d.]+)", pets).group(1))
-    inset = float(re.search(r"\bInset = ([\d.]+)", pets).group(1))
-    clear = world.WALK["body"] + world.WALK["slack"]
+
+    def num(key):
+        return float(re.search(rf"\b{key} = ([\d.]+)", pets).group(1))
+
     stats = rows()
-    for name in ("Cachorro", "Gato"):
-        lo, hi = stats[name]["min"], stats[name]["max"]
-        assert side + max(-lo[0], hi[0]) <= clear, (name, side, lo[0], hi[0])
-        assert max(-lo[2], hi[2]) - inset <= clear, (name, inset, lo[2], hi[2])
+    half = max(max(-stats[n]["min"][0], stats[n]["max"][0]) for n in ("Cachorro", "Gato"))
+    long = max(max(-stats[n]["min"][2], stats[n]["max"][2]) for n in ("Cachorro", "Gato"))
+    body, gap = world.WALK["body"], 0.1
+    assert num("Side") >= body + half + gap - 1e-9, (num("Side"), body, half)
+    assert 0 <= num("Ahead") <= 0.8, num("Ahead")
+    assert num("Heel") >= body + long + gap - 1e-9, (num("Heel"), long)
+    assert num("Inset") >= long, (num("Inset"), long)
+    pet = world.CRITTERS["pet"]
+    assert pet["side"] == num("Side")
+    assert pet["half"][0] >= long and pet["half"][1] >= half, (pet["half"], long, half)

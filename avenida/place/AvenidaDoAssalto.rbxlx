@@ -1480,11 +1480,14 @@ Config.Critters = {
 	-- caranguejos (peças Areia: um trecho de areia da Praia): PerArea por trecho, andando de lado a Speed studs/s por Walk s,
 	-- parando Pause s e virando até Turn graus; o corpo (Radius: as patas e as garras) nunca sai do trecho
 	Crabs = { PerArea = 3, Radius = 1.2, Speed = { 1.5, 3 }, Walk = { 1, 3 }, Pause = { 0.5, 2.5 }, Turn = 70 },
-	-- cachorros e gatos: 1 em cada Every pedestres (os Kinds em roda, pelo número do pedestre) anda com um, Ahead studs na frente
-	-- do dono (atrás, no fim da pista), Side à direita dele e nunca a menos de Inset de uma ponta da pista; corre atrás desse lugar
-	-- a até Follow studs/s (a mais de Snap, pula para lá: o pedestre renasceu em outra pista) e, andando, quica Hop studs StepRate
-	-- vezes por segundo
-	Pets = { Every = 4, Kinds = { "Cachorro", "Gato" }, Ahead = 2.2, Side = 0.3, Inset = 0.6, Follow = 16, Snap = 12, Hop = 0.12, StepRate = 4 },
+	-- cachorros e gatos: 1 em cada Every pedestres (os Kinds em roda, pelo número do pedestre) anda com um AO LADO dele, como na
+	-- guia: Side studs de lado da linha da pista (o corpo do dono, 1, a meia largura do cachorro, 0,59, e uma folga), no lado da
+	-- pista com mais espaço (o atributo PetSide da peça Lane, do gerador; o mesmo a pista inteira) e Ahead na frente; onde ao lado
+	-- bateria em alguma coisa (PetBlocks) anda atrás do dono, na linha da pista, a Heel dele e a pelo menos Inset das pontas (o
+	-- meio comprimento do cachorro: não passa da ponta).
+	-- Corre atrás desse lugar a até Follow studs/s (a mais de Snap, pula para lá: o pedestre renasceu em outra pista) e, andando,
+	-- quica Hop studs StepRate vezes por segundo
+	Pets = { Every = 4, Kinds = { "Cachorro", "Gato" }, Side = 1.7, Ahead = 0.5, Heel = 2.6, Inset = 1.5, Follow = 16, Snap = 12, Hop = 0.12, StepRate = 4 },
 }
 
 -- Eventos de analytics (GDD 14)
@@ -1540,9 +1543,12 @@ return Config
 	      de Left s para rand(cfg.Pause) s, vira até cfg.Turn graus e sorteia o lado
 	Cachorros e gatos (cfg = Config.Critters.Pets; os pedestres são os do Shared/WalkPlan):
 	  CritterRules.PetFor(id, cfg) -> string?      o bicho do pedestre de número id: 1 em cada cfg.Every, os cfg.Kinds em roda
-	  CritterRules.PetSpot(w, lane, cfg) -> (x, y, z, yaw)
-	      onde fica o bicho do pedestre w (um WalkPlan.Walker) na pista dele: cfg.Ahead na frente do dono (atrás, se a frente
-	      passa da ponta), cfg.Side à direita dele e nunca a menos de cfg.Inset de uma ponta da pista; olhando para onde o dono anda
+	  CritterRules.PetSpot(w, lane, cfg) -> (x, y, z, yaw, beside)
+	      onde fica o bicho do pedestre w (um WalkPlan.Walker) na pista dele, olhando para onde o dono anda: AO LADO do dono
+	      (beside), cfg.Side da linha da pista no lado lane.PetSide (+1 à direita de quem anda de A para B, -1 à esquerda; o
+	      gerador escolhe o lado com mais espaço, o mesmo a pista inteira) e cfg.Ahead na frente dele, sem passar da ponta; nos
+	      trechos de lane.PetBlocks ("de:até;..." em studs desde A, onde ao lado bateria em alguma coisa) fica atrás do dono, na
+	      linha da pista, a cfg.Heel dele (na frente, se atrás passa do começo), a pelo menos cfg.Inset das pontas
 ]]
 
 local Rng = require(script.Parent.Rng)
@@ -1803,24 +1809,56 @@ function CritterRules.PetFor(id: number, cfg: any): string?
 	return cfg.Kinds[(id // cfg.Every - 1) % #cfg.Kinds + 1]
 end
 
-function CritterRules.PetSpot(w: any, lane: any, cfg: any): (number, number, number, number)
+-- os trechos bloqueados de uma pista (o atributo PetBlocks: "de:até;..." em studs desde A), lidos de novo só quando o texto muda
+local blocksOf: { [any]: { text: string, list: { { number } } } } = setmetatable({}, { __mode = "k" }) :: any
+
+local function blocks(lane: any): { { number } }
+	local text = if type(lane.PetBlocks) == "string" then lane.PetBlocks else ""
+	local cached = blocksOf[lane]
+	if cached == nil or cached.text ~= text then
+		local list = {}
+		for a, b in string.gmatch(text, "([%d%.%-]+):([%d%.%-]+)") do
+			table.insert(list, { tonumber(a) :: number, tonumber(b) :: number })
+		end
+		cached = { text = text, list = list }
+		blocksOf[lane] = cached
+	end
+	return cached.list
+end
+
+function CritterRules.PetSpot(w: any, lane: any, cfg: any): (number, number, number, number, boolean)
 	local a, b = lane.A, lane.B
 	local dx, dz = b[1] - a[1], b[3] - a[3]
 	local len = math.sqrt(dx * dx + dz * dz)
 	if len < 1e-6 then
-		return a[1], a[2], a[3], 0
+		return a[1], a[2], a[3], 0, false
 	end
-	local lo, hi = cfg.Inset, len - cfg.Inset
+	local ux, uz = dx / len, dz / len
+	local fx, fz = ux * w.Dir, uz * w.Dir -- para onde o dono olha
 	local here = w.T * len
-	local at = here + w.Dir * cfg.Ahead
-	if at > hi or at < lo then
-		at = here - w.Dir * cfg.Ahead -- a frente passa da ponta: fica atrás do dono
+	-- ao lado: no lado PetSide da pista (à direita de quem anda de A para B: (-uz, ux)), um pouco na frente do dono, sem passar
+	-- da ponta
+	local at = math.clamp(here + w.Dir * cfg.Ahead, 0, len)
+	local free = true
+	for _, block in blocks(lane) do
+		if at >= block[1] and at <= block[2] then
+			free = false
+			break
+		end
 	end
-	at = if lo <= hi then math.clamp(at, lo, hi) else len / 2
-	local fx, fz = dx / len * w.Dir, dz / len * w.Dir -- para onde o dono olha
+	local side = 0
+	if free then
+		side = (if lane.PetSide == -1 then -1 else 1) * cfg.Side
+	else
+		-- trecho bloqueado: atrás do dono, na linha da pista (na frente, se atrás passa do começo dela)
+		at = here - w.Dir * cfg.Heel
+		if at < cfg.Inset or at > len - cfg.Inset then
+			at = here + w.Dir * cfg.Heel
+		end
+		at = math.clamp(at, math.min(cfg.Inset, len / 2), math.max(len - cfg.Inset, len / 2))
+	end
 	local k = at / len
-	-- à direita de quem olha (fx, fz): (-fz, fx)
-	return a[1] + dx * k - fz * cfg.Side, a[2] + (b[2] - a[2]) * k, a[3] + dz * k + fx * cfg.Side, yawOf(fx, fz)
+	return a[1] + dx * k - uz * side, a[2] + (b[2] - a[2]) * k, a[3] + dz * k + ux * side, yawOf(fx, fz), free
 end
 
 return CritterRules
@@ -4043,7 +4081,8 @@ return TerrainPlan
 	world.build_walkways), cada uma com o atributo Zone (0 na praça, 1 a 5 nas zonas).
 	  WalkPlan.Lanes(parts) -> { Lane }
 	      cada peça { Pos = {x, y, z}, Size = {x, y, z}, Yaw (radianos, o giro em Y do CFrame), Zone } vira a pista do meio
-	      dela, ao longo do lado maior (X ou Z), no chão (o fundo da peça): Lane = { A = {x, y, z}, B = {x, y, z}, Zone }
+	      dela, ao longo do lado maior (X ou Z), no chão (o fundo da peça): Lane = { A = {x, y, z}, B = {x, y, z}, Zone }; o PetSide
+	      e o PetBlocks da peça (Task 35, os atributos do gerador para os bichos dos pedestres) passam para a pista como estão
 	  WalkPlan.Near(lanes, zone) -> { number }
 	      os índices (em ordem) das pistas da zona, das zonas vizinhas e da praça (0)
 	  WalkPlan.Spawn(lanes, indices, count, seed, cfg) -> { Walker }
@@ -4063,9 +4102,9 @@ local Rng = require(script.Parent.Rng)
 
 local WalkPlan = {}
 
-export type Lane = { A: { number }, B: { number }, Zone: number }
+export type Lane = { A: { number }, B: { number }, Zone: number, PetSide: number?, PetBlocks: string? }
 export type Walker = { Lane: number, T: number, Dir: number, Speed: number, Wait: number, FleeLeft: number, Outfit: number }
-export type Part = { Pos: { number }, Size: { number }, Yaw: number, Zone: number }
+export type Part = { Pos: { number }, Size: { number }, Yaw: number, Zone: number, PetSide: number?, PetBlocks: string? }
 
 local SEED = 20261217
 
@@ -4085,6 +4124,8 @@ function WalkPlan.Lanes(parts: { Part }): { Lane }
 			A = { c[1] - ax * half, y, c[3] - az * half },
 			B = { c[1] + ax * half, y, c[3] + az * half },
 			Zone = p.Zone,
+			PetSide = p.PetSide, -- Task 35: o lado do bicho do pedestre e os trechos bloqueados (CritterRules.PetSpot)
+			PetBlocks = p.PetBlocks,
 		})
 	end
 	return out
@@ -14782,7 +14823,8 @@ end
 	    depois, quando ninguém está perto;
 	  - caranguejos: PerArea em cada peça Areia (um trecho de areia da Praia), andando de lado sem sair dele;
 	  - cachorros e gatos: 1 em cada 4 pedestres (o número da vaga dele no Pedestrians, sempre o mesmo bicho para a mesma vaga)
-	    anda com um, na pista dele, na frente (ou atrás no fim da pista), correndo atrás quando o dono corre do alarme.
+	    anda com um AO LADO dele, como na guia (no lado da pista com mais espaço, o PetSide do gerador; atrás dele nos trechos
+	    bloqueados), correndo atrás quando o dono corre do alarme.
 	As contas são do Shared/CritterRules (testado no Lune); aqui só se monta e mexe. Os modelos são o Pombo, o Caranguejo, o
 	Cachorro e o Gato de ReplicatedStorage.Models3D (o Models do servidor carrega pelo Config.Models), postos pela peça Pivot (o
 	chão, no meio do bicho); sem o modelo, um bichinho de blocos, trocado pelo modelo quando ele chega (procura a cada Retry s).
@@ -18843,6 +18885,8 @@ local function readLanes(): { WalkPlan.Lane }
 				Size = { p.Size.X, p.Size.Y, p.Size.Z },
 				Yaw = math.atan2(-look.X, -look.Z),
 				Zone = z,
+				PetSide = p:GetAttribute("PetSide"), -- Task 35: para os bichos dos pedestres (o Critters lê pelo Each)
+				PetBlocks = p:GetAttribute("PetBlocks"),
 			})
 		end
 	end
@@ -146706,7 +146750,7 @@ return ZoneLight
             <Vector3 name="size"><X>27</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAAAAA</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAAAAABwAAAFBldFNpZGUGAAAAAAAA8L8JAAAAUGV0QmxvY2tzAgAAAAA=</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8633">
@@ -146723,7 +146767,7 @@ return ZoneLight
             <Vector3 name="size"><X>27</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAAAAA</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAAAAABwAAAFBldFNpZGUGAAAAAAAA8L8JAAAAUGV0QmxvY2tzAgAAAAA=</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8634">
@@ -146740,7 +146784,7 @@ return ZoneLight
             <Vector3 name="size"><X>27</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAAAAA</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAAAAABwAAAFBldFNpZGUGAAAAAAAA8L8JAAAAUGV0QmxvY2tzAgAAAAA=</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8635">
@@ -146757,7 +146801,7 @@ return ZoneLight
             <Vector3 name="size"><X>27</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAAAAA</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAAAAABwAAAFBldFNpZGUGAAAAAAAA8L8JAAAAUGV0QmxvY2tzAgAAAAA=</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8636">
@@ -146774,7 +146818,7 @@ return ZoneLight
             <Vector3 name="size"><X>11.908</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAAAAA</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAAAAABwAAAFBldFNpZGUGAAAAAAAA8L8JAAAAUGV0QmxvY2tzAgoAAAAtMC4wNToxLjMx</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8637">
@@ -146791,7 +146835,7 @@ return ZoneLight
             <Vector3 name="size"><X>24.014</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAAAAA</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAAAAABwAAAFBldFNpZGUGAAAAAAAA8D8JAAAAUGV0QmxvY2tzAgoAAAAtMC4wNToyLjAw</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8638">
@@ -146808,7 +146852,7 @@ return ZoneLight
             <Vector3 name="size"><X>31</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAAAAA</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAAAAABwAAAFBldFNpZGUGAAAAAAAA8D8JAAAAUGV0QmxvY2tzAgAAAAA=</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8639">
@@ -146825,7 +146869,7 @@ return ZoneLight
             <Vector3 name="size"><X>16.489</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAAAAA</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAAAAABwAAAFBldFNpZGUGAAAAAAAA8D8JAAAAUGV0QmxvY2tzAgoAAAAtMC4wNTowLjMw</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8640">
@@ -146842,7 +146886,7 @@ return ZoneLight
             <Vector3 name="size"><X>18.894</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAAAAA</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAAAAABwAAAFBldFNpZGUGAAAAAAAA8D8JAAAAUGV0QmxvY2tzAgAAAAA=</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8641">
@@ -146859,7 +146903,7 @@ return ZoneLight
             <Vector3 name="size"><X>31</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAAAAA</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAAAAABwAAAFBldFNpZGUGAAAAAAAA8D8JAAAAUGV0QmxvY2tzAgAAAAA=</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8642">
@@ -146876,7 +146920,7 @@ return ZoneLight
             <Vector3 name="size"><X>131.8</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAAPA/</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAAPA/BwAAAFBldFNpZGUGAAAAAAAA8D8JAAAAUGV0QmxvY2tzAhgAAAAtMC4wNToxLjAxOzEyNC40OToxMzEuODY=</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8643">
@@ -146893,7 +146937,7 @@ return ZoneLight
             <Vector3 name="size"><X>34.5</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAAPA/</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAAPA/BwAAAFBldFNpZGUGAAAAAAAA8D8JAAAAUGV0QmxvY2tzAhYAAAAtMC4wNTowLjY3OzMzLjUwOjM0LjU1</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8644">
@@ -146910,7 +146954,7 @@ return ZoneLight
             <Vector3 name="size"><X>195</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAAPA/</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAAPA/BwAAAFBldFNpZGUGAAAAAAAA8L8JAAAAUGV0QmxvY2tzAhgAAAAtMC4wNToxLjAxOzE5NC4wMDoxOTUuMDU=</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8645">
@@ -146927,7 +146971,7 @@ return ZoneLight
             <Vector3 name="size"><X>197.7</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAAABA</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAAABABwAAAFBldFNpZGUGAAAAAAAA8D8JAAAAUGV0QmxvY2tzAhgAAAAtMC4wNToxLjAxOzE5Ni43MDoxOTcuNzU=</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8646">
@@ -146944,7 +146988,7 @@ return ZoneLight
             <Vector3 name="size"><X>134.302</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAAABA</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAAABABwAAAFBldFNpZGUGAAAAAAAA8L8JAAAAUGV0QmxvY2tzAgoAAAAtMC4wNToxLjAx</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8647">
@@ -146961,7 +147005,7 @@ return ZoneLight
             <Vector3 name="size"><X>34.302</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAAABA</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAAABABwAAAFBldFNpZGUGAAAAAAAA8L8JAAAAUGV0QmxvY2tzAgsAAAAzMy4zMDozNC4zNg==</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8648">
@@ -146978,7 +147022,7 @@ return ZoneLight
             <Vector3 name="size"><X>106.435</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAAAhA</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAAAhABwAAAFBldFNpZGUGAAAAAAAA8D8JAAAAUGV0QmxvY2tzAhgAAAAtMC4wNToxLjAxOzEwNS4yMjoxMDYuNDk=</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8649">
@@ -146995,7 +147039,7 @@ return ZoneLight
             <Vector3 name="size"><X>21.234</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAAAhA</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAAAhABwAAAFBldFNpZGUGAAAAAAAA8D8JAAAAUGV0QmxvY2tzAgoAAAAtMC4wNToxLjIx</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8650">
@@ -147012,7 +147056,7 @@ return ZoneLight
             <Vector3 name="size"><X>34.5</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAAAhA</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAAAhABwAAAFBldFNpZGUGAAAAAAAA8D8JAAAAUGV0QmxvY2tzAgsAAAAzMy40OTozNC41NQ==</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8651">
@@ -147029,7 +147073,7 @@ return ZoneLight
             <Vector3 name="size"><X>197.7</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAAAhA</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAAAhABwAAAFBldFNpZGUGAAAAAAAA8L8JAAAAUGV0QmxvY2tzAhgAAAAtMC4wNToxLjAxOzE5Ni43MDoxOTcuNzU=</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8652">
@@ -147046,7 +147090,7 @@ return ZoneLight
             <Vector3 name="size"><X>197.7</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAABBA</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAABBABwAAAFBldFNpZGUGAAAAAAAA8D8JAAAAUGV0QmxvY2tzAhgAAAAtMC4wNToxLjAwOzE5Ni43MDoxOTcuNzU=</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8653">
@@ -147063,7 +147107,7 @@ return ZoneLight
             <Vector3 name="size"><X>134.5</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAABBA</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAABBABwAAAFBldFNpZGUGAAAAAAAA8L8JAAAAUGV0QmxvY2tzAgoAAAAtMC4wNToxLjAx</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8654">
@@ -147080,7 +147124,7 @@ return ZoneLight
             <Vector3 name="size"><X>34.5</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAABBA</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAABBABwAAAFBldFNpZGUGAAAAAAAA8L8JAAAAUGV0QmxvY2tzAgsAAAAzMy40OTozNC41NQ==</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8655">
@@ -147097,7 +147141,7 @@ return ZoneLight
             <Vector3 name="size"><X>130.4</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAABRA</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAABRABwAAAFBldFNpZGUGAAAAAAAA8D8JAAAAUGV0QmxvY2tzAhgAAAAtMC4wNToxLjAwOzEyOS4wMzoxMzAuNDY=</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8656">
@@ -147114,7 +147158,7 @@ return ZoneLight
             <Vector3 name="size"><X>29</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAABRA</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAABRABwAAAFBldFNpZGUGAAAAAAAA8D8JAAAAUGV0QmxvY2tzAhYAAAAtMC4wNToxLjM3OzE4LjcwOjI5LjA1</BinaryString>
           </Properties>
         </Item>
         <Item class="Part" referent="8657">
@@ -147131,7 +147175,7 @@ return ZoneLight
             <Vector3 name="size"><X>196.3</X><Y>1</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
-            <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAABRA</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAQAAABab25lBgAAAAAAABRABwAAAFBldFNpZGUGAAAAAAAA8L8JAAAAUGV0QmxvY2tzAhgAAAAtMC4wNToxLjAxOzE4Ni4wMDoxOTYuMzY=</BinaryString>
           </Properties>
         </Item>
       </Item>

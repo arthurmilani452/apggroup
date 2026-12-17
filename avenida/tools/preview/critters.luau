@@ -145,6 +145,7 @@ for _, p in walkways:GetChildren() do
 	if p:IsA("BasePart") and type(p:GetAttribute("Zone")) == "number" then
 		local s = spec(p)
 		s.Zone = p:GetAttribute("Zone")
+		s.PetSide, s.PetBlocks = p:GetAttribute("PetSide"), p:GetAttribute("PetBlocks")
 		table.insert(parts, s)
 	end
 end

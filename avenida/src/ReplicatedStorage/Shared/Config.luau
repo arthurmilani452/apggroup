@@ -1209,11 +1209,14 @@ Config.Critters = {
 	-- caranguejos (peças Areia: um trecho de areia da Praia): PerArea por trecho, andando de lado a Speed studs/s por Walk s,
 	-- parando Pause s e virando até Turn graus; o corpo (Radius: as patas e as garras) nunca sai do trecho
 	Crabs = { PerArea = 3, Radius = 1.2, Speed = { 1.5, 3 }, Walk = { 1, 3 }, Pause = { 0.5, 2.5 }, Turn = 70 },
-	-- cachorros e gatos: 1 em cada Every pedestres (os Kinds em roda, pelo número do pedestre) anda com um, Ahead studs na frente
-	-- do dono (atrás, no fim da pista), Side à direita dele e nunca a menos de Inset de uma ponta da pista; corre atrás desse lugar
-	-- a até Follow studs/s (a mais de Snap, pula para lá: o pedestre renasceu em outra pista) e, andando, quica Hop studs StepRate
-	-- vezes por segundo
-	Pets = { Every = 4, Kinds = { "Cachorro", "Gato" }, Ahead = 2.2, Side = 0.3, Inset = 0.6, Follow = 16, Snap = 12, Hop = 0.12, StepRate = 4 },
+	-- cachorros e gatos: 1 em cada Every pedestres (os Kinds em roda, pelo número do pedestre) anda com um AO LADO dele, como na
+	-- guia: Side studs de lado da linha da pista (o corpo do dono, 1, a meia largura do cachorro, 0,59, e uma folga), no lado da
+	-- pista com mais espaço (o atributo PetSide da peça Lane, do gerador; o mesmo a pista inteira) e Ahead na frente; onde ao lado
+	-- bateria em alguma coisa (PetBlocks) anda atrás do dono, na linha da pista, a Heel dele e a pelo menos Inset das pontas (o
+	-- meio comprimento do cachorro: não passa da ponta).
+	-- Corre atrás desse lugar a até Follow studs/s (a mais de Snap, pula para lá: o pedestre renasceu em outra pista) e, andando,
+	-- quica Hop studs StepRate vezes por segundo
+	Pets = { Every = 4, Kinds = { "Cachorro", "Gato" }, Side = 1.7, Ahead = 0.5, Heel = 2.6, Inset = 1.5, Follow = 16, Snap = 12, Hop = 0.12, StepRate = 4 },
 }
 
 -- Eventos de analytics (GDD 14)
