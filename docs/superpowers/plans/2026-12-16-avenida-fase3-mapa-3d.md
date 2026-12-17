@@ -956,6 +956,8 @@ Cada tarefa segue o padrão das anteriores: modelos do Blender com `Pivot` no fr
     jogo por cima, 0,1 à frente); o `props.string_lights` vira âncora `VaralLuz` em TODO o mapa, com cabo curvo e
     lâmpadas de vidro, mantendo as cores.
   - **carros voadores:** rotas fixas da zona 4, Folder `SkyRoutes` com pontos fantasmas.
+  - **outdoors:** os 4 outdoors de poste da Cidade Neon (`Zone4Decor`, `Billboard*`) viram âncora `Outdoor` do Blender
+    (moldura, poste e luzes), com a tela no mesmo lugar; saem da lista de exceções do `test_no_blocky_leftovers`.
 - Modify: `WorldLife.luau` (Task 24) ganha a leitura de `Screens` (troca a imagem a cada 3 s), `Hover` (sobe e desce),
   `Sky` (o feixe varre o céu), `Steam` (partículas) e `SkyRoutes` (carros voadores). Se a Task 24 ainda não existir quando
   esta tarefa rodar, esta tarefa cria o `WorldLife.luau` só com esses efeitos e a Task 24 completa o resto.
@@ -1177,6 +1179,8 @@ Cada tarefa segue o padrão das anteriores: modelos do Blender com `Pivot` no fr
 - **Modelos:** `Guindaste`, `Tapume` (moldura; a arte é uma imagem desenhada por script com o nome e um desenho simples de
   cada zona que vem), `Operario` (corpo de bloco arredondado com capacete e colete, parado).
 - **Gerador:** `world.construction`, `crane` e `soon_sign` viram âncoras; as artes entram no `AssetIds`.
+- **Cones e cavaletes** da barreira das obras (`BarrierCones`) viram âncoras `Cone` e `Cavalete`; saem da lista de exceções
+  do `test_no_blocky_leftovers`.
 - **Testes:** pytest.
 - **Fotos:** `27_obras.jpg` (`obras` e `aereo`).
 
