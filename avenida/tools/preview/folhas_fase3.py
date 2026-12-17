@@ -147,6 +147,40 @@ FOLHAS = [
              "|Alarme: quando toca o alarme de uma loja, quem está a até 60 studs da porta corre para longe por 6 segundos."
              "|Pistas: 26 no mapa, 10 na praça e 3 ou 4 em cada zona de 1 a 5, cortadas longe de postes, móveis, portas e "
              "enfeites."),
+    dict(
+        nome="30_parte_a", titulo="Parte A: o mapa inteiro", destaque=True,
+        subtitulo="As 17 vistas padrão da prévia, com tudo da parte A junto: lojas maiores, modelos redondos, chão em xadrez, "
+                  "céu, mar, rua com detalhe, obras e bichinhos. As lojas, uma a uma, estão na folha seguinte.",
+        fotos=[
+            ("aereo", "aereo", [], "Vista aérea do mapa inteiro"),
+            ("spawn", "spawn", [], "Nascimento: o Barraco"),
+            ("praca", "praca", [], "A praça com o chafariz"),
+            ("bases", "bases", [], "As bases dos jogadores"),
+            ("base_perto", "base_perto", [], "Uma base de perto"),
+            ("zona1", "zona1", [], "Zona 1: o Bairro"),
+            ("calcada", "calcada", [], "A calçada da zona 1"),
+            ("zona2", "zona2", [], "Zona 2: a Praia"),
+            ("praia", "praia", [], "A Praia vista da água, com a roda-gigante"),
+            ("zona3", "zona3", [], "Zona 3: o Deserto"),
+            ("deserto", "deserto", [], "O posto do Deserto"),
+            ("zona4", "zona4", [], "Zona 4: a Cidade Neon"),
+            ("neon_rua", "neon_rua", [], "A rua de neon"),
+            ("zona5", "zona5", [], "Zona 5: o Bairro Nobre"),
+            ("nobre", "nobre", [], "As mansões e o obelisco"),
+            ("obras", "obras", [], "A barreira das zonas que vêm"),
+            ("marcos", "marcos", [], "Os marcos das zonas em fila"),
+        ]),
+    dict(
+        nome="30b_parte_a_lojas", titulo="Parte A: as lojas",
+        subtitulo="A fachada de cada loja de perto, já maiores e com os modelos redondos, as placas "
+                  "e as portas.",
+        fotos=[
+            ("Pastelaria", "loja_Pastelaria", [], "Pastelaria (zona 1)"),
+            ("Quiosque", "loja_Quiosque", [], "Quiosque (zona 2)"),
+            ("Posto", "loja_Posto", [], "Posto (zona 3)"),
+            ("Eletronicos", "loja_Eletronicos", [], "Eletrônicos (zona 4)"),
+            ("Joalheria", "loja_Joalheria", [], "Joalheria (zona 5)"),
+        ]),
 ]
 
 
