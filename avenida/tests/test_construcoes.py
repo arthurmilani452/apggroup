@@ -72,13 +72,14 @@ LEFTOVERS = [
      "Task 26: o chafariz da praça vira o modelo Chafariz"),
     (("StreetLife",), ("LightBulb", "LightCable"), "Task 21: o varal de luzes vira a âncora VaralLuz em todo o mapa"),
     (("Zone4Decor",), ("Billboard", "BillboardFrame", "BillboardNeon", "BillboardPost"),
-     "Task 21: os letreiros da Cidade Neon ganham a moldura LetreiroNeon"),
+     "Task 21: os 4 outdoors de poste da Cidade Neon (Zone4Decor, Billboard*) viram âncora Outdoor do Blender (moldura, poste e "
+     "luzes), com a tela no mesmo lugar"),
     (("Zone6Decor", "Zone7Decor", "Zone8Decor"),
      ("Column", "FloorSlab", "ScPlank", "ScPole", "ScRail", "CraneBase", "CraneBrace", "CraneCab", "CraneCable",
       "CraneCounterJib", "CraneHook", "CraneJib", "CraneLoad", "CranePeak", "CraneTower", "CraneWeight", "SoonSign", "SignPost"),
      "Task 33: as zonas em obras (world.construction e crane viram Guindaste, Tapume e Operario)"),
     (("BarrierCones",), ("Cone", "ConeBase", "ConeStripe", "ConeTip", "BarLeg", "BarStripe"),
-     "Task 33: os cones e os cavaletes das obras na frente da barreira"),
+     "Task 33: os cones e cavaletes da barreira das obras (BarrierCones) viram âncoras Cone e Cavalete"),
 ]
 
 
@@ -277,6 +278,10 @@ def _isolated(build):
         del common.BOXES[boxes:]
         del common.ANCHORS[anchors:]
 
+
+# Cópias literais do código em blocos de antes da Task 19c (props.py, skyline.py e world.py em 19a0189): provam que os
+# ajudantes novos sorteiam o mesmo e põem os mesmos blocos enquanto a versão em blocos (o reserva sem modelo) existir. Quando
+# esses ajudantes pararem de desenhar blocos, estas cópias e os testes que as usam podem sair.
 
 def _old_royal_palm(parent, x, z, y0=FLOOR, s=1.0):
     h1, h2 = 6.5 * s, 5.5 * s

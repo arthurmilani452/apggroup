@@ -1064,20 +1064,22 @@ def _zone_centres():
 
 
 def test_swap_triangle_budget(tmp_path):
-    """A conta do celular, R-A16 (no lugar do teto único de 600.000 dentro dos muros da R-A14). A avenida é comprida e tem
-    névoa: um jogador nunca vê o mapa todo de uma vez, então a soma do mapa inteiro exagera o que é desenhado. O que conta:
-    (a) por vista: de cada centro de zona (a praça e as zonas 1 a 8), os triângulos × âncoras a até VIEW_RADIUS em (x, z),
-        até 350.000;
+    """A conta do celular, R-A16 e R-A16b (no lugar do teto único de 600.000 dentro dos muros da R-A14). A avenida é comprida
+    e tem névoa: um jogador nunca vê o mapa todo de uma vez, então a soma do mapa inteiro exagera o que é desenhado. O que
+    conta:
+    (a) por vista: de cada centro de zona (a praça e as zonas 1 a 8), os triângulos × âncoras a até VIEW_RADIUS em (x, z)
+        e as bases dos terrenos a até VIEW_RADIUS, até 450.000 (R-A16b: as bases se veem da praça e da zona 1, então a vista
+        conta o pior caso delas, e o teto sobe de 350.000 para 450.000);
     (b) o mapa todo dentro dos muros, até 1.000.000;
     (c) a malha guardada (o Roblox guarda a malha de um modelo uma vez: a soma dos triângulos de cada modelo diferente usado),
         até 300.000;
     (d) o horizonte fora dos muros (montanhas, vulcão, torres, árvores distantes e o farol), até 250.000.
-    As bases contam em (b) e (c), como antes: o PlotBuilder põe na hora, em cada um dos 7 terrenos (dentro dos muros), a
-    Casa<n> do nível (o modelo do Blender, quando existe), o Cofre e um Pistao<Id> por vaga (até 4); não são âncoras do
-    gerador. Pior caso: a casa mais pesada e o pistão mais pesado em todas as vagas, nos 7 terrenos; a malha guardada ganha
-    as casas (o cofre e os pistões já vinham antes). A mensagem de erro mostra também quanto as bases dos terrenos a até
-    VIEW_RADIUS somariam em cada vista ("bases por zona"). O Roblox ainda simplifica de longe (RenderFidelity automática) e
-    não desenha o que está fora da tela."""
+    As bases: o PlotBuilder põe na hora, em cada um dos 7 terrenos (dentro dos muros), a Casa<n> do nível (o modelo do
+    Blender, quando existe), o Cofre e um Pistao<Id> por vaga (até 4); não são âncoras do gerador. Pior caso: a casa mais
+    pesada e o pistão mais pesado em todas as vagas, no lugar de cada terreno; contam em (a), (b) e, as casas, em (c) (o
+    cofre e os pistões já vinham antes). A mensagem de erro mostra os números de cada vista (já com as bases) e quanto as
+    bases somam em cada uma ("bases por zona"). O Roblox ainda simplifica de longe (RenderFidelity automática) e não
+    desenha o que está fora da tela."""
     _workspace(tmp_path)
     stats = _models_json()
     centres = _zone_centres()
@@ -1106,9 +1108,10 @@ def test_swap_triangle_budget(tmp_path):
         for n, (cx, cz) in centres.items():
             if math.hypot(px - cx, pz - cz) <= VIEW_RADIUS:
                 bases[n] += per_plot
+                view[n] += per_plot
     unique = sum(stats[name]["triangles"] for name in used) + sum(stats[h]["triangles"] for h in houses)
     numbers = {"por zona": view, "bases por zona": bases, "dentro": inside, "horizonte": outside, "malha": unique}
-    assert all(v <= 350000 for v in view.values()), numbers
+    assert all(v <= 450000 for v in view.values()), numbers
     assert inside <= 1000000, numbers
     assert unique <= 300000, (numbers, len(used))
     assert outside <= 250000, numbers
