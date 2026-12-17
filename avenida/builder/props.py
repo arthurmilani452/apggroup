@@ -55,18 +55,19 @@ def _hit(m, L, u, w, cy, sx, sy, sz, ry):
     return hitbox(m, x, cy, z, sx, sy, sz, ry=ry)
 
 
-def structure_anchor(m, parent, name, x, y0, z, ry=0.0, scale=1.0, colors=None, hits=None):
+def structure_anchor(m, parent, name, x, y0, z, ry=0.0, scale=1.0, colors=None, hits=None, spec=structures):
     """Âncora da construção `name` (structures.MODELS, Task 19c) com as peças que se mexem (Pivot_/Axis_ de structures.SPIN
     e Spin de structures.RPM), o vidro e a água (Alpha_ de structures.ALPHAS) e as Hitboxes: as de structures.solid_boxes na
     escala da âncora (um número) ou, com hits, as caixas dadas no mundo (cx, cy, cz, sx, sy, sz, redondo, giro). Põe `m` em
-    `parent`."""
-    anchor(m, name, x, y0, z, ry=ry, scale=scale, colors=colors, alphas=structures.ALPHAS.get(name), parts=structures.SPIN.get(name))
-    if structures.spin_attribute(name):
-        m.attributes["Spin"] = structures.spin_attribute(name)
+    `parent`. spec: o módulo da tabela, com MODELS, SPIN, ALPHAS, solid_boxes e spin_attribute como o structures (a praça e o
+    Ferro-Velho da Task 26: plaza)."""
+    anchor(m, name, x, y0, z, ry=ry, scale=scale, colors=colors, alphas=spec.ALPHAS.get(name), parts=spec.SPIN.get(name))
+    if spec.spin_attribute(name):
+        m.attributes["Spin"] = spec.spin_attribute(name)
     if hits is None:
         L = frame(x, z, ry)
         hits = []
-        for b in structures.solid_boxes(name):
+        for b in spec.solid_boxes(name):
             cx, cy, cz, sx, sy, sz, rnd = b[:7]
             wx, wz = L(cx * scale, cz * scale)
             hits.append((wx, y0 + cy * scale, wz, sx * scale, sy * scale, sz * scale, rnd, ry + (b[7] if len(b) > 7 else 0.0)))

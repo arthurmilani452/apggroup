@@ -33,6 +33,10 @@ Task 21 (fase 3, Cidade Neon caprichada; medidas em neon.py, modelos em art/blen
 LetreiroNeon e os outdoors na âncora Outdoor (os dois sorteando o mesmo de antes) e, depois de tudo o que a zona já sorteava
 (neon_extras), os telões das fachadas (Screens), os hologramas e os holofotes (Sky) nos telhados, as barraquinhas de lanche e
 as rotas dos carros voadores (SkyRoutes). O que se mexe é da Vida no mapa (StarterPlayerScripts/WorldLife).
+Task 26 (fase 3, praça e Ferro-Velho; medidas em plaza.py, modelos em art/blender/Praca.py): o chafariz da praça (Chafariz, 3
+níveis, com o atributo Fountain), a estátua dourada do mascote em cima dele (EstatuaMascote), as 2 floreiras redondas
+(CanteiroPraca) e o Ferro-Velho (o Map.JunkShop é a âncora do FerroVelho: o balcão de compra, a peça Counter com o PromptPoint,
+fica com o nome e no lugar) viram âncoras dos modelos do Blender, sorteando o mesmo que os blocos de antes.
 """
 import math
 
@@ -41,6 +45,7 @@ import buildings
 import decor
 import ground
 import neon as neon_spec  # as medidas da Task 21 (o nome `neon` é a paleta da zona nas funções daqui)
+import plaza as plaza_spec  # as medidas da Task 26 (o nome `plaza` é a peça da zona segura em build_plaza)
 import props
 import shops
 import skyline
@@ -1035,30 +1040,15 @@ def build_plaza(m):
     C(deco, "PlazaRing", 0, 0.15, 0, 0.1, 83.6, (222, 216, 204), "Concrete", solid=True, shadow=False)
     C(m, "PlazaInner", 0, 0.2, 0, 0.1, 62, (196, 186, 170), "Cobblestone", solid=True, shadow=False)
     C(deco, "PlazaCenter", 0, 0.25, 0, 0.1, 30, (230, 224, 214), "Marble", solid=True, shadow=False)
-    top = 0.30
+    top = plaza_spec.FOUNTAIN["top"]  # 0,30: o topo do piso do meio
     for k in range(8):  # raios claros no anel de pedra, entre os canteiros
         a = k * 45
         r = math.radians(a)
         rc = 22.9
         D(deco, "PlazaSpoke", rc * math.cos(r), 0.27, rc * math.sin(r), 15, 0.04, 1.4, (232, 226, 214), "Concrete", ry=-a, exact=False, shadow=False)
-    # chafariz: bacia, borda de pedra em 12 blocos, água azul (vidro), coluna, bacia de cima e jatos
-    C(deco, "FountainBasin", 0, top + 0.5, 0, 1.0, 22, (232, 232, 238), "Marble", solid=True)
-    for k in range(12):
-        a = k * 30
-        r = math.radians(a)
-        hgt = 0.9 if k % 2 else 0.95
-        D(deco, "FountainRim", 10.6 * math.cos(r), top + 0.75 - 0.05 * (k % 2) + hgt / 2, 10.6 * math.sin(r), 1.3, hgt, 5.9, (205, 200, 196), "Granite", ry=-a)
-    C(deco, "FountainWater", 0, top + 1.25, 0, 0.1, 20.2, (70, 185, 235), "Glass", exact=True, transparency=0.3)
-    C(deco, "FountainPillar", 0, top + 1.0 + 2.5, 0, 5, 3, (232, 232, 238), "Marble", solid=True)
-    C(deco, "FountainBowl", 0, top + 6.4, 0, 0.8, 9, (232, 232, 238), "Marble")
-    C(deco, "FountainBowlWater", 0, top + 6.82, 0, 0.1, 8, (70, 185, 235), "Glass", exact=True, transparency=0.3)
-    C(deco, "FountainNeck", 0, top + 7.9, 0, 2.2, 1.4, (232, 232, 238), "Marble")
-    C(deco, "FountainCup", 0, top + 9.25, 0, 0.5, 3.6, (255, 200, 61), "Metal", exact=True)
-    C(deco, "FountainJet", 0, top + 10.75, 0, 2.5, 0.8, (170, 235, 250), "Glass", exact=True, transparency=0.35)
-    B(deco, "FountainSpray", 0, top + 12.2, 0, 1.8, (200, 245, 255), "Glass", exact=True, transparency=0.4)
-    for k in range(4):
-        a = math.radians(45 + 90 * k)
-        C(deco, "FountainJet", 6.4 * math.cos(a), top + 2.1, 6.4 * math.sin(a), 1.6, 0.5, (170, 235, 250), "Glass", exact=True, transparency=0.35)
+    # chafariz de 3 níveis (âncora do modelo Chafariz) e a estátua dourada do mascote em cima da taça
+    plaza_fountain(deco, top)
+    mascot_statue(deco, 0, top + plaza_spec.FOUNTAIN["cup"], 0, plaza_spec.STATUE["ry"])
     # canteiros entre os raios
     for k in range(8):
         a = 22.5 + 45 * k
@@ -1071,12 +1061,11 @@ def build_plaza(m):
     for a in (105, 135, 165, 195, 255, 30, 60, 300, 330):
         r = math.radians(a)
         decor.garden_lamp(deco, 41.6 * math.cos(r), 41.6 * math.sin(r), y0=0.2, h=7.5)
-    # duas árvores grandes em canteiros redondos, do lado da avenida
-    for a in (45, 315):
+    # duas floreiras redondas do lado da avenida (âncoras do modelo CanteiroPraca)
+    for a in plaza_spec.PLANTER["angles"]:
         r = math.radians(a)
-        x, z = 29.5 * math.cos(r), 29.5 * math.sin(r)
-        C(deco, "Planter", x, 0.25 + 0.5, z, 1.0, 7, (190, 184, 176), "Concrete", solid=True)
-        C(deco, "PlanterSoil", x, 1.28, z, 0.06, 6.2, (95, 70, 50), "Ground")
+        x, z = plaza_spec.PLANTER["r"] * math.cos(r), plaza_spec.PLANTER["r"] * math.sin(r)
+        plaza_planter(deco, x, z)
         decor.bush(deco, x, z, 1.3, 4.2)  # a praça é onde se corre: sem árvore, só um arbusto grande
     m.add(deco)
     # ponto de nascimento
@@ -1084,19 +1073,77 @@ def build_plaza(m):
     build_junkshop(m)
 
 
+def plaza_fountain(parent, top):
+    """Chafariz da praça, 3 níveis: a bacia de mármore com a borda de granito em 12 blocos e a água, a coluna, a bacia do meio
+    com a água, o pescoço, a taça dourada de cima e os 4 esguichos. Âncora do modelo Chafariz (plaza.py) com o pé em `top`, o
+    atributo Fountain (a Task 24 põe os jatos) e a água translúcida (Alpha_Agua, Alpha_Jato); só as Hitboxes (a bacia e a
+    coluna, os blocos que colidiam) colidem. O jato e o borrifo do alto de antes saíram: a estátua (mascot_statue) fica em
+    cima da taça. Sorteia o mesmo que os blocos de antes."""
+    m = Inst("Model", "PlazaFountain")
+    C(m, "FountainBasin", 0, top + 0.5, 0, 1.0, 22, (232, 232, 238), "Marble")
+    for k in range(12):
+        a = k * 30
+        r = math.radians(a)
+        hgt = 0.9 if k % 2 else 0.95
+        D(m, "FountainRim", 10.6 * math.cos(r), top + 0.75 - 0.05 * (k % 2) + hgt / 2, 10.6 * math.sin(r), 1.3, hgt, 5.9, (205, 200, 196), "Granite", ry=-a)
+    C(m, "FountainWater", 0, top + 1.25, 0, 0.1, 20.2, (70, 185, 235), "Glass", exact=True, transparency=0.3)
+    C(m, "FountainPillar", 0, top + 1.0 + 2.5, 0, 5, 3, (232, 232, 238), "Marble")
+    C(m, "FountainBowl", 0, top + 6.4, 0, 0.8, 9, (232, 232, 238), "Marble")
+    C(m, "FountainBowlWater", 0, top + 6.82, 0, 0.1, 8, (70, 185, 235), "Glass", exact=True, transparency=0.3)
+    C(m, "FountainNeck", 0, top + 7.9, 0, 2.2, 1.4, (232, 232, 238), "Marble")
+    C(m, "FountainCup", 0, top + 9.25, 0, 0.5, 3.6, (255, 200, 61), "Metal", exact=True)
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        C(m, "FountainJet", 6.4 * math.cos(a), top + 2.1, 6.4 * math.sin(a), 1.6, 0.5, (170, 235, 250), "Glass", exact=True, transparency=0.35)
+    m.attributes["Fountain"] = True
+    return props.structure_anchor(m, parent, "Chafariz", 0, top, 0, spec=plaza_spec)
+
+
+def mascot_statue(parent, x, y0, z, ry):
+    """Estátua dourada do mascote do jogo (um ladrãozinho de desenho erguendo o malote) em cima da taça do chafariz: nos
+    blocos, o pedestal, o corpo, a cabeça e o malote erguido do lado direito (+X do modelo). Âncora do modelo EstatuaMascote
+    (plaza.py) girada ry (a frente, o -Z do modelo, olha o nascimento); fica no alto, sem Hitbox. Não sorteia nada."""
+    m = Inst("Model", "MascotStatue")
+    L = frame(x, z, ry)
+    gold, dark = (255, 200, 61), (205, 150, 40)
+    C(m, "StatueBase", x, y0 + 0.225, z, 0.45, 2.1, dark, "Metal", exact=True)
+    C(m, "StatueBody", x, y0 + 1.65, z, 2.4, 1.5, gold, "Metal", exact=True)
+    B(m, "StatueHead", x, y0 + 3.55, z, 1.9, gold, "Metal", exact=True)
+    bx, bz = L(0.95, 0.0)
+    B(m, "StatueBag", bx, y0 + 5.1, bz, 1.3, dark, "Metal", exact=True)
+    return props.structure_anchor(m, parent, "EstatuaMascote", x, y0, z, ry=ry, spec=plaza_spec)
+
+
+def plaza_planter(parent, x, z):
+    """Floreira redonda da praça: o vaso de concreto e a terra (o arbusto grande de cima é a âncora de sempre, decor.bush, que
+    vem depois, fora daqui). Âncora do modelo CanteiroPraca (plaza.py); só a Hitbox (o vaso, o bloco que colidia) colide.
+    Sorteia o mesmo que os blocos de antes."""
+    m = Inst("Model", "PlazaPlanter")
+    y0 = plaza_spec.PLANTER["y0"]
+    C(m, "Planter", x, y0 + 0.5, z, 1.0, 7, (190, 184, 176), "Concrete")
+    C(m, "PlanterSoil", x, 1.28, z, 0.06, 6.2, (95, 70, 50), "Ground")
+    return props.structure_anchor(m, parent, "CanteiroPraca", x, y0, z, spec=plaza_spec)
+
+
 def build_junkshop(m):
-    """Ferro-Velho: balcão com toldo listrado, placa e sucata; o ProximityPrompt vai no Attachment PromptPoint."""
+    """Ferro-Velho: balcão com toldo listrado, placa e sucata; o ProximityPrompt vai no Attachment PromptPoint.
+    Task 26: o Map.JunkShop é a âncora do modelo FerroVelho (plaza.py: o barraco, o balcão, o toldo, a placa, o guindaste com o
+    ímã gigante e a pilha de carros amassados), no pé do barraco e sem giro. Os blocos ficam (o reserva sem modelo) e não
+    colidem: só as Hitboxes (o fundo, os lados, o balcão e os postes, os blocos que colidiam, e a pilha de carros). O balcão de
+    compra é coisa de jogo: a peça Counter com o PromptPoint fica com o nome e no lugar (o Economy, o JunkShop da tela e o
+    TutorialUI acham o PromptPoint dentro do Map.JunkShop). O ímã balança e gira (Hover e Spin, a Vida no mapa). Sorteia o
+    mesmo que os blocos de antes (na semente da praça, depois dela)."""
     shop = Inst("Model", "JunkShop")
-    cx, cz = -26.0, -24.0  # de costas para a borda da praça, frente para o chafariz (+Z)
-    D(shop, "Back", cx, TOP + 4.05, cz - 3.5, 14, 7.9, 0.8, (110, 105, 100), "CorrodedMetal", solid=True)
+    cx, cz = plaza_spec.JUNK["at"]  # (-26, -24): de costas para a borda da praça, frente para o chafariz (+Z)
+    D(shop, "Back", cx, TOP + 4.05, cz - 3.5, 14, 7.9, 0.8, (110, 105, 100), "CorrodedMetal")
     for k in (-1, 1):
-        D(shop, "Side", cx + k * 6.4, TOP + 4.2, cz - 0.9, 0.8, 7.8, 5.4, (110, 105, 100), "CorrodedMetal", solid=True)
-    counter = D(shop, "Counter", cx, TOP + 1.6, cz + 1.5, 13, 3.2, 2.4, (90, 70, 55), "WoodPlanks", solid=True)
+        D(shop, "Side", cx + k * 6.4, TOP + 4.2, cz - 0.9, 0.8, 7.8, 5.4, (110, 105, 100), "CorrodedMetal")
+    counter = D(shop, "Counter", cx, TOP + 1.6, cz + 1.5, 13, 3.2, 2.4, (90, 70, 55), "WoodPlanks")
     counter.add(Inst("Attachment", "PromptPoint", CFrame=CF(0, 2.6, 1.4)))
     D(shop, "CounterTop", cx, TOP + 3.3, cz + 1.5, 13.2, 0.2, 2.8, (200, 60, 50))
     decor.awning(shop, cx, TOP + 8.1, cz + 0.6, 15, 7.4, [(200, 60, 50), (250, 245, 235)], ry=180, rise=1.6)
     for k in (-1, 1):
-        D(shop, "AwningPost", cx + k * 7.2, TOP + 4.0, cz + 4.0, 0.5, 8.0, 0.5, (70, 70, 80), "Metal", solid=True, shadow=False)
+        D(shop, "AwningPost", cx + k * 7.2, TOP + 4.0, cz + 4.0, 0.5, 8.0, 0.5, (70, 70, 80), "Metal", shadow=False)
     sign(shop, "Title", cx, TOP + 11.4, cz - 2.6, 13, 2.6, 0.4, (40, 40, 48), "FERRO-VELHO", (255, 200, 61), ry=180, key="SIGN_JUNKSHOP", shadow=True)
     D(shop, "TitleFrame", cx, TOP + 11.4, cz - 2.95, 13.8, 3.2, 0.3, (255, 200, 61), "Metal", exact=True, shadow=True)
     for k in (-1, 1):
@@ -1113,7 +1160,8 @@ def build_junkshop(m):
     D(shop, "Crate", cx - 9, TOP + 1.2, cz - 1, 2.4, 2.4, 2.4, (150, 105, 65), "WoodPlanks", ry=8)
     D(shop, "Crate", cx - 9.2, TOP + 3.55, cz - 1.1, 1.6, 2.3, 1.6, (160, 115, 70), "WoodPlanks", ry=22)
     D(shop, "ScrapSheet", cx - 9.5, TOP + 1.1, cz + 2.3, 3.2, 2.0, 0.3, (120, 125, 135), "CorrodedMetal", ry=-15)
-    m.add(shop)
+    props.structure_anchor(shop, m, "FerroVelho", cx, TOP, cz, spec=plaza_spec)
+    shop.attributes["Hover"] = plaza_spec.hover_attribute("FerroVelho")
 
 
 def build_main_arch(m):
