@@ -9,6 +9,9 @@ das armas na origem, igual às peças do WeaponBuilder. No fim:
   - exporta out/<Nome>.fbx (Y para cima, -Z para a frente) e renderiza a prévia out/<Nome>.png (Cycles, CPU).
 Modelos do mapa (vulcão, árvores, rua...): desenhados no sistema da versão em blocos (chão em y = 0) e com Model.pivot(),
 a peça "Pivot" (cubo de 0,1) na origem, que o Swaps do jogo usa como origem do modelo; o models.json marca "pivot": true.
+Peças que se mexem (a roda-gigante, as pás do moinho, os ponteiros do relógio): Model.spin(rótulo, ponto, eixo) antes de
+desenhar a peça; as formas desse rótulo nunca juntam com outro rótulo da mesma cor (cada cor dele vira uma MeshPart só dele)
+e o models.json grava "spin_axes" (rótulo -> ponto e eixo), que o gerador põe na âncora para o Swaps.
 O FBX de todo modelo sai girado 180 graus no eixo vertical, que o importador do Roblox desfaz (ROBLOX_IMPORT_TURN).
 
 Rodar um modelo:  python3 avenida/art/blender/Chinelo.py
@@ -390,21 +393,41 @@ class Model:
         self.limit = limit
         self.view = view  # de onde a câmera da prévia olha (direção a partir do centro, coordenadas do Roblox)
         self.sharp = sharp  # arestas mais fechadas que isso (radianos) ficam vivas
-        self.groups = {}  # (hex, material) -> {"label", "color", "material", "bm"}
+        # (hex, material) -> {"label", "labels", "color", "material", "bm"}; (hex, material, rótulo) nos rótulos de own
+        self.groups = {}
+        self.own = set()  # rótulos que nunca juntam com outro da mesma cor (separate: as peças que se mexem, a seta do totem)
+        self.spin_axes = {}  # rótulo -> {"point": [x, y, z], "axis": [x, y, z]}
+
+    def separate(self, label):
+        """As formas de `label` viram MeshParts só dele (uma por cor), sem juntar com outro rótulo da mesma cor: a âncora
+        mexe, repinta ou esconde essa peça sozinha. Chame antes de desenhar a peça."""
+        if any(label in g["labels"] for g in self.groups.values()):
+            raise ValueError(f"{self.name}: {label!r} separado depois de desenhado")
+        self.own.add(label)
+
+    def spin(self, label, point, axis):
+        """Peça que se mexe: as formas de `label` viram MeshParts só dela (separate) e o models.json grava o centro de giro
+        ("spin_axes": ponto e eixo, de tamanho 1, no espaço do Roblox como desenhado). Chame antes de desenhar a peça."""
+        self.separate(label)
+        n = math.sqrt(sum(a * a for a in axis))
+        self.spin_axes[label] = {"point": [round(float(c), 4) + 0.0 for c in point],
+                                 "axis": [round(a / n, 6) + 0.0 for a in axis]}
 
     def add(self, label, color, builder, matrix=None, material="", **kw):
-        """Monta uma forma (shape_*), põe no lugar e junta no grupo da cor dela."""
+        """Monta uma forma (shape_*), põe no lugar e junta no grupo da cor dela (de uma peça que se mexe: no grupo da cor
+        e do rótulo)."""
         tmp = bmesh.new()
         builder(tmp, **kw)
         bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
         if matrix is not None:
             bmesh.ops.transform(tmp, matrix=matrix, verts=tmp.verts)
         face_out(tmp)
-        key = (hexcolor(color), material)
+        key = (hexcolor(color), material) + ((label,) if label in self.own else ())
         group = self.groups.get(key)
         if group is None:
-            group = {"label": label, "color": color, "material": material, "bm": bmesh.new()}
+            group = {"label": label, "labels": set(), "color": color, "material": material, "bm": bmesh.new()}
             self.groups[key] = group
+        group["labels"].add(label)
         mesh = bpy.data.meshes.new("tmp")
         tmp.to_mesh(mesh)
         tmp.free()
@@ -464,7 +487,8 @@ class Model:
         mesh = bpy.data.meshes.new("tmp")
         tmp.to_mesh(mesh)
         tmp.free()
-        group = {"label": PIVOT, "color": rgb(255, 255, 255), "material": "", "bm": bmesh.new(), "exact": True}
+        group = {"label": PIVOT, "labels": {PIVOT}, "color": rgb(255, 255, 255), "material": "", "bm": bmesh.new(),
+                 "exact": True}
         group["bm"].from_mesh(mesh)
         bpy.data.meshes.remove(mesh)
         self.groups[(PIVOT, "")] = group
@@ -504,6 +528,8 @@ class Model:
         }
         if (PIVOT, "") in self.groups:
             stats["pivot"] = True  # modelo do mapa: o models_check cobra a peça Pivot no asset enviado
+        if self.spin_axes:
+            stats["spin_axes"] = dict(sorted(self.spin_axes.items()))
         return stats
 
     @staticmethod

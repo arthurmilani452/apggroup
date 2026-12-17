@@ -114,6 +114,9 @@ def _attrs(item):
         elif kind == 0x0F:  # Color3: três float32 de 0 a 1
             out[key] = tuple(round(c * 255) for c in struct.unpack_from("<fff", data, pos))
             pos += 12
+        elif kind == 0x11:  # Vector3: três float32
+            out[key] = struct.unpack_from("<fff", data, pos)
+            pos += 12
         else:
             vl = struct.unpack_from("<I", data, pos)[0]
             out[key] = data[pos + 4:pos + 4 + vl].decode()
@@ -1668,3 +1671,100 @@ def test_boats_and_pier_only_hitboxes_collide(tmp_path):
     assert seen >= 15, seen
     loose = [(_name(q), _pos(q)) for q, holder in _anchor_of(mp) if holder is None and _name(q).startswith(BOAT_PARTS)]
     assert loose == [], loose[:10]
+
+
+# ---------------------------------------------------------------- marcos das zonas (fase 3, Task 13)
+
+import landmarks  # noqa: E402
+import props  # noqa: E402
+from rbxlx import Inst  # noqa: E402
+
+# o Model em blocos de cada marco -> o modelo do Blender (landmarks.MODELS)
+LANDMARKS = {"ClockTower": "TorreRelogio", "FerrisWheel": "RodaGigante", "Windmill": "Moinho", "NeonSpire": "TorreNeon",
+             "Obelisk": "Obelisco", "GasPylon": "TotemPosto"}
+# as peças em blocos dos marcos (o "TowerRoof" também é o telhado da torre do salva-vidas da Praia: fica de fora)
+LANDMARK_BLOCKS = {
+    "TowerBase", "TowerBody", "TowerBand", "TowerCornice", "TowerTop", "ClockRim", "ClockFace", "ClockHand", "TowerSpire",
+    "TowerBall", "WheelBase", "WheelLeg", "WheelAxle", "WheelHub", "WheelRim", "WheelSpoke", "Gondola", "PylonPole",
+    "PylonBoard", "PylonSign", "PylonNeonTop", "PylonNeonBottom", "ArrowShaft", "ArrowHead", "MillLeg", "MillBrace",
+    "MillDeck", "MillPost", "MillRotor", "MillBlade", "MillHub", "MillBody", "MillTail", "SpireBase", "SpireShaft",
+    "SpireRing", "SpirePod", "SpirePodNeon", "SpirePodTop", "SpireAntenna", "SpireLight", "ObeliskBasin", "ObeliskWater",
+    "ObeliskPlinth", "ObeliskBand", "ObeliskShaft", "ObeliskTip", "ObeliskJet",
+}
+
+
+def _check_hitboxes(holder, want, scale=1.0):
+    """Cada caixa de `want` (cx, cy, cz, sx, sy, sz, redondo; frame da Anchor, escala 1) tem a sua Hitbox; e só elas."""
+    ghost = _kids(holder)["Anchor"]
+    g, axes, _ = _box(ghost)
+    hits = [p for p in _parts(holder) if _name(p) == "Hitbox"]
+    assert len(hits) == len(want), (_attrs(holder).get("Model3D"), len(hits), len(want))
+    for cx, cy, cz, sx, sy, sz, rnd in want:
+        c = [g[i] + axes[0][i] * cx * scale + axes[1][i] * cy * scale + axes[2][i] * cz * scale for i in range(3)]
+        size = (sy * scale, sx * scale, sx * scale) if rnd else (sx * scale, sy * scale, sz * scale)
+        found = [h for h in hits if all(abs(a - b) < 1e-3 for a, b in zip(_pos(h), c))
+                 and all(abs(a - b) < 1e-3 for a, b in zip(_size(h), size))]
+        assert found, (_attrs(holder).get("Model3D"), (cx, cy, cz), [round(v, 2) for v in c], size)
+
+
+def test_landmarks_are_anchors(tmp_path):
+    """Os 6 marcos das zonas são âncoras do modelo deles (landmarks.MODELS), cada um uma vez, com a Anchor no chão: só as
+    Hitboxes da base (landmarks.solid_boxes) colidem; a roda e as pás têm Spin = "<rótulo>:<rpm>" e o relógio Clock = true;
+    cada peça que se mexe tem Pivot_<Rótulo> e Axis_<Rótulo> (o landmarks.SPIN, que o models.json também grava); a água do
+    chafariz, Alpha_. Nenhuma peça em blocos de marco fica fora da âncora."""
+    ws = _workspace(tmp_path)
+    mp = _kids(ws)["Map"]
+    stats = _models_json()
+    found = {}
+    for m in _walk(mp):
+        if m.get("class") == "Model" and _name(m) in LANDMARKS:
+            found.setdefault(_name(m), []).append(m)
+    assert set(found) == set(LANDMARKS), sorted(found)
+    for label, holders in found.items():
+        assert len(holders) == 1, (label, len(holders))
+        m = holders[0]
+        model = LANDMARKS[label]
+        attrs = _attrs(m)
+        assert attrs.get("Model3D") == model and "Model3DScale" not in attrs, (label, attrs)
+        ghost = _kids(m)["Anchor"]
+        assert abs(_pos(ghost)[1] - FLOOR) < 1e-6, (model, _pos(ghost))
+        _check_hitboxes(m, landmarks.solid_boxes(model))
+        for q in _parts(m):
+            if _name(q) == "Hitbox":
+                assert _flag(q, "CanCollide") and not _flag(q, "CanTouch") and _flag(q, "CanQuery"), model
+            else:
+                assert not _flag(q, "CanCollide"), (model, _name(q))
+        spins = landmarks.SPIN.get(model, {})
+        moving = {k[6:] for k in attrs if k.startswith("Pivot_")}
+        assert moving == set(spins) and {k[5:] for k in attrs if k.startswith("Axis_")} == set(spins), (model, sorted(attrs))
+        for part, (point, axis) in spins.items():
+            assert attrs[f"Pivot_{part}"] == pytest.approx(point, abs=1e-4), (model, part)
+            assert attrs[f"Axis_{part}"] == pytest.approx(axis, abs=1e-6), (model, part)
+        assert attrs.get("Spin") == {"RodaGigante": "Roda:0.5", "Moinho": "Pas:3"}.get(model), (model, attrs.get("Spin"))
+        assert attrs.get("Clock") is (True if model == "TorreRelogio" else None), (model, attrs.get("Clock"))
+        alphas = {k[6:]: v for k, v in attrs.items() if k.startswith("Alpha_")}
+        assert alphas == landmarks.ALPHAS.get(model, {}), (model, alphas)
+        labels = {p.split("_")[0] for p in stats[model]["parts"]}
+        assert set(spins) | set(alphas) <= labels, (model, sorted(labels))
+    loose = [(_name(q), _pos(q)) for q, holder in _anchor_of(mp) if _name(q) in LANDMARK_BLOCKS
+             and (holder is None or _name(holder) not in LANDMARKS)]
+    assert loose == [], loose[:10]
+
+
+def test_gas_pylon_arrow_both_ways():
+    """O modelo TotemPosto tem a seta para +X local (arrow_dir = 1, o lado do posto de hoje). Com arrow_dir = -1 a âncora
+    esconde a seta do modelo (Alpha_Seta = 1) e a seta em blocos fica fora da âncora (o Swaps não esconde): aponta certo
+    com ou sem o modelo."""
+    for arrow_dir, alpha in ((1, None), (-1, 1.0)):
+        parent = Inst("Model", "Parent")
+        props.gas_pylon(parent, 10, 20, 0 if arrow_dir > 0 else 180, y0=0, arrow_dir=arrow_dir)
+        holder = next(c for c in parent.children if c.name == "GasPylon")
+        assert holder.attributes["Model3D"] == "TotemPosto"
+        assert holder.attributes.get("Alpha_Seta") == alpha, holder.attributes
+        arrows = {"ArrowShaft", "ArrowHead"}
+        inside = {c.name for c in holder.children} & arrows
+        outside = {c.name for c in parent.children} & arrows
+        assert (inside, outside) == ((arrows, set()) if arrow_dir > 0 else (set(), arrows)), (arrow_dir, inside, outside)
+        for c in parent.children:
+            if c.name in arrows:
+                assert c.props.get("CanCollide") is False

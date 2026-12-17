@@ -16,7 +16,14 @@ game_check.py), cria modelos de teste em Models3D e âncoras de teste no Workspa
      fica com a cor do modelo;
   6. transparência por âncora (o vidro dos interiores): a âncora E (atributo Alpha_Trim = 0,6) deixa Trim_0000FF com
      Transparency 0,6 e o Body opaco; a A (sem o atributo) fica opaca;
-  7. nenhum erro nem aviso no LogService.
+  7. peças que se mexem (Task 13; a roda, as pás e os ponteiros, a lona do trampolim): na âncora F (escala 2, girada 90
+     graus) os atributos Pivot_<Rótulo> (Vector3, o ponto no frame do modelo na escala 1) e Axis_<Rótulo> (o eixo) põem
+     as peças <Rótulo>_... num Model filho do clone, chamado <Rótulo>, com o pivô no ponto (escalado e girado com a âncora)
+     e o UpVector no eixo; o resto fica onde estava. Girar esse Model 180 graus no eixo (PivotTo(pivô * Angles(0, pi, 0)))
+     leva a peça para o outro lado do eixo e descer o pivô (PivotTo(pivô * CFrame.new(0, -0,6, 0))) desce a peça: a tela
+     mexe sem recalcular nada. A cor por âncora vale nelas também; rótulo sem peça não vira Model vazio; a âncora A (sem
+     Pivot_) fica sem Model filho;
+  8. nenhum erro nem aviso no LogService.
 A chave da API não aparece aqui: o proxy de rede põe o cabeçalho (veja luau_exec.py). Nunca imprima cabeçalhos.
 """
 import json
@@ -96,6 +103,12 @@ withPivot("TesteSwap").Parent = models
 local colored = withPivot("TesteCor")
 newPart(colored, "Trim_0000FF", Vector3.new(1, 1, 1), CFrame.new(0, 3, 0)).Color = Color3.fromRGB(0, 0, 255)
 colored.Parent = models
+-- peças que se mexem: duas cores da Roda (uma peça cada), a Lona que sobe e desce e o corpo que fica parado
+local moving = withPivot("TesteGiro")
+newPart(moving, "Roda_00FF00", Vector3.new(1, 1, 1), CFrame.new(2, 3, 0))
+newPart(moving, "Roda_0000FF_Neon", Vector3.new(1, 1, 1), CFrame.new(-2, 3, 0))
+newPart(moving, "Lona_FFFF00", Vector3.new(2, 0.2, 2), CFrame.new(0, 0.5, 2))
+moving.Parent = models
 local noPivot = Instance.new("Model")
 noPivot.Name = "SemPivot"
 newPart(noPivot, "Body_00FF00", Vector3.new(2, 2, 2), CFrame.new(0, 3, 0))
@@ -128,6 +141,15 @@ E:SetAttribute("Color_Body", Color3.fromRGB(10, 200, 30))
 E:SetAttribute("Color_Outro", Color3.fromRGB(1, 2, 3)) -- rótulo que o modelo não tem: nada acontece
 E:SetAttribute("Alpha_Trim", 0.6)
 E:SetAttribute("Alpha_Outro", 0.3) -- rótulo que o modelo não tem: nada acontece
+local F = newAnchor("F", "TesteGiro", 2, CFrame.new(110, 0, 20) * CFrame.Angles(0, math.rad(90), 0))
+F:SetAttribute("Pivot_Roda", Vector3.new(0, 3, 0))
+F:SetAttribute("Axis_Roda", Vector3.new(0, 0, 1))
+F:SetAttribute("Pivot_Lona", Vector3.new(0, 0.5, 2))
+F:SetAttribute("Axis_Lona", Vector3.new(0, 1, 0))
+F:SetAttribute("Pivot_Nada", Vector3.new(0, 1, 0)) -- rótulo que o modelo não tem: nenhum Model vazio
+F:SetAttribute("Axis_Nada", Vector3.new(0, 1, 0))
+F:SetAttribute("Color_Roda", Color3.fromRGB(9, 9, 9))
+F:SetAttribute("Spin", "Roda:0.5")
 
 local Swaps = require(GameFolder.Swaps)
 local t0 = os.clock()
@@ -200,6 +222,46 @@ end
 out.a.bodyAlpha = a3d and a3d:FindFirstChild("Body_FF0000").Transparency or false
 out.a.bodyColor = a3d and rgb(a3d:FindFirstChild("Body_FF0000").Color) or false
 
+-- F: peças que se mexem
+local f3d = F:FindFirstChild("Model3D")
+out.f = { has3D = f3d ~= nil }
+if f3d then
+	local roda, lona = f3d:FindFirstChild("Roda"), f3d:FindFirstChild("Lona")
+	out.f.rodaModel = roda ~= nil and roda:IsA("Model")
+	out.f.lonaModel = lona ~= nil and lona:IsA("Model")
+	out.f.nada = f3d:FindFirstChild("Nada") ~= nil
+	out.f.bodyDirect = f3d:FindFirstChild("Body_FF0000") ~= nil and f3d.Body_FF0000.Parent == f3d
+	if out.f.rodaModel then
+		local kids = {}
+		for _, k in roda:GetChildren() do
+			table.insert(kids, k.Name)
+		end
+		table.sort(kids)
+		out.f.rodaKids = kids
+		local green = roda:FindFirstChild("Roda_00FF00")
+		local pivot = roda:GetPivot()
+		out.f.rodaPivot = v3(pivot.Position)
+		out.f.rodaUp = v3(pivot.UpVector)
+		out.f.rodaColor = green and rgb(green.Color) or false
+		out.f.rodaCollide = green and green.CanCollide or false
+		out.f.before = green and v3(green.Position) or false
+		roda:PivotTo(pivot * CFrame.Angles(0, math.pi, 0))
+		out.f.after = green and v3(green.Position) or false
+	end
+	if out.f.lonaModel then
+		local pivot = lona:GetPivot()
+		out.f.lonaPivot = v3(pivot.Position)
+		out.f.lonaUp = v3(pivot.UpVector)
+		lona:PivotTo(pivot * CFrame.new(0, -0.6, 0))
+		out.f.lonaAfter = v3(lona.Lona_FFFF00.Position)
+	end
+end
+local aModels = 0
+for _, k in (a3d and a3d:GetChildren() or {}) do
+	if k:IsA("Model") then aModels += 1 end
+end
+out.a.childModels = aModels
+
 task.wait(0.5)
 logConn:Disconnect()
 root:Destroy()
@@ -256,6 +318,21 @@ def check(out):
     row(e["has3D"] and abs(e.get("trimAlpha", -1) - 0.6) < 1e-3, f"E: Alpha_Trim deixa Trim_0000FF transparente ({e.get('trimAlpha')})")
     row(e["has3D"] and e.get("bodyAlpha") == 0, f"E: o Body (sem Alpha_) fica opaco ({e.get('bodyAlpha')})")
     row(a.get("bodyAlpha") == 0, f"A: sem Alpha_ o modelo fica opaco ({a.get('bodyAlpha')})")
+
+    f = out["f"]
+    row(f["has3D"] and f.get("rodaModel") and f.get("lonaModel"), "F: a Roda e a Lona viram Models filhos do clone")
+    row(f.get("rodaKids") == ["Roda_0000FF_Neon", "Roda_00FF00"], f"F: as duas peças Roda_... dentro do Model Roda ({f.get('rodaKids')})")
+    row(bool(f.get("bodyDirect")), "F: o corpo (sem Pivot_) fica direto no clone")
+    row(f["has3D"] and not f.get("nada"), "F: rótulo sem peça não vira Model")
+    row(near(f.get("rodaPivot", (9e9,) * 3), (110, 6, 20)), f"F: pivô da Roda no centro de giro {fmt(f.get('rodaPivot', (0, 0, 0)))} (esperado (110.00, 6.00, 20.00))")
+    row(near(f.get("rodaUp", (0, 0, 0)), (1, 0, 0), 1e-3), f"F: UpVector da Roda no eixo girado {fmt(f.get('rodaUp', (0, 0, 0)))} (esperado (1, 0, 0))")
+    row(near(f.get("before") or (9e9,) * 3, (110, 6, 16)) and near(f.get("after") or (9e9,) * 3, (110, 6, 24)),
+        f"F: girar o Model 180 graus no eixo leva a peça de {fmt(f.get('before') or (0, 0, 0))} para {fmt(f.get('after') or (0, 0, 0))} (esperado (110, 6, 24))")
+    row(f.get("rodaColor") == [9, 9, 9] and f.get("rodaCollide") is False, f"F: Color_Roda pinta a peça que se mexe, sem colisão ({f.get('rodaColor')})")
+    row(near(f.get("lonaPivot", (9e9,) * 3), (114, 1, 20)) and near(f.get("lonaUp", (0, 0, 0)), (0, 1, 0), 1e-3),
+        f"F: pivô da Lona {fmt(f.get('lonaPivot', (0, 0, 0)))} com o UpVector para cima")
+    row(near(f.get("lonaAfter", (9e9,) * 3), (114, 0.4, 20)), f"F: descer o pivô da Lona 0,6 desce a peça ({fmt(f.get('lonaAfter', (0, 0, 0)))})")
+    row(a.get("childModels") == 0, f"A: sem Pivot_ nenhum Model filho ({a.get('childModels')})")
 
     row(not out["logs"], "nenhum erro nem aviso no LogService" + ("" if not out["logs"] else ": " + " | ".join(out["logs"][:3])))
     return failures

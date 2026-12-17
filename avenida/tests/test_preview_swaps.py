@@ -18,10 +18,10 @@ def load_export():
     return mod
 
 
-def place_with_anchor(tmp_path, ry=90, scale=1.5, colors=None, alphas=None):
+def place_with_anchor(tmp_path, ry=90, scale=1.5, colors=None, alphas=None, parts=None):
     common.reset()
     banco = Inst("Model", "Banco1")
-    swap.anchor(banco, "Banco", 10, 0.05, -30, ry=ry, scale=scale, colors=colors, alphas=alphas)
+    swap.anchor(banco, "Banco", 10, 0.05, -30, ry=ry, scale=scale, colors=colors, alphas=alphas, parts=parts)
     banco.add(common.box("Seat", 10, 1, -30, 4, 1, 2, (200, 100, 50)))
     swap.hitbox(banco, 10, 1, -30, 4, 2, 2)
     plain = Inst("Model", "Poste")
@@ -80,3 +80,14 @@ def test_export_swaps_carry_alphas(tmp_path):
     out2 = str(tmp_path / "m2.json")
     load_export().export(place_with_anchor(tmp_path), out2, bases=False)
     assert json.load(open(out2))["swaps"][0]["alphas"] == {}
+
+
+def test_export_reads_past_vector3_attributes(tmp_path):
+    """Pivot_/Axis_ (Vector3, as peças que se mexem da Task 13) não atrapalham a leitura dos outros atributos."""
+    out = str(tmp_path / "m.json")
+    place = place_with_anchor(tmp_path, colors={"Wood": (10, 200, 30)}, alphas={"Vidro": 0.5},
+                              parts={"Roda": ((0, 22, 0), (0, 0, 1))})
+    load_export().export(place, out, bases=False)
+    s = json.load(open(out))["swaps"][0]
+    assert s["colors"] == {"Wood": "0AC81E"} and s["alphas"] == {"Vidro": 0.5}
+    assert s["scale"] == 1.5 and s["name"] == "Banco"

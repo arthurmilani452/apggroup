@@ -1,7 +1,8 @@
 """
 Props da segunda passada de beleza (Task 25): móveis de rua, carros parados, barcos, palmeiras imperiais, topiarias,
 varal de luzes e os marcos de cada zona (torre do relógio, roda-gigante, placa do posto, cata-vento, torre neon,
-obelisco). Tudo de peças (Part, WedgePart, cilindro, bola), nas regras do decor.py:
+obelisco; fase 3, Task 13: âncoras dos modelos do Blender de art/blender/Marcos.py, com as medidas de landmarks.py).
+Tudo de peças (Part, WedgePart, cilindro, bola), nas regras do decor.py:
 - decoração não colide, não é tocada e fica fora das consultas, a não ser com solid=True (corpo de carro, postes,
   pilares e o que é grande e alguém esbarraria);
 - prop pequeno (maior lado menor que 3 studs) não faz sombra;
@@ -13,6 +14,7 @@ Convenção dos modelos virados: frame(x, z, ry) dá (u, w) -> (x, z), com u = d
 import math
 
 import boats
+import landmarks
 from common import RNG
 from decor import FLOOR, OVERLAY, SIDEWALK, B, C, D, DL, Wg, frame, light, rod, sign
 from rbxlx import Inst
@@ -339,13 +341,26 @@ def string_lights(parent, p0, p1, colors, sag=2.2, bulbs=8):
 
 # ------------------------------------------------------------------ marcos das zonas
 
+def _landmark(m, name, x, y0, z, ry=0.0, scale=1.0, colors=None, alphas=None):
+    """Âncora do marco `name` (landmarks.MODELS) com as Hitboxes da base e os atributos das peças que se mexem (Pivot_ e
+    Axis_ de landmarks.SPIN, Spin de landmarks.RPM) e do relógio (Clock)."""
+    anchor(m, name, x, y0, z, ry=ry, scale=scale, colors=colors, alphas=alphas, parts=landmarks.SPIN.get(name))
+    if landmarks.spin_attribute(name):
+        m.attributes["Spin"] = landmarks.spin_attribute(name)
+    if name in landmarks.CLOCK:
+        m.attributes["Clock"] = True
+    hitboxes(m, landmarks.solid_boxes(name), x, y0, z, ry, scale)
+
+
 def clock_tower(parent, x, z, ry, y0=FLOOR):
-    """Torre do relógio do Bairro (marco: aparece da praça). Frente (relógio) para -Z local e de lado para -X local."""
+    """Torre do relógio do Bairro (marco: aparece da praça). Frente (relógio) para -Z local e de lado para -X local.
+    Âncora do modelo TorreRelogio (um mostrador em cada face, os ponteiros são peças que se mexem: Pivot_/Axis_ de cada
+    Ponteiro... e Clock = true, landmarks.SPIN); só as Hitboxes (o pedestal e o corpo) colidem."""
     m = Inst("Model", "ClockTower")
     L = frame(x, z, ry)
     brick, cream, roof = (185, 85, 60), (245, 232, 200), (200, 60, 50)
-    D(m, "TowerBase", x, y0 + 1.0, z, 9, 2.0, 9, (200, 195, 185), "Concrete", ry, solid=True, shadow=True)
-    D(m, "TowerBody", x, y0 + 2.0 + 11, z, 7, 22, 7, brick, "Brick", ry, solid=True, shadow=True)
+    D(m, "TowerBase", x, y0 + 1.0, z, 9, 2.0, 9, (200, 195, 185), "Concrete", ry, shadow=True)
+    D(m, "TowerBody", x, y0 + 2.0 + 11, z, 7, 22, 7, brick, "Brick", ry, shadow=True)
     D(m, "TowerBand", x, y0 + 13.5, z, 7.4, 0.8, 7.4, cream, "Concrete", ry, shadow=True)
     D(m, "TowerCornice", x, y0 + 24.4, z, 8.2, 0.8, 8.2, cream, "Concrete", ry, shadow=True)
     D(m, "TowerTop", x, y0 + 24.8 + 2.6, z, 6.2, 5.2, 6.2, cream, "Concrete", ry, shadow=True)
@@ -366,23 +381,26 @@ def clock_tower(parent, x, z, ry, y0=FLOOR):
         Wg(m, "TowerRoof", wx, rtop + 2.0, wz, 7.4, 4.0, 3.7, roof, ry=ry + rr, shadow=True)
     C(m, "TowerSpire", x, rtop + 4.0 + 1.8, z, 3.6, 0.4, (255, 200, 61), "Metal", exact=True, shadow=False)
     B(m, "TowerBall", x, rtop + 7.8, z, 1.0, (255, 200, 61), "Metal", exact=True)
+    _landmark(m, "TorreRelogio", x, y0, z, ry)
     parent.add(m)
     return m
 
 
 def ferris_wheel(parent, x, z, ry=0.0, y0=FLOOR, r=17.0, n=12):
     """Roda-gigante da Praia (marco): roda no plano do X local (de frente para o seu Z local, girada ry em Y), aro de
-    neon, raios, 12 cabines coloridas penduradas (sólidas: dá para subir), eixo e dois cavaletes sólidos."""
+    neon, raios, 12 cabines coloridas penduradas, eixo e dois cavaletes. Âncora do modelo RodaGigante (desenhado com
+    r = 17; a escala da âncora é r / 17): a Roda (o aro, os raios e as cápsulas) é a peça que se mexe (Pivot_Roda,
+    Axis_Roda e Spin = "Roda:0.5"); só as Hitboxes (a plataforma e o pé de cada cavalete) colidem."""
     m = Inst("Model", "FerrisWheel")
     L = frame(x, z, ry)
     hy = y0 + r + 5.0
     cols = [(255, 90, 80), (255, 200, 61), (46, 214, 200), (255, 111, 181), (60, 150, 240), (255, 150, 60)]
-    D(m, "WheelBase", x, y0 + 0.6, z, 2 * r * 0.75, 1.2, 9, (200, 195, 185), "Concrete", ry, solid=True, shadow=True)
+    D(m, "WheelBase", x, y0 + 0.6, z, 2 * r * 0.75, 1.2, 9, (200, 195, 185), "Concrete", ry, shadow=True)
     for k in (-1, 1):
         for j in (-1, 1):
             bx, bz = L(j * r * 0.62, k * 3.2)
             tx, tz = L(0, k * 1.4)
-            rod(m, "WheelLeg", (bx, y0 + 1.0, bz), (tx, hy, tz), 1.0, (240, 240, 245), "Metal", solid=True)
+            rod(m, "WheelLeg", (bx, y0 + 1.0, bz), (tx, hy, tz), 1.0, (240, 240, 245), "Metal")
     a0, a1 = L(0, -2.2), L(0, 2.2)
     rod(m, "WheelAxle", (a0[0], hy, a0[1]), (a1[0], hy, a1[1]), 1.6, (200, 200, 210), "Metal")
     h0, h1 = L(0, -0.5), L(0, 0.5)
@@ -396,33 +414,42 @@ def ferris_wheel(parent, x, z, ry=0.0, y0=FLOOR, r=17.0, n=12):
         a, b = pts[k], pts[(k + 1) % n]
         rod(m, "WheelRim", a, b, 0.7, (255, 111, 181), "Neon", exact=True, shadow=False)
         rod(m, "WheelSpoke", (x, hy, z), a, 0.3, (245, 245, 250), "Metal", shadow=False)
-        D(m, "Gondola", a[0], a[1] - 1.6, a[2], 3.0, 2.5, 2.6, cols[k % len(cols)], "SmoothPlastic", ry, exact=True, solid=True, shadow=True)
+        D(m, "Gondola", a[0], a[1] - 1.6, a[2], 3.0, 2.5, 2.6, cols[k % len(cols)], "SmoothPlastic", ry, exact=True, shadow=True)
+    _landmark(m, "RodaGigante", x, y0, z, ry, scale=r / landmarks.WHEEL["r"])
     parent.add(m)
     return m
 
 
 def gas_pylon(parent, x, z, ry, y0=FLOOR, arrow_dir=1):
     """Placa alta de beira de estrada do Posto (marco do Deserto): dois postes, placa com GASOLINA (chave ROAD_GAS)
-    virada para a pista (-Z local) e seta de neon apontando para o posto (arrow_dir = +1 ou -1 em u)."""
+    virada para a pista (-Z local) e seta de neon apontando para o posto (arrow_dir = +1 ou -1 em u).
+    Âncora do modelo TotemPosto (o totem de preços, com a seta para +u); o texto GASOLINA continua na placa em blocos (o
+    Swaps deixa a peça transparente e o texto aparece na frente do painel creme do modelo). Com arrow_dir = -1 a âncora
+    esconde a seta do modelo (Alpha_Seta = 1) e a seta em blocos fica fora da âncora. Só as Hitboxes (a base e os postes)
+    colidem."""
     m = Inst("Model", "GasPylon")
     L = frame(x, z, ry)
     for k in (-1, 1):
         px, pz = L(k * 3.5, 0)
-        C(m, "PylonPole", px, y0 + 11, pz, 22, 1.0, (200, 200, 205), "Metal", solid=True)
+        C(m, "PylonPole", px, y0 + 11, pz, 22, 1.0, (200, 200, 205), "Metal")
     D(m, "PylonBoard", x, y0 + 25, z, 13, 6.4, 1.0, (200, 60, 50), "SmoothPlastic", ry, exact=True, shadow=True)
     sx, sz = L(0, -0.55)
     sign(m, "PylonSign", sx, y0 + 25.4, sz, 12, 4.4, 0.1, (255, 245, 220), "GASOLINA", (200, 60, 50), ry=ry, key="ROAD_GAS", back=False)
     DL(m, "PylonNeonTop", L, 0, -0.6, y0 + 28.35, 13.2, 0.3, 0.2, (255, 200, 61), "Neon", ry, exact=True)
     DL(m, "PylonNeonBottom", L, 0, -0.6, y0 + 21.65, 13.2, 0.3, 0.2, (255, 200, 61), "Neon", ry, exact=True)
-    DL(m, "ArrowShaft", L, -arrow_dir * 1.0, -0.6, y0 + 19.0, 7, 1.0, 0.3, (255, 200, 61), "Neon", ry, exact=True)
+    arrow = m if arrow_dir > 0 else parent  # a seta do modelo aponta para +u: a do outro lado fica em blocos
+    DL(arrow, "ArrowShaft", L, -arrow_dir * 1.0, -0.6, y0 + 19.0, 7, 1.0, 0.3, (255, 200, 61), "Neon", ry, exact=True)
     ax_, az_ = L(arrow_dir * 3.6, -0.6)
-    Wg(m, "ArrowHead", ax_, y0 + 19.0, az_, 0.3, 2.4, 2.2, (255, 200, 61), "Neon", ry=ry - arrow_dir * 90, exact=True)
+    Wg(arrow, "ArrowHead", ax_, y0 + 19.0, az_, 0.3, 2.4, 2.2, (255, 200, 61), "Neon", ry=ry - arrow_dir * 90, exact=True)
+    _landmark(m, "TotemPosto", x, y0, z, ry, alphas=None if arrow_dir > 0 else {"Seta": 1.0})
     parent.add(m)
     return m
 
 
 def windmill(parent, x, z, ry, y0=FLOOR):
-    """Cata-vento de fazenda (Deserto): 4 pernas inclinadas, travessas, plataforma, rotor de frente para -Z local e leme."""
+    """Cata-vento de fazenda (Deserto): 4 pernas inclinadas, travessas, plataforma, rotor de frente para -Z local e leme.
+    Âncora do modelo Moinho: as Pas (a roda de pás) são a peça que se mexe (Pivot_Pas, Axis_Pas e Spin = "Pas:3"); só as
+    Hitboxes (o pé de cada perna e a bomba d'água) colidem."""
     m = Inst("Model", "Windmill")
     L = frame(x, z, ry)
     top = y0 + 20
@@ -430,7 +457,7 @@ def windmill(parent, x, z, ry, y0=FLOOR):
         for j in (-1, 1):
             bx, bz = L(k * 3.2, j * 3.2)
             tx, tz = L(k * 0.7, j * 0.7)
-            rod(m, "MillLeg", (bx, y0, bz), (tx, top, tz), 0.45, (120, 110, 100), "Metal", solid=True)
+            rod(m, "MillLeg", (bx, y0, bz), (tx, top, tz), 0.45, (120, 110, 100), "Metal")
     for f in (0.35, 0.68):
         w = 3.2 - 2.5 * f
         D(m, "MillBrace", x, y0 + 20 * f, z, 2 * w + 0.5, 0.3, 2 * w + 0.5, (120, 110, 100), "Metal", ry, shadow=False)
@@ -445,16 +472,19 @@ def windmill(parent, x, z, ry, y0=FLOOR):
     rod(m, "MillHub", (hx, top + 2.4, hz), (hx + nx * 0.8, top + 2.4, hz + nz * 0.8), 1.4, (60, 60, 70), "Metal")
     DL(m, "MillBody", L, 0, 0.1, top + 2.4, 1.0, 1.0, 3.4, (60, 60, 70), "Metal", ry)
     DL(m, "MillTail", L, 0, 3.6, top + 2.6, 0.15, 2.2, 3.6, (245, 245, 240), "Metal", ry)
+    _landmark(m, "Moinho", x, y0, z, ry)
     parent.add(m)
     return m
 
 
 def neon_spire(parent, x, z, y0=FLOOR, h=92.0):
-    """Torre de TV da Cidade Neon (marco, aparece de longe): haste escura, anéis de neon, mirante e antena com luz."""
+    """Torre de TV da Cidade Neon (marco, aparece de longe): haste escura, anéis de neon, mirante e antena com luz.
+    Âncora do modelo TorreNeon (desenhado com h = 92; a escala da âncora é h / 92); só as Hitboxes (o pódio e a haste)
+    colidem."""
     m = Inst("Model", "NeonSpire")
-    D(m, "SpireBase", x, y0 + 2.0, z, 14, 4.0, 14, (40, 40, 56), "Concrete", solid=True, shadow=True)
+    D(m, "SpireBase", x, y0 + 2.0, z, 14, 4.0, 14, (40, 40, 56), "Concrete", shadow=True)
     shaft = h * 0.86 + 1.0  # a haste termina dentro do mirante
-    C(m, "SpireShaft", x, y0 + 4 + shaft / 2, z, shaft, 4.4, (44, 44, 62), "Concrete", solid=True, shadow=True)
+    C(m, "SpireShaft", x, y0 + 4 + shaft / 2, z, shaft, 4.4, (44, 44, 62), "Concrete", shadow=True)
     for k, (f, c) in enumerate(((0.28, (46, 230, 214)), (0.5, (163, 91, 255)), (0.72, (255, 111, 181)))):
         C(m, "SpireRing", x, y0 + 4 + h * f, z, 0.7, 9.0 - k * 1.2, c, "Neon", exact=True, shadow=False)
     pod = y0 + 4 + h * 0.86
@@ -463,20 +493,23 @@ def neon_spire(parent, x, z, y0=FLOOR, h=92.0):
     C(m, "SpirePodTop", x, pod + 3.6, z, 1.2, 10, (60, 60, 80), "Metal", shadow=True)
     C(m, "SpireAntenna", x, pod + 4.2 + 9, z, 18, 0.8, (180, 180, 190), "Metal", shadow=False)
     B(m, "SpireLight", x, pod + 4.2 + 18.6, z, 1.6, (255, 60, 80), "Neon", exact=True)
+    _landmark(m, "TorreNeon", x, y0, z, scale=h / landmarks.SPIRE["h"])
     parent.add(m)
     return m
 
 
 def obelisk(parent, x, z, y0=FLOOR, gold=(255, 200, 61)):
-    """Obelisco de mármore com ponta dourada no meio de um chafariz redondo (marco do Bairro Nobre)."""
+    """Obelisco de mármore com ponta dourada no meio de um chafariz redondo (marco do Bairro Nobre). Âncora do modelo
+    Obelisco (a água e os jatos com Alpha_, landmarks.ALPHAS; outro dourado repinta o Dourado do modelo); só as Hitboxes
+    (a bacia, o pedestal e o pé do obelisco) colidem."""
     m = Inst("Model", "Obelisk")
-    C(m, "ObeliskBasin", x, y0 + 0.7, z, 1.4, 20, (235, 235, 240), "Marble", solid=True)
+    C(m, "ObeliskBasin", x, y0 + 0.7, z, 1.4, 20, (235, 235, 240), "Marble")
     C(m, "ObeliskWater", x, y0 + 1.45, z, 0.2, 18.4, (70, 185, 235), "Glass", exact=True, transparency=0.3)
-    D(m, "ObeliskPlinth", x, y0 + 3.0, z, 7, 6.0, 7, (240, 238, 232), "Marble", solid=True, shadow=True)
+    D(m, "ObeliskPlinth", x, y0 + 3.0, z, 7, 6.0, 7, (240, 238, 232), "Marble", shadow=True)
     D(m, "ObeliskBand", x, y0 + 6.25, z, 7.4, 0.5, 7.4, gold, "Metal", exact=True, shadow=True)
     y = y0 + 6.5
     for k, (w, hh) in enumerate(((4.4, 10), (3.8, 10), (3.2, 10))):
-        D(m, "ObeliskShaft", x, y - 0.05 * k + hh / 2, z, w, hh, w, (245, 243, 238), "Marble", solid=k == 0, shadow=True)
+        D(m, "ObeliskShaft", x, y - 0.05 * k + hh / 2, z, w, hh, w, (245, 243, 238), "Marble", shadow=True)
         y += hh - 0.05
     for k, rr in ((1, 180), (-1, 0)):  # 0,05 mais larga que a haste de cima (sem faces coincidentes)
         Wg(m, "ObeliskTip", x, y - 0.15 + 1.6, z + k * 0.825, 3.3, 3.2, 1.65, gold, "Metal", ry=rr, exact=True, shadow=True)
@@ -484,6 +517,8 @@ def obelisk(parent, x, z, y0=FLOOR, gold=(255, 200, 61)):
         a = math.radians(45 + 90 * k)
         C(m, "ObeliskJet", x + 6.2 * math.cos(a), y0 + 2.2, z + 6.2 * math.sin(a), 1.6, 0.5, (170, 235, 250), "Glass", exact=True,
           transparency=0.35, shadow=False)
+    _landmark(m, "Obelisco", x, y0, z, colors=None if tuple(gold) == (255, 200, 61) else {"Dourado": gold},
+              alphas=landmarks.ALPHAS["Obelisco"])
     parent.add(m)
     return m
 

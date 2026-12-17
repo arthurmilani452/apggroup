@@ -8,13 +8,18 @@ import math
 
 import common
 from common import CF, CYL
+from rbxlx import V3
 
 
-def anchor(model, name, x, y0, z, ry=0.0, scale=1.0, colors=None, alphas=None):
+def anchor(model, name, x, y0, z, ry=0.0, scale=1.0, colors=None, alphas=None, parts=None):
     """Marca `model` para trocar pelo modelo `name`; devolve a peça fantasma Anchor em (x, y0, z) girada ry graus em Y.
     colors: {Rótulo: (r, g, b)} repinta, depois da troca, as peças do modelo chamadas <Rótulo>_... (atributo Color_<Rótulo>).
     alphas: {Rótulo: transparência} deixa essas peças transparentes (atributo Alpha_<Rótulo>): o vidro do Roblox (material
-    Glass) só deixa ver o que tem atrás com Transparency acima de 0."""
+    Glass) só deixa ver o que tem atrás com Transparency acima de 0.
+    parts: {Rótulo: (ponto, eixo)} as peças que se mexem (a roda, as pás, os ponteiros, a lona): atributos Pivot_<Rótulo>
+    (Vector3, o ponto no frame do modelo, escala 1) e Axis_<Rótulo> (Vector3, o eixo, de tamanho 1). O Swaps junta as peças
+    <Rótulo>_... num Model <Rótulo> dentro do clone com o pivô no ponto e o UpVector no eixo (a tela só gira ou desliza o
+    Model)."""
     model.attributes["Model3D"] = name
     if scale != 1:
         model.attributes["Model3DScale"] = scale
@@ -22,6 +27,10 @@ def anchor(model, name, x, y0, z, ry=0.0, scale=1.0, colors=None, alphas=None):
         model.attributes[f"Color_{label}"] = tuple(int(c) for c in rgb)
     for label, alpha in (alphas or {}).items():
         model.attributes[f"Alpha_{label}"] = float(alpha)
+    for label, (point, axis) in (parts or {}).items():
+        n = math.sqrt(sum(a * a for a in axis))
+        model.attributes[f"Pivot_{label}"] = V3(*(float(c) for c in point))
+        model.attributes[f"Axis_{label}"] = V3(*(a / n + 0.0 for a in axis))
     ghost = common.ghost(model, "Anchor", x, y0, z, 0.2, 0.2, 0.2, ry=ry, CastShadow=False)
     common.ANCHORS.append((name, (x, y0, z), ry, scale))
     return ghost

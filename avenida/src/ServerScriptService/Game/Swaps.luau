@@ -11,6 +11,12 @@
 	  (a carroceria de cada carro, a lixeira de cada zona, o ferro e a luz dos postes neon e dourados).
 	- Transparência por âncora: cada atributo Alpha_<Rótulo> (número) deixa essas peças com essa Transparency (o vidro dos
 	  interiores das lojas: o material Glass do Roblox só deixa ver o que tem atrás com Transparency acima de 0).
+	- Peças que se mexem (a roda-gigante, as pás do moinho, os ponteiros do relógio, a lona do trampolim): cada atributo
+	  Pivot_<Rótulo> (Vector3: o ponto no frame do modelo, na escala 1) com o Axis_<Rótulo> (Vector3: o eixo) junta as
+	  peças <Rótulo>_... do clone num Model filho chamado <Rótulo>, com o pivô no ponto (já na escala e no giro da âncora)
+	  e o UpVector no eixo. A tela mexe só esse Model: Model:PivotTo(pivô * CFrame.Angles(0, a, 0)) gira em volta do eixo
+	  (mão direita) e pivô * CFrame.new(0, d, 0) desliza ao longo dele. Quem mexe é a Vida no mapa (Spin, Clock) e o
+	  trampolim; aqui só fica montado.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -64,6 +70,49 @@ local function recolor(anchor: Model, clone: Model)
 	end
 end
 
+-- o frame com a origem em `at` e o UpVector em `up` (de tamanho 1); o RightVector é o da âncora (ou a frente dela, se o
+-- eixo for o lado), sem a parte no eixo
+function Swaps.AxisFrame(at: Vector3, up: Vector3, frame: CFrame): CFrame
+	local ref = frame.RightVector
+	if math.abs(ref:Dot(up)) > 0.9 then
+		ref = frame.LookVector
+	end
+	local right = (ref - up * ref:Dot(up)).Unit
+	return CFrame.fromMatrix(at, right, up)
+end
+
+-- as peças que se mexem: um Model <Rótulo> por atributo Pivot_<Rótulo>, com as peças <Rótulo>_... do clone (já posto
+-- no lugar e na escala) e o pivô no ponto, com o UpVector no eixo (Axis_<Rótulo>; sem ele, para cima)
+local function movers(anchor: Model, clone: Model, frame: CFrame, scale: number)
+	for key, value in anchor:GetAttributes() do
+		if string.sub(key, 1, 6) == "Pivot_" and typeof(value) == "Vector3" then
+			local label = string.sub(key, 7)
+			local prefix = label .. "_"
+			local parts = {}
+			for _, d in clone:GetDescendants() do
+				if d:IsA("BasePart") and string.sub(d.Name, 1, #prefix) == prefix then
+					table.insert(parts, d)
+				end
+			end
+			if #parts > 0 then
+				local axis = anchor:GetAttribute("Axis_" .. label)
+				local up = if typeof(axis) == "Vector3" and axis.Magnitude > 1e-6 then axis.Unit else Vector3.yAxis
+				local group = Instance.new("Model")
+				group.Name = label
+				for _, part in parts do
+					part.Parent = group
+				end
+				group.WorldPivot = Swaps.AxisFrame(
+					frame:PointToWorldSpace((value :: Vector3) * scale),
+					frame:VectorToWorldSpace(up),
+					frame
+				)
+				group.Parent = clone
+			end
+		end
+	end
+end
+
 function Swaps.Apply(anchor: Model, template: Instance): Model?
 	local ghost = anchor:FindFirstChild("Anchor")
 	if not ghost or not ghost:IsA("BasePart") then
@@ -95,8 +144,10 @@ function Swaps.Apply(anchor: Model, template: Instance): Model?
 	end
 	recolor(anchor, clone)
 	local scale = anchor:GetAttribute("Model3DScale")
-	clone:ScaleTo(if type(scale) == "number" and scale > 0 then scale else 1)
+	local k = if type(scale) == "number" and scale > 0 then scale else 1
+	clone:ScaleTo(k)
 	clone:PivotTo(ghost.CFrame)
+	movers(anchor, clone, ghost.CFrame, k)
 	-- some a versão em blocos (menos a Hitbox, que colide, e a Anchor); o SurfaceGui continua na peça
 	for _, d in anchor:GetDescendants() do
 		if d:IsA("BasePart") and d.Name ~= "Hitbox" and d.Name ~= "Anchor" then

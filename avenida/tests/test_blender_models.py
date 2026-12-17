@@ -326,6 +326,9 @@ TEXT_FACES = {
     # PONTO dos dois lados (1,7 x 1,2 x 0,12, olhando -X e +X): a placa em blocos é fina demais para 0,1 dos dois lados;
     # a do modelo é uma tábua de 0,02 no meio (0,05 atrás de cada face)
     "PontoOnibus": [("x", -5.26, 1, (-1.45, 0.25), (5.7, 6.9), 0.05), ("x", -5.14, -1, (-1.45, 0.25), (5.7, 6.9), 0.05)],
+    # GASOLINA no totem do posto (Task 13): a placa em blocos de 12 x 4,4 x 0,1 com a face em z = -0,6 (o texto é vermelho
+    # sem fundo: o painel creme do modelo fica atrás dele)
+    "TotemPosto": [("z", -0.6, 1, (-6.0, 6.0), (23.2, 27.6), 0.1)],
 }
 
 
@@ -344,7 +347,7 @@ def _built_models(scripts):
 def test_sign_text_faces_sit_behind_the_block_faces():
     """Raios de fora para dentro numa grade sobre cada área de texto: o primeiro que o raio acerta no modelo é a face dele,
     a 0,1 (0,05 no PONTO) atrás da face da peça em blocos, em toda a área (nem buraco, nem nada na frente do texto)."""
-    models = _built_models(["Placas", "Rua"])
+    models = _built_models(["Placas", "Rua", "Marcos"])
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
 
@@ -896,3 +899,198 @@ def test_boat_hulls_fit_their_hitboxes():
     assert abs(max(ys) - p["top"]) <= 0.02 and min(ys) >= p["top"] - p["thick"] - 0.02, (min(ys), max(ys))
     posts = [v.co.y for g in built["Pier"].groups.values() if g["label"] == "Estaca" for v in g["bm"].verts]
     assert min(posts) <= -4.5, min(posts)
+
+
+# Task 13: marcos das zonas (art/blender/Marcos.py; as medidas em builder/landmarks.py). Cada um no frame da âncora do marco
+# em blocos de hoje (o props.clock_tower, ferris_wheel, windmill, neon_spire, obelisk e gas_pylon na origem, giro 0, chão em
+# y = 0): a caixa (min, max) das peças visíveis em blocos; até 4.000 triângulos. As peças que se mexem saem com rótulo
+# próprio (Ponteiro e PonteiroMin no relógio, Roda na roda-gigante, Pas no moinho) e o models.json grava o centro de giro
+# delas ("spin_axes": rótulo -> ponto e eixo, landmarks.SPIN).
+LANDMARK_BOXES = {
+    "TorreRelogio": ((-4.5, 0.0, -4.5), (4.5, 38.3, 4.5)),
+    "RodaGigante": ((-18.5, 0.0, -4.5), (18.5, 39.338, 4.5)),
+    "Moinho": ((-4.5, -0.039, -3.516), (4.5, 26.9, 5.4)),
+    "TorreNeon": ((-7.7, 0.0, -7.7), (7.7, 106.72, 7.7)),
+    "Obelisco": ((-10.0, 0.0, -10.0), (10.0, 39.4, 10.0)),
+    "TotemPosto": ((-6.6, 0.0, -0.75), (6.6, 28.5, 0.5)),
+}
+LANDMARK_TRIS = 4000
+LANDMARK_SLACK = 0.15  # tamanho e cada lado da caixa a até 15% do tamanho em blocos naquele eixo (no mínimo 1 stud: o totem
+# tem 1,25 de fundo)
+WALK = 6.0  # até esta altura o jogador anda e esbarra: o que o modelo tem ali fica dentro de uma Hitbox
+
+
+def _landmarks():
+    sys.path.insert(0, os.path.join(AVENIDA, "builder"))
+    import landmarks
+    return landmarks
+
+
+def test_landmark_block_boxes_are_todays_builders():
+    """As caixas de LANDMARK_BOXES são as dos marcos em blocos que o props.py faz hoje (o modelo do Blender fica no lugar e
+    no tamanho deles). O sorteio e os registros do gerador voltam como estavam."""
+    common, decor, props, shops, world = _builder()
+    from rbxlx import Inst
+
+    builders = {
+        "TorreRelogio": lambda m: props.clock_tower(m, 0, 0, 0, y0=0),
+        "RodaGigante": lambda m: props.ferris_wheel(m, 0, 0, 0, y0=0),
+        "Moinho": lambda m: props.windmill(m, 0, 0, 0, y0=0),
+        "TorreNeon": lambda m: props.neon_spire(m, 0, 0, y0=0),
+        "Obelisco": lambda m: props.obelisk(m, 0, 0, y0=0),
+        "TotemPosto": lambda m: props.gas_pylon(m, 0, 0, 0, y0=0),
+    }
+    state, boxes, anchors = common.RNG.getstate(), len(common.BOXES), len(common.ANCHORS)
+    try:
+        for name, build in builders.items():
+            parent = Inst("Model", "Test")
+            build(parent)
+            lo, hi = _visible_box(list(_walk_inst(parent)))
+            assert _flat((lo, hi)) == pytest.approx(_flat(LANDMARK_BOXES[name]), abs=0.002), name
+    finally:
+        common.RNG.setstate(state)
+        del common.BOXES[boxes:]
+        del common.ANCHORS[anchors:]
+
+
+def test_landmark_models_stats():
+    landmarks = _landmarks()
+    stats = rows()
+    assert set(LANDMARK_BOXES) == set(landmarks.MODELS)
+    for name, (lo, hi) in LANDMARK_BOXES.items():
+        row = stats.get(name)
+        assert row is not None, f"{name} não está no models.json (rode o build_all.py Marcos)"
+        assert row.get("script") == "Marcos.py", f"{name}: script {row.get('script')}"
+        assert row.get("pivot") is True and "Pivot" in row["parts"], f"{name}: sem a peça Pivot"
+        assert row["limit"] == LANDMARK_TRIS, f"{name}: limite {row['limit']} (esperado {LANDMARK_TRIS})"
+        assert row["triangles"] <= LANDMARK_TRIS, f"{name}: {row['triangles']} triângulos (limite {LANDMARK_TRIS})"
+        painted = [p for p in row["parts"] if p != "Pivot"]
+        assert len(painted) >= 5 and all(len(p.split("_")) in (2, 3) for p in painted), f"{name}: peças {painted}"
+        assert -0.1 <= row["min"][1] <= 0.05 + 1e-9, f"{name}: fundo em y = {row['min'][1]} (tem de ser o chão)"
+        for axis in range(3):
+            size = hi[axis] - lo[axis]
+            slack = max(LANDMARK_SLACK * size, 1.0)
+            assert abs(row["size"][axis] - size) <= slack, f"{name}: tamanho em {'xyz'[axis]} = {row['size'][axis]} (blocos {size:.2f})"
+            for got, want, side in ((row["min"][axis], lo[axis], "min"), (row["max"][axis], hi[axis], "max")):
+                assert abs(got - want) <= slack, f"{name}: {side}[{'xyz'[axis]}] = {got} (blocos {want}, folga {slack:.2f})"
+        labels = {p.split("_")[0] for p in painted}
+        for label in landmarks.ALPHAS.get(name, {}):  # o que a âncora deixa transparente (a água do chafariz)
+            assert label in labels, f"{name}: sem a peça {label} ({sorted(labels)})"
+    assert "Seta" in {p.split("_")[0] for p in stats["TotemPosto"]["parts"]}  # a seta que o gas_pylon esconde (arrow_dir -1)
+    assert any(p.endswith("_Neon") for p in stats["TorreNeon"]["parts"]), "torre neon sem Neon"
+
+
+def test_landmark_spin_axes():
+    """models.json: "spin_axes" (rótulo -> ponto e eixo, no frame do modelo, escala 1) é o landmarks.SPIN: o gerador grava
+    esses mesmos números na âncora (Pivot_/Axis_) e o Swaps põe o pivô do Model de cada peça que se mexe ali."""
+    landmarks = _landmarks()
+    stats = rows()
+    assert set(landmarks.SPIN) == {"TorreRelogio", "RodaGigante", "Moinho"}
+    assert set(landmarks.SPIN["RodaGigante"]) == {"Roda"} and set(landmarks.SPIN["Moinho"]) == {"Pas"}
+    assert {"Ponteiro", "PonteiroMin"} <= set(landmarks.SPIN["TorreRelogio"])
+    assert landmarks.spin_attribute("RodaGigante") == "Roda:0.5" and landmarks.spin_attribute("Moinho") == "Pas:3"
+    for name in LANDMARK_BOXES:
+        row = stats[name]
+        want = landmarks.SPIN.get(name, {})
+        got = row.get("spin_axes", {})
+        assert set(got) == set(want), (name, sorted(got), sorted(want))
+        for label, (point, axis) in want.items():
+            assert abs(math.sqrt(sum(a * a for a in axis)) - 1) < 1e-9, (name, label, axis)
+            assert got[label]["point"] == pytest.approx(list(point), abs=1e-3), (name, label)
+            assert got[label]["axis"] == pytest.approx(list(axis), abs=1e-6), (name, label)
+            assert [p for p in row["parts"] if p.split("_")[0] == label], f"{name}: sem peça {label}_... ({row['parts']})"
+            for a in range(3):
+                assert row["min"][a] <= point[a] <= row["max"][a], (name, label, point)
+
+
+def test_landmark_moving_parts_turn_about_their_axis():
+    """Cada peça que se mexe é só dela (nenhuma outra peça na mesma MeshPart) e gira em volta do eixo do spin_axes: a roda
+    e as pás com o centro da caixa no eixo; os ponteiros desenhados apontando para as 12, rentes ao mostrador, o dos
+    minutos mais comprido que o das horas."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import Marcos
+    from mathutils import Vector
+
+    landmarks = _landmarks()
+    built = {m.name: m for m in Marcos.build()}
+    assert set(built) == set(LANDMARK_BOXES)
+    for name, spins in landmarks.SPIN.items():
+        m = built[name]
+        reach = {}
+        for label, (point, axis) in spins.items():
+            groups = [g for g in m.groups.values() if g["label"] == label]
+            assert groups, (name, label)
+            assert all(g["labels"] == {label} for g in groups), (name, label, [g["labels"] for g in groups])
+            p, a = Vector(point), Vector(axis)
+            cos = [v.co for g in groups for v in g["bm"].verts]
+            lo = Vector([min(c[i] for c in cos) for i in range(3)])
+            hi = Vector([max(c[i] for c in cos) for i in range(3)])
+            off = (lo + hi) / 2 - p
+            radial = [((c - p) - a * (c - p).dot(a)).length for c in cos]
+            if label.startswith("Ponteiro"):
+                assert all(abs((c - p).dot(a)) <= 0.3 for c in cos), (name, label, "longe do mostrador")
+                assert hi.y - p.y >= 1.0 and lo.y - p.y >= -0.8, (name, label, "não aponta para as 12", lo.y - p.y, hi.y - p.y)
+                side = Vector((1, 0, 0)) if abs(a.x) < 0.5 else Vector((0, 0, 1))
+                assert all(abs((c - p).dot(side)) <= 0.4 for c in cos), (name, label, "torto")
+                reach[label] = hi.y - p.y
+            else:
+                assert (off - a * off.dot(a)).length <= 0.15, (name, label, "o centro da caixa fora do eixo", tuple(off))
+                assert max(radial) >= 4.0, (name, label, max(radial))
+        for label, r in reach.items():
+            if label.startswith("PonteiroMin"):
+                hour = "Ponteiro" + label[len("PonteiroMin"):]
+                assert r > reach[hour] + 0.3, (name, label, r, reach[hour])
+    for m in built.values():  # quem não se mexe não tem rótulo de peça que se mexe
+        moving = set(landmarks.SPIN.get(m.name, {}))
+        for g in m.groups.values():
+            assert not (g["labels"] & moving) or g["labels"] <= moving, (m.name, g["labels"])
+
+
+def _in_hitbox(c, box, slack, yslack):
+    cx, cy, cz, sx, sy, sz, rnd = box
+    if not (cy - sy / 2 - yslack <= c.y <= cy + sy / 2 + yslack):
+        return False
+    if rnd:
+        return math.hypot(c.x - cx, c.z - cz) <= sx / 2 + slack
+    return abs(c.x - cx) <= sx / 2 + slack and abs(c.z - cz) <= sz / 2 + slack
+
+
+def _edge_points(bm, step=0.5):
+    """Os vértices e pontos a cada `step` ao longo de cada aresta (um tubo comprido não tem vértice no meio)."""
+    out = [v.co.copy() for v in bm.verts]
+    for e in bm.edges:
+        a, b = e.verts[0].co, e.verts[1].co
+        n = int((b - a).length / step)
+        out += [a.lerp(b, k / (n + 1)) for k in range(1, n + 1)]
+    return out
+
+
+def test_landmark_models_fit_their_hitboxes():
+    """Até WALK de altura, o que o modelo tem (menos as peças que se mexem e a água) fica dentro de uma Hitbox de
+    landmarks.solid_boxes, com 0,5 de folga em x e z (0,6 em y); e cada Hitbox chega no modelo: na faixa de altura dela, o
+    desenho encosta em cada lado (a 0,6), então ninguém esbarra em ar. Os pontos são os vértices e pontos ao longo das
+    arestas (as pernas inclinadas são tubos de duas pontas)."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import Marcos
+
+    landmarks = _landmarks()
+    built = {m.name: m for m in Marcos.build()}
+    for name, m in built.items():
+        boxes = landmarks.solid_boxes(name)
+        assert boxes, name
+        skip = set(landmarks.SPIN.get(name, {})) | set(landmarks.ALPHAS.get(name, {})) | {"Pivot"}
+        cos = [c for g in m.groups.values() if not (g["labels"] & skip) for c in _edge_points(g["bm"])]
+        out = [(round(c.x, 2), round(c.y, 2), round(c.z, 2)) for c in cos
+               if c.y <= WALK and not any(_in_hitbox(c, b, 0.5, 0.6) for b in boxes)]
+        assert out == [], (name, len(out), out[:6])
+        for b in boxes:
+            cx, cy, cz, sx, sy, sz, rnd = b
+            near = [c for c in cos if _in_hitbox(c, b, 0.6, 0.0)]
+            assert near, (name, b)
+            if rnd:
+                assert max(math.hypot(c.x - cx, c.z - cz) for c in near) >= sx / 2 - 0.6, (name, b)
+            else:
+                assert min(c.x for c in near) <= cx - sx / 2 + 0.6 and max(c.x for c in near) >= cx + sx / 2 - 0.6, (name, b)
+                assert min(c.z for c in near) <= cz - sz / 2 + 0.6 and max(c.z for c in near) >= cz + sz / 2 - 0.6, (name, b)

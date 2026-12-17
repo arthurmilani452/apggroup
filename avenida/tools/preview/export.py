@@ -107,6 +107,9 @@ def attributes(props):
             r, g, b = (max(0, min(255, round(c * 255))) for c in struct.unpack_from("<fff", data, pos))
             out[key] = (r << 16) | (g << 8) | b
             pos += 12
+        elif kind == 0x11:  # Vector3 (float32 x, y, z): o ponto e o eixo das peças que se mexem (Pivot_, Axis_)
+            out[key] = list(struct.unpack_from("<fff", data, pos))
+            pos += 12
         else:
             vl = struct.unpack_from("<I", data, pos)[0]
             out[key] = data[pos + 4:pos + 4 + vl].decode()
