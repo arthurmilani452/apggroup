@@ -119,7 +119,9 @@ def test_crane_stretches_to_its_tower(mapa):
 def test_variants_follow_the_blocks(mapa):
     """O andaime é o Andaime<andares> da altura sorteada (2 andares em 12, 3 em 18), o prédio em obra é o PredioObra<lajes>
     (uma laje a cada 8), com Color_Pilar = a cor do primeiro pilar em blocos, e o monte de terra leva Color_Terra = a cor do
-    primeiro bloco de terra. Todos de frente (-Z do modelo) para a pista."""
+    primeiro bloco de terra e Color_Camada = a dela mais escura (obras.layer_color). Revisão: a terra é a clara e quente de
+    obras.EARTH (com a variação de 6% dos blocos; o Vulcão continua com a cor de lava da zona). Todos de frente (-Z do modelo)
+    para a pista."""
     mp, _ = mapa
     seen = set()
     for n in CLOSED:
@@ -136,7 +138,11 @@ def test_variants_follow_the_blocks(mapa):
                 assert attrs["Model3D"] == f"PredioObra{int(h // obras.SKELETON['floor'])}", (n, h)
                 assert attrs["Color_Pilar"] == _rgb(columns[0]), n
             elif holder == "DirtPile":
-                assert attrs["Color_Terra"] == _rgb(next(p for p in parts if _name(p) == "Dirt")), n
+                earth = _rgb(next(p for p in parts if _name(p) == "Dirt"))
+                assert attrs["Color_Terra"] == earth and attrs["Color_Camada"] == obras.layer_color(earth), n
+                if n != 8:
+                    assert all(abs(a / b - earth[0] / obras.EARTH[0]) < 0.02 for a, b in zip(earth, obras.EARTH)), (n, earth)
+                    assert 0.94 <= earth[0] / obras.EARTH[0] <= 1.06, (n, earth)
             else:
                 continue
             seen.add(attrs["Model3D"])
@@ -271,6 +277,50 @@ def _overlap(a, b, eps=0.02):
     return all(a[0][i] < b[1][i] - eps and b[0][i] < a[1][i] - eps for i in range(3))
 
 
+def test_barrier_shows_the_coming_zones(mapa):
+    """Revisão da Task 33: a barreira do fim da zona 5 é o tapume que o jogador vê da pista. Na face dela do lado da zona 5
+    (o Model BarrierArt), as artes das zonas fechadas (obras.ART: 6, 7 e 8, as mesmas imagens) ficam lado a lado, na ordem
+    em que as zonas vêm, da esquerda para a direita de quem olha da pista (para +X, a direita é +Z): a frente da chapa (o
+    SurfaceGui na Front) olha a zona 5 (-X) e a direita da imagem é +Z (não fica espelhada). Visíveis, sem colisão, do
+    tamanho de obras.BARRIER_ART na proporção da arte, na frente da barreira, das faixas e dos postes (0,1 deles), entre os
+    postes (dentro da barreira e longe das pistas da calçada), acima da pista e embaixo da placa EM BREVE sem cobrir nada
+    dela. A barreira continua do mesmo tamanho e colidindo."""
+    mp, _ = mapa
+    kids = _kids(mp)
+    ids = build.read_asset_ids()
+    bx = world.BARRIER_X
+    barrier = kids["Barrier"]
+    assert _size(barrier) == pytest.approx((2, 14, 2 * world.EDGE)) and _pos(barrier) == pytest.approx((bx, 7, 0))
+    assert _flag(barrier, "CanCollide")
+    sign_lo, sign_hi = _aabb(kids["BarrierSign"])
+    posts = [_aabb(p) for p in mp.findall("Item") if _name(p) == "BarrierPost"]
+    stripes = [_aabb(p) for p in mp.findall("Item") if _name(p) == "BarrierStripe"]
+    front = min(lo[0] for lo, _ in posts + stripes + [(sign_lo, sign_hi)])
+    inner = (max(hi[2] for lo, hi in posts if hi[2] < 0), min(lo[2] for lo, hi in posts if lo[2] > 0))
+    arts = sorted(kids["BarrierArt"].findall("Item"), key=lambda p: _pos(p)[2])
+    assert [_name(p) for p in arts] == ["TapumeArte"] * len(obras.ART), [_name(p) for p in arts]
+    urls = [_prop(p.find("Item[@class='SurfaceGui']/Item[@class='ImageLabel']"), "Image").find("url").text for p in arts]
+    assert urls == [ids[obras.ART[n]] for n in sorted(obras.ART)], urls
+    w = obras.BARRIER_ART["w"]
+    for p in arts:
+        gui = p.find("Item[@class='SurfaceGui']")
+        assert int(_prop(gui, "Face").text) == 5, "a arte fica na Front"
+        _, axes, _ = _box(p)
+        assert [-a for a in axes[2]] == pytest.approx([-1, 0, 0], abs=1e-6), "a frente não olha a zona 5"
+        assert [-a for a in axes[0]] == pytest.approx([0, 0, 1], abs=1e-6), "a imagem fica espelhada"
+        t = _prop(p, "Transparency")
+        assert (t is None or float(t.text) == 0) and not _flag(p, "CanCollide")
+        sx, sy, sz = _size(p)
+        assert (sx, sy) == pytest.approx((w, w / obras.art_ratio()))
+        lo, hi = _aabb(p)
+        assert front - 0.15 <= hi[0] <= front - 0.05, (hi[0], front)
+        assert inner[0] <= lo[2] and hi[2] <= inner[1], (lo[2], hi[2], inner)
+        assert -world.EDGE <= lo[2] and hi[2] <= world.EDGE
+        assert world.ROAD + 1.0 <= lo[1] and hi[1] < sign_lo[1], (lo[1], hi[1], sign_lo[1])
+    for a, b in zip(arts, arts[1:]):
+        assert _aabb(a)[1][2] < _aabb(b)[0][2], "as artes se cobrem"
+
+
 def test_barrier_cones_and_sawhorses_are_anchors(mapa):
     """Os 9 cones na pista e os 2 cavaletes na calçada da frente da barreira (BarrierCones) são âncoras Cone e Cavalete, no
     lugar dos blocos (o cone no meio do pé, o cavalete no meio da caixa dele, obras.CAVALETE["at"]); nada sobra solto e
@@ -368,7 +418,7 @@ CASES = [
     ("prédio 32", lambda p: world.skeleton(p, 1150, -70, 20, 32, (140, 150, 165), -1),
      lambda p: _old_skeleton(p, 1150, -70, 20, 32, (140, 150, 165))),
     ("prédio 40", lambda p: world.skeleton(p, 1500, 80, 20, 40, (255, 90, 30), 1), lambda p: _old_skeleton(p, 1500, 80, 20, 40, (255, 90, 30))),
-    ("terra", lambda p: world.dirt(p, 1180, 50, 1), lambda p: _old_dirt(p, 1180, 50)),
+    ("terra", lambda p: world.dirt(p, 1180, 50, 1, color=(110, 80, 55)), lambda p: _old_dirt(p, 1180, 50)),
     ("terra do vulcão", lambda p: world.dirt(p, 1480, -50, -1, color=(255, 90, 30)), lambda p: _old_dirt(p, 1480, -50, color=(255, 90, 30))),
     ("guindaste 44", lambda p: world.crane(p, 1220, -100, h=44), lambda p: _old_crane(p, 1220, -100, h=44)),
     ("guindaste 60", lambda p: world.crane(p, 1220, 100, h=60), lambda p: _old_crane(p, 1220, 100, h=60)),
@@ -578,6 +628,25 @@ def test_hoarding_frame_leaves_the_art_and_the_text_clear():
             hits = [h[0].z for h in (t.ray_cast(p, Vector((0, 0, 1)), 3.0) for t in trees) if h[0] is not None]
             assert hits, f"sem face do modelo atrás do texto em {tuple(p)}"
             assert abs(min(hits) - (face + 0.1)) <= 0.01, f"face em z = {min(hits):.3f} sob o texto em {tuple(p)}"
+
+
+def test_dirt_pile_is_low_wide_matte_earth():
+    """Revisão: o monte de terra é de terra cavada, não uma bola escura e lisa: a terra (Terra e Camada, as peças que a âncora
+    repinta) fosca (material Ground) na cor clara de obras.EARTH (a camada de baixo, obras.layer_color dela), baixa (até 3/4
+    da altura dos blocos) e larga (pelo menos 85% da pegada dos blocos em x e z), com pedras cinza e a pá fincada."""
+    stats = rows()["MonteTerra"]
+    earth = [p for p in stats["parts"] if p.split("_")[0] in ("Terra", "Camada")]
+    assert sorted(earth) == sorted([f"Terra_{''.join(f'{c:02X}' for c in obras.EARTH)}_Ground",
+                                    f"Camada_{''.join(f'{c:02X}' for c in obras.layer_color(obras.EARTH))}_Ground"]), earth
+    labels = {p.split("_")[0] for p in stats["parts"]}
+    assert {"Pedra", "Cabo", "Lamina"} <= labels, labels
+    built = _obras_models()["MonteTerra"]
+    cos = [v.co for g in built.groups.values() if g["label"] in ("Terra", "Camada") for v in g["bm"].verts]
+    (blo, bhi) = obras.MODELS["MonteTerra"]["box"]
+    assert max(c.y for c in cos) <= 0.75 * bhi[1], max(c.y for c in cos)
+    for axis in (0, 2):
+        span = max(c[axis] for c in cos) - min(c[axis] for c in cos)
+        assert span >= 0.85 * (bhi[axis] - blo[axis]), ("xyz"[axis], span)
 
 
 def test_scaffold_top_plank_is_where_the_worker_stands():

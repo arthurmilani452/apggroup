@@ -19,7 +19,8 @@ formas redondas, cantos chanfrados, cores fortes.
     andar de cima, o balde e os tijolos
   PredioObra3, 4, 5: os pilares de concreto (Pilar, que a âncora repinta), as lajes, a parede de tijolo pela metade no
     térreo e no 1o andar, a tela verde de um lado, os ferros saindo dos pilares e o palete de tijolos em cima
-  MonteTerra: o monte de terra redondo (Terra, que a âncora repinta) com o montinho do lado, as pedras e a pá fincada
+  MonteTerra: o monte de terra cavada, baixo e largo, fosco (Ground): o monte claro (Terra) na camada de baixo mais escura
+    (Camada; a âncora repinta as duas), o montinho do lado, as pedras cinza, a pá fincada e o carrinho de mão com terra
 
 Rodar: python3 avenida/art/blender/build_all.py Obras"""
 import os
@@ -357,17 +358,41 @@ def predio(h):
 # ---------------------------------------------------------------------------
 
 def monte():
+    """O monte de terra cavada, baixo e largo, fosco (material Ground): o monte claro (Terra) em cima da camada de baixo mais
+    escura e mais larga (Camada), o montinho do lado, as pedras cinza em volta e em cima, a pá fincada no alto e o carrinho de
+    mão vermelho com terra na frente, à direita."""
     m = model("MonteTerra", view=(1.0, 0.6, -1.3))
-    earth = lp.rgb(110, 80, 55)  # a cor de referência (a âncora repinta com a sorteada)
-    m.blob("Terra", earth, 1.0, pos=(0.6, 0.0, 0.3), scale=(6.0, 5.7, 4.4), subdivisions=3, lumps=0.07, seed=4, floor=0.0)
-    m.blob("Terra", earth, 1.0, pos=(-4.4, 0.0, -1.8), scale=(2.4, 2.0, 2.6), subdivisions=2, lumps=0.1, seed=9, floor=0.0)
-    for k, (x, z, r) in enumerate(((-5.6, 3.2, 0.7), (4.8, -3.8, 0.6), (-2.0, -4.2, 0.5), (6.2, 2.6, 0.55))):
-        m.blob("Pedra", lp.rgb(140, 140, 146), r, pos=(x, 0.0, z), scale=(1.2, 0.8, 1.0), subdivisions=1, lumps=0.12, seed=20 + k,
-               floor=0.0)
-    # a pá fincada no alto, inclinada
-    tube(m, "Cabo", WOOD, [(1.1, 4.7, -0.55), (2.4, 7.3, -1.1)], 0.14, segments=6)
-    rbox(m, "Cabo", WOOD_DARK, (0.6, 0.22, 0.26), (2.45, 7.4, -1.12), rot=(0, 0, 27), bevel=0.06)
-    rbox(m, "Lamina", lp.rgb(150, 156, 168), (0.8, 1.0, 0.12), (0.95, 4.5, -0.5), rot=(0, 0, 27), bevel=0.06)
+    earth, layer = lp.rgb(*ob.EARTH), lp.rgb(*ob.layer_color(ob.EARTH))  # as de referência (a âncora repinta com a sorteada)
+    m.blob("Camada", layer, 1.0, pos=(0.0, 0.0, 0.0), scale=(6.8, 1.3, 4.8), subdivisions=3, lumps=0.05, seed=3, floor=0.0,
+           material="Ground")
+    dome = (5.4, 3.0, 3.7)  # o monte claro: meia largura em x, altura e meia largura em z, com o meio na origem
+    m.blob("Terra", earth, 1.0, pos=(0.0, 0.0, 0.0), scale=dome, subdivisions=3, lumps=0.05, seed=4, floor=0.0, material="Ground")
+    m.blob("Terra", earth, 1.0, pos=(-4.2, 0.0, -2.0), scale=(2.2, 1.6, 2.0), subdivisions=2, lumps=0.08, seed=9, floor=0.0,
+           material="Ground")
+
+    def top(x, z):  # a altura do monte claro em (x, z)
+        return dome[1] * max(0.0, 1 - (x / dome[0]) ** 2 - (z / dome[2]) ** 2) ** 0.5
+
+    stone = lp.rgb(150, 150, 156)
+    for k, (x, z, r) in enumerate(((-6.0, 2.6, 0.55), (5.6, -2.6, 0.5), (-2.4, -4.4, 0.45), (6.2, 2.0, 0.5), (1.4, 4.5, 0.42),
+                                   (-2.0, 1.2, 0.45), (2.6, -1.6, 0.4), (-0.8, -2.4, 0.38))):
+        y = max(0.0, top(x, z) - 0.15)
+        m.blob("Pedra", stone, r, pos=(x, y, z), scale=(1.25, 0.8, 1.0), subdivisions=1, lumps=0.15, seed=20 + k, floor=0.0,
+               material="Slate")
+    # a pá fincada no alto, inclinada, com a lâmina meio enterrada
+    sx, sz = 1.0, -0.5
+    sy = top(sx, sz)
+    rbox(m, "Lamina", lp.rgb(150, 156, 168), (0.7, 0.85, 0.1), (sx, sy - 0.05, sz), rot=(0, 0, 22), bevel=0.04)
+    tube(m, "Cabo", WOOD, [(sx + 0.15, sy + 0.3, sz - 0.05), (sx + 1.0, sy + 2.55, sz - 0.45)], 0.13, segments=6)
+    rbox(m, "Cabo", WOOD_DARK, (0.55, 0.2, 0.24), (sx + 1.05, sy + 2.65, sz - 0.47), rot=(0, 0, 22))
+    # o carrinho de mão na frente, à direita: a caçamba com terra, a roda na frente (-Z), os pés e os cabos para trás
+    wx, wz = 4.9, -3.5
+    rbox(m, "Carrinho", lp.rgb(220, 60, 50), (1.4, 0.7, 2.0), (wx, 1.05, wz), bevel=0.15)
+    m.blob("Terra", earth, 1.0, pos=(wx, 1.35, wz), scale=(0.55, 0.35, 0.8), subdivisions=1, lumps=0.08, seed=30, material="Ground")
+    m.cylinder("Roda", lp.rgb(40, 40, 44), 0.25, 0.4, pos=(wx, 0.4, wz - 1.1), axis="X", segments=10)
+    for s in (-1, 1):
+        tube(m, "Roda", lp.rgb(40, 40, 44), [(wx + s * 0.45, 0.7, wz + 0.8), (wx + s * 0.45, 0.02, wz + 0.9)], 0.06, segments=4)
+        tube(m, "Roda", lp.rgb(40, 40, 44), [(wx + s * 0.5, 1.15, wz + 0.9), (wx + s * 0.55, 1.0, wz + 1.9)], 0.07, segments=4)
     return m
 
 

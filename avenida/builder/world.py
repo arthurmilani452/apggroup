@@ -409,16 +409,16 @@ def skeleton(m, cx, cz, w, h, color, side=1):
                                   colors={"Pilar": (c.r, c.g, c.b)}, spec=obras)
 
 
-def dirt(m, cx, cz, side=1, color=(110, 80, 55)):
-    """Monte de terra em 3 degraus. Âncora do modelo MonteTerra de frente (-Z) para a pista, com Color_Terra = a cor sorteada
-    do primeiro degrau; nada colide."""
+def dirt(m, cx, cz, side=1, color=obras.EARTH):
+    """Monte de terra em 3 degraus (a terra clara de obras.EARTH). Âncora do modelo MonteTerra de frente (-Z) para a pista,
+    com Color_Terra = a cor sorteada do primeiro degrau e Color_Camada = ela mais escura (a camada de baixo); nada colide."""
     s = Inst("Model", "DirtPile")
     first = D(s, "Dirt", cx, FLOOR + 1, cz, 14, 2, 10, color, "Ground", shadow=True)
     D(s, "Dirt", cx, FLOOR + 3, cz, 9, 2, 6, color, "Ground", shadow=True)
     D(s, "Dirt", cx, FLOOR + 5, cz, 4, 2, 3, color, "Ground", shadow=True)
-    c = first.props["Color"]
-    return props.structure_anchor(s, m, "MonteTerra", cx, FLOOR, cz, ry=0 if side > 0 else 180, colors={"Terra": (c.r, c.g, c.b)},
-                                  spec=obras)
+    c = (first.props["Color"].r, first.props["Color"].g, first.props["Color"].b)
+    return props.structure_anchor(s, m, "MonteTerra", cx, FLOOR, cz, ry=0 if side > 0 else 180,
+                                  colors={"Terra": c, "Camada": obras.layer_color(c)}, spec=obras)
 
 
 def crane(m, cx, cz, h=52, color=(240, 190, 40)):
@@ -464,13 +464,21 @@ def soon_sign(m, cx, cz, side, zone):
     hw, hh, hd, hy = T["header"]
     sign(h, "SoonSign", cx, FLOOR + hy, cz, hw, hh, hd, (255, 200, 61), "EM BREVE", (40, 40, 48), ry, key="SOON", shadow=False)
     aw, ah, ad, ay = T["art"]
-    art = D(m, "TapumeArte", cx, FLOOR + ay, cz, aw, ah, ad, TAPUME_BOARD, "WoodPlanks", ry, exact=True, shadow=True)
+    art_board(m, cx, FLOOR + ay, cz, aw, ah, ad, ry, zone)
+    return props.structure_anchor(h, m, "Tapume", cx, FLOOR, cz, ry=ry, spec=obras)
+
+
+def art_board(m, x, y, z, w, h, d, ry, zone):
+    """A chapa TapumeArte de w x h x d, visível e sem colisão, com a arte da zona fechada `zone` (obras.ART: o ImageLabel com o
+    ID do Shared/AssetIds) no SurfaceGui da face da frente (-Z local, para onde ry manda): no tapume das zonas fechadas e na
+    face da barreira do lado da zona 5 (build_edges)."""
+    art = D(m, "TapumeArte", x, y, z, w, h, d, TAPUME_BOARD, "WoodPlanks", ry, exact=True, shadow=True)
     key = obras.ART[zone]
     image = dict(Image=Content(ASSET_IDS[key])) if key in ASSET_IDS else {}
     label = Inst("ImageLabel", "Art", Size=UDim2(1, 0, 1, 0), BackgroundColor3=Color.rgb(*TAPUME_BOARD), BorderSizePixel=Int(0), **image)
     art.add(Inst("SurfaceGui", "Gui", Face=Token(decor.FACE_FRONT), SizingMode=Token(decor.SIZING_PPS), PixelsPerStud=24.0,
                  LightInfluence=0.0, AutoLocalize=False, children=[label]))
-    return props.structure_anchor(h, m, "Tapume", cx, FLOOR, cz, ry=ry, spec=obras)
+    return art
 
 
 def worker(m, x, y0, z, ry, look):
@@ -512,7 +520,7 @@ def construction(m, pl, zone, x0, pal):
             skeleton(m, s[0], s[1], 20, RNG.choice((24, 32, 40)), pal[-1] if zone != 7 else (140, 150, 165), side)
         s = pl.spot(x0, 14, 10, 40, 110, side, 3.0)
         if s:
-            dirt(m, s[0], s[1], side, color=pal[1] if zone == 8 else (110, 80, 55))
+            dirt(m, s[0], s[1], side, color=pal[1] if zone == 8 else obras.EARTH)
         s = pl.spot(x0, 10, 10, 60, 115, side, 3.0)
         if s:
             crane(m, *s, h=RNG.choice((44, 52, 60)))
@@ -1841,6 +1849,12 @@ def build_edges(m):
     for k in (-1, 1):
         D(m, "BarrierPost", face - 0.05 - 0.2, 7, k * 18, 0.4, 14, 1.0, (255, 200, 61), "Metal", exact=True, shadow=False)
     sign(m, "BarrierSign", face - 0.2, 9.4, 0, 30, 6, 0.4, (255, 200, 61), "EM BREVE", (40, 40, 48), ry=90, key="SOON", shadow=False)
+    # Task 33 (revisão): a barreira é o tapume que o jogador vê da pista: as artes das zonas fechadas (6, 7 e 8, da esquerda
+    # para a direita de quem olha da zona 5) lado a lado embaixo da placa, entre os postes, viradas para a zona 5 (ry 90)
+    arts = Inst("Model", "BarrierArt")
+    for x, y, z, w, h, zone in obras.barrier_art(bx):
+        art_board(arts, x, y, z, w, h, obras.BARRIER_ART["depth"], 90, zone)
+    m.add(arts)
     # cones na frente da barreira (enfeite: não colidem)
     obra = Inst("Model", "BarrierCones")
     for k in range(-4, 5):

@@ -24,7 +24,12 @@ barreira do fim da zona 5; o canteiro de cada uma (world.construction) e os cone
   PredioObra3, 4, 5  o prédio em construção (world.skeleton) de SKELETON com 3, 4 ou 5 lajes (uma a cada 8 studs): os 4
                pilares (Pilar, a âncora repinta na cor sorteada), as lajes, a parede de tijolo pela metade embaixo, os
                ferros saindo do alto e a pilha de tijolos em cima
-  MonteTerra   o monte de terra (world.dirt): o monte redondo (Terra, a âncora repinta), as pedras e a pá fincada
+  MonteTerra   o monte de terra cavada (world.dirt), baixo e largo, fosco (material Ground): o monte (Terra, a âncora repinta
+               na cor sorteada, a terra clara de EARTH) em cima da camada de baixo mais escura (Camada, a âncora repinta
+               com EARTH_LAYER da mesma cor), as pedras cinza, a pá fincada e o carrinho de mão com terra
+
+Revisão da Task 33: a barreira do fim da zona 5 também é tapume. Na face dela do lado da zona 5 (a que o jogador vê da pista),
+as artes das 3 zonas fechadas ficam lado a lado embaixo da placa EM BREVE, entre os postes (BARRIER_ART, barrier_art).
 
 MODELS[nome]:
   box     a caixa (min, max) da versão em blocos na escala 1, no frame da âncora (o modelo fica nela)
@@ -68,9 +73,39 @@ SKELETON = dict(w=20.0, floor=8.0, heights=(24.0, 32.0, 40.0))
 
 # a arte do tapume de cada zona fechada (art/obras/make.py; o ID no Shared/AssetIds)
 ART = {6: "tapume_financeiro", 7: "tapume_montanha", 8: "tapume_vulcao"}
+# as artes na face da barreira do lado da zona 5 (world.build_edges): a largura de cada chapa (a altura é a da proporção da
+# arte, 2,5 por 1), o vão entre elas, o alto delas (embaixo da placa EM BREVE, que começa em 6,4), quanto a face da frente
+# delas fica na frente da face da barreira (bx - 1; os postes da placa vão até bx - 1,5: a chapa fica 0,1 na frente deles) e a
+# grossura. As 3 cabem entre os postes (z de -17,5 a 17,5): longe das pistas dos pedestres das calçadas (|z| 19,51, com 1,05
+# de folga)
+BARRIER_ART = dict(w=11.4, gap=0.3, top=6.2, front=0.8, depth=0.2)
+
+# a terra do monte de terra (world.dirt: a cor dos blocos, que vira Color_Terra) e quanto mais escura é a camada de baixo
+EARTH = (160, 110, 60)
+EARTH_LAYER = 0.82
 
 STRUCTURE_TRIS = 4000  # o guindaste e o prédio (como as construções da Task 19c)
 PROP_TRIS = 1500  # a regra dos objetos de rua e placas
+
+
+def art_ratio():
+    """A proporção (largura / altura) das artes dos tapumes (a chapa TapumeArte e a imagem do make.py)."""
+    return TAPUME["art"][0] / TAPUME["art"][1]
+
+
+def barrier_art(bx):
+    """As chapas das artes na face da barreira (em x = bx) do lado da zona 5: [(x, y, z, largura, altura, zona)], na ordem das
+    zonas, da esquerda para a direita de quem olha a barreira da pista (para +X, a direita é +Z), com o meio da do meio em z = 0."""
+    A = BARRIER_ART
+    w, h = A["w"], A["w"] / art_ratio()
+    zones = sorted(ART)
+    x = bx - 1 - A["front"] + A["depth"] / 2
+    return [(x, A["top"] - h / 2, (k - (len(zones) - 1) / 2) * (w + A["gap"]), w, h, n) for k, n in enumerate(zones)]
+
+
+def layer_color(c):
+    """A cor da camada de baixo do monte de terra (Color_Camada) para a terra de cor c."""
+    return tuple(round(v * EARTH_LAYER) for v in c)
 
 
 def crane_box(h=CRANE["h"]):
@@ -138,7 +173,8 @@ MODELS = {
     **{f"PredioObra{int(h // SKELETON['floor'])}": dict(box=_skeleton_box(int(h // SKELETON["floor"])), solids=[],
                                                          colors=("Pilar",), loose=(), tall=1.15, tris=STRUCTURE_TRIS)
        for h in SKELETON["heights"]},
-    "MonteTerra": dict(box=((-7.0, 0.0, -5.0), (7.0, 6.0, 5.0)), solids=[], colors=("Terra",), loose=(), tall=1.25, tris=PROP_TRIS),
+    "MonteTerra": dict(box=((-7.0, 0.0, -5.0), (7.0, 6.0, 5.0)), solids=[], colors=("Terra", "Camada"), loose=(), tall=1.25,
+                       tris=PROP_TRIS),
 }
 
 SPIN = {}
