@@ -21,11 +21,13 @@ S = 1.5  # Task 6: 1,5 vez maiores no chão (66 x 54, paredes de 14)
 #   - 1,5 não cabe em nenhuma: o meio de cada loja fica a 50 studs da divisa com a zona seguinte, e a pegada (footprint,
 #     W + 4) passaria da reserva dos pilares do arco (4 studs antes da divisa). O maior que cabe é 4/3: 33·S2 + 2 = 46,
 #     a loja de 88 x 72.
-#   - o Quiosque não cresce no chão: o mar da Praia começa em |z| = 80 (a água não muda) e o fundo dele, com a faixa de
-#     mistura do terreno, já chega lá (24 + 54 + 2). Ele fica com o chão da Task 6 (66 x 54) e ganha o resto (paredes, porta,
-#     os três ambientes).
+#   - o Quiosque não fica mais fundo: o mar da Praia começa em |z| = 80 (a água não muda) e o fundo dele, com a faixa de
+#     mistura do terreno, já chega lá (24 + 54 + 2). Ele cresce só ao longo da avenida: o desenho dele é mais largo
+#     (WIDE0), na escala da Task 6 (S2 = 1): 88 x 54, a largura das outras; dentro, tudo fica onde estava (o interior com
+#     escala 1) e sobra chão dos lados.
 S2 = dict(Pastelaria=4 / 3, Quiosque=1.0, Posto=4 / 3, Eletronicos=4 / 3, Joalheria=4 / 3)
 W0, D0, H0 = 44, 36, 9  # largura, profundidade e altura das paredes no desenho
+WIDE0 = dict(Quiosque=88 / S)  # largura no desenho das lojas que crescem só ao longo da avenida
 H = 18  # paredes de 18 em todas
 SY = H / H0  # escala das alturas: 2
 H6 = 14  # a parede da loja da Task 6: os modelos da placa (Task 8) e do interior (Task 9) foram desenhados nela
@@ -68,9 +70,14 @@ def scale(shop_id):
     return S * S2[shop_id]
 
 
+def width0(shop_id):
+    """A largura da loja no desenho (W0; o Quiosque, mais largo)."""
+    return WIDE0.get(shop_id, W0)
+
+
 def size(shop_id):
-    """(W, D): largura e profundidade da loja de verdade (88 x 72; o Quiosque, 66 x 54)."""
-    return W0 * scale(shop_id), D0 * scale(shop_id)
+    """(W, D): largura e profundidade da loja de verdade (88 x 72; o Quiosque, 88 x 54)."""
+    return width0(shop_id) * scale(shop_id), D0 * scale(shop_id)
 
 
 def window_opening(shop_id):
@@ -80,7 +87,7 @@ def window_opening(shop_id):
 
 
 # ---- envoltórios: recebem as medidas do desenho (antigas) e criam a peça na escala nova, em volta do canto da loja
-_O = dict(xc=0.0, zo=0.0, k=S)  # o canto da loja que está sendo montada e a escala dela no chão (scale)
+_O = dict(xc=0.0, zo=0.0, k=S, w0=W0)  # da loja que está sendo montada: o canto, a escala no chão e a largura no desenho
 
 
 def _X(x):
@@ -192,7 +199,8 @@ def build_shop(shop_id):
     zone = SHOPS[shop_id][0]
     face = 0 if s > 0 else 180  # a placa olha para a pista
 
-    _O.update(xc=xc, zo=s * EDGE, k=scale(shop_id))
+    _O.update(xc=xc, zo=s * EDGE, k=scale(shop_id), w0=width0(shop_id))
+    w0 = _O["w0"]
     width, depth = size(shop_id)
     shop = Inst("Model", shop_id, attributes={"ShopId": shop_id, "Zone": zone})
 
@@ -210,16 +218,16 @@ def build_shop(shop_id):
     # (o piso não ganha altura: seu topo continua em FLOOR_TOP, acima do piso da zona)
     common.vbox(shop, "Floor", xc, FLOOR_TOP - 0.15, s * (EDGE + depth / 2), width, 0.3, depth - 0.1, (190, 190, 195), "Concrete")
     y0 = FLOOR_TOP
-    Bx("BackWall", 0, y0, D0 - 0.5, W0, H0, 1, pal["wall"])
-    Bx("WallL", -W0 / 2 + 0.5, y0, (D0 - 1) / 2, 1, H0, D0 - 1, pal["wall"])
-    Bx("WallR", W0 / 2 - 0.5, y0, (D0 - 1) / 2, 1, H0, D0 - 1, pal["wall"])
+    Bx("BackWall", 0, y0, D0 - 0.5, w0, H0, 1, pal["wall"])
+    Bx("WallL", -w0 / 2 + 0.5, y0, (D0 - 1) / 2, 1, H0, D0 - 1, pal["wall"])
+    Bx("WallR", w0 / 2 - 0.5, y0, (D0 - 1) / 2, 1, H0, D0 - 1, pal["wall"])
     _front_wall(shop, shop_id, xc, s, pal["wall"])
     Bx("Lintel", 0, y0 + 6, 0.5, 2 * DOOR / _O["k"], H0 - 6, 1, pal["trim"])
     # vitrines (vidro um pouco à frente da parede) e faixa colorida na base
     for k, u in enumerate((-13, 13)):
         _pbox(shop, f"Window{k}", xc + u, y0 + 4.25, Z(-0.3), 11, 4, 0.2, (190, 225, 240), "Glass", transparency=0.5)
         Bx(f"Skirt{k}", u, y0, -0.15, 15, 1.2, 0.3, pal["trim"])
-    Bx("Roof", 0, y0 + H0, D0 / 2, W0 + 2, 1, D0 + 2, pal["roof"])
+    Bx("Roof", 0, y0 + H0, D0 / 2, w0 + 2, 1, D0 + 2, pal["roof"])
     # placa com o nome, em cima do telhado, virada para a pista: âncora do modelo Placa<ShopId> (a tábua e as 2 pernas em blocos;
     # o SurfaceGui com o texto fica na tábua, que o Swaps deixa transparente). Sem Hitbox: fica no telhado.
     # O modelo foi desenhado na placa da Task 6; aqui ela é essa mesma placa, S2 vezes maior por inteiro (no chão scale, nas
@@ -248,7 +256,7 @@ def build_shop(shop_id):
 
     # ---- porta dos fundos e luz de alarme
     _pbox(shop, "BackDoor", xc + 12, y0 + 3.55, Z(D0 + 0.1), 5, 7, 0.4, (90, 70, 60), "Metal")
-    beacon = _pbox(shop, "Alarm", xc + W0 / 2 - 3, y0 + H0 + 1.05 + 1, Z(D0 - 3), 2, 2, 2, (150, 30, 30), "SmoothPlastic")
+    beacon = _pbox(shop, "Alarm", xc + w0 / 2 - 3, y0 + H0 + 1.05 + 1, Z(D0 - 3), 2, 2, 2, (150, 30, 30), "SmoothPlastic")
     beacon.add(Inst("PointLight", "Light", Color=Color.rgb(255, 40, 40), Range=40.0 * _O["k"], Brightness=4.0, Enabled=False))
 
     # ---- postos de segurança (invisíveis; o servidor põe os guardas aqui)
@@ -292,7 +300,7 @@ def _pot(shop, x, z, y0, leaf=(60, 140, 70), pot=(200, 110, 80)):
 
 def _front_pastelaria(shop, Z, xc, y0, pal, s):
     red, white = pal["trim"], (255, 250, 240)
-    _awning(shop, Z, xc, 0, y0 + 6.6, W0 - 4, 3.4, [red, white], s)
+    _awning(shop, Z, xc, 0, y0 + 6.6, _O["w0"] - 4, 3.4, [red, white], s)
     # pastel gigante atrás da placa: a metade de cima (meia-lua) aparece por cima dela, com a borda mais escura
     top = y0 + H0 + 1
     sign_top = top + 5.55
@@ -308,9 +316,10 @@ def _front_pastelaria(shop, Z, xc, y0, pal, s):
 
 def _front_quiosque(shop, Z, xc, y0, pal, s):
     straw = (215, 180, 110)
-    DD(shop, "Thatch", xc, y0 + H0 + 1.4, Z(D0 / 2), W0 + 8, 0.8, D0 + 8, straw, "Fabric", shadow=True)
-    DD(shop, "ThatchTop", xc, y0 + H0 + 2.2, Z(D0 / 2 + 3), W0 - 10, 0.8, D0 - 14, (225, 190, 120), "Fabric", shadow=True)
-    _awning(shop, Z, xc, 0, y0 + 6.6, W0 - 4, 3.0, [pal["trim"], (255, 255, 255)], s)
+    w0 = _O["w0"]
+    DD(shop, "Thatch", xc, y0 + H0 + 1.4, Z(D0 / 2), w0 + 8, 0.8, D0 + 8, straw, "Fabric", shadow=True)
+    DD(shop, "ThatchTop", xc, y0 + H0 + 2.2, Z(D0 / 2 + 3), w0 - 10, 0.8, D0 - 14, (225, 190, 120), "Fabric", shadow=True)
+    _awning(shop, Z, xc, 0, y0 + 6.6, w0 - 4, 3.0, [pal["trim"], (255, 255, 255)], s)
     for k, c in enumerate(((46, 214, 200), (255, 111, 181), (255, 200, 61))):
         DD(shop, "Surfboard", xc - 17 - k * 1.8, y0 + 3.0, Z(-0.7), 1.3, 6.0, 0.35, c, exact=True)
     # coco gigante com canudo e guarda-chuvinha no telhado de palha
@@ -328,7 +337,7 @@ def _front_posto(shop, Z, xc, y0, pal, s):
         _awning(shop, Z, xc, u, y0 + 6.6, 11, 2.4, [(255, 160, 60), (255, 245, 220)], s)
     # totem de preços ao lado do prédio, do lado do começo da zona (do outro, a loja encosta no arco da zona seguinte),
     # junto da cobertura das bombas (marca inventada: só "$" e faixas)
-    u, d = -(W0 / 2 + 5), 3
+    u, d = -(_O["w0"] / 2 + 5), 3
     DD(shop, "TotemBase", xc + u, y0 + 0.5, Z(d), 3.4, 1.0, 3.4, (90, 90, 100), "Concrete", solid=True)
     DD(shop, "TotemPole", xc + u, y0 + 1 + 7, Z(d), 1.4, 14, 1.4, (200, 200, 205), "Metal", solid=True)
     DD(shop, "TotemBox", xc + u, y0 + 15 + 4.5, Z(d), 8, 9, 1.6, green, shadow=True)
@@ -336,14 +345,15 @@ def _front_posto(shop, Z, xc, y0, pal, s):
     for k in range(3):
         DD(shop, "TotemPrice", xc + u, y0 + 16.4 + k * 1.1, Z(d) - s * 0.85, 6.0, 0.6, 0.1, [(255, 200, 61), (255, 120, 60), (255, 255, 255)][k], "Neon", exact=True)
     for k in range(3):
-        C(shop, "TireStack", xc - W0 / 2 + 2.5, y0 + 0.35 + k * 0.72, Z(-1.6), 0.7, 2.6, (40, 40, 44), "Slate")
+        C(shop, "TireStack", xc - _O["w0"] / 2 + 2.5, y0 + 0.35 + k * 0.72, Z(-1.6), 0.7, 2.6, (40, 40, 44), "Slate")
 
 
 def _front_eletronicos(shop, Z, xc, y0, pal, s):
     cyan, purple, pink = (46, 230, 214), (163, 91, 255), (255, 111, 181)
-    DD(shop, "FrameNeonTop", xc, y0 + H0 - 0.4, Z(-0.15), W0 - 1, 0.3, 0.3, purple, "Neon", exact=True)
+    w0 = _O["w0"]
+    DD(shop, "FrameNeonTop", xc, y0 + H0 - 0.4, Z(-0.15), w0 - 1, 0.3, 0.3, purple, "Neon", exact=True)
     for k in (-1, 1):
-        DD(shop, "FrameNeonSide", xc + k * (W0 / 2 - 0.65), y0 + H0 / 2, Z(-0.15), 0.3, H0 - 1.4, 0.3, cyan if k < 0 else pink, "Neon", exact=True)
+        DD(shop, "FrameNeonSide", xc + k * (w0 / 2 - 0.65), y0 + H0 / 2, Z(-0.15), 0.3, H0 - 1.4, 0.3, cyan if k < 0 else pink, "Neon", exact=True)
     DD(shop, "Canopy", xc, y0 + 6.65, Z(-1.7), 12, 0.4, 3.4, (40, 40, 56), "Metal", shadow=True)
     DD(shop, "CanopyNeon", xc, y0 + 6.3, Z(-3.3), 12, 0.2, 0.2, cyan, "Neon", exact=True)
     # notebook gigante no telhado, atrás da placa
@@ -479,6 +489,7 @@ def _joalheria(shop, Bx, Nx, Z, xc, y0, pal):
 
 def build_shops():
     folder = Inst("Folder", "Shops")
-    for sid in SHOPS:
+    for k, sid in enumerate(SHOPS):
+        common.reseed(300 + k)  # cada loja sorteia da sua semente (a regra está em common.PART_SEEDS)
         folder.add(build_shop(sid))
     return folder

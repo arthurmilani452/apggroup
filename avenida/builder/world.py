@@ -27,7 +27,7 @@ import props
 import shops
 import skyline
 import trampolines
-from common import MAP, RNG, SEED, SHOPS, TERRAIN, ZONE_COLORS, box, ghost, part, wall
+from common import MAP, PART_SEEDS, RNG, SHOPS, TERRAIN, ZONE_COLORS, box, ghost, part, reseed, wall
 from decor import B, C, D, FLOOR, OVERLAY, SIDEWALK, Wg, frame, sign
 from rbxlx import CF, Inst, Int
 from swap import anchor, hitbox, hitboxes
@@ -603,7 +603,8 @@ def biome_praia(m, pl, x0):
             s = boat_spot(spots, x0, side, shore + 22, shore + 80) if near else boat_spot(spots, x0, side, shore + 24, EDGE - 26)
             if s:
                 props.boat(m, s[0], s[1], RNG.uniform(0, 360), water, kind=kind)
-        # os marcos e o que mais ocupa areia vêm antes dos coqueiros e dos guarda-sóis (senão a areia lotada fica sem eles):
+        # regra: o que importa ganha areia primeiro. As torres (marcos) e os quiosques, os maiores, vêm antes dos coqueiros e
+        # dos guarda-sóis, que cabem em qualquer canto (o contrário deixava a areia lotada sem eles).
         # marco: torre de salva-vidas (uma de cada lado), virada para o mar
         s = pl.spot(x0, 8, 8, 46, shore - 6, side, 2.0)
         if s:
@@ -1435,9 +1436,14 @@ def build_world(asset_ids=None):
     fb = box("FallbackGround", (x0 + x1) / 2, TERRAIN["FallbackTop"] - 1, 0, x1 - x0, 2, 2 * half, (95, 150, 80), "Grass", CastShadow=False)
     fb.attributes["EditOnly"] = True
     m.add(fb)
+    # cada parte que sorteia começa da sua semente (common.reseed): mudar uma não embaralha as outras
+    reseed(PART_SEEDS["plaza"])
     build_plaza(m)
+    reseed(PART_SEEDS["main_arch"])
     build_main_arch(m)
+    reseed(PART_SEEDS["avenue"])
     build_avenue(m)
+    reseed(PART_SEEDS["bases_decor"])
     build_bases_decor(m)
 
     pl = Placer()
@@ -1446,19 +1452,24 @@ def build_world(asset_ids=None):
     for n in range(1, MAP["ZoneCount"] + 1):
         pl.reserve(zone_x0(n), 26, 8, 8)  # pilares dos arcos
         pl.reserve(zone_x0(n), -26, 8, 8)
+    reseed(PART_SEEDS["boulevard"])
     m.add(build_boulevard(pl))
+    reseed(PART_SEEDS["street"])
     m.add(build_street(pl))
     for n in range(1, MAP["ZoneCount"] + 1):
         deco = Inst("Model", f"Zone{n}Decor")
-        RNG.seed(SEED * 10 + n)  # cada zona sorteia da sua semente: mudar uma zona não embaralha as outras
+        reseed(n)
         BIOMES[n](deco, pl, zone_x0(n))
         m.add(deco)
+    reseed(PART_SEEDS["edges"])
     build_edges(m)
+    reseed(PART_SEEDS["skyline"])
     m.add(skyline.build_skyline())
     m.add(ground.layer(asset_ids or {}))  # chão em xadrez (camada visual por cima do terreno)
 
     plots = Inst("Folder", "Plots")
     for i, ang in enumerate(MAP["PlotAngles"], 1):
+        reseed(200 + i)
         plots.add(build_plot(i, ang))
     zones = Inst("Folder", "Zones")
     build_zone_parts(zones)

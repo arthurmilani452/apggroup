@@ -70,6 +70,18 @@ def reset():
     RNG.seed(SEED)
 
 
+# Sementes por parte (fase 3, Task 16c): cada parte do mapa que sorteia começa da sua semente fixa, SEED * 10 + k, então
+# mudar o que uma parte sorteia (uma zona, uma loja, as bases...) não embaralha as outras. k: cada zona usa o número dela
+# (1 a ZoneCount); cada terreno, 200 + o número dele; cada loja, 300 + a ordem dela em SHOPS; as outras partes, PART_SEEDS.
+# O xadrez do chão e as peças das zonas não sorteiam nada.
+PART_SEEDS = dict(plaza=100, main_arch=101, avenue=102, bases_decor=103, boulevard=104, street=105, edges=106, skyline=107)
+
+
+def reseed(k):
+    """Põe o sorteio (RNG) na semente fixa da parte k (veja PART_SEEDS)."""
+    RNG.seed(SEED * 10 + k)
+
+
 def vary(color, rng):
     """Cor com ±6% de variação no brilho (tira o ar de plástico igual)."""
     k = 1 + rng.uniform(-0.06, 0.06)

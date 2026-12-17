@@ -261,13 +261,13 @@ def test_shops(tmp_path):
 
 
 # Task 16c: o chão de cada loja (largura, profundidade) e a d do caixa. 4/3 da Task 6 (o maior que cabe na zona); o
-# Quiosque fica com o chão da Task 6 (o mar começa logo atrás dele, test_quiosque_stops_at_the_sea)
-SHOP_FLOORS = dict(Pastelaria=(88, 72, 28), Quiosque=(66, 54, 21), Posto=(88, 72, 28), Eletronicos=(88, 72, 28),
+# Quiosque só fica mais largo (o mar começa logo atrás dele, test_quiosque_grows_along_the_avenue)
+SHOP_FLOORS = dict(Pastelaria=(88, 72, 28), Quiosque=(88, 54, 21), Posto=(88, 72, 28), Eletronicos=(88, 72, 28),
                    Joalheria=(88, 72, 28))
 
 
 def test_shops_are_bigger(tmp_path):
-    """Fase 3, Task 6 (1,5 vez) e Task 16c (mais S2, o maior que cabe): piso 88 x 72 (o Quiosque, 66 x 54), paredes de 18,
+    """Fase 3, Task 6 (1,5 vez) e Task 16c (mais S2, o maior que cabe): piso 88 x 72 (o Quiosque, 88 x 54), paredes de 18,
     vão da porta de 16, o caixa na d de hoje vezes S2."""
     for sid, k in shops_mod.S2.items():
         assert 1.3 <= k <= 1.5 or (sid == "Quiosque" and k == 1), (sid, k)
@@ -288,12 +288,99 @@ def test_shops_are_bigger(tmp_path):
         assert shops_mod.footprint(sid)[3] == d + 4
 
 
-def test_quiosque_stops_at_the_sea():
-    """O mar da Praia (Config.Terrain.Beach, a água não muda) começa em |z| = Shore: o fundo do Quiosque, com a faixa de
-    mistura do terreno (BLEND), chega até lá; 1,3 vez mais fundo, ele ficaria em cima da água."""
-    depth = shops_mod.size("Quiosque")[1]
+def test_quiosque_grows_along_the_avenue():
+    """O Quiosque cresce só ao longo da avenida: tem a largura das outras lojas, cabe na reserva da zona dele (4 studs antes
+    dos pilares dos arcos) e o fundo, com a faixa de mistura do terreno (BLEND), não chega ao mar da Praia (|z| = Shore; a
+    água não muda): 1,3 vez mais fundo, ele ficaria em cima da água."""
+    width, depth = shops_mod.size("Quiosque")
+    assert (width, depth) == (shops_mod.size("Pastelaria")[0], 54), (width, depth)
+    zone, zl, x0 = common.SHOPS["Quiosque"][0], common.MAP["ZoneLength"], common.MAP["AvenueStartX"]
+    cx, _, w, _ = shops_mod.footprint("Quiosque")
+    assert x0 + (zone - 1) * zl + 4 <= cx - w / 2 and cx + w / 2 <= x0 + zone * zl - 4, (cx - w / 2, cx + w / 2)
     back = shops_mod.EDGE + depth + BLEND
     assert back <= common.TERRAIN["Shore"] < shops_mod.EDGE + 1.3 * depth + BLEND, back
+
+
+def _flat_tree(inst, skip=()):
+    """Cada peça e Model de inst (menos os filhos chamados em skip), em ordem: caminho, classe, propriedades e atributos."""
+    def val(v):
+        if isinstance(v, dict) or hasattr(v, "__dict__"):
+            return tuple((k, val(x)) for k, x in sorted((v if isinstance(v, dict) else vars(v)).items()))
+        if isinstance(v, (tuple, list)):
+            return tuple(val(x) for x in v)
+        return round(v, 6) if isinstance(v, float) else v
+
+    out = []
+
+    def visit(i, path):
+        out.append((path, i.cls, val(i.props), val(i.attributes)))
+        for c in i.children:
+            if c.name not in skip:
+                visit(c, f"{path}/{c.name}")
+
+    visit(inst, inst.name)
+    return out
+
+
+# as partes que sorteiam (Task 16c, common.reseed) e o que um sorteio a mais nelas pode mudar: (módulo, função, só quando
+# este argumento vem, o que muda). "o que muda" é o nome de um filho do Map, um caminho Plots/... ou Shops/..., ou "fio" para
+# as que põem peças direto no Map (a faixa de filhos que a função pôs)
+SEED_PARTS = [("BIOMES", 1, None, "Zone1Decor"), ("BIOMES", 8, None, "Zone8Decor"), ("world", "build_bases_decor", None, "fio"),
+              ("world", "build_edges", None, "fio"), ("skyline", "build_skyline", None, "Skyline"),
+              ("world", "build_plot", 1, "Plots/Plot1"), ("shops", "build_shop", "Pastelaria", "Shops/Pastelaria")]
+
+
+@pytest.mark.parametrize("part", SEED_PARTS, ids=lambda p: f"{p[1]}" if p[2] is None else f"{p[1]}-{p[2]}")
+def test_each_part_draws_from_its_own_seed(monkeypatch, part):
+    """Sementes por parte (Task 16c, common.reseed): um sorteio a mais no começo de uma parte (uma zona, a última inclusive,
+    a decoração das bases, os muros, o horizonte, um terreno, uma loja) muda só essa parte. O resto do mapa (as outras
+    zonas, os muros, o horizonte, as bases, os terrenos e as lojas) sai igual: as mesmas peças, nos mesmos lugares, com as
+    mesmas âncoras."""
+    import skyline
+    import world
+    kind, name, only, changes = part
+    mod = dict(world=world, skyline=skyline, shops=shops_mod).get(kind)
+    orig = world.BIOMES[name] if kind == "BIOMES" else getattr(mod, name)
+
+    def build(extra):
+        spans = []
+
+        def wrapped(*args):
+            if extra and (only is None or only in args):
+                common.RNG.random()
+            holder = args[0] if changes == "fio" else None
+            n0 = len(holder.children) if holder else 0
+            out = orig(*args)
+            if holder:
+                spans.append((n0, len(holder.children)))
+            return out
+
+        if kind == "BIOMES":
+            monkeypatch.setitem(world.BIOMES, name, wrapped)
+        else:
+            monkeypatch.setattr(mod, name, wrapped)
+        common.reset()
+        out = world.build_world({})
+        monkeypatch.undo()
+        return out, spans
+
+    def flat(folders, spans):
+        rows, varied = [], []
+        for top in folders:
+            for k, c in enumerate(top.children):
+                path = f"{top.name}/{c.name}"
+                hit = (top.name == "Map" and any(a <= k < b for a, b in spans)) or changes in (c.name, path)
+                (varied if hit else rows).append(_flat_tree(c))
+        return rows, varied
+
+    normal, shifted = build(False), build(True)
+    assert [f.name for f in normal[0]] == [f.name for f in shifted[0]] == ["Map", "Plots", "Zones", "Shops"]
+    rows0, varied0 = flat(*normal)
+    rows1, varied1 = flat(*shifted)
+    assert varied0 and varied1 and varied0 != varied1, part  # a parte foi achada e o sorteio a mais mudou ela
+    assert len(rows0) == len(rows1), (part, len(rows0), len(rows1))
+    for a, b in zip(rows0, rows1):
+        assert a == b, (part, a[0][0])
 
 
 def test_shops_fit_their_zones(tmp_path):
