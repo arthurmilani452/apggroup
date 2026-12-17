@@ -1755,6 +1755,41 @@ def test_swap_triangle_budget(tmp_path):
     assert outside <= 250000, numbers
 
 
+def _low_gfx():
+    """Config.LowGfx (o corte dos modelos 3D com "gráficos baixos", StarterPlayerScripts/ModelCull e Shared/CullRules)."""
+    block = re.search(r"^Config\.LowGfx = \{([^}]*)\}", _config(), re.M).group(1)
+    return {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", block)}
+
+
+def test_low_gfx_cull_draws_about_one_view(tmp_path):
+    """Revisão final da parte A, I3: com "gráficos baixos" a tela tira do mapa o clone de cada âncora mais longe da câmera que
+    ModelCullRange (o mesmo raio VIEW_RADIUS da conta por vista acima), ou SizeFactor vezes o tamanho do modelo, o que for maior;
+    as âncoras com peça que se mexe (Pivot_<Rótulo>) ficam sempre. A mesma conta do CullRules (Range e Cullable), feita aqui com o
+    maior lado da caixa do models.json na escala da âncora: de cada centro de zona, os triângulos das âncoras que continuam na
+    tela ficam no teto por vista (600.000, R-A16d) e bem abaixo do mapa todo (no máximo 60% dele), e o raio é o da conta por
+    vista. As bases e os bichinhos não são âncoras e não entram (a conta por vista acima já os soma)."""
+    low = _low_gfx()
+    assert low["ModelCullRange"] == VIEW_RADIUS, low
+    ws = _workspace(tmp_path)
+    stats = _models_json()
+    centres = _zone_centres()
+    rows = []
+    for m in _anchored(ws):
+        attrs = _attrs(m)
+        row = stats[attrs["Model3D"]]
+        scale = attrs.get("Model3DScale", 1)
+        scale = max(scale) if isinstance(scale, tuple) else scale
+        size = max(row["max"][i] - row["min"][i] for i in range(3)) * scale
+        keep = any(k.startswith("Pivot_") for k in attrs)
+        x, _, z = _pos(_kids(m)["Anchor"])
+        rows.append((x, z, row["triangles"], max(low["ModelCullRange"], low["SizeFactor"] * size), keep))
+    total = sum(r[2] for r in rows)
+    drawn = {n: sum(t for x, z, t, reach, keep in rows if keep or math.hypot(x - cx, z - cz) <= reach)
+             for n, (cx, cz) in centres.items()}
+    assert all(v <= 600000 for v in drawn.values()), (drawn, total)
+    assert max(drawn.values()) <= 0.6 * total, (drawn, total)
+
+
 def test_shop_sign_text_kept(tmp_path):
     ws = _workspace(tmp_path)
     shops = [i for i in _walk(ws) if i.get("class") == "Model" and "ShopId" in _attrs(i) and _name(i) in common.SHOPS]

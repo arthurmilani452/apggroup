@@ -1291,6 +1291,18 @@ Config.Critters = {
 	Pets = { Every = 4, Kinds = { "Cachorro", "Gato" }, Side = 1.7, Ahead = 0.5, Heel = 2.6, Follow = 16, Snap = 12, Hop = 0.12, StepRate = 4 },
 }
 
+-- "Gráficos baixos" (atributo LowGfx do jogador; revisão final da parte A, I3): o celular desenha menos modelo 3D. Com ele ligado,
+-- a tela (StarterPlayerScripts/ModelCull, as contas no Shared/CullRules) tira do mapa, só nela, o clone Model3D de cada âncora
+-- mais longe da câmera (no chão) que ModelCullRange studs, ou SizeFactor vezes o tamanho do modelo, o que for maior: o grande
+-- (montanha, vulcão, prédio, guindaste) só some quando fica pequeno na tela. Volta a até essa distância e some só CullMargin
+-- studs depois dela (não pisca na borda). ModelCullRange = 300 é o raio da conta "por vista" do celular (VIEW_RADIUS do
+-- test_swap_triangle_budget, decisão R32): com gráficos baixos a tela desenha perto do que essa conta mede (no pior centro de
+-- zona, uns 520.000 triângulos de âncoras em vez dos 1.056.000 de todas). A tela olha CullPerFrame âncoras por quadro (uma
+-- volta no mapa em menos de 1 s; a câmera que anda mais que CullMargin numa volta faz olhar todas de uma vez). A colisão nunca
+-- muda (a Hitbox e as peças em blocos ficam); as âncoras com peça que se mexe (Pivot_<Rótulo>) não somem; a casca quase
+-- invisível das lojas e das portas (Config.Combat.WallModelAlpha, que colide e segura tiro no servidor) some só da tela.
+Config.LowGfx = { ModelCullRange = 300, SizeFactor = 6, CullMargin = 40, CullPerFrame = 40 }
+
 -- Eventos de analytics (GDD 14)
 Config.Analytics = {
 	FirstHeist = "primeiro_assalto",

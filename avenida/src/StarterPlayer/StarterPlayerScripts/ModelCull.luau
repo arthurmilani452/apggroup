@@ -1,0 +1,269 @@
+--[[
+	ModelCull (ModuleScript em StarterPlayer > StarterPlayerScripts): "gráficos baixos" também tira geometria (revisão final da
+	parte A, I3). O jogo não usa streaming: todo celular guarda e desenha o mapa inteiro. Com o atributo LowGfx do jogador
+	ligado, a tela tira do mapa, só para si, os modelos 3D longe da câmera e os põe de volta quando ela chega perto.
+	  • o que some: o clone Model3D (o modelo do Blender que o Swaps põe na âncora) de cada âncora que o Shared/CullRules
+	    aceita (Cullable: as com peça que se mexe, Pivot_<Rótulo>, ficam sempre), mais longe da câmera, no chão, que
+	    CullRules.Range (Config.LowGfx: 300 studs, ou SizeFactor vezes o tamanho do modelo), com a folga CullMargin para não
+	    piscar na borda. O clone vai para Parent = nil e volta para a mesma âncora (a mesma peça, com o que o servidor mudar nela
+	    enquanto isso);
+	  • a casca quase invisível das lojas e das portas (CullRules.Shell: as peças em blocos que colidem a WallModelAlpha, 0,98,
+	    e seguram tiro no servidor) fica com LocalTransparencyModifier 1 enquanto o LowGfx está ligado, perto ou longe: some
+	    da passada transparente do celular (é ali, de perto, que ela cobre a tela) e não muda nada no servidor;
+	  • a colisão nunca muda: a Hitbox e as peças em blocos ficam onde estão, nada é escrito no servidor e nada sai da tela de
+	    outro jogador;
+	  • LowGfx desligado: tudo volta na hora e o laço para.
+	Como fica leve:
+	  - nada roda enquanto o LowGfx nunca foi ligado; na primeira vez, uma varredura do Workspace monta a lista das âncoras (as
+	    que chegam depois entram pelo DescendantAdded; a que sai do mapa sai da lista, com o clone de volta nela);
+	  - a cada quadro olha só Config.LowGfx.CullPerFrame âncoras, em roda (uma volta no mapa em menos de 1 s); se a câmera
+	    andou mais que CullMargin desde o começo da volta (nasceu, voltou para a base, a cena de uma loja, a tirolesa), olha
+	    todas de uma vez;
+	  - o tamanho do modelo é medido uma vez, quando ele aparece; o modelo que chega atrasado (LoadAsset lento) numa âncora já
+	    escondida sai do mapa na próxima volta.
+	Um erro no laço avisa uma vez, põe tudo de volta e desliga o corte (nada some para sempre).
+	  • ModelCull.Start()
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local CullRules = require(Shared:WaitForChild("CullRules"))
+
+local ModelCull = {}
+
+local L = Config.LowGfx
+local player = Players.LocalPlayer
+
+type Entry = {
+	anchor: Model,
+	x: number,
+	z: number,
+	size: number?, -- o maior lado do modelo (studs); nil até o modelo aparecer
+	hidden: boolean,
+	clone: Instance?, -- o clone fora do mapa (Parent = nil) enquanto escondida
+	shells: { BasePart }?, -- a casca quase invisível (achada uma vez, depois da troca)
+	shellsOff: boolean,
+}
+
+local entries: { Entry } = {}
+local known: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local started = false
+local scanned = false
+local broken = false
+local low = false
+local cursor = 1
+local cycleEye: Vector3? = nil
+local conn: RBXScriptConnection? = nil
+
+-- uma âncora nova (Model com Model3D e a peça fantasma Anchor) entra na lista
+local function consider(inst: Instance)
+	if inst.Name == "Anchor" then
+		-- a peça fantasma chegou depois do Model: olha o Model de novo
+		local parent = inst.Parent
+		if parent and parent:IsA("Model") then
+			consider(parent)
+		end
+		return
+	end
+	if known[inst] or not inst:IsA("Model") or type(inst:GetAttribute("Model3D")) ~= "string" then
+		return
+	end
+	local ghost = inst:FindFirstChild("Anchor")
+	if not (ghost and ghost:IsA("BasePart")) then
+		return -- entra quando a Anchor chegar
+	end
+	known[inst] = true
+	if not CullRules.Cullable(inst:GetAttributes()) then
+		return
+	end
+	local p = ghost.Position
+	table.insert(entries, {
+		anchor = inst :: Model,
+		x = p.X,
+		z = p.Z,
+		size = nil,
+		hidden = false,
+		clone = nil,
+		shells = nil,
+		shellsOff = false,
+	})
+end
+
+-- a casca quase invisível da âncora (só depois da troca: antes dela as paredes são o visual em blocos)
+local function shellsOf(e: Entry): { BasePart }
+	local list = e.shells
+	if list then
+		return list
+	end
+	local found: { BasePart } = {}
+	for _, d in e.anchor:GetDescendants() do
+		if d:IsA("BasePart") and CullRules.Shell(d :: any) then
+			table.insert(found, d)
+		end
+	end
+	e.shells = found
+	return found
+end
+
+local function setShells(e: Entry, off: boolean)
+	if e.shellsOff == off then
+		return
+	end
+	if off and e.anchor:GetAttribute("Swapped") ~= true then
+		return -- ainda em blocos: a casca é o que se vê
+	end
+	for _, part in shellsOf(e) do
+		part.LocalTransparencyModifier = if off then 1 else 0
+	end
+	e.shellsOff = off
+end
+
+local function hide(e: Entry)
+	local clone = e.anchor:FindFirstChild("Model3D")
+	if clone then
+		e.clone = clone
+		clone.Parent = nil
+	end
+	e.hidden = true
+end
+
+local function show(e: Entry)
+	local clone = e.clone
+	e.clone = nil
+	e.hidden = false
+	if clone then
+		-- a âncora destruída trava o Parent: o pcall segura e o clone vai embora com ela
+		pcall(function()
+			clone.Parent = e.anchor
+		end)
+	end
+end
+
+local function visit(e: Entry, eye: Vector3)
+	local anchor = e.anchor
+	if e.size == nil then
+		local clone = e.clone or anchor:FindFirstChild("Model3D")
+		if clone and clone:IsA("Model") then
+			local s = clone:GetExtentsSize()
+			e.size = math.max(s.X, s.Y, s.Z)
+		end
+	end
+	setShells(e, true)
+	if CullRules.Hidden(e.x - eye.X, e.z - eye.Z, e.size, e.hidden, L) then
+		-- escondendo agora, ou o modelo chegou atrasado numa âncora já escondida
+		if not e.hidden or (e.clone == nil and anchor:FindFirstChild("Model3D") ~= nil) then
+			hide(e)
+		end
+	elseif e.hidden then
+		show(e)
+	end
+end
+
+-- onde está a câmera (nil sem câmera)
+local function eyeNow(): Vector3?
+	local camera = Workspace.CurrentCamera
+	return if camera then camera.CFrame.Position else nil
+end
+
+local function step()
+	local eye = eyeNow()
+	if not eye or #entries == 0 then
+		return
+	end
+	local todo = math.min(L.CullPerFrame, #entries)
+	local last = cycleEye
+	if last == nil or (eye - last).Magnitude > L.CullMargin then
+		todo = #entries -- a câmera pulou ou andou demais nesta volta: olha todas agora
+		cycleEye = eye
+	end
+	while todo > 0 and #entries > 0 do
+		if cursor > #entries then
+			cursor = 1
+			cycleEye = eye -- uma volta inteira: a próxima conta a partir daqui
+		end
+		local e = entries[cursor]
+		if not e.anchor:IsDescendantOf(Workspace) then
+			-- saiu do mapa: devolve o que a tela tirou e esquece (se voltar, entra de novo)
+			show(e)
+			setShells(e, false)
+			known[e.anchor] = nil
+			entries[cursor] = entries[#entries]
+			entries[#entries] = nil
+		else
+			visit(e, eye)
+			cursor += 1
+		end
+		todo -= 1
+	end
+end
+
+local function restoreAll()
+	for _, e in entries do
+		if e.hidden then
+			show(e)
+		end
+		setShells(e, false)
+	end
+end
+
+local function stopLoop()
+	local c = conn
+	conn = nil
+	if c then
+		c:Disconnect()
+	end
+end
+
+-- liga ou desliga o corte conforme o atributo LowGfx
+local function apply()
+	local on = player:GetAttribute("LowGfx") == true and not broken
+	if on == low then
+		return
+	end
+	low = on
+	if not on then
+		stopLoop()
+		restoreAll()
+		return
+	end
+	if not scanned then
+		scanned = true
+		for _, d in Workspace:GetDescendants() do
+			consider(d)
+		end
+		Workspace.DescendantAdded:Connect(consider)
+	end
+	-- a primeira volta vai aos poucos (sem travar o quadro do clique nos Ajustes)
+	cycleEye = eyeNow()
+	conn = RunService.Heartbeat:Connect(function()
+		local ok, err = pcall(step)
+		if not ok then
+			warn("[ModelCull] parou:", err)
+			broken = true
+			low = false
+			stopLoop()
+			pcall(restoreAll)
+		end
+	end)
+end
+
+function ModelCull.Start()
+	if started then
+		return
+	end
+	started = true
+	player:GetAttributeChangedSignal("LowGfx"):Connect(function()
+		local ok, err = pcall(apply)
+		if not ok then
+			warn("[ModelCull]", err)
+		end
+	end)
+	apply()
+end
+
+return ModelCull

@@ -80,6 +80,15 @@ if not weatherLoaded then
 	warn("[ClientMain] Weather falhou ao carregar:", Weather)
 	Weather = { Start = function() end }
 end
+-- Gráficos baixos tirando os modelos 3D longe da câmera (revisão final, I3): se o módulo falhar ao carregar, a tela segue com o
+-- mapa inteiro
+local cullLoaded, ModelCull = pcall(function()
+	return require(script.Parent:WaitForChild("ModelCull"))
+end)
+if not cullLoaded then
+	warn("[ClientMain] ModelCull falhou ao carregar:", ModelCull)
+	ModelCull = { Start = function() end }
+end
 -- Som de fundo de cada lugar (Task 23): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ele (em silêncio)
 local ambienceLoaded, Ambience = pcall(function()
 	return require(script.Parent:WaitForChild("Ambience"))
@@ -411,8 +420,8 @@ if not panelsOk then
 end
 
 ---------------------------------------------------------------------
--- Mundo na tela: placas, contornos, luz por zona, efeitos, Vida no mapa, pedestres, bichinhos, clima, som de fundo e alarme (cada
--- um sozinho: um que falha não derruba os outros)
+-- Mundo na tela: placas, contornos, luz por zona, efeitos, Vida no mapa, pedestres, bichinhos, clima, som de fundo, o corte dos
+-- modelos longe com gráficos baixos e alarme (cada um sozinho: um que falha não derruba os outros)
 ---------------------------------------------------------------------
 for name, start in
 	{
@@ -428,6 +437,7 @@ for name, start in
 		end,
 		Weather = Weather.Start,
 		Ambience = Ambience.Start,
+		ModelCull = ModelCull.Start,
 	}
 do
 	task.spawn(function()

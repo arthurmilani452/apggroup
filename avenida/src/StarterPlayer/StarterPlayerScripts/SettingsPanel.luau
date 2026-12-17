@@ -2,7 +2,8 @@
 	SettingsPanel (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Painel pequeno de Ajustes (abre pelo botão do HUD), no mesmo molde dos outros painéis (PanelKit.Shell). Duas linhas, cada uma liga
 	e desliga uma coisa só na tela do jogador, lembrada na sessão por um atributo do jogador:
-	  - "Gráficos baixos" (atributo LowGfx; o FX, os Highlights e o ZoneLight leem esse atributo), desligado no começo;
+	  - "Gráficos baixos" (atributo LowGfx; o FX, os Highlights e o ZoneLight leem esse atributo, e o ModelCull tira da tela os
+	    modelos 3D longe da câmera), desligado no começo;
 	  - "Som de fundo" (atributo AmbienceOff; o Ambience lê: o som de cada lugar some e volta em Config.Ambience.Fade s), ligado no
 	    começo. Os efeitos (FX.Sound, o Boing do trampolim) não mudam.
 	  • SettingsPanel.Open()

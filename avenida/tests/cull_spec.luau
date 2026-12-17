@@ -1,0 +1,97 @@
+-- "Gráficos baixos" (revisão final da parte A, I3): o corte dos modelos 3D longe da câmera (Shared/CullRules, Config.LowGfx)
+return function(t)
+	local Rules = t.require("ReplicatedStorage/Shared/CullRules")
+	local Config = t.require("ReplicatedStorage/Shared/Config")
+	local L = Config.LowGfx
+
+	t.eq(L.ModelCullRange, 300, "o raio da conta por vista do celular (VIEW_RADIUS, decisão R32)")
+	t.check(L.CullMargin > 0 and L.CullMargin < L.ModelCullRange / 4, "a folga da borda é pequena e positiva")
+	t.check(L.SizeFactor >= 4, "o modelo grande só some pequeno na tela")
+	t.check(L.CullPerFrame >= 10 and L.CullPerFrame <= 200, "poucas âncoras por quadro")
+
+	-- até onde aparece
+	t.eq(Rules.Range(nil, L), 300, "modelo que ainda não chegou: o raio")
+	t.eq(Rules.Range(5, L), 300, "banco, lixeira: o raio")
+	t.eq(Rules.Range(0 / 0, L), 300, "tamanho NaN: o raio")
+	t.eq(Rules.Range(100, L), 100 * L.SizeFactor, "prédio grande: SizeFactor vezes o tamanho")
+	t.check(Rules.Range(645, L) > 3000, "o vulcão nunca some dentro do mapa")
+
+	-- com histerese: aparece a até Range, some só depois de Range + CullMargin
+	local R, M = L.ModelCullRange, L.CullMargin
+	t.check(not Rules.Hidden(R - 1, 0, 5, false, L), "perto: aparece")
+	t.check(not Rules.Hidden(R, 0, 5, false, L), "na borda: aparece")
+	t.check(not Rules.Hidden(R + M / 2, 0, 5, false, L), "na faixa da folga, se estava aparecendo, continua")
+	t.check(Rules.Hidden(R + M / 2, 0, 5, true, L), "na faixa da folga, se estava escondida, continua")
+	t.check(not Rules.Hidden(R + M, 0, 5, false, L), "no fim da folga ainda aparece")
+	t.check(Rules.Hidden(R + M + 1, 0, 5, false, L), "longe: some")
+	t.check(not Rules.Hidden(R, 0, 5, true, L), "voltando: aparece de novo na borda")
+	t.check(Rules.Hidden(0, -(R + M + 1), 5, false, L), "vale em qualquer direção (z)")
+	t.check(not Rules.Hidden(R * 0.6, R * 0.6, 5, false, L), "na diagonal, dentro do raio")
+	t.check(Rules.Hidden(R * 0.85, R * 0.85, 5, false, L), "na diagonal, fora do raio e da folga")
+	t.check(not Rules.Hidden(500, 0, 100, false, L), "o prédio grande a 500: aparece")
+	t.check(Rules.Hidden(100 * L.SizeFactor + M + 1, 0, 100, false, L), "o prédio grande bem longe: some")
+
+	-- a câmera indo e voltando perto da borda: o estado troca só uma vez em cada sentido (não pisca)
+	local hidden, changes = false, 0
+	for step = 0, 200 do
+		local x = R + M / 2 + math.sin(step * 0.7) * (M / 2 - 1) -- sempre dentro da faixa da folga
+		local now = Rules.Hidden(x, 0, 5, hidden, L)
+		if now ~= hidden then
+			changes += 1
+		end
+		hidden = now
+	end
+	t.eq(changes, 0, "balançando dentro da folga não pisca")
+	hidden, changes = false, 0
+	for x = 0, 800, 10 do
+		local now = Rules.Hidden(x, 0, 5, hidden, L)
+		changes += if now ~= hidden then 1 else 0
+		hidden = now
+	end
+	for x = 800, 0, -10 do
+		local now = Rules.Hidden(x, 0, 5, hidden, L)
+		changes += if now ~= hidden then 1 else 0
+		hidden = now
+	end
+	t.eq(changes, 2, "indo até longe e voltando: some uma vez e aparece uma vez")
+
+	-- quais âncoras somem para uma câmera (o que a tela decide, uma por uma)
+	local anchors = {
+		{ name = "Banco", x = 100, z = 0, size = 4.9, attrs = { Model3D = "Banco" } },
+		{ name = "Lixeira", x = 450, z = 20, size = 1.8, attrs = { Model3D = "Lixeira", Color_Body = true } },
+		{ name = "Mansao", x = 450, z = -60, size = 48.5, attrs = { Model3D = "Mansao" } },
+		{ name = "Guindaste", x = 440, z = 60, size = 70.8, attrs = { Model3D = "Guindaste" } },
+		{ name = "Montanha", x = 1500, z = 300, size = 333, attrs = { Model3D = "MontanhaNeve1" } },
+		{ name = "RodaGigante", x = 900, z = 0, size = 60, attrs = { Model3D = "RodaGigante", Pivot_Roda = true } },
+		{ name = "SemModelo", x = 10, z = 0, size = nil, attrs = {} },
+	}
+	local hiddenNow = {}
+	for _, a in anchors do
+		if Rules.Cullable(a.attrs) and Rules.Hidden(a.x - 0, a.z - 0, a.size, false, L) then
+			hiddenNow[a.name] = true
+		end
+	end
+	t.check(not hiddenNow.Banco, "o banco perto aparece")
+	t.check(hiddenNow.Lixeira, "a lixeira longe some")
+	t.check(hiddenNow.Mansao, "a mansão (48,5 de tamanho, abaixo de 300 / SizeFactor) a 454 some")
+	t.check(not hiddenNow.Guindaste, "o guindaste (70,8 de tamanho) a 444 aparece")
+	t.check(not hiddenNow.Montanha, "a montanha longe aparece")
+	t.check(not hiddenNow.RodaGigante, "a roda-gigante (peça que se mexe) nunca some")
+	t.check(not hiddenNow.SemModelo, "o que não é âncora não entra")
+
+	-- quem pode sumir
+	t.check(Rules.Cullable({ Model3D = "Banco" }), "âncora comum")
+	t.check(Rules.Cullable({ Model3D = "CarroSeda", Color_Body = true }), "âncora com cor própria")
+	t.check(not Rules.Cullable({ Model3D = "TorreRelogio", Pivot_Ponteiro = 1, Clock = true }), "peça que se mexe fica")
+	t.check(not Rules.Cullable({}), "sem Model3D")
+	t.check(not Rules.Cullable({ Model3D = 5 }), "Model3D que não é nome")
+
+	-- a casca quase invisível das lojas (some só da tela, a colisão fica)
+	local A = Config.Combat.WallModelAlpha
+	t.check(Rules.Shell({ Name = "WallL", CanCollide = true, Transparency = A }), "parede da loja em WallModelAlpha")
+	t.check(Rules.Shell({ Name = "Panel", CanCollide = true, Transparency = A + 1e-7 }), "folha da porta (float32)")
+	t.check(not Rules.Shell({ Name = "Hitbox", CanCollide = true, Transparency = A }), "a Hitbox não é casca")
+	t.check(not Rules.Shell({ Name = "Sign", CanCollide = false, Transparency = 1 }), "placa sem colisão")
+	t.check(not Rules.Shell({ Name = "WallL", CanCollide = true, Transparency = 0 }), "parede visível (sem modelo) não some")
+	t.check(not Rules.Shell({ Name = "WallL", CanCollide = false, Transparency = A }), "peça que não colide")
+end

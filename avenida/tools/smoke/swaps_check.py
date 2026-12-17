@@ -30,7 +30,16 @@ game_check.py), cria modelos de teste em Models3D e âncoras de teste no Workspa
      invisível (Config.Combat.WallModelAlpha, abaixo do SeeThrough) e continua colidindo e na consulta: golpe e tiro não
      passam por ela (CombatRules.SeeThrough falso), como antes da troca; o enfeite em blocos (sem colisão) some
      (Transparency 1);
- 10. nenhum erro nem aviso no LogService.
+ 10. a Hitbox (revisão final, I1): a da âncora A, invisível e colidindo, segura golpe e tiro (CombatRules.SeeThrough falso, com o
+     Hitbox = true que o Combat manda);
+ 11. gráficos baixos (revisão final, I3): o ModelCull.luau DE VERDADE num ModuleScript, com o jogador local trocado por uma pasta
+     falsa (atributo LowGfx) e a câmera por uma tabela com o CFrame. Com o LowGfx ligado e a câmera em A: o clone de K (a 600
+     studs) sai do mapa (Parent nil) e o de A, F e H (perto) fica; a Hitbox de K continua no lugar e colidindo; a parede de H
+     (a casca a WallModelAlpha) fica com LocalTransparencyModifier 1, colidindo e com a mesma Transparency; o modelo de L chega
+     atrasado (LoadAsset lento) com L longe: o Swaps troca e o ModelCull tira o clone do mapa; a câmera pula para perto de K e
+     L: na hora K e L voltam (o mesmo clone) e A e H saem, e F (com Pivot_, peça que se mexe) nunca sai; LowGfx desligado:
+     tudo volta (o mesmo clone de antes em A) e a parede de H fica com LocalTransparencyModifier 0;
+ 12. nenhum erro nem aviso no LogService.
 A chave da API não aparece aqui: o proxy de rede põe o cabeçalho (veja luau_exec.py). Nunca imprima cabeçalhos.
 """
 import json
@@ -44,10 +53,27 @@ import game_check  # noqa: E402
 import luau_exec  # noqa: E402
 
 
+CULL = os.path.join(game_check.SRC, "StarterPlayer", "StarterPlayerScripts", "ModelCull.luau")
+CULL_SWAP = [
+    ("local player = Players.LocalPlayer", "local player = Players.LocalPlayer or _G.CullTestPlayer"),
+    ("local camera = Workspace.CurrentCamera", "local camera = _G.CullTestCamera or Workspace.CurrentCamera"),
+]
+
+
+def cull_source():
+    src = game_check.read(CULL)
+    for old, new in CULL_SWAP:
+        if src.count(old) != 1:
+            raise SystemExit(f"ModelCull.luau: '{old}' não achado uma vez só (atualize o swaps_check.py)")
+        src = src.replace(old, new)
+    return src
+
+
 def build_script():
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(game_check.modules(game_check.SHARED)),
         "local GAME_SOURCES = " + game_check.lua_list(game_check.modules(game_check.GAME)),
+        "local CULL_SOURCE = " + game_check.long_string(cull_source()),
         """
 local HttpService = game:GetService("HttpService")
 local LogService = game:GetService("LogService")
@@ -168,6 +194,9 @@ local G = newAnchor("G", "TesteEstica", Vector3.new(4, 1, 0.5), CFrame.new(130, 
 -- H: a casca de uma loja (Task 17): a parede em blocos colide (a estrutura continua colidindo depois da troca)
 local H = newAnchor("H", "TesteSwap", nil, CFrame.new(150, 0, 20))
 newPart(H, "Wall", Vector3.new(6, 4, 1), CFrame.new(150, 2, 23))
+-- gráficos baixos (item 11): K longe, com o modelo pronto; L longe, com o modelo atrasado
+local K = newAnchor("K", "TesteSwap", nil, CFrame.new(610, 0, 20))
+local Lt = newAnchor("L", "TesteCullTarde", nil, CFrame.new(610, 0, 60))
 
 local Swaps = require(GameFolder.Swaps)
 local t0 = os.clock()
@@ -298,9 +327,67 @@ if wallH then
 		Transparency = wallH.Transparency,
 		CanCollide = wallH.CanCollide,
 		Character = false,
+		Hitbox = false,
 	})
 end
 out.h.blockTransparency = H.Block.Transparency
+-- a Hitbox de A (revisão final, I1): invisível e colidindo, segura golpe e tiro
+out.a.hitboxSeeThrough = CombatRules.SeeThrough({
+	IsPart = true,
+	Gate = false,
+	Transparency = A.Hitbox.Transparency,
+	CanCollide = A.Hitbox.CanCollide,
+	Character = false,
+	Hitbox = A.Hitbox.Name == "Hitbox",
+})
+
+-- 11) gráficos baixos: o ModelCull de verdade com um jogador e uma câmera falsos
+do
+	local r = {}
+	out.cull = r
+	local fakePlayer = Instance.new("Folder")
+	fakePlayer.Name = "CullTestPlayer"
+	_G.CullTestPlayer = fakePlayer
+	_G.CullTestCamera = { CFrame = CFrame.new(10, 5, 20) }
+	local holder = makeFolder(ReplicatedStorage, "CullCheck", { { "ModelCull", CULL_SOURCE } })
+	local function has(anchor)
+		return anchor:FindFirstChild("Model3D")
+	end
+	local before = { A = has(A), F = has(F), H = has(H), K = has(K) }
+	r.ready = before.A ~= nil and before.F ~= nil and before.H ~= nil and before.K ~= nil
+	local okStart, errStart = pcall(function()
+		fakePlayer:SetAttribute("LowGfx", true)
+		require(holder.ModelCull).Start()
+	end)
+	r.startErr = if okStart then false else tostring(errStart)
+	task.wait(2)
+	r.near = { A = has(A) ~= nil, F = has(F) ~= nil, H = has(H) ~= nil }
+	r.farHidden = has(K) == nil and before.K ~= nil and before.K.Parent == nil
+	r.farHitbox = K:FindFirstChild("Hitbox") ~= nil and K.Hitbox.CanCollide and K.Hitbox.Parent == K
+	r.farSwapped = K:GetAttribute("Swapped") == true
+	local wall = H:FindFirstChild("Wall")
+	r.shellLtm = wall and wall.LocalTransparencyModifier or -1
+	r.shellCollide = wall ~= nil and wall.CanCollide
+	r.shellTransparency = wall and wall.Transparency or -1
+	-- o modelo atrasado de L chega com L longe
+	r.lateBefore = Lt:GetAttribute("Swapped") == true
+	withPivot("TesteCullTarde").Parent = models
+	task.wait(2)
+	r.lateSwapped = Lt:GetAttribute("Swapped") == true
+	r.lateHidden = has(Lt) == nil
+	-- a câmera pula para perto de K e L: na hora (a volta toda num quadro)
+	_G.CullTestCamera = { CFrame = CFrame.new(610, 5, 40) }
+	task.wait(0.3)
+	r.jump = { K = has(K) == before.K, L = has(Lt) ~= nil, A = has(A) == nil, H = has(H) == nil, F = has(F) == before.F }
+	-- desligado: tudo volta
+	fakePlayer:SetAttribute("LowGfx", false)
+	task.wait(0.3)
+	r.off = { A = has(A) == before.A, H = has(H) == before.H, K = has(K) == before.K, L = has(Lt) ~= nil, F = has(F) == before.F }
+	r.shellLtmOff = wall and wall.LocalTransparencyModifier or -1
+	_G.CullTestPlayer = nil
+	_G.CullTestCamera = nil
+	holder:Destroy()
+end
 
 local aModels = 0
 for _, k in (a3d and a3d:GetChildren() or {}) do
@@ -391,6 +478,29 @@ def check(out):
     row(h.get("wallCollide") is True and h.get("wallQuery") is True and h.get("seeThrough") is False,
         "H: a estrutura continua colidindo e na consulta, e golpe e tiro não passam (CombatRules.SeeThrough falso)")
     row(h["blockTransparency"] == 1, "H: o enfeite em blocos (sem colisão) some (Transparency 1)")
+
+    row(a.get("hitboxSeeThrough") is False, "A: a Hitbox invisível que colide segura golpe e tiro (CombatRules.SeeThrough falso, I1)")
+
+    cull = out.get("cull") or {}
+    alpha = h["alphaWanted"]
+    row(cull.get("ready") and not cull.get("startErr"), "gráficos baixos: ModelCull.Start sem erro, com A, F, H e K trocadas"
+        + (f": {cull.get('startErr')}" if cull.get("startErr") else ""))
+    near_ok = cull.get("near") or {}
+    row(cull.get("farHidden") is True and all(near_ok.get(k) for k in "AFH"),
+        f"gráficos baixos: o clone de K (a 600 studs) sai do mapa e os de perto ficam ({near_ok})")
+    row(cull.get("farHitbox") is True and cull.get("farSwapped") is True, "gráficos baixos: a Hitbox de K fica no lugar e colidindo")
+    row(cull.get("shellLtm") == 1 and cull.get("shellCollide") is True and abs(cull.get("shellTransparency", -1) - alpha) < 1e-6,
+        f"gráficos baixos: a casca de H some só da tela (LocalTransparencyModifier {cull.get('shellLtm')}), colidindo e com a "
+        f"mesma Transparency ({cull.get('shellTransparency')})")
+    row(cull.get("lateBefore") is False and cull.get("lateSwapped") is True and cull.get("lateHidden") is True,
+        "gráficos baixos: o modelo de L chega atrasado com L longe: o Swaps troca e o ModelCull tira o clone do mapa")
+    jump = cull.get("jump") or {}
+    row(all(jump.get(k) for k in ("K", "L", "A", "H", "F")),
+        f"gráficos baixos: a câmera pula para K e L: K e L voltam (o mesmo clone), A e H saem, F (peça que se mexe) fica ({jump})")
+    off = cull.get("off") or {}
+    row(all(off.get(k) for k in ("A", "H", "K", "L", "F")) and cull.get("shellLtmOff") == 0,
+        f"gráficos baixos desligado: tudo volta, com o mesmo clone, e a casca de H aparece de novo ({off}, "
+        f"LocalTransparencyModifier {cull.get('shellLtmOff')})")
 
     row(not out["logs"], "nenhum erro nem aviso no LogService" + ("" if not out["logs"] else ": " + " | ".join(out["logs"][:3])))
     return failures
