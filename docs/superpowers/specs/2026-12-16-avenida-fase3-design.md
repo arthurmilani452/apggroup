@@ -581,6 +581,14 @@ então ela não roda se um segurança ou policial estiver perseguindo o jogador.
 - **A polícia fica mais rápida a cada zona** (a parte C acerta os números): nas zonas altas, só quem treinou foge.
 - **O mapa não estica agora.** Ele cresce com as zonas 6 a 8 (GDD 18). Depois de jogar com a velocidade, o dono decide se
   falta distância.
+- **Não pode ser fácil** (dono, 17/12: "não faça a esteira fácil pro pessoal upar, que é o que faz o pessoal ficar viciado"):
+  - os primeiros níveis saem rápido, para o jogador sentir que está crescendo;
+  - depois cada nível pede bem mais que o anterior (curva que cresce em porcentagem a cada nível). Chegar na velocidade
+    máxima leva muitas horas de esteira, mesmo com a esteira 5;
+  - as esteiras melhores são caras: a 5 é uma meta de longo prazo;
+  - números iniciais para o plano da parte D: nível n pede `30 × 1,08^n` de barra, +0,2 de velocidade por nível até 80
+    níveis (16 → 32), esteiras 2 a 5 por $25K, $250K, $2,5M e $25M. Com a esteira 5 (4×) o máximo leva umas 13 horas de
+    esteira; com a 1, umas 50. Acertar jogando.
 - As regras (barra, níveis, preço) ficam num módulo puro testado no Lune.
 
 **Botão de opinião** (pedido do dono em 17/12; entra antes do resto, logo depois das casas das bases):
