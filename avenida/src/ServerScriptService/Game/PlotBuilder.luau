@@ -23,6 +23,22 @@
 	Pistao<Id>), ele é usado no lugar das peças e fica pivotado na âncora. A Casa<n> (casa com o interior, do Blender) é só
 	o visual, na âncora Door: a estrutura em blocos continua colidindo, quase invisível, e os móveis grandes da planta
 	(Shared/HouseLayout) ganham uma Hitbox cada (modelHouse).
+
+	Task 27 (bases em 3D por completo), do mesmo jeito: o modelo entra sem colisão e o que colide em blocos fica, quase
+	invisível (Config.Combat.WallModelAlpha); os enfeites em blocos saem (keepStructure).
+	- Cerca<n>: as folhas do portão do modelo (peças Portao_...) viram filhas da peça Gate (o Invasion apaga e acende junto ao
+	  abrir); o Gate fica invisível e segurando quem não é dono; a tela do alambrado (as peças ..._DiamondPlate, a da cerca e
+	  a do portão) fica translúcida; o muro ganha a luz dos lampiões do portão.
+	- Farm (Built.FarmMachine<k>): a máquina de dinheiro fica como uma âncora do mapa (Swaps): a peça fantasma Anchor no
+	  frame da máquina, o clone chamado Model3D, os atributos Pivot_<Rótulo>/Axis_<Rótulo> de cada peça que se mexe
+	  (Config.PlotLook.Machine.Moving: o Rolo e a Nota, cada um num Model filho do clone com o pivô no ponto e o UpVector no
+	  eixo), Spin e Print. Quem mexe é a Vida no mapa (Task 24).
+	- Built.NameSign: a placa do dono (PlacaDono): dois postes (SignPost, colidem) e a moldura de neon na cor do terreno
+	  (Config.PlotLook.Colors) em volta do ponto Sign, atrás dele (a placa com o nome é da tela, WorldSigns, por cima).
+	- Built.Treadmill: a esteira de velocidade (Esteira; a parte D faz funcionar) na âncora Treadmill (o lugar antigo sem
+	  ela: Config.PlotLook.Treadmill.At): a lona Belt (onde se pisa) e o painel Console colidem, e o Attachment SignPoint do
+	  painel é o lugar da placa da esteira.
+	As peças novas em blocos usam a cor exata (sem sorteio): o resto da base sorteia as mesmas cores de antes.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -203,6 +219,49 @@ local function swapModel(name: string, cf: CFrame, parent: Instance, solid: bool
 	end
 	clone.Parent = parent
 	return clone
+end
+
+-- Com o modelo do Blender fazendo o visual (Task 27): das peças em blocos de `m` (menos as do clone) fica só o que colide,
+-- quase invisível e sem sombra (Config.Combat.WallModelAlpha: abaixo do SeeThrough, segura golpe e tiro como antes), e os
+-- enfeites saem
+local function keepStructure(m: Instance, clone: Instance)
+	local decor = {}
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") and d ~= clone and not d:IsDescendantOf(clone) then
+			if d.CanCollide then
+				d.Transparency = Config.Combat.WallModelAlpha
+				d.CastShadow = false
+			else
+				table.insert(decor, d)
+			end
+		end
+	end
+	for _, d in decor do
+		d:Destroy()
+	end
+end
+
+-- as peças do clone cujo nome começa com o rótulo (<Rótulo>_<RRGGBB>[_<Material>])
+local function labeled(clone: Instance, label: string): { BasePart }
+	local prefix = label .. "_"
+	local list = {}
+	for _, d in clone:GetDescendants() do
+		if d:IsA("BasePart") and string.sub(d.Name, 1, #prefix) == prefix then
+			table.insert(list, d)
+		end
+	end
+	return list
+end
+
+-- o frame com a origem em `at` e o UpVector em `up` (de tamanho 1), o RightVector o de `frame` (ou a frente dele, se o
+-- eixo for o lado), sem a parte no eixo: o mesmo do Swaps.AxisFrame (as peças que se mexem das âncoras do mapa)
+local function axisFrame(at: Vector3, up: Vector3, frame: CFrame): CFrame
+	local ref = frame.RightVector
+	if math.abs(ref:Dot(up)) > 0.9 then
+		ref = frame.LookVector
+	end
+	local right = (ref - up * ref:Dot(up)).Unit
+	return CFrame.fromMatrix(at, right, up)
 end
 
 -- Os melhores pistões primeiro, até o número de vagas (mesma regra da Formulas.Security)
@@ -829,6 +888,37 @@ local function buildMachine(ctx: Ctx, m: Model, x: number, z: number)
 	cyl(ctx, m, "Pipe", CFrame.new(x - d / 2 + 0.5, top + 0.6, z - w / 2 + 0.6) * UP, 1.6, 0.45, darker(body, 0.8), "Metal")
 end
 
+-- A Farm do Blender (Task 27) numa máquina em blocos já montada em `m`: o modelo faz o visual (sem colisão), a base e o
+-- corpo em blocos ficam colidindo, quase invisíveis, e os enfeites saem. A máquina fica como uma âncora do mapa (Swaps), para
+-- a Vida no mapa achar pelos nomes de sempre: a peça fantasma Anchor no frame dela (cf, no espaço do terreno), o clone
+-- chamado Model3D, os atributos Pivot_<Rótulo> (o ponto no frame da máquina) e Axis_<Rótulo> (o eixo) de cada peça que se
+-- mexe, com as peças <Rótulo>_... num Model <Rótulo> dentro do clone (o pivô no ponto, o UpVector no eixo), e Spin e Print.
+local function modelMachine(ctx: Ctx, m: Model, cf: CFrame, clone: Instance)
+	local M = Look.Machine
+	keepStructure(m, clone)
+	local frame = ctx.base * cf
+	for label, mv in M.Moving do
+		local point = Vector3.new(mv.Point[1], mv.Point[2], mv.Point[3])
+		local axis = Vector3.new(mv.Axis[1], mv.Axis[2], mv.Axis[3]).Unit
+		m:SetAttribute("Pivot_" .. label, point)
+		m:SetAttribute("Axis_" .. label, axis)
+		local parts = labeled(clone, label)
+		if #parts > 0 then
+			local group = Instance.new("Model")
+			group.Name = label
+			for _, part in parts do
+				part.Parent = group
+			end
+			group.WorldPivot = axisFrame(frame:PointToWorldSpace(point), frame:VectorToWorldSpace(axis), frame)
+			group.Parent = clone
+		end
+	end
+	m:SetAttribute("Spin", M.Spin)
+	m:SetAttribute("Print", M.Print)
+	clone.Name = "Model3D"
+	put(ctx, m, "Anchor", Vector3.new(0.2, 0.2, 0.2), cf, { 255, 255, 255 }, "SmoothPlastic", { alpha = 1, shadow = false, exact = true })
+end
+
 local function buildFarm(ctx: Ctx, farm: Vector3, farmLevel: number)
 	local count = machineCount(farmLevel)
 	local offsets = { 0, -1, 1 }
@@ -836,8 +926,11 @@ local function buildFarm(ctx: Ctx, farm: Vector3, farmLevel: number)
 		local z = farm.Z + offsets[k] * Look.FarmSpacing
 		local m = Instance.new("Model")
 		m.Name = "FarmMachine" .. k
-		if not swapModel("Farm", ctx.base * CFrame.new(farm.X, 0, z), m, true) then
-			buildMachine(ctx, m, farm.X, z)
+		local cf = CFrame.new(farm.X, 0, z)
+		buildMachine(ctx, m, farm.X, z)
+		local clone = swapModel("Farm", ctx.base * cf, m, false)
+		if clone then
+			modelMachine(ctx, m, cf, clone)
 		end
 		m.Parent = ctx.built
 	end
@@ -905,6 +998,8 @@ local function buildFence(ctx: Ctx, gate: Vector3, level: number)
 	local group = groupName("Gate", index)
 	local m = model(ctx.built, "Fence")
 	local decor = swapModel("Cerca" .. level, ctx.base, m, false)
+	-- as folhas do portão do modelo (Task 27): viram filhas da peça Gate, como as grades e tábuas em blocos
+	local leaves = if decor then labeled(decor, "Portao") else {}
 	-- Caixas de colisão do cercado (sempre na mesma linha). O muro de tijolo (3) é a própria caixa, visível.
 	-- Na cerca de madeira (1) e no alambrado (2) a caixa é INVISÍVEL de propósito e os postes, ripas e tela são
 	-- enfeites: o Combat (CombatRules.SeeThrough) deixa golpe e tiro passarem por peça invisível, então dá para
@@ -923,16 +1018,36 @@ local function buildFence(ctx: Ctx, gate: Vector3, level: number)
 	local seg = pw / 2 - t - gw / 2
 	piece("FenceFrontL", seg, -(gw / 2 + seg / 2), gate.Z, t)
 	piece("FenceFrontR", seg, gw / 2 + seg / 2, gate.Z, t)
-	local g = box(ctx, ctx.built, "Gate", gate.X, H / 2, gate.Z, gw, H, t, look.Gate, look.Material, { solid = true, group = group, alpha = if decor then nil else 1, shadow = false })
+	local g = box(ctx, ctx.built, "Gate", gate.X, H / 2, gate.Z, gw, H, t, look.Gate, look.Material, { solid = true, group = group, alpha = if decor and #leaves == 0 then nil else 1, shadow = false })
 	g:SetAttribute("GatePlot", index)
+	local postW = if level == 3 then 2.2 else 1.0 -- pilar/poste do portão
+	local ge = gate.X + gw / 2 + postW / 2 + 2 * Gap -- centro do pilar do portão
+	local lampY = H + 2.05 -- o lampião em cima de cada pilar do portão (muro)
 	if decor then
+		-- o modelo do Blender faz o visual (Task 27): a tela do alambrado (as peças de material DiamondPlate, a da cerca e a
+		-- do portão) fica translúcida como a de blocos, as folhas do portão vão para a peça Gate (o Invasion apaga e acende
+		-- junto ao abrir) e o muro ganha a luz dos lampiões
+		if look.MeshAlpha then
+			for _, part in decor:GetDescendants() do
+				if part:IsA("BasePart") and string.match(part.Name, "_DiamondPlate$") then
+					part.Transparency = look.MeshAlpha
+				end
+			end
+		end
+		for _, leaf in leaves do
+			leaf.Parent = g
+		end
+		if level == 3 then
+			for _, s in { -1, 1 } do
+				local at = CFrame.new(gate.X + s * (ge - gate.X), lampY, gate.Z)
+				light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), at, Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false, exact = true }))
+			end
+		end
 		return
 	end
 
 	-- linhas pelo meio das peças: lados e fundo na borda (nada passa para fora), frente com 1 stud de folga
 	local sx, bz, fz = pw / 2 - t / 2, -(pd / 2 - t / 2), gate.Z
-	local postW = if level == 3 then 2.2 else 1.0 -- pilar/poste do portão
-	local ge = gate.X + gw / 2 + postW / 2 + 2 * Gap -- centro do pilar do portão
 	local edge = t / 2 - Gap -- até onde pode ir para fora nos lados e no fundo
 	local front = pd / 2 - fz - Gap -- idem na frente
 	local lines: { Line } = {
@@ -1014,7 +1129,7 @@ local function buildFence(ctx: Ctx, gate: Vector3, level: number)
 			span(ctx, m, "GatePillar", px - postW / 2, px + postW / 2, SINK + 2 * Gap, H + 1.2, fz - 1.0, fz + 0.95, look.Pillar, "Brick")
 			span(ctx, m, "GateBand", px - postW / 2 - Gap, px + postW / 2 + Gap, H - 1.2, H - 0.7, fz - 1.0 - Gap, fz + 0.95 + Gap, look.Gold, "SmoothPlastic", EXACT)
 			span(ctx, m, "GatePillarCap", px - postW / 2 - 0.2, px + postW / 2 + 0.2, H + 1.2, H + 1.55, fz - 1.2, fz + 0.97, look.Cap, "Concrete")
-			light(ball(ctx, m, "GateLamp", px, H + 2.05, fz, 0.9, Look.Lamp.Color, "Neon", EXACT))
+			light(ball(ctx, m, "GateLamp", px, lampY, fz, 0.9, Look.Lamp.Color, "Neon", EXACT))
 		elseif level == 2 then
 			cyl(ctx, m, "GatePost", CFrame.new(px, (SINK + H + 0.5) / 2, fz) * UP, H + 0.5 - SINK, 0.75, post, look.Material)
 			ball(ctx, m, "GatePostCap", px, H + 0.55, fz, 0.85, post, look.Material)
@@ -1065,6 +1180,74 @@ local function buildFence(ctx: Ctx, gate: Vector3, level: number)
 	padlock(ctx, g, gx, H * (if level == 1 then 0.62 else 0.45), gz + (if level == 1 then 0.25 else 0.2))
 end
 
+---------------------------------------------------------------------
+-- Placa do dono e esteira (Task 27)
+---------------------------------------------------------------------
+
+-- A placa do dono (Built.NameSign): dois postes no gramado da frente da casa (colidem) e a moldura de neon na cor do terreno
+-- em volta do ponto Sign, postes e moldura Back atrás dele (a placa com o nome é da tela, WorldSigns, e fica por cima). Com o
+-- PlacaDono do Blender: o modelo faz o visual, o neon dele (Neon_...) na cor do terreno, e os postes em blocos ficam
+-- colidindo, quase invisíveis. Frame do modelo: no chão, embaixo do ponto Sign, Back para trás.
+local function buildOwnerSign(ctx: Ctx, sign: Vector3)
+	local S = Look.OwnerSign
+	local color = Look.Colors[ctx.index] or Look.Colors[1]
+	local m = model(ctx.built, "NameSign")
+	local x, z = sign.X, sign.Z - S.Back
+	local solid: Opts = { solid = true, exact = true, shadow = true }
+	for _, s in { -1, 1 } do
+		box(ctx, m, "SignPost", x + s * S.Posts, (SINK + S.Cap) / 2, z, S.Post, S.Cap - SINK, S.Post, S.PostColor, "Metal", solid)
+	end
+	-- a moldura: as barras de cima e de baixo de um poste ao outro, os lados por dentro dos postes, entre elas
+	local inner = S.Posts - S.Post / 2 - Gap
+	local b = S.Bar
+	local neon: Opts = { exact = true, shadow = false }
+	for _, y in { S.Bottom, S.Top } do
+		box(ctx, m, "SignFrame", x, y, z, 2 * inner, b, b, color, "Neon", neon)
+	end
+	for _, s in { -1, 1 } do
+		span(ctx, m, "SignFrame", x + s * (inner - b), x + s * inner, S.Bottom + b / 2 + Gap, S.Top - b / 2 - Gap, z - b / 2, z + b / 2, color, "Neon", neon)
+	end
+	local clone = swapModel("PlacaDono", ctx.base * CFrame.new(x, 0, z), m, false)
+	if clone then
+		keepStructure(m, clone)
+		local c = Color3.fromRGB(color[1], color[2], color[3])
+		for _, part in labeled(clone, "Neon") do
+			part.Color = c
+		end
+	end
+end
+
+-- A esteira de velocidade (Built.Treadmill; a parte D faz funcionar), no frame da âncora Treadmill (no chão): a lona Belt
+-- (onde se pisa, de X0 a X1) e o painel Console no -X colidem; o Attachment SignPoint do painel é o lugar da placa da
+-- esteira. Enfeites: a tela do painel, as faixas de neon dos lados e as alças. Com o Esteira do Blender: o modelo faz o
+-- visual e a lona e o painel em blocos ficam colidindo, quase invisíveis.
+local function buildTreadmill(ctx: Ctx, at: Vector3)
+	local T = Look.Treadmill
+	local C = T.Colors
+	local m = model(ctx.built, "Treadmill")
+	local x0, z0 = at.X, at.Z
+	local bt, half = T.Belt, T.Belt.Half
+	local solid: Opts = { solid = true, exact = true, shadow = true }
+	local deco: Opts = { exact = true, shadow = false }
+	span(ctx, m, "Belt", x0 + bt.X0, x0 + bt.X1, SINK, bt.Top, z0 - half, z0 + half, C.Belt, "SmoothPlastic", solid)
+	local console = span(ctx, m, "Console", x0 + T.Console.X0, x0 + bt.X0, SINK, T.Console.Top, z0 - half, z0 + half, C.Frame, "Metal", solid)
+	local point = Instance.new("Attachment")
+	point.Name = "SignPoint"
+	point.CFrame = CFrame.new(T.SignPoint[1] - (T.Console.X0 + bt.X0) / 2, T.SignPoint[2] - (SINK + T.Console.Top) / 2, 0)
+	point.Parent = console
+	-- a tela do painel (para quem corre), as faixas de neon dos lados da lona e as duas alças
+	local front = x0 + bt.X0
+	span(ctx, m, "Screen", front + Gap, front + Gap + 0.1, T.Console.Top - 1.0, T.Console.Top - 0.3, z0 - 1.2, z0 + 1.2, C.Screen, "Neon", deco)
+	for _, s in { -1, 1 } do
+		span(ctx, m, "Stripe", x0 + bt.X0 + 0.1, x0 + bt.X1 - 0.1, bt.Top - 0.45, bt.Top - 0.2, z0 + s * (half + Gap), z0 + s * (half + Gap + 0.1), C.Screen, "Neon", deco)
+		cyl(ctx, m, "Handle", CFrame.new(front + 1.15, bt.Top + 2.2, z0 + s * (half - 0.2)), 2.2, 0.22, C.Frame, "Metal", deco)
+	end
+	local clone = swapModel("Esteira", ctx.base * CFrame.new(x0, 0, z0), m, false)
+	if clone then
+		keepStructure(m, clone)
+	end
+end
+
 -- Monta tudo e devolve a pasta Built (quem chama coloca no modelo)
 function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 	local anchors = plot:FindFirstChild("Anchors")
@@ -1078,6 +1261,9 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 	local vaultPos = anchorLocal(anchors, "Vault")
 	local farmPos = anchorLocal(anchors, "Farm")
 	local gatePos = anchorLocal(anchors, "Gate")
+	local signPos = anchorLocal(anchors, "Sign")
+	-- a esteira (Task 27): o lugar antigo, sem a âncora Treadmill, usa a do Config
+	local treadPos = anchorLocal(anchors, "Treadmill") or Vector3.new(Look.Treadmill.At[1], 0, Look.Treadmill.At[2])
 	if not (doorPos and housePos and vaultPos and farmPos and gatePos) then
 		warn("[PlotBuilder] terreno " .. index .. " sem todas as âncoras")
 		return nil
@@ -1101,6 +1287,10 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 	buildVault(ctx, vaultPos)
 	buildFarm(ctx, farmPos, math.floor(tonumber(data.Farm) or 1))
 	buildFence(ctx, gatePos, math.floor(tonumber(data.Fence) or 0))
+	if signPos then
+		buildOwnerSign(ctx, signPos)
+	end
+	buildTreadmill(ctx, treadPos)
 	return built
 end
 

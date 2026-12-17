@@ -568,6 +568,111 @@ for index, plot in plotModels do
 					probe:Destroy()
 				end
 			end
+			-- Task 27: as bases em 3D. Com o Cerca<n>, a Farm, a PlacaDono e a Esteira do Blender (Models.Init carregou do
+			-- Config.Models): o modelo entra sem colisão, o que colide em blocos fica quase invisível, as folhas do portão do
+			-- modelo viram filhas da peça Gate, a máquina fica como uma âncora do mapa (Anchor, Model3D, Rolo e Nota com o
+			-- pivô no ponto do Config, Spin e Print) e a esteira tem a lona, o painel e o SignPoint (o lugar publicado não tem a
+			-- âncora Treadmill: a esteira vai para o Config.PlotLook.Treadmill.At)
+			local t27 = {{}}
+			local hidden = Config.Combat.WallModelAlpha
+			local function modelParts(root)
+				local n, bad = 0, 0
+				for _, d in root:GetDescendants() do
+					if d:IsA("BasePart") then
+						n += 1
+						if d.CanCollide or d.CanQuery or d.CanTouch then bad += 1 end
+					end
+				end
+				return n, bad
+			end
+			local function structure(root, names)
+				local ok, decor = 0, 0
+				for _, d in root:GetChildren() do
+					if d:IsA("BasePart") and d.Name ~= "Anchor" then
+						if names[d.Name] and d.CanCollide and d.CanQuery and math.abs(d.Transparency - hidden) < 1e-3 then
+							ok += 1
+						else
+							decor += 1
+						end
+					end
+				end
+				return ok, decor
+			end
+			local fenceLv = level.data.Fence
+			if models3D and fenceLv > 0 and models3D:FindFirstChild("Cerca" .. fenceLv) then
+				local fenceModel = built:FindFirstChild("Fence")
+				local cerca = fenceModel and fenceModel:FindFirstChild("Cerca" .. fenceLv)
+				local gate = built:FindFirstChild("Gate")
+				local c = {{ level = fenceLv, present = cerca ~= nil, leaves = 0, lights = 0 }}
+				if cerca then c.parts, c.solid = modelParts(cerca) end
+				for _, d in gate and gate:GetChildren() or {{}} do
+					if d:IsA("BasePart") and string.sub(d.Name, 1, 7) == "Portao_" and not d.CanCollide and not d.CanQuery then
+						c.leaves += 1
+					end
+				end
+				c.gateOk = gate ~= nil and gate.Transparency >= 1 and gate.CanCollide and gate.CanQuery
+				for _, d in fenceModel and fenceModel:GetDescendants() or {{}} do
+					if d:IsA("PointLight") then c.lights += 1 end
+				end
+				t27.cerca = c
+			end
+			if models3D and models3D:FindFirstChild("Farm") then
+				local list = {{}}
+				for k = 1, 3 do
+					local machine = built:FindFirstChild("FarmMachine" .. k)
+					if machine then
+						local m = {{}}
+						local clone = machine:FindFirstChild("Model3D")
+						local ghost = machine:FindFirstChild("Anchor")
+						m.present = clone ~= nil and ghost ~= nil and clone:FindFirstChild("Pivot", true) == nil
+						if clone then m.parts, m.solid = modelParts(clone) end
+						m.structure, m.decor = structure(machine, {{ Base = true, Body = true }})
+						m.spin = machine:GetAttribute("Spin") == Config.PlotLook.Machine.Spin
+						m.print = machine:GetAttribute("Print") == Config.PlotLook.Machine.Print
+						m.movers = 0
+						for label in Config.PlotLook.Machine.Moving do
+							local group = clone and clone:FindFirstChild(label)
+							local point = machine:GetAttribute("Pivot_" .. label)
+							if group and group:IsA("Model") and #group:GetChildren() > 0 and ghost and typeof(point) == "Vector3"
+								and (group.WorldPivot.Position - ghost.CFrame:PointToWorldSpace(point)).Magnitude < 1e-3 then
+								m.movers += 1
+							end
+						end
+						table.insert(list, m)
+					end
+				end
+				t27.farm = list
+			end
+			if models3D and models3D:FindFirstChild("PlacaDono") then
+				local sign = built:FindFirstChild("NameSign")
+				local placa = sign and sign:FindFirstChild("PlacaDono")
+				local c = {{ present = placa ~= nil, neon = 0, neonOk = 0 }}
+				if placa then
+					c.parts, c.solid = modelParts(placa)
+					local rgb = Config.PlotLook.Colors[index]
+					local want = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+					for _, d in placa:GetDescendants() do
+						if d:IsA("BasePart") and string.sub(d.Name, 1, 5) == "Neon_" then
+							c.neon += 1
+							if (Vector3.new(d.Color.R, d.Color.G, d.Color.B) - Vector3.new(want.R, want.G, want.B)).Magnitude < 0.01 then c.neonOk += 1 end
+						end
+					end
+				end
+				if sign then c.structure, c.decor = structure(sign, {{ SignPost = true }}) end
+				t27.sign = c
+			end
+			if models3D and models3D:FindFirstChild("Esteira") then
+				local tread = built:FindFirstChild("Treadmill")
+				local esteira = tread and tread:FindFirstChild("Esteira")
+				local c = {{ present = esteira ~= nil }}
+				if esteira then c.parts, c.solid = modelParts(esteira) end
+				if tread then
+					c.structure, c.decor = structure(tread, {{ Belt = true, Console = true }})
+					c.signPoint = tread:FindFirstChild("Console") ~= nil and tread.Console:FindFirstChild("SignPoint") ~= nil
+				end
+				t27.tread = c
+			end
+			r.t27 = t27
 			built:Destroy()
 		end
 		table.insert(out.plots, r)
@@ -1276,6 +1381,41 @@ def check(result):
         row(r.get("swingHits") == 0, f"{where}: a porta gira na invasão sem bater em móvel ({r.get('swingHits')} Hitbox no caminho)")
     if not houses:
         info("Models3D sem Casa<n> no servidor: as casas do Blender não foram conferidas")
+    # Task 27: as bases em 3D (cercas, máquinas de dinheiro, placa do dono e esteira do Blender)
+    seen27 = set()
+    for r in result["plots"]:
+        t = r.get("t27") or {}
+        where = f"terreno {r['index']} ({r['level']})"
+        c = t.get("cerca")
+        if c:
+            seen27.add("Cerca")
+            row(c.get("present") and c.get("parts", 0) > 3 and c.get("solid") == 0 and c.get("leaves", 0) > 0 and c.get("gateOk")
+                and c.get("lights") == (2 if c.get("level") == 3 else 0),
+                f"{where}: Cerca{c.get('level')} sem colisão ({c.get('parts')} peças, {c.get('solid')} colidem), {c.get('leaves')} "
+                f"folhas do portão na peça Gate (invisível e sólida: {c.get('gateOk')}), {c.get('lights')} luzes")
+        for k, m in enumerate(t.get("farm") or [], 1):
+            seen27.add("Farm")
+            row(m.get("present") and m.get("parts", 0) > 5 and m.get("solid") == 0 and m.get("structure") == 2 and m.get("decor") == 0
+                and m.get("spin") and m.get("print") and m.get("movers") == 2,
+                f"{where}: Farm {k} como âncora (Model3D, Anchor), {m.get('parts')} peças sem colisão ({m.get('solid')} colidem), "
+                f"base e corpo quase invisíveis {m.get('structure')}/2 ({m.get('decor')} enfeites), Rolo e Nota no pivô "
+                f"{m.get('movers')}/2, Spin {m.get('spin')}, Print {m.get('print')}")
+        g = t.get("sign")
+        if g:
+            seen27.add("PlacaDono")
+            row(g.get("present") and g.get("solid") == 0 and g.get("neon", 0) > 0 and g.get("neonOk") == g.get("neon")
+                and g.get("structure") == 2 and g.get("decor") == 0,
+                f"{where}: PlacaDono sem colisão ({g.get('solid')} colidem), neon na cor do terreno {g.get('neonOk')}/{g.get('neon')}, "
+                f"postes quase invisíveis {g.get('structure')}/2 ({g.get('decor')} enfeites)")
+        e = t.get("tread")
+        if e:
+            seen27.add("Esteira")
+            row(e.get("present") and e.get("solid") == 0 and e.get("structure") == 2 and e.get("decor") == 0 and e.get("signPoint"),
+                f"{where}: Esteira sem colisão ({e.get('solid')} colidem), lona e painel quase invisíveis {e.get('structure')}/2 "
+                f"({e.get('decor')} enfeites), SignPoint {e.get('signPoint')}")
+    for name in ("Cerca", "Farm", "PlacaDono", "Esteira"):
+        if name not in seen27:
+            info(f"Models3D sem {name} no servidor: a troca da Task 27 não foi conferida")
     good = [r for r in result["plots"] if "err" not in r and r["vault"] and r["door"] and r["gate"]]
     sizes = [r["parts"] for r in result["plots"] if "parts" in r]
     row(len(good) == len(result["plots"]) and len(good) > 0,

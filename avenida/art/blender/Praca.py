@@ -307,6 +307,10 @@ def ferro_velho():
     cx, cz = pz.PILE["center"]
     for k, (dy, yaw, dx, dz) in enumerate(((0.0, 4.0, 0.0, 0.1), (1.12, -9.0, 0.15, -0.15), (2.24, 12.0, -0.12, 0.05))):
         carro_amassado(m, (cx + dx, dy, cz + dz), yaw, CARS[k], k)
+    # Task 27: a pilha foi 1,5 stud para -x e a frente dos carros passa da parede do lado para dentro do barraco; dois
+    # caixotes empilhados no canto de dentro (atrás do balcão, embaixo das prateleiras) escondem
+    for y, color in ((0.875, WOOD_DARK), (2.63, WOOD)):
+        rbox(m, "Caixote", color, (1.05, 1.75, 2.5), (5.55, y, -1.92), bevel=0.08)
     # os pneus empilhados na frente (onde os blocos tinham os Tire) e os tambores do lado da pilha
     for k in range(3):
         m.torus("Pneu", TIRE, 0.98, 0.3, pos=(9.8, 0.3 + 0.62 * k, 2.6), segments=10, tube_segments=4)

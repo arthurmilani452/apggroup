@@ -1,0 +1,364 @@
+--[[
+	Bases em 3D por completo (Task 27): o PlotBuilder de verdade no Lune (pelo shim da prévia), nos terrenos do lugar gerado,
+	sem e com modelos 3D falsos em Models3D (Cerca1..3, Farm, PlacaDono, Esteira), confere:
+	- sem modelo (versão em blocos, nada some): a placa do dono (NameSign: dois postes que colidem e a moldura de neon na cor
+	  do terreno, Config.PlotLook.Colors) e a esteira (Treadmill: a lona Belt e o painel Console colidem, a placa da parte D
+	  no Attachment SignPoint do painel) em todo terreno, na âncora Treadmill (o lugar antigo sem a âncora usa o Config);
+	- com a Farm do Blender: o FarmMachine<k> fica como uma âncora do mapa (a peça fantasma Anchor no frame da máquina, o
+	  clone Model3D sem a Pivot, os atributos Pivot_/Axis_ de cada peça que se mexe, Spin e Print do Config) e o Rolo e a
+	  Nota viram Models filhos do clone com o pivô no ponto e o UpVector no eixo; a base e o corpo em blocos ficam colidindo,
+	  quase invisíveis (segura golpe e tiro, como a casa), e os enfeites em blocos saem;
+	- com a Cerca<n>: as folhas do portão do modelo (Portao_...) viram filhas da peça Gate (o Invasion apaga e acende junto),
+	  o Gate fica invisível e sólido, a tela do alambrado (Tela_...) fica translúcida como a tela em blocos e o muro ganha a
+	  luz dos lampiões do portão;
+	- com a PlacaDono e a Esteira: o modelo no frame certo (pela peça Pivot), sem colisão; postes, lona e painel em blocos
+	  colidindo, quase invisíveis; o neon da moldura na cor do terreno; o SignPoint continua no painel.
+]]
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local roblox = require("@lune/roblox")
+
+local PLACE = "avenida/place/AvenidaDoAssalto.rbxlx"
+local SHARED = "avenida/src/ReplicatedStorage/Shared"
+local BUILDER = "avenida/src/ServerScriptService/Game/PlotBuilder.luau"
+local EPS = 1e-3
+
+local CF = roblox.CFrame
+local V3 = roblox.Vector3
+
+local function near(a: any, b: any, eps: number?): boolean
+	return (a - b).Magnitude < (eps or EPS)
+end
+
+return function(t)
+	local Config = t.require("ReplicatedStorage/Shared/Config")
+	local CombatRules = t.require("ReplicatedStorage/Shared/CombatRules")
+	local Look = Config.PlotLook
+	local hidden = Config.Combat.WallModelAlpha
+	local function seeThrough(part: any): boolean
+		return CombatRules.SeeThrough({
+			IsPart = true,
+			Gate = part:GetAttribute("GatePlot") ~= nil,
+			Transparency = part.Transparency,
+			CanCollide = part.CanCollide,
+			Character = false,
+		})
+	end
+	local Shim = luau.load(fs.readFile("avenida/tools/preview/plotshim.luau"), { debugName = "plotshim" })()
+	local sources = { PlotBuilder = fs.readFile(BUILDER) }
+	for _, entry in fs.readDir(SHARED) do
+		if string.sub(entry, -5) == ".luau" then
+			sources[string.sub(entry, 1, -6)] = fs.readFile(SHARED .. "/" .. entry)
+		end
+	end
+	t.check(fs.isFile(PLACE), "falta o lugar gerado (python3 avenida/builder/build.py)")
+	local game = roblox.deserializePlace(fs.readFile(PLACE))
+	local plots = game:GetService("Workspace"):FindFirstChild("Plots")
+	local function plotModel(i: number): any
+		for _, p in plots:GetChildren() do
+			if p:GetAttribute("Index") == i then
+				return p
+			end
+		end
+		return nil
+	end
+	local function color(rgb: { number }): any
+		return roblox.Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+	end
+	local function sameColor(a: any, b: any): boolean
+		return math.abs(a.R - b.R) < 0.003 and math.abs(a.G - b.G) < 0.003 and math.abs(a.B - b.B) < 0.003
+	end
+	local function local3(plot: any, name: string): any
+		return plot:FindFirstChild("Anchors"):FindFirstChild(name).CFrame.Position
+	end
+	local S, T, M = Look.OwnerSign, Look.Treadmill, Look.Machine
+
+	---------------------------------------------------------------- sem modelos: a versão em blocos
+	local plain = Shim.Load(sources)
+	for index = 1, Config.Map.PlotCount do
+		local plot = plotModel(index)
+		t.check(plot ~= nil, "terreno " .. index)
+		if not plot then
+			continue
+		end
+		local label = "terreno " .. index .. " em blocos"
+		t.check(plot:FindFirstChild("Anchors"):FindFirstChild("Treadmill") ~= nil, label .. ": âncora Treadmill no lugar")
+		local built = Shim.Build(plain, plot, index, { House = 1 + index % 4, Fence = index % 4, Farm = 1, Pistons = {} })
+		local base = plot:FindFirstChild("Anchors").CFrame
+		-- a placa do dono
+		local sign = built:FindFirstChild("NameSign")
+		t.check(sign ~= nil, label .. ": NameSign")
+		local signAt = local3(plot, "Sign")
+		local signFrame = base * CF.new(signAt.X, 0, signAt.Z - S.Back)
+		local posts, bars = 0, 0
+		for _, part in Shim.Parts(sign) do
+			if part.Name == "SignPost" then
+				posts += 1
+				t.check(part.CanCollide and part.CanQuery and part.Transparency == 0, label .. ": poste sólido e visível")
+				local rel = signFrame:ToObjectSpace(part.CFrame).Position
+				t.check(math.abs(math.abs(rel.X) - S.Posts) < EPS and math.abs(rel.Z) < EPS, label .. ": poste no lugar " .. tostring(rel))
+			else
+				bars += 1
+				t.check(not part.CanCollide and not part.CanQuery and not part.CanTouch, label .. ": moldura sem colisão")
+				t.check(part.Material == roblox.Enum.Material.Neon and sameColor(part.Color, color(Look.Colors[index])),
+					label .. ": moldura de neon na cor do terreno")
+				local rel = signFrame:ToObjectSpace(part.CFrame).Position
+				-- no frame da placa o ponto Sign fica em z = Back
+				t.check(rel.Z + part.Size.Z / 2 < S.Back and rel.Y > S.Bottom - 1 and rel.Y < S.Top + 1, label .. ": moldura atrás do ponto Sign " .. tostring(rel))
+			end
+		end
+		t.eq(posts, 2, label .. ": dois postes")
+		t.check(bars >= 4, label .. ": as 4 barras da moldura")
+		-- a esteira
+		local tread = built:FindFirstChild("Treadmill")
+		t.check(tread ~= nil, label .. ": Treadmill")
+		local at = local3(plot, "Treadmill")
+		t.check(math.abs(at.X - T.At[1]) < EPS and math.abs(at.Z - T.At[2]) < EPS, label .. ": âncora no lugar do Config")
+		local frame = base * CF.new(at.X, 0, at.Z)
+		local belt = tread and tread:FindFirstChild("Belt")
+		local console = tread and tread:FindFirstChild("Console")
+		t.check(belt and belt.CanCollide and belt.CanQuery and belt.Transparency == 0, label .. ": lona sólida")
+		t.check(console and console.CanCollide and console.CanQuery, label .. ": painel sólido")
+		if belt and console then
+			local rel = frame:ToObjectSpace(belt.CFrame).Position
+			t.check(math.abs(rel.Y + belt.Size.Y / 2 - T.Belt.Top) < EPS, label .. ": o topo da lona em Belt.Top")
+			t.check(math.abs(rel.X - belt.Size.X / 2 - T.Belt.X0) < EPS and math.abs(rel.X + belt.Size.X / 2 - T.Belt.X1) < EPS,
+				label .. ": a lona de X0 a X1")
+			t.check(math.abs(belt.Size.Z / 2 - T.Belt.Half) < EPS and math.abs(rel.Z) < EPS, label .. ": largura da lona")
+			local point = console:FindFirstChild("SignPoint")
+			t.check(point ~= nil and point:IsA("Attachment"), label .. ": SignPoint no painel")
+			if point then
+				local p = frame:ToObjectSpace(console.CFrame * point.CFrame).Position
+				t.check(near(p, V3.new(T.SignPoint[1], T.SignPoint[2], 0)), label .. ": SignPoint no lugar " .. tostring(p))
+			end
+		end
+		for _, part in Shim.Parts(tread) do
+			if part.Name ~= "Belt" and part.Name ~= "Console" then
+				t.check(not part.CanCollide and not part.CanQuery and not part.CanTouch, label .. ": enfeite da esteira " .. part.Name)
+			end
+		end
+		-- a farm em blocos continua como sempre (sem modelo: sem atributos de peça que se mexe)
+		local machine = built:FindFirstChild("FarmMachine1")
+		t.check(machine and machine:FindFirstChild("Body") and machine:FindFirstChild("Base"), label .. ": a máquina em blocos")
+		t.check(machine and machine:GetAttribute("Spin") == nil and machine:FindFirstChild("Model3D") == nil, label .. ": sem modelo, sem Spin")
+		built:Destroy()
+	end
+	-- o lugar antigo (sem a âncora Treadmill): a esteira no lugar do Config
+	do
+		local plot = plotModel(3)
+		local att = plot:FindFirstChild("Anchors"):FindFirstChild("Treadmill")
+		att.Parent = nil
+		local built = Shim.Build(plain, plot, 3, { House = 2, Fence = 1, Farm = 1, Pistons = {} })
+		local belt = built:FindFirstChild("Treadmill") and built.Treadmill:FindFirstChild("Belt")
+		local base = plot:FindFirstChild("Anchors").CFrame
+		local rel = belt and base:ToObjectSpace(belt.CFrame).Position
+		t.check(rel ~= nil and math.abs(rel.Z - T.At[2]) < EPS and math.abs(rel.X - (T.At[1] + (T.Belt.X0 + T.Belt.X1) / 2)) < EPS,
+			"sem a âncora Treadmill: a esteira no Config.PlotLook.Treadmill.At")
+		att.Parent = plot:FindFirstChild("Anchors")
+		built:Destroy()
+	end
+
+	---------------------------------------------------------------- com os modelos do Blender (falsos)
+	local models = roblox.Instance.new("Folder")
+	models.Name = "Models3D"
+	local ARRIVE = CF.new(-40, 7, 12) * CF.Angles(0, math.rad(-35), 0) -- onde o asset chega (o Models.Prepare mexe)
+	local function fake(name: string, parts: { { any } })
+		local m = roblox.Instance.new("Model")
+		m.Name = name
+		for _, spec in parts do
+			local part = roblox.Instance.new("Part")
+			part.Name = spec[1]
+			part.Size = V3.new(1, 1, 1)
+			part.CFrame = ARRIVE * spec[2]
+			part.Anchored = false
+			part.CanCollide = true
+			part.Parent = m
+		end
+		m.Parent = models
+	end
+	local function p3(v: { number }): any
+		return V3.new(v[1], v[2], v[3])
+	end
+	local roloAt, notaAt = p3(M.Moving.Rolo.Point), p3(M.Moving.Nota.Point)
+	local BODY_AT = CF.new(0, 1.7, 0.4)
+	fake("Farm", {
+		{ "Pivot", CF.identity },
+		{ "Corpo_3A3E4A", BODY_AT },
+		{ "Rolo_2E9E5A", CF.new(roloAt + V3.new(0, 0, 0.6)) },
+		{ "Rolo_FFC43A_Metal", CF.new(roloAt - V3.new(0, 0, 0.6)) },
+		{ "Nota_60AA56", CF.new(notaAt + p3(M.Moving.Nota.Axis) * 0.3) },
+	})
+	local POST_AT, LEAF_AT = CF.new(-29.5, 1.5, 0), CF.new(-2, 1.5, 34)
+	for n = 1, 3 do
+		local parts = {
+			{ "Pivot", CF.identity },
+			{ "Poste_B48456", POST_AT },
+			{ "Portao_966640", LEAF_AT },
+			{ "Portao_FFC430_Metal", CF.new(0, 1.8, 34.2) },
+		}
+		if n == 2 then
+			table.insert(parts, { "Tela_A0A8B2_DiamondPlate", CF.new(29.5, 6, 0) })
+			table.insert(parts, { "Portao_A0A8B2_DiamondPlate", CF.new(2, 6, 34) }) -- a tela do portão
+		end
+		fake("Cerca" .. n, parts)
+	end
+	local NEON_AT = CF.new(0, S.Top, 0)
+	fake("PlacaDono", { { "Pivot", CF.identity }, { "Poste_343640_Metal", CF.new(S.Posts, 10, 0) }, { "Neon_FFFFFF_Neon", NEON_AT } })
+	local LONA_AT = CF.new(0.4, T.Belt.Top - 0.05, 0)
+	fake("Esteira", { { "Pivot", CF.identity }, { "Lona_282A34", LONA_AT }, { "Tela_3CBEFF_Neon", CF.new(T.Belt.X0 - 0.3, 3.8, 0) } })
+	local withModels = Shim.Load(sources, models)
+
+	local function modelParts(inst: any, label: string)
+		for _, part in Shim.Parts(inst) do
+			t.check(not part.CanCollide and not part.CanQuery and not part.CanTouch and part.Anchored,
+				label .. ": peça do modelo " .. part.Name .. " sem colisão, sem consulta, ancorada")
+		end
+	end
+
+	for index, levels in { [2] = { Fence = 1, Farm = 10 }, [5] = { Fence = 2, Farm = 5 }, [7] = { Fence = 3, Farm = 1 } } do
+		local plot = plotModel(index)
+		local label = ("terreno %d com modelos (cercado %d, farm %d)"):format(index, levels.Fence, levels.Farm)
+		local built = Shim.Build(withModels, plot, index, { House = 2, Fence = levels.Fence, Farm = levels.Farm, Pistons = { Ferro = 1 } })
+		local base = plot:FindFirstChild("Anchors").CFrame
+		local farm = local3(plot, "Farm")
+		-- a Farm: uma âncora do mapa por máquina
+		local count = 0
+		for k = 1, 3 do
+			local machine = built:FindFirstChild("FarmMachine" .. k)
+			if not machine then
+				continue
+			end
+			count += 1
+			local z = farm.Z + ({ 0, -1, 1 })[k] * Look.FarmSpacing
+			local frame = base * CF.new(farm.X, 0, z)
+			local where = label .. ", máquina " .. k
+			local clone = machine:FindFirstChild("Model3D")
+			t.check(clone ~= nil and clone:IsA("Model"), where .. ": o clone Model3D")
+			local ghost = machine:FindFirstChild("Anchor")
+			t.check(ghost and ghost:IsA("BasePart") and near(ghost.CFrame.Position, frame.Position) and ghost.Transparency >= 1
+				and not ghost.CanCollide and not ghost.CanQuery and not ghost.CanTouch, where .. ": a peça fantasma Anchor no frame")
+			if clone then
+				t.check(clone:FindFirstChild("Pivot", true) == nil, where .. ": a Pivot sai")
+				modelParts(clone, where)
+				local body = clone:FindFirstChild("Corpo_3A3E4A", true)
+				t.check(body and near(frame:ToObjectSpace(body.CFrame).Position, BODY_AT.Position), where .. ": o modelo no frame da máquina")
+				for name, mv in M.Moving do
+					local point = machine:GetAttribute("Pivot_" .. name)
+					t.check(point ~= nil and near(point, p3(mv.Point)), where .. ": Pivot_" .. name)
+					local axis = machine:GetAttribute("Axis_" .. name)
+					t.check(axis ~= nil and near(axis, p3(mv.Axis).Unit), where .. ": Axis_" .. name)
+					local group = clone:FindFirstChild(name)
+					t.check(group ~= nil and group:IsA("Model"), where .. ": o Model " .. name .. " no clone")
+					if group then
+						local pivot = group.WorldPivot
+						t.check(near(pivot.Position, frame:PointToWorldSpace(p3(mv.Point))), where .. ": pivô de " .. name .. " no ponto")
+						t.check(near(pivot.UpVector, frame:VectorToWorldSpace(p3(mv.Axis).Unit)), where .. ": UpVector de " .. name .. " no eixo")
+						for _, part in group:GetChildren() do
+							t.check(string.sub(part.Name, 1, #name + 1) == name .. "_", where .. ": só peças " .. name .. "_ no Model")
+						end
+					end
+				end
+				t.eq(#clone:FindFirstChild("Rolo"):GetChildren(), 2, where .. ": as duas peças do Rolo")
+				t.eq(machine:GetAttribute("Spin"), M.Spin, where .. ": Spin")
+				t.eq(machine:GetAttribute("Print"), M.Print, where .. ": Print")
+			end
+			local structure = 0
+			for _, part in machine:GetChildren() do
+				if part:IsA("BasePart") and part.Name ~= "Anchor" then
+					structure += 1
+					t.check(part.Name == "Base" or part.Name == "Body", where .. ": enfeite em blocos que ficou: " .. part.Name)
+					t.check(part.CanCollide and part.CanQuery and math.abs(part.Transparency - hidden) < EPS and not part.CastShadow,
+						where .. ": " .. part.Name .. " colidindo, quase invisível")
+					t.check(not seeThrough(part), where .. ": " .. part.Name .. " segura golpe e tiro")
+				end
+			end
+			t.eq(structure, 2, where .. ": a base e o corpo em blocos")
+		end
+		t.eq(count, if levels.Farm >= 10 then 3 elseif levels.Farm >= 5 then 2 else 1, label .. ": máquinas")
+		-- a cerca
+		local fence = built:FindFirstChild("Fence")
+		local gate = built:FindFirstChild("Gate")
+		local decor = fence and fence:FindFirstChild("Cerca" .. levels.Fence)
+		t.check(decor ~= nil, label .. ": o modelo da cerca entrou")
+		t.check(gate and gate.CanCollide and gate.CanQuery and gate.Transparency >= 1 and gate:GetAttribute("GatePlot") == index,
+			label .. ": o Gate invisível, sólido, com GatePlot")
+		t.check(gate and not seeThrough(gate), label .. ": o portão segura golpe e tiro")
+		local leaves = 0
+		for _, child in gate and gate:GetChildren() or {} do
+			if child:IsA("BasePart") then
+				t.check(string.sub(child.Name, 1, 7) == "Portao_", label .. ": só as folhas do modelo no Gate: " .. child.Name)
+				t.check(not child.CanCollide and not child.CanQuery and not child.CanTouch and child.Anchored, label .. ": folha sem colisão")
+				leaves += 1
+			end
+		end
+		t.eq(leaves, if levels.Fence == 2 then 3 else 2, label .. ": as folhas do portão do modelo são filhas do Gate")
+		local leaf = gate and gate:FindFirstChild("Portao_966640")
+		t.check(leaf and near(base:ToObjectSpace(leaf.CFrame).Position, LEAF_AT.Position), label .. ": a folha no lugar do desenho")
+		t.check(decor == nil or decor:FindFirstChild("Portao_966640", true) == nil, label .. ": a folha saiu do modelo da cerca")
+		modelParts(decor, label)
+		if levels.Fence == 2 then
+			local tela = decor and decor:FindFirstChild("Tela_A0A8B2_DiamondPlate", true)
+			t.check(tela and math.abs(tela.Transparency - Look.Fence[2].MeshAlpha) < EPS, label .. ": a tela translúcida")
+			local gateMesh = gate and gate:FindFirstChild("Portao_A0A8B2_DiamondPlate")
+			t.check(gateMesh and math.abs(gateMesh.Transparency - Look.Fence[2].MeshAlpha) < EPS, label .. ": a tela do portão translúcida")
+		end
+		local lights = 0
+		for _, d in fence:GetDescendants() do
+			if d:IsA("PointLight") then
+				lights += 1
+				t.check(d.Parent.Transparency >= 1 and not d.Parent.CanCollide and not d.Parent.CanQuery, label .. ": a luz sem peça que apareça")
+			end
+		end
+		t.eq(lights, if levels.Fence == 3 then 2 else 0, label .. ": as luzes dos lampiões do portão")
+		-- a placa do dono
+		local sign = built:FindFirstChild("NameSign")
+		local signAt = local3(plot, "Sign")
+		local signFrame = base * CF.new(signAt.X, 0, signAt.Z - S.Back)
+		local placa = sign and sign:FindFirstChild("PlacaDono")
+		t.check(placa ~= nil, label .. ": a PlacaDono entrou")
+		if placa then
+			modelParts(placa, label)
+			local neon = placa:FindFirstChild("Neon_FFFFFF_Neon", true)
+			t.check(neon and near(signFrame:ToObjectSpace(neon.CFrame).Position, NEON_AT.Position), label .. ": a moldura no frame da placa")
+			t.check(neon and sameColor(neon.Color, color(Look.Colors[index])), label .. ": o neon na cor do terreno")
+		end
+		local posts = 0
+		for _, part in sign and sign:GetChildren() or {} do
+			if part:IsA("BasePart") then
+				t.check(part.Name == "SignPost", label .. ": enfeite em blocos da placa que ficou: " .. part.Name)
+				t.check(part.CanCollide and math.abs(part.Transparency - hidden) < EPS, label .. ": poste colidindo, quase invisível")
+				posts += 1
+			end
+		end
+		t.eq(posts, 2, label .. ": os postes em blocos")
+		-- a esteira
+		local tread = built:FindFirstChild("Treadmill")
+		local at = local3(plot, "Treadmill")
+		local frame = base * CF.new(at.X, 0, at.Z)
+		local esteira = tread and tread:FindFirstChild("Esteira")
+		t.check(esteira ~= nil, label .. ": a Esteira entrou")
+		if esteira then
+			modelParts(esteira, label)
+			local lona = esteira:FindFirstChild("Lona_282A34", true)
+			t.check(lona and near(frame:ToObjectSpace(lona.CFrame).Position, LONA_AT.Position), label .. ": a esteira no frame dela")
+		end
+		local solid = 0
+		for _, part in tread and tread:GetChildren() or {} do
+			if part:IsA("BasePart") then
+				t.check(part.Name == "Belt" or part.Name == "Console", label .. ": enfeite em blocos da esteira que ficou: " .. part.Name)
+				t.check(part.CanCollide and part.CanQuery and math.abs(part.Transparency - hidden) < EPS, label .. ": " .. part.Name .. " colidindo, quase invisível")
+				solid += 1
+			end
+		end
+		t.eq(solid, 2, label .. ": a lona e o painel em blocos")
+		t.check(tread and tread:FindFirstChild("Console") and tread.Console:FindFirstChild("SignPoint") ~= nil, label .. ": o SignPoint ficou")
+		-- o portão aberto (Invasion): as folhas do modelo somem junto
+		Shim.Open(built, Config)
+		for _, child in gate:GetChildren() do
+			if child:IsA("BasePart") then
+				t.check(child.Transparency >= Config.Gate.OpenTransparency - EPS, label .. ": folha do modelo some com o portão aberto")
+			end
+		end
+		built:Destroy()
+	end
+end
