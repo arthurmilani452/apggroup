@@ -1148,7 +1148,8 @@ window.view = (name) => {
 	if (new URLSearchParams(location.search).has('clima')) weatherLayer(v);
 	renderFrame();
 	renderer.getContext().finish();
-	document.getElementById('label').textContent = name;
+	// a câmera livre (cam:...) sai sem o texto das coordenadas no canto: a foto vai para o dono (Task 35b)
+	document.getElementById('label').textContent = freeCam(name) ? '' : name;
 	return true;
 };
 // câmeras extras (só quando pedidas pelo nome): fachadas das lojas, vistas de cima e as das bases

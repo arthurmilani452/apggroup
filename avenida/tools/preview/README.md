@@ -23,7 +23,7 @@ python3 avenida/tools/preview/sheet.py avenida/tools/preview/out/depois avenida/
 roda-gigante), `zona3`, `deserto` (o posto com a cobertura e a placa alta), `zona4`, `neon_rua` (a rua de neon), `zona5`,
 `nobre` (as mansões e o obelisco), `obras`, `aereo` e `marcos` (os marcos das zonas em fila, de meia altura). Quase
 todas na altura do jogador (5 a 11 studs), menos `aereo` e `marcos`. A folha de contato da Task 25 junta essas 17 e
-`topo_oeste`. Qualquer outro ponto de vista: `cam:x,y,z:alvoX,alvoY,alvoZ[:zona]` (a zona escolhe a luz). Para outras câmeras, passe os nomes no fim: `loja_<Id>` (a fachada de cada estabelecimento de
+`topo_oeste`. Qualquer outro ponto de vista: `cam:x,y,z:alvoX,alvoY,alvoZ[:zona]` (a zona escolhe a luz; a foto sai sem o texto das coordenadas no canto, Task 35b). Para outras câmeras, passe os nomes no fim: `loja_<Id>` (a fachada de cada estabelecimento de
 perto), `topo_<Id>` (a fachada vista de um pouco mais alto, com o que tem no telhado) e `topo_oeste` (a praça e
 as bases vistas de cima, para conferir o chão de terreno), por exemplo
 `node avenida/tools/preview/render.mjs /tmp/m.json /tmp/lojas loja_Pastelaria topo_Joalheria`.

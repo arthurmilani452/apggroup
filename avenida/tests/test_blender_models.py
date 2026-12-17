@@ -2051,10 +2051,11 @@ def test_item_models_spin_inside_the_glass():
 
 
 
-# Task 35: os bichinhos (Bichinhos.py), que a tela de cada jogador põe (StarterPlayerScripts/Critters): até 600 triângulos cada,
-# a Pivot no chão, no meio do bicho (a tela põe a Pivot no ponto do chão), a frente para -Z e, de altura, o tamanho do desenho
+# Task 35: os bichinhos (Bichinhos.py), que a tela de cada jogador põe (StarterPlayerScripts/Critters): até 1.500 triângulos cada
+# (Task 35b: eram 600; o limite de rua e placa, para as formas ficarem redondas), a Pivot no chão, no meio do bicho (a tela põe a
+# Pivot no ponto do chão), a frente para -Z e, de altura, o tamanho do desenho
 CRITTER_MODELS = {"Pombo": 1.4, "Caranguejo": 1.0, "Cachorro": 2.0, "Gato": 1.7}
-CRITTER_TRIS = 600
+CRITTER_TRIS = 1500
 CONFIG = os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Config.luau")
 
 
