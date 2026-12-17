@@ -74,8 +74,11 @@ e sai com 1 se algum eixo (min, max ou tamanho) diferir mais de 5% do tamanho (m
   terreno). O chão sai do mesmo plano que o servidor monta: o `TerrainPlan` e o `Config` **embutidos no lugar**
   rodam no Lune (`terrain.luau`). O chão reserva (`FallbackGround`, atributo `EditOnly`) fica de fora, porque o
   servidor apaga quando monta o terreno.
-- `plots.luau` (Lune): `lune run plots.luau <lugar.rbxlx> <saída.json>` monta as bases com o `PlotBuilder` e o
-  `Config` embutidos no lugar e escreve as peças e luzes no formato do `export.py` (o `export.py` chama sozinho).
+- `plots.luau` (Lune): `lune run plots.luau <lugar.rbxlx> <saída.json> [<pasta dos FBX>]` monta as bases com o
+  `PlotBuilder` e o `Config` embutidos no lugar e escreve as peças e luzes no formato do `export.py` (o `export.py` chama
+  sozinho, com `art/blender/out`). Cada `Casa<n>.fbx` que existir entra como modelo de mentira em `Models3D`: a base sai
+  como no jogo com a casa do Blender (estrutura em blocos quase invisível, luzes da planta) e o JSON ganha `swaps` com a
+  casa no frame da âncora Door, que a prévia põe como as outras âncoras.
 - `plotshim.luau` (Lune): roda o `PlotBuilder` de verdade fora do Roblox (`@lune/roblox` para Instance, CFrame,
   Color3 e Enum; `ReplicatedStorage.Shared` falso que resolve o `require` pelo texto dos módulos; âncoras com
   `WorldPosition`). O teste `avenida/tests/plotbuilder_spec.luau` usa o mesmo shim.

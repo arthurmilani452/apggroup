@@ -1071,6 +1071,15 @@ def test_swap_triangle_budget(tmp_path):
         else:
             outside += stats[name]["triangles"]
     unique = sum(stats[name]["triangles"] for name in used)
+    # as bases (Task 16): o PlotBuilder põe na hora, em cada um dos 7 terrenos (dentro dos muros), a Casa<n> do nível, o
+    # Cofre e um Pistao<Id> por vaga (até 4); não são âncoras do gerador. Pior caso: a casa mais pesada e o pistão mais
+    # pesado em todas as vagas, nos 7 terrenos; a malha guardada ganha as 4 casas (o cofre e os pistões já vinham antes)
+    houses = [f"Casa{n}" for n in range(1, 5)]
+    pistons = [name for name in stats if name.startswith("Pistao")]
+    per_plot = max(stats[h]["triangles"] for h in houses) + stats["Cofre"]["triangles"] \
+        + 4 * max(stats[p]["triangles"] for p in pistons)
+    inside += len(common.MAP["PlotAngles"]) * per_plot
+    unique += sum(stats[h]["triangles"] for h in houses)
     assert inside <= 600000, inside
     assert outside <= 250000, outside
     assert unique <= 250000, (unique, len(used))

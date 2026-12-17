@@ -12,7 +12,10 @@
 	  dentro do cilindro; fechada, atravessa a porta;
 	- nenhuma peça visível com face coplanar virada para o mesmo lado e área em comum (cintilação), contando os
 	  pisos do próprio terreno (caminho, pátio, terra da farm, estacas);
-	- o mesmo terreno com os mesmos níveis sai igual (cores e posições).
+	- o mesmo terreno com os mesmos níveis sai igual (cores e posições);
+	- Task 16: a planta das casas (Shared/HouseLayout) bate com a casa em blocos e com as âncoras do lugar, e com um
+	  Casa<n> falso em Models3D a estrutura em blocos fica quase invisível e colidindo, o modelo entra sem colisão no frame
+	  da porta (pela peça Pivot), cada móvel grande ganha a Hitbox dele e a porta gira sem bater em móvel.
 ]]
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -168,7 +171,7 @@ return function(t)
 			sources[string.sub(entry, 1, -6)] = fs.readFile(SHARED .. "/" .. entry)
 		end
 	end
-	local builder = Shim.Load(sources)
+	local builder, loadModule = Shim.Load(sources)
 	t.check(fs.isFile(PLACE), "falta o lugar gerado (python3 avenida/builder/build.py)")
 	local game = roblox.deserializePlace(fs.readFile(PLACE))
 	local plots = game:GetService("Workspace"):FindFirstChild("Plots")
@@ -435,6 +438,195 @@ return function(t)
 					t.check(seeThrough(piece), "cerca " .. fence .. " com modelo: golpe e tiro passam por " .. name)
 				end
 			end
+		end
+		built:Destroy()
+	end
+
+	-- Task 16: as casas do Blender (Casa1..4). A planta (HouseLayout) bate com a casa em blocos e com as âncoras do lugar
+	local HouseLayout = loadModule("HouseLayout")
+	for _, p in plots:GetChildren() do
+		local anchors = p:FindFirstChild("Anchors")
+		local door = anchors and anchors:FindFirstChild("Door")
+		local vaultAtt = anchors and anchors:FindFirstChild("Vault")
+		if door and vaultAtt then
+			local d = vaultAtt.CFrame.Position - door.CFrame.Position
+			t.check(math.abs(d.X - HouseLayout.Vault[1]) < EPS and math.abs(d.Z - HouseLayout.Vault[2]) < EPS,
+				p.Name .. ": o cofre fica onde a HouseLayout diz (no frame da porta)")
+		end
+	end
+	local plain = Shim.Load(sources)
+	for lv = 1, 4 do
+		local sh = HouseLayout.Shell(lv)
+		local built = Shim.Build(plain, plot, 1, { House = lv, Fence = 0, Farm = 1, Pistons = {} })
+		local base = plot:FindFirstChild("Anchors").CFrame
+		local doorAt = plot:FindFirstChild("Anchors"):FindFirstChild("Door").CFrame.Position
+		local house = built:FindFirstChild("House")
+		-- a caixa de uma peça no frame da porta (x0, x1, y0, y1, z0, z1)
+		local function span(name: string): { number }?
+			local part = house and house:FindFirstChild(name)
+			if not part then
+				return nil
+			end
+			local R, pos = localFrame(base, part.CFrame)
+			local h = halfExtents(R, part.Size)
+			local x, z = pos.X - doorAt.X, pos.Z - doorAt.Z
+			return { x - h[1], x + h[1], pos.Y - h[2], pos.Y + h[2], z - h[3], z + h[3] }
+		end
+		local label = "casa " .. lv .. " em blocos x HouseLayout.Shell"
+		local wl, wr, wb, fl, fr = span("WallL"), span("WallR"), span("WallBack"), span("WallFrontL"), span("WallFrontR")
+		local floor, lintel = span("Floor"), span("Lintel")
+		t.check(wl and wr and wb and fl and fr and floor and lintel, label .. ": paredes, piso e verga")
+		if wl and wr and wb and fl and fr and floor and lintel then
+			local near = function(a: number, b: number): boolean
+				return math.abs(a - b) < 1e-3
+			end
+			t.check(near(wl[2], sh.Inside[1]) and near(wr[1], sh.Inside[2]), label .. ": paredes dos lados")
+			t.check(near(wb[6], sh.Inside[3]) and near(fl[5], sh.Inside[4]), label .. ": fundo e frente por dentro")
+			t.check(near(wl[1], -sh.W / 2) and near(fl[6], sh.Front) and near(wl[5], sh.Back), label .. ": a caixa de fora")
+			t.check(near(fl[2], -sh.DoorWidth / 2) and near(fr[1], sh.DoorWidth / 2), label .. ": o vão da porta")
+			t.check(near(lintel[3], sh.DoorTop) and near(floor[4], sh.FloorTop), label .. ": topo do vão e piso")
+			local ceiling = if lv == 4 then span("Floor2") else span("Gable")
+			t.check(ceiling ~= nil and near(ceiling[3], sh.Ceiling), label .. ": teto do térreo")
+		end
+		built:Destroy()
+	end
+
+	-- com um Casa<n> falso em Models3D: a estrutura em blocos fica quase invisível e colidindo (segura golpe e tiro, como o
+	-- muro com modelo, R18), os enfeites em blocos saem, o modelo entra sem colisão no frame da porta (pela peça Pivot, não
+	-- pelo pivô no centro da caixa que o Models.Prepare põe), cada móvel grande da planta ganha uma Hitbox, cada luz uma
+	-- PointLight, o vidro fica transparente; a porta, as travas e o cofre ficam como estavam e a porta gira sem bater em
+	-- móvel nenhum
+	local houseModels = roblox.Instance.new("Folder")
+	houseModels.Name = "Models3D"
+	local PIVOT_AT = roblox.CFrame.new(37, 12, -5) * roblox.CFrame.Angles(0, math.rad(30), 0) -- onde o asset chega
+	local WALL_AT, GLASS_AT = roblox.CFrame.new(1.5, 4, -6), roblox.CFrame.new(5.2, 3.6, -0.3)
+	for lv = 1, 4 do
+		local m = roblox.Instance.new("Model")
+		m.Name = "Casa" .. lv
+		for _, spec in { { "Pivot", roblox.CFrame.identity }, { "Parede_C8B4A0", WALL_AT }, { "Vidro_AADDFF_Glass", GLASS_AT } } do
+			local part = roblox.Instance.new("Part")
+			part.Name = spec[1]
+			part.Size = roblox.Vector3.new(1, 1, 1)
+			part.CFrame = PIVOT_AT * spec[2]
+			part.Anchored = false
+			part.Parent = m
+		end
+		m.Parent = houseModels
+	end
+	local builderHouses = Shim.Load(sources, houseModels)
+	local hidden = Config.Combat.WallModelAlpha
+	local modelStructure = table.clone(STRUCTURE)
+	modelStructure.Hitbox = true
+	for lv = 1, 4 do
+		local label = "casa " .. lv .. " com modelo"
+		local slots = Config.House[lv].Slots
+		local built = Shim.Build(builderHouses, plot, 1, { House = lv, Fence = 2, Farm = 1, Pistons = { Ferro = 2, Aco = 1, Blindado = 1 } })
+		local base = plot:FindFirstChild("Anchors").CFrame
+		local doorAt = plot:FindFirstChild("Anchors"):FindFirstChild("Door").CFrame.Position
+		local frame = base * roblox.CFrame.new(doorAt.X, 0, doorAt.Z) -- o frame da casa (HouseLayout)
+		local clone = built:FindFirstChild("Casa" .. lv)
+		t.check(clone ~= nil, label .. ": o modelo entrou")
+		if clone then
+			t.check(clone:FindFirstChild("Pivot", true) == nil, label .. ": a peça Pivot sai")
+			local wall = clone:FindFirstChild("Parede_C8B4A0", true)
+			local glass = clone:FindFirstChild("Vidro_AADDFF_Glass", true)
+			local rel = wall and frame:ToObjectSpace(wall.CFrame)
+			t.check(rel ~= nil and (rel.Position - WALL_AT.Position).Magnitude < 1e-3 and rel.LookVector:Dot(roblox.Vector3.new(0, 0, -1)) > 0.9999,
+				label .. ": o modelo no frame da porta pela peça Pivot (" .. tostring(rel and rel.Position) .. ")")
+			t.check(glass ~= nil and math.abs(glass.Transparency - HouseLayout.GlassAlpha) < EPS, label .. ": vidro transparente")
+			for _, part in Shim.Parts(clone) do
+				t.check(not part.CanCollide and not part.CanQuery and not part.CanTouch and part.Anchored,
+					label .. ": peça do modelo " .. part.Name .. " sem colisão, sem consulta, ancorada")
+			end
+		end
+		local house = built:FindFirstChild("House")
+		local hitboxes, lights, structure = {}, {}, 0
+		for _, part in Shim.Parts(house) do
+			if part.Name == "Hitbox" then
+				table.insert(hitboxes, part)
+				t.check(part.Transparency >= 1 and part.CanCollide and part.CanQuery and not part.CanTouch and part.Anchored,
+					label .. ": Hitbox invisível, sólida, consultável e sem toque")
+			elseif part.Name == "Light" then
+				table.insert(lights, part)
+				t.check(part.Transparency >= 1 and not part.CanCollide and not part.CanQuery and not part.CanTouch,
+					label .. ": a luz sem peça que apareça ou colida")
+				local pl = part:FindFirstChildOfClass("PointLight")
+				t.check(pl ~= nil and pl.Range == Look.Lamp.Range, label .. ": PointLight na luz")
+			elseif STRUCTURE[part.Name] then
+				structure += 1
+				t.check(part.CanCollide and part.CanQuery, label .. ": " .. part.Name .. " continua colidindo")
+				t.check(math.abs(part.Transparency - hidden) < EPS and not part.CastShadow, label .. ": " .. part.Name .. " quase invisível e sem sombra")
+				t.check(not seeThrough(part), label .. ": " .. part.Name .. " segura golpe e tiro")
+			else
+				t.check(false, label .. ": enfeite em blocos que ficou: " .. part.Name)
+			end
+		end
+		t.check(structure >= 10, label .. ": a estrutura em blocos ficou (" .. structure .. " peças)")
+		-- uma Hitbox por móvel grande, na caixa dele (a escada é uma rampa, WedgePart, que sobe para o lado da Ramp)
+		local want = {}
+		for _, it in HouseLayout.Items[lv] do
+			if it.Solid then
+				table.insert(want, it)
+			end
+		end
+		t.eq(#hitboxes, #want, label .. ": Hitbox por móvel grande")
+		local DIRS = { ["+x"] = roblox.Vector3.new(1, 0, 0), ["-x"] = roblox.Vector3.new(-1, 0, 0), ["+z"] = roblox.Vector3.new(0, 0, 1), ["-z"] = roblox.Vector3.new(0, 0, -1) }
+		local boxes = {}
+		for _, it in want do
+			local c, size = HouseLayout.Box(lv, it)
+			local found = nil
+			for _, hb in hitboxes do
+				local rel = frame:ToObjectSpace(hb.CFrame)
+				if (rel.Position - roblox.Vector3.new(c[1], c[2], c[3])).Magnitude < 1e-3 then
+					found = hb
+					local R, _, _ = localFrame(frame, hb.CFrame)
+					local h = halfExtents(R, hb.Size)
+					t.check(math.abs(2 * h[1] - size[1]) < 1e-3 and math.abs(2 * h[2] - size[2]) < 1e-3 and math.abs(2 * h[3] - size[3]) < 1e-3,
+						label .. ": Hitbox de " .. it.Name .. " do tamanho da caixa")
+					if it.Ramp then
+						local up = (rel * roblox.CFrame.new(0, 0, 1)).Position - rel.Position -- a WedgePart é alta no +Z local
+						t.check(hb.ClassName == "WedgePart" and up:Dot(DIRS[it.Ramp]) > 0.999, label .. ": a escada é rampa para " .. it.Ramp)
+					else
+						t.check(hb.ClassName == "Part", label .. ": Hitbox de " .. it.Name .. " é bloco")
+					end
+				end
+			end
+			t.check(found ~= nil, label .. ": falta a Hitbox de " .. it.Name)
+			table.insert(boxes, { c = c, s = size })
+		end
+		t.eq(#lights, #HouseLayout.Lights[lv], label .. ": uma luz por luz da planta")
+		-- o resto continua igual: porta visível e sólida, travas, cofre
+		local door = built:FindFirstChild("Door")
+		t.check(door and door.CanCollide and door.Transparency == 0, label .. ": a porta continua peça do jogo, visível e sólida")
+		t.check(built:FindFirstChild("Piston" .. slots) ~= nil and built:FindFirstChild("Vault") ~= nil, label .. ": travas e cofre")
+		-- tudo dentro do terreno e no máximo MAX_PARTS peças; só a estrutura, as Hitbox, a porta, o portão e o cofre colidem
+		local parts = Shim.Parts(built)
+		t.check(#parts <= MAX_PARTS, ("%s: %d peças"):format(label, #parts))
+		for _, part in parts do
+			if part.CanCollide then
+				t.check(modelStructure[part.Name] == true, label .. ": " .. fullName(part) .. " colide")
+			elseif part.CanQuery or part.CanTouch then
+				t.check(false, label .. ": " .. fullName(part) .. " entra em consulta/toque")
+			end
+		end
+		-- a invasão: a porta gira (as contas do Invasion) sem entrar em Hitbox de móvel
+		if door then
+			Shim.Open(built, Config)
+			local hit = {}
+			for i = 0, 8 do
+				for j = 0, 6 do
+					for _, k in { -1, 1 } do
+						local wp = (door.CFrame * roblox.CFrame.new((i / 8 - 0.5) * door.Size.X, (j / 6 - 0.5) * door.Size.Y, k * door.Size.Z / 2)).Position
+						local lp = frame:PointToObjectSpace(wp)
+						for n, b in boxes do
+							if math.abs(lp.X - b.c[1]) < b.s[1] / 2 and math.abs(lp.Y - b.c[2]) < b.s[2] / 2 and math.abs(lp.Z - b.c[3]) < b.s[3] / 2 then
+								hit[want[n].Name] = true
+							end
+						end
+					end
+				end
+			end
+			t.check(next(hit) == nil, label .. ": a porta aberta bate em móvel")
 		end
 		built:Destroy()
 	end

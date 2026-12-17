@@ -300,7 +300,8 @@ def built_plots(place):
     lune = shutil.which("lune") or os.path.expanduser("~/.local/bin/lune")
     with tempfile.TemporaryDirectory() as tmp:
         out = os.path.join(tmp, "plots.json")
-        subprocess.run([lune, "run", os.path.join(HERE, "plots.luau"), place, out], check=True)
+        models = os.path.join(HERE, "..", "..", "art", "blender", "out")
+        subprocess.run([lune, "run", os.path.join(HERE, "plots.luau"), place, out, models], check=True)
         with open(out, encoding="utf-8") as f:
             return json.load(f)
 
@@ -334,6 +335,7 @@ def export(place, out_path, bases=True):
     if built:
         ex.parts.extend(built["parts"])
         ex.lights.extend(built["lights"])
+        ex.swaps.extend(built.get("swaps", []))  # as casas do Blender (Casa<n>) que o PlotBuilder pôs nas bases
     data = dict(parts=ex.parts, lights=ex.lights, texts=ex.texts, lighting=lighting(root), zones=zone_lights(root), marks=ex.marks,
                 terrain=ground, swaps=ex.swaps, checker=ex.checker, bases=built["plots"] if built else None)
     with open(out_path, "w", encoding="utf-8") as f:

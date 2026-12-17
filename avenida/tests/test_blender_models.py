@@ -1315,3 +1315,160 @@ def test_beach_models_fit_their_hitboxes():
             assert near, (name, b)
             assert min(c.x for c in near) <= cx - sx / 2 + 0.6 and max(c.x for c in near) >= cx + sx / 2 - 0.6, (name, b)
             assert min(c.z for c in near) <= cz - sz / 2 + 0.6 and max(c.z for c in near) >= cz + sz / 2 - 0.6, (name, b)
+
+
+# Task 16: as casas das bases (art/blender/CasasBase.py), no frame da casa (a âncora Door do terreno, no chão; a casa em -Z).
+# A planta (Shared/HouseLayout.luau) e a casa em blocos de cada nível montada pelo PlotBuilder de verdade vêm do Lune
+# (art/blender/houselayout.luau). O modelo embrulha a casa em blocos (que fica no jogo, quase invisível, colidindo).
+HOUSE_TRIS = 12000
+HOUSE_SLACK = 0.6  # cada lado da caixa do modelo a até 0,6 stud do da casa em blocos (as paredes engrossam 0,05, o telhado
+# fica por cima do de blocos, os arbustos são redondos)
+_HOUSE_LAYOUT = {}
+
+
+def _house_layout(tmp_path_factory=None):
+    """O JSON do houselayout.luau (a planta e a casa em blocos de cada nível)."""
+    if "data" not in _HOUSE_LAYOUT:
+        lune = shutil.which("lune") or next((p for p in [os.path.expanduser("~/.local/bin/lune")] if os.path.exists(p)), None)
+        if not lune:
+            pytest.skip("lune não instalado")
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "houselayout.json")
+            subprocess.run([lune, "run", os.path.join(BLENDER, "houselayout.luau"), os.path.dirname(AVENIDA), out], check=True,
+                           capture_output=True)
+            with open(out, encoding="utf-8") as f:
+                _HOUSE_LAYOUT["data"] = json.load(f)
+    return _HOUSE_LAYOUT["data"]
+
+
+def test_house_layout_export():
+    """O exportador do Lune dá os 4 níveis com a planta (móveis com a caixa, luzes, áreas livres) e a casa em blocos do
+    PlotBuilder no frame da casa: a fachada em z = -0,05 e a casa toda atrás da porta (menos a varanda e os enfeites)."""
+    data = _house_layout()
+    assert [lv["level"] for lv in data["levels"]] == [1, 2, 3, 4]
+    assert data["vault"] == [0, -12]
+    for lv in data["levels"]:
+        names = {b["name"] for b in lv["blocks"]}
+        assert {"WallL", "WallR", "WallBack", "WallFrontL", "WallFrontR", "Lintel", "Floor", "Roof", "Gable"} <= names, lv["level"]
+        wall = next(b for b in lv["blocks"] if b["name"] == "WallFrontL")
+        assert abs(wall["pos"][2] + wall["size"][2] / 2 - lv["shell"]["Front"]) < 1e-3, lv["level"]
+        assert lv["items"] and all(len(it["Box"]) == 2 for it in lv["items"]), lv["level"]
+        assert {c["Name"] for c in lv["clear"]} == {"Porta", "GiroPorta", "Caminho", "Cofre", "Travas"}
+        assert lv["box"]["max"][2] < 4 and lv["box"]["min"][2] < lv["shell"]["Back"], lv["box"]
+
+
+def test_house_models_stats():
+    """models.json: Casa1..4 do CasasBase.py, com a Pivot, até 12.000 triângulos, peças <Rótulo>_<RRGGBB>[_<Material>], o
+    vidro das janelas (Vidro_..._Glass, que o PlotBuilder deixa transparente), luz acesa (Neon) e a caixa da casa em blocos
+    do nível (cada lado a até HOUSE_SLACK)."""
+    stats = rows()
+    data = _house_layout()
+    for lv in data["levels"]:
+        name = f"Casa{lv['level']}"
+        row = stats.get(name)
+        assert row is not None, f"{name} não está no models.json (rode o build_all.py CasasBase)"
+        assert row.get("script") == "CasasBase.py", f"{name}: script {row.get('script')}"
+        assert row.get("pivot") is True and "Pivot" in row["parts"], f"{name}: sem a peça Pivot"
+        assert row["limit"] == HOUSE_TRIS, f"{name}: limite {row['limit']}"
+        assert row["triangles"] <= HOUSE_TRIS, f"{name}: {row['triangles']} triângulos"
+        painted = [p for p in row["parts"] if p != "Pivot"]
+        assert all(len(p.split("_")) in (2, 3) for p in painted), f"{name}: {painted}"
+        assert any(p.startswith("Vidro_") and p.endswith("_Glass") for p in painted), f"{name}: sem vidro"
+        assert all(p.startswith("Vidro_") for p in painted if p.endswith("_Glass") and p.split("_")[0] in ("Vidro", "Janela"))
+        assert any(p.endswith("_Neon") for p in painted), f"{name}: sem luz acesa"
+        lo, hi = lv["box"]["min"], lv["box"]["max"]
+        for axis in range(3):
+            for got, want, side in ((row["min"][axis], lo[axis], "min"), (row["max"][axis], hi[axis], "max")):
+                assert abs(got - want) <= HOUSE_SLACK, f"{name}: {side}[{'xyz'[axis]}] = {got} (blocos {want})"
+
+
+def _houses():
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import CasasBase
+
+    return {m.name: m for m in CasasBase.build()}
+
+
+def test_house_items_drawn_inside_their_boxes():
+    """Cada móvel da planta é desenhado (nenhum some) e fica dentro da caixa dele (a Hitbox dos grandes): quem anda pela
+    casa esbarra no que vê."""
+    houses = _houses()
+    data = _house_layout()
+    for lv in data["levels"]:
+        m = houses[f"Casa{lv['level']}"]
+        assert len(m.items) == len(lv["items"])
+        for drawn in m.items:
+            it = drawn["item"]
+            assert drawn["lo"] is not None, (m.name, it["Name"])
+            (cx, cy, cz), (sx, sy, sz) = it["Box"]
+            for a, (c, s) in enumerate(((cx, sx), (cy, sy), (cz, sz))):
+                assert drawn["lo"][a] >= c - s / 2 - 0.02 and drawn["hi"][a] <= c + s / 2 + 0.02, \
+                    (m.name, it["Name"], "xyz"[a], round(drawn["lo"][a], 3), round(drawn["hi"][a], 3), c - s / 2, c + s / 2)
+
+
+def test_house_models_leave_door_pistons_and_vault_free():
+    """Nenhum vértice do modelo dentro das áreas livres da planta: o vão e o giro da porta (a Porta continua peça do jogo e
+    gira na invasão), o caminho da porta até o cofre, o cofre e as travas do lado de fora (os tapetes e o piso ficam
+    abaixo delas)."""
+    houses = _houses()
+    data = _house_layout()
+    eps = 0.02
+    for lv in data["levels"]:
+        m = houses[f"Casa{lv['level']}"]
+        bad = []
+        for zone in lv["clear"]:
+            lo, hi = zone["Min"], zone["Max"]
+            for g in m.groups.values():
+                for v in g["bm"].verts:
+                    c = v.co
+                    if all(lo[a] + eps < c[a] < hi[a] - eps for a in range(3)):
+                        bad.append((zone["Name"], g["label"], round(c.x, 2), round(c.y, 2), round(c.z, 2)))
+        assert bad == [], (m.name, len(bad), bad[:8])
+
+
+def test_house_model_wraps_the_block_structure():
+    """O modelo embrulha a estrutura em blocos (que fica no jogo quase invisível): as paredes de fora 0,05 para fora das de
+    blocos, o forro abaixo do teto de blocos e o piso acima do de blocos, para a casa em blocos não aparecer por cima."""
+    houses = _houses()
+    data = _house_layout()
+    for lv in data["levels"]:
+        m = houses[f"Casa{lv['level']}"]
+        sh = lv["shell"]
+        walls = [v.co for g in m.groups.values() if g["label"] == "Parede" for v in g["bm"].verts]
+        assert min(c.x for c in walls) <= -sh["W"] / 2 - 0.049 and max(c.x for c in walls) >= sh["W"] / 2 + 0.049, m.name
+        assert max(c.z for c in walls) >= sh["Front"] + 0.049 and min(c.z for c in walls) <= sh["Back"] - 0.049, m.name
+        x0, x1 = sh["Inside"][0], sh["Inside"][1]
+        for y in (sh["FloorTop"] + 0.02, sh["Ceiling"] - 0.05):  # o piso por cima do de blocos e o forro por baixo do teto
+            plane = [v.co for g in m.groups.values() if g["label"] in ("Piso", "Teto") for v in g["bm"].verts
+                     if abs(v.co.y - y) < 1e-4]
+            assert plane and min(c.x for c in plane) <= x0 + 1e-4 and max(c.x for c in plane) >= x1 - 1e-4, (m.name, y)
+
+
+def test_house_shells_closed_and_facing_out():
+    """Toda forma fechada das casas tem as faces para fora (o Roblox não desenha o verso) e o CasasBase está no build_all."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import build_all
+
+    assert "CasasBase" in build_all.SCRIPTS
+    bad = []
+    for m in _houses().values():
+        for g in m.groups.values():
+            bm = g["bm"]
+            bm.faces.ensure_lookup_table()
+            bm.faces.index_update()
+            for island in _islands(bm):
+                edges = {e for f in island for e in f.edges}
+                if any(len(e.link_faces) != 2 for e in edges):
+                    continue
+                vol = 0.0
+                for f in island:
+                    vs = [v.co for v in f.verts]
+                    for k in range(1, len(vs) - 1):
+                        vol += vs[0].dot(vs[k].cross(vs[k + 1])) / 6
+                if vol <= 0:
+                    bad.append((m.name, g["label"], round(vol, 4)))
+    assert bad == [], bad[:10]

@@ -20,12 +20,15 @@
 	±6% no brilho com um sorteio fixo por terreno, e peças encostadas ficam afastadas 0,05 (sem cintilação).
 
 	Se existir um modelo em ReplicatedStorage > Models3D com o nome certo (Casa1..4, Cerca1..3, Farm, Cofre, Porta,
-	Pistao<Id>), ele é usado no lugar das peças e fica pivotado na âncora.
+	Pistao<Id>), ele é usado no lugar das peças e fica pivotado na âncora. A Casa<n> (casa com o interior, do Blender) é só
+	o visual, na âncora Door: a estrutura em blocos continua colidindo, quase invisível, e os móveis grandes da planta
+	(Shared/HouseLayout) ganham uma Hitbox cada (modelHouse).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local HouseLayout = require(ReplicatedStorage.Shared.HouseLayout)
 local Rng = require(ReplicatedStorage.Shared.Rng)
 
 local PlotBuilder = {}
@@ -151,7 +154,9 @@ local function model(parent: Instance, name: string): Model
 	return m
 end
 
--- Modelo de Models3D (clone) pivotado em cf; nil se não existir. Peças ficam ancoradas e sem colisão se solid == false.
+-- Modelo de Models3D (clone) pivotado em cf; nil se não existir. Peças ficam ancoradas; com solid == false, sem colisão,
+-- sem toque e fora das consultas. Modelo do mapa (Casa<n>): a origem é a peça Pivot desenhada no Blender (o Models.Prepare
+-- põe o pivô do Model no centro da caixa), as peças vão para cf a partir dela e a Pivot sai.
 local function swapModel(name: string, cf: CFrame, parent: Instance, solid: boolean, group: string?): Instance?
 	local folder = ReplicatedStorage:FindFirstChild("Models3D")
 	local template = folder and folder:FindFirstChild(name)
@@ -159,6 +164,11 @@ local function swapModel(name: string, cf: CFrame, parent: Instance, solid: bool
 		return nil
 	end
 	local clone = template:Clone()
+	local pivot = clone:FindFirstChild("Pivot", true)
+	local origin = if pivot and pivot:IsA("BasePart") then pivot.CFrame else nil
+	if pivot then
+		pivot:Destroy()
+	end
 	local parts: { BasePart } = {}
 	if clone:IsA("BasePart") then
 		table.insert(parts, clone)
@@ -172,12 +182,21 @@ local function swapModel(name: string, cf: CFrame, parent: Instance, solid: bool
 		p.Anchored = true
 		if not solid then
 			p.CanCollide = false
+			p.CanTouch = false
+			p.CanQuery = false
 		end
 		if group then
 			p.CollisionGroup = group
 		end
+		if origin then
+			p.CFrame = cf * origin:ToObjectSpace(p.CFrame)
+		end
 	end
-	if clone:IsA("Model") then
+	if origin then
+		if clone:IsA("Model") then
+			clone.WorldPivot = cf
+		end
+	elseif clone:IsA("Model") then
 		clone:PivotTo(cf)
 	elseif clone:IsA("BasePart") then
 		clone.CFrame = cf
@@ -582,7 +601,7 @@ local function buildCeilingLamp(ctx: Ctx, m: Model, h: House, vault: Vector3)
 	light(ball(ctx, m, "LampBulb", vault.X, top - 1.6, z, 0.5, Look.Lamp.Color, "Neon", EXACT))
 end
 
-local function buildHouse(ctx: Ctx, h: House, vault: Vector3)
+local function buildHouse(ctx: Ctx, h: House, vault: Vector3): Model
 	local m = model(ctx.built, "House")
 	buildShell(ctx, m, h)
 	buildRoof(ctx, m, h)
@@ -590,6 +609,55 @@ local function buildHouse(ctx: Ctx, h: House, vault: Vector3)
 	buildWindows(ctx, m, h)
 	buildFront(ctx, m, h)
 	buildCeilingLamp(ctx, m, h, vault)
+	return m
+end
+
+-- Com o modelo Casa<n> do Blender (sem colisão) fazendo o visual: da casa em blocos fica só o que colide (paredes, pisos,
+-- telhado, varanda), quase invisível (Config.Combat.WallModelAlpha: abaixo do SeeThrough, então segura golpe e tiro como
+-- antes) e sem sombra; os enfeites saem. Da planta (HouseLayout, no frame da casa: na âncora Door, no chão): uma Hitbox
+-- para cada móvel grande (a escada é uma rampa, WedgePart alta no +Z local, girada para o lado da Ramp) e uma luz em cada
+-- lâmpada. O vidro do modelo (Vidro_...) fica transparente.
+local RAMP_YAW = { ["+z"] = 0, ["-x"] = -math.pi / 2, ["-z"] = math.pi, ["+x"] = math.pi / 2 }
+
+local function modelHouse(ctx: Ctx, m: Model, lv: number, frame: CFrame, clone: Instance)
+	local decor = {}
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			if d.CanCollide then
+				d.Transparency = Config.Combat.WallModelAlpha
+				d.CastShadow = false
+			else
+				table.insert(decor, d)
+			end
+		end
+	end
+	for _, d in decor do
+		d:Destroy()
+	end
+	for _, it in HouseLayout.Items[lv] do
+		if it.Solid then
+			local c, s = HouseLayout.Box(lv, it)
+			local cf = frame * CFrame.new(c[1], c[2], c[3])
+			local size = Vector3.new(s[1], s[2], s[3])
+			if it.Ramp then
+				local yaw = RAMP_YAW[it.Ramp]
+				cf *= CFrame.Angles(0, yaw, 0)
+				if math.abs(math.sin(yaw)) > 0.5 then
+					size = Vector3.new(s[3], s[2], s[1])
+				end
+			end
+			local hitbox = put(ctx, m, "Hitbox", size, cf, { 255, 255, 255 }, "SmoothPlastic", { solid = true, alpha = 1, shadow = false, wedge = it.Ramp ~= nil })
+			hitbox.CanTouch = false
+		end
+	end
+	for _, l in HouseLayout.Lights[lv] do
+		light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), frame * CFrame.new(l.X, l.Y, l.Z), Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false }))
+	end
+	for _, d in clone:GetDescendants() do
+		if d:IsA("BasePart") and string.sub(d.Name, 1, 6) == "Vidro_" then
+			d.Transparency = HouseLayout.GlassAlpha
+		end
+	end
 end
 
 ---------------------------------------------------------------------
@@ -1022,8 +1090,11 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 	local slots = Config.House[lv] and Config.House[lv].Slots or 1
 	local h = houseOf(lv, doorPos)
 
-	if not swapModel("Casa" .. lv, base * CFrame.new(housePos), built, true) then
-		buildHouse(ctx, h, vaultPos)
+	local frame = CFrame.new(doorPos.X, 0, doorPos.Z) -- o frame da casa (HouseLayout), no espaço do terreno
+	local houseModel = swapModel("Casa" .. lv, base * frame, built, false)
+	local house = buildHouse(ctx, h, vaultPos)
+	if houseModel then
+		modelHouse(ctx, house, lv, frame, houseModel)
 	end
 	buildDoor(ctx, h, lv)
 	buildPistons(ctx, h, data, slots)

@@ -7387,5 +7387,1873 @@
   "longest": 13.51,
   "pivot": true,
   "script": "Praia.py"
+ },
+ {
+  "name": "Casa1",
+  "triangles": 7268,
+  "limit": 12000,
+  "parts": [
+   "Agua_78C8FF",
+   "Arandela_383A44_Metal",
+   "Arbusto_40A048",
+   "Arbusto_60BA56",
+   "Awning_969CA0_Metal",
+   "Balde_5A96DC_Metal",
+   "Base_B43C32_Metal",
+   "Boca_202028",
+   "Botijao_FF9232",
+   "Cabo_E6503C",
+   "Can_3C82E6",
+   "Can_54B64C",
+   "Can_E43C34",
+   "Cartaz_FFD65A",
+   "Cerdas_E6BE5A",
+   "Chimney_2A2C34_Metal",
+   "Colchao_ECE8D6_Fabric",
+   "Crate_A0784A",
+   "Drum_466E96_Metal",
+   "Faixa_289650",
+   "Fascia_70563E",
+   "Ferrugem_B0683E",
+   "Flor_FF78B4",
+   "Flor_FFCE3C",
+   "Fogo_50A0FF_Neon",
+   "Forro_967452",
+   "Junta_60462E",
+   "Lid_C4C8D2",
+   "Listra_78A0D2",
+   "Luz_FFD68C_Neon",
+   "Onda_7E8386",
+   "Palete_AA7040",
+   "Palete_DEB276",
+   "Panela_AAB0BA_Metal",
+   "Paninho_F0E6C8_Fabric",
+   "Pano_D6463C_Fabric",
+   "Parede_967C60",
+   "Piso_846242",
+   "Pivot",
+   "Prego_383A44",
+   "Remendo_B0683E_Metal",
+   "Retalho_5A8CDC_Fabric",
+   "Retalho_6EBE5A_Fabric",
+   "Retalho_FFCE3C_Fabric",
+   "Ridge_7B8083_Metal",
+   "Ripa_76583C",
+   "Tabua_7A624A",
+   "Tampa_969CA6_Metal",
+   "Tapete_5A8CC8_Fabric",
+   "Tapete_AA2E34_Fabric",
+   "Tapete_C85A46_Fabric",
+   "Tapete_F0C85A_Fabric",
+   "Tapete_FFC43A_Fabric",
+   "Telhado_969CA0",
+   "Teto_9CA0A4",
+   "Tijolo_A14936",
+   "Tijolo_BE5640",
+   "Toco_784C2C",
+   "Travesseiro_FAFAF8",
+   "Valvula_C8CCD6_Metal",
+   "Varanda_969692",
+   "Vent_34343A",
+   "Vidro_AAD7F0_Glass",
+   "Vidro_C8E6F0_Glass",
+   "Viga_6E5238"
+  ],
+  "part_centers": {
+   "Agua_78C8FF": [
+    -4.8,
+    1.3,
+    -2.6
+   ],
+   "Arandela_383A44_Metal": [
+    4.31,
+    4.168,
+    -6.86
+   ],
+   "Arbusto_40A048": [
+    -0.002,
+    0.672,
+    1.021
+   ],
+   "Arbusto_60BA56": [
+    6.0,
+    1.2,
+    1.05
+   ],
+   "Awning_969CA0_Metal": [
+    0.0,
+    6.984,
+    1.017
+   ],
+   "Balde_5A96DC_Metal": [
+    -4.8,
+    0.9,
+    -2.6
+   ],
+   "Base_B43C32_Metal": [
+    4.3,
+    2.2,
+    -5.2
+   ],
+   "Boca_202028": [
+    1.974,
+    2.93,
+    -15.35
+   ],
+   "Botijao_FF9232": [
+    4.8,
+    0.99,
+    -15.08
+   ],
+   "Cabo_E6503C": [
+    -5.625,
+    2.95,
+    -6.4
+   ],
+   "Can_3C82E6": [
+    5.5,
+    4.385,
+    -14.75
+   ],
+   "Can_54B64C": [
+    5.5,
+    4.385,
+    -14.2
+   ],
+   "Can_E43C34": [
+    1.78,
+    5.0,
+    -14.988
+   ],
+   "Cartaz_FFD65A": [
+    -1.0,
+    4.45,
+    -17.02
+   ],
+   "Cerdas_E6BE5A": [
+    -5.4,
+    0.775,
+    -6.4
+   ],
+   "Chimney_2A2C34_Metal": [
+    4.6,
+    10.825,
+    -13.1
+   ],
+   "Colchao_ECE8D6_Fabric": [
+    -4.55,
+    0.86,
+    -13.8
+   ],
+   "Crate_A0784A": [
+    -7.9,
+    0.3,
+    -2.85
+   ],
+   "Drum_466E96_Metal": [
+    -8.0,
+    0.5,
+    -4.65
+   ],
+   "Faixa_289650": [
+    -1.0,
+    4.595,
+    -16.985
+   ],
+   "Fascia_70563E": [
+    0.0,
+    6.162,
+    -9.05
+   ],
+   "Ferrugem_B0683E": [
+    0.0,
+    10.648,
+    -9.05
+   ],
+   "Flor_FF78B4": [
+    5.3,
+    1.1,
+    1.45
+   ],
+   "Flor_FFCE3C": [
+    0.394,
+    2.8,
+    -6.098
+   ],
+   "Fogo_50A0FF_Neon": [
+    4.9,
+    1.49,
+    -13.95
+   ],
+   "Forro_967452": [
+    0.0,
+    4.15,
+    -9.05
+   ],
+   "Junta_60462E": [
+    0.3,
+    0.375,
+    -9.05
+   ],
+   "Lid_C4C8D2": [
+    5.5,
+    4.69,
+    -13.925
+   ],
+   "Listra_78A0D2": [
+    -4.55,
+    0.86,
+    -13.8
+   ],
+   "Luz_FFD68C_Neon": [
+    4.05,
+    4.425,
+    -2.35
+   ],
+   "Onda_7E8386": [
+    0.0,
+    10.175,
+    -9.05
+   ],
+   "Palete_AA7040": [
+    -0.275,
+    0.948,
+    -9.606
+   ],
+   "Palete_DEB276": [
+    0.05,
+    2.59,
+    -9.54
+   ],
+   "Panela_AAB0BA_Metal": [
+    4.3,
+    1.685,
+    -13.95
+   ],
+   "Paninho_F0E6C8_Fabric": [
+    4.3,
+    1.645,
+    -5.2
+   ],
+   "Pano_D6463C_Fabric": [
+    -0.045,
+    2.955,
+    -7.831
+   ],
+   "Parede_967C60": [
+    0.0,
+    5.575,
+    -9.05
+   ],
+   "Piso_846242": [
+    0.0,
+    0.235,
+    -9.05
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Prego_383A44": [
+    0.0,
+    3.95,
+    -9.05
+   ],
+   "Remendo_B0683E_Metal": [
+    0.0,
+    2.95,
+    -9.05
+   ],
+   "Retalho_5A8CDC_Fabric": [
+    -5.05,
+    1.22,
+    -12.9
+   ],
+   "Retalho_6EBE5A_Fabric": [
+    -4.15,
+    1.22,
+    -14.0
+   ],
+   "Retalho_FFCE3C_Fabric": [
+    -3.95,
+    1.22,
+    -11.7
+   ],
+   "Ridge_7B8083_Metal": [
+    0.0,
+    11.776,
+    -9.05
+   ],
+   "Ripa_76583C": [
+    0.0,
+    3.95,
+    -9.05
+   ],
+   "Tabua_7A624A": [
+    0.0,
+    3.7,
+    -9.05
+   ],
+   "Tampa_969CA6_Metal": [
+    4.3,
+    1.93,
+    -13.95
+   ],
+   "Tapete_5A8CC8_Fabric": [
+    0.0,
+    0.373,
+    -6.4
+   ],
+   "Tapete_AA2E34_Fabric": [
+    0.0,
+    0.365,
+    -11.6
+   ],
+   "Tapete_C85A46_Fabric": [
+    0.0,
+    0.365,
+    -6.4
+   ],
+   "Tapete_F0C85A_Fabric": [
+    0.0,
+    0.369,
+    -6.4
+   ],
+   "Tapete_FFC43A_Fabric": [
+    0.0,
+    0.369,
+    -11.6
+   ],
+   "Telhado_969CA0": [
+    0.0,
+    9.776,
+    -9.05
+   ],
+   "Teto_9CA0A4": [
+    0.0,
+    7.89,
+    -9.05
+   ],
+   "Tijolo_A14936": [
+    4.6,
+    0.75,
+    -13.95
+   ],
+   "Tijolo_BE5640": [
+    4.6,
+    0.75,
+    -13.95
+   ],
+   "Toco_784C2C": [
+    4.868,
+    2.53,
+    -9.03
+   ],
+   "Travesseiro_FAFAF8": [
+    0.161,
+    2.886,
+    -16.134
+   ],
+   "Valvula_C8CCD6_Metal": [
+    0.027,
+    1.48,
+    -8.623
+   ],
+   "Varanda_969692": [
+    0.0,
+    0.035,
+    0.875
+   ],
+   "Vent_34343A": [
+    0.0,
+    9.224,
+    -9.05
+   ],
+   "Vidro_AAD7F0_Glass": [
+    0.0,
+    3.65,
+    -5.405
+   ],
+   "Vidro_C8E6F0_Glass": [
+    5.55,
+    5.025,
+    -14.9
+   ],
+   "Viga_6E5238": [
+    0.0,
+    7.605,
+    -9.05
+   ]
+  },
+  "min": [
+   -8.55,
+   -0.3,
+   -19.529
+  ],
+  "max": [
+   7.95,
+   13.15,
+   2.102
+  ],
+  "center": [
+   -0.3,
+   6.425,
+   -8.714
+  ],
+  "size": [
+   16.5,
+   13.45,
+   21.631
+  ],
+  "longest": 21.631,
+  "pivot": true,
+  "script": "CasasBase.py"
+ },
+ {
+  "name": "Casa2",
+  "triangles": 8772,
+  "limit": 12000,
+  "parts": [
+   "Almofada_54B64C_Fabric",
+   "Almofada_60B068_Fabric",
+   "Almofadinha_FAFAF8",
+   "Antena_C8CCD6",
+   "Arandela_383A44_Metal",
+   "Arbusto_40A048",
+   "Arbusto_60BA56",
+   "Ceu_78C8FF",
+   "ChimneyHole_1E1E22",
+   "Chimney_A04A3A",
+   "Cobertor_F0A032_Fabric",
+   "Colchao_FAFAF8_Fabric",
+   "Cortina_FFE478_Fabric",
+   "Criado_DEB276",
+   "Cupula_F0783C",
+   "Cupula_FFCE3C_Fabric",
+   "Cupula_FFE6AA_Fabric",
+   "Fascia_F4F0E6",
+   "Flor_9654DC",
+   "Flor_E43C34",
+   "Flor_FF78B4",
+   "Flor_FFCE3C",
+   "Floreira_AA7040",
+   "Folha_28783C",
+   "Folha_5ABE5A",
+   "Forro_F0D6AA",
+   "Fruta_54B64C",
+   "Fundo_885933",
+   "Gaveta_C7A06A",
+   "Junta_8C6742",
+   "Junta_96643E",
+   "Livro_28C4BE",
+   "Livro_3C82E6",
+   "Luz_FFD68C_Neon",
+   "Parede_CE9862",
+   "Piso_BA8252",
+   "Pivot",
+   "Porta_996439",
+   "Puxador_202028",
+   "Puxador_FFC43A",
+   "Ridge_62392B",
+   "Ripa_DCBC8C",
+   "Rodape_96643C",
+   "Sofa_4E9055_Fabric",
+   "Tabua_B07E50",
+   "Tapete_AA2E34_Fabric",
+   "Tapete_D2463C_Fabric",
+   "Tapete_FFC43A_Fabric",
+   "Tapete_FFF0D2_Fabric",
+   "Tela_3C8CFF_Neon",
+   "Telha_643A2B",
+   "Telhado_784634",
+   "Teto_F6ECD6",
+   "Tigela_FF9232",
+   "Varanda_AF8153",
+   "Varao_784C2C",
+   "Vaso_78C8E6",
+   "Vaso_D66E42",
+   "Vaso_F07896",
+   "Veneziana_34784C",
+   "Veneziana_469660",
+   "Vent_34343A",
+   "Vidro_78C8F0_Glass",
+   "Vidro_AAD7F0_Glass",
+   "Viga_B07A4C"
+  ],
+  "part_centers": {
+   "Almofada_54B64C_Fabric": [
+    5.0,
+    1.93,
+    -15.4
+   ],
+   "Almofada_60B068_Fabric": [
+    -5.85,
+    1.872,
+    -5.6
+   ],
+   "Almofadinha_FAFAF8": [
+    -0.491,
+    2.143,
+    -11.225
+   ],
+   "Antena_C8CCD6": [
+    6.356,
+    4.33,
+    -5.3
+   ],
+   "Arandela_383A44_Metal": [
+    3.8,
+    6.65,
+    0.39
+   ],
+   "Arbusto_40A048": [
+    -0.002,
+    1.197,
+    -0.162
+   ],
+   "Arbusto_60BA56": [
+    7.0,
+    1.2,
+    1.05
+   ],
+   "Ceu_78C8FF": [
+    -6.9,
+    4.95,
+    -5.6
+   ],
+   "ChimneyHole_1E1E22": [
+    5.6,
+    14.9,
+    -14.55
+   ],
+   "Chimney_A04A3A": [
+    5.6,
+    11.9,
+    -14.55
+   ],
+   "Cobertor_F0A032_Fabric": [
+    -5.25,
+    1.6,
+    -14.91
+   ],
+   "Colchao_FAFAF8_Fabric": [
+    -5.25,
+    1.428,
+    -15.9
+   ],
+   "Cortina_FFE478_Fabric": [
+    0.338,
+    3.7,
+    -6.487
+   ],
+   "Criado_DEB276": [
+    -2.6,
+    0.8,
+    -18.35
+   ],
+   "Cupula_F0783C": [
+    0.0,
+    7.325,
+    -11.7
+   ],
+   "Cupula_FFCE3C_Fabric": [
+    -6.3,
+    4.5,
+    -2.0
+   ],
+   "Cupula_FFE6AA_Fabric": [
+    -2.6,
+    1.7,
+    -18.3
+   ],
+   "Fascia_F4F0E6": [
+    0.0,
+    7.3,
+    -9.348
+   ],
+   "Flor_9654DC": [
+    3.236,
+    3.235,
+    -9.202
+   ],
+   "Flor_E43C34": [
+    1.026,
+    3.017,
+    -9.202
+   ],
+   "Flor_FF78B4": [
+    3.579,
+    2.862,
+    -8.607
+   ],
+   "Flor_FFCE3C": [
+    0.224,
+    3.245,
+    -8.607
+   ],
+   "Floreira_AA7040": [
+    0.125,
+    2.85,
+    -9.2
+   ],
+   "Folha_28783C": [
+    5.352,
+    1.834,
+    -0.708
+   ],
+   "Folha_5ABE5A": [
+    3.925,
+    1.89,
+    -2.134
+   ],
+   "Forro_F0D6AA": [
+    0.0,
+    4.65,
+    -10.05
+   ],
+   "Fruta_54B64C": [
+    -2.225,
+    3.06,
+    -11.903
+   ],
+   "Fundo_885933": [
+    1.0,
+    2.85,
+    -18.96
+   ],
+   "Gaveta_C7A06A": [
+    -2.6,
+    0.9,
+    -17.73
+   ],
+   "Junta_8C6742": [
+    -0.25,
+    0.375,
+    1.275
+   ],
+   "Junta_96643E": [
+    0.15,
+    0.375,
+    -10.05
+   ],
+   "Livro_28C4BE": [
+    1.38,
+    3.385,
+    -18.4
+   ],
+   "Livro_3C82E6": [
+    1.215,
+    3.235,
+    -18.4
+   ],
+   "Luz_FFD68C_Neon": [
+    -1.191,
+    5.76,
+    -5.563
+   ],
+   "Parede_CE9862": [
+    0.0,
+    6.475,
+    -10.05
+   ],
+   "Piso_BA8252": [
+    0.0,
+    0.235,
+    -10.05
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Porta_996439": [
+    5.82,
+    1.1,
+    -5.6
+   ],
+   "Puxador_202028": [
+    2.875,
+    5.015,
+    -8.466
+   ],
+   "Puxador_FFC43A": [
+    -2.6,
+    0.9,
+    -17.705
+   ],
+   "Ridge_62392B": [
+    0.0,
+    13.584,
+    -10.05
+   ],
+   "Ripa_DCBC8C": [
+    0.0,
+    4.85,
+    -10.05
+   ],
+   "Rodape_96643C": [
+    0.175,
+    2.15,
+    -10.03
+   ],
+   "Sofa_4E9055_Fabric": [
+    -5.85,
+    1.373,
+    -5.6
+   ],
+   "Tabua_B07E50": [
+    0.0,
+    4.375,
+    -10.05
+   ],
+   "Tapete_AA2E34_Fabric": [
+    0.0,
+    0.365,
+    -11.6
+   ],
+   "Tapete_D2463C_Fabric": [
+    -3.8,
+    0.373,
+    -5.6
+   ],
+   "Tapete_FFC43A_Fabric": [
+    0.0,
+    0.369,
+    -11.6
+   ],
+   "Tapete_FFF0D2_Fabric": [
+    -3.8,
+    0.369,
+    -5.6
+   ],
+   "Tela_3C8CFF_Neon": [
+    5.7,
+    2.9,
+    -5.05
+   ],
+   "Telha_643A2B": [
+    0.0,
+    11.581,
+    -10.05
+   ],
+   "Telhado_784634": [
+    0.0,
+    10.53,
+    -9.007
+   ],
+   "Teto_F6ECD6": [
+    0.0,
+    8.89,
+    -10.05
+   ],
+   "Tigela_FF9232": [
+    -1.105,
+    3.017,
+    -11.792
+   ],
+   "Varanda_AF8153": [
+    0.0,
+    0.035,
+    1.275
+   ],
+   "Varao_784C2C": [
+    0.405,
+    3.15,
+    -9.75
+   ],
+   "Vaso_78C8E6": [
+    1.25,
+    3.1,
+    -18.4
+   ],
+   "Vaso_D66E42": [
+    3.6,
+    0.812,
+    -1.9
+   ],
+   "Vaso_F07896": [
+    6.3,
+    2.1,
+    -7.05
+   ],
+   "Veneziana_34784C": [
+    5.8,
+    3.8,
+    0.16
+   ],
+   "Veneziana_469660": [
+    5.8,
+    3.8,
+    0.08
+   ],
+   "Vent_34343A": [
+    0.0,
+    10.512,
+    -10.05
+   ],
+   "Vidro_78C8F0_Glass": [
+    4.7,
+    2.98,
+    -15.7
+   ],
+   "Vidro_AAD7F0_Glass": [
+    0.0,
+    3.8,
+    -5.955
+   ],
+   "Viga_B07A4C": [
+    0.0,
+    8.605,
+    -10.05
+   ]
+  },
+  "min": [
+   -8.95,
+   -0.3,
+   -21.545
+  ],
+  "max": [
+   8.95,
+   14.95,
+   3.35
+  ],
+  "center": [
+   0.0,
+   7.325,
+   -9.098
+  ],
+  "size": [
+   17.9,
+   15.25,
+   24.895
+  ],
+  "longest": 24.895,
+  "pivot": true,
+  "script": "CasasBase.py"
+ },
+ {
+  "name": "Casa3",
+  "triangles": 10588,
+  "limit": 12000,
+  "parts": [
+   "Almofada_407CDE_Fabric",
+   "Almofada_F0AA3C_Fabric",
+   "Almofadinha_FF9232",
+   "Alto_8C909C",
+   "Arandela_383A44_Metal",
+   "Arbusto_40A048",
+   "Arbusto_60BA56",
+   "Bancada_F07864",
+   "Bilhete_FFFAC8",
+   "Boca_383A44",
+   "Ceu_78C8FF",
+   "Chaleira_E43C34_Metal",
+   "ChimneyHole_1E1E22",
+   "Chimney_A04A3A",
+   "Cobertor_468CE6_Fabric",
+   "Colchao_FAFAF8_Fabric",
+   "Cortina_F0786E_Fabric",
+   "Cuba_6E7887_Metal",
+   "Cuba_AAB4C0_Metal",
+   "Cupula_407CDE",
+   "Cupula_FFE6AA_Fabric",
+   "Cupula_FFECBE_Fabric",
+   "Fascia_C8C8C4",
+   "Flor_9654DC",
+   "Flor_E43C34",
+   "Flor_FF78B4",
+   "Flor_FFCE3C",
+   "Floreira_AA7040",
+   "Fogo_50A0FF_Neon",
+   "Folha_28783C",
+   "Folha_5ABE5A",
+   "Forro_FCECCC",
+   "Fruta_54B64C",
+   "Fruteira_F0C85A",
+   "Fundo_B18E5E",
+   "Gaveta_996439",
+   "Junta_A06C42",
+   "Ladrilho_DC463C",
+   "Livro_28C4BE",
+   "Livro_3C82E6",
+   "Luz_FFD68C_Neon",
+   "Morro_5ADC6E_Neon",
+   "Parede_B65440",
+   "Piso_C48C5A",
+   "Pivot",
+   "Plinth_8C8C88",
+   "Poltrona_C48B31_Fabric",
+   "Porta_9E683B",
+   "Porta_DDDBD6",
+   "Porta_E6E6E4",
+   "Porta_FF846E",
+   "Puxador_202028",
+   "Puxador_C8CCD6_Metal",
+   "Puxador_FFC43A",
+   "Puxador_FFC43A_Metal",
+   "Rack_F6F4EE",
+   "Ridge_9C2E26",
+   "Rodape_FAFAF8",
+   "Screen_46AAFF_Neon",
+   "Sofa_3465B6_Fabric",
+   "Sol_FFCE3C_Neon",
+   "Tampo_DEB276",
+   "Tampo_FAFAF6",
+   "Tapete_3C64B4_Fabric",
+   "Tapete_AA2E34_Fabric",
+   "Tapete_FFC43A_Fabric",
+   "Tapete_FFF0D2_Fabric",
+   "Telha_9F2F26",
+   "Telhado_BE382E",
+   "Teto_FCFAF6",
+   "Tijolo_A84836",
+   "Tijolo_BE5640",
+   "Toalha_E43C34_Fabric",
+   "Topo_956238",
+   "Torneira_C8CCD6",
+   "Varanda_B0ACA4",
+   "Varao_784C2C",
+   "Vaso_78C8E6",
+   "Vaso_F0F0EC",
+   "Vent_34343A",
+   "Vidro_78C8F0_Glass",
+   "Vidro_AAD7F0_Glass"
+  ],
+  "part_centers": {
+   "Almofada_407CDE_Fabric": [
+    -5.6,
+    1.872,
+    -8.6
+   ],
+   "Almofada_F0AA3C_Fabric": [
+    -6.673,
+    1.45,
+    -5.2
+   ],
+   "Almofadinha_FF9232": [
+    -6.032,
+    3.017,
+    -8.252
+   ],
+   "Alto_8C909C": [
+    0.964,
+    2.473,
+    -11.477
+   ],
+   "Arandela_383A44_Metal": [
+    3.8,
+    6.65,
+    0.39
+   ],
+   "Arbusto_40A048": [
+    -0.002,
+    1.374,
+    -0.162
+   ],
+   "Arbusto_60BA56": [
+    0.2,
+    1.2,
+    1.05
+   ],
+   "Bancada_F07864": [
+    6.15,
+    1.4,
+    -17.5
+   ],
+   "Bilhete_FFFAC8": [
+    8.0,
+    3.166,
+    -19.44
+   ],
+   "Boca_383A44": [
+    8.2,
+    2.78,
+    -12.6
+   ],
+   "Ceu_78C8FF": [
+    -0.34,
+    3.935,
+    -12.54
+   ],
+   "Chaleira_E43C34_Metal": [
+    6.977,
+    3.025,
+    -16.265
+   ],
+   "ChimneyHole_1E1E22": [
+    7.6,
+    16.9,
+    -16.0
+   ],
+   "Chimney_A04A3A": [
+    2.55,
+    8.425,
+    -7.125
+   ],
+   "Cobertor_468CE6_Fabric": [
+    -7.05,
+    1.6,
+    -16.634
+   ],
+   "Colchao_FAFAF8_Fabric": [
+    -1.055,
+    1.892,
+    -12.95
+   ],
+   "Cortina_F0786E_Fabric": [
+    0.0,
+    3.75,
+    -9.297
+   ],
+   "Cuba_6E7887_Metal": [
+    8.2,
+    2.38,
+    -15.45
+   ],
+   "Cuba_AAB4C0_Metal": [
+    8.2,
+    2.355,
+    -15.45
+   ],
+   "Cupula_407CDE": [
+    -5.6,
+    8.125,
+    -5.2
+   ],
+   "Cupula_FFE6AA_Fabric": [
+    -4.4,
+    1.7,
+    -20.3
+   ],
+   "Cupula_FFECBE_Fabric": [
+    -8.3,
+    4.7,
+    -2.0
+   ],
+   "Fascia_C8C8C4": [
+    0.0,
+    8.6,
+    -10.357
+   ],
+   "Flor_9654DC": [
+    -0.444,
+    3.235,
+    -5.652
+   ],
+   "Flor_E43C34": [
+    0.644,
+    4.825,
+    -9.996
+   ],
+   "Flor_FF78B4": [
+    -0.5,
+    2.862,
+    -5.057
+   ],
+   "Flor_FFCE3C": [
+    0.224,
+    3.418,
+    -9.451
+   ],
+   "Floreira_AA7040": [
+    -0.695,
+    3.475,
+    -10.2
+   ],
+   "Fogo_50A0FF_Neon": [
+    7.8,
+    2.83,
+    -13.05
+   ],
+   "Folha_28783C": [
+    5.552,
+    1.94,
+    -0.708
+   ],
+   "Folha_5ABE5A": [
+    3.925,
+    2.0,
+    -2.134
+   ],
+   "Forro_FCECCC": [
+    0.0,
+    5.15,
+    -11.05
+   ],
+   "Fruta_54B64C": [
+    -0.546,
+    3.057,
+    -12.754
+   ],
+   "Fruteira_F0C85A": [
+    3.9,
+    2.875,
+    -20.3
+   ],
+   "Fundo_B18E5E": [
+    -6.5,
+    2.85,
+    -11.86
+   ],
+   "Gaveta_996439": [
+    -4.4,
+    0.9,
+    -19.73
+   ],
+   "Junta_A06C42": [
+    0.35,
+    0.375,
+    -11.05
+   ],
+   "Ladrilho_DC463C": [
+    6.0,
+    0.39,
+    -11.05
+   ],
+   "Livro_28C4BE": [
+    -5.965,
+    3.385,
+    -11.4
+   ],
+   "Livro_3C82E6": [
+    0.389,
+    3.385,
+    -15.275
+   ],
+   "Luz_FFD68C_Neon": [
+    -0.091,
+    6.245,
+    -6.025
+   ],
+   "Morro_5ADC6E_Neon": [
+    -5.8,
+    2.655,
+    -1.81
+   ],
+   "Parede_B65440": [
+    0.0,
+    7.475,
+    -11.05
+   ],
+   "Piso_C48C5A": [
+    0.0,
+    0.235,
+    -11.05
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Plinth_8C8C88": [
+    0.0,
+    0.35,
+    -11.05
+   ],
+   "Poltrona_C48B31_Fabric": [
+    -8.0,
+    1.235,
+    -5.1
+   ],
+   "Porta_9E683B": [
+    -1.8,
+    3.625,
+    -19.68
+   ],
+   "Porta_DDDBD6": [
+    -5.2,
+    1.1,
+    -2.28
+   ],
+   "Porta_E6E6E4": [
+    5.0,
+    5.7,
+    -20.08
+   ],
+   "Porta_FF846E": [
+    5.392,
+    1.4,
+    -16.877
+   ],
+   "Puxador_202028": [
+    0.912,
+    5.422,
+    -7.5
+   ],
+   "Puxador_C8CCD6_Metal": [
+    6.255,
+    5.475,
+    -15.875
+   ],
+   "Puxador_FFC43A": [
+    -4.4,
+    0.9,
+    -19.705
+   ],
+   "Puxador_FFC43A_Metal": [
+    -1.8,
+    3.625,
+    -19.61
+   ],
+   "Rack_F6F4EE": [
+    -5.2,
+    1.1,
+    -1.65
+   ],
+   "Ridge_9C2E26": [
+    0.0,
+    15.595,
+    -11.05
+   ],
+   "Rodape_FAFAF8": [
+    0.0,
+    5.09,
+    -11.055
+   ],
+   "Screen_46AAFF_Neon": [
+    -5.2,
+    3.525,
+    -1.76
+   ],
+   "Sofa_3465B6_Fabric": [
+    -5.6,
+    1.373,
+    -8.6
+   ],
+   "Sol_FFCE3C_Neon": [
+    -4.3,
+    4.002,
+    -1.8
+   ],
+   "Tampo_DEB276": [
+    -0.075,
+    2.85,
+    -12.05
+   ],
+   "Tampo_FAFAF6": [
+    6.125,
+    2.425,
+    -17.475
+   ],
+   "Tapete_3C64B4_Fabric": [
+    -5.6,
+    0.365,
+    -5.2
+   ],
+   "Tapete_AA2E34_Fabric": [
+    0.0,
+    0.365,
+    -11.6
+   ],
+   "Tapete_FFC43A_Fabric": [
+    0.0,
+    0.369,
+    -11.6
+   ],
+   "Tapete_FFF0D2_Fabric": [
+    -5.6,
+    0.369,
+    -5.2
+   ],
+   "Telha_9F2F26": [
+    0.0,
+    13.066,
+    -11.05
+   ],
+   "Telhado_BE382E": [
+    0.0,
+    11.53,
+    -10.02
+   ],
+   "Teto_FCFAF6": [
+    0.0,
+    9.89,
+    -11.05
+   ],
+   "Tijolo_A84836": [
+    0.0,
+    5.0,
+    -9.2
+   ],
+   "Tijolo_BE5640": [
+    0.0,
+    5.21,
+    -9.675
+   ],
+   "Toalha_E43C34_Fabric": [
+    6.45,
+    2.23,
+    -6.5
+   ],
+   "Topo_956238": [
+    -1.8,
+    6.725,
+    -20.275
+   ],
+   "Torneira_C8CCD6": [
+    8.401,
+    2.722,
+    -15.456
+   ],
+   "Varanda_B0ACA4": [
+    0.0,
+    0.035,
+    1.275
+   ],
+   "Varao_784C2C": [
+    0.0,
+    3.08,
+    -10.988
+   ],
+   "Vaso_78C8E6": [
+    -6.89,
+    3.1,
+    -11.4
+   ],
+   "Vaso_F0F0EC": [
+    3.6,
+    0.845,
+    -1.9
+   ],
+   "Vent_34343A": [
+    0.0,
+    11.872,
+    -11.05
+   ],
+   "Vidro_78C8F0_Glass": [
+    5.3,
+    2.98,
+    -6.8
+   ],
+   "Vidro_AAD7F0_Glass": [
+    0.0,
+    3.85,
+    -8.765
+   ]
+  },
+  "min": [
+   -10.95,
+   -0.3,
+   -23.563
+  ],
+  "max": [
+   10.95,
+   16.95,
+   3.35
+  ],
+  "center": [
+   0.0,
+   8.325,
+   -10.107
+  ],
+  "size": [
+   21.9,
+   17.25,
+   26.913
+  ],
+  "longest": 26.913,
+  "pivot": true,
+  "script": "CasasBase.py"
+ },
+ {
+  "name": "Casa4",
+  "triangles": 11472,
+  "limit": 12000,
+  "parts": [
+   "Almofada_8C4CD2_Fabric",
+   "Almofada_C83C5A_Fabric",
+   "Alto_8C909C",
+   "Arandela_383A44_Metal",
+   "Arbusto_40A048",
+   "Arbusto_60BA56",
+   "Bilhete_FFFAC8",
+   "BocaEscada_202028",
+   "Boca_383A44",
+   "Casaco_AA3C3C",
+   "Caule_28783C",
+   "Ceu_78C8FF",
+   "ChimneyHole_1E1E22",
+   "Chimney_A04A3A",
+   "Cobertor_9650C8_Fabric",
+   "Colchao_FAFAF8_Fabric",
+   "Cortina_9654DC_Fabric",
+   "Cortina_FF78B4_Fabric",
+   "Cuba_6E7887_Metal",
+   "Cuba_AAB4C0_Metal",
+   "Cupula_FFDCE6_Fabric",
+   "Cupula_FFE6AA_Fabric",
+   "Degrau_DEB276",
+   "Espelho_C8E6F5",
+   "Estrado_FAF8F4",
+   "Flor_FF78B4",
+   "Flor_FFCE3C",
+   "Fogo_50A0FF_Neon",
+   "Folha_5ABE5A",
+   "Forro_D6E8F2",
+   "Fruta_54B64C",
+   "Fruta_FF9232",
+   "Fruteira_F0C85A",
+   "Gaveta_E1DFDB",
+   "Geladeira_D2DCE8_Metal",
+   "Ima_3C82E6",
+   "Junta_C4BAAA",
+   "Ladrilho_2C2E38",
+   "Luz_FFD68C_Neon",
+   "Morro_5ADC6E_Neon",
+   "Panela_E43C34_Metal",
+   "Parede_EEE4D0",
+   "Piso_F0ECE4",
+   "Pivot",
+   "Plinth_96928C",
+   "Poltrona_A43149_Fabric",
+   "Porta_505C76",
+   "Porta_54607A",
+   "Porta_6C4427",
+   "Porta_E8E6E2",
+   "Puxador_C8CCD6_Metal",
+   "Puxador_FFC43A",
+   "Revista_E43C34",
+   "Ridge_344264",
+   "Rodape_FAFAF8",
+   "Sanca_784C2C",
+   "Screen_46AAFF_Neon",
+   "Sofa_723EAC_Fabric",
+   "Sol_FFCE3C_Neon",
+   "Tampo_F0EEE8_Marble",
+   "Tampo_F5F4F0_Marble",
+   "Tampo_FAFAF6_Marble",
+   "Tapete_782846_Fabric",
+   "Tapete_96325A_Fabric",
+   "Tapete_AA2E34_Fabric",
+   "Tapete_FFC43A_Fabric",
+   "Telha_354366",
+   "Telhado_40507A",
+   "Teto_FCFAF6",
+   "Topo_DCDAD6",
+   "Torneira_C8CCD6",
+   "Varanda_D6D0C6",
+   "Varao_FFC43A_Metal",
+   "Vaso_3C465A",
+   "Vent_AAD7F0_Glass",
+   "Vidro_78C8F0_Glass",
+   "Vidro_C8E6F5_Glass",
+   "Vidro_D2F0FF_Glass"
+  ],
+  "part_centers": {
+   "Almofada_8C4CD2_Fabric": [
+    -4.2,
+    1.872,
+    -5.5
+   ],
+   "Almofada_C83C5A_Fabric": [
+    0.925,
+    1.92,
+    -8.4
+   ],
+   "Alto_8C909C": [
+    0.478,
+    2.541,
+    -13.164
+   ],
+   "Arandela_383A44_Metal": [
+    3.8,
+    6.65,
+    0.39
+   ],
+   "Arbusto_40A048": [
+    -0.002,
+    1.448,
+    -0.171
+   ],
+   "Arbusto_60BA56": [
+    0.2,
+    1.2,
+    1.05
+   ],
+   "Bilhete_FFFAC8": [
+    9.95,
+    3.302,
+    -21.44
+   ],
+   "BocaEscada_202028": [
+    -1.7,
+    3.965,
+    -12.29
+   ],
+   "Boca_383A44": [
+    2.9,
+    2.78,
+    -22.3
+   ],
+   "Casaco_AA3C3C": [
+    -3.58,
+    3.85,
+    -1.85
+   ],
+   "Caule_28783C": [
+    0.0,
+    1.947,
+    -1.9
+   ],
+   "Ceu_78C8FF": [
+    -0.315,
+    4.085,
+    -10.09
+   ],
+   "ChimneyHole_1E1E22": [
+    9.6,
+    23.9,
+    -17.45
+   ],
+   "Chimney_A04A3A": [
+    9.6,
+    19.9,
+    -17.45
+   ],
+   "Cobertor_9650C8_Fabric": [
+    -6.81,
+    1.6,
+    -15.6
+   ],
+   "Colchao_FAFAF8_Fabric": [
+    -1.7,
+    1.928,
+    -10.855
+   ],
+   "Cortina_9654DC_Fabric": [
+    -0.088,
+    3.8,
+    -7.537
+   ],
+   "Cortina_FF78B4_Fabric": [
+    0.0,
+    11.05,
+    -7.082
+   ],
+   "Cuba_6E7887_Metal": [
+    10.25,
+    2.48,
+    -16.75
+   ],
+   "Cuba_AAB4C0_Metal": [
+    10.25,
+    2.455,
+    -16.75
+   ],
+   "Cupula_FFDCE6_Fabric": [
+    -10.3,
+    4.9,
+    -9.4
+   ],
+   "Cupula_FFE6AA_Fabric": [
+    -10.2,
+    1.7,
+    -18.4
+   ],
+   "Degrau_DEB276": [
+    -2.15,
+    4.34,
+    -21.5
+   ],
+   "Espelho_C8E6F5": [
+    -3.185,
+    3.625,
+    -17.75
+   ],
+   "Estrado_FAF8F4": [
+    -7.075,
+    3.475,
+    -16.325
+   ],
+   "Flor_FF78B4": [
+    -0.5,
+    2.325,
+    -7.564
+   ],
+   "Flor_FFCE3C": [
+    0.224,
+    3.486,
+    -10.451
+   ],
+   "Fogo_50A0FF_Neon": [
+    2.45,
+    2.83,
+    -21.9
+   ],
+   "Folha_5ABE5A": [
+    0.35,
+    1.957,
+    -2.152
+   ],
+   "Forro_D6E8F2": [
+    0.0,
+    4.025,
+    -12.05
+   ],
+   "Fruta_54B64C": [
+    -0.571,
+    2.902,
+    -12.046
+   ],
+   "Fruta_FF9232": [
+    5.904,
+    3.035,
+    -11.334
+   ],
+   "Fruteira_F0C85A": [
+    4.9,
+    2.875,
+    -22.3
+   ],
+   "Gaveta_E1DFDB": [
+    -10.2,
+    0.9,
+    -17.83
+   ],
+   "Geladeira_D2DCE8_Metal": [
+    9.85,
+    3.625,
+    -22.25
+   ],
+   "Ima_3C82E6": [
+    10.15,
+    3.802,
+    -21.434
+   ],
+   "Junta_C4BAAA": [
+    0.0,
+    0.375,
+    -12.05
+   ],
+   "Ladrilho_2C2E38": [
+    6.9,
+    0.39,
+    -18.1
+   ],
+   "Luz_FFD68C_Neon": [
+    -1.622,
+    5.07,
+    -10.8
+   ],
+   "Morro_5ADC6E_Neon": [
+    -10.19,
+    2.655,
+    -6.2
+   ],
+   "Panela_E43C34_Metal": [
+    3.35,
+    3.025,
+    -21.9
+   ],
+   "Parede_EEE4D0": [
+    0.0,
+    10.975,
+    -12.05
+   ],
+   "Piso_F0ECE4": [
+    0.0,
+    1.475,
+    -12.05
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Plinth_96928C": [
+    0.0,
+    0.35,
+    -12.05
+   ],
+   "Poltrona_A43149_Fabric": [
+    -7.2,
+    1.235,
+    -9.3
+   ],
+   "Porta_505C76": [
+    6.4,
+    5.7,
+    -22.08
+   ],
+   "Porta_54607A": [
+    6.943,
+    1.4,
+    -18.427
+   ],
+   "Porta_6C4427": [
+    -9.72,
+    1.1,
+    -5.5
+   ],
+   "Porta_E8E6E2": [
+    -3.23,
+    3.625,
+    -17.0
+   ],
+   "Puxador_C8CCD6_Metal": [
+    6.275,
+    4.05,
+    -18.313
+   ],
+   "Puxador_FFC43A": [
+    -6.654,
+    2.665,
+    -10.683
+   ],
+   "Revista_E43C34": [
+    1.381,
+    3.366,
+    -13.657
+   ],
+   "Ridge_344264": [
+    0.0,
+    22.605,
+    -12.05
+   ],
+   "Rodape_FAFAF8": [
+    0.0,
+    3.97,
+    -12.055
+   ],
+   "Sanca_784C2C": [
+    -0.625,
+    4.04,
+    -10.855
+   ],
+   "Screen_46AAFF_Neon": [
+    -10.24,
+    3.825,
+    -5.5
+   ],
+   "Sofa_723EAC_Fabric": [
+    -4.2,
+    1.373,
+    -5.5
+   ],
+   "Sol_FFCE3C_Neon": [
+    -10.2,
+    4.41,
+    -4.45
+   ],
+   "Tampo_F0EEE8_Marble": [
+    6.4,
+    2.6,
+    -22.3
+   ],
+   "Tampo_F5F4F0_Marble": [
+    6.0,
+    2.6,
+    -16.5
+   ],
+   "Tampo_FAFAF6_Marble": [
+    10.15,
+    2.325,
+    -17.0
+   ],
+   "Tapete_782846_Fabric": [
+    -7.0,
+    0.365,
+    -5.5
+   ],
+   "Tapete_96325A_Fabric": [
+    -7.0,
+    0.373,
+    -5.5
+   ],
+   "Tapete_AA2E34_Fabric": [
+    0.0,
+    0.365,
+    -11.6
+   ],
+   "Tapete_FFC43A_Fabric": [
+    -3.846,
+    0.369,
+    -8.211
+   ],
+   "Telha_354366": [
+    0.0,
+    19.554,
+    -12.05
+   ],
+   "Telhado_40507A": [
+    0.0,
+    19.099,
+    -12.05
+   ],
+   "Teto_FCFAF6": [
+    0.0,
+    12.1,
+    -11.089
+   ],
+   "Topo_DCDAD6": [
+    -3.825,
+    6.725,
+    -17.0
+   ],
+   "Torneira_C8CCD6": [
+    10.401,
+    2.822,
+    -16.756
+   ],
+   "Varanda_D6D0C6": [
+    0.0,
+    0.035,
+    1.675
+   ],
+   "Varao_FFC43A_Metal": [
+    -0.2,
+    4.05,
+    -11.6
+   ],
+   "Vaso_3C465A": [
+    0.06,
+    3.4,
+    -12.16
+   ],
+   "Vent_AAD7F0_Glass": [
+    0.0,
+    10.529,
+    -7.005
+   ],
+   "Vidro_78C8F0_Glass": [
+    6.9,
+    2.975,
+    -16.5
+   ],
+   "Vidro_C8E6F5_Glass": [
+    -7.2,
+    1.0,
+    -5.5
+   ],
+   "Vidro_D2F0FF_Glass": [
+    -0.4,
+    5.91,
+    -5.85
+   ]
+  },
+  "min": [
+   -12.95,
+   -0.3,
+   -25.578
+  ],
+  "max": [
+   12.95,
+   23.95,
+   3.4
+  ],
+  "center": [
+   0.0,
+   11.825,
+   -11.089
+  ],
+  "size": [
+   25.9,
+   24.25,
+   28.978
+  ],
+  "longest": 28.978,
+  "pivot": true,
+  "script": "CasasBase.py"
  }
 ]
