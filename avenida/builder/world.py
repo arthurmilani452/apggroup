@@ -23,7 +23,8 @@ Task 19c: o que ainda era blocos vira âncora dos modelos do Blender (art/blende
 os blocos nos ajudantes do props.py): a caixa-d'água, as casinhas de adobe e o muro (o arco de pedra) do Deserto, o carrossel
 (o gazebo), o chafariz, os portões, as palmeiras-imperiais, a balaustrada e as topiarias do Bairro Nobre, a cobertura do
 posto, a cerca branca e o parquinho do Bairro e a passarela da Praia; os morros de neve da zona 7 viram o modelo
-MontanhaNeve (o do horizonte, Task 10). O farol do mar fica no skyline.py.
+MontanhaNeve (o do horizonte, Task 10), e o morro com cratera da zona 8 também (lava_hill, com a ponta cor de lava). O farol
+do mar fica no skyline.py.
 """
 import math
 
@@ -868,11 +869,23 @@ def biome_vulcao(m, pl, x0):
                 decor.rock(m, s[0], s[1], RNG.uniform(2, 4), FLOOR, (60, 45, 45), "Slate")
     s = pl.spot(x0, 90, 80, 140, 245, 1, 4.0)
     if s:
-        x, z = s
-        for i in range(5):
-            k = 1 - i * 0.18
-            D(m, "Hill", x, FLOOR + i * 18 + 9.5, z, 90 * k, 19, 80 * k, pal[0], "Slate", ry=i * 6, shadow=True)
-        D(m, "Crater", x, FLOOR + 91 + 0.3, z, 26, 0.6, 22, pal[1], "Neon", exact=True, ry=24, shadow=False)
+        lava_hill(m, *s, pal)
+
+
+def lava_hill(m, x, z, pal):
+    """Morro do Vulcão (zona 8): 5 lajes de 90 x 80 em escada e a cratera de lava em cima. Âncora do modelo de montanha com
+    ponta (MontanhaNeve<k>, como o snow_hill da zona 7) na largura dos blocos e esticada para a altura deles (91), as faixas
+    na cor das lajes e a ponta na cor da lava; nada colide. Sorteia o mesmo que os blocos soltos de antes."""
+    hill = Inst("Model", "Hill")
+    for i in range(5):
+        k = 1 - i * 0.18
+        D(hill, "Hill", x, FLOOR + i * 18 + 9.5, z, 90 * k, 19, 80 * k, pal[0], "Slate", ry=i * 6, shadow=True)
+    D(hill, "Crater", x, FLOOR + 91 + 0.3, z, 26, 0.6, 22, pal[1], "Neon", exact=True, ry=24, shadow=False)
+    name = skyline.mountain_model(90, 91, cap=pal[1])
+    colors = {label: skyline._shade(pal[0], f) for label, f in skyline.MOUNTAIN_SHADES.items()}
+    anchor(hill, name, x, FLOOR, z, scale=(0.9, 91 / (100 / skyline.MOUNTAIN_RATIOS[int(name[-1])]), 0.9),
+           colors={**colors, "Snow": pal[1]})
+    m.add(hill)
 
 
 BIOMES = {1: biome_bairro, 2: biome_praia, 3: biome_deserto, 4: biome_neon, 5: biome_nobre, 6: biome_financeiro, 7: biome_montanha, 8: biome_vulcao}

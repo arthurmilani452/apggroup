@@ -1,7 +1,7 @@
 """Construções que ainda eram blocos (fase 3, Task 19c): o farol, a caixa-d'água, as casinhas e o muro do Deserto, o
 carrossel e os enfeites do Bairro Nobre em volta da Joalheria (o chafariz, os portões, as palmeiras-imperiais, a balaustrada
 e as topiarias), e o que mais a varredura achou em blocos sem tarefa (a cobertura do posto, a cerca branca e o parquinho do
-Bairro, a passarela da Praia e os morros de neve da zona 7) viram âncoras dos modelos do Blender (art/blender/Construcoes.py;
+Bairro, a passarela da Praia, os morros de neve da zona 7 e o morro com cratera da zona 8) viram âncoras dos modelos do Blender (art/blender/Construcoes.py;
 as medidas em builder/structures.py), no lugar e no tamanho dos blocos de hoje (R-A9), sorteando o mesmo que antes.
 
 O fecho do pedido "tudo em 3D" é a varredura test_no_blocky_leftovers: nenhum enfeite em blocos sobra no mapa sem uma tarefa
@@ -34,14 +34,16 @@ from test_builder import PART_CLASSES, _attrs, _corners, _flag, _kids, _name, _p
 PLAN = os.path.join(HERE, "..", "..", "docs", "superpowers", "plans", "2026-12-16-avenida-fase3-mapa-3d.md")
 GOLD = (255, 200, 61)
 
-# o Model em blocos de cada construção -> o modelo da âncora dele, e quantas âncoras o mapa tem pelo menos
+# o Model em blocos de cada construção -> o modelo da âncora dele, e quantas âncoras o mapa tem pelo menos (o portão e as
+# topiarias de bola vêm com cada mansão, conferidos no test_structures_are_anchors; quantas mansões cabem depende da semente
+# da zona 5)
 HOLDERS = {"Lighthouse": {"Farol"}, "WaterTank": {"CaixaDagua"}, "AdobeHouse": {"CasaVila1", "CasaVila2"},
            "DesertWall": {"MuroDeserto"}, "Carousel": {"Carrossel"}, "Fountain": {"FonteNobre"}, "Gate": {"PortaoMansao"},
            "RoyalPalm": {"PalmeiraImperial"}, "Balustrade": {"Balaustrada"}, "Topiary": {"TopiariaBola", "TopiariaTorre"},
            "GasCanopy": {"CoberturaPosto"}, "PicketFence": {"CercaBranca"}, "Playground": {"Parquinho"},
            "Boardwalk": {"Passarela"}}
 AT_LEAST = {"Farol": 1, "CaixaDagua": 2, "CasaVila1": 2, "CasaVila2": 2, "MuroDeserto": 2, "Carrossel": 2, "FonteNobre": 2,
-            "PortaoMansao": 4, "PalmeiraImperial": 7, "Balaustrada": 10, "TopiariaBola": 8, "TopiariaTorre": 2,
+            "PortaoMansao": 1, "PalmeiraImperial": 7, "Balaustrada": 10, "TopiariaBola": 2, "TopiariaTorre": 2,
             "CoberturaPosto": 1, "CercaBranca": 10, "Parquinho": 1, "Passarela": 2}
 
 
@@ -176,9 +178,10 @@ def _holders(mp):
 
 
 def test_structures_are_anchors(mapa):
-    """Cada construção é âncora do modelo dela (HOLDERS), quantas o mapa tem (AT_LEAST); só as Hitboxes colidem (CanTouch
+    """Cada construção é âncora do modelo dela (HOLDERS), quantas o mapa tem (AT_LEAST), e cada mansão tem o portão e as
+    2 topiarias de bola dela (o world.biome_nobre põe os três junto com a mansão); só as Hitboxes colidem (CanTouch
     desligado, CanQuery ligado) e nenhum bloco colide. Nenhuma peça em blocos delas fica solta, fora da âncora."""
-    ws, _ = mapa
+    ws, anchors = mapa
     mp = _kids(ws)["Map"]
     found = _holders(mp)
     count = {}
@@ -194,6 +197,8 @@ def test_structures_are_anchors(mapa):
                     assert not _flag(p, "CanCollide"), (name, _name(p))
     for name, n in AT_LEAST.items():
         assert count.get(name, 0) >= n, (name, count)
+    mansions = sum(1 for a in anchors if a[0] == "Mansao")
+    assert count.get("PortaoMansao", 0) == mansions and count.get("TopiariaBola", 0) == 2 * mansions, (mansions, count)
     inside = {id(p) for m in mp.iter("Item") if m.get("class") == "Model" and "Model3D" in _attrs(m) for p in _parts(m)}
     names = {"LighthouseRock", "LighthouseLamp", "LighthouseRoof", "WaterTank", "TankLeg", "TankRoof", "TankLadder", "AdobeBody",
              "AdobeRoof", "ArchRock", "GazeboFloor", "GazeboColumn", "GazeboRoof", "GatePillar", "GateBar", "GateRail",
@@ -223,6 +228,28 @@ def test_zone7_hills_are_mountain_anchors(mapa):
         blocks = [p for p in _parts(m) if _name(p) == "Hill"]
         assert len(blocks) == 4 and not any(_flag(p, "CanCollide") for p in _parts(m)), len(blocks)
     loose = [p for p in zone.findall("Item") if p.get("class") == "Part" and _name(p) == "Hill"]
+    assert loose == []
+
+
+def test_zone8_hill_is_mountain_anchor(mapa):
+    """O morro com cratera da zona 8 (5 lajes de 90 x 80 na escada e a cratera de lava em cima) é âncora do modelo de
+    montanha com ponta (MontanhaNeve<k>, world.lava_hill) esticada para a altura dos blocos (91), as faixas na cor das lajes
+    e a ponta na cor da lava; a cratera fica dentro da âncora e nada colide."""
+    ws, _ = mapa
+    zone = _kids(_kids(ws)["Map"])["Zone8Decor"]
+    hills = [m for m in zone.findall("Item") if m.get("class") == "Model" and _name(m) == "Hill"]
+    assert hills
+    pal = common.ZONE_COLORS[8]
+    for m in hills:
+        attrs = _attrs(m)
+        assert attrs["Model3D"].startswith("MontanhaNeve"), attrs
+        k = skyline.MOUNTAIN_RATIOS[int(attrs["Model3D"][-1])]
+        assert attrs["Model3DScale"] == pytest.approx((0.9, 91 / (100 / k), 0.9), abs=1e-6)
+        assert attrs["Color_Snow"] == pal[1]
+        assert attrs["Color_Rock"] == pal[0]
+        names = [_name(p) for p in _parts(m) if _name(p) != "Anchor"]
+        assert sorted(names) == ["Crater"] + ["Hill"] * 5 and not any(_flag(p, "CanCollide") for p in _parts(m)), names
+    loose = [p for p in zone.findall("Item") if p.get("class") == "Part" and _name(p) in ("Hill", "Crater")]
     assert loose == []
 
 
@@ -445,6 +472,13 @@ def _old_hills(m, x, z, pal):
         D(m, "Hill", x, FLOOR + i * 12 + 6.5, z, 60 * k, 13, 50 * k, c, "Snow" if i == 3 else "Slate", ry=i * 7, shadow=True)
 
 
+def _old_lava_hill(m, x, z, pal):
+    for i in range(5):
+        k = 1 - i * 0.18
+        D(m, "Hill", x, FLOOR + i * 18 + 9.5, z, 90 * k, 19, 80 * k, pal[0], "Slate", ry=i * 6, shadow=True)
+    D(m, "Crater", x, FLOOR + 91 + 0.3, z, 26, 0.6, 22, pal[1], "Neon", exact=True, ry=24, shadow=False)
+
+
 def _hedge(m, x, gz):
     return lambda k: decor.hedge(m, x + k * 11.2, gz, 9.6, 2.2, 3.2, color=(35, 100, 50))
 
@@ -476,6 +510,8 @@ CASES = [
     ("passarela", lambda p: props.boardwalk(p, 388, 24.2, 71.95), lambda p: _old_boardwalk(p, 388, 24.2, 71.95)),
     ("passarela do outro lado", lambda p: props.boardwalk(p, 300, -24.2, -71.95), lambda p: _old_boardwalk(p, 300, -24.2, -71.95)),
     ("morros", lambda p: world.snow_hill(p, 1270, 190, common.ZONE_COLORS[7]), lambda p: _old_hills(p, 1270, 190, common.ZONE_COLORS[7])),
+    ("morro do vulcão", lambda p: world.lava_hill(p, 1580, 200, common.ZONE_COLORS[8]),
+     lambda p: _old_lava_hill(p, 1580, 200, common.ZONE_COLORS[8])),
 ]
 BALUSTRADES = [(860.0, 882.0), (888.0, 894.7), (904.0, 917.5), (1030.0, 1036.2)]
 
