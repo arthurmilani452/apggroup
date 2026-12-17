@@ -66,16 +66,6 @@ MAX_PARTS = 3  # um enfeite de até 3 peças visíveis (a caixa de correio, o co
 LEFTOVERS = [
     (("Map",), ("Barrier", "BarrierPost", "BarrierSign", "BarrierStripe"),
      "jogo: a barreira sólida que fecha o mapa no fim da zona 5 (o visual das obras atrás dela é da Task 33)"),
-    (("JunkShop",), ("AwningPost", "AwningStripe", "AwningValance", "Back", "Barrel", "Counter", "CounterTop", "Crate", "Lamp",
-                     "Scrap", "ScrapPiston", "ScrapSheet", "Side", "Tire", "Title", "TitleFrame", "TitleLeg"),
-     "Task 26: o Ferro-Velho vira o modelo FerroVelho (o balcão de compra continua com o nome e o lugar de jogo)"),
-    (("PlazaDecor",), ("FountainBasin", "FountainBowl", "FountainBowlWater", "FountainCup", "FountainJet", "FountainNeck",
-                       "FountainPillar", "FountainRim", "FountainSpray", "FountainWater"),
-     "Task 26: o chafariz da praça vira o modelo Chafariz"),
-    (("StreetLife",), ("LightBulb", "LightCable"), "Task 21: o varal de luzes vira a âncora VaralLuz em todo o mapa"),
-    (("Zone4Decor",), ("Billboard", "BillboardFrame", "BillboardNeon", "BillboardPost"),
-     "Task 21: os 4 outdoors de poste da Cidade Neon (Zone4Decor, Billboard*) viram âncora Outdoor do Blender (moldura, poste e "
-     "luzes), com a tela no mesmo lugar"),
     (("Zone6Decor", "Zone7Decor", "Zone8Decor"),
      ("Column", "FloorSlab", "ScPlank", "ScPole", "ScRail", "CraneBase", "CraneBrace", "CraneCab", "CraneCable",
       "CraneCounterJib", "CraneHook", "CraneJib", "CraneLoad", "CranePeak", "CraneTower", "CraneWeight", "SoonSign", "SignPost"),

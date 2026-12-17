@@ -205,10 +205,14 @@ def test_plaza_and_spawn(tmp_path):
 
 def test_avenue_and_zones(tmp_path):
     ws = _kids(_workspace(tmp_path))
-    avenue = _kids(ws["Map"])["Avenue"]
-    ax, _, az = _pos(avenue)
-    sx, _, sz = _size(avenue)
-    assert (ax - sx / 2, ax + sx / 2) == (45, 1645) and sz == 36 and az == 0
+    # a pista em peças Avenue lado a lado (Task 21: a da Cidade Neon é molhada), de 45 a 1645
+    pieces = sorted((p for p in ws["Map"].findall("Item") if _name(p) == "Avenue"), key=lambda p: _pos(p)[0])
+    spans = [(_pos(p)[0] - _size(p)[0] / 2, _pos(p)[0] + _size(p)[0] / 2) for p in pieces]
+    assert spans[0][0] == 45 and spans[-1][1] == 1645 and all(a[1] == b[0] for a, b in zip(spans, spans[1:])), spans
+    for avenue in pieces:
+        _, _, az = _pos(avenue)
+        _, _, sz = _size(avenue)
+        assert sz == 36 and az == 0
     zones = _kids(ws["Zones"])
     assert sorted(zones) == [f"Zone{i}" for i in range(1, 9)]
     for n in range(1, 9):
@@ -1877,15 +1881,16 @@ def test_houses_are_anchors_with_hitbox(tmp_path):
 
 
 def test_neon_blade_signs_stay_blocks(tmp_path):
-    """A placa de bandeira dos prédios de neon (o texto do jogo) fica em blocos, fora da âncora (o Swaps não esconde), e
-    encosta nas lajes do modelo: a ponta de dentro fica na frente das lajes (PLATE_OUT da caixa do corpo, na escala)."""
+    """A placa de bandeira dos prédios de neon (o texto do jogo) fica fora da âncora do prédio, na âncora da moldura dela
+    (LetreiroNeon, Task 21: o Swaps esconde o bloco e o texto continua), e encosta nas lajes do modelo: a ponta de dentro fica
+    na frente das lajes (PLATE_OUT da caixa do corpo, na escala)."""
     ws = _workspace(tmp_path)
     mp = _kids(ws)["Map"]
     towers = [h for h in _anchored(mp, {"NeonTower"})]
     blades = [(p, holder) for p, holder in _anchor_of(mp) if _name(p) == "BladeSign"]
     assert len(blades) >= 4, len(blades)
     for p, holder in blades:
-        assert holder is None, _pos(p)
+        assert holder is not None and _attrs(holder)["Model3D"] == "LetreiroNeon", _pos(p)
         assert p.find("Item[@class='SurfaceGui']") is not None
         x, _, z = _pos(p)
         t = min(towers, key=lambda h: math.hypot(_pos(_kids(h)["Anchor"])[0] - x, _pos(_kids(h)["Anchor"])[2] - z))

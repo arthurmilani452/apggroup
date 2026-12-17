@@ -13283,5 +13283,1421 @@
   "longest": 11.75,
   "pivot": true,
   "script": "Portas.py"
+ },
+ {
+  "name": "BarracaLanche",
+  "triangles": 2300,
+  "limit": 2500,
+  "parts": [
+   "Balcao_BA804E",
+   "Carrinho_3A3A4E",
+   "Carrinho_6EC850",
+   "Carrinho_78462E",
+   "Carrinho_E8A452",
+   "Carrinho_FAF2E2",
+   "Carrinho_FAFAFC",
+   "Comida_3A3A4E",
+   "Comida_6EC850",
+   "Comida_78462E",
+   "Comida_E83C3C",
+   "Comida_E8A452",
+   "Comida_FAFAFC",
+   "Comida_FFCC28",
+   "Lanterna_282838",
+   "Lanterna_FF6040_Neon",
+   "Letreiro_181624",
+   "Neon_FF6FB5_Neon",
+   "Pivot",
+   "Poste_C4C8D6",
+   "Roda_2E2E36",
+   "Roda_FFCC28",
+   "ToldoBranco_FAFAFC",
+   "Toldo_FF6FB5"
+  ],
+  "part_centers": {
+   "Balcao_BA804E": [
+    0.0,
+    3.12,
+    -0.15
+   ],
+   "Carrinho_3A3A4E": [
+    0.0,
+    3.777,
+    -0.05
+   ],
+   "Carrinho_6EC850": [
+    0.0,
+    1.72,
+    -2.12
+   ],
+   "Carrinho_78462E": [
+    0.0,
+    1.54,
+    -2.12
+   ],
+   "Carrinho_E8A452": [
+    0.0,
+    1.447,
+    -2.12
+   ],
+   "Carrinho_FAF2E2": [
+    0.0,
+    1.775,
+    -0.125
+   ],
+   "Carrinho_FAFAFC": [
+    0.0,
+    1.62,
+    -1.99
+   ],
+   "Comida_3A3A4E": [
+    1.6,
+    3.31,
+    0.6
+   ],
+   "Comida_6EC850": [
+    1.5,
+    3.56,
+    0.6
+   ],
+   "Comida_78462E": [
+    1.5,
+    3.66,
+    0.6
+   ],
+   "Comida_E83C3C": [
+    -1.41,
+    3.625,
+    -0.487
+   ],
+   "Comida_E8A452": [
+    0.515,
+    3.635,
+    0.6
+   ],
+   "Comida_FAFAFC": [
+    -0.55,
+    3.425,
+    -1.5
+   ],
+   "Comida_FFCC28": [
+    -2.4,
+    3.625,
+    -1.4
+   ],
+   "Lanterna_282838": [
+    0.0,
+    6.125,
+    -2.25
+   ],
+   "Lanterna_FF6040_Neon": [
+    0.0,
+    5.9,
+    -2.25
+   ],
+   "Letreiro_181624": [
+    0.0,
+    8.25,
+    -1.525
+   ],
+   "Neon_FF6FB5_Neon": [
+    0.0,
+    8.25,
+    -1.55
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Poste_C4C8D6": [
+    0.0,
+    4.825,
+    -0.15
+   ],
+   "Roda_2E2E36": [
+    0.0,
+    1.0,
+    0.1
+   ],
+   "Roda_FFCC28": [
+    0.0,
+    1.0,
+    0.1
+   ],
+   "ToldoBranco_FAFAFC": [
+    0.002,
+    6.769,
+    -0.255
+   ],
+   "Toldo_FF6FB5": [
+    -0.002,
+    4.863,
+    -0.255
+   ]
+  },
+  "min": [
+   -3.705,
+   -0.05,
+   -2.649
+  ],
+  "max": [
+   3.705,
+   9.27,
+   2.0
+  ],
+  "center": [
+   0.0,
+   4.61,
+   -0.325
+  ],
+  "size": [
+   7.41,
+   9.32,
+   4.649
+  ],
+  "longest": 9.32,
+  "pivot": true,
+  "script": "Neon.py"
+ },
+ {
+  "name": "CarroVoador",
+  "triangles": 1556,
+  "limit": 2500,
+  "parts": [
+   "Asa_3A3A4E",
+   "Body_FF6FB5",
+   "Farol_FFECBE_Neon",
+   "Jato_C4C8D6",
+   "Jato_FF8C32_Neon",
+   "Neon_2EE6D6_Neon",
+   "Pe_282838",
+   "Pivot",
+   "Vidro_AAE2FF_Glass"
+  ],
+  "part_centers": {
+   "Asa_3A3A4E": [
+    0.0,
+    1.605,
+    1.248
+   ],
+   "Body_FF6FB5": [
+    0.0,
+    1.224,
+    -0.075
+   ],
+   "Farol_FFECBE_Neon": [
+    0.0,
+    0.95,
+    -4.05
+   ],
+   "Jato_C4C8D6": [
+    0.0,
+    1.05,
+    3.95
+   ],
+   "Jato_FF8C32_Neon": [
+    0.0,
+    1.05,
+    4.27
+   ],
+   "Neon_2EE6D6_Neon": [
+    0.0,
+    0.495,
+    0.0
+   ],
+   "Pe_282838": [
+    0.0,
+    0.3,
+    -0.1
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Vidro_AAE2FF_Glass": [
+    0.0,
+    1.65,
+    -0.4
+   ]
+  },
+  "min": [
+   -2.261,
+   -0.05,
+   -4.206
+  ],
+  "max": [
+   2.261,
+   2.5,
+   4.33
+  ],
+  "center": [
+   0.0,
+   1.225,
+   0.062
+  ],
+  "size": [
+   4.521,
+   2.55,
+   8.536
+  ],
+  "longest": 8.536,
+  "pivot": true,
+  "script": "Neon.py"
+ },
+ {
+  "name": "Holofote",
+  "triangles": 1152,
+  "limit": 1500,
+  "parts": [
+   "Base_282838",
+   "Base_2EE6D6_Neon",
+   "Cabeca_3A3A4E",
+   "Cabeca_C4C8D6",
+   "Cabeca_FFCC28",
+   "Cabeca_FFECBE_Neon",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Base_282838": [
+    0.0,
+    0.3,
+    0.0
+   ],
+   "Base_2EE6D6_Neon": [
+    0.0,
+    0.3,
+    0.0
+   ],
+   "Cabeca_3A3A4E": [
+    0.0,
+    1.95,
+    0.0
+   ],
+   "Cabeca_C4C8D6": [
+    0.0,
+    2.0,
+    0.0
+   ],
+   "Cabeca_FFCC28": [
+    0.0,
+    1.425,
+    0.0
+   ],
+   "Cabeca_FFECBE_Neon": [
+    0.0,
+    3.184,
+    -0.431
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.65,
+   -0.05,
+   -1.65
+  ],
+  "max": [
+   1.65,
+   3.507,
+   1.65
+  ],
+  "center": [
+   0.0,
+   1.729,
+   0.0
+  ],
+  "size": [
+   3.3,
+   3.557,
+   3.3
+  ],
+  "longest": 3.557,
+  "pivot": true,
+  "spin_axes": {
+   "Cabeca": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "script": "Neon.py"
+ },
+ {
+  "name": "Holograma1",
+  "triangles": 976,
+  "limit": 2500,
+  "parts": [
+   "Base_282838",
+   "Base_2EE6D6_Neon",
+   "Base_3A3A4E",
+   "Base_FAFAFC_Neon",
+   "Feixe_2EE6D6_Neon",
+   "Holo_2EE6D6_Neon",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Base_282838": [
+    0.0,
+    0.41,
+    0.0
+   ],
+   "Base_2EE6D6_Neon": [
+    0.0,
+    0.72,
+    0.0
+   ],
+   "Base_3A3A4E": [
+    0.0,
+    0.15,
+    0.0
+   ],
+   "Base_FAFAFC_Neon": [
+    0.0,
+    0.9,
+    0.0
+   ],
+   "Feixe_2EE6D6_Neon": [
+    0.0,
+    2.4,
+    0.0
+   ],
+   "Holo_2EE6D6_Neon": [
+    0.0,
+    6.05,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -3.42,
+   -0.05,
+   -3.253
+  ],
+  "max": [
+   3.42,
+   8.5,
+   3.253
+  ],
+  "center": [
+   0.0,
+   4.225,
+   0.0
+  ],
+  "size": [
+   6.84,
+   8.55,
+   6.505
+  ],
+  "longest": 8.55,
+  "pivot": true,
+  "spin_axes": {
+   "Holo": {
+    "point": [
+     0.0,
+     6.5,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "script": "Neon.py"
+ },
+ {
+  "name": "Holograma2",
+  "triangles": 980,
+  "limit": 2500,
+  "parts": [
+   "Base_282838",
+   "Base_3A3A4E",
+   "Base_FAFAFC_Neon",
+   "Base_FFD63C_Neon",
+   "Feixe_FFD63C_Neon",
+   "Holo_FFD63C_Neon",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Base_282838": [
+    0.0,
+    0.41,
+    0.0
+   ],
+   "Base_3A3A4E": [
+    0.0,
+    0.15,
+    0.0
+   ],
+   "Base_FAFAFC_Neon": [
+    0.0,
+    0.9,
+    0.0
+   ],
+   "Base_FFD63C_Neon": [
+    0.0,
+    0.72,
+    0.0
+   ],
+   "Feixe_FFD63C_Neon": [
+    0.0,
+    2.4,
+    0.0
+   ],
+   "Holo_FFD63C_Neon": [
+    0.0,
+    6.45,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -3.42,
+   -0.05,
+   -3.253
+  ],
+  "max": [
+   3.42,
+   9.8,
+   3.253
+  ],
+  "center": [
+   0.0,
+   4.875,
+   0.0
+  ],
+  "size": [
+   6.84,
+   9.85,
+   6.505
+  ],
+  "longest": 9.85,
+  "pivot": true,
+  "spin_axes": {
+   "Holo": {
+    "point": [
+     0.0,
+     6.5,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "script": "Neon.py"
+ },
+ {
+  "name": "Holograma3",
+  "triangles": 1004,
+  "limit": 2500,
+  "parts": [
+   "Base_282838",
+   "Base_3A3A4E",
+   "Base_FAFAFC_Neon",
+   "Base_FF6FB5_Neon",
+   "Feixe_FF6FB5_Neon",
+   "Holo_FF6FB5_Neon",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Base_282838": [
+    0.0,
+    0.41,
+    0.0
+   ],
+   "Base_3A3A4E": [
+    0.0,
+    0.15,
+    0.0
+   ],
+   "Base_FAFAFC_Neon": [
+    0.0,
+    0.9,
+    0.0
+   ],
+   "Base_FF6FB5_Neon": [
+    0.0,
+    0.72,
+    0.0
+   ],
+   "Feixe_FF6FB5_Neon": [
+    0.0,
+    2.4,
+    0.0
+   ],
+   "Holo_FF6FB5_Neon": [
+    0.0,
+    6.796,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -3.42,
+   -0.05,
+   -3.253
+  ],
+  "max": [
+   3.42,
+   9.6,
+   3.253
+  ],
+  "center": [
+   0.0,
+   4.775,
+   0.0
+  ],
+  "size": [
+   6.84,
+   9.65,
+   6.505
+  ],
+  "longest": 9.65,
+  "pivot": true,
+  "spin_axes": {
+   "Holo": {
+    "point": [
+     0.0,
+     6.5,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "script": "Neon.py"
+ },
+ {
+  "name": "LetreiroNeon",
+  "triangles": 604,
+  "limit": 1500,
+  "parts": [
+   "Lampada_FFECBE_Neon",
+   "Moldura_3A3A4E",
+   "Neon_2EE6D6_Neon",
+   "Pivot",
+   "Placa_181624",
+   "Suporte_282838",
+   "Suporte_C4C8D6"
+  ],
+  "part_centers": {
+   "Lampada_FFECBE_Neon": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "Moldura_3A3A4E": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Neon_2EE6D6_Neon": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Placa_181624": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Suporte_282838": [
+    -3.42,
+    0.0,
+    0.0
+   ],
+   "Suporte_C4C8D6": [
+    -3.37,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -3.47,
+   -1.7,
+   -0.26
+  ],
+  "max": [
+   3.373,
+   1.7,
+   0.26
+  ],
+  "center": [
+   -0.048,
+   0.0,
+   0.0
+  ],
+  "size": [
+   6.843,
+   3.4,
+   0.52
+  ],
+  "longest": 6.843,
+  "pivot": true,
+  "script": "Neon.py"
+ },
+ {
+  "name": "Outdoor",
+  "triangles": 1128,
+  "limit": 1500,
+  "parts": [
+   "Estrutura_282838",
+   "Luz_282838",
+   "Luz_3A3A4E",
+   "Luz_FFECBE_Neon",
+   "Neon_2EE6D6_Neon",
+   "Pivot",
+   "Poste_3A3A4E",
+   "Poste_C4C8D6",
+   "Tela_A35BFF"
+  ],
+  "part_centers": {
+   "Estrutura_282838": [
+    0.0,
+    15.736,
+    0.724
+   ],
+   "Luz_282838": [
+    0.0,
+    20.974,
+    -0.392
+   ],
+   "Luz_3A3A4E": [
+    0.0,
+    21.064,
+    -1.279
+   ],
+   "Luz_FFECBE_Neon": [
+    0.0,
+    21.32,
+    -1.38
+   ],
+   "Neon_2EE6D6_Neon": [
+    0.0,
+    17.0,
+    -0.22
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Poste_3A3A4E": [
+    0.0,
+    10.25,
+    0.83
+   ],
+   "Poste_C4C8D6": [
+    0.0,
+    8.3,
+    0.9
+   ],
+   "Tela_A35BFF": [
+    0.0,
+    17.0,
+    0.11
+   ]
+  },
+  "min": [
+   -8.24,
+   -0.05,
+   -1.696
+  ],
+  "max": [
+   8.24,
+   21.634,
+   1.85
+  ],
+  "center": [
+   0.0,
+   10.792,
+   0.077
+  ],
+  "size": [
+   16.48,
+   21.684,
+   3.546
+  ],
+  "longest": 21.684,
+  "pivot": true,
+  "script": "Neon.py"
+ },
+ {
+  "name": "VaralLuz",
+  "triangles": 908,
+  "limit": 1500,
+  "parts": [
+   "Bocal_C4C8D6",
+   "Cabo_22222C",
+   "Cabo_3A3A4E",
+   "Lampada1_A35BFF_Neon",
+   "Lampada2_2EE6D6_Neon",
+   "Lampada3_FF6FB5_Neon",
+   "Lampada4_FFC83D_Neon",
+   "Pivot",
+   "Vidro_AAE2FF_Glass"
+  ],
+  "part_centers": {
+   "Bocal_C4C8D6": [
+    0.0,
+    -0.712,
+    0.0
+   ],
+   "Cabo_22222C": [
+    0.0,
+    -0.3,
+    0.0
+   ],
+   "Cabo_3A3A4E": [
+    0.0,
+    -0.371,
+    -0.0
+   ],
+   "Lampada1_A35BFF_Neon": [
+    -8.25,
+    -0.882,
+    0.0
+   ],
+   "Lampada2_2EE6D6_Neon": [
+    -2.75,
+    -1.183,
+    0.0
+   ],
+   "Lampada3_FF6FB5_Neon": [
+    2.75,
+    -1.183,
+    0.0
+   ],
+   "Lampada4_FFC83D_Neon": [
+    8.25,
+    -0.882,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Vidro_AAE2FF_Glass": [
+    0.0,
+    -1.053,
+    0.0
+   ]
+  },
+  "min": [
+   -11.104,
+   -1.513,
+   -0.29
+  ],
+  "max": [
+   11.104,
+   0.12,
+   0.29
+  ],
+  "center": [
+   0.0,
+   -0.696,
+   0.0
+  ],
+  "size": [
+   22.208,
+   1.633,
+   0.58
+  ],
+  "longest": 22.208,
+  "pivot": true,
+  "script": "Neon.py"
+ },
+ {
+  "name": "FerroVelho",
+  "triangles": 5516,
+  "limit": 6000,
+  "parts": [
+   "Balcao_7A5234",
+   "Balcao_AA7242",
+   "Balcao_CC9660",
+   "Balcao_D64036",
+   "Caixote_7A5234",
+   "Caixote_AA7242",
+   "Caixote_CC9660",
+   "Carros_2C2C34",
+   "Carros_343E52",
+   "Carros_4C7ECC",
+   "Carros_70B05C",
+   "Carros_DE5C4E",
+   "Chapa_969EAC_Metal",
+   "Guindaste_282830",
+   "Guindaste_96D6F5_Glass",
+   "Guindaste_9C9CA6",
+   "Guindaste_FFC224",
+   "Ima_40424E",
+   "Ima_DEE4EE_Metal",
+   "Ima_E43434",
+   "Lampada_40424E",
+   "Lampada_FFE296_Neon",
+   "Moldura_D69624_Metal",
+   "Moldura_FFC83D_Metal",
+   "Moldura_FFE478_Metal",
+   "Parede_4898A4",
+   "Parede_884A32",
+   "Parede_B8643E",
+   "Parede_E4AE3A",
+   "Pivot",
+   "Placa_262834",
+   "Pneu_2C2C34",
+   "Poste_40424E_Metal",
+   "Prateleira_40424E",
+   "Prateleira_4898A4",
+   "Prateleira_7A5234",
+   "Prateleira_969EAC_Metal",
+   "Prateleira_D64036",
+   "Prateleira_DEE4EE_Metal",
+   "Prateleira_E4AE3A",
+   "Sucata_40424E",
+   "Sucata_969EAC_Metal",
+   "Sucata_DEE4EE_Metal",
+   "Sucata_FFC83D_Metal",
+   "Tambor_4898A4",
+   "Tambor_D64036",
+   "Toldo_FAF4E8"
+  ],
+  "part_centers": {
+   "Balcao_7A5234": [
+    2.15,
+    1.5,
+    2.66
+   ],
+   "Balcao_AA7242": [
+    0.0,
+    1.55,
+    1.548
+   ],
+   "Balcao_CC9660": [
+    -2.15,
+    1.5,
+    2.66
+   ],
+   "Balcao_D64036": [
+    0.0,
+    6.392,
+    0.243
+   ],
+   "Caixote_7A5234": [
+    -9.0,
+    1.2,
+    -1.0
+   ],
+   "Caixote_AA7242": [
+    -9.0,
+    1.2,
+    -1.0
+   ],
+   "Caixote_CC9660": [
+    -9.2,
+    3.55,
+    -1.1
+   ],
+   "Carros_2C2C34": [
+    8.893,
+    1.48,
+    -0.931
+   ],
+   "Carros_343E52": [
+    8.792,
+    2.175,
+    -2.135
+   ],
+   "Carros_4C7ECC": [
+    8.85,
+    0.61,
+    -2.0
+   ],
+   "Carros_70B05C": [
+    9.0,
+    1.75,
+    -2.25
+   ],
+   "Carros_DE5C4E": [
+    8.73,
+    2.89,
+    -2.05
+   ],
+   "Chapa_969EAC_Metal": [
+    -9.5,
+    1.08,
+    2.3
+   ],
+   "Guindaste_282830": [
+    0.226,
+    15.802,
+    -2.783
+   ],
+   "Guindaste_96D6F5_Glass": [
+    -6.35,
+    14.75,
+    -1.8
+   ],
+   "Guindaste_9C9CA6": [
+    -9.237,
+    14.7,
+    -3.895
+   ],
+   "Guindaste_FFC224": [
+    0.205,
+    8.808,
+    -2.942
+   ],
+   "Ima_40424E": [
+    9.6,
+    11.7,
+    -2.1
+   ],
+   "Ima_DEE4EE_Metal": [
+    9.6,
+    6.575,
+    -2.1
+   ],
+   "Ima_E43434": [
+    9.6,
+    7.925,
+    -2.1
+   ],
+   "Lampada_40424E": [
+    0.0,
+    10.298,
+    -1.88
+   ],
+   "Lampada_FFE296_Neon": [
+    0.0,
+    7.68,
+    -0.5
+   ],
+   "Moldura_D69624_Metal": [
+    7.45,
+    12.75,
+    -2.55
+   ],
+   "Moldura_FFC83D_Metal": [
+    0.762,
+    11.762,
+    -2.637
+   ],
+   "Moldura_FFE478_Metal": [
+    0.0,
+    11.4,
+    -2.48
+   ],
+   "Parede_4898A4": [
+    -2.337,
+    4.55,
+    -1.93
+   ],
+   "Parede_884A32": [
+    0.0,
+    4.7,
+    -1.125
+   ],
+   "Parede_B8643E": [
+    0.0,
+    4.656,
+    -1.1
+   ],
+   "Parede_E4AE3A": [
+    4.471,
+    4.25,
+    -1.425
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Placa_262834": [
+    0.0,
+    11.4,
+    -2.65
+   ],
+   "Pneu_2C2C34": [
+    9.8,
+    0.92,
+    2.6
+   ],
+   "Poste_40424E_Metal": [
+    0.0,
+    5.375,
+    0.355
+   ],
+   "Prateleira_40424E": [
+    0.0,
+    5.05,
+    -2.72
+   ],
+   "Prateleira_4898A4": [
+    -3.5,
+    4.83,
+    -2.66
+   ],
+   "Prateleira_7A5234": [
+    0.0,
+    5.35,
+    -2.66
+   ],
+   "Prateleira_969EAC_Metal": [
+    2.6,
+    6.66,
+    -2.66
+   ],
+   "Prateleira_D64036": [
+    -3.09,
+    5.78,
+    -2.66
+   ],
+   "Prateleira_DEE4EE_Metal": [
+    3.6,
+    4.93,
+    -2.75
+   ],
+   "Prateleira_E4AE3A": [
+    -2.8,
+    4.83,
+    -2.66
+   ],
+   "Sucata_40424E": [
+    -0.24,
+    4.165,
+    1.41
+   ],
+   "Sucata_969EAC_Metal": [
+    -0.438,
+    3.8,
+    1.3
+   ],
+   "Sucata_DEE4EE_Metal": [
+    2.5,
+    4.42,
+    1.5
+   ],
+   "Sucata_FFC83D_Metal": [
+    4.9,
+    3.63,
+    2.1
+   ],
+   "Tambor_4898A4": [
+    11.75,
+    1.0,
+    -0.95
+   ],
+   "Tambor_D64036": [
+    11.85,
+    1.0,
+    -2.7
+   ],
+   "Toldo_FAF4E8": [
+    0.0,
+    8.445,
+    0.243
+   ]
+  },
+  "min": [
+   -11.102,
+   -0.05,
+   -4.488
+  ],
+  "max": [
+   12.67,
+   17.645,
+   4.39
+  ],
+  "center": [
+   0.784,
+   8.797,
+   -0.049
+  ],
+  "size": [
+   23.772,
+   17.695,
+   8.878
+  ],
+  "longest": 23.772,
+  "pivot": true,
+  "spin_axes": {
+   "Ima": {
+    "point": [
+     9.6,
+     14.9,
+     -2.1
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "script": "Praca.py"
+ },
+ {
+  "name": "Chafariz",
+  "triangles": 3672,
+  "limit": 4000,
+  "parts": [
+   "Agua_46B9EB_Glass",
+   "Bacia_38BACE",
+   "Bacia_76D6E8",
+   "Bacia_F4F2EC",
+   "Borda_D6D2CA",
+   "Coluna_FFC83D_Metal",
+   "Jato_46B9EB_Glass",
+   "Pivot",
+   "Taca_D6D2CA"
+  ],
+  "part_centers": {
+   "Agua_46B9EB_Glass": [
+    0.0,
+    5.065,
+    0.0
+   ],
+   "Bacia_38BACE": [
+    0.0,
+    3.607,
+    0.0
+   ],
+   "Bacia_76D6E8": [
+    0.0,
+    0.735,
+    0.0
+   ],
+   "Bacia_F4F2EC": [
+    0.0,
+    4.725,
+    0.0
+   ],
+   "Borda_D6D2CA": [
+    0.0,
+    1.22,
+    0.0
+   ],
+   "Coluna_FFC83D_Metal": [
+    0.0,
+    5.214,
+    0.0
+   ],
+   "Jato_46B9EB_Glass": [
+    0.0,
+    5.249,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Taca_D6D2CA": [
+    0.0,
+    5.1,
+    0.0
+   ]
+  },
+  "min": [
+   -11.3,
+   -0.05,
+   -11.3
+  ],
+  "max": [
+   11.3,
+   9.5,
+   11.3
+  ],
+  "center": [
+   0.0,
+   4.725,
+   0.0
+  ],
+  "size": [
+   22.6,
+   9.55,
+   22.6
+  ],
+  "longest": 22.6,
+  "pivot": true,
+  "script": "Praca.py"
+ },
+ {
+  "name": "EstatuaMascote",
+  "triangles": 2368,
+  "limit": 3000,
+  "parts": [
+   "Base_D69624_Metal",
+   "Corpo_FFC83D_Metal",
+   "Olho_FFE478_Metal",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Base_D69624_Metal": [
+    0.3,
+    3.005,
+    -0.05
+   ],
+   "Corpo_FFC83D_Metal": [
+    -0.019,
+    3.213,
+    -0.12
+   ],
+   "Olho_FFE478_Metal": [
+    0.361,
+    4.392,
+    -0.422
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.308,
+   -0.05,
+   -1.16
+  ],
+  "max": [
+   1.68,
+   6.01,
+   1.053
+  ],
+  "center": [
+   0.186,
+   2.98,
+   -0.054
+  ],
+  "size": [
+   2.988,
+   6.06,
+   2.213
+  ],
+  "longest": 6.06,
+  "pivot": true,
+  "script": "Praca.py"
+ },
+ {
+  "name": "CanteiroPraca",
+  "triangles": 936,
+  "limit": 1200,
+  "parts": [
+   "Borda_38BACE",
+   "Borda_CEC4B6",
+   "Flor2_FFC83D",
+   "Flor3_FFFFFF",
+   "Flor_FF6FB5",
+   "Folha_54B042",
+   "Miolo_FFC428",
+   "Pivot",
+   "Terra_6E4A30"
+  ],
+  "part_centers": {
+   "Borda_38BACE": [
+    0.0,
+    0.5,
+    0.0
+   ],
+   "Borda_CEC4B6": [
+    0.0,
+    0.5,
+    0.0
+   ],
+   "Flor2_FFC83D": [
+    0.032,
+    1.385,
+    0.0
+   ],
+   "Flor3_FFFFFF": [
+    0.032,
+    1.385,
+    0.0
+   ],
+   "Flor_FF6FB5": [
+    0.032,
+    1.385,
+    0.0
+   ],
+   "Folha_54B042": [
+    0.0,
+    1.1,
+    0.0
+   ],
+   "Miolo_FFC428": [
+    0.0,
+    1.426,
+    0.01
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Terra_6E4A30": [
+    0.0,
+    1.025,
+    0.0
+   ]
+  },
+  "min": [
+   -3.57,
+   -0.05,
+   -3.57
+  ],
+  "max": [
+   3.57,
+   1.524,
+   3.57
+  ],
+  "center": [
+   0.0,
+   0.737,
+   0.0
+  ],
+  "size": [
+   7.14,
+   1.574,
+   7.14
+  ],
+  "longest": 7.14,
+  "pivot": true,
+  "script": "Praca.py"
  }
 ]

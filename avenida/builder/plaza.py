@@ -1,0 +1,107 @@
+"""
+Praça e Ferro-Velho em 3D (fase 3, Task 26; spec A.9 item 1): as medidas dos modelos do Blender (art/blender/Praca.py) num
+lugar só, para o desenho, o gerador (world.build_plaza e world.build_junkshop, pelo props.structure_anchor) e os testes.
+
+Cada modelo é desenhado na escala 1, no frame da âncora da versão em blocos de hoje (o pé da âncora em y = 0, a peça Pivot na
+origem):
+  FerroVelho      o Ferro-Velho (o Map.JunkShop), a âncora no pé do barraco em JUNK["at"], sem giro: a frente (o balcão)
+                  para +Z, para o chafariz. O barraco de chapas remendadas (o fundo e os lados), o balcão de compra de
+                  tábuas com a sucata em cima (o PromptPoint do jogo continua na peça Counter em blocos), o toldo listrado nos
+                  postes, a lâmpada, a placa com a moldura dourada e a engrenagem (o texto FERRO-VELHO é do jogo: o SurfaceGui
+                  da peça Title em blocos, na face de `text`), o guindaste amarelo saindo do canto de trás (CRANE) com o ímã
+                  gigante (Ima, com o cabo: balança e gira devagar, Hover e Spin) em cima da pilha de carros amassados (PILE),
+                  os pneus, os tambores e os caixotes
+  Chafariz        o chafariz da praça em 3 níveis: a bacia grande com a borda (Borda) e a água (Agua), a coluna, a bacia do
+                  meio, o pescoço e a taça de cima (onde a estátua pisa, na altura FOUNTAIN["cup"]), a água caindo de um
+                  nível para o outro e os 4 esguichos (Jato)
+  EstatuaMascote  a estátua dourada do mascote do jogo, personagem original: um ladrãozinho de desenho, cabeçudo, de gorro com
+                  pompom, máscara e camisa listrada, erguendo o malote de dinheiro com o $ na mão direita e a outra mão na
+                  cintura, num pedestal redondo; fica em cima da taça do chafariz, olhando para o nascimento (STATUE["ry"]:
+                  a frente -Z do modelo vira +Z, o Spawn)
+  CanteiroPraca   a floreira redonda da praça (as 2 do lado da avenida): a borda de pedra com a faixa colorida, a terra e as
+                  flores em volta (o arbusto de cima continua a âncora Arbusto de sempre)
+
+MODELS[nome]:
+  box     a caixa (min, max) da versão em blocos na escala 1, no frame da âncora (o modelo fica nela)
+  solids  as Hitboxes: (cx, cy, cz, sx, sy, sz, redondo), redondo = cilindro em pé de diâmetro sx. Onde a versão em blocos
+          colide (R-A9) e, no Ferro-Velho, a pilha de carros amassados (no lugar dos tambores de antes, que não colidiam: o
+          jogador não atravessa a pilha que vê)
+  colors  os rótulos que a âncora repinta (nenhum: as cores são as do desenho)
+  loose   os rótulos do desenho que ficam fora das Hitboxes na altura de quem anda, e não colidem (como os blocos: a borda e a
+          água do chafariz, as flores da floreira, a sucata, as prateleiras, os pneus, os tambores e os caixotes)
+  tall    quanto o modelo pode passar da altura dos blocos (o guindaste sobe acima da placa)
+  tris    limite de triângulos (a praça é a vista mais cheia do mapa, R-A16c: modelos enxutos)
+  text    as áreas do texto do jogo: (eixo da normal, face em blocos, para dentro +1/-1, faixa no outro eixo do chão, faixa
+          em y); a face do modelo fica 0,1 atrás
+SPIN, RPM, HOVER e ALPHAS: as peças que se mexem (rótulo -> (ponto, eixo)), o atributo Spin ("<rótulo>:<rpm>"), o atributo
+Hover ("<rótulo>:<studs>", a Vida no mapa sobe, desce e gira a peça) e o Alpha_<Rótulo> (a água).
+"""
+
+# o chafariz: o pé (o topo do piso do meio da praça), a bacia grande (diâmetro, altura), a coluna (diâmetro, altura, do topo da
+# bacia para cima) e a altura da taça de cima, onde a estátua pisa
+FOUNTAIN = dict(top=0.30, basin=(22.0, 1.0), pillar=(3.0, 5.0), cup=9.5)
+STATUE = dict(ry=180.0)  # a frente (-Z do modelo) olha +Z: o Spawn, de onde o jogador chega
+# o Ferro-Velho: o pé do barraco (x, z; y = world.TOP)
+JUNK = dict(at=(-26.0, -24.0))
+# o guindaste: o mastro no canto de trás à esquerda do barraco (x, z, lado), dentro da Hitbox do fundo; o alto do mastro, as
+# vigas da lança (de baixo, de cima; a lança vai até o ímã), a ponta da torre e o carrinho na ponta da lança (de baixo, de cima)
+CRANE = dict(mast=(-6.35, -3.62, 1.0), top=15.2, jib=(15.3, 16.3), peak=17.6, trolley=(14.3, 15.35))
+# a pilha de carros amassados (a Hitbox): o centro (x, z) e o tamanho (x, y, z), encostada no lado direito do barraco
+PILE = dict(center=(8.85, -2.1), size=(4.0, 3.4, 3.0))
+# o ímã: onde ele pende (x, z: em cima da metade de fora da pilha, longe do toldo quando gira), o alto do cabo (o Pivot_Ima,
+# dentro do carrinho na ponta da lança) e o alto e o pé do ímã
+MAGNET = dict(at=(9.6, -2.1), cable_top=14.9, top=9.0, bottom=6.3)
+# as 2 floreiras redondas: o pé, o raio na praça, os ângulos e o tamanho (diâmetro, altura)
+PLANTER = dict(y0=0.25, r=29.5, angles=(45, 315), d=7.0, h=1.0)
+
+STRUCTURE_TRIS = 4000
+
+MODELS = {
+    "FerroVelho": dict(
+        box=((-11.0838, 0.0, -3.9), (12.4, 13.0, 4.5)),
+        solids=[(0.0, 4.05, -3.5, 14.0, 7.9, 0.8, False),
+                *[(k * 6.4, 4.2, -0.9, 0.8, 7.8, 5.4, False) for k in (-1, 1)],
+                (0.0, 1.6, 1.5, 13.0, 3.2, 2.4, False),
+                *[(k * 7.2, 4.0, 4.0, 0.5, 8.0, 0.5, False) for k in (-1, 1)],
+                (PILE["center"][0], PILE["size"][1] / 2, PILE["center"][1], *PILE["size"], False)],
+        colors=(), loose=("Ima", "Sucata", "Prateleira", "Pneu", "Tambor", "Caixote", "Chapa"), tall=1.4, tris=6000,
+        text=[("z", -2.4, -1, (-6.5, 6.5), (10.1, 12.7))]),
+    "Chafariz": dict(
+        box=((-11.25, 0.0, -11.25), (11.25, FOUNTAIN["cup"], 11.25)),
+        solids=[(0.0, FOUNTAIN["basin"][1] / 2, 0.0, FOUNTAIN["basin"][0], FOUNTAIN["basin"][1], FOUNTAIN["basin"][0], True),
+                (0.0, FOUNTAIN["basin"][1] + FOUNTAIN["pillar"][1] / 2, 0.0, FOUNTAIN["pillar"][0], FOUNTAIN["pillar"][1],
+                 FOUNTAIN["pillar"][0], True)],
+        colors=(), loose=("Borda", "Jato"), tall=1.05, tris=STRUCTURE_TRIS, text=[]),
+    "EstatuaMascote": dict(box=((-1.05, 0.0, -1.05), (1.6, 5.75, 1.05)), solids=[], colors=(), loose=(), tall=1.15, tris=3000,
+                           text=[]),
+    "CanteiroPraca": dict(
+        box=((-PLANTER["d"] / 2, 0.0, -PLANTER["d"] / 2), (PLANTER["d"] / 2, 1.06, PLANTER["d"] / 2)),
+        solids=[(0.0, PLANTER["h"] / 2, 0.0, PLANTER["d"], PLANTER["h"], PLANTER["d"], True)],
+        colors=(), loose=("Flor", "Flor2", "Flor3", "Miolo", "Folha"), tall=1.7, tris=1200, text=[]),
+}
+
+SPIN = {"FerroVelho": {"Ima": ((MAGNET["at"][0], MAGNET["cable_top"], MAGNET["at"][1]), (0.0, 1.0, 0.0))}}
+RPM = {"FerroVelho": ("Ima", 2.0)}
+HOVER = {"FerroVelho": ("Ima", 0.4)}
+ALPHAS = {"Chafariz": {"Agua": 0.3, "Jato": 0.35}}
+
+
+def solid_boxes(name):
+    """As Hitboxes do modelo na escala 1, no frame da âncora: (cx, cy, cz, sx, sy, sz, redondo)."""
+    return list(MODELS[name]["solids"])
+
+
+def spin_attribute(name):
+    """O valor do atributo Spin da âncora ("<rótulo>:<rpm>") ou None."""
+    if name not in RPM:
+        return None
+    label, rpm = RPM[name]
+    return f"{label}:{rpm:g}"
+
+
+def hover_attribute(name):
+    """O valor do atributo Hover da âncora ("<rótulo>:<studs>", quanto sobe e desce) ou None."""
+    if name not in HOVER:
+        return None
+    label, amp = HOVER[name]
+    return f"{label}:{amp:g}"

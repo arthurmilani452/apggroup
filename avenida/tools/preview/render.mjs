@@ -1,6 +1,10 @@
 // Tira os screenshots da prévia do mapa (1280 x 720), uma imagem por câmera.
 //
-//   node avenida/tools/preview/render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [câmera ...]
+//   node avenida/tools/preview/render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>] [câmera ...]
+//
+// --clock=<hora>: a hora do dia (0 a 24, a do Lighting.ClockTime) de todas as fotos, como o ciclo de dia e noite do jogo
+// (Task 22): o sol, o céu e, entre 18,5 e 6,5, a noite (as luzes dos postes e as janelas acesas). A zona com FixedClock (a
+// Cidade Neon) mantém a hora dela no céu. Sem a opção, cada zona usa a hora dela, como antes.
 //
 // --portas: a porta da frente de cada loja na foto (Task 19): aberta (para dentro), fora (aberta para fora) ou fechada
 // (o padrão), por exemplo --portas Pastelaria=fechada,Joalheria=aberta,Posto=fora.
@@ -24,7 +28,15 @@ const checkModels = args.includes('--check-models');
 const doorsAt = args.indexOf('--portas');
 const doors = doorsAt >= 0 ? args[doorsAt + 1] || '' : '';
 const skip = new Set(doorsAt >= 0 ? [doorsAt, doorsAt + 1] : []);
-const [sceneArg, outArg, ...only] = args.filter((a, i) => a !== '--check-models' && !skip.has(i));
+const clockArg = args.find((a) => a.startsWith('--clock='));
+const clock = clockArg ? Number(clockArg.slice('--clock='.length)) : null;
+if (clockArg && !(clock >= 0 && clock < 24)) {
+	console.error('--clock=<hora> pede um número de 0 a 24');
+	process.exit(1);
+}
+const [sceneArg, outArg, ...only] = args.filter(
+	(a, i) => a !== '--check-models' && !skip.has(i) && !a.startsWith('--clock='),
+);
 if (!sceneArg || !outArg) {
 	console.error('uso: node render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [câmera ...]');
 	process.exit(1);
@@ -40,6 +52,7 @@ if (!fs.existsSync(THREE_DIR)) {
 }
 const CHECKER_DIR = path.join(HERE, '..', '..', 'art', 'checker');
 const MODELS_DIR = path.join(HERE, '..', '..', 'art', 'blender', 'out');
+const TELAS_DIR = path.join(HERE, '..', '..', 'art', 'neon', 'telas');
 const TYPES = { '.png': 'image/png', '.fbx': 'application/octet-stream', '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
 
 const server = http.createServer((req, res) => {
@@ -50,6 +63,7 @@ const server = http.createServer((req, res) => {
 	else if (url === '/scene.json') file = scenePath;
 	else if (url.startsWith('/checker/')) file = path.join(CHECKER_DIR, path.basename(url));
 	else if (url.startsWith('/models/')) file = path.join(MODELS_DIR, path.basename(url));
+	else if (url.startsWith('/telas/')) file = path.join(TELAS_DIR, path.basename(url));
 	else if (url.startsWith('/three/')) file = path.join(THREE_DIR, path.normalize(url.slice('/three/'.length)));
 	if (!file || !file.startsWith(url.startsWith('/three/') ? THREE_DIR : '/') || !fs.existsSync(file)) {
 		res.writeHead(404);
@@ -68,7 +82,10 @@ try {
 	page.on('pageerror', (e) => console.error('erro na página:', e.message));
 	// um FBX que não existe devolve 404 de propósito (a versão em blocos fica): não é erro
 	page.on('console', (m) => { if (m.type() === 'error' && !m.location().url.includes('/models/')) console.error('console:', m.text()); });
-	await page.goto(`http://127.0.0.1:${port}/` + (doors ? `?portas=${encodeURIComponent(doors)}` : ''));
+	const query = [];
+	if (doors) query.push(`portas=${encodeURIComponent(doors)}`);
+	if (clock !== null) query.push(`clock=${clock}`);
+	await page.goto(`http://127.0.0.1:${port}/` + (query.length ? `?${query.join('&')}` : ''));
 	await page.waitForFunction(() => window.ready !== undefined, null, { timeout: 60000 });
 	await page.evaluate(() => window.ready);
 	if (checkModels) process.exitCode = await checkBoxes(page);

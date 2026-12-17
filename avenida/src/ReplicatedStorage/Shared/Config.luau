@@ -505,12 +505,17 @@ Config.Zones = {
 	{ Name = "Bairro", Biome = "Bairro", Colors = { { 96, 170, 80 }, { 245, 232, 200 }, { 200, 60, 50 } }, Light = { ClockTime = 14.5, Tint = { 248, 244, 255 }, Saturation = 0.25, Bloom = 0.8, Fog = 1 } },
 	{ Name = "Praia", Biome = "Praia", Colors = { { 240, 220, 160 }, { 46, 214, 200 }, { 255, 255, 255 } }, Light = { ClockTime = 13, Tint = { 255, 246, 235 }, Saturation = 0.35, Bloom = 0.8, Fog = 1 } },
 	{ Name = "Deserto", Biome = "Deserto", Colors = { { 235, 150, 70 }, { 190, 100, 70 }, { 90, 150, 80 } }, Light = { ClockTime = 12, Tint = { 255, 235, 215 }, Saturation = 0.3, Bloom = 0.8, Fog = 1.6 } },
-	{ Name = "Cidade Neon", Biome = "Cidade Neon", Colors = { { 22, 22, 32 }, { 163, 91, 255 }, { 46, 230, 214 }, { 255, 111, 181 } }, Light = { ClockTime = 18.5, Tint = { 235, 225, 255 }, Saturation = 0.35, Bloom = 1.4, Fog = 1 } },
+	{ Name = "Cidade Neon", Biome = "Cidade Neon", Colors = { { 22, 22, 32 }, { 163, 91, 255 }, { 46, 230, 214 }, { 255, 111, 181 } }, Light = { ClockTime = 18.5, FixedClock = true, Tint = { 235, 225, 255 }, Saturation = 0.35, Bloom = 1.4, Fog = 1 } },
 	{ Name = "Bairro Nobre", Biome = "Bairro Nobre", Colors = { { 40, 90, 50 }, { 255, 255, 255 }, { 255, 200, 61 } }, Light = { ClockTime = 16.3, Tint = { 255, 236, 205 }, Saturation = 0.3, Bloom = 0.9, Fog = 1, SunRays = 0.2 } },
 	{ Name = "Centro Financeiro", Biome = "Centro Financeiro", Colors = { { 120, 130, 150 }, { 60, 70, 90 } }, Light = { ClockTime = 14, Tint = { 248, 244, 255 }, Saturation = 0.2, Bloom = 0.8, Fog = 1 } },
 	{ Name = "Montanha Nevada", Biome = "Montanha Nevada", Colors = { { 240, 245, 255 }, { 140, 170, 210 } }, Light = { ClockTime = 12, Tint = { 235, 245, 255 }, Saturation = 0.1, Bloom = 0.8, Fog = 1.4 } },
 	{ Name = "Vulcao", Biome = "Vulcao", Colors = { { 50, 30, 30 }, { 255, 90, 30 } }, Light = { ClockTime = 19, Tint = { 255, 225, 210 }, Saturation = 0.35, Bloom = 1.2, Fog = 1.4 } },
 }
+
+-- Dia e noite (Task 22, Shared/DayCycle): o ciclo roda no relógio do servidor. Length = o ciclo inteiro (s), Day = quanto dele é dia
+-- (do Sunrise ao Sunset, em horas do jogo; o resto é a noite). À noite (NightLights) acendem as luzes dos postes e as janelas.
+-- A zona com Light.FixedClock (a Cidade Neon) fica na ClockTime dela (fim de tarde) em vez de seguir o ciclo.
+Config.DayCycle = { Length = 720, Day = 480, Sunrise = 6.5, Sunset = 18.5, NightLights = true }
 
 Config.Lighting = {
 	Technology = "Future",
@@ -843,6 +848,7 @@ Config.Models = {
 	Banca = 93802380321724,
 	Banco = 108211065874825,
 	BarcoPesca = 95426671586273,
+	BarracaLanche = 89294591631849,
 	BoiaPato = 117066891808581,
 	Cacto = 138211133684625,
 	CadeiraPraia = 95996382100190,
@@ -850,10 +856,12 @@ Config.Models = {
 	Caixa = 76162033033326,
 	CaixaDagua = 122551255073772,
 	Canteiro = 72455317926832,
+	CanteiroPraca = 88928332047704,
 	CarroHatch = 113927635450494,
 	CarroPicape = 125937435099647,
 	CarroSeda = 93297391459787,
 	CarroVelho = 96152031607158,
+	CarroVoador = 86392364717475,
 	Carrossel = 114606294565927,
 	Casa1 = 87849829099867,
 	Casa2 = 87914692071629,
@@ -867,6 +875,7 @@ Config.Models = {
 	CasteloAreia = 74551089417493,
 	CercaBranca = 109532585341679,
 	CercaViva = 119987509384855,
+	Chafariz = 71742809602963,
 	Chinelo = 105293706890504,
 	CoberturaPosto = 89349889825753,
 	Cofre = 106528985791173,
@@ -874,6 +883,7 @@ Config.Models = {
 	DecodComum = 71382025447570,
 	DecodEpico = 106020176464774,
 	DecodRaro = 118703709393379,
+	EstatuaMascote = 112094876459089,
 	Estilingue = 107668064787151,
 	FachadaEletronicos = 133830429905692,
 	FachadaJoalheria = 74626252686679,
@@ -881,16 +891,22 @@ Config.Models = {
 	FachadaPosto = 121196283703482,
 	FachadaQuiosque = 87193667680333,
 	Farol = 138448425172597,
+	FerroVelho = 134310921006361,
 	Flores = 103314003924812,
 	FonteNobre = 139456656734431,
 	GuardaSol = 122546593138175,
 	Hidrante = 121998121678853,
+	Holofote = 124966108798122,
+	Holograma1 = 102541950196873,
+	Holograma2 = 127893222519355,
+	Holograma3 = 96634440020441,
 	InteriorEletronicos = 93406713310144,
 	InteriorJoalheria = 111710060305854,
 	InteriorPastelaria = 139831488859392,
 	InteriorPosto = 130666935563394,
 	InteriorQuiosque = 123633585521663,
 	Lancha = 84428653413556,
+	LetreiroNeon = 109376867981614,
 	Lixeira = 91196379322679,
 	Malote = 106617581517663,
 	Mansao = 104052089547672,
@@ -905,6 +921,7 @@ Config.Models = {
 	Morro = 113660558595709,
 	MuroDeserto = 128434683468965,
 	Obelisco = 108188894877586,
+	Outdoor = 84183645641064,
 	PalmeiraImperial = 117403570490872,
 	Parquinho = 133179554550299,
 	Passarela = 94394060856505,
@@ -948,6 +965,7 @@ Config.Models = {
 	TorreSalvaVidas = 122150318771495,
 	TotemPosto = 101952682585155,
 	Trampolim = 127497004568887,
+	VaralLuz = 100227863187986,
 	Vaso = 136233491867641,
 	Veleiro = 137654462642565,
 	Vulcao = 79549723127454,
@@ -955,6 +973,25 @@ Config.Models = {
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo isto (s) antes de seguir
 Config.ModelsLoad = { Wait = 8 }
+
+-- Vida no mapa (StarterPlayerScripts/WorldLife, Task 21): o que se mexe só na tela de cada jogador. Nada roda a mais de
+-- Range studs da câmera; com "gráficos baixos" (LowGfx) sai o vapor e fica metade dos carros voadores e dos feixes.
+Config.WorldLife = {
+	Range = 450,
+	ScreenEvery = 3, -- s entre as imagens de um telão (atributo Screens)
+	Hover = { Period = 4 }, -- s de um sobe e desce do holograma (a altura vem do atributo Hover)
+	-- holofotes (atributo Sky): vão e voltam Swing graus em volta do ângulo de saída em Period s, o feixe Tilt graus da
+	-- vertical (como o canhão do modelo Holofote, neon.SPOT), Length studs, da largura Width[1] na boca até Width[2] lá em
+	-- cima, com o brilho Day de dia e Night de noite
+	Sky = { Swing = 55, Period = 14, Tilt = 20, Length = 320, Width = { 3, 24 }, Day = 0.6, Night = 2.2, Color = { 225, 235, 255 } },
+	-- vapor dos bueiros (atributo Steam): partículas por segundo, vida, velocidade e tamanho (de, até), a cor (iluminada pelo neon)
+	Steam = { Rate = 7, Life = { 2.5, 4 }, Speed = { 3, 5.5 }, Size = { 1.2, 5.5 }, Color = { 214, 200, 255 } },
+	-- portais das zonas (atributo Portal, Task 25): a cortina entre os pilares do arco. Alpha = a Transparency do mapa (o pytest
+	-- confere com decor.PORTAL_ALPHA); pulsa Amp em volta dela a cada Period s e os brilhos sobem Speed studs/s (Tile = studs por ladrilho)
+	Portal = { Alpha = 0.6, Amp = 0.12, Period = 3.5, Speed = 2.5, Tile = 8 },
+	SkyRoutes = { Range = 700 }, -- os carros voadores andam quando a câmera está a até isto do meio da rota
+	LowGfx = { CarsEvery = 2, BeamsEvery = 2 },
+}
 
 -- Eventos de analytics (GDD 14)
 Config.Analytics = {

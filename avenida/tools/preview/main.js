@@ -303,6 +303,19 @@ function sunDirection(clock) {
 	return new THREE.Vector3(-west, up, south).normalize();
 }
 
+// ---------------------------------------------------------------- dia e noite (Task 22)
+
+// ?clock=<hora> (a opção --clock do render.mjs): a hora de todas as fotos; sem ela, cada zona usa a hora dela
+const CLOCK = new URLSearchParams(location.search).has('clock') ? Number(new URLSearchParams(location.search).get('clock')) : null;
+const SUNRISE = 6.5, SUNSET = 18.5; // Config.DayCycle
+const NIGHT = CLOCK !== null && (CLOCK >= SUNSET || CLOCK < SUNRISE);
+// as mesmas contas do NightLights.luau: uma janela em cada cinco fica apagada, e as acesas têm um de três tons quentes
+const WARM_HEX = ['FFD078', 'FFC460', 'FFE2A0'];
+function windowLook(x, y, z) {
+	const h = Math.floor(Math.abs(x * 12.9898 + z * 78.233 + y * 3.7)) % 1000;
+	return h % 5 === 0 ? null : WARM_HEX[h % 3];
+}
+
 // ---------------------------------------------------------------- cena
 
 let DATA = null;
@@ -381,6 +394,13 @@ async function placeSwaps() {
 		const tpl = cache.get(s.name);
 		if (!tpl) continue;
 		const inst = tpl.clone(true);
+		// NightGlow da âncora (Task 22): à noite as peças <rótulo>_... do modelo (as janelas) viram Neon quente
+		const look = NIGHT && s.glow ? windowLook(...s.pos) : null;
+		if (look) {
+			inst.traverse((o) => {
+				if (o.isMesh && o.name.startsWith(`${s.glow}_`)) o.material = modelMaterial(look, 'Neon');
+			});
+		}
 		// Color_<Rótulo> da âncora: repinta as malhas chamadas <Rótulo>_... (como o Swaps do jogo)
 		for (const [label, hex] of Object.entries(s.colors || {})) {
 			inst.traverse((o) => {
@@ -404,6 +424,8 @@ async function placeSwaps() {
 		// para fora subtrai (?portas=<Id>=aberta|fora|fechada, do render.mjs --portas)
 		const way = s.door ? { aberta: 1, fora: -1 }[DOOR_STATES[s.door.shop]] || 0 : 0;
 		inst.rotation.y = THREE.MathUtils.degToRad(s.yaw + (way ? way * s.door.turn : 0));
+		// a âncora inclinada (o trecho do varal, Task 21): CFrame.Angles(0, yaw, tilt) = a ordem XYZ do three com x = 0
+		if (s.tilt) inst.rotation.z = THREE.MathUtils.degToRad(s.tilt);
 		// Model3DScale: um número (a mesma escala nos 3 eixos) ou [x, y, z], cada eixo do frame do modelo (como o Swaps)
 		if (Array.isArray(s.scale)) inst.scale.set(...s.scale);
 		else inst.scale.multiplyScalar(s.scale);
@@ -466,13 +488,37 @@ async function textureLayer(list) {
 	}
 }
 
+// Telões da Cidade Neon (Task 21): o ImageLabel do SurfaceGui vira uma placa com o PNG de avenida/art/neon/telas (a primeira
+// imagem do atributo Screens; na tela do jogo elas trocam), sem luz (brilha como o SurfaceGui com LightInfluence 0)
+async function pictureLayer(list) {
+	const loader = new THREE.TextureLoader();
+	const basis = new THREE.Matrix4();
+	for (const f of list) {
+		const t = await loader.loadAsync(`/telas/${f.image}.png`);
+		t.colorSpace = THREE.SRGBColorSpace;
+		t.anisotropy = 8;
+		const plane = new THREE.Mesh(new THREE.PlaneGeometry(f.w, f.h), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
+		const u = new THREE.Vector3(...f.u), v = new THREE.Vector3(...f.v);
+		plane.quaternion.setFromRotationMatrix(basis.makeBasis(u, v, new THREE.Vector3().crossVectors(u, v)));
+		plane.position.set(...f.c);
+		plane.renderOrder = 2;
+		scene.add(plane);
+	}
+}
+
 async function load() {
 	const params = new URLSearchParams(location.search);
 	DATA = await (await fetch(params.get('scene') || '/scene.json')).json();
 	const hidden = await placeSwaps(); // as peças em blocos de uma âncora com modelo carregado somem
 	const groups = new Map();
-	for (const p of DATA.parts) {
+	const glowing = new Set(NIGHT ? DATA.glows || [] : []);
+	for (const [index, part] of DATA.parts.entries()) {
+		let p = part;
 		if (p[20] && hidden.has(p[20])) continue;
+		if (glowing.has(index)) { // a janela em blocos acende à noite (uma em cada cinco fica apagada)
+			const look = windowLook(p[1], p[2], p[3]);
+			if (look) p = [...p.slice(0, 16), parseInt(look, 16), 'Neon', 0, 0, ...p.slice(20)];
+		}
 		const [shape, , , , , , , , , , , , , , , , , mat, tr, cast] = p;
 		const t = Math.round(tr * 20) / 20;
 		const key = `${shape}|${mat}|${t}|${cast}`;
@@ -503,6 +549,7 @@ async function load() {
 	if (DATA.terrain) for (const mesh of terrainMeshes(DATA.terrain)) scene.add(mesh);
 	await checkerLayer(DATA.checker || []);
 	await textureLayer(DATA.textures || []);
+	await pictureLayer(DATA.pictures || []);
 
 	// bloom seletivo: só o Neon brilha (no Roblox o Threshold 1,6 deixa de fora o plástico iluminado pelo sol)
 	const renderPass = new RenderPass(scene, camera);
@@ -616,7 +663,8 @@ function setLighting(v) {
 	const L = DATA.lighting;
 	const lt = L.Lighting || {};
 	const zone = v.zone ? DATA.zones[v.zone - 1] : null;
-	const clock = zone?.ClockTime ?? lt.ClockTime ?? 14.5;
+	// --clock: a hora das fotos, menos na zona com FixedClock (a Cidade Neon fica no fim de tarde, como no jogo)
+	const clock = CLOCK !== null && !zone?.FixedClock ? CLOCK : zone?.ClockTime ?? lt.ClockTime ?? 14.5;
 	const dir = sunDirection(clock);
 	const day = smooth(-0.08, 0.3, dir.y);
 	const low = 1 - smooth(0.05, 0.45, dir.y);
@@ -666,8 +714,8 @@ function setLighting(v) {
 	for (const l of pointLights) scene.remove(l);
 	pointLights.length = 0;
 	const look = v.pos.clone().addScaledVector(fwd, 60);
-	const near = DATA.lights.map((l) => [l, look.distanceTo(new THREE.Vector3(l[0], l[1], l[2]))])
-		.filter((a) => a[1] < 260).sort((a, b) => a[1] - b[1]).slice(0, 12);
+	const near = DATA.lights.filter((l) => !l[6] || NIGHT).map((l) => [l, look.distanceTo(new THREE.Vector3(l[0], l[1], l[2]))])
+		.filter((a) => a[1] < 260).sort((a, b) => a[1] - b[1]).slice(0, NIGHT ? 28 : 12);
 	for (const [l] of near) {
 		const pl = new THREE.PointLight(rgb(l[3]), l[5] * (dir.y > 0.2 ? 6 : 14), l[4] * 1.4, 1.3);
 		pl.position.set(l[0], l[1], l[2]);

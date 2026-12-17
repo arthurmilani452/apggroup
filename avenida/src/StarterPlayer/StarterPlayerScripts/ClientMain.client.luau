@@ -33,6 +33,8 @@ local Highlights = require(script.Parent:WaitForChild("Highlights"))
 local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Alarm = require(script.Parent:WaitForChild("Alarm"))
+local WorldLife = require(script.Parent:WaitForChild("WorldLife"))
+local NightLights = require(script.Parent:WaitForChild("NightLights"))
 
 -- Cutscenes e TutorialUI nunca derrubam o resto: se o módulo falhar ao carregar, entra um substituto vazio
 -- (o título vira "libera o personagem na hora").
@@ -376,7 +378,8 @@ if not panelsOk then
 end
 
 ---------------------------------------------------------------------
--- Mundo na tela: placas, contornos, luz por zona, efeitos e alarme (cada um sozinho: um que falha não derruba os outros)
+-- Mundo na tela: placas, contornos, luz por zona, efeitos, Vida no mapa e alarme (cada um sozinho: um que falha não derruba
+-- os outros)
 ---------------------------------------------------------------------
 for name, start in
 	{
@@ -384,6 +387,8 @@ for name, start in
 		Highlights = Highlights.Start,
 		ZoneLight = ZoneLight.Start,
 		FX = FX.Start,
+		WorldLife = WorldLife.Start,
+		NightLights = NightLights.Start,
 	}
 do
 	task.spawn(function()
