@@ -33,8 +33,9 @@
 	  frame da máquina, o clone chamado Model3D, os atributos Pivot_<Rótulo>/Axis_<Rótulo> de cada peça que se mexe
 	  (Config.PlotLook.Machine.Moving: o Rolo e a Nota, cada um num Model filho do clone com o pivô no ponto e o UpVector no
 	  eixo), Spin e Print. Quem mexe é a Vida no mapa (Task 24).
-	- Built.NameSign: a placa do dono (PlacaDono): dois postes (SignPost, colidem) e a moldura de neon na cor do terreno
-	  (Config.PlotLook.Colors) em volta do ponto Sign, atrás dele (a placa com o nome é da tela, WorldSigns, por cima).
+	- Built.NameSign: a placa do dono (PlacaDono): a moldura de neon na cor do terreno (Config.PlotLook.Colors) flutuando
+	  em volta do ponto Sign, atrás dele (a placa com o nome é da tela, WorldSigns, por cima); sem postes e sem nada que
+	  colida ou entre em consulta (não segura ninguém nem tiro).
 	- Built.Treadmill: a esteira de velocidade (Esteira; a parte D faz funcionar) na âncora Treadmill (o lugar antigo sem
 	  ela: Config.PlotLook.Treadmill.At): a lona Belt (onde se pisa) e o painel Console colidem, e o Attachment SignPoint do
 	  painel é o lugar da placa da esteira.
@@ -1184,28 +1185,23 @@ end
 -- Placa do dono e esteira (Task 27)
 ---------------------------------------------------------------------
 
--- A placa do dono (Built.NameSign): dois postes no gramado da frente da casa (colidem) e a moldura de neon na cor do terreno
--- em volta do ponto Sign, postes e moldura Back atrás dele (a placa com o nome é da tela, WorldSigns, e fica por cima). Com o
--- PlacaDono do Blender: o modelo faz o visual, o neon dele (Neon_...) na cor do terreno, e os postes em blocos ficam
--- colidindo, quase invisíveis. Frame do modelo: no chão, embaixo do ponto Sign, Back para trás.
+-- A placa do dono (Built.NameSign): a moldura de neon na cor do terreno flutuando em volta do ponto Sign, Back atrás dele (a
+-- placa com o nome é da tela, WorldSigns, e fica por cima). Sem postes: nada aqui colide nem entra em consulta (não segura
+-- ninguém nem tiro). Com o PlacaDono do Blender: o modelo faz o visual, o neon dele (Neon_...) na cor do terreno, e as
+-- barras em blocos saem. Frame do modelo: no chão, embaixo do ponto Sign, Back para trás.
 local function buildOwnerSign(ctx: Ctx, sign: Vector3)
 	local S = Look.OwnerSign
 	local color = Look.Colors[ctx.index] or Look.Colors[1]
 	local m = model(ctx.built, "NameSign")
 	local x, z = sign.X, sign.Z - S.Back
-	local solid: Opts = { solid = true, exact = true, shadow = true }
-	for _, s in { -1, 1 } do
-		box(ctx, m, "SignPost", x + s * S.Posts, (SINK + S.Cap) / 2, z, S.Post, S.Cap - SINK, S.Post, S.PostColor, "Metal", solid)
-	end
-	-- a moldura: as barras de cima e de baixo de um poste ao outro, os lados por dentro dos postes, entre elas
-	local inner = S.Posts - S.Post / 2 - Gap
-	local b = S.Bar
+	-- a moldura: as barras de cima e de baixo de um lado ao outro, os lados por dentro, entre elas
+	local half, b = S.Half, S.Bar
 	local neon: Opts = { exact = true, shadow = false }
 	for _, y in { S.Bottom, S.Top } do
-		box(ctx, m, "SignFrame", x, y, z, 2 * inner, b, b, color, "Neon", neon)
+		box(ctx, m, "SignFrame", x, y, z, 2 * half, b, b, color, "Neon", neon)
 	end
 	for _, s in { -1, 1 } do
-		span(ctx, m, "SignFrame", x + s * (inner - b), x + s * inner, S.Bottom + b / 2 + Gap, S.Top - b / 2 - Gap, z - b / 2, z + b / 2, color, "Neon", neon)
+		span(ctx, m, "SignFrame", x + s * (half - b), x + s * half, S.Bottom + b / 2 + Gap, S.Top - b / 2 - Gap, z - b / 2, z + b / 2, color, "Neon", neon)
 	end
 	local clone = swapModel("PlacaDono", ctx.base * CFrame.new(x, 0, z), m, false)
 	if clone then

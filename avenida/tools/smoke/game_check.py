@@ -658,7 +658,16 @@ for index, plot in plotModels do
 						end
 					end
 				end
-				if sign then c.structure, c.decor = structure(sign, {{ SignPost = true }}) end
+				-- a placa flutua (sem postes): nenhuma peça em blocos fica e nada dela colide, toca ou entra em consulta
+				if sign then
+					c.decor, c.solidAll = 0, 0
+					for _, d in sign:GetDescendants() do
+						if d:IsA("BasePart") then
+							if not (placa and d:IsDescendantOf(placa)) then c.decor += 1 end
+							if d.CanCollide or d.CanQuery or d.CanTouch then c.solidAll += 1 end
+						end
+					end
+				end
 				t27.sign = c
 			end
 			if models3D and models3D:FindFirstChild("Esteira") then
@@ -1404,9 +1413,9 @@ def check(result):
         if g:
             seen27.add("PlacaDono")
             row(g.get("present") and g.get("solid") == 0 and g.get("neon", 0) > 0 and g.get("neonOk") == g.get("neon")
-                and g.get("structure") == 2 and g.get("decor") == 0,
-                f"{where}: PlacaDono sem colisão ({g.get('solid')} colidem), neon na cor do terreno {g.get('neonOk')}/{g.get('neon')}, "
-                f"postes quase invisíveis {g.get('structure')}/2 ({g.get('decor')} enfeites)")
+                and g.get("decor") == 0 and g.get("solidAll") == 0,
+                f"{where}: PlacaDono flutuando sem postes, neon na cor do terreno {g.get('neonOk')}/{g.get('neon')}, "
+                f"{g.get('decor')} peças em blocos, {g.get('solidAll')} peças da placa colidem ou entram em consulta")
         e = t.get("tread")
         if e:
             seen27.add("Esteira")

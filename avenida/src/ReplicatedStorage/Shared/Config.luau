@@ -217,17 +217,15 @@ Config.PlotLook = {
 		{ 255, 90, 80 }, { 255, 160, 60 }, { 255, 220, 70 }, { 90, 200, 110 }, { 60, 190, 230 }, { 110, 120, 250 },
 		{ 230, 110, 220 },
 	},
-	-- Placa do dono (o PlacaDono do Blender): dois postes no gramado da frente da casa e a moldura de neon na cor do terreno
-	-- em volta do ponto Sign. A placa com o nome é da tela (WorldSigns) e fica por cima: a moldura e os postes ficam Back
-	-- atrás do ponto. Frame: no chão, embaixo do ponto, Back para trás; X = tangente, Y = para cima.
+	-- Placa do dono (o PlacaDono do Blender): a moldura de neon na cor do terreno flutuando em volta do ponto Sign, sem
+	-- postes (fix da Task 27: os postes de 28 studs enfeiavam a base), sem colisão nem consulta (não segura ninguém nem tiro).
+	-- A placa com o nome é da tela (WorldSigns) e fica por cima: a moldura fica Back atrás do ponto. Frame: no chão, embaixo
+	-- do ponto, Back para trás; X = tangente, Y = para cima.
 	OwnerSign = {
-		Posts = 6.6, -- x do meio de cada poste, dos dois lados
-		Post = 0.6, -- lado do poste (o bloco que colide)
+		Half = 6.25, -- meia largura da moldura (x da face de fora das barras dos lados)
 		Back = 0.8,
 		Bottom = 20.6, Top = 27.4, -- y do meio da barra de baixo e da de cima da moldura (o ponto Sign fica entre elas)
 		Bar = 0.4, -- grossura das barras de neon
-		Cap = 28.4, -- topo dos postes
-		PostColor = { 52, 54, 64 },
 	},
 	-- Esteira de velocidade (o Esteira do Blender; a parte D faz funcionar): na âncora Treadmill do terreno, no chão; a lona
 	-- corre no eixo X e o painel fica no -X (quem corre olha para o caminho do meio). Colidem a lona (Belt, onde se pisa) e o

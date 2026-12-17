@@ -15,9 +15,9 @@ builder/bases.py):
   Farm       a máquina de dinheiro (frame da máquina: no chão, a frente +X, para o caminho): o corpo, o capô redondo, a janela
              de luz verde, o Rolo que gira (Spin) e a Nota que sai da fenda para a bandeja (Print), as notas, a engrenagem,
              os botões e a chaminé; o Rolo e a Nota no ponto e no eixo do Config.PlotLook.Machine.Moving;
-  PlacaDono  a moldura de neon do nome do dono (frame: no chão, embaixo do ponto Sign, Back atrás dele): dois postes de
-             metal com bolas douradas, a moldura de neon (Neon: o PlotBuilder pinta na cor do terreno) e a estrela dourada
-             em cima; a placa com o nome é da tela e fica por cima (a moldura toda atrás do ponto);
+  PlacaDono  a moldura de neon do nome do dono (frame: no chão, embaixo do ponto Sign, Back atrás dele), flutuando, sem
+             postes: a moldura de neon (Neon: o PlotBuilder pinta na cor do terreno) e a estrela dourada em cima; a placa
+             com o nome é da tela e fica por cima (a moldura toda atrás do ponto);
   Esteira    a esteira de velocidade (frame da âncora Treadmill; a lona corre no X, o painel no -X): o tapete, a base
              cromada, a lona escura com frisos, os trilhos, as faixas de neon azul (Faixa), o rolo de trás, a torre do painel
              com o capô do motor e o raio dourado, a cabeça do painel com a tela (Tela) e as alças com os punhos; em cima da
@@ -428,15 +428,11 @@ def star_outline(r_out, r_in, n=5):
 
 
 def placa_dono():
-    """A moldura de neon do nome do dono, nos postes em blocos (que ficam colidindo, quase invisíveis)."""
-    data = layout()
-    S = data["look"]["OwnerSign"]
+    """A moldura de neon do nome do dono, flutuando em volta do ponto Sign (sem postes: a placa não colide), no lugar das
+    barras de neon em blocos."""
+    S = layout()["look"]["OwnerSign"]
     m = lp.Model("PlacaDono", limit=bases.TRIS["PlacaDono"], view=(0.35, 0.25, 1.4))
-    for b in blocks(data["sign"]["blocks"], "SignPost"):
-        x = b["pos"][0]
-        m.add("Poste", lp.rgb(*S["PostColor"]), shape_pole, at((x, -0.3, 0)), "Metal", r=0.28, h=S["Cap"] + 0.3, segments=6)
-        m.sphere("Bola", GOLD, 0.42, pos=(x, S["Cap"] + 0.25, 0), segments=6, rings=4, **METAL)
-    inner = S["Posts"] - S["Post"] / 2 - 0.05 - S["Bar"] / 2
+    inner = S["Half"] - S["Bar"] / 2  # o meio das barras dos lados
     frame = lp.rounded_outline([(-inner, S["Bottom"]), (inner, S["Bottom"]), (inner, S["Top"]), (-inner, S["Top"])], 0.9, steps=3)
     m.loop("Neon", WHITE, [(x, y, 0.0) for x, y in frame], S["Bar"] / 2, normal=(0, 0, 1), segments=4, **NEON)
     m.prism("Estrela", GOLD, star_outline(1.1, 0.48), 0.3, pos=(0, S["Top"] + 1.25, 0), plane="XY", **METAL)

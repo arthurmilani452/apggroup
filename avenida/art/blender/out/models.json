@@ -15268,19 +15268,18 @@
  },
  {
   "name": "PlacaDono",
-  "triangles": 280,
-  "limit": 320,
+  "triangles": 176,
+  "limit": 200,
   "parts": [
-   "Bola_FFC83D_Metal",
+   "Estrela_FFC83D_Metal",
    "Neon_FAFAF8_Neon",
-   "Pivot",
-   "Poste_343640_Metal"
+   "Pivot"
   ],
   "part_centers": {
-   "Bola_FFC83D_Metal": [
+   "Estrela_FFC83D_Metal": [
     0.0,
     28.755,
-    -0.0
+    0.0
    ],
    "Neon_FAFAF8_Neon": [
     0.0,
@@ -15291,34 +15290,29 @@
     0.0,
     0.0,
     0.0
-   ],
-   "Poste_343640_Metal": [
-    0.0,
-    14.05,
-    0.0
    ]
   },
   "min": [
-   -6.964,
-   -0.3,
-   -0.42
+   -6.25,
+   -0.05,
+   -0.2
   ],
   "max": [
-   6.964,
+   6.25,
    29.75,
-   0.42
+   0.2
   ],
   "center": [
    0.0,
-   14.725,
-   -0.0
+   14.85,
+   0.0
   ],
   "size": [
-   13.927,
-   30.05,
-   0.84
+   12.5,
+   29.8,
+   0.4
   ],
-  "longest": 30.05,
+  "longest": 29.8,
   "pivot": true,
   "script": "Bases.py"
  }

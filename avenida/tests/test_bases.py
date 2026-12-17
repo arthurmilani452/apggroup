@@ -480,9 +480,10 @@ def test_farm_model_moving_parts_and_size():
 
 
 def test_owner_sign_model_frames_the_name():
-    """A PlacaDono no frame da placa (no chão, embaixo do ponto Sign, Back atrás dele): os postes no lugar dos postes em
-    blocos (que colidem, quase invisíveis) e a moldura de neon (Neon) em volta do ponto Sign, toda atrás dele (a placa com o
-    nome, da tela, fica por cima e não é cortada pela moldura de frente)."""
+    """A PlacaDono no frame da placa (no chão, embaixo do ponto Sign, Back atrás dele): só a moldura de neon (Neon) e a
+    estrela, flutuando em volta do ponto Sign (fix da Task 27: sem postes, que enfeiavam a base na frente das janelas), toda
+    atrás dele (a placa com o nome, da tela, fica por cima e não é cortada pela moldura de frente), no lugar da moldura em
+    blocos."""
     data = _layout()
     m = _models()["PlacaDono"]
     S = data["look"]["OwnerSign"]
@@ -493,14 +494,20 @@ def test_owner_sign_model_frames_the_name():
     lo, hi = _box(neon)
     assert lo[0] <= point[0] - 4 and hi[0] >= point[0] + 4 and lo[1] < point[1] - 2 and hi[1] > point[1] + 2, (lo, hi)
     assert hi[2] <= point[2] - 0.2, (hi[2], point)
-    posts = [b for b in data["sign"]["blocks"] if b["name"] == "SignPost"]
-    assert len(posts) == 2 and all(b["solid"] for b in posts)
-    poste = _verts(m, {"Poste"})
-    for b in posts:
-        near = [c for c in poste if abs(c.x - b["pos"][0]) < 1.0 and c.y < 10]
-        assert near and all(abs(c.x - b["pos"][0]) <= b["size"][0] / 2 + 0.5 and abs(c.z - b["pos"][2]) <= b["size"][2] / 2 + 0.5 for c in near), b["pos"]
+    blo, bhi = _block_box(data["sign"]["blocks"])
+    for i in range(3):
+        assert abs(lo[i] - blo[i]) <= 0.15 and abs(hi[i] - bhi[i]) <= 0.15, ("xyz"[i], lo, hi, blo, bhi)
+    labels = {g["label"] for g in m.groups.values()}
+    assert labels == {"Neon", "Estrela", "Pivot"}, labels  # sem postes
     alo, ahi = _box(_verts(m))
-    assert alo[1] >= -0.35 and ahi[1] <= S["Cap"] + 1.6, (alo, ahi)
+    assert alo[1] >= S["Bottom"] - 0.5 and ahi[1] <= S["Top"] + 2.5, (alo, ahi)  # flutua: nada até o chão
+
+
+def test_owner_sign_has_no_colliding_part():
+    """A placa do dono flutua e não segura ninguém nem tiro: nenhuma peça em blocos dela colide (nem postes, que saíram)."""
+    rows = _layout()["sign"]["blocks"]
+    assert rows and not [b for b in rows if b["solid"]], [b["name"] for b in rows if b["solid"]]
+    assert {b["name"] for b in rows} == {"SignFrame"}
 
 
 def test_treadmill_model_room_to_run():
