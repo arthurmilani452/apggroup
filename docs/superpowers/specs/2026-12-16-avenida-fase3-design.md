@@ -503,6 +503,19 @@ O VFX Studio é um plugin do Studio do dono e não roda aqui. Os efeitos são fe
 roubos, só o soco de câmera. Segue a regra da GDD 13.5: nenhuma cutscene tira o controle no meio de uma briga ou fuga,
 então ela não roda se um segurança ou policial estiver perseguindo o jogador.
 
+**Estoque das lojas e relógio do servidor** (pedido do dono em 17/12; ele escolheu a opção que eu recomendei):
+- **Rodada:** a cada **5 minutos** todas as lojas do servidor reabastecem. O relógio é um só para o servidor inteiro.
+- **Estoque:** cada loja aguenta **3 roubos por rodada**, somando todos os jogadores. Depois do terceiro, ela fica
+  **FECHADA** até a próxima rodada:
+  - placa e luz de "FECHADO" na porta;
+  - o prompt do caixa some;
+  - os seguranças continuam lá.
+- **Relógio no topo da tela,** para todo mundo: "Lojas reabastecem em 4:32", e por loja o estoque que sobra (●●○).
+- **A regra de hoje continua por cima:** cada loja reabre para quem roubou só depois do tempo de "Reabre" (20 s a 2 min,
+  GDD 7.1), mas nunca antes da rodada dela ter estoque.
+- **Números:** `Config.ShopStock = { Round = 300, PerRound = 3 }`. O estoque vem de um módulo puro testado no Lune.
+- O tutorial nunca fica sem loja: a Pastelaria não tem limite para quem está no tutorial.
+
 **Ordem das partes:** A (mapa, com as lojas maiores) → D → B (interface) → C (polícia).
 
 ## 7. Como se confere
