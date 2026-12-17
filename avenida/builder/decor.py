@@ -1,6 +1,8 @@
 """
 Props reaproveitáveis do mapa (Task 20): poste, banco, árvore, palmeira, cacto, arbusto, canteiro,
 faixa de pedestre, placa e arco de zona, toldo listrado, caixa de correio (as manchas de grama agora são terreno).
+Fase 3, Task 19b: o arbusto, as flores, o canteiro, a cerca viva e a pedra são âncoras dos modelos do Blender
+(art/blender/Natureza.py; medidas em nature.py), sorteando o mesmo que os blocos de antes (o mapa é semeado).
 
 Regras (GDD 13.1 e brief da Task 20):
 - decoração não colide, não é tocada e fica fora das consultas (raycast), a não ser com solid=True
@@ -11,7 +13,8 @@ Regras (GDD 13.1 e brief da Task 20):
 """
 import math
 
-from common import ANCHORS, BALL, CYL, MAP, RNG, SHOPS, TERRAIN, box, part, vary
+import nature
+from common import ANCHORS, BALL, BOXES, CYL, MAP, RNG, SHOPS, TERRAIN, box, part, vary
 from rbxlx import CF, Color, Inst, Token, UDim2
 from swap import anchor, hitbox
 
@@ -351,34 +354,76 @@ def cactus(parent, x, z, y0=FLOOR, s=1.0, color=(90, 150, 80), ry=None):
     return True
 
 
+def skipped(helper):
+    """O ajudante `helper` que sorteia o mesmo, sem pôr nada no mapa nem nos registros do gerador: o mapa é semeado, e o
+    enfeite que sai (para caber no orçamento de triângulos, R-A14) não muda o lugar do resto."""
+    def run(parent, *args, **kw):
+        boxes, anchors = len(BOXES), len(ANCHORS)
+        helper(Inst("Model", "Skipped"), *args, **kw)
+        del BOXES[boxes:]
+        del ANCHORS[anchors:]
+    return run
+
+
 def bush(parent, x, z, y0=FLOOR, d=2.8, color=None):
+    """Arbusto: âncora do modelo Arbusto1 (a bola só, d < 2,4) ou Arbusto2 / Arbusto3 (com a bola menor no +X, girado para o
+    lado sorteado; nature.py) na escala d / nature.BUSH_D, com as folhas na cor sorteada (Color_Folha e os tons). Os blocos:
+    a bola e, de d = 2,4 para cima, a bola menor do lado. Nada colide."""
     color = color or RNG.choice(LEAF)
-    B(parent, "Bush", x, y0 + d * 0.32, z, d, color, "LeafyGrass")
+    m = Inst("Model", "Bush")
+    B(m, "Bush", x, y0 + d * 0.32, z, d, color, "LeafyGrass")
+    name, ry = "Arbusto1", (x * 37 + z * 61) % 360  # o giro sem sortear (o resto do mapa fica igual)
     if d >= 2.4:
         a = RNG.uniform(0, 2 * math.pi)
-        B(parent, "Bush", x + d * 0.4 * math.cos(a), y0 + d * 0.22, z + d * 0.4 * math.sin(a), d * 0.7, tuple(int(c * 0.85) for c in color), "LeafyGrass")
+        B(m, "Bush", x + d * 0.4 * math.cos(a), y0 + d * 0.22, z + d * 0.4 * math.sin(a), d * 0.7, tuple(int(c * 0.85) for c in color), "LeafyGrass")
+        name, ry = ("Arbusto2" if a < math.pi else "Arbusto3"), -math.degrees(a)  # o +X do modelo para a bola menor
+    anchor(m, name, x, y0, z, ry=ry, scale=d / nature.BUSH_D, colors=nature.tones(color, "Folha"))
+    parent.add(m)
+    return m
 
 
-def flowers(parent, x, z, y0=FLOOR, n=3, spread=1.6, colors=None):
-    """Tufo de flores: um montinho de folhas e n flores redondas em cima, em alturas diferentes (não colidem, sem sombra).
-    Devolve (a cor da primeira flor, a cor das folhas), as sorteadas antes da variação de ±6%."""
+def flower_tuft(parent, x, z, y0=FLOOR, n=3, spread=1.6, colors=None):
+    """Os blocos do tufo de flores, sem âncora (a PlantaPraia da praia põe a dela): um montinho de folhas e n flores redondas
+    em cima, em alturas diferentes (não colidem, sem sombra). Devolve (a cor da primeira flor, a cor das folhas, a cor da
+    segunda flor, o giro das folhas), as sorteadas antes da variação de ±6%."""
     colors = colors or FLOWERS
     c = RNG.choice(colors)
     leaf = RNG.choice(LEAF)
-    D(parent, "FlowerLeaves", x, y0 + 0.3, z, spread * 1.3, 0.6, spread * 1.1, leaf, "LeafyGrass", ry=RNG.uniform(0, 90))
+    ry = RNG.uniform(0, 90)
+    D(parent, "FlowerLeaves", x, y0 + 0.3, z, spread * 1.3, 0.6, spread * 1.1, leaf, "LeafyGrass", ry=ry)
+    second = c
     for k in range(n):
         a = k * 2 * math.pi / n + RNG.uniform(-0.4, 0.4)
         r = spread * RNG.uniform(0.2, 0.42)
         d = RNG.uniform(0.6, 0.8)
-        B(parent, "Flower", x + r * math.cos(a), y0 + 0.62 + RNG.uniform(0.0, 0.3), z + r * math.sin(a), d, c if k % 2 == 0 else RNG.choice(colors))
+        y = y0 + 0.62 + RNG.uniform(0.0, 0.3)
+        fc = c if k % 2 == 0 else RNG.choice(colors)
+        if k == 1:
+            second = fc
+        B(parent, "Flower", x + r * math.cos(a), y, z + r * math.sin(a), d, fc)
+    return c, leaf, second, ry
+
+
+def flowers(parent, x, z, y0=FLOOR, n=3, spread=1.6, colors=None):
+    """Tufo de flores: âncora do modelo Flores (nature.py) na escala spread / nature.FLOWERS_SPREAD, no giro das folhas, com
+    Color_Flor e Color_Flor2 (as duas cores sorteadas das flores) e as folhas (Color_Folha e os tons). Os blocos: os do
+    flower_tuft. Nada colide. Devolve (a cor da primeira flor, a cor das folhas)."""
+    m = Inst("Model", "Flowers")
+    c, leaf, second, ry = flower_tuft(m, x, z, y0, n, spread, colors)
+    anchor(m, "Flores", x, y0, z, ry=ry, scale=spread / nature.FLOWERS_SPREAD,
+           colors={"Flor": c, "Flor2": second, **nature.tones(leaf, "Folha")})
+    parent.add(m)
     return c, leaf
 
 
 def flowerbed(parent, cx, cz, w, d, ry=0.0, y0=FLOOR, border=(200, 195, 185), soil=(105, 75, 52), colors=None):
-    """Canteiro: borda de pedra, terra, flores em grade e um arbusto em cada ponta (se couber)."""
+    """Canteiro: âncora do modelo Canteiro (nature.py) esticado no tamanho w x d (Model3DScale em Vector3; o lado comprido no
+    X do modelo), com Color_Flor, Color_Flor2 e Color_Flor3 = as 3 cores sorteadas das flores. Os blocos: borda de pedra,
+    terra, flores em grade e um arbusto em cada ponta (se couber). Nada colide."""
+    m = Inst("Model", "FlowerBed")
     L = frame(cx, cz, ry)
-    D(parent, "BedBorder", cx, y0 + 0.3, cz, w, 0.6, d, border, "Concrete", ry)
-    D(parent, "BedSoil", cx, y0 + 0.62, cz, w - 0.7, 0.2, d - 0.7, soil, "Ground", ry)
+    D(m, "BedBorder", cx, y0 + 0.3, cz, w, 0.6, d, border, "Concrete", ry)
+    D(m, "BedSoil", cx, y0 + 0.62, cz, w - 0.7, 0.2, d - 0.7, soil, "Ground", ry)
     top = y0 + 0.72
     step = 1.3
     cols = max(1, int((w - 1.0) // step))
@@ -388,7 +433,7 @@ def flowerbed(parent, cx, cz, w, d, ry=0.0, y0=FLOOR, border=(200, 195, 185), so
     for k in (-1, 1):  # arbustinho em cada ponta
         if w >= 6:
             x, z = L(k * (w / 2 - 1.0), 0)
-            B(parent, "BedBush", x, top + 0.45, z, 1.5, RNG.choice(LEAF), "LeafyGrass")
+            B(m, "BedBush", x, top + 0.45, z, 1.5, RNG.choice(LEAF), "LeafyGrass")
     for i in range(cols):
         for j in range(rows):
             u = -((cols - 1) * step) / 2 + i * step
@@ -396,19 +441,59 @@ def flowerbed(parent, cx, cz, w, d, ry=0.0, y0=FLOOR, border=(200, 195, 185), so
             if w >= 6 and abs(u) > w / 2 - 1.7:
                 continue
             fx, fz = L(u, v)
-            B(parent, "Flower", fx, top + RNG.uniform(0.2, 0.45), fz, RNG.uniform(0.7, 0.9), pal[(i // 2 + j) % len(pal)])
+            B(m, "Flower", fx, top + RNG.uniform(0.2, 0.45), fz, RNG.uniform(0.7, 0.9), pal[(i // 2 + j) % len(pal)])
+    bw, bd = nature.BED
+    long_x = w >= d
+    anchor(m, "Canteiro", cx, y0, cz, ry=ry if long_x else ry + 90, scale=(w / bw, 1, d / bd) if long_x else (d / bw, 1, w / bd),
+           colors=dict(zip(("Flor", "Flor2", "Flor3"), [pal[k % len(pal)] for k in range(3)])))
+    parent.add(m)
+    return m
 
 
-def hedge(parent, x, z, w, d=2.4, h=2.6, ry=0.0, y0=FLOOR, color=(40, 110, 55)):
-    """Cerca viva: bloco de folhas (colide só se for alta)."""
-    D(parent, "Hedge", x, y0 + h / 2, z, w, h, d, color, "LeafyGrass", ry, solid=h >= 3)
+HEDGE_TONES = (1.0, 0.97, 1.03)  # o tom de cada trecho da cerca viva comprida, sem sortear (um pouco diferente do vizinho)
+
+
+def hedge(parent, x, z, w, d=2.4, h=2.6, ry=0.0, y0=FLOOR, color=(40, 110, 55), shadow=None):
+    """Cerca viva: trechos iguais de no máximo nature.HEDGE_PIECE, cada um âncora do modelo CercaViva (nature.py) esticado no
+    comprimento, na altura e na grossura (Model3DScale em Vector3), com as folhas na cor (Color_Folha e os tons). Os blocos:
+    um bloco de folhas por trecho, na cor variada uma vez para a cerca toda (como o bloco único de antes). A alta (h >= 3)
+    colide pela Hitbox de cada trecho; os blocos não."""
+    c = vary(color, RNG)
+    n = math.ceil(w / nature.HEDGE_PIECE)
+    L = frame(x, z, ry)
+    hw, hh, hd = nature.HEDGE
+    pieces = []
+    for k in range(n):
+        px, pz = L(-w / 2 + w / n * (k + 0.5), 0)
+        m = Inst("Model", "Hedge")
+        tone = HEDGE_TONES[k % len(HEDGE_TONES)]
+        D(m, "Hedge", px, y0 + h / 2, pz, w / n, h, d, tuple(min(255, round(v * tone)) for v in c), "LeafyGrass", ry, shadow=shadow,
+          exact=True)
+        anchor(m, "CercaViva", px, y0, pz, ry=ry, scale=(w / n / hw, h / hh, d / hd), colors=nature.tones(color, "Folha"))
+        if h >= 3:
+            hitbox(m, px, y0 + h / 2, pz, w / n, h, d, ry=ry)
+        parent.add(m)
+        pieces.append(m)
+    return pieces
 
 
 def rock(parent, x, z, s, y0=FLOOR, color=(125, 120, 112), mat="Rock"):
+    """Pedra: âncora do modelo Pedra1..3 (cinza) ou, em arenito (mat Sandstone, o Deserto), PedraDeserto1..2 (nature.py),
+    esticada nos lados sorteados do bloco grande (Model3DScale em Vector3), na cor dela (Color_Pedra e os tons). Os blocos:
+    a pedra e, de s = 2 para cima, a pedrinha de cima. A grande (s >= 3) colide pela Hitbox do bloco; os blocos não."""
     ry = RNG.uniform(0, 90)
-    D(parent, "Rock", x, y0 + s * 0.38, z, s * RNG.uniform(1.0, 1.5), s * 0.8, s * RNG.uniform(0.9, 1.3), color, mat, ry, solid=s >= 3)
+    sx, sz = s * RNG.uniform(1.0, 1.5), s * RNG.uniform(0.9, 1.3)
+    m = Inst("Model", "Rock")
+    D(m, "Rock", x, y0 + s * 0.38, z, sx, s * 0.8, sz, color, mat, ry)
     if s >= 2:
-        D(parent, "Rock", x + s * 0.35, y0 + s * 0.62, z - s * 0.2, s * 0.6, s * 0.55, s * 0.6, tuple(int(c * 1.08) for c in color), mat, ry + 30)
+        D(m, "Rock", x + s * 0.35, y0 + s * 0.62, z - s * 0.2, s * 0.6, s * 0.55, s * 0.6, tuple(int(c * 1.08) for c in color), mat, ry + 30)
+    names = nature.DESERT_ROCKS if mat == "Sandstone" else nature.ROCKS
+    rx, rh, rz = nature.ROCK
+    anchor(m, names[int(ry) % len(names)], x, y0, z, ry=ry, scale=(sx / rx, s * 0.8 / rh, sz / rz), colors=nature.tones(color, "Pedra"))
+    if s >= 3:
+        hitbox(m, x, y0 + s * 0.38, z, sx, s * 0.8, sz, ry=ry)
+    parent.add(m)
+    return m
 
 
 def mailbox(parent, x, z, ry, y0=FLOOR, color=(200, 60, 50)):

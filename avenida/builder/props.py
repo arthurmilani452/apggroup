@@ -3,7 +3,8 @@ Props da segunda passada de beleza (Task 25): móveis de rua, carros parados, ba
 varal de luzes e os marcos de cada zona (torre do relógio, roda-gigante, placa do posto, cata-vento, torre neon,
 obelisco; fase 3, Task 13: âncoras dos modelos do Blender de art/blender/Marcos.py, com as medidas de landmarks.py) e a
 praia (fase 3, Task 15: torre de salva-vidas, quiosque, guarda-sol, espreguiçadeira, castelo de areia, rede de vôlei e
-planta; âncoras dos modelos de art/blender/Praia.py, com as medidas de beach.py).
+planta; âncoras dos modelos de art/blender/Praia.py, com as medidas de beach.py). Task 19b: a floreira (Vaso) e o arco de
+cerca viva (ArcoCercaViva) são âncoras dos modelos de art/blender/Natureza.py, com as medidas de nature.py.
 Tudo de peças (Part, WedgePart, cilindro, bola), nas regras do decor.py:
 - decoração não colide, não é tocada e fica fora das consultas, a não ser com solid=True (corpo de carro, postes,
   pilares e o que é grande e alguém esbarraria);
@@ -19,9 +20,10 @@ import beach
 import boats
 import common
 import landmarks
+import nature
 import trampolines
 from common import CF, CYL, RNG
-from decor import FLOOR, OVERLAY, SIDEWALK, B, C, D, DL, Wg, awning, flowers, frame, light, rod, sign
+from decor import FLOOR, OVERLAY, SIDEWALK, B, C, D, DL, Wg, awning, flower_tuft, frame, light, rod, sign
 from rbxlx import Inst
 from swap import anchor, hitbox, hitboxes
 
@@ -207,14 +209,23 @@ def hydrant(parent, x, z, y0=SIDEWALK):
 
 
 def planter(parent, x, z, ry, y0=SIDEWALK, box=(190, 184, 176), leaf=None, flowers_=None):
-    """Floreira de concreto na calçada: caixa, um arbusto e duas flores."""
+    """Floreira de concreto na calçada: âncora do modelo Vaso (nature.py), Color_Vaso = a cor da caixa, as folhas
+    (Color_Folha e os tons) e as duas flores (Color_Flor à esquerda, -X, e Color_Flor2 à direita) nas cores sorteadas. Os
+    blocos: a caixa, um arbusto e duas flores. Nada colide."""
+    m = Inst("Model", "Planter")
     L = frame(x, z, ry)
-    D(parent, "Planter", x, y0 + 0.55, z, 3.2, 1.1, 1.3, box, "Concrete", ry, shadow=False)
-    B(parent, "PlanterBush", x, y0 + 1.35, z, 1.5, leaf or RNG.choice([(70, 150, 60), (55, 125, 55)]), "LeafyGrass")
+    D(m, "Planter", x, y0 + 0.55, z, 3.2, 1.1, 1.3, box, "Concrete", ry, shadow=False)
+    leaf = leaf or RNG.choice([(70, 150, 60), (55, 125, 55)])
+    B(m, "PlanterBush", x, y0 + 1.35, z, 1.5, leaf, "LeafyGrass")
     cols = flowers_ or [(255, 111, 181), (255, 200, 61), (255, 90, 80), (170, 120, 255)]
+    picked = []
     for k in (-1, 1):
         fx, fz = L(k * 1.05, 0)
-        B(parent, "Flower", fx, y0 + 1.25, fz, 0.75, RNG.choice(cols))
+        picked.append(RNG.choice(cols))
+        B(m, "Flower", fx, y0 + 1.25, fz, 0.75, picked[-1])
+    anchor(m, "Vaso", x, y0, z, ry=ry, colors={"Vaso": box, "Flor": picked[0], "Flor2": picked[1], **nature.tones(leaf, "Folha")})
+    parent.add(m)
+    return m
 
 
 def street_bench(parent, x, z, ry, y0=SIDEWALK, wood=(165, 112, 66), metal=(55, 58, 68)):
@@ -404,9 +415,9 @@ def volley_net(parent, x, z, y0=FLOOR):
 
 def beach_plant(parent, x, z, y0=FLOOR, colors=((255, 140, 180), (255, 220, 120))):
     """Planta da areia: âncora do modelo PlantaPraia (beach.py), Color_Flor e Color_Folha = as cores sorteadas. Os blocos:
-    o tufo de flores do decor.flowers (2 flores). Nada colide."""
+    o tufo de flores do decor.flower_tuft (2 flores). Nada colide."""
     m = Inst("Model", "BeachPlant")
-    flower, leaf = flowers(m, x, z, y0, 2, 0.8, colors=list(colors))
+    flower, leaf, _, _ = flower_tuft(m, x, z, y0, 2, 0.8, colors=list(colors))
     return _beach(m, parent, "PlantaPraia", x, y0, z, colors={"Flor": flower, "Folha": leaf})
 
 
@@ -614,16 +625,23 @@ def obelisk(parent, x, z, y0=FLOOR, gold=(255, 200, 61)):
 
 
 def topiary_arch(parent, x, z, ry, y0=FLOOR, leaf=(40, 105, 55), flower=(255, 111, 181)):
-    """Arco de cerca viva (como nas artes do Bairro Nobre): dois pilares de folhas, a viga em cima e flores."""
+    """Arco de cerca viva (como nas artes do Bairro Nobre), com as flores na frente (-Z local): âncora do modelo
+    ArcoCercaViva (nature.py), Color_Flor = a cor das flores e as folhas (Color_Folha e os tons). Os blocos: dois pilares de
+    folhas, a viga em cima e flores. Só as Hitboxes (os pilares, nature.solid_boxes) colidem."""
+    m = Inst("Model", "TopiaryArch")
     L = frame(x, z, ry)
     for k in (-1, 1):
-        DL(parent, "HedgeArch", L, k * 3.0, 0, y0 + 3.0, 1.6, 6.0, 1.6, leaf, "LeafyGrass", ry, solid=True, shadow=True)
+        DL(m, "HedgeArch", L, k * 3.0, 0, y0 + 3.0, 1.6, 6.0, 1.6, leaf, "LeafyGrass", ry, shadow=True)
         fx, fz = L(k * 3.0, -0.75)
-        B(parent, "ArchFlower", fx, y0 + 4.2, fz, 0.8, flower, exact=True)
-    DL(parent, "HedgeArch", L, 0, 0, y0 + 6.7, 7.6, 1.4, 1.8, leaf, "LeafyGrass", ry, shadow=True)
+        B(m, "ArchFlower", fx, y0 + 4.2, fz, 0.8, flower, exact=True)
+    DL(m, "HedgeArch", L, 0, 0, y0 + 6.7, 7.6, 1.4, 1.8, leaf, "LeafyGrass", ry, shadow=True)
     for k in (-1, 0, 1):
         fx, fz = L(k * 2.4, -0.85)
-        B(parent, "ArchFlower", fx, y0 + 6.6, fz, 0.8, flower if k else (255, 255, 255), exact=True)
+        B(m, "ArchFlower", fx, y0 + 6.6, fz, 0.8, flower if k else (255, 255, 255), exact=True)
+    anchor(m, "ArcoCercaViva", x, y0, z, ry=ry, colors={"Flor": flower, **nature.tones(leaf, "Folha")})
+    hitboxes(m, nature.solid_boxes("ArcoCercaViva"), x, y0, z, ry)
+    parent.add(m)
+    return m
 
 
 def balustrade(parent, x0, x1, z, y0=SIDEWALK, gold=(255, 200, 61)):

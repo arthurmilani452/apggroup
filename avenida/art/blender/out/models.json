@@ -9255,5 +9255,841 @@
   "longest": 28.978,
   "pivot": true,
   "script": "CasasBase.py"
+ },
+ {
+  "name": "Arbusto1",
+  "triangles": 460,
+  "limit": 600,
+  "parts": [
+   "FolhaClara_64D34F",
+   "FolhaEscura_418933",
+   "Folha_54B042",
+   "Pivot"
+  ],
+  "part_centers": {
+   "FolhaClara_64D34F": [
+    0.0,
+    1.82,
+    0.0
+   ],
+   "FolhaEscura_418933": [
+    -0.121,
+    0.699,
+    -0.109
+   ],
+   "Folha_54B042": [
+    0.023,
+    1.219,
+    0.001
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.428,
+   -0.05,
+   -1.452
+  ],
+  "max": [
+   1.186,
+   2.296,
+   1.234
+  ],
+  "center": [
+   -0.121,
+   1.123,
+   -0.109
+  ],
+  "size": [
+   2.614,
+   2.346,
+   2.686
+  ],
+  "longest": 2.686,
+  "pivot": true,
+  "script": "Natureza.py"
+ },
+ {
+  "name": "Arbusto2",
+  "triangles": 604,
+  "limit": 700,
+  "parts": [
+   "FolhaClara_64D34F",
+   "FolhaEscura_418933",
+   "Folha_54B042",
+   "Pivot"
+  ],
+  "part_centers": {
+   "FolhaClara_64D34F": [
+    0.305,
+    1.587,
+    0.0
+   ],
+   "FolhaEscura_418933": [
+    0.422,
+    0.733,
+    0.165
+   ],
+   "Folha_54B042": [
+    0.013,
+    1.206,
+    -0.043
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.287,
+   -0.05,
+   -1.147
+  ],
+  "max": [
+   2.132,
+   2.296,
+   1.476
+  ],
+  "center": [
+   0.422,
+   1.123,
+   0.165
+  ],
+  "size": [
+   3.419,
+   2.346,
+   2.623
+  ],
+  "longest": 3.419,
+  "pivot": true,
+  "script": "Natureza.py"
+ },
+ {
+  "name": "Arbusto3",
+  "triangles": 684,
+  "limit": 700,
+  "parts": [
+   "Florzinha_FF96C8",
+   "FolhaClara_64D34F",
+   "FolhaEscura_418933",
+   "Folha_54B042",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Florzinha_FF96C8": [
+    0.094,
+    1.6,
+    -0.16
+   ],
+   "FolhaClara_64D34F": [
+    0.379,
+    1.632,
+    0.0
+   ],
+   "FolhaEscura_418933": [
+    0.324,
+    0.733,
+    0.038
+   ],
+   "Folha_54B042": [
+    -0.003,
+    1.21,
+    -0.014
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.483,
+   -0.05,
+   -1.394
+  ],
+  "max": [
+   2.132,
+   2.388,
+   1.469
+  ],
+  "center": [
+   0.324,
+   1.169,
+   0.038
+  ],
+  "size": [
+   3.615,
+   2.438,
+   2.863
+  ],
+  "longest": 3.615,
+  "pivot": true,
+  "script": "Natureza.py"
+ },
+ {
+  "name": "ArcoCercaViva",
+  "triangles": 1392,
+  "limit": 1500,
+  "parts": [
+   "FlorBranca_FFFFFF",
+   "Flor_FF6FB5",
+   "FolhaClara_64D34F",
+   "FolhaEscura_418933",
+   "Folha_54B042",
+   "Miolo_FFC428",
+   "Pivot"
+  ],
+  "part_centers": {
+   "FlorBranca_FFFFFF": [
+    0.032,
+    6.65,
+    -1.0
+   ],
+   "Flor_FF6FB5": [
+    0.032,
+    5.331,
+    -1.0
+   ],
+   "FolhaClara_64D34F": [
+    -0.72,
+    6.626,
+    0.0
+   ],
+   "FolhaEscura_418933": [
+    0.0,
+    2.5,
+    0.0
+   ],
+   "Folha_54B042": [
+    0.0,
+    3.71,
+    0.0
+   ],
+   "Miolo_FFC428": [
+    0.0,
+    5.625,
+    -1.041
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -3.898,
+   -0.05,
+   -1.103
+  ],
+  "max": [
+   3.898,
+   7.42,
+   0.96
+  ],
+  "center": [
+   0.0,
+   3.685,
+   -0.072
+  ],
+  "size": [
+   7.797,
+   7.47,
+   2.063
+  ],
+  "longest": 7.797,
+  "pivot": true,
+  "script": "Natureza.py"
+ },
+ {
+  "name": "Canteiro",
+  "triangles": 872,
+  "limit": 1200,
+  "parts": [
+   "Borda_D6CEC0",
+   "Flor2_FFC83D",
+   "Flor3_FFFFFF",
+   "Flor_FF6FB5",
+   "FolhaClara_64D34F",
+   "FolhaEscura_418933",
+   "Folha_54B042",
+   "Miolo_FFC428",
+   "Pivot",
+   "Terra_6E4A30"
+  ],
+  "part_centers": {
+   "Borda_D6CEC0": [
+    0.0,
+    0.3,
+    0.0
+   ],
+   "Flor2_FFC83D": [
+    0.836,
+    1.08,
+    0.0
+   ],
+   "Flor3_FFFFFF": [
+    0.033,
+    1.04,
+    0.0
+   ],
+   "Flor_FF6FB5": [
+    -0.769,
+    1.0,
+    0.0
+   ],
+   "FolhaClara_64D34F": [
+    0.0,
+    1.66,
+    0.08
+   ],
+   "FolhaEscura_418933": [
+    0.0,
+    0.62,
+    0.0
+   ],
+   "Folha_54B042": [
+    0.008,
+    1.163,
+    -0.02
+   ],
+   "Miolo_FFC428": [
+    -0.004,
+    1.083,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Terra_6E4A30": [
+    0.0,
+    0.5,
+    0.0
+   ]
+  },
+  "min": [
+   -3.942,
+   -0.05,
+   -1.443
+  ],
+  "max": [
+   3.942,
+   2.02,
+   1.443
+  ],
+  "center": [
+   0.0,
+   0.985,
+   0.0
+  ],
+  "size": [
+   7.883,
+   2.07,
+   2.885
+  ],
+  "longest": 7.883,
+  "pivot": true,
+  "script": "Natureza.py"
+ },
+ {
+  "name": "CercaViva",
+  "triangles": 584,
+  "limit": 800,
+  "parts": [
+   "FolhaClara_64D34F",
+   "FolhaEscura_418933",
+   "Folha_54B042",
+   "Pivot"
+  ],
+  "part_centers": {
+   "FolhaClara_64D34F": [
+    -1.462,
+    1.642,
+    -0.026
+   ],
+   "FolhaEscura_418933": [
+    0.0,
+    0.62,
+    0.0
+   ],
+   "Folha_54B042": [
+    0.018,
+    1.307,
+    0.002
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -5.894,
+   -0.05,
+   -1.15
+  ],
+  "max": [
+   5.886,
+   2.617,
+   1.15
+  ],
+  "center": [
+   -0.004,
+   1.283,
+   0.0
+  ],
+  "size": [
+   11.78,
+   2.667,
+   2.3
+  ],
+  "longest": 11.78,
+  "pivot": true,
+  "script": "Natureza.py"
+ },
+ {
+  "name": "Flores",
+  "triangles": 422,
+  "limit": 600,
+  "parts": [
+   "Flor2_FFC83D",
+   "Flor_FF6FB5",
+   "FolhaClara_64D34F",
+   "FolhaEscura_418933",
+   "Folha_54B042",
+   "Miolo_FFC428",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Flor2_FFC83D": [
+    -0.417,
+    0.921,
+    0.157
+   ],
+   "Flor_FF6FB5": [
+    0.191,
+    1.059,
+    -0.075
+   ],
+   "FolhaClara_64D34F": [
+    -0.437,
+    0.292,
+    -0.153
+   ],
+   "FolhaEscura_418933": [
+    -0.051,
+    0.54,
+    0.0
+   ],
+   "Folha_54B042": [
+    0.437,
+    0.292,
+    0.153
+   ],
+   "Miolo_FFC428": [
+    -0.075,
+    1.06,
+    -0.092
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.874,
+   -0.05,
+   -0.877
+  ],
+  "max": [
+   0.874,
+   1.41,
+   0.877
+  ],
+  "center": [
+   0.0,
+   0.68,
+   0.0
+  ],
+  "size": [
+   1.747,
+   1.46,
+   1.753
+  ],
+  "longest": 1.753,
+  "pivot": true,
+  "script": "Natureza.py"
+ },
+ {
+  "name": "Pedra1",
+  "triangles": 192,
+  "limit": 400,
+  "parts": [
+   "PedraClara_B4AFA8",
+   "PedraEscura_75716D",
+   "Pedra_96928C",
+   "Pivot"
+  ],
+  "part_centers": {
+   "PedraClara_B4AFA8": [
+    -0.295,
+    0.266,
+    -0.26
+   ],
+   "PedraEscura_75716D": [
+    0.463,
+    0.083,
+    0.358
+   ],
+   "Pedra_96928C": [
+    0.034,
+    0.384,
+    0.003
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.579,
+   -0.05,
+   -0.552
+  ],
+  "max": [
+   0.609,
+   0.788,
+   0.485
+  ],
+  "center": [
+   0.015,
+   0.369,
+   -0.034
+  ],
+  "size": [
+   1.188,
+   0.838,
+   1.037
+  ],
+  "longest": 1.188,
+  "pivot": true,
+  "script": "Natureza.py"
+ },
+ {
+  "name": "Pedra2",
+  "triangles": 192,
+  "limit": 400,
+  "parts": [
+   "PedraClara_B4AFA8",
+   "PedraEscura_75716D",
+   "Pedra_96928C",
+   "Pivot"
+  ],
+  "part_centers": {
+   "PedraClara_B4AFA8": [
+    0.321,
+    0.222,
+    0.213
+   ],
+   "PedraEscura_75716D": [
+    0.426,
+    0.064,
+    -0.333
+   ],
+   "Pedra_96928C": [
+    -0.164,
+    0.383,
+    -0.093
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.579,
+   -0.05,
+   -0.526
+  ],
+  "max": [
+   0.612,
+   0.786,
+   0.535
+  ],
+  "center": [
+   0.017,
+   0.368,
+   0.004
+  ],
+  "size": [
+   1.191,
+   0.836,
+   1.061
+  ],
+  "longest": 1.191,
+  "pivot": true,
+  "script": "Natureza.py"
+ },
+ {
+  "name": "Pedra3",
+  "triangles": 192,
+  "limit": 400,
+  "parts": [
+   "PedraClara_B4AFA8",
+   "PedraEscura_75716D",
+   "Pedra_96928C",
+   "Pivot"
+  ],
+  "part_centers": {
+   "PedraClara_B4AFA8": [
+    0.093,
+    0.499,
+    0.052
+   ],
+   "PedraEscura_75716D": [
+    -0.482,
+    0.067,
+    0.339
+   ],
+   "Pedra_96928C": [
+    -0.002,
+    0.215,
+    0.022
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.601,
+   -0.05,
+   -0.503
+  ],
+  "max": [
+   0.596,
+   0.742,
+   0.547
+  ],
+  "center": [
+   -0.002,
+   0.346,
+   0.022
+  ],
+  "size": [
+   1.198,
+   0.792,
+   1.05
+  ],
+  "longest": 1.198,
+  "pivot": true,
+  "script": "Natureza.py"
+ },
+ {
+  "name": "PedraDeserto1",
+  "triangles": 386,
+  "limit": 500,
+  "parts": [
+   "PedraClara_FFA86E",
+   "PedraEscura_A66D47",
+   "Pedra_D68C5C",
+   "Pivot"
+  ],
+  "part_centers": {
+   "PedraClara_FFA86E": [
+    0.08,
+    0.645,
+    -0.06
+   ],
+   "PedraEscura_A66D47": [
+    0.0,
+    0.14,
+    0.0
+   ],
+   "Pedra_D68C5C": [
+    0.04,
+    0.405,
+    -0.03
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.63,
+   -0.05,
+   -0.554
+  ],
+  "max": [
+   0.63,
+   0.78,
+   0.554
+  ],
+  "center": [
+   0.0,
+   0.365,
+   0.0
+  ],
+  "size": [
+   1.26,
+   0.83,
+   1.109
+  ],
+  "longest": 1.26,
+  "pivot": true,
+  "script": "Natureza.py"
+ },
+ {
+  "name": "PedraDeserto2",
+  "triangles": 386,
+  "limit": 500,
+  "parts": [
+   "PedraClara_FFA86E",
+   "PedraEscura_A66D47",
+   "Pedra_D68C5C",
+   "Pivot"
+  ],
+  "part_centers": {
+   "PedraClara_FFA86E": [
+    -0.15,
+    0.57,
+    -0.1
+   ],
+   "PedraEscura_A66D47": [
+    -0.039,
+    0.19,
+    -0.1
+   ],
+   "Pedra_D68C5C": [
+    0.3,
+    0.15,
+    0.2
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.642,
+   -0.05,
+   -0.515
+  ],
+  "max": [
+   0.642,
+   0.76,
+   0.509
+  ],
+  "center": [
+   0.0,
+   0.355,
+   -0.003
+  ],
+  "size": [
+   1.284,
+   0.81,
+   1.024
+  ],
+  "longest": 1.284,
+  "pivot": true,
+  "script": "Natureza.py"
+ },
+ {
+  "name": "Vaso",
+  "triangles": 644,
+  "limit": 800,
+  "parts": [
+   "Flor2_FFC83D",
+   "Flor_FF6FB5",
+   "FolhaClara_64D34F",
+   "FolhaEscura_418933",
+   "Folha_54B042",
+   "Miolo_FFC428",
+   "Pivot",
+   "Terra_6E4A30",
+   "Vaso_BEB8B0"
+  ],
+  "part_centers": {
+   "Flor2_FFC83D": [
+    1.115,
+    1.349,
+    0.0
+   ],
+   "Flor_FF6FB5": [
+    -1.045,
+    1.371,
+    0.0
+   ],
+   "FolhaClara_64D34F": [
+    0.12,
+    1.88,
+    -0.1
+   ],
+   "FolhaEscura_418933": [
+    0.0,
+    1.3,
+    0.0
+   ],
+   "Folha_54B042": [
+    -0.003,
+    1.411,
+    -0.024
+   ],
+   "Miolo_FFC428": [
+    0.011,
+    1.403,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Terra_6E4A30": [
+    0.0,
+    1.1,
+    0.0
+   ],
+   "Vaso_BEB8B0": [
+    0.0,
+    0.55,
+    0.0
+   ]
+  },
+  "min": [
+   -1.6,
+   -0.05,
+   -0.721
+  ],
+  "max": [
+   1.6,
+   2.2,
+   0.672
+  ],
+  "center": [
+   0.0,
+   1.075,
+   -0.024
+  ],
+  "size": [
+   3.2,
+   2.25,
+   1.393
+  ],
+  "longest": 3.2,
+  "pivot": true,
+  "script": "Natureza.py"
  }
 ]

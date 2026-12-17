@@ -38,9 +38,9 @@ ZONE_COLORS = {
 
 # Chão de terreno do Roblox (Config.Terrain; o pytest confere). Alturas de SUPERFÍCIE (o que aparece no jogo): topo do
 # chão (0,1 abaixo do FLOOR das peças), nível da água, fim da areia da praia, até onde vai o mar e os lagos retangulares
-# (x, z, tamanho em x, tamanho em z) entre as bases e a avenida. Extent = (oeste, leste, meia largura) do chão;
-# FallbackTop = topo do chão reserva (FallbackGround, só no modo de edição).
-TERRAIN = dict(Top=-0.05, WaterTop=-0.8, Shore=80, Far=600, Ponds=[(22, -80, 20, 16), (22, 80, 20, 16)],
+# (x, z, tamanho em x, tamanho em z; os dois do lado da praça saíram na Task 19b: world.PLAZA_LAWNS). Extent = (oeste,
+# leste, meia largura) do chão; FallbackTop = topo do chão reserva (FallbackGround, só no modo de edição).
+TERRAIN = dict(Top=-0.05, WaterTop=-0.8, Shore=80, Far=600, Ponds=[],
                Extent=(-272, 1712, 272), FallbackTop=-0.5)
 
 # Materiais (Enum.Material.*.Value)

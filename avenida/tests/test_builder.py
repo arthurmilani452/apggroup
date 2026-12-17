@@ -1326,9 +1326,11 @@ def test_swap_triangle_budget(tmp_path):
         + 4 * max(stats[p]["triangles"] for p in pistons)
     inside += len(common.MAP["PlotAngles"]) * per_plot
     unique += sum(stats[h]["triangles"] for h in houses)
-    assert inside <= 600000, inside
+    # R-A16: a avenida é comprida e tem neblina, então ninguém vê o mapa todo de uma vez. O teto do mapa inteiro sobe
+    # para 1.000.000 e o de malhas diferentes para 300.000; a conta por vista (cada zona) chega com a Task 19c.
+    assert inside <= 1000000, inside
     assert outside <= 250000, outside
-    assert unique <= 250000, (unique, len(used))
+    assert unique <= 300000, (unique, len(used))
 
 
 def test_shop_sign_text_kept(tmp_path):

@@ -16,6 +16,9 @@ Task 12: os barcos da Praia (Lancha, Veleiro, BarcoPesca, Caiaque e BoiaPato, pr
 âncoras dos modelos do Blender (art/blender/Barcos.py; medidas em boats.py), os barcos com Bob (balançam na Vida no mapa).
 Task 15: a torre do salva-vidas, os quiosques, os guarda-sóis, as espreguiçadeiras, os castelos de areia, a rede de vôlei e
 as plantas da Praia são âncoras dos modelos do Blender (art/blender/Praia.py; medidas em beach.py, os blocos em props.py).
+Task 19b: os arbustos, as flores, os canteiros, as cercas vivas (também a das casinhas), as floreiras, as pedras e os arcos
+de cerca viva são âncoras dos modelos do Blender (art/blender/Natureza.py; medidas em nature.py, os blocos em decor.py e
+props.py), e os dois lagos do lado da praça saíram (PLAZA_LAWNS).
 """
 import math
 
@@ -139,8 +142,8 @@ def house(m, cx, zf, side, name, s, wall_c, roof_c, trim=(250, 248, 240), fence=
     alpendre, as duas colunas) colidem. Color_Parede, Color_Telhado e Color_Porta repintam o modelo nas cores sorteadas.
     Versão em blocos: corpo, rodapé, telhado de duas águas (cunhas; a CasinhaBairro3 com a empena para a rua), chaminé, porta,
     janelas com moldura e degrau; alpendre (laje e duas colunas) na CasinhaBairro2 e floreiras na CasinhaBairro1.
-    fence: "white" (cerca branca de ripas com portãozinho) ou "hedge" (cerca viva baixa) a 6 studs da frente, fora da
-    âncora (fica em blocos)."""
+    fence: "white" (cerca branca de ripas com portãozinho, em blocos) ou "hedge" (cerca viva baixa, âncora do modelo
+    CercaViva pelo decor.hedge) a 6 studs da frente, fora da âncora da casinha."""
     f = -side  # a frente olha para a pista
     ry = 0 if side > 0 else 180  # o -Z do modelo para a pista
     W, H, Dp = buildings.MODELS[name]["body"]
@@ -190,7 +193,7 @@ def house(m, cx, zf, side, name, s, wall_c, roof_c, trim=(250, 248, 240), fence=
             u0, u1 = 1.7, half  # do portão até a ponta
             fx = cx + k * (u0 + u1) / 2
             if fence == "hedge":
-                D(m, "Hedge", fx, FLOOR + 0.9, zy, u1 - u0, 1.8, 1.2, (50, 125, 60), "LeafyGrass", shadow=False)
+                decor.hedge(m, fx, zy, u1 - u0, 1.2, 1.8, y0=FLOOR, color=(50, 125, 60), shadow=False)
             else:
                 D(m, "FenceRail", fx, FLOOR + 1.45, zy, u1 - u0, 0.3, 0.25, trim, "WoodPlanks", shadow=False)
                 D(m, "FenceBoard", fx, FLOOR + 0.75, zy, u1 - u0 - 0.1, 0.9, 0.2, trim, "WoodPlanks", shadow=False)
@@ -1278,9 +1281,31 @@ def build_plot(i, ang):
 
 # ------------------------------------------------------------------ em volta das bases (lado oeste)
 
+# Onde ficavam os dois lagos do lado da praça (x, z, tamanho em x, tamanho em z), que saíram na Task 19b (pedido do dono:
+# "esse lago aqui tem que tirar, essas pedras"): o gramado deles fica livre (nem árvore nem enfeite, como em volta dos
+# lagos), e o sorteio do resto do mapa fica igual (gone_ponds).
+PLAZA_LAWNS = [(22, -80, 20, 16), (22, 80, 20, 16)]
+
+
+def gone_ponds(ko):
+    """Sorteia o que os dois lagos do lado da praça sorteavam (as pedras da beira, as vitórias-régias e os juncos), sem pôr
+    nada, e reserva o gramado deles em `ko`: o mapa é semeado, e o resto dele fica onde estava. Uma pedra da beira sorteava o
+    lugar, o tamanho, o giro, os dois lados e a cor (a do lado da avenida, que ficava com os juncos, só o lugar); uma
+    vitória-régia o lugar, o tamanho e a cor; um junco a cor."""
+    for x, z, sx, sz in PLAZA_LAWNS:
+        for k in range(10):
+            d = (k + RNG.uniform(0.2, 0.8)) / 10 * (2 * (sx + sz))
+            if not sx <= d < sx + sz:
+                for _ in range(5):
+                    RNG.random()
+        for _ in range(5 * 4 + 5):
+            RNG.random()
+        ko.circle(x, z, math.hypot(sx, sz) / 2 + 2.5)
+
+
 def build_bases_decor(m):
     """Cerca viva e árvores atrás da meia-lua, canteiro e caixa de correio na frente de cada terreno,
-    postes de jardim nos caminhos, lagos, manchas de grama, flores e arbustos (nada dentro dos 60 x 70)."""
+    postes de jardim nos caminhos, manchas de grama, flores e arbustos (nada dentro dos 60 x 70)."""
     deco = Inst("Model", "BasesDecor")
     R, pw, pd = MAP["PlotRadius"], MAP["PlotWidth"], MAP["PlotDepth"]
     ko = Keepout()
@@ -1328,32 +1353,8 @@ def build_bases_decor(m):
             lx, lz = rr * math.cos(th) - off * math.sin(th), rr * math.sin(th) + off * math.cos(th)
             decor.garden_lamp(deco, lx, lz, FLOOR, h=6.5, lit=j != 1)
             ko.circle(lx, lz, 1.5)
-    # dois lagos retangulares (a água é terreno: Config.Terrain.Ponds), com pedras na beira, vitórias-régias e juncos.
-    # A beira desce (medido num servidor do Roblox): do topo, 3 studs antes da borda, até o fundo, 1 stud depois;
-    # as pedras ficam a 2,2 da borda (chão ~0,4 abaixo do topo) e os juncos a 1 da borda (chão ~0,7 abaixo)
-    rock_y, reed_y = TERRAIN["Top"] - 0.45, TERRAIN["Top"] - 0.85
-    for x, z, sx, sz in TERRAIN["Ponds"]:
-        for k in range(10):  # pedras em volta da beira (o lado da avenida fica com os juncos)
-            t = (k + RNG.uniform(0.2, 0.8)) / 10
-            per = 2 * (sx + sz)
-            d = t * per
-            if d < sx:
-                px, pz = x - sx / 2 + d, z - sz / 2 - 2.2
-            elif d < sx + sz:
-                px, pz = x + sx / 2 + 2.2, z - sz / 2 + (d - sx)
-            elif d < 2 * sx + sz:
-                px, pz = x + sx / 2 - (d - sx - sz), z + sz / 2 + 2.2
-            else:
-                px, pz = x - sx / 2 - 2.2, z + sz / 2 - (d - 2 * sx - sz)
-            if px > x + sx / 2:
-                continue
-            decor.rock(deco, px, pz, RNG.uniform(1.2, 1.9), rock_y, (150, 145, 135))
-        for k in range(5):
-            C(deco, "LilyPad", x + RNG.uniform(-sx / 2 + 2.5, sx / 2 - 2.5), TERRAIN["WaterTop"] + 0.03, z + RNG.uniform(-sz / 2 + 2.5, sz / 2 - 2.5),
-              0.06, RNG.uniform(1.4, 2.2), (70, 160, 70))
-        for k in range(5):
-            D(deco, "Reed", x + sx / 2 + 1.0, reed_y + 1.1, z + (k - 2) * sz / 5.5, 0.3, 2.2, 0.3, (90, 140, 60), "LeafyGrass")
-        ko.circle(x, z, math.hypot(sx, sz) / 2 + 2.5)
+    # os dois lagos do lado da praça saíram (Task 19b): o gramado deles fica livre e o sorteio do resto continua igual
+    gone_ponds(ko)
     # mais vida perto da praça, entre os caminhos: bancos de frente para o caminho, arvorezinhas, arbustos e flores
     inner = lambda x, z: 52 < math.hypot(x, z) < 124  # noqa: E731
     for ang in MAP["PlotAngles"]:
@@ -1368,23 +1369,25 @@ def build_bases_decor(m):
         s = ko.spot(-150, 36, -150, 150, 3.2, pred=inner)
         if s:
             decor.tree(deco, *s, FLOOR, RNG.uniform(0.75, 0.88), RNG.choice(("round", "block")))
+    # (Task 19b: as flores daqui e os arbustos de fora são modelos do Blender; para caber no orçamento de triângulos, R-A14,
+    # fica um tufo de flores em cada 2 e um arbusto de fora em cada 2: os outros só sorteiam, decor.skipped)
     for _ in range(14):
         s = ko.spot(-150, 36, -150, 150, 1.6, pred=inner)
         if s:
             decor.bush(deco, *s, FLOOR, RNG.uniform(1.8, 2.8))
-    for _ in range(30):
+    for k in range(30):
         s = ko.spot(-150, 36, -150, 150, 1.3, pred=inner)
         if s:
-            decor.flowers(deco, *s, FLOOR, 3)
+            (decor.flowers if k % 2 == 0 else decor.skipped(decor.flowers))(deco, *s, FLOOR, 3)
     # arbustos, flores e pedras
-    for _ in range(26):
+    for k in range(26):
         s = ko.spot(-250, 38, -250, 250, 1.8)
         if s:
-            decor.bush(deco, *s, FLOOR, RNG.uniform(2.0, 3.2))
-    for _ in range(42):
+            (decor.bush if k % 2 == 0 else decor.skipped(decor.bush))(deco, *s, FLOOR, RNG.uniform(2.0, 3.2))
+    for k in range(42):
         s = ko.spot(-250, 38, -250, 250, 1.4)
         if s:
-            decor.flowers(deco, *s, FLOOR, 3)
+            (decor.flowers if k % 2 == 0 else decor.skipped(decor.flowers))(deco, *s, FLOOR, 3)
     for _ in range(10):
         s = ko.spot(-250, 38, -250, 250, 2.2)
         if s:
