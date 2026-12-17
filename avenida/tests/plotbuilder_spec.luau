@@ -163,6 +163,7 @@ return function(t)
 			Transparency = part.Transparency,
 			CanCollide = part.CanCollide,
 			Character = false,
+			Hitbox = part.Name == "Hitbox",
 		})
 	end
 	local Shim = luau.load(fs.readFile("avenida/tools/preview/plotshim.luau"), { debugName = "plotshim" })()

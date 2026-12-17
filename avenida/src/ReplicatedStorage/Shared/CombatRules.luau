@@ -30,15 +30,22 @@ function CombatRules.Damage(weaponId: string, star: number, victimIsOwnerAtHome:
 end
 
 -- Linha de visão do combate (Combat.castSolid): a peça que o raio acertou deixa o golpe/tiro passar?
--- p = { IsPart, Gate (tem atributo GatePlot), Transparency, CanCollide, Character (dentro de personagem/segurança) }
+-- p = { IsPart, Gate (tem atributo GatePlot), Transparency, CanCollide, Character (dentro de personagem/segurança),
+--       Hitbox (a peça se chama Hitbox) }
 -- - portão (GatePlot), personagem e segurança: sempre obstáculo (o portão é alvo, mesmo invisível);
+-- - Hitbox que colide: obstáculo, mesmo invisível. É a colisão de cada modelo 3D do mapa (carro, casa, prédio, árvore, marco,
+--   barco) e dos móveis grandes da casa das bases: as peças do modelo que se vê não entram em consulta, então quem segura o
+--   golpe e o tiro é a Hitbox, como o bloco visível de antes da troca (quem se esconde atrás de um carro fica coberto);
 -- - peça invisível (Transparency >= Config.Combat.SeeThrough) ou sem colisão: passa. Isso inclui, DE PROPÓSITO, as
---   caixas de colisão invisíveis da cerca de madeira (1) e do alambrado (2) do PlotBuilder: dá para atirar pelos
---   vãos das ripas e da tela, como se vê; o muro de tijolo (3) é visível e segura (é o upgrade de cobertura).
+--   caixas de colisão invisíveis da cerca de madeira (1) e do alambrado (2) do PlotBuilder (não se chamam Hitbox): dá para
+--   atirar pelos vãos das ripas e da tela, como se vê; o muro de tijolo (3) é visível e segura (é o upgrade de cobertura).
 --   O plotbuilder_spec e o combat_spec prendem esse acordo;
--- - o resto (paredes, muro): obstáculo.
-function CombatRules.SeeThrough(p: { IsPart: boolean, Gate: boolean, Transparency: number, CanCollide: boolean, Character: boolean }): boolean
+-- - o resto (paredes, muro, a casca das lojas em Config.Combat.WallModelAlpha): obstáculo.
+function CombatRules.SeeThrough(p: { IsPart: boolean, Gate: boolean, Transparency: number, CanCollide: boolean, Character: boolean, Hitbox: boolean? }): boolean
 	if not p.IsPart or p.Gate or p.Character then
+		return false
+	end
+	if p.Hitbox and p.CanCollide then
 		return false
 	end
 	return p.Transparency >= Config.Combat.SeeThrough or not p.CanCollide

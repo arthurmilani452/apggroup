@@ -58,4 +58,12 @@ return function(t)
 	t.check(not CB.SeeThrough(piece({ Gate = true, CanCollide = false })), "portão aberto ainda é alvo")
 	t.check(not CB.SeeThrough(piece({ Character = true, Transparency = 1 })), "peça de personagem/segurança: segura")
 	t.check(not CB.SeeThrough(piece({ IsPart = false })), "o que não é peça: segura")
+
+	-- Hitbox (revisão final, I1): a colisão invisível de cada modelo 3D do mapa segura golpe e tiro, como o bloco de antes
+	t.check(not CB.SeeThrough(piece({ Hitbox = true, Transparency = 1 })), "Hitbox invisível que colide (carro, casa, árvore): segura")
+	t.check(not CB.SeeThrough(piece({ Hitbox = true })), "Hitbox visível que colide: segura")
+	t.check(CB.SeeThrough(piece({ Hitbox = true, Transparency = 1, CanCollide = false })), "Hitbox que não colide: passa")
+	t.check(CB.SeeThrough(piece({ Hitbox = false, Transparency = 1 })), "caixa invisível que não se chama Hitbox (cerca, alambrado): ainda passa")
+	t.check(not CB.SeeThrough(piece({ Hitbox = false, Transparency = C.Combat.WallModelAlpha })), "casca das lojas e muro com modelo (WallModelAlpha): ainda segura")
+	t.check(not CB.SeeThrough(piece({ Hitbox = true, Gate = true, Transparency = 1 })), "portão continua segurando")
 end

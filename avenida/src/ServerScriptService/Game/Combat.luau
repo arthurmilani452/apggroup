@@ -309,10 +309,11 @@ local function collectMelee(attacker: Player, from: Vector3): { Target }
 end
 
 -- Raycast único (golpe corpo a corpo e tiro): ignora o atacante e os malotes caídos, e atravessa peças
--- invisíveis ou sem colisão (zonas, gatilhos). Devolve o primeiro obstáculo de verdade, ou nil.
+-- invisíveis ou sem colisão (zonas, gatilhos), menos a Hitbox que colide. Devolve o primeiro obstáculo de verdade, ou nil.
 local PASS_MAX = 6
 
--- peça invisível ou sem colisão (zona, gatilho) não é obstáculo; portão, jogador e segurança sempre contam.
+-- peça invisível ou sem colisão (zona, gatilho) não é obstáculo; portão, jogador e segurança sempre contam, e a Hitbox
+-- que colide também (a colisão invisível dos modelos 3D do mapa: o carro e a casa cobrem quem se esconde atrás deles).
 -- Acordo com o PlotBuilder: as caixas de colisão da cerca de madeira e do alambrado são invisíveis DE PROPÓSITO,
 -- então golpe e tiro passam por elas (os vãos que se vê); o muro de tijolo é visível e segura, e o portão
 -- (GatePlot) sempre segura. A regra é a CombatRules.SeeThrough (testada no combat_spec e no plotbuilder_spec).
@@ -335,6 +336,7 @@ local function canSeeThrough(part: Instance): boolean
 		Transparency = part.Transparency,
 		CanCollide = part.CanCollide,
 		Character = inCharacter,
+		Hitbox = part.Name == "Hitbox",
 	})
 end
 
