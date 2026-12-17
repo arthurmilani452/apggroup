@@ -236,6 +236,15 @@ Config.PlotLook = {
 		Console = { X0 = -5, Top = 4.4 }, -- o painel: de X0 até a lona, até Top
 		SignPoint = { -4.6, 5.8 }, -- a placa da esteira (parte D): x e y, no meio (z = 0)
 		Colors = { Belt = { 40, 42, 52 }, Frame = { 200, 206, 216 }, Screen = { 60, 190, 255 } },
+		-- a tela do painel (parte D, Task 6): o SurfaceGui TreadmillScreen da Console, na placa ScreenBoard em cima do painel,
+		-- no SignPoint (o lugar que o Esteira do Blender deixou livre), virada para quem corre (+X): W de largura (z), H de
+		-- altura e Thick de grossura. A placa é invisível e não colide (o quadro do SurfaceGui faz o visual); na face do painel
+		-- a tela ficaria entre a capota e a cabeça do modelo, pequena demais para ler no celular. O texto e a barra são da tela
+		-- de cada jogador (WorldSigns), no idioma dele
+		Screen = {
+			W = 4.4, H = 1.9, Thick = 0.1, PixelsPerStud = 50,
+			Back = { 16, 22, 44 }, Edge = { 60, 190, 255 }, BarBack = { 34, 44, 80 }, Fill = { 60, 190, 255 },
+		},
 	},
 }
 
@@ -534,7 +543,8 @@ Config.Upgrades = {
 
 -- Esteira de velocidade de cada base (parte D, D-2; regras no Shared/TreadmillRules): WalkSpeed = Base + Per por nível, até
 -- MaxLevel; o nível n pede NeedBase × NeedGrowth^n de barra; correndo na esteira a barra enche FillPerSecond por segundo vezes
--- a Rate do tier; Tiers = as esteiras 1 a 5, compradas no painel da base (Price; a 1 vem com a base)
+-- a Rate do tier; Tiers = as esteiras 1 a 5, compradas no painel da base (Price; a 1 vem com a base). O servidor (Game/Treadmill)
+-- olha a cada CheckEvery quem está na própria esteira; andando = Humanoid.MoveDirection de pelo menos MinMove (Task 6)
 Config.Treadmill = {
 	Base = 16,
 	Per = 0.2,
@@ -542,6 +552,8 @@ Config.Treadmill = {
 	NeedBase = 30,
 	NeedGrowth = 1.08,
 	FillPerSecond = 1,
+	CheckEvery = 0.25,
+	MinMove = 0.5,
 	Tiers = {
 		{ Price = 0, Rate = 1 },
 		{ Price = 25000, Rate = 1.5 },

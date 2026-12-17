@@ -591,6 +591,7 @@ def export(place, out_path, bases=True):
         ex.parts.extend(built["parts"])
         ex.lights.extend(built["lights"])
         ex.swaps.extend(built.get("swaps", []))  # as casas do Blender (Casa<n>) que o PlotBuilder pôs nas bases
+        ex.texts.extend(built.get("texts", []))  # a tela da esteira de cada base (parte D), posada pelo plots.luau
     ex.life["fountain"], ex.life["gull"] = life_config(root)
     ex.life["sea"] = sea_config(root)
     ex.life["traffic"] = traffic_config(root)

@@ -21,7 +21,12 @@ os scripts dele; não há jogadores nem física. Então o script enviado:
      Tutorial.OnLoaded, Plots.Assign (monta o terreno, põe os prompts do cofre e da invasão), Economy.Snapshot,
      Shops.Cooldowns, Invasion.VaultLocked/ShieldLeft, um Rebuild depois de "comprar" a casa e o OnPlayerRemoving de
      cada sistema + Plots.Release; o laço do Invasion, da farm e da placa rodando com esse dono falso; o cofre cheio
-     (Economy.AddVault devolve só o que coube, o resto vira carteira no Carry);
+     (Economy.AddVault devolve só o que coube, o resto vira carteira no Carry); a esteira (parte D, Task 6, linha
+     "esteira"): um boneco R15 do dono falso na lona do Built refeito, correndo 2 s pelo Treadmill.Step (o MoveDirection
+     pelo Treadmill.MoveOf trocado) ganha 2 × FillPerSecond × a taxa da esteira 3 (± 1 passo), a lona rola contra a corrida,
+     parado nada enche, na lona de um 2º dono falso nada enche, e o nível novo vai para o save, o personagem e o Event
+     "TreadmillLevel" (gravador no lugar do Registry.Remotes); os módulos do Shared e do Game que os specs leem com
+     t.readFile não são embutidos duas vezes (o script tem limite de 1 MiB);
   5. jogo sem jogadores: um segurança nocauteado pelo Combat.DamageGuard (Guards.OnHit: Knocked, ancorado) e de pé
      de novo depois do tempo caído (DownTime encurtado na sessão); o alarme de uma loja (Shops.StartAlarm: AlarmOn e
      a luz); os lasers da Joalheria ligando e desligando (atributo On, que a tela confere); um boneco R15 de verdade
@@ -141,8 +146,13 @@ def default_data():
     return m.group(0)
 
 
+# os módulos que já vão no script (SHARED_SOURCES e GAME_SOURCES): o t.readFile da sessão os lê de lá, sem embutir duas
+# vezes (o script tem limite de 1 MiB na Luau Execution)
+EMBEDDED = (("avenida/src/ReplicatedStorage/Shared/", SHARED), ("avenida/src/ServerScriptService/Game/", GAME))
+
+
 def specs():
-    """Os specs puros (sem Lune) e os arquivos que eles leem com t.readFile."""
+    """Os specs puros (sem Lune) e os arquivos que eles leem com t.readFile (menos os módulos já embutidos, EMBEDDED)."""
     out, files = [], {}
     for entry in sorted(os.listdir(TESTS)):
         if not entry.endswith("_spec.luau"):
@@ -152,6 +162,10 @@ def specs():
             continue  # usa o Lune (fs, roblox): só roda no Lune
         out.append((entry[:-5], text))
         for path in re.findall(r'readFile\("([^"]+)"\)', text):
+            name = path.rsplit("/", 1)[-1]
+            if any(path == prefix + name and name.endswith(".luau") and os.path.isfile(os.path.join(folder, name))
+                   for prefix, folder in EMBEDDED):
+                continue
             files[path] = read(os.path.join(REPO, path))
     return out, files
 
@@ -743,7 +757,8 @@ for index, plot in plotModels do
 			local function structure(root, names)
 				local ok, decor = 0, 0
 				for _, d in root:GetChildren() do
-					if d:IsA("BasePart") and d.Name ~= "Anchor" then
+					-- a placa invisível da tela da esteira (ScreenBoard, parte D) fica de propósito: a linha "esteira" confere
+					if d:IsA("BasePart") and d.Name ~= "Anchor" and d.Name ~= "ScreenBoard" then
 						if names[d.Name] and d.CanCollide and d.CanQuery and math.abs(d.Transparency - hidden) < 1e-3 then
 							ok += 1
 						else
@@ -939,6 +954,164 @@ f.gateMax = gate and gate:GetAttribute("MaxHP") or false
 f.gateWant = Config.Fence[maxFence].Gate
 f.gateOpen = gate and gate:GetAttribute("Open")
 f.security = plot and plot:GetAttribute("Security")
+-- 4f) a esteira (parte D, Task 6), no Built refeito pelo Rebuild acima (o Treadmill.OnPlot religou a lona nova): um boneco R15
+-- como personagem do dono falso, em pé no meio da lona. Sem física nem controle na sessão: o MoveDirection vem do
+-- Treadmill.MoveOf trocado (correndo para o painel, -X da lona) e o passo é o Treadmill.Step do próprio módulo, chamado a cada
+-- CheckEvery, com o dt do task.wait, como o laço do Init faz (o dono falso não está em Players: o laço não o vê). Confere a
+-- barra de 2 s correndo na esteira 3, a lona rolando contra a corrida, parado (nada), na lona de outro dono (um segundo dono
+-- falso: nada, e nenhuma das lonas rola), o nível novo (o save, a velocidade no personagem pelo Economy.applyMovement, o
+-- Event "TreadmillLevel" só para ele, por um gravador no lugar do Registry.Remotes) e os atributos da tela no modelo.
+do
+	local TM = Registry.Treadmill
+	local TC = Config.Treadmill
+	local r = {{ exists = type(TM) == "table" and type(TM.Step) == "function" and type(TM.MoveOf) == "function",
+		every = TC.CheckEvery, fill = TC.FillPerSecond, tier = 3, rate = TC.Tiers[3].Rate }}
+	f.tread = r
+	local built = plot and plot:FindFirstChild("Built")
+	local tread = built and built:FindFirstChild("Treadmill")
+	local belt = tread and tread:FindFirstChild("Belt")
+	local console = tread and tread:FindFirstChild("Console")
+	local screen = console and console:FindFirstChild("TreadmillScreen")
+	local board = tread and tread:FindFirstChild("ScreenBoard")
+	r.belt = belt ~= nil and belt:IsA("BasePart") and belt.Anchored
+	r.screen = screen ~= nil and screen:IsA("SurfaceGui") and screen.Face == Enum.NormalId.Right and board ~= nil
+		and screen.Adornee == board and not board.CanCollide and not board.CanQuery and not board.CanTouch
+	local okRig, rig = pcall(function()
+		return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+	end)
+	if not okRig then
+		r.err = "boneco: " .. tostring(rig)
+	elseif r.exists and r.belt then
+		rig.Name = "GameCheck_tread"
+		rig.Parent = Workspace
+		local root = rig:FindFirstChild("HumanoidRootPart")
+		local humanoid = rig:FindFirstChildOfClass("Humanoid")
+		root.Anchored = true -- sem física na sessão: fica onde for posto
+		local function standOn(part)
+			rig:PivotTo(part.CFrame * CFrame.new(0, part.Size.Y / 2 + 3, 0) * CFrame.Angles(0, math.pi / 2, 0))
+			local lowest = math.huge
+			for _, p in rig:GetChildren() do
+				if p:IsA("BasePart") then
+					local cf, size = p.CFrame, p.Size
+					local half = (math.abs(cf.RightVector.Y) * size.X + math.abs(cf.UpVector.Y) * size.Y + math.abs(cf.LookVector.Y) * size.Z) / 2
+					lowest = math.min(lowest, p.Position.Y - half)
+				end
+			end
+			rig:PivotTo(rig:GetPivot() + Vector3.new(0, part.Position.Y + part.Size.Y / 2 - lowest, 0))
+		end
+		standOn(belt)
+		FAKE.Character = rig
+		local axis = belt.CFrame.RightVector
+		local move = -axis -- correndo para o painel (o -X da lona)
+		local realMove = TM.MoveOf
+		TM.MoveOf = function()
+			return move
+		end
+		local realRemotes = Registry.Remotes
+		local sent = {{}}
+		local okRun, errRun = pcall(function()
+			profile.Data.Treadmill = {{ Tier = r.tier, Level = 0, Bar = 0 }}
+			-- 2 s correndo: os passos do laço (CheckEvery), cada um com o tempo de verdade
+			local steps, seconds = math.round(2 / TC.CheckEvery), 0
+			local beltVel
+			for k = 1, steps do
+				local dt = task.wait(TC.CheckEvery)
+				seconds += dt
+				TM.Step(FAKE, dt)
+				if k == 1 then
+					beltVel = belt.AssemblyLinearVelocity
+					r.walk = humanoid.WalkSpeed
+				end
+			end
+			r.steps, r.seconds = steps, seconds
+			r.gain = profile.Data.Treadmill.Bar
+			r.level = profile.Data.Treadmill.Level
+			r.beltSpeed = beltVel.Magnitude
+			r.beltAlong = beltVel:Dot(axis)
+			r.beltOk = (beltVel - axis * r.walk).Magnitude < 0.01
+			r.attrLevel, r.attrTier, r.attrBar = tread:GetAttribute("Level"), tread:GetAttribute("Tier"), tread:GetAttribute("Bar")
+			-- parado em cima da lona: nada enche e a lona para
+			move = Vector3.zero
+			local before = profile.Data.Treadmill.Bar
+			TM.Step(FAKE, 1)
+			r.stillGain = profile.Data.Treadmill.Bar - before
+			r.stillBelt = belt.AssemblyLinearVelocity.Magnitude
+			-- na lona de outro dono (um segundo dono falso, noutro terreno): correndo, nada enche e nenhuma lona rola
+			local attrs2 = {{}}
+			local OTHER = {{ Name = "GameCheckTread", DisplayName = "GameCheckTread", UserId = -24242428, Parent = nil, Character = nil }}
+			function OTHER:GetAttribute(name) return attrs2[name] end
+			function OTHER:SetAttribute(name, value) attrs2[name] = value end
+			function OTHER:FindFirstChild() return nil end
+			function OTHER:FindFirstChildOfClass() return nil end
+			function OTHER:IsA() return false end
+			local profile2 = {{ Data = defaultData(), CanSave = false, Saving = false, Final = false, SessionMark = os.time() }}
+			local getNow = Registry.Data.Get
+			Registry.Data.Get = function(player)
+				if player == OTHER then
+					return profile2
+				end
+				return getNow(player)
+			end
+			local okOther, errOther = pcall(function()
+				local index2 = Registry.Plots.Assign(OTHER)
+				local plot2 = index2 and plotModels[index2]
+				local belt2 = plot2 and plot2:FindFirstChild("Built") and plot2.Built:FindFirstChild("Treadmill")
+					and plot2.Built.Treadmill:FindFirstChild("Belt")
+				r.otherBelt = belt2 ~= nil
+				if belt2 then
+					standOn(belt2)
+					move = -belt2.CFrame.RightVector
+					before = profile.Data.Treadmill.Bar
+					TM.Step(FAKE, 1)
+					TM.Step(OTHER, 1)
+					r.otherGain = profile.Data.Treadmill.Bar - before
+					r.otherSave = profile2.Data.Treadmill.Bar
+					r.otherBelts = belt.AssemblyLinearVelocity.Magnitude + belt2.AssemblyLinearVelocity.Magnitude
+				end
+			end)
+			r.otherErr = if okOther then false else tostring(errOther)
+			for _, name in SYSTEMS do
+				local system = Registry[name]
+				if system and type(system.OnPlayerRemoving) == "function" then
+					pcall(system.OnPlayerRemoving, OTHER)
+				end
+			end
+			pcall(Registry.Plots.Release, OTHER)
+			Registry.Data.Get = getNow
+			-- nível novo: de volta na própria lona, correndo, com a barra a 0,1 do nível 1
+			standOn(belt)
+			move = -axis
+			Registry.Remotes = setmetatable({{ Event = {{
+				FireClient = function(_, to, kind, data)
+					table.insert(sent, {{ to = to, kind = kind, data = data }})
+				end,
+			}} }}, {{ __index = realRemotes }})
+			profile.Data.Treadmill = {{ Tier = 1, Level = 0, Bar = require(Shared.TreadmillRules).Need(0) - 0.1 }}
+			TM.Step(FAKE, TC.CheckEvery)
+			Registry.Remotes = realRemotes
+			r.upLevel = profile.Data.Treadmill.Level
+			r.upBar = profile.Data.Treadmill.Bar
+			r.upBase = rig:GetAttribute("BaseWalkSpeed")
+			r.upWalk = humanoid.WalkSpeed
+			r.upAttr = tread:GetAttribute("Level")
+			r.events = 0
+			for _, m in sent do
+				if m.kind == "TreadmillLevel" then
+					r.events += 1
+					r.eventTo = m.to == FAKE
+					r.eventLevel = type(m.data) == "table" and m.data.level
+					r.eventSpeed = type(m.data) == "table" and m.data.speed
+				end
+			end
+		end)
+		Registry.Remotes = realRemotes
+		TM.MoveOf = realMove
+		r.err = if okRun then false else tostring(errRun)
+		FAKE.Character = nil
+		rig:Destroy()
+		profile.Data.Treadmill = {{ Tier = 1, Level = 0, Bar = 0 }}
+	end
+end
 -- saída (o Main chama o OnPlayerRemoving de cada sistema, salva e solta o terreno)
 for _, name in SYSTEMS do
 	local system = Registry[name]
@@ -1701,12 +1874,20 @@ local function walk(path)
 	return node
 end
 local specFolder = makeFolder(ServerScriptService, "GameCheckSpecs", SPEC_SOURCES)
+-- os módulos do Shared e do Game já estão no script (o texto do arquivo): o t.readFile lê de lá
+local moduleFiles = {{}}
+for _, item in SHARED_SOURCES do
+	moduleFiles["avenida/src/ReplicatedStorage/Shared/" .. item[1] .. ".luau"] = item[2]
+end
+for _, item in GAME_SOURCES do
+	moduleFiles["avenida/src/ServerScriptService/Game/" .. item[1] .. ".luau"] = item[2]
+end
 for _, item in SPEC_SOURCES do
 	local errors = {{}}
 	local ctx = {{}}
 	ctx.require = function(path) return require(walk(path)) end
 	ctx.readFile = function(path)
-		local text = SPEC_FILES[path]
+		local text = SPEC_FILES[path] or moduleFiles[path]
 		if not text then error("arquivo não embutido: " .. path) end
 		return text
 	end
@@ -1955,6 +2136,38 @@ def check(result):
         f"esperado {f.get('gateWant')}); segurança na placa {f.get('security')}")
     row(f.get("vaultAdded") == 10 and f.get("vaultCapped") is True and f.get("vaultFull") == 0,
         f"cofre cheio: AddVault devolve o que coube ({f.get('vaultAdded')} de 100; cheio: {f.get('vaultFull')})")
+    tr = f.get("tread") or {}
+    row(tr.get("exists") is True and tr.get("belt") is True and tr.get("screen") is True and not tr.get("err"),
+        "esteira: o Treadmill ligou e a esteira do terreno do dono falso (o Built refeito) tem a lona ancorada e a tela "
+        f"TreadmillScreen da Console na face +X da placa ScreenBoard, sem colisão (lona {tr.get('belt')}, tela {tr.get('screen')})"
+        + (f": {tr.get('err')}" if tr.get("err") else ""))
+    fill, rate, every = tr.get("fill") or 0, tr.get("rate") or 0, tr.get("every") or 0
+    want, slack = 2 * fill * rate, every * fill * rate
+    gain = tr.get("gain")
+    row(isinstance(gain, (int, float)) and fill > 0 and rate > 0 and abs(gain - want) <= slack + 1e-6 and tr.get("level") == 0,
+        f"esteira: o dono falso correndo 2 s na lona (Treadmill.Step a cada {every} s, {tr.get('steps')} passos, "
+        f"{tr.get('seconds') or 0:.2f} s) ganha {gain if gain is None else round(gain, 3)} de barra (esperado {want:g} ± {slack:g}: "
+        f"2 × FillPerSecond {fill:g} × taxa {rate:g} da esteira {tr.get('tier')}, ± 1 passo)")
+    row(tr.get("beltOk") is True and (tr.get("beltAlong") or 0) > 0,
+        f"esteira rolante: correndo para o painel, a lona anda contra a corrida (+X da lona, {tr.get('beltAlong') or 0:.2f}) na "
+        f"velocidade do dono ({tr.get('beltSpeed') or 0:.2f}, WalkSpeed {tr.get('walk')})")
+    row(tr.get("stillGain") == 0 and tr.get("stillBelt") == 0,
+        f"esteira: parado em cima da lona, nada enche ({tr.get('stillGain')}) e a lona para ({tr.get('stillBelt')})")
+    row(tr.get("otherBelt") is True and tr.get("otherGain") == 0 and tr.get("otherSave") == 0 and tr.get("otherBelts") == 0
+        and not tr.get("otherErr"),
+        f"esteira: correndo na lona de outro dono (2º dono falso) não enche ({tr.get('otherGain')}; a dele {tr.get('otherSave')}) "
+        f"e nenhuma lona rola ({tr.get('otherBelts')})" + (f": {tr.get('otherErr')}" if tr.get("otherErr") else ""))
+    up_bar = tr.get("upBar")
+    row(tr.get("upLevel") == 1 and isinstance(up_bar, (int, float)) and 0 < up_bar < 1 and tr.get("upBase") == 16.2
+        and abs((tr.get("upWalk") or 0) - 16.2) < 1e-3 and tr.get("upAttr") == 1 and tr.get("events") == 1 and tr.get("eventTo") is True
+        and tr.get("eventLevel") == 1 and tr.get("eventSpeed") == 16.2,
+        f"esteira: nível novo no save (nível {tr.get('upLevel')}, sobra {up_bar}), velocidade no personagem pelo "
+        f"Economy.applyMovement (BaseWalkSpeed {tr.get('upBase')}, WalkSpeed {tr.get('upWalk')}), atributo Level da tela "
+        f"{tr.get('upAttr')} e o Event \"TreadmillLevel\" só para ele ({tr.get('events')} vez: nível {tr.get('eventLevel')}, "
+        f"velocidade {tr.get('eventSpeed')})")
+    row(tr.get("attrTier") == tr.get("tier") and tr.get("attrLevel") == 0 and isinstance(tr.get("attrBar"), (int, float))
+        and isinstance(gain, (int, float)) and abs(tr["attrBar"] - gain) < 0.01,
+        f"esteira: a tela lê o modelo (atributos Tier {tr.get('attrTier')}, Level {tr.get('attrLevel')}, Bar {tr.get('attrBar')})")
     p = result["play"]
     row(p.get("guard") and p.get("hit") is True and p.get("knocked") and p.get("anchored"),
         "segurança nocauteado pelo Combat.DamageGuard (Knocked, vida 0, parado)")

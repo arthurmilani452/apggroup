@@ -232,6 +232,13 @@ function Plots.Rebuild(player: Player)
 			warn("[Plots] Invasion.ApplyVisuals falhou:", err)
 		end
 	end
+	-- e a esteira nova (a lona e a tela do Built novo; parte D)
+	if Registry.Treadmill and Registry.Treadmill.OnPlot then
+		local ok, err = pcall(Registry.Treadmill.OnPlot, player)
+		if not ok then
+			warn("[Plots] Treadmill.OnPlot falhou:", err)
+		end
+	end
 end
 
 -- Primeiro terreno livre; nil se o servidor está cheio

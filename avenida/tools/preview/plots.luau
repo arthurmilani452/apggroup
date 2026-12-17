@@ -16,7 +16,11 @@
 	O terreno 6 aparece sendo invadido (Open: porta girada, travas recolhidas e portão quebrado, com as contas do
 	Invasion), para ver a base aberta.
 	Lugar antigo (outro PlotBuilder) também serve: é assim que a prévia "antes" sai do commit anterior.
-	JSON: parts e lights (formato do export.py), swaps e plots = [{ index, house, fence, farm, pistons, parts }].
+	A tela da esteira (parte D, Task 6: o SurfaceGui TreadmillScreen na Console) sai POSADA: no jogo a tela de cada jogador
+	(WorldSigns) escreve o título e a velocidade e enche a barra pelos atributos que o servidor publica; aqui o mesmo, em
+	português, com a esteira de cada terreno do LEVELS (Treadmill = { Tier, Level, Bar }). Cada quadro e texto da tela vira um
+	item de `texts` (o formato do export.py, mais bg, radius, stroke e layer para os quadros), no pedaço da face que ocupa.
+	JSON: parts e lights (formato do export.py), texts, swaps e plots = [{ index, house, fence, farm, pistons, parts }].
 ]]
 
 local fs = require("@lune/fs")
@@ -28,13 +32,13 @@ local Shim = require("./plotshim")
 
 -- terreno -> níveis (House, Fence, Farm, Pistons)
 local LEVELS = {
-	[1] = { House = 1, Fence = 0, Farm = 1, Pistons = {} },
-	[2] = { House = 2, Fence = 1, Farm = 3, Pistons = { Ferro = 1 } },
-	[3] = { House = 3, Fence = 2, Farm = 6, Pistons = { Ferro = 1, Aco = 2 } },
-	[4] = { House = 4, Fence = 3, Farm = 10, Pistons = { Ferro = 1, Aco = 1, Blindado = 2 } },
-	[5] = { House = 2, Fence = 3, Farm = 5, Pistons = { Aco = 2 } },
-	[6] = { House = 3, Fence = 1, Farm = 9, Pistons = { Blindado = 1, Ferro = 1 }, Open = true },
-	[7] = { House = 4, Fence = 2, Farm = 7, Pistons = { Ferro = 4 } },
+	[1] = { House = 1, Fence = 0, Farm = 1, Pistons = {}, Treadmill = { Tier = 1, Level = 0, Bar = 8 } },
+	[2] = { House = 2, Fence = 1, Farm = 3, Pistons = { Ferro = 1 }, Treadmill = { Tier = 2, Level = 5, Bar = 30 } },
+	[3] = { House = 3, Fence = 2, Farm = 6, Pistons = { Ferro = 1, Aco = 2 }, Treadmill = { Tier = 2, Level = 9, Bar = 10 } },
+	[4] = { House = 4, Fence = 3, Farm = 10, Pistons = { Ferro = 1, Aco = 1, Blindado = 2 }, Treadmill = { Tier = 3, Level = 12, Bar = 50 } },
+	[5] = { House = 2, Fence = 3, Farm = 5, Pistons = { Aco = 2 }, Treadmill = { Tier = 5, Level = 80, Bar = 0 } },
+	[6] = { House = 3, Fence = 1, Farm = 9, Pistons = { Blindado = 1, Ferro = 1 }, Open = true, Treadmill = { Tier = 4, Level = 40, Bar = 600 } },
+	[7] = { House = 4, Fence = 2, Farm = 7, Pistons = { Ferro = 4 }, Treadmill = { Tier = 1, Level = 3, Bar = 20 } },
 }
 
 local args = process.args
@@ -88,7 +92,80 @@ local builder, load = Shim.Load(sources, if #models:GetChildren() > 0 then model
 local Config = load("Config")
 local glass = sources.HouseLayout and load("HouseLayout").GlassAlpha
 local plots = game:GetService("Workspace"):FindFirstChild("Plots")
-local parts, lights, info, swaps = {}, {}, {}, {}
+local parts, lights, info, swaps, texts = {}, {}, {}, {}, {}
+
+local function hex(c: any): number
+	return math.floor(c.R * 255 + 0.5) * 65536 + math.floor(c.G * 255 + 0.5) * 256 + math.floor(c.B * 255 + 0.5)
+end
+local function vec(v: any): { number }
+	return { math.floor(v.X * 1000 + 0.5) / 1000, math.floor(v.Y * 1000 + 0.5) / 1000, math.floor(v.Z * 1000 + 0.5) / 1000 }
+end
+
+-- a tela da esteira posada como a tela do jogo a deixa (WorldSigns), em português: o título, a velocidade e a barra
+local rules = sources.TreadmillRules and load("TreadmillRules")
+local strings = sources.Strings and load("Strings")
+local function poseScreen(gui: any, tread: any)
+	local panel = gui:FindFirstChild("Panel")
+	local bar = panel and panel:FindFirstChild("Bar")
+	if not (rules and strings and rules.Progress and strings.pt.TREADMILL_TITLE and bar) then
+		return
+	end
+	local function fill(text: string, args: { [string]: any }): string
+		return (string.gsub(text, "{(%w+)}", function(name)
+			return tostring(args[name])
+		end))
+	end
+	local speed = rules.Speed(tread.Level)
+	local value = if speed % 1 == 0 then string.format("%d", speed) else (string.gsub(string.format("%.1f", speed), "%.", ","))
+	panel.Title.Text = fill(strings.pt.TREADMILL_TITLE, { tier = tread.Tier, level = tread.Level })
+	bar.Speed.Text = fill(if rules.Need(tread.Level) == nil then strings.pt.TREADMILL_SPEED_MAX else strings.pt.TREADMILL_SPEED, { speed = value })
+	bar.Fill.Size = roblox.UDim2.fromScale(rules.Progress(tread.Level, tread.Bar), 1)
+end
+
+-- cada quadro e texto de um SurfaceGui na face +X (Right) de `part`, no formato dos textos do export.py (o centro, os eixos
+-- u e v e o tamanho do pedaço da face), com a cor de fundo (bg), o raio do canto (radius), o contorno (stroke, strokeW), o
+-- contorno do texto (textStroke) e a camada (layer = 10 × a profundidade + o ZIndex: os de dentro e de ZIndex maior por cima).
+-- Só a face Right (a da esteira).
+local function guiTexts(gui: any, part: any)
+	local w, h, pps = part.Size.Z, part.Size.Y, gui.PixelsPerStud
+	local cf = part.CFrame
+	local normal = cf.RightVector
+	local center = cf:PointToWorldSpace(roblox.Vector3.new(part.Size.X / 2 + 0.03, 0, 0))
+	local u, v = cf:VectorToWorldSpace(roblox.Vector3.new(0, 0, -1)), cf.UpVector
+	local function walk(obj: any, x: number, y: number, sw: number, sh: number, layer: number)
+		for _, child in obj:GetChildren() do
+			if child:IsA("GuiObject") then
+				local px = x + child.Position.X.Scale * sw + child.Position.X.Offset / pps
+				local py = y + child.Position.Y.Scale * sh + child.Position.Y.Offset / pps
+				local cw = child.Size.X.Scale * sw + child.Size.X.Offset / pps
+				local ch = child.Size.Y.Scale * sh + child.Size.Y.Offset / pps
+				if cw > 1e-3 and ch > 1e-3 then
+					local order = 10 * layer + child.ZIndex
+					local c = center + u * (px + cw / 2 - w / 2) + v * (h / 2 - (py + ch / 2)) + normal * (0.0005 * order)
+					local item: { [string]: any } = { c = vec(c), u = vec(u), v = vec(v), w = cw, h = ch, layer = order,
+						text = if child:IsA("TextLabel") then child.Text else "", color = hex(if child:IsA("TextLabel") then child.TextColor3 else child.BackgroundColor3) }
+					if child:IsA("TextLabel") and child.TextStrokeTransparency < 1 then
+						item.textStroke = hex(child.TextStrokeColor3)
+					end
+					if child.BackgroundTransparency < 1 then
+						item.bg = hex(child.BackgroundColor3)
+						local corner = child:FindFirstChildOfClass("UICorner")
+						if corner then
+							item.radius = corner.CornerRadius.Scale * math.min(cw, ch) + corner.CornerRadius.Offset / pps
+						end
+						local stroke = child:FindFirstChildOfClass("UIStroke")
+						if stroke then
+							item.stroke, item.strokeW = hex(stroke.Color), stroke.Thickness / pps
+						end
+					end
+					table.insert(texts, item)
+				end
+				walk(child, px, py, cw, ch, layer + 1)
+			end
+		end
+	end
+	walk(gui, 0, 0, w, h, 1)
+end
 for _, plot in plots:GetChildren() do
 	local index = plot:GetAttribute("Index")
 	local data = index and LEVELS[index]
@@ -159,6 +236,12 @@ for _, plot in plots:GetChildren() do
 			if esteira then
 				swap("Esteira", esteira, "Treadmill/Esteira", {}, {})
 			end
+			local console = tread and tread:FindFirstChild("Console")
+			local screen = console and console:FindFirstChild("TreadmillScreen")
+			if screen and data.Treadmill then
+				poseScreen(screen, data.Treadmill)
+				guiTexts(screen, screen.Adornee or console)
+			end
 		end
 		if built and data.Open then
 			Shim.Open(built, Config)
@@ -182,7 +265,8 @@ table.sort(info, function(a, b)
 	return a.index < b.index
 end)
 -- (sem casas do Blender, sem a chave: a tabela vazia sairia como objeto no JSON)
-fs.writeFile(args[2], serde.encode("json", { parts = parts, lights = lights, plots = info, swaps = if #swaps > 0 then swaps else nil }))
+fs.writeFile(args[2], serde.encode("json", { parts = parts, lights = lights, plots = info, swaps = if #swaps > 0 then swaps else nil,
+	texts = if #texts > 0 then texts else nil }))
 local summary = {}
 for _, p in info do
 	table.insert(summary, ("%d:%d"):format(p.index, p.parts))

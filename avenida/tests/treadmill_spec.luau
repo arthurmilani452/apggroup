@@ -9,6 +9,10 @@
 	  - TierPrice / Rate dos tiers 1 a 5 e a compra do próximo tier pelo PurchaseRules (tipo "Treadmill");
 	  - "migração" (D-1): o save antigo com Speed = s abre com Treadmill.Level = 10 × s (a mesma velocidade) e Speed = 0;
 	    um save sem Speed não muda; e o Data chama a migração no carregamento.
+	  - Task 6 (a esteira de verdade): CheckEvery e MinMove; Running só para o dono, em cima da lona e andando (>= MinMove);
+	    Fill (FillPerSecond × a taxa do tier × o tempo); Progress (a barra da tela); o Treadmill do servidor na lista SYSTEMS depois do Plots e do
+	    Economy, o Plots.Rebuild religando a esteira (OnPlot) e o Event "TreadmillLevel". O dono falso correndo 2 s na lona
+	    de verdade fica no game_check (linha "esteira").
 ]]
 return function(t)
 	local R = t.require("ReplicatedStorage/Shared/TreadmillRules")
@@ -165,4 +169,74 @@ return function(t)
 	local reconcile = string.match(data, "local function reconcile%(data: any%)(.-)\nend\n")
 	t.check(reconcile ~= nil and string.find(reconcile, "TreadmillRules.Migrate(data)", 1, true) ~= nil,
 		"o carregamento (reconcile) chama TreadmillRules.Migrate")
+
+	---------------------------------------------------------------- Task 6: a esteira de verdade na base
+	t.eq(T.CheckEvery, 0.25, "CheckEvery: o servidor olha a esteira a cada 0,25 s")
+	t.eq(T.MinMove, 0.5, "MinMove: andando = MoveDirection de pelo menos 0,5")
+
+	-- Running(move, onBelt, isOwner): só o dono, em cima da própria lona e andando (>= MinMove)
+	t.check(R.Running(1, true, true), "o dono correndo na lona")
+	t.check(R.Running(0.5, true, true), "MoveDirection 0,5 (o mínimo) já conta")
+	t.check(R.Running(0.73, true, true), "andando devagar (analógico no meio) conta")
+	t.check(not R.Running(0.49, true, true), "abaixo do MinMove não conta")
+	t.check(not R.Running(0, true, true), "parado na lona não enche")
+	t.check(not R.Running(1, false, true), "fora da lona não enche")
+	t.check(not R.Running(1, true, false), "outro jogador na lona não enche (só o dono)")
+	t.check(not R.Running(1, false, false), "nem fora da lona e sem ser o dono")
+	for _, bad in { 0 / 0, math.huge, -1, "1" :: any, nil :: any } do
+		t.check(not R.Running(bad, true, true), "andar estragado não conta: " .. tostring(bad))
+	end
+	t.check(not R.Running(1, 1 :: any, true) and not R.Running(1, true, 1 :: any), "só true conta como na lona e como dono")
+
+	-- Fill(tier, seconds): o que a barra enche correndo tanto tempo (FillPerSecond × a taxa do tier)
+	t.check(near(R.Fill(1, 1), 1), "esteira 1: 1 de barra por segundo")
+	t.check(near(R.Fill(3, 2), 4), "esteira 3 (×2) em 2 s: 4")
+	t.check(near(R.Fill(5, 0.25), 1), "esteira 5 (×4) num passo de 0,25 s: 1")
+	t.check(near(R.Fill(2, T.CheckEvery), T.CheckEvery * T.FillPerSecond * 1.5), "esteira 2 num passo: CheckEvery × 1,5")
+	t.eq(R.Fill(9, 1), 4, "tier acima do máximo: a taxa da 5")
+	for _, bad in { -1, 0 / 0, math.huge, "1" :: any, nil :: any } do
+		t.eq(R.Fill(1, bad), 0, "tempo estragado não enche: " .. tostring(bad))
+	end
+	-- Progress(level, bar): a fração da barra que a tela do painel mostra
+	t.eq(R.Progress(0, 0), 0, "barra vazia: 0")
+	t.check(near(R.Progress(0, R.Need(0) / 2), 0.5), "metade da barra: 0,5")
+	t.check(near(R.Progress(12, R.Need(12) / 4), 0.25), "um quarto no nível 12")
+	t.eq(R.Progress(3, 1e9), 1, "barra acima do que pede: 1 (cheia)")
+	t.eq(R.Progress(80, 0), 1, "no máximo: cheia")
+	t.eq(R.Progress(5, -3), 0, "barra negativa: 0"); t.eq(R.Progress(5, 0 / 0), 0, "barra NaN: 0")
+	t.eq(R.Progress(5, nil :: any), 0, "sem barra: 0")
+	-- um nível inteiro na esteira 1 leva Need(0) segundos correndo (32,4 s no primeiro)
+	local run = { Level = 0, Bar = 0 }
+	local steps = 0
+	while run.Level == 0 and steps < 1000 do
+		R.Add(run, R.Fill(1, T.CheckEvery))
+		steps += 1
+	end
+	t.eq(steps, math.ceil(R.Need(0) / T.CheckEvery), "o 1º nível na esteira 1: 32,4 s em passos de 0,25 s (130 passos)")
+
+	-- o servidor: o Treadmill liga depois do Plots e do Economy, e o Plots.Rebuild religa a esteira do Built novo
+	local main = t.readFile("avenida/src/ServerScriptService/Main.server.luau")
+	local list = string.match(main, "local SYSTEMS: { string } = {([^}]*)}")
+	t.check(list ~= nil, "achou a lista SYSTEMS do Main")
+	if list then
+		local at: { [string]: number } = {}
+		local count = 0
+		for name in string.gmatch(list, '"(%w+)"') do
+			count += 1
+			at[name] = count
+		end
+		t.check(at.Treadmill ~= nil, "Treadmill na lista SYSTEMS")
+		t.check(at.Treadmill ~= nil and at.Plots ~= nil and at.Economy ~= nil and at.Treadmill > at.Plots and at.Treadmill > at.Economy,
+			"o Treadmill liga depois do Plots e do Economy")
+	end
+	local plots = t.readFile("avenida/src/ServerScriptService/Game/Plots.luau")
+	local rebuild = string.match(plots, "function Plots%.Rebuild%(player: Player%)(.-)\nend\n")
+	t.check(rebuild ~= nil and string.find(rebuild, "Registry.Treadmill.OnPlot", 1, true) ~= nil,
+		"o Plots.Rebuild chama o Treadmill.OnPlot (o Built novo tem uma esteira nova)")
+	local server = t.readFile("avenida/src/ServerScriptService/Game/Treadmill.luau")
+	for _, name in { "Init", "OnPlot", "Step", "MoveOf", "OnPlayerRemoving" } do
+		t.check(string.find(server, "function Treadmill." .. name .. "(", 1, true) ~= nil, "Treadmill." .. name)
+	end
+	t.check(string.find(server, "TreadmillRules.Running(", 1, true) ~= nil, "o servidor decide pelo TreadmillRules.Running")
+	t.check(string.find(server, '"TreadmillLevel"', 1, true) ~= nil, 'o Event "TreadmillLevel" sai no nível novo')
 end

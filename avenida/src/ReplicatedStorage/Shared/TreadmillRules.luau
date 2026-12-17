@@ -16,6 +16,12 @@
 	  TreadmillRules.Migrate(data)        D-1: quem tinha a melhoria Velocidade (data.Speed = s > 0) ganha 10 × s níveis da
 	                                      esteira (a mesma velocidade: 10 × 0,2 = 2 = 1 nível antigo) e Speed vai a 0. Só com
 	                                      Speed > 0: rodar de novo não muda nada. Devolve true se migrou.
+	  TreadmillRules.Running(move, onBelt, isOwner)
+	                                      a barra enche agora? Só o dono (isOwner == true), em cima da lona (onBelt == true) e
+	                                      andando: move (o tamanho do Humanoid.MoveDirection) de pelo menos MinMove (Task 6)
+	  TreadmillRules.Fill(tier, seconds)  quanto a barra enche correndo `seconds` na esteira `tier`: seconds × FillPerSecond ×
+	                                      Rate(tier); tempo ruim (negativo, NaN, infinito) não enche nada
+	  TreadmillRules.Progress(level, bar) a fração da barra do nível de agora (0 a 1) que a tela do painel mostra; 1 no máximo
 ]]
 
 local Config = require(script.Parent.Config)
@@ -94,6 +100,28 @@ end
 function TreadmillRules.LevelOf(data: any): number
 	local tread = if type(data) == "table" then data.Treadmill else nil
 	return cleanLevel(if type(tread) == "table" then tread.Level else nil)
+end
+
+function TreadmillRules.Running(move: number, onBelt: boolean, isOwner: boolean): boolean
+	return isOwner == true and onBelt == true and finite(move) and move >= T.MinMove
+end
+
+function TreadmillRules.Fill(tier: number, seconds: number): number
+	if not finite(seconds) or seconds <= 0 then
+		return 0
+	end
+	return seconds * T.FillPerSecond * TreadmillRules.Rate(tier)
+end
+
+function TreadmillRules.Progress(level: number, bar: number): number
+	local need = TreadmillRules.Need(level)
+	if need == nil then
+		return 1
+	end
+	if not finite(bar) or bar <= 0 then
+		return 0
+	end
+	return math.min(1, bar / need)
 end
 
 function TreadmillRules.Migrate(data: any): boolean

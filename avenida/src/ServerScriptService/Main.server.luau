@@ -23,7 +23,8 @@ Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois
 -- Sistemas que ligam sozinhos (cada tarefa nova acrescenta o nome aqui). Se um der erro, os outros continuam.
 -- Models vem primeiro: carrega os modelos 3D em Models3D antes de alguém montar terreno, malote ou arma.
 -- TerrainBuilder monta o chão (grama, areia, mar) antes de qualquer jogador nascer.
-local SYSTEMS: { string } = { "Models", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Economy", "Carry", "Shops", "ShopDoors", "Combat", "Guards", "PedestrianBodies", "Invasion", "Tutorial", "Trampolines", "Zipline", "Feedback" }
+-- Treadmill (a esteira de cada base) depois do Plots e do Economy: o Plots.Rebuild a religa e ela usa o Economy.applyMovement.
+local SYSTEMS: { string } = { "Models", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Economy", "Treadmill", "Carry", "Shops", "ShopDoors", "Combat", "Guards", "PedestrianBodies", "Invasion", "Tutorial", "Trampolines", "Zipline", "Feedback" }
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])

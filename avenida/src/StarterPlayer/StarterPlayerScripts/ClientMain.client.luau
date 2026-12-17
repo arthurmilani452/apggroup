@@ -384,6 +384,15 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		if not ok then
 			warn("[ClientMain] Orbit falhou:", err)
 		end
+	elseif kind == "TreadmillLevel" and type(data) == "table" then
+		-- nível novo da esteira (parte D): "Velocidade +0,2!"; no último, a velocidade máxima
+		local sep = if Locale.Language() == "pt" then "," else "."
+		local level, speed = tonumber(data.level) or 0, tonumber(data.speed) or 0
+		if level >= Config.Treadmill.MaxLevel then
+			toast(Locale.T("TREADMILL_LEVEL_MAX", { speed = Format.Number(speed, if speed % 1 == 0 then 0 else 1, "", sep) }), "good")
+		else
+			toast(Locale.T("TREADMILL_LEVEL_UP", { per = Format.Number(Config.Treadmill.Per, 1, "", sep) }), "good")
+		end
 	elseif kind == "Unlocked" and type(data) == "table" and type(data.shopId) == "string" then
 		-- estabelecimento novo: só se o jogador está na praça (a compra é no Ferro-Velho); fecha o painel antes
 		local ok, started = pcall(Cutscenes.Show, data.shopId, Config.Cutscenes.Show.Seconds)

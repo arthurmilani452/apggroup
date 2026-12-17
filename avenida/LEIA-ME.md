@@ -65,6 +65,11 @@ Faça na ordem. Em cada item: **Faça** (o que fazer) e **Deve** (o que tem de a
 - Faça: dentro do terreno, toque no botão Base.
 - Deve: "MINHA BASE" abre pulando e cabe na tela; mostra cofre, renda, segurança e 5 linhas (Casa, Cercado, Farm, Esteira, Fôlego) com o "próximo:" certo (a Esteira mostra o tier, 1 a 5, e compra o próximo). Botão verde (MELHORAR) com dinheiro, cinza com o preço sem dinheiro, cinza "MÁX" no máximo. Dois toques rápidos compram uma vez só; sem dinheiro aparece o aviso e o botão treme. Fora do terreno o botão diz "Vá até a sua base"; sair com o painel aberto fecha o painel.
 
+**6b. Esteira da base** (parte D)
+- Faça: na sua base, suba na esteira e corra para o painel (a tela fica em cima dele); depois pare em cima da lona; peça para outro jogador correr na sua.
+- Deve: correndo, você fica no lugar (a lona roda contra você) e a barra da tela enche (1 por segundo na esteira 1; o 1º nível leva uns 32 s); no nível novo aparece "Velocidade +0,2!", a tela mostra o nível novo e você anda mais rápido. Parado, a lona para. O outro jogador não enche a sua barra. Comprar a esteira 2 no painel da base muda a tela para "ESTEIRA 2".
+- Se falhar: diga se a lona joga você para trás ou para a frente, e se dá para ler a tela no celular.
+
 **7. Painel do Ferro-Velho**
 - Faça: no balcão do Ferro-Velho (praça), segure o prompt (E); troque de aba; role a lista com o dedo; ande mais de 20 studs para longe.
 - Deve: abre "FERRO-VELHO" com carteira e Peças no topo e as abas Armas, Pistões e Decodificadores (a troca de aba anima). Armas: cartas com estrelas, "Dano/Alcance", "$500" verde com dinheiro, "Subir ★N" para arma que já tem, "★MÁX" na ★3, "$25K + Planta" cinza sem a Planta (verde só com a Planta e o dinheiro). Pistões: pontos, preço e "você tem N". Decodificadores: Comum a $5K; Raro/Épico "Só no assalto". Esc, X ou tocar fora fecham; só um painel por vez; andar longe fecha. PT e EN certos.

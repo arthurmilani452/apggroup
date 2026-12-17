@@ -15,6 +15,9 @@
 	- com a PlacaDono e a Esteira: o modelo no frame certo (pela peça Pivot), sem colisão; a moldura em blocos sai (a placa
 	  continua sem nada que colida); a lona e o painel em blocos colidindo, quase invisíveis; o neon da moldura na cor do
 	  terreno; o SignPoint continua no painel.
+	- a tela da esteira (parte D, Task 6), com e sem o modelo: a placa ScreenBoard no SignPoint, em cima do painel (invisível,
+	  sem colisão, do tamanho do Config.PlotLook.Treadmill.Screen, virada para a lona), e o SurfaceGui TreadmillScreen na
+	  Console com Adornee nela, o título, a velocidade e a barra vazios (a tela de cada jogador escreve).
 ]]
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -76,6 +79,39 @@ return function(t)
 	end
 	local S, T, M = Look.OwnerSign, Look.Treadmill, Look.Machine
 
+	-- a tela da esteira (parte D, Task 6): a placa ScreenBoard no SignPoint (em cima do painel, invisível, sem colisão, toque
+	-- nem consulta, W × H virada para a lona) e o SurfaceGui TreadmillScreen na Console com Adornee na placa, na face +X, com o
+	-- título, a velocidade e a barra vazios (a tela de cada jogador escreve) e a barra sem nada cheio
+	local function checkScreen(tread: any, frame: any, label: string)
+		local console = tread:FindFirstChild("Console")
+		local board = tread:FindFirstChild("ScreenBoard")
+		local gui = console and console:FindFirstChild("TreadmillScreen")
+		local SC = T.Screen
+		t.check(board ~= nil and board:IsA("BasePart"), label .. ": placa ScreenBoard da tela")
+		t.check(gui ~= nil and gui:IsA("SurfaceGui"), label .. ": tela TreadmillScreen na Console")
+		if not (board and gui) then
+			return
+		end
+		t.check(board.Transparency >= 1 and not board.CanCollide and not board.CanQuery and not board.CanTouch,
+			label .. ": a placa da tela invisível, sem colisão, toque nem consulta")
+		local rel = frame:ToObjectSpace(board.CFrame)
+		t.check(near(rel.Position, V3.new(T.SignPoint[1], T.SignPoint[2], 0)), label .. ": a placa no SignPoint " .. tostring(rel.Position))
+		t.check(near(rel.RightVector, V3.new(1, 0, 0)) and near(board.Size, V3.new(SC.Thick, SC.H, SC.W)),
+			label .. ": a placa W × H virada para a lona (+X)")
+		t.check(rel.Position.Y - SC.H / 2 > T.Console.Top, label .. ": a placa em cima do painel (não entra nele)")
+		t.check(gui.Adornee == board and gui.Face == roblox.Enum.NormalId.Right and gui.LightInfluence == 0,
+			label .. ": a tela na face +X da placa, sem sombra")
+		local panel = gui:FindFirstChild("Panel")
+		t.check(panel ~= nil, label .. ": quadro da tela")
+		if panel then
+			local title, bar = panel:FindFirstChild("Title"), panel:FindFirstChild("Bar")
+			local fill, speed = bar and bar:FindFirstChild("Fill"), bar and bar:FindFirstChild("Speed")
+			t.check(title and title:IsA("TextLabel") and title.Text == "" and title.TextScaled, label .. ": título vazio (a tela escreve)")
+			t.check(speed and speed:IsA("TextLabel") and speed.Text == "", label .. ": velocidade vazia (a tela escreve)")
+			t.check(fill and fill:IsA("Frame") and fill.Size.X.Scale == 0, label .. ": a barra começa vazia")
+		end
+	end
+
 	---------------------------------------------------------------- sem modelos: a versão em blocos
 	local plain = Shim.Load(sources)
 	for index = 1, Config.Map.PlotCount do
@@ -129,6 +165,7 @@ return function(t)
 				local p = frame:ToObjectSpace(console.CFrame * point.CFrame).Position
 				t.check(near(p, V3.new(T.SignPoint[1], T.SignPoint[2], 0)), label .. ": SignPoint no lugar " .. tostring(p))
 			end
+			checkScreen(tread, frame, label)
 		end
 		for _, part in Shim.Parts(tread) do
 			if part.Name ~= "Belt" and part.Name ~= "Console" then
@@ -338,7 +375,7 @@ return function(t)
 		end
 		local solid = 0
 		for _, part in tread and tread:GetChildren() or {} do
-			if part:IsA("BasePart") then
+			if part:IsA("BasePart") and part.Name ~= "ScreenBoard" then -- a placa da tela (invisível) fica: checkScreen
 				t.check(part.Name == "Belt" or part.Name == "Console", label .. ": enfeite em blocos da esteira que ficou: " .. part.Name)
 				t.check(part.CanCollide and part.CanQuery and math.abs(part.Transparency - hidden) < EPS, label .. ": " .. part.Name .. " colidindo, quase invisível")
 				solid += 1
@@ -346,6 +383,9 @@ return function(t)
 		end
 		t.eq(solid, 2, label .. ": a lona e o painel em blocos")
 		t.check(tread and tread:FindFirstChild("Console") and tread.Console:FindFirstChild("SignPoint") ~= nil, label .. ": o SignPoint ficou")
+		if tread then
+			checkScreen(tread, frame, label .. " (com a Esteira)")
+		end
 		-- o portão aberto (Invasion): as folhas do modelo somem junto
 		Shim.Open(built, Config)
 		for _, child in gate:GetChildren() do

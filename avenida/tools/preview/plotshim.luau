@@ -7,7 +7,8 @@
 	  local built = Shim.Build(builder, plotModel, índice, { House = 4, Fence = 3, Farm = 10, Pistons = { Ferro = 4 } })
 
 	O que o shim põe no lugar do Roblox:
-	- Instance, Vector3, CFrame, Color3 e Enum vêm do @lune/roblox (as peças são instâncias de verdade);
+	- Instance, Vector3, CFrame, Color3, UDim, UDim2 e Enum vêm do @lune/roblox (as peças e a tela da esteira são instâncias de
+	  verdade);
 	- game:GetService("ReplicatedStorage") é uma pasta falsa: Shared.<Nome> vira um marcador que o require
 	  resolve pelo texto do módulo; FindFirstChild("Models3D") devolve nil (sem modelos 3D: as peças valem) ou a pasta passada em Shim.Load(fontes, models);
 	- o terreno passa por um "proxy" que dá WorldPosition/WorldCFrame às âncoras (o @lune/roblox não calcula
@@ -68,6 +69,8 @@ function Shim.Load(sources: { [string]: string }, models: any?): any
 		Vector3 = roblox.Vector3,
 		CFrame = roblox.CFrame,
 		Color3 = roblox.Color3,
+		UDim = roblox.UDim,
+		UDim2 = roblox.UDim2,
 		Enum = roblox.Enum,
 		warn = function(...)
 			print("[warn]", ...)

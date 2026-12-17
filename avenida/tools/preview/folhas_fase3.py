@@ -14,8 +14,13 @@ script do modelo (precisa do bpy; sem ele, usa a de avenida/art/blender/out, se 
 
 A folha 23_ceu era "antes e depois": o antes (as nuvens do código) não sai do lugar atual, então a folha mostra só o céu de
 agora, nas três horas.
+
+A folha 34_esteira (parte D, Task 6) junta as fotos da esteira de uma base (a tela em cima do painel sai posada pelo
+plots.luau: no jogo é a tela de cada jogador que escreve) e um desenho do Pillow do que só aparece na tela do jogo (o aviso do
+nível novo e a linha Esteira do painel MINHA BASE), com os textos do Strings.luau e as cores do Config.UI.Colors.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -181,6 +186,29 @@ FOLHAS = [
             ("Eletronicos", "loja_Eletronicos", [], "Eletrônicos (zona 4)"),
             ("Joalheria", "loja_Joalheria", [], "Joalheria (zona 5)"),
         ]),
+    dict(
+        nome="34_esteira", titulo="A esteira de verdade na base", destaque=True,
+        subtitulo="Correndo na esteira da própria base, a barra enche e cada nível dá +0,2 de velocidade (de 16 até 32, no "
+                  "nível 80). A lona roda contra quem corre, e a tela em cima do painel mostra a esteira, o nível e a barra.",
+        fotos=[
+            ("lona", "cam:-151,5.6,-24:-152,5.2,-15.8:0", [], ("Em cima da lona, olhando o painel|Esteira 3 no nível 12: "
+             "velocidade 18,4 e a barra do nível pela metade. Texto da tela posado*")),
+            ("base", "cam:-160,8,-30:-152,2.5,-19:0", [], ("A esteira no Sobrado|A tela flutua em cima do painel, virada para "
+             "quem corre")),
+            ("maximo", "cam:-117,7.2,-101:-123.7,4.8,-89.7:0", [], ("Esteira 5 no nível 80|Barra cheia e velocidade máxima, "
+             "32. Texto da tela posado*")),
+        ],
+        desenho=dict(arquivo="painel", legenda=("Desenho: o aviso e o painel|O aviso de cada nível novo e a linha Esteira do "
+                                                "painel MINHA BASE (a esteira 4 por $2.5M)")),
+        nota="Como funciona"
+             "|Só o dono enche a barra: em cima da própria lona e andando. Outros podem subir nela, mas não ganham nada."
+             "|A barra enche 1 por segundo na esteira 1, e 1,5×, 2×, 3× e 4× nas esteiras 2 a 5 (compradas no painel da "
+             "base). O nível n pede 30 × 1,08^n: o 1º leva 32 s na esteira 1; os 80 levam umas 53 h na 1 e 13 h na 5."
+             "|Cada nível novo dá +0,2 de velocidade na hora, com o aviso \"Velocidade +0,2!\". Quem já tinha comprado "
+             "Velocidade continua com a mesma."
+             "|A lona roda contra a corrida, na velocidade do dono: ele corre parado. Parou, a lona para."
+             "|* Na prévia não há ninguém correndo e o texto da tela foi posado (cada base numa esteira e num nível); no "
+             "jogo a tela de cada jogador escreve, no idioma dele."),
 ]
 
 
@@ -272,12 +300,79 @@ def cartao_modelos(modelos, pasta):
     img.save(os.path.join(pasta, f"{modelos['arquivo']}.png"))
 
 
+def _strings_pt():
+    """Os textos em português do Strings.luau (a tabela pt vem antes da en: a primeira de cada chave)."""
+    with open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Strings.luau"), encoding="utf-8") as f:
+        text = f.read()
+    out = {}
+    for key, value in re.findall(r'^\t\t(\w+) = "((?:[^"\\]|\\.)*)",', text, re.M):
+        out.setdefault(key, value)
+    return out
+
+
+def _fill(text, **args):
+    return re.sub(r"\{(\w+)\}", lambda m: str(args.get(m.group(1), m.group(0))), text)
+
+
+def desenho_esteira(desenho, pasta):
+    """O que só aparece na tela do jogo (Task 6), desenhado no Pillow em 1280 x 720: o aviso do nível novo (o toast \"good\":
+    o quadro do painel com a borda verde) e a linha Esteira do painel MINHA BASE na esteira 3 (o ícone ES, \"Esteira · Nv. 3\",
+    o próximo tier e o preço com o botão MELHORAR), no tamanho do Config.UI (vezes K) e nas cores do Config.UI.Colors."""
+    t = _strings_pt()
+    W, H, K = 1280, 720, 1.85  # a folha diminui o cartão (1280 px viram uns 500): tudo grande
+    img = Image.new("RGB", (W, H), sheet.CARTAO)
+    draw = ImageDraw.Draw(img)
+    pen = sheet._Pen(sheet.find_fonts(), 1)
+    painel, linha, borda = (22, 33, 62), (31, 45, 82), (11, 18, 38)  # Painel, PainelClaro, Borda
+    suave, ouro, verde, azul = (184, 196, 224), (255, 200, 61), (61, 220, 107), (61, 139, 255)
+
+    def texto(xy, txt, font, fill, anchor, stroke=3):
+        draw.text(xy, txt, font=font, fill=fill, anchor=anchor, stroke_width=stroke, stroke_fill=borda)
+
+    # o aviso no topo da tela (Config.UI.Toast: 440 x 44, canto 10, borda de 3 na cor do tipo)
+    tw, th = round(440 * K), round(44 * K)
+    tx, ty = (W - tw) // 2, 96
+    draw.text((W / 2, ty - 22), "o aviso, a cada nível novo", font=pen("sub", 40), fill=sheet.APAGADO, anchor="md")
+    draw.rounded_rectangle((tx, ty, tx + tw, ty + th), radius=round(10 * K), fill=painel, outline=verde, width=round(3 * K))
+    texto((W / 2, ty + th / 2), _fill(t["TREADMILL_LEVEL_UP"], per="0,2"), pen("title", 50), sheet.BRANCO, "mm")
+    # a linha Esteira do painel MINHA BASE (Config.UI.Panel.Base: 84 de altura, ícone 56, coluna do botão 160, botão 38)
+    rw, rh = round(640 * K), round(84 * K)
+    rx, ry = (W - rw) // 2, 330
+    draw.text((W / 2, ry - 22), "a linha Esteira do painel MINHA BASE", font=pen("sub", 40), fill=sheet.APAGADO, anchor="md")
+    draw.rounded_rectangle((rx, ry, rx + rw, ry + rh), radius=round(14 * K), fill=linha, outline=borda, width=round(3 * K))
+    icon = round(56 * K)
+    ix, iy = rx + round(12 * K), ry + (rh - icon) // 2
+    draw.rounded_rectangle((ix, iy, ix + icon, iy + icon), radius=round(12 * K), fill=azul, outline=borda, width=round(2 * K))
+    texto((ix + icon / 2, iy + icon / 2), t["BASE_ICON_Treadmill"], pen("title", 46), sheet.BRANCO, "mm")
+    left = ix + icon + round(12 * K)
+    nivel = t["BASE_ROW_Treadmill"] + " · " + _fill(t["BASE_LEVEL"], n=3)
+    texto((left, ry + round(23 * K)), nivel, pen("title", 46), sheet.BRANCO, "lm")
+    proximo = _fill(t["BASE_NEXT"], what=_fill(t["BASE_NEXT_Treadmill"], tier=4, rate=3))
+    texto((left, ry + round(56 * K)), proximo, pen("label", 30), suave, "lm", 2)
+    aw = round(160 * K)
+    ax = rx + rw - round(12 * K) - aw
+    texto((ax + aw / 2, ry + round(22 * K)), "$2.5M", pen("title", 42), ouro, "mm")
+    by, bh = ry + round(40 * K), round(38 * K)
+    draw.rounded_rectangle((ax, by, ax + aw, by + bh), radius=round(10 * K), fill=verde, outline=borda, width=round(2 * K))
+    texto((ax + aw / 2, by + bh / 2), t["BASE_UPGRADE"], pen("title", 40), sheet.BRANCO, "mm")
+    # os preços das esteiras 2 a 5, embaixo
+    texto((W / 2, ry + rh + 84), "esteiras 2 a 5:  $25K · $250K · $2.5M · $25M", pen("title", 44), ouro, "mm")
+    img.save(os.path.join(pasta, f"{desenho['arquivo']}.png"))
+
+
+DESENHOS = {"34_esteira": desenho_esteira}
+
+
 def montar(folha):
     pasta = os.path.join(WORK, folha["nome"])
     rotulos = {arquivo: legenda for arquivo, _, _, legenda in folha["fotos"]}
     if folha.get("modelos"):
         cartao_modelos(folha["modelos"], pasta)
         rotulos[folha["modelos"]["arquivo"]] = folha["modelos"]["legenda"]
+    if folha.get("desenho"):
+        os.makedirs(pasta, exist_ok=True)
+        DESENHOS[folha["nome"]](folha["desenho"], pasta)
+        rotulos[folha["desenho"]["arquivo"]] = folha["desenho"]["legenda"]
     faltam = [a for a in rotulos if not os.path.exists(os.path.join(pasta, f"{a}.png"))]
     if faltam:
         sys.exit(f"{folha['nome']}: faltam as fotos {faltam} (rode sem --sem-fotos)")
