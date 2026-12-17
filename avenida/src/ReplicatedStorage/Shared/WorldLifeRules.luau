@@ -9,6 +9,8 @@
 	  • SkyDir(yaw, tiltDeg)               -> x, y, z: o feixe tilt graus da vertical, para -Z girado yaw em volta do Y
 	  • Night(clock)                       -> 0 de dia, 1 de noite (o ClockTime do Lighting), aos poucos no fim de tarde e
 	                                          no amanhecer
+	  • PortalOffset(t, speed, tile)       -> o deslocamento (0 até tile, studs) dos brilhos da cortina do portal depois de t s
+	  • PortalAlpha(t, base, amp, period, phase) -> a Transparency do portal (0 a 1): pulsa amp em volta de base
 	  • Near(dx, dy, dz, range)            -> se está a até range da câmera
 	  • RouteLength(points), Route(points, dist) -> o laço fechado dos carros voadores ({ {x, y, z}, ... }): o tamanho (pelas
 	                                          retas) e o ponto na distância dist (x, y, z) com a direção (tx, ty, tz), por uma
@@ -81,6 +83,14 @@ function WorldLifeRules.Night(clock: number): number
 		return (h - 17) / 2
 	end
 	return (7 - h) / 2
+end
+
+function WorldLifeRules.PortalOffset(t: number, speed: number, tile: number): number
+	return (t * speed) % math.max(tile, 1e-3)
+end
+
+function WorldLifeRules.PortalAlpha(t: number, base: number, amp: number, period: number, phase: number): number
+	return math.clamp(base + amp * math.sin(2 * math.pi * t / math.max(period, 1e-3) + phase), 0, 1)
 end
 
 function WorldLifeRules.Near(dx: number, dy: number, dz: number, range: number): boolean

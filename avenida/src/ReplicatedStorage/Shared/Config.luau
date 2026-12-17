@@ -976,6 +976,9 @@ Config.WorldLife = {
 	Sky = { Swing = 55, Period = 14, Tilt = 20, Length = 320, Width = { 3, 24 }, Day = 0.6, Night = 2.2, Color = { 225, 235, 255 } },
 	-- vapor dos bueiros (atributo Steam): partículas por segundo, vida, velocidade e tamanho (de, até), a cor (iluminada pelo neon)
 	Steam = { Rate = 7, Life = { 2.5, 4 }, Speed = { 3, 5.5 }, Size = { 1.2, 5.5 }, Color = { 214, 200, 255 } },
+	-- portais das zonas (atributo Portal, Task 25): a cortina entre os pilares do arco. Alpha = a Transparency do mapa (o pytest
+	-- confere com decor.PORTAL_ALPHA); pulsa Amp em volta dela a cada Period s e os brilhos sobem Speed studs/s (Tile = studs por ladrilho)
+	Portal = { Alpha = 0.6, Amp = 0.12, Period = 3.5, Speed = 2.5, Tile = 8 },
 	SkyRoutes = { Range = 700 }, -- os carros voadores andam quando a câmera está a até isto do meio da rota
 	LowGfx = { CarsEvery = 2, BeamsEvery = 2 },
 }
