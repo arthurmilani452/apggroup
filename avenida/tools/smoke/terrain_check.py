@@ -34,7 +34,18 @@ GAME = os.path.join(AVENIDA, "src", "ServerScriptService", "Game")
 
 DRY = (TERRAIN["Top"] - 0.10, TERRAIN["Top"] + 0.04)  # chão seco: perto de -0,05 e abaixo do piso das peças (0,05)
 WATER = (TERRAIN["WaterTop"] - 0.05, TERRAIN["WaterTop"] + 0.05)
-SEAM = 1.5  # o material pode mudar até 1,5 stud longe da divisa da zona (o voxel tem 4 e as zonas começam em 4k+1)
+VOXEL = int(re.search(r"^\tVoxel = (\d+)", open(os.path.join(SHARED, "Config.luau"), encoding="utf-8").read(), re.M).group(1))
+
+
+def seam_ok(first, x):
+    """A divisa da zona em x é medida no chão: o TerrainPlan põe o bloco da zona na grade de voxels (snap: x arredondado
+    para um múltiplo de VOXEL) e o motor decide o material de cada voxel inteiro, então o material pode mudar até
+    meio voxel (2 studs) para cada lado dessa divisa na grade, e qual dos dois lados vale muda com a linha (x=245: a
+    grade fica em 244 e a areia começa em 242 numa linha e em 246 em outra). Não é erro do plano nem do motor."""
+    snapped = math.floor(x / VOXEL + 0.5) * VOXEL
+    return first is not None and abs(first - snapped) <= VOXEL / 2
+
+
 # linhas (z) onde a divisa é medida: na Praia só |z| < 80 (areia seca); uma mancha pode cair numa linha, então
 # basta 3 de 4 linhas certas
 SEAM_LINES = {True: (40, 64, -44, -68), False: (40, 150, -44, -170)}
@@ -218,14 +229,14 @@ def check(result):
         else:
             ok = True  # a beira (de shore - 4 a shore + 2): o motor arredonda a quina
         row(ok, f"beira da praia z={z}: areia {solid if solid is False else round(solid, 2)} {mat}, água {water if water is False else round(water, 2)}")
-    # divisas: onde o material passa a ser o da zona seguinte (3 de 4 linhas dentro de SEAM)
+    # divisas: onde o material passa a ser o da zona seguinte (3 de 4 linhas dentro de meio voxel da grade, seam_ok)
     by_x = {}
     for x, z, samples in result["seams"]:
         right = zone_floor(x + 1)
         first = next((sx for sx, mat in samples if mat == right and all(m == right for xx, m in samples if xx >= sx)), None)
         by_x.setdefault(x, []).append((z, right, first, None if first is None else first - x))
     for x, found in by_x.items():
-        good = sum(1 for _, _, _, off in found if off is not None and abs(off) <= SEAM)
+        good = sum(1 for _, _, first, _ in found if seam_ok(first, x))
         detail = ", ".join(f"z={z}: {'?' if first is None else f'{first:g}'}" for z, _, first, _ in found)
         row(good >= len(found) - 1, f"divisa x={x}: {found[0][1]} começa em ({detail})")
     for x, z, solid, mat in result["hills"]:

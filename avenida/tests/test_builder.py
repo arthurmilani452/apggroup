@@ -1080,6 +1080,17 @@ def test_terrain_engine_check_script_compiles(tmp_path):
     assert len(terrain_check.probes()) >= 60
 
 
+def test_terrain_seam_tolerance_is_half_a_voxel():
+    """A divisa de zona do terrain_check vale meio voxel para cada lado da grade (o motor pinta voxels inteiros): as medidas
+    reais do x=245 (grade em 244; areia a partir de 242 numa linha e de 246 em outra) passam, e 3 studs de erro não."""
+    sys.path.insert(0, os.path.join(HERE, "..", "tools", "smoke"))
+    import terrain_check
+    assert terrain_check.VOXEL == 4
+    assert terrain_check.seam_ok(242, 245) and terrain_check.seam_ok(246, 245)  # medido no Roblox
+    assert terrain_check.seam_ok(446, 445) and terrain_check.seam_ok(444, 445)
+    assert not terrain_check.seam_ok(241, 245) and not terrain_check.seam_ok(248, 245) and not terrain_check.seam_ok(None, 245)
+
+
 def test_game_engine_check_script_compiles(tmp_path):
     """O script do avenida/tools/smoke/game_check.py (todos os ModuleScripts de avenida/src + o que o Main faz ao
     ligar + specs puros, para rodar num servidor do Roblox) compila como Luau e liga os sistemas na ordem do Main.

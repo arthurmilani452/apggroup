@@ -50,8 +50,10 @@ os scripts dele; não há jogadores nem física. Então o script enviado:
      Landing) e tudo limpo; logo depois, o intervalo; na areia, longe do prompt; com malote e tonto, recusa; morrendo,
      saindo do jogo e nocauteado (o Combat desce até o chão) no meio do caminho, solta e limpa.
   9. trocas (Task 36): toda âncora do Workspace (atributo Model3D) com modelo enviado trocada (Swapped) depois do Models.Init e
-     do Swaps.Init, e dentro das âncoras só a Hitbox colidindo. O lugar publicado é mais antigo e pode não ter âncoras: então
-     a linha só avisa (info) e passa a valer depois de publicar este mapa.
+     do Swaps.Init, e dentro das âncoras só a Hitbox colidindo. Falha se um modelo com ID em Config.Models (usado por uma âncora)
+     não chegou em Models3D (Models.Init quebrado) e se uma âncora trocada de uma família que colide (todas as âncoras do nome têm
+     Hitbox no .rbxlx gerado agora; cones e cavaletes não colidiam e não têm) perdeu a Hitbox. Só avisa se o lugar publicado
+     não tem âncoras, o que não acontece hoje.
 Os nomes do mapa que faltam no lugar publicado são procurados também no .rbxlx gerado agora (avenida/place): faltar
 só no publicado (mapa antigo) é aviso; faltar nos dois é falha.
 
@@ -215,6 +217,46 @@ def lua_list(items):
     return "{\n" + "".join(f"\t{{ {json.dumps(name)}, {long_string(src)} }},\n" for name, src in items) + "}"
 
 
+def hitbox_families():
+    """Nomes de modelo (atributo Model3D) cujas âncoras, TODAS no .rbxlx gerado agora, têm uma peça Hitbox: a versão em blocos
+    delas colidia, então uma âncora trocada desse nome sem Hitbox deixa o jogador atravessar o que vê. Famílias sem Hitbox
+    (cones, cavaletes, as árvores do horizonte) ou mistas (a mesma árvore com e sem Hitbox) não entram: não colidiam."""
+    import base64
+    import struct
+    if not os.path.exists(PLACE):
+        return []
+    names = {}
+
+    def model3d(item):
+        props = item.find("Properties")
+        el = None if props is None else next((p for p in props if p.get("name") == "AttributesSerialize"), None)
+        if el is None or not el.text:
+            return None
+        data = base64.b64decode(el.text)
+        key = b"\x07\x00\x00\x00Model3D\x02"
+        at = data.find(key)
+        if at < 0:
+            return None
+        pos = at + len(key)
+        n = struct.unpack_from("<I", data, pos)[0]
+        return data[pos + 4:pos + 4 + n].decode()
+
+    def walk(item):
+        for child in item.findall("Item"):
+            if child.get("class") == "Model":
+                name = model3d(child)
+                if name:
+                    has = any(c.get("class") in ("Part", "MeshPart") and next(
+                        (p.text for p in c.find("Properties") if p.get("name") == "Name"), "") == "Hitbox" for c in child.findall("Item"))
+                    names[name] = names.get(name, True) and has
+            walk(child)
+
+    for item in ET.parse(PLACE).getroot().findall("Item"):
+        if item.get("class") == "Workspace":
+            walk(item)
+    return sorted(n for n, all_have in names.items() if all_have)
+
+
 def build_script():
     spec_list, spec_files = specs()
     files = "{\n" + "".join(f"\t[{json.dumps(p)}] = {long_string(t)},\n" for p, t in spec_files.items()) + "}"
@@ -228,6 +270,7 @@ def build_script():
         "local SPEC_FILES = " + files,
         "local FRONT_DOORS = {\n" + "".join(f"\t[{json.dumps(sid)}] = {lua_inst(door)},\n" for sid, door in front_doors().items()) + "}",
         "local ZIPLINE = " + lua_inst(zipline_model()),
+        "local HITBOX_FAMILIES = {" + ", ".join(f"[{json.dumps(n)}] = true" for n in hitbox_families()) + "}",
         default_data(),
         f"""
 local HttpService = game:GetService("HttpService")
@@ -1543,11 +1586,15 @@ do
 		task.wait(0.25)
 	end
 	local anchors = anchorList()
-	local t = {{ anchors = #anchors, sent = 0, swapped = 0, unswapped = {{}}, noModel = 0, badClone = {{}}, badSolid = {{}}, hitboxes = 0, models = 0 }}
+	local t = {{ anchors = #anchors, expected = 0, sent = 0, swapped = 0, unswapped = {{}}, missing = {{}}, noModel = 0, badClone = {{}}, badSolid = {{}}, hitboxes = 0, models = 0, noHitbox = {{}}, families = 0 }}
 	local seenNames = {{}}
 	for _, a in anchors do
 		local name = a:GetAttribute("Model3D")
 		local sent = models3D ~= nil and models3D:FindFirstChild(name) ~= nil
+		local wanted = type(Config.Models[name]) == "number" -- tem ID no Config.Models: o Models.Init tinha de ter carregado
+		if wanted then
+			t.expected += 1
+		end
 		if sent then
 			t.sent += 1
 			seenNames[name] = true
@@ -1558,6 +1605,15 @@ do
 			end
 		else
 			t.noModel += 1
+			if wanted and #t.missing < 6 then
+				table.insert(t.missing, name)
+			end
+		end
+		if a:GetAttribute("Swapped") == true and HITBOX_FAMILIES[name] then
+			t.families += 1
+			if a:FindFirstChild("Hitbox") == nil and #t.noHitbox < 6 then
+				table.insert(t.noHitbox, a:GetFullName() .. " (" .. name .. ")")
+			end
 		end
 		for _, d in a:GetDescendants() do
 			if d:IsA("BasePart") then
@@ -1945,21 +2001,25 @@ def check(result):
             "embaixo do cabo e ancora")
     sw = result.get("swaps") or {}
     if not sw.get("anchors"):
-        info("trocas: o lugar publicado ainda não tem âncoras (Model com o atributo Model3D) no Workspace; só depois de "
-             "publicar este mapa a linha é conferida")
-    elif not sw.get("sent"):
-        info(f"trocas: {sw['anchors']} âncoras no lugar publicado, mas nenhum modelo enviado em Models3D (Config.Models sem ID "
-             "ou sem LoadAsset): nada a conferir")
+        info("trocas: o lugar publicado não tem âncoras (Model com o atributo Model3D) no Workspace; não acontece hoje, "
+             "mas então a linha só avisa")
     else:
-        row(sw["swapped"] == sw["sent"],
+        row(not sw["missing"] and sw["expected"] > 0,
+            f"trocas: todo modelo com ID em Config.Models usado por uma âncora chegou em Models3D (Models.Init: "
+            f"{sw['expected'] - len(sw['missing'])} de {sw['expected']} âncoras)"
+            + (f"; faltam: {sw['missing']}" if sw["missing"] else ""))
+        row(sw["sent"] > 0 and sw["swapped"] == sw["sent"],
             f"trocas: {sw['swapped']} de {sw['sent']} âncoras com modelo enviado trocadas (Swapped) depois do Models.Init e do "
             f"Swaps.Init, {sw['models']} modelos diferentes" + (f"; sem troca: {sw['unswapped']}" if sw["unswapped"] else ""))
         row(not sw["badClone"] and not sw["badSolid"],
             "trocas: dentro das âncoras trocadas só a Hitbox colide (os clones dos modelos sem colisão nem consulta; "
             f"{sw['hitboxes']} Hitbox)" + (f"; clone com colisão: {sw['badClone']}" if sw["badClone"] else "")
             + (f"; peça em blocos colidindo fora da Hitbox: {sw['badSolid']}" if sw["badSolid"] else ""))
-    if sw.get("noModel"):
-        info(f"trocas: {sw['noModel']} âncoras sem modelo enviado ficam em blocos (como deve ser)")
+        row(not sw["noHitbox"],
+            f"trocas: {sw['families']} âncoras trocadas de famílias que colidem (todas as do nome têm Hitbox no .rbxlx gerado agora) "
+            "ainda têm a Hitbox" + (f"; sem Hitbox: {sw['noHitbox']}" if sw["noHitbox"] else ""))
+        if sw.get("noModel"):
+            info(f"trocas: {sw['noModel']} âncoras sem modelo enviado (sem ID em Config.Models) ficam em blocos")
     failed_specs = [s for s in result["specs"] if s["count"] > 0]
     for s in failed_specs:
         row(False, f"spec {s['name']} no Roblox: {s['count']} falhas {s['errors']}")
