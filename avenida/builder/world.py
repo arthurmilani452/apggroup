@@ -56,6 +56,7 @@ import buildings
 import decor
 import ground
 import neon as neon_spec  # as medidas da Task 21 (o nome `neon` é a paleta da zona nas funções daqui)
+import obras
 import plaza as plaza_spec  # as medidas da Task 26 (o nome `plaza` é a peça da zona segura em build_plaza)
 import props
 import shops
@@ -348,98 +349,195 @@ def neon_tower(m, cx, cz, side, name, s, neon, blade=None):
 
 
 # ------------------------------------------------------------------ obras (zonas 6 a 8)
+# Task 33 (fase 3, zonas em obras caprichadas; medidas em obras.py, modelos em art/blender/Obras.py): cada peça do canteiro
+# (o andaime, o prédio em obra, o monte de terra, o guindaste e o tapume, no lugar da placa "Em breve") e os cones e cavaletes da
+# frente da barreira são âncoras, sorteando o mesmo que os blocos de antes; o tapume leva a arte da zona que vem e os operários
+# ficam no alto dos andaimes e do lado dos tapumes (sem sorteio). Nada colide, a não ser a Hitbox dos operários.
 
 def cone(m, x, z, y0=FLOOR):
-    """Cone de obra com o pé em y0 (no chão de terreno, FLOOR; em cima da pista, ROAD)."""
-    D(m, "ConeBase", x, y0 + 0.15, z, 2, 0.3, 2, (40, 40, 44))
-    D(m, "Cone", x, y0 + 0.3 + 0.9, z, 1.2, 1.8, 1.2, (255, 120, 30))
-    D(m, "ConeStripe", x, y0 + 0.3 + 0.95, z, 1.3, 0.4, 1.3, (255, 255, 255), exact=True)
-    D(m, "ConeTip", x, y0 + 0.3 + 2.2, z, 0.7, 0.8, 0.7, (255, 120, 30))
+    """Cone de obra com o pé em y0 (no chão de terreno, FLOOR; em cima da pista, ROAD). Âncora do modelo Cone no meio do pé;
+    nada colide (enfeite, como os blocos)."""
+    c = Inst("Model", "TrafficCone")
+    D(c, "ConeBase", x, y0 + 0.15, z, 2, 0.3, 2, (40, 40, 44))
+    D(c, "Cone", x, y0 + 0.3 + 0.9, z, 1.2, 1.8, 1.2, (255, 120, 30))
+    D(c, "ConeStripe", x, y0 + 0.3 + 0.95, z, 1.3, 0.4, 1.3, (255, 255, 255), exact=True)
+    D(c, "ConeTip", x, y0 + 0.3 + 2.2, z, 0.7, 0.8, 0.7, (255, 120, 30))
+    return props.structure_anchor(c, m, "Cone", x, y0, z, spec=obras)
 
 
 def barrier_board(m, x, z, y0=FLOOR):
-    """Cavalete listrado vermelho e branco."""
+    """Cavalete listrado vermelho e branco. Âncora do modelo Cavalete no meio da caixa dos blocos (obras.CAVALETE: as faixas
+    saem 1 stud para +X dos pés); nada colide (enfeite, como os blocos)."""
+    b = Inst("Model", "Sawhorse")
     for k in range(3):
         c = (230, 60, 50) if k % 2 == 0 else (245, 245, 245)
-        D(m, "BarStripe", x - 2 + k * 2 + 1, y0 + 2.4, z, 2, 1.2, 0.4, c)
+        D(b, "BarStripe", x - 2 + k * 2 + 1, y0 + 2.4, z, 2, 1.2, 0.4, c)
     for k in (-1, 1):
-        D(m, "BarLeg", x + k * 2.6, y0 + 1.4, z, 0.4, 2.8, 0.6, (90, 90, 100), "Metal")
+        D(b, "BarLeg", x + k * 2.6, y0 + 1.4, z, 0.4, 2.8, 0.6, (90, 90, 100), "Metal")
+    return props.structure_anchor(b, m, "Cavalete", x + obras.CAVALETE["at"], y0, z, spec=obras)
 
 
-def scaffold(m, cx, cz, w, d, h):
+def scaffold(m, cx, cz, w, d, h, side=1):
+    """Andaime de w x d e altura h com int(h // 6) andares de tábuas. Âncora do modelo Andaime<andares> de frente (-Z) para a
+    pista (o lado `side`); nada colide (como os blocos)."""
+    s = Inst("Model", "Scaffold")
     for sx in (-1, 1):
         for sz in (-1, 1):
-            D(m, "ScPole", cx + sx * w / 2, FLOOR + h / 2, cz + sz * d / 2, 0.5, h, 0.5, (200, 200, 208), "Metal", shadow=True)
+            D(s, "ScPole", cx + sx * w / 2, FLOOR + h / 2, cz + sz * d / 2, 0.5, h, 0.5, (200, 200, 208), "Metal", shadow=True)
     for lv in range(1, int(h // 6) + 1):
         y = FLOOR + lv * h / (int(h // 6) + 1)
-        D(m, "ScPlank", cx, y, cz, w - 0.5, 0.3, d - 0.5, (170, 130, 80), "WoodPlanks", shadow=True)
+        D(s, "ScPlank", cx, y, cz, w - 0.5, 0.3, d - 0.5, (170, 130, 80), "WoodPlanks", shadow=True)
         for sz in (-1, 1):
-            D(m, "ScRail", cx, y + 1.1, cz + sz * d / 2, w, 0.3, 0.3, (230, 190, 40), "Metal", shadow=True)
+            D(s, "ScRail", cx, y + 1.1, cz + sz * d / 2, w, 0.3, 0.3, (230, 190, 40), "Metal", shadow=True)
+    return props.structure_anchor(s, m, f"Andaime{obras.scaffold_levels(h)}", cx, FLOOR, cz, ry=0 if side > 0 else 180, spec=obras)
 
 
-def skeleton(m, cx, cz, w, h, color):
-    """Prédio em construção: pilares e lajes de concreto (aparece de longe, por cima da barreira)."""
+def skeleton(m, cx, cz, w, h, color, side=1):
+    """Prédio em construção: pilares e lajes de concreto (aparece de longe, por cima da barreira). Âncora do modelo
+    PredioObra<lajes> de frente (-Z) para a pista, com Color_Pilar = a cor sorteada do primeiro pilar; nada colide."""
+    s = Inst("Model", "Skeleton")
     floors = int(h // 8)
+    columns = []
     for sx in (-1, 1):
         for sz in (-1, 1):
-            D(m, "Column", cx + sx * (w / 2 - 1), FLOOR + h / 2, cz + sz * (w / 2 - 1), 1.6, h, 1.6, color, "Concrete", shadow=True)
+            columns.append(D(s, "Column", cx + sx * (w / 2 - 1), FLOOR + h / 2, cz + sz * (w / 2 - 1), 1.6, h, 1.6, color, "Concrete",
+                             shadow=True))
     for lv in range(1, floors + 1):
-        D(m, "FloorSlab", cx, FLOOR + lv * 8, cz, w, 0.8, w, (150, 155, 165), "Concrete", shadow=True)
+        D(s, "FloorSlab", cx, FLOOR + lv * 8, cz, w, 0.8, w, (150, 155, 165), "Concrete", shadow=True)
+    c = columns[0].props["Color"]
+    return props.structure_anchor(s, m, f"PredioObra{floors}", cx, FLOOR, cz, ry=0 if side > 0 else 180,
+                                  colors={"Pilar": (c.r, c.g, c.b)}, spec=obras)
 
 
-def dirt(m, cx, cz, color=(110, 80, 55)):
-    D(m, "Dirt", cx, FLOOR + 1, cz, 14, 2, 10, color, "Ground", shadow=True)
-    D(m, "Dirt", cx, FLOOR + 3, cz, 9, 2, 6, color, "Ground", shadow=True)
-    D(m, "Dirt", cx, FLOOR + 5, cz, 4, 2, 3, color, "Ground", shadow=True)
+def dirt(m, cx, cz, side=1, color=(110, 80, 55)):
+    """Monte de terra em 3 degraus. Âncora do modelo MonteTerra de frente (-Z) para a pista, com Color_Terra = a cor sorteada
+    do primeiro degrau; nada colide."""
+    s = Inst("Model", "DirtPile")
+    first = D(s, "Dirt", cx, FLOOR + 1, cz, 14, 2, 10, color, "Ground", shadow=True)
+    D(s, "Dirt", cx, FLOOR + 3, cz, 9, 2, 6, color, "Ground", shadow=True)
+    D(s, "Dirt", cx, FLOOR + 5, cz, 4, 2, 3, color, "Ground", shadow=True)
+    c = first.props["Color"]
+    return props.structure_anchor(s, m, "MonteTerra", cx, FLOOR, cz, ry=0 if side > 0 else 180, colors={"Terra": (c.r, c.g, c.b)},
+                                  spec=obras)
 
 
 def crane(m, cx, cz, h=52, color=(240, 190, 40)):
-    """Guindaste de torre (alto: aparece de longe, por cima da barreira)."""
-    D(m, "CraneBase", cx, FLOOR + 1, cz, 8, 2, 8, (90, 90, 100), "Concrete", shadow=True)
-    D(m, "CraneTower", cx, FLOOR + 2 + h / 2, cz, 2.4, h, 2.4, color, "Metal", shadow=True)
+    """Guindaste de torre (alto: aparece de longe, por cima da barreira), a lança para +X. Âncora do modelo Guindaste no pé da
+    base, esticada só no Y para a torre de altura h (obras.crane_scale); nada colide (como os blocos)."""
+    s = Inst("Model", "Crane")
+    D(s, "CraneBase", cx, FLOOR + 1, cz, 8, 2, 8, (90, 90, 100), "Concrete", shadow=True)
+    D(s, "CraneTower", cx, FLOOR + 2 + h / 2, cz, 2.4, h, 2.4, color, "Metal", shadow=True)
     for k in range(int(h // 6)):
-        D(m, "CraneBrace", cx, FLOOR + 5 + k * 6, cz, 2.9, 0.4, 2.9, (200, 150, 30), "Metal", shadow=False)
+        D(s, "CraneBrace", cx, FLOOR + 5 + k * 6, cz, 2.9, 0.4, 2.9, (200, 150, 30), "Metal", shadow=False)
     top = FLOOR + 2 + h
-    D(m, "CraneJib", cx + 12, top + 0.9, cz, 36, 1.8, 1.8, color, "Metal", shadow=True)
-    D(m, "CraneCounterJib", cx - 9, top + 0.9, cz, 14, 1.4, 1.4, color, "Metal", shadow=True)
-    D(m, "CraneWeight", cx - 13, top - 1.2, cz, 4, 3, 3, (90, 90, 100), "Concrete", shadow=True)
-    D(m, "CraneCab", cx + 1.8, top - 1.4, cz, 3, 3, 3, (60, 70, 90), shadow=True)
-    D(m, "CranePeak", cx, top + 4.5, cz, 1.2, 5.4, 1.2, color, "Metal", shadow=True)
-    D(m, "CraneCable", cx + 26, top - 7.1, cz, 0.2, 14, 0.2, (40, 40, 44), "Metal")
-    D(m, "CraneHook", cx + 26, top - 14.4, cz, 1.4, 0.6, 1.4, (40, 40, 44), "Metal")
-    D(m, "CraneLoad", cx + 26, top - 15.9, cz, 8, 2.4, 2.4, (200, 90, 50), "Metal", shadow=True)
+    D(s, "CraneJib", cx + 12, top + 0.9, cz, 36, 1.8, 1.8, color, "Metal", shadow=True)
+    D(s, "CraneCounterJib", cx - 9, top + 0.9, cz, 14, 1.4, 1.4, color, "Metal", shadow=True)
+    D(s, "CraneWeight", cx - 13, top - 1.2, cz, 4, 3, 3, (90, 90, 100), "Concrete", shadow=True)
+    D(s, "CraneCab", cx + 1.8, top - 1.4, cz, 3, 3, 3, (60, 70, 90), shadow=True)
+    D(s, "CranePeak", cx, top + 4.5, cz, 1.2, 5.4, 1.2, color, "Metal", shadow=True)
+    D(s, "CraneCable", cx + 26, top - 7.1, cz, 0.2, 14, 0.2, (40, 40, 44), "Metal")
+    D(s, "CraneHook", cx + 26, top - 14.4, cz, 1.4, 0.6, 1.4, (40, 40, 44), "Metal")
+    D(s, "CraneLoad", cx + 26, top - 15.9, cz, 8, 2.4, 2.4, (200, 90, 50), "Metal", shadow=True)
+    return props.structure_anchor(s, m, "Guindaste", cx, FLOOR, cz, scale=obras.crane_scale(h), spec=obras)
 
 
-def soon_sign(m, cx, cz, side):
-    """Placa "Em breve" virada para a pista (a tela troca o texto pela chave SOON)."""
+TAPUME_BOARD = (214, 186, 140)  # a chapa de compensado do tapume (o verso da arte)
+
+
+def soon_sign(m, cx, cz, side, zone):
+    """Tapume das obras (no lugar da placa "Em breve"), de frente para a pista: os 2 postes nos pés de concreto e a placa de
+    cima com EM BREVE (a tela troca o texto pela chave SOON), âncora do modelo Tapume (a moldura); e, fora da âncora, a chapa
+    TapumeArte com a arte da zona que vem (obras.ART: o ImageLabel com o ID do Shared/AssetIds), visível: a arte nunca fica numa
+    peça que o Swaps deixa transparente. Sorteia o mesmo que a placa de antes (as cores dos 2 postes); nada colide."""
+    T = obras.TAPUME
     ry = 0 if side > 0 else 180
+    L = frame(cx, cz, ry)
+    h = Inst("Model", "Hoarding")
+    pw, ph = T["post"]
+    fw, fh, fd = T["foot"]
+    for k in (-1, 1):  # o poste em pé em cima do pé de concreto
+        x, z = L(k * T["post_x"], 0)
+        D(h, "SignPost", x, FLOOR + (fh + ph) / 2, z, pw, ph - fh, pw, (90, 90, 100), "Metal", ry, shadow=True)
     for k in (-1, 1):
-        D(m, "SignPost", cx + k * 10, FLOOR + 4, cz, 0.8, 8, 0.8, (90, 90, 100), "Metal", shadow=True)
-    sign(m, "SoonSign", cx, FLOOR + 9.4, cz, 26, 6, 0.6, (255, 200, 61), "EM BREVE", (40, 40, 48), ry, key="SOON", shadow=True)
+        x, z = L(k * T["post_x"], 0)
+        D(h, "TapumeFoot", x, FLOOR + fh / 2, z, fw, fh, fd, (175, 175, 180), "Concrete", ry, exact=True, shadow=False)
+    hw, hh, hd, hy = T["header"]
+    sign(h, "SoonSign", cx, FLOOR + hy, cz, hw, hh, hd, (255, 200, 61), "EM BREVE", (40, 40, 48), ry, key="SOON", shadow=False)
+    aw, ah, ad, ay = T["art"]
+    art = D(m, "TapumeArte", cx, FLOOR + ay, cz, aw, ah, ad, TAPUME_BOARD, "WoodPlanks", ry, exact=True, shadow=True)
+    key = obras.ART[zone]
+    image = dict(Image=Content(ASSET_IDS[key])) if key in ASSET_IDS else {}
+    label = Inst("ImageLabel", "Art", Size=UDim2(1, 0, 1, 0), BackgroundColor3=Color.rgb(*TAPUME_BOARD), BorderSizePixel=Int(0), **image)
+    art.add(Inst("SurfaceGui", "Gui", Face=Token(decor.FACE_FRONT), SizingMode=Token(decor.SIZING_PPS), PixelsPerStud=24.0,
+                 LightInfluence=0.0, AutoLocalize=False, children=[label]))
+    return props.structure_anchor(h, m, "Tapume", cx, FLOOR, cz, ry=ry, spec=obras)
+
+
+def worker(m, x, y0, z, ry, look):
+    """Operário parado em pé em y0, de frente (-Z) para onde ry manda: as pernas, o corpo com os braços (o colete), a cabeça
+    e o capacete em blocos, nas cores exatas de look (obras.WORKER_LOOKS: capacete, colete, pele), sem sorteio. Âncora do
+    modelo Operario com Color_Capacete, Color_Colete e Color_Pele; só a Hitbox (o corpo em pé, obras.worker_hitbox) colide."""
+    W = obras.WORKER
+    helmet, vest, skin = look
+    (lw, lh, ld), (bw, bh, bd), hd, (cd, ch) = W["legs"], W["body"], W["head"], W["helmet"]
+    o = Inst("Model", "Worker")
+    D(o, "WorkerLegs", x, y0 + lh / 2, z, lw, lh, ld, (60, 90, 150), ry=ry, exact=True)
+    D(o, "WorkerBody", x, y0 + lh + bh / 2, z, bw, bh, bd, vest, ry=ry, exact=True)
+    B(o, "WorkerHead", x, y0 + lh + bh + hd / 2, z, hd, skin, exact=True)
+    C(o, "WorkerHelmet", x, y0 + lh + bh + hd - obras.WORKER_HELMET_SINK + ch / 2, z, ch, cd, helmet, exact=True)
+    return props.structure_anchor(o, m, "Operario", x, y0, z, ry=ry, colors={"Capacete": helmet, "Colete": vest, "Pele": skin},
+                                  spec=obras)
+
+
+def _look(zone, i):
+    return obras.WORKER_LOOKS[(zone + i) % len(obras.WORKER_LOOKS)]
 
 
 def construction(m, pl, zone, x0, pal):
-    """Canteiro de obras das zonas 6 a 8 (atrás da barreira de 14 studs): andaimes, terra, prédios em obra,
-    guindastes altos e a placa. Os cones e cavaletes ficam na frente da barreira (build_edges)."""
+    """Canteiro de obras das zonas 6 a 8 (atrás da barreira de 14 studs): andaimes (com um operário na tábua de cima), terra,
+    prédios em obra, guindastes altos e os tapumes com a arte da zona. Os cones e cavaletes ficam na frente da barreira
+    (build_edges). Devolve (os tapumes (x, z, giro), quantos operários já pôs), para o construction_crew no fim da zona."""
+    hoardings, crew = [], 0
     for side in (-1, 1):
+        ry = 0 if side > 0 else 180
         s = pl.spot(x0, 14, 10, 40, 100, side, 3.0)
         if s:
-            scaffold(m, s[0], s[1], 12, 8, RNG.choice((12, 18)))
+            h = RNG.choice((12, 18))
+            scaffold(m, s[0], s[1], 12, 8, h, side)
+            wx, wz = frame(s[0], s[1], ry)(*obras.SCAFFOLD["worker"])
+            worker(m, wx, FLOOR + obras.scaffold_top(h), wz, ry, _look(zone, crew))
+            crew += 1
         s = pl.spot(x0, 22, 22, 45, 110, side, 3.0)
         if s:
-            skeleton(m, s[0], s[1], 20, RNG.choice((24, 32, 40)), pal[-1] if zone != 7 else (140, 150, 165))
+            skeleton(m, s[0], s[1], 20, RNG.choice((24, 32, 40)), pal[-1] if zone != 7 else (140, 150, 165), side)
         s = pl.spot(x0, 14, 10, 40, 110, side, 3.0)
         if s:
-            dirt(m, *s, color=pal[1] if zone == 8 else (110, 80, 55))
+            dirt(m, s[0], s[1], side, color=pal[1] if zone == 8 else (110, 80, 55))
         s = pl.spot(x0, 10, 10, 60, 115, side, 3.0)
         if s:
             crane(m, *s, h=RNG.choice((44, 52, 60)))
-    s = pl.spot(x0, 28, 2, 30, 50, -1, 2.0)
-    if s:
-        soon_sign(m, s[0], s[1], -1)
-    s = pl.spot(x0, 28, 2, 30, 50, 1, 2.0)
-    if s:
-        soon_sign(m, s[0], s[1], 1)
+    for side in (-1, 1):
+        s = pl.spot(x0, 28, 2, 30, 50, side, 2.0)
+        if s:
+            soon_sign(m, s[0], s[1], side, zone)
+            hoardings.append((s[0], s[1], 0 if side > 0 else 180))
+    return hoardings, crew
+
+
+def construction_crew(m, pl, zone, site):
+    """O operário do lado de cada tapume, no fim da zona (depois de tudo o que ela sorteia: nada muda de lugar), sem sorteio: a
+    obras.WORKER_BESIDE do meio do tapume, no X dele (de um lado ou, ocupado, do outro), onde o Placer estiver livre."""
+    hoardings, crew = site
+    _, _, _, sx, _, sz, _ = obras.worker_hitbox()
+    for x, z, ry in hoardings:
+        L = frame(x, z, ry)
+        for k in (1, -1):
+            wx, wz = L(k * obras.WORKER_BESIDE, 0)
+            if pl.free(wx, wz, sx, sz, 0.2):
+                pl.reserve(wx, wz, sx, sz)
+                worker(m, wx, FLOOR, wz, ry, _look(zone, crew))
+                crew += 1
+                break
 
 
 # ------------------------------------------------------------------ biomas
@@ -1025,7 +1123,8 @@ def biome_nobre(m, pl, x0):
 
 def biome_financeiro(m, pl, x0):
     pal = ZONE_COLORS[6]
-    construction(m, pl, 6, x0, pal)
+    site = construction(m, pl, 6, x0, pal)
+    construction_crew(m, pl, 6, site)
 
 
 def snow_hill(m, x, z, pal):
@@ -1046,7 +1145,7 @@ def snow_hill(m, x, z, pal):
 
 def biome_montanha(m, pl, x0):
     pal = ZONE_COLORS[7]
-    construction(m, pl, 7, x0, pal)
+    site = construction(m, pl, 7, x0, pal)
     for side in (-1, 1):
         for _ in range(7):
             s = pl.spot(x0, 8, 8, 26, 240, side, 1.0)
@@ -1056,11 +1155,12 @@ def biome_montanha(m, pl, x0):
             s = pl.spot(x0, 60, 50, 130, 245, side, 4.0)
             if s:
                 snow_hill(m, *s, pal)
+    construction_crew(m, pl, 7, site)  # o operário do lado de cada tapume, depois de tudo o que a zona sorteia
 
 
 def biome_vulcao(m, pl, x0):
     pal = ZONE_COLORS[8]
-    construction(m, pl, 8, x0, pal)
+    site = construction(m, pl, 8, x0, pal)
     for side in (-1, 1):
         for _ in range(3):
             s = pl.spot(x0, 16, 12, 45, 200, side, 2.0)
@@ -1073,6 +1173,7 @@ def biome_vulcao(m, pl, x0):
     s = pl.spot(x0, 90, 80, 140, 245, 1, 4.0)
     if s:
         lava_hill(m, *s, pal)
+    construction_crew(m, pl, 8, site)  # o operário do lado de cada tapume, depois de tudo o que a zona sorteia
 
 
 def lava_hill(m, x, z, pal):

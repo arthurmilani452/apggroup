@@ -67,6 +67,8 @@ const CHECKER_DIR = path.join(HERE, '..', '..', 'art', 'checker');
 const CEU_DIR = path.join(HERE, '..', '..', 'art', 'ceu');
 const MODELS_DIR = path.join(HERE, '..', '..', 'art', 'blender', 'out');
 const TELAS_DIR = path.join(HERE, '..', '..', 'art', 'neon', 'telas');
+// Task 33: as artes dos tapumes das obras (art/obras/make.py) também são imagens de ImageLabel, pedidas como /telas/<nome>.png
+const OBRAS_DIR = path.join(HERE, '..', '..', 'art', 'obras');
 const TYPES = { '.png': 'image/png', '.fbx': 'application/octet-stream', '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
 
 const server = http.createServer((req, res) => {
@@ -78,7 +80,10 @@ const server = http.createServer((req, res) => {
 	else if (url.startsWith('/checker/')) file = path.join(CHECKER_DIR, path.basename(url));
 	else if (url.startsWith('/ceu/')) file = path.join(CEU_DIR, path.basename(url));
 	else if (url.startsWith('/models/')) file = path.join(MODELS_DIR, path.basename(url));
-	else if (url.startsWith('/telas/')) file = path.join(TELAS_DIR, path.basename(url));
+	else if (url.startsWith('/telas/')) {
+		file = path.join(TELAS_DIR, path.basename(url));
+		if (!fs.existsSync(file)) file = path.join(OBRAS_DIR, path.basename(url));
+	}
 	else if (url.startsWith('/three/')) file = path.join(THREE_DIR, path.normalize(url.slice('/three/'.length)));
 	if (!file || !file.startsWith(url.startsWith('/three/') ? THREE_DIR : '/') || !fs.existsSync(file)) {
 		res.writeHead(404);

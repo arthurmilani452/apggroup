@@ -18121,5 +18121,891 @@
   "longest": 9.263,
   "pivot": true,
   "script": "Mar.py"
+ },
+ {
+  "name": "Andaime2",
+  "triangles": 804,
+  "limit": 2500,
+  "parts": [
+   "Balde_F09628",
+   "Escada_969CA8",
+   "Grade_F0BE28",
+   "Pivot",
+   "Rodape_FF8C28",
+   "Sapata_3C3E48",
+   "Tabua_AA8250",
+   "Tela_46AA5A",
+   "Tijolo_C45C3E",
+   "Tubo_C8C8D0"
+  ],
+  "part_centers": {
+   "Balde_F09628": [
+    -3.2,
+    8.55,
+    1.6
+   ],
+   "Escada_969CA8": [
+    -6.4,
+    4.625,
+    0.0
+   ],
+   "Grade_F0BE28": [
+    0.0,
+    7.1,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rodape_FF8C28": [
+    0.0,
+    6.3,
+    0.0
+   ],
+   "Sapata_3C3E48": [
+    0.0,
+    0.075,
+    0.0
+   ],
+   "Tabua_AA8250": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "Tela_46AA5A": [
+    0.0,
+    8.95,
+    4.32
+   ],
+   "Tijolo_C45C3E": [
+    -1.8,
+    4.845,
+    -1.5
+   ],
+   "Tubo_C8C8D0": [
+    0.0,
+    6.075,
+    0.0
+   ]
+  },
+  "min": [
+   -6.47,
+   -0.05,
+   -4.35
+  ],
+  "max": [
+   6.35,
+   12.0,
+   4.35
+  ],
+  "center": [
+   -0.06,
+   5.975,
+   0.0
+  ],
+  "size": [
+   12.82,
+   12.05,
+   8.7
+  ],
+  "longest": 12.82,
+  "pivot": true,
+  "script": "Obras.py"
+ },
+ {
+  "name": "Andaime3",
+  "triangles": 1012,
+  "limit": 2500,
+  "parts": [
+   "Balde_F09628",
+   "Escada_969CA8",
+   "Grade_F0BE28",
+   "Pivot",
+   "Rodape_FF8C28",
+   "Sapata_3C3E48",
+   "Tabua_AA8250",
+   "Tela_46AA5A",
+   "Tijolo_C45C3E",
+   "Tubo_C8C8D0"
+  ],
+  "part_centers": {
+   "Balde_F09628": [
+    -3.2,
+    14.05,
+    1.6
+   ],
+   "Escada_969CA8": [
+    -6.4,
+    7.375,
+    0.0
+   ],
+   "Grade_F0BE28": [
+    0.0,
+    10.1,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rodape_FF8C28": [
+    0.0,
+    9.3,
+    0.0
+   ],
+   "Sapata_3C3E48": [
+    0.0,
+    0.075,
+    0.0
+   ],
+   "Tabua_AA8250": [
+    0.0,
+    9.0,
+    0.0
+   ],
+   "Tela_46AA5A": [
+    0.0,
+    14.45,
+    4.32
+   ],
+   "Tijolo_C45C3E": [
+    -1.8,
+    5.345,
+    -1.5
+   ],
+   "Tubo_C8C8D0": [
+    0.0,
+    9.075,
+    0.0
+   ]
+  },
+  "min": [
+   -6.47,
+   -0.05,
+   -4.35
+  ],
+  "max": [
+   6.35,
+   18.0,
+   4.35
+  ],
+  "center": [
+   -0.06,
+   8.975,
+   0.0
+  ],
+  "size": [
+   12.82,
+   18.05,
+   8.7
+  ],
+  "longest": 18.05,
+  "pivot": true,
+  "script": "Obras.py"
+ },
+ {
+  "name": "Cavalete",
+  "triangles": 356,
+  "limit": 1500,
+  "parts": [
+   "Listra_E63C32",
+   "Luz_FF8C28_Neon",
+   "Pe_5A5A64",
+   "Pivot",
+   "Tabua_F8F8FA"
+  ],
+  "part_centers": {
+   "Listra_E63C32": [
+    -0.45,
+    2.4,
+    0.0
+   ],
+   "Luz_FF8C28_Neon": [
+    0.0,
+    3.3,
+    0.0
+   ],
+   "Pe_5A5A64": [
+    -0.009,
+    1.59,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tabua_F8F8FA": [
+    0.0,
+    2.4,
+    0.0
+   ]
+  },
+  "min": [
+   -3.4,
+   -0.05,
+   -0.434
+  ],
+  "max": [
+   3.4,
+   3.52,
+   0.434
+  ],
+  "center": [
+   0.0,
+   1.735,
+   0.0
+  ],
+  "size": [
+   6.8,
+   3.57,
+   0.868
+  ],
+  "longest": 6.8,
+  "pivot": true,
+  "script": "Obras.py"
+ },
+ {
+  "name": "Cone",
+  "triangles": 252,
+  "limit": 600,
+  "parts": [
+   "Base_28282C",
+   "Cone_FF781E",
+   "Faixa_F8F8FA",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Base_28282C": [
+    0.0,
+    0.15,
+    0.0
+   ],
+   "Cone_FF781E": [
+    0.0,
+    1.6,
+    0.0
+   ],
+   "Faixa_F8F8FA": [
+    0.0,
+    1.625,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.0,
+   -0.05,
+   -1.0
+  ],
+  "max": [
+   1.0,
+   2.9,
+   1.0
+  ],
+  "center": [
+   0.0,
+   1.425,
+   0.0
+  ],
+  "size": [
+   2.0,
+   2.95,
+   2.0
+  ],
+  "longest": 2.95,
+  "pivot": true,
+  "script": "Obras.py"
+ },
+ {
+  "name": "Guindaste",
+  "triangles": 3072,
+  "limit": 4000,
+  "parts": [
+   "Base_96969E",
+   "Cabine_F8F8FA",
+   "Cabo_1E1E28",
+   "Carga_C85A32",
+   "Contrapeso_A0A0A6",
+   "Faixa_E63C32",
+   "Ferro_3C3E48",
+   "Gancho_FFCC28",
+   "Luz_FF3C32_Neon",
+   "Pivot",
+   "Torre_F0BE28",
+   "Vidro_96D6F5"
+  ],
+  "part_centers": {
+   "Base_96969E": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "Cabine_F8F8FA": [
+    2.8,
+    52.7,
+    0.0
+   ],
+   "Cabo_1E1E28": [
+    6.896,
+    50.027,
+    0.0
+   ],
+   "Carga_C85A32": [
+    26.0,
+    38.1,
+    0.0
+   ],
+   "Contrapeso_A0A0A6": [
+    -13.0,
+    52.75,
+    0.0
+   ],
+   "Faixa_E63C32": [
+    2.8,
+    51.8,
+    0.0
+   ],
+   "Ferro_3C3E48": [
+    12.55,
+    31.6,
+    0.0
+   ],
+   "Gancho_FFCC28": [
+    26.0,
+    42.0,
+    0.0
+   ],
+   "Luz_FF3C32_Neon": [
+    0.0,
+    61.3,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Torre_F0BE28": [
+    7.0,
+    31.598,
+    0.0
+   ],
+   "Vidro_96D6F5": [
+    3.135,
+    53.1,
+    0.0
+   ]
+  },
+  "min": [
+   -16.2,
+   -0.05,
+   -4.0
+  ],
+  "max": [
+   30.2,
+   61.6,
+   4.0
+  ],
+  "center": [
+   7.0,
+   30.775,
+   0.0
+  ],
+  "size": [
+   46.4,
+   61.65,
+   8.0
+  ],
+  "longest": 61.65,
+  "pivot": true,
+  "script": "Obras.py"
+ },
+ {
+  "name": "MonteTerra",
+  "triangles": 600,
+  "limit": 1500,
+  "parts": [
+   "Cabo_825C3A",
+   "Cabo_AA8250",
+   "Lamina_969CA8",
+   "Pedra_8C8C92",
+   "Pivot",
+   "Terra_6E5037"
+  ],
+  "part_centers": {
+   "Cabo_825C3A": [
+    2.45,
+    7.4,
+    -1.12
+   ],
+   "Cabo_AA8250": [
+    1.75,
+    6.0,
+    -0.825
+   ],
+   "Lamina_969CA8": [
+    0.95,
+    4.5,
+    -0.5
+   ],
+   "Pedra_8C8C92": [
+    0.163,
+    0.313,
+    -0.44
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Terra_6E5037": [
+    -0.083,
+    2.937,
+    0.189
+   ]
+  },
+  "min": [
+   -6.762,
+   -0.05,
+   -4.641
+  ],
+  "max": [
+   6.751,
+   7.607,
+   4.572
+  ],
+  "center": [
+   -0.006,
+   3.778,
+   -0.034
+  ],
+  "size": [
+   13.513,
+   7.657,
+   9.213
+  ],
+  "longest": 13.513,
+  "pivot": true,
+  "script": "Obras.py"
+ },
+ {
+  "name": "Operario",
+  "triangles": 852,
+  "limit": 1000,
+  "parts": [
+   "Bota_604028",
+   "Cabo_825C3A",
+   "Cabo_AA8250",
+   "Calca_38548C",
+   "Camisa_426EBE",
+   "Capacete_FFCC00",
+   "Colete_FF781E",
+   "Faixa_E1E4E8",
+   "Lamina_969CA8",
+   "Olho_1E1E28",
+   "Pele_F1C296",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Bota_604028": [
+    0.0,
+    0.25,
+    -0.08
+   ],
+   "Cabo_825C3A": [
+    1.38,
+    3.26,
+    -0.12
+   ],
+   "Cabo_AA8250": [
+    1.388,
+    1.95,
+    -0.15
+   ],
+   "Calca_38548C": [
+    0.0,
+    1.275,
+    0.0
+   ],
+   "Camisa_426EBE": [
+    0.0,
+    3.05,
+    0.0
+   ],
+   "Capacete_FFCC00": [
+    0.0,
+    5.495,
+    0.0
+   ],
+   "Colete_FF781E": [
+    0.0,
+    3.15,
+    0.0
+   ],
+   "Faixa_E1E4E8": [
+    0.0,
+    3.25,
+    0.0
+   ],
+   "Lamina_969CA8": [
+    1.38,
+    0.4,
+    -0.2
+   ],
+   "Olho_1E1E28": [
+    0.0,
+    4.672,
+    -0.564
+   ],
+   "Pele_F1C296": [
+    0.0,
+    3.662,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.343,
+   -0.05,
+   -0.9
+  ],
+  "max": [
+   1.6,
+   5.77,
+   0.9
+  ],
+  "center": [
+   0.128,
+   2.86,
+   0.0
+  ],
+  "size": [
+   2.943,
+   5.82,
+   1.8
+  ],
+  "longest": 5.82,
+  "pivot": true,
+  "script": "Obras.py"
+ },
+ {
+  "name": "PredioObra3",
+  "triangles": 836,
+  "limit": 4000,
+  "parts": [
+   "Ferro_825C3A",
+   "Ferro_965032",
+   "Laje_969BA5",
+   "Pilar_3C465A",
+   "Pivot",
+   "Tela_46AA5A",
+   "Tijolo_C45C3E"
+  ],
+  "part_centers": {
+   "Ferro_825C3A": [
+    -4.0,
+    24.525,
+    3.0
+   ],
+   "Ferro_965032": [
+    0.0,
+    25.0,
+    0.0
+   ],
+   "Laje_969BA5": [
+    0.0,
+    16.0,
+    0.0
+   ],
+   "Pilar_3C465A": [
+    0.0,
+    12.2,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tela_46AA5A": [
+    10.08,
+    16.0,
+    0.0
+   ],
+   "Tijolo_C45C3E": [
+    -0.55,
+    12.775,
+    0.55
+   ]
+  },
+  "min": [
+   -10.0,
+   -0.05,
+   -10.0
+  ],
+  "max": [
+   10.12,
+   25.803,
+   10.0
+  ],
+  "center": [
+   0.06,
+   12.876,
+   0.0
+  ],
+  "size": [
+   20.12,
+   25.853,
+   20.0
+  ],
+  "longest": 25.853,
+  "pivot": true,
+  "script": "Obras.py"
+ },
+ {
+  "name": "PredioObra4",
+  "triangles": 880,
+  "limit": 4000,
+  "parts": [
+   "Ferro_825C3A",
+   "Ferro_965032",
+   "Laje_969BA5",
+   "Pilar_3C465A",
+   "Pivot",
+   "Tela_46AA5A",
+   "Tijolo_C45C3E"
+  ],
+  "part_centers": {
+   "Ferro_825C3A": [
+    -4.0,
+    32.525,
+    3.0
+   ],
+   "Ferro_965032": [
+    0.0,
+    33.0,
+    0.0
+   ],
+   "Laje_969BA5": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "Pilar_3C465A": [
+    0.0,
+    16.2,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tela_46AA5A": [
+    10.08,
+    20.0,
+    0.0
+   ],
+   "Tijolo_C45C3E": [
+    -0.55,
+    16.775,
+    0.55
+   ]
+  },
+  "min": [
+   -10.0,
+   -0.05,
+   -10.0
+  ],
+  "max": [
+   10.12,
+   33.803,
+   10.0
+  ],
+  "center": [
+   0.06,
+   16.876,
+   0.0
+  ],
+  "size": [
+   20.12,
+   33.853,
+   20.0
+  ],
+  "longest": 33.853,
+  "pivot": true,
+  "script": "Obras.py"
+ },
+ {
+  "name": "PredioObra5",
+  "triangles": 924,
+  "limit": 4000,
+  "parts": [
+   "Ferro_825C3A",
+   "Ferro_965032",
+   "Laje_969BA5",
+   "Pilar_3C465A",
+   "Pivot",
+   "Tela_46AA5A",
+   "Tijolo_C45C3E"
+  ],
+  "part_centers": {
+   "Ferro_825C3A": [
+    -4.0,
+    40.525,
+    3.0
+   ],
+   "Ferro_965032": [
+    0.0,
+    41.0,
+    0.0
+   ],
+   "Laje_969BA5": [
+    0.0,
+    24.0,
+    0.0
+   ],
+   "Pilar_3C465A": [
+    0.0,
+    20.2,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tela_46AA5A": [
+    10.08,
+    24.0,
+    0.0
+   ],
+   "Tijolo_C45C3E": [
+    -0.55,
+    20.775,
+    0.55
+   ]
+  },
+  "min": [
+   -10.0,
+   -0.05,
+   -10.0
+  ],
+  "max": [
+   10.12,
+   41.803,
+   10.0
+  ],
+  "center": [
+   0.06,
+   20.876,
+   0.0
+  ],
+  "size": [
+   20.12,
+   41.853,
+   20.0
+  ],
+  "longest": 41.853,
+  "pivot": true,
+  "script": "Obras.py"
+ },
+ {
+  "name": "Tapume",
+  "triangles": 948,
+  "limit": 1500,
+  "parts": [
+   "Listra_FFCC28",
+   "Luz_FF8C28_Neon",
+   "Moldura_FF8C28",
+   "Pe_AFAFB4",
+   "Pivot",
+   "Placa_FFC83D",
+   "Poste_3C3E48",
+   "Poste_5A5A64",
+   "Rodape_1E1E28"
+  ],
+  "part_centers": {
+   "Listra_FFCC28": [
+    -0.3,
+    0.85,
+    0.0
+   ],
+   "Luz_FF8C28_Neon": [
+    0.0,
+    12.4,
+    0.0
+   ],
+   "Moldura_FF8C28": [
+    0.0,
+    11.6,
+    0.0
+   ],
+   "Pe_AFAFB4": [
+    0.0,
+    0.3,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Placa_FFC83D": [
+    0.0,
+    13.4,
+    0.05
+   ],
+   "Poste_3C3E48": [
+    0.0,
+    6.497,
+    0.282
+   ],
+   "Poste_5A5A64": [
+    0.0,
+    6.3,
+    0.0
+   ],
+   "Rodape_1E1E28": [
+    0.0,
+    7.6,
+    0.1
+   ]
+  },
+  "min": [
+   -13.3,
+   -0.05,
+   -0.9
+  ],
+  "max": [
+   13.3,
+   15.0,
+   0.9
+  ],
+  "center": [
+   0.0,
+   7.475,
+   0.0
+  ],
+  "size": [
+   26.6,
+   15.05,
+   1.8
+  ],
+  "longest": 26.6,
+  "pivot": true,
+  "script": "Obras.py"
  }
 ]

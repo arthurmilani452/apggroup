@@ -65,13 +65,7 @@ MAX_PARTS = 3  # um enfeite de até 3 peças visíveis (a caixa de correio, o co
 # não acha mais nada tem de sair (a tarefa dela já fez a troca).
 LEFTOVERS = [
     (("Map",), ("Barrier", "BarrierPost", "BarrierSign", "BarrierStripe"),
-     "jogo: a barreira sólida que fecha o mapa no fim da zona 5 (o visual das obras atrás dela é da Task 33)"),
-    (("Zone6Decor", "Zone7Decor", "Zone8Decor"),
-     ("Column", "FloorSlab", "ScPlank", "ScPole", "ScRail", "CraneBase", "CraneBrace", "CraneCab", "CraneCable",
-      "CraneCounterJib", "CraneHook", "CraneJib", "CraneLoad", "CranePeak", "CraneTower", "CraneWeight", "SoonSign", "SignPost"),
-     "Task 33: as zonas em obras (world.construction e crane viram Guindaste, Tapume e Operario)"),
-    (("BarrierCones",), ("Cone", "ConeBase", "ConeStripe", "ConeTip", "BarLeg", "BarStripe"),
-     "Task 33: os cones e cavaletes da barreira das obras (BarrierCones) viram âncoras Cone e Cavalete"),
+     "jogo: a barreira sólida que fecha o mapa no fim da zona 5 (as obras atrás dela e os cones da frente são âncoras, Task 33)"),
 ]
 
 

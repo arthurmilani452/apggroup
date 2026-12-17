@@ -521,7 +521,8 @@ async function textureLayer(list) {
 	}
 }
 
-// Telões da Cidade Neon (Task 21): o ImageLabel do SurfaceGui vira uma placa com o PNG de avenida/art/neon/telas (a primeira
+// Telões da Cidade Neon (Task 21; e as artes dos tapumes das obras, Task 33, de avenida/art/obras): o ImageLabel do SurfaceGui
+// vira uma placa com o PNG de avenida/art/neon/telas (a primeira
 // imagem do atributo Screens; na tela do jogo elas trocam), sem luz (brilha como o SurfaceGui com LightInfluence 0)
 async function pictureLayer(list) {
 	const loader = new THREE.TextureLoader();

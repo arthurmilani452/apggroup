@@ -13,8 +13,9 @@ O JSON tem:
   glows    os índices em parts das peças com NightGlow (as janelas em blocos que acendem à noite, Task 22); nas trocas,
            "glow" é o rótulo das peças do modelo que acendem (NightGlow da âncora, "Janela")
   texts    SurfaceGui + TextLabel: centro, eixos e tamanho da face, texto e cor
-  pictures SurfaceGui + ImageLabel (os telões da Cidade Neon, Task 21): centro, eixos e tamanho da face e a imagem (o nome
-           dela no Shared/AssetIds embutido no lugar; a prévia usa avenida/art/neon/telas/<image>.png). Sem nome: fica de fora.
+  pictures SurfaceGui + ImageLabel (os telões da Cidade Neon, Task 21; as artes dos tapumes das obras, Task 33): centro, eixos e
+           tamanho da face e a imagem (o nome dela no Shared/AssetIds embutido no lugar; a prévia usa avenida/art/neon/telas/<image>.png
+           ou avenida/art/obras/<image>.png). Sem nome: fica de fora.
   lighting Lighting e Atmosphere/ColorCorrection/Bloom do lugar
   zones    a luz de cada zona (Config.Zones[i].Light, lida do ModuleScript Config embutido)
   marks    pontos para as câmeras: terrenos (âncoras), lojas (caixa), zonas, barreira
