@@ -768,4 +768,18 @@ return function(t)
 	t.check(#offside == 0, "o bicho fica ao lado do dono (ou atrás, na linha): " .. table.concat(offside, " | ", 1, math.min(#offside, 4)))
 	t.check(#bad == 0, ("o bicho não sai da calçada nem atravessa nada (%d): "):format(#bad) .. table.concat(bad, " | ", 1, math.min(#bad, 6)))
 	t.check(besideCount >= 0.9 * total, ("ao lado do dono quase sempre (%d de %d pontos)"):format(besideCount, total))
+	-- revisão final (T35): os bichos dos pedestres rodam num pcall só deles; um erro ali não para os pombos e caranguejos
+	do
+		local src = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/Critters.luau")
+		local at = string.find(src, "pcall(stepPets, pedestrians, now, dt)", 1, true)
+		t.check(at ~= nil, "stepPets num pcall próprio")
+		t.check(string.find(src, "\t\t\tstepPets(pedestrians, now, dt)", 1, true) == nil, "nenhuma chamada solta do stepPets no laço")
+		local crabs = string.find(src, "stepCrabs(eye, now, dt)", 1, true)
+		t.check(crabs ~= nil and at ~= nil and crabs < at, "os caranguejos andam antes (e não dependem dos bichos)")
+		if at then
+			local block = string.sub(src, at, at + 600)
+			t.check(string.find(block, "petsOn = false", 1, true) ~= nil and string.find(block, "pcall(drop, pet)", 1, true) ~= nil,
+				"um erro tira só os bichos dos pedestres")
+		end
+	end
 end

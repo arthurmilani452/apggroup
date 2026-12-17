@@ -3,12 +3,17 @@ local Config = require(script.Parent.Config)
 
 local FeedbackRules = {}
 
--- tira os espaços e quebras de linha das pontas; qualquer coisa que não seja texto vira ""
+-- O texto é do jogador e o time lê num terminal (tools/feedback/ler.py): tira os caracteres de controle (ESC, BEL, o CSI de 8
+-- bits e os outros de U+0000 a U+001F, U+007F e U+0080 a U+009F), que mexeriam no terminal de quem lê, menos a quebra de linha;
+-- o tab vira espaço. Depois tira os espaços e quebras de linha das pontas. Qualquer coisa que não seja texto vira ""
 function FeedbackRules.Clean(text: any): string
 	if type(text) ~= "string" then
 		return ""
 	end
-	return (string.gsub(string.gsub(text, "^%s+", ""), "%s+$", ""))
+	local s = string.gsub(text, "\t", " ")
+	s = string.gsub(s, "[\0-\8\11-\31\127]", "")
+	s = string.gsub(s, "\194[\128-\159]", "")
+	return (string.gsub(string.gsub(s, "^%s+", ""), "%s+$", ""))
 end
 
 -- devolve (ok, motivo). Motivos são chaves de texto (Strings): FEEDBACK_STARS, FEEDBACK_TEXT

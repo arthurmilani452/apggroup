@@ -40,6 +40,9 @@
 	  ela: Config.PlotLook.Treadmill.At): a lona Belt (onde se pisa) e o painel Console colidem, e o Attachment SignPoint do
 	  painel é o lugar da placa da esteira.
 	As peças novas em blocos usam a cor exata (sem sorteio): o resto da base sorteia as mesmas cores de antes.
+	Modelo que ainda não chegou (LoadAsset lento): o Built leva o atributo WaitingModels com os nomes que tinham ID em
+	Config.Models e ficaram em blocos; PlotBuilder.Waits(built, nome) diz se esse nome falta, e o Plots refaz o terreno quando
+	ele chega.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -171,6 +174,11 @@ local function model(parent: Instance, name: string): Model
 	return m
 end
 
+-- Os modelos que o Build procurou em Models3D e não achou, mas que têm ID em Config.Models (ainda podem chegar: LoadAsset
+-- lento, revisão final M4). Vão no atributo WaitingModels do Built (nomes separados por vírgula); o Plots refaz o terreno
+-- quando um deles entra em Models3D (PlotBuilder.Waits), como o Swaps faz nas âncoras do mapa.
+local waiting: { [string]: boolean } = {}
+
 -- Modelo de Models3D (clone) pivotado em cf; nil se não existir. Peças ficam ancoradas; com solid == false, sem colisão,
 -- sem toque e fora das consultas. Modelo do mapa (Casa<n>): a origem é a peça Pivot desenhada no Blender (o Models.Prepare
 -- põe o pivô do Model no centro da caixa), as peças vão para cf a partir dela e a Pivot sai.
@@ -178,6 +186,10 @@ local function swapModel(name: string, cf: CFrame, parent: Instance, solid: bool
 	local folder = ReplicatedStorage:FindFirstChild("Models3D")
 	local template = folder and folder:FindFirstChild(name)
 	if not template then
+		local id = Config.Models[name]
+		if type(id) == "number" and id > 0 then
+			waiting[name] = true
+		end
 		return nil
 	end
 	local clone = template:Clone()
@@ -1244,8 +1256,15 @@ local function buildTreadmill(ctx: Ctx, at: Vector3)
 	end
 end
 
+-- o Built espera o modelo `name` (ficou em blocos por falta dele, atributo WaitingModels)?
+function PlotBuilder.Waits(built: Instance, name: string): boolean
+	local list = built:GetAttribute("WaitingModels")
+	return type(list) == "string" and string.find("," .. list .. ",", "," .. name .. ",", 1, true) ~= nil
+end
+
 -- Monta tudo e devolve a pasta Built (quem chama coloca no modelo)
 function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
+	table.clear(waiting)
 	local anchors = plot:FindFirstChild("Anchors")
 	if not anchors or not anchors:IsA("BasePart") then
 		warn("[PlotBuilder] terreno " .. index .. " sem Anchors")
@@ -1287,6 +1306,14 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 		buildOwnerSign(ctx, signPos)
 	end
 	buildTreadmill(ctx, treadPos)
+	local names = {}
+	for name in waiting do
+		table.insert(names, name)
+	end
+	if #names > 0 then
+		table.sort(names)
+		built:SetAttribute("WaitingModels", table.concat(names, ","))
+	end
 	return built
 end
 

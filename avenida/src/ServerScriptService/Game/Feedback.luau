@@ -4,7 +4,8 @@
 	  Feedback.Init()         - liga o remoto SendFeedback (RemoteFunction): (stars, text) -> (ok, motivo?)
 	  Feedback.Make(deps)     - monta o sistema com o DataStore, o relógio e a versão do lugar de fora (o spec do Lune usa um falso)
 	                            devolve { Submit(player, stars, text) -> (ok, motivo?) }
-	Tudo vem do cliente e é conferido aqui: estrelas inteiras de 1 a 5, texto aparado de até 300 letras, uma opinião
+	Tudo vem do cliente e é conferido aqui: estrelas inteiras de 1 a 5, texto aparado (sem caracteres de controle:
+	FeedbackRules.Clean) de até 300 letras, uma opinião
 	a cada 600 s por jogador (guardado na memória do servidor). Falha do DataStore (ou Studio sem acesso à API)
 	devolve o motivo FEEDBACK_FAIL; nunca dá erro no jogo.
 ]]
@@ -89,8 +90,10 @@ function Feedback.Init()
 	})
 	Feedback.Submit = system.Submit
 	Registry.Remotes.SendFeedback.OnServerInvoke = function(player: Player, stars: any, text: any): (boolean, string?)
+		-- clique duplo (ou de novo logo depois de uma recusa): "espere um segundo", não o "espere uns minutos" do FEEDBACK_WAIT,
+		-- que é só para quem já mandou uma opinião
 		if not Registry.RateLimit.Allow(player, "SendFeedback", Config.Feedback.CallsPerSecond) then
-			return false, "FEEDBACK_WAIT"
+			return false, "FEEDBACK_SLOW"
 		end
 		local ok, result, reason = pcall(system.Submit, player, stars, text)
 		if not ok then

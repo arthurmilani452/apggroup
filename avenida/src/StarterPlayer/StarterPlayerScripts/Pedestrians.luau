@@ -9,7 +9,8 @@
 	                             pedestre de agora
 	Como funciona:
 	  - os corpos são os R15 que o servidor monta (ServerScriptService/Game/PedestrianBodies) em ReplicatedStorage.PedestrianBodies;
-	    sem eles em Config.PedestrianLook.BodyWait s, nenhum pedestre, em silêncio;
+	    sem a pasta em Config.PedestrianLook.BodyWait s, nenhum pedestre, em silêncio. A pasta aparece com o primeiro corpo pronto:
+	    a tela espera mais BodyWait s pelos outros (até o Count, ou o Ready do servidor) e segue com os que chegaram;
 	  - as pistas são as peças fantasmas Lane do Workspace.Map.Walkways (o gerador, world.build_walkways); as contas (pistas,
 	    sorteio, passo, fuga) são do Shared/WalkPlan (testado no Lune);
 	  - Config.Pedestrians.PerPlayer pedestres (LowGfx com "gráficos baixos", o atributo LowGfx do jogador) nas pistas de
@@ -66,15 +67,20 @@ end
 -- corpos e pistas
 ---------------------------------------------------------------------
 
--- os corpos do servidor (em ordem de roupa); {} se não chegarem em BodyWait s
+-- os corpos do servidor (em ordem de roupa); {} se a pasta não aparecer em BodyWait s. A pasta aparece com o primeiro corpo
+-- pronto (num servidor novo, o resto ainda está montando): espera mais BodyWait s até ter Count corpos (o servidor baixa o Count
+-- para os que montou quando acaba) ou o Ready, e segue com os que chegaram
 local function loadBodies(): { Model }
-	local deadline = os.clock() + LOOK.BodyWait
 	local source = ReplicatedStorage:WaitForChild("PedestrianBodies", LOOK.BodyWait)
 	if not source then
 		return {}
 	end
-	local want = source:GetAttribute("Count")
-	while os.clock() < deadline and #source:GetChildren() < (if type(want) == "number" then want else 1) do
+	local deadline = os.clock() + LOOK.BodyWait
+	while os.clock() < deadline and source:GetAttribute("Ready") ~= true do
+		local want = source:GetAttribute("Count")
+		if #source:GetChildren() >= (if type(want) == "number" then want else 1) then
+			break
+		end
 		task.wait(0.2)
 	end
 	local out = {}

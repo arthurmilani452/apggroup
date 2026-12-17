@@ -10,8 +10,10 @@
 	  boneco pelo CFrame dela) e as outras peças vêm junto pelas juntas (Motor6D), sem massa. Sem scripts (o Animate sai) e sem
 	  Humanoid: um AnimationController com Animator toca as animações na tela, sem estado de física nem nome em cima da cabeça.
 	  O atributo HipHeight guarda a altura do quadril que o Roblox calculou (a tela põe o pé no chão com ela) e Outfit, a roupa.
-	- Não segura o servidor: monta numa thread, um de cada vez (os seguranças vêm primeiro na SYSTEMS do Main), e só põe a pasta
-	  no ReplicatedStorage com os corpos prontos (atributo Count).
+	- Não segura o servidor: monta numa thread, um de cada vez (os seguranças vêm primeiro na SYSTEMS do Main). A pasta vai para
+	  o ReplicatedStorage assim que o primeiro corpo fica pronto (revisão final: o primeiro jogador num servidor novo não fica
+	  sem pedestres), com o atributo Count = os corpos que ainda vão estar lá (Outfits enquanto monta; no fim, os que montaram)
+	  e, no fim, Ready = true. A tela espera até ter Count corpos ou o Ready.
 	  PedestrianBodies.Init()
 ]]
 
@@ -165,12 +167,16 @@ function PedestrianBodies.Init()
 	task.spawn(function()
 		local folder = Instance.new("Folder")
 		folder.Name = FOLDER
+		folder:SetAttribute("Count", Config.Pedestrians.Outfits) -- enquanto monta: todos; no fim, os que montaram
 		local count = 0
 		for k = 1, Config.Pedestrians.Outfits do
 			local ok, body = pcall(build, k)
 			if ok and body then
 				body.Parent = folder
 				count += 1
+				if folder.Parent == nil then
+					folder.Parent = ReplicatedStorage -- o primeiro corpo pronto já publica a pasta
+				end
 			elseif not ok then
 				warn("[PedestrianBodies] o corpo " .. k .. " falhou:", body)
 			end
@@ -180,7 +186,7 @@ function PedestrianBodies.Init()
 			return
 		end
 		folder:SetAttribute("Count", count)
-		folder.Parent = ReplicatedStorage
+		folder:SetAttribute("Ready", true)
 	end)
 end
 

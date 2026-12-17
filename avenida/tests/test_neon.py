@@ -914,7 +914,11 @@ def test_world_life_client():
     assert "SkyRoutes" in src and "LowGfx" in src and "CurrentCamera" in src and "Config.WorldLife" in src
     assert "WorldLifeRules" in src and os.path.exists(os.path.join(SHARED, "WorldLifeRules.luau"))
     main = _src(CLIENT, "ClientMain.client.luau")
-    assert re.search(r'WorldLife = require\(script\.Parent:WaitForChild\("WorldLife"\)\)', main)
+    # revisão final (M1): puro enfeite, carrega num pcall com um substituto vazio (um erro dele não derruba o HUD)
+    assert "local worldLifeLoaded, WorldLife = pcall(function()" in main
+    assert re.search(r'return require\(script\.Parent:WaitForChild\("WorldLife"\)\)', main)
+    assert "WorldLife = { Start = function() end }" in main
+    assert "local WorldLife = require(" not in main
     assert re.search(r"WorldLife = WorldLife\.Start,", main)
     config = _src(SHARED, "Config.luau")
     assert re.search(r"^Config\.WorldLife = \{", config, re.M)

@@ -4,7 +4,8 @@
 	  ReplicatedStorage > Models3D com esse nome. Se já existir um modelo com o mesmo nome (importado à mão
 	  no Studio), ele vale e o ID é ignorado. Os pedidos saem todos juntos (um por thread) e o Init espera no
 	  máximo Config.ModelsLoad.Wait segundos: um asset lento não segura a partida (o que chegar depois do prazo
-	  ainda entra em Models3D, para quem montar depois).
+	  ainda entra em Models3D, para quem montar depois). Um LoadAsset que falha tenta de novo (ModelNames.Retry:
+	  Config.ModelsLoad.Retries vezes, esperando RetryDelay s e depois o dobro); só a última falha avisa.
 	- Depois prepara os modelos do Blender que estiverem em Models3D (enviados ou importados à mão):
 	  pinta cada MeshPart pela cor do nome ("Body_3D8BFF", "Light_2EE6D6_Neon"), põe o pivô no centro da
 	  caixa do modelo e ajusta o tamanho ao da peça que ele troca (cofre, pistões, malote).
@@ -47,9 +48,17 @@ local function load(target: Folder, name: string, id: number)
 	if target:FindFirstChild(name) then
 		return -- o importado à mão vale
 	end
-	local ok, result = pcall(InsertService.LoadAsset, InsertService, id)
-	if not ok or typeof(result) ~= "Instance" then
-		warn(("[Models] %s (%d) não carregou: %s"):format(name, id, tostring(result)))
+	-- falha passageira (limite de pedidos, rede): tenta de novo, com espera dobrando (ModelNames.Retry)
+	local ok, result = ModelNames.Retry(function()
+		local done, asset = pcall(InsertService.LoadAsset, InsertService, id)
+		return done and typeof(asset) == "Instance", asset
+	end, Config.ModelsLoad, task.wait)
+	if not ok then
+		warn(("[Models] %s (%d) não carregou depois de %d tentativas: %s"):format(name, id, 1 + Config.ModelsLoad.Retries, tostring(result)))
+		return
+	end
+	if target:FindFirstChild(name) then
+		result:Destroy() -- enquanto tentava, um importado à mão entrou: ele vale
 		return
 	end
 	local model = unwrap(result :: Model)

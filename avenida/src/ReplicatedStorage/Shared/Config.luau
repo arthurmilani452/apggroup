@@ -1081,8 +1081,11 @@ Config.Models = {
 	Vulcao = 79549723127454,
 }
 
--- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo isto (s) antes de seguir
-Config.ModelsLoad = { Wait = 8 }
+-- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que
+-- falha (limite de pedidos, erro de rede) tenta de novo até Retries vezes, esperando RetryDelay s, depois o dobro (revisão
+-- final, M3): uma falha passageira não deixa uma família em blocos o servidor inteiro. O que chega depois do Wait ainda troca
+-- (o Swaps e o Plots refazem quando o modelo entra em Models3D)
+Config.ModelsLoad = { Wait = 8, Retries = 2, RetryDelay = 1 }
 
 -- Vida no mapa (StarterPlayerScripts/WorldLife, Tasks 21 e 24): o que se mexe só na tela de cada jogador. Nada roda a mais
 -- de Range studs da câmera; com "gráficos baixos" (LowGfx) sai o vapor e fica metade dos carros voadores, dos feixes, das
@@ -1220,8 +1223,9 @@ Config.Pedestrians = { PerPlayer = 12, LowGfx = 6, Outfits = 8, Speed = { 4, 6.5
 -- quanto Config.Pedestrians.Outfits), pelo mesmo caminho dos seguranças (Players:CreateHumanoidModelFromDescription, com o prazo
 -- Config.GuardLook.BuildTimeout), em ReplicatedStorage.PedestrianBodies. Cada roupa: camisa (Shirt), calça (Pants), cabelo
 -- (Hair), manga curta (ShortSleeves), bermuda (Shorts), boné (Cap, a cor) e o tamanho (Scale: altura, largura e profundidade);
--- a pele é Skins em roda. A tela espera os corpos BodyWait s (sem eles, nenhum pedestre, sem aviso) e só mexe nos pedestres a até
--- Range studs da câmera. Cores em { R, G, B }.
+-- a pele é Skins em roda. A tela espera a pasta dos corpos BodyWait s (sem ela, nenhum pedestre, sem aviso; ela aparece com o
+-- primeiro corpo pronto) e mais BodyWait s pelos outros corpos, e só mexe nos pedestres a até Range studs da câmera. Cores em
+-- { R, G, B }.
 Config.PedestrianLook = {
 	BodyWait = 15,
 	Range = 300,

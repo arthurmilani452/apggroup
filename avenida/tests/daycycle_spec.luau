@@ -118,7 +118,11 @@ return function(t)
 	t.check(string.find(nl, "NightGlow", 1, true) ~= nil, "NightLights acende o NightGlow")
 	t.check(string.find(nl, "IsNight", 1, true) ~= nil, "NightLights pergunta ao DayCycle")
 	local main = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/ClientMain.client.luau")
-	t.check(string.find(main, "NightLights", 1, true) ~= nil, "ClientMain liga o NightLights")
+	t.check(string.find(main, "NightLights = NightLights.Start,", 1, true) ~= nil, "ClientMain liga o NightLights")
+	-- revisão final (M1): puro enfeite, carrega num pcall com um substituto vazio, como os outros do mundo na tela
+	t.check(string.find(main, "local nightLightsLoaded, NightLights = pcall(function()", 1, true) ~= nil, "o NightLights carrega num pcall")
+	t.check(string.find(main, "NightLights = { Start = function() end }", 1, true) ~= nil, "sem o módulo, um substituto vazio")
+	t.check(string.find(main, "local NightLights = require(", 1, true) == nil, "nenhum require solto do NightLights")
 	local count = 0
 	for _ in string.gmatch(nl, "Heartbeat") do
 		count += 1

@@ -2879,6 +2879,18 @@ def test_pedestrians_wired():
     assert re.search(r"\bPedestrians = Pedestrians\.Start,", client)
     assert re.search(r"^Config\.Pedestrians = \{ PerPlayer = 12, LowGfx = 6, Outfits = 8, Speed = \{ 4, 6\.5 \}, Pause = \{ 1, 3 \}, "
                      r"FleeRadius = 60, FleeTime = 6, FleeSpeed = 14 \}", _config(), re.M)
+    # revisão final (T34): a pasta dos corpos vai para o ReplicatedStorage com o primeiro corpo pronto (o primeiro jogador num
+    # servidor novo não fica sem pedestres), com Ready no fim; a tela espera o resto lendo o Count a cada volta (o servidor
+    # baixa para os que montou) ou o Ready
+    bodies = open(os.path.join(src, "ServerScriptService", "Game", "PedestrianBodies.luau"), encoding="utf-8").read()
+    loop = bodies[bodies.index("for k = 1, Config.Pedestrians.Outfits do"):bodies.index('folder:SetAttribute("Ready", true)')]
+    assert "folder.Parent = ReplicatedStorage" in loop and loop.index("count += 1") < loop.index("folder.Parent = ReplicatedStorage")
+    assert 'folder:SetAttribute("Count", count)' in bodies
+    peds = open(os.path.join(src, "StarterPlayer", "StarterPlayerScripts", "Pedestrians.luau"), encoding="utf-8").read()
+    load = peds[peds.index("local function loadBodies()"):peds.index("-- as pistas das peças Lane")]
+    wait = load[load.index("while os.clock() < deadline"):]
+    assert 'source:GetAttribute("Ready") ~= true' in wait and 'local want = source:GetAttribute("Count")' in wait
+    assert load.index('WaitForChild("PedestrianBodies", LOOK.BodyWait)') < load.index("local deadline = os.clock() + LOOK.BodyWait")
 
 
 def test_pedestrians_engine_check_script_compiles(tmp_path):

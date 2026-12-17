@@ -21,6 +21,15 @@ return function(t)
 	t.eq(select(2, Rules.Validate(3, string.rep("é", 301))), "FEEDBACK_TEXT", "301 acentuadas")
 	t.eq(Rules.Clean("  oi  \n"), "oi", "Clean apara as pontas")
 	t.eq(Rules.Clean(nil), "", "Clean de nada")
+	-- revisão final (M2): nada que mexa no terminal de quem lê (ESC, BEL, NUL, DEL, o CSI de 8 bits), a quebra de linha fica,
+	-- o tab vira espaço e o acento continua
+	t.eq(Rules.Clean("oi\27[2J\27]0;titulo\7 tchau"), "oi[2J]0;titulo tchau", "ESC e BEL saem")
+	t.eq(Rules.Clean("a\0b\127c\8d"), "abcd", "NUL, DEL e backspace saem")
+	t.eq(Rules.Clean("x\194\155" .. "31my"), "x31my", "o CSI de 8 bits (U+009B) sai")
+	t.eq(Rules.Clean("linha 1\nlinha 2\r\n"), "linha 1\nlinha 2", "a quebra de linha fica (o \\r sai)")
+	t.eq(Rules.Clean("a\tb"), "a b", "tab vira espaço")
+	t.eq(Rules.Clean("  ótimo, 5 estrelas é pouco 🎉 "), "ótimo, 5 estrelas é pouco 🎉", "acentos e emoji ficam")
+	t.check(Rules.Validate(3, "\27\7\0" .. string.rep("a", 300)), "os controles não contam nas 300 letras")
 
 	-- CanSend: uma a cada 600 s
 	-- texto enorme é recusado depressa, sem aparar (o gsub de espaços seria quadrático)
@@ -54,12 +63,12 @@ return function(t)
 	t.eq(select(2, sys.Submit(p1, 3, string.rep("a", 301))), "FEEDBACK_TEXT", "301 letras recusa")
 	t.check(next(writes) == nil, "recusas não gravam nada")
 
-	local ok, why = sys.Submit(p1, 4, "  curti o jogo  ")
+	local ok, why = sys.Submit(p1, 4, "  curti\27[2J o jogo  ")
 	t.check(ok, "opinião válida grava: " .. tostring(why))
 	local entry = writes["1700000000_11"]
 	t.check(entry ~= nil, "chave unix_userId")
 	if entry then
-		t.eq(entry.stars, 4); t.eq(entry.text, "curti o jogo"); t.eq(entry.userId, 11)
+		t.eq(entry.stars, 4); t.eq(entry.text, "curti[2J o jogo", "grava sem o ESC"); t.eq(entry.userId, 11)
 		t.eq(entry.placeVersion, 7); t.eq(entry.at, now)
 	end
 
@@ -85,8 +94,20 @@ return function(t)
 	-- entrada do cliente com tipo errado
 	t.eq(select(2, sys.Submit(nil, 5, "x")), "FEEDBACK_FAIL", "sem jogador")
 
+	-- revisão final (T16b): o limite de 1 por segundo (clique duplo) responde FEEDBACK_SLOW, "espere um segundo"; o
+	-- FEEDBACK_WAIT ("uns minutos") fica só para quem já mandou uma opinião
+	local server = t.readFile("avenida/src/ServerScriptService/Game/Feedback.luau")
+	local limit = string.find(server, 'Registry.RateLimit.Allow(player, "SendFeedback"', 1, true)
+	t.check(limit ~= nil, "o remoto tem o limite por segundo")
+	if limit then
+		local block = string.sub(server, limit, limit + 120)
+		t.check(string.find(block, '"FEEDBACK_SLOW"', 1, true) ~= nil and string.find(block, '"FEEDBACK_WAIT"', 1, true) == nil,
+			"o limite por segundo responde FEEDBACK_SLOW")
+	end
+	t.check(not string.find(Strings.pt.FEEDBACK_SLOW, "minuto", 1, true), "o texto do clique duplo não fala em minutos")
+
 	-- todo motivo e texto da janela existe em PT e EN
-	for _, key in { "FEEDBACK_STARS", "FEEDBACK_TEXT", "FEEDBACK_WAIT", "FEEDBACK_FAIL", "FEEDBACK_THANKS", "HUD_FEEDBACK", "HUD_ICON_Feedback", "FEEDBACK_TITLE", "FEEDBACK_HINT", "FEEDBACK_PLACEHOLDER", "FEEDBACK_SEND", "FEEDBACK_NEED_STARS" } do
+	for _, key in { "FEEDBACK_STARS", "FEEDBACK_TEXT", "FEEDBACK_WAIT", "FEEDBACK_SLOW", "FEEDBACK_FAIL", "FEEDBACK_THANKS", "HUD_FEEDBACK", "HUD_ICON_Feedback", "FEEDBACK_TITLE", "FEEDBACK_HINT", "FEEDBACK_PLACEHOLDER", "FEEDBACK_SEND", "FEEDBACK_NEED_STARS" } do
 		t.check(Strings.pt[key] ~= nil, "Strings.pt." .. key)
 		t.check(Strings.en[key] ~= nil, "Strings.en." .. key)
 	end

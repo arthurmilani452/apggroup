@@ -51,3 +51,40 @@ def test_no_permission_prints_one_line(monkeypatch, capsys):
 def test_empty_when_store_missing(monkeypatch):
     monkeypatch.setattr(ler.requests, "get", lambda *a, **k: FakeResponse(404, {}))
     assert ler.read_all() == []
+
+
+EVIL = "oi\x1b[2J\x1b]0;dono\x07 tchau\x9b31m\u202eevil\x00\x7f\tfim\nlinha 2 é 🎉"
+
+
+def _raw_controls(text):
+    """Os caracteres de controle e de formatação crus no texto (a quebra de linha do JSON e do print não conta)."""
+    import unicodedata
+    return [hex(ord(ch)) for ch in text if ch != "\n" and unicodedata.category(ch) in ("Cc", "Cf")]
+
+
+def test_summary_strips_terminal_escapes():
+    """Revisão final (M2): o texto é do jogador; nada dele chega cru ao terminal (ESC, BEL, NUL, DEL, CSI de 8 bits, marca de
+    direção do texto), numa linha só, com os acentos e o emoji."""
+    lines = ler.summary([{"stars": 4, "text": EVIL, "userId": "1\x1b[31m", "at": 5, "placeVersion": 9}])
+    assert len(lines) == 2
+    assert _raw_controls(lines[1]) == []
+    assert "oi[2J]0;dono tchau31mevil fim linha 2 é 🎉" in lines[1]
+    assert "usuário 1[31m" in lines[1]
+
+
+def test_json_escapes_controls_but_keeps_the_data(monkeypatch, capsys):
+    entries = [{"stars": 4, "text": EVIL, "userId": 1, "at": 5, "key": "5_1"}]
+    monkeypatch.setattr(ler, "read_all", lambda: entries)
+    monkeypatch.setattr(sys, "argv", ["ler.py", "--json"])
+    assert ler.main() == 0
+    out = capsys.readouterr().out
+    assert _raw_controls(out) == []
+    import json
+    assert json.loads(out) == entries  # o JSON continua o mesmo
+    assert "é 🎉" in out and "\\u001b" in out and "\\u202e" in out
+
+
+def test_safe_json_outside_basic_plane():
+    out = ler.safe_json([{"text": "a\U000e0001b"}])  # TAG (Cf) fora do plano básico: par de substitutos
+    import json
+    assert _raw_controls(out) == [] and json.loads(out) == [{"text": "a\U000e0001b"}]

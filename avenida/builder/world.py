@@ -1530,7 +1530,9 @@ def build_main_arch(m):
     for k in (-1, 1):
         hitbox(arch, ax, FLOOR + (h + 0.05) / 2, k * half, 4.6, h + 0.05, 4.6)
     m.add(arch)
-    decor.zone_portal(m, 1, ax, FLOOR, half, h, 5.4, 2.6, dx=0.7)  # Task 25: a cortina entre os pilares (ao lado do modelo; a placa pende em x = ax)
+    # Task 25: a cortina entre os pilares (ao lado do modelo). A placa da zona 1 pende em x = ax, de FLOOR + h - 6,4 - 2,2 a
+    # FLOOR + h - 6,4 + 2,2: a cortina para 0,2 abaixo dela (beam_drop = 6,4 + 2,2) e não cobre o texto (revisão final, T25)
+    decor.zone_portal(m, 1, ax, FLOOR, half, h, 5.4, 6.4 + 4.4 / 2, dx=0.7)
 
 
 # ------------------------------------------------------------------ avenida

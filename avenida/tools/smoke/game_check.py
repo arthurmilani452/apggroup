@@ -435,10 +435,17 @@ while countGuards() < posts and os.clock() - t0 < {GUARD_WAIT} do
 end
 out.guards = {{ posts = posts, spawned = countGuards(), seconds = os.clock() - t0, folder = Workspace:FindFirstChild("Guards") ~= nil }}
 
--- 3b) os corpos dos pedestres (Task 34): o PedestrianBodies monta numa thread, um de cada vez, e põe a pasta pronta
+-- 3b) os corpos dos pedestres (Task 34): o PedestrianBodies monta numa thread, um de cada vez; a pasta aparece com o primeiro
+-- corpo pronto (revisão final) e ganha Ready = true quando acaba
 do
 	local t1 = os.clock()
 	while not ReplicatedStorage:FindFirstChild("PedestrianBodies") and os.clock() - t1 < {PED_WAIT} do
+		task.wait(0.2)
+	end
+	local early = ReplicatedStorage:FindFirstChild("PedestrianBodies")
+	local firstSeen = if early then #early:GetChildren() else 0
+	local t2 = os.clock()
+	while early and early.Parent and early:GetAttribute("Ready") ~= true and os.clock() - t2 < {PED_WAIT} do
 		task.wait(0.2)
 	end
 	local folder = ReplicatedStorage:FindFirstChild("PedestrianBodies")
@@ -488,7 +495,8 @@ do
 		clone:Destroy()
 	end
 	out.pedestrians = {{ folder = folder ~= nil, count = if folder then folder:GetAttribute("Count") else nil, want = Config.Pedestrians.Outfits,
-		seconds = os.clock() - t0, bodies = bodies, play = play }}
+		seconds = os.clock() - t0, bodies = bodies, play = play, ready = folder ~= nil and folder:GetAttribute("Ready") == true,
+		firstSeen = firstSeen }}
 end
 
 -- 4a) remotes do contrato
@@ -1834,9 +1842,9 @@ def check(result):
         f"Workspace.Guards: {g['spawned']} seguranças para {g['posts']} postos (em {g['seconds']:.1f} s)")
     pd = result.get("pedestrians") or {}
     bodies = pd.get("bodies") or []
-    row(pd.get("folder") and pd.get("count") == pd.get("want") == len(bodies) == 8,
-        f"ReplicatedStorage.PedestrianBodies: {len(bodies)} bonecos (Count {pd.get('count')}, Outfits {pd.get('want')}) "
-        f"em {pd.get('seconds', 0):.1f} s")
+    row(pd.get("folder") and pd.get("count") == pd.get("want") == len(bodies) == 8 and pd.get("ready") is True,
+        f"ReplicatedStorage.PedestrianBodies: {len(bodies)} bonecos (Count {pd.get('count')}, Outfits {pd.get('want')}, "
+        f"Ready {pd.get('ready')}) em {pd.get('seconds', 0):.1f} s; a pasta apareceu com {pd.get('firstSeen')} corpo(s) pronto(s)")
     outfits = sorted(b.get("outfit") or 0 for b in bodies)
     for b in bodies:
         row(b["model"] and b["parts"] >= 15 and b["solid"] == 0 and b["root"] and b["anchored"] == 0 and b["scripts"] == 0

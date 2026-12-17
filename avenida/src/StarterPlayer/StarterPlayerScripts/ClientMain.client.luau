@@ -33,8 +33,6 @@ local Highlights = require(script.Parent:WaitForChild("Highlights"))
 local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Alarm = require(script.Parent:WaitForChild("Alarm"))
-local WorldLife = require(script.Parent:WaitForChild("WorldLife"))
-local NightLights = require(script.Parent:WaitForChild("NightLights"))
 
 -- Cutscenes e TutorialUI nunca derrubam o resto: se o módulo falhar ao carregar, entra um substituto vazio
 -- (o título vira "libera o personagem na hora").
@@ -54,6 +52,22 @@ if not cutscenesLoaded then
 			return false
 		end,
 	}
+end
+-- Vida no mapa (Tasks 21 e 24) e luzes da noite (Task 22): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ele
+-- (o HUD, os avisos e os painéis vêm depois daqui e não podem depender dele)
+local worldLifeLoaded, WorldLife = pcall(function()
+	return require(script.Parent:WaitForChild("WorldLife"))
+end)
+if not worldLifeLoaded then
+	warn("[ClientMain] WorldLife falhou ao carregar:", WorldLife)
+	WorldLife = { Start = function() end }
+end
+local nightLightsLoaded, NightLights = pcall(function()
+	return require(script.Parent:WaitForChild("NightLights"))
+end)
+if not nightLightsLoaded then
+	warn("[ClientMain] NightLights falhou ao carregar:", NightLights)
+	NightLights = { Start = function() end }
 end
 -- Pedestres (Task 34): puro enfeite; se o módulo falhar ao carregar, a tela segue sem eles
 local pedestriansLoaded, Pedestrians = pcall(function()

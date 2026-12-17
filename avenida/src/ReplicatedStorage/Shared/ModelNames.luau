@@ -7,6 +7,9 @@
 	  ModelNames.Parse(nome)                -> (hex "RRGGBB" ou nil, nome do material ou nil)
 	  ModelNames.FitScale(maior, alvo)      -> fator para o maior lado do modelo virar o alvo (1 se não der)
 	  ModelNames.FitSizes(config)           -> { [nome do modelo] = maior lado em studs } das peças que cada um troca
+	  ModelNames.Retry(try, cfg, sleep)     -> (ok, resultado): chama try() até dar certo, no máximo 1 + cfg.Retries vezes,
+	                                           com sleep(cfg.RetryDelay), sleep(2 x RetryDelay)... entre elas (o LoadAsset do
+	                                           Models, com cfg = Config.ModelsLoad e sleep = task.wait)
 ]]
 
 local ModelNames = {}
@@ -42,6 +45,20 @@ function ModelNames.FitSizes(config: any): { [string]: number }
 		sizes["Pistao" .. id] = longestOf(config.PlotLook.Piston.Size)
 	end
 	return sizes
+end
+
+function ModelNames.Retry(try: () -> (boolean, any), cfg: any, sleep: (number) -> ()): (boolean, any)
+	local ok, result = try()
+	local delay = cfg.RetryDelay
+	for _ = 1, cfg.Retries do
+		if ok then
+			break
+		end
+		sleep(delay)
+		delay *= 2
+		ok, result = try()
+	end
+	return ok, result
 end
 
 return ModelNames

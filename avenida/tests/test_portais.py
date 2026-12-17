@@ -90,3 +90,25 @@ def test_portal_config_matches_builder():
     text = open(CONFIG, encoding="utf-8").read()
     m = re.search(r"Portal = \{[^}]*Alpha = ([\d.]+)", text)
     assert m and float(m.group(1)) == pytest.approx(decor.PORTAL_ALPHA)
+
+
+def test_portal_does_not_cover_the_zone_sign(tmp_path):
+    """Revisão final (T25): a cortina de cada zona não fica na frente da placa da zona (a do arco). Onde a cortina passa a
+    menos de 2 studs da placa em X (a zona 1: a placa pende entre os pilares, na linha da cortina), a cortina termina abaixo
+    da placa; nas outras zonas a placa fica em cima da viga, longe da cortina."""
+    from test_builder import _kids, _name, _pos
+    ws = _workspace(tmp_path)
+    ports = _portals(tmp_path)
+    arches = {_attrs(i)["Zone"]: i for i in _walk_xml(ws) if i.get("class") == "Model" and _name(i).startswith("ZoneArch")}
+    assert sorted(arches) == [1, 2, 3, 4, 5]
+    near = 0
+    for n, arch in arches.items():
+        sign = _kids(arch)["Sign"]
+        sx, sy, sz = _pos(sign)
+        sign_bottom = sy - _size(sign)[1] / 2
+        px, py, pz = _pos(ports[n])
+        portal_top = py + _size(ports[n])[1] / 2
+        if abs(px - sx) < 2.0:
+            near += 1
+            assert portal_top <= sign_bottom - 0.1, (n, round(portal_top, 2), round(sign_bottom, 2))
+    assert near >= 1  # a zona 1 é conferida de verdade

@@ -20,7 +20,9 @@
 	  - bando ou trecho de areia a mais de Config.Critters.Range studs da câmera fica parado, sem conta nenhuma; o bicho de um
 	    pedestre longe da câmera também (o pedestre fica parado);
 	  - "gráficos baixos" (atributo LowGfx do jogador): fica 1 em cada Config.Critters.LowGfx pombos e caranguejos;
-	  - o laço roda num pcall: um erro avisa uma vez, tira os bichinhos e não derruba nada da tela.
+	  - o laço roda num pcall: um erro avisa uma vez, tira os bichinhos e não derruba nada da tela; os cachorros e gatos dos
+	    pedestres rodam num pcall só deles (revisão final): um erro neles avisa uma vez e tira só eles, e os pombos e
+	    caranguejos continuam.
 ]]
 
 local Players = game:GetService("Players")
@@ -80,6 +82,7 @@ local low = false
 local flocks: { { f: CR.Flock, birds: { Holder }, first: number } } = {}
 local beaches: { { area: CR.Area, crabs: { CR.Crab }, bodies: { Holder }, first: number } } = {}
 local pets: { [number]: Pet } = {}
+local petsOn = true -- desliga se os bichos dos pedestres derem erro (só eles param)
 
 local rng = Random.new()
 local function rand(a: number, b: number): number
@@ -478,7 +481,23 @@ function Critters.Start(pedestrians: any)
 			table.clear(moveFrames)
 			stepPigeons(eye, now, dt)
 			stepCrabs(eye, now, dt)
-			stepPets(pedestrians, now, dt)
+			if petsOn then
+				local mark = #moveParts
+				local okPets, petErr = pcall(stepPets, pedestrians, now, dt)
+				if not okPets then
+					-- só os cachorros e gatos param: tira o que eles já tinham posto para mover e os corpos deles
+					warn("[Critters] os bichos dos pedestres pararam:", petErr)
+					petsOn = false
+					for k = #moveParts, mark + 1, -1 do
+						moveParts[k] = nil
+						moveFrames[k] = nil
+					end
+					for _, pet in pets do
+						pcall(drop, pet)
+					end
+					table.clear(pets)
+				end
+			end
 			if #moveParts > 0 then
 				Workspace:BulkMoveTo(moveParts, moveFrames, Enum.BulkMoveMode.FireCFrameChanged)
 			end

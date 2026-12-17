@@ -444,6 +444,34 @@ return function(t)
 		built:Destroy()
 	end
 
+	-- revisão final (M4): o Build anota no Built (WaitingModels) os modelos com ID em Config.Models que ainda não estavam em
+	-- Models3D, e o Plots refaz o terreno quando um deles chega (PlotBuilder.Waits)
+	do
+		local plain = Shim.Build(builder, plot, 1, { House = 2, Fence = 3, Farm = 1, Pistons = {} })
+		local expected = 0
+		for _, name in { "Casa2", "Cerca3", "Cofre", "Porta", "Farm", "PlacaDono", "Esteira" } do
+			local id = Config.Models[name]
+			if type(id) == "number" and id > 0 then
+				expected += 1
+				t.check(builder.Waits(plain, name), "sem Models3D, o terreno espera o " .. name)
+			end
+		end
+		t.check(expected >= 5, "os modelos da base têm ID em Config.Models")
+		t.check(not builder.Waits(plain, "Banco"), "um modelo que o terreno não usa não é esperado")
+		t.check(not builder.Waits(plain, "Casa"), "o nome inteiro, não um pedaço")
+		t.check(not builder.Waits(plain, "Casa1"), "só a casa do nível")
+		plain:Destroy()
+		local withFence = Shim.Build(builderModels, plot, 1, { House = 2, Fence = 3, Farm = 1, Pistons = {} })
+		t.check(not builder.Waits(withFence, "Cerca3"), "com a Cerca3 em Models3D, não espera a cerca")
+		t.check(builder.Waits(withFence, "Casa2"), "mas ainda espera a casa")
+		withFence:Destroy()
+		local plotsSrc = fs.readFile("avenida/src/ServerScriptService/Game/Plots.luau")
+		t.check(string.find(plotsSrc, "models3d.ChildAdded:Connect", 1, true) ~= nil
+			and string.find(plotsSrc, "PlotBuilder.Waits(built, template.Name)", 1, true) ~= nil
+			and string.find(plotsSrc, "pcall(Plots.Rebuild, player)", 1, true) ~= nil,
+			"o Plots refaz o terreno quando o modelo esperado chega")
+	end
+
 	-- Task 16: as casas do Blender (Casa1..4). A planta (HouseLayout) bate com a casa em blocos e com as âncoras do lugar
 	local HouseLayout = loadModule("HouseLayout")
 	for _, p in plots:GetChildren() do

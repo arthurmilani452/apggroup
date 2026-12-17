@@ -358,6 +358,34 @@ function Plots.Init()
 
 	-- a placa acompanha o cofre
 	forever("placa", Config.Plots.SignTick, owners, Plots.SetSignAttributes)
+
+	-- modelo do Blender que chega depois de montar um terreno (LoadAsset lento, revisão final M4): refaz os terrenos que
+	-- ficaram em blocos por falta dele (PlotBuilder.Waits), como o Swaps faz nas âncoras do mapa. Adiado um quadro: o Models
+	-- ainda pinta o modelo logo depois de pô-lo na pasta
+	task.spawn(function()
+		local models3d = ReplicatedStorage:WaitForChild("Models3D", 30)
+		if not models3d then
+			return
+		end
+		models3d.ChildAdded:Connect(function(template: Instance)
+			task.defer(function()
+				-- a lista primeiro: o Rebuild pode esperar, e um jogador que entra ou sai no meio mexe no ownerOf
+				local due: { Player } = {}
+				for index, player in ownerOf do
+					local built = models[index] and models[index]:FindFirstChild("Built")
+					if built and PlotBuilder.Waits(built, template.Name) then
+						table.insert(due, player)
+					end
+				end
+				for _, player in due do
+					local ok, err = pcall(Plots.Rebuild, player)
+					if not ok then
+						warn("[Plots] refazer o terreno com o modelo " .. template.Name .. " falhou:", err)
+					end
+				end
+			end)
+		end)
+	end)
 end
 
 return Plots

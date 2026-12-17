@@ -35,4 +35,38 @@ return function(t)
 	for name, id in Config.Models do
 		t.check(type(id) == "number" and id >= 0 and id % 1 == 0, "ID inteiro em Config.Models." .. name)
 	end
+
+	-- o LoadAsset que falha tenta de novo (revisão final, M3), dentro do prazo do Models.Init
+	local L = Config.ModelsLoad
+	t.check(L.Retries >= 2 and L.Retries <= 3, "2 ou 3 tentativas a mais")
+	local total = 0
+	for k = 1, L.Retries do
+		total += L.RetryDelay * 2 ^ (k - 1)
+	end
+	t.check(total < L.Wait, "as esperas cabem no prazo do Models.Init")
+	local function run(failures, retries)
+		local tries, slept = 0, {}
+		local ok, result = MN.Retry(function()
+			tries += 1
+			if tries <= failures then
+				return false, "erro " .. tries
+			end
+			return true, "modelo"
+		end, { Retries = retries, RetryDelay = 1 }, function(s)
+			table.insert(slept, s)
+		end)
+		return ok, result, tries, slept
+	end
+	local ok, result, tries, slept = run(0, 2)
+	t.check(ok and result == "modelo" and tries == 1 and #slept == 0, "deu certo de primeira: sem esperar")
+	ok, result, tries, slept = run(2, 2)
+	t.check(ok and result == "modelo" and tries == 3, "falha duas vezes e dá certo na terceira")
+	t.check(slept[1] == 1 and slept[2] == 2 and #slept == 2, "espera 1 s e depois 2 s")
+	ok, result, tries, slept = run(9, 2)
+	t.check(not ok and result == "erro 3" and tries == 3 and #slept == 2, "falha sempre: 3 tentativas e o último erro")
+	ok, result, tries = run(9, 0)
+	t.check(not ok and tries == 1, "sem Retries, uma tentativa só")
+	local src = t.readFile("avenida/src/ServerScriptService/Game/Models.luau")
+	t.check(src:find("ModelNames.Retry(function()", 1, true) ~= nil and src:find("Config.ModelsLoad, task.wait)", 1, true) ~= nil,
+		"o Models carrega pelo ModelNames.Retry")
 end

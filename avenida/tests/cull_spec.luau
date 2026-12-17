@@ -94,4 +94,17 @@ return function(t)
 	t.check(not Rules.Shell({ Name = "Sign", CanCollide = false, Transparency = 1 }), "placa sem colisão")
 	t.check(not Rules.Shell({ Name = "WallL", CanCollide = true, Transparency = 0 }), "parede visível (sem modelo) não some")
 	t.check(not Rules.Shell({ Name = "WallL", CanCollide = false, Transparency = A }), "peça que não colide")
+
+	-- a fiação: o ClientMain carrega o ModelCull num pcall (com um substituto vazio) e liga com os outros do mundo na tela;
+	-- o ModelCull lê o LowGfx ao vivo, mexe só no clone Model3D (Parent) e na casca (LocalTransparencyModifier)
+	local main = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/ClientMain.client.luau")
+	t.check(main:find("local cullLoaded, ModelCull = pcall(function()", 1, true) ~= nil, "o ModelCull carrega num pcall")
+	t.check(main:find("ModelCull = { Start = function() end }", 1, true) ~= nil, "sem o módulo, um substituto vazio")
+	t.check(main:find("ModelCull = ModelCull.Start,", 1, true) ~= nil, "o ModelCull liga com os outros do mundo na tela")
+	local cull = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/ModelCull.luau")
+	t.check(cull:find('GetAttributeChangedSignal("LowGfx")', 1, true) ~= nil, "liga e desliga ao vivo")
+	t.check(cull:find("CullRules.Hidden(", 1, true) ~= nil and cull:find("CullRules.Cullable(", 1, true) ~= nil, "as contas são do CullRules")
+	t.check(cull:find("CanCollide =", 1, true) == nil and cull:find("CanQuery =", 1, true) == nil, "nunca mexe na colisão")
+	t.check(cull:find(".Transparency =", 1, true) == nil, "nunca mexe na Transparency (a do servidor)")
+	t.check(cull:find("L.CullPerFrame", 1, true) ~= nil, "olha poucas âncoras por quadro")
 end
