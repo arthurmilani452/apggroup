@@ -384,6 +384,32 @@ e `Steam`.
    - tapumes com o desenho do que vem (Centro Financeiro, Montanha Nevada, Vulcão);
    - operários parados com capacete.
 
+**A.10 O que o dono viu jogando a versão 8** (17/12; aprovado: "pode fazer assim")
+- **Grama:** a grama animada do terreno sai de vez (feito na versão 8). Nada de tufo de grama no lugar: os tufos da A.9
+  item 8 saem do plano.
+- **Lojas bem grandes,** cerca de 1,5 vez maiores que as da A.6, de novo (área ~2,25 vezes):
+  - cada loja vira uma loja de verdade, com salão, vitrines e prateleiras e uma sala dos fundos;
+  - os alcances de gameplay (prompt, seguranças, lasers, câmeras) continuam como na regra R-A7;
+  - se a loja não couber na zona, fica o maior tamanho que couber, nunca menos de 1,3 vez.
+- **Vitrines com itens em 3D:** de 4 a 6 lugares por loja, cada um com um item do Blender ligado ao tema:
+  - Pastelaria: pastel gigante, tacho de ouro;
+  - Quiosque: coco dourado, prancha;
+  - Posto: galão dourado, pneu cromado;
+  - Eletrônicos: celular, notebook, videogame;
+  - Joalheria: anel, colar, coroa, diamante.
+
+  Cada item tem uma raridade com brilho de cor: Comum verde, Raro azul, Épico roxo, Lendário dourado. Na parte A eles só
+  aparecem; quem faz o roubo funcionar é a parte D.
+- **Natureza em 3D:** arbustos, flores, cercas vivas, vasos e pedras de todo o mapa viram modelos do Blender, redondos e
+  caprichados, e não blocos. As plantas das bases também. O lago e as pedras sem graça do lado da praça saem.
+- **Construções que ainda são blocos viram 3D:**
+  - o farol da praia;
+  - a caixa d'água, as casinhas da vila e o muro do deserto;
+  - o carrossel e os enfeites em volta da Joalheria no Bairro Nobre;
+  - qualquer outro enfeite em blocos que ainda apareça. Um teste lista o que sobrou.
+- **Bases:** linhas pintadas no chão marcam o terreno de cada base.
+- **Bairro:** as casinhas ficam alinhadas para a rua, cada uma com uma ruazinha da calçada até a porta.
+
 ### Parte B: interface dos jogos famosos
 
 **B.1 Figma primeiro**
@@ -516,7 +542,49 @@ então ela não roda se um segurança ou policial estiver perseguindo o jogador.
 - **Números:** `Config.ShopStock = { Round = 300, PerRound = 3 }`. O estoque vem de um módulo puro testado no Lune.
 - O tutorial nunca fica sem loja: a Pastelaria não tem limite para quem está no tutorial.
 
-**Ordem das partes:** A (mapa, com as lojas maiores) → D → B (interface) → C (polícia).
+**Itens das vitrines com raridade** (pedido do dono em 17/12, desenho aprovado: "pode fazer assim"):
+- Além do caixa, cada loja tem os itens das vitrines (A.10). O jogador **segura E** no item: quanto mais raro, mais tempo
+  segurando e mais dinheiro vale. Valores iniciais, a acertar jogando:
+  | Raridade | Brilho | Tempo segurando | Valor (vezes o caixa da loja) |
+  | --- | --- | --- | --- |
+  | Comum | verde | 1,5 s | 0,5 |
+  | Raro | azul | 2,5 s | 1,5 |
+  | Épico | roxo | 4 s | 4 |
+  | Lendário | dourado | 6 s | 12 |
+- Pegar um item dispara o alarme como o caixa.
+- **O item vai nas costas até a base, como o malote,** pelas mesmas regras de carregar:
+  - fica mais lento;
+  - quem nocauteia o jogador derruba o item;
+  - a polícia persegue quem carrega e, se nocautear, recupera o item.
+- **Estoque:** os itens voltam com a rodada de 5 minutos.
+- **O Lendário nem sempre aparece:** cada loja tem um lugar de Lendário, com chance de 20% por rodada. Quando ele
+  aparece, o servidor avisa todo mundo ("Um item LENDÁRIO apareceu na Joalheria!").
+- As regras ficam num módulo puro testado no Lune.
+
+**Esteira de velocidade** (ideia do dono em 17/12, desenho aprovado: "pode fazer assim"):
+- **Cada base ganha uma esteira em 3D.** O jogador sobe nela e corre parado, e enche uma barra de velocidade. Cada nível
+  dá velocidade de verdade (`WalkSpeed`) e fica salvo.
+- **Níveis da esteira,** comprados com dinheiro como a casa e a cerca: 1 a 5. A esteira melhor enche a barra mais rápido
+  (1×, 1,5×, 2×, 3×, 4×).
+- **Velocidade inicial (a acertar jogando):** 16 de base e +0,4 por nível, até 32. Carregar malote ou item continua
+  deixando mais lento, pela mesma regra de hoje.
+- **A polícia fica mais rápida a cada zona** (a parte C acerta os números): nas zonas altas, só quem treinou foge.
+- **O mapa não estica agora.** Ele cresce com as zonas 6 a 8 (GDD 18). Depois de jogar com a velocidade, o dono decide se
+  falta distância.
+- As regras (barra, níveis, preço) ficam num módulo puro testado no Lune.
+
+**Botão de opinião** (pedido do dono em 17/12; entra antes do resto, logo depois das casas das bases):
+- Um botão "Opinião" no menu da esquerda abre uma janela com:
+  - estrelas de 1 a 5;
+  - um campo de texto de até 300 letras;
+  - o botão "Enviar".
+- Cada jogador manda no máximo uma opinião a cada 10 minutos.
+- A opinião fica guardada num DataStore (`Feedback_v1`) com a nota, o texto, a versão do lugar e a hora. Ela nunca
+  aparece para outros jogadores.
+- Uma ferramenta do repositório lê as opiniões pela Open Cloud, e quem coordena leva o resumo ao dono.
+- A parte B deixa a janela no estilo novo.
+
+**Ordem das partes:** A (mapa, com as lojas maiores) → D (roubo, itens raros, relógio e esteira) → B (interface) → C (polícia). O botão de opinião entra antes, logo depois das casas das bases.
 
 ## 7. Como se confere
 

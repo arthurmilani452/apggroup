@@ -678,12 +678,83 @@ O giro e os ponteiros andando ficam na Task 24 ("Vida no mapa": `Spin` gira; `Cl
   pelo `plots.luau`; se ela não pegar os modelos, desenhar as 4 casas lado a lado com o `render.mjs` e um lugar de teste.
 - [ ] **Step 6: Commit:** "avenida: Blender houses for the bases (levels 1 to 4), structure keeps the collision".
 
+### Task 16b: Botão de opinião (spec Parte D, "Botão de opinião")
+
+**Files:**
+- Create: `avenida/src/ReplicatedStorage/Shared/FeedbackRules.luau` (puro):
+  - `FeedbackRules.Validate(stars, text) -> (ok, reason)`: estrelas inteiras de 1 a 5; texto com as pontas aparadas e no
+    máximo 300 letras (pode ficar vazio);
+  - `FeedbackRules.CanSend(lastSentAt, now) -> boolean`: uma a cada 600 s;
+  - `FeedbackRules.Key(now, userId) -> string`: `"<unix>_<userId>"`.
+- Create: `avenida/src/ServerScriptService/Game/Feedback.luau`:
+  - remoto `SendFeedback` (RemoteFunction, na pasta de remotos de hoje);
+  - valida pelo `FeedbackRules`;
+  - grava no DataStore `Feedback_v1` `{ stars, text, userId, placeVersion, at }`, com `pcall` e sem travar o jogo;
+  - devolve `ok` ou o motivo;
+  - o DataStore entra por parâmetro, para o spec do Lune usar um falso.
+- Modify: `Main.server.luau` (`SYSTEMS`), o menu da esquerda do cliente (`Hud.luau` e o kit de painéis `PanelKit.luau`):
+  - botão "Opinião" com uma janela de 5 estrelas, campo de texto e "Enviar";
+  - "Valeu pela opinião!" ou o motivo do erro;
+  - textos no `Locale` (PT e EN).
+- Create: `avenida/tools/feedback/ler.py`:
+  - lê as entradas do `Feedback_v1` pela Open Cloud (Data Stores), com a chave posta pelo proxy;
+  - imprime a contagem, a média de estrelas e os textos, do mais novo ao mais velho.
+- Test: `avenida/tests/feedback_spec.luau`:
+  - as regras;
+  - o servidor com DataStore falso: grava a chave e os campos, recusa a segunda opinião antes de 600 s, recusa 0 e 6
+    estrelas e texto de 301 letras.
+
+  Mais uma linha no `game_check.py`: o remoto existe e o `Feedback` recusa estrelas inválidas.
+
+- [ ] **Step 1: Testes.** **Step 2:** FALHA. **Step 3: Implementar.**
+- [ ] **Step 4:** rodar todos os testes e o `game_check.py`. Rodar o `ler.py` uma vez:
+  - se a chave da API não tiver permissão de Data Stores, anotar no relatório que o dono precisa ligar essa permissão.
+- [ ] **Step 5: Foto** `avenida/art/fase3/10b_opiniao.jpg`: a janela desenhada pelo cliente num lugar de teste, ou, se a
+  prévia não desenha interface, um print do painel montado pelo `render.mjs` em HTML com as mesmas cores e textos, com
+  "prévia" escrito na imagem.
+- [ ] **Step 6: Commit:** "avenida: in-game feedback button (stars and text saved for the team)".
+
+### Task 16c: Lojas bem grandes (spec A.10)
+
+**Files:**
+- Modify: `avenida/builder/shops.py`:
+  - a escala da Task 6 ganha mais um fator `S2 = 1.5`;
+  - chão de 99 × 81 e paredes de 18;
+  - porta com meia largura de 8.
+
+  Se a loja não couber na zona, fica o maior `S2` que couber (nunca menos de 1,3). O tamanho final fica num lugar só.
+
+  Por dentro, três ambientes no layout:
+  - **salão**, com o caixa no lugar de hoje, a d proporcional;
+  - **vitrines**, com o espaço livre para a Task 18;
+  - **sala dos fundos**, com divisória e vão, onde ficam a porta dos fundos e o lugar do item mais raro.
+- Modify: `avenida/builder/interiors.py`:
+  - o layout da Task 9 escala junto, as posições vezes `S2`;
+  - a âncora do interior ganha `Model3DScale = S2` até a Task 18 refazer os modelos no tamanho novo.
+- Modify: `Config.luau` (o `Offset` da câmera de apresentação da loja) e as câmeras da prévia, se usarem medidas fixas.
+- Test: `avenida/tests/test_builder.py`:
+  - `test_shops_are_bigger` com as medidas novas;
+  - continuam passando:
+    - `test_guard_posts_are_clear_of_solid_parts`;
+    - `test_shop_reveal_camera_sees_register_from_road_side`;
+    - `test_no_coplanar_overlaps`;
+    - `test_road_and_base_paths_are_clear`;
+  - teste novo: os três ambientes existem e a divisória deixa um vão de pelo menos 8 studs.
+
+  Também continuam passando `test_interiors.py` e o orçamento de triângulos (R-A14).
+- [ ] **Step 1: Testes.** **Step 2:** FALHA. **Step 3: Implementar.**
+- [ ] **Step 4:** rodar todos os testes, o `game_check.py` (seguranças, câmeras, lasers, alarme) e o `guards_check.py`. Esperado:
+  0 falhas.
+- [ ] **Step 5: Fotos** `avenida/art/fase3/10c_lojas_grandes.jpg`: `loja_<Id>` das 5 lojas, `zona1`, `zona4` e uma câmera
+  dentro de cada loja.
+- [ ] **Step 6: Commit:** "avenida: shops much bigger (sales floor, display area, back room)".
+
 ### Task 17: Fachadas das lojas
 
 **Files:**
 - Create: `avenida/art/blender/Fachadas.py`: `FachadaPastelaria`, `FachadaQuiosque`, `FachadaPosto`, `FachadaEletronicos` e
   `FachadaJoalheria`, até 8.000 triângulos.
-  - paredes, telhado, toldos e enfeites de fora, no tamanho da Task 6;
+  - paredes, telhado, toldos e enfeites de fora, no tamanho da Task 16c;
   - porta e vitrines abertas, para o interior aparecer;
   - **casca completa (spec A.6b):** também o acabamento por dentro: piso, paredes de dentro, rodapé, teto e luminárias;
     sem cobrir caixa, câmeras, lasers e posto de segurança.
@@ -710,6 +781,13 @@ O giro e os ponteiros andando ficam na Task 24 ("Vida no mapa": `Spin` gira; `Cl
 
 **Files:**
 - Modify: `avenida/builder/interiors.py` (mais itens, sem quebrar as regras da Task 9) e `avenida/art/blender/Interiores.py`
+  - no tamanho da Task 16c, com os três ambientes (salão, vitrines, sala dos fundos); sai o `Model3DScale` provisório;
+  - **lugares dos itens:** de 4 a 6 peças fantasmas `LootSpot` por loja (atributos `ShopId`, `Slot` e `Rarity`):
+    - em cima de vitrine ou pedestal;
+    - o Lendário fica na sala dos fundos;
+    - as raridades e os itens são os da spec A.10;
+    - a tabela fica no `interiors.py` e sai num módulo `Shared/LootSpots.luau` gerado, que a parte D vai ler;
+  - pedestal com vidro (`Alpha_`) e anel de luz na cor da raridade embaixo de cada lugar.
 - Modify: `avenida/art/blender/lowpoly.py`: `INTERIOR_TRIS = 12000`
 - Test: `avenida/tests/test_interiors.py`, `test_blender_models.py`
 
@@ -723,12 +801,32 @@ O que entra:
 As versões novas sobem pelo `update` do `roblox_assets.py`: mesma ID, versão nova.
 
 - [ ] **Step 1: Testes:** os testes da Task 9 continuam (corredor, postos, lasers, porta dos fundos, vitrines); limite de
-  12.000; pelo menos 25 itens por loja (era o mínimo da tabela da Task 9).
+  12.000; pelo menos 25 itens por loja (era o mínimo da tabela da Task 9). Mais:
+  - de 4 a 6 `LootSpot` por loja, cada um alcançável a pé, longe 6 studs ou mais do caixa;
+  - o Lendário na sala dos fundos;
+  - o `LootSpots.luau` gerado igual à tabela.
 - [ ] **Step 2:** rodar. Esperado: FALHA (contagem).
 - [ ] **Step 3: Implementar**, reconstruir, `roblox_assets.py update` das 5 e o `models_check.py`.
 - [ ] **Step 4:** rodar todos os testes e o `game_check.py`. Esperado: 0 falhas.
 - [ ] **Step 5: Fotos** `avenida/art/fase3/11b_lojas_detalhe.jpg` (as mesmas câmeras da Task 9).
 - [ ] **Step 6: Commit:** "avenida: richer shop interiors (second pass)".
+
+### Task 18b: Itens das vitrines em 3D (spec A.10)
+
+Cada tarefa segue o padrão das anteriores: modelos do Blender com `Pivot` no frame dos blocos de hoje, tabela única para o desenho, o gerador e os testes, envio pelo `roblox_assets.py` e `models_check.py`, só a Hitbox colide, fotos em `avenida/art/fase3/` e commit.
+
+- **Modelos** (`avenida/art/blender/Itens.py`), até 1.200 triângulos cada, bem chamativos e redondos:
+  - Pastelaria: `ItemPastelGigante`, `ItemTachoOuro`;
+  - Quiosque: `ItemCocoDourado`, `ItemPrancha`;
+  - Posto: `ItemGalaoDourado`, `ItemPneuCromado`;
+  - Eletrônicos: `ItemCelular`, `ItemNotebook`, `ItemVideogame`;
+  - Joalheria: `ItemAnel`, `ItemColar`, `ItemCoroa`, `ItemDiamante`.
+- **Gerador:** um item em cada `LootSpot` da Task 18, como âncora sem Hitbox (o pedestal colide), com o atributo `Spin`.
+  A Task 24 gira devagar.
+- **Testes:**
+  - `test_blender_models.py`: stats, frente e cascas para fora;
+  - `test_builder.py`: todo `LootSpot` tem um item da loja certa.
+- **Fotos:** `11c_itens.jpg`, com os 13 itens lado a lado com o nome e uma câmera de perto em cada loja.
 
 ### Task 19: Portas das lojas que abrem e fecham
 
@@ -764,6 +862,48 @@ As versões novas sobem pelo `update` do `roblox_assets.py`: mesma ID, versão n
 - [ ] **Step 5: Fotos** `avenida/art/fase3/12_portas.jpg`: `loja_<Id>` de 3 lojas, com a porta fechada numa e aberta na outra
   (o `render.mjs` aceita um estado por loja).
 - [ ] **Step 6: Commit:** "avenida: shop front doors that open and close (guards push them, auto close)".
+
+### Task 19b: Natureza em 3D (spec A.10)
+
+Cada tarefa segue o padrão das anteriores: modelos do Blender com `Pivot` no frame dos blocos de hoje, tabela única para o desenho, o gerador e os testes, envio pelo `roblox_assets.py` e `models_check.py`, só a Hitbox colide, fotos em `avenida/art/fase3/` e commit.
+
+- **Modelos** (`avenida/art/blender/Natureza.py`):
+  - `Arbusto1` a `Arbusto3`;
+  - `Flores` (tufo com 3 a 5 flores, rótulo `Flor` recolorível);
+  - `CercaViva`, que estica pelo `Model3DScale` no comprimento;
+  - `Vaso` / `Canteiro`;
+  - `Pedra1` a `Pedra3`, redondas e de cinza;
+  - `PedraDeserto1` e `PedraDeserto2`, em arenito, para o deserto.
+- **Gerador:** os ajudantes do `decor.py` (`bush`, `flowers`, `flowerbed`, `hedge`, `rock`) e o `planter` e a `topiary_arch`
+  do `props.py` viram âncoras com as cores de hoje em `colors`. Assim todo lugar que chama esses ajudantes ganha o modelo,
+  as bases também.
+- **Também nesta tarefa:**
+  - o lago (ou lagos) e as pedras do lado da praça saem: `Config.Terrain.Ponds` e as chamadas de `rock`;
+  - a sequência aleatória do resto do mapa não muda (`rng` consumido igual).
+- **Orçamento:** os novos modelos entram no orçamento de triângulos (R-A14). Se o orçamento apertar, valem menos
+  arbustos, não modelo pior.
+- **Testes:**
+  - pytest: nenhum `Bush`, `Hedge`, `Rock` ou `Flower` solto fora de âncora;
+  - sem lago perto da praça;
+  - stats dos modelos.
+- **Fotos:** `12b_natureza.jpg`: `spawn`, `praca`, `zona1`, `deserto` e `bases`, antes e depois.
+
+### Task 19c: Construções que ainda são blocos (spec A.10)
+
+Cada tarefa segue o padrão das anteriores: modelos do Blender com `Pivot` no frame dos blocos de hoje, tabela única para o desenho, o gerador e os testes, envio pelo `roblox_assets.py` e `models_check.py`, só a Hitbox colide, fotos em `avenida/art/fase3/` e commit.
+
+- **Modelos:**
+  - `Farol`, o farol da praia, listrado, com lanterna `_Neon` e o atributo `Spin` na luz;
+  - `CaixaDagua`, a caixa d'água do deserto;
+  - `CasaVila1` e `CasaVila2`, as casinhas de adobe da vila do deserto;
+  - `MuroDeserto`;
+  - `Carrossel`, com cavalinhos e o atributo `Spin`;
+  - os enfeites em volta da Joalheria no Bairro Nobre: o que o teste abaixo achar em blocos.
+- **Gerador:** cada um vira âncora no lugar e no tamanho de hoje (R-A9).
+- **Teste de varredura** `test_no_blocky_leftovers`:
+  - todo Model de enfeite do `Map` com mais de 3 peças visíveis é âncora ou está numa lista de exceções, com o motivo;
+  - na lista só cabe gameplay ou o que outra tarefa do plano já troca, com o número dela.
+- **Fotos:** `12c_construcoes.jpg`, com o farol, a vila do deserto, a caixa d'água e o carrossel, antes e depois.
 
 ### Task 20: Rua mais caprichada
 
@@ -943,6 +1083,7 @@ Cada tarefa segue o padrão das anteriores: modelos do Blender com `Pivot` no fr
 - **Gerador:** `avenida/builder/world.py` (`build_plaza`, `build_junkshop`). O balcão de compra (as peças e o prompt que o
   `JunkShop`/`Shops` usam hoje) não muda de nome nem de lugar.
   - Atributo `Fountain` no chafariz: a Task 24 põe os jatos.
+- O lago e as pedras do lado da praça já saíram na Task 19b.
 - **Testes:** os nomes de gameplay do Ferro-Velho continuam (pytest); o `game_check` passa (compra no balcão).
 - **Fotos:** `20_praca_ferrovelho.jpg` (`praca`, `spawn` e uma câmera no balcão).
 
@@ -956,6 +1097,9 @@ Cada tarefa segue o padrão das anteriores: modelos do Blender com `Pivot` no fr
   - `Farm`: a máquina de dinheiro, com as peças `Rolo` e `Nota` que se mexem (mecanismo da Task 13), mais o atributo
     `Print` (a Task 24 anima as notas saindo);
   - `PlacaDono`: moldura de neon do nome do dono, texto do jogo por cima.
+  - `Esteira`: a esteira de velocidade (spec Parte D) só como modelo e lugar na base. A parte D faz funcionar.
+- **Linhas do terreno** (spec A.10): faixas pintadas no chão (peças finas, sem colisão nem consulta) em volta de cada base,
+  na cor da base, com cantos arredondados. As plantas das bases já vêm da Task 19b.
 - **Código:** `avenida/src/ServerScriptService/Game/PlotBuilder.luau`, como na Task 16: a estrutura em blocos fica
   invisível e continua colidindo; o modelo entra sem colisão.
 - **Testes:** `plotbuilder_spec` com modelos falsos; o `game_check` (portão, invasão, farm, placa) passa.
@@ -1017,13 +1161,14 @@ Cada tarefa segue o padrão das anteriores: modelos do Blender com `Pivot` no fr
 ### Task 32: Rua com mais detalhe (spec A.9 item 8)
 
 - **Modelos:** `Semaforo` (peças `Vermelho`, `Amarelo` e `Verde` com `_Neon`), `PlacaRua` (moldura e haste; nome do jogo
-  por cima), `TufoGrama`.
+  por cima). Sem `TufoGrama`: o dono mandou tirar a grama (spec A.10).
 - **Gerador:**
   - semáforos nas faixas de pedestre, com atributo `Traffic`: a Task 24 troca as cores a cada 6 s, com 2 s de amarelo;
   - placas de rua nas esquinas, com nomes engraçados no `Locale` (PT e EN; por exemplo "Rua do Pastel" e
     "Av. do Malote");
-  - tufos de grama nos gramados, longe dos caminhos, sem colisão.
-- **Orçamento:** os tufos entram no orçamento de triângulos (R-A14).
+  - **casinhas do bairro** (spec A.10) alinhadas de frente para a rua, cada uma com uma ruazinha de pedra (peças sem
+    colisão, no nível do chão) da calçada até a porta.
+- **Orçamento:** tudo dentro do orçamento de triângulos (R-A14).
 - **Testes:** pytest.
 - **Fotos:** `26_rua_detalhe.jpg`.
 
