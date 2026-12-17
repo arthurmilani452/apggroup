@@ -1694,6 +1694,67 @@ do
 	end
 end
 
+-- 5d2) item roubado (Task 3): Give -> costas -> Drop -> Give -> entrega num R15 falso (Plots/Data/Economy/Remotes trocados por
+-- stubs durante o teste; o Triggered do prompt não se dispara de script, então o "pegar" é o Give do mesmo registro)
+do
+	local C, L = Registry.Carry, {{}}
+	play.loot = L
+	local tpl = ReplicatedStorage:FindFirstChild("Models3D") and ReplicatedStorage.Models3D:FindFirstChild("ItemCoxinha")
+	local partName = tpl and tpl:FindFirstChildWhichIsA("BasePart", true)
+	local okRig, rig = pcall(function()
+		return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+	end)
+	if type(C) == "table" and okRig then
+		rig.Name = "GameCheck_Loot"
+		rig.Parent = Workspace
+		local who = {{ Name = "GameCheckLoot", DisplayName = "GameCheckLoot", UserId = -24242440, Parent = Players, Character = rig,
+			CharacterRemoving = {{ Connect = function() return {{ Disconnect = function() end }} end }} }}
+		local prof = {{ Data = {{ Stats = {{ Loot = 0, Delivered = 1 }} }} }}
+		local sent, wallet = {{}}, 0
+		local rec = {{ FireClient = function(_, _, kind, a) table.insert(sent, {{ kind = kind, a = a }}) end, FireAllClients = function() end }}
+		local saved = {{ Registry.Plots, Registry.Data.Get, Registry.Economy, Registry.Remotes, Registry.Tutorial, Registry.Analytics, Registry.RateLimit }}
+		Registry.Plots = {{ Of = function() return {{}} end, IsInside = function() return true end, Models = function() return {{}} end }}
+		Registry.Data.Get = function() return prof end
+		Registry.Economy = {{ AddWallet = function(_, n) wallet += n end, Push = function() end }}
+		Registry.Remotes = {{ Event = rec, Effect = rec, NotifyPlayer = function() end }}
+		Registry.Tutorial, Registry.Analytics = nil, nil
+		local m = {{ Kind = "loot", Amount = 750, ShopId = "Pastelaria", Item = "Coxinha", Rarity = "Raro" }}
+		local ok, err = pcall(function()
+			L.given = C.Give(who, m)
+			local back = rig:FindFirstChild("MaloteBack")
+			L.backItem = back ~= nil and (partName == nil or (back:FindFirstChild(partName.Name, true) ~= nil and back:FindFirstChild("Strap", true) == nil))
+			L.backSize = back and math.max(back:GetExtentsSize().X, back:GetExtentsSize().Y, back:GetExtentsSize().Z) or -1
+			L.carrying = rig:GetAttribute("Carrying")
+			C.Drop(who, "left")
+			local drop
+			for _, d in Workspace.Drops:GetChildren() do
+				if d:GetAttribute("Item") == "Coxinha" then drop = d end
+			end
+			L.dropAttrs = drop ~= nil and drop:GetAttribute("Kind") == "loot" and drop:GetAttribute("Rarity") == "Raro" and drop:GetAttribute("Amount") == 750
+			L.dropItem = drop ~= nil and (partName == nil or drop:FindFirstChild(partName.Name, true) ~= nil)
+			if drop then drop:Destroy() end
+			m.PickedAt, m.PickPos = os.clock() - 100, rig.HumanoidRootPart.Position
+			L.given2 = C.Give(who, m)
+			local t0 = os.clock()
+			while C.IsCarrying(who) and os.clock() - t0 < 3 do
+				task.wait(0.1)
+			end
+		end)
+		L.err = if ok then false else tostring(err)
+		L.delivered = not C.IsCarrying(who)
+		L.loot, L.wallet = prof.Data.Stats.Loot, wallet
+		for _, e in sent do
+			if e.kind == "Delivered" then L.payload = e.a end
+		end
+		L.item, L.rarity = L.payload and L.payload.item, L.payload and L.payload.rarity
+		L.payload = nil
+		Registry.Plots, Registry.Data.Get, Registry.Economy, Registry.Remotes, Registry.Tutorial, Registry.Analytics, Registry.RateLimit = table.unpack(saved, 1, 7)
+		C.Drop(who, "left")
+		rig:Destroy()
+	end
+	L.hasModel, L.maxSize = partName ~= nil, Config.Carry.ItemBackSize
+end
+
 -- 5z) as trocas (Task 36): toda âncora do Workspace (Model com o atributo Model3D) cujo modelo foi enviado (está em
 -- Models3D depois do Models.Init) tem de estar trocada (Swapped) depois do Swaps.Init, e dentro da âncora só a Hitbox
 -- colide (a estrutura em blocos da casca das lojas colide quase invisível; o clone do modelo nunca colide nem entra em consulta)
@@ -2155,6 +2216,12 @@ def check(result):
                 f"depois volta a andar ({g})")
         else:
             info("sem segurança do Quiosque na sessão: o empurrão da porta não foi conferido")
+    lt = p.get("loot") or {}
+    row(lt.get("given") and lt.get("given2") and lt.get("carrying") == 750 and lt.get("dropAttrs") and not lt.get("err")
+        and (not lt.get("hasModel") or (lt.get("backItem") and lt.get("dropItem") and 0 < lt.get("backSize", 0) <= lt.get("maxSize", 0) + 0.05)),
+        f"item roubado: Give, costas com o item (modelo {lt.get('hasModel')}, lado {lt.get('backSize')}), Drop com Kind/Item/Rarity/Amount ({lt})")
+    row(lt.get("delivered") and lt.get("loot") == 1 and lt.get("wallet") == 750 and lt.get("item") == "Coxinha" and lt.get("rarity") == "Raro",
+        f"item roubado entregue: Stats.Loot {lt.get('loot')}, carteira +{lt.get('wallet')}, Delivered com item {lt.get('item')} e raridade {lt.get('rarity')}")
     z = p.get("zipline") or {}
     if result.get("ziplineBuilt"):
         info("o lugar publicado não tem a Tirolesa: montada na sessão pelo gerador de agora (world.build_zipline)")

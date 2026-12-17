@@ -53,10 +53,25 @@ return function(t)
 	t.eq(CR.StatFor("invasion"), "Invasions")
 	t.check(type(Config.Carry.ItemBackSize) == "number" and Config.Carry.ItemBackSize > 0, "tamanho do item nas costas")
 
-	-- velocidade máxima entrega: 32 de base com malote (x0,75) não pode cair no "rápido demais"
+	-- velocidade máxima entrega: a trava real (Check) usa a velocidade do carregador (base x SpeedMult) e não pode
+	-- pegar quem corre a 32 de base com malote (+ lag), mas pega quem passa muito do teto
 	local top = 32 * Config.Carry.SpeedMult
+	local function run(rate, ticks, dt)
+		local tr, x, now = { Strikes = 0 }, 0, 0
+		CR.Check(tr, at(x), now, top)
+		for _ = 1, ticks do
+			x, now = x + rate * dt, now + dt
+			if CR.Check(tr, at(x), now, top) == "drop" then
+				return false
+			end
+		end
+		return true
+	end
+	t.check(run(top, 40, Config.Carry.CheckEvery), "correndo a 32 x 0,75 passa em todas as checagens")
+	t.check(run(top * 1.5, 40, Config.Carry.CheckEvery), "com 50% a mais (lag) ainda passa")
+	t.check(run(top, 10, 1.0), "checagem atrasada em 1 s a 32 x 0,75 passa")
+	t.check(not run(top * 8, 10, Config.Carry.CheckEvery), "muito acima do teto (teleporte) é flagrado")
 	for _, d in { 50, 130, 400, 1000 } do
-		local real = d / top -- tempo de correr d na velocidade máxima carregando
-		t.check(CR.MinDeliveryTime(d, top) < real, "entrega rápida legítima a 32 não é flagrada (d = " .. d .. ")")
+		t.check(CR.MinDeliveryTime(d, top) < d / top, "tempo mínimo de entrega abaixo do de correr (d = " .. d .. ")")
 	end
 end
