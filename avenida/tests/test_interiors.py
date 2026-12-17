@@ -1,14 +1,16 @@
-"""Interior das 5 lojas (fase 3, Task 9): o leiaute (avenida/builder/interiors.py), a versão em blocos e as Hitboxes que o
-shops.py monta a partir dele, as vitrines que se veem da calçada e os modelos Interior<ShopId> do Blender
+"""Interior das 5 lojas (fase 3, Tasks 9 e 18): o leiaute (avenida/builder/interiors.py), a versão em blocos e as Hitboxes
+que o shops.py monta a partir dele, as vitrines que se veem da calçada, os lugares dos itens das vitrines (LootSpot, a
+tabela interiors.LOOT e o módulo gerado Shared/LootSpots.luau) e os modelos Interior<ShopId> do Blender
 (avenida/art/blender/Interiores.py, out/models.json).
 
-Medidas do leiaute em studs da loja da Task 6 (R-A11), onde o modelo do Blender foi desenhado: u em X a partir do centro
-da loja, d a partir da frente (a calçada) para o fundo, y acima do topo do piso (FLOOR_TOP). A loja da Task 16c é S2 vezes
-maior: a âncora do interior tem Model3DScale = S2 e o gerador põe tudo vezes S2 (interiors.scaled) até a Task 18."""
+Task 18: o leiaute está em studs da loja de verdade (a da Task 16c: 88 x 72, ou 88 x 54 no Quiosque; paredes de 18), com os
+três ambientes; a âncora do interior não tem escala. u em X a partir do centro da loja, d a partir da frente (a calçada)
+para o fundo, y acima do topo do piso (FLOOR_TOP)."""
 import json
 import math
 import os
 import sys
+import xml.etree.ElementTree as ET
 
 import pytest
 
@@ -16,29 +18,43 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 AVENIDA = os.path.normpath(os.path.join(HERE, ".."))
 BLENDER = os.path.join(AVENIDA, "art", "blender")
 MODELS_JSON = os.path.join(BLENDER, "out", "models.json")
+LOOT_LUAU = os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "LootSpots.luau")
 sys.path.insert(0, os.path.join(AVENIDA, "builder"))
 
+import build  # noqa: E402
 import common  # noqa: E402
 import interiors  # noqa: E402
 import shops  # noqa: E402
 
 EPS = 1e-6
-K = shops.S2  # o modelo, a versão em blocos e as Hitboxes do interior na loja de verdade: o leiaute vezes K[loja]
-# a loja em que o leiaute foi desenhado (a da Task 6: 66 x 54, paredes de 14)
-DRAWN_W, DRAWN_D, DRAWN_H = shops.W0 * shops.S, shops.D0 * shops.S, shops.H6
 NEON = common.M["Neon"]
 GLASS = common.M["Glass"]
+CEILING = shops.H - 0.05  # o forro do teto do modelo da fachada (Task 17): nada do interior passa dele
 
-# o conteúdo mínimo de cada loja (o plano, Task 9)
+# o conteúdo mínimo de cada loja (a tabela da Task 9, mais o que a Task 18 pede: chapas e cartazes de preço na
+# Pastelaria, o carrinho de compras no Posto, o espelho e as almofadas de joia na Joalheria)
 MIN_CONTENT = {
-    "Pastelaria": {"Balcao": 1, "VitrinePasteis": 1, "Fritadeira": 1, "Mesa": 3, "Banquinho": 6, "Cardapio": 1},
+    "Pastelaria": {"Balcao": 1, "VitrinePasteis": 1, "Fritadeira": 1, "Mesa": 3, "Banquinho": 6, "Cardapio": 1, "Chapa": 1,
+                   "CartazPreco": 2},
     "Quiosque": {"BalcaoPalha": 1, "Cocos": 1, "CadeiraSalvaVidas": 1, "Prancha": 3, "Boia": 1, "Isopor": 1},
-    "Posto": {"Geladeira": 2, "PrateleiraSalgadinho": 2, "BalcaoCaixa": 1, "PilhaPneus": 1, "Barril": 2},
+    "Posto": {"Geladeira": 2, "PrateleiraSalgadinho": 2, "BalcaoCaixa": 1, "PilhaPneus": 1, "Barril": 2, "CarrinhoCompras": 1},
     "Eletronicos": {"PrateleiraTV": 3, "BalcaoVidro": 1, "ExpositorCelulares": 1, "ExpositorVideogame": 1},
-    "Joalheria": {"VitrineJoias": 2, "Coluna": 2, "TapeteVermelho": 1, "CofreGrande": 1},
+    "Joalheria": {"VitrineJoias": 2, "Coluna": 2, "TapeteVermelho": 1, "CofreGrande": 1, "Espelho": 1, "AlmofadaJoias": 1},
 }
+MIN_ITEMS = 25  # itens por loja, fora os pedestais dos itens das vitrines (Task 18)
+WALL_DECOR = {"Quadro", "Relogio", "Cartaz"}  # enfeites de parede: quadros, relógio, cartazes
+# os itens das vitrines de cada loja (spec A.10; o modelo do Blender de cada um é "Item" + nome, Task 18b)
+SPEC_ITEMS = {
+    "Pastelaria": {"PastelGigante", "TachoOuro"},
+    "Quiosque": {"CocoDourado", "Prancha"},
+    "Posto": {"GalaoDourado", "PneuCromado"},
+    "Eletronicos": {"Celular", "Notebook", "Videogame"},
+    "Joalheria": {"Anel", "Colar", "Coroa", "Diamante"},
+}
+# a cor do brilho de cada raridade (spec A.10): Comum verde, Raro azul, Épico roxo, Lendário dourado
+RARITY_HUE = {"Comum": "green", "Raro": "blue", "Epico": "purple", "Lendario": "gold"}
 # as peças de jogo de cada loja: ficam como estavam, fora da âncora do interior
-GAMEPLAY = ("Register", "Counter", "Pendant", "GuardPosts", "BackDoor", "Alarm")
+GAMEPLAY = ("Register", "Counter", "Pendant", "GuardPosts", "BackDoor", "Alarm", "LootSpots")
 
 
 def _walk(inst):
@@ -106,51 +122,61 @@ def _shell(shop):
     return _kid(shop, "Shell").children
 
 
-def _placed(sid):
-    """Os itens de uma loja como o gerador põe na loja de verdade (o leiaute vezes K da loja)."""
-    return [interiors.scaled(it, K[sid]) for it in interiors.LAYOUT[sid]]
+def _pedestal(it):
+    return it["name"].startswith("Pedestal")
 
+
+def _rooms(sid, shop):
+    """{ambiente: (d0, d1)} da loja montada (a pasta Rooms da Task 16c)."""
+    return {r.name: _shop_box(sid, r)[4:6] for r in _kid(shop, "Rooms").children}
 
 
 # ---------------------------------------------------------------- o leiaute
 
 def test_layout_minimum_content():
+    """A tabela da Task 9 continua (com as mesas de 2 banquinhos, a cadeira do salva-vidas no lugar de sempre, o tapete sem
+    colisão) e a Task 18 enche as lojas: pelo menos 25 itens fora os pedestais, com enfeites de parede, planta, caixas,
+    neon pequeno e prateleira ou geladeira cheia em todas; o cardápio da Pastelaria fica na divisória, de frente para o
+    salão."""
     assert set(interiors.LAYOUT) == set(common.SHOPS)
     for sid, wanted in MIN_CONTENT.items():
         names = [it["name"] for it in interiors.LAYOUT[sid]]
         for name, count in wanted.items():
             assert names.count(name) >= count, (sid, name, names.count(name))
         for it in interiors.LAYOUT[sid]:
-            assert set(it) == {"name", "u", "d", "y", "size", "solid"}, (sid, it)
+            assert set(it) == {"name", "u", "d", "y", "size", "solid", "face"}, (sid, it)
+            assert it["face"] in ("front", "back", "center"), (sid, it)
             assert len(it["size"]) == 3 and all(v > 0 for v in it["size"]), (sid, it)
+        plain = [n for n in names if not n.startswith("Pedestal")]
+        assert len(plain) >= MIN_ITEMS, (sid, len(plain))
+        assert sum(n in WALL_DECOR for n in plain) >= 2, (sid, "enfeites de parede")
+        for kind in ("Planta", "Caixas", "NeonPlaca"):
+            assert kind in plain, (sid, kind)
+        assert any(n == "Estante" or n.startswith(("Geladeira", "Prateleira")) for n in plain), (sid, "prateleira")
     pastelaria = interiors.LAYOUT["Pastelaria"]
     stools = [it for it in pastelaria if it["name"] == "Banquinho"]
-    for mesa in (it for it in pastelaria if it["name"] == "Mesa"):  # 3 mesas com 2 banquinhos cada
-        near = [b for b in stools if math.hypot(b["u"] - mesa["u"], b["d"] - mesa["d"]) <= 5]
+    for mesa in (it for it in pastelaria if it["name"] == "Mesa"):  # cada mesa com 2 banquinhos
+        near = [b for b in stools if math.hypot(b["u"] - mesa["u"], b["d"] - mesa["d"]) <= 6.5]
         assert len(near) == 2, mesa
     chair = next(it for it in interiors.LAYOUT["Quiosque"] if it["name"] == "CadeiraSalvaVidas")
     assert abs(chair["u"] + 12) <= 0.5 and abs(chair["d"] - 15) <= 0.5, chair  # no lugar da cadeira de blocos
     carpet = next(it for it in interiors.LAYOUT["Joalheria"] if it["name"] == "TapeteVermelho")
     assert carpet["solid"] is False
     menu = next(it for it in pastelaria if it["name"] == "Cardapio")
-    assert abs(interiors.box(menu)[5] - (DRAWN_D - 1.5)) <= 0.1 and menu["solid"] is False  # na parede do fundo
+    front = shops.PARTITION_D["Pastelaria"] - shops.PARTITION_T / 2
+    assert abs(interiors.box(menu)[5] - front) <= 0.1 and menu["solid"] is False  # na divisória, olhando o salão
 
 
 def test_layout_inside_shop():
-    """Cada item dentro das paredes da loja do desenho e, vezes K, dentro das paredes da loja de verdade, sem passar do
-    telhado (o que ia até o teto de 14 chega a 14·K, dentro da laje do telhado, e não aparece por cima dela)."""
-    roof = shops.ROOF_TOP - shops.FLOOR_TOP
+    """Cada item dentro das paredes da loja de verdade, do chão ao forro do teto (o teto do modelo da fachada)."""
     for sid, items in interiors.LAYOUT.items():
         (w, d), wall = shops.size(sid), shops.scale(sid)
+        inner = w / 2 - wall
         for it in items:
             u0, u1, y0, y1, d0, d1 = interiors.box(it)
-            assert max(-u0, u1) <= DRAWN_W / 2 - 1 + EPS, (sid, it["name"], u0, u1)
-            assert d0 >= 1 - EPS and d1 <= DRAWN_D - 1 + EPS, (sid, it["name"], d0, d1)
-            assert y0 >= -EPS and y1 <= DRAWN_H + EPS, (sid, it["name"], y0, y1)
-            u0, u1, y0, y1, d0, d1 = interiors.box(interiors.scaled(it, K[sid]))
-            assert max(-u0, u1) <= w / 2 - wall + EPS, (sid, it["name"], u0, u1)
+            assert max(-u0, u1) <= inner + EPS, (sid, it["name"], u0, u1)
             assert d0 >= wall - EPS and d1 <= d - wall + EPS, (sid, it["name"], d0, d1)
-            assert y1 <= roof - 0.5, (sid, it["name"], y1, roof)
+            assert y0 >= -EPS and y1 <= CEILING + EPS, (sid, it["name"], y0, y1)
 
 
 def test_layout_items_do_not_overlap():
@@ -167,10 +193,13 @@ def test_layout_items_do_not_overlap():
 def _gameplay(sid, shop):
     """Caixas (em coordenadas da loja) das peças de jogo de uma loja montada."""
     out = {"Counter": _shop_box(sid, _kid(shop, "Counter")), "Register": _shop_box(sid, _kid(shop, "Register")),
-           "BackWall": _shop_box(sid, _kid(_kid(shop, "Shell"), "BackWall")), "BackDoor": _shop_box(sid, _kid(shop, "BackDoor"))}
+           "BackWall": _shop_box(sid, _kid(_kid(shop, "Shell"), "BackWall")), "BackDoor": _shop_box(sid, _kid(shop, "BackDoor")),
+           "Lintel": _shop_box(sid, _kid(_kid(shop, "Shell"), "Lintel"))}
     out["posts"] = [_shop_box(sid, p) for p in _kid(shop, "GuardPosts").children]
     lasers = next((c for c in shop.children if c.name == "Lasers"), None)
     out["lasers"] = [_shop_box(sid, p) for p in lasers.children] if lasers else []
+    cams = next((c for c in shop.children if c.name == "Cameras"), None)
+    out["cameras"] = [_shop_box(sid, p) for p in cams.children] if cams else []
     return out
 
 
@@ -186,11 +215,15 @@ def _spawn_point(g):
 def test_layout_keeps_gameplay_clear(built):
     """Nenhum item que colide: a menos de 1,5 do balcão e do caixa; a menos de 2 de um posto de segurança (nem do ponto
     onde nasce o reforço); em cima de um laser da Joalheria (faixa de 1 stud em volta de cada um); na frente da porta dos
-    fundos (a largura dela, no mínimo 5, por 4 de fundo); no corredor de 6 de largura da porta até o balcão."""
+    fundos (a largura dela, no mínimo 5, por 4 de fundo); no corredor de 6 de largura da porta até o balcão; na frente e
+    atrás do vão da divisória (o vão e 1 stud de cada lado, 4 de fundo de cada lado). E nada (nem enfeite) onde as folhas
+    da porta da frente abrem (Task 19: meia porta de cada lado, para dentro), fora o que é chato no chão (o tapete) ou fica
+    acima da porta; nem nas câmeras dos Eletrônicos."""
     models, _ = built
     bad = []
     for sid in interiors.LAYOUT:
         g = _gameplay(sid, models[sid])
+        wall = shops.scale(sid)
         counter, register = _foot(g["Counter"]), _foot(g["Register"])
         zones = [("posto", (pu - 2, pu + 2, pd - 2, pd + 2))
                  for pu, pd in (((p[0] + p[1]) / 2, (p[4] + p[5]) / 2) for p in g["posts"])]
@@ -203,11 +236,20 @@ def test_layout_keeps_gameplay_clear(built):
         dm, half = (door[0] + door[1]) / 2, max(5.0, door[1] - door[0]) / 2
         zones.append(("porta dos fundos", (dm - half, dm + half, back - 4, back)))
         zones.append(("corredor", (-3.0, 3.0, 0.0, counter[2])))
+        mid = shops.PARTITION_D[sid]
+        zones.append(("vão da divisória", (shops.PASSAGE[0] - 1, shops.PASSAGE[1] + 1, mid - 4.5, mid + 4.5)))
         assert counter[2] >= 12 - EPS  # o corredor vai pelo menos até d = 12
-        for it in _placed(sid):
+        swing = (-shops.DOOR - 0.5, shops.DOOR + 0.5, 0.0, wall + shops.DOOR + 0.5)
+        for it in interiors.LAYOUT[sid]:
+            b = interiors.box(it)
+            f = _foot(b)
+            if it["size"][1] > 0.2 and b[2] < g["Lintel"][2] and _overlap(f, swing):
+                bad.append((sid, it["name"], "folhas da porta"))
+            for cam in g["cameras"]:
+                if all(min(b[k + 1], cam[k + 1]) - max(b[k], cam[k]) > -0.5 for k in (0, 2, 4)):
+                    bad.append((sid, it["name"], "câmera"))
             if not it["solid"]:
                 continue
-            f = _foot(interiors.box(it))
             for label, ref in (("balcão", counter), ("caixa", register)):
                 if _gap(f, ref) < 1.5 - EPS:
                     bad.append((sid, it["name"], label, round(_gap(f, ref), 3)))
@@ -219,28 +261,28 @@ def test_layout_keeps_gameplay_clear(built):
 
 
 def test_counter_dress_wraps_the_counter(built):
-    """O enfeite do balcão (Balcao*, o leiaute vezes K) embrulha o Counter de blocos por inteiro e fica logo abaixo do
-    caixa, nas lojas da Task 16c como na da Task 6: o balcão e o caixa crescem nas alturas do interior, não nas da parede."""
+    """O enfeite do balcão (Balcao*) embrulha o Counter de blocos por inteiro e fica logo abaixo do caixa (o balcão e o
+    caixa estão nas alturas do interior, Task 16c)."""
     models, _ = built
     for sid, shop in models.items():
-        drawn = next(it for it in interiors.LAYOUT[sid] if interiors.wraps_counter(it))
-        b = interiors.box(interiors.scaled(drawn, K[sid]))
+        dress = [it for it in interiors.LAYOUT[sid] if interiors.wraps_counter(sid, it)]
+        assert len(dress) == 1 and dress[0]["name"].startswith("Balcao"), sid
+        b = interiors.box(dress[0])
         counter, register = _shop_box(sid, _kid(shop, "Counter")), _shop_box(sid, _kid(shop, "Register"))
         assert b[0] < counter[0] and counter[1] < b[1] and b[4] < counter[4] and counter[5] < b[5], (sid, b, counter)
         assert counter[3] < b[3] <= register[2] + EPS, (sid, counter[3], b[3], register[2])
 
 
 def test_partition_clear_of_the_interior(built):
-    """A divisória da sala dos fundos (Task 16c) não atravessa nenhum item do interior posto na loja (o leiaute vezes K),
-    nem os postos de segurança e os lasers; só a faixa de neon das paredes do lado dos Eletrônicos (NeonParede, sem
-    colisão, encostada na parede lá no alto) passa por ela e segue na sala dos fundos."""
+    """A divisória da sala dos fundos (Task 16c) não atravessa nenhum item do interior, nem os postos de segurança e os
+    lasers: cada item fica inteiro num ambiente."""
     models, _ = built
     bad = []
     for sid, shop in models.items():
         g = _gameplay(sid, shop)
         walls = [_shop_box(sid, p) for p in _shell(shop) if p.name == "Partition"]
         assert len(walls) == 2, sid
-        others = [(it["name"], interiors.box(it)) for it in _placed(sid) if it["name"] != "NeonParede"]
+        others = [(it["name"], interiors.box(it)) for it in interiors.LAYOUT[sid]]
         for p in g["posts"]:  # o segurança ocupa 2 studs em volta do posto
             pu, pd = (p[0] + p[1]) / 2, (p[4] + p[5]) / 2
             others.append(("posto", (pu - 2, pu + 2, p[2], p[3], pd - 2, pd + 2)))
@@ -259,7 +301,7 @@ def test_gameplay_objects_stay_out_of_the_interior(built):
         assert set(GAMEPLAY) <= names, sid
         interior = _kid(shop, f"Interior{sid}")
         inside = {p.name for p in _walk(interior)}
-        assert not (inside & {*GAMEPLAY, "Cameras", "Lasers", "Window0", "Window1"}), (sid, inside & set(GAMEPLAY))
+        assert not (inside & {*GAMEPLAY, "LootSpot", "Cameras", "Lasers", "Window0", "Window1"}), (sid, inside & set(GAMEPLAY))
     assert "Cameras" in {c.name for c in models["Eletronicos"].children}
     assert "Lasers" in {c.name for c in models["Joalheria"].children}
 
@@ -267,22 +309,25 @@ def test_gameplay_objects_stay_out_of_the_interior(built):
 # ---------------------------------------------------------------- a âncora, os blocos e as Hitboxes
 
 def test_interior_anchor_per_shop(built):
+    """A âncora Interior<ShopId>, sem escala (Task 18: o modelo vem no tamanho da loja), com o vidro transparente, uma
+    Hitbox do tamanho de cada item que colide e a versão em blocos de cada item dentro da caixa dele (menos o enfeite do
+    balcão, que é o próprio Counter); nada da âncora colide, toca ou entra em consulta, fora as Hitboxes."""
     models, anchors = built
     for sid, shop in models.items():
         s, xc = shops.SIDE[sid], shops.center_x(sid)
         name = f"Interior{sid}"
         holder = _kid(shop, name)
         assert holder.cls == "Model" and holder.attributes["Model3D"] == name, sid
+        assert "Model3DScale" not in holder.attributes, sid
         assert holder.attributes.get("Alpha_Vidro") == interiors.GLASS_ALPHA["Vidro"], sid
         ghost = _kid(holder, "Anchor")
         cf = ghost.props["CFrame"]
         assert cf.p == pytest.approx((xc, shops.FLOOR_TOP, s * shops.EDGE)), sid
         assert cf.r[0] == pytest.approx(1.0 if s > 0 else -1.0, abs=1e-9), sid  # giro 0 (s = +1) ou 180 (s = -1)
         ry = 0 if s > 0 else 180
-        assert holder.attributes.get("Model3DScale", 1) == K[sid], sid  # o modelo da loja da Task 6, K vezes maior (até a Task 18)
-        assert (name, (xc, shops.FLOOR_TOP, s * shops.EDGE), ry, K[sid]) in [(n, tuple(p), r, k) for n, p, r, k in anchors], sid
+        assert (name, (xc, shops.FLOOR_TOP, s * shops.EDGE), ry, 1.0) in [(n, tuple(p), r, k) for n, p, r, k in anchors], sid
         hits = [c for c in holder.children if c.name == "Hitbox"]
-        solid = [it for it in _placed(sid) if it["solid"]]
+        solid = [it for it in interiors.LAYOUT[sid] if it["solid"]]
         assert len(hits) == len(solid), (sid, len(hits), len(solid))
         boxes = [_shop_box(sid, h) for h in hits]
         for it in solid:
@@ -297,22 +342,21 @@ def test_interior_anchor_per_shop(built):
             else:
                 assert p.props.get("CanCollide") is False, (sid, p.name)
                 assert p.props.get("CanTouch") is False and p.props.get("CanQuery") is False, (sid, p.name)
-        # a versão em blocos: cada item tem bloco(s) dentro da caixa dele, menos o enfeite do balcão (o Counter é ele)
-        for drawn, it in zip(interiors.LAYOUT[sid], _placed(sid)):
+        for it in interiors.LAYOUT[sid]:
             blocks = [p for p in holder.children if p.name.startswith(it["name"]) and "CFrame" in p.props]
             want = interiors.box(it)
             inside = [b for b in blocks if all(want[2 * k] - EPS <= _shop_box(sid, b)[2 * k] and
                                                _shop_box(sid, b)[2 * k + 1] <= want[2 * k + 1] + EPS for k in range(3))]
-            if interiors.wraps_counter(drawn):
+            if interiors.wraps_counter(sid, it):
                 assert not blocks, (sid, it["name"])
             else:
                 assert inside, (sid, it["name"])
 
 
-def test_interior_hitboxes_follow_the_scaled_model(built):
-    """O modelo do Blender desenha cada item no frame da âncora (x = s·u, y, z = d, na medida do leiaute); o Swaps põe o
-    modelo com ScaleTo(Model3DScale) em volta da origem e PivotTo(Anchor.CFrame). Feita essa mesma conta com a caixa de
-    cada item que colide, cai em cima de uma Hitbox do interior: o modelo maior e as Hitboxes maiores ficam juntos."""
+def test_interior_hitboxes_follow_the_model(built):
+    """O modelo do Blender desenha cada item no frame da âncora (x = s·u, y, z = d); o Swaps põe o modelo com
+    ScaleTo(Model3DScale, 1 sem o atributo) em volta da origem e PivotTo(Anchor.CFrame). Feita essa mesma conta com a
+    caixa de cada item que colide, cai em cima de uma Hitbox do interior."""
     models, _ = built
     for sid, shop in models.items():
         s = shops.SIDE[sid]
@@ -340,26 +384,186 @@ def _models_json():
 
 
 def test_interior_models_match_layout():
-    """Em models.json, cada Interior<ShopId>: peça Pivot, até 6.000 triângulos, peças <Rótulo>_<RRGGBB>[_<Material>]
-    com Neon (joias, telas, luzes), todo vidro com o rótulo Vidro (a âncora deixa transparente), e a caixa dentro das
-    paredes da loja (a Pivot, um cubinho de 0,1, fica no chão da frente)."""
+    """Em models.json, cada Interior<ShopId>: peça Pivot, até 12.000 triângulos (Task 18), peças
+    <Rótulo>_<RRGGBB>[_<Material>] com Neon (joias, telas, luzes e o anel de cada raridade, na cor dela), todo vidro com o
+    rótulo Vidro (a âncora deixa transparente), e a caixa dentro das paredes da loja de verdade."""
     stats = _models_json()
     for sid in common.SHOPS:
         row = stats.get(f"Interior{sid}")
         assert row is not None, f"Interior{sid} não está no models.json (rode o build_all.py Interiores)"
         assert row.get("pivot") is True and "Pivot" in row["parts"], sid
-        assert row["limit"] == 6000 and row["triangles"] <= 6000, (sid, row["triangles"])
+        assert row["limit"] == 12000 and row["triangles"] <= 12000, (sid, row["triangles"])
         painted = [p for p in row["parts"] if p != "Pivot"]
         assert len(painted) >= 5 and all(len(p.split("_")) in (2, 3) for p in painted), (sid, painted)
         assert any(p.endswith("_Neon") for p in painted), sid
         glass = [p for p in painted if p.endswith("_Glass")]
-        assert all(p.startswith("Vidro_") for p in glass), (sid, glass)
-        lo, hi = row["min"], row["max"]  # na medida do desenho (a loja da Task 6); o mapa põe K vezes maior
-        assert max(-lo[0], hi[0]) <= DRAWN_W / 2 - 1 + EPS, (sid, lo, hi)
-        assert lo[1] >= -0.05 - EPS and hi[1] <= DRAWN_H + EPS, (sid, lo, hi)
-        assert lo[2] >= -0.05 - EPS and hi[2] <= DRAWN_D - 1 + EPS, (sid, lo, hi)
+        assert glass and all(p.startswith("Vidro_") for p in glass), (sid, glass)
+        for rarity in {spot["rarity"] for spot in interiors.LOOT[sid]}:
+            hexa = "".join(f"{c:02X}" for c in interiors.RARITY_COLOR[rarity])
+            assert any(p.endswith(f"_{hexa}_Neon") for p in painted), (sid, rarity, hexa)
+        (w, d), wall = shops.size(sid), shops.scale(sid)
+        lo, hi = row["min"], row["max"]
+        assert max(-lo[0], hi[0]) <= w / 2 - wall + EPS, (sid, lo, hi)
+        assert lo[1] >= -0.05 - EPS and hi[1] <= CEILING + EPS, (sid, lo, hi)
+        assert lo[2] >= -0.05 - EPS and hi[2] <= d - wall + EPS, (sid, lo, hi)  # a Pivot fica na frente do chão
         deepest = max(interiors.box(it)[5] for it in interiors.LAYOUT[sid])
         assert hi[2] >= deepest - 1, (sid, hi[2], deepest)  # o modelo chega aos itens do fundo
+
+
+def test_rarity_colors():
+    """As 4 raridades na ordem e com o brilho da spec (verde, azul, roxo, dourado)."""
+    assert interiors.RARITIES == ("Comum", "Raro", "Epico", "Lendario")
+    for rarity, hue in RARITY_HUE.items():
+        r, g, b = interiors.RARITY_COLOR[rarity]
+        top = max(r, g, b)
+        if hue == "green":
+            assert g == top and g - max(r, b) >= 60, rarity
+        elif hue == "blue":
+            assert b == top and b - max(r, g) >= 60, rarity
+        elif hue == "purple":
+            assert min(r, b) - g >= 60, rarity
+        else:
+            assert r >= 230 and 150 <= g <= 215 and b <= 90, rarity
+
+
+# ---------------------------------------------------------------- os lugares dos itens das vitrines (LootSpot)
+
+def test_loot_table():
+    """De 4 a 6 lugares por loja (Slot 1 a N), cada um com um item da loja (spec A.10; todos os itens dela aparecem) e uma
+    raridade; um Lendário só por loja. Cada lugar fica em cima de um pedestal da raridade dele (Pedestal<Raridade>, no
+    meio do tampo), e cada pedestal tem o seu lugar."""
+    assert set(interiors.LOOT) == set(common.SHOPS)
+    for sid, spots in interiors.LOOT.items():
+        assert 4 <= len(spots) <= 6, (sid, len(spots))
+        assert [s["slot"] for s in spots] == list(range(1, len(spots) + 1)), sid
+        for spot in spots:
+            assert set(spot) == {"slot", "item", "rarity", "u", "d"}, spot
+            assert spot["rarity"] in interiors.RARITIES, spot
+        assert {s["item"] for s in spots} == SPEC_ITEMS[sid], sid
+        assert [s["rarity"] for s in spots].count("Lendario") == 1, sid
+        pedestals = [it for it in interiors.LAYOUT[sid] if _pedestal(it)]
+        assert len(pedestals) == len(spots), sid
+        for spot in spots:
+            mine = [it for it in pedestals if (it["u"], it["d"]) == (spot["u"], spot["d"])]
+            assert len(mine) == 1 and mine[0]["name"] == f"Pedestal{spot['rarity']}", (sid, spot)
+            assert mine[0]["solid"] is True, (sid, spot)
+            assert interiors.spot_top(spot) < mine[0]["size"][1] - 3, (sid, spot)  # o vidro passa 3 acima do tampo
+
+
+def test_loot_spots_where_they_belong(built):
+    """O Lendário fica na sala dos fundos e os outros nas vitrines (DisplayArea); cada lugar a 6 studs ou mais do caixa
+    (no chão), para o prompt do item não brigar com o do caixa."""
+    models, _ = built
+    for sid, spots in interiors.LOOT.items():
+        rooms = _rooms(sid, models[sid])
+        reg = _foot(_shop_box(sid, _kid(models[sid], "Register")))
+        for spot in spots:
+            d0, d1 = rooms["BackRoom" if spot["rarity"] == "Lendario" else "DisplayArea"]
+            assert d0 <= spot["d"] <= d1, (sid, spot, d0, d1)
+            assert _gap((spot["u"], spot["u"], spot["d"], spot["d"]), reg) >= 6, (sid, spot)
+
+
+def test_loot_spot_parts(built):
+    """Na loja, a pasta LootSpots com uma peça fantasma LootSpot por lugar (atributos ShopId, Slot, Rarity e Item), no
+    ponto onde o item fica (o meio do tampo do pedestal, no mundo): o mesmo de shops.loot_spots(), que vira o módulo
+    gerado."""
+    models, _ = built
+    table = shops.loot_spots()
+    for sid, shop in models.items():
+        parts = _kid(shop, "LootSpots").children
+        mine = [row for row in table if row["ShopId"] == sid]
+        assert len(parts) == len(mine) == len(interiors.LOOT[sid]), sid
+        for p, row in zip(sorted(parts, key=lambda p: p.attributes["Slot"]), mine):
+            assert p.name == "LootSpot", p.name
+            assert p.attributes == {"ShopId": sid, "Slot": row["Slot"], "Rarity": row["Rarity"], "Item": row["Item"]}, sid
+            assert p.props["CFrame"].p == pytest.approx(row["Position"]), (sid, row)
+            assert p.props["Transparency"] == 1 and p.props["CanCollide"] is False, sid
+            assert p.props["CanTouch"] is False and p.props["CanQuery"] is False and p.props.get("Anchored", True), sid
+    for row, (sid, spot) in zip(table, ((sid, spot) for sid in common.SHOPS for spot in interiors.LOOT[sid])):
+        s, xc = shops.SIDE[sid], shops.center_x(sid)
+        want = (xc + spot["u"], shops.FLOOR_TOP + interiors.spot_top(spot), s * (shops.EDGE + spot["d"]))
+        assert row["Position"] == pytest.approx(want), (sid, spot)
+
+
+def _walkable(sid, shop, radius, step=0.5):
+    """Os pontos (u, d) do chão aonde se chega andando da porta da frente, com folga `radius` em volta do corpo, entre
+    as peças que colidem na altura do corpo (o mesmo andar do test_shop_rooms_are_reachable)."""
+    solid = []
+    for p in _walk(shop):
+        if "CFrame" not in p.props or p.props.get("CanCollide", True) is False:
+            continue
+        b = _shop_box(sid, p)
+        if b[3] <= 0.6 or b[2] >= 5.2:  # fora da altura do corpo
+            continue
+        solid.append(b)
+    (w, depth), wall = shops.size(sid), shops.scale(sid)
+    inner = w / 2 - wall
+    nu, nd = int(2 * inner / step), int((depth - wall) / step)
+
+    def free(i, j):
+        u, d = -inner + (i + 0.5) * step, (j + 0.5) * step
+        return all(u + radius <= b[0] or u - radius >= b[1] or d + radius <= b[4] or d - radius >= b[5] for b in solid) \
+            and abs(u) + radius <= inner and wall + radius <= d
+
+    cells = {(i, j) for i in range(nu) for j in range(nd) if free(i, j)}
+    start = (nu // 2, int((wall + radius + 0.5) / step))
+    assert start in cells, sid
+    seen, todo = {start}, [start]
+    while todo:
+        i, j = todo.pop()
+        for n in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+            if n in cells and n not in seen:
+                seen.add(n)
+                todo.append(n)
+    return [(-inner + (i + 0.5) * step, (j + 0.5) * step) for i, j in seen]
+
+
+def test_loot_spots_reachable(built):
+    """Cada lugar de item se alcança a pé: entrando pela porta da frente (folga de 1,5 em volta do corpo do jogador), chega
+    a até 6 studs dele, no chão (o meio do tablado do Lendário fica a 3,4 da borda; o prompt da parte D alcança isso)."""
+    models, _ = built
+    for sid, spots in interiors.LOOT.items():
+        pts = _walkable(sid, models[sid], 1.5)
+        for spot in spots:
+            near = min(math.hypot(u - spot["u"], d - spot["d"]) for u, d in pts)
+            assert near <= 6.0, (sid, spot, round(near, 2))
+
+
+def test_loot_spots_module_matches_table():
+    """O módulo Shared/LootSpots.luau (que a parte D lê) é o que o gerador escreve da tabela: rode o build.py."""
+    with open(LOOT_LUAU, encoding="utf-8") as f:
+        assert f.read() == interiors.loot_luau(shops.loot_spots())
+
+
+def test_build_writes_the_loot_spots_module(tmp_path, monkeypatch):
+    """O build.py (o lugar de verdade, sem out_path) escreve o LootSpots.luau da tabela antes de juntar os scripts, e o
+    lugar leva o módulo em ReplicatedStorage.Shared. Montado em outro arquivo (o pytest), não mexe em src."""
+    out = tmp_path / "LootSpots.luau"
+    monkeypatch.setattr(build, "LOOT_SPOTS", str(out))
+    build.build(str(tmp_path / "other.rbxlx"))
+    assert not out.exists()
+    monkeypatch.setattr(build, "OUT", str(tmp_path / "m.rbxlx"))
+    place = build.build()
+    want = interiors.loot_luau(shops.loot_spots())
+    assert out.read_text(encoding="utf-8") == want
+    root = ET.parse(place).getroot()
+    sources = [i.find("Properties/string[@name='Source']") for i in root.iter("Item")
+               if i.get("class") == "ModuleScript" and i.find("Properties/string[@name='Name']").text == "LootSpots"]
+    assert len(sources) == 1 and sources[0].text == want
+
+
+def test_loot_spots_module_shape():
+    """O módulo gerado: uma lista de { ShopId, Slot, Rarity, Item, Position = { X, Y, Z } } na ordem das lojas e dos
+    lugares, com o tipo exportado e o aviso de arquivo gerado."""
+    table = shops.loot_spots()
+    text = interiors.loot_luau(table)
+    assert text.startswith("--!strict\n") and "build.py" in text.split("\n", 3)[1] + text.split("\n", 3)[2]
+    assert "export type Spot" in text and text.rstrip().endswith("return LootSpots")
+    assert [(r["ShopId"], r["Slot"]) for r in table] == [(sid, s["slot"]) for sid in common.SHOPS for s in interiors.LOOT[sid]]
+    for r in table:
+        line = (f'{{ ShopId = "{r["ShopId"]}", Slot = {r["Slot"]}, Rarity = "{r["Rarity"]}", Item = "{r["Item"]}", '
+                f'Position = {{ X = {r["Position"][0]:.3f}, Y = {r["Position"][1]:.3f}, Z = {r["Position"][2]:.3f} }} }},')
+        assert line in text, line
 
 
 # ---------------------------------------------------------------- as vitrines que se veem da calçada
@@ -401,7 +605,7 @@ def test_layout_has_window_displays(built):
             lo_u, hi_u = (-o1, -o0) if wb[0] < 0 else (o0, o1)
             assert wb[0] <= lo_u and hi_u <= wb[1] and wb[2] <= h0 and h1 <= wb[3], (sid, w.name, wb)
             shows = []
-            for it in _placed(sid):
+            for it in interiors.LAYOUT[sid]:
                 b = interiors.box(it)
                 cover = min(b[1], wb[1]) - max(b[0], wb[0])
                 if it["name"].startswith("Vitrine") and cover >= 0.8 * (b[1] - b[0]) and -EPS <= b[4] - wb[5] <= 3 + EPS:
@@ -431,7 +635,7 @@ def _blender_interiors():
 
 def test_interior_items_drawn_inside_their_boxes():
     """Cada item do leiaute é desenhado (no frame da âncora: x = s·u, z = d) dentro da caixa dele; as vitrines têm Neon ou
-    vidro; todo vidro tem o rótulo Vidro."""
+    vidro; todo vidro tem o rótulo Vidro; cada pedestal tem o vidro e o anel de Neon na cor da raridade."""
     models = _blender_interiors()
     for sid in common.SHOPS:
         m = models[f"Interior{sid}"]
@@ -449,6 +653,63 @@ def test_interior_items_drawn_inside_their_boxes():
                     (sid, it["name"], "xyz"[k], round(d["lo"][k], 3), round(d["hi"][k], 3), want_lo[k], want_hi[k])
             if it["name"].startswith("Vitrine"):
                 assert d["materials"] & {"Neon", "Glass"}, (sid, it["name"])
+            if _pedestal(it):
+                rarity = it["name"][len("Pedestal"):]
+                assert {"Glass", "Neon"} <= d["materials"], (sid, it["name"])
+                assert interiors.RARITY_COLOR[rarity] in d["neon_colors"], (sid, it["name"])
         for g in m.groups.values():
             if g["material"] == "Glass":
                 assert g["label"] == "Vidro", (sid, g["label"])
+
+
+def test_interior_models_built_from_this_layout():
+    """O Interiores.py, montado hoje com este leiaute, dá os mesmos modelos que estão no models.json (e no Roblox): mudou o
+    leiaute, rode o build_all.py Interiores e mande a versão nova (roblox_assets.py update)."""
+    models = _blender_interiors()
+    stats = _models_json()
+    for sid in common.SHOPS:
+        now, row = models[f"Interior{sid}"].stats(), stats[f"Interior{sid}"]
+        for key in ("triangles", "parts", "part_centers", "min", "max"):
+            assert now[key] == row[key], (sid, key)
+
+
+def test_facade_lights_clear_of_the_hanging_interior(monkeypatch):
+    """Task 17 → 18: as luminárias do forro da Fachada<ShopId> não batem no que pendura do teto ou chega perto dele no
+    interior (luminárias, lustre, telões, cartazes de preço) nem na luz do caixa (Pendant). O Fachadas.py tira do forro a
+    luminária que cairia em cima de uma peça alta do interior: montado hoje, com o interior novo, ele dá a mesma fachada
+    que foi enviada ao Roblox (a linha dela no models.json), então o interior não mexeu nas luminárias enviadas."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import Fachadas
+
+    lights = {}
+    orig = Fachadas.Facade.rbox
+
+    def spy(self, label, color, size, pos, *a, **kw):
+        if label == "Luminaria":
+            lights.setdefault(self.sid, []).append((size, pos))
+        return orig(self, label, color, size, pos, *a, **kw)
+
+    monkeypatch.setattr(Fachadas.Facade, "rbox", spy)
+    facades = {m.name: m for m in Fachadas.build()}
+    stats = _models_json()
+    state, nb, na = common.RNG.getstate(), len(common.BOXES), len(common.ANCHORS)
+    try:
+        built_shops = {sid: shops.build_shop(sid) for sid in common.SHOPS}
+    finally:
+        common.RNG.setstate(state)
+        del common.BOXES[nb:]
+        del common.ANCHORS[na:]
+    for sid in common.SHOPS:
+        row, now = stats[f"Fachada{sid}"], facades[f"Fachada{sid}"].stats()
+        for key in ("triangles", "parts", "part_centers", "min", "max"):
+            assert now[key] == row[key], (sid, key)
+        s = shops.SIDE[sid]
+        near = [(it["name"], interiors.box(it)) for it in interiors.LAYOUT[sid] if interiors.box(it)[3] > shops.H - 3]
+        near += [(p.name, _shop_box(sid, p)) for p in built_shops[sid].children if p.name.startswith("Pendant")]
+        assert lights.get(sid), sid
+        for (sx, sy, sz), (x, y, z) in lights[sid]:
+            lo, hi = (s * x - sx / 2, y - sy / 2, z - sz / 2), (s * x + sx / 2, y + sy / 2, z + sz / 2)
+            for name, b in near:
+                hit = all(min(hi[k], b[2 * k + 1]) - max(lo[k], b[2 * k]) > -0.1 for k in range(3))
+                assert not hit, (sid, name, (x, y, z))

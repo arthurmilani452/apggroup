@@ -12,12 +12,16 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import common  # noqa: E402
+import interiors  # noqa: E402
+import shops  # noqa: E402
 import world  # noqa: E402
 from common import ROOT  # noqa: E402
 from rbxlx import Color, Inst, Token, scripts_from_dir, write_place  # noqa: E402
 
 OUT = os.path.join(ROOT, "place", "AvenidaDoAssalto.rbxlx")
 ASSET_IDS = os.path.join(ROOT, "src", "ReplicatedStorage", "Shared", "AssetIds.luau")
+# gerado daqui (interiors.LOOT): os lugares dos itens das vitrines, que a parte D lê
+LOOT_SPOTS = os.path.join(ROOT, "src", "ReplicatedStorage", "Shared", "LootSpots.luau")
 
 
 def read_asset_ids(path=ASSET_IDS):
@@ -27,8 +31,12 @@ def read_asset_ids(path=ASSET_IDS):
 
 
 def build(out_path=None):
+    """Monta o lugar em out_path (sem ele, o lugar de verdade, OUT). O lugar de verdade também reescreve antes os módulos
+    gerados (o Shared/LootSpots.luau), para levar a versão nova; o pytest, que monta em outro arquivo, não mexe em src."""
     common.reset()
     src = os.path.join(ROOT, "src")
+    if out_path is None and interiors.write_loot_spots(LOOT_SPOTS, shops.loot_spots()):
+        print(f"wrote {os.path.relpath(LOOT_SPOTS)}")
 
     def scripts(*parts):
         path = os.path.join(src, *parts)

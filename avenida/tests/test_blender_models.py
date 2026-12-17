@@ -388,7 +388,8 @@ def test_model_pivot_part_and_flag():
     sys.path.insert(0, BLENDER)
     import lowpoly as lp
 
-    for const, value in (("TREE_TRIS", 800), ("STREET_TRIS", 1500), ("CAR_TRIS", 2500), ("INTERIOR_TRIS", 6000),
+    # Task 18: o interior de loja dobra (12.000)
+    for const, value in (("TREE_TRIS", 800), ("STREET_TRIS", 1500), ("CAR_TRIS", 2500), ("INTERIOR_TRIS", 12000),
                          ("VOLCANO_TRIS", 20000)):
         assert getattr(lp, const) == value, const
     m = lp.Model("Teste", limit=lp.TREE_TRIS)

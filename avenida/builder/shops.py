@@ -54,11 +54,12 @@ WINDOW_OPENING = dict(u=(8.0, 18.0), y=(4.8, 12.2))
 # Task 16c: por dentro, três ambientes (em studs da loja: u em X a partir do centro, d a partir da frente para o fundo),
 # marcados por peças fantasmas na pasta Rooms, de parede a parede e do chão ao teto:
 #   SalesFloor   o salão, da porta até SALES_END (no desenho; 1,5 atrás do balcão): o caixa fica nele, onde sempre esteve;
-#   DisplayArea  as vitrines, do salão até a divisória: o espaço livre das vitrines de itens da Task 18;
-#   BackRoom     a sala dos fundos, da divisória até a parede do fundo: a porta dos fundos e o lugar do item mais raro.
+#   DisplayArea  as vitrines, do salão até a divisória: os pedestais dos itens das vitrines (Task 18, interiors.LOOT);
+#   BackRoom     a sala dos fundos, da divisória até a parede do fundo: a porta dos fundos e o pedestal do Lendário.
 # A divisória (duas peças Partition, que colidem) tem o vão PASSAGE (u0, u1, em studs) do chão ao teto. Ela fica, em cada
-# loja, onde o interior provisório (o da Task 9 vezes S2), os postos de segurança e os lasers deixam livre (PARTITION_D,
-# o meio dela, em studs); o vão fica na linha da câmera do fundo dos Eletrônicos até o caixa.
+# loja, onde os postos de segurança e os lasers deixam livre (PARTITION_D, o meio dela, em studs; a Task 18 montou o
+# interior em volta dela, e o modelo Fachada<ShopId> embrulha a divisória neste lugar); o vão fica na linha da câmera do
+# fundo dos Eletrônicos até o caixa.
 SALES_END = 17
 PARTITION_D = dict(Pastelaria=54.5, Quiosque=37.175, Posto=57.0, Eletronicos=52.0, Joalheria=54.6)
 PARTITION_T = 1.0
@@ -445,29 +446,37 @@ def _front_joalheria(shell, Z, xc, y0, pal, s):
     DD(shell, "GemCore", xc + u, base + 3.5, Z(d), 3.4, 0.6, 3.4, (46, 230, 214), "Neon", ry=45, exact=True)
 
 
-# ---- interior (fase 3, Task 9): o leiaute é o interiors.LAYOUT, em studs da loja da Task 6 (R-A11), onde o modelo do
-# Blender foi desenhado. Cada loja ganha a âncora Interior<ShopId> (o modelo, giro 0 do lado +1 e 180 do lado -1), com a
-# versão em blocos de cada item (sem colisão) e uma Hitbox do tamanho da caixa de cada item que colide. Ficam fora dela e
-# como estavam: o balcão, o caixa, a luz pendurada, os postos, a porta dos fundos, o alarme, as câmeras e os lasers.
-# Task 16c: a loja é S2 vezes maior; até a Task 18 redesenhar o interior, a âncora tem Model3DScale = S2 da loja (o Swaps
-# aumenta o modelo em volta da origem da âncora) e os blocos e as Hitboxes vão no leiaute vezes S2 (interiors.scaled).
+# ---- interior (fase 3, Tasks 9 e 18): o leiaute é o interiors.LAYOUT, em studs da loja de verdade (a da Task 16c). Cada
+# loja ganha a âncora Interior<ShopId> (o modelo, giro 0 do lado +1 e 180 do lado -1, sem escala), com a versão em blocos
+# de cada item (sem colisão, na cor exata: o interior não sorteia nada) e uma Hitbox do tamanho da caixa de cada item que
+# colide. Ficam fora dela e como estavam: o balcão, o caixa, a luz pendurada, os postos, a porta dos fundos, o alarme, as
+# câmeras e os lasers; e, na pasta LootSpots, os lugares dos itens das vitrines (interiors.LOOT).
 
 # versão em blocos de cada item (quando o modelo não chega): cor e material
 INTERIOR_LOOK = dict(
     Fritadeira=((172, 174, 184), "Metal"), Bancada=((226, 228, 236), "Metal"), Cardapio=((44, 62, 52), "SmoothPlastic"),
     GeladeiraRefri=((214, 44, 50), "SmoothPlastic"), SacosFarinha=((240, 232, 212), "Fabric"),
     Mesa=((255, 240, 200), "SmoothPlastic"), Banquinho=((214, 58, 52), "SmoothPlastic"), Luminaria=((255, 222, 160), "Neon"),
+    Chapa=((150, 152, 162), "Metal"), CartazPreco=((40, 44, 40), "SmoothPlastic"),
     CadeiraSalvaVidas=((250, 250, 250), "Wood"), Cocos=((96, 168, 72), "SmoothPlastic"), Prancha=((46, 214, 200), "SmoothPlastic"),
     Boia=((255, 90, 80), "SmoothPlastic"), Isopor=((240, 248, 255), "SmoothPlastic"), PrateleiraChinelos=((205, 165, 105), "Wood"),
-    Espreguicadeira=((255, 200, 61), "Fabric"),
+    Espreguicadeira=((255, 200, 61), "Fabric"), GuardaSol=((255, 111, 181), "Fabric"), PrateleiraOculos=((60, 60, 72), "Metal"),
+    RedePesca=((220, 200, 150), "Fabric"),
     Geladeira=((205, 212, 222), "Metal"), PrateleiraSalgadinho=((214, 84, 62), "SmoothPlastic"),
     FreezerSorvete=((240, 245, 255), "SmoothPlastic"), PilhaPneus=((42, 42, 46), "Slate"), Barril=((206, 70, 52), "CorrodedMetal"),
+    CarrinhoCompras=((200, 204, 214), "Metal"), MaquinaCafe=((60, 50, 46), "Metal"), PrateleiraOleo=((70, 150, 80), "Metal"),
     PrateleiraTV=((52, 52, 66), "Metal"), ExpositorCelulares=((238, 238, 248), "SmoothPlastic"),
     ExpositorVideogame=((40, 40, 56), "SmoothPlastic"), CadeiraGamer=((163, 91, 255), "SmoothPlastic"),
-    CaixaSom=((30, 30, 40), "SmoothPlastic"), NeonParede=((46, 230, 214), "Neon"),
+    CaixaSom=((30, 30, 40), "SmoothPlastic"), NeonParede=((46, 230, 214), "Neon"), Telao=((46, 230, 214), "Neon"),
+    MesaNotebooks=((40, 40, 56), "SmoothPlastic"), PrateleiraFones=((30, 30, 40), "SmoothPlastic"),
+    RackServidor=((30, 32, 44), "Metal"),
     Coluna=((255, 200, 61), "Metal"), TapeteVermelho=((190, 40, 50), "Fabric"), VitrineJoias=((250, 250, 250), "Marble"),
-    CofreGrande=((122, 128, 142), "DiamondPlate"), PedestalDiamante=((250, 250, 250), "Marble"), Lustre=((255, 200, 61), "Neon"),
-    Pufe=((40, 112, 62), "Fabric"),
+    CofreGrande=((122, 128, 142), "DiamondPlate"), Lustre=((255, 200, 61), "Neon"), Pufe=((40, 112, 62), "Fabric"),
+    Espelho=((200, 230, 245), "Glass"), Poltrona=((150, 30, 60), "Fabric"), AlmofadaJoias=((246, 246, 242), "Marble"),
+    Cortina=((150, 30, 60), "Fabric"),
+    Planta=((60, 150, 70), "Grass"), Quadro=((240, 220, 160), "Wood"), Relogio=((250, 250, 250), "SmoothPlastic"),
+    Cartaz=((255, 200, 61), "SmoothPlastic"), NeonPlaca=((255, 111, 181), "Neon"), Caixas=((200, 160, 110), "SmoothPlastic"),
+    Estante=((150, 104, 66), "Wood"), Botijao=((210, 60, 50), "Metal"), Holofote=((255, 236, 170), "Glass"),
 )
 # as vitrines da frente: uma base até o peitoril (WINDOW_OPENING, y) e, em cima, um bloco aceso na cor do que se vê de fora
 VITRINE_GLOW = dict(
@@ -475,37 +484,69 @@ VITRINE_GLOW = dict(
     VitrineBebidas=(255, 70, 80), VitrineSalgadinhos=(255, 200, 61), VitrineTVs=(46, 230, 214), VitrineGames=(163, 91, 255),
     VitrineColares=(255, 200, 61), VitrineAneis=(120, 220, 255),
 )
+LOOT_SPOT = (2.0, 0.2, 2.0)  # a peça fantasma LootSpot: chata, no meio do tampo do pedestal (o ponto onde o item fica)
 
 
 def _interior_blocks(model, it, cx, cz, pal):
-    """A versão em blocos de um item (sem colisão, fora das consultas), dentro da caixa dele."""
+    """A versão em blocos de um item (sem colisão, fora das consultas, na cor exata), dentro da caixa dele."""
     name = it["name"]
     su, sy, sd = it["size"]
     y0 = FLOOR_TOP + it["y"]
     if name in VITRINE_GLOW:
         base = WINDOW_OPENING["y"][0]
-        decor.D(model, name, cx, y0 + base / 2, cz, su, base, sd, pal["trim"])
+        decor.D(model, name, cx, y0 + base / 2, cz, su, base, sd, pal["trim"], exact=True)
         decor.D(model, name + "Glow", cx, y0 + base + (sy - base) / 2, cz, su - 2, sy - base, sd - 1, VITRINE_GLOW[name], "Neon",
                 exact=True)
         return
+    if name.startswith("Pedestal"):  # o pedestal na cor da loja e, no tampo, o anel aceso na cor da raridade
+        rarity = name[len("Pedestal"):]
+        top = interiors.pedestal_of(rarity)["top"]
+        decor.D(model, name, cx, y0 + (top - 0.3) / 2, cz, su, top - 0.3, sd, pal["trim"], exact=True)
+        decor.D(model, name + "Ring", cx, y0 + top - 0.15, cz, su - 0.4, 0.3, sd - 0.4, interiors.RARITY_COLOR[rarity], "Neon",
+                exact=True)
+        return
     color, mat = INTERIOR_LOOK[name]
-    decor.D(model, name, cx, y0 + sy / 2, cz, su, sy, sd, color, mat, exact=mat == "Neon")
+    decor.D(model, name, cx, y0 + sy / 2, cz, su, sy, sd, color, mat, exact=True)
 
 
 def _interior(shop, shop_id, xc, pal):
     s = SIDE[shop_id]
     name = f"Interior{shop_id}"
     model = Inst("Model", name)
-    anchor(model, name, xc, FLOOR_TOP, s * EDGE, ry=0 if s > 0 else 180, scale=S2[shop_id], alphas=interiors.GLASS_ALPHA)
-    for drawn in interiors.LAYOUT[shop_id]:
-        it = interiors.scaled(drawn, S2[shop_id])
+    anchor(model, name, xc, FLOOR_TOP, s * EDGE, ry=0 if s > 0 else 180, alphas=interiors.GLASS_ALPHA)
+    for it in interiors.LAYOUT[shop_id]:
         su, sy, sd = it["size"]
         cx, cy, cz = xc + it["u"], FLOOR_TOP + it["y"] + sy / 2, s * (EDGE + it["d"])
-        if not interiors.wraps_counter(drawn):  # o enfeite do balcão: a versão em blocos dele é o próprio Counter
+        if not interiors.wraps_counter(shop_id, it):  # o enfeite do balcão: a versão em blocos dele é o próprio Counter
             _interior_blocks(model, it, cx, cz, pal)
         if it["solid"]:
             hitbox(model, cx, cy, cz, su, sy, sd)
     shop.add(model)
+    _loot_spots(shop, shop_id)
+
+
+def loot_spots():
+    """Os lugares dos itens das vitrines de todas as lojas (interiors.LOOT), na ordem das lojas e dos lugares, cada um
+    {ShopId, Slot, Rarity, Item, Position}: Position é o ponto no mundo onde o item fica (o meio do tampo do pedestal). É
+    o que vira o módulo Shared/LootSpots.luau e as peças LootSpot."""
+    out = []
+    for sid in SHOPS:
+        s, xc = SIDE[sid], center_x(sid)
+        for spot in interiors.LOOT[sid]:
+            pos = (xc + spot["u"], FLOOR_TOP + interiors.spot_top(spot), s * (EDGE + spot["d"]))
+            out.append(dict(ShopId=sid, Slot=spot["slot"], Rarity=spot["rarity"], Item=spot["item"], Position=pos))
+    return out
+
+
+def _loot_spots(shop, shop_id):
+    """A pasta LootSpots: uma peça fantasma LootSpot em cada lugar de item, com os atributos ShopId, Slot, Rarity e Item."""
+    folder = Inst("Folder", "LootSpots")
+    shop.add(folder)
+    for row in loot_spots():
+        if row["ShopId"] != shop_id:
+            continue
+        p = common.ghost(folder, "LootSpot", *row["Position"], *LOOT_SPOT)
+        p.attributes.update(ShopId=shop_id, Slot=row["Slot"], Rarity=row["Rarity"], Item=row["Item"])
 
 
 def _pastelaria(shop, Bx, Nx, Z, xc, y0, pal):

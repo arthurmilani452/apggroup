@@ -35,7 +35,7 @@ OBJECT_TRIS = 3000
 TREE_TRIS = 800
 STREET_TRIS = 1500  # objetos de rua e placas
 CAR_TRIS = 2500
-INTERIOR_TRIS = 6000  # interior de uma loja
+INTERIOR_TRIS = 12000  # interior de uma loja (Task 18: mais cheio, o dobro)
 VOLCANO_TRIS = 20000
 MOUNTAIN_TRIS = 3000  # montanhas, mesas e morros do horizonte
 

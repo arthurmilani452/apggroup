@@ -1,129 +1,299 @@
 """
-Leiaute do interior das 5 lojas (fase 3, Task 9): a fonte única para o gerador (shops.py: a versão em blocos e as
-Hitboxes) e para o Blender (avenida/art/blender/Interiores.py: os modelos Interior<ShopId>).
+Leiaute do interior das 5 lojas (fase 3, Tasks 9 e 18): a fonte única para o gerador (shops.py: a versão em blocos, as
+Hitboxes e os lugares dos itens) e para o Blender (avenida/art/blender/Interiores.py: os modelos Interior<ShopId>).
 
-Medidas em studs da loja 1,5 vez maior da Task 6 (66 x 54, paredes de 14; ruling R-A11), onde o modelo do Blender foi
-desenhado. A loja da Task 16c é shops.S2 vezes maior: até a Task 18 redesenhar o interior nela, o gerador põe cada item
-vezes S2 (scaled) e a âncora tem Model3DScale = S2 (o Swaps aumenta o modelo em volta da origem da âncora, então o modelo
-e as Hitboxes continuam juntos). Em coordenadas da loja:
+Task 18: medidas em studs da loja de verdade, a da Task 16c (88 x 72 e paredes de 18; o Quiosque, 88 x 54), com os três
+ambientes (shops.py: o salão até d = 34, ou 25,5 no Quiosque; as vitrines até a divisória, PARTITION_D; a sala dos fundos
+até a parede do fundo). A âncora do interior não tem escala. Em coordenadas da loja:
   u      centro em X, a partir do centro da loja (xc): x do mundo = xc + u, dos dois lados da avenida;
   d      centro na profundidade, a partir da frente da loja (a calçada) para o fundo: z do mundo = s·(EDGE + d);
   y      o fundo do item, acima do FLOOR_TOP (o topo do piso da loja);
   size   (su, sy, sd): largura em X, altura e profundidade;
-  solid  colide (o gerador põe uma Hitbox do tamanho da caixa) ou é só visual (vitrines, tapete, cardápio...).
+  solid  colide (o gerador põe uma Hitbox do tamanho da caixa) ou é só visual (vitrines, quadros, luminárias...);
+  face   para onde o item olha: "front" a calçada (−d), "back" o fundo (+d), "center" o meio da loja (os encostados numa
+         parede do lado).
 
 Onde fica cada coisa (os testes em avenida/tests/test_interiors.py conferem):
-  - paredes por dentro em |u| = 31,5 e d = 1,5 a 52,5; teto a 14 do piso;
-  - o balcão (Counter) em u = ±10,5, d = 18,75 a 23,25, com o caixa (Register) em cima; o Balcao* de cada loja é o
-    enfeite que embrulha o balcão de blocos (0,4 maior em volta, topo em 4,72, logo abaixo do caixa): não colide (quem
-    colide é o Counter) e não tem bloco (o Counter é a versão em blocos dele);
+  - dentro das paredes (|u| até 42, ou 42,5 no Quiosque; d da parede da frente à do fundo) e do chão ao forro (17,95);
+  - o balcão (Counter) e o caixa (Register) do gerador, como na Task 16c; o Balcao* de cada loja é o enfeite que embrulha o
+    balcão de blocos (0,4 maior em volta, topo logo abaixo do caixa): não colide (quem colide é o Counter) e não tem bloco;
   - nada que colide a menos de 1,5 do balcão, a menos de 2 de um posto de segurança, num corredor de 6 da porta até o
-    balcão, na frente da porta dos fundos (u = 18) nem em cima de um laser da Joalheria (d = 21 / 28,5 / 36 / 43,5);
-  - os itens Vitrine* ficam logo atrás das vitrines da frente (Window0 e Window1, u = ±19,5, de 11,25 a 27,75): o
-    gerador abre o vão da parede atrás de cada vitrine, e quem passa na calçada vê o que tem para roubar.
+    balcão, na frente da porta dos fundos, em cima de um laser da Joalheria, nem no vão da divisória; e nada (nem enfeite)
+    onde as folhas da porta da frente abrem (Task 19), nem nas câmeras dos Eletrônicos;
+  - os itens Vitrine* ficam logo atrás das vitrines da frente (Window0 e Window1): o gerador abre o vão da parede atrás de
+    cada vitrine, e quem passa na calçada vê o que tem para roubar;
+  - o que é alto (passa de 12 de altura) fica longe das luminárias do forro da fachada (Task 17: o Fachadas.py tira a
+    luminária que cairia em cima dele), menos onde a fachada enviada já não tem luminária: a fileira das vitrines dos
+    Eletrônicos (os telões), o lustre e o cofre da Joalheria e a geladeira dos fundos do Posto.
 O Blender desenha cada item dentro da caixa dele, no frame da âncora (origem em (xc, FLOOR_TOP, s·EDGE), giro 0 quando
-s = +1 e 180 quando s = −1): x = s·u, z = d. A frente de um item olha a calçada (−z), a não ser os que ficam encostados
-numa parede do lado, que olham o meio da loja.
+s = +1 e 180 quando s = −1): x = s·u, z = d.
+
+Itens das vitrines (spec A.10; a parte D faz o roubo, a Task 18b faz os modelos "Item" + nome): LOOT, de 4 a 6 lugares por
+loja, cada um em cima de um pedestal da raridade dele (Pedestal<Raridade>, com o vidro e o anel de luz na cor da
+raridade); o Lendário na sala dos fundos. O gerador põe uma peça fantasma LootSpot em cada lugar e escreve o módulo
+Shared/LootSpots.luau (loot_luau), que a parte D lê.
 """
 
 # o vidro dos modelos (peças Vidro_<RRGGBB>_Glass): a âncora pede essa transparência ao Swaps (Alpha_Vidro), senão o
-# vidro do Roblox fica opaco e esconde as joias, as bebidas e as telas
+# vidro do Roblox fica opaco e esconde as joias, as bebidas, as telas e os itens das vitrines
 GLASS_ALPHA = {"Vidro": 0.55}
 
-# o enfeite do balcão (embrulha o Counter de blocos: u = ±10,5, d = 18,75 a 23,25, topo em 4,667): 0,4 maior de cada
-# lado (o enfeite da frente cabe aí) e o tampo até 4,72, logo abaixo do caixa (4,744)
-COUNTER_DRESS = dict(u=0.0, d=21.0, size=(21.8, 4.72, 5.3))
-# a vitrine atrás de cada janela da frente: 14 de largura (dentro do vão de 12 a 27), base até 3,8 (o peitoril) e o
-# que se vê de fora até 8,4 (o vão vai até 9,4)
-WINDOW_D, WINDOW_SIZE = 3.1, (14.0, 8.4, 3.0)
-WINDOW_U = 19.5
+# as raridades (spec A.10, parte D), da mais comum à mais rara, e a cor do brilho de cada uma (o anel de luz do pedestal)
+RARITIES = ("Comum", "Raro", "Epico", "Lendario")
+RARITY_COLOR = dict(Comum=(70, 225, 95), Raro=(60, 150, 255), Epico=(178, 84, 255), Lendario=(255, 192, 36))
+
+# os pedestais dos itens: o item fica no meio do tampo (a altura top); o vidro vai do tampo até o alto da caixa. O do
+# Lendário fica num tablado redondo, mais largo e mais alto (o item mais raro da loja aparece mais). A caixa de vidro tem
+# por dentro 3,8 x 5,2 x 3,8 (4,4 x 5,0 x 4,4 no Lendário): o item da Task 18b cabe nela
+PEDESTAL = dict(size=(4.4, 9.6, 4.4), top=4.0)
+PEDESTAL_LENDARIO = dict(size=(6.8, 10.4, 6.8), top=4.4)
+
+K = 4 / 3  # as lojas da Task 16c (S2): os itens desenhados na Task 9 ficam K vezes maiores nelas
+
+# o enfeite do balcão: embrulha o Counter de blocos (shops._fvbox; no Quiosque u ±10,5, d 18,75 a 23,25, topo 4,667, e o
+# caixa a partir de 4,744; nas outras, K vezes isso: u ±14, d 25 a 31, topo 6,222, e o caixa a partir de 6,326) com 0,4
+# a mais de cada lado no Quiosque e 0,4·K nas outras (o enfeite da frente cabe aí), e o tampo logo abaixo do caixa
+COUNTER_DRESS = dict(Quiosque=dict(u=0.0, d=21.0, size=(21.8, 4.72, 5.3)))
+BIG_DRESS = dict(u=0.0, d=28.0, size=(21.8 * K, 6.29, 5.3 * K))
 
 
-def item(name, u, d, size, y=0.0, solid=True):
-    return {"name": name, "u": float(u), "d": float(d), "y": float(y), "size": tuple(float(v) for v in size), "solid": solid}
+def item(name, u, d, size, y=0.0, solid=True, face="front"):
+    return {"name": name, "u": float(u), "d": float(d), "y": float(y), "size": tuple(float(v) for v in size),
+            "solid": solid, "face": face}
 
 
-def _dress(name):
-    return item(name, COUNTER_DRESS["u"], COUNTER_DRESS["d"], COUNTER_DRESS["size"], solid=False)
+def big(*size):
+    """Um item da Task 9 na loja da Task 16c: K vezes maior."""
+    return tuple(v * K for v in size)
 
 
-def _windows(left, right):
-    return [item(left, -WINDOW_U, WINDOW_D, WINDOW_SIZE, solid=False), item(right, WINDOW_U, WINDOW_D, WINDOW_SIZE, solid=False)]
+def dress(shop_id):
+    """O enfeite do balcão da loja: {u, d, size}."""
+    return COUNTER_DRESS.get(shop_id, BIG_DRESS)
+
+
+def _dress(shop_id, name):
+    c = dress(shop_id)
+    return item(name, c["u"], c["d"], c["size"], solid=False)
+
+
+def _windows(left, right, wall, k=K):
+    """A vitrine atrás de cada janela da frente, encostada na parede da frente (wall: a grossura dela): a da Task 9 (14 de
+    largura, a base até o peitoril e o que se vê de fora até 8,4), k vezes maior, no meio do vão da parede (u ±19,5 no
+    Quiosque, ±26 nas outras)."""
+    w, h, d = 14.0 * k, 8.4 * k, 3.0 * k
+    u = 19.5 if k == 1 else 26.0
+    return [item(left, -u, wall + d / 2, (w, h, d), solid=False), item(right, u, wall + d / 2, (w, h, d), solid=False)]
 
 
 def _table(u, d):
-    """Mesa redonda com 2 banquinhos, um de cada lado (em u)."""
-    return [item("Mesa", u, d, (4.4, 3.9, 4.4)), item("Banquinho", u - 4.2, d, (2.2, 2.4, 2.2)),
-            item("Banquinho", u + 4.2, d, (2.2, 2.4, 2.2)), item("Luminaria", u, d, (2.4, 3.4, 2.4), y=10.6, solid=False)]
+    """Mesa redonda com 2 banquinhos, um de cada lado (em u), e a luminária pendurada em cima."""
+    lamp = big(2.4, 3.4, 2.4)
+    return [item("Mesa", u, d, big(4.4, 3.9, 4.4)), item("Banquinho", u - 5.6, d, big(2.2, 2.4, 2.2)),
+            item("Banquinho", u + 5.6, d, big(2.2, 2.4, 2.2)),
+            item("Luminaria", u, d, lamp, y=17.9 - lamp[1], solid=False)]
 
 
-LAYOUT = {
-    "Pastelaria": [
-        _dress("Balcao"),
-        *_windows("VitrinePasteis", "VitrineSalgados"),
-        item("Fritadeira", -16, 31, (10, 5.2, 5)),
-        item("Bancada", 16, 31, (10, 4.6, 5)),
-        item("Cardapio", 0, 52.2, (24, 5.5, 0.5), y=7, solid=False),
-        item("GeladeiraRefri", -27.5, 46, (6, 9.5, 4.6)),
-        item("SacosFarinha", -27, 36, (6, 3, 4)),
-        *_table(-22, 11), *_table(-10, 11), *_table(22, 11),
-    ],
-    "Quiosque": [
-        _dress("BalcaoPalha"),
-        *_windows("VitrineCocos", "VitrinePranchas"),
-        item("CadeiraSalvaVidas", -12, 15, (4.5, 11.6, 4.4)),  # onde ficava a de blocos (u -12, d 12,75 a 17,25)
-        item("Cocos", 20, 12, (7, 4.8, 5)),
-        *[item("Prancha", -30.3, d, (1.6, 10, 3.2)) for d in (27, 31, 35)],
-        item("Boia", -12, 52.1, (4, 4, 0.7), y=6, solid=False),
-        item("Isopor", 24, 30, (5, 3.2, 3.6)),
-        item("PrateleiraChinelos", 30.6, 24, (1.6, 8, 8)),
-        item("Espreguicadeira", 22, 42, (4.4, 3.6, 8.5)),
-    ],
-    "Posto": [
-        _dress("BalcaoCaixa"),
-        *_windows("VitrineBebidas", "VitrineSalgadinhos"),
-        item("Geladeira", -24, 49.5, (8.5, 10.5, 5)),
-        item("Geladeira", -15, 49.5, (8.5, 10.5, 5)),
-        item("PrateleiraSalgadinho", -25, 12, (3.6, 6.5, 9)),
-        item("PrateleiraSalgadinho", 25, 12, (3.6, 6.5, 9)),
-        item("FreezerSorvete", -20, 32, (8, 3.6, 4)),
-        item("PilhaPneus", 27, 30, (4.4, 5.6, 4.4)),
-        item("Barril", 27.5, 37, (3, 4.2, 3)),
-        item("Barril", 23.8, 37, (3, 4.2, 3)),
-    ],
-    "Eletronicos": [
-        _dress("BalcaoVidro"),
-        *_windows("VitrineTVs", "VitrineGames"),
-        *[item("PrateleiraTV", u, 35, (13, 10, 3)) for u in (-22, 0, 22)],
-        item("ExpositorCelulares", -10, 10, (8, 4.6, 4)),
-        item("ExpositorVideogame", 10, 10, (8, 5, 4)),
-        item("CadeiraGamer", 10, 15, (3.2, 4.6, 3.2)),
-        item("CaixaSom", -29.5, 24, (3, 7, 3)),
-        item("CaixaSom", 29.5, 24, (3, 7, 3)),
-        item("NeonParede", -31.2, 30, (0.5, 0.8, 34), y=10, solid=False),
-        item("NeonParede", 31.2, 30, (0.5, 0.8, 34), y=10, solid=False),
-    ],
-    "Joalheria": [
-        _dress("BalcaoMarmore"),
-        *_windows("VitrineColares", "VitrineAneis"),
-        item("Coluna", -28.5, 18, (3.4, 14, 3.4)),
-        item("Coluna", 28.5, 18, (3.4, 14, 3.4)),
-        item("TapeteVermelho", 0, 9.95, (8, 0.08, 16.5), solid=False),
-        item("VitrineJoias", -27.5, 32, (5, 4.6, 12)),
-        item("VitrineJoias", 27.5, 32, (5, 4.6, 12)),
-        item("CofreGrande", -16, 49, (10, 11.5, 6)),
-        item("PedestalDiamante", 6, 48, (5, 6, 5)),
-        item("Lustre", 0, 32, (8, 3.8, 8), y=10, solid=False),
-        item("Pufe", -11, 11, (4, 2, 4)),
-        item("Pufe", 11, 11, (4, 2, 4)),
-    ],
+def _side(name, u, d, size, y=0.0, solid=True):
+    """Encostado numa parede do lado, olhando o meio da loja (size em u, altura, d)."""
+    return item(name, u, d, size, y=y, solid=solid, face="center")
+
+
+# ---- os lugares dos itens das vitrines: (slot, item, raridade, u, d), o item em cima do pedestal. Os itens de cada loja
+# são os da spec A.10 (o modelo do Blender de cada um é "Item" + nome, Task 18b). A spec não diz a raridade de cada item;
+# aqui: o item dourado de cada loja (e o diamante, o notebook) é o Lendário, um só, na sala dos fundos; os outros lugares
+# ficam nas vitrines, com mais raridade nas lojas das zonas altas (Épico a partir do Posto)
+def spot(slot, item_name, rarity, u, d):
+    return {"slot": slot, "item": item_name, "rarity": rarity, "u": float(u), "d": float(d)}
+
+
+LOOT = {
+    "Pastelaria": [spot(1, "PastelGigante", "Comum", -34, 42.5), spot(2, "PastelGigante", "Comum", -21, 42.5),
+                   spot(3, "PastelGigante", "Raro", -8, 45.5), spot(4, "TachoOuro", "Lendario", -33, 63)],
+    "Quiosque": [spot(1, "Prancha", "Comum", -34, 31), spot(2, "Prancha", "Comum", 2, 31), spot(3, "Prancha", "Raro", 24, 31),
+                 spot(4, "CocoDourado", "Lendario", -32, 45.5)],
+    "Posto": [spot(1, "PneuCromado", "Comum", -22, 41), spot(2, "PneuCromado", "Comum", -8, 45),
+              spot(3, "PneuCromado", "Raro", 6, 45), spot(4, "PneuCromado", "Epico", 20, 41),
+              spot(5, "GalaoDourado", "Lendario", 8, 66.4)],
+    "Eletronicos": [spot(1, "Celular", "Comum", -36, 40), spot(2, "Celular", "Comum", -24, 40.5),
+                    spot(3, "Videogame", "Raro", 0, 40.5), spot(4, "Videogame", "Epico", 30, 40),
+                    spot(5, "Notebook", "Lendario", -33, 62)],
+    "Joalheria": [spot(1, "Anel", "Comum", -34, 43), spot(2, "Anel", "Raro", 34, 43), spot(3, "Colar", "Raro", -17, 43),
+                  spot(4, "Colar", "Epico", 17, 43), spot(5, "Coroa", "Epico", 0, 43), spot(6, "Diamante", "Lendario", 8, 63)],
 }
 
 
-def scaled(it, k):
-    """O item k vezes maior em volta da origem da âncora: centro (u, d), fundo y e tamanho vezes k (a mesma conta que o
-    Swaps faz com o modelo de Model3DScale = k)."""
-    return item(it["name"], it["u"] * k, it["d"] * k, tuple(v * k for v in it["size"]), y=it["y"] * k, solid=it["solid"])
+def pedestal_of(rarity):
+    return PEDESTAL_LENDARIO if rarity == "Lendario" else PEDESTAL
+
+
+def spot_top(s):
+    """A altura (acima do piso) onde o item fica: o tampo do pedestal."""
+    return pedestal_of(s["rarity"])["top"]
+
+
+def _pedestals(shop_id):
+    """Os pedestais dos lugares de item e, em cima do Lendário, o holofote pendurado no teto."""
+    out = [item(f"Pedestal{s['rarity']}", s["u"], s["d"], pedestal_of(s["rarity"])["size"]) for s in LOOT[shop_id]]
+    for s in LOOT[shop_id]:
+        if s["rarity"] == "Lendario":
+            y = PEDESTAL_LENDARIO["size"][1] + 0.1
+            out.append(item("Holofote", s["u"], s["d"], (5, 17.9 - y, 5), y=y, solid=False))
+    return out
+
+
+LAYOUT = {
+    # salão: mesas com luminária, a estufa nas vitrines, cartazes de preço pendurados atrás do balcão; vitrines: a cozinha
+    # (chapa, fritadeira, bancada) atrás do balcão, a geladeira, o cardápio na divisória e os pastéis gigantes nos pedestais;
+    # fundos: o tacho de ouro, farinha, botijões, caixas e a despensa
+    "Pastelaria": [
+        _dress("Pastelaria", "Balcao"),
+        *_windows("VitrinePasteis", "VitrineSalgados", 2.0),
+        *_table(-31, 12.5), *_table(-31, 25), *_table(31, 12.5), *_table(31, 25),
+        item("Planta", -39.5, 4.5, (3, 5.5, 3)), item("Planta", 39.5, 4.5, (3, 5.5, 3)),
+        _side("Quadro", -41.8, 18.75, (0.4, 5, 7), y=7.5, solid=False),
+        _side("Quadro", 41.8, 18.75, (0.4, 5, 7), y=7.5, solid=False),
+        item("Relogio", 0, 2.3, (3.4, 3.4, 0.6), y=13.2, solid=False, face="back"),
+        item("CartazPreco", -9.5, 33.4, (8.5, 5.35, 0.6), y=12.6, solid=False),
+        item("CartazPreco", 9.5, 33.4, (8.5, 5.35, 0.6), y=12.6, solid=False),
+        item("Bancada", 6, 38.833, big(10, 4.6, 5)),
+        item("Chapa", 21, 38.833, (12, 6.6, 6.667)),
+        item("Fritadeira", 34.667, 38.833, big(10, 5.2, 5)),
+        _side("GeladeiraRefri", 42 - 4.6 * K / 2, 48.5, big(4.6, 9.5, 6)),
+        item("Cardapio", 12, 53.94 - 0.5 * K / 2, big(24, 5.5, 0.5), y=7 * K, solid=False),
+        item("NeonPlaca", -32.5, 53.74, (8, 4, 0.4), y=8.5, solid=False),
+        item("Planta", -39.5, 36.5, (3, 5.5, 3)),
+        item("SacosFarinha", -8, 70 - 4 * K / 2, big(6, 3, 4)),
+        item("Caixas", 4, 67.5, (6, 5, 5)),
+        _side("Estante", 40.5, 62.5, (3, 9, 12)),
+        item("Cartaz", -20, 69.85, (5, 6.5, 0.3), y=5.5, solid=False),
+        item("Botijao", 12.5, 68.4, (2.4, 3.6, 2.4)), item("Botijao", 15.5, 68.4, (2.4, 3.6, 2.4)),
+        item("Caixas", -20, 66.5, (6, 5, 5)), item("Caixas", 31, 59, (6, 5, 5)),
+        *_pedestals("Pastelaria"),
+    ],
+    # salão: a cadeira do salva-vidas, pranchas na parede, carrinho de cocos, espreguiçadeiras e guarda-sol; vitrines: as
+    # pranchas nos pedestais, óculos e a rede de pesca; fundos: o coco dourado, isopor, caixas e a estante de praia
+    "Quiosque": [
+        _dress("Quiosque", "BalcaoPalha"),
+        *_windows("VitrineCocos", "VitrinePranchas", 1.5, k=1),
+        item("CadeiraSalvaVidas", -12, 15, (4.5, 11.6, 4.4)),
+        *[_side("Prancha", -41.7, d, (1.6, 10, 3.2)) for d in (9, 13, 17)],
+        item("Cocos", 26, 13, (7, 4.8, 5)),
+        item("Espreguicadeira", 36.5, 13, (4.4, 3.6, 8.5)),
+        item("GuardaSol", 30.5, 5.5, (6, 9, 6), solid=False),
+        _side("PrateleiraChinelos", 41.7, 22, (1.6, 8, 8)),
+        _side("Boia", -42.15, 22.5, (0.7, 4, 4), y=6, solid=False),
+        item("Planta", -39.5, 4, (3, 5.5, 3)), item("Planta", 39.5, 4, (3, 5.5, 3)),
+        _side("Quadro", 42.3, 9.5, (0.4, 5, 7), y=8.5, solid=False),
+        item("Relogio", 0, 1.8, (3.4, 3.4, 0.6), y=13.2, solid=False, face="back"),
+        item("Isopor", -28, 22, (5, 3.2, 3.6)),
+        item("NeonPlaca", -33, 36.415, (8, 4, 0.4), y=8.5, solid=False),
+        item("RedePesca", 22, 36.365, (12, 6, 0.5), y=7, solid=False),
+        item("PrateleiraOculos", 13, 31, (3.4, 7, 3.4)),
+        item("GeladeiraRefri", -5, 36.675 - 0.06 - 2.3, (6, 9.5, 4.6)),
+        item("Quadro", 8, 36.415, (8, 5, 0.4), y=8, solid=False),
+        item("Cartaz", 35, 36.465, (5, 6.5, 0.3), y=5, solid=False),
+        _side("Estante", -41, 45, (3, 9, 12)),
+        item("Isopor", 2, 50.2, (5, 3.2, 3.6)),
+        item("Caixas", 30, 49.5, (6, 5, 5)),
+        item("Caixas", -8, 50, (6, 5, 5)),
+        item("Prancha", 36, 51.7, (3.2, 10, 1.6)),
+        item("Quadro", -18, 52.25, (7, 5, 0.4), y=7, solid=False),
+        item("Caixas", 10, 41, (6, 5, 5)),
+        *_pedestals("Quiosque"),
+    ],
+    # salão: gôndolas de salgadinho, carrinhos de compras, freezer de sorvete e a máquina de café; vitrines: as geladeiras
+    # cheias nas paredes, pneus, barris, o óleo na divisória e os pneus cromados nos pedestais; fundos: o galão dourado e o
+    # estoque (a geladeira alta, caixas e a estante)
+    "Posto": [
+        _dress("Posto", "BalcaoCaixa"),
+        *_windows("VitrineBebidas", "VitrineSalgadinhos", 2.0),
+        _side("PrateleiraSalgadinho", -33, 19, big(3.6, 6.5, 9)),
+        _side("PrateleiraSalgadinho", 33, 19, big(3.6, 6.5, 9)),
+        item("CarrinhoCompras", -11.5, 8, (3.6, 4.4, 5.4)),
+        item("CarrinhoCompras", 11.5, 8, (3.6, 4.4, 5.4)),
+        item("FreezerSorvete", -24, 28, big(8, 3.6, 4)),
+        _side("MaquinaCafe", -40, 10, (4, 7.5, 5)),
+        item("Planta", 39.5, 4.5, (3, 5.5, 3)),
+        item("Relogio", 0, 2.3, (3.4, 3.4, 0.6), y=13.2, solid=False, face="back"),
+        _side("Cartaz", -41.85, 28, (0.3, 6.5, 5), y=6, solid=False),
+        _side("Cartaz", 41.85, 28, (0.3, 6.5, 5), y=6, solid=False),
+        _side("Geladeira", -(42 - 5 * K / 2), 41, big(5, 10.5, 8.5)),
+        _side("Geladeira", 42 - 5 * K / 2, 41, big(5, 10.5, 8.5)),
+        item("PrateleiraOleo", 18, 54.9, (14, 8, 3)),
+        item("PilhaPneus", 34, 52.5, big(4.4, 5.6, 4.4)),
+        item("PilhaPneus", -34, 52.5, big(4.4, 5.6, 4.4)),
+        item("Barril", -2, 54, big(3, 4.2, 3)), item("Barril", 3.5, 54, big(3, 4.2, 3)),
+        item("NeonPlaca", -32.5, 56.24, (8, 4, 0.4), y=8.5, solid=False),
+        item("Geladeira", -24.5, 70 - 5 * K / 2, big(8.5, 10.5, 5)),
+        item("Caixas", -36, 67.5, (6, 5, 5)),
+        item("Caixas", 15.5, 67.5, (6, 5, 5)),
+        _side("Estante", 40.5, 64, (3, 9, 12)),
+        *_pedestals("Posto"),
+    ],
+    # salão: TVs nas paredes, celulares, videogame com a cadeira gamer, caixas de som e neon; vitrines: os telões
+    # pendurados, notebooks, a parede de fones e as TVs na divisória, celulares e videogames nos pedestais; fundos: o
+    # notebook de ouro, o rack de servidor, caixas e a estante
+    "Eletronicos": [
+        _dress("Eletronicos", "BalcaoVidro"),
+        *_windows("VitrineTVs", "VitrineGames", 2.0),
+        _side("PrateleiraTV", -40.2, 18, (3.6, 11.9, 15.6)),
+        _side("PrateleiraTV", 40.2, 18, (3.6, 11.9, 15.6)),
+        item("PrateleiraTV", 7.8, 49.64, (15.6, 11.9, 3.6)),
+        _side("NeonParede", -41.6665, 18, (0.667, 1.067, 26), y=13.333, solid=False),
+        _side("NeonParede", 41.6665, 18, (0.667, 1.067, 26), y=13.333, solid=False),
+        item("ExpositorCelulares", -14, 12, big(8, 4.6, 4)),
+        item("ExpositorVideogame", 14, 12, big(8, 5, 4)),
+        item("CadeiraGamer", 14, 18.5, big(3.2, 4.6, 3.2)),
+        _side("CaixaSom", -40, 30, big(3, 7, 3)),
+        _side("CaixaSom", 40, 30, big(3, 7, 3)),
+        item("MesaNotebooks", -28, 26, (10, 4.9, 5)),
+        item("Planta", -39.5, 4.5, (3, 5.5, 3)), item("Planta", 39.5, 4.5, (3, 5.5, 3)),
+        item("Relogio", 0, 2.3, (3.4, 3.4, 0.6), y=13.2, solid=False, face="back"),
+        item("Telao", 0, 43, (12, 6, 1.2), y=11.9, solid=False),
+        item("Telao", -24, 43, (12, 6, 1.2), y=11.9, solid=False),
+        item("MesaNotebooks", 25, 48, (10, 4.9, 5)),
+        item("PrateleiraFones", 31, 50.84, (10, 6, 1.2), y=5, solid=False),
+        item("NeonPlaca", -32.5, 51.24, (8, 4, 0.4), y=8.5, solid=False),
+        item("RackServidor", 36, 67.5, (6, 11, 4)),
+        _side("Estante", -40.5, 66, (3, 9, 8)),
+        item("Caixas", -10, 67, (6, 5, 5)),
+        item("Caixas", 8, 67, (6, 5, 5)),
+        item("Caixas", 26, 58.5, (6, 5, 5)), item("Caixas", -19, 67, (6, 5, 5)),
+        item("Cartaz", 0, 52.71, (5, 6.5, 0.3), y=5, solid=False, face="back"),
+        *_pedestals("Eletronicos"),
+    ],
+    # salão: tapete vermelho, colunas douradas, vitrines de joias nas paredes, pufes, almofadas de joia, o espelho e a
+    # poltrona; vitrines: o lustre e a galeria dos pedestais (anéis, colares e a coroa no meio), a cortina de veludo;
+    # fundos: o diamante, o cofre gigante, a estante de estojos e caixas
+    "Joalheria": [
+        _dress("Joalheria", "BalcaoMarmore"),
+        *_windows("VitrineColares", "VitrineAneis", 2.0),
+        item("TapeteVermelho", 0, 13, (10.667, 0.107, 20), solid=False),
+        item("Coluna", -38, 26.25, (4.533, 17.867, 4.533)),  # a da Task 9 (3,4 x 13,4) vezes K, até o forro
+        item("Coluna", 38, 26.25, (4.533, 17.867, 4.533)),
+        _side("VitrineJoias", -(42 - 5 * K / 2), 15, big(5, 4.6, 12)),
+        _side("VitrineJoias", 42 - 5 * K / 2, 15, big(5, 4.6, 12)),
+        item("Pufe", -14, 11, big(4, 2, 4)), item("Pufe", 14, 11, big(4, 2, 4)),
+        item("AlmofadaJoias", -21, 21, (6, 4.4, 4)), item("AlmofadaJoias", 21, 21, (6, 4.4, 4)),
+        _side("Espelho", -41, 32, (1.6, 9, 5)),
+        item("Poltrona", 37.5, 32, (4.6, 5, 4.6)),
+        item("Planta", -39.5, 4.5, (3, 5.5, 3)), item("Planta", 39.5, 4.5, (3, 5.5, 3)),
+        _side("Quadro", -41.8, 15, (0.4, 5, 7), y=8.5, solid=False),
+        _side("Quadro", 41.8, 15, (0.4, 5, 7), y=8.5, solid=False),
+        item("Relogio", 0, 2.3, (3.4, 3.4, 0.6), y=13.2, solid=False, face="back"),
+        item("Lustre", 0, 44, big(8, 3.8, 8), y=12.85, solid=False),
+        item("Cortina", 26, 53.64, (20, 14, 0.8), y=2, solid=False),
+        item("Quadro", -32.5, 53.84, (7, 5, 0.4), y=7, solid=False),
+        item("Planta", -39.5, 51, (3, 5.5, 3)),
+        item("CofreGrande", -26, 70 - 6 * K / 2, big(10, 11.5, 6)),
+        _side("Estante", 40.5, 63.5, (3, 9, 10)),
+        item("Caixas", -8, 67, (6, 5, 5)), item("Caixas", 34, 61.6, (6, 5, 5)),
+        item("NeonPlaca", 20, 55.36, (8, 4, 0.4), y=8.5, solid=False, face="back"),
+        item("Quadro", -6, 69.8, (7, 5, 0.4), y=7.5, solid=False),
+        *_pedestals("Joalheria"),
+    ],
+}
 
 
 def box(it):
@@ -132,8 +302,52 @@ def box(it):
     return it["u"] - su / 2, it["u"] + su / 2, it["y"], it["y"] + sy, it["d"] - sd / 2, it["d"] + sd / 2
 
 
-def wraps_counter(it):
+def wraps_counter(shop_id, it):
     """O item embrulha o balcão de blocos (o enfeite Balcao*): a versão em blocos dele é o próprio Counter."""
-    c = COUNTER_DRESS
+    c = dress(shop_id)
     return (it["name"].startswith("Balcao") and (it["u"], it["d"]) == (c["u"], c["d"])
             and it["size"] == tuple(float(v) for v in c["size"]))
+
+
+def loot_luau(spots):
+    """O texto do módulo Shared/LootSpots.luau (gerado pelo build.py): a lista dos lugares de item, cada um { ShopId, Slot,
+    Rarity, Item, Position } (spots: shops.loot_spots(), já com a posição no mundo)."""
+    lines = [
+        "--!strict",
+        "-- GERADO pelo avenida/builder/build.py da tabela LOOT do avenida/builder/interiors.py: não edite aqui (mude a tabela",
+        "-- e rode o build.py; o pytest confere que este arquivo é igual à tabela).",
+        "--",
+        "-- Os lugares dos itens das vitrines das lojas (fase 3, Task 18; o roubo é a parte D): de 4 a 6 por loja, cada um em",
+        "-- cima de um pedestal com vidro e o anel de luz na cor da raridade; o Lendário fica na sala dos fundos. Na loja, a",
+        "-- pasta LootSpots tem uma peça fantasma LootSpot em cada lugar, com os mesmos atributos (ShopId, Slot, Rarity, Item).",
+        "export type Rarity = \"Comum\" | \"Raro\" | \"Epico\" | \"Lendario\"",
+        "export type Spot = {",
+        "\tShopId: string, -- a loja (o Model em Workspace.Shops)",
+        "\tSlot: number, -- 1 a N dentro da loja",
+        "\tRarity: Rarity,",
+        "\tItem: string, -- o item da spec A.10; o modelo do Blender dele é \"Item\" .. Item (Task 18b)",
+        "\tPosition: { X: number, Y: number, Z: number }, -- no mundo: o meio do tampo do pedestal, onde o item fica",
+        "}",
+        "",
+        "local LootSpots: { Spot } = {",
+    ]
+    for r in spots:
+        x, y, z = r["Position"]
+        lines.append(f'\t{{ ShopId = "{r["ShopId"]}", Slot = {r["Slot"]}, Rarity = "{r["Rarity"]}", Item = "{r["Item"]}", '
+                     f'Position = {{ X = {x:.3f}, Y = {y:.3f}, Z = {z:.3f} }} }},')
+    lines += ["}", "", "return LootSpots", ""]
+    return "\n".join(lines)
+
+
+def write_loot_spots(path, spots):
+    """Escreve o LootSpots.luau (só quando muda, para não mexer no arquivo à toa)."""
+    text = loot_luau(spots)
+    try:
+        with open(path, encoding="utf-8") as f:
+            if f.read() == text:
+                return False
+    except FileNotFoundError:
+        pass
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    return True
