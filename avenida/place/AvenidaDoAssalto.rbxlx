@@ -2441,6 +2441,29 @@ function Formulas.BounceHeight(carrying: boolean): number
 	return if carrying then t.CarryHeight else t.Height
 end
 
+-- O pulo do trampolim vai do servidor à tela de quem pulou (Remotes.Event "Launch", o remoto confiável): o cliente é dono do
+-- corpo dele e é ele quem põe a velocidade, como no Knockback do Combat. LaunchData monta a mensagem; LaunchSpeed a lê na
+-- tela e confere: um número de verdade, acima de 0 e no máximo a velocidade do pulo mais alto nessa gravidade (nil se não vale)
+function Formulas.LaunchData(speed: number): { speed: number }
+	return { speed = speed }
+end
+
+function Formulas.LaunchSpeed(data: any, gravity: number): number?
+	if type(data) ~= "table" then
+		return nil
+	end
+	local speed = data.speed
+	if type(speed) ~= "number" or speed ~= speed or speed <= 0 then
+		return nil
+	end
+	local t = Config.Trampoline
+	local top = Formulas.BounceSpeed(math.max(t.Height, t.CarryHeight), gravity)
+	if speed > top * (1 + 1e-6) then
+		return nil
+	end
+	return speed
+end
+
 -- quanto a lona está afundada (studs) t segundos depois do pulo: desce Dip até DownTime e volta com mola (passa um pouco
 -- do ponto: valor negativo = a lona sobe acima de parada) até DipTime
 function Formulas.PadDip(t: number): number
@@ -13286,10 +13309,13 @@ return TerrainBuilder
 	Trampolines: os trampolins do mapa (fase 3, Task 14).
 	- O gerador põe em cada trampolim uma peça fantasma Bounce em cima da lona (CanTouch ligado, sem colisão, atributo
 	  Trampoline = true). Init liga o Touched de cada uma; quem encosta é lançado (Launch).
-	- Launch(player, pad) confere o intervalo (Config.Trampoline.Cooldown) e se o jogador está em cima da peça, e põe a
-	  velocidade para cima de quem sobe exatamente a altura: v = raiz(2 g h), h = Config.Trampoline.Height (ou
-	  CarryHeight com malote: só um pulinho, não dá para fugir por cima do muro com o dinheiro).
-	- Efeitos pelo Remotes.Effect: "Bounce" para todos (a lona afunda, estrelinhas, som) e "Flip" só para quem pulou
+	- Launch(player, pad) confere aqui, no servidor, o intervalo (Config.Trampoline.Cooldown) e se o jogador está em cima da
+	  peça, e calcula a velocidade para cima de quem sobe exatamente a altura: v = raiz(2 g h), h = Config.Trampoline.Height
+	  (ou CarryHeight com malote: só um pulinho, não dá para fugir por cima do muro com o dinheiro).
+	- Quem põe a velocidade é a tela de quem pulou: o cliente é dono do próprio corpo (o servidor escrever no corpo dele não
+	  vale com certeza), então vai o Remotes.Event "Launch" (o remoto confiável) só para ele, com Formulas.LaunchData(v), e o
+	  AttackInput põe a velocidade, como faz com o Knockback do Combat. O servidor escreve também (não atrapalha).
+	- Efeitos pelo Remotes.Effect: "Bounce" para todos (a lona afunda, estrelinhas, o som Boing) e "Flip" só para quem pulou
 	  (cambalhota). Quem toca é o FX da tela.
 ]]
 
@@ -13323,6 +13349,12 @@ local function radiusOf(pad: BasePart): number
 	return math.min(pad.Size.X, pad.Size.Z) / 2
 end
 
+-- manda a um jogador pelo remoto; o jogador falso do game_check (uma tabela, não um Player) o FireClient recusa e o pcall
+-- segura, sem aviso (o game_check troca o Registry.Remotes por um gravador para conferir o que sai)
+local function tell(remote: any, player: any, ...: any)
+	pcall(remote.FireClient, remote, player, ...)
+end
+
 local function isPad(pad: any): boolean
 	return typeof(pad) == "Instance" and pad:IsA("BasePart") and pad:GetAttribute("Trampoline") == true
 end
@@ -13353,14 +13385,14 @@ function Trampolines.Launch(player: any, pad: any): (number?, string?)
 	lastLaunch[player] = now
 	local carrying = Registry.Carry ~= nil and Registry.Carry.IsCarrying(player) == true
 	local speed = Formulas.BounceSpeed(Formulas.BounceHeight(carrying), Workspace.Gravity)
+	-- o servidor escreve também (não atrapalha), mas quem vale é a tela de quem pulou, dona do corpo: o "Launch" abaixo
 	local v = root.AssemblyLinearVelocity
 	root.AssemblyLinearVelocity = Vector3.new(v.X, speed, v.Z)
 	local remotes = Registry.Remotes
 	if remotes then
 		remotes.Effect:FireAllClients("Bounce", pad, { carrying = carrying })
-		if typeof(player) == "Instance" and player:IsA("Player") then
-			remotes.Effect:FireClient(player, "Flip", pad, { carrying = carrying })
-		end
+		tell(remotes.Event, player, "Launch", Formulas.LaunchData(speed))
+		tell(remotes.Effect, player, "Flip", pad, { carrying = carrying })
 	end
 	return speed, nil
 end
@@ -14604,6 +14636,8 @@ return Ambience
 	  • Celular: botão ATACAR grande, em cima do botão de pulo; mira no centro da câmera.
 	  • Balanço: animação do Config.Animations se tiver ID; senão um tween rápido da ferramenta (Grip) ou do braço.
 	  • Evento "Knockback": o servidor manda o empurrão e a tela da vítima aplica na raiz do personagem.
+	  • Evento "Launch": o trampolim (o servidor conferiu quem, onde e o intervalo) manda a velocidade para cima e a tela de
+	    quem pulou a põe na raiz (Formulas.LaunchSpeed confere a mensagem), do mesmo jeito: o cliente é dono do corpo.
 	  • Contador de balas: com uma arma de pente na mão (Pistola), um quadrinho no meio de baixo, acima da barra de
 	    ferramentas, mostra o atributo Ammo da ferramenta (o servidor conta) ou "RECARREGANDO...".
 ]]
@@ -14616,6 +14650,7 @@ local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Formulas = require(Shared:WaitForChild("Formulas"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local UI = require(script.Parent:WaitForChild("UIKit"))
@@ -14958,6 +14993,18 @@ function AttackInput.Start(gui: ScreenGui)
 					humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
 				end
 				root.AssemblyLinearVelocity = data.velocity
+			end
+		elseif kind == "Launch" then
+			-- trampolim: a velocidade para cima, mantendo o andar (X e Z); o som e a cambalhota vêm pelo Effect
+			local speed = Formulas.LaunchSpeed(data, workspace.Gravity)
+			local root = rootOf()
+			local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+			if speed and root and not root.Anchored then
+				if humanoid then
+					humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+				end
+				local v = root.AssemblyLinearVelocity
+				root.AssemblyLinearVelocity = Vector3.new(v.X, speed, v.Z)
 			end
 		elseif kind == "Knocked" then
 			playAnimation("Dizzy")
@@ -16959,7 +17006,8 @@ return Cutscenes
 	"Gráficos baixos" (atributo LowGfx do jogador): não cria partículas nem luzes; mantém sons, estrelas, balões e anéis.
 	Nomes: Siren, Pistons, Decoder, Dizzy, Hit_<arma|Guard>, Throw, Tracer, Shout, CameraSpot, Laser, CashRain, BagGlow, Bounce, Flip.
 	Trampolim: Bounce (para todos) afunda a Lona do modelo (Model3D) 0,6 e solta com mola (Formulas.PadDip) com poeira de estrelas e
-	o som Boing; Flip (só para quem pulou) é a cambalhota de 360 graus do personagem em Config.Trampoline.FlipTime.
+	o som Boing; Flip (só para quem pulou) é a cambalhota de 360 graus do personagem em Config.Trampoline.FlipTime (o pulo em si
+	é o Event "Launch", confiável, que o AttackInput põe na raiz).
 	O remoto é não confiável (um aviso pode se perder): o que fica ligado também confere um estado confiável do
 	servidor. Dizzy dura extra.seconds e some quando o atributo Knocked volta a false; CameraSpot some quando o
 	atributo Spotting da câmera não é true; Laser some quando o atributo On da faixa não é true; o brilho do malote

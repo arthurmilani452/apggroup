@@ -152,6 +152,8 @@ A revisão final da parte A achou dois defeitos de jogo e uma falta para o celul
 
 - **Decisão R50: Carro, casa e árvore voltam a proteger de tiro e soco.** O que muda para você: quem se esconde atrás de um carro, de uma casa, de um prédio ou de uma árvore fica protegido de novo, como na versão em blocos; a cerca de madeira e o alambrado continuam deixando passar tiro pelos vãos, e o muro e as lojas continuam segurando.
   - Detalhe técnico: A colisão de cada modelo 3D é a `Hitbox` invisível (o modelo não entra em consulta), e a regra do combate deixava passar toda peça invisível. Agora `CombatRules.SeeThrough` trata a peça que se chama `Hitbox` e colide como obstáculo (o `Combat` manda `Hitbox = part.Name == "Hitbox"`); as caixas invisíveis da cerca e do alambrado não se chamam assim e continuam passando; a casca das lojas e o muro em `WallModelAlpha` (0,98) seguram como antes. A Hitbox não ficou em 0,98 porque 733 peças quase invisíveis iriam para a passada transparente do celular. A visão dos seguranças já respeitava a Hitbox e não mudou. Custo se errada: uma linha da regra (`combat_spec` prende os casos).
+- **Decisão R51: O trampolim lança pela tela de quem pula.** O que muda para você: quem pisa na lona é jogado para cima de verdade (antes o servidor punha a velocidade num corpo que é do jogador, e o pulo podia não sair); o boing e a cambalhota continuam iguais.
+  - Detalhe técnico: O `Trampolines` continua conferindo tudo no servidor (a peça, a posição, o intervalo e a altura com malote) e manda o `Event` "Launch" (o remoto confiável) só para quem pulou, com `Formulas.LaunchData(v)`; o `AttackInput` lê com `Formulas.LaunchSpeed` (número de verdade, acima de 0 e no máximo o pulo mais alto) e põe a velocidade para cima na raiz, mantendo o andar, como faz com o empurrão do `Knockback`. O servidor ainda escreve a velocidade (não atrapalha). Testes: `trampoline_spec` (a mensagem, as recusas e a ligação servidor → tela) e o `game_check` (um gravador no lugar dos remotos confere o "Launch" só para quem pulou, o Bounce para todos e nada no pulo recusado). Custo se errada: o pulo sai fraco ou dobrado; conferir no celular ao publicar.
 
 ## Pendências da fase 3, parte A (por área)
 
@@ -160,7 +162,7 @@ Só entram as que ainda importam; o que foi corrigido depois ficou de fora. Em r
 **Para ver com o dono no celular (ao publicar)**
 - Taxa de quadros e memória no celular com tudo em 3D (limites da decisão R32); se travar, afinar zona por zona ou pôr LOD nas casas.
 - Orientação das faces do céu, textura do xadrez (fase e direção) e atributos `Vector3` no Studio: nada disso dá para ver sem renderizar de verdade.
-- Botão de feedback e rebote do trampolim (conferir no jogo).
+- Botão de feedback e rebote do trampolim (agora pela tela de quem pula, decisão R51; conferir no jogo).
 - A primeira troca nas lojas: o interior do Posto e da Joalheria está com 11.892 e 11.904 dos 12.000 triângulos (sem folga para crescer).
 
 **Terreno, xadrez e mar**

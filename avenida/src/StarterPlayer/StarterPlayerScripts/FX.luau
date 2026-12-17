@@ -9,7 +9,8 @@
 	"Gráficos baixos" (atributo LowGfx do jogador): não cria partículas nem luzes; mantém sons, estrelas, balões e anéis.
 	Nomes: Siren, Pistons, Decoder, Dizzy, Hit_<arma|Guard>, Throw, Tracer, Shout, CameraSpot, Laser, CashRain, BagGlow, Bounce, Flip.
 	Trampolim: Bounce (para todos) afunda a Lona do modelo (Model3D) 0,6 e solta com mola (Formulas.PadDip) com poeira de estrelas e
-	o som Boing; Flip (só para quem pulou) é a cambalhota de 360 graus do personagem em Config.Trampoline.FlipTime.
+	o som Boing; Flip (só para quem pulou) é a cambalhota de 360 graus do personagem em Config.Trampoline.FlipTime (o pulo em si
+	é o Event "Launch", confiável, que o AttackInput põe na raiz).
 	O remoto é não confiável (um aviso pode se perder): o que fica ligado também confere um estado confiável do
 	servidor. Dizzy dura extra.seconds e some quando o atributo Knocked volta a false; CameraSpot some quando o
 	atributo Spotting da câmera não é true; Laser some quando o atributo On da faixa não é true; o brilho do malote

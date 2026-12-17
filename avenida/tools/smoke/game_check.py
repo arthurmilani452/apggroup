@@ -1066,7 +1066,9 @@ do
 	end
 	-- trampolim: Trampolines.Launch num boneco R15 em cima de uma peça Bounce (falsa, no chão alto): a velocidade para cima
 	-- é raiz(2 g h), o segundo pulo no mesmo instante é recusado (intervalo), com malote só o pulinho, e longe da peça não
-	-- lança. O Effect "Bounce" sai para todos (o remoto do contrato) e o "Flip" só para um Player de verdade (aqui é falso).
+	-- lança. O que sai para as telas (revisão final, I2): no primeiro pulo e no recusado, o Registry.Remotes é trocado por um
+	-- gravador: o Event "Launch" (confiável) só para quem pulou, com a velocidade que a tela lê (Formulas.LaunchSpeed), o
+	-- Effect "Bounce" para todos e o "Flip" só para quem pulou; o recusado não manda nada.
 	do
 		local okRig, rig = pcall(function()
 			return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
@@ -1099,8 +1101,40 @@ do
 				local speed, why = T.Launch(who, pad)
 				return speed, why, root.AssemblyLinearVelocity.Y
 			end
-			r.speed1, r.why1, r.vy1 = launch()
-			r.speed2, r.why2 = T.Launch(who, pad)
+			local realRemotes = Registry.Remotes
+			local sent = {{}}
+			local function recorder(name)
+				return {{
+					FireClient = function(_, to, kind, a, b)
+						table.insert(sent, {{ remote = name, to = to, kind = kind, a = a, b = b }})
+					end,
+					FireAllClients = function(_, kind, a, b)
+						table.insert(sent, {{ remote = name, to = "all", kind = kind, a = a, b = b }})
+					end,
+				}}
+			end
+			Registry.Remotes = {{ Event = recorder("Event"), Effect = recorder("Effect") }}
+			local okSend, errSend = pcall(function()
+				r.speed1, r.why1, r.vy1 = launch()
+				r.sentFirst = #sent
+				r.speed2, r.why2 = T.Launch(who, pad)
+			end)
+			Registry.Remotes = realRemotes
+			r.sendErr = if okSend then false else tostring(errSend)
+			r.sentRefused = #sent - (r.sentFirst or 0)
+			r.launches, r.bounceAll, r.flipTo = 0, false, false
+			for _, m in sent do
+				if m.remote == "Event" and m.kind == "Launch" then
+					r.launches += 1
+					r.launchTo = m.to == who
+					r.launchSpeed = if type(m.a) == "table" then m.a.speed else nil
+					r.launchRead = require(Shared.Formulas).LaunchSpeed(m.a, Workspace.Gravity)
+				elseif m.remote == "Effect" and m.kind == "Bounce" then
+					r.bounceAll = m.to == "all" and m.a == pad
+				elseif m.remote == "Effect" and m.kind == "Flip" then
+					r.flipTo = m.to == who
+				end
+			end
 			task.wait(Config.Trampoline.Cooldown + 0.1)
 			r.speed3, r.why3, r.vy3 = launch()
 			task.wait(Config.Trampoline.Cooldown + 0.1)
@@ -1937,6 +1971,14 @@ def check(result):
         f"Trampolines.Launch num R15 falso: velocidade para cima {launch.get('vy1')} (esperado {want:.2f} = raiz(2 g 30), g = {g})")
     row(launch.get("speed2") is None and launch.get("why2") == "cooldown",
         f"Launch no mesmo instante é recusado pelo intervalo (motivo {launch.get('why2')})")
+    row(not launch.get("sendErr") and launch.get("launches") == 1 and launch.get("launchTo") is True
+        and abs((launch.get("launchSpeed") or 0) - want) < 0.01 and abs((launch.get("launchRead") or 0) - want) < 0.01
+        and launch.get("sentRefused") == 0,
+        f"o pulo vai à tela de quem pulou: Event \"Launch\" só para ele ({launch.get('launches')} vez), velocidade "
+        f"{launch.get('launchSpeed')} lida pela tela como {launch.get('launchRead')}; o recusado não manda nada "
+        f"({launch.get('sentRefused')})" + (f": {launch.get('sendErr')}" if launch.get("sendErr") else ""))
+    row(launch.get("bounceAll") is True and launch.get("flipTo") is True,
+        f"Bounce (o boing) para todos ({launch.get('bounceAll')}) e Flip só para quem pulou ({launch.get('flipTo')})")
     row(abs((launch.get("speed3") or 0) - want) < 0.01, f"Launch de novo depois do intervalo ({launch.get('why3') or 'ok'})")
     row(abs((launch.get("speedCarry") or 0) - want_carry) < 0.01 and abs((launch.get("vyCarry") or 0) - want_carry) < 0.5,
         f"com malote só o pulinho: {launch.get('vyCarry')} (esperado {want_carry:.2f} = raiz(2 g 8))")

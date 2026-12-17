@@ -2,10 +2,13 @@
 	Trampolines: os trampolins do mapa (fase 3, Task 14).
 	- O gerador põe em cada trampolim uma peça fantasma Bounce em cima da lona (CanTouch ligado, sem colisão, atributo
 	  Trampoline = true). Init liga o Touched de cada uma; quem encosta é lançado (Launch).
-	- Launch(player, pad) confere o intervalo (Config.Trampoline.Cooldown) e se o jogador está em cima da peça, e põe a
-	  velocidade para cima de quem sobe exatamente a altura: v = raiz(2 g h), h = Config.Trampoline.Height (ou
-	  CarryHeight com malote: só um pulinho, não dá para fugir por cima do muro com o dinheiro).
-	- Efeitos pelo Remotes.Effect: "Bounce" para todos (a lona afunda, estrelinhas, som) e "Flip" só para quem pulou
+	- Launch(player, pad) confere aqui, no servidor, o intervalo (Config.Trampoline.Cooldown) e se o jogador está em cima da
+	  peça, e calcula a velocidade para cima de quem sobe exatamente a altura: v = raiz(2 g h), h = Config.Trampoline.Height
+	  (ou CarryHeight com malote: só um pulinho, não dá para fugir por cima do muro com o dinheiro).
+	- Quem põe a velocidade é a tela de quem pulou: o cliente é dono do próprio corpo (o servidor escrever no corpo dele não
+	  vale com certeza), então vai o Remotes.Event "Launch" (o remoto confiável) só para ele, com Formulas.LaunchData(v), e o
+	  AttackInput põe a velocidade, como faz com o Knockback do Combat. O servidor escreve também (não atrapalha).
+	- Efeitos pelo Remotes.Effect: "Bounce" para todos (a lona afunda, estrelinhas, o som Boing) e "Flip" só para quem pulou
 	  (cambalhota). Quem toca é o FX da tela.
 ]]
 
@@ -39,6 +42,12 @@ local function radiusOf(pad: BasePart): number
 	return math.min(pad.Size.X, pad.Size.Z) / 2
 end
 
+-- manda a um jogador pelo remoto; o jogador falso do game_check (uma tabela, não um Player) o FireClient recusa e o pcall
+-- segura, sem aviso (o game_check troca o Registry.Remotes por um gravador para conferir o que sai)
+local function tell(remote: any, player: any, ...: any)
+	pcall(remote.FireClient, remote, player, ...)
+end
+
 local function isPad(pad: any): boolean
 	return typeof(pad) == "Instance" and pad:IsA("BasePart") and pad:GetAttribute("Trampoline") == true
 end
@@ -69,14 +78,14 @@ function Trampolines.Launch(player: any, pad: any): (number?, string?)
 	lastLaunch[player] = now
 	local carrying = Registry.Carry ~= nil and Registry.Carry.IsCarrying(player) == true
 	local speed = Formulas.BounceSpeed(Formulas.BounceHeight(carrying), Workspace.Gravity)
+	-- o servidor escreve também (não atrapalha), mas quem vale é a tela de quem pulou, dona do corpo: o "Launch" abaixo
 	local v = root.AssemblyLinearVelocity
 	root.AssemblyLinearVelocity = Vector3.new(v.X, speed, v.Z)
 	local remotes = Registry.Remotes
 	if remotes then
 		remotes.Effect:FireAllClients("Bounce", pad, { carrying = carrying })
-		if typeof(player) == "Instance" and player:IsA("Player") then
-			remotes.Effect:FireClient(player, "Flip", pad, { carrying = carrying })
-		end
+		tell(remotes.Event, player, "Launch", Formulas.LaunchData(speed))
+		tell(remotes.Effect, player, "Flip", pad, { carrying = carrying })
 	end
 	return speed, nil
 end

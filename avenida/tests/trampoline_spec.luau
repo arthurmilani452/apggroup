@@ -46,4 +46,35 @@ return function(t)
 		prev = d
 	end
 	t.check(T.DownTime > 0 and T.DownTime < T.DipTime / 2, "a descida é a parte curta")
+
+	-- o pulo vai à tela de quem pulou (revisão final, I2): a mensagem do servidor e a leitura da tela
+	local top = F.BounceSpeed(T.Height, g)
+	t.eq(F.LaunchSpeed(F.LaunchData(top), g), top, "a tela lê a velocidade que o servidor manda")
+	t.eq(F.LaunchSpeed(F.LaunchData(F.BounceSpeed(T.CarryHeight, g)), g), F.BounceSpeed(T.CarryHeight, g), "com malote também")
+	t.eq(F.LaunchSpeed(nil, g), nil, "sem mensagem")
+	t.eq(F.LaunchSpeed("108", g), nil, "mensagem que não é tabela")
+	t.eq(F.LaunchSpeed({ speed = "108" }, g), nil, "velocidade em texto")
+	t.eq(F.LaunchSpeed({ speed = 0 / 0 }, g), nil, "NaN")
+	t.eq(F.LaunchSpeed({ speed = 0 }, g), nil, "zero")
+	t.eq(F.LaunchSpeed({ speed = -50 }, g), nil, "para baixo")
+	t.eq(F.LaunchSpeed({ speed = top * 1.01 }, g), nil, "acima do pulo mais alto")
+	t.eq(F.LaunchSpeed({ speed = math.huge }, g), nil, "infinito")
+
+	-- a ligação: o servidor manda o "Launch" pelo Event (confiável) com LaunchData, e a tela (AttackInput) lê com LaunchSpeed e
+	-- põe na raiz; o Bounce continua indo para todos e o Flip só para quem pulou
+	local server = t.readFile("avenida/src/ServerScriptService/Game/Trampolines.luau")
+	t.check(string.find(server, 'tell(remotes.Event, player, "Launch", Formulas.LaunchData(speed))', 1, true) ~= nil,
+		"Trampolines manda Event \"Launch\" a quem pulou")
+	t.check(string.find(server, 'remotes.Effect:FireAllClients("Bounce"', 1, true) ~= nil, "Bounce (boing) para todos")
+	t.check(string.find(server, 'tell(remotes.Effect, player, "Flip"', 1, true) ~= nil, "Flip só para quem pulou")
+	local client = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/AttackInput.luau")
+	local at = string.find(client, 'kind == "Launch"', 1, true)
+	t.check(at ~= nil, "AttackInput trata o Event \"Launch\"")
+	if at then
+		local block = string.sub(client, at, at + 700)
+		t.check(string.find(block, "Formulas.LaunchSpeed(data", 1, true) ~= nil, "a tela confere com Formulas.LaunchSpeed")
+		t.check(string.find(block, "root.AssemblyLinearVelocity = Vector3.new(v.X, speed, v.Z)", 1, true) ~= nil,
+			"a tela põe a velocidade para cima na raiz, mantendo X e Z")
+	end
+	t.check(string.find(client, 'Remotes:WaitForChild("Event").OnClientEvent', 1, true) ~= nil, "pelo Event (confiável)")
 end

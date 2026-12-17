@@ -5,6 +5,8 @@
 	  • Celular: botão ATACAR grande, em cima do botão de pulo; mira no centro da câmera.
 	  • Balanço: animação do Config.Animations se tiver ID; senão um tween rápido da ferramenta (Grip) ou do braço.
 	  • Evento "Knockback": o servidor manda o empurrão e a tela da vítima aplica na raiz do personagem.
+	  • Evento "Launch": o trampolim (o servidor conferiu quem, onde e o intervalo) manda a velocidade para cima e a tela de
+	    quem pulou a põe na raiz (Formulas.LaunchSpeed confere a mensagem), do mesmo jeito: o cliente é dono do corpo.
 	  • Contador de balas: com uma arma de pente na mão (Pistola), um quadrinho no meio de baixo, acima da barra de
 	    ferramentas, mostra o atributo Ammo da ferramenta (o servidor conta) ou "RECARREGANDO...".
 ]]
@@ -17,6 +19,7 @@ local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Formulas = require(Shared:WaitForChild("Formulas"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local UI = require(script.Parent:WaitForChild("UIKit"))
@@ -359,6 +362,18 @@ function AttackInput.Start(gui: ScreenGui)
 					humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
 				end
 				root.AssemblyLinearVelocity = data.velocity
+			end
+		elseif kind == "Launch" then
+			-- trampolim: a velocidade para cima, mantendo o andar (X e Z); o som e a cambalhota vêm pelo Effect
+			local speed = Formulas.LaunchSpeed(data, workspace.Gravity)
+			local root = rootOf()
+			local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+			if speed and root and not root.Anchored then
+				if humanoid then
+					humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+				end
+				local v = root.AssemblyLinearVelocity
+				root.AssemblyLinearVelocity = Vector3.new(v.X, speed, v.Z)
 			end
 		elseif kind == "Knocked" then
 			playAnimation("Dizzy")

@@ -127,6 +127,29 @@ function Formulas.BounceHeight(carrying: boolean): number
 	return if carrying then t.CarryHeight else t.Height
 end
 
+-- O pulo do trampolim vai do servidor à tela de quem pulou (Remotes.Event "Launch", o remoto confiável): o cliente é dono do
+-- corpo dele e é ele quem põe a velocidade, como no Knockback do Combat. LaunchData monta a mensagem; LaunchSpeed a lê na
+-- tela e confere: um número de verdade, acima de 0 e no máximo a velocidade do pulo mais alto nessa gravidade (nil se não vale)
+function Formulas.LaunchData(speed: number): { speed: number }
+	return { speed = speed }
+end
+
+function Formulas.LaunchSpeed(data: any, gravity: number): number?
+	if type(data) ~= "table" then
+		return nil
+	end
+	local speed = data.speed
+	if type(speed) ~= "number" or speed ~= speed or speed <= 0 then
+		return nil
+	end
+	local t = Config.Trampoline
+	local top = Formulas.BounceSpeed(math.max(t.Height, t.CarryHeight), gravity)
+	if speed > top * (1 + 1e-6) then
+		return nil
+	end
+	return speed
+end
+
 -- quanto a lona está afundada (studs) t segundos depois do pulo: desce Dip até DownTime e volta com mola (passa um pouco
 -- do ponto: valor negativo = a lona sobe acima de parada) até DipTime
 function Formulas.PadDip(t: number): number
