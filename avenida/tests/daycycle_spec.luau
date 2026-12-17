@@ -87,6 +87,33 @@ return function(t)
 	local zone = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/ZoneLight.luau")
 	t.check(string.find(zone, "DayCycle", 1, true) ~= nil, "ZoneLight usa o DayCycle")
 	t.check(string.find(zone, "GetServerTimeNow", 1, true) ~= nil, "a hora vem do relógio do servidor")
+	-- SkyPhase (Task 29): qual das três faces do céu (dia, tarde, noite) vale na hora; a tarde cobre SkyDusk h em volta do nascer e do pôr
+	t.eq(cfg.SkyDusk, 1, "a tarde vai de uma hora antes a uma hora depois do pôr do sol")
+	t.eq(DayCycle.SkyPhase(12, cfg), "dia", "meio-dia")
+	t.eq(DayCycle.SkyPhase(14.5, cfg), "dia", "a hora de começo")
+	t.eq(DayCycle.SkyPhase(7.5, cfg), "dia", "o dia começa uma hora depois do nascer")
+	t.eq(DayCycle.SkyPhase(17.49, cfg), "dia", "ainda dia")
+	t.eq(DayCycle.SkyPhase(17.5, cfg), "tarde", "uma hora antes do pôr do sol")
+	t.eq(DayCycle.SkyPhase(18.5, cfg), "tarde", "a Cidade Neon (hora fixa 18,5) fica na tarde")
+	t.eq(DayCycle.SkyPhase(19.49, cfg), "tarde", "ainda tarde")
+	t.eq(DayCycle.SkyPhase(19.5, cfg), "noite", "noite")
+	t.eq(DayCycle.SkyPhase(23, cfg), "noite", "às 23 h o céu é o da noite, não o de meio-dia")
+	t.eq(DayCycle.SkyPhase(0, cfg), "noite", "meia-noite")
+	t.eq(DayCycle.SkyPhase(5.49, cfg), "noite", "antes do amanhecer")
+	t.eq(DayCycle.SkyPhase(5.5, cfg), "tarde", "o amanhecer usa o mesmo céu quente")
+	t.eq(DayCycle.SkyPhase(7.49, cfg), "tarde", "ainda amanhecer")
+	-- o ciclo inteiro: toda hora tem uma fase conhecida, e dia nunca cai na noite
+	local seen = {}
+	for i = 0, 1439 do
+		local phase = DayCycle.SkyPhase(i / 60, cfg)
+		t.check(phase == "dia" or phase == "tarde" or phase == "noite", "fase conhecida")
+		seen[phase] = (seen[phase] or 0) + 1
+		if phase == "dia" then
+			t.check(not DayCycle.IsNight(i / 60, cfg), "dia nunca é noite")
+		end
+	end
+	t.check(seen.dia and seen.tarde and seen.noite, "as três fases aparecem")
+	t.check(string.find(zone, "SkyPhase", 1, true) ~= nil, "ZoneLight troca o céu pela fase")
 	local nl = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/NightLights.luau")
 	t.check(string.find(nl, "NightGlow", 1, true) ~= nil, "NightLights acende o NightGlow")
 	t.check(string.find(nl, "IsNight", 1, true) ~= nil, "NightLights pergunta ao DayCycle")

@@ -550,7 +550,9 @@ Config.Zones = {
 -- Dia e noite (Task 22, Shared/DayCycle): o ciclo roda no relógio do servidor. Length = o ciclo inteiro (s), Day = quanto dele é dia
 -- (do Sunrise ao Sunset, em horas do jogo; o resto é a noite). À noite (NightLights) acendem as luzes dos postes e as janelas.
 -- A zona com Light.FixedClock (a Cidade Neon) fica na ClockTime dela (fim de tarde) em vez de seguir o ciclo.
-Config.DayCycle = { Length = 720, Day = 480, Sunrise = 6.5, Sunset = 18.5, NightLights = true }
+-- SkyDusk (Task 29, o céu de desenho): a face de céu da "tarde" (quente, lilás) vale de SkyDusk h antes a SkyDusk h depois do nascer e
+-- do pôr do sol; entre as tardes do dia é o céu "dia" (azul) e fora delas o da "noite" (azul-marinho), pelo DayCycle.SkyPhase.
+Config.DayCycle = { Length = 720, Day = 480, Sunrise = 6.5, Sunset = 18.5, NightLights = true, SkyDusk = 1 }
 
 Config.Lighting = {
 	Technology = "Future",

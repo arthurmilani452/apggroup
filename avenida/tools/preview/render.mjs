@@ -56,6 +56,7 @@ if (!fs.existsSync(THREE_DIR)) {
 	process.exit(1);
 }
 const CHECKER_DIR = path.join(HERE, '..', '..', 'art', 'checker');
+const CEU_DIR = path.join(HERE, '..', '..', 'art', 'ceu');
 const MODELS_DIR = path.join(HERE, '..', '..', 'art', 'blender', 'out');
 const TELAS_DIR = path.join(HERE, '..', '..', 'art', 'neon', 'telas');
 const TYPES = { '.png': 'image/png', '.fbx': 'application/octet-stream', '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
@@ -67,6 +68,7 @@ const server = http.createServer((req, res) => {
 	else if (url === '/main.js') file = path.join(HERE, 'main.js');
 	else if (url === '/scene.json') file = scenePath;
 	else if (url.startsWith('/checker/')) file = path.join(CHECKER_DIR, path.basename(url));
+	else if (url.startsWith('/ceu/')) file = path.join(CEU_DIR, path.basename(url));
 	else if (url.startsWith('/models/')) file = path.join(MODELS_DIR, path.basename(url));
 	else if (url.startsWith('/telas/')) file = path.join(TELAS_DIR, path.basename(url));
 	else if (url.startsWith('/three/')) file = path.join(THREE_DIR, path.normalize(url.slice('/three/'.length)));

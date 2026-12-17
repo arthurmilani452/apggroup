@@ -47,6 +47,12 @@ node avenida/tools/preview/render.mjs /tmp/m.json /tmp/dia --clock=14 zona1 nobr
 node avenida/tools/preview/render.mjs /tmp/m.json /tmp/noite --clock=23 zona1 nobre aereo
 ```
 
+### Céu de desenho (Task 29)
+
+O fundo da prévia é o céu de verdade do jogo: as 6 faces de `avenida/art/ceu` (`make.py`; o render serve a pasta em `/ceu/`), em três
+horas como o `DayCycle.SkyPhase` (dia, tarde de 17h30 às 19h30 e de 5h30 às 7h30, noite), por isso `--clock=22` dá o céu azul-marinho.
+O sol do Roblox continua (um brilho somado por cima; a imagem não tem sol).
+
 ### Vida no mapa (Task 24)
 
 No jogo, a tela de cada jogador (`StarterPlayerScripts/WorldLife`) cria os jatos do chafariz e as gaivotas. O `export.py` lê do

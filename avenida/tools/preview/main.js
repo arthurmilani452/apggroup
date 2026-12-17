@@ -239,31 +239,59 @@ function textMesh(t) {
 
 // ---------------------------------------------------------------- céu
 
+// O céu de desenho (Task 29): as 6 faces de art/ceu (as mesmas que vão para o Sky do jogo, servidas em /ceu/), em três horas (dia, tarde e
+// noite, pela hora como o DayCycle.SkyPhase). O mapeamento é o do art/ceu/make.py: ft olha -Z, bk +Z, rt +X, lf -X, up +Y, dn -Y. O sol
+// do Roblox continua (o brilho somado por cima); a imagem não tem sol.
+const SKY_FACES = ['ft', 'bk', 'lf', 'rt', 'up', 'dn'];
+const SKY_DUSK = 1; // Config.DayCycle.SkyDusk
+function skyPhase(clock) {
+	const near = (c) => clock >= c - SKY_DUSK && clock < c + SKY_DUSK;
+	if (near(SUNRISE) || near(SUNSET)) return 'tarde';
+	return clock >= SUNRISE && clock < SUNSET ? 'dia' : 'noite';
+}
+const skyTextures = {}; // fase -> { ft, bk, ... } (carregadas no load())
+async function loadSkyTextures() {
+	const loader = new THREE.TextureLoader();
+	for (const phase of ['dia', 'tarde', 'noite']) {
+		skyTextures[phase] = {};
+		for (const f of SKY_FACES) {
+			const t = await loader.loadAsync(`/ceu/${phase === 'dia' ? 'ceu' : 'ceu_' + phase}_${f}.png`);
+			t.colorSpace = THREE.SRGBColorSpace;
+			t.generateMipmaps = false;
+			t.minFilter = t.magFilter = THREE.LinearFilter;
+			t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+			skyTextures[phase][f] = t;
+		}
+	}
+}
 const skyUniforms = {
-	zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, below: { value: new THREE.Color() },
-	sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunColor: { value: new THREE.Color() }, cloud: { value: 0.5 },
+	sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunColor: { value: new THREE.Color() },
+	...Object.fromEntries(SKY_FACES.map((f) => [f, { value: null }])),
 };
 const skyMat = new THREE.ShaderMaterial({
 	uniforms: skyUniforms, side: THREE.BackSide, depthWrite: false, fog: false,
 	vertexShader: `varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
 	fragmentShader: `
-		uniform vec3 zenith; uniform vec3 horizon; uniform vec3 below; uniform vec3 sunDir; uniform vec3 sunColor; uniform float cloud;
+		uniform sampler2D ft; uniform sampler2D bk; uniform sampler2D lf; uniform sampler2D rt; uniform sampler2D up; uniform sampler2D dn;
+		uniform vec3 sunDir; uniform vec3 sunColor;
 		varying vec3 vDir;
-		float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-		float noise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
-			return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y); }
-		float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
 		void main() {
 			vec3 d = normalize(vDir);
-			float h = d.y;
-			vec3 col = h > 0.0 ? mix(horizon, zenith, pow(clamp(h, 0.0, 1.0), 0.55)) : mix(horizon, below, clamp(-h * 4.0, 0.0, 1.0));
+			vec3 a = abs(d);
+			vec3 col;
+			if (a.z >= a.x && a.z >= a.y) {
+				if (d.z < 0.0) col = texture2D(ft, vec2(d.x / -d.z, d.y / -d.z) * 0.5 + 0.5).rgb;
+				else col = texture2D(bk, vec2(-d.x / d.z, d.y / d.z) * 0.5 + 0.5).rgb;
+			} else if (a.x >= a.y) {
+				if (d.x > 0.0) col = texture2D(rt, vec2(d.z / d.x, d.y / d.x) * 0.5 + 0.5).rgb;
+				else col = texture2D(lf, vec2(d.z / d.x, d.y / -d.x) * 0.5 + 0.5).rgb;
+			} else if (d.y > 0.0) {
+				col = texture2D(up, vec2(-d.x / d.y, -d.z / d.y) * 0.5 + 0.5).rgb;
+			} else {
+				col = texture2D(dn, vec2(d.x / -d.y, -d.z / -d.y) * 0.5 + 0.5).rgb;
+			}
 			float s = max(dot(d, sunDir), 0.0);
 			col += sunColor * (pow(s, 900.0) * 6.0 + pow(s, 12.0) * 0.18);
-			if (h > 0.02) {
-				vec2 uv = d.xz / (h + 0.12) * 1.6;
-				float c = smoothstep(1.0 - cloud * 0.95, 1.0 - cloud * 0.45, fbm(uv));
-				col = mix(col, mix(vec3(1.0), horizon, 0.25) * (0.75 + 0.35 * max(sunDir.y, 0.15)), c * smoothstep(0.02, 0.15, h) * 0.9);
-			}
 			gl_FragColor = vec4(col, 1.0);
 			#include <tonemapping_fragment>
 			#include <colorspace_fragment>
@@ -712,6 +740,7 @@ async function load() {
 	}
 	for (const t of DATA.texts) if (t.text) scene.add(textMesh(t));
 	if (DATA.terrain) for (const mesh of terrainMeshes(DATA.terrain)) scene.add(mesh);
+	await loadSkyTextures();
 	await checkerLayer(DATA.checker || []);
 	await textureLayer(DATA.textures || []);
 	await pictureLayer(DATA.pictures || []);
@@ -841,12 +870,9 @@ function setLighting(v) {
 
 	const atm = L.Atmosphere || {};
 	const haze = rgb(atm.Color ?? 0xd7deeb);
-	const zenith = rgb3([66, 135, 228]).lerp(rgb3([28, 30, 72]), 1 - day);
-	const horizon = haze.clone().lerp(rgb3([255, 170, 120]), low * 0.55).lerp(rgb3([120, 80, 130]), (1 - day) * 0.6);
-	skyUniforms.zenith.value.copy(zenith);
-	skyUniforms.horizon.value.copy(horizon);
-	skyUniforms.below.value.copy(horizon).multiplyScalar(0.8);
-	skyUniforms.cloud.value = 0.5;
+	const horizon = haze.clone().lerp(rgb3([255, 170, 120]), low * 0.55).lerp(rgb3([120, 80, 130]), (1 - day) * 0.6); // a névoa
+	const faces = skyTextures[skyPhase(clock)];
+	for (const f of SKY_FACES) skyUniforms[f].value = faces[f];
 	const sunCol = rgb3([255, 247, 232]).lerp(rgb3([255, 150, 80]), low);
 	skyUniforms.sunColor.value.copy(sunCol).multiplyScalar(day);
 	skyUniforms.sunDir.value.copy(dir);

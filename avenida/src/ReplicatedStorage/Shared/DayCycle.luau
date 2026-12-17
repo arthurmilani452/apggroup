@@ -8,6 +8,8 @@
 	  • DayCycle.IsNight(clock, cfg)   -> verdadeiro da hora do pôr do sol até a do nascer do sol
 	  • DayCycle.LampsOn(night, cfg)   -> se as luzes dos postes ficam ligadas: à noite; sem o ciclo (cfg.NightLights = false) sempre,
 	                                      para as luzes que o gerador deixa apagadas não ficarem mortas
+	  • DayCycle.SkyPhase(clock, cfg)  -> "dia", "tarde" ou "noite": qual das três imagens do céu de desenho (art/ceu) vale na hora; a
+	                                      tarde cobre cfg.SkyDusk h em volta do nascer e do pôr do sol (a Cidade Neon, hora fixa 18,5, fica nela)
 	  • DayCycle.Mix(a, b, w)          -> hora entre a e b (w de 0 a 1) pelo caminho curto do relógio de 24 h (a transição
 	                                      para a hora fixa de uma zona, a Cidade Neon)
 ]]
@@ -28,6 +30,17 @@ end
 
 function DayCycle.IsNight(clock: number, cfg: any): boolean
 	return clock >= cfg.Sunset or clock < cfg.Sunrise
+end
+
+function DayCycle.SkyPhase(clock: number, cfg: any): string
+	local d = cfg.SkyDusk
+	if (clock >= cfg.Sunrise - d and clock < cfg.Sunrise + d) or (clock >= cfg.Sunset - d and clock < cfg.Sunset + d) then
+		return "tarde"
+	end
+	if clock >= cfg.Sunrise and clock < cfg.Sunset then
+		return "dia"
+	end
+	return "noite"
 end
 
 function DayCycle.LampsOn(night: boolean, cfg: any): boolean

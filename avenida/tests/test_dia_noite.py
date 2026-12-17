@@ -128,6 +128,6 @@ def test_lamp_lights_start_off(mapa):
 def test_config_and_wiring():
     with open(os.path.join(SRC, "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8") as f:
         cfg = f.read()
-    assert "Config.DayCycle = { Length = 720, Day = 480, Sunrise = 6.5, Sunset = 18.5, NightLights = true }" in cfg
+    assert "Config.DayCycle = { Length = 720, Day = 480, Sunrise = 6.5, Sunset = 18.5, NightLights = true, SkyDusk = 1 }" in cfg
     # a Cidade Neon fica com a hora da zona (fim de tarde)
     assert "FixedClock = true" in cfg
