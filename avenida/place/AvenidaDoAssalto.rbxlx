@@ -95260,7 +95260,7 @@ return ZoneLight
             <token name="Material">272</token>
             <Vector3 name="size"><X>183</X><Y>0.1</Y><Z>3</Z></Vector3>
             <token name="TopSurface">0</token>
-            <float name="Transparency">1</float>
+            <float name="Transparency">0.98</float>
             <BinaryString name="AttributesSerialize">AQAAAAQAAABGb2FtBpqZmZmZmek/</BinaryString>
           </Properties>
           <Item class="Texture" referent="5153">
@@ -95791,7 +95791,7 @@ return ZoneLight
             <token name="Material">272</token>
             <Vector3 name="size"><X>183</X><Y>0.1</Y><Z>3</Z></Vector3>
             <token name="TopSurface">0</token>
-            <float name="Transparency">1</float>
+            <float name="Transparency">0.98</float>
             <BinaryString name="AttributesSerialize">AQAAAAQAAABGb2FtBpqZmZmZmek/</BinaryString>
           </Properties>
           <Item class="Texture" referent="5235">

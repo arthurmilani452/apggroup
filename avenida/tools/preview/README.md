@@ -57,14 +57,14 @@ pisca, balança e gira (neon, varais, bandeirinhas, barcos, marcos, relógio) n�
 
 ### Mar mais vivo (Task 31)
 
-A espuma da Praia é uma peça invisível com uma `Texture` na face de cima: o `export.py` marca a Texture de peça invisível com
-`alone` e a prévia desenha só a imagem (`avenida/art/checker/espuma.png`), com a transparência dela, por cima da água. No jogo
-a faixa vai e volta; na foto fica parada no lugar. Os peixes e o golfinho, que no jogo a tela faz saltar de vez em quando
-(`StarterPlayerScripts/WorldLife`, atributos `Fish` e `Dolphin`), saem do `export.py` em `life.leaps` (as peças de saltos e os
-pontos `Salto`) e `life.sea` (os números do `Config.WorldLife.Fish` e `.Dolphin` embutido); o `main.js` **posa** um cardume
-(os peixes do `School`, cada um de uma das `Colors`) e um golfinho no meio do salto, no ponto de cada peça de saltos mais perto
-do meio dela, indo para +X, com as mesmas contas (`WorldLifeRules.Leap`, `School`, `LeapSurface`) e os respingos de quando
-saíram da água. O FBX vem de `art/blender/out` (`Peixe.fbx`, `Golfinho.fbx`).
+A espuma da Praia é uma peça quase invisível (Transparency 0,98) com uma `Texture` na face de cima: como toda Texture, a
+prévia desenha a imagem (`avenida/art/checker/espuma.png`) com a transparência dela (o alfa do PNG), seja qual for a da peça,
+por cima da água. No jogo a faixa vai e volta; na foto fica parada no lugar. Os peixes e o golfinho, que no jogo a tela faz
+saltar de vez em quando (`StarterPlayerScripts/WorldLife`, atributos `Fish` e `Dolphin`), saem do `export.py` em `life.leaps`
+(as peças de saltos e os pontos `Salto`) e `life.sea` (os números do `Config.WorldLife.Fish` e `.Dolphin` embutido); o
+`main.js` **posa** um cardume (os peixes do `School`, cada um de uma das `Colors`) e um golfinho no meio do salto, no ponto
+de cada peça de saltos mais perto do meio dela, indo para +X, com as mesmas contas (`WorldLifeRules.Leap`, `School`,
+`LeapSurface`) e os respingos de quando saíram da água. O FBX vem de `art/blender/out` (`Peixe.fbx`, `Golfinho.fbx`).
 
 ```sh
 node avenida/tools/preview/render.mjs /tmp/m.json /tmp/mar "cam:335,4.5,70:352,2.5,150:2" "cam:348.5,2.6,107:348.5,2.2,120:2"

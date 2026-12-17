@@ -702,12 +702,12 @@ def sea_keepouts(x0):
 
 
 def sea_life(m, x0, shore):
-    """O mar mais vivo da Praia (Task 31, spec A.9 item 7; medidas em beach.FOAM e beach.LEAPS), de cada lado da avenida:
-    a faixa de espuma (Espuma) na linha da água, invisível, sem colisão, toque, consulta nem sombra, com a Texture de espuma
-    (a imagem beach.FOAM["image"] do Shared/AssetIds; sem a imagem, sem faixa) e o atributo Foam (o vai e volta); e as peças
-    fantasma dos saltos (SaltosPeixe com Fish, SaltosGolfinho com Dolphin) com um Attachment Salto em cada ponto, longe do cabo
-    da tirolesa, do píer e dos barcos que a zona já pôs (sea_keepouts). A tela (WorldLife) mexe a espuma e faz os peixes e o
-    golfinho saltarem. A água do terreno não muda. Não sorteia nada."""
+    """O mar mais vivo da Praia (Task 31, spec A.9 item 7; medidas em beach.FOAM e beach.LEAPS), de cada lado da avenida: a faixa
+    de espuma (Espuma) na linha da água, quase invisível (beach.FOAM alpha), sem colisão, toque, consulta nem sombra, com a
+    Texture de espuma (a imagem beach.FOAM["image"] do Shared/AssetIds; sem a imagem, sem faixa) e o atributo Foam (o vai e
+    volta); e as peças fantasma dos saltos (SaltosPeixe com Fish, SaltosGolfinho com Dolphin) com um Attachment Salto em
+    cada ponto, longe do cabo da tirolesa, do píer e dos barcos que a zona já pôs (sea_keepouts). A tela (WorldLife) mexe a
+    espuma e faz os peixes e o golfinho saltarem. A água do terreno não muda. Não sorteia nada."""
     water = TERRAIN["WaterTop"]
     F = beach.FOAM
     url = ASSET_IDS.get(F["image"])
@@ -715,8 +715,9 @@ def sea_life(m, x0, shore):
     for side in (1, -1):
         if url:
             cx, cy, cz, sx, sy, sz, ry = beach.foam_strip(x0, ZL, shore, water, side)
-            foam = box("Espuma", cx, cy, cz, sx, sy, sz, (255, 255, 255), ry=ry, transparency=1, collide=False, CanTouch=False,
-                       CanQuery=False, CastShadow=False)
+            # 0,98 e não 1 (beach.FOAM alpha): a Texture aparece seja qual for a regra do motor, e a água não fica tingida
+            foam = box("Espuma", cx, cy, cz, sx, sy, sz, (255, 255, 255), ry=ry, transparency=F["alpha"], collide=False,
+                       CanTouch=False, CanQuery=False, CastShadow=False)
             foam.attributes["Foam"] = F["amp"]
             foam.add(Inst("Texture", "Bolhas", Face=Token(1), StudsPerTileU=F["tile"], StudsPerTileV=F["width"], Texture=Content(url)))
             m.add(foam)
