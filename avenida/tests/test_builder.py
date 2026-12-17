@@ -562,7 +562,10 @@ def test_ground_is_terrain(tmp_path):
     names = {_name(p) for p in _parts(_kids(ws)["Map"])}  # (o piso das lojas, em Shops, também se chama Floor)
     assert not (names & GONE), names & GONE
     terrain = next(i for i in ws.findall("Item") if i.get("class") == "Terrain")
-    assert _prop(terrain, "Decoration").text == "true"
+    # sem grama animada no arquivo do lugar: o cliente fica com o valor do arquivo (o TerrainBuilder só muda no servidor),
+    # e a grama alta furava o chão em xadrez (pedido do dono em 17/12: "tira a grama")
+    assert _prop(terrain, "Decoration").text == "false"
+    assert re.search(r"\bDecoration = false\b", _config()), "Config.Terrain.Decoration tem de ficar false também"
     assert any(i.get("class") == "Clouds" for i in terrain.findall("Item"))
     # o Ground de cada base continua (mesmo retângulo), mas não aparece nem colide: embaixo dele está o terreno
     for plot in _kids(_kids(ws)["Plots"]).values():
