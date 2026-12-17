@@ -199,7 +199,8 @@ Só entram as que ainda importam; o que foi corrigido depois ficou de fora. Em r
 - Pasteleiro e outros: faixas de espaço dos interiores (`PARTITION_D`, `PASSAGE`) à mão para o interior provisório; refazer após a Task 18; a lâmpada de teto do Barraco sumiu (só a lanterna a 7 studs); a escada do Sobrado é só enfeite.
 - Portas das lojas: jogador apertando E pode fechar uma porta que o segurança acabou de empurrar (travar o fechamento depois do empurrão); o tutorial não fecha a porta da Pastelaria a menos de 8 studs; trocar o sentido no meio do giro inverte a direção; falta spec do Lune para `ShopDoors`.
 - Os alcances de jogo ficaram como antes das lojas de 1,5 vez (decisão R28): uma rodada de ajuste se o dono sentir os seguranças curtos.
-- O teste ao vivo da guarita 3 e da câmera 3 (Eletrônicos) e do laser 4 (Joalheria), movidos para os fundos, passou no último publicado (v9); refazer no próximo.
+- **Publicada a v10 (17/12/2026)** com toda a parte A. Conferido no ar: `game_check` 211 ok, `guards_check` 80 ok, `terrain_check` 144 ok, `models_check` e `swaps_check` sem falhas, e os 76 scripts do jogo iguais aos gerados. O que só dá para ver jogando (o dono testa): o celular com "gráficos baixos" ligado, o pulo da cama elástica, o volume do som de fundo com fone, o céu sem emenda torta e a cortina de luz do portal da zona 1.
+- O teste ao vivo da guarita 3 e da câmera 3 (Eletrônicos) e do laser 4 (Joalheria), movidos para os fundos, passou de novo na versão publicada v10 (17/12/2026, `guards_check` 80 ok, 0 falharam).
 
 **Pedestres e bichinhos**
 - Pedestres: corpo meio montado não é destruído se der erro; teleporte na troca de zona pode aparecer na vista perto de uma divisa.
