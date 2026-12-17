@@ -27,6 +27,10 @@ todas na altura do jogador (5 a 11 studs), menos `aereo` e `marcos`. A folha de 
 perto), `topo_<Id>` (a fachada vista de um pouco mais alto, com o que tem no telhado) e `topo_oeste` (a praça e
 as bases vistas de cima, para conferir o chão de terreno), por exemplo
 `node avenida/tools/preview/render.mjs /tmp/m.json /tmp/lojas loja_Pastelaria topo_Joalheria`.
+A porta da frente de cada loja (Task 19) sai fechada; `--portas <Id>=<estado>,...` abre a de cada loja pedida, `aberta`
+(para dentro) ou `fora` (aberta para fora), por exemplo
+`node avenida/tools/preview/render.mjs /tmp/m.json /tmp/portas --portas Joalheria=aberta,Posto=fora loja_Pastelaria loja_Joalheria loja_Posto`
+(cada folha é a âncora `PortaLojaFolha` na dobradiça; o `export.py` dá o giro dela em `swaps[].door`).
 
 Para comparar com uma versão antiga: `git show <commit>:avenida/place/AvenidaDoAssalto.rbxlx > /tmp/antes.rbxlx`
 e rode o export e o render nela (`out/antes`).

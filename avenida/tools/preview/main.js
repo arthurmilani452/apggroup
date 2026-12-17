@@ -306,6 +306,9 @@ function sunDirection(clock) {
 // ---------------------------------------------------------------- cena
 
 let DATA = null;
+// estado da porta da frente de cada loja na foto (Task 19): ?portas=Pastelaria=fechada,Joalheria=aberta,Posto=fora
+const DOOR_STATES = Object.fromEntries((new URLSearchParams(location.search).get('portas') || '').split(',')
+	.filter((s) => s.includes('=')).map((s) => s.split('=')));
 let composer = null, bloomComposer = null, bloom = null;
 const dark = new THREE.MeshBasicMaterial({ color: 0x000000, fog: false });
 
@@ -397,7 +400,10 @@ async function placeSwaps() {
 			});
 		}
 		inst.position.set(...s.pos);
-		inst.rotation.y = THREE.MathUtils.degToRad(s.yaw);
+		// folha da porta da frente de uma loja (Task 19): a âncora é a dobradiça; aberta para dentro soma o giro "turn",
+		// para fora subtrai (?portas=<Id>=aberta|fora|fechada, do render.mjs --portas)
+		const way = s.door ? { aberta: 1, fora: -1 }[DOOR_STATES[s.door.shop]] || 0 : 0;
+		inst.rotation.y = THREE.MathUtils.degToRad(s.yaw + (way ? way * s.door.turn : 0));
 		// Model3DScale: um número (a mesma escala nos 3 eixos) ou [x, y, z], cada eixo do frame do modelo (como o Swaps)
 		if (Array.isArray(s.scale)) inst.scale.set(...s.scale);
 		else inst.scale.multiplyScalar(s.scale);

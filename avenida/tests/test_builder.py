@@ -474,54 +474,59 @@ def test_shop_rooms(tmp_path):
         assert b0 - a1 >= 8 - 1e-6, (sid, "vão", b0 - a1)
 
 
+def _check_shop_reachable(shop, sid, extra=()):
+    """Andando de dentro da porta da frente, com a largura de um segurança (Config.GuardAI.AgentRadius = 2), dá para
+    chegar ao alcance do caixa (10 studs), às vitrines e à sala dos fundos pelo vão, e ao ponto onde nasce o reforço (4
+    studs da porta dos fundos na direção do caixa); e sobra chão livre nas vitrines e nos fundos. extra: mais caixas
+    (u0, u1, y0, y1, d0, d1) que colidem (as folhas da porta da frente abertas, Task 19)."""
+    radius, step = 2.0, 0.5
+    kids = _kids(shop)
+    solid = []
+    for b in [_local_box(shop, p) for p in _parts(shop) if _flag(p, "CanCollide")] + list(extra):
+        if b[3] <= shops_mod.FLOOR_TOP + 0.6 or b[2] >= shops_mod.FLOOR_TOP + 5.2:  # fora da altura do corpo
+            continue
+        solid.append(b)
+    (w, depth), wall = shops_mod.size(sid), shops_mod.scale(sid)
+    inner = w / 2 - wall
+    nu, nd = int(2 * inner / step), int((depth - wall) / step)
+
+    def cell_free(i, j):
+        u, d = -inner + (i + 0.5) * step, (j + 0.5) * step
+        return all(u + radius <= b[0] or u - radius >= b[1] or d + radius <= b[4] or d - radius >= b[5] for b in solid) \
+            and abs(u) + radius <= inner and wall + radius <= d
+
+    free = {(i, j) for i in range(nu) for j in range(nd) if cell_free(i, j)}
+    start = (nu // 2, int((wall + radius + 0.5) / step))
+    assert start in free, sid
+    seen, todo = {start}, [start]
+    while todo:
+        i, j = todo.pop()
+        for n in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+            if n in free and n not in seen:
+                seen.add(n)
+                todo.append(n)
+    pts = [(-inner + (i + 0.5) * step, (j + 0.5) * step) for i, j in seen]
+    reg = _local_box(shop, kids["Register"])
+    ru, rd = (reg[0] + reg[1]) / 2, (reg[4] + reg[5]) / 2
+    assert any(math.hypot(u - ru, d - rd) <= 10 for u, d in pts), (sid, "caixa")
+    door = _local_box(shop, kids["BackDoor"])
+    du, dd = (door[0] + door[1]) / 2, (door[4] + door[5]) / 2
+    n = math.hypot(ru - du, rd - dd)
+    su, sd = du + 4 * (ru - du) / n, dd + 4 * (rd - dd) / n
+    assert any(math.hypot(u - su, d - sd) <= 1.0 for u, d in pts), (sid, "reforço", round(su, 1), round(sd, 1))
+    rooms = _kids(kids["Rooms"])
+    for name, least in (("DisplayArea", 300), ("BackRoom", 200)):
+        b = _local_box(shop, rooms[name])
+        area = sum(step * step for u, d in pts if b[4] <= d <= b[5])
+        assert area >= least, (sid, name, area)
+
+
 def test_shop_rooms_are_reachable(tmp_path):
     """Task 16c: andando de dentro da porta da frente, com a largura de um segurança (Config.GuardAI.AgentRadius = 2), dá
     para chegar ao alcance do caixa (10 studs), às vitrines e à sala dos fundos pelo vão, e ao ponto onde nasce o reforço
     (4 studs da porta dos fundos na direção do caixa); e sobra chão livre nas vitrines e nos fundos para a Task 18."""
-    radius, step = 2.0, 0.5
     for sid, shop in _kids(_kids(_workspace(tmp_path))["Shops"]).items():
-        kids = _kids(shop)
-        solid = []
-        for p in _parts(shop):
-            if not _flag(p, "CanCollide"):
-                continue
-            b = _local_box(shop, p)
-            if b[3] <= shops_mod.FLOOR_TOP + 0.6 or b[2] >= shops_mod.FLOOR_TOP + 5.2:  # fora da altura do corpo
-                continue
-            solid.append(b)
-        (w, depth), wall = shops_mod.size(sid), shops_mod.scale(sid)
-        inner = w / 2 - wall
-        nu, nd = int(2 * inner / step), int((depth - wall) / step)
-
-        def cell_free(i, j):
-            u, d = -inner + (i + 0.5) * step, (j + 0.5) * step
-            return all(u + radius <= b[0] or u - radius >= b[1] or d + radius <= b[4] or d - radius >= b[5] for b in solid) \
-                and abs(u) + radius <= inner and wall + radius <= d
-
-        free = {(i, j) for i in range(nu) for j in range(nd) if cell_free(i, j)}
-        start = (nu // 2, int((wall + radius + 0.5) / step))
-        assert start in free, sid
-        seen, todo = {start}, [start]
-        while todo:
-            i, j = todo.pop()
-            for n in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
-                if n in free and n not in seen:
-                    seen.add(n)
-                    todo.append(n)
-        pts = [(-inner + (i + 0.5) * step, (j + 0.5) * step) for i, j in seen]
-        reg = _local_box(shop, kids["Register"])
-        ru, rd = (reg[0] + reg[1]) / 2, (reg[4] + reg[5]) / 2
-        assert any(math.hypot(u - ru, d - rd) <= 10 for u, d in pts), (sid, "caixa")
-        door = _local_box(shop, kids["BackDoor"])
-        du, dd = (door[0] + door[1]) / 2, (door[4] + door[5]) / 2
-        n = math.hypot(ru - du, rd - dd)
-        su, sd = du + 4 * (ru - du) / n, dd + 4 * (rd - dd) / n
-        assert any(math.hypot(u - su, d - sd) <= 1.0 for u, d in pts), (sid, "reforço", round(su, 1), round(sd, 1))
-        rooms = _kids(kids["Rooms"])
-        for name, least in (("DisplayArea", 300), ("BackRoom", 200)):
-            b = _local_box(shop, rooms[name])
-            area = sum(step * step for u, d in pts if b[4] <= d <= b[5])
-            assert area >= least, (sid, name, area)
+        _check_shop_reachable(shop, sid)
 
 
 # ---------------------------------------------------------------- fachadas das lojas (fase 3, Task 17)
@@ -1098,7 +1103,11 @@ def test_guard_posts_are_clear_of_solid_parts(tmp_path):
 
 def _segment_hits_box(a, b, part):
     """O segmento a-b atravessa a caixa (orientada) da peça?"""
-    c, axes, half = _box(part)
+    return _segment_hits_obb(a, b, *_box(part))
+
+
+def _segment_hits_obb(a, b, c, axes, half):
+    """O segmento a-b atravessa a caixa de centro c, eixos locais `axes` (no mundo) e meio-tamanho `half`?"""
 
     def local(v):
         d = [v[i] - c[i] for i in range(3)]
@@ -1119,22 +1128,27 @@ def _segment_hits_box(a, b, part):
     return True
 
 
+def _reveal_cameras(reg):
+    """As posições da câmera da revelação (Cutscenes.Show) de uma loja, no começo e no fim do movimento (Push), para o
+    caixa no ponto `reg`: [(rótulo, ponto)]."""
+    show = re.search(r"Show = \{ Seconds = [\d.]+, Offset = \{ (-?[\d.]+), (-?[\d.]+), (-?[\d.]+) \}.*?Push = ([\d.]+)", _config())
+    assert show, "Config.Cutscenes.Show não encontrado"
+    ox, oy, oz, push = (float(v) for v in show.groups())
+    side = -1 if reg[2] > 0 else 1  # mesma regra do Cutscenes.Show
+    cam = (reg[0] + ox, reg[1] + oy, reg[2] + side * oz)
+    end = tuple(cam[i] + (reg[i] - cam[i]) * push for i in range(3))
+    return [("início", cam), ("fim", end)]
+
+
 def test_shop_reveal_camera_sees_register_from_road_side(tmp_path):
     """Revisão final fase 2 (Cutscenes.Show): a câmera da revelação fica do lado da pista de cada loja e nada visível
     (Transparency < 0,9) atravessa a linha câmera-caixa, do começo ao fim do movimento (Push)."""
-    text = _config()
-    show = re.search(r"Show = \{ Seconds = [\d.]+, Offset = \{ (-?[\d.]+), (-?[\d.]+), (-?[\d.]+) \}.*?Push = ([\d.]+)", text)
-    assert show, "Config.Cutscenes.Show não encontrado"
-    ox, oy, oz, push = (float(v) for v in show.groups())
     ws = _workspace(tmp_path)
     everything = _parts(ws)
     for sid, shop in _kids(_kids(ws)["Shops"]).items():
         reg_part = _kids(shop)["Register"]
         reg = _pos(reg_part)
-        side = -1 if reg[2] > 0 else 1  # mesma regra do Cutscenes.Show
-        cam = (reg[0] + ox, reg[1] + oy, reg[2] + side * oz)
-        end = tuple(cam[i] + (reg[i] - cam[i]) * push for i in range(3))
-        for label, c in (("início", cam), ("fim", end)):
+        for label, c in _reveal_cameras(reg):
             assert abs(c[2]) < abs(reg[2]), (sid, label, "câmera atrás da loja")
             blockers = []
             for p in everything:
@@ -1144,6 +1158,172 @@ def test_shop_reveal_camera_sees_register_from_road_side(tmp_path):
                 if _segment_hits_box(c, reg, p):
                     blockers.append(_name(p))
             assert blockers == [], (sid, label, sorted(set(blockers)))
+
+
+# ---------------------------------------------------------------- portas da frente (fase 3, Task 19)
+
+DOOR_MODEL = "PortaLojaFolha"
+DOOR_GAP = 16  # o vão da frente (Task 16c: meia porta de 8)
+DOOR_SLACK = 0.1  # folga que as folhas fechadas deixam no meio e em cada batente (ninguém passa)
+
+
+def _door_config():
+    """Config.ShopDoors: {Swing, Angle, AutoClose, AutoCloseRadius, PushDelay}."""
+    m = re.search(r"^Config\.ShopDoors = \{([^}]*)\}", _config(), re.M)
+    assert m, "Config.ShopDoors não encontrado"
+    return {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", m.group(1))}
+
+
+def _see_through():
+    """Config.Combat.SeeThrough: peça com Transparency daí para cima não segura golpe nem tiro."""
+    return float(re.search(r"\bSeeThrough = ([\d.]+)", _config()).group(1))
+
+
+def _door_gap(shop):
+    """(u0, u1, top, d0, d1) do vão da frente em coordenadas da loja: entre a FrontL e a FrontR, do piso até a verga (o
+    Lintel) e na espessura da parede."""
+    shell = _shell(shop)
+    left, right, lintel = (_local_box(shop, shell[n]) for n in ("FrontL", "FrontR", "Lintel"))
+    return left[1], right[0], lintel[2], left[4], left[5]
+
+
+def _open_leaves(shop, way):
+    """As duas folhas da porta da frente abertas Config.ShopDoors.Angle graus pela dobradiça (girando no eixo Y do mundo,
+    como o ShopDoors), way = 1 para dentro da loja e -1 para fora: para cada Panel, a caixa orientada (centro, eixos,
+    meio-tamanho) no mundo e os 8 cantos em coordenadas da loja (u, y, d)."""
+    angle = math.radians(_door_config()["Angle"])
+    xc, s = _shop_frame(shop)
+    out = []
+    for name in ("Leaf1", "Leaf2"):
+        leaf = _kids(_kids(_kids(shop)["FrontDoor"])[name])
+        hinge = _pos(leaf["Hinge"])
+        c, axes, half = _box(leaf["Panel"])
+        vx, vz = c[0] - hinge[0], c[2] - hinge[2]  # da dobradiça até o meio da folha
+        # CFrame.Angles(0, a, 0) leva (x, z) para (x cos a + z sin a, -x sin a + z cos a): a ponta anda (vz, -vx) por a;
+        # para dentro é +s em z
+        a = way * angle * (1 if -vx * s > 0 else -1)
+
+        def turn(v, a=a):
+            return (v[0] * math.cos(a) + v[2] * math.sin(a), v[1], -v[0] * math.sin(a) + v[2] * math.cos(a))
+
+        rel = turn((c[0] - hinge[0], c[1] - hinge[1], c[2] - hinge[2]))
+        center = (hinge[0] + rel[0], hinge[1] + rel[1], hinge[2] + rel[2])
+        taxes = [turn(ax) for ax in axes]
+        corners = []
+        for i in (-1, 1):
+            for j in (-1, 1):
+                for k in (-1, 1):
+                    q = [center[n] + i * half[0] * taxes[0][n] + j * half[1] * taxes[1][n] + k * half[2] * taxes[2][n] for n in range(3)]
+                    corners.append((q[0] - xc, q[1], s * q[2] - shops_mod.EDGE))
+        out.append(((center, taxes, half), corners))
+    return out
+
+
+def test_front_doors(tmp_path):
+    """Task 19 (spec A.7): no vão da frente de cada loja (16 de largura, do piso à verga), o Model FrontDoor, fora da Shell (o
+    Swaps esconderia as peças dentro da âncora da fachada), com as folhas Leaf1 e Leaf2 e a peça fantasma Center no meio do
+    vão, olhando para a pista, com o DoorPrompt (8 studs, sem segurar, sem linha de visão, ActionKey PROMPT_DOOR_OPEN).
+    Cada folha é a âncora PortaLojaFolha (sem escala, Color_Moldura na cor do acabamento da loja, o vidro transparente) com a
+    Anchor na dobradiça (no chão do vão, girada 0 na folha que vai para +X e 180 na que vai para -X), a Hinge fantasma no
+    eixo da dobradiça e o Panel, a colisão da folha: colide, entra na consulta (linha de visão), não toca, quase transparente
+    (o vidro da versão em blocos não tapa a câmera da revelação) e com um PathfindingModifier PassThrough (o caminho dos
+    seguranças atravessa a porta, que eles empurram). O resto da folha é enfeite (não colide). Fechadas, as duas folhas tapam
+    o vão: de batente a batente (folga de até 0,1 no meio e em cada batente), do chão (até 0,5) até perto da verga (até 0,5)
+    e dentro da espessura da parede."""
+    ws = _workspace(tmp_path)
+    anchors = [a for a in common.ANCHORS if a[0] == DOOR_MODEL]
+    assert len(anchors) == 2 * len(common.SHOPS), anchors
+    floor = shops_mod.FLOOR_TOP
+    for sid, shop in _kids(_kids(ws)["Shops"]).items():
+        kids = _kids(shop)
+        assert "FrontDoor" in kids and kids["FrontDoor"].get("class") == "Model", sid
+        assert not any(_name(i) in ("FrontDoor", "Leaf1", "Leaf2", "DoorPrompt") for i in _walk(kids["Shell"])), sid
+        door = _kids(kids["FrontDoor"])
+        assert sorted(door) == ["Center", "Leaf1", "Leaf2"], (sid, sorted(door))
+        u0, u1, top, d0, d1 = _door_gap(shop)
+        assert abs((u1 - u0) - DOOR_GAP) < 1e-6 and abs(top - (floor + 12)) < 1e-6, (sid, u0, u1, top)
+        s = shops_mod.SIDE[sid]
+        # o Center: fantasma no meio do vão, olhando para a pista, com o prompt
+        center = door["Center"]
+        assert _prop(center, "Transparency").text == "1" and not _flag(center, "CanCollide") and not _flag(center, "CanQuery"), sid
+        cb = _local_box(shop, center)
+        assert abs((cb[0] + cb[1]) / 2 - (u0 + u1) / 2) < 1e-6 and d0 <= (cb[4] + cb[5]) / 2 <= d1, (sid, cb)
+        assert floor + 2 <= (cb[2] + cb[3]) / 2 <= floor + 7, (sid, cb)
+        look = [-a for a in _box(center)[1][2]]  # LookVector = -Z da peça
+        assert look[2] * s < -0.99, (sid, "o Center olha para a pista", look)
+        prompts = [i for i in center.findall("Item") if i.get("class") == "ProximityPrompt"]
+        assert [_name(p) for p in prompts] == ["DoorPrompt"], sid
+        prompt = prompts[0]
+        assert float(_prop(prompt, "MaxActivationDistance").text) == 8 and float(_prop(prompt, "HoldDuration").text) == 0, sid
+        assert _prop(prompt, "RequiresLineOfSight").text == "false", sid
+        assert _attrs(prompt).get("ActionKey") == "PROMPT_DOOR_OPEN", sid
+        assert "ShopId" not in _attrs(center), sid  # o PromptFilter acharia que é o caixa
+        # as folhas
+        spans = []
+        hinges = []
+        for name in ("Leaf1", "Leaf2"):
+            leaf = door[name]
+            attrs = _attrs(leaf)
+            assert leaf.get("class") == "Model" and attrs.get("Model3D") == DOOR_MODEL and "Model3DScale" not in attrs, (sid, name)
+            assert attrs.get("Color_Moldura") == shops_mod.PALETTE[sid]["trim"], (sid, name, attrs)
+            assert attrs.get("Alpha_Vidro") == pytest.approx(0.55), (sid, name)
+            parts = _kids(leaf)
+            assert {"Anchor", "Hinge", "Panel"} <= set(parts), (sid, name, sorted(parts))
+            hinge, panel = parts["Hinge"], parts["Panel"]
+            assert _prop(hinge, "Transparency").text == "1" and not _flag(hinge, "CanCollide") and not _flag(hinge, "CanQuery")
+            hp = _pos(hinge)
+            hu, hd = hp[0] - _shop_frame(shop)[0], s * hp[2] - shops_mod.EDGE
+            assert abs(_box(hinge)[1][1][1]) > 0.999, (sid, name, "a Hinge em pé")
+            assert u0 < hu < u1 and d0 < hd < d1 and abs(abs(hu) - 8) < 0.5, (sid, name, hu, hd)
+            ax, ay, az = _pos(parts["Anchor"])
+            assert (ax, az) == pytest.approx((hp[0], hp[2])) and ay == pytest.approx(floor), (sid, name)
+            ry = 0 if hu < 0 else 180  # a folha vai da dobradiça para o meio do vão
+            mine = [(r, sc) for _, (x, y, z), r, sc in anchors if abs(x - ax) < 1e-3 and abs(z - az) < 1e-3 and abs(y - floor) < 1e-6]
+            assert mine == [(ry, 1.0)], (sid, name, ry, mine)
+            assert _flag(panel, "CanCollide") and _flag(panel, "CanQuery") and not _flag(panel, "CanTouch"), (sid, name)
+            alpha = float(_prop(panel, "Transparency").text)
+            assert 0.9 <= alpha < _see_through(), (sid, name, alpha)  # segura golpe e tiro (CombatRules.SeeThrough)
+            mods = [i for i in panel.findall("Item") if i.get("class") == "PathfindingModifier"]
+            assert len(mods) == 1 and _prop(mods[0], "PassThrough").text == "true", (sid, name)
+            for p in _parts(leaf):
+                if _name(p) not in ("Panel",):
+                    assert not _flag(p, "CanCollide") and not _flag(p, "CanQuery") and not _flag(p, "CanTouch"), (sid, name, _name(p))
+            b = _local_box(shop, panel)
+            assert b[2] <= floor + 0.5 and b[3] >= top - 0.5 and b[3] < top, (sid, name, b)
+            assert d0 <= b[4] and b[5] <= d1, (sid, name, b)
+            assert b[0] <= hu <= b[1], (sid, name, "a dobradiça na folha")
+            spans.append((b[0], b[1]))
+            hinges.append(hu)
+        (a0, a1), (b0, b1) = sorted(spans)
+        slack = DOOR_SLACK + 1e-6
+        assert a0 - u0 <= slack and u1 - b1 <= slack and 0 <= b0 - a1 <= slack, (sid, spans)
+        assert a0 >= u0 - 1e-6 and b1 <= u1 + 1e-6, (sid, spans)
+        assert sorted(hinges)[0] < 0 < sorted(hinges)[1], (sid, hinges)
+
+
+def test_open_front_doors_leave_the_shop_free(tmp_path):
+    """Task 19 (regra R-A7, o jogo fica livre): as folhas abertas (Config.ShopDoors.Angle graus pela dobradiça, para dentro e
+    para fora) deixam a passagem da porta com pelo menos 14 studs, não tapam a linha da câmera da revelação até o caixa e,
+    mesmo se colidissem, os seguranças ainda chegam ao caixa, às vitrines, aos fundos e ao ponto do reforço."""
+    assert _door_config() == {"Swing": 0.4, "Angle": 95, "AutoClose": 20, "AutoCloseRadius": 10, "PushDelay": 0.8}
+    ws = _workspace(tmp_path)
+    for sid, shop in _kids(_kids(ws)["Shops"]).items():
+        u0, u1, _, d0, d1 = _door_gap(shop)
+        reg = _pos(_kids(shop)["Register"])
+        for way in (1, -1):
+            leaves = _open_leaves(shop, way)
+            boxes = []
+            for (c, axes, half), corners in leaves:
+                us, ys, ds = [q[0] for q in corners], [q[1] for q in corners], [q[2] for q in corners]
+                boxes.append((min(us), max(us), min(ys), max(ys), min(ds), max(ds)))
+                # a folha aberta fica de lado, rente ao batente dela
+                assert max(abs(u) for u in us) <= DOOR_GAP / 2 + 1.0, (sid, way, max(abs(u) for u in us))
+                assert (max(ds) > d1 + 6) if way > 0 else (min(ds) < d0 - 6), (sid, way, "abriu para o lado certo")
+                for label, cam in _reveal_cameras(reg):
+                    assert not _segment_hits_obb(cam, reg, c, axes, half), (sid, way, label)
+            inner = min(abs(q[0]) for _, corners in leaves for q in corners)
+            assert 2 * inner >= 14, (sid, way, "passagem", 2 * inner)
+            _check_shop_reachable(shop, sid, boxes)
 
 
 # ---------------------------------------------------------------- árvores cortadas e vulcão (fase 3, Task 4)

@@ -27,7 +27,16 @@ os scripts dele; não há jogadores nem física. Então o script enviado:
      a luz); os lasers da Joalheria ligando e desligando (atributo On, que a tela confere); um boneco R15 de verdade
      como personagem de outro jogador falso, nocauteado no ar (Combat.Knock desce até o chão antes de ancorar; sem
      física na sessão, ele ficaria parado onde está) e no chão (não mexe), e de pé de novo depois do KnockTime;
-  6. roda os specs puros de avenida/tests (os que não usam o Lune) dentro do Roblox: as funções puras valem lá também.
+  6. roda os specs puros de avenida/tests (os que não usam o Lune) dentro do Roblox: as funções puras valem lá também;
+  7. portas das lojas (Task 19): o lugar publicado pode não ter a porta da frente (Model FrontDoor); antes de ligar os
+     sistemas, a sessão monta em cada loja sem ela a porta que o gerador monta agora (shops.build_shop), peça por peça,
+     então o Swaps, o ShopDoors e o Guards a encontram como no jogo. Confere: o prompt de cada porta; fechada, raios no vão
+     batem no Panel (colide); o ShopDoors.Toggle de fora abre para dentro (Config.ShopDoors.Angle, em Swing), de dentro
+     para fora, e de novo fecha; aberta, o vão fica livre e o Panel não colide; a folha gira inteira (Panel, Hinge, Anchor
+     e o modelo 3D do Swaps juntos); fecha sozinha (AutoClose encurtado na sessão); um jogador a até AutoCloseRadius
+     segura aberta (ShopDoors.Step com gente falsa); quem está no tutorial abre a da Pastelaria chegando perto; o
+     PushFor abre e devolve PushDelay; e um segurança perseguindo um boneco R15 do outro lado da porta fechada empurra
+     a porta e fica parado o tempo do PushFor.
 Os nomes do mapa que faltam no lugar publicado são procurados também no .rbxlx gerado agora (avenida/place): faltar
 só no publicado (mapa antigo) é aviso; faltar nos dois é falha.
 
@@ -123,6 +132,60 @@ def specs():
     return out, files
 
 
+def front_doors():
+    """A porta da frente (o Model FrontDoor) de cada loja, montada agora pelo gerador (shops.build_shop, na semente da loja):
+    {ShopId: Inst}."""
+    sys.path.insert(0, os.path.join(AVENIDA, "builder"))
+    import common
+    import shops
+
+    out = {}
+    state = common.RNG.getstate()
+    try:
+        for k, sid in enumerate(common.SHOPS):
+            common.reseed(300 + k)
+            door = shops.build_shop(sid).find("FrontDoor")
+            if door is not None:
+                out[sid] = door
+    finally:
+        common.RNG.setstate(state)
+    return out
+
+
+def lua_value(v):
+    """Uma propriedade ou um atributo do gerador (tools/rbxlx.py) como valor Luau; o Token (enum) vira { token = n }."""
+    from rbxlx import CF, Color, Color8, Token, V3
+
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return repr(float(v))
+    if isinstance(v, str):
+        return json.dumps(v, ensure_ascii=False)
+    if isinstance(v, V3):
+        return f"Vector3.new({v.x}, {v.y}, {v.z})"
+    if isinstance(v, CF):
+        return "CFrame.new(" + ", ".join(repr(float(c)) for c in (*v.p, *v.r)) + ")"
+    if isinstance(v, Color8):
+        return f"Color3.fromRGB({v.r}, {v.g}, {v.b})"
+    if isinstance(v, Color):
+        return f"Color3.new({v.r}, {v.g}, {v.b})"
+    if isinstance(v, Token):
+        return f"{{ token = {v.value} }}"
+    if isinstance(v, (tuple, list)) and len(v) == 3:  # atributo de cor (r, g, b de 0 a 255)
+        return f"Color3.fromRGB({int(v[0])}, {int(v[1])}, {int(v[2])})"
+    raise TypeError(f"valor sem Luau: {v!r}")
+
+
+def lua_inst(inst):
+    """Uma árvore do gerador (Inst) como tabela Luau { class, name, props, attributes, children }."""
+    props = ", ".join(f"[{json.dumps(k)}] = {lua_value(v)}" for k, v in sorted(inst.props.items()))
+    attrs = ", ".join(f"[{json.dumps(k)}] = {lua_value(v)}" for k, v in sorted(inst.attributes.items()))
+    kids = ", ".join(lua_inst(c) for c in inst.children)
+    return (f"{{ class = {json.dumps(inst.cls)}, name = {json.dumps(inst.name)}, props = {{ {props} }}, "
+            f"attributes = {{ {attrs} }}, children = {{ {kids} }} }}")
+
+
 def lua_list(items):
     return "{\n" + "".join(f"\t{{ {json.dumps(name)}, {long_string(src)} }},\n" for name, src in items) + "}"
 
@@ -138,6 +201,7 @@ def build_script():
         "local GAME_SOURCES = " + lua_list(modules(GAME)),
         "local SPEC_SOURCES = " + lua_list(spec_list),
         "local SPEC_FILES = " + files,
+        "local FRONT_DOORS = {\n" + "".join(f"\t[{json.dumps(sid)}] = {lua_inst(door)},\n" for sid, door in front_doors().items()) + "}",
         default_data(),
         f"""
 local HttpService = game:GetService("HttpService")
@@ -184,6 +248,46 @@ local function makeFolder(parent, name, list)
 end
 local Shared = makeFolder(ReplicatedStorage, "Shared", SHARED_SOURCES)
 local GameFolder = makeFolder(ServerScriptService, "Game", GAME_SOURCES)
+
+-- 1b) a porta da frente de cada loja (Task 19): a loja do lugar publicado que não tem ganha a do gerador de agora
+local function enumItem(current, value)
+	for _, item in current.EnumType:GetEnumItems() do
+		if item.Value == value then
+			return item
+		end
+	end
+	return current
+end
+local function buildNode(node, parent)
+	local inst = Instance.new(node.class)
+	inst.Name = node.name
+	for key, value in node.props do
+		if type(value) == "table" and value.token then
+			inst[key] = enumItem(inst[key], value.token)
+		else
+			inst[key] = value
+		end
+	end
+	for key, value in node.attributes do
+		inst:SetAttribute(key, value)
+	end
+	for _, child in node.children do
+		buildNode(child, inst)
+	end
+	inst.Parent = parent
+	return inst
+end
+out.doorsBuilt = {{}}
+do
+	local folder = Workspace:FindFirstChild("Shops")
+	for _, shop in if folder then folder:GetChildren() else {{}} do
+		local id = shop:GetAttribute("ShopId")
+		if shop:IsA("Model") and type(id) == "string" and FRONT_DOORS[id] and not shop:FindFirstChild("FrontDoor") then
+			buildNode(FRONT_DOORS[id], shop)
+			table.insert(out.doorsBuilt, id)
+		end
+	end
+end
 
 -- 2) o que o Main faz ao ligar
 local Config = require(Shared.Config)
@@ -791,6 +895,234 @@ do
 	play.feedback = r
 end
 
+-- 5c) portas das lojas (Task 19): ShopDoors (abre, fecha, colide, gira inteira, fecha sozinha, tutorial, PushFor) e o
+-- segurança que empurra a porta fechada
+do
+	local D = Registry.ShopDoors
+	local r = {{ exists = type(D) == "table" and type(D.Toggle) == "function" }}
+	play.doors = r
+	local function doorOf(id)
+		local shop = byId[id]
+		return shop and shop:FindFirstChild("FrontDoor")
+	end
+	local shopCount, found, prompts = 0, 0, 0
+	for id in byId do
+		shopCount += 1
+		local door = doorOf(id)
+		local center = door and door:FindFirstChild("Center")
+		local prompt = center and center:FindFirstChild("DoorPrompt")
+		if door then found += 1 end
+		if prompt and prompt:IsA("ProximityPrompt") and prompt.MaxActivationDistance == 8 and prompt.HoldDuration == 0
+			and prompt:GetAttribute("ActionKey") == "PROMPT_DOOR_OPEN" then
+			prompts += 1
+		end
+	end
+	r.shops, r.found, r.prompts = shopCount, found, prompts
+	if r.exists and found > 0 then
+		local function panels(door)
+			local list = {{}}
+			for _, leaf in {{ door.Leaf1, door.Leaf2 }} do
+				table.insert(list, leaf.Panel)
+			end
+			return list
+		end
+		-- raios de fora para dentro no vão (4 pontos ao longo da porta, na altura do peito): quantos batem num Panel
+		local function rays(door, respect)
+			local center = door.Center
+			local look = center.CFrame.LookVector
+			local right = center.CFrame.RightVector
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Include
+			params.FilterDescendantsInstances = {{ door }}
+			params.RespectCanCollide = respect
+			local hits = 0
+			for _, du in {{ -5, -1.5, 1.5, 5 }} do
+				local from = center.Position + right * du + look * 3
+				local hit = Workspace:Raycast(from, -look * 6, params)
+				if hit and hit.Instance.Name == "Panel" then
+					hits += 1
+				end
+			end
+			return hits
+		end
+		local function solid(door)
+			local n = 0
+			for _, p in panels(door) do
+				if p.CanCollide then n += 1 end
+			end
+			return n
+		end
+		-- cada peça da folha (com o modelo 3D do Swaps) no frame da Hinge: tem de ficar igual depois de girar
+		local function rel(leaf)
+			local out2 = {{}}
+			for _, d in leaf:GetDescendants() do
+				if d:IsA("BasePart") then
+					out2[d] = leaf.Hinge.CFrame:ToObjectSpace(d.CFrame)
+				end
+			end
+			return out2
+		end
+		local function drift(before, leaf)
+			local worst = 0
+			for part, cf in before do
+				local now = leaf.Hinge.CFrame:ToObjectSpace(part.CFrame)
+				worst = math.max(worst, (now.Position - cf.Position).Magnitude, (now.LookVector - cf.LookVector).Magnitude)
+			end
+			return worst
+		end
+		-- a ponta da folha (a ponta do Panel mais longe da dobradiça), a partir da dobradiça
+		local function tipOf(leaf)
+			local p, h = leaf.Panel, leaf.Hinge.Position
+			local a, b = p.CFrame * Vector3.new(p.Size.X / 2, 0, 0), p.CFrame * Vector3.new(-p.Size.X / 2, 0, 0)
+			return if (a - h).Magnitude > (b - h).Magnitude then a - h else b - h
+		end
+		-- quanto a ponta da folha andou para dentro (+) ou para fora (-) da loja, e o giro em graus
+		local function swingOf(door, leaf, closedTip)
+			local look = door.Center.CFrame.LookVector
+			local tip = tipOf(leaf)
+			local a, b = Vector3.new(closedTip.X, 0, closedTip.Z).Unit, Vector3.new(tip.X, 0, tip.Z).Unit
+			return -tip:Dot(look), math.deg(math.acos(math.clamp(a:Dot(b), -1, 1)))
+		end
+		local swing = Config.ShopDoors.Swing + 0.25
+		local id = if doorOf("Posto") then "Posto" else nil
+		for k in byId do
+			if not id and doorOf(k) then
+				id = k
+			end
+		end
+		local door = doorOf(id)
+		r.id = id
+		local center = door.Center
+		local look = center.CFrame.LookVector
+		local outside, inside = center.Position + look * 5, center.Position - look * 5
+		local tips = {{ tipOf(door.Leaf1), tipOf(door.Leaf2) }}
+		local closedCF = {{ door.Leaf1.Panel.CFrame, door.Leaf2.Panel.CFrame }}
+		r.swapped = (door.Leaf1:FindFirstChild("Model3D") ~= nil and 1 or 0) + (door.Leaf2:FindFirstChild("Model3D") ~= nil and 1 or 0)
+		r.closed = {{ open = D.IsOpen(id), hits = rays(door, true), solid = solid(door), key = center.DoorPrompt:GetAttribute("ActionKey") }}
+		local before = {{ rel(door.Leaf1), rel(door.Leaf2) }}
+		local t1 = os.clock()
+		try("ShopDoors.Toggle de fora", D.Toggle, id, outside)
+		r.openNow = D.IsOpen(id)
+		task.wait(swing)
+		local in1, deg1 = swingOf(door, door.Leaf1, tips[1])
+		local in2, deg2 = swingOf(door, door.Leaf2, tips[2])
+		r.inward = {{ open = D.IsOpen(id), hits = rays(door, true), hitsAny = rays(door, false), solid = solid(door),
+			key = center.DoorPrompt:GetAttribute("ActionKey"), tip = {{ in1, in2 }}, deg = {{ deg1, deg2 }}, seconds = os.clock() - t1 }}
+		r.rigid = math.max(drift(before[1], door.Leaf1), drift(before[2], door.Leaf2))
+		r.parts = 0
+		for _ in before[1] do r.parts += 1 end
+		try("ShopDoors.Toggle fecha", D.Toggle, id, outside)
+		task.wait(swing)
+		r.closedAgain = {{ open = D.IsOpen(id), hits = rays(door, true), solid = solid(door), key = center.DoorPrompt:GetAttribute("ActionKey"),
+			back = math.max((door.Leaf1.Panel.Position - closedCF[1].Position).Magnitude, (door.Leaf2.Panel.Position - closedCF[2].Position).Magnitude) }}
+		try("ShopDoors.Toggle de dentro", D.Toggle, id, inside)
+		task.wait(swing)
+		local out1 = swingOf(door, door.Leaf1, tips[1])
+		local out2 = swingOf(door, door.Leaf2, tips[2])
+		r.outward = {{ open = D.IsOpen(id), tip = {{ out1, out2 }}, hitsAny = rays(door, false) }}
+		D.Toggle(id)
+		task.wait(swing)
+		-- fecha sozinha: AutoClose encurtado só nesta sessão (não há jogadores perto)
+		local autoClose = Config.ShopDoors.AutoClose
+		Config.ShopDoors.AutoClose = 1
+		D.Toggle(id, outside)
+		local t2 = os.clock()
+		while D.IsOpen(id) and os.clock() - t2 < 5 do
+			task.wait(0.1)
+		end
+		local closedAfter = os.clock() - t2
+		Config.ShopDoors.AutoClose = autoClose
+		task.wait(swing)
+		r.auto = {{ closed = not D.IsOpen(id), seconds = closedAfter, solid = solid(door) }}
+		-- Step com gente falsa: um jogador a até AutoCloseRadius segura aberta; sem ninguém, fecha depois de AutoClose
+		D.Toggle(id, outside)
+		local t3 = os.clock()
+		local near = {{ {{ position = center.Position + look * (Config.ShopDoors.AutoCloseRadius - 1), tutorial = 6 }} }}
+		try("ShopDoors.Step perto", D.Step, t3 + autoClose + 5, near)
+		r.heldOpen = D.IsOpen(id)
+		try("ShopDoors.Step longe", D.Step, t3 + 2 * autoClose + 10, {{ {{ position = center.Position + look * 40, tutorial = 6 }} }})
+		r.closedLater = not D.IsOpen(id)
+		task.wait(swing)
+		-- tutorial: quem ainda está nos passos 1 a 3 abre a porta da Pastelaria chegando perto; quem terminou, não
+		local tid = Config.Tutorial.TargetShop
+		local tdoor = doorOf(tid)
+		if tdoor then
+			local tlook = tdoor.Center.CFrame.LookVector
+			local spot = tdoor.Center.Position + tlook * 4
+			try("ShopDoors.Step tutorial pronto", D.Step, os.clock(), {{ {{ position = spot, tutorial = 6 }} }})
+			r.tutorialDone = D.IsOpen(tid)
+			try("ShopDoors.Step tutorial", D.Step, os.clock(), {{ {{ position = spot, tutorial = 1 }} }})
+			r.tutorialOpen = D.IsOpen(tid)
+			task.wait(swing)
+			r.tutorialInward = -tipOf(tdoor.Leaf1):Dot(tlook)
+			if D.IsOpen(tid) then
+				D.Toggle(tid)
+				task.wait(swing)
+			end
+		end
+		-- PushFor: fechada abre e devolve PushDelay; aberta devolve 0
+		local p1 = try("ShopDoors.PushFor", D.PushFor, id)
+		local p2 = try("ShopDoors.PushFor aberta", D.PushFor, id)
+		r.push = {{ first = p1, second = p2, open = D.IsOpen(id), want = Config.ShopDoors.PushDelay }}
+		D.Toggle(id)
+		task.wait(swing)
+		-- um segurança perseguindo empurra a porta fechada: o do Quiosque (bate), por dentro perto da porta, e o alvo (boneco
+		-- R15 de um jogador falso, que bateu nele) do lado de fora
+		local gid = "Quiosque"
+		local gdoor = doorOf(gid)
+		local guard
+		for _, m in (Workspace:FindFirstChild("Guards") or Instance.new("Folder")):GetChildren() do
+			if m:GetAttribute("ShopId") == gid and m:GetAttribute("Extra") == false and m:GetAttribute("Knocked") == false then
+				guard = m
+			end
+		end
+		r.guard = {{ found = guard ~= nil and gdoor ~= nil }}
+		if guard and gdoor and Registry.Guards then
+			local g = r.guard
+			local okRig, rig = pcall(function()
+				return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+			end)
+			if not okRig then
+				g.err = "boneco: " .. tostring(rig)
+			else
+				local root = guard:FindFirstChild("HumanoidRootPart")
+				local hum = guard:FindFirstChildOfClass("Humanoid")
+				local saved = guard:GetPivot()
+				local gc, glook = gdoor.Center.Position, gdoor.Center.CFrame.LookVector
+				local y = root.Position.Y
+				guard:PivotTo(CFrame.lookAt(Vector3.new(gc.X, y, gc.Z) - glook * 4, Vector3.new(gc.X, y, gc.Z)))
+				rig.Name = "GameCheck_alvo"
+				rig.Parent = Workspace
+				local rigRoot = rig:FindFirstChild("HumanoidRootPart")
+				rigRoot.Anchored = true
+				rig:PivotTo(CFrame.new(Vector3.new(gc.X, y, gc.Z) + glook * 5))
+				local who = {{ Name = "GameCheckAlvo", DisplayName = "GameCheckAlvo", UserId = -24242428, Parent = Workspace, Character = rig }}
+				g.closedBefore = not D.IsOpen(gid)
+				local okHit, errHit = pcall(Registry.Guards.OnHit, guard, who)
+				g.hitErr = if okHit then false else tostring(errHit)
+				local t4 = os.clock()
+				while not D.IsOpen(gid) and os.clock() - t4 < 2 do
+					task.wait(0.05)
+				end
+				g.opened = D.IsOpen(gid)
+				g.after = os.clock() - t4
+				task.wait(0.1)
+				local here = root.Position
+				g.waiting = (hum.WalkToPoint - here).Magnitude < 1
+				g.awayFromTarget = (here - gc):Dot(glook) < 0
+				task.wait(Config.ShopDoors.PushDelay + 0.4)
+				g.walksAgain = (hum.WalkToPoint - root.Position).Magnitude > 1
+				pcall(Registry.Guards.OnPlayerRemoving, who)
+				rig:Destroy()
+				guard:PivotTo(saved)
+				if D.IsOpen(gid) then
+					D.Toggle(gid)
+				end
+			end
+		end
+	end
+end
+
 -- 6) os specs puros dentro do Roblox
 local function walk(path)
 	local node = game
@@ -1013,6 +1345,55 @@ def check(result):
         and fb.get("why6") == "FEEDBACK_STARS" and fb.get("text301") and fb.get("whyT") == "FEEDBACK_TEXT",
         f"Feedback: remoto SendFeedback existe e recusa 0 e 6 estrelas e texto de 301 letras "
         f"(motivos {fb.get('why0')}, {fb.get('why6')}, {fb.get('whyT')})")
+    doors = p.get("doors") or {}
+    built = result.get("doorsBuilt") or []
+    if built:
+        info(f"o lugar publicado não tem a porta da frente em {', '.join(sorted(built))}: montada na sessão pelo gerador de agora")
+    row(doors.get("exists") is True and doors.get("found") == doors.get("shops") and doors.get("prompts") == doors.get("shops"),
+        f"ShopDoors: porta da frente em {doors.get('found')} de {doors.get('shops')} lojas, {doors.get('prompts')} com o "
+        "DoorPrompt (8 studs, sem segurar, PROMPT_DOOR_OPEN)")
+    if doors.get("exists") and doors.get("found"):
+        where = f"porta do {doors.get('id')}"
+        c, i, again, o = doors.get("closed") or {}, doors.get("inward") or {}, doors.get("closedAgain") or {}, doors.get("outward") or {}
+        row(c.get("open") is False and c.get("hits") == 4 and c.get("solid") == 2 and c.get("key") == "PROMPT_DOOR_OPEN",
+            f"{where} fechada: os 4 raios no vão batem no Panel e as 2 folhas colidem ({c})")
+        if doors.get("swapped") == 2:
+            info(f"{where}: as 2 folhas trocadas pelo modelo PortaLojaFolha (Swaps)")
+        else:
+            info(f"{where}: {doors.get('swapped')} folhas trocadas pelo modelo (o Models3D da sessão não tem o PortaLojaFolha?)")
+        tips, degs = i.get("tip") or [0, 0], i.get("deg") or [0, 0]
+        row(doors.get("openNow") is True and i.get("open") is True and i.get("hits") == 0 and i.get("hitsAny") == 0
+            and i.get("solid") == 0 and i.get("key") == "PROMPT_DOOR_CLOSE" and min(tips) > 5 and all(abs(d - 95) < 2 for d in degs),
+            f"{where}: Toggle de fora abre para dentro ({degs[0]:.1f} e {degs[1]:.1f} graus, a ponta {tips[0]:.1f} e "
+            f"{tips[1]:.1f} para dentro), o vão livre e as folhas sem colisão, prompt PROMPT_DOOR_CLOSE ({i})")
+        row(isinstance(doors.get("rigid"), (int, float)) and doors["rigid"] < 1e-3 and doors.get("parts", 0) >= 3,
+            f"{where}: a folha gira inteira, {doors.get('parts')} peças (Panel, Hinge, Anchor"
+            + (", o modelo 3D" if doors.get("swapped") else "") + f") no frame da dobradiça (desvio {doors.get('rigid')})")
+        row(again.get("open") is False and again.get("hits") == 4 and again.get("solid") == 2 and again.get("key") == "PROMPT_DOOR_OPEN"
+            and again.get("back", 99) < 1e-3,
+            f"{where}: Toggle de novo fecha: no lugar de antes, colide e prompt PROMPT_DOOR_OPEN ({again})")
+        otips = o.get("tip") or [0, 0]
+        row(o.get("open") is True and max(otips) < -5 and o.get("hitsAny") == 0,
+            f"{where}: Toggle de dentro abre para fora (a ponta {otips[0]:.1f} e {otips[1]:.1f})")
+        a = doors.get("auto") or {}
+        row(a.get("closed") is True and a.get("solid") == 2 and a.get("seconds", 99) < 3,
+            f"{where}: aberta sem ninguém perto fecha sozinha (AutoClose 1 s na sessão: fechou em {a.get('seconds', 0):.1f} s)")
+        row(doors.get("heldOpen") is True and doors.get("closedLater") is True,
+            "ShopDoors.Step: um jogador a até AutoCloseRadius segura a porta aberta; longe, fecha depois de AutoClose")
+        row(doors.get("tutorialDone") is False and doors.get("tutorialOpen") is True and doors.get("tutorialInward", 0) > 5,
+            f"tutorial: quem está nos passos 1 a 3 abre a porta da Pastelaria chegando perto (para dentro: "
+            f"{doors.get('tutorialInward', 0):.1f}); quem terminou, não")
+        push = doors.get("push") or {}
+        row(push.get("first") == push.get("want") and push.get("second") == 0 and push.get("open") is True,
+            f"ShopDoors.PushFor: fechada abre e devolve {push.get('first')} (PushDelay {push.get('want')}); aberta, {push.get('second')}")
+        g = doors.get("guard") or {}
+        if g.get("found"):
+            row(not g.get("err") and not g.get("hitErr") and g.get("closedBefore") and g.get("opened") and g.get("waiting")
+                and g.get("walksAgain"),
+                f"segurança do Quiosque perseguindo empurra a porta fechada (abriu em {g.get('after', 0):.2f} s), fica parado e "
+                f"depois volta a andar ({g})")
+        else:
+            info("sem segurança do Quiosque na sessão: o empurrão da porta não foi conferido")
     failed_specs = [s for s in result["specs"] if s["count"] > 0]
     for s in failed_specs:
         row(False, f"spec {s['name']} no Roblox: {s['count']} falhas {s['errors']}")

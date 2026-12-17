@@ -38,6 +38,8 @@ return {
 		ROB_CARRYING = "Leve o malote para casa antes de assaltar de novo!",
 		ROB_KNOCKED = "Você está tonto: espere passar!",
 		PROMPT_ROB = "Assaltar",
+		PROMPT_DOOR_OPEN = "Abrir", -- a porta da frente das lojas (Task 19)
+		PROMPT_DOOR_CLOSE = "Fechar",
 		SHOP_Pastelaria = "Pastelaria",
 		SHOP_Quiosque = "Quiosque",
 		SHOP_Posto = "Posto",
@@ -263,6 +265,8 @@ return {
 		ROB_CARRYING = "Take the loot bag home before robbing again!",
 		ROB_KNOCKED = "You're dizzy: wait for it to pass!",
 		PROMPT_ROB = "Rob",
+		PROMPT_DOOR_OPEN = "Open", -- the shops' front door (Task 19)
+		PROMPT_DOOR_CLOSE = "Close",
 		SHOP_Pastelaria = "Pastry Shop",
 		SHOP_Quiosque = "Beach Kiosk",
 		SHOP_Posto = "Gas Station",

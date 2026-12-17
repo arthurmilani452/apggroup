@@ -18,7 +18,10 @@ O JSON tem:
   swaps    as âncoras de troca por modelo (Model com o atributo Model3D): [{name, model, pos, yaw, scale, colors, alphas}];
            "colors" é o Color_<Rótulo> da âncora ({Rótulo: "RRGGBB"}), "alphas" o Alpha_<Rótulo> ({Rótulo: transparência}); "model" é o
            caminho do Model e as peças dentro dele levam o mesmo caminho no fim da linha (índice 20), para a
-           prévia esconder a versão em blocos quando o FBX carrega.
+           prévia esconder a versão em blocos quando o FBX carrega. As folhas da porta da frente das lojas (Task 19:
+           Shops/<Id>/FrontDoor/Leaf<n>, âncora na dobradiça) levam também "door": {shop, turn}, o giro em graus
+           (Config.ShopDoors.Angle, do Config embutido) que, somado ao yaw, abre a folha para dentro da loja (o
+           render.mjs abre a porta de cada loja pedida com --portas).
   checker  o chão em xadrez (Workspace.Map.Checker): [{key, x, z, top, depth, tile}]; a prévia repete avenida/art/checker/
            xadrez_<key>.png em cada retângulo (a Texture do Roblox vira a imagem local, sem enviar nada).
   textures as Textures da face de cima das outras peças (o ladrilho da calçada, Task 20): [{image, c, u, v, w, h, tile,
@@ -136,6 +139,7 @@ class Exporter:
         self.checker = []
         self.textures, self.images = [], {}  # images: {url: nome} do Shared/AssetIds embutido no lugar
         self.model = None  # caminho do Model de âncora em que o walk está
+        self.door_angle = None  # Config.ShopDoors.Angle (graus), do Config embutido: as folhas da porta das lojas
         self.marks = dict(plots=[], shops={}, zones=[], spawn=None, barrier=None, arch=None)
 
     def part(self, item, props, path):
@@ -196,11 +200,30 @@ class Exporter:
                                    yaw=round(math.degrees(math.atan2(r[2], r[0])), 3), scale=attrs.get("Model3DScale", 1),
                                    colors={k[6:]: f"{v:06X}" for k, v in attrs.items() if k.startswith("Color_") and isinstance(v, int)},
                                    alphas={k[6:]: v for k, v in attrs.items() if k.startswith("Alpha_") and isinstance(v, float)}))
+            door = self.door_leaf(here, p, r)
+            if door:
+                self.swaps[-1]["door"] = door
         try:
             for child in item.findall("Item"):
                 self.walk(child, here)
         finally:
             self.model = None
+
+    def door_leaf(self, here, p, r):
+        """Folha da porta da frente de uma loja (Workspace/Shops/<Id>/FrontDoor/Leaf<n>, Task 19): {shop, turn}, com turn o
+        giro em graus que leva a ponta da folha (o +X do modelo, da dobradiça para o meio do vão) para dentro da loja (para
+        longe da pista, o lado do caixa da loja, já visto: o caixa vem antes da porta no lugar). Sem isso, None."""
+        if len(here) < 4 or here[-2] != "FrontDoor" or here[-4] != "Shops" or self.door_angle is None:
+            return None
+        reg = self.marks["shops"].get(here[-3])
+        if reg is None:
+            return None
+        inward = 1 if reg[2] > p[2] else -1  # +Z ou -Z no mundo
+        # o +X do modelo é (r00, r10, r20); girar a no Y leva (x, z) para (x cos a + z sin a, -x sin a + z cos a): a ponta
+        # anda (vz, -vx) por a
+        vx, vz = r[0], r[6]
+        sign = 1 if -vx * inward > 0 else -1
+        return dict(shop=here[-3], turn=sign * self.door_angle)
 
     def checker_part(self, item, props):
         """Camada do chão em xadrez (Workspace.Map.Checker): o retângulo, a altura do topo e a Texture repetida."""
@@ -349,6 +372,8 @@ def export(place, out_path, bases=True):
     root = ET.parse(place).getroot()
     ws = next(i for i in root.findall("Item") if i.get("class") == "Workspace")
     ex = Exporter()
+    doors = re.search(r"^Config\.ShopDoors = \{[^}]*\bAngle = ([\d.]+)", module_source(root, "Config") or "", re.M)
+    ex.door_angle = float(doors.group(1)) if doors else None
     ids = module_source(root, "AssetIds") or ""
     ex.images = {url: name for name, url in re.findall(r'(\w+) = "(rbxassetid://\d+)"', ids)}
     for child in ws.findall("Item"):

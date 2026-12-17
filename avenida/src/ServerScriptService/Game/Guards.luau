@@ -9,6 +9,9 @@
 	- Lasers (Joalheria): ligam/desligam a cada Period; pisar num ligado tira fôlego e liga o alarme.
 	- Corpo (Task 23): o GuardBody monta um R15 de verdade do Roblox com uniforme; o mesmo laço da IA escolhe a
 	  animação (Idle/Walk/Run, pelo GuardPose) pela velocidade no chão. Tonto não toca nada (as estrelas mostram).
+	- Porta da frente (Task 19): perseguindo, ou voltando para o posto, com a porta fechada da loja entre ele (ao alcance
+	  dela) e aonde vai, empurra (ShopDoors.PushFor abre) e fica parado pelo tempo devolvido. Sem o ShopDoors no
+	  Registry, nada muda.
 	Violência Leve: o Humanoid do segurança nunca morre.
 ]]
 
@@ -49,6 +52,7 @@ type Guard = {
 	lastPos: Vector3,
 	lastMoveAt: number,
 	lastStepAt: number, -- última vez que o moveToward rodou (parado antes disso = começou a andar agora)
+	pushUntil: number, -- empurrando a porta da frente da loja (Task 19): parado até aqui
 	anim: GuardBody.Anim?, -- Idle/Walk/Run no Animator (nil no corpo de blocos)
 }
 
@@ -213,6 +217,7 @@ local function spawnGuard(shopId: string, name: string, kind: string, cf: CFrame
 		lastPos = root.Position,
 		lastMoveAt = now,
 		lastStepAt = 0,
+		pushUntil = 0,
 		anim = if okAnim then anim else nil,
 	}
 	guards[model] = guard
@@ -364,6 +369,28 @@ local function moveToward(guard: Guard, goal: Vector3, now: number)
 	humanoid:MoveTo(wp.Position)
 end
 
+-- Task 19: a porta da frente da loja fechada entre ele (ao alcance dela) e `goal` (o alvo, ou o posto na volta): empurra
+-- (ShopDoors.PushFor abre a porta para longe dele) e fica parado pelo tempo devolvido. true = parado agora (empurrando ou
+-- esperando a porta). Sem o ShopDoors no Registry (ou sem porta), false e nada muda.
+local function pushDoor(guard: Guard, goal: Vector3, now: number): boolean
+	if now < guard.pushUntil then
+		guard.humanoid:MoveTo(guard.root.Position)
+		return true
+	end
+	local doors = Registry.ShopDoors
+	if doors == nil or not doors.Blocks(guard.shopId, guard.root.Position, goal) then
+		return false
+	end
+	local waitFor = doors.PushFor(guard.shopId, guard.root.Position)
+	if waitFor <= 0 then
+		return false
+	end
+	guard.pushUntil = now + waitFor
+	guard.waypoints = nil
+	guard.humanoid:MoveTo(guard.root.Position)
+	return true
+end
+
 ---------------------------------------------------------------------
 -- Alvo
 ---------------------------------------------------------------------
@@ -446,7 +473,9 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 	if away > Config.GuardAI.LeashRadius then
 		guard.attacker = nil
 		guard.model:SetAttribute("Chasing", false)
-		moveToward(guard, guard.post, now)
+		if not pushDoor(guard, guard.post, now) then
+			moveToward(guard, guard.post, now)
+		end
 		return
 	end
 
@@ -458,6 +487,9 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 
 	if target and targetRoot then
 		guard.patrolGoal = nil
+		if pushDoor(guard, targetRoot.Position, now) then
+			return
+		end
 		local goal = targetRoot.Position
 		-- nunca persegue além da guia: o ponto de chegada fica dentro do raio
 		local offset = flat(goal - guard.post)
@@ -494,6 +526,9 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 			goal = guard.post + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
 			guard.patrolGoal = goal
 		end
+	end
+	if goal == guard.post and pushDoor(guard, goal, now) then
+		return -- voltando para o posto com a porta fechada no caminho
 	end
 	if goal then
 		moveToward(guard, goal, now)

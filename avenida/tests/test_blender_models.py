@@ -1750,3 +1750,167 @@ def test_facade_wraps_the_block_shell():
             (px0, _, pz0), (px1, _, pz1) = _part_box(p)
             near = [c for c in verts("Divisoria") if px0 - 0.01 <= c.x <= px1 + 0.01]
             assert near and min(c.z for c in near) <= pz0 - GROW + 1e-4 and max(c.z for c in near) >= pz1 + GROW - 1e-4, sid
+
+
+# ---------------------------------------------------------------- porta das lojas (fase 3, Task 19)
+
+DOOR_MODEL = "PortaLojaFolha"
+DOOR_TRIS = 1500  # como os objetos de rua e as placas
+
+
+def _door_angle():
+    import re
+
+    with open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8") as f:
+        return float(re.search(r"^Config\.ShopDoors = \{[^}]*\bAngle = ([\d.]+)", f.read(), re.M).group(1))
+
+
+def _door_leaves(shop):
+    """As folhas Leaf1 e Leaf2 da porta da frente de uma loja montada: [(Anchor, Panel)] (as peças do gerador)."""
+    door = next(c for c in shop.children if c.name == "FrontDoor")
+    out = []
+    for name in ("Leaf1", "Leaf2"):
+        leaf = next(c for c in door.children if c.name == name)
+        out.append((next(c for c in leaf.children if c.name == "Anchor"), next(c for c in leaf.children if c.name == "Panel")))
+    return out
+
+
+def _to_anchor(anchor, part):
+    """A caixa (lo, hi) de uma peça (sem giro em relação à âncora) no frame da âncora."""
+    a, p = anchor.props["CFrame"], part.props["CFrame"]
+    d = [p.p[i] - a.p[i] for i in range(3)]
+    c = [sum(a.r[3 * i + j] * d[i] for i in range(3)) for j in range(3)]  # R^T d (colunas de r: os eixos da âncora)
+    size = part.props["Size"]
+    half = (size.x / 2, size.y / 2, size.z / 2)
+    return [c[k] - half[k] for k in range(3)], [c[k] + half[k] for k in range(3)]
+
+
+def _leaf_box():
+    """O Panel da folha (a colisão dela) no frame da âncora PortaLojaFolha: o mesmo nas 10 folhas das 5 lojas."""
+    shops = _shops()
+    boxes = []
+    for sid in FACADE_SHOPS:
+        for anchor, panel in _door_leaves(_built_shop(sid)):
+            boxes.append(_to_anchor(anchor, panel))
+    first = boxes[0]
+    for b in boxes[1:]:
+        assert b[0] == pytest.approx(first[0], abs=1e-4) and b[1] == pytest.approx(first[1], abs=1e-4), (b, first)
+    assert shops.DOOR == 8
+    return first
+
+
+def test_door_models_stats():
+    """models.json: PortaLojaFolha, do Portas.py: a Pivot na dobradiça (no chão), até 1.500 triângulos, peças
+    <Rótulo>_<RRGGBB>[_<Material>], a Moldura (que a âncora repinta na cor da loja), o vidro (Vidro_..._Glass, que a âncora
+    deixa transparente) e o Puxador. O tamanho é o da folha em blocos (o Panel, a colisão dela): da dobradiça até o meio
+    do vão (quase 8) e do chão até perto da verga (quase 12); o puxador sai um pouco do vidro dos dois lados."""
+    row = rows().get(DOOR_MODEL)
+    assert row is not None, f"{DOOR_MODEL} não está no models.json (rode o build_all.py Portas)"
+    assert row.get("script") == "Portas.py", row.get("script")
+    assert row.get("pivot") is True and "Pivot" in row["parts"]
+    assert row["limit"] == DOOR_TRIS and row["triangles"] <= DOOR_TRIS, (row["limit"], row["triangles"])
+    painted = [p for p in row["parts"] if p != "Pivot"]
+    assert all(len(p.split("_")) in (2, 3) for p in painted), painted
+    assert any(p.startswith("Moldura_") for p in painted), painted
+    assert any(p.startswith("Vidro_") and p.endswith("_Glass") for p in painted), painted
+    assert all(p.startswith("Vidro_") for p in painted if p.endswith("_Glass")), painted
+    assert any(p.startswith("Puxador_") for p in painted), painted
+    lo, hi = _leaf_box()
+    assert hi[0] - lo[0] > 7.8 and hi[1] - lo[1] > 11, (lo, hi)
+    assert row["min"][0] == pytest.approx(lo[0], abs=0.05) and row["max"][0] == pytest.approx(hi[0], abs=0.05), (row, lo, hi)
+    assert row["max"][1] == pytest.approx(hi[1], abs=0.05) and row["min"][1] >= -0.05 - 1e-6, (row, lo, hi)
+    assert -0.7 <= row["min"][2] and row["max"][2] <= 0.7, row
+
+
+def _portas():
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import Portas
+
+    return {m.name: m for m in Portas.build()}
+
+
+def test_door_model_fits_its_leaf():
+    """O modelo cabe na folha em blocos: a moldura e o vidro dentro do Panel (a colisão; quem vê a porta esbarra nela) e só
+    o puxador sai dele, até 0,5 de cada lado, na altura da mão; o Portas está no build_all."""
+    m = _portas()[DOOR_MODEL]
+    import build_all
+
+    assert "Portas" in build_all.SCRIPTS
+    lo, hi = _leaf_box()
+    eps = 1e-3
+    for g in m.groups.values():
+        if g["label"] == "Pivot":
+            continue
+        for v in g["bm"].verts:
+            c = v.co
+            inside_xy = lo[0] - eps <= c.x <= hi[0] + eps and lo[1] - eps <= c.y <= hi[1] + eps
+            if g["label"] == "Puxador":
+                assert inside_xy and abs(c.z) <= hi[2] + 0.5 and 2.5 <= c.y <= 9, ("Puxador", tuple(c))
+            else:
+                assert inside_xy and lo[2] - eps <= c.z <= hi[2] + eps, (g["label"], tuple(c))
+
+
+def test_door_model_open_and_closed_leave_the_shop_free():
+    """A porta do Blender em cada loja, fechada e aberta (Config.ShopDoors.Angle pela dobradiça, para dentro e para fora,
+    girando no eixo Y como o ShopDoors): nenhum triângulo opaco (o vidro não conta) na linha da câmera da revelação até o
+    caixa (do começo e do fim do movimento) e, aberta, nenhum vértice da fachada (Fachada<ShopId>) nem do interior
+    (Interior<ShopId>) dentro da folha."""
+    import bmesh
+    from mathutils import Vector
+
+    import Fachadas
+    import Interiores
+
+    door = _portas()[DOOR_MODEL]
+    others = {m.name: m for m in Fachadas.build() + Interiores.build()}
+    shops = _shops()
+    angle = math.radians(_door_angle())
+    lo, hi = _leaf_box()
+    bad = []
+    for sid in FACADE_SHOPS:
+        s, xc = shops.SIDE[sid], shops.center_x(sid)
+        shop = _built_shop(sid)
+        lines = [(Vector((s * a[0], a[1], a[2])), Vector((s * b[0], b[1], b[2])), name)
+                 for a, b, name in _sight_lines(shops, sid, shop)[:2]]
+        # o resto da loja no frame da fachada (x = s·u, y acima do piso, z = d)
+        solid = [(name, v.co.copy()) for name in (f"Fachada{sid}", f"Interior{sid}") for g in others[name].groups.values()
+                 if g["label"] != "Pivot" for v in g["bm"].verts]
+        for anchor, _ in _door_leaves(shop):
+            cf = anchor.props["CFrame"]
+            yaw = math.atan2(cf.r[2], cf.r[0])  # o giro da âncora em Y (0 ou 180)
+            for way in (0, 1, -1):
+                # o mesmo sinal do ShopDoors: para dentro (+s em z no mundo) a ponta da folha anda (vz, -vx) por ângulo
+                vx = math.cos(yaw)
+                a = yaw + (way * angle * (1 if -vx * s > 0 else -1) if way else 0.0)
+
+                def world(p, a=a):
+                    x, y, z = p
+                    return (cf.p[0] + x * math.cos(a) + z * math.sin(a), cf.p[1] + y, cf.p[2] - x * math.sin(a) + z * math.cos(a))
+
+                def frame(p):  # do mundo para o frame da fachada
+                    return Vector((s * (p[0] - xc), p[1] - shops.FLOOR_TOP, s * p[2] - shops.EDGE))
+
+                for g in door.groups.values():
+                    if g["label"] in ("Pivot", "Vidro"):
+                        continue
+                    bm = g["bm"].copy()
+                    bmesh.ops.triangulate(bm, faces=bm.faces)
+                    for f in bm.faces:
+                        tri = [frame(world(v.co)) for v in f.verts]
+                        for p0, p1, name in lines:
+                            if _segment_hits_triangle(p0, p1, tri):
+                                bad.append((sid, way, name, g["label"]))
+                    bm.free()
+                if way == 0:
+                    continue
+                # a folha aberta (a caixa do Panel, girada) não tem vértice da fachada nem do interior dentro
+                ca, sa = math.cos(a), math.sin(a)
+                for name, q in solid:
+                    wx, wy, wz = xc + s * q.x, q.y + shops.FLOOR_TOP, s * (q.z + shops.EDGE)
+                    dx, dz = wx - cf.p[0], wz - cf.p[2]
+                    lx, lz = dx * ca - dz * sa, dx * sa + dz * ca  # de volta para o frame da folha
+                    ly = wy - cf.p[1]
+                    if lo[0] + 0.02 < lx < hi[0] - 0.02 and lo[1] + 0.02 < ly < hi[1] - 0.02 and lo[2] + 0.02 < lz < hi[2] - 0.02:
+                        bad.append((sid, way, name, round(q.x, 2), round(q.y, 2), round(q.z, 2)))
+    assert bad == [], (len(bad), bad[:12])

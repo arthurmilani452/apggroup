@@ -336,6 +336,11 @@ Config.Robbery = {
 	RateLimit = 4, -- pedidos por segundo
 }
 
+-- Portas da frente das lojas (Task 19, spec A.7): apertar E gira as duas folhas Angle graus pela dobradiça em Swing s, para
+-- longe de quem abriu; aberta sem jogador a AutoCloseRadius studs, fecha sozinha em AutoClose s; o segurança que empurra a
+-- porta fechada fica parado PushDelay s
+Config.ShopDoors = { Swing = 0.4, Angle = 95, AutoClose = 20, AutoCloseRadius = 10, PushDelay = 0.8 }
+
 -- Seguranças (7.3). Damage 0 = só grita (pasteleiro)
 Config.Guards = {
 	Pasteleiro = { Health = 60, Damage = 0, Cooldown = 1, Speed = 8 },
@@ -922,6 +927,7 @@ Config.Models = {
 	PlacaQuiosque = 84876104863628,
 	PlantaPraia = 93831900787256,
 	PontoOnibus = 122077278571383,
+	PortaLojaFolha = 99076207205089,
 	PortaoMansao = 91760554258666,
 	PosteJardim = 129378541762513,
 	PosteRua = 111104278027175,

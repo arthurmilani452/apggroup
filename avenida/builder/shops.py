@@ -32,6 +32,18 @@ H = 18  # paredes de 18 em todas
 SY = H / H0  # escala das alturas: 2
 H6 = 14  # a parede da loja da Task 6: os modelos da placa (Task 8) e do interior (Task 9) foram desenhados nela
 DOOR = 8  # meia largura da porta da frente
+DOOR_TOP = 6 * SY  # o vão da frente vai do piso até a verga (o Lintel, que começa 6 acima do piso no desenho): 12
+# Task 19 (spec A.7): a porta da frente, duas folhas de vidro com moldura no vão (o Model FrontDoor). Cada folha é a âncora
+# do modelo PortaLojaFolha (art/blender/Portas.py), desenhada no frame da Anchor dela: a origem na dobradiça, no chão do
+# vão; x da dobradiça para o meio do vão, y para cima, z a espessura. A dobradiça fica LEAF_HINGE do meio (um pouco para
+# dentro do vão: aberta 95 graus, a folha não entra no batente nem no forro da fachada) e a folha cobre de LEAF_X[0] (atrás
+# do eixo, rente ao batente) até LEAF_X[1] (a 0,05 do meio). O Panel (a colisão da folha) é a caixa inteira dela.
+DOOR_MODEL = "PortaLojaFolha"
+LEAF_HINGE = DOOR - 0.35
+LEAF_X = (-0.3, LEAF_HINGE - 0.05)
+LEAF_Y = (0.4, DOOR_TOP - 0.3)  # 0,4 de folga embaixo (passa por cima do meio-fio e do tapete) e 0,3 até a verga
+LEAF_T = 0.4  # espessura
+LEAF_GLASS_ALPHA = 0.9  # o Panel na versão em blocos: vidro quase invisível (não tapa a câmera da revelação; segura tiro)
 ROOF_TOP = FLOOR_TOP + (H0 + 1) * SY  # topo do telhado (1 de espessura no desenho)
 EDGE = 24  # |z| onde a loja começa (depois da calçada)
 SIDE = dict(Pastelaria=1, Quiosque=-1, Posto=1, Eletronicos=-1, Joalheria=1)
@@ -289,7 +301,56 @@ def build_shop(shop_id):
     extras(shop, Bx, Nx, Z, xc, y0, pal)
     facade = dict(Pastelaria=_front_pastelaria, Quiosque=_front_quiosque, Posto=_front_posto, Eletronicos=_front_eletronicos, Joalheria=_front_joalheria)[shop_id]
     facade(shell, Z, xc, y0, pal, s)
+    _front_door(shop, shop_id, xc, s, pal["trim"], face)
     return shop
+
+
+def _front_door(shop, shop_id, xc, s, trim, face):
+    """Task 19 (spec A.7): o Model FrontDoor no vão da frente, direto na loja (fora da Shell: o Swaps esconde as peças em
+    blocos dentro da âncora da fachada). Nada aqui sorteia (a semente da loja fica como estava).
+      Center    peça fantasma no meio do vão, na altura do peito, olhando para a pista (LookVector para fora), com o
+                DoorPrompt (apertar E, sem segurar, a 8 studs; o ShopDoors troca o ActionKey entre PROMPT_DOOR_OPEN e
+                PROMPT_DOOR_CLOSE)
+      Leaf1/2   as folhas, cada uma a âncora PortaLojaFolha (Color_Moldura no acabamento da loja, o vidro transparente) com a
+                Anchor e a Hinge (fantasma, o eixo em pé) na dobradiça, o Panel (a colisão da folha, a caixa inteira dela:
+                colide e entra na linha de visão; vidro quase invisível na versão em blocos, com um PathfindingModifier
+                PassThrough: o caminho dos seguranças passa pela porta, que eles empurram) e a moldura e os puxadores em
+                blocos (enfeite). A Leaf1 tem a dobradiça em -X e vai para +X (giro 0); a Leaf2, o contrário (giro 180).
+    O ShopDoors gira cada folha inteira (o Panel, as fantasmas, os blocos e o modelo 3D) no eixo Y da dobradiça."""
+    t = scale(shop_id)
+    z = s * (EDGE + t / 2)  # no meio da espessura da parede da frente
+    door = Inst("Model", "FrontDoor")
+    shop.add(door)
+    center = common.ghost(door, "Center", xc, FLOOR_TOP + 4.5, z, 1, 1, 1, ry=face)
+    center.add(Inst("ProximityPrompt", "DoorPrompt", ActionText="Abrir", MaxActivationDistance=8.0, HoldDuration=0.0,
+                    RequiresLineOfSight=False, attributes={"ActionKey": "PROMPT_DOOR_OPEN"}))
+    (x0, x1), (y0, y1), half = LEAF_X, LEAF_Y, LEAF_T / 2
+    deco = dict(collide=False, CanTouch=False, CanQuery=False)
+    for name, k in (("Leaf1", -1), ("Leaf2", 1)):
+        hx, ry = xc + k * LEAF_HINGE, 0 if k < 0 else 180
+        leaf = Inst("Model", name)
+        door.add(leaf)
+        anchor(leaf, DOOR_MODEL, hx, FLOOR_TOP, z, ry=ry, colors={"Moldura": trim}, alphas=interiors.GLASS_ALPHA)
+        common.ghost(leaf, "Hinge", hx, FLOOR_TOP + (y0 + y1) / 2, z, 0.2, y1 - y0, 0.2, ry=ry)
+
+        def piece(pname, a, b, c, d, w0, w1, color, material="SmoothPlastic", **kw):
+            """Peça da folha de x a..b, y c..d (acima do piso) e z w0..w1, no frame da Anchor (x da dobradiça para o meio)."""
+            cx = hx - k * (a + b) / 2  # +x da folha é -k no mundo
+            return common.pbox(leaf, pname, cx, FLOOR_TOP + (c + d) / 2, z + (w0 + w1) / 2 * (1 if k < 0 else -1), b - a,
+                               d - c, w1 - w0, color, material, ry=ry, **kw)
+
+        panel = piece("Panel", x0, x1, y0, y1, -half, half, (190, 225, 240), "Glass", transparency=LEAF_GLASS_ALPHA,
+                      CanTouch=False)
+        panel.add(Inst("PathfindingModifier", "PassThrough", PassThrough=True))
+        # a moldura e os puxadores em blocos (quando o modelo não chega), um pouco para dentro do Panel
+        g = 0.03
+        stile, rail = 0.7, (1.2, 0.8)
+        for pname, a, b, c, d in (("Frame", x0 + g, x0 + stile, y0 + g, y1 - g), ("Frame", x1 - stile, x1 - g, y0 + g, y1 - g),
+                                  ("Frame", x0 + stile, x1 - stile, y0 + g, y0 + rail[0]),
+                                  ("Frame", x0 + stile, x1 - stile, y1 - rail[1], y1 - g)):
+            piece(pname, a, b, c, d, -half + g, half - g, trim, **deco)
+        for w in (half, -half - 0.3):  # no montante do meio, nas duas faces (como o puxador do modelo)
+            piece("Handle", x1 - stile / 2 - 0.12, x1 - stile / 2 + 0.12, 3.8, 7.8, w, w + 0.3, (200, 204, 214), "Metal", **deco)
 
 
 def frame_parts(shop_id):

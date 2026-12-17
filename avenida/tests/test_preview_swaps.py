@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import math
 import os
 import sys
 
@@ -127,3 +128,32 @@ def test_bases_carry_the_house_models(tmp_path):
     assert one["yaw"] == pytest.approx(180, abs=1e-3), one
     subprocess.run([lune, "run", script, place, str(out)], check=True, capture_output=True)
     assert json.loads(out.read_text()).get("swaps", []) == []
+
+
+def test_export_marks_shop_door_leaves(tmp_path):
+    """Task 19: as folhas da porta da frente (as âncoras PortaLojaFolha em Shops/<Id>/FrontDoor) saem com door = {shop,
+    turn}: turn é o giro em graus (Config.ShopDoors.Angle, do Config embutido no lugar) que, somado ao yaw, leva a ponta
+    da folha para dentro da loja (o render.mjs abre a porta de cada loja pedida com --portas)."""
+    import build
+
+    place = build.build(str(tmp_path / "p.rbxlx"))
+    out = str(tmp_path / "m.json")
+    load_export().export(place, out, bases=False)
+    data = json.load(open(out))
+    leaves = [s for s in data["swaps"] if s["name"] == "PortaLojaFolha"]
+    assert len(leaves) == 2 * len(common.SHOPS), len(leaves)
+    count = {}
+    for s in leaves:
+        door = s.get("door")
+        assert door and door["shop"] in common.SHOPS and abs(abs(door["turn"]) - 95) < 1e-6, s
+        reg = data["marks"]["shops"][door["shop"]]
+        # a ponta da folha (a 7,6 da dobradiça, no +X do modelo): fechada no vão, girada yaw + turn bem para dentro
+        for turn, inward in ((0, False), (door["turn"], True)):
+            a = math.radians(s["yaw"] + turn)
+            tip_z = s["pos"][2] - 7.6 * math.sin(a)
+            deeper = abs(tip_z) > abs(s["pos"][2]) + 5
+            assert deeper == inward and (tip_z > 0) == (reg[2] > 0), (s, turn)
+        count[door["shop"]] = count.get(door["shop"], 0) + 1
+    assert sorted(count.values()) == [2] * len(common.SHOPS), count
+    others = [s for s in data["swaps"] if s["name"] != "PortaLojaFolha"]
+    assert others and all("door" not in s for s in others)
