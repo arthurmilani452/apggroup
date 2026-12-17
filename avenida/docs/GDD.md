@@ -579,3 +579,14 @@ O dono aprovou a abordagem A junto com o rascunho, na seção "Como vamos produz
 - Robux: passes e produtos (por exemplo "Trancar Tudo" por 10 min), a decidir com os números do teste.
 - Placar semanal, eventos de fim de semana, Luva de Ouro e rebirth.
 - Modelos das casas 5 e 6 e das zonas 6 a 8, efeitos novos e o trailer no Higgsfield.
+- **Zonas 6 a 8** (anotado em 17/12; bloco próprio depois do mapa, da interface e da polícia, já no padrão 3D novo e com a
+  polícia):
+  - **Banco:** prédio de vidro, cofre redondo gigante, guardas-robô, cofre com relógio de 10 s;
+  - **Museu na neve:** quadros, esqueleto de dinossauro, diamante numa redoma, lasers que se mexem; Lançador de Rede;
+  - **Cofre do Vulcão:** pontes sobre a lava, o Guardião (robô gigante); Bazuca de Grana.
+- **Zonas novas depois da 8** (ideias anotadas em 17/12):
+  - Cassino (fichas, roletas, seguranças de terno);
+  - Porto pirata (navio, baú do tesouro, canhões);
+  - Fábrica de Doces (rio de chocolate, cofre de jujuba);
+  - Pirâmide do Egito (armadilhas, múmias, ouro);
+  - Base na Lua (foguete, gravidade baixa, alienígenas guardando cristais).
