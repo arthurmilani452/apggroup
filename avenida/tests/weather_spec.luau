@@ -61,6 +61,16 @@ return function(t)
 	t.check(fx ~= nil and R.Rate(Config, fx, true) == fx.Rate * 0.5, "metade da taxa")
 	t.eq(R.Rate(Config, nil, false), 0, "sem efeito, taxa 0")
 
+	-- a imagem: a do AssetIds quando existe (folha e floco), a do Roblox quando não
+	local ids = t.require("ReplicatedStorage/Shared/AssetIds")
+	t.check(ids.clima_folha ~= nil and ids.clima_floco ~= nil, "as imagens do clima foram enviadas")
+	t.eq(R.Texture({ clima_folha = "rbxassetid://1" }, "Folhas"), "rbxassetid://1", "as folhas usam a imagem do AssetIds")
+	t.eq(R.Texture({ clima_floco = "rbxassetid://2" }, "Neve"), "rbxassetid://2", "a neve usa a imagem do AssetIds")
+	t.eq(R.Texture(ids, "Folhas"), ids.clima_folha, "as folhas do jogo usam a folha")
+	t.check(R.Texture({}, "Folhas"):find("rbxasset://", 1, true) == 1, "sem o ID, as folhas caem na imagem do Roblox")
+	t.check(R.Texture({}, "Poeira"):find("smoke_main", 1, true) ~= nil, "a poeira usa a fumaça do Roblox")
+	t.check(R.Texture({}, "Inventado"):find("rbxasset://", 1, true) == 1, "clima desconhecido cai numa imagem do Roblox")
+
 	-- a fiação: o ClientMain liga o Weather num pcall, como o Pedestrians
 	local client = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/ClientMain.client.luau")
 	t.check(client:find('local weatherLoaded, Weather = pcall(function()', 1, true) ~= nil, "o Weather carrega num pcall")

@@ -4,12 +4,15 @@
 	Cidade Neon e no Centro Financeiro. Puro enfeite: nada colide, entra em consulta ou dispara toque, e o servidor nem sabe.
 	  • Weather.Start()   liga o laço (o ClientMain chama, num pcall)
 	Como funciona:
-	  - uma peça fantasma (Anchored, sem colisão, sem toque, sem consulta, Transparency 1) fica debaixo da câmera (client-only: o que
-	    está na Camera não vai para o servidor) e segue a câmera a cada quadro, Drop studs acima dela; os emissores (um por tipo de
-	    clima) ficam nela e as partículas nascem na caixa Config.Weather.Box e ficam no mundo (não andam junto com a câmera);
+	  - uma peça fantasma (Anchored, sem colisão, sem toque, sem consulta, Transparency 1) fica numa pasta só desta tela (Workspace.
+	    WeatherClient: o que um LocalScript cria nunca vai para o servidor) e segue a câmera a cada quadro, Drop studs acima dela; os
+	    emissores (um por tipo de clima) ficam nela e as partículas nascem na caixa Config.Weather.Box e ficam no mundo (não andam
+	    junto com a câmera). Se a pasta ou a peça sumirem (alguém limpou o Workspace), o próximo quadro monta tudo de novo;
 	  - a zona vem do ZoneLight.Current() (a conta é do Shared/WeatherRules: o clima é pelo NOME da zona, em Config.Weather.Zones);
 	    só o emissor do clima da zona fica ligado, com a taxa do Config (metade com "gráficos baixos", o atributo LowGfx do jogador);
-	  - um erro no laço avisa uma vez e desliga o clima, sem derrubar a tela.
+	  - um erro no laço avisa (uma vez por sequência) e tenta de novo no quadro seguinte; só desiste (e avisa) depois de MAX_FAILS erros
+	    seguidos, sem derrubar a tela. A imagem das folhas e da neve é arte própria (AssetIds clima_folha e clima_floco, art/clima);
+	    sem o ID, a do Roblox (WeatherRules.Texture).
 ]]
 
 local Players = game:GetService("Players")
@@ -20,6 +23,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local WeatherRules = require(Shared:WaitForChild("WeatherRules"))
+local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
 
 local Weather = {}
@@ -27,16 +31,10 @@ local Weather = {}
 local W = Config.Weather
 local player = Players.LocalPlayer
 local CHECK_EVERY = Config.Lighting.ZoneCheck -- de quanto em quanto tempo olha a zona (s)
-
--- a imagem de cada clima (os números ficam no Config.Weather)
-local TEXTURES: { [string]: string } = {
-	Folhas = "rbxasset://textures/particles/sparkles_main.dds",
-	Poeira = "rbxasset://textures/particles/smoke_main.dds",
-	Neve = "rbxasset://textures/particles/sparkles_main.dds",
-	Cinzas = "rbxasset://textures/particles/smoke_main.dds",
-}
+local MAX_FAILS = 60 -- erros seguidos até desistir (a 60 quadros por segundo, 1 s)
 
 local started = false
+local folder: Folder? = nil
 local follower: Part? = nil
 local emitters: { [string]: ParticleEmitter } = {}
 local drop = 0 -- a altura da caixa acima da câmera (do clima ligado)
@@ -66,7 +64,7 @@ end
 local function makeEmitter(fx: any): ParticleEmitter
 	local e = Instance.new("ParticleEmitter")
 	e.Name = fx.Kind
-	e.Texture = TEXTURES[fx.Kind] or TEXTURES.Neve
+	e.Texture = WeatherRules.Texture(AssetIds, fx.Kind)
 	e.Shape = Enum.ParticleEmitterShape.Box
 	e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
 	e.ShapePartial = 1
@@ -98,6 +96,7 @@ local function apply(zone: number)
 	for kind, e in emitters do
 		if not fx or kind ~= fx.Kind then
 			e.Enabled = false
+			e:Clear() -- as folhas da zona que ficou para trás não passam para a próxima
 		end
 	end
 	if not fx then
@@ -116,54 +115,88 @@ local function apply(zone: number)
 	drop = fx.Drop
 end
 
+-- a pasta e a peça existem e estão no Workspace? Senão monta de novo (e os emissores, que morrem com a peça)
+local function ensureFollower(): (Part, boolean)
+	local part = follower
+	local dir = folder
+	if part and dir and part.Parent == dir and dir.Parent == Workspace then
+		return part, false
+	end
+	if part then
+		pcall(part.Destroy, part)
+	end
+	table.clear(emitters)
+	if not (dir and dir.Parent == Workspace) then
+		dir = Instance.new("Folder")
+		dir.Name = "WeatherClient"
+		dir.Parent = Workspace
+		folder = dir
+	end
+	part = makeFollower()
+	part.Parent = dir
+	follower = part
+	return part, true
+end
+
 function Weather.Start()
 	if started then
 		return
 	end
 	started = true
-	local part = makeFollower()
-	follower = part
 	local zone = -1
 	local sinceCheck = CHECK_EVERY -- confere a zona já no primeiro quadro
-	local failed = false
+	local fails = 0
+	local gaveUp = false
 
 	-- "gráficos baixos" ligado ou desligado no meio do jogo: acerta a taxa na hora
 	player:GetAttributeChangedSignal("LowGfx"):Connect(function()
-		if zone >= 0 and not failed then
-			apply(zone)
+		if zone >= 0 and not gaveUp then
+			pcall(apply, zone)
 		end
 	end)
 
-	RunService.RenderStepped:Connect(function(dt: number)
-		if failed then
+	local function step(dt: number)
+		local camera = Workspace.CurrentCamera
+		if not camera then
 			return
 		end
-		local ok, err = pcall(function()
-			local camera = Workspace.CurrentCamera
-			if not camera then
-				return
+		local part, rebuilt = ensureFollower()
+		if rebuilt and zone >= 0 then
+			apply(zone) -- a peça foi refeita: liga o clima da zona de novo
+		end
+		part.CFrame = CFrame.new(camera.CFrame.Position + Vector3.new(0, drop, 0))
+		sinceCheck += dt
+		if sinceCheck >= CHECK_EVERY then
+			sinceCheck = 0
+			local now = ZoneLight.Current()
+			if now ~= zone then
+				zone = now
+				apply(zone)
 			end
-			if part.Parent ~= camera then
-				part.Parent = camera
-			end
-			part.CFrame = CFrame.new(camera.CFrame.Position + Vector3.new(0, drop, 0))
-			sinceCheck += dt
-			if sinceCheck >= CHECK_EVERY then
-				sinceCheck = 0
-				local now = ZoneLight.Current()
-				if now ~= zone then
-					zone = now
-					apply(zone)
-				end
-			end
-		end)
-		if not ok then
-			failed = true
-			warn("[Weather] o clima falhou e foi desligado:", err)
+		end
+	end
+
+	RunService.RenderStepped:Connect(function(dt: number)
+		if gaveUp then
+			return
+		end
+		local ok, err = pcall(step, dt)
+		if ok then
+			fails = 0
+			return
+		end
+		fails += 1
+		if fails == 1 then
+			warn("[Weather] erro no clima (tenta de novo no próximo quadro):", err)
+		elseif fails >= MAX_FAILS then
+			gaveUp = true
+			warn("[Weather] o clima falhou", fails, "vezes seguidas e foi desligado:", err)
 			for _, e in emitters do
 				e.Enabled = false
 			end
-			part:Destroy()
+			if follower then
+				pcall(follower.Destroy, follower)
+			end
 		end
 	end)
 end
