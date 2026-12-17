@@ -6797,5 +6797,595 @@
    }
   },
   "script": "Trampolim.py"
+ },
+ {
+  "name": "CadeiraPraia",
+  "triangles": 596,
+  "limit": 1200,
+  "parts": [
+   "Armacao_F8F8FA",
+   "Encosto_F8F8FA",
+   "Lona_FF6FB5",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Armacao_F8F8FA": [
+    0.0,
+    1.099,
+    -0.098
+   ],
+   "Encosto_F8F8FA": [
+    0.0,
+    1.37,
+    1.558
+   ],
+   "Lona_FF6FB5": [
+    0.0,
+    1.327,
+    0.046
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.927,
+   -0.05,
+   -2.211
+  ],
+  "max": [
+   0.927,
+   2.22,
+   2.311
+  ],
+  "center": [
+   0.0,
+   1.085,
+   0.05
+  ],
+  "size": [
+   1.853,
+   2.27,
+   4.521
+  ],
+  "longest": 4.521,
+  "pivot": true,
+  "script": "Praia.py"
+ },
+ {
+  "name": "CasteloAreia",
+  "triangles": 1158,
+  "limit": 1200,
+  "parts": [
+   "Bandeira_FF5A50",
+   "Concha_FFB0C4",
+   "Estrela_FF963C",
+   "Mastro_96643E",
+   "Monte_ECCE8C",
+   "Pivot",
+   "Porta_A88050",
+   "Telhado_D4B070"
+  ],
+  "part_centers": {
+   "Bandeira_FF5A50": [
+    0.295,
+    3.41,
+    0.0
+   ],
+   "Concha_FFB0C4": [
+    -0.212,
+    0.18,
+    -0.411
+   ],
+   "Estrela_FF963C": [
+    -0.92,
+    0.246,
+    -1.721
+   ],
+   "Mastro_96643E": [
+    0.0,
+    3.275,
+    -0.003
+   ],
+   "Monte_ECCE8C": [
+    -0.009,
+    1.1,
+    0.05
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Porta_A88050": [
+    0.0,
+    0.8,
+    -0.92
+   ],
+   "Telhado_D4B070": [
+    0.0,
+    2.133,
+    0.0
+   ]
+  },
+  "min": [
+   -1.96,
+   -0.05,
+   -2.028
+  ],
+  "max": [
+   1.941,
+   3.65,
+   2.067
+  ],
+  "center": [
+   -0.009,
+   1.8,
+   0.02
+  ],
+  "size": [
+   3.901,
+   3.7,
+   4.095
+  ],
+  "longest": 4.095,
+  "pivot": true,
+  "script": "Praia.py"
+ },
+ {
+  "name": "GuardaSol",
+  "triangles": 964,
+  "limit": 1200,
+  "parts": [
+   "Gomo_FF6FB5",
+   "Listra_F8F8FA",
+   "Pau_DEB076",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Gomo_FF6FB5": [
+    0.0,
+    6.478,
+    0.0
+   ],
+   "Listra_F8F8FA": [
+    0.0,
+    6.583,
+    0.0
+   ],
+   "Pau_DEB076": [
+    0.0,
+    3.425,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -4.015,
+   -0.15,
+   -4.027
+  ],
+  "max": [
+   4.015,
+   7.51,
+   4.027
+  ],
+  "center": [
+   0.0,
+   3.68,
+   0.0
+  ],
+  "size": [
+   8.03,
+   7.66,
+   8.053
+  ],
+  "longest": 8.053,
+  "pivot": true,
+  "script": "Praia.py"
+ },
+ {
+  "name": "PlantaPraia",
+  "triangles": 824,
+  "limit": 1200,
+  "parts": [
+   "Caule_347C3E",
+   "Flor_FF8CB4",
+   "Folha_46963C",
+   "Miolo_FFB028",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Caule_347C3E": [
+    0.017,
+    0.641,
+    0.02
+   ],
+   "Flor_FF8CB4": [
+    0.025,
+    0.973,
+    0.05
+   ],
+   "Folha_46963C": [
+    0.01,
+    0.383,
+    -0.01
+   ],
+   "Miolo_FFB028": [
+    0.016,
+    0.992,
+    0.018
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.656,
+   -0.05,
+   -0.679
+  ],
+  "max": [
+   0.676,
+   1.17,
+   0.66
+  ],
+  "center": [
+   0.01,
+   0.56,
+   -0.01
+  ],
+  "size": [
+   1.331,
+   1.22,
+   1.339
+  ],
+  "longest": 1.339,
+  "pivot": true,
+  "script": "Praia.py"
+ },
+ {
+  "name": "QuiosquePraia",
+  "triangles": 2726,
+  "limit": 3000,
+  "parts": [
+   "Balcao_DEB076",
+   "Base_F4ECD8",
+   "Coco_825634",
+   "Coco_FF6FB5",
+   "Garrafa_2ED6C8",
+   "Garrafa_F8F8FA",
+   "Garrafa_FFCC28",
+   "Janela_96D6F5",
+   "Palha_CCA056",
+   "Palha_E6BE70",
+   "Palha_F4D28C",
+   "Parede_FFAAC8",
+   "Pivot",
+   "Porta_96643E",
+   "Poste_CC9660",
+   "Prancha_2ED6C8",
+   "Prancha_FF6FB5",
+   "Prancha_FFCC28",
+   "Toldo_2ED6C8",
+   "Toldo_F8F8FA",
+   "Vao_604230"
+  ],
+  "part_centers": {
+   "Balcao_DEB076": [
+    0.0,
+    2.6,
+    -4.97
+   ],
+   "Base_F4ECD8": [
+    0.0,
+    0.25,
+    0.0
+   ],
+   "Coco_825634": [
+    1.9,
+    3.02,
+    -4.97
+   ],
+   "Coco_FF6FB5": [
+    2.025,
+    3.4,
+    -5.02
+   ],
+   "Garrafa_2ED6C8": [
+    -2.2,
+    3.0,
+    -4.97
+   ],
+   "Garrafa_F8F8FA": [
+    0.0,
+    3.7,
+    -1.81
+   ],
+   "Garrafa_FFCC28": [
+    -0.567,
+    2.57,
+    -0.115
+   ],
+   "Janela_96D6F5": [
+    0.0,
+    3.7,
+    0.6
+   ],
+   "Palha_CCA056": [
+    0.0,
+    9.6,
+    0.0
+   ],
+   "Palha_E6BE70": [
+    0.0,
+    7.539,
+    0.0
+   ],
+   "Palha_F4D28C": [
+    0.0,
+    7.662,
+    0.0
+   ],
+   "Parede_FFAAC8": [
+    0.0,
+    3.225,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Porta_96643E": [
+    0.0,
+    2.2,
+    4.66
+   ],
+   "Poste_CC9660": [
+    0.0,
+    3.3,
+    -0.072
+   ],
+   "Prancha_2ED6C8": [
+    6.0,
+    2.6,
+    -5.92
+   ],
+   "Prancha_FF6FB5": [
+    6.9,
+    2.6,
+    -6.32
+   ],
+   "Prancha_FFCC28": [
+    7.8,
+    2.6,
+    -6.72
+   ],
+   "Toldo_2ED6C8": [
+    -0.012,
+    4.972,
+    -6.127
+   ],
+   "Toldo_F8F8FA": [
+    0.012,
+    4.972,
+    -6.127
+   ],
+   "Vao_604230": [
+    0.0,
+    3.95,
+    -4.65
+   ]
+  },
+  "min": [
+   -6.55,
+   -0.15,
+   -7.59
+  ],
+  "max": [
+   8.243,
+   10.0,
+   6.55
+  ],
+  "center": [
+   0.846,
+   4.925,
+   -0.52
+  ],
+  "size": [
+   14.793,
+   10.15,
+   14.14
+  ],
+  "longest": 14.793,
+  "pivot": true,
+  "script": "Praia.py"
+ },
+ {
+  "name": "RedeVolei",
+  "triangles": 984,
+  "limit": 1200,
+  "parts": [
+   "Base_D4B070",
+   "Bola_286EDC",
+   "Bola_E8383C",
+   "Bola_F8F8FA",
+   "Bola_FFCC28",
+   "Faixa_E8383C",
+   "Pivot",
+   "Poste_F8F8FA",
+   "Rede_282C3A",
+   "Rede_F8F8FA"
+  ],
+  "part_centers": {
+   "Base_D4B070": [
+    0.0,
+    0.08,
+    0.0
+   ],
+   "Bola_286EDC": [
+    2.754,
+    0.6,
+    1.241
+   ],
+   "Bola_E8383C": [
+    2.748,
+    0.6,
+    0.759
+   ],
+   "Bola_F8F8FA": [
+    2.966,
+    0.6,
+    1.0
+   ],
+   "Bola_FFCC28": [
+    3.286,
+    0.6,
+    0.996
+   ],
+   "Faixa_E8383C": [
+    0.0,
+    1.65,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Poste_F8F8FA": [
+    0.0,
+    2.49,
+    0.0
+   ],
+   "Rede_282C3A": [
+    0.0,
+    3.685,
+    0.0
+   ],
+   "Rede_F8F8FA": [
+    0.0,
+    3.745,
+    0.0
+   ]
+  },
+  "min": [
+   -0.3,
+   -0.05,
+   -5.3
+  ],
+  "max": [
+   3.592,
+   5.03,
+   5.3
+  ],
+  "center": [
+   1.646,
+   2.49,
+   0.0
+  ],
+  "size": [
+   3.892,
+   5.08,
+   10.6
+  ],
+  "longest": 10.6,
+  "pivot": true,
+  "script": "Praia.py"
+ },
+ {
+  "name": "TorreSalvaVidas",
+  "triangles": 2796,
+  "limit": 3000,
+  "parts": [
+   "Cabine_E8383C",
+   "Deck_CC9660",
+   "Escada_DEB076",
+   "Escotilha_96D6F5",
+   "Janela_96D6F5",
+   "Pivot",
+   "Porta_96643E",
+   "Porta_FFCC28",
+   "Telhado_F8F8FA"
+  ],
+  "part_centers": {
+   "Cabine_E8383C": [
+    0.0,
+    7.743,
+    0.133
+   ],
+   "Deck_CC9660": [
+    0.0,
+    6.21,
+    0.0
+   ],
+   "Escada_DEB076": [
+    0.0,
+    3.685,
+    3.3
+   ],
+   "Escotilha_96D6F5": [
+    0.0,
+    8.07,
+    0.35
+   ],
+   "Janela_96D6F5": [
+    0.0,
+    7.97,
+    -1.57
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Porta_96643E": [
+    0.0,
+    3.78,
+    0.06
+   ],
+   "Porta_FFCC28": [
+    1.022,
+    9.872,
+    3.129
+   ],
+   "Telhado_F8F8FA": [
+    0.0,
+    6.75,
+    0.068
+   ]
+  },
+  "min": [
+   -2.9,
+   -0.05,
+   -2.964
+  ],
+  "max": [
+   2.9,
+   13.46,
+   4.038
+  ],
+  "center": [
+   0.0,
+   6.705,
+   0.537
+  ],
+  "size": [
+   5.8,
+   13.51,
+   7.002
+  ],
+  "longest": 13.51,
+  "pivot": true,
+  "script": "Praia.py"
  }
 ]

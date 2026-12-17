@@ -1147,3 +1147,171 @@ def test_trampoline_mat_and_hitbox():
     out = [(round(c.x, 2), round(c.y, 2), round(c.z, 2)) for c in pts if not any(_in_hitbox(c, b, 0.05, 0.3) for b in boxes)]
     assert out == [], (len(out), out[:6])
     assert max(math.hypot(c.x, c.z) for c in pts) >= t.DIAMETER / 2 - 0.1  # a borda chega na Hitbox
+
+
+# Task 15: a praia caprichada (art/blender/Praia.py; as medidas em builder/beach.py). Cada modelo no frame da versão em blocos
+# de hoje: props.lifeguard_tower (side = -1), beach_hut (side = 1), umbrella, beach_chair (giro 0), sandcastle e volley_net
+# na origem com y0 = 0 (nesses o -Z do modelo é o -Z do mundo). A caixa (min, max) das peças visíveis em blocos; a planta
+# (decor.flowers) tem sorteio e entra só pelo tamanho (PLANT_SIZE).
+BEACH_BOXES = {
+    "TorreSalvaVidas": ((-2.8, 0.0, -2.8), (2.8, 13.4, 4.4)),
+    "QuiosquePraia": ((-6.3, -0.1, -8.3), (8.214, 9.2, 6.5)),
+    "GuardaSol": ((-4.0, 0.0, -4.0), (4.0, 7.2, 4.0)),
+    "CadeiraPraia": ((-0.85, -0.005, -2.2), (0.85, 2.3, 2.4)),
+    "CasteloAreia": ((-2.0, 0.0, -2.0), (2.0, 3.55, 2.0)),
+    "RedeVolei": ((-0.2, 0.0, -5.2), (3.6, 4.8, 5.2)),
+}
+PLANT_SIZE = ((0.9, 1.6), (0.9, 1.6), (0.9, 1.6))  # (mínimo, máximo) do tamanho da PlantaPraia em x, y e z
+BEACH_SLACK = 0.15  # tamanho e cada lado da caixa a até 15% do tamanho em blocos naquele eixo (no mínimo 1 stud)
+BEACH_WALK = 5.5  # até esta altura quem anda esbarra (o salva-vidas passa embaixo do posto da torre)
+# uma peça que fica na frente (-Z) e uma no fundo (+Z): a janela do salva-vidas olha o mar e a escada fica atrás; o balcão
+# do quiosque olha a pista; o encosto da espreguiçadeira fica na cabeceira (+Z)
+BEACH_FRONT = {"TorreSalvaVidas": ("Janela", "Escada"), "QuiosquePraia": ("Balcao", None), "CadeiraPraia": (None, "Encosto")}
+
+
+def _beach():
+    sys.path.insert(0, os.path.join(AVENIDA, "builder"))
+    import beach
+    return beach
+
+
+def test_beach_block_boxes_are_todays_builders():
+    """As caixas de BEACH_BOXES são as da versão em blocos que o props.py faz hoje (o modelo do Blender fica no lugar e no
+    tamanho dela). O sorteio e os registros do gerador voltam como estavam."""
+    common, decor, props, shops, world = _builder()
+    from rbxlx import Inst
+
+    white = (250, 250, 250)
+    builders = {
+        "TorreSalvaVidas": lambda m: props.lifeguard_tower(m, 0, 0, -1, y0=0),
+        "QuiosquePraia": lambda m: props.beach_hut(m, 0, 0, 1, white, white, y0=0),
+        "GuardaSol": lambda m: props.umbrella(m, 0, 0, white, y0=0),
+        "CadeiraPraia": lambda m: props.beach_chair(m, 0, 0, 0, white, y0=0),
+        "CasteloAreia": lambda m: props.sandcastle(m, 0, 0, y0=0),
+        "RedeVolei": lambda m: props.volley_net(m, 0, 0, y0=0),
+    }
+    state, boxes, anchors = common.RNG.getstate(), len(common.BOXES), len(common.ANCHORS)
+    try:
+        for name, build in builders.items():
+            parent = Inst("Model", "Test")
+            build(parent)
+            lo, hi = _visible_box(list(_walk_inst(parent)))
+            assert _flat((lo, hi)) == pytest.approx(_flat(BEACH_BOXES[name]), abs=0.002), name
+        parent = Inst("Model", "Test")
+        props.beach_plant(parent, 0, 0, y0=0)
+        lo, hi = _visible_box(list(_walk_inst(parent)))
+        for a in range(3):
+            assert PLANT_SIZE[a][0] <= hi[a] - lo[a] <= PLANT_SIZE[a][1], (a, lo, hi)
+    finally:
+        common.RNG.setstate(state)
+        del common.BOXES[boxes:]
+        del common.ANCHORS[anchors:]
+
+
+def test_beach_models_stats():
+    """models.json: os 7 modelos da praia (beach.MODELS) do Praia.py, com a Pivot no chão, até o limite de triângulos de
+    cada um (a torre e o quiosque 3.000, o resto 1.200), peças <Rótulo>_<RRGGBB>[_<Material>], a caixa da versão em blocos,
+    os rótulos que a âncora repinta, a frente para -Z e a bola de vôlei em beach.BALL."""
+    beach = _beach()
+    stats = rows()
+    assert set(beach.MODELS) == {"TorreSalvaVidas", "QuiosquePraia", "GuardaSol", "CadeiraPraia", "CasteloAreia", "RedeVolei",
+                                 "PlantaPraia"}
+    for name, spec in beach.MODELS.items():
+        row = stats.get(name)
+        assert row is not None, f"{name} não está no models.json (rode o build_all.py Praia)"
+        assert row.get("script") == "Praia.py", f"{name}: script {row.get('script')}"
+        assert row.get("pivot") is True and "Pivot" in row["parts"], f"{name}: sem a peça Pivot"
+        assert spec["tris"] == (3000 if name in ("TorreSalvaVidas", "QuiosquePraia") else 1200), name
+        assert row["limit"] == spec["tris"], f"{name}: limite {row['limit']} (esperado {spec['tris']})"
+        assert row["triangles"] <= spec["tris"], f"{name}: {row['triangles']} triângulos (limite {spec['tris']})"
+        painted = [p for p in row["parts"] if p != "Pivot"]
+        assert len(painted) >= 3 and all(len(p.split("_")) in (2, 3) for p in painted), f"{name}: peças {painted}"
+        assert -0.15 <= row["min"][1] <= 0.05 + 1e-9, f"{name}: fundo em y = {row['min'][1]} (tem de ser o chão)"
+        labels = {p.split("_")[0] for p in painted}
+        assert set(spec["colors"]) <= labels, f"{name}: sem as peças {set(spec['colors']) - labels} que a âncora repinta"
+        for label in spec["colors"]:  # cada rótulo repintado é uma cor só (uma MeshPart)
+            assert sum(1 for p in painted if p.split("_")[0] == label) == 1, (name, label, painted)
+        if name == "PlantaPraia":
+            for axis in range(3):
+                lo, hi = PLANT_SIZE[axis]
+                assert lo <= row["size"][axis] <= hi, f"{name}: tamanho em {'xyz'[axis]} = {row['size'][axis]}"
+            continue
+        blo, bhi = BEACH_BOXES[name]
+        for axis in range(3):
+            size = bhi[axis] - blo[axis]
+            slack = max(BEACH_SLACK * size, 1.0)
+            assert abs(row["size"][axis] - size) <= slack, f"{name}: tamanho em {'xyz'[axis]} = {row['size'][axis]} (blocos {size:.2f})"
+            for got, want, side in ((row["min"][axis], blo[axis], "min"), (row["max"][axis], bhi[axis], "max")):
+                assert abs(got - want) <= slack, f"{name}: {side}[{'xyz'[axis]}] = {got} (blocos {want}, folga {slack:.2f})"
+    for name, (front, back) in BEACH_FRONT.items():
+        have = {p.split("_")[0]: c for p, c in stats[name]["part_centers"].items()}
+        if front:
+            assert front in have and have[front][2] < -0.5, f"{name}: {front} em {have.get(front)} (tem de ficar na frente, -Z)"
+        if back:
+            assert back in have and have[back][2] > 0.5, f"{name}: {back} em {have.get(back)} (tem de ficar atrás, +Z)"
+    ball = {p.split("_")[0]: c for p, c in stats["RedeVolei"]["part_centers"].items() if p.startswith("Bola_")}
+    bx, by, bz, bd = beach.BALL
+    for label, c in ball.items():  # cada gomo da bola fica dentro dela
+        assert math.dist(c, (bx, by, bz)) <= bd / 2, (label, c)
+    assert ball, stats["RedeVolei"]["parts"]
+
+
+def test_beach_shells_closed_and_facing_out():
+    """Toda forma dos modelos da praia é fechada (sem aresta solta) e com as faces para fora (volume positivo): o Roblox
+    não desenha o verso, e uma face virada vira um buraco (o gomo do guarda-sol, a bola, as pétalas). E o Praia está no
+    build_all (o test_every_model_shell_faces_out confere de novo)."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import build_all
+    import Praia
+
+    assert "Praia" in build_all.SCRIPTS
+    built = Praia.build()
+    assert {m.name for m in built} == set(_beach().MODELS)
+    bad = []
+    for m in built:
+        for g in m.groups.values():
+            bm = g["bm"]
+            bm.faces.ensure_lookup_table()
+            bm.faces.index_update()
+            for island in _islands(bm):
+                edges = {e for f in island for e in f.edges}
+                if any(len(e.link_faces) != 2 for e in edges):
+                    bad.append((m.name, g["label"], "aberta", len(island)))
+                    continue
+                vol = 0.0
+                for f in island:
+                    vs = [v.co for v in f.verts]
+                    for k in range(1, len(vs) - 1):
+                        vol += vs[0].dot(vs[k].cross(vs[k + 1])) / 6
+                if vol <= 0:
+                    bad.append((m.name, g["label"], "virada", round(vol, 4)))
+    assert bad == [], bad[:10]
+
+
+def test_beach_models_fit_their_hitboxes():
+    """Até BEACH_WALK de altura, o que o modelo tem (menos os rótulos `loose` de beach.MODELS: a escada, as pranchas, o
+    toldo, a rede e a bola, que não colidem nos blocos também) fica dentro de uma Hitbox de beach.solid_boxes, com 0,5 de
+    folga em x e z (0,6 em y); e cada Hitbox chega no modelo (a 0,6 de cada lado), então ninguém esbarra em ar."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import Praia
+
+    beach = _beach()
+    built = {m.name: m for m in Praia.build()}
+    for name, spec in beach.MODELS.items():
+        boxes = beach.solid_boxes(name)
+        if not boxes:
+            continue
+        m = built[name]
+        skip = set(spec["loose"]) | {"Pivot"}
+        cos = [c for g in m.groups.values() if not (g["labels"] & skip) for c in _edge_points(g["bm"])]
+        out = [(round(c.x, 2), round(c.y, 2), round(c.z, 2)) for c in cos
+               if c.y <= BEACH_WALK and not any(_in_hitbox(c, b, 0.5, 0.6) for b in boxes)]
+        assert out == [], (name, len(out), out[:6])
+        for b in boxes:
+            cx, cy, cz, sx, sy, sz, rnd = b
+            near = [c for c in cos if _in_hitbox(c, b, 0.6, 0.0)]
+            assert near, (name, b)
+            assert min(c.x for c in near) <= cx - sx / 2 + 0.6 and max(c.x for c in near) >= cx + sx / 2 - 0.6, (name, b)
+            assert min(c.z for c in near) <= cz - sz / 2 + 0.6 and max(c.z for c in near) >= cz + sz / 2 - 0.6, (name, b)

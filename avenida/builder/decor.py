@@ -360,7 +360,8 @@ def bush(parent, x, z, y0=FLOOR, d=2.8, color=None):
 
 
 def flowers(parent, x, z, y0=FLOOR, n=3, spread=1.6, colors=None):
-    """Tufo de flores: um montinho de folhas e n flores redondas em cima, em alturas diferentes (não colidem, sem sombra)."""
+    """Tufo de flores: um montinho de folhas e n flores redondas em cima, em alturas diferentes (não colidem, sem sombra).
+    Devolve (a cor da primeira flor, a cor das folhas), as sorteadas antes da variação de ±6%."""
     colors = colors or FLOWERS
     c = RNG.choice(colors)
     leaf = RNG.choice(LEAF)
@@ -370,6 +371,7 @@ def flowers(parent, x, z, y0=FLOOR, n=3, spread=1.6, colors=None):
         r = spread * RNG.uniform(0.2, 0.42)
         d = RNG.uniform(0.6, 0.8)
         B(parent, "Flower", x + r * math.cos(a), y0 + 0.62 + RNG.uniform(0.0, 0.3), z + r * math.sin(a), d, c if k % 2 == 0 else RNG.choice(colors))
+    return c, leaf
 
 
 def flowerbed(parent, cx, cz, w, d, ry=0.0, y0=FLOOR, border=(200, 195, 185), soil=(105, 75, 52), colors=None):

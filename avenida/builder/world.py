@@ -14,6 +14,8 @@ Blender (art/blender/Casas.py; medidas, escolha pelo formato e escala pela altur
 Deserto são âncoras do modelo Mesa (R-A13). Os blocos ficam embaixo (sem modelo, nada muda) e só as Hitboxes colidem.
 Task 12: os barcos da Praia (Lancha, Veleiro, BarcoPesca, Caiaque e BoiaPato, props.boat) e o píer (Pier, props.pier) são
 âncoras dos modelos do Blender (art/blender/Barcos.py; medidas em boats.py), os barcos com Bob (balançam na Vida no mapa).
+Task 15: a torre do salva-vidas, os quiosques, os guarda-sóis, as espreguiçadeiras, os castelos de areia, a rede de vôlei e
+as plantas da Praia são âncoras dos modelos do Blender (art/blender/Praia.py; medidas em beach.py, os blocos em props.py).
 """
 import math
 
@@ -433,6 +435,19 @@ def trampoline_spot(pl, x0, zlo, zhi, around, w=14.0):
     return best[1], best[2]
 
 
+def volley_spot(pl, x0, side, zlo, zhi, w=14.0, d=10.0):
+    """Lugar da rede de vôlei (w x d livres no Placer, |z| entre zlo e zhi do lado `side`) quando o sorteio não achou: o mais
+    perto do meio da areia da zona. Sem sorteio (a grade é varrida), então o resto do mapa não muda."""
+    mid = (x0 + ZL / 2, side * (zlo + zhi) / 2)
+    cands = [(x0 + w / 2 + 3 + 2 * i, side * (zlo + d / 2 + 2 * j))
+             for i in range(int((ZL - w - 6) // 2) + 1) for j in range(int((zhi - zlo - d) // 2) + 1)]
+    for cx, cz in sorted(cands, key=lambda c: math.hypot(c[0] - mid[0], c[1] - mid[1])):
+        if pl.free(cx, cz, w, d, 1.5):
+            pl.reserve(cx, cz, w, d)
+            return cx, cz
+    return None
+
+
 def biome_bairro(m, pl, x0):
     pal = ZONE_COLORS[1]
     # marco: torre do relógio numa pracinha perto da entrada (aparece da praça), com bancos e canteiros
@@ -597,9 +612,7 @@ def biome_praia(m, pl, x0):
             if s:
                 x, z = s
                 c1 = RNG.choice([(255, 111, 181), (255, 200, 61), pal[1], (255, 90, 80)])
-                C(m, "UmbrellaPole", x, FLOOR + 3.3, z, 6.6, 0.4, (240, 240, 240), shadow=False)
-                C(m, "Umbrella", x, FLOOR + 6.6, z, 0.6, 8, c1, exact=True, shadow=True)
-                C(m, "UmbrellaTop", x, FLOOR + 7.05, z, 0.3, 4, (255, 255, 255), exact=True)
+                props.umbrella(m, x, z, c1)
                 towel = RNG.choice([(255, 111, 181), (255, 255, 255), (255, 200, 61), (60, 190, 230)])
                 if RNG.random() < 0.6:
                     props.beach_chair(m, x + 2.6, z, 0 if side > 0 else 180, towel)
@@ -608,47 +621,26 @@ def biome_praia(m, pl, x0):
         # marco: torre de salva-vidas (uma de cada lado), virada para o mar
         s = pl.spot(x0, 8, 8, 46, shore - 6, side, 2.0)
         if s:
-            x, z = s
-            for dx, dz in ((-2, -2), (-2, 2), (2, -2), (2, 2)):
-                D(m, "TowerLeg", x + dx, FLOOR + 3, z + dz, 0.5, 6, 0.5, (250, 250, 250), "Wood", exact=True, solid=True)
-            D(m, "TowerDeck", x, FLOOR + 6.2, z, 5.6, 0.4, 5.6, (230, 230, 230), "WoodPlanks", shadow=True)
-            D(m, "TowerCabin", x, FLOOR + 7.9, z, 4.4, 3, 4.4, (240, 60, 50), shadow=True)
-            Wg(m, "TowerRoof", x, FLOOR + 10.15, z - 1.3, 5.4, 1.5, 2.6, (250, 250, 250), ry=0, exact=True)
-            Wg(m, "TowerRoof", x, FLOOR + 10.15, z + 1.3, 5.4, 1.5, 2.6, (250, 250, 250), ry=180, exact=True)
-            D(m, "TowerLadder", x, FLOOR + 3.1, z - side * 3.0, 1.6, 6.2, 0.3, (200, 170, 120), "WoodPlanks")
-            C(m, "FlagPole", x + 2.5, FLOOR + 6.4 + 3.5, z + 2.5, 7, 0.25, (230, 230, 230), shadow=False)
-            D(m, "Flag", x + 2.5, FLOOR + 12.6, z + 3.5, 0.1, 1.2, 1.8, (255, 200, 61), exact=True)
-        # quiosques de praia: paredes coloridas, telhado de palha em duas águas, toldo e pranchas fincadas na areia
+            props.lifeguard_tower(m, *s, side)
+        # quiosques de praia: paredes coloridas, telhado de palha, toldo e pranchas fincadas na areia
         for _ in range(2):
             s = pl.spot(x0, 14, 13, 34, shore - 6, side, 1.5)
             if s:
-                x, z = s
-                zf = z - side * 5
-                D(m, "HutBody", x, FLOOR + 3, z, 10, 6, 10, RNG.choice(huts), solid=True)
-                for k, ry in ((-1, 0), (1, 180)):
-                    Wg(m, "HutRoof", x, FLOOR + 6 + 1.6, z + k * 3.25, 12.6, 3.2, 6.5, (210, 175, 110), "Fabric", ry=ry, shadow=True)
-                D(m, "HutDoor", x, FLOOR + 0.1 + 2.2, zf - side * 0.15, 3, 4.4, 0.3, pal[1], exact=True)
-                decor.awning(m, x, FLOOR + 5.2, zf - side * 1.6, 8, 3, [pal[1], (255, 255, 255)], ry=0 if side > 0 else 180)
-                for k, c in enumerate(((46, 214, 200), (255, 111, 181), (255, 200, 61))):
-                    D(m, "Surfboard", x + 6.0 + k * 0.9, FLOOR + 2.6, zf - side * (0.8 + 0.4 * k), 0.8, 5.4, 0.25, c, exact=True, ry=8 * (k - 1))
+                wall = RNG.choice(huts)
+                props.beach_hut(m, *s, side, wall, pal[1])
         for _ in range(3):
             s = pl.spot(x0, 5, 5, 28, shore - 4, side, 0.5)
             if s:
-                D(m, "Castle", s[0], FLOOR + 0.8, s[1], 4, 1.6, 4, (230, 205, 140), "Sand", shadow=False)
-                D(m, "Castle", s[0], FLOOR + 2.0, s[1], 2.4, 0.9, 2.4, (230, 205, 140), "Sand")
-                D(m, "CastleFlag", s[0], FLOOR + 3.0, s[1], 0.5, 1.1, 0.1, (255, 90, 80), exact=True)
-        # marco: vôlei de praia
-        s = pl.spot(x0, 14, 10, 30, shore - 6, side, 1.5)
-        if s:
-            x, z = s
-            for k in (-1, 1):
-                D(m, "NetPost", x, FLOOR + 2.4, z + k * 5, 0.4, 4.8, 0.4, (250, 250, 250), exact=True, solid=True)
-            D(m, "Net", x, FLOOR + 3.6, z, 0.1, 1.6, 9.6, (250, 250, 250), exact=True, transparency=0.2)
-            B(m, "Ball", x + 3, FLOOR + 0.6, z + 1, 1.2, (255, 200, 61), exact=True)
+                props.sandcastle(m, *s)
+        # marco: vôlei de praia (o lugar sorteado aqui; sem lugar, depois das plantas pela grade, sem sorteio)
+        net = pl.spot(x0, 14, 10, 30, shore - 6, side, 1.5)
         for _ in range(4):
             s = pl.spot(x0, 2, 2, 28, shore - 4, side, 0.5)
             if s:
-                decor.flowers(m, *s, FLOOR, 2, 0.8, colors=[(255, 140, 180), (255, 220, 120)])
+                props.beach_plant(m, *s)
+        net = net or volley_spot(pl, x0, side, 30, shore - 6)
+        if net:
+            props.volley_net(m, *net)
 
 
 def biome_deserto(m, pl, x0):

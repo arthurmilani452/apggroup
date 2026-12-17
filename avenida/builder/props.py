@@ -1,7 +1,9 @@
 """
 Props da segunda passada de beleza (Task 25): móveis de rua, carros parados, barcos, palmeiras imperiais, topiarias,
 varal de luzes e os marcos de cada zona (torre do relógio, roda-gigante, placa do posto, cata-vento, torre neon,
-obelisco; fase 3, Task 13: âncoras dos modelos do Blender de art/blender/Marcos.py, com as medidas de landmarks.py).
+obelisco; fase 3, Task 13: âncoras dos modelos do Blender de art/blender/Marcos.py, com as medidas de landmarks.py) e a
+praia (fase 3, Task 15: torre de salva-vidas, quiosque, guarda-sol, espreguiçadeira, castelo de areia, rede de vôlei e
+planta; âncoras dos modelos de art/blender/Praia.py, com as medidas de beach.py).
 Tudo de peças (Part, WedgePart, cilindro, bola), nas regras do decor.py:
 - decoração não colide, não é tocada e fica fora das consultas, a não ser com solid=True (corpo de carro, postes,
   pilares e o que é grande e alguém esbarraria);
@@ -13,12 +15,13 @@ Convenção dos modelos virados: frame(x, z, ry) dá (u, w) -> (x, z), com u = d
 """
 import math
 
+import beach
 import boats
 import common
 import landmarks
 import trampolines
 from common import CF, CYL, RNG
-from decor import FLOOR, OVERLAY, SIDEWALK, B, C, D, DL, Wg, frame, light, rod, sign
+from decor import FLOOR, OVERLAY, SIDEWALK, B, C, D, DL, Wg, awning, flowers, frame, light, rod, sign
 from rbxlx import Inst
 from swap import anchor, hitbox, hitboxes
 
@@ -313,13 +316,98 @@ def tumbleweed(parent, x, z, y0=FLOOR):
     B(parent, "Tumbleweed", x + d * 0.45 * math.cos(a), y0 + d * 0.3, z + d * 0.45 * math.sin(a), d * 0.6, (160, 120, 75), "Wood")
 
 
-def beach_chair(parent, x, z, ry, color):
-    """Espreguiçadeira (cabeceira para +Z local): assento e encosto em cunha."""
+# ------------------------------------------------------------------ praia (fase 3, Task 15)
+
+def _beach(m, parent, name, x, y0, z, ry=0.0, colors=None):
+    """Âncora do modelo da praia `name` (beach.MODELS) com as Hitboxes de beach.solid_boxes; põe `m` em `parent`."""
+    anchor(m, name, x, y0, z, ry=ry, colors=colors)
+    hitboxes(m, beach.solid_boxes(name), x, y0, z, ry)
+    parent.add(m)
+    return m
+
+
+def beach_chair(parent, x, z, ry, color, y0=FLOOR):
+    """Espreguiçadeira (cabeceira para +Z local): âncora do modelo CadeiraPraia (beach.py), Color_Lona = a cor do pano.
+    Os blocos: assento, encosto em cunha e pés. Nada colide."""
+    m = Inst("Model", "BeachChair")
     L = frame(x, z, ry)
-    DL(parent, "ChairSeat", L, 0, 0.1, FLOOR + 0.55, 1.7, 0.3, 4.6, color, "Fabric", ry, exact=True)
+    DL(m, "ChairSeat", L, 0, 0.1, y0 + 0.55, 1.7, 0.3, 4.6, color, "Fabric", ry, exact=True)
     bx, bz = L(0, 1.7)
-    Wg(parent, "ChairBack", bx, FLOOR + 0.7 + 0.8, bz, 1.7, 1.6, 1.4, color, "Fabric", ry=ry, exact=True)
-    DL(parent, "ChairLegs", L, 0, 0.1, FLOOR + 0.22, 1.4, 0.45, 4.0, (240, 240, 240), "Metal", ry)
+    Wg(m, "ChairBack", bx, y0 + 0.7 + 0.8, bz, 1.7, 1.6, 1.4, color, "Fabric", ry=ry, exact=True)
+    DL(m, "ChairLegs", L, 0, 0.1, y0 + 0.22, 1.4, 0.45, 4.0, (240, 240, 240), "Metal", ry)
+    return _beach(m, parent, "CadeiraPraia", x, y0, z, ry=ry, colors={"Lona": color})
+
+
+def umbrella(parent, x, z, color, y0=FLOOR):
+    """Guarda-sol fincado na areia: âncora do modelo GuardaSol (beach.py), Color_Gomo = a cor dos gomos. Os blocos: o pau,
+    o disco na cor e o miolo branco. Nada colide."""
+    m = Inst("Model", "BeachUmbrella")
+    C(m, "UmbrellaPole", x, y0 + 3.3, z, 6.6, 0.4, (240, 240, 240), shadow=False)
+    C(m, "Umbrella", x, y0 + 6.6, z, 0.6, 8, color, exact=True, shadow=True)
+    C(m, "UmbrellaTop", x, y0 + 7.05, z, 0.3, 4, (255, 255, 255), exact=True)
+    return _beach(m, parent, "GuardaSol", x, y0, z, colors={"Gomo": color})
+
+
+def lifeguard_tower(parent, x, z, side, y0=FLOOR):
+    """Torre de salva-vidas no lado `side` (+1/-1 em Z) da praia, virada para o mar: âncora do modelo TorreSalvaVidas
+    (beach.py) com o -Z do modelo para o mar. Os blocos: 4 pernas, o posto, a cabine vermelha, o telhado em duas águas, a
+    escada do lado da calçada e a bandeira no mastro. Só as Hitboxes (as 4 pernas) colidem."""
+    m = Inst("Model", "LifeguardTower")
+    for dx, dz in ((-2, -2), (-2, 2), (2, -2), (2, 2)):
+        D(m, "TowerLeg", x + dx, y0 + 3, z + dz, 0.5, 6, 0.5, (250, 250, 250), "Wood", exact=True)
+    D(m, "TowerDeck", x, y0 + 6.2, z, 5.6, 0.4, 5.6, (230, 230, 230), "WoodPlanks", shadow=True)
+    D(m, "TowerCabin", x, y0 + 7.9, z, 4.4, 3, 4.4, (240, 60, 50), shadow=True)
+    Wg(m, "TowerRoof", x, y0 + 10.15, z - 1.3, 5.4, 1.5, 2.6, (250, 250, 250), ry=0, exact=True)
+    Wg(m, "TowerRoof", x, y0 + 10.15, z + 1.3, 5.4, 1.5, 2.6, (250, 250, 250), ry=180, exact=True)
+    D(m, "TowerLadder", x, y0 + 3.1, z - side * 3.0, 1.6, 6.2, 0.3, (200, 170, 120), "WoodPlanks")
+    C(m, "FlagPole", x + 2.5, y0 + 6.4 + 3.5, z + 2.5, 7, 0.25, (230, 230, 230), shadow=False)
+    D(m, "Flag", x + 2.5, y0 + 12.6, z + 3.5, 0.1, 1.2, 1.8, (255, 200, 61), exact=True)
+    return _beach(m, parent, "TorreSalvaVidas", x, y0, z, ry=0 if side < 0 else 180)
+
+
+def beach_hut(parent, x, z, side, wall, trim, y0=FLOOR):
+    """Quiosque de praia no lado `side` (+1/-1 em Z), com a frente para a pista: âncora do modelo QuiosquePraia (beach.py)
+    com o -Z do modelo para a pista, Color_Parede = a cor das paredes (wall). Os blocos: o corpo, o telhado de palha em
+    duas águas, a porta, o toldo listrado (trim e branco) e três pranchas fincadas na areia. Só a Hitbox (o corpo) colide."""
+    m = Inst("Model", "BeachHut")
+    zf = z - side * 5
+    D(m, "HutBody", x, y0 + 3, z, 10, 6, 10, wall)
+    for k, ry in ((-1, 0), (1, 180)):
+        Wg(m, "HutRoof", x, y0 + 6 + 1.6, z + k * 3.25, 12.6, 3.2, 6.5, (210, 175, 110), "Fabric", ry=ry, shadow=True)
+    D(m, "HutDoor", x, y0 + 0.1 + 2.2, zf - side * 0.15, 3, 4.4, 0.3, trim, exact=True)
+    awning(m, x, y0 + 5.2, zf - side * 1.6, 8, 3, [trim, (255, 255, 255)], ry=0 if side > 0 else 180)
+    for k, c in enumerate(((46, 214, 200), (255, 111, 181), (255, 200, 61))):
+        D(m, "Surfboard", x + 6.0 + k * 0.9, y0 + 2.6, zf - side * (0.8 + 0.4 * k), 0.8, 5.4, 0.25, c, exact=True, ry=8 * (k - 1))
+    return _beach(m, parent, "QuiosquePraia", x, y0, z, ry=0 if side > 0 else 180, colors={"Parede": wall})
+
+
+def sandcastle(parent, x, z, y0=FLOOR):
+    """Castelo de areia: âncora do modelo CasteloAreia (beach.py). Os blocos: dois degraus de areia e a bandeirinha. Nada
+    colide."""
+    m = Inst("Model", "Sandcastle")
+    D(m, "Castle", x, y0 + 0.8, z, 4, 1.6, 4, (230, 205, 140), "Sand", shadow=False)
+    D(m, "Castle", x, y0 + 2.0, z, 2.4, 0.9, 2.4, (230, 205, 140), "Sand")
+    D(m, "CastleFlag", x, y0 + 3.0, z, 0.5, 1.1, 0.1, (255, 90, 80), exact=True)
+    return _beach(m, parent, "CasteloAreia", x, y0, z)
+
+
+def volley_net(parent, x, z, y0=FLOOR):
+    """Rede de vôlei de praia ao longo de Z, com a bola na areia: âncora do modelo RedeVolei (beach.py). Os blocos: os 2
+    postes, a rede e a bola. Só as Hitboxes (os postes) colidem."""
+    m = Inst("Model", "VolleyNet")
+    for k in (-1, 1):
+        D(m, "NetPost", x, y0 + 2.4, z + k * 5, 0.4, 4.8, 0.4, (250, 250, 250), exact=True)
+    D(m, "Net", x, y0 + 3.6, z, 0.1, 1.6, 9.6, (250, 250, 250), exact=True, transparency=0.2)
+    B(m, "Ball", x + 3, y0 + 0.6, z + 1, 1.2, (255, 200, 61), exact=True)
+    return _beach(m, parent, "RedeVolei", x, y0, z)
+
+
+def beach_plant(parent, x, z, y0=FLOOR, colors=((255, 140, 180), (255, 220, 120))):
+    """Planta da areia: âncora do modelo PlantaPraia (beach.py), Color_Flor e Color_Folha = as cores sorteadas. Os blocos:
+    o tufo de flores do decor.flowers (2 flores). Nada colide."""
+    m = Inst("Model", "BeachPlant")
+    flower, leaf = flowers(m, x, z, y0, 2, 0.8, colors=list(colors))
+    return _beach(m, parent, "PlantaPraia", x, y0, z, colors={"Flor": flower, "Folha": leaf})
 
 
 # ------------------------------------------------------------------ varal de luzes (Cidade Neon)

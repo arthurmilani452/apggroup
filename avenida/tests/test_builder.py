@@ -1864,3 +1864,132 @@ def test_trampolines_stand_where_promised(tmp_path):
             overlap = (min(q[0] for q in pts) < x + r and max(q[0] for q in pts) > x - r
                        and min(q[2] for q in pts) < z + r and max(q[2] for q in pts) > z - r)
             assert not overlap, (_name(p), x, z)
+
+
+# ---------------------------------------------------------------- praia caprichada (fase 3, Task 15)
+
+import beach  # noqa: E402
+
+# o Model em blocos de cada objeto da praia -> o modelo do Blender (beach.MODELS), e quantos o mapa tem pelo menos
+BEACH_PROPS = {"LifeguardTower": "TorreSalvaVidas", "BeachHut": "QuiosquePraia", "BeachUmbrella": "GuardaSol",
+               "BeachChair": "CadeiraPraia", "Sandcastle": "CasteloAreia", "VolleyNet": "RedeVolei", "BeachPlant": "PlantaPraia"}
+BEACH_COUNT = {"TorreSalvaVidas": 2, "QuiosquePraia": 3, "GuardaSol": 8, "CadeiraPraia": 4, "CasteloAreia": 4, "RedeVolei": 1,
+               "PlantaPraia": 6}
+# a peça em blocos no meio de cada objeto (a âncora fica embaixo do centro dela, no chão)
+BEACH_MARK = {"TorreSalvaVidas": "TowerDeck", "QuiosquePraia": "HutBody", "GuardaSol": "UmbrellaPole", "CasteloAreia": "CastleFlag",
+              "PlantaPraia": "FlowerLeaves"}
+# as peças em blocos dos objetos da praia: nenhuma fica fora de uma âncora (as pranchas da loja Quiosque são da loja)
+BEACH_BLOCKS = {"TowerLeg", "TowerDeck", "TowerCabin", "TowerLadder", "FlagPole", "Flag", "HutBody", "HutRoof", "HutDoor", "Surfboard",
+                "UmbrellaPole", "Umbrella", "UmbrellaTop", "ChairSeat", "ChairBack", "ChairLegs", "Castle", "CastleFlag", "NetPost",
+                "Net", "Ball", "FlowerLeaves"}
+HUT_WALLS = [common.ZONE_COLORS[2][1], (255, 170, 200), (255, 222, 120), common.ZONE_COLORS[2][2]]
+UMBRELLA_COLORS = [(255, 111, 181), (255, 200, 61), common.ZONE_COLORS[2][1], (255, 90, 80)]
+TOWEL_COLORS = [(255, 111, 181), (255, 255, 255), (255, 200, 61), (60, 190, 230)]
+SAND_FLOWERS = [(255, 140, 180), (255, 220, 120)]
+
+
+def _beach_props(mp):
+    """{modelo: [Model da âncora]} dos objetos da praia."""
+    out = {}
+    for m in _walk(mp):
+        if m.get("class") == "Model" and _name(m) in BEACH_PROPS:
+            out.setdefault(BEACH_PROPS[_name(m)], []).append(m)
+    return out
+
+
+def _beach_loose(mp):
+    """As peças em blocos da praia (BEACH_BLOCKS, na zona 2) fora de um Model de BEACH_PROPS e fora das lojas."""
+    out = []
+
+    def visit(item, holder, shop):
+        if item.get("class") == "Model":
+            shop = shop or "ShopId" in _attrs(item)
+            holder = holder or _name(item) in BEACH_PROPS
+        if item.get("class") in PART_CLASSES and _name(item) in BEACH_BLOCKS and not (holder or shop) \
+                and BEACH[0] < _pos(item)[0] < BEACH[1]:
+            out.append((_name(item), _pos(item)))
+        for c in item.findall("Item"):
+            visit(c, holder, shop)
+
+    visit(mp, False, False)
+    return out
+
+
+def test_beach_props_are_anchors(tmp_path):
+    """Os objetos da praia (a torre do salva-vidas, os quiosques, os guarda-sóis, as espreguiçadeiras, os castelos de areia,
+    a rede de vôlei e as plantas) são âncoras do modelo deles (beach.MODELS), com a Anchor no chão, no lugar da versão em
+    blocos: só as Hitboxes de beach.solid_boxes colidem (as pernas da torre, o corpo do quiosque, os postes da rede; com
+    CanQuery, sem toque). A torre olha o mar, o quiosque a pista e a espreguiçadeira fica no giro dela. Nenhuma peça em
+    blocos da praia fica fora de uma âncora."""
+    ws = _workspace(tmp_path)
+    mp = _kids(ws)["Map"]
+    found = _beach_props(mp)
+    assert all(len(found.get(k, [])) >= n for k, n in BEACH_COUNT.items()), {k: len(found.get(k, [])) for k in BEACH_COUNT}
+    for model, holders in found.items():
+        for m in holders:
+            attrs = _attrs(m)
+            assert attrs.get("Model3D") == model and "Model3DScale" not in attrs, (model, attrs)
+            ghost = _kids(m)["Anchor"]
+            gx, gy, gz = _pos(ghost)
+            assert abs(gy - FLOOR) < 1e-6, (model, gy)
+            assert BEACH[0] < gx < BEACH[1] and 26 <= abs(gz) <= common.TERRAIN["Shore"], (model, gx, gz)
+            _check_hitboxes(m, beach.solid_boxes(model))
+            for q in _parts(m):
+                if _name(q) == "Hitbox":
+                    assert _flag(q, "CanCollide") and not _flag(q, "CanTouch") and _flag(q, "CanQuery"), model
+                else:
+                    assert not _flag(q, "CanCollide"), (model, _name(q))
+            parts = _parts(m)
+            if model in BEACH_MARK:
+                mark = next(p for p in parts if _name(p) == BEACH_MARK[model])
+                assert abs(_pos(mark)[0] - gx) < 1e-6 and abs(_pos(mark)[2] - gz) < 1e-6, (model, _pos(mark), (gx, gz))
+            fx, fz = _front(ghost)
+            if model == "TorreSalvaVidas":  # o -Z do modelo (a janela do salva-vidas) olha o mar
+                assert abs(fx) < 1e-6 and fz * math.copysign(1, gz) > 0.999, (model, gz, fx, fz)
+            elif model == "QuiosquePraia":  # o -Z (o balcão e o toldo) olha a pista
+                assert abs(fx) < 1e-6 and fz * math.copysign(1, gz) < -0.999, (model, gz, fx, fz)
+            elif model == "CadeiraPraia":  # no giro do assento, que fica 0,1 para a cabeceira (+Z local) da âncora
+                seat = next(p for p in parts if _name(p) == "ChairSeat")
+                _, axes, _ = _box(seat)
+                assert abs(axes[2][0] + fx) < 1e-6 and abs(axes[2][2] + fz) < 1e-6, (model, axes[2], (fx, fz))
+                sx, _, sz = _pos(seat)
+                assert abs(sx - (gx - 0.1 * fx)) < 1e-6 and abs(sz - (gz - 0.1 * fz)) < 1e-6, (model, (sx, sz), (gx, gz))
+            elif model == "RedeVolei":  # no meio dos 2 postes, a rede ao longo de Z
+                posts = sorted(_pos(p) for p in parts if _name(p) == "NetPost")
+                assert len(posts) == 2 and abs(posts[0][0] - gx) < 1e-6 and abs(posts[1][0] - gx) < 1e-6, (posts, gx)
+                assert abs((posts[0][2] + posts[1][2]) / 2 - gz) < 1e-6 and abs(fx) < 1e-6, (posts, gz)
+    loose = _beach_loose(mp)
+    assert loose == [], loose[:10]
+
+
+def test_beach_props_recolour_like_the_blocks(tmp_path):
+    """As cores sorteadas de hoje vão na âncora (Color_<Rótulo>): o quiosque com Color_Parede (a cor do corpo em blocos, uma
+    das 4 das paredes), o guarda-sol com Color_Gomo (a cor do disco), a espreguiçadeira com Color_Lona (a do assento) e a
+    planta com Color_Flor (a primeira flor) e Color_Folha (as folhas). Os rótulos repintados são os de beach.MODELS, e cada
+    um é uma peça do modelo (models.json). O mapa continua com cores variadas."""
+    ws = _workspace(tmp_path)
+    found = _beach_props(_kids(ws)["Map"])
+    stats = _models_json()
+    seen = {}
+    for model, holders in found.items():
+        want = set(beach.MODELS[model]["colors"])
+        assert want <= {q.split("_")[0] for q in stats[model]["parts"]}, (model, want, stats[model]["parts"])
+        for m in holders:
+            got = {k[6:]: v for k, v in _attrs(m).items() if k.startswith("Color_")}
+            assert set(got) == want, (model, got)
+            first = {}
+            for p in _parts(m):
+                first.setdefault(_name(p), p)
+            if model == "QuiosquePraia":
+                assert got["Parede"] in HUT_WALLS and _near(_rgb(first["HutBody"]), got["Parede"]), (got, _rgb(first["HutBody"]))
+            elif model == "GuardaSol":
+                assert got["Gomo"] in UMBRELLA_COLORS and _rgb(first["Umbrella"]) == got["Gomo"], got
+            elif model == "CadeiraPraia":
+                assert got["Lona"] in TOWEL_COLORS and _rgb(first["ChairSeat"]) == got["Lona"], got
+            elif model == "PlantaPraia":
+                assert got["Flor"] in SAND_FLOWERS and _near(_rgb(first["Flower"]), got["Flor"]), (got, _rgb(first["Flower"]))
+                assert _near(_rgb(first["FlowerLeaves"]), got["Folha"]), (got, _rgb(first["FlowerLeaves"]))
+            for label, rgb in got.items():
+                seen.setdefault((model, label), set()).add(rgb)
+    assert len(seen[("GuardaSol", "Gomo")]) >= 3 and len(seen[("CadeiraPraia", "Lona")]) >= 2, seen
+    assert len(seen[("PlantaPraia", "Flor")]) == 2 and len(seen[("QuiosquePraia", "Parede")]) >= 2, seen
