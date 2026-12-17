@@ -14,6 +14,9 @@
 	  StockRules.CanTake(state, shopId, exempt): boolean
 	  StockRules.Take(state, shopId, exempt): boolean          gasta 1 e devolve true; sem estoque, false
 	  StockRules.Put(state, shopId, exempt): boolean           devolve 1 (o malote não saiu depois do Take), até o cheio
+	  StockRules.Line(left, closed, per, exempt): (string, boolean)
+	                                                           o que a linha da loja no chip mostra: (bolinhas, fechada?); o isento
+	                                                           (tutorial na Pastelaria) sempre vê aberta e cheia; sem dado (nil) = cheia
 	  StockRules.Dots(left, per): string                       as bolinhas do estoque, ex.: "●●○" (o chip do topo da tela e a placa)
 ]]
 
@@ -78,6 +81,16 @@ end
 function StockRules.Dots(left: number, per: number): string
 	local full = math.clamp(math.floor(left), 0, math.max(per, 0))
 	return string.rep("●", full) .. string.rep("○", math.max(per, 0) - full)
+end
+
+function StockRules.Line(left: number?, closed: boolean, per: number, exempt: boolean): (string, boolean)
+	if exempt then
+		return StockRules.Dots(per, per), false
+	end
+	if closed or (left or per) <= 0 then
+		return StockRules.Dots(0, per), true
+	end
+	return StockRules.Dots(left or per, per), false
 end
 
 return StockRules

@@ -11,6 +11,22 @@ return function(t)
 	t.eq(SR.Dots(-1, 3), "○○○", "negativo: trava")
 	t.eq(SR.Dots(1.9, 3), "●○○", "fração: arredonda para baixo")
 
+	-- a linha da loja no chip: (bolinhas, fechada?)
+	local dots, shut = SR.Line(2, false, 3, false)
+	t.eq(dots, "●●○", "Line aberta")
+	t.eq(shut, false)
+	dots, shut = SR.Line(0, false, 3, false)
+	t.eq(dots, "○○○", "Line sem estoque")
+	t.eq(shut, true, "Line sem estoque = fechada")
+	dots, shut = SR.Line(2, true, 3, false)
+	t.eq(shut, true, "Line Closed manda, mesmo com estoque")
+	dots, shut = SR.Line(nil, false, 3, false)
+	t.eq(dots, "●●●", "Line sem dado: cheia")
+	t.eq(shut, false)
+	dots, shut = SR.Line(0, true, 3, true)
+	t.eq(dots, "●●●", "Line isento (tutorial) vê cheia")
+	t.eq(shut, false, "Line isento nunca vê fechada")
+
 	local function fill(text: string, time: string): string
 		local out = string.gsub(text, "{time}", time)
 		return out

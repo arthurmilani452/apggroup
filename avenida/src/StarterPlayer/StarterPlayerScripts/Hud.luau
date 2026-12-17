@@ -56,9 +56,21 @@ local stockShopDots: TextLabel? = nil
 local stockTop = UI.TOP_INSET + Config.UI.Toast.Margin
 local stockHeightSent: number? = nil
 local SHOP_OF_ZONE: { [number]: string } = {} -- número da zona -> id da loja (Config.Shops[id].Zone)
-for id, shop in Config.Shops do
-	if shop.Enabled ~= false then
-		SHOP_OF_ZONE[shop.Zone] = id
+do
+	local ids = {}
+	for id in Config.Shops do
+		table.insert(ids, id)
+	end
+	table.sort(ids) -- ordem fixa: se duas lojas dividirem a zona, vale a primeira por id (e avisa)
+	for _, id in ids do
+		local shop = Config.Shops[id]
+		if shop.Enabled ~= false and shop.Zone ~= nil then
+			if SHOP_OF_ZONE[shop.Zone] then
+				warn("[Hud] zona " .. tostring(shop.Zone) .. " com duas lojas; o chip mostra " .. SHOP_OF_ZONE[shop.Zone])
+			else
+				SHOP_OF_ZONE[shop.Zone] = id
+			end
+		end
 	end
 end
 
@@ -339,11 +351,12 @@ local function currentShop(): (string?, string?, boolean)
 	local model = shops and shops:FindFirstChild(id)
 	local per = Config.ShopStock.PerRound
 	local left = if model then tonumber(model:GetAttribute("Stock")) else nil
-	local closed = model ~= nil and (model:GetAttribute("Closed") == true or (left or per) <= 0)
-	if closed then
-		return Locale.T("SHOP_" .. id), Locale.T("SHOP_FECHADA"), true
-	end
-	return Locale.T("SHOP_" .. id), StockRules.Dots(left or per, per), false
+	-- o tutorial na Pastelaria nunca fica sem loja (o servidor não limita): a linha mostra aberta e cheia
+	local step = Players.LocalPlayer:GetAttribute("Tutorial")
+	local exempt = id == Config.Tutorial.TargetShop and type(step) == "number" and step <= Config.Tutorial.Steps
+	local closed = model ~= nil and model:GetAttribute("Closed") == true
+	local text, shut = StockRules.Line(left, closed, per, exempt)
+	return Locale.T("SHOP_" .. id), if shut then Locale.T("SHOP_FECHADA") else text, shut
 end
 
 local function refreshStock()
@@ -356,7 +369,7 @@ local function refreshStock()
 	local endsAt = if shops then tonumber(shops:GetAttribute("RoundEndsAt")) else nil
 	local height = 0
 	if endsAt then
-		timer.Text = Locale.T("HUD_STOCK_TIMER", { time = Locale.Time(endsAt - workspace:GetServerTimeNow()) })
+		timer.Text = Locale.T("HUD_STOCK_TIMER", { time = Locale.Time(math.max(0, endsAt - workspace:GetServerTimeNow())) })
 		local shopName, shopStock, closed = currentShop()
 		nameLabel.Visible = shopName ~= nil
 		dotsLabel.Visible = shopName ~= nil
