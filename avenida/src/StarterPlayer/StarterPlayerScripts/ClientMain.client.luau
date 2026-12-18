@@ -103,6 +103,14 @@ if not cullLoaded then
 	warn("[ClientMain] ModelCull falhou ao carregar:", ModelCull)
 	ModelCull = { Start = function() end }
 end
+-- Borda vermelha da tela no alarme da loja (parte D, Task 9): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ela
+local edgeLoaded, ShopAlarmEdge = pcall(function()
+	return require(script.Parent:WaitForChild("ShopAlarmEdge"))
+end)
+if not edgeLoaded then
+	warn("[ClientMain] ShopAlarmEdge falhou ao carregar:", ShopAlarmEdge)
+	ShopAlarmEdge = { Start = function() end }
+end
 -- Som de fundo de cada lugar (Task 23): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ele (em silêncio)
 local ambienceLoaded, Ambience = pcall(function()
 	return require(script.Parent:WaitForChild("Ambience"))
@@ -447,7 +455,8 @@ end
 
 ---------------------------------------------------------------------
 -- Mundo na tela: placas, contornos, luz por zona, efeitos, Vida no mapa, pedestres, bichinhos, clima, som de fundo, o corte dos
--- modelos longe com gráficos baixos e alarme (cada um sozinho: um que falha não derruba os outros)
+-- modelos longe com gráficos baixos, a borda vermelha do alarme da loja e alarme (cada um sozinho: um que falha não derruba os
+-- outros)
 ---------------------------------------------------------------------
 for name, start in
 	{
@@ -464,6 +473,7 @@ for name, start in
 		Weather = Weather.Start,
 		Ambience = Ambience.Start,
 		ModelCull = ModelCull.Start,
+		ShopAlarmEdge = ShopAlarmEdge.Start,
 	}
 do
 	task.spawn(function()

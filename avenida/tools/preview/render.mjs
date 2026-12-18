@@ -1,7 +1,8 @@
 // Tira os screenshots da prévia do mapa (1280 x 720), uma imagem por câmera.
 //
 //   node avenida/tools/preview/render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>]
-//        [--pedestres[=<zona>]] [--bichos[=<zona>]] [--clima] [--semaforo=<s>] [--fechada=<Id>,...] [--debug] [câmera ...]
+//        [--pedestres[=<zona>]] [--bichos[=<zona>]] [--clima] [--semaforo=<s>] [--fechada=<Id>,...] [--alarme=<Id>[,<Id>]]
+//        [--giro=<graus>] [--debug] [câmera ...]
 //
 // --debug: o nome da câmera (ou o "cam:...") escrito no canto de baixo de cada foto, para achar a câmera depois. Sem a opção
 // (Task 36a), as fotos saem sem nenhum texto: são as que vão para o dono.
@@ -24,6 +25,9 @@
 // --bichos[=<zona>]: os bichinhos (Task 35): os pombos dos bandos da praça (o 1º subindo, espantado por um jogador, a cápsula
 // azul), os caranguejos da areia da Praia e o cachorro ou o gato dos pedestres de quem está na zona (1 sem número), com os
 // pedestres (as pistas só com --pedestres): os FBX do Blender onde o CritterRules do export.py diz.
+// --alarme=<Id>[,<Id>]: o alarme com cara de filme (parte D, Task 9) POSADO nessas lojas, como o Siren do FX.luau na tela do jogo:
+// as luzes da loja na cor do Config.FX.Siren.Tint, a luz da peça Alarm acesa e o farol em cima dela (a cúpula, o espelho e os dois
+// fachos), parado no ângulo --giro=<graus> (35 sem a opção). Sem a opção, nada muda.
 // --clima: o clima da zona de cada câmera (Task 30): as partículas (folhas, poeira, neve, cinzas) como pontos em volta da câmera, com
 // os números do Config.Weather (pelo export.py); zona sem clima (Praia, praça...) fica como está. Sem a opção, nada muda.
 //
@@ -56,6 +60,13 @@ const trafficArg = args.find((a) => a.startsWith('--semaforo='));
 const closedArg = args.find((a) => a.startsWith('--fechada='));
 const closedShops = closedArg ? closedArg.slice('--fechada='.length) : null;
 const traffic = trafficArg ? Number(trafficArg.slice('--semaforo='.length)) : null;
+const alarmArg = args.find((a) => a.startsWith('--alarme='));
+const turnArg = args.find((a) => a.startsWith('--giro='));
+const turn = turnArg ? Number(turnArg.slice('--giro='.length)) : null;
+if (turnArg && !Number.isFinite(turn)) {
+	console.error('--giro=<graus> pede um número');
+	process.exit(1);
+}
 if (trafficArg && !Number.isFinite(traffic)) {
 	console.error('--semaforo=<s> pede um número (segundos)');
 	process.exit(1);
@@ -65,10 +76,11 @@ if (clockArg && !(clock >= 0 && clock < 24)) {
 	process.exit(1);
 }
 const [sceneArg, outArg, ...only] = args.filter(
-	(a, i) => a !== '--check-models' && !skip.has(i) && !a.startsWith('--clock=') && a !== pedArg && a !== critterArg && a !== '--clima' && a !== trafficArg && a !== closedArg && a !== '--debug',
+	(a, i) => a !== '--check-models' && !skip.has(i) && !a.startsWith('--clock=') && a !== pedArg && a !== critterArg && a !== '--clima' && a !== trafficArg && a !== closedArg && a !== '--debug'
+		&& a !== alarmArg && a !== turnArg,
 );
 if (!sceneArg || !outArg) {
-	console.error('uso: node render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>] [--pedestres[=<zona>]] [--bichos[=<zona>]] [--semaforo=<s>] [--clima] [--fechada=<Id>,...] [--debug] [câmera ...]');
+	console.error('uso: node render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>] [--pedestres[=<zona>]] [--bichos[=<zona>]] [--semaforo=<s>] [--clima] [--fechada=<Id>,...] [--alarme=<Id>[,<Id>]] [--giro=<graus>] [--debug] [câmera ...]');
 	process.exit(1);
 }
 const scenePath = path.resolve(sceneArg);
@@ -127,6 +139,8 @@ try {
 	if (traffic !== null) query.push(`semaforo=${traffic}`);
 	if (critterZone !== null) query.push(`bichos=${encodeURIComponent(critterZone)}`);
 	if (closedShops) query.push(`fechada=${encodeURIComponent(closedShops)}`);
+	if (alarmArg) query.push(`alarme=${encodeURIComponent(alarmArg.slice('--alarme='.length))}`);
+	if (turn !== null) query.push(`giro=${turn}`);
 	if (debugArg) query.push('debug=1');
 	await page.goto(`http://127.0.0.1:${port}/` + (query.length ? `?${query.join('&')}` : ''));
 	await page.waitForFunction(() => window.ready !== undefined, null, { timeout: 60000 });

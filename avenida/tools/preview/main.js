@@ -383,6 +383,10 @@ let DATA = null;
 // estado da porta da frente de cada loja na foto (Task 19): ?portas=Pastelaria=fechada,Joalheria=aberta,Posto=fora
 const DOOR_STATES = Object.fromEntries((new URLSearchParams(location.search).get('portas') || '').split(',')
 	.filter((s) => s.includes('=')).map((s) => s.split('=')));
+// o alarme com cara de filme (parte D, Task 9), POSADO numa loja: ?alarme=<Id>[,<Id>] (o render.mjs --alarme=<Id>) e
+// ?giro=<graus> (o ângulo do espelho do farol na foto; no jogo ele gira a Config.FX.Siren.SpinSpeed)
+const ALARMED = new Set((new URLSearchParams(location.search).get('alarme') || '').split(',').filter(Boolean));
+const ALARM_TURN = Number(new URLSearchParams(location.search).get('giro') ?? 35);
 let composer = null, bloomComposer = null, bloom = null;
 const dark = new THREE.MeshBasicMaterial({ color: 0x000000, fog: false });
 
@@ -920,6 +924,60 @@ function weatherLayer(v) {
 	scene.add(weatherPoints);
 }
 
+// o farol do alarme em cima da peça Alarm de cada loja de ?alarme=, como o Siren do FX.luau monta com gráficos bons: a cúpula
+// (cilindro em pé e meia bola, Neon vermelho meio transparente), o espelho dentro dela (girado ALARM_TURN graus, parado na foto) e
+// os dois fachos (Beam: abrem de 0,6 da cúpula até ShaftWidth em Shaft studs, sumindo na ponta); as luzes vêm no setLighting
+const alarmBeacons = []; // { c: o meio da cúpula, yaw (rad) }
+function alarmLayer(A) {
+	const S = A.siren;
+	if (!S) return;
+	const red = rgb3(S.Color);
+	const neon = (color, alpha) => {
+		const m = material('Neon', alpha);
+		m.color.copy(color).multiplyScalar(1.5);
+		return m;
+	};
+	for (const id of ALARMED) {
+		const shop = A.shops[id];
+		if (!shop || !shop.alarm) continue;
+		const { pos, size } = shop.alarm;
+		const d = Math.min(size[0], size[2]) * 0.8;
+		const h = d * 0.7;
+		const c = new THREE.Vector3(pos[0], pos[1] + size[1] / 2 + h / 2, pos[2]);
+		const lens = new THREE.Mesh(new THREE.CylinderGeometry(d / 2, d / 2, h, 32), neon(red, 0.4));
+		lens.position.copy(c);
+		const dome = new THREE.Mesh(new THREE.SphereGeometry(d / 2, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), neon(red, 0.4));
+		dome.position.copy(c).add(new THREE.Vector3(0, h / 2, 0));
+		const yaw = (ALARM_TURN * Math.PI) / 180;
+		const spin = new THREE.Group();
+		spin.position.copy(c);
+		spin.rotation.y = yaw;
+		spin.add(new THREE.Mesh(new THREE.BoxGeometry(d * 0.75, h * 0.85, 0.12), neon(rgb3([255, 236, 214]), 0)));
+		for (const dir of [-1, 1]) {
+			const wide = S.ShaftWidth / 2, thin = (d * 0.6) / 2;
+			const geo = new THREE.CylinderGeometry(dir > 0 ? wide : thin, dir > 0 ? thin : wide, S.Shaft, 24, 8, true);
+			geo.rotateX(Math.PI / 2); // o eixo do cilindro (Y) vira o Z do espelho; o lado largo na ponta
+			geo.translate(0, 0, (dir * S.Shaft) / 2);
+			const p = geo.attributes.position;
+			const colors = new Float32Array(p.count * 4);
+			for (let i = 0; i < p.count; i++) {
+				const t = Math.min(1, Math.abs(p.getZ(i)) / S.Shaft); // 0 no espelho, 1 na ponta
+				colors.set([red.r, red.g, red.b, 0.65 * (1 - t)], i * 4);
+			}
+			geo.setAttribute('color', new THREE.BufferAttribute(colors, 4));
+			const m = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+				blending: THREE.AdditiveBlending, fog: false });
+			m.userData.neon = true;
+			const beam = new THREE.Mesh(geo, m);
+			beam.renderOrder = 3;
+			spin.add(beam);
+		}
+		for (const o of [lens, dome]) o.renderOrder = 2;
+		scene.add(lens, dome, spin);
+		alarmBeacons.push({ c, yaw });
+	}
+}
+
 async function load() {
 	const params = new URLSearchParams(location.search);
 	DATA = await (await fetch(params.get('scene') || '/scene.json')).json();
@@ -982,6 +1040,7 @@ async function load() {
 		lifeGulls(DATA.life);
 		await lifeLeaps(DATA.life);
 	}
+	if (ALARMED.size && DATA.alarms) alarmLayer(DATA.alarms);
 	if (params.has('bichos')) await critterLayer(DATA.critters, DATA.pedestrians, params.get('bichos') || '1', params.has('pedestres'));
 	if (params.has('pedestres') && params.get('pedestres') !== params.get('bichos')) pedestrianLayer(DATA.pedestrians, params.get('pedestres') || '1');
 
@@ -1145,13 +1204,43 @@ function setLighting(v) {
 	for (const l of pointLights) scene.remove(l);
 	pointLights.length = 0;
 	const look = v.pos.clone().addScaledVector(fwd, 60);
-	const near = DATA.lights.filter((l) => !l[6] || NIGHT).map((l) => [l, look.distanceTo(new THREE.Vector3(l[0], l[1], l[2]))])
+	const k = dir.y > 0.2 ? 6 : 14;
+	// ?alarme= (Task 9, posado): as luzes da loja na cor do Config.FX.Siren.Tint e a luz da peça Alarm acesa (o servidor liga),
+	// sempre na conta (antes das outras); e, no farol, a SpotLight no espelho e a PointLight da cúpula do Siren do FX.luau
+	const A = ALARMED.size && DATA.alarms ? DATA.alarms : null;
+	const tinted = new Set();
+	const extraLights = [];
+	if (A && A.siren) {
+		for (const id of ALARMED) {
+			const shop = A.shops[id];
+			if (!shop) continue;
+			for (const i of shop.lights) tinted.add(DATA.lights[i]);
+			if (shop.alarm) extraLights.push(shop.alarm.light);
+		}
+	}
+	const alarmTint = A && A.siren ? rgb3(A.siren.Tint) : null;
+	const near = [...extraLights, ...DATA.lights].filter((l) => !l[6] || NIGHT)
+		.map((l) => [l, look.distanceTo(new THREE.Vector3(l[0], l[1], l[2])) - (tinted.has(l) || extraLights.includes(l) ? 1e4 : 0)])
 		.filter((a) => a[1] < 260).sort((a, b) => a[1] - b[1]).slice(0, NIGHT ? 28 : 12);
 	for (const [l] of near) {
-		const pl = new THREE.PointLight(rgb(l[3]), l[5] * (dir.y > 0.2 ? 6 : 14), l[4] * 1.4, 1.3);
+		const pl = new THREE.PointLight(tinted.has(l) ? alarmTint : rgb(l[3]), l[5] * k, l[4] * 1.4, 1.3);
 		pl.position.set(l[0], l[1], l[2]);
 		pointLights.push(pl);
 		scene.add(pl);
+	}
+	for (const b of alarmBeacons) {
+		const S = A.siren;
+		const red = rgb3(S.Color);
+		const spot = new THREE.SpotLight(red, S.Brightness * k, S.Range * 1.4, (S.Angle / 2) * (Math.PI / 180), 0.5, 1.3);
+		spot.position.copy(b.c);
+		// a Front do espelho (o -Z dele no Roblox) girada pelo yaw
+		spot.target.position.copy(b.c).add(new THREE.Vector3(-Math.sin(b.yaw), -0.25, -Math.cos(b.yaw)));
+		const glow = new THREE.PointLight(red, 2 * k, 14 * 1.4, 1.3);
+		glow.position.copy(b.c);
+		for (const l of [spot, spot.target, glow]) {
+			pointLights.push(l);
+			scene.add(l);
+		}
 	}
 
 	// pós: bloom e ColorCorrection (contraste, saturação, brilho e tom) pelo CSS do canvas

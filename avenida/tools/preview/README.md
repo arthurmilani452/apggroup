@@ -65,6 +65,20 @@ legendas de cada uma) a partir do lugar atual, em `out/fase3/<folha>/`, e o álb
 (o semáforo e a placa; os 4 bichinhos) usa a prévia do Blender de cada modelo, renderizada na hora pelo script dele (bpy) numa
 pasta de trabalho. A `23_ceu` era "antes e depois": o antes não sai do lugar atual, então ela mostra o céu de agora nas três horas.
 
+### Alarme com cara de filme (parte D, Task 9)
+
+No jogo, a tela de cada jogador (o `Siren` do `StarterPlayerScripts/FX`) pinta de vermelho as luzes da loja com alarme, gira um
+farol em cima da peça `Alarm` e mostra a borda vermelha da tela de quem está dentro (`ShopAlarmEdge`). O `export.py` guarda em
+`alarms` as luzes de cada loja, a peça `Alarm` (com a luz dela, apagada no lugar) e os números do `Config.FX.Siren` embutido;
+`render.mjs --alarme=<Id>[,<Id>]` **posa** o alarme tocando nessas lojas: as luzes da loja na cor do `Tint`, a luz do `Alarm`
+acesa e o farol (a cúpula, o espelho e os dois fachos, como o `FX` monta com gráficos bons) parado no ângulo `--giro=<graus>` (35
+sem a opção). A borda da tela não sai da prévia: a folha `37_alarme` (`folhas_fase3.py 37_alarme`) a desenha no Pillow por cima
+de uma foto de dentro, com os números do `Config.FX.ScreenEdge`.
+
+```sh
+node avenida/tools/preview/render.mjs /tmp/m.json /tmp/alarme --alarme=Pastelaria --giro=125 --clock=21 "cam:165,8,35:200,6,55:1" "cam:212,29,66:233,25,90:1"
+```
+
 ### Dia e noite (Task 22)
 
 `render.mjs ... --clock=<hora>` (0 a 24) tira todas as fotos na hora dada, como o ciclo do jogo: o sol e o céu seguem a hora e, de
@@ -239,7 +253,7 @@ e sai com 1 se algum eixo (min, max ou tamanho) diferir mais de 5% do tamanho (m
   no Chromium do Playwright (WebGL por software) e tira os screenshots.
 - `sheet.py`: junta as imagens numa folha de fotos JPEG no estilo do jogo (e o PDF da folha, e o álbum em PDF).
 - `folhas_fase3.py`: tira as fotos e monta as folhas `23_ceu` a `29_pedestres` da fase 3 (e as da parte D, como a
-  `34_esteira`, com um desenho do Pillow do que só aparece na tela do jogo) e o álbum.
+  `34_esteira` e a `37_alarme`, com um desenho do Pillow do que só aparece na tela do jogo) e o álbum.
 - `node_modules/` e `out/` ficam fora do git.
 
 ## Limites

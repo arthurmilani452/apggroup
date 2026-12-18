@@ -70,6 +70,11 @@ O JSON tem:
            pombos bicando, o 1º bando subindo porque um jogador chegou perto, e os caranguejos), players (onde está esse jogador) e
            pets ({zona: [{kind, walker, x, y, z, yaw}]}: o cachorro ou o gato de cada pedestre que tem um, walker é o índice dele em
            pedestrians.zones). O render.mjs --bichos=<zona> desenha. Lugar sem CritterRules: null.
+  alarms   o alarme com cara de filme de cada loja (parte D, Task 9), que no jogo só a tela de cada jogador mostra (o Siren do
+           StarterPlayerScripts/FX): shops ({ShopId: {lights: os índices em lights das luzes acesas dentro da loja, alarm: a peça
+           Alarm {pos, size, light: a luz dela, apagada no lugar e acesa pelo servidor no alarme, no formato de lights}}}) e
+           siren, os números do Config.FX.Siren embutido no lugar (Color, Tint, Shaft, ShaftWidth, Angle, Range, Brightness).
+           O render.mjs --alarme=<Id> posa o alarme tocando nessa loja.
 """
 import json
 import math
@@ -190,6 +195,7 @@ class Exporter:
         self.marks = dict(plots=[], shops={}, zones=[], spawn=None, barrier=None, arch=None)
         self.closed = {}  # parte D, Task 1: a placa FECHADA de cada loja, acesa (só com render.mjs --fechada)
         self.life = dict(jets=[], gulls=[], leaps=[])  # Task 24: os jatos do chafariz e as gaivotas; Task 31: os saltos do mar
+        self.alarms = {}  # parte D, Task 9: {ShopId: {lights: [índices em lights], alarm: {pos, size, light}}}
 
     def part(self, item, props, path):
         """Guarda a peça visível e devolve o frame dela (p, r, size). A peça invisível (Transparency 1) não é desenhada, mas
@@ -407,7 +413,12 @@ class Exporter:
             return
         elif cls in ("PointLight", "SpotLight", "SurfaceLight") and frame is not None:
             row = [*[round(v, 3) for v in frame[0]], color3(props.get("Color")), num(props.get("Range"), 8), num(props.get("Brightness"), 1)]
-            if props.get("Enabled") is None or props["Enabled"].text != "false":
+            shop = self.alarms.setdefault(path[2], dict(lights=[], alarm=None)) if len(path) >= 4 and path[1] == "Shops" else None
+            if shop is not None and len(path) == 4 and path[3] == "Alarm":  # a luz da peça Alarm (o servidor acende no alarme)
+                shop["alarm"] = dict(pos=[round(v, 3) for v in frame[0]], size=[round(v, 3) for v in frame[2]], light=row)
+            elif props.get("Enabled") is None or props["Enabled"].text != "false":
+                if shop is not None:
+                    shop["lights"].append(len(self.lights))
                 self.lights.append(row)
             elif attributes(props).get("NightLight") is True:
                 self.lights.append([*row, 1])
@@ -497,6 +508,19 @@ def traffic_config(root):
     block = re.search(r"Config\.WorldLife = \{(.*?)\n\}", src, re.S)
     m = block and re.search(r"^\tTraffic = \{(.*)\},$", block.group(1), re.M)
     return {k: float(v) for k, v in re.findall(r"\b(\w+) = (-?[\d.]+)", m.group(1))} if m else None
+
+
+def siren_config(root):
+    """Os números do Config.FX.Siren do Config embutido (parte D, Task 9): {Color, Tint, Shaft, ShaftWidth, ...} ou None."""
+    src = module_source(root, "Config") or ""
+    m = re.search(r"^\tSiren = \{(.*)\},$", src, re.M)
+    if not m:
+        return None
+    out = {}
+    for key, val in re.findall(r"(\w+) = (\{[^}]*\}|-?[\d.]+)", m.group(1)):
+        vals = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", val)]
+        out[key] = vals if val.startswith("{") else vals[0]
+    return out
 
 
 def udim2(el, default, w, h, pps):
@@ -625,7 +649,7 @@ def export(place, out_path, bases=True):
     data = dict(parts=ex.parts, lights=ex.lights, texts=ex.texts, lighting=lighting(root), zones=zone_lights(root), marks=ex.marks,
                 terrain=ground, swaps=ex.swaps, glows=ex.glows, checker=ex.checker, textures=ex.textures, bases=built["plots"] if built else None,
                 pictures=ex.pictures, life=ex.life, pedestrians=pedestrians(place), weather=weather(root),
-                critters=critters(place), closed=ex.closed)
+                critters=critters(place), closed=ex.closed, alarms=dict(shops=ex.alarms, siren=siren_config(root)))
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(data, f, separators=(",", ":"))
     cols = len(ground["cells"]) if ground else 0
