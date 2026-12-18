@@ -749,10 +749,15 @@ Config.UI = {
 
 -- Sons (rbxassetid://...; vazio = mudo). A chave é o nome do efeito (Remotes.Effect) ou do aviso.
 Config.Sounds = {
-	Siren = "", Pistons = "", Decoder = "", Dizzy = "", Shout = "", Throw = "", Tracer = "", CameraSpot = "", Laser = "", CashRain = "", BagGlow = "",
+	Siren = "rbxassetid://140694062151992", Pistons = "", Decoder = "", Dizzy = "", Shout = "", Throw = "", Tracer = "", CameraSpot = "", Laser = "", CashRain = "", BagGlow = "",
 	Alarm = "", -- faixa vermelha de invasão
 	Boing = "rbxassetid://128157788139289", -- o trampolim (Task 23: o som_boing do Shared/AssetIds, art/sons/boing.ogg)
 	Hit_Soco = "", Hit_Chinelo = "", Hit_TacoMadeira = "", Hit_PeDeCabra = "", Hit_Estilingue = "", Hit_TacoAluminio = "", Hit_Pistola = "", Hit_Guard = "",
+	-- sons do roubo, do saque, do alarme e da esteira (parte D, Task 10: os som_fx_<nome> do Shared/AssetIds, art/sons/fx; a Siren acima
+	-- é a sirene, e a Siren e a Treadmill são laços de 5 s, o resto toca uma vez)
+	Tchaching = "rbxassetid://89718743243782", Gaveta = "rbxassetid://84692818040006", Notas = "rbxassetid://126496325592583", Heist = "rbxassetid://105192173994003",
+	Grab_Comum = "rbxassetid://135391064115357", Grab_Raro = "rbxassetid://88212677437495", Grab_Epico = "rbxassetid://92942381597645", Grab_Lendario = "rbxassetid://93428287221913",
+	Legendary = "rbxassetid://91720051514286", Treadmill = "rbxassetid://97207150156859", LevelUp = "rbxassetid://95098642950056", ShopClosed = "rbxassetid://127208850853914",
 	Volume = 0.8,
 	MaxDistance = 90, -- o som some com a distância (studs)
 }
