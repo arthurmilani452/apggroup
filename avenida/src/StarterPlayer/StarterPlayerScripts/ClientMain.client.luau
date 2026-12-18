@@ -111,6 +111,15 @@ if not edgeLoaded then
 	warn("[ClientMain] ShopAlarmEdge falhou ao carregar:", ShopAlarmEdge)
 	ShopAlarmEdge = { Start = function() end }
 end
+-- Segurando E com cara de filme (parte D, Task 8): braços, gaveta, notas, anel e tchaching; puro enfeite: se o módulo falhar ao
+-- carregar, o roubo segue sem ele
+local robberyLoaded, RobberyFX = pcall(function()
+	return require(script.Parent:WaitForChild("RobberyFX"))
+end)
+if not robberyLoaded then
+	warn("[ClientMain] RobberyFX falhou ao carregar:", RobberyFX)
+	RobberyFX = { Start = function() end }
+end
 -- Som de fundo de cada lugar (Task 23): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ele (em silêncio)
 local ambienceLoaded, Ambience = pcall(function()
 	return require(script.Parent:WaitForChild("Ambience"))
@@ -455,8 +464,8 @@ end
 
 ---------------------------------------------------------------------
 -- Mundo na tela: placas, contornos, luz por zona, efeitos, Vida no mapa, pedestres, bichinhos, clima, som de fundo, o corte dos
--- modelos longe com gráficos baixos, a borda vermelha do alarme da loja e alarme (cada um sozinho: um que falha não derruba os
--- outros)
+-- modelos longe com gráficos baixos, a borda vermelha do alarme da loja, o segurar E com cara de filme e alarme (cada um sozinho:
+-- um que falha não derruba os outros)
 ---------------------------------------------------------------------
 for name, start in
 	{
@@ -474,6 +483,7 @@ for name, start in
 		Ambience = Ambience.Start,
 		ModelCull = ModelCull.Start,
 		ShopAlarmEdge = ShopAlarmEdge.Start,
+		RobberyFX = RobberyFX.Start,
 	}
 do
 	task.spawn(function()

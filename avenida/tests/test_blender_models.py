@@ -2136,3 +2136,45 @@ def test_caixa_has_drawer_part_and_slide_data():
     assert row["triangles"] <= row["limit"] == 3000
     assert row["size"][0] == pytest.approx(4.0, abs=0.01)  # o jogo escala pelo maior lado (Shops.dressRegister)
     assert row["size"][1] == pytest.approx(3.245, abs=0.01)
+
+
+# Task 8 (achado da revisão da 8a): a frente da gaveta fechada fica um fio para dentro da frente do corpo (não no mesmo plano,
+# que pisca no Roblox), dentro da cavidade (não passa do teto CAV_TOP), e o puxador encosta nela (não fica solto no ar).
+def test_caixa_drawer_front_sits_inside_the_cavity():
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import bmesh
+    import lowpoly as lp
+    import Caixa
+
+    shapes = []
+    add = lp.Model.add
+
+    def spy(self, label, color, builder, matrix=None, material="", **kw):
+        bm = bmesh.new()
+        builder(bm, **kw)
+        if matrix is not None:
+            bmesh.ops.transform(bm, matrix=matrix, verts=bm.verts)
+        xs, ys, zs = zip(*(tuple(v.co) for v in bm.verts))
+        shapes.append((label, lp.hexcolor(color), (min(xs), min(ys), min(zs)), (max(xs), max(ys), max(zs))))
+        bm.free()
+        return add(self, label, color, builder, matrix, material, **kw)
+
+    lp.Model.add = spy
+    try:
+        Caixa.build()
+    finally:
+        lp.Model.add = add
+    body_front = min(lo[2] for label, _, lo, _ in shapes if label == "Body")
+    assert body_front == pytest.approx(-1.25, abs=1e-4)
+    plate = [(lo, hi) for label, hexc, lo, hi in shapes if label == "Gaveta" and hexc == lp.hexcolor(Caixa.DRAWER)]
+    assert len(plate) == 1, plate
+    lo, hi = plate[0]
+    assert lo[2] >= body_front + 0.005, f"a frente da gaveta (z {lo[2]:.3f}) no mesmo plano da frente do corpo ({body_front})"
+    assert Caixa.CAV_BOTTOM - 1e-6 <= lo[1] and hi[1] <= Caixa.CAV_TOP + 1e-6, f"a frente da gaveta sai da cavidade em y {lo[1], hi[1]}"
+    handle = [(hlo, hhi) for label, hexc, hlo, hhi in shapes if label == "Gaveta" and hhi[2] <= lo[2] + 1e-6]
+    assert len(handle) == 1, handle
+    assert handle[0][1][2] == pytest.approx(lo[2], abs=1e-4), "o puxador encosta na frente da gaveta"
+    for label, _, glo, ghi in shapes:
+        if label == "Gaveta" and (glo, ghi) != handle[0]:
+            assert glo[2] >= body_front + 0.005 - 1e-6, f"peça da gaveta para fora da frente: {glo, ghi}"

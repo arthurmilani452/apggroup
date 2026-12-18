@@ -387,6 +387,11 @@ const DOOR_STATES = Object.fromEntries((new URLSearchParams(location.search).get
 // ?giro=<graus> (o ângulo do espelho do farol na foto; no jogo ele gira a Config.FX.Siren.SpinSpeed)
 const ALARMED = new Set((new URLSearchParams(location.search).get('alarme') || '').split(',').filter(Boolean));
 const ALARM_TURN = Number(new URLSearchParams(location.search).get('giro') ?? 35);
+// o segurar E com cara de filme (parte D, Task 8), POSADO: ?caixa=<Id>[,<Id>] (o render.mjs --caixa) no caixa dessas lojas e
+// ?anel=<Id>:<lugar>[,...] (--anel) em volta desses itens; ?progresso=<0 a 1> (--progresso) é o quanto do segurar já passou
+const ROBBED = new Set((new URLSearchParams(location.search).get('caixa') || '').split(',').filter(Boolean));
+const RINGED = (new URLSearchParams(location.search).get('anel') || '').split(',').filter((s) => s.includes(':'));
+const ROB_PROGRESS = Number(new URLSearchParams(location.search).get('progresso') ?? 0.6);
 let composer = null, bloomComposer = null, bloom = null;
 const dark = new THREE.MeshBasicMaterial({ color: 0x000000, fog: false });
 
@@ -978,6 +983,151 @@ function alarmLayer(A) {
 	}
 }
 
+// o segurar E com cara de filme (parte D, Task 8) POSADO, como o RobberyFX da tela monta no instante ROB_PROGRESS do segurar:
+//   • ?caixa=<Id>: o modelo Caixa do Blender no lugar do Register (como o Shops.dressRegister: a largura do Register, a base na base
+//     dele, a frente para a avenida), a gaveta aberta (as malhas Gaveta_ para a frente DrawerOut vezes a escala), um boneco de
+//     blocos na frente do balcão com os braços na pose do RobberyRules.ArmPose (a mão direita no fundo da gaveta), as notas no
+//     meio do voo da gaveta para a mão (Bills, no arco do FX.Notas) e o anel em volta (RingRadius vezes a escala, girado,
+//     ROB_PROGRESS aceso);
+//     Com ?progresso=0 (o HeldBy em 0: ninguém segurando), só o modelo, com a gaveta fechada (a volta de tudo);
+//   • ?anel=<Id>:<lugar>: o anel em volta do item daquele lugar, na cor da raridade (Config.Loot.Glow).
+const COUNTER = 3.05 / 4; // a altura do balcão embaixo do Register, por stud de largura dele (shops.py: 4 de largura em y0 + 3,05)
+const ROB_CYCLE = 0.2; // o ponto do ciclo dos braços na foto (RobberyRules.ArmPose: a direita quase no fundo)
+function robberyRing(R, center, color, scale) {
+	const C = R.config, K = C.Holding;
+	const n = K.Segments, r = C.RobberyFX.RingRadius * scale;
+	const arc = (2 * Math.PI * r) / n;
+	const lit = Math.floor(ROB_PROGRESS * n + 1e-9);
+	const on = material('Neon', 0);
+	on.color.copy(rgb3(color)).multiplyScalar(1.5);
+	const off = material('SmoothPlastic', K.Dim);
+	off.color.copy(rgb3(K.DimColor));
+	const geo = new THREE.BoxGeometry(K.Thick, K.Tall, arc * 0.7);
+	const spin = 0.7; // o anel gira: um ângulo qualquer na foto
+	for (let i = 0; i < n; i++) {
+		const a = -(i * 2 * Math.PI) / n + spin; // como o RobberyFX: CFrame.Angles(0, -(i - 1) * 2pi / n, 0) * CFrame.new(r, 0, 0)
+		const m = new THREE.Mesh(geo, i < lit ? on : off);
+		m.position.set(center.x + Math.cos(a) * r, center.y, center.z - Math.sin(a) * r);
+		m.rotation.y = a;
+		if (i >= lit) m.renderOrder = 1;
+		scene.add(m);
+	}
+}
+
+// boneco de blocos (proporções do R15: os pés no chão, ombros a 4,5, braços de 2,2) virado para `facing`, com os ombros girados
+// para a frente (CFrame.Angles(a, 0, 0), como o Motor6D.Transform do RobberyFX); devolve a ponta da mão direita no mundo
+function robberFigure(feet, facing, right, left) {
+	const g = new THREE.Group();
+	const paint = (rgb) => {
+		const m = material('SmoothPlastic', 0);
+		m.color.copy(rgb3(rgb));
+		return m;
+	};
+	const shirt = paint([40, 44, 56]), pants = paint([61, 139, 255]), skin = paint([255, 204, 153]), mask = paint([20, 22, 28]);
+	const box = (w, h, d, mat, x, y, z, parent = g) => {
+		const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+		m.position.set(x, y, z);
+		m.castShadow = true;
+		parent.add(m);
+		return m;
+	};
+	box(0.9, 2, 0.9, pants, -0.5, 1, 0);
+	box(0.9, 2, 0.9, pants, 0.5, 1, 0);
+	box(2, 2.6, 1, shirt, 0, 3.3, 0);
+	box(1.2, 1.2, 1.2, skin, 0, 5.2, 0);
+	box(1.25, 0.5, 1.25, mask, 0, 5.35, 0); // a touca de assaltante
+	let hand = null;
+	for (const [x, a, isRight] of [[1.5, right, true], [-1.5, left, false]]) {
+		const shoulder = new THREE.Group();
+		shoulder.position.set(x, 4.5, 0);
+		shoulder.rotation.x = a;
+		g.add(shoulder);
+		box(0.9, 2.2, 0.9, shirt, 0, -1.1, 0, shoulder);
+		box(0.9, 0.4, 0.9, skin, 0, -2.2, 0, shoulder);
+		if (isRight) hand = shoulder;
+	}
+	g.position.copy(feet);
+	g.rotation.y = Math.atan2(-facing.x, -facing.z);
+	scene.add(g);
+	g.updateMatrixWorld(true);
+	return hand.localToWorld(new THREE.Vector3(0, -2.2, 0));
+}
+
+async function robberyLayer(R) {
+	const C = R.config;
+	if (!C) return;
+	const caixa = ROBBED.size ? await loadModel('Caixa') : null;
+	let seed = 11;
+	const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+	for (const id of ROBBED) {
+		const reg = (R.shops[id] || {}).register;
+		if (!reg) {
+			console.error(`caixa: a loja ${id} não tem Register`);
+			continue;
+		}
+		// a frente do caixa: para a avenida (z = 0), como a placa da loja que o Shops.dressRegister segue
+		const look = new THREE.Vector3(0, 0, -Math.sign(reg.pos[2]));
+		const base = new THREE.Vector3(reg.pos[0], reg.pos[1] - reg.size[1] / 2, reg.pos[2]);
+		let drawer = base.clone().add(new THREE.Vector3(0, 0.5, 0)).addScaledVector(look, reg.size[2] / 2 + C.RobberyFX.DrawerOut);
+		let k = 1; // a escala do clone (o atributo Scale do Caixa3D)
+		if (caixa) {
+			const inst = caixa.clone(true);
+			const box = modelBox(inst);
+			k = Math.max(reg.size[0], reg.size[2]) / Math.max(...box.size);
+			inst.scale.setScalar(k);
+			inst.rotation.y = Math.atan2(-look.x, -look.z);
+			const center = new THREE.Vector3(...box.min).add(new THREE.Vector3(...box.max)).multiplyScalar(0.5 * k).applyEuler(inst.rotation);
+			inst.position.copy(base).add(new THREE.Vector3(0, (k * box.size[1]) / 2, 0)).sub(center);
+			scene.add(inst);
+			inst.updateMatrixWorld(true);
+			if (ROB_PROGRESS <= 0) continue; // ninguém segurando: a gaveta fechada, sem boneco, notas nem anel
+			// a gaveta aberta: cada malha Gaveta_ anda DrawerOut x a escala para a frente (o slide_axes da Caixa: -Z do modelo)
+			const out = look.clone().multiplyScalar(C.RobberyFX.DrawerOut * k);
+			const meshes = [];
+			inst.traverse((o) => { if (o.isMesh && o.name.startsWith('Gaveta_')) meshes.push(o); });
+			for (const o of meshes) o.position.copy(o.parent.worldToLocal(o.getWorldPosition(new THREE.Vector3()).add(out)));
+			inst.updateMatrixWorld(true);
+			const open = new THREE.Box3();
+			for (const o of meshes) open.expandByObject(o);
+			if (!open.isEmpty()) drawer = open.getCenter(new THREE.Vector3());
+		} else if (ROB_PROGRESS <= 0) {
+			continue;
+		}
+		// o boneco: na frente do balcão, de frente para o caixa, a mão direita no fundo da gaveta
+		const right = C.RobberyFX.Reach * Math.sin(Math.PI * Math.min(1, ROB_CYCLE * 2)) ** 2;
+		const feet = base.clone().setY(base.y - COUNTER * Math.max(reg.size[0], reg.size[2])).addScaledVector(look, reg.size[2] / 2 + 3.4);
+		const hand = robberFigure(feet, look.clone().negate(), right, 0);
+		// as notas no meio do voo (o arco do FX.Notas: da gaveta à mão, subindo Arc no meio)
+		const N = C.Notas;
+		const billMat = material('SmoothPlastic', 0);
+		billMat.color.copy(rgb3(C.Bills));
+		const billGeo = new THREE.BoxGeometry(...N.Size);
+		const n = C.RobberyFX.Bills;
+		for (let i = 0; i < n; i++) {
+			const u = (i + 0.5) / n;
+			const from = drawer.clone().add(new THREE.Vector3((rnd() - 0.5) * N.Size[0], 0, (rnd() - 0.5) * N.Size[0]));
+			const mid = from.clone().add(hand).multiplyScalar(0.5).add(new THREE.Vector3(0, N.Arc, 0));
+			const p = from.clone().multiplyScalar((1 - u) * (1 - u)).addScaledVector(mid, 2 * u * (1 - u)).addScaledVector(hand, u * u);
+			const bill = new THREE.Mesh(billGeo, billMat);
+			bill.position.copy(p);
+			bill.rotation.set(rnd() * 6 * u, rnd() * 6 * u, rnd() * 6 * u);
+			bill.castShadow = true;
+			scene.add(bill);
+		}
+		robberyRing(R, base.clone().add(new THREE.Vector3(0, C.Holding.Lift, 0)), C.Gold, k);
+	}
+	for (const pick of RINGED) {
+		const [id, slot] = pick.split(':');
+		const spot = ((R.shops[id] || {}).loot || []).find((l) => String(l.slot) === slot);
+		if (!spot) {
+			console.error(`anel: a loja ${id} não tem o lugar ${slot}`);
+			continue;
+		}
+		const p = new THREE.Vector3(...spot.pos);
+		robberyRing(R, p.add(new THREE.Vector3(0, C.Holding.Lift, 0)), C.Glow[spot.rarity] || C.Gold, 1);
+	}
+}
+
 async function load() {
 	const params = new URLSearchParams(location.search);
 	DATA = await (await fetch(params.get('scene') || '/scene.json')).json();
@@ -994,11 +1144,15 @@ async function load() {
 		DATA.lights.push(...c.lights);
 	}
 	const hidden = await placeSwaps(); // as peças em blocos de uma âncora com modelo carregado somem
+	// ?caixa= (Task 8, posado): o Register e a RegisterScreen somem, como o Shops.dressRegister faz quando põe o modelo Caixa
+	const robbedParts = new Set();
+	for (const id of ROBBED) for (const i of ((DATA.robbery || {}).shops || {})[id]?.hide || []) robbedParts.add(i);
 	const groups = new Map();
 	const glowing = new Set(NIGHT ? DATA.glows || [] : []);
 	for (const [index, part] of DATA.parts.entries()) {
 		let p = part;
 		if (p[20] && hidden.has(p[20])) continue;
+		if (robbedParts.has(index)) continue;
 		if (glowing.has(index)) { // a janela em blocos acende à noite (uma em cada cinco fica apagada)
 			const look = windowLook(p[1], p[2], p[3]);
 			if (look) p = [...p.slice(0, 16), parseInt(look, 16), 'Neon', 0, 0, ...p.slice(20)];
@@ -1041,6 +1195,7 @@ async function load() {
 		await lifeLeaps(DATA.life);
 	}
 	if (ALARMED.size && DATA.alarms) alarmLayer(DATA.alarms);
+	if ((ROBBED.size || RINGED.length) && DATA.robbery) await robberyLayer(DATA.robbery);
 	if (params.has('bichos')) await critterLayer(DATA.critters, DATA.pedestrians, params.get('bichos') || '1', params.has('pedestres'));
 	if (params.has('pedestres') && params.get('pedestres') !== params.get('bichos')) pedestrianLayer(DATA.pedestrians, params.get('pedestres') || '1');
 

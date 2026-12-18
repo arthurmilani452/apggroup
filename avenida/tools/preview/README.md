@@ -79,6 +79,20 @@ de uma foto de dentro, com os números do `Config.FX.ScreenEdge`.
 node avenida/tools/preview/render.mjs /tmp/m.json /tmp/alarme --alarme=Pastelaria --giro=125 --clock=21 "cam:165,8,35:200,6,55:1" "cam:212,29,66:233,25,90:1"
 ```
 
+### Segurando E com cara de filme (parte D, Task 8)
+
+No jogo, a tela de quem está perto (`StarterPlayerScripts/RobberyFX`) mexe os braços de quem segura E, abre a gaveta do modelo
+`Caixa` (que o `Shops` põe no lugar do `Register`), solta as notas da gaveta para a mão e gira um anel em volta do caixa ou do
+item. O `export.py` guarda em `robbery` o `Register` de cada loja (e as peças em blocos que o modelo esconde), os `LootSpot` e os
+números do `Config` embutido; `render.mjs --caixa=<Id>[,<Id>]` **posa** o segurar no caixa dessas lojas (o modelo com a gaveta
+aberta, um boneco de blocos no papel do jogador com os braços na pose do `RobberyRules.ArmPose`, as notas no meio do voo e o anel
+aceso até `--progresso=<0 a 1>`, 0,6 sem a opção; com 0, só o modelo com a gaveta fechada) e `--anel=<Id>:<lugar>,...` o anel
+em volta de um item, na cor da raridade. A folha `36_caixa` junta essas fotos e um desenho do Pillow de um segurar E inteiro.
+
+```sh
+node avenida/tools/preview/render.mjs /tmp/m.json /tmp/caixa --caixa=Pastelaria --anel=Pastelaria:3 "cam:186,11,40:195,6.5,50:1" "cam:182,9.5,61:187,4.4,69.5:1"
+```
+
 ### Dia e noite (Task 22)
 
 `render.mjs ... --clock=<hora>` (0 a 24) tira todas as fotos na hora dada, como o ciclo do jogo: o sol e o céu seguem a hora e, de
@@ -253,7 +267,7 @@ e sai com 1 se algum eixo (min, max ou tamanho) diferir mais de 5% do tamanho (m
   no Chromium do Playwright (WebGL por software) e tira os screenshots.
 - `sheet.py`: junta as imagens numa folha de fotos JPEG no estilo do jogo (e o PDF da folha, e o álbum em PDF).
 - `folhas_fase3.py`: tira as fotos e monta as folhas `23_ceu` a `29_pedestres` da fase 3 (e as da parte D, como a
-  `34_esteira` e a `37_alarme`, com um desenho do Pillow do que só aparece na tela do jogo) e o álbum.
+  `34_esteira`, a `36_caixa` e a `37_alarme`, com um desenho do Pillow do que só aparece na tela do jogo) e o álbum.
 - `node_modules/` e `out/` ficam fora do git.
 
 ## Limites

@@ -329,7 +329,7 @@ end
 
 -- Caixa registradora do Blender (Models3D.Caixa): fica no lugar do Register e da tela, com a frente (-Z)
 -- virada para a pista (para onde a placa da loja olha), a base na base do Register e a largura dele.
--- O Register continua lá, invisível: o prompt e os atributos não mudam.
+-- O Register continua lá, invisível: o prompt e os atributos não mudam. O clone (Caixa3D) leva o atributo Scale.
 local function dressRegister(model: Model, register: BasePart)
 	local models = ReplicatedStorage:FindFirstChild("Models3D")
 	local template = models and models:FindFirstChild("Caixa")
@@ -362,6 +362,9 @@ local function dressRegister(model: Model, register: BasePart)
 		end
 	end
 	clone.Name = "Caixa3D"
+	-- a escala que o clone ganhou (o modelo do Blender chega na escala 1): a tela multiplica por ela a distância da gaveta
+	-- (Config.RobberyFX.DrawerOut, a "distance" do slide_axes, em studs do modelo) ao animar o roubo (RobberyFX, Task 8)
+	clone:SetAttribute("Scale", clone:GetScale())
 	clone.Parent = model
 	register.Transparency = 1
 	local screen = model:FindFirstChild("RegisterScreen")

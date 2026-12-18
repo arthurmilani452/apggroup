@@ -75,6 +75,11 @@ O JSON tem:
            Alarm {pos, size, light: a luz dela, apagada no lugar e acesa pelo servidor no alarme, no formato de lights}}}) e
            siren, os números do Config.FX.Siren embutido no lugar (Color, Tint, Shaft, ShaftWidth, Angle, Range, Brightness).
            O render.mjs --alarme=<Id> posa o alarme tocando nessa loja.
+  robbery  o segurar E com cara de filme (parte D, Task 8), que no jogo só a tela de cada jogador mostra (StarterPlayerScripts/
+           RobberyFX): shops ({ShopId: {register: {pos, size, hide: os índices em parts do Register e da RegisterScreen, que o
+           Shops.dressRegister esconde quando põe o modelo Caixa}, loot: [{slot, rarity, pos}] (os LootSpot: o tampo do pedestal)}})
+           e config, os números do Config embutido (RobberyFX, FX.Holding, FX.Notas, a cor das notas do FX.CashRain, o dourado do
+           FX.Highlights e o Loot.Glow). O render.mjs --caixa=<Id> e --anel=<Id>:<lugar> posam o roubo.
 """
 import json
 import math
@@ -196,6 +201,7 @@ class Exporter:
         self.closed = {}  # parte D, Task 1: a placa FECHADA de cada loja, acesa (só com render.mjs --fechada)
         self.life = dict(jets=[], gulls=[], leaps=[])  # Task 24: os jatos do chafariz e as gaivotas; Task 31: os saltos do mar
         self.alarms = {}  # parte D, Task 9: {ShopId: {lights: [índices em lights], alarm: {pos, size, light}}}
+        self.robbery = {}  # parte D, Task 8: {ShopId: {register: {pos, size, hide}, loot: [{slot, rarity, pos}]}}
 
     def part(self, item, props, path):
         """Guarda a peça visível e devolve o frame dela (p, r, size). A peça invisível (Transparency 1) não é desenhada, mas
@@ -390,9 +396,18 @@ class Exporter:
                 return self.checker_part(item, props)
             if name == "FechadoSign" and len(path) >= 2 and path[-2] == "Shops" and not self.model:
                 return self.closed_sign(item, props, here)
+            first = len(self.parts)
             frame = self.part(item, props, here) or frame
             if name == "Register" and "ShopId" in attrs:
                 self.marks["shops"][attrs["ShopId"]] = [round(v, 3) for v in cframe(props["CFrame"])[0]]
+            if name in ("Register", "RegisterScreen") and len(path) == 3 and path[1] == "Shops":
+                rob = self.robbery.setdefault(path[2], dict(register=None, loot=[], hide=[]))
+                rob["hide"].extend(range(first, len(self.parts)))
+                if name == "Register":
+                    rob["register"] = dict(pos=[round(v, 3) for v in frame[0]], size=[round(v, 3) for v in frame[2]])
+            if name == "LootSpot" and "Rarity" in attrs and attrs.get("ShopId"):
+                self.robbery.setdefault(attrs["ShopId"], dict(register=None, loot=[], hide=[]))["loot"].append(
+                    dict(slot=int(attrs.get("Slot", 0)), rarity=attrs["Rarity"], pos=[round(v, 3) for v in frame[0]]))
             if name == "Anchors" and len(path) >= 2 and path[-1].startswith("Plot"):
                 p, r = cframe(props["CFrame"])
                 self.marks["plots"].append(dict(name=path[-1], pos=p, front=[r[2], r[5], r[8]]))
@@ -523,6 +538,32 @@ def siren_config(root):
     return out
 
 
+def robbery_config(root):
+    """Os números do segurar E com cara de filme do Config embutido (parte D, Task 8): {RobberyFX, Holding e Notas (os do FX),
+    Bills (a cor das notas, a do FX.CashRain), Gold (o FX.Highlights.Gold), Glow (o Loot.Glow: {raridade: [r, g, b]})} ou None."""
+    src = module_source(root, "Config") or ""
+
+    def nums(text):
+        out = {}
+        for key, val in re.findall(r"(\w+) = (\{[^}]*\}|-?[\d.]+)", text):
+            vals = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", val)]
+            out[key] = vals if val.startswith("{") else vals[0]
+        return out
+
+    fx = re.search(r"^Config\.RobberyFX = \{(.*)\}$", src, re.M)
+    block = re.search(r"^Config\.FX = \{(.*?)\n\}", src, re.M | re.S)
+    loot = re.search(r"^Config\.Loot = \{(.*?)\n\}", src, re.M | re.S)
+    if not (fx and block and loot):
+        return None
+    hold, notas, rain, high = (re.search(rf"^\t{k} = \{{(.*)\}},$", block.group(1), re.M)
+                               for k in ("Holding", "Notas", "CashRain", "Highlights"))
+    glow = re.search(r"^\tGlow = \{(.*)\},$", loot.group(1), re.M)
+    if not (hold and notas and rain and high and glow):
+        return None
+    return dict(RobberyFX=nums(fx.group(1)), Holding=nums(hold.group(1)), Notas=nums(notas.group(1)),
+                Bills=nums(rain.group(1))["Color"], Gold=nums(high.group(1))["Gold"], Glow=nums(glow.group(1)))
+
+
 def udim2(el, default, w, h, pps):
     """Um UDim2 (XS, XO, YS, YO) em studs numa face de w x h (os pixels pelo PixelsPerStud): (x, y)."""
     xs, xo, ys, yo = default if el is None else (num(el.find("XS")), num(el.find("XO")), num(el.find("YS")), num(el.find("YO")))
@@ -649,7 +690,8 @@ def export(place, out_path, bases=True):
     data = dict(parts=ex.parts, lights=ex.lights, texts=ex.texts, lighting=lighting(root), zones=zone_lights(root), marks=ex.marks,
                 terrain=ground, swaps=ex.swaps, glows=ex.glows, checker=ex.checker, textures=ex.textures, bases=built["plots"] if built else None,
                 pictures=ex.pictures, life=ex.life, pedestrians=pedestrians(place), weather=weather(root),
-                critters=critters(place), closed=ex.closed, alarms=dict(shops=ex.alarms, siren=siren_config(root)))
+                critters=critters(place), closed=ex.closed, alarms=dict(shops=ex.alarms, siren=siren_config(root)),
+                robbery=dict(shops=ex.robbery, config=robbery_config(root)))
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(data, f, separators=(",", ":"))
     cols = len(ground["cells"]) if ground else 0
