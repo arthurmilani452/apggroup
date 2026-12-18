@@ -42,6 +42,8 @@ ITEM_TRIS = 1200  # cada item das vitrines das lojas (Task 18b)
 # cada bichinho (Task 35: pombo, caranguejo, cachorro e gato, só na tela de cada jogador); Task 35b: 600 -> 1.500, o limite de
 # rua e placa, para as formas ficarem redondas
 CRITTER_TRIS = 1500
+GEAR_TRIS = 400  # cada peça da farda dos seguranças (parte C, Task 7: Fardas.py), soldada num membro do R15
+POLICE_CAR_TRIS = 1500  # a viatura do posto policial (parte C, Task 7: Carros.py)
 
 PIVOT = "Pivot"  # peça de nome exato na origem dos modelos do mapa (o chão, no centro): o Swaps do jogo põe ali a âncora
 
@@ -495,6 +497,7 @@ class Model:
         self.own = set()  # rótulos que nunca juntam com outro da mesma cor (separate: as peças que se mexem, a seta do totem)
         self.spin_axes = {}  # rótulo -> {"point": [x, y, z], "axis": [x, y, z]}
         self.slide_axes = {}  # rótulo -> {"direction": [x, y, z], "distance": studs}
+        self.attach_to = None  # peça soldada num membro do R15 (attach): {"part", "point", "size"}
 
     def separate(self, label):
         """As formas de `label` viram MeshParts só dele (uma por cor), sem juntar com outro rótulo da mesma cor: a âncora
@@ -519,6 +522,13 @@ class Model:
         n = math.sqrt(sum(a * a for a in direction))
         self.slide_axes[label] = {"direction": [round(a / n, 6) + 0.0 for a in direction],
                                   "distance": round(float(distance), 4) + 0.0}
+
+    def attach(self, part, point, size):
+        """Peça soldada num membro do R15 (as peças da farda): o models.json grava "attach", o membro (part, o nome da peça do
+        R15), o ponto dele onde fica a Pivot (no frame do membro, em studs) e o tamanho do membro em que a peça foi desenhada (o
+        R15 padrão): quem solda põe a Pivot nesse ponto e escala a peça pelo tamanho do membro de verdade."""
+        self.attach_to = {"part": part, "point": [round(float(c), 4) + 0.0 for c in point],
+                          "size": [round(float(c), 4) + 0.0 for c in size]}
 
     def add(self, label, color, builder, matrix=None, material="", **kw):
         """Monta uma forma (shape_*), põe no lugar e junta no grupo da cor dela (de uma peça que se mexe: no grupo da cor
@@ -653,6 +663,8 @@ class Model:
             stats["spin_axes"] = dict(sorted(self.spin_axes.items()))
         if self.slide_axes:
             stats["slide_axes"] = dict(sorted(self.slide_axes.items()))
+        if self.attach_to:
+            stats["attach"] = dict(self.attach_to)
         return stats
 
     @staticmethod

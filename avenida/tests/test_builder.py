@@ -1533,7 +1533,7 @@ CAR_MODELS = {"CarroHatch", "CarroSeda", "CarroPicape", "CarroVelho"}
 BLENDER = os.path.join(HERE, "..", "art", "blender")
 
 
-PENDING_MODELS = frozenset({"Viatura"})  # o mesmo do test_blender_models: a viatura ainda sem modelo (parte C, Task 3)
+PENDING_MODELS = frozenset()  # o mesmo do test_blender_models (a Viatura chegou na parte C, Task 7)
 
 
 def _models_json():
