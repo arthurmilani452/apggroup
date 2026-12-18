@@ -206,24 +206,46 @@ function terrainMeshes(T) {
 
 // ---------------------------------------------------------------- textos (SurfaceGui)
 
+// os quadros (Frame) da tela da esteira (parte D: plots.luau) vêm com bg (a cor de fundo), radius (o canto, em studs), stroke e
+// strokeW (o contorno), textStroke (o contorno do texto) e layer (os de dentro por cima); sem bg, só o texto, como antes
 function textMesh(t) {
-	const ppu = Math.min(48, 2048 / Math.max(t.w, t.h));
+	const ppu = Math.min(t.bg !== undefined ? 160 : 48, 2048 / Math.max(t.w, t.h));
 	const cw = Math.max(32, Math.round(t.w * ppu)), ch = Math.max(16, Math.round(t.h * ppu));
 	const canvas = document.createElement('canvas');
 	canvas.width = cw;
 	canvas.height = ch;
 	const ctx = canvas.getContext('2d');
+	const hex = (c) => '#' + c.toString(16).padStart(6, '0');
+	if (t.bg !== undefined) {
+		const r = Math.min((t.radius || 0) * (cw / t.w), cw / 2, ch / 2);
+		const line = t.stroke !== undefined ? Math.max(1, (t.strokeW || 0) * (cw / t.w)) : 0;
+		ctx.beginPath();
+		ctx.roundRect(line / 2, line / 2, cw - line, ch - line, r);
+		ctx.fillStyle = hex(t.bg);
+		ctx.fill();
+		if (line) {
+			ctx.lineWidth = line;
+			ctx.strokeStyle = hex(t.stroke);
+			ctx.stroke();
+		}
+	}
 	ctx.textAlign = 'center';
 	ctx.textBaseline = 'middle';
-	const color = '#' + t.color.toString(16).padStart(6, '0');
+	const color = hex(t.color);
 	let size = ch * 0.86;
 	const font = (s) => `900 ${s}px "DejaVu Sans", "Liberation Sans", sans-serif`;
 	ctx.font = font(size);
-	const width = ctx.measureText(t.text).width;
+	const width = ctx.measureText(t.text || '').width;
 	if (width > cw * 0.96) size *= (cw * 0.96) / width;
 	ctx.font = font(size);
 	ctx.fillStyle = color;
-	ctx.fillText(t.text, cw / 2, ch / 2 + size * 0.04);
+	if (t.text && t.textStroke !== undefined) {
+		ctx.lineWidth = size * 0.14;
+		ctx.lineJoin = 'round';
+		ctx.strokeStyle = hex(t.textStroke);
+		ctx.strokeText(t.text, cw / 2, ch / 2 + size * 0.04);
+	}
+	if (t.text) ctx.fillText(t.text, cw / 2, ch / 2 + size * 0.04);
 	const tex = new THREE.CanvasTexture(canvas);
 	tex.colorSpace = THREE.SRGBColorSpace;
 	tex.anisotropy = 4;
@@ -233,7 +255,7 @@ function textMesh(t) {
 	const n = new THREE.Vector3().crossVectors(u, v);
 	mesh.matrixAutoUpdate = false;
 	mesh.matrix.makeBasis(u, v, n).setPosition(...t.c);
-	mesh.renderOrder = 2;
+	mesh.renderOrder = 2 + (t.layer || 0);
 	return mesh;
 }
 
@@ -949,7 +971,7 @@ async function load() {
 		if (Number(t) > 0) im.renderOrder = 1;
 		scene.add(im);
 	}
-	for (const t of DATA.texts) if (t.text) scene.add(textMesh(t));
+	for (const t of DATA.texts) if (t.text || t.bg !== undefined) scene.add(textMesh(t));
 	if (DATA.terrain) for (const mesh of terrainMeshes(DATA.terrain)) scene.add(mesh);
 	await loadSkyTextures();
 	await checkerLayer(DATA.checker || []);

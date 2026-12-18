@@ -1,7 +1,8 @@
 --[[
 	BasePanel (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Painel "MINHA BASE" (Figma, Tela 3): cofre/renda/segurança em cima e 5 linhas de melhoria
-	(Casa, Cercado, Farm, Velocidade, Fôlego), cada uma com nível, o que o próximo nível dá, preço e botão.
+	(Casa, Cercado, Farm, Esteira, Fôlego), cada uma com nível, o que o próximo nível dá, preço e botão.
+	A linha Esteira (parte D, no lugar da antiga Velocidade) mostra o tier da esteira (1 a 5) e compra o próximo.
 	  BasePanel.Open(snapshot)   - só abre com o personagem dentro do próprio terreno; senão avisa GO_HOME
 	  BasePanel.Update(snapshot) - chamado a cada State: recalcula textos, preços e botões
 	  BasePanel.Close()
@@ -13,9 +14,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Config = require(Shared:WaitForChild("Config"))
+local Format = require(Shared:WaitForChild("Format"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local PurchaseRules = require(Shared:WaitForChild("PurchaseRules"))
+local TreadmillRules = require(Shared:WaitForChild("TreadmillRules"))
 
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
@@ -31,7 +34,7 @@ local ROWS = {
 	{ Kind = "House", Icon = "casa", Color = C.Orange },
 	{ Kind = "Fence", Icon = "cercado", Color = C.Teal },
 	{ Kind = "Farm", Icon = "farm", Color = C.Green },
-	{ Kind = "Speed", Icon = "velocidade", Color = C.Blue },
+	{ Kind = "Treadmill", Icon = "esteira", Color = C.Blue },
 	{ Kind = "Stamina", Icon = "folego", Color = C.Pink },
 }
 
@@ -59,6 +62,22 @@ local function insideOwnPlot(snapshot: any): boolean
 	return PanelKit.Inside(box, root.Position)
 end
 
+-- o nível que a linha mostra: o da tabela do save; na Esteira, o tier ({ Tier, Level, Bar })
+local function levelOf(snap: any, kind: string): number
+	if kind == "Treadmill" then
+		return TreadmillRules.TierOf(snap)
+	end
+	return snap[kind] or 0
+end
+
+-- 1,5 / 1.5 (vírgula no português); inteiro sem casa decimal
+local function rateText(rate: number): string
+	if rate % 1 == 0 then
+		return tostring(rate)
+	end
+	return Format.Number(rate, 1, "", if Locale.Language() == "pt" then "," else ".")
+end
+
 -- o que o próximo nível dá (nil = nível máximo)
 local function nextText(kind: string, level: number): string?
 	local cost = Formulas.UpgradeCost(kind, level + 1)
@@ -75,8 +94,8 @@ local function nextText(kind: string, level: number): string?
 		what = Locale.T("BASE_NEXT_Fence", { name = Locale.T("FENCE_" .. n), gate = row.Gate })
 	elseif kind == "Farm" then
 		what = Locale.T("BASE_NEXT_Farm", { income = PanelKit.Full(Formulas.FarmIncome(n)) })
-	elseif kind == "Speed" then
-		what = Locale.T("BASE_NEXT_Speed", { value = Formulas.WalkSpeed(n) })
+	elseif kind == "Treadmill" then
+		what = Locale.T("BASE_NEXT_Treadmill", { tier = n, rate = rateText(TreadmillRules.Rate(n)) })
 	else
 		what = Locale.T("BASE_NEXT_Stamina", { value = Formulas.MaxStamina(n) })
 	end
@@ -93,7 +112,7 @@ local function refresh()
 	s.Income.Text = "+$" .. PanelKit.Full(snap.Income or 0) .. "/s"
 	s.Security.Text = Locale.T("BASE_POINTS", { n = snap.Security or 0 })
 	for _, row in s.Rows do
-		local level = snap[row.Kind] or 0
+		local level = levelOf(snap, row.Kind)
 		row.Level.Text = Locale.T("BASE_ROW_" .. row.Kind) .. " · " .. Locale.T("BASE_LEVEL", { n = level })
 		local upcoming = nextText(row.Kind, level)
 		row.Next.Text = upcoming or Locale.T("MAX_LEVEL")

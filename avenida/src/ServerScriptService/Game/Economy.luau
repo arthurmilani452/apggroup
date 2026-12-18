@@ -13,12 +13,13 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local PurchaseRules = require(ReplicatedStorage.Shared.PurchaseRules)
+local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
 local Registry = require(script.Parent.Registry)
 
 local Economy = {}
 
 local BASE_KINDS = { House = true, Fence = true, Farm = true }
-local PLOT_KINDS = { House = true, Fence = true, Farm = true, Speed = true, Stamina = true }
+local PLOT_KINDS = { House = true, Fence = true, Farm = true, Treadmill = true, Stamina = true }
 local SHOP_KINDS = { Piston = true, Decoder = true, Weapon = true, Star = true }
 
 local loaded: { [Player]: boolean } = {}
@@ -84,7 +85,7 @@ function Economy.Snapshot(player: Player): any
 		House = data.House,
 		Fence = data.Fence,
 		Farm = data.Farm,
-		Speed = data.Speed,
+		Treadmill = copy(data.Treadmill), -- { Tier, Level, Bar } da esteira de velocidade
 		Stamina = data.Stamina,
 		Pistons = copy(data.Pistons),
 		Decoders = copy(data.Decoders),
@@ -338,14 +339,16 @@ end
 -- Compras
 ---------------------------------------------------------------------
 
-local function applyMovement(player: Player, kind: string, data: any)
+-- põe no personagem o que vem do save: "Treadmill" = a velocidade do nível da esteira (a Treadmill chama a cada nível novo),
+-- "Stamina" = o fôlego máximo
+function Economy.applyMovement(player: Player, kind: string, data: any)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not character or not humanoid then
 		return
 	end
-	if kind == "Speed" then
-		local speed = Formulas.WalkSpeed(data.Speed)
+	if kind == "Treadmill" then
+		local speed = Formulas.WalkSpeed(TreadmillRules.LevelOf(data))
 		character:SetAttribute("BaseWalkSpeed", speed)
 		-- carregando o malote, quem manda na velocidade é a Carry (multiplicador)
 		if (character:GetAttribute("Carrying") or 0) == 0 then
@@ -381,8 +384,8 @@ local function onBought(player: Player, kind: string, id: string?, data: any)
 	else
 		Registry.Plots.SetSignAttributes(player)
 	end
-	if kind == "Speed" or kind == "Stamina" then
-		applyMovement(player, kind, data)
+	if kind == "Treadmill" or kind == "Stamina" then
+		Economy.applyMovement(player, kind, data)
 	end
 	if (kind == "Weapon" or kind == "Star") and Registry.Combat and Registry.Combat.GiveWeapons then
 		Registry.Combat.GiveWeapons(player)

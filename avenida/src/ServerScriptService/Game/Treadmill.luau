@@ -1,0 +1,212 @@
+--[[
+	Treadmill: a esteira de velocidade de cada base (parte D, Task 6; regras no Shared/TreadmillRules, números no
+	Config.Treadmill; decisões D-1 e D-2 do plano). O servidor decide tudo: a barra, o nível e a velocidade.
+	- Cada base tem a sua: o Built.Treadmill do PlotBuilder (a lona Belt, sólida, e o painel Console com a tela
+	  TreadmillScreen). O Plots.Rebuild refaz o Built e chama Treadmill.OnPlot(dono): a esteira nova é ligada (a lona guardada
+	  com o dono, parada, e o estado publicado no modelo).
+	- A cada Config.Treadmill.CheckEvery, Step(jogador, dt) para cada jogador com esteira: um raio para baixo da raiz (só nas
+	  lonas) diz em cima de qual lona ele está. Andando (Humanoid.MoveDirection de pelo menos MinMove) em cima da PRÓPRIA lona
+	  (TreadmillRules.Running), a barra enche TreadmillRules.Fill(tier, dt); cada nível novo vai para o save
+	  (data.Treadmill; o Main salva a cada 60 s e na saída), a velocidade para o personagem (Economy.applyMovement) e o Event
+	  "TreadmillLevel" { level, speed } para a tela dele (o aviso "Velocidade +0,2!"). Os outros podem subir na lona de
+	  alguém, mas só o dono enche a barra (e só o dono faz a lona dele rolar).
+	- Esteira rolante: enquanto o dono corre nela, a lona (ancorada) ganha AssemblyLinearVelocity contra a corrida, no eixo
+	  da lona (o X do terreno), na velocidade do dono (Humanoid.WalkSpeed × o quanto ele anda nesse eixo): ele corre parado.
+	  Sem o dono correndo nela, a lona para.
+	- A tela do painel é da tela de cada jogador (WorldSigns, no idioma dele): o servidor publica no modelo Treadmill os
+	  atributos Tier, Level e Bar (a barra do nível de agora, em centésimos) e os acerta a cada passo (a esteira comprada no
+	  painel da base aparece sem refazer o Built).
+	  • Treadmill.Init()
+	  • Treadmill.OnPlot(player)           liga a esteira do Built novo (o Plots.Rebuild chama)
+	  • Treadmill.Step(player, dt)         um passo de um jogador (o laço chama; o game_check chama com um dono falso)
+	  • Treadmill.MoveOf(humanoid)         para onde o personagem anda (o MoveDirection; o game_check troca: sem controle lá)
+	  • Treadmill.OnPlayerRemoving(player)
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
+local Registry = require(script.Parent.Registry)
+
+local Treadmill = {}
+
+local REACH = 1.5 -- o raio passa tanto do pé (studs): pulinho, degrau da lona
+local MAX_STEP = 1 -- um passo nunca conta mais que isto (s): o servidor travou, o primeiro passo
+local R6_LEGS = 2 -- as pernas do R6 (a HipHeight dele é 0)
+
+type Hook = { model: Model, belt: BasePart }
+
+local hooks: { [any]: Hook } = {} -- dono -> a esteira dele
+local ownerOf: { [BasePart]: any } = {} -- lona -> dono
+local params = RaycastParams.new()
+params.FilterType = Enum.RaycastFilterType.Include
+params.FilterDescendantsInstances = {}
+
+local function dataOf(player: any): any?
+	local profile = Registry.Data and Registry.Data.Get(player)
+	return if profile then profile.Data else nil
+end
+
+-- o raio só vê as lonas
+local function refreshParams()
+	local list = {}
+	for belt in ownerOf do
+		table.insert(list, belt)
+	end
+	params.FilterDescendantsInstances = list
+end
+
+-- manda a um jogador pelo remoto; o jogador falso do game_check (uma tabela, não um Player) o FireClient recusa e o pcall
+-- segura, sem aviso (o game_check troca o Registry.Remotes por um gravador para conferir o que sai)
+local function tell(player: any, kind: string, data: any)
+	local remotes = Registry.Remotes
+	if remotes and remotes.Event then
+		pcall(remotes.Event.FireClient, remotes.Event, player, kind, data)
+	end
+end
+
+local function setAttr(inst: Instance, name: string, value: any)
+	if inst:GetAttribute(name) ~= value then
+		inst:SetAttribute(name, value)
+	end
+end
+
+local function setBelt(belt: BasePart, velocity: Vector3)
+	if (belt.AssemblyLinearVelocity - velocity).Magnitude > 1e-3 then
+		belt.AssemblyLinearVelocity = velocity
+	end
+end
+
+-- o estado do save no modelo (a tela lê): o tier, o nível e a barra do nível de agora (centésimos)
+local function publish(hook: Hook, data: any)
+	local tread = if type(data.Treadmill) == "table" then data.Treadmill else {}
+	local bar = tonumber(tread.Bar) or 0
+	setAttr(hook.model, "Tier", TreadmillRules.TierOf(data))
+	setAttr(hook.model, "Level", TreadmillRules.LevelOf(data))
+	setAttr(hook.model, "Bar", if bar == bar then math.floor(math.max(0, bar) * 100 + 0.5) / 100 else 0)
+end
+
+-- data.Treadmill sempre uma tabela (save estragado ou de antes da parte D)
+local function treadOf(data: any): { Tier: number, Level: number, Bar: number }
+	if type(data.Treadmill) ~= "table" then
+		data.Treadmill = { Tier = 1, Level = 0, Bar = 0 }
+	end
+	return data.Treadmill
+end
+
+local function unhook(player: any)
+	local hook = hooks[player]
+	if not hook then
+		return
+	end
+	hooks[player] = nil
+	ownerOf[hook.belt] = nil
+	if hook.belt.Parent then
+		setBelt(hook.belt, Vector3.zero)
+	end
+	refreshParams()
+end
+
+-- nível novo: a velocidade no personagem, o aviso na tela dele e o State (o painel da base)
+local function levelUp(player: any, data: any)
+	local level = TreadmillRules.LevelOf(data)
+	local economy = Registry.Economy
+	if economy and economy.applyMovement then
+		economy.applyMovement(player, "Treadmill", data)
+	end
+	tell(player, "TreadmillLevel", { level = level, speed = TreadmillRules.Speed(level) })
+	if economy and economy.Push then
+		pcall(economy.Push, player)
+	end
+end
+
+function Treadmill.MoveOf(humanoid: Humanoid): Vector3
+	return humanoid.MoveDirection
+end
+
+function Treadmill.OnPlot(player: any)
+	unhook(player)
+	local plot = Registry.Plots and Registry.Plots.Of(player)
+	local built = plot and plot:FindFirstChild("Built")
+	local model = built and built:FindFirstChild("Treadmill")
+	local belt = model and model:FindFirstChild("Belt")
+	if not (model and model:IsA("Model") and belt and belt:IsA("BasePart")) then
+		return
+	end
+	local hook: Hook = { model = model, belt = belt }
+	hooks[player] = hook
+	ownerOf[belt] = player
+	refreshParams()
+	setBelt(belt, Vector3.zero)
+	local data = dataOf(player)
+	if data then
+		publish(hook, data)
+	end
+end
+
+function Treadmill.Step(player: any, dt: number)
+	local hook = hooks[player]
+	if not hook then
+		return
+	end
+	if not hook.belt.Parent then
+		unhook(player) -- o Built sumiu sem o OnPlot (o terreno foi solto)
+		return
+	end
+	local data = dataOf(player)
+	if not data then
+		return
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local running, push = false, Vector3.zero
+	if humanoid and humanoid.Health > 0 and root and root:IsA("BasePart") then
+		-- da raiz ao pé: a HipHeight no R15; no R6 (HipHeight 0) as pernas de 2 studs
+		local legs = if humanoid.RigType == Enum.HumanoidRigType.R6 then R6_LEGS else humanoid.HipHeight
+		local hit = Workspace:Raycast(root.Position, Vector3.new(0, -(legs + root.Size.Y / 2 + REACH), 0), params)
+		local owner = if hit then ownerOf[hit.Instance :: BasePart] else nil
+		local move = Treadmill.MoveOf(humanoid)
+		local size = if typeof(move) == "Vector3" then move.Magnitude else 0
+		running = TreadmillRules.Running(size, owner ~= nil, owner ~= nil and owner == player)
+		if running then
+			-- contra a corrida, no eixo da lona: o que ele anda nesse eixo, na velocidade dele
+			local axis = hook.belt.CFrame.RightVector
+			push = -axis * (move :: Vector3):Dot(axis) * humanoid.WalkSpeed
+		end
+	end
+	setBelt(hook.belt, push)
+	if running then
+		local tread = treadOf(data)
+		local seconds = math.clamp(if type(dt) == "number" and dt == dt then dt else 0, 0, MAX_STEP)
+		if TreadmillRules.Add(tread, TreadmillRules.Fill(TreadmillRules.TierOf(data), seconds)) > 0 then
+			levelUp(player, data)
+		end
+	end
+	publish(hook, data)
+end
+
+function Treadmill.OnPlayerRemoving(player: Player)
+	unhook(player)
+end
+
+function Treadmill.Init()
+	task.spawn(function()
+		while true do
+			local dt = task.wait(Config.Treadmill.CheckEvery)
+			for _, player in Players:GetPlayers() do
+				if hooks[player] then
+					local ok, err = pcall(Treadmill.Step, player, dt)
+					if not ok then
+						warn("[Treadmill] passo de " .. player.Name .. " falhou:", err)
+					end
+				end
+			end
+		end
+	end)
+end
+
+return Treadmill

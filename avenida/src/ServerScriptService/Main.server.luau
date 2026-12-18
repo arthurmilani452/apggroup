@@ -24,7 +24,8 @@ Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois
 -- Models vem primeiro: carrega os modelos 3D em Models3D antes de alguém montar terreno, malote ou arma.
 -- TerrainBuilder monta o chão (grama, areia, mar) antes de qualquer jogador nascer.
 -- ShopStock (o estoque da rodada) liga antes do Shops, que confere e gasta o estoque em cada roubo.
-local SYSTEMS: { string } = { "Models", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Economy", "Carry", "ShopStock", "Shops", "ShopDoors", "Combat", "Guards", "PedestrianBodies", "Invasion", "Tutorial", "Trampolines", "Zipline", "Feedback" }
+-- Treadmill (a esteira de cada base) depois do Plots e do Economy: o Plots.Rebuild a religa e ela usa o Economy.applyMovement.
+local SYSTEMS: { string } = { "Models", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Economy", "Treadmill", "Carry", "ShopStock", "Shops", "ShopDoors", "Combat", "Guards", "PedestrianBodies", "Invasion", "Tutorial", "Trampolines", "Zipline", "Feedback" }
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])
@@ -64,7 +65,8 @@ local function onCharacter(player: Player, character: Model)
 	local data = if profile then profile.Data else {}
 	local maxStamina = Formulas.MaxStamina(data.Stamina or 0)
 
-	local baseSpeed = Formulas.WalkSpeed(data.Speed or 0)
+	-- a esteira dá a velocidade (parte D, D-1); nível ruim ou ausente conta como 0 (TreadmillRules.Speed)
+	local baseSpeed = Formulas.WalkSpeed(if type(data.Treadmill) == "table" then data.Treadmill.Level else 0)
 	humanoid.WalkSpeed = baseSpeed
 	humanoid.UseJumpPower = true
 	humanoid.JumpPower = Config.Player.JumpPower

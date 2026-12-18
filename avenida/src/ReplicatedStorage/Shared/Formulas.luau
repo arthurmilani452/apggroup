@@ -5,6 +5,7 @@
 ]]
 
 local Config = require(script.Parent.Config)
+local TreadmillRules = require(script.Parent.TreadmillRules)
 
 local Formulas = {}
 
@@ -45,6 +46,12 @@ function Formulas.UpgradeCost(kind: string, nextLevel: number): number?
 			return nil
 		end
 		return Formulas.FarmCost(nextLevel)
+	elseif kind == "Treadmill" then
+		-- o "nível" da esteira no painel é o tier (1 a 5); a 1 vem com a base
+		if nextLevel < 2 then
+			return nil
+		end
+		return TreadmillRules.TierPrice(nextLevel)
 	end
 	local u = (Config.Upgrades :: any)[kind]
 	if u == nil or nextLevel < 1 or nextLevel > u.Max then
@@ -53,9 +60,9 @@ function Formulas.UpgradeCost(kind: string, nextLevel: number): number?
 	return round(u.CostBase * u.CostGrowth ^ (nextLevel - 1))
 end
 
-function Formulas.WalkSpeed(speedLevel: number): number
-	local u = Config.Upgrades.Speed
-	return u.Base + u.Per * speedLevel
+-- velocidade de andar pelo nível da esteira (parte D: a esteira substitui a melhoria Velocidade)
+function Formulas.WalkSpeed(treadmillLevel: number): number
+	return TreadmillRules.Speed(treadmillLevel)
 end
 
 function Formulas.MaxStamina(staminaLevel: number): number

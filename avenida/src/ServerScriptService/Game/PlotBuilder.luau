@@ -38,7 +38,9 @@
 	  colida ou entre em consulta (não segura ninguém nem tiro).
 	- Built.Treadmill: a esteira de velocidade (Esteira; a parte D faz funcionar) na âncora Treadmill (o lugar antigo sem
 	  ela: Config.PlotLook.Treadmill.At): a lona Belt (onde se pisa) e o painel Console colidem, e o Attachment SignPoint do
-	  painel é o lugar da placa da esteira.
+	  painel é o lugar da placa da esteira: a placa ScreenBoard (invisível, sem colisão) com a tela (SurfaceGui
+	  TreadmillScreen da Console: o título e a barra, que a tela de cada jogador preenche; o servidor, Game/Treadmill, faz a
+	  lona rolar e publica o estado no modelo).
 	As peças novas em blocos usam a cor exata (sem sorteio): o resto da base sorteia as mesmas cores de antes.
 	Modelo que ainda não chegou (LoadAsset lento): o Built leva o atributo WaitingModels com os nomes que tinham ID em
 	Config.Models e ficaram em blocos; PlotBuilder.Waits(built, nome) diz se esse nome falta, e o Plots refaz o terreno quando
@@ -1225,10 +1227,80 @@ local function buildOwnerSign(ctx: Ctx, sign: Vector3)
 	end
 end
 
+-- A tela do painel da esteira (parte D, Task 6): a placa ScreenBoard em cima do painel, no SignPoint, virada para quem corre
+-- (+X; invisível, sem colisão, toque nem consulta) e o SurfaceGui TreadmillScreen na Console, com Adornee na placa (face
+-- +X): o quadro Panel com o título Title (tier e nível) em cima e a barra Bar (o Fill enche) com a velocidade Speed dentro.
+-- Os textos e o Fill são da tela de cada jogador (WorldSigns, pelos atributos Tier, Level e Bar que o Treadmill do servidor
+-- publica no modelo, no idioma dele): aqui ficam vazios. Montada depois da troca pelo Esteira do Blender (o keepStructure
+-- apagaria a placa, que não colide).
+local function buildScreen(ctx: Ctx, m: Model, console: BasePart, at: Vector3)
+	local T = Look.Treadmill
+	local S = T.Screen
+	local board = box(ctx, m, "ScreenBoard", at.X + T.SignPoint[1], T.SignPoint[2], at.Z, S.Thick, S.H, S.W, T.Colors.Frame, "SmoothPlastic",
+		{ exact = true, shadow = false, alpha = 1 })
+	local function rgb(c: { number }): Color3
+		return Color3.fromRGB(c[1], c[2], c[3])
+	end
+	local function corner(parent: Instance, radius: UDim)
+		local c = Instance.new("UICorner")
+		c.CornerRadius = radius
+		c.Parent = parent
+	end
+	local function frame(parent: Instance, name: string, pos: UDim2, size: UDim2, color: { number }): Frame
+		local f = Instance.new("Frame")
+		f.Name = name
+		f.Position = pos
+		f.Size = size
+		f.BackgroundColor3 = rgb(color)
+		f.BorderSizePixel = 0
+		f.Parent = parent
+		return f
+	end
+	local function label(parent: Instance, name: string, pos: UDim2, size: UDim2): TextLabel
+		local l = Instance.new("TextLabel")
+		l.Name = name
+		l.Position = pos
+		l.Size = size
+		l.BackgroundTransparency = 1
+		l.Font = Enum.Font.FredokaOne
+		l.TextScaled = true
+		l.TextColor3 = Color3.new(1, 1, 1)
+		l.TextStrokeTransparency = 0.35
+		l.Text = ""
+		l.ZIndex = 3
+		l.Parent = parent
+		return l
+	end
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "TreadmillScreen"
+	gui.Face = Enum.NormalId.Right
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = S.PixelsPerStud
+	gui.LightInfluence = 0
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Adornee = board
+	-- a face inteira da placa, com uma margem para o contorno (que fica por fora do quadro)
+	local panel = frame(gui, "Panel", UDim2.fromScale(0.02, 0.04), UDim2.fromScale(0.96, 0.92), S.Back)
+	corner(panel, UDim.new(0.16, 0))
+	local edge = Instance.new("UIStroke")
+	edge.Color = rgb(S.Edge)
+	edge.Thickness = 4
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.Parent = panel
+	label(panel, "Title", UDim2.fromScale(0.05, 0.06), UDim2.fromScale(0.9, 0.44))
+	local bar = frame(panel, "Bar", UDim2.fromScale(0.05, 0.56), UDim2.fromScale(0.9, 0.34), S.BarBack)
+	corner(bar, UDim.new(0.5, 0))
+	local fill = frame(bar, "Fill", UDim2.fromScale(0, 0), UDim2.fromScale(0, 1), S.Fill)
+	fill.ZIndex = 2
+	corner(fill, UDim.new(0.5, 0))
+	label(bar, "Speed", UDim2.fromScale(0.04, 0.08), UDim2.fromScale(0.92, 0.84))
+	gui.Parent = console
+end
+
 -- A esteira de velocidade (Built.Treadmill; a parte D faz funcionar), no frame da âncora Treadmill (no chão): a lona Belt
 -- (onde se pisa, de X0 a X1) e o painel Console no -X colidem; o Attachment SignPoint do painel é o lugar da placa da
--- esteira. Enfeites: a tela do painel, as faixas de neon dos lados e as alças. Com o Esteira do Blender: o modelo faz o
--- visual e a lona e o painel em blocos ficam colidindo, quase invisíveis.
+-- esteira, onde fica a tela (buildScreen). Enfeites: a tela de neon do painel, as faixas de neon dos lados e as alças. Com o
+-- Esteira do Blender: o modelo faz o visual e a lona e o painel em blocos ficam colidindo, quase invisíveis.
 local function buildTreadmill(ctx: Ctx, at: Vector3)
 	local T = Look.Treadmill
 	local C = T.Colors
@@ -1254,6 +1326,7 @@ local function buildTreadmill(ctx: Ctx, at: Vector3)
 	if clone then
 		keepStructure(m, clone)
 	end
+	buildScreen(ctx, m, console, at)
 end
 
 -- o Built espera o modelo `name` (ficou em blocos por falta dele, atributo WaitingModels)?

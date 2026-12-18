@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Locale = require(ReplicatedStorage.Shared.Locale)
+local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
 
 local Data = {}
 
@@ -49,7 +50,7 @@ local function defaultData()
 		House = 1,
 		Fence = 0,
 		Farm = 1,
-		Speed = 0,
+		Treadmill = { Tier = 1, Level = 0, Bar = 0 }, -- esteira de velocidade (parte D; substitui o antigo Speed, D-1)
 		Stamina = 0,
 		Pistons = { Ferro = 0, Aco = 0, Blindado = 0 },
 		Decoders = { Comum = 0, Raro = 0, Epico = 0 },
@@ -78,6 +79,7 @@ end
 
 local function reconcile(data: any)
 	fill(data, defaultData())
+	TreadmillRules.Migrate(data) -- D-1: o Speed antigo vira níveis da esteira (só com Speed > 0; rodar de novo não muda nada)
 	return data
 end
 

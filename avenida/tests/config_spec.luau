@@ -118,7 +118,12 @@ return function(t)
 	-- 10 Combate
 	pin(C.Combat, { Regen = 10, RegenDelay = 4, KnockTime = 3, GetUpProtect = 2, MeleeCone = 70, OwnerHomeMult = 0.5 }, "Combat")
 	-- 11 Personagem
-	pin(C.Upgrades.Speed, { Base = 16, Per = 2, Max = 6, CostBase = 500, CostGrowth = 2.2 }, "Upgrades.Speed")
+	-- a Velocidade saiu (parte D, D-1): a esteira dá a velocidade (D-2)
+	t.eq(C.Upgrades.Speed, nil, "Upgrades.Speed saiu")
+	pin(C.Treadmill, { Base = 16, Per = 0.2, MaxLevel = 80, NeedBase = 30, NeedGrowth = 1.08, FillPerSecond = 1 }, "Treadmill")
+	for i, row in { { Price = 0, Rate = 1 }, { Price = 25000, Rate = 1.5 }, { Price = 250000, Rate = 2 }, { Price = 2500000, Rate = 3 }, { Price = 25000000, Rate = 4 } } do
+		pin(C.Treadmill.Tiers[i], row, "Treadmill.Tiers[" .. i .. "]")
+	end
 	pin(C.Upgrades.Stamina, { Base = 100, Per = 20, Max = 5, CostBase = 800, CostGrowth = 2.4 }, "Upgrades.Stamina")
 	-- 4 Mapa
 	pin(C.Map, { PlazaRadius = 45, PlotWidth = 60, PlotDepth = 70, PlotCount = 7, AvenueLength = 1600, AvenueWidth = 36, ZoneLength = 200, ZoneWidth = 240, ZoneCount = 8, ActiveZones = 5 }, "Map")

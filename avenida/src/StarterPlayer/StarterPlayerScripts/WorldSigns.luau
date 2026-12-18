@@ -7,6 +7,9 @@
 	  • caixa da loja: "Reabre em 0:42", só para você (pelo Cooldowns do State)
 	  • placas do builder (SurfaceGui no mundo): todo TextLabel com o atributo TextKey ganha o texto no idioma do
 	    jogador (Locale.T); sem a chave nos Strings fica o texto que o builder escreveu
+	  • tela da esteira de cada base (o SurfaceGui TreadmillScreen que o PlotBuilder põe na Console; parte D): "ESTEIRA 3 ·
+	    Nv. 12" e a barra do nível com "Velocidade 18,4", pelos atributos Tier, Level e Bar que o servidor (Treadmill) publica
+	    no modelo Treadmill; o Built é refeito a cada compra, então a tela nova é achada pelo DescendantAdded
 	Um laço a cada Config.Signs.Tick atualiza os textos (só troca o texto se mudou); as placas são filhas das peças
 	do mundo, então somem junto com elas.
 	  • WorldSigns.Start()
@@ -19,6 +22,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local TreadmillRules = require(Shared:WaitForChild("TreadmillRules"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local WorldSigns = {}
@@ -221,6 +225,46 @@ local function buildRegister(shopId: string, registerPart: BasePart)
 end
 
 ---------------------------------------------------------------------
+-- Telas das esteiras (parte D): o texto e a barra pelos atributos do modelo Treadmill
+---------------------------------------------------------------------
+-- 18,4 / 18.4 (vírgula no português); inteiro sem casa decimal
+local function decimal(n: number): string
+	if n % 1 == 0 then
+		return string.format("%d", n)
+	end
+	return Format.Number(n, 1, "", if Locale.Language() == "pt" then "," else ".")
+end
+
+local function buildTreadmillScreen(gui: Instance)
+	local panel = gui:WaitForChild("Panel", 10)
+	local title = panel and panel:WaitForChild("Title", 10)
+	local bar = panel and panel:WaitForChild("Bar", 10)
+	local fill = bar and bar:WaitForChild("Fill", 10)
+	local speed = bar and bar:WaitForChild("Speed", 10)
+	local model = gui.Parent and gui.Parent.Parent -- TreadmillScreen -> Console -> Treadmill
+	if not (model and title and fill and speed and title:IsA("TextLabel") and speed:IsA("TextLabel") and fill:IsA("GuiObject")) then
+		return
+	end
+	register(gui, function()
+		local level = math.floor(tonumber(model:GetAttribute("Level")) or 0)
+		local tier = math.floor(tonumber(model:GetAttribute("Tier")) or 1)
+		setText(title :: TextLabel, Locale.T("TREADMILL_TITLE", { tier = tier, level = level }))
+		local value = decimal(TreadmillRules.Speed(level))
+		setText(speed :: TextLabel, Locale.T(if TreadmillRules.Need(level) == nil then "TREADMILL_SPEED_MAX" else "TREADMILL_SPEED", { speed = value }))
+		local size = UDim2.fromScale(TreadmillRules.Progress(level, tonumber(model:GetAttribute("Bar")) or 0), 1)
+		if (fill :: GuiObject).Size ~= size then
+			(fill :: GuiObject).Size = size
+		end
+	end)
+end
+
+local function treadmillScreen(obj: Instance)
+	if obj.Name == "TreadmillScreen" and obj:IsA("SurfaceGui") then
+		task.spawn(buildTreadmillScreen, obj) -- os filhos podem chegar depois (WaitForChild)
+	end
+end
+
+---------------------------------------------------------------------
 -- Placas do builder (TextKey)
 ---------------------------------------------------------------------
 local function localizeLabel(obj: Instance)
@@ -243,12 +287,14 @@ local function localizeWorld()
 		if not ok then
 			warn("[WorldSigns] TextKey:", err)
 		end
+		treadmillScreen(obj)
 	end
 	workspace.DescendantAdded:Connect(function(obj)
 		local ok, err = pcall(localizeLabel, obj)
 		if not ok then
 			warn("[WorldSigns] TextKey:", err)
 		end
+		treadmillScreen(obj)
 	end)
 end
 

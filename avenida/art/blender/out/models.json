@@ -903,13 +903,14 @@
  },
  {
   "name": "Caixa",
-  "triangles": 912,
+  "triangles": 1036,
   "limit": 3000,
   "parts": [
    "Base_3C3E48",
-   "Bill_5CC456",
    "Body_FFC83D",
-   "Drawer_FFE28C",
+   "Gaveta_3C3E48",
+   "Gaveta_5CC456",
+   "Gaveta_FFE28C",
    "KeyGreen_46D25A",
    "KeyRed_EB4040",
    "Key_F5F5FA",
@@ -918,23 +919,28 @@
   "part_centers": {
    "Base_3C3E48": [
     0.0,
-    0.798,
-    -0.205
-   ],
-   "Bill_5CC456": [
-    0.0,
-    -0.27,
-    -1.26
+    1.447,
+    0.85
    ],
    "Body_FFC83D": [
     0.0,
     -0.12,
     0.0
    ],
-   "Drawer_FFE28C": [
+   "Gaveta_3C3E48": [
     0.0,
-    -0.62,
-    -1.28
+    -0.68,
+    -0.675
+   ],
+   "Gaveta_5CC456": [
+    0.0,
+    -0.82,
+    -0.55
+   ],
+   "Gaveta_FFE28C": [
+    0.0,
+    -0.6,
+    -1.19
    ],
    "KeyGreen_46D25A": [
     1.2,
@@ -960,7 +966,7 @@
   "min": [
    -2.0,
    -1.1,
-   -1.41
+   -1.35
   ],
   "max": [
    2.0,
@@ -970,14 +976,24 @@
   "center": [
    0.0,
    0.522,
-   -0.08
+   -0.05
   ],
   "size": [
    4.0,
    3.245,
-   2.66
+   2.6
   ],
   "longest": 4.0,
+  "slide_axes": {
+   "Gaveta": {
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "distance": 0.8
+   }
+  },
   "script": "Caixa.py"
  },
  {
@@ -18005,80 +18021,6 @@
   "script": "Tirolesa.py"
  },
  {
-  "name": "Peixe",
-  "triangles": 620,
-  "limit": 800,
-  "parts": [
-   "Barbatana_E6691E",
-   "Barriga_FFEEC8",
-   "Boca_F05A6E",
-   "Corpo_FF9628",
-   "Olho_FFFFFF",
-   "Pivot",
-   "Pupila_181A22"
-  ],
-  "part_centers": {
-   "Barbatana_E6691E": [
-    0.0,
-    0.155,
-    0.515
-   ],
-   "Barriga_FFEEC8": [
-    0.0,
-    -0.435,
-    -0.2
-   ],
-   "Boca_F05A6E": [
-    0.0,
-    -0.06,
-    -1.36
-   ],
-   "Corpo_FF9628": [
-    0.0,
-    0.315,
-    -0.2
-   ],
-   "Olho_FFFFFF": [
-    0.0,
-    0.25,
-    -0.85
-   ],
-   "Pivot": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "Pupila_181A22": [
-    0.0,
-    0.274,
-    -0.938
-   ]
-  },
-  "min": [
-   -0.683,
-   -0.75,
-   -1.479
-  ],
-  "max": [
-   0.683,
-   1.05,
-   1.58
-  ],
-  "center": [
-   0.0,
-   0.15,
-   0.05
-  ],
-  "size": [
-   1.367,
-   1.8,
-   3.059
-  ],
-  "longest": 3.059,
-  "pivot": true,
-  "script": "Mar.py"
- },
- {
   "name": "Golfinho",
   "triangles": 1136,
   "limit": 1500,
@@ -18149,6 +18091,80 @@
    9.263
   ],
   "longest": 9.263,
+  "pivot": true,
+  "script": "Mar.py"
+ },
+ {
+  "name": "Peixe",
+  "triangles": 620,
+  "limit": 800,
+  "parts": [
+   "Barbatana_E6691E",
+   "Barriga_FFEEC8",
+   "Boca_F05A6E",
+   "Corpo_FF9628",
+   "Olho_FFFFFF",
+   "Pivot",
+   "Pupila_181A22"
+  ],
+  "part_centers": {
+   "Barbatana_E6691E": [
+    0.0,
+    0.155,
+    0.515
+   ],
+   "Barriga_FFEEC8": [
+    0.0,
+    -0.435,
+    -0.2
+   ],
+   "Boca_F05A6E": [
+    0.0,
+    -0.06,
+    -1.36
+   ],
+   "Corpo_FF9628": [
+    0.0,
+    0.315,
+    -0.2
+   ],
+   "Olho_FFFFFF": [
+    0.0,
+    0.25,
+    -0.85
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Pupila_181A22": [
+    0.0,
+    0.274,
+    -0.938
+   ]
+  },
+  "min": [
+   -0.683,
+   -0.75,
+   -1.479
+  ],
+  "max": [
+   0.683,
+   1.05,
+   1.58
+  ],
+  "center": [
+   0.0,
+   0.15,
+   0.05
+  ],
+  "size": [
+   1.367,
+   1.8,
+   3.059
+  ],
+  "longest": 3.059,
   "pivot": true,
   "script": "Mar.py"
  },
@@ -19057,6 +19073,68 @@
   "script": "Obras.py"
  },
  {
+  "name": "PlacaRua",
+  "triangles": 310,
+  "limit": 1500,
+  "parts": [
+   "Ferro_343A4A",
+   "Moldura_FAFAFA",
+   "Pivot",
+   "Placa_143476",
+   "Placa_1E50A0"
+  ],
+  "part_centers": {
+   "Ferro_343A4A": [
+    0.0,
+    3.46,
+    0.0
+   ],
+   "Moldura_FAFAFA": [
+    0.0,
+    7.7,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Placa_143476": [
+    0.0,
+    8.312,
+    0.0
+   ],
+   "Placa_1E50A0": [
+    0.0,
+    7.412,
+    0.0
+   ]
+  },
+  "min": [
+   -2.72,
+   -0.05,
+   -0.285
+  ],
+  "max": [
+   2.72,
+   8.82,
+   0.285
+  ],
+  "center": [
+   0.0,
+   4.385,
+   0.0
+  ],
+  "size": [
+   5.44,
+   8.87,
+   0.571
+  ],
+  "longest": 8.87,
+  "pivot": true,
+  "script": "Sinalizacao.py"
+ },
+ {
   "name": "Semaforo",
   "triangles": 1046,
   "limit": 1500,
@@ -19172,68 +19250,6 @@
     ]
    }
   },
-  "script": "Sinalizacao.py"
- },
- {
-  "name": "PlacaRua",
-  "triangles": 310,
-  "limit": 1500,
-  "parts": [
-   "Ferro_343A4A",
-   "Moldura_FAFAFA",
-   "Pivot",
-   "Placa_143476",
-   "Placa_1E50A0"
-  ],
-  "part_centers": {
-   "Ferro_343A4A": [
-    0.0,
-    3.46,
-    0.0
-   ],
-   "Moldura_FAFAFA": [
-    0.0,
-    7.7,
-    0.0
-   ],
-   "Pivot": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "Placa_143476": [
-    0.0,
-    8.312,
-    0.0
-   ],
-   "Placa_1E50A0": [
-    0.0,
-    7.412,
-    0.0
-   ]
-  },
-  "min": [
-   -2.72,
-   -0.05,
-   -0.285
-  ],
-  "max": [
-   2.72,
-   8.82,
-   0.285
-  ],
-  "center": [
-   0.0,
-   4.385,
-   0.0
-  ],
-  "size": [
-   5.44,
-   8.87,
-   0.571
-  ],
-  "longest": 8.87,
-  "pivot": true,
   "script": "Sinalizacao.py"
  }
 ]
