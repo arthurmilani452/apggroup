@@ -3,7 +3,14 @@
 Teste de fumaça do jogo inteiro num servidor do Roblox de verdade (Open Cloud, Luau Execution), Task 24.
 
     python3 avenida/tools/smoke/game_check.py            # roda e confere (sai com 1 se algo falhar)
-    python3 avenida/tools/smoke/game_check.py --script   # só imprime o script Luau que seria enviado
+    python3 avenida/tools/smoke/game_check.py --script   # só imprime os dois scripts Luau (separados por uma linha de comentário)
+    python3 avenida/tools/smoke/game_check.py --script --checks   # só o da corrida das conferências (ou --specs: o dos specs)
+
+São DUAS execuções, uma depois da outra (o script tem limite de 1 MiB no Open Cloud): a corrida das conferências (tudo
+abaixo, menos os specs) e a corrida dos specs (o Shared inteiro, os módulos do Game que os specs usam, os próprios specs e os
+arquivos de t.readFile; todo *_spec.luau novo sem "@lune/" entra sozinho). Cada script é medido antes de enviar: acima de
+SIZE_LIMIT (1.000.000 bytes) falha na hora, dizendo qual corrida; os dois tamanhos saem em uma linha cada. O total final
+soma as duas corridas e a saída é 1 se qualquer uma falhar ou não completar.
 
 A sessão roda a versão PUBLICADA do lugar (uma versão antiga, que já tem o mapa: Map, Plots, Zones, Shops) e NÃO roda
 os scripts dele; não há jogadores nem física. Então o script enviado:
@@ -36,7 +43,7 @@ os scripts dele; não há jogadores nem física. Então o script enviado:
      os lasers da Joalheria ligando e desligando (atributo On, que a tela confere); um boneco R15 de verdade
      como personagem de outro jogador falso, nocauteado no ar (Combat.Knock desce até o chão antes de ancorar; sem
      física na sessão, ele ficaria parado onde está) e no chão (não mexe), e de pé de novo depois do KnockTime;
-  6. roda os specs puros de avenida/tests (os que não usam o Lune) dentro do Roblox: as funções puras valem lá também;
+  6. (corrida dos specs, à parte) roda os specs puros de avenida/tests (os que não usam o Lune) dentro do Roblox: as funções puras valem lá também;
   6b. pedestres (Task 34): depois da espera dos seguranças, ReplicatedStorage.PedestrianBodies com Config.Pedestrians.Outfits
      bonecos R15 (Pedestrian1..N, Outfit e HipHeight), sem scripts nem Humanoid, nenhuma peça colidindo, entrando em consulta ou
      disparando toque, a HumanoidRootPart ancorada (e só ela) e um AnimationController com Animator; uma cópia no Workspace
@@ -150,14 +157,16 @@ def default_data():
     return m.group(0)
 
 
-# os módulos que já vão no script (SHARED_SOURCES e GAME_SOURCES): o t.readFile da sessão os lê de lá, sem embutir duas
-# vezes (o script tem limite de 1 MiB na Luau Execution)
-EMBEDDED = (("avenida/src/ReplicatedStorage/Shared/", SHARED), ("avenida/src/ServerScriptService/Game/", GAME))
+# os módulos do Shared (todos vão nas duas corridas) e do Game (só os que os specs usam vão na corrida dos specs): o t.readFile
+# da sessão os lê do texto embutido, sem embutir duas vezes (o script tem limite de 1 MiB na Luau Execution)
+SHARED_PREFIX = "avenida/src/ReplicatedStorage/Shared/"
+GAME_PREFIX = "avenida/src/ServerScriptService/Game/"
+SIZE_LIMIT = 1_000_000  # bytes; o limite do Open Cloud é 1_048_576, a margem é de propósito
 
 
-def specs():
-    """Os specs puros (sem Lune) e os arquivos que eles leem com t.readFile (menos os módulos já embutidos, EMBEDDED)."""
-    out, files = [], {}
+def spec_texts():
+    """Os specs puros (sem Lune): [(nome, texto)]. Todo *_spec.luau novo sem "@lune/" entra aqui sozinho."""
+    out = []
     for entry in sorted(os.listdir(TESTS)):
         if not entry.endswith("_spec.luau"):
             continue
@@ -165,13 +174,30 @@ def specs():
         if '"@lune/' in text:
             continue  # usa o Lune (fs, roblox): só roda no Lune
         out.append((entry[:-5], text))
+    return out
+
+
+def specs():
+    """Os specs puros, os arquivos que eles leem com t.readFile (menos os módulos do Shared e do Game, que vão como
+    ModuleScripts) e os nomes dos módulos do Game que eles pedem (require e readFile, mais o que esses requerem)."""
+    out = spec_texts()
+    files, game = {}, set()
+    for _, text in out:
+        game.update(re.findall(r'require\("ServerScriptService/Game/(\w+)"\)', text))
         for path in re.findall(r'readFile\("([^"]+)"\)', text):
             name = path.rsplit("/", 1)[-1]
-            if any(path == prefix + name and name.endswith(".luau") and os.path.isfile(os.path.join(folder, name))
-                   for prefix, folder in EMBEDDED):
-                continue
-            files[path] = read(os.path.join(REPO, path))
-    return out, files
+            if path == GAME_PREFIX + name and os.path.isfile(os.path.join(GAME, name)):
+                game.add(name[:-5])
+            elif not (path == SHARED_PREFIX + name and os.path.isfile(os.path.join(SHARED, name))):
+                files[path] = read(os.path.join(REPO, path))
+    pending = list(game)
+    while pending:  # os módulos do Game que esses requerem (require(script.Parent.X))
+        name = pending.pop()
+        for dep in re.findall(r"script\.Parent\.(\w+)", read(os.path.join(GAME, name + ".luau"))):
+            if dep not in game and os.path.isfile(os.path.join(GAME, dep + ".luau")):
+                game.add(dep)
+                pending.append(dep)
+    return out, files, game
 
 
 def front_doors():
@@ -304,17 +330,14 @@ def hitbox_families():
     return sorted(n for n, all_have in names.items() if all_have)
 
 
-def build_script():
-    spec_list, spec_files = specs()
-    files = "{\n" + "".join(f"\t[{json.dumps(p)}] = {long_string(t)},\n" for p, t in spec_files.items()) + "}"
+def build_checks_script():
+    """A corrida das conferências: tudo menos os specs (o limite de 1 MiB da Luau Execution)."""
     names = ", ".join(json.dumps(s) for s in systems())
     remotes = ", ".join(f"{{ {json.dumps(k)}, {json.dumps(v)} }}" for k, v in REMOTES.items())
     keys = ", ".join(json.dumps(k) for k in SNAPSHOT_KEYS)
     return "\n".join([
         "local SHARED_SOURCES = " + lua_list(modules(SHARED)),
         "local GAME_SOURCES = " + lua_list(modules(GAME)),
-        "local SPEC_SOURCES = " + lua_list(spec_list),
-        "local SPEC_FILES = " + files,
         "local FRONT_DOORS = {\n" + "".join(f"\t[{json.dumps(sid)}] = {lua_inst(door)},\n" for sid, door in front_doors().items()) + "}",
         "local CLOSED_SIGNS = {\n" + "".join(f"\t[{json.dumps(sid)}] = {lua_inst(sign)},\n" for sid, sign in closed_signs().items()) + "}",
         "local ZIPLINE = " + lua_inst(zipline_model()),
@@ -331,7 +354,7 @@ local Workspace = game:GetService("Workspace")
 local SYSTEMS = {{ {names} }}
 local REMOTES = {{ {remotes} }}
 local SNAPSHOT_KEYS = {{ {keys} }}
-local out = {{ inits = {{}}, logs = {{}}, names = {{}}, plots = {{}}, fake = {{}}, specs = {{}}, play = {{}} }}
+local out = {{ inits = {{}}, logs = {{}}, names = {{}}, plots = {{}}, fake = {{}}, play = {{}} }}
 
 -- tudo que o servidor escrever no Output a partir daqui (erros de threads soltas também caem aqui)
 local logConn = LogService.MessageOut:Connect(function(message, kind)
@@ -2036,7 +2059,47 @@ do
 	out.swaps = t
 end
 
--- 6) os specs puros dentro do Roblox
+
+logConn:Disconnect()
+return HttpService:JSONEncode(out)
+"""])
+
+
+SPECS_HEAD = """
+local HttpService = game:GetService("HttpService")
+local LogService = game:GetService("LogService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local out = {{ logs = {{}}, specs = {{}} }}
+local logConn = LogService.MessageOut:Connect(function(message, kind)
+	if kind == Enum.MessageType.MessageError or kind == Enum.MessageType.MessageWarning then
+		table.insert(out.logs, {{ kind = kind.Name, text = string.sub(message, 1, 400) }})
+	end
+end)
+
+for _, old in {{ ReplicatedStorage:FindFirstChild("Shared"), ServerScriptService:FindFirstChild("Game") }} do
+	old:Destroy()
+end
+local function makeFolder(parent, name, list)
+	local folder = Instance.new("Folder")
+	folder.Name = name
+	for _, item in list do
+		local m = Instance.new("ModuleScript")
+		m.Name = item[1]
+		m.Source = item[2]
+		m.Parent = folder
+	end
+	folder.Parent = parent
+	return folder
+end
+makeFolder(ReplicatedStorage, "Shared", SHARED_SOURCES)
+makeFolder(ServerScriptService, "Game", GAME_SOURCES)
+
+"""
+
+SPECS_BLOCK = """
+-- os specs puros dentro do Roblox
 local function walk(path)
 	local node = game
 	for part in string.gmatch(path, "[^/]+") do
@@ -2087,7 +2150,24 @@ specFolder:Destroy()
 
 logConn:Disconnect()
 return HttpService:JSONEncode(out)
-"""])
+"""
+
+
+def build_specs_script():
+    """A corrida dos specs: só o que eles leem (o Shared inteiro, os módulos do Game que eles pedem, os arquivos de
+    t.readFile) e o auto-run dos specs. Todo spec novo sem Lune entra sozinho."""
+    spec_list, spec_files, game_names = specs()
+    files = "{\n" + "".join(f"\t[{json.dumps(p)}] = {long_string(t)},\n" for p, t in spec_files.items()) + "}"
+    game = [(n, t) for n, t in modules(GAME) if n in game_names]
+    return "\n".join([
+        "local SHARED_SOURCES = " + lua_list(modules(SHARED)),
+        "local GAME_SOURCES = " + lua_list(game),
+        "local SPEC_SOURCES = " + lua_list(spec_list),
+        "local SPEC_FILES = " + files,
+        SPECS_HEAD.format(),
+        SPECS_BLOCK.format(),
+    ])
+
 
 
 def place_paths():
@@ -2502,6 +2582,24 @@ def check(result):
             f"nocauteado no meio do caminho: a tirolesa solta e limpa, e o Combat desce {z.get('knockDrop', 0):.1f} studs até o chão "
             "embaixo do cabo e ancora")
     swap_rows(result.get("swaps"), HITBOX_FAMILY_COUNT, row, info)
+    logs = result["logs"]
+    for entry in logs:
+        lines.append(f"log   {entry['kind']}: {entry['text']}")
+    row(not logs, f"Output sem erro nem aviso ({len(logs)} mensagens)")
+    return lines, bad
+
+
+def check_specs(result):
+    """As linhas da corrida dos specs: um `ok`/`FALHOU` por spec que falhou, o total e o Output do Roblox."""
+    lines = []
+    bad = 0
+
+    def row(ok, text):
+        nonlocal bad
+        lines.append(("ok    " if ok else "FALHOU ") + text)
+        if not ok:
+            bad += 1
+
     failed_specs = [s for s in result["specs"] if s["count"] > 0]
     for s in failed_specs:
         row(False, f"spec {s['name']} no Roblox: {s['count']} falhas {s['errors']}")
@@ -2511,25 +2609,67 @@ def check(result):
     logs = result["logs"]
     for entry in logs:
         lines.append(f"log   {entry['kind']}: {entry['text']}")
-    row(not logs, f"Output sem erro nem aviso ({len(logs)} mensagens)")
+    row(not logs, f"Output sem erro nem aviso na corrida dos specs ({len(logs)} mensagens)")
     return lines, bad
 
 
-def main():
-    script = build_script()
-    if "--script" in sys.argv:
-        print(script)
-        return 0
-    state, results, error, logs = luau_exec.run(script, timeout="240s", wait=300)
+def sized(scripts):
+    """[(nome, script)] -> (linhas com o tamanho de cada um, nomes dos que passam de SIZE_LIMIT)."""
+    lines, over = [], []
+    for name, script in scripts:
+        size = len(script.encode("utf-8"))
+        lines.append(f"info  script da corrida {name}: {size} bytes de {SIZE_LIMIT} (limite do Open Cloud: 1048576)")
+        if size > SIZE_LIMIT:
+            over.append((name, size))
+    return lines, over
+
+
+def run_one(name, script, timeout):
+    """Manda um script; devolve o resultado em JSON, ou None (e imprime o motivo) se a tarefa não completou."""
+    state, results, error, logs = luau_exec.run(script, timeout=timeout, wait=300)
     if state != "COMPLETE" or not results:
-        print("tarefa:", state, json.dumps(error, ensure_ascii=False) if error else "")
+        print(f"corrida {name}: tarefa:", state, json.dumps(error, ensure_ascii=False) if error else "")
         if logs:
             print(json.dumps(logs, ensure_ascii=False)[:4000])
+        return None
+    return json.loads(results[0])
+
+
+def main():
+    scripts = [("das conferências", build_checks_script()), ("dos specs", build_specs_script())]
+    if "--script" in sys.argv:
+        which = "checks" if "--checks" in sys.argv else "specs" if "--specs" in sys.argv else None
+        if which:
+            print(scripts[0 if which == "checks" else 1][1])
+        else:
+            print("-- === corrida das conferências ===")
+            print(scripts[0][1])
+            print("-- === corrida dos specs ===")
+            print(scripts[1][1])
+        return 0
+    size_lines, over = sized(scripts)
+    print("\n".join(size_lines))
+    if over:
+        for name, size in over:
+            print(f"FALHOU o script da corrida {name} tem {size} bytes, acima de {SIZE_LIMIT}: o Open Cloud o recusaria "
+                  "(limite 1 MiB); tire peso dessa corrida")
         return 1
-    result = json.loads(results[0])
+    # uma depois da outra (o limite de taxa do Open Cloud)
+    result = run_one("das conferências", scripts[0][1], "240s")
+    if result is None:
+        return 1
     lines, bad = check(result)
+    ok = sum(1 for x in lines if x.startswith("ok"))
     print("\n".join(lines))
-    print(f"\n{sum(1 for x in lines if x.startswith('ok'))} ok, {bad} falharam")
+    spec_result = run_one("dos specs", scripts[1][1], "120s")
+    if spec_result is None:
+        print(f"\n{ok} ok, {bad + 1} falharam (a corrida dos specs não completou)")
+        return 1
+    lines, spec_bad = check_specs(spec_result)
+    print("\n".join(lines))
+    ok += sum(1 for x in lines if x.startswith("ok"))
+    bad += spec_bad
+    print(f"\n{ok} ok, {bad} falharam")
     return 1 if bad else 0
 
 

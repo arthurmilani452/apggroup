@@ -1158,7 +1158,8 @@ def test_game_engine_check_script_compiles(tmp_path):
         pytest.skip("lune não instalado")
     sys.path.insert(0, os.path.join(HERE, "..", "tools", "smoke"))
     import game_check
-    script = game_check.build_script()
+    script = game_check.build_checks_script()
+    specs_script = game_check.build_specs_script()
     main = open(os.path.join(HERE, "..", "src", "ServerScriptService", "Main.server.luau"), encoding="utf-8").read()
     assert game_check.systems() and all(f'"{name}"' in main for name in game_check.systems())
     assert "m.Source = item[2]" in script and "Registry[name].Init()" in script
@@ -1166,12 +1167,13 @@ def test_game_engine_check_script_compiles(tmp_path):
     assert set(game_check.systems()) <= set(names), "todo sistema do Main tem o seu ModuleScript"
     spec_names = [n for n, _ in game_check.specs()[0]]
     assert "plotbuilder_spec" not in spec_names and len(spec_names) >= 10  # o que usa o Lune fica de fora
-    (tmp_path / "check.luau").write_text(script)
     runner = tmp_path / "compile.luau"
     runner.write_text('local fs = require("@lune/fs")\nlocal luau = require("@lune/luau")\n'
                       'local process = require("@lune/process")\nluau.compile(fs.readFile(process.args[1]))\nprint("ok")\n')
-    out = subprocess.run([lune, "run", str(runner), str(tmp_path / "check.luau")], capture_output=True, text=True)
-    assert out.returncode == 0 and "ok" in out.stdout, out.stderr[-2000:]
+    for name, text in (("check", script), ("specs", specs_script)):  # as duas corridas compilam
+        (tmp_path / f"{name}.luau").write_text(text)
+        out = subprocess.run([lune, "run", str(runner), str(tmp_path / f"{name}.luau")], capture_output=True, text=True)
+        assert out.returncode == 0 and "ok" in out.stdout, (name, out.stderr[-2000:])
 
 
 def test_guards_engine_check_script_compiles(tmp_path):
