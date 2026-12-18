@@ -53,6 +53,8 @@
 	Task 3 da parte C (a viatura da polícia; flash = Config.Police.Post.Flash):
 	  • SirenLit(t, flash)                 -> 1 | 2: qual giroflex (atributo Color) está aceso no instante t (s); troca a cada
 	                                          `flash` s, começando no 1 (todo mundo vê o mesmo, pelo relógio do servidor)
+	  • SirenSide(name, color)             -> 1 | 2 | nil: de que lado é a peça `name` (o atributo Color, ou o sufixo de cor do nome
+	                                          Giroflex_FF2828 / Giroflex_285AFF do modelo do Blender); nil se não é giroflex
 	Task 32 (rua com mais detalhe: os semáforos das faixas de pedestre; T = Config.WorldLife.Traffic):
 	  • TrafficLamp(t, half, T)            -> "Verde" | "Amarelo" | "Vermelho": a lâmpada acesa no instante t (s) do semáforo
 	                                          da fase `half` (0 ou 1, o atributo Traffic): cada fase dura T.Phase s e os últimos
@@ -393,6 +395,26 @@ function WorldLifeRules.TrafficLamp(t: number, half: number, T: any): string
 		return "Amarelo"
 	end
 	return "Vermelho"
+end
+
+-- de que lado é uma peça Giroflex: o atributo Color (1 ou 2) ou, sem ele, o sufixo de cor do nome do modelo do Blender
+-- (Giroflex_FF2828 = 1, Giroflex_285AFF = 2, com ou sem material depois); nil se não for um giroflex
+function WorldLifeRules.SirenSide(name: string, color: any): number?
+	if string.sub(name, 1, 8) ~= "Giroflex" then
+		return nil
+	end
+	if color == 1 or color == 2 then
+		return color
+	end
+	local hex = string.sub(name, 10, 15)
+	if string.sub(name, 9, 9) == "_" then
+		if hex == "FF2828" then
+			return 1
+		elseif hex == "285AFF" then
+			return 2
+		end
+	end
+	return nil
 end
 
 -- o giroflex aceso: o 1 na primeira metade do ciclo, o 2 na segunda

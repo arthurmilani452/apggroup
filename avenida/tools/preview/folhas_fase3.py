@@ -441,15 +441,15 @@ FOLHAS = [
              "giroflex vermelho aceso. Posado*")),
             ("zona3", "cam:532,5.5,-23:545,3.2,-14.9:3", ["--sirene=2"], ("Deserto (zona 3)|O azul aceso: o corpo é azul-escuro e "
              "branco. Posado*")),
-            ("zona4", "cam:732,5.5,23:745,3.2,14.9:4", ["--sirene=1"], ("Cidade Neon (zona 4)|De dia o giroflex é só cor. "
-             "Posado*")),
+            ("zona4", "cam:732,5.5,23:745,3.2,14.9:4", ["--sirene=1"], ("Cidade Neon (zona 4)|A zona é sempre no fim de tarde: o "
+             "giroflex vermelho aceso. Posado*")),
             ("zona5", "cam:931,5.5,-23:944.3,3.2,-14.9:5", ["--sirene=2"], ("Bairro Nobre (zona 5)|Uma viatura por zona com "
              "polícia. Posado*")),
             ("noite_vermelho", "cam:334,4.5,20:345,3.4,14.9:2", ["--sirene=1", "--clock=22"], ("À noite, vermelho|A luz de 6 studs "
              "pinta a rua. Posado*")),
             ("noite_azul", "cam:334,4.5,20:345,3.4,14.9:2", ["--sirene=2", "--clock=22"], ("À noite, azul|Meio segundo depois: "
              "o outro giroflex. Posado*")),
-            ("posto", "cam:352,8,6:345,0.5,19.5:2", [], ("A viatura vista da areia|O posto é uma peça fantasma no chão da calçada, ao lado: não aparece, só marca o ponto da patrulha")),
+            ("posto", "cam:352,8,6:345,0.5,19.5:2", ["--sirene=2"], ("A viatura vista da areia|O posto é uma peça fantasma no chão da calçada, ao lado: não aparece, só marca o ponto da patrulha. Posado*")),
         ],
         nota="Como funciona"
              "|Postos: um por zona de 2 a 5, no meio de uma pista dos pedestres, num trecho livre de porta e poste; a viatura "

@@ -712,16 +712,15 @@ end
 -- Task 3 da parte C ------------------------------------------------
 
 local POST = Config.Police.Post
-local SIREN_HEX = { FF2828 = 1, ["285AFF"] = 2 } -- o sufixo do nome das peças do modelo do Blender: Giroflex_<RRGGBB>
 
 -- o giroflex de cada cor (1 e 2): as peças <Giroflex...> do clone do modelo ou, sem ele, as do corpo em blocos (o atributo Color)
 local function sirenLights(inst: Instance, clone: Instance?): { [number]: { Light } }
 	local out: { [number]: { Light } } = { {}, {} }
 	local dim = W.Blink.Dim
 	for _, d in (clone or inst):GetDescendants() do
-		if d:IsA("BasePart") and string.sub(d.Name, 1, 8) == "Giroflex" then
-			local which = d:GetAttribute("Color") or SIREN_HEX[string.sub(d.Name, 10, 15)]
-			if which == 1 or which == 2 then
+		if d:IsA("BasePart") then
+			local which = R.SirenSide(d.Name, d:GetAttribute("Color"))
+			if which then
 				local c = d.Color
 				table.insert(out[which], { part = d, material = d.Material, color = c, dark = Color3.new(c.R * dim, c.G * dim, c.B * dim), lit = true })
 			end

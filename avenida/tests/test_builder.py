@@ -767,7 +767,9 @@ def _hits_rect(item, pts, center, axes, half):
 def test_road_and_base_paths_are_clear(tmp_path):
     ws = _workspace(tmp_path)
     barrier = _pos(_kids(_kids(ws)["Map"])["Barrier"])[0]
-    police = {id(p) for p in _parts(_kids(ws)["Police"])}  # as viaturas paradas rente ao meio-fio (parte C, Task 3)
+    # só as Hitboxes das viaturas paradas rente ao meio-fio (parte C, Task 3); o resto da pasta Police segue a regra dos 18
+    police = {id(p) for car in _kids(ws)["Police"].findall("Item") if _name(car).startswith("Viatura_")
+              for p in _parts(car) if _name(p) == "Hitbox"}
     blocking = [(p, pts) for p, pts in _blocking(ws) if id(p) not in police]
     bad = []
     # pista: |z| < 18 de x = 45 até a barreira

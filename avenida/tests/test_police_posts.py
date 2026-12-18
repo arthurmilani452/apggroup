@@ -127,7 +127,25 @@ def test_config_post_and_client_siren():
     life = _read("StarterPlayer", "StarterPlayerScripts", "WorldLife.luau")
     block = life[re.search(r"\n\tSiren = \{", life).start():]
     assert "R.SirenLit(" in block and "GetServerTimeNow()" in block and "Config.Police.Post" in life
-    assert 'string.sub(d.Name, 1, 8) == "Giroflex"' in life or 'Giroflex' in life
-    assert "LowGfx" in block or "low" in block
+    assert "R.SirenSide(d.Name" in life  # a busca dos giroflex pelo nome e pelo Color é a conta pura (testada no Lune)
+    # a luz só nasce sem "gráficos baixos" e sai quando apaga, dorme ou o giroflex sai do mapa
+    assert block.index("if on and not low then") < block.index('Instance.new("PointLight")')
+    assert block.count(":Destroy()") >= 1 and "sleep = function" in block and "drop = sirenReset" in block
+    assert "low ~= e.low" in block  # ligar os gráficos baixos no meio da corrida tira a luz na hora
+    assert 'light:Destroy()' in life[life.index("local function sirenOff"):life.index("-- põe os giroflex")]
     rules = _read("ReplicatedStorage", "Shared", "WorldLifeRules.luau")
-    assert "function WorldLifeRules.SirenLit(" in rules
+    assert "function WorldLifeRules.SirenLit(" in rules and "function WorldLifeRules.SirenSide(" in rules
+
+
+def test_car_not_over_crosswalk_or_manhole(tmp_path):
+    ws = _ws(tmp_path)
+    police = _police(tmp_path)
+    paint = [p for p in _walk(_kids(ws)["Map"]) if _name(p) in ("Zebra", "Manhole")]
+    assert paint
+    for z in ZONES:
+        rect = _rect(_kids(police[f"Viatura_{z}"])["Hitbox"])
+        for p in paint:  # a pintura (de lado alinhado ao mundo) em grade de 0,25: nenhum ponto dela a menos de 0,5 da viatura
+            (px, _, pz), _, (hx, _, hz) = _box(p)
+            for i in range(int(2 * hx / 0.25) + 1):
+                for j in range(int(2 * hz / 0.25) + 1):
+                    assert not _inside(rect, px - hx + i * 0.25, pz - hz + j * 0.25, pad=0.5), (z, _name(p), px, pz)

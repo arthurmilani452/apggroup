@@ -96,8 +96,10 @@ def build_police(m, shop_folder, walkways):
     spans = _lane_spans(walkways)
     parts = world._walk_parts([m, shop_folder])
     y0 = world.ROAD
-    obstacles = [shape for _, shape, _ in parts
-                 if shape[-1] > y0 + world.WALK["step"] and shape[-2] < y0 + 4.0]  # o que o carro bate (de step a 4 studs de altura)
+    # o que o carro bate: o que passa de step e fica abaixo de 4 studs de altura, e a pintura da pista que não pode ficar
+    # embaixo dele (a faixa de pedestre, que tem 0,05 de altura, e o bueiro)
+    obstacles = [shape for p, shape, _ in parts
+                 if (shape[-1] > y0 + world.WALK["step"] and shape[-2] < y0 + 4.0) or p.name in ("Zebra", "Manhole")]
     for zone in ZONES:
         center = world.zone_x0(zone) + world.ZL / 2
         # as pistas de cada lado, as mais perto do meio da zona primeiro; em cada uma, os lugares do meio para as pontas
