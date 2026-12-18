@@ -101,7 +101,10 @@ local function current(): StockRules.State
 	local rolled, turned = StockRules.Roll(s, now(), c.Round, c.PerRound, shopIds)
 	if turned then
 		state = rolled
-		publishAll(rolled)
+		local ok, err = pcall(publishAll, rolled) -- um erro ao publicar não pode segurar os ouvintes (os itens voltariam só na rodada seguinte)
+		if not ok then
+			warn("[ShopStock] publicar a rodada falhou:", err)
+		end
 		for _, callback in callbacks do
 			task.spawn(callback, rolled.Index) -- um erro num ouvinte não segura a virada
 		end

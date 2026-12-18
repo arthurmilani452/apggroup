@@ -38,7 +38,9 @@ def test_config_shop_stock():
 
 def test_shop_stock_starts_before_shops():
     systems = re.findall(r'"(\w+)"', re.search(r"local SYSTEMS: \{ string \} = \{([^}]*)\}", _read(MAIN)).group(1))
-    assert "ShopStock" in systems and systems.index("ShopStock") == systems.index("Shops") - 1, systems
+    # o Loot (itens das vitrines, Task 4) vem logo depois do ShopStock, de quem recebe a virada da rodada, e ainda antes do Shops
+    assert "ShopStock" in systems and systems.index("Loot") == systems.index("ShopStock") + 1, systems
+    assert systems.index("ShopStock") < systems.index("Shops"), systems
 
 
 def test_every_shop_has_the_closed_sign_off(shops):

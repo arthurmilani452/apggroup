@@ -59,6 +59,10 @@ local function visibleForMe(prompt: ProximityPrompt): boolean
 		end
 	end
 	local holder = prompt.Parent
+	local item = holder and holder.Parent
+	if item and item.Name == "LootItem" and (item:GetAttribute("Taken") == true or item:GetAttribute("Absent") == true) then
+		return false -- item já levado na rodada, ou o Lendário que não saiu (parte D, Task 4)
+	end
 	local shopId = holder and holder:GetAttribute("ShopId")
 	if type(shopId) == "string" then
 		local heldBy = holder:GetAttribute("HeldBy")

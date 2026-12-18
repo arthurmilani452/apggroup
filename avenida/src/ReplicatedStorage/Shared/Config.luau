@@ -386,6 +386,16 @@ Config.Robbery = {
 -- nunca fica sem loja: a Pastelaria (Tutorial.TargetShop) não tem limite para quem está nele. As contas: Shared/StockRules.
 Config.ShopStock = { Round = 300, PerRound = 3 }
 
+-- Itens das vitrines (parte D, Task 4): cada item sai uma vez por rodada, com estoque próprio (não gasta os roubos de caixa).
+-- Hold: segurar E (s); Value: multiplicador do dinheiro do caixa da loja (valor = floor(Config.Shops[id].Money x Value));
+-- LegendaryChance: a chance, por rodada e loja, de o Lendário aparecer; Glow: a cor da luz da vitrine. As contas: Shared/LootRules.
+Config.Loot = {
+	Hold = { Comum = 1.5, Raro = 2.5, Epico = 4, Lendario = 6 },
+	Value = { Comum = 0.5, Raro = 1.5, Epico = 4, Lendario = 12 },
+	LegendaryChance = 0.2,
+	Glow = { Comum = { 80, 220, 100 }, Raro = { 70, 140, 255 }, Epico = { 175, 90, 255 }, Lendario = { 255, 200, 50 } },
+}
+
 -- Portas da frente das lojas (Task 19, spec A.7): apertar E gira as duas folhas Angle graus pela dobradiça em Swing s, para
 -- longe de quem abriu; aberta sem jogador a AutoCloseRadius studs, fecha sozinha em AutoClose s; o segurança que empurra a
 -- porta fechada fica parado PushDelay s

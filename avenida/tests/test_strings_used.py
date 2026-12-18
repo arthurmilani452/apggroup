@@ -138,6 +138,12 @@ def hud_counters():
     return re.findall(r'"(\w+)"', m.group(1))
 
 
+def loot_items():
+    """Os itens das vitrines (o Item de cada lugar do LootSpots, gerado pelo build.py)."""
+    with open(os.path.join(SHARED, "LootSpots.luau"), encoding="utf-8") as f:
+        return sorted(set(re.findall(r'Item = "(\w+)"', f.read())))
+
+
 def prefix_rules():
     weapons = config_ids("Weapons", True)
     shops = config_ids("Shops", True)
@@ -146,6 +152,7 @@ def prefix_rules():
         "WDETAIL_": weapons,
         "SHOP_": shops,
         "SIGN_": shops,
+        "ITEM_": loot_items(),
         "HUD_DEC_": config_ids("Decoders", True),
         "HUD_PIS_": config_ids("Pistons", True),
         "HUD_ICON_": hud_counters(),

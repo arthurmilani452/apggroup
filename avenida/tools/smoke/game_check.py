@@ -1928,6 +1928,30 @@ do
 	L.hasModel, L.maxSize = partName ~= nil, Config.Carry.ItemBackSize
 end
 
+-- 5d3) itens das vitrines (parte D, Task 4): um prompt por LootItem com o Hold da raridade, a luz na cor dela e o Lendário que
+-- não saiu da rodada escondido (Absent, prompt desligado)
+do
+	local LR = require(ReplicatedStorage.Shared.LootRules)
+	local lp = {{ n = 0, bad = 0, absent = 0, wrongAbsent = 0 }}
+	play.lootset = lp
+	local idx = Registry.ShopStock and Registry.ShopStock.Round()
+	local shops = Workspace:FindFirstChild("Shops")
+	for _, m in if shops then shops:GetDescendants() else {{}} do
+		if m:IsA("Model") and m.Name == "LootItem" then
+			local pr = m:FindFirstChildWhichIsA("ProximityPrompt", true)
+			local glow, light = Config.Loot.Glow[m:GetAttribute("Rarity")], m:FindFirstChildWhichIsA("PointLight", true)
+			lp.n += 1
+			if not (pr and pr.HoldDuration == LR.Hold(m:GetAttribute("Rarity")) and pr:GetAttribute("ObjectKey") == "ITEM_" .. m:GetAttribute("Item")
+				and glow and light and light.Color == Color3.fromRGB(glow[1], glow[2], glow[3])) then
+				lp.bad += 1
+			end
+			local gone = m:GetAttribute("Rarity") == "Lendario" and idx ~= nil and not LR.Roll(idx, m:GetAttribute("ShopId"))
+			if m:GetAttribute("Absent") == true then lp.absent += 1 end
+			if gone ~= (m:GetAttribute("Absent") == true) or (pr and pr.Enabled == gone) or m:GetAttribute("Taken") ~= false then lp.wrongAbsent += 1 end
+		end
+	end
+end
+
 -- 5z) as trocas (Task 36): toda âncora do Workspace (Model com o atributo Model3D) cujo modelo foi enviado (está em
 -- Models3D depois do Models.Init) tem de estar trocada (Swapped) depois do Swaps.Init, e dentro da âncora só a Hitbox
 -- colide (a estrutura em blocos da casca das lojas colide quase invisível; o clone do modelo nunca colide nem entra em consulta)
@@ -2429,6 +2453,10 @@ def check(result):
                 f"depois volta a andar ({g})")
         else:
             info("sem segurança do Quiosque na sessão: o empurrão da porta não foi conferido")
+    ls = p.get("lootset") or {}
+    row(ls.get("n") == 26 and ls.get("bad") == 0 and ls.get("wrongAbsent") == 0,
+        f"itens das vitrines: {ls.get('n')} de 26 com prompt, Hold e luz da raridade ({ls.get('bad')} errados); "
+        f"{ls.get('absent')} Lendário(s) fora desta rodada escondidos, {ls.get('wrongAbsent')} fora do lugar")
     lt = p.get("loot") or {}
     row(lt.get("given") and lt.get("given2") and lt.get("carrying") == 750 and lt.get("dropAttrs") and not lt.get("err")
         and (not lt.get("hasModel") or (lt.get("backItem") and lt.get("dropItem") and 0 < lt.get("backSize", 0) <= lt.get("maxSize", 0) + 0.05)),

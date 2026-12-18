@@ -257,6 +257,34 @@ FOLHAS = [
              "|A lona roda contra a corrida, na velocidade do dono: ele corre parado. Parou, a lona para."
              "|* Na prévia não há ninguém correndo e o texto da tela foi posado (cada base numa esteira e num nível); no "
              "jogo a tela de cada jogador escreve, no idioma dele."),
+    dict(
+        nome="33_itens", titulo="Os itens das vitrines, por raridade", destaque=True,
+        subtitulo="Os 26 itens das vitrines agora podem ser levados: segurar E tempo certo, ligar o alarme da loja e carregar o item "
+                  "nas costas até a base. Quanto mais rara, mais demora e mais vale; o Lendário só aparece em 1 de cada 5 rodadas.",
+        fotos=[
+            ("pastelaria", "cam:182,9,45:182,3.5,70:1", [], ("Pastelaria|Comum, Raro e Épico lado a lado, cada um com o anel "
+             "de luz da cor da raridade (verde, azul, roxo)")),
+            ("quiosque", "cam:380,6.5,-44:405,4,-55:2", [], "Quiosque: o Raro com o brilho azul"),
+            ("joalheria", "cam:975,6.5,50:1005,4,67:5", [], "Joalheria: as vitrines da loja mais cara"),
+            ("lend_pastelaria", "cam:170,6.5,79:162,4.4,87:1", [], ("Lendário da Pastelaria|O Tacho de Ouro, na sala dos fundos, "
+             "só aparece na rodada em que sai o sorteio")),
+            ("lend_quiosque", "cam:378,7,-60:363,4.6,-69.5:2", [], "Lendário do Quiosque: o Coco Dourado"),
+            ("lend_posto", "cam:600,6.5,82:603,4.4,90.4:3", [], "Lendário do Posto: o Galão Dourado"),
+            ("lend_eletronicos", "cam:775,7,-77:762,4.6,-86:4", [], "Lendário dos Eletrônicos: o Robô de Ouro"),
+            ("lend_joalheria", "cam:1010,7,78:1003,4.6,87:5", [], "Lendário da Joalheria: o Diamante Gigante"),
+        ],
+        desenho=dict(arquivo="raridades", legenda=("Desenho: as quatro raridades|O brilho, o tempo de segurar e quanto vale "
+                                                    "(vezes o dinheiro do caixa da loja)")),
+        nota="Como funciona"
+             "|Cada item sai uma vez por rodada (a de 5 minutos do relógio do servidor), com estoque próprio: não gasta os 3 "
+             "roubos de caixa da loja e não tem o \"Reabre\" de cada jogador. Na rodada seguinte todos voltam."
+             "|Segurar E liga o alarme da loja e os seguranças vêm; o item vai nas costas como o malote (mesma velocidade, mesmo "
+             "risco de cair) e só vale na entrega na base: Comum x0,5, Raro x1,5, Épico x4 e Lendário x12 do dinheiro do caixa."
+             "|Lendário: a cada rodada, cada loja tem 20% de chance de ter o dela na sala dos fundos. Quando sai, o jogo avisa "
+             "todo mundo na tela."
+             "|Dois jogadores no mesmo item: só o primeiro leva; o outro vê que já foi levado e não perde nada."
+             "|O desenho das raridades é do Pillow com os números do Config.Loot; as fotos são da prévia 3D (o brilho do jogo "
+             "vem do mesmo anel e da luz da vitrine)."),
 ]
 
 
@@ -495,6 +523,45 @@ def desenho_esteira(desenho, pasta):
 
 
 DESENHOS["34_esteira"] = desenho_esteira  # junta ao registro de cima (o relógio, Task 2)
+
+
+def desenho_itens(desenho, pasta):
+    """O que só aparece nas regras (Task 4), desenhado no Pillow em 1280 x 720: as quatro raridades, cada uma com o brilho de
+    Config.Loot.Glow, o tempo de segurar (Hold) e o valor (Value, vezes o dinheiro do caixa), lidos do Config.luau."""
+    with open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8") as f:
+        block = re.search(r"Config\.Loot = \{(.*?)\n\}", f.read(), re.S).group(1)
+
+    def tabela(nome):
+        corpo = re.search(nome + r" = \{([^}]*)\}", block).group(1)
+        return dict(re.findall(r"(\w+) = ([\d.]+)", corpo))
+
+    hold, valor = tabela("Hold"), tabela("Value")
+    glow = {k: tuple(int(c) for c in v.split(",")) for k, v in re.findall(r"(\w+) = \{ (\d+, \d+, \d+) \}", block)}
+    nomes = {"Comum": "Comum", "Raro": "Raro", "Epico": "Épico", "Lendario": "Lendário"}
+    W, H = 1280, 720
+    img = Image.new("RGB", (W, H), sheet.CARTAO)
+    draw = ImageDraw.Draw(img)
+    pen = sheet._Pen(sheet.find_fonts(), 1)
+    f1, f2, f3 = pen("title", 64), pen("title", 50), pen("sub", 42)
+    draw.text((160, 56), "Raridade", font=f3, fill=sheet.APAGADO, anchor="lm")
+    cols = [150, 600, 820, 1080]
+    for x, rot in zip(cols[1:], ("segurar E", "vale", "no Posto")):
+        draw.text((x, 56), rot, font=f3, fill=sheet.APAGADO, anchor="mm")
+    for i, chave in enumerate(("Comum", "Raro", "Epico", "Lendario")):
+        y = 150 + i * 140
+        cor = glow[chave]
+        draw.rounded_rectangle((40, y - 52, W - 40, y + 52), radius=26, fill=(31, 36, 58), outline=cor, width=6)
+        draw.ellipse((70, y - 30, 130, y + 30), fill=cor, outline=sheet.BRANCO, width=3)
+        draw.text((160, y), nomes[chave], font=f1, fill=sheet.BRANCO, anchor="lm")
+        draw.text((cols[1], y), f"{float(hold[chave]):g} s".replace(".", ","), font=f2, fill=sheet.BRANCO, anchor="mm")
+        draw.text((cols[2], y), f"x{float(valor[chave]):g}".replace(".", ","), font=f2, fill=sheet.AMARELO, anchor="mm")
+        # o exemplo: um item no Posto (caixa $1500)
+        draw.text((cols[3], y), "$" + format(int(1500 * float(valor[chave])), ",").replace(",", "."), font=f2, fill=sheet.AMARELO,
+                  anchor="mm")
+    img.save(os.path.join(pasta, f"{desenho['arquivo']}.png"))
+
+
+DESENHOS["33_itens"] = desenho_itens
 
 
 def montar(folha):

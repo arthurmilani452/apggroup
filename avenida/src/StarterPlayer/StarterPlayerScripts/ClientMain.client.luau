@@ -331,7 +331,7 @@ local function moneyText(amount: number): string
 	return Format.Number(amount, 0, if Locale.Language() == "pt" then "." else ",")
 end
 
--- Combinado dos avisos: o argumento `amount` é sempre dinheiro e chega como número; a tela formata ("12.345")
+-- Combinado dos avisos: o argumento `amount` é sempre dinheiro e chega como número; a tela formata ("12.345"); `shop` é o id de uma loja e a tela troca pelo nome
 Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key: any, args: any, kind: any)
 	if type(key) ~= "string" then
 		return
@@ -339,6 +339,9 @@ Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key: any, args: an
 	local fields = if type(args) == "table" then table.clone(args) else nil
 	if fields and type(fields.amount) == "number" then
 		fields.amount = moneyText(fields.amount)
+	end
+	if fields and type(fields.shop) == "string" then
+		fields.shop = Locale.T("SHOP_" .. fields.shop) -- `shop` chega como o id da loja; a tela põe o nome no idioma dela
 	end
 	toast(Locale.T(key, fields), if type(kind) == "string" then kind else "info")
 end)

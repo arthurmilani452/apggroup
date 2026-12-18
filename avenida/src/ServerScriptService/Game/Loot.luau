@@ -1,0 +1,322 @@
+--[[
+	Loot: os itens das vitrines das lojas, roubáveis por raridade (parte D, Task 4; as contas no Shared/LootRules).
+	- Cada LootItem (Workspace.Shops.<Loja>.LootItems, um por lugar do Shared/LootSpots) ganha um ProximityPrompt (na peça
+	  fantasma Anchor) com HoldDuration = Config.Loot.Hold[raridade]; a ItemLight ganha a cor de Config.Loot.Glow[raridade].
+	- Cada item sai uma vez por rodada, com estoque próprio (não gasta os roubos de caixa da loja, nem tem "Reabre" por jogador).
+	  Pegar esconde o item (as peças e a luz) e marca Taken = true; na virada da rodada (ShopStock.OnRound) tudo volta, o
+	  Lendário de cada loja é sorteado de novo (Config.Loot.LegendaryChance) e, se saiu, todo mundo é avisado.
+	- O Lendário que não saiu fica escondido (Absent = true) e o servidor recusa pegar: o prompt na tela de alguém não vale.
+	- Segurar E liga o alarme da loja (Shops.StartAlarm) e o servidor confere de novo no Triggered, com a rodada daquele instante.
+	  Quem pega leva o item como malote (Carry.Give, Kind = "loot"; valor = LootRules.Value(Config.Shops[id].Money, raridade)).
+	Atributos (o servidor escreve, a tela lê): em cada LootItem, Taken e Absent (a tela esconde o prompt: PromptFilter).
+]]
+
+local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local LootRules = require(ReplicatedStorage.Shared.LootRules)
+local LootSpots = require(ReplicatedStorage.Shared.LootSpots)
+local StockRules = require(ReplicatedStorage.Shared.StockRules)
+local Registry = require(script.Parent.Registry)
+
+local Loot = {}
+
+type Item = {
+	model: Model,
+	shopId: string,
+	slot: number,
+	rarity: string,
+	name: string,
+	host: BasePart,
+	prompt: ProximityPrompt,
+	hidden: boolean,
+	originals: { [Instance]: number },
+}
+
+local items: { Item } = {}
+local state: LootRules.State? = nil
+local held: { [Player]: { item: Item, beganAt: number } } = {}
+
+local function notify(player: Player, key: string, args: { [string]: any }?, kind: string?)
+	if player.Parent and Registry.Remotes then
+		Registry.Remotes.NotifyPlayer(player, key, args, kind)
+	end
+end
+
+local function rootOf(player: Player): BasePart?
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return root
+	end
+	return nil
+end
+
+local function isKnocked(player: Player): boolean
+	return player.Character ~= nil and player.Character:GetAttribute("Knocked") == true
+end
+
+---------------------------------------------------------------------
+-- Esconder / mostrar o item (as peças, as luzes e o prompt)
+---------------------------------------------------------------------
+
+local function hidePart(item: Item, d: Instance)
+	if d:IsA("BasePart") then
+		if d ~= item.host and item.originals[d] == nil then
+			item.originals[d] = d.Transparency
+			d.Transparency = 1
+		end
+	elseif d:IsA("Light") then
+		d.Enabled = false
+	end
+end
+
+local function setHidden(item: Item, hide: boolean)
+	item.hidden = hide
+	item.prompt.Enabled = not hide
+	if hide then
+		for _, d in item.model:GetDescendants() do
+			hidePart(item, d)
+		end
+	else
+		for part, transparency in item.originals do
+			if part.Parent then
+				part.Transparency = transparency
+			end
+		end
+		table.clear(item.originals)
+		for _, d in item.model:GetDescendants() do
+			if d:IsA("Light") then
+				d.Enabled = true
+			end
+		end
+	end
+end
+
+local function apply(item: Item, s: LootRules.State)
+	local live = LootRules.IsLive(s, item.shopId, item.slot)
+	item.model:SetAttribute("Taken", s.Taken[item.shopId .. ":" .. item.slot] == true)
+	item.model:SetAttribute("Absent", item.rarity == "Lendario" and s.Legendary[item.shopId] ~= true)
+	setHidden(item, not live)
+end
+
+---------------------------------------------------------------------
+-- A rodada
+---------------------------------------------------------------------
+
+local function stockIndex(): number
+	local stock = Registry.ShopStock
+	if stock then
+		local ok, index = pcall(stock.Round)
+		if ok and type(index) == "number" then
+			return index
+		end
+	end
+	return (StockRules.RoundAt(Workspace:GetServerTimeNow(), Config.ShopStock.Round))
+end
+
+-- Põe a rodada `index` na vitrine (se já está nela, nada muda). announce: avisa as lojas cujo Lendário saiu.
+local function setRound(index: number, announce: boolean)
+	if state and state.Index == index then
+		return
+	end
+	local s = LootRules.New(index, LootSpots)
+	state = s
+	for _, item in items do
+		apply(item, s)
+	end
+	if announce and Registry.Remotes then
+		local shops = {}
+		for shopId, rolled in s.Legendary do
+			if rolled then
+				table.insert(shops, shopId)
+			end
+		end
+		table.sort(shops)
+		for _, shopId in shops do
+			Registry.Remotes.NotifyAll("LOOT_LEGENDARY", { shop = shopId }, "good")
+		end
+	end
+end
+
+-- o estado da rodada do instante: quem pega na virada, antes do ouvinte do ShopStock rodar, já vê a vitrine nova
+local function current(): LootRules.State
+	setRound(stockIndex(), true)
+	return state :: LootRules.State
+end
+
+---------------------------------------------------------------------
+-- Prompts
+---------------------------------------------------------------------
+
+local function inReach(item: Item, player: Player): boolean
+	local root = rootOf(player)
+	return root ~= nil
+		and (root.Position - item.host.Position).Magnitude <= item.prompt.MaxActivationDistance + Config.Robbery.DistanceSlack
+end
+
+local function onHoldBegan(item: Item, player: Player)
+	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "LootBegin", Config.Robbery.RateLimit) then
+		return
+	end
+	if not inReach(item, player) then
+		return
+	end
+	if not LootRules.CanTake(current(), item.shopId, item.slot) then
+		notify(player, "LOOT_TAKEN", nil, "bad")
+		return
+	end
+	local carry = Registry.Carry
+	if carry and carry.IsCarrying(player) then
+		notify(player, "ROB_CARRYING", nil, "bad")
+		return
+	end
+	if isKnocked(player) then
+		notify(player, "ROB_KNOCKED", nil, "bad")
+		return
+	end
+	held[player] = { item = item, beganAt = os.clock() }
+	if Registry.Shops then
+		Registry.Shops.StartAlarm(item.shopId)
+	end
+end
+
+local function onHoldEnded(item: Item, player: Player)
+	local h = held[player]
+	-- soltou antes do fim: não vale; no fim do tempo o Triggered pode chegar logo depois
+	if h and h.item == item and os.clock() - h.beganAt < LootRules.Hold(item.rarity) * Config.Robbery.HoldTolerance then
+		held[player] = nil
+	end
+end
+
+local function onTriggered(item: Item, player: Player)
+	local h = held[player]
+	if not h or h.item ~= item then
+		return
+	end
+	held[player] = nil
+	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "Loot", Config.Robbery.RateLimit) then
+		return
+	end
+	local elapsed = os.clock() - h.beganAt
+	local carry = Registry.Carry
+	if
+		carry == nil
+		or elapsed < LootRules.Hold(item.rarity) * Config.Robbery.HoldTolerance
+		or elapsed > LootRules.Hold(item.rarity) + Config.Robbery.HoldMargin
+		or not inReach(item, player)
+		or carry.IsCarrying(player)
+		or isKnocked(player)
+	then
+		return
+	end
+	local s = current() -- a rodada deste instante: o item da rodada que acabou não vale
+	if not LootRules.CanTake(s, item.shopId, item.slot) then
+		notify(player, "LOOT_TAKEN", nil, "bad")
+		return
+	end
+	-- Give e Take no mesmo thread, sem yield: dois jogadores no mesmo item, só o primeiro leva. O item só sai da vitrine se o
+	-- malote saiu.
+	local value = LootRules.Value(Config.Shops[item.shopId].Money, item.rarity)
+	local ok, key = carry.Give(player, { Kind = "loot", Amount = value, ShopId = item.shopId, Item = item.name, Rarity = item.rarity })
+	if not ok then
+		if key then
+			notify(player, key, nil, "bad")
+		end
+		return
+	end
+	LootRules.Take(s, item.shopId, item.slot)
+	apply(item, s)
+end
+
+local function setup(model: Model)
+	local shopId, slot, rarity, name = model:GetAttribute("ShopId"), model:GetAttribute("Slot"), model:GetAttribute("Rarity"), model:GetAttribute("Item")
+	if type(shopId) ~= "string" or type(slot) ~= "number" or type(rarity) ~= "string" or type(name) ~= "string" then
+		warn("[Loot] LootItem sem atributos: " .. model:GetFullName())
+		return
+	end
+	local host = model:FindFirstChild("Anchor") or model:FindFirstChildWhichIsA("BasePart", true)
+	if not (host and host:IsA("BasePart")) then
+		warn("[Loot] LootItem sem peça para o prompt: " .. model:GetFullName())
+		return
+	end
+	local glow = Config.Loot.Glow[rarity]
+	local light = model:FindFirstChild("ItemLight")
+	if glow and light then
+		for _, d in light:GetDescendants() do
+			if d:IsA("Light") then
+				d.Color = Color3.fromRGB(glow[1], glow[2], glow[3])
+			end
+		end
+	end
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "GrabPrompt"
+	prompt.HoldDuration = LootRules.Hold(rarity)
+	prompt.MaxActivationDistance = Config.Robbery.PromptDistance
+	prompt.RequiresLineOfSight = false
+	prompt.ActionText = "Pegar"
+	prompt.ObjectText = name
+	prompt:SetAttribute("For", "All")
+	prompt:SetAttribute("ActionKey", "PROMPT_GRAB")
+	prompt:SetAttribute("ObjectKey", "ITEM_" .. name)
+	local item: Item = {
+		model = model,
+		shopId = shopId,
+		slot = slot,
+		rarity = rarity,
+		name = name,
+		host = host,
+		prompt = prompt,
+		hidden = false,
+		originals = {},
+	}
+	table.insert(items, item)
+	prompt.PromptButtonHoldBegan:Connect(function(player: Player)
+		onHoldBegan(item, player)
+	end)
+	prompt.PromptButtonHoldEnded:Connect(function(player: Player)
+		onHoldEnded(item, player)
+	end)
+	prompt.Triggered:Connect(function(player: Player)
+		onTriggered(item, player)
+	end)
+	prompt.Parent = host
+	-- o modelo 3D pode chegar depois do Init (Swaps): peça nova num item escondido nasce escondida
+	model.DescendantAdded:Connect(function(d)
+		if item.hidden then
+			hidePart(item, d)
+		end
+	end)
+	model:SetAttribute("Taken", false)
+end
+
+function Loot.Init()
+	local folder = Workspace:WaitForChild("Shops", 10)
+	if not folder then
+		warn("[Loot] Workspace.Shops não existe")
+		return
+	end
+	for _, shop in folder:GetChildren() do
+		local lootItems = shop:FindFirstChild("LootItems")
+		if lootItems then
+			for _, child in lootItems:GetChildren() do
+				if child:IsA("Model") then
+					setup(child)
+				end
+			end
+		end
+	end
+	setRound(stockIndex(), false) -- a rodada de agora (o OnRound só avisa na virada)
+	if Registry.ShopStock then
+		Registry.ShopStock.OnRound(function(index: number)
+			setRound(index, true)
+		end)
+	end
+end
+
+function Loot.OnPlayerRemoving(player: Player)
+	held[player] = nil
+end
+
+return Loot
