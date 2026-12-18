@@ -177,6 +177,21 @@ def spec_texts():
     return out
 
 
+def game_requires(text):
+    """Os módulos do Game que um módulo do Game requer, em toda forma usada: require(script.Parent.X), por um apelido de
+    script.Parent (local G = script.Parent; require(G.X)) e por game.ServerScriptService.Game.X (ou GetService). Ignora o que
+    está em comentário (-- e --[[ ]])."""
+    text = re.sub(r"--\[(=*)\[.*?\]\1\]", "", text, flags=re.S)
+    text = re.sub(r"--[^\n]*", "", text)
+    roots = {"script.Parent", r"game\.ServerScriptService\.Game", r'game:GetService\("ServerScriptService"\)\.Game'}
+    roots |= {re.escape(a) for a in re.findall(r"\blocal\s+(\w+)\s*=\s*script\.Parent\s*$", text, re.M)}
+    roots = {r.replace("script.Parent", r"script\.Parent") if r == "script.Parent" else r for r in roots}
+    found = set()
+    for root in roots:
+        found.update(re.findall(r"\brequire\(\s*" + root + r"\.(\w+)\s*\)", text))
+    return found
+
+
 def specs():
     """Os specs puros, os arquivos que eles leem com t.readFile (menos os módulos do Shared e do Game, que vão como
     ModuleScripts) e os nomes dos módulos do Game que eles pedem (require e readFile, mais o que esses requerem)."""
@@ -193,7 +208,7 @@ def specs():
     pending = list(game)
     while pending:  # os módulos do Game que esses requerem (require(script.Parent.X))
         name = pending.pop()
-        for dep in re.findall(r"script\.Parent\.(\w+)", read(os.path.join(GAME, name + ".luau"))):
+        for dep in game_requires(read(os.path.join(GAME, name + ".luau"))):
             if dep not in game and os.path.isfile(os.path.join(GAME, dep + ".luau")):
                 game.add(dep)
                 pending.append(dep)

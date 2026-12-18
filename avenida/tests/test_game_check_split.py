@@ -23,7 +23,7 @@ def pure_specs():
 
 
 def spec_names(script):
-    m = re.search(r"local SPEC_SOURCES = \{(.*?)\n\}\n", script, re.S)
+    m = re.search(r"local SPEC_SOURCES = \{(.*?)\nlocal SPEC_FILES", script, re.S)
     return set(re.findall(r'^\t\{ "(\w+)", \[=+\[', m.group(1) if m else "", re.M))
 
 
@@ -75,3 +75,32 @@ def test_check_specs_reports_failures():
     ok["specs"][0] = {"name": "s0", "errors": ["x"], "count": 1, "ms": 1}
     lines, bad = game_check.check_specs(ok)
     assert bad == 2 and sum(x.startswith("FALHOU") for x in lines) == 2
+
+
+def test_game_requires_follows_every_form_and_skips_comments():
+    text = '''
+local GameFolder = script.Parent
+local A = require(script.Parent.Alpha)
+local B = require(GameFolder.Beta)
+local C = require(game.ServerScriptService.Game.Gamma)
+local D = require(game:GetService("ServerScriptService").Game.Delta)
+-- require(script.Parent.NoLine)
+--[[ require(GameFolder.NoBlock) ]]
+--[==[
+require(script.Parent.NoLong)
+]==]
+'''
+    assert game_check.game_requires(text) == {"Alpha", "Beta", "Gamma", "Delta"}
+
+
+def test_embedded_game_modules_have_their_game_dependencies_embedded():
+    _, _, game = game_check.specs()
+    assert game
+    for name in game:
+        for dep in game_check.game_requires(game_check.read(os.path.join(game_check.GAME, name + ".luau"))):
+            assert dep in game, f"{name} requer {dep}, que não vai na corrida dos specs"
+    script = game_check.build_specs_script()
+    m = re.search(r"local GAME_SOURCES = \{(.*?)\nlocal SPEC_SOURCES", script, re.S)
+    embedded = set(re.findall(r'^\t\{ "(\w+)", \[=+\[', m.group(1), re.M))
+    assert embedded == game
+    assert "Tutorial" not in embedded or "Registry" in embedded
