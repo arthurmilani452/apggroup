@@ -202,3 +202,29 @@ def test_fx_loop_seam_has_no_click(name):
     steps = np.abs(np.diff(x, axis=0))
     seam = np.abs(x[0] - x[-1])
     assert np.all(seam <= np.percentile(steps, 99.9, axis=0) + 1e-4), (name, seam)
+
+
+# ---------------------------------------------------------------------------
+# cada som novo é tocado onde o efeito acontece (parte D, Task 10b)
+
+CLIENT = os.path.join(HERE, "..", "src", "StarterPlayer", "StarterPlayerScripts")
+
+
+def _client_code():
+    out = []
+    for f in sorted(os.listdir(CLIENT)):
+        if f.endswith(".luau"):
+            out.append(_read(os.path.join(CLIENT, f)))
+    return "\n".join(out)
+
+
+@pytest.mark.parametrize("key", sorted(FX_KEYS.values()))
+def test_fx_key_is_played_by_the_client(key):
+    code = _client_code()
+    if key.startswith("Grab_"):
+        # o som do item vem da raridade: "Grab_" .. raridade (SoundRules.Grab)
+        assert re.search(r'"Grab_"\s*\.\.', _read(os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared", "SoundRules.luau")))
+        assert re.search(r"SoundRules\.Grab\(", code) and re.search(r"FX\.Sound\(\s*name,", code)
+        return
+    played = re.search(rf'FX\.(Sound|Play|Loop)\(\s*"{key}"', code) or re.search(rf"handlers\.{key}\b", code)
+    assert played, f"nenhum código da tela toca {key}"

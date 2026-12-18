@@ -123,6 +123,14 @@ if not robberyLoaded then
 	warn("[ClientMain] RobberyFX falhou ao carregar:", RobberyFX)
 	RobberyFX = { Start = function() end }
 end
+-- Sons do saque, da loja fechada e da esteira (parte D, Task 10b): puro enfeite; se o módulo falhar ao carregar, a tela segue sem eles
+local soundFxLoaded, SoundFX = pcall(function()
+	return require(script.Parent:WaitForChild("SoundFX"))
+end)
+if not soundFxLoaded then
+	warn("[ClientMain] SoundFX falhou ao carregar:", SoundFX)
+	SoundFX = { Start = function() end }
+end
 -- Som de fundo de cada lugar (Task 23): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ele (em silêncio)
 local ambienceLoaded, Ambience = pcall(function()
 	return require(script.Parent:WaitForChild("Ambience"))
@@ -364,6 +372,9 @@ Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key: any, args: an
 		fields.shop = Locale.T("SHOP_" .. fields.shop) -- `shop` chega como o id da loja; a tela põe o nome no idioma dela
 	end
 	toast(Locale.T(key, fields), if type(kind) == "string" then kind else "info")
+	if key == "LOOT_LEGENDARY" then
+		FX.Sound("Legendary") -- o Lendário apareceu: todos ouvem, sem posição
+	end
 end)
 
 ---------------------------------------------------------------------
@@ -464,6 +475,7 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		-- nível novo da esteira (parte D): "Velocidade +0,2!"; no último, a velocidade máxima
 		local sep = if Locale.Language() == "pt" then "," else "."
 		local level, speed = tonumber(data.level) or 0, tonumber(data.speed) or 0
+		FX.Sound("LevelUp") -- só o dono recebe o Event: sem posição
 		if level >= Config.Treadmill.MaxLevel then
 			toast(Locale.T("TREADMILL_LEVEL_MAX", { speed = Format.Number(speed, if speed % 1 == 0 then 0 else 1, "", sep) }), "good")
 		else
@@ -540,6 +552,7 @@ for name, start in
 		ModelCull = ModelCull.Start,
 		ShopAlarmEdge = ShopAlarmEdge.Start,
 		RobberyFX = RobberyFX.Start,
+		SoundFX = SoundFX.Start,
 	}
 do
 	task.spawn(function()

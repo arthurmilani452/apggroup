@@ -35,6 +35,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
 local RobberyRules = require(Shared:WaitForChild("RobberyRules"))
+local SoundRules = require(Shared:WaitForChild("SoundRules"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 
@@ -151,6 +152,23 @@ function FX.Sound(name: string, pos: Vector3?)
 	Debris:AddItem(s, 8)
 end
 
+-- um laço (Looped) numa peça, na distância e no volume dos outros sons; quem chama apaga (:Destroy) quando o efeito acaba. Sem ID, nil
+function FX.Loop(name: string, parent: Instance): Sound?
+	local id = Config.Sounds[name]
+	if type(id) ~= "string" or id == "" then
+		return nil
+	end
+	local s = Instance.new("Sound")
+	s.Name = name .. "Loop"
+	s.SoundId = id
+	s.Volume = Config.Sounds.Volume
+	s.Looped = true
+	s.RollOffMaxDistance = Config.Sounds.MaxDistance
+	s.Parent = parent
+	s:Play()
+	return s
+end
+
 local function nearShake(name: string, pos: Vector3)
 	local power = F.Shake[name]
 	if power == nil then
@@ -242,6 +260,7 @@ type ShopAlarm = {
 	seenOn: boolean, -- a luz do servidor foi vista acesa neste alarme
 	lights: { [Light]: Tinted },
 	beacon: Model?,
+	sound: Sound?, -- o laço da sirene, na peça Alarm (um por alarme)
 	mirror: BasePart?,
 	center: Vector3,
 	conns: { RBXScriptConnection },
@@ -297,6 +316,10 @@ local function endAlarm(state: ShopAlarm)
 	table.clear(state.lights)
 	if state.beacon then
 		state.beacon:Destroy()
+	end
+	if SoundRules.SirenLoop(state.sound ~= nil, "end") == "stop" and state.sound then
+		state.sound:Destroy()
+		state.sound = nil
 	end
 end
 
@@ -440,7 +463,8 @@ handlers.Siren = function(_, part, extra, fancy)
 	local duration = tonumber(extra and extra.duration) or 10
 	local now = os.clock()
 	local state = shopAlarms[part]
-	if state then -- o alarme recomeçou: só estica (a cor de volta das luzes continua a de antes do vermelho)
+	local loop = SoundRules.SirenLoop(state ~= nil, "alarm")
+	if loop == "extend" and state then -- o alarme recomeçou: só estica (a cor de volta das luzes continua a de antes do vermelho)
 		state.untilAt = math.max(state.untilAt, now + duration)
 		state.hardUntil = math.max(state.hardUntil, now + 2 * duration)
 	else
@@ -456,6 +480,7 @@ handlers.Siren = function(_, part, extra, fancy)
 			conns = {},
 		}
 		shopAlarms[part] = state
+		state.sound = FX.Loop("Siren", part) -- o som dura o alarme todo e para junto das luzes (endAlarm)
 		runAlarm(state)
 	end
 	-- o farol: o modelo do VFX Studio (fancy = false sem gráficos baixos) toca no lugar dele
@@ -1240,7 +1265,9 @@ function FX.Play(name: string, at: any, extra: any)
 	local stopping = type(extra) == "table" and (extra.stop == true or extra.on == false)
 	local template = false
 	if not stopping then
-		FX.Sound(name, pos)
+		if name ~= "Siren" then -- a sirene é um laço do alarme (handlers.Siren), não um toque por pedido
+			FX.Sound(name, pos)
+		end
 		nearShake(name, pos)
 		template = playTemplate(name, pos)
 	end
