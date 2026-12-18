@@ -56,6 +56,17 @@ ALARME_BORDA = "cam:225,8,40:190,6,60:1"
 ALARME_FAROL = "cam:212,29,66:233,25,90:1"
 ALARME_RUA = "cam:236,30,-8:214,20,70:1"
 ALARME = ["--alarme=Pastelaria", "--giro=125"]
+# Task 7 (a cutscene do primeiro roubo, posada): a volta de 1,5 s em volta do jogador na Pastelaria, raio 12 e altura 5 (Config.Cutscenes.Heist),
+# em três instantes da volta (0, 100 e 200 graus de giro); a câmera olha o jogador (a 2 de altura). O jogador não existe na prévia.
+ASSALTO_CENTRO = (195, 2.5, 50)
+
+
+def _assalto_cam(graus):
+    import math
+
+    cx, cy, cz = ASSALTO_CENTRO
+    a = math.radians(graus)
+    return f"cam:{cx + 12 * math.cos(a):.1f},{cy + 5 + 2:.1f},{cz + 12 * math.sin(a):.1f}:{cx},{cy + 2},{cz}:1"
 
 # cada foto: (arquivo, câmera, opções do render.mjs, legenda); "modelos": o cartão das prévias do Blender
 FOLHAS = [
@@ -295,6 +306,29 @@ FOLHAS = [
              "|Dois jogadores no mesmo item: só o primeiro leva; o outro vê que já foi levado e não perde nada."
              "|O desenho das raridades é do Pillow com os números do Config.Loot; as fotos são da prévia 3D (o brilho do jogo "
              "vem do mesmo anel e da luz da vitrine)."),
+    dict(
+        nome="35_assalto", titulo="O momento do assalto", destaque=True,
+        subtitulo="Quando o malote vai para a mão, a tela grita ASSALTO!, a câmera dá um soco e chovem notas e confete. Na "
+                  "primeira vez que você rouba uma loja, a câmera ainda dá uma volta rápida em volta de você.",
+        fotos=[
+            ("volta0", _assalto_cam(-60), [], ("A volta de câmera: o começo|Raio de 12 e altura de 5 em volta do jogador. "
+             "Posado*")),
+            ("volta1", _assalto_cam(40), [], ("A volta, no meio|1,5 s no total, girando 200 graus. Posado*")),
+            ("volta2", _assalto_cam(140), [], ("A volta, no fim|Depois a câmera volta para o jogador. Posado*")),
+        ],
+        desenho=dict(arquivo="titulo", fundo=("titulo_fundo", ALARME_DENTRO, [*ALARME, "--clock=21"]),
+                     legenda=("Desenho: o ASSALTO! na tela|O texto grande, as notas e o confete do efeito Heist, por cima da "
+                              "loja com o alarme tocando")),
+        nota="Como funciona"
+             "|O servidor decide: só depois que o malote saiu (no caixa ou num item da vitrine) ele marca a loja como roubada "
+             "por você e avisa a sua tela. A volta de câmera só vale na primeira vez de cada loja, para sempre (fica no save)."
+             "|A tela faz o ASSALTO! grande, o soco de câmera (o campo de visão abre e volta) e uma tremida. As notas e o confete "
+             "caem no caixa ou no item para quem estiver perto, com o som do assalto; com gráficos baixos, metade das notas e "
+             "sem confete. Um modelo Heist na pasta VFX do Studio toca no lugar."
+             "|Nenhuma cutscene roda com você perseguido por segurança, nocauteado ou com o alarme de invasão da sua casa; "
+             "se um deles começar no meio da volta, ela para sozinha."
+             "|* Na prévia não há jogador: a volta foi posada em três instantes (a câmera mira o ponto onde ele estaria) e o "
+             "ASSALTO! é um desenho do Pillow, não uma captura da tela do Roblox."),
     dict(
         nome="37_alarme", titulo="Alarme com cara de filme", destaque=True,
         subtitulo="Quando o alarme de uma loja toca, as luzes dela ficam vermelhas, um farol vermelho gira no telhado e quem "
@@ -652,6 +686,44 @@ def desenho_alarme(desenho, pasta):
 
 
 DESENHOS["37_alarme"] = desenho_alarme
+
+
+def desenho_assalto(desenho, pasta):
+    """O que só aparece na tela do jogo (Task 7), desenhado no Pillow por cima de uma foto de dentro da loja (a foto `fundo`):
+    o ASSALTO! (a chave HEIST_TITLE do Strings.luau) em ouro com contorno escuro, no alto da tela, e as notas (retângulos
+    verdes girados) e o confete (as três cores do Config.FX.Heist) caindo, no mesmo desenho do efeito."""
+    import math
+    import random
+
+    t = _strings_pt()
+    with Image.open(os.path.join(pasta, f"{desenho['fundo'][0]}.png")) as im:
+        img = im.convert("RGB")
+    W, H = img.size
+    rng = random.Random(7)
+    verde, borda = (70, 200, 100), (11, 18, 38)
+    cores = [(255, 200, 61), (255, 90, 160), (90, 200, 255)]
+    camada = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(camada)
+    for _ in range(26):  # notas: 1,1 x 0,55 studs, giradas
+        x, y, ang = rng.uniform(0, W), rng.uniform(0, H), rng.uniform(0, math.pi)
+        w, h = 46, 24
+        pts = [(x + math.cos(ang) * px - math.sin(ang) * py, y + math.sin(ang) * px + math.cos(ang) * py)
+               for px, py in ((-w, -h), (w, -h), (w, h), (-w, h))]
+        d.polygon(pts, fill=verde + (235,), outline=(30, 110, 55, 255))
+    for _ in range(90):  # confete
+        x, y, r = rng.uniform(0, W), rng.uniform(0, H), rng.uniform(5, 11)
+        d.ellipse((x - r, y - r, x + r, y + r), fill=rng.choice(cores) + (235,))
+    img = Image.alpha_composite(img.convert("RGBA"), camada).convert("RGB")
+    draw = ImageDraw.Draw(img)
+    pen = sheet._Pen(sheet.find_fonts(), 1)
+    font = pen("title", 230)
+    xy = (W / 2, H * 0.3)
+    draw.text((xy[0], xy[1] + 10), t["HEIST_TITLE"], font=font, fill=borda, anchor="mm", stroke_width=16, stroke_fill=borda)
+    draw.text(xy, t["HEIST_TITLE"], font=font, fill=(255, 200, 61), anchor="mm", stroke_width=12, stroke_fill=borda)
+    img.save(os.path.join(pasta, f"{desenho['arquivo']}.png"))
+
+
+DESENHOS["35_assalto"] = desenho_assalto
 
 
 def montar(folha):

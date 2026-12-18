@@ -7,8 +7,9 @@
 	      onPlay() é chamado UMA vez ao sair (o ClientMain manda o TitleDone ao servidor). Se algo falhar, ou se passar
 	      Config.Cutscenes.Title.Timeout sem clique, sai sozinho: o jogador nunca fica preso no título.
 	  • Cutscenes.Orbit(plot, seconds) - gira em volta da casa (primeira entrega); plot = Model, índice ou nil (o seu)
+	  • Cutscenes.Heist(seconds)      - volta rápida em volta do jogador no primeiro roubo de uma loja (com o malote na mão)
 	  • Cutscenes.Show(shopId, seconds) - mostra o estabelecimento novo (só se o jogador está na praça)
-	  Orbit e Show devolvem true se vão rodar. Nenhuma roda com o jogador nocauteado, carregando malote ou com alarme,
+	  Orbit e Show devolvem true se vão rodar. Nenhuma roda com o jogador nocauteado, perseguido (Chased), carregando malote (menos a Heist) ou com alarme,
 	  e param sozinhas se uma dessas coisas começar no meio. Sempre devolvem a câmera ao jogador (CameraType Custom +
 	  CameraSubject no Humanoid); um vigia (watchdog) também devolve se a câmera ficar Scriptable sem cutscene.
 ]]
@@ -24,6 +25,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local Alarm = require(script.Parent:WaitForChild("Alarm"))
+local HeistRules = require(Shared:WaitForChild("HeistRules"))
 
 local Cutscenes = {}
 
@@ -108,16 +110,31 @@ local function rootPart(): BasePart?
 	return nil
 end
 
--- cutscene curta só com o jogador "em paz": vivo, de pé, sem malote e sem alarme (a de malote espera até Carrying zerar)
-local function calm(): boolean
+-- o que impede qualquer cutscene: nocauteado, perseguido por segurança (atributo Chased do jogador, posto pelo servidor) ou
+-- com o alarme de invasão
+local function blockers(character: Model): { chased: boolean, knocked: boolean, invasionAlarm: boolean }
+	return {
+		chased = player:GetAttribute("Chased") == true,
+		knocked = character:GetAttribute("Knocked") == true,
+		invasionAlarm = Alarm.IsActive(),
+	}
+end
+
+-- sem nenhum dos três (a do assalto roda com o malote na mão: só ela usa isto sem o calm)
+local function undisturbed(): boolean
 	local character = player.Character
 	if not (character and rootPart()) then
 		return false
 	end
-	if character:GetAttribute("Knocked") == true then
-		return false
-	end
-	if Alarm.IsActive() then
+	local b = blockers(character)
+	return not (b.chased or b.knocked or b.invasionAlarm)
+end
+
+-- cutscene curta só com o jogador "em paz": vivo, de pé, sem malote, sem alarme e sem segurança atrás (a de malote espera
+-- até Carrying zerar)
+local function calm(): boolean
+	local character = player.Character
+	if not undisturbed() or not character then
 		return false
 	end
 	return (tonumber(character:GetAttribute("Carrying")) or 0) <= 0
@@ -229,7 +246,7 @@ end
 -- roda seconds s: frameAt(alpha, câmera inicial) dá o CFrame de cada instante; a primeira parte mistura da câmera do jogador
 -- A montagem (tela, faixas, Pular) também fica dentro do pcall: um erro nela não pode deixar cinemaActive ligado
 -- (senão nenhuma cutscene rodaria mais nesta sessão)
-local function runCinema(seconds: number, frameAt: (number, CFrame) -> CFrame, caption: string?)
+local function runCinema(seconds: number, frameAt: (number, CFrame) -> CFrame, caption: string?, stillOk: (() -> boolean)?)
 	cinemaActive = true
 	local gui: ScreenGui? = nil
 	local top: Frame?, bottom: Frame? = nil, nil
@@ -271,7 +288,7 @@ local function runCinema(seconds: number, frameAt: (number, CFrame) -> CFrame, c
 		local t0 = os.clock()
 		while not skipped do
 			local elapsed = os.clock() - t0
-			if elapsed >= seconds or not calm() then
+			if elapsed >= seconds or not (stillOk or calm)() then
 				break
 			end
 			camera = workspace.CurrentCamera
@@ -338,6 +355,38 @@ function Cutscenes.Orbit(plot: any, seconds: number?): boolean
 			return CFrame.lookAt(position, center + Vector3.new(0, O.LookUp, 0))
 		end, nil)
 	end)
+	return true
+end
+
+-- primeiro roubo de uma loja: a volta rápida em volta do jogador, com o malote na mão. Só roda se HeistRules.CutsceneAllowed
+-- (nem perseguido, nem nocauteado, nem alarme de invasão); para sozinha se um deles começar no meio.
+function Cutscenes.Heist(seconds: number?): boolean
+	if titleActive or cinemaActive or not hasCharacter() then
+		return false
+	end
+	local character = player.Character :: Model
+	local b = blockers(character)
+	if not HeistRules.CutsceneAllowed({ chased = b.chased, knocked = b.knocked, invasionAlarm = b.invasionAlarm, first = true }) then
+		return false
+	end
+	local root = rootPart()
+	if not root then
+		return false
+	end
+	local H = CC.Heist
+	local center = root.Position + Vector3.new(0, 2, 0)
+	startWatchdog()
+	task.spawn(
+		runCinema,
+		seconds or H.Seconds,
+		function(alpha: number, startCF: CFrame): CFrame
+			local angle = math.atan2(startCF.Position.Z - center.Z, startCF.Position.X - center.X) + math.rad(H.Turn) * smooth(alpha)
+			local position = center + Vector3.new(math.cos(angle) * H.Radius, H.Height, math.sin(angle) * H.Radius)
+			return CFrame.lookAt(position, center)
+		end,
+		nil,
+		undisturbed
+	)
 	return true
 end
 

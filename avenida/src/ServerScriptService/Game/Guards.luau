@@ -71,6 +71,7 @@ type Camera = { part: BasePart, seen: { [Player]: number }, spotting: boolean }
 
 local rng = Random.new()
 local guards: { [Model]: Guard } = {}
+local chasedNow: { [Player]: boolean } = {} -- quem algum segurança tem como alvo neste passo (o aiStep refaz a cada passo)
 local shops: { [string]: Shop } = {}
 local folder: Folder
 local laserHit: { [Player]: boolean } = {}
@@ -484,6 +485,9 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 		target, targetRoot = pickTarget(guard, now, alarm)
 	end
 	guard.model:SetAttribute("Chasing", target ~= nil)
+	if target then
+		chasedNow[target] = true
+	end
 
 	if target and targetRoot then
 		guard.patrolGoal = nil
@@ -711,6 +715,7 @@ function Guards.OnPlayerRemoving(player: Player)
 		end
 	end
 	laserHit[player] = nil
+	chasedNow[player] = nil
 end
 
 local function setupShop(model: Model)
@@ -788,6 +793,7 @@ end
 -- montados só entram no laço quando nascem (spawnGuard põe em `guards` no fim).
 local function aiStep()
 	local now = os.clock()
+	table.clear(chasedNow)
 	local alarms: { [string]: boolean } = {}
 	for id in shops do
 		local okAlarm, on = pcall(function()
@@ -809,6 +815,14 @@ local function aiStep()
 			end
 		else
 			guards[guard.model] = nil
+		end
+	end
+	-- Chased (D-5): o atributo do JOGADOR vale enquanto algum segurança o tiver como alvo; este laço é o único dono dele
+	-- (a parte C, a polícia, só lê). Quem saiu do jogo não está em Players; quem nasceu de novo perdeu o alvo (validTarget).
+	for _, player in Players:GetPlayers() do
+		local chased = chasedNow[player] == true
+		if player:GetAttribute("Chased") ~= chased then
+			player:SetAttribute("Chased", chased)
 		end
 	end
 	local ok, err = pcall(stepCameras, now, alarms)

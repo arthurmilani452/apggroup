@@ -792,7 +792,7 @@ Config.Ambience = { Volume = 0.35, Fade = 2, Zones = { [0] = "som_praca", [1] = 
 Config.FX = {
 	ShakeRange = 30, -- tremida pequena só se o efeito for tão perto do jogador (studs)
 	ShakeTime = 0.25,
-	Shake = { Default = 0.25, Laser = 0, CameraSpot = 0, BagGlow = 0, Shout = 0, Throw = 0, Decoder = 0.12, Siren = 0.15, Pistons = 0.4, Hit_TacoAluminio = 0.5, Hit_Pistola = 0.35, Bounce = 0, Flip = 0 },
+	Shake = { Default = 0.25, Laser = 0, CameraSpot = 0, BagGlow = 0, Shout = 0, Throw = 0, Decoder = 0.12, Siren = 0.15, Pistons = 0.4, Heist = 0, Hit_TacoAluminio = 0.5, Hit_Pistola = 0.35, Bounce = 0, Flip = 0 },
 	Folder = "AvenidaFX", -- pasta local (só na tela) das partes dos efeitos
 	VFXEmitCount = 20, -- EmitCount padrão dos emissores de ReplicatedStorage/VFX
 	VFXMinLife = 1, -- tempo mínimo até apagar o modelo clonado (s)
@@ -826,6 +826,7 @@ Config.FX = {
 	Shout = { Time = 1.5, W = 220, H = 52, Height = 3.4, MaxDistance = 80 },
 	CameraSpot = { Reach = 28, Width = 12, Angle = 60, Range = 40, Color = { 255, 50, 50 }, Recheck = 1 }, -- Recheck: confere o atributo Spotting a cada tantos s
 	Laser = { Range = 12, Brightness = 3, Pulse = 0.35, Color = { 255, 40, 40 } },
+	Heist = { Bills = 24, LowBills = 8, Confetti = 20, Height = 7, Spread = 9, Fall = 1.6, Color = { 70, 200, 100 }, Colors = { { 255, 200, 61 }, { 255, 90, 160 }, { 90, 200, 255 } } },
 	CashRain = { Bills = 14, LowBills = 5, Height = 9, Spread = 6, Fall = 1.3, Color = { 70, 200, 100 } },
 	BagGlow = { Color = { 255, 200, 61 }, Range = 8, Brightness = 1.5, Rate = 10, WaitBag = 1.5, MaxTime = 240 },
 	Highlights = { Max = 24, MaxLow = 8, Tick = 0.25, Gold = { 255, 200, 61 }, Red = { 255, 60, 60 }, Black = { 0, 0, 0 } },
@@ -907,6 +908,8 @@ Config.Cutscenes = {
 	},
 	-- primeira entrega: gira em volta da casa (Seconds) enquanto o dinheiro cai
 	Orbit = { Seconds = 2, Radius = 36, Height = 24, Turn = 150, LookUp = 3 },
+	-- primeiro roubo de cada loja: a volta rápida em volta do jogador (raio e altura em studs, giro em graus)
+	Heist = { Seconds = 1.5, Radius = 12, Height = 5, Turn = 200 },
 	-- estabelecimento novo: mostra o lugar, devagar para perto
 	-- A câmera mira o Register (o balcão fica no fundo, na mesma linha da porta). Offset = { x, altura, recuo }: o recuo
 	-- (sempre positivo) é aplicado para o lado da pista, qualquer que seja o lado da loja; com 88 de recuo, 6 de altura
@@ -914,6 +917,9 @@ Config.Cutscenes = {
 	-- (conferido em test_builder.py).
 	Show = { Seconds = 2, Offset = { -16, 6, 88 }, LookUp = 1, Push = 0.25, Caption = true },
 }
+
+-- "ASSALTO!" na tela quando o malote vai para a mão (parte D, Task 7): texto grande entra, segura e some; soco de FOV e tremida
+Config.HeistTitle = { Size = 84, Pop = 0.2, Hold = 0.8, Fade = 0.35, Fov = 10, FovTime = 0.12, Shake = 0.7, ShakeTime = 0.4, DisplayOrder = 22, Y = 0.3 }
 
 -- Faixa de alarme da invasão (só para o dono)
 Config.AlarmBanner = {

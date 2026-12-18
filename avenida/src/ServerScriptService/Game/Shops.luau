@@ -7,6 +7,8 @@
 	- Estoque (parte D, Task 1, o ShopStock): a loja sem estoque na rodada recusa o começo do segurar (SHOP_FECHADA); o
 	  Triggered gasta 1 do estoque da rodada daquele instante antes do malote (sem estoque: FECHADA e nada de malote). O
 	  "Reabre" de cada jogador continua valendo por cima.
+	- O malote saiu (aqui e no Loot): Shops.Robbed marca Stats.ShopsRobbed[loja] e manda Event "Robbed" { shopId, first } (first só na
+	  primeira vez do jogador naquela loja, HeistRules.FirstTime) e o efeito Heist no caixa/item (a tela faz o ASSALTO! e a cutscene).
 	- Soltar o botão, ser nocauteado, trocar de personagem ou sair do jogo libera o caixa.
 	O servidor nunca liga/desliga o prompt: a tela esconde o que não vale para cada jogador (PromptFilter).
 ]]
@@ -15,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local HeistRules = require(ReplicatedStorage.Shared.HeistRules)
 local Registry = require(script.Parent.Registry)
 
 local Shops = {}
@@ -224,6 +227,27 @@ local function onHoldEnded(station: Station, player: Player)
 	end
 end
 
+-- O malote saiu (caixa ou item da vitrine): marca a loja como roubada por este jogador, avisa a tela dele (Robbed; first = só
+-- na primeira vez dele nesta loja, para sempre) e toca o Heist em `at` para quem estiver perto.
+function Shops.Robbed(player: Player, shopId: string, at: Instance)
+	local profile = Registry.Data and Registry.Data.Get(player)
+	local stats = profile and profile.Data and profile.Data.Stats
+	local first = true
+	if type(stats) == "table" then
+		if type(stats.ShopsRobbed) ~= "table" then
+			stats.ShopsRobbed = {}
+		end
+		first = HeistRules.FirstTime(stats.ShopsRobbed, shopId)
+		stats.ShopsRobbed[shopId] = true
+	end
+	if Registry.Remotes then
+		if player.Parent then
+			Registry.Remotes.Event:FireClient(player, "Robbed", { shopId = shopId, first = first })
+		end
+		Registry.Remotes.Effect:FireAllClients("Heist", at)
+	end
+end
+
 local function onTriggered(station: Station, player: Player)
 	local shop = Config.Shops[station.id]
 	if station.holder ~= player then
@@ -258,6 +282,7 @@ local function onTriggered(station: Station, player: Player)
 		cooldowns[player.UserId] = list
 		list[station.id] = os.time() + shop.Reopen
 		release(station)
+		Shops.Robbed(player, station.id, station.register)
 		if Registry.Economy then
 			Registry.Economy.Push(player)
 		end

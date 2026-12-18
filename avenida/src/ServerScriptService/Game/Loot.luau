@@ -226,6 +226,9 @@ local function onTriggered(item: Item, player: Player)
 		return
 	end
 	LootRules.Take(s, item.shopId, item.slot)
+	if Registry.Shops then
+		Registry.Shops.Robbed(player, item.shopId, item.host)
+	end
 	apply(item, s)
 end
 

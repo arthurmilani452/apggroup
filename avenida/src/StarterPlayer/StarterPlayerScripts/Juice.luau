@@ -2,6 +2,7 @@
 	Juice (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Efeitos que deixam o jogo "gostoso" (tudo só na tela do jogador, sem pesar o servidor):
 	  • Juice.Shake(força, duração)  - tremor de câmera
+	  • Juice.Punch(fov, tempo)      - soco de FOV: sobe `fov` graus em `tempo` s e volta ao valor de antes
 	  • Juice.Confetti(gui, quantidade) - chuva de confete na tela
 	  • Juice.MoneyPop(parte, texto, cor) - "+$120" subindo de cima do personagem
 	As animações usam TweenService.
@@ -49,6 +50,37 @@ function Juice.Shake(power: number?, duration: number?)
 		local offset = Vector3.new(math.noise(t, 0, 1), math.noise(0, t, 2), 0) * p
 		camera.CFrame = camera.CFrame * CFrame.new(offset) * CFrame.Angles(0, 0, math.noise(t, t, 3) * p * 0.03)
 	end)
+end
+
+---------------------------------------------------------------------
+-- Soco de FOV: sobe e volta ao valor de antes (se vier outro soco no meio, mantém o valor original, sem acumular)
+---------------------------------------------------------------------
+local fovBase: number? = nil -- FOV de antes do soco (só existe durante o soco)
+
+function Juice.Punch(fov: number, time: number)
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	if fovBase == nil then
+		fovBase = camera.FieldOfView
+	end
+	local base = fovBase :: number
+	local up = TweenService:Create(camera, TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = base + fov })
+	up.Completed:Connect(function()
+		local cam = workspace.CurrentCamera
+		if not cam then
+			fovBase = nil
+			return
+		end
+		local down = TweenService:Create(cam, TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { FieldOfView = base })
+		down.Completed:Connect(function()
+			cam.FieldOfView = base
+			fovBase = nil
+		end)
+		down:Play()
+	end)
+	up:Play()
 end
 
 ---------------------------------------------------------------------

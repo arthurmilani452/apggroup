@@ -48,6 +48,9 @@ if not cutscenesLoaded then
 		Orbit = function()
 			return false
 		end,
+		Heist = function()
+			return false
+		end,
 		Show = function()
 			return false
 		end,
@@ -376,6 +379,47 @@ local function toastDrops(drops: any)
 	end
 end
 
+-- "ASSALTO!" grande no meio da tela: entra com mola, segura e some (Config.HeistTitle); com o soco de FOV e a tremida
+local heistGui: ScreenGui? = nil
+local function showHeistTitle()
+	local H = Config.HeistTitle
+	if not heistGui then
+		heistGui = UI.create("ScreenGui", {
+			Name = "AvenidaHeist",
+			ResetOnSpawn = false,
+			IgnoreGuiInset = true,
+			DisplayOrder = H.DisplayOrder,
+			ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+			Parent = playerGui,
+		})
+	end
+	local label = UI.label({
+		Name = "HeistTitle",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, H.Y),
+		Size = UDim2.fromOffset(H.Size * 6, H.Size),
+		Text = Locale.T("HEIST_TITLE"),
+		TextColor3 = C.Gold,
+		StrokeThickness = 4,
+		Parent = heistGui,
+	})
+	UI.autoScale(label)
+	UI.popIn(label)
+	task.delay(H.Pop + H.Hold, function()
+		local info = TweenInfo.new(H.Fade, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		TweenService:Create(label, info, { TextTransparency = 1 }):Play()
+		local stroke = label:FindFirstChildOfClass("UIStroke")
+		if stroke then
+			TweenService:Create(stroke, info, { Transparency = 1 }):Play()
+		end
+		task.delay(H.Fade + 0.05, function()
+			label:Destroy()
+		end)
+	end)
+	Juice.Punch(H.Fov, H.FovTime)
+	Juice.Shake(H.Shake, H.ShakeTime)
+end
+
 Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: any)
 	if kind == "Delivered" and type(data) == "table" then
 		local amount = tonumber(data.amount) or 0
@@ -394,6 +438,18 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		local ok, err = pcall(Cutscenes.Orbit, nil, Config.Cutscenes.Orbit.Seconds)
 		if not ok then
 			warn("[ClientMain] Orbit falhou:", err)
+		end
+	elseif kind == "Robbed" and type(data) == "table" then
+		-- o malote foi para a mão: ASSALTO!, soco de câmera e, na primeira vez nesta loja, a volta de câmera de 1,5 s
+		local ok, err = pcall(showHeistTitle)
+		if not ok then
+			warn("[ClientMain] ASSALTO! falhou:", err)
+		end
+		if data.first == true then
+			local okCut, errCut = pcall(Cutscenes.Heist, Config.Cutscenes.Heist.Seconds)
+			if not okCut then
+				warn("[ClientMain] Heist falhou:", errCut)
+			end
 		end
 	elseif kind == "TreadmillLevel" and type(data) == "table" then
 		-- nível novo da esteira (parte D): "Velocidade +0,2!"; no último, a velocidade máxima

@@ -35,7 +35,6 @@ local active = false
 local token = 0 -- cada ligar/desligar muda o número; o tempo limite antigo não desliga um alarme novo
 local plotIndexNow: number? = nil
 local lastPunch = -1e9
-local fovBase: number? = nil -- FOV de antes do soco (só existe durante o soco)
 
 local function clearBeam()
 	if beam then
@@ -77,33 +76,6 @@ local function buildBeam()
 	b.Parent = a0
 	beam = b
 	beamAttachment = a0
-end
-
--- soco de FOV: sobe e volta ao valor de antes (se vier outro soco no meio, mantém o valor original)
-local function punchFov()
-	local camera = workspace.CurrentCamera
-	if not camera then
-		return
-	end
-	if fovBase == nil then
-		fovBase = camera.FieldOfView
-	end
-	local base = fovBase :: number
-	local up = TweenService:Create(camera, TweenInfo.new(A.FovTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = base + A.FovPunch })
-	up.Completed:Connect(function()
-		local cam = workspace.CurrentCamera
-		if not cam then
-			fovBase = nil
-			return
-		end
-		local down = TweenService:Create(cam, TweenInfo.new(A.FovTime, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { FieldOfView = base })
-		down.Completed:Connect(function()
-			cam.FieldOfView = base
-			fovBase = nil
-		end)
-		down:Play()
-	end)
-	up:Play()
 end
 
 local function hide()
@@ -148,7 +120,7 @@ local function show(invaderName: string?, plotIndex: number?)
 	buildBeam()
 	if os.clock() - lastPunch >= A.Repunch then
 		lastPunch = os.clock()
-		punchFov()
+		Juice.Punch(A.FovPunch, A.FovTime)
 		Juice.Shake(A.Shake, A.ShakeTime)
 		FX.Sound("Alarm")
 	end

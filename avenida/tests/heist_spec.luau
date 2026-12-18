@@ -1,0 +1,56 @@
+-- O momento do assalto (parte D, Task 7): as regras puras do primeiro roubo e da cutscene (HeistRules), os números no Config,
+-- o texto, o Juice.Punch tirado do Alarm e o atributo Chased do Guards (pelo texto do código: os módulos usam serviços do Roblox)
+return function(t)
+	local HR = t.require("ReplicatedStorage/Shared/HeistRules")
+	local Config = t.require("ReplicatedStorage/Shared/Config")
+	local Strings = t.require("ReplicatedStorage/Shared/Strings")
+
+	-- FirstTime: só a primeira vez daquela loja, para aquele jogador
+	t.eq(HR.FirstTime({}, "Padaria"), true, "save novo: primeira vez")
+	t.eq(HR.FirstTime({ Padaria = true }, "Padaria"), false, "já roubou a Padaria")
+	t.eq(HR.FirstTime({ Padaria = true }, "Banco"), true, "outra loja é outra primeira vez")
+	t.eq(HR.FirstTime({ Padaria = false }, "Padaria"), true, "false não conta como roubada")
+	t.eq(HR.FirstTime(nil :: any, "Padaria"), true, "save sem a tabela: primeira vez, sem erro")
+
+	-- CutsceneAllowed: só com first e nenhum dos outros
+	t.eq(HR.CutsceneAllowed({ chased = false, knocked = false, invasionAlarm = false, first = true }), true)
+	t.eq(HR.CutsceneAllowed({ chased = false, knocked = false, invasionAlarm = false, first = false }), false, "sem first")
+	t.eq(HR.CutsceneAllowed({ chased = true, knocked = false, invasionAlarm = false, first = true }), false, "perseguido")
+	t.eq(HR.CutsceneAllowed({ chased = false, knocked = true, invasionAlarm = false, first = true }), false, "nocauteado")
+	t.eq(HR.CutsceneAllowed({ chased = false, knocked = false, invasionAlarm = true, first = true }), false, "alarme de invasão")
+	t.eq(HR.CutsceneAllowed({ first = true } :: any), true, "campos que faltam contam como livres")
+
+	-- Config e texto
+	local H = Config.Cutscenes.Heist
+	t.eq(H.Seconds, 1.5)
+	t.eq(H.Radius, 12)
+	t.eq(H.Height, 5)
+	t.eq(H.Turn, 200)
+	t.check(Strings.pt.HEIST_TITLE ~= nil and Strings.en.HEIST_TITLE ~= nil, "HEIST_TITLE em PT e EN")
+
+	-- o código: servidor marca e avisa; Chased no Guards; Juice.Punch no Alarm; Cutscenes.Heist e calm()
+	local data = t.readFile("avenida/src/ServerScriptService/Game/Data.luau")
+	t.check(string.find(data, "ShopsRobbed = {}", 1, true) ~= nil, "Data: Stats.ShopsRobbed")
+	local shops = t.readFile("avenida/src/ServerScriptService/Game/Shops.luau")
+	t.check(string.find(shops, "function Shops.Robbed", 1, true) ~= nil, "Shops.Robbed")
+	t.check(string.find(shops, 'FireClient(player, "Robbed"', 1, true) ~= nil, "Shops manda o Robbed")
+	t.check(string.find(shops, '"Heist"', 1, true) ~= nil, "Shops toca o Heist")
+	t.check(string.find(shops, "Shops.Robbed(player, station.id, station.register)", 1, true) ~= nil, "o caixa chama o Robbed")
+	local loot = t.readFile("avenida/src/ServerScriptService/Game/Loot.luau")
+	t.check(string.find(loot, "Registry.Shops.Robbed(player, item.shopId, item.host)", 1, true) ~= nil, "o item chama o Robbed")
+	local guards = t.readFile("avenida/src/ServerScriptService/Game/Guards.luau")
+	t.check(string.find(guards, 'SetAttribute("Chased"', 1, true) ~= nil, "Guards escreve o Chased")
+	local juice = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/Juice.luau")
+	t.check(string.find(juice, "function Juice.Punch(fov: number, time: number)", 1, true) ~= nil, "Juice.Punch")
+	local alarm = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/Alarm.luau")
+	t.check(string.find(alarm, "Juice.Punch(A.FovPunch, A.FovTime)", 1, true) ~= nil, "o Alarm usa o Juice.Punch")
+	t.check(string.find(alarm, "TweenService:Create(camera", 1, true) == nil, "o Alarm não mexe mais no FOV")
+	local cut = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/Cutscenes.luau")
+	t.check(string.find(cut, "function Cutscenes.Heist(seconds", 1, true) ~= nil, "Cutscenes.Heist")
+	t.check(string.find(cut, '"Chased"', 1, true) ~= nil, "calm() olha o Chased")
+	local fx = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/FX.luau")
+	t.check(string.find(fx, "handlers.Heist", 1, true) ~= nil, "efeito Heist no FX")
+	local main = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/ClientMain.client.luau")
+	t.check(string.find(main, 'kind == "Robbed"', 1, true) ~= nil, "ClientMain trata o Robbed")
+	t.check(string.find(main, "Juice.Punch", 1, true) ~= nil, "ClientMain dá o soco")
+end

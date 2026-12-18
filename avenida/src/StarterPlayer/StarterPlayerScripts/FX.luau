@@ -1019,6 +1019,46 @@ handlers.CashRain = function(pos, _, _, fancy)
 	end
 end
 
+-- O assalto (parte D, Task 7): notas caindo em volta do caixa/item e confete colorido subindo. Gráficos baixos: menos notas e
+-- nenhum confete (partícula). Com o modelo ReplicatedStorage/VFX/Heist (VFX Studio), ele toca no lugar e este código não cria nada.
+-- O som (Config.Sounds.Heist, no ponto) já toca no FX.Play.
+handlers.Heist = function(pos, _, _, fancy)
+	if not fancy and not lowGfx() then
+		return -- o modelo do Studio tocou
+	end
+	local cfg = F.Heist
+	local n = if lowGfx() then cfg.LowBills else cfg.Bills
+	local color = rgb(cfg.Color)
+	for _ = 1, n do
+		local bill = Instance.new("Part")
+		bill.Name = "FxBill"
+		bill.Anchored = true
+		bill.CanCollide = false
+		bill.CanTouch = false
+		bill.CanQuery = false
+		bill.Size = Vector3.new(1.1, 0.05, 0.55)
+		bill.Color = color
+		bill.Material = Enum.Material.SmoothPlastic
+		local sx, sz = (math.random() - 0.5) * cfg.Spread, (math.random() - 0.5) * cfg.Spread
+		bill.CFrame = CFrame.new(pos + Vector3.new(sx, cfg.Height + math.random() * 3, sz)) * CFrame.Angles(math.random() * 6, math.random() * 6, 0)
+		bill.Parent = folder()
+		local t = cfg.Fall * (0.8 + math.random() * 0.4)
+		local tw = TweenService:Create(bill, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			CFrame = CFrame.new(pos + Vector3.new(sx * 0.6, 0.4, sz * 0.6)) * CFrame.Angles(math.random() * 6, math.random() * 6, 0),
+		})
+		tw.Completed:Connect(function()
+			bill:Destroy()
+		end)
+		tw:Play()
+		Debris:AddItem(bill, t + 1)
+	end
+	if fancy then
+		for _, c in cfg.Colors do
+			burst(pos + Vector3.new(0, 2, 0), rgb(c), 0.5, math.floor(cfg.Confetti / #cfg.Colors), 22, 1.4)
+		end
+	end
+end
+
 -- Brilho dourado no malote das costas enquanto Carrying > 0. Liga pelo efeito BagGlow e também pelo atributo
 -- Carrying de cada personagem (o efeito pode chegar antes do atributo, ou se perder, e quem entra depois não o
 -- recebe). Um brilho por personagem (glowing).
