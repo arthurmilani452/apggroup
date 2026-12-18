@@ -50,6 +50,9 @@
 	                                          entre vizinhos) e quantos segundos depois do primeiro ele salta
 	  • Foam(t, amp, period, phase, alpha) -> offset, transparency: quanto a espuma foi para a areia (de -amp a amp) e a
 	                                          Transparency da Texture (alpha[1] lá na areia, mais branca, até alpha[2] no mar)
+	Task 3 da parte C (a viatura da polícia; flash = Config.Police.Post.Flash):
+	  • SirenLit(t, flash)                 -> 1 | 2: qual giroflex (atributo Color) está aceso no instante t (s); troca a cada
+	                                          `flash` s, começando no 1 (todo mundo vê o mesmo, pelo relógio do servidor)
 	Task 32 (rua com mais detalhe: os semáforos das faixas de pedestre; T = Config.WorldLife.Traffic):
 	  • TrafficLamp(t, half, T)            -> "Verde" | "Amarelo" | "Vermelho": a lâmpada acesa no instante t (s) do semáforo
 	                                          da fase `half` (0 ou 1, o atributo Traffic): cada fase dura T.Phase s e os últimos
@@ -390,6 +393,11 @@ function WorldLifeRules.TrafficLamp(t: number, half: number, T: any): string
 		return "Amarelo"
 	end
 	return "Vermelho"
+end
+
+-- o giroflex aceso: o 1 na primeira metade do ciclo, o 2 na segunda
+function WorldLifeRules.SirenLit(t: number, flash: number): number
+	return (math.floor(t / math.max(flash, 1e-3)) % 2) + 1
 end
 
 return WorldLifeRules

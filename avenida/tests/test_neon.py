@@ -26,7 +26,7 @@ import world  # noqa: E402
 from common import RNG  # noqa: E402
 from decor import B, C, D, FLOOR, frame, rod, sign  # noqa: E402
 from rbxlx import Inst  # noqa: E402
-from test_blender_models import BLENDER, _edge_points, _in_hitbox, _islands, _walk_inst, rows  # noqa: E402
+from test_blender_models import BLENDER, PENDING_MODELS, _edge_points, _in_hitbox, _islands, _walk_inst, rows  # noqa: E402
 from test_builder import PART_CLASSES  # noqa: E402
 from test_construcoes import _anchor_box, _color, _geom, _isolated, _parts_of, _same_draws  # noqa: E402
 
@@ -689,7 +689,7 @@ def test_flying_cars_fit_the_view_budget(mapa):
     _, anchors, _ = mapa
     stats = rows()
     cx = (ZONE4[0] + ZONE4[1]) / 2
-    view = sum(stats[n]["triangles"] for n, (x, _, z), _, _ in anchors if math.hypot(x - cx, z) <= 300)
+    view = sum(stats[n]["triangles"] for n, (x, _, z), _, _ in anchors if n not in PENDING_MODELS and math.hypot(x - cx, z) <= 300)
     view += len(neon.SKY_ROUTES) * stats["CarroVoador"]["triangles"]
     assert view <= 450000, view
 

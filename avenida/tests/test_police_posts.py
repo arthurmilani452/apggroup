@@ -1,0 +1,133 @@
+"""Postos policiais e viaturas no mapa (fase 3, parte C, Task 3).
+
+Workspace.Police tem, para cada zona com polícia (2 a 5, nenhuma na 1 nem na praça): o Post_<zona>, uma peça fantasma no chão da
+calçada, com o atributo Zone, a até 3 studs de uma pista (Map.Walkways) da mesma zona; e a Viatura_<zona>, a âncora de troca
+Viatura na rua junto do meio-fio, com Model3D, Anchor fantasma e Hitbox que colide, que não cobre nenhuma pista (o pedestre não
+bate). O corpo de blocos leva duas peças Giroflex de 0,5 stud (atributo Color 1 ou 2) no teto; a tela as pisca (WorldLife, atributo
+Siren; a conta pura, SirenLit, no Shared/WorldLifeRules; Config.Police.Post).
+"""
+import math
+import os
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+AVENIDA = os.path.normpath(os.path.join(HERE, ".."))
+SRC = os.path.join(AVENIDA, "src")
+sys.path.insert(0, os.path.join(AVENIDA, "builder"))
+sys.path.insert(0, HERE)
+
+import build  # noqa: E402
+from test_builder import _attrs, _box, _flag, _kids, _lanes, _name, _prop, _seg_point, _walk  # noqa: E402
+
+ZONES = (2, 3, 4, 5)
+_WS = {}
+
+
+def _read(*path):
+    with open(os.path.join(SRC, *path), encoding="utf-8") as f:
+        return f.read()
+
+
+def _ws(tmp_path):
+    if "ws" not in _WS:
+        root = ET.parse(build.build(str(tmp_path / "policia.rbxlx"))).getroot()
+        _WS["ws"] = next(i for i in root.findall("Item") if i.get("class") == "Workspace")
+    return _WS["ws"]
+
+
+def _police(tmp_path):
+    kids = _kids(_ws(tmp_path))
+    assert "Police" in kids, sorted(kids)
+    return _kids(kids["Police"])
+
+
+def test_four_posts_with_zone(tmp_path):
+    police = _police(tmp_path)
+    posts = {n: p for n, p in police.items() if n.startswith("Post_")}
+    assert sorted(posts) == [f"Post_{z}" for z in ZONES]
+    for z in ZONES:
+        post = posts[f"Post_{z}"]
+        assert _attrs(post).get("Zone") == z
+        assert not _flag(post, "CanCollide") and _prop(post, "Transparency").text == "1"
+    assert not any(_attrs(p).get("Zone") in (0, 1) for p in police.values())
+    assert sorted(n for n in police if n.startswith("Viatura_")) == [f"Viatura_{z}" for z in ZONES]
+
+
+def test_post_next_to_lane_of_its_zone(tmp_path):
+    ws = _ws(tmp_path)
+    police = _police(tmp_path)
+    lanes = _lanes(ws)
+    for z in ZONES:
+        px, _, pz = _box(police[f"Post_{z}"])[0]
+        near = [_seg_point(a, b, px, pz) for _, a, b, zone in lanes if zone == z]
+        assert near and min(near) <= 3.0, (z, min(near, default=None))
+
+
+def _rect(item):
+    """O pé da caixa (centro, eixos, meias medidas no chão)."""
+    p, axes, half = _box(item)
+    return (p[0], p[2]), [(axes[j][0], axes[j][2]) for j in (0, 2)], (half[0], half[2])
+
+
+def _inside(rect, x, z, pad=0.0):
+    c, (u, v), (hu, hv) = rect
+    du, dv = x - c[0], z - c[1]
+    return abs(du * u[0] + dv * u[1]) <= hu + pad and abs(du * v[0] + dv * v[1]) <= hv + pad
+
+
+def test_car_anchor_and_hitbox_clear_of_lanes(tmp_path):
+    ws = _ws(tmp_path)
+    police = _police(tmp_path)
+    lanes = _lanes(ws)
+    for z in ZONES:
+        car = police[f"Viatura_{z}"]
+        attrs = _attrs(car)
+        assert attrs["Model3D"] == "Viatura" and attrs.get("Siren") is True
+        kids = _kids(car)
+        assert {"Anchor", "Hitbox"} <= set(kids)
+        anchor, hit = kids["Anchor"], kids["Hitbox"]
+        assert not _flag(anchor, "CanCollide") and _prop(anchor, "Transparency").text == "1"
+        assert _flag(hit, "CanCollide") and not _flag(hit, "CanTouch") and _flag(hit, "CanQuery")
+        rect = _rect(hit)
+        for _, a, b, _zone in lanes:  # nenhuma pista (a faixa do pedestre inteira, com o corpo) passa por dentro do carro
+            n = 40
+            for k in range(n + 1):
+                x, zz = a[0] + (b[0] - a[0]) * k / n, a[2] + (b[2] - a[2]) * k / n
+                assert not _inside(rect, x, zz, pad=1.0), (z, a, b)
+        # o carro está na rua (|z| menor que a calçada) e perto do posto da zona
+        cx, _, cz = _box(hit)[0]
+        px, _, pz = _box(police[f"Post_{z}"])[0]
+        assert abs(cz) < 18.0 and math.hypot(cx - px, cz - pz) < 25.0, (z, cx, cz, px, pz)
+        assert (cz > 0) == (pz > 0)
+
+
+def test_car_blocks_body_has_two_giroflex(tmp_path):
+    police = _police(tmp_path)
+    for z in ZONES:
+        car = police[f"Viatura_{z}"]
+        parts = [p for p in car.findall("Item") if _name(p) == "Giroflex"]
+        assert len(parts) == 2, z
+        assert sorted(_attrs(p).get("Color") for p in parts) == [1, 2]
+        for p in parts:
+            assert _box(p)[2] == pytest.approx((0.25, 0.25, 0.25))  # 0,5 stud de lado
+            assert not _flag(p, "CanCollide")
+        names = {_name(p) for p in _walk(car)}
+        assert {"CarBody", "CarCabin", "Wheel"} <= names
+
+
+def test_config_post_and_client_siren():
+    config = _read("ReplicatedStorage", "Shared", "Config.luau")
+    police = config[config.index("Config.Police = {"):]
+    police = police[:police.index("\n}\n")]
+    assert re.search(r"Post = \{\s*Flash = 0\.5,\s*Colors = \{ \{ 255, 40, 40 \}, \{ 40, 90, 255 \} \},\s*Light = 6", police)
+    life = _read("StarterPlayer", "StarterPlayerScripts", "WorldLife.luau")
+    block = life[re.search(r"\n\tSiren = \{", life).start():]
+    assert "R.SirenLit(" in block and "GetServerTimeNow()" in block and "Config.Police.Post" in life
+    assert 'string.sub(d.Name, 1, 8) == "Giroflex"' in life or 'Giroflex' in life
+    assert "LowGfx" in block or "low" in block
+    rules = _read("ReplicatedStorage", "Shared", "WorldLifeRules.luau")
+    assert "function WorldLifeRules.SirenLit(" in rules

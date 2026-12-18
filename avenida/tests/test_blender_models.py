@@ -32,6 +32,11 @@ MAP_WIDTHS = {"Vulcao": 620, "ArvoreRedonda": 8}
 SLACK = 0.10
 
 
+# âncoras cujo modelo do Blender ainda não foi enviado (sem linha no models.json): fica o corpo de blocos e as contas por modelo
+# (triângulos, caixa) as pulam. A Viatura da polícia (parte C, Task 3) até a Task 7 mandar o modelo; sai da lista quando a linha chegar
+PENDING_MODELS = frozenset({"Viatura"})
+
+
 def rows():
     with open(MODELS_JSON, encoding="utf-8") as f:
         return {row["name"]: row for row in json.load(f)}

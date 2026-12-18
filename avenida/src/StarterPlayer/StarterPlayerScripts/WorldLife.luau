@@ -50,6 +50,12 @@
 	             relógio do servidor: todo mundo vê a mesma cor; troca a cada 6 s, com 2 s de amarelo); apagada, a lâmpada vira
 	             plástico escuro da cor dela. Só escreve quando a cor troca, então continua com "gráficos baixos" (como o relógio).
 	  • WorldLife.Start()
+	Task 3 da parte C (a viatura da polícia) põe:
+	  • Siren    (a âncora Viatura, atributo Siren = true): os dois giroflex (as peças Giroflex em blocos, com o atributo Color 1
+	             ou 2; no modelo do Blender, as Giroflex_FF2828 e Giroflex_285AFF, o vermelho é o 1 e o azul o 2; só as do clone
+	             quando ele chega) piscam, um aceso e o outro apagado, trocando a cada Config.Police.Post.Flash s (R.SirenLit no
+	             relógio do servidor: todo mundo vê o mesmo). Aceso: neon na cor de Config.Police.Post.Colors e uma PointLight de
+	             alcance Post.Light; apagado: plástico escuro. Com "gráficos baixos" só a cor troca, sem luz nenhuma.
 	Como fica leve:
 	  - um laço só (RunService.Heartbeat) para tudo;
 	  - cada coisa com um atributo da tabela HANDLERS (e cada rota do céu) vira uma entrada quando aparece (o Workspace
@@ -703,6 +709,46 @@ local function trafficReset(e: Entry)
 	e.lit = nil
 end
 
+-- Task 3 da parte C ------------------------------------------------
+
+local POST = Config.Police.Post
+local SIREN_HEX = { FF2828 = 1, ["285AFF"] = 2 } -- o sufixo do nome das peças do modelo do Blender: Giroflex_<RRGGBB>
+
+-- o giroflex de cada cor (1 e 2): as peças <Giroflex...> do clone do modelo ou, sem ele, as do corpo em blocos (o atributo Color)
+local function sirenLights(inst: Instance, clone: Instance?): { [number]: { Light } }
+	local out: { [number]: { Light } } = { {}, {} }
+	local dim = W.Blink.Dim
+	for _, d in (clone or inst):GetDescendants() do
+		if d:IsA("BasePart") and string.sub(d.Name, 1, 8) == "Giroflex" then
+			local which = d:GetAttribute("Color") or SIREN_HEX[string.sub(d.Name, 10, 15)]
+			if which == 1 or which == 2 then
+				local c = d.Color
+				table.insert(out[which], { part = d, material = d.Material, color = c, dark = Color3.new(c.R * dim, c.G * dim, c.B * dim), lit = true })
+			end
+		end
+	end
+	return out
+end
+
+-- tira a luz de uma peça (as da tela, que o servidor não vê)
+local function sirenOff(l: Light)
+	local light = l.part:FindFirstChild("SirenLight")
+	if light then
+		light:Destroy()
+	end
+end
+
+-- põe os giroflex como o gerador e o modelo fizeram (acesos, sem luz)
+local function sirenReset(e: Entry)
+	for _, lights in e.siren or {} do
+		for _, l in lights do
+			setLight(l, true)
+			sirenOff(l)
+		end
+	end
+	e.lit = nil
+end
+
 ---------------------------------------------------------------------
 -- Os efeitos, por atributo
 ---------------------------------------------------------------------
@@ -1250,6 +1296,59 @@ local HANDLERS: { [string]: any } = {
 			end
 		end,
 		drop = trafficReset,
+	},
+	Siren = {
+		add = function(inst: Instance)
+			local pos = placeOf(inst)
+			if inst:GetAttribute("Siren") ~= true or not pos then
+				return nil
+			end
+			return { pos = pos }
+		end,
+		step = function(e: Entry)
+			local clone = e.inst:FindFirstChild("Model3D")
+			if not e.siren or clone ~= e.model then
+				-- o modelo chegou (ou trocou): volta as de antes e pega os giroflex novos, uma vez
+				sirenReset(e)
+				e.model = clone
+				e.siren = sirenLights(e.inst, clone)
+			end
+			-- o relógio do servidor (todo mundo vê o mesmo); com "gráficos baixos" só a cor troca, e a luz sai
+			local lit = R.SirenLit(Workspace:GetServerTimeNow(), POST.Flash)
+			if lit ~= e.lit or low ~= e.low then
+				e.lit, e.low = lit, low
+				for which, lights in e.siren do
+					for _, l in lights do
+						local on = which == lit
+						setLight(l, on)
+						local light = l.part:FindFirstChild("SirenLight")
+						if on and not low then
+							if not light then
+								local created = Instance.new("PointLight")
+								created.Name = "SirenLight"
+								created.Shadows = false
+								created.Brightness = 3
+								created.Range = POST.Light
+								created.Color = rgb(POST.Colors[which])
+								created.Parent = l.part
+							end
+						elseif light then
+							light:Destroy()
+						end
+					end
+				end
+			end
+		end,
+		sleep = function(e: Entry)
+			-- longe da câmera: apaga a luz (o neon que sobrar fica como estava; a próxima volta recomeça)
+			for _, lights in e.siren or {} do
+				for _, l in lights do
+					sirenOff(l)
+				end
+			end
+			e.lit = nil
+		end,
+		drop = sirenReset,
 	},
 }
 

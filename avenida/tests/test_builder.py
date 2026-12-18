@@ -379,7 +379,7 @@ def test_each_part_draws_from_its_own_seed(monkeypatch, part):
         return rows, varied
 
     normal, shifted = build(False), build(True)
-    assert [f.name for f in normal[0]] == [f.name for f in shifted[0]] == ["Map", "Plots", "Zones", "Shops"]
+    assert [f.name for f in normal[0]] == [f.name for f in shifted[0]] == ["Map", "Plots", "Zones", "Shops", "Police"]
     rows0, varied0 = flat(*normal)
     rows1, varied1 = flat(*shifted)
     assert varied0 and varied1 and varied0 != varied1, part  # a parte foi achada e o sorteio a mais mudou ela
@@ -767,13 +767,18 @@ def _hits_rect(item, pts, center, axes, half):
 def test_road_and_base_paths_are_clear(tmp_path):
     ws = _workspace(tmp_path)
     barrier = _pos(_kids(_kids(ws)["Map"])["Barrier"])[0]
-    blocking = _blocking(ws)
+    police = {id(p) for p in _parts(_kids(ws)["Police"])}  # as viaturas paradas rente ao meio-fio (parte C, Task 3)
+    blocking = [(p, pts) for p, pts in _blocking(ws) if id(p) not in police]
     bad = []
     # pista: |z| < 18 de x = 45 até a barreira
     x0, x1 = 45, barrier - 1.5
     for p, pts in blocking:
         if _hits_rect(p, pts, ((x0 + x1) / 2, 0), ((1, 0), (0, 1)), ((x1 - x0) / 2, 18)):
             bad.append(("pista", _name(p), round(_pos(p)[0], 1)))
+    # a viatura fica rente ao meio-fio: o meio da pista (|z| < 12, dois terços dela) continua livre para quem anda de ponta a ponta
+    for p, pts in _blocking(ws):
+        if id(p) in police and _hits_rect(p, pts, ((x0 + x1) / 2, 0), ((1, 0), (0, 1)), ((x1 - x0) / 2, 12)):
+            bad.append(("pista (viatura)", _name(p), round(_pos(p)[0], 1)))
     # caminho da praça (raio 45) até a frente de cada terreno (raio 125), 8 de largura + 1 de folga de cada lado
     r0, r1 = common.MAP["PlazaRadius"], common.MAP["PlotRadius"] - common.MAP["PlotDepth"] / 2
     for ang in common.MAP["PlotAngles"]:
@@ -1526,6 +1531,9 @@ CAR_MODELS = {"CarroHatch", "CarroSeda", "CarroPicape", "CarroVelho"}
 BLENDER = os.path.join(HERE, "..", "art", "blender")
 
 
+PENDING_MODELS = frozenset({"Viatura"})  # o mesmo do test_blender_models: a viatura ainda sem modelo (parte C, Task 3)
+
+
 def _models_json():
     with open(os.path.join(BLENDER, "out", "models.json"), encoding="utf-8") as f:
         return {row["name"]: row for row in json.load(f)}
@@ -1698,6 +1706,8 @@ def test_swap_triangle_budget(tmp_path):
     inside = outside = 0
     used = set()
     for name, (x, _, z), _, _ in common.ANCHORS:
+        if name in PENDING_MODELS:
+            continue
         assert name in stats, name
         used.add(name)
         tris = stats[name]["triangles"]
@@ -1778,6 +1788,8 @@ def test_low_gfx_cull_draws_about_one_view(tmp_path):
     rows = []
     for m in _anchored(ws):
         attrs = _attrs(m)
+        if attrs["Model3D"] in PENDING_MODELS:
+            continue
         row = stats[attrs["Model3D"]]
         scale = attrs.get("Model3DScale", 1)
         scale = max(scale) if isinstance(scale, tuple) else scale

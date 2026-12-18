@@ -452,6 +452,9 @@ Config.Police = {
 	DownTime = 20,
 	Reinforce = 1,
 	WakeCheck = 2,
+	-- Posto policial e viatura parada (Task 3; WorldLife, atributo Siren): o giroflex pisca a cada Flash s, vermelho e azul
+	-- (Colors, na ordem do atributo Color 1 e 2); Light = alcance (studs) da luz da cor acesa, só com "gráficos bons"
+	Post = { Flash = 0.5, Colors = { { 255, 40, 40 }, { 40, 90, 255 } }, Light = 6 },
 }
 -- Visual dos seguranças (Task 23): personagem R15 do Roblox (Players:CreateHumanoidModelFromDescription) com as
 -- cores do corpo do HumanoidDescription e peças de uniforme soldadas (sem colisão, sem massa). Cores em { R, G, B }.

@@ -32,6 +32,9 @@ tchachings, as notas e os braços indo e voltando), com os números do Config.
 A folha 37_alarme (parte D, Task 9) mostra o alarme com cara de filme POSADO na Pastelaria (render.mjs --alarme, de noite para a luz
 vermelha aparecer, o farol parado num ângulo) e um desenho do Pillow da borda vermelha da tela de quem está dentro da loja, por cima
 de uma foto de dentro, com os números do Config.FX.ScreenEdge (no pico do pulso).
+A folha 39_postos (parte C, Task 3) mostra a viatura de cada zona com polícia, com o giroflex POSADO aceso (render.mjs --sirene=<1|2>: o
+halo e a luz de um dos dois, como o Siren do WorldLife.luau na tela; no jogo eles trocam a cada 0,5 s); o corpo é o de blocos, o modelo
+do Blender (Task 7) ainda não chegou.
 A folha 38_parte_d (parte D, Task 11) resume a parte D: cinco fotos das folhas 31 a 37 (as posadas marcadas com Posado*) e um
 desenho do Pillow com uma linha por folha e os números do Config.
 """
@@ -429,6 +432,34 @@ FOLHAS = [
              "esteira e nível novo."
              "|* Na prévia não há jogador nem servidor: os quadros marcados com Posado* são montados na prévia 3D e o desenho é "
              "do Pillow, não capturas do Roblox rodando."),
+    dict(
+        nome="39_postos", titulo="Postos policiais e viaturas",
+        subtitulo="Cada zona de 2 a 5 ganha um posto na calçada e uma viatura parada na rua, encostada no meio-fio. O giroflex "
+                  "pisca vermelho e azul, a cada meio segundo. A viatura mostra o corpo de blocos até o modelo do Blender chegar.",
+        fotos=[
+            ("zona2", "cam:332,5.5,23:345,3.2,14.9:2", ["--sirene=1"], ("Praia (zona 2)|A viatura junto do meio-fio, com o "
+             "giroflex vermelho aceso. Posado*")),
+            ("zona3", "cam:532,5.5,-23:545,3.2,-14.9:3", ["--sirene=2"], ("Deserto (zona 3)|O azul aceso: o corpo é azul-escuro e "
+             "branco. Posado*")),
+            ("zona4", "cam:732,5.5,23:745,3.2,14.9:4", ["--sirene=1"], ("Cidade Neon (zona 4)|De dia o giroflex é só cor. "
+             "Posado*")),
+            ("zona5", "cam:931,5.5,-23:944.3,3.2,-14.9:5", ["--sirene=2"], ("Bairro Nobre (zona 5)|Uma viatura por zona com "
+             "polícia. Posado*")),
+            ("noite_vermelho", "cam:334,4.5,20:345,3.4,14.9:2", ["--sirene=1", "--clock=22"], ("À noite, vermelho|A luz de 6 studs "
+             "pinta a rua. Posado*")),
+            ("noite_azul", "cam:334,4.5,20:345,3.4,14.9:2", ["--sirene=2", "--clock=22"], ("À noite, azul|Meio segundo depois: "
+             "o outro giroflex. Posado*")),
+            ("posto", "cam:352,8,6:345,0.5,19.5:2", [], ("A viatura vista da areia|O posto é uma peça fantasma no chão da calçada, ao lado: não aparece, só marca o ponto da patrulha")),
+        ],
+        nota="Como funciona"
+             "|Postos: um por zona de 2 a 5, no meio de uma pista dos pedestres, num trecho livre de porta e poste; a viatura "
+             "fica na rua ao lado, sem cobrir nenhuma pista. Nada na zona 1 (a do tutorial) nem na praça."
+             "|Giroflex: duas peças de 0,5 stud no teto. A tela de cada jogador pisca um de cada vez (o relógio do servidor, "
+             "todos veem o mesmo) com neon e uma luz da cor; com gráficos baixos, só a cor troca, sem luz."
+             "|A viatura é uma âncora de troca como os carros parados: quando o modelo do Blender chegar, ele entra no lugar "
+             "do corpo de blocos, e este fica por baixo de reserva."
+             "|* Na prévia não há jogador: o giroflex foi posado em um dos dois instantes (no jogo troca a cada 0,5 s) e a "
+             "viatura mostra o corpo de blocos, porque o modelo do Blender ainda não foi enviado."),
 ]
 
 

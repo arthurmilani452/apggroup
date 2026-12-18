@@ -2713,4 +2713,5 @@ def build_world(asset_ids=None):
     walkways = build_walkways(m, shop_folder)  # Task 34: as pistas dos pedestres, do mapa já montado (não sorteia)
     m.add(walkways)
     m.add(build_critters(m, shop_folder, walkways))  # Task 35: os lugares dos bichinhos, do mapa e das pistas (não sorteia)
-    return [m, plots, zones, shop_folder]
+    import police  # Task 3 (parte C): os postos e as viaturas, do mapa e das pistas já montados (não sorteia); police importa world
+    return [m, plots, zones, shop_folder, police.build_police(m, shop_folder, walkways)]

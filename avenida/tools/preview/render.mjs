@@ -2,7 +2,7 @@
 //
 //   node avenida/tools/preview/render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>]
 //        [--pedestres[=<zona>]] [--bichos[=<zona>]] [--clima] [--semaforo=<s>] [--fechada=<Id>,...] [--alarme=<Id>[,<Id>]]
-//        [--giro=<graus>] [--caixa=<Id>[,<Id>]] [--anel=<Id>:<lugar>[,...]] [--progresso=<0 a 1>] [--debug] [câmera ...]
+//        [--giro=<graus>] [--sirene=<1|2>] [--caixa=<Id>[,<Id>]] [--anel=<Id>:<lugar>[,...]] [--progresso=<0 a 1>] [--debug] [câmera ...]
 //
 // --debug: o nome da câmera (ou o "cam:...") escrito no canto de baixo de cada foto, para achar a câmera depois. Sem a opção
 // (Task 36a), as fotos saem sem nenhum texto: são as que vão para o dono.
@@ -28,6 +28,9 @@
 // --alarme=<Id>[,<Id>]: o alarme com cara de filme (parte D, Task 9) POSADO nessas lojas, como o Siren do FX.luau na tela do jogo:
 // as luzes da loja na cor do Config.FX.Siren.Tint, a luz da peça Alarm acesa e o farol em cima dela (a cúpula, o espelho e os dois
 // fachos), parado no ângulo --giro=<graus> (35 sem a opção). Sem a opção, nada muda.
+// --sirene=<1|2>: o giroflex da viatura da polícia (parte C, Task 3) POSADO, como o Siren do WorldLife.luau na tela do jogo: o giroflex
+// de Color 1 (vermelho) ou 2 (azul) aceso (um halo e uma luz da cor dele, como a PointLight do Config.Police.Post) e o outro apagado
+// (escuro). No jogo eles trocam a cada 0,5 s; na foto fica parado. Sem a opção, nada muda.
 // --caixa=<Id>[,<Id>]: o segurar E com cara de filme (parte D, Task 8) POSADO no caixa dessas lojas, como o RobberyFX na tela do
 // jogo: o modelo Caixa no lugar do Register com a gaveta aberta, um boneco com os braços na pose do RobberyRules.ArmPose, as notas
 // no meio do voo da gaveta para a mão e o anel em volta, aceso até --progresso=<0 a 1> (0,6 sem a opção; 0 = ninguém segurando:
@@ -68,6 +71,7 @@ const traffic = trafficArg ? Number(trafficArg.slice('--semaforo='.length)) : nu
 const alarmArg = args.find((a) => a.startsWith('--alarme='));
 const turnArg = args.find((a) => a.startsWith('--giro='));
 const turn = turnArg ? Number(turnArg.slice('--giro='.length)) : null;
+const sirenArg = args.find((a) => a.startsWith('--sirene='));
 const robArg = args.find((a) => a.startsWith('--caixa='));
 const ringArg = args.find((a) => a.startsWith('--anel='));
 const progressArg = args.find((a) => a.startsWith('--progresso='));
@@ -90,10 +94,10 @@ if (clockArg && !(clock >= 0 && clock < 24)) {
 }
 const [sceneArg, outArg, ...only] = args.filter(
 	(a, i) => a !== '--check-models' && !skip.has(i) && !a.startsWith('--clock=') && a !== pedArg && a !== critterArg && a !== '--clima' && a !== trafficArg && a !== closedArg && a !== '--debug'
-		&& a !== alarmArg && a !== turnArg && a !== robArg && a !== ringArg && a !== progressArg,
+		&& a !== alarmArg && a !== sirenArg && a !== turnArg && a !== robArg && a !== ringArg && a !== progressArg,
 );
 if (!sceneArg || !outArg) {
-	console.error('uso: node render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>] [--pedestres[=<zona>]] [--bichos[=<zona>]] [--semaforo=<s>] [--clima] [--fechada=<Id>,...] [--alarme=<Id>[,<Id>]] [--giro=<graus>] [--caixa=<Id>[,<Id>]] [--anel=<Id>:<lugar>[,...]] [--progresso=<0 a 1>] [--debug] [câmera ...]');
+	console.error('uso: node render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>] [--pedestres[=<zona>]] [--bichos[=<zona>]] [--semaforo=<s>] [--clima] [--fechada=<Id>,...] [--alarme=<Id>[,<Id>]] [--giro=<graus>] [--sirene=<1|2>] [--caixa=<Id>[,<Id>]] [--anel=<Id>:<lugar>[,...]] [--progresso=<0 a 1>] [--debug] [câmera ...]');
 	process.exit(1);
 }
 const scenePath = path.resolve(sceneArg);
@@ -154,6 +158,7 @@ try {
 	if (closedShops) query.push(`fechada=${encodeURIComponent(closedShops)}`);
 	if (alarmArg) query.push(`alarme=${encodeURIComponent(alarmArg.slice('--alarme='.length))}`);
 	if (turn !== null) query.push(`giro=${turn}`);
+	if (sirenArg) query.push(`sirene=${encodeURIComponent(sirenArg.slice('--sirene='.length))}`);
 	if (robArg) query.push(`caixa=${encodeURIComponent(robArg.slice('--caixa='.length))}`);
 	if (ringArg) query.push(`anel=${encodeURIComponent(ringArg.slice('--anel='.length))}`);
 	if (progress !== null) query.push(`progresso=${progress}`);

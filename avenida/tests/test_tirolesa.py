@@ -31,7 +31,7 @@ import common  # noqa: E402
 import shops  # noqa: E402
 import trampolines  # noqa: E402
 import zipline as zp  # noqa: E402
-from test_builder import (PART_CLASSES, _attrs, _box, _corners, _flag, _kids, _name, _parts, _pos, _prop, _size,  # noqa: E402
+from test_builder import (PART_CLASSES, PENDING_MODELS, _attrs, _box, _corners, _flag, _kids, _name, _parts, _pos, _prop, _size,  # noqa: E402
                           _walk, terrain_columns)
 
 EPS = 1e-3
@@ -335,7 +335,7 @@ def test_zipline_ride_is_clear(tmp_path):
         if any(_hit(r, box) and _obb_hits_aabb(_box(p), r) for r in rider):
             bad.append((_name(p), [round(v, 1) for v in _pos(p)]))
     for name, (x, y0, z), ry, scale in _WS["anchors"]:
-        if name in ("TorreTirolesa", "TorreTirolesaBaixa"):
+        if name in ("TorreTirolesa", "TorreTirolesaBaixa") or name in PENDING_MODELS:
             continue
         box = _model_box(name, x, y0, z, ry, scale)
         if box[1][1] <= 0.5:
@@ -529,7 +529,7 @@ def test_ladder_spot_is_clear(tmp_path):
             assert not _hit(box, other) or _name(p).startswith(("Zone", "Checker")), (_name(p), _pos(p))
         bx, _, bz = _pos(_kids(b)["Anchor"])
         for name, (x, y0, z), ry, scale in _WS["anchors"]:
-            if name == "Escada" or (abs(x - bx) < 1e-6 and abs(z - bz) < 1e-6):
+            if name == "Escada" or name in PENDING_MODELS or (abs(x - bx) < 1e-6 and abs(z - bz) < 1e-6):
                 continue
             mb = _model_box(name, x, y0, z, ry, scale)
             assert not _hit(box, (mb[0], (mb[1][0], max(mb[1][1], 0.6), mb[1][2]))) or mb[1][1] <= 0.5, (name, x, z)

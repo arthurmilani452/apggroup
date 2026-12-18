@@ -30,7 +30,7 @@ import world  # noqa: E402
 import zipline  # noqa: E402
 from rbxlx import Content, Inst, Token, write_place  # noqa: E402
 from test_builder import VIEW_RADIUS, _flat_tree, _zone_centres, terrain_columns  # noqa: E402
-from test_blender_models import rows  # noqa: E402
+from test_blender_models import PENDING_MODELS, rows  # noqa: E402
 from test_preview_swaps import load_export  # noqa: E402
 
 AVENIDA = os.path.normpath(os.path.join(HERE, ".."))
@@ -429,7 +429,7 @@ def test_sea_triangle_budget(mapa):
     for ang in common.MAP["PlotAngles"]:
         px, pz = common.MAP["PlotRadius"] * math.cos(math.radians(ang)), common.MAP["PlotRadius"] * math.sin(math.radians(ang))
         assert math.hypot(px - cx, pz - cz) > VIEW_RADIUS
-    view = sum(stats[name]["triangles"] for name, (x, _, z), _, _ in anchors if math.hypot(x - cx, z - cz) <= VIEW_RADIUS)
+    view = sum(stats[name]["triangles"] for name, (x, _, z), _, _ in anchors if name not in PENDING_MODELS and math.hypot(x - cx, z - cz) <= VIEW_RADIUS)
     school = _numbers(_config_leaps()["Peixe"], "School")[0]
     clones = 2 * (school * stats["Peixe"]["triangles"] + stats["Golfinho"]["triangles"])
     assert view + clones <= 600000, (view, clones)

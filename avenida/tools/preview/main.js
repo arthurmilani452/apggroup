@@ -387,6 +387,9 @@ const DOOR_STATES = Object.fromEntries((new URLSearchParams(location.search).get
 // ?giro=<graus> (o ângulo do espelho do farol na foto; no jogo ele gira a Config.FX.Siren.SpinSpeed)
 const ALARMED = new Set((new URLSearchParams(location.search).get('alarme') || '').split(',').filter(Boolean));
 const ALARM_TURN = Number(new URLSearchParams(location.search).get('giro') ?? 35);
+// o giroflex da viatura da polícia (parte C, Task 3), POSADO: ?sirene=<1|2> (o render.mjs --sirene) é qual dos dois está aceso
+const SIREN_LIT = Number(new URLSearchParams(location.search).get('sirene') || 0);
+const sirenLights = []; // as luzes dos giroflex acesos, no formato de lights
 // o segurar E com cara de filme (parte D, Task 8), POSADO: ?caixa=<Id>[,<Id>] (o render.mjs --caixa) no caixa dessas lojas e
 // ?anel=<Id>:<lugar>[,...] (--anel) em volta desses itens; ?progresso=<0 a 1> (--progresso) é o quanto do segurar já passou
 const ROBBED = new Set((new URLSearchParams(location.search).get('caixa') || '').split(',').filter(Boolean));
@@ -983,6 +986,30 @@ function alarmLayer(A) {
 	}
 }
 
+// o giroflex da viatura (parte C, Task 3), como o Siren do WorldLife.luau na tela: o aceso ganha um halo (bola de neon aditiva) e uma
+// PointLight da cor dele; o apagado, uma capa escura (plástico escuro). O Config.Police.Post.Light vira o alcance da luz.
+function sirenLayer(list) {
+	for (const g of list) {
+		const c = new THREE.Vector3(...g.pos);
+		if (g.which === SIREN_LIT) {
+			const col = rgb(g.color);
+			const halo = new THREE.Mesh(new THREE.SphereGeometry(g.size[0] * 2.6, 24, 12),
+				new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+			halo.position.copy(c);
+			halo.renderOrder = 3;
+			const core = new THREE.Mesh(new THREE.BoxGeometry(...g.size.map((v) => v * 1.04)), new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(1.4), fog: false }));
+			core.position.copy(c);
+			scene.add(halo, core);
+			sirenLights.push([...g.pos, g.color, 6, 2.5]);
+		} else {
+			const cover = new THREE.Mesh(new THREE.BoxGeometry(...g.size.map((v) => v * 1.04)), material('SmoothPlastic', 0));
+			cover.material.color.copy(rgb(g.color)).multiplyScalar(0.12);
+			cover.position.copy(c);
+			scene.add(cover);
+		}
+	}
+}
+
 // o segurar E com cara de filme (parte D, Task 8) POSADO, como o RobberyFX da tela monta no instante ROB_PROGRESS do segurar:
 //   • ?caixa=<Id>: o modelo Caixa do Blender no lugar do Register (como o Shops.dressRegister: a largura do Register, a base na base
 //     dele, a frente para a avenida), a gaveta aberta (as malhas Gaveta_ para a frente DrawerOut vezes a escala), um boneco de
@@ -1195,6 +1222,7 @@ async function load() {
 		await lifeLeaps(DATA.life);
 	}
 	if (ALARMED.size && DATA.alarms) alarmLayer(DATA.alarms);
+	if (SIREN_LIT && DATA.sirens) sirenLayer(DATA.sirens);
 	if ((ROBBED.size || RINGED.length) && DATA.robbery) await robberyLayer(DATA.robbery);
 	if (params.has('bichos')) await critterLayer(DATA.critters, DATA.pedestrians, params.get('bichos') || '1', params.has('pedestres'));
 	if (params.has('pedestres') && params.get('pedestres') !== params.get('bichos')) pedestrianLayer(DATA.pedestrians, params.get('pedestres') || '1');
@@ -1374,6 +1402,7 @@ function setLighting(v) {
 		}
 	}
 	const alarmTint = A && A.siren ? rgb3(A.siren.Tint) : null;
+	extraLights.push(...sirenLights);
 	const near = [...extraLights, ...DATA.lights].filter((l) => !l[6] || NIGHT)
 		.map((l) => [l, look.distanceTo(new THREE.Vector3(l[0], l[1], l[2])) - (tinted.has(l) || extraLights.includes(l) ? 1e4 : 0)])
 		.filter((a) => a[1] < 260).sort((a, b) => a[1] - b[1]).slice(0, NIGHT ? 28 : 12);
