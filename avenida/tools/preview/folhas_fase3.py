@@ -32,6 +32,8 @@ tchachings, as notas e os braços indo e voltando), com os números do Config.
 A folha 37_alarme (parte D, Task 9) mostra o alarme com cara de filme POSADO na Pastelaria (render.mjs --alarme, de noite para a luz
 vermelha aparecer, o farol parado num ângulo) e um desenho do Pillow da borda vermelha da tela de quem está dentro da loja, por cima
 de uma foto de dentro, com os números do Config.FX.ScreenEdge (no pico do pulso).
+A folha 38_parte_d (parte D, Task 11) resume a parte D: cinco fotos das folhas 31 a 37 (as posadas marcadas com Posado*) e um
+desenho do Pillow com uma linha por folha e os números do Config.
 """
 import os
 import re
@@ -66,6 +68,7 @@ ALARME = ["--alarme=Pastelaria", "--giro=125"]
 # a parede e o balcão da loja pequena) e a altura 9 (para o caixa caber no quadro), em três instantes da volta; a câmera mira o caixa.
 ASSALTO_CENTRO = (195, 0, 43)
 ASSALTO_ALVO = (195, 6, 50)
+CAIXA_PARADA = ["--caixa=Pastelaria", "--progresso=0"]  # o modelo 3D do Caixa (com teclado e gaveta fechada) no lugar do bloco amarelo
 
 
 def _assalto_cam(graus):
@@ -324,10 +327,10 @@ FOLHAS = [
         subtitulo="Quando o malote vai para a mão, a tela grita ASSALTO!, a câmera dá um soco e chovem notas e confete. Na "
                   "primeira vez que você rouba uma loja, a câmera ainda dá uma volta rápida em volta de você.",
         fotos=[
-            ("volta0", _assalto_cam(-140), [], ("A volta de câmera: o começo|No jogo o raio é 12 e a altura 5; aqui o raio é 7, para "
+            ("volta0", _assalto_cam(-140), CAIXA_PARADA, ("A volta de câmera: o começo|No jogo o raio é 12 e a altura 5; aqui o raio é 7, para "
              "caber na loja. Sem jogador na prévia. Posado*")),
-            ("volta1", _assalto_cam(-90), [], ("A volta, no meio|1,5 s no total, girando 200 graus. Posado*")),
-            ("volta2", _assalto_cam(-40), [], ("A volta, no fim|Depois a câmera volta para o jogador. Posado*")),
+            ("volta1", _assalto_cam(-90), CAIXA_PARADA, ("A volta, no meio|1,5 s no total, girando 200 graus. Posado*")),
+            ("volta2", _assalto_cam(-40), CAIXA_PARADA, ("A volta, no fim|Depois a câmera volta para o jogador. Posado*")),
         ],
         desenho=dict(arquivo="titulo", fundo=("titulo_fundo", ALARME_DENTRO, [*ALARME, "--clock=21"]),
                      legenda=("Desenho: o ASSALTO! na tela|O texto grande, as notas e o confete do efeito Heist, por cima da "
@@ -396,6 +399,36 @@ FOLHAS = [
              "num pulso calmo de 2,4 s e mais fraca. Não pega toque nem clique, e o HUD fica por cima."
              "|* Na prévia o alarme foi posado: de noite, para a luz vermelha aparecer, e o farol parado num ângulo; no "
              "jogo ele gira, e o alarme toca de dia também."),
+    dict(
+        nome="38_parte_d", titulo="Parte D: o roubo com cara de filme", destaque=True,
+        subtitulo="Resumo da parte D: as lojas têm estoque e fecham, os itens das vitrines podem ser roubados por raridade, o "
+                  "assalto ganhou cena de filme (caixa, braços, gaveta, notas, anel, alarme) e a esteira de cada base "
+                  "substituiu a melhoria de Velocidade. Tudo com sons.",
+        fotos=[
+            ("fechada", PORTA_PASTELARIA, ["--fechada=Pastelaria"], ("Loja FECHADA|Sem estoque na rodada: placa e luz vermelha "
+             "na porta (folha 31). Posado*")),
+            ("lendario", "cam:170,6.5,79:162,4.4,87:1", [], ("Item Lendário na vitrine|Sai em 20% das rodadas e vale 12 vezes o "
+             "caixa (folha 33)")),
+            ("caixa", CAIXA, ["--caixa=Pastelaria"], ("Segurando E no caixa|Gaveta aberta, notas voando e o anel aceso "
+             "(folha 36). Posado*")),
+            ("alarme", ALARME_FAROL, [*ALARME, "--clock=21"], ("Alarme com farol|Luzes vermelhas e o farol girando no telhado "
+             "(folha 37). Posado*")),
+            ("esteira", "cam:-160,8,-30:-152,2.5,-19:0", [], ("Esteira na base|Correndo, a barra enche e a velocidade sobe "
+             "(folha 34)")),
+        ],
+        desenho=dict(arquivo="resumo", legenda=("Desenho: o que a parte D traz|As folhas 31 a 37 e os números do Config")),
+        nota="Como funciona"
+             "|Estoque (folhas 31 e 32): rodada de 5 minutos, 3 roubos de caixa por loja, depois FECHADA; um relógio no topo da tela "
+             "mostra o tempo e o estoque da loja da zona onde você está."
+             "|Itens (folha 33): 26 itens nas vitrines, cada um uma vez por rodada, por raridade (Comum, Raro, Épico, Lendário); o "
+             "item vai nas costas como o malote e vale na base."
+             "|Assalto (folhas 35 a 37): ASSALTO! na tela, soco de câmera, volta de câmera só no primeiro roubo e nunca com segurança "
+             "perseguindo (a Pastelaria não bate, então ali a volta toca), braços, gaveta, notas e anel, e o alarme com farol."
+             "|Esteira (folha 34): substitui a Velocidade; quem já tinha comprado Velocidade mantém a mesma velocidade."
+             "|Sons: sirene em laço, tchaching, gaveta, notas, ASSALTO!, pegar item de cada raridade, Lendário, loja FECHADA, "
+             "esteira e nível novo."
+             "|* Na prévia não há jogador nem servidor: os quadros marcados com Posado* são montados na prévia 3D e o desenho é "
+             "do Pillow, não capturas do Roblox rodando."),
 ]
 
 
@@ -853,6 +886,42 @@ def desenho_caixa(desenho, pasta):
 DESENHOS["36_caixa"] = desenho_caixa
 
 
+def desenho_resumo(desenho, pasta):
+    """O resumo da parte D (Task 11), desenhado no Pillow em 1280 x 720: uma linha por folha (31 a 37) com o número do Config
+    que mais importa em cada uma, lido do Config.luau (o estoque, o tempo e o valor dos itens, a esteira)."""
+    with open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8") as f:
+        cfg = f.read()
+    rodada = int(re.search(r"Config\.ShopStock = \{ Round = (\d+)", cfg).group(1))
+    por = int(re.search(r"Config\.ShopStock = \{[^}]*PerRound = (\d+)", cfg).group(1))
+    chance = int(float(re.search(r"LegendaryChance = ([\d.]+)", cfg).group(1)) * 100)
+    nivel = int(re.search(r"Config\.Treadmill = \{[^}]*MaxLevel = (\d+)", cfg).group(1))
+    linhas = [
+        ("31", "Estoque", f"{por} roubos por loja a cada {rodada // 60} min"),
+        ("32", "Relógio", "chip no topo: tempo e estoque"),
+        ("33", "Itens", f"26 itens; Lendário em {chance}% das rodadas"),
+        ("34", "Esteira", f"substitui a Velocidade: {nivel} níveis, de 16 a 32"),
+        ("35", "ASSALTO!", "soco de câmera e volta no primeiro roubo"),
+        ("36", "Caixa", "braços, gaveta, notas e anel ao segurar E"),
+        ("37", "Alarme", "farol, luzes vermelhas e borda da tela"),
+    ]
+    W, H = 1280, 720
+    img = Image.new("RGB", (W, H), sheet.CARTAO)
+    draw = ImageDraw.Draw(img)
+    pen = sheet._Pen(sheet.find_fonts(), 1)
+    cores = [sheet.AMARELO, (61, 139, 255), (255, 111, 181), (70, 200, 100)]
+    for i, (n, nome, texto) in enumerate(linhas):
+        y = 62 + i * 94
+        cor = cores[i % len(cores)]
+        draw.rounded_rectangle((30, y - 38, W - 30, y + 38), radius=22, fill=(31, 36, 58), outline=cor, width=5)
+        draw.text((70, y), n, font=pen("title", 50), fill=cor, anchor="lm")
+        draw.text((160, y), nome, font=pen("title", 46), fill=sheet.BRANCO, anchor="lm")
+        draw.text((440, y), texto, font=pen("label", 32), fill=sheet.APAGADO, anchor="lm")
+    img.save(os.path.join(pasta, f"{desenho['arquivo']}.png"))
+
+
+DESENHOS["38_parte_d"] = desenho_resumo
+
+
 def montar(folha):
     pasta = os.path.join(WORK, folha["nome"])
     rotulos = {arquivo: legenda for arquivo, _, _, legenda in folha["fotos"]}
@@ -886,7 +955,7 @@ def main(argv):
     for folha in folhas:
         montar(folha)
     prontas = [os.path.join(ART, f["nome"] + ".jpg") for f in FOLHAS if os.path.exists(os.path.join(ART, f["nome"] + ".jpg"))]
-    sheet.album(ALBUM, prontas, title="Avenida do Assalto", subtitle="Fase 3: o mapa em 3D, nas fotos da prévia")
+    sheet.album(ALBUM, prontas, title="Avenida do Assalto", subtitle="Fase 3: o mapa em 3D e o roubo com cara de filme, nas fotos da prévia")
 
 
 if __name__ == "__main__":

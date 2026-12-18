@@ -235,3 +235,38 @@ Só entram as que ainda importam; o que foi corrigido depois ficou de fora. Em r
 - Folhas de fotos (Task 36a): o grão de fundo (mais ou menos 1,2) incha os JPEG (370 a 750 KB) e o álbum (5,2 MB); o álbum recodifica os JPEG (segunda geração com perda; `img2pdf` guardaria sem perda); `date.today()` nas folhas refaz todos os binários a cada reconstrução (fixar a data ou usar `--data`); `_wrap` corta com "…" sem avisar passando do máximo de linhas.
 - Modelos e ferramentas do Blender: `models.json` e `preview.jpg` mudam a cada build; 5 envios antigos sem uso no grupo (mais um órfão de `Casa4` e um do erro desconhecido); testes que dependem do `bpy` pulam sem Blender (rodar na máquina com Blender); `FBX_NAME` do `main.js` sem âncora no último `_RRGGBB`; `--check-models` sem teste automático; `ITEM_TRIS` duplicado no `test_blender_models`.
 
+
+## Fase 3, parte D: roubo com cara de filme (17 e 18/12/2026)
+
+Decisões do plano (D-1 a D-7, o dono pode desfazer) e decisões tomadas durante a parte D. Cada uma diz o que muda para você e traz o detalhe técnico e quanto custa se estiver errada. **A parte D ainda não foi publicada** (a v10 é só a parte A); a publicação espera a revisão final e o "sim" do dono.
+
+**Decisões do plano**
+- **Decisão D-1: A esteira substitui a Velocidade.** O que muda para você: a linha "Velocidade" do painel da base virou "Esteira" (tier 1 a 5). Quem já tinha comprado Velocidade abre o jogo com a mesma velocidade de antes.
+  - Detalhe técnico: as duas juntas passariam de 32 (a Velocidade dava até +12). Migração no carregamento: quem tem `Speed = s` começa com `Treadmill.Level = 10 × s` (10 níveis × 0,2 = 1 nível antigo) e `Speed` vai a 0. O Fôlego não muda. Custo se errada: voltar a linha e somar as duas velocidades.
+- **Decisão D-2: Números da esteira.** O que muda para você: a esteira é de propósito demorada ("não pode ser fácil"). Os 80 níveis levam cerca de 13 horas na esteira 5 e cerca de 53 horas na esteira 1.
+  - Detalhe técnico: a barra enche 1 por segundo na esteira 1, vezes a taxa do tier (1; 1,5; 2; 3; 4); +0,2 de velocidade por nível (16 até 32); tiers 2 a 5 por $25 mil, $250 mil, $2,5 milhões e $25 milhões. Custo se errada: números no `Config.Treadmill`.
+- **Decisão D-3: Itens das vitrines têm estoque próprio.** O que muda para você: cada item sai uma vez por rodada e não gasta os 3 roubos de caixa da loja. O Lendário só existe na rodada em que sai nos 20%.
+  - Detalhe técnico: sem o "Reabre" por jogador. Custo se errada: regra em `Loot` e `LootRules`.
+- **Decisão D-4: O alarme do item toca ao começar a segurar E.** O que muda para você: igual ao caixa, a sirene liga assim que você começa a segurar. Custo se errada: mover uma chamada.
+- **Decisão D-5: "Perseguido".** O que muda para você: enquanto um segurança estiver atrás de você, o jogo sabe que você está sendo perseguido e não passa cena de filme.
+  - Detalhe técnico: atributo `Chased` (boolean) no jogador, ligado pelo `Guards`; a parte C (polícia) usa o mesmo atributo. Custo se errada: trocar o nome do atributo.
+- **Decisão D-6: A gaveta do caixa.** O que muda para você: o caixa 3D tem uma gaveta que abre quando você segura E; sem a peça, só não há gaveta.
+  - Detalhe técnico: peça nova `Gaveta` no modelo `Caixa` do Blender (mesmo id do modelo, já reenviado). Custo se errada: uma peça.
+- **Decisão D-7: Interface mínima.** O que muda para você: um chip no topo mostra o relógio e o estoque da loja da zona onde você está; a parte B refaz o visual. Custo se errada: nenhum.
+
+**Decisões durante a parte D**
+- **Decisão R-D1: Duas frentes de trabalho.** O que muda para você: nada. A esteira (T5, T6), a gaveta do caixa, o alarme e os sons foram feitos em paralelo e juntados depois. Custo se errada: conflitos de junção em `Config`, `Strings` e `Main` (todos resolvidos).
+- **Decisão R-D2: Conta da barra da esteira.** O que muda para você: o nível 1 pede 32,4 de barra (e não 30). Os totais de horas da decisão D-2 continuam certos.
+  - Detalhe técnico: `Need(nível) = 30 × 1,08^(nível+1)`, a barra de um nível até o próximo. Custo se errada: um expoente em `TreadmillRules.Need`.
+- **Decisão R-D3: A placa da porta diz "FECHADA".** O que muda para você: a loja sem estoque mostra "FECHADA" na porta, no chip do topo e no aviso (a mesma palavra nos três). Custo se errada: uma linha do `Strings`.
+- **Decisão R-D4: A cena de órbita do primeiro roubo some com segurança atrás de você.** O que muda para você: a órbita da câmera no primeiro roubo só toca quando nenhum segurança está te perseguindo. O segurança da Pastelaria não bate, então ali a órbita toca. O primeiro roubo conta como visto mesmo quando a órbita não toca.
+  - Detalhe técnico: regra da spec (nenhuma cutscene com `Chased`); o alarme liga ao começar a segurar (D-4) e os seguranças partem logo, então em outras lojas a órbita costuma ser pulada. Custo se errada: guardar um "órbita vista" salvo (pequeno).
+- **Decisão R-D5: Sons tocam onde o efeito nasce.** O que muda para você: nada além de ouvir cada som no lugar certo. O som do ASSALTO!, do tchaching, da gaveta e das notas vem junto com o efeito; o som de pegar item de cada raridade, o do Lendário, o da esteira, o de subir de nível e o da loja fechando vêm da tarefa de sons. Custo se errada: nenhum.
+- **Decisão R-D6: Há som quando uma loja vira FECHADA.** O que muda para você: quem está perto ouve um som quando o estoque acaba. Custo se errada: tirar uma chave do `Config.Sounds`.
+- **Decisão R-D7: A sirene toca o alarme todo.** O que muda para você: a sirene é um laço de 5 s que repete pela duração do alarme (antes tocava uma vez). Custo se errada: nenhum.
+- **Decisão R-D8: Conferências ao vivo divididas em duas.** O que muda para você: nada. O `game_check` passou a rodar duas partes (as conferências e os testes de regra) por causa do limite de tamanho do Roblox; ele mostra os dois tamanhos. Custo se errada: nenhum.
+- **Decisão R-D9: Folhas e álbum.** O que muda para você: as folhas 31 a 38 mostram a parte D. A folha 35 foi refeita depois que o caixa 3D passou a aparecer na prévia; a 38 resume a parte D. O álbum da fase 3 tem as páginas de 31 a 38. Quadros "posados" (marcados com "Posado*") são montados na prévia, não vêm do jogo rodando.
+
+**Pendências da parte D (só o que ainda pode incomodar)**
+- Só dá para ver no Studio e fica na lista de teste do `LEIA-ME`: direção dos braços e da gaveta ao segurar E, tamanho do anel nos caixas grandes, a esteira rolando num cliente de verdade, o alarme de dia e de noite (o vermelho só se destaca à noite) e o volume dos sons.
+- Limpezas pequenas anotadas pelas revisões: o `Chased` pisca uma vez se o segurança der erro; as lojas e itens que aparecem depois do início não ganham animação nem som; a gaveta repete o som na borda dos 90 studs; quem está nocauteado e segura W na esteira ainda enche a barra; o brilho de item sem estoque pode acender uma luz que antes estava apagada.

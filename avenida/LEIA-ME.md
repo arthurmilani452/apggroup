@@ -250,6 +250,42 @@ Aperte **Play** antes: parado, o mapa mostra os blocos (veja "Como abrir e testa
 - Deve: as linhas pintadas no chão marcam o terreno de cada base; o clima, a luz e o céu da zona valem até as laterais (nada de voltar para a luz da praça só por sair da faixa central). Nenhum modelo flutua nem fica enterrado.
 - Se falhar: mande um print e diga onde estava.
 
+### J. Roubo com cara de filme (fase 3, parte D)
+A esteira da base é o item 6b e os efeitos de segurar E (braços, gaveta, notas, anel, sirene) estão no item 24; aqui ficam o resto da parte D e os pontos que só dá para conferir jogando.
+
+**46. Roubar até a loja ficar FECHADA**
+- Faça: na Pastelaria, olhe o chip do topo (relógio e pontinhos de estoque da loja da zona onde você está). Roube o caixa 3 vezes, uma de cada vez (ou com 2 jogadores, um em cada). Tente uma 4ª vez. Espere a rodada virar (a cada 5 minutos).
+- Deve: o relógio conta até a virada e cada roubo apaga um pontinho; sem estoque a loja mostra FECHADA no chip, na placa da porta e no aviso, e o prompt some; quem tenta com o estoque acabando ao mesmo tempo recebe "FECHADA" sem perder nada (só um leva o último); na virada a loja reabre com 3 de novo. Quem começa a segurar E antes da virada e termina depois confere o estoque na hora de terminar. No tutorial a Pastelaria nunca fica sem estoque.
+- Se falhar: diga a loja, os pontinhos e o relógio que viu.
+
+**47. Item de cada raridade e o Lendário**
+- Faça: em cada loja, olhe as vitrines (brilho verde, azul, roxo e dourado) e pegue um item de cada raridade segurando E (Comum 1,5 s, Raro 2,5 s, Épico 4 s, Lendário 6 s). Procure o Lendário: ele só aparece em 20% das rodadas, vale 12 vezes o dinheiro da loja e, quando aparece, sai um aviso para todos.
+- Deve: o item some da vitrine para todos e só volta na rodada seguinte; dois jogadores no mesmo item: só um leva; o Lendário ausente não tem prompt; pegar item não gasta os roubos do caixa; o alarme toca ao começar a segurar.
+- Se falhar: diga a loja, a raridade e o que aconteceu.
+
+**48. Item nas costas e entrega**
+- Faça: pegue um item e leve até a sua base; depois tente entregar correndo na esteira no nível mais alto que tiver.
+- Deve: o item aparece nas costas (o modelo dele), a velocidade cai 25% e a arma vai para a mochila, igual ao malote (itens 9 a 11); ao entrar na base, a carteira sobe pelo valor do item (loja × raridade) e a entrega rápida demais não derruba o item com a velocidade máxima.
+
+**49. Cena do primeiro roubo (órbita da câmera)**
+- Faça: com uma conta nova (ou o save zerado), faça o primeiro roubo na Pastelaria. Depois repita com uma conta nova em uma loja onde o segurança bate (não a Pastelaria), deixando o segurança te ver.
+- Deve: no primeiro roubo o "ASSALTO!" aparece com um soco de câmera e, na Pastelaria (o segurança dela não bate), a câmera dá uma volta em você; nos roubos seguintes só o "ASSALTO!" e o soco de câmera. Com um segurança perseguindo, ou nocauteado, ou com a invasão tocando, a volta não toca (e o primeiro roubo conta como visto mesmo assim).
+
+**50. Alarme de dia e de noite**
+- Faça: dispare o alarme de uma loja (segure E no caixa) durante o dia e de novo à noite (espere a noite ou mude a hora no Studio).
+- Deve: farol vermelho girando no telhado, luzes de dentro vermelhas (e de volta à cor delas no fim) e a borda da tela pulsando em vermelho para quem está dentro. À noite o vermelho aparece forte; de dia ele é mais fraco (as luzes de dentro são recoloridas, não ganham luz nova).
+- Se falhar: diga se o vermelho de dia some de vez ou se alguma luz não voltou à cor no fim.
+
+**51. Braços, gaveta e anel ao segurar E**
+- Faça: segure E no caixa e depois num item, olhando de perto e de longe; olhe também os caixas grandes (os das lojas maiores).
+- Deve: os braços de quem segura vão para a frente (não para trás), a gaveta sai para a frente do caixa (não para o lado), o anel gira em volta com tamanho certo (não gigante nem miúdo nos caixas grandes) e tudo volta ao soltar.
+- Se falhar: diga o que ficou do lado errado ou o tamanho do anel (a Claude ajusta o eixo ou a escala).
+
+**52. Sons da parte D**
+- Faça: ligue o som e jogue: roube o caixa, pegue um item de cada raridade (e veja o Lendário aparecer), deixe uma loja ficar FECHADA, deixe o alarme tocar até acabar, corra na esteira e suba de nível. Teste com fone e no celular.
+- Deve: **sirene** durando o alarme inteiro (sem cortar aos 5 s nem falhar); **tchaching**, **gaveta** e **notas** ao segurar E no caixa; **ASSALTO!** ao roubar; **som de pegar** diferente para Comum, Raro, Épico e Lendário; **som do anúncio do Lendário**; **som da loja ficando FECHADA**; **esteira** tocando só enquanto você corre nela (para quando você para); **som de subir de nível** da esteira. Nenhum som alto demais nem repetido por cima de si mesmo (veja se não está alto para quem está longe).
+- Se falhar: diga o som, o volume (alto, baixo, cortando) e a distância.
+
 ### H. Analytics
 **35. Eventos**
 - Faça: jogue o primeiro assalto e uma invasão; saia e entre de novo. Veja o *Output*.
