@@ -238,7 +238,7 @@ Só entram as que ainda importam; o que foi corrigido depois ficou de fora. Em r
 
 ## Fase 3, parte D: roubo com cara de filme (17 e 18/12/2026)
 
-Decisões do plano (D-1 a D-7, o dono pode desfazer) e decisões tomadas durante a parte D. Cada uma diz o que muda para você e traz o detalhe técnico e quanto custa se estiver errada. **A parte D ainda não foi publicada** (a v10 é só a parte A); a publicação espera a revisão final e o "sim" do dono.
+Decisões do plano (D-1 a D-7, o dono pode desfazer) e decisões tomadas durante a parte D. Cada uma diz o que muda para você e traz o detalhe técnico e quanto custa se estiver errada. **A parte D foi publicada como a v11 (18/12/2026)**, depois da revisão final e do "sim" do dono. Conferido no ar: `game_check` 228 ok, `guards_check` 80 ok, `terrain_check` 144 ok, `swaps_check` sem falhas, `models_check` sem falhas (na primeira rodada o Roblox não entregou os modelos a tempo; a segunda passou limpa) e os 88 scripts do jogo iguais aos gerados. Os servidores foram reiniciados na hora, para ninguém ficar num servidor da v10 (que não lê a esteira). O que só dá para ver jogando está na lista do LEIA-ME (itens 46 a 52, e o 6b e o 24).
 
 **Decisões do plano**
 - **Decisão D-1: A esteira substitui a Velocidade.** O que muda para você: a linha "Velocidade" do painel da base virou "Esteira" (tier 1 a 5). Quem já tinha comprado Velocidade abre o jogo com a mesma velocidade de antes.
