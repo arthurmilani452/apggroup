@@ -1723,6 +1723,140 @@
   "script": "Carros.py"
  },
  {
+  "name": "Viatura",
+  "triangles": 1480,
+  "limit": 1500,
+  "parts": [
+   "Barra_282832",
+   "Body_1C2E70",
+   "Body_F8FAFF",
+   "Brasao_FFC83D",
+   "Bumper_D6DAE2",
+   "Chassis_282830",
+   "Giroflex_285AFF",
+   "Giroflex_FF2828",
+   "Glass_96D6F5",
+   "Grille_343642",
+   "Hub_ECEEF2",
+   "Lamp_FFF4BC",
+   "Pivot",
+   "Plate_FAFAFA",
+   "Quebra_24242C",
+   "Tail_EB2832",
+   "Tire_2E2E36"
+  ],
+  "part_centers": {
+   "Barra_282832": [
+    0.0,
+    3.68,
+    -0.6
+   ],
+   "Body_1C2E70": [
+    0.0,
+    1.49,
+    0.0
+   ],
+   "Body_F8FAFF": [
+    0.0,
+    2.16,
+    -0.55
+   ],
+   "Brasao_FFC83D": [
+    0.0,
+    1.55,
+    0.05
+   ],
+   "Bumper_D6DAE2": [
+    0.0,
+    0.78,
+    0.0
+   ],
+   "Chassis_282830": [
+    0.0,
+    1.15,
+    0.0
+   ],
+   "Giroflex_285AFF": [
+    0.74,
+    3.94,
+    -0.6
+   ],
+   "Giroflex_FF2828": [
+    -0.74,
+    3.94,
+    -0.6
+   ],
+   "Glass_96D6F5": [
+    0.0,
+    2.99,
+    -0.555
+   ],
+   "Grille_343642": [
+    0.0,
+    1.3,
+    4.3
+   ],
+   "Hub_ECEEF2": [
+    0.0,
+    0.88,
+    0.0
+   ],
+   "Lamp_FFF4BC": [
+    0.0,
+    1.38,
+    4.335
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Plate_FAFAFA": [
+    0.0,
+    0.8,
+    0.0
+   ],
+   "Quebra_24242C": [
+    -0.0,
+    1.173,
+    4.619
+   ],
+   "Tail_EB2832": [
+    0.0,
+    1.62,
+    -4.32
+   ],
+   "Tire_2E2E36": [
+    0.0,
+    0.88,
+    0.0
+   ]
+  },
+  "min": [
+   -2.26,
+   -0.05,
+   -4.61
+  ],
+  "max": [
+   2.26,
+   4.18,
+   4.72
+  ],
+  "center": [
+   0.0,
+   2.065,
+   0.055
+  ],
+  "size": [
+   4.52,
+   4.23,
+   9.33
+  ],
+  "longest": 9.33,
+  "pivot": true,
+  "script": "Carros.py"
+ },
+ {
   "name": "Banca",
   "triangles": 928,
   "limit": 1500,
@@ -19251,5 +19385,872 @@
    }
   },
   "script": "Sinalizacao.py"
+ },
+ {
+  "name": "Apito",
+  "triangles": 292,
+  "limit": 400,
+  "parts": [
+   "Apito_FFCD28",
+   "Cordao_FAFAFA",
+   "Furo_121218",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Apito_FFCD28": [
+    -0.056,
+    -0.838,
+    -0.66
+   ],
+   "Cordao_FAFAFA": [
+    0.0,
+    -0.333,
+    -0.148
+   ],
+   "Furo_121218": [
+    0.03,
+    -0.725,
+    -0.68
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.486,
+   -0.96,
+   -0.768
+  ],
+  "max": [
+   0.486,
+   0.06,
+   0.308
+  ],
+  "center": [
+   0.0,
+   -0.45,
+   -0.23
+  ],
+  "size": [
+   0.972,
+   1.02,
+   1.076
+  ],
+  "longest": 1.076,
+  "pivot": true,
+  "attach": {
+   "part": "UpperTorso",
+   "point": [
+    0.0,
+    0.8,
+    0.0
+   ],
+   "size": [
+    2.0,
+    1.6,
+    1.0
+   ]
+  },
+  "script": "Fardas.py"
+ },
+ {
+  "name": "Avental",
+  "triangles": 388,
+  "limit": 400,
+  "parts": [
+   "Avental_FFD678",
+   "Pastel_E89632",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Avental_FFD678": [
+    0.0,
+    -0.553,
+    0.524
+   ],
+   "Pastel_E89632": [
+    -0.0,
+    0.04,
+    -0.11
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.109,
+   -1.98,
+   -0.135
+  ],
+  "max": [
+   1.109,
+   0.875,
+   1.169
+  ],
+  "center": [
+   0.0,
+   -0.553,
+   0.517
+  ],
+  "size": [
+   2.218,
+   2.855,
+   1.304
+  ],
+  "longest": 2.855,
+  "pivot": true,
+  "attach": {
+   "part": "UpperTorso",
+   "point": [
+    0.0,
+    0.0,
+    -0.5
+   ],
+   "size": [
+    2.0,
+    1.6,
+    1.0
+   ]
+  },
+  "script": "Fardas.py"
+ },
+ {
+  "name": "Boia",
+  "triangles": 380,
+  "limit": 400,
+  "parts": [
+   "Boia_FF7828",
+   "Faixa_FAFAFA",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Boia_FF7828": [
+    0.0,
+    0.1,
+    0.3
+   ],
+   "Faixa_FAFAFA": [
+    -0.188,
+    0.193,
+    -0.276
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.065,
+   -0.789,
+   -1.128
+  ],
+  "max": [
+   1.027,
+   0.989,
+   0.576
+  ],
+  "center": [
+   -0.019,
+   0.1,
+   -0.276
+  ],
+  "size": [
+   2.092,
+   1.778,
+   1.704
+  ],
+  "longest": 2.092,
+  "pivot": true,
+  "attach": {
+   "part": "UpperTorso",
+   "point": [
+    0.0,
+    0.0,
+    0.5
+   ],
+   "size": [
+    2.0,
+    1.6,
+    1.0
+   ]
+  },
+  "script": "Fardas.py"
+ },
+ {
+  "name": "Capacete",
+  "triangles": 390,
+  "limit": 400,
+  "parts": [
+   "Brilho_EBF5FF",
+   "Casco_1A1A20",
+   "Dobradica_464A58",
+   "Pivot",
+   "Viseira_2E3A56_Glass"
+  ],
+  "part_centers": {
+   "Brilho_EBF5FF": [
+    -0.445,
+    -0.44,
+    -0.771
+   ],
+   "Casco_1A1A20": [
+    0.0,
+    -0.22,
+    0.0
+   ],
+   "Dobradica_464A58": [
+    0.0,
+    -0.3,
+    -0.12
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Viseira_2E3A56_Glass": [
+    0.0,
+    -0.69,
+    -0.601
+   ]
+  },
+  "min": [
+   -0.89,
+   -1.266,
+   -0.94
+  ],
+  "max": [
+   0.89,
+   0.31,
+   0.737
+  ],
+  "center": [
+   0.0,
+   -0.478,
+   -0.101
+  ],
+  "size": [
+   1.779,
+   1.576,
+   1.677
+  ],
+  "longest": 1.779,
+  "pivot": true,
+  "attach": {
+   "part": "Head",
+   "point": [
+    0.0,
+    0.6,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.2,
+    1.2
+   ]
+  },
+  "script": "Fardas.py"
+ },
+ {
+  "name": "Cassetete",
+  "triangles": 292,
+  "limit": 400,
+  "parts": [
+   "Cassetete_1A1A20",
+   "Pega_40404A",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Cassetete_1A1A20": [
+    0.0,
+    0.0,
+    -0.616
+   ],
+   "Pega_40404A": [
+    0.0,
+    0.0,
+    0.08
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.145,
+   -0.16,
+   -1.945
+  ],
+  "max": [
+   0.145,
+   0.16,
+   0.712
+  ],
+  "center": [
+   0.0,
+   0.0,
+   -0.616
+  ],
+  "size": [
+   0.289,
+   0.32,
+   2.657
+  ],
+  "longest": 2.657,
+  "pivot": true,
+  "attach": {
+   "part": "RightHand",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    1.0,
+    0.3,
+    1.0
+   ]
+  },
+  "script": "Fardas.py"
+ },
+ {
+  "name": "ChapeuChef",
+  "triangles": 374,
+  "limit": 400,
+  "parts": [
+   "Chapeu_FFFFFF",
+   "Faixa_ECECF2",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Chapeu_FFFFFF": [
+    0.0,
+    0.495,
+    0.0
+   ],
+   "Faixa_ECECF2": [
+    0.0,
+    -0.26,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.07,
+   -0.44,
+   -0.95
+  ],
+  "max": [
+   1.07,
+   1.09,
+   0.95
+  ],
+  "center": [
+   0.0,
+   0.325,
+   0.0
+  ],
+  "size": [
+   2.14,
+   1.53,
+   1.901
+  ],
+  "longest": 2.14,
+  "pivot": true,
+  "attach": {
+   "part": "Head",
+   "point": [
+    0.0,
+    0.6,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.2,
+    1.2
+   ]
+  },
+  "script": "Fardas.py"
+ },
+ {
+  "name": "ColeteFBI",
+  "triangles": 364,
+  "limit": 400,
+  "parts": [
+   "Bolso_1A3278",
+   "Colete_284CAA",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Bolso_1A3278": [
+    0.0,
+    -0.375,
+    -0.135
+   ],
+   "Colete_284CAA": [
+    0.0,
+    -0.005,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.14,
+   -0.81,
+   -0.72
+  ],
+  "max": [
+   1.14,
+   0.8,
+   0.59
+  ],
+  "center": [
+   0.0,
+   -0.005,
+   -0.065
+  ],
+  "size": [
+   2.28,
+   1.61,
+   1.31
+  ],
+  "longest": 2.28,
+  "pivot": true,
+  "attach": {
+   "part": "UpperTorso",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    1.6,
+    1.0
+   ]
+  },
+  "script": "Fardas.py"
+ },
+ {
+  "name": "ColetePolicia",
+  "triangles": 360,
+  "limit": 400,
+  "parts": [
+   "Bolso_3A3C46",
+   "Colete_1E1E24",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Bolso_3A3C46": [
+    0.0,
+    -0.52,
+    -0.64
+   ],
+   "Colete_1E1E24": [
+    0.0,
+    0.094,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.636,
+   -0.81,
+   -0.72
+  ],
+  "max": [
+   1.636,
+   0.998,
+   0.59
+  ],
+  "center": [
+   0.0,
+   0.094,
+   -0.065
+  ],
+  "size": [
+   3.272,
+   1.808,
+   1.31
+  ],
+  "longest": 3.272,
+  "pivot": true,
+  "attach": {
+   "part": "UpperTorso",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    1.6,
+    1.0
+   ]
+  },
+  "script": "Fardas.py"
+ },
+ {
+  "name": "Distintivo",
+  "triangles": 244,
+  "limit": 400,
+  "parts": [
+   "Escudo_FFC83D_Metal",
+   "Miolo_2846A0",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Escudo_FFC83D_Metal": [
+    0.0,
+    0.001,
+    -0.073
+   ],
+   "Miolo_2846A0": [
+    0.0,
+    0.01,
+    -0.062
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.167,
+   -0.169,
+   -0.145
+  ],
+  "max": [
+   0.167,
+   0.17,
+   0.05
+  ],
+  "center": [
+   0.0,
+   0.001,
+   -0.048
+  ],
+  "size": [
+   0.334,
+   0.339,
+   0.195
+  ],
+  "longest": 0.339,
+  "pivot": true,
+  "attach": {
+   "part": "UpperTorso",
+   "point": [
+    -0.5,
+    0.36,
+    -0.5
+   ],
+   "size": [
+    2.0,
+    1.6,
+    1.0
+   ]
+  },
+  "script": "Fardas.py"
+ },
+ {
+  "name": "Oculos",
+  "triangles": 288,
+  "limit": 400,
+  "parts": [
+   "Armacao_121218",
+   "Brilho_EBF5FF",
+   "Lente_121218_Glass",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Armacao_121218": [
+    0.0,
+    0.02,
+    0.362
+   ],
+   "Brilho_EBF5FF": [
+    -0.09,
+    0.055,
+    -0.09
+   ],
+   "Lente_121218_Glass": [
+    0.0,
+    0.0,
+    -0.055
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.673,
+   -0.13,
+   -0.123
+  ],
+  "max": [
+   0.673,
+   0.13,
+   0.83
+  ],
+  "center": [
+   0.0,
+   0.0,
+   0.354
+  ],
+  "size": [
+   1.346,
+   0.26,
+   0.954
+  ],
+  "longest": 1.346,
+  "pivot": true,
+  "attach": {
+   "part": "Head",
+   "point": [
+    0.0,
+    0.12,
+    -0.6
+   ],
+   "size": [
+    1.2,
+    1.2,
+    1.2
+   ]
+  },
+  "script": "Fardas.py"
+ },
+ {
+  "name": "Ponto",
+  "triangles": 176,
+  "limit": 400,
+  "parts": [
+   "Fio_C4D6E4",
+   "Fone_22242C",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Fio_C4D6E4": [
+    -0.039,
+    -0.465,
+    0.27
+   ],
+   "Fone_22242C": [
+    0.06,
+    0.0,
+    0.05
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.185,
+   -0.884,
+   -0.05
+  ],
+  "max": [
+   0.128,
+   0.1,
+   0.464
+  ],
+  "center": [
+   -0.029,
+   -0.392,
+   0.207
+  ],
+  "size": [
+   0.313,
+   0.984,
+   0.514
+  ],
+  "longest": 0.984,
+  "pivot": true,
+  "attach": {
+   "part": "Head",
+   "point": [
+    0.6,
+    0.0,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.2,
+    1.2
+   ]
+  },
+  "script": "Fardas.py"
+ },
+ {
+  "name": "Quepe",
+  "triangles": 394,
+  "limit": 400,
+  "parts": [
+   "Copa_1E2C5C",
+   "Cordao_FFC83D",
+   "Distintivo_FFC83D_Metal",
+   "Faixa_181820",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Copa_1E2C5C": [
+    0.0,
+    0.055,
+    0.0
+   ],
+   "Cordao_FFC83D": [
+    0.0,
+    -0.3,
+    -0.577
+   ],
+   "Distintivo_FFC83D_Metal": [
+    0.0,
+    -0.026,
+    -0.787
+   ],
+   "Faixa_181820": [
+    0.0,
+    -0.378,
+    -0.158
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.82,
+   -0.616,
+   -0.958
+  ],
+  "max": [
+   0.82,
+   0.29,
+   0.82
+  ],
+  "center": [
+   0.0,
+   -0.163,
+   -0.069
+  ],
+  "size": [
+   1.64,
+   0.906,
+   1.778
+  ],
+  "longest": 1.778,
+  "pivot": true,
+  "attach": {
+   "part": "Head",
+   "point": [
+    0.0,
+    0.6,
+    0.0
+   ],
+   "size": [
+    1.2,
+    1.2,
+    1.2
+   ]
+  },
+  "script": "Fardas.py"
+ },
+ {
+  "name": "Radio",
+  "triangles": 248,
+  "limit": 400,
+  "parts": [
+   "Antena_121218",
+   "Grade_4E505E",
+   "Luz_46E664_Neon",
+   "Pivot",
+   "Radio_22242C"
+  ],
+  "part_centers": {
+   "Antena_121218": [
+    0.001,
+    0.312,
+    -0.085
+   ],
+   "Grade_4E505E": [
+    0.02,
+    -0.1,
+    -0.168
+   ],
+   "Luz_46E664_Neon": [
+    -0.07,
+    0.1,
+    -0.17
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Radio_22242C": [
+    0.0,
+    -0.06,
+    -0.085
+   ]
+  },
+  "min": [
+   -0.17,
+   -0.31,
+   -0.2
+  ],
+  "max": [
+   0.17,
+   0.47,
+   0.05
+  ],
+  "center": [
+   0.0,
+   0.08,
+   -0.075
+  ],
+  "size": [
+   0.34,
+   0.78,
+   0.25
+  ],
+  "longest": 0.78,
+  "pivot": true,
+  "attach": {
+   "part": "UpperTorso",
+   "point": [
+    0.5,
+    0.26,
+    -0.5
+   ],
+   "size": [
+    2.0,
+    1.6,
+    1.0
+   ]
+  },
+  "script": "Fardas.py"
  }
 ]

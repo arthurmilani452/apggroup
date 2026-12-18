@@ -2178,3 +2178,187 @@ def test_caixa_drawer_front_sits_inside_the_cavity():
     for label, _, glo, ghi in shapes:
         if label == "Gaveta" and (glo, ghi) != handle[0]:
             assert glo[2] >= body_front + 0.005 - 1e-6, f"peça da gaveta para fora da frente: {glo, ghi}"
+
+
+# Parte C, Task 7: as peças da farda dos seguranças (art/blender/Fardas.py) e a viatura (Carros.py). Cada peça é feita no
+# tamanho de um R15 padrão, com a Pivot no ponto onde ela encosta no membro; o models.json grava o tamanho e o "attach" (o membro
+# e o ponto da Pivot no frame dele, no R15 padrão), que a Task 8 lê para soldar e escalar pelo membro de cada segurança.
+GEAR_TRIS = 400
+POLICE_CAR_TRIS = 1500
+R15 = {"Head": (1.2, 1.2, 1.2), "UpperTorso": (2.0, 1.6, 1.0), "RightHand": (1.0, 0.3, 1.0)}
+# peça -> (membro, onde a Pivot fica no membro): topo da cabeça, frente do rosto, lado direito (+X) da cabeça, meio do membro
+# (o colete veste o tronco inteiro; o cassetete na mão), frente do tronco (-Z), pescoço (o topo do tronco) e costas (+Z)
+GEAR_MODELS = {
+    "Quepe": ("Head", "top"),
+    "Capacete": ("Head", "top"),
+    "ChapeuChef": ("Head", "top"),
+    "Oculos": ("Head", "front"),
+    "Ponto": ("Head", "right"),
+    "ColetePolicia": ("UpperTorso", "center"),
+    "ColeteFBI": ("UpperTorso", "center"),
+    "Distintivo": ("UpperTorso", "front"),
+    "Radio": ("UpperTorso", "front"),
+    "Avental": ("UpperTorso", "front"),
+    "Apito": ("UpperTorso", "top"),
+    "Boia": ("UpperTorso", "back"),
+    "Cassetete": ("RightHand", "center"),
+}
+POLICE_MODELS = [*GEAR_MODELS, "Viatura"]
+
+
+def _on_face(point, size, face):
+    """Se o ponto (frame do membro) está na face pedida da caixa do membro (ou no meio dele)."""
+    half = [s / 2 for s in size]
+    inside = all(abs(c) <= h + 1e-6 for c, h in zip(point, half))
+    on = {
+        "center": all(abs(c) <= 1e-6 for c in point),
+        "top": abs(point[1] - half[1]) <= 1e-6,
+        "front": abs(point[2] + half[2]) <= 1e-6,
+        "back": abs(point[2] - half[2]) <= 1e-6,
+        "right": abs(point[0] - half[0]) <= 1e-6,
+    }[face]
+    return inside and on
+
+
+def test_gear_models_stats():
+    stats = rows()
+    assert len(GEAR_MODELS) == 13
+    for name, (part, face) in GEAR_MODELS.items():
+        row = stats.get(name)
+        assert row is not None, f"{name} não está no models.json (rode o build_all.py Fardas)"
+        assert row.get("script") == "Fardas.py", f"{name}: script {row.get('script')}"
+        assert row.get("pivot") is True and "Pivot" in row["parts"], f"{name}: sem a peça Pivot"
+        assert row["limit"] == GEAR_TRIS and row["triangles"] <= GEAR_TRIS, f"{name}: {row['triangles']} triângulos"
+        painted = [p for p in row["parts"] if p != "Pivot"]
+        assert painted and all(len(p.split("_")) in (2, 3) for p in painted), f"{name}: peças {painted}"
+        # o tamanho de cada peça (a Task 8 lê): no tamanho de um R15 padrão, nem miniatura nem gigante (o R15 tem 4 studs de
+        # largura com os braços)
+        assert len(row["size"]) == 3 and 0.15 <= row["longest"] <= 4.0, f"{name}: maior lado {row['longest']}"
+        # a Pivot no ponto onde a peça encosta no membro
+        attach = row.get("attach")
+        assert attach, f"{name}: sem \"attach\" no models.json"
+        assert attach["part"] == part, f"{name}: encosta em {attach['part']} (esperado {part})"
+        assert attach["size"] == pytest.approx(R15[part]), f"{name}: membro {attach['size']} (R15 padrão {R15[part]})"
+        assert _on_face(attach["point"], R15[part], face), f"{name}: Pivot em {attach['point']} (esperado: {face} do {part})"
+
+
+def test_gear_pieces_sit_on_their_limb():
+    """A forma de cada peça em volta da Pivot: o que vai no topo da cabeça desce em volta dela (a faixa, a aba), os óculos vão
+    para trás pelos lados da cabeça, o que vai na frente do tronco fica na frente (nada entra no tronco), o colete veste o tronco
+    inteiro e o cassetete sai da mão."""
+    stats = rows()
+    for name in ("Quepe", "Capacete", "ChapeuChef"):
+        row = stats[name]
+        assert row["min"][1] <= -0.2 and row["max"][1] > 0.1, f"{name}: de y {row['min'][1]} a {row['max'][1]}"
+        assert row["size"][0] >= 1.2 and row["size"][2] >= 1.2, f"{name}: mais estreito que a cabeça ({row['size']})"
+    oculos = stats["Oculos"]
+    assert oculos["size"][0] >= 1.2 and oculos["max"][2] >= 0.4, f"Oculos: {oculos['size']}, até z {oculos['max'][2]}"
+    for name in ("Distintivo", "Radio"):
+        assert stats[name]["max"][2] <= 0.06, f"{name}: entra no tronco (até z {stats[name]['max'][2]})"
+    for name in ("ColetePolicia", "ColeteFBI"):
+        size = stats[name]["size"]
+        assert size[0] >= 2.0 and size[2] >= 1.0, f"{name}: não veste o tronco ({size})"
+    assert stats["Cassetete"]["longest"] >= 1.8
+    assert stats["Avental"]["min"][1] <= -1.6, "o avental desce até as coxas"
+
+
+def test_gear_models_are_rounded():
+    """No estilo dos bichinhos (sem quina viva): sombra lisa até lp.ORGANIC_ANGLE (65 graus) e nenhuma aresta entre duas faces
+    que vire mais que isso (bordas arredondadas, cápsulas e cúpulas)."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import lowpoly as lp
+    import Fardas
+
+    built = {m.name: m for m in Fardas.build()}
+    assert set(built) == set(GEAR_MODELS), "Fardas.build() faz só as 13 peças (o boneco da foto não vira modelo)"
+    sharp = []
+    for name, m in built.items():
+        assert m.sharp == lp.ORGANIC_ANGLE, f"{name}: sombra lisa até {math.degrees(m.sharp):.0f} graus"
+        for g in m.groups.values():
+            if g.get("exact"):
+                continue  # a Pivot
+            bm = g["bm"].copy()
+            bm.normal_update()
+            n = sum(1 for e in bm.edges if e.is_manifold and e.calc_face_angle(0) > lp.ORGANIC_ANGLE + 1e-3)
+            bm.free()
+            if n:
+                sharp.append((name, g["label"], n))
+    assert sharp == [], f"quinas vivas: {sharp}"
+
+
+def test_vest_letters_come_from_game_text():
+    """As letras do colete (POLÍCIA, FBI) são texto do jogo por cima dele (Task 8): o modelo não tem letra nenhuma, nem a cor
+    amarela das letras do FBI."""
+    stats = rows()
+    for name in ("ColetePolicia", "ColeteFBI"):
+        labels = {p.split("_")[0].lower() for p in stats[name]["parts"]}
+        assert not labels & {"letra", "letras", "texto", "text", "policia", "fbi"}, f"{name}: {stats[name]['parts']}"
+    for part in stats["ColeteFBI"]["parts"]:
+        if part == "Pivot":
+            continue
+        hexc, _ = _part_hex(part)
+        rgb = [int(hexc[i:i + 2], 16) for i in (0, 2, 4)]
+        assert not all(lo <= c <= hi for c, (lo, hi) in zip(rgb, GOLD_HUE)), f"ColeteFBI: peça amarela {part}"
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import lowpoly as lp
+    import Fardas
+
+    used = []
+    add = lp.Model.add
+
+    def spy(self, label, color, builder, matrix=None, material="", **kw):
+        used.append((self.name, builder.__name__))
+        return add(self, label, color, builder, matrix, material, **kw)
+
+    lp.Model.add = spy
+    try:
+        Fardas.build()
+    finally:
+        lp.Model.add = add
+    assert not [u for u in used if u[1] == "shape_text"], "nenhuma peça da farda desenha letra (shape_text)"
+    assert {n for n, _ in used} >= {"ColetePolicia", "ColeteFBI"}
+
+
+def test_viatura_model_stats():
+    row = rows().get("Viatura")
+    assert row is not None, "Viatura não está no models.json (rode o build_all.py Carros)"
+    assert row.get("script") == "Carros.py"
+    assert row.get("pivot") is True and "Pivot" in row["parts"]
+    assert row["limit"] == POLICE_CAR_TRIS and row["triangles"] <= POLICE_CAR_TRIS, f"Viatura: {row['triangles']} triângulos"
+    # as duas luzes do giroflex no teto, uma de cada lado, que a tela pisca (acha pelo prefixo Giroflex)
+    giro = sorted(p for p in row["parts"] if p.startswith("Giroflex"))
+    assert giro == ["Giroflex_285AFF", "Giroflex_FF2828"], giro
+    centers = row["part_centers"]
+    assert all(centers[p][1] >= 3.5 for p in giro), {p: centers[p] for p in giro}
+    assert centers["Giroflex_FF2828"][0] * centers["Giroflex_285AFF"][0] < 0, "uma luz de cada lado"
+    # no estilo e no frame dos carros de hoje (props.car em s = 1: frente +Z, chão em y = 0): a mesma pegada, mais alto só
+    # pelo giroflex
+    (lo, hi) = CAR
+    for axis in (0, 2):
+        slack = STREET_SLACK * (hi[axis] - lo[axis])
+        assert abs(row["min"][axis] - lo[axis]) <= slack and abs(row["max"][axis] - hi[axis]) <= slack, \
+            f"Viatura: {'xyz'[axis]} de {row['min'][axis]} a {row['max'][axis]} (carro {lo[axis]} a {hi[axis]})"
+    assert abs(row["min"][1] + 0.05) <= 1e-6 and 3.6 <= row["max"][1] <= 4.6, (row["min"][1], row["max"][1])
+    # azul-escuro e branco
+    colors = [_part_hex(p)[0] for p in row["parts"] if p.split("_")[0] == "Body"]
+    rgbs = [[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in colors]
+    assert any(b >= 70 and b > r + 30 and r <= 70 and g <= 90 for r, g, b in rgbs), f"Viatura: sem azul-escuro ({colors})"
+    assert any(min(c) >= 235 for c in rgbs), f"Viatura: sem branco ({colors})"
+
+
+def test_police_models_uploaded():
+    """Cada peça da farda e a viatura têm ID no Config.Models (o Models carrega em Models3D; a Task 8 solda as peças e a
+    âncora Viatura da Task 3 troca o carro de blocos)."""
+    config = open(CONFIG, encoding="utf-8").read()
+    models = dict(re.findall(r"^\t(\w+) = (\d+),$", config.split("Config.Models = {")[1].split("\n}")[0], re.M))
+    for name in POLICE_MODELS:
+        assert int(models.get(name, 0)) > 0, f"{name} sem ID no Config.Models (envie com o tools/roblox_assets.py)"
+
+
+def test_photo_mannequin_is_not_a_model():
+    """O boneco R15 da foto (Fardas.boneco) só existe na foto 42_fardas: não vai para o models.json nem para o Config.Models."""
+    assert not [n for n in rows() if n.lower().startswith(("boneco", "manequim"))]
+    config = open(CONFIG, encoding="utf-8").read()
+    assert not re.search(r"^\t(Boneco|Manequim)\w* = ", config, re.M)

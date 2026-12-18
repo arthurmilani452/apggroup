@@ -53,12 +53,12 @@ def _arch(zc, r=ARCH_R, n=9):
     return pts + [((zc + r, BOTTOM), 0.0)]
 
 
-def lower_body(top, rear_r=0.55, front_r=0.45, bottom_r=0.0):
-    """Contorno de lado da parte de baixo: fundo com os dois arcos das rodas, frente, a linha de cima `top` (lista de
-    ((z, y), raio) da frente para trás) e traseira. Devolve os pontos já arredondados."""
+def lower_body(top, rear_r=0.55, front_r=0.45, bottom_r=0.0, arch_n=9):
+    """Contorno de lado da parte de baixo: fundo com os dois arcos das rodas (de arch_n pontos), frente, a linha de cima `top`
+    (lista de ((z, y), raio) da frente para trás) e traseira. Devolve os pontos já arredondados."""
     pts = [((-HALF_L, BOTTOM), bottom_r)]
-    pts += _arch(-AXLE_Z)
-    pts += _arch(AXLE_Z)
+    pts += _arch(-AXLE_Z, n=arch_n)
+    pts += _arch(AXLE_Z, n=arch_n)
     pts += [((HALF_L, BOTTOM), bottom_r)]
     pts += [((HALF_L, top[0][0][1]), front_r)] + list(top[1:-1]) + [((-HALF_L, top[-1][0][1]), rear_r)]
     return lp.rounded_outline([p for p, _ in pts], [r for _, r in pts], steps=2)
@@ -105,8 +105,9 @@ def _clip(poly, z, keep_above):
 # peças
 # ---------------------------------------------------------------------------
 
-def wheels(m, hub=HUB, cap=None, flat=None):
-    """Quatro rodas: pneu redondo (torno no eixo X), calota e miolo. flat = índice do pneu murcho (o do CarroVelho)."""
+def wheels(m, hub=HUB, cap=None, flat=None, segments=12, light=False):
+    """Quatro rodas: pneu redondo (torno no eixo X), calota e miolo. flat = índice do pneu murcho (o do CarroVelho). light (a
+    Viatura, que tem menos triângulos): o pneu sem a dobra de dentro do lado (o lado chato vai até o ombro)."""
     k = 0
     for sz in (1, -1):
         for sx in (1, -1):
@@ -114,25 +115,30 @@ def wheels(m, hub=HUB, cap=None, flat=None):
             r = WHEEL_R
             y = r * squash
             profile = [(0.52, -0.4), (0.82, -0.4), (0.95, -0.27), (0.95, 0.27), (0.82, 0.4), (0.52, 0.4)]
+            if light:
+                profile = profile[1:-1]
             # o torno nasce no eixo Y; o giro em Z deita no eixo X (o X de antes do giro vira o Y: o murcho achata nele)
             m.lathe("Tire", TIRE, [(pr * r / 0.95, py) for pr, py in profile], pos=(sx * WHEEL_X, y, sz * AXLE_Z),
-                    rot=(0, 0, 90), scale=(squash, 1, 1) if flat == k else None, segments=12)
-            m.cylinder("Hub", hub, 0.84, 0.47 * squash, pos=(sx * WHEEL_X, y, sz * AXLE_Z), axis="X", segments=12)
+                    rot=(0, 0, 90), scale=(squash, 1, 1) if flat == k else None, segments=segments)
+            m.cylinder("Hub", hub, 0.84, 0.47 * squash, pos=(sx * WHEEL_X, y, sz * AXLE_Z), axis="X", segments=segments)
             if cap is not None:
                 m.cylinder("Cap", cap, 0.9, 0.18, pos=(sx * WHEEL_X, y, sz * AXLE_Z), axis="X", segments=8)
             k += 1
 
 
-def cabin(m, color, corners, radii, b_pillar, width=3.7, window=GLASS, roof_round=0.22, material=""):
+def cabin(m, color, corners, radii, b_pillar, width=3.7, window=GLASS, roof_round=0.22, material="", light=False):
     """Cabine (perfil `corners` anti-horário em z, y: base do para-brisa, topo do para-brisa, fundo do teto, base de
-    trás), os vidros dos lados (separados pela coluna do meio em b_pillar), o para-brisa e o vidro de trás."""
-    m.slab("Body", color, lp.rounded_outline(corners, radii, steps=3), width, bevel=roof_round, material=material)
+    trás), os vidros dos lados (separados pela coluna do meio em b_pillar), o para-brisa e o vidro de trás. light (a Viatura,
+    que tem menos triângulos): cantos e bordas com menos passos e os vidros sem borda redonda."""
+    m.slab("Body", color, lp.rounded_outline(corners, radii, steps=2 if light else 3), width, bevel=roof_round,
+           segments=1 if light else 2, material=material)
     # vidros dos lados: o perfil encolhido (para ficar no lado plano da cabine), cortado na coluna do meio
     inner = _inset(corners, [0.26, 0.3, 0.3, 0.3])
     for keep_above, z in ((True, b_pillar + 0.17), (False, b_pillar - 0.17)):
         pane = _clip(inner, z, keep_above)
         if len(pane) >= 3:
-            m.slab("Glass", window, lp.rounded_outline(pane, 0.18, steps=2), width + 0.04, bevel=0.02, segments=1)
+            m.slab("Glass", window, lp.rounded_outline(pane, 0.18, steps=1 if light else 2), width + 0.04,
+                   bevel=0.0 if light else 0.02, segments=1)
     # para-brisa e vidro de trás: placas finas deitadas nas faces inclinadas (a normal de fora de um lado de um
     # contorno anti-horário é a da direita)
     for a, b in ((corners[0], corners[1]), (corners[2], corners[3])):
@@ -142,18 +148,20 @@ def cabin(m, color, corners, radii, b_pillar, width=3.7, window=GLASS, roof_roun
         t.normalize()
         mid = (a + b) / 2 + Vector((t.y, -t.x)) * 0.02
         m.box("Glass", window, (width - 0.62, 0.06, length - 0.75), pos=(0, mid.y, mid.x),
-              rot=(math.degrees(math.atan2(-t.y, t.x)), 0, 0), bevel=0.025)
+              rot=(math.degrees(math.atan2(-t.y, t.x)), 0, 0), bevel=0.0 if light else 0.025)
 
 
-def front_and_back(m, lamp=LAMP, tail=TAIL, bumper=BUMPER, grille=GRILLE, plate=PLATE, bent=False):
+def front_and_back(m, lamp=LAMP, tail=TAIL, bumper=BUMPER, grille=GRILLE, plate=PLATE, bent=False, bumper_segments=2,
+                   lamp_segments=8):
     for sx in (1, -1):
         m.lathe("Lamp", lamp, [(0.32, 0.0), (0.3, 0.09), (0.21, 0.16), (0.0, 0.19)], pos=(sx * 1.42, 1.38, HALF_L - 0.06),
-                rot=(90, 0, 0), segments=8)
+                rot=(90, 0, 0), segments=lamp_segments)
         m.box("Tail", tail, (0.75, 0.38, 0.14), pos=(sx * 1.5, 1.62, -HALF_L - 0.02))
     m.box("Grille", grille, (1.5, 0.36, 0.12), pos=(0, 1.3, HALF_L), bevel=0.06)
     front_rot = (0, 0, 7) if bent else (0, 0, 0)
-    m.box("Bumper", bumper, (4.46, 0.42, 0.5), pos=(0, 0.78, HALF_L + 0.02), rot=front_rot, bevel=0.17, segments=2)
-    m.box("Bumper", bumper, (4.46, 0.42, 0.5), pos=(0, 0.78, -HALF_L - 0.02), bevel=0.17, segments=2)
+    m.box("Bumper", bumper, (4.46, 0.42, 0.5), pos=(0, 0.78, HALF_L + 0.02), rot=front_rot, bevel=0.17,
+          segments=bumper_segments)
+    m.box("Bumper", bumper, (4.46, 0.42, 0.5), pos=(0, 0.78, -HALF_L - 0.02), bevel=0.17, segments=bumper_segments)
     if plate is not None:
         m.box("Plate", plate, (1.05, 0.34, 0.06), pos=(0, 0.8, HALF_L + 0.28), rot=front_rot)
         m.box("Plate", plate, (1.05, 0.34, 0.06), pos=(0, 0.8, -HALF_L - 0.28))
@@ -261,8 +269,44 @@ def carro_velho():
     return m
 
 
+def viatura():
+    """A viatura do posto policial (parte C): o sedã azul-escuro de portas e teto brancos, com o brasão nas portas, o
+    quebra-mato na frente e o giroflex no teto (Giroflex_FF2828 e Giroflex_285AFF, um de cada lado: peças só deles, que a tela
+    de cada jogador pisca). Até lp.POLICE_CAR_TRIS (1.500) triângulos: menos gomos nas rodas, bordas de um passo e sem os
+    retrovisores."""
+    navy = lp.rgb(28, 46, 112)
+    white = lp.rgb(248, 250, 255)
+    m = lp.Model("Viatura", limit=lp.POLICE_CAR_TRIS, view=VIEW, sharp=SHARP)
+    m.separate("Giroflex")
+    top = [((HALF_L, 2.15), 0.45), ((1.9, BELT), 1.6), ((-2.9, BELT + 0.05), 0.4), ((-HALF_L, BELT + 0.1), 0.5)]
+    m.slab("Body", navy, lower_body(top, arch_n=7), 2 * HALF_W, bevel=0.2, segments=1)
+    # as portas brancas, entre os arcos das rodas (uma placa um fio mais larga que a carroceria: aparece dos dois lados)
+    doors = lp.rounded_outline([(1.78, 0.72), (1.78, BELT - 0.08), (-1.78, BELT - 0.08), (-1.78, 0.72)], 0.22, steps=1)
+    m.slab("Body", white, doors, 2 * HALF_W + 0.04, bevel=0.03, segments=1)
+    cabin(m, white, [(1.95, BELT - 0.1), (0.5, 3.6), (-1.7, 3.6), (-3.05, BELT - 0.1)], [0, 0.8, 0.7, 0], b_pillar=-0.55,
+          light=True)
+    # o brasão nas portas: o disco azul-escuro com o miolo dourado
+    m.cylinder("Brasao", navy, 2 * HALF_W + 0.08, 0.42, pos=(0, 1.55, 0.05), axis="X", segments=10)
+    m.cylinder("Brasao", lp.rgb(255, 200, 61), 2 * HALF_W + 0.12, 0.2, pos=(0, 1.55, 0.05), axis="X", segments=8)
+    wheels(m, segments=10, light=True)
+    front_and_back(m, bumper_segments=1, lamp_segments=6)
+    chassis(m)
+    # o quebra-mato preto na frente do para-choque
+    bar = lp.rgb(36, 36, 44)
+    m.tube("Quebra", bar, [(-1.2, 0.5, HALF_L + 0.32), (-1.2, 1.55, HALF_L + 0.34), (-0.8, 1.85, HALF_L + 0.3),
+                           (0.8, 1.85, HALF_L + 0.3), (1.2, 1.55, HALF_L + 0.34), (1.2, 0.5, HALF_L + 0.32)], 0.09, segments=6,
+           cap_rings=1)
+    # o giroflex: a base escura no teto e as duas luzes redondas, vermelha e azul
+    roof_z = -0.6
+    m.box("Barra", lp.rgb(40, 40, 50), (3.0, 0.2, 0.7), pos=(0, 3.68, roof_z), bevel=0.08, segments=1)
+    for sx, color in ((-1, lp.rgb(255, 40, 40)), (1, lp.rgb(40, 90, 255))):
+        m.capsule("Giroflex", color, 0.62, 0.24, pos=(sx * 0.74, 3.94, roof_z), rot=(0, 0, 90), segments=8, rings=2)
+    m.pivot()
+    return m
+
+
 def build():
-    return [carro_hatch(), carro_seda(), carro_picape(), carro_velho()]
+    return [carro_hatch(), carro_seda(), carro_picape(), carro_velho(), viatura()]
 
 
 if __name__ == "__main__":

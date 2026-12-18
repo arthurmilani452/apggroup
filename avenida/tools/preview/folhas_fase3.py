@@ -35,6 +35,7 @@ de uma foto de dentro, com os números do Config.FX.ScreenEdge (no pico do pulso
 A folha 38_parte_d (parte D, Task 11) resume a parte D: cinco fotos das folhas 31 a 37 (as posadas marcadas com Posado*) e um
 desenho do Pillow com uma linha por folha e os números do Config.
 """
+import math
 import os
 import re
 import shutil
@@ -429,6 +430,37 @@ FOLHAS = [
              "esteira e nível novo."
              "|* Na prévia não há jogador nem servidor: os quadros marcados com Posado* são montados na prévia 3D e o desenho é "
              "do Pillow, não capturas do Roblox rodando."),
+    dict(
+        nome="42_fardas", titulo="Fardas novas e a viatura", destaque=True, desenhos="fardas",
+        subtitulo="As peças da farda dos seguranças e a viatura da polícia, feitas no Blender: quepe, capacete, coletes, "
+                  "distintivo, rádio, cassetete, óculos e ponto para a polícia; chapéu, avental, apito e boia para o pasteleiro "
+                  "e o salva-vidas. Tudo redondo, como os bichinhos.",
+        fotos=[
+            ("fila", None, [], ("Os cinco seguranças com as peças novas|Policial, tropa de choque, agente do FBI, pasteleiro e "
+             "salva-vidas, num boneco R15 de desenho. Posado*")),
+            ("policial", None, [], ("Policial (Posto e a patrulha)|Quepe com distintivo, distintivo no peito, rádio e "
+             "cassetete. Posado*")),
+            ("choque", None, [], ("Tropa de choque (Eletrônicos)|Capacete com a viseira escura e o colete preto com "
+             "ombreiras. Posado*")),
+            ("fbi", None, [], ("Agente do FBI (Joalheria)|Colete azul, óculos escuros e o ponto no ouvido. Posado*")),
+            ("pasteleiro", None, [], ("Pasteleiro (Pastelaria)|Chapéu de cozinheiro fofo e o avental cor de pastel. "
+             "Posado*")),
+            ("salva_vidas", None, [], ("Salva-vidas (Quiosque)|O apito no cordão e a boia nas costas. Posado*")),
+            ("viatura", None, [], ("A viatura|Azul-escura e branca, com o brasão, o quebra-mato e o giroflex no teto. "
+             "Luzes acesas: posado*")),
+            ("viatura_noite", None, [], ("A viatura de noite|O giroflex vermelho e azul, que pisca na tela de cada jogador. "
+             "Posado*")),
+        ],
+        nota="Como funciona"
+             "|Cada peça é um modelo do Blender no tamanho de um R15 padrão, com a Pivot no ponto onde ela encosta no membro "
+             "(o topo ou o rosto da cabeça, o peito, o pescoço, as costas, a mão direita). A Task 8 solda as peças nos "
+             "seguranças e escala cada uma pelo tamanho do membro deles."
+             "|As letras POLÍCIA e FBI não estão no colete: são texto do jogo por cima dele (Task 8), em português e em inglês."
+             "|Viatura: uma parada no posto policial de cada zona com polícia (2 a 5). As duas luzes do giroflex são peças "
+             "próprias, que a tela de cada jogador pisca em vermelho e azul (com luz; com gráficos baixos, só a cor)."
+             "|Limites: até 400 triângulos por peça e 1.500 na viatura. Todas as 14 já estão no grupo do jogo (Config.Models)."
+             "|* Posado: o boneco R15 de desenho foi montado só para a foto (não é modelo do jogo), as letras do colete foram "
+             "postas na foto e as luzes da viatura acesas; no jogo, os seguranças são os R15 de hoje com as peças (Task 8)."),
 ]
 
 
@@ -920,6 +952,188 @@ def desenho_resumo(desenho, pasta):
 
 
 DESENHOS["38_parte_d"] = desenho_resumo
+
+
+# ---------------------------------------------------------------------------- a 42_fardas (parte C, Task 7)
+
+# cada segurança da folha: (o nome dele em Fardas.GUARDAS, o arquivo, o nome na folha, onde trabalha)
+FARDAS = [
+    ("Policial", "policial", "Policial", "Posto e a patrulha"),
+    ("TropaDeChoque", "choque", "Tropa de choque", "Eletrônicos"),
+    ("FBI", "fbi", "Agente do FBI", "Joalheria"),
+    ("Pasteleiro", "pasteleiro", "Pasteleiro", "Pastelaria"),
+    ("SalvaVidas", "salva_vidas", "Salva-vidas", "Quiosque"),
+]
+PECAS = {"Quepe": "Quepe", "Distintivo": "Distintivo", "Radio": "Rádio", "Cassetete": "Cassetete", "Capacete": "Capacete",
+         "ColetePolicia": "Colete preto", "ColeteFBI": "Colete azul", "Oculos": "Óculos", "Ponto": "Ponto",
+         "ChapeuChef": "Chapéu", "Avental": "Avental", "Apito": "Apito", "Boia": "Boia"}
+CEU_DIA = ((104, 168, 240), (196, 186, 240))  # o degradê do fundo da foto: em cima e no horizonte (o céu do jogo)
+CEU_NOITE = ((16, 22, 52), (58, 48, 104))
+
+
+def _blender():
+    """lowpoly, Fardas e Carros (precisam do bpy, o Blender como módulo)."""
+    sys.path.insert(0, BLENDER)
+    import Carros
+    import Fardas
+    import lowpoly
+
+    return lowpoly, Fardas, Carros
+
+
+def _foto(lp, model, path, cam, alvo, lente=50, tamanho=(1280, 720), amostras=48, noite=False, luzes=(), chao=(168, 184, 216)):
+    """Renderiza o Model (coordenadas do Roblox) com um chão redondo, o céu em degradê atrás e três sóis (o principal do lado
+    da câmera), numa câmera de perspectiva em `cam` olhando `alvo`. luzes: [(ponto, cor, força)] de luzes pontuais; os
+    Giroflex_* acendem (emissão) quando há luzes."""
+    import bpy
+    from mathutils import Vector
+
+    model.add("Chao", lp.rgb(*chao), lp.shape_cylinder, lp.place((0, -0.05, 0)), length=0.1, radius=60, segments=48)
+    model.realize()
+    scene = bpy.context.scene
+    R = lp.ROBLOX_TO_BLENDER
+    lin = lambda c: (*(lp._srgb_to_linear(x) for x in c), 1.0)  # noqa: E731
+    data = bpy.data.cameras.new("Foto")
+    data.lens = lente
+    data.clip_end = 1000
+    camera = bpy.data.objects.new("Foto", data)
+    camera.location = R @ Vector(cam)
+    camera.rotation_euler = (R @ Vector(alvo) - camera.location).to_track_quat("-Z", "Y").to_euler()
+    scene.collection.objects.link(camera)
+    scene.camera = camera
+    toward_cam = (R.to_3x3() @ (Vector(cam) - Vector(alvo))).normalized()
+    up = Vector((0, 0, 1))
+    side = up.cross(toward_cam).normalized()
+    k = 0.25 if noite else 1.0
+    for nome, rumo, forca, abertura in (("Key", toward_cam + 1.3 * up + 0.8 * side, 3.0, 8),
+                                        ("Fill", toward_cam - 1.0 * side + 0.3 * up, 1.2, 20),
+                                        ("Rim", -toward_cam + 1.0 * up, 1.6, 10)):
+        sol = bpy.data.objects.new(nome, bpy.data.lights.new(nome, "SUN"))
+        sol.data.energy = forca * k
+        sol.data.angle = math.radians(abertura)
+        sol.rotation_euler = (-rumo.normalized()).to_track_quat("-Z", "Y").to_euler()
+        scene.collection.objects.link(sol)
+    for i, (ponto, cor, forca) in enumerate(luzes):
+        luz = bpy.data.objects.new(f"Luz{i}", bpy.data.lights.new(f"Luz{i}", "POINT"))
+        luz.data.energy = forca
+        luz.data.color = lin(cor)[:3]
+        luz.data.shadow_soft_size = 0.3
+        luz.location = R @ Vector(ponto)
+        scene.collection.objects.link(luz)
+    if luzes:
+        for obj in scene.objects:
+            if obj.type == "MESH" and obj.name.startswith("Giroflex"):
+                bsdf = obj.data.materials[0].node_tree.nodes.get("Principled BSDF")
+                bsdf.inputs["Emission Color"].default_value = bsdf.inputs["Base Color"].default_value
+                bsdf.inputs["Emission Strength"].default_value = 6.0
+    # o fundo: o degradê só para a câmera; a luz do céu, uma cor só
+    world = bpy.data.worlds.new("Ceu")
+    scene.world = world
+    world.use_nodes = True
+    nodes, links = world.node_tree.nodes, world.node_tree.links
+    topo, horizonte = CEU_NOITE if noite else CEU_DIA
+    coord, sep, ramp = nodes.new("ShaderNodeTexCoord"), nodes.new("ShaderNodeSeparateXYZ"), nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = lin(horizonte)
+    ramp.color_ramp.elements[1].color = lin(topo)
+    links.new(coord.outputs["Window"], sep.inputs[0])
+    links.new(sep.outputs["Y"], ramp.inputs["Fac"])
+    fundo, ambiente = nodes.get("Background"), nodes.new("ShaderNodeBackground")
+    links.new(ramp.outputs["Color"], fundo.inputs["Color"])
+    ambiente.inputs["Color"].default_value = lin((60, 66, 110) if noite else (170, 180, 220))
+    ambiente.inputs["Strength"].default_value = 0.9
+    mix, raio = nodes.new("ShaderNodeMixShader"), nodes.new("ShaderNodeLightPath")
+    links.new(raio.outputs["Is Camera Ray"], mix.inputs["Fac"])
+    links.new(ambiente.outputs[0], mix.inputs[1])
+    links.new(fundo.outputs[0], mix.inputs[2])
+    links.new(mix.outputs[0], nodes.get("World Output").inputs["Surface"])
+    lp._enable_cycles()
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = amostras
+    scene.cycles.use_denoising = True
+    scene.render.resolution_x, scene.render.resolution_y = tamanho
+    scene.render.film_transparent = False
+    scene.view_settings.view_transform = "Standard"
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+
+
+def _miniatura(lp, peca, path):
+    """A prévia do Blender da peça (lowpoly.render_preview, de onde a peça mostra mais), sem a Pivot."""
+    peca.groups.pop((lp.PIVOT, ""), None)
+    peca.realize()
+    lp.render_preview(path, peca.view)
+
+
+def _cartao_guarda(pasta, arquivo, frente, costas, titulo, onde, pecas):
+    """1280 x 720: o boneco de frente e de costas e, do lado, o nome do segurança e cada peça (a prévia, o nome e os
+    triângulos)."""
+    W, H = 1280, 720
+    img = Image.new("RGB", (W, H), sheet.CARTAO)
+    draw = ImageDraw.Draw(img)
+    pen = sheet._Pen(sheet.find_fonts(), 1)
+    for k, foto in enumerate((frente, costas)):
+        with Image.open(foto) as im:
+            pic = im.convert("RGB").resize((330, 680), Image.LANCZOS)
+        img.paste(pic, (20 + k * 346, 20), sheet._rounded_mask((330, 680), 26))
+    x0 = 722
+    draw.text((x0, 30), titulo, font=pen("title", 58), fill=sheet.BRANCO, anchor="la")
+    draw.text((x0, 102), onde, font=pen("sub", 36), fill=sheet.APAGADO, anchor="la")
+    topo = 162
+    linha = min(196, (H - 20 - topo) // len(pecas))
+    lado = linha - 16
+    for i, (png, nome, tris) in enumerate(pecas):
+        y = topo + i * linha
+        with Image.open(png) as im:
+            m = im.width // 8
+            pic = im.convert("RGB").crop((m, m, im.width - m, im.height - m)).resize((lado, lado), Image.LANCZOS)
+        img.paste(pic, (x0, y), sheet._rounded_mask((lado, lado), 20))
+        draw.text((x0 + lado + 24, y + lado / 2 - 4), nome, font=pen("title", 44), fill=sheet.BRANCO, anchor="ls")
+        draw.text((x0 + lado + 24, y + lado / 2 + 8), f"{tris} triângulos", font=pen("sub", 32), fill=sheet.AMARELO, anchor="lt")
+    img.save(os.path.join(pasta, f"{arquivo}.png"))
+
+
+def desenhos_fardas(pasta):
+    """As fotos da 42_fardas (parte C, Task 7), renderizadas no Blender agora (precisa do bpy): os cinco seguranças com as
+    peças num boneco R15 de desenho (Fardas.boneco, que não é modelo do jogo), um cartão por segurança (de frente, de costas
+    e as peças dele) e a viatura de dia e de noite, com o giroflex aceso (posado). As letras do colete são o texto do jogo,
+    postas só na foto."""
+    lp, Fardas, Carros = _blender()
+    os.makedirs(pasta, exist_ok=True)
+    cru = os.path.join(pasta, "cru")
+    os.makedirs(cru, exist_ok=True)
+    # os cinco num arco (os do meio na frente), virados para o meio; na proporção do quadro de destaque da folha (1280 x 920:
+    # o sheet.py corta o resto)
+    fila = lp.Model("Fila", limit=10 ** 7, sharp=lp.ORGANIC_ANGLE)
+    for i, (nome, *_) in enumerate(FARDAS):
+        boneco = Fardas.boneco(nome, where=lp.place(((2 - i) * 3.7, 0, (0, 1.1, 2.8)[abs(i - 2)]), (0, (2 - i) * 12, 0)))
+        for j, (key, g) in enumerate(boneco.groups.items()):
+            fila.groups[(key[0], key[1], f"{nome}:{j}")] = g
+    _foto(lp, fila, os.path.join(pasta, "fila.png"), (0, 5.2, -19.5), (0, 3.0, 1.2), lente=38, tamanho=(1280, 920))
+    # um cartão por segurança
+    tris = {m.name: m.stats()["triangles"] for m in Fardas.build()}
+    for nome, arquivo, titulo, onde in FARDAS:
+        vistas = []
+        for k, cam in enumerate(((3.6, 5.6, -9.6), (-4.2, 5.6, 9.4))):
+            path = os.path.join(cru, f"{arquivo}_{k}.png")
+            _foto(lp, Fardas.boneco(nome), path, cam, (0, 3.05, 0), lente=40, tamanho=(340, 680), amostras=40)
+            vistas.append(path)
+        pecas = []
+        for peca in Fardas.GUARDAS[nome]["pecas"]:
+            path = os.path.join(cru, f"{peca}.png")
+            _miniatura(lp, getattr(Fardas, Fardas.BUILDERS[peca])(), path)
+            pecas.append((path, PECAS[peca], tris[peca]))
+        _cartao_guarda(pasta, arquivo, *vistas, titulo, onde, pecas)
+    # a viatura, de dia e de noite, com as luzes do giroflex acesas (no jogo elas piscam)
+    giro = [((-0.74, 4.0, -0.6), (255, 40, 40), 60.0), ((0.74, 4.0, -0.6), (40, 90, 255), 60.0)]
+    _foto(lp, Carros.viatura(), os.path.join(pasta, "viatura.png"), (11, 6.2, 12.5), (0, 1.8, 0.3), lente=45, luzes=giro)
+    noite = [(p, c, 900.0) for p, c, _ in giro]
+    _foto(lp, Carros.viatura(), os.path.join(pasta, "viatura_noite.png"), (-10.5, 4.8, 12), (0, 1.9, 0.3), lente=42, noite=True,
+          luzes=noite, chao=(70, 76, 104))
+
+
+DESENHOS["fardas"] = desenhos_fardas  # junta ao registro de cima (a 42_fardas, parte C, Task 7)
 
 
 def montar(folha):
