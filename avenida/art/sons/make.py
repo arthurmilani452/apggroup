@@ -5,8 +5,11 @@ que sobem ao Roblox, art/sons/<nome>.ogg: laços que voltam ao começo sem emend
 
     python3 avenida/art/sons/make.py              # refaz todos e mostra a duração e o volume medido de cada um
     python3 avenida/art/sons/make.py praia neon   # só esses
+    python3 avenida/art/sons/make.py tchaching    # os efeitos do roubo (art/sons/fx), pelo nome
     python3 tools/roblox_assets.py upload avenida/art/sons --creator group:869887016 --kind audio \\
         --out avenida/src/ReplicatedStorage/Shared/AssetIds.luau
+    # os efeitos sobem de uma pasta temporária com os arquivos copiados como fx_<nome>.ogg, para a chave ser som_fx_<nome>
+    # (o som_<nome> do ambiente não se mistura com os efeitos)
 
 Como:
   - laço: o trecho [start, start + length) do original; os primeiros `fade` s dele são misturados (potência constante: seno e
@@ -21,6 +24,10 @@ Como:
     altos: o fundo fica bem abaixo dos efeitos do jogo) e nenhum pico acima de -1,5 dBTP;
   - boing: corta o silêncio do começo e do fim (abaixo de -50 dB; o fim some em 20 ms) e leva a -18 LUFS (efeito curto, mais alto);
     o pico do "b" passaria do teto, então um limitador (alimiter) o segura em -3 dB no ganho do alvo, e o ganho final sobe até o teto;
+  - efeitos do roubo, do saque, do alarme e da esteira (parte D, Task 10; originais em art/sons/fx/originais, saída em
+    art/sons/fx/<nome>.ogg): os de um tiro só (tchaching, gaveta, notas, assalto, pegar_*, lendario_apareceu, nivel, fechada) levam
+    o mesmo tratamento do boing, a -18 LUFS; sirene e esteira têm 6 s e viram laços sem emenda (mistura de 0,5 s, trecho de 5 s,
+    que com a mistura cabe nos 6 s);
   - saída em Ogg Vorbis (qualidade 4, 44,1 kHz): o Vorbis não tem o atraso de codificador do MP3, então o laço volta sem buraco;
     com bitexact, rodar de novo dá o mesmo arquivo.
 Precisa do ffmpeg (com libvorbis) e do numpy.
@@ -33,13 +40,14 @@ import sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ORIGINAIS = os.path.join(HERE, "originais")
+FX_DIR = os.path.join(HERE, "fx")
 RATE = 44100
 
 AMBIENT = -26  # LUFS: o som de fundo de cada lugar
 MUSIC = -28  # LUFS: a música da Cidade Neon (um pouco abaixo do ambiente)
 EFFECT = -18  # LUFS: o boing do trampolim
 CEILING = -1.5  # dBTP: o pico mais alto antes de codificar (o Vorbis pode subir um pouco; o teste aceita até -1)
+MIN_EFFECT = 0.5  # s: o EBU R128 só mede a partir de 0,4 s; um efeito mais curto (o tchaching) ganha silêncio no fim até aqui
 LIMIT = -3.0  # dBFS: onde o limitador segura o pico do boing (no ganho do alvo), para o ganho final caber embaixo do CEILING
 BAR = 4 * 60 / 100  # um compasso do neon (100 BPM, 4 tempos) = 2,4 s
 
@@ -58,6 +66,30 @@ SOUNDS = {
     "neon": {"kind": "loop", "start": 0.015, "length": 16 * BAR, "fade": 0.01, "target": MUSIC},
     "boing": {"kind": "effect", "target": EFFECT},
 }
+
+
+# os efeitos de art/sons/fx (Task 10): um tiro só a -18 LUFS, e a sirene e a esteira em laço (originais de 6 s)
+FX = {
+    **{n: {"kind": "effect", "target": EFFECT} for n in [
+        "gaveta", "notas", "assalto", "pegar_comum", "pegar_raro", "pegar_epico", "pegar_lendario",
+        "lendario_apareceu", "nivel", "fechada",
+    ]},
+    # o tchaching é um tinido de 0,38 s com pico alto: o limitador o segura e o volume medido cai uns 2 dB abaixo do alvo, então o
+    # alvo sobe para o arquivo pronto ficar perto dos -18 LUFS dos outros
+    "tchaching": {"kind": "effect", "target": EFFECT + 2},
+    "sirene": {"kind": "loop", "start": 0.0, "length": 5.0, "fade": 0.5, "target": EFFECT},
+    # a esteira tem picos altos para o volume: o limitador os segura, como nos efeitos
+    "esteira": {"kind": "loop", "start": 0.0, "length": 5.0, "fade": 0.5, "target": EFFECT, "limit": True},
+}
+
+
+def folder_of(name):
+    """A pasta do som: art/sons/fx para os efeitos, art/sons para os outros."""
+    return FX_DIR if name in FX else HERE
+
+
+def spec_of(name):
+    return FX[name] if name in FX else SOUNDS[name]
 
 
 # ---------------------------------------------------------------------------
@@ -94,6 +126,12 @@ def trim_silence(x, threshold_db=-50.0, lead=0.002, tail=0.02):
     n = min(n_tail, len(out))
     out[len(out) - n:] *= np.linspace(1.0, 0.0, n)[:, None]
     return out
+
+
+def pad_to(x, seconds):
+    """O mesmo som com silêncio no fim até durar `seconds` (se já dura mais, volta como está)."""
+    extra = seconds_to_samples(seconds) - len(x)
+    return np.concatenate([x, np.zeros((extra, x.shape[1]))]) if extra > 0 else x
 
 
 def gain_for(measured, target, ceiling=CEILING):
@@ -179,12 +217,15 @@ def encode(x, path):
 
 def render(name):
     """O som pronto (array), ainda sem o ganho final, e o alvo."""
-    s = SOUNDS[name]
-    src = os.path.join(ORIGINAIS, name + ".mp3")
+    s = spec_of(name)
+    src = os.path.join(folder_of(name), "originais", name + ".mp3")
     if s["kind"] == "loop":
         x = decode(src, channels=2)
-        return loop(x, seconds_to_samples(s["start"]), seconds_to_samples(s["length"]), seconds_to_samples(s["fade"]))
-    x = trim_silence(decode(src, channels=1))
+        x = loop(x, seconds_to_samples(s["start"]), seconds_to_samples(s["length"]), seconds_to_samples(s["fade"]))
+        if not s.get("limit"):
+            return x
+    else:
+        x = pad_to(trim_silence(decode(src, channels=1)), MIN_EFFECT)
     measured = measure(x)
     if s["target"] - measured["I"] > CEILING - measured["TP"]:
         # o pico não deixaria chegar ao alvo: o limitador segura o pico já no ganho do alvo, e o ganho final volta ao alvo
@@ -195,10 +236,10 @@ def render(name):
 
 def make(name):
     """Faz art/sons/<name>.ogg e devolve o volume medido no arquivo pronto (e a duração e os canais)."""
-    s = SOUNDS[name]
+    s = spec_of(name)
     x = render(name)
     x = x * 10 ** (gain_for(measure(x), s["target"]) / 20)
-    path = os.path.join(HERE, name + ".ogg")
+    path = os.path.join(folder_of(name), name + ".ogg")
     encode(x, path)
     final = decode(path)
     got = measure(final)
@@ -207,15 +248,15 @@ def make(name):
 
 
 def main(argv=None):
-    names = (argv if argv is not None else sys.argv[1:]) or list(SOUNDS)
+    names = (argv if argv is not None else sys.argv[1:]) or list(SOUNDS) + list(FX)
     for name in names:
-        if name not in SOUNDS:
-            print(f"som desconhecido: {name} (os sons: {', '.join(SOUNDS)})", file=sys.stderr)
+        if name not in SOUNDS and name not in FX:
+            print(f"som desconhecido: {name} (os sons: {', '.join([*SOUNDS, *FX])})", file=sys.stderr)
             return 1
     for name in names:
         got = make(name)
         print(f"{name}.ogg: {got['seconds']:.3f} s, {got['channels']} canal(is), {got['I']:.1f} LUFS "
-              f"(alvo {SOUNDS[name]['target']}), pico {got['TP']:.1f} dBTP, LRA {got['LRA']:.1f} LU")
+              f"(alvo {spec_of(name)['target']}), pico {got['TP']:.1f} dBTP, LRA {got['LRA']:.1f} LU")
     return 0
 
 

@@ -131,3 +131,74 @@ def test_loop_seam_has_no_click(name):
     steps = np.abs(np.diff(x, axis=0))
     seam = np.abs(x[0] - x[-1])
     assert np.all(seam <= np.percentile(steps, 99.9, axis=0) + 1e-4), (name, seam)
+
+
+# ---------------------------------------------------------------------------
+# os sons dos efeitos do roubo, do saque, do alarme e da esteira (parte D, Task 10): art/sons/fx
+# ---------------------------------------------------------------------------
+
+FX_ART = os.path.join(ART, "fx")
+# arquivo -> chave do Config.Sounds
+FX_KEYS = {
+    "tchaching": "Tchaching", "gaveta": "Gaveta", "notas": "Notas", "sirene": "Siren", "assalto": "Heist",
+    "pegar_comum": "Grab_Comum", "pegar_raro": "Grab_Raro", "pegar_epico": "Grab_Epico", "pegar_lendario": "Grab_Lendario",
+    "lendario_apareceu": "Legendary", "esteira": "Treadmill", "nivel": "LevelUp", "fechada": "ShopClosed",
+}
+FX_LOOPS = ["esteira", "sirene"]
+
+
+def _sounds_block():
+    m = re.search(r"^Config\.Sounds = \{\n(.*?)^\}$", _read(CONFIG), re.M | re.S)
+    assert m, "Config.Sounds fora do formato"
+    return m.group(1)
+
+
+def test_fx_table():
+    assert sorted(make.FX) == sorted(FX_KEYS)
+    for name, s in make.FX.items():
+        # efeitos a -18 LUFS (o dono pediu sons que não sejam altos); só o tchaching (tinido curto, pico alto) pede 2 dB a mais no
+        # alvo, porque o limitador o deixa 2 dB abaixo dele
+        assert s["target"] == make.EFFECT + (2 if name == "tchaching" else 0), name
+        assert s["kind"] == ("loop" if name in FX_LOOPS else "effect"), name
+    for name in FX_LOOPS:  # os originais têm 6 s: o trecho mais a mistura cabem neles
+        s = make.FX[name]
+        assert s["start"] + s["length"] + s["fade"] <= 6.0, name
+
+
+def test_fx_keys_have_ids_and_files():
+    """Cada chave nova do Config.Sounds tem o rbxassetid:// do AssetIds (som_fx_<nome>), o .ogg em art/sons/fx e o original."""
+    ids = dict(re.findall(r'^\t(som_fx_[a-z_]+) = "(rbxassetid://\d+)",$', _read(ASSET_IDS), re.M))
+    assert sorted(ids) == sorted("som_fx_" + n for n in FX_KEYS)
+    block = _sounds_block()
+    for name, key in FX_KEYS.items():
+        m = re.search(rf'\b{key} = "(rbxassetid://\d+)"', block)
+        assert m, f"Config.Sounds.{key} sem ID"
+        assert m.group(1) == ids["som_fx_" + name], key
+        assert os.path.exists(os.path.join(FX_ART, name + ".ogg")), name
+        assert os.path.exists(os.path.join(FX_ART, "originais", name + ".mp3")), name
+    # só os .ogg feitos na pasta que sobe (os originais ficam na subpasta)
+    assert sorted(f for f in os.listdir(FX_ART) if f.endswith((".mp3", ".ogg"))) == sorted(n + ".ogg" for n in FX_KEYS)
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("name", sorted(FX_KEYS))
+def test_fx_file_loudness(name):
+    """Cada efeito entre -20 e -16 LUFS e sem pico acima de -1 dBTP; os laços são estéreo e do tamanho do trecho."""
+    x = make.decode(os.path.join(FX_ART, name + ".ogg"))
+    got = make.measure(x)
+    assert -20.0 <= got["I"] <= -16.0, (name, got)
+    assert got["TP"] <= -1.0, (name, got)
+    seconds = len(x) / make.RATE
+    if name in FX_LOOPS:
+        assert x.shape[1] == 2 and abs(seconds - make.FX[name]["length"]) < 0.03, (name, seconds)
+    else:
+        assert 0.3 < seconds < 4.0, (name, seconds)
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("name", FX_LOOPS)
+def test_fx_loop_seam_has_no_click(name):
+    x = make.decode(os.path.join(FX_ART, name + ".ogg"))
+    steps = np.abs(np.diff(x, axis=0))
+    seam = np.abs(x[0] - x[-1])
+    assert np.all(seam <= np.percentile(steps, 99.9, axis=0) + 1e-4), (name, seam)
