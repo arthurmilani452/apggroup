@@ -8,9 +8,12 @@
 	Todo efeito também toca o som do nome e dá uma tremida pequena se acontece perto do jogador (Config.FX.ShakeRange).
 	"Gráficos baixos" (atributo LowGfx do jogador): não cria partículas nem luzes; mantém sons, estrelas, balões e anéis (e o
 	farol da sirene sem luz).
-	Nomes: Siren, Pistons, Decoder, Dizzy, Hit_<arma|Guard>, Throw, Tracer, Shout, CameraSpot, Laser, CashRain, BagGlow, Bounce, Flip.
+	Nomes: Siren, Pistons, Decoder, Dizzy, Hit_<arma|Guard>, Throw, Tracer, Shout, CameraSpot, Laser, CashRain, BagGlow, Bounce, Flip,
+	Notas (e, só com som e o modelo do VFX Studio, Tchaching e Gaveta).
 	Sirene (parte D, Task 9): as luzes da loja ficam vermelhas pelo alarme e voltam, um farol gira em cima da peça Alarm e
 	FX.AlarmedShops() diz as lojas com alarme (a borda vermelha da tela de quem está dentro, ShopAlarmEdge); veja o Siren abaixo.
+	Segurando E (parte D, Task 8): o RobberyFX pede o Tchaching a cada quarto, a Gaveta quando ela abre e as Notas (as notas voando da
+	gaveta para a mão de quem segura; gráficos baixos: metade) pelo FX.Play, sem o servidor: os sons no caixa ou no item.
 	Trampolim: Bounce (para todos) afunda a Lona do modelo (Model3D) 0,6 e solta com mola (Formulas.PadDip) com poeira de estrelas e
 	o som Boing; Flip (só para quem pulou) é a cambalhota de 360 graus do personagem em Config.Trampoline.FlipTime (o pulo em si
 	é o Event "Launch", confiável, que o AttackInput põe na raiz).
@@ -31,6 +34,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
+local RobberyRules = require(Shared:WaitForChild("RobberyRules"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 
@@ -1057,6 +1061,76 @@ handlers.Heist = function(pos, _, _, fancy)
 			burst(pos + Vector3.new(0, 2, 0), rgb(c), 0.5, math.floor(cfg.Confetti / #cfg.Colors), 22, 1.4)
 		end
 	end
+end
+
+-- Notas do caixa (parte D, Task 8): o RobberyFX pede a cada quarto do segurar E. Saem de `pos` (a gaveta aberta), uma a cada
+-- Config.FX.Notas.Stagger s, e voam num arco até extra.to (a mão de quem segura: uma peça, seguida até o fim do voo, ou um ponto),
+-- onde somem. Quantas: RobberyRules.Bills (Config.RobberyFX.Bills; gráficos baixos: metade). O modelo ReplicatedStorage/VFX/Notas
+-- (VFX Studio) toca no lugar delas.
+type Bill = { part: Part, start: number, from: Vector3, spin: Vector3 }
+handlers.Notas = function(pos, _, extra, fancy)
+	if not fancy and not lowGfx() then
+		return -- o modelo do VFX Studio tocou no lugar
+	end
+	local to = extra and extra.to
+	local function goal(): Vector3?
+		if typeof(to) == "Instance" and to:IsA("BasePart") and to.Parent then
+			return to.Position
+		end
+		return if typeof(to) == "Vector3" then to else nil
+	end
+	local last = goal()
+	if not last then
+		return
+	end
+	local cfg = F.Notas
+	local size = Vector3.new(cfg.Size[1], cfg.Size[2], cfg.Size[3])
+	local color = rgb(F.CashRain.Color)
+	local bills: { Bill } = {}
+	for i = 1, RobberyRules.Bills(lowGfx()) do
+		local bill = Instance.new("Part")
+		bill.Name = "FxBill"
+		bill.Anchored = true
+		bill.CanCollide = false
+		bill.CanTouch = false
+		bill.CanQuery = false
+		bill.CastShadow = false
+		bill.Size = size
+		bill.Color = color
+		bill.Material = Enum.Material.SmoothPlastic
+		bill.Transparency = 1 -- aparece quando sai da gaveta
+		bill.CFrame = CFrame.new(pos)
+		bill.Parent = folder()
+		local from = pos + Vector3.new((math.random() - 0.5) * size.X, 0, (math.random() - 0.5) * size.X)
+		local spin = Vector3.new(math.random() * 6, math.random() * 6, math.random() * 6)
+		table.insert(bills, { part = bill, start = (i - 1) * cfg.Stagger, from = from, spin = spin })
+	end
+	local total = (#bills - 1) * cfg.Stagger + cfg.Flight
+	for _, b in bills do
+		Debris:AddItem(b.part, total + 1)
+	end
+	local t0 = os.clock()
+	local conn: RBXScriptConnection? = nil
+	conn = RunService.Heartbeat:Connect(function()
+		local t = os.clock() - t0
+		last = goal() or last
+		for _, b in bills do
+			local u = (t - b.start) / cfg.Flight
+			if u >= 1 then
+				b.part:Destroy()
+			elseif u >= 0 then
+				-- o arco (Bézier quadrática): da gaveta à mão, subindo Arc studs no meio
+				local mid = (b.from + last) / 2 + Vector3.new(0, cfg.Arc, 0)
+				local p = b.from * ((1 - u) * (1 - u)) + mid * (2 * u * (1 - u)) + last * (u * u)
+				b.part.Transparency = 0
+				b.part.CFrame = CFrame.new(p) * CFrame.Angles(b.spin.X * u, b.spin.Y * u, b.spin.Z * u)
+			end
+		end
+		if t >= total and conn then
+			conn:Disconnect()
+			conn = nil
+		end
+	end)
 end
 
 -- Brilho dourado no malote das costas enquanto Carrying > 0. Liga pelo efeito BagGlow e também pelo atributo

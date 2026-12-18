@@ -24,6 +24,11 @@ A folha 34_esteira (parte D, Task 6) junta as fotos da esteira de uma base (a te
 plots.luau: no jogo é a tela de cada jogador que escreve) e um desenho do Pillow do que só aparece na tela do jogo (o aviso do
 nível novo e a linha Esteira do painel MINHA BASE), com os textos do Strings.luau e as cores do Config.UI.Colors.
 
+A folha 36_caixa (parte D, Task 8) mostra o segurar E com cara de filme POSADO no caixa da Pastelaria (render.mjs --caixa: a gaveta
+aberta, um boneco de blocos no papel do jogador com os braços na pose do RobberyRules.ArmPose, as notas no meio do voo e o anel aceso
+até 60%; --progresso=0, a mesma caixa solta) e num item (--anel), e um desenho do Pillow de um segurar E inteiro (os quatro
+tchachings, as notas e os braços indo e voltando), com os números do Config.
+
 A folha 37_alarme (parte D, Task 9) mostra o alarme com cara de filme POSADO na Pastelaria (render.mjs --alarme, de noite para a luz
 vermelha aparecer, o farol parado num ângulo) e um desenho do Pillow da borda vermelha da tela de quem está dentro da loja, por cima
 de uma foto de dentro, com os números do Config.FX.ScreenEdge (no pico do pulso).
@@ -69,6 +74,12 @@ def _assalto_cam(graus):
     cx, cy, cz = ASSALTO_CENTRO
     a = math.radians(graus)
     return f"cam:{cx + 7 * math.cos(a):.1f},{cy + 9:.1f},{cz + 7 * math.sin(a):.1f}:{ASSALTO_ALVO[0]},{ASSALTO_ALVO[1]},{ASSALTO_ALVO[2]}:1"
+
+# Task 8 (o segurar E no caixa da Pastelaria e no Raro dela, posado): de frente na diagonal, de cima, de lado e o item
+CAIXA = "cam:186,11,40:195,6.5,50:1"
+CAIXA_CIMA = "cam:195,13.5,43:195,6.5,51:1"
+CAIXA_LADO = "cam:183,8.5,46:195,6,48.5:1"
+CAIXA_ITEM = "cam:182,9.5,61:187,4.4,69.5:1"
 
 # cada foto: (arquivo, câmera, opções do render.mjs, legenda); "modelos": o cartão das prévias do Blender
 FOLHAS = [
@@ -331,6 +342,34 @@ FOLHAS = [
              "se um deles começar no meio da volta, ela para sozinha."
              "|* Na prévia não há jogador: a volta foi posada em três instantes, sem o jogador (a câmera gira em volta do ponto onde ele estaria, olhando o caixa) e o "
              "ASSALTO! é um desenho do Pillow, não uma captura da tela do Roblox."),
+    dict(
+        nome="36_caixa", titulo="Segurando E com cara de filme", destaque=True,
+        subtitulo="Enquanto alguém segura E no caixa, quem está perto vê os braços indo e voltando, a gaveta abrir, as notas "
+                  "voarem para a mão e um anel girando que enche com o tempo; a cada quarto, tchaching! Nos itens, o anel na cor "
+                  "da raridade e o tchaching.",
+        fotos=[
+            ("aberta", CAIXA, ["--caixa=Pastelaria"], ("No meio do segurar E|A gaveta aberta, as notas voando para a mão e o "
+             "anel dourado aceso até 60%. Posado*")),
+            ("cima", CAIXA_CIMA, ["--caixa=Pastelaria"], ("De cima|As notas da gaveta subindo para a mão e o anel em volta do "
+             "caixa. Posado*")),
+            ("lado", CAIXA_LADO, ["--caixa=Pastelaria"], ("De lado|As notas em arco, da gaveta para a mão, e os braços para a "
+             "frente. Posado*")),
+            ("item", CAIXA_ITEM, ["--anel=Pastelaria:3"], ("Num item|O anel na cor da raridade (o Raro, azul). Posado*")),
+            ("solto", CAIXA, ["--caixa=Pastelaria", "--progresso=0"], ("Soltou o E|A gaveta volta para o lugar e o anel some")),
+        ],
+        desenho=dict(arquivo="tempo", legenda=("Desenho: um segurar E de 3 s|Os quatro tchachings com as notas e os braços "
+                                               "indo e voltando, nos números do Config")),
+        nota="Como funciona"
+             "|Só na tela de cada jogador e só perto (até 90 studs, onde os sons somem): o servidor só diz quem está segurando; "
+             "o roubo continua decidido por ele, como antes."
+             "|Braços: uma pegada por quarto do tempo (a mão direita e depois a esquerda), até uns 52° para a frente."
+             "|Gaveta: abre com o som da gaveta e sai 0,8 do modelo, na escala do caixa (1,6 nas lojas grandes, 1,2 no Quiosque)."
+             "|A cada quarto: tchaching! e 8 notas voando da gaveta para a mão (4 com gráficos baixos), com o som das notas. O tempo "
+             "vem do botão: 3 a 10 s nos caixas, 1,5 a 6 s nos itens."
+             "|Anel: gira e enche com o tempo, dourado no caixa e na cor da raridade nos itens."
+             "|Soltou o E, acabou ou trocou de dono: os braços, a gaveta e o anel voltam na hora."
+             "|* Na prévia o segurar foi posado: o boneco de blocos faz o papel do jogador, parado no meio de uma pegada; no jogo "
+             "tudo se mexe e quem segura é o personagem de cada um."),
     dict(
         nome="37_alarme", titulo="Alarme com cara de filme", destaque=True,
         subtitulo="Quando o alarme de uma loja toca, as luzes dela ficam vermelhas, um farol vermelho gira no telhado e quem "
@@ -726,6 +765,92 @@ def desenho_assalto(desenho, pasta):
 
 
 DESENHOS["35_assalto"] = desenho_assalto
+
+
+def _robbery_numbers():
+    """Os números do segurar E (Task 8), lidos do Config.luau: o Config.RobberyFX (Reach, Bills...), o Hold do caixa da
+    Pastelaria e as cores (o dourado do FX.Highlights e as notas do FX.CashRain)."""
+    with open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8") as f:
+        text = f.read()
+    fx = {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", re.search(r"^Config\.RobberyFX = \{(.*)\}$", text, re.M).group(1))}
+    hold = float(re.search(r"^\tPastelaria = \{\n\t\t.*?\bHold = ([\d.]+)", text, re.M).group(1))
+
+    def cor(linha, chave):
+        m = re.search(rf"^\t{linha} = \{{.*\b{chave} = \{{ (\d+), (\d+), (\d+) \}}", text, re.M)
+        return tuple(int(c) for c in m.groups())
+
+    return fx, hold, cor("Highlights", "Gold"), cor("CashRain", "Color")
+
+
+def desenho_caixa(desenho, pasta):
+    """Um segurar E inteiro no caixa da Pastelaria (Task 8), desenhado no Pillow em 1280 x 720 com os números do Config: em cima,
+    o anel enchendo a cada quarto; no meio, a linha do tempo com os quatro tchachings e as notas (Config.RobberyFX.Bills; gráficos
+    baixos, metade); embaixo, o ângulo dos dois ombros (a conta do RobberyRules.ArmPose: uma pegada por quarto, a direita e depois a
+    esquerda, de 0 ao Reach). As letras são grandes porque a folha diminui o cartão (1280 px viram uns 500)."""
+    import math
+
+    fx, hold, gold, nota = _robbery_numbers()
+    W, H = 1280, 720
+    img = Image.new("RGB", (W, H), sheet.CARTAO)
+    draw = ImageDraw.Draw(img)
+    pen = sheet._Pen(sheet.find_fonts(), 1)
+    x0, x1 = 230, 1150
+    reach, bills = fx["Reach"], int(fx["Bills"])
+    graus = round(math.degrees(reach))
+
+    def x(t):
+        return x0 + (x1 - x0) * t / hold
+
+    def num(v):
+        return f"{v:g}".replace(".", ",")
+
+    draw.text((W / 2, 46), f"Segurar E no caixa da Pastelaria: {num(hold)} s", font=pen("title", 60), fill=sheet.BRANCO, anchor="mm")
+    # o anel a cada quarto (de 0 a cheio) e o tchaching em cada quarto
+    dim = (70, 78, 104)
+    for k in range(5):
+        cx, cy, r = x(hold * k / 4), 145, 42
+        draw.ellipse((cx - r, cy - r, cx + r, cy + r), outline=dim, width=14)
+        if k:
+            draw.arc((cx - r, cy - r, cx + r, cy + r), -90, -90 + 90 * k, fill=gold, width=14)
+            draw.text((cx, 232), "tchaching!", font=pen("title", 36), fill=sheet.AMARELO, anchor="mm")
+    draw.text((40, 145), "anel", font=pen("title", 44), fill=sheet.BRANCO, anchor="lm")
+    # a linha do tempo e as notas de cada quarto
+    y = 290
+    draw.line((x0, y, x1, y), fill=sheet.APAGADO, width=6)
+    for k in range(5):
+        t = hold * k / 4
+        draw.line((x(t), y - 14, x(t), y + 14), fill=sheet.APAGADO, width=6)
+        draw.text((x(t), y + 40), f"{num(t)} s", font=pen("label", 38), fill=sheet.APAGADO, anchor="mm")
+        if k:
+            for i in range(bills):
+                bx, by = x(t) - 62 + (i % 4) * 32, y + 78 + (i // 4) * 26
+                draw.rectangle((bx, by, bx + 26, by + 16), fill=nota, outline=(20, 60, 30), width=2)
+    draw.text((40, y + 92), f"{bills} notas", font=pen("title", 40), fill=sheet.BRANCO, anchor="lm")
+    draw.text((40, y + 132), f"({bills // 2} gráf. baixos)", font=pen("label", 30), fill=sheet.APAGADO, anchor="lm")
+    # os ombros: uma pegada por quarto (a direita na 1ª metade, a esquerda na 2ª), de 0 (solto) ao Reach (no fundo da gaveta)
+    top, bottom = 480, 640
+    draw.line((x0, bottom, x1, bottom), fill=sheet.APAGADO, width=3)
+    draw.line((x0, top, x1, top), fill=dim, width=2)
+    draw.text((x0 - 16, top), f"{graus}°", font=pen("label", 38), fill=sheet.APAGADO, anchor="rm")
+    draw.text((x0 - 16, bottom), "0°", font=pen("label", 38), fill=sheet.APAGADO, anchor="rm")
+    draw.text((40, (top + bottom) / 2), "braços", font=pen("title", 44), fill=sheet.BRANCO, anchor="lm")
+
+    def pose(t):
+        u = (t * 4 / hold) % 1
+        swing = lambda v: math.sin(math.pi * v) ** 2  # noqa: E731
+        return (reach * swing(u * 2), 0.0) if u < 0.5 else (0.0, reach * swing((u - 0.5) * 2))
+
+    for side, cor, nome in ((0, (61, 139, 255), "direito"), (1, (255, 111, 181), "esquerdo")):
+        pts = [(x(t), bottom - (bottom - top) * pose(t)[side] / reach) for t in (hold * i / 400 for i in range(401))]
+        draw.line(pts, fill=cor, width=7, joint="curve")
+        lx = x0 + side * 250
+        draw.line((lx, 690, lx + 44, 690), fill=cor, width=8)
+        draw.text((lx + 56, 690), nome, font=pen("label", 38), fill=sheet.BRANCO, anchor="lm")
+    draw.text((W - 40, 690), f"{graus}° = a mão na gaveta", font=pen("label", 36), fill=sheet.APAGADO, anchor="rm")
+    img.save(os.path.join(pasta, f"{desenho['arquivo']}.png"))
+
+
+DESENHOS["36_caixa"] = desenho_caixa
 
 
 def montar(folha):

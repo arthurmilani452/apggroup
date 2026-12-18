@@ -7,7 +7,20 @@
 	                                    pode estar girada). A face conta como dentro (quem encosta na parede ainda está na
 	                                    loja). Entrada ruim (sem caixa, sem ponto, sem CFrame ou Size): false. A borda vermelha
 	                                    da tela (StarterPlayerScripts/ShopAlarmEdge, Task 9) usa com a caixa da loja.
+	Segurando E (Task 8; a tela é o StarterPlayerScripts/RobberyFX):
+	  RobberyRules.Quarter(elapsed, hold) quantos quartos do segurar já passaram (0 a 4): elapsed s de hold s (o HoldDuration
+	                                    do prompt). Passou do tempo, 4; antes de começar, 0; sem tempo (hold <= 0), 4. Entrada
+	                                    ruim (não número, NaN): 0. A tela toca o Tchaching (e solta as notas) a cada quarto novo.
+	  RobberyRules.ArmPose(t)           os ângulos dos ombros (direito, esquerdo) em rad, de 0 (o braço solto) ao
+	                                    Config.RobberyFX.Reach (o braço para a frente, no fundo da gaveta). t em ciclos: em cada
+	                                    ciclo a mão direita vai e volta (a 1ª metade) e depois a esquerda (a 2ª), sem pulo; o
+	                                    começo de todo ciclo é (0, 0), a mesma pose da volta. A tela passa um ciclo por quarto
+	                                    do segurar (t = elapsed / (hold / 4)). Entrada ruim (não número, NaN, infinito): 0, 0.
+	  RobberyRules.Bills(lowGfx)        as notas que voam a cada quarto: Config.RobberyFX.Bills; com gráficos baixos, metade
+	                                    (pelo menos 1).
 ]]
+
+local Config = require(script.Parent.Config)
 
 local RobberyRules = {}
 
@@ -25,6 +38,43 @@ function RobberyRules.Inside(box: { CFrame: CFrame, Size: Vector3 }, point: Vect
 	end
 	local p = cf:PointToObjectSpace(point)
 	return math.abs(p.X) <= size.X / 2 + EDGE and math.abs(p.Y) <= size.Y / 2 + EDGE and math.abs(p.Z) <= size.Z / 2 + EDGE
+end
+
+local function isNumber(v: any): boolean
+	return type(v) == "number" and v == v
+end
+
+function RobberyRules.Quarter(elapsed: number, hold: number): number
+	if not isNumber(elapsed) or not isNumber(hold) then
+		return 0
+	end
+	if hold <= 0 then
+		return 4
+	end
+	-- a folga 1e-9: o quarto exato (hold x k / 4) conta, mesmo com o arredondamento da divisão
+	return math.clamp(math.floor(elapsed / hold * 4 + 1e-9), 0, 4)
+end
+
+-- vai e volta de 0 a 1 e de volta a 0 quando u vai de 0 a 1 (sem quina nas pontas: o braço sai e chega devagar)
+local function swing(u: number): number
+	return math.sin(math.pi * u) ^ 2
+end
+
+function RobberyRules.ArmPose(t: number): (number, number)
+	if not isNumber(t) or math.abs(t) == math.huge then
+		return 0, 0
+	end
+	local reach = Config.RobberyFX.Reach
+	local u = t % 1 -- o Luau arredonda para baixo: de 0 a 1 também para t negativo
+	if u < 0.5 then
+		return reach * swing(u * 2), 0
+	end
+	return 0, reach * swing((u - 0.5) * 2)
+end
+
+function RobberyRules.Bills(lowGfx: boolean): number
+	local n = Config.RobberyFX.Bills
+	return if lowGfx then math.max(1, n // 2) else n
 end
 
 return RobberyRules

@@ -396,6 +396,14 @@ Config.Loot = {
 	Glow = { Comum = { 80, 220, 100 }, Raro = { 70, 140, 255 }, Epico = { 175, 90, 255 }, Lendario = { 255, 200, 50 } },
 }
 
+-- Segurando E com cara de filme (parte D, Task 8): o que a tela de quem está perto mostra enquanto alguém segura E num caixa ou
+-- num item (StarterPlayerScripts/RobberyFX; as contas no Shared/RobberyRules). Reach: o ângulo dos ombros no fundo da pegada
+-- (rad; os braços vão e voltam, uma pegada por quarto do segurar). DrawerOut: quanto a gaveta do caixa sai (studs do modelo do
+-- Blender, a "distance" do slide_axes da Caixa; a tela multiplica pela escala do clone). Bills: as notas que voam da gaveta para a
+-- mão a cada quarto (gráficos baixos: metade). RingRadius: o raio do anel que gira em volta do caixa/item com o progresso (studs
+-- do modelo, como o DrawerOut: no caixa, vezes a escala do clone; os itens vêm na escala 1).
+Config.RobberyFX = { Reach = 0.9, DrawerOut = 0.8, Bills = 8, RingRadius = 2.6 }
+
 -- Portas da frente das lojas (Task 19, spec A.7): apertar E gira as duas folhas Angle graus pela dobradiça em Swing s, para
 -- longe de quem abriu; aberta sem jogador a AutoCloseRadius studs, fecha sozinha em AutoClose s; o segurança que empurra a
 -- porta fechada fica parado PushDelay s
@@ -792,7 +800,8 @@ Config.Ambience = { Volume = 0.35, Fade = 2, Zones = { [0] = "som_praca", [1] = 
 Config.FX = {
 	ShakeRange = 30, -- tremida pequena só se o efeito for tão perto do jogador (studs)
 	ShakeTime = 0.25,
-	Shake = { Default = 0.25, Laser = 0, CameraSpot = 0, BagGlow = 0, Shout = 0, Throw = 0, Decoder = 0.12, Siren = 0.15, Pistons = 0.4, Heist = 0, Hit_TacoAluminio = 0.5, Hit_Pistola = 0.35, Bounce = 0, Flip = 0 },
+	Shake = { Default = 0.25, Laser = 0, CameraSpot = 0, BagGlow = 0, Shout = 0, Throw = 0, Decoder = 0.12, Siren = 0.15, Pistons = 0.4, Heist = 0, Hit_TacoAluminio = 0.5, Hit_Pistola = 0.35, Bounce = 0, Flip = 0,
+		Tchaching = 0, Gaveta = 0, Notas = 0 }, -- os do segurar E (RobberyFX, Task 8) tocam 4 vezes por segurar: sem tremer
 	Folder = "AvenidaFX", -- pasta local (só na tela) das partes dos efeitos
 	VFXEmitCount = 20, -- EmitCount padrão dos emissores de ReplicatedStorage/VFX
 	VFXMinLife = 1, -- tempo mínimo até apagar o modelo clonado (s)
@@ -828,6 +837,12 @@ Config.FX = {
 	Laser = { Range = 12, Brightness = 3, Pulse = 0.35, Color = { 255, 40, 40 } },
 	Heist = { Bills = 24, LowBills = 12, Confetti = 20, Height = 7, Spread = 9, Fall = 1.6, Color = { 70, 200, 100 }, Colors = { { 255, 200, 61 }, { 255, 90, 160 }, { 90, 200, 255 } } },
 	CashRain = { Bills = 14, LowBills = 5, Height = 9, Spread = 6, Fall = 1.3, Color = { 70, 200, 100 } },
+	-- segurando E com cara de filme (parte D, Task 8; o RobberyFX pede, os números de desenho estão no Config.RobberyFX): Notas, as
+	-- notas que voam da gaveta para a mão (Flight s de voo, uma a cada Stagger s, num arco que sobe Arc studs no meio, do tamanho
+	-- Size, na cor das do CashRain); Holding, o anel em volta do caixa/item (Segments pedaços de Thick x Tall, girando Spin rad/s,
+	-- Lift studs acima da base; os pedaços ainda apagados na cor DimColor com a transparência Dim) e a gaveta abrindo em DrawerTime s
+	Notas = { Flight = 0.45, Stagger = 0.05, Arc = 1.4, Size = { 0.7, 0.04, 0.35 } },
+	Holding = { Segments = 24, Thick = 0.22, Tall = 0.12, Spin = 1.5, Lift = 0.15, DimColor = { 40, 44, 56 }, Dim = 0.55, DrawerTime = 0.25 },
 	BagGlow = { Color = { 255, 200, 61 }, Range = 8, Brightness = 1.5, Rate = 10, WaitBag = 1.5, MaxTime = 240 },
 	Highlights = { Max = 24, MaxLow = 8, Tick = 0.25, Gold = { 255, 200, 61 }, Red = { 255, 60, 60 }, Black = { 0, 0, 0 } },
 }

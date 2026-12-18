@@ -8,7 +8,11 @@
 	- O Lendário que não saiu fica escondido (Absent = true) e o servidor recusa pegar: o prompt na tela de alguém não vale.
 	- Segurar E liga o alarme da loja (Shops.StartAlarm) e o servidor confere de novo no Triggered, com a rodada daquele instante.
 	  Quem pega leva o item como malote (Carry.Give, Kind = "loot"; valor = LootRules.Value(Config.Shops[id].Money, raridade)).
-	Atributos (o servidor escreve, a tela lê): em cada LootItem, Taken e Absent (a tela esconde o prompt: PromptFilter).
+	Atributos (o servidor escreve, a tela lê): em cada LootItem, Taken e Absent (a tela esconde o prompt: PromptFilter) e HeldBy
+	(Task 8: o UserId de quem segura E, 0 = ninguém, como o do Register no Shops; a tela anima quem segura: RobberyFX). O HeldBy
+	entra no começo do segurar e sai ao soltar o botão, no Triggered, ao sair do jogo ou, se o soltar se perder, Hold +
+	Config.Robbery.HoldMargin s depois. Dois jogadores no mesmo item: o mais recente; quando ele solta, passa para outro que ainda
+	segura.
 ]]
 
 local Workspace = game:GetService("Workspace")
@@ -36,7 +40,8 @@ type Item = {
 
 local items: { Item } = {}
 local state: LootRules.State? = nil
-local held: { [Player]: { item: Item, beganAt: number } } = {}
+local held: { [Player]: { item: Item, beganAt: number, token: number, released: boolean? } } = {}
+local nextToken = 0 -- muda a cada segurar: a guarda velha não solta o segurar novo
 
 local function notify(player: Player, key: string, args: { [string]: any }?, kind: string?)
 	if player.Parent and Registry.Remotes then
@@ -146,6 +151,45 @@ local function current(): LootRules.State
 end
 
 ---------------------------------------------------------------------
+-- Quem segura (HeldBy)
+---------------------------------------------------------------------
+
+-- o HeldBy do item deixa de ser `player`: passa para outro jogador que ainda segura este item ou volta a 0
+local function unclaim(item: Item, player: Player)
+	if item.model:GetAttribute("HeldBy") ~= player.UserId then
+		return
+	end
+	local other: Player? = nil
+	for p, h in held do
+		if p ~= player and h.item == item and not h.released and p.Parent then
+			other = p
+			break
+		end
+	end
+	item.model:SetAttribute("HeldBy", if other then other.UserId else 0)
+end
+
+-- `player` começa a segurar E no item: guarda o começo e põe o UserId no HeldBy
+local function claim(item: Item, player: Player)
+	local old = held[player]
+	if old and old.item ~= item then
+		unclaim(old.item, player) -- o soltar do item anterior se perdeu
+	end
+	nextToken += 1
+	local token = nextToken
+	held[player] = { item = item, beganAt = os.clock(), token = token }
+	item.model:SetAttribute("HeldBy", player.UserId)
+	-- guarda: se o soltar se perder, o HeldBy não fica preso (um Triggered depois disso já não vale: passou do Hold + HoldMargin)
+	task.delay(LootRules.Hold(item.rarity) + Config.Robbery.HoldMargin, function()
+		local h = held[player]
+		if h and h.token == token then
+			held[player] = nil
+			unclaim(item, player)
+		end
+	end)
+end
+
+---------------------------------------------------------------------
 -- Prompts
 ---------------------------------------------------------------------
 
@@ -175,7 +219,7 @@ local function onHoldBegan(item: Item, player: Player)
 		notify(player, "ROB_KNOCKED", nil, "bad")
 		return
 	end
-	held[player] = { item = item, beganAt = os.clock() }
+	claim(item, player)
 	if Registry.Shops then
 		Registry.Shops.StartAlarm(item.shopId)
 	end
@@ -183,10 +227,15 @@ end
 
 local function onHoldEnded(item: Item, player: Player)
 	local h = held[player]
-	-- soltou antes do fim: não vale; no fim do tempo o Triggered pode chegar logo depois
-	if h and h.item == item and os.clock() - h.beganAt < LootRules.Hold(item.rarity) * Config.Robbery.HoldTolerance then
-		held[player] = nil
+	if h and h.item == item then
+		-- soltou antes do fim: não vale; no fim do tempo o Triggered pode chegar logo depois (o segurar fica, solto)
+		if os.clock() - h.beganAt < LootRules.Hold(item.rarity) * Config.Robbery.HoldTolerance then
+			held[player] = nil
+		else
+			h.released = true
+		end
 	end
+	unclaim(item, player)
 end
 
 local function onTriggered(item: Item, player: Player)
@@ -195,6 +244,7 @@ local function onTriggered(item: Item, player: Player)
 		return
 	end
 	held[player] = nil
+	unclaim(item, player)
 	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "Loot", Config.Robbery.RateLimit) then
 		return
 	end
@@ -292,6 +342,7 @@ local function setup(model: Model)
 		end
 	end)
 	model:SetAttribute("Taken", false)
+	model:SetAttribute("HeldBy", 0)
 end
 
 function Loot.Init()
@@ -319,7 +370,11 @@ function Loot.Init()
 end
 
 function Loot.OnPlayerRemoving(player: Player)
+	local h = held[player]
 	held[player] = nil
+	if h then
+		unclaim(h.item, player)
+	end
 end
 
 return Loot
