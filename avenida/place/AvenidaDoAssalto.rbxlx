@@ -1175,7 +1175,7 @@ Config.FX = {
 	Shout = { Time = 1.5, W = 220, H = 52, Height = 3.4, MaxDistance = 80 },
 	CameraSpot = { Reach = 28, Width = 12, Angle = 60, Range = 40, Color = { 255, 50, 50 }, Recheck = 1 }, -- Recheck: confere o atributo Spotting a cada tantos s
 	Laser = { Range = 12, Brightness = 3, Pulse = 0.35, Color = { 255, 40, 40 } },
-	Heist = { Bills = 24, LowBills = 8, Confetti = 20, Height = 7, Spread = 9, Fall = 1.6, Color = { 70, 200, 100 }, Colors = { { 255, 200, 61 }, { 255, 90, 160 }, { 90, 200, 255 } } },
+	Heist = { Bills = 24, LowBills = 12, Confetti = 20, Height = 7, Spread = 9, Fall = 1.6, Color = { 70, 200, 100 }, Colors = { { 255, 200, 61 }, { 255, 90, 160 }, { 90, 200, 255 } } },
 	CashRain = { Bills = 14, LowBills = 5, Height = 9, Spread = 6, Fall = 1.3, Color = { 70, 200, 100 } },
 	BagGlow = { Color = { 255, 200, 61 }, Range = 8, Brightness = 1.5, Rate = 10, WaitBag = 1.5, MaxTime = 240 },
 	Highlights = { Max = 24, MaxLow = 8, Tick = 0.25, Gold = { 255, 200, 61 }, Red = { 255, 60, 60 }, Black = { 0, 0, 0 } },

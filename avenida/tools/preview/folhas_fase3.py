@@ -56,9 +56,11 @@ ALARME_BORDA = "cam:225,8,40:190,6,60:1"
 ALARME_FAROL = "cam:212,29,66:233,25,90:1"
 ALARME_RUA = "cam:236,30,-8:214,20,70:1"
 ALARME = ["--alarme=Pastelaria", "--giro=125"]
-# Task 7 (a cutscene do primeiro roubo, posada): a volta de 1,5 s em volta do jogador na Pastelaria, raio 12 e altura 5 (Config.Cutscenes.Heist),
-# em três instantes da volta (0, 100 e 200 graus de giro); a câmera olha o jogador (a 2 de altura). O jogador não existe na prévia.
-ASSALTO_CENTRO = (195, 2.5, 50)
+# Task 7 (a cutscene do primeiro roubo, posada): a volta em volta do jogador, que na prévia não existe: o ponto é onde o ladrão fica, de frente
+# para o caixa da Pastelaria (o balcão vermelho com o caixa amarelo em cima, em z = 50). Na foto o raio é 7 (no jogo, 12, o que atravessaria
+# a parede e o balcão da loja pequena) e a altura 9 (para o caixa caber no quadro), em três instantes da volta; a câmera mira o caixa.
+ASSALTO_CENTRO = (195, 0, 43)
+ASSALTO_ALVO = (195, 6, 50)
 
 
 def _assalto_cam(graus):
@@ -66,7 +68,7 @@ def _assalto_cam(graus):
 
     cx, cy, cz = ASSALTO_CENTRO
     a = math.radians(graus)
-    return f"cam:{cx + 12 * math.cos(a):.1f},{cy + 5 + 2:.1f},{cz + 12 * math.sin(a):.1f}:{cx},{cy + 2},{cz}:1"
+    return f"cam:{cx + 7 * math.cos(a):.1f},{cy + 9:.1f},{cz + 7 * math.sin(a):.1f}:{ASSALTO_ALVO[0]},{ASSALTO_ALVO[1]},{ASSALTO_ALVO[2]}:1"
 
 # cada foto: (arquivo, câmera, opções do render.mjs, legenda); "modelos": o cartão das prévias do Blender
 FOLHAS = [
@@ -311,10 +313,10 @@ FOLHAS = [
         subtitulo="Quando o malote vai para a mão, a tela grita ASSALTO!, a câmera dá um soco e chovem notas e confete. Na "
                   "primeira vez que você rouba uma loja, a câmera ainda dá uma volta rápida em volta de você.",
         fotos=[
-            ("volta0", _assalto_cam(-60), [], ("A volta de câmera: o começo|Raio de 12 e altura de 5 em volta do jogador. "
-             "Posado*")),
-            ("volta1", _assalto_cam(40), [], ("A volta, no meio|1,5 s no total, girando 200 graus. Posado*")),
-            ("volta2", _assalto_cam(140), [], ("A volta, no fim|Depois a câmera volta para o jogador. Posado*")),
+            ("volta0", _assalto_cam(-140), [], ("A volta de câmera: o começo|No jogo o raio é 12 e a altura 5; aqui o raio é 7, para "
+             "caber na loja. Sem jogador na prévia. Posado*")),
+            ("volta1", _assalto_cam(-90), [], ("A volta, no meio|1,5 s no total, girando 200 graus. Posado*")),
+            ("volta2", _assalto_cam(-40), [], ("A volta, no fim|Depois a câmera volta para o jogador. Posado*")),
         ],
         desenho=dict(arquivo="titulo", fundo=("titulo_fundo", ALARME_DENTRO, [*ALARME, "--clock=21"]),
                      legenda=("Desenho: o ASSALTO! na tela|O texto grande, as notas e o confete do efeito Heist, por cima da "
@@ -327,7 +329,7 @@ FOLHAS = [
              "sem confete. Um modelo Heist na pasta VFX do Studio toca no lugar."
              "|Nenhuma cutscene roda com você perseguido por segurança, nocauteado ou com o alarme de invasão da sua casa; "
              "se um deles começar no meio da volta, ela para sozinha."
-             "|* Na prévia não há jogador: a volta foi posada em três instantes (a câmera mira o ponto onde ele estaria) e o "
+             "|* Na prévia não há jogador: a volta foi posada em três instantes, sem o jogador (a câmera gira em volta do ponto onde ele estaria, olhando o caixa) e o "
              "ASSALTO! é um desenho do Pillow, não uma captura da tela do Roblox."),
     dict(
         nome="37_alarme", titulo="Alarme com cara de filme", destaque=True,
