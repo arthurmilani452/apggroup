@@ -18,6 +18,10 @@ agora, nas três horas.
 A folha 34_esteira (parte D, Task 6) junta as fotos da esteira de uma base (a tela em cima do painel sai posada pelo
 plots.luau: no jogo é a tela de cada jogador que escreve) e um desenho do Pillow do que só aparece na tela do jogo (o aviso do
 nível novo e a linha Esteira do painel MINHA BASE), com os textos do Strings.luau e as cores do Config.UI.Colors.
+
+A folha 37_alarme (parte D, Task 9) mostra o alarme com cara de filme POSADO na Pastelaria (render.mjs --alarme, de noite para a luz
+vermelha aparecer, o farol parado num ângulo) e um desenho do Pillow da borda vermelha da tela de quem está dentro da loja, por cima
+de uma foto de dentro, com os números do Config.FX.ScreenEdge (no pico do pulso).
 """
 import os
 import re
@@ -40,6 +44,12 @@ import sheet  # noqa: E402
 
 ALBUM = os.path.join(ART, "album_fase3.pdf")
 SEMAFORO = "cam:199,7,5.5:211,8.8,10.4:1"
+# Task 9 (o alarme da Pastelaria, posado): de dentro, do farol no telhado e da avenida; ALARME = as opções do render.mjs
+ALARME_DENTRO = "cam:165,8,35:200,6,55:1"
+ALARME_BORDA = "cam:225,8,40:190,6,60:1"
+ALARME_FAROL = "cam:212,29,66:233,25,90:1"
+ALARME_RUA = "cam:236,30,-8:214,20,70:1"
+ALARME = ["--alarme=Pastelaria", "--giro=125"]
 
 # cada foto: (arquivo, câmera, opções do render.mjs, legenda); "modelos": o cartão das prévias do Blender
 FOLHAS = [
@@ -209,6 +219,32 @@ FOLHAS = [
              "|A lona roda contra a corrida, na velocidade do dono: ele corre parado. Parou, a lona para."
              "|* Na prévia não há ninguém correndo e o texto da tela foi posado (cada base numa esteira e num nível); no "
              "jogo a tela de cada jogador escreve, no idioma dele."),
+    dict(
+        nome="37_alarme", titulo="Alarme com cara de filme", destaque=True,
+        subtitulo="Quando o alarme de uma loja toca, as luzes dela ficam vermelhas, um farol vermelho gira no telhado e quem "
+                  "está lá dentro vê a borda da tela pulsando em vermelho. Tudo volta ao normal quando o alarme acaba.",
+        fotos=[
+            ("dentro", ALARME_DENTRO, [*ALARME, "--clock=21"], ("Dentro da Pastelaria com o alarme tocando|As luzes da loja "
+             "ficam vermelhas pelos 30 s do alarme. Posado*")),
+            ("sem_alarme", ALARME_DENTRO, ["--clock=21"], ("A mesma loja sem alarme|No fim, cada luz volta à cor que tinha")),
+            ("farol", ALARME_FAROL, [*ALARME, "--clock=21"], ("O farol no telhado|A cúpula vermelha, o espelho girando e os "
+             "dois fachos de luz. Posado*")),
+            ("farol_dia", ALARME_FAROL, ALARME, ("O farol de dia|Os fachos aparecem menos, a cúpula continua acesa. Posado*")),
+            ("rua", ALARME_RUA, [*ALARME, "--clock=21"], ("Da avenida|O farol vermelho em cima da loja. Posado*")),
+        ],
+        desenho=dict(arquivo="borda", fundo=("borda_fundo", ALARME_BORDA, [*ALARME, "--clock=21"]),
+                     legenda=("Desenho: a borda da tela|Só para quem está dentro da loja com alarme: pulsa e some ao sair "
+                              "ou quando o alarme acaba")),
+        nota="Como funciona"
+             "|Só na tela de cada jogador: o servidor liga o alarme (30 s) como antes; nada muda no jogo, só o visual."
+             "|Luzes da loja: ficam vermelhas e, no fim, voltam à cor que tinham (até a que outra coisa trocou no meio do "
+             "alarme). Quem acende e apaga as luzes de noite continua mandando nelas."
+             "|Farol: gira uma volta por segundo, com a luz girando e dois fachos. Com gráficos baixos, só a cúpula e o "
+             "espelho, sem luz nem fumaça. Um modelo Siren na pasta VFX do Studio toca no lugar dele."
+             "|Borda: conferida 4 vezes por segundo, só nas lojas com alarme; pulsa a cada 0,9 s e, com gráficos baixos, "
+             "num pulso calmo de 2,4 s e mais fraca. Não pega toque nem clique, e o HUD fica por cima."
+             "|* Na prévia o alarme foi posado: de noite, para a luz vermelha aparecer, e o farol parado num ângulo; no "
+             "jogo ele gira, e o alarme toca de dia também."),
 ]
 
 
@@ -223,6 +259,9 @@ def tirar_fotos(folha, scene):
     grupos = {}
     for arquivo, cam, opts, _ in folha["fotos"]:
         grupos.setdefault(tuple(opts), []).append((arquivo, cam))
+    fundo = folha.get("desenho", {}).get("fundo")  # a foto embaixo do desenho (a 37_alarme): tirada, mas sem cartão
+    if fundo:
+        grupos.setdefault(tuple(fundo[2]), []).append((fundo[0], fundo[1]))
     for k, (opts, fotos) in enumerate(grupos.items()):
         cru = os.path.join(pasta, "cru", str(k))
         cams = list(dict.fromkeys(cam for _, cam in fotos))
@@ -360,7 +399,55 @@ def desenho_esteira(desenho, pasta):
     img.save(os.path.join(pasta, f"{desenho['arquivo']}.png"))
 
 
-DESENHOS = {"34_esteira": desenho_esteira}
+def _screen_edge():
+    """Os números do Config.FX.ScreenEdge (a borda vermelha da tela, Task 9), lidos do Config.luau."""
+    with open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8") as f:
+        text = f.read()
+    block = re.search(r"\bScreenEdge = \{(.*?)\},\n", text, re.S).group(1)
+    out = {}
+    for key, val in re.findall(r"(\w+) = (\{[^}]*\}|-?[\d.]+)", block):
+        vals = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", val)]
+        out[key] = vals if val.startswith("{") else vals[0]
+    return out
+
+
+def desenho_alarme(desenho, pasta):
+    """A borda vermelha da tela de quem está dentro da loja com alarme (Task 9), desenhada no Pillow por cima de uma foto de
+    dentro (a foto `fundo` da folha): as quatro faixas do ShopAlarmEdge, cada uma Width do lado menor da tela, em degradê da
+    beira para o meio (as mesmas chaves do UIGradient: 0 na beira, 0,55 a 40%, 1 no fim), no pico do pulso (Bright); onde
+    duas faixas se cruzam (os cantos), uma por cima da outra, como na tela."""
+    import numpy as np
+
+    E = _screen_edge()
+    with Image.open(os.path.join(pasta, f"{desenho['fundo'][0]}.png")) as im:
+        img = im.convert("RGB")
+    W, H = img.size
+    px = round(min(W, H) * E["Width"])
+    ys, xs = np.mgrid[0:H, 0:W].astype(np.float32)
+    keep = np.ones((H, W), np.float32)  # quanto da foto aparece (1 - a soma das faixas)
+    for dist in (ys, H - 1 - ys, xs, W - 1 - xs):
+        t = np.clip(dist / px, 0, 1)
+        grad = np.interp(t, [0, 0.4, 1], [0, 0.55, 1])  # a transparência do UIGradient
+        keep *= 1 - (1 - E["Bright"]) * (1 - grad)
+    red = np.array(E["Color"], np.float32)
+    out = np.asarray(img, np.float32) * keep[..., None] + red * (1 - keep[..., None])
+    img = Image.fromarray(out.clip(0, 255).astype(np.uint8))
+    draw = ImageDraw.Draw(img)
+    pen = sheet._Pen(sheet.find_fonts(), 1)
+
+    def num(v):
+        return f"{v:g}".replace(".", ",")
+
+    texto = f"pulsa a cada {num(E['Period'])} s  ·  gráficos baixos: {num(E['LowPeriod'])} s, mais fraca"
+    font = pen("title", 40)
+    tw = font.getlength(texto)
+    y = H - px - 70
+    draw.rounded_rectangle((W / 2 - tw / 2 - 28, y - 34, W / 2 + tw / 2 + 28, y + 34), radius=24, fill=(11, 18, 38))
+    draw.text((W / 2, y), texto, font=font, fill=sheet.BRANCO, anchor="mm")
+    img.save(os.path.join(pasta, f"{desenho['arquivo']}.png"))
+
+
+DESENHOS = {"34_esteira": desenho_esteira, "37_alarme": desenho_alarme}
 
 
 def montar(folha):

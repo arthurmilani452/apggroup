@@ -6,8 +6,11 @@
 	                               e apaga depois; senão usa a versão em código abaixo
 	  • FX.Sound(name, pos?)     - toca Config.Sounds[name] (sem ID = mudo)
 	Todo efeito também toca o som do nome e dá uma tremida pequena se acontece perto do jogador (Config.FX.ShakeRange).
-	"Gráficos baixos" (atributo LowGfx do jogador): não cria partículas nem luzes; mantém sons, estrelas, balões e anéis.
+	"Gráficos baixos" (atributo LowGfx do jogador): não cria partículas nem luzes; mantém sons, estrelas, balões e anéis (e o
+	farol da sirene sem luz).
 	Nomes: Siren, Pistons, Decoder, Dizzy, Hit_<arma|Guard>, Throw, Tracer, Shout, CameraSpot, Laser, CashRain, BagGlow, Bounce, Flip.
+	Sirene (parte D, Task 9): as luzes da loja ficam vermelhas pelo alarme e voltam, um farol gira em cima da peça Alarm e
+	FX.AlarmedShops() diz as lojas com alarme (a borda vermelha da tela de quem está dentro, ShopAlarmEdge); veja o Siren abaixo.
 	Trampolim: Bounce (para todos) afunda a Lona do modelo (Model3D) 0,6 e solta com mola (Formulas.PadDip) com poeira de estrelas e
 	o som Boing; Flip (só para quem pulou) é a cambalhota de 360 graus do personagem em Config.Trampoline.FlipTime (o pulo em si
 	é o Event "Launch", confiável, que o AttackInput põe na raiz).
@@ -211,46 +214,263 @@ end
 -- handler(pos, part, extra, fancy, at, name); fancy = pode criar partículas e luzes (sem VFX do Studio e sem gráficos baixos)
 local handlers: { [string]: (Vector3, BasePart?, any, boolean, any, string) -> () } = {}
 
--- Sirene: luz vermelha girando na luz de alarme da loja
-local sirens: { [Instance]: Part } = setmetatable({}, weak) :: any
-handlers.Siren = function(pos, part, extra, fancy)
-	if not fancy then
+-- Sirene da loja, com cara de filme (parte D, Task 9). `at` = a peça Alarm da loja (a loja é o Model ancestral com o atributo
+-- ShopId); extra.duration = o tempo do alarme (o Config.Alarm.Duration do servidor).
+--   • as luzes da loja (toda Light dentro do Model da loja, menos a da própria peça Alarm, que o servidor liga) ficam na cor
+--     Config.FX.Siren.Tint e voltam à cor delas no fim. A cor de volta é sempre a mais nova, nunca uma foto velha: se outro
+--     código pinta a luz no meio do alarme, essa vira a cor de volta e a luz fica vermelha de novo; o alarme que recomeça no
+--     meio não fotografa o vermelho. O Enabled nunca muda (quem acende e apaga é o NightLights). A luz que aparece na loja no
+--     meio do alarme (o clone de um modelo voltando) também fica vermelha;
+--   • um farol vermelho gira em cima da peça Alarm: a cúpula vermelha e, dentro dela, o espelho girando; com gráficos bons,
+--     também as luzes (a SpotLight girando e uma PointLight), os dois fachos (Beam) e a fumacinha. Gráficos baixos: só a cúpula
+--     e o espelho (nenhuma luz nem partícula). Com o modelo ReplicatedStorage/VFX/Siren (VFX Studio), ele toca no lugar do
+--     farol (as luzes da loja e a borda da tela continuam);
+--   • FX.AlarmedShops(): as lojas com alarme agora (a borda vermelha da tela, o ShopAlarmEdge, lê).
+-- O fim: no fim do duration; antes, se a luz da peça Alarm (o estado confiável do servidor; o remoto não é) apagou depois de
+-- acesa; depois, enquanto ela continua acesa (o Siren de um alarme que recomeçou pode ter se perdido), até mais um duration.
+type Tinted = { base: Color3, conn: RBXScriptConnection? }
+type ShopAlarm = {
+	shop: Model?,
+	alarm: BasePart,
+	t0: number,
+	untilAt: number, -- os.clock() do fim pelo duration (o do Siren mais recente)
+	hardUntil: number, -- até quando a luz do servidor acesa ainda segura o alarme
+	seenOn: boolean, -- a luz do servidor foi vista acesa neste alarme
+	lights: { [Light]: Tinted },
+	beacon: Model?,
+	mirror: BasePart?,
+	center: Vector3,
+	conns: { RBXScriptConnection },
+}
+local shopAlarms: { [BasePart]: ShopAlarm } = {} -- pela peça Alarm (uma por loja)
+
+-- a loja da peça: o Model ancestral com o atributo ShopId
+local function shopOf(part: Instance): Model?
+	local node = part.Parent
+	while node and node ~= workspace do
+		if node:IsA("Model") and node:GetAttribute("ShopId") ~= nil then
+			return node
+		end
+		node = node.Parent
+	end
+	return nil
+end
+
+local function sameColor(a: Color3, b: Color3): boolean
+	return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) < 0.01
+end
+
+local function tintLight(state: ShopAlarm, light: Light)
+	if state.lights[light] or light.Parent == state.alarm then
 		return
 	end
-	local cfg = F.Siren
-	local duration = tonumber(extra and extra.duration) or 10
-	local old = part and sirens[part]
-	if old then
-		old:Destroy()
-	end
-	local p = anchorPart(pos, duration + 1)
-	if part then
-		sirens[part] = p
-	end
-	local color = rgb(cfg.Color)
-	local spot = Instance.new("SpotLight")
-	spot.Face = Enum.NormalId.Front
-	spot.Angle = cfg.Angle
-	spot.Range = cfg.Range
-	spot.Brightness = cfg.Brightness
-	spot.Color = color
-	spot.Parent = p
-	local glow = Instance.new("PointLight")
-	glow.Color = color
-	glow.Range = 14
-	glow.Brightness = 2
-	glow.Parent = p
-	local puffs = emitter(p, color, 1.4, 0.7, 3, 6)
-	task.spawn(function()
-		local t0 = os.clock()
-		while p.Parent and os.clock() - t0 < duration do
-			p.CFrame = CFrame.new(pos) * CFrame.Angles(0, (os.clock() - t0) * cfg.SpinSpeed, 0)
-			RunService.Heartbeat:Wait()
+	local tint = rgb(F.Siren.Tint)
+	local entry: Tinted = { base = light.Color }
+	state.lights[light] = entry
+	light.Color = tint
+	entry.conn = light:GetPropertyChangedSignal("Color"):Connect(function()
+		if not sameColor(light.Color, tint) then
+			entry.base = light.Color -- outro código pintou no meio do alarme: essa é a cor de volta
+			light.Color = tint
 		end
-		puffs.Enabled = false
-		spot.Enabled = false
-		glow.Enabled = false
 	end)
+end
+
+local function endAlarm(state: ShopAlarm)
+	if shopAlarms[state.alarm] ~= state then
+		return
+	end
+	shopAlarms[state.alarm] = nil
+	for _, c in state.conns do
+		c:Disconnect()
+	end
+	for light, entry in state.lights do
+		if entry.conn then
+			entry.conn:Disconnect()
+		end
+		light.Color = entry.base -- também na luz fora do mapa agora (o clone que o ModelCull tirou volta com a cor certa)
+	end
+	table.clear(state.lights)
+	if state.beacon then
+		state.beacon:Destroy()
+	end
+end
+
+local function sirenPart(parent: Instance, name: string, size: Vector3, color: Color3, alpha: number, shape: Enum.PartType?): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.CastShadow = false
+	p.Material = Enum.Material.Neon
+	p.Color = color
+	p.Transparency = alpha
+	if shape then
+		p.Shape = shape
+	end
+	p.Size = size
+	p.Parent = parent
+	return p
+end
+
+-- o farol em cima da peça Alarm: a cúpula (cilindro em pé e meia bola em cima) e o espelho que gira dentro dela; fancy: a
+-- SpotLight no espelho (gira junto), a PointLight na cúpula, os dois fachos e a fumacinha
+local function buildBeacon(state: ShopAlarm, fancy: boolean)
+	local cfg = F.Siren
+	local alarm = state.alarm
+	local color = rgb(cfg.Color)
+	local d = math.min(alarm.Size.X, alarm.Size.Z) * 0.8
+	local h = d * 0.7
+	local center = alarm.Position + Vector3.new(0, alarm.Size.Y / 2 + h / 2, 0)
+	local m = Instance.new("Model")
+	m.Name = "Siren"
+	local lens = sirenPart(m, "Lens", Vector3.new(h, d, d), color, 0.4, Enum.PartType.Cylinder)
+	lens.CFrame = CFrame.new(center) * CFrame.Angles(0, 0, math.pi / 2) -- o eixo do cilindro (X) em pé
+	local dome = sirenPart(m, "Dome", Vector3.new(d, d, d), color, 0.4, Enum.PartType.Ball)
+	dome.CFrame = CFrame.new(center + Vector3.new(0, h / 2, 0))
+	local mirror = sirenPart(m, "Mirror", Vector3.new(d * 0.75, h * 0.85, 0.12), Color3.fromRGB(255, 236, 214), 0)
+	mirror.CFrame = CFrame.new(center)
+	if fancy then
+		local spot = Instance.new("SpotLight")
+		spot.Face = Enum.NormalId.Front
+		spot.Angle = cfg.Angle
+		spot.Range = cfg.Range
+		spot.Brightness = cfg.Brightness
+		spot.Color = color
+		spot.Parent = mirror
+		local glow = Instance.new("PointLight")
+		glow.Color = color
+		glow.Range = 14
+		glow.Brightness = 2
+		glow.Parent = lens
+		-- os fachos: do meio do espelho para a frente e para trás (giram com ele), abrindo até ShaftWidth
+		local a0 = Instance.new("Attachment")
+		a0.Parent = mirror
+		for _, dir in { -1, 1 } do
+			local a1 = Instance.new("Attachment")
+			a1.Position = Vector3.new(0, 0, dir * cfg.Shaft)
+			a1.Parent = mirror
+			local beam = Instance.new("Beam")
+			beam.Attachment0 = a0
+			beam.Attachment1 = a1
+			beam.Width0 = d * 0.6
+			beam.Width1 = cfg.ShaftWidth
+			beam.Segments = 1
+			beam.FaceCamera = true
+			beam.LightEmission = 1
+			beam.LightInfluence = 0
+			beam.Color = ColorSequence.new(color)
+			beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
+			beam.Parent = mirror
+		end
+		emitter(dome, color, 1.4, 0.7, 3, 6)
+	end
+	m.Parent = folder()
+	state.beacon, state.mirror, state.center = m, mirror, center
+end
+
+-- o laço do alarme da loja: gira o espelho a cada quadro e, 4 vezes por segundo, confere o fim
+local function runAlarm(state: ShopAlarm)
+	local shop = state.shop
+	if shop then
+		for _, d in shop:GetDescendants() do
+			if d:IsA("Light") then
+				tintLight(state, d)
+			end
+		end
+		table.insert(
+			state.conns,
+			shop.DescendantAdded:Connect(function(d)
+				if d:IsA("Light") then
+					tintLight(state, d)
+				end
+			end)
+		)
+	end
+	local serverLight = state.alarm:FindFirstChildWhichIsA("Light")
+	local nextCheck = 0
+	local function step()
+		local now = os.clock()
+		local mirror = state.mirror
+		if mirror then
+			mirror.CFrame = CFrame.new(state.center) * CFrame.Angles(0, (now - state.t0) * F.Siren.SpinSpeed, 0)
+		end
+		if now < nextCheck then
+			return
+		end
+		nextCheck = now + 0.25
+		local on = serverLight ~= nil and serverLight.Parent ~= nil and serverLight.Enabled
+		if on then
+			state.seenOn = true
+		end
+		local over
+		if not state.alarm.Parent or (shop ~= nil and not shop.Parent) then
+			over = true
+		elseif state.seenOn then
+			over = not on or now >= state.hardUntil
+		else
+			over = now >= state.untilAt
+		end
+		if over then
+			endAlarm(state)
+		end
+	end
+	table.insert(
+		state.conns,
+		RunService.Heartbeat:Connect(function()
+			local ok, err = pcall(step)
+			if not ok then
+				warn("[FX] Siren:", err)
+				endAlarm(state)
+			end
+		end)
+	)
+end
+
+handlers.Siren = function(_, part, extra, fancy)
+	if not part then
+		return
+	end
+	local duration = tonumber(extra and extra.duration) or 10
+	local now = os.clock()
+	local state = shopAlarms[part]
+	if state then -- o alarme recomeçou: só estica (a cor de volta das luzes continua a de antes do vermelho)
+		state.untilAt = math.max(state.untilAt, now + duration)
+		state.hardUntil = math.max(state.hardUntil, now + 2 * duration)
+	else
+		state = {
+			shop = shopOf(part),
+			alarm = part,
+			t0 = now,
+			untilAt = now + duration,
+			hardUntil = now + 2 * duration,
+			seenOn = false,
+			lights = {},
+			center = part.Position,
+			conns = {},
+		}
+		shopAlarms[part] = state
+		runAlarm(state)
+	end
+	-- o farol: o modelo do VFX Studio (fancy = false sem gráficos baixos) toca no lugar dele
+	local template = not fancy and not lowGfx()
+	if not template and not state.beacon then
+		buildBeacon(state, fancy)
+	end
+end
+
+-- as lojas com alarme agora (o ShopAlarmEdge confere só nelas se o jogador está dentro)
+function FX.AlarmedShops(): { Model }
+	local out = {}
+	for _, state in shopAlarms do
+		local shop = state.shop
+		if shop and shop.Parent then
+			table.insert(out, shop)
+		end
+	end
+	return out
 end
 
 -- Pistões: fumaça + faíscas

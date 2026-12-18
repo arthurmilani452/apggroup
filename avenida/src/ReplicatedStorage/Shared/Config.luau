@@ -785,7 +785,16 @@ Config.FX = {
 		Guard = { Color = { 255, 90, 90 }, Size = 0.8, Count = 10, Speed = 14 },
 	},
 	HitLife = 0.5,
-	Siren = { Color = { 255, 40, 40 }, SpinSpeed = 6, Range = 45, Angle = 50, Brightness = 5 },
+	-- sirene da loja (o alarme com cara de filme, parte D, Task 9): o farol que gira em cima da peça Alarm (Color, SpinSpeed em
+	-- rad/s, a SpotLight com Range/Angle/Brightness e os dois fachos, Beam, de Shaft studs e ShaftWidth de largura na ponta) e
+	-- Tint, a cor das luzes da loja enquanto o alarme toca (voltam à cor delas no fim)
+	Siren = { Color = { 255, 40, 40 }, SpinSpeed = 6, Range = 45, Angle = 50, Brightness = 5, Shaft = 14, ShaftWidth = 5, Tint = { 255, 45, 45 } },
+	-- borda vermelha da tela de quem está dentro de uma loja com alarme (StarterPlayerScripts/ShopAlarmEdge, Task 9): Width = a
+	-- grossura (fração do lado menor da tela); Bright e Dim = a transparência no pico e no vale do pulso; Period = um pulso inteiro
+	-- (s); com gráficos baixos, LowPeriod (um pulso calmo) e LowBright (mais fraca); Fade = aparecer e sumir (s); Check = de
+	-- quanto em quanto tempo a tela confere se o jogador está dentro (s); DisplayOrder abaixo do HUD (0): o HUD fica por cima
+	ScreenEdge = { Color = { 255, 30, 30 }, Width = 0.14, Bright = 0.25, Dim = 0.8, Period = 0.9, LowPeriod = 2.4, LowBright = 0.55,
+		Fade = 0.35, Check = 0.25, DisplayOrder = -1 },
 	Pistons = { Smoke = 14, Sparks = 10 },
 	Decoder = { RingSize = 84, RingThickness = 8, Offset = 4.5, Spread = 2.6, SparkRate = 14, Grace = 1 },
 	Dizzy = { Stars = 3, Radius = 1.4, Height = 2.6, Speed = 3.2, Size = 26, Color = { 255, 214, 61 }, MaxTime = 60 }, -- MaxTime: teto do extra.seconds (s)
