@@ -1,0 +1,128 @@
+--[[
+	police_spec: as regras puras da polícia (Shared/PoliceRules; parte C, Task 1; decisões C-1 e C-4 do plano
+	2026-12-18-avenida-fase3-parteC-policia).
+	  - Config.Police com os números do plano;
+	  - ZoneAt: 0 na praça, nas bases e no mar de trás; 1 a ActiveZones pela faixa em X, com |z| <= ZoneWidth / 2;
+	  - Safe: praça e tudo com ZoneAt == 0; a calçada da zona 3 não é segura;
+	  - LevelToEscape (C-1): nível de esteira que passa a velocidade da polícia: 7, 21, 34 e 47 nas zonas 2 a 5;
+	  - Pick: tutorial, lugar seguro, agressor, alarme, mais perto, fora da zona e alvo mantido;
+	  - GiveUp (15 s) e Reinforce (a zona e 1 livre da vizinha, a de baixo primeiro).
+]]
+return function(t)
+	local R = t.require("ReplicatedStorage/Shared/PoliceRules")
+	local Config = t.require("ReplicatedStorage/Shared/Config")
+	local M = Config.Map
+	local P = Config.Police
+
+	-- Config
+	t.check(P ~= nil, "Config.Police existe")
+	t.eq(P.PerZone[2], 1, "PerZone 2"); t.eq(P.PerZone[3], 2, "PerZone 3")
+	t.eq(P.PerZone[4], 2, "PerZone 4"); t.eq(P.PerZone[5], 2, "PerZone 5")
+	t.check(P.PerZone[1] == nil, "nenhum policial na zona 1 (tutorial)")
+	t.eq(P.Max, 8, "Max")
+	t.eq(P.Speed[2], 13, "Speed 2"); t.eq(P.Speed[3], 15, "Speed 3"); t.eq(P.Speed[4], 17, "Speed 4"); t.eq(P.Speed[5], 19, "Speed 5")
+	t.eq(P.Health, 100, "Health"); t.eq(P.Damage, 12, "Damage"); t.eq(P.Cooldown, 1.2, "Cooldown")
+	t.eq(P.ChaseRadius, 50, "ChaseRadius"); t.eq(P.Near, 8, "Near"); t.eq(P.GiveUpAfter, 15, "GiveUpAfter")
+	t.eq(P.DownTime, 20, "DownTime"); t.eq(P.Reinforce, 1, "Reinforce"); t.eq(P.WakeCheck, 2, "WakeCheck")
+	t.eq(R.Speed(4), 17, "Speed(4)")
+
+	-- zona
+	local start = M.AvenueStartX
+	t.eq(R.ZoneAt(0, 0), 0, "a praça é zona 0")
+	t.eq(R.ZoneAt(start + 1, 0), 1, "logo depois da praça é a zona 1")
+	t.eq(R.ZoneAt(start + M.ZoneLength + 1, 0), 2, "a zona 2 começa uma ZoneLength depois")
+	t.eq(R.ZoneAt(start + M.ZoneLength * 4 + 1, 0), 5, "a zona 5")
+	t.eq(R.ZoneAt(start + M.ZoneLength * 5 + 1, 0), 0, "depois da última zona ativa é 0")
+	t.eq(R.ZoneAt(start + 10, M.ZoneWidth / 2), 1, "a borda da faixa ainda é da zona")
+	t.eq(R.ZoneAt(start + 10, M.ZoneWidth / 2 + 1), 0, "além da faixa é 0")
+	t.eq(R.ZoneAt(-100, 0), 0, "o mar de trás é 0")
+	local ang = math.rad(M.PlotAngles[1])
+	t.eq(R.ZoneAt(M.PlotRadius * math.cos(ang), M.PlotRadius * math.sin(ang)), 0, "o ponto de uma base é 0")
+
+	-- lugar seguro
+	t.check(R.Safe(0, 0), "a praça é segura")
+	t.check(R.Safe(M.PlazaRadius, 0), "a borda da praça é segura")
+	t.check(R.Safe(M.PlotRadius * math.cos(ang), M.PlotRadius * math.sin(ang)), "uma base é segura")
+	t.check(not R.Safe(start + M.ZoneLength * 2 + 50, 0), "a calçada da zona 3 não é segura")
+
+	-- nível de esteira para fugir (C-1)
+	t.eq(R.LevelToEscape(2), 7, "esteira para fugir da zona 2")
+	t.eq(R.LevelToEscape(3), 21, "esteira para fugir da zona 3")
+	t.eq(R.LevelToEscape(4), 34, "esteira para fugir da zona 4")
+	t.eq(R.LevelToEscape(5), 47, "esteira para fugir da zona 5")
+	for z = 2, 5 do
+		local L = R.LevelToEscape(z)
+		local T = Config.Treadmill
+		t.check(Config.Carry.SpeedMult * (T.Base + T.Per * L) > R.Speed(z), "no nível " .. L .. " passa a polícia da zona " .. z)
+		t.check(Config.Carry.SpeedMult * (T.Base + T.Per * (L - 1)) <= R.Speed(z) + 1e-9, "um nível a menos não passa (zona " .. z .. ")")
+	end
+
+	-- escolha do alvo (zona 3)
+	local zx = start + M.ZoneLength * 2 + 100
+	local function officer(extra: any): any
+		local o: any = { Zone = 3, X = zx, Z = 0, AttackerUntil = 0 }
+		for k, v in extra or {} do o[k] = v end
+		return o
+	end
+	local function person(id: number, dx: number, extra: any): any
+		local p: any = { Id = id, X = zx + dx, Z = 0, Carrying = true, Holding = nil, Tutorial = false, Knocked = false }
+		for k, v in extra or {} do p[k] = v end
+		return p
+	end
+	local now = 100
+
+	t.eq(R.Pick(officer(), { person(1, 10) }, now), 1, "quem carrega é escolhido")
+	t.eq(R.Pick(officer(), { person(1, 10, { Carrying = false }) }, now), nil, "quem não carrega não é escolhido")
+	t.eq(R.Pick(officer(), { person(1, 10, { Tutorial = true }) }, now), nil, "tutorial: quem carrega e está no tutorial não é escolhido")
+	t.eq(R.Pick(officer(), { person(1, 10, { Knocked = true }) }, now), nil, "nocauteado não é escolhido")
+	t.eq(R.Pick(officer(), { person(1, 10, { Tutorial = true, Carrying = true }), person(2, 20) }, now), 2, "o do tutorial é pulado")
+	-- lugar seguro: a praça (a 0, 0) e uma base
+	t.eq(R.Pick(officer({ X = 0, Z = 0 }), { person(1, 0, { X = 0, Z = 0 }) }, now), nil, "lugar seguro: quem carrega na praça não é escolhido")
+	local bx, bz = M.PlotRadius * math.cos(ang), M.PlotRadius * math.sin(ang)
+	t.eq(R.Pick(officer({ X = bx, Z = bz }), { person(1, 0, { X = bx, Z = bz }) }, now), nil, "lugar seguro: quem carrega na base não é escolhido")
+	-- fora da zona do policial
+	t.eq(R.Pick(officer(), { person(1, 0, { X = start + M.ZoneLength + 100 }) }, now), nil, "zona: quem está em outra zona não é escolhido")
+	-- fora do raio
+	t.eq(R.Pick(officer(), { person(1, P.ChaseRadius + 1) }, now), nil, "fora do ChaseRadius não é escolhido")
+	t.eq(R.Pick(officer(), { person(1, P.ChaseRadius - 1) }, now), 1, "dentro do ChaseRadius é escolhido")
+	-- mais perto
+	t.eq(R.Pick(officer(), { person(1, 30), person(2, 10), person(3, 20) }, now), 2, "entre dois que carregam, o mais perto")
+	-- agressor
+	t.eq(R.Pick(officer({ AttackerId = 1, AttackerUntil = now + 5 }), { person(1, 40, { Carrying = false }), person(2, 5) }, now), 1, "o agressor ganha de quem carrega")
+	t.eq(R.Pick(officer({ AttackerId = 1, AttackerUntil = now - 1 }), { person(1, 40, { Carrying = false }), person(2, 5) }, now), 2, "o agressor vencido não conta")
+	t.eq(R.Pick(officer({ AttackerId = 1, AttackerUntil = now + 5 }), { person(1, 40, { Tutorial = true, Carrying = false }), person(2, 5) }, now), 2, "o agressor no tutorial não é escolhido")
+	t.eq(R.Pick(officer({ AttackerId = 1, AttackerUntil = now + 5 }), { person(1, 0, { X = 0, Z = 0, Carrying = false }), person(2, 5) }, now), 2, "o agressor em lugar seguro não é escolhido")
+	-- alarme
+	t.eq(R.Pick(officer({ AlarmShop = "Pastelaria" }), { person(1, 5), person(2, 40, { Carrying = false, Holding = "Pastelaria" }) }, now), 2, "quem segura E na loja do alarme ganha de quem carrega")
+	t.eq(R.Pick(officer({ AlarmShop = "Pastelaria" }), { person(1, 5), person(2, 40, { Carrying = false, Holding = "Outra" }) }, now), 1, "quem segura outra loja não conta")
+	-- alvo mantido
+	t.eq(R.Pick(officer({ Target = 1 }), { person(1, 30), person(2, 5) }, now), 1, "com o alvo ainda válido, fica com ele")
+	t.eq(R.Pick(officer({ Target = 1 }), { person(1, 30, { Knocked = true }), person(2, 5) }, now), 2, "alvo inválido: escolhe outro")
+	t.eq(R.Pick(officer({ Target = 9 }), { person(2, 5) }, now), 2, "alvo que saiu: escolhe outro")
+	t.eq(R.Pick(officer(), {}, now), nil, "ninguém por perto")
+
+	-- desistência
+	t.check(not R.GiveUp(0, 14.9), "14,9 s não desiste")
+	t.check(R.GiveUp(0, 15), "15 s desiste")
+	t.check(not R.GiveUp(100, 114.9), "relativo ao lastNear: não desiste")
+	t.check(R.GiveUp(100, 115), "relativo ao lastNear: desiste")
+
+	-- reforço
+	local officers = {
+		{ Id = "p4a", Zone = 4, Busy = false }, { Id = "p4b", Zone = 4, Busy = true },
+		{ Id = "p3b", Zone = 3, Busy = false }, { Id = "p3a", Zone = 3, Busy = false },
+		{ Id = "p5a", Zone = 5, Busy = false },
+	}
+	local got = R.Reinforce(4, officers)
+	table.sort(got)
+	t.eq(table.concat(got, ","), "p3a,p4a,p4b", "Reinforce(4): os 2 da zona 4 e 1 livre da zona 3 (o de menor Id)")
+	local busy3 = {
+		{ Id = "p4a", Zone = 4, Busy = false }, { Id = "p3a", Zone = 3, Busy = true }, { Id = "p5a", Zone = 5, Busy = false },
+	}
+	local g2 = R.Reinforce(4, busy3)
+	table.sort(g2)
+	t.eq(table.concat(g2, ","), "p4a,p5a", "sem livre embaixo, vale a de cima")
+	local g3 = R.Reinforce(2, { { Id = "a", Zone = 2, Busy = false }, { Id = "b", Zone = 3, Busy = true } })
+	t.eq(table.concat(g3, ","), "a", "sem vizinha livre, só os da zona")
+	t.eq(#R.Reinforce(9, officers), 0, "zona sem polícia: nada")
+end

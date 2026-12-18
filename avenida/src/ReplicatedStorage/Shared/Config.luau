@@ -432,6 +432,27 @@ Config.GuardAI = {
 	AgentRadius = 2, -- tamanho do segurança para o PathfindingService (studs)
 	AgentHeight = 6, -- o corpo R15 tem até ~5,7 de altura (o da Joalheria, maior); o chapéu não colide
 }
+-- Polícia (parte C; plano 2026-12-18-avenida-fase3-parteC-policia): policiais a pé nas calçadas das zonas 2 a 5, que
+-- perseguem quem carrega malote ou item. PerZone = quantos por zona (nenhum na 1, a do tutorial); Max = teto no servidor;
+-- Speed = WalkSpeed por zona (C-1: quem foge precisa de esteira alta, ver PoliceRules.LevelToEscape); Health, Damage e
+-- Cooldown do cassetete; ChaseRadius = até onde enxerga quem carrega; Near = a que distância "está perto" (zera a
+-- desistência); GiveUpAfter = desiste depois de tanto tempo sem chegar perto (s); DownTime = nocauteado, fica fora (s);
+-- Reinforce = quantos policiais livres de uma zona vizinha vêm quando o alarme toca; WakeCheck = de quanto em quanto tempo
+-- confere se há jogador na zona ou nas vizinhas (C-5, patrulha parada) (s)
+Config.Police = {
+	PerZone = { [2] = 1, [3] = 2, [4] = 2, [5] = 2 },
+	Max = 8,
+	Speed = { [2] = 13, [3] = 15, [4] = 17, [5] = 19 },
+	Health = 100,
+	Damage = 12,
+	Cooldown = 1.2,
+	ChaseRadius = 50,
+	Near = 8,
+	GiveUpAfter = 15,
+	DownTime = 20,
+	Reinforce = 1,
+	WakeCheck = 2,
+}
 -- Visual dos seguranças (Task 23): personagem R15 do Roblox (Players:CreateHumanoidModelFromDescription) com as
 -- cores do corpo do HumanoidDescription e peças de uniforme soldadas (sem colisão, sem massa). Cores em { R, G, B }.
 -- Um modelo ReplicatedStorage > Models3D > <Kind> (com HumanoidRootPart) ainda troca o corpo inteiro.
