@@ -1498,6 +1498,26 @@ do
 	play.feedback = r
 end
 
+-- 5b2) Chased com um dono só (parte C, Task 2): o Chase liga o atributo pela união das fontes e desliga quando nenhuma persegue
+-- (sem esperar entre os passos: o aiStep do Guards não se mete). Jogador falso: tabela com SetAttribute.
+do
+	local ch = Registry.Chase
+	local r = {{ exists = ch ~= nil and type(ch.Report) == "function" }}
+	if r.exists then
+		local attrs = {{}}
+		local who = {{ Name = "GameCheckChase", SetAttribute = function(_, k, v) attrs[k] = v end }}
+		ch.Report("guards", {{ [who] = true }})
+		r.on = attrs.Chased
+		ch.Report("police", {{ [who] = true }})
+		ch.Report("guards", {{}})
+		r.stays = attrs.Chased
+		ch.Report("police", {{}})
+		r.off = attrs.Chased
+		ch.OnPlayerRemoving(who)
+	end
+	play.chase = r
+end
+
 -- 5c) portas das lojas (Task 19): ShopDoors (abre, fecha, colide, gira inteira, fecha sozinha, tutorial, PushFor) e o
 -- segurança que empurra a porta fechada
 do
@@ -2499,6 +2519,10 @@ def check(result):
         and fb.get("why6") == "FEEDBACK_STARS" and fb.get("text301") and fb.get("whyT") == "FEEDBACK_TEXT",
         f"Feedback: remoto SendFeedback existe e recusa 0 e 6 estrelas e texto de 301 letras "
         f"(motivos {fb.get('why0')}, {fb.get('why6')}, {fb.get('whyT')})")
+    ch = p.get("chase") or {}
+    row(ch.get("exists") is True and ch.get("on") is True and ch.get("stays") is True and ch.get("off") is False,
+        f"Chase: um segurança persegue (Chased {ch.get('on')}), a polícia ainda persegue depois dele parar ({ch.get('stays')}), "
+        f"ninguém persegue (desliga: {ch.get('off')})")
     doors = p.get("doors") or {}
     built = result.get("doorsBuilt") or []
     if built:

@@ -23,6 +23,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local GuardPose = require(ReplicatedStorage.Shared.GuardPose)
 local GuardBody = require(script.Parent.GuardBody)
+local Chase = require(script.Parent.Chase)
 local Registry = require(script.Parent.Registry)
 
 local Guards = {}
@@ -716,6 +717,7 @@ function Guards.OnPlayerRemoving(player: Player)
 	end
 	laserHit[player] = nil
 	chasedNow[player] = nil
+	Chase.OnPlayerRemoving(player)
 end
 
 local function setupShop(model: Model)
@@ -817,14 +819,9 @@ local function aiStep()
 			guards[guard.model] = nil
 		end
 	end
-	-- Chased (D-5): o atributo do JOGADOR vale enquanto algum segurança o tiver como alvo; este laço é o único dono dele
-	-- (a parte C, a polícia, só lê). Quem saiu do jogo não está em Players; quem nasceu de novo perdeu o alvo (validTarget).
-	for _, player in Players:GetPlayers() do
-		local chased = chasedNow[player] == true
-		if player:GetAttribute("Chased") ~= chased then
-			player:SetAttribute("Chased", chased)
-		end
-	end
+	-- Chased (C-4): o Chase é o único dono do atributo; aqui só se informa quem algum segurança tem como alvo neste passo
+	-- (quem saiu do jogo já saiu do chasedNow pelo OnPlayerRemoving; quem nasceu de novo perdeu o alvo: validTarget).
+	Chase.Report("guards", chasedNow)
 	local ok, err = pcall(stepCameras, now, alarms)
 	if not ok then
 		warn("[Guards] erro nas câmeras:", err)
