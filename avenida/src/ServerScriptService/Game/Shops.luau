@@ -282,7 +282,11 @@ local function onTriggered(station: Station, player: Player)
 		cooldowns[player.UserId] = list
 		list[station.id] = os.time() + shop.Reopen
 		release(station)
-		Shops.Robbed(player, station.id, station.register)
+		-- um erro aqui não pode pular o Push nem o passo do tutorial
+		local okRobbed, errRobbed = pcall(Shops.Robbed, player, station.id, station.register)
+		if not okRobbed then
+			warn("[Shops] Robbed falhou:", errRobbed)
+		end
 		if Registry.Economy then
 			Registry.Economy.Push(player)
 		end

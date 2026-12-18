@@ -785,6 +785,8 @@ Config.Sounds = {
 	Grab_Comum = "rbxassetid://135391064115357", Grab_Raro = "rbxassetid://88212677437495", Grab_Epico = "rbxassetid://92942381597645", Grab_Lendario = "rbxassetid://93428287221913",
 	Legendary = "rbxassetid://91720051514286", Treadmill = "rbxassetid://97207150156859", LevelUp = "rbxassetid://95098642950056", ShopClosed = "rbxassetid://127208850853914",
 	Volume = 0.8,
+	LoopVolume = 0.35, -- os laços longos (sirene, esteira) tocam mais baixo que os sons de uma vez: duram minutos ou horas
+	LegendaryGap = 2, -- o som do Lendário toca no máximo uma vez a cada tantos segundos (várias lojas na mesma rodada)
 	MaxDistance = 90, -- o som some com a distância (studs)
 }
 

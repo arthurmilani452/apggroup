@@ -1134,6 +1134,8 @@ Config.Sounds = {
 	Grab_Comum = "rbxassetid://135391064115357", Grab_Raro = "rbxassetid://88212677437495", Grab_Epico = "rbxassetid://92942381597645", Grab_Lendario = "rbxassetid://93428287221913",
 	Legendary = "rbxassetid://91720051514286", Treadmill = "rbxassetid://97207150156859", LevelUp = "rbxassetid://95098642950056", ShopClosed = "rbxassetid://127208850853914",
 	Volume = 0.8,
+	LoopVolume = 0.35, -- os laços longos (sirene, esteira) tocam mais baixo que os sons de uma vez: duram minutos ou horas
+	LegendaryGap = 2, -- o som do Lendário toca no máximo uma vez a cada tantos segundos (várias lojas na mesma rodada)
 	MaxDistance = 90, -- o som some com a distância (studs)
 }
 
@@ -11211,7 +11213,11 @@ local function onTriggered(item: Item, player: Player)
 	end
 	LootRules.Take(s, item.shopId, item.slot)
 	if Registry.Shops then
-		Registry.Shops.Robbed(player, item.shopId, item.host)
+		-- um erro aqui não pode impedir o resto do saque
+		local okRobbed, errRobbed = pcall(Registry.Shops.Robbed, player, item.shopId, item.host)
+		if not okRobbed then
+			warn("[Loot] Shops.Robbed falhou:", errRobbed)
+		end
 	end
 	apply(item, s)
 end
@@ -11272,6 +11278,14 @@ local function setup(model: Model)
 	-- o modelo 3D pode chegar depois do Init (Swaps): peça nova num item escondido nasce escondida
 	model.DescendantAdded:Connect(function(d)
 		if item.hidden then
+			-- a troca (Swaps) já escondeu a versão em blocos: ao reaparecer, ela volta escondida e não aparece dentro do 3D
+			if d.Name == "Model3D" and d:IsA("Model") then
+				for part in item.originals do
+					if not part:IsDescendantOf(d) then
+						item.originals[part] = part.Transparency
+					end
+				end
+			end
 			hidePart(item, d)
 		end
 	end)
@@ -14409,7 +14423,11 @@ local function onTriggered(station: Station, player: Player)
 		cooldowns[player.UserId] = list
 		list[station.id] = os.time() + shop.Reopen
 		release(station)
-		Shops.Robbed(player, station.id, station.register)
+		-- um erro aqui não pode pular o Push nem o passo do tutorial
+		local okRobbed, errRobbed = pcall(Shops.Robbed, player, station.id, station.register)
+		if not okRobbed then
+			warn("[Shops] Robbed falhou:", errRobbed)
+		end
 		if Registry.Economy then
 			Registry.Economy.Push(player)
 		end
@@ -17546,6 +17564,8 @@ local function moneyText(amount: number): string
 	return Format.Number(amount, 0, if Locale.Language() == "pt" then "." else ",")
 end
 
+local lastLegendary = -1e9 -- quando o som do Lendário tocou pela última vez (os.clock)
+
 -- Combinado dos avisos: o argumento `amount` é sempre dinheiro e chega como número; a tela formata ("12.345"); `shop` é o id de uma loja e a tela troca pelo nome
 Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key: any, args: any, kind: any)
 	if type(key) ~= "string" then
@@ -17559,7 +17579,8 @@ Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key: any, args: an
 		fields.shop = Locale.T("SHOP_" .. fields.shop) -- `shop` chega como o id da loja; a tela põe o nome no idioma dela
 	end
 	toast(Locale.T(key, fields), if type(kind) == "string" then kind else "info")
-	if key == "LOOT_LEGENDARY" then
+	if key == "LOOT_LEGENDARY" and os.clock() - lastLegendary >= Config.Sounds.LegendaryGap then
+		lastLegendary = os.clock() -- vários avisos juntos (uma loja cada) tocam o som uma vez só
 		FX.Sound("Legendary") -- o Lendário apareceu: todos ouvem, sem posição
 	end
 end)
@@ -19211,7 +19232,7 @@ function FX.Loop(name: string, parent: Instance): Sound?
 	local s = Instance.new("Sound")
 	s.Name = name .. "Loop"
 	s.SoundId = id
-	s.Volume = Config.Sounds.Volume
+	s.Volume = Config.Sounds.LoopVolume
 	s.Looped = true
 	s.RollOffMaxDistance = Config.Sounds.MaxDistance
 	s.Parent = parent
@@ -20104,6 +20125,11 @@ end
 handlers.Heist = function(pos, _, _, fancy)
 	if not fancy and not lowGfx() then
 		return -- o modelo do Studio tocou
+	end
+	-- longe da câmera as notas não aparecem: só o visual é pulado (o som posicional some sozinho)
+	local camera = workspace.CurrentCamera
+	if camera and (camera.CFrame.Position - pos).Magnitude > Config.Sounds.MaxDistance then
+		return
 	end
 	local cfg = F.Heist
 	local n = if lowGfx() then cfg.LowBills else cfg.Bills

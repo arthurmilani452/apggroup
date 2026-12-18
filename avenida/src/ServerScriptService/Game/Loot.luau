@@ -277,7 +277,11 @@ local function onTriggered(item: Item, player: Player)
 	end
 	LootRules.Take(s, item.shopId, item.slot)
 	if Registry.Shops then
-		Registry.Shops.Robbed(player, item.shopId, item.host)
+		-- um erro aqui não pode impedir o resto do saque
+		local okRobbed, errRobbed = pcall(Registry.Shops.Robbed, player, item.shopId, item.host)
+		if not okRobbed then
+			warn("[Loot] Shops.Robbed falhou:", errRobbed)
+		end
 	end
 	apply(item, s)
 end
@@ -338,6 +342,14 @@ local function setup(model: Model)
 	-- o modelo 3D pode chegar depois do Init (Swaps): peça nova num item escondido nasce escondida
 	model.DescendantAdded:Connect(function(d)
 		if item.hidden then
+			-- a troca (Swaps) já escondeu a versão em blocos: ao reaparecer, ela volta escondida e não aparece dentro do 3D
+			if d.Name == "Model3D" and d:IsA("Model") then
+				for part in item.originals do
+					if not part:IsDescendantOf(d) then
+						item.originals[part] = part.Transparency
+					end
+				end
+			end
 			hidePart(item, d)
 		end
 	end)

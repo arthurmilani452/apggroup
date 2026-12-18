@@ -359,6 +359,8 @@ local function moneyText(amount: number): string
 	return Format.Number(amount, 0, if Locale.Language() == "pt" then "." else ",")
 end
 
+local lastLegendary = -1e9 -- quando o som do Lendário tocou pela última vez (os.clock)
+
 -- Combinado dos avisos: o argumento `amount` é sempre dinheiro e chega como número; a tela formata ("12.345"); `shop` é o id de uma loja e a tela troca pelo nome
 Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key: any, args: any, kind: any)
 	if type(key) ~= "string" then
@@ -372,7 +374,8 @@ Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key: any, args: an
 		fields.shop = Locale.T("SHOP_" .. fields.shop) -- `shop` chega como o id da loja; a tela põe o nome no idioma dela
 	end
 	toast(Locale.T(key, fields), if type(kind) == "string" then kind else "info")
-	if key == "LOOT_LEGENDARY" then
+	if key == "LOOT_LEGENDARY" and os.clock() - lastLegendary >= Config.Sounds.LegendaryGap then
+		lastLegendary = os.clock() -- vários avisos juntos (uma loja cada) tocam o som uma vez só
 		FX.Sound("Legendary") -- o Lendário apareceu: todos ouvem, sem posição
 	end
 end)

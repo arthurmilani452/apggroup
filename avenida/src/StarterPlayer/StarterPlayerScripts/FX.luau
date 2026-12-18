@@ -161,7 +161,7 @@ function FX.Loop(name: string, parent: Instance): Sound?
 	local s = Instance.new("Sound")
 	s.Name = name .. "Loop"
 	s.SoundId = id
-	s.Volume = Config.Sounds.Volume
+	s.Volume = Config.Sounds.LoopVolume
 	s.Looped = true
 	s.RollOffMaxDistance = Config.Sounds.MaxDistance
 	s.Parent = parent
@@ -1054,6 +1054,11 @@ end
 handlers.Heist = function(pos, _, _, fancy)
 	if not fancy and not lowGfx() then
 		return -- o modelo do Studio tocou
+	end
+	-- longe da câmera as notas não aparecem: só o visual é pulado (o som posicional some sozinho)
+	local camera = workspace.CurrentCamera
+	if camera and (camera.CFrame.Position - pos).Magnitude > Config.Sounds.MaxDistance then
+		return
 	end
 	local cfg = F.Heist
 	local n = if lowGfx() then cfg.LowBills else cfg.Bills
