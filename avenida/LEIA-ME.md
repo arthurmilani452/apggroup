@@ -286,6 +286,53 @@ A esteira da base é o item 6b e os efeitos de segurar E (braços, gaveta, notas
 - Deve: **sirene** durando o alarme inteiro (sem cortar aos 5 s nem falhar); **tchaching**, **gaveta** e **notas** ao segurar E no caixa; **ASSALTO!** ao roubar; **som de pegar** diferente para Comum, Raro, Épico e Lendário; **som do anúncio do Lendário**; **som da loja ficando FECHADA**; **esteira** tocando quando a lona anda (a sua e a dos vizinhos, até uns 90 studs; para quando ela para); **som de subir de nível** da esteira. Nenhum som alto demais nem repetido por cima de si mesmo (veja se não está alto para quem está longe). A sirene e a esteira tocam mais baixo que os outros, de propósito (duram bastante).
 - Se falhar: diga o som, o volume (alto, baixo, cortando) e a distância.
 
+### K. Polícia (fase 3, parte C)
+Aqui não há polícia na zona 1 (tutorial), na praça nem nas bases. O jogo roda sem física nas conferências automáticas, então **tudo que é andar, correr e empurrar só dá para ver no Studio**: os itens 53 a 61 são para isso (o 61 junta o que nenhuma conferência automática enxerga). Para pegar um malote rápido, assalte um caixa da zona e saia com ele.
+
+**53. Fugir da polícia em cada zona, com e sem esteira**
+- Faça: com o malote (ou um item) nas costas, deixe um policial te ver e fuja em linha reta. Repita nas zonas 2, 3, 4 e 5, uma vez com a esteira baixa (nível 1) e uma vez com a esteira no nível mínimo para fugir: 7 na zona 2, 21 na 3, 34 na 4 e 47 na 5.
+- Deve: com a esteira baixa o policial alcança e bate (ele anda a 13, 15, 17 e 19 por segundo, e você a cerca de 12 com o malote); com a esteira no nível certo você mantém a distância e, depois de 15 segundos sem ele chegar perto, ele desiste. Nas zonas altas só quem treinou foge.
+- Se falhar: diga a zona, o nível da esteira e se ele te alcançou ou não.
+
+**54. A polícia não entra na praça nem nas bases**
+- Faça: com o malote, deixe um policial te perseguir e entre na praça central; depois repita entrando numa base (a sua ou outra).
+- Deve: o policial para na divisa e desiste; nunca entra. O contorno vermelho dele some. Dentro da praça e das bases você está seguro, como antes.
+
+**55. Jogador do tutorial não é seguido**
+- Faça: com uma conta que ainda não terminou o tutorial, carregue o malote e passe perto de um policial (se o tutorial não deixar chegar à zona 2, peça para alguém testar com a conta no passo do tutorial, ou ponha o passo do tutorial de volta no Studio).
+- Deve: o policial não te escolhe como alvo, mesmo com o malote. Quem já terminou o tutorial é perseguido normalmente.
+
+**56. A polícia recupera o malote, o dinheiro da invasão e o item**
+- Faça: (a) deixe o policial te nocautear com o malote do assalto; (b) com 3 jogadores, carregue o dinheiro de uma invasão e deixe o policial nocautear você; (c) pegue um item de vitrine e deixe o policial nocautear você, uma vez na mesma rodada da loja e outra depois da rodada virar (a cada 5 minutos).
+- Deve: (a) o malote some, sem cair no chão, e você vê o aviso; (b) o dinheiro volta para o cofre de quem foi roubado (o que não couber vai para a carteira dele) e ele recebe o aviso; (c) na mesma rodada o item volta para a vitrine, e se a rodada já virou ele só some. Se o nocaute for de segurança ou de outro jogador, o malote cai no chão por 20 segundos, como sempre.
+- Se falhar: diga qual dos três e o que viu.
+
+**57. A viatura piscando, de dia e de noite**
+- Faça: vá ao posto policial de cada zona de 2 a 5 (uma viatura parada na rua, junto da calçada) de dia e de novo à noite (espere a noite ou mude a hora no Studio).
+- Deve: o giroflex do teto alterna vermelho e azul a cada meio segundo, e todos os jogadores veem o mesmo momento; de noite a luz da cor pinta a rua perto da viatura, de dia o brilho é mais fraco. Nenhuma viatura na zona 1 nem na praça.
+
+**58. Fardas novas**
+- Faça: vá até o Posto (zona 1) e depois aos Eletrônicos, à Joalheria, à Pastelaria e ao Quiosque e olhe cada segurança de perto; olhe também os policiais da patrulha.
+- Deve: Posto e patrulha = policial (quepe, distintivo, rádio, cassetete na mão); Eletrônicos = tropa de choque (capacete com viseira, colete preto escrito POLÍCIA); Joalheria = agente do FBI (colete azul com FBI, óculos escuros, ponto no ouvido); Pastelaria = chapéu de cozinheiro e avental; Quiosque = apito e boia. As peças acompanham o corpo ao andar e ao bater, sem flutuar. Com o jogo em inglês o colete diz POLICE.
+- Se falhar: diga o segurança e a peça que ficou fora do lugar ou do tamanho.
+
+**59. Contorno vermelho**
+- Faça: seja perseguido por um policial e depois por um segurança (ao mesmo tempo, se der).
+- Deve: o perseguidor ganha o contorno vermelho; enquanto qualquer um dos dois te perseguir você continua "perseguido" (sem cena de filme), e só deixa de ser quando nenhum persegue mais.
+
+**60. Celular e "gráficos baixos"**
+- Faça: no celular (ou no emulador do Studio) ligue "gráficos baixos" e olhe a viatura e uma perseguição.
+- Deve: o giroflex só troca de cor (sem luz nem fumaça), os policiais continuam andando e perseguindo e o jogo não perde fluidez com 2 policiais por zona.
+
+**61. O que só se vê jogando: andar, reforço, sono, nocaute e portas** (o `police_check` e o `game_check` não enxergam isso)
+- Faça e deve:
+  - Policiais de verdade andando: na zona 2 um policial vai e volta num trecho da calçada, parando um pouco em cada ponta, sem atravessar a rua; nas zonas 3 a 5 são dois, cada um em sua pista. Ao ver você com o malote ele corre atrás, bate com o cassetete (sem sangue) e as estrelinhas aparecem se ele cair.
+  - Reforço depois do alarme: dispare o alarme de uma loja segurando E no caixa perto do fim de uma zona; o policial dela e um da zona vizinha vêm até a loja e perseguem quem segura o caixa ou o item.
+  - Policiais dormindo: saia da zona e das vizinhas e fique uns 5 segundos longe; eles ficam parados no posto. Volte: acordam em até 2 segundos e voltam a andar.
+  - Nocaute de 20 segundos: bata num policial até a vida acabar; ele fica tonto, com estrelinhas, por 20 segundos, e depois volta inteiro para o posto e retoma a patrulha. Quem bate nele vira o alvo dele.
+  - Portas de loja fechadas: feche uma loja (FECHADA) e fuja para dentro da porta; o policial que persegue empurra a porta em vez de ficar parado diante dela.
+- Se falhar: diga a zona, o que o policial fez e o que era para fazer.
+
 ### H. Analytics
 **35. Eventos**
 - Faça: jogue o primeiro assalto e uma invasão; saia e entre de novo. Veja o *Output*.

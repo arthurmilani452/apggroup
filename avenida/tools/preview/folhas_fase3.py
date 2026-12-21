@@ -591,6 +591,37 @@ FOLHAS.append(dict(
          "do jogo montou de verdade; o corpo foi desenhado com caixas redondas no lugar do boneco do Roblox."),
 )
 
+FOLHAS.append(dict(
+    nome="44_parte_c", titulo="Parte C: a polícia", destaque=True, desenhos="parte_c",
+    subtitulo="Resumo da parte C: policiais patrulham as calçadas das zonas 2 a 5 ao lado de uma viatura com o giroflex piscando, "
+              "perseguem quem carrega malote ou item e, se nocautearem o carregador, recuperam o que ele levava. Os seguranças "
+              "ganharam fardas novas.",
+    fotos=[
+        ("posto", None, [], ("Posto e viatura|Uma viatura parada por zona de 2 a 5, na rua ao lado da calçada (folha 39). "
+         "Posado*")),
+        ("noite", None, [], ("O giroflex de noite|Vermelho e azul, alternando a cada meio segundo (folha 39). Posado*")),
+        ("persegue", None, [], ("Perseguição no Deserto|O contorno vermelho é de quem persegue, o dourado de quem "
+         "carrega (folha 40). Posado*")),
+        ("recupera", None, [], ("O dinheiro volta para o cofre|Na invasão, a polícia devolve o dinheiro a quem foi roubado "
+         "(folha 41). Posado*")),
+        ("fardas", None, [], ("Fardas novas|Policial, tropa de choque, agente do FBI, pasteleiro e salva-vidas (folhas 42 e "
+         "43). Posado*")),
+    ],
+    desenho=dict(arquivo="resumo", legenda=("Desenho: o que a parte C traz|As folhas 39 a 43 e os números principais")),
+    nota="Como funciona"
+         "|Postos (folha 39): um por zona de 2 a 5, com a viatura parada na rua e o giroflex piscando em vermelho e azul. "
+         "Nada na zona 1 (a do tutorial), na praça nem nas bases."
+         "|Patrulha (folha 40): policiais andam pelas calçadas e correm atrás de quem carrega malote ou item, mais rápido a cada "
+         "zona. Para fugir correndo é preciso ter treinado na esteira, e quem está no tutorial não é perseguido. Quando ninguém "
+         "está por perto, ficam parados no posto."
+         "|Recuperação (folha 41): se um policial nocauteia quem carrega, o malote do assalto some, o dinheiro da invasão volta "
+         "para o cofre de quem foi roubado e o item volta para a vitrine (se a rodada da loja for a mesma)."
+         "|Fardas (folhas 42 e 43): peças novas de 3D para o policial, a tropa de choque e o agente do FBI, e também chapéu, "
+         "avental, apito e boia para o pasteleiro e o salva-vidas."
+         "|* Na prévia não tem gente andando nem jogando: as fotos são cenas montadas (posadas) e o desenho é do programa de "
+         "imagens, não capturas do Roblox rodando."),
+)
+
 
 def _run(cmd):
     print("$", " ".join(cmd), flush=True)
@@ -1669,6 +1700,65 @@ def montar(folha):
         sys.exit(f"{folha['nome']}: faltam as fotos {faltam} (rode sem --sem-fotos)")
     sheet.sheet(pasta, os.path.join(ART, folha["nome"] + ".jpg"), labels=rotulos, title=folha["titulo"],
                 subtitle=folha["subtitulo"], hero=folha.get("destaque", False), note=folha.get("nota"))
+
+# ---------------------------------------------------------------------------- a 44_parte_c (fechamento da parte C)
+
+# os recortes das folhas 39 a 43 já prontas: (arquivo de saída, folha, caixa (esq, cima, dir, baixo) em pixels da folha)
+CORTES_PARTE_C = [
+    ("posto", "39_postos", (56, 294, 597, 599)),
+    ("noite", "39_postos", (630, 792, 1172, 1097)),
+    ("persegue", "40_patrulha", (1200, 835, 1740, 1138)),
+    ("recupera", "41_recupera", (1202, 294, 1743, 598)),
+    ("fardas", "43_seguranca", (56, 332, 1172, 1134)),
+]
+
+
+def desenhos_parte_c(pasta):
+    """As fotos da 44_parte_c: recortes das folhas 39 a 43 (as que já existem em art/fase3)."""
+    os.makedirs(pasta, exist_ok=True)
+    for arquivo, folha, caixa in CORTES_PARTE_C:
+        origem = os.path.join(ART, folha + ".jpg")
+        if not os.path.exists(origem):
+            sys.exit(f"44_parte_c: falta a folha {folha}.jpg (rode as folhas 39 a 43 antes)")
+        Image.open(origem).convert("RGB").crop(caixa).save(os.path.join(pasta, f"{arquivo}.png"))
+
+
+DESENHOS["parte_c"] = desenhos_parte_c
+
+
+def desenho_resumo_c(desenho, pasta):
+    """O resumo da parte C, no Pillow em 1280 x 720: uma linha por folha (39 a 43), com os números lidos do Config.luau."""
+    with open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8") as f:
+        cfg = f.read()
+    bloco = re.search(r"Config\.Police = \{(.*?)\n\}", cfg, re.S).group(1)
+    vel = re.findall(r"\[(\d)\] = (\d+)", re.search(r"Speed = \{([^}]*)\}", bloco).group(1))
+    velocidades = "/".join(v for _, v in vel)
+    desiste = int(re.search(r"GiveUpAfter = (\d+)", bloco).group(1))
+    nocaute = int(re.search(r"DownTime = (\d+)", bloco).group(1))
+    linhas = [
+        ("39", "Postos", "viatura com giroflex nas zonas 2 a 5"),
+        ("40", "Patrulha", f"anda a {velocidades} por segundo"),
+        ("41", "Recupera", f"o malote some; tonto por {nocaute} s"),
+        ("42", "Fardas", "13 peças e a viatura do Blender"),
+        ("43", "Seguranças", f"Policial, choque e FBI; desiste em {desiste} s"),
+    ]
+    W, H = 1280, 720
+    img = Image.new("RGB", (W, H), sheet.CARTAO)
+    draw = ImageDraw.Draw(img)
+    pen = sheet._Pen(sheet.find_fonts(), 1)
+    cores = [sheet.AMARELO, (61, 139, 255), (255, 111, 181), (70, 200, 100)]
+    for i, (n, nome, texto) in enumerate(linhas):
+        y = 80 + i * 130
+        cor = cores[i % len(cores)]
+        draw.rounded_rectangle((30, y - 52, W - 30, y + 52), radius=22, fill=(31, 36, 58), outline=cor, width=5)
+        draw.text((70, y), n, font=pen("title", 54), fill=cor, anchor="lm")
+        draw.text((170, y), nome, font=pen("title", 48), fill=sheet.BRANCO, anchor="lm")
+        draw.text((480, y), texto, font=pen("label", 32), fill=sheet.APAGADO, anchor="lm")
+    img.save(os.path.join(pasta, f"{desenho['arquivo']}.png"))
+
+
+DESENHOS["44_parte_c"] = desenho_resumo_c
+
 
 
 def main(argv):
