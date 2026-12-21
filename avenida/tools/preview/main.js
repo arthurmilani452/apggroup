@@ -1080,6 +1080,92 @@ function robberFigure(feet, facing, right, left) {
 	return hand.localToWorld(new THREE.Vector3(0, -2.2, 0));
 }
 
+// os policiais (parte C, Task 4), POSADOS com o boneco de blocos (a prévia não tem NPC andando): ?policia=<zona>[:c][,<zona>...] põe os
+// policiais da zona (Config.Police.PerZone) no posto, um a 3 studs do outro ao longo da pista (como o Game/Police). Sem o ":c", na
+// patrulha (andando, o cassetete na mão); com ":c", o primeiro correndo atrás de um carregador (o malote no ombro) 14 studs à
+// frente, com o contorno vermelho que a tela do jogo põe em quem persegue (Highlights, IsGuard + Chasing) e o dourado em quem carrega.
+const POLICE_PER_ZONE = { 2: 1, 3: 2, 4: 2, 5: 2 };
+function blockFigure(feet, facing, look) {
+	const g = new THREE.Group();
+	const paint = (rgb) => {
+		const m = material('SmoothPlastic', 0);
+		m.color.copy(rgb3(rgb));
+		return m;
+	};
+	const hull = look.outline ? new THREE.MeshBasicMaterial({ color: rgb3(look.outline), side: THREE.BackSide, fog: false }) : null;
+	const box = (w, h, d, mat, x, y, z, parent = g) => {
+		const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+		m.position.set(x, y, z);
+		m.castShadow = true;
+		parent.add(m);
+		if (hull) { // o contorno: a mesma caixa um pouco maior, só o avesso
+			const o = new THREE.Mesh(new THREE.BoxGeometry(w + 0.34, h + 0.34, d + 0.34), hull);
+			o.position.set(x, y, z);
+			parent.add(o);
+		}
+		return m;
+	};
+	const shirt = paint(look.shirt), pants = paint(look.pants), skin = paint([255, 204, 153]), cap = paint(look.cap);
+	const swing = look.run ? 0.9 : 0.45; // quanto os braços e as pernas balançam (rad)
+	for (const [x, a] of [[-0.5, swing], [0.5, -swing]]) {
+		const hip = new THREE.Group();
+		hip.position.set(x, 2, 0);
+		hip.rotation.x = a;
+		g.add(hip);
+		box(0.9, 2, 0.9, pants, 0, -1, 0, hip);
+	}
+	box(2, 2.6, 1, shirt, 0, 3.3, 0);
+	box(1.2, 1.2, 1.2, skin, 0, 5.2, 0);
+	box(1.3, 0.35, 1.3, cap, 0, 5.75, 0);
+	if (look.visor) box(1.3, 0.12, 0.6, cap, 0, 5.62, -0.8);
+	for (const [x, a] of [[1.5, -swing], [-1.5, swing]]) {
+		const shoulder = new THREE.Group();
+		shoulder.position.set(x, 4.5, 0);
+		shoulder.rotation.x = a;
+		g.add(shoulder);
+		box(0.9, 2.2, 0.9, shirt, 0, -1.1, 0, shoulder);
+		box(0.9, 0.4, 0.9, skin, 0, -2.2, 0, shoulder);
+		if (x > 0 && look.baton) box(0.28, 0.28, 2.2, paint([20, 22, 28]), 0, -2.2, -1.0, shoulder); // o cassetete
+	}
+	if (look.bag) box(1.5, 1.5, 0.9, paint([226, 172, 46]), 0, 3.6, 0.95); // o malote nas costas
+	g.position.copy(feet);
+	g.rotation.y = Math.atan2(-facing.x, -facing.z);
+	scene.add(g);
+	return g;
+}
+function policeLayer(posts, lanes, spec) {
+	for (const part of spec.split(',').filter(Boolean)) {
+		const [zone, mode] = part.split(':');
+		const post = (posts || {})[zone];
+		if (!post) {
+			console.error(`policia: a zona ${zone} não tem posto policial`);
+			continue;
+		}
+		const feet = new THREE.Vector3(post.pos[0], post.pos[1] - post.size[1] / 2, post.pos[2]);
+		// a pista do posto (a mais perto): o policial anda no sentido dela
+		let dir = new THREE.Vector3(1, 0, 0), best = 1e9;
+		for (const l of lanes || []) {
+			if (String(l[6]) !== zone) continue;
+			const a = new THREE.Vector3(l[0], 0, l[2]), b = new THREE.Vector3(l[3], 0, l[5]);
+			const ab = b.clone().sub(a);
+			const t = Math.min(1, Math.max(0, feet.clone().setY(0).sub(a).dot(ab) / ab.lengthSq()));
+			const d = a.clone().addScaledVector(ab, t).distanceTo(feet.clone().setY(0));
+			if (d < best) { best = d; dir = ab.normalize(); }
+		}
+		const chase = mode === 'c';
+		const blue = { shirt: [28, 52, 120], pants: [20, 28, 56], cap: [18, 30, 70], visor: true, baton: true };
+		for (let n = 0; n < (POLICE_PER_ZONE[zone] || 1); n++) {
+			if (chase && n > 0) break; // na perseguição, só o primeiro (o outro fica na patrulha)
+			const at = feet.clone().addScaledVector(dir, 3 * n);
+			blockFigure(at, dir, chase ? { ...blue, run: true, outline: [255, 40, 40] } : blue);
+		}
+		if (chase) { // o carregador: de costas para o policial, fugindo, com o contorno dourado de quem carrega
+			const runner = feet.clone().addScaledVector(dir, 14);
+			blockFigure(runner, dir, { shirt: [40, 44, 56], pants: [61, 139, 255], cap: [20, 22, 28], run: true, bag: true, outline: [255, 200, 61] });
+		}
+	}
+}
+
 async function robberyLayer(R) {
 	const C = R.config;
 	if (!C) return;
@@ -1223,6 +1309,7 @@ async function load() {
 	}
 	if (ALARMED.size && DATA.alarms) alarmLayer(DATA.alarms);
 	if (SIREN_LIT && DATA.sirens) sirenLayer(DATA.sirens);
+	if (params.has('policia')) policeLayer(DATA.posts, (DATA.pedestrians || {}).lanes, params.get('policia'));
 	if ((ROBBED.size || RINGED.length) && DATA.robbery) await robberyLayer(DATA.robbery);
 	if (params.has('bichos')) await critterLayer(DATA.critters, DATA.pedestrians, params.get('bichos') || '1', params.has('pedestres'));
 	if (params.has('pedestres') && params.get('pedestres') !== params.get('bichos')) pedestrianLayer(DATA.pedestrians, params.get('pedestres') || '1');

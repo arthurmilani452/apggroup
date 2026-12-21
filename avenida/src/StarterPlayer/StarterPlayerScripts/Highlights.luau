@@ -82,6 +82,15 @@ local function refresh()
 			consider(g)
 		end
 	end
+	-- os policiais (parte C) moram em Workspace.Police, junto dos postos e das viaturas: só os que são "seguranças"
+	local police = workspace:FindFirstChild("Police")
+	if police then
+		for _, g in police:GetChildren() do
+			if g:GetAttribute("IsGuard") == true then
+				consider(g)
+			end
+		end
+	end
 	table.sort(list, function(a, b)
 		return a.Dist < b.Dist
 	end)

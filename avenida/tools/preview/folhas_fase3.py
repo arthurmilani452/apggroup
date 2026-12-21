@@ -35,6 +35,9 @@ de uma foto de dentro, com os números do Config.FX.ScreenEdge (no pico do pulso
 A folha 39_postos (parte C, Task 3) mostra a viatura de cada zona com polícia, com o giroflex POSADO aceso (render.mjs --sirene=<1|2>: o
 halo e a luz de um dos dois, como o Siren do WorldLife.luau na tela; no jogo eles trocam a cada 0,5 s); o corpo é o de blocos, o modelo
 do Blender (Task 7) ainda não chegou.
+A folha 40_patrulha (parte C, Task 4) mostra os policiais da zona POSADOS com o boneco de blocos (render.mjs --policia=<zona>[:c]: na
+patrulha, ou o primeiro correndo atrás de um carregador, com os contornos vermelho e dourado) e um desenho do Pillow com a velocidade
+da polícia e a esteira para fugir de cada zona (Config).
 A folha 38_parte_d (parte D, Task 11) resume a parte D: cinco fotos das folhas 31 a 37 (as posadas marcadas com Posado*) e um
 desenho do Pillow com uma linha por folha e os números do Config.
 """
@@ -461,6 +464,36 @@ FOLHAS = [
              "do corpo de blocos, e este fica por baixo de reserva."
              "|* Na prévia não há jogador: o giroflex foi posado em um dos dois instantes (no jogo troca a cada 0,5 s) e a "
              "viatura mostra o corpo de blocos, porque o modelo do Blender ainda não foi enviado."),
+    dict(
+        nome="40_patrulha", titulo="Policiais patrulhando e perseguindo", destaque=True,
+        subtitulo="Policiais a pé andam pelas calçadas das zonas 2 a 5 e correm atrás de quem carrega malote ou item, "
+                  "mais rápido a cada zona. Na zona 1 (a do tutorial), na praça e nas bases não tem polícia, e quem ainda "
+                  "está no tutorial não é perseguido.",
+        fotos=[
+            ("praia", "cam:351,5.2,28:344,4.2,19.5:2", ["--policia=2"], ("Praia (zona 2): um policial|Anda de ponta a ponta "
+             "da calçada, com uma pausa em cada ponta. Posado*")),
+            ("deserto", "cam:539,5.2,-27:547,4.2,-19.5:3", ["--policia=3"], ("Deserto (zona 3): dois policiais|Cada zona de 3 a 5 "
+             "tem dois, um atrás do outro. Posado*")),
+            ("persegue_deserto", "cam:552,6,-34:552,3.8,-19.5:3", ["--policia=3:c"], ("Perseguição no Deserto|O contorno "
+             "vermelho é de quem persegue, o dourado de quem carrega. Posado*")),
+            ("persegue_neon", "cam:752,6,34:752,3.8,19.5:4", ["--policia=4:c"], ("Perseguição na Cidade Neon|Corre a 17 por "
+             "segundo, bem mais que quem carrega sem treino. Posado*")),
+            ("nobre", "cam:938,5.2,-27:946,4.2,-19.5:5", ["--policia=5"], ("Bairro Nobre (zona 5)|O mais rápido: a 19 por "
+             "segundo. Posado*")),
+        ],
+        desenho=dict(arquivo="tabela", legenda=("Desenho: a velocidade da polícia em cada zona|E a esteira que quem carrega "
+                                                "precisa ter para fugir correndo")),
+        nota="Como funciona"
+             "|Patrulha: cada policial anda pelas pistas da calçada da zona dele, de ponta a ponta, parando um pouco em cada ponta."
+             " Quando não tem jogador na zona nem nas vizinhas, ficam parados no posto, para não pesar no servidor."
+             "|Persegue quem carrega malote ou item até 50 studs de distância; no alarme de uma loja, vai atrás de quem está "
+             "segurando o caixa ou o item, e um policial da zona do lado vem ajudar."
+             "|Desiste depois de 15 s sem chegar perto, ou se o alvo entra na praça ou numa base (lá é seguro) ou sai da zona dele."
+             " Não persegue quem ainda está no tutorial."
+             "|Bate com o cassetete (12 de fôlego, a cada 1,2 s), sem arma de fogo e sem sangue. Se apanhar até a vida acabar, "
+             "fica tonto por 20 s, com estrelinhas, e volta inteiro para o posto. Quem bate num policial vira o alvo dele."
+             "|* Na prévia não tem gente andando: os policiais e o carregador são bonecos de blocos posados no meio da corrida, e a "
+             "farda é a do posto (as peças novas chegam depois)."),
     dict(
         nome="42_fardas", titulo="Fardas novas e a viatura", destaque=True, desenhos="fardas",
         subtitulo="As peças da farda dos seguranças e a viatura da polícia, feitas no Blender: quepe, capacete, coletes, "
@@ -1165,6 +1198,62 @@ def desenhos_fardas(pasta):
 
 
 DESENHOS["fardas"] = desenhos_fardas  # junta ao registro de cima (a 42_fardas, parte C, Task 7)
+
+
+def _config_police():
+    """Os números da polícia e da esteira, lidos do Config.luau: velocidade por zona, SpeedMult, Base e Per da esteira. O nível
+    de esteira para fugir é a conta do PoliceRules.LevelToEscape (a menor esteira em que quem carrega é mais rápido)."""
+    with open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8") as f:
+        cfg = f.read()
+    speeds = dict((int(k), float(v)) for k, v in re.findall(r"\[(\d)\]\s*=\s*(\d+(?:\.\d+)?)", re.search(
+        r"Config\.Police = \{.*?Speed = \{(.*?)\}", cfg, re.S).group(1)))
+    mult = float(re.search(r"Config\.Carry = \{\s*SpeedMult = ([\d.]+)", cfg).group(1))
+    tread = re.search(r"Config\.Treadmill = \{\s*Base = ([\d.]+),\s*Per = ([\d.]+)", cfg)
+    base, per = float(tread.group(1)), float(tread.group(2))
+    out = {}
+    for zone, speed in sorted(speeds.items()):
+        level = 0
+        while mult * (base + per * level) <= speed + 1e-9:
+            level += 1
+        out[zone] = (speed, level, mult * (base + per * level))
+    return out, mult * (base + per)
+
+
+def desenho_patrulha(desenho, pasta):
+    """O que só as regras mostram (Task 4), desenhado no Pillow em 1280 x 720: uma linha por zona com polícia (a zona, a
+    velocidade do policial, a esteira que quem carrega precisa ter para fugir correndo e a velocidade dele nela), do Config."""
+    numeros, parado = _config_police()
+    W, H = 1280, 720
+    img = Image.new("RGB", (W, H), sheet.CARTAO)
+    draw = ImageDraw.Draw(img)
+    pen = sheet._Pen(sheet.find_fonts(), 1)
+    borda, ouro, suave = (11, 18, 38), (255, 200, 61), (184, 196, 224)
+    azul, verde, painel = (61, 139, 255), (61, 220, 107), (31, 45, 82)
+
+    def texto(xy, txt, font, fill, anchor, stroke=3):
+        draw.text(xy, txt, font=font, fill=fill, anchor=anchor, stroke_width=stroke, stroke_fill=borda)
+
+    nomes = {2: "Praia", 3: "Deserto", 4: "Cidade Neon", 5: "Bairro Nobre"}
+    texto((W / 2, 70), "Quanto precisa treinar para fugir", pen("title", 62), sheet.BRANCO, "mm")
+    cols = (90, 330, 780, 1130)
+    for x, txt in zip(cols, ("Zona", "O policial anda a", "Para fugir correndo", "Esteira")):
+        texto((x, 150), txt, pen("label", 34), suave, "mm", 2)
+    for k, (zone, (speed, level, dele)) in enumerate(numeros.items()):
+        y = 190 + k * 118
+        draw.rounded_rectangle((40, y, W - 40, y + 100), radius=18, fill=painel, outline=borda, width=3)
+        texto((cols[0], y + 50), str(zone), pen("title", 64), ouro, "mm")
+        texto((cols[1] - 190, y + 36), nomes[zone], pen("title", 40), sheet.BRANCO, "lm")
+        texto((cols[1] - 190, y + 74), f"{speed:g} studs por segundo", pen("label", 32), suave, "lm", 2)
+        texto((cols[2], y + 36), f"esteira {level} ou mais", pen("title", 44), verde, "mm")
+        texto((cols[2], y + 74), f"quem carrega anda a {dele:.1f}", pen("label", 32), suave, "mm", 2)
+        draw.rounded_rectangle((cols[3] - 70, y + 14, cols[3] + 70, y + 86), radius=14, fill=azul, outline=borda, width=3)
+        texto((cols[3], y + 50), str(level), pen("title", 56), sheet.BRANCO, "mm")
+    texto((W / 2, 690), f"Na esteira 1, quem carrega anda a {parado:.1f}: nas zonas altas só quem treinou foge",
+          pen("label", 32), suave, "mm", 2)
+    img.save(os.path.join(pasta, f"{desenho['arquivo']}.png"))
+
+
+DESENHOS["40_patrulha"] = desenho_patrulha  # junta ao registro de cima (a 40_patrulha, parte C, Task 4)
 
 
 def montar(folha):

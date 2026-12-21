@@ -1,0 +1,891 @@
+--[[
+	Police: policiais a pé nas calçadas das zonas 2 a 5 (parte C, Task 4; plano 2026-12-18-avenida-fase3-parteC-policia).
+	- Um modelo por policial, Workspace.Police.Officer_<zona>_<n>, com IsGuard (contorno vermelho, combate e efeitos como o
+	  segurança), IsPolice, Kind = "Policial", Zone, Health, Knocked e Chasing. Quantos: Config.Police.PerZone, no máximo Max.
+	  Nenhum na zona 1 (a do tutorial), na praça ou nas bases (PoliceRules.Safe). O corpo é o do GuardBody.
+	- Um laço só (a cada Config.GuardAI.Tick) cuida de todos: o mesmo do Guards em espírito, sem PathfindingService a cada
+	  passo (o caminho só entra quando o policial trava).
+	- Patrulha: anda de ponta a ponta das pistas das calçadas da zona (Map.Walkways, WalkPlan.Lanes), com a pausa
+	  Config.GuardAI.PatrolPause. Dormir (C-5): sem jogador na zona nem nas vizinhas, volta ao posto (Workspace.Police.Post_<zona>;
+	  sem ele, o meio da pista da zona) e fica parado, sem gastar o laço; confere a cada Config.Police.WakeCheck s.
+	- Alvo: a cada passo, PoliceRules.Pick. Persegue na velocidade da zona e bate com Damage a cada Cooldown no alcance de
+	  Config.GuardAI.AttackReach (Combat.DamagePlayer(alvo, Damage, nil, "police")). Desiste pelo PoliceRules.GiveUp (sem chegar a
+	  Near do alvo por GiveUpAfter s) ou quando o alvo deixa de ser alvo (lugar seguro, outra zona, nocaute); volta à pista mais perto.
+	- Golpe do jogador (Combat.DamageGuard -> Police.OnHit): quem bateu vira o alvo, mesmo no meio de outra perseguição.
+	- Nocaute: tonto (Dizzy) por Config.Police.DownTime s e volta cheio no posto.
+	- Alarme (Shops.AlarmOn) de uma loja de zona com polícia: os do PoliceRules.Reinforce correm até a porta da loja (AlarmShop);
+	  acabado o alarme, voltam para a pista. O HeldBy do caixa e dos itens diz quem segura (Person.Holding).
+	- Chased: a cada passo, Chase.Report("police", quem algum policial persegue); nunca inclui quem já saiu do jogo.
+	Violência Leve: cassetete, o Humanoid nunca morre.
+]]
+
+local PathfindingService = game:GetService("PathfindingService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local GuardPose = require(ReplicatedStorage.Shared.GuardPose)
+local PoliceRules = require(ReplicatedStorage.Shared.PoliceRules)
+local WalkPlan = require(ReplicatedStorage.Shared.WalkPlan)
+local GuardBody = require(script.Parent.GuardBody)
+local Chase = require(script.Parent.Chase)
+local Registry = require(script.Parent.Registry)
+
+local Police = {}
+
+-- só para os testes ao vivo: de onde vêm os jogadores (nil = Players:GetPlayers(); jogadores falsos são tabelas)
+Police.Source = nil :: (() -> { any })?
+
+local P = Config.Police
+local AI = Config.GuardAI
+local PATROL_MULT = 0.5 -- a patrulha anda na metade da velocidade da zona; a perseguição, na da zona
+
+type Lane = { A: Vector3, B: Vector3 }
+
+type Officer = {
+	id: string, -- o nome do modelo
+	model: Model,
+	root: BasePart,
+	humanoid: Humanoid,
+	zone: number,
+	post: Vector3,
+	spawnCF: CFrame,
+	knocked: boolean,
+	downUntil: number,
+	targetId: number?, -- UserId de quem persegue
+	attackerId: number?,
+	attackerUntil: number,
+	ignored: { [number]: number }, -- UserId -> até quando não escolhe de novo (depois de desistir)
+	lastNear: number,
+	nextAttack: number,
+	alarmShop: string?,
+	goal: Vector3?,
+	goalSince: number,
+	pauseUntil: number,
+	wasBusy: boolean, -- vinha de perseguição ou de alarme (volta para a pista mais perto)
+	rested: boolean, -- parado no posto, dormindo
+	data: PoliceRules.Officer, -- o que o PoliceRules.Pick lê (reaproveitado a cada passo)
+	waypoints: { PathWaypoint }?,
+	wpIndex: number,
+	pathGoal: Vector3?,
+	pathBusy: boolean,
+	nextPath: number,
+	lastPos: Vector3,
+	lastMoveAt: number,
+	lastStepAt: number,
+	stuck: boolean,
+	anim: GuardBody.Anim?,
+}
+
+local rng = Random.new()
+local officers: { [Model]: Officer } = {}
+local laneByZone: { [number]: { Lane } } = {}
+local chasedNow: { [any]: boolean } = {}
+local folder: Folder
+local count = 0 -- quantos já nasceram (tom de pele e teto Max)
+local awakeZones: { [number]: boolean } = {}
+local nextWake = 0
+local shopList: { { id: string, model: Model, zone: number } }? = nil
+local alarmTracked: { [string]: boolean } = {}
+
+---------------------------------------------------------------------
+-- Utilidades
+---------------------------------------------------------------------
+
+local function allPlayers(): { any }
+	local source = Police.Source
+	if source then
+		return source()
+	end
+	return Players:GetPlayers()
+end
+
+local function effect(name: string, at: Vector3 | Instance, extra: { [string]: any }?)
+	if Registry.Remotes then
+		Registry.Remotes.Effect:FireAllClients(name, at, extra)
+	end
+end
+
+local function rootOf(player: any): BasePart?
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return root
+	end
+	return nil
+end
+
+local function flat(v: Vector3): Vector3
+	return Vector3.new(v.X, 0, v.Z)
+end
+
+local function flatDist(a: Vector3, b: Vector3): number
+	return (flat(a) - flat(b)).Magnitude
+end
+
+-- raycast que ignora os policiais, os seguranças, os personagens e peças sem colisão; true = caminho livre até `to`
+local function clearLine(from: Vector3, to: Vector3, allow: Instance?): boolean
+	local ignore: { Instance } = { folder }
+	local guards = Workspace:FindFirstChild("Guards")
+	if guards then
+		table.insert(ignore, guards)
+	end
+	for _, p in allPlayers() do
+		if p.Character and p.Character ~= allow then
+			table.insert(ignore, p.Character)
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true
+	params.IgnoreWater = true
+	local delta = to - from
+	local result = Workspace:Raycast(from, delta, params)
+	if result == nil then
+		return true
+	end
+	if allow and result.Instance:IsDescendantOf(allow) then
+		return true
+	end
+	return result.Distance >= delta.Magnitude - 1.5
+end
+
+---------------------------------------------------------------------
+-- Pistas e postos
+---------------------------------------------------------------------
+
+local function readLanes()
+	local map = Workspace:WaitForChild("Map", 10)
+	local walkways = map and map:FindFirstChild("Walkways")
+	local parts = {}
+	for _, p in if walkways then walkways:GetChildren() else {} do
+		local z = p:GetAttribute("Zone")
+		if p:IsA("BasePart") and type(z) == "number" then
+			local cf = p.CFrame
+			local look = cf.LookVector
+			table.insert(parts, {
+				Pos = { cf.X, cf.Y, cf.Z },
+				Size = { p.Size.X, p.Size.Y, p.Size.Z },
+				Yaw = math.atan2(-look.X, -look.Z),
+				Zone = z,
+			})
+		end
+	end
+	for _, lane in WalkPlan.Lanes(parts) do
+		local list = laneByZone[lane.Zone]
+		if not list then
+			list = {}
+			laneByZone[lane.Zone] = list
+		end
+		table.insert(list, { A = Vector3.new(lane.A[1], lane.A[2], lane.A[3]), B = Vector3.new(lane.B[1], lane.B[2], lane.B[3]) })
+	end
+end
+
+-- ponto mais perto de `pos` em alguma pista da zona: (pista, ponto)
+local function nearestLane(zone: number, pos: Vector3): (Lane?, Vector3?)
+	local best, bestPoint, bestD = nil, nil, math.huge
+	for _, lane in laneByZone[zone] or {} do
+		local ab = lane.B - lane.A
+		local t = math.clamp((pos - lane.A):Dot(ab) / math.max(ab:Dot(ab), 1e-6), 0, 1)
+		local point = lane.A + ab * t
+		local d = flatDist(point, pos)
+		if d < bestD then
+			best, bestPoint, bestD = lane, point, d
+		end
+	end
+	return best, bestPoint
+end
+
+-- o posto da zona (Workspace.Police.Post_<zona>); sem ele, o meio da primeira pista da zona
+local function postOf(zone: number): (Vector3?, Vector3?)
+	local lanes = laneByZone[zone]
+	local post = folder:FindFirstChild("Post_" .. zone)
+	local at: Vector3? = nil
+	if post and post:IsA("BasePart") then
+		at = Vector3.new(post.Position.X, post.Position.Y - post.Size.Y / 2, post.Position.Z)
+	elseif lanes and lanes[1] then
+		at = (lanes[1].A + lanes[1].B) / 2
+	end
+	if not at then
+		return nil, nil
+	end
+	local lane = nearestLane(zone, at)
+	local dir = if lane then (lane.B - lane.A) else Vector3.new(1, 0, 0)
+	return at, if dir.Magnitude > 0.1 then flat(dir).Unit else Vector3.new(1, 0, 0)
+end
+
+---------------------------------------------------------------------
+-- Corpo
+---------------------------------------------------------------------
+
+local function giveToServer(root: BasePart)
+	pcall(function()
+		root:SetNetworkOwner(nil) -- só vale com a peça solta (não ancorada)
+	end)
+end
+
+local function spawnOfficer(zone: number, n: number)
+	local at, dir = postOf(zone)
+	if not at or not dir then
+		warn("[Police] zona " .. zone .. " sem posto nem pista: sem policial")
+		return
+	end
+	local pos = at + dir * (3 * (n - 1))
+	local cf = CFrame.lookAt(pos, pos + dir)
+	local id = ("Officer_%d_%d"):format(zone, n)
+	count += 1
+	local model = GuardBody.Build(id, "Policial", count)
+	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+	local root = model.PrimaryPart :: BasePart
+	humanoid.MaxHealth = math.huge -- Violência Leve: o Humanoid nunca morre; a vida é o atributo Health
+	humanoid.Health = math.huge
+	humanoid.BreakJointsOnDeath = false
+	humanoid.RequiresNeck = false
+	humanoid.WalkSpeed = PoliceRules.Speed(zone) * PATROL_MULT
+	humanoid.NameDisplayDistance = 0
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	model:SetAttribute("IsGuard", true)
+	model:SetAttribute("IsPolice", true)
+	model:SetAttribute("Kind", "Policial")
+	model:SetAttribute("Zone", zone)
+	model:SetAttribute("Health", P.Health)
+	model:SetAttribute("MaxHealth", P.Health)
+	model:SetAttribute("Knocked", false)
+	model:SetAttribute("Chasing", false)
+	for _, state in { Enum.HumanoidStateType.Seated, Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.Ragdoll, Enum.HumanoidStateType.Climbing } do
+		humanoid:SetStateEnabled(state, false)
+	end
+	cf = GuardBody.Place(model, cf)
+	model.Parent = folder
+	giveToServer(root)
+	local okAnim, anim = pcall(GuardBody.LoadAnim, model) -- precisa estar no Workspace
+	if not okAnim then
+		warn("[Police] animações de " .. id .. " falharam:", anim)
+	end
+	local now = os.clock()
+	officers[model] = {
+		id = id,
+		model = model,
+		root = root,
+		humanoid = humanoid,
+		zone = zone,
+		post = cf.Position,
+		spawnCF = cf,
+		knocked = false,
+		downUntil = 0,
+		targetId = nil,
+		attackerId = nil,
+		attackerUntil = 0,
+		ignored = {},
+		lastNear = now,
+		nextAttack = 0,
+		alarmShop = nil,
+		goal = nil,
+		goalSince = now,
+		pauseUntil = 0,
+		wasBusy = false,
+		rested = false,
+		data = { Zone = zone, X = cf.X, Z = cf.Z, AttackerUntil = 0 },
+		waypoints = nil,
+		wpIndex = 1,
+		pathGoal = nil,
+		pathBusy = false,
+		nextPath = 0,
+		lastPos = root.Position,
+		lastMoveAt = now,
+		lastStepAt = 0,
+		stuck = false,
+		anim = if okAnim then anim else nil,
+	}
+end
+
+---------------------------------------------------------------------
+-- Nocaute e volta
+---------------------------------------------------------------------
+
+local function dropTarget(o: Officer)
+	o.targetId = nil
+	o.waypoints = nil
+	o.model:SetAttribute("Chasing", false)
+end
+
+local function knockOfficer(o: Officer)
+	if o.knocked then
+		return
+	end
+	local now = os.clock()
+	o.knocked = true
+	o.attackerId = nil
+	o.alarmShop = nil
+	o.goal = nil
+	dropTarget(o)
+	o.downUntil = now + P.DownTime
+	o.model:SetAttribute("Knocked", true)
+	GuardBody.SetPose(o.anim, nil, 1)
+	o.humanoid:MoveTo(o.root.Position)
+	o.root.AssemblyLinearVelocity = Vector3.zero
+	o.root.Anchored = true
+	effect("Dizzy", o.model, { seconds = o.downUntil - now })
+end
+
+local function recoverOfficer(o: Officer)
+	o.model:SetAttribute("Health", P.Health)
+	o.model:PivotTo(o.spawnCF) -- ainda ancorado: volta para o posto
+	o.root.AssemblyLinearVelocity = Vector3.zero
+	o.root.Anchored = false
+	giveToServer(o.root)
+	o.knocked = false
+	o.rested = false
+	o.lastPos = o.root.Position
+	o.lastMoveAt = os.clock()
+	o.model:SetAttribute("Knocked", false)
+end
+
+-- Combat avisa: o policial apanhou (a vida já foi baixada). Quem bateu vira o alvo, mesmo no meio de outra perseguição.
+function Police.OnHit(model: Model, attacker: Player?)
+	local o = officers[model]
+	if not o or o.knocked then
+		return
+	end
+	if attacker and attacker.Parent then
+		local now = os.clock()
+		o.attackerId = attacker.UserId
+		o.attackerUntil = now + AI.AttackerMemory
+		o.targetId = nil -- o PoliceRules.Pick guarda o alvo que ainda vale: soltar para o agressor passar na frente
+		o.ignored[attacker.UserId] = nil
+		o.waypoints = nil
+		o.rested = false
+	end
+	local health = model:GetAttribute("Health")
+	if type(health) == "number" and health <= 0 then
+		knockOfficer(o)
+	end
+end
+
+---------------------------------------------------------------------
+-- Movimento
+---------------------------------------------------------------------
+
+local function computePathAsync(o: Officer, goal: Vector3)
+	o.pathBusy = true
+	task.spawn(function()
+		local waypoints: { PathWaypoint }? = nil
+		local ok = pcall(function()
+			local path = PathfindingService:CreatePath({
+				AgentRadius = AI.AgentRadius,
+				AgentHeight = AI.AgentHeight,
+				AgentCanJump = true,
+				WaypointSpacing = 8,
+			})
+			path:ComputeAsync(o.root.Position, goal)
+			if path.Status == Enum.PathStatus.Success then
+				waypoints = path:GetWaypoints()
+			end
+		end)
+		o.pathBusy = false
+		if ok and o.model.Parent and not o.knocked then
+			o.waypoints = waypoints
+			o.wpIndex = 2
+			o.pathGoal = goal
+		end
+	end)
+end
+
+-- direto até o alvo (a pista da calçada e a rua em linha reta); só trava de verdade pede o PathfindingService
+local function moveToward(o: Officer, goal: Vector3, now: number)
+	local pos = o.root.Position
+	if flatDist(pos, goal) < 2 then
+		return
+	end
+	if now - o.lastStepAt > AI.Tick * 3 then
+		o.lastPos = pos -- estava parado: o relógio de "travado" começa agora
+		o.lastMoveAt = now
+	end
+	o.lastStepAt = now
+	if now - o.lastMoveAt >= AI.StuckTime then
+		if (pos - o.lastPos).Magnitude < 1 then
+			o.humanoid.Jump = true
+			o.stuck = true
+			o.nextPath = 0
+			o.waypoints = nil
+		end
+		o.lastPos = pos
+		o.lastMoveAt = now
+	end
+	local waypoints, pathGoal = o.waypoints, o.pathGoal
+	if o.stuck and (not waypoints or not pathGoal or (pathGoal - goal).Magnitude > 6) then
+		if not o.pathBusy and now >= o.nextPath then
+			o.nextPath = now + AI.PathCooldown
+			computePathAsync(o, goal)
+		end
+		o.humanoid:MoveTo(goal)
+		return
+	end
+	if waypoints and pathGoal and (pathGoal - goal).Magnitude <= 6 then
+		local wp = waypoints[o.wpIndex]
+		if wp and flatDist(wp.Position, pos) < 3 then
+			o.wpIndex += 1
+			wp = waypoints[o.wpIndex]
+		end
+		if wp then
+			if wp.Action == Enum.PathWaypointAction.Jump then
+				o.humanoid.Jump = true
+			end
+			o.humanoid:MoveTo(wp.Position)
+			return
+		end
+		o.waypoints = nil
+		o.stuck = false
+	end
+	o.humanoid:MoveTo(goal)
+end
+
+local function stand(o: Officer)
+	o.humanoid:MoveTo(o.root.Position)
+end
+
+---------------------------------------------------------------------
+-- Lojas, alarme e quem segura
+---------------------------------------------------------------------
+
+local function scanShops()
+	local shopsFolder = Workspace:FindFirstChild("Shops")
+	if not shopsFolder then
+		return
+	end
+	local list = {}
+	for _, shop in shopsFolder:GetChildren() do
+		local id = shop:GetAttribute("ShopId")
+		local register = shop:FindFirstChild("Register")
+		if shop:IsA("Model") and type(id) == "string" and register and register:IsA("BasePart") then
+			local zone = PoliceRules.ZoneAt(register.Position.X, register.Position.Z)
+			table.insert(list, { id = id, model = shop, zone = zone })
+		end
+	end
+	if #list > 0 then
+		shopList = list
+	end
+end
+
+-- onde o policial corre quando a loja toca o alarme: a porta da frente, na calçada
+local function shopSpot(shop: Model): Vector3?
+	local door = shop:FindFirstChild("FrontDoor")
+	local center = door and door:FindFirstChild("Center")
+	if center and center:IsA("BasePart") then
+		return center.Position + center.CFrame.LookVector * 4
+	end
+	local register = shop:FindFirstChild("Register")
+	if register and register:IsA("BasePart") then
+		return register.Position
+	end
+	return nil
+end
+
+-- UserId -> id da loja que a pessoa está segurando (E no caixa ou no item), só das lojas em `alarmed`
+local function holdersOf(alarmed: { [string]: Model }): { [number]: string }
+	local out: { [number]: string } = {}
+	for id, shop in alarmed do
+		local register = shop:FindFirstChild("Register")
+		local who = if register then register:GetAttribute("HeldBy") else nil
+		if type(who) == "number" and who > 0 then
+			out[who] = id
+		end
+		local items = shop:FindFirstChild("LootItems")
+		for _, item in if items then items:GetChildren() else {} do
+			local by = item:GetAttribute("HeldBy")
+			if type(by) == "number" and by > 0 then
+				out[by] = id
+			end
+		end
+	end
+	return out
+end
+
+---------------------------------------------------------------------
+-- Um passo
+---------------------------------------------------------------------
+
+type Ctx = {
+	now: number,
+	people: { PoliceRules.Person },
+	byId: { [number]: any },
+	alarms: { [string]: boolean },
+	shopModels: { [string]: Model },
+}
+
+local function inTutorial(player: any): boolean
+	local step = player:GetAttribute("Tutorial")
+	return type(step) ~= "number" or step <= Config.Tutorial.Steps -- ainda sem o atributo: carregando, conta como tutorial
+end
+
+local function carrying(player: any, character: Instance): boolean
+	local c = character:GetAttribute("Carrying")
+	if type(c) == "number" and c > 0 then
+		return true
+	end
+	local carry = Registry.Carry
+	return carry ~= nil and carry.IsCarrying(player) == true
+end
+
+local function patrol(o: Officer, now: number)
+	if o.pauseUntil > now then
+		return
+	end
+	local goal = o.goal
+	if goal and now - o.goalSince > 40 then
+		goal = nil -- não chegou nunca (preso): sorteia outro
+	end
+	if goal == nil then
+		local lanes = laneByZone[o.zone]
+		if not lanes or #lanes == 0 then
+			return
+		end
+		local lane = lanes[rng:NextInteger(1, #lanes)]
+		-- a ponta mais longe: anda a pista inteira
+		local pos = o.root.Position
+		goal = if flatDist(pos, lane.A) > flatDist(pos, lane.B) then lane.A else lane.B
+		o.goal = goal
+		o.goalSince = now
+	end
+	o.humanoid.WalkSpeed = PoliceRules.Speed(o.zone) * PATROL_MULT
+	moveToward(o, goal, now)
+	if flatDist(o.root.Position, goal) < 2.5 then
+		o.goal = nil
+		o.pauseUntil = now + rng:NextNumber(AI.PatrolPause[1], AI.PatrolPause[2])
+		stand(o)
+	end
+end
+
+-- volta para a pista mais perto depois de perseguir ou de correr ao alarme
+local function backToLane(o: Officer, now: number)
+	local _, point = nearestLane(o.zone, o.root.Position)
+	o.goal = point
+	o.goalSince = now
+	o.pauseUntil = 0
+	o.waypoints = nil
+	o.stuck = false
+end
+
+local function stepOfficer(o: Officer, now: number, ctx: Ctx)
+	if o.knocked then
+		if now >= o.downUntil then
+			recoverOfficer(o)
+		end
+		return
+	end
+	local alarm = o.alarmShop
+	if alarm and not ctx.alarms[alarm] then
+		o.alarmShop = nil
+		alarm = nil
+		backToLane(o, now)
+	end
+	local hasAttacker = o.attackerId ~= nil and now <= o.attackerUntil
+	if not hasAttacker then
+		o.attackerId = nil
+	end
+	-- dormir (C-5): sem jogador por perto e sem nada a fazer, volta ao posto e para
+	if not awakeZones[o.zone] and not alarm and not hasAttacker and o.targetId == nil then
+		if o.model:GetAttribute("Chasing") == true then
+			o.model:SetAttribute("Chasing", false)
+		end
+		if flatDist(o.root.Position, o.post) > 3 then
+			o.rested = false
+			o.humanoid.WalkSpeed = PoliceRules.Speed(o.zone) * PATROL_MULT
+			moveToward(o, o.post, now)
+		elseif not o.rested then
+			o.rested = true
+			stand(o)
+			GuardBody.SetPose(o.anim, "Idle", 1)
+		end
+		return
+	end
+	o.rested = false
+
+	-- alvo
+	local d = o.data
+	d.X, d.Z = o.root.Position.X, o.root.Position.Z
+	d.AttackerId = o.attackerId
+	d.AttackerUntil = o.attackerUntil
+	d.AlarmShop = alarm
+	d.Target = o.targetId
+	local people = ctx.people
+	if next(o.ignored) ~= nil then
+		people = {}
+		for _, person in ctx.people do
+			local untilAt = o.ignored[person.Id]
+			if untilAt and now >= untilAt then
+				o.ignored[person.Id] = nil
+				untilAt = nil
+			end
+			if untilAt == nil then
+				table.insert(people, person)
+			end
+		end
+	end
+	local picked = PoliceRules.Pick(d, people, now)
+	local target = if picked then ctx.byId[picked] else nil
+	local targetRoot = if target then rootOf(target) else nil
+	if picked ~= nil and targetRoot then
+		if picked ~= o.targetId then
+			o.targetId = picked
+			o.lastNear = now
+		end
+		if (targetRoot.Position - o.root.Position).Magnitude <= P.Near then
+			o.lastNear = now
+		end
+		if PoliceRules.GiveUp(o.lastNear, now) then
+			o.ignored[picked] = now + P.GiveUpAfter -- desistiu: não escolhe de novo por um tempo
+			if o.attackerId == picked then
+				o.attackerId = nil
+			end
+			target, targetRoot = nil, nil
+		end
+	end
+	if not (target and targetRoot) then
+		if o.targetId ~= nil then
+			o.wasBusy = true
+		end
+		dropTarget(o)
+		target, targetRoot = nil, nil
+	end
+	o.model:SetAttribute("Chasing", target ~= nil)
+
+	if target and targetRoot then
+		chasedNow[target] = true
+		o.wasBusy = true
+		o.goal = nil
+		o.humanoid.WalkSpeed = PoliceRules.Speed(o.zone)
+		local dist = (targetRoot.Position - o.root.Position).Magnitude
+		if dist <= AI.AttackReach then
+			stand(o)
+			if now >= o.nextAttack and clearLine(o.root.Position, targetRoot.Position, target.Character) then
+				o.nextAttack = now + P.Cooldown
+				local combat = Registry.Combat
+				if combat and combat.DamagePlayer(target, P.Damage, nil, "police") then
+					effect("Hit_Guard", targetRoot.Position)
+				end
+			end
+		else
+			moveToward(o, targetRoot.Position, now)
+		end
+		return
+	end
+
+	-- alarme: corre até a loja
+	if alarm then
+		local shop = ctx.shopModels[alarm]
+		local spot = if shop then shopSpot(shop) else nil
+		o.wasBusy = true
+		if spot then
+			o.humanoid.WalkSpeed = PoliceRules.Speed(o.zone)
+			o.goal = nil
+			moveToward(o, spot, now)
+			return
+		end
+	end
+
+	if o.wasBusy then
+		o.wasBusy = false
+		backToLane(o, now)
+	end
+	patrol(o, now)
+end
+
+local function animate(o: Officer)
+	local v = o.root.AssemblyLinearVelocity
+	local current = if o.anim then o.anim.pose else nil
+	local pose, rate = GuardPose.Pick(Config.Animations.Guard, Vector3.new(v.X, 0, v.Z).Magnitude, o.knocked, current)
+	GuardBody.SetPose(o.anim, pose, rate)
+end
+
+-- avisa o Chase de quem algum policial persegue agora (nunca quem saiu do jogo)
+local function report()
+	local set: { [any]: boolean } = {}
+	for player in chasedNow do
+		if player.Parent ~= nil then
+			set[player] = true
+		end
+	end
+	Chase.Report("police", set)
+end
+
+local function aiStep()
+	local now = os.clock()
+	table.clear(chasedNow)
+
+	-- as pessoas (uma vez por passo, para todos os policiais)
+	local people: { PoliceRules.Person } = {}
+	local byId: { [number]: any } = {}
+	for _, player in allPlayers() do
+		local character = player.Character
+		local root = if player.Parent and character then rootOf(player) else nil
+		if root and character then
+			table.insert(people, {
+				Id = player.UserId,
+				X = root.Position.X,
+				Z = root.Position.Z,
+				Carrying = carrying(player, character),
+				Holding = nil,
+				Tutorial = inTutorial(player),
+				Knocked = character:GetAttribute("Knocked") == true,
+			})
+			byId[player.UserId] = player
+		end
+	end
+
+	-- zonas acordadas: com jogador na zona ou nas vizinhas (confere a cada WakeCheck)
+	if now >= nextWake then
+		nextWake = now + P.WakeCheck
+		table.clear(awakeZones)
+		for _, person in people do
+			local z = PoliceRules.ZoneAt(person.X, person.Z)
+			for k = z - 1, z + 1 do
+				awakeZones[k] = true
+			end
+		end
+	end
+
+	-- alarmes das lojas de zonas com polícia (só as acordadas ou as que já têm reforço a caminho)
+	if shopList == nil then
+		scanShops()
+	end
+	local alarms: { [string]: boolean } = {}
+	local alarmZone: { [string]: number } = {}
+	local shopModels: { [string]: Model } = {}
+	local shops = Registry.Shops
+	if shopList and shops then
+		for _, shop in shopList do
+			if (P.PerZone[shop.zone] or 0) >= 1 and (awakeZones[shop.zone] or alarmTracked[shop.id]) then
+				local ok, on = pcall(shops.AlarmOn, shop.id)
+				if ok and on == true then
+					alarms[shop.id] = true
+					alarmZone[shop.id] = shop.zone
+					shopModels[shop.id] = shop.model
+				end
+			end
+		end
+	end
+	for id in alarmTracked do
+		if not alarms[id] then
+			alarmTracked[id] = nil
+		end
+	end
+	for id in alarms do
+		if not alarmTracked[id] then
+			alarmTracked[id] = true
+			local zone = alarmZone[id]
+			local list = {}
+			for _, o in officers do
+				table.insert(list, { Id = o.id, Zone = o.zone, Busy = o.knocked or o.targetId ~= nil or o.alarmShop ~= nil })
+			end
+			local chosen: { [string]: boolean } = {}
+			for _, oid in PoliceRules.Reinforce(zone, list) do
+				chosen[oid] = true
+			end
+			for _, o in officers do
+				if chosen[o.id] and not o.knocked then
+					o.alarmShop = id
+					o.goal = nil
+					o.rested = false
+				end
+			end
+		end
+	end
+	if next(alarms) ~= nil then
+		local held = holdersOf(shopModels)
+		for _, person in people do
+			person.Holding = held[person.Id]
+		end
+	end
+
+	local ctx: Ctx = { now = now, people = people, byId = byId, alarms = alarms, shopModels = shopModels }
+	for model, o in officers do
+		if o.model.Parent then
+			local ok, err = pcall(stepOfficer, o, now, ctx)
+			if not ok then
+				warn("[Police] erro na IA de " .. o.id .. ":", err)
+			end
+			if o.anim and o.model.Parent and not o.rested then
+				local okAnim, errAnim = pcall(animate, o)
+				if not okAnim then
+					warn("[Police] erro na animação de " .. o.id .. ":", errAnim)
+				end
+			end
+		else
+			officers[model] = nil
+		end
+	end
+	report()
+end
+
+---------------------------------------------------------------------
+-- Início
+---------------------------------------------------------------------
+
+-- o jogador saiu: esquece-o como alvo e agressor e avisa o Chase na hora (sem esperar o próximo passo)
+function Police.OnPlayerRemoving(player: Player)
+	local id = player.UserId
+	for _, o in officers do
+		if o.targetId == id then
+			dropTarget(o)
+			o.wasBusy = true
+		end
+		if o.attackerId == id then
+			o.attackerId = nil
+		end
+		o.ignored[id] = nil
+	end
+	chasedNow[player] = nil
+	report()
+end
+
+function Police.Init()
+	folder = Workspace:FindFirstChild("Police") :: Folder
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "Police"
+		folder.Parent = Workspace
+	end
+	for _, old in folder:GetChildren() do
+		if old:IsA("Model") and old:GetAttribute("IsPolice") == true then
+			old:Destroy() -- servidor reaproveitado: nunca dois conjuntos de policiais
+		end
+	end
+
+	task.spawn(function()
+		while true do
+			task.wait(AI.Tick)
+			local ok, err = pcall(aiStep)
+			if not ok then
+				warn("[Police] erro no laço:", err)
+			end
+		end
+	end)
+
+	task.spawn(function()
+		local ok, err = pcall(readLanes)
+		if not ok then
+			warn("[Police] pistas falharam:", err)
+		end
+		local total = 0
+		for zone = 2, Config.Map.ActiveZones do
+			for n = 1, P.PerZone[zone] or 0 do
+				if total >= P.Max then
+					return
+				end
+				total += 1
+				-- o corpo R15 é pedido ao Roblox (pode ceder): cada um na sua thread
+				task.spawn(function()
+					local okSpawn, errSpawn = pcall(spawnOfficer, zone, n)
+					if not okSpawn then
+						warn("[Police] policial " .. zone .. "_" .. n .. " falhou:", errSpawn)
+					end
+				end)
+			end
+		end
+	end)
+end
+
+return Police

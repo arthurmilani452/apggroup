@@ -1518,6 +1518,7 @@ do
 	play.chase = r
 end
 
+{POLICE_BLOCK}
 -- 5c) portas das lojas (Task 19): ShopDoors (abre, fecha, colide, gira inteira, fecha sozinha, tutorial, PushFor) e o
 -- segurança que empurra a porta fechada
 do
@@ -2100,6 +2101,104 @@ return HttpService:JSONEncode(out)
 """])
 
 
+POLICE_BLOCK = """
+-- 5b3) polícia (parte C, Task 4): 7 policiais (1 na zona 2, 2 nas 3, 4 e 5, nenhum na 1 nem em lugar seguro); com um carregador
+-- falso (personagem R15 ancorado, Carrying 1, jogador falso como tabela e a Police.Source) a 30 studs, o da zona 3 persegue
+-- (Chasing) e o Chased liga; quem bate vira o alvo; na praça ele desiste; o alvo que some (sem aviso e com o OnPlayerRemoving) solta
+do
+	local PO, PR = Registry.Police, require(Shared.PoliceRules)
+	local r = { exists = PO ~= nil and type(PO.OnHit) == "function" and type(PO.OnPlayerRemoving) == "function" }
+	play.police = r
+	if r.exists then
+		local folder = Workspace:FindFirstChild("Police")
+		local function list()
+			local out = {}
+			for _, m in if folder then folder:GetChildren() else {} do
+				if m:IsA("Model") and m:GetAttribute("IsPolice") == true then table.insert(out, m) end
+			end
+			return out
+		end
+		local t0 = os.clock()
+		while #list() < 7 and os.clock() - t0 < 12 do task.wait(0.2) end
+		local zones, unsafe, bad = {}, 0, 0
+		for _, m in list() do
+			local z, root = m:GetAttribute("Zone"), m:FindFirstChild("HumanoidRootPart")
+			local k = tostring(z); zones[k] = (zones[k] or 0) + 1
+			if root and PR.Safe(root.Position.X, root.Position.Z) then unsafe += 1 end
+			if m:GetAttribute("IsGuard") ~= true or m:GetAttribute("Kind") ~= "Policial" then bad += 1 end
+		end
+		r.total, r.zones, r.unsafe, r.bad = #list(), zones, unsafe, bad
+		local officer
+		for _, m in list() do
+			if m:GetAttribute("Zone") == 3 then officer = m break end
+		end
+		local function fake(name, id, carrying, at)
+			local ok, rig = pcall(function()
+				return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+			end)
+			if not ok then return nil end
+			rig.Name, rig.Parent = name, Workspace
+			rig.HumanoidRootPart.Anchored = true
+			rig:SetAttribute("Carrying", carrying)
+			rig:PivotTo(CFrame.new(at))
+			local a = { Tutorial = 6 }
+			return { Name = name, UserId = id, Parent = Workspace, Character = rig, attrs = a,
+				GetAttribute = function(_, k) return a[k] end, SetAttribute = function(_, k, v) a[k] = v end }
+		end
+		local function waitFor(fn, secs)
+			local t = os.clock()
+			while not fn() and os.clock() - t < secs do task.wait(0.1) end
+			return fn()
+		end
+		local rootPos = officer and officer.HumanoidRootPart.Position
+		local spot
+		for _, d in { Vector3.new(30, 0, 0), Vector3.new(-30, 0, 0), Vector3.new(0, 0, 30), Vector3.new(0, 0, -30) } do
+			local c = if rootPos then rootPos + d else nil
+			if c and PR.ZoneAt(c.X, c.Z) == 3 and not PR.Safe(c.X, c.Z) and not spot then spot = c end
+		end
+		r.spot = spot ~= nil
+		local who = if spot then fake("GameCheckPolicia", -24242429, 1, spot) else nil
+		local other = if spot then fake("GameCheckBateu", -24242430, 0, spot + Vector3.new(0, 0, 3)) else nil
+		if who and other then
+			local errs0 = #out.logs
+			PO.Source = function() return { who, other } end
+			local function chasing() return officer:GetAttribute("Chasing") == true end
+			r.chasing = waitFor(chasing, 5)
+			task.wait(0.4)
+			r.chased = who.attrs.Chased == true
+			pcall(PO.OnHit, officer, other) -- bateu no policial no meio da perseguição: ele vira o alvo
+			r.attacker = waitFor(function() return other.attrs.Chased == true end, 2)
+			-- a praça é lugar seguro: ele desiste no passo seguinte
+			other.Parent = nil
+			PO.OnPlayerRemoving(other)
+			other.Character:Destroy()
+			PO.Source = function() return { who } end
+			who.Character:PivotTo(CFrame.new(0, spot.Y, 0))
+			r.gaveUp = waitFor(function() return not chasing() end, 2)
+			task.wait(0.4)
+			r.chasedOff = who.attrs.Chased ~= true
+			r.knocked = officer:GetAttribute("Knocked") == true
+			-- o alvo some sem aviso (Parent nil) e depois com o OnPlayerRemoving
+			who.Character:PivotTo(CFrame.new(spot))
+			waitFor(chasing, 5)
+			who.Parent = nil
+			r.vanished = waitFor(function() return not chasing() end, 2) and who.attrs.Chased ~= true
+			who.Parent = Workspace
+			waitFor(chasing, 5)
+			PO.OnPlayerRemoving(who)
+			r.removed = not chasing() and who.attrs.Chased ~= true
+			PO.Source = nil
+			who.Character:Destroy()
+			task.wait(0.6)
+			r.errors = 0
+			for i = errs0 + 1, #out.logs do
+				if string.find(out.logs[i].text, "[Police]", 1, true) then r.errors += 1 end
+			end
+		end
+	end
+end
+"""
+
 SPECS_HEAD = """
 local HttpService = game:GetService("HttpService")
 local LogService = game:GetService("LogService")
@@ -2523,6 +2622,20 @@ def check(result):
     row(ch.get("exists") is True and ch.get("on") is True and ch.get("stays") is True and ch.get("off") is False,
         f"Chase: um segurança persegue (Chased {ch.get('on')}), a polícia ainda persegue depois dele parar ({ch.get('stays')}), "
         f"ninguém persegue (desliga: {ch.get('off')})")
+    po = p.get("police") or {}
+    z = po.get("zones") or {}
+    row(po.get("exists") is True and po.get("total") == 7 and z.get("2") == 1 and all(z.get(k) == 2 for k in ("3", "4", "5"))
+        and z.get("1") is None and po.get("unsafe") == 0 and po.get("bad") == 0,
+        f"Polícia: {po.get('total')} policiais (zona 2: {z.get('2')}, 3: {z.get('3')}, 4: {z.get('4')}, 5: {z.get('5')}, "
+        f"zona 1: {z.get('1')}), {po.get('unsafe')} em lugar seguro, {po.get('bad')} sem IsGuard/Kind Policial")
+    row(po.get("spot") is True and po.get("chasing") is True and po.get("chased") is True and po.get("attacker") is True,
+        f"Polícia persegue o carregador a 30 studs na zona 3 (Chasing {po.get('chasing')}, Chased {po.get('chased')}); "
+        f"quem bate nele vira o alvo ({po.get('attacker')})")
+    row(po.get("gaveUp") is True and po.get("chasedOff") is True and po.get("knocked") is False,
+        f"Polícia: o carregador na praça faz o policial desistir (Chasing desligou {po.get('gaveUp')}, Chased desligou {po.get('chasedOff')})")
+    row(po.get("vanished") is True and po.get("removed") is True and po.get("errors") == 0,
+        f"Polícia: alvo some (sem aviso {po.get('vanished')}, OnPlayerRemoving {po.get('removed')}) e o Output fica sem erro da Police "
+        f"({po.get('errors')})")
     doors = p.get("doors") or {}
     built = result.get("doorsBuilt") or []
     if built:

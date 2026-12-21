@@ -78,6 +78,8 @@ O JSON tem:
   sirens   os giroflex da viatura da polícia (parte C, Task 3), que no jogo só a tela de cada jogador pisca (WorldLife, atributo
            Siren): [{pos, size, color, which}], which = o atributo Color (1 vermelho, 2 azul). O render.mjs --sirene=<1|2> posa um
            deles aceso (halo e luz) e o outro apagado.
+  posts    os postos policiais (parte C, Task 4), peças fantasmas no chão da calçada: {zona: {pos, size}}. O render.mjs --policia=<zona>[:c]
+           posa os policiais neles (na patrulha ou na perseguição) e o contorno vermelho que a tela do jogo põe em quem persegue.
   robbery  o segurar E com cara de filme (parte D, Task 8), que no jogo só a tela de cada jogador mostra (StarterPlayerScripts/
            RobberyFX): shops ({ShopId: {register: {pos, size, hide: os índices em parts do Register e da RegisterScreen, que o
            Shops.dressRegister esconde quando põe o modelo Caixa}, loot: [{slot, rarity, pos}] (os LootSpot: o tampo do pedestal)}})
@@ -204,6 +206,7 @@ class Exporter:
         self.closed = {}  # parte D, Task 1: a placa FECHADA de cada loja, acesa (só com render.mjs --fechada)
         self.life = dict(jets=[], gulls=[], leaps=[])  # Task 24: os jatos do chafariz e as gaivotas; Task 31: os saltos do mar
         self.alarms = {}  # parte D, Task 9: {ShopId: {lights: [índices em lights], alarm: {pos, size, light}}}
+        self.posts = {}  # parte C, Task 4: os postos policiais {zona: {pos, size}} (render.mjs --policia posa os policiais neles)
         self.sirens = []  # parte C, Task 3: os giroflex da viatura: [{pos, size, color, which}] (render.mjs --sirene=<1|2> acende um)
         self.robbery = {}  # parte D, Task 8: {ShopId: {register: {pos, size, hide}, loot: [{slot, rarity, pos}]}}
 
@@ -425,6 +428,8 @@ class Exporter:
             if name == "Giroflex" and attrs.get("Color") in (1, 2):  # o giroflex da viatura (parte C, Task 3): a tela pisca
                 self.sirens.append(dict(pos=[round(v, 3) for v in frame[0]], size=[round(v, 3) for v in frame[2]],
                                         color=color3(props.get("Color3uint8")), which=int(attrs["Color"])))
+            if name.startswith("Post_") and path[-1] == "Police" and isinstance(attrs.get("Zone"), (int, float)):
+                self.posts[str(int(attrs["Zone"]))] = dict(pos=[round(v, 3) for v in frame[0]], size=[round(v, 3) for v in frame[2]])
             if name == "Gaivotas" and isinstance(attrs.get("Gulls"), (int, float)):
                 self.life["gulls"].append(dict(pos=[round(v, 3) for v in cframe(props["CFrame"])[0]], n=int(attrs["Gulls"])))
             for attr, model in (("Fish", "Peixe"), ("Dolphin", "Golfinho")):
@@ -698,7 +703,7 @@ def export(place, out_path, bases=True):
                 terrain=ground, swaps=ex.swaps, glows=ex.glows, checker=ex.checker, textures=ex.textures, bases=built["plots"] if built else None,
                 pictures=ex.pictures, life=ex.life, pedestrians=pedestrians(place), weather=weather(root),
                 critters=critters(place), closed=ex.closed, alarms=dict(shops=ex.alarms, siren=siren_config(root)),
-                sirens=ex.sirens, robbery=dict(shops=ex.robbery, config=robbery_config(root)))
+                sirens=ex.sirens, posts=ex.posts, robbery=dict(shops=ex.robbery, config=robbery_config(root)))
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(data, f, separators=(",", ":"))
     cols = len(ground["cells"]) if ground else 0

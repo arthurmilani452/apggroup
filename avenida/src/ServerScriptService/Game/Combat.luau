@@ -221,11 +221,13 @@ function Combat.DamageGuard(model: Model, amount: number, attacker: Player?): bo
 		return false
 	end
 	model:SetAttribute("Health", math.max(0, health - amount))
-	local guards = Registry.Guards
+	-- o policial (IsPolice, parte C) é dono do próprio nocaute e da própria perseguição: o golpe vai para a Police
+	local isPolice = model:GetAttribute("IsPolice") == true
+	local guards = if isPolice then Registry.Police else Registry.Guards
 	if guards and type(guards.OnHit) == "function" then
 		local ok, err = pcall(guards.OnHit, model, attacker)
 		if not ok then
-			warn("[Combat] Guards.OnHit falhou:", err)
+			warn(if isPolice then "[Combat] Police.OnHit falhou:" else "[Combat] Guards.OnHit falhou:", err)
 		end
 	end
 	return true
@@ -283,9 +285,10 @@ local function collectMelee(attacker: Player, from: Vector3): { Target }
 			table.insert(list, { kind = "player", player = other, instance = character, point = root.Position })
 		end
 	end
-	local guards = Workspace:FindFirstChild("Guards")
-	if guards then
-		for _, model in guards:GetChildren() do
+	-- seguranças (Workspace.Guards) e policiais (Workspace.Police: só os de IsGuard, a pasta tem também postos e viaturas)
+	for _, folderName in { "Guards", "Police" } do
+		local guards = Workspace:FindFirstChild(folderName)
+		for _, model in if guards then guards:GetChildren() else {} do
 			local root = if model:IsA("Model") and model:GetAttribute("IsGuard") == true then guardRoot(model) else nil
 			-- segurança caído (tonto ou sem vida) não segura o golpe de um alvo só
 			local health = if model:IsA("Model") then model:GetAttribute("Health") else nil
