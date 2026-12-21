@@ -34,6 +34,8 @@ from test_builder import _attrs, _walk  # noqa: E402
 # textos em MAIÚSCULAS que NÃO são chaves de texto (códigos internos, nomes de pasta...)
 NOT_KEYS = {
     "AVENIDA",  # Cutscenes: primeira linha do logo do título (desenhado, não traduzido)
+    "FBI",  # Config.GuardLook: a roupa (Outfit) do agente da Joalheria; as letras do colete são a chave GUARD_VEST_FBI
+    "FF2828",  # WorldLifeRules: a cor no nome da peça Giroflex_FF2828 da viatura (o vermelho), não é texto
     "NEON",  # world.py: nome de material
     "OPEN", "OWNER", "PROTECTED", "SHIELD",  # InvasionRules: motivos internos (Invasion troca pelo REASON_KEY)
     "VFX",  # pasta ReplicatedStorage/VFX

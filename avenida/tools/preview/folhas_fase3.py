@@ -35,9 +35,14 @@ de uma foto de dentro, com os números do Config.FX.ScreenEdge (no pico do pulso
 A folha 39_postos (parte C, Task 3) mostra a viatura de cada zona com polícia, com o giroflex POSADO aceso (render.mjs --sirene=<1|2>: o
 halo e a luz de um dos dois, como o Siren do WorldLife.luau na tela; no jogo eles trocam a cada 0,5 s); o corpo é o de blocos, o modelo
 do Blender (Task 7) ainda não chegou.
+A folha 43_seguranca (parte C, Task 8) mostra os seguranças com a farda nova como o servidor os monta: o guards_check.py --pose
+monta cada um num servidor do Roblox (o GuardBody de verdade, com as peças do Blender em Models3D, e sem elas a roupa de código) e
+devolve cada peça no lugar e no tamanho dela; a foto refaz isso no Blender (o corpo do R15 em caixas redondas, as peças da farda
+com o Fardas.py), POSADO. O resultado fica em out/fase3/43_seguranca/guardas.json (apague para pedir de novo).
 A folha 38_parte_d (parte D, Task 11) resume a parte D: cinco fotos das folhas 31 a 37 (as posadas marcadas com Posado*) e um
 desenho do Pillow com uma linha por folha e os números do Config.
 """
+import json
 import math
 import os
 import re
@@ -493,6 +498,44 @@ FOLHAS = [
              "|* Posado: o boneco R15 de desenho foi montado só para a foto (não é modelo do jogo), as letras do colete foram "
              "postas na foto e as luzes da viatura acesas; no jogo, os seguranças são os R15 de hoje com as peças (Task 8)."),
 ]
+
+
+FOLHAS.append(dict(
+    nome="43_seguranca", titulo="Seguranças com a farda nova", destaque=True, desenhos="seguranca",
+    subtitulo="O policial do Posto (e o da patrulha), a tropa de choque dos Eletrônicos e o agente do FBI da Joalheria vestem "
+              "as peças novas, e o pasteleiro e o salva-vidas ganham chapéu, avental, apito e boia. Cada peça fica do tamanho "
+              "de quem a veste.",
+    fotos=[
+        ("fila", None, [], ("Os seis, como o jogo monta|Policial do Posto, tropa de choque, agente do FBI, pasteleiro, "
+         "salva-vidas e o policial da patrulha. Posado*")),
+        ("policial", None, [], ("Policial (Posto e patrulha)|Farda azul-escura de manga comprida, quepe, distintivo, rádio, "
+         "cinto e cassetete. Posado*")),
+        ("choque", None, [], ("Tropa de choque (Eletrônicos)|Capacete com viseira, colete preto escrito POLÍCIA e luva "
+         "preta. Posado*")),
+        ("fbi", None, [], ("Agente do FBI (Joalheria)|Terno preto, colete azul com FBI em amarelo, óculos escuros e "
+         "ponto no ouvido. Posado*")),
+        ("pasteleiro", None, [], ("Pasteleiro (Pastelaria)|O mais gordinho: o chapéu e o avental crescem com ele. "
+         "Posado*")),
+        ("salva_vidas", None, [], ("Salva-vidas (Quiosque)|Apito no pescoço e a boia nas costas; a viseira vermelha "
+         "continua. Posado*")),
+        ("reserva", None, [], ("Se uma peça nova não carregar|Fica a roupa simples de antes no lugar dela: ninguém aparece "
+         "sem farda. Posado*")),
+        ("ingles", None, [], ("Para quem joga em inglês|O colete diz POLICE; FBI é igual nas duas línguas. Posado*")),
+    ],
+    nota="Como funciona"
+         "|Cada peça nova é presa no corpo do segurança e anda junto com ele: o quepe e o capacete na cabeça, os coletes, o "
+         "distintivo, o rádio, o avental, o apito e a boia no peito ou nas costas, e o cassetete na mão direita, com a ponta "
+         "para baixo."
+         "|Cada peça cresce ou diminui com o corpo de quem a veste: o pasteleiro é mais largo e o agente do FBI é maior, e as "
+         "peças deles acompanham, sem sobrar nem flutuar."
+         "|As peças não batem em nada e não pesam: o segurança anda, corre e briga como antes."
+         "|As letras POLÍCIA e FBI são texto do jogo por cima do colete: aparecem em português ou em inglês, conforme o "
+         "jogador."
+         "|Se uma peça nova não carregar, aquela parte fica com a roupa simples de antes (boné, distintivo, rádio, colete com "
+         "faixa, óculos, chapéu de cozinheiro...)."
+         "|* Posado: as fotos são do programa de desenho 3D, não do jogo rodando. As peças e os tamanhos são os que o servidor "
+         "do jogo montou de verdade; o corpo foi desenhado com caixas redondas no lugar do boneco do Roblox."),
+)
 
 
 def _run(cmd):
@@ -1165,6 +1208,234 @@ def desenhos_fardas(pasta):
 
 
 DESENHOS["fardas"] = desenhos_fardas  # junta ao registro de cima (a 42_fardas, parte C, Task 7)
+
+
+# ---------------------------------------------------------------------------- a 43_seguranca (parte C, Task 8)
+
+GUARDAS_JSON = os.path.join(WORK, "43_seguranca", "guardas.json")
+# cada segurança da folha: (o tipo no Config.GuardLook, o arquivo do cartão, o nome na folha, onde trabalha, o que veste: (texto,
+# peça nova do Blender?))
+SEGURANCAS = [
+    ("Posto", "policial", "Policial", "Posto e a patrulha", [("Quepe com distintivo", True), ("Distintivo no peito", True),
+     ("Rádio no peito", True), ("Cassetete na mão", True), ("Cinto com fivela", False)]),
+    ("Eletronicos", "choque", "Tropa de choque", "Eletrônicos", [("Capacete com viseira", True), ("Colete preto", True),
+     ("Letras POLÍCIA", False), ("Luvas pretas", False), ("Cinto com fivela", False)]),
+    ("Joalheria", "fbi", "Agente do FBI", "Joalheria", [("Colete azul", True), ("Óculos escuros", True),
+     ("Ponto no ouvido", True), ("Letras FBI", False), ("Camisa e gravata", False)]),
+    ("Pasteleiro", "pasteleiro", "Pasteleiro", "Pastelaria", [("Chapéu de cozinheiro", True), ("Avental", True),
+     ("Lenço vermelho", False)]),
+    ("SalvaVidas", "salva_vidas", "Salva-vidas", "Quiosque", [("Apito no cordão", True), ("Boia nas costas", True),
+     ("Viseira", False)]),
+]
+FILA = ["Posto", "Eletronicos", "Joalheria", "Pasteleiro", "SalvaVidas", "Policial"]  # a foto de destaque, da esquerda
+CORPO = {"Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm",
+         "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot"}
+MATERIAIS = {"Neon", "Glass", "Metal"}
+
+
+def _guardas():
+    """Como o servidor monta cada segurança (avenida/tools/smoke/guards_check.py --pose, num servidor do Roblox de verdade):
+    guardado em GUARDAS_JSON; sem ele, pede agora (precisa da rede e da chave do Open Cloud, que o proxy põe)."""
+    if not os.path.exists(GUARDAS_JSON):
+        os.makedirs(os.path.dirname(GUARDAS_JSON), exist_ok=True)
+        _run([sys.executable, os.path.join(AVENIDA, "tools", "smoke", "guards_check.py"), "--pose", GUARDAS_JSON])
+    with open(GUARDAS_JSON, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _cframe(c):
+    """O CFrame do Roblox (x, y, z, R00 ... R22, de GetComponents) como matriz 4 x 4."""
+    from mathutils import Matrix
+
+    x, y, z, *r = c
+    return Matrix(((r[0], r[1], r[2], x), (r[3], r[4], r[5], y), (r[6], r[7], r[8], z), (0, 0, 0, 1)))
+
+
+def _hex(h):
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def _letras(lp, bm, texto, largura, altura, fonte):
+    """As letras do colete numa fonte grossa (a do título da folha, perto da GothamBlack do jogo), de frente para -Z e no
+    centro: altas como as maiúsculas do TextScaled numa caixa de `altura` e nunca mais largas que a caixa."""
+    import bmesh
+    import bpy
+    from mathutils import Matrix
+
+    curve = bpy.data.curves.new("letras", "FONT")
+    curve.body = texto
+    curve.font = bpy.data.fonts.load(fonte, check_existing=True)
+    curve.size = 1.0
+    curve.extrude = 0.012
+    curve.resolution_u = 3
+    curve.align_x, curve.align_y = "CENTER", "CENTER"
+    obj = bpy.data.objects.new("letras", curve)
+    bpy.context.scene.collection.objects.link(obj)
+    mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    tmp = bmesh.new()
+    tmp.from_mesh(mesh)
+    bpy.data.objects.remove(obj)
+    bpy.data.curves.remove(curve)
+    bpy.data.meshes.remove(mesh)
+    bmesh.ops.remove_doubles(tmp, verts=tmp.verts, dist=1e-5)
+    xs, ys = [v.co.x for v in tmp.verts], [v.co.y for v in tmp.verts]
+    k = min(altura * 0.72 / (max(ys) - min(ys)), largura * 0.96 / (max(xs) - min(xs)))
+    centro = ((max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2)
+    bmesh.ops.translate(tmp, vec=(-centro[0], -centro[1], 0), verts=tmp.verts)
+    bmesh.ops.transform(tmp, matrix=Matrix.Rotation(math.radians(180), 4, "Y") @ Matrix.Diagonal((k, k, 1, 1)), verts=tmp.verts)
+    mesh = bpy.data.meshes.new("tmp")
+    tmp.to_mesh(mesh)
+    tmp.free()
+    bm.from_mesh(mesh)
+    bpy.data.meshes.remove(mesh)
+
+
+def _boneco_servidor(lp, Fardas, dado, onde, ingles=None, fonte=None):
+    """Um segurança refeito no Blender com o que o servidor montou (dado: uma entrada do guardas.json): cada membro do R15
+    numa caixa redonda do tamanho dele (a cabeça redonda, com olhos e sorriso), cada pedaço do uniforme feito por código na
+    forma dele (caixa, cilindro, bola) e cada peça do Blender (o Fardas.py) na Pivot e na escala que o servidor usou; as
+    letras do colete com o texto em português (ou o de `ingles`: chave -> texto). onde: a matriz que põe o segurança na
+    cena (o chão dele em y = 0)."""
+    from mathutils import Matrix
+
+    m = lp.Model("Seguranca", limit=10 ** 7, sharp=lp.ORGANIC_ANGLE)
+    n = [0]
+
+    def add(label, cor, builder, matriz, material="", **kw):
+        n[0] += 1
+        tmp = lp.Model("tmp", limit=10 ** 7)
+        tmp.add(label, cor, builder, onde @ matriz, material, **kw)
+        for key, g in tmp.groups.items():
+            m.groups[(key[0], key[1], f"p{n[0]}")] = g
+
+    for row in dado["parts"]:
+        if row["gear"]:
+            continue
+        cf, (sx, sy, sz), cor = _cframe(row["cf"]), row["size"], _hex(row["color"])
+        material = row["material"] if row["material"] in MATERIAIS else ""
+        if row.get("text"):
+            t = row["text"]
+            texto = (ingles or {}).get(t["key"], t["pt"])
+            add("Letras", _hex(t["color"]), lambda bm, **kw: _letras(lp, bm, **kw), cf @ Matrix.Translation((0, 0, -sz / 2 - 0.004)),
+                texto=texto, largura=sx, altura=sy, fonte=fonte)
+            continue
+        if row["alpha"] >= 1:
+            continue
+        if row["name"] == "Head":
+            perfil = [(0.0, -0.6), (0.44, -0.6), (0.56, -0.55), (0.6, -0.42), (0.6, 0.42), (0.56, 0.55), (0.44, 0.6), (0.0, 0.6)]
+            escala = Matrix.Diagonal((sx / 1.2, sy / 1.2, sz / 1.2, 1))
+            add("Pele", cor, lp.shape_lathe, cf @ escala, profile=perfil, segments=18)
+            olho = (30, 30, 36)
+            for lado in (-1, 1):
+                add("Olho", olho, lp.shape_sphere, cf @ escala @ lp.place((lado * 0.21, 0.12, -0.545), scale=(0.75, 1.15, 0.5)),
+                    radius=0.1, segments=10, rings=6)
+                add("Brilho", (250, 250, 250), lp.shape_sphere, cf @ escala @ lp.place((lado * 0.21 - 0.03, 0.17, -0.59)),
+                    radius=0.025, segments=6, rings=4)
+            boca = [(0.2 * math.sin(math.radians(a)), -0.2 - 0.06 * math.cos(math.radians(a))) for a in (-70, -35, 0, 35, 70)]
+            boca = [(x, y, -math.sqrt(max(0.0, 0.36 - x * x)) - 0.005) for x, y in boca]
+            add("Olho", olho, lp.shape_tube, cf @ escala, points=boca, radius=0.03, segments=6, cap_rings=2)
+        elif row["name"] in CORPO:
+            add("Corpo", cor, lp.shape_box, cf, size=(sx, sy, sz), bevel=min(sx, sy, sz) * 0.22, segments=2)
+        elif row["shape"] == "Cylinder":  # o cilindro do Roblox tem o eixo em X
+            add("Codigo", cor, lp.shape_cylinder, cf, material, length=sx, radius=min(sy, sz) / 2, axis="X", segments=20)
+        elif row["shape"] == "Ball":
+            add("Codigo", cor, lp.shape_sphere, cf, material, radius=sx / 2, segments=12, rings=8)
+        else:
+            add("Codigo", cor, lp.shape_box, cf, material, size=(sx, sy, sz), bevel=min(0.03, min(sx, sy, sz) * 0.3), segments=1)
+    for nome, g in (dado["gear"] or {}).items() if isinstance(dado["gear"], dict) else ():  # sem peça: o JSON traz []
+        peca = getattr(Fardas, Fardas.BUILDERS[nome])()
+        matriz = onde @ _cframe(g["pivot"]) @ Matrix.Diagonal((*g["k"], 1))
+        for key, grupo in peca.groups.items():
+            if grupo.get("exact") or grupo["label"] == lp.PIVOT:
+                continue
+            bm = grupo["bm"].copy()
+            import bmesh
+
+            bmesh.ops.transform(bm, matrix=matriz, verts=bm.verts)
+            m.groups[(key[0], key[1], f"{nome}:{grupo['label']}")] = {
+                "label": grupo["label"], "labels": {grupo["label"]}, "color": grupo["color"], "material": grupo["material"],
+                "bm": bm}
+    return m
+
+
+def _juntar(lp, bonecos):
+    """Um Model só com vários (os grupos de cada um com uma chave própria)."""
+    todos = lp.Model("Fila", limit=10 ** 8, sharp=lp.ORGANIC_ANGLE)
+    for i, b in enumerate(bonecos):
+        for key, g in b.groups.items():
+            todos.groups[(*key, i)] = g
+    return todos
+
+
+def _cartao_farda(pasta, arquivo, frente, costas, titulo, onde, itens):
+    """1280 x 720: o segurança de frente e de costas e, do lado, o nome, onde trabalha e o que ele veste (bolinha amarela: peça
+    nova, feita em 3D; cinza: peça simples do jogo, como antes)."""
+    W, H = 1280, 720
+    img = Image.new("RGB", (W, H), sheet.CARTAO)
+    draw = ImageDraw.Draw(img)
+    pen = sheet._Pen(sheet.find_fonts(), 1)
+    for k, foto in enumerate((frente, costas)):
+        with Image.open(foto) as im:
+            pic = im.convert("RGB").resize((330, 680), Image.LANCZOS)
+        img.paste(pic, (20 + k * 346, 20), sheet._rounded_mask((330, 680), 26))
+    x0 = 722
+    draw.text((x0, 30), titulo, font=pen("title", 58), fill=sheet.BRANCO, anchor="la")
+    draw.text((x0, 102), onde, font=pen("sub", 36), fill=sheet.APAGADO, anchor="la")
+    y = 176
+    for texto, novo in itens:
+        draw.ellipse((x0, y + 7, x0 + 30, y + 37), fill=sheet.AMARELO if novo else sheet.APAGADO)
+        draw.text((x0 + 48, y + 22), texto, font=pen("label", 44), fill=sheet.BRANCO, anchor="lm")
+        y += 70
+    draw.text((x0, H - 112), "amarelo: peça nova em 3D", font=pen("label", 36), fill=sheet.AMARELO, anchor="la")
+    draw.text((x0, H - 62), "cinza: peça simples, de antes", font=pen("label", 36), fill=sheet.APAGADO, anchor="la")
+    img.save(os.path.join(pasta, f"{arquivo}.png"))
+
+
+def desenhos_seguranca(pasta):
+    """As fotos da 43_seguranca (parte C, Task 8), renderizadas no Blender agora (precisa do bpy) com o que o servidor montou
+    (_guardas): os seis na fila, um cartão por segurança de loja (de frente e de costas), os cinco com a roupa de reserva
+    (sem as peças do Blender) e os coletes em inglês."""
+    lp, Fardas, _ = _blender()
+    dados = _guardas()
+    os.makedirs(pasta, exist_ok=True)
+    cru = os.path.join(pasta, "cru")
+    os.makedirs(cru, exist_ok=True)
+    fonte = sheet.find_fonts()["title"]
+    falhas = {k: v["error"] for grupo in ("kinds", "fallback") for k, v in dados[grupo].items() if "error" in v}
+    if falhas:
+        sys.exit(f"o servidor não montou: {falhas}")
+
+    def fila(lista, grupo):
+        """Os seguranças de `lista` num arco raso (os das pontas um pouco para trás), virados para o meio."""
+        bonecos = []
+        meio = (len(lista) - 1) / 2
+        for i, kind in enumerate(lista):
+            onde = lp.place(((meio - i) * 4.4, 0, 0.35 * (i - meio) ** 2), (0, (meio - i) * 7, 0))
+            bonecos.append(_boneco_servidor(lp, Fardas, dados[grupo][kind], onde, fonte=fonte))
+        return _juntar(lp, bonecos)
+
+    # os seis na proporção do quadro de destaque (1280 x 920)
+    _foto(lp, fila(FILA, "kinds"), os.path.join(pasta, "fila.png"), (0, 5.6, -24.5), (0, 3.0, 1.5), lente=36,
+          tamanho=(1280, 920))
+    # um cartão por segurança de loja
+    for kind, arquivo, titulo, onde, itens in SEGURANCAS:
+        vistas = []
+        for k, cam in enumerate(((3.6, 5.7, -9.8), (-4.2, 5.7, 9.6))):
+            path = os.path.join(cru, f"{arquivo}_{k}.png")
+            _foto(lp, _boneco_servidor(lp, Fardas, dados["kinds"][kind], lp.place(), fonte=fonte), path, cam, (0, 3.1, 0),
+                  lente=40, tamanho=(340, 680), amostras=40)
+            vistas.append(path)
+        _cartao_farda(pasta, arquivo, *vistas, titulo, onde, itens)
+    # a reserva: os cinco de loja sem as peças do Blender (a roupa feita por código)
+    _foto(lp, fila(FILA[:5], "fallback"), os.path.join(pasta, "reserva.png"), (0, 5.4, -21.5), (0, 3.0, 1.5), lente=34)
+    # em inglês: a tropa de choque e o agente do FBI de perto
+    ingles = {"GUARD_VEST_POLICIA": "POLICE", "GUARD_VEST_FBI": "FBI"}
+    dupla = _juntar(lp, [_boneco_servidor(lp, Fardas, dados["kinds"][kind], lp.place((x, 0, 0), (0, ry, 0)), ingles=ingles,
+                                          fonte=fonte) for kind, x, ry in (("Eletronicos", 2.3, 10), ("Joalheria", -2.3, -10))])
+    _foto(lp, dupla, os.path.join(pasta, "ingles.png"), (0, 4.5, -11.5), (0, 3.55, 0), lente=42)
+
+
+DESENHOS["seguranca"] = desenhos_seguranca  # junta ao registro de cima (a 43_seguranca, parte C, Task 8)
 
 
 def montar(folha):

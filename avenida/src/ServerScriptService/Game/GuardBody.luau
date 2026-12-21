@@ -2,9 +2,16 @@
 	GuardBody: o corpo de cada segurança (Task 23, GDD 7.3). Quem cuida da IA é o Guards.
 	- Personagem R15 de verdade do Roblox: Players:CreateHumanoidModelFromDescription, com as cores do corpo do
 	  HumanoidDescription por tipo (Config.GuardLook) e um tom de pele pelo número do segurança. Depois, peça por
-	  peça: mãos na cor da pele (e antebraço/canela em manga curta/bermuda), quadril da cor da calça, sapato.
+	  peça: mãos na cor da pele (ou da luva) e antebraço/canela em manga curta/bermuda, quadril da cor da calça, sapato.
 	- Uniforme: peças soldadas (Weld) em cada membro, então acompanham a animação. Nenhuma colide, pesa, aparece em
 	  raycast ou dispara toque. Ficam na pasta "Uniform" do modelo.
+	- Farda nova (parte C, Task 8): as peças do Blender da lista Kinds.*.Gear (Models3D.<peça>, que o Models carrega) são
+	  soldadas pelo Config.GuardLook.Gear: a Pivot do modelo no ponto Offset do membro, girada Rot, e a peça inteira escalada
+	  pelo membro de verdade / Config.GuardLook.R15 (o segurança gordo ou alto veste do tamanho dele). A Pivot (o cubinho
+	  branco da origem) não entra. Cada peça vai numa pasta Uniform > <peça> e cobre pedaços do uniforme feito por código
+	  (COVERS): sem o modelo, o pedaço feito por código fica, como era (Police e Riot usam o de "Security", FBI o de "Suit").
+	  As letras do colete (Kinds.*.Letters) são um TextLabel com o atributo TextKey numa placa invisível na frente dele: o
+	  WorldSigns da tela troca o texto pelo idioma do jogador.
 	- O Animate que vem no boneco é LocalScript (não roda num NPC do servidor): sai, e o Guards toca Idle/Walk/Run
 	  (Config.Animations.Guard) pelo Animator com o GuardPose.
 	- A HipHeight é a que o Roblox calculou para o boneco (o pé fica no chão); o Guards não troca.
@@ -19,6 +26,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Strings = require(ReplicatedStorage.Shared.Strings)
 
 local GuardBody = {}
 
@@ -26,6 +34,22 @@ export type Anim = { tracks: { [string]: AnimationTrack }, pose: string?, rate: 
 
 local POSES = { "Idle", "Walk", "Run" }
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90)) -- cilindro do Roblox tem o eixo em X: assim fica em pé
+
+-- os pedaços do uniforme feito por código que cada peça do Blender cobre: com a peça soldada, eles não são feitos
+local COVERS: { [string]: { string } } = {
+	Quepe = { "Cap" },
+	Capacete = { "Cap" },
+	Distintivo = { "Badge" },
+	Radio = { "Radio" },
+	ColetePolicia = { "Vest", "Badge", "Radio" },
+	ChapeuChef = { "ChefHat" },
+	Avental = { "Apron", "Buttons" },
+	Apito = { "Whistle" },
+	Boia = { "RescueTube" },
+	Oculos = { "Glasses" },
+	Ponto = { "Earpiece" },
+}
+local VESTS = { ColetePolicia = true, ColeteFBI = true } -- os coletes do Blender: as letras vão na frente deles
 
 local slowUntil = 0 -- o Roblox demorou para montar o R15: até este os.clock() os próximos vão direto para os blocos
 
@@ -85,7 +109,26 @@ local function createRig(desc: HumanoidDescription): Model?
 	return result
 end
 
--- uma peça do uniforme presa em `limb`, em `offset` (no espaço do membro: frente = -Z, direita = +X)
+-- `p` vira enfeite soldado em `limb`, em `offset` (no espaço do membro: frente = -Z, direita = +X), dentro de `folder`:
+-- nenhuma colide, pesa, entra em consulta ou dispara toque
+local function attach(folder: Instance, limb: BasePart, p: BasePart, offset: CFrame)
+	p.Anchored = false
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Massless = true
+	p.CastShadow = math.max(p.Size.X, p.Size.Y, p.Size.Z) >= 1
+	p.CFrame = limb.CFrame * offset
+	local weld = Instance.new("Weld")
+	weld.Name = "UniformWeld"
+	weld.Part0 = limb
+	weld.Part1 = p
+	weld.C0 = offset
+	weld.Parent = p
+	p.Parent = folder
+end
+
+-- uma peça do uniforme feita por código presa em `limb`, em `offset`
 local function piece(
 	folder: Instance,
 	limb: BasePart,
@@ -106,21 +149,116 @@ local function piece(
 	p.Material = material or Enum.Material.SmoothPlastic
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
-	p.Anchored = false
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.Massless = true
-	p.CastShadow = math.max(size.X, size.Y, size.Z) >= 1
-	p.CFrame = limb.CFrame * offset
-	local weld = Instance.new("Weld")
-	weld.Name = "UniformWeld"
-	weld.Part0 = limb
-	weld.Part1 = p
-	weld.C0 = offset
-	weld.Parent = p
-	p.Parent = folder
+	attach(folder, limb, p, offset)
 	return p
+end
+
+-- a peça `name` do Blender (o modelo `template` de Models3D) soldada no membro Config.GuardLook.Gear[name].Part: cada peça
+-- do modelo, menos a Pivot, vira uma cópia na pasta `folder` > <name>, com a Pivot no ponto Offset do membro, girada Rot, e
+-- escalada (o tamanho e o lugar no frame da Pivot, cada eixo) pelo membro de verdade / Config.GuardLook.R15. Devolve se
+-- entrou alguma peça
+local function weldGear(folder: Instance, model: Model, name: string, template: Instance): boolean
+	local row = Config.GuardLook.Gear[name]
+	local limb = row and model:FindFirstChild(row.Part)
+	local ref = row and Config.GuardLook.R15[row.Part]
+	local pivot = template:FindFirstChild("Pivot", true)
+	if not (limb and limb:IsA("BasePart") and ref and pivot and pivot:IsA("BasePart")) then
+		return false
+	end
+	local k = limb.Size / Vector3.new(ref[1], ref[2], ref[3])
+	local o, r = row.Offset, row.Rot
+	local at = CFrame.new(Vector3.new(o[1], o[2], o[3]) * k) * CFrame.Angles(math.rad(r[1]), math.rad(r[2]), math.rad(r[3]))
+	local origin = pivot.CFrame
+	local group = Instance.new("Model")
+	group.Name = name
+	for _, d in template:GetDescendants() do
+		if d:IsA("BasePart") and d.Name ~= "Pivot" then
+			local rel = origin:ToObjectSpace(d.CFrame)
+			local p = d:Clone()
+			for _, child in p:GetChildren() do
+				-- as peças de dentro entram pela volta delas; juntas e scripts do asset não vêm
+				if child:IsA("BasePart") or child:IsA("JointInstance") or child:IsA("Constraint") or child:IsA("LuaSourceContainer") then
+					child:Destroy()
+				end
+			end
+			p.Size = Vector3.new(
+				d.Size.X * (rel.RightVector * k).Magnitude,
+				d.Size.Y * (rel.UpVector * k).Magnitude,
+				d.Size.Z * (rel.LookVector * k).Magnitude
+			)
+			attach(group, limb, p, at * CFrame.new(rel.Position * k) * rel.Rotation)
+		end
+	end
+	if #group:GetChildren() == 0 then
+		group:Destroy()
+		return false
+	end
+	group.WorldPivot = limb.CFrame * at
+	group.Parent = folder
+	return true
+end
+
+-- as peças do Blender de look.Gear que estão em Models3D, soldadas: (as que entraram, os pedaços de código que elas cobrem).
+-- A que não chegou (asset lento ou com erro) fica de fora, sem aviso: o pedaço feito por código fica no lugar dela
+local function wearGear(model: Model, folder: Folder, look: any): ({ [string]: boolean }, { [string]: boolean })
+	local worn, covered = {}, {}
+	local models = ReplicatedStorage:FindFirstChild("Models3D")
+	if not (models and type(look.Gear) == "table") then
+		return worn, covered
+	end
+	for _, name in look.Gear do
+		local template = models:FindFirstChild(name)
+		if template then
+			local ok, result = pcall(weldGear, folder, model, name, template)
+			if not ok then
+				warn("[GuardBody] a peça " .. name .. " do Blender não entrou (fica a feita por código):", result)
+			elseif result then
+				worn[name] = true
+				for _, slot in COVERS[name] or {} do
+					covered[slot] = true
+				end
+			end
+		end
+	end
+	return worn, covered
+end
+
+-- as letras do colete (look.Letters: a chave do Strings, a cor e o tamanho) numa placa invisível colada na frente dele, em
+-- `front` (z no frame do tronco): um SurfaceGui com um TextLabel com o atributo TextKey (o WorldSigns da tela troca o texto
+-- pelo idioma do jogador; o do servidor é o português)
+local function letters(folder: Instance, torso: BasePart, look: any, front: number?)
+	local spec = look.Letters
+	if not (spec and front) then
+		return
+	end
+	local spot, ref = Config.GuardLook.VestLetters, Config.GuardLook.R15.UpperTorso
+	local kx, ky = torso.Size.X / ref[1], torso.Size.Y / ref[2]
+	local plate = Instance.new("Part")
+	plate.Name = "VestLetters"
+	plate.Transparency = 1
+	plate.Size = Vector3.new(spec.Size[1] * kx, spec.Size[2] * ky, 0.02)
+	attach(folder, torso, plate, CFrame.new(0, spot.Y * ky, front - 0.011))
+	plate.CastShadow = false
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Letters"
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = spot.PixelsPerStud
+	gui.MaxDistance = spot.Distance
+	gui.LightInfluence = 1
+	gui.AutoLocalize = false
+	local label = Instance.new("TextLabel")
+	label.Name = "Text"
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.TextScaled = true
+	label.Font = Enum.Font.GothamBlack
+	label.TextColor3 = rgb(spec.Color)
+	label.Text = Strings.pt[spec.Key] or ""
+	label.AutoLocalize = false
+	label:SetAttribute("TextKey", spec.Key)
+	label.Parent = gui
+	gui.Parent = plate
 end
 
 -- boné (copa redonda, aba para a frente) com ou sem distintivo
@@ -134,25 +272,15 @@ local function cap(folder: Instance, head: BasePart, color: Color3, badge: boole
 	end
 end
 
--- o uniforme de cada tipo (look.Outfit)
-local function dress(model: Model, look: any)
-	local head = model:FindFirstChild("Head")
-	local torso = model:FindFirstChild("UpperTorso")
-	local waist = model:FindFirstChild("LowerTorso")
-	if not (head and head:IsA("BasePart") and torso and torso:IsA("BasePart") and waist and waist:IsA("BasePart")) then
-		return
-	end
-	local folder = Instance.new("Folder")
-	folder.Name = "Uniform"
-	folder.Parent = model
-	local H, T, W = head.Size, torso.Size, waist.Size
+-- colete (só quem tem a cor Vest) com a faixa refletiva, distintivo e rádio (no colete ou na camisa; não com as letras, que
+-- ficam no peito), cinto e boné com distintivo: o "Security" de hoje, a reserva do Police e do Riot. Devolve a frente do
+-- colete (z no tronco), se ele foi feito
+local function security(folder: Instance, head: BasePart, torso: BasePart, waist: BasePart, look: any, covered: { [string]: boolean }): number?
+	local T, W = torso.Size, waist.Size
 	local gold, dark = rgb(Config.GuardLook.Gold), rgb(Config.GuardLook.Dark)
-	local outfit = look.Outfit
-
-	if outfit == "Security" then
-		-- colete por cima da camisa (a gola e os ombros aparecem), faixa refletiva, distintivo, rádio e cinto
-		local vestZ = T.Z + 0.14
-		local front = -vestZ / 2
+	local vestZ = T.Z + 0.14
+	local vest = look.Vest ~= nil and not covered.Vest
+	if vest then
 		piece(folder, torso, "Vest", Vector3.new(T.X + 0.08, T.Y * 0.84, vestZ), CFrame.new(0, -T.Y * 0.08, 0), rgb(look.Vest))
 		piece(
 			folder,
@@ -164,60 +292,112 @@ local function dress(model: Model, look: any)
 			nil,
 			if look.BandNeon then Enum.Material.Neon else nil
 		)
+	end
+	local front = if vest then -vestZ / 2 else -T.Z / 2
+	if not covered.Badge and not look.Letters then
 		piece(folder, torso, "Badge", Vector3.new(0.3, 0.36, 0.06), CFrame.new(-T.X * 0.24, T.Y * 0.16, front - 0.03), gold)
+	end
+	if not covered.Radio and not look.Letters then
 		piece(folder, torso, "Radio", Vector3.new(0.24, 0.36, 0.14), CFrame.new(T.X * 0.24, T.Y * 0.14, front - 0.07), dark)
 		piece(folder, torso, "Antenna", Vector3.new(0.06, 0.3, 0.06), CFrame.new(T.X * 0.24 + 0.06, T.Y * 0.14 + 0.33, front - 0.07), dark)
-		piece(folder, waist, "Belt", Vector3.new(W.X + 0.06, 0.22, W.Z + 0.08), CFrame.new(0, 0, 0), dark)
-		piece(folder, waist, "Buckle", Vector3.new(0.3, 0.16, 0.05), CFrame.new(0, 0, -(W.Z + 0.08) / 2 - 0.025), gold)
+	end
+	piece(folder, waist, "Belt", Vector3.new(W.X + 0.06, 0.22, W.Z + 0.08), CFrame.new(0, 0, 0), dark)
+	piece(folder, waist, "Buckle", Vector3.new(0.3, 0.16, 0.05), CFrame.new(0, 0, -(W.Z + 0.08) / 2 - 0.025), gold)
+	if not covered.Cap then
 		cap(folder, head, rgb(look.Hat), true)
+	end
+	return if vest then front else nil
+end
+
+-- o uniforme de cada tipo (look.Outfit): as peças do Blender que chegaram e, por baixo, o que é feito por código
+local function dress(model: Model, look: any)
+	local head = model:FindFirstChild("Head")
+	local torso = model:FindFirstChild("UpperTorso")
+	local waist = model:FindFirstChild("LowerTorso")
+	if not (head and head:IsA("BasePart") and torso and torso:IsA("BasePart") and waist and waist:IsA("BasePart")) then
+		return
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "Uniform"
+	folder.Parent = model
+	local worn, covered = wearGear(model, folder, look)
+	local H, T, W = head.Size, torso.Size, waist.Size
+	local dark = rgb(Config.GuardLook.Dark)
+	local outfit = look.Outfit
+	local front: number? = nil -- a frente do colete, onde vão as letras
+
+	if outfit == "Security" or outfit == "Police" or outfit == "Riot" then
+		front = security(folder, head, torso, waist, look, covered)
 	elseif outfit == "Chef" then
 		-- chapéu alto (faixa, tubo e o "pufe" em cima), botões do dólmã, lenço no pescoço e avental na cintura
-		local hat = rgb(look.Hat)
-		local r = math.max(H.X, H.Z) / 2
-		piece(folder, head, "HatBand", Vector3.new(0.36, r * 2 + 0.1, r * 2 + 0.1), CFrame.new(0, H.Y * 0.5 - 0.1, 0) * UPRIGHT, hat, Enum.PartType.Cylinder)
-		piece(folder, head, "HatTube", Vector3.new(0.7, r * 2 + 0.02, r * 2 + 0.02), CFrame.new(0, H.Y * 0.5 + 0.36, 0) * UPRIGHT, hat, Enum.PartType.Cylinder)
-		piece(folder, head, "HatPuff", Vector3.new(1.4, 1.4, 1.4), CFrame.new(0, H.Y * 0.5 + 0.86, 0), hat, Enum.PartType.Ball)
-		for _, x in { -0.16, 0.16 } do
-			for _, y in { 0.12, -0.12 } do
-				piece(folder, torso, "Button", Vector3.new(0.13, 0.13, 0.13), CFrame.new(T.X * x, T.Y * y, -T.Z / 2 - 0.03), dark, Enum.PartType.Ball)
+		if not covered.ChefHat then
+			local hat = rgb(look.Hat)
+			local r = math.max(H.X, H.Z) / 2
+			piece(folder, head, "HatBand", Vector3.new(0.36, r * 2 + 0.1, r * 2 + 0.1), CFrame.new(0, H.Y * 0.5 - 0.1, 0) * UPRIGHT, hat, Enum.PartType.Cylinder)
+			piece(folder, head, "HatTube", Vector3.new(0.7, r * 2 + 0.02, r * 2 + 0.02), CFrame.new(0, H.Y * 0.5 + 0.36, 0) * UPRIGHT, hat, Enum.PartType.Cylinder)
+			piece(folder, head, "HatPuff", Vector3.new(1.4, 1.4, 1.4), CFrame.new(0, H.Y * 0.5 + 0.86, 0), hat, Enum.PartType.Ball)
+		end
+		if not covered.Buttons then
+			for _, x in { -0.16, 0.16 } do
+				for _, y in { 0.12, -0.12 } do
+					piece(folder, torso, "Button", Vector3.new(0.13, 0.13, 0.13), CFrame.new(T.X * x, T.Y * y, -T.Z / 2 - 0.03), dark, Enum.PartType.Ball)
+				end
 			end
 		end
 		local scarf = rgb(look.Scarf)
 		piece(folder, torso, "Scarf", Vector3.new(T.X * 0.55, 0.2, T.Z + 0.06), CFrame.new(0, T.Y / 2 - 0.1, 0), scarf)
 		piece(folder, torso, "ScarfKnot", Vector3.new(0.32, 0.28, 0.08), CFrame.new(0, T.Y / 2 - 0.3, -T.Z / 2 - 0.06), scarf)
-		piece(folder, waist, "Apron", Vector3.new(W.X * 0.84, 1.3, 0.08), CFrame.new(0, W.Y / 2 - 0.65, -W.Z / 2 - 0.08), rgb(look.Apron))
+		if not covered.Apron then
+			piece(folder, waist, "Apron", Vector3.new(W.X * 0.84, 1.3, 0.08), CFrame.new(0, W.Y / 2 - 0.65, -W.Z / 2 - 0.08), rgb(look.Apron))
+		end
 	elseif outfit == "Lifeguard" then
 		-- apito no cordão, boia (lata de resgate) atravessada nas costas e viseira
-		local front = -T.Z / 2
-		piece(folder, torso, "Cord", Vector3.new(T.X * 0.42, 0.06, T.Z + 0.04), CFrame.new(0, T.Y / 2 - 0.04, 0), dark)
-		piece(folder, torso, "Lanyard", Vector3.new(0.06, T.Y * 0.42, 0.04), CFrame.new(0, T.Y * 0.27, front - 0.03), dark)
-		piece(folder, torso, "Whistle", Vector3.new(0.34, 0.2, 0.2), CFrame.new(0.06, T.Y * 0.04, front - 0.12), rgb(look.Whistle), Enum.PartType.Cylinder)
-		piece(folder, torso, "WhistleTip", Vector3.new(0.14, 0.1, 0.12), CFrame.new(-0.16, T.Y * 0.04 + 0.04, front - 0.12), rgb(look.Whistle))
-		piece(
-			folder,
-			torso,
-			"RescueTube",
-			Vector3.new(T.X * 1.0, 0.36, 0.36),
-			CFrame.new(0, 0, T.Z / 2 + 0.2) * CFrame.Angles(0, 0, math.rad(40)),
-			rgb(look.Tube),
-			Enum.PartType.Cylinder
-		)
+		local front0 = -T.Z / 2
+		if not covered.Whistle then
+			piece(folder, torso, "Cord", Vector3.new(T.X * 0.42, 0.06, T.Z + 0.04), CFrame.new(0, T.Y / 2 - 0.04, 0), dark)
+			piece(folder, torso, "Lanyard", Vector3.new(0.06, T.Y * 0.42, 0.04), CFrame.new(0, T.Y * 0.27, front0 - 0.03), dark)
+			piece(folder, torso, "Whistle", Vector3.new(0.34, 0.2, 0.2), CFrame.new(0.06, T.Y * 0.04, front0 - 0.12), rgb(look.Whistle), Enum.PartType.Cylinder)
+			piece(folder, torso, "WhistleTip", Vector3.new(0.14, 0.1, 0.12), CFrame.new(-0.16, T.Y * 0.04 + 0.04, front0 - 0.12), rgb(look.Whistle))
+		end
+		if not covered.RescueTube then
+			piece(
+				folder,
+				torso,
+				"RescueTube",
+				Vector3.new(T.X * 1.0, 0.36, 0.36),
+				CFrame.new(0, 0, T.Z / 2 + 0.2) * CFrame.Angles(0, 0, math.rad(40)),
+				rgb(look.Tube),
+				Enum.PartType.Cylinder
+			)
+		end
 		local radius = math.max(H.X, H.Z) / 2 + 0.05
 		local hat = rgb(look.Hat)
 		piece(folder, head, "VisorBand", Vector3.new(0.2, radius * 2, radius * 2), CFrame.new(0, H.Y * 0.5 - 0.16, 0) * UPRIGHT, hat, Enum.PartType.Cylinder)
 		piece(folder, head, "VisorBrim", Vector3.new(H.X * 0.9, 0.07, 0.62), CFrame.new(0, H.Y * 0.5 - 0.22, -radius - 0.22), hat)
-	elseif outfit == "Suit" then
-		-- camisa branca na frente do paletó, gravata dourada, óculos escuros e ponto eletrônico com fio
-		local front = -T.Z / 2
-		piece(folder, torso, "ShirtFront", Vector3.new(T.X * 0.3, T.Y * 0.5, 0.04), CFrame.new(0, T.Y * 0.25, front - 0.02), rgb(look.Collar))
+	elseif outfit == "Suit" or outfit == "FBI" then
+		-- camisa branca na frente do paletó, gravata, óculos escuros e ponto eletrônico com fio (o "Suit" de hoje, a
+		-- reserva do FBI; com o colete do Blender, a camisa e o nó da gravata aparecem acima dele)
+		local front0 = -T.Z / 2
+		piece(folder, torso, "ShirtFront", Vector3.new(T.X * 0.3, T.Y * 0.5, 0.04), CFrame.new(0, T.Y * 0.25, front0 - 0.02), rgb(look.Collar))
 		local tie = rgb(look.Tie)
-		piece(folder, torso, "Tie", Vector3.new(0.18, T.Y * 0.4, 0.05), CFrame.new(0, T.Y * 0.16, front - 0.045), tie)
-		piece(folder, torso, "TieKnot", Vector3.new(0.24, 0.16, 0.06), CFrame.new(0, T.Y * 0.41, front - 0.05), tie)
-		local glasses = piece(folder, head, "Glasses", Vector3.new(H.X * 0.86, 0.2, 0.08), CFrame.new(0, H.Y * 0.1, -H.Z / 2 - 0.03), dark)
-		glasses.Reflectance = 0.3
-		piece(folder, head, "Earpiece", Vector3.new(0.1, 0.18, 0.14), CFrame.new(H.X / 2 + 0.04, -H.Y * 0.04, 0.05), dark)
-		piece(folder, head, "EarCord", Vector3.new(0.05, 0.5, 0.05), CFrame.new(H.X / 2 - 0.02, -H.Y * 0.04 - 0.32, 0.14), dark)
+		piece(folder, torso, "Tie", Vector3.new(0.18, T.Y * 0.4, 0.05), CFrame.new(0, T.Y * 0.16, front0 - 0.045), tie)
+		piece(folder, torso, "TieKnot", Vector3.new(0.24, 0.16, 0.06), CFrame.new(0, T.Y * 0.41, front0 - 0.05), tie)
+		if not covered.Glasses then
+			local glasses = piece(folder, head, "Glasses", Vector3.new(H.X * 0.86, 0.2, 0.08), CFrame.new(0, H.Y * 0.1, -H.Z / 2 - 0.03), dark)
+			glasses.Reflectance = 0.3
+		end
+		if not covered.Earpiece then
+			piece(folder, head, "Earpiece", Vector3.new(0.1, 0.18, 0.14), CFrame.new(H.X / 2 + 0.04, -H.Y * 0.04, 0.05), dark)
+			piece(folder, head, "EarCord", Vector3.new(0.05, 0.5, 0.05), CFrame.new(H.X / 2 - 0.02, -H.Y * 0.04 - 0.32, 0.14), dark)
+		end
 	end
+	-- o colete do Blender: as letras na frente lisa dele (escalada pelo tronco, como o colete)
+	for name in VESTS do
+		if worn[name] then
+			front = Config.GuardLook.VestLetters.Front * T.Z / Config.GuardLook.R15.UpperTorso[3]
+		end
+	end
+	letters(folder, torso, look, front)
 end
 
 local function buildR15(name: string, kind: string, index: number): Model?
@@ -264,12 +444,13 @@ local function buildR15(name: string, kind: string, index: number): Model?
 	local feet = if look.Barefoot then skin else rgb(Config.GuardLook.Shoes)
 	local forearm = if look.ShortSleeves then skin else shirt
 	local shin = if look.Shorts then skin else pants
+	local hands = if look.Gloves then rgb(look.Gloves) else skin
 	local paint = {
 		LowerTorso = pants,
 		LeftLowerArm = forearm,
 		RightLowerArm = forearm,
-		LeftHand = skin,
-		RightHand = skin,
+		LeftHand = hands,
+		RightHand = hands,
 		LeftLowerLeg = shin,
 		RightLowerLeg = shin,
 		LeftFoot = feet,

@@ -259,6 +259,9 @@ return {
 		FEEDBACK_SLOW = "Calma! Espere um segundo e tente de novo",
 		FEEDBACK_FAIL = "Não deu para enviar agora. Tente de novo mais tarde",
 		SIGN_FREE = "Terreno livre",
+		-- as letras no colete dos seguranças (GuardBody: TextLabel com TextKey; Config.GuardLook.Kinds.*.Letters)
+		GUARD_VEST_POLICIA = "POLÍCIA",
+		GUARD_VEST_FBI = "FBI",
 		SIGN_VAULT = "Cofre ${amount}",
 		SIGN_SECURITY = "Segurança {n}",
 		SIGN_PROTECTED = "Protegida {time}",
@@ -537,6 +540,8 @@ return {
 		FEEDBACK_SLOW = "Easy! Wait a second and try again",
 		FEEDBACK_FAIL = "Could not send right now. Try again later",
 		SIGN_FREE = "Free plot",
+		GUARD_VEST_POLICIA = "POLICE",
+		GUARD_VEST_FBI = "FBI",
 		SIGN_VAULT = "Vault ${amount}",
 		SIGN_SECURITY = "Security {n}",
 		SIGN_PROTECTED = "Protected {time}",

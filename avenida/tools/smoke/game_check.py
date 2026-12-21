@@ -20,7 +20,8 @@ os scripts dele; não há jogadores nem física. Então o script enviado:
      Main (lida do arquivo, na mesma ordem), cada Init num pcall;
   3. espera o trabalho que os sistemas soltam em outras threads (corpos dos seguranças, laços);
   4. confere: todo Init sem erro e nenhum erro/aviso no LogService; a pasta Remotes com os remotes do contrato e as
-     classes certas; um segurança por posto em Workspace.Guards; o chão de terreno pronto; o mapa com os nomes que o
+     classes certas; um segurança por posto em Workspace.Guards, com a farda nova (parte C, Task 8: cada peça do Blender da
+     lista Gear do tipo em Uniform > <peça> e as letras do colete com o TextKey); o chão de terreno pronto; o mapa com os nomes que o
      código procura; o PlotBuilder monta o Built de cada terreno em dois níveis (perfil falso, direto no builder), e com
      a Casa<n> do Blender carregada: o modelo sem colisão no frame da porta, a estrutura em blocos quase invisível e
      colidindo, uma Hitbox por móvel grande da planta (HouseLayout), as luzes, o vidro e a porta girando sem bater em móvel;
@@ -518,6 +519,23 @@ while countGuards() < posts and os.clock() - t0 < {GUARD_WAIT} do
 	task.wait(0.2)
 end
 out.guards = {{ posts = posts, spawned = countGuards(), seconds = os.clock() - t0, folder = Workspace:FindFirstChild("Guards") ~= nil }}
+-- farda nova (parte C, Task 8): as peças do Blender (Models.Init -> Models3D) em Uniform > <peça> e as letras do colete
+do
+	local g = {{ want = 0, worn = 0, letters = 0, wantLetters = 0 }}
+	for _, m in (Workspace:FindFirstChild("Guards") or Instance.new("Folder")):GetChildren() do
+		local look, uniform = Config.GuardLook.Kinds[m:GetAttribute("Kind")], m:FindFirstChild("Uniform")
+		if look and uniform then
+			for _, name in look.Gear or {{}} do
+				g.want += 1
+				g.worn += if uniform:FindFirstChild(name) then 1 else 0
+			end
+			local label = look.Letters and uniform:FindFirstChild("VestLetters") and uniform.VestLetters:FindFirstChildWhichIsA("TextLabel", true)
+			g.wantLetters += if look.Letters then 1 else 0
+			g.letters += if label and label:GetAttribute("TextKey") == look.Letters.Key then 1 else 0
+		end
+	end
+	out.guards.gear = g
+end
 
 -- 3b) os corpos dos pedestres (Task 34): o PedestrianBodies monta numa thread, um de cada vez; a pasta aparece com o primeiro
 -- corpo pronto (revisão final) e ganha Ready = true quando acaba
@@ -2310,6 +2328,10 @@ def check(result):
     g = result["guards"]
     row(g["folder"] and g["posts"] > 0 and g["spawned"] == g["posts"],
         f"Workspace.Guards: {g['spawned']} seguranças para {g['posts']} postos (em {g['seconds']:.1f} s)")
+    gg = g.get("gear") or {}
+    row(gg.get("want", 0) > 0 and gg["worn"] == gg["want"] and gg["letters"] == gg["wantLetters"] > 0,
+        f"farda nova: {gg.get('worn')} de {gg.get('want')} peças do Blender nos seguranças, letras do colete em "
+        f"{gg.get('letters')} de {gg.get('wantLetters')}")
     pd = result.get("pedestrians") or {}
     bodies = pd.get("bodies") or []
     row(pd.get("folder") and pd.get("count") == pd.get("want") == len(bodies) == 8 and pd.get("ready") is True,

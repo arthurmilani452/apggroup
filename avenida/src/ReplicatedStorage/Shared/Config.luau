@@ -459,6 +459,9 @@ Config.Police = {
 -- Visual dos seguranças (Task 23): personagem R15 do Roblox (Players:CreateHumanoidModelFromDescription) com as
 -- cores do corpo do HumanoidDescription e peças de uniforme soldadas (sem colisão, sem massa). Cores em { R, G, B }.
 -- Um modelo ReplicatedStorage > Models3D > <Kind> (com HumanoidRootPart) ainda troca o corpo inteiro.
+-- Farda nova (parte C, Task 8; spec C.1): Posto = Policial, Eletronicos = tropa de choque, Joalheria = agente do FBI, e o
+-- Policial da patrulha (Task 4) com a farda do Posto. Cada tipo veste as peças do Blender da lista Gear (Config.Models, que o
+-- Models carrega em Models3D); a peça que não chegou fica feita por código, como era.
 Config.GuardLook = {
 	BuildTimeout = 5, -- (s) se o Roblox não montar o R15 nesse tempo (ou der erro), usa o corpo de blocos antigo
 	SlowRetryAfter = 60, -- (s) depois de uma demora, os próximos saem de blocos por este tempo; depois tenta o R15 de novo
@@ -467,33 +470,74 @@ Config.GuardLook = {
 	Shoes = { 38, 38, 44 },
 	Gold = { 255, 200, 61 }, -- distintivos e fivelas
 	Dark = { 34, 36, 44 }, -- rádio, botões, ponto eletrônico
+	-- o tamanho de cada membro no R15 padrão, em que as peças do Blender foram desenhadas (o "attach" do models.json): a peça
+	-- escala pelo membro de verdade / este (cada eixo), então o segurança mais gordo ou mais alto veste do tamanho dele
+	R15 = { Head = { 1.2, 1.2, 1.2 }, UpperTorso = { 2, 1.6, 1 }, RightHand = { 1, 0.3, 1 } },
+	-- as peças do Blender (parte C, Task 7: avenida/art/blender/Fardas.py): soldadas no membro Part, com a Pivot do modelo no
+	-- ponto Offset do membro (studs no R15 padrão, frente = -Z, direita = +X; o attach do models.json) e girada Rot graus
+	-- (X, Y, Z) em volta dela
+	Gear = {
+		Quepe = { Part = "Head", Offset = { 0, 0.6, 0 }, Rot = { 0, 0, 0 } }, -- no topo da cabeça
+		Capacete = { Part = "Head", Offset = { 0, 0.6, 0 }, Rot = { 0, 0, 0 } },
+		ChapeuChef = { Part = "Head", Offset = { 0, 0.6, 0 }, Rot = { 0, 0, 0 } },
+		Oculos = { Part = "Head", Offset = { 0, 0.12, -0.6 }, Rot = { 0, 0, 0 } }, -- no rosto, na altura dos olhos
+		Ponto = { Part = "Head", Offset = { 0.6, 0, 0 }, Rot = { 0, 0, 0 } }, -- na orelha direita
+		ColetePolicia = { Part = "UpperTorso", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } }, -- veste o tronco
+		ColeteFBI = { Part = "UpperTorso", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } },
+		Distintivo = { Part = "UpperTorso", Offset = { -0.5, 0.36, -0.5 }, Rot = { 0, 0, 0 } }, -- peito esquerdo
+		Radio = { Part = "UpperTorso", Offset = { 0.5, 0.26, -0.5 }, Rot = { 0, 0, 0 } }, -- peito direito
+		Avental = { Part = "UpperTorso", Offset = { 0, 0, -0.5 }, Rot = { 0, 0, 0 } }, -- na frente
+		Apito = { Part = "UpperTorso", Offset = { 0, 0.8, 0 }, Rot = { 0, 0, 0 } }, -- no pescoço
+		Boia = { Part = "UpperTorso", Offset = { 0, 0, 0.5 }, Rot = { 0, 0, 0 } }, -- nas costas
+		-- a pega na mão direita; o Blender desenhou a ponta para a frente: -60 graus em X a abaixa, ao lado da perna
+		Cassetete = { Part = "RightHand", Offset = { 0, 0, 0 }, Rot = { -60, 0, 0 } },
+	},
+	-- as letras do colete (POLÍCIA, FBI: Kinds.*.Letters, texto do jogo, não do modelo): uma placa invisível colada na frente
+	-- lisa do colete, com um SurfaceGui e um TextLabel com o atributo TextKey (o WorldSigns da tela troca pelo idioma).
+	-- Y e Front: o centro da placa no tronco do R15 padrão (Front = a frente do colete do Blender, Fardas.VEST_FRONT), escalados
+	-- pelo tronco de verdade; Distance = até onde a tela desenha as letras (studs)
+	VestLetters = { Y = 0.06, Front = -0.59, Distance = 100, PixelsPerStud = 60 },
 	Kinds = {
 		-- Pasteleiro: dólmã branco de cozinheiro, chapéu alto, lenço vermelho e avental cor de pastel (só grita)
 		Pasteleiro = {
 			Outfit = "Chef", Shirt = { 250, 250, 250 }, Pants = { 64, 64, 74 },
 			Hat = { 255, 255, 255 }, Apron = { 255, 214, 120 }, Scarf = { 220, 50, 50 },
 			Scale = { 1, 1.08, 1.12 }, -- altura, largura, profundidade (mais gordinho)
+			Gear = { "ChapeuChef", "Avental" },
 		},
 		-- Salva-vidas: camiseta vermelha de manga curta, bermuda amarela, descalço, apito e boia nas costas
 		SalvaVidas = {
 			Outfit = "Lifeguard", Shirt = { 225, 50, 50 }, Pants = { 255, 205, 40 }, ShortSleeves = true, Shorts = true,
 			Barefoot = true, Hat = { 225, 50, 50 }, Whistle = { 255, 205, 40 }, Tube = { 255, 120, 40 },
+			Gear = { "Apito", "Boia" },
 		},
-		-- Segurança do Posto: camisa azul-clara, colete azul-marinho com faixa amarela, boné com distintivo
+		-- Policial do Posto: farda azul-escura de manga comprida, quepe com distintivo, distintivo no peito, rádio, cinto e
+		-- cassetete (sem as peças do Blender: o boné, o distintivo e o rádio feitos por código, em azul-escuro)
 		Posto = {
-			Outfit = "Security", Shirt = { 130, 170, 220 }, Pants = { 44, 50, 68 }, ShortSleeves = true,
-			Vest = { 30, 44, 92 }, Band = { 255, 205, 40 }, Hat = { 30, 44, 92 },
+			Outfit = "Police", Shirt = { 44, 64, 124 }, Pants = { 30, 38, 70 }, Hat = { 30, 44, 92 },
+			Gear = { "Quepe", "Distintivo", "Radio", "Cassetete" },
 		},
-		-- Segurança dos Eletrônicos: camisa grafite, colete preto com faixa roxa acesa (Cidade Neon), boné preto
+		-- Tropa de choque dos Eletrônicos: colete preto escrito POLÍCIA, capacete com viseira, luva preta (sem as peças do
+		-- Blender: o colete preto feito por código, com a faixa roxa acesa da Cidade Neon, e o boné preto)
 		Eletronicos = {
-			Outfit = "Security", Shirt = { 72, 72, 86 }, Pants = { 28, 28, 36 },
+			Outfit = "Riot", Shirt = { 56, 56, 68 }, Pants = { 30, 30, 38 }, Gloves = { 26, 26, 32 },
 			Vest = { 22, 22, 28 }, Band = { 163, 91, 255 }, BandNeon = true, Hat = { 22, 22, 28 },
+			Gear = { "Capacete", "ColetePolicia" },
+			Letters = { Key = "GUARD_VEST_POLICIA", Color = { 255, 255, 255 }, Size = { 1.5, 0.34 } }, -- largura, altura (studs)
 		},
-		-- Segurança da Joalheria: terno preto, camisa branca, gravata dourada, óculos escuros e ponto no ouvido
+		-- Agente do FBI da Joalheria: terno preto, camisa branca, gravata escura, colete azul com FBI em amarelo, óculos escuros
+		-- e ponto no ouvido (sem as peças do Blender: o terno de código, com óculos e ponto feitos por código)
 		Joalheria = {
-			Outfit = "Suit", Shirt = { 26, 26, 32 }, Pants = { 22, 22, 28 },
-			Collar = { 245, 245, 245 }, Tie = { 255, 200, 61 }, Hat = { 26, 26, 32 },
+			Outfit = "FBI", Shirt = { 26, 26, 32 }, Pants = { 22, 22, 28 },
+			Collar = { 245, 245, 245 }, Tie = { 20, 20, 26 }, Hat = { 26, 26, 32 },
 			Scale = { 1.05, 1.12, 1.06 }, -- grandão
+			Gear = { "ColeteFBI", "Oculos", "Ponto" },
+			Letters = { Key = "GUARD_VEST_FBI", Color = { 255, 214, 40 }, Size = { 1.2, 0.5 } },
+		},
+		-- Policial da patrulha (parte C, Task 4: Police monta com GuardBody.Build(nome, "Policial", n)): a farda do Posto
+		Policial = {
+			Outfit = "Police", Shirt = { 44, 64, 124 }, Pants = { 30, 38, 70 }, Hat = { 30, 44, 92 },
+			Gear = { "Quepe", "Distintivo", "Radio", "Cassetete" },
 		},
 	},
 }
