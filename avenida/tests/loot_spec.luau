@@ -83,6 +83,26 @@ return function(t)
 	t.check(LR.IsLive(LR.New(with, Spots), "Pastelaria", legSlot), "rodada nova: de volta")
 	t.check(not LR.IsLive(s, "Pastelaria", legSlot), "Lendário ausente não está na vitrine")
 
+	-- a polícia devolve o item (parte C, Task 5): Restore só vale na rodada do item e com ele pego
+	local rs = LR.New(with, Spots)
+	local round = rs.Index
+	t.eq(LR.Restore(rs, "Pastelaria", comSlot, round), false, "item que ninguém pegou: nada a devolver")
+	t.check(LR.Take(rs, "Pastelaria", comSlot), "pego")
+	t.check(not LR.CanTake(rs, "Pastelaria", comSlot), "pego não pode de novo")
+	t.eq(LR.Restore(rs, "Pastelaria", comSlot, round + 1), false, "recuperado na rodada errada (a seguinte)")
+	t.eq(LR.Restore(rs, "Pastelaria", comSlot, round - 1), false, "recuperado na rodada errada (a anterior)")
+	t.eq(LR.Restore(rs, "Pastelaria", comSlot, nil :: any), false, "sem rodada no registro: não volta")
+	t.check(not LR.CanTake(rs, "Pastelaria", comSlot), "a rodada errada não devolveu nada")
+	t.check(LR.Restore(rs, "Pastelaria", comSlot, round), "na mesma rodada devolve true")
+	t.check(LR.CanTake(rs, "Pastelaria", comSlot), "e o item volta a poder ser pego")
+	t.eq(LR.Restore(rs, "Pastelaria", comSlot, round), false, "devolver duas vezes não vale (nada de item em dobro)")
+	t.check(LR.Take(rs, "Pastelaria", comSlot), "pego de novo")
+	t.eq(LR.Restore(rs, "Pastelaria", 99, round), false, "lugar que não existe")
+	t.eq(LR.Restore(rs, "Nenhuma", 1, round), false, "loja que não existe")
+	-- o Lendário que não saiu nunca volta (mesmo que o estado diga pego)
+	s.Taken["Pastelaria:" .. legSlot] = true
+	t.eq(LR.Restore(s, "Pastelaria", legSlot, s.Index), false, "Lendário ausente nunca volta")
+
 	-- os textos
 	for lang, strings in { pt = Strings.pt, en = Strings.en } do
 		t.check(strings.PROMPT_GRAB and strings.LOOT_LEGENDARY and strings.LOOT_TAKEN, lang .. " textos do item")

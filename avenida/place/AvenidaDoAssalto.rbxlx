@@ -259,6 +259,17 @@ function CarryRules.OnExpire(m): string
 	return "vanish"
 end
 
+-- nocaute dado pela polícia (parte C): o malote nunca fica no chão. Assalto some; invasão volta para o cofre da vítima;
+-- item da vitrine volta para ela (se ainda for a rodada dele: quem decide é o Loot.Restore)
+function CarryRules.OnPolice(m): string
+	if m.Kind == "invasion" then
+		return "return_to_vault"
+	elseif m.Kind == "loot" then
+		return "return_to_showcase"
+	end
+	return "vanish"
+end
+
 function CarryRules.Expired(pickedAt: number, now: number): boolean
 	return now - pickedAt >= Config.Carry.MaxCarry
 end
@@ -1831,6 +1842,7 @@ Config.Analytics = {
 	InvasionEnd = "invasao_fim",
 	Heist = "assalto",
 	Loot = "roubo_item", -- item de vitrine entregue (campos: shop, rarity, item)
+	PoliceRecovered = "policia_recuperou", -- a polícia recuperou o que o nocauteado levava (valor: dinheiro; campos: kind, shop)
 	SessionEnd = "sessao_fim",
 	LogInStudio = false, -- true: envia de verdade também no Studio (senão só imprime uma vez por evento)
 	MaxFields = 3, -- o Roblox aceita até 3 campos extras por evento
@@ -3338,6 +3350,7 @@ return Locale
 	  LootRules.IsLive(state, shopId, slot): boolean       o item está na vitrine (não foi pego e, se Lendário, saiu)
 	  LootRules.CanTake(state, shopId, slot): boolean
 	  LootRules.Take(state, shopId, slot): boolean         marca como pego e devolve true; já pego ou ausente, false
+	LootRules.Restore(state, shopId, slot, round): boolean  a polícia devolve o item: só na rodada dele e com ele pego (true)
 ]]
 
 local Config = require(script.Parent.Config)
@@ -3398,6 +3411,21 @@ function LootRules.Take(state: State, shopId: string, slot: number): boolean
 		return false
 	end
 	state.Taken[keyOf(shopId, slot)] = true
+	return true
+end
+
+-- o item volta para a vitrine (Taken = false) só se a rodada do registro é a do estado, ele existe, está pego e (o Lendário)
+-- saiu nesta rodada. Rodada virada: a vitrine já voltou cheia, o item só some.
+function LootRules.Restore(state: State, shopId: string, slot: number, round: number?): boolean
+	local key = keyOf(shopId, slot)
+	local rarity = state.Rarity[key]
+	if round ~= state.Index or rarity == nil or state.Taken[key] ~= true then
+		return false
+	end
+	if rarity == "Lendario" and state.Legendary[shopId] ~= true then
+		return false
+	end
+	state.Taken[key] = nil
 	return true
 end
 
@@ -4314,6 +4342,8 @@ return {
 		PROMPT_PICKUP = "Pegar",
 		PROMPT_MALOTE = "Malote",
 		MALOTE_LOST = "Você derrubou o malote!",
+		POLICE_RECOVERED = "A polícia recuperou o malote!",
+		POLICE_RECOVERED_ITEM = "A polícia recuperou o item!",
 		MALOTE_TIMEOUT = "Você segurou o malote por tempo demais e ele caiu!",
 		MALOTE_TELEPORT = "O malote caiu: movimento suspeito!",
 		MALOTE_RETURNED = "${amount} voltaram para o seu cofre!",
@@ -4596,6 +4626,8 @@ return {
 		PROMPT_PICKUP = "Grab",
 		PROMPT_MALOTE = "Loot Bag",
 		MALOTE_LOST = "You dropped the loot bag!",
+		POLICE_RECOVERED = "The police recovered the loot bag!",
+		POLICE_RECOVERED_ITEM = "The police recovered the item!",
 		MALOTE_TIMEOUT = "You held the loot bag for too long and it fell!",
 		MALOTE_TELEPORT = "The loot bag fell: suspicious movement!",
 		MALOTE_RETURNED = "${amount} went back to your vault!",
@@ -6494,7 +6526,10 @@ return Analytics
 	- Cai (Drop) por nocaute, teleporte suspeito, tempo (3 min), saída do jogo ou personagem removido/morto.
 	- Malote caído é um modelo "MaloteDrop" em Workspace.Drops com prompt de pegar; dura Config.Carry.DropTime.
 	- Entrega ao entrar no próprio terreno, depois de conferir o tempo mínimo de corrida (MinDeliveryTime).
-	- Registro do malote: { Kind = "shop" | "invasion", Amount, ShopId?, VictimId?, PickedAt (os.clock), PickPos }.
+	- Registro do malote: { Kind = "shop" | "invasion" | "loot", Amount, ShopId?, VictimId?, Item?, Rarity?, Slot?, Round?
+	  (o lugar e a rodada da vitrine: a polícia devolve o item), PickedAt (os.clock), PickPos }.
+	- Nocaute dado pela polícia (Drop "police"): nada fica no chão. Assalto some; invasão volta para o cofre da vítima; item volta
+	  para a vitrine se a rodada é a mesma (CarryRules.OnPolice; Loot.Restore).
 	Tudo corre no mesmo thread sem yield entre conferir e mudar o estado, então não há corrida entre dois pedidos.
 ]]
 
@@ -6841,6 +6876,47 @@ local function spawnDropped(m: any, at: Vector3, blockedUserId: number?)
 	task.delay(Config.Carry.DropTime, expireDropped, d)
 end
 
+-- quem tem este UserId no servidor (a conferência ao vivo troca por um jogador falso)
+function Carry.PlayerOf(userId: number): Player?
+	return Players:GetPlayerByUserId(userId)
+end
+
+-- A polícia nocauteou quem levava o malote: ele não vai para o chão, quem decide o destino é o CarryRules.OnPolice.
+local function policeRecover(player: Player, m: any)
+	local action = CarryRules.OnPolice(m)
+	local restored = false
+	if action == "return_to_vault" then
+		-- se a vítima já saiu do servidor o dinheiro se perde (o save dela já foi gravado sem ele)
+		local victim = if m.VictimId then Carry.PlayerOf(m.VictimId) else nil
+		if victim then
+			returnToVictim(victim, m.Amount)
+		end
+		logInvasionLost(m, if victim then "returned" else "lost")
+	elseif action == "return_to_showcase" then
+		local loot = Registry.Loot
+		if loot and type(loot.Restore) == "function" and type(m.ShopId) == "string" and type(m.Slot) == "number" and type(m.Round) == "number" then
+			local ok, result = pcall(loot.Restore, m.ShopId, m.Slot, m.Round)
+			if ok then
+				restored = result == true
+			else
+				warn("[Carry] Loot.Restore falhou:", result)
+			end
+		end
+	end
+	notify(player, if m.Kind == "loot" then "POLICE_RECOVERED_ITEM" else "POLICE_RECOVERED", nil, "bad")
+	local analytics = Registry.Analytics
+	if analytics and analytics.Log then
+		local ok, err = pcall(analytics.Log, player, Config.Analytics.PoliceRecovered, math.floor(m.Amount), {
+			kind = tostring(m.Kind),
+			shop = tostring(m.ShopId or ""),
+			back = tostring(restored or action == "return_to_vault"),
+		})
+		if not ok then
+			warn("[Carry] Analytics.Log falhou:", err)
+		end
+	end
+end
+
 ---------------------------------------------------------------------
 -- Dar, derrubar, entregar
 ---------------------------------------------------------------------
@@ -6864,6 +6940,10 @@ function Carry.Drop(player: Player, reason: string)
 	local root = rootOf(state.character)
 	local at = if root and root.Parent then root.Position else state.lastPos
 	releaseVisuals(state)
+	if reason == "police" then
+		policeRecover(player, state.m)
+		return
+	end
 	local blocked = if reason == "teleport" or reason == "timeout" then player.UserId else nil
 	spawnDropped(state.m, at, blocked)
 	if reason == "knocked" then
@@ -7387,7 +7467,8 @@ local function settleOnGround(character: Model, root: BasePart)
 end
 
 -- Nocaute: fica tonto e parado por KnockTime, solta o malote e a arma
-function Combat.Knock(player: Player)
+-- by = "police": o malote é recuperado pela polícia (Carry.Drop "police"); qualquer outro: cai no chão como sempre
+function Combat.Knock(player: Player, by: string?)
 	local character = player.Character
 	local root = rootOf(character)
 	if not (character and character.Parent and root) then
@@ -7411,7 +7492,7 @@ function Combat.Knock(player: Player)
 	root.Anchored = true
 	effect("Dizzy", character, { seconds = Config.Combat.KnockTime })
 	if Registry.Carry then
-		Registry.Carry.Drop(player, "knocked")
+		Registry.Carry.Drop(player, if by == "police" then "police" else "knocked")
 	end
 	if player.Parent and Registry.Remotes then
 		Registry.Remotes.Event:FireClient(player, "Knocked", { seconds = Config.Combat.KnockTime })
@@ -7422,7 +7503,7 @@ function Combat.Knock(player: Player)
 end
 
 -- Tira fôlego de um jogador (attacker = nil: ambiente/segurança). Nocauteado ou protegido não toma dano.
-function Combat.DamagePlayer(victim: Player, amount: number, attacker: Player?): boolean
+function Combat.DamagePlayer(victim: Player, amount: number, attacker: Player?, by: string?): boolean
 	if type(amount) ~= "number" or amount ~= amount or amount <= 0 then
 		return false
 	end
@@ -7441,7 +7522,7 @@ function Combat.DamagePlayer(victim: Player, amount: number, attacker: Player?):
 	character:SetAttribute("Stamina", stamina)
 	character:SetAttribute("LastHit", now)
 	if stamina <= 0 then
-		Combat.Knock(victim)
+		Combat.Knock(victim, by)
 	end
 	return true
 end
@@ -11523,6 +11604,7 @@ return Invasion
 	- O Lendário que não saiu fica escondido (Absent = true) e o servidor recusa pegar: o prompt na tela de alguém não vale.
 	- Segurar E liga o alarme da loja (Shops.StartAlarm) e o servidor confere de novo no Triggered, com a rodada daquele instante.
 	  Quem pega leva o item como malote (Carry.Give, Kind = "loot"; valor = LootRules.Value(Config.Shops[id].Money, raridade)).
+	  O registro leva Slot e Round: a polícia que nocauteia quem leva o item o devolve (Loot.Restore), só na rodada dele.
 	Atributos (o servidor escreve, a tela lê): em cada LootItem, Taken e Absent (a tela esconde o prompt: PromptFilter) e HeldBy
 	(Task 8: o UserId de quem segura E, 0 = ninguém, como o do Register no Shops; a tela anima quem segura: RobberyFX). O HeldBy
 	entra no começo do segurar e sai ao soltar o botão, no Triggered, ao sair do jogo ou, se o soltar se perder, Hold +
@@ -11783,7 +11865,7 @@ local function onTriggered(item: Item, player: Player)
 	-- Give e Take no mesmo thread, sem yield: dois jogadores no mesmo item, só o primeiro leva. O item só sai da vitrine se o
 	-- malote saiu.
 	local value = LootRules.Value(Config.Shops[item.shopId].Money, item.rarity)
-	local ok, key = carry.Give(player, { Kind = "loot", Amount = value, ShopId = item.shopId, Item = item.name, Rarity = item.rarity })
+	local ok, key = carry.Give(player, { Kind = "loot", Amount = value, ShopId = item.shopId, Item = item.name, Rarity = item.rarity, Slot = item.slot, Round = s.Index })
 	if not ok then
 		if key then
 			notify(player, key, nil, "bad")
@@ -11894,6 +11976,39 @@ function Loot.Init()
 			setRound(index, true)
 		end)
 	end
+end
+
+-- A polícia recuperou o item (Carry.Drop "police"): ele volta para a vitrine (Taken = false, peças, luz e prompt), mas só se ainda
+-- é a rodada dele e ele continua pego (LootRules.Restore). Devolve true se voltou; false (e o item só some) se a rodada virou,
+-- o item não é desta vitrine ou o Lendário ficou ausente.
+function Loot.Restore(shopId: string, slot: number, round: number): boolean
+	local s = current() -- a rodada deste instante: se já virou, o item da rodada velha não volta
+	if not LootRules.Restore(s, shopId, slot, round) then
+		return false
+	end
+	for _, item in items do
+		if item.shopId == shopId and item.slot == slot then
+			apply(item, s)
+			return true
+		end
+	end
+	-- sem a vitrine na tela (item que não existe no mundo): desfaz, para o estado não dizer "livre" sem o item aparecer
+	s.Taken[shopId .. ":" .. slot] = true
+	return false
+end
+
+-- Tira o item da vitrine como o roubo faz, sem o segurar E (a conferência ao vivo pega assim). Devolve a rodada, ou nil.
+function Loot.Take(shopId: string, slot: number): number?
+	local s = current()
+	if not LootRules.Take(s, shopId, slot) then
+		return nil
+	end
+	for _, item in items do
+		if item.shopId == shopId and item.slot == slot then
+			apply(item, s)
+		end
+	end
+	return s.Index
 end
 
 function Loot.OnPlayerRemoving(player: Player)

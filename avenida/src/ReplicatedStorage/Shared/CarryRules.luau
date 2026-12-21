@@ -59,6 +59,17 @@ function CarryRules.OnExpire(m): string
 	return "vanish"
 end
 
+-- nocaute dado pela polícia (parte C): o malote nunca fica no chão. Assalto some; invasão volta para o cofre da vítima;
+-- item da vitrine volta para ela (se ainda for a rodada dele: quem decide é o Loot.Restore)
+function CarryRules.OnPolice(m): string
+	if m.Kind == "invasion" then
+		return "return_to_vault"
+	elseif m.Kind == "loot" then
+		return "return_to_showcase"
+	end
+	return "vanish"
+end
+
 function CarryRules.Expired(pickedAt: number, now: number): boolean
 	return now - pickedAt >= Config.Carry.MaxCarry
 end

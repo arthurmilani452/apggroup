@@ -53,6 +53,23 @@ return function(t)
 	t.eq(CR.StatFor("invasion"), "Invasions")
 	t.check(type(Config.Carry.ItemBackSize) == "number" and Config.Carry.ItemBackSize > 0, "tamanho do item nas costas")
 
+	-- a polícia recupera (parte C, Task 5): o que cada tipo de malote vira
+	local shop = { Kind = "shop", Amount = 300, ShopId = "Padaria" }
+	local invasion = { Kind = "invasion", Amount = 900, VictimId = 5 }
+	local item = { Kind = "loot", Amount = 500, ShopId = "Padaria", Item = "Coxinha", Rarity = "Raro", Slot = 2, Round = 41 }
+	t.eq(CR.OnPolice(shop), "vanish", "malote do assalto some")
+	t.eq(CR.OnPolice(invasion), "return_to_vault", "malote da invasão volta para o cofre da vítima")
+	t.eq(CR.OnPolice(item), "return_to_showcase", "item volta para a vitrine")
+	t.eq(CR.OnPolice({ Kind = "estranho" }), "vanish", "tipo desconhecido: some, nunca fica no chão")
+	-- o registro do item leva a vitrine e a rodada para o chão e de volta (o Carry usa table.clone nos dois caminhos)
+	local onFloor = table.clone(item)
+	local back = table.clone(onFloor)
+	t.eq(back.Slot, 2, "o lugar sobrevive à ida ao chão")
+	t.eq(back.Round, 41, "a rodada sobrevive à ida ao chão")
+	t.eq(CR.OnPolice(back), "return_to_showcase", "e a polícia ainda recupera depois da volta")
+	t.eq(CR.OnExpire(item), "vanish", "sem a polícia o item no chão continua sumindo")
+	t.eq(Config.Analytics.PoliceRecovered, "policia_recuperou", "evento da polícia")
+
 	-- velocidade máxima entrega: a trava real (Check) usa a velocidade do carregador (base x SpeedMult) e não pode
 	-- pegar quem corre a 32 de base com malote (+ lag), mas pega quem passa muito do teto
 	local top = 32 * Config.Carry.SpeedMult

@@ -4,7 +4,10 @@
 	- Cai (Drop) por nocaute, teleporte suspeito, tempo (3 min), saída do jogo ou personagem removido/morto.
 	- Malote caído é um modelo "MaloteDrop" em Workspace.Drops com prompt de pegar; dura Config.Carry.DropTime.
 	- Entrega ao entrar no próprio terreno, depois de conferir o tempo mínimo de corrida (MinDeliveryTime).
-	- Registro do malote: { Kind = "shop" | "invasion", Amount, ShopId?, VictimId?, PickedAt (os.clock), PickPos }.
+	- Registro do malote: { Kind = "shop" | "invasion" | "loot", Amount, ShopId?, VictimId?, Item?, Rarity?, Slot?, Round?
+	  (o lugar e a rodada da vitrine: a polícia devolve o item), PickedAt (os.clock), PickPos }.
+	- Nocaute dado pela polícia (Drop "police"): nada fica no chão. Assalto some; invasão volta para o cofre da vítima; item volta
+	  para a vitrine se a rodada é a mesma (CarryRules.OnPolice; Loot.Restore).
 	Tudo corre no mesmo thread sem yield entre conferir e mudar o estado, então não há corrida entre dois pedidos.
 ]]
 
@@ -351,6 +354,47 @@ local function spawnDropped(m: any, at: Vector3, blockedUserId: number?)
 	task.delay(Config.Carry.DropTime, expireDropped, d)
 end
 
+-- quem tem este UserId no servidor (a conferência ao vivo troca por um jogador falso)
+function Carry.PlayerOf(userId: number): Player?
+	return Players:GetPlayerByUserId(userId)
+end
+
+-- A polícia nocauteou quem levava o malote: ele não vai para o chão, quem decide o destino é o CarryRules.OnPolice.
+local function policeRecover(player: Player, m: any)
+	local action = CarryRules.OnPolice(m)
+	local restored = false
+	if action == "return_to_vault" then
+		-- se a vítima já saiu do servidor o dinheiro se perde (o save dela já foi gravado sem ele)
+		local victim = if m.VictimId then Carry.PlayerOf(m.VictimId) else nil
+		if victim then
+			returnToVictim(victim, m.Amount)
+		end
+		logInvasionLost(m, if victim then "returned" else "lost")
+	elseif action == "return_to_showcase" then
+		local loot = Registry.Loot
+		if loot and type(loot.Restore) == "function" and type(m.ShopId) == "string" and type(m.Slot) == "number" and type(m.Round) == "number" then
+			local ok, result = pcall(loot.Restore, m.ShopId, m.Slot, m.Round)
+			if ok then
+				restored = result == true
+			else
+				warn("[Carry] Loot.Restore falhou:", result)
+			end
+		end
+	end
+	notify(player, if m.Kind == "loot" then "POLICE_RECOVERED_ITEM" else "POLICE_RECOVERED", nil, "bad")
+	local analytics = Registry.Analytics
+	if analytics and analytics.Log then
+		local ok, err = pcall(analytics.Log, player, Config.Analytics.PoliceRecovered, math.floor(m.Amount), {
+			kind = tostring(m.Kind),
+			shop = tostring(m.ShopId or ""),
+			back = tostring(restored or action == "return_to_vault"),
+		})
+		if not ok then
+			warn("[Carry] Analytics.Log falhou:", err)
+		end
+	end
+end
+
 ---------------------------------------------------------------------
 -- Dar, derrubar, entregar
 ---------------------------------------------------------------------
@@ -374,6 +418,10 @@ function Carry.Drop(player: Player, reason: string)
 	local root = rootOf(state.character)
 	local at = if root and root.Parent then root.Position else state.lastPos
 	releaseVisuals(state)
+	if reason == "police" then
+		policeRecover(player, state.m)
+		return
+	end
 	local blocked = if reason == "teleport" or reason == "timeout" then player.UserId else nil
 	spawnDropped(state.m, at, blocked)
 	if reason == "knocked" then

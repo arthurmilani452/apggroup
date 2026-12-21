@@ -38,6 +38,9 @@ do Blender (Task 7) ainda não chegou.
 A folha 40_patrulha (parte C, Task 4) mostra os policiais da zona POSADOS com o boneco de blocos (render.mjs --policia=<zona>[:c]: na
 patrulha, ou o primeiro correndo atrás de um carregador, com os contornos vermelho e dourado) e um desenho do Pillow com a velocidade
 da polícia e a esteira para fugir de cada zona (Config).
+A folha 41_recupera (parte C, Task 5) mostra, em desenhos do Pillow POSADOS (a prévia 3D não tem gente nocauteada), o que acontece
+quando a polícia nocauteia quem carrega: o malote do assalto some, o da invasão volta para o cofre de quem foi roubado e o item volta
+para a vitrine dele, se ainda for a mesma rodada. Os avisos são os textos do Strings.luau; os valores, os do exemplo.
 A folha 43_seguranca (parte C, Task 8) mostra os seguranças com a farda nova como o servidor os monta: o guards_check.py --pose
 monta cada um num servidor do Roblox (o GuardBody de verdade, com as peças do Blender em Models3D, e sem elas a roupa de código) e
 devolve cada peça no lugar e no tamanho dela; a foto refaz isso no Blender (o corpo do R15 em caixas redondas, as peças da farda
@@ -499,6 +502,24 @@ FOLHAS = [
              "fica tonto por 20 s, com estrelinhas, e volta inteiro para o posto. Quem bate num policial vira o alvo dele."
              "|* Na prévia não tem gente andando: os policiais e o carregador são bonecos de blocos posados no meio da corrida, e a "
              "farda é a do posto (as peças novas chegam depois)."),
+    dict(
+        nome="41_recupera", titulo="A polícia recupera o que foi roubado", destaque=True, desenhos="recupera",
+        subtitulo="Quando um policial nocauteia quem está carregando, o que ele levava não cai no chão: o malote do assalto some, "
+                  "o dinheiro da invasão volta para o cofre de quem foi roubado e o item volta para a vitrine da loja.",
+        fotos=[
+            ("assalto", None, [], ("O malote do assalto some|O policial nocauteia, o malote desaparece e o jogador recebe o aviso. "
+             "Posado*")),
+            ("invasao", None, [], ("O dinheiro da invasão volta para o cofre|Quem foi roubado ganha o aviso com o valor. Posado*")),
+            ("vitrine", None, [], ("O item volta para a vitrine|Só se ainda for a mesma rodada da loja. Posado*")),
+        ],
+        nota="Como funciona"
+             "|Só vale para o nocaute dado pela polícia. Se o nocaute for de outro jogador ou de um segurança, o malote cai no "
+             "chão por 20 segundos, como sempre."
+             "|Malote do assalto: some. Invasão: o dinheiro volta para o cofre de quem foi roubado (o que não couber vai para a "
+             "carteira dele). Item: volta para a vitrine, e o policial não deixa nada no chão."
+             "|Item e rodada: se a loja já reabasteceu quando o policial pega o item, a vitrine já voltou cheia, então o item só "
+             "some. O Lendário que não saiu naquela rodada nunca volta."
+             "|* Na prévia não tem gente nocauteada: as cenas são desenhos posados, com os avisos do jogo e valores de exemplo."),
     dict(
         nome="42_fardas", titulo="Fardas novas e a viatura", destaque=True, desenhos="fardas",
         subtitulo="As peças da farda dos seguranças e a viatura da polícia, feitas no Blender: quepe, capacete, coletes, "
@@ -1525,6 +1546,112 @@ def desenhos_seguranca(pasta):
 
 
 DESENHOS["seguranca"] = desenhos_seguranca  # junta ao registro de cima (a 43_seguranca, parte C, Task 8)
+
+
+def desenhos_recupera(pasta):
+    """Os três quadros da 41_recupera (parte C, Task 5), desenhados no Pillow em 1280 x 720: o policial (boneco de blocos),
+    o jogador nocauteado com estrelinhas e o que acontece com o malote, o dinheiro da invasão e o item. Os avisos são os do
+    Strings.luau (pt); os valores são de exemplo. Tudo posado."""
+    t = _strings_pt()
+    os.makedirs(pasta, exist_ok=True)
+    W, H = 1280, 720
+    pen = sheet._Pen(sheet.find_fonts(), 1)
+    borda, ouro, suave = (11, 18, 38), (255, 200, 61), (184, 196, 224)
+    azul, verde, vermelho, painel = (61, 139, 255), (61, 220, 107), (235, 70, 70), (22, 33, 62)
+
+    def cena():
+        img = Image.new("RGB", (W, H))
+        d = ImageDraw.Draw(img)
+        for y in range(H):
+            f = y / H
+            d.line((0, y, W, y), fill=(round(60 + 90 * f), round(120 + 80 * f), round(200 + 30 * f)))
+        d.rectangle((0, 520, W, H), fill=(120, 124, 138))
+        d.rectangle((0, 520, W, 536), fill=(168, 170, 182))
+        return img, d
+
+    def texto(d, xy, txt, font, fill, anchor, stroke=3):
+        d.text(xy, txt, font=font, fill=fill, anchor=anchor, stroke_width=stroke, stroke_fill=borda)
+
+    def aviso(d, txt, cor, y=40):
+        w = 760
+        d.rounded_rectangle(((W - w) // 2, y, (W + w) // 2, y + 84), radius=20, fill=painel, outline=cor, width=6)
+        texto(d, (W / 2, y + 42), txt, pen("title", 46), sheet.BRANCO, "mm")
+
+    def policial(d, x, y):  # boneco de blocos: x é o centro, y o chão
+        d.rounded_rectangle((x - 44, y - 250, x + 44, y - 120), radius=14, fill=(30, 50, 110), outline=borda, width=4)
+        d.rounded_rectangle((x - 36, y - 332, x + 36, y - 256), radius=16, fill=(236, 190, 150), outline=borda, width=4)
+        d.rounded_rectangle((x - 44, y - 350, x + 44, y - 316), radius=10, fill=(22, 36, 90), outline=borda, width=4)
+        d.rounded_rectangle((x - 40, y - 120, x - 4, y), radius=8, fill=(24, 40, 96), outline=borda, width=4)
+        d.rounded_rectangle((x + 4, y - 120, x + 40, y), radius=8, fill=(24, 40, 96), outline=borda, width=4)
+        d.rounded_rectangle((x + 44, y - 330, x + 62, y - 170), radius=8, fill=(20, 20, 28), outline=borda, width=3)  # cassetete
+        d.ellipse((x - 14, y - 232, x + 14, y - 204), fill=ouro, outline=borda, width=3)  # distintivo
+
+    def nocauteado(d, x, y):  # deitado, com estrelinhas
+        d.rounded_rectangle((x - 130, y - 56, x + 50, y), radius=14, fill=(210, 120, 40), outline=borda, width=4)
+        d.rounded_rectangle((x + 54, y - 64, x + 126, y + 4), radius=16, fill=(236, 190, 150), outline=borda, width=4)
+        for k, (dx, dy) in enumerate(((60, -110), (100, -134), (140, -104))):
+            texto(d, (x + dx, y + dy), "★", pen("title", 44), ouro, "mm", 2)
+
+    def malote(d, x, y, cor=(150, 100, 52), tam=1.0):
+        w, h = round(110 * tam), round(90 * tam)
+        d.rounded_rectangle((x - w // 2, y - h, x + w // 2, y), radius=18, fill=cor, outline=borda, width=4)
+        d.rectangle((x - w // 2 + 4, y - h + 16, x + w // 2 - 4, y - h + 30), fill=ouro)
+        texto(d, (x, y - h // 2 + 14), "$", pen("title", round(44 * tam)), sheet.BRANCO, "mm", 2)
+
+    def seta(d, a, b, cor=sheet.BRANCO):
+        d.line((a[0], a[1], b[0] - 24, b[1]), fill=cor, width=12)
+        d.polygon([(b[0], b[1]), (b[0] - 36, b[1] - 24), (b[0] - 36, b[1] + 24)], fill=cor, outline=borda)
+
+    # 1) o malote do assalto some
+    img, d = cena()
+    aviso(d, t["POLICE_RECOVERED"], vermelho)
+    policial(d, 300, 640)
+    nocauteado(d, 680, 640)
+    d.rounded_rectangle((900, 440, 1010, 530), radius=18, outline=suave, width=5)  # onde o malote estaria (tracejado de mentira)
+    texto(d, (955, 485), "?", pen("title", 60), suave, "mm", 2)
+    texto(d, (955, 580), "nada no chão", pen("label", 36), sheet.BRANCO, "mm", 3)
+    texto(d, (W / 2, 690), "o malote do assalto some", pen("sub", 40), suave, "mm", 2)
+    img.save(os.path.join(pasta, "assalto.png"))
+
+    # 2) a invasão: o dinheiro volta para o cofre da vítima
+    img, d = cena()
+    aviso(d, t["POLICE_RECOVERED"], vermelho)
+    policial(d, 200, 640)
+    malote(d, 470, 470, tam=1.3)
+    seta(d, (560, 420), (780, 420))
+    d.rounded_rectangle((800, 280, 1100, 530), radius=22, fill=(70, 78, 98), outline=borda, width=6)  # o cofre
+    d.ellipse((900, 340, 1000, 440), fill=(120, 128, 150), outline=borda, width=5)
+    texto(d, (950, 390), "$", pen("title", 64), ouro, "mm", 3)
+    texto(d, (950, 490), "cofre", pen("label", 36), sheet.BRANCO, "mm", 3)
+    aviso(d, _fill(t["MALOTE_RETURNED"], amount="900"), verde, y=580)
+    texto(d, (950, 250), "de quem foi roubado", pen("sub", 36), sheet.BRANCO, "mm", 3)
+    img.save(os.path.join(pasta, "invasao.png"))
+
+    # 3) o item: da mão de quem carregava para a vitrine dele (só na mesma rodada)
+    img, d = cena()
+    aviso(d, t["POLICE_RECOVERED_ITEM"], vermelho)
+    policial(d, 170, 640)
+
+    def vitrine(x, cheia, rotulo):
+        d.rounded_rectangle((x - 150, 250, x + 150, 520), radius=22, fill=(40, 52, 90), outline=borda, width=6)
+        d.rectangle((x - 130, 270, x + 130, 440), fill=(150, 190, 230), outline=borda, width=4)
+        d.rectangle((x - 150, 440, x + 150, 456), fill=(120, 80, 50))
+        if cheia:
+            for r in (84, 62, 40):
+                d.ellipse((x - r, 355 - r, x + r, 355 + r), outline=(255, 200, 80), width=3)
+            d.rounded_rectangle((x - 40, 320, x + 40, 440), radius=16, fill=(220, 140, 50), outline=borda, width=4)  # a coxinha
+        else:
+            texto(d, (x, 360), "vazia", pen("label", 38), (60, 80, 120), "mm", 0)
+        texto(d, (x, 560), rotulo, pen("label", 36), sheet.BRANCO, "mm", 3)
+
+    vitrine(520, False, "depois do roubo")
+    seta(d, (680, 370), (820, 370))
+    vitrine(980, True, "volta para a vitrine")
+    texto(d, (W / 2, 690), "se a loja ainda está na mesma rodada", pen("sub", 40), suave, "mm", 2)
+    img.save(os.path.join(pasta, "vitrine.png"))
+
+
+DESENHOS["recupera"] = desenhos_recupera  # junta ao registro de cima (a 41_recupera, parte C, Task 5)
 
 
 def montar(folha):

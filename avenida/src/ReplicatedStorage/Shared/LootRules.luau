@@ -10,6 +10,7 @@
 	  LootRules.IsLive(state, shopId, slot): boolean       o item está na vitrine (não foi pego e, se Lendário, saiu)
 	  LootRules.CanTake(state, shopId, slot): boolean
 	  LootRules.Take(state, shopId, slot): boolean         marca como pego e devolve true; já pego ou ausente, false
+	LootRules.Restore(state, shopId, slot, round): boolean  a polícia devolve o item: só na rodada dele e com ele pego (true)
 ]]
 
 local Config = require(script.Parent.Config)
@@ -70,6 +71,21 @@ function LootRules.Take(state: State, shopId: string, slot: number): boolean
 		return false
 	end
 	state.Taken[keyOf(shopId, slot)] = true
+	return true
+end
+
+-- o item volta para a vitrine (Taken = false) só se a rodada do registro é a do estado, ele existe, está pego e (o Lendário)
+-- saiu nesta rodada. Rodada virada: a vitrine já voltou cheia, o item só some.
+function LootRules.Restore(state: State, shopId: string, slot: number, round: number?): boolean
+	local key = keyOf(shopId, slot)
+	local rarity = state.Rarity[key]
+	if round ~= state.Index or rarity == nil or state.Taken[key] ~= true then
+		return false
+	end
+	if rarity == "Lendario" and state.Legendary[shopId] ~= true then
+		return false
+	end
+	state.Taken[key] = nil
 	return true
 end
 

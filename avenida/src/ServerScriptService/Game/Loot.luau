@@ -8,6 +8,7 @@
 	- O Lendário que não saiu fica escondido (Absent = true) e o servidor recusa pegar: o prompt na tela de alguém não vale.
 	- Segurar E liga o alarme da loja (Shops.StartAlarm) e o servidor confere de novo no Triggered, com a rodada daquele instante.
 	  Quem pega leva o item como malote (Carry.Give, Kind = "loot"; valor = LootRules.Value(Config.Shops[id].Money, raridade)).
+	  O registro leva Slot e Round: a polícia que nocauteia quem leva o item o devolve (Loot.Restore), só na rodada dele.
 	Atributos (o servidor escreve, a tela lê): em cada LootItem, Taken e Absent (a tela esconde o prompt: PromptFilter) e HeldBy
 	(Task 8: o UserId de quem segura E, 0 = ninguém, como o do Register no Shops; a tela anima quem segura: RobberyFX). O HeldBy
 	entra no começo do segurar e sai ao soltar o botão, no Triggered, ao sair do jogo ou, se o soltar se perder, Hold +
@@ -268,7 +269,7 @@ local function onTriggered(item: Item, player: Player)
 	-- Give e Take no mesmo thread, sem yield: dois jogadores no mesmo item, só o primeiro leva. O item só sai da vitrine se o
 	-- malote saiu.
 	local value = LootRules.Value(Config.Shops[item.shopId].Money, item.rarity)
-	local ok, key = carry.Give(player, { Kind = "loot", Amount = value, ShopId = item.shopId, Item = item.name, Rarity = item.rarity })
+	local ok, key = carry.Give(player, { Kind = "loot", Amount = value, ShopId = item.shopId, Item = item.name, Rarity = item.rarity, Slot = item.slot, Round = s.Index })
 	if not ok then
 		if key then
 			notify(player, key, nil, "bad")
@@ -379,6 +380,39 @@ function Loot.Init()
 			setRound(index, true)
 		end)
 	end
+end
+
+-- A polícia recuperou o item (Carry.Drop "police"): ele volta para a vitrine (Taken = false, peças, luz e prompt), mas só se ainda
+-- é a rodada dele e ele continua pego (LootRules.Restore). Devolve true se voltou; false (e o item só some) se a rodada virou,
+-- o item não é desta vitrine ou o Lendário ficou ausente.
+function Loot.Restore(shopId: string, slot: number, round: number): boolean
+	local s = current() -- a rodada deste instante: se já virou, o item da rodada velha não volta
+	if not LootRules.Restore(s, shopId, slot, round) then
+		return false
+	end
+	for _, item in items do
+		if item.shopId == shopId and item.slot == slot then
+			apply(item, s)
+			return true
+		end
+	end
+	-- sem a vitrine na tela (item que não existe no mundo): desfaz, para o estado não dizer "livre" sem o item aparecer
+	s.Taken[shopId .. ":" .. slot] = true
+	return false
+end
+
+-- Tira o item da vitrine como o roubo faz, sem o segurar E (a conferência ao vivo pega assim). Devolve a rodada, ou nil.
+function Loot.Take(shopId: string, slot: number): number?
+	local s = current()
+	if not LootRules.Take(s, shopId, slot) then
+		return nil
+	end
+	for _, item in items do
+		if item.shopId == shopId and item.slot == slot then
+			apply(item, s)
+		end
+	end
+	return s.Index
 end
 
 function Loot.OnPlayerRemoving(player: Player)

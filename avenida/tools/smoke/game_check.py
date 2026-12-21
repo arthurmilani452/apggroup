@@ -1537,6 +1537,7 @@ do
 end
 
 {POLICE_BLOCK}
+{RECOVER_BLOCK}
 -- 5c) portas das lojas (Task 19): ShopDoors (abre, fecha, colide, gira inteira, fecha sozinha, tutorial, PushFor) e o
 -- segurança que empurra a porta fechada
 do
@@ -2223,6 +2224,77 @@ do
 end
 """
 
+RECOVER_BLOCK = """
+-- 5b4) a polícia recupera (parte C, Task 5): carregador falso (R15 ancorado pelo nocaute) nocauteado pelo Combat com by = "police":
+-- assalto some, invasão volta para o cofre da vítima falsa, item volta para a vitrine; nada no chão; by nil continua caindo
+do
+	local C, CB, L, SS = Registry.Carry, Registry.Combat, Registry.Loot, Registry.ShopStock
+	local r = { exists = C ~= nil and CB ~= nil and L ~= nil and type(L.Restore) == "function" and type(C.PlayerOf) == "function" }
+	play.recover = r
+	local okRig, rig = pcall(function()
+		return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+	end)
+	if r.exists and okRig then
+		rig.Name, rig.Parent = "GameCheck_Police", Workspace
+		local noop = { Connect = function() return { Disconnect = function() end } end }
+		local who = { Name = "GameCheckRecupera", UserId = -24242441, Parent = Players, Character = rig, CharacterRemoving = noop }
+		local victim = { Name = "GameCheckVitima", UserId = -24242442, Parent = Players }
+		local notes, vault, logs, vnotes = {}, 0, {}, {}
+		local rec = { FireClient = function() end, FireAllClients = function() end }
+		local saved = { Registry.Economy, Registry.Remotes, Registry.Analytics, C.PlayerOf }
+		Registry.Economy = { AddVault = function(_, n) vault += n return n end, AddWallet = function() end, Push = function() end }
+		Registry.Remotes = { Event = rec, Effect = rec, NotifyPlayer = function(p, key) table.insert(if p == victim then vnotes else notes, key) end }
+		Registry.Analytics = { Log = function(_, ev, v, f) table.insert(logs, { ev = ev, v = v, kind = f and f.kind }) end }
+		C.PlayerOf = function(id) return if id == victim.UserId then victim else nil end
+		local drops = Workspace:FindFirstChild("Drops")
+		local function floor() return if drops then #drops:GetChildren() else -1 end
+		local function ko(m, by)
+			rig:SetAttribute("Knocked", false)
+			rig.HumanoidRootPart.Anchored = false
+			notes, logs = {}, {}
+			local f0 = floor()
+			local given = C.Give(who, m)
+			local hit = CB.DamagePlayer(who, 1000, nil, by)
+			local f1 = floor()
+			local out = { given = given, hit = hit, carrying = C.IsCarrying(who), floor = f1 - f0, note = notes[#notes], log = logs[1] }
+			for _, d in if drops then drops:GetChildren() else {} do
+				if d:GetAttribute("Kind") ~= nil and out.floor > 0 and d.Name == "MaloteDrop" then d:Destroy() end
+			end
+			return out
+		end
+		local item
+		for _, m in if Workspace:FindFirstChild("Shops") then Workspace.Shops:GetDescendants() else {} do
+			if not item and m:IsA("Model") and m.Name == "LootItem" and m:GetAttribute("Rarity") == "Comum" and m:GetAttribute("Taken") == false then item = m end
+		end
+		local ok, err = pcall(function()
+			r.shop = ko({ Kind = "shop", Amount = 300, ShopId = "Padaria" }, "police")
+			r.plain = ko({ Kind = "shop", Amount = 300, ShopId = "Padaria" }, nil)
+			r.guard = ko({ Kind = "shop", Amount = 300, ShopId = "Padaria" }, "guard")
+			r.inv = ko({ Kind = "invasion", Amount = 900, VictimId = victim.UserId }, "police")
+			r.vault, r.vnote = vault, vnotes[1]
+			if item then
+				local shopId, slot = item:GetAttribute("ShopId"), item:GetAttribute("Slot")
+				local base = { Kind = "loot", Amount = 500, ShopId = shopId, Item = item:GetAttribute("Item"), Rarity = "Comum", Slot = slot }
+				local round = L.Take(shopId, slot)
+				r.round, r.taken = round, item:GetAttribute("Taken") == true
+				base.Round = (round or 0) - 1
+				r.late = ko(table.clone(base), "police") -- a rodada do registro já passou: o item só some
+				r.lateTaken = item:GetAttribute("Taken") == true
+				base.Round = round
+				r.item = ko(table.clone(base), "police")
+				r.itemTaken = item:GetAttribute("Taken")
+				local pr = item:FindFirstChildWhichIsA("ProximityPrompt", true)
+				r.itemPrompt = pr ~= nil and pr.Enabled
+				r.again = L.Restore(shopId, slot, round) -- já voltou: devolver de novo não vale
+			end
+		end)
+		r.err = if ok then false else tostring(err)
+		Registry.Economy, Registry.Remotes, Registry.Analytics, C.PlayerOf = table.unpack(saved, 1, 4)
+		rig:Destroy()
+	end
+end
+"""
+
 SPECS_HEAD = """
 local HttpService = game:GetService("HttpService")
 local LogService = game:GetService("LogService")
@@ -2667,6 +2739,23 @@ def check(result):
         and po.get("errors") == 0,
         f"Polícia: alvo some (perseguia antes: {po.get('rechased1')}; sem aviso {po.get('vanished')}; de novo: {po.get('rechased2')}, "
         f"OnPlayerRemoving {po.get('removed')}) e o Output fica sem erro da Police ({po.get('errors')})")
+    rc = p.get("recover") or {}
+    sh, pl, gd, iv = rc.get("shop") or {}, rc.get("plain") or {}, rc.get("guard") or {}, rc.get("inv") or {}
+    row(rc.get("exists") is True and not rc.get("err") and sh.get("given") and sh.get("hit") and not sh.get("carrying") and sh.get("floor") == 0
+        and sh.get("note") == "POLICE_RECOVERED" and (sh.get("log") or {}).get("ev") == "policia_recuperou" and (sh.get("log") or {}).get("v") == 300,
+        f"Polícia recupera o malote do assalto: nocaute com by police, nada no chão ({sh.get('floor')}), aviso {sh.get('note')}, evento {sh.get('log')} ({rc.get('err')})")
+    row(iv.get("hit") and iv.get("floor") == 0 and rc.get("vault") == 900 and rc.get("vnote") == "MALOTE_RETURNED" and iv.get("note") == "POLICE_RECOVERED",
+        f"Polícia recupera o malote da invasão: o cofre da vítima subiu {rc.get('vault')}, ela ganhou o aviso {rc.get('vnote')}, nada no chão ({iv.get('floor')})")
+    late, it = rc.get("late") or {}, rc.get("item") or {}
+    row(rc.get("taken") is True and it.get("hit") and it.get("floor") == 0 and it.get("note") == "POLICE_RECOVERED_ITEM"
+        and rc.get("itemTaken") is False and rc.get("itemPrompt") is True and rc.get("again") is False and (it.get("log") or {}).get("ev") == "policia_recuperou",
+        f"Polícia recupera o item: ele volta para a vitrine (Taken {rc.get('itemTaken')}, prompt {rc.get('itemPrompt')}), nada no chão ({it.get('floor')}), "
+        f"aviso {it.get('note')}, devolver de novo recusado ({rc.get('again')})")
+    row(late.get("hit") and late.get("floor") == 0 and late.get("note") == "POLICE_RECOVERED_ITEM" and rc.get("lateTaken") is True,
+        f"Polícia recupera o item na rodada errada: ele só some, a vitrine continua sem ele (Taken {rc.get('lateTaken')}), nada no chão ({late.get('floor')})")
+    row(pl.get("hit") and pl.get("floor") == 1 and pl.get("note") == "MALOTE_LOST" and pl.get("log") is None
+        and gd.get("floor") == 1 and gd.get("note") == "MALOTE_LOST",
+        f"Nocaute sem a polícia continua igual: o malote cai no chão ({pl.get('floor')}, {gd.get('floor')}) com o aviso {pl.get('note')}, sem evento da polícia")
     doors = p.get("doors") or {}
     built = result.get("doorsBuilt") or []
     if built:

@@ -1482,6 +1482,7 @@ Config.Analytics = {
 	InvasionEnd = "invasao_fim",
 	Heist = "assalto",
 	Loot = "roubo_item", -- item de vitrine entregue (campos: shop, rarity, item)
+	PoliceRecovered = "policia_recuperou", -- a polícia recuperou o que o nocauteado levava (valor: dinheiro; campos: kind, shop)
 	SessionEnd = "sessao_fim",
 	LogInStudio = false, -- true: envia de verdade também no Studio (senão só imprime uma vez por evento)
 	MaxFields = 3, -- o Roblox aceita até 3 campos extras por evento

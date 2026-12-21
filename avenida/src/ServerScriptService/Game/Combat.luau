@@ -152,7 +152,8 @@ local function settleOnGround(character: Model, root: BasePart)
 end
 
 -- Nocaute: fica tonto e parado por KnockTime, solta o malote e a arma
-function Combat.Knock(player: Player)
+-- by = "police": o malote é recuperado pela polícia (Carry.Drop "police"); qualquer outro: cai no chão como sempre
+function Combat.Knock(player: Player, by: string?)
 	local character = player.Character
 	local root = rootOf(character)
 	if not (character and character.Parent and root) then
@@ -176,7 +177,7 @@ function Combat.Knock(player: Player)
 	root.Anchored = true
 	effect("Dizzy", character, { seconds = Config.Combat.KnockTime })
 	if Registry.Carry then
-		Registry.Carry.Drop(player, "knocked")
+		Registry.Carry.Drop(player, if by == "police" then "police" else "knocked")
 	end
 	if player.Parent and Registry.Remotes then
 		Registry.Remotes.Event:FireClient(player, "Knocked", { seconds = Config.Combat.KnockTime })
@@ -187,7 +188,7 @@ function Combat.Knock(player: Player)
 end
 
 -- Tira fôlego de um jogador (attacker = nil: ambiente/segurança). Nocauteado ou protegido não toma dano.
-function Combat.DamagePlayer(victim: Player, amount: number, attacker: Player?): boolean
+function Combat.DamagePlayer(victim: Player, amount: number, attacker: Player?, by: string?): boolean
 	if type(amount) ~= "number" or amount ~= amount or amount <= 0 then
 		return false
 	end
@@ -206,7 +207,7 @@ function Combat.DamagePlayer(victim: Player, amount: number, attacker: Player?):
 	character:SetAttribute("Stamina", stamina)
 	character:SetAttribute("LastHit", now)
 	if stamina <= 0 then
-		Combat.Knock(victim)
+		Combat.Knock(victim, by)
 	end
 	return true
 end
