@@ -1156,6 +1156,29 @@ def test_game_check_swap_rows_offline():
     assert not run(good(noHitbox=["z"]))[0][3][0]
 
 
+def test_police_check_script_compiles(tmp_path):
+    """O script do avenida/tools/smoke/police_check.py (as fontes de verdade da polícia e das suas dependências + os policiais
+    e os carregadores falsos) compila como Luau e cabe no limite do Open Cloud. O check em si precisa da Open Cloud: rode à
+    mão depois de mexer na polícia."""
+    lune = _lune()
+    if not lune:
+        pytest.skip("lune não instalado")
+    sys.path.insert(0, os.path.join(HERE, "..", "tools", "smoke"))
+    import game_check
+    import police_check
+    script = police_check.build_script()
+    assert len(script.encode("utf-8")) < game_check.SIZE_LIMIT
+    names = [n for n, _ in police_check.game_sources()]
+    assert {"Police", "Chase", "GuardBody", "Combat", "Carry", "Loot"} <= set(names)
+    assert police_check.systems()[-1] == "Police" and "Registry[name].Init()" in script
+    runner = tmp_path / "compile.luau"
+    runner.write_text('local fs = require("@lune/fs")\nlocal luau = require("@lune/luau")\n'
+                      'local process = require("@lune/process")\nluau.compile(fs.readFile(process.args[1]))\nprint("ok")\n')
+    (tmp_path / "police.luau").write_text(script)
+    out = subprocess.run([lune, "run", str(runner), str(tmp_path / "police.luau")], capture_output=True, text=True)
+    assert out.returncode == 0 and "ok" in out.stdout, out.stderr[-2000:]
+
+
 def test_game_engine_check_script_compiles(tmp_path):
     """O script do avenida/tools/smoke/game_check.py (todos os ModuleScripts de avenida/src + o que o Main faz ao
     ligar + specs puros, para rodar num servidor do Roblox) compila como Luau e liga os sistemas na ordem do Main.
