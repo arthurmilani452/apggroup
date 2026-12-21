@@ -1156,6 +1156,63 @@ def test_game_check_swap_rows_offline():
     assert not run(good(noHitbox=["z"]))[0][3][0]
 
 
+def test_police_check_rows_offline():
+    """As linhas do police_check com resultados falsos da sessão (sem Open Cloud): um resultado bom passa tudo, e cada campo
+    quebrado derruba a sua linha (e só ela), inclusive as linhas de decisão."""
+    sys.path.insert(0, os.path.join(HERE, "..", "tools", "smoke"))
+    import police_check
+
+    def good():
+        return {"base": {"ok": True, "err": False}, "inits": [{"name": "Police", "ok": True, "err": False}], "downTime": 20,
+                "logs": [], "r": {
+                    "want": 7, "total": 7, "zones": {"2": 1, "3": 2, "4": 2, "5": 2}, "unsafe": 0, "bad": 0,
+                    "hasOfficer": True, "spot": True, "err": False, "gave": 3, "carrying": True,
+                    "chasing": True, "chased": True, "walkTo": 0, "walkSpeed": 15, "wantSpeed": 15,
+                    "knocked": True, "stamina": 0,
+                    "after": {"carrying": False, "attr": 0, "floor": 0, "note": "POLICE_RECOVERED",
+                              "log": {"ev": "policia_recuperou", "v": 300}},
+                    "released": True, "plazaPre": True, "plazaGaveUp": True, "plazaChased": True, "backPost": 0,
+                    "tutorialIgnored": True, "tutorialControl": True,
+                    "preVanish": True, "vanished": True, "rechased": True, "removed": True,
+                    "officerKnocked": True, "officerWake": True, "downSeconds": 20.1, "atPost": 0, "healthBack": True, "free": True}}
+
+    def failing(mutate):
+        res = good()
+        mutate(res)
+        lines, bad = police_check.check(res)
+        return [l for l in lines if l.startswith("FALHOU")], bad
+
+    lines, bad = police_check.check(good())
+    assert bad == 0 and len(lines) == 14 and all(l.startswith("ok") for l in lines), lines
+    cases = {  # campo quebrado -> trecho do texto da única linha que tem de falhar
+        "chasing": ("chasing", False, "é perseguido"), "chased": ("chased", False, "é perseguido"),
+        "walkTo": ("walkTo", 20, "é perseguido"), "walkSpeed": ("walkSpeed", 7.5, "é perseguido"),
+        "knocked": ("knocked", False, "bate e nocauteia"), "stamina": ("stamina", 5, "bate e nocauteia"),
+        "released": ("released", False, "deixa de ser perseguido"),
+        "plazaPre": ("plazaPre", False, "na praça"), "plazaGaveUp": ("plazaGaveUp", False, "na praça"),
+        "plazaChased": ("plazaChased", False, "na praça"), "backPost": ("backPost", 9, "na praça"),
+        "tutorialIgnored": ("tutorialIgnored", False, "tutorial"), "tutorialControl": ("tutorialControl", False, "tutorial"),
+        "preVanish": ("preVanish", False, "alvo que some"), "vanished": ("vanished", False, "alvo que some"),
+        "rechased": ("rechased", False, "alvo que some"), "removed": ("removed", False, "alvo que some"),
+        "officerWake": ("officerWake", False, "volta em DownTime"), "downSeconds": ("downSeconds", 5, "volta em DownTime"),
+        "atPost": ("atPost", 6, "volta em DownTime"), "healthBack": ("healthBack", False, "volta em DownTime"),
+        "total": ("total", 6, "7 policiais"), "unsafe": ("unsafe", 1, "nenhum nasce"),
+    }
+    for name, (key, value, text) in cases.items():
+        rows, bad = failing(lambda res, key=key, value=value: res["r"].__setitem__(key, value))
+        assert bad == 1 and text in rows[0], (name, rows)
+    rows, bad = failing(lambda res: res["r"]["zones"].__setitem__("1", 1))
+    assert bad == 1 and "7 policiais" in rows[0], rows
+    rows, bad = failing(lambda res: res["r"]["after"].__setitem__("floor", 1))
+    assert bad == 1 and "malote é recuperado" in rows[0], rows
+    rows, bad = failing(lambda res: res["r"]["after"].__setitem__("note", None))
+    assert bad == 1 and "malote é recuperado" in rows[0], rows
+    rows, bad = failing(lambda res: res["logs"].append({"kind": "MessageError", "text": "x"}))
+    assert bad == 1 and "Output" in rows[0], rows
+    rows, bad = failing(lambda res: res["inits"].append({"name": "Loot", "ok": False, "err": "boom"}))
+    assert bad == 1 and "ligam" in rows[0], rows
+
+
 def test_police_check_script_compiles(tmp_path):
     """O script do avenida/tools/smoke/police_check.py (as fontes de verdade da polícia e das suas dependências + os policiais
     e os carregadores falsos) compila como Luau e cabe no limite do Open Cloud. O check em si precisa da Open Cloud: rode à

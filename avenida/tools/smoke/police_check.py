@@ -218,6 +218,9 @@ if officer and PO then
 		task.wait(0.4)
 		r.chased = who.attrs.Chased == true
 		r.carrying = Carry.IsCarrying(who)
+		-- o policial não só "escolhe": a decisão de andar aponta para o carregador, na velocidade de perseguição da zona
+		r.walkTo = (officer.Humanoid.WalkToPoint - spot).Magnitude
+		r.walkSpeed, r.wantSpeed = officer.Humanoid.WalkSpeed, PR.Speed(3)
 
 		-- 3) ele chega ao lado: bate e nocauteia (Combat.DamagePlayer(..., "police"))
 		local floor0 = drops()
@@ -245,16 +248,11 @@ if officer and PO then
 		r.plazaPre = waitFor(chasing, 5)
 		officer:PivotTo(home + Vector3.new(0, 0, if home.Z > 0 then -8 else 8)) -- fora da pista
 		pivot(plaza, Vector3.new(0, spot.Y, 0))
-		local entered, t0 = false, os.clock()
-		while os.clock() - t0 < 3 do
-			if PR.Safe(root.Position.X, root.Position.Z) then entered = true end
-			task.wait(0.1)
-		end
+		task.wait(3)
 		r.plazaGaveUp = not chasing()
 		r.plazaChased = plaza.attrs.Chased ~= true
-		r.plazaEntered = entered
-		r.plazaCarrying = Carry.IsCarrying(plaza)
-		r.backLane = math.abs(officer.Humanoid.WalkToPoint.Z - home.Z) < 2.5
+		-- sem jogador perto (a praça é da zona 1) a zona 3 dorme: o ramo do sono manda o policial de volta ao posto (moveToward(post))
+		r.backPost = (officer.Humanoid.WalkToPoint - spawnAt[officer]).Magnitude
 		officer:PivotTo(home)
 
 		-- 6) tutorial: com malote, a 3 studs, não é seguido; o mesmo jogador, com o tutorial feito, é (controle)
@@ -283,8 +281,13 @@ if officer and PO then
 			Carry.Give(gone, { Kind = "shop", Amount = 300, ShopId = "Padaria" })
 		end
 		r.rechased = waitFor(chasing, 5)
+		-- ele sai de verdade: fora do Source e sem Parent, e só então o OnPlayerRemoving; vale agora e depois de vários passos da IA
+		PO.Source = function() return {} end
+		gone.Parent = nil
 		PO.OnPlayerRemoving(gone)
-		r.removed = not chasing() and gone.attrs.Chased ~= true
+		local nowOff = not chasing() and gone.attrs.Chased ~= true
+		task.wait(1.2)
+		r.removed = nowOff and not chasing() and gone.attrs.Chased ~= true
 		PO.Source = nil
 		gone.Character:Destroy()
 		gone.Parent = nil
@@ -336,8 +339,10 @@ def check(result):
     else:
         row(r.get("gave") == 3 and r.get("carrying") is True,
             f"os carregadores falsos pegam o malote de verdade (Carry.Give {r.get('gave')}/3, carregando {r.get('carrying')})")
-        row(r.get("chasing") is True and r.get("chased") is True,
-            f"[decisão] um carregador falso a 30 studs é perseguido: Chasing {r.get('chasing')}, Chased dele {r.get('chased')}")
+        row(r.get("chasing") is True and r.get("chased") is True and r.get("walkTo", 99) < 3
+            and r.get("walkSpeed") == r.get("wantSpeed") == 15,
+            f"[decisão] um carregador falso a 30 studs é perseguido: Chasing {r.get('chasing')}, Chased dele {r.get('chased')}, "
+            f"WalkToPoint a {round(r.get('walkTo', 99), 1)} studs dele, WalkSpeed {r.get('walkSpeed')} (zona 3: {r.get('wantSpeed')})")
         row(r.get("knocked") is True and r.get("stamina") == 0,
             f"o policial bate e nocauteia o carregador ao lado dele (Knocked {r.get('knocked')}, fôlego {r.get('stamina')})")
         a = r.get("after") or {}
@@ -348,11 +353,11 @@ def check(result):
             f"log {a.get('log')})")
         row(r.get("released") is True, f"[decisão] nocauteado, o carregador deixa de ser perseguido (Chasing e Chased desligam: {r.get('released')})")
         row(r.get("plazaPre") is True and r.get("plazaGaveUp") is True and r.get("plazaChased") is True
-            and r.get("plazaEntered") is False and r.get("plazaCarrying") is True,
-            f"[decisão] carregador na praça não é seguido: antes o policial persegue ({r.get('plazaPre')}), na praça ele "
-            f"desiste ({r.get('plazaGaveUp')}), o Chased some ({r.get('plazaChased')}), nunca entra nela (entrou {r.get('plazaEntered')}) "
-            f"e o jogador segue com o malote ({r.get('plazaCarrying')})")
-        row(r.get("backLane") is True, f"[decisão] ao desistir, o policial aponta de volta para a pista (WalkToPoint na linha do posto: {r.get('backLane')})")
+            and r.get("backPost", 99) < 2.5,
+            f"[decisão] carregador na praça não é seguido: antes o policial persegue ({r.get('plazaPre')}), na praça ele desiste "
+            f"({r.get('plazaGaveUp')}), o Chased some ({r.get('plazaChased')}) e, com a zona dormindo, ele aponta de volta para o posto "
+            f"(WalkToPoint a {round(r.get('backPost', 99), 1)} studs do posto: ramo do sono, moveToward(post)). "
+            "Não exercitado: entrar na praça andando (sem física)")
         row(r.get("tutorialIgnored") is True and r.get("tutorialControl") is True,
             f"[decisão] jogador do tutorial com malote ao lado do policial não é seguido ({r.get('tutorialIgnored')}), e o mesmo "
             f"jogador com o tutorial feito é, no mesmo lugar (controle {r.get('tutorialControl')})")
