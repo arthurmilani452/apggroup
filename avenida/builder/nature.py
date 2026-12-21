@@ -16,6 +16,7 @@ peça Pivot na origem), no tamanho de referência abaixo; a âncora escala cada 
                    nos lados sorteados de cada pedra (Model3DScale em Vector3)
   PedraDeserto1..2 a pedra de arenito do Deserto (decor.rock com mat Sandstone), como a Pedra
   ArcoCercaViva    o arco de cerca viva do Bairro Nobre (props.topiary_arch), no tamanho dele
+  (parte E, Task 2, o gramado com mais vida: LAWN, no fim deste arquivo, com ArvoreAlta, ArvoreFlorida, TufoFlores e Toco)
 
 MODELS[nome]:
   box     a caixa (min, max) da versão em blocos na escala 1 (o modelo fica nela; y a partir do chão)
@@ -77,3 +78,27 @@ MODELS = {
 def solid_boxes(name):
     """As Hitboxes fixas do modelo na escala 1, no frame da âncora: (cx, cy, cz, sx, sy, sz, redondo)."""
     return list(MODELS[name]["solids"])
+
+
+# ---------------------------------------------------------------------------------------------------- gramado (parte E, Task 2)
+# Os quatro modelos do gramado com mais vida (art/blender/Natureza.py), espalhados pelo builder/lawn.py. Cada um no frame da
+# âncora (chão em y = 0, centro em x = z = 0, a Pivot na origem), na escala 1; a âncora escala pelo número sorteado.
+#   box     a caixa (min, max) do modelo na escala 1
+#   solids  as Hitboxes (como em MODELS): só o tronco das árvores, um cilindro em pé do chão até o começo da copa; o tufo e o toco
+#           não colidem
+#   colors  os rótulos que a âncora repinta (Color_<Rótulo>): as folhas e, na árvore florida, a copa (3 tons da cor da flor);
+#           no tufo as duas flores
+#   foot    o raio do pé da peça no chão (o tronco da árvore, o tufo e o toco inteiros), que o lawn.py usa para afastar de tudo
+#   tris    limite de triângulos (as árvores até 1.500 e o resto até 600)
+LAWN_TREES = ("ArvoreAlta", "ArvoreFlorida")
+LAWN_MODELS = LAWN_TREES + ("TufoFlores", "Toco")
+BLOSSOM_TONES = ("Copa", "CopaEscura", "CopaClara")
+
+LAWN = {
+    "ArvoreAlta": dict(box=((-3.5, 0.0, -3.5), (3.5, 15.5, 3.5)), solids=[(0.0, 3.5, 0.0, 1.3, 7.0, 1.3, True)], colors=LEAVES,
+                       tris=1500, foot=0.7),
+    "ArvoreFlorida": dict(box=((-4.5, 0.0, -4.5), (4.5, 10.4, 4.5)), solids=[(0.0, 2.4, 0.0, 1.3, 4.8, 1.3, True)],
+                          colors=LEAVES[:2] + BLOSSOM_TONES, tris=1500, foot=0.75),
+    "TufoFlores": dict(box=((-1.2, 0.0, -1.2), (1.2, 1.3, 1.2)), solids=[], colors=("Flor", "Flor2") + LEAVES, tris=600, foot=1.2),
+    "Toco": dict(box=((-1.2, 0.0, -1.2), (1.2, 1.35, 1.2)), solids=[], colors=(), tris=600, foot=1.1),
+}

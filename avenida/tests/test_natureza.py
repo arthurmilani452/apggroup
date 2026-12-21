@@ -570,7 +570,7 @@ def test_nature_shells_closed_and_facing_out():
     import build_all
 
     assert "Natureza" in build_all.SCRIPTS
-    assert set(built) == set(nature.MODELS)
+    assert set(built) == set(nature.MODELS) | set(nature.LAWN)  # (os 4 do gramado, parte E Task 2, têm os testes deles no test_lawn_scatter)
     bad = []
     for m in built.values():
         for g in m.groups.values():

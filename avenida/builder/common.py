@@ -74,7 +74,8 @@ def reset():
 # mudar o que uma parte sorteia (uma zona, uma loja, as bases...) não embaralha as outras. k: cada zona usa o número dela
 # (1 a ZoneCount); cada terreno, 200 + o número dele; cada loja, 300 + a ordem dela em SHOPS; as outras partes, PART_SEEDS.
 # O xadrez do chão e as peças das zonas não sorteiam nada.
-PART_SEEDS = dict(plaza=100, main_arch=101, avenue=102, bases_decor=103, boulevard=104, street=105, edges=106, skyline=107)
+PART_SEEDS = dict(plaza=100, main_arch=101, avenue=102, bases_decor=103, boulevard=104, street=105, edges=106, skyline=107,
+                  lawn_bases=108, lawn_zona1=109, lawn_zona5=110)  # o gramado (lawn.py): um de cada lugar, dentro da parte dele
 
 
 def reseed(k):

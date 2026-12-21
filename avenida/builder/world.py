@@ -59,6 +59,7 @@ import boats
 import buildings
 import decor
 import ground
+import lawn
 import neon as neon_spec  # as medidas da Task 21 (o nome `neon` é a paleta da zona nas funções daqui)
 import obras
 import plaza as plaza_spec  # as medidas da Task 26 (o nome `plaza` é a peça da zona segura em build_plaza)
@@ -828,6 +829,15 @@ def biome_bairro(m, pl, x0):
             s = pl.spot(x0, 9, 4, 26, 90, side, 1.0)
             if s:
                 decor.flowerbed(m, s[0], s[1], 8, 3.0)
+    lawn_zone(m, pl, "zona1")  # o gramado com mais vida (parte E, Task 2), com a semente própria dele
+
+
+def lawn_zone(m, pl, site):
+    """O gramado com mais vida (parte E, Task 2; lawn.py) de uma zona (site "zona1" ou "zona5"), depois de tudo que o bioma pôs: as
+    peças ficam fora das reservas do Placer (e entram nelas), o fundo (|z| acima de 110) é mais vazio que o perto da avenida, e a zona 1 (pouco orçamento de triângulos) leva poucas árvores."""
+    lawn.scatter(m, site, lawn.SITE_BOUNDS[site], lambda x, z, r: pl.free(x, z, 2 * r, 2 * r, 1.0),
+                 lambda x, z, r: pl.reserve(x, z, 2 * r, 2 * r), weight=lambda x, z: 1.0 if abs(z) < 110 else 0.2,
+                 trees=0.3 if site == "zona1" else 1.0)
 
 
 def boat_spot(spots, x0, side, zlo, zhi, gap=16.0, tries=60):
@@ -1275,6 +1285,7 @@ def biome_nobre(m, pl, x0):
             s = pl.spot(x0, 3, 3, 26, 200, side, 0.5)
             if s:
                 decor.flowers(m, *s, FLOOR, 3, colors=[(255, 255, 255), (255, 200, 61), (255, 150, 200)])
+    lawn_zone(m, pl, "zona5")  # o gramado com mais vida (parte E, Task 2), com a semente própria dele
 
 
 def biome_financeiro(m, pl, x0):
@@ -2019,6 +2030,9 @@ def build_bases_decor(m):
         s = ko.spot(-250, 38, -250, 250, 2.2)
         if s:
             decor.rock(deco, *s, RNG.uniform(1.4, 2.6), FLOOR)
+    # o gramado com mais vida (parte E, Task 2; lawn.py): árvores altas e floridas, tufos de flores e tocos nos vãos, com a semente
+    # própria dele (os sorteios de cima não mudam)
+    lawn.scatter(deco, "bases", lawn.SITE_BOUNDS["bases"], ko.free, ko.circle)
     m.add(deco)
 
 
@@ -2661,6 +2675,7 @@ def _lane_end(lane, k):
 
 def build_world(asset_ids=None):
     m = Inst("Model", "Map")  # o chão é terreno (TerrainBuilder): aqui só as peças
+    lawn.reset()
     ASSET_IDS.clear()
     ASSET_IDS.update(asset_ids or {})
     # chão reserva, embaixo de onde fica o terreno: aparece no modo de edição do Studio (o terreno nasce no Play) e segura

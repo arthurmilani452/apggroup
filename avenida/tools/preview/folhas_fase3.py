@@ -1512,6 +1512,75 @@ FOLHAS.append(dict(
 )
 
 
+# ---- 46_gramado (parte E, Task 2): o gramado em volta das bases e das zonas 1 e 5, antes e depois
+# O "antes" é o lugar do commit em que a tarefa começou (um worktree temporário, montado e removido aqui, na pasta TMPDIR); o
+# "depois", o de agora. Câmeras: o gramado atrás das bases, o gramado da zona 1 (o Bairro) e o da zona 5 (o Bairro Nobre).
+GRAMADO_ANTES = "b9fdb8f"
+GRAMADO = [
+    ("bases", "cam:-150,16,-150:-120,1,-190:0"),
+    ("zona1", "cam:165,9,-118:140,1,-98:1"),
+    ("zona5", "cam:935,10,-40:905,1,-80:5"),
+]
+
+
+def _cena_do_commit(pasta, commit, nome):
+    """O m.json do lugar do `commit`, num git worktree temporário (montado e apagado aqui); a cena fica em <pasta>/<nome>."""
+    cena = os.path.join(pasta, nome)
+    if os.path.exists(cena):
+        return cena
+    import tempfile
+
+    tmp = tempfile.mkdtemp(prefix="avenida_antes_")
+    wt = os.path.join(tmp, "wt")
+    _run(["git", "-C", ROOT, "worktree", "add", "--detach", wt, commit])
+    try:
+        _run([sys.executable, os.path.join(wt, "avenida", "builder", "build.py")])
+        _run([sys.executable, os.path.join(HERE, "export.py"), os.path.join(wt, "avenida", "place", "AvenidaDoAssalto.rbxlx"), cena])
+    finally:
+        _run(["git", "-C", ROOT, "worktree", "remove", "--force", wt])
+        shutil.rmtree(tmp, ignore_errors=True)
+    return cena
+
+
+def desenhos_gramado(pasta):
+    os.makedirs(pasta, exist_ok=True)
+    depois = os.path.join(pasta, "depois_m.json")
+    _run([sys.executable, os.path.join(HERE, "export.py"), PLACE, depois])
+    cams = [cam for _, cam in GRAMADO]
+    for quando, cena in (("antes", _cena_do_commit(pasta, GRAMADO_ANTES, "antes_m.json")), ("depois", depois)):
+        cru = os.path.join(pasta, "cru", quando)
+        _run(["node", os.path.join(HERE, "render.mjs"), cena, cru, *cams])
+        for nome, cam in GRAMADO:
+            shutil.copyfile(os.path.join(cru, f"{cam}.png"), os.path.join(pasta, f"{quando}_{nome}.png"))
+
+
+DESENHOS["gramado"] = desenhos_gramado  # junta ao registro de cima (a 46_gramado, parte E, Task 2)
+
+FOLHAS.append(dict(
+    nome="46_gramado", titulo="Gramado com mais vida", desenhos="gramado",
+    subtitulo="O gramado em volta das bases e nos bairros era um tapete liso, só o xadrez. Agora tem árvores altas, árvores "
+              "floridas, tufos de flores e tocos, cada um de um jeito, espalhados pelos cantos.",
+    fotos=[
+        ("antes_bases", None, [], "Atrás das bases, antes|Só o xadrez verde e as mesmas árvores redondas"),
+        ("antes_zona1", None, [], "O Bairro, antes|Gramado liso atrás das casinhas"),
+        ("antes_zona5", None, [], "O Bairro Nobre, antes|Gramado escuro e vazio em volta das mansões"),
+        ("depois_bases", None, [], "Atrás das bases, depois|Uma árvore florida, flores e tocos no gramado"),
+        ("depois_zona1", None, [], "O Bairro, depois|Tufos de flores e tocos atrás das casinhas"),
+        ("depois_zona5", None, [], "O Bairro Nobre, depois|Tufos de flores e tocos espalhados no gramado"),
+    ],
+    nota="O que entrou"
+         "|Quatro enfeites novos: árvore alta e fina, árvore florida de copa rosa, branca, pêssego ou lilás, tufo de flores e "
+         "toco de árvore com cogumelo. Cada um sai num tamanho e num giro diferentes, então nenhum vizinho parece cópia."
+         "|Só o tronco das árvores é duro. Tufos e tocos a gente atravessa, e nada fica em cima de calçada, caminho das bases, "
+         "terreno, porta ou parede de loja."
+         "|São poucos de propósito: o jogo precisa rodar leve no celular, e o mapa já estava perto do limite. Onde sobrava menos "
+         "(o Bairro e as bases que ele enxerga) entraram mais tufos e tocos, que são baratos, e poucas árvores."
+         "|Se um enfeite não carregar no celular, aparece no lugar dele uma versão simples, de caixinhas, e nada some."
+         "|As fotos são do programa de prévia do mapa, não do jogo rodando: a luz e as sombras do jogo de verdade são um pouco "
+         "diferentes."),
+)
+
+
 def montar(folha):
     pasta = os.path.join(WORK, folha["nome"])
     rotulos = {arquivo: legenda for arquivo, _, _, legenda in folha["fotos"]}
