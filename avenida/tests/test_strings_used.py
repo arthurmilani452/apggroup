@@ -33,6 +33,7 @@ from test_builder import _attrs, _walk  # noqa: E402
 
 # textos em MAIÚSCULAS que NÃO são chaves de texto (códigos internos, nomes de pasta...)
 NOT_KEYS = {
+    "FF2828",  # WorldLifeRules.SirenSide: o sufixo de cor do nome do giroflex do Blender (Giroflex_FF2828)
     "AVENIDA",  # Cutscenes: primeira linha do logo do título (desenhado, não traduzido)
     "NEON",  # world.py: nome de material
     "OPEN", "OWNER", "PROTECTED", "SHIELD",  # InvasionRules: motivos internos (Invasion troca pelo REASON_KEY)
