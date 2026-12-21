@@ -16,7 +16,7 @@ from test_blender_models import WALL_DETAILS, rows  # noqa: E402
 from test_builder import (PART_CLASSES, _attrs, _corners, _flag, _kids, _name, _pos, _prop, _shop_frame, _walk,  # noqa: E402
                           _workspace)
 
-MAX_BARE = 20.0  # nenhuma parede de fora passa disso sem detalhe
+MAX_BARE = 14.0  # nenhuma parede de fora passa disso sem detalhe
 MIN_DETAILS = 6
 EMBED = 0.15  # o que o detalhe entra na parede (o fundo do modelo)
 REACH = 3.0  # o que o detalhe sai da parede, no máximo (o telhado passa 2 da parede)
@@ -40,17 +40,69 @@ def _details(tmp_path):
             r00, r02 = float(r.find("R00").text), float(r.find("R02").text)
             ry = math.degrees(math.atan2(r02, r00))
             row = stats[kind]
+            sc = _attrs(m).get("Model3DScale", 1.0)  # a janela grande é a janela esticada por inteiro
             pts = []
             for mx in (row["min"][0], row["max"][0]):
                 for my in (row["min"][1], row["max"][1]):
                     for mz in (row["min"][2], row["max"][2]):
                         c, sn = math.cos(math.radians(ry)), math.sin(math.radians(ry))
-                        pts.append((ax + mx * c + mz * sn, ay + my, az - mx * sn + mz * c))
+                        mx_, my_, mz_ = mx * sc, my * sc, mz * sc
+                        pts.append((ax + mx_ * c + mz_ * sn, ay + my_, az - mx_ * sn + mz_ * c))
             box = (min(p[0] for p in pts) - xc, max(p[0] for p in pts) - xc, min(p[1] for p in pts), max(p[1] for p in pts),
                    min(s * p[2] for p in pts) - shops_mod.EDGE, max(s * p[2] for p in pts) - shops_mod.EDGE)
             found.append((m, kind, (ax - xc, ay, s * az - shops_mod.EDGE), ry, box))
         out[sid] = found
     return out
+
+
+_FACADE_CACHE = {}
+
+
+def facade_blockers(sid):
+    """O que o modelo Fachada<ShopId> (Fachadas.py) já põe nas paredes de fora (painéis emoldurados, pilastras, o celular e o
+    raio de neon, o controle, os postes de bambu, o batente da porta dos fundos...): são peças do Blender, que o .rbxlx não
+    tem, então o teste constrói o modelo. Devolve {"L"|"R"|"B": [(t0, t1, y0, y1)]} em coordenadas da loja (t: o d nas
+    laterais e o u no fundo; y acima do piso): as caixas das faces que saem mais de 0,15 da parede, de 1 a 16,1 de altura
+    (os frisos compridos, de 30 studs ou mais, e o rodapé de baixo não contam: um detalhe pode ficar por cima de um friso)."""
+    if sid in _FACADE_CACHE:
+        return _FACADE_CACHE[sid]
+    pytest.importorskip("bpy")
+    sys.path.insert(0, os.path.join(HERE, "..", "art", "blender"))
+    import Fachadas
+
+    model = {m.name: m for m in Fachadas.build()}["Fachada" + sid]
+    (w, d), s = shops_mod.size(sid), shops_mod.SIDE[sid]
+    res = {"L": [], "R": [], "B": []}
+    for g in model.groups.values():
+        if g.get("exact"):
+            continue
+        for f in g["bm"].faces:
+            xs, ys, zs = zip(*[tuple(v.co) for v in f.verts])
+            if max(ys) < 1.0 or min(ys) > 16.1:
+                continue
+            us = [x * s for x in xs]  # s < 0: a fachada gira 180 graus e o X dela inverte
+            for wall, out in (("L", [-u - w / 2 for u in us]), ("R", [u - w / 2 for u in us])):
+                if max(out) > 0.15 and min(out) > -0.3 and max(zs) - min(zs) < 30 and -0.5 < min(zs) and max(zs) < d + 0.5:
+                    res[wall].append((min(zs), max(zs), min(ys), max(ys)))
+            back = [z - d for z in zs]
+            if max(back) > 0.15 and min(back) > -0.3 and max(us) - min(us) < 30 and max(abs(u) for u in us) < w / 2:
+                res["B"].append((min(us), max(us), min(ys), max(ys)))
+    _FACADE_CACHE[sid] = res
+    return res
+
+
+def _facade_features(sid, wall):
+    """As peças grandes que a Fachada já põe na parede (juntando as caixas que se encostam): pelo menos 3 de largura e 3 de
+    altura e no máximo 14 de largura (um friso comprido não é um enfeite)."""
+    rects = []
+    for r in sorted(facade_blockers(sid)[wall]):
+        for o in rects:
+            if r[0] <= o[1] + 0.2 and r[1] >= o[0] - 0.2 and r[2] <= o[3] + 0.2 and r[3] >= o[2] - 0.2:
+                o[0], o[1], o[2], o[3] = min(o[0], r[0]), max(o[1], r[1]), min(o[2], r[2]), max(o[3], r[3])
+                break
+        else:
+            rects.append(list(r))
+    return [tuple(r) for r in rects if 3 <= r[1] - r[0] <= 14 and r[3] - r[2] >= 3]
 
 
 def _wall_of(sid, ry, s):
@@ -91,6 +143,8 @@ def test_no_outer_wall_is_bare_for_more_than_20_studs(tmp_path):
         door = _kids(shops[sid])["BackDoor"]
         pts = _corners(door)
         spans["B"].append((min(p[0] for p in pts) - xc, max(p[0] for p in pts) - xc))
+        for wall in spans:  # o que a Fachada já põe na parede (painel, pilastra, celular de neon...) também cobre
+            spans[wall] += [(a, b) for a, b, y0, y1 in _facade_features(sid, wall)]
         for wall, length in (("L", d), ("R", d), ("B", w)):
             start = 0.0 if wall in "LR" else -w / 2
             edge, worst = start, 0.0
@@ -125,6 +179,7 @@ def test_wall_details_clear_doors_and_windows(tmp_path):
         for p in _walk(_kids(shop)["Shell"]):
             if p.get("class") in PART_CLASSES and _name(p).startswith(("Window", "Totem", "Front", "Lintel", "Sill", "Head", "Skirt")):
                 blockers.append((f"Shell/{_name(p)}", _corners(p)))
+        facade = facade_blockers(sid)
         for m, kind, (u, y, dd), ry, (u0, u1, y0, y1, d0, d1) in found:
             tag = (sid, _name(m), kind)
             wl = _wall_of(sid, ry, s)
@@ -151,6 +206,10 @@ def test_wall_details_clear_doors_and_windows(tmp_path):
                 bd = [s * q[2] - shops_mod.EDGE for q in pts]
                 hit = bx0 < su1 and bx1 > su0 and by0 < y1 and by1 > y0 + 0.02 and min(bd) < sd1 and max(bd) > sd0
                 assert not hit, (tag, "cobre", nm)
+            # nem o que a Fachada (o modelo do Blender, que o .rbxlx não tem) já põe na parede: painéis, pilastras, celular...
+            t0, t1 = (sd0, sd1) if wl in "LR" else (su0, su1)
+            for a, b, fy0, fy1 in facade[wl]:
+                assert not (a < t1 - 0.1 and b > t0 + 0.1 and fy0 < y1 - 0.05 and fy1 > y0 + 0.05), (tag, "cobre a Fachada", (a, b, fy0, fy1))
         # nenhum fica em cima de outro
         boxes = [(b, _name(m)) for m, _, _, _, b in found]
         for i, (a, na) in enumerate(boxes):

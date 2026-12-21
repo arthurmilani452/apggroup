@@ -1440,12 +1440,14 @@ DESENHOS["seguranca"] = desenhos_seguranca  # junta ao registro de cima (a 43_se
 
 # ---- 45_lojas_lados (parte E, Task 1): as laterais e os fundos das lojas, antes e depois
 # O "antes" é o lugar do commit em que a tarefa começou (um worktree temporário, montado e removido aqui); o "depois", o de agora.
-# Câmeras: a lateral esquerda da Joalheria, a lateral esquerda do Quiosque e o fundo do Posto (com a porta dos fundos).
+# Câmeras: a lateral esquerda da Joalheria, a lateral esquerda do Quiosque, a lateral direita do Posto e o fundo do Posto (com a
+# porta dos fundos).
 LOJAS_LADOS_ANTES = "7d25d7f"
 LOJAS_LADOS = [
-    ("joalheria", "cam:918,9,66:951,8,60:5"),
-    ("quiosque", "cam:322,14,-30:351,8,-56:2"),
-    ("posto", "cam:560,10,124:600,8,96:3"),
+    ("joalheria", "cam:922,9,12:951,8,44:5"),
+    ("quiosque", "cam:300,12,-50:351,8,-30:2"),
+    ("posto_lado", "cam:690,11,64:639,8,44:3"),
+    ("posto_fundo", "cam:560,10,124:600,8,96:3"),
 ]
 
 
@@ -1487,13 +1489,16 @@ FOLHAS.append(dict(
     nome="45_lojas_lados", titulo="Laterais e fundos das lojas", desenhos="lojas_lados",
     subtitulo="As paredes dos lados e de trás das lojas eram grandes e lisas, parecendo caixas. Agora cada loja tem janelas, "
               "calhas, ar-condicionado, caixas de luz e cartazes, do seu jeito. A frente das lojas continua como era.",
+    colunas=2,
     fotos=[
-        ("antes_joalheria", None, [], "Joalheria, antes|A parede do lado, toda branca e lisa"),
+        ("antes_joalheria", None, [], "Joalheria, antes|O lado, todo branco e liso"),
+        ("depois_joalheria", None, [], "Joalheria, depois|Janelas douradas, calha, caixas de luz e ar-condicionado"),
         ("antes_quiosque", None, [], "Quiosque, antes|O lado de tábuas, sem nada"),
-        ("antes_posto", None, [], "Posto, antes|O fundo, com a porta dos fundos: só parede laranja"),
-        ("depois_joalheria", None, [], "Joalheria, depois|Janelas douradas, calhas, caixa de luz e cartaz"),
-        ("depois_quiosque", None, [], "Quiosque, depois|Janelas, cartazes de praia e calhas"),
-        ("depois_posto", None, [], "Posto, depois|Janelas, ar-condicionado, cartaz e caixa de luz; a porta dos fundos fica livre"),
+        ("depois_quiosque", None, [], "Quiosque, depois|Janelas, cartaz cor-de-rosa, ar-condicionado e calhas"),
+        ("antes_posto_lado", None, [], "Posto, antes (lado)|Só os dois painéis vermelhos"),
+        ("depois_posto_lado", None, [], "Posto, depois (lado)|Janelas, cartaz e caixa de luz entre os painéis"),
+        ("antes_posto_fundo", None, [], "Posto, antes (fundo)|Só parede laranja e a porta dos fundos"),
+        ("depois_posto_fundo", None, [], "Posto, depois (fundo)|Janela, ar-condicionado, cartaz, caixa de luz e calha; a porta fica livre"),
     ],
     nota="O que entrou"
          "|Cinco enfeites pequenos, espalhados pelas laterais e pelo fundo das cinco lojas (a Pastelaria e os Eletrônicos também "
@@ -1520,7 +1525,7 @@ def montar(folha):
     faltam = [a for a in rotulos if not os.path.exists(os.path.join(pasta, f"{a}.png"))]
     if faltam:
         sys.exit(f"{folha['nome']}: faltam as fotos {faltam} (rode sem --sem-fotos)")
-    sheet.sheet(pasta, os.path.join(ART, folha["nome"] + ".jpg"), labels=rotulos, title=folha["titulo"],
+    sheet.sheet(pasta, os.path.join(ART, folha["nome"] + ".jpg"), cols=folha.get("colunas", 3), labels=rotulos, title=folha["titulo"],
                 subtitle=folha["subtitulo"], hero=folha.get("destaque", False), note=folha.get("nota"))
 
 

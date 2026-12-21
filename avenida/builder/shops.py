@@ -330,7 +330,10 @@ def build_shop(shop_id):
 #   do detalhe; B: o fundo, t é o u (o X a partir do caixa); y é a altura do pé acima do piso; cor: a moldura da janela e o papel
 #   do cartaz, que repintam por loja (Color_Frame e Color_Poster).
 # O que sobra livre: a frente (d < 3: toldos, vasos, totem do Posto), a porta dos fundos (u de 19 a 29) e o telhado (de 18).
-WALL_Y = dict(JanelaLateral=4.5, Calha=0.0, ArCondicionado=6.0, CaixaLuz=3.0, Cartaz=4.5)
+WALL_Y = dict(JanelaLateral=4.5, JanelaGrande=4.0, Calha=0.0, ArCondicionado=6.0, CaixaLuz=3.0, CaixaLuzAlta=4.6, Cartaz=4.5)
+BIG_WINDOW = 1.25  # a janela grande é a JanelaLateral esticada por inteiro (uns 8,4 x 10): para as paredes altas
+WALL_MODEL = dict(JanelaGrande="JanelaLateral", CaixaLuzAlta="CaixaLuz")  # CaixaLuzAlta: acima do fio de neon do circuito
+WALL_SCALE = dict(JanelaGrande=BIG_WINDOW)
 # a versão em blocos de cada detalhe, no frame do modelo (x, y, z do centro, tamanho; cor): "frame" e "poster" são as repintadas
 WALL_BLOCKS = dict(
     JanelaLateral=[("Frame", (0, 4.3, -0.25), (6.1, 7.7, 0.8), "frame", "SmoothPlastic"),
@@ -342,29 +345,32 @@ WALL_BLOCKS = dict(
               ("Conduit", (0, 5.6, -0.3), (0.4, 4.0, 0.4), (88, 94, 104), "Metal")],
     Cartaz=[("Poster", (0, 2.9, 0.0), (4.4, 5.8, 0.22), "poster", "SmoothPlastic")],
 )
-J, C_, A, L_, P = "JanelaLateral", "Calha", "ArCondicionado", "CaixaLuz", "Cartaz"
-# (kind, t, cor do cartaz opcional). Os vãos entre detalhes não passam de 20 studs (test_wall_details.py)
+J, G, C_, A, L_, P, LA = "JanelaLateral", "JanelaGrande", "Calha", "ArCondicionado", "CaixaLuz", "Cartaz", "CaixaLuzAlta"
+# (kind, t, cor do cartaz opcional). Os vãos entre detalhes (e os painéis e pilastras que a Fachada já tem) não passam de 14
+# studs (test_wall_details.py), e nada cobre o que a Fachada já põe na parede (o painel emoldurado, a pilastra, o celular de
+# neon...). Agrupados: calha nas quinas, janela grande onde a parede é livre, ar-condicionado e caixa de luz entre as janelas,
+# cartaz na altura dos olhos.
 WALL_DETAILS = dict(
     Pastelaria=dict(
-        L=[(J, 12), (P, 36, (255, 200, 61)), (J, 60), (C_, 69)],
-        R=[(J, 12), (A, 36), (J, 60), (C_, 69)],
-        B=[(J, -30), (A, -8), (L_, 8), (P, 36, (255, 200, 61))]),
+        L=[(C_, 4), (J, 10), (A, 35), (L_, 41), (G, 62), (C_, 69)],
+        R=[(C_, 4), (J, 10), (L_, 33), (A, 40), (G, 62), (C_, 69)],
+        B=[(C_, -41), (G, -30), (P, -17, (255, 200, 61)), (A, -5), (L_, 7), (J, 36), (C_, 41)]),
     Quiosque=dict(
-        L=[(J, 12), (P, 30, (255, 111, 181)), (C_, 52)],
-        R=[(J, 12), (L_, 30), (C_, 52)],
-        B=[(J, -30), (P, -9, (46, 214, 200)), (L_, 8), (J, 36)]),
+        L=[(C_, 4), (G, 14), (P, 26, (255, 111, 181)), (A, 36), (J, 45), (C_, 51.5)],
+        R=[(C_, 4), (G, 14), (L_, 25), (A, 34), (P, 42, (46, 214, 200)), (C_, 51.5)],
+        B=[(C_, -41), (G, -30), (P, -18, (46, 214, 200)), (A, -7), (L_, 5), (J, 31), (P, 38.5, (255, 111, 181))]),
     Posto=dict(
-        L=[(J, 20), (A, 40), (J, 60), (C_, 69)],  # o totem de preços fica na frente do lado -X (d até uns 10)
-        R=[(J, 12), (P, 36, (90, 150, 80)), (J, 60), (C_, 69)],
-        B=[(A, -30), (J, -8), (L_, 8), (P, 36, (255, 160, 60))]),
+        L=[(L_, 12), (G, 34), (A, 41.5), (G, 62), (C_, 69)],  # o totem de preços fica na frente do lado -X (d até uns 10)
+        R=[(C_, 4), (J, 10), (P, 33, (90, 150, 80)), (L_, 40), (G, 62), (C_, 69)],
+        B=[(C_, -41), (G, -30), (A, -17), (P, -5, (255, 160, 60)), (L_, 7), (J, 36), (C_, 41)]),
     Eletronicos=dict(
-        L=[(J, 12), (L_, 36), (J, 60), (C_, 69)],
-        R=[(J, 12), (P, 36, (46, 230, 214)), (J, 60), (C_, 69)],
-        B=[(P, -32, (255, 111, 181)), (A, -10), (L_, 8), (J, 38)]),
+        L=[(C_, 5), (P, 9, (46, 230, 214)), (LA, 23), (L_, 34), (L_, 48)],  # o celular, o raio e o controle de neon já estão nas paredes
+        R=[(C_, 5), (A, 9), (LA, 23), (P, 31.5, (255, 111, 181)), (L_, 48)],
+        B=[(C_, -41), (J, -33), (L_, -23), (G, -11), (P, 2, (255, 111, 181)), (J, 37), (C_, 42)]),
     Joalheria=dict(
-        L=[(J, 12), (A, 36), (J, 60), (C_, 69)],
-        R=[(J, 12), (L_, 36), (J, 60), (C_, 69)],
-        B=[(J, -30), (L_, -10), (A, 9), (P, 36, (200, 60, 50))]),
+        L=[(C_, 4), (G, 13), (L_, 19.5), (A, 35), (L_, 43), (G, 58), (L_, 65.5), (C_, 69)],
+        R=[(C_, 4), (G, 13), (L_, 19.5), (A, 35), (P, 42, (200, 60, 50)), (G, 58), (P, 65.5, (255, 111, 181)), (C_, 69)],
+        B=[(C_, -41), (G, -30), (P, -17, (200, 60, 50)), (A, -5), (L_, 6.5), (J, 36), (C_, 41)]),
 )
 
 
@@ -382,21 +388,23 @@ def _wall_details(shop, shop_id, xc, s, trim):
             else:
                 x, z, ry = xc + t, s * (EDGE + depth), 180.0 if s > 0 else 0.0
             y = FLOOR_TOP + WALL_Y[kind]
+            sc = WALL_SCALE.get(kind, 1.0)
             colors = {}
-            if kind == J:
+            if kind in (J, G):
                 colors["Frame"] = trim
             elif kind == P:
                 colors["Poster"] = rest[0]
             m = Inst("Model", f"{kind}_{wall}{k}")
             r = math.radians(ry)
-            for name, (lx, ly, lz), (sx, sy, sz), color, material in WALL_BLOCKS[kind]:
+            for name, (lx, ly, lz), (sx, sy, sz), color, material in WALL_BLOCKS[WALL_MODEL.get(kind, kind)]:
+                lx, ly, lz, sx, sy, sz = (v * sc for v in (lx, ly, lz, sx, sy, sz))
                 if color == "frame":
                     color = trim
                 elif color == "poster":
                     color = colors["Poster"]
                 wx, wz = x + lx * math.cos(r) + lz * math.sin(r), z - lx * math.sin(r) + lz * math.cos(r)
                 common.pbox(m, name, wx, y + ly, wz, sx, sy, sz, color, material, ry=ry, **VISUAL)
-            anchor(m, kind, x, y, z, ry=ry, colors=colors)
+            anchor(m, WALL_MODEL.get(kind, kind), x, y, z, ry=ry, scale=sc, colors=colors)
             folder.add(m)
 
 
