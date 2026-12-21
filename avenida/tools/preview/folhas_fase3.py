@@ -1438,6 +1438,75 @@ def desenhos_seguranca(pasta):
 DESENHOS["seguranca"] = desenhos_seguranca  # junta ao registro de cima (a 43_seguranca, parte C, Task 8)
 
 
+# ---- 45_lojas_lados (parte E, Task 1): as laterais e os fundos das lojas, antes e depois
+# O "antes" é o lugar do commit em que a tarefa começou (um worktree temporário, montado e removido aqui); o "depois", o de agora.
+# Câmeras: a lateral esquerda da Joalheria, a lateral esquerda do Quiosque e o fundo do Posto (com a porta dos fundos).
+LOJAS_LADOS_ANTES = "7d25d7f"
+LOJAS_LADOS = [
+    ("joalheria", "cam:918,9,66:951,8,60:5"),
+    ("quiosque", "cam:322,14,-30:351,8,-56:2"),
+    ("posto", "cam:560,10,124:600,8,96:3"),
+]
+
+
+def _cena_antes(pasta):
+    """O m.json do lugar do commit LOJAS_LADOS_ANTES, num git worktree temporário (montado e apagado aqui)."""
+    cena = os.path.join(pasta, "antes_m.json")
+    if os.path.exists(cena):
+        return cena
+    import tempfile
+
+    tmp = tempfile.mkdtemp(prefix="avenida_antes_")
+    wt = os.path.join(tmp, "wt")
+    _run(["git", "-C", ROOT, "worktree", "add", "--detach", wt, LOJAS_LADOS_ANTES])
+    try:
+        _run([sys.executable, os.path.join(wt, "avenida", "builder", "build.py")])
+        _run([sys.executable, os.path.join(wt, "avenida", "tools", "preview", "export.py"),
+              os.path.join(wt, "avenida", "place", "AvenidaDoAssalto.rbxlx"), cena])
+    finally:
+        _run(["git", "-C", ROOT, "worktree", "remove", "--force", wt])
+        shutil.rmtree(tmp, ignore_errors=True)
+    return cena
+
+
+def desenhos_lojas_lados(pasta):
+    os.makedirs(pasta, exist_ok=True)
+    depois = os.path.join(pasta, "depois_m.json")
+    _run([sys.executable, os.path.join(HERE, "export.py"), PLACE, depois])
+    cams = [cam for _, cam in LOJAS_LADOS]
+    for quando, cena in (("antes", _cena_antes(pasta)), ("depois", depois)):
+        cru = os.path.join(pasta, "cru", quando)
+        _run(["node", os.path.join(HERE, "render.mjs"), cena, cru, *cams])
+        for nome, cam in LOJAS_LADOS:
+            shutil.copyfile(os.path.join(cru, f"{cam}.png"), os.path.join(pasta, f"{quando}_{nome}.png"))
+
+
+DESENHOS["lojas_lados"] = desenhos_lojas_lados  # junta ao registro de cima (a 45_lojas_lados, parte E, Task 1)
+
+FOLHAS.append(dict(
+    nome="45_lojas_lados", titulo="Laterais e fundos das lojas", desenhos="lojas_lados",
+    subtitulo="As paredes dos lados e de trás das lojas eram grandes e lisas, parecendo caixas. Agora cada loja tem janelas, "
+              "calhas, ar-condicionado, caixas de luz e cartazes, do seu jeito. A frente das lojas continua como era.",
+    fotos=[
+        ("antes_joalheria", None, [], "Joalheria, antes|A parede do lado, toda branca e lisa"),
+        ("antes_quiosque", None, [], "Quiosque, antes|O lado de tábuas, sem nada"),
+        ("antes_posto", None, [], "Posto, antes|O fundo, com a porta dos fundos: só parede laranja"),
+        ("depois_joalheria", None, [], "Joalheria, depois|Janelas douradas, calhas, caixa de luz e cartaz"),
+        ("depois_quiosque", None, [], "Quiosque, depois|Janelas, cartazes de praia e calhas"),
+        ("depois_posto", None, [], "Posto, depois|Janelas, ar-condicionado, cartaz e caixa de luz; a porta dos fundos fica livre"),
+    ],
+    nota="O que entrou"
+         "|Cinco enfeites pequenos, espalhados pelas laterais e pelo fundo das cinco lojas (a Pastelaria e os Eletrônicos também "
+         "ganharam): janela com peitoril, calha, ar-condicionado, caixa de luz e cartaz. A moldura das janelas e o papel dos "
+         "cartazes pegam a cor de cada loja."
+         "|Ficam rentes à parede e não atrapalham nada: ninguém esbarra neles, e a porta da frente, a porta dos fundos e as "
+         "vitrines continuam livres."
+         "|Se um enfeite não carregar no celular, aparece no lugar dele uma versão simples, de caixinhas, e nada some."
+         "|As fotos são do programa de prévia do mapa, não do jogo rodando: a luz e as sombras do jogo de verdade são um pouco "
+         "diferentes."),
+)
+
+
 def montar(folha):
     pasta = os.path.join(WORK, folha["nome"])
     rotulos = {arquivo: legenda for arquivo, _, _, legenda in folha["fotos"]}

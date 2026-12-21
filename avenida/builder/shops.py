@@ -5,6 +5,8 @@ porta dos fundos, luz de alarme e, nos Eletrônicos, câmeras; na Joalheria, las
 Cada loja fica ao lado da pista, centrada em x = 45 + Start (o Register fica nesse x).
 Coordenadas locais da loja: u = deslocamento em X, d = distância a partir da calçada (para longe da pista).
 """
+import math
+
 import decor
 import common
 import interiors
@@ -315,7 +317,87 @@ def build_shop(shop_id):
     facade(shell, Z, xc, y0, pal, s)
     _front_door(shop, shop_id, xc, s, pal["trim"], face)
     _closed_sign(shop, shop_id, xc, s, face)
+    _wall_details(shop, shop_id, xc, s, pal["trim"])
     return shop
+
+
+# ---- Parte E, Task 1: detalhes nas paredes de fora (as duas laterais e o fundo), que eram paredes grandes e lisas
+# Cada detalhe é uma âncora de troca na pasta WallDetails da loja (os modelos do art/blender/DetalhesParede.py, rente à parede:
+# o fundo do modelo entra 0,1 nela e ele sai para fora; o pé em y = 0 no chão da âncora). Os detalhes ficam fora da Shell (o Swaps
+# esconde as peças dentro de uma âncora) e dos interiores (que estão no limite de triângulos). A versão em blocos por baixo é só
+# enfeite (sem colisão, toque nem consulta). Nada aqui sorteia: cada loja tem a sua tabela, para o mapa sair sempre igual.
+#   parede L: a lateral do -X (a frente do detalhe olha para -X) e R: a do +X; t é o d (a distância a partir da frente) do meio
+#   do detalhe; B: o fundo, t é o u (o X a partir do caixa); y é a altura do pé acima do piso; cor: a moldura da janela e o papel
+#   do cartaz, que repintam por loja (Color_Frame e Color_Poster).
+# O que sobra livre: a frente (d < 3: toldos, vasos, totem do Posto), a porta dos fundos (u de 19 a 29) e o telhado (de 18).
+WALL_Y = dict(JanelaLateral=4.5, Calha=0.0, ArCondicionado=6.0, CaixaLuz=3.0, Cartaz=4.5)
+# a versão em blocos de cada detalhe, no frame do modelo (x, y, z do centro, tamanho; cor): "frame" e "poster" são as repintadas
+WALL_BLOCKS = dict(
+    JanelaLateral=[("Frame", (0, 4.3, -0.25), (6.1, 7.7, 0.8), "frame", "SmoothPlastic"),
+                   ("Glass", (0, 4.3, -0.7), (4.6, 6.0, 0.2), (150, 205, 235), "SmoothPlastic"),
+                   ("Sill", (0, 0.35, -0.65), (6.7, 0.7, 1.5), "frame", "SmoothPlastic")],
+    Calha=[("Pipe", (0, 8.6, -0.35), (0.8, 17.0, 0.8), (150, 156, 168), "Metal")],
+    ArCondicionado=[("Body", (0, 2.45, -1.2), (5.4, 3.3, 2.1), (236, 240, 242), "SmoothPlastic")],
+    CaixaLuz=[("Box", (0, 1.8, -0.45), (2.6, 3.6, 1.1), (128, 140, 136), "SmoothPlastic"),
+              ("Conduit", (0, 5.6, -0.3), (0.4, 4.0, 0.4), (88, 94, 104), "Metal")],
+    Cartaz=[("Poster", (0, 2.9, 0.0), (4.4, 5.8, 0.22), "poster", "SmoothPlastic")],
+)
+J, C_, A, L_, P = "JanelaLateral", "Calha", "ArCondicionado", "CaixaLuz", "Cartaz"
+# (kind, t, cor do cartaz opcional). Os vãos entre detalhes não passam de 20 studs (test_wall_details.py)
+WALL_DETAILS = dict(
+    Pastelaria=dict(
+        L=[(J, 12), (P, 36, (255, 200, 61)), (J, 60), (C_, 69)],
+        R=[(J, 12), (A, 36), (J, 60), (C_, 69)],
+        B=[(J, -30), (A, -8), (L_, 8), (P, 36, (255, 200, 61))]),
+    Quiosque=dict(
+        L=[(J, 12), (P, 30, (255, 111, 181)), (C_, 52)],
+        R=[(J, 12), (L_, 30), (C_, 52)],
+        B=[(J, -30), (P, -9, (46, 214, 200)), (L_, 8), (J, 36)]),
+    Posto=dict(
+        L=[(J, 20), (A, 40), (J, 60), (C_, 69)],  # o totem de preços fica na frente do lado -X (d até uns 10)
+        R=[(J, 12), (P, 36, (90, 150, 80)), (J, 60), (C_, 69)],
+        B=[(A, -30), (J, -8), (L_, 8), (P, 36, (255, 160, 60))]),
+    Eletronicos=dict(
+        L=[(J, 12), (L_, 36), (J, 60), (C_, 69)],
+        R=[(J, 12), (P, 36, (46, 230, 214)), (J, 60), (C_, 69)],
+        B=[(P, -32, (255, 111, 181)), (A, -10), (L_, 8), (J, 38)]),
+    Joalheria=dict(
+        L=[(J, 12), (A, 36), (J, 60), (C_, 69)],
+        R=[(J, 12), (L_, 36), (J, 60), (C_, 69)],
+        B=[(J, -30), (L_, -10), (A, 9), (P, 36, (200, 60, 50))]),
+)
+
+
+def _wall_details(shop, shop_id, xc, s, trim):
+    """A pasta WallDetails da loja com as âncoras da tabela WALL_DETAILS (veja acima)."""
+    width, depth = size(shop_id)
+    folder = Inst("Folder", "WallDetails")
+    shop.add(folder)
+    for wall, items in WALL_DETAILS[shop_id].items():
+        for k, (kind, t, *rest) in enumerate(items, 1):
+            if wall == "L":
+                x, z, ry = xc - width / 2, s * (EDGE + t), 90.0
+            elif wall == "R":
+                x, z, ry = xc + width / 2, s * (EDGE + t), -90.0
+            else:
+                x, z, ry = xc + t, s * (EDGE + depth), 180.0 if s > 0 else 0.0
+            y = FLOOR_TOP + WALL_Y[kind]
+            colors = {}
+            if kind == J:
+                colors["Frame"] = trim
+            elif kind == P:
+                colors["Poster"] = rest[0]
+            m = Inst("Model", f"{kind}_{wall}{k}")
+            r = math.radians(ry)
+            for name, (lx, ly, lz), (sx, sy, sz), color, material in WALL_BLOCKS[kind]:
+                if color == "frame":
+                    color = trim
+                elif color == "poster":
+                    color = colors["Poster"]
+                wx, wz = x + lx * math.cos(r) + lz * math.sin(r), z - lx * math.sin(r) + lz * math.cos(r)
+                common.pbox(m, name, wx, y + ly, wz, sx, sy, sz, color, material, ry=ry, **VISUAL)
+            anchor(m, kind, x, y, z, ry=ry, colors=colors)
+            folder.add(m)
 
 
 def _closed_sign(shop, shop_id, xc, s, face):
