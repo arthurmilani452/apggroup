@@ -312,7 +312,7 @@ Aqui não há polícia na zona 1 (tutorial), na praça nem nas bases. O jogo rod
 - Deve: o giroflex do teto alterna vermelho e azul a cada meio segundo, e todos os jogadores veem o mesmo momento; de noite a luz da cor pinta a rua perto da viatura, de dia o brilho é mais fraco. Nenhuma viatura na zona 1 nem na praça.
 
 **58. Fardas novas**
-- Faça: vá até o Posto (zona 1) e depois aos Eletrônicos, à Joalheria, à Pastelaria e ao Quiosque e olhe cada segurança de perto; olhe também os policiais da patrulha.
+- Faça: vá ao Posto (zona 3) e depois aos Eletrônicos (zona 4), à Joalheria (zona 5), à Pastelaria (zona 1) e ao Quiosque (zona 2) e olhe cada segurança de perto; olhe também os policiais da patrulha.
 - Deve: Posto e patrulha = policial (quepe, distintivo, rádio, cassetete na mão); Eletrônicos = tropa de choque (capacete com viseira, colete preto escrito POLÍCIA); Joalheria = agente do FBI (colete azul com FBI, óculos escuros, ponto no ouvido); Pastelaria = chapéu de cozinheiro e avental; Quiosque = apito e boia. As peças acompanham o corpo ao andar e ao bater, sem flutuar. Com o jogo em inglês o colete diz POLICE.
 - Se falhar: diga o segurança e a peça que ficou fora do lugar ou do tamanho.
 
@@ -327,10 +327,10 @@ Aqui não há polícia na zona 1 (tutorial), na praça nem nas bases. O jogo rod
 **61. O que só se vê jogando: andar, reforço, sono, nocaute e portas** (o `police_check` e o `game_check` não enxergam isso)
 - Faça e deve:
   - Policiais de verdade andando: na zona 2 um policial vai e volta num trecho da calçada, parando um pouco em cada ponta, sem atravessar a rua; nas zonas 3 a 5 são dois, cada um em sua pista. Ao ver você com o malote ele corre atrás, bate com o cassetete (sem sangue) e as estrelinhas aparecem se ele cair.
-  - Reforço depois do alarme: dispare o alarme de uma loja segurando E no caixa perto do fim de uma zona; o policial dela e um da zona vizinha vêm até a loja e perseguem quem segura o caixa ou o item.
+  - Reforço depois do alarme: dispare o alarme de uma loja de zona com polícia (segure E no caixa ou num item); todos os policiais da zona da loja correm até a porta dela, e mais um policial livre de uma única zona vizinha (a de baixo; a de cima só se a de baixo não tiver ninguém livre) vem ajudar. Quem está segurando o caixa ou o item é o alvo.
   - Policiais dormindo: saia da zona e das vizinhas e fique uns 5 segundos longe; eles ficam parados no posto. Volte: acordam em até 2 segundos e voltam a andar.
   - Nocaute de 20 segundos: bata num policial até a vida acabar; ele fica tonto, com estrelinhas, por 20 segundos, e depois volta inteiro para o posto e retoma a patrulha. Quem bate nele vira o alvo dele.
-  - Portas de loja fechadas: feche uma loja (FECHADA) e fuja para dentro da porta; o policial que persegue empurra a porta em vez de ficar parado diante dela.
+  - Policial empurrando a porta da loja: com o alarme de uma loja ligado, pegue o caixa (ou um item) e corra para dentro da loja com a porta de vidro da frente fechada, com o policial atrás de você. Ele deve parar e empurrar a porta até abrir, em vez de ficar parado diante dela; só faz isso enquanto o alarme dessa loja está tocando.
 - Se falhar: diga a zona, o que o policial fez e o que era para fazer.
 
 ### H. Analytics

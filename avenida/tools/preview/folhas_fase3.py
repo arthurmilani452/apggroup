@@ -447,7 +447,7 @@ FOLHAS = [
     dict(
         nome="39_postos", titulo="Postos policiais e viaturas",
         subtitulo="Cada zona de 2 a 5 ganha um posto na calçada e uma viatura parada na rua, encostada no meio-fio. O giroflex "
-                  "pisca vermelho e azul, a cada meio segundo. A viatura mostra o corpo de blocos até o modelo do Blender chegar.",
+                  "pisca vermelho e azul, a cada meio segundo. A viatura é o modelo redondinho do Blender.",
         fotos=[
             ("zona2", "cam:332,5.5,23:345,3.2,14.9:2", ["--sirene=1"], ("Praia (zona 2)|A viatura junto do meio-fio, com o "
              "giroflex vermelho aceso. Posado*")),
@@ -468,10 +468,10 @@ FOLHAS = [
              "fica na rua ao lado, sem cobrir nenhuma pista. Nada na zona 1 (a do tutorial) nem na praça."
              "|Giroflex: duas peças de 0,5 stud no teto. A tela de cada jogador pisca um de cada vez (o relógio do servidor, "
              "todos veem o mesmo) com neon e uma luz da cor; com gráficos baixos, só a cor troca, sem luz."
-             "|A viatura é uma âncora de troca como os carros parados: quando o modelo do Blender chegar, ele entra no lugar "
-             "do corpo de blocos, e este fica por baixo de reserva."
+             "|A viatura é o modelo do Blender, trocado no lugar como os carros parados; se ele não carregar, fica por baixo um "
+             "corpo de blocos de reserva."
              "|* Na prévia não há jogador: o giroflex foi posado em um dos dois instantes (no jogo troca a cada 0,5 s) e a "
-             "viatura mostra o corpo de blocos, porque o modelo do Blender ainda não foi enviado."),
+             "viatura é o modelo do Blender, como no jogo."),
     dict(
         nome="40_patrulha", titulo="Policiais patrulhando e perseguindo", destaque=True,
         subtitulo="Policiais a pé andam pelas calçadas das zonas 2 a 5 e correm atrás de quem carrega malote ou item, "
@@ -592,14 +592,15 @@ FOLHAS.append(dict(
 )
 
 FOLHAS.append(dict(
-    nome="44_parte_c", titulo="Parte C: a polícia", destaque=True, desenhos="parte_c",
+    nome="44_parte_c", titulo="Parte C: a polícia", destaque=True,
     subtitulo="Resumo da parte C: policiais patrulham as calçadas das zonas 2 a 5 ao lado de uma viatura com o giroflex piscando, "
               "perseguem quem carrega malote ou item e, se nocautearem o carregador, recuperam o que ele levava. Os seguranças "
               "ganharam fardas novas.",
     fotos=[
-        ("posto", None, [], ("Posto e viatura|Uma viatura parada por zona de 2 a 5, na rua ao lado da calçada (folha 39). "
-         "Posado*")),
-        ("noite", None, [], ("O giroflex de noite|Vermelho e azul, alternando a cada meio segundo (folha 39). Posado*")),
+        ("posto", "cam:332,5.5,23:345,3.2,14.9:2", ["--sirene=1"], ("Posto e viatura|Uma viatura parada por zona de 2 a 5, "
+         "na rua ao lado da calçada (folha 39). Posado*")),
+        ("noite", "cam:334,4.5,20:345,3.4,14.9:2", ["--sirene=2", "--clock=22"], ("O giroflex de noite|Vermelho e azul, "
+         "alternando a cada meio segundo (folha 39). Posado*")),
         ("persegue", None, [], ("Perseguição no Deserto|O contorno vermelho é de quem persegue, o dourado de quem "
          "carrega (folha 40). Posado*")),
         ("recupera", None, [], ("O dinheiro volta para o cofre|Na invasão, a polícia devolve o dinheiro a quem foi roubado "
@@ -719,6 +720,8 @@ def tirar_fotos(folha, scene):
         return
     grupos = {}
     for arquivo, cam, opts, _ in folha["fotos"]:
+        if cam is None:  # a foto vem de outro lugar (recorte de outra folha, desenhada em desenho=)
+            continue
         grupos.setdefault(tuple(opts), []).append((arquivo, cam))
     fundo = folha.get("desenho", {}).get("fundo")  # a foto embaixo do desenho (a 37_alarme): tirada, mas sem cartão
     if fundo:
@@ -1705,16 +1708,14 @@ def montar(folha):
 
 # os recortes das folhas 39 a 43 já prontas: (arquivo de saída, folha, caixa (esq, cima, dir, baixo) em pixels da folha)
 CORTES_PARTE_C = [
-    ("posto", "39_postos", (56, 294, 597, 599)),
-    ("noite", "39_postos", (630, 792, 1172, 1097)),
     ("persegue", "40_patrulha", (1200, 835, 1740, 1138)),
     ("recupera", "41_recupera", (1202, 294, 1743, 598)),
     ("fardas", "43_seguranca", (56, 332, 1172, 1134)),
 ]
 
 
-def desenhos_parte_c(pasta):
-    """As fotos da 44_parte_c: recortes das folhas 39 a 43 (as que já existem em art/fase3)."""
+def recortes_parte_c(pasta):
+    """Os recortes da 44_parte_c das folhas 40 a 43 (as que já existem em art/fase3); o posto e a viatura são renders novos."""
     os.makedirs(pasta, exist_ok=True)
     for arquivo, folha, caixa in CORTES_PARTE_C:
         origem = os.path.join(ART, folha + ".jpg")
@@ -1723,10 +1724,10 @@ def desenhos_parte_c(pasta):
         Image.open(origem).convert("RGB").crop(caixa).save(os.path.join(pasta, f"{arquivo}.png"))
 
 
-DESENHOS["parte_c"] = desenhos_parte_c
 
 
 def desenho_resumo_c(desenho, pasta):
+    recortes_parte_c(pasta)
     """O resumo da parte C, no Pillow em 1280 x 720: uma linha por folha (39 a 43), com os números lidos do Config.luau."""
     with open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8") as f:
         cfg = f.read()
@@ -1737,10 +1738,10 @@ def desenho_resumo_c(desenho, pasta):
     nocaute = int(re.search(r"DownTime = (\d+)", bloco).group(1))
     linhas = [
         ("39", "Postos", "viatura com giroflex nas zonas 2 a 5"),
-        ("40", "Patrulha", f"anda a {velocidades} por segundo"),
+        ("40", "Patrulha", f"{velocidades} por segundo; desiste em {desiste} s"),
         ("41", "Recupera", f"o malote some; tonto por {nocaute} s"),
         ("42", "Fardas", "13 peças e a viatura do Blender"),
-        ("43", "Seguranças", f"Policial, choque e FBI; desiste em {desiste} s"),
+        ("43", "Seguranças", "farda por loja: policial, choque, FBI"),
     ]
     W, H = 1280, 720
     img = Image.new("RGB", (W, H), sheet.CARTAO)
