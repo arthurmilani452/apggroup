@@ -82,13 +82,23 @@ return function(t)
 	color(L.Shoes, "Shoes")
 	color(L.Gold, "Gold")
 	color(L.Dark, "Dark")
+	-- as cores que a roupa feita por código usa (a do Police e a do Riot são a do Security; a do FBI, a do Suit: a reserva
+	-- quando a peça do Blender não chega, parte C, Task 8)
 	local need = {
 		Security = { "Vest", "Band", "Hat" },
+		Police = { "Hat" },
+		Riot = { "Vest", "Band", "Hat", "Gloves" },
 		Chef = { "Hat", "Apron", "Scarf" },
 		Lifeguard = { "Hat", "Whistle", "Tube" },
 		Suit = { "Collar", "Tie" },
+		FBI = { "Collar", "Tie" },
 	}
+	local kinds = {}
 	for kind in Config.Guards do
+		table.insert(kinds, kind)
+	end
+	table.insert(kinds, "Policial") -- a patrulha da polícia (parte C) monta com o GuardBody, fora do Config.Guards
+	for _, kind in kinds do
 		local look = L.Kinds[kind]
 		t.check(look ~= nil, "GuardLook.Kinds." .. kind)
 		if look then
@@ -110,8 +120,17 @@ return function(t)
 	t.eq(L.Kinds.Pasteleiro.Outfit, "Chef")
 	t.eq(L.Kinds.SalvaVidas.Outfit, "Lifeguard")
 	t.check(L.Kinds.SalvaVidas.Shorts == true and L.Kinds.SalvaVidas.ShortSleeves == true, "salva-vidas de bermuda e manga curta")
-	for _, kind in { "Posto", "Eletronicos" } do
-		t.eq(L.Kinds[kind].Outfit, "Security", kind)
+	-- a farda nova (spec C.1): Policial no Posto e na patrulha, tropa de choque nos Eletrônicos, agente do FBI na Joalheria
+	t.eq(L.Kinds.Posto.Outfit, "Police")
+	t.eq(L.Kinds.Policial.Outfit, "Police")
+	t.eq(L.Kinds.Eletronicos.Outfit, "Riot")
+	t.eq(L.Kinds.Joalheria.Outfit, "FBI")
+	-- cada peça do Blender de um tipo tem a linha dela (o membro existe no R15 padrão) e o ponto, o giro em graus
+	for kind, look in L.Kinds do
+		for _, name in look.Gear or {} do
+			local row = L.Gear[name]
+			t.check(row ~= nil and L.R15[row.Part] ~= nil, kind .. ": " .. name .. " com linha no Gear e membro no R15")
+			t.check(row ~= nil and #row.Offset == 3 and #row.Rot == 3, kind .. ": " .. name .. " com Offset e Rot")
+		end
 	end
-	t.eq(L.Kinds.Joalheria.Outfit, "Suit")
 end
