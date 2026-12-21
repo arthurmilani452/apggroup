@@ -13925,6 +13925,8 @@ type Officer = {
 	lastNear: number,
 	nextAttack: number,
 	alarmShop: string?,
+	lane: Lane?, -- a pista em que patrulha (de ponta a ponta, sem trocar para a outra calçada)
+	pushUntil: number, -- empurrando a porta da frente da loja: parado até aqui
 	goal: Vector3?,
 	goalSince: number,
 	pauseUntil: number,
@@ -14147,6 +14149,8 @@ local function spawnOfficer(zone: number, n: number)
 		lastNear = now,
 		nextAttack = 0,
 		alarmShop = nil,
+		lane = nearestLane(zone, cf.Position),
+		pushUntil = 0,
 		goal = nil,
 		goalSince = now,
 		pauseUntil = 0,
@@ -14311,6 +14315,27 @@ local function stand(o: Officer)
 	o.humanoid:MoveTo(o.root.Position)
 end
 
+-- a porta da frente fechada da loja do alarme entre ele e `goal`: empurra (ShopDoors.PushFor abre) e fica parado pelo tempo
+-- devolvido, como o segurança. true = parado agora. Sem o ShopDoors (ou sem porta no caminho), false e nada muda.
+local function pushDoor(o: Officer, shopId: string, goal: Vector3, now: number): boolean
+	if now < o.pushUntil then
+		stand(o)
+		return true
+	end
+	local doors = Registry.ShopDoors
+	if doors == nil or not doors.Blocks(shopId, o.root.Position, goal) then
+		return false
+	end
+	local waitFor = doors.PushFor(shopId, o.root.Position)
+	if waitFor <= 0 then
+		return false
+	end
+	o.pushUntil = now + waitFor
+	o.waypoints = nil
+	stand(o)
+	return true
+end
+
 ---------------------------------------------------------------------
 -- Lojas, alarme e quem segura
 ---------------------------------------------------------------------
@@ -14378,6 +14403,7 @@ type Ctx = {
 	byId: { [number]: any },
 	alarms: { [string]: boolean },
 	shopModels: { [string]: Model },
+	alarmZone: { [string]: number },
 }
 
 local function inTutorial(player: any): boolean
@@ -14403,12 +14429,15 @@ local function patrol(o: Officer, now: number)
 		goal = nil -- não chegou nunca (preso): sorteia outro
 	end
 	if goal == nil then
-		local lanes = laneByZone[o.zone]
-		if not lanes or #lanes == 0 then
+		-- a pista inteira, de ponta a ponta, na mesma calçada (as pistas já são cortadas onde há obstáculo: nunca atravessa a rua)
+		local lane = o.lane
+		if lane == nil then
+			lane = nearestLane(o.zone, o.root.Position)
+			o.lane = lane
+		end
+		if lane == nil then
 			return
 		end
-		local lane = lanes[rng:NextInteger(1, #lanes)]
-		-- a ponta mais longe: anda a pista inteira
 		local pos = o.root.Position
 		goal = if flatDist(pos, lane.A) > flatDist(pos, lane.B) then lane.A else lane.B
 		o.goal = goal
@@ -14425,7 +14454,8 @@ end
 
 -- volta para a pista mais perto depois de perseguir ou de correr ao alarme
 local function backToLane(o: Officer, now: number)
-	local _, point = nearestLane(o.zone, o.root.Position)
+	local lane, point = nearestLane(o.zone, o.root.Position)
+	o.lane = lane
 	o.goal = point
 	o.goalSince = now
 	o.pauseUntil = 0
@@ -14471,6 +14501,8 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 	-- alvo
 	local d = o.data
 	d.X, d.Z = o.root.Position.X, o.root.Position.Z
+	-- com o alarme, quem veio da zona vizinha também persegue quem segura na zona da loja (o Pick só pega gente da Zone dele)
+	d.Zone = if alarm then ctx.alarmZone[alarm] or o.zone else o.zone
 	d.AttackerId = o.attackerId
 	d.AttackerUntil = o.attackerUntil
 	d.AlarmShop = alarm
@@ -14532,6 +14564,8 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 					effect("Hit_Guard", targetRoot.Position)
 				end
 			end
+		elseif alarm and pushDoor(o, alarm, targetRoot.Position, now) then
+			return
 		else
 			moveToward(o, targetRoot.Position, now)
 		end
@@ -14665,7 +14699,7 @@ local function aiStep()
 		end
 	end
 
-	local ctx: Ctx = { now = now, people = people, byId = byId, alarms = alarms, shopModels = shopModels }
+	local ctx: Ctx = { now = now, people = people, byId = byId, alarms = alarms, shopModels = shopModels, alarmZone = alarmZone }
 	for model, o in officers do
 		if o.model.Parent then
 			local ok, err = pcall(stepOfficer, o, now, ctx)

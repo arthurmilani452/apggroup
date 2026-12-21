@@ -2168,23 +2168,29 @@ do
 			r.chased = who.attrs.Chased == true
 			pcall(PO.OnHit, officer, other) -- bateu no policial no meio da perseguição: ele vira o alvo
 			r.attacker = waitFor(function() return other.attrs.Chased == true end, 2)
-			-- a praça é lugar seguro: ele desiste no passo seguinte
 			other.Parent = nil
 			PO.OnPlayerRemoving(other)
 			other.Character:Destroy()
 			PO.Source = function() return { who } end
+			-- a praça é lugar seguro: antes, ele volta a perseguir o carregador (precondição) e é posto 8 studs fora da pista
+			r.rechased0 = waitFor(chasing, 5)
+			local home = officer.HumanoidRootPart.CFrame
+			officer:PivotTo(home + Vector3.new(0, 0, if home.Z > 0 then -8 else 8))
 			who.Character:PivotTo(CFrame.new(0, spot.Y, 0))
-			r.gaveUp = waitFor(function() return not chasing() end, 2)
-			task.wait(0.4)
+			r.gaveUp = waitFor(function() return not chasing() end, 3)
+			task.wait(0.6)
 			r.chasedOff = who.attrs.Chased ~= true
 			r.knocked = officer:GetAttribute("Knocked") == true
-			-- o alvo some sem aviso (Parent nil) e depois com o OnPlayerRemoving
+			-- volta para a pista (o MoveTo aponta para a linha da calçada, em z = o do posto)
+			r.backLane = math.abs(officer.Humanoid.WalkToPoint.Z - home.Z) < 2.5
+			officer:PivotTo(home)
+			-- o alvo some sem aviso (Parent nil) e depois com o OnPlayerRemoving; cada um só vale se antes ele perseguia
 			who.Character:PivotTo(CFrame.new(spot))
-			waitFor(chasing, 5)
+			r.rechased1 = waitFor(chasing, 5)
 			who.Parent = nil
 			r.vanished = waitFor(function() return not chasing() end, 2) and who.attrs.Chased ~= true
 			who.Parent = Workspace
-			waitFor(chasing, 5)
+			r.rechased2 = waitFor(chasing, 5)
 			PO.OnPlayerRemoving(who)
 			r.removed = not chasing() and who.attrs.Chased ~= true
 			PO.Source = nil
@@ -2631,11 +2637,14 @@ def check(result):
     row(po.get("spot") is True and po.get("chasing") is True and po.get("chased") is True and po.get("attacker") is True,
         f"Polícia persegue o carregador a 30 studs na zona 3 (Chasing {po.get('chasing')}, Chased {po.get('chased')}); "
         f"quem bate nele vira o alvo ({po.get('attacker')})")
-    row(po.get("gaveUp") is True and po.get("chasedOff") is True and po.get("knocked") is False,
-        f"Polícia: o carregador na praça faz o policial desistir (Chasing desligou {po.get('gaveUp')}, Chased desligou {po.get('chasedOff')})")
-    row(po.get("vanished") is True and po.get("removed") is True and po.get("errors") == 0,
-        f"Polícia: alvo some (sem aviso {po.get('vanished')}, OnPlayerRemoving {po.get('removed')}) e o Output fica sem erro da Police "
-        f"({po.get('errors')})")
+    row(po.get("rechased0") is True and po.get("gaveUp") is True and po.get("chasedOff") is True and po.get("knocked") is False
+        and po.get("backLane") is True,
+        f"Polícia: perseguindo (antes {po.get('rechased0')}), o carregador vai para a praça: o policial desiste (Chasing desligou "
+        f"{po.get('gaveUp')}, Chased desligou {po.get('chasedOff')}) e volta para a pista ({po.get('backLane')})")
+    row(po.get("rechased1") is True and po.get("vanished") is True and po.get("rechased2") is True and po.get("removed") is True
+        and po.get("errors") == 0,
+        f"Polícia: alvo some (perseguia antes: {po.get('rechased1')}; sem aviso {po.get('vanished')}; de novo: {po.get('rechased2')}, "
+        f"OnPlayerRemoving {po.get('removed')}) e o Output fica sem erro da Police ({po.get('errors')})")
     doors = p.get("doors") or {}
     built = result.get("doorsBuilt") or []
     if built:

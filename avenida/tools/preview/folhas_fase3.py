@@ -471,7 +471,7 @@ FOLHAS = [
                   "está no tutorial não é perseguido.",
         fotos=[
             ("praia", "cam:351,5.2,28:344,4.2,19.5:2", ["--policia=2"], ("Praia (zona 2): um policial|Anda de ponta a ponta "
-             "da calçada, com uma pausa em cada ponta. Posado*")),
+             "do trecho da calçada, com uma pausa em cada ponta. Posado*")),
             ("deserto", "cam:539,5.2,-27:547,4.2,-19.5:3", ["--policia=3"], ("Deserto (zona 3): dois policiais|Cada zona de 3 a 5 "
              "tem dois, um atrás do outro. Posado*")),
             ("persegue_deserto", "cam:552,6,-34:552,3.8,-19.5:3", ["--policia=3:c"], ("Perseguição no Deserto|O contorno "
@@ -484,10 +484,10 @@ FOLHAS = [
         desenho=dict(arquivo="tabela", legenda=("Desenho: a velocidade da polícia em cada zona|E a esteira que quem carrega "
                                                 "precisa ter para fugir correndo")),
         nota="Como funciona"
-             "|Patrulha: cada policial anda pelas pistas da calçada da zona dele, de ponta a ponta, parando um pouco em cada ponta."
+             "|Patrulha: cada policial anda de ponta a ponta de um trecho da calçada da zona dele, sem atravessar a rua, parando um pouco em cada ponta."
              " Quando não tem jogador na zona nem nas vizinhas, ficam parados no posto, para não pesar no servidor."
              "|Persegue quem carrega malote ou item até 50 studs de distância; no alarme de uma loja, vai atrás de quem está "
-             "segurando o caixa ou o item, e um policial da zona do lado vem ajudar."
+             "segurando o caixa ou o item, e um policial da zona do lado vem ajudar e persegue quem está segurando. Se a porta da loja estiver fechada, ele empurra."
              "|Desiste depois de 15 s sem chegar perto, ou se o alvo entra na praça ou numa base (lá é seguro) ou sai da zona dele."
              " Não persegue quem ainda está no tutorial."
              "|Bate com o cassetete (12 de fôlego, a cada 1,2 s), sem arma de fogo e sem sangue. Se apanhar até a vida acabar, "
