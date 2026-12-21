@@ -21,8 +21,8 @@ import lawn  # noqa: E402
 import nature  # noqa: E402
 import shops as shops_mod  # noqa: E402
 from test_blender_models import BLENDER, rows  # noqa: E402
-from test_builder import (PART_CLASSES, _attrs, _box, _corners, _flag, _kids, _name, _pos, _prop, _walk,  # noqa: E402
-                          _workspace)
+from test_builder import (PART_CLASSES, VIEW_RADIUS, _attrs, _box, _budget_numbers, _corners, _flag, _kids, _name, _pos,  # noqa: E402
+                          _prop, _walk, _workspace, _zone_centres)
 
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 MODELS = ("ArvoreAlta", "ArvoreFlorida", "TufoFlores", "Toco")
@@ -30,15 +30,15 @@ TREES = ("ArvoreAlta", "ArvoreFlorida")
 TREE_TRIS, SMALL_TRIS = 1500, 600
 CLEAR = 2.0  # a folga mínima (studs) de qualquer peça nova até pista, caminho, terreno, porta, parede e detalhe de parede
 RADIUS = 12.0  # vizinhos a até isso não podem parecer cópia
-VIEW_RADIUS = 300  # a vista do celular (o mesmo do test_swap_triangle_budget)
 
-# O que o mapa tinha ANTES desta tarefa (o commit b9fdb8f, medido): os triângulos por vista (a conta do test_swap_triangle_budget)
-# e as peças. O teto das vistas é de 600.000 e o das peças, 10.000; sobrou pouco, e as Tasks 3, 4 e 5 também precisam de lugar:
-# esta tarefa usa no máximo 40% do que sobrava de cada um.
-BASE_VIEW = {0: 524956, 1: 580270, 2: 409694, 3: 380108, 4: 379132, 5: 315286, 6: 201980, 7: 68456, 8: 42660}
-BASE_PARTS = 9054
+# Os tetos do celular (o que o test_swap_triangle_budget e o test_part_budget conferem). O que o mapa tinha ANTES desta tarefa NÃO é uma
+# cópia congelada: sai da conta viva (test_builder._budget_numbers, a mesma do test_swap_triangle_budget, com as casas, pistões, cercas,
+# bichinhos...) menos o que esta tarefa pôs; assim, se uma tarefa depois mudar o mapa, a conta acompanha. As Tasks 3, 4 e 5 também
+# precisam de lugar: esta tarefa usa no máximo 40% do que sobrava de cada vista e das peças.
 VIEW_CAP, PART_CAP = 600000, 10000
 LAWN_SHARE = 0.40
+ROUND_TRIS = "ArvoreRedonda"  # o que cada árvore trocada (lawn.replace_tree) era
+ROUND_PARTS = 7  # as peças dela: Anchor, Hitbox, Trunk e 4 Leaves (8 com o galho; a conta é a favor do gramado: não conta a mais)
 
 
 @pytest.fixture(scope="module")
@@ -53,12 +53,18 @@ def _pieces(ws):
     out = []
     for m in _walk(_kids(ws)["Map"]):
         attrs = _attrs(m)
-        if m.get("class") == "Model" and attrs.get("Model3D") in MODELS:
+        if m.get("class") == "Model" and attrs.get("Model3D") in MODELS and _name(m).startswith("Lawn"):
             ax, ay, az = _pos(_kids(m)["Anchor"])
             cf = _prop(_kids(m)["Anchor"], "CFrame")
             ry = math.degrees(math.atan2(float(cf.find("R02").text), float(cf.find("R00").text)))
             out.append((m, attrs["Model3D"], (ax, az), ry, attrs.get("Model3DScale", 1.0)))
     return out
+
+
+def _replaced(ws):
+    """As árvores redondas que viraram ArvoreAlta ou ArvoreFlorida (lawn.replace_tree): o Model continua chamado Tree."""
+    return [(m, _attrs(m)["Model3D"], _pos(_kids(m)["Anchor"])) for m in _walk(_kids(ws)["Map"])
+            if m.get("class") == "Model" and _name(m) == "Tree" and _attrs(m).get("Model3D") in TREES]
 
 
 def _dist_rect(x, z, pts):
@@ -368,7 +374,8 @@ def test_lawn_collides_only_at_the_trunk(mapa):
     """Boneco e pedestre nunca se enganchariam: a árvore só tem a Hitbox (o cilindro do tronco, até 1,6 de diâmetro); o tufo e o
     toco não colidem, não são tocados nem entram na consulta; e as peças em blocos de baixo não colidem em nenhum dos quatro."""
     ws, _, _, _ = mapa
-    for m, name, (x, z), ry, scale in _pieces(ws):
+    extra = [(m, n, (p[0], p[2]), 0, _attrs(m).get("Model3D") and _attrs(m).get("Model3DScale", 1.0)) for m, n, p in _replaced(ws)]
+    for m, name, (x, z), ry, scale in _pieces(ws) + extra:
         k = scale if isinstance(scale, float) else 1.0
         hits = [p for p in _walk(m) if p.get("class") in PART_CLASSES and _flag(p, "CanCollide")]
         names = [_name(p) for p in hits]
@@ -431,38 +438,76 @@ def test_lawn_scatter_varies(mapa):
 
 def _tris_by_view(pieces, stats):
     out = dict.fromkeys(range(9), 0)
-    centres = {0: (0.0, 0.0), **{n: (common.MAP["AvenueStartX"] + (n - 0.5) * common.MAP["ZoneLength"], 0.0) for n in range(1, 9)}}
     for _, name, (x, z), _, _ in pieces:
-        for n, (cx, cz) in centres.items():
+        for n, (cx, cz) in _zone_centres().items():
             if math.hypot(x - cx, z - cz) <= VIEW_RADIUS:
                 out[n] += stats[name]["triangles"]
     return out
 
 
-def test_lawn_stays_inside_the_budget(mapa):
-    """Os orçamentos (o limite de verdade é o do celular): as peças do gramado, juntas, usam no máximo 40% do que sobrava de
-    cada vista (o teto de 600.000 triângulos menos o que o mapa tinha antes; BASE_VIEW) e das peças (10.000 menos 9.054), para as
-    Tasks 3, 4 e 5 terem lugar. O que cada gramado pode gastar fica nas cotas de lawn.QUOTAS, que somam dentro disso."""
-    ws, _, _, _ = mapa
-    found = _pieces(ws)
+def _task_delta(ws):
+    """O que esta tarefa mudou no orçamento: (triângulos por vista, peças), as peças do gramado mais a troca das redondas (a nova menos
+    a redonda de antes), e o que o mapa tinha antes (a conta viva menos isso)."""
     stats = rows()
-    used = _tris_by_view(found, stats)
-    for n, base in BASE_VIEW.items():
-        assert used[n] <= LAWN_SHARE * (VIEW_CAP - base) + 1e-6, (n, used[n], LAWN_SHARE * (VIEW_CAP - base))
-    parts = sum(1 for p in _own_parts(found))
-    assert parts <= LAWN_SHARE * (PART_CAP - BASE_PARTS), (parts, LAWN_SHARE * (PART_CAP - BASE_PARTS))
-    total = [i for i in _walk(ws) if i.get("class") in PART_CLASSES]
-    assert len(total) <= PART_CAP and len(total) - parts == BASE_PARTS, (len(total), parts)  # o resto do mapa não mudou
+    found, replaced = _pieces(ws), _replaced(ws)
+    tris = _tris_by_view(found, stats)
+    swap = _tris_by_view([(None, n, (p[0], p[2]), 0, 0) for _, n, p in replaced], stats)
+    round_ = _tris_by_view([(None, ROUND_TRIS, (p[0], p[2]), 0, 0) for _, _, p in replaced], stats)
+    delta = {n: tris[n] + swap[n] - round_[n] for n in tris}
+    parts = sum(1 for _ in _own_parts(found)) + sum(len([p for p in _walk(m) if p.get("class") in PART_CLASSES]) - ROUND_PARTS
+                                                    for m, _, _ in replaced)
+    live = _budget_numbers(ws)["por zona"]
+    total = len([i for i in _walk(ws) if i.get("class") in PART_CLASSES])
+    return delta, parts, {n: live[n] - delta[n] for n in live}, total - parts
+
+
+def test_lawn_stays_inside_the_budget(mapa):
+    """Os orçamentos (o limite de verdade é o do celular): o que a tarefa pôs (as peças do gramado e a troca das redondas) usa no
+    máximo 40% do que sobrava de cada vista (600.000 triângulos menos o que o mapa tinha antes, tirado da conta viva do
+    test_swap_triangle_budget) e das peças (10.000 menos as de antes). Cada gramado fica dentro da cota dele (lawn.QUOTAS), e as
+    cotas somam dentro dos 40%."""
+    ws, _, _, _ = mapa
+    delta, parts, base, base_parts = _task_delta(ws)
+    for n in base:
+        assert delta[n] <= LAWN_SHARE * (VIEW_CAP - base[n]) + 1e-6, (n, delta[n], LAWN_SHARE * (VIEW_CAP - base[n]))
+    assert parts <= LAWN_SHARE * (PART_CAP - base_parts), (parts, LAWN_SHARE * (PART_CAP - base_parts))
+    assert len([i for i in _walk(ws) if i.get("class") in PART_CLASSES]) <= PART_CAP
     quotas = lawn.QUOTAS
-    assert sum(q["parts"] for q in quotas.values()) <= LAWN_SHARE * (PART_CAP - BASE_PARTS)
-    for n, base in BASE_VIEW.items():
-        assert sum(q["tris"].get(n, 0) for q in quotas.values()) <= LAWN_SHARE * (VIEW_CAP - base) + 1e-6, n
+    assert sum(q["parts"] for q in quotas.values()) <= LAWN_SHARE * (PART_CAP - base_parts)
+    for n in base:
+        assert sum(q["tris"].get(n, 0) for q in quotas.values()) <= LAWN_SHARE * (VIEW_CAP - base[n]) + 1e-6, n
+    found, stats = _pieces(ws), rows()
     for name, q in quotas.items():  # cada gramado ficou dentro da cota dele
         mine = [p for p in found if lawn.site_of(p[2][0], p[2][1]) == name]
         assert mine, name
         got = _tris_by_view(mine, stats)
         assert all(got[n] <= q["tris"].get(n, 0) for n in got), (name, got, q["tris"])
         assert sum(1 for p in _own_parts(mine)) <= q["parts"], name
+
+
+def test_round_trees_are_replaced_by_tall_and_flowering(mapa):
+    """Contra o "mesmas árvores redondas em todo lugar": uma parte das árvores redondas do gramado (as bases e as zonas 1 e 5) é
+    trocada, de um em um, por ArvoreAlta ou ArvoreFlorida (lawn.variant_for, pela posição, sem sortear); as duas aparecem, a troca fica longe
+    da avenida e só o tronco colide, e as redondas continuam no resto do mapa."""
+    ws, anchors, _, _ = mapa
+    swapped = _replaced(ws)
+    assert {n for _, n, _ in swapped} == set(TREES) and len(swapped) >= 4, [(n, p) for _, n, p in swapped]
+    for m, n, (x, y, z) in swapped:
+        assert abs(z) >= 30 and lawn.site_of(x, z) is not None, (n, x, z)
+        hits = [_name(p) for p in _walk(m) if p.get("class") in PART_CLASSES and _flag(p, "CanCollide")]
+        assert hits == ["Hitbox"], (n, hits)
+        assert {"Trunk", "Leaves"} <= set(_kids(m)), (n, sorted(_kids(m)))
+    assert sum(1 for a in anchors if a[0] == "ArvoreRedonda") >= 60
+
+
+def test_lawn_tufts_and_stumps_are_big_enough_to_notice(mapa):
+    """Tufo e toco saem grandes (a escala não custa triângulo): o tufo de 1,6 a 2,2 vezes (3,8 a 5,3 studs de largura) e o toco de 1,3 a 1,8."""
+    ws, _, _, _ = mapa
+    for _, name, _, _, scale in _pieces(ws):
+        if name in TREES:
+            continue
+        lo, hi = {"TufoFlores": (1.6, 2.2), "Toco": (1.3, 1.8)}[name]
+        assert lo - 1e-6 <= scale <= hi + 1e-6, (name, scale)
 
 
 def test_lawn_density_achieved(mapa):

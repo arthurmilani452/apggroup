@@ -224,7 +224,9 @@ def tree_spot_ok(x, z):
     west, east, side = TREE_WALLS
     if not (west <= x <= east and abs(z) <= side):
         return True
+    import lawn  # (as redondas trocadas por árvore alta ou florida, lawn.replace_tree, continuam contando na cota)
     placed = [p for n, p, _, _ in ANCHORS if n in TREE_MODELS and west <= p[0] <= east and abs(p[2]) <= side]
+    placed += [(x, 0.0, z) for x, z in lawn.REPLACED if west <= x <= east and abs(z) <= side]
     if len(placed) >= TREE_MAX:
         return False
     region = _tree_region(x)
@@ -268,6 +270,24 @@ def tree(parent, x, z, y0=FLOOR, s=1.0, kind="round", leaf=None, trunk=(110, 76,
     kind: round (bolas de tamanhos diferentes e, nas grandes, um galho), block (cubos girados, como as artes) ou pine."""
     if not tree_spot_ok(x, z):
         return False
+    import lawn  # parte E, Task 2: um terço das árvores redondas do gramado vira árvore alta ou florida
+    variant = lawn.variant_for(x, z, kind, s)
+    if variant:
+        # a redonda é desenhada de mentira (some do mapa) para gastar os mesmos sorteios de antes; a nova sorteia à parte e o RNG volta
+        # ao ponto em que a redonda o deixaria: o resto do mapa sai igual
+        boxes, anchors = len(BOXES), len(ANCHORS)
+        _round_tree(Inst("Model", "Skipped"), x, z, y0, s, kind, leaf, trunk)
+        del BOXES[boxes:]
+        del ANCHORS[anchors:]
+        after = RNG.getstate()
+        lawn.replace_tree(parent, variant, x, z, y0, s, RNG.uniform(0, 360), leaf)
+        RNG.setstate(after)
+        return True
+    return _round_tree(parent, x, z, y0, s, kind, leaf, trunk)
+
+
+def _round_tree(parent, x, z, y0, s, kind, leaf, trunk):
+    """Os blocos da árvore redonda, do bloco ou do pinheiro (o corpo do tree, depois de conferir o lugar)."""
     parent = _tree_model(parent, "Pinheiro" if kind == "pine" else "ArvoreRedonda", "Tree", x, z, y0, s, RNG.uniform(0, 360), 1.3, True)
     leaf = leaf or RNG.choice(LEAF)
     dark = tuple(int(c * 0.82) for c in leaf)

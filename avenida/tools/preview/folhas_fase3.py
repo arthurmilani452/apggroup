@@ -1517,9 +1517,9 @@ FOLHAS.append(dict(
 # "depois", o de agora. Câmeras: o gramado atrás das bases, o gramado da zona 1 (o Bairro) e o da zona 5 (o Bairro Nobre).
 GRAMADO_ANTES = "b9fdb8f"
 GRAMADO = [
-    ("bases", "cam:-150,16,-150:-120,1,-190:0"),
-    ("zona1", "cam:165,9,-118:140,1,-98:1"),
-    ("zona5", "cam:935,10,-40:905,1,-80:5"),
+    ("bases", "cam:-30,9,-205:-72,5,-232:0"),
+    ("zona1", "cam:150,8,-125:150,4,-102:1"),
+    ("zona5", "cam:860,6,50:857,2,80:5"),
 ]
 
 
@@ -1559,18 +1559,20 @@ DESENHOS["gramado"] = desenhos_gramado  # junta ao registro de cima (a 46_gramad
 FOLHAS.append(dict(
     nome="46_gramado", titulo="Gramado com mais vida", desenhos="gramado",
     subtitulo="O gramado em volta das bases e nos bairros era um tapete liso, só o xadrez. Agora tem árvores altas, árvores "
-              "floridas, tufos de flores e tocos, cada um de um jeito, espalhados pelos cantos.",
+              "floridas, tufos de flores e tocos bem maiores, cada um de um jeito, espalhados pelos cantos.",
     fotos=[
-        ("antes_bases", None, [], "Atrás das bases, antes|Só o xadrez verde e as mesmas árvores redondas"),
+        ("antes_bases", None, [], "Atrás das bases, antes|Só o xadrez verde e as árvores redondas de sempre"),
         ("antes_zona1", None, [], "O Bairro, antes|Gramado liso atrás das casinhas"),
-        ("antes_zona5", None, [], "O Bairro Nobre, antes|Gramado escuro e vazio em volta das mansões"),
-        ("depois_bases", None, [], "Atrás das bases, depois|Uma árvore florida, flores e tocos no gramado"),
-        ("depois_zona1", None, [], "O Bairro, depois|Tufos de flores e tocos atrás das casinhas"),
-        ("depois_zona5", None, [], "O Bairro Nobre, depois|Tufos de flores e tocos espalhados no gramado"),
+        ("antes_zona5", None, [], "O Bairro Nobre, antes|Gramado escuro e vazio ao lado da mansão"),
+        ("depois_bases", None, [], "Atrás das bases, depois|Uma árvore alta e fina, e tocos de árvore"),
+        ("depois_zona1", None, [], "O Bairro, depois|Árvore florida pêssego, tufos de flores e tocos maiores"),
+        ("depois_zona5", None, [], "O Bairro Nobre, depois|Árvore florida lilás e tocos no gramado"),
     ],
     nota="O que entrou"
          "|Quatro enfeites novos: árvore alta e fina, árvore florida de copa rosa, branca, pêssego ou lilás, tufo de flores e "
          "toco de árvore com cogumelo. Cada um sai num tamanho e num giro diferentes, então nenhum vizinho parece cópia."
+         "|Uma parte das árvores redondas que já existiam foi trocada por árvores altas e floridas (uma por uma, então quase não pesa mais "
+         "no celular), e os tufos e tocos ficam grandes o bastante para a gente reparar."
          "|Só o tronco das árvores é duro. Tufos e tocos a gente atravessa, e nada fica em cima de calçada, caminho das bases, "
          "terreno, porta ou parede de loja."
          "|São poucos de propósito: o jogo precisa rodar leve no celular, e o mapa já estava perto do limite. Onde sobrava menos "

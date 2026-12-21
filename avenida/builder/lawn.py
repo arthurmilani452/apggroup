@@ -36,7 +36,7 @@ TRIS = {"ArvoreAlta": 752, "ArvoreFlorida": 812, "TufoFlores": 272, "Toco": 340}
 PARTS = {"ArvoreAlta": 5, "ArvoreFlorida": 5, "TufoFlores": 3, "Toco": 2}
 # quanto cada tipo entra no sorteio (as árvores são poucas: custam mais peças e triângulos) e a escala sorteada de cada um
 WEIGHTS = {"ArvoreAlta": 0.09, "ArvoreFlorida": 0.09, "TufoFlores": 0.42, "Toco": 0.40}
-SCALES = {"ArvoreAlta": (0.85, 1.3), "ArvoreFlorida": (0.85, 1.3), "TufoFlores": (0.8, 1.5), "Toco": (0.75, 1.5)}
+SCALES = {"ArvoreAlta": (0.85, 1.3), "ArvoreFlorida": (0.85, 1.3), "TufoFlores": (1.6, 2.2), "Toco": (1.3, 1.8)}
 
 # As cotas de cada gramado: peças (todas, a Anchor e a Hitbox incluídas) e triângulos por vista. 40% do que sobrava em cada vista
 # (600.000 menos o que o mapa tinha antes da tarefa: praça 524.956, zona 1 580.270, zona 2 409.694, zona 3 380.108, zona 4 379.132, zona
@@ -49,9 +49,9 @@ QUOTAS = {
     "zona5": dict(parts=140, tris={4: 30000, 5: 30000, 6: 20000}),
 }
 # A densidade que coube (a meta do plano era uma peça a cada 400 studs² livres, o que não cabe no teto de peças): o gramado livre
-# (lawn.free_area) por peça, no máximo, em cada lugar e no total (medido: bases 1.220, zona 1 5.488, zona 5 1.173, tudo 1.544; a zona 1
+# (lawn.free_area) por peça, no máximo, em cada lugar e no total (medido: bases ~1.3, zona 1 ~5.5, zona 5 1.290, tudo ~1.65; a zona 1
 # é a que pesa, porque a vista dela já estava a 19.730 triângulos do teto). O test_lawn_density_achieved confere.
-DENSITY = dict(goal=400, free=dict(bases=1300, zona1=5600, zona5=1250), overall=1600)
+DENSITY = dict(goal=400, free=dict(bases=1400, zona1=6000, zona5=1300), overall=1700)
 
 SHOP_CLEAR = 5.0  # da parede da loja até o pé da peça (o footprint do shops.py já tem 2 de folga da parede): os detalhes de parede da
 # Task 1 saem até 2,4 da parede, então sobram 2,6 deles até a borda da peça; as árvores ficam mais longe (SHOP_CLEAR_TREE: 3,6)
@@ -79,11 +79,13 @@ def _model_box(name):
     return None if row is None else (row["min"], row["max"])
 
 
+REPLACED = []  # (x, z) das árvores redondas que viraram ArvoreAlta ou ArvoreFlorida (replace_tree): a cota de árvores do decor as conta
 PIECES = []  # (primeiro, último + 1) de common.BOXES de cada peça do gramado: o test_lawn_scatter tira as peças dele do que já havia
 
 
 def reset():
     PIECES.clear()
+    REPLACED.clear()
 
 
 def site_of(x, z):
@@ -194,10 +196,10 @@ def static_blocked(x, z, r):
 
 # ---------------------------------------------------------------------------------------------------- as peças
 
-def _tree_blocks(m, name, x, z, y0, s):
+def _tree_blocks(m, name, x, z, y0, s, leaf=None):
     """A versão em blocos de uma árvore: o tronco e a copa (uma bola grande e uma menor em cima), nas cores da âncora. Devolve as
     cores que a âncora repinta (Color_<Rótulo>)."""
-    leaf = RNG.choice(LEAF)
+    leaf = leaf or RNG.choice(LEAF)
     if name == "ArvoreAlta":
         C(m, "Trunk", x, y0 + 3.8 * s, z, 7.6 * s, 1.2 * s, BARK, "Wood")
         B(m, "Leaves", x, y0 + 9.4 * s, z, 6.2 * s, tuple(int(c * 0.82) for c in leaf), "LeafyGrass")
@@ -224,12 +226,12 @@ def _stump_blocks(m, x, z, y0, s):
     C(m, "Trunk", x, y0 + 0.65 * s, z, 1.3 * s, 2.0 * s, BARK, "Wood", shadow=False)
 
 
-def place(parent, name, x, z, ry, s, y0=FLOOR):
+def place(parent, name, x, z, ry, s, y0=FLOOR, leaf=None, holder=None):
     """Põe a peça `name` em (x, z): o Model com a versão em blocos e a âncora (e, nas árvores, a Hitbox do tronco)."""
     first = len(BOXES)
-    m = Inst("Model", {"ArvoreAlta": "LawnTree", "ArvoreFlorida": "LawnTree", "TufoFlores": "LawnTuft", "Toco": "LawnStump"}[name])
+    m = Inst("Model", holder or {"ArvoreAlta": "LawnTree", "ArvoreFlorida": "LawnTree", "TufoFlores": "LawnTuft", "Toco": "LawnStump"}[name])
     if name in nature.LAWN_TREES:
-        colors = _tree_blocks(m, name, x, z, y0, s)
+        colors = _tree_blocks(m, name, x, z, y0, s, leaf)
     elif name == "TufoFlores":
         colors = _tuft_blocks(m, x, z, y0, s, ry % 90)
     else:
@@ -239,6 +241,24 @@ def place(parent, name, x, z, ry, s, y0=FLOOR):
     hitboxes(m, nature.LAWN[name]["solids"], x, y0, z, ry=0.0, scale=s)
     parent.add(m)
     PIECES.append((first, len(BOXES)))
+    return m
+
+
+def variant_for(x, z, kind, s):
+    """A troca das árvores redondas do mapa (decor.tree): um terço das árvores de gramado (as bases e as zonas 1 e 5, dentro dos muros, a
+    30 ou mais da avenida, sem pinheiro e sem a árvore da casa na árvore) vira ArvoreAlta ou ArvoreFlorida, pela posição (sem sortear: o
+    resto do mapa sai igual). A troca é de uma por uma: quase o mesmo custo de triângulos, só a cara muda."""
+    if kind == "pine" or s >= 2.0 or abs(z) < 30 or abs(z) > 255 or not -255 < x < 1700 or site_of(x, z) is None:
+        return None
+    return {0: "ArvoreAlta", 1: "ArvoreFlorida"}.get(int(abs(x) * 7 + abs(z) * 13) % 6)
+
+
+def replace_tree(parent, name, x, z, y0, s, ry, leaf=None):
+    """Põe `name` no lugar de uma árvore redonda de escala s (a escala do modelo novo é 0,8 dela, entre 0,85 e 1,4: ele é mais alto)."""
+    s2 = round(min(1.4, max(0.85, 0.8 * s)), 2)
+    m = place(parent, name, x, z, ry, s2, y0, leaf=leaf, holder="Tree")
+    REPLACED.append((x, z))
+    del PIECES[-1]  # (não é uma peça do gramado: não conta na cota dele)
     return m
 
 
