@@ -1751,11 +1751,11 @@ FOLHAS.append(dict(
         ("antes_posto_lado", None, [], "Posto, antes (lado)|Só os dois painéis vermelhos"),
         ("depois_posto_lado", None, [], "Posto, depois (lado)|Janelas, cartaz e caixa de luz entre os painéis"),
         ("antes_posto_fundo", None, [], "Posto, antes (fundo)|Só parede laranja e a porta dos fundos"),
-        ("depois_posto_fundo", None, [], "Posto, depois (fundo)|Janela, ar-condicionado, cartaz, caixa de luz e calha; a porta fica livre"),
+        ("depois_posto_fundo", None, [], "Posto, depois (fundo)|Janela grande, ar-condicionado, cartaz e caixa de luz; a porta dos fundos fica livre"),
     ],
     nota="O que entrou"
-         "|Cinco enfeites pequenos, espalhados pelas laterais e pelo fundo das cinco lojas (a Pastelaria e os Eletrônicos também "
-         "ganharam): janela com peitoril, calha, ar-condicionado, caixa de luz e cartaz. A moldura das janelas e o papel dos "
+         "|Cinco tipos de enfeite, de pequenos (caixa de luz, cartaz) a bem grandes (as janelas), espalhados pelas laterais e pelo fundo "
+         "das cinco lojas (a Pastelaria e os Eletrônicos também ganharam): janela com peitoril, calha, ar-condicionado, caixa de luz e cartaz. A moldura das janelas e o papel dos "
          "cartazes pegam a cor de cada loja."
          "|Ficam rentes à parede e não atrapalham nada: ninguém esbarra neles, e a porta da frente, a porta dos fundos e as "
          "vitrines continuam livres."
@@ -2000,21 +2000,21 @@ FOLHAS.append(dict(
         ("antes_portal", None, [], "A barreira, antes|Uma parede lisa com a placa EM BREVE e as três artes"),
         ("depois_portal", None, [], "A barreira, depois|Um arco amarelo com lâmpadas coloridas e o letreiro NOVAS ZONAS"),
         ("antes_cima", None, [], "As zonas 6 e 7 de cima, antes|Chão quadriculado vazio, só o prédio em obra e os tapumes"),
-        ("depois_cima", None, [], "As zonas 6 e 7 de cima, depois|O arco na entrada e flores e árvores espalhadas no chão"),
+        ("depois_cima", None, [], "As zonas 6 e 7 de cima, depois|O arco na entrada e, no chão, árvores, tufos de flores e tocos"),
         ("antes_zona6_arvores", None, [], "Centro Financeiro, antes|Só o prédio em obra e o operário, no chão quadriculado"),
-        ("depois_zona6_arvores", None, [], "Centro Financeiro, depois|Uma árvore alta e uma árvore florida no chão"),
+        ("depois_zona6_arvores", None, [], "Centro Financeiro, depois|Uma árvore alta e uma árvore de copa clara no chão"),
         ("antes_zona6_obra", None, [], "A obra do Centro Financeiro, antes|O prédio em obra sozinho, sem cerca"),
         ("depois_zona6_obra", None, [], "A obra do Centro Financeiro, depois|Cavaletes vermelhos e brancos e um cone na frente do prédio, flores no chão"),
         ("antes_zona7", None, [], "Montanha Nevada, antes|Neve lisa, só um monte de terra"),
         ("depois_zona7", None, [], "Montanha Nevada, depois|Uma árvore de folha escura e um toco na neve"),
         ("antes_zona8", None, [], "Vulcão, antes|O prédio em obra e poucas poças de lava, sem cerca"),
-        ("depois_zona8", None, [], "Vulcão, depois|Cavaletes e cones na frente do prédio, e mais poças de lava ao fundo"),
+        ("depois_zona8", None, [], "Vulcão, depois|Cavaletes e cones na frente do prédio"),
     ],
     nota="O que entrou"
          "|Na barreira: um portal com dois pilares amarelos na calçada, um arco com 11 lâmpadas coloridas e o letreiro NOVAS ZONAS, "
          "em português e em inglês. A placa EM BREVE e as três artes continuam atrás dele, e a barreira de trás continua fechando a avenida: "
          "ninguém passa."
-         "|Nas três praças: árvores altas e floridas, canteiros de flores, tufos, tocos e pedras (e, no Vulcão, mais poças de lava), "
+         "|Nas três praças: árvores altas e floridas, canteiros de flores, tufos, tocos e pedras (e, no Vulcão, foram postas mais poças de lava, que a foto não mostra), "
          "cada uma de um tamanho e num giro, sempre no maior espaço vazio que sobrava. A cerca de obra, de cavaletes vermelhos e brancos "
          "e cones, fica na frente dos prédios em obra."
          "|As zonas continuam fechadas: não tem loja, item, porta nem polícia lá, e dá para ver tudo isso só de longe, por cima da barreira."
@@ -2097,6 +2097,65 @@ def desenho_resumo_c(desenho, pasta):
 
 DESENHOS["44_parte_c"] = desenho_resumo_c
 
+
+
+# ---------------------------------------------------------------------------- a 50_acabamento (fechamento da parte E)
+# Os quadros são renders novos (nada de recorte das folhas 45 a 49); o desenho resume as cinco folhas.
+FOLHAS.append(dict(
+    nome="50_acabamento", titulo="Parte E: o mapa mais bem acabado", destaque=True,
+    subtitulo="Resumo da parte E: as lojas ganharam janelas e detalhes nas paredes, o gramado ganhou árvores e flores, os "
+              "enfeites de caixinha ficaram redondos, o Deserto e o ponto de nascer ganharam detalhes e as zonas 6 a 8, que "
+              "continuam fechadas, ganharam um portal e praças cheias.",
+    fotos=[
+        ("portal", "cam:1012,8,-4:1045,15,0:5", [], ("O portal NOVAS ZONAS|Na barreira do fim da zona 5, com as zonas "
+         "6 a 8 ainda fechadas (folha 49)")),
+        ("joalheria", "cam:922,9,12:951,8,44:5", [], ("Lado da Joalheria|Janelas, calha, caixas de luz e "
+         "ar-condicionado na parede (folha 45)")),
+        ("gramado", "cam:-30,9,-205:-72,5,-232:0", [], ("Gramado atrás das bases|Árvores e tocos no gramado (folha 46)")),
+        ("balanco", "cam:113,3.2,172.5:110.4,4.2,177.3:1", [], ("Balanço de pneu|Galho redondo, duas cordas e um pneu com "
+         "furo (folha 47)")),
+        ("disco", "cam:0,6,40:0,0.4,28:0", [], ("Ponto de nascer|Um disco redondo com uma estrela dourada (folha 48)")),
+    ],
+    desenho=dict(arquivo="resumo", legenda=("Desenho: o que a parte E traz|As folhas 45 a 49, uma linha para cada")),
+    nota="O que a parte E trouxe"
+         "|Lojas (folha 45): janelas, calhas, ar-condicionado, caixas de luz e cartazes nas laterais e no fundo das cinco lojas."
+         "|Gramado (folha 46): árvores altas e floridas, tufos de flores e tocos, cada um de um tamanho e num giro."
+         "|Enfeites (folha 47): caixa de correio, trave, balanço, toalha, bola de mato, telão e poça de lava, antes de caixinhas, "
+         "agora redondos."
+         "|Deserto e ponto de nascer (folha 48): ossadas, placas e postes na areia, a estrela dourada no chão onde o jogador "
+         "nasce e o telhado do Quiosque em fileiras."
+         "|Em breve (folha 49): as zonas 6 a 8 continuam fechadas, com um portal na barreira e as praças cheias."
+         "|O mapa chegou perto do limite do celular: para as próximas novidades vai ser preciso fazer uma limpeza antes."
+         "|As fotos são do programa de prévia do mapa, não do jogo rodando, e nenhuma é posada: a luz e as sombras do jogo de "
+         "verdade são um pouco diferentes."),
+)
+
+
+def desenho_resumo_e(desenho, pasta):
+    """O resumo da parte E, no Pillow em 1280 x 720: uma linha por folha (45 a 49)."""
+    linhas = [
+        ("45", "Lojas", "janelas e detalhes nas paredes dos lados"),
+        ("46", "Gramado", "árvores altas e floridas, flores e tocos"),
+        ("47", "Enfeites", "sete enfeites de caixinha viraram redondos"),
+        ("48", "Deserto", "ossadas, placas, postes e a estrela de nascer"),
+        ("49", "Em breve", "portal NOVAS ZONAS e praças cheias"),
+    ]
+    W, H = 1280, 720
+    img = Image.new("RGB", (W, H), sheet.CARTAO)
+    draw = ImageDraw.Draw(img)
+    pen = sheet._Pen(sheet.find_fonts(), 1)
+    cores = [sheet.AMARELO, (61, 139, 255), (255, 111, 181), (70, 200, 100)]
+    for i, (n, nome, texto) in enumerate(linhas):
+        y = 70 + i * 645 // 5
+        cor = cores[i % len(cores)]
+        draw.rounded_rectangle((30, y - 48, W - 30, y + 48), radius=22, fill=(31, 36, 58), outline=cor, width=5)
+        draw.text((70, y), n, font=pen("title", 50), fill=cor, anchor="lm")
+        draw.text((170, y), nome, font=pen("title", 44), fill=sheet.BRANCO, anchor="lm")
+        draw.text((430, y), texto, font=pen("label", 30), fill=sheet.APAGADO, anchor="lm")
+    img.save(os.path.join(pasta, f"{desenho['arquivo']}.png"))
+
+
+DESENHOS["50_acabamento"] = desenho_resumo_e  # junta ao registro de cima (a 50_acabamento, fechamento da parte E)
 
 
 def main(argv):

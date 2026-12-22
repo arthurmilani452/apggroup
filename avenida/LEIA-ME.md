@@ -333,6 +333,38 @@ Aqui não há polícia na zona 1 (tutorial), na praça nem nas bases. O jogo rod
   - Policial empurrando a porta da loja: com o alarme de uma loja ligado, pegue o caixa (ou um item) e corra para dentro da loja com a porta de vidro da frente fechada, com o policial atrás de você. Ele deve parar e empurrar a porta até abrir, em vez de ficar parado diante dela; só faz isso enquanto o alarme dessa loja está tocando.
 - Se falhar: diga a zona, o que o policial fez e o que era para fazer.
 
+### L. Mapa mais bem acabado (fase 3, parte E)
+Aqui o que mudou é só o que se vê: nada de regra nova de jogo. As fotos das folhas 45 a 50 (`avenida/art/fase3`) são da prévia 3D; a luz do Studio é um pouco diferente. Confira cada item de dia e de noite.
+
+**62. Laterais e fundos das lojas (folha 45)**
+- Faça: dê a volta nas cinco lojas (Pastelaria, Quiosque, Posto, Eletrônicos, Joalheria), olhando o lado esquerdo, o direito e o fundo de cada uma.
+- Deve: cada parede tem janelas, calhas, ar-condicionado, caixas de luz e cartazes, e nenhuma parede grande fica lisa. A porta dos fundos e as vitrines continuam livres, nada atravessa a parede ao lado e ninguém esbarra nos enfeites.
+- Se falhar: diga a loja, o lado e o enfeite que parece solto, escondido ou preso na parede.
+
+**63. Gramado (folha 46)**
+- Faça: ande pelo gramado atrás das bases, no Bairro (zona 1) e no Bairro Nobre (zona 5).
+- Deve: árvores altas e finas, árvores floridas, tufos de flores e tocos, cada um de um tamanho e num giro, sem dois vizinhos iguais. Só o tronco da árvore bate; tufo e toco a gente atravessa. Nada em cima de calçada, caminho das bases, porta ou parede de loja.
+
+**64. Enfeites redondos (folha 47)**
+- Faça: olhe uma caixa de correio do Bairro, as traves, o balanço de pneu, uma toalha de praia, uma bola de mato (Deserto), um telão de neon (zona 4) e uma poça de lava (Vulcão).
+- Deve: todos redondos, sem quina viva, nos mesmos lugares de antes; as caixas de correio do Bairro em cores variadas e as das bases na cor de cada base. O telão de neon continua mostrando a tela.
+
+**65. Deserto, ponto de nascer e Quiosque (folha 48)**
+- Faça: ande pelo Deserto longe da avenida, nasça na praça (ou volte à praça) e olhe o Quiosque.
+- Deve: ossadas, placas velhas e postes tortos na areia (na placa e no poste só o pé bate); no ponto de nascer, um disco redondo com uma estrela dourada, onde você nasce, sem esbarrar nele; o telhado do Quiosque em fileiras de palha.
+
+**66. O portal NOVAS ZONAS e as zonas 6 a 8 (folha 49)**
+- Faça: vá ao fim da zona 5 e olhe a barreira; depois olhe as zonas 6, 7 e 8 por cima dela (câmera livre no Studio).
+- Deve: um arco amarelo com lâmpadas coloridas e o letreiro NOVAS ZONAS (NEW ZONES em inglês), com a placa EM BREVE e as três artes atrás. Ninguém passa pela barreira nem pelo arco, e os pilares ficam na calçada, fora da pista dos pedestres. Atrás: praças com árvores, canteiros, tocos, pedras, poças de lava no Vulcão e cerca de obra na frente dos prédios em obra. Nenhuma loja, item, porta ou polícia lá.
+
+**67. Se um modelo não carregar**
+- Faça: com o jogo no Studio sem internet para o Roblox (ou com um id de modelo apagado no `Config.Models`), olhe os itens 62 a 66.
+- Deve: aparece no lugar a versão simples, de caixinhas, e nada some.
+
+**68. Celular com "gráficos baixos" e o peso do mapa**
+- Faça: no celular (ou no emulador do Studio, aparelho deitado), ligue "gráficos baixos" e ande da praça até o fim da zona 5, pela zona 1 (a mais pesada) e pela praça.
+- Deve: o jogo continua fluido, sem travar ao virar a câmera para as lojas e para o gramado, e o portal e os enfeites aparecem normalmente. O mapa está perto do limite de peso (9.810 de 10.000 peças): se travar, anote o aparelho e o lugar.
+
 ### H. Analytics
 **35. Eventos**
 - Faça: jogue o primeiro assalto e uma invasão; saia e entre de novo. Veja o *Output*.

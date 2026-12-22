@@ -307,3 +307,38 @@ Decisões do plano (C-1 a C-7, o dono pode desfazer) e decisões tomadas durante
   - A viatura da zona 3 fica meio atrás de um poste e o brilho da zona 5 é fraco; só a zona 2 tem foto de dia e de noite.
   - O aviso solto "[Economy] farm falhou" que o `game_check` mostrou uma vez vinha da própria conferência (um jogador de teste sem cofre); foi corrigido, e o dinheiro da base agora segue para os outros jogadores mesmo se um der erro.
   - Várias fotos das folhas têm detalhes de acabamento (a folha 42 tem palavras de programador nas notas, o policial de choque é escuro no fundo escuro, a tabela mostra "13.0" com ponto e não vírgula).
+
+## Fase 3, parte E: acabamento do mapa (21 e 22/12/2026)
+
+Decisões do plano e decisões tomadas durante a parte E. Cada uma diz o que muda para você e quanto custa se estiver errada. **A parte E ainda não foi publicada**: falta o seu "sim". O que entrou: detalhes nas paredes das lojas (folha 45), gramado com árvores altas e floridas, tufos e tocos (46), sete enfeites de caixinha que viraram redondos (47), ossadas, placas e postes no Deserto, a estrela no ponto de nascer e o telhado do Quiosque em fileiras (48), e as zonas 6 a 8 "Em breve" com o portal NOVAS ZONAS e as praças cheias, ainda fechadas (49). A folha 50 resume tudo.
+
+**Decisões do plano**
+- **Decisão E-A: As zonas 6 a 8 ficam fechadas.** O que muda para você: nada que dê para roubar, comprar ou abrir lá; só ficam bonitas de ver, por cima da barreira. A barreira continua sólida e ninguém passa. Custo se errada: tirar o portal e as peças das praças.
+- **Decisão E-B: Tudo novo é redondo e leve.** O que muda para você: cada modelo novo tem até 600 triângulos (árvores até 1.500), sem quina viva, no estilo dos bichinhos. Se um modelo não carregar no celular, aparece no lugar dele a versão de caixinhas e nada some. Custo se errada: um modelo a mais ou a menos.
+- **Decisão E-C: Nada novo atrapalha o caminho.** O que muda para você: o boneco passa livre por calçada, faixa, porta e caminho das bases; só o tronco de árvore e o pé de poste batem; toalha, tufo, poça e disco não batem em ninguém. Custo se errada: um enfeite que enganche precisa ser tirado de lá.
+- **Decisão E-D: O mapa sai sempre igual.** O que muda para você: cada árvore e cada enfeite está sempre no mesmo lugar, e cada família nova usa a sua própria "semente" de sorteio. Custo se errada: nenhum.
+- **Decisão E-E: Fotos de antes e depois.** O que muda para você: as folhas 45 a 50 são da prévia 3D, não do jogo rodando. Nenhuma foto da parte E é posada (marcada com "Posado*"). Custo se errada: nenhum.
+
+**Decisões durante a parte E**
+- **Decisão E1: Quem faz a poça de lava.** O que muda para você: as poças do Vulcão viraram modelo na tarefa dos enfeites, e a tarefa das zonas "Em breve" só pôs mais ao redor delas. Custo se errada: nenhum.
+- **Decisão E2: O peso é dividido entre as tarefas.** O que muda para você: cada tarefa só podia usar uma parte do que sobrava de peças e de triângulos, para não faltar para as seguintes. Custo se errada: gramado mais ralo do que o plano pedia.
+- **Decisão E3: Valeu a trava que o teste cobra, não o número do texto do plano.** O que muda para você: o limite por vista é de 600.000 triângulos (o texto do plano dizia 450.000, que estava velho). A trava não foi afrouxada. Custo se errada: nenhum.
+- **Decisão E4: O gramado ficou mais ralo do que o plano queria.** O que muda para você: o plano pedia uma peça a cada 400 studs² livres; o orçamento não deixou, então a trava do teste foi ajustada para o que coube, e as árvores redondas que já existiam foram trocadas aos poucos por árvores altas e floridas (cerca de um terço), que quase não pesam mais. Custo se errada: nenhum a mais de peso, só menos árvores.
+- **Decisão E5: As zonas 6 a 8 gastaram a maior parte do que sobrava.** O que muda para você: foi a última tarefa de conteúdo e ficou com a maior fatia do espaço, mas o espaço agora está quase todo usado (veja abaixo). Custo se errada: menos espaço para as novidades seguintes.
+- **Decisão E6: Em lugar de uma quantidade só, o desenho é por quadro.** Detalhes de uma foto só (por exemplo, "mais poças de lava ao fundo" do Vulcão) foram tirados das legendas quando o quadro não mostrava. Custo se errada: nenhum.
+
+**O peso do mapa (leia antes de pedir novidade)**
+- O mapa agora tem cerca de **9.810 das 10.000 peças** que o celular aguenta, e cerca de **1.189.000 dos 1.200.000 triângulos** de quem está por perto (as duas travas dos testes). Sobram só umas 190 peças e uns 10.700 triângulos.
+- As novidades que vêm (ferramentas de fuga, o ranking dos mais ricos, o carro-forte) vão precisar de uma **limpeza antes**: juntar ou apagar peças que quase ninguém vê (por exemplo, nas zonas 6 a 8 e no gramado) e mexer nas travas só se fizer sentido. Não dá para só somar.
+- Custo se errada: sem a limpeza, o teste de peças ou o de triângulos reprova na primeira novidade grande, ou o celular fica pesado.
+
+**Pendências da parte E (só o que ainda pode incomodar)**
+- Só dá para ver no Studio e fica na lista de teste do `LEIA-ME` (itens 62 a 68): como as lojas, o gramado, os enfeites, o Deserto, o ponto de nascer e o portal ficam com a luz do jogo, de dia e de noite, e o celular com "gráficos baixos".
+- Limpezas pequenas anotadas pelas revisões:
+  - Os enfeites das paredes das lojas e as peças das zonas 6 a 8 foram postos à mão ou por regra, e os testes pegam os erros, mas só o olho no Studio vê se alguma peça parece solta.
+  - As luzes do portal NOVAS ZONAS não piscam: são fixas.
+  - O telhado de palha do Quiosque lê mais como beiral em fileiras do que como telhado inteiro de palha, visto de cima.
+  - A zona 6 ainda é esparsa vista de longe; o limite de triângulos não deixou encher mais.
+  - Alguns detalhes de parede, como a caixa de luz alta dos Eletrônicos, não foram vistos em foto.
+  - O telão de neon continua com a tela por cima da placa do modelo; as caixas de correio, se o modelo falhar, ficam sempre vermelhas.
+  - Detalhes de teste e de código sem efeito no jogo: alguns testes só rodam onde o Blender está instalado.
