@@ -129,6 +129,24 @@ Cada uma é escolha do desenho; o dono pode mudar.
   do malote não pode tomar por trapaça), fica parado e invisível para todos, e ninguém esbarra nele. O tempo máximo de
   carregar o malote (180 s) **continua correndo** lá dentro: esconder tem custo.
 
+## Pedidos do dono depois do plano (22/12): bueiros, animações e cenas curtas
+
+- **F-6. Bueiros como esconderijo-túnel.** O dono pediu bueiros. Os bueiros que já existem na rua das zonas 2 a 5 viram
+  entrada de túnel: o jogador aperta "Entrar no bueiro", a tampa desliza, ele desce, e **2 s** depois sai por **outro bueiro da
+  mesma zona** (o mais longe à frente de onde ele olhava). Valem as mesmas regras do esconderijo: não entra com policial ou
+  segurança a até 8 studs olhando, solta o roubo em andamento, fica sumido durante a viagem, sai com 1,5 s de folga e rastro
+  frio. Espera de **30 s** para usar bueiro de novo. Zona com menos de 2 bueiros não tem túnel (fica só com lixeiras e arbustos).
+- **F-7. Animações e cenas curtas**, todas feitas por código (como a pose dos seguranças e o balanço das armas), sem pesar:
+  - jogar a bomba (o braço balança, a bomba rola e estoura em nuvem redonda);
+  - largar a casca; o policial escorregando (pés para cima, cai de costas, estrelinhas, a casca voa);
+  - o skate (o boneco dá um impulso ao subir, inclina nas curvas, balança e cai quando leva golpe);
+  - a lixeira (a tampa abre, o boneco pula dentro, a tampa fecha e treme), o arbusto (balança), o bueiro (a tampa desliza e o
+    boneco desce; na saída a tampa salta e ele pula para fora);
+  - **cenas curtas de câmera** (com as faixas pretas e o botão Pular do `Cutscenes`): descer no bueiro (a câmera olha para o
+    buraco e escurece, um túnel escuro com barulho de água, e a câmera volta na saída) e "ESCAPOU!" (um letreiro e a câmera
+    afastando um pouco quando a fuga conta). Nenhuma cena toma a câmera com perigo por perto: a do bueiro só roda porque o
+    jogador está sumido, e a "ESCAPOU!" só quando ninguém persegue. Com "gráficos baixos", tudo mais simples.
+
 ## O que fica para quem constrói
 
 - Os nomes de módulos e onde mora cada regra (o caminho natural é um `Shared/EscapeRules.luau` puro, testado no Lune, e um

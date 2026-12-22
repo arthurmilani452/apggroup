@@ -3,8 +3,8 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** dar a quem carrega malote ou item jeitos espertos de fugir da polícia e dos seguranças: bomba de fumaça e casca de
-banana (de usar e acabar), skate (compra uma vez, liga e desliga) e esconderijos nas lixeiras e arbustos das zonas 2 a 5,
-tudo comprado na aba nova "Fuga" do ferro-velho.
+banana (de usar e acabar), skate (compra uma vez, liga e desliga), esconderijos nas lixeiras e arbustos e túneis pelos bueiros
+das zonas 2 a 5, com animações e cenas curtas, e tudo comprado na aba nova "Fuga" do ferro-velho.
 
 **Architecture:**
 - **Regras puras no Lune.** `Shared/EscapeRules.luau` guarda as contas (sumido, rastro frio, raio de escolha, poder esconder,
@@ -20,7 +20,7 @@ tudo comprado na aba nova "Fuga" do ferro-velho.
 **Tech Stack:** Luau (Roblox), Python 3 (o gerador), Blender 5.x (`bpy`), Pillow/three.js/Playwright (prévia e folhas),
 Lune, pytest, selene, Open Cloud (Assets e Luau Execution).
 
-**Spec:** `docs/superpowers/specs/2026-12-22-avenida-fuga-design.md` (com as decisões F-1 a F-5). A v12 (polícia) está no ar;
+**Spec:** `docs/superpowers/specs/2026-12-22-avenida-fuga-design.md` (com as decisões F-1 a F-7). A v12 (polícia) está no ar;
 o plano da polícia (`docs/superpowers/plans/2026-12-18-avenida-fase3-parteC-policia.md`) explica `PoliceRules`, `Police`,
 `Chase` e `police_check`.
 
@@ -34,6 +34,7 @@ o plano da polícia (`docs/superpowers/plans/2026-12-18-avenida-fase3-parteC-pol
     Banana = { Price = 800, Max = 3, Slip = 2, Life = 20, OnGround = 2, Trigger = 1.5 },
     Skate  = { Price = 60000, Bonus = 3, FallTime = 3 },
     Hide   = { Max = 20, Grace = 1.5, Cooldown = 30, Seen = 8, Step = 4, PerZone = { 4, 6 }, Zones = { 2, 3, 4, 5 } },
+    Sewer  = { Travel = 2, Cooldown = 30, MinPerZone = 2 },
     Cold   = { Time = 10, Radius = 15 },
     EscapedAfter = 15,
     UseRate = 4, -- pedidos ao remoto Escape por segundo por jogador
@@ -231,7 +232,7 @@ o plano da polícia (`docs/superpowers/plans/2026-12-18-avenida-fase3-parteC-pol
 - [ ] **Step 5: Foto** `53_banana_skate.jpg` (posada: o policial escorregando na casca; o boneco no skate). **Commit:**
   "avenida: banana peel and skateboard".
 
-### Task 5: Esconderijos nas lixeiras e arbustos
+### Task 5: Esconderijos nas lixeiras e arbustos, e os bueiros-túnel
 
 **Files:**
 - Modify: o gerador (`avenida/builder/props.py` e/ou `decor.py`, e `world.py`): marcar esconderijos;
@@ -255,8 +256,13 @@ o plano da polícia (`docs/superpowers/plans/2026-12-18-avenida-fase3-parteC-pol
       perto), marca `AfterHide` e `CooldownUntil = now + Hide.Cooldown` para aquele esconderijo.
     - Um por vez; nocaute, sair do jogo ou ser teleportado pelo jogo tiram do esconderijo.
     - Analytics `Hide`.
+  - **Bueiros (F-6):** os bueiros da rua das zonas 2 a 5 ganham uma peça fantasma em `Workspace.Map.Sewers` (`Sewer_<n>`,
+    atributo `Zone`) e um prompt "Entrar no bueiro" (`SEWER_PROMPT`). Entrar segue o `EscapeRules.CanHide` (menos o tempo
+    máximo); o jogador some, viaja `Sewer.Travel` s e sai pelo bueiro da mesma zona mais longe à frente de para onde olhava
+    (`EscapeRules.SewerExit(entrada, saidas, olhar) -> índice`, puro, testado no Lune); depois `AfterHide`. Espera
+    `Sewer.Cooldown` s por jogador. Zona com menos de `Sewer.MinPerZone` bueiros não ganha túnel.
   - Chaves: `HIDE_PROMPT`, `HIDE_LEAVE`, `HIDE_SEEN` ("A polícia está vendo!"), `HIDE_BUSY` ("Tem alguém aí"), `HIDE_WAIT`
-    ("Espere {s} s"), `HIDE_KNOCKED`, `HIDE_ALREADY`, `HIDE_OUT` ("Você saiu do esconderijo").
+    ("Espere {s} s"), `HIDE_KNOCKED`, `HIDE_ALREADY`, `HIDE_OUT` ("Você saiu do esconderijo"), `SEWER_PROMPT`.
 
 - [ ] **Step 1: Testes que falham.**
   - `test_hideouts.py`: entre 4 e 6 esconderijos em cada zona de 2 a 5; nenhum nas zonas 1, 6–8, praça ou bases; cada um a ≥ 6
@@ -264,12 +270,15 @@ o plano da polícia (`docs/superpowers/plans/2026-12-18-avenida-fase3-parteC-pol
   - `police_check`: "esconder perto do policial recusa `HIDE_SEEN`"; "esconder longe: o policial larga e não escolhe enquanto
     escondido"; "esconderijo ocupado" (`HIDE_BUSY`); "sai sozinho aos 20 s com 1,5 s de folga e rastro frio"; "espera de 30 s
     no mesmo esconderijo"; "esconder solta o caixa"; "saiu escondido" (o esconderijo fica livre e nada fica ancorado);
-    "golpe em quem está escondido não acontece"; "o tempo do malote continua correndo".
+    "golpe em quem está escondido não acontece"; "o tempo do malote continua correndo"; "bueiro: sai por outro bueiro da
+    mesma zona, à frente, depois de 2 s, sumido na viagem e com rastro frio"; "bueiro com policial olhando recusa";
+    "espera de 30 s no bueiro".
+  - `escape_spec`: `SewerExit` (escolhe o mais longe à frente; sem saída à frente, o mais longe; zona com 1 bueiro, nil).
 - [ ] **Step 2:** rodar. Esperado: FALHA.
 - [ ] **Step 3:** implementar.
 - [ ] **Step 4:** rodar os comandos dos Global Constraints, mais `police_check.py`, `game_check.py` e o `swaps_check.py`.
-- [ ] **Step 5: Foto** `54_esconderijos.jpg` (um esconderijo de cada tipo em duas zonas, e o mapinho de onde ficam). **Commit:**
-  "avenida: hideouts in bins and bushes".
+- [ ] **Step 5: Foto** `54_esconderijos.jpg` (um esconderijo de cada tipo em duas zonas, um bueiro, e o mapinho de onde ficam). **Commit:**
+  "avenida: hideouts in bins and bushes, and sewer tunnels".
 
 ### Task 6: A tela: barrinha de ação e efeitos
 
@@ -294,7 +303,33 @@ o plano da polícia (`docs/superpowers/plans/2026-12-18-avenida-fase3-parteC-pol
 - [ ] **Step 5: Foto** `55_barra_fuga.jpg` (a barrinha no celular e no computador, posada). **Commit:**
   "avenida: escape action bar and effects".
 
-### Task 7: Modelos do Blender (segunda frente)
+### Task 7: Animações e cenas curtas (F-7)
+
+**Files:**
+- Create: `avenida/src/StarterPlayer/StarterPlayerScripts/EscapeFX.luau` (as animações por código, na tela de cada jogador)
+- Modify: `Cutscenes.luau` (`Cutscenes.Sewer(entrada, saida, seconds)` e `Cutscenes.Escaped()`), `Game/Escape.luau` (avisa a tela
+  pelo `Remotes.Event`: `"EscapeAnim"` com o tipo e as posições), `Shared/Strings.luau` (`ESCAPED_BANNER` = "ESCAPOU!")
+- Test: `avenida/tests/test_builder.py` (os módulos existem e só usam chaves), Lune se houver conta pura nova
+
+**Interfaces:**
+- Animações (todas por código, girando as juntas `Motor6D` e mexendo nas peças, como `GuardPose` e o balanço das armas):
+  jogar a bomba; largar a casca; o policial/segurança escorregando (pés para cima, de costas, estrelinhas, a casca voando); o
+  skate (impulso ao subir, inclinação nas curvas, queda no golpe); a lixeira (tampa abre, pulo, tampa fecha e treme); o
+  arbusto balançando; o bueiro (a tampa desliza, desce; na saída a tampa salta e ele pula para fora).
+- Cenas: `Cutscenes.Sewer` (olha para o buraco e escurece, túnel escuro com barulho de água, volta na saída; dura a viagem) e
+  `Cutscenes.Escaped` (letreiro "ESCAPOU!" e a câmera afastando ~1,5 s, só quando ninguém persegue). As duas seguem as regras
+  do `Cutscenes` (faixas pretas, botão Pular, sempre devolvem a câmera) e não rodam com nocaute.
+- "Gráficos baixos": sem partícula e sem a câmera afastando.
+
+- [ ] **Step 1: Testes que falham:** o `test_builder` acha `EscapeFX` e as duas cenas novas no lugar gerado, e confere que só
+  usam chaves do `Strings`; uma linha nova no `police_check`: o servidor manda o `EscapeAnim` certo em cada uso.
+- [ ] **Step 2:** rodar. Esperado: FALHA.
+- [ ] **Step 3:** implementar.
+- [ ] **Step 4:** rodar os comandos dos Global Constraints, mais o `police_check.py`.
+- [ ] **Step 5: Foto** `56_animacoes.jpg` (quadros posados de cada animação, em sequência). **Commit:**
+  "avenida: escape animations and short scenes".
+
+### Task 8: Modelos do Blender (segunda frente)
 
 **Files:**
 - Create: `avenida/art/blender/Fuga.py` (bomba de fumaça, casca de banana, skate, `LixeiraEsconde` e `ArbustoEsconde`)
@@ -308,16 +343,16 @@ o plano da polícia (`docs/superpowers/plans/2026-12-18-avenida-fase3-parteC-pol
 - [ ] **Step 3:** modelar (redondos, como os bichinhos: a lixeira com a tampa entreaberta, o arbusto mais cheio, a casca
   amarela com pontinhas, o skate com rodinhas), enviar e pôr os ids.
 - [ ] **Step 4:** rodar os comandos dos Global Constraints, mais `models_check.py` e `swaps_check.py`.
-- [ ] **Step 5: Foto** `56_modelos_fuga.jpg` (os 5 modelos na prévia do Blender). **Commit:**
+- [ ] **Step 5: Foto** `57_modelos_fuga.jpg` (os 5 modelos na prévia do Blender). **Commit:**
   "avenida: escape models (smoke bomb, banana peel, skateboard, hideout bin and bush)".
 
-### Task 8: Fechamento
+### Task 9: Fechamento
 
 **Files:**
 - Modify: `avenida/LEIA-ME.md` (lista de teste no Studio: fumaça perto de 2 policiais; banana no caminho do policial; skate
-  fugindo da zona 2 e não da 3 sem treino; esconder longe e perto do policial; sair aos 20 s; o celular com "gráficos baixos"),
+  fugindo da zona 2 e não da 3 sem treino; esconder longe e perto do policial; sair aos 20 s; o bueiro-túnel; as animações e as duas cenas; o celular com "gráficos baixos"),
   `avenida/docs/decisoes-e-pendencias.md` (F-1 a F-5 e as decisões das tarefas), `folhas_fase3.py` e `album_fase3.pdf`
-  (folha final `57_fuga.jpg`)
+  (folha final `58_fuga.jpg`)
 
 - [ ] **Step 1:** rodar os comandos e os checks `game_check.py`, `guards_check.py`, `police_check.py`, `swaps_check.py`,
   `models_check.py` e `terrain_check.py`, todos com 0 falhas.
