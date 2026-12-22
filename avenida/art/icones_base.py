@@ -1,9 +1,10 @@
 """
-Ícones das cinco linhas do painel MINHA BASE (casa, cercado, farm, esteira e folego): modelos 3D próprios, renderizados no
-Blender (Cycles, CPU) com fundo transparente e o contorno escuro dos outros ícones do jogo. São só imagem: não viram modelo
-do mapa. Saída: avenida/art/icons/<nome>.png, 512 × 512.
+Ícones das telas: as cinco linhas do painel MINHA BASE (casa, cercado, farm, esteira e folego), os botões do canto (celular,
+ajustes e opiniao) e o Museu do Sol na lista de golpes (museu). Modelos 3D próprios, renderizados no Blender (Cycles, CPU) com
+fundo transparente e o contorno escuro dos outros ícones do jogo. São só imagem: não viram modelo do mapa. Saída:
+avenida/art/icons/<nome>.png, 512 × 512.
 
-  python3 avenida/art/icones_base.py            # os cinco
+  python3 avenida/art/icones_base.py            # todos
   python3 avenida/art/icones_base.py casa farm  # só esses
 """
 import math
@@ -160,7 +161,96 @@ def folego():
     return m
 
 
-ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "folego": folego}
+def celular():
+    m = lp.Model("celular", limit=9999, view=(0.5, 0.22, -1.25), sharp=math.radians(45))
+    # o aparelho de frente (-Z), um pouco deitado para trás; a tela mostra a avenida e o marco da rota
+    m.slab("Corpo", DARKER, lp.rounded_outline([(-1.75, -3.2), (1.75, -3.2), (1.75, 3.2), (-1.75, 3.2)], 0.55, steps=5), 0.75,
+           plane="XY", bevel=0.14)
+    m.slab("Tela", BLUE, lp.rounded_outline([(-1.45, -2.75), (1.45, -2.75), (1.45, 2.75), (-1.45, 2.75)], 0.32, steps=4), 0.12,
+           pos=(0, 0, -0.4), plane="XY")
+    m.prism("Mapa", GRASS, [(-1.45, -2.45), (0.05, -2.75), (-0.55, 0.4), (-1.45, 0.9)], 0.05, pos=(0, 0, -0.47), plane="XY")
+    m.prism("Mapa", GRASS, [(0.95, -2.7), (1.45, -2.45), (1.45, 2.4), (0.6, 2.7), (0.2, 0.7)], 0.05, pos=(0, 0, -0.47), plane="XY")
+    m.prism("Rua", WHITE, [(0.18, -2.7), (0.72, -2.7), (0.02, 0.7), (0.38, 2.7), (-0.1, 2.7), (-0.42, 0.6)], 0.06, pos=(0, 0, -0.5),
+            plane="XY")
+    m.capsule("Falante", STEEL_DARK, 0.9, 0.1, (0, 2.95, -0.42), rot=(0, 0, 90))
+    m.box("Lado", STEEL, (0.18, 1.0, 0.3), (1.8, 1.2, 0), bevel=0.06)
+    # o marco vermelho saltando para fora da tela
+    m.lathe("Marco", RED, [(0.0, -1.55), (0.28, -0.95), (0.85, -0.1), (1.08, 0.55), (0.95, 1.15), (0.5, 1.6), (0.0, 1.72)],
+            pos=(0.15, 0.85, -1.15), segments=32)
+    m.sphere("Olho", WHITE, 0.52, (0.5, 1.56, -2.06), scale=(1, 1, 0.6), rot=(0, 22, 0), segments=24, rings=14)
+    return m
+
+
+def ajustes():
+    m = lp.Model("ajustes", limit=9999, view=(0.45, 0.3, -1.25), sharp=math.radians(40))
+    m.cylinder("Roda", STEEL, 1.15, 1.95, (0, 0, 0), axis="Z", segments=32, bevel=0.14, **METAL)
+    for k in range(8):
+        a = 45 * k
+        t = math.radians(a)
+        m.box("Dente", STEEL, (1.15, 1.1, 1.15), (-2.15 * math.sin(t), 2.15 * math.cos(t), 0), rot=(0, 0, a), bevel=0.2, segments=2,
+              **METAL)
+    m.cylinder("Aro", BLUE, 1.3, 1.3, (0, 0, 0), axis="Z", segments=28, bevel=0.1)
+    m.cylinder("Furo", DARKER, 1.36, 0.78, (0, 0, 0), axis="Z", segments=24, bevel=0.06)
+    return m
+
+
+def opiniao():
+    m = lp.Model("opiniao", limit=9999, view=(0.35, 0.22, -1.25), sharp=math.radians(40))
+    # um balão de conversa com a estrela dourada saltando dele
+    m.slab("Balao", WHITE, lp.rounded_outline([(-3.0, -1.7), (3.0, -1.7), (3.0, 2.3), (-3.0, 2.3)], 0.9, steps=6), 1.0, plane="XY", bevel=0.18)
+    m.prism("Ponta", WHITE, [(-1.9, -1.5), (-0.3, -1.5), (-2.05, -3.0)], 0.95, plane="XY", bevel=0.1)
+    star = []
+    for k in range(10):
+        r, t = (1.72 if k % 2 == 0 else 0.84), math.radians(36 * k)
+        star.append((-r * math.sin(t), 0.25 + r * math.cos(t)))
+    m.prism("Estrela", GOLD, star, 0.75, pos=(0, 0, -0.75), plane="XY", bevel=0.13)
+    return m
+
+
+def museu():
+    m = lp.Model("museu", limit=9999, view=(0.72, 0.5, -1.25))
+    sand, teal, bronze = lp.rgb(240, 214, 170), lp.rgb(18, 150, 140), lp.rgb(226, 138, 34)
+    m.box("Chao", lp.rgb(236, 160, 84), (8.4, 0.5, 6.4), (0, -0.05, 0), bevel=0.2, segments=2)
+    for k in range(3):
+        m.box("Degrau", CREAM, (3.6 - 0.5 * k, 0.24, 1.3), (0, 0.3 + 0.22 * k, -2.75 + 0.3 * k), bevel=0.05)
+    m.box("Predio", sand, (7.0, 3.6, 4.2), (0, 2.0, 0.3), bevel=0.1)
+    m.box("Vitrine", lp.rgb(255, 196, 84), (6.0, 2.4, 0.2), (0, 1.75, -1.82), **NEON)
+    m.box("Porta", DARKER, (1.9, 2.7, 0.35), (0, 1.75, -1.9), bevel=0.05)
+    for z in (-0.7, 1.3):
+        m.box("Janela", GOLD, (0.2, 2.1, 1.35), (3.5, 2.0, z), bevel=0.05, **METAL)
+        m.box("Janela", lp.rgb(255, 196, 84), (0.26, 1.75, 1.0), (3.5, 2.0, z), **NEON)
+    # as colunas com pé verde e as duas faixas
+    for x in (-3.05, -1.45, 1.45, 3.05):
+        m.box("Pe", teal, (0.95, 0.6, 0.95), (x, 0.5, -2.2), bevel=0.06)
+        m.cylinder("Coluna", WHITE, 2.4, 0.34, (x, 2.0, -2.2), segments=16)
+        m.box("Capitel", GOLD, (0.95, 0.32, 0.95), (x, 3.3, -2.2), bevel=0.06, **METAL)
+    m.box("Faixa", DARKER, (7.5, 1.0, 1.4), (0, 3.95, -1.9), bevel=0.06)
+    m.box("Friso", GOLD, (7.8, 0.28, 5.4), (0, 4.55, -0.2), bevel=0.06, **METAL)
+    m.box("Friso", GOLD, (7.6, 0.2, 1.5), (0, 3.45, -1.92), bevel=0.04, **METAL)
+    for x in (-2.6, 2.6):
+        m.cylinder("Sol", GOLD, 0.2, 0.34, (x, 3.95, -2.66), axis="Z", segments=14, **METAL)
+    m.box("Letreiro", GLOW, (3.7, 0.34, 0.12), (0, 3.95, -2.64), bevel=0.04, **NEON)
+    # o meio sol gigante no telhado, com os raios de bronze e turquesa
+    m.cylinder("Sol", bronze, 0.8, 1.75, (0, 4.75, -1.5), axis="Z", segments=30, bevel=0.1, **METAL)
+    m.cylinder("Sol", teal, 0.9, 1.45, (0, 4.75, -1.52), axis="Z", segments=30, bevel=0.05)
+    m.cylinder("Sol", GOLD, 1.0, 1.12, (0, 4.75, -1.54), axis="Z", segments=30, bevel=0.08, **METAL)
+    for k in range(-3, 4):
+        t = math.radians(28 * k)
+        long = 1.75 if k % 2 == 0 else 1.25
+        r = 1.95 + long / 2
+        at = (-r * math.sin(t), 4.75 + r * math.cos(t), -1.5)
+        m.prism("Raio", GOLD if k % 2 == 0 else bronze,
+                [(-0.36, -long / 2), (0.36, -long / 2), (0.42, long / 4), (0, long / 2 + 0.2), (-0.42, long / 4)], 0.55, pos=at,
+                rot=(0, 0, 28 * k), plane="XY", bevel=0.07)
+        if k % 2 == 0:
+            m.box("Raio", teal, (0.26, long * 0.62, 0.66), at, rot=(0, 0, 28 * k), bevel=0.05)
+    for x in (-3.7, 3.7):
+        m.sphere("Mato", GRASS, 0.62, (x, 0.55, -2.55), segments=12, rings=8)
+    return m
+
+
+ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "folego": folego, "celular": celular, "ajustes": ajustes,
+         "opiniao": opiniao, "museu": museu}
 
 
 def render(model, path):

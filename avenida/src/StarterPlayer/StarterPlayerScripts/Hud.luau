@@ -1,14 +1,17 @@
 --[[
 	Hud (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	A tela fixa do jogo (layout do Figma): carteira com renda e barra de fôlego no canto de cima à esquerda,
-	botão Base logo abaixo, e na direita os contadores (decodificadores e Peças).
+	os botões Base, Golpes (o celular), Ajustes e Opinião logo abaixo, e na direita os contadores (decodificadores e Peças).
 	  Hud.Mount(screenGui)  - cria tudo (chamar uma vez; o ScreenGui deve ter IgnoreGuiInset = true)
 	  Hud.Update(snapshot)  - recebe o State do servidor
 	  Hud.OnBase            - função chamada ao tocar em Base (a Tarefa 14 liga o painel da base)
+	  Hud.OnPhone           - função chamada ao tocar em Golpes (o celular com a lista)
 	  Hud.OnSettings        - função chamada ao tocar em Ajustes (painel de gráficos baixos)
 	  Hud.OnFeedback        - função chamada ao tocar em Opinião (painel de estrelas e texto)
 	  Hud.BaseRect()        - posição e tamanho do botão Base na tela (a seta do tutorial aponta para ele)
+	  Hud.CenterTop()       - onde começa o topo do meio (com o celular em pé, embaixo das colunas)
 	  Hud.SetStockTop(y)    - onde fica o chip do relógio (topo do meio, o ClientMain o põe abaixo do alarme e do tutorial)
+	  Hud.SetStockHidden(b) - com o malote na mão o chip dá lugar ao cartão da rota
 	  Hud.StockHeight()     - a altura do chip na tela agora
 	  Hud.OnStockHeight     - função chamada com a altura do chip na tela (0 = escondido) quando ela muda (os avisos descem)
 	O chip do topo (parte D, Task 2): "Lojas reabastecem em 4:32" (Workspace.Shops.RoundEndsAt contra o relógio do servidor)
@@ -31,6 +34,7 @@ local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
 
 local Hud = {}
 Hud.OnBase = nil :: (() -> ())?
+Hud.OnPhone = nil :: (() -> ())?
 Hud.OnSettings = nil :: (() -> ())?
 Hud.OnFeedback = nil :: (() -> ())?
 Hud.OnStockHeight = nil :: ((number) -> ())?
@@ -55,6 +59,7 @@ local stockShopName: TextLabel? = nil
 local stockShopDots: TextLabel? = nil
 local stockTop = UI.TOP_INSET + Config.UI.Toast.Margin
 local stockHeightSent: number? = nil
+local stockHidden = false
 local SHOP_OF_ZONE: { [number]: string } = {} -- número da zona -> id da loja (Config.Shops[id].Zone)
 do
 	local ids = {}
@@ -129,7 +134,7 @@ local function buildLeft(root: Instance)
 		Name = "Left",
 		BackgroundTransparency = 1,
 		Position = UDim2.fromOffset(L.Margin, UI.TOP_INSET + L.Margin),
-		Size = UDim2.fromOffset(L.ChipW, L.WalletH + L.IncomeH + L.StaminaH + L.BaseH + L.FeedbackH + L.Gap * 4),
+		Size = UDim2.fromOffset(L.ChipW, L.WalletH + L.IncomeH + L.StaminaH + L.BaseH + L.SmallH + L.Gap * 4),
 		Parent = root,
 	})
 	UI.autoScale(column)
@@ -142,15 +147,15 @@ local function buildLeft(root: Instance)
 	})
 	UI.icon({
 		Name = "Icon",
-		Size = UDim2.fromOffset(L.IconSize, L.IconSize),
-		Position = UDim2.fromOffset(10, 8),
+		Size = UDim2.fromOffset(L.IconSize + 12, L.IconSize + 12),
+		Position = UDim2.fromOffset(6, 5),
 		TextColor3 = C.Gold,
 		Parent = wallet,
-	}, AssetIds.Wallet, Locale.T("HUD_ICON_Wallet"))
+	}, AssetIds.malote, Locale.T("HUD_ICON_Wallet"))
 	walletLabel = UI.label({
 		Name = "Amount",
-		Size = UDim2.new(1, -(L.IconSize + 28), 0, L.WalletH - 14),
-		Position = UDim2.fromOffset(L.IconSize + 18, 6),
+		Size = UDim2.new(1, -(L.IconSize + 36), 0, L.WalletH - 14),
+		Position = UDim2.fromOffset(L.IconSize + 26, 6),
 		Text = money(0),
 		TextColor3 = C.Gold,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -198,40 +203,48 @@ local function buildLeft(root: Instance)
 		Parent = back,
 	})
 
-	-- botão Base (a Tarefa 14 abre o painel)
-	baseButton = UI.iconButton({
-		Name = "Base",
-		Position = UDim2.fromOffset(0, L.WalletH + L.IncomeH + L.StaminaH + L.Gap * 2),
-		Size = UDim2.fromOffset(L.BaseW, L.BaseH),
-		BackgroundColor3 = C.Blue,
-		Parent = column,
-	}, AssetIds.Base, Locale.T("HUD_ICON_Base"), Locale.T("HUD_BASE"), function()
+	-- dois botões grandes (Base e Golpes) com o desenho em cima, e dois menores (Ajustes e Opinião) com o desenho do lado
+	local half = (L.ChipW - L.Gap) // 2
+	local top = L.WalletH + L.IncomeH + L.StaminaH + L.Gap * 2
+	local function menu(name: string, col: number, small: boolean, color: Color3, image: string, letters: string, key: string, press: () -> ())
+		local h = if small then L.SmallH else L.BaseH
+		local button, text = UI.button({
+			Name = name,
+			Position = UDim2.fromOffset(col * (half + L.Gap), if small then top + L.BaseH + L.Gap else top),
+			Size = UDim2.fromOffset(half, h),
+			BackgroundColor3 = color,
+			Parent = column,
+		}, Locale.T(key), press)
+		local size = if small then h - 12 else 44
+		UI.icon({
+			Name = "Icon",
+			Position = if small then UDim2.fromOffset(5, 4) else UDim2.new(0.5, -size // 2, 0, 2),
+			Size = UDim2.fromOffset(size, size),
+			Parent = button,
+		}, AssetIds[image], letters)
+		if small then
+			text.Position, text.Size = UDim2.fromOffset(size + 8, 8), UDim2.new(1, -size - 14, 0, h - 21)
+		else
+			text.Position, text.Size = UDim2.fromOffset(4, 43), UDim2.new(1, -8, 0, 24)
+		end
+		return button
+	end
+	baseButton = menu("Base", 0, false, C.Blue, "casa", Locale.T("HUD_ICON_Base"), "HUD_BASE", function()
 		if Hud.OnBase then
 			Hud.OnBase()
 		end
 	end)
-
-	-- botão Ajustes, ao lado do Base (gráficos baixos)
-	UI.iconButton({
-		Name = "Settings",
-		Position = UDim2.fromOffset(L.BaseW + L.Gap, L.WalletH + L.IncomeH + L.StaminaH + L.Gap * 2),
-		Size = UDim2.fromOffset(L.ChipW - L.BaseW - L.Gap, L.BaseH),
-		BackgroundColor3 = C.Gray,
-		Parent = column,
-	}, AssetIds.Settings, Locale.T("HUD_ICON_Settings"), Locale.T("HUD_SETTINGS"), function()
+	menu("Phone", 1, false, C.Orange, "celular", Locale.T("HUD_ICON_Phone"), "HUD_PHONE", function()
+		if Hud.OnPhone then
+			Hud.OnPhone()
+		end
+	end)
+	menu("Settings", 0, true, C.Gray, "ajustes", Locale.T("HUD_ICON_Settings"), "HUD_SETTINGS", function()
 		if Hud.OnSettings then
 			Hud.OnSettings()
 		end
 	end)
-
-	-- botão Opinião, uma faixa embaixo (estrelas e texto para o time)
-	UI.button({
-		Name = "Feedback",
-		Position = UDim2.fromOffset(0, L.WalletH + L.IncomeH + L.StaminaH + L.BaseH + L.Gap * 3),
-		Size = UDim2.fromOffset(L.ChipW, L.FeedbackH),
-		BackgroundColor3 = C.Purple,
-		Parent = column,
-	}, Locale.T("HUD_FEEDBACK"), function()
+	menu("Feedback", 1, true, C.Purple, "opiniao", Locale.T("HUD_ICON_Feedback"), "HUD_FEEDBACK", function()
 		if Hud.OnFeedback then
 			Hud.OnFeedback()
 		end
@@ -272,7 +285,7 @@ local function buildRight(root: Instance)
 		UI.create("UIAspectRatioConstraint", { AspectRatio = 1, Parent = icon })
 		UI.label({
 			Name = "Name",
-			Size = UDim2.new(1, -(L.IconSize + 80), 1, -16),
+			Size = UDim2.new(1, -(L.IconSize + 72), 1, -16),
 			Position = UDim2.fromOffset(L.IconSize + 12, 8),
 			Text = Locale.T(if isParts then "HUD_PARTS" else "HUD_DEC_" .. name),
 			StrokeThickness = 1.5,
@@ -282,7 +295,7 @@ local function buildRight(root: Instance)
 		counterLabels[name] = UI.label({
 			Name = "Count",
 			AnchorPoint = Vector2.new(1, 0),
-			Size = UDim2.new(0, 64, 1, -12),
+			Size = UDim2.new(0, 52, 1, -12),
 			Position = UDim2.new(1, -8, 0, 6),
 			Text = "0",
 			TextColor3 = C.Gold,
@@ -368,6 +381,9 @@ local function refreshStock()
 	local shops = workspace:FindFirstChild("Shops")
 	local endsAt = if shops then tonumber(shops:GetAttribute("RoundEndsAt")) else nil
 	local height = 0
+	if stockHidden then
+		endsAt = nil
+	end
 	if endsAt then
 		timer.Text = Locale.T("HUD_STOCK_TIMER", { time = Locale.Time(math.max(0, endsAt - workspace:GetServerTimeNow())) })
 		local shopName, shopStock, closed = currentShop()
@@ -395,6 +411,22 @@ end
 -- a altura do chip na tela agora (0 = escondido)
 function Hud.StockHeight(): number
 	return stockHeightSent or 0
+end
+
+-- onde começa o topo do meio: com o celular em pé, embaixo das duas colunas (não cabe entre elas)
+function Hud.CenterTop(): number
+	local view, top = UI.viewport(), UI.TOP_INSET + Config.UI.Toast.Margin
+	if view.Y <= view.X then
+		return top
+	end
+	return top + math.floor((L.WalletH + L.IncomeH + L.StaminaH + L.BaseH + L.SmallH + L.Gap * 5) * UI.currentScale())
+end
+
+function Hud.SetStockHidden(hidden: boolean)
+	if stockHidden ~= hidden then
+		stockHidden = hidden
+		refreshStock()
+	end
 end
 
 function Hud.SetStockTop(y: number)

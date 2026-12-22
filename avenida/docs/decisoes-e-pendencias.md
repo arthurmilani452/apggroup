@@ -426,3 +426,21 @@ O servidor não mudou: preço, prêmio, distância e tempo continuam decididos p
 **Não conferido:** nada foi visto no Studio, num celular de verdade nem com controle. No relatório do Codex, a seta do controle não moveu o foco no simulador: testar com um controle de verdade.
 
 **Publicado na v14 (22/12/2026)**, com o sim do dono, junto com a limpeza 1. As cinco imagens da Base e os sete sons (`som_ui_*`) foram enviados ao grupo, aprovados pelo Roblox e carregam no jogo publicado. Conferido no ar: o código igual ao do arquivo (100 de 100), `game_check` 243 ok, `screens_check` 24 ok, `museum_check` 24 ok, `museum_ui_check` 37 ok, `police_check` 20 ok.
+
+## Telas, lote 3 (22/12/2026, pronto na cópia `telas-rota`, não publicado)
+
+Rota, celular com a lista de golpes, cantos do HUD e Ajustes. Só tela: o servidor, os prêmios, os tempos, a polícia e os saves não mudaram.
+
+- **Decisão U1: um guia só para o tutorial e para o jogo (`Wayfinder`).** As setas do chão e o marco são os mesmos; o facho de luz do tutorial saiu. O caminho anda pela avenida e pela calçada (`Shared/RouteRules`), não em linha reta por dentro dos prédios.
+- **Decisão U2: com o malote na mão a rota é sempre a base**, sem X para fechar, e o relógio das lojas sai do topo. A polícia atrás deixa o cartão vermelho.
+- **Decisão U3: quando o tutorial acaba, a rota marca sozinha o melhor golpe para as armas da pessoa.** Depois disso só marca o que ela escolher no celular.
+- **Decisão U4: a arma do celular é a recomendada (a da placa da loja), não uma exigência.** Por isso "OK" ou "Ideal", nunca "Falta". O Museu ganhou uma sugerida (Taco de Madeira), só para a ordem das sugestões.
+- **Decisão U5: loja fechada ou em espera não traça rota**; o celular diz quanto falta. O tempo mostrado é o do servidor.
+- **Decisão U6: "Setas do caminho" nos Ajustes apaga só o chão.** O cartão e o marco ficam. A escolha vale para a visita, como as outras chaves, e não entra no save.
+- **Decisão U7: atalhos P no teclado e seta para baixo no controle.** A seta para cima ficou livre porque, até onde sei, abre os gestos do Roblox (não conferido).
+- **Decisão U8: com o celular em pé, o topo do meio desce para baixo das duas colunas do HUD.** No lugar antigo, o cartão cobria a carteira.
+- **Decisão U9: quatro desenhos novos feitos no Blender** (`celular`, `ajustes`, `opiniao`, `museu`), sem gastar crédito. Ainda não foram enviados ao Roblox: sem o envio, esses quatro lugares ficam sem desenho no jogo. Enviar antes de publicar.
+
+**Conferido:** `screens_check.py` num servidor do Roblox de verdade, com dublês (38 ok). As fotos são um estudo desenhado fora do Roblox a partir das telas montadas lá; as duas da avenida juntam a prévia do mapa com as setas nas posições que o `RouteRules` calcula.
+
+**Não conferido:** nada foi visto no Studio, num celular de verdade nem com controle, e o peso das setas a cada quadro não foi medido.

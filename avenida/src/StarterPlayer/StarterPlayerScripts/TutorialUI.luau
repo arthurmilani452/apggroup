@@ -1,7 +1,7 @@
 --[[
 	TutorialUI (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	O tutorial na tela (GDD 12 e 13.3, regra 6): uma pílula no topo "n/5  texto" (no máximo 4 palavras) e uma seta no mundo
-	do jogador até o alvo: uma linha fraca (Beam) com chevrons dourados andando por cima. O passo 4 troca a seta do mundo por
+	do jogador até o alvo (Wayfinder: setas douradas andando na calçada e um marco em cima do alvo). O passo 4 troca a seta do mundo por
 	uma seta de tela pulando sobre o botão Base. O passo 5 mostra o progresso "$320 / $500". Some no passo 6.
 	O servidor decide o passo (Game/Tutorial): aqui só mostramos.
 	  • TutorialUI.Start(onVisible)   - cria tudo; onVisible(visible, height) avisa o ClientMain para descer os avisos
@@ -15,7 +15,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -23,6 +22,7 @@ local Format = require(Shared:WaitForChild("Format"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
+local Wayfinder = require(script.Parent:WaitForChild("Wayfinder"))
 
 local TutorialUI = {}
 
@@ -45,12 +45,10 @@ local uiArrow: Frame? = nil
 local uiArrowInner: Frame? = nil
 local arrowTween: Tween? = nil
 
--- mundo
-local fxFolder: Folder? = nil
-local beam: Beam? = nil
-local beamStart: Attachment? = nil
-local beamRoot: BasePart? = nil
-local chevrons: { { Left: Part, Right: Part } } = {}
+-- mundo: as setas no chão e o marco (os mesmos da rota)
+local guide = Wayfinder.new("AvenidaTutorialFX")
+local GOALS = { T.TargetShop, T.TargetShop, "Base", "", "JunkShop" } -- o alvo de cada passo (o 4 é na tela)
+local ICONS = { "pastelaria", "pastelaria", "casa", "", "chinelo" }
 local target: Attachment? = nil
 local targetStep = 0
 local targetTried = -1e9
@@ -122,7 +120,7 @@ local function buildUiArrow(parent: Instance)
 		Size = UDim2.fromScale(1, 1),
 		Parent = holder,
 	})
-	local gold = color(T.Chevron.Color)
+	local gold = color(Config.Route.Color)
 	for i, rotation in { 45, -45 } do
 		UI.create("Frame", {
 			Name = "Bar" .. i,
@@ -175,121 +173,17 @@ local function updateUiArrow()
 end
 
 ---------------------------------------------------------------------
--- Seta 3D (passos 1, 2, 3 e 5)
+-- As setas no mundo (passos 1, 2, 3 e 5)
 ---------------------------------------------------------------------
 
-local function ensureFolder(): Folder
-	local folder = fxFolder
-	if folder and folder.Parent then
-		return folder
-	end
-	folder = Instance.new("Folder")
-	folder.Name = "AvenidaTutorialFX" -- só na tela deste jogador (criada pelo LocalScript)
-	folder.Parent = Workspace
-	fxFolder = folder
-	return folder
-end
-
-local function chevronPart(parent: Instance): Part
-	local part = Instance.new("Part")
-	part.Name = "Chevron"
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
-	part.Material = Enum.Material.Neon
-	part.Color = color(T.Chevron.Color)
-	part.Size = Vector3.new(T.Chevron.Size[1], T.Chevron.Size[2], T.Chevron.Size[3])
-	part.Transparency = 1
-	part.Parent = parent
-	return part
-end
-
-local function ensureChevrons()
-	if #chevrons >= T.Chevron.Count then
-		return
-	end
-	local folder = ensureFolder()
-	for _ = #chevrons + 1, T.Chevron.Count do
-		table.insert(chevrons, { Left = chevronPart(folder), Right = chevronPart(folder) })
-	end
-end
-
 local function hideWorld()
-	if beam then
-		beam.Enabled = false
-	end
-	for _, pair in chevrons do
-		pair.Left.Transparency = 1
-		pair.Right.Transparency = 1
-	end
+	guide:Hide()
 end
 
 local function clearWorld()
-	hideWorld()
-	if beam then
-		beam:Destroy()
-		beam = nil
-	end
-	if beamStart then
-		beamStart:Destroy()
-		beamStart = nil
-	end
-	beamRoot = nil
-	for _, pair in chevrons do
-		pair.Left:Destroy()
-		pair.Right:Destroy()
-	end
-	table.clear(chevrons)
+	guide:Clear()
 	target = nil
 	targetStep = 0
-end
-
-local function ownPlot(): Instance?
-	local character = player.Character
-	local index = tonumber(character and character:GetAttribute("Plot")) or tonumber(player:GetAttribute("Plot")) or plotIndex
-	local plots = Workspace:FindFirstChild("Plots")
-	return if index and index > 0 and plots then plots:FindFirstChild("Plot" .. index) else nil
-end
-
--- um Attachment para a seta apontar (se o alvo é uma peça, cria um na ponta dela)
-local function attachmentOn(inst: Instance?, lift: number): Attachment?
-	if not inst then
-		return nil
-	end
-	if inst:IsA("Attachment") then
-		return inst
-	end
-	if inst:IsA("BasePart") then
-		local existing = inst:FindFirstChild("TutorialTarget")
-		if existing and existing:IsA("Attachment") then
-			return existing
-		end
-		local attachment = Instance.new("Attachment")
-		attachment.Name = "TutorialTarget"
-		attachment.Position = Vector3.new(0, lift, 0)
-		attachment.Parent = inst
-		return attachment
-	end
-	return nil
-end
-
-local function findTarget(forStep: number): Attachment?
-	if forStep == 1 or forStep == 2 then
-		local shops = Workspace:FindFirstChild("Shops")
-		local shop = shops and shops:FindFirstChild(T.TargetShop)
-		return attachmentOn(shop and shop:FindFirstChild("Register"), 2)
-	elseif forStep == 3 then
-		local plot = ownPlot()
-		local anchors = plot and plot:FindFirstChild("Anchors")
-		return attachmentOn(anchors and (anchors:FindFirstChild("Spawn") or anchors:FindFirstChild("Vault")), 0)
-	elseif forStep == 5 then
-		local map = Workspace:FindFirstChild("Map")
-		local shop = map and map:FindFirstChild("JunkShop")
-		return attachmentOn(shop and shop:FindFirstChild("PromptPoint", true), 0)
-	end
-	return nil
 end
 
 local function updateWorld()
@@ -309,7 +203,7 @@ local function updateWorld()
 		target = nil
 		if os.clock() - targetTried >= T.TargetTick or targetStep ~= forStep then
 			targetTried = os.clock()
-			target = findTarget(forStep)
+			target = Wayfinder.Find(GOALS[forStep], plotIndex)
 			targetStep = forStep
 		end
 	end
@@ -318,64 +212,7 @@ local function updateWorld()
 		hideWorld()
 		return
 	end
-	local toGoal = goal.WorldPosition - root.Position
-	local flat = Vector3.new(toGoal.X, 0, toGoal.Z)
-	if toGoal.Magnitude <= T.Arrive or flat.Magnitude < 0.5 then
-		hideWorld()
-		return
-	end
-
-	-- linha fraca do jogador até o alvo
-	if beamRoot ~= root or not beam or not beamStart then
-		if beam then
-			beam:Destroy()
-		end
-		if beamStart then
-			beamStart:Destroy()
-		end
-		local a0 = Instance.new("Attachment")
-		a0.Name = "TutorialBeamStart"
-		a0.Parent = root
-		local b = Instance.new("Beam")
-		b.Name = "TutorialBeam"
-		b.Attachment0 = a0
-		b.Width0 = T.Beam.Width
-		b.Width1 = T.Beam.Width
-		b.FaceCamera = true
-		b.LightEmission = 1
-		b.Transparency = NumberSequence.new(T.Beam.Transparency)
-		b.Color = ColorSequence.new(color(T.Beam.Color))
-		b.Parent = a0
-		beamStart = a0
-		beam = b
-		beamRoot = root
-	end
-	local line = beam :: Beam
-	line.Attachment1 = goal
-	line.Enabled = true
-
-	-- chevrons andando na direção do alvo, rente ao chão
-	ensureChevrons()
-	local K = T.Chevron
-	local unit = flat.Unit
-	local foot = root.Position - Vector3.new(0, K.FootDrop - K.Lift, 0)
-	local reach = math.min(K.Range, flat.Magnitude - T.Arrive)
-	local slide = (os.clock() * K.Speed) % K.Spacing
-	local half = K.Arm / 2
-	for i, pair in chevrons do
-		local d = (i - 1) * K.Spacing + slide
-		if d > reach then
-			pair.Left.Transparency = 1
-			pair.Right.Transparency = 1
-		else
-			local base = CFrame.lookAt(foot + unit * d, foot + unit * d + unit)
-			local fade = 0.15 + 0.85 * math.clamp(d / math.max(reach, 1), 0, 1) ^ 2
-			pair.Left.CFrame = base * CFrame.new(-half, 0, half) * CFrame.Angles(0, -math.rad(45), 0)
-			pair.Right.CFrame = base * CFrame.new(half, 0, half) * CFrame.Angles(0, math.rad(45), 0)
-			pair.Left.Transparency = fade
-			pair.Right.Transparency = fade
-		end
-	end
+	guide:Show(root, goal, { Color = Config.Route.Color, Icon = ICONS[forStep], Arrive = T.Arrive, Arrows = true })
 end
 
 ---------------------------------------------------------------------
@@ -447,7 +284,7 @@ function TutorialUI.Start(visibleCallback: ((boolean, number) -> ())?)
 		Size = UDim2.fromOffset(T.PillW, T.PillH),
 		Visible = false,
 		Parent = screen,
-	}, { UI.corner(T.PillH // 2), UI.border(color(T.Chevron.Color), 3) })
+	}, { UI.corner(T.PillH // 2), UI.border(color(Config.Route.Color), 3) })
 	UI.autoScale(frame)
 	pill = frame
 	mainLabel = UI.label({

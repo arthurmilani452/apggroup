@@ -4,10 +4,12 @@
 	A tela só mostra e pede; quem decide é sempre o servidor. Textos pelo Locale (PT/EN).
 ]]
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -169,6 +171,21 @@ if not tutorialLoaded then
 		SetTop = function() end,
 	}
 end
+-- A rota (o cartão do topo, as setas e o marco) e o celular com a lista de golpes: se um falhar ao carregar, o resto da tela segue
+local routeLoaded, RouteGuide = pcall(function()
+	return require(script.Parent:WaitForChild("RouteGuide"))
+end)
+if not routeLoaded then
+	warn("[ClientMain] RouteGuide falhou ao carregar:", RouteGuide)
+	RouteGuide = { Start = function() end, Update = function() end, SetTop = function() end }
+end
+local phoneLoaded, PhonePanel = pcall(function()
+	return require(script.Parent:WaitForChild("PhonePanel"))
+end)
+if not phoneLoaded then
+	warn("[ClientMain] PhonePanel falhou ao carregar:", PhonePanel)
+	PhonePanel = { Toggle = function() end, Update = function() end }
+end
 
 local C = UI.Colors
 local T = Config.UI.Toast
@@ -217,6 +234,13 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	local tutorialOk, tutorialErr = pcall(TutorialUI.Update, snapshot)
 	if not tutorialOk then
 		warn("[ClientMain] tutorial falhou:", tutorialErr)
+	end
+	local routeOk, routeErr = pcall(function()
+		RouteGuide.Update(snapshot)
+		PhonePanel.Update(snapshot)
+	end)
+	if not routeOk then
+		warn("[ClientMain] rota falhou:", routeErr)
 	end
 	local pending = pendingOpen
 	if pending then
@@ -557,6 +581,7 @@ local panelsOk, panelsErr = pcall(function()
 	Hud.OnBase = function()
 		requestOpen("Base")
 	end
+	Hud.OnPhone = PhonePanel.Toggle
 	Hud.OnSettings = SettingsPanel.Open
 	Hud.OnFeedback = FeedbackPanel.Open
 	JunkShop.Start(function()
@@ -566,6 +591,13 @@ end)
 if not panelsOk then
 	warn("[ClientMain] painéis falharam:", panelsErr)
 end
+-- o celular também abre na tecla P e, no controle, na seta para baixo (não enquanto se escreve nem quando a seta anda pelos
+-- botões; a seta para cima é dos gestos do Roblox)
+UserInputService.InputBegan:Connect(function(input, taken)
+	if not taken and (input.KeyCode == Enum.KeyCode.P or (input.KeyCode == Enum.KeyCode.DPadDown and GuiService.SelectedObject == nil)) then
+		PhonePanel.Toggle()
+	end
+end)
 
 ---------------------------------------------------------------------
 -- Mundo na tela: placas, contornos, luz por zona, efeitos, Vida no mapa, pedestres, bichinhos, clima, som de fundo, o corte dos
@@ -601,17 +633,24 @@ do
 	end)
 end
 
--- o topo do meio, de cima para baixo: faixa do alarme, pílula do tutorial, chip do relógio e do estoque, avisos (cada um
--- desce o seguinte)
+-- o topo do meio, de cima para baixo: faixa do alarme, pílula do tutorial ou cartão da rota (nunca os dois), chip do relógio e do
+-- estoque, avisos (cada um desce o seguinte)
 local alarmShift = 0
 local tutorialShift = 0
+local routeHeight = 0 -- antes da escala: virar o celular muda a escala
 local stockShift = 0
 local function layoutTop()
-	local base = UI.TOP_INSET + T.Margin + alarmShift
+	local base = math.max(Hud.CenterTop(), UI.TOP_INSET + T.Margin + alarmShift)
 	pcall(TutorialUI.SetTop, base)
-	pcall(Hud.SetStockTop, base + tutorialShift)
+	pcall(RouteGuide.SetTop, base)
+	base += math.max(tutorialShift, routeHeight * UI.currentScale())
+	pcall(Hud.SetStockTop, base)
 	local stockGap = if stockShift > 0 then T.Gap else 0
-	toastHost.Position = UDim2.new(0.5, 0, 0, base + tutorialShift + stockShift + stockGap)
+	toastHost.Position = UDim2.new(0.5, 0, 0, base + stockShift + stockGap)
+end
+local camera = workspace.CurrentCamera
+if camera then
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(layoutTop) -- virou o celular
 end
 Hud.OnStockHeight = function(height: number)
 	stockShift = height
@@ -628,6 +667,15 @@ if not tutorialStarted then
 end
 if latestState ~= nil then
 	pcall(TutorialUI.Update, latestState)
+end
+
+RouteGuide.OnCarry = Hud.SetStockHidden -- com o malote na mão, o topo é só da rota
+local routeStarted, routeStartErr = pcall(RouteGuide.Start, function(visible: boolean, height: number)
+	routeHeight = if visible then height else 0
+	layoutTop()
+end)
+if not routeStarted then
+	warn("[ClientMain] RouteGuide falhou:", routeStartErr)
 end
 
 local alarmOk, alarmErr = pcall(Alarm.Start, gui, function(visible: boolean, height: number)

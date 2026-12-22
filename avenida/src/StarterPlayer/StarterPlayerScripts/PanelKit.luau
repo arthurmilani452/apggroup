@@ -56,9 +56,9 @@ function PanelKit.Init(playerGui: Instance, toast: (string, string?) -> ())
 	})
 end
 
-function PanelKit.Toast(key: string, kind: string?)
+function PanelKit.Toast(key: string, kind: string?, args: { [string]: any }?)
 	if toastFn then
-		toastFn(Locale.T(key), kind or "bad")
+		toastFn(Locale.T(key, args), kind or "bad")
 	end
 end
 
@@ -94,6 +94,34 @@ end
 ---------------------------------------------------------------------
 -- Painel: fundo, janela, cabeçalho, X, Esc
 ---------------------------------------------------------------------
+-- a moldura do celular: o painel vira a capinha, com a tela dentro. Deitado, a câmera fica na esquerda; em pé, em cima.
+-- Devolve a tela, a função que a arruma e o raio dos cantos dela
+local function phoneCase(panel: Frame, S: { [string]: any }): (Frame, (boolean) -> (), number)
+	panel.BackgroundColor3 = C.Ink;
+	(panel:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0, S.Radius)
+	local rim = panel:FindFirstChildOfClass("UIStroke") :: UIStroke
+	rim.Color, rim.Thickness = C.Before, 3
+	local radius = S.Radius - S.Bezel
+	local face = UI.create("Frame", { Name = "Face", BackgroundColor3 = C.Night, ZIndex = 2, Parent = panel }, { UI.corner(radius) })
+	local function dot(name: string, color: Color3): Frame
+		return UI.create("Frame", { Name = name, AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = color, ZIndex = 3, Parent = panel }, { UI.corner(99) })
+	end
+	local lens, speaker, home = dot("Lens", C.Before), dot("Speaker", C.Row), dot("Home", C.Before)
+	return face, function(tall: boolean)
+		local short, long = S.Bezel, S.BezelLong
+		local x, y = if tall then short else long, if tall then long else short
+		face.Position, face.Size = UDim2.fromOffset(x, y), UDim2.new(1, -2 * x, 1, -2 * y)
+		local function at(part: Frame, side: number, along: number, length: number, width: number)
+			local far = if side == 0 then long / 2 else -long / 2
+			part.Position = if tall then UDim2.new(0.5, along, side, far) else UDim2.new(side, far, 0.5, along)
+			part.Size = if tall then UDim2.fromOffset(length, width) else UDim2.fromOffset(width, length)
+		end
+		at(lens, 0, -64, 13, 13)
+		at(speaker, 0, 0, 84, 7)
+		at(home, 1, 0, 120, 6)
+	end, radius
+end
+
 export type PanelShell = {
 	Panel: Frame,
 	Body: Frame,
@@ -101,7 +129,8 @@ export type PanelShell = {
 	Close: () -> (),
 }
 
--- opts: Name, Width, Height, Title, HeaderColor (a faixa embaixo do cabeçalho), OnClose, TallHeight (altura com o celular em pé)
+-- opts: Name, Width, Height, Title, HeaderColor (a faixa embaixo do cabeçalho), OnClose, TallHeight (altura com o celular em pé),
+-- Phone (= Config.UI.Phone): o painel vira um aparelho de celular (moldura grossa, câmera e botões do lado) e a tela fica dentro dele
 function PanelKit.Shell(opts: { [string]: any }): PanelShell
 	assert(host, "PanelKit.Init não foi chamado")
 	PanelKit.CloseCurrent()
@@ -136,6 +165,11 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 		Parent = scrim,
 	}, { UI.corner(P.Radius), UI.border(C.Ink, 5) })
 	UI.autoScale(panel)
+	local radius = P.Radius
+	local face, placeCase = panel, nil
+	if opts.Phone then
+		face, placeCase, radius = phoneCase(panel, opts.Phone)
+	end
 	local aspect = UI.aspect(opts.Width / opts.Height)
 	aspect.Parent = panel
 
@@ -148,6 +182,9 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 		local h = math.min(tall, math.floor(P.MaxHeightFrac * view.Y / scale))
 		panel.Size = UDim2.fromOffset(w, h)
 		aspect.AspectRatio = w / h
+		if placeCase then
+			placeCase(h > w)
+		end
 	end
 	resize()
 	local viewportConn: RBXScriptConnection? = nil
@@ -161,13 +198,13 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 		Size = UDim2.new(1, 0, 0, P.HeaderH),
 		BackgroundColor3 = C.Ink,
 		ZIndex = 3,
-		Parent = panel,
-	}, { UI.corner(P.Radius) })
+		Parent = face,
+	}, { UI.corner(radius) })
 	-- tapa os cantos de baixo do cabeçalho (só os de cima ficam redondos)
 	UI.create("Frame", {
 		Name = "HeaderFill",
-		Position = UDim2.new(0, 0, 1, -P.Radius),
-		Size = UDim2.new(1, 0, 0, P.Radius),
+		Position = UDim2.new(0, 0, 1, -radius),
+		Size = UDim2.new(1, 0, 0, radius),
 		BackgroundColor3 = C.Ink,
 		BorderSizePixel = 0,
 		ZIndex = 3,
@@ -202,7 +239,7 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 		Size = UDim2.new(1, -2 * P.Pad, 1, -(P.HeaderH + 2 * P.Pad)),
 		BackgroundTransparency = 1,
 		ZIndex = 3,
-		Parent = panel,
+		Parent = face,
 	})
 
 	local closed = false

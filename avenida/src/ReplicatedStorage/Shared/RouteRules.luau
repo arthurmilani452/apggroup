@@ -1,0 +1,161 @@
+--[[
+	RouteRules (ModuleScript em ReplicatedStorage > Shared)
+	O caminho a pé de um ponto a outro do mapa, em pontos no chão ({ X, Z }), sem serviços do Roblox (testado no Lune). O mapa é uma avenida
+	reta (ao longo do X) com uma praça redonda na ponta e as bases em volta dela: por isso o caminho sai da loja pela porta, segue a
+	calçada, contorna o chafariz e entra na base pela frente. É só um desenho para guiar: ninguém é teleportado nem empurrado.
+	  RouteRules.Doors()                - a porta de cada golpe, na calçada
+	  RouteRules.Path(de, para, portas) - os pontos, com as duas pontas
+	  RouteRules.Length(caminho)        - o comprimento em studs
+	  RouteRules.At(caminho, d)         - o ponto a d studs do começo e a direção ali (x, z, dx, dz), ou nil depois do fim
+	  RouteRules.Meters(studs)          - a distância para mostrar (nunca 0)
+	  RouteRules.Needle(lx, lz, dx, dz) - quantos graus girar a agulha: 0 = para onde a câmera olha, 90 = à direita
+	  RouteRules.Goal(x)                - o alvo de agora: x = { Tutorial, Carrying, Mark }; "Base" com o malote na mão
+]]
+local Config = require(script.Parent.Config)
+local HeistBook = require(script.Parent.HeistBook)
+
+export type Point = { X: number, Z: number }
+
+local RouteRules = {}
+
+local C = Config.Route
+local FAR = 60 -- mais longe que isto do meio da praça, quem está fora da avenida está numa base
+
+local function point(x: number, z: number): Point
+	return { X = x, Z = z }
+end
+
+local function onRing(degrees: number, radius: number?): Point
+	local a, r = math.rad(degrees), radius or C.Ring
+	return point(r * math.cos(a), r * math.sin(a))
+end
+
+local function between(a: Point, b: Point): number
+	return math.sqrt((a.X - b.X) ^ 2 + (a.Z - b.Z) ^ 2)
+end
+
+function RouteRules.Doors(): { Point }
+	local doors = {}
+	for _, heist in HeistBook.List() do
+		table.insert(doors, point(heist.At.X, math.sign(heist.At.Z) * C.Lane))
+	end
+	return doors
+end
+
+-- de um ponto até o caminho principal: na avenida, a calçada em frente à porta; na praça, a volta do chafariz
+local function leave(p: Point, doors: { Point }): ({ Point }, number?)
+	if p.X > C.AvenueX then
+		if math.abs(p.Z) <= C.Inside then
+			return {}, nil
+		end
+		local way, near = point(p.X, math.sign(p.Z) * C.Lane), C.DoorReach
+		for _, door in doors do
+			if door.Z * p.Z > 0 and math.abs(door.X - p.X) < near then
+				way, near = door, math.abs(door.X - p.X)
+			end
+		end
+		return { way }, nil
+	end
+	local angle = math.deg(math.atan2(p.Z, p.X)) % 360
+	if math.sqrt(p.X ^ 2 + p.Z ^ 2) > FAR then
+		local bestAngle, off = angle, 361
+		for _, plot in Config.Map.PlotAngles do
+			local d = math.abs((plot - angle + 180) % 360 - 180)
+			if d < off then
+				bestAngle, off = plot, d
+			end
+		end
+		angle = bestAngle
+	end
+	return { onRing(angle) }, angle
+end
+
+function RouteRules.Path(from: Point, to: Point, doors: { Point }): { Point }
+	local start, finish = point(from.X, from.Z), point(to.X, to.Z)
+	local sameSide = if from.X > C.AvenueX and to.X > C.AvenueX then from.Z * to.Z > 0 else from.X <= C.AvenueX and to.X <= C.AvenueX
+	if between(start, finish) < C.Direct and sameSide then
+		return { start, finish }
+	end
+	local out, a = leave(start, doors)
+	local into, b = leave(finish, doors)
+	local path = { start }
+	local function add(p: Point)
+		if between(path[#path], p) > 1 then
+			table.insert(path, p)
+		end
+	end
+	for _, p in out do
+		add(p)
+	end
+	if a or b then
+		-- a volta na praça: do ângulo de um até o do outro (a avenida sai no ângulo 0), pelo lado mais curto
+		local first, last = a or 0, b or 0
+		local turn = (last - first + 180) % 360 - 180
+		if not a then
+			add(point(C.AvenueX, 0))
+		end
+		local steps = math.max(1, math.ceil(math.abs(turn) / C.RingStep))
+		-- de uma base para a vizinha: pela frente delas, sem ir até a praça
+		local near = a and b and math.abs(turn) <= C.NearTurn and math.min(between(start, onRing(0, 0)), between(finish, onRing(0, 0))) > FAR
+		if near then
+			table.remove(path)
+			table.clear(into)
+		end
+		for i = 0, steps do
+			add(onRing(first + turn * i / steps, if near then C.FrontRing else C.Ring))
+		end
+		if not b then
+			add(point(C.AvenueX, 0))
+		end
+	end
+	for _, p in into do
+		add(p)
+	end
+	if between(path[#path], finish) <= 1 and #path > 1 then
+		table.remove(path)
+	end
+	table.insert(path, finish)
+	return path
+end
+
+function RouteRules.Length(path: { Point }): number
+	local total = 0
+	for i = 2, #path do
+		total += between(path[i - 1], path[i])
+	end
+	return total
+end
+
+function RouteRules.At(path: { Point }, d: number): (number?, number?, number?, number?)
+	for i = 2, #path do
+		local a, b = path[i - 1], path[i]
+		local leg = between(a, b)
+		if d <= leg and leg > 0 then
+			local ux, uz = (b.X - a.X) / leg, (b.Z - a.Z) / leg
+			return a.X + ux * d, a.Z + uz * d, ux, uz
+		end
+		d -= leg
+	end
+	return nil, nil, nil, nil
+end
+
+function RouteRules.Meters(studs: number): number
+	return math.max(1, math.floor(studs * C.Meters + 0.5))
+end
+
+function RouteRules.Needle(lookX: number, lookZ: number, dx: number, dz: number): number
+	return math.deg(math.atan2(lookX * dz - lookZ * dx, lookX * dx + lookZ * dz))
+end
+
+function RouteRules.Goal(x: { [string]: any }): string?
+	local step = tonumber(x.Tutorial)
+	if not step or step <= Config.Tutorial.Steps then
+		return nil -- antes do primeiro State, ou com as setas do tutorial na tela
+	end
+	if (tonumber(x.Carrying) or 0) > 0 then
+		return "Base"
+	end
+	return x.Mark
+end
+
+return RouteRules

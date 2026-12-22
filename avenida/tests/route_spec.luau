@@ -1,0 +1,104 @@
+-- O caminho até o alvo (RouteRules): sai da loja pela porta, segue a avenida, contorna a praça e entra na base pela frente
+return function(t)
+	local R = t.require("ReplicatedStorage/Shared/RouteRules")
+	local Config = t.require("ReplicatedStorage/Shared/Config")
+	local HB = t.require("ReplicatedStorage/Shared/HeistBook")
+	local C = Config.Route
+	local function p(x, z)
+		return { X = x, Z = z }
+	end
+	local function plot(angle)
+		local a = math.rad(angle)
+		return p(Config.Map.PlotRadius * math.cos(a), Config.Map.PlotRadius * math.sin(a))
+	end
+	local function near(a, b, gap)
+		t.check(math.abs(a - b) <= gap, a .. " longe de " .. b)
+	end
+	local shops = {}
+	for _, h in HB.List() do
+		table.insert(shops, h)
+	end
+	local doors = R.Doors()
+	t.eq(#doors, #shops, "uma porta por golpe")
+
+	-- as pontas do caminho são sempre onde o jogador está e o alvo; nenhum ponto repetido
+	local places = {}
+	for _, angle in Config.Map.PlotAngles do
+		table.insert(places, plot(angle))
+	end
+	for _, h in shops do
+		table.insert(places, h.At)
+	end
+	table.insert(places, p(-26, -20)) -- o balcão do Ferro-Velho
+	table.insert(places, p(300, 0)) -- no meio da rua
+	local buildings = { Shop = 24, Depth = 100 }
+	for i, from in places do
+		for j, to in places do
+			if i ~= j then
+				local path = R.Path(from, to, doors)
+				t.check(#path >= 2, "caminho com começo e fim")
+				t.check(path[1].X == from.X and path[1].Z == from.Z and path[#path].X == to.X and path[#path].Z == to.Z, "as pontas")
+				local length = R.Length(path)
+				local straight = math.sqrt((from.X - to.X) ^ 2 + (from.Z - to.Z) ^ 2)
+				t.check(length <= straight * 2.2 + 90, "volta grande demais: " .. i .. " para " .. j .. " (" .. math.floor(length) .. " contra " .. math.floor(straight) .. ")")
+				-- fora do trecho de entrada e saída, ninguém passa por dentro de um prédio da avenida
+				for d = 0, length, 2 do
+					local x, z = R.At(path, d)
+					if x > C.AvenueX + 1 and math.abs(z) > C.Lane + 1 then
+						local near = math.min(math.sqrt((x - from.X) ^ 2 + (z - from.Z) ^ 2), math.sqrt((x - to.X) ^ 2 + (z - to.Z) ^ 2))
+						t.check(near <= math.max(math.abs(from.Z), math.abs(to.Z)) + buildings.Shop, "atravessa a quadra em " .. math.floor(x) .. ", " .. math.floor(z))
+					end
+				end
+			end
+		end
+	end
+
+	-- da base de trás até a Pastelaria: contorna a praça e segue a rua
+	local path = R.Path(plot(180), HB.Find("Pastelaria").At, doors)
+	local mouth = false
+	for _, q in path do
+		mouth = mouth or q.X == C.AvenueX
+		if q.X < C.AvenueX and q ~= path[1] then
+			t.check(math.sqrt(q.X ^ 2 + q.Z ^ 2) >= C.Ring - 1, "passa por cima do chafariz")
+		end
+	end
+	t.check(mouth, "entra na avenida pela boca dela")
+
+	-- o Museu fica de um lado da rua e o Posto do outro, quase em frente: cada um sai pela própria porta
+	t.eq(R.Path(p(575, -45), p(100, 0), doors)[2].X, 560)
+	t.eq(R.Path(p(575, 45), p(100, 0), doors)[2].X, 595)
+	-- na calçada, encostado na vitrine, a seta não manda voltar para a porta
+	t.eq(R.Path(p(170, 23), p(60, 0), doors)[2].X, 60)
+
+	-- dentro da mesma loja: direto ao caixa
+	local direct = R.Path(p(188, 40), p(195, 52), doors)
+	t.eq(#direct, 2)
+	-- de uma loja para a vizinha: sai pela porta
+	local out = R.Path(p(210, 60), HB.Find("Quiosque").At, doors)
+	t.eq(out[2].X, 195, "sai pela porta da Pastelaria")
+	t.eq(out[2].Z, C.Lane)
+
+	-- andar no caminho
+	local x, z, ux, uz = R.At({ p(0, 0), p(10, 0), p(10, 10) }, 15)
+	t.eq(x, 10)
+	t.eq(z, 5)
+	t.eq(ux, 0)
+	t.eq(uz, 1)
+	t.eq((R.At({ p(0, 0), p(10, 0) }, 11)), nil, "passou do fim")
+	t.eq(R.Length({ p(0, 0) }), 0)
+	t.eq(R.Meters(0), 1, "nunca mostra zero")
+	t.eq(R.Meters(100), 28)
+
+	-- a agulha: 0 = em frente, 90 = à direita (olhando para -Z, a direita é +X)
+	near(R.Needle(0, -1, 0, -1), 0, 1e-6)
+	near(R.Needle(0, -1, 1, 0), 90, 1e-6)
+	near(R.Needle(0, -1, -1, 0), -90, 1e-6)
+	near(math.abs(R.Needle(0, -1, 0, 1)), 180, 1e-6)
+
+	-- o que a rota mostra: o malote manda; o tutorial tem as setas dele
+	t.eq(R.Goal({ Tutorial = 3, Carrying = 60, Mark = "Posto" }), nil)
+	t.eq(R.Goal({ Tutorial = 6, Carrying = 0 }), nil)
+	t.eq(R.Goal({ Tutorial = 6, Carrying = 0, Mark = "Posto" }), "Posto")
+	t.eq(R.Goal({ Tutorial = 6, Carrying = 60, Mark = "Posto" }), "Base", "com o malote na mão, só a base")
+	t.eq(R.Goal({ Tutorial = nil, Carrying = 60 }), nil, "sem o State ainda não mostra nada")
+end

@@ -55,15 +55,7 @@ local TABS = {
 		Kind = "Weapon",
 		Tab = "TAB_WEAPONS",
 		Ids = ShopView.Weapons(),
-		Icons = {
-			Soco = "soco",
-			Chinelo = "chinelo",
-			TacoMadeira = "taco_madeira",
-			PeDeCabra = "pe_de_cabra",
-			Estilingue = "estilingue",
-			TacoAluminio = "taco_aluminio",
-			Pistola = "pistola",
-		},
+		Icons = ShopView.WeaponIcons,
 		Name = function(id: string): string
 			return T("WEAPON_" .. id)
 		end,

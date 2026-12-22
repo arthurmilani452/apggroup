@@ -9,12 +9,23 @@
 	  ShopView.Best(snap)                   - a melhor arma que o jogador tem (a "em uso" quando não há nenhuma na mão)
 	  ShopView.First(snap)                  - a arma em que a loja abre: a primeira que ele ainda não tem
 	  ShopView.Weapons()                    - os ids à venda, em ordem
+	  ShopView.WeaponIcons                  - o desenho de cada arma (nome do arquivo de avenida/art/icons, chave do AssetIds)
 ]]
 local Config = require(script.Parent.Config)
 local Formulas = require(script.Parent.Formulas)
 local PurchaseRules = require(script.Parent.PurchaseRules)
 
 local ShopView = {}
+
+ShopView.WeaponIcons = {
+	Soco = "soco",
+	Chinelo = "chinelo",
+	TacoMadeira = "taco_madeira",
+	PeDeCabra = "pe_de_cabra",
+	Estilingue = "estilingue",
+	TacoAluminio = "taco_aluminio",
+	Pistola = "pistola",
+}
 
 export type Button = { Ok: boolean, Kind: string, Key: string, Args: { [string]: any }, Money: number, Parts: number, Note: string? }
 export type Row = { Key: string, Now: number, New: number, FillNow: number, FillNew: number, Better: number }

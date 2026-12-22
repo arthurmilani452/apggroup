@@ -11,7 +11,7 @@ Arquivo para abrir no Roblox Studio: **`avenida/place/AvenidaDoAssalto.rbxlx`**
 - **Ferro-Velho:** balcão da praça para comprar armas (Soco, Chinelo, Taco de Madeira, Pé de Cabra, Estilingue, Taco de Alumínio, Pistola), pistões e decodificadores.
 - **Combate:** sem sangue. Fôlego zero deixa o alvo tonto por 3 s. Na praça só leva dano quem carrega malote.
 - **Progresso salvo:** dinheiro, base, armas, tutorial (DataStore). **Idiomas:** português e inglês, automático.
-- **Controles:** PC: clique = atacar, E (segurar) = interagir. Celular: botão ATACAR e botão Base. Botão Ajustes: "Gráficos baixos".
+- **Controles:** PC: clique = atacar, E (segurar) = interagir. Celular: botão ATACAR e botão Base. Botão Golpes (P): lista de golpes e rota. Botão Ajustes: gráficos, som de fundo, setas e movimento.
 
 ## Como abrir e testar
 1. Abra `avenida/place/AvenidaDoAssalto.rbxlx` no Roblox Studio.
@@ -391,6 +391,22 @@ O museu fica no Deserto (zona 3), do lado oposto ao Posto. As conferências auto
 **72. O prédio de dia e de noite**
 - Faça: olhe o museu da avenida de dia e de noite, e entre nele.
 - Deve: colunas claras, o sol dourado no telhado, o nome MUSEU DO SOL aceso à noite, a máscara girando devagar em cima do pedestal e ninguém atravessando parede ou vidro.
+
+### N. A rota e o celular do jogo
+
+**73. A lista de golpes**
+- Faça: depois do tutorial, toque em Golpes (ou P no teclado, seta para baixo no controle). Veja os oito quadros, toque em TRAÇAR ROTA num golpe aberto, abra de novo e toque em PARAR ROTA. Toque também numa loja fechada. Repita com o celular em pé e deitado.
+- Deve: cada golpe mostra desenho, prêmio, metros, perigo, a arma recomendada ("OK" se você já tem uma tão boa) e o botão. Um deles tem a etiqueta SUGESTÃO. Traçar fecha o celular e o desenho voa até o topo. Loja fechada diz quando volta e não traça rota.
+- Se falhar: diga o aparelho e qual quadro ficou cortado ou difícil de tocar.
+
+**74. Seguir as setas**
+- Faça: com uma rota traçada, ande pela avenida, vire a câmera, chegue na loja, faça o golpe e volte para a base. Tente também com a polícia atrás.
+- Deve: as setas amarelas andam pela rua e pela calçada, sem entrar em prédio; a agulha do cartão gira com a câmera; os metros descem; perto do caixa aparece "Chegou!" e o cartão sai. Com o malote, as setas ficam verdes até a sua base, o X some e o relógio das lojas também. Com a polícia atrás, o cartão fica vermelho.
+- Se falhar: diga em que ponto da rua a seta apontou errado.
+
+**75. Os Ajustes de chave**
+- Faça: abra Ajustes e mexa nas quatro chaves.
+- Deve: a bolinha desliza e mostra SIM ou NÃO. "Setas do caminho" em NÃO apaga só as setas do chão; o cartão e o marco continuam.
 
 ## Modelos 3D, efeitos, sons e animações (opcionais)
 O jogo já vem com tudo montado com peças. Para trocar por algo melhor:

@@ -375,7 +375,8 @@ Config.Shops = {
 -- Models3D que vai nas costas no lugar do malote. Money, Zone e Drops: como em Config.Shops.
 Config.BigHeists = {
 	MuseuSol = {
-		Zone = 3, Money = 1100, Hold = 1, Keys = 4, Seconds = 16, Reopen = 125, Retry = 6, PromptDistance = 8, Leave = 12,
+		Zone = 3, Start = 515, Side = -1, Weapon = "TacoMadeira", -- lugar e arma sugerida, para a lista de golpes (Shared/HeistBook)
+		Money = 1100, Hold = 1, Keys = 4, Seconds = 16, Reopen = 125, Retry = 6, PromptDistance = 8, Leave = 12,
 		AnswerRate = 8, BackModel = "MuseuReliquia",
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.35, Count = 1 },
@@ -855,12 +856,11 @@ Config.UI = {
 		Gap = 6,
 		ChipW = 260,
 		WalletH = 64,
-		IncomeH = 22,
-		StaminaH = 24,
-		BaseW = 130,
-		BaseH = 54,
-		FeedbackH = 40, -- botão Opinião, embaixo de Base e Ajustes
-		CounterW = 170,
+		IncomeH = 26,
+		StaminaH = 28,
+		BaseH = 74, -- a linha de cima: Base e Golpes
+		SmallH = 46, -- a de baixo: Ajustes e Opinião
+		CounterW = 184,
 		CounterH = 44,
 		IconSize = 34,
 	},
@@ -899,7 +899,12 @@ Config.UI = {
 		},
 		TabTween = 0.25,
 	},
-	Settings = { W = 520, H = 420, RowH = 100, RowGap = 12, ButtonW = 150, ButtonH = 52 }, -- painel de Ajustes (3 linhas: gráficos, som e movimento)
+	Settings = { W = 640, H = 468, RowH = 84, RowGap = 12, SwitchW = 116, SwitchH = 52 }, -- painel de Ajustes (4 linhas: gráficos, som, setas e movimento)
+	-- o celular: a lista de golpes. Bezel = a moldura do aparelho; em pé (mais estreito que NarrowW) cabem duas colunas
+	Phone = {
+		W = 1100, H = 632, TallH = 1172, NarrowW = 900, Cols = 4, NarrowCols = 2, CardH = 244, Gap = 12, Icon = 104, ActH = 50,
+		Bezel = 14, BezelLong = 30, Radius = 40, CardStep = 0.03, Tick = 0.5,
+	},
 	Feedback = { W = 560, H = 440, StarSize = 64, StarGap = 10, BoxH = 150, ButtonH = 56 }, -- painel de Opinião (estrelas, texto, Enviar)
 	-- celular: todo botão (painéis, abas, X, Base, Ajustes) pega o toque numa área de pelo menos MinPx px na tela,
 	-- já com o UIScale (a área invisível cresce em volta do botão; o desenho não muda)
@@ -1020,13 +1025,36 @@ Config.Tutorial = {
 	FarmLevel = 2, -- passo 4 vale como feito a partir deste nível de Farm
 	-- pílula no topo
 	PillW = 400, PillH = 46, PillWProgress = 520, ProgressW = 150, Gap = 6,
-	-- seta 3D: linha fraca (Beam) + chevrons que andam até o alvo
+	-- as setas no chão e o marco são os da rota (Config.Route)
 	Arrive = 7, -- perto assim do alvo a seta some (studs)
 	TargetTick = 0.5, -- de quanto em quanto tempo procura o alvo de novo se ele ainda não existe (s)
-	Beam = { Width = 0.5, Transparency = 0.6, Color = { 255, 200, 61 } },
-	Chevron = { Count = 8, Spacing = 5, Speed = 7, Range = 44, Size = { 0.5, 0.3, 2.2 }, Arm = 1.6, FootDrop = 2.6, Lift = 0.3, Color = { 255, 200, 61 } },
 	-- seta de tela (passo 4, aponta o botão Base)
 	UiArrow = { W = 44, H = 34, Bar = { 9, 26 }, Gap = 10, Bounce = 9, BounceTime = 0.4 },
+}
+
+-- A rota até o golpe e até a base (Shared/RouteRules, StarterPlayerScripts/Wayfinder e RouteGuide): as setas seguem a calçada, contornam
+-- o chafariz e entram na base pela frente, em vez de atravessar os prédios. Medidas em studs, tempos em segundos
+Config.Route = {
+	AvenueX = 45, -- a boca da avenida (Config.Map.AvenueStartX)
+	Lane = 19, Inside = 26, -- |Z| da calçada, por onde se entra e sai das lojas; dali para dentro é prédio
+	Ring = 20, -- a volta em torno do chafariz (raio 11), por dentro do Ferro-Velho (a 32)
+	RingStep = 35, -- graus de um ponto ao outro na volta
+	FrontRing = 112, NearTurn = 60, -- entre bases a até tantos graus uma da outra: pela frente delas
+	ShopX = 45, ShopZ = 52, -- o caixa: a tantos studs do Start da loja, a tantos do meio da rua
+	DoorReach = 47, -- quem está dentro da loja (a até tantos studs da porta, em X) sai pela porta
+	Direct = 40, -- mais perto que isto, do mesmo lado: em linha reta
+	Meters = 0.28, -- 1 stud em metros
+	Arrive = 12, -- chegou: a marca some
+	Ahead = 14, -- a agulha do cartão aponta para o ponto do caminho tantos studs à frente
+	PinLift = 5, PinSize = 76, -- o marco flutua tantos studs acima do alvo; tamanho em pixels
+	Tick = 0.1, -- de quanto em quanto tempo o caminho e a distância são refeitos
+	ArrivedHold = 1.4, -- "Chegou!" fica tanto tempo
+	Color = { 255, 200, 61 }, CarryColor = { 80, 249, 148 }, -- as setas no chão: até o golpe, e até a base com o malote
+	-- setas que andam no chão até o alvo
+	Chevron = { Count = 11, Spacing = 5, Speed = 7, Range = 54, Size = { 0.5, 0.3, 2.2 }, Arm = 1.6, FootDrop = 2.6, Lift = 0.3 },
+	Fly = 0.26, -- o desenho do golpe voa do celular até o cartão
+	-- o cartão do topo, em pixels da tela de referência
+	Card = { W = 500, H = 70, Icon = 58, Needle = 54, Clear = 46, Gap = 14 },
 }
 
 -- Cutscenes (GDD 13.5): tudo em segundos, studs e graus. Pos/Look em coordenadas do mundo (a avenida corre no +X).

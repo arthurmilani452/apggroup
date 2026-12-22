@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Confere o Ferro-Velho, o cartão da entrega e os outros painéis num servidor do Roblox de verdade.
+Confere o Ferro-Velho, o cartão da entrega, a rota, o celular e os outros painéis num servidor do Roblox de verdade.
 
     python3 avenida/tools/smoke/screens_check.py                 # roda e confere (sai com 1 se algo falhar)
     python3 avenida/tools/smoke/screens_check.py --dump <a.json> # também grava a árvore das telas, para desenhar o estudo de composição
@@ -21,7 +21,8 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 
 CLIENT = os.path.join(game_check.SRC, "StarterPlayer", "StarterPlayerScripts")
-MODULES = ("UISound", "UIKit", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "BasePanel")
+MODULES = ("UISound", "UIKit", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "BasePanel",
+           "Wayfinder", "RouteGuide", "PhonePanel", "Hud", "TutorialUI")
 FAKES = ("Players", "GuiService", "UserInputService", "RunService", "ContextActionService", "ProximityPromptService")
 WEAPONS = ("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola")
 
@@ -45,6 +46,8 @@ def client_source(name):
         text = text.replace(f'game:GetService("{service}")', f"(_G.Tela.{service} :: any)")
     if name == "PanelKit":
         text = swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Buy") :: RemoteFunction', "_G.Tela.Buy :: any", name)
+    if name == "Hud":  # a zona do jogador vem do ZoneLight (luz do mapa): aqui, sempre o Deserto
+        text = swap(text, 'require(script.Parent:WaitForChild("ZoneLight"))', "{ Current = function() return 3 end }", name)
     return text
 
 
@@ -427,8 +430,172 @@ local ok, err = pcall(function()
 		Card.Show(column, 5, s[2], money)
 		out.shots[s[1]] = { w = view.X, h = view.Y, lang = s[3], tree = dump(column) }
 	end
+
+	-- 10) a rota: o cartão, as setas no chão e o marco
+	player:SetAttribute("LessMotion", false)
+	player:SetAttribute("LessMotionManual", true)
+	Locale.Set("pt")
+	view = Vector2.new(1280, 720)
+	local Route, Phone, Hud = require(Client.RouteGuide), require(Client.PhonePanel), require(Client.Hud)
+	local HeistBook = require(Shared.HeistBook)
+	local shops = Workspace.Shops
+	shops:SetAttribute("RoundEndsAt", Workspace:GetServerTimeNow() + 193)
+	for _, h in HeistBook.List() do
+		if not h.Big then shops[h.Id]:SetAttribute("Stock", 2) shops[h.Id]:SetAttribute("Closed", false) end
+	end
+	local anchors = Instance.new("Folder")
+	anchors.Name, anchors.Parent = "Anchors", plot
+	local spawn = Instance.new("Part")
+	spawn.Name, spawn.Anchored, spawn.CFrame, spawn.Parent = "Spawn", true, CFrame.new(-160, 1, 0), anchors
+	root.CFrame = CFrame.lookAt(Vector3.new(100, 4, 10), Vector3.new(200, 4, 10))
+	if Workspace.CurrentCamera then Workspace.CurrentCamera.CFrame = root.CFrame end
+	local heights, carried = {}, {}
+	Route.OnCarry = function(b) table.insert(carried, b) end
+	Route.Start(function(show, h) table.insert(heights, if show then h else 0) end)
+	local screen = playerGui.AvenidaRoute
+	local frame = screen.Route
+	local function arrows()
+		local n, fx = 0, Workspace:FindFirstChild("AvenidaRouteFX")
+		for _, p in if fx then fx:GetChildren() else {} do if p:IsA("BasePart") and p.Transparency < 1 then n += 1 end end
+		return n
+	end
+	local function pin() local fx = Workspace:FindFirstChild("AvenidaRouteFX") return fx and fx:FindFirstChild("Pin") end
+	-- o cabeçalho tira o museu do lugar: aqui basta o pedestal dele, onde a rota chega
+	local big, museum, pedestal = Instance.new("Folder"), Instance.new("Model"), Instance.new("Part")
+	big.Name, museum.Name, pedestal.Name = "BigHeists", "MuseuSol", "Register"
+	pedestal.Anchored, pedestal.CFrame = true, CFrame.new(560, 3, -41)
+	pedestal.Parent, museum.Parent, big.Parent = museum, big, Workspace
+	local novice = { Tutorial = 5, Weapons = { Soco = 1, Chinelo = 1 }, Parts = 0 }
+	Route.Update(snapshot(novice)) Phone.Update(snapshot(novice))
+	Route.Mark("Posto")
+	task.wait(0.2)
+	r.routeTutorial = frame.Visible == false and arrows() == 0
+	Route.Mark(nil)
+	novice.Tutorial = 6
+	Route.Update(snapshot(novice))
+	task.wait(0.4)
+	r.routeNext = Route.Marked()
+	r.routeCard = frame.Visible and frame.Title.Text
+	r.routeMeters = tonumber((string.gsub(frame.Meters.Text, " m", "")))
+	r.routeArrows, r.routePin = arrows(), pin() ~= nil and pin().Enabled and pin().Adornee.Parent.Parent.Name
+	r.routeNeedle = frame.Dial.Rotation
+	-- as setas ficam na rua: nenhuma dentro de um prédio
+	r.routeInside = 0
+	for _, p in Workspace.AvenidaRouteFX:GetChildren() do
+		if p:IsA("BasePart") and p.Transparency < 1 and math.abs(p.Position.Z) > Config.Route.Inside then r.routeInside += 1 end
+	end
+	player:SetAttribute("RouteOff", true) task.wait(0.15)
+	r.routeOff = arrows() == 0 and pin().Enabled
+	player:SetAttribute("RouteOff", nil)
+	body:SetAttribute("Carrying", 1500) task.wait(0.2)
+	r.carry = frame.Title.Text .. " / " .. frame.Caption.Text
+	r.carryNoX = frame.Clear.Visible == false and carried[1] == true
+	r.carryPin = pin().Adornee and pin().Adornee.Parent.Name
+	player:SetAttribute("Chased", true) task.wait(0.15)
+	r.chased = frame.Caption.Text
+	player:SetAttribute("Chased", false)
+	body:SetAttribute("Carrying", 0) task.wait(0.2)
+	r.carryBack = Route.Marked() == "Quiosque" and frame.Title.Text == "Quiosque" and carried[2] == false
+	local door = shops.Quiosque.Register.Position
+	root.CFrame = CFrame.new(door.X, 4, door.Z + 8) task.wait(0.25)
+	r.arrived = frame.Title.Text
+	task.wait(Config.Route.ArrivedHold + 0.2)
+	r.arrivedGone = frame.Visible == false and Route.Marked() == nil and arrows() == 0
+	r.heights = heights[#heights] == 0 and heights[1] == Config.Route.Card.H + Config.Route.Card.Gap
+
+	-- 11) o celular
+	root.CFrame = CFrame.lookAt(Vector3.new(100, 4, 10), Vector3.new(200, 4, 10))
+	local taco = snapshot({ Weapons = { Soco = 1, Chinelo = 1, TacoMadeira = 1 } })
+	Route.Update(taco) Phone.Update(taco)
+	Phone.Toggle() task.wait(0.5)
+	local tiles = find("Tiles")
+	r.tiles = 0
+	for _, c in tiles:GetChildren() do if c:IsA("TextButton") then r.tiles += 1 end end
+	r.pick = {}
+	for _, c in tiles:GetChildren() do if c:IsA("TextButton") and c.Tag.Visible then table.insert(r.pick, c.Name) end end
+	r.have = tiles.Posto.Weapon.Text .. " " .. tiles.Joalheria.Weapon.Text
+	local function act(name) return tiles[name]:FindFirstChild("TextLabel").Text end
+	r.act = act("Posto")
+	shops.Eletronicos:SetAttribute("Stock", 0) shops.Eletronicos:SetAttribute("Closed", true)
+	task.wait(Config.UI.Phone.Tick + 0.1)
+	r.actClosed = act("Eletronicos")
+	local before = #toasts
+	press[tiles.Eletronicos]()
+	r.closedTap = #toasts == before + 1 and Route.Marked() == nil and find("Tiles") ~= nil and toasts[#toasts]
+	press[tiles.Posto]()
+	r.tapMarks = Route.Marked()
+	r.flies = playerGui:FindFirstChild("AvenidaRouteFly") ~= nil
+	settle() task.wait(Config.Route.Fly)
+	r.phoneClosed = panels:FindFirstChild("PhoneScrim") == nil and playerGui:FindFirstChild("AvenidaRouteFly") == nil
+	Phone.Toggle() task.wait(0.4)
+	tiles = find("Tiles")
+	r.actStop = act("Posto")
+	press[tiles.Posto]()
+	r.tapStops = Route.Marked() == nil and act("Posto")
+	Phone.Toggle()
+	for _ = 1, 10 do Phone.Toggle() Phone.Toggle() end
+	settle()
+	r.phoneLeft = #panels:GetChildren()
+	-- preso no tutorial: explica em vez de traçar
+	Route.Update(snapshot({ Tutorial = 2 }))
+	Phone.Toggle() press[find("Tiles").Posto]()
+	r.phoneTutorial = Route.Marked() == nil and toasts[#toasts]
+	PanelKit.CloseCurrent()
+	settle()
+
+	-- as fotos, paradas
+	player:SetAttribute("LessMotion", true)
+	local hudGui = Instance.new("ScreenGui")
+	hudGui.Name, hudGui.Parent = "AvenidaHud", playerGui
+	for k, v in { MaxStamina = 100, Stamina = 82 } do body:SetAttribute(k, v) end
+	player.CharacterAdded = signal()
+	Hud.Mount(hudGui)
+	Hud.Update(rich)
+	r.hud = 0
+	for _, c in hudGui.Left:GetChildren() do if c:IsA("TextButton") and c:FindFirstChild("Icon") and c.Icon:IsA("ImageLabel") then r.hud += 1 end end
+	local opened = {}
+	for _, name in { "OnBase", "OnPhone", "OnSettings", "OnFeedback" } do Hud[name] = function() table.insert(opened, name) end end
+	for _, name in { "Base", "Phone", "Settings", "Feedback" } do press[hudGui.Left[name]]() end
+	r.hudPress = table.concat(opened, " ")
+	Route.Update(taco)
+	local function face(x) -- olha pela avenida: +1 para os golpes, -1 de volta para a base
+		root.CFrame = CFrame.lookAt(Vector3.new(100, 4, 10), Vector3.new(100 + 100 * x, 4, 10))
+		if Workspace.CurrentCamera then Workspace.CurrentCamera.CFrame = root.CFrame end
+	end
+	local function game_(name) -- o HUD e o cartão da rota juntos, como no jogo
+		UIKit.autoScale(hudGui.Left) -- a escala da tela da vez
+		local top = Hud.CenterTop()
+		Route.SetTop(top)
+		Hud.SetStockTop(top + (if frame.Visible then (Config.Route.Card.H + Config.Route.Card.Gap) * UIKit.currentScale() else 0))
+		task.wait(0.3)
+		local tree, extra = dump(hudGui), dump(screen)
+		for _, c in extra.children do table.insert(tree.children, c) end
+		out.shots[name] = { w = view.X, h = view.Y, lang = Locale.Language(), tree = tree }
+	end
+	for _, s in { { "pc", 1280, 720, "pt" }, { "celular", 750, 381, "pt" }, { "celular_en", 750, 381, "en" }, { "empe", 390, 844, "pt" }, { "tablet", 1375, 1032, "pt" } } do
+		view = Vector2.new(s[2], s[3])
+		Locale.Set(s[4])
+		Route.Mark("Posto") task.wait(0.15)
+		Phone.Toggle()
+		shot(s[1] .. "_golpes")
+		Phone.Toggle()
+		if s[1] ~= "celular_en" and s[1] ~= "tablet" then
+			game_(s[1] .. "_rota")
+			face(-1)
+			body:SetAttribute("Carrying", 1500) Hud.SetStockHidden(true) task.wait(0.1)
+			player:SetAttribute("Chased", true)
+			game_(s[1] .. "_fuga")
+			player:SetAttribute("Chased", false)
+			game_(s[1] .. "_malote")
+			body:SetAttribute("Carrying", 0) Hud.SetStockHidden(false) face(1) task.wait(0.1)
+		end
+	end
+	Locale.Set("pt")
+	r.stockHidden = hudGui.Stock.Visible == true
+	Route.Mark(nil)
 end)
 r.err = if ok then false else tostring(err)
+for _, name in { "AvenidaRouteFX", "AvenidaTutorialFX" } do local fx = Workspace:FindFirstChild(name) if fx then fx:Destroy() end end
 playerGui:Destroy() body:Destroy() map:Destroy() plots:Destroy() Client:Destroy()
 return HttpService:JSONEncode(out)
 """
@@ -461,14 +628,29 @@ def check(result):
     row(get("calm") is True and get("calmClose") is True, "menos movimento: sem porta, sem giro, sem molas, e fecha na hora")
     row(get("hidden") == "", f"a arma escolhida aparece na lista, em pé e deitado (escondida em: {get('hidden') or 'nenhum'})")
     row(get("base") is True and get("narrowRow") == 280, f"a Base abre com o topo novo; com o celular em pé a lista vira faixa em todas as abas ({get('narrowRow')})")
-    row(get("switches") == 3 and get("switched") is True, "Ajustes tem os três interruptores e o novo funciona")
+    row(get("switches") == 4 and get("switched") is True, "Ajustes tem as quatro chaves e a do movimento funciona")
     row(get("cardWaits") is True and get("card") is True and get("cardStart") != "+$12.500" and get("prizeHidden") is True, f"a entrega vira um cartão e o número começa de baixo ({get('cardStart')})")
     row(get("cardAmount") == "+$12.500" and get("cardItem") == "Tacho de ouro" and "?" not in (get("prizes") or ["?"]) and len(get("prizes") or []) == 5,
         f"o número chega no valor e os cinco prêmios aparecem ({get('cardAmount')}, {get('prizes')})")
     row(get("replaced") == "+$900", f"outra entrega troca o cartão, não empilha ({get('replaced')})")
     row(get("cinema") is True and get("afterCinema") is True, "na primeira entrega o cartão espera a câmera acabar")
     row(get("gone") is True and get("junk") is True, "some sozinho, e aviso torto não quebra")
-    errors = [q for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(JunkShop|Models|ClientMain|PanelKit)", q["text"])]
+    row(get("routeTutorial") is True, "no tutorial a rota não aparece (as setas dele mandam)")
+    row(get("routeNext") == "Quiosque" and get("routeCard") == "Quiosque", f"acabou o tutorial: a rota já aponta a loja seguinte ({get('routeNext')} / {get('routeCard')})")
+    row(80 <= (get("routeMeters") or 0) <= 100 and (get("routeArrows") or 0) >= 16 and get("routePin") == "Quiosque" and get("routeInside") == 0,
+        f"cartão com os metros, setas na rua e o marco na loja ({get('routeMeters')} m, {get('routeArrows')} peças, {get('routePin')}, {get('routeInside')} dentro de prédio)")
+    row(abs(get("routeNeedle") or 99) < 30, f"olhando para a loja, a agulha aponta para a frente ({get('routeNeedle')} graus)")
+    row(get("routeOff") is True, "Setas do caminho desligadas: some o chão, fica o marco")
+    row(get("carry") == "Leve à base! / Malote de $1.500" and get("carryNoX") is True and get("carryPin") == "Spawn", f"com o malote, só a base, sem X ({get('carry')}, {get('carryPin')})")
+    row(get("chased") == "Polícia atrás de você!" and get("carryBack") is True, f"a polícia avisa no cartão, e sem o malote volta a rota escolhida ({get('chased')})")
+    row(get("arrived") == "Chegou!" and get("arrivedGone") is True and get("heights") is True, f"perto do caixa: chegou, e o cartão sai sozinho ({get('arrived')})")
+    row(get("tiles") == 8 and get("pick") == ["Posto"] and get("have") == "OK Ideal", f"o celular tem seis golpes e dois atalhos, com uma sugestão ({get('tiles')}, {get('pick')}, {get('have')})")
+    row(get("act") == "TRAÇAR ROTA" and re.fullmatch(r"FECHADA \d:\d\d", get("actClosed") or "") is not None and "fechada" in (get("closedTap") or ""), f"loja fechada diz quando volta e não traça rota ({get('actClosed')} / {get('closedTap')})")
+    row(get("tapMarks") == "Posto" and get("flies") is True and get("phoneClosed") is True, "tocar traça a rota, o desenho voa e o celular fecha")
+    row(get("actStop") == "PARAR ROTA" and get("tapStops") == "TRAÇAR ROTA", f"tocar de novo para a rota ({get('actStop')} / {get('tapStops')})")
+    row(get("phoneLeft") == 0 and "tutorial" in (get("phoneTutorial") or ""), f"vinte e poucas aberturas e nada sobra; no tutorial ele explica ({get('phoneTutorial')})")
+    row(get("hud") == 4 and get("hudPress") == "OnBase OnPhone OnSettings OnFeedback" and get("stockHidden") is True, f"os quatro botões do canto têm desenho e abrem o que dizem ({get('hud')}, {get('hudPress')})")
+    errors = [q for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(JunkShop|Models|ClientMain|PanelKit|Hud|RouteGuide|TutorialUI|PhonePanel)", q["text"])]
     row(not errors, f"o Output fica sem erro nem aviso {[q['text'][:200] for q in errors[:4]]}")
     return lines, bad
 

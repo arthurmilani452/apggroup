@@ -1,17 +1,19 @@
 --[[
 	SettingsPanel (ModuleScript em StarterPlayer > StarterPlayerScripts)
-	Painel pequeno de Ajustes (abre pelo botão do HUD), no mesmo molde dos outros painéis (PanelKit.Shell). Três linhas, cada uma liga
-	e desliga uma coisa só na tela do jogador, lembrada na sessão por um atributo do jogador:
+	Painel pequeno de Ajustes (abre pelo botão do HUD), no mesmo molde dos outros painéis (PanelKit.Shell). Quatro linhas com uma chave
+	que desliza, cada uma liga e desliga uma coisa só na tela do jogador, lembrada na sessão por um atributo do jogador:
 	  - "Gráficos baixos" (atributo LowGfx; o FX, os Highlights e o ZoneLight leem esse atributo, e o ModelCull tira da tela os
 	    modelos 3D longe da câmera), desligado no começo;
 	  - "Som de fundo" (atributo AmbienceOff; o Ambience lê: o som de cada lugar some e volta em Config.Ambience.Fade s), ligado no
 	    começo. Os efeitos (FX.Sound, o Boing do trampolim) não mudam.
+	  - "Setas do caminho" (atributo RouteOff; o RouteGuide lê: o cartão da rota e o marco continuam), ligado no começo;
 	  - "Menos movimento" segue o sistema até a escolha do jogador.
 	  • SettingsPanel.Open()
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -25,57 +27,66 @@ local C = UI.Colors
 local S = Config.UI.Settings
 local player = Players.LocalPlayer
 
--- uma linha: título, explicação e o botão LIGADO/DESLIGADO (verde quando isOn()); o clique chama toggle e repinta
+local SLIDE = TweenInfo.new(Config.UI.Motion.ReleaseTime, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+
+-- uma linha: título, explicação e a chave (verde e na direita quando isOn()); o clique chama toggle e repinta
 local function addRow(body: Instance, index: number, titleKey: string, descKey: string, isOn: () -> boolean, toggle: () -> ())
 	local row = UI.create("Frame", {
 		Name = titleKey,
 		Position = UDim2.fromOffset(0, (index - 1) * (S.RowH + S.RowGap)),
 		Size = UDim2.new(1, 0, 0, S.RowH),
-		BackgroundColor3 = C.Row,
+		BackgroundColor3 = C.NightRow,
 		ZIndex = 3,
 		Parent = body,
-	}, { UI.corner(12), UI.border(C.Dark, 2) })
-	UI.label({
-		Position = UDim2.fromOffset(12, 6),
-		Size = UDim2.new(1, -(S.ButtonW + 36), 0, 30),
-		Text = Locale.T(titleKey),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		ZIndex = 4,
-		Parent = row,
-	})
-	UI.label({
-		Position = UDim2.fromOffset(12, 38),
-		Size = UDim2.new(1, -(S.ButtonW + 36), 0, S.RowH - 46),
-		Text = Locale.T(descKey),
-		TextWrapped = true,
-		TextScaled = false,
-		TextSize = 23,
-		TextColor3 = C.TextSoft,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		StrokeThickness = 1,
-		ZIndex = 4,
-		Parent = row,
-	})
-	local button: TextButton
-	local text: TextLabel
-	local function paint()
-		local on = isOn()
-		button.BackgroundColor3 = if on then C.Green else C.Gray
-		text.Text = Locale.T(if on then "SETTINGS_ON" else "SETTINGS_OFF")
+	}, { UI.corner(16), UI.border(C.Ink, 2) })
+	local function text(y: number, h: number, props: { [string]: any })
+		props.Position, props.Size = UDim2.fromOffset(16, y), UDim2.new(1, -(S.SwitchW + 48), 0, h)
+		props.TextXAlignment, props.ZIndex, props.Parent = Enum.TextXAlignment.Left, 4, row
+		UI.label(props)
 	end
-	button, text = UI.button({
+	text(12, 30, { Text = Locale.T(titleKey) })
+	text(46, S.RowH - 50, {
+		Text = Locale.T(descKey), TextWrapped = true, TextScaled = false, TextSize = 22, Font = UI.NumberFont, TextColor3 = C.Mute,
+		TextYAlignment = Enum.TextYAlignment.Top, StrokeThickness = 0,
+	})
+	local button, state
+	local knob: Frame
+	local function paint(slide: boolean)
+		local on = isOn()
+		local edge = S.SwitchH / 2
+		local place = UDim2.new(if on then 1 else 0, if on then -edge else edge, 0.5, 0)
+		button.BackgroundColor3 = if on then C.Buy else C.Track
+		state.Text = Locale.T(if on then "SETTINGS_ON" else "SETTINGS_OFF")
+		state.TextColor3 = if on then C.White else C.Mute
+		state.Position = UDim2.new(0, if on then 10 else S.SwitchH, 0, 11)
+		if slide and not UI.lessMotion() then
+			TweenService:Create(knob, SLIDE, { Position = place }):Play()
+		else
+			knob.Position = place
+		end
+	end
+	button, state = UI.button({
+		Name = "Switch",
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -12, 0.5, 0),
-		Size = UDim2.fromOffset(S.ButtonW, S.ButtonH),
+		Position = UDim2.new(1, -16, 0.5, 0),
+		Size = UDim2.fromOffset(S.SwitchW, S.SwitchH),
 		ZIndex = 4,
 		Parent = row,
 	}, "", function()
 		toggle()
-		paint()
-	end)
-	paint()
+		paint(true)
+	end);
+	(button:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0, S.SwitchH // 2)
+	button.Lid:Destroy()
+	state.Size = UDim2.fromOffset(S.SwitchW - S.SwitchH - 10, S.SwitchH - 22)
+	knob = UI.create("Frame", {
+		Name = "Knob", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(S.SwitchH - 10, S.SwitchH - 10), BackgroundColor3 = C.Paper, ZIndex = 5, Parent = button,
+	}, { UI.corner(99), UI.border(C.Ink, 2) })
+	paint(false)
 	if titleKey == "SETTINGS_MOTION" then
-		local changed = player:GetAttributeChangedSignal("LessMotion"):Connect(paint)
+		local changed = player:GetAttributeChangedSignal("LessMotion"):Connect(function()
+			paint(false)
+		end)
 		row.Destroying:Once(function()
 			changed:Disconnect()
 		end)
@@ -102,7 +113,12 @@ function SettingsPanel.Open()
 	end, function()
 		player:SetAttribute("AmbienceOff", player:GetAttribute("AmbienceOff") ~= true)
 	end)
-	addRow(body, 3, "SETTINGS_MOTION", "SETTINGS_MOTION_DESC", UI.lessMotion, function()
+	addRow(body, 3, "SETTINGS_ROUTE", "SETTINGS_ROUTE_DESC", function()
+		return player:GetAttribute("RouteOff") ~= true
+	end, function()
+		player:SetAttribute("RouteOff", player:GetAttribute("RouteOff") ~= true)
+	end)
+	addRow(body, 4, "SETTINGS_MOTION", "SETTINGS_MOTION_DESC", UI.lessMotion, function()
 		player:SetAttribute("LessMotionManual", true)
 		player:SetAttribute("LessMotion", not UI.lessMotion())
 	end)
