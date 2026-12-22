@@ -368,6 +368,23 @@ Config.Shops = {
 	},
 }
 
+-- Golpes grandes: prédios fora de Workspace.Shops (Workspace.BigHeists.<id>), sem estoque, porta nem seguranças de loja. O servidor
+-- (Game/Museum) sorteia Keys símbolos, um por vez, e conta Seconds para acertar todos; Hold = segurar E no pedestal (s). Vencer fecha o
+-- golpe para aquele jogador por Reopen s; falhar, por Retry s, e toca o alarme. PromptDistance e Leave = até onde o pedestal é alcançado e a
+-- que distância dele o golpe se perde (studs); AnswerRate = respostas por segundo aceitas de cada jogador; BackModel = o modelo do
+-- Models3D que vai nas costas no lugar do malote. Money, Zone e Drops: como em Config.Shops.
+Config.BigHeists = {
+	MuseuSol = {
+		Zone = 3, Money = 1100, Hold = 1, Keys = 4, Seconds = 16, Reopen = 125, Retry = 6, PromptDistance = 8, Leave = 12,
+		AnswerRate = 8, BackModel = "MuseuReliquia",
+		Drops = {
+			{ Kind = "Decoder", Id = "Comum", Chance = 0.35, Count = 1 },
+			{ Kind = "Parts", Id = "Parts", Chance = 1, Count = 5 },
+			{ Kind = "Blueprint", Id = "PeDeCabra", Chance = 0.25, Count = 1 },
+		},
+	},
+}
+
 Config.Alarm = { Duration = 30 } -- alarme da loja (sirene, seguranças correm, câmeras chamam reforço) (s)
 
 -- Assalto ao caixa (7.2): o prompt do Register e as conferências do servidor

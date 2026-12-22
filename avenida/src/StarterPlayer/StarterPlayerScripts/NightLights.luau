@@ -9,6 +9,7 @@
 	        Model3D (as janelas de um modelo do Blender são MeshParts avulsas, uma por cor, e uma peça de modelo não troca de
 	        material sozinha; por isso o clone é varrido quando chega: DescendantAdded, que também pega o modelo que chega
 	        depois do Swaps.Init). O modelo que nunca chega deixa a janela em blocos, que já acende.
+	        NightSign = true na mesma âncora: é um letreiro (o nome do Museu do Sol): acende sempre, na cor dele;
 	    Uma parte das janelas (uma em cada cinco, pela posição) fica apagada, para a vizinhança não parecer toda igual.
 	  • Config.DayCycle.NightLights = false desliga o ciclo: as janelas ficam como de dia e as luzes dos postes (que o gerador deixa
 	    apagadas) ficam sempre ligadas (DayCycle.LampsOn), em vez de mortas.
@@ -81,12 +82,16 @@ local function addLight(light: Light)
 	setLight(light)
 end
 
-local function addGlow(part: BasePart)
+-- always: o letreiro (NightSign) acende sempre, na cor dele; as janelas entram no sorteio
+local function addGlow(part: BasePart, always: boolean?)
 	if seen[part] then
 		return
 	end
 	seen[part] = true
 	local lit, tint = pick(part)
+	if always then
+		lit, tint = true, part.Color
+	end
 	local g: Glow = { part = part, material = part.Material, color = part.Color, lit = lit, tint = tint }
 	table.insert(glows, g)
 	setGlow(g)
@@ -98,10 +103,11 @@ local function addModelWindows(clone: Instance)
 	if type(label) ~= "string" or label == "" then
 		return
 	end
+	local always = clone.Parent and clone.Parent:GetAttribute("NightSign") == true
 	local prefix = label .. "_"
 	for _, d in clone:GetDescendants() do
 		if d:IsA("BasePart") and string.sub(d.Name, 1, #prefix) == prefix then
-			addGlow(d)
+			addGlow(d, always)
 		end
 	end
 end

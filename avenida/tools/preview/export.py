@@ -311,6 +311,8 @@ class Exporter:
                 self.swaps[-1]["door"] = door
             if isinstance(attrs.get("NightGlow"), str):
                 self.swaps[-1]["glow"] = attrs["NightGlow"]
+                if attrs.get("NightSign") is True:
+                    self.swaps[-1]["sign"] = True
             if isinstance(attrs.get("Traffic"), (int, float)):  # o semáforo (Task 32): a fase
                 self.swaps[-1]["traffic"] = int(attrs["Traffic"])
             if abs(r[3]) > 1e-6:  # inclinada em volta do Z do modelo (CFrame.Angles(0, yaw, tilt): R10 = sen(tilt))

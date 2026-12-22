@@ -468,10 +468,11 @@ async function placeSwaps() {
 		if (!tpl) continue;
 		const inst = tpl.clone(true);
 		// NightGlow da âncora (Task 22): à noite as peças <rótulo>_... do modelo (as janelas) viram Neon quente
-		const look = NIGHT && s.glow ? windowLook(...s.pos) : null;
+		// (NightSign: um letreiro, que acende sempre, na cor da peça)
+		const look = NIGHT && s.glow ? (s.sign ? 'sign' : windowLook(...s.pos)) : null;
 		if (look) {
 			inst.traverse((o) => {
-				if (o.isMesh && o.name.startsWith(`${s.glow}_`)) o.material = modelMaterial(look, 'Neon');
+				if (o.isMesh && o.name.startsWith(`${s.glow}_`)) o.material = modelMaterial(s.sign ? o.name.split('_')[1] : look, 'Neon');
 			});
 		}
 		// Color_<Rótulo> da âncora: repinta as malhas chamadas <Rótulo>_... (como o Swaps do jogo)
