@@ -1965,7 +1965,8 @@ do
 		local rec = {{ FireClient = function(_, _, kind, a) table.insert(sent, {{ kind = kind, a = a }}) end, FireAllClients = function() end }}
 		local saved = {{ Registry.Plots, Registry.Data.Get, Registry.Economy, Registry.Remotes, Registry.Tutorial, Registry.Analytics, Registry.RateLimit }}
 		Registry.Plots = {{ Of = function() return {{}} end, IsInside = function() return true end, Models = function() return {{}} end }}
-		Registry.Data.Get = function() return prof end
+		local realGet = Registry.Data.Get
+		Registry.Data.Get = function(p) if p == who then return prof end return realGet(p) end -- só o jogador falso: os outros (Economy.loaded) ficam com o Data de verdade
 		Registry.Economy = {{ AddWallet = function(_, n) wallet += n end, Push = function() end }}
 		Registry.Remotes = {{ Event = rec, Effect = rec, NotifyPlayer = function() end }}
 		Registry.Tutorial, Registry.Analytics = nil, nil
@@ -2267,9 +2268,9 @@ do
 			if not item and m:IsA("Model") and m.Name == "LootItem" and m:GetAttribute("Rarity") == "Comum" and m:GetAttribute("Taken") == false then item = m end
 		end
 		local ok, err = pcall(function()
-			r.shop = ko({ Kind = "shop", Amount = 300, ShopId = "Padaria" }, "police")
-			r.plain = ko({ Kind = "shop", Amount = 300, ShopId = "Padaria" }, nil)
-			r.guard = ko({ Kind = "shop", Amount = 300, ShopId = "Padaria" }, "guard")
+			r.shop = ko({ Kind = "shop", Amount = 300, ShopId = "Pastelaria" }, "police")
+			r.plain = ko({ Kind = "shop", Amount = 300, ShopId = "Pastelaria" }, nil)
+			r.guard = ko({ Kind = "shop", Amount = 300, ShopId = "Pastelaria" }, "guard")
 			r.inv = ko({ Kind = "invasion", Amount = 900, VictimId = victim.UserId }, "police")
 			r.vault, r.vnote = vault, vnotes[1]
 			if item then

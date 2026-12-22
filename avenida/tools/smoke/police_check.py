@@ -108,6 +108,7 @@ local Config = require(Shared.Config)
 local PR = require(Shared.PoliceRules)
 local P = Config.Police
 out.downTime = P.DownTime
+out.giveUp = P.GiveUpAfter
 local Registry
 local okBase, errBase = pcall(function()
 	require(Shared.Locale)
@@ -184,7 +185,8 @@ local function fake(name, id, tutorial, carrying)
 	local p = { Name = name, UserId = id, Parent = Players, Character = rig, CharacterRemoving = noop, attrs = a,
 		GetAttribute = function(_, k) return a[k] end, SetAttribute = function(_, k, v) a[k] = v end }
 	if carrying then
-		r.gave = (r.gave or 0) + (if (Carry.Give(p, { Kind = "shop", Amount = carrying, ShopId = "Padaria" })) then 1 else 0)
+		r.wantGave = (r.wantGave or 0) + 1
+		r.gave = (r.gave or 0) + (if (Carry.Give(p, { Kind = "shop", Amount = carrying, ShopId = "Pastelaria" })) then 1 else 0)
 	end
 	return p
 end
@@ -201,10 +203,12 @@ if officer and PO then
 	local home = root.CFrame
 	local errs0 = #out.logs
 	local ok, err = pcall(function()
-		local spot
+		local spot, spot2
 		for _, d in { Vector3.new(30, 0, 0), Vector3.new(-30, 0, 0), Vector3.new(0, 0, 30), Vector3.new(0, 0, -30) } do
 			local c = root.Position + d
-			if not spot and PR.ZoneAt(c.X, c.Z) == 3 and not PR.Safe(c.X, c.Z) then spot = c end
+			if PR.ZoneAt(c.X, c.Z) == 3 and not PR.Safe(c.X, c.Z) then
+				if not spot then spot = c elseif not spot2 then spot2 = c end
+			end
 		end
 		r.spot = spot ~= nil
 		local near = root.Position + home.LookVector * 3
@@ -278,7 +282,7 @@ if officer and PO then
 		r.vanished = waitFor(function() return not chasing() end, 3) and gone.attrs.Chased ~= true
 		gone.Parent = Players
 		if not Carry.IsCarrying(gone) then -- o Carry larga o malote de quem sai do jogo: volta com um novo
-			Carry.Give(gone, { Kind = "shop", Amount = 300, ShopId = "Padaria" })
+			Carry.Give(gone, { Kind = "shop", Amount = 300, ShopId = "Pastelaria" })
 		end
 		r.rechased = waitFor(chasing, 5)
 		-- ele sai de verdade: fora do Source e sem Parent, e só então o OnPlayerRemoving; vale agora e depois de vários passos da IA
@@ -291,6 +295,131 @@ if officer and PO then
 		PO.Source = nil
 		gone.Character:Destroy()
 		gone.Parent = nil
+
+		-- 7b) o golpe na espera: entre um golpe e outro ele não fica parado, segue o alvo na velocidade de perseguição
+		officer:PivotTo(home)
+		task.wait(0.3)
+		local keep = fake("PoliceCheck_Fuga", -24242504, 6, 300)
+		keep.Character:SetAttribute("Stamina", 1e6)
+		PO.Source = function() return { keep } end
+		local keepAt = root.Position + home.LookVector * 4 -- dentro do alcance (4,5) e fora dos 2 studs em que o moveToward para
+		pivot(keep, keepAt)
+		r.cdSwung = waitFor(function() return keep.Character:GetAttribute("Stamina") < 1e6 end, 5)
+		local after1 = keep.Character:GetAttribute("Stamina")
+		task.wait(0.6) -- 3 passos da IA, bem dentro dos 1,2 s de espera
+		r.cdStill = keep.Character:GetAttribute("Stamina") == after1 -- ainda não bateu de novo: está na espera
+		r.cdToTarget = (officer.Humanoid.WalkToPoint - keepAt).Magnitude
+		r.cdToSelf = (officer.Humanoid.WalkToPoint - root.Position).Magnitude
+		r.cdSpeed = officer.Humanoid.WalkSpeed
+		PO.Source = nil
+		keep.Character:Destroy()
+		keep.Parent = nil
+		PO.OnPlayerRemoving(keep)
+
+		-- 7c) golpe de quem ele não pode perseguir (na praça) não renova a paciência: desiste no tempo de sempre (GiveUpAfter)
+		officer:PivotTo(home)
+		task.wait(0.3)
+		local victim = fake("PoliceCheck_Alvo", -24242505, 6, 300)
+		local hitter = fake("PoliceCheck_Agressor", -24242506, 6, nil)
+		PO.Source = function() return { victim, hitter } end
+		pivot(victim, spot)
+		pivot(hitter, Vector3.new(0, spot.Y, 0))
+		r.hitPre = waitFor(chasing, 5)
+		local tHit = os.clock()
+		while chasing() and os.clock() - tHit < P.GiveUpAfter + 4 do
+			PO.OnHit(officer, hitter)
+			task.wait(2)
+		end
+		r.hitGaveUp = not chasing()
+		r.hitSecs = os.clock() - tHit
+		PO.Source = nil
+		for _, f in { victim, hitter } do
+			f.Character:Destroy()
+			f.Parent = nil
+			PO.OnPlayerRemoving(f)
+		end
+
+		-- 7d) controle: golpe de quem ele pode perseguir (na zona, sem malote) troca o alvo para o agressor
+		officer:PivotTo(home)
+		task.wait(0.3)
+		local first = fake("PoliceCheck_Primeiro", -24242507, 6, 300)
+		local swing = fake("PoliceCheck_Bate", -24242508, 6, nil)
+		PO.Source = function() return { first, swing } end
+		pivot(first, spot)
+		pivot(swing, spot2 or spot)
+		r.swapPre = waitFor(chasing, 5)
+		PO.OnHit(officer, swing)
+		task.wait(0.6)
+		r.swapTo = (officer.Humanoid.WalkToPoint - (spot2 or spot)).Magnitude
+		r.swapFirst = (officer.Humanoid.WalkToPoint - spot).Magnitude
+		PO.Source = nil
+		for _, f in { first, swing } do
+			f.Character:Destroy()
+			f.Parent = nil
+			PO.OnPlayerRemoving(f)
+		end
+
+		-- 7e) volta para a PRÓPRIA pista: depois de perseguir do outro lado da rua, o ponto de volta é da pista de casa
+		local mirror = Vector3.new(root.Position.X, root.Position.Y, -home.Z)
+		r.mirrorZone = PR.ZoneAt(mirror.X, mirror.Z)
+		r.homeZ = home.Z
+		officer:PivotTo(CFrame.new(mirror))
+		task.wait(0.3)
+		local runner = fake("PoliceCheck_Corre", -24242509, 6, 300)
+		local idle = fake("PoliceCheck_Parado", -24242510, 6, nil) -- mantém a zona acordada
+		pivot(idle, spot)
+		PO.Source = function() return { runner, idle } end
+		pivot(runner, mirror + Vector3.new(3, 0, 0))
+		r.laneChase = waitFor(chasing, 5)
+		PO.Source = function() return { idle } end
+		task.wait(0.8)
+		r.laneZ = officer.Humanoid.WalkToPoint.Z
+		PO.Source = nil
+		for _, f in { runner, idle } do
+			f.Character:Destroy()
+			f.Parent = nil
+			PO.OnPlayerRemoving(f)
+		end
+		officer:PivotTo(home)
+		task.wait(0.3)
+
+		-- 7f) o Chased não fica velho: um passo da IA que dá erro antes do report não deixa o último conjunto da polícia
+		local stale = fake("PoliceCheck_Preso", -24242511, 6, 300)
+		pivot(stale, spot)
+		PO.Source = function() return { stale } end
+		r.staleChased = waitFor(function() return stale.attrs.Chased == true end, 5)
+		PO.Source = function() error("police_check: erro de propósito") end
+		task.wait(0.8)
+		r.staleCleared = stale.attrs.Chased ~= true
+		PO.Source = nil
+		stale.Character:Destroy()
+		stale.Parent = nil
+		PO.OnPlayerRemoving(stale)
+
+		-- 7g) policial perdido volta: caiu do mundo, foi parar longe da zona (arremessado) ou o modelo sumiu
+		PO.Source = nil
+		officer:PivotTo(home + Vector3.new(0, -300, 0))
+		r.fellBack = waitFor(function() return (root.Position - spawnAt[officer]).Magnitude < 3 end, 3)
+		officer:PivotTo(CFrame.new(0, home.Y, 0)) -- a praça: nunca é lugar de policial
+		r.flungBack = waitFor(function() return (root.Position - spawnAt[officer]).Magnitude < 3 end, 3)
+		r.lostFree = not root.Anchored
+		local other
+		for _, m in list() do
+			if m:GetAttribute("Zone") == 3 and m ~= officer then other = m end
+		end
+		if other then
+			local otherName = other.Name
+			other:Destroy()
+			r.rebuilt = waitFor(function()
+				local m = folder:FindFirstChild(otherName)
+				return m ~= nil and m ~= other and #list() >= r.want and m:GetAttribute("Health") == P.Health
+			end, 15)
+			local m = folder:FindFirstChild(otherName)
+			r.rebuiltAtPost = m ~= nil and m:FindFirstChild("HumanoidRootPart") ~= nil and (m.HumanoidRootPart.Position - spawnAt[other]).Magnitude < 4
+			r.rebuiltTotal = #list()
+		end
+		officer:PivotTo(home)
+		task.wait(0.3)
 
 		-- 8) o policial nocauteado volta em DownTime s no posto
 		officer:PivotTo(home + Vector3.new(0, 0, if home.Z > 0 then -10 else 10))
@@ -337,8 +466,8 @@ def check(result):
         row(False, f"a cena do check não montou (policial da zona 3 {r.get('hasOfficer')}, ponto a 30 studs {r.get('spot')}, "
             f"erro {r.get('err')})")
     else:
-        row(r.get("gave") == 3 and r.get("carrying") is True,
-            f"os carregadores falsos pegam o malote de verdade (Carry.Give {r.get('gave')}/3, carregando {r.get('carrying')})")
+        row(r.get("gave") == r.get("wantGave") and r.get("gave", 0) >= 3 and r.get("carrying") is True,
+            f"os carregadores falsos pegam o malote de verdade (Carry.Give {r.get('gave')}/{r.get('wantGave')}, carregando {r.get('carrying')})")
         row(r.get("chasing") is True and r.get("chased") is True and r.get("walkTo", 99) < 3
             and r.get("walkSpeed") == r.get("wantSpeed") == 15,
             f"[decisão] um carregador falso a 30 studs é perseguido: Chasing {r.get('chasing')}, Chased dele {r.get('chased')}, "
@@ -364,12 +493,38 @@ def check(result):
         row(r.get("preVanish") is True and r.get("vanished") is True and r.get("rechased") is True and r.get("removed") is True,
             f"[decisão] o alvo que some (sem aviso e com o OnPlayerRemoving) solta Chasing e Chased (perseguia antes {r.get('preVanish')}, sem aviso {r.get('vanished')}, "
             f"voltou a perseguir {r.get('rechased')}, saiu {r.get('removed')})")
+        row(r.get("cdSwung") is True and r.get("cdStill") is True and r.get("cdToTarget", 99) < 2 and r.get("cdToSelf", 0) > 2
+            and r.get("cdSpeed") == r.get("wantSpeed"),
+            f"[decisão] depois de um golpe, na espera do próximo, o policial segue o alvo e não fica parado: bateu {r.get('cdSwung')}, "
+            f"ainda na espera {r.get('cdStill')}, WalkToPoint a {round(r.get('cdToTarget', 99), 1)} studs do alvo e a "
+            f"{round(r.get('cdToSelf', 0), 1)} dele mesmo, WalkSpeed {r.get('cdSpeed')} (perseguição da zona: {r.get('wantSpeed')})")
+        row(r.get("hitPre") is True and r.get("hitGaveUp") is True and r.get("hitSecs", 99) <= result["giveUp"] + 3,
+            f"[decisão] golpes de quem ele não pode perseguir (na praça) não renovam a paciência: perseguia ({r.get('hitPre')}) e "
+            f"desistiu do carregador ({r.get('hitGaveUp')}) em {round(r.get('hitSecs') or 0, 1)} s (GiveUpAfter {result['giveUp']})")
+        row(r.get("swapPre") is True and r.get("swapTo", 99) < 3 and r.get("swapFirst", 0) > 10,
+            f"[decisão] golpe de quem ele pode perseguir troca o alvo para o agressor (perseguia {r.get('swapPre')}, WalkToPoint a "
+            f"{round(r.get('swapTo', 99), 1)} studs do agressor e a {round(r.get('swapFirst', 0), 1)} do carregador de antes)")
+        lz = r.get("laneZ")
+        row(r.get("mirrorZone") == 3 and r.get("laneChase") is True and lz is not None
+            and (lz > 0) == (r.get("homeZ", 0) > 0) and abs(lz - r.get("homeZ", 0)) < 12,
+            f"[decisão] depois de perseguir do outro lado da rua, ele volta para a pista de casa e não para a mais perto "
+            f"(zona do outro lado {r.get('mirrorZone')}, perseguiu {r.get('laneChase')}, Z de casa {round(r.get('homeZ', 0), 1)}, "
+            f"Z do ponto de volta {None if lz is None else round(lz, 1)})")
+        row(r.get("staleChased") is True and r.get("staleCleared") is True,
+            f"[decisão] um passo da IA que dá erro antes do report não deixa o Chased velho (perseguido antes {r.get('staleChased')}, "
+            f"solto depois do erro {r.get('staleCleared')})")
+        row(r.get("fellBack") is True and r.get("flungBack") is True and r.get("lostFree") is True
+            and r.get("rebuilt") is True and r.get("rebuiltAtPost") is True and r.get("rebuiltTotal") == r.get("want"),
+            f"policial perdido volta: caiu do mundo e voltou ao posto ({r.get('fellBack')}), arremessado para a praça e voltou "
+            f"({r.get('flungBack')}), solto ({r.get('lostFree')}); modelo apagado é refeito no posto ({r.get('rebuilt')}, no posto "
+            f"{r.get('rebuiltAtPost')}, {r.get('rebuiltTotal')} policiais)")
         row(r.get("officerKnocked") is True and r.get("officerWake") is True and r.get("healthBack") is True and r.get("free") is True
             and abs((r.get("downSeconds") or 0) - result["downTime"]) <= 3 and r.get("atPost", 99) < 2,
             f"o policial nocauteado volta em DownTime s ({result['downTime']}) no posto, de pé e com a vida cheia "
             f"(caiu {r.get('officerKnocked')}, levou {round(r.get('downSeconds') or 0, 1)} s, a {round(r.get('atPost') or 0, 2)} studs do posto, "
             f"vida {r.get('healthBack')}, solto {r.get('free')})")
-    errors = [l for l in result["logs"] if l["kind"] == "MessageError" or any(t in l["text"] for t in ("[Police]", "[Chase]", "[Combat]", "[Carry]", "[Loot]"))]
+    errors = [l for l in result["logs"] if not any(t in l["text"] for t in ("erro de prop", "volta ao posto", "refazendo no posto"))  # o erro de propósito (7f) e os avisos do policial perdido (7g)
+              and (l["kind"] == "MessageError" or any(t in l["text"] for t in ("[Police]", "[Chase]", "[Combat]", "[Carry]", "[Loot]")))]
     row(not errors, f"o Output fica sem erro nem aviso do jogo ({len(result['logs'])} linhas de erro/aviso, {len(errors)} do jogo) "
         + "; ".join(f"{l['kind']}: {l['text'][:160]}" for l in errors[:4]))
     return lines, bad

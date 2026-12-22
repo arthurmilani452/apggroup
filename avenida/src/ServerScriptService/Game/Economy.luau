@@ -324,13 +324,19 @@ end
 
 local function farmTick()
 	for player in loaded do
-		local data = dataOf(player)
-		if data then
-			local cap = capOf(data)
-			if data.Vault < cap then
-				data.Vault = math.min(cap, data.Vault + Formulas.FarmIncome(data.Farm) * Config.Economy.FarmTick)
-				Economy.Push(player)
+		-- um jogador com problema (save estranho, erro no Push) não tira a renda dos outros neste passo
+		local ok, err = pcall(function()
+			local data = dataOf(player)
+			if data and type(data.Vault) == "number" then
+				local cap = capOf(data)
+				if data.Vault < cap then
+					data.Vault = math.min(cap, data.Vault + Formulas.FarmIncome(data.Farm) * Config.Economy.FarmTick)
+					Economy.Push(player)
+				end
 			end
+		end)
+		if not ok then
+			warn("[Economy] farm falhou para um jogador:", err)
 		end
 	end
 end

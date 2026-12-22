@@ -500,8 +500,11 @@ FOLHAS = [
              " Não persegue quem ainda está no tutorial."
              "|Bate com o cassetete (12 de fôlego, a cada 1,2 s), sem arma de fogo e sem sangue. Se apanhar até a vida acabar, "
              "fica tonto por 20 s, com estrelinhas, e volta inteiro para o posto. Quem bate num policial vira o alvo dele."
-             "|* Na prévia não tem gente andando: os policiais e o carregador são bonecos de blocos posados no meio da corrida, e a "
-             "farda é a do posto (as peças novas chegam depois)."),
+             "|Entre um golpe e outro ele não para: continua correndo atrás de quem foge, então quem anda só um pouco mais devagar "
+             "acaba nocauteado."
+             "|* Na prévia não tem gente andando: os policiais e o carregador são bonecos de blocos posados no meio da corrida, "
+             "com a cor da farda, o quepe e o cassetete; as peças 3D da farda (distintivo, rádio, colete) estão nas folhas 42 e 43. "
+             "A viatura é o modelo do Blender, como no jogo."),
     dict(
         nome="41_recupera", titulo="A polícia recupera o que foi roubado", destaque=True, desenhos="recupera",
         subtitulo="Quando um policial nocauteia quem está carregando, o que ele levava não cai no chão: o malote do assalto some, "

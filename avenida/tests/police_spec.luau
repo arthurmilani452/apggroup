@@ -2,7 +2,7 @@
 	police_spec: as regras puras da polícia (Shared/PoliceRules; parte C, Task 1; decisões C-1 e C-4 do plano
 	2026-12-18-avenida-fase3-parteC-policia).
 	  - Config.Police com os números do plano;
-	  - ZoneAt: 0 na praça, nas bases e no mar de trás; 1 a ActiveZones pela faixa em X, com |z| <= ZoneWidth / 2;
+	  - ZoneAt: 0 na praça, nas bases e no mar de trás; 1 a ActiveZones pela faixa em X, com |z| <= Config.Terrain.Edge.Side (o mundo todo entre os muros);
 	  - Safe: praça e tudo com ZoneAt == 0; a calçada da zona 3 não é segura;
 	  - LevelToEscape (C-1): nível de esteira que passa a velocidade da polícia: 7, 21, 34 e 47 nas zonas 2 a 5;
 	  - Pick: tutorial, lugar seguro, agressor, alarme, mais perto, fora da zona e alvo mantido;
@@ -33,8 +33,11 @@ return function(t)
 	t.eq(R.ZoneAt(start + M.ZoneLength + 1, 0), 2, "a zona 2 começa uma ZoneLength depois")
 	t.eq(R.ZoneAt(start + M.ZoneLength * 4 + 1, 0), 5, "a zona 5")
 	t.eq(R.ZoneAt(start + M.ZoneLength * 5 + 1, 0), 0, "depois da última zona ativa é 0")
-	t.eq(R.ZoneAt(start + 10, M.ZoneWidth / 2), 1, "a borda da faixa ainda é da zona")
-	t.eq(R.ZoneAt(start + 10, M.ZoneWidth / 2 + 1), 0, "além da faixa é 0")
+	local side = Config.Terrain.Edge.Side
+	t.eq(R.ZoneAt(start + 10, M.ZoneWidth / 2 + 1), 1, "atrás das lojas (além de ZoneWidth / 2) ainda é da zona")
+	t.eq(R.ZoneAt(start + 10, -(M.ZoneWidth / 2 + 100)), 1, "nem 100 studs para o lado da calçada tira da zona")
+	t.eq(R.ZoneAt(start + 10, side), 1, "o muro invisível ainda é da zona")
+	t.eq(R.ZoneAt(start + 10, side + 1), 0, "além do muro invisível é 0")
 	t.eq(R.ZoneAt(-100, 0), 0, "o mar de trás é 0")
 	local ang = math.rad(M.PlotAngles[1])
 	t.eq(R.ZoneAt(M.PlotRadius * math.cos(ang), M.PlotRadius * math.sin(ang)), 0, "o ponto de uma base é 0")
@@ -44,6 +47,8 @@ return function(t)
 	t.check(R.Safe(M.PlazaRadius, 0), "a borda da praça é segura")
 	t.check(R.Safe(M.PlotRadius * math.cos(ang), M.PlotRadius * math.sin(ang)), "uma base é segura")
 	t.check(not R.Safe(start + M.ZoneLength * 2 + 50, 0), "a calçada da zona 3 não é segura")
+	t.check(not R.Safe(start + M.ZoneLength * 2 + 50, M.ZoneWidth / 2 + 100), "o quintal atrás das lojas da zona 3 não é seguro")
+	t.check(not R.Safe(start + M.ZoneLength * 2 + 50, -(side - 5)), "o fundo do mapa, junto do muro, não é seguro")
 
 	-- nível de esteira para fugir (C-1)
 	t.eq(R.LevelToEscape(2), 7, "esteira para fugir da zona 2")

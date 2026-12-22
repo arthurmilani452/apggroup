@@ -291,19 +291,19 @@ Aqui não há polícia na zona 1 (tutorial), na praça nem nas bases. O jogo rod
 
 **53. Fugir da polícia em cada zona, com e sem esteira**
 - Faça: com o malote (ou um item) nas costas, deixe um policial te ver e fuja em linha reta. Repita nas zonas 2, 3, 4 e 5, uma vez com a esteira baixa (nível 1) e uma vez com a esteira no nível mínimo para fugir: 7 na zona 2, 21 na 3, 34 na 4 e 47 na 5.
-- Deve: com a esteira baixa o policial alcança e bate (ele anda a 13, 15, 17 e 19 por segundo, e você a cerca de 12 com o malote); com a esteira no nível certo você mantém a distância e, depois de 15 segundos sem ele chegar perto, ele desiste. Nas zonas altas só quem treinou foge.
+- Deve: com a esteira baixa o policial alcança e bate (ele anda a 13, 15, 17 e 19 por segundo, e você a cerca de 12 com o malote) e não para de correr atrás de você entre um golpe e outro. Com o fôlego do começo (100, ou seja, 9 golpes de 12, um a cada 1,2 segundo) o nocaute vem em cerca de 15 segundos depois de ele te alcançar nas zonas 3 a 5, e em até uns 30 segundos na zona 2, onde ele é só um pouco mais rápido que você; se passar de 45 segundos sem nocaute, avise. Com a esteira no nível certo você mantém a distância e, depois de 15 segundos sem ele chegar perto, ele desiste. Nas zonas altas só quem treinou foge.
 - Se falhar: diga a zona, o nível da esteira e se ele te alcançou ou não.
 
 **54. A polícia não entra na praça nem nas bases**
 - Faça: com o malote, deixe um policial te perseguir e entre na praça central; depois repita entrando numa base (a sua ou outra).
-- Deve: o policial para na divisa e desiste; nunca entra. O contorno vermelho dele some. Dentro da praça e das bases você está seguro, como antes.
+- Deve: o policial desiste ao sair da zona dele, antes da praça e das bases (o da zona 2 desiste já na divisa com a zona 1, bem antes de chegar à praça); nunca entra. O contorno vermelho dele some. Dentro da praça e das bases você está seguro, como antes. Atrás das lojas e na água da zona também é zona dele: ali ele continua te perseguindo.
 
 **55. Jogador do tutorial não é seguido**
 - Faça: com uma conta que ainda não terminou o tutorial, carregue o malote e passe perto de um policial (se o tutorial não deixar chegar à zona 2, peça para alguém testar com a conta no passo do tutorial, ou ponha o passo do tutorial de volta no Studio).
 - Deve: o policial não te escolhe como alvo, mesmo com o malote. Quem já terminou o tutorial é perseguido normalmente.
 
 **56. A polícia recupera o malote, o dinheiro da invasão e o item**
-- Faça: (a) deixe o policial te nocautear com o malote do assalto; (b) com 3 jogadores, carregue o dinheiro de uma invasão e deixe o policial nocautear você; (c) pegue um item de vitrine e deixe o policial nocautear você, uma vez na mesma rodada da loja e outra depois da rodada virar (a cada 5 minutos).
+- Faça: (a) deixe o policial te nocautear com o malote do assalto; (b) com 3 jogadores, carregue o dinheiro de uma invasão para dentro da zona 2 ou além (a polícia nunca sai das zonas 2 a 5; na zona 1, na praça e nas bases ninguém te persegue) e deixe o policial nocautear você; (c) pegue um item de vitrine e deixe o policial nocautear você, uma vez na mesma rodada da loja e outra depois da rodada virar (a cada 5 minutos).
 - Deve: (a) o malote some, sem cair no chão, e você vê o aviso; (b) o dinheiro volta para o cofre de quem foi roubado (o que não couber vai para a carteira dele) e ele recebe o aviso; (c) na mesma rodada o item volta para a vitrine, e se a rodada já virou ele só some. Se o nocaute for de segurança ou de outro jogador, o malote cai no chão por 20 segundos, como sempre.
 - Se falhar: diga qual dos três e o que viu.
 
@@ -326,9 +326,9 @@ Aqui não há polícia na zona 1 (tutorial), na praça nem nas bases. O jogo rod
 
 **61. O que só se vê jogando: andar, reforço, sono, nocaute e portas** (o `police_check` e o `game_check` não enxergam isso)
 - Faça e deve:
-  - Policiais de verdade andando: na zona 2 um policial vai e volta num trecho da calçada, parando um pouco em cada ponta, sem atravessar a rua; nas zonas 3 a 5 são dois, cada um em sua pista. Ao ver você com o malote ele corre atrás, bate com o cassetete (sem sangue) e as estrelinhas aparecem se ele cair.
+  - Policiais de verdade andando: na zona 2 um policial vai e volta num trecho da calçada, parando um pouco em cada ponta, sem atravessar a rua; nas zonas 3 a 5 são dois, os dois na mesma calçada, uns 3 studs um do outro. Ao ver você com o malote ele corre atrás, bate com o cassetete (sem sangue) e as estrelinhas aparecem se ele cair.
   - Reforço depois do alarme: dispare o alarme de uma loja de zona com polícia (segure E no caixa ou num item); todos os policiais da zona da loja correm até a porta dela, e mais um policial livre de uma única zona vizinha (a de baixo; a de cima só se a de baixo não tiver ninguém livre) vem ajudar. Quem está segurando o caixa ou o item é o alvo.
-  - Policiais dormindo: saia da zona e das vizinhas e fique uns 5 segundos longe; eles ficam parados no posto. Volte: acordam em até 2 segundos e voltam a andar.
+  - Policiais dormindo: saia da zona e das vizinhas e fique uns 20 segundos longe (voltando a pé, na metade da velocidade, a volta ao posto leva de 10 a 15 segundos); eles ficam parados no posto. Volte: acordam em até 2 segundos e voltam a andar.
   - Nocaute de 20 segundos: bata num policial até a vida acabar; ele fica tonto, com estrelinhas, por 20 segundos, e depois volta inteiro para o posto e retoma a patrulha. Quem bate nele vira o alvo dele.
   - Policial empurrando a porta da loja: com o alarme de uma loja ligado, pegue o caixa (ou um item) e corra para dentro da loja com a porta de vidro da frente fechada, com o policial atrás de você. Ele deve parar e empurrar a porta até abrir, em vez de ficar parado diante dela; só faz isso enquanto o alarme dessa loja está tocando.
 - Se falhar: diga a zona, o que o policial fez e o que era para fazer.

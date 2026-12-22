@@ -5,7 +5,7 @@
 
 	  PoliceRules.ZoneAt(x, z)            zona do ponto: 0 fora da avenida (a praça, as bases, o mar de trás); de 1 a
 	                                      Config.Map.ActiveZones pela faixa AvenueStartX + ZoneLength × (n − 1) em X, com
-	                                      |z| <= ZoneWidth / 2
+	                                      |z| <= Config.Terrain.Edge.Side (o mundo todo entre os muros, não só as lojas)
 	  PoliceRules.Safe(x, z)              lugar seguro: a praça (distância da origem <= PlazaRadius) e tudo com ZoneAt == 0
 	  PoliceRules.Speed(zone)             WalkSpeed do policial da zona (Config.Police.Speed)
 	  PoliceRules.LevelToEscape(zone)     menor nível de esteira L com SpeedMult × (Base + Per × L) > Speed(zone): quem passa
@@ -52,7 +52,9 @@ export type Person = {
 }
 
 function PoliceRules.ZoneAt(x: number, z: number): number
-	if math.abs(z) > MAP.ZoneWidth / 2 then
+	-- o mundo jogável vai até os muros invisíveis (Terrain.Edge.Side), bem além das lojas (ZoneWidth / 2): o quintal de trás
+	-- e o mar da zona 2 também são da zona, senão bastava dar 100 studs de lado para a perseguição acabar
+	if math.abs(z) > Config.Terrain.Edge.Side then
 		return 0
 	end
 	local along = x - MAP.AvenueStartX

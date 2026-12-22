@@ -49,6 +49,7 @@ type Officer = {
 	root: BasePart,
 	humanoid: Humanoid,
 	zone: number,
+	n: number, -- o número dentro da zona (o nome do modelo; para refazer o policial perdido)
 	post: Vector3,
 	spawnCF: CFrame,
 	knocked: boolean,
@@ -61,6 +62,7 @@ type Officer = {
 	nextAttack: number,
 	alarmShop: string?,
 	lane: Lane?, -- a pista em que patrulha (de ponta a ponta, sem trocar para a outra calçada)
+	homeLane: Lane?, -- a pista de casa, a mais perto do posto: depois de perseguir ou de correr ao alarme, volta para ela
 	pushUntil: number, -- empurrando a porta da frente da loja: parado até aqui
 	goal: Vector3?,
 	goalSince: number,
@@ -184,13 +186,18 @@ local function readLanes()
 	end
 end
 
+-- ponto da pista mais perto de `pos`
+local function closestOnLane(lane: Lane, pos: Vector3): Vector3
+	local ab = lane.B - lane.A
+	local t = math.clamp((pos - lane.A):Dot(ab) / math.max(ab:Dot(ab), 1e-6), 0, 1)
+	return lane.A + ab * t
+end
+
 -- ponto mais perto de `pos` em alguma pista da zona: (pista, ponto)
 local function nearestLane(zone: number, pos: Vector3): (Lane?, Vector3?)
 	local best, bestPoint, bestD = nil, nil, math.huge
 	for _, lane in laneByZone[zone] or {} do
-		local ab = lane.B - lane.A
-		local t = math.clamp((pos - lane.A):Dot(ab) / math.max(ab:Dot(ab), 1e-6), 0, 1)
-		local point = lane.A + ab * t
+		local point = closestOnLane(lane, pos)
 		local d = flatDist(point, pos)
 		if d < bestD then
 			best, bestPoint, bestD = lane, point, d
@@ -273,6 +280,7 @@ local function spawnOfficer(zone: number, n: number)
 		root = root,
 		humanoid = humanoid,
 		zone = zone,
+		n = n,
 		post = cf.Position,
 		spawnCF = cf,
 		knocked = false,
@@ -285,6 +293,7 @@ local function spawnOfficer(zone: number, n: number)
 		nextAttack = 0,
 		alarmShop = nil,
 		lane = nearestLane(zone, cf.Position),
+		homeLane = nearestLane(zone, cf.Position),
 		pushUntil = 0,
 		goal = nil,
 		goalSince = now,
@@ -347,6 +356,24 @@ local function recoverOfficer(o: Officer)
 	o.model:SetAttribute("Knocked", false)
 end
 
+local function inTutorial(player: any): boolean
+	local step = player:GetAttribute("Tutorial")
+	return type(step) ~= "number" or step <= Config.Tutorial.Steps -- ainda sem o atributo: carregando, conta como tutorial
+end
+
+-- o agressor pode ser perseguido por este policial? As mesmas condições do PoliceRules.Pick (zona dele, fora de lugar seguro,
+-- fora do tutorial, de pé). Quem não pode (na praça, em outra zona) não vira o alvo: soltar o alvo de antes só renovaria a
+-- paciência da perseguição a cada golpe.
+local function canChase(o: Officer, attacker: any): boolean
+	local root = rootOf(attacker)
+	local character = attacker.Character
+	if not root or not character or inTutorial(attacker) or character:GetAttribute("Knocked") == true then
+		return false
+	end
+	local pos = root.Position
+	return not PoliceRules.Safe(pos.X, pos.Z) and PoliceRules.ZoneAt(pos.X, pos.Z) == o.zone
+end
+
 -- Combat avisa: o policial apanhou (a vida já foi baixada). Quem bateu vira o alvo, mesmo no meio de outra perseguição.
 function Police.OnHit(model: Model, attacker: Player?)
 	local o = officers[model]
@@ -357,10 +384,12 @@ function Police.OnHit(model: Model, attacker: Player?)
 		local now = os.clock()
 		o.attackerId = attacker.UserId
 		o.attackerUntil = now + AI.AttackerMemory
-		o.targetId = nil -- o PoliceRules.Pick guarda o alvo que ainda vale: soltar para o agressor passar na frente
 		o.ignored[attacker.UserId] = nil
-		o.waypoints = nil
 		o.rested = false
+		if canChase(o, attacker) then
+			o.targetId = nil -- o PoliceRules.Pick guarda o alvo que ainda vale: soltar para o agressor passar na frente
+			o.waypoints = nil
+		end
 	end
 	local health = model:GetAttribute("Health")
 	if type(health) == "number" and health <= 0 then
@@ -541,11 +570,6 @@ type Ctx = {
 	alarmZone: { [string]: number },
 }
 
-local function inTutorial(player: any): boolean
-	local step = player:GetAttribute("Tutorial")
-	return type(step) ~= "number" or step <= Config.Tutorial.Steps -- ainda sem o atributo: carregando, conta como tutorial
-end
-
 local function carrying(player: any, character: Instance): boolean
 	local c = character:GetAttribute("Carrying")
 	if type(c) == "number" and c > 0 then
@@ -589,7 +613,12 @@ end
 
 -- volta para a pista mais perto depois de perseguir ou de correr ao alarme
 local function backToLane(o: Officer, now: number)
-	local lane, point = nearestLane(o.zone, o.root.Position)
+	-- a pista de casa, no ponto mais perto (nunca a de outra calçada só porque a perseguição acabou lá; sem pista de casa, a mais perto)
+	local lane = o.homeLane
+	local point = if lane then closestOnLane(lane, o.root.Position) else nil
+	if not lane then
+		lane, point = nearestLane(o.zone, o.root.Position)
+	end
 	o.lane = lane
 	o.goal = point
 	o.goalSince = now
@@ -690,14 +719,14 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 		o.goal = nil
 		o.humanoid.WalkSpeed = PoliceRules.Speed(o.zone)
 		local dist = (targetRoot.Position - o.root.Position).Magnitude
-		if dist <= AI.AttackReach then
+		if dist <= AI.AttackReach and now >= o.nextAttack and clearLine(o.root.Position, targetRoot.Position, target.Character) then
+			-- só no passo do golpe ele para; na espera do próximo (Cooldown) segue o alvo, senão quem anda mais devagar abre
+			-- uma distância a cada golpe e quase nunca é nocauteado
 			stand(o)
-			if now >= o.nextAttack and clearLine(o.root.Position, targetRoot.Position, target.Character) then
-				o.nextAttack = now + P.Cooldown
-				local combat = Registry.Combat
-				if combat and combat.DamagePlayer(target, P.Damage, nil, "police") then
-					effect("Hit_Guard", targetRoot.Position)
-				end
+			o.nextAttack = now + P.Cooldown
+			local combat = Registry.Combat
+			if combat and combat.DamagePlayer(target, P.Damage, nil, "police") then
+				effect("Hit_Guard", targetRoot.Position)
 			end
 		elseif alarm and pushDoor(o, alarm, targetRoot.Position, now) then
 			return
@@ -725,6 +754,36 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 		backToLane(o, now)
 	end
 	patrol(o, now)
+end
+
+-- policial perdido: sem corpo, caiu do mundo ou foi parar longe (arremessado). Zona 0 ou a duas zonas de distância nunca é
+-- lugar de policial (o reforço do alarme vai no máximo à zona vizinha).
+local function isLost(o: Officer): boolean
+	if not o.model.Parent or not o.root.Parent or not o.humanoid.Parent then
+		return true
+	end
+	local pos = o.root.Position
+	if pos.Y ~= pos.Y or pos.Y < Config.Plots.FallY then
+		return true
+	end
+	local zone = PoliceRules.ZoneAt(pos.X, pos.Z)
+	return zone < o.zone - 1 or zone > o.zone + 1 or zone == 0
+end
+
+-- põe o policial perdido de volta no posto, de pé, com a vida cheia e sem nada na cabeça (alvo, alarme, caminho)
+local function resetOfficer(o: Officer)
+	warn("[Police] " .. o.id .. " perdido (" .. tostring(o.root.Position) .. "): volta ao posto")
+	dropTarget(o)
+	o.attackerId = nil
+	o.attackerUntil = 0
+	o.alarmShop = nil
+	o.goal = nil
+	o.stuck = false
+	o.pauseUntil = 0
+	o.pushUntil = 0
+	o.wasBusy = false
+	o.lane = o.homeLane
+	recoverOfficer(o)
 end
 
 local function animate(o: Officer)
@@ -836,7 +895,8 @@ local function aiStep()
 
 	local ctx: Ctx = { now = now, people = people, byId = byId, alarms = alarms, shopModels = shopModels, alarmZone = alarmZone }
 	for model, o in officers do
-		if o.model.Parent then
+		local okLost, lost = pcall(isLost, o)
+		if okLost and not lost then
 			local ok, err = pcall(stepOfficer, o, now, ctx)
 			if not ok then
 				warn("[Police] erro na IA de " .. o.id .. ":", err)
@@ -847,11 +907,27 @@ local function aiStep()
 					warn("[Police] erro na animação de " .. o.id .. ":", errAnim)
 				end
 			end
+		elseif o.model.Parent and o.root.Parent and o.humanoid.Parent then
+			local okReset, errReset = pcall(resetOfficer, o) -- caiu do mundo ou foi arremessado: volta ao posto
+			if not okReset then
+				warn("[Police] erro ao devolver " .. o.id .. " ao posto:", errReset)
+			end
 		else
+			-- o corpo sumiu: refaz no posto (numa thread própria, o corpo R15 é pedido ao Roblox)
 			officers[model] = nil
+			pcall(function()
+				model:Destroy()
+			end)
+			local zone, n = o.zone, o.n
+			warn("[Police] " .. o.id .. " sumiu: refazendo no posto")
+			task.spawn(function()
+				local okSpawn, errSpawn = pcall(spawnOfficer, zone, n)
+				if not okSpawn then
+					warn("[Police] refazer " .. zone .. "_" .. n .. " falhou:", errSpawn)
+				end
+			end)
 		end
 	end
-	report()
 end
 
 ---------------------------------------------------------------------
@@ -894,6 +970,11 @@ function Police.Init()
 			local ok, err = pcall(aiStep)
 			if not ok then
 				warn("[Police] erro no laço:", err)
+			end
+			-- sempre, mesmo se o passo deu erro antes dos policiais: o Chase nunca fica com o conjunto velho
+			local okReport, errReport = pcall(report)
+			if not okReport then
+				warn("[Police] erro ao avisar o Chase:", errReport)
 			end
 		end
 	end)

@@ -1163,10 +1163,10 @@ def test_police_check_rows_offline():
     import police_check
 
     def good():
-        return {"base": {"ok": True, "err": False}, "inits": [{"name": "Police", "ok": True, "err": False}], "downTime": 20,
+        return {"base": {"ok": True, "err": False}, "inits": [{"name": "Police", "ok": True, "err": False}], "downTime": 20, "giveUp": 15,
                 "logs": [], "r": {
                     "want": 7, "total": 7, "zones": {"2": 1, "3": 2, "4": 2, "5": 2}, "unsafe": 0, "bad": 0,
-                    "hasOfficer": True, "spot": True, "err": False, "gave": 3, "carrying": True,
+                    "hasOfficer": True, "spot": True, "err": False, "gave": 3, "wantGave": 3, "carrying": True,
                     "chasing": True, "chased": True, "walkTo": 0, "walkSpeed": 15, "wantSpeed": 15,
                     "knocked": True, "stamina": 0,
                     "after": {"carrying": False, "attr": 0, "floor": 0, "note": "POLICE_RECOVERED",
@@ -1174,6 +1174,12 @@ def test_police_check_rows_offline():
                     "released": True, "plazaPre": True, "plazaGaveUp": True, "plazaChased": True, "backPost": 0,
                     "tutorialIgnored": True, "tutorialControl": True,
                     "preVanish": True, "vanished": True, "rechased": True, "removed": True,
+                    "cdSwung": True, "cdStill": True, "cdToTarget": 0, "cdToSelf": 4, "cdSpeed": 15,
+                    "hitPre": True, "hitGaveUp": True, "hitSecs": 16.1,
+                    "swapPre": True, "swapTo": 0, "swapFirst": 60,
+                    "mirrorZone": 3, "laneChase": True, "laneZ": 19.5, "homeZ": 19.5,
+                    "staleChased": True, "staleCleared": True,
+                    "fellBack": True, "flungBack": True, "lostFree": True, "rebuilt": True, "rebuiltAtPost": True, "rebuiltTotal": 7,
                     "officerKnocked": True, "officerWake": True, "downSeconds": 20.1, "atPost": 0, "healthBack": True, "free": True}}
 
     def failing(mutate):
@@ -1183,7 +1189,7 @@ def test_police_check_rows_offline():
         return [l for l in lines if l.startswith("FALHOU")], bad
 
     lines, bad = police_check.check(good())
-    assert bad == 0 and len(lines) == 14 and all(l.startswith("ok") for l in lines), lines
+    assert bad == 0 and len(lines) == 20 and all(l.startswith("ok") for l in lines), lines
     cases = {  # campo quebrado -> trecho do texto da única linha que tem de falhar
         "chasing": ("chasing", False, "é perseguido"), "chased": ("chased", False, "é perseguido"),
         "walkTo": ("walkTo", 20, "é perseguido"), "walkSpeed": ("walkSpeed", 7.5, "é perseguido"),
@@ -1196,6 +1202,15 @@ def test_police_check_rows_offline():
         "rechased": ("rechased", False, "alvo que some"), "removed": ("removed", False, "alvo que some"),
         "officerWake": ("officerWake", False, "volta em DownTime"), "downSeconds": ("downSeconds", 5, "volta em DownTime"),
         "atPost": ("atPost", 6, "volta em DownTime"), "healthBack": ("healthBack", False, "volta em DownTime"),
+        "cdSwung": ("cdSwung", False, "na espera do próximo"), "cdStill": ("cdStill", False, "na espera do próximo"),
+        "cdToTarget": ("cdToTarget", 4, "na espera do próximo"), "cdToSelf": ("cdToSelf", 0, "na espera do próximo"),
+        "cdSpeed": ("cdSpeed", 7.5, "na espera do próximo"),
+        "hitGaveUp": ("hitGaveUp", False, "não renovam a paciência"), "hitSecs": ("hitSecs", 30, "não renovam a paciência"),
+        "swapTo": ("swapTo", 40, "troca o alvo"), "swapFirst": ("swapFirst", 2, "troca o alvo"),
+        "laneZ": ("laneZ", -19.5, "pista de casa"), "laneChase": ("laneChase", False, "pista de casa"),
+        "staleCleared": ("staleCleared", False, "Chased velho"), "staleChased": ("staleChased", False, "Chased velho"),
+        "fellBack": ("fellBack", False, "policial perdido"), "flungBack": ("flungBack", False, "policial perdido"),
+        "rebuilt": ("rebuilt", False, "policial perdido"), "rebuiltTotal": ("rebuiltTotal", 6, "policial perdido"),
         "total": ("total", 6, "7 policiais"), "unsafe": ("unsafe", 1, "nenhum nasce"),
     }
     for name, (key, value, text) in cases.items():
