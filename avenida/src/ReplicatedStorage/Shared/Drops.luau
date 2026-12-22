@@ -6,7 +6,7 @@ local Drops = {}
 
 -- owned = { Weapons = {[id] = estrela}, Blueprints = {[id] = true} }
 function Drops.Roll(shopId: string, rng, owned)
-	local shop = Config.Shops[shopId]
+	local shop = Config.Shops[shopId] or Config.BigHeists[shopId] -- loja ou golpe grande (o Museu do Sol)
 	if not shop then
 		error(("Drops.Roll: estabelecimento desconhecido '%s'"):format(tostring(shopId)), 2)
 	end
