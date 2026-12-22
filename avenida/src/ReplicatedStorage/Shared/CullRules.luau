@@ -14,11 +14,23 @@
 	                                       das lojas e a folha da porta, em Config.Combat.WallModelAlpha)? p = { Name,
 	                                       CanCollide, Transparency }. A tela só a apaga para si (LocalTransparencyModifier): a
 	                                       colisão e o tiro (no servidor) não mudam.
+	  • Leftover(p)                     -> a peça da versão em blocos sobrou depois da troca pelo modelo 3D? Escondida, ela só
+	                                       ocupa memória no celular (eram 6.400 no mapa): o Swaps (servidor) a apaga. Fica a que
+	                                       ainda faz alguma coisa: colide, sente toque, tem atributo do jogo, segura letreiro, luz
+	                                       ou ponto, ou é procurada pelo nome (KEEP). p = { Name, CanCollide, CanTouch,
+	                                       Attributes = GetAttributes(), Children = { ClassName... } }.
 ]]
 
 local Config = require(script.Parent.Config)
 
 local CullRules = {}
+
+-- peças em blocos que o jogo procura pelo nome: a Hitbox e a Anchor de toda âncora, a dobradiça e a folha da porta (ShopDoors)
+local KEEP = { Hitbox = true, Anchor = true, Hinge = true, Panel = true }
+-- atributos que só servem à versão em blocos (à noite quem acende é o clone, pelo NightGlow da âncora)
+local BLOCK_ONLY = { NightGlow = true }
+-- a forma da peça: vai embora com ela
+local SHAPES = { SpecialMesh = true, BlockMesh = true, CylinderMesh = true }
 
 function CullRules.Cullable(attrs: { [string]: any }): boolean
 	if type(attrs.Model3D) ~= "string" then
@@ -52,6 +64,25 @@ function CullRules.Shell(p: { Name: string, CanCollide: boolean, Transparency: n
 		return false
 	end
 	return math.abs(p.Transparency - Config.Combat.WallModelAlpha) < 1e-3
+end
+
+export type Block = { Name: string, CanCollide: boolean, CanTouch: boolean, Attributes: { [string]: any }, Children: { string } }
+
+function CullRules.Leftover(p: Block): boolean
+	if KEEP[p.Name] or p.CanCollide or p.CanTouch then
+		return false
+	end
+	for key in p.Attributes do
+		if not BLOCK_ONLY[key] then
+			return false
+		end
+	end
+	for _, class in p.Children do
+		if not SHAPES[class] then
+			return false
+		end
+	end
+	return true
 end
 
 return CullRules

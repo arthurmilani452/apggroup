@@ -1124,7 +1124,8 @@ def test_game_check_swap_rows_offline():
 
     def good(**over):
         sw = {"anchors": 940, "expected": 938, "sent": 938, "swapped": 938, "unswapped": [], "missing": [], "missingCount": 0,
-              "noId": 2, "badClone": [], "badSolid": [], "hitboxes": 596, "models": 104, "noHitbox": [], "families": 278}
+              "noId": 2, "badClone": [], "badSolid": [], "hitboxes": 596, "models": 104, "noHitbox": [], "families": 278,
+              "leftover": 0, "blocks": 2578, "meshes": 7914, "partsBefore": 9625, "partsAfter": 11144}
         sw.update(over)
         return sw
 
@@ -1135,7 +1136,12 @@ def test_game_check_swap_rows_offline():
     assert len(rows) == 1 and not rows[0][0] and "nenhuma âncora" in rows[0][1] and "não devolveu" not in rows[0][1]
 
     rows, infos = run(good())
-    assert len(rows) == 4 and all(ok for ok, _ in rows), rows
+    assert len(rows) == 5 and all(ok for ok, _ in rows), rows
+    # bloco escondido sem função que ficou no mapa (o Swaps tinha que apagar) falha sozinho
+    rows, _ = run(good(leftover=3))
+    assert [text for ok, text in rows if not ok] == [text for _, text in rows if "(3)" in text] and len(rows) == 5, rows
+    assert sum(not ok for ok, _ in rows) == 1, rows
+    rows, infos = run(good())
     assert infos == ["trocas: 2 âncoras com nome sem ID em Config.Models (nem modelo em Models3D) ficam em blocos, de propósito"]
 
     # 8 âncoras com ID não chegaram (a lista para em 6): falha com 930 de 938, e a info não conta essas 8

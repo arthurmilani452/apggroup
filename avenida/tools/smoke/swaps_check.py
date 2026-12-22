@@ -8,7 +8,8 @@ Confere o sistema Swaps (troca da versão em blocos pelo modelo 3D) num servidor
 O script enviado troca ReplicatedStorage.Shared e ServerScriptService.Game pelos ModuleScripts do repositório (como o
 game_check.py), cria modelos de teste em Models3D e âncoras de teste no Workspace, roda o Swaps.Init de verdade e confere:
   1. âncora A (escala 2, girada 90 graus): o clone entra em (10, 2, 20) com 4 x 4 x 4, sem colisão nem consulta; a peça
-     em blocos some (Transparency 1); a Hitbox continua colidindo; Swapped = true;
+     em blocos sai do mapa (CullRules.Leftover); a Hitbox continua colidindo; Swapped = true. A que ainda serve fica, invisível
+     e sem sombra: a que segura um letreiro (Sign), a dobradiça da porta (Hinge) e a que sente o toque (Bounce);
   2. chega atrasado: o modelo da âncora B entra em Models3D 0,5 s depois do Init e B troca em até 2 s;
   3. sem modelo: a âncora C fica igual (peça visível, sem Swapped);
   4. sem Pivot: o fundo da caixa fica no chão da âncora;
@@ -28,8 +29,7 @@ game_check.py), cria modelos de teste em Models3D e âncoras de teste no Workspa
      centro em (4, 1, 0,5) do frame da âncora;
   9. estrutura que continua colidindo (Task 17; a casca das lojas): na âncora H a peça Wall, que colide, fica quase
      invisível (Config.Combat.WallModelAlpha, abaixo do SeeThrough) e continua colidindo e na consulta: golpe e tiro não
-     passam por ela (CombatRules.SeeThrough falso), como antes da troca; o enfeite em blocos (sem colisão) some
-     (Transparency 1);
+     passam por ela (CombatRules.SeeThrough falso), como antes da troca; o enfeite em blocos (sem colisão) sai do mapa;
  10. a Hitbox (revisão final, I1): a da âncora A, invisível e colidindo, segura golpe e tiro (CombatRules.SeeThrough falso, com o
      Hitbox = true que o Combat manda);
  11. gráficos baixos (revisão final, I3): o ModelCull.luau DE VERDADE num ModuleScript, com o jogador local trocado por uma pasta
@@ -173,6 +173,15 @@ local function newAnchor(name, model3d, scale, cf)
 	return m
 end
 local A = newAnchor("A", "TesteSwap", 2, CFrame.new(10, 0, 20) * CFrame.Angles(0, math.rad(90), 0))
+-- as peças em blocos que ainda servem depois da troca
+local keptNames = { "Sign", "Hinge", "Bounce" }
+for i, name in keptNames do
+	local p = newPart(A, name, Vector3.new(1, 1, 1), CFrame.new(10, 3 + i, 20))
+	p.CanCollide, p.CanTouch, p.CanQuery = false, name == "Bounce", false
+	if name == "Sign" then
+		Instance.new("SurfaceGui").Parent = p
+	end
+end
 local B = newAnchor("B", "TesteTarde", nil, CFrame.new(30, 0, 20))
 local C = newAnchor("C", "NaoExiste", nil, CFrame.new(50, 0, 20))
 local D = newAnchor("D", "SemPivot", nil, CFrame.new(70, 0, 20))
@@ -223,8 +232,12 @@ if a3d then
 	end
 	out.a.scripts = scripts
 end
-out.a.blockTransparency = A.Block.Transparency
-out.a.blockShadow = A.Block.CastShadow
+out.a.blockGone = A:FindFirstChild("Block") == nil
+out.a.kept = {}
+for _, name in keptNames do
+	local p = A:FindFirstChild(name)
+	out.a.kept[name] = p ~= nil and p.Transparency == 1 and p.CastShadow == false
+end
 out.a.hitboxCollide = A.Hitbox.CanCollide
 out.a.hitboxTransparency = A.Hitbox.Transparency
 out.a.anchorTransparency = A.Anchor.Transparency
@@ -241,7 +254,7 @@ while waited < 2 and B:GetAttribute("Swapped") ~= true do
 end
 out.b.after = B:GetAttribute("Swapped") == true
 out.b.has3D = B:FindFirstChild("Model3D") ~= nil
-out.b.blockTransparency = B.Block.Transparency
+out.b.blockGone = B:FindFirstChild("Block") == nil
 out.b.seconds = waited
 
 -- C sem modelo
@@ -330,7 +343,7 @@ if wallH then
 		Hitbox = false,
 	})
 end
-out.h.blockTransparency = H.Block.Transparency
+out.h.blockGone = H:FindFirstChild("Block") == nil
 -- a Hitbox de A (revisão final, I1): invisível e colidindo, segura golpe e tiro
 out.a.hitboxSeeThrough = CombatRules.SeeThrough({
 	IsPart = true,
@@ -430,13 +443,15 @@ def check(out):
         row(False, "A: sem o corpo Body_FF0000 no clone")
     row(a.get("pivotGone", False), "A: a peça Pivot foi apagada")
     row(a.get("scripts", 1) == 0, "A: sem scripts no clone")
-    row(a["blockTransparency"] == 1 and a["blockShadow"] is False, "A: peça em blocos escondida (Transparency 1, sem sombra)")
+    row(a["blockGone"] is True, "A: a peça em blocos que sobrou saiu do mapa")
+    row(all(a["kept"].get(k) is True for k in ("Sign", "Hinge", "Bounce")),
+        f"A: a que segura um letreiro, a dobradiça e a que sente o toque ficam, invisíveis e sem sombra ({a['kept']})")
     row(a["hitboxCollide"] and a["hitboxTransparency"] == 1, "A: Hitbox continua colidindo e invisível")
     row(a["anchorTransparency"] == 1, "A: Anchor continua fantasma")
 
     b = out["b"]
     row(not b["before"], "B: ainda em blocos logo depois do Init (modelo ainda não chegou)")
-    row(b["after"] and b["has3D"] and b["blockTransparency"] == 1, f"B: chega atrasado e troca ({b['seconds']:.1f} s depois do Init)")
+    row(b["after"] and b["has3D"] and b["blockGone"] is True, f"B: chega atrasado e troca ({b['seconds']:.1f} s depois do Init)")
 
     c = out["c"]
     row(c.get("swapped") is None and not c["has3D"] and c["blockTransparency"] == 0, "C: sem modelo, fica igual (Block visível, sem Swapped)")
@@ -477,7 +492,7 @@ def check(out):
         f"H: a estrutura que colide fica quase invisível ({h.get('wallTransparency')}, WallModelAlpha {h['alphaWanted']}), sem sombra")
     row(h.get("wallCollide") is True and h.get("wallQuery") is True and h.get("seeThrough") is False,
         "H: a estrutura continua colidindo e na consulta, e golpe e tiro não passam (CombatRules.SeeThrough falso)")
-    row(h["blockTransparency"] == 1, "H: o enfeite em blocos (sem colisão) some (Transparency 1)")
+    row(h["blockGone"] is True, "H: o enfeite em blocos (sem colisão) saiu do mapa")
 
     row(a.get("hitboxSeeThrough") is False, "A: a Hitbox invisível que colide segura golpe e tiro (CombatRules.SeeThrough falso, I1)")
 

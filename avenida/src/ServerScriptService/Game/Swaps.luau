@@ -5,7 +5,8 @@
 	- Init troca já toda âncora cujo modelo está em Models3D (o Models roda antes e deixa tudo pronto). As outras
 	  trocam quando o modelo chegar (Models3D.ChildAdded): um asset lento não deixa o objeto em blocos para sempre.
 	  O Init não espera nada.
-	- Apply põe o clone do modelo na âncora e esconde as peças em blocos. Só a Hitbox colide: o modelo é visual,
+	- Apply põe o clone do modelo na âncora e apaga as peças em blocos que não servem para mais nada (CullRules.Leftover); as
+	  que ainda seguram um letreiro, uma luz ou a colisão ficam escondidas. Só a Hitbox colide: o modelo é visual,
 	  então sem modelo (ou com ele) a colisão do mapa é a mesma. A casca das lojas (Task 17) é a exceção: as paredes, o
 	  piso e o telhado em blocos continuam colidindo, quase invisíveis (Config.Combat.WallModelAlpha, abaixo do
 	  SeeThrough: golpe e tiro não passam, como antes), e o modelo da fachada as embrulha.
@@ -27,6 +28,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local CullRules = require(ReplicatedStorage.Shared.CullRules)
 
 local Swaps = {}
 
@@ -144,6 +146,21 @@ local function movers(anchor: Model, clone: Model, frame: CFrame, scale: Vector3
 	end
 end
 
+-- a peça em blocos `d` já não faz nada com o modelo no lugar?
+local function leftover(d: BasePart): boolean
+	local children = {}
+	for _, child in d:GetChildren() do
+		table.insert(children, child.ClassName)
+	end
+	return CullRules.Leftover({
+		Name = d.Name,
+		CanCollide = d.CanCollide,
+		CanTouch = d.CanTouch,
+		Attributes = d:GetAttributes(),
+		Children = children,
+	})
+end
+
 function Swaps.Apply(anchor: Model, template: Instance): Model?
 	local ghost = anchor:FindFirstChild("Anchor")
 	if not ghost or not ghost:IsA("BasePart") then
@@ -177,13 +194,18 @@ function Swaps.Apply(anchor: Model, template: Instance): Model?
 	local scale = scaleClone(clone, anchor:GetAttribute("Model3DScale"))
 	clone:PivotTo(ghost.CFrame)
 	movers(anchor, clone, ghost.CFrame, scale)
-	-- some a versão em blocos (menos a Hitbox, que colide, e a Anchor); o SurfaceGui continua na peça. A peça em blocos
+	-- some a versão em blocos (menos a Hitbox, que colide, e a Anchor): a que sobrou sem função sai do mapa; a que segura um
+	-- SurfaceGui, uma luz ou é procurada pelo jogo fica invisível. A peça em blocos
 	-- que colide (a casca das lojas: paredes, piso, telhado) é a estrutura, que continua colidindo: fica quase invisível
 	-- (WallModelAlpha, abaixo do SeeThrough), então golpe e tiro não passam por ela, como antes da troca
 	for _, d in anchor:GetDescendants() do
 		if d:IsA("BasePart") and d.Name ~= "Hitbox" and d.Name ~= "Anchor" then
-			d.Transparency = if d.CanCollide then Config.Combat.WallModelAlpha else 1
-			d.CastShadow = false
+			if leftover(d) then
+				d:Destroy() -- o jogo não usa streaming: cada peça escondida ficaria na memória de todo celular
+			else
+				d.Transparency = if d.CanCollide then Config.Combat.WallModelAlpha else 1
+				d.CastShadow = false
+			end
 		end
 	end
 	clone.Name = "Model3D"

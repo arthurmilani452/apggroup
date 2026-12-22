@@ -479,6 +479,14 @@ if not Workspace:FindFirstChild("BigHeists") then
 	buildNode(BIG_HEISTS, Workspace)
 end
 
+-- as peças do mapa antes da troca (limpeza de peso: depois dela, os blocos que sobraram saem)
+out.partsBefore = 0
+for _, root in {{ Workspace:FindFirstChild("Map"), Workspace:FindFirstChild("Shops"), Workspace:FindFirstChild("BigHeists") }} do
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") then out.partsBefore += 1 end
+	end
+end
+
 -- 2) o que o Main faz ao ligar
 local Config = require(Shared.Config)
 local Registry
@@ -2074,7 +2082,8 @@ do
 		task.wait(0.25)
 	end
 	local anchors = anchorList()
-	local t = {{ anchors = #anchors, expected = 0, sent = 0, swapped = 0, unswapped = {{}}, missing = {{}}, missingCount = 0, noId = 0, badClone = {{}}, badSolid = {{}}, hitboxes = 0, models = 0, noHitbox = {{}}, families = 0 }}
+	local CullRules = require(Shared.CullRules)
+	local t = {{ blocks = 0, leftover = 0, meshes = 0, anchors = #anchors, expected = 0, sent = 0, swapped = 0, unswapped = {{}}, missing = {{}}, missingCount = 0, noId = 0, badClone = {{}}, badSolid = {{}}, hitboxes = 0, models = 0, noHitbox = {{}}, families = 0 }}
 	local seenNames = {{}}
 	for _, a in anchors do
 		local name = a:GetAttribute("Model3D")
@@ -2110,10 +2119,17 @@ do
 			if d:IsA("BasePart") then
 				local inClone = d:FindFirstAncestor("Model3D") ~= nil and d:FindFirstAncestor("Model3D") ~= a and d:FindFirstAncestor("Model3D"):IsDescendantOf(a)
 				if inClone then
+					t.meshes += 1
 					if (d.CanCollide or d.CanQuery or d.CanTouch) and #t.badClone < 6 then
 						table.insert(t.badClone, d:GetFullName())
 					end
 				elseif a:GetAttribute("Swapped") == true then
+					t.blocks += 1
+					local kids = {{}}
+					for _, k in d:GetChildren() do table.insert(kids, k.ClassName) end
+					if CullRules.Leftover({{ Name = d.Name, CanCollide = d.CanCollide, CanTouch = d.CanTouch, Attributes = d:GetAttributes(), Children = kids }}) then
+						t.leftover += 1
+					end
 					if d.Name == "Hitbox" then
 						t.hitboxes += 1
 					elseif d.CanCollide and math.abs(d.Transparency - Config.Combat.WallModelAlpha) > 1e-3 and #t.badSolid < 6 then
@@ -2125,6 +2141,12 @@ do
 	end
 	for _ in seenNames do
 		t.models += 1
+	end
+	t.partsBefore, t.partsAfter = out.partsBefore, 0
+	for _, root in {{ Workspace:FindFirstChild("Map"), Workspace:FindFirstChild("Shops"), Workspace:FindFirstChild("BigHeists") }} do
+		for _, d in root:GetDescendants() do
+			if d:IsA("BasePart") then t.partsAfter += 1 end
+		end
 	end
 	out.swaps = t
 end
@@ -2493,6 +2515,9 @@ def swap_rows(sw, family_count, row, info):
                                            if family_count and not sw["families"] else ""))
     if sw["noId"]:
         info(f"trocas: {sw['noId']} âncoras com nome sem ID em Config.Models (nem modelo em Models3D) ficam em blocos, de propósito")
+    row(sw["leftover"] == 0,
+        f"mapa: nenhum bloco escondido sem função ficou ({sw['leftover']}); nas âncoras trocadas, {sw['blocks']} peças em blocos e "
+        f"{sw['meshes']} dos modelos; Map, Shops e BigHeists: {sw['partsBefore']} peças antes da troca, {sw['partsAfter']} depois")
 
 
 def check(result):

@@ -31,6 +31,28 @@ return function(t)
 	t.check(not Rules.Hidden(500, 0, 100, false, L), "o prédio grande a 500: aparece")
 	t.check(Rules.Hidden(100 * L.SizeFactor + M + 1, 0, 100, false, L), "o prédio grande bem longe: some")
 
+	-- o que sobra da versão em blocos depois da troca (limpeza de peso): a peça escondida que não faz mais nada sai do mapa
+	local function block(over: { [string]: any }?): any
+		local p = { Name = "Leaf", CanCollide = false, CanTouch = false, Attributes = {}, Children = {} }
+		for k, v in over or {} do
+			p[k] = v
+		end
+		return p
+	end
+	t.check(Rules.Leftover(block()), "folha, telhado, janela: sai")
+	t.check(Rules.Leftover(block({ Children = { "SpecialMesh" } })), "só com a forma dentro: sai")
+	t.check(Rules.Leftover(block({ Attributes = { NightGlow = true } })), "a janela que acendia à noite: quem acende é o modelo")
+	t.check(not Rules.Leftover(block({ Name = "Hitbox" })), "a Hitbox fica")
+	t.check(not Rules.Leftover(block({ Name = "Anchor" })), "a Anchor fica")
+	t.check(not Rules.Leftover(block({ Name = "Hinge" })), "a dobradiça da porta fica (ShopDoors)")
+	t.check(not Rules.Leftover(block({ Name = "Panel" })), "a folha da porta fica, aberta ou fechada (ShopDoors)")
+	t.check(not Rules.Leftover(block({ CanCollide = true })), "a que colide fica (paredes, piso e telhado das lojas)")
+	t.check(not Rules.Leftover(block({ CanTouch = true })), "a que sente o toque fica (o Bounce do trampolim)")
+	t.check(not Rules.Leftover(block({ Attributes = { Color = 1 } })), "a que tem atributo do jogo fica (o giroflex)")
+	t.check(not Rules.Leftover(block({ Children = { "SurfaceGui" } })), "a que segura o letreiro fica")
+	t.check(not Rules.Leftover(block({ Children = { "SpecialMesh", "PointLight" } })), "a que segura uma luz fica")
+	t.check(not Rules.Leftover(block({ Children = { "Attachment" } })), "a que segura um ponto fica")
+
 	-- a câmera indo e voltando perto da borda: o estado troca só uma vez em cada sentido (não pisca)
 	local hidden, changes = false, 0
 	for step = 0, 200 do
