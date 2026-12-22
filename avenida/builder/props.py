@@ -28,6 +28,7 @@ import math
 import beach
 import boats
 import common
+import enfeites
 import landmarks
 import nature
 import neon
@@ -423,9 +424,12 @@ def topiary(parent, x, z, y0=FLOOR, kind="ball", pot=(240, 240, 235), leaf=(40, 
 
 def tumbleweed(parent, x, z, y0=FLOOR):
     d = RNG.uniform(1.6, 2.2)
-    B(parent, "Tumbleweed", x, y0 + d * 0.45, z, d, (175, 135, 85), "Wood")
+    m = Inst("Model", "Tumbleweed")
+    B(m, "Tumbleweed", x, y0 + d * 0.45, z, d, (175, 135, 85), "Wood")
     a = RNG.uniform(0, 2 * math.pi)
-    B(parent, "Tumbleweed", x + d * 0.45 * math.cos(a), y0 + d * 0.3, z + d * 0.45 * math.sin(a), d * 0.6, (160, 120, 75), "Wood")
+    B(m, "Tumbleweed", x + d * 0.45 * math.cos(a), y0 + d * 0.3, z + d * 0.45 * math.sin(a), d * 0.6, (160, 120, 75), "Wood")
+    enfeites.tumbleweed(m, x, y0, z, d, a)  # parte E, Task 3: o modelo BolaMato (nada colide)
+    parent.add(m)
 
 
 # ------------------------------------------------------------------ praia (fase 3, Task 15)

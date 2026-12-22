@@ -1691,6 +1691,340 @@ def desenhos_recupera(pasta):
 DESENHOS["recupera"] = desenhos_recupera  # junta ao registro de cima (a 41_recupera, parte C, Task 5)
 
 
+# ---- 45_lojas_lados (parte E, Task 1): as laterais e os fundos das lojas, antes e depois
+# O "antes" é o lugar do commit em que a tarefa começou (um worktree temporário, montado e removido aqui); o "depois", o de agora.
+# Câmeras: a lateral esquerda da Joalheria, a lateral esquerda do Quiosque, a lateral direita do Posto e o fundo do Posto (com a
+# porta dos fundos).
+LOJAS_LADOS_ANTES = "7d25d7f"
+LOJAS_LADOS = [
+    ("joalheria", "cam:922,9,12:951,8,44:5"),
+    ("quiosque", "cam:300,12,-50:351,8,-30:2"),
+    ("posto_lado", "cam:690,11,64:639,8,44:3"),
+    ("posto_fundo", "cam:560,10,124:600,8,96:3"),
+]
+
+
+def _cena_antes(pasta):
+    """O m.json do lugar do commit LOJAS_LADOS_ANTES, num git worktree temporário (montado e apagado aqui)."""
+    cena = os.path.join(pasta, "antes_m.json")
+    if os.path.exists(cena):
+        return cena
+    import tempfile
+
+    tmp = tempfile.mkdtemp(prefix="avenida_antes_")
+    wt = os.path.join(tmp, "wt")
+    _run(["git", "-C", ROOT, "worktree", "add", "--detach", wt, LOJAS_LADOS_ANTES])
+    try:
+        _run([sys.executable, os.path.join(wt, "avenida", "builder", "build.py")])
+        _run([sys.executable, os.path.join(wt, "avenida", "tools", "preview", "export.py"),
+              os.path.join(wt, "avenida", "place", "AvenidaDoAssalto.rbxlx"), cena])
+    finally:
+        _run(["git", "-C", ROOT, "worktree", "remove", "--force", wt])
+        shutil.rmtree(tmp, ignore_errors=True)
+    return cena
+
+
+def desenhos_lojas_lados(pasta):
+    os.makedirs(pasta, exist_ok=True)
+    depois = os.path.join(pasta, "depois_m.json")
+    _run([sys.executable, os.path.join(HERE, "export.py"), PLACE, depois])
+    cams = [cam for _, cam in LOJAS_LADOS]
+    for quando, cena in (("antes", _cena_antes(pasta)), ("depois", depois)):
+        cru = os.path.join(pasta, "cru", quando)
+        _run(["node", os.path.join(HERE, "render.mjs"), cena, cru, *cams])
+        for nome, cam in LOJAS_LADOS:
+            shutil.copyfile(os.path.join(cru, f"{cam}.png"), os.path.join(pasta, f"{quando}_{nome}.png"))
+
+
+DESENHOS["lojas_lados"] = desenhos_lojas_lados  # junta ao registro de cima (a 45_lojas_lados, parte E, Task 1)
+
+FOLHAS.append(dict(
+    nome="45_lojas_lados", titulo="Laterais e fundos das lojas", desenhos="lojas_lados",
+    subtitulo="As paredes dos lados e de trás das lojas eram grandes e lisas, parecendo caixas. Agora cada loja tem janelas, "
+              "calhas, ar-condicionado, caixas de luz e cartazes, do seu jeito. A frente das lojas continua como era.",
+    colunas=2,
+    fotos=[
+        ("antes_joalheria", None, [], "Joalheria, antes|O lado, todo branco e liso"),
+        ("depois_joalheria", None, [], "Joalheria, depois|Janelas douradas, calha, caixas de luz e ar-condicionado"),
+        ("antes_quiosque", None, [], "Quiosque, antes|O lado de tábuas, sem nada"),
+        ("depois_quiosque", None, [], "Quiosque, depois|Janelas, cartaz cor-de-rosa, ar-condicionado e calhas"),
+        ("antes_posto_lado", None, [], "Posto, antes (lado)|Só os dois painéis vermelhos"),
+        ("depois_posto_lado", None, [], "Posto, depois (lado)|Janelas, cartaz e caixa de luz entre os painéis"),
+        ("antes_posto_fundo", None, [], "Posto, antes (fundo)|Só parede laranja e a porta dos fundos"),
+        ("depois_posto_fundo", None, [], "Posto, depois (fundo)|Janela, ar-condicionado, cartaz, caixa de luz e calha; a porta fica livre"),
+    ],
+    nota="O que entrou"
+         "|Cinco enfeites pequenos, espalhados pelas laterais e pelo fundo das cinco lojas (a Pastelaria e os Eletrônicos também "
+         "ganharam): janela com peitoril, calha, ar-condicionado, caixa de luz e cartaz. A moldura das janelas e o papel dos "
+         "cartazes pegam a cor de cada loja."
+         "|Ficam rentes à parede e não atrapalham nada: ninguém esbarra neles, e a porta da frente, a porta dos fundos e as "
+         "vitrines continuam livres."
+         "|Se um enfeite não carregar no celular, aparece no lugar dele uma versão simples, de caixinhas, e nada some."
+         "|As fotos são do programa de prévia do mapa, não do jogo rodando: a luz e as sombras do jogo de verdade são um pouco "
+         "diferentes."),
+)
+
+
+# ---- 46_gramado (parte E, Task 2): o gramado em volta das bases e das zonas 1 e 5, antes e depois
+# O "antes" é o lugar do commit em que a tarefa começou (um worktree temporário, montado e removido aqui, na pasta TMPDIR); o
+# "depois", o de agora. Câmeras: o gramado atrás das bases, o gramado da zona 1 (o Bairro) e o da zona 5 (o Bairro Nobre).
+GRAMADO_ANTES = "b9fdb8f"
+GRAMADO = [
+    ("bases", "cam:-30,9,-205:-72,5,-232:0"),
+    ("zona1", "cam:150,8,-125:150,4,-102:1"),
+    ("zona5", "cam:860,6,50:857,2,80:5"),
+]
+
+
+def _cena_do_commit(pasta, commit, nome):
+    """O m.json do lugar do `commit`, num git worktree temporário (montado e apagado aqui); a cena fica em <pasta>/<nome>."""
+    cena = os.path.join(pasta, nome)
+    if os.path.exists(cena):
+        return cena
+    import tempfile
+
+    tmp = tempfile.mkdtemp(prefix="avenida_antes_")
+    wt = os.path.join(tmp, "wt")
+    _run(["git", "-C", ROOT, "worktree", "add", "--detach", wt, commit])
+    try:
+        _run([sys.executable, os.path.join(wt, "avenida", "builder", "build.py")])
+        _run([sys.executable, os.path.join(HERE, "export.py"), os.path.join(wt, "avenida", "place", "AvenidaDoAssalto.rbxlx"), cena])
+    finally:
+        _run(["git", "-C", ROOT, "worktree", "remove", "--force", wt])
+        shutil.rmtree(tmp, ignore_errors=True)
+    return cena
+
+
+def desenhos_gramado(pasta):
+    os.makedirs(pasta, exist_ok=True)
+    depois = os.path.join(pasta, "depois_m.json")
+    _run([sys.executable, os.path.join(HERE, "export.py"), PLACE, depois])
+    cams = [cam for _, cam in GRAMADO]
+    for quando, cena in (("antes", _cena_do_commit(pasta, GRAMADO_ANTES, "antes_m.json")), ("depois", depois)):
+        cru = os.path.join(pasta, "cru", quando)
+        _run(["node", os.path.join(HERE, "render.mjs"), cena, cru, *cams])
+        for nome, cam in GRAMADO:
+            shutil.copyfile(os.path.join(cru, f"{cam}.png"), os.path.join(pasta, f"{quando}_{nome}.png"))
+
+
+DESENHOS["gramado"] = desenhos_gramado  # junta ao registro de cima (a 46_gramado, parte E, Task 2)
+
+FOLHAS.append(dict(
+    nome="46_gramado", titulo="Gramado com mais vida", desenhos="gramado",
+    subtitulo="O gramado em volta das bases e nos bairros era um tapete liso, só o xadrez. Agora tem árvores altas, árvores "
+              "floridas, tufos de flores e tocos bem maiores, cada um de um jeito, espalhados pelos cantos.",
+    fotos=[
+        ("antes_bases", None, [], "Atrás das bases, antes|Só o xadrez verde e as árvores redondas de sempre"),
+        ("antes_zona1", None, [], "O Bairro, antes|Gramado liso atrás das casinhas"),
+        ("antes_zona5", None, [], "O Bairro Nobre, antes|Gramado escuro e vazio ao lado da mansão"),
+        ("depois_bases", None, [], "Atrás das bases, depois|Uma árvore alta e fina, e tocos de árvore"),
+        ("depois_zona1", None, [], "O Bairro, depois|Tufos de flores e tocos maiores atrás das casinhas"),
+        ("depois_zona5", None, [], "O Bairro Nobre, depois|Árvore florida lilás e tocos no gramado"),
+    ],
+    nota="O que entrou"
+         "|Quatro enfeites novos: árvore alta e fina, árvore florida de copa rosa, branca, pêssego ou lilás, tufo de flores e "
+         "toco de árvore com cogumelo. Cada um sai num tamanho e num giro diferentes, então nenhum vizinho parece cópia."
+         "|Uma parte das árvores redondas que já existiam foi trocada por árvores altas e floridas (uma por uma, então quase não pesa mais "
+         "no celular), e os tufos e tocos ficam grandes o bastante para a gente reparar."
+         "|Só o tronco das árvores é duro. Tufos e tocos a gente atravessa, e nada fica em cima de calçada, caminho das bases, "
+         "terreno, porta ou parede de loja."
+         "|São poucos de propósito: o jogo precisa rodar leve no celular, e o mapa já estava perto do limite. Onde sobrava menos "
+         "(o Bairro e as bases que ele enxerga) entraram mais tufos e tocos, que são baratos, e poucas árvores."
+         "|Se um enfeite não carregar no celular, aparece no lugar dele uma versão simples, de caixinhas, e nada some."
+         "|As fotos são do programa de prévia do mapa, não do jogo rodando: a luz e as sombras do jogo de verdade são um pouco "
+         "diferentes."),
+)
+
+
+# ---- 47_enfeites (parte E, Task 3): a caixa de correio, a trave, o balanço, a toalha, a bola de mato, o telão e a poça de lava, antes e depois
+# O "antes" é o lugar do commit em que a tarefa começou (um worktree temporário, montado e removido aqui, na pasta TMPDIR); o "depois",
+# o de agora. Uma câmera para cada enfeite.
+ENFEITES_ANTES = "35f4b01"
+ENFEITES = [
+    ("caixa", "cam:131.5,4.4,67.5:135.6,3.6,72.7:1"),
+    ("trave", "cam:106,4,-197:96,2.4,-189:1"),
+    ("balanco", "cam:113,3.2,172.5:110.4,4.2,177.3:1"),
+    ("toalha", "cam:373,3.5,36.5:380,0.5,43:2"),
+    ("mato", "cam:498,2.4,-62.5:503.8,0.7,-67.5:3"),
+    ("telao", "cam:763,25,62:763,28,83:4"),
+    ("lava", "cam:1480,7,88:1481,0,74:8"),
+]
+
+
+def desenhos_enfeites(pasta):
+    os.makedirs(pasta, exist_ok=True)
+    depois = os.path.join(pasta, "depois_m.json")
+    _run([sys.executable, os.path.join(HERE, "export.py"), PLACE, depois])
+    cams = [cam for _, cam in ENFEITES]
+    for quando, cena in (("antes", _cena_do_commit(pasta, ENFEITES_ANTES, "antes_m.json")), ("depois", depois)):
+        cru = os.path.join(pasta, "cru", quando)
+        _run(["node", os.path.join(HERE, "render.mjs"), cena, cru, *cams])
+        for nome, cam in ENFEITES:
+            shutil.copyfile(os.path.join(cru, f"{cam}.png"), os.path.join(pasta, f"{quando}_{nome}.png"))
+
+
+DESENHOS["enfeites"] = desenhos_enfeites  # junta ao registro de cima (a 47_enfeites, parte E, Task 3)
+FOLHAS.append(dict(
+    nome="47_enfeites", titulo="Enfeites redondos", desenhos="enfeites",
+    subtitulo="A caixa de correio, a trave, o balanço, a toalha, a bola de mato, o telão de neon e a poça de lava eram caixinhas "
+              "retas. Agora são redondos, de desenho animado, e os que se repetem mudam de cor, de tamanho e de giro.",
+    colunas=2,
+    fotos=[
+        ("antes_caixa", None, [], "Caixa de correio, antes|Uma caixinha vermelha e reta no poste"),
+        ("depois_caixa", None, [], "Caixa de correio, depois|Redonda, com a bandeirinha azul"),
+        ("antes_trave", None, [], "Trave, antes|Só três barras retas"),
+        ("depois_trave", None, [], "Trave, depois|Barras redondas e uma rede por trás"),
+        ("antes_balanco", None, [], "Balanço de pneu, antes|Um galho reto e um pneu liso"),
+        ("depois_balanco", None, [], "Balanço de pneu, depois|Galho redondo, duas cordas e um pneu com furo"),
+        ("antes_toalha", None, [], "Toalha de praia, antes|Um retângulo azul liso"),
+        ("depois_toalha", None, [], "Toalha de praia, depois|Cantos redondos e listras"),
+        ("antes_mato", None, [], "Bola de mato, antes|Uma bola lisa de uma cor só"),
+        ("depois_mato", None, [], "Bola de mato, depois|Um emaranhado de tufos em três tons"),
+        ("antes_telao", None, [], "Telão de neon, antes|Moldura reta e escura"),
+        ("depois_telao", None, [], "Telão de neon, depois|Moldura redonda com um tubo de neon em volta"),
+        ("antes_lava", None, [], "Poça de lava, antes|Um retângulo aceso"),
+        ("depois_lava", None, [], "Poça de lava, depois|Contorno torto, sem cantos retos"),
+    ],
+    nota="O que entrou"
+         "|Sete enfeites redondos no lugar dos de caixinha: 21 caixas de correio, 2 traves, 1 balanço de pneu, 5 toalhas de praia, "
+         "10 bolas de mato, 4 telões de neon e 6 poças de lava. Estão nos mesmos lugares de antes."
+         "|As caixas de correio das casinhas saem em seis cores, e as toalhas, as bolas de mato e as poças mudam de tamanho e de giro "
+         "de uma para a outra, então os vizinhos não parecem cópia. As caixas das bases continuam na cor de cada base."
+         "|Ninguém esbarra nelas: toalha, poça, bola de mato, caixa, balanço e telão são só para olhar. Só os postes das traves são "
+         "duros, como já eram."
+         "|São leves de propósito: o mapa já estava perto do limite do celular, então cada modelo é pequeno e o Bairro, que tem mais "
+         "caixas de correio, usa só um pouco do que sobrava."
+         "|Se um enfeite não carregar no celular, aparece no lugar dele a versão simples, de caixinhas, e nada some."
+         "|As fotos são do programa de prévia do mapa, não do jogo rodando: a luz e as sombras do jogo de verdade são um pouco "
+         "diferentes."),
+)
+
+
+# ---- 48_deserto_praca (parte E, Task 4): o Deserto com ossada, placa e poste, o disco de nascer da praça e o sapê do Quiosque, antes e depois
+# O "antes" é o lugar do commit em que a tarefa começou (um worktree temporário, como nas folhas de antes); o "depois", o de agora.
+DESERTO_ANTES = "cb3a6c9"
+DESERTO_PRACA = [
+    ("ossada", "cam:571,3.2,-82:577,0.6,-89:3"),
+    ("placa", "cam:468,4.2,26:462,3,34:3"),
+    ("poste", "cam:482,5,38:473,4,48:3"),
+    ("disco", "cam:0,6,40:0,0.4,28:0"),
+    ("quiosque", "cam:345,16,-4:372,20,-28:2"),
+]
+
+
+def desenhos_deserto_praca(pasta):
+    os.makedirs(pasta, exist_ok=True)
+    depois = os.path.join(pasta, "depois_m.json")
+    _run([sys.executable, os.path.join(HERE, "export.py"), PLACE, depois])
+    cams = [cam for _, cam in DESERTO_PRACA]
+    # o Quiosque do antes é o MESMO modelo (a FachadaQuiosque) com o sapê liso: a foto do antes usa uma cópia da pasta de FBX com o
+    # FBX daquele commit no lugar do de agora (a prévia lê os FBX do art/blender/out)
+    antigos = os.path.join(pasta, "fbx_antes")
+    if not os.path.exists(antigos):
+        shutil.copytree(os.path.join(BLENDER, "out"), antigos, ignore=shutil.ignore_patterns("*.png"))
+        fbx = subprocess.run(["git", "-C", ROOT, "show", f"{DESERTO_ANTES}:avenida/art/blender/out/FachadaQuiosque.fbx"], check=True,
+                             capture_output=True).stdout
+        with open(os.path.join(antigos, "FachadaQuiosque.fbx"), "wb") as f:
+            f.write(fbx)
+    for quando, cena in (("antes", _cena_do_commit(pasta, DESERTO_ANTES, "antes_m.json")), ("depois", depois)):
+        cru = os.path.join(pasta, "cru", quando)
+        _run(["env", f"AVENIDA_MODELS_DIR={antigos}"] * (quando == "antes") + ["node", os.path.join(HERE, "render.mjs"), cena, cru, *cams])
+        for nome, cam in DESERTO_PRACA:
+            shutil.copyfile(os.path.join(cru, f"{cam}.png"), os.path.join(pasta, f"{quando}_{nome}.png"))
+
+
+DESENHOS["deserto_praca"] = desenhos_deserto_praca  # junta ao registro de cima (a 48_deserto_praca, parte E, Task 4)
+FOLHAS.append(dict(
+    nome="48_deserto_praca", titulo="Deserto, ponto de nascer e Quiosque", desenhos="deserto_praca",
+    subtitulo="O Deserto estava vazio entre as pedras e os cactos, o ponto de nascer era uma placa quadrada lisa e o telhado do Quiosque "
+              "era uma capa lisa de palha. Agora tem ossada, placa velha e poste torto na areia, uma estrela dourada no chão onde o "
+              "jogador nasce e o telhado do Quiosque em fileiras de palha.",
+    colunas=2,
+    fotos=[
+        ("antes_ossada", None, [], "Deserto, antes|Só o chão laranja, com uma mesa de pedra ao fundo"),
+        ("depois_ossada", None, [], "Deserto, depois|Uma ossada deitada na areia, com a caveira e as costelas"),
+        ("antes_placa", None, [], "Deserto, antes|O arco de pedra e o chão vazio, com a praia ao fundo"),
+        ("depois_placa", None, [], "Deserto, depois|Uma placa de seta velha, torta, com uma tábua quebrada pendurada"),
+        ("antes_poste", None, [], "Deserto, antes|Só o arco de pedra e a casinha ao fundo"),
+        ("depois_poste", None, [], "Deserto, depois|Um poste de luz torto, com um fio solto pendurado"),
+        ("antes_disco", None, [], "Ponto de nascer, antes|Uma placa quadrada lisa no chão da praça"),
+        ("depois_disco", None, [], "Ponto de nascer, depois|Um disco redondo com uma estrela dourada em relevo"),
+        ("antes_quiosque", None, [], "Quiosque, antes|O telhado de palha liso, uma capa só"),
+        ("depois_quiosque", None, [], "Quiosque, depois|O telhado em fileiras de palha de tons diferentes, de franja em pontas"),
+    ],
+    nota="O que entrou"
+         "|No Deserto: 6 ossadas, 6 placas velhas e 4 postes tortos, espalhados longe da avenida, das portas, das lojas e das pistas dos "
+         "pedestres. A ossada é só para olhar; na placa e no poste só o pé bate, como num tronco de árvore."
+         "|No ponto de nascer da praça: um disco com uma estrela dourada em relevo, do mesmo tamanho e no mesmo lugar da placa "
+         "quadrada de antes. O disco é só para olhar: ninguém esbarra nele."
+         "|No Quiosque: o telhado de palha ganhou fileiras, cada uma de um tom, uma por cima da outra."
+         "|Se um modelo não carregar no celular, aparece no lugar dele a versão simples, de caixinhas, e nada some."
+         "|As fotos são do programa de prévia do mapa, não do jogo rodando: a luz e as sombras do jogo de verdade são um pouco "
+         "diferentes."),
+)
+
+
+# ---- 49_em_breve (parte E, Task 5): as zonas 6 a 8 ("Em breve", fechadas) com o portal e as praças cheias, antes e depois
+# O "antes" é o lugar do commit em que a tarefa começou (um worktree temporário, montado e removido aqui, na pasta TMPDIR); o "depois",
+# o de agora. As câmeras: o portal visto da avenida (zona 5), as praças vistas por cima da barreira e de cima.
+EM_BREVE_ANTES = "1cb3cd3"
+EM_BREVE = [
+    ("portal", "cam:1012,8,-4:1045,15,0:5"),  # da avenida, na zona 5, olhando a barreira
+    ("cima", "cam:1000,70,-80:1200,0,20:6"),  # de cima do fim da zona 5, olhando as zonas 6 e 7
+    ("zona6_arvores", "cam:1120,14,24:1170,4,70:6"),
+    ("zona6_obra", "cam:1062,12,-24:1092,3,-48:6"),
+    ("zona7", "cam:1350,16,26:1405,4,70:7"),
+    ("zona8", "cam:1470,20,22:1520,2,75:8"),
+]
+
+
+def desenhos_em_breve(pasta):
+    os.makedirs(pasta, exist_ok=True)
+    depois = os.path.join(pasta, "depois_m.json")
+    _run([sys.executable, os.path.join(HERE, "export.py"), PLACE, depois])
+    cams = [cam for _, cam in EM_BREVE]
+    for quando, cena in (("antes", _cena_do_commit(pasta, EM_BREVE_ANTES, "antes_m.json")), ("depois", depois)):
+        cru = os.path.join(pasta, "cru", quando)
+        _run(["node", os.path.join(HERE, "render.mjs"), cena, cru, *cams])
+        for nome, cam in EM_BREVE:
+            shutil.copyfile(os.path.join(cru, f"{cam}.png"), os.path.join(pasta, f"{quando}_{nome}.png"))
+
+
+DESENHOS["em_breve"] = desenhos_em_breve  # junta ao registro de cima (a 49_em_breve, parte E, Task 5)
+FOLHAS.append(dict(
+    nome="49_em_breve", titulo="As zonas Em breve, bonitas e fechadas", desenhos="em_breve",
+    subtitulo="As zonas 6, 7 e 8 continuam fechadas, mas deixaram de ser só chão. A barreira ganhou um portal com arco, letreiro e "
+              "lâmpadas, e as três praças atrás dela ganharam árvores, canteiros, tocos, pedras, poças de lava e cerca de obra.",
+    colunas=2,
+    fotos=[
+        ("antes_portal", None, [], "A barreira, antes|Uma parede lisa com a placa EM BREVE e as três artes"),
+        ("depois_portal", None, [], "A barreira, depois|Um arco amarelo com lâmpadas coloridas e o letreiro NOVAS ZONAS"),
+        ("antes_cima", None, [], "As zonas 6 e 7 de cima, antes|Chão quadriculado vazio, só o prédio em obra e os tapumes"),
+        ("depois_cima", None, [], "As zonas 6 e 7 de cima, depois|O arco na entrada e flores e árvores espalhadas no chão"),
+        ("antes_zona6_arvores", None, [], "Centro Financeiro, antes|Só o prédio em obra e o operário, no chão quadriculado"),
+        ("depois_zona6_arvores", None, [], "Centro Financeiro, depois|Uma árvore alta e uma árvore florida no chão"),
+        ("antes_zona6_obra", None, [], "A obra do Centro Financeiro, antes|O prédio em obra sozinho, sem cerca"),
+        ("depois_zona6_obra", None, [], "A obra do Centro Financeiro, depois|Cavaletes vermelhos e brancos e um cone na frente do prédio, flores no chão"),
+        ("antes_zona7", None, [], "Montanha Nevada, antes|Neve lisa, só um monte de terra"),
+        ("depois_zona7", None, [], "Montanha Nevada, depois|Uma árvore de folha escura e um toco na neve"),
+        ("antes_zona8", None, [], "Vulcão, antes|O prédio em obra e poucas poças de lava, sem cerca"),
+        ("depois_zona8", None, [], "Vulcão, depois|Cavaletes e cones na frente do prédio, e mais poças de lava ao fundo"),
+    ],
+    nota="O que entrou"
+         "|Na barreira: um portal com dois pilares amarelos na calçada, um arco com 11 lâmpadas coloridas e o letreiro NOVAS ZONAS, "
+         "em português e em inglês. A placa EM BREVE e as três artes continuam atrás dele, e a barreira de trás continua fechando a avenida: "
+         "ninguém passa."
+         "|Nas três praças: árvores altas e floridas, canteiros de flores, tufos, tocos e pedras (e, no Vulcão, mais poças de lava), "
+         "cada uma de um tamanho e num giro, sempre no maior espaço vazio que sobrava. A cerca de obra, de cavaletes vermelhos e brancos "
+         "e cones, fica na frente dos prédios em obra."
+         "|As zonas continuam fechadas: não tem loja, item, porta nem polícia lá, e dá para ver tudo isso só de longe, por cima da barreira."
+         "|Só o tronco das árvores é duro; nada novo fica em cima das pistas dos pedestres e das calçadas."
+         "|Se um modelo não carregar no celular, aparece no lugar dele a versão simples, de caixinhas, e nada some."
+         "|As fotos são do programa de prévia do mapa, não do jogo rodando: a luz e as sombras do jogo de verdade são um pouco "
+         "diferentes."),
+)
+
+
 def montar(folha):
     pasta = os.path.join(WORK, folha["nome"])
     rotulos = {arquivo: legenda for arquivo, _, _, legenda in folha["fotos"]}
@@ -1704,7 +2038,7 @@ def montar(folha):
     faltam = [a for a in rotulos if not os.path.exists(os.path.join(pasta, f"{a}.png"))]
     if faltam:
         sys.exit(f"{folha['nome']}: faltam as fotos {faltam} (rode sem --sem-fotos)")
-    sheet.sheet(pasta, os.path.join(ART, folha["nome"] + ".jpg"), labels=rotulos, title=folha["titulo"],
+    sheet.sheet(pasta, os.path.join(ART, folha["nome"] + ".jpg"), cols=folha.get("colunas", 3), labels=rotulos, title=folha["titulo"],
                 subtitle=folha["subtitulo"], hero=folha.get("destaque", False), note=folha.get("nota"))
 
 # ---------------------------------------------------------------------------- a 44_parte_c (fechamento da parte C)

@@ -53,12 +53,16 @@ na pasta Map.Critters, do mapa já montado, sem sorteio); a tela de cada jogador
 """
 import math
 
+import acabamento
 import bases
 import beach
 import boats
 import buildings
 import decor
+import em_breve
+import enfeites
 import ground
+import lawn
 import neon as neon_spec  # as medidas da Task 21 (o nome `neon` é a paleta da zona nas funções daqui)
 import obras
 import plaza as plaza_spec  # as medidas da Task 26 (o nome `plaza` é a peça da zona segura em build_plaza)
@@ -791,17 +795,23 @@ def biome_bairro(m, pl, x0):
             D(m, "PitchLine", x, OVERLAY + 0.1, z + dz, 40, 0.04, 0.4, (250, 250, 250), exact=True, shadow=False)
         for dx in (-19.6, 0, 19.6):
             D(m, "PitchLine", x + dx, OVERLAY + 0.1, z, 0.4, 0.04, 22.8, (250, 250, 250), exact=True, shadow=False)
-        for k in (-1, 1):
+        for k in (-1, 1):  # parte E, Task 3: cada trave é a âncora do modelo Trave; só as Hitboxes dos postes colidem
+            goal = Inst("Model", "Goal")
             for dz in (-3, 3):
-                D(m, "GoalPost", x + k * 20.6, FLOOR + 1.6, z + dz, 0.4, 3.2, 0.4, (250, 250, 250), exact=True, solid=True)
-            D(m, "GoalBar", x + k * 20.6, FLOOR + 3.4, z, 0.4, 0.4, 6.4, (250, 250, 250), exact=True)
+                D(goal, "GoalPost", x + k * 20.6, FLOOR + 1.6, z + dz, 0.4, 3.2, 0.4, (250, 250, 250), exact=True)
+            D(goal, "GoalBar", x + k * 20.6, FLOOR + 3.4, z, 0.4, 0.4, 6.4, (250, 250, 250), exact=True)
+            enfeites.goal(goal, x + k * 20.6, FLOOR, z, k, [(x + k * 20.6, FLOOR + 1.6, z + dz) for dz in (-3, 3)])
+            m.add(goal)
     s = pl.spot(x0, 22, 22, BAIRRO_BACK, 240, 1, 2.0)
     if s:
         x, z = s
         if decor.tree(m, x, z, FLOOR, 2.1, "round", leaf=(70, 150, 60)):  # o balanço só fica onde a árvore ficou
-            D(m, "Branch", x + 3.6, FLOOR + 8.2, z, 5.6, 0.8, 0.8, (110, 76, 48), "Wood", shadow=True)
-            D(m, "SwingRope", x + 5.6, FLOOR + 5.6, z, 0.15, 4.4, 0.15, (90, 80, 60))
-            C(m, "TireSwing", x + 5.6, FLOOR + 2.4, z, 0.8, 2.4, (40, 40, 44), "Slate", axis="z")
+            swing = Inst("Model", "Swing")  # parte E, Task 3: o galho, a corda e o pneu são a âncora do modelo Balanco
+            D(swing, "Branch", x + 3.6, FLOOR + 8.2, z, 5.6, 0.8, 0.8, (110, 76, 48), "Wood", shadow=True)
+            D(swing, "SwingRope", x + 5.6, FLOOR + 5.6, z, 0.15, 4.4, 0.15, (90, 80, 60))
+            C(swing, "TireSwing", x + 5.6, FLOOR + 2.4, z, 0.8, 2.4, (40, 40, 44), "Slate", axis="z")
+            enfeites.tire_swing(swing, x + 5.6, FLOOR, z)
+            m.add(swing)
         decor.bench(m, x - 6, z + 5, 120)
     s = pl.spot(x0, 22, 12, BAIRRO_BACK, 240, 1, 2.0)
     if s:
@@ -828,6 +838,15 @@ def biome_bairro(m, pl, x0):
             s = pl.spot(x0, 9, 4, 26, 90, side, 1.0)
             if s:
                 decor.flowerbed(m, s[0], s[1], 8, 3.0)
+    lawn_zone(m, pl, "zona1")  # o gramado com mais vida (parte E, Task 2), com a semente própria dele
+
+
+def lawn_zone(m, pl, site):
+    """O gramado com mais vida (parte E, Task 2; lawn.py) de uma zona (site "zona1" ou "zona5"), depois de tudo que o bioma pôs: as
+    peças ficam fora das reservas do Placer (e entram nelas), o fundo (|z| acima de 110) é mais vazio que o perto da avenida, e a zona 1 (pouco orçamento de triângulos) leva poucas árvores."""
+    lawn.scatter(m, site, lawn.SITE_BOUNDS[site], lambda x, z, r: pl.free(x, z, 2 * r, 2 * r, 1.0),
+                 lambda x, z, r: pl.reserve(x, z, 2 * r, 2 * r), weight=lambda x, z: 1.0 if abs(z) < 110 else 0.2,
+                 trees=0.3 if site == "zona1" else 1.0)
 
 
 def boat_spot(spots, x0, side, zlo, zhi, gap=16.0, tries=60):
@@ -911,7 +930,10 @@ def biome_praia(m, pl, x0):
                 if RNG.random() < 0.6:
                     props.beach_chair(m, x + 2.6, z, 0 if side > 0 else 180, towel)
                 else:
-                    D(m, "Towel", x + 3, OVERLAY + 0.06, z, 2.2, 0.12, 4.4, towel, "Fabric")
+                    mat = Inst("Model", "BeachTowel")  # parte E, Task 3: a toalha é a âncora do modelo ToalhaPraia (nada colide)
+                    D(mat, "Towel", x + 3, OVERLAY + 0.06, z, 2.2, 0.12, 4.4, towel, "Fabric")
+                    enfeites.towel(mat, x + 3, OVERLAY, z, towel)
+                    m.add(mat)
         for _ in range(3):
             s = pl.spot(x0, 5, 5, 28, shore - 4, side, 0.5)
             if s:
@@ -1052,6 +1074,7 @@ def biome_deserto(m, pl, x0):
             s = pl.spot(x0, 3, 3, 27, 120, side, 0.5)
             if s:
                 props.tumbleweed(m, s[0], s[1])
+    acabamento.scatter(m, pl, x0)  # ossadas, placas velhas e postes tortos (parte E, Task 4), depois de tudo que a zona sorteia
 
 
 def biome_neon(m, pl, x0):
@@ -1138,9 +1161,10 @@ def neon_screen(m, t, i):
     b = S["border"]
     plates = t["cz"] + f * (t["d"] / 2 + buildings.PLATE_OUT * t["s"])
     fz = plates + f * (S["gap"] + S["depth"] / 2)
-    D(m, "ScreenFrame", t["cx"], y, fz, sw + 2 * b, sh + 2 * b, S["depth"], (30, 30, 44), "Metal", t["ry"], exact=True, shadow=False)
-    D(m, "ScreenNeon", t["cx"], y - sh / 2 - b - 0.2, fz, sw + 2 * b, 0.3, 0.3, t["glow"], "Neon", t["ry"], exact=True, shadow=False)
-    screen = D(m, "Screen", t["cx"], y, plates + f * (S["gap"] + S["depth"] + S["face"] / 2), sw, sh, S["face"], (12, 12, 20),
+    tela = Inst("Model", "NeonScreen")  # parte E, Task 3: a moldura e o fio de neon são a âncora do modelo TelaoNeon; a Screen fica
+    D(tela, "ScreenFrame", t["cx"], y, fz, sw + 2 * b, sh + 2 * b, S["depth"], (30, 30, 44), "Metal", t["ry"], exact=True, shadow=False)
+    D(tela, "ScreenNeon", t["cx"], y - sh / 2 - b - 0.2, fz, sw + 2 * b, 0.3, 0.3, t["glow"], "Neon", t["ry"], exact=True, shadow=False)
+    screen = D(tela, "Screen", t["cx"], y, plates + f * (S["gap"] + S["depth"] + S["face"] / 2), sw, sh, S["face"], (12, 12, 20),
                "SmoothPlastic", t["ry"], exact=True, shadow=False)
     keys = [neon_spec.SCREENS[(i + 2 * k) % len(neon_spec.SCREENS)] for k in range(3)]
     screen.attributes["Screens"] = ",".join(keys)
@@ -1148,6 +1172,8 @@ def neon_screen(m, t, i):
     label = Inst("ImageLabel", "Image", Size=UDim2(1, 0, 1, 0), BackgroundColor3=Color.rgb(12, 12, 20), BorderSizePixel=Int(0), **image)
     screen.add(Inst("SurfaceGui", "Gui", Face=Token(decor.FACE_FRONT), SizingMode=Token(decor.SIZING_PPS), PixelsPerStud=24.0,
                     LightInfluence=0.0, AutoLocalize=False, children=[label]))
+    enfeites.neon_screen(tela, t, sw, sh, y, plates + f * S["gap"], b)
+    m.add(tela)
     return screen
 
 
@@ -1275,12 +1301,14 @@ def biome_nobre(m, pl, x0):
             s = pl.spot(x0, 3, 3, 26, 200, side, 0.5)
             if s:
                 decor.flowers(m, *s, FLOOR, 3, colors=[(255, 255, 255), (255, 200, 61), (255, 150, 200)])
+    lawn_zone(m, pl, "zona5")  # o gramado com mais vida (parte E, Task 2), com a semente própria dele
 
 
 def biome_financeiro(m, pl, x0):
     pal = ZONE_COLORS[6]
     site = construction(m, pl, 6, x0, pal)
     construction_crew(m, pl, 6, site)
+    em_breve.dress(m, pl, 6, x0)  # a cerca de obra e a praça cheia (parte E, Task 5), sem sorteio, depois de tudo que a zona sorteia
 
 
 def snow_hill(m, x, z, pal):
@@ -1312,6 +1340,7 @@ def biome_montanha(m, pl, x0):
             if s:
                 snow_hill(m, *s, pal)
     construction_crew(m, pl, 7, site)  # o operário do lado de cada tapume, depois de tudo o que a zona sorteia
+    em_breve.dress(m, pl, 7, x0)
 
 
 def biome_vulcao(m, pl, x0):
@@ -1321,7 +1350,10 @@ def biome_vulcao(m, pl, x0):
         for _ in range(3):
             s = pl.spot(x0, 16, 12, 45, 200, side, 2.0)
             if s:
-                D(m, "Lava", s[0], FLOOR + 0.1, s[1], 14, 0.2, 10, pal[1], "Neon", exact=True, shadow=False)
+                pool = Inst("Model", "LavaPool")  # parte E, Task 3: a poça é a âncora do modelo PocaLava (nada colide)
+                D(pool, "Lava", s[0], FLOOR + 0.1, s[1], 14, 0.2, 10, pal[1], "Neon", exact=True, shadow=False)
+                enfeites.lava_pool(pool, s[0], FLOOR, s[1], pal[1])
+                m.add(pool)
         for _ in range(4):
             s = pl.spot(x0, 8, 8, 26, 240, side, 1.0)
             if s:
@@ -1330,6 +1362,7 @@ def biome_vulcao(m, pl, x0):
     if s:
         lava_hill(m, *s, pal)
     construction_crew(m, pl, 8, site)  # o operário do lado de cada tapume, depois de tudo o que a zona sorteia
+    em_breve.dress(m, pl, 8, x0)
 
 
 def lava_hill(m, x, z, pal):
@@ -1395,8 +1428,8 @@ def build_plaza(m):
         plaza_planter(deco, x, z)
         decor.bush(deco, x, z, 1.3, 4.2)  # a praça é onde se corre: sem árvore, só um arbusto grande
     m.add(deco)
-    # ponto de nascimento
-    m.add(box("Spawn", 0, 0.21, 28, 10, 0.3, 10, (236, 222, 196), "Marble", cls="SpawnLocation", Neutral=True, Duration=Int(0)))
+    # ponto de nascimento: o Spawn (o lugar e o tamanho de sempre) e o disco da estrela em cima (a âncora DiscoNascer, parte E, Task 4)
+    acabamento.spawn_disc(m)
     build_junkshop(m)
 
 
@@ -2019,6 +2052,9 @@ def build_bases_decor(m):
         s = ko.spot(-250, 38, -250, 250, 2.2)
         if s:
             decor.rock(deco, *s, RNG.uniform(1.4, 2.6), FLOOR)
+    # o gramado com mais vida (parte E, Task 2; lawn.py): árvores altas e floridas, tufos de flores e tocos nos vãos, com a semente
+    # própria dele (os sorteios de cima não mudam)
+    lawn.scatter(deco, "bases", lawn.SITE_BOUNDS["bases"], ko.free, ko.circle)
     m.add(deco)
 
 
@@ -2058,6 +2094,7 @@ def build_edges(m):
     for x, y, z, w, h, zone in obras.barrier_art(bx):
         art_board(arts, x, y, z, w, h, obras.BARRIER_ART["depth"], 90, zone)
     m.add(arts)
+    em_breve.portal(m, bx)  # o arco com o letreiro NOVAS ZONAS e as lâmpadas, na frente da barreira (parte E, Task 5)
     # cones na frente da barreira (enfeite: não colidem)
     obra = Inst("Model", "BarrierCones")
     for k in range(-4, 5):
@@ -2661,6 +2698,7 @@ def _lane_end(lane, k):
 
 def build_world(asset_ids=None):
     m = Inst("Model", "Map")  # o chão é terreno (TerrainBuilder): aqui só as peças
+    lawn.reset()
     ASSET_IDS.clear()
     ASSET_IDS.update(asset_ids or {})
     # chão reserva, embaixo de onde fica o terreno: aparece no modo de edição do Studio (o terreno nasce no Play) e segura

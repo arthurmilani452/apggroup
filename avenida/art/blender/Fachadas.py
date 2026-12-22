@@ -122,9 +122,10 @@ def star_outline(r_out, r_in, n=5):
              (r_out if k % 2 == 0 else r_in) * math.sin(math.pi / 2 + math.pi * k / n)) for k in range(2 * n)]
 
 
-def shape_thatch(bm, hx0, hz0, hx1, hz1, h, waves=0, scallop=0.0, n=48, e=5.0):
+def shape_thatch(bm, hx0, hz0, hx1, hz1, h, waves=0, scallop=0.0, n=48, e=5.0, caps=("bottom", "top")):
     """Saia de palha retangular: superelipse de meias larguras (hx0, hz0) em y = 0 e (hx1, hz1) em y = h, a borda de
-    baixo com `waves` ondas de `scallop` para baixo (a franja); embaixo e em cima, tampas."""
+    baixo com `waves` ondas de `scallop` para baixo (a franja); tampas embaixo e em cima, as que estão em `caps` (a camada
+    que a de cima cobre não precisa delas)."""
     def ring(hx, hz, y, wavy):
         out = []
         for k in range(n):
@@ -139,8 +140,10 @@ def shape_thatch(bm, hx0, hz0, hx1, hz1, h, waves=0, scallop=0.0, n=48, e=5.0):
     for k in range(n):
         k2 = (k + 1) % n
         bm.faces.new((low[k], low[k2], high[k2], high[k]))
-    bm.faces.new(list(reversed(low)))
-    bm.faces.new(high)
+    if "bottom" in caps:
+        bm.faces.new(list(reversed(low)))
+    if "top" in caps:
+        bm.faces.new(high)
 
 
 class Facade:
@@ -606,22 +609,35 @@ def quiosque():
                 f.cyl("Bambu", lp.rgb(176, 146, 78), 0.55, 1.25, pos=(x, yy, z), seg=8)
     # o toldo redondo listrado verde-água e branco
     f.awning(-W / 2 + 3.0, W / 2 - 3.0, 16.3, 5.0, 3.0, [TEAL, WHITE], n=14)
-    # o telhado de palha: três saias com a franja em ondas (a de baixo passa do telhado de blocos como o de blocos) e o
-    # topete; a de cima fica atrás da placa
+    # o telhado de palha em camadas, como fileiras de sapê sobrepostas: cada fileira é uma saia mais curta que a de baixo, de franja
+    # em pontas (a franja de cada uma com seu número de pontas, para as pontas não ficarem em coluna) e de um tom mais claro que
+    # a de baixo; a de baixo passa do telhado de blocos como o de blocos. No telhado de cima, duas fileiras e o topete. As saias
+    # cobertas pela de cima ficam sem a tampa (só a de cima de todas e a franja de baixo levam)
     thatch = f.box("Shell/Thatch")
     top = f.box("Shell/ThatchTop")
     hx0, hz0 = (thatch[1][0] - thatch[0][0]) / 2, (thatch[1][2] - thatch[0][2]) / 2
     zc = (thatch[0][2] + thatch[1][2]) / 2
     y0 = f.roof_hi[1] - 1.1
-    f.m.add("Palha", lp.rgb(222, 182, 106), shape_thatch, at((0, y0, zc)), hx0=hx0, hz0=hz0, hx1=hx0 - 3.6, hz1=hz0 - 3.6,
-            h=thatch[1][1] - y0, waves=48, scallop=1.3, n=64)
-    f.m.add("Palha", lp.rgb(196, 150, 78), shape_thatch, at((0, y0 - 0.9, zc)), hx0=hx0 - 0.6, hz0=hz0 - 0.6, hx1=hx0 - 1.0,
-            hz1=hz0 - 1.0, h=1.0, waves=64, scallop=1.1, n=64)
+    f.m.add("Palha", lp.rgb(176, 130, 64), shape_thatch, at((0, y0 - 0.9, zc)), hx0=hx0 - 0.6, hz0=hz0 - 0.6, hx1=hx0 - 1.0,
+            hz1=hz0 - 1.0, h=1.0, waves=0, n=56)
+    # cada fileira nasce um pouco para fora da de baixo (a franja dela passa por cima da fileira de baixo, como telha), então a de
+    # baixo só aparece em faixa
+    hx, hz, h, step, slope, lap = hx0 - 0.3, hz0 - 0.3, 1.5, 0.6, 1.6, 0.55
+    for k, (color, n, waves) in enumerate(((lp.rgb(146, 98, 46), 56, 28), (lp.rgb(204, 152, 76), 52, 26), (lp.rgb(250, 214, 138), 48, 24))):
+        f.m.add("Palha", color, shape_thatch, at((0, y0 + step * k, zc)), hx0=hx, hz0=hz, hx1=hx - slope, hz1=hz - slope, h=h,
+                waves=waves, scallop=1.3, n=n, caps=("top",) if k == 2 else ())
+        # a próxima fileira começa `lap` para fora da superfície desta na altura dela
+        cut = slope * step / h
+        hx, hz = hx - cut + lap, hz - cut + lap
     hx1, hz1 = (top[1][0] - top[0][0]) / 2, (top[1][2] - top[0][2]) / 2
     zc1 = (top[0][2] + top[1][2]) / 2
-    f.m.add("Palha", lp.rgb(240, 206, 136), shape_thatch, at((0, top[0][1] - 0.3, zc1)), hx0=hx1 + 2.0, hz0=hz1 + 2.0,
-            hx1=hx1 - 3.0, hz1=hz1 - 3.0, h=top[1][1] - top[0][1] + 1.2, waves=28, scallop=0.7, n=44)
-    f.m.add("Palha", lp.rgb(204, 160, 86), shape_thatch, at((0, top[1][1] + 0.8, zc1)), hx0=hx1 - 2.0, hz0=hz1 - 4.0,
+    hx, hz, h, step, slope = hx1 + 2.0, hz1 + 2.0, 1.5, 0.7, 1.5
+    for k, (color, n, waves) in enumerate(((lp.rgb(184, 134, 66), 44, 22), (lp.rgb(248, 216, 146), 40, 20))):
+        f.m.add("Palha", color, shape_thatch, at((0, top[0][1] - 0.3 + step * k, zc1)), hx0=hx, hz0=hz, hx1=hx - slope, hz1=hz - slope,
+                h=h, waves=waves, scallop=1.1, n=n, caps=("top",) if k == 1 else ())
+        cut = slope * step / h
+        hx, hz = hx - cut + lap, hz - cut + lap
+    f.m.add("Palha", lp.rgb(222, 182, 106), shape_thatch, at((0, top[1][1] + 0.8, zc1)), hx0=hx1 - 2.0, hz0=hz1 - 4.0,
             hx1=hx1 - 9.0, hz1=hz1 - 9.0, h=2.0, waves=20, scallop=0.5, n=32)
     # o coco gigante com canudo e guarda-chuvinha no telhado de palha
     coco = f.box("Shell/GiantCoconut")

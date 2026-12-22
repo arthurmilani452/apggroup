@@ -1772,31 +1772,10 @@ def _zone_centres():
     return {0: (0.0, 0.0), **{n: (m["AvenueStartX"] + (n - 0.5) * m["ZoneLength"], 0.0) for n in range(1, m["ZoneCount"] + 1)}}
 
 
-def test_swap_triangle_budget(tmp_path):
-    """A conta do celular, R-A16 e R-A16b (no lugar do teto único de 600.000 dentro dos muros da R-A14). A avenida é comprida
-    e tem névoa: um jogador nunca vê o mapa todo de uma vez, então a soma do mapa inteiro exagera o que é desenhado. O que
-    conta:
-    (a) por vista: de cada centro de zona (a praça e as zonas 1 a 8), os triângulos × âncoras a até VIEW_RADIUS em (x, z)
-        e as bases dos terrenos a até VIEW_RADIUS, até 450.000 (R-A16b: as bases se veem da praça e da zona 1, então a vista
-        conta o pior caso delas, e o teto sobe de 350.000 para 450.000; R-A16c: com as fachadas das lojas a zona 1 passou de
-        450.000 por pouco, e o teto vai a 500.000 até o teste no celular do dono decidir; R-A16d: com os itens das vitrines
-        (Task 18b) e o resto das bases em 3D (Task 27) o teto vai a 600.000);
-    (b) o mapa todo dentro dos muros, até 1.200.000 (R-A16d; era 1.000.000);
-    (c) a malha guardada (o Roblox guarda a malha de um modelo uma vez: a soma dos triângulos de cada modelo diferente usado),
-        até 400.000 (R-A16d; era 300.000);
-    (d) o horizonte fora dos muros (montanhas, vulcão, torres, árvores distantes e o farol), até 250.000.
-    R-A16d (os tetos de agora): a malha guardada custa memória uma vez, não a cada quadro, e o Roblox simplifica sozinho as
-    MeshParts de longe (LOD automático); o teste no celular do dono na próxima publicação decide, e os gráficos baixos
-    (LowGfx) são a saída se pesar. Os modelos continuam enxutos.
-    As bases: o PlotBuilder põe na hora, em cada um dos 7 terrenos (dentro dos muros), a Casa<n> do nível (o modelo do
-    Blender, quando existe), o Cofre e um Pistao<Id> por vaga (até 4); não são âncoras do gerador. Pior caso: a casa mais
-    pesada e o pistão mais pesado em todas as vagas, no lugar de cada terreno; contam em (a), (b) e, as casas, em (c) (o
-    cofre e os pistões já vinham antes). Task 27: também a cerca mais pesada (Cerca1 a 3), as 3 máquinas de dinheiro (Farm)
-    da farm 10, a moldura da placa do dono (PlacaDono) e a esteira (Esteira), em (a), (b) e (c). A mensagem de erro mostra
-    os números de cada vista (já com as bases) e quanto as bases somam em cada uma ("bases por zona"). Task 35: os bichinhos
-    da tela (os bandos de pombos e os caranguejos de Map.Critters e os cachorros e gatos dos pedestres) também contam em (a),
-    (b) e (c). O Roblox ainda simplifica de longe (RenderFidelity automática) e não desenha o que está fora da tela."""
-    ws = _workspace(tmp_path)
+def _budget_numbers(ws):
+    """A conta do test_swap_triangle_budget (abaixo tem a explicação): {"por zona", "bases por zona", "dentro", "horizonte", "malha",
+    "bichinhos"} do Workspace `ws`. Também a usa o test_lawn_scatter (o gramado tira a parte dele daqui para achar o que o mapa tinha
+    antes, em vez de uma cópia dos números)."""
     stats = _models_json()
     centres = _zone_centres()
     view = dict.fromkeys(centres, 0)
@@ -1858,9 +1837,39 @@ def test_swap_triangle_budget(tmp_path):
     unique += sum(stats[name]["triangles"] for name in ("Pombo", "Caranguejo", "Cachorro", "Gato"))
     numbers = {"por zona": view, "bases por zona": bases, "dentro": inside, "horizonte": outside, "malha": unique,
                "bichinhos": critters + pets}
+    return numbers
+
+
+def test_swap_triangle_budget(tmp_path):
+    """A conta do celular, R-A16 e R-A16b (no lugar do teto único de 600.000 dentro dos muros da R-A14). A avenida é comprida
+    e tem névoa: um jogador nunca vê o mapa todo de uma vez, então a soma do mapa inteiro exagera o que é desenhado. O que
+    conta:
+    (a) por vista: de cada centro de zona (a praça e as zonas 1 a 8), os triângulos × âncoras a até VIEW_RADIUS em (x, z)
+        e as bases dos terrenos a até VIEW_RADIUS, até 450.000 (R-A16b: as bases se veem da praça e da zona 1, então a vista
+        conta o pior caso delas, e o teto sobe de 350.000 para 450.000; R-A16c: com as fachadas das lojas a zona 1 passou de
+        450.000 por pouco, e o teto vai a 500.000 até o teste no celular do dono decidir; R-A16d: com os itens das vitrines
+        (Task 18b) e o resto das bases em 3D (Task 27) o teto vai a 600.000);
+    (b) o mapa todo dentro dos muros, até 1.200.000 (R-A16d; era 1.000.000);
+    (c) a malha guardada (o Roblox guarda a malha de um modelo uma vez: a soma dos triângulos de cada modelo diferente usado),
+        até 400.000 (R-A16d; era 300.000);
+    (d) o horizonte fora dos muros (montanhas, vulcão, torres, árvores distantes e o farol), até 250.000.
+    R-A16d (os tetos de agora): a malha guardada custa memória uma vez, não a cada quadro, e o Roblox simplifica sozinho as
+    MeshParts de longe (LOD automático); o teste no celular do dono na próxima publicação decide, e os gráficos baixos
+    (LowGfx) são a saída se pesar. Os modelos continuam enxutos.
+    As bases: o PlotBuilder põe na hora, em cada um dos 7 terrenos (dentro dos muros), a Casa<n> do nível (o modelo do
+    Blender, quando existe), o Cofre e um Pistao<Id> por vaga (até 4); não são âncoras do gerador. Pior caso: a casa mais
+    pesada e o pistão mais pesado em todas as vagas, no lugar de cada terreno; contam em (a), (b) e, as casas, em (c) (o
+    cofre e os pistões já vinham antes). Task 27: também a cerca mais pesada (Cerca1 a 3), as 3 máquinas de dinheiro (Farm)
+    da farm 10, a moldura da placa do dono (PlacaDono) e a esteira (Esteira), em (a), (b) e (c). A mensagem de erro mostra
+    os números de cada vista (já com as bases) e quanto as bases somam em cada uma ("bases por zona"). Task 35: os bichinhos
+    da tela (os bandos de pombos e os caranguejos de Map.Critters e os cachorros e gatos dos pedestres) também contam em (a),
+    (b) e (c). O Roblox ainda simplifica de longe (RenderFidelity automática) e não desenha o que está fora da tela."""
+    ws = _workspace(tmp_path)
+    numbers = _budget_numbers(ws)
+    view, inside, unique, outside = numbers["por zona"], numbers["dentro"], numbers["malha"], numbers["horizonte"]
     assert all(v <= 600000 for v in view.values()), numbers  # R-A16d
     assert inside <= 1200000, numbers  # R-A16d
-    assert unique <= 400000, (numbers, len(used))  # R-A16d
+    assert unique <= 400000, numbers  # R-A16d
     assert outside <= 250000, numbers
 
 

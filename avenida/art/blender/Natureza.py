@@ -14,6 +14,12 @@ São muitos no mapa: poucos triângulos cada (a âncora escala e estica, a malha
   Pedra1..3: pedras cinzas redondas (uma, duas juntas, uma chata com outra em cima), com pedrinhas
   PedraDeserto1..2: pedras de arenito em lajes empilhadas, mais claras para cima (a 1 em degraus, a 2 em duas torrinhas)
   ArcoCercaViva: o arco de cerca viva: dois pilares de folhas, o arco redondo em cima e as flores na frente (-Z)
+Gramado com mais vida (parte E, Task 2; as medidas em nature.LAWN):
+  ArvoreAlta: árvore alta e fina, o tronco de 7 e a copa em pilha de bolotas (15 de altura), nos três verdes
+  ArvoreFlorida: árvore de copa larga e florida (10 de altura), a copa em três tons de flor (Copa) com folhas aparecendo
+    embaixo e as pétalas caídas no chão
+  TufoFlores: tufo baixo de capim com seis florzinhas redondas nos cabinhos (Flor e Flor2), uns 2,6 de largura
+  Toco: toco de árvore cortada (1,3 de altura) com o anel de madeira no topo, as raízes, um tapete de musgo e dois cogumelos
 
 Rodar: python3 avenida/art/blender/build_all.py Natureza"""
 import math
@@ -323,9 +329,129 @@ def arco():
     return m
 
 
+# ---------------------------------------------------------------------------
+# gramado com mais vida (parte E, Task 2)
+# ---------------------------------------------------------------------------
+
+BARK = lp.rgb(132, 88, 54)
+BARK_RING = lp.rgb(206, 160, 104)
+MOSS = lp.rgb(96, 158, 66)
+CAP = lp.rgb(230, 70, 64)
+STALK = lp.rgb(238, 228, 206)
+BLOSSOMS = nature.tones((255, 150, 200), "Copa")  # a cor de referência da copa florida (a âncora repinta)
+
+
+def lawn_model(name, view=(1.0, 0.6, -1.4)):
+    spec = nature.LAWN[name]
+    m = lp.Model(name, limit=spec["tris"], view=view, sharp=SHARP)
+    for label in spec["colors"]:
+        m.separate(label)
+    return m
+
+
+def trunk_profile(base, top, height, sway=0.0):
+    """O perfil (raio, y) de um tronco de pé arredondado (o fundo sobe um pouco: nenhuma quina viva), afinando até o polo."""
+    return [(0.0, -0.05), (base * 0.62, -0.04), (base * 0.96, 0.18), (base, 0.5), (base * 0.84, height * 0.45), (top, height * 0.9),
+            (0.0, height)]
+
+
+def trunk(m, base, top, height, sway):
+    from Arvores import shape_lathe_fx
+
+    m.add("Tronco", BARK, shape_lathe_fx, None, profile=trunk_profile(base, top, height), segments=10,
+          radial=lambda a, y, r: r * (1 + 0.05 * math.sin(3 * a + y)),
+          offset=lambda y: (sway * math.sin(0.4 * y) * min(1.0, y / 2.0), 0.5 * sway * math.sin(0.7 * y + 1.0) * min(1.0, y / 2.0)))
+
+
+def arvore_alta():
+    m = lawn_model("ArvoreAlta", view=(1.0, 0.45, -1.4))
+    trunk(m, 0.66, 0.4, 7.6, 0.14)
+    # a copa em pilha de bolotas, mais larga embaixo e fina em cima (como um choupo), as de baixo escuras e as de cima claras
+    puff(m, 1, 2.75, (0.0, 8.5, 0.0), scale=(1, 0.86, 1), seed=101)
+    puff(m, 0, 2.5, (0.2, 10.6, -0.1), scale=(1, 0.92, 1), seed=102)
+    puff(m, 0, 2.05, (-0.15, 12.5, 0.1), scale=(1, 0.95, 1), seed=103)
+    puff(m, 2, 1.35, (0.0, 14.1, 0.0), scale=(1, 1.0, 1), seed=104)
+    for k, (deg, r, y, tone) in enumerate(((20, 1.55, 9.3, 2), (140, 1.45, 10.4, 1), (260, 1.5, 9.6, 1), (80, 1.2, 12.0, 2))):
+        a = math.radians(deg)
+        reach = 2.1 if y < 11 else 1.6
+        puff(m, tone, r, (reach * math.cos(a), y, -reach * math.sin(a)), scale=(1, 0.9, 1), seed=110 + k)
+    m.pivot()
+    return m
+
+
+def arvore_florida():
+    m = lawn_model("ArvoreFlorida", view=(1.0, 0.55, -1.4))
+    trunk(m, 0.74, 0.42, 4.8, 0.3)
+    # dois galhos grossos para os lados, por baixo da copa (cápsulas: as pontas redondas, sem quina)
+    for sx, z in ((1, 0.2), (-1, -0.2)):
+        m.capsule("Tronco", BARK, 3.0, 0.3, pos=(sx * 1.15, 4.4, z * 0.5), rot=(0, 0, -sx * 38), radius2=0.2, segments=7, rings=2)
+    # a copa larga: uma bolota grande no meio e quatro em volta (escuras e médias), as claras por cima
+    m.blob("Copa", BLOSSOMS["Copa"], 3.2, pos=(0.0, 7.4, 0.0), scale=(1.15, 0.78, 1.15), subdivisions=2, lumps=0.04, seed=121)
+    for k, (deg, tone) in enumerate(((35, "CopaEscura"), (125, "Copa"), (215, "CopaEscura"), (305, "Copa"))):
+        a = math.radians(deg)
+        m.blob(tone, BLOSSOMS[tone], 2.0, pos=(3.0 * math.cos(a), 6.3 + 0.3 * (k % 2), -3.0 * math.sin(a)), scale=(1, 0.85, 1), subdivisions=2,
+               lumps=0.05, seed=122 + k)
+    for k, (deg, r) in enumerate(((70, 1.5), (190, 1.35), (300, 1.45))):
+        a = math.radians(deg)
+        m.blob("CopaClara", BLOSSOMS["CopaClara"], r, pos=(1.5 * math.cos(a), 9.0 + 0.3 * (k % 2), -1.5 * math.sin(a)), scale=(1, 0.8, 1),
+               subdivisions=1, lumps=0.04, seed=130 + k)
+    # folhas verdes aparecendo embaixo da copa
+    for k, deg in enumerate((10, 130, 250)):
+        a = math.radians(deg)
+        puff(m, 1 if k != 1 else 0, 0.9, (3.4 * math.cos(a), 5.0, -3.4 * math.sin(a)), scale=(1, 0.8, 1), detail=0, seed=140 + k)
+    # pétalas caídas no chão, um disco achatado e redondo em volta do pé
+    m.blob("CopaClara", BLOSSOMS["CopaClara"], 3.0, pos=(0.0, 0.0, 0.0), scale=(1.0, 0.04, 1.0), subdivisions=1, lumps=0.1, seed=140, floor=0.0)
+    m.pivot()
+    return m
+
+
+def tufo_flores():
+    m = lawn_model("TufoFlores", view=(1.0, 0.8, -1.3))
+    # o montinho de terra e folhas: uma meia bola achatada e redonda
+    m.dome("FolhaEscura", LEAF["FolhaEscura"], 1.0, 0.4, pos=(0, -0.02, 0), scale=(1.2, 1.0, 1.15), segments=10, rings=2)
+    # cinco folhas de capim em leque: cones finos e de ponta redonda, inclinados para fora (nenhuma quina viva)
+    for k in range(5):
+        deg = k * 72 + 15
+        lean = 24 + 8 * (k % 3)
+        label = ("Folha", "FolhaClara", "FolhaEscura")[k % 3]
+        a = math.radians(deg)
+        m.lathe(label, LEAF[label], [(0.0, 0.0), (0.17, 0.1), (0.12, 0.55), (0.0, 1.0 + 0.12 * (k % 2))],
+                pos=(0.5 * math.cos(a), 0.12, 0.5 * math.sin(a)), rot=(0, -deg, -lean), segments=6)
+    # cinco florzinhas redondas no meio do capim, a 1ª, 3ª e 5ª na cor Flor e as outras na Flor2
+    for k, (deg, out, y) in enumerate(((10, 0.5, 0.95), (80, 0.9, 0.7), (150, 0.4, 1.1), (215, 0.85, 0.75), (285, 0.55, 1.0))):
+        t = math.radians(deg)
+        label, color = ("Flor", PINK) if k % 2 == 0 else ("Flor2", YELLOW)
+        m.blob(label, color, 0.3, pos=(out * math.cos(t), y, out * math.sin(t)), scale=(1, 0.8, 1), subdivisions=1, lumps=0.05, seed=160 + k)
+    m.pivot()
+    return m
+
+
+def toco():
+    from Arvores import shape_lathe_fx
+
+    m = lawn_model("Toco", view=(1.0, 0.8, -1.3))
+    profile = [(0.0, -0.05), (0.7, -0.04), (1.0, 0.16), (0.94, 0.5), (0.82, 1.0), (0.78, 1.18), (0.66, 1.27), (0.0, 1.29)]
+    m.add("Casca", BARK, shape_lathe_fx, None, profile=profile, segments=10,
+          radial=lambda a, y, r: r * (1 + 0.06 * math.sin(3 * a + 1.0)))
+    # o anel de madeira no topo: um discozinho de borda redonda, um pouco acima do topo da casca
+    m.lathe("Anel", BARK_RING, [(0.0, 1.27), (0.62, 1.26), (0.66, 1.29), (0.5, 1.33), (0.0, 1.34)], segments=10)
+    for k, deg in enumerate((20, 140, 262)):  # as raízes saindo do pé
+        a = math.radians(deg)
+        m.blob("Casca", BARK, 0.36, pos=(0.88 * math.cos(a), 0.1, -0.88 * math.sin(a)), scale=(1.25, 0.5, 0.75), rot=(0, deg, 0),
+               subdivisions=1, seed=172 + k, floor=0.0)
+    m.blob("Musgo", MOSS, 0.5, pos=(-0.55, 0.72, 0.62), scale=(1.1, 0.5, 0.9), subdivisions=1, lumps=0.1, seed=175, floor=0.0)
+    # um cogumelo ao pé (o cabo e a tampa vermelha)
+    x, z, h = 1.1, -0.2, 0.34
+    m.lathe("Cabo", STALK, [(0.0, 0.0), (0.09, 0.05), (0.08, h * 0.5), (0.07, h * 0.88), (0.04, h), (0.0, h + 0.01)], pos=(x, 0.0, z), segments=6)
+    m.blob("Cogumelo", CAP, 0.22, pos=(x, h + 0.04, z), scale=(1.0, 0.6, 1.0), subdivisions=1, seed=180)
+    m.pivot()
+    return m
+
+
 def build():
     return [arbusto1(), arbusto("Arbusto2", False), arbusto("Arbusto3", True), flores(), canteiro(), cerca_viva(), vaso(),
-            pedra1(), pedra2(), pedra3(), pedra_deserto1(), pedra_deserto2(), arco()]
+            pedra1(), pedra2(), pedra3(), pedra_deserto1(), pedra_deserto2(), arco(),
+            arvore_alta(), arvore_florida(), tufo_flores(), toco()]
 
 
 if __name__ == "__main__":

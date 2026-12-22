@@ -2367,3 +2367,61 @@ def test_photo_mannequin_is_not_a_model():
     assert not [n for n in rows() if n.lower().startswith(("boneco", "manequim"))]
     config = open(CONFIG, encoding="utf-8").read()
     assert not re.search(r"^\t(Boneco|Manequim)\w* = ", config, re.M)
+
+
+# ---------------------------------------------------------------- detalhes de parede das lojas (parte E, Task 1)
+
+WALL_DETAILS = ("JanelaLateral", "Calha", "ArCondicionado", "CaixaLuz", "Cartaz")
+WALL_DETAIL_TRIS = 600
+# a Pivot fica no pé do detalhe, rente à parede: a parede é o plano z = 0 do modelo (a parte que entra na parede fica em
+# z de 0 a WALL_EMBED) e o detalhe sai para o -Z (o "Front" do Studio), até WALL_REACH
+WALL_EMBED = 0.15
+WALL_REACH = 3.0
+
+
+def test_wall_detail_models_stats():
+    """models.json: os 5 detalhes de parede (DetalhesParede.py), cada um com a Pivot no pé, até 600 triângulos, peças
+    <Rótulo>_<RRGGBB>[_<Material>], o fundo rente à parede (z de 0 a 0,15, saindo até 3 studs) e o pé em y = 0; todos com ID."""
+    stats = rows()
+    models = dict(re.findall(r"^\t(\w+) = (\d+),", re.search(r"Config\.Models = \{(.*?)\n\}", open(
+        os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8").read(), re.S).group(1), re.M))
+    for name in WALL_DETAILS:
+        row = stats.get(name)
+        assert row is not None, f"{name} não está no models.json (rode o build_all.py DetalhesParede)"
+        assert row.get("script") == "DetalhesParede.py", f"{name}: script {row.get('script')}"
+        assert row.get("pivot") is True and "Pivot" in row["parts"], f"{name}: sem a peça Pivot"
+        assert row["limit"] == WALL_DETAIL_TRIS and row["triangles"] <= WALL_DETAIL_TRIS, (name, row["limit"], row["triangles"])
+        painted = [p for p in row["parts"] if p != "Pivot"]
+        assert len(painted) >= 2 and all(len(p.split("_")) in (2, 3) for p in painted), (name, painted)
+        assert abs(row["min"][1]) <= 0.05 + 1e-9, f"{name}: o pé em y = {row['min'][1]}"
+        assert 0 <= row["max"][2] <= WALL_EMBED + 1e-6, f"{name}: o fundo em z = {row['max'][2]} (rente à parede)"
+        assert -WALL_REACH - 1e-6 <= row["min"][2] <= -0.2, f"{name}: sai até z = {row['min'][2]}"
+        assert abs(row["center"][0]) <= 0.05 * max(row["size"][0], 1) + 1e-6, f"{name}: centro {row['center']}"
+        assert int(models.get(name, 0)) > 0, f"{name}: envie o modelo (roblox_assets.py --kind model)"
+    for name in ("JanelaLateral", "Cartaz"):  # a moldura e o papel se repintam por loja
+        labels = {p.split("_")[0] for p in stats[name]["parts"]}
+        assert labels & {"Frame", "Poster"}, (name, labels)
+
+
+def test_wall_detail_models_are_rounded():
+    """No estilo dos bichinhos: sombra lisa até lp.ORGANIC_ANGLE e nenhuma aresta entre duas faces que vire mais que isso."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import lowpoly as lp
+    import DetalhesParede
+
+    built = {m.name: m for m in DetalhesParede.build()}
+    assert set(built) == set(WALL_DETAILS), sorted(built)
+    sharp = []
+    for name, m in built.items():
+        assert m.sharp == lp.ORGANIC_ANGLE, f"{name}: sombra lisa até {math.degrees(m.sharp):.0f} graus"
+        for g in m.groups.values():
+            if g.get("exact"):
+                continue  # a Pivot
+            bm = g["bm"].copy()
+            bm.normal_update()
+            n = sum(1 for e in bm.edges if e.is_manifold and e.calc_face_angle(0) > lp.ORGANIC_ANGLE + 1e-3)
+            bm.free()
+            if n:
+                sharp.append((name, g["label"], n))
+    assert sharp == [], f"quinas vivas: {sharp}"

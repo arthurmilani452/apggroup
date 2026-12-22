@@ -116,7 +116,7 @@ if (!fs.existsSync(THREE_DIR)) {
 }
 const CHECKER_DIR = path.join(HERE, '..', '..', 'art', 'checker');
 const CEU_DIR = path.join(HERE, '..', '..', 'art', 'ceu');
-const MODELS_DIR = path.join(HERE, '..', '..', 'art', 'blender', 'out');
+const MODELS_DIR = process.env.AVENIDA_MODELS_DIR || path.join(HERE, '..', '..', 'art', 'blender', 'out'); // (AVENIDA_MODELS_DIR: uma pasta de FBX de outro commit, para a foto do antes)
 const TELAS_DIR = path.join(HERE, '..', '..', 'art', 'neon', 'telas');
 // Task 33: as artes dos tapumes das obras (art/obras/make.py) também são imagens de ImageLabel, pedidas como /telas/<nome>.png
 const OBRAS_DIR = path.join(HERE, '..', '..', 'art', 'obras');
