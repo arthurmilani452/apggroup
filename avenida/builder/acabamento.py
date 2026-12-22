@@ -27,7 +27,10 @@ from swap import anchor, hitbox
 X0, ZL = MAP["AvenueStartX"], MAP["ZoneLength"]
 SPAWN_AT = (0.0, 28.0)  # o ponto de nascer (o mesmo lugar e o tamanho da placa quadrada de antes: 10 x 10)
 SPAWN_Y, SPAWN_SIZE, SPAWN_H = 0.21, 10.0, 0.3  # o centro e a espessura da placa de antes
-DISC_Y0 = 0.12  # o pé do disco: o topo dele (0,24 mais alto) fica no topo da placa de antes (0,36)
+# o pé do disco. O disco não colide: quem nasce fica no piso da praça (o topo do PlazaInner, 0,25). O mármore (0,24 de altura) sai 0,05
+# acima do piso (sem cintilar com ele) e a estrela, em relevo baixo, mais 0,08: os pés afundam no máximo 0,13 (eram 0,31, com o pé em 0,12)
+DISC_Y0 = 0.06
+STAR_RISE = ((0.02, 0.06), (0.05, 0.06))  # (o meio acima do mármore, a espessura) das duas estrelas em blocos, como no modelo
 SPAWN_COLOR = (236, 222, 196)  # a cor da placa de antes (o Spawn invisível a guarda)
 DISC_COLOR, STAR_COLOR = (224, 206, 172), (255, 188, 46)
 
@@ -170,7 +173,7 @@ def spawn_disc(parent):
     m = Inst("Model", "SpawnDisc")
     top = DISC_Y0 + 0.24
     C(m, "Disc", x, DISC_Y0 + 0.12, z, 0.24, SPAWN_SIZE, DISC_COLOR, "Marble", exact=True, shadow=False)
-    for k, (size, thick, rise) in enumerate(((3.4, 0.08, 0.04), (2.4, 0.08, 0.1))):  # a de cima um pouco mais alta e menor, girada
+    for k, (size, (rise, thick)) in enumerate(zip((3.4, 2.4), STAR_RISE)):  # a de cima um pouco mais alta e menor, girada
         D(m, "Star", x, top + rise, z, size, thick, size, STAR_COLOR, "Metal", ry=45.0 * k, exact=True, shadow=False)
     anchor(m, "DiscoNascer", x, DISC_Y0, z)
     parent.add(m)

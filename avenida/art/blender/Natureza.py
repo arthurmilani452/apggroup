@@ -355,17 +355,17 @@ def trunk_profile(base, top, height, sway=0.0):
             (0.0, height)]
 
 
-def trunk(m, base, top, height, sway):
+def trunk(m, base, top, height, sway, segments=10):
     from Arvores import shape_lathe_fx
 
-    m.add("Tronco", BARK, shape_lathe_fx, None, profile=trunk_profile(base, top, height), segments=10,
+    m.add("Tronco", BARK, shape_lathe_fx, None, profile=trunk_profile(base, top, height), segments=segments,
           radial=lambda a, y, r: r * (1 + 0.05 * math.sin(3 * a + y)),
           offset=lambda y: (sway * math.sin(0.4 * y) * min(1.0, y / 2.0), 0.5 * sway * math.sin(0.7 * y + 1.0) * min(1.0, y / 2.0)))
 
 
 def arvore_alta():
     m = lawn_model("ArvoreAlta", view=(1.0, 0.45, -1.4))
-    trunk(m, 0.66, 0.4, 7.6, 0.14)
+    trunk(m, 0.66, 0.4, 7.6, 0.14, segments=8)  # (8 lados: a revisão final da parte E tirou triângulos que não se veem)
     # a copa em pilha de bolotas, mais larga embaixo e fina em cima (como um choupo), as de baixo escuras e as de cima claras
     puff(m, 1, 2.75, (0.0, 8.5, 0.0), scale=(1, 0.86, 1), seed=101)
     puff(m, 0, 2.5, (0.2, 10.6, -0.1), scale=(1, 0.92, 1), seed=102)
@@ -374,23 +374,25 @@ def arvore_alta():
     for k, (deg, r, y, tone) in enumerate(((20, 1.55, 9.3, 2), (140, 1.45, 10.4, 1), (260, 1.5, 9.6, 1), (80, 1.2, 12.0, 2))):
         a = math.radians(deg)
         reach = 2.1 if y < 11 else 1.6
-        puff(m, tone, r, (reach * math.cos(a), y, -reach * math.sin(a)), scale=(1, 0.9, 1), seed=110 + k)
+        # (as 4 pequenas dos lados são bolas lisas, detail 0: entram pela metade nas grandes e quase não se vê a diferença)
+        puff(m, tone, r, (reach * math.cos(a), y, -reach * math.sin(a)), scale=(1, 0.9, 1), detail=0, seed=110 + k)
     m.pivot()
     return m
 
 
 def arvore_florida():
     m = lawn_model("ArvoreFlorida", view=(1.0, 0.55, -1.4))
-    trunk(m, 0.74, 0.42, 4.8, 0.3)
-    # dois galhos grossos para os lados, por baixo da copa (cápsulas: as pontas redondas, sem quina)
+    trunk(m, 0.74, 0.42, 4.8, 0.3, segments=8)
+    # dois galhos grossos para os lados, por baixo da copa (cápsulas: as pontas redondas, sem quina; 6 lados, quase todo escondido)
     for sx, z in ((1, 0.2), (-1, -0.2)):
-        m.capsule("Tronco", BARK, 3.0, 0.3, pos=(sx * 1.15, 4.4, z * 0.5), rot=(0, 0, -sx * 38), radius2=0.2, segments=7, rings=2)
+        m.capsule("Tronco", BARK, 3.0, 0.3, pos=(sx * 1.15, 4.4, z * 0.5), rot=(0, 0, -sx * 38), radius2=0.2, segments=6, rings=1)
     # a copa larga: uma bolota grande no meio e quatro em volta (escuras e médias), as claras por cima
     m.blob("Copa", BLOSSOMS["Copa"], 3.2, pos=(0.0, 7.4, 0.0), scale=(1.15, 0.78, 1.15), subdivisions=2, lumps=0.04, seed=121)
+    # (as quatro em volta são bolas lisas de 8 x 4: a revisão final da parte E tirou triângulos que não se veem)
     for k, (deg, tone) in enumerate(((35, "CopaEscura"), (125, "Copa"), (215, "CopaEscura"), (305, "Copa"))):
         a = math.radians(deg)
-        m.blob(tone, BLOSSOMS[tone], 2.0, pos=(3.0 * math.cos(a), 6.3 + 0.3 * (k % 2), -3.0 * math.sin(a)), scale=(1, 0.85, 1), subdivisions=2,
-               lumps=0.05, seed=122 + k)
+        m.sphere(tone, BLOSSOMS[tone], 2.0, pos=(3.0 * math.cos(a), 6.3 + 0.3 * (k % 2), -3.0 * math.sin(a)), scale=(1, 0.85, 1), segments=8,
+                 rings=4)
     for k, (deg, r) in enumerate(((70, 1.5), (190, 1.35), (300, 1.45))):
         a = math.radians(deg)
         m.blob("CopaClara", BLOSSOMS["CopaClara"], r, pos=(1.5 * math.cos(a), 9.0 + 0.3 * (k % 2), -1.5 * math.sin(a)), scale=(1, 0.8, 1),
@@ -408,17 +410,17 @@ def arvore_florida():
 def tufo_flores():
     m = lawn_model("TufoFlores", view=(1.0, 0.8, -1.3))
     # o montinho de terra e folhas: uma meia bola achatada e redonda
-    m.dome("FolhaEscura", LEAF["FolhaEscura"], 1.0, 0.4, pos=(0, -0.02, 0), scale=(1.2, 1.0, 1.15), segments=10, rings=2)
+    m.dome("FolhaEscura", LEAF["FolhaEscura"], 1.0, 0.4, pos=(0, -0.02, 0), scale=(1.2, 1.0, 1.15), segments=8, rings=2)
     # cinco folhas de capim em leque: cones finos e de ponta redonda, inclinados para fora (nenhuma quina viva)
     for k in range(5):
         deg = k * 72 + 15
         lean = 24 + 8 * (k % 3)
         label = ("Folha", "FolhaClara", "FolhaEscura")[k % 3]
         a = math.radians(deg)
-        m.lathe(label, LEAF[label], [(0.0, 0.0), (0.17, 0.1), (0.12, 0.55), (0.0, 1.0 + 0.12 * (k % 2))],
+        m.lathe(label, LEAF[label], [(0.0, 0.0), (0.16, 0.22), (0.0, 1.0 + 0.12 * (k % 2))],
                 pos=(0.5 * math.cos(a), 0.12, 0.5 * math.sin(a)), rot=(0, -deg, -lean), segments=6)
-    # cinco florzinhas redondas no meio do capim, a 1ª, 3ª e 5ª na cor Flor e as outras na Flor2
-    for k, (deg, out, y) in enumerate(((10, 0.5, 0.95), (80, 0.9, 0.7), (150, 0.4, 1.1), (215, 0.85, 0.75), (285, 0.55, 1.0))):
+    # quatro florzinhas redondas no meio do capim, a 1ª e a 3ª na cor Flor e as outras na Flor2
+    for k, (deg, out, y) in enumerate(((10, 0.5, 0.95), (80, 0.9, 0.7), (150, 0.4, 1.1), (215, 0.85, 0.75))):
         t = math.radians(deg)
         label, color = ("Flor", PINK) if k % 2 == 0 else ("Flor2", YELLOW)
         m.blob(label, color, 0.3, pos=(out * math.cos(t), y, out * math.sin(t)), scale=(1, 0.8, 1), subdivisions=1, lumps=0.05, seed=160 + k)
@@ -430,11 +432,11 @@ def toco():
     from Arvores import shape_lathe_fx
 
     m = lawn_model("Toco", view=(1.0, 0.8, -1.3))
-    profile = [(0.0, -0.05), (0.7, -0.04), (1.0, 0.16), (0.94, 0.5), (0.82, 1.0), (0.78, 1.18), (0.66, 1.27), (0.0, 1.29)]
-    m.add("Casca", BARK, shape_lathe_fx, None, profile=profile, segments=10,
+    profile = [(0.0, -0.05), (0.7, -0.04), (1.0, 0.16), (0.9, 0.75), (0.78, 1.12), (0.6, 1.26), (0.0, 1.29)]
+    m.add("Casca", BARK, shape_lathe_fx, None, profile=profile, segments=7,
           radial=lambda a, y, r: r * (1 + 0.06 * math.sin(3 * a + 1.0)))
     # o anel de madeira no topo: um discozinho de borda redonda, um pouco acima do topo da casca
-    m.lathe("Anel", BARK_RING, [(0.0, 1.27), (0.62, 1.26), (0.66, 1.29), (0.5, 1.33), (0.0, 1.34)], segments=10)
+    m.lathe("Anel", BARK_RING, [(0.0, 1.27), (0.64, 1.27), (0.52, 1.33), (0.0, 1.34)], segments=7)
     for k, deg in enumerate((20, 140, 262)):  # as raízes saindo do pé
         a = math.radians(deg)
         m.blob("Casca", BARK, 0.36, pos=(0.88 * math.cos(a), 0.1, -0.88 * math.sin(a)), scale=(1.25, 0.5, 0.75), rot=(0, deg, 0),
@@ -442,7 +444,7 @@ def toco():
     m.blob("Musgo", MOSS, 0.5, pos=(-0.55, 0.72, 0.62), scale=(1.1, 0.5, 0.9), subdivisions=1, lumps=0.1, seed=175, floor=0.0)
     # um cogumelo ao pé (o cabo e a tampa vermelha)
     x, z, h = 1.1, -0.2, 0.34
-    m.lathe("Cabo", STALK, [(0.0, 0.0), (0.09, 0.05), (0.08, h * 0.5), (0.07, h * 0.88), (0.04, h), (0.0, h + 0.01)], pos=(x, 0.0, z), segments=6)
+    m.lathe("Cabo", STALK, [(0.0, 0.0), (0.09, 0.05), (0.07, h * 0.88), (0.0, h + 0.01)], pos=(x, 0.0, z), segments=6)
     m.blob("Cogumelo", CAP, 0.22, pos=(x, h + 0.04, z), scale=(1.0, 0.6, 1.0), subdivisions=1, seed=180)
     m.pivot()
     return m

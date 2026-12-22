@@ -65,17 +65,22 @@ def janela_lateral():
     return m
 
 
+# o perfil (raio, y) de um anel de borda redonda, 0,44 de altura e 0,52 de raio, em volta de um cano de 0,4 (as braçadeiras da Calha):
+# cada dobra vira no máximo 61 graus
+BAND_RING = [(0.0, -0.22), (0.42, -0.2), (0.52, 0.0), (0.42, 0.2), (0.0, 0.22)]
+
+
 def calha():
     m = lp.Model("Calha", limit=WALL_DETAIL_TRIS, view=(0.9, 0.3, -1.0), sharp=lp.ORGANIC_ANGLE)
     top = 17.0  # a boca, no beiral (a parede tem 18)
     z = -0.35  # o eixo do cano (raio 0,4: de z = -0,75 a 0,05, encostado na parede)
     # o cano de cima a baixo e o cotovelo que joga a água para fora, um tubo só de pontas redondas
-    m.tube("Cano", PIPE, [(0, top - 0.6, z), (0, 1.8, z), (0, 0.55, z - 0.5), (0, 0.4, z - 1.5)], 0.4, segments=6, cap_rings=2)
+    m.tube("Cano", PIPE, [(0, top - 0.6, z), (0, 1.8, z), (0, 0.55, z - 0.5), (0, 0.4, z - 1.5)], 0.4, segments=6, cap_rings=1)
     # a boca: uma caixinha redonda em cima, onde a calha do telhado despeja
     m.box("Boca", PIPE, (1.6, 1.1, 1.3), pos=(0, top, -0.55), bevel=0.3)
-    # as braçadeiras: um anel em volta do cano
+    # as braçadeiras: um anel de borda redonda em volta do cano
     for y in (6.0, 12.0):
-        m.cylinder("Braco", BAND, 0.4, 0.5, pos=(0, y, z), segments=6, bevel=0.1)
+        m.lathe("Braco", BAND, BAND_RING, pos=(0, y, z), segments=6)
     m.pivot()
     return m
 
@@ -87,14 +92,18 @@ def ar_condicionado():
     cz = -0.15 - d / 2
     # as duas mão-francesas: uma peça só da parede até debaixo da caixa
     for x in (-1.9, 1.9):
-        m.box("Braco", AC_BRACE, (0.5, 0.5, d), pos=(x, 0.45, cz + 0.05), bevel=0.12)
+        m.capsule("Braco", AC_BRACE, d - 0.5, 0.25, pos=(x, 0.45, cz + 0.05), rot=(90, 0, 0), segments=6, rings=1)
     # a caixa de cantos redondos
     m.box("Corpo", AC_BODY, (w, h, d), pos=(0, y0 + h / 2, cz), bevel=0.4)
     # a grade da frente (um painel escuro) e a luzinha verde
     m.box("Grade", AC_GRILLE, (w - 1.2, 1.3, 0.2), pos=(0, y0 + 1.1, cz - d / 2 - 0.02), bevel=0.07)
-    m.box("Luz", LED, (0.34, 0.34, 0.14), pos=(w / 2 - 0.75, y0 + h - 0.55, cz - d / 2 - 0.03), bevel=0.07, material="Neon")
+    m.blob("Luz", LED, 0.17, pos=(w / 2 - 0.75, y0 + h - 0.55, cz - d / 2 + 0.05), subdivisions=1, material="Neon")
     m.pivot()
     return m
+
+
+# o visor redondo do medidor (raio 0,62, 0,28 de grossura): um disco de borda redonda, cada dobra de no máximo 48 graus
+DIAL = [(0.0, -0.14), (0.52, -0.14), (0.62, -0.05), (0.62, 0.05), (0.52, 0.14), (0.0, 0.14)]
 
 
 def caixa_luz():
@@ -104,9 +113,9 @@ def caixa_luz():
     m.box("Caixa", BOX_GREY, (w, h, d), pos=(0, h / 2, cz), bevel=0.3)
     # a portinha com o visor redondo do medidor
     m.box("Porta", BOX_DOOR, (w - 0.6, h - 0.7, 0.2), pos=(0, h / 2, cz - d / 2 - 0.04), bevel=0.1)
-    m.cylinder("Vidro", GLASS, 0.28, 0.62, pos=(0, h / 2 + 0.2, cz - d / 2 - 0.2), axis="Z", segments=8, bevel=0.09)
+    m.lathe("Vidro", GLASS, DIAL, pos=(0, h / 2 + 0.2, cz - d / 2 - 0.2), rot=(90, 0, 0), segments=6)
     # o conduíte que sobe e entra na parede lá em cima
-    m.tube("Cano", CONDUIT, [(0, h - 0.2, cz), (0, 6.6, cz + 0.1), (0, 7.4, -0.06)], 0.2, segments=6, cap_rings=2)
+    m.tube("Cano", CONDUIT, [(0, h - 0.2, cz), (0, 6.6, cz + 0.1), (0, 7.4, -0.06)], 0.2, segments=6, cap_rings=1)
     m.pivot()
     return m
 
@@ -116,10 +125,10 @@ def cartaz():
     w, h = 4.4, 5.8
     cy = h / 2
     m.box("Poster", PAPER, (w, h, 0.22), pos=(0, cy, 0.0), bevel=0.1)
-    # o selo redondo em cima e 2 linhas de texto
+    # o selo redondo em cima e 2 linhas de texto (as linhas são bastões de ponta redonda)
     m.cylinder("Selo", STAMP, 0.24, 1.1, pos=(0, cy + 1.2, -0.16), axis="Z", segments=8, bevel=0.07)
     for k, bar in enumerate((3.0, 2.0)):
-        m.box("Texto", INK, (bar, 0.4, 0.12), pos=(-1.5 + bar / 2, cy - 0.6 - k * 0.9, -0.14), bevel=0.05)
+        m.capsule("Texto", INK, bar - 0.24, 0.12, pos=(-1.5 + bar / 2, cy - 0.6 - k * 0.9, -0.14), rot=(0, 0, 90), segments=6, rings=1)
     # as fitas dos 2 cantos de cima
     for sx in (-1, 1):
         m.box("Fita", TAPE, (1.1, 0.42, 0.14), pos=(sx * (w / 2 - 0.35), h - 0.35, -0.14), rot=(0, 0, 40 * sx), bevel=0.05)

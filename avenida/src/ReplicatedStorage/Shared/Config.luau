@@ -1471,8 +1471,9 @@ Config.Critters = {
 		Hinge = { 0.3, 0.86, 0.05 },
 	},
 	-- caranguejos (peças Areia: um trecho de areia da Praia): PerArea por trecho, andando de lado a Speed studs/s por Walk s,
-	-- parando Pause s e virando até Turn graus; o corpo (Radius: as patas e as garras) nunca sai do trecho
-	Crabs = { PerArea = 3, Radius = 1.2, Speed = { 1.5, 3 }, Walk = { 1, 3 }, Pause = { 0.5, 2.5 }, Turn = 70 },
+	-- parando Pause s e virando até Turn graus; o corpo (Radius: as patas e as garras) nunca sai do trecho. Revisão final da parte E: 2
+	-- por trecho (eram 3; cada caranguejo tem 1.460 triângulos e o fim oeste da zona 1 vê 4 trechos: a vista de lá passava do teto)
+	Crabs = { PerArea = 2, Radius = 1.2, Speed = { 1.5, 3 }, Walk = { 1, 3 }, Pause = { 0.5, 2.5 }, Turn = 70 },
 	-- cachorros e gatos: 1 em cada Every pedestres (os Kinds em roda, pelo número do pedestre) anda com um AO LADO dele, como na
 	-- guia: Side studs de lado da linha da pista (o corpo do dono, 1, a meia largura do cachorro, 0,59, e uma folga), no lado da
 	-- pista com mais espaço (o atributo PetSide da peça Lane, do gerador; o mesmo a pista inteira) e Ahead na frente. Onde ao

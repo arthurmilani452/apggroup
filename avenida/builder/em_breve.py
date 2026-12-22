@@ -24,7 +24,7 @@ import nature
 import obras
 from common import ANCHORS, BOXES, MAP
 from decor import B, C, D, FLOOR, rod, sign
-from enfeites import between, lava_pool, mix
+from enfeites import between, lava_look, lava_pool, mix
 from rbxlx import Inst
 from swap import anchor, hitboxes
 
@@ -80,7 +80,9 @@ SHARE = {6: 0.44, 7: 0.24, 8: 0.32}  # quanto das peças de cada zona (a 6 tem m
 PORTAL_PARTS = 17  # as peças do portal (o test_em_breve confere)
 TRIS_CAP = 34000  # e os triângulos que a praça e o portal podem gastar juntos (o mapa dentro dos muros tem até 1.200.000 e sobrou pouco)
 PORTAL_TRIS = 588
-# os triângulos de cada modelo (do models.json; o test_em_breve confere que são os mesmos)
+# os triângulos de cada modelo com que as praças foram montadas (o models.json de quando a Task 5 rodou; a Pedra é a mais pesada das três):
+# a revisão final da parte E deixou a ArvoreAlta, a ArvoreFlorida, o Tufo e o Toco mais leves sem mexer nas praças, então esta conta (a
+# da cota TRIS_CAP) continua a favor do celular; o test_em_breve confere que nenhum é menos que o modelo de hoje
 TRIS = {"ArvoreAlta": 752, "ArvoreFlorida": 812, "Tufo": 272, "Toco": 340, "Canteiro": 872, "Pedra": 192, "Poca": 304, "Cavalete": 356,
         "Cone": 252}
 PARTS = {"ArvoreAlta": 4, "ArvoreFlorida": 4, "Tufo": 3, "Toco": 2, "Canteiro": 3, "Pedra": 2, "Poca": 2}
@@ -149,8 +151,9 @@ def _look(kind, zone, x, z):
     pick = lambda pal, salt: pal[mix(x, z, salt) % len(pal)]  # noqa: E731
     if kind == "ArvoreAlta":
         return ry, s, nature.tones(pick(LEAVES[zone], SALT["color"]), "Folha")
-    if kind == "ArvoreFlorida":
-        return ry, s, {**nature.tones(pick(BLOSSOMS[zone], SALT["color"]), "Copa"), **nature.tones(pick(LEAVES[zone], SALT["color2"]), "Folha")}
+    if kind == "ArvoreFlorida":  # (as folhas dela são só a Folha e a FolhaEscura: não tem FolhaClara)
+        greens = nature.tones(pick(LEAVES[zone], SALT["color2"]), "Folha")
+        return ry, s, {**nature.tones(pick(BLOSSOMS[zone], SALT["color"]), "Copa"), "Folha": greens["Folha"], "FolhaEscura": greens["FolhaEscura"]}
     if kind == "Tufo":
         flor = pick(FLOWERS[zone], SALT["color"])
         other = pick(FLOWERS[zone], SALT["color2"])
@@ -185,8 +188,9 @@ def _blocks(m, kind, zone, x, z, ry, s, colors):
     elif kind == "Pedra":
         rx, rh, rz = nature.ROCK
         D(m, "Rock", x, FLOOR + s * 0.38, z, rx * s, rh * s, rz * s, ROCKS[zone], "Rock", ry=ry, exact=True, shadow=False)
-    else:  # Poca: o retângulo aceso de antes
-        D(m, "Lava", x, FLOOR + 0.1, z, 14 * s, 0.2, 10 * s, LAVA, "Neon", ry=ry, exact=True, shadow=False)
+    else:  # Poca: o retângulo aceso, no giro e no tamanho da âncora (enfeites.lava_look, a mesma conta da lava_pool)
+        lry, sx, sz = lava_look(x, z)
+        D(m, "Lava", x, FLOOR + 0.1, z, 14 * sx, 0.2, 10 * sz, LAVA, "Neon", ry=lry, exact=True, shadow=False)
 
 
 def place(parent, kind, zone, x, z, ry, s, colors):

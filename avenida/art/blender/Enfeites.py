@@ -77,8 +77,8 @@ def trave():
     m = model("Trave", view=(1.4, 0.45, -1.2))
     r, hz, top, c = 0.2, 3.0, 3.4, 0.45  # o poste (0,4 de grossura) em z = -3 e +3, o travessão em y = 3,4 e o canto redondo (raio c)
 
-    # a moldura, um tubo só: o pé fincado no chão, o poste, o canto redondo (de 30 em 30 graus), o travessão e o outro lado
-    left = [(0, top - c + c * math.sin(math.radians(t)), -hz + c - c * math.cos(math.radians(t))) for t in (0, 30, 60, 90)]
+    # a moldura, um tubo só: o pé fincado no chão, o poste, o canto redondo (de 45 em 45 graus), o travessão e o outro lado
+    left = [(0, top - c + c * math.sin(math.radians(t)), -hz + c - c * math.cos(math.radians(t))) for t in (0, 45, 90)]
     right = [(0, y, -z) for _, y, z in reversed(left)]
     path = [(0, 0.1, -hz)] + left + right + [(0, 0.1, hz)]
     m.tube("Poste", WHITE, path, r, segments=6, cap_rings=1)
@@ -89,7 +89,7 @@ def trave():
     # a rede: uma folha fina de borda redonda, inclinada do travessão até o tubo do fundo
     length = math.hypot(1.7, top - 0.2)
     tilt = math.degrees(math.atan2(1.7, top - 0.2))
-    outline = lp.rounded_outline([(-hz + 0.1, 0.0), (hz - 0.1, 0.0), (hz - 0.1, length), (-hz + 0.1, length)], 0.4, steps=2)
+    outline = lp.rounded_outline([(-hz + 0.1, 0.0), (hz - 0.1, 0.0), (hz - 0.1, length), (-hz + 0.1, length)], 0.4, steps=1)
     m.slab("Rede", NET, outline, 0.08, pos=(-1.7, 0.1, 0), rot=(0, 0, -tilt), plane="ZY", bevel=0.02, segments=1)
     m.pivot()
     return m
@@ -114,7 +114,7 @@ def balanco():
 
 def toalha_praia():
     m = model("ToalhaPraia", view=(0.6, 1.1, -1.0))
-    outline = lp.rounded_outline([(-1.1, -2.2), (1.1, -2.2), (1.1, 2.2), (-1.1, 2.2)], 0.5, steps=2)
+    outline = lp.rounded_outline([(-1.1, -2.2), (1.1, -2.2), (1.1, 2.2), (-1.1, 2.2)], 0.5, steps=1)
     m.slab("Toalha", TOWEL, outline, 0.12, pos=(0, 0.06, 0), plane="XZ", bevel=0.035, segments=1)
     # as listras atravessadas, lentes achatadas em cima do pano (a 1ª e a 3ª no pé, a 2ª no meio)
     for z in (-0.5, 0.35, 1.2):

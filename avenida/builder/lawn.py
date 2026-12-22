@@ -28,11 +28,17 @@ from swap import anchor, hitboxes
 
 X0, ZL = MAP["AvenueStartX"], MAP["ZoneLength"]
 VIEW_RADIUS = 300  # a vista do celular (o test_swap_triangle_budget)
-VIEWS = {0: (0.0, 0.0), **{n: (X0 + (n - 0.5) * ZL, 0.0) for n in range(1, MAP["ZoneCount"] + 1)}}  # a praça e o meio de cada zona
+# a praça e o meio de cada zona: as vistas das cotas (a regra E3 da parte E contava do centro de cada zona). O teto de verdade, do pior
+# ponto da avenida, é o do test_builder.test_swap_triangle_budget; mudar estas vistas sorteia o gramado de novo, então elas ficam
+VIEWS = {0: (0.0, 0.0), **{n: (X0 + (n - 0.5) * ZL, 0.0) for n in range(1, MAP["ZoneCount"] + 1)}}
 
 # o que cada modelo custa no orçamento: triângulos (o do models.json; o test_lawn_scatter confere que são os mesmos)
 # e peças em blocos (a Anchor, a Hitbox, o tronco e as copas; ver as funções abaixo)
-TRIS = {"ArvoreAlta": 752, "ArvoreFlorida": 812, "TufoFlores": 272, "Toco": 340}
+TRIS = {"ArvoreAlta": 556, "ArvoreFlorida": 600, "TufoFlores": 184, "Toco": 234}
+# o que as cotas (QUOTAS) contam por peça: os triângulos de quando o gramado foi espalhado. A revisão final da parte E deixou os 4
+# modelos mais leves (TRIS) sem mexer no gramado: com a conta de antes, que é maior, as mesmas peças caem nos mesmos lugares e a cota
+# continua do lado do celular
+LAYOUT_TRIS = {"ArvoreAlta": 752, "ArvoreFlorida": 812, "TufoFlores": 272, "Toco": 340}
 PARTS = {"ArvoreAlta": 5, "ArvoreFlorida": 5, "TufoFlores": 3, "Toco": 2}
 # quanto cada tipo entra no sorteio (as árvores são poucas: custam mais peças e triângulos) e a escala sorteada de cada um
 WEIGHTS = {"ArvoreAlta": 0.09, "ArvoreFlorida": 0.09, "TufoFlores": 0.42, "Toco": 0.40}
@@ -50,8 +56,9 @@ QUOTAS = {
 }
 # A densidade que coube (a meta do plano era uma peça a cada 400 studs² livres, o que não cabe no teto de peças): o gramado livre
 # (lawn.free_area) por peça, no máximo, em cada lugar e no total (medido: bases ~1.3, zona 1 ~5.5, zona 5 1.290, tudo ~1.65; a zona 1
-# é a que pesa, porque a vista dela já estava a 19.730 triângulos do teto). O test_lawn_density_achieved confere.
-DENSITY = dict(goal=400, free=dict(bases=1400, zona1=6000, zona5=1300), overall=1700)
+# é a que pesa, porque a vista dela já estava a 19.730 triângulos do teto). O test_lawn_density_achieved confere. Revisão final da parte E: as
+# duas árvores da zona 5 a menos de BARRIER_CLEAR da barreira saíram (a zona 5 ficou em 1.351 por peça; o limite dela foi de 1.300 a 1.400).
+DENSITY = dict(goal=400, free=dict(bases=1400, zona1=6000, zona5=1400), overall=1700)
 
 SHOP_CLEAR = 5.0  # da parede da loja até o pé da peça (o footprint do shops.py já tem 2 de folga da parede): os detalhes de parede da
 # Task 1 saem até 2,4 da parede, então sobram 2,6 deles até a borda da peça; as árvores ficam mais longe (SHOP_CLEAR_TREE: 3,6)
@@ -62,6 +69,11 @@ HUGE = 150.0  # peça em blocos maior que isso (a pista, o chão) não entra na 
 GAP = 0.8  # folga entre duas peças do gramado
 TREE_APART = {"same": 16.0, "other": 9.0}  # distância mínima entre árvores do mesmo tipo e de tipos diferentes
 TRIES = 3000
+
+# a barreira do fim da zona 5 (x = 1045, 14 de altura): dois jogadores, um em cima do outro, subiam num tronco a 4 ou 5 studs dela e
+# pulavam para a zona 6. Nenhuma árvore do gramado fica a menos de BARRIER_CLEAR dela do lado da zona 5 (static_blocked com tree=True)
+BARRIER_X = X0 + 5 * ZL
+BARRIER_CLEAR = 15.0
 
 BLOSSOMS = [(255, 150, 200), (250, 240, 245), (255, 205, 130), (205, 170, 255)]  # a copa da árvore florida: rosa, branca, pêssego, lilás
 BARK = (112, 78, 50)
@@ -170,10 +182,13 @@ def _rect_dist(x, z, cx, cz, hx, hz):
     return math.hypot(max(abs(x - cx) - hx, 0), max(abs(z - cz) - hz, 0))
 
 
-def static_blocked(x, z, r):
+def static_blocked(x, z, r, tree=False):
     """O que o mapa guarda sem sorteio (as lojas, a avenida, a praça, os terrenos das bases e os caminhos deles), para o pé de raio
-    r em (x, z): True se não pode ficar. Os gramados também conferem o que o bioma deles já pôs (o Placer e o Keepout)."""
+    r em (x, z): True se não pode ficar. Os gramados também conferem o que o bioma deles já pôs (o Placer e o Keepout). tree: o pé é o
+    de uma árvore (o tronco colide), que também não fica perto da barreira do fim da zona 5 (BARRIER_CLEAR, do lado da zona 5)."""
     import shops
+    if tree and BARRIER_X - BARRIER_CLEAR - r < x < BARRIER_X:
+        return True
     if x > X0 - 8 and abs(z) < MAP["AvenueWidth"] / 2 + 8 + r:  # a pista, as calçadas e a boca da avenida
         return True
     if math.hypot(x, z) < MAP["PlazaRadius"] + 2 + r:
@@ -287,7 +302,16 @@ def scatter(parent, site, bounds, free, claim, weight=None, trees=1.0):
     bounds: (x0, x1, z0, z1) onde sortear. free(x, z, r) -> bool: o que o bioma já pôs (Keepout ou Placer) deixa o pé de raio r em
     (x, z)? claim(x, z, r) marca o lugar como ocupado. weight(x, z) -> 0 a 1: a chance de manter um ponto sorteado (o gramado perto
     de onde se anda é mais cheio que o do fundo). trees: quanto das árvores entra no sorteio (1 = o de WEIGHTS; a zona 1, que tem
-    pouco orçamento de triângulos, quase só leva tufos e tocos)."""
+    pouco orçamento de triângulos, quase só leva tufos e tocos). O sorteio do mapa volta ao ponto em que estava (como no decor.tree):
+    o gramado sorteia só na semente dele."""
+    outer = RNG.getstate()
+    try:
+        return _scatter(parent, site, bounds, free, claim, weight, trees)
+    finally:
+        RNG.setstate(outer)
+
+
+def _scatter(parent, site, bounds, free, claim, weight, trees):
     reseed(PART_SEEDS[f"lawn_{site}"])
     quota = QUOTAS[site]
     index = _Index(skip=PIECES)  # (as peças do gramado de antes são peças do mapa também: entram)
@@ -316,15 +340,22 @@ def scatter(parent, site, bounds, free, claim, weight=None, trees=1.0):
         if not _fits(name, x, z, r, s, ry, placed, free, index):
             continue
         views = views_of(x, z)
-        if any(TRIS[name] > left.get(n, 0) for n in views):
+        if any(LAYOUT_TRIS[name] > left.get(n, 0) for n in views):
             continue
         for n in views:
-            left[n] -= TRIS[name]
+            left[n] -= LAYOUT_TRIS[name]
         left_parts -= PARTS[name]
-        place(parent, name, x, z, ry, s)
+        if name in nature.LAWN_TREES and static_blocked(x, z, r, tree=True):
+            # a árvore perto da barreira (veja BARRIER_CLEAR) é sorteada e montada de mentira, como as outras, e some do mapa: o resto do
+            # gramado (o lugar, a cor e a cota de cada peça) sai igual ao de antes da regra
+            boxes, anchors, pieces = len(BOXES), len(ANCHORS), len(PIECES)
+            place(Inst("Model", "Skipped"), name, x, z, ry, s)
+            del BOXES[boxes:], ANCHORS[anchors:], PIECES[pieces:]
+        else:
+            place(parent, name, x, z, ry, s)
         claim(x, z, r + 0.5)
         placed.append((x, z, r, name, ry, s))
-    return placed
+    return [p for p in placed if not (p[3] in nature.LAWN_TREES and static_blocked(p[0], p[1], p[2], tree=True))]
 
 
 def _fits(name, x, z, r, s, ry, placed, free, index):

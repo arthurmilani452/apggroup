@@ -131,7 +131,7 @@ def poste_torto():
 
 # ---------------------------------------------------------------------------------------------------- disco de nascer
 
-SEG = 20  # os lados do disco e do aro
+SEG = 16  # os lados do disco e do aro
 DISC_R, DISC_H = 5.0, 0.24  # o disco: 10 de diâmetro (o lado da placa quadrada de hoje) e a espessura dela (0,3 menos o afundado)
 
 
@@ -140,12 +140,13 @@ def disco_nascer():
     r, h = DISC_R, DISC_H
     # o disco de mármore: borda redonda em dois cortes de 45 graus em cima e embaixo
     m.lathe("Disco", MARBLE, [(0.0, 0.0), (r - 0.1, 0.0), (r, 0.06), (r, h - 0.08), (r - 0.1, h), (0.0, h)], segments=SEG)
-    # a estrela do jogo em relevo: a grande dourada e a pequena clara em cima, as duas gordinhas de pontas redondas, a ponta de cima
-    # para -Z (para o chafariz)
-    big = lp.rounded_outline(star_points(3.2, 1.95), 0.25, steps=2)
-    m.slab("Estrela", GOLD, big, 0.14, pos=(0, h + 0.05, 0), plane="XZ", bevel=0.05, segments=1)
+    # a estrela do jogo em relevo baixo: a grande dourada e a pequena clara em cima, as duas gordinhas de pontas redondas, a ponta de cima
+    # para -Z (para o chafariz). Revisão final da parte E: o disco não colide e quem nasce fica no piso da praça, então o relevo é baixo
+    # (0,08 acima do mármore) para os pés não afundarem nele
+    big = lp.rounded_outline(star_points(3.2, 1.95), 0.25, steps=1)
+    m.slab("Estrela", GOLD, big, 0.08, pos=(0, h + 0.01, 0), plane="XZ", bevel=0.03, segments=1)
     small = lp.rounded_outline(star_points(1.8, 1.1), 0.15, steps=1)
-    m.slab("EstrelaClara", GOLD_LIGHT, small, 0.1, pos=(0, h + 0.15, 0), plane="XZ", bevel=0.035, segments=1)
+    m.slab("EstrelaClara", GOLD_LIGHT, small, 0.06, pos=(0, h + 0.05, 0), plane="XZ", bevel=0.025, segments=1)
     m.pivot()
     return m
 

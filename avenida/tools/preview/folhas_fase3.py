@@ -1948,15 +1948,16 @@ FOLHAS.append(dict(
         ("antes_poste", None, [], "Deserto, antes|Só o arco de pedra e a casinha ao fundo"),
         ("depois_poste", None, [], "Deserto, depois|Um poste de luz torto, com um fio solto pendurado"),
         ("antes_disco", None, [], "Ponto de nascer, antes|Uma placa quadrada lisa no chão da praça"),
-        ("depois_disco", None, [], "Ponto de nascer, depois|Um disco redondo com uma estrela dourada em relevo"),
+        ("depois_disco", None, [], "Ponto de nascer, depois|Um disco redondo, rente ao chão, com uma estrela dourada em relevo baixo"),
         ("antes_quiosque", None, [], "Quiosque, antes|O telhado de palha liso, uma capa só"),
         ("depois_quiosque", None, [], "Quiosque, depois|O telhado em fileiras de palha de tons diferentes, de franja em pontas"),
     ],
     nota="O que entrou"
          "|No Deserto: 6 ossadas, 6 placas velhas e 4 postes tortos, espalhados longe da avenida, das portas, das lojas e das pistas dos "
          "pedestres. A ossada é só para olhar; na placa e no poste só o pé bate, como num tronco de árvore."
-         "|No ponto de nascer da praça: um disco com uma estrela dourada em relevo, do mesmo tamanho e no mesmo lugar da placa "
-         "quadrada de antes. O disco é só para olhar: ninguém esbarra nele."
+         "|No ponto de nascer da praça: um disco com uma estrela dourada em relevo baixo, do mesmo tamanho e no mesmo lugar da placa "
+         "quadrada de antes. O disco é só para olhar: ninguém esbarra nele, e ele fica rente ao chão, então os pés de quem pisa nele "
+         "não afundam."
          "|No Quiosque: o telhado de palha ganhou fileiras, cada uma de um tom, uma por cima da outra."
          "|Se um modelo não carregar no celular, aparece no lugar dele a versão simples, de caixinhas, e nada some."
          "|As fotos são do programa de prévia do mapa, não do jogo rodando: a luz e as sombras do jogo de verdade são um pouco "

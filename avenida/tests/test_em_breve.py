@@ -22,16 +22,21 @@ import common  # noqa: E402
 import em_breve  # noqa: E402
 import lawn  # noqa: E402
 from test_blender_models import BLENDER, rows  # noqa: E402
-from test_builder import (PART_CLASSES, VIEW_RADIUS, _attrs, _budget_numbers, _flag, _kids, _name, _pos, _prop, _size, _walk,  # noqa: E402
-                          _workspace, _zone_centres)
+from test_builder import (PART_CAP, PART_CLASSES, VIEW_CAP, VIEW_RADIUS, _attrs, _flag, _kids, _name, _pos, _prop, _size,  # noqa: E402
+                          _walk, _workspace, _zone_centres)
 
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 CONFIG = os.path.join(ROOT, "src", "ReplicatedStorage", "Shared", "Config.luau")
 STRINGS = os.path.join(ROOT, "src", "ReplicatedStorage", "Shared", "Strings.luau")
 X0, ZL, BARRIER_X, EDGE = common.MAP["AvenueStartX"], common.MAP["ZoneLength"], common.MAP["AvenueStartX"] + 5 * common.MAP["ZoneLength"], 260
 ZONES = (6, 7, 8)
-VIEW_CAP, PART_CAP = 600000, 10000
-SOON_SHARE = 0.80  # a última tarefa de conteúdo: até 80% do que sobrava
+# A parte do orçamento desta tarefa (regra E5 do ledger da parte E: .superpowers/sdd/2026-12-21-avenida-fase3-parteE-acabamento/progress.md):
+# a última tarefa de conteúdo usa até 80% do que sobrava, antes dela, de cada vista (do centro de cada zona, como a conta era então) e das
+# peças. O "antes" está congelado: os números que este teste tirava da conta viva quando a parte E fechou (aea68a5; no ledger, 9.538
+# peças), então o que vier depois só precisa caber nos tetos de verdade (test_builder.test_swap_triangle_budget e test_part_budget).
+SOON_SHARE = 0.80
+BEFORE = {0: 555722, 1: 592690, 2: 423506, 3: 391080, 4: 403284, 5: 335686, 6: 219384, 7: 69976, 8: 44484}
+BEFORE_PARTS = 9538
 EMPTY_MAX = 0.30  # o chão sem nada (num raio de 20 studs) de cada praça, no máximo
 SEE = 20.0
 WALKWAY = 19.51  # o |z| das pistas dos pedestres das calçadas
@@ -115,7 +120,7 @@ def test_barrier_still_blocks_zone_6(mapa):
     assert _size(barrier) == (2, 14, 2 * EDGE), _size(barrier)
     assert _prop(barrier, "CanCollide") is None  # sólida (o padrão)
     edges = {n: _pos(kids[n]) for n in ("EdgeN", "EdgeS")}
-    assert edges["EdgeN"][2] == -EDGE and edges["EdgeS"][2] == EDGE and abs(bz - bz) == 0
+    assert edges["EdgeN"][2] == -EDGE and edges["EdgeS"][2] == EDGE and bz == (edges["EdgeN"][2] + edges["EdgeS"][2]) / 2  # no meio dos muros
     assert bz - _size(barrier)[2] / 2 <= -EDGE and bz + _size(barrier)[2] / 2 >= EDGE  # de um muro ao outro, sem fresta
     config = open(CONFIG, encoding="utf-8").read()
     assert re.search(r"\bActiveZones = 5\b", config), "só as zonas 1 a 5 funcionam (a polícia usa a barreira de borda)"
@@ -339,18 +344,27 @@ def test_nothing_to_rob_in_zones_6_to_8(mapa):
 # ---------------------------------------------------------------------------------------------------- o orçamento
 
 def test_em_breve_stays_inside_the_budget(mapa):
-    """O limite de verdade é o do celular: a última tarefa de conteúdo usa no máximo 80% do que sobrava de cada vista (600.000 triângulos
-    menos o que o mapa tinha antes dela, tirado da conta viva do test_swap_triangle_budget) e das peças (10.000 menos as de antes)."""
+    """A última tarefa de conteúdo usa no máximo 80% do que sobrava de cada vista (600.000 triângulos menos BEFORE, o que o mapa tinha
+    antes dela) e das peças (10.000 menos BEFORE_PARTS), e fica dentro das cotas dela (em_breve.PARTS_CAP). (Os tetos de verdade, do
+    mapa inteiro, são os do test_builder.)"""
     ws, _, _ = mapa
     delta, parts = soon_delta(ws)
-    live = _budget_numbers(ws)["por zona"]
-    for n, used in delta.items():
-        base = live[n] - used
-        assert used <= SOON_SHARE * (VIEW_CAP - base) + 1e-6, (n, used, SOON_SHARE * (VIEW_CAP - base))
-    total = len([i for i in _walk(ws) if i.get("class") in PART_CLASSES])
-    assert parts <= SOON_SHARE * (PART_CAP - (total - parts)), (parts, SOON_SHARE * (PART_CAP - (total - parts)))
-    assert total <= PART_CAP and all(v <= VIEW_CAP for v in live.values())
+    for n, base in BEFORE.items():
+        assert delta[n] <= SOON_SHARE * (VIEW_CAP - base) + 1e-6, (n, delta[n], SOON_SHARE * (VIEW_CAP - base))
+    assert parts <= SOON_SHARE * (PART_CAP - BEFORE_PARTS), (parts, SOON_SHARE * (PART_CAP - BEFORE_PARTS))
     assert parts <= em_breve.PARTS_CAP + 1e-6 and delta[6] > 0 and delta[8] > 0
+
+
+def test_em_breve_costs_cover_the_models():
+    """em_breve.TRIS são os triângulos com que as praças foram montadas (a cota TRIS_CAP conta com eles): nenhum é menos que o modelo de
+    hoje (a revisão final da parte E deixou alguns modelos mais leves sem mexer nas praças, então a conta continua a favor do celular)."""
+    stats = rows()
+    real = {"ArvoreAlta": "ArvoreAlta", "ArvoreFlorida": "ArvoreFlorida", "Tufo": "TufoFlores", "Toco": "Toco", "Canteiro": "Canteiro",
+            "Poca": "PocaLava", "Cavalete": "Cavalete", "Cone": "Cone"}
+    assert set(em_breve.TRIS) == set(real) | {"Pedra"}, sorted(em_breve.TRIS)
+    for key, name in real.items():
+        assert em_breve.TRIS[key] >= stats[name]["triangles"], (key, em_breve.TRIS[key], stats[name]["triangles"])
+    assert em_breve.TRIS["Pedra"] >= max(stats[f"Pedra{n}"]["triangles"] for n in (1, 2, 3))
 
 
 def test_task5_draws_nothing_from_the_map_seed():
@@ -371,3 +385,38 @@ def test_task5_draws_nothing_from_the_map_seed():
     first, second = spots(), spots()
     assert first == second and len(first) >= 100, len(first)
     assert em_breve._look("Tufo", 7, 1300.0, -80.0) == em_breve._look("Tufo", 7, 1300.0, -80.0)
+
+
+def test_lava_pool_blocks_match_the_anchor(mapa):
+    """Sem o modelo, a poça em blocos fica onde o modelo ficaria: o retângulo aceso (Lava) tem o giro e o tamanho da âncora PocaLava
+    (14 x 10 do modelo na escala de cada lado dela), não os de outra conta."""
+    ws, _, _ = mapa
+    stats = rows()["PocaLava"]
+    pools = [m for m in _walk(_map(ws)) if m.get("class") == "Model" and _name(m) == "SoonPoca"]
+    assert pools
+    for m in pools:
+        kids = _kids(m)
+        cf = _prop(kids["Anchor"], "CFrame")
+        ry = math.degrees(math.atan2(float(cf.find("R02").text), float(cf.find("R00").text)))
+        sx, _, sz = _attrs(m)["Model3DScale"]
+        lava = kids["Lava"]
+        lcf = _prop(lava, "CFrame")
+        lry = math.degrees(math.atan2(float(lcf.find("R02").text), float(lcf.find("R00").text)))
+        size = _size(lava)
+        assert abs((lry - ry + 180) % 360 - 180) < 0.05, (ry, lry)
+        assert size[0] == pytest.approx(14 * sx, abs=1e-3) and size[2] == pytest.approx(10 * sz, abs=1e-3), (size, sx, sz)
+        assert abs(stats["size"][0] - 14) < 1.5 and abs(stats["size"][2] - 10) < 1.5  # (o modelo tem mesmo 14 x 10)
+
+
+def test_anchor_colors_name_the_model_parts(mapa):
+    """Cada cor que uma âncora do mapa repinta (atributo Color_<Rótulo>) é de um rótulo que o modelo dela tem (o Swaps não acha a peça de
+    um rótulo que não existe): a ArvoreFlorida das praças das zonas 6 a 8 levava Color_FolhaClara, que ela não tem."""
+    ws, _, _ = mapa
+    stats = rows()
+    bad = set()
+    for m in _walk(ws):
+        attrs = _attrs(m)
+        if m.get("class") == "Model" and "Model3D" in attrs:
+            labels = {p.split("_")[0] for p in stats[attrs["Model3D"]]["parts"]}
+            bad |= {(attrs["Model3D"], k, _name(m)) for k in attrs if k.startswith("Color_") and k[6:] not in labels}
+    assert bad == set(), sorted(bad)

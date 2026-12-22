@@ -21,10 +21,7 @@ import lawn  # noqa: E402
 import nature  # noqa: E402
 import shops as shops_mod  # noqa: E402
 from test_blender_models import BLENDER, rows  # noqa: E402
-from test_desert_plaza import desert_delta  # noqa: E402
-from test_em_breve import soon_delta  # noqa: E402
-from test_props_models import props_delta  # noqa: E402
-from test_builder import (PART_CLASSES, VIEW_RADIUS, _attrs, _box, _budget_numbers, _corners, _flag, _kids, _name, _pos,  # noqa: E402
+from test_builder import (PART_CAP, PART_CLASSES, VIEW_CAP, VIEW_RADIUS, _attrs, _box, _corners, _flag, _kids, _name, _pos,  # noqa: E402
                           _prop, _walk, _workspace, _zone_centres)
 
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
@@ -34,12 +31,14 @@ TREE_TRIS, SMALL_TRIS = 1500, 600
 CLEAR = 2.0  # a folga mínima (studs) de qualquer peça nova até pista, caminho, terreno, porta, parede e detalhe de parede
 RADIUS = 12.0  # vizinhos a até isso não podem parecer cópia
 
-# Os tetos do celular (o que o test_swap_triangle_budget e o test_part_budget conferem). O que o mapa tinha ANTES desta tarefa NÃO é uma
-# cópia congelada: sai da conta viva (test_builder._budget_numbers, a mesma do test_swap_triangle_budget, com as casas, pistões, cercas,
-# bichinhos...) menos o que esta tarefa pôs; assim, se uma tarefa depois mudar o mapa, a conta acompanha. As Tasks 3, 4 e 5 também
-# precisam de lugar: esta tarefa usa no máximo 40% do que sobrava de cada vista e das peças.
-VIEW_CAP, PART_CAP = 600000, 10000
+# A parte do orçamento desta tarefa (regra E3 do ledger da parte E: .superpowers/sdd/2026-12-21-avenida-fase3-parteE-acabamento/progress.md):
+# no máximo 40% do que sobrava, antes dela, de cada vista (VIEW_CAP, do centro de cada zona, como a conta era então) e das peças
+# (PART_CAP). O "antes" está congelado: são os números que este teste tirava da conta viva quando a parte E fechou (aea68a5; o ledger tem
+# os mesmos: praça 524.956 e zona 1 580.270), então o que vier depois da parte E não mexe nele e só precisa caber nos tetos de verdade
+# (test_builder.test_swap_triangle_budget, do pior ponto de cada vista, e test_part_budget).
 LAWN_SHARE = 0.40
+BEFORE = {0: 524956, 1: 580270, 2: 409694, 3: 380108, 4: 379132, 5: 315286, 6: 201980, 7: 68456, 8: 42660}
+BEFORE_PARTS = 9058
 ROUND_TRIS = "ArvoreRedonda"  # o que cada árvore trocada (lawn.replace_tree) era
 ROUND_PARTS = 7  # as peças dela: Anchor, Hitbox, Trunk e 4 Leaves (8 com o galho; a conta é a favor do gramado: não conta a mais)
 
@@ -140,6 +139,11 @@ def test_lawn_budget_costs_are_the_real_ones():
     stats = rows()
     assert lawn.TRIS == {n: stats[n]["triangles"] for n in MODELS}, ({n: stats[n]["triangles"] for n in MODELS}, lawn.TRIS)
     assert lawn.PARTS == {"ArvoreAlta": 5, "ArvoreFlorida": 5, "TufoFlores": 3, "Toco": 2}
+    # a revisão final da parte E deixou os 4 modelos mais leves sem mexer no gramado: as cotas continuam contando cada peça pelo que ela
+    # custava quando o gramado foi espalhado (lawn.LAYOUT_TRIS, os triângulos de antes), que é mais do que custa hoje (a conta fica a favor
+    # do celular e nenhuma peça muda de lugar)
+    assert lawn.LAYOUT_TRIS == {"ArvoreAlta": 752, "ArvoreFlorida": 812, "TufoFlores": 272, "Toco": 340}
+    assert all(lawn.LAYOUT_TRIS[n] >= lawn.TRIS[n] for n in MODELS), (lawn.LAYOUT_TRIS, lawn.TRIS)
 
 
 def test_lawn_models_stats():
@@ -449,8 +453,8 @@ def _tris_by_view(pieces, stats):
 
 
 def _task_delta(ws):
-    """O que esta tarefa mudou no orçamento: (triângulos por vista, peças), as peças do gramado mais a troca das redondas (a nova menos
-    a redonda de antes), e o que o mapa tinha antes (a conta viva menos isso)."""
+    """O que esta tarefa pôs no orçamento: (triângulos por vista, do centro de cada zona, e peças), as peças do gramado mais a troca das
+    redondas (a nova menos a redonda de antes)."""
     stats = rows()
     found, replaced = _pieces(ws), _replaced(ws)
     tris = _tris_by_view(found, stats)
@@ -459,38 +463,29 @@ def _task_delta(ws):
     delta = {n: tris[n] + swap[n] - round_[n] for n in tris}
     parts = sum(1 for _ in _own_parts(found)) + sum(len([p for p in _walk(m) if p.get("class") in PART_CLASSES]) - ROUND_PARTS
                                                     for m, _, _ in replaced)
-    live = _budget_numbers(ws)["por zona"]
-    total = len([i for i in _walk(ws) if i.get("class") in PART_CLASSES])
-    # o que o mapa tinha antes do gramado não inclui o que as tarefas de depois puseram (os enfeites da Task 3, test_props_models):
-    # sem isto a conta ficaria mais apertada a cada tarefa nova
-    later, later_parts = props_delta(ws)
-    last, last_parts = desert_delta(ws)  # (e o que a Task 4 pôs: o Deserto, o disco e o sapê do Quiosque)
-    final, final_parts = soon_delta(ws)  # (e o que a Task 5 pôs: o portal e as praças das zonas 6 a 8)
-    return (delta, parts, {n: live[n] - delta[n] - later[n] - last[n] - final[n] for n in live},
-            total - parts - later_parts - last_parts - final_parts)
+    return delta, parts
 
 
 def test_lawn_stays_inside_the_budget(mapa):
-    """Os orçamentos (o limite de verdade é o do celular): o que a tarefa pôs (as peças do gramado e a troca das redondas) usa no
-    máximo 40% do que sobrava de cada vista (600.000 triângulos menos o que o mapa tinha antes, tirado da conta viva do
-    test_swap_triangle_budget) e das peças (10.000 menos as de antes). Cada gramado fica dentro da cota dele (lawn.QUOTAS), e as
-    cotas somam dentro dos 40%."""
+    """O que a tarefa pôs (as peças do gramado e a troca das redondas) usa no máximo 40% do que sobrava de cada vista (600.000
+    triângulos menos BEFORE, o que o mapa tinha antes dela) e das peças (10.000 menos BEFORE_PARTS). Cada gramado fica dentro da
+    cota dele (lawn.QUOTAS), e as cotas somam dentro dos 40%. (Os tetos de verdade, do mapa inteiro, são os do test_builder.)"""
     ws, _, _, _ = mapa
-    delta, parts, base, base_parts = _task_delta(ws)
-    for n in base:
-        assert delta[n] <= LAWN_SHARE * (VIEW_CAP - base[n]) + 1e-6, (n, delta[n], LAWN_SHARE * (VIEW_CAP - base[n]))
-    assert parts <= LAWN_SHARE * (PART_CAP - base_parts), (parts, LAWN_SHARE * (PART_CAP - base_parts))
-    assert len([i for i in _walk(ws) if i.get("class") in PART_CLASSES]) <= PART_CAP
+    delta, parts = _task_delta(ws)
+    for n, base in BEFORE.items():
+        assert delta[n] <= LAWN_SHARE * (VIEW_CAP - base) + 1e-6, (n, delta[n], LAWN_SHARE * (VIEW_CAP - base))
+    assert parts <= LAWN_SHARE * (PART_CAP - BEFORE_PARTS), (parts, LAWN_SHARE * (PART_CAP - BEFORE_PARTS))
     quotas = lawn.QUOTAS
-    assert sum(q["parts"] for q in quotas.values()) <= LAWN_SHARE * (PART_CAP - base_parts)
-    for n in base:
-        assert sum(q["tris"].get(n, 0) for q in quotas.values()) <= LAWN_SHARE * (VIEW_CAP - base[n]) + 1e-6, n
+    assert sum(q["parts"] for q in quotas.values()) <= LAWN_SHARE * (PART_CAP - BEFORE_PARTS)
+    for n, base in BEFORE.items():
+        assert sum(q["tris"].get(n, 0) for q in quotas.values()) <= LAWN_SHARE * (VIEW_CAP - base) + 1e-6, n
     found, stats = _pieces(ws), rows()
-    for name, q in quotas.items():  # cada gramado ficou dentro da cota dele
+    for name, q in quotas.items():  # cada gramado ficou dentro da cota dele (com o custo da cota: lawn.LAYOUT_TRIS)
         mine = [p for p in found if lawn.site_of(p[2][0], p[2][1]) == name]
         assert mine, name
-        got = _tris_by_view(mine, stats)
+        got = _tris_by_view(mine, {n: {"triangles": lawn.LAYOUT_TRIS[n]} for n in MODELS})
         assert all(got[n] <= q["tris"].get(n, 0) for n in got), (name, got, q["tris"])
+        assert all(_tris_by_view(mine, stats)[n] <= got[n] for n in got), name  # (e o custo de verdade é menor)
         assert sum(1 for p in _own_parts(mine)) <= q["parts"], name
 
 
@@ -555,3 +550,42 @@ def test_lawn_draws_from_its_own_seeds(tmp_path_factory):
 
     first, second = spots(), spots()
     assert first == second and len(first) >= 40, len(first)
+
+
+def test_lawn_scatter_gives_the_rng_back():
+    """O gramado sorteia na semente dele e devolve o sorteio do mapa do jeito que estava (como o decor.tree faz com a árvore trocada):
+    o que vier depois dele no gerador não sorteia na semente do gramado."""
+    from rbxlx import Inst
+
+    common.reset()
+    lawn.reset()
+    common.RNG.random()  # (um ponto qualquer do sorteio do mapa)
+    state = common.RNG.getstate()
+    placed = lawn.scatter(Inst("Model", "Gramado"), "zona1", lawn.SITE_BOUNDS["zona1"], lambda x, z, r: True, lambda x, z, r: None)
+    assert placed, "o gramado de teste não pôs nada"
+    assert common.RNG.getstate() == state
+    common.reset()
+    lawn.reset()
+
+
+BARRIER_X = common.MAP["AvenueStartX"] + 5 * common.MAP["ZoneLength"]  # a barreira do fim da zona 5 (x = 1045, 14 de altura)
+BARRIER_CLEAR = 15.0  # nenhuma árvore do gramado a menos disso da barreira, do lado da zona 5
+
+
+def test_lawn_trees_stay_off_the_barrier(mapa):
+    """Revisão final da parte E: dois jogadores, um em cima do outro, subiam num tronco do gramado a 4 ou 5 studs da barreira (a de 14
+    de altura do fim da zona 5) e pulavam para a zona 6. Nenhuma árvore do gramado (nem a redonda trocada) fica do lado da zona 5 a
+    menos de BARRIER_CLEAR da barreira (x > 1030); tufo e toco podem (não colidem). O lawn.static_blocked guarda a regra para as árvores."""
+    ws, _, _, _ = mapa
+    trees = [(n, xz) for _, n, xz, _, _ in _pieces(ws) if n in TREES] + [(n, (p[0], p[2])) for _, n, p in _replaced(ws)]
+    assert trees
+    near = [(n, round(x, 2), round(z, 2)) for n, (x, z) in trees if BARRIER_X - BARRIER_CLEAR < x < BARRIER_X]
+    assert near == [], near
+    for m in _walk(_kids(ws)["Map"]):  # (e nenhuma Hitbox de tronco do gramado ali)
+        if m.get("class") == "Model" and _name(m).startswith("Lawn"):
+            for p in _walk(m):
+                if _name(p) == "Hitbox":
+                    assert not BARRIER_X - BARRIER_CLEAR < _pos(p)[0] < BARRIER_X, (_name(m), _pos(p))
+    assert lawn.BARRIER_X == BARRIER_X and lawn.BARRIER_CLEAR == BARRIER_CLEAR
+    assert lawn.static_blocked(BARRIER_X - 10, 150.0, 0.7, tree=True) and not lawn.static_blocked(BARRIER_X - 10, 150.0, 0.7)
+    assert not lawn.static_blocked(BARRIER_X - BARRIER_CLEAR - 1.0, 150.0, 0.7, tree=True)

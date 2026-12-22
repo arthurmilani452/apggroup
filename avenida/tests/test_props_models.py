@@ -20,9 +20,8 @@ sys.path.insert(0, os.path.join(HERE, "..", "builder"))
 import common  # noqa: E402
 import decor  # noqa: E402
 from test_blender_models import BLENDER, rows  # noqa: E402
-from test_desert_plaza import desert_delta  # noqa: E402
-from test_em_breve import soon_delta, soon_models  # noqa: E402
-from test_builder import (PART_CLASSES, VIEW_RADIUS, _attrs, _budget_numbers, _corners, _flag, _kids, _name, _pos,  # noqa: E402
+from test_em_breve import soon_models  # noqa: E402
+from test_builder import (PART_CAP, PART_CLASSES, VIEW_CAP, VIEW_RADIUS, _attrs, _corners, _flag, _kids, _name, _pos,  # noqa: E402
                           _prop, _walk, _workspace, _zone_centres)
 
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
@@ -42,8 +41,13 @@ BLOCKS = {
     "PocaLava": ({"Lava"}, 0),
 }
 GROUND = ("ToalhaPraia", "BolaMato", "PocaLava")  # enfeite de chão: nada de colisão, nem Hitbox
-VIEW_CAP, PART_CAP = 600000, 10000
+# A parte do orçamento desta tarefa (regra E2 do ledger da parte E: .superpowers/sdd/2026-12-21-avenida-fase3-parteE-acabamento/progress.md):
+# no máximo 40% do que sobrava, antes dela, de cada vista (do centro de cada zona, como a conta era então) e das peças. O "antes" está
+# congelado: os números que este teste tirava da conta viva quando a parte E fechou (aea68a5; no ledger, zona 1 587.930 e 9.411 peças),
+# então o que vier depois só precisa caber nos tetos de verdade (test_builder.test_swap_triangle_budget e test_part_budget).
 PROPS_SHARE = 0.40
+BEFORE = {0: 551870, 1: 587930, 2: 412458, 3: 380108, 4: 394292, 5: 334598, 6: 219384, 7: 68456, 8: 42660}
+BEFORE_PARTS = 9411
 CLEAR = 0.0  # os enfeites ficam onde estavam (a versão em blocos): o modelo não pode invadir uma pista
 
 
@@ -157,7 +161,7 @@ def test_props_keep_lanes_clear(mapa):
                 assert name == "Trave", f"{name} não devia ter Hitbox"
                 assert _flag(p, "CanCollide") and not _flag(p, "CanTouch"), name
                 continue
-            if _flag(p, "CanCollide", False):
+            if _flag(p, "CanCollide"):  # (sem a propriedade, o Roblox põe true)
                 collide.append((name, _name(p)))
         if name in GROUND:
             assert not any(_name(p) == "Hitbox" for p in _walk(m)), name
@@ -285,29 +289,20 @@ def _tris_by_view(found, stats):
 
 
 def props_delta(ws):
-    """O que esta tarefa pôs no orçamento do celular: (triângulos por vista, peças novas = as Anchors e as Hitboxes). A Task 2 (o
-    gramado) tira isto do que o mapa tinha antes dela, para a conta dela seguir a de antes das Tasks 2 e 3."""
+    """O que esta tarefa pôs no orçamento do celular: (triângulos por vista, do centro de cada zona, e peças novas = as Anchors e as
+    Hitboxes)."""
     found = _props(ws)
     parts = sum(1 for m, _ in found for p in m.findall("Item") if p.get("class") in PART_CLASSES and _name(p) in ("Anchor", "Hitbox"))
     return _tris_by_view(found, rows()), parts
 
 
 def test_props_stay_inside_the_budget(mapa):
-    """O limite de verdade é o do celular: o que a tarefa pôs usa no máximo 40% do que sobrava de cada vista (600.000 triângulos
-    menos o que o mapa tinha antes dela, tirado da conta viva do test_swap_triangle_budget) e das peças (10.000 menos as de antes)."""
+    """O que a tarefa pôs usa no máximo 40% do que sobrava de cada vista (600.000 triângulos menos BEFORE, o que o mapa tinha antes dela)
+    e das peças (10.000 menos BEFORE_PARTS). (Os tetos de verdade, do mapa inteiro, são os do test_builder.)"""
     delta, parts = props_delta(mapa)
-    # o que a Task 4 (o Deserto, o disco e o sapê do Quiosque; test_desert_plaza) pôs depois não entra no "antes" desta tarefa
-    later, later_parts = desert_delta(mapa)
-    last, last_parts = soon_delta(mapa)  # e o que a Task 5 pôs (as zonas 6 a 8)
-    later = {n: later[n] + last[n] for n in later}
-    later_parts += last_parts
-    live = _budget_numbers(mapa)["por zona"]
-    for n, used in delta.items():
-        base = live[n] - used - later[n]
-        assert used <= PROPS_SHARE * (VIEW_CAP - base) + 1e-6, (n, used, PROPS_SHARE * (VIEW_CAP - base))
-    total = len([i for i in _walk(mapa) if i.get("class") in PART_CLASSES])
-    assert parts <= PROPS_SHARE * (PART_CAP - (total - parts - later_parts)), (parts, PROPS_SHARE * (PART_CAP - (total - parts - later_parts)))
-    assert total <= PART_CAP and all(v <= VIEW_CAP for v in live.values())
+    for n, base in BEFORE.items():
+        assert delta[n] <= PROPS_SHARE * (VIEW_CAP - base) + 1e-6, (n, delta[n], PROPS_SHARE * (VIEW_CAP - base))
+    assert parts <= PROPS_SHARE * (PART_CAP - BEFORE_PARTS), (parts, PROPS_SHARE * (PART_CAP - BEFORE_PARTS))
     assert any(v > 0 for v in delta.values())
 
 

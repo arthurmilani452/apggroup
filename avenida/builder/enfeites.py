@@ -123,8 +123,13 @@ def neon_screen(model, t, sw, sh, y, back_z, border):
 
 # ---------------------------------------------------------------------------------------------------- poça de lava
 
+def lava_look(x, z):
+    """O giro (até 14 graus) e a escala de cada lado (0,88 a 1) da PocaLava em (x, z), da conta fixa do lugar: (ry, sx, sz)."""
+    return between(x, z, 9, -14.0, 14.0), round(between(x, z, 10, 0.88, 1.0), 3), round(between(x, z, 11, 0.88, 1.0), 3)
+
+
 def lava_pool(model, x, y0, z, color):
-    """Âncora da PocaLava (14 x 10) na cor `color`: o giro (até 14 graus) e o tamanho em cada lado (0,88 a 1) variam; nunca passa da
-    área de 16 x 12 que a zona reserva para a poça. Nada colide."""
-    return anchor(model, "PocaLava", x, y0, z, ry=between(x, z, 9, -14.0, 14.0),
-                  scale=(round(between(x, z, 10, 0.88, 1.0), 3), 1.0, round(between(x, z, 11, 0.88, 1.0), 3)), colors={"Lava": tuple(color)})
+    """Âncora da PocaLava (14 x 10) na cor `color`: o giro e o tamanho de cada lado variam (lava_look); nunca passa da área de 16 x 12
+    que a zona reserva para a poça. Nada colide."""
+    ry, sx, sz = lava_look(x, z)
+    return anchor(model, "PocaLava", x, y0, z, ry=ry, scale=(sx, 1.0, sz), colors={"Lava": tuple(color)})

@@ -204,6 +204,11 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 - Deve: em cada zona, bancos, lixeiras, floreiras, hidrante, um ponto de ônibus com a placa "PONTO" (e a banca "BANCA" nas zonas 1 e 4), a placa da rua com o nome do jogo, sem nada na frente das lojas, das faixas de pedestre e dos arcos, e o meio da calçada livre. Zona 1: casas de cores e telhados diferentes em fileiras, com quintal (cerca branca ou viva), alpendre ou floreira, carros parados do lado de algumas e a torre do relógio perto da entrada. Zona 2: roda-gigante com aro de neon rosa na areia, passarela de madeira até o píer, espreguiçadeiras, barquinhos no mar e quiosques coloridos com telhado de palha. Zona 3: cobertura do posto com bombas e um carro ao lado da loja do Posto, a placa alta "GASOLINA" com a seta de neon, cata-vento, carcaça enferrujada, morrote de arenito e capim rolando. Zona 4: prédios com janelas acesas (grade de janelas), letreiros de bandeira (HOTEL, CINEMA...), faixas da pista e beira da calçada em neon, varais de lâmpadas cruzando a pista, estacionamento com carros e a torre de TV com anéis de neon. Zona 5: palmeiras-imperiais na beira da pista, balaustrada branca com bolas douradas, mansões com alas, faixa e molduras douradas, carro na entrada, topiarias, arcos de cerca viva com flores e o obelisco com ponta dourada num chafariz. As árvores têm copa de vários volumes e tamanhos diferentes; nada flutua nem pisca; nada atrapalha a pista e os caminhos das bases. As placas novas trocam para o inglês com o idioma (PONTO/BUS STOP, BANCA/NEWS, GASOLINA/GAS, letreiros da zona 4).
 - Se falhar: mande um print do lugar e diga a zona. A prévia sem Studio é `avenida/tools/preview` (câmeras `calcada`, `deserto`, `neon_rua`, `nobre` e `marcos`, e `cam:x,y,z:alvoX,alvoY,alvoZ` para olhar qualquer lugar).
 
+### H. Analytics
+**35. Eventos**
+- Faça: jogue o primeiro assalto e uma invasão; saia e entre de novo. Veja o *Output*.
+- Deve: no Studio nada é enviado: o Output mostra uma linha `[Analytics] (Studio, não enviado)` por nome de evento (para enviar de verdade, ponha `Config.Analytics.LogInStudio` em `true`, no mesmo Config do item 21). Os eventos `primeiro_assalto` e `primeira_invasao` saem uma só vez por jogador, mesmo saindo e entrando de novo. Depois de publicar, e algumas horas depois, `primeiro_assalto` (segundos até o primeiro caixa), `assalto` (valor, loja, zona), `primeira_invasao`, `invasao_fim` (entregue, perdido ou devolvido) e `sessao_fim` (minutos e passo do tutorial) aparecem em Creator Hub > Analytics > Custom events.
+
 ### I. Mapa em 3D (fase 3, parte A)
 Aperte **Play** antes: parado, o mapa mostra os blocos (veja "Como abrir e testar"). Os itens 36 a 45 só valem com os modelos carregados; se um modelo demorar, o objeto fica em bloco por uns segundos e troca sozinho quando chegar.
 
@@ -338,37 +343,32 @@ Aqui o que mudou é só o que se vê: nada de regra nova de jogo. As fotos das f
 
 **62. Laterais e fundos das lojas (folha 45)**
 - Faça: dê a volta nas cinco lojas (Pastelaria, Quiosque, Posto, Eletrônicos, Joalheria), olhando o lado esquerdo, o direito e o fundo de cada uma.
-- Deve: cada parede tem janelas, calhas, ar-condicionado, caixas de luz e cartazes, e nenhuma parede grande fica lisa. A porta dos fundos e as vitrines continuam livres, nada atravessa a parede ao lado e ninguém esbarra nos enfeites.
+- Deve: cada parede tem alguns destes enfeites: janelas, calhas, ar-condicionado, caixas de luz e cartazes (nem toda parede tem os cinco), e nenhuma parede grande fica lisa. A porta dos fundos e as vitrines continuam livres, nada atravessa a parede ao lado e ninguém esbarra nos enfeites.
 - Se falhar: diga a loja, o lado e o enfeite que parece solto, escondido ou preso na parede.
 
 **63. Gramado (folha 46)**
 - Faça: ande pelo gramado atrás das bases, no Bairro (zona 1) e no Bairro Nobre (zona 5).
-- Deve: árvores altas e finas, árvores floridas, tufos de flores e tocos, cada um de um tamanho e num giro, sem dois vizinhos iguais. Só o tronco da árvore bate; tufo e toco a gente atravessa. Nada em cima de calçada, caminho das bases, porta ou parede de loja.
+- Deve: árvores altas e finas, árvores floridas, tufos de flores e tocos, cada um de um tamanho e num giro, sem dois vizinhos iguais. Só o tronco da árvore bate; tufo e toco a gente atravessa. Nada em cima de calçada, caminho das bases, porta ou parede de loja, e nenhuma árvore perto da barreira do fim da zona 5 (dois jogadores, um em cima do outro, subiam no tronco e pulavam a barreira).
 
 **64. Enfeites redondos (folha 47)**
-- Faça: olhe uma caixa de correio do Bairro, as traves, o balanço de pneu, uma toalha de praia, uma bola de mato (Deserto), um telão de neon (zona 4) e uma poça de lava (Vulcão).
+- Faça: olhe uma caixa de correio do Bairro, as traves, o balanço de pneu, uma toalha de praia, uma bola de mato (Deserto), um telão de neon (zona 4) e uma poça de lava (o Vulcão é a zona 8, que está fechada: olhe com a câmera livre do Studio, por cima da barreira do fim da zona 5).
 - Deve: todos redondos, sem quina viva, nos mesmos lugares de antes; as caixas de correio do Bairro em cores variadas e as das bases na cor de cada base. O telão de neon continua mostrando a tela.
 
 **65. Deserto, ponto de nascer e Quiosque (folha 48)**
-- Faça: ande pelo Deserto longe da avenida, nasça na praça (ou volte à praça) e olhe o Quiosque.
-- Deve: ossadas, placas velhas e postes tortos na areia (na placa e no poste só o pé bate); no ponto de nascer, um disco redondo com uma estrela dourada, onde você nasce, sem esbarrar nele; o telhado do Quiosque em fileiras de palha.
+- Faça: ande pelo Deserto longe da avenida, olhe o Quiosque e ande até a praça para ver o ponto de nascer (o disco fica do lado do chafariz que dá para a avenida). Quem entra no jogo vai direto para a própria base, então quase nunca nasce em cima do disco: vá até ele a pé e pise nele.
+- Deve: ossadas, placas velhas e postes tortos na areia (na placa e no poste só o pé bate); no ponto de nascer, um disco redondo com uma estrela dourada, rente ao chão: em cima dele os pés não afundam e ninguém esbarra nele; o telhado do Quiosque em fileiras de palha.
 
 **66. O portal NOVAS ZONAS e as zonas 6 a 8 (folha 49)**
 - Faça: vá ao fim da zona 5 e olhe a barreira; depois olhe as zonas 6, 7 e 8 por cima dela (câmera livre no Studio).
-- Deve: um arco amarelo com lâmpadas coloridas e o letreiro NOVAS ZONAS (NEW ZONES em inglês), com a placa EM BREVE e as três artes atrás. Ninguém passa pela barreira nem pelo arco, e os pilares ficam na calçada, fora da pista dos pedestres. Atrás: praças com árvores, canteiros, tocos, pedras, poças de lava no Vulcão e cerca de obra na frente dos prédios em obra. Nenhuma loja, item, porta ou polícia lá.
+- Deve: um arco amarelo com lâmpadas coloridas e o letreiro NOVAS ZONAS (NEW ZONES em inglês), com a placa EM BREVE e as três artes atrás. Ninguém passa pela barreira nem pelo arco, e os pilares ficam logo depois da borda de fora da calçada (a 25 studs do meio da avenida), longe da pista dos pedestres. Atrás: praças com árvores, canteiros, tocos, pedras, poças de lava no Vulcão e cerca de obra na frente dos prédios em obra. Nenhuma loja, item, porta ou polícia lá.
 
 **67. Se um modelo não carregar**
 - Faça: com o jogo no Studio sem internet para o Roblox (ou com um id de modelo apagado no `Config.Models`), olhe os itens 62 a 66.
 - Deve: aparece no lugar a versão simples, de caixinhas, e nada some.
 
 **68. Celular com "gráficos baixos" e o peso do mapa**
-- Faça: no celular (ou no emulador do Studio, aparelho deitado), ligue "gráficos baixos" e ande da praça até o fim da zona 5, pela zona 1 (a mais pesada) e pela praça.
-- Deve: o jogo continua fluido, sem travar ao virar a câmera para as lojas e para o gramado, e o portal e os enfeites aparecem normalmente. O mapa está perto do limite de peso (9.810 de 10.000 peças): se travar, anote o aparelho e o lugar.
-
-### H. Analytics
-**35. Eventos**
-- Faça: jogue o primeiro assalto e uma invasão; saia e entre de novo. Veja o *Output*.
-- Deve: no Studio nada é enviado: o Output mostra uma linha `[Analytics] (Studio, não enviado)` por nome de evento (para enviar de verdade, ponha `Config.Analytics.LogInStudio` em `true`, no mesmo Config do item 21). Os eventos `primeiro_assalto` e `primeira_invasao` saem uma só vez por jogador, mesmo saindo e entrando de novo. Depois de publicar, e algumas horas depois, `primeiro_assalto` (segundos até o primeiro caixa), `assalto` (valor, loja, zona), `primeira_invasao`, `invasao_fim` (entregue, perdido ou devolvido) e `sessao_fim` (minutos e passo do tutorial) aparecem em Creator Hub > Analytics > Custom events.
+- Faça: no celular (ou no emulador do Studio, aparelho deitado), ligue "gráficos baixos" e ande da praça até o fim da zona 5, pela zona 1 (a mais pesada, principalmente a ponta perto da praça, onde as bases também aparecem) e pela praça.
+- Deve: o jogo continua fluido, sem travar ao virar a câmera para as lojas e para o gramado, e o portal e os enfeites aparecem normalmente. O mapa está perto do limite de peso (9.800 de 10.000 peças de bloco, mais umas 7.900 peças dos modelos 3D, e a vista da ponta da zona 1 perto da praça está a uns 1.200 triângulos do limite): se travar, anote o aparelho e o lugar.
 
 ## Modelos 3D, efeitos, sons e animações (opcionais)
 O jogo já vem com tudo montado com peças. Para trocar por algo melhor:

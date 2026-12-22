@@ -22,16 +22,20 @@ import acabamento  # noqa: E402
 import common  # noqa: E402
 import shops as shops_mod  # noqa: E402
 from test_blender_models import BLENDER, rows  # noqa: E402
-from test_em_breve import soon_delta  # noqa: E402
-from test_builder import (PART_CLASSES, VIEW_RADIUS, _attrs, _budget_numbers, _corners, _flag, _kids, _name, _pos,  # noqa: E402
+from test_builder import (PART_CAP, PART_CLASSES, VIEW_CAP, VIEW_RADIUS, _attrs, _corners, _flag, _kids, _name, _pos,  # noqa: E402
                           _prop, _walk, _workspace, _zone_centres)
 
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 MODELS = ("Ossada", "PlacaVelha", "PosteTorto", "DiscoNascer")
 DESERT = ("Ossada", "PlacaVelha", "PosteTorto")
 MODEL_TRIS = 600
-VIEW_CAP, PART_CAP = 600000, 10000
+# A parte do orçamento desta tarefa (regra E4 do ledger da parte E: .superpowers/sdd/2026-12-21-avenida-fase3-parteE-acabamento/progress.md):
+# no máximo 50% do que sobrava, antes dela, de cada vista (do centro de cada zona, como a conta era então) e das peças. O "antes" está
+# congelado: os números que este teste tirava da conta viva quando a parte E fechou (aea68a5; no ledger, zona 1 592.018 e 9.464 peças),
+# então o que vier depois só precisa caber nos tetos de verdade (test_builder.test_swap_triangle_budget e test_part_budget).
 SHARE = 0.50
+BEFORE = {0: 555158, 1: 592018, 2: 418214, 3: 384916, 4: 398100, 5: 335686, 6: 219384, 7: 69976, 8: 44484}
+BEFORE_PARTS = 9464
 QUIOSQUE_TRIS_BEFORE = 6704  # a FachadaQuiosque antes do sapê em camadas (o que o models.json dizia)
 MIN_LAYERS = 7  # as camadas de palha (peças Palha_<cor>, uma cor por camada) do Quiosque: eram 4
 CLEAR = 1.0  # folga mínima (studs) do pé de cada peça nova até pista, porta, parede, polícia, detalhe de parede, poça e bola de mato
@@ -247,8 +251,9 @@ def test_props_task4_keep_lanes_clear(mapa):
                 assert _flag(p, "CanCollide") and not _flag(p, "CanTouch"), name
                 assert sizes[0] <= 0.9 * _attrs(m).get("Model3DScale", 1.0) + 1e-6 and sizes[1] <= 0.9 * _attrs(m).get("Model3DScale", 1.0) + 1e-6, (name, sizes)
             else:
-                assert not _flag(p, "CanCollide", False), (name, _name(p))
-                assert not _flag(p, "CanQuery", False) and not _flag(p, "CanTouch", False), (name, _name(p))
+                # (sem a propriedade, o Roblox põe true: o teste cobra o false escrito)
+                assert not _flag(p, "CanCollide"), (name, _name(p))
+                assert not _flag(p, "CanQuery") and not _flag(p, "CanTouch"), (name, _name(p))
     assert bad == [], bad[:12]
 
 
@@ -280,7 +285,7 @@ def test_spawn_disc_replaces_the_plate(mapa):
     assert _pos(spawn) == pytest.approx((0.0, 0.21, 28.0))
     size = _prop(spawn, "size")
     assert tuple(float(size.find(c).text) for c in "XYZ") == pytest.approx((10.0, 0.3, 10.0))
-    assert not _flag(spawn, "CanCollide", False) and float(_prop(spawn, "Transparency").text) == 1.0
+    assert not _flag(spawn, "CanCollide") and float(_prop(spawn, "Transparency").text) == 1.0  # (o padrão do Roblox é colidir)
     discs = [m for m, n in _found(mapa, ("DiscoNascer",))]
     assert len(discs) == 1
     disc = discs[0]
@@ -292,7 +297,8 @@ def test_spawn_disc_replaces_the_plate(mapa):
     assert "Anchor" in names and "Disc" in names and "Star" in names, names
     assert "Hitbox" not in names
     for p in parts:
-        assert not _flag(p, "CanCollide", False) and not _flag(p, "CanTouch", False) and not _flag(p, "CanQuery", False), _name(p)
+        # (sem a propriedade, o Roblox põe true: o teste cobra o false escrito nas três)
+        assert not _flag(p, "CanCollide") and not _flag(p, "CanTouch") and not _flag(p, "CanQuery"), _name(p)
     top = max(c[1] for p in parts if _name(p) in ("Disc", "Star") for c in _corners(p))
     assert top <= acabamento.DISC_Y0 + 0.6, top  # o relevo é baixo: nenhum degrau
     # a praça: nenhuma outra peça (Hitbox, tronco, banco) em cima do disco
@@ -300,6 +306,33 @@ def test_spawn_disc_replaces_the_plate(mapa):
         if p.get("class") in PART_CLASSES and _name(p) == "Hitbox":
             hx, _, hz = _pos(p)
             assert math.hypot(hx - ax, hz - az) > 6.0, (hx, hz)
+
+
+def test_spawn_disc_sits_on_the_floor(mapa):
+    """Revisão final da parte E: o disco não colide, então quem nasce fica no piso da praça (o topo do PlazaInner, 0,25), e os pés
+    afundavam 0,31 no disco (o topo do modelo ficava em 0,56). Agora o mármore aparece logo acima do piso (pelo menos 0,04, para não
+    cintilar com ele) e o topo do disco, com a estrela, fica no máximo 0,15 acima do piso: os pés não somem nele. Vale para o modelo
+    (o topo do models.json) e para a versão em blocos."""
+    floor = None
+    sx, sz = acabamento.SPAWN_AT
+    for p in _walk(_kids(mapa)["Map"]):  # o topo do piso sólido da praça embaixo do ponto de nascer
+        if p.get("class") in PART_CLASSES and _name(p).startswith("Plaza") and _flag(p, "CanCollide", True):
+            pts = _corners(p)
+            radius = (max(c[0] for c in pts) - min(c[0] for c in pts)) / 2
+            px, _, pz = _pos(p)
+            if math.hypot(sx - px, sz - pz) <= radius:
+                floor = max(floor or -1e9, max(c[1] for c in pts))
+    assert floor == pytest.approx(0.25), floor
+    row = rows()["DiscoNascer"]
+    marble = row["part_centers"]  # (o mármore é a peça Disco_<cor>: a de baixo, do pé até a borda de cima)
+    disco = next(n for n in row["parts"] if n.startswith("Disco_"))
+    top = acabamento.DISC_Y0 + row["max"][1]
+    assert top - floor <= 0.15, (top, floor)
+    assert acabamento.DISC_Y0 + 2 * marble[disco][1] - floor >= 0.04, (acabamento.DISC_Y0, marble[disco], floor)
+    disc = next(m for m, n in _found(mapa, ("DiscoNascer",)))
+    blocks = [p for p in disc.findall("Item") if p.get("class") in PART_CLASSES and _name(p) in ("Disc", "Star")]
+    assert max(c[1] for p in blocks for c in _corners(p)) - floor <= 0.15
+    assert max(c[1] for p in blocks if _name(p) == "Disc" for c in _corners(p)) - floor >= 0.04
 
 
 # ---------------------------------------------------------------------------------------------------- o orçamento
@@ -332,18 +365,12 @@ def desert_delta(ws):
 
 
 def test_desert_plaza_stays_inside_the_budget(mapa):
-    """O limite de verdade é o do celular: o que a tarefa pôs usa no máximo 50% do que sobrava de cada vista (600.000 triângulos menos
-    o que o mapa tinha antes dela, tirado da conta viva do test_swap_triangle_budget) e das peças (10.000 menos as de antes). A Task 5
-    (as zonas 6 a 8) fica com o resto."""
+    """O que a tarefa pôs usa no máximo 50% do que sobrava de cada vista (600.000 triângulos menos BEFORE, o que o mapa tinha antes dela)
+    e das peças (10.000 menos BEFORE_PARTS). (Os tetos de verdade, do mapa inteiro, são os do test_builder.)"""
     delta, parts = desert_delta(mapa)
-    later, later_parts = soon_delta(mapa)  # o que a Task 5 (as zonas 6 a 8, test_em_breve) pôs depois não entra no "antes" desta tarefa
-    live = _budget_numbers(mapa)["por zona"]
-    for n, used in delta.items():
-        base = live[n] - used - later[n]
-        assert used <= SHARE * (VIEW_CAP - base) + 1e-6, (n, used, SHARE * (VIEW_CAP - base))
-    total = len([i for i in _walk(mapa) if i.get("class") in PART_CLASSES])
-    assert parts <= SHARE * (PART_CAP - (total - parts - later_parts)), (parts, SHARE * (PART_CAP - (total - parts - later_parts)))
-    assert total <= PART_CAP and all(v <= VIEW_CAP for v in live.values())
+    for n, base in BEFORE.items():
+        assert delta[n] <= SHARE * (VIEW_CAP - base) + 1e-6, (n, delta[n], SHARE * (VIEW_CAP - base))
+    assert parts <= SHARE * (PART_CAP - BEFORE_PARTS), (parts, SHARE * (PART_CAP - BEFORE_PARTS))
     assert delta[3] > 0 and delta[0] > 0  # o Deserto e a praça (o disco)
 
 

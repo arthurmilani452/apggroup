@@ -1763,6 +1763,14 @@ def test_street_models_fit_hitbox(tmp_path):
 
 
 VIEW_RADIUS = 300  # R-A16: o que um jogador vê de uma vez (a avenida é comprida e tem névoa)
+# Os tetos do celular (R-A16d; os testes de cada família da parte E também usam estes): triângulos por vista e peças do lugar.
+VIEW_CAP, PART_CAP = 600000, 10000
+# Revisão final da parte E: a conta por vista olha do pior ponto, não só do centro de cada zona. A avenida inteira, de VIEW_STEP em
+# VIEW_STEP studs, no meio da pista e nas duas calçadas (VIEW_LANES: as pistas dos pedestres ficam em |z| 19,5), mais a praça e o meio de
+# cada terreno das bases. (Do centro da zona 1, x = 145, a vista dava 592.690; 10 studs a oeste, em x = 135, a base de 180 graus entra no
+# raio de 300 e dava 609.500.)
+VIEW_STEP = 5
+VIEW_LANES = (0.0, 20.0, -20.0)
 
 
 def _zone_centres():
@@ -1772,15 +1780,31 @@ def _zone_centres():
     return {0: (0.0, 0.0), **{n: (m["AvenueStartX"] + (n - 0.5) * m["ZoneLength"], 0.0) for n in range(1, m["ZoneCount"] + 1)}}
 
 
+def _view_points():
+    """Os lugares de onde a conta por vista olha: [(vista, x, z)]. A praça (0, 0) e o meio de cada terreno das bases (a vista 0) e a avenida
+    toda, de AvenueStartX até o fim, a cada VIEW_STEP studs em cada uma das VIEW_LANES (a vista da zona daquele trecho; o fim da avenida
+    conta na última zona). Os centros de _zone_centres estão entre eles."""
+    m = common.MAP
+    out = [(0, 0.0, 0.0)]
+    for ang in m["PlotAngles"]:
+        th = math.radians(ang)
+        out.append((0, m["PlotRadius"] * math.cos(th), m["PlotRadius"] * math.sin(th)))
+    x0, length, zl = m["AvenueStartX"], m["AvenueLength"], m["ZoneLength"]
+    for k in range(int(length // VIEW_STEP) + 1):
+        x = x0 + k * VIEW_STEP
+        n = min(m["ZoneCount"], int((x - x0) // zl) + 1)
+        out += [(n, float(x), z) for z in VIEW_LANES]
+    return out
+
+
 def _budget_numbers(ws):
-    """A conta do test_swap_triangle_budget (abaixo tem a explicação): {"por zona", "bases por zona", "dentro", "horizonte", "malha",
-    "bichinhos"} do Workspace `ws`. Também a usa o test_lawn_scatter (o gramado tira a parte dele daqui para achar o que o mapa tinha
-    antes, em vez de uma cópia dos números)."""
+    """A conta do test_swap_triangle_budget (abaixo tem a explicação) do Workspace `ws`: {"pior por zona" (de cada vista, o pior ponto:
+    (triângulos, x, z)), "pior" (o pior ponto de todos), "por zona" (o centro de cada zona, para comparar), "bases por zona" (o que as
+    bases somam no centro de cada zona), "dentro", "horizonte", "malha", "bichinhos"}."""
     stats = _models_json()
-    centres = _zone_centres()
-    view = dict.fromkeys(centres, 0)
     inside = outside = 0
     used = set()
+    seen = []  # (x, z, triângulos) de tudo que a conta por vista soma
     for name, (x, _, z), _, _ in common.ANCHORS:
         if name in PENDING_MODELS:
             continue
@@ -1791,9 +1815,7 @@ def _budget_numbers(ws):
             inside += tris
         else:
             outside += tris
-        for n, (cx, cz) in centres.items():
-            if math.hypot(x - cx, z - cz) <= VIEW_RADIUS:
-                view[n] += tris
+        seen.append((x, z, tris))
     houses = [f"Casa{n}" for n in range(1, 5) if f"Casa{n}" in stats]
     pistons = [name for name in stats if name.startswith("Pistao")]
     per_plot = max((stats[h]["triangles"] for h in houses), default=0) + stats["Cofre"]["triangles"] \
@@ -1804,19 +1826,16 @@ def _budget_numbers(ws):
     runtime = fences + ["Farm", "PlacaDono", "Esteira"]
     per_plot += max(stats[f]["triangles"] for f in fences) + 3 * stats["Farm"]["triangles"] \
         + stats["PlacaDono"]["triangles"] + stats["Esteira"]["triangles"]
-    bases = dict.fromkeys(centres, 0)
+    plots = []
     for ang in common.MAP["PlotAngles"]:
         px, pz = common.MAP["PlotRadius"] * math.cos(math.radians(ang)), common.MAP["PlotRadius"] * math.sin(math.radians(ang))
         inside += per_plot
-        for n, (cx, cz) in centres.items():
-            if math.hypot(px - cx, pz - cz) <= VIEW_RADIUS:
-                bases[n] += per_plot
-                view[n] += per_plot
+        plots.append((px, pz, per_plot))
     unique = sum(stats[name]["triangles"] for name in used) + sum(stats[h]["triangles"] for h in houses) \
         + sum(stats[name]["triangles"] for name in runtime)
     # Task 35: os bichinhos que a tela de cada jogador põe (não são âncoras): os pombos de cada bando e os caranguejos de cada
-    # trecho de areia (Map.Critters) e os cachorros e gatos dos pedestres (o pior caso: todos do bicho mais pesado, com os
-    # pedestres na zona da vista, de 0 a 5); contam em (a), (b) e, os 4 modelos, em (c)
+    # trecho de areia (Map.Critters) e os cachorros e gatos dos pedestres (o pior caso: todos do bicho mais pesado, perto de quem
+    # olha de qualquer ponto que enxergue as zonas 1 a 5, onde os pedestres andam); contam em (a), (b) e, os 4 modelos, em (c)
     text = _config()
     block = re.search(r"^Config\.Critters = \{(.*?)\n\}", text, re.S | re.M).group(1)
     per_flock = int(re.search(r"\bPerFlock = (\d+)", block).group(1))
@@ -1827,28 +1846,57 @@ def _budget_numbers(ws):
     for _, name, (x, _, z), _, _ in _critter_spots(ws):
         tris = per_flock * stats["Pombo"]["triangles"] if name == "Pombos" else per_area * stats["Caranguejo"]["triangles"]
         critters += tris
-        for n, (cx, cz) in centres.items():
-            if math.hypot(x - cx, z - cz) <= VIEW_RADIUS:
-                view[n] += tris
+        seen.append((x, z, tris))
     pets = walkers // every * max(stats["Cachorro"]["triangles"], stats["Gato"]["triangles"])
-    for n in range(0, 6):
-        view[n] += pets
     inside += critters + pets
     unique += sum(stats[name]["triangles"] for name in ("Pombo", "Caranguejo", "Cachorro", "Gato"))
-    numbers = {"por zona": view, "bases por zona": bases, "dentro": inside, "horizonte": outside, "malha": unique,
-               "bichinhos": critters + pets}
-    return numbers
+    active = int(re.search(r"\bActiveZones = (\d+)", text).group(1))  # (Config.Map: só as zonas 1 a 5 funcionam)
+    walk_end = common.MAP["AvenueStartX"] + active * common.MAP["ZoneLength"]
+
+    def look(cx, cz):
+        """(triângulos da vista de (cx, cz), o que as bases somam nela)."""
+        r2 = VIEW_RADIUS * VIEW_RADIUS
+        tris = sum(t for x, z, t in seen if (x - cx) ** 2 + (z - cz) ** 2 <= r2)
+        base = sum(t for x, z, t in plots if (x - cx) ** 2 + (z - cz) ** 2 <= r2)
+        return tris + base + (pets if cx - VIEW_RADIUS <= walk_end else 0), base
+
+    centres = {n: look(cx, cz) for n, (cx, cz) in _zone_centres().items()}
+    worst = {}
+    for n, x, z in _view_points():
+        tris, _ = look(x, z)
+        if n not in worst or tris > worst[n][0]:
+            worst[n] = (tris, x, z)
+    return {"pior por zona": worst, "pior": max(worst.values()), "por zona": {n: v[0] for n, v in centres.items()},
+            "bases por zona": {n: v[1] for n, v in centres.items()}, "dentro": inside, "horizonte": outside, "malha": unique,
+            "bichinhos": critters + pets}
+
+
+def test_view_points_cover_the_avenue():
+    """A conta por vista olha da avenida inteira (de VIEW_STEP em VIEW_STEP studs, no meio da pista e nas duas calçadas), da praça e
+    do meio de cada terreno das bases, e os centros das zonas (a conta de antes) estão entre os pontos."""
+    pts = _view_points()
+    m = common.MAP
+    xs = sorted({x for n, x, z in pts if n > 0})
+    assert xs[0] == m["AvenueStartX"] and xs[-1] == m["AvenueStartX"] + m["AvenueLength"], (xs[0], xs[-1])
+    assert all(b - a == VIEW_STEP for a, b in zip(xs, xs[1:])) and VIEW_STEP <= 10
+    assert {z for n, x, z in pts if n > 0} == {0.0, 20.0, -20.0}
+    assert sum(1 for n, x, z in pts if n == 0) == 1 + len(m["PlotAngles"])
+    keys = {(round(x, 6), round(z, 6)) for _, x, z in pts}
+    assert all((round(x, 6), round(z, 6)) in keys for x, z in _zone_centres().values())
+    # cada trecho da avenida conta na zona dele
+    assert all(n == min(m["ZoneCount"], int((x - m["AvenueStartX"]) // m["ZoneLength"]) + 1) for n, x, z in pts if n > 0)
 
 
 def test_swap_triangle_budget(tmp_path):
     """A conta do celular, R-A16 e R-A16b (no lugar do teto único de 600.000 dentro dos muros da R-A14). A avenida é comprida
     e tem névoa: um jogador nunca vê o mapa todo de uma vez, então a soma do mapa inteiro exagera o que é desenhado. O que
     conta:
-    (a) por vista: de cada centro de zona (a praça e as zonas 1 a 8), os triângulos × âncoras a até VIEW_RADIUS em (x, z)
-        e as bases dos terrenos a até VIEW_RADIUS, até 450.000 (R-A16b: as bases se veem da praça e da zona 1, então a vista
-        conta o pior caso delas, e o teto sobe de 350.000 para 450.000; R-A16c: com as fachadas das lojas a zona 1 passou de
-        450.000 por pouco, e o teto vai a 500.000 até o teste no celular do dono decidir; R-A16d: com os itens das vitrines
-        (Task 18b) e o resto das bases em 3D (Task 27) o teto vai a 600.000);
+    (a) por vista: de cada ponto de _view_points (revisão final da parte E: a avenida toda a cada VIEW_STEP studs, no meio da pista
+        e nas duas calçadas, a praça e o meio de cada terreno das bases; antes eram só os centros das zonas), os triângulos ×
+        âncoras a até VIEW_RADIUS em (x, z) e as bases dos terrenos a até VIEW_RADIUS, até VIEW_CAP = 600.000 (R-A16b: as bases
+        se veem da praça e da zona 1, então a vista conta o pior caso delas, e o teto sobe de 350.000 para 450.000; R-A16c: com
+        as fachadas das lojas a zona 1 passou de 450.000 por pouco, e o teto vai a 500.000 até o teste no celular do dono decidir;
+        R-A16d: com os itens das vitrines (Task 18b) e o resto das bases em 3D (Task 27) o teto vai a 600.000);
     (b) o mapa todo dentro dos muros, até 1.200.000 (R-A16d; era 1.000.000);
     (c) a malha guardada (o Roblox guarda a malha de um modelo uma vez: a soma dos triângulos de cada modelo diferente usado),
         até 400.000 (R-A16d; era 300.000);
@@ -1861,13 +1909,13 @@ def test_swap_triangle_budget(tmp_path):
     pesada e o pistão mais pesado em todas as vagas, no lugar de cada terreno; contam em (a), (b) e, as casas, em (c) (o
     cofre e os pistões já vinham antes). Task 27: também a cerca mais pesada (Cerca1 a 3), as 3 máquinas de dinheiro (Farm)
     da farm 10, a moldura da placa do dono (PlacaDono) e a esteira (Esteira), em (a), (b) e (c). A mensagem de erro mostra
-    os números de cada vista (já com as bases) e quanto as bases somam em cada uma ("bases por zona"). Task 35: os bichinhos
+    o pior ponto de cada vista ("pior por zona": triângulos, x, z) e o pior de todos ("pior"). Task 35: os bichinhos
     da tela (os bandos de pombos e os caranguejos de Map.Critters e os cachorros e gatos dos pedestres) também contam em (a),
     (b) e (c). O Roblox ainda simplifica de longe (RenderFidelity automática) e não desenha o que está fora da tela."""
     ws = _workspace(tmp_path)
     numbers = _budget_numbers(ws)
-    view, inside, unique, outside = numbers["por zona"], numbers["dentro"], numbers["malha"], numbers["horizonte"]
-    assert all(v <= 600000 for v in view.values()), numbers  # R-A16d
+    worst, inside, unique, outside = numbers["pior por zona"], numbers["dentro"], numbers["malha"], numbers["horizonte"]
+    assert all(v[0] <= VIEW_CAP for v in worst.values()), numbers  # R-A16d, do pior ponto de cada vista
     assert inside <= 1200000, numbers  # R-A16d
     assert unique <= 400000, numbers  # R-A16d
     assert outside <= 250000, numbers
