@@ -274,7 +274,7 @@ Decisões do plano (D-1 a D-7, o dono pode desfazer) e decisões tomadas durante
 
 ## Fase 3, parte C: polícia (18 a 21/12/2026)
 
-Decisões do plano (C-1 a C-7, o dono pode desfazer) e decisões tomadas durante a parte C. Cada uma diz o que muda para você e traz o detalhe técnico e quanto custa se estiver errada. **A parte C ainda não foi publicada**: o jogo no ar continua a v11 (parte D). A publicação só acontece com o "sim" do dono. Conferido antes de publicar: `game_check` 241 ok (as duas rodadas ocupam 846.039 e 854.096 bytes dos 1.000.000 permitidos), `guards_check` 120 ok, `police_check` 14 ok, `terrain_check` 144 ok, `swaps_check` e `models_check` sem falhas. O que só dá para ver jogando está na lista do LEIA-ME (itens 53 a 61).
+Decisões do plano (C-1 a C-7, o dono pode desfazer) e decisões tomadas durante a parte C. Cada uma diz o que muda para você e traz o detalhe técnico e quanto custa se estiver errada. **A parte C foi publicada como a v12 (22/12/2026)**, depois da revisão final, das correções dela e do "sim" do dono. Conferido no ar: `police_check` 20 ok, `game_check` 241 ok (as duas rodadas ocupam 850.294 e 854.939 bytes dos 1.000.000 permitidos), `guards_check` 120 ok, `terrain_check` 144 ok, `swaps_check` e `models_check` sem falhas e os 91 scripts do jogo iguais aos gerados. Os servidores foram reiniciados na hora, para ninguém ficar num servidor da v11 (sem polícia). A revisão final corrigiu, antes de publicar: a área atrás das lojas (e o mar da praia) contava como lugar seguro, então dava para fugir por ali; e o policial ficava parado entre um golpe e outro, então quase nunca nocauteava quem anda só um pouco mais devagar. O que só dá para ver jogando está na lista do LEIA-ME (itens 53 a 61).
 
 **Decisões do plano**
 - **Decisão C-1: A velocidade da polícia por zona.** O que muda para você: o policial anda a 13 na zona 2, 15 na 3, 17 na 4 e 19 na 5. Para fugir correndo com o malote, a esteira precisa estar no nível 7 (zona 2), 21 (3), 34 (4) e 47 (5). Na esteira 1 isso dá cerca de 5 min, 27 min, 1 h 26 e 4 h de corrida. Nas zonas altas só quem treinou foge, como a parte D pediu.
@@ -299,10 +299,11 @@ Decisões do plano (C-1 a C-7, o dono pode desfazer) e decisões tomadas durante
 **Pendências da parte C (só o que ainda pode incomodar)**
 - Só dá para ver no Studio e fica na lista de teste do `LEIA-ME`: policiais andando e perseguindo de verdade, reforço depois do alarme, policiais acordando, o nocaute de 20 s, o policial empurrando porta de loja fechada, a viatura de dia e de noite e o celular com "gráficos baixos".
 - Limpezas pequenas anotadas pelas revisões:
-  - Um policial que tropeça no caminho continua marcado como "preso" até acertar o trajeto, e o policial que sai do jogo ou é removido não nasce de novo (como os seguranças).
+  - Um policial que tropeça no caminho continua marcado como "preso" até acertar o trajeto. (O policial que cai do mapa, é arremessado longe ou é apagado agora volta para o posto.)
+  - Deixado para logo depois da v12: um policial que veio ajudar de outra zona pode, raramente, ser mandado de volta ao posto no meio da perseguição; durante a espera entre golpes o policial pode encostar por até 1 s em quem está parado no caixa; o aviso de "salvamento falhou" no servidor pode se repetir a cada segundo se o salvamento de um jogador continuar falhando. Nada disso mexe com dinheiro.
   - A porta de loja só é empurrada na perseguição, não quando o policial corre para a loja; uma pista muito curta deixa o policial parado por um momento.
   - O golpe de um policial ignora a viatura no meio do caminho.
   - Se uma peça de farda faltar, o segurança fica com a roupa de antes sem aviso, e um segurança que nasce antes da peça carregar não é vestido depois.
   - A viatura da zona 3 fica meio atrás de um poste e o brilho da zona 5 é fraco; só a zona 2 tem foto de dia e de noite.
-  - O `game_check` mostrou uma vez um aviso solto do tipo "[Economy] farm falhou" (um jogador de teste sem cofre carregado) e passou limpo na segunda rodada; não vem da polícia, mas vale ficar de olho.
+  - O aviso solto "[Economy] farm falhou" que o `game_check` mostrou uma vez vinha da própria conferência (um jogador de teste sem cofre); foi corrigido, e o dinheiro da base agora segue para os outros jogadores mesmo se um der erro.
   - Várias fotos das folhas têm detalhes de acabamento (a folha 42 tem palavras de programador nas notas, o policial de choque é escuro no fundo escuro, a tabela mostra "13.0" com ponto e não vírgula).
