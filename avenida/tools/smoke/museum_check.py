@@ -35,13 +35,6 @@ def game_sources():
     return [(n, t) for n, t in sorted(texts.items()) if n in seen]
 
 
-def museum_tree():
-    sys.path.insert(0, os.path.join(game_check.AVENIDA, "builder"))
-    import museum
-
-    return museum.build()
-
-
 def blender_centers():
     """{peça: centro} do prédio, como o Blender exportou (sem espelhar nem girar, o jogo tem de cair igual)."""
     with open(os.path.join(game_check.AVENIDA, "art", "blender", "out", "models.json"), encoding="utf-8") as f:
@@ -63,7 +56,7 @@ def build_script():
         "local SHARED_SOURCES = " + game_check.lua_list(game_check.modules(game_check.SHARED)),
         "local GAME_SOURCES = " + game_check.lua_list(game_sources()),
         "local SYSTEMS = { " + ", ".join(json.dumps(s) for s in order) + " }",
-        "local TREE = " + game_check.lua_inst(museum_tree()),
+        "local TREE = " + game_check.lua_inst(game_check.museum_tree()),
         HEAD, build_node_source(), BODY,
     ])
 

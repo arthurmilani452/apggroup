@@ -379,7 +379,7 @@ def test_each_part_draws_from_its_own_seed(monkeypatch, part):
         return rows, varied
 
     normal, shifted = build(False), build(True)
-    assert [f.name for f in normal[0]] == [f.name for f in shifted[0]] == ["Map", "Plots", "Zones", "Shops", "Police"]
+    assert [f.name for f in normal[0]] == [f.name for f in shifted[0]] == ["Map", "Plots", "Zones", "Shops", "BigHeists", "Police"]
     rows0, varied0 = flat(*normal)
     rows1, varied1 = flat(*shifted)
     assert varied0 and varied1 and varied0 != varied1, part  # a parte foi achada e o sorteio a mais mudou ela
@@ -1343,12 +1343,16 @@ def _segment_hits_obb(a, b, c, axes, half):
     return True
 
 
-def _reveal_cameras(reg):
+def _reveal_cameras(reg, shop_id):
     """As posições da câmera da revelação (Cutscenes.Show) de uma loja, no começo e no fim do movimento (Push), para o
     caixa no ponto `reg`: [(rótulo, ponto)]."""
     show = re.search(r"Show = \{ Seconds = [\d.]+, Offset = \{ (-?[\d.]+), (-?[\d.]+), (-?[\d.]+) \}.*?Push = ([\d.]+)", _config())
     assert show, "Config.Cutscenes.Show não encontrado"
     ox, oy, oz, push = (float(v) for v in show.groups())
+    near = re.search(r"Show = \{[^\n]*Near = \{([^}]*)\}", _config())
+    assert near, "Config.Cutscenes.Show.Near não encontrado"
+    scale = {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", near.group(1))}.get(shop_id, 1)
+    ox, oy, oz = ox * scale, oy * scale, oz * scale
     side = -1 if reg[2] > 0 else 1  # mesma regra do Cutscenes.Show
     cam = (reg[0] + ox, reg[1] + oy, reg[2] + side * oz)
     end = tuple(cam[i] + (reg[i] - cam[i]) * push for i in range(3))
@@ -1363,7 +1367,7 @@ def test_shop_reveal_camera_sees_register_from_road_side(tmp_path):
     for sid, shop in _kids(_kids(ws)["Shops"]).items():
         reg_part = _kids(shop)["Register"]
         reg = _pos(reg_part)
-        for label, c in _reveal_cameras(reg):
+        for label, c in _reveal_cameras(reg, sid):
             assert abs(c[2]) < abs(reg[2]), (sid, label, "câmera atrás da loja")
             blockers = []
             for p in everything:
@@ -1534,7 +1538,7 @@ def test_open_front_doors_leave_the_shop_free(tmp_path):
                 # a folha aberta fica de lado, rente ao batente dela
                 assert max(abs(u) for u in us) <= DOOR_GAP / 2 + 1.0, (sid, way, max(abs(u) for u in us))
                 assert (max(ds) > d1 + 6) if way > 0 else (min(ds) < d0 - 6), (sid, way, "abriu para o lado certo")
-                for label, cam in _reveal_cameras(reg):
+                for label, cam in _reveal_cameras(reg, sid):
                     assert not _segment_hits_obb(cam, reg, c, axes, half), (sid, way, label)
             inner = min(abs(q[0]) for _, corners in leaves for q in corners)
             assert 2 * inner >= 14, (sid, way, "passagem", 2 * inner)

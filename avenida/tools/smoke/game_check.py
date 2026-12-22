@@ -107,7 +107,7 @@ PLACE = os.path.join(AVENIDA, "place", "AvenidaDoAssalto.rbxlx")
 REMOTES = {
     "State": "RemoteEvent", "Buy": "RemoteFunction", "Attack": "RemoteEvent", "Effect": "UnreliableRemoteEvent",
     "Event": "RemoteEvent", "Notify": "RemoteEvent", "Alarm": "RemoteEvent", "TitleDone": "RemoteEvent",
-    "SendFeedback": "RemoteFunction",
+    "SendFeedback": "RemoteFunction", "HeistKey": "RemoteEvent",
 }
 # chaves do StateSnapshot (plano) que o Economy.Snapshot tem de mandar
 SNAPSHOT_KEYS = (
@@ -265,6 +265,14 @@ def zipline_model():
     return world.build_zipline(Inst("Model", "Map"), world.Placer())
 
 
+def museum_tree():
+    """A pasta BigHeists com o Museu do Sol, montada agora pelo gerador (museum.build): Inst."""
+    sys.path.insert(0, os.path.join(AVENIDA, "builder"))
+    import museum
+
+    return museum.build()
+
+
 def lua_value(v):
     """Uma propriedade ou um atributo do gerador (tools/rbxlx.py) como valor Luau; o Token (enum) vira { token = n }."""
     from rbxlx import CF, Color, Color8, Token, UDim2, V3
@@ -357,6 +365,7 @@ def build_checks_script():
         "local FRONT_DOORS = {\n" + "".join(f"\t[{json.dumps(sid)}] = {lua_inst(door)},\n" for sid, door in front_doors().items()) + "}",
         "local CLOSED_SIGNS = {\n" + "".join(f"\t[{json.dumps(sid)}] = {lua_inst(sign)},\n" for sid, sign in closed_signs().items()) + "}",
         "local ZIPLINE = " + lua_inst(zipline_model()),
+        "local BIG_HEISTS = " + lua_inst(museum_tree()),
         "local HITBOX_FAMILIES = {" + ", ".join(f"[{json.dumps(n)}] = true" for n in hitbox_families()) + "}",
         default_data(),
         f"""
@@ -463,6 +472,11 @@ do
 		buildNode(ZIPLINE, Workspace:FindFirstChild("Map") or Workspace)
 		out.ziplineBuilt = true
 	end
+end
+
+-- 1d) os golpes grandes (o Museu do Sol): o lugar publicado que não tem a pasta ganha a do gerador de agora
+if not Workspace:FindFirstChild("BigHeists") then
+	buildNode(BIG_HEISTS, Workspace)
 end
 
 -- 2) o que o Main faz ao ligar
@@ -2501,7 +2515,7 @@ def check(result):
     for r in result["inits"]:
         row(r["ok"], f"{r['name']}.Init em {r['ms']:.0f} ms" + (f": {r['err']}" if r["err"] else ""))
     rem = result["remotes"]
-    row(rem["folder"] and not rem["missing"], "ReplicatedStorage.Remotes com os 9 remotes do contrato e as classes certas"
+    row(rem["folder"] and not rem["missing"], f"ReplicatedStorage.Remotes com os {len(REMOTES)} remotes do contrato e as classes certas"
         + (f" (faltam: {rem['missing']})" if rem["missing"] else ""))
     g = result["guards"]
     row(g["folder"] and g["posts"] > 0 and g["spawned"] == g["posts"],

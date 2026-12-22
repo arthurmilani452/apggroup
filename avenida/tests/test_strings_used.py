@@ -140,6 +140,13 @@ def hud_counters():
     return re.findall(r'"(\w+)"', m.group(1))
 
 
+def museum_symbols():
+    text = open(os.path.join(SHARED, "MuseumRules.luau"), encoding="utf-8").read()
+    m = re.search(r"\.SYMBOLS = (\d+)", text)
+    assert m, "MuseumRules.SYMBOLS não achado"
+    return int(m.group(1))
+
+
 def loot_items():
     """Os itens das vitrines (o Item de cada lugar do LootSpots, gerado pelo build.py)."""
     with open(os.path.join(SHARED, "LootSpots.luau"), encoding="utf-8") as f:
@@ -164,6 +171,7 @@ def prefix_rules():
         "ZONE_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
         "BASE_ROW_": base_panel_kinds(),
         "BASE_ICON_": base_panel_kinds(),
+        "MUSEUM_SYMBOL_": [str(n) for n in range(1, museum_symbols() + 1)],
     }
 
 

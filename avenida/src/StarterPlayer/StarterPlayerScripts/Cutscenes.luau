@@ -412,7 +412,7 @@ function Cutscenes.Show(shopId: string, seconds: number?): boolean
 	local register = shop:FindFirstChild("Register")
 	local target = if register and register:IsA("BasePart") then register.Position else shop:GetPivot().Position
 	local roadSide = if target.Z > 0 then -1 else 1
-	local offset = Vector3.new(S.Offset[1], S.Offset[2], roadSide * S.Offset[3])
+	local offset = Vector3.new(S.Offset[1], S.Offset[2], roadSide * S.Offset[3]) * (S.Near[shopId] or 1)
 	local caption = if S.Caption then Locale.T("CUT_UNLOCKED", { name = Locale.T("SHOP_" .. shopId) }) else nil
 	startWatchdog()
 	task.spawn(
