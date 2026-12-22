@@ -67,6 +67,13 @@ o plano da polícia (`docs/superpowers/plans/2026-12-18-avenida-fase3-parteC-pol
   quadros posados.
 - **Nada de publicar** sem o "sim" do dono.
 
+- **Ferramentas do dono (22/12):** ele quer as animações, cenas e efeitos no VFX Studio, no Moon Animator e no editor de animação do
+  Roblox. Os três rodam só no Studio do computador dele, então cada um tem um lugar que recebe a versão dele, e a nossa, por código,
+  vale enquanto ela não chega: efeitos em `ReplicatedStorage/VFX/<Nome>` (pelo `FX.Play`), corpo em `Config.Animations.<Clipe>` (o ID
+  publicado no grupo dono do jogo; `BodyAnim.Play`), câmera das cenas em `ReplicatedStorage/CameraPaths/<Nome>`.
+- **Aviso de animação:** `Remotes.Event:FireAllClients("EscapeAnim", { Kind, UserId?, Model?, At, To?, Seconds?, Place? })`; a tela
+  toca pelo `EscapeFX.On(data)`. As Tasks 7 (telas) e 8 (Blender) andam em cópias separadas; esta trilha faz o servidor e a barrinha.
+
 ## Review Focus
 
 1. **Jogador sai do jogo escondido, no skate ou com casca no chão.** O esconderijo fica livre, as cascas dele somem e nada

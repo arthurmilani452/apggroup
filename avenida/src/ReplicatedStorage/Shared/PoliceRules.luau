@@ -21,7 +21,8 @@
 	                                      zona vizinha que tenha polícia; a de baixo primeiro, no empate vale a ordem do Id
 
 	Officer = { Zone, X, Z, AttackerId?, AttackerUntil, AlarmShop?, Target? }
-	Person  = { Id, X, Z, Carrying, Holding (shopId do HeldBy)?, Tutorial (ainda no tutorial), Knocked }
+	Person  = { Id, X, Z, Carrying, Holding (shopId do HeldBy)?, Tutorial (ainda no tutorial), Knocked,
+	            Vanished? (fumaça ou esconderijo: ninguém escolhe), PickRadius? (rastro frio: só de perto; nil = ChaseRadius) }
 ]]
 
 local Config = require(script.Parent.Config)
@@ -49,6 +50,8 @@ export type Person = {
 	Holding: string?,
 	Tutorial: boolean,
 	Knocked: boolean,
+	Vanished: boolean?,
+	PickRadius: number?,
 }
 
 function PoliceRules.ZoneAt(x: number, z: number): number
@@ -90,10 +93,11 @@ function PoliceRules.LevelToEscape(zone: number): number
 	return level
 end
 
--- pode ser alvo desta zona? (fora: tutorial, nocauteado, lugar seguro, outra zona)
+-- pode ser alvo desta zona? (fora: tutorial, nocauteado, sumido, lugar seguro, outra zona)
 local function eligible(officer: Officer, person: Person): boolean
 	return not person.Tutorial
 		and not person.Knocked
+		and not person.Vanished
 		and not PoliceRules.Safe(person.X, person.Z)
 		and PoliceRules.ZoneAt(person.X, person.Z) == officer.Zone
 end
@@ -148,7 +152,7 @@ function PoliceRules.Pick(officer: Officer, people: { Person }, now: number): nu
 		if holdsAlarm(officer, person) then
 			table.insert(holders, person)
 		end
-		if person.Carrying and dist(person) <= P.ChaseRadius then
+		if person.Carrying and dist(person) <= (person.PickRadius or P.ChaseRadius) then
 			table.insert(carriers, person)
 		end
 	end

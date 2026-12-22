@@ -106,6 +106,15 @@ return function(t)
 	t.eq(R.Pick(officer({ Target = 9 }), { person(2, 5) }, now), 2, "alvo que saiu: escolhe outro")
 	t.eq(R.Pick(officer(), {}, now), nil, "ninguém por perto")
 
+	-- fuga: sumido e rastro frio (plano da fuga, Task 1)
+	t.eq(R.Pick(officer(), { person(1, 5, { Vanished = true }) }, now), nil, "sumido não é alvo")
+	t.eq(R.Pick(officer({ Target = 1 }), { person(1, 5, { Vanished = true }) }, now), nil, "quem some deixa de ser o alvo de antes")
+	t.eq(R.Pick(officer(), { person(1, 14, { PickRadius = 15 }) }, now), 1, "raio do rastro frio: a 14 é alvo")
+	t.eq(R.Pick(officer(), { person(1, 16, { PickRadius = 15 }) }, now), nil, "raio do rastro frio: a 16 não")
+	t.eq(R.Pick(officer(), { person(1, 49) }, now), 1, "sem rastro frio: a 49 é alvo")
+	t.eq(R.Pick(officer({ AttackerId = 1, AttackerUntil = now + 5 }), { person(1, 5, { Carrying = false, Vanished = true }) }, now), nil, "atacante sumido não é alvo")
+	t.eq(R.Pick(officer({ AlarmShop = "Posto" }), { person(1, 5, { Carrying = false, Holding = "Posto", Vanished = true }) }, now), nil, "quem segura o caixa sumido não é alvo")
+
 	-- desistência
 	t.check(not R.GiveUp(0, 14.9), "14,9 s não desiste")
 	t.check(R.GiveUp(0, 15), "15 s desiste")

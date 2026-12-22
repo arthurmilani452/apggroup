@@ -496,6 +496,26 @@ Config.Police = {
 -- Farda nova (parte C, Task 8; spec C.1): Posto = Policial, Eletronicos = tropa de choque, Joalheria = agente do FBI, e o
 -- Policial da patrulha (Task 4) com a farda do Posto. Cada tipo veste as peças do Blender da lista Gear (Config.Models, que o
 -- Models carrega em Models3D); a peça que não chegou fica feita por código, como era.
+-- Fuga (plano 2026-12-22-avenida-fuga; as contas no Shared/EscapeRules, o servidor no Game/Escape). Smoke: Cloud = a nuvem (s), After =
+-- quanto ainda fica sumido depois dela, Radius = quem está perto também esquece. Banana: Slip = tempo caído, Life = some sozinha,
+-- OnGround = cascas de um jogador no chão ao mesmo tempo, Trigger = a que distância o policial pisa (studs). Skate: Bonus = o que soma
+-- na velocidade base, FallTime = sem o bônus depois de levar um golpe. Hide: Max = o máximo escondido, Grace = a folga ao sair,
+-- Cooldown = espera para o MESMO esconderijo, Seen = policial a até aqui vê a pessoa entrar, Step = o passo até o esconderijo (o
+-- antitrapaça do malote não pode cair), PerZone = quantos o mapa marca. Sewer: Travel = a viagem, Cooldown = espera por jogador. Cold =
+-- o rastro frio: por Time s a polícia só escolhe quem está a até Radius studs.
+Config.Escape = {
+	Smoke = { Price = 2500, Max = 3, Cloud = 6, Radius = 25, After = 4 },
+	Banana = { Price = 800, Max = 3, Slip = 2, Life = 20, OnGround = 2, Trigger = 1.5 },
+	Skate = { Price = 60000, Bonus = 3, FallTime = 3 },
+	Hide = { Max = 20, Grace = 1.5, Cooldown = 30, Seen = 8, Step = 4, PerZone = { 4, 6 }, Zones = { 2, 3, 4, 5 } },
+	Sewer = { Travel = 2, Cooldown = 30, MinPerZone = 2 },
+	Cold = { Time = 10, Radius = 15 },
+	EscapedAfter = 15,
+	UseRate = 4, -- pedidos ao remoto Escape por segundo por jogador
+	Keys = { Smoke = "F", Banana = "G", Skate = "B" },
+	Order = { "Smoke", "Banana", "Skate" }, -- a ordem na barrinha e na aba do ferro-velho
+}
+
 Config.GuardLook = {
 	BuildTimeout = 5, -- (s) se o Roblox não montar o R15 nesse tempo (ou der erro), usa o corpo de blocos antigo
 	SlowRetryAfter = 60, -- (s) depois de uma demora, os próximos saem de blocos por este tempo; depois tenta o R15 de novo
@@ -1606,6 +1626,7 @@ Config.Analytics = {
 	Heist = "assalto",
 	Loot = "roubo_item", -- item de vitrine entregue (campos: shop, rarity, item)
 	PoliceRecovered = "policia_recuperou", -- a polícia recuperou o que o nocauteado levava (valor: dinheiro; campos: kind, shop)
+	EscapeBuy = "fuga_compra", EscapeUse = "fuga_uso", Hide = "esconderijo", Escaped = "fugiu", -- a fuga (campos: item)
 	SessionEnd = "sessao_fim",
 	LogInStudio = false, -- true: envia de verdade também no Studio (senão só imprime uma vez por evento)
 	MaxFields = 3, -- o Roblox aceita até 3 campos extras por evento
