@@ -823,6 +823,9 @@ Config.Terrain = {
 
 -- Paleta do Figma "Avenida do Assalto: UI" (hex)
 Config.UI = {
+	Delivery = { Count = 0.4, Step = 0.14, Life = 4, OrbitGrace = 0.7 },
+	Comic = { Ink = "#0E1027", Panel = "#171B39", Slot = "#242C54", Paper = "#FFF5DA", Action = "#FFCE22", Gain = "#50F994", Danger = "#FF3455" },
+	Motion = { Press = 0.07, Release = 0.12, Down = 0.96, Hover = 1.03, Travel = 2, Close = 0.14, SoundGap = 0.05, BuyQuiet = 0.5 },
 	Colors = {
 		Painel = "#16213E", PainelClaro = "#1F2D52", Borda = "#0B1226",
 		Texto = "#FFFFFF", TextoSuave = "#B8C4E0",
@@ -864,18 +867,20 @@ Config.UI = {
 		ScrollBar = 6,
 		CheckEvery = 0.3, -- de quanto em quanto tempo confere se o jogador saiu do terreno / se afastou do balcão (s)
 		Base = { W = 680, H = 600, StatsH = 60, RowH = 84, RowGap = 8, IconSize = 56, ActionW = 160, ButtonH = 38 },
-		Shop = { W = 880, H = 620, TabH = 44, TabGap = 8, CardW = 264, CardH = 236, CardGap = 12, ChipW = 150, ChipH = 44, ButtonH = 54, IconSize = 64 },
+		Shop = { W = 1136, H = 640, TabH = 46, TabGap = 10, First = 0.9, Again = 0.2, Drop = 0.3 },
 		TabTween = 0.25,
 	},
-	Settings = { W = 520, H = 320, RowH = 100, RowGap = 12, ButtonW = 150, ButtonH = 52 }, -- painel de Ajustes (2 linhas: gráficos e som)
+	Settings = { W = 680, H = 452, RowH = 108, RowGap = 10, ButtonW = 172, ButtonH = 84 },
 	Feedback = { W = 560, H = 440, StarSize = 64, StarGap = 10, BoxH = 150, ButtonH = 56 }, -- painel de Opinião (estrelas, texto, Enviar)
 	-- celular: todo botão (painéis, abas, X, Base, Ajustes) pega o toque numa área de pelo menos MinPx px na tela,
 	-- já com o UIScale (a área invisível cresce em volta do botão; o desenho não muda)
-	Touch = { MinPx = 44 },
+	Touch = { MinPx = 45 }, -- 1 px de folga para o arredondamento dos offsets sob UIScale
 }
 
 -- Sons (rbxassetid://...; vazio = mudo). A chave é o nome do efeito (Remotes.Effect) ou do aviso.
 Config.Sounds = {
+	UiPress = "", UiOpen = "", UiClose = "", UiTab = "",
+	UiEquip = "", UiBuy = "", UiDeny = "", ShutterUp = "",
 	Siren = "rbxassetid://140694062151992", Pistons = "", Decoder = "", Dizzy = "", Shout = "", Throw = "", Tracer = "", CameraSpot = "", Laser = "", CashRain = "", BagGlow = "",
 	Alarm = "", -- faixa vermelha de invasão
 	Boing = "rbxassetid://128157788139289", -- o trampolim (Task 23: o som_boing do Shared/AssetIds, art/sons/boing.ogg)

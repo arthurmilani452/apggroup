@@ -159,6 +159,7 @@ def prefix_rules():
     return {
         "WEAPON_": weapons,
         "WDETAIL_": weapons,
+        "SHOP_MECH_": weapons,
         "SHOP_": shops,
         "SIGN_": shops,
         "ITEM_": loot_items(),

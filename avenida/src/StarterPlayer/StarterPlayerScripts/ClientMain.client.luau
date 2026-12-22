@@ -469,8 +469,15 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 			Juice.MoneyPop(root, "+$" .. moneyText(amount), C.Green)
 		end
 		Juice.Confetti(gui)
-		toast(Locale.T("DELIVERED_TOAST", { amount = moneyText(amount) }), "good", true)
-		toastDrops(data.drops)
+		local ok, err = pcall(function()
+			local card = require(script.Parent.DeliveryCard)
+			card.Show(playerGui, amount, data.drops, moneyText)
+		end)
+		if not ok then
+			warn("[ClientMain] DeliveryCard falhou:", err)
+			toast(Locale.T("DELIVERED_TOAST", { amount = moneyText(amount) }), "good", true)
+			toastDrops(data.drops)
+		end
 	elseif kind == "Tutorial" and type(data) == "table" then
 		pcall(TutorialUI.SetStep, data.step)
 	elseif kind == "FirstDelivery" then

@@ -1,14 +1,4 @@
---[[
-	JunkShop (ModuleScript em StarterPlayer > StarterPlayerScripts)
-	Painel "FERRO-VELHO" (Figma, Tela 4): carteira e Peças no cabeçalho e três abas (UIPageLayout):
-	Armas (comprar / subir estrela), Pistões e Decodificadores.
-	  JunkShop.Start()           - liga o ProximityPrompt do balcão (o servidor não faz nada no Triggered: a tela abre o painel)
-	  JunkShop.Open(snapshot)    - abre; fecha sozinho se o jogador passar de Config.Economy.ShopRadius do balcão
-	  JunkShop.Update(snapshot)  - chamado a cada State: recalcula preços e botões
-	  JunkShop.Close()
-	Os botões usam as mesmas regras do servidor (PurchaseRules) e chamam Buy:InvokeServer(tipo, id).
-]]
-
+-- Uma vitrine por sessão de compra. Só a seleção atual monta um modelo.
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,9 +6,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Config = require(Shared:WaitForChild("Config"))
-local Formulas = require(Shared:WaitForChild("Formulas"))
+local View = require(Shared:WaitForChild("ShopView"))
+local Builder = require(Shared:WaitForChild("WeaponBuilder"))
+local Input = game:GetService("UserInputService")
+local Gui = game:GetService("GuiService")
+local Tweens = game:GetService("TweenService")
+local UISound = require(script.Parent.UISound)
 local Locale = require(Shared:WaitForChild("Locale"))
-local PurchaseRules = require(Shared:WaitForChild("PurchaseRules"))
 
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
@@ -42,21 +36,32 @@ local WEAPON_ICON = {
 local PISTON_ICON = { Ferro = "pistao_ferro", Aco = "pistao_aco", Blindado = "pistao_blindado" }
 local DECODER_ICON = { Comum = "decod_comum", Raro = "decod_raro", Epico = "decod_epico" }
 
-type Card = {
-	Id: string,
-	Kind: string, -- "Weapon" | "Piston" | "Decoder"
-	Stars: TextLabel?,
-	Info: TextLabel,
-	Have: TextLabel?,
-	Button: TextButton?,
-	ButtonText: TextLabel?,
+local latest: any = nil
+local state: any = nil
+local first = true
+local palette = Config.UI.Comic
+local ink = Color3.fromHex(palette.Ink)
+local panel = Color3.fromHex(palette.Panel)
+local slot = Color3.fromHex(palette.Slot)
+local paper = Color3.fromHex(palette.Paper)
+local yellow = Color3.fromHex(palette.Action)
+local green = Color3.fromHex(palette.Gain)
+local number = Enum.Font.BuilderSansExtraBold
+local title = Enum.Font.Bangers
+local T = Locale.T
+local categories = {
+	{ kind = "Weapon", tab = "TAB_WEAPONS", defs = Config.Weapons, icons = WEAPON_ICON, order = "Index" },
+	{ kind = "Piston", tab = "TAB_PISTONS", defs = Config.Pistons, icons = PISTON_ICON, order = "Points" },
+	{ kind = "Decoder", tab = "TAB_DECODERS", defs = Config.Decoders, icons = DECODER_ICON, order = "Points" },
 }
 
-local latest: any = nil
-local state: { Shell: PanelKit.PanelShell, Cards: { Card }, Wallet: TextLabel, Parts: TextLabel, Alive: boolean }? = nil
-
-local function hex(name: string): string
-	return Config.UI.Colors[name]
+local function itemName(kind: string, id: string)
+	if kind == "Weapon" then
+		return T("WEAPON_" .. id)
+	elseif kind == "Piston" then
+		return T("HUD_PIS_" .. id)
+	end
+	return T("HUD_DEC_" .. id)
 end
 
 local function sortedIds(table_: { [string]: any }, key: string): { string }
@@ -107,239 +112,371 @@ local function nearShop(): boolean
 	return (root.Position - point.WorldPosition).Magnitude <= Config.Economy.ShopRadius
 end
 
-local function oneDecimal(n: number): string
-	return tostring(math.floor(n * 10 + 0.5) / 10)
+local function block(parent, name, pos, size, color, layer)
+	return UI.create("Frame", {
+		Name = name, Position = pos, Size = size, BackgroundColor3 = color,
+		BorderSizePixel = 0, ZIndex = layer or 4, Parent = parent,
+	}, { UI.corner(12), UI.border(ink, 2) })
 end
 
----------------------------------------------------------------------
--- Cards
----------------------------------------------------------------------
--- spec: Kind, Id, Name, Icon, IconText, Color, WithStars, WithDetail, WithHave, Selling
-local function buildCard(page: Instance, order: number, spec: any): Card
-	local card = UI.create("Frame", {
-		Name = "Card" .. spec.Id,
-		LayoutOrder = order,
-		BackgroundColor3 = C.Row,
-		ZIndex = 3,
-		Parent = page,
-	}, { UI.corner(14), UI.border(C.Dark, 3) })
-
-	local box = UI.create("Frame", {
-		Name = "IconBox",
-		Position = UDim2.fromOffset(10, 10),
-		Size = UDim2.fromOffset(S.IconSize, S.IconSize),
-		BackgroundColor3 = spec.Color,
-		ZIndex = 4,
-		Parent = card,
-	}, { UI.corner(12), UI.border(C.Dark, 2), UI.shine() })
-	UI.icon({
-		Name = "Icon",
-		Position = UDim2.fromOffset(4, 4),
-		Size = UDim2.new(1, -8, 1, -8),
-		StrokeThickness = 2,
-		ZIndex = 5,
-		Parent = box,
-	}, AssetIds[spec.Icon], spec.IconText)
-
-	local left = S.IconSize + 20
-	UI.label({
-		Name = "Name",
-		Position = UDim2.fromOffset(left, 10),
-		Size = UDim2.new(1, -(left + 10), 0, 32),
-		Text = spec.Name,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		ZIndex = 4,
-		Parent = card,
-	})
-	local stars: TextLabel? = nil
-	if spec.WithStars then
-		stars = UI.label({
-			Name = "Stars",
-			Position = UDim2.fromOffset(left, 46),
-			Size = UDim2.new(1, -(left + 10), 0, 26),
-			RichText = true,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			ZIndex = 4,
-			Parent = card,
-		})
-	end
-	local info = UI.label({
-		Name = "Info",
-		Position = UDim2.fromOffset(10, S.IconSize + 18),
-		Size = UDim2.new(1, -20, 0, 22),
-		TextColor3 = C.TextSoft,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		StrokeThickness = 1.5,
-		ZIndex = 4,
-		Parent = card,
-	})
-	if spec.Detail then
-		UI.label({
-			Name = "Detail",
-			Position = UDim2.fromOffset(10, S.IconSize + 44),
-			Size = UDim2.new(1, -20, 0, S.CardH - (S.IconSize + 44) - S.ButtonH - 16),
-			Text = spec.Detail,
-			TextColor3 = C.White,
-			TextWrapped = true,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextYAlignment = Enum.TextYAlignment.Top,
-			StrokeThickness = 1.2,
-			ZIndex = 4,
-			Parent = card,
-		})
-	end
-	local have: TextLabel? = nil
-	if spec.WithHave then
-		have = UI.label({
-			Name = "Have",
-			Position = UDim2.fromOffset(10, S.IconSize + 44),
-			Size = UDim2.new(1, -20, 0, 26),
-			TextColor3 = C.White,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			StrokeThickness = 1.5,
-			ZIndex = 4,
-			Parent = card,
-		})
-	end
-
-	local result: Card = { Id = spec.Id, Kind = spec.Kind, Stars = stars, Info = info, Have = have }
-	local buttonPos = UDim2.new(0, 10, 1, -(S.ButtonH + 10))
-	if spec.Selling == false then
-		-- não está à venda: só mostra "Só no assalto"
-		local tag = UI.create("Frame", {
-			Name = "NotForSale",
-			Position = buttonPos,
-			Size = UDim2.new(1, -20, 0, S.ButtonH),
-			BackgroundColor3 = C.Gray,
-			ZIndex = 4,
-			Parent = card,
-		}, { UI.corner(), UI.border(C.Dark, 3) })
-		UI.label({
-			Size = UDim2.new(1, -12, 1, -12),
-			Position = UDim2.fromOffset(6, 6),
-			Text = Locale.T("SHOP_ONLY_HEIST"),
-			ZIndex = 5,
-			Parent = tag,
-		})
-		return result
-	end
-	local button: TextButton, buttonText: TextLabel
-	button, buttonText = UI.button({
-		Name = "Buy",
-		Position = buttonPos,
-		Size = UDim2.new(1, -20, 0, S.ButtonH),
-		BackgroundColor3 = C.Gray,
-		ZIndex = 4,
-		Parent = card,
-	}, "", function()
-		local snap = latest
-		local kind = spec.Kind
-		if kind == "Weapon" and type(snap) == "table" and snap.Weapons and snap.Weapons[spec.Id] then
-			kind = "Star" -- já tem a arma: o botão sobe a estrela
-		end
-		PanelKit.Buy(button, kind, spec.Id, snap)
-	end)
-	result.Button = button
-	result.ButtonText = buttonText
-	return result
+local function label(parent, name, pos, size, text, color, font, maxSize)
+	local item = UI.create("TextLabel", {
+		Name = name, Position = pos, Size = size, Text = text, TextScaled = true,
+		TextColor3 = color, BackgroundTransparency = 1, Font = font or number,
+		ZIndex = 7, Parent = parent,
+	}, { UI.create("UITextSizeConstraint", { MinTextSize = 12, MaxTextSize = maxSize or 24 }) })
+	return item
 end
 
-local function refreshWeapon(card: Card, snap: any)
-	local id = card.Id
-	local def = Config.Weapons[id]
-	local star = if snap.Weapons then snap.Weapons[id] else nil
-	local button, text = card.Button, card.ButtonText
-	if not (button and text) then
-		return
+local function button(parent, name, pos, size, text, fn)
+	local b, caption = UI.button({
+		Name = name, Position = pos, Size = size, BackgroundColor3 = slot, Parent = parent, ZIndex = 5,
+	}, text, fn)
+	b:FindFirstChildOfClass("UIGradient"):Destroy()
+	caption:FindFirstChildOfClass("UIStroke"):Destroy()
+	caption.Font = number
+	caption.TextColor3 = paper
+	UI.create("UITextSizeConstraint", { MinTextSize = 12, MaxTextSize = 24, Parent = caption })
+	return b, caption
+end
+
+local function equipped()
+	local character = Players.LocalPlayer.Character
+	local tool = character and character:FindFirstChildOfClass("Tool")
+	local id = tool and tool:GetAttribute("WeaponId")
+	return if id and Config.Weapons[id] then id else "Soco"
+end
+
+local function showModel(s)
+	if s.preview then
+		s.preview:Destroy()
 	end
-	local maxStars = Config.Stars.MaxTest
-	local owned = type(star) == "number" and star > 0
-	if card.Stars then
-		local filled = if owned then math.min(star :: number, maxStars) else 0
-		card.Stars.Text = string.format(
-			'<font color="%s">%s</font><font color="%s">%s</font>',
-			hex("Dinheiro"),
-			string.rep("★", filled),
-			hex("Cinza"),
-			string.rep("★", maxStars - filled)
-		)
-	end
-	card.Info.Text = Locale.T("SHOP_DAMAGE_RANGE", {
-		damage = oneDecimal(Formulas.WeaponDamage(id, if owned then star :: number else 1)),
-		range = def.Range,
-	})
-	if owned then
-		local valid, _, reason = PurchaseRules.Validate(snap, "Star", id)
-		if reason == "MAX_LEVEL" then
-			PanelKit.Style(button, text, "gray", Locale.T("SHOP_STAR_MAX"))
-			return
-		end
-		local money, parts = Formulas.StarCost(id, (star :: number) + 1)
-		local line = Locale.T("SHOP_STAR_UP", { n = (star :: number) + 1 })
-			.. "\n"
-			.. Locale.T("SHOP_AND_PARTS", { price = PanelKit.Money(money), parts = parts })
-		PanelKit.Style(button, text, if valid then "green" else "gray", line)
+	local area = s.stage
+	local def, id = categories[s.tab], s.id
+	local rotate = s.tab == 1 and id ~= "Soco"
+	s.spin.Visible = rotate
+	local item
+	if not rotate then
+		item = UI.icon({
+			Name = "ItemIcon", Size = UDim2.fromScale(0.82, 0.86), ZIndex = 6, Parent = area,
+		}, AssetIds[def.icons[id]], itemName(def.kind, id))
 	else
-		local valid, _, reason = PurchaseRules.Validate(snap, "Weapon", id)
-		local price = PanelKit.Money(def.Price)
-		if reason == "NEED_BLUEPRINT" then
-			PanelKit.Style(button, text, "gray", Locale.T("SHOP_AND_BLUEPRINT", { price = price }))
-		else
-			PanelKit.Style(button, text, if valid then "green" else "gray", price)
+		item = UI.create("ViewportFrame", {
+			Name = "Weapon", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+			Ambient = Color3.fromRGB(184, 183, 204), LightColor = paper,
+			LightDirection = Vector3.new(-0.5, -0.9, -1), Active = true, ZIndex = 6, Parent = area,
+		})
+		local camera = UI.create("Camera", { FieldOfView = 32, Parent = item })
+		item.CurrentCamera = camera
+		local model = Builder.Weapon(id)
+		model.Parent = item
+		local center, size = model:GetBoundingBox()
+		local anchor = center:ToObjectSpace(model:GetPivot())
+		local axis = if size.Y > size.X and size.Y > size.Z then CFrame.Angles(0, 0, -math.pi / 2)
+			elseif size.Z > size.X then CFrame.Angles(0, math.pi / 2, 0) else CFrame.identity
+		local yaw = 0.24
+		local function render()
+			local px = item.AbsoluteSize
+			local aspect = math.clamp(px.X / math.max(1, px.Y), 0.5, 1.55)
+			local distance = size.Magnitude * (0.51 / (math.tan(math.rad(16)) * aspect) + 0.1)
+			camera.CFrame = CFrame.new(0, 0, distance)
+			model:PivotTo(CFrame.Angles(-0.28, yaw, 0.44) * axis * anchor)
 		end
+		render()
+		item:GetPropertyChangedSignal("AbsoluteSize"):Connect(render)
+		local drag, startX, startYaw
+		item.InputBegan:Connect(function(event)
+			if event.UserInputType == Enum.UserInputType.MouseButton1 or event.UserInputType == Enum.UserInputType.Touch then
+				drag, startX, startYaw = event, event.Position.X, yaw
+			end
+		end)
+		item.InputChanged:Connect(function(event)
+			if drag and (event == drag or event.UserInputType == Enum.UserInputType.MouseMovement) then
+				yaw = startYaw + (event.Position.X - startX) * 0.025
+				render()
+			end
+		end)
+		item.InputEnded:Connect(function(event)
+			if event == drag or event.UserInputType == Enum.UserInputType.MouseButton1 then
+				drag = nil
+			end
+		end)
+	end
+	s.preview = item
+	item.AnchorPoint = Vector2.new(0.5, 0.5)
+	local goal = UDim2.fromScale(0.5, 0.5)
+	if UI.reduced() or s.intro then
+		item.Position = goal
+	else
+		item.Position = UDim2.fromScale(0.5, -0.55)
+		Tweens:Create(item, TweenInfo.new(S.Drop, Enum.EasingStyle.Back), { Position = goal }):Play()
 	end
 end
 
-local function refreshItem(card: Card, snap: any, defs: any, owned: any, pointsKey: string)
-	local def = defs[card.Id]
-	card.Info.Text = Locale.T(pointsKey, { n = def.Points })
-	if card.Have then
-		card.Have.Text = Locale.T("SHOP_HAVE", { n = if owned then owned[card.Id] or 0 else 0 })
-	end
-	if card.Button and card.ButtonText then
-		local valid = PurchaseRules.Validate(snap, card.Kind, card.Id)
-		PanelKit.Style(card.Button, card.ButtonText, if valid then "green" else "gray", PanelKit.Money(def.Price or 0))
+local function showStats(s, id)
+	local using = equipped()
+	local before = View.Stats(latest, using, false)
+	local after = View.Stats(latest, id, true)
+	s.versus.Text = T("SHOP_AGAINST", { name = T("WEAPON_" .. using) })
+	for i, row in s.rows do
+		local delta = View.Delta(i, before[i], after[i])
+		local color = if delta > 0 then green elseif delta < 0 then C.Orange else paper
+		row.value.TextColor3 = color
+		row.value.Text = string.format("%g → %g", before[i], after[i]) .. (if i == 3 then " s" else "")
+		local max = math.max(before[i], after[i], 0.01)
+		row.fill.Size = UDim2.fromScale(after[i] / max, 1)
+		row.fill.BackgroundColor3 = color
+		row.mark.Position = UDim2.fromScale(before[i] / max, 0)
 	end
 end
 
 local function refresh()
 	local s = state
-	local snap = latest
-	if not s or type(snap) ~= "table" then
+	if not s or not s.id or not latest then
 		return
 	end
-	s.Wallet.Text = "$" .. PanelKit.Full(snap.Wallet or 0)
-	s.Parts.Text = PanelKit.Full(snap.Parts or 0)
-	for _, card in s.Cards do
-		if card.Kind == "Weapon" then
-			refreshWeapon(card, snap)
-		elseif card.Kind == "Piston" then
-			refreshItem(card, snap, Config.Pistons, snap.Pistons, "SHOP_POINTS")
-		else
-			refreshItem(card, snap, Config.Decoders, snap.Decoders, "SHOP_DEC_POINTS")
-		end
+	local def, id = categories[s.tab], s.id
+	local weapon = s.tab == 1
+	local action = View.Action(latest, def.kind, id)
+	s.wallet.Text = "$" .. PanelKit.Full(latest.Wallet)
+	s.parts.Text = T("SHOP_COST_PARTS", { n = PanelKit.Full(latest.Parts) })
+	s.name.Text = itemName(def.kind, id)
+	s.stats.Visible = weapon
+	s.points.Visible = not weapon
+	if weapon then
+		local stars = latest.Weapons[id] or 0
+		s.quote.Text = T("SHOP_MECH_" .. id)
+		s.rating.Text = string.rep("★", stars) .. string.rep("☆", Config.Stars.MaxTest - stars)
+		showStats(s, id)
+	else
+		local counts = (if s.tab == 2 then latest.Pistons else latest.Decoders) or {}
+		s.quote.Text = T("SHOP_HAVE", { n = counts[id] or 0 })
+		s.rating.Text = T(def.tab)
+		s.points.Text = T(if s.tab == 2 then "SHOP_POINTS" else "SHOP_DEC_POINTS", { n = def.defs[id].Points })
 	end
+	s.cost.Text = if action.Money > 0 then "$" .. PanelKit.Full(action.Money) else ""
+	s.note.Text = if action.Plan then T(action.Plan) elseif action.Parts > 0 then T("SHOP_COST_PARTS", { n = action.Parts }) else ""
+	s.note.TextColor3 = if action.Plan == "SHOP_PLAN_OK" then green else paper
+	local text = T(action.Key, { n = PanelKit.Full(action.Missing) })
+	PanelKit.Style(s.buy, s.caption, if action.Enabled then "green" else "gray", text)
+	s.buy.BackgroundColor3 = if action.Enabled then yellow else C.Gray
+	s.caption.TextColor3 = if action.Enabled then ink else C.White
 end
 
----------------------------------------------------------------------
--- Painel
----------------------------------------------------------------------
-local function buildPage(container: Instance, name: string, order: number): ScrollingFrame
-	return PanelKit.Scroller({
-		Name = name,
-		LayoutOrder = order,
-		Size = UDim2.fromScale(1, 1),
-		ZIndex = 3,
-		Parent = container,
-	}, {
-		UI.create("UIGridLayout", {
-			CellSize = UDim2.fromOffset(S.CardW, S.CardH),
-			CellPadding = UDim2.fromOffset(S.CardGap, S.CardGap),
-			HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-		UI.create("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 8) }),
+local function choose(s, id)
+	if s.id == id then
+		return
+	end
+	s.stamp.Visible = false
+	s.id = id
+	for key, entry in s.entries do
+		local selected = key == id
+		entry.button.BackgroundColor3 = if selected then yellow else slot
+		entry.text.TextColor3 = if selected then ink else paper
+	end
+	s.buy.NextSelectionLeft = s.entries[id].button
+	showModel(s)
+	refresh()
+end
+
+-- No telefone em pé, a seleção vira uma faixa horizontal acima da vitrine.
+local function layout(s)
+	local catalog = s.list.Parent
+	local narrow = catalog.AbsoluteSize.X < 580
+	local hero, details = catalog.Showcase, catalog.Compare
+	s.list.ScrollingDirection = if narrow then Enum.ScrollingDirection.X else Enum.ScrollingDirection.Y
+	s.list.AutomaticCanvasSize = if narrow then Enum.AutomaticSize.X else Enum.AutomaticSize.Y
+	s.list.Size = if narrow then UDim2.new(1, 0, 0, 62) else UDim2.fromScale(0.27, 1)
+	for _, entry in s.entries do
+		local i = entry.index - 1
+		entry.button.Position = if narrow then UDim2.fromOffset(4 + i * 174, 4) else UDim2.fromOffset(4, 4 + i * 56)
+		entry.button.Size = if narrow then UDim2.fromOffset(165, 48) else UDim2.new(1, -18, 0, 48)
+	end
+	hero.Position = if narrow then UDim2.fromOffset(0, 66) else UDim2.fromScale(0.27, 0)
+	hero.Size = if narrow then UDim2.new(1, 0, 0.5, -43) else UDim2.new(0.39, -10, 1, 0)
+	details.Position = if narrow then UDim2.new(0, 0, 0.5, 31) else UDim2.fromScale(0.66, 0)
+	details.Size = if narrow then UDim2.new(1, 0, 0.5, -31) else UDim2.fromScale(0.34, 1)
+	local header = s.Shell.Header
+	for _, obj in header:GetChildren() do
+		if obj.Name == "Stripe" then
+			obj.Visible = not narrow
+		end
+	end
+	header.Title.Position = if narrow then UDim2.fromOffset(10, 8) else UDim2.new(0.19, 0, 0, 8)
+	header.Title.Size = UDim2.new(if narrow then 0.42 else 0.29, -8, 1, -16)
+	s.wallet.Position = if narrow then UDim2.fromScale(0.42, 0.18) else UDim2.fromScale(0.48, 0.18)
+	s.parts.Position = if narrow then UDim2.fromScale(0.63, 0.18) else UDim2.fromScale(0.69, 0.18)
+end
+
+local function selectTab(s, index)
+	if s.tab == index then
+		return
+	end
+	s.tab, s.id = index, nil
+	for i, tab in s.tabs do
+		tab.button.BackgroundColor3 = if i == index then yellow else slot
+		tab.text.TextColor3 = if i == index then ink else paper
+	end
+	for _, entry in s.entries do
+		entry.button:Destroy()
+	end
+	s.entries = {}
+	local def = categories[index]
+	local ids = sortedIds(def.defs, def.order)
+	local prev = s.tabs[index].button
+	for i, id in ids do
+		local b, caption = button(s.list, id, UDim2.fromOffset(4, 4 + (i - 1) * 56), UDim2.new(1, -18, 0, 48), itemName(def.kind, id), function()
+			choose(s, id)
+		end)
+		b:SetAttribute("PressSound", "UiEquip")
+		b.NextSelectionRight = s.buy
+		b.NextSelectionUp = prev
+		prev.NextSelectionDown = b
+		prev = b
+		caption.Position = UDim2.fromOffset(48, 2)
+		caption.Size = UDim2.new(1, -54, 1, -4)
+		caption.TextXAlignment = Enum.TextXAlignment.Left
+		caption.TextWrapped = true
+		UI.icon({
+			Name = "Icon", Position = UDim2.fromOffset(5, 5), Size = UDim2.fromOffset(38, 38), Parent = b, ZIndex = 6,
+		}, AssetIds[def.icons[id]], "")
+		s.entries[id] = { button = b, text = caption, index = i }
+	end
+	layout(s)
+	s.list.CanvasPosition = Vector2.zero
+	s.buy.NextSelectionUp = s.tabs[index].button
+	choose(s, if index == 1 then "Chinelo" else ids[1])
+end
+local function buildShowcase(s, host)
+	local hero = block(host, "Showcase", UDim2.fromScale(0.27, 0), UDim2.new(0.39, -10, 1, 0), yellow)
+	hero.ClipsDescendants = true
+	UI.create("UIGradient", {
+		Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(255, 134, 60)),
+		Rotation = 80, Parent = hero,
 	})
+	for i = 1, 12 do
+		UI.create("Frame", {
+			Name = "Ray", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(2, 0.028), Rotation = i * 15, BackgroundColor3 = paper,
+			BorderSizePixel = 0, BackgroundTransparency = 0.63, Parent = hero, ZIndex = 4,
+		})
+	end
+	s.name = label(hero, "ItemName", UDim2.fromOffset(7, 4), UDim2.new(1, -14, 0.16, 0), "", ink, title, 42)
+	s.rating = label(hero, "Stars", UDim2.fromScale(0, 0.18), UDim2.fromScale(1, 0.09), "", ink)
+	-- Consome o fim do arrasto aqui para não acionar o botão de fundo do painel.
+	s.stage = UI.create("TextButton", {
+		Text = "", Selectable = false, AutoButtonColor = false,
+		Name = "Stage", Position = UDim2.fromScale(0, 0.25), Size = UDim2.fromScale(1, 0.52),
+		BackgroundTransparency = 1, ZIndex = 5, Parent = hero,
+	})
+	s.spin = label(hero, "Spin", UDim2.fromScale(0, 0.74), UDim2.fromScale(1, 0.075), T("SHOP_SWIPE"), ink, number, 15)
+	local strip = block(hero, "Mechanic", UDim2.new(0, 6, 0.83, 0), UDim2.new(1, -12, 0.17, -6), ink, 6)
+	s.quote = label(strip, "Quote", UDim2.fromOffset(5, 0), UDim2.new(1, -10, 1, 0), "", paper, number, 18)
+	s.quote.TextWrapped = true
+	s.stamp = block(hero, "Owned", UDim2.fromScale(0.16, 0.4), UDim2.fromScale(0.68, 0.26), green, 10)
+	s.stamp.Rotation = -10
+	s.stamp.Visible = false
+	label(s.stamp, "Stamp", UDim2.fromOffset(4, 3), UDim2.new(1, -8, 1, -6), T("SHOP_STAMP"), ink, title, 52)
+end
+
+local function buildDetails(s, host)
+	local right = block(host, "Compare", UDim2.fromScale(0.66, 0), UDim2.fromScale(0.34, 1), slot)
+	local top = UDim2.new(1, -20, 1, -109)
+	s.points = label(right, "Points", UDim2.fromOffset(10, 5), top, "", paper, title, 34)
+	s.points.TextWrapped = true
+	s.stats = UI.create("Frame", {
+		Name = "Stats", Position = UDim2.fromOffset(10, 5), Size = top,
+		BackgroundTransparency = 1, Parent = right, ZIndex = 5,
+	})
+	s.versus = label(s.stats, "Against", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.17), "", yellow)
+	for i, key in { "SHOP_DAMAGE", "SHOP_REACH", "SHOP_WAIT" } do
+		local y = 0.18 + (i - 1) * 0.27
+		local name = label(s.stats, key, UDim2.fromScale(0, y), UDim2.fromScale(0.43, 0.18), T(key), paper, number, 19)
+		name.TextXAlignment = Enum.TextXAlignment.Left
+		local value = label(s.stats, "Value", UDim2.fromScale(0.44, y), UDim2.fromScale(0.56, 0.18), "", paper, number, 21)
+		value.TextXAlignment = Enum.TextXAlignment.Right
+		local track = UI.create("Frame", {
+			Name = "Track", Position = UDim2.fromScale(0, y + 0.19), Size = UDim2.fromScale(1, 0.048),
+			BackgroundColor3 = ink, BorderSizePixel = 0, ZIndex = 6, Parent = s.stats,
+		})
+		local fill = UI.create("Frame", { Name = "Bar", BorderSizePixel = 0, Parent = track })
+		local mark = UI.create("Frame", {
+			Name = "Current", Size = UDim2.new(0, 3, 1, 0), AnchorPoint = Vector2.new(1, 0),
+			BorderSizePixel = 0, BackgroundColor3 = ink, ZIndex = 3, Parent = track,
+		})
+		s.rows[i] = { value = value, fill = fill, mark = mark }
+	end
+	s.cost = label(right, "Cost", UDim2.new(0, 8, 1, -102), UDim2.new(1, -16, 0, 25), "", yellow)
+	s.note = label(right, "Requirement", UDim2.new(0, 8, 1, -79), UDim2.new(1, -16, 0, 18), "", paper, number, 16)
+	s.buy, s.caption = button(right, "Primary", UDim2.new(0, 9, 1, -56), UDim2.new(1, -18, 0, 47), "", function()
+		local id, tab = s.id, s.tab
+		local action = View.Action(latest, categories[tab].kind, id)
+		if action.Enabled and PanelKit.Buy(s.buy, action.Kind, id, latest) and state == s and s.id == id and s.tab == tab then
+			refresh()
+			s.stamp.Visible = true
+			UI.popIn(s.stamp)
+			task.delay(0.8, function()
+				if state == s then
+					s.stamp.Visible = false
+				end
+			end)
+		end
+	end)
+end
+
+local function shutter(s)
+	local shell = s.Shell
+	local scrim = shell.Panel.Parent
+	local duration = if first then S.First else S.Again
+	first = false
+	local cover = UI.create("TextButton", {
+		Name = "Skip", Text = "", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+		AutoButtonColor = false, Selectable = false, ZIndex = 20, Parent = scrim,
+	})
+	local door = block(cover, "Steel", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), panel)
+	for i = 0, 9 do
+		local slat = UI.create("Frame", {
+			Name = "Slat", Position = UDim2.fromScale(0, i / 10), Size = UDim2.new(1, 0, 0.1, -3),
+			BorderSizePixel = 0, BackgroundColor3 = slot, Parent = door,
+		}, { UI.shine() })
+		if i == 9 then
+			slat.BackgroundColor3 = yellow
+		end
+	end
+	local sign = block(door, "Sign", UDim2.fromScale(0.29, 0.37), UDim2.fromScale(0.42, 0.24), yellow)
+	sign.Rotation = -4
+	label(sign, "Title", UDim2.fromScale(0.03, 0.03), UDim2.fromScale(0.94, 0.94), T("SHOP_TITLE"), ink, title, 80)
+	local function reveal()
+		if state ~= s or not s.intro then
+			return
+		end
+		s.intro = false
+		cover:Destroy()
+		shell.Panel.Interactable = true
+		if Input.PreferredInput == Enum.PreferredInput.Gamepad or Gui:IsTenFootInterface() then
+			Gui.SelectedObject = s.buy
+		end
+	end
+	shell.Panel.Interactable = false
+	cover.Activated:Connect(reveal)
+	UISound.Play("ShutterUp")
+	if UI.reduced() then
+		reveal()
+		return
+	end
+	local beat = if duration == S.First then 0.14 else 0
+	door.Position = UDim2.fromScale(0, -0.05)
+	Tweens:Create(door, TweenInfo.new(beat, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.new() }):Play()
+	task.delay(beat, function()
+		if state ~= s or not s.intro then
+			return
+		end
+		local up = Tweens:Create(door, TweenInfo.new(duration - beat, Enum.EasingStyle.Quart, Enum.EasingDirection.InOut), {
+			Position = UDim2.fromScale(0, -1.03),
+		})
+		up.Completed:Once(reveal)
+		up:Play()
+	end)
 end
 
 function JunkShop.Close()
@@ -360,175 +497,68 @@ function JunkShop.Open(snapshot: any)
 		return
 	end
 	latest = snapshot
-
-	local shell: PanelKit.PanelShell
-	shell = PanelKit.Shell({
-		Name = "JunkShop",
-		Width = S.W,
-		Height = S.H,
-		Title = Locale.T("SHOP_TITLE"),
-		TitleWidth = 240,
-		HeaderColor = C.Gold,
+	local s = { entries = {}, tabs = {}, rows = {}, intro = true }
+	local shell = PanelKit.Shell({
+		Name = "JunkShop", Width = S.W, Height = S.H, Native = true,
+		Title = T("SHOP_TITLE"), HeaderColor = slot,
 		OnClose = function()
-			if state and state.Shell == shell then
-				state.Alive = false
+			if state == s then
 				state = nil
 			end
 		end,
 	})
-
-	-- carteira e Peças no cabeçalho
-	local chipY = (P.HeaderH - S.ChipH) / 2
-	local wallet = PanelKit.Chip(shell.Header, {
-		Name = "WalletChip",
-		Position = UDim2.fromOffset(280, chipY),
-		Size = UDim2.fromOffset(S.ChipW + 40, S.ChipH),
-		ZIndex = 4,
-	}, nil, AssetIds.Wallet, Locale.T("SHOP_ICON_Wallet"))
-	wallet.TextColor3 = C.Gold
-	local parts = PanelKit.Chip(shell.Header, {
-		Name = "PartsChip",
-		Position = UDim2.fromOffset(280 + S.ChipW + 40 + 10, chipY),
-		Size = UDim2.fromOffset(S.ChipW, S.ChipH),
-		ZIndex = 4,
-	}, nil, AssetIds.pecas, Locale.T("SHOP_ICON_Parts"))
-	parts.TextColor3 = C.Teal
-
-	-- abas (botões) e páginas (UIPageLayout: as páginas são filhos diretos do recipiente que tem o layout)
-	local tabs = UI.create("Frame", {
-		Name = "Tabs",
-		Size = UDim2.new(1, 0, 0, S.TabH),
-		BackgroundTransparency = 1,
-		ZIndex = 3,
-		Parent = shell.Body,
-	}, {
-		UI.create("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
-			SortOrder = Enum.SortOrder.LayoutOrder,
-			Padding = UDim.new(0, S.TabGap),
-		}),
-	})
-	local pagesHost = UI.create("Frame", {
-		Name = "Pages",
-		Position = UDim2.fromOffset(0, S.TabH + 10),
-		Size = UDim2.new(1, 0, 1, -(S.TabH + 10)),
-		BackgroundTransparency = 1,
-		ClipsDescendants = true,
-		ZIndex = 3,
-		Parent = shell.Body,
-	})
-	local layout = UI.create("UIPageLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		Animated = true,
-		TweenTime = P.TabTween,
-		EasingStyle = Enum.EasingStyle.Quad,
-		EasingDirection = Enum.EasingDirection.Out,
-		Circular = false,
-		ScrollWheelInputEnabled = false,
-		TouchInputEnabled = false,
-		GamepadInputEnabled = false,
-		Padding = UDim.new(0, 0),
-		Parent = pagesHost,
-	})
-
-	local weaponsPage = buildPage(pagesHost, "Weapons", 1)
-	local pistonsPage = buildPage(pagesHost, "Pistons", 2)
-	local decodersPage = buildPage(pagesHost, "Decoders", 3)
-
-	local tabDefs = {
-		{ Key = "TAB_WEAPONS", Page = weaponsPage },
-		{ Key = "TAB_PISTONS", Page = pistonsPage },
-		{ Key = "TAB_DECODERS", Page = decodersPage },
-	}
-	local tabButtons: { TextButton } = {}
-	local function selectTab(index: number)
-		for i, b in tabButtons do
-			b.BackgroundColor3 = if i == index then C.Gold else C.Gray
-		end
-		layout:JumpTo(tabDefs[index].Page)
+	s.Shell = shell
+	state = s
+	shell.Panel.BackgroundColor3 = panel
+	local header = shell.Header
+	header.CloseButton.BackgroundColor3 = Color3.fromHex(palette.Danger)
+	for i = 1, 4 do
+		UI.create("Frame", {
+			Name = "Stripe", Position = UDim2.new(0.034 * i, 0, 0.2, 0), Size = UDim2.fromScale(0.018, 0.6),
+			Rotation = 22, BackgroundColor3 = yellow, BackgroundTransparency = 0.82 - 0.17 * i,
+			BorderSizePixel = 0, ZIndex = 4, Parent = header,
+		})
 	end
-	for i, def in tabDefs do
-		local b = UI.button({
-			Name = "Tab" .. i,
-			LayoutOrder = i,
-			Size = UDim2.new(1 / #tabDefs, -(S.TabGap * (#tabDefs - 1)) / #tabDefs, 1, 0),
-			BackgroundColor3 = C.Gray,
-			ZIndex = 4,
-			Parent = tabs,
-		}, Locale.T(def.Key), function()
-			selectTab(i)
+	header.Title.Font = title
+	header.Title.TextColor3 = yellow
+	header.Title.Size = UDim2.new(0.29, -8, 1, -16)
+	header.Title.Position = UDim2.new(0.19, 0, 0, 8)
+	s.wallet = label(header, "Wallet", UDim2.fromScale(0.48, 0.18), UDim2.fromScale(0.21, 0.64), "", green)
+	s.parts = label(header, "Parts", UDim2.fromScale(0.69, 0.18), UDim2.fromScale(0.2, 0.64), "", paper)
+
+	local body = shell.Body
+	for i, def in categories do
+		local b, caption = button(body, "Tab" .. i, UDim2.new((i - 1) / 3, 3, 0, 0), UDim2.new(1 / 3, -8, 0, S.TabH), T(def.tab), function()
+			selectTab(s, i)
 		end)
-		table.insert(tabButtons, b)
+		b:SetAttribute("PressSound", "UiTab")
+		s.tabs[i] = { button = b, text = caption }
 	end
-
-	-- cards
-	local cards: { Card } = {}
-	for i, id in sortedIds(Config.Weapons, "Index") do
-		local name = Locale.T("WEAPON_" .. id)
-		local w = Config.Weapons[id]
-		table.insert(
-			cards,
-			buildCard(weaponsPage, i, {
-				Kind = "Weapon",
-				Id = id,
-				Name = name,
-				Icon = WEAPON_ICON[id],
-				IconText = string.upper(string.sub(name, 1, 2)),
-				Color = C.Orange,
-				WithStars = true,
-				Detail = Locale.T("WDETAIL_" .. id, { mult = w.GateMult, mag = w.Magazine, reload = w.Reload }),
-			})
-		)
-	end
-	for i, id in sortedIds(Config.Pistons, "Points") do
-		table.insert(
-			cards,
-			buildCard(pistonsPage, i, {
-				Kind = "Piston",
-				Id = id,
-				Name = Locale.T("HUD_PIS_" .. id),
-				Icon = PISTON_ICON[id],
-				IconText = Locale.T("SHOP_ICON_Piston"),
-				Color = C.Blue,
-				WithHave = true,
-			})
-		)
-	end
-	for i, id in sortedIds(Config.Decoders, "Points") do
-		table.insert(
-			cards,
-			buildCard(decodersPage, i, {
-				Kind = "Decoder",
-				Id = id,
-				Name = Locale.T("HUD_DEC_" .. id),
-				Icon = DECODER_ICON[id],
-				IconText = Locale.T("SHOP_ICON_Decoder"),
-				Color = C.Purple,
-				WithHave = true,
-				Selling = Config.Decoders[id].Price ~= nil,
-			})
-		)
-	end
-
-	state = { Shell = shell, Cards = cards, Wallet = wallet, Parts = parts, Alive = true }
-	selectTab(1)
-	refresh()
-
-	-- longe do balcão o painel fecha sozinho
-	local mine = state
+	local offset = S.TabH + S.TabGap
+	local host = UI.create("Frame", {
+		Name = "Catalog", Position = UDim2.fromOffset(0, offset), Size = UDim2.new(1, 0, 1, -offset),
+		BackgroundTransparency = 1, Parent = body, ZIndex = 4,
+	})
+	s.list = PanelKit.Scroller({ Name = "Items", Size = UDim2.fromScale(0.27, 1), Parent = host, ZIndex = 4 })
+	buildShowcase(s, host)
+	buildDetails(s, host)
+	host:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if state == s then
+			layout(s)
+		end
+	end)
+	selectTab(s, 1)
+	shutter(s)
 	task.spawn(function()
-		while mine.Alive do
+		while state == s do
 			task.wait(P.CheckEvery)
-			if mine.Alive and not nearShop() then
+			if state == s and not nearShop() then
 				shell.Close()
 			end
 		end
 	end)
 end
 
--- O servidor não faz nada no Triggered do balcão: a tela abre o painel
--- onTriggered (opcional): quem decide abrir (o ClientMain cuida do State que ainda não chegou)
 function JunkShop.Start(onTriggered: (() -> ())?)
 	local me = Players.LocalPlayer
 	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, who: Player)

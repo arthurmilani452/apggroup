@@ -18,6 +18,10 @@ local Colors = Config.UI.Colors
 
 local Juice = {}
 
+local function reduced(): boolean
+	return Players.LocalPlayer ~= nil and Players.LocalPlayer:GetAttribute("LessMotion") == true
+end
+
 ---------------------------------------------------------------------
 -- Tremor de câmera: a força cai até zero (tween) e somamos um deslocamento na câmera a cada quadro
 ---------------------------------------------------------------------
@@ -26,7 +30,7 @@ shakePower.Value = 0
 local shakeBound = false
 
 function Juice.Shake(power: number?, duration: number?)
-	if Players.LocalPlayer and Players.LocalPlayer:GetAttribute("CameraShake") == false then
+	if reduced() or (Players.LocalPlayer and Players.LocalPlayer:GetAttribute("CameraShake") == false) then
 		return -- desligado em SETTINGS
 	end
 	shakePower.Value = math.max(shakePower.Value, power or 0.6)
@@ -41,7 +45,7 @@ function Juice.Shake(power: number?, duration: number?)
 		if not camera then
 			return
 		end
-		if p <= 0.001 then
+		if reduced() or p <= 0.001 then
 			RunService:UnbindFromRenderStep("JuiceShake")
 			shakeBound = false
 			return
@@ -58,6 +62,9 @@ end
 local fovBase: number? = nil -- FOV de antes do soco (só existe durante o soco)
 
 function Juice.Punch(fov: number, time: number)
+	if reduced() then
+		return
+	end
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
@@ -96,6 +103,9 @@ local CONFETTI_COLORS = {
 }
 
 function Juice.Confetti(gui: Instance, count: number?, colors: { Color3 }?)
+	if reduced() then
+		return
+	end
 	local palette = colors or CONFETTI_COLORS
 	local total = count or 70
 	if Players.LocalPlayer and Players.LocalPlayer:GetAttribute("LowGfx") then

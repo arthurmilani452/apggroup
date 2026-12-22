@@ -26,7 +26,25 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 
+local player = game:GetService("Players").LocalPlayer
+local Rules = require(Shared:WaitForChild("MotionRules"))
+local UISound = require(script.Parent:WaitForChild("UISound"))
+local M = Config.UI.Motion
 local UIKit = {}
+
+if player and player:GetAttribute("LessMotion") == nil then
+	local function followSystem()
+		if not player:GetAttribute("LessMotionManual") then
+			player:SetAttribute("LessMotion", Rules.Reduced(nil, GuiService.ReducedMotionEnabled))
+		end
+	end
+	followSystem()
+	GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(followSystem)
+end
+
+function UIKit.reduced(): boolean
+	return player ~= nil and player:GetAttribute("LessMotion") == true
+end
 
 UIKit.Font = Enum.Font.FredokaOne
 
@@ -150,6 +168,9 @@ end
 
 -- anima o fator `key` de `from` (se houver) até `to`
 local function animateFactor(chain: Chain, key: string, to: number, info: TweenInfo, from: number?)
+	if UIKit.reduced() then
+		return
+	end
 	local f = chain.factors[key]
 	if not f then
 		local value = Instance.new("NumberValue")
@@ -248,36 +269,131 @@ function UIKit.label(props: { [string]: any }): TextLabel
 end
 
 -- Animação de "mola": cresce ao passar o mouse/dedo, aperta ao tocar, volta ao soltar
-local HOVER = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local PRESS = TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local RELEASE = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local PRESS = TweenInfo.new(M.Press, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local RELEASE = TweenInfo.new(M.Release, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
--- input: de quem vêm os toques (padrão: o próprio botão; a área de toque do celular também anima o botão)
--- A mola é o fator "spring" do UIScale do botão (por cima da escala da tela, se o botão tiver autoScale).
+-- O botão e sua TouchArea dividem o mesmo estado, inclusive ao soltar fora da área.
+local bindings = {}
+local function isPress(input: InputObject): boolean
+	return input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch or input.KeyCode == Enum.KeyCode.ButtonA
+end
+
 function UIKit.springy(target: GuiButton, input: GuiButton?)
-	local chain = chainOf(target)
 	local source = input or target
-	local hovering = false
+	local binding = bindings[target]
+	if not binding then
+		local chain = chainOf(target)
+		local down: InputObject? = nil
+		local hovering = false
+		local home: UDim2? = nil
+		local travel: Tween? = nil
+		local focus = UIKit.border(Color3.new(1, 1, 1), 3)
+		focus.Name = "Focus"
+		focus.Enabled = false
+		focus.Parent = target
+		local function move(pressed: boolean)
+			if travel then
+				travel:Cancel()
+			end
+			if UIKit.reduced() then
+				if home then
+					target.Position = home
+				end
+				home = nil
+				return
+			end
+			local info = if pressed then PRESS else RELEASE
+			animateFactor(chain, "spring", if pressed then M.Down elseif hovering then M.Hover else 1, info)
+			if pressed then
+				home = home or target.Position
+			end
+			if home then
+				local parent = target.Parent
+				local scale = if parent and parent:IsA("GuiObject") then parent.AbsoluteSize.Y else 0
+				local offset = if scale > 0 then UDim2.fromScale(0, M.Travel / scale) else UDim2.fromOffset(0, M.Travel)
+				travel = TweenService:Create(target, info, { Position = if pressed then home + offset else home })
+				local active = travel
+				active.Completed:Once(function(state)
+					if not pressed and state == Enum.PlaybackState.Completed and active == travel then
+						home = nil
+					end
+				end)
+				active:Play()
+			end
+		end
+		local function release()
+			if down then
+				down = nil
+				move(false)
+			end
+		end
+		local function press(event: InputObject)
+			if down or not isPress(event) or not target.Active or not target.Interactable then
+				return
+			end
+			local sound = Rules.PressSound(target:GetAttribute("Busy") == true, target:GetAttribute("State") == "gray", target:GetAttribute("PressSound"))
+			if not sound then
+				return
+			end
+			down = event
+			UISound.Play(sound)
+			move(true)
+		end
+		binding = { press = press, release = release, hover = function(on: boolean)
+			hovering = on and UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+			if not down then
+				move(false)
+			end
+		end }
+		bindings[target] = binding
+		target.SelectionGained:Connect(function()
+			focus.Enabled = true
+		end)
+		target.SelectionLost:Connect(function()
+			focus.Enabled = false
+			release()
+		end)
+		target.Destroying:Connect(function()
+			bindings[target] = nil
+		end)
+	end
+	source.InputBegan:Connect(binding.press)
+	source.InputEnded:Connect(function(event)
+		if isPress(event) then
+			binding.release()
+		end
+	end)
 	source.MouseEnter:Connect(function()
-		hovering = true
-		animateFactor(chain, "spring", 1.07, HOVER)
+		binding.hover(true)
 	end)
 	source.MouseLeave:Connect(function()
-		hovering = false
-		animateFactor(chain, "spring", 1, HOVER)
+		binding.hover(false)
+		binding.release()
 	end)
-	source.MouseButton1Down:Connect(function()
-		animateFactor(chain, "spring", 0.92, PRESS)
-	end)
-	source.MouseButton1Up:Connect(function()
-		animateFactor(chain, "spring", if hovering then 1.07 else 1, RELEASE)
-	end)
-	source.Activated:Connect(function()
-		-- no celular o "mouse" não sai do botão depois do toque: volta ao tamanho normal
-		if UserInputService:GetLastInputType() == Enum.UserInputType.Touch then
-			hovering = false
+	source.Activated:Connect(binding.release)
+end
+
+UserInputService.InputBegan:Connect(function(event)
+	local selected = GuiService.SelectedObject
+	if event.KeyCode == Enum.KeyCode.ButtonA and selected and bindings[selected] then
+		bindings[selected].press(event)
+	end
+end)
+
+if player then
+	player:GetAttributeChangedSignal("LessMotion"):Connect(function()
+		if UIKit.reduced() then
+			for _, chain in chains do
+				for key, tween in chain.tweens do
+					tween:Cancel()
+					chain.factors[key].Value = 1
+				end
+			end
+			for _, binding in bindings do
+				binding.release()
+			end
 		end
-		animateFactor(chain, "spring", if hovering then 1.07 else 1, RELEASE, 0.94)
 	end)
 end
 
@@ -350,8 +466,22 @@ function UIKit.button(props: { [string]: any }, text: string, onClick: () -> ())
 		Parent = btn,
 	})
 	UIKit.springy(btn)
-	btn.Activated:Connect(onClick)
-	local area = UIKit.touchArea(btn, onClick)
+	local lastInput: InputObject? = nil
+	local function activate(event: InputObject?)
+		if not btn.Active or not btn.Interactable or btn:GetAttribute("Busy") or btn:GetAttribute("State") == "gray" then
+			return
+		end
+		if event and event == lastInput then
+			return
+		end
+		lastInput = event
+		task.defer(function()
+			lastInput = nil
+		end)
+		onClick()
+	end
+	btn.Activated:Connect(activate)
+	local area = UIKit.touchArea(btn, activate)
 	if area then
 		UIKit.springy(btn, area)
 	end
@@ -472,6 +602,9 @@ end
 
 -- Tremidinha (ex.: erro, sem dinheiro): vai e volta 3 vezes
 function UIKit.shake(object: GuiObject)
+	if UIKit.reduced() then
+		return
+	end
 	local start = object:GetAttribute("ShakeHome")
 	if typeof(start) ~= "UDim2" then
 		start = object.Position

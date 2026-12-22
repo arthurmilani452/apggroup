@@ -26,7 +26,14 @@ local Juice = require(script.Parent:WaitForChild("Juice"))
 local C = UI.Colors
 local P = Config.UI.Panel
 
+local UISound = require(script.Parent:WaitForChild("UISound"))
+local Rules = require(Shared:WaitForChild("MotionRules"))
+local GuiService = game:GetService("GuiService")
+local Input = game:GetService("UserInputService")
+local Tweens = game:GetService("TweenService")
 local PanelKit = {}
+local closing: TextButton? = nil
+local lastBuy: number? = nil
 
 local host: ScreenGui? = nil
 local toastFn: ((string, string?) -> ())? = nil
@@ -95,10 +102,17 @@ export type PanelShell = {
 -- opts: Name, Width, Height, Title, HeaderColor, OnClose
 function PanelKit.Shell(opts: { [string]: any }): PanelShell
 	assert(host, "PanelKit.Init não foi chamado")
-	PanelKit.CloseCurrent() -- só um painel aberto por vez
+	PanelKit.CloseCurrent()
+	if closing then
+		closing:Destroy()
+		closing = nil
+	end
+	local opener = GuiService.SelectedObject
+	UISound.Play("UiOpen")
 
 	local scrim = UI.create("TextButton", {
 		Name = opts.Name .. "Scrim",
+		Selectable = false,
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = C.Shadow,
 		BackgroundTransparency = 1 - P.ScrimOpacity,
@@ -118,20 +132,27 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 		ZIndex = 2,
 		Parent = scrim,
 	}, { UI.corner(P.Radius), UI.border(C.Dark, 4) })
-	UI.autoScale(panel)
+	panel.SelectionGroup = true
+	if not opts.Native then
+		UI.autoScale(panel)
+	end
 	local aspect = UI.aspect(opts.Width / opts.Height)
 	aspect.Parent = panel
 
 	-- no celular deitado o painel usa até 96% da altura (e da largura); o resto rola dentro dele
 	local function resize()
-		local scale = UI.currentScale()
-		local view = UI.viewport()
+		local scale = if opts.Native then 1 else UI.currentScale()
+		local view = if opts.Native then scrim.AbsoluteSize else UI.viewport()
+		if view.X < 1 or view.Y < 1 then
+			view = UI.viewport()
+		end
 		local w = math.min(opts.Width, math.floor(P.MaxHeightFrac * view.X / scale))
 		local h = math.min(opts.Height, math.floor(P.MaxHeightFrac * view.Y / scale))
 		panel.Size = UDim2.fromOffset(w, h)
 		aspect.AspectRatio = w / h
 	end
 	resize()
+	scrim:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 	local viewportConn: RBXScriptConnection? = nil
 	local camera = workspace.CurrentCamera
 	if camera then
@@ -190,7 +211,32 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 		if current == handle then
 			current = nil
 		end
-		scrim:Destroy()
+		scrim.Interactable = false
+		for _, child in scrim:GetDescendants() do
+			if child:IsA("GuiButton") then
+				child.Selectable = false
+				child.Interactable = false
+			end
+		end
+		if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(scrim) then
+			GuiService.SelectedObject = if opener and opener.Parent then opener else nil
+		end
+		UISound.Play("UiClose")
+		if UI.reduced() then
+			scrim:Destroy()
+		else
+			closing = scrim
+			local duration = Config.UI.Motion.Close
+			local info = TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			Tweens:Create(scrim, info, { BackgroundTransparency = 1 }):Play()
+			Tweens:Create(panel, info, { Position = UDim2.fromScale(0.5, 1.55) }):Play()
+			task.delay(duration, function()
+				if closing == scrim then
+					closing = nil
+					scrim:Destroy()
+				end
+			end)
+		end
 		if opts.OnClose then
 			opts.OnClose()
 		end
@@ -198,7 +244,7 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 	handle.Close = close
 	current = handle
 
-	UI.button({
+	local closeButton = UI.button({
 		Name = "CloseButton",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -12, 0.5, 0),
@@ -215,7 +261,15 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 		return Enum.ContextActionResult.Pass -- o menu do Roblox ainda abre; só fechamos o painel
 	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.Escape, Enum.KeyCode.ButtonB)
 
-	UI.popIn(panel)
+	if not opts.Native then
+		UI.popIn(panel)
+	end
+	task.defer(function()
+		if not closed and (Input.PreferredInput == Enum.PreferredInput.Gamepad or GuiService:IsTenFootInterface()) then
+			local primary = body:FindFirstChild("Primary", true)
+			GuiService.SelectedObject = primary or body:FindFirstChildWhichIsA("GuiButton", true) or closeButton
+		end
+	end)
 	return { Panel = panel, Body = body, Header = header, Close = close }
 end
 
@@ -268,7 +322,8 @@ end
 ---------------------------------------------------------------------
 function PanelKit.Style(btn: TextButton, txt: TextLabel, state: string, text: string)
 	btn.BackgroundColor3 = if state == "green" then C.Green else C.Gray
-	txt.Text = text
+	btn:SetAttribute("ActionText", text)
+	txt.Text = if btn:GetAttribute("Busy") then Locale.T("UI_BUYING") else text
 	btn:SetAttribute("State", state)
 	if not btn:GetAttribute("Busy") then
 		btn.Active = true
@@ -278,7 +333,7 @@ end
 
 -- Pede a compra. Confere antes com as mesmas regras do servidor (PurchaseRules) e só chama o servidor se vale.
 function PanelKit.Buy(btn: TextButton, kind: string, id: string?, snapshot: any)
-	if pending or type(snapshot) ~= "table" or type(buyRemote) ~= "userdata" then
+	if pending or not Rules.Allowed(os.clock(), lastBuy, Config.UI.Motion.BuyQuiet) or type(snapshot) ~= "table" or type(buyRemote) ~= "userdata" then
 		return
 	end
 	local valid, _, reason = PurchaseRules.Validate(snapshot, kind, id)
@@ -288,6 +343,11 @@ function PanelKit.Buy(btn: TextButton, kind: string, id: string?, snapshot: any)
 		return
 	end
 	pending = true
+	local caption = btn:FindFirstChildOfClass("TextLabel")
+	if caption then
+		btn:SetAttribute("ActionText", caption.Text)
+		caption.Text = Locale.T("UI_BUYING")
+	end
 	btn:SetAttribute("Busy", true)
 	btn.Active = false
 	btn.BackgroundTransparency = 0.45
@@ -296,20 +356,27 @@ function PanelKit.Buy(btn: TextButton, kind: string, id: string?, snapshot: any)
 		return remote:InvokeServer(kind, id)
 	end)
 	pending = false
+	lastBuy = os.clock()
+	if caption and caption.Parent then
+		caption.Text = btn:GetAttribute("ActionText")
+	end
 	btn:SetAttribute("Busy", nil)
 	if btn.Parent then
 		btn.Active = true
 		btn.BackgroundTransparency = 0
 	end
 	if called and ok == true then
+		UISound.Play("UiBuy")
 		local root = PanelKit.RootPart()
 		if root then
 			Juice.MoneyPop(root, Locale.T("BOUGHT_POP"), C.Green)
 		end
 		if btn.Parent then
-			UI.pulse(btn, 0.1)
+			UI.pulse(btn, 0.03)
 		end
+		return true
 	elseif called and type(reasonKey) == "string" then
+		UISound.Play("UiDeny")
 		PanelKit.Toast(reasonKey, "bad")
 	else
 		PanelKit.Toast("BUY_ERROR", "bad")
