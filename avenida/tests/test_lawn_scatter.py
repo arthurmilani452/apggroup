@@ -265,7 +265,7 @@ def test_lawn_scatter_keeps_paths_clear(mapa):
     parede de uma loja ou um detalhe de parede (Task 1: a pasta WallDetails, que sai até 2,4 da parede), um posto de polícia ou uma
     viatura (Workspace.Police) ou outra âncora. A conta é do pé da peça (o raio dela: tufo 1,3, toco 1,0, árvore, o tronco 0,7)."""
     ws, anchors, _, _ = mapa
-    pieces = _pieces(ws)
+    pieces = _pieces(ws) + [(m, n, (p[0], p[2]), 0.0, _attrs(m).get("Model3DScale", 1.0)) for m, n, p in _replaced(ws)]  # (as trocadas também)
     assert pieces
     kids = _kids(ws)
     mp = _kids(ws)["Map"]
@@ -491,7 +491,11 @@ def test_round_trees_are_replaced_by_tall_and_flowering(mapa):
     da avenida e só o tronco colide, e as redondas continuam no resto do mapa."""
     ws, anchors, _, _ = mapa
     swapped = _replaced(ws)
-    assert {n for _, n, _ in swapped} == set(TREES) and len(swapped) >= 4, [(n, p) for _, n, p in swapped]
+    assert {n for _, n, _ in swapped} == set(TREES), [(n, p) for _, n, p in swapped]
+    left = [m for m in _walk(_kids(ws)["Map"]) if m.get("class") == "Model" and _attrs(m).get("Model3D") == "ArvoreRedonda"
+            and lawn.eligible(_pos(_kids(m)["Anchor"])[0], _pos(_kids(m)["Anchor"])[2], "round", _attrs(m).get("Model3DScale", 1.0))]
+    share = len(swapped) / (len(swapped) + len(left))
+    assert 0.28 <= share <= 0.40, (len(swapped), len(left), share)  # um terço das redondas elegíveis
     for m, n, (x, y, z) in swapped:
         assert abs(z) >= 30 and lawn.site_of(x, z) is not None, (n, x, z)
         hits = [_name(p) for p in _walk(m) if p.get("class") in PART_CLASSES and _flag(p, "CanCollide")]

@@ -244,13 +244,31 @@ def place(parent, name, x, z, ry, s, y0=FLOOR, leaf=None, holder=None):
     return m
 
 
+def eligible(x, z, kind, s):
+    """Se uma árvore redonda do decor.tree pode ser trocada: de gramado (as bases e as zonas 1 e 5, dentro dos muros, a 30 ou mais da avenida),
+    sem pinheiro e sem a árvore da casa na árvore (s >= 2)."""
+    return not (kind == "pine" or s >= 2.0 or abs(z) < 30 or abs(z) > 255 or not -255 < x < 1700 or site_of(x, z) is None)
+
+
 def variant_for(x, z, kind, s):
-    """A troca das árvores redondas do mapa (decor.tree): um terço das árvores de gramado (as bases e as zonas 1 e 5, dentro dos muros, a
-    30 ou mais da avenida, sem pinheiro e sem a árvore da casa na árvore) vira ArvoreAlta ou ArvoreFlorida, pela posição (sem sortear: o
-    resto do mapa sai igual). A troca é de uma por uma: quase o mesmo custo de triângulos, só a cara muda."""
-    if kind == "pine" or s >= 2.0 or abs(z) < 30 or abs(z) > 255 or not -255 < x < 1700 or site_of(x, z) is None:
+    """A troca das árvores redondas elegíveis: um terço delas (pela posição, sem sortear: o resto do mapa sai igual) vira ArvoreAlta ou
+    ArvoreFlorida. A troca é de uma por uma: quase o mesmo custo de triângulos, só a cara muda."""
+    if not eligible(x, z, kind, s):
         return None
-    return {0: "ArvoreAlta", 1: "ArvoreFlorida"}.get(int(abs(x) * 7 + abs(z) * 13) % 6)
+    h = _mix(int(round(x * 16)), int(round(z * 16)))
+    return ("ArvoreAlta", "ArvoreFlorida")[(h // 3) % 2] if h % 3 == 0 else None
+
+
+SWAP_SALT = 0
+
+
+def _mix(a, b):
+    """Mistura de inteiros (splitmix64) das coordenadas: as árvores caem em grades de números redondos, e uma conta simples (x * 7 + z * 13)
+    as junta em poucos grupos; esta espalha, então perto de um terço delas cai no grupo da troca."""
+    h = (a * 0x9E3779B97F4A7C15 + b * 0xC2B2AE3D27D4EB4F + SWAP_SALT * 0x165667B19E3779F9) & 0xFFFFFFFFFFFFFFFF
+    h = ((h ^ (h >> 30)) * 0xBF58476D1CE4E5B9) & 0xFFFFFFFFFFFFFFFF
+    h = ((h ^ (h >> 27)) * 0x94D049BB133111EB) & 0xFFFFFFFFFFFFFFFF
+    return h ^ (h >> 31)
 
 
 def replace_tree(parent, name, x, z, y0, s, ry, leaf=None):

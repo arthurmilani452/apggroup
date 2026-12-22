@@ -1565,7 +1565,7 @@ FOLHAS.append(dict(
         ("antes_zona1", None, [], "O Bairro, antes|Gramado liso atrás das casinhas"),
         ("antes_zona5", None, [], "O Bairro Nobre, antes|Gramado escuro e vazio ao lado da mansão"),
         ("depois_bases", None, [], "Atrás das bases, depois|Uma árvore alta e fina, e tocos de árvore"),
-        ("depois_zona1", None, [], "O Bairro, depois|Árvore florida pêssego, tufos de flores e tocos maiores"),
+        ("depois_zona1", None, [], "O Bairro, depois|Tufos de flores e tocos maiores atrás das casinhas"),
         ("depois_zona5", None, [], "O Bairro Nobre, depois|Árvore florida lilás e tocos no gramado"),
     ],
     nota="O que entrou"
