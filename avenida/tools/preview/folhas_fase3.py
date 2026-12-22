@@ -1647,6 +1647,70 @@ FOLHAS.append(dict(
 )
 
 
+# ---- 48_deserto_praca (parte E, Task 4): o Deserto com ossada, placa e poste, o disco de nascer da praça e o sapê do Quiosque, antes e depois
+# O "antes" é o lugar do commit em que a tarefa começou (um worktree temporário, como nas folhas de antes); o "depois", o de agora.
+DESERTO_ANTES = "cb3a6c9"
+DESERTO_PRACA = [
+    ("ossada", "cam:571,3.2,-82:577,0.6,-89:3"),
+    ("placa", "cam:468,4.2,26:462,3,34:3"),
+    ("poste", "cam:482,5,38:473,4,48:3"),
+    ("disco", "cam:0,6,40:0,0.4,28:0"),
+    ("quiosque", "cam:345,16,-4:372,20,-28:2"),
+]
+
+
+def desenhos_deserto_praca(pasta):
+    os.makedirs(pasta, exist_ok=True)
+    depois = os.path.join(pasta, "depois_m.json")
+    _run([sys.executable, os.path.join(HERE, "export.py"), PLACE, depois])
+    cams = [cam for _, cam in DESERTO_PRACA]
+    # o Quiosque do antes é o MESMO modelo (a FachadaQuiosque) com o sapê liso: a foto do antes usa uma cópia da pasta de FBX com o
+    # FBX daquele commit no lugar do de agora (a prévia lê os FBX do art/blender/out)
+    antigos = os.path.join(pasta, "fbx_antes")
+    if not os.path.exists(antigos):
+        shutil.copytree(os.path.join(BLENDER, "out"), antigos, ignore=shutil.ignore_patterns("*.png"))
+        fbx = subprocess.run(["git", "-C", ROOT, "show", f"{DESERTO_ANTES}:avenida/art/blender/out/FachadaQuiosque.fbx"], check=True,
+                             capture_output=True).stdout
+        with open(os.path.join(antigos, "FachadaQuiosque.fbx"), "wb") as f:
+            f.write(fbx)
+    for quando, cena in (("antes", _cena_do_commit(pasta, DESERTO_ANTES, "antes_m.json")), ("depois", depois)):
+        cru = os.path.join(pasta, "cru", quando)
+        _run(["env", f"AVENIDA_MODELS_DIR={antigos}"] * (quando == "antes") + ["node", os.path.join(HERE, "render.mjs"), cena, cru, *cams])
+        for nome, cam in DESERTO_PRACA:
+            shutil.copyfile(os.path.join(cru, f"{cam}.png"), os.path.join(pasta, f"{quando}_{nome}.png"))
+
+
+DESENHOS["deserto_praca"] = desenhos_deserto_praca  # junta ao registro de cima (a 48_deserto_praca, parte E, Task 4)
+FOLHAS.append(dict(
+    nome="48_deserto_praca", titulo="Deserto, ponto de nascer e Quiosque", desenhos="deserto_praca",
+    subtitulo="O Deserto estava vazio entre as pedras e os cactos, o ponto de nascer era uma placa quadrada lisa e o telhado do Quiosque "
+              "era uma capa lisa de palha. Agora tem ossada, placa velha e poste torto na areia, uma estrela dourada no chão onde o "
+              "jogador nasce e o telhado do Quiosque em fileiras de palha.",
+    colunas=2,
+    fotos=[
+        ("antes_ossada", None, [], "Deserto, antes|Só o chão laranja, com uma mesa de pedra ao fundo"),
+        ("depois_ossada", None, [], "Deserto, depois|Uma ossada deitada na areia, com a caveira e as costelas"),
+        ("antes_placa", None, [], "Deserto, antes|O arco de pedra e o chão vazio, com a praia ao fundo"),
+        ("depois_placa", None, [], "Deserto, depois|Uma placa de seta velha, torta, com uma tábua quebrada pendurada"),
+        ("antes_poste", None, [], "Deserto, antes|Só o arco de pedra e a casinha ao fundo"),
+        ("depois_poste", None, [], "Deserto, depois|Um poste de luz torto, com um fio solto pendurado"),
+        ("antes_disco", None, [], "Ponto de nascer, antes|Uma placa quadrada lisa no chão da praça"),
+        ("depois_disco", None, [], "Ponto de nascer, depois|Um disco redondo com uma estrela dourada em relevo"),
+        ("antes_quiosque", None, [], "Quiosque, antes|O telhado de palha liso, uma capa só"),
+        ("depois_quiosque", None, [], "Quiosque, depois|O telhado em fileiras de palha de tons diferentes, de franja em pontas"),
+    ],
+    nota="O que entrou"
+         "|No Deserto: 6 ossadas, 6 placas velhas e 4 postes tortos, espalhados longe da avenida, das portas, das lojas e das pistas dos "
+         "pedestres. A ossada é só para olhar; na placa e no poste só o pé bate, como num tronco de árvore."
+         "|No ponto de nascer da praça: um disco com uma estrela dourada em relevo, do mesmo tamanho e no mesmo lugar da placa "
+         "quadrada de antes. O disco é só para olhar: ninguém esbarra nele."
+         "|No Quiosque: o telhado de palha ganhou fileiras, cada uma de um tom, uma por cima da outra."
+         "|Se um modelo não carregar no celular, aparece no lugar dele a versão simples, de caixinhas, e nada some."
+         "|As fotos são do programa de prévia do mapa, não do jogo rodando: a luz e as sombras do jogo de verdade são um pouco "
+         "diferentes."),
+)
+
+
 def montar(folha):
     pasta = os.path.join(WORK, folha["nome"])
     rotulos = {arquivo: legenda for arquivo, _, _, legenda in folha["fotos"]}

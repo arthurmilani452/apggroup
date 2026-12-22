@@ -293,7 +293,9 @@ def _old_plaza(m):
         _old_planter(deco, x, z)
         decor.bush(deco, x, z, 1.3, 4.2)
     m.add(deco)
-    m.add(common.box("Spawn", 0, 0.21, 28, 10, 0.3, 10, (236, 222, 196), "Marble", cls="SpawnLocation", Neutral=True, Duration=Int(0)))
+    # (parte E, Task 4: o Spawn continua no mesmo lugar e do mesmo tamanho, mas invisível e sem colisão; o disco DiscoNascer é o que se vê)
+    m.add(common.box("Spawn", 0, 0.21, 28, 10, 0.3, 10, (236, 222, 196), "Marble", cls="SpawnLocation", Neutral=True, Duration=Int(0),
+                     collide=False, transparency=1, CanQuery=False, CastShadow=False))
     _old_junkshop(m)
 
 
@@ -345,7 +347,10 @@ def test_plaza_blocks_stay_and_only_hitboxes_collide():
     def visible(parent):
         return [p for p in _parts_of(parent) if p.name not in ("Hitbox", "Anchor")]
 
-    blocks = sorted((_geom(p), _color(p)) for p in visible(got) if not p.name.startswith("Statue"))
+    disc = [m for m in _walk_inst(got) if m.cls == "Model" and m.attributes.get("Model3D") == "DiscoNascer"]  # o disco do Spawn (Task 4)
+    assert len(disc) == 1
+    mine = {id(p) for p in _parts_of(disc[0])}
+    blocks = sorted((_geom(p), _color(p)) for p in visible(got) if not p.name.startswith("Statue") and id(p) not in mine)
     before = sorted((_geom(p), _color(p)) for p in visible(want) if not _top_jet(_geom(p)))
     assert blocks == before
     assert len([p for p in visible(want) if _top_jet(_geom(p))]) == 2

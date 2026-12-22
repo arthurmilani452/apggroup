@@ -53,6 +53,7 @@ na pasta Map.Critters, do mapa já montado, sem sorteio); a tela de cada jogador
 """
 import math
 
+import acabamento
 import bases
 import beach
 import boats
@@ -1072,6 +1073,7 @@ def biome_deserto(m, pl, x0):
             s = pl.spot(x0, 3, 3, 27, 120, side, 0.5)
             if s:
                 props.tumbleweed(m, s[0], s[1])
+    acabamento.scatter(m, pl, x0)  # ossadas, placas velhas e postes tortos (parte E, Task 4), depois de tudo que a zona sorteia
 
 
 def biome_neon(m, pl, x0):
@@ -1422,8 +1424,8 @@ def build_plaza(m):
         plaza_planter(deco, x, z)
         decor.bush(deco, x, z, 1.3, 4.2)  # a praça é onde se corre: sem árvore, só um arbusto grande
     m.add(deco)
-    # ponto de nascimento
-    m.add(box("Spawn", 0, 0.21, 28, 10, 0.3, 10, (236, 222, 196), "Marble", cls="SpawnLocation", Neutral=True, Duration=Int(0)))
+    # ponto de nascimento: o Spawn (o lugar e o tamanho de sempre) e o disco da estrela em cima (a âncora DiscoNascer, parte E, Task 4)
+    acabamento.spawn_disc(m)
     build_junkshop(m)
 
 
