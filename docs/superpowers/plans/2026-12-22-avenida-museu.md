@@ -86,7 +86,7 @@
 
 ### Task 6: fechamento
 
-- [ ] Suíte inteira (lune, pytest em grupos, selene), conferências ao vivo de antes e a do museu.
-- [ ] Revisão da branch por um agente novo; corrigir o que for real.
-- [ ] LEIA-ME, notas da versão e fotos para o dono.
-- [ ] Com tudo passando: publicar a versão 13 (o dono autorizou em 22/12: "pode publicar depois quando tiver tudo pronto"). Com qualquer falha: não publicar e contar.
+- [x] Suíte inteira (lune, pytest em grupos, selene), conferências ao vivo de antes e a do museu.
+- [x] Revisão da branch por um agente novo; corrigir o que for real.
+- [x] LEIA-ME, notas da versão e fotos para o dono.
+- [x] Com tudo passando: publicar a versão 13 (o dono autorizou em 22/12: "pode publicar depois quando tiver tudo pronto"). Com qualquer falha: não publicar e contar.

@@ -310,7 +310,7 @@ Decisões do plano (C-1 a C-7, o dono pode desfazer) e decisões tomadas durante
 
 ## Fase 3, parte E: acabamento do mapa (21 e 22/12/2026)
 
-Decisões do plano e decisões tomadas durante a parte E. Cada uma diz o que muda para você e quanto custa se estiver errada. **A parte E ainda não foi publicada**: falta o seu "sim". O que entrou: detalhes nas paredes das lojas (folha 45), gramado com árvores altas e floridas, tufos e tocos (46), sete enfeites de caixinha que viraram redondos (47), ossadas, placas e postes no Deserto, a estrela no ponto de nascer e o telhado do Quiosque em fileiras (48), e as zonas 6 a 8 "Em breve" com o portal NOVAS ZONAS e as praças cheias, ainda fechadas (49). A folha 50 resume tudo.
+Decisões do plano e decisões tomadas durante a parte E. Cada uma diz o que muda para você e quanto custa se estiver errada. **A parte E foi publicada na v13 (22/12/2026)**, junto com o Museu do Sol. O que entrou: detalhes nas paredes das lojas (folha 45), gramado com árvores altas e floridas, tufos e tocos (46), sete enfeites de caixinha que viraram redondos (47), ossadas, placas e postes no Deserto, a estrela no ponto de nascer e o telhado do Quiosque em fileiras (48), e as zonas 6 a 8 "Em breve" com o portal NOVAS ZONAS e as praças cheias, ainda fechadas (49). A folha 50 resume tudo.
 
 **Decisões do plano**
 - **Decisão PE-A: As zonas 6 a 8 ficam fechadas.** O que muda para você: nada que dê para roubar, comprar ou abrir lá; só ficam bonitas de ver, por cima da barreira. A barreira continua sólida e ninguém passa. Custo se errada: tirar o portal e as peças das praças.
@@ -352,7 +352,7 @@ Decisões do plano e decisões tomadas durante a parte E. Cada uma diz o que mud
   - Detalhes de teste e de código sem efeito no jogo: alguns testes só rodam onde o Blender está instalado.
 
 ## Museu do Sol (22/12/2026)
-O primeiro golpe grande, no Deserto, em frente ao Posto. O desenho foi aprovado pelo dono em 22/12. Decisões tomadas durante a construção; o dono pode desfazer qualquer uma.
+O primeiro golpe grande, no Deserto, em frente ao Posto. O desenho foi aprovado pelo dono em 22/12. **Publicado na v13 (22/12/2026)**, depois da revisão final. Decisões tomadas durante a construção; o dono pode desfazer qualquer uma.
 
 - **Decisão M1: O museu não é uma loja da lista.** O que muda para você: ele não entra na conta dos 3 roubos por rodada, não aparece no relógio das lojas e não se compra no Ferro-Velho. Detalhe: fica em `Config.BigHeists` e `Workspace.BigHeists`, e usa das lojas só o alarme, a espera e a entrega. Custo se errada: levar para `Config.Shops` e dar estoque a ele.
 - **Decisão M2: O servidor mostra um símbolo por vez.** O que muda para você: nem quem mexe no jogo consegue ver a sequência inteira antes da hora. O símbolo nunca sai duas vezes seguidas, porque pareceria um toque que não valeu. Custo se errada: nenhum.
