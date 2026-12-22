@@ -20659,6 +20659,178 @@
   "script": "PortalEmBreve.py"
  },
  {
+  "name": "MuseuPredio",
+  "triangles": 19078,
+  "limit": 20000,
+  "parts": [
+   "Base_0F5B66",
+   "Escuro_12233A",
+   "Esmalte_19C9B8",
+   "Friso2_DCC79F",
+   "Friso_FFC23A_Metal",
+   "Goiaba_E8674F",
+   "Letra_FFF3D6",
+   "Luz_FFD58A_Neon",
+   "Madeira2_8A5930",
+   "Madeira_A8713F",
+   "Pedra_F2E3C6",
+   "Pivot",
+   "Sol_DE9420_Metal"
+  ],
+  "part_centers": {
+   "Base_0F5B66": [
+    0.0,
+    10.5,
+    -9.7
+   ],
+   "Escuro_12233A": [
+    0.0,
+    7.85,
+    -7.625
+   ],
+   "Esmalte_19C9B8": [
+    -0.54,
+    18.947,
+    -4.5
+   ],
+   "Friso2_DCC79F": [
+    0.0,
+    8.175,
+    -8.375
+   ],
+   "Friso_FFC23A_Metal": [
+    0.0,
+    18.525,
+    -5.35
+   ],
+   "Goiaba_E8674F": [
+    0.0,
+    6.775,
+    -12.825
+   ],
+   "Letra_FFF3D6": [
+    0.0,
+    9.624,
+    -7.451
+   ],
+   "Luz_FFD58A_Neon": [
+    0.0,
+    8.12,
+    -8.495
+   ],
+   "Madeira2_8A5930": [
+    -14.6,
+    1.7,
+    -17.6
+   ],
+   "Madeira_A8713F": [
+    -14.6,
+    3.373,
+    -18.23
+   ],
+   "Pedra_F2E3C6": [
+    0.0,
+    13.9,
+    -8.05
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sol_DE9420_Metal": [
+    -4.836,
+    16.145,
+    -5.518
+   ]
+  },
+  "min": [
+   -23.65,
+   -0.05,
+   -24.0
+  ],
+  "max": [
+   23.65,
+   36.55,
+   12.8
+  ],
+  "center": [
+   0.0,
+   18.25,
+   -5.6
+  ],
+  "size": [
+   47.3,
+   36.6,
+   36.8
+  ],
+  "longest": 47.3,
+  "pivot": true,
+  "script": "Museu.py"
+ },
+ {
+  "name": "MuseuReliquia",
+  "triangles": 3584,
+  "limit": 4000,
+  "parts": [
+   "Pivot",
+   "Sol_12233A",
+   "Sol_19C9B8",
+   "Sol_DE9420_Metal",
+   "Sol_FFC23A_Metal"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sol_12233A": [
+    0.0,
+    -0.146,
+    -0.0
+   ],
+   "Sol_19C9B8": [
+    0.0,
+    0.394,
+    0.0
+   ],
+   "Sol_DE9420_Metal": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sol_FFC23A_Metal": [
+    0.0,
+    0.511,
+    0.0
+   ]
+  },
+  "min": [
+   -2.167,
+   -1.291,
+   -0.84
+  ],
+  "max": [
+   2.167,
+   2.2,
+   0.84
+  ],
+  "center": [
+   0.0,
+   0.455,
+   0.0
+  ],
+  "size": [
+   4.333,
+   3.491,
+   1.68
+  ],
+  "longest": 4.333,
+  "pivot": true,
+  "script": "Museu.py"
+ },
+ {
   "name": "Apito",
   "triangles": 292,
   "limit": 400,
