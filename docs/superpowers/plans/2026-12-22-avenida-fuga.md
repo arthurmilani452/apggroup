@@ -147,7 +147,7 @@ o plano da polícia (`docs/superpowers/plans/2026-12-18-avenida-fase3-parteC-pol
   "comprado", preço e botão; os botões usam o mesmo `PurchaseRules` e o `Buy:InvokeServer("Escape", id)`).
 - [ ] **Step 4:** rodar os comandos dos Global Constraints, mais o `game_check.py`. Uma linha nova no `game_check`: "compra de
   fuga" (comprar fumaça até o máximo; a quarta recusa; o skate duas vezes recusa a segunda; o dinheiro bate).
-- [ ] **Step 5: Foto** `49_loja_fuga.jpg`: a aba "Fuga" (posada pela prévia de telas que as folhas já usam). **Commit:**
+- [ ] **Step 5: Foto** `51_loja_fuga.jpg`: a aba "Fuga" (posada pela prévia de telas que as folhas já usam). **Commit:**
   "avenida: escape items in the save and the junk shop's Escape tab".
 
 ### Task 3: O sistema da fuga no servidor: sumido, rastro frio e a bomba de fumaça
@@ -191,7 +191,7 @@ o plano da polícia (`docs/superpowers/plans/2026-12-18-avenida-fase3-parteC-pol
   personagem só para a tela), os ganchos no `Police` (a `Person` com `Vanished` e `PickRadius`), no `Guards`, no `Combat`
   (golpe em quem está escondido não acontece), no `Shops` e no `Loot`.
 - [ ] **Step 4:** rodar os comandos dos Global Constraints, mais `police_check.py` e `game_check.py`.
-- [ ] **Step 5: Foto** `50_fumaca.jpg` (posada: o carregador na nuvem e o policial parado olhando em volta). **Commit:**
+- [ ] **Step 5: Foto** `52_fumaca.jpg` (posada: o carregador na nuvem e o policial parado olhando em volta). **Commit:**
   "avenida: escape system with smoke, vanish and cold trail".
 
 ### Task 4: Casca de banana e skate
@@ -228,7 +228,7 @@ o plano da polícia (`docs/superpowers/plans/2026-12-18-avenida-fase3-parteC-pol
 - [ ] **Step 2:** rodar. Esperado: FALHA.
 - [ ] **Step 3:** implementar.
 - [ ] **Step 4:** rodar os comandos dos Global Constraints, mais `police_check.py`, `game_check.py` e `guards_check.py`.
-- [ ] **Step 5: Foto** `51_banana_skate.jpg` (posada: o policial escorregando na casca; o boneco no skate). **Commit:**
+- [ ] **Step 5: Foto** `53_banana_skate.jpg` (posada: o policial escorregando na casca; o boneco no skate). **Commit:**
   "avenida: banana peel and skateboard".
 
 ### Task 5: Esconderijos nas lixeiras e arbustos
@@ -268,7 +268,7 @@ o plano da polícia (`docs/superpowers/plans/2026-12-18-avenida-fase3-parteC-pol
 - [ ] **Step 2:** rodar. Esperado: FALHA.
 - [ ] **Step 3:** implementar.
 - [ ] **Step 4:** rodar os comandos dos Global Constraints, mais `police_check.py`, `game_check.py` e o `swaps_check.py`.
-- [ ] **Step 5: Foto** `52_esconderijos.jpg` (um esconderijo de cada tipo em duas zonas, e o mapinho de onde ficam). **Commit:**
+- [ ] **Step 5: Foto** `54_esconderijos.jpg` (um esconderijo de cada tipo em duas zonas, e o mapinho de onde ficam). **Commit:**
   "avenida: hideouts in bins and bushes".
 
 ### Task 6: A tela: barrinha de ação e efeitos
@@ -291,7 +291,7 @@ o plano da polícia (`docs/superpowers/plans/2026-12-18-avenida-fase3-parteC-pol
 - [ ] **Step 2:** rodar. Esperado: FALHA.
 - [ ] **Step 3:** implementar.
 - [ ] **Step 4:** rodar os comandos dos Global Constraints.
-- [ ] **Step 5: Foto** `53_barra_fuga.jpg` (a barrinha no celular e no computador, posada). **Commit:**
+- [ ] **Step 5: Foto** `55_barra_fuga.jpg` (a barrinha no celular e no computador, posada). **Commit:**
   "avenida: escape action bar and effects".
 
 ### Task 7: Modelos do Blender (segunda frente)
@@ -308,7 +308,7 @@ o plano da polícia (`docs/superpowers/plans/2026-12-18-avenida-fase3-parteC-pol
 - [ ] **Step 3:** modelar (redondos, como os bichinhos: a lixeira com a tampa entreaberta, o arbusto mais cheio, a casca
   amarela com pontinhas, o skate com rodinhas), enviar e pôr os ids.
 - [ ] **Step 4:** rodar os comandos dos Global Constraints, mais `models_check.py` e `swaps_check.py`.
-- [ ] **Step 5: Foto** `54_modelos_fuga.jpg` (os 5 modelos na prévia do Blender). **Commit:**
+- [ ] **Step 5: Foto** `56_modelos_fuga.jpg` (os 5 modelos na prévia do Blender). **Commit:**
   "avenida: escape models (smoke bomb, banana peel, skateboard, hideout bin and bush)".
 
 ### Task 8: Fechamento
@@ -317,7 +317,7 @@ o plano da polícia (`docs/superpowers/plans/2026-12-18-avenida-fase3-parteC-pol
 - Modify: `avenida/LEIA-ME.md` (lista de teste no Studio: fumaça perto de 2 policiais; banana no caminho do policial; skate
   fugindo da zona 2 e não da 3 sem treino; esconder longe e perto do policial; sair aos 20 s; o celular com "gráficos baixos"),
   `avenida/docs/decisoes-e-pendencias.md` (F-1 a F-5 e as decisões das tarefas), `folhas_fase3.py` e `album_fase3.pdf`
-  (folha final `55_fuga.jpg`)
+  (folha final `57_fuga.jpg`)
 
 - [ ] **Step 1:** rodar os comandos e os checks `game_check.py`, `guards_check.py`, `police_check.py`, `swaps_check.py`,
   `models_check.py` e `terrain_check.py`, todos com 0 falhas.
