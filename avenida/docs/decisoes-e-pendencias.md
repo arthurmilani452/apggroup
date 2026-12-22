@@ -350,3 +350,18 @@ Decisões do plano e decisões tomadas durante a parte E. Cada uma diz o que mud
   - Alguns detalhes de parede, como a caixa de luz alta dos Eletrônicos, não foram vistos em foto.
   - O telão de neon continua com a tela por cima da placa do modelo; as caixas de correio, se o modelo falhar, ficam sempre vermelhas.
   - Detalhes de teste e de código sem efeito no jogo: alguns testes só rodam onde o Blender está instalado.
+
+## Museu do Sol (22/12/2026)
+O primeiro golpe grande, no Deserto, em frente ao Posto. O desenho foi aprovado pelo dono em 22/12. Decisões tomadas durante a construção; o dono pode desfazer qualquer uma.
+
+- **Decisão M1: O museu não é uma loja da lista.** O que muda para você: ele não entra na conta dos 3 roubos por rodada, não aparece no relógio das lojas e não se compra no Ferro-Velho. Detalhe: fica em `Config.BigHeists` e `Workspace.BigHeists`, e usa das lojas só o alarme, a espera e a entrega. Custo se errada: levar para `Config.Shops` e dar estoque a ele.
+- **Decisão M2: O servidor mostra um símbolo por vez.** O que muda para você: nem quem mexe no jogo consegue ver a sequência inteira antes da hora. O símbolo nunca sai duas vezes seguidas, porque pareceria um toque que não valeu. Custo se errada: nenhum.
+- **Decisão M3: Um jogador por vez no pedestal.** O que muda para você: enquanto um responde, o botão some para os outros. O golpe dura no máximo 16 segundos. Custo se errada: refazer para vários ao mesmo tempo.
+- **Decisão M4: Cair nocauteado ou sair do jogo solta o pedestal sem alarme.** O que muda para você: só errar, demorar ou se afastar toca o alarme. Custo se errada: uma linha em `MuseumRules.Alarms`.
+- **Decisão M5: Vencer com outro malote já nas costas não paga e não gasta a espera.** O que muda para você: ninguém recebe duas vezes nem perde a vez à toa. Custo se errada: nenhum.
+- **Decisão M6: A cena em quadrinhos só aparece no primeiro golpe da vida do jogador.** O que muda para você: se nessa hora houver polícia perto, a cena não aparece e não volta depois. Custo se errada: guardar no save se a cena já foi vista.
+- **O Posto continua pagando mais por minuto** ($1.500 a cada 60 s contra $1.100 a cada 125 s). O museu compensa pelo que cai: a Planta do Pé de Cabra em 25% das vezes, 5 Peças sempre e um Decodificador Comum em 35%.
+
+**O peso do mapa com o museu:** 9.834 das 10.000 peças de bloco; a pior vista continua a mesma (598.828 de 600.000, na ponta da zona 1, longe do museu); o mapa todo dentro das paredes ficou com 1.178.976 de 1.200.000 triângulos. A limpeza de peso é obrigatória antes da próxima novidade grande.
+
+**Não conferido:** nada foi visto no Studio nem num celular de verdade. A tela dos símbolos, a cena em quadrinhos, o som e o boneco correndo estão na lista de teste do `LEIA-ME` (itens 69 a 72).
