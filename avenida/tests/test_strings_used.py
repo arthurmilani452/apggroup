@@ -158,8 +158,7 @@ def prefix_rules():
     shops = config_ids("Shops", True)
     return {
         "WEAPON_": weapons,
-        "WDETAIL_": weapons,
-        "SHOP_MECH_": weapons,
+        "SHOP_SAY_": weapons,
         "SHOP_": shops,
         "SIGN_": shops,
         "ITEM_": loot_items(),

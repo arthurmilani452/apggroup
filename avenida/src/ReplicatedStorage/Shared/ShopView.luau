@@ -1,62 +1,130 @@
--- Somente projeção do snapshot. PurchaseRules continua decidindo se pode comprar.
+--[[
+	ShopView (ModuleScript em ReplicatedStorage > Shared)
+	O que o Ferro-Velho escreve na tela, sem serviços do Roblox (testado no Lune). As regras de compra são as do PurchaseRules: aqui só
+	se escolhe o texto. `snap` é o State que o servidor manda (Economy.Snapshot).
+	  ShopView.Button(snap, tipo, id)       - o botão principal: { Ok, Kind, Key, Args, Money, Parts, Note }
+	                                          Kind = o que pedir ao servidor (a arma que o jogador já tem vira "Star")
+	                                          Note = a segunda coisa que falta ("SHOP_NOTE_BLUEPRINT"), quando o botão já fala de outra
+	  ShopView.Compare(snap, emUso, id)     - dano, alcance e espera: a arma em uso contra esta (com a estrela que a compra dá)
+	  ShopView.Best(snap)                   - a melhor arma que o jogador tem (a "em uso" quando não há nenhuma na mão)
+	  ShopView.First(snap)                  - a arma em que a loja abre: a primeira que ele ainda não tem
+	  ShopView.Weapons()                    - os ids à venda, em ordem
+]]
 local Config = require(script.Parent.Config)
 local Formulas = require(script.Parent.Formulas)
 local PurchaseRules = require(script.Parent.PurchaseRules)
-local View = {}
 
-function View.Action(profile, category: string, id: string)
-	local kind = category
-	local price, parts = 0, 0
-	local plan
-	if category == "Weapon" then
-		local weapon = Config.Weapons[id]
-		local stars = profile.Weapons[id]
-		if stars then
-			kind = "Star"
-			if stars < Config.Stars.MaxTest then
-				price, parts = Formulas.StarCost(id, stars + 1)
-			end
-		else
-			price = weapon.Price
-			if weapon.Blueprint then
-				plan = if profile.Blueprints[id] then "SHOP_PLAN_OK" else "SHOP_PLAN_HINT"
-			end
+local ShopView = {}
+
+export type Button = { Ok: boolean, Kind: string, Key: string, Args: { [string]: any }, Money: number, Parts: number, Note: string? }
+export type Row = { Key: string, Now: number, New: number, FillNow: number, FillNew: number, Better: number }
+
+local function starOf(snap: any, id: string): number
+	local star = snap.Weapons and snap.Weapons[id]
+	return if type(star) == "number" then star else 0
+end
+
+function ShopView.Weapons(): { string }
+	local ids = {}
+	for id, def in Config.Weapons do
+		if def.Enabled then
+			table.insert(ids, id)
 		end
-	else
-		local defs = if category == "Piston" then Config.Pistons else Config.Decoders
-		price = defs[id].Price or 0
 	end
+	table.sort(ids, function(a, b)
+		return Config.Weapons[a].Index < Config.Weapons[b].Index
+	end)
+	return ids
+end
 
-	local ok, _, reason = PurchaseRules.Validate(profile, kind, id)
-	local key, missing = "SHOP_BUY", 0
+function ShopView.Button(snap: any, kind: string, id: string): Button
+	if kind == "Weapon" and starOf(snap, id) > 0 then
+		kind = "Star"
+	end
+	local ok, _, reason = PurchaseRules.Validate(snap, kind, id)
+	local view: Button = { Ok = ok, Kind = kind, Key = "", Args = {}, Money = 0, Parts = 0, Note = nil }
+	if reason == "MAX_LEVEL" then
+		view.Key = "SHOP_BTN_MAX"
+		return view
+	elseif reason == "NOT_FOR_SALE" or reason == "DISABLED" then
+		view.Key = "SHOP_ONLY_HEIST"
+		return view
+	end
+	if kind == "Star" then
+		view.Money, view.Parts = Formulas.StarCost(id, starOf(snap, id) + 1)
+	else
+		local def = if kind == "Weapon" then Config.Weapons[id] elseif kind == "Piston" then Config.Pistons[id] else Config.Decoders[id]
+		view.Money = def.Price
+	end
 	if ok then
-		if kind == "Star" then
-			key = "SHOP_RAISE"
-		end
-	elseif reason == "MAX_LEVEL" then
-		key = "SHOP_LIMIT"
-	elseif reason == "NO_MONEY" or (reason == "NEED_BLUEPRINT" and price > profile.Wallet) then
-		-- Validate pede a Planta primeiro. A tela informa os dois requisitos juntos.
-		key, missing = "SHOP_NO_FUNDS", price - profile.Wallet
-	elseif reason == "NO_PARTS" then
-		key, missing = "SHOP_SHORT_PARTS", parts - profile.Parts
-	elseif reason == "NEED_BLUEPRINT" then
-		key = "SHOP_NO_PLAN"
-	else
-		key = "SHOP_ONLY_HEIST"
+		view.Key = if kind == "Star" then "SHOP_BTN_STAR" else "SHOP_BTN_BUY"
+		return view
 	end
-	return { Kind = kind, Enabled = ok, Key = key, Missing = missing, Money = price, Parts = parts, Plan = plan }
+	local money = view.Money - (snap.Wallet or 0)
+	local parts = view.Parts - (snap.Parts or 0)
+	if money > 0 then
+		view.Key, view.Args = "SHOP_BTN_MONEY", { amount = money }
+	elseif parts > 0 then
+		view.Key, view.Args = if parts == 1 then "SHOP_BTN_PART" else "SHOP_BTN_PARTS", { n = parts }
+	else
+		view.Key = "SHOP_BTN_BLUEPRINT"
+	end
+	-- o Validate avisa da Planta antes do dinheiro; se faltam as duas, o botão fala do dinheiro e a linha ao lado fala da Planta
+	if reason == "NEED_BLUEPRINT" and view.Key ~= "SHOP_BTN_BLUEPRINT" then
+		view.Note = "SHOP_NOTE_BLUEPRINT"
+	end
+	return view
 end
 
-function View.Stats(profile, id: string, preview: boolean)
-	local def = Config.Weapons[id]
-	local stars = profile.Weapons[id] or 0
-	local level = math.clamp(stars + (if preview then 1 else 0), 1, Config.Stars.MaxTest)
-	return { Formulas.WeaponDamage(id, level), def.Range, def.Cooldown }
+-- o maior de cada número entre as armas à venda, para o tamanho das barras
+local top = { Damage = 0, Range = 0, Cooldown = 0 }
+for id, def in Config.Weapons do
+	if def.Enabled then
+		top.Damage = math.max(top.Damage, Formulas.WeaponDamage(id, Config.Stars.MaxTest))
+		top.Range = math.max(top.Range, def.Range)
+		top.Cooldown = math.max(top.Cooldown, def.Cooldown)
+	end
 end
 
-function View.Delta(index: number, current: number, nextValue: number): number
-	return math.sign(nextValue - current) * (if index == 3 then -1 else 1)
+-- raiz: as armas fracas (dano 5, alcance 5) ainda aparecem ao lado das fortes (52 e 100)
+local function fill(value: number, max: number): number
+	return math.sqrt(value / max)
 end
 
-return View
+local function row(key: string, now: number, new: number, max: number, lessIsBetter: boolean?): Row
+	local better = if new == now then 0 elseif (new > now) ~= (lessIsBetter == true) then 1 else -1
+	return { Key = key, Now = now, New = new, FillNow = fill(now, max), FillNew = fill(new, max), Better = better }
+end
+
+-- devolve as linhas e a estrela mostrada
+function ShopView.Compare(snap: any, using: string, id: string): ({ Row }, number)
+	local a, b = Config.Weapons[using], Config.Weapons[id]
+	local star = starOf(snap, id)
+	local shown = math.min(star + 1, Config.Stars.MaxTest)
+	return {
+		row("SHOP_ROW_DAMAGE", Formulas.WeaponDamage(using, math.max(starOf(snap, using), 1)), Formulas.WeaponDamage(id, shown), top.Damage),
+		row("SHOP_ROW_RANGE", a.Range, b.Range, top.Range),
+		row("SHOP_ROW_WAIT", a.Cooldown, b.Cooldown, top.Cooldown, true),
+	}, shown
+end
+
+function ShopView.Best(snap: any): string
+	local best = "Soco"
+	for _, id in ShopView.Weapons() do
+		if starOf(snap, id) > 0 then
+			best = id
+		end
+	end
+	return best
+end
+
+function ShopView.First(snap: any): string
+	for _, id in ShopView.Weapons() do
+		if starOf(snap, id) == 0 then
+			return id
+		end
+	end
+	return ShopView.Best(snap)
+end
+
+return ShopView

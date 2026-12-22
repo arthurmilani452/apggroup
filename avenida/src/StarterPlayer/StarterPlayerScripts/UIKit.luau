@@ -5,8 +5,12 @@
 	  • autoScale() e TOP_INSET - escala automática 0,55 a 1,25 (base 1280 x 720) e a margem da barra do Roblox
 	  • create()  - cria qualquer objeto com propriedades e filhos
 	  • label()   - texto com contorno
-	  • button()  - botão arredondado que CRESCE quando o dedo/mouse passa e "aperta" ao tocar; no celular o toque
-	                pega numa área de pelo menos Config.UI.Touch.MinPx px na tela (touchArea)
+	  • button()  - botão arredondado com uma beirada embaixo: ao tocar ele afunda e faz o som; no celular o toque
+	                pega numa área de pelo menos Config.UI.Touch.MinPx px na tela (touchArea).
+	                Atributos: PressSound = nome do som no lugar do UiPress ("" = mudo); State = "gray" (indisponível: toca
+	                UiDeny, mas o onClick roda, para o jogador saber o motivo); Busy = esperando o servidor (não responde)
+	  • lessMotion() - "Menos movimento" dos Ajustes (ou do aparelho): sem mola, pulo nem tremida
+	  • countTo() - número que conta até o valor
 	  • iconButton() - botão com ícone grande em cima e texto embaixo (menus)
 	  • popIn() / pulse() / shake() - animações prontas (todas com TweenService)
 	Escala: o Roblox aplica UM UIScale por objeto. Aqui cada objeto tem um só, e o tamanho dele é a escala da tela
@@ -32,17 +36,18 @@ local UISound = require(script.Parent:WaitForChild("UISound"))
 local M = Config.UI.Motion
 local UIKit = {}
 
+-- sem escolha nos Ajustes (LessMotionManual), acompanha a opção do aparelho
 if player and player:GetAttribute("LessMotion") == nil then
 	local function followSystem()
 		if not player:GetAttribute("LessMotionManual") then
-			player:SetAttribute("LessMotion", Rules.Reduced(nil, GuiService.ReducedMotionEnabled))
+			player:SetAttribute("LessMotion", Rules.Less(nil, GuiService.ReducedMotionEnabled))
 		end
 	end
 	followSystem()
 	GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(followSystem)
 end
 
-function UIKit.reduced(): boolean
+function UIKit.lessMotion(): boolean
 	return player ~= nil and player:GetAttribute("LessMotion") == true
 end
 
@@ -70,7 +75,23 @@ UIKit.Colors = {
 	Pink = hex("Rosa"),
 	Teal = hex("Ciano"),
 	Gray = hex("Cinza"),
+	-- telas novas
+	Ink = hex("Tinta"),
+	Night = hex("Noite"),
+	NightRow = hex("NoiteClara"),
+	Picked = hex("Escolhido"),
+	Paper = hex("Papel"),
+	Action = hex("Acao"),
+	Gain = hex("Ganho"),
+	Buy = hex("Compra"),
+	Danger = hex("Perigo"),
+	Mute = hex("Apagado"),
+	Track = hex("Trilho"),
+	Before = hex("Hoje"),
 }
+UIKit.TitleFont = Enum.Font.Bangers -- títulos
+UIKit.NumberFont = Enum.Font.BuilderSansExtraBold -- números e textos pequenos das telas novas
+
 
 UIKit.Radius = 12
 
@@ -111,6 +132,24 @@ end
 function UIKit.shine(): UIGradient
 	return create("UIGradient", {
 		Color = ColorSequence.new(C.White, Color3.fromRGB(200, 200, 200)),
+		Rotation = 90,
+	})
+end
+
+-- O corpo do botão: a parte de cima lisa e uma beirada escura embaixo (Config.UI.Motion.Lip da altura). Ao apertar, o springy
+-- empurra o degradê para baixo e a beirada some: o botão afunda na própria sombra. Vale para qualquer cor de fundo.
+local LID_REST = Vector2.zero
+local LID_DOWN = Vector2.new(0, M.Lip * 0.8)
+function UIKit.lid(): UIGradient
+	local edge = 1 - M.Lip
+	return create("UIGradient", {
+		Name = "Lid",
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, C.White),
+			ColorSequenceKeypoint.new(edge - 0.005, Color3.fromRGB(222, 222, 222)),
+			ColorSequenceKeypoint.new(edge, Color3.fromRGB(128, 128, 128)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(112, 112, 112)),
+		}),
 		Rotation = 90,
 	})
 end
@@ -168,7 +207,7 @@ end
 
 -- anima o fator `key` de `from` (se houver) até `to`
 local function animateFactor(chain: Chain, key: string, to: number, info: TweenInfo, from: number?)
-	if UIKit.reduced() then
+	if UIKit.lessMotion() then
 		return
 	end
 	local f = chain.factors[key]
@@ -268,9 +307,27 @@ function UIKit.label(props: { [string]: any }): TextLabel
 	return create("TextLabel", props, { UIKit.textStroke(thickness) })
 end
 
--- Animação de "mola": cresce ao passar o mouse/dedo, aperta ao tocar, volta ao soltar
-local PRESS = TweenInfo.new(M.Press, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local RELEASE = TweenInfo.new(M.Release, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+-- O toque: afunda na hora (PressTime), faz o som no aperto e volta com uma mola curta (ReleaseTime); com o mouse cresce um pouco
+local PRESS = TweenInfo.new(M.PressTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local RELEASE = TweenInfo.new(M.ReleaseTime, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+
+-- Desce o que está dentro do botão (texto e ícone) e esconde a beirada. A posição do botão não muda: quem o arruma na tela
+-- (listas, painéis que trocam o botão de lugar) não briga com a animação.
+local function sink(target: GuiButton, down: boolean, info: TweenInfo)
+	local padding = target:FindFirstChild("Sink")
+	if not padding then
+		if not down or target:FindFirstChildOfClass("UIPadding") then
+			return
+		end
+		padding = create("UIPadding", { Name = "Sink", Parent = target })
+	end
+	local px = if down then M.Sink else 0
+	TweenService:Create(padding :: UIPadding, info, { PaddingTop = UDim.new(0, px), PaddingBottom = UDim.new(0, -px) }):Play()
+	local lid = target:FindFirstChild("Lid")
+	if lid then
+		TweenService:Create(lid, info, { Offset = if down then LID_DOWN else LID_REST }):Play()
+	end
+end
 
 -- O botão e sua TouchArea dividem o mesmo estado, inclusive ao soltar fora da área.
 local bindings = {}
@@ -286,41 +343,15 @@ function UIKit.springy(target: GuiButton, input: GuiButton?)
 		local chain = chainOf(target)
 		local down: InputObject? = nil
 		local hovering = false
-		local home: UDim2? = nil
-		local travel: Tween? = nil
 		local focus = UIKit.border(Color3.new(1, 1, 1), 3)
 		focus.Name = "Focus"
 		focus.Enabled = false
 		focus.Parent = target
 		local function move(pressed: boolean)
-			if travel then
-				travel:Cancel()
-			end
-			if UIKit.reduced() then
-				if home then
-					target.Position = home
-				end
-				home = nil
-				return
-			end
+			local less = UIKit.lessMotion()
 			local info = if pressed then PRESS else RELEASE
-			animateFactor(chain, "spring", if pressed then M.Down elseif hovering then M.Hover else 1, info)
-			if pressed then
-				home = home or target.Position
-			end
-			if home then
-				local parent = target.Parent
-				local scale = if parent and parent:IsA("GuiObject") then parent.AbsoluteSize.Y else 0
-				local offset = if scale > 0 then UDim2.fromScale(0, M.Travel / scale) else UDim2.fromOffset(0, M.Travel)
-				travel = TweenService:Create(target, info, { Position = if pressed then home + offset else home })
-				local active = travel
-				active.Completed:Once(function(state)
-					if not pressed and state == Enum.PlaybackState.Completed and active == travel then
-						home = nil
-					end
-				end)
-				active:Play()
-			end
+			animateFactor(chain, "spring", if pressed then Rules.Pressed(less) else Rules.Rest(hovering, less), info)
+			sink(target, pressed and not less, info)
 		end
 		local function release()
 			if down then
@@ -383,7 +414,7 @@ end)
 
 if player then
 	player:GetAttributeChangedSignal("LessMotion"):Connect(function()
-		if UIKit.reduced() then
+		if UIKit.lessMotion() then
 			for _, chain in chains do
 				for key, tween in chain.tweens do
 					tween:Cancel()
@@ -457,10 +488,10 @@ end
 function UIKit.button(props: { [string]: any }, text: string, onClick: () -> ()): (TextButton, TextLabel)
 	props.Text = ""
 	props.AutoButtonColor = true
-	local btn = create("TextButton", props, { UIKit.corner(), UIKit.border(C.Dark, 3), UIKit.shine() })
+	local btn = create("TextButton", props, { UIKit.corner(), UIKit.border(C.Dark, 3), UIKit.lid() })
 	local txt = UIKit.label({
-		Size = UDim2.new(1, -12, 1, -8),
-		Position = UDim2.fromOffset(6, 4),
+		Size = UDim2.new(1, -12, 1 - M.Lip, -6),
+		Position = UDim2.fromOffset(6, 3),
 		Text = text,
 		ZIndex = props.ZIndex,
 		Parent = btn,
@@ -468,7 +499,7 @@ function UIKit.button(props: { [string]: any }, text: string, onClick: () -> ())
 	UIKit.springy(btn)
 	local lastInput: InputObject? = nil
 	local function activate(event: InputObject?)
-		if not btn.Active or not btn.Interactable or btn:GetAttribute("Busy") or btn:GetAttribute("State") == "gray" then
+		if not btn.Active or not btn.Interactable or btn:GetAttribute("Busy") then
 			return
 		end
 		if event and event == lastInput then
@@ -505,12 +536,12 @@ end
 -- Botão de menu: ícone grande em cima, texto embaixo
 function UIKit.iconButton(props: { [string]: any }, imageId: string?, iconText: string, text: string, onClick: () -> ()): (TextButton, TextLabel)
 	local btn, txt = UIKit.button(props, "", onClick)
-	txt.Size = UDim2.new(1, -8, 0.34, 0)
-	txt.Position = UDim2.new(0, 4, 0.62, -2)
+	txt.Size = UDim2.new(1, -8, 0.32, 0)
+	txt.Position = UDim2.new(0, 4, 0.58, -2)
 	txt.Text = text
 	UIKit.icon({
 		Name = "Icon",
-		Size = UDim2.new(1, -8, 0.6, 0),
+		Size = UDim2.new(1, -8, 0.56, 0),
 		Position = UDim2.fromOffset(4, 3),
 		ZIndex = props.ZIndex,
 		StrokeThickness = 0,
@@ -595,6 +626,36 @@ function UIKit.popIn(frame: GuiObject)
 	animateFactor(chainOf(frame), "pop", 1, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), 0.75)
 end
 
+-- O contrário do popIn: encolhe em `time` s e apaga o objeto
+function UIKit.popOut(object: GuiObject, time: number)
+	if UIKit.lessMotion() then
+		object:Destroy()
+		return
+	end
+	animateFactor(chainOf(object), "pop", 0, TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.In))
+	task.delay(time, function()
+		object:Destroy()
+	end)
+end
+
+-- Número que conta de `from` até `to` em `seconds` s; paint(n) escreve o texto. Chamar de novo no mesmo rótulo recomeça daí.
+function UIKit.countTo(label: TextLabel, from: number, to: number, seconds: number, paint: (number) -> ())
+	local old = label:FindFirstChild("Counter")
+	if old then
+		old:Destroy()
+	end
+	if from == to or UIKit.lessMotion() then
+		paint(to)
+		return
+	end
+	local alpha = create("NumberValue", { Name = "Counter", Parent = label })
+	paint(from)
+	alpha.Changed:Connect(function(value: number)
+		paint(Rules.Count(from, to, value))
+	end)
+	TweenService:Create(alpha, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { Value = 1 }):Play()
+end
+
 -- Pulinho rápido (ex.: dinheiro aumentou): fator "pulse", junto com a mola e a escala da tela
 function UIKit.pulse(object: GuiObject, amount: number?)
 	animateFactor(chainOf(object), "pulse", 1, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), 1 + (amount or 0.12))
@@ -602,7 +663,7 @@ end
 
 -- Tremidinha (ex.: erro, sem dinheiro): vai e volta 3 vezes
 function UIKit.shake(object: GuiObject)
-	if UIKit.reduced() then
+	if UIKit.lessMotion() then
 		return
 	end
 	local start = object:GetAttribute("ShakeHome")

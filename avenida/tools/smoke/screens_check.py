@@ -1,0 +1,494 @@
+#!/usr/bin/env python3
+"""
+Confere o Ferro-Velho, o cartão da entrega e os outros painéis num servidor do Roblox de verdade.
+
+    python3 avenida/tools/smoke/screens_check.py                 # roda e confere (sai com 1 se algo falhar)
+    python3 avenida/tools/smoke/screens_check.py --dump <a.json> # também grava a árvore das telas, para desenhar o estudo de composição
+
+Os módulos são os de avenida/src. O que só existe na tela de um jogador (o jogador, teclas, controle, RenderStepped, o convite de compra ao
+servidor) entra como dublê; o "toque" chama a função que o botão recebeu. Não exercitado: o dedo num botão, o som, o tamanho numa tela de
+verdade e o desenho 3D. A partida de verdade continua sendo no Studio.
+"""
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import game_check  # noqa: E402
+import museum_check  # noqa: E402
+
+CLIENT = os.path.join(game_check.SRC, "StarterPlayer", "StarterPlayerScripts")
+MODULES = ("UISound", "UIKit", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "BasePanel")
+FAKES = ("Players", "GuiService", "UserInputService", "RunService", "ContextActionService", "ProximityPromptService")
+WEAPONS = ("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola")
+
+
+def swap(text, old, new, where):
+    if text.count(old) != 1:
+        raise SystemExit(f"o {where} não tem mais {old!r} uma vez só (atualize o screens_check.py)")
+    return text.replace(old, new)
+
+
+def icons_without_id():
+    ids = game_check.read(os.path.join(game_check.SHARED, "AssetIds.luau"))
+    folder = os.path.join(os.path.dirname(game_check.SRC), "art", "icons")
+    names = sorted(f[:-4] for f in os.listdir(folder) if f.endswith(".png"))
+    return [n for n in names if f"\t{n} = " not in ids]
+
+
+def client_source(name):
+    text = game_check.read(os.path.join(CLIENT, name + ".luau"))
+    for service in FAKES:
+        text = text.replace(f'game:GetService("{service}")', f"(_G.Tela.{service} :: any)")
+    if name == "PanelKit":
+        text = swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Buy") :: RemoteFunction', "_G.Tela.Buy :: any", name)
+    return text
+
+
+def shared_sources():
+    items = []
+    for name, text in game_check.modules(game_check.SHARED):
+        if name == "Locale":
+            text = swap(text, "\nreturn Locale", "\nfunction Locale.Set(code)\n\tlang = code\nend\nreturn Locale", name)
+        items.append((name, text))
+    return items
+
+
+def build_script():
+    game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in ("Models", "Registry")]
+    return "\n".join([
+        "local SHARED_SOURCES = " + game_check.lua_list(shared_sources()),
+        "local GAME_SOURCES = " + game_check.lua_list(game),
+        "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in MODULES]),
+        "local ICONS_WITHOUT_ID = { " + ", ".join(f'"{n}"' for n in icons_without_id()) + " }",
+        "local WEAPONS = {" + ", ".join(f'"{w}"' for w in WEAPONS) + "}",
+        museum_check.HEAD, BODY,
+    ])
+
+
+BODY = r"""
+---------------------------------------------------------------------
+-- dublês
+---------------------------------------------------------------------
+local function signal()
+	local s = { list = {} }
+	function s:Connect(fn)
+		s.list[fn] = true
+		return { Disconnect = function() s.list[fn] = nil end }
+	end
+	s.Once = s.Connect
+	function s:Fire(...) for fn in table.clone(s.list) do fn(...) end end
+	function s:Count() local n = 0 for _ in s.list do n += 1 end return n end
+	return s
+end
+local playerGui = Instance.new("Folder")
+playerGui.Name, playerGui.Parent = "FakePlayerGui", game:GetService("StarterGui")
+local attributes = Instance.new("Folder")
+local body = Instance.new("Model")
+local root = Instance.new("Part")
+root.Name, root.Anchored, root.CFrame, root.Parent = "HumanoidRootPart", true, CFrame.new(0, 5, 0), body
+body.Parent = Workspace
+local player = {
+	Character = body, UserId = 1,
+	GetAttribute = function(_, k) return attributes:GetAttribute(k) end,
+	SetAttribute = function(_, k, v) attributes:SetAttribute(k, v) end,
+	GetAttributeChangedSignal = function(_, k) return attributes:GetAttributeChangedSignal(k) end,
+	WaitForChild = function() return playerGui end,
+}
+local calls = {}
+local answer = function() return true end
+local step = signal()
+local binds = {}
+_G.Tela = {
+	Players = { LocalPlayer = player },
+	GuiService = { ReducedMotionEnabled = false, SelectedObject = nil, GetGuiInset = function() return Vector2.new(0, 58) end, IsTenFootInterface = function() return false end,
+		GetPropertyChangedSignal = function() return signal() end },
+	UserInputService = { TouchEnabled = true, KeyboardEnabled = false, MouseEnabled = false, GamepadEnabled = false, PreferredInput = Enum.PreferredInput.Touch, InputBegan = signal(), InputEnded = signal(), InputChanged = signal(),
+		GetLastInputType = function() return Enum.UserInputType.Touch end, GetPropertyChangedSignal = function() return signal() end },
+	RunService = { RenderStepped = step, Heartbeat = game:GetService("RunService").Heartbeat, IsClient = function() return true end, BindToRenderStep = function() end, UnbindFromRenderStep = function() end },
+	ContextActionService = { BindActionAtPriority = function(_, name, fn) binds[name] = fn end, BindAction = function(_, name, fn) binds[name] = fn end, UnbindAction = function(_, name) binds[name] = nil end },
+	ProximityPromptService = { PromptTriggered = signal() },
+	Buy = { InvokeServer = function(_, kind, id) table.insert(calls, { kind, id }) return answer(kind, id) end },
+}
+
+local Config = require(Shared.Config)
+for name in table.clone(Config.Models) do
+	if not table.find(WEAPONS, name) then Config.Models[name] = nil end
+end
+require(GameFolder.Models).Init()
+local Client = makeFolder(ReplicatedStorage, "ClientCheck", CLIENT_SOURCES)
+local Locale = require(Shared.Locale)
+local AssetIds = require(Shared.AssetIds)
+local TextService = game:GetService("TextService")
+local UIKit = require(Client.UIKit)
+local view = Vector2.new(1280, 720)
+UIKit.viewport = function() return view end
+-- o "toque": a função que cada botão recebeu
+local press = setmetatable({}, { __mode = "k" })
+local realButton = UIKit.button
+UIKit.button = function(props, text, fn)
+	local b, t = realButton(props, text, fn)
+	press[b] = fn
+	return b, t
+end
+local PanelKit = require(Client.PanelKit)
+local toasts = {}
+PanelKit.Init(playerGui, function(text) table.insert(toasts, text) end)
+local JunkShop = require(Client.JunkShop)
+local Card = require(Client.DeliveryCard)
+local M = Config.UI.Motion
+
+local map = Instance.new("Folder")
+map.Name, map.Parent = "Map", Workspace
+local shopModel = Instance.new("Model")
+shopModel.Name, shopModel.Parent = "JunkShop", map
+local counter = Instance.new("Part")
+counter.Anchored, counter.CFrame, counter.Parent = true, CFrame.new(0, 5, -4), shopModel
+local point = Instance.new("Attachment")
+point.Name, point.Parent = "PromptPoint", counter
+-- o lugar publicado já tem Map e Plots: saem da frente (só nesta sessão de teste)
+for _, name in { "Map", "Plots" } do
+	local old = Workspace:FindFirstChild(name)
+	if old and old ~= map then old.Parent = nil end
+end
+local plots = Instance.new("Folder")
+plots.Name, plots.Parent = "Plots", Workspace
+local plot = Instance.new("Folder")
+plot.Name, plot.Parent = "Plot1", plots
+local bounds = Instance.new("Part")
+bounds.Name, bounds.Anchored, bounds.Size, bounds.CFrame, bounds.Parent = "Bounds", true, Vector3.new(60, 40, 60), CFrame.new(0, 5, 0), plot
+
+local function snapshot(over)
+	local s = { Wallet = 8000, Vault = 1250, VaultCap = 20000, Income = 32, House = 2, Fence = 1, Farm = 3, Treadmill = { Tier = 1, Level = 4, Bar = 10 }, Stamina = 2,
+		Pistons = { Ferro = 1 }, Decoders = { Comum = 3, Raro = 1 }, Parts = 14, Blueprints = {}, Weapons = { Soco = 1, Chinelo = 2, TacoMadeira = 1 },
+		Security = 3, ProtectedUntil = 0, ShieldLeft = 0, Cooldowns = {}, Tutorial = 6, PlotIndex = 1 }
+	for k, v in over or {} do s[k] = v end
+	return s
+end
+
+---------------------------------------------------------------------
+-- a árvore da tela em JSON (o estudo de composição é desenhado fora daqui)
+---------------------------------------------------------------------
+local images = {}
+-- ícone desenhado e ainda não enviado ao Roblox: só neste teste, um ID de mentira, para o estudo mostrar o desenho
+for _, name in ICONS_WITHOUT_ID do AssetIds[name] = "estudo://" .. name end
+for name, id in AssetIds do images[id] = name end
+local function hex(c) return c:ToHex() end
+local function u2(v) return { v.X.Scale, v.X.Offset, v.Y.Scale, v.Y.Offset } end
+local function measure(o)
+	local words, lines = {}, {}
+	local function width(text) return TextService:GetTextSize(text, 100, o.Font, Vector2.new(1e5, 1e5)).X end
+	for word in string.gmatch(o.Text, "%S+") do table.insert(words, { word, width(word) }) end
+	return { whole = width(o.Text), space = width("a a") - width("aa"), words = words }
+end
+local function dump(o)
+	local n = { class = o.ClassName, name = o.Name, children = {} }
+	if o:IsA("GuiObject") then
+		n.pos, n.size, n.anchor = u2(o.Position), u2(o.Size), { o.AnchorPoint.X, o.AnchorPoint.Y }
+		n.bg, n.bgT, n.rot, n.z, n.visible, n.order, n.clip = hex(o.BackgroundColor3), o.BackgroundTransparency, o.Rotation, o.ZIndex, o.Visible, o.LayoutOrder, o.ClipsDescendants
+		n.button = press[o] ~= nil
+		if o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") then
+			n.text, n.color, n.font, n.scaled, n.textSize = o.Text, hex(o.TextColor3), o.Font.Name, o.TextScaled, o.TextSize
+			n.ax, n.ay, n.wrap = o.TextXAlignment.Name, o.TextYAlignment.Name, o.TextWrapped or o.TextScaled
+			if o.Text ~= "" then n.m = measure(o) end
+			if o:IsA("TextBox") and o.Text == "" then n.hint = o.PlaceholderText end
+		elseif o:IsA("ImageLabel") then
+			n.image, n.imageT, n.imageC = images[o.Image], o.ImageTransparency, hex(o.ImageColor3)
+		elseif o:IsA("ScrollingFrame") then
+			n.scroll = { o.CanvasPosition.X, o.CanvasPosition.Y }
+		elseif o:IsA("ViewportFrame") and o.CurrentCamera then
+			-- o quadro se ajusta ao tamanho dele: a distância da câmera é refeita no desenho com a mesma conta (JunkShop.show3D)
+			local model = o:FindFirstChildOfClass("Model")
+			n.scene = { fov = o.CurrentCamera.FieldOfView, cam = { o.CurrentCamera.CFrame:GetComponents() }, weapon = model and model.Name, parts = {}, ambient = hex(o.Ambient) }
+			for _, d in if model then model:GetDescendants() else {} do
+				if d:IsA("BasePart") and d.Transparency < 1 then
+					table.insert(n.scene.parts, { name = d.Name, mesh = d:IsA("MeshPart"), size = { d.Size.X, d.Size.Y, d.Size.Z }, cf = { d.CFrame:GetComponents() }, color = hex(d.Color) })
+				end
+			end
+		end
+	elseif o:IsA("UICorner") then n.r = { o.CornerRadius.Scale, o.CornerRadius.Offset }
+	elseif o:IsA("UIStroke") then n.color, n.w, n.mode, n.on = hex(o.Color), o.Thickness, o.ApplyStrokeMode.Name, o.Enabled
+	elseif o:IsA("UIScale") then n.scale = o.Scale
+	elseif o:IsA("UIPadding") then n.padding = { o.PaddingLeft.Offset, o.PaddingTop.Offset, o.PaddingRight.Offset, o.PaddingBottom.Offset }
+	elseif o:IsA("UITextSizeConstraint") then n.max, n.min = o.MaxTextSize, o.MinTextSize
+	elseif o:IsA("UIGradient") then
+		n.rot, n.colors, n.alphas = o.Rotation, {}, {}
+		for _, k in o.Color.Keypoints do table.insert(n.colors, { k.Time, hex(k.Value) }) end
+		for _, k in o.Transparency.Keypoints do table.insert(n.alphas, { k.Time, k.Value }) end
+	elseif o:IsA("UIAspectRatioConstraint") then n.ratio = o.AspectRatio
+	elseif o:IsA("UIListLayout") then
+		n.pad, n.dir, n.halign, n.valign = o.Padding.Offset, o.FillDirection.Name, o.HorizontalAlignment.Name, o.VerticalAlignment.Name
+	end
+	for _, c in o:GetChildren() do
+		if c:IsA("GuiObject") or c:IsA("UIComponent") then table.insert(n.children, dump(c)) end
+	end
+	return n
+end
+
+local panels = playerGui.AvenidaPanels
+out.shots = {}
+local function shot(name) out.shots[name] = { w = view.X, h = view.Y, lang = Locale.Language(), tree = dump(panels) } end
+local function find(name) return panels:FindFirstChild(name, true) end
+local function tap(name) press[find(name)]() end
+local function settle() task.wait(M.CloseTime + 0.12) end
+
+local ok, err = pcall(function()
+	Locale.Set("pt")
+	JunkShop.Start()
+	-- 1) a porta de aço, na primeira abertura
+	JunkShop.Update(snapshot())
+	_G.Tela.ProximityPromptService.PromptTriggered:Fire({ GetAttribute = function() return "PROMPT_JUNKSHOP" end, Parent = point }, player)
+	r.opened = find("JunkShopScrim") ~= nil
+	r.door = find("Steel") ~= nil and find("Skip") ~= nil
+	task.wait(0.3)
+	shot("porta")
+	task.wait(Config.UI.Panel.Shop.DoorFirst)
+	r.doorGone = find("Steel") == nil and find("Skip") == nil
+	r.first = find("Title").Parent and find("Card").Title.Text
+	r.rows = 0
+	for _, c in find("Items"):GetChildren() do if c:IsA("TextButton") then r.rows += 1 end end
+	r.viewports = 0
+	for _, d in panels:GetDescendants() do if d:IsA("ViewportFrame") then r.viewports += 1 end end
+	r.spin = step:Count()
+	-- o 3D é o modelo do Blender
+	local mesh = find("Weapon") and find("Weapon"):FindFirstChildWhichIsA("MeshPart", true)
+	r.mesh = mesh ~= nil
+	task.wait(0.45)
+
+	-- 2) o que falta, em números, e nada de chamar o servidor sem poder
+	r.need = find("Primary"):FindFirstChildOfClass("TextLabel").Text
+	r.needNote = find("Left").Text
+	tap("Primary")
+	r.noCall = #calls == 0 and #toasts == 1
+	-- 3) comprar: dez toques seguidos, uma compra
+	JunkShop.Update(snapshot({ Wallet = 60000, Blueprints = { PeDeCabra = true } }))
+	r.canBuy = find("Primary"):FindFirstChildOfClass("TextLabel").Text
+	answer = function() task.wait(0.25) return true end
+	for _ = 1, 10 do task.spawn(tap, "Primary") end
+	r.busy = find("Primary"):FindFirstChildOfClass("TextLabel").Text
+	task.wait(0.3)
+	r.stamp = find("Stamp").Visible and find("Stamp").Text
+	tap("Primary")
+	r.once = #calls
+	r.call = calls[1]
+	JunkShop.Update(snapshot({ Wallet = 35000, Blueprints = { PeDeCabra = true }, Weapons = { Soco = 1, Chinelo = 2, TacoMadeira = 1, PeDeCabra = 1 } }))
+	r.midCount = find("WalletChip").Value.Text
+	task.wait(0.55)
+	r.wallet = find("WalletChip").Value.Text
+	r.star = find("Primary"):FindFirstChildOfClass("TextLabel").Text
+	r.owned = find("PeDeCabra").Note.Text
+	shot("comprou")
+	-- o servidor recusa: o botão volta e nada de carimbo
+	task.wait(M.BuyQuiet)
+	answer = function() return false, "TOO_FAST" end
+	find("Stamp").Visible = false
+	JunkShop.Update(snapshot({ Wallet = 9e6, Parts = 900, Blueprints = { PeDeCabra = true } }))
+	tap("Primary")
+	r.refused = #calls == 2 and find("Stamp").Visible == false and find("Primary"):GetAttribute("Busy") == nil and find("Primary").Active == true
+	-- 4) abas
+	tap("Tab2") task.wait(0.4)
+	r.piston = find("Card").Title.Text
+	r.spinIcon = step:Count()
+	tap("Tab3") tap("Epico") task.wait(0.05)
+	r.decoder = find("Primary"):FindFirstChildOfClass("TextLabel").Text
+	-- 5) longe do balcão fecha; dez vezes abrir e fechar não deixa nada para trás
+	root.CFrame = CFrame.new(500, 5, 0)
+	task.wait(Config.UI.Panel.CheckEvery + 0.1)
+	settle()
+	r.far = find("JunkShopScrim") == nil
+	root.CFrame = CFrame.new(0, 5, 0)
+	for _ = 1, 10 do
+		JunkShop.Open(snapshot())
+		task.wait()
+		JunkShop.Close()
+	end
+	JunkShop.Open(snapshot()) JunkShop.Open(snapshot())
+	r.oneShell = 0
+	for _, c in panels:GetChildren() do if c.Name == "JunkShopScrim" and c.Interactable then r.oneShell += 1 end end
+	JunkShop.Close()
+	settle()
+	r.left = #panels:GetChildren()
+	r.leftSpin = step:Count()
+	r.leftBind = next(binds) == nil
+
+	-- 6) menos movimento: sem porta, sem giro, sem molas
+	player:SetAttribute("LessMotion", true)
+	JunkShop.Open(snapshot())
+	r.calm = find("Steel") == nil and step:Count() == 0 and find("Card"):FindFirstChildOfClass("UIScale") == nil
+	JunkShop.Close()
+	r.calmClose = #panels:GetChildren() == 0
+
+	-- 7) as fotos: tudo parado (menos movimento) em cada tela
+	local rich = snapshot({ Wallet = 18400, Parts = 14 })
+	local S, hidden = Config.UI.Panel.Shop, {}
+	for _, s in { { "pc", 1920, 1080, "pt" }, { "tablet", 1375, 1032, "pt" }, { "celular", 750, 381, "pt" }, { "celular_en", 750, 381, "en" }, { "empe", 390, 844, "pt" } } do
+		view = Vector2.new(s[2], s[3])
+		Locale.Set(s[4])
+		JunkShop.Open(rich)
+		tap("TacoAluminio")
+		shot(s[1] .. "_armas")
+		tap("Estilingue")
+		shot(s[1] .. "_estilingue")
+		-- a escolhida fica dentro da janela da lista (em pixels da tela): em pé cabem duas, deitado cinco
+		local place, list = table.find(require(Shared.ShopView).Weapons(), "Estilingue"), find("Items")
+		local tall = s[1] == "empe"
+		local step = (if tall then S.NarrowRowW else S.RowH) + S.RowGap
+		local at = (place - 1) * step - (if tall then list.CanvasPosition.X else list.CanvasPosition.Y) / UIKit.currentScale()
+		if at < -0.5 or at > (if tall then 1 else 4) * step + 0.5 then table.insert(hidden, s[1]) end
+		if s[1] == "pc" then
+			for _, id in WEAPONS do tap(id) shot("pc_" .. id) end
+			tap("Soco") shot("pc_Soco")
+		end
+		if s[1] ~= "tablet" then
+			tap("Tab2") tap("Aco") shot(s[1] .. "_pistoes")
+			if s[1] == "empe" then r.narrowRow = find("Aco").Size.X.Offset end
+			tap("Tab3") tap("Raro") shot(s[1] .. "_decod")
+		end
+		JunkShop.Close()
+		require(Client.SettingsPanel).Open()
+		shot(s[1] .. "_ajustes")
+		PanelKit.CloseCurrent()
+	end
+	r.hidden = table.concat(hidden, " ")
+	Locale.Set("pt")
+	view = Vector2.new(1280, 720)
+	require(Client.BasePanel).Open(rich)
+	r.base = find("BasePanelScrim") ~= nil and find("Upgrade") ~= nil
+	shot("base")
+	PanelKit.CloseCurrent()
+	view = Vector2.new(750, 381)
+	require(Client.BasePanel).Open(rich)
+	shot("celular_base")
+	PanelKit.CloseCurrent()
+	view = Vector2.new(1280, 720)
+	require(Client.FeedbackPanel).Open()
+	shot("opiniao")
+	PanelKit.CloseCurrent()
+
+	-- 8) o interruptor "Menos movimento"
+	require(Client.SettingsPanel).Open()
+	local rows = {}
+	for _, d in panels:GetDescendants() do if d:IsA("TextButton") and press[d] and d.Name ~= "CloseButton" then table.insert(rows, d) end end
+	r.switches = #rows
+	press[rows[#rows]]()
+	r.switched = player:GetAttribute("LessMotion") == false and player:GetAttribute("LessMotionManual") == true
+	PanelKit.CloseCurrent()
+	settle()
+
+	-- 9) o cartão da entrega
+	local gui = Instance.new("ScreenGui")
+	gui.Name, gui.Parent = "Avisos", playerGui
+	local column = UIKit.create("Frame", { Name = "Toasts", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 150), Size = UDim2.fromOffset(440, 200), BackgroundTransparency = 1, Parent = gui },
+		{ UIKit.create("UIListLayout", { Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }) })
+	local function cards() local n = 0 for _, c in column:GetChildren() do if c.Name == "Delivery" then n += 1 end end return n end
+	local full = { amount = 12500, item = "TachoOuro", rarity = "Lendario", drops = { Decoders = { Comum = 1, Epico = 1 }, Pistons = { Ferro = 1 }, Parts = 3, Blueprints = { PeDeCabra = true } } }
+	local money = function(n) return PanelKit.Full(n) end
+	local D = Config.UI.Delivery
+	task.spawn(Card.Show, column, 1, full, money)
+	r.cardWaits = cards() == 0
+	task.wait(D.Settle + 0.1)
+	r.card = cards() == 1
+	local card = column:FindFirstChild("Delivery")
+	r.cardStart = card.Amount.Text
+	r.prizeHidden = card.Prize1.Visible == false
+	task.wait(D.Count + D.Step * 5 + 0.25)
+	r.cardAmount, r.cardItem = card.Amount.Text, card.Item.Text
+	r.prizes = {}
+	for i = 1, 5 do table.insert(r.prizes, card["Prize" .. i].Visible and card["Prize" .. i].Text.Text or "?") end
+	-- outra entrega enquanto o cartão está na tela: troca, não empilha
+	task.spawn(Card.Show, column, 2, { amount = 900, drops = {} }, money)
+	task.wait(D.Settle + D.Count + 0.2)
+	r.replaced = cards() == 1 and column.Delivery ~= card and column.Delivery.Amount.Text
+	-- primeira entrega: espera a câmera
+	task.spawn(Card.Show, column, 3, { amount = 50, drops = {} }, money)
+	Card.HoldForOrbit()
+	local cinema = Instance.new("Folder")
+	cinema.Name, cinema.Parent = "AvenidaCinema", playerGui
+	task.wait(D.OrbitGrace + 0.3)
+	r.cinema = cards() == 0
+	cinema:Destroy()
+	task.wait(0.15)
+	r.afterCinema = cards() == 1
+	task.wait(D.Life + M.CloseTime + 0.15)
+	r.gone = cards() == 0
+	r.junk = pcall(Card.Show, column, 4, { amount = "x", drops = "y" }, money) and cards() == 1
+	-- fotos do cartão, parado
+	player:SetAttribute("LessMotion", true)
+	for _, s in { { "pc_entrega", full, "pt" }, { "pc_entrega_malote", { amount = 1250, drops = { Decoders = { Comum = 1 }, Parts = 2, Blueprints = { Estilingue = true } } }, "pt" }, { "pc_entrega_simples", { amount = 320 }, "pt" }, { "en_entrega", full, "en" }, { "celular_entrega", full, "pt", 750, 381 } } do
+		Locale.Set(s[3])
+		view = Vector2.new(s[4] or 1280, s[5] or 720)
+		local old = column:FindFirstChildOfClass("UIScale")
+		if old then old:Destroy() end
+		UIKit.autoScale(column)
+		column.Position = UDim2.new(0.5, 0, 0, if s[4] then 118 else 150)
+		Card.Show(column, 5, s[2], money)
+		out.shots[s[1]] = { w = view.X, h = view.Y, lang = s[3], tree = dump(column) }
+	end
+end)
+r.err = if ok then false else tostring(err)
+playerGui:Destroy() body:Destroy() map:Destroy() plots:Destroy() Client:Destroy()
+return HttpService:JSONEncode(out)
+"""
+
+
+def check(result):
+    lines, bad = [], 0
+
+    def row(ok, text):
+        nonlocal bad
+        bad += 0 if ok else 1
+        lines.append(("ok     " if ok else "FALHOU ") + text)
+
+    r = result["r"]
+    get = r.get
+    row(not get("err"), f"as telas montam sem erro {get('err') or ''}")
+    row(get("opened") is True and get("door") is True and get("doorGone") is True, "o balcão abre a loja, a porta de aço cobre e sai sozinha")
+    row(get("rows") == 7 and get("first") == "Pé de Cabra", f"sete armas na lista; abre na primeira que falta ({get('first')})")
+    row(get("viewports") == 1 and get("mesh") is True and get("spin") == 1, "um modelo 3D só, o do Blender, girando")
+    row(re.fullmatch(r"Faltam \$17\.000", get("need") or "") is not None and get("needNote"), f"o botão diz quanto falta e a linha ao lado fala da Planta ({get('need')} / {get('needNote')})")
+    row(get("noCall") is True, "sem dinheiro não chama o servidor: avisa o motivo")
+    row(get("canBuy") == "COMPRAR" and get("busy") == "Comprando…", f"dá para comprar; esperando o servidor o botão avisa ({get('canBuy')} / {get('busy')})")
+    row(get("once") == 1 and get("call") == ["Weapon", "PeDeCabra"], f"onze toques seguidos, uma compra ({get('once')}, {get('call')})")
+    row(get("stamp") == "É SEU!" and get("wallet") == "$35.000" and get("midCount") != "$35.000", f"carimbo, e o dinheiro conta até o novo valor ({get('stamp')}, {get('midCount')} até {get('wallet')})")
+    row("★" in (get("owned") or "") and get("star") == "SUBIR ESTRELA", f"a arma vira sua na lista e o botão passa a falar da estrela ({get('owned')} / {get('star')})")
+    row(get("refused") is True, "compra recusada: sem carimbo, e o botão volta a funcionar")
+    row(get("piston") == "Pistão Ferro" and get("spinIcon") == 0 and get("decoder") == "Só no assalto", f"abas trocam o conteúdo e param o giro do 3D ({get('piston')}, {get('decoder')})")
+    row(get("far") is True, "longe do balcão a loja fecha")
+    row(get("oneShell") == 1 and get("left") == 0 and get("leftSpin") == 0 and get("leftBind") is True, f"doze aberturas: uma janela por vez e nada sobra ({get('left')} telas, {get('leftSpin')} giros)")
+    row(get("calm") is True and get("calmClose") is True, "menos movimento: sem porta, sem giro, sem molas, e fecha na hora")
+    row(get("hidden") == "", f"a arma escolhida aparece na lista, em pé e deitado (escondida em: {get('hidden') or 'nenhum'})")
+    row(get("base") is True and get("narrowRow") == 280, f"a Base abre com o topo novo; com o celular em pé a lista vira faixa em todas as abas ({get('narrowRow')})")
+    row(get("switches") == 3 and get("switched") is True, "Ajustes tem os três interruptores e o novo funciona")
+    row(get("cardWaits") is True and get("card") is True and get("cardStart") != "+$12.500" and get("prizeHidden") is True, f"a entrega vira um cartão e o número começa de baixo ({get('cardStart')})")
+    row(get("cardAmount") == "+$12.500" and get("cardItem") == "Tacho de ouro" and "?" not in (get("prizes") or ["?"]) and len(get("prizes") or []) == 5,
+        f"o número chega no valor e os cinco prêmios aparecem ({get('cardAmount')}, {get('prizes')})")
+    row(get("replaced") == "+$900", f"outra entrega troca o cartão, não empilha ({get('replaced')})")
+    row(get("cinema") is True and get("afterCinema") is True, "na primeira entrega o cartão espera a câmera acabar")
+    row(get("gone") is True and get("junk") is True, "some sozinho, e aviso torto não quebra")
+    errors = [q for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(JunkShop|Models|ClientMain|PanelKit)", q["text"])]
+    row(not errors, f"o Output fica sem erro nem aviso {[q['text'][:200] for q in errors[:4]]}")
+    return lines, bad
+
+
+def main():
+    script = build_script()
+    if "--script" in sys.argv:
+        print(script)
+        return 0
+    result = game_check.run_one("das telas", script, "120s")
+    if result is None:
+        return 1
+    if "--dump" in sys.argv:
+        with open(sys.argv[sys.argv.index("--dump") + 1], "w", encoding="utf-8") as f:
+            json.dump(result, f, ensure_ascii=False)
+    lines, bad = check(result)
+    print("\n".join(lines))
+    print(f"\n{len(lines) - bad} ok, {bad} falharam")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

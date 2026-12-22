@@ -122,7 +122,7 @@ local function refresh()
 			-- verde: preço em cima, MELHORAR embaixo
 			row.Price.Visible = true
 			row.Price.Text = PanelKit.Money(if cost then cost.Money else price or 0)
-			row.Button.Position = UDim2.fromOffset(0, 40)
+			row.Button.Position = UDim2.fromOffset(0, 35)
 			row.Button.Size = UDim2.new(1, 0, 0, B.ButtonH)
 			PanelKit.Style(row.Button, row.ButtonText, "green", Locale.T("BASE_UPGRADE"))
 		else
@@ -158,8 +158,8 @@ local function buildRow(list: Instance, def: any, order: number): RowUi
 	}, { UI.corner(12), UI.border(C.Dark, 2), UI.shine() })
 	UI.icon({
 		Name = "Icon",
-		Size = UDim2.new(1, -8, 1, -8),
-		Position = UDim2.fromOffset(4, 4),
+		Size = UDim2.new(1, -4, 1, -4),
+		Position = UDim2.fromOffset(2, 2),
 		StrokeThickness = 2,
 		ZIndex = 5,
 		Parent = iconBox,
@@ -176,16 +176,18 @@ local function buildRow(list: Instance, def: any, order: number): RowUi
 	})
 	local level = UI.label({
 		Name = "Level",
-		Position = UDim2.fromOffset(0, 8),
-		Size = UDim2.new(1, 0, 0, 30),
+		Position = UDim2.fromOffset(0, 4),
+		Size = UDim2.new(1, 0, 0, 28),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 5,
 		Parent = column,
 	})
 	local nextLabel = UI.label({
 		Name = "Next",
-		Position = UDim2.fromOffset(0, 40),
-		Size = UDim2.new(1, 0, 0, 36),
+		Position = UDim2.fromOffset(0, 32),
+		Size = UDim2.new(1, 0, 0, 46),
+		TextScaled = false, -- as cinco linhas com a mesma letra; a comprida quebra em duas
+		TextSize = 22,
 		TextColor3 = C.TextSoft,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -206,7 +208,7 @@ local function buildRow(list: Instance, def: any, order: number): RowUi
 	})
 	local price = UI.label({
 		Name = "Price",
-		Position = UDim2.fromOffset(0, 10),
+		Position = UDim2.fromOffset(0, 6),
 		Size = UDim2.new(1, 0, 0, 26),
 		TextColor3 = C.Gold,
 		ZIndex = 5,
@@ -215,7 +217,7 @@ local function buildRow(list: Instance, def: any, order: number): RowUi
 	local button: TextButton, buttonText: TextLabel
 	button, buttonText = UI.button({
 		Name = "Upgrade",
-		Position = UDim2.fromOffset(0, 40),
+		Position = UDim2.fromOffset(0, 35),
 		Size = UDim2.new(1, 0, 0, B.ButtonH),
 		BackgroundColor3 = C.Gray,
 		ZIndex = 5,

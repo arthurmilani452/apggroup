@@ -332,6 +332,7 @@ function AttackInput.Start(gui: ScreenGui)
 		}, Locale.T("ATTACK_BUTTON"), function()
 			attack(equippedTool())
 		end)
+		button:SetAttribute("PressSound", "") -- quem faz barulho é o golpe
 		UI.autoScale(button, A.ScaleMul)
 		local function refresh()
 			local character = player.Character

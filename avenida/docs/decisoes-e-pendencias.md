@@ -401,3 +401,28 @@ Duas limpezas separadas. A primeira é do código do jogo; a segunda é dos arqu
 **Atenção ao publicar:** a limpeza 1 entra com o lugar. A limpeza 2 só chega ao jogo quando os modelos leves forem enviados ao Roblox (`roblox_assets.py update`), e isso muda na hora o jogo que está no ar, em todas as versões. Precisa de um "sim" separado do dono. Até lá os números de triângulos acima são do arquivo, não do jogo publicado.
 
 **Não conferido:** nada foi visto no Studio nem num celular de verdade; o ganho de velocidade não foi medido.
+
+## Telas, lote 1 (22/12/2026, numa cópia, ainda não publicado)
+
+Toque, Ferro-Velho, cartão da entrega e painel da Base. O Codex tinha começado este lote; o trabalho dele entrou inteiro num commit e as duas versões foram juntadas.
+
+**O que veio do Codex:** a ligação única de cada botão (dedo, mouse, teclado e controle sem comprar duas vezes), a borda de foco do controle, o fechar suave com o foco voltando para quem abriu, a janela curta depois de comprar com "Comprando…", a porta de aço com pular, a loja em pé no celular, a espera da câmera na primeira entrega, a linha "Menos movimento" e a área de toque de 45 pixels.
+
+**O que ficou diferente do que ele fez, e por quê**
+- **Decisão T1: a escala automática das telas continua.** Ele a tinha desligado na loja, e a letra ficava miúda numa tela grande.
+- **Decisão T2: o botão afunda por dentro (UIPadding), sem mudar de posição.** Mover o botão brigava com as listas e com os painéis que o trocam de lugar.
+- **Decisão T3: botão cinza responde.** Toca o som de "não" e diz o que falta, em vez de ficar mudo.
+- **Decisão T4: o cartão da entrega fica na coluna dos avisos.** Numa altura fixa ele podia cobrir o objetivo e a faixa do estoque.
+- **Decisão T5: só a primeira entrega da vida do jogador espera a câmera.** Antes, todo mundo esperava 0,7 s na primeira entrega de cada visita.
+- **Decisão T6: o som das telas tem módulo próprio (`UISound`)**, sem depender dos efeitos do mundo.
+- **Decisão T7: a loja é uma arma por vez**, com a carta em 3D, a comparação com a melhor que o jogador tem e um botão só. Custo se errada: refazer a arrumação; as regras (`ShopView`) ficam.
+- **Decisão T8: os ícones da Base foram feitos no Blender** (`art/icones_base.py`), sem gastar crédito.
+- **Decisão T9: os sete sons das telas foram feitos por conta** (`art/sons/ui.py`, só senos e ruído), a -24 LUFS, mais baixos que os efeitos do roubo. O de comprar continua sendo o "tchaching" que já existia.
+
+O servidor não mudou: preço, prêmio, distância e tempo continuam decididos por ele.
+
+**Conferido:** `screens_check.py` num servidor do Roblox de verdade, com dublês; as fotos são um estudo desenhado fora do Roblox a partir das telas montadas lá.
+
+**Não conferido:** nada foi visto no Studio, num celular de verdade nem com controle. No relatório do Codex, a seta do controle não moveu o foco no simulador: testar com um controle de verdade.
+
+**Falta um "sim" do dono:** publicar; enviar as cinco imagens da Base (sem elas, o painel continua com as letras); enviar os sete sons de `art/sons/ui` e pôr os IDs em `Config.Sounds` (`UiPress`, `UiOpen`, `UiClose`, `UiTab`, `UiEquip`, `UiDeny`, `ShutterUp`); até lá essas chaves ficam vazias e as telas só tocam o de comprar.

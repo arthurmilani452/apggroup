@@ -102,9 +102,9 @@ function SettingsPanel.Open()
 	end, function()
 		player:SetAttribute("AmbienceOff", player:GetAttribute("AmbienceOff") ~= true)
 	end)
-	addRow(body, 3, "SETTINGS_MOTION", "SETTINGS_MOTION_DESC", UI.reduced, function()
+	addRow(body, 3, "SETTINGS_MOTION", "SETTINGS_MOTION_DESC", UI.lessMotion, function()
 		player:SetAttribute("LessMotionManual", true)
-		player:SetAttribute("LessMotion", not UI.reduced())
+		player:SetAttribute("LessMotion", not UI.lessMotion())
 	end)
 end
 

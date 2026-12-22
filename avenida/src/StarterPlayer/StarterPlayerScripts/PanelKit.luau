@@ -2,10 +2,12 @@
 	PanelKit (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Peças em comum dos painéis grandes (Base e Ferro-Velho), para os dois terem a mesma cara:
 	  • PanelKit.Init(playerGui, toast)  - cria o ScreenGui dos painéis e guarda a função de aviso do ClientMain
-	  • PanelKit.Shell(opts)             - fundo escuro (toque fecha) + painel azul-marinho + cabeçalho + botão X + Esc; só um painel por vez
+	  • PanelKit.Shell(opts)             - fundo escuro (toque fecha) + painel azul-marinho + cabeçalho + botão X + Esc; só um painel por vez.
+	                                       Fecha descendo em Config.UI.Motion.CloseTime (sem receber toque; abrir outro termina na
+	                                       hora). No controle, começa no botão "Primary" e volta para quem abriu
 	  • PanelKit.Chip(...)               - "pílula" com ícone/legenda e valor
 	  • PanelKit.Style(botão, texto, "green"|"gray", texto) - cor e texto de um botão de compra
-	  • PanelKit.Buy(botão, tipo, id, snapshot) - confere igual ao servidor (PurchaseRules), chama Buy:InvokeServer sem duplicar
+	  • PanelKit.Buy(botão, tipo, id, snapshot) - confere igual ao servidor (PurchaseRules), chama Buy:InvokeServer sem duplicar; devolve true se comprou
 	  • PanelKit.Inside(parte, posição)  - teste de caixa no espaço local da parte (igual ao do servidor)
 	O servidor decide tudo: aqui só pedimos e mostramos a resposta.
 ]]
@@ -99,7 +101,7 @@ export type PanelShell = {
 	Close: () -> (),
 }
 
--- opts: Name, Width, Height, Title, HeaderColor, OnClose
+-- opts: Name, Width, Height, Title, HeaderColor (a faixa embaixo do cabeçalho), OnClose, TallHeight (altura com o celular em pé)
 function PanelKit.Shell(opts: { [string]: any }): PanelShell
 	assert(host, "PanelKit.Init não foi chamado")
 	PanelKit.CloseCurrent()
@@ -127,32 +129,27 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(opts.Width, opts.Height),
-		BackgroundColor3 = C.Panel,
+		BackgroundColor3 = C.Night,
 		Active = true, -- tocar dentro do painel não fecha (nem passa para o fundo)
+		SelectionGroup = true,
 		ZIndex = 2,
 		Parent = scrim,
-	}, { UI.corner(P.Radius), UI.border(C.Dark, 4) })
-	panel.SelectionGroup = true
-	if not opts.Native then
-		UI.autoScale(panel)
-	end
+	}, { UI.corner(P.Radius), UI.border(C.Ink, 5) })
+	UI.autoScale(panel)
 	local aspect = UI.aspect(opts.Width / opts.Height)
 	aspect.Parent = panel
 
 	-- no celular deitado o painel usa até 96% da altura (e da largura); o resto rola dentro dele
 	local function resize()
-		local scale = if opts.Native then 1 else UI.currentScale()
-		local view = if opts.Native then scrim.AbsoluteSize else UI.viewport()
-		if view.X < 1 or view.Y < 1 then
-			view = UI.viewport()
-		end
+		local scale = UI.currentScale()
+		local view = UI.viewport()
+		local tall = if view.Y > view.X then opts.TallHeight or opts.Height else opts.Height
 		local w = math.min(opts.Width, math.floor(P.MaxHeightFrac * view.X / scale))
-		local h = math.min(opts.Height, math.floor(P.MaxHeightFrac * view.Y / scale))
+		local h = math.min(tall, math.floor(P.MaxHeightFrac * view.Y / scale))
 		panel.Size = UDim2.fromOffset(w, h)
 		aspect.AspectRatio = w / h
 	end
 	resize()
-	scrim:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 	local viewportConn: RBXScriptConnection? = nil
 	local camera = workspace.CurrentCamera
 	if camera then
@@ -162,25 +159,37 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 	local header = UI.create("Frame", {
 		Name = "Header",
 		Size = UDim2.new(1, 0, 0, P.HeaderH),
-		BackgroundColor3 = opts.HeaderColor,
+		BackgroundColor3 = C.Ink,
 		ZIndex = 3,
 		Parent = panel,
-	}, { UI.corner(P.Radius), UI.shine() })
+	}, { UI.corner(P.Radius) })
 	-- tapa os cantos de baixo do cabeçalho (só os de cima ficam redondos)
 	UI.create("Frame", {
 		Name = "HeaderFill",
 		Position = UDim2.new(0, 0, 1, -P.Radius),
 		Size = UDim2.new(1, 0, 0, P.Radius),
-		BackgroundColor3 = opts.HeaderColor,
+		BackgroundColor3 = C.Ink,
 		BorderSizePixel = 0,
 		ZIndex = 3,
 		Parent = header,
-	}, { UI.shine() })
+	})
+	-- a cor de cada painel fica numa faixa fina embaixo do cabeçalho
+	UI.create("Frame", {
+		Name = "HeaderLine",
+		Position = UDim2.new(0, 0, 1, -4),
+		Size = UDim2.new(1, 0, 0, 4),
+		BackgroundColor3 = opts.HeaderColor,
+		BorderSizePixel = 0,
+		ZIndex = 4,
+		Parent = header,
+	})
 	UI.label({
 		Name = "Title",
 		Position = UDim2.fromOffset(P.Pad, 8),
 		Size = UDim2.fromOffset(opts.TitleWidth or 280, P.HeaderH - 16),
 		Text = opts.Title,
+		Font = UI.TitleFont,
+		TextColor3 = C.Action,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		StrokeThickness = 3,
 		ZIndex = 4,
@@ -222,11 +231,11 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 			GuiService.SelectedObject = if opener and opener.Parent then opener else nil
 		end
 		UISound.Play("UiClose")
-		if UI.reduced() then
+		if UI.lessMotion() then
 			scrim:Destroy()
 		else
 			closing = scrim
-			local duration = Config.UI.Motion.Close
+			local duration = Config.UI.Motion.CloseTime
 			local info = TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 			Tweens:Create(scrim, info, { BackgroundTransparency = 1 }):Play()
 			Tweens:Create(panel, info, { Position = UDim2.fromScale(0.5, 1.55) }):Play()
@@ -249,10 +258,11 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -12, 0.5, 0),
 		Size = UDim2.fromOffset(P.CloseSize, P.CloseSize),
-		BackgroundColor3 = C.Red,
+		BackgroundColor3 = C.Danger,
 		ZIndex = 5,
 		Parent = header,
 	}, "X", close)
+	closeButton:SetAttribute("PressSound", "") -- fechar já tem o som dele
 	scrim.Activated:Connect(close)
 	ContextActionService:BindActionAtPriority(actionName, function(_, state)
 		if state == Enum.UserInputState.Begin then
@@ -261,9 +271,7 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 		return Enum.ContextActionResult.Pass -- o menu do Roblox ainda abre; só fechamos o painel
 	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.Escape, Enum.KeyCode.ButtonB)
 
-	if not opts.Native then
-		UI.popIn(panel)
-	end
+	UI.popIn(panel)
 	task.defer(function()
 		if not closed and (Input.PreferredInput == Enum.PreferredInput.Gamepad or GuiService:IsTenFootInterface()) then
 			local primary = body:FindFirstChild("Primary", true)
@@ -292,7 +300,7 @@ function PanelKit.Chip(parent: Instance, props: { [string]: any }, caption: stri
 		}, imageId, iconText)
 		left = 44
 	end
-	local captionH = if caption then 14 else 0
+	local captionH = if caption then 22 else 0 -- 12 pixels no celular
 	if caption then
 		UI.label({
 			Name = "Caption",
@@ -321,7 +329,7 @@ end
 -- Botões de compra
 ---------------------------------------------------------------------
 function PanelKit.Style(btn: TextButton, txt: TextLabel, state: string, text: string)
-	btn.BackgroundColor3 = if state == "green" then C.Green else C.Gray
+	btn.BackgroundColor3 = if state == "green" then C.Buy else C.Gray
 	btn:SetAttribute("ActionText", text)
 	txt.Text = if btn:GetAttribute("Busy") then Locale.T("UI_BUYING") else text
 	btn:SetAttribute("State", state)
@@ -332,15 +340,15 @@ function PanelKit.Style(btn: TextButton, txt: TextLabel, state: string, text: st
 end
 
 -- Pede a compra. Confere antes com as mesmas regras do servidor (PurchaseRules) e só chama o servidor se vale.
-function PanelKit.Buy(btn: TextButton, kind: string, id: string?, snapshot: any)
-	if pending or not Rules.Allowed(os.clock(), lastBuy, Config.UI.Motion.BuyQuiet) or type(snapshot) ~= "table" or type(buyRemote) ~= "userdata" then
-		return
+function PanelKit.Buy(btn: TextButton, kind: string, id: string?, snapshot: any): boolean
+	if pending or not Rules.Allowed(os.clock(), lastBuy, Config.UI.Motion.BuyQuiet) or type(snapshot) ~= "table" or not buyRemote then
+		return false
 	end
 	local valid, _, reason = PurchaseRules.Validate(snapshot, kind, id)
 	if not valid then
 		PanelKit.Toast(reason or "NO_MONEY", "bad")
 		UI.shake(btn)
-		return
+		return false
 	end
 	pending = true
 	local caption = btn:FindFirstChildOfClass("TextLabel")
@@ -381,6 +389,7 @@ function PanelKit.Buy(btn: TextButton, kind: string, id: string?, snapshot: any)
 	else
 		PanelKit.Toast("BUY_ERROR", "bad")
 	end
+	return false
 end
 
 -- Rolagem padrão dos painéis: AutomaticCanvasSize = Y (o conteúdo manda no tamanho), barra fina

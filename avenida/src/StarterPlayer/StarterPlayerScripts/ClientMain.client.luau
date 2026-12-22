@@ -26,6 +26,7 @@ local AttackInput = require(script.Parent:WaitForChild("AttackInput"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local BasePanel = require(script.Parent:WaitForChild("BasePanel"))
 local JunkShop = require(script.Parent:WaitForChild("JunkShop"))
+local DeliveryCard = require(script.Parent:WaitForChild("DeliveryCard"))
 local SettingsPanel = require(script.Parent:WaitForChild("SettingsPanel"))
 local FeedbackPanel = require(script.Parent:WaitForChild("FeedbackPanel"))
 local WorldSigns = require(script.Parent:WaitForChild("WorldSigns"))
@@ -469,10 +470,8 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 			Juice.MoneyPop(root, "+$" .. moneyText(amount), C.Green)
 		end
 		Juice.Confetti(gui)
-		local ok, err = pcall(function()
-			local card = require(script.Parent.DeliveryCard)
-			card.Show(playerGui, amount, data.drops, moneyText)
-		end)
+		toastCount += 1
+		local ok, err = pcall(DeliveryCard.Show, toastHost, toastCount, data, moneyText)
 		if not ok then
 			warn("[ClientMain] DeliveryCard falhou:", err)
 			toast(Locale.T("DELIVERED_TOAST", { amount = moneyText(amount) }), "good", true)
@@ -481,6 +480,7 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 	elseif kind == "Tutorial" and type(data) == "table" then
 		pcall(TutorialUI.SetStep, data.step)
 	elseif kind == "FirstDelivery" then
+		DeliveryCard.HoldForOrbit()
 		-- 2 s girando em volta da casa enquanto o dinheiro cai (não roda com nocaute, malote ou alarme)
 		local ok, err = pcall(Cutscenes.Orbit, nil, Config.Cutscenes.Orbit.Seconds)
 		if not ok then

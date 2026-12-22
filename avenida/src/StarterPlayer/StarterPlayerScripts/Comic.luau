@@ -11,7 +11,6 @@
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -324,10 +323,7 @@ function Comic.Play(shopId: string, onEnd: () -> ()): boolean
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.ContextActionPriority.High.Value + 10, Enum.KeyCode.ButtonB)
 
-	local calmOk, calm = pcall(function()
-		return GuiService.ReducedMotionEnabled
-	end)
-	local still = calmOk and calm == true
+	local still = UI.lessMotion()
 	local offsets = { UDim2.fromOffset(-700, 0), UDim2.fromOffset(0, 500), UDim2.fromOffset(700, 0) }
 	if not still then
 		for i, frame in comic.Panels do

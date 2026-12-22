@@ -823,16 +823,31 @@ Config.Terrain = {
 
 -- Paleta do Figma "Avenida do Assalto: UI" (hex)
 Config.UI = {
-	Delivery = { Count = 0.4, Step = 0.14, Life = 4, OrbitGrace = 0.7 },
-	Comic = { Ink = "#0E1027", Panel = "#171B39", Slot = "#242C54", Paper = "#FFF5DA", Action = "#FFCE22", Gain = "#50F994", Danger = "#FF3455" },
-	Motion = { Press = 0.07, Release = 0.12, Down = 0.96, Hover = 1.03, Travel = 2, Close = 0.14, SoundGap = 0.05, BuyQuiet = 0.5 },
 	Colors = {
 		Painel = "#16213E", PainelClaro = "#1F2D52", Borda = "#0B1226",
 		Texto = "#FFFFFF", TextoSuave = "#B8C4E0",
 		Dinheiro = "#FFC83D", Verde = "#3DDC6B", Vermelho = "#FF4757", Azul = "#3D8BFF",
 		Ciano = "#2EE6D6", Cinza = "#6B7591", Roxo = "#A35BFF", Laranja = "#FF9F43", Rosa = "#FF6FB5",
 		Preto = "#000000", Sombra = "#070B18", Branco = "#FFFFFF",
+		-- telas novas (Ferro-Velho, entrega e o topo dos painéis): tinta, noite, papel, e uma cor para cada recado
+		Tinta = "#0E1027", Noite = "#171B39", NoiteClara = "#242C54", Escolhido = "#3B4785", Papel = "#FFF5DA",
+		Acao = "#FFCE22", Ganho = "#50F994", Compra = "#35D97C", Perigo = "#FF3455", Apagado = "#A9B4DE", Trilho = "#05060F", Hoje = "#56609A",
 	},
+	-- o toque dos botões e o abrir e fechar (as contas ficam em Shared/MotionRules)
+	Motion = {
+		Hover = 1.02, -- mouse em cima
+		Press = 0.96, -- apertado
+		Sink = 2, -- quantos px o que está dentro do botão desce ao apertar
+		Lip = 0.1, -- a beirada escura de baixo do botão, em partes da altura; some ao apertar
+		PressTime = 0.07,
+		ReleaseTime = 0.12,
+		CloseTime = 0.14, -- o painel some neste tempo
+		SoundGap = 0.05, -- o mesmo som no máximo uma vez a cada tantos segundos
+		BuyQuiet = 0.5, -- depois da resposta do servidor, outro toque em comprar espera isto (toque repetido não compra duas vezes)
+	},
+	-- cartão da entrega: o número conta (Count), os prêmios viram um a um (Step) e ele some em Life s (ou no toque). Settle: espera o
+	-- aviso de primeira entrega; OrbitGrace: e a volta de câmera dela começar
+	Delivery = { W = 584, HeadH = 96, RowH = 46, Gap = 8, Pad = 12, Count = 0.4, Step = 0.14, Life = 4, Settle = 0.1, OrbitGrace = 0.7 },
 	TopInset = 58, -- a barra do Roblox ocupa ~58 px no topo
 	Scale = { Min = 0.55, Max = 1.25, RefW = 1280, RefH = 720, SkipMul = 1.8 }, -- UIScale automático (celular/PC); SkipMul: o botão Pular (46 de altura) fica com 46 x 0,55 x 1,8 = 45 pt no celular 844 x 390
 	Hud = {
@@ -866,21 +881,33 @@ Config.UI = {
 		CloseSize = 44,
 		ScrollBar = 6,
 		CheckEvery = 0.3, -- de quanto em quanto tempo confere se o jogador saiu do terreno / se afastou do balcão (s)
-		Base = { W = 680, H = 600, StatsH = 60, RowH = 84, RowGap = 8, IconSize = 56, ActionW = 160, ButtonH = 38 },
-		Shop = { W = 1136, H = 640, TabH = 46, TabGap = 10, First = 0.9, Again = 0.2, Drop = 0.3 },
+		Base = { W = 740, H = 608, StatsH = 66, RowH = 80, RowGap = 6, IconSize = 66, ActionW = 160, ButtonH = 38 },
+		-- Ferro-Velho: uma arma grande por vez. No celular a escala é 0,55: texto com 22 ou mais aqui dá 12 px na tela
+		Shop = {
+			W = 1100, H = 620, TallH = 1200, -- TallH: altura com o celular em pé
+			NarrowW = 900, NarrowRowW = 280, -- painel mais estreito que isto: a lista vira uma faixa no topo
+			TabH = 48, TabGap = 10, ChipW = 130, WalletW = 200, ChipH = 46,
+			ListW = 304, RowH = 74, RowGap = 8, RowIcon = 58, -- a lista de armas
+			CardSize = 322, BarH = 104, BuyW = 300, -- a largura do cartão da peça, a barra de baixo e o botão
+			DoorFirst = 0.9, DoorNext = 0.2, -- a porta de aço: na primeira vez da sessão bate e sobe; depois sobe direto
+			Drop = 0.3, Bars = 0.35, Stamp = 1.3, -- a arma cai no cartão; as barras correm; o carimbo fica
+			Spin = 0.7, -- a arma gira sozinha (radianos por segundo)
+			CardColors = {
+				Soco = "#FF9A2E", Chinelo = "#19C7EA", TacoMadeira = "#C5DF1E", PeDeCabra = "#2F8DF0", Estilingue = "#A06BE8", TacoAluminio = "#F04A92", Pistola = "#FF6A5A",
+				Ferro = "#8FA3C8", Aco = "#3A78FF", Blindado = "#FFB020", Comum = "#35D97C", Raro = "#3A78FF", Epico = "#A06BE8",
+			},
+		},
 		TabTween = 0.25,
 	},
-	Settings = { W = 680, H = 452, RowH = 108, RowGap = 10, ButtonW = 172, ButtonH = 84 },
+	Settings = { W = 520, H = 420, RowH = 100, RowGap = 12, ButtonW = 150, ButtonH = 52 }, -- painel de Ajustes (3 linhas: gráficos, som e movimento)
 	Feedback = { W = 560, H = 440, StarSize = 64, StarGap = 10, BoxH = 150, ButtonH = 56 }, -- painel de Opinião (estrelas, texto, Enviar)
 	-- celular: todo botão (painéis, abas, X, Base, Ajustes) pega o toque numa área de pelo menos MinPx px na tela,
 	-- já com o UIScale (a área invisível cresce em volta do botão; o desenho não muda)
-	Touch = { MinPx = 45 }, -- 1 px de folga para o arredondamento dos offsets sob UIScale
+	Touch = { MinPx = 45 }, -- 44 e 1 de folga para o arredondamento do UIScale
 }
 
 -- Sons (rbxassetid://...; vazio = mudo). A chave é o nome do efeito (Remotes.Effect) ou do aviso.
 Config.Sounds = {
-	UiPress = "", UiOpen = "", UiClose = "", UiTab = "",
-	UiEquip = "", UiBuy = "", UiDeny = "", ShutterUp = "",
 	Siren = "rbxassetid://140694062151992", Pistons = "", Decoder = "", Dizzy = "", Shout = "", Throw = "", Tracer = "", CameraSpot = "", Laser = "", CashRain = "", BagGlow = "",
 	Alarm = "", -- faixa vermelha de invasão
 	Boing = "rbxassetid://128157788139289", -- o trampolim (Task 23: o som_boing do Shared/AssetIds, art/sons/boing.ogg)
@@ -890,6 +917,9 @@ Config.Sounds = {
 	Tchaching = "rbxassetid://89718743243782", Gaveta = "rbxassetid://84692818040006", Notas = "rbxassetid://126496325592583", Heist = "rbxassetid://105192173994003",
 	Grab_Comum = "rbxassetid://135391064115357", Grab_Raro = "rbxassetid://88212677437495", Grab_Epico = "rbxassetid://92942381597645", Grab_Lendario = "rbxassetid://93428287221913",
 	Legendary = "rbxassetid://91720051514286", Treadmill = "rbxassetid://97207150156859", LevelUp = "rbxassetid://95098642950056", ShopClosed = "rbxassetid://127208850853914",
+	-- sons das telas (UISound); "" = mudo até o som ser aprovado e enviado ao grupo. UiBuy usa o tchaching que já existe
+	UiPress = "", UiOpen = "", UiClose = "", UiTab = "", UiEquip = "", UiBuy = "rbxassetid://89718743243782", UiDeny = "", ShutterUp = "",
+	UiVolume = 0.35, -- som de botão é baixo: toca o tempo todo
 	Volume = 0.8,
 	LoopVolume = 0.35, -- os laços longos (sirene, esteira) tocam mais baixo que os sons de uma vez: duram minutos ou horas
 	LegendaryGap = 2, -- o som do Lendário toca no máximo uma vez a cada tantos segundos (várias lojas na mesma rodada)

@@ -12,7 +12,6 @@
 	Tamanhos em Config.MuseumUI, na tela de referência (1280 x 720): o UIKit.autoScale ajusta ao celular.
 ]]
 
-local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
@@ -83,13 +82,6 @@ end
 ---------------------------------------------------------------------
 -- A tela
 ---------------------------------------------------------------------
-
-local function calmMotion(): boolean
-	local ok, value = pcall(function()
-		return GuiService.ReducedMotionEnabled
-	end)
-	return ok and value == true
-end
 
 function MuseumScreen.Build(parent: Instance, onKey: (number) -> ()): any
 	local handle: any = { Buttons = {} }
@@ -212,7 +204,7 @@ function MuseumScreen.Build(parent: Instance, onKey: (number) -> ()): any
 	})
 
 	local shown: { [number]: number } = {} -- o símbolo de cada passo que já apareceu
-	local calm = calmMotion()
+	local calm = UI.lessMotion()
 	if not calm then
 		UI.popIn(root)
 	end
