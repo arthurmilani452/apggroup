@@ -139,6 +139,23 @@ if not ambienceLoaded then
 	warn("[ClientMain] Ambience falhou ao carregar:", Ambience)
 	Ambience = { Start = function() end }
 end
+-- O desafio do Museu do Sol e a cena em quadrinhos: se um falhar ao carregar, o resto da tela segue (o golpe acaba sozinho no servidor)
+local museumLoaded, MuseumGame = pcall(function()
+	return require(script.Parent:WaitForChild("MuseumGame"))
+end)
+if not museumLoaded then
+	warn("[ClientMain] MuseumGame falhou ao carregar:", MuseumGame)
+	MuseumGame = { Start = function() end }
+end
+local comicLoaded, Comic = pcall(function()
+	return require(script.Parent:WaitForChild("Comic"))
+end)
+if not comicLoaded then
+	warn("[ClientMain] Comic falhou ao carregar:", Comic)
+	Comic = { Play = function()
+		return false
+	end }
+end
 local tutorialLoaded, TutorialUI = pcall(function()
 	return require(script.Parent:WaitForChild("TutorialUI"))
 end)
@@ -463,12 +480,22 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 			warn("[ClientMain] Orbit falhou:", err)
 		end
 	elseif kind == "Robbed" and type(data) == "table" then
+		-- golpe grande pela primeira vez: a cena em quadrinhos e, quando ela acaba, o ASSALTO!
+		local big = Config.BigHeists[data.shopId] ~= nil
+		if big and data.first == true then
+			local okComic, played = pcall(Comic.Play, data.shopId, showHeistTitle)
+			if okComic and played == true then
+				return
+			elseif not okComic then
+				warn("[ClientMain] Comic falhou:", played)
+			end
+		end
 		-- o malote foi para a mão: ASSALTO!, soco de câmera e, na primeira vez nesta loja, a volta de câmera de 1,5 s
 		local ok, err = pcall(showHeistTitle)
 		if not ok then
 			warn("[ClientMain] ASSALTO! falhou:", err)
 		end
-		if data.first == true then
+		if data.first == true and not big then
 			local okCut, errCut = pcall(Cutscenes.Heist, Config.Cutscenes.Heist.Seconds)
 			if not okCut then
 				warn("[ClientMain] Heist falhou:", errCut)
@@ -556,6 +583,7 @@ for name, start in
 		ShopAlarmEdge = ShopAlarmEdge.Start,
 		RobberyFX = RobberyFX.Start,
 		SoundFX = SoundFX.Start,
+		MuseumGame = MuseumGame.Start,
 	}
 do
 	task.spawn(function()

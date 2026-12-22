@@ -385,6 +385,22 @@ Config.BigHeists = {
 	},
 }
 
+-- A tela do desafio (StarterPlayerScripts/MuseumScreen e MuseumGame), em pixels da tela de referência (1280 x 720). Accept = um símbolo
+-- novo só aceita resposta depois disto: o segundo toque de um toque duplo não responde o símbolo seguinte; Resend = sem notícia do
+-- servidor, os botões voltam a valer; Close = quanto a tela fica depois de falhar; Grace = sem notícia do fim, fecha sozinha (s)
+Config.MuseumUI = {
+	DisplayOrder = 12, W = 560, H = 336, Bottom = 20, ButtonSize = 112, Gap = 14, TargetSize = 104,
+	Accept = 0.15, Resend = 1, Close = 0.6, Grace = 2,
+}
+
+-- A cena em quadrinhos do primeiro golpe grande (StarterPlayerScripts/Comic): três quadros e uma frase. Seconds = a cena inteira; Step =
+-- de quanto em quanto tempo entra um quadro; In e Out = entrar e sair (s); PoliceDistance = com policial a menos disto, não tem cena
+-- (studs); W, H e Gap = cada quadro e o espaço entre eles, em pixels da tela de referência
+Config.Comic = {
+	DisplayOrder = 23, Seconds = 3.4, Step = 0.5, In = 0.25, Out = 0.2, PoliceDistance = 45, W = 340, H = 300, Gap = 16,
+	Models = { Place = "MuseuPredio", Prize = "MuseuReliquia", Police = "Viatura" },
+}
+
 Config.Alarm = { Duration = 30 } -- alarme da loja (sirene, seguranças correm, câmeras chamam reforço) (s)
 
 -- Assalto ao caixa (7.2): o prompt do Register e as conferências do servidor
