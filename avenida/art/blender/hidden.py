@@ -1,0 +1,273 @@
+"""
+hidden: tira dos modelos as faces que ninguém consegue ver (limpeza de peso). Os modelos são formas inteiras encaixadas umas
+nas outras (o tronco dentro da copa, o poste dentro da base): a parte enterrada de cada uma pesava no celular sem aparecer.
+
+O Roblox só desenha a frente das faces. Um ponto P de uma face fica escondido numa direção quando, saindo de P, o raio:
+  - sai de dentro de um sólido (a primeira face é cruzada de trás para a frente): P está enterrado; ou
+  - entra em outro sólido a menos de GAP studs: a câmera não cabe nesse vão.
+  - bate no chão a menos de GAP studs, ou desce a partir do pé do modelo (só nos que ficam no chão: on_floor).
+Um vão maior que GAP (um cômodo, a vitrine, o espaço embaixo da mesa) conta como visível, mesmo fechado dos lados. A face só sai
+quando todos os pontos dela estão escondidos em todas as direções e nenhum dos raios soltos (seen_from_outside) a acerta.
+Não escondem nada: o vidro, o neon (NO_SHADOW), os rótulos translúcidos (SEE_THROUGH) e as peças que se mexem ou somem sozinhas (Model.separate):
+estas só perdem o que está enterrado nelas mesmas.
+O sombreado não muda (as normais originais vão junto) e a caixa de cada peça também não (ficam os triângulos que a seguram):
+part_centers, a escala e as âncoras continuam valendo.
+"""
+import math
+import random
+
+import bpy  # noqa: F401  antes do mathutils
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+GAP = 1.0
+DIRECTIONS = 96
+RAYS = 24000  # raios soltos por modelo, no mínimo; os grandes levam RAYS_PER_FACE por triângulo
+RAYS_PER_FACE = 8
+STEP = 1e-3
+LIFT = 2e-3
+# rótulos que as âncoras deixam translúcidos (Alpha_<Rótulo>): dá para ver através
+SEE_THROUGH = {"Vidro", "Agua", "Jato", "Rede", "Holo", "Feixe", "Seta"}
+
+# materiais que não escondem nada: o vidro e o campo de força deixam ver, e nenhum dos três segura a luz. A face encostada no globo
+# aceso de um poste não se vê, mas sem ela o sol passava e abria um risco claro no meio da sombra
+NO_SHADOW = ("Glass", "ForceField", "Neon")
+
+# modelos que alguém pode ver por baixo: boiam, voam, ficam no alto, numa parede ou num pedestal. Os outros ficam sempre no chão
+# e o fundo deles não aparece (test_leve confere a altura das âncoras)
+FLOATS = {
+    "Arbusto2",  # dois ficam a 1,3 do chão, na praça (PlazaDecor)
+    "ArCondicionado", "BarcoPesca", "BoiaPato", "Cachorro", "Caiaque", "CaixaLuz", "Caranguejo", "CarroVoador", "Cartaz", "Escada",
+    "EstatuaMascote", "Gato", "Golfinho", "Holofote", "Holograma1", "Holograma2", "Holograma3", "JanelaLateral", "Lancha",
+    "LetreiroNeon", "MuseuReliquia", "Operario", "Peixe", "Pier", "Pombo", "TelaoNeon", "TorreTirolesa", "VaralLuz", "Veleiro",
+}
+FLOATS_PREFIX = ("Item", "Placa")
+# modelos em ladeira ou na beira da água (medido no mapa: o chão desce de 0,4 a 7 studs em volta): também se veem por baixo
+FLOATS |= {"Calha", "Coqueiro", "FachadaQuiosque", "Farol", "Mesa", "MontanhaNeve2", "MontanhaPedra1", "Morro", "RodaGigante", "Vulcao"}
+FOOT = 1e-3  # a câmera nunca desce abaixo do pé do modelo: ela precisa de meio GAP acima do chão, e o chão está a no máximo 0,35
+SINK = 0.9  # quanto o chão pode ficar abaixo do pé dos outros, em parte do GAP (no mapa: até 0,35 stud)
+# quanto o mapa aumenta o modelo (o maior Model3DScale das âncoras, com folga): o vão da câmera e a tolerância encolhem junto. O
+# que não está aqui fica até USUAL_SCALE vezes o tamanho desenhado (test_leve confere)
+USUAL_SCALE = 1.35
+SCALE = {
+    "PedraDeserto1": 4.5, "PedraDeserto2": 4.5, "Pinheiro": 4.0, "ArvoreRedonda": 4.0, "MontanhaNeve2": 4.0, "MontanhaNeve1": 4.0,
+    "Pedra3": 4.0, "MontanhaPedra1": 4.0, "Pedra2": 4.0, "MontanhaPedra2": 3.5, "Pedra1": 3.5, "TufoFlores": 3.2, "Toco": 2.5,
+    "Holofote": 2.4, "BolaMato": 2.4, "Coqueiro": 2.0, "Morro": 1.8, "PredioFinanceiro1": 1.8, "Cacto": 1.7, "Arbusto2": 1.7,
+    "CercaViva": 1.6, "ArvoreAlta": 1.6, "PredioNeon1": 1.6, "Canteiro": 1.6, "ArvoreFlorida": 1.6, "Ossada": 1.6,
+    "TorreHorizonte": 1.6,
+}
+
+
+def on_floor(name):
+    return name not in FLOATS and not name.startswith(FLOATS_PREFIX)
+
+
+def scale_of(name):
+    return SCALE.get(name, USUAL_SCALE)
+
+
+def ground(name):
+    """A altura do chão no modelo (None: pode ser visto por baixo). Fica um pouco abaixo do pé: a loja está na calçada e a grama do
+    lado é 0,2 mais baixa, então a faixa entre as duas aparece."""
+    return -SINK * GAP / scale_of(name) if on_floor(name) else None
+
+
+# os pontos de cada triângulo: o meio, perto dos cantos e perto dos lados (é por ali que um triângulo meio enterrado aparece)
+SAMPLES = [(1 / 3, 1 / 3), (0.03, 0.03), (0.94, 0.03), (0.03, 0.94), (0.485, 0.03), (0.03, 0.485), (0.485, 0.485),
+           (0.25, 0.03), (0.72, 0.03), (0.03, 0.25), (0.03, 0.72), (0.25, 0.72), (0.72, 0.25), (0.2, 0.2), (0.6, 0.2), (0.2, 0.6)]
+
+
+def _dome(count):
+    """Direções espalhadas por igual na meia esfera (z para fora da face)."""
+    golden = math.pi * (3 - math.sqrt(5))
+    out = []
+    for i in range(count):
+        z = 1 - (i + 0.5) / count
+        r = math.sqrt(1 - z * z)
+        out.append((r * math.cos(golden * i), r * math.sin(golden * i), z))
+    return out
+
+
+DOME = _dome(DIRECTIONS)
+
+
+class Soup:
+    """Os triângulos de um conjunto de peças que ficam paradas umas em relação às outras."""
+
+    def __init__(self, triangles, floor=None, gap=GAP):
+        self.floor = floor  # altura do chão (eixo z do Blender), ou None
+        self.gap = gap
+        self.points = [p for t in triangles for p in t]
+        self.normals = [(b - a).cross(c - a).normalized() for a, b, c in triangles]
+        self.tree = BVHTree.FromPolygons(self.points, [(i, i + 1, i + 2) for i in range(0, len(self.points), 3)], epsilon=0.0)
+
+    def covered(self, point, direction):
+        """O raio de `point` para `direction` está tapado (ver o alto do arquivo)?"""
+        at, free = point, 0.0
+        if self.floor is not None:
+            if point.z <= self.floor:
+                return True
+            if direction.z < 0 and (point.z <= FOOT or (self.floor - point.z) / direction.z < self.gap):
+                return True
+        for _ in range(24):
+            where, _, index, distance = self.tree.ray_cast(at, direction)
+            if where is None:
+                return False
+            free += distance + STEP
+            if direction.dot(self.normals[index]) > 0:
+                return True
+            if free >= self.gap:
+                return False
+            at = where + direction * STEP
+        return True
+
+    def first_front(self, eye, direction):
+        """(índice, ponto) da primeira face vista de frente: o que o Roblox desenha nessa direção."""
+        at = eye
+        for _ in range(64):
+            where, _, index, _ = self.tree.ray_cast(at, direction)
+            if where is None:
+                return None
+            if direction.dot(self.normals[index]) < 0:
+                return index, where
+            at = where + direction * STEP
+        return None
+
+    def free(self, point):
+        """A câmera cabe em `point`? Fora dos sólidos: a primeira face em quase toda direção é vista de frente (ou nenhuma)."""
+        inside = 0
+        for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0.577, 0.577, 0.577), (-0.577, 0.577, 0.577)):
+            d = Vector(d)
+            where, _, index, _ = self.tree.ray_cast(point, d)
+            if where is not None and d.dot(self.normals[index]) > 0:
+                inside += 1
+        return inside == 0 and self.tree.find_nearest(point)[3] > 0.05
+
+
+def seen_from_outside(soup, rays, seed):
+    """Raios soltos de câmeras dentro e em volta do modelo: (olho, direção, índice, ponto) do que se vê."""
+    rng = random.Random(seed)
+    lo = Vector([min(p[k] for p in soup.points) for k in range(3)])
+    hi = Vector([max(p[k] for p in soup.points) for k in range(3)])
+    size, count, base = hi - lo, len(soup.normals), soup.points
+    margin = max(size) * 0.6 + 1
+    made = tries = 0
+    while made < rays and tries < rays:
+        tries += 1
+        eye = Vector([rng.uniform(lo[k] - margin * (tries % 3 > 0), hi[k] + margin * (tries % 3 > 0)) for k in range(3)])
+        if soup.floor is not None and eye.z <= FOOT or not soup.free(eye):
+            continue
+        for _ in range(40):
+            # mira num ponto de um triângulo sorteado: os pequenos também entram
+            i = rng.randrange(count) * 3
+            u, v = rng.random(), rng.random()
+            if u + v > 1:
+                u, v = 1 - u, 1 - v
+            target = base[i] + (base[i + 1] - base[i]) * u + (base[i + 2] - base[i]) * v
+            way = target - eye
+            if way.length < 1e-6:
+                continue
+            way.normalize()
+            made += 1
+            hit = soup.first_front(eye, way)
+            if hit is not None and (soup.floor is None or hit[1].z > soup.floor):
+                yield eye, way, hit[0], hit[1]
+
+
+def visible_mask(triangles, blockers, floor=None, gap=GAP, seed=1):
+    """Para cada triângulo de `triangles`: dá para ver? `blockers` = os índices dos que tapam (opacos)."""
+    soup = Soup([triangles[i] for i in blockers], floor, gap)
+    out = []
+    for a, b, c in triangles:
+        n = (b - a).cross(c - a)
+        if n.length < 1e-12:
+            out.append(True)  # degenerado: fica, não pesa na conta de quem se vê
+            continue
+        n.normalize()
+        side = n.orthogonal().normalized()
+        up = n.cross(side)
+        ways = [side * x + up * y + n * z for x, y, z in DOME]
+        seen = False
+        last = 0  # a direção que abriu no ponto de antes costuma abrir neste também
+        for u, v in SAMPLES:
+            p = a + (b - a) * u + (c - a) * v + n * LIFT
+            for k in range(len(ways)):
+                if not soup.covered(p, ways[(k + last) % len(ways)]):
+                    seen, last = True, k + last
+                    break
+            if seen:
+                break
+        out.append(seen)
+    if not all(out):
+        for _, _, index, _ in seen_from_outside(soup, max(RAYS, RAYS_PER_FACE * len(triangles)), seed):
+            out[blockers[index]] = True
+    return out
+
+
+def hold_box(triangles, keep):
+    """Mantém os triângulos que seguram a caixa da peça (no máximo um por lado)."""
+    used = [i for i, k in enumerate(keep) if k]
+    for axis in range(3):
+        for sign in (1, -1):
+            best = max(range(len(triangles)), key=lambda i: max(sign * p[axis] for p in triangles[i]))
+            edge = max(sign * p[axis] for p in triangles[best])
+            if not used or max(sign * p[axis] for i in used for p in triangles[i]) < edge - 1e-5:
+                keep[best] = True
+                used.append(best)
+    return keep
+
+
+def trim(parts, floor=None, gap=GAP):
+    """parts: [{"object": malha triangulada, "moves": rótulo ou None, "clear": translúcida?}]. Tira as faces escondidas de cada
+    objeto e devolve quantas saíram."""
+    removed = 0
+    for rigid in sorted({p["moves"] or "" for p in parts}):
+        group = [p for p in parts if (p["moves"] or "") == rigid]
+        triangles, owner = [], []
+        for p in group:
+            mesh = p["object"].data
+            for poly in mesh.polygons:
+                triangles.append(tuple(mesh.vertices[i].co.copy() for i in poly.vertices))
+                owner.append(p)
+        blockers = [i for i, p in enumerate(owner) if not p["clear"]]
+        if not blockers:
+            continue
+        keep = visible_mask(triangles, blockers, None if rigid else floor, gap)
+        start = 0
+        for p in group:
+            count = len(p["object"].data.polygons)
+            mine = hold_box(triangles[start:start + count], keep[start:start + count])
+            start += count
+            if not all(mine):
+                removed += count - sum(mine)
+                _keep_faces(p["object"], mine)
+    return removed
+
+
+def _keep_faces(obj, keep):
+    """Refaz a malha só com as faces de `keep`, com as normais que ela tinha."""
+    old = obj.data
+    normals = [tuple(n.vector) for n in old.corner_normals]
+    index, points, faces, corners = {}, [], [], []
+    for poly, k in zip(old.polygons, keep):
+        if not k:
+            continue
+        face = []
+        for loop, vertex in zip(poly.loop_indices, poly.vertices):
+            if vertex not in index:
+                index[vertex] = len(points)
+                points.append(tuple(old.vertices[vertex].co))
+            face.append(index[vertex])
+            corners.append(normals[loop])
+        faces.append(face)
+    mesh = bpy.data.meshes.new(old.name)
+    mesh.from_pydata(points, [], faces)
+    mesh.polygons.foreach_set("use_smooth", [True] * len(faces))
+    for material in old.materials:
+        mesh.materials.append(material)
+    mesh.normals_split_custom_set(corners)
+    mesh.update()
+    name = old.name
+    obj.data = mesh
+    bpy.data.meshes.remove(old)
+    mesh.name = name

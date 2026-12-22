@@ -371,3 +371,33 @@ O primeiro golpe grande, no Deserto, em frente ao Posto. O desenho foi aprovado 
 **O peso do mapa com o museu:** 9.834 das 10.000 peças de bloco; a pior vista continua a mesma (598.828 de 600.000, na ponta da zona 1, longe do museu); o mapa todo dentro das paredes ficou com 1.178.976 de 1.200.000 triângulos. A limpeza de peso é obrigatória antes da próxima novidade grande.
 
 **Não conferido:** nada foi visto no Studio nem num celular de verdade. A tela dos símbolos, a cena em quadrinhos, o som e o boneco correndo estão na lista de teste do `LEIA-ME` (itens 69 a 72).
+
+## Limpeza de peso (22/12/2026, numa cópia, ainda não publicada)
+
+Duas limpezas separadas. A primeira é do código do jogo; a segunda é dos arquivos dos modelos.
+
+**1. Os blocos escondidos agora são apagados** (`Swaps.luau`, com a regra em `CullRules.Leftover`)
+- Cada enfeite do mapa nasce em blocos e vira um modelo 3D quando o servidor liga. Os blocos ficavam lá, invisíveis, ocupando a memória do celular. Agora só ficam os que têm função: os que seguram o jogador, os que marcam lugar (`Hitbox`, `Anchor`, `Hinge`, `Panel`) e os que carregam placa, luz, som ou atributo.
+- Contado num servidor de verdade: o mapa ligado fica com 11.144 peças. Sem a limpeza seriam 17.588 (menos 37%).
+
+**2. Os modelos perdem o que ninguém vê** (`art/blender/hidden.py` e `simplify.py`, chamados pelo `lowpoly.py` na hora de exportar)
+- Saem as faces enterradas dentro de outra peça, coladas em outra ou viradas para o chão. A regra: se existe um lugar onde cabe a câmera (1 stud livre) e dali se vê a face, ela fica. Vidro, água e holograma não escondem nada; peça que gira ou abre nunca conta como parede.
+- As curvas miúdas ficam com menos lados, até o ponto em que a superfície não sai do lugar mais que 1 pixel na distância normal de jogo (15 studs por dentro das lojas e casas, 30 na rua, 50 nas casas do bairro, 100 no horizonte). Itens de vitrine, relíquia e bichinhos não mudam de forma.
+- A caixa, o nome e o número de peças de cada modelo ficam iguais, então nada muda de lugar.
+
+**O peso agora** (com os modelos leves): pior vista 526.283 de 600.000 triângulos (era 598.828); dentro das paredes 1.033.824 de 1.200.000 (era 1.178.976); malha guardada 316.763 de 400.000 (era 354.990); horizonte 170.809 de 250.000 (era 180.790).
+
+**Decisões**
+- **Decisão P1: trava nova de 12.000 peças com o mapa trocado** (`test_leve.py`), ao lado da de 10.000 peças do gerador. Custo se errada: um número no teste.
+- **Decisão P2: a tolerância é de 1 pixel numa tela de 1080 linhas.** O dobro disso já não se nota nas fotos de perto, mas cortaria pouco mais. Custo se errada: um número em `simplify.py` e rodar o `build_all.py`.
+- **Decisão P3: as travas antigas (600.000 e as outras) ficam como estão**: o espaço que abriu é para a fuga, o ranking e as cinco lojas novas.
+
+- **Decisão P4: o neon não esconde face nenhuma, e o chão conta 0,35 mais baixo que o pé do modelo.** As duas regras vieram de defeitos vistos nas fotos: um risco de sol no meio da sombra do poste e uma linha clara entre a parede da joalheria e a grama. Custo: uns 1.500 triângulos a menos de economia.
+
+**Como foi provado:** 30.000 raios de câmeras sorteadas em cada um dos 199 modelos do mapa (5.970.000 ao todo) comparam o arquivo antigo com o novo. Sobraram só a flor do cacto (abaixo), dois vãos internos sem saída, onde a câmera não chega (TorreNeon e Holofote), e raios soltos (1 ou 2 em 30.000). Doze fotos do mapa, mais oito de manhã e de tarde, mudam no máximo 0,12% dos pontos.
+
+**Correção que veio junto:** a florzinha rosa do cacto, no arco da zona 3, está do avesso no jogo publicado (dá para ver por dentro dela). O arquivo novo já sai certo.
+
+**Atenção ao publicar:** a limpeza 1 entra com o lugar. A limpeza 2 só chega ao jogo quando os modelos leves forem enviados ao Roblox (`roblox_assets.py update`), e isso muda na hora o jogo que está no ar, em todas as versões. Precisa de um "sim" separado do dono. Até lá os números de triângulos acima são do arquivo, não do jogo publicado.
+
+**Não conferido:** nada foi visto no Studio nem num celular de verdade; o ganho de velocidade não foi medido.

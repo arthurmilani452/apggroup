@@ -2051,7 +2051,8 @@ def test_item_models_spin_inside_the_glass():
         assert reach <= cw / 2 - 0.15, (item, round(reach, 3), cw)
         assert min(c.y for c in verts) >= 0.2, (item, "encosta no anel de luz do tampo", round(min(c.y for c in verts), 3))
         now, row = m.stats(), stats["Item" + item]
-        for key in ("triangles", "parts", "part_centers", "min", "max"):
+        assert now["triangles"] == row["drawn"], row["name"]
+        for key in ("parts", "part_centers", "min", "max"):
             assert now[key] == row[key], (item, key)
 
 

@@ -1,0 +1,212 @@
+"""
+simplify: junta triângulos que ninguém distingue (limpeza de peso, depois do hidden.py). Cada forma solta da malha (um poste, uma
+bolinha, uma tábua) perde triângulos até o limite em que a superfície sairia do lugar mais que a tolerância do modelo.
+A tolerância é de cerca de 1 pixel, numa tela de 1080 linhas, na distância de onde o modelo costuma ser visto: NEAR studs para o
+que fica na rua, menos por dentro das lojas e das casas, mais para o horizonte. O que o jogador olha de perto (os itens das vitrines, a
+relíquia, os bichinhos, as armas, a farda) não entra.
+A caixa de cada peça não muda e o sombreado vem da malha original.
+"""
+import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.interpolate import poly_3d_calc
+
+PIXEL = 0.0013  # studs por stud de distância que 1 pixel cobre (altura 1080, campo de visão 70 graus)
+NEAR = 30  # rua, praça, praia: a câmera do jogo fica uns 12 studs atrás do boneco, e de perto 1 pixel vira 2
+# distância (studs) de onde se vê cada modelo, pelo começo do nome; None: não simplifica
+DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo": None, "Gato": None, "Pombo": None, "Peixe": None,
+            "Golfinho": None,
+            # por dentro e de pertinho: lojas, museu, bases
+            "Interior": 15, "Fachada": 15, "PortaLoja": 15, "MuseuPredio": 15, "FerroVelho": 15, "Casa1": 15, "Casa2": 15,
+            "Casa3": 15, "Casa4": 15, "Cofre": 15, "Farm": 15, "Esteira": 15, "PlacaDono": 15,
+            # atrás das cercas e no horizonte
+            "CasinhaBairro": 50, "Mansao": 50, "Predio": 50, "Montanha": 100, "Mesa": 100, "Morro": 100, "Vulcao": 100,
+            "TorreHorizonte": 100}
+SMALLEST = 12  # forma com menos triângulos que isso já é simples
+TRIES = 6
+
+
+def tolerance(name, scale=1.0):
+    """Quanto a superfície do modelo `name` pode sair do lugar (studs do desenho), no mapa até `scale` vezes maior; None: nada."""
+    for start, distance in DISTANCE.items():
+        if name.startswith(start):
+            return None if distance is None else distance * PIXEL / scale
+    return NEAR * PIXEL / scale
+
+
+def _shapes(mesh):
+    """As formas soltas da malha: listas de índices de faces ligadas por vértices no mesmo lugar."""
+    parent = {}
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    where = [tuple(round(c, 4) for c in v.co) for v in mesh.vertices]
+    for poly in mesh.polygons:
+        keys = [where[i] for i in poly.vertices]
+        for k in keys:
+            parent.setdefault(k, k)
+        for k in keys[1:]:
+            parent[find(k)] = find(keys[0])
+    out = {}
+    for poly in mesh.polygons:
+        out.setdefault(find(where[poly.vertices[0]]), []).append(poly.index)
+    return list(out.values())
+
+
+class Surface:
+    def __init__(self, triangles):
+        self.triangles = triangles
+        points = [p for t in triangles for p in t]
+        self.tree = BVHTree.FromPolygons(points, [(i, i + 1, i + 2) for i in range(0, len(points), 3)], epsilon=0.0)
+        self.samples = points + [q for a, b, c in triangles
+                                 for q in ((a + b + c) / 3, (a + b) / 2, (b + c) / 2, (a + c) / 2,
+                                           (a * 4 + b + c) / 6, (a + b * 4 + c) / 6, (a + b + c * 4) / 6)]
+
+    def off(self, other, limit):
+        """Alguma parte desta superfície fica a mais de `limit` da outra?"""
+        return any(other.tree.find_nearest(p)[3] > limit for p in self.samples)
+
+
+    def faces_like(self, other):
+        """Cada triângulo daqui olha para o mesmo lado que a outra superfície ali perto? (Ao juntar vértices, um
+        triângulo pode dobrar para o avesso, e o Roblox só desenha a frente.)"""
+        for a, b, c in self.triangles:
+            normal = (b - a).cross(c - a).normalized()
+            middle = (a + b + c) / 3
+            _, there, _, distance = other.tree.find_nearest(middle)
+            if normal.dot(there) < 0.5:
+                near = other.tree.find_nearest_range(middle, distance + 0.02)
+                if max(normal.dot(n) for _, n, _, _ in near) < 0.5:
+                    return False
+        return True
+
+
+def _box(triangles):
+    points = [p for t in triangles for p in t]
+    return [min(p[k] for p in points) for k in range(3)] + [max(p[k] for p in points) for k in range(3)]
+
+
+def _decimate(points, faces, ratio):
+    mesh = bpy.data.meshes.new("shape")
+    mesh.from_pydata(points, [], faces)
+    obj = bpy.data.objects.new("shape", mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    mod = obj.modifiers.new("less", "DECIMATE")
+    mod.ratio = ratio
+    mod.use_collapse_triangulate = True
+    done = bpy.data.meshes.new_from_object(obj.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    out = [tuple(done.vertices[i].co.copy() for i in p.vertices) for p in done.polygons if p.area > 1e-9]
+    bpy.data.objects.remove(obj)
+    bpy.data.meshes.remove(mesh)
+    bpy.data.meshes.remove(done)
+    return out
+
+
+def lighter(triangles, limit, whole):
+    """A forma com menos triângulos, a no máximo `limit` da original (nos dois sentidos); `whole` = a caixa da peça inteira, que
+    não pode mudar. Sem ganho: None."""
+    index, points, faces = {}, [], []
+    for t in triangles:
+        face = []
+        for p in t:
+            key = tuple(round(c, 5) for c in p)
+            if key not in index:
+                index[key] = len(points)
+                points.append(p)
+            face.append(index[key])
+        if len(set(face)) == 3:
+            faces.append(face)
+    original, box = Surface(triangles), _box(triangles)
+    holds = [k for k in range(6) if abs(box[k] - whole[k]) < 1e-4]
+    low, high, best = 0.0, 1.0, None
+    for _ in range(TRIES):
+        ratio = (low + high) / 2
+        fewer = _decimate(points, faces, ratio)
+        good = len(fewer) >= 4 and len(fewer) < len(triangles)
+        if good:
+            now = _box(fewer)
+            good = all(abs(now[k] - box[k]) < 1e-4 for k in holds)
+        if good:
+            surface = Surface(fewer)
+            good = surface.faces_like(original) and not surface.off(original, limit) and not original.off(surface, limit)
+        if good:
+            high = ratio
+            if best is None or len(fewer) < len(best):
+                best = fewer
+        else:
+            low = ratio
+    return best
+
+
+def _borrow(surface, normals, triangle):
+    """As normais dos cantos do triângulo novo, tiradas da superfície original ali perto (do lado certo das quinas vivas)."""
+    a, b, c = triangle
+    middle = (a + b + c) / 3
+    face = (b - a).cross(c - a).normalized()
+    out = []
+    for p in triangle:
+        # um pouco para dentro do triângulo: na quina viva, pega o lado dele
+        best = None
+        for _, _, i, d in surface.tree.find_nearest_range(p.lerp(middle, 0.1), surface.tree.find_nearest(p.lerp(middle, 0.1))[3] + 0.01):
+            corners = surface.triangles[i]
+            flat = (corners[1] - corners[0]).cross(corners[2] - corners[0]).normalized()
+            score = flat.dot(face) - d * 5
+            if best is None or score > best[0]:
+                best = (score, i)
+        i = best[1]
+        where = BVHTree.FromPolygons(surface.triangles[i], [(0, 1, 2)]).find_nearest(p)[0]
+        weights = poly_3d_calc(surface.triangles[i], where)
+        n = sum((normals[i][k] * weights[k] for k in range(3)), Vector((0, 0, 0)))
+        out.append(tuple(n.normalized() if n.length > 1e-6 else face))
+    return out
+
+
+def simplify(obj, limit):
+    """Refaz a malha triangulada do objeto com menos triângulos. Devolve quantos saíram."""
+    old = obj.data
+    raw = [Vector(n.vector) for n in old.corner_normals]
+    corner = [[raw[k] for k in p.loop_indices] for p in old.polygons]
+    faces = [tuple(old.vertices[i].co.copy() for i in p.vertices) for p in old.polygons]
+    whole = _box(faces)
+    new, new_normals, saved = [], [], 0
+    for shape in _shapes(old):
+        mine, theirs = [faces[i] for i in shape], [corner[i] for i in shape]
+        best = lighter(mine, limit, whole) if len(mine) >= SMALLEST else None
+        if best is None:
+            new += mine
+            new_normals += [n for t in theirs for n in t]
+        else:
+            saved += len(mine) - len(best)
+            surface = Surface(mine)
+            new += best
+            new_normals += [n for t in best for n in _borrow(surface, theirs, t)]
+    if saved == 0:
+        return 0
+    index, points, polys, corners = {}, [], [], []
+    for t, k in zip(new, range(0, len(new_normals), 3)):
+        poly = []
+        for p in t:
+            key = tuple(round(c, 6) for c in p)
+            if key not in index:
+                index[key] = len(points)
+                points.append(tuple(p))
+            poly.append(index[key])
+        if len(set(poly)) == 3:  # triângulo sem área derruba o Blender nas normais
+            polys.append(poly)
+            corners += new_normals[k:k + 3]
+    mesh = bpy.data.meshes.new(old.name)
+    mesh.from_pydata(points, [], polys)
+    mesh.polygons.foreach_set("use_smooth", [True] * len(polys))
+    for material in old.materials:
+        mesh.materials.append(material)
+    mesh.normals_split_custom_set([tuple(n) for n in corners])
+    mesh.update()
+    name = old.name
+    obj.data = mesh
+    bpy.data.meshes.remove(old)
+    mesh.name = name
+    return len(faces) - len(polys)

@@ -6,6 +6,7 @@ do Roblox (X direita, Y para cima, -Z é a frente, como o "Front" do Studio), co
 das armas na origem, igual às peças do WeaponBuilder. No fim:
   - as peças da mesma cor viram uma malha só, chamada "<Rótulo>_<RRGGBB>" (ou "<Rótulo>_<RRGGBB>_<Material>"):
     no Roblox cada uma vira uma MeshPart, e o carregador do jogo pinta pela cor do nome (sem textura);
+  - nos modelos do mapa, saem as faces que ninguém consegue ver e as curvas miúdas demais (lighten; "drawn" no models.json é a conta de antes);
   - exporta out/<Nome>.fbx (Y para cima, -Z para a frente) e renderiza a prévia out/<Nome>.png (Cycles, CPU).
 Modelos do mapa (vulcão, árvores, rua...): desenhados no sistema da versão em blocos (chão em y = 0) e com Model.pivot(),
 a peça "Pivot" (cubo de 0,1) na origem, que o Swaps do jogo usa como origem do modelo; o models.json marca "pivot": true.
@@ -698,12 +699,36 @@ class Model:
             objects.append(obj)
         return objects
 
+    def lighten(self, objects):
+        """Deixa mais leves os objetos do realize() e devolve quantos triângulos saíram: as faces que ninguém consegue ver
+        (hidden.py) e as curvas miúdas que ninguém distingue (simplify.py). Só nos modelos do mapa (com Pivot, menos as peças
+        soldadas no corpo): as armas e a farda são vistas de perto, de qualquer lado."""
+        if (PIVOT, "") not in self.groups or self.attach_to:
+            return 0
+        import hidden
+        import simplify
+
+        parts = []
+        for key, obj in zip(sorted(self.groups), objects):
+            group = self.groups[key]
+            if not group.get("exact"):
+                parts.append({"object": obj, "moves": group["label"] if group["label"] in self.own else None,
+                              "clear": group["material"] in hidden.NO_SHADOW or bool(group["labels"] & hidden.SEE_THROUGH)})
+        scale = hidden.scale_of(self.name)
+        saved = hidden.trim(parts, hidden.ground(self.name), hidden.GAP / scale)
+        limit = simplify.tolerance(self.name, scale)
+        if limit is not None:
+            saved += sum(simplify.simplify(p["object"], limit) for p in parts)
+        return saved
+
     def build_files(self, out_dir=OUT, render=True):
         stats = self.stats()
         if stats["triangles"] > self.limit:
             raise SystemExit(f"{self.name}: {stats['triangles']} triângulos (limite {self.limit})")
         os.makedirs(out_dir, exist_ok=True)
-        self.realize()
+        objects = self.realize()
+        stats["drawn"] = stats["triangles"]  # como desenhado; "triangles" é o que vai para o Roblox
+        stats["triangles"] -= self.lighten(objects)
         export_fbx(os.path.join(out_dir, self.name + ".fbx"), turn=True)
         if render:
             render_preview(os.path.join(out_dir, self.name + ".png"), self.view)

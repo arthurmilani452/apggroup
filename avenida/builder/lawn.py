@@ -34,7 +34,7 @@ VIEWS = {0: (0.0, 0.0), **{n: (X0 + (n - 0.5) * ZL, 0.0) for n in range(1, MAP["
 
 # o que cada modelo custa no orçamento: triângulos (o do models.json; o test_lawn_scatter confere que são os mesmos)
 # e peças em blocos (a Anchor, a Hitbox, o tronco e as copas; ver as funções abaixo)
-TRIS = {"ArvoreAlta": 556, "ArvoreFlorida": 600, "TufoFlores": 184, "Toco": 234}
+TRIS = {"ArvoreAlta": 527, "ArvoreFlorida": 583, "TufoFlores": 179, "Toco": 218}
 # o que as cotas (QUOTAS) contam por peça: os triângulos de quando o gramado foi espalhado. A revisão final da parte E deixou os 4
 # modelos mais leves (TRIS) sem mexer no gramado: com a conta de antes, que é maior, as mesmas peças caem nos mesmos lugares e a cota
 # continua do lado do celular

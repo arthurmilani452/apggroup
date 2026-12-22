@@ -757,7 +757,8 @@ def test_interior_models_built_from_this_layout():
     stats = _models_json()
     for sid in common.SHOPS:
         now, row = models[f"Interior{sid}"].stats(), stats[f"Interior{sid}"]
-        for key in ("triangles", "parts", "part_centers", "min", "max"):
+        assert now["triangles"] == row["drawn"], row["name"]
+        for key in ("parts", "part_centers", "min", "max"):
             assert now[key] == row[key], (sid, key)
 
 
@@ -790,7 +791,8 @@ def test_facade_lights_clear_of_the_hanging_interior(monkeypatch):
         del common.ANCHORS[na:]
     for sid in common.SHOPS:
         row, now = stats[f"Fachada{sid}"], facades[f"Fachada{sid}"].stats()
-        for key in ("triangles", "parts", "part_centers", "min", "max"):
+        assert now["triangles"] == row["drawn"], row["name"]
+        for key in ("parts", "part_centers", "min", "max"):
             assert now[key] == row[key], (sid, key)
         s = shops.SIDE[sid]
         near = [(it["name"], interiors.box(it)) for it in interiors.LAYOUT[sid] if interiors.box(it)[3] > shops.H - 3]
