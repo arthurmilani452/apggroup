@@ -372,7 +372,7 @@ O primeiro golpe grande, no Deserto, em frente ao Posto. O desenho foi aprovado 
 
 **Não conferido:** nada foi visto no Studio nem num celular de verdade. A tela dos símbolos, a cena em quadrinhos, o som e o boneco correndo estão na lista de teste do `LEIA-ME` (itens 69 a 72).
 
-## Limpeza de peso (22/12/2026, numa cópia, ainda não publicada)
+## Limpeza de peso (22/12/2026; a limpeza 1 publicada na v14, a 2 ainda não)
 
 Duas limpezas separadas. A primeira é do código do jogo; a segunda é dos arquivos dos modelos.
 
@@ -402,7 +402,7 @@ Duas limpezas separadas. A primeira é do código do jogo; a segunda é dos arqu
 
 **Não conferido:** nada foi visto no Studio nem num celular de verdade; o ganho de velocidade não foi medido.
 
-## Telas, lote 1 (22/12/2026, numa cópia, ainda não publicado)
+## Telas, lote 1 (22/12/2026, publicado na v14)
 
 Toque, Ferro-Velho, cartão da entrega e painel da Base. O Codex tinha começado este lote; o trabalho dele entrou inteiro num commit e as duas versões foram juntadas.
 
@@ -425,4 +425,4 @@ O servidor não mudou: preço, prêmio, distância e tempo continuam decididos p
 
 **Não conferido:** nada foi visto no Studio, num celular de verdade nem com controle. No relatório do Codex, a seta do controle não moveu o foco no simulador: testar com um controle de verdade.
 
-**Falta um "sim" do dono:** publicar; enviar as cinco imagens da Base (sem elas, o painel continua com as letras); enviar os sete sons de `art/sons/ui` e pôr os IDs em `Config.Sounds` (`UiPress`, `UiOpen`, `UiClose`, `UiTab`, `UiEquip`, `UiDeny`, `ShutterUp`); até lá essas chaves ficam vazias e as telas só tocam o de comprar.
+**Publicado na v14 (22/12/2026)**, com o sim do dono, junto com a limpeza 1. As cinco imagens da Base e os sete sons (`som_ui_*`) foram enviados ao grupo, aprovados pelo Roblox e carregam no jogo publicado. Conferido no ar: o código igual ao do arquivo (100 de 100), `game_check` 243 ok, `screens_check` 24 ok, `museum_check` 24 ok, `museum_ui_check` 37 ok, `police_check` 20 ok.
