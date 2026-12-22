@@ -58,6 +58,7 @@ import beach
 import boats
 import buildings
 import decor
+import enfeites
 import ground
 import lawn
 import neon as neon_spec  # as medidas da Task 21 (o nome `neon` é a paleta da zona nas funções daqui)
@@ -792,17 +793,23 @@ def biome_bairro(m, pl, x0):
             D(m, "PitchLine", x, OVERLAY + 0.1, z + dz, 40, 0.04, 0.4, (250, 250, 250), exact=True, shadow=False)
         for dx in (-19.6, 0, 19.6):
             D(m, "PitchLine", x + dx, OVERLAY + 0.1, z, 0.4, 0.04, 22.8, (250, 250, 250), exact=True, shadow=False)
-        for k in (-1, 1):
+        for k in (-1, 1):  # parte E, Task 3: cada trave é a âncora do modelo Trave; só as Hitboxes dos postes colidem
+            goal = Inst("Model", "Goal")
             for dz in (-3, 3):
-                D(m, "GoalPost", x + k * 20.6, FLOOR + 1.6, z + dz, 0.4, 3.2, 0.4, (250, 250, 250), exact=True, solid=True)
-            D(m, "GoalBar", x + k * 20.6, FLOOR + 3.4, z, 0.4, 0.4, 6.4, (250, 250, 250), exact=True)
+                D(goal, "GoalPost", x + k * 20.6, FLOOR + 1.6, z + dz, 0.4, 3.2, 0.4, (250, 250, 250), exact=True)
+            D(goal, "GoalBar", x + k * 20.6, FLOOR + 3.4, z, 0.4, 0.4, 6.4, (250, 250, 250), exact=True)
+            enfeites.goal(goal, x + k * 20.6, FLOOR, z, k, [(x + k * 20.6, FLOOR + 1.6, z + dz) for dz in (-3, 3)])
+            m.add(goal)
     s = pl.spot(x0, 22, 22, BAIRRO_BACK, 240, 1, 2.0)
     if s:
         x, z = s
         if decor.tree(m, x, z, FLOOR, 2.1, "round", leaf=(70, 150, 60)):  # o balanço só fica onde a árvore ficou
-            D(m, "Branch", x + 3.6, FLOOR + 8.2, z, 5.6, 0.8, 0.8, (110, 76, 48), "Wood", shadow=True)
-            D(m, "SwingRope", x + 5.6, FLOOR + 5.6, z, 0.15, 4.4, 0.15, (90, 80, 60))
-            C(m, "TireSwing", x + 5.6, FLOOR + 2.4, z, 0.8, 2.4, (40, 40, 44), "Slate", axis="z")
+            swing = Inst("Model", "Swing")  # parte E, Task 3: o galho, a corda e o pneu são a âncora do modelo Balanco
+            D(swing, "Branch", x + 3.6, FLOOR + 8.2, z, 5.6, 0.8, 0.8, (110, 76, 48), "Wood", shadow=True)
+            D(swing, "SwingRope", x + 5.6, FLOOR + 5.6, z, 0.15, 4.4, 0.15, (90, 80, 60))
+            C(swing, "TireSwing", x + 5.6, FLOOR + 2.4, z, 0.8, 2.4, (40, 40, 44), "Slate", axis="z")
+            enfeites.tire_swing(swing, x + 5.6, FLOOR, z)
+            m.add(swing)
         decor.bench(m, x - 6, z + 5, 120)
     s = pl.spot(x0, 22, 12, BAIRRO_BACK, 240, 1, 2.0)
     if s:
@@ -921,7 +928,10 @@ def biome_praia(m, pl, x0):
                 if RNG.random() < 0.6:
                     props.beach_chair(m, x + 2.6, z, 0 if side > 0 else 180, towel)
                 else:
-                    D(m, "Towel", x + 3, OVERLAY + 0.06, z, 2.2, 0.12, 4.4, towel, "Fabric")
+                    mat = Inst("Model", "BeachTowel")  # parte E, Task 3: a toalha é a âncora do modelo ToalhaPraia (nada colide)
+                    D(mat, "Towel", x + 3, OVERLAY + 0.06, z, 2.2, 0.12, 4.4, towel, "Fabric")
+                    enfeites.towel(mat, x + 3, OVERLAY, z, towel)
+                    m.add(mat)
         for _ in range(3):
             s = pl.spot(x0, 5, 5, 28, shore - 4, side, 0.5)
             if s:
@@ -1148,9 +1158,10 @@ def neon_screen(m, t, i):
     b = S["border"]
     plates = t["cz"] + f * (t["d"] / 2 + buildings.PLATE_OUT * t["s"])
     fz = plates + f * (S["gap"] + S["depth"] / 2)
-    D(m, "ScreenFrame", t["cx"], y, fz, sw + 2 * b, sh + 2 * b, S["depth"], (30, 30, 44), "Metal", t["ry"], exact=True, shadow=False)
-    D(m, "ScreenNeon", t["cx"], y - sh / 2 - b - 0.2, fz, sw + 2 * b, 0.3, 0.3, t["glow"], "Neon", t["ry"], exact=True, shadow=False)
-    screen = D(m, "Screen", t["cx"], y, plates + f * (S["gap"] + S["depth"] + S["face"] / 2), sw, sh, S["face"], (12, 12, 20),
+    tela = Inst("Model", "NeonScreen")  # parte E, Task 3: a moldura e o fio de neon são a âncora do modelo TelaoNeon; a Screen fica
+    D(tela, "ScreenFrame", t["cx"], y, fz, sw + 2 * b, sh + 2 * b, S["depth"], (30, 30, 44), "Metal", t["ry"], exact=True, shadow=False)
+    D(tela, "ScreenNeon", t["cx"], y - sh / 2 - b - 0.2, fz, sw + 2 * b, 0.3, 0.3, t["glow"], "Neon", t["ry"], exact=True, shadow=False)
+    screen = D(tela, "Screen", t["cx"], y, plates + f * (S["gap"] + S["depth"] + S["face"] / 2), sw, sh, S["face"], (12, 12, 20),
                "SmoothPlastic", t["ry"], exact=True, shadow=False)
     keys = [neon_spec.SCREENS[(i + 2 * k) % len(neon_spec.SCREENS)] for k in range(3)]
     screen.attributes["Screens"] = ",".join(keys)
@@ -1158,6 +1169,8 @@ def neon_screen(m, t, i):
     label = Inst("ImageLabel", "Image", Size=UDim2(1, 0, 1, 0), BackgroundColor3=Color.rgb(12, 12, 20), BorderSizePixel=Int(0), **image)
     screen.add(Inst("SurfaceGui", "Gui", Face=Token(decor.FACE_FRONT), SizingMode=Token(decor.SIZING_PPS), PixelsPerStud=24.0,
                     LightInfluence=0.0, AutoLocalize=False, children=[label]))
+    enfeites.neon_screen(tela, t, sw, sh, y, plates + f * S["gap"], b)
+    m.add(tela)
     return screen
 
 
@@ -1332,7 +1345,10 @@ def biome_vulcao(m, pl, x0):
         for _ in range(3):
             s = pl.spot(x0, 16, 12, 45, 200, side, 2.0)
             if s:
-                D(m, "Lava", s[0], FLOOR + 0.1, s[1], 14, 0.2, 10, pal[1], "Neon", exact=True, shadow=False)
+                pool = Inst("Model", "LavaPool")  # parte E, Task 3: a poça é a âncora do modelo PocaLava (nada colide)
+                D(pool, "Lava", s[0], FLOOR + 0.1, s[1], 14, 0.2, 10, pal[1], "Neon", exact=True, shadow=False)
+                enfeites.lava_pool(pool, s[0], FLOOR, s[1], pal[1])
+                m.add(pool)
         for _ in range(4):
             s = pl.spot(x0, 8, 8, 26, 240, side, 1.0)
             if s:

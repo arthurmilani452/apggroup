@@ -1583,6 +1583,70 @@ FOLHAS.append(dict(
 )
 
 
+# ---- 47_enfeites (parte E, Task 3): a caixa de correio, a trave, o balanço, a toalha, a bola de mato, o telão e a poça de lava, antes e depois
+# O "antes" é o lugar do commit em que a tarefa começou (um worktree temporário, montado e removido aqui, na pasta TMPDIR); o "depois",
+# o de agora. Uma câmera para cada enfeite.
+ENFEITES_ANTES = "35f4b01"
+ENFEITES = [
+    ("caixa", "cam:132,4.6,65.5:135.6,3.4,72.7:1"),
+    ("trave", "cam:106,4,-197:96,2.4,-189:1"),
+    ("balanco", "cam:101,6,168:109,4,177:1"),
+    ("toalha", "cam:373,3.5,36.5:380,0.5,43:2"),
+    ("mato", "cam:498,2.4,-62.5:503.8,0.7,-67.5:3"),
+    ("telao", "cam:763,25,62:763,28,83:4"),
+    ("lava", "cam:1480,7,88:1481,0,74:8"),
+]
+
+
+def desenhos_enfeites(pasta):
+    os.makedirs(pasta, exist_ok=True)
+    depois = os.path.join(pasta, "depois_m.json")
+    _run([sys.executable, os.path.join(HERE, "export.py"), PLACE, depois])
+    cams = [cam for _, cam in ENFEITES]
+    for quando, cena in (("antes", _cena_do_commit(pasta, ENFEITES_ANTES, "antes_m.json")), ("depois", depois)):
+        cru = os.path.join(pasta, "cru", quando)
+        _run(["node", os.path.join(HERE, "render.mjs"), cena, cru, *cams])
+        for nome, cam in ENFEITES:
+            shutil.copyfile(os.path.join(cru, f"{cam}.png"), os.path.join(pasta, f"{quando}_{nome}.png"))
+
+
+DESENHOS["enfeites"] = desenhos_enfeites  # junta ao registro de cima (a 47_enfeites, parte E, Task 3)
+FOLHAS.append(dict(
+    nome="47_enfeites", titulo="Enfeites redondos", desenhos="enfeites",
+    subtitulo="A caixa de correio, a trave, o balanço, a toalha, a bola de mato, o telão de neon e a poça de lava eram caixinhas "
+              "retas. Agora são redondos, de desenho animado, e os que se repetem mudam de cor, de tamanho e de giro.",
+    colunas=2,
+    fotos=[
+        ("antes_caixa", None, [], "Caixa de correio, antes|Uma caixinha vermelha e reta no poste"),
+        ("depois_caixa", None, [], "Caixa de correio, depois|Redonda, com bandeirinha, e cada casa tem uma cor"),
+        ("antes_trave", None, [], "Trave, antes|Só três barras retas"),
+        ("depois_trave", None, [], "Trave, depois|Barras redondas e uma rede por trás"),
+        ("antes_balanco", None, [], "Balanço de pneu, antes|Um galho reto e um pneu liso"),
+        ("depois_balanco", None, [], "Balanço de pneu, depois|Galho redondo, duas cordas e um pneu com furo"),
+        ("antes_toalha", None, [], "Toalha de praia, antes|Um retângulo azul liso"),
+        ("depois_toalha", None, [], "Toalha de praia, depois|Cantos redondos e listras"),
+        ("antes_mato", None, [], "Bola de mato, antes|Uma bola lisa de uma cor só"),
+        ("depois_mato", None, [], "Bola de mato, depois|Um emaranhado de tufos em três tons"),
+        ("antes_telao", None, [], "Telão de neon, antes|Moldura reta e escura"),
+        ("depois_telao", None, [], "Telão de neon, depois|Moldura redonda com um tubo de neon em volta"),
+        ("antes_lava", None, [], "Poça de lava, antes|Um retângulo aceso"),
+        ("depois_lava", None, [], "Poça de lava, depois|Contorno torto, com bolhas mais quentes"),
+    ],
+    nota="O que entrou"
+         "|Sete enfeites redondos no lugar dos de caixinha: 21 caixas de correio, 2 traves, 1 balanço de pneu, 5 toalhas de praia, "
+         "10 bolas de mato, 4 telões de neon e 6 poças de lava. Estão nos mesmos lugares de antes."
+         "|As caixas de correio das casinhas saem em seis cores, e as toalhas, as bolas de mato e as poças mudam de tamanho e de giro "
+         "de uma para a outra, então os vizinhos não parecem cópia. As caixas das bases continuam na cor de cada base."
+         "|Ninguém esbarra nelas: toalha, poça, bola de mato, caixa, balanço e telão são só para olhar. Só os postes das traves são "
+         "duros, como já eram."
+         "|São leves de propósito: o mapa já estava perto do limite do celular, então cada modelo é pequeno e o Bairro, que tem mais "
+         "caixas de correio, usa só um pouco do que sobrava."
+         "|Se um enfeite não carregar no celular, aparece no lugar dele a versão simples, de caixinhas, e nada some."
+         "|As fotos são do programa de prévia do mapa, não do jogo rodando: a luz e as sombras do jogo de verdade são um pouco "
+         "diferentes."),
+)
+
+
 def montar(folha):
     pasta = os.path.join(WORK, folha["nome"])
     rotulos = {arquivo: legenda for arquivo, _, _, legenda in folha["fotos"]}

@@ -21,6 +21,7 @@ import lawn  # noqa: E402
 import nature  # noqa: E402
 import shops as shops_mod  # noqa: E402
 from test_blender_models import BLENDER, rows  # noqa: E402
+from test_props_models import props_delta  # noqa: E402
 from test_builder import (PART_CLASSES, VIEW_RADIUS, _attrs, _box, _budget_numbers, _corners, _flag, _kids, _name, _pos,  # noqa: E402
                           _prop, _walk, _workspace, _zone_centres)
 
@@ -458,7 +459,10 @@ def _task_delta(ws):
                                                     for m, _, _ in replaced)
     live = _budget_numbers(ws)["por zona"]
     total = len([i for i in _walk(ws) if i.get("class") in PART_CLASSES])
-    return delta, parts, {n: live[n] - delta[n] for n in live}, total - parts
+    # o que o mapa tinha antes do gramado não inclui o que as tarefas de depois puseram (os enfeites da Task 3, test_props_models):
+    # sem isto a conta ficaria mais apertada a cada tarefa nova
+    later, later_parts = props_delta(ws)
+    return delta, parts, {n: live[n] - delta[n] - later[n] for n in live}, total - parts - later_parts
 
 
 def test_lawn_stays_inside_the_budget(mapa):

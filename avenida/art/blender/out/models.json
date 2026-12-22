@@ -19945,6 +19945,380 @@
   "script": "DetalhesParede.py"
  },
  {
+  "name": "Balanco",
+  "triangles": 228,
+  "limit": 600,
+  "parts": [
+   "Corda_96805C",
+   "Galho_6E4C30",
+   "Pivot",
+   "Pneu_28282C"
+  ],
+  "part_centers": {
+   "Corda_96805C": [
+    0.0,
+    5.675,
+    0.0
+   ],
+   "Galho_6E4C30": [
+    -2.18,
+    8.2,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Pneu_28282C": [
+    0.0,
+    2.4,
+    0.0
+   ]
+  },
+  "min": [
+   -5.26,
+   -0.05,
+   -0.398
+  ],
+  "max": [
+   1.2,
+   8.66,
+   0.398
+  ],
+  "center": [
+   -2.03,
+   4.305,
+   0.0
+  ],
+  "size": [
+   6.46,
+   8.71,
+   0.797
+  ],
+  "longest": 8.71,
+  "pivot": true,
+  "script": "Enfeites.py"
+ },
+ {
+  "name": "BolaMato",
+  "triangles": 272,
+  "limit": 600,
+  "parts": [
+   "MatoClara_D2A266",
+   "MatoEscura_886942",
+   "Mato_AF8755",
+   "Pivot"
+  ],
+  "part_centers": {
+   "MatoClara_D2A266": [
+    0.056,
+    0.677,
+    -0.083
+   ],
+   "MatoEscura_886942": [
+    0.061,
+    0.268,
+    0.084
+   ],
+   "Mato_AF8755": [
+    0.07,
+    0.446,
+    0.012
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.603,
+   -0.079,
+   -0.553
+  ],
+  "max": [
+   0.725,
+   0.982,
+   0.635
+  ],
+  "center": [
+   0.061,
+   0.451,
+   0.041
+  ],
+  "size": [
+   1.328,
+   1.061,
+   1.187
+  ],
+  "longest": 1.328,
+  "pivot": true,
+  "script": "Enfeites.py"
+ },
+ {
+  "name": "CaixaCorreio",
+  "triangles": 108,
+  "limit": 600,
+  "parts": [
+   "Bandeira_FFC83D",
+   "Caixa_C83C32",
+   "Pivot",
+   "Poste_785537"
+  ],
+  "part_centers": {
+   "Bandeira_FFC83D": [
+    0.72,
+    3.92,
+    0.1
+   ],
+   "Caixa_C83C32": [
+    0.0,
+    3.55,
+    0.16
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Poste_785537": [
+    0.0,
+    1.625,
+    0.0
+   ]
+  },
+  "min": [
+   -0.552,
+   -0.05,
+   -0.69
+  ],
+  "max": [
+   0.84,
+   4.35,
+   1.01
+  ],
+  "center": [
+   0.144,
+   2.15,
+   0.16
+  ],
+  "size": [
+   1.392,
+   4.4,
+   1.7
+  ],
+  "longest": 4.4,
+  "pivot": true,
+  "script": "Enfeites.py"
+ },
+ {
+  "name": "PocaLava",
+  "triangles": 304,
+  "limit": 600,
+  "parts": [
+   "Crosta_5C4642",
+   "LavaHot_FFD650_Neon",
+   "Lava_FF6E28_Neon",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Crosta_5C4642": [
+    0.037,
+    0.1,
+    -0.17
+   ],
+   "LavaHot_FFD650_Neon": [
+    0.095,
+    0.1,
+    -0.193
+   ],
+   "Lava_FF6E28_Neon": [
+    0.312,
+    0.1,
+    0.042
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -6.908,
+   -0.687,
+   -5.403
+  ],
+  "max": [
+   6.981,
+   0.887,
+   5.063
+  ],
+  "center": [
+   0.037,
+   0.1,
+   -0.17
+  ],
+  "size": [
+   13.889,
+   1.575,
+   10.466
+  ],
+  "longest": 13.889,
+  "pivot": true,
+  "script": "Enfeites.py"
+ },
+ {
+  "name": "TelaoNeon",
+  "triangles": 272,
+  "limit": 600,
+  "parts": [
+   "Moldura_1E1E2C",
+   "Neon_2EE6D6_Neon",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Moldura_1E1E2C": [
+    -0.0,
+    4.938,
+    -0.25
+   ],
+   "Neon_2EE6D6_Neon": [
+    0.0,
+    4.662,
+    -0.363
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -7.6,
+   -0.05,
+   -0.607
+  ],
+  "max": [
+   7.6,
+   9.475,
+   0.05
+  ],
+  "center": [
+   -0.0,
+   4.713,
+   -0.278
+  ],
+  "size": [
+   15.2,
+   9.525,
+   0.657
+  ],
+  "longest": 15.2,
+  "pivot": true,
+  "script": "Enfeites.py"
+ },
+ {
+  "name": "ToalhaPraia",
+  "triangles": 200,
+  "limit": 600,
+  "parts": [
+   "Listra_FFFFFF",
+   "Pivot",
+   "Toalha_FF6FB5"
+  ],
+  "part_centers": {
+   "Listra_FFFFFF": [
+    0.0,
+    0.12,
+    0.35
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Toalha_FF6FB5": [
+    0.0,
+    0.235,
+    0.0
+   ]
+  },
+  "min": [
+   -1.1,
+   -0.05,
+   -2.2
+  ],
+  "max": [
+   1.1,
+   0.47,
+   2.2
+  ],
+  "center": [
+   0.0,
+   0.21,
+   0.0
+  ],
+  "size": [
+   2.2,
+   0.52,
+   4.4
+  ],
+  "longest": 4.4,
+  "pivot": true,
+  "script": "Enfeites.py"
+ },
+ {
+  "name": "Trave",
+  "triangles": 296,
+  "limit": 600,
+  "parts": [
+   "Pivot",
+   "Poste_FAFAFA",
+   "Rede_ECF0F6"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Poste_FAFAFA": [
+    -0.803,
+    1.736,
+    0.0
+   ],
+   "Rede_ECF0F6": [
+    -0.85,
+    1.7,
+    0.0
+   ]
+  },
+  "min": [
+   -1.806,
+   -0.1,
+   -3.173
+  ],
+  "max": [
+   0.2,
+   3.572,
+   3.173
+  ],
+  "center": [
+   -0.803,
+   1.736,
+   0.0
+  ],
+  "size": [
+   2.006,
+   3.672,
+   6.346
+  ],
+  "longest": 6.346,
+  "pivot": true,
+  "script": "Enfeites.py"
+ },
+ {
   "name": "Apito",
   "triangles": 292,
   "limit": 400,

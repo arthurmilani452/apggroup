@@ -13,6 +13,7 @@ Regras (GDD 13.1 e brief da Task 20):
 """
 import math
 
+import enfeites
 import nature
 from common import ANCHORS, BALL, BOXES, CYL, MAP, RNG, SHOPS, TERRAIN, ZONE_COLORS, box, part, vary
 from rbxlx import CF, Color, Content, Inst, Token, UDim2
@@ -521,10 +522,13 @@ def rock(parent, x, z, s, y0=FLOOR, color=(125, 120, 112), mat="Rock"):
 
 def mailbox(parent, x, z, ry, y0=FLOOR, color=(200, 60, 50)):
     """Caixa de correio no poste (virada para +Z local)."""
+    m = Inst("Model", "Mailbox")
     L = frame(x, z, ry)
-    D(parent, "MailPost", x, y0 + 1.6, z, 0.35, 3.2, 0.35, (120, 85, 55), "Wood", ry)
-    DL(parent, "Mailbox", L, 0, 0.15, y0 + 3.55, 1.1, 0.9, 1.7, color, "Metal", ry)
-    DL(parent, "MailFlag", L, 0.65, 0.3, y0 + 3.9, 0.12, 0.9, 0.25, (255, 200, 61), ry=ry, exact=True)
+    D(m, "MailPost", x, y0 + 1.6, z, 0.35, 3.2, 0.35, (120, 85, 55), "Wood", ry)
+    DL(m, "Mailbox", L, 0, 0.15, y0 + 3.55, 1.1, 0.9, 1.7, color, "Metal", ry)
+    DL(m, "MailFlag", L, 0.65, 0.3, y0 + 3.9, 0.12, 0.9, 0.25, (255, 200, 61), ry=ry, exact=True)
+    enfeites.mailbox(m, x, y0, z, ry, color)  # parte E, Task 3: o modelo CaixaCorreio; sem ele ficam os blocos (nada colide)
+    parent.add(m)
 
 
 # ------------------------------------------------------------------ pista
