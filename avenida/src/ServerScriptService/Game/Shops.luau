@@ -34,7 +34,11 @@ type Station = {
 	conns: { RBXScriptConnection },
 }
 
+-- um lugar com alarme: a loja (a Station inteira) ou um golpe grande, que só empresta daqui o alarme e a espera (Shops.AddAlarm)
+type Post = { id: string, alarm: BasePart? }
+
 local stations: { [string]: Station } = {}
+local posts: { [string]: Post } = {}
 local cooldowns: { [number]: { [string]: number } } = {} -- [UserId][loja] = os.time() em que reabre (sobrevive a sair e voltar)
 local alarmUntil: { [string]: number } = {} -- [loja] = os.clock() em que o alarme acaba
 local nextToken = 0
@@ -75,13 +79,13 @@ end
 -- Alarme
 ---------------------------------------------------------------------
 
-local function alarmLight(station: Station): Light?
+local function alarmLight(station: Post): Light?
 	local part = station.alarm
 	local light = part and part:FindFirstChildWhichIsA("Light")
 	return light
 end
 
-local function alarmOn(station: Station)
+local function alarmOn(station: Post)
 	local duration = Config.Alarm.Duration
 	alarmUntil[station.id] = os.clock() + duration -- vale a partir do início mais recente
 	local light = alarmLight(station)
@@ -110,10 +114,27 @@ end
 
 -- Liga o alarme de fora (lasers da joalheria): mesmo efeito de começar a segurar o caixa
 function Shops.StartAlarm(shopId: string)
-	local station = stations[shopId]
+	local station: Post? = stations[shopId] or posts[shopId]
 	if station then
 		alarmOn(station)
 	end
+end
+
+-- Golpes grandes (Game/Museum): o mesmo alarme e a mesma espera das lojas, sem o caixa
+function Shops.AddAlarm(id: string, alarm: BasePart?)
+	posts[id] = { id = id, alarm = alarm }
+end
+
+-- segundos que faltam para reabrir para este jogador (0 = aberta)
+function Shops.ClosedFor(player: Player, id: string): number
+	return closedFor(player, id)
+end
+
+-- fecha para este jogador por `seconds` (vai no State, em Cooldowns: o prompt some da tela dele)
+function Shops.Close(player: Player, id: string, seconds: number)
+	local list = cooldowns[player.UserId] or {}
+	cooldowns[player.UserId] = list
+	list[id] = os.time() + seconds
 end
 
 ---------------------------------------------------------------------

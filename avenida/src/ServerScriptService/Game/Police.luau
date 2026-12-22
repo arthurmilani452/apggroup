@@ -505,17 +505,16 @@ end
 ---------------------------------------------------------------------
 
 local function scanShops()
-	local shopsFolder = Workspace:FindFirstChild("Shops")
-	if not shopsFolder then
-		return
-	end
 	local list = {}
-	for _, shop in shopsFolder:GetChildren() do
-		local id = shop:GetAttribute("ShopId")
-		local register = shop:FindFirstChild("Register")
-		if shop:IsA("Model") and type(id) == "string" and register and register:IsA("BasePart") then
-			local zone = PoliceRules.ZoneAt(register.Position.X, register.Position.Z)
-			table.insert(list, { id = id, model = shop, zone = zone })
+	for _, name in { "Shops", "BigHeists" } do -- as lojas e os golpes grandes (o Museu do Sol)
+		local place = Workspace:FindFirstChild(name)
+		for _, shop in if place then place:GetChildren() else {} do
+			local id = shop:GetAttribute("ShopId")
+			local register = shop:FindFirstChild("Register")
+			if shop:IsA("Model") and type(id) == "string" and register and register:IsA("BasePart") then
+				local zone = PoliceRules.ZoneAt(register.Position.X, register.Position.Z)
+				table.insert(list, { id = id, model = shop, zone = zone })
+			end
 		end
 	end
 	if #list > 0 then

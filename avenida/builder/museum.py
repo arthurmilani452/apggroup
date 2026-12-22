@@ -93,6 +93,10 @@ def build():
     museum.add(door)
     common.ghost(door, "Center", *_at(DOOR), 1.0, 1.0, 1.0, ry=180)
 
+    rooms = Inst("Folder", "Rooms")  # quem está aqui dentro vê a borda vermelha da tela durante o alarme (ShopAlarmEdge)
+    museum.add(rooms)
+    common.ghost(rooms, "SalesFloor", *_at((0.0, 7.8, -12.5)), 43.0, 15.0, 20.0)
+
     lamps = Inst("Folder", "Lights")
     museum.add(lamps)
     spot = common.ghost(lamps, "RelicLamp", *_at((0.0, 14.8, -9.0)), 0.4, 0.4, 0.4, CastShadow=False)

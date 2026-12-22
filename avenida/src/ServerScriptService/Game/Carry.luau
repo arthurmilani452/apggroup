@@ -83,11 +83,16 @@ end
 -- Item roubado (Kind "loot"): clone de Models3D.Item<Nome> com o lado mais comprido em Config.Carry.ItemBackSize.
 -- Sem modelo (ou sem peça): nil e quem chama usa o malote.
 local function makeItemModel(m: any): (Model?, BasePart?)
-	if type(m) ~= "table" or m.Kind ~= "loot" or type(m.Item) ~= "string" then
+	if type(m) ~= "table" then
+		return nil, nil
+	end
+	-- o item da vitrine, ou o modelo que o golpe grande pede (BackModel: a máscara do Museu do Sol)
+	local name = if m.Kind == "loot" and type(m.Item) == "string" then "Item" .. m.Item else m.BackModel
+	if type(name) ~= "string" then
 		return nil, nil
 	end
 	local folder = ReplicatedStorage:FindFirstChild("Models3D")
-	local template = folder and folder:FindFirstChild("Item" .. m.Item)
+	local template = folder and folder:FindFirstChild(name)
 	if not (template and template:IsA("Model")) then
 		return nil, nil
 	end
@@ -605,7 +610,7 @@ local function deliver(player: Player, state: Carrier)
 			if m.Kind == "loot" then
 				Registry.Analytics.Log(player, Config.Analytics.Loot, amount, { shop = origin, rarity = tostring(m.Rarity), item = tostring(m.Item) })
 			elseif m.Kind == "shop" then
-				local shop = Config.Shops[origin]
+				local shop = Config.Shops[origin] or Config.BigHeists[origin]
 				Registry.Analytics.Log(player, Config.Analytics.Heist, amount, { shop = origin, zone = tostring(shop and shop.Zone or 0) })
 			else
 				Registry.Analytics.Log(player, Config.Analytics.InvasionEnd, 1, { result = "home" })
