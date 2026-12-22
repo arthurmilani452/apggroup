@@ -109,7 +109,9 @@ return AmbienceRules
 -- (os laços de avenida/art/sons). Gerado por tools/roblox_assets.py (rodar de novo pula os nomes que já têm ID).
 -- Nome sem ID: a tela mostra um rótulo de texto; som sem ID fica mudo.
 local AssetIds: { [string]: string } = {
+	ajustes = "rbxassetid://114474478932578",
 	casa = "rbxassetid://77579005841954",
+	celular = "rbxassetid://127038093580340",
 	cercado = "rbxassetid://111014399078229",
 	ceu_bk = "rbxassetid://123551786689670",
 	ceu_dn = "rbxassetid://74499100796017",
@@ -144,6 +146,8 @@ local AssetIds: { [string]: string } = {
 	joalheria = "rbxassetid://70439165739864",
 	ladrilho_calcada = "rbxassetid://131681089432017",
 	malote = "rbxassetid://139866255984951",
+	museu = "rbxassetid://93115728518293",
+	opiniao = "rbxassetid://90079497617608",
 	pastelaria = "rbxassetid://124274949920649",
 	pe_de_cabra = "rbxassetid://85429820542866",
 	pecas = "rbxassetid://96472651363906",
