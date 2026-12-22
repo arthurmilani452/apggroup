@@ -404,7 +404,7 @@ O jogo já vem com tudo montado com peças. Para trocar por algo melhor:
 ## Arte no Roblox: ícones e modelos 3D do Blender
 **Situação (16/12):** tudo enviado ao grupo **Critter Club Studios** (869887016). Os 21 ícones estão em `Shared/AssetIds.luau` e os 15 modelos em `Config.Models`; o `models_check.py` (abaixo) conferiu os modelos num servidor do Roblox de verdade. Para enviar arte nova, peça à Claude ou rode os comandos abaixo com `ROBLOX_API_KEY` exportada (a chave precisa do sistema **Assets**, `asset:read` e `asset:write`, valendo para o grupo).
 
-- **Ícones** (`avenida/art/icons/*.png`, 26 arquivos; os cinco do painel da Base, `casa`, `cercado`, `farm`, `esteira` e `folego`, saem do `python3 avenida/art/icones_base.py`, no Blender, e **ainda não foram enviados ao Roblox**: até lá o painel mostra as letras): os IDs ficam em `ReplicatedStorage > Shared > AssetIds`, com o nome do arquivo sem `.png` como chave (`taco_madeira`, `decod_raro`, `pecas`...).
+- **Ícones** (`avenida/art/icons/*.png`, 26 arquivos; os cinco do painel da Base, `casa`, `cercado`, `farm`, `esteira` e `folego`, saem do `python3 avenida/art/icones_base.py`, no Blender): os IDs ficam em `ReplicatedStorage > Shared > AssetIds`, com o nome do arquivo sem `.png` como chave (`taco_madeira`, `decod_raro`, `pecas`...).
   ```
   python3 tools/roblox_assets.py upload avenida/art/icons --creator group:869887016 --kind image --out avenida/src/ReplicatedStorage/Shared/AssetIds.luau
   python3 avenida/builder/build.py

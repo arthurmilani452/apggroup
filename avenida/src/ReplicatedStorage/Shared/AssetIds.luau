@@ -2,6 +2,8 @@
 -- (os laços de avenida/art/sons). Gerado por tools/roblox_assets.py (rodar de novo pula os nomes que já têm ID).
 -- Nome sem ID: a tela mostra um rótulo de texto; som sem ID fica mudo.
 local AssetIds: { [string]: string } = {
+	casa = "rbxassetid://77579005841954",
+	cercado = "rbxassetid://111014399078229",
 	ceu_bk = "rbxassetid://123551786689670",
 	ceu_dn = "rbxassetid://74499100796017",
 	ceu_ft = "rbxassetid://109469606058379",
@@ -28,7 +30,10 @@ local AssetIds: { [string]: string } = {
 	decod_raro = "rbxassetid://135820732149271",
 	eletronicos = "rbxassetid://94356652636686",
 	espuma = "rbxassetid://89553804628710",
+	esteira = "rbxassetid://89645399914330",
 	estilingue = "rbxassetid://87265296107609",
+	farm = "rbxassetid://112878933428053",
+	folego = "rbxassetid://108058224620320",
 	joalheria = "rbxassetid://70439165739864",
 	ladrilho_calcada = "rbxassetid://131681089432017",
 	malote = "rbxassetid://139866255984951",
@@ -63,6 +68,13 @@ local AssetIds: { [string]: string } = {
 	som_nobre = "rbxassetid://79121330617181",
 	som_praca = "rbxassetid://71292680089250",
 	som_praia = "rbxassetid://108972107499067",
+	som_ui_close = "rbxassetid://123706945403753",
+	som_ui_deny = "rbxassetid://99662041784334",
+	som_ui_equip = "rbxassetid://103782078864931",
+	som_ui_open = "rbxassetid://112234513704092",
+	som_ui_press = "rbxassetid://83752206706472",
+	som_ui_shutter = "rbxassetid://74861613838818",
+	som_ui_tab = "rbxassetid://76076599610551",
 	taco_aluminio = "rbxassetid://107115048211535",
 	taco_madeira = "rbxassetid://92131723066669",
 	tapume_financeiro = "rbxassetid://115909861073594",

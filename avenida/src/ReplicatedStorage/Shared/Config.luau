@@ -917,8 +917,9 @@ Config.Sounds = {
 	Tchaching = "rbxassetid://89718743243782", Gaveta = "rbxassetid://84692818040006", Notas = "rbxassetid://126496325592583", Heist = "rbxassetid://105192173994003",
 	Grab_Comum = "rbxassetid://135391064115357", Grab_Raro = "rbxassetid://88212677437495", Grab_Epico = "rbxassetid://92942381597645", Grab_Lendario = "rbxassetid://93428287221913",
 	Legendary = "rbxassetid://91720051514286", Treadmill = "rbxassetid://97207150156859", LevelUp = "rbxassetid://95098642950056", ShopClosed = "rbxassetid://127208850853914",
-	-- sons das telas (UISound); "" = mudo até o som ser aprovado e enviado ao grupo. UiBuy usa o tchaching que já existe
-	UiPress = "", UiOpen = "", UiClose = "", UiTab = "", UiEquip = "", UiBuy = "rbxassetid://89718743243782", UiDeny = "", ShutterUp = "",
+	-- sons das telas (UISound; os som_ui_<nome> do Shared/AssetIds, art/sons/ui); "" = mudo. UiBuy usa o tchaching que já existe
+	UiPress = "rbxassetid://83752206706472", UiOpen = "rbxassetid://112234513704092", UiClose = "rbxassetid://123706945403753", UiTab = "rbxassetid://76076599610551",
+	UiEquip = "rbxassetid://103782078864931", UiBuy = "rbxassetid://89718743243782", UiDeny = "rbxassetid://99662041784334", ShutterUp = "rbxassetid://74861613838818",
 	UiVolume = 0.35, -- som de botão é baixo: toca o tempo todo
 	Volume = 0.8,
 	LoopVolume = 0.35, -- os laços longos (sirene, esteira) tocam mais baixo que os sons de uma vez: duram minutos ou horas

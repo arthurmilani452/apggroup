@@ -7,6 +7,7 @@ Os sons curtos das telas, feitos por conta (senos, batidas e ruído filtrado; ne
 
 Baixos de propósito (-24 LUFS, contra -18 dos efeitos do roubo): tocam o tempo todo. A nota sobe ao abrir e desce ao fechar; o "não"
 é grave e abafado, sem buzina. Cada um vai numa chave do Config.Sounds: UiPress, UiOpen, UiClose, UiTab, UiEquip, UiDeny, ShutterUp.
+Sobem ao Roblox copiados numa pasta temporária como ui_<nome>.ogg, para a chave do AssetIds ser som_ui_<nome> (como os efeitos).
 """
 import os
 import sys

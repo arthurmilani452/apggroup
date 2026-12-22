@@ -54,9 +54,11 @@ return function(t)
 		before = n
 	end
 
-	-- os sons das telas: todos têm chave (mudo = ""), e o volume é mais baixo que o dos efeitos
-	for _, key in { "UiPress", "UiOpen", "UiClose", "UiTab", "UiEquip", "UiBuy", "UiDeny", "ShutterUp" } do
-		t.check(type(Config.Sounds[key]) == "string", "falta Config.Sounds." .. key)
+	-- os sons das telas: cada chave com o ID do arquivo dela, e o volume mais baixo que o dos efeitos
+	local ids = t.require("ReplicatedStorage/Shared/AssetIds")
+	for key, name in { UiPress = "press", UiOpen = "open", UiClose = "close", UiTab = "tab", UiEquip = "equip", UiDeny = "deny", ShutterUp = "shutter" } do
+		t.check(ids["som_ui_" .. name] ~= nil and Config.Sounds[key] == ids["som_ui_" .. name], "Config.Sounds." .. key .. " é o som_ui_" .. name)
 	end
+	t.eq(Config.Sounds.UiBuy, Config.Sounds.Tchaching, "comprar toca o tchaching")
 	t.check(Config.Sounds.UiVolume < Config.Sounds.Volume, "som de botão mais baixo que os efeitos")
 end
