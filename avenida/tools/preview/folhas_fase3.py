@@ -1588,9 +1588,9 @@ FOLHAS.append(dict(
 # o de agora. Uma câmera para cada enfeite.
 ENFEITES_ANTES = "35f4b01"
 ENFEITES = [
-    ("caixa", "cam:132,4.6,65.5:135.6,3.4,72.7:1"),
+    ("caixa", "cam:131.5,4.4,67.5:135.6,3.6,72.7:1"),
     ("trave", "cam:106,4,-197:96,2.4,-189:1"),
-    ("balanco", "cam:101,6,168:109,4,177:1"),
+    ("balanco", "cam:113,3.2,172.5:110.4,4.2,177.3:1"),
     ("toalha", "cam:373,3.5,36.5:380,0.5,43:2"),
     ("mato", "cam:498,2.4,-62.5:503.8,0.7,-67.5:3"),
     ("telao", "cam:763,25,62:763,28,83:4"),
@@ -1618,7 +1618,7 @@ FOLHAS.append(dict(
     colunas=2,
     fotos=[
         ("antes_caixa", None, [], "Caixa de correio, antes|Uma caixinha vermelha e reta no poste"),
-        ("depois_caixa", None, [], "Caixa de correio, depois|Redonda, com bandeirinha, e cada casa tem uma cor"),
+        ("depois_caixa", None, [], "Caixa de correio, depois|Redonda, com a bandeirinha azul"),
         ("antes_trave", None, [], "Trave, antes|Só três barras retas"),
         ("depois_trave", None, [], "Trave, depois|Barras redondas e uma rede por trás"),
         ("antes_balanco", None, [], "Balanço de pneu, antes|Um galho reto e um pneu liso"),
@@ -1630,7 +1630,7 @@ FOLHAS.append(dict(
         ("antes_telao", None, [], "Telão de neon, antes|Moldura reta e escura"),
         ("depois_telao", None, [], "Telão de neon, depois|Moldura redonda com um tubo de neon em volta"),
         ("antes_lava", None, [], "Poça de lava, antes|Um retângulo aceso"),
-        ("depois_lava", None, [], "Poça de lava, depois|Contorno torto, com bolhas mais quentes"),
+        ("depois_lava", None, [], "Poça de lava, depois|Contorno torto, sem cantos retos"),
     ],
     nota="O que entrou"
          "|Sete enfeites redondos no lugar dos de caixinha: 21 caixas de correio, 2 traves, 1 balanço de pneu, 5 toalhas de praia, "
