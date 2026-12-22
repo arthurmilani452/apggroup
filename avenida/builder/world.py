@@ -59,6 +59,7 @@ import beach
 import boats
 import buildings
 import decor
+import em_breve
 import enfeites
 import ground
 import lawn
@@ -1307,6 +1308,7 @@ def biome_financeiro(m, pl, x0):
     pal = ZONE_COLORS[6]
     site = construction(m, pl, 6, x0, pal)
     construction_crew(m, pl, 6, site)
+    em_breve.dress(m, pl, 6, x0)  # a cerca de obra e a praça cheia (parte E, Task 5), sem sorteio, depois de tudo que a zona sorteia
 
 
 def snow_hill(m, x, z, pal):
@@ -1338,6 +1340,7 @@ def biome_montanha(m, pl, x0):
             if s:
                 snow_hill(m, *s, pal)
     construction_crew(m, pl, 7, site)  # o operário do lado de cada tapume, depois de tudo o que a zona sorteia
+    em_breve.dress(m, pl, 7, x0)
 
 
 def biome_vulcao(m, pl, x0):
@@ -1359,6 +1362,7 @@ def biome_vulcao(m, pl, x0):
     if s:
         lava_hill(m, *s, pal)
     construction_crew(m, pl, 8, site)  # o operário do lado de cada tapume, depois de tudo o que a zona sorteia
+    em_breve.dress(m, pl, 8, x0)
 
 
 def lava_hill(m, x, z, pal):
@@ -2090,6 +2094,7 @@ def build_edges(m):
     for x, y, z, w, h, zone in obras.barrier_art(bx):
         art_board(arts, x, y, z, w, h, obras.BARRIER_ART["depth"], 90, zone)
     m.add(arts)
+    em_breve.portal(m, bx)  # o arco com o letreiro NOVAS ZONAS e as lâmpadas, na frente da barreira (parte E, Task 5)
     # cones na frente da barreira (enfeite: não colidem)
     obra = Inst("Model", "BarrierCones")
     for k in range(-4, 5):

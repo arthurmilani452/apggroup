@@ -20585,6 +20585,80 @@
   "script": "DesertoPraca.py"
  },
  {
+  "name": "ArcoEmBreve",
+  "triangles": 588,
+  "limit": 600,
+  "parts": [
+   "LuzAmarela_FFE878_Neon",
+   "LuzAzul_78E8FF_Neon",
+   "LuzLaranja_FFA03C_Neon",
+   "LuzRosa_FF78B4_Neon",
+   "Pe_AFAFB4_Concrete",
+   "Pilar_FFC83D_Metal",
+   "Pivot"
+  ],
+  "part_centers": {
+   "LuzAmarela_FFE878_Neon": [
+    -1.0,
+    26.88,
+    -5.0
+   ],
+   "LuzAzul_78E8FF_Neon": [
+    -1.0,
+    26.88,
+    5.0
+   ],
+   "LuzLaranja_FFA03C_Neon": [
+    -1.0,
+    29.04,
+    0.0
+   ],
+   "LuzRosa_FF78B4_Neon": [
+    -1.0,
+    28.08,
+    0.0
+   ],
+   "Pe_AFAFB4_Concrete": [
+    0.0,
+    0.51,
+    0.0
+   ],
+   "Pilar_FFC83D_Metal": [
+    0.0,
+    15.85,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -2.0,
+   -0.05,
+   -26.732
+  ],
+  "max": [
+   2.0,
+   30.8,
+   26.732
+  ],
+  "center": [
+   0.0,
+   15.375,
+   0.0
+  ],
+  "size": [
+   4.0,
+   30.85,
+   53.464
+  ],
+  "longest": 53.464,
+  "pivot": true,
+  "script": "PortalEmBreve.py"
+ },
+ {
   "name": "Apito",
   "triangles": 292,
   "limit": 400,

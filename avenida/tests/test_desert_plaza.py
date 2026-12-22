@@ -22,6 +22,7 @@ import acabamento  # noqa: E402
 import common  # noqa: E402
 import shops as shops_mod  # noqa: E402
 from test_blender_models import BLENDER, rows  # noqa: E402
+from test_em_breve import soon_delta  # noqa: E402
 from test_builder import (PART_CLASSES, VIEW_RADIUS, _attrs, _budget_numbers, _corners, _flag, _kids, _name, _pos,  # noqa: E402
                           _prop, _walk, _workspace, _zone_centres)
 
@@ -335,12 +336,13 @@ def test_desert_plaza_stays_inside_the_budget(mapa):
     o que o mapa tinha antes dela, tirado da conta viva do test_swap_triangle_budget) e das peças (10.000 menos as de antes). A Task 5
     (as zonas 6 a 8) fica com o resto."""
     delta, parts = desert_delta(mapa)
+    later, later_parts = soon_delta(mapa)  # o que a Task 5 (as zonas 6 a 8, test_em_breve) pôs depois não entra no "antes" desta tarefa
     live = _budget_numbers(mapa)["por zona"]
     for n, used in delta.items():
-        base = live[n] - used
+        base = live[n] - used - later[n]
         assert used <= SHARE * (VIEW_CAP - base) + 1e-6, (n, used, SHARE * (VIEW_CAP - base))
     total = len([i for i in _walk(mapa) if i.get("class") in PART_CLASSES])
-    assert parts <= SHARE * (PART_CAP - (total - parts)), (parts, SHARE * (PART_CAP - (total - parts)))
+    assert parts <= SHARE * (PART_CAP - (total - parts - later_parts)), (parts, SHARE * (PART_CAP - (total - parts - later_parts)))
     assert total <= PART_CAP and all(v <= VIEW_CAP for v in live.values())
     assert delta[3] > 0 and delta[0] > 0  # o Deserto e a praça (o disco)
 

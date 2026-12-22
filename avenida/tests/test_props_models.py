@@ -21,6 +21,7 @@ import common  # noqa: E402
 import decor  # noqa: E402
 from test_blender_models import BLENDER, rows  # noqa: E402
 from test_desert_plaza import desert_delta  # noqa: E402
+from test_em_breve import soon_delta, soon_models  # noqa: E402
 from test_builder import (PART_CLASSES, VIEW_RADIUS, _attrs, _budget_numbers, _corners, _flag, _kids, _name, _pos,  # noqa: E402
                           _prop, _walk, _workspace, _zone_centres)
 
@@ -53,7 +54,8 @@ def mapa(tmp_path_factory):
 
 def _props(ws):
     """Os Models âncora dos 7 modelos: [(Model, modelo)]."""
-    return [(m, _attrs(m)["Model3D"]) for m in _walk(ws) if m.get("class") == "Model" and _attrs(m).get("Model3D") in PROPS]
+    mine = {id(m) for m, _, _ in soon_models(ws)[0]}  # (as poças de lava que a Task 5 pôs nas praças das zonas 6 a 8 são dela)
+    return [(m, _attrs(m)["Model3D"]) for m in _walk(ws) if m.get("class") == "Model" and _attrs(m).get("Model3D") in PROPS and id(m) not in mine]
 
 
 def _config_models():
@@ -296,6 +298,9 @@ def test_props_stay_inside_the_budget(mapa):
     delta, parts = props_delta(mapa)
     # o que a Task 4 (o Deserto, o disco e o sapê do Quiosque; test_desert_plaza) pôs depois não entra no "antes" desta tarefa
     later, later_parts = desert_delta(mapa)
+    last, last_parts = soon_delta(mapa)  # e o que a Task 5 pôs (as zonas 6 a 8)
+    later = {n: later[n] + last[n] for n in later}
+    later_parts += last_parts
     live = _budget_numbers(mapa)["por zona"]
     for n, used in delta.items():
         base = live[n] - used - later[n]

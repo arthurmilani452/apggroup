@@ -1711,6 +1711,67 @@ FOLHAS.append(dict(
 )
 
 
+# ---- 49_em_breve (parte E, Task 5): as zonas 6 a 8 ("Em breve", fechadas) com o portal e as praças cheias, antes e depois
+# O "antes" é o lugar do commit em que a tarefa começou (um worktree temporário, montado e removido aqui, na pasta TMPDIR); o "depois",
+# o de agora. As câmeras: o portal visto da avenida (zona 5), as praças vistas por cima da barreira e de cima.
+EM_BREVE_ANTES = "1cb3cd3"
+EM_BREVE = [
+    ("portal", "cam:1012,8,-4:1045,15,0:5"),  # da avenida, na zona 5, olhando a barreira
+    ("cima", "cam:1000,70,-80:1200,0,20:6"),  # de cima do fim da zona 5, olhando as zonas 6 e 7
+    ("zona6_arvores", "cam:1120,14,24:1170,4,70:6"),
+    ("zona6_obra", "cam:1062,12,-24:1092,3,-48:6"),
+    ("zona7", "cam:1350,16,26:1405,4,70:7"),
+    ("zona8", "cam:1470,20,22:1520,2,75:8"),
+]
+
+
+def desenhos_em_breve(pasta):
+    os.makedirs(pasta, exist_ok=True)
+    depois = os.path.join(pasta, "depois_m.json")
+    _run([sys.executable, os.path.join(HERE, "export.py"), PLACE, depois])
+    cams = [cam for _, cam in EM_BREVE]
+    for quando, cena in (("antes", _cena_do_commit(pasta, EM_BREVE_ANTES, "antes_m.json")), ("depois", depois)):
+        cru = os.path.join(pasta, "cru", quando)
+        _run(["node", os.path.join(HERE, "render.mjs"), cena, cru, *cams])
+        for nome, cam in EM_BREVE:
+            shutil.copyfile(os.path.join(cru, f"{cam}.png"), os.path.join(pasta, f"{quando}_{nome}.png"))
+
+
+DESENHOS["em_breve"] = desenhos_em_breve  # junta ao registro de cima (a 49_em_breve, parte E, Task 5)
+FOLHAS.append(dict(
+    nome="49_em_breve", titulo="As zonas Em breve, bonitas e fechadas", desenhos="em_breve",
+    subtitulo="As zonas 6, 7 e 8 continuam fechadas, mas deixaram de ser só chão. A barreira ganhou um portal com arco, letreiro e "
+              "lâmpadas, e as três praças atrás dela ganharam árvores, canteiros, tocos, pedras, poças de lava e cerca de obra.",
+    colunas=2,
+    fotos=[
+        ("antes_portal", None, [], "A barreira, antes|Uma parede lisa com a placa EM BREVE e as três artes"),
+        ("depois_portal", None, [], "A barreira, depois|Um arco amarelo com lâmpadas coloridas e o letreiro NOVAS ZONAS"),
+        ("antes_cima", None, [], "As zonas 6 e 7 de cima, antes|Chão quadriculado vazio, só o prédio em obra e os tapumes"),
+        ("depois_cima", None, [], "As zonas 6 e 7 de cima, depois|O arco na entrada e flores e árvores espalhadas no chão"),
+        ("antes_zona6_arvores", None, [], "Centro Financeiro, antes|Só o prédio em obra e o operário, no chão quadriculado"),
+        ("depois_zona6_arvores", None, [], "Centro Financeiro, depois|Uma árvore alta e uma árvore florida no chão"),
+        ("antes_zona6_obra", None, [], "A obra do Centro Financeiro, antes|O prédio em obra sozinho, sem cerca"),
+        ("depois_zona6_obra", None, [], "A obra do Centro Financeiro, depois|Cavaletes vermelhos e brancos e um cone na frente do prédio, flores no chão"),
+        ("antes_zona7", None, [], "Montanha Nevada, antes|Neve lisa, só um monte de terra"),
+        ("depois_zona7", None, [], "Montanha Nevada, depois|Uma árvore de folha escura e um toco na neve"),
+        ("antes_zona8", None, [], "Vulcão, antes|O prédio em obra e poucas poças de lava, sem cerca"),
+        ("depois_zona8", None, [], "Vulcão, depois|Cavaletes e cones na frente do prédio, e mais poças de lava ao fundo"),
+    ],
+    nota="O que entrou"
+         "|Na barreira: um portal com dois pilares amarelos na calçada, um arco com 11 lâmpadas coloridas e o letreiro NOVAS ZONAS, "
+         "em português e em inglês. A placa EM BREVE e as três artes continuam atrás dele, e a barreira de trás continua fechando a avenida: "
+         "ninguém passa."
+         "|Nas três praças: árvores altas e floridas, canteiros de flores, tufos, tocos e pedras (e, no Vulcão, mais poças de lava), "
+         "cada uma de um tamanho e num giro, sempre no maior espaço vazio que sobrava. A cerca de obra, de cavaletes vermelhos e brancos "
+         "e cones, fica na frente dos prédios em obra."
+         "|As zonas continuam fechadas: não tem loja, item, porta nem polícia lá, e dá para ver tudo isso só de longe, por cima da barreira."
+         "|Só o tronco das árvores é duro; nada novo fica em cima das pistas dos pedestres e das calçadas."
+         "|Se um modelo não carregar no celular, aparece no lugar dele a versão simples, de caixinhas, e nada some."
+         "|As fotos são do programa de prévia do mapa, não do jogo rodando: a luz e as sombras do jogo de verdade são um pouco "
+         "diferentes."),
+)
+
+
 def montar(folha):
     pasta = os.path.join(WORK, folha["nome"])
     rotulos = {arquivo: legenda for arquivo, _, _, legenda in folha["fotos"]}

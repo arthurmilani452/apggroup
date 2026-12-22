@@ -22,6 +22,7 @@ import nature  # noqa: E402
 import shops as shops_mod  # noqa: E402
 from test_blender_models import BLENDER, rows  # noqa: E402
 from test_desert_plaza import desert_delta  # noqa: E402
+from test_em_breve import soon_delta  # noqa: E402
 from test_props_models import props_delta  # noqa: E402
 from test_builder import (PART_CLASSES, VIEW_RADIUS, _attrs, _box, _budget_numbers, _corners, _flag, _kids, _name, _pos,  # noqa: E402
                           _prop, _walk, _workspace, _zone_centres)
@@ -464,7 +465,9 @@ def _task_delta(ws):
     # sem isto a conta ficaria mais apertada a cada tarefa nova
     later, later_parts = props_delta(ws)
     last, last_parts = desert_delta(ws)  # (e o que a Task 4 pôs: o Deserto, o disco e o sapê do Quiosque)
-    return delta, parts, {n: live[n] - delta[n] - later[n] - last[n] for n in live}, total - parts - later_parts - last_parts
+    final, final_parts = soon_delta(ws)  # (e o que a Task 5 pôs: o portal e as praças das zonas 6 a 8)
+    return (delta, parts, {n: live[n] - delta[n] - later[n] - last[n] - final[n] for n in live},
+            total - parts - later_parts - last_parts - final_parts)
 
 
 def test_lawn_stays_inside_the_budget(mapa):
