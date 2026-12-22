@@ -362,6 +362,12 @@ O primeiro golpe grande, no Deserto, em frente ao Posto. O desenho foi aprovado 
 - **Decisão M6: A cena em quadrinhos só aparece no primeiro golpe da vida do jogador.** O que muda para você: se nessa hora houver polícia perto, a cena não aparece e não volta depois. Custo se errada: guardar no save se a cena já foi vista.
 - **O Posto continua pagando mais por minuto** ($1.500 a cada 60 s contra $1.100 a cada 125 s). O museu compensa pelo que cai: a Planta do Pé de Cabra em 25% das vezes, 5 Peças sempre e um Decodificador Comum em 35%.
 
+**Correções da revisão final do museu**
+- **O prédio e a viatura apareciam enterrados até a metade na cena em quadrinhos.** O teste só olhava o ponto de apoio do modelo, não as peças; agora olha as peças num servidor de verdade.
+- **O boneco podia ficar parado em vez de correr na cena.** Não foi reproduzido no servidor de teste, mas há relatos do mesmo erro no fórum do Roblox; a cena agora é montada já dentro da tela do jogador, que é o jeito seguro.
+- **A câmera que apresenta o Posto começava dentro do museu.** Agora começa mais perto, em cima da pista (`Config.Cutscenes.Show.Near`).
+- **O museu fechado mostra a placa "Reabre em 1:42"** no pedestal, como as lojas, e o golpe conta para o passo 2 do tutorial.
+
 **O peso do mapa com o museu:** 9.834 das 10.000 peças de bloco; a pior vista continua a mesma (598.828 de 600.000, na ponta da zona 1, longe do museu); o mapa todo dentro das paredes ficou com 1.178.976 de 1.200.000 triângulos. A limpeza de peso é obrigatória antes da próxima novidade grande.
 
 **Não conferido:** nada foi visto no Studio nem num celular de verdade. A tela dos símbolos, a cena em quadrinhos, o som e o boneco correndo estão na lista de teste do `LEIA-ME` (itens 69 a 72).

@@ -1330,7 +1330,7 @@ Config.Signs = {
 	Owner = { W = 300, H = 60 },
 	Detail = { W = 230, H = 92, Line = 26 },
 	Zone = { W = 260, H = 104, Offset = -1.5 },
-	Register = { W = 190, H = 40, Height = 4 },
+	Register = { W = 190, H = 40, Height = 4, HeistHeight = 8.4 }, -- HeistHeight = no pedestal do golpe grande, acima da máscara
 	Radius = 12,
 }
 
@@ -12529,6 +12529,10 @@ local function win(r: Run)
 		warn("[Museum] Robbed falhou:", err)
 	end
 	push(r.player)
+	-- como no caixa das lojas: quem está no começo do tutorial já aprendeu a roubar, e a seta aponta para a base
+	if Registry.Tutorial and Registry.Tutorial.OnEvent then
+		Registry.Tutorial.OnEvent(r.player, "RegisterDone", { shop = ID })
+	end
 end
 
 function Museum.Player(): Player?
@@ -20039,7 +20043,8 @@ end
 	  • Comic.Play(shopId, onEnd): boolean  toca se pode e devolve true; onEnd() é chamado uma vez quando ela acaba (sozinha, no Pular
 	                                        ou interrompida). Devolve false, sem chamar nada, se não pode tocar agora: jogador
 	                                        perseguido, tonto, com alarme de invasão ou com policial perto, ou se falta algum modelo
-	  • Comic.Build(parent, models, rig)    só o desenho (models = { Place, Prize, Police }, rig = o corpo do jogador ou nil)
+	  • Comic.Build(parent, models, rig)    só o desenho (models = { Place, Prize, Police }, rig = o corpo do jogador ou nil). O parent
+	                                        já tem de estar no jogo: fora dele o Animator não carrega a corrida
 	A câmera do jogador não muda e ele continua podendo andar: a cena fica por cima, com o mundo aparecendo atrás. Se a polícia chegar no
 	meio, ela para na hora. Com "Reduzir movimento" ligado no Roblox os quadros já entram no lugar e nada se mexe.
 ]]
@@ -20111,8 +20116,16 @@ local function panel(parent: Instance, index: number, top: Color3, bottom: Color
 	return frame, UI.create("WorldModel", { Parent = view })
 end
 
+-- põe uma cópia com a origem do Blender (a peça Pivot: o chão, no prédio e na viatura) em `at`; o pivô dos modelos de Models3D é o
+-- centro da caixa, que enterraria metade deles
 local function put(template: Model, parent: Instance, at: CFrame, scale: number?): Model
 	local clone = template:Clone()
+	local origin = clone:FindFirstChild("Pivot", true)
+	if origin and origin:IsA("BasePart") then
+		clone.PrimaryPart = nil
+		clone.WorldPivot = origin.CFrame
+		origin:Destroy()
+	end
 	if scale then
 		clone:ScaleTo(clone:GetScale() * scale)
 	end
@@ -20298,6 +20311,8 @@ function Comic.Play(shopId: string, onEnd: () -> ()): boolean
 		IgnoreGuiInset = true,
 		DisplayOrder = K.DisplayOrder,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		Enabled = false, -- monta escondida, já dentro da PlayerGui (a corrida do boneco só carrega dentro do jogo)
+		Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),
 	})
 	local shade = UI.create("Frame", {
 		Name = "Shade",
@@ -20371,7 +20386,7 @@ function Comic.Play(shopId: string, onEnd: () -> ()): boolean
 			end
 		end)
 	end
-	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	gui.Enabled = true
 
 	local started = os.clock()
 	local leaving = false
@@ -30129,7 +30144,7 @@ return WorldLife
 	  • terreno: nome do dono grande no attachment Sign (de longe) + cartão embaixo com cofre, segurança e
 	    "protegida 2:31" / "escudo de novato" (de perto)
 	  • arco da zona: nome, perigo em estrelas e arma recomendada, no attachment SignPoint
-	  • caixa da loja: "Reabre em 0:42", só para você (pelo Cooldowns do State)
+	  • caixa da loja e pedestal do golpe grande (o museu): "Reabre em 0:42", só para você (pelo Cooldowns do State)
 	  • placas do builder (SurfaceGui no mundo): todo TextLabel com o atributo TextKey ganha o texto no idioma do
 	    jogador (Locale.T); sem a chave nos Strings fica o texto que o builder escreveu
 	  • tela da esteira de cada base (o SurfaceGui TreadmillScreen que o PlotBuilder põe na Console; parte D): "ESTEIRA 3 ·
@@ -30327,12 +30342,12 @@ end
 ---------------------------------------------------------------------
 -- Caixas das lojas (tempo para reabrir, só para você)
 ---------------------------------------------------------------------
-local function buildRegister(shopId: string, registerPart: BasePart)
+local function buildRegister(shopId: string, registerPart: BasePart, height: number)
 	if registerPart:FindFirstChild("ReopenSign") then
 		return
 	end
 	local r = S.Register
-	local gui, card = board(registerPart, "ReopenSign", r.W, r.H, S.RegisterMax, 0, Vector3.new(0, r.Height, 0))
+	local gui, card = board(registerPart, "ReopenSign", r.W, r.H, S.RegisterMax, 0, Vector3.new(0, height, 0))
 	local label = UI.label({ Size = UDim2.new(1, -16, 1, -8), Position = UDim2.fromOffset(8, 4), Text = "", TextColor3 = C.Orange, Parent = card })
 	gui.Enabled = false
 	gui.Parent = registerPart
@@ -30462,14 +30477,15 @@ function WorldSigns.Start()
 			buildZone(child)
 		end
 	end)
-	local shops = workspace:WaitForChild("Shops", 30)
-	watch(shops, function(shop)
-		local reg = shop:WaitForChild("Register", 15)
-		local shopId = shop:GetAttribute("ShopId") or (reg and reg:GetAttribute("ShopId")) or shop.Name
-		if reg and reg:IsA("BasePart") and type(shopId) == "string" then
-			buildRegister(shopId, reg)
-		end
-	end)
+	for name, height in { Shops = S.Register.Height, BigHeists = S.Register.HeistHeight } do
+		watch(workspace:WaitForChild(name, 30), function(shop)
+			local reg = shop:WaitForChild("Register", 15)
+			local shopId = shop:GetAttribute("ShopId") or (reg and reg:GetAttribute("ShopId")) or shop.Name
+			if reg and reg:IsA("BasePart") and type(shopId) == "string" then
+				buildRegister(shopId, reg, height)
+			end
+		end)
+	end
 
 	task.spawn(function()
 		while true do

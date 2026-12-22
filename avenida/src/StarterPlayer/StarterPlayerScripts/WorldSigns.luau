@@ -4,7 +4,7 @@
 	  • terreno: nome do dono grande no attachment Sign (de longe) + cartão embaixo com cofre, segurança e
 	    "protegida 2:31" / "escudo de novato" (de perto)
 	  • arco da zona: nome, perigo em estrelas e arma recomendada, no attachment SignPoint
-	  • caixa da loja: "Reabre em 0:42", só para você (pelo Cooldowns do State)
+	  • caixa da loja e pedestal do golpe grande (o museu): "Reabre em 0:42", só para você (pelo Cooldowns do State)
 	  • placas do builder (SurfaceGui no mundo): todo TextLabel com o atributo TextKey ganha o texto no idioma do
 	    jogador (Locale.T); sem a chave nos Strings fica o texto que o builder escreveu
 	  • tela da esteira de cada base (o SurfaceGui TreadmillScreen que o PlotBuilder põe na Console; parte D): "ESTEIRA 3 ·
@@ -202,12 +202,12 @@ end
 ---------------------------------------------------------------------
 -- Caixas das lojas (tempo para reabrir, só para você)
 ---------------------------------------------------------------------
-local function buildRegister(shopId: string, registerPart: BasePart)
+local function buildRegister(shopId: string, registerPart: BasePart, height: number)
 	if registerPart:FindFirstChild("ReopenSign") then
 		return
 	end
 	local r = S.Register
-	local gui, card = board(registerPart, "ReopenSign", r.W, r.H, S.RegisterMax, 0, Vector3.new(0, r.Height, 0))
+	local gui, card = board(registerPart, "ReopenSign", r.W, r.H, S.RegisterMax, 0, Vector3.new(0, height, 0))
 	local label = UI.label({ Size = UDim2.new(1, -16, 1, -8), Position = UDim2.fromOffset(8, 4), Text = "", TextColor3 = C.Orange, Parent = card })
 	gui.Enabled = false
 	gui.Parent = registerPart
@@ -337,14 +337,15 @@ function WorldSigns.Start()
 			buildZone(child)
 		end
 	end)
-	local shops = workspace:WaitForChild("Shops", 30)
-	watch(shops, function(shop)
-		local reg = shop:WaitForChild("Register", 15)
-		local shopId = shop:GetAttribute("ShopId") or (reg and reg:GetAttribute("ShopId")) or shop.Name
-		if reg and reg:IsA("BasePart") and type(shopId) == "string" then
-			buildRegister(shopId, reg)
-		end
-	end)
+	for name, height in { Shops = S.Register.Height, BigHeists = S.Register.HeistHeight } do
+		watch(workspace:WaitForChild(name, 30), function(shop)
+			local reg = shop:WaitForChild("Register", 15)
+			local shopId = shop:GetAttribute("ShopId") or (reg and reg:GetAttribute("ShopId")) or shop.Name
+			if reg and reg:IsA("BasePart") and type(shopId) == "string" then
+				buildRegister(shopId, reg, height)
+			end
+		end)
+	end
 
 	task.spawn(function()
 		while true do

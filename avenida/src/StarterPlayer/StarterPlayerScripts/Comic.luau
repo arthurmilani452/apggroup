@@ -4,7 +4,8 @@
 	  • Comic.Play(shopId, onEnd): boolean  toca se pode e devolve true; onEnd() é chamado uma vez quando ela acaba (sozinha, no Pular
 	                                        ou interrompida). Devolve false, sem chamar nada, se não pode tocar agora: jogador
 	                                        perseguido, tonto, com alarme de invasão ou com policial perto, ou se falta algum modelo
-	  • Comic.Build(parent, models, rig)    só o desenho (models = { Place, Prize, Police }, rig = o corpo do jogador ou nil)
+	  • Comic.Build(parent, models, rig)    só o desenho (models = { Place, Prize, Police }, rig = o corpo do jogador ou nil). O parent
+	                                        já tem de estar no jogo: fora dele o Animator não carrega a corrida
 	A câmera do jogador não muda e ele continua podendo andar: a cena fica por cima, com o mundo aparecendo atrás. Se a polícia chegar no
 	meio, ela para na hora. Com "Reduzir movimento" ligado no Roblox os quadros já entram no lugar e nada se mexe.
 ]]
@@ -76,8 +77,16 @@ local function panel(parent: Instance, index: number, top: Color3, bottom: Color
 	return frame, UI.create("WorldModel", { Parent = view })
 end
 
+-- põe uma cópia com a origem do Blender (a peça Pivot: o chão, no prédio e na viatura) em `at`; o pivô dos modelos de Models3D é o
+-- centro da caixa, que enterraria metade deles
 local function put(template: Model, parent: Instance, at: CFrame, scale: number?): Model
 	local clone = template:Clone()
+	local origin = clone:FindFirstChild("Pivot", true)
+	if origin and origin:IsA("BasePart") then
+		clone.PrimaryPart = nil
+		clone.WorldPivot = origin.CFrame
+		origin:Destroy()
+	end
 	if scale then
 		clone:ScaleTo(clone:GetScale() * scale)
 	end
@@ -263,6 +272,8 @@ function Comic.Play(shopId: string, onEnd: () -> ()): boolean
 		IgnoreGuiInset = true,
 		DisplayOrder = K.DisplayOrder,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		Enabled = false, -- monta escondida, já dentro da PlayerGui (a corrida do boneco só carrega dentro do jogo)
+		Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),
 	})
 	local shade = UI.create("Frame", {
 		Name = "Shade",
@@ -336,7 +347,7 @@ function Comic.Play(shopId: string, onEnd: () -> ()): boolean
 			end
 		end)
 	end
-	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	gui.Enabled = true
 
 	local started = os.clock()
 	local leaving = false

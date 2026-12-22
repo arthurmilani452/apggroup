@@ -133,6 +133,10 @@ local function win(r: Run)
 		warn("[Museum] Robbed falhou:", err)
 	end
 	push(r.player)
+	-- como no caixa das lojas: quem está no começo do tutorial já aprendeu a roubar, e a seta aponta para a base
+	if Registry.Tutorial and Registry.Tutorial.OnEvent then
+		Registry.Tutorial.OnEvent(r.player, "RegisterDone", { shop = ID })
+	end
 end
 
 function Museum.Player(): Player?

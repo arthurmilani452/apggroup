@@ -1,6 +1,6 @@
 # Museu do Sol Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** um golpe novo no Deserto: segurar E no pedestal, acertar quatro símbolos em até 16 s, levar a máscara do sol para a base e receber $1.100.
 
@@ -39,8 +39,8 @@
 
 **Interfaces:** Produces modelos `MuseuPredio` (Pivot no chão da calçada, +Z para a rua, letras `Letra_…`) e `MuseuReliquia` (Pivot no centro, todas as peças `Sol_…` para girar juntas).
 
-- [ ] Teste `test_museum_models`: os dois em `models.json` com `script == "Museu.py"`, `pivot`, triângulos ≤ 20.000 e ≤ 4.000, `Letra` presente e não Neon, toda peça da relíquia começa com `Sol_`, IDs > 0 em `Config.Models`.
-- [ ] Rodar (falha), ajustar os rótulos, exportar, enviar a versão nova da relíquia com a mesma ID, rodar (passa), commit.
+- [x] Teste `test_museum_models`: os dois em `models.json` com `script == "Museu.py"`, `pivot`, triângulos ≤ 20.000 e ≤ 4.000, `Letra` presente e não Neon, toda peça da relíquia começa com `Sol_`, IDs > 0 em `Config.Models`.
+- [x] Rodar (falha), ajustar os rótulos, exportar, enviar a versão nova da relíquia com a mesma ID, rodar (passa), commit.
 
 ### Task 2: o prédio no mapa
 
@@ -48,8 +48,8 @@
 
 **Interfaces:** Produces `Workspace.BigHeists.MuseuSol` (Model, atributos `ShopId = "MuseuSol"`, `Zone = 3`) com `Register` (o pedestal, onde fica o prompt), `Alarm` (com `Light` apagada), `FrontDoor/Center` (para onde a polícia corre), `Shell` (âncora do prédio, `NightGlow = "Letra"`) e `Relic` (âncora da relíquia, `Spin = "Sol:<rpm>"`).
 
-- [ ] Testes: nada do mapa entra na pegada do prédio (âncoras, peças que colidem, postos da polícia, pistas dos pedestres); vão da porta ≥ 8 studs e caminho livre até o pedestal; do lado de fora não se alcança o prompt (distância da parede > `PromptDistance`); piso, paredes e forro fecham o salão; `Workspace.Shops` continua com cinco lojas.
-- [ ] Rodar (falha), escrever, rodar com `test_swap_triangle_budget` e `test_part_budget` (passa), fotos de dia, de noite e por dentro, commit.
+- [x] Testes: nada do mapa entra na pegada do prédio (âncoras, peças que colidem, postos da polícia, pistas dos pedestres); vão da porta ≥ 8 studs e caminho livre até o pedestal; do lado de fora não se alcança o prompt (distância da parede > `PromptDistance`); piso, paredes e forro fecham o salão; `Workspace.Shops` continua com cinco lojas.
+- [x] Rodar (falha), escrever, rodar com `test_swap_triangle_budget` e `test_part_budget` (passa), fotos de dia, de noite e por dentro, commit.
 
 ### Task 3: regras e prêmio
 
@@ -62,8 +62,8 @@
 `Config.BigHeists.MuseuSol = { Zone, Money = 1100, Hold = 1, Keys = 4, Seconds = 16, Reopen = 125, Retry = 6, PromptDistance, Leave, AnswerRate, BackModel, Drops }`,
 `Drops.Roll("MuseuSol", …)`.
 
-- [ ] Testes: sorteio com 400 sementes (4 símbolos de 1 a 4, sem repetir em seguida, todos aparecem); cada resultado de `Answer`, com o toque duplo = "stale" e o texto = "bad"; o limite exato de 16 s; `Broken` na borda da distância; `Money` 1.100 e tempo 16; prêmio melhor que o do Posto em planta e peças; textos em pt e en.
-- [ ] Rodar (falha), escrever, rodar (passa), commit.
+- [x] Testes: sorteio com 400 sementes (4 símbolos de 1 a 4, sem repetir em seguida, todos aparecem); cada resultado de `Answer`, com o toque duplo = "stale" e o texto = "bad"; o limite exato de 16 s; `Broken` na borda da distância; `Money` 1.100 e tempo 16; prêmio melhor que o do Posto em planta e peças; textos em pt e en.
+- [x] Rodar (falha), escrever, rodar (passa), commit.
 
 ### Task 4: o servidor
 
@@ -71,8 +71,8 @@
 
 **Interfaces:** Consumes Task 3. Produces remotes: servidor → jogador `Event("MuseumStep", { step, total, key, left })` e `Event("MuseumEnd", { reason })` (`"won"`, `"wrong"`, `"late"`, `"away"`, `"knocked"`, `"carrying"`); jogador → servidor `HeistKey(step, key)`.
 
-- [ ] Conferência no servidor de verdade, com jogador falso: prompt certo; golpe inteiro paga $1.100 uma vez (a quinta resposta não faz nada); errar, demorar e se afastar tocam o alarme e não dão malote; toque duplo não derruba; lixo no remote não derruba; quem não está no desafio não interfere; nocaute e saída liberam o pedestal; espera de 125 s ao vencer e 6 s ao falhar; a polícia enxerga o alarme.
-- [ ] Rodar (falha), escrever, rodar (passa), commit.
+- [x] Conferência no servidor de verdade, com jogador falso: prompt certo; golpe inteiro paga $1.100 uma vez (a quinta resposta não faz nada); errar, demorar e se afastar tocam o alarme e não dão malote; toque duplo não derruba; lixo no remote não derruba; quem não está no desafio não interfere; nocaute e saída liberam o pedestal; espera de 125 s ao vencer e 6 s ao falhar; a polícia enxerga o alarme.
+- [x] Rodar (falha), escrever, rodar (passa), commit.
 
 ### Task 5: a tela
 
@@ -80,9 +80,9 @@
 
 **Interfaces:** Consumes Task 4. Produces `MuseumGame.Start()`, `MuseumGame.Build(parent, onKey) -> view` e `Comic.Play(shopId, onEnd): boolean`, `Comic.Build(parent, models) -> view`.
 
-- [ ] Painel: o símbolo pedido grande, quatro botões com símbolo e tecla (1 a 4; X, Y, B, A no controle), barra do tempo e quatro marcas. A mochila some durante o desafio e volta sempre. A relíquia some só para quem a levou e volta quando o museu reabre.
-- [ ] Quadrinhos: museu, máscara e fuga, montados com os modelos 3D do jogo (sem imagem enviada). Com "menos movimento" ligado, os quadros aparecem parados.
-- [ ] Conferir a montagem no servidor de verdade (os botões existem, cabem em 640 x 360, texto nos dois idiomas), desenhar uma imagem da tela a partir dela, commit.
+- [x] Painel: o símbolo pedido grande, quatro botões com símbolo e tecla (1 a 4; X, Y, B, A no controle), barra do tempo e quatro marcas. A mochila some durante o desafio e volta sempre. A relíquia some só para quem a levou e volta quando o museu reabre.
+- [x] Quadrinhos: museu, máscara e fuga, montados com os modelos 3D do jogo (sem imagem enviada). Com "menos movimento" ligado, os quadros aparecem parados.
+- [x] Conferir a montagem no servidor de verdade (os botões existem, cabem em 640 x 360, texto nos dois idiomas), desenhar uma imagem da tela a partir dela, commit.
 
 ### Task 6: fechamento
 

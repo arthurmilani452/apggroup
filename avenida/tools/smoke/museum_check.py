@@ -209,6 +209,8 @@ local ok, err = pcall(function()
 	end
 	r.junkIgnored = Museum.Player() == a and last("MuseumStep").step == 1
 	task.wait(1.1) -- o limite de respostas por segundo enche de novo
+	local lessons = {}
+	Registry.Tutorial = { OnEvent = function(who, name, info) table.insert(lessons, { who == a, name, info.shop }) end }
 	for i = 1, 4 do
 		local s = last("MuseumStep")
 		Museum.Answer(a, s.step, s.key)
@@ -217,6 +219,8 @@ local ok, err = pcall(function()
 			r.doubleTap = Museum.Player() == a and last("MuseumStep").step == 2
 		end
 	end
+	Registry.Tutorial = nil
+	r.lesson = #lessons == 1 and lessons[1][1] and lessons[1][2] == "RegisterDone" and lessons[1][3] == "MuseuSol"
 	local m = Carry.Get(a)
 	r.won = Museum.Player() == nil and pedestal:GetAttribute("HeldBy") == 0 and m ~= nil and m.Amount == 1100 and m.Kind == "shop" and m.ShopId == "MuseuSol"
 	r.wonEnd = last("MuseumEnd") and last("MuseumEnd").reason
@@ -337,6 +341,7 @@ def check(result):
     row(r.get("junkIgnored") is True, "pedido inválido não derruba o golpe")
     row(r.get("doubleTap") is True, "toque duplo no símbolo certo não é erro")
     robbed = r.get("robbed") or {}
+    row(r.get("lesson") is True, "vencer avisa o tutorial uma vez, como o caixa das lojas")
     row(r.get("won") is True and r.get("wonEnd") == "won" and robbed.get("first") is True and robbed.get("shopId") == "MuseuSol" and r.get("noAlarm") is True,
         f"acertar os quatro dá o malote de $1.100, sem alarme, e avisa a primeira vez ({r.get('won')}, {r.get('wonEnd')}, {robbed}, sem alarme {r.get('noAlarm')})")
     row(r.get("bag") is True and 1 < r.get("bagSize", 0) < 6, f"a máscara vai nas costas (tamanho {r.get('bagSize')})")

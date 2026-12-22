@@ -970,7 +970,7 @@ Config.Signs = {
 	Owner = { W = 300, H = 60 },
 	Detail = { W = 230, H = 92, Line = 26 },
 	Zone = { W = 260, H = 104, Offset = -1.5 },
-	Register = { W = 190, H = 40, Height = 4 },
+	Register = { W = 190, H = 40, Height = 4, HeistHeight = 8.4 }, -- HeistHeight = no pedestal do golpe grande, acima da máscara
 	Radius = 12,
 }
 

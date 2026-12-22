@@ -5,9 +5,10 @@ Confere as telas do Museu do Sol (o desafio dos símbolos e a cena em quadrinhos
     python3 avenida/tools/smoke/museum_ui_check.py                 # roda e confere (sai com 1 se algo falhar)
     python3 avenida/tools/smoke/museum_ui_check.py --dump <a.json> # também grava a árvore das telas, para desenhar o estudo de composição
 
-Os módulos são os de avenida/src, sem mudança no MuseumScreen e na Comic. No MuseumGame, os serviços que só existem na tela de um jogador
-(teclas, mochila, PlayerGui, remotes) entram como dublês: a conta dele (uma resposta por símbolo, toque duplo, abrir e devolver a mochila,
-fechar sozinho) é a de verdade. Não exercitado: o dedo num botão, o tamanho numa tela de verdade, a animação de corrida e o som.
+Os módulos são os de avenida/src. No MuseumGame e no Comic.Play, os serviços que só existem na tela de um jogador (teclas, mochila, o
+jogador, a PlayerGui, remotes) entram como dublês: a conta deles (uma resposta por símbolo, toque duplo, abrir e devolver a mochila, fechar
+sozinho, tocar, pular, parar com a polícia) é a de verdade. Não exercitado: o dedo num botão, o tamanho numa tela de verdade, a animação de
+corrida se mexendo (aqui só se vê que ela foi carregada e está tocando) e o som.
 """
 import json
 import os
@@ -24,14 +25,20 @@ CLIENT = os.path.join(game_check.SRC, "StarterPlayer", "StarterPlayerScripts")
 FAKES = ("ContextActionService", "ProximityPromptService", "StarterGui", "UserInputService", "Players", "Workspace", "ReplicatedStorage")
 
 
-def game_source():
-    """O MuseumGame com os serviços da tela trocados por dublês (_G.Fake.<serviço>); o Shared continua o de verdade."""
-    text = game_check.read(os.path.join(CLIENT, "MuseumGame.luau"))
-    for name in FAKES:
+def with_fakes(module, names, table):
+    """O texto de um módulo da tela com os serviços `names` trocados por dublês (_G.<table>.<serviço>)."""
+    text = game_check.read(os.path.join(CLIENT, module + ".luau"))
+    for name in names:
         old = f'local {name} = game:GetService("{name}")'
         if text.count(old) != 1:
-            raise SystemExit(f"o MuseumGame não pega mais o {name} como antes (atualize o museum_ui_check.py)")
-        text = text.replace(old, f"local {name} = _G.Fake.{name} :: any")
+            raise SystemExit(f"o {module} não pega mais o {name} como antes (atualize o museum_ui_check.py)")
+        text = text.replace(old, f"local {name} = _G.{table}.{name} :: any")
+    return text
+
+
+def game_source():
+    """O MuseumGame com dublês; o Shared continua o de verdade."""
+    text = with_fakes("MuseumGame", FAKES, "Fake")
     old = 'local Shared = ReplicatedStorage:WaitForChild("Shared")'
     if text.count(old) != 1:
         raise SystemExit("o MuseumGame não acha mais o Shared como antes")
@@ -43,6 +50,8 @@ def build_script():
               ("MuseumScreen", game_check.read(os.path.join(CLIENT, "MuseumScreen.luau"))),
               ("Comic", game_check.read(os.path.join(CLIENT, "Comic.luau"))),
               ("MuseumGame", game_source()),
+              ("ComicPlay", with_fakes("Comic", ("ContextActionService", "Players"), "FakeComic")),
+              ("WorldSigns", game_check.read(os.path.join(CLIENT, "WorldSigns.luau"))),
               ("FX", "return { Sound = function(name) table.insert(_G.Fake.Sounds, name) end }"),
               ("Alarm", "return { IsActive = function() return false end }")]
     game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in ("Models", "Registry")]
@@ -50,7 +59,8 @@ def build_script():
         "local SHARED_SOURCES = " + game_check.lua_list(game_check.modules(game_check.SHARED)),
         "local GAME_SOURCES = " + game_check.lua_list(game),
         "local CLIENT_SOURCES = " + game_check.lua_list(client),
-        museum_check.HEAD, BODY,
+        "local TREE = " + game_check.lua_inst(game_check.museum_tree()),
+        museum_check.HEAD, museum_check.build_node_source(), BODY,
     ])
 
 
@@ -173,6 +183,17 @@ local ok, err = pcall(function()
 				r.rigBag = bag ~= nil and (bag:GetBoundingBox().Position - c.UpperTorso.Position).Z
 			else
 				table.insert(scene.models, { name = c.Name, cf = { c:GetPivot():GetComponents() } })
+				-- onde as peças caíram de verdade (o pivô sozinho não mostra um modelo enterrado no chão)
+				local low, high = math.huge, -math.huge
+				for _, d in c:GetDescendants() do
+					if d:IsA("BasePart") and d.Transparency < 1 then
+						local box, size = d.CFrame, d.Size / 2
+						local half = math.abs(box.RightVector.Y) * size.X + math.abs(box.UpVector.Y) * size.Y + math.abs(box.LookVector.Y) * size.Z
+						low, high = math.min(low, box.Y - half), math.max(high, box.Y + half)
+					end
+				end
+				r.spans = r.spans or {}
+				r.spans[c.Name] = { low, high }
 			end
 			-- tudo que tem de aparecer está dentro do que a câmera vê
 		end
@@ -268,12 +289,81 @@ local ok, err = pcall(function()
 	stateFn({ Cooldowns = {} })
 	r.back = mask.LocalTransparencyModifier == 0 and late.LocalTransparencyModifier == 0
 	playerGui:Destroy()
+
+	-- 4) o Comic.Play com um jogador falso: monta, o corpo corre, acaba sozinho, Pular, polícia
+	local body = Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+	local animate = body:FindFirstChild("Animate")
+	if not animate then
+		animate = Instance.new("Folder") animate.Name = "Animate"
+		local run = Instance.new("StringValue") run.Name, run.Parent = "run", animate
+		local a = Instance.new("Animation") a.Name, a.AnimationId, a.Parent = "RunAnim", Config.Animations.Guard.Run, run
+		animate.Parent = body
+	end
+	body.Parent = Workspace
+	body:PivotTo(CFrame.new(300, 60, 80))
+	local screen = Instance.new("Folder")
+	screen.Name, screen.Parent = "FakeScreen", game:GetService("StarterGui")
+	local chased, skip, ends = false, nil, 0
+	_G.FakeComic = {
+		Players = { LocalPlayer = { Character = body, GetAttribute = function() return chased end, WaitForChild = function() return screen end } },
+		ContextActionService = { BindActionAtPriority = function(_, _, fn) skip = fn end, UnbindAction = function() skip = nil end },
+	}
+	local Play = require(Client.ComicPlay).Play
+	local function done() ends += 1 end
+	r.played = Play("MuseuSol", done)
+	local gui = screen:FindFirstChild("AvenidaComic")
+	r.shown = gui ~= nil and gui.Enabled and skip ~= nil
+	local animator = gui and gui:FindFirstChildWhichIsA("Animator", true)
+	local tracks = if animator then animator:GetPlayingAnimationTracks() else {}
+	-- o id vem do script Animate do corpo, que pode escrever o mesmo número de outro jeito (http://…?id=)
+	local id = #tracks == 1 and string.match(tracks[1].Animation.AnimationId, "%d+$")
+	r.runs = id == string.match(Config.Animations.Guard.Run, "%d+$") and tracks[1].Looped
+	r.runInfo = { animate = animate.ClassName, animator = animator ~= nil, tracks = #tracks, id = #tracks > 0 and tracks[1].Animation.AnimationId, looped = #tracks > 0 and tracks[1].Looped }
+	r.oneAtATime = Play("MuseuSol", done) == false
+	task.wait(Config.Comic.Seconds + 0.4)
+	r.endsAlone = ends == 1 and #screen:GetChildren() == 0 and skip == nil
+	Play("MuseuSol", done)
+	if skip then skip("", Enum.UserInputState.Begin) end
+	r.skips = ends == 2 and #screen:GetChildren() == 0 and skip == nil
+	Play("MuseuSol", done)
+	local beat = Workspace:FindFirstChild("Police") or Instance.new("Folder")
+	beat.Name, beat.Parent = "Police", Workspace
+	local officer = Instance.new("Model")
+	officer:SetAttribute("IsPolice", true)
+	local badge = Instance.new("Part") badge.Anchored, badge.CFrame, badge.Parent = true, CFrame.new(310, 60, 80), officer
+	officer.Parent = beat
+	task.wait(0.6)
+	r.policeStops = ends == 3 and #screen:GetChildren() == 0 and Play("MuseuSol", done) == false
+	officer:Destroy()
+	chased = true
+	r.chased = Play("MuseuSol", done) == false
+	chased = false
+	r.shopNo = Play("Posto", done) == false and ends == 3
+	screen:Destroy() body:Destroy()
+
+	-- 5) a placa "Reabre em" do museu (WorldSigns), com o prédio do gerador de agora
+	buildNode(TREE, Workspace)
+	local Signs = require(Client.WorldSigns)
+	Signs.SetSnapshot({ Cooldowns = { MuseuSol = workspace:GetServerTimeNow() + 102 } })
+	Signs.Start()
+	local register = Workspace.BigHeists.MuseuSol.Register
+	local sign = register:FindFirstChild("ReopenSign")
+	local text = sign and sign:FindFirstChildWhichIsA("TextLabel", true)
+	r.sign = sign ~= nil and sign.Enabled and text.Text or ""
+	r.signAbove = sign ~= nil and register.Position.Y + sign.StudsOffsetWorldSpace.Y
 end)
 r.err = if ok then false else tostring(err)
 fakeGui:Destroy()
 Client:Destroy()
 return HttpService:JSONEncode(out)
 """
+
+
+def museum_top():
+    """A altura (studs) do ponto mais alto da máscara no pedestal."""
+    import museum  # o builder já está no sys.path (museum_tree)
+
+    return museum.RELIC_AT[1] + 2.2
 
 
 def check(result):
@@ -297,7 +387,23 @@ def check(result):
     row(r.get("panels") == 3 and r.get("noRig") is True, "a cena tem três quadros, também sem o corpo do jogador")
     row(g.get("look", 0) > 0.8 and abs(g.get("low", 9)) < 0.35 and not g.get("scripts") and -2 < (r.get("rigBag") or 0) < -0.3,
         f"o jogador foge na direção de quem olha, em pé no chão, com a máscara nas costas ({g}, máscara {r.get('rigBag')})")
+    spans = r.get("spans") or {}
+    with open(os.path.join(game_check.AVENIDA, "art", "blender", "out", "models.json"), encoding="utf-8") as f:
+        wanted = {m["name"]: (m["min"][1], m["max"][1]) for m in json.load(f) if m["name"] in ("MuseuPredio", "Viatura", "MuseuReliquia")}
+    row(set(spans) == set(wanted) and all(abs(spans[n][i] - wanted[n][i]) < 0.25 for n in wanted for i in (0, 1)),
+        f"o museu e a viatura aparecem em cima do chão, não enterrados ({ {n: [round(v, 2) for v in s] for n, s in spans.items()} })")
+    row(re.fullmatch(r"Reabre em 1:4\d|Reopens in 1:4\d", r.get("sign") or "") is not None and (r.get("signAbove") or 0) > museum_top(),
+        f"o museu fechado mostra a placa com o tempo, acima da máscara ({r.get('sign')}, altura {r.get('signAbove')})")
     for key, text in (
+        ("played", "a cena toca no primeiro golpe"),
+        ("shown", "e aparece, com o Pular ligado"),
+        ("runs", f"o corpo do jogador está com a animação de corrida tocando ({r.get('runInfo')})"),
+        ("oneAtATime", "uma cena por vez"),
+        ("endsAlone", "ela acaba sozinha, some da tela e avisa uma vez"),
+        ("skips", "Pular fecha na hora"),
+        ("policeStops", "policial perto fecha a cena no meio e não deixa outra abrir"),
+        ("chased", "perseguido não vê a cena"),
+        ("shopNo", "loja comum não abre a cena"),
         ("opened", "o primeiro símbolo abre a tela, esconde a mochila e os botões de E e liga as teclas"),
         ("tooSoon", "um símbolo que acabou de aparecer ainda não aceita resposta"),
         ("once", "uma resposta por símbolo, mesmo apertando duas vezes"),
