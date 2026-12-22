@@ -1994,7 +1994,7 @@ DESENHOS["em_breve"] = desenhos_em_breve  # junta ao registro de cima (a 49_em_b
 FOLHAS.append(dict(
     nome="49_em_breve", titulo="As zonas Em breve, bonitas e fechadas", desenhos="em_breve",
     subtitulo="As zonas 6, 7 e 8 continuam fechadas, mas deixaram de ser só chão. A barreira ganhou um portal com arco, letreiro e "
-              "lâmpadas, e as três praças atrás dela ganharam árvores, canteiros, tocos, pedras, poças de lava e cerca de obra.",
+              "lâmpadas, e as três praças atrás dela ganharam árvores, canteiros, tocos, pedras e cerca de obra (e mais poças de lava no Vulcão, que esta foto não mostra).",
     colunas=2,
     fotos=[
         ("antes_portal", None, [], "A barreira, antes|Uma parede lisa com a placa EM BREVE e as três artes"),
