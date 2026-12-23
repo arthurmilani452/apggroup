@@ -495,6 +495,7 @@ Cinco lojas pequenas para roubar, uma por zona: Padaria, Sorveteria, Brinquedos,
 - **Decisão L4: o celular mostra os treze golpes, mas a sugestão continua sendo só entre os oito de antes.** As lojinhas levam a etiqueta RÁPIDO.
 - **Decisão L5: as lojinhas entraram no lugar de enfeites.** Saíram duas casinhas do Bairro, um quiosque e quatro coqueiros da Praia, uma lixeira do Deserto, o estacionamento da Cidade Neon e um trecho do jardim do Bairro Nobre. Nada mais mudou de lugar (o `test_smallshops_map.py` prende a lista). O mapa ficou com menos peças que antes: 9.802 (eram 9.834).
 - **Decisão L6: no celular, as cinco lojinhas usam o desenho do malote.** Falta um desenho próprio de cada uma.
+- **Decisão L7: o relógio do telhado da Relojoaria fica parado.** Só a torre do relógio marca a hora do dia.
 
 **Falta enviar ao Roblox:** os 35 modelos das lojinhas (telhado, fachada, dois móveis e três itens de cada). Enquanto estão com 0 no `Config.Models`, o jogo mostra a versão em blocos, que funciona igual.
 

@@ -2854,7 +2854,7 @@ FOLHAS.append(dict(
     nota="Como funciona"
          "|É mais rápida que a loja grande do bairro e paga menos: por minuto, a loja grande sempre rende mais. São 2 roubos de caixa por "
          "rodada, e o alarme chama a polícia do mesmo jeito."
-         "|No jogo o robô acena, a chave dele gira e o relógio da Relojoaria marca a hora do dia."
+         "|No jogo o robô acena, a chave dele gira e o pêndulo do relógio de chão balança."
          "|As fotos são do programa de prévia do mapa, não do jogo rodando: a luz e as sombras do jogo de verdade são um pouco "
          "diferentes. Se um modelo não carregar, aparece no lugar dele uma versão simples, de blocos."))
 

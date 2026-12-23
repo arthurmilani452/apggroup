@@ -91,9 +91,9 @@ SIDES = {-1: (("Cartaz", 7.0, 3.4), ("JanelaLateral", 17.0, 3.2)), 1: (("JanelaL
 # do models.json (o test_smallshops_map.py confere): o robô acena e a corda dele gira, o relógio marca a hora do jogo e o pêndulo balança
 MOVES = {
     "TelhadoBrinquedos": ({"Aceno": ((-2.9, 6.9, 0.0), (0.0, 0.0, 1.0)), "Corda": ((0.0, 12.0, 0.0), (0.0, 1.0, 0.0))},
-                          dict(Sway="Aceno:16", Spin="Corda:12")),
-    "TelhadoRelojoaria": ({"Ponteiro": ((0.0, 7.75, -1.7), (0.0, 0.0, 1.0)), "PonteiroMin": ((0.0, 7.75, -1.7), (0.0, 0.0, 1.0))},
-                          dict(Clock=True)),
+                          dict(Sway="Aceno:15", Spin="Corda:10")),
+    # os ponteiros ficam parados: o Clock do WorldLife é só da torre do relógio (test_vida.py)
+    "TelhadoRelojoaria": ({"Ponteiro": ((0.0, 7.75, -1.7), (0.0, 0.0, 1.0)), "PonteiroMin": ((0.0, 7.75, -1.7), (0.0, 0.0, 1.0))}, {}),
     "RelogioPendulo": ({"Pendulo": ((0.0, 5.3, -0.15), (0.0, 0.0, 1.0))}, dict(Sway="Pendulo:9")),
 }
 
@@ -102,6 +102,7 @@ CLEAR = dict(margin=1.0, door=5.5, walk=22.0)
 HOME = ("House", "Mailbox", "PicketFence", "Hedge")  # o que é de uma casinha do Bairro, e o terreno dela a partir da porta:
 HOME_LOT = (13.0, -9.0, 16.0)  # para cada lado (meio passo da fileira), para a rua e para trás
 PAINT = ("ParkingLine",)  # as vagas pintadas do estacionamento são peças soltas, não um Model
+SLIDE = {"RoyalPalm": 16.0}  # este não sai: anda isto ao longo da avenida (o Bairro Nobre tem de ter as sete palmeiras-imperiais)
 CANOPY = {"Palm": 7.0}  # e a árvore do lado de fora cuja copa entraria pelo telhado: o raio da copa do modelo dela
 
 
@@ -188,6 +189,22 @@ def _forget(inst):
         _forget(child)
 
 
+def _slide(inst, dx):
+    """Leva `inst`, com tudo o que tem dentro, `dx` studs ao longo da avenida, também nas contas do build."""
+    frame = inst.props.get("CFrame")
+    if frame is not None:
+        x, y, z = frame.p
+        moved = (x + dx, y, z)
+        i = next(i for i, b in enumerate(common.BOXES) if b[0] == inst.name and all(abs(a - b_) < 1e-6 for a, b_ in zip(b[1], frame.p)))
+        common.BOXES[i] = (common.BOXES[i][0], moved, *common.BOXES[i][2:])
+        if inst.name == "Anchor":
+            i = next(i for i, a in enumerate(common.ANCHORS) if all(abs(p - q) < 1e-6 for p, q in zip(a[1], frame.p)))
+            common.ANCHORS[i] = (common.ANCHORS[i][0], moved, *common.ANCHORS[i][2:])
+        inst.props["CFrame"] = CF(*moved, frame.r)
+    for child in inst.children:
+        _slide(child, dx)
+
+
 def _in_lot(name, x, z):
     """O enfeite `name` com o pé em (x, z) fica no terreno de uma lojinha (o pé, ou a copa dele), ou na calçada, na frente da porta dela?"""
     margin = CANOPY.get(name, CLEAR["margin"])
@@ -212,7 +229,8 @@ def _home(path):
 
 def clear(m):
     """Tira do mapa o enfeite dos terrenos (os filhos dos grupos do mapa: ZoneNDecor, StreetLife, Boulevard) e as casinhas que perderiam a
-    ruazinha. Devolve [(nome, x, z)] do que saiu: o test_smallshops_map.py prende a lista."""
+    ruazinha; o que está em SLIDE anda para o lado, em vez de sair. Devolve [(nome, x, z)] do que saiu: o test_smallshops_map.py prende
+    a lista."""
     homes = [h for h in (_home(p) for g in m.children for p in g.children if p.name == "Ruazinha") if h]
 
     def goes(prop):
@@ -228,6 +246,9 @@ def clear(m):
     gone = []
     for group in m.children:
         for prop in [p for p in group.children if goes(p)]:
+            if prop.name in SLIDE:
+                _slide(prop, SLIDE[prop.name])
+                continue
             gone.append((prop.name, *_spot_of(prop)))
             _forget(prop)
             group.children.remove(prop)
@@ -335,7 +356,7 @@ def build_shop(sid):
 
     decor.C(shop, "Rug", *at(0, 0.04, 8), 0.12, 9.0, spec["trim"], exact=True, shadow=False)
     block(shop, "Counter", 0, 1.45, REGISTER_D, (8, 2.9, 3), spec["counter"])
-    block(shop, "CounterTop", 0, 3.05, REGISTER_D, (8.6, 0.3, 3.6), spec["trim"])
+    block(shop, "CounterTop", 0, 3.05, REGISTER_D, (8.6, 0.3, 3.2), spec["trim"])
     register = block(shop, "Register", 0, 3.2 + 0.8, REGISTER_D, (2.8, 1.6, 2), (255, 200, 61))
     register.attributes["ShopId"] = sid
 
