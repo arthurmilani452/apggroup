@@ -3,8 +3,7 @@
 	  • BodyAnim.Play(character, clip, opts?) -> stop?  toca o clipe `clip` no boneco e devolve a função que para (nil = não tocou:
 	                                                    boneco sem juntas, clipe que não existe, nocauteado, morto)
 	      opts: speed, looped, seconds (dura isso: o laço para lá, o resto estica ou espera caído no chão);
-	            lean() (radianos: tomba o corpo inteiro para o lado, + = esquerda), lift (studs: sobe o corpo, o skate debaixo dos pés),
-	            upright (o servidor pode derrubar o boneco de verdade: a pose vale a partir de como ele estava em pé)
+	            lean() (radianos: tomba o corpo inteiro para o lado, + = esquerda; o skate nas curvas)
 	  • BodyAnim.Reserve(character, joints) -> release  essas juntas são de outro módulo (os braços do RobberyFX)
 	  • BodyAnim.HasId(clip)                            existe um ID do dono do jogo para esse clipe
 	  • BodyAnim.Start()                                carrega os IDs e liga as poses que seguem atributo: Carrying (malote) e Knocked
@@ -35,8 +34,6 @@ export type Options = {
 	looped: boolean?,
 	seconds: number?,
 	lean: (() -> number)?,
-	lift: number?,
-	upright: boolean?,
 }
 type Joint = { inst: any, rest: CFrame?, base: CFrame?, wrote: CFrame? } -- rest = o giro do C0 no R6; base = a animação de baixo
 type Layer = {
@@ -49,7 +46,6 @@ type Layer = {
 	stopTime: number,
 	pose: { [string]: { number } },
 	pose6: { [string]: { number } }?,
-	upright: CFrame?,
 }
 type Body = {
 	character: Model,
@@ -62,7 +58,7 @@ type Body = {
 	reserved: { [string]: number },
 }
 
-local HIP = 3.19 -- da raiz à sola do pé no boneco padrão (studs): os deslocamentos dos clipes são dele
+local ROOT_TALL = 2 -- altura da HumanoidRootPart do boneco padrão (studs): os deslocamentos dos clipes são dele
 local R6_PIVOT = CFrame.new(0, -1, 0) -- no R6 a junta da raiz fica no meio do tronco; os clipes giram o corpo pelo quadril
 local ON_KNOCK = { Dizzy = true, Slip = true, SkateFall = true } -- o que pode tocar em quem está nocauteado
 local KNOCK_FADE = 0.12
@@ -118,10 +114,7 @@ local function newBody(character: Model): Body?
 		return nil
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	local scale = 1
-	if humanoid and not r6 and humanoid.HipHeight > 0 then
-		scale = (humanoid.HipHeight + root.Size.Y / 2) / HIP
-	end
+	local scale = root.Size.Y / ROOT_TALL
 	return { character = character, root = root, humanoid = humanoid, r6 = r6, scale = scale, joints = joints, layers = {}, reserved = {} }
 end
 
@@ -172,23 +165,14 @@ local function poseCFrame(body: Body, layer: Layer, name: string, v: { number })
 		return CFrame.Angles(v[1], v[2], v[3])
 	end
 	local s = body.scale
-	local opts = layer.opts
-	local cf = CFrame.new(v[4] * s, v[5] * s + (opts.lift or 0), v[6] * s) * CFrame.Angles(v[1], v[2], v[3])
-	if opts.lean then
-		local lean = opts.lean()
+	local cf = CFrame.new(v[4] * s, v[5] * s, v[6] * s) * CFrame.Angles(v[1], v[2], v[3])
+	local lean = if layer.opts.lean then layer.opts.lean() else 0
+	if lean ~= 0 then
 		-- tomba pela sola do pé, não pelo quadril: o skate fica no chão
 		cf = CFrame.new(0, -2.2 * s, 0) * CFrame.Angles(0, 0, lean) * CFrame.new(0, 2.2 * s, 0) * cf
 	end
 	if body.r6 then
 		cf = R6_PIVOT * cf * R6_PIVOT:Inverse()
-	end
-	local stood = layer.upright
-	if stood then
-		-- a pose vale para o boneco em pé: desfaz a queda que a física deu na raiz (a posição no chão continua a dele)
-		local at = body.root.CFrame
-		local frame = CFrame.new(at.X, stood.Y, at.Z) * stood.Rotation
-		local c0 = CFrame.new(0, if body.r6 then 0 else -body.root.Size.Y / 2, 0)
-		cf = c0:Inverse() * at:Inverse() * frame * c0 * cf
 	end
 	return cf
 end
@@ -420,7 +404,6 @@ function BodyAnim.Play(character: Model, name: string, opts: Options?): (() -> (
 		stopTime = math.max(0.05, clip.Out),
 		pose = {},
 		pose6 = nil,
-		upright = if options.upright then CFrame.new(body.root.Position) * CFrame.Angles(0, select(2, body.root.CFrame:ToEulerAnglesYXZ()), 0) else nil,
 	}
 	table.insert(body.layers, layer)
 	table.sort(body.layers, function(a: Layer, b: Layer): boolean

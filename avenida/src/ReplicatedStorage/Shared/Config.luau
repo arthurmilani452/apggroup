@@ -991,6 +991,31 @@ Config.FX = {
 	Highlights = { Max = 24, MaxLow = 8, Tick = 0.25, Gold = { 255, 200, 61 }, Red = { 255, 60, 60 }, Black = { 0, 0, 0 } },
 }
 
+-- A fuga (F-7): os efeitos que o StarterPlayerScripts/EscapeFX pede (o FX faz; as contas estão no Shared/EscapeFxRules)
+-- Smoke: a nuvem de bolas grandes e fofas, de Radius studs (só o desenho; quem some e até onde é o Config.Escape); Balls com
+--   gráficos bons, LowBalls com baixos; cada bola nasce em Pop s, uma a cada Stagger s, e a nuvem some nos últimos Fade s; Alpha =
+--   a transparência vista de fora e Inside a de quem está dentro dela (dá para enxergar a rua); Colors = de baixo para cima
+-- Slip: as estrelinhas e a casca voando; HideShake: a lixeira ou o arbusto treme Time s até Angle graus, com folhas ou poeira
+-- SewerBurst: a tampa de Lid studs salta (Up studs/s) ou, com extra.slide, desliza para o lado; Drops respingos
+-- SkateTrail: o risco colorido atrás do skate; Far: longe disso (studs) a fuga dos outros não é desenhada
+Config.FX.Escape = {
+	Far = 160,
+	Smoke = { Radius = 11, Balls = 16, LowBalls = 7, Pop = 0.35, Stagger = 0.025, Fade = 1, Alpha = 0.04, Inside = 0.62,
+		Colors = { { 196, 190, 222 }, { 232, 230, 246 }, { 255, 255, 255 } } },
+	Slip = { Stars = 12, Color = { 255, 214, 61 }, Up = 26, Life = 1.1 },
+	HideShake = { Time = 0.55, Angle = 7, Leaves = 12, Leaf = { { 84, 176, 66 }, { 120, 204, 84 } }, Dust = { 206, 198, 186 }, Reach = 3 },
+	SewerBurst = { Lid = 2.8, Thick = 0.22, Up = 30, Life = 1.3, Drops = 12, Water = { 92, 190, 236 }, Rim = { 160, 162, 170 }, Bar = { 128, 132, 144 }, Hole = { 24, 24, 30 } },
+	SkateTrail = { Width = 0.9, Life = 0.45, Colors = { { 255, 90, 160 }, { 255, 206, 61 } } },
+	Skate = { Lean = 0.34, LeanRate = 0.12, Ease = 7 }, -- tomba até Lean rad; LeanRate = rad de tombo por rad/s de curva; Ease = pressa
+	Bomb = { Release = 0.22, Roll = 0.2, Ahead = 2.6 }, -- a bomba sai da mão, rola e estoura (s, s, studs)
+	Hide = { From = 3.4, Arc = 2.6 }, -- o pulo para dentro: começa a From studs da lixeira e sobe Arc studs no meio
+}
+Config.FX.Shake.Smoke = 0.2
+Config.FX.Shake.Slip = 0
+Config.FX.Shake.HideShake = 0
+Config.FX.Shake.SewerBurst = 0.15
+Config.FX.Shake.SkateTrail = 0
+
 -- Trampolins (fase 3, Task 14): a peça Bounce (atributo Trampoline) em cima da lona lança quem encosta nela.
 -- Height/CarryHeight: a altura do pulo (studs); com malote só o pulinho (não dá para fugir por cima do muro). Cooldown: o
 -- intervalo entre dois lançamentos do mesmo jogador (s). Reach: até que altura acima do centro da peça Bounce o jogador

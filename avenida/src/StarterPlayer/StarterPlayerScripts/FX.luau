@@ -9,7 +9,8 @@
 	"Gráficos baixos" (atributo LowGfx do jogador): não cria partículas nem luzes; mantém sons, estrelas, balões e anéis (e o
 	farol da sirene sem luz).
 	Nomes: Siren, Pistons, Decoder, Dizzy, Swing, Hit_<arma|Guard>, Throw, Tracer, Shout, CameraSpot, Laser, CashRain, BagGlow, Bounce, Flip,
-	Notas (e, só com som e o modelo do VFX Studio, Tchaching e Gaveta).
+	Notas (e, só com som e o modelo do VFX Studio, Tchaching e Gaveta). Da fuga (F-7; quem pede é o EscapeFX): Smoke, Slip, HideShake,
+	SewerBurst e SkateTrail.
 	Corpo (F-7, o BodyAnim toca): Swing é o golpe de outro jogador (quem ataca já viu o seu na hora do clique); o Hit_Guard faz o
 	segurança mais perto bater; o Dizzy balança o segurança tonto (o dos jogadores segue o atributo Knocked, no BodyAnim).
 	Sirene (parte D, Task 9): as luzes da loja ficam vermelhas pelo alarme e voltam, um farol gira em cima da peça Alarm e
@@ -37,6 +38,7 @@ local BodyClips = require(Shared:WaitForChild("BodyClips"))
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
+local EscapeFxRules = require(Shared:WaitForChild("EscapeFxRules"))
 local RobberyRules = require(Shared:WaitForChild("RobberyRules"))
 local SoundRules = require(Shared:WaitForChild("SoundRules"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
@@ -651,7 +653,7 @@ handlers.Dizzy = function(_, part, extra, _, at)
 	if not (model and head and head:IsA("BasePart")) then
 		return
 	end
-	if model:IsA("Model") and not Players:GetPlayerFromCharacter(model) then
+	if model:IsA("Model") and not Players:GetPlayerFromCharacter(model) and not (extra and extra.body == false) then
 		BodyAnim.Play(model, "Dizzy", { seconds = math.min(tonumber(extra and extra.seconds) or Config.Combat.KnockTime, F.Dizzy.MaxTime) })
 	end
 	local stopOld = dizzies[model]
@@ -1231,6 +1233,14 @@ local function startGlow(character: Model)
 		light.Brightness = cfg.Brightness
 		light.Parent = body
 		local sparkles = emitter(body, color, 0.5, 0.8, 3, cfg.Rate)
+		-- escondido na lixeira ou no bueiro (o servidor apaga o personagem): o brilho não pode entregar onde ele está
+		local function dim()
+			local shown = character:GetAttribute("Hidden") ~= true
+			light.Enabled = shown
+			sparkles.Enabled = shown
+		end
+		local hiddenConn = character:GetAttributeChangedSignal("Hidden"):Connect(dim)
+		dim()
 		local conn: RBXScriptConnection? = nil
 		local done = false
 		local function cleanup()
@@ -1242,6 +1252,7 @@ local function startGlow(character: Model)
 			if conn then
 				conn:Disconnect()
 			end
+			hiddenConn:Disconnect()
 			light:Destroy()
 			sparkles:Destroy()
 		end
@@ -1292,8 +1303,399 @@ local function watchPlayer(other: Player)
 end
 
 ---------------------------------------------------------------------
+-- A fuga (F-7): a nuvem, o escorregão, o esconderijo, o bueiro e o skate. O modelo ReplicatedStorage/VFX/<nome> toca no lugar.
+-- Gráficos baixos: a nuvem com menos bolas (ela conta algo do jogo: não some), a casca e a tampa; nenhuma folha, gota ou estrela.
+---------------------------------------------------------------------
+local X = F.Escape
+
+local function calm(): boolean
+	return player:GetAttribute("LessMotion") == true
+end
+
+-- os enfeites que se mexem: um laço só, que existe enquanto há algum. step(t) devolve false quando acabou
+type Loop = { t0: number, step: (number) -> boolean, done: (() -> ())? }
+local loops: { Loop } = {}
+local loopConn: RBXScriptConnection? = nil
+local function animate(step: (number) -> boolean, done: (() -> ())?)
+	table.insert(loops, { t0 = os.clock(), step = step, done = done })
+	if loopConn then
+		return
+	end
+	loopConn = RunService.Heartbeat:Connect(function()
+		local now = os.clock()
+		for i = #loops, 1, -1 do
+			local loop = loops[i]
+			local ok, on = pcall(loop.step, now - loop.t0)
+			if not ok and not warned.animate then
+				warned.animate = true
+				warn("[FX] fuga:", on)
+			end
+			if not ok or not on then
+				table.remove(loops, i)
+				if loop.done then
+					loop.done()
+				end
+			end
+		end
+		if #loops == 0 and loopConn then
+			loopConn:Disconnect()
+			loopConn = nil
+		end
+	end)
+end
+
+local function prop(parent: Instance, size: Vector3, color: { number }, shape: Enum.PartType?): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.CastShadow = false
+	p.Material = Enum.Material.SmoothPlastic
+	if shape then
+		p.Shape = shape
+	end
+	p.Size = size
+	p.Color = rgb(color)
+	p.Parent = parent
+	return p
+end
+
+-- a pasta dos enfeites da tela (o EscapeFX põe a cópia do boneco e a bomba aqui)
+function FX.Folder(): Folder
+	return folder()
+end
+
+-- um modelo do Blender só de enfeite (ancorado, sem tocar em nada), ou nil se ele não foi enviado
+function FX.Prop(name: string): Model?
+	local list = ReplicatedStorage:FindFirstChild("Models3D")
+	local from = list and list:FindFirstChild(name)
+	if not (from and from:IsA("Model")) then
+		return nil
+	end
+	local model = from:Clone()
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanTouch = false
+			d.CanQuery = false
+			d.CastShadow = false
+		end
+	end
+	return model
+end
+
+-- atira um enfeite para o ar: cai no chão (`floor`), dá um pulinho e some no fim de `life`
+function FX.Toss(thing: Model | BasePart, from: CFrame, velocity: Vector3, spin: Vector3, life: number, floor: number)
+	local pv = thing :: PVInstance
+	pv:PivotTo(from)
+	pv.Parent = folder()
+	Debris:AddItem(pv, life + 1)
+	local at, v, last, turn = from.Position, velocity, 0, Vector3.zero
+	animate(function(t: number): boolean
+		local dt = math.min(t - last, 0.05)
+		last = t
+		v += Vector3.new(0, -70 * dt, 0)
+		at += v * dt
+		if at.Y < floor then
+			at = Vector3.new(at.X, floor, at.Z)
+			v = Vector3.new(v.X * 0.4, math.abs(v.Y) * 0.35, v.Z * 0.4)
+			spin *= 0.4
+		end
+		turn += spin * dt
+		pv:PivotTo(CFrame.new(at) * from.Rotation * CFrame.Angles(turn.X, turn.Y, turn.Z))
+		return t < life and pv.Parent ~= nil
+	end, function()
+		pv:Destroy()
+	end)
+end
+
+-- a nuvem de fumaça: bolas grandes e fofas. `pos` é o chão no meio dela; extra.seconds e extra.radius
+handlers.Smoke = function(pos, _, extra, fancy)
+	local low = lowGfx()
+	if not fancy and not low then
+		return -- o modelo do VFX Studio tocou
+	end
+	local cfg = X.Smoke
+	local seconds = math.clamp(tonumber(extra and extra.seconds) or 6, 0.5, 30)
+	local radius = math.clamp(tonumber(extra and extra.radius) or cfg.Radius, 2, 30)
+	local still = calm()
+	local cloud = Instance.new("Model")
+	cloud.Name = "Smoke"
+	local list = EscapeFxRules.Cloud(if low then cfg.LowBalls else cfg.Balls)
+	local balls: { Part } = {}
+	for i, b in list do
+		local p = prop(cloud, Vector3.one * 0.1, cfg.Colors[b.Layer], Enum.PartType.Ball)
+		p.Transparency = 1
+		balls[i] = p
+	end
+	cloud.Parent = folder()
+	Debris:AddItem(cloud, seconds + 2)
+	local settled = false
+	local alpha = cfg.Alpha
+	animate(function(t: number): boolean
+		local camera = workspace.CurrentCamera
+		-- quem está dentro da nuvem enxerga através dela
+		local inside = camera ~= nil and (camera.CFrame.Position - (pos + Vector3.new(0, radius * 0.45, 0))).Magnitude < radius * 1.1
+		local goal = if inside then cfg.Inside else cfg.Alpha
+		local moving = math.abs(goal - alpha) > 0.01
+		alpha += (goal - alpha) * 0.15
+		-- parada (gráficos baixos ou menos movimento): só mexe ao nascer, ao sumir e quando a câmera entra ou sai
+		if (low or still) and settled and not moving and t < seconds - cfg.Fade then
+			return true
+		end
+		for i, b in list do
+			local size, gone = EscapeFxRules.Puff(t, seconds, b.Order * cfg.Stagger, cfg, still)
+			local breath = if low or still then 0 else math.sin(t * 1.7 + b.Order * 1.3) * 0.03
+			local d = math.max(0.1, 2 * b.R * radius * size * (1 + breath))
+			local p = balls[i]
+			p.Size = Vector3.new(d, d, d)
+			local lift = if still then 0 else gone * radius * 0.25
+			p.CFrame = CFrame.new(pos + Vector3.new(b.X * radius, b.Y * radius * (0.6 + 0.4 * size) + lift + breath * radius * 0.4, b.Z * radius))
+			p.Transparency = if size <= 0 then 1 else alpha + (1 - alpha) * gone
+		end
+		settled = t > cfg.Pop + #list * cfg.Stagger
+		return t < seconds and cloud.Parent ~= nil
+	end, function()
+		cloud:Destroy()
+	end)
+end
+
+local function peelProp(): Model
+	local model = FX.Prop("CascaBanana")
+	if model then
+		return model
+	end
+	local made = Instance.new("Model")
+	for k = 0, 2 do -- sem o modelo do Blender: três gomos redondos
+		prop(made, Vector3.new(1.1, 0.35, 0.5), X.Slip.Color, Enum.PartType.Ball).CFrame = CFrame.Angles(0, k * math.pi * 2 / 3, 0.35) * CFrame.new(0.5, 0, 0)
+	end
+	return made
+end
+
+-- o escorregão: estrelinhas e a casca voando (extra.peel = false: só as estrelinhas)
+handlers.Slip = function(pos, _, extra, fancy)
+	local cfg = X.Slip
+	if not fancy and not lowGfx() then
+		return
+	end
+	if not (extra and extra.peel == false) then
+		local a = math.random() * math.pi * 2
+		FX.Toss(peelProp(), CFrame.new(pos + Vector3.new(0, 0.6, 0)), Vector3.new(math.cos(a) * 7, cfg.Up, math.sin(a) * 7), Vector3.new(9, 4, 6), cfg.Life, pos.Y + 0.3)
+	end
+	if fancy then
+		local stars = burst(pos + Vector3.new(0, 1.2, 0), rgb(cfg.Color), 0.9, cfg.Stars, 18, 0.8)
+		stars.Acceleration = Vector3.new(0, -24, 0)
+	end
+end
+
+-- o modelo da lixeira ou do arbusto que está ali (a peça do esconderijo é fantasma); guardado, porque procurar olha o mapa todo
+local shaken: { [Instance]: Model | false } = setmetatable({}, weak) :: any
+local function hideoutModel(pos: Vector3, place: BasePart?, kind: string?): Model?
+	local known = place and shaken[place]
+	if known ~= nil and (known == false or (known :: Model).Parent) then
+		return known or nil
+	end
+	local best: Model?, bestDist = nil, X.HideShake.Reach
+	for _, d in workspace:GetDescendants() do
+		if d.Name == "Model3D" and d:IsA("Model") and d.Parent then
+			local label = d.Parent:GetAttribute("Model3D")
+			if type(label) == "string" and string.find(label, kind or "", 1, true) then
+				local at = d:GetPivot().Position
+				local dist = Vector2.new(at.X - pos.X, at.Z - pos.Z).Magnitude
+				if dist < bestDist then
+					best, bestDist = d, dist
+				end
+			end
+		end
+	end
+	if place then
+		shaken[place] = best or false
+	end
+	return best
+end
+
+local shaking: { [Instance]: boolean } = setmetatable({}, weak) :: any
+-- alguém entrou ou saiu: a lixeira (ou o arbusto) treme e solta folhas ou poeira. `at` = a peça do esconderijo; extra.kind
+handlers.HideShake = function(pos, part, extra, fancy)
+	if not fancy and not lowGfx() then
+		return
+	end
+	local cfg = X.HideShake
+	local kind = extra and extra.kind
+	kind = if type(kind) == "string" then kind else (part and part:GetAttribute("Kind"))
+	local model = if calm() then nil else hideoutModel(pos, part, if type(kind) == "string" then kind else nil)
+	if model and not shaking[model] then
+		shaking[model] = true
+		local rest = model:GetPivot()
+		local box, size = model:GetBoundingBox()
+		local foot = CFrame.new(box.Position - Vector3.new(0, size.Y / 2, 0))
+		local from = foot:ToObjectSpace(rest)
+		animate(function(t: number): boolean
+			local k = 1 - t / cfg.Time
+			if k <= 0 or not model.Parent then
+				return false
+			end
+			local a = math.rad(cfg.Angle) * k * math.sin(t * 34)
+			model:PivotTo(foot * CFrame.Angles(a, 0, a * 0.6) * from)
+			return true
+		end, function()
+			if model.Parent then
+				model:PivotTo(rest)
+			end
+			shaking[model] = nil
+		end)
+	end
+	if not fancy then
+		return
+	end
+	if kind == "Arbusto" then
+		for i = 1, cfg.Leaves do
+			local leaf = prop(folder(), Vector3.new(0.55, 0.09, 0.32), cfg.Leaf[i % #cfg.Leaf + 1], Enum.PartType.Ball)
+			local a = i / cfg.Leaves * math.pi * 2 + math.random()
+			local out = 5 + math.random() * 5
+			FX.Toss(leaf, CFrame.new(pos + Vector3.new(math.cos(a), 0.6, math.sin(a))), Vector3.new(math.cos(a) * out, 14 + math.random() * 8, math.sin(a) * out), Vector3.new(6, 8, 3), 0.9, pos.Y - 1.4)
+		end
+	else
+		local dust = burst(pos + Vector3.new(0, 0.6, 0), rgb(cfg.Dust), 1.6, cfg.Leaves, 7, 0.9)
+		dust.LightEmission = 0
+	end
+end
+
+-- a tampa do bueiro (o aro, o fundo e as barras do mapa, numa peça que se mexe)
+local function sewerLid(): Model
+	local cfg = X.SewerBurst
+	local lid = Instance.new("Model")
+	lid.Name = "SewerLid"
+	local disc = prop(lid, Vector3.new(cfg.Thick, cfg.Lid, cfg.Lid), cfg.Rim, Enum.PartType.Cylinder)
+	disc.CFrame = CFrame.Angles(0, 0, math.pi / 2)
+	for k = -2, 2 do
+		local off = k * 0.42
+		local bar = prop(lid, Vector3.new(0.2, 0.08, 2 * math.sqrt((cfg.Lid * 0.42) ^ 2 - off * off)), cfg.Bar)
+		bar.CFrame = CFrame.new(off, cfg.Thick / 2 + 0.03, 0)
+	end
+	lid.PrimaryPart = disc
+	lid.WorldPivot = CFrame.identity
+	disc.PivotOffset = disc.CFrame:Inverse()
+	return lid
+end
+
+-- o bueiro: a tampa salta girando, com respingos (a saída), ou desliza para o lado e volta em extra.seconds (extra.slide: a entrada).
+-- O buraco escuro aparece por cima da grade do mapa enquanto a tampa está fora do lugar
+handlers.SewerBurst = function(pos, _, extra, fancy)
+	local cfg = X.SewerBurst
+	local slide = extra ~= nil and extra.slide == true
+	local seconds = math.clamp(tonumber(extra and extra.seconds) or cfg.Life, 0.6, 20)
+	local hole = prop(folder(), Vector3.new(0.06, cfg.Lid * 0.82, cfg.Lid * 0.82), cfg.Hole, Enum.PartType.Cylinder)
+	hole.Name = "SewerHole"
+	hole.CFrame = CFrame.new(pos + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	Debris:AddItem(hole, seconds + 1)
+	local lid = sewerLid()
+	lid.Parent = folder()
+	Debris:AddItem(lid, seconds + 1)
+	local still = calm()
+	local home = CFrame.new(pos + Vector3.new(0, 0.12 + cfg.Thick / 2, 0))
+	local up = cfg.Up
+	local air = if slide or still then 0 else math.min(2 * up / 70, seconds * 0.8)
+	animate(function(t: number): boolean
+		if slide or still then
+			-- abre em 0,2 s, fica de lado e fecha no fim
+			local k = math.clamp(math.min(t, seconds - t) / 0.2, 0, 1)
+			k = k * k * (3 - 2 * k)
+			lid:PivotTo(home * CFrame.new(cfg.Lid * 0.95 * k, 0, 0) * CFrame.Angles(0, k * 0.8, 0))
+		else
+			local u = math.clamp(t / air, 0, 1)
+			local drop = up * u * air * (1 - u) -- sobe e volta ao mesmo lugar
+			lid:PivotTo(home * CFrame.new(math.sin(u * math.pi) * 1.6, drop, 0) * CFrame.Angles(u * math.pi * 4, 0, u * math.pi * 2))
+		end
+		return t < seconds and lid.Parent ~= nil
+	end, function()
+		lid:Destroy()
+		hole:Destroy()
+	end)
+	if not fancy then
+		return
+	end
+	for i = 1, if slide then cfg.Drops // 3 else cfg.Drops do
+		local s = 0.25 + math.random() * 0.3
+		local drop = prop(folder(), Vector3.one * s, cfg.Water, Enum.PartType.Ball)
+		drop.Transparency = 0.25
+		local a = i * 2.4
+		local out = 3 + math.random() * 5
+		FX.Toss(drop, CFrame.new(pos + Vector3.new(0, 0.4, 0)), Vector3.new(math.cos(a) * out, 16 + math.random() * 12, math.sin(a) * out), Vector3.zero, 0.8, pos.Y + 0.1)
+	end
+end
+
+-- o risco atrás do skate: extra.on = true liga no personagem, false desliga. O modelo VFX/SkateTrail (se existir) fica ligado atrás dele
+local trails: { [Instance]: { Instance } } = setmetatable({}, weak) :: any
+handlers.SkateTrail = function(_, _, extra, _, at)
+	local old = trails[at]
+	if old then
+		trails[at] = nil
+		for _, d in old do
+			d:Destroy()
+		end
+	end
+	local root = typeof(at) == "Instance" and at:FindFirstChild("HumanoidRootPart")
+	if not (extra and extra.on == true) or lowGfx() or not (root and root:IsA("BasePart")) then
+		return
+	end
+	local humanoid = at:FindFirstChildOfClass("Humanoid")
+	local feet = root.Size.Y / 2 + (if humanoid then humanoid.HipHeight else 2)
+	local behind = CFrame.new(0, -feet + 0.35, 1.9)
+	local vfx = ReplicatedStorage:FindFirstChild("VFX")
+	local tpl = vfx and vfx:FindFirstChild("SkateTrail")
+	if tpl then
+		local clone = tpl:Clone()
+		local all = clone:GetDescendants()
+		table.insert(all, clone)
+		for _, d in all do
+			if d:IsA("BasePart") then
+				d.CanCollide, d.CanTouch, d.CanQuery, d.Massless, d.Anchored = false, false, false, true, false
+			elseif d:IsA("ParticleEmitter") or d:IsA("Trail") or d:IsA("Beam") then
+				d.Enabled = true
+			end
+		end
+		local first = if clone:IsA("BasePart") then clone else clone:FindFirstChildWhichIsA("BasePart", true)
+		if first then
+			-- as outras peças seguem a primeira, na posição em que foram desenhadas
+			for _, d in all do
+				if d:IsA("BasePart") then
+					local weld = Instance.new("Weld")
+					weld.Part0, weld.Part1 = root, d
+					weld.C0 = behind * first.CFrame:ToObjectSpace(d.CFrame)
+					weld.Parent = d
+				end
+			end
+			clone.Parent = folder()
+			trails[at] = { clone }
+		else
+			clone.Parent = root
+			trails[at] = { clone }
+		end
+		return
+	end
+	local cfg = X.SkateTrail
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.CFrame = behind * CFrame.new(-cfg.Width / 2, 0, 0)
+	a1.CFrame = behind * CFrame.new(cfg.Width / 2, 0, 0)
+	local trail = Instance.new("Trail")
+	trail.Attachment0, trail.Attachment1 = a0, a1
+	trail.Lifetime = cfg.Life
+	trail.MinLength = 0.2
+	trail.LightEmission = 0.5
+	trail.Color = ColorSequence.new(rgb(cfg.Colors[1]), rgb(cfg.Colors[2]))
+	trail.Transparency = fade(0.25, 1)
+	trail.WidthScale = fade(1, 0.2)
+	a0.Parent, a1.Parent, trail.Parent = root, root, root
+	trails[at] = { trail, a0, a1 }
+end
+
+---------------------------------------------------------------------
 -- Entrada
 ---------------------------------------------------------------------
+local NO_TEMPLATE = { SkateTrail = true } -- fica ligado: o handler cuida do modelo do VFX Studio
 function FX.Play(name: string, at: any, extra: any)
 	if type(name) ~= "string" then
 		return
@@ -1313,7 +1715,7 @@ function FX.Play(name: string, at: any, extra: any)
 			FX.Sound(name, pos)
 		end
 		nearShake(name, pos)
-		template = playTemplate(name, pos)
+		template = not NO_TEMPLATE[name] and playTemplate(name, pos)
 	end
 	if handler then
 		handler(pos, part, if type(extra) == "table" then extra else nil, not template and not lowGfx(), at, name)

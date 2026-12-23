@@ -35,4 +35,19 @@ return function(t)
 	has(robbery, "freeBody(s)", "e devolve")
 	local main = src(SCREEN .. "ClientMain.client.luau")
 	has(main, "BodyAnim = BodyAnim.Start,", "o ClientMain liga o BodyAnim")
+
+	-- a fuga: todos os avisos do contrato têm desenho, e o ClientMain entrega
+	has(main, 'elseif kind == "EscapeAnim" then', "o ClientMain ouve o aviso da fuga")
+	has(main, "EscapeFX.On(data)", "e passa para o EscapeFX")
+	has(main, "EscapeFX = EscapeFX.Start,", "o ClientMain liga o EscapeFX")
+	has(main, "EscapeFX.Scenes = Cutscenes", "as cenas são as do Cutscenes")
+	local escape = src(SCREEN .. "EscapeFX.luau")
+	for _, kind in { "Smoke", "Banana", "Slip", "SkateOn", "SkateOff", "SkateFall", "HideIn", "HideOut", "SewerIn", "SewerOut", "Escaped" } do
+		has(escape, "function kinds." .. kind .. "(data)", "EscapeFX: " .. kind)
+	end
+	for _, name in { "Smoke", "Slip", "HideShake", "SewerBurst", "SkateTrail" } do
+		has(fx, "handlers." .. name .. " = function", "FX: " .. name)
+	end
+	local _, scenes = string.gsub(escape, "if data.Mine and [%w%. ]*EscapeFX.Scenes then", "")
+	t.eq(scenes, 2, "as cenas só tocam para o próprio jogador")
 end

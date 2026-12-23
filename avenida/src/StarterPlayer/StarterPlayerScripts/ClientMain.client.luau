@@ -195,6 +195,16 @@ if not bodyAnimLoaded then
 	warn("[ClientMain] BodyAnim falhou ao carregar:", BodyAnim)
 	BodyAnim = { Start = function() end }
 end
+-- a fuga na tela (fumaça, casca, skate, esconderijo e bueiro): se falhar, o jogo segue sem os desenhos dela
+local escapeFxLoaded, EscapeFX = pcall(function()
+	return require(script.Parent:WaitForChild("EscapeFX"))
+end)
+if escapeFxLoaded then
+	EscapeFX.Scenes = Cutscenes
+else
+	warn("[ClientMain] EscapeFX falhou ao carregar:", EscapeFX)
+	EscapeFX = { Start = function() end, On = function() end }
+end
 
 local C = UI.Colors
 local T = Config.UI.Toast
@@ -512,6 +522,8 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		end
 	elseif kind == "Tutorial" and type(data) == "table" then
 		pcall(TutorialUI.SetStep, data.step)
+	elseif kind == "EscapeAnim" then
+		EscapeFX.On(data)
 	elseif kind == "FirstDelivery" then
 		DeliveryCard.HoldForOrbit()
 		-- 2 s girando em volta da casa enquanto o dinheiro cai (não roda com nocaute, malote ou alarme)
@@ -633,6 +645,7 @@ for name, start in
 		SoundFX = SoundFX.Start,
 		MuseumGame = MuseumGame.Start,
 		BodyAnim = BodyAnim.Start,
+		EscapeFX = EscapeFX.Start,
 	}
 do
 	task.spawn(function()
