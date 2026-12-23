@@ -45,6 +45,21 @@ def _places(mapa, folder):
     return _kid(mapa[0], folder).children
 
 
+def test_hiding_models(mapa):
+    """Cada esconderijo troca pelo modelo de esconder (e só eles): o jogador vê de longe quais lixeiras e arbustos servem."""
+    want = {"Lixeira": "LixeiraEsconde", "Arbusto": "ArbustoEsconde"}
+    hides = [(want[p.attributes["Kind"]], _pos(p)[0], _pos(p)[2]) for p in _places(mapa, "Hideouts")]
+    got = []
+    for c in _walk(mapa[0]):
+        if c.attributes.get("Model3D") in want.values():
+            x, _, z = _pos(_kid(c, "Anchor"))
+            got.append((c.attributes["Model3D"], x, z))
+    key = lambda t: (t[0], round(t[1], 1), round(t[2], 1))  # noqa: E731
+    assert sorted(map(key, got)) == sorted(map(key, hides))
+    listed = [a for a in common.ANCHORS if a[0] in want.values()]
+    assert sorted(key((n, p[0], p[2])) for n, p, *_ in listed) == sorted(map(key, got))
+
+
 def test_count_per_zone(mapa):
     """De 4 a 6 esconderijos em cada zona de 2 a 5, com lixeira e arbusto em todas, e dois bueiros ou mais; nada nas outras."""
     hides, sewers = _places(mapa, "Hideouts"), _places(mapa, "Sewers")

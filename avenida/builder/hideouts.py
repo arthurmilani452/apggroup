@@ -52,6 +52,16 @@ def _prompt(ghost, name, action, obj):
     ghost.add(p)
 
 
+def _swap_model(model, name):
+    """A âncora de `model` (lixeira ou arbusto) passa a trocar pelo modelo de esconder, que tem o mesmo tamanho, a mesma frente e os
+    mesmos rótulos de cor (art/blender/Fuga.py): os olhinhos e o vão escuro dizem "dá para entrar aqui"."""
+    old = model.attributes["Model3D"]
+    pos = next(c for c in model.children if c.name == "Anchor").props["CFrame"].p
+    model.attributes["Model3D"] = name
+    k = next(i for i, a in enumerate(common.ANCHORS) if a[0] == old and all(abs(u - v) < 1e-6 for u, v in zip(a[1], pos)))
+    common.ANCHORS[k] = (name, *common.ANCHORS[k][1:])
+
+
 def build_hideouts(m, solid, walkways, police_folder):
     """Põe em `m` (o Map) as pastas Hideouts e Sewers. solid: as outras pastas com peças (lojas, golpes grandes)."""
     parts = world._walk_parts([m, police_folder, *solid])
@@ -63,11 +73,12 @@ def build_hideouts(m, solid, walkways, police_folder):
     hides, sewers, deco = Inst("Folder", "Hideouts"), Inst("Folder", "Sewers"), Inst("Model", "HideoutDecor")
     street = next(c for c in m.children if c.name == "StreetLife")
     ave = next(c for c in m.children if c.name == "AvenueDecor")
-    bins = []
+    bins, owner = [], {}
     for model in street.children:
         if model.name == "Bin":
             x, y, z = next(c for c in model.children if c.name == "Bin").props["CFrame"].p
             bins.append((x, y, z))
+            owner[x, y, z] = model
     n = 0
     for zone in ZONES:
         here = [("Lixeira", x, y, z) for x, y, z in sorted(bins) if _zone(x) == zone][:PER_ZONE[1] - BUSHES]
@@ -85,12 +96,14 @@ def build_hideouts(m, solid, walkways, police_folder):
             if best is None:
                 break
             x, z = best
-            decor.bush(deco, x, z, ground, BUSH_D, color=(70, 150, 70))
+            _swap_model(decor.bush(deco, x, z, ground, BUSH_D, color=(70, 150, 70)), "ArbustoEsconde")
             here.append(("Arbusto", x, ground + BUSH_D * 0.4, z))
         if len(here) < PER_ZONE[0]:
             raise RuntimeError(f"zona {zone}: só {len(here)} esconderijos")
         for kind, x, y, z in here:
             n += 1
+            if kind == "Lixeira":
+                _swap_model(owner[x, y, z], "LixeiraEsconde")
             g = common.ghost(hides, f"Hideout_{n}", round(x, 3), round(y, 3), round(z, 3), 1.0, 1.0, 1.0)
             g.attributes["Zone"], g.attributes["Kind"] = zone, kind
             _prompt(g, "HidePrompt", "HIDE_PROMPT", f"HIDE_{kind}")
