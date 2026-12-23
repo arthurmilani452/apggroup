@@ -23,7 +23,7 @@ import museum_check  # noqa: E402
 
 CLIENT = os.path.join(game_check.SRC, "StarterPlayer", "StarterPlayerScripts")
 MODULES = ("UISound", "Skin", "UIKit", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "BasePanel",
-           "Wayfinder", "RouteGuide", "PhonePanel", "Hud", "TutorialUI", "EscapeBar", "MuseumScreen", "Natal")
+           "Wayfinder", "RouteGuide", "PhonePanel", "Hud", "TutorialUI", "EscapeBar", "MuseumScreen", "Natal", "Weather")
 FAKES = ("Players", "GuiService", "UserInputService", "RunService", "ContextActionService", "ProximityPromptService")
 WEAPONS = ("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola")
 
@@ -54,6 +54,9 @@ def client_source(name):
     if name == "Natal":  # o alarme da base e a câmera são da tela do jogador; Eye conta quantas vezes o laço olhou
         text = swap(text, 'require(script.Parent:WaitForChild("Alarm"))', "_G.Tela.Alarm", name)
         text = swap(text, "Workspace.CurrentCamera", "_G.Tela.Eye()", name)
+    if name == "Weather":  # a zona é a que o teste disser, e a câmera é parada
+        text = swap(text, 'require(script.Parent:WaitForChild("ZoneLight"))', "{ Current = function() return _G.Tela.Zone end }", name)
+        text = swap(text, "Workspace.CurrentCamera", "{ CFrame = CFrame.new(0, 10, 0) }", name)
     return text
 
 
@@ -138,6 +141,7 @@ _G.Tela = {
 	ProximityPromptService = { PromptTriggered = signal(), PromptButtonHoldBegan = signal(), PromptButtonHoldEnded = signal() },
 	Alarm = { On = false, IsActive = function() return _G.Tela.Alarm.On end },
 	Eye = function() return nil end,
+	Zone = 0,
 	Buy = { InvokeServer = function(_, kind, id) table.insert(calls, { kind, id }) return answer(kind, id) end },
 	Escape = { InvokeServer = function(_, action) table.insert(escapes, action) return escapeAnswer(action) end },
 }
@@ -814,7 +818,7 @@ local ok, err = pcall(function()
 	local Strings = require(Shared.Strings)
 	for lang, words in NATAL_TEXT do for k, v in words do if Strings[lang][k] == nil then Strings[lang][k] = v end end end
 	local now = function() return Workspace:GetServerTimeNow() end
-	Config.Natal = { GiverAt = { 0, 1.3, 8.2 }, Until = now() + 10 * 86400 } -- os campos que a tela lê, com o fim longe
+	Config.Natal = { GiverAt = { 0, 1.3, 8.2 }, Until = now() + 10 * 86400, Weather = { Kind = "Neve", Rate = 45 } } -- os campos que a tela lê, com o fim longe
 	-- a câmera do jogador, e quantas vezes o laço olhou para ela
 	local eye, looks = { CFrame = CFrame.new(0, 10, 40) }, 0
 	_G.Tela.Eye = function() looks += 1 return eye end
@@ -1032,6 +1036,37 @@ local ok, err = pcall(function()
 		Natal.Gift(nil) Natal.Gift("x") Natal.Gift({}) Natal.Gift({ number = "x", items = { 1, { kind = "Xis", amount = 2 }, { kind = "Money", amount = "9" } }, next = "z" })
 	end) and find("NatalGift") ~= nil and tiles() == ""
 	PanelKit.CloseCurrent() settle()
+
+	-- 6b) a neve: o que cai em cada zona (0 = praça), sem o evento, com ele e com gráficos baixos; um efeito por vez
+	local Weather = require(Client.Weather)
+	local function falling()
+		local list, sky = {}, Workspace:FindFirstChild("WeatherClient")
+		for _, e in if sky then sky.WeatherFollower:GetChildren() else {} do if e.Enabled then table.insert(list, e.Name .. " " .. e.Rate) end end
+		return if #list > 0 then table.concat(list, "+") else "-"
+	end
+	local function tour()
+		local rows = {}
+		for zone = 0, #Config.Zones do
+			_G.Tela.Zone = zone
+			step:Fire(Config.Lighting.ZoneCheck + 0.1)
+			rows[zone + 1] = falling()
+		end
+		return rows
+	end
+	Workspace:SetAttribute("Natal", false)
+	Weather.Start()
+	r.sky = tour()
+	Workspace:SetAttribute("Natal", true) task.wait(0.1)
+	r.skyNatal = tour()
+	player:SetAttribute("LowGfx", true) task.wait(0.1)
+	r.skyLow = tour()
+	player:SetAttribute("LowGfx", false)
+	_G.Tela.Zone = 0 step:Fire(1) -- parado na praça, o evento acaba: a neve para na hora
+	Workspace:SetAttribute("Natal", false) task.wait(0.1)
+	r.skyOver = falling()
+	r.zones = {}
+	for i, z in Config.Zones do r.zones[i] = z.Name end
+	Workspace:SetAttribute("Natal", true) task.wait(0.4)
 
 	-- 7) o evento acaba com o jogador na praça: tudo sai e as lâmpadas ficam acesas; e volta se o servidor ligar de novo
 	Workspace:SetAttribute("Natal", false) task.wait(0.5)
@@ -1268,6 +1303,11 @@ def check_natal(result):
     row(get("closed") is True and get("early") == "$5.760 + Bomba de fumaça + Casca de banana", f"VALEU! fecha; fechado antes de abrir a caixa, um aviso diz o que veio ({get('early')})")
     row(get("calm") == get("tiles") and get("focus") is True and get("enter") is True, "menos movimento: abre de uma vez; no controle o VALEU! nasce escolhido e o Enter fecha")
     row(get("junk") is True, "presente torto não quebra")
+    zones, sky, snow, low = ["praça", *(get("zones") or [])], get("sky") or [], get("skyNatal") or [], get("skyLow") or []
+    want = {"Montanha Nevada": "Neve 60", "Vulcao": "Cinzas 36"}
+    row(len(zones) == 9 and sky[:4] == ["-", sky[1], "-", "Poeira 36"] and sky[1].startswith("Folhas") and snow == [want.get(z, "Neve 45") for z in zones],
+        "neva na praça e em todas as zonas, no lugar das folhas e da poeira; a Montanha e o Vulcão ficam com o deles (" + ", ".join(f"{z}: {a} > {b}" for z, a, b in zip(zones, sky, snow)) + ")")
+    row(low[:1] == ["Neve 22.5"] and get("skyOver") == "-", f"com gráficos baixos, metade ({low[:1]}); o evento acaba e a neve da praça para")
     row(get("over") is True and get("again") is True and get("withArt") is True, "o evento acaba e tudo sai (lâmpadas acesas, laço parado); volta se ligar de novo, com os ícones novos")
     sliced, tight = skin_fit(result.get("shots") or {})
     row(sliced > 100 and not tight, f"as bordas do kit cabem nos cartões e botões ({sliced} imagens; apertadas: {tight[:6]})")

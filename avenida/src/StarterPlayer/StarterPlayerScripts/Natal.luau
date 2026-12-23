@@ -127,7 +127,7 @@ end
 -- As lâmpadas
 ---------------------------------------------------------------------
 local lamps: { [BasePart]: number } = {}
-local colors: { [BasePart]: Color3 } = setmetatable({}, { __mode = "k" }) :: any -- a cor acesa (a peça que sai e volta não perde a dela)
+local colors: { [BasePart]: Color3 } = {} -- a cor acesa de cada uma
 local lit = 0
 
 local function glow(part: BasePart, bright: boolean)
@@ -141,9 +141,18 @@ local function addLamp(d: Instance)
 	end
 	local group = Rules.Group(d.Name)
 	if group then
-		colors[d] = colors[d] or d.Color
-		lamps[d] = group
+		if not lamps[d] then
+			lamps[d], colors[d] = group, d.Color
+		end
 		glow(d, Rules.Bright(lit, group))
+	end
+end
+
+-- a lâmpada que sai leva a cor dela de volta: se a mesma peça voltar, não entra apagada
+local function dropLamp(d: any)
+	if lamps[d] then
+		glow(d, true)
+		lamps[d], colors[d] = nil, nil
 	end
 end
 
@@ -658,9 +667,7 @@ end
 
 local function watch(root: Instance)
 	keep(root.DescendantAdded:Connect(addLamp))
-	keep(root.DescendantRemoving:Connect(function(d)
-		lamps[d :: any] = nil
-	end))
+	keep(root.DescendantRemoving:Connect(dropLamp))
 	for _, d in root:GetDescendants() do
 		addLamp(d)
 	end
@@ -708,6 +715,7 @@ local function close()
 	table.clear(links)
 	light(0)
 	table.clear(lamps)
+	table.clear(colors)
 	if sign then
 		sign.Swing:Cancel()
 	end
