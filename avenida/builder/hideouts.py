@@ -11,14 +11,19 @@ import math
 
 import common
 import decor
+import nature
 import shops
 import world
 from rbxlx import Inst
+from swap import anchor
 
 ZONES = (2, 3, 4, 5)
 PER_ZONE = (4, 6)  # Config.Escape.Hide.PerZone
 BUSHES = 2  # arbustos novos por zona
 BUSH_D = 4.2  # o arbusto grande da praça: alto o bastante para esconder alguém
+BUSH_COLOR = (70, 150, 70)
+BUSH_SINK = 0.3
+SKY = 60.0  # nada em cima do arbusto até esta altura: assim ele nunca nasce dentro de uma loja nem embaixo de uma cobertura
 BUSH_Z = (28.0, 31.0, 34.0, 37.0, 40.0)  # |z| em que se tenta um arbusto (logo depois da calçada, nunca no fundo do quintal)
 BUSH_FREE = 3.2  # raio livre em volta do arbusto (studs)
 APART = 24.0  # distância mínima entre dois esconderijos
@@ -52,14 +57,30 @@ def _prompt(ghost, name, action, obj):
     ghost.add(p)
 
 
-def _swap_model(model, name):
-    """A âncora de `model` (lixeira ou arbusto) passa a trocar pelo modelo de esconder, que tem o mesmo tamanho, a mesma frente e os
-    mesmos rótulos de cor (art/blender/Fuga.py): os olhinhos e o vão escuro dizem "dá para entrar aqui"."""
-    old = model.attributes["Model3D"]
-    pos = next(c for c in model.children if c.name == "Anchor").props["CFrame"].p
+def _hide_model(model, old, name, x, z):
+    """A âncora de `model` (lixeira ou arbusto) passa a trocar pelo modelo de esconder, que tem o mesmo tamanho e os mesmos rótulos de
+    cor (art/blender/Fuga.py), com a frente (o -Z: os olhinhos da lixeira, o vão escuro do arbusto) virada para a rua: é o que diz
+    "dá para entrar aqui" a quem corre pela calçada."""
+    ry = 0 if z > 0 else 180
     model.attributes["Model3D"] = name
-    k = next(i for i, a in enumerate(common.ANCHORS) if a[0] == old and all(abs(u - v) < 1e-6 for u, v in zip(a[1], pos)))
-    common.ANCHORS[k] = (name, *common.ANCHORS[k][1:])
+    ghost = next(c for c in model.children if c.name == "Anchor")
+    ax, ay, az = ghost.props["CFrame"].p
+    ghost.props["CFrame"] = common.CF.angles(ax, ay, az, 0, math.radians(ry), 0)
+    k = next(i for i, a in enumerate(common.ANCHORS) if a[0] == old and abs(a[1][0] - x) < 1e-6 and abs(a[1][2] - z) < 1e-6)
+    common.ANCHORS[k] = (name, common.ANCHORS[k][1], ry, common.ANCHORS[k][3])
+
+
+def _bush(deco, x, z, ground):
+    """O arbusto de esconder, um pouco enterrado (as bolas do modelo encostam no chão só por um ponto). Os blocos: a bola grande e a
+    menor do lado, no +X do modelo. Nada colide nem sorteia."""
+    y0, side = ground - BUSH_SINK, 1 if z > 0 else -1
+    m = Inst("Model", "Bush")
+    decor.B(m, "Bush", x, y0 + BUSH_D * 0.32, z, BUSH_D, BUSH_COLOR, "LeafyGrass", exact=True)
+    decor.B(m, "Bush", x + side * BUSH_D * 0.4, y0 + BUSH_D * 0.22, z, BUSH_D * 0.7, tuple(int(c * 0.85) for c in BUSH_COLOR),
+            "LeafyGrass", exact=True)
+    anchor(m, "Arbusto2", x, y0, z, scale=BUSH_D / nature.BUSH_D, colors=nature.tones(BUSH_COLOR, "Folha"))
+    _hide_model(m, "Arbusto2", "ArbustoEsconde", x, z)
+    deco.add(m)
 
 
 def build_hideouts(m, solid, walkways, police_folder):
@@ -68,6 +89,7 @@ def build_hideouts(m, solid, walkways, police_folder):
     ground = world.FLOOR
     # o que o arbusto não pode encostar: o que passa do degrau, e as pistas dos pedestres
     obstacles = [shape for p, shape, _ in parts if shape[-1] > ground + world.WALK["step"] and shape[-2] < ground + 6.0]
+    roofs = [shape for p, shape, _ in parts if ground + 6.0 <= shape[-2] < ground + SKY]
     lanes = [world._walk_shape(p) for p in walkways.children]
     doors = [(shops.center_x(sid), shops.SIDE[sid]) for sid in common.SHOPS]
     hides, sewers, deco = Inst("Folder", "Hideouts"), Inst("Folder", "Sewers"), Inst("Model", "HideoutDecor")
@@ -86,6 +108,7 @@ def build_hideouts(m, solid, walkways, police_folder):
         spots = [(x0 + dx, side * z) for z in BUSH_Z for side in (-1, 1) for dx in range(18, int(world.ZL) - 17, 4)]
         spots = [(x, z) for x, z in spots
                  if _circle_free(obstacles, x, z, BUSH_FREE) and _circle_free(lanes, x, z, BUSH_FREE)
+                 and _circle_free(roofs, x, z, BUSH_FREE)
                  and all(side * z < 0 or abs(x - cx) >= DOOR_FREE for cx, side in doors)]
         for _ in range(BUSHES):  # o lugar mais longe dos esconderijos que já existem (empate: o primeiro da lista)
             best, best_d = None, APART
@@ -96,14 +119,14 @@ def build_hideouts(m, solid, walkways, police_folder):
             if best is None:
                 break
             x, z = best
-            _swap_model(decor.bush(deco, x, z, ground, BUSH_D, color=(70, 150, 70)), "ArbustoEsconde")
+            _bush(deco, x, z, ground)
             here.append(("Arbusto", x, ground + BUSH_D * 0.4, z))
         if len(here) < PER_ZONE[0]:
             raise RuntimeError(f"zona {zone}: só {len(here)} esconderijos")
         for kind, x, y, z in here:
             n += 1
             if kind == "Lixeira":
-                _swap_model(owner[x, y, z], "LixeiraEsconde")
+                _hide_model(owner[x, y, z], "Lixeira", "LixeiraEsconde", x, z)
             g = common.ghost(hides, f"Hideout_{n}", round(x, 3), round(y, 3), round(z, 3), 1.0, 1.0, 1.0)
             g.attributes["Zone"], g.attributes["Kind"] = zone, kind
             _prompt(g, "HidePrompt", "HIDE_PROMPT", f"HIDE_{kind}")

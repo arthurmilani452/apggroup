@@ -56,8 +56,26 @@ def test_hiding_models(mapa):
             got.append((c.attributes["Model3D"], x, z))
     key = lambda t: (t[0], round(t[1], 1), round(t[2], 1))  # noqa: E731
     assert sorted(map(key, got)) == sorted(map(key, hides))
+    for c in _walk(mapa[0]):  # a frente (o -Z do modelo) olha para a rua, que fica em z = 0
+        if c.attributes.get("Model3D") in want.values():
+            cf = _kid(c, "Anchor").props["CFrame"]
+            assert -cf.r[8] * cf.p[2] < 0, (c.attributes["Model3D"], cf.p)
     listed = [a for a in common.ANCHORS if a[0] in want.values()]
     assert sorted(key((n, p[0], p[2])) for n, p, *_ in listed) == sorted(map(key, got))
+
+
+def test_bushes_stand_outside(mapa):
+    """Nenhum arbusto de esconder nasce dentro de uma loja nem embaixo de telhado, e todos ficam plantados no chão."""
+    solid = world._walk_parts([i for i in mapa if i.name != "Zones"])
+    for p in _places(mapa, "Hideouts"):
+        x, _, z = _pos(p)
+        if p.attributes["Kind"] == "Arbusto":
+            above = [q.name for q, shape, _ in solid if 6.0 <= shape[-2] < hideouts.SKY - 1.0
+                     and any(world._span_hit((x - dx, z - dz), (x + dx, z + dz), shape, 0.0) for dx, dz in ((2.5, 0), (0, 2.5)))]
+            assert not above, (p.name, x, z, above[:4])
+    for c in _walk(_kid(mapa[0], "HideoutDecor")):
+        if c.name == "Anchor":
+            assert _pos(c)[1] <= world.FLOOR - 0.2
 
 
 def test_count_per_zone(mapa):
