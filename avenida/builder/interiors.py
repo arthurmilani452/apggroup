@@ -376,6 +376,13 @@ def wraps_counter(shop_id, it):
             and it["size"] == tuple(float(v) for v in c["size"]))
 
 
+def spot_row(r):
+    """A linha de um lugar de item num módulo gerado."""
+    x, y, z = r["Position"]
+    return (f'\t{{ ShopId = "{r["ShopId"]}", Slot = {r["Slot"]}, Rarity = "{r["Rarity"]}", Item = "{r["Item"]}", '
+            f'Position = {{ X = {x:.3f}, Y = {y:.3f}, Z = {z:.3f} }} }},')
+
+
 def loot_luau(spots):
     """O texto do módulo Shared/LootSpots.luau (gerado pelo build.py): a lista dos lugares de item, cada um { ShopId, Slot,
     Rarity, Item, Position } (spots: shops.loot_spots(), já com a posição no mundo)."""
@@ -400,17 +407,18 @@ def loot_luau(spots):
         "",
         "local LootSpots: { Spot } = {",
     ]
-    for r in spots:
-        x, y, z = r["Position"]
-        lines.append(f'\t{{ ShopId = "{r["ShopId"]}", Slot = {r["Slot"]}, Rarity = "{r["Rarity"]}", Item = "{r["Item"]}", '
-                     f'Position = {{ X = {x:.3f}, Y = {y:.3f}, Z = {z:.3f} }} }},')
+    lines += [spot_row(r) for r in spots]
     lines += ["}", "", "return LootSpots", ""]
     return "\n".join(lines)
 
 
 def write_loot_spots(path, spots):
-    """Escreve o LootSpots.luau (só quando muda, para não mexer no arquivo à toa)."""
-    text = loot_luau(spots)
+    """Escreve o LootSpots.luau."""
+    return write_module(path, loot_luau(spots))
+
+
+def write_module(path, text):
+    """Escreve um módulo gerado (só quando muda, para não mexer no arquivo à toa); devolve se escreveu."""
     try:
         with open(path, encoding="utf-8") as f:
             if f.read() == text:

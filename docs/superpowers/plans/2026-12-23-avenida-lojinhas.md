@@ -34,15 +34,17 @@ Trava (`smallshops_spec`): por minuto, a lojinha nunca paga mais que a grande da
 ## Mapa
 
 Prédio de blocos 36 x 13 x 28, a frente a 28 studs do meio da rua (4 de calçadinha; o toldo não passa por cima da calçada). O lugar é escolhido
-onde sai menos enfeite; `builder/small_shops.py` monta depois dos biomas, não sorteia nada e tira só o enfeite da tabela `CLEAR`:
+onde sai menos enfeite e fora da frente da câmera das cenas; `builder/small_shops.py` monta depois dos biomas, não sorteia nada e tira só
+o enfeite que tinha o pé no terreno (`clear`; o `test_smallshops_map.py` prende a lista). Até 36 peças por lojinha: com o que sai do terreno, o
+mapa inteiro ganha umas 40 peças (9.834 para 9.873; o teto é 10.000).
 
 | Lojinha | X (meio) | Lado | Enfeite que sai |
 |---|---|---|---|
-| Padaria | 113,5 | − | uma casinha com cerca viva e caixa de correio, um banco da calçada |
-| Sorveteria | 272 | + | um coqueiro, um guarda-sol com cadeira |
+| Padaria | 113,5 | − | uma casinha com cerca viva e caixa de correio, um banco da calçada; a ruazinha de trás encurta |
+| Sorveteria | 268,5 | − | um quiosque da praia, quatro coqueiros, um castelo de areia |
 | Brinquedos | 500,5 | − | uma lixeira |
 | Arcade | 672 | + | uma barraca de lanche |
-| Relojoaria | 980,5 | − | três balaústres, uma fonte, uma palmeira, uma lixeira, um toco |
+| Relojoaria | 905 | − | cinco balaústres, uma palmeira, um canteiro, um arco de topiaria, um banco, um toco |
 
 Modelos do contrato (telhado, fachada, móveis, itens) entram pelo Swaps; sem eles aparece a versão em blocos. Enquanto não chegam, a conta de
 triângulos usa o máximo do contrato (6.600 por lojinha).
@@ -50,7 +52,7 @@ triângulos usa o máximo do contrato (6.600 por lojinha).
 ## Etapas e arquivos
 
 1. **Regras:** Config, `ShopBook`, `StockRules`, `LootRules`, `Drops`, `HeistBook`, `RouteRules`, `Strings`; `tests/smallshops_spec.luau`.
-2. **Mapa:** `builder/small_shops.py`, `world.py`, `build.py`, `TerrainPlan`; `tests/test_lojinhas.py` (terreno livre, porta livre, alcance pela
+2. **Mapa:** `builder/small_shops.py`, `world.py`, `build.py`, `TerrainPlan`; `tests/test_smallshops_map.py` (terreno livre, porta livre, alcance pela
    parede, peças, triângulos, o resto do mapa igual).
 3. **Servidor:** Shops, ShopStock, Loot, Carry, Police; `tools/smoke/smallshops_check.py` (roubo até a entrega nas cinco, estoque, recusas).
 4. **Telas:** PhonePanel, RouteGuide, Wayfinder, WorldSigns, Hud, RobberyFX, SoundFX.

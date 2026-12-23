@@ -18,6 +18,7 @@ import shops as shops_mod  # noqa: E402
 import boats  # noqa: E402
 import common  # noqa: E402
 import ground as ground_mod  # noqa: E402
+import small_shops  # noqa: E402
 import trampolines  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -379,7 +380,7 @@ def test_each_part_draws_from_its_own_seed(monkeypatch, part):
         return rows, varied
 
     normal, shifted = build(False), build(True)
-    assert [f.name for f in normal[0]] == [f.name for f in shifted[0]] == ["Map", "Plots", "Zones", "Shops", "BigHeists", "Police"]
+    assert [f.name for f in normal[0]] == [f.name for f in shifted[0]] == ["Map", "Plots", "Zones", "Shops", "BigHeists", "SmallShops", "Police"]
     rows0, varied0 = flat(*normal)
     rows1, varied1 = flat(*shifted)
     assert varied0 and varied1 and varied0 != varied1, part  # a parte foi achada e o sorteio a mais mudou ela
@@ -1638,12 +1639,14 @@ CAR_MODELS = {"CarroHatch", "CarroSeda", "CarroPicape", "CarroVelho"}
 BLENDER = os.path.join(HERE, "..", "art", "blender")
 
 
-PENDING_MODELS = frozenset()  # o mesmo do test_blender_models (a Viatura chegou na parte C, Task 7)
-
-
 def _models_json():
     with open(os.path.join(BLENDER, "out", "models.json"), encoding="utf-8") as f:
         return {row["name"]: row for row in json.load(f)}
+
+
+# o mesmo do test_blender_models: os modelos das lojinhas que ainda não estão no models.json (esvazia sozinho quando eles chegam). A
+# conta de triângulos não os pula: usa o máximo do contrato de cada um
+PENDING_MODELS = frozenset(small_shops.max_triangles()) - set(_models_json())
 
 
 def _anchored(ws, names=None):
@@ -1812,12 +1815,11 @@ def _budget_numbers(ws):
     (triângulos, x, z)), "pior" (o pior ponto de todos), "por zona" (o centro de cada zona, para comparar), "bases por zona" (o que as
     bases somam no centro de cada zona), "dentro", "horizonte", "malha", "bichinhos"}."""
     stats = _models_json()
+    stats.update({name: {"triangles": tris} for name, tris in small_shops.max_triangles().items() if name in PENDING_MODELS})
     inside = outside = 0
     used = set()
     seen = []  # (x, z, triângulos) de tudo que a conta por vista soma
     for name, (x, _, z), _, _ in common.ANCHORS:
-        if name in PENDING_MODELS:
-            continue
         assert name in stats, name
         used.add(name)
         tris = stats[name]["triangles"]

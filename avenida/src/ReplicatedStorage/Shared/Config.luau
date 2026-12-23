@@ -405,14 +405,14 @@ Config.Comic = {
 -- Lojinhas (plano 2026-12-23): uma por zona, em Workspace.SmallShops.<id> (avenida/builder/small_shops.py), mais rápidas e que pagam menos
 -- que a loja grande da mesma zona. Os campos são os de Config.Shops; quem acha uma loja pelo id é o Shared/ShopBook. A conta de partida:
 -- 55% do dinheiro (arredondado), 60% do segurar, a mesma arma e a mesma espera; só caem Peças e Decodificador Comum, nunca mais do que na
--- grande (smallshops_spec trava as contas por minuto). Start e Side: o meio do prédio (o test_lojinhas.py confere com o gerador).
+-- grande (smallshops_spec trava as contas por minuto). Start e Side: o meio do prédio (o test_smallshops_map.py confere com o gerador).
 Config.SmallShops = {
 	Padaria = {
 		Zone = 1, Start = 68.5, Side = -1, Hold = 1.8, Money = 35, Reopen = 20, Weapon = "Soco", Enabled = true,
 		Drops = { { Kind = "Decoder", Id = "Comum", Chance = 0.03, Count = 1 } },
 	},
 	Sorveteria = {
-		Zone = 2, Start = 227, Side = 1, Hold = 2.4, Money = 165, Reopen = 40, Weapon = "Chinelo", Enabled = true,
+		Zone = 2, Start = 223.5, Side = -1, Hold = 2.4, Money = 165, Reopen = 40, Weapon = "Chinelo", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.10, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 0.5, Count = 1 },
@@ -433,14 +433,15 @@ Config.SmallShops = {
 		},
 	},
 	Relojoaria = {
-		Zone = 5, Start = 935.5, Side = -1, Hold = 6, Money = 22000, Reopen = 120, Weapon = "Estilingue", Enabled = true,
+		Zone = 5, Start = 860, Side = -1, Hold = 6, Money = 22000, Reopen = 120, Weapon = "Estilingue", Enabled = true,
 		Drops = { { Kind = "Decoder", Id = "Comum", Chance = 0.20, Count = 1 } },
 	},
 }
 -- O que é igual nas cinco: PerRound = roubos de caixa por rodada (o relógio é o de Config.ShopStock); PromptDistance = alcance do E no caixa e
 -- nos itens (studs: o prédio tem 36 x 28, ninguém pega nada pela parede); RegisterZ = o caixa, a tantos studs do meio da rua; DoorReach = quem
--- está a até tantos studs da porta (em X) está dentro da lojinha (a rota)
-Config.SmallShop = { PerRound = 2, PromptDistance = 7, RegisterZ = 43, DoorReach = 18 }
+-- está a até tantos studs da porta (em X) está dentro da lojinha (a rota); HudRow = a altura da linha dela no chip do estoque (a da loja
+-- grande fica como sempre foi)
+Config.SmallShop = { PerRound = 2, PromptDistance = 7, RegisterZ = 43, DoorReach = 18, HudRow = 26 }
 
 Config.Alarm = { Duration = 30 } -- alarme da loja (sirene, seguranças correm, câmeras chamam reforço) (s)
 

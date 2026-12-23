@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common  # noqa: E402
 import interiors  # noqa: E402
 import shops  # noqa: E402
+import small_shops  # noqa: E402
 import world  # noqa: E402
 from common import ROOT  # noqa: E402
 from rbxlx import Color, Content, Inst, Token, scripts_from_dir, write_place  # noqa: E402
@@ -22,6 +23,7 @@ OUT = os.path.join(ROOT, "place", "AvenidaDoAssalto.rbxlx")
 ASSET_IDS = os.path.join(ROOT, "src", "ReplicatedStorage", "Shared", "AssetIds.luau")
 # gerado daqui (interiors.LOOT): os lugares dos itens das vitrines, que a parte D lê
 LOOT_SPOTS = os.path.join(ROOT, "src", "ReplicatedStorage", "Shared", "LootSpots.luau")
+SMALL_LOOT_SPOTS = os.path.join(ROOT, "src", "ReplicatedStorage", "Shared", "SmallLootSpots.luau")
 
 
 def read_asset_ids(path=ASSET_IDS):
@@ -50,6 +52,8 @@ def build(out_path=None):
     src = os.path.join(ROOT, "src")
     if out_path is None and interiors.write_loot_spots(LOOT_SPOTS, shops.loot_spots()):
         print(f"wrote {os.path.relpath(LOOT_SPOTS)}")
+    if out_path is None and interiors.write_module(SMALL_LOOT_SPOTS, small_shops.loot_luau()):
+        print(f"wrote {os.path.relpath(SMALL_LOOT_SPOTS)}")
 
     def scripts(*parts):
         path = os.path.join(src, *parts)

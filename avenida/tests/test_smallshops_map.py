@@ -1,0 +1,327 @@
+"""As cinco lojinhas (docs/superpowers/plans/2026-12-23-avenida-lojinhas.md) no mapa: o terreno, a entrada, o alcance do E, os números do
+Config iguais aos do gerador e o resto do mapa no mesmo lugar."""
+import math
+import os
+import re
+import sys
+from collections import Counter
+
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "builder"))
+
+import build  # noqa: E402
+import common  # noqa: E402
+import interiors  # noqa: E402
+import museum  # noqa: E402
+import shops  # noqa: E402
+import small_shops as small  # noqa: E402
+import trampolines  # noqa: E402
+import world  # noqa: E402
+from test_builder import PART_CLASSES, _attrs, _config, _flag, _name, _pos, _prop, _size, _walk, _workspace  # noqa: E402
+
+IDS = ["Padaria", "Sorveteria", "Brinquedos", "Arcade", "Relojoaria"]
+# o enfeite que estava nos cinco terrenos, e nada além dele: (nome, x do meio)
+GONE = [("Ruazinha", 107), ("Ruazinha", 120), ("House", 120), ("Hedge", 114), ("Hedge", 126), ("Mailbox", 123), ("Bench", 112),  # Padaria
+        ("BeachHut", 274), ("Palm", 255), ("Palm", 261), ("Palm", 268), ("Palm", 279), ("Sandcastle", 252),  # Sorveteria
+        ("Bin", 499),  # Brinquedos
+        ("FoodStall", 664),  # Arcade
+        ("Balustrade", 886), ("Balustrade", 893), ("Balustrade", 900), ("Balustrade", 914), ("Balustrade", 921), ("Bench", 910),  # Relojoaria
+        ("RoyalPalm", 915), ("FlowerBed", 901), ("TopiaryArch", 892), ("LawnStump", 887)]
+# e o único lugar que mudou: a areia dos caranguejos (peça que ninguém vê, no primeiro ponto livre da praia) andou 2 studs para onde
+# estava o coqueiro da Sorveteria
+CRAB_SAND = ("/Map/Critters/Areia", 277, 275)
+SHARED = os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared")
+
+
+@pytest.fixture(scope="module")
+def mapa(tmp_path_factory):
+    ws = _workspace(tmp_path_factory.mktemp("lojinhas"))
+    anchors = list(common.ANCHORS)
+    folder = next(i for i in ws.findall("Item") if _name(i) == "SmallShops")
+    return ws, folder, {_name(i): i for i in folder.findall("Item")}, anchors
+
+
+def _child(parent, name):
+    return next(i for i in parent.findall("Item") if _name(i) == name)
+
+
+def _parts(model):
+    """[(nome, colide, canto menor, canto maior)] das peças do Model (o giro das lojinhas é 0 ou 180: a caixa é a mesma)."""
+    out = []
+    for p in _walk(model):
+        if p.get("class") in PART_CLASSES:
+            c, s = _pos(p), _size(p)
+            if _attrs(p).get("Shape") or _name(p) in ("Stand", "Ring"):
+                s = (s[1], s[0], s[2])  # cilindro em pé: o eixo é o X da peça
+            out.append((_name(p), _flag(p, "CanCollide"), [c[k] - s[k] / 2 for k in range(3)], [c[k] + s[k] / 2 for k in range(3)]))
+    return out
+
+
+def _table(name):
+    return re.search(rf"^Config\.{name} = \{{(.*?)^\}}", _config(), re.M | re.S).group(1)
+
+
+def _small_number(key):
+    return float(re.search(rf"^Config\.SmallShop = \{{.*?\b{key} = ([\d.]+)", _config(), re.M).group(1))
+
+
+# ---------------------------------------------------------------------------------------------------- a pasta e o Config
+
+def test_five_small_shops_in_their_own_folder(mapa):
+    ws, _, models, _ = mapa
+    assert list(models) == IDS
+    big = next(i for i in ws.findall("Item") if _name(i) == "Shops")
+    assert {_name(i) for i in big.findall("Item")} == set(common.SHOPS), "lojinha não entra em Workspace.Shops"
+    for zone, sid in enumerate(IDS, 1):
+        attrs = _attrs(models[sid])
+        assert attrs["ShopId"] == sid and attrs["Zone"] == zone
+        kids = {_name(i) for i in models[sid].findall("Item")}
+        assert {"Hall", "Fachada", "Marco", "Movel1", "Movel2", "Pedestal", "LootItems", "Counter", "Register", "FechadoSign",
+                "Alarm", "FrontDoor", "Rooms"} <= kids, (sid, kids)
+        assert "GuardPosts" not in kids, "lojinha não tem segurança"
+        light = _child(models[sid], "Alarm").find("Item")
+        assert light.get("class") == "PointLight" and not _flag(light, "Enabled")
+
+
+def test_config_and_builder_agree():
+    """Start, Side e Zone do Config.SmallShops são os do gerador, e o caixa fica onde a rota pensa que ele está."""
+    rows = {m.group(1): m.group(2) for m in re.finditer(r"^\t(\w+) = \{(.*?)^\t\},", _table("SmallShops"), re.M | re.S)}
+    assert sorted(rows) == sorted(IDS) == sorted(small.SHOPS)
+    for sid, row in rows.items():
+        got = {k: float(re.search(rf"\b{k} = (-?[\d.]+)", row).group(1)) for k in ("Zone", "Start", "Side")}
+        spec = small.SHOPS[sid]
+        assert got == dict(Zone=spec["zone"], Start=spec["start"], Side=spec["side"]), sid
+    assert _small_number("RegisterZ") == small.EDGE + small.REGISTER_D
+    assert small.START_X == common.MAP["AvenueStartX"]
+
+
+def test_loot_spots_module_is_generated():
+    with open(os.path.join(SHARED, "SmallLootSpots.luau"), encoding="utf-8") as f:
+        assert f.read() == small.loot_luau(), "rode o avenida/builder/build.py"
+
+
+def test_items_stand_on_their_pedestals(mapa):
+    """Em cada lojinha, três itens (Comum, Raro, Épico) no ponto do módulo, com o modelo do contrato, a luz e o giro."""
+    _, _, models, _ = mapa
+    for sid in IDS:
+        rows = [r for r in small.loot_spots() if r["ShopId"] == sid]
+        loot = _child(models[sid], "LootItems").findall("Item")
+        assert [r["Rarity"] for r in rows] == ["Comum", "Raro", "Epico"] == [_attrs(m)["Rarity"] for m in loot]
+        for row, model in zip(rows, loot):
+            attrs = _attrs(model)
+            assert (attrs["Item"], attrs["Slot"], attrs["ShopId"], attrs["Model3D"]) == (row["Item"], row["Slot"], sid, row["Item"])
+            assert attrs["Spin"] == interiors.item_spin_attribute()
+            x, y, z = _pos(_child(model, "Anchor"))
+            px, py, pz = row["Position"]
+            assert math.hypot(x - px, z - pz) < 1e-3 and abs(y - py - interiors.ITEM_FLOAT) < 1e-3
+            lamp = _child(_child(model, "Anchor"), "ItemLight")  # o Loot pinta a luz na cor da raridade
+            assert lamp.get("class") == "Attachment" and lamp.find("Item").get("class") == "PointLight"
+
+
+# ---------------------------------------------------------------------------------------------------- o terreno
+
+def _hits(lo, hi, rect):
+    cx, cz, w, d = rect
+    return hi[0] > cx - w / 2 and lo[0] < cx + w / 2 and hi[2] > cz - d / 2 and lo[2] < cz + d / 2
+
+
+def test_lots_are_empty(mapa):
+    """Nada do mapa entra no terreno: nem âncora de modelo (com 1 stud de folga), nem peça que se vê ou que colide (fora o chão)."""
+    ws, folder, _, anchors = mapa
+    mine = {id(i) for i in _walk(folder)}
+    names = set(small.max_triangles())
+    for sid in IDS:
+        cx, cz, w, d = small.footprint(sid)
+        near = [(n, p) for n, p, _, _ in anchors if n not in names and _hits(p, p, (cx, cz, w + 2, d + 1))]
+        assert near == [], sid
+    grounds = [i for i in ws.findall("Item") if _name(i) in ("Map", "Plots", "Shops", "BigHeists", "Police")]
+    hits = []
+    for root in grounds:
+        for p in _walk(root):
+            if p.get("class") not in PART_CLASSES or id(p) in mine or _flag(p, "EditOnly"):
+                continue
+            c, s = _pos(p), _size(p)
+            r = _prop(p, "CFrame")
+            m = [[float(r.find(f"R{i}{j}").text) for j in range(3)] for i in range(3)]
+            half = [sum(abs(m[i][j]) * s[j] / 2 for j in range(3)) for i in range(3)]
+            lo, hi = [c[k] - half[k] for k in range(3)], [c[k] + half[k] for k in range(3)]
+            if hi[1] <= small.Y0 or lo[1] > 40 or _name(p) in ("FallbackGround", "Lane"):
+                continue
+            for sid in IDS:
+                if _hits(lo, hi, small.footprint(sid)):
+                    hits.append((sid, _name(p), c))
+    # a faixa de neon da beira da calçada da Cidade Neon encosta na beira do piso
+    hits = [h for h in hits if h[1] != "WalkNeon"]
+    assert hits == []
+
+
+def test_lots_keep_their_distance():
+    """Longe das lojas, do museu, dos trampolins e uma da outra; o prédio inteiro dentro da zona dele e fora da calçada."""
+    big = [shops.footprint(sid) for sid in common.SHOPS] + [museum.footprint()]
+    for sid in IDS:
+        cx, cz, w, d = small.footprint(sid)
+        for x, z, bw, bd in big + [small.footprint(o) for o in IDS if o != sid]:
+            gap = max(abs(cx - x) - (w + bw) / 2, abs(cz - z) - (d + bd) / 2)
+            assert gap > 3, (sid, x, z, gap)
+        zone = small.SHOPS[sid]["zone"]
+        start = common.MAP["AvenueStartX"] + (zone - 1) * common.MAP["ZoneLength"]
+        foot = 2.0 + 3.0  # meio pé do portal da zona e os mesmos 3 studs das lojas
+        assert start + foot < cx - w / 2 and cx + w / 2 < start + common.MAP["ZoneLength"] - foot
+        assert abs(cz) - d / 2 >= world.WALK1
+
+
+JUMP_CLEAR = 20.0  # da borda do trampolim, da escada de telhado e da tirolesa até a lojinha
+
+
+def test_jumps_land_away_and_the_roof_gives_nothing(mapa):
+    """Quem pula do trampolim, sobe numa escada ou desce a tirolesa não cai na lojinha (a regra dos 40 studs das bases e das lojas
+    grandes, MIN_CLEAR, é de quem tem muro para pular; a lojinha é fechada em cima). E, de pé no telhado dela, o E não alcança nada."""
+    ws, _, models, _ = mapa
+    spots = []
+    for i in _walk(ws):
+        if i.get("class") == "Model" and _name(i) == "Trampoline":
+            x, _, z = _pos(_child(i, "Anchor"))
+            spots.append(("Trampoline", x, z, trampolines.DIAMETER / 2))
+        elif _name(i) in ("Truss", "Landing") and i.get("class") in PART_CLASSES:
+            x, _, z = _pos(i)
+            spots.append((_name(i), x, z, 1.0))
+    assert {s[0] for s in spots} == {"Trampoline", "Truss", "Landing"}
+    for name, x, z, radius in spots:
+        for sid in IDS:
+            cx, cz, w, d = small.footprint(sid)
+            gap = math.hypot(max(abs(x - cx) - w / 2, 0), max(abs(z - cz) - d / 2, 0)) - radius
+            assert gap >= JUMP_CLEAR, (sid, name, (x, z), round(gap, 1))
+    for sid in IDS:
+        top = max(hi[1] for n, _, _, hi in _parts(models[sid]) if n in ("Roof", "Band"))
+        highest = max(_pos(_child(models[sid], "Register"))[1], small.Y0 + small.item_y() + interiors.ITEM_FLOAT)
+        assert top + 2.5 - highest > _small_number("PromptDistance"), sid
+
+
+def test_nothing_else_moved(monkeypatch):
+    """O mapa sem as lojinhas e com elas: some só o enfeite da lista GONE, e nada mais muda de lugar (nem os postos da polícia, as
+    viaturas, as pistas dos pedestres e os bichinhos, que saem do mapa pronto), fora a CRAB_SAND."""
+    def dump(roots):
+        out = []
+
+        def walk(inst, path):
+            path += "/" + inst.name
+            frame = inst.props.get("CFrame")
+            if frame is not None:
+                size = inst.props.get("Size")
+                out.append((path, tuple(round(v, 4) for v in (*frame.p, *frame.r)), (size.x, size.y, size.z) if size else None))
+            for child in inst.children:
+                walk(child, path)
+
+        for root in roots:
+            if root.name != "SmallShops":
+                walk(root, "")
+        return out
+
+    ids = build.read_asset_ids()
+    gone, clear = [], small.clear
+    monkeypatch.setattr(small, "clear", lambda m: gone.extend(clear(m)))
+    common.reset()
+    after = Counter(dump(world.build_world(ids)))
+    monkeypatch.setattr(small, "build", lambda m: small.Inst("Folder", "SmallShops"))
+    common.reset()
+    before = Counter(dump(world.build_world(ids)))
+    assert sorted((name, round(x)) for name, x, _ in gone) == sorted(GONE)
+    names = {name for name, _ in GONE}
+    old, new = list((before - after).elements()), list((after - before).elements())
+    sand, was, now = CRAB_SAND
+    assert [row[1][0] for row in old if row[0] == sand] == [was] and [row[1][0] for row in new if row[0] == sand] == [now]
+    lost = [row[0].split("/") for row in old if row[0] != sand]
+    assert lost and all(names & set(path) for path in lost), [p for p in lost if not names & set(p)]
+    assert [row[0] for row in new if row[0] != sand] == ["/Map/Zone1Decor/Ruazinha"], "de novo, só a ruazinha encurtada"
+
+
+# ---------------------------------------------------------------------------------------------------- por dentro
+
+def test_way_in_is_wide(mapa):
+    """Da calçada até o caixa, um corredor de 8 studs sem nada entre o joelho e a cabeça."""
+    _, _, models, _ = mapa
+    for sid in IDS:
+        x, s = small.center_x(sid), small.SHOPS[sid]["side"]
+        for name, solid, lo, hi in _parts(models[sid]):
+            near, far = sorted((s * lo[2], s * hi[2]))
+            if solid and lo[1] < 6.5 and hi[1] > small.Y0 + 0.5 and lo[0] < x + 4 and hi[0] > x - 4:
+                assert near >= small.EDGE + small.REGISTER_D - 1.6, (sid, name, near, far)
+
+
+def test_walls_close_the_room(mapa):
+    """Fundo, lados e telhado se encostam: só se entra pela porta."""
+    _, _, models, _ = mapa
+    for sid in IDS:
+        b = {n: (lo, hi) for n, solid, lo, hi in _parts(models[sid]) if solid}
+        s = small.SHOPS[sid]["side"]
+        near = lambda box: min(s * box[0][2], s * box[1][2])  # noqa: E731
+        far = lambda box: max(s * box[0][2], s * box[1][2])  # noqa: E731
+        for wall in ("WallL", "WallR"):
+            assert abs(near(b["BackWall"]) - far(b[wall])) < 1e-6 and near(b[wall]) <= near(b["Pane"]) + 0.2
+            assert abs(b[wall][1][1] - b["Roof"][0][1]) < 1e-6
+        assert abs(b["Floor"][1][1] - b["BackWall"][0][1]) < 1e-6
+        assert near(b["Band"]) < near(b["Roof"]) < far(b["Band"]), "o telhado entra na faixa da frente"
+
+
+def test_nobody_robs_through_the_wall(mapa):
+    """Do lado de fora (a face de fora das paredes, dos vidros e do fundo) não se alcança o E do caixa nem o dos itens."""
+    _, _, models, _ = mapa
+    reach = _small_number("PromptDistance")
+    for sid in IDS:
+        spec = small.SHOPS[sid]
+        points = [(0.0, small.REGISTER_D)] + [(u, d) for _, u, d in small.SPOTS]
+        assert spec["side"] in (1, -1)
+        for u, d in points:
+            assert small.W / 2 - abs(u) + 0.4 > reach, (sid, u, "pela parede do lado")
+            assert small.DEPTH - d + 0.4 > reach, (sid, d, "pelo fundo")
+            assert d + 0.15 + 0.4 > reach, (sid, d, "pela vitrine")
+
+
+def test_room_to_walk_around(mapa):
+    """Entre o balcão, os pedestais, os móveis e as paredes cabe um personagem (2,5 studs ou mais), e o E do Épico tem onde ficar."""
+    _, _, models, _ = mapa
+    for sid in IDS:
+        solids = [(n, lo, hi) for n, solid, lo, hi in _parts(models[sid]) if solid and lo[1] < 5 and hi[1] > 1]
+        stands = [b for b in solids if b[0] == "Stand"]
+        assert len(stands) == 3
+        for name, lo, hi in stands:
+            for other, lo2, hi2 in solids:
+                if (lo2, hi2) == (lo, hi) or other in ("Counter", "Register"):
+                    continue
+                gap = math.hypot(max(lo2[0] - hi[0], lo[0] - hi2[0], 0), max(lo2[2] - hi[2], lo[2] - hi2[2], 0))
+                assert gap >= 2.5, (sid, name, other, round(gap, 2))
+
+
+def test_door_faces_the_street(mapa):
+    """A polícia corre para 4 studs à frente do Center: a calçada, fora do prédio."""
+    _, _, models, _ = mapa
+    for sid in IDS:
+        s = small.SHOPS[sid]["side"]
+        center = _child(_child(models[sid], "FrontDoor"), "Center")
+        look = -float(_prop(center, "CFrame").find("R22").text)
+        x, _, z = _pos(center)
+        assert look == pytest.approx(-s) and world.WALK0 < s * (z + 4 * look) < world.WALK1 and abs(x - small.center_x(sid)) < 0.01
+        register = _child(models[sid], "Register")
+        assert -float(_prop(register, "CFrame").find("R22").text) == pytest.approx(-s), "o caixa olha a rua"
+        assert s * _pos(register)[2] == pytest.approx(_small_number("RegisterZ"))
+
+
+def test_part_count_per_shop(mapa):
+    """Cada lojinha tem no máximo 36 peças (o mapa inteiro tem teto, test_part_budget)."""
+    _, _, models, _ = mapa
+    counts = {sid: sum(1 for p in _walk(models[sid]) if p.get("class") in PART_CLASSES) for sid in IDS}
+    assert max(counts.values()) <= 36, counts
+
+
+def test_models_follow_the_contract():
+    """O modelo do contrato que já está no models.json respeita o máximo de triângulos que a conta por vista supôs."""
+    from test_blender_models import rows
+    stats = rows()
+    names = small.max_triangles()
+    assert len(names) == 5 * 7
+    for name, limit in names.items():
+        if name in stats:
+            assert stats[name]["triangles"] <= limit, (name, stats[name]["triangles"], limit)
