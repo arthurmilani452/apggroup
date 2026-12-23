@@ -3044,7 +3044,7 @@ def _bichos_de_gorro(pasta):
         gorros = re.findall(r"^\t(\w+) = \{ Scale = ([\d.]+), At = \{ ([^}]*) \}, Tilt = ([\d.]+) \}", f.read(), re.M)
     assert {n for n, *_ in gorros} == {"Pombo", "Caranguejo", "Cachorro", "Gato"}
     cena = lp.Model("Cena", limit=10**9, sharp=modelos["Gato"].sharp)
-    onde = {"Pombo": (3.3, 0.2), "Cachorro": (1.15, -0.2), "Gato": (-1.05, 0.1), "Caranguejo": (-3.3, -0.3)}
+    onde = {"Pombo": (3.0, 0.2), "Cachorro": (1.35, -0.2), "Gato": (-0.45, 0.1), "Caranguejo": (-2.35, -0.3)}
     for nome, escala, at, tilt in gorros:
         x, z = onde[nome]
         _por_na_cena(lp, cena, modelos[nome], (x, 0, z), giro=14)
@@ -3054,7 +3054,7 @@ def _bichos_de_gorro(pasta):
         for grupo in gorro.groups.values():
             grupo["bm"].transform(base)
         _por_na_cena(lp, cena, gorro, (x, 0, z), giro=14)
-    _foto(lp, cena, os.path.join(pasta, "bichos.png"), (0.6, 3.6, -11.5), (0, 1.0, 0), lente=50, tamanho=(1280, 720), amostras=24, chao=(236, 242, 252))
+    _foto(lp, cena, os.path.join(pasta, "bichos.png"), (-0.1, 2.6, -10.6), (-0.1, 1.05, 0), lente=50, tamanho=(1280, 720), amostras=24, chao=(150, 178, 214))
 
 
 def desenhos_natal_mapa(pasta):
