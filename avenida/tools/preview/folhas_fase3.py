@@ -2132,33 +2132,6 @@ FOLHAS.append(dict(
 )
 
 
-def desenho_resumo_e(desenho, pasta):
-    """O resumo da parte E, no Pillow em 1280 x 720: uma linha por folha (45 a 49)."""
-    linhas = [
-        ("45", "Lojas", "janelas e detalhes nas paredes dos lados"),
-        ("46", "Gramado", "árvores altas e floridas, flores e tocos"),
-        ("47", "Enfeites", "sete enfeites de caixinha viraram redondos"),
-        ("48", "Deserto", "ossadas, placas, postes e a estrela de nascer"),
-        ("49", "Em breve", "portal NOVAS ZONAS e praças cheias"),
-    ]
-    W, H = 1280, 720
-    img = Image.new("RGB", (W, H), sheet.CARTAO)
-    draw = ImageDraw.Draw(img)
-    pen = sheet._Pen(sheet.find_fonts(), 1)
-    cores = [sheet.AMARELO, (61, 139, 255), (255, 111, 181), (70, 200, 100)]
-    for i, (n, nome, texto) in enumerate(linhas):
-        y = 70 + i * 645 // 5
-        cor = cores[i % len(cores)]
-        draw.rounded_rectangle((30, y - 48, W - 30, y + 48), radius=22, fill=(31, 36, 58), outline=cor, width=5)
-        draw.text((70, y), n, font=pen("title", 50), fill=cor, anchor="lm")
-        draw.text((170, y), nome, font=pen("title", 44), fill=sheet.BRANCO, anchor="lm")
-        draw.text((430, y), texto, font=pen("label", 30), fill=sheet.APAGADO, anchor="lm")
-    img.save(os.path.join(pasta, f"{desenho['arquivo']}.png"))
-
-
-DESENHOS["50_acabamento"] = desenho_resumo_e  # junta ao registro de cima (a 50_acabamento, fechamento da parte E)
-
-
 # ---------------------------------------------------------------------------- as animações do corpo e a cena do bueiro (F-7)
 
 PELE, CAMISA, CALCA, SAPATO = "FFCC99", "3D8BFF", "2B3350", "F4F4F8"
@@ -2396,6 +2369,33 @@ FOLHAS.append(dict(
     nota="Como ler"
          "|Quadros posados, com a rua simplificada: não é o jogo rodando. A câmera, os tempos e o túnel são os da cena."
          "|Com Menos movimento ligado, a tela só escurece e abre na saída."))
+
+
+def desenho_resumo_e(desenho, pasta):
+    """O resumo da parte E, no Pillow em 1280 x 720: uma linha por folha (45 a 49)."""
+    linhas = [
+        ("45", "Lojas", "janelas e detalhes nas paredes dos lados"),
+        ("46", "Gramado", "árvores altas e floridas, flores e tocos"),
+        ("47", "Enfeites", "sete enfeites de caixinha viraram redondos"),
+        ("48", "Deserto", "ossadas, placas, postes e a estrela de nascer"),
+        ("49", "Em breve", "portal NOVAS ZONAS e praças cheias"),
+    ]
+    W, H = 1280, 720
+    img = Image.new("RGB", (W, H), sheet.CARTAO)
+    draw = ImageDraw.Draw(img)
+    pen = sheet._Pen(sheet.find_fonts(), 1)
+    cores = [sheet.AMARELO, (61, 139, 255), (255, 111, 181), (70, 200, 100)]
+    for i, (n, nome, texto) in enumerate(linhas):
+        y = 70 + i * 645 // 5
+        cor = cores[i % len(cores)]
+        draw.rounded_rectangle((30, y - 48, W - 30, y + 48), radius=22, fill=(31, 36, 58), outline=cor, width=5)
+        draw.text((70, y), n, font=pen("title", 50), fill=cor, anchor="lm")
+        draw.text((170, y), nome, font=pen("title", 44), fill=sheet.BRANCO, anchor="lm")
+        draw.text((430, y), texto, font=pen("label", 30), fill=sheet.APAGADO, anchor="lm")
+    img.save(os.path.join(pasta, f"{desenho['arquivo']}.png"))
+
+
+DESENHOS["50_acabamento"] = desenho_resumo_e  # junta ao registro de cima (a 50_acabamento, fechamento da parte E)
 
 
 def main(argv):
