@@ -28,7 +28,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # o painel do ranking e a coroa do primeiro lugar
            "Ranking",
            # as cinco lojinhas novas (parte D da noite): telhados e fachadas, itens, móveis
-           "Lojinhas", "LojinhasItens", "LojinhasMoveis"]
+           "Lojinhas", "LojinhasItens", "LojinhasMoveis",
+           # o Natal: a árvore da praça, o varal, a bengala, o boneco de neve, o Ladrão Noel e o gorro dos bichinhos
+           "Natal"]
 
 STATS = os.path.join(lp.OUT, "models.json")
 SHEET = os.path.join(HERE, "preview.jpg")
