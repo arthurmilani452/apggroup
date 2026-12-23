@@ -2164,7 +2164,7 @@ DESENHOS["50_acabamento"] = desenho_resumo_e  # junta ao registro de cima (a 50_
 # painel, a lista da tela é POSADA (no jogo quem escreve é a SurfaceGui da peça Screen).
 # nome: (script, a câmera da frente, a do outro lado, quanto a câmera se afasta)
 MODELOS_FUGA = {
-    "BombaFumaca": ("Fuga", (0.3, 0.42, -1.4), (-1.2, 0.5, 0.9), 4.1), "CascaBanana": ("Fuga", (0.75, 0.6, -1.3), (-0.4, 1.5, 1.0), 3.8),
+    "BombaFumaca": ("Fuga", (0.3, 0.42, -1.4), (-1.2, 0.5, 0.9), 4.1), "CascaBanana": ("Fuga", (0.75, 0.6, -1.3), (-0.4, 1.5, 1.0), 4.4),
     "Skate": ("Fuga", (1.3, 0.75, -0.9), (-1.25, 0.12, -0.5), 3.4), "LixeiraEsconde": ("Fuga", (0.6, 0.4, -1.4), (-1.2, 0.6, 0.8), 3.8),
     "ArbustoEsconde": ("Fuga", (0.4, 0.4, -1.4), (-1.3, 0.5, 0.8), 3.8), "PainelRanking": ("Ranking", (0.5, 0.12, -1.4), (-0.7, 0.3, 1.3), 3.6),
     "Coroa": ("Ranking", (0.45, 0.45, -1.4), (-1.0, 1.1, 0.9), 3.8),
