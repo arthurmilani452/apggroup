@@ -20,7 +20,7 @@ local Economy = {}
 
 local BASE_KINDS = { House = true, Fence = true, Farm = true }
 local PLOT_KINDS = { House = true, Fence = true, Farm = true, Treadmill = true, Stamina = true }
-local SHOP_KINDS = { Piston = true, Decoder = true, Weapon = true, Star = true }
+local SHOP_KINDS = { Piston = true, Decoder = true, Weapon = true, Star = true, Escape = true }
 
 local loaded: { [Player]: boolean } = {}
 local pushState: { [Player]: { last: number, pending: boolean } } = {}
@@ -92,6 +92,7 @@ function Economy.Snapshot(player: Player): any
 		Parts = data.Parts,
 		Blueprints = copy(data.Blueprints),
 		Weapons = copy(data.Weapons),
+		Escape = copy(data.Escape), -- { Smoke, Banana, Skate }
 		Security = Formulas.Security(data.Pistons or {}, house.Slots),
 		ProtectedUntil = tonumber(data.ProtectedUntil) or 0,
 		ShieldLeft = shield,

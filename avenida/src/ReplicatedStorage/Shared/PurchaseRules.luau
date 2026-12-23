@@ -8,6 +8,12 @@ local PurchaseRules = {}
 -- a Velocidade saiu (parte D, D-1): a esteira ("Treadmill") compra o próximo tier, guardado em profile.Treadmill.Tier
 local LEVELS = { House = true, Fence = true, Farm = true, Stamina = true }
 
+-- quantos desse item de fuga o jogador tem (o skate: 0 ou 1). Save antigo, sem o campo, conta como 0
+function PurchaseRules.EscapeCount(profile, id: string): number
+	local own = type(profile.Escape) == "table" and profile.Escape[id]
+	return if own == true then 1 elseif type(own) == "number" then own else 0
+end
+
 -- devolve (ok, custo, motivo)
 function PurchaseRules.Validate(profile, kind: string, id: string?)
 	local money, parts = 0, 0
@@ -58,6 +64,16 @@ function PurchaseRules.Validate(profile, kind: string, id: string?)
 			end
 			money, parts = Formulas.StarCost(id, owned + 1)
 		end
+	elseif kind == "Escape" then
+		-- só os da lista: Config.Escape tem outras tabelas (Hide, Sewer...) que não são de vender
+		if id == nil or not table.find(Config.Escape.Order, id) then
+			return false, nil, "NOT_FOR_SALE"
+		end
+		local def = Config.Escape[id]
+		if PurchaseRules.EscapeCount(profile, id) >= (def.Max or 1) then
+			return false, nil, if def.Max then "ESCAPE_MAX" else "ESCAPE_OWNED"
+		end
+		money = def.Price
 	else
 		return false, nil, "NOT_FOR_SALE"
 	end
@@ -94,6 +110,12 @@ function PurchaseRules.Apply(profile, kind: string, id: string?): (boolean, stri
 	elseif kind == "Weapon" then
 		profile.Weapons[id :: string] = 1
 		profile.Blueprints[id :: string] = nil
+	elseif kind == "Escape" then
+		if type(profile.Escape) ~= "table" then
+			profile.Escape = { Smoke = 0, Banana = 0, Skate = false }
+		end
+		local have = PurchaseRules.EscapeCount(profile, id :: string)
+		profile.Escape[id :: string] = if Config.Escape[id :: string].Max then have + 1 else true
 	else
 		profile.Weapons[id :: string] += 1
 	end

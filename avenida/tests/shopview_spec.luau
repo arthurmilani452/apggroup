@@ -101,4 +101,14 @@ return function(t)
 		t.check(type(Config.UI.Panel.Shop.CardColors[id]) == "string", "sem cor: " .. id)
 		t.check(Strings.pt["SHOP_SAY_" .. id] ~= nil and Strings.en["SHOP_SAY_" .. id] ~= nil, "sem frase: " .. id)
 	end
+
+	-- a aba Fuga
+	b = V.Button(snap({ Wallet = 2500 }), "Escape", "Smoke")
+	t.eq(b.Ok, true) t.eq(b.Key, "SHOP_BTN_BUY") t.eq(b.Money, 2500)
+	b = V.Button(snap({ Wallet = 300 }), "Escape", "Banana")
+	t.eq(b.Key, "SHOP_BTN_MONEY") t.eq(b.Args.amount, 500)
+	b = V.Button(snap({ Wallet = 1e9, Escape = { Smoke = 3, Banana = 0, Skate = true } }), "Escape", "Smoke")
+	t.eq(b.Ok, false) t.eq(b.Key, "SHOP_BTN_MAX")
+	b = V.Button(snap({ Wallet = 1e9, Escape = { Smoke = 3, Banana = 0, Skate = true } }), "Escape", "Skate")
+	t.eq(b.Ok, false) t.eq(b.Key, "SHOP_YOURS")
 end

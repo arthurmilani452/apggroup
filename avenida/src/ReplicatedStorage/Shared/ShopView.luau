@@ -54,8 +54,11 @@ function ShopView.Button(snap: any, kind: string, id: string): Button
 	end
 	local ok, _, reason = PurchaseRules.Validate(snap, kind, id)
 	local view: Button = { Ok = ok, Kind = kind, Key = "", Args = {}, Money = 0, Parts = 0, Note = nil }
-	if reason == "MAX_LEVEL" then
+	if reason == "MAX_LEVEL" or reason == "ESCAPE_MAX" then
 		view.Key = "SHOP_BTN_MAX"
+		return view
+	elseif reason == "ESCAPE_OWNED" then
+		view.Key = "SHOP_YOURS"
 		return view
 	elseif reason == "NOT_FOR_SALE" or reason == "DISABLED" then
 		view.Key = "SHOP_ONLY_HEIST"
@@ -64,7 +67,7 @@ function ShopView.Button(snap: any, kind: string, id: string): Button
 	if kind == "Star" then
 		view.Money, view.Parts = Formulas.StarCost(id, starOf(snap, id) + 1)
 	else
-		local def = if kind == "Weapon" then Config.Weapons[id] elseif kind == "Piston" then Config.Pistons[id] else Config.Decoders[id]
+		local def = if kind == "Weapon" then Config.Weapons[id] elseif kind == "Piston" then Config.Pistons[id] elseif kind == "Escape" then Config.Escape[id] else Config.Decoders[id]
 		view.Money = def.Price
 	end
 	if ok then

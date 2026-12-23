@@ -57,6 +57,7 @@ local function defaultData()
 		Parts = 0,
 		Blueprints = {},
 		Weapons = { Soco = 1 },
+		Escape = { Smoke = 0, Banana = 0, Skate = false }, -- as ferramentas de fuga (aba "Fuga" do ferro-velho)
 		PlayTime = 0,
 		ProtectedUntil = 0, -- proteção pós-roubo (segundos Unix do servidor)
 		ShieldUntil = 0, -- fim do escudo de novato visto pela placa (0 = sem escudo)

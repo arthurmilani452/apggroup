@@ -83,4 +83,22 @@ return function(t)
 	for _, k in { "DISABLED", "NOT_FOR_SALE", "OWNED", "NOT_OWNED", "MAX_LEVEL", "NEED_BLUEPRINT", "NO_MONEY", "NO_PARTS" } do
 		t.check(Strings.pt[k] ~= nil and Strings.en[k] ~= nil, "string " .. k)
 	end
+
+	-- ferramentas de fuga
+	p = fresh(); p.Wallet = 10^6 -- um save antigo, sem Escape, lê como zerado
+	for n = 1, 3 do
+		local before = p.Wallet
+		t.check(PR.Apply(p, "Escape", "Smoke"), "fumaça " .. n); t.eq(p.Escape.Smoke, n); t.eq(before - p.Wallet, 2500, "a fumaça custa 2.500")
+	end
+	t.eq(select(2, PR.Apply(p, "Escape", "Smoke")), "ESCAPE_MAX", "a quarta fumaça"); t.eq(p.Escape.Smoke, 3)
+	local had = p.Wallet
+	for _ = 1, 3 do t.check(PR.Apply(p, "Escape", "Banana")) end
+	t.eq(had - p.Wallet, 2400, "três cascas a 800"); t.eq(select(2, PR.Apply(p, "Escape", "Banana")), "ESCAPE_MAX")
+	had = p.Wallet
+	t.check(PR.Apply(p, "Escape", "Skate"), "skate"); t.eq(had - p.Wallet, 60000); t.eq(p.Escape.Skate, true)
+	t.eq(select(2, PR.Apply(p, "Escape", "Skate")), "ESCAPE_OWNED", "o skate é um só"); t.eq(p.Wallet, had - 60000, "a recusa não cobra")
+	p = fresh(); p.Wallet = 2499
+	t.eq(select(3, PR.Validate(p, "Escape", "Smoke")), "NO_MONEY")
+	for _, id in { "Hide", "Sewer", "Keys", "Order", "x" } do t.eq(select(3, PR.Validate(p, "Escape", id)), "NOT_FOR_SALE", id) end
+	t.eq(select(3, PR.Validate(p, "Escape", nil)), "NOT_FOR_SALE", "sem id")
 end

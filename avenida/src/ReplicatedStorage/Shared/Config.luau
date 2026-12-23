@@ -915,6 +915,7 @@ Config.UI = {
 			CardColors = {
 				Soco = "#FF9A2E", Chinelo = "#19C7EA", TacoMadeira = "#C5DF1E", PeDeCabra = "#2F8DF0", Estilingue = "#A06BE8", TacoAluminio = "#F04A92", Pistola = "#FF6A5A",
 				Ferro = "#8FA3C8", Aco = "#3A78FF", Blindado = "#FFB020", Comum = "#35D97C", Raro = "#3A78FF", Epico = "#A06BE8",
+				Smoke = "#8E7BFF", Banana = "#19C7EA", Skate = "#FF6A5A",
 			},
 		},
 		TabTween = 0.25,

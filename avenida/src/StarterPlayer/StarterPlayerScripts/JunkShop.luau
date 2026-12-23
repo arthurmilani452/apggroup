@@ -1,6 +1,6 @@
 --[[
 	JunkShop (ModuleScript em StarterPlayer > StarterPlayerScripts)
-	O Ferro-Velho: uma peça grande por vez, com três abas (Armas, Pistões, Decodificadores). Lista à esquerda; no meio a peça em 3D
+	O Ferro-Velho: uma peça grande por vez, com quatro abas (Armas, Pistões, Decodificadores, Fuga). Lista à esquerda; no meio a peça em 3D
 	(arrastar gira), a fala do mecânico e a comparação com a arma em uso; embaixo o preço, o que sobra e o botão de comprar.
 	Na primeira vez da sessão a porta de aço bate e sobe; tocar em qualquer lugar pula.
 	  JunkShop.Start()           - liga o ProximityPrompt do balcão (o servidor não faz nada no Triggered: a tela abre o painel)
@@ -20,6 +20,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local PurchaseRules = require(Shared:WaitForChild("PurchaseRules"))
 local ShopView = require(Shared:WaitForChild("ShopView"))
 local WeaponBuilder = require(Shared:WaitForChild("WeaponBuilder"))
 
@@ -84,6 +85,19 @@ local TABS = {
 		Icons = { Comum = "decod_comum", Raro = "decod_raro", Epico = "decod_epico" },
 		Name = function(id: string): string
 			return T("SHOP_DECODER", { name = T("HUD_DEC_" .. id) })
+		end,
+	},
+	-- Fuga: de usar e acabar (até Max) ou de uma vez só (o skate); as barras mostram quantos ele tem de cada um
+	{
+		Kind = "Escape",
+		Tab = "TAB_ESCAPE",
+		Ids = Config.Escape.Order,
+		Defs = Config.Escape,
+		Own = "Escape",
+		Points = "SHOP_ESCAPE_BAG",
+		Icons = { Smoke = "fumaca", Banana = "casca_banana", Skate = "skate" },
+		Name = function(id: string): string
+			return T("ESCAPE_" .. id)
 		end,
 	},
 }
@@ -292,6 +306,9 @@ local function setBar(row: any, now: number, new: number, color: Color3, animate
 end
 
 local function owned(tab: any, id: string): number
+	if tab.Kind == "Escape" then
+		return PurchaseRules.EscapeCount(latest, id)
+	end
 	return (latest[tab.Own] or {})[id] or 0
 end
 
@@ -314,9 +331,10 @@ local function refreshCompare(s: any, animate: boolean)
 		end
 		return
 	end
-	-- pistão e decodificador: os pontos de cada um da aba, com o escolhido aceso
+	-- pistão e decodificador: os pontos de cada um da aba, com o escolhido aceso; fuga: quantos ele tem de cada um
+	local bag = tab.Kind == "Escape"
 	local best = 0
-	for _, other in tab.Ids do
+	for _, other in if bag then {} else tab.Ids do
 		best = math.max(best, tab.Defs[other].Points)
 	end
 	s.Against.Text = T(tab.Points)
@@ -325,11 +343,12 @@ local function refreshCompare(s: any, animate: boolean)
 		local other = tab.Ids[i]
 		row.Frame.Visible = other ~= nil
 		if other then
-			local points = tab.Defs[other].Points
+			local points = if bag then owned(tab, other) else tab.Defs[other].Points
+			local full = if bag then tab.Defs[other].Max or 1 else best
 			row.Name.Text = tab.Name(other)
-			row.Name.Size = UDim2.new(0.8, 0, 0, 28)
-			row.Value.Text = tostring(points)
-			setBar(row, 0, points / best, if other == id then C.Gain else C.Before, animate)
+			row.Name.Size = UDim2.new(if bag then 0.62 else 0.8, 0, 0, 28)
+			row.Value.Text = if bag then T("ESCAPE_COUNT", { n = points, max = full }) else tostring(points)
+			setBar(row, 0, points / full, if other == id then C.Gain else C.Before, animate)
 			row.Name.TextColor3 = if other == id then C.White else C.Mute
 			row.Value.TextColor3 = row.Name.TextColor3
 		end
@@ -349,6 +368,8 @@ local function refreshRow(s: any, id: string)
 				note = T("SHOP_PLUS_BLUEPRINT", { price = note })
 			end
 		end
+	elseif tab.Kind == "Escape" and owned(tab, id) >= (tab.Defs[id].Max or 1) then
+		note, color = if tab.Defs[id].Max then T("ESCAPE_COUNT", { n = owned(tab, id), max = tab.Defs[id].Max }) else T("SHOP_OWNED"), C.Gain
 	else
 		local price = tab.Defs[id].Price
 		note = if price then money(price) else T("SHOP_ONLY_HEIST")
@@ -425,7 +446,7 @@ local function choose(s: any, id: string)
 	s.Title.Text = tab.Name(id)
 	s.Card.BackgroundColor3 = Color3.fromHex(S.CardColors[id])
 	local def = Config.Weapons[id] or {}
-	s.Say.Text = if tab.Say then T(tab.Say) else T("SHOP_SAY_" .. id, { mult = def.GateMult, mag = def.Magazine })
+	s.Say.Text = if tab.Say then T(tab.Say) else T("SHOP_SAY_" .. id, { mult = def.GateMult, mag = def.Magazine, max = (Config.Escape[id] or {}).Max })
 	UI.popIn(s.Balloon)
 	s.Buy.NextSelectionLeft = s.Entries[id].Button
 	scrollTo(s)
