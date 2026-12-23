@@ -3010,14 +3010,14 @@ FOLHAS.append(dict(
 
 # ---- 80_natal_praca e 81_natal_mapa: o evento de Natal ligado (export.py --natal: a cena do Config.Natal e a neve do NatalRules)
 NATAL_PRACA = {
-    "nascer": ("cam:0,11,58:0,15.5,0:0", ["--clima"]),
-    "noite": ("cam:-40,9,38:2,16,-2:0", ["--clima", "--clock=21.5"]),
-    "noel": ("cam:5.5,5.4,19:0,4.2,7:0", ["--clima"]),
-    "alto": ("cam:58,46,52:-4,6,-4:0", ["--clima"]),
+    "dia": ("cam:-28,8,46:3,14,-4:0", ["--clima"]),
+    "noite": ("cam:-28,8,46:3,15,-4:0", ["--clima", "--clock=21.5"]),
+    "noel": ("cam:4.5,5,18.5:-0.6,4.3,7:0", ["--clima"]),
+    "alto": ("cam:62,40,46:0,7,-2:0", ["--clima"]),
 }
 NATAL_MAPA = {
-    "bairro": ("calcada", ["--clima"]),
-    "bases": ("cam:-70,16,62:-118,6,-6:0", ["--clima"]),
+    "bairro": ("cam:200,14,-60:150,5,-110:1", ["--clima"]),
+    "bases": ("cam:-60,26,40:-130,4,-10:0", ["--clima"]),
     "praia": ("cam:300,9,-16:352,6,12:2", ["--clima"]),
     "neon": ("cam:660,9,-14:720,10,14:4", ["--clima"]),
     "nobre": ("cam:850,9,14:905,8,-16:5", ["--clima"]),
@@ -3041,8 +3041,8 @@ FOLHAS.append(dict(
     nome="80_natal_praca", titulo="Natal na praça", desenhos="natal_praca", colunas=2,
     subtitulo="Uma árvore gigante no lugar do chafariz, varais de luz até os postes e o Ladrão Noel com um presente por dia.",
     fotos=[
-        ("nascer", None, [], "Quem entra no jogo vê isto|A árvore logo em frente de onde todo mundo nasce"),
-        ("noite", None, [], "De noite|As luzes da árvore e dos varais acendem uma de cada vez"),
+        ("dia", None, [], "De dia|A árvore fica logo em frente de onde todo mundo nasce"),
+        ("noite", None, [], "De noite|A árvore acende, e as luzes dos varais piscam uma cor de cada vez"),
         ("noel", None, [], "O Ladrão Noel|Segure E para abrir o presente do dia"),
         ("alto", None, [], "De cima|Bengalas na entrada de cada base e bonecos de neve na saída da avenida"),
     ],
@@ -3053,7 +3053,7 @@ FOLHAS.append(dict(
     nome="81_natal_mapa", titulo="Natal no mapa", desenhos="natal_mapa",
     subtitulo="Neve caindo em todos os bairros, pousada nas copas e nos telhados, e gorro nos bichinhos.",
     fotos=[
-        ("bairro", None, [], "O Bairro|O gramado e os telhados brancos"),
+        ("bairro", None, [], "O Bairro|O gramado, os telhados e as copas com neve"),
         ("bases", None, [], "As bases|Neve em volta da casa de cada jogador"),
         ("praia", None, [], "A Praia|A areia continua, com neve caindo em cima"),
         ("neon", None, [], "Cidade Neon|A neve pega a cor dos letreiros"),
