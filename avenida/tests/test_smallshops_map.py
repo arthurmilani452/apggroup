@@ -134,7 +134,7 @@ def test_lots_are_empty(mapa):
     """Nada do mapa entra no terreno: nem âncora de modelo (com 1 stud de folga), nem peça que se vê ou que colide (fora o chão)."""
     ws, folder, _, anchors = mapa
     mine = {id(i) for i in _walk(folder)}
-    names = set(small.max_triangles())
+    names = set(small.max_triangles()) | {kind for side in small.SIDES.values() for kind, _, _ in side}  # e os detalhes das paredes dela
     for sid in IDS:
         cx, cz, w, d = small.footprint(sid)
         near = [(n, p) for n, p, _, _ in anchors if n not in names and _hits(p, p, (cx, cz, w + 2, d + 1))]
@@ -291,7 +291,7 @@ def test_room_to_walk_around(mapa):
         assert len(stands) == 3
         for name, lo, hi in stands:
             for other, lo2, hi2 in solids:
-                if (lo2, hi2) == (lo, hi) or other in ("Counter", "Register"):
+                if (lo2, hi2) == (lo, hi) or other in ("Counter", "CounterTop", "Register"):
                     continue
                 gap = math.hypot(max(lo2[0] - hi[0], lo[0] - hi2[0], 0), max(lo2[2] - hi[2], lo[2] - hi2[2], 0))
                 assert gap >= 2.5, (sid, name, other, round(gap, 2))
@@ -312,10 +312,10 @@ def test_door_faces_the_street(mapa):
 
 
 def test_part_count_per_shop(mapa):
-    """Cada lojinha tem no máximo 36 peças (o mapa inteiro tem teto, test_part_budget)."""
+    """Cada lojinha tem no máximo 45 peças (o mapa inteiro tem teto, test_part_budget)."""
     _, _, models, _ = mapa
     counts = {sid: sum(1 for p in _walk(models[sid]) if p.get("class") in PART_CLASSES) for sid in IDS}
-    assert max(counts.values()) <= 36, counts
+    assert max(counts.values()) <= 45, counts
 
 
 def test_models_follow_the_contract():

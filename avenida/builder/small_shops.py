@@ -69,6 +69,7 @@ SHOPS = {
         items=(("FichasArcade", (255, 204, 64)), ("CartuchoRaro", (120, 120, 140)), ("PeluciaGarra", (255, 130, 200))),
         furniture=(("Fliperama", (3.5, 7, 3.5), (255, 62, 190)), ("MaquinaGarra", (5, 8, 5), (36, 214, 236))),
         mark=("box", 3.6, (15, 6, 4), (240, 240, 250)), lamp=(214, 150, 255),
+        glow={"Letra": (255, 214, 64), "Moldura": (96, 70, 226)},  # o nome amarelo e as vitrines roxas: o neon ciano do modelo estourava
     ),
     "Relojoaria": dict(
         zone=5, side=-1, start=860,
@@ -81,6 +82,10 @@ SHOPS = {
 }
 # O máximo de triângulos de cada modelo no contrato: a conta por vista usa isto enquanto o modelo não está no models.json
 LIMITS = dict(Telhado=1500, Fachada=2500, Movel=700, Item=400)
+
+# Os detalhes das paredes de fora (os modelos do DetalhesParede.py, como nas lojas grandes), que eram lisas: por lado, (modelo, distância a
+# partir da frente, altura do pé); por baixo, só o primeiro bloco de cada um. Todos ficam acima da cabeça de quem passa ao lado
+SIDES = {-1: (("Cartaz", 7.0, 3.4), ("JanelaLateral", 17.0, 3.2)), 1: (("JanelaLateral", 9.0, 3.2), ("ArCondicionado", 20.0, 6.0))}
 
 # As peças que se mexem (o WorldLife, na tela): {modelo: ({rótulo: (ponto, eixo)}, os atributos da âncora)}. Os pontos são os do spin_axes
 # do models.json (o test_smallshops_map.py confere): o robô acena e a corda dele gira, o relógio marca a hora do jogo e o pêndulo balança
@@ -244,10 +249,10 @@ def _mark(model, sid, spec, face):
         decor.C(model, "Mark", x, y, z, *size, color, axis=kind[-1], exact=True)
 
 
-def _swap(model, name, at, face):
+def _swap(model, name, at, face, colors=None):
     """Marca `model` para trocar pelo modelo `name` do Blender, com o vidro transparente e as peças que se mexem (MOVES)."""
     parts, moves = MOVES.get(name, (None, {}))
-    anchor(model, name, *at, ry=face, alphas=interiors.GLASS_ALPHA, parts=parts)
+    anchor(model, name, *at, ry=face, colors=colors, alphas=interiors.GLASS_ALPHA, parts=parts)
     model.attributes.update(moves)
 
 
@@ -283,7 +288,7 @@ def build_shop(sid):
     # (a faixa um GAP mais alta e mais estreita: não cintila com o telhado nem com as paredes)
     decor.sign(front, "Band", *at(0, (dh + H + GAP) / 2, 0), W - 2 * GAP, H - dh + GAP, T, spec["trim"], spec["sign"], spec["text"], ry=face,
                key=f"SIGN_{sid}", solid=True)
-    _swap(front, f"Fachada{sid}", at(0, 0, 0), face)
+    _swap(front, f"Fachada{sid}", at(0, 0, 0), face, spec.get("glow"))
     front.attributes["NightGlow"] = "Letra"
     front.attributes["NightSign"] = True  # o nome acende sempre à noite, como o do Museu
 
@@ -298,6 +303,16 @@ def build_shop(sid):
         u, d = (-1, 1)[k] * FURNITURE_U, DEPTH - T - GAP - size[2] / 2
         block(piece, "Block", u, size[1] / 2, d, size, color)
         _swap(piece, name, at(u, 0, d), face)
+
+    for k, details in SIDES.items():
+        for kind, d, y in details:
+            detail = Inst("Model", kind)
+            shop.add(detail)
+            colors = {"JanelaLateral": {"Frame": spec["trim"]}, "Cartaz": {"Poster": spec["trim"]}}.get(kind, {})
+            name, (_, by, bz), size, color, material = shops.WALL_BLOCKS[kind][0]
+            turn = -90.0 * k * spec["side"]
+            common.pbox(detail, name, *at(k * (W / 2 - bz), y + by, d), *size, spec["trim"] if colors else color, material, ry=turn, **shops.VISUAL)
+            anchor(detail, kind, *at(k * W / 2, y, d), ry=turn, colors=colors)
 
     items = Inst("Folder", "LootItems")
     for slot, ((rarity, u, d), (name, color)) in enumerate(zip(SPOTS, spec["items"]), 1):
@@ -318,7 +333,8 @@ def build_shop(sid):
     shop.add(items)
 
     decor.C(shop, "Rug", *at(0, 0.04, 8), 0.12, 9.0, spec["trim"], exact=True, shadow=False)
-    block(shop, "Counter", 0, 1.6, REGISTER_D, (8, 3.2, 3), spec["counter"])
+    block(shop, "Counter", 0, 1.45, REGISTER_D, (8, 2.9, 3), spec["counter"])
+    block(shop, "CounterTop", 0, 3.05, REGISTER_D, (8.6, 0.3, 3.6), spec["trim"])
     register = block(shop, "Register", 0, 3.2 + 0.8, REGISTER_D, (2.8, 1.6, 2), (255, 200, 61))
     register.attributes["ShopId"] = sid
 

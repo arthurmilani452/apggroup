@@ -201100,9 +201100,161 @@ return ZoneLight
         </Item>
         <Item class="Model" referent="11990">
           <Properties>
-            <string name="Name">Pedestal</string>
+            <string name="Name">Cartaz</string>
+            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgYAAABDYXJ0YXoMAAAAQ29sb3JfUG9zdGVyD8XERD/FxMQ+0dBQPg==</BinaryString>
           </Properties>
           <Item class="Part" referent="11991">
+            <Properties>
+              <string name="Name">Poster</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>131.5</X><Y>6.5</Y><Z>-35</Z><R00>0</R00><R01>0</R01><R02>-1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">12870196</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>4.4</X><Y>5.8</Y><Z>0.22</Z></Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="11992">
+            <Properties>
+              <string name="Name">Anchor</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>131.5</X><Y>3.6</Y><Z>-35</Z><R00>0</R00><R01>0</R01><R02>-1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <bool name="CastShadow">false</bool>
+              <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>0.2</X><Y>0.2</Y><Z>0.2</Z></Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">1</float>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="11993">
+          <Properties>
+            <string name="Name">JanelaLateral</string>
+            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAg0AAABKYW5lbGFMYXRlcmFsCwAAAENvbG9yX0ZyYW1lD8XERD/FxMQ+0dBQPg==</BinaryString>
+          </Properties>
+          <Item class="Part" referent="11994">
+            <Properties>
+              <string name="Name">Frame</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>131.75</X><Y>7.7</Y><Z>-45</Z><R00>0</R00><R01>0</R01><R02>-1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">12870196</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>6.1</X><Y>7.7</Y><Z>0.8</Z></Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="11995">
+            <Properties>
+              <string name="Name">Anchor</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>131.5</X><Y>3.4</Y><Z>-45</Z><R00>0</R00><R01>0</R01><R02>-1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <bool name="CastShadow">false</bool>
+              <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>0.2</X><Y>0.2</Y><Z>0.2</Z></Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">1</float>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="11996">
+          <Properties>
+            <string name="Name">JanelaLateral</string>
+            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAg0AAABKYW5lbGFMYXRlcmFsCwAAAENvbG9yX0ZyYW1lD8XERD/FxMQ+0dBQPg==</BinaryString>
+          </Properties>
+          <Item class="Part" referent="11997">
+            <Properties>
+              <string name="Name">Frame</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>95.25</X><Y>7.7</Y><Z>-37</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">12870196</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>6.1</X><Y>7.7</Y><Z>0.8</Z></Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="11998">
+            <Properties>
+              <string name="Name">Anchor</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>95.5</X><Y>3.4</Y><Z>-37</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <bool name="CastShadow">false</bool>
+              <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>0.2</X><Y>0.2</Y><Z>0.2</Z></Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">1</float>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="11999">
+          <Properties>
+            <string name="Name">ArCondicionado</string>
+            <BinaryString name="AttributesSerialize">AQAAAAcAAABNb2RlbDNEAg4AAABBckNvbmRpY2lvbmFkbw==</BinaryString>
+          </Properties>
+          <Item class="Part" referent="12000">
+            <Properties>
+              <string name="Name">Body</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>94.3</X><Y>8.65</Y><Z>-48</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">15528178</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>5.4</X><Y>3.3</Y><Z>2.1</Z></Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="12001">
+            <Properties>
+              <string name="Name">Anchor</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>95.5</X><Y>6.2</Y><Z>-48</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <bool name="CastShadow">false</bool>
+              <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>0.2</X><Y>0.2</Y><Z>0.2</Z></Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">1</float>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="12002">
+          <Properties>
+            <string name="Name">Pedestal</string>
+          </Properties>
+          <Item class="Part" referent="12003">
             <Properties>
               <string name="Name">Stand</string>
               <bool name="Anchored">true</bool>
@@ -201115,7 +201267,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="11992">
+          <Item class="Part" referent="12004">
             <Properties>
               <string name="Name">Ring</string>
               <bool name="Anchored">true</bool>
@@ -201132,11 +201284,11 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="11993">
+        <Item class="Model" referent="12005">
           <Properties>
             <string name="Name">Pedestal</string>
           </Properties>
-          <Item class="Part" referent="11994">
+          <Item class="Part" referent="12006">
             <Properties>
               <string name="Name">Stand</string>
               <bool name="Anchored">true</bool>
@@ -201149,7 +201301,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="11995">
+          <Item class="Part" referent="12007">
             <Properties>
               <string name="Name">Ring</string>
               <bool name="Anchored">true</bool>
@@ -201166,11 +201318,11 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="11996">
+        <Item class="Model" referent="12008">
           <Properties>
             <string name="Name">Pedestal</string>
           </Properties>
-          <Item class="Part" referent="11997">
+          <Item class="Part" referent="12009">
             <Properties>
               <string name="Name">Stand</string>
               <bool name="Anchored">true</bool>
@@ -201183,7 +201335,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="11998">
+          <Item class="Part" referent="12010">
             <Properties>
               <string name="Name">Ring</string>
               <bool name="Anchored">true</bool>
@@ -201200,16 +201352,16 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Folder" referent="11999">
+        <Item class="Folder" referent="12011">
           <Properties>
             <string name="Name">LootItems</string>
           </Properties>
-          <Item class="Model" referent="12000">
+          <Item class="Model" referent="12012">
             <Properties>
               <string name="Name">LootItem</string>
               <BinaryString name="AttributesSerialize">CAAAAAYAAABTaG9wSWQCBwAAAFBhZGFyaWEEAAAAU2xvdAYAAAAAAADwPwYAAABSYXJpdHkCBQAAAENvbXVtBAAAAEl0ZW0CCgAAAFBhb0ZyYW5jZXMHAAAATW9kZWwzRAIKAAAAUGFvRnJhbmNlcwoAAABQaXZvdF9JdGVtEQAAAAAAAAAAAAAAAAkAAABBeGlzX0l0ZW0RAAAAAAAAgD8AAAAABAAAAFNwaW4CBgAAAEl0ZW06Ng==</BinaryString>
             </Properties>
-            <Item class="Part" referent="12001">
+            <Item class="Part" referent="12013">
               <Properties>
                 <string name="Name">Item</string>
                 <bool name="Anchored">true</bool>
@@ -201225,7 +201377,7 @@ return ZoneLight
                 <token name="TopSurface">0</token>
               </Properties>
             </Item>
-            <Item class="Part" referent="12002">
+            <Item class="Part" referent="12014">
               <Properties>
                 <string name="Name">Anchor</string>
                 <bool name="Anchored">true</bool>
@@ -201241,12 +201393,12 @@ return ZoneLight
                 <token name="TopSurface">0</token>
                 <float name="Transparency">1</float>
               </Properties>
-              <Item class="Attachment" referent="12003">
+              <Item class="Attachment" referent="12015">
                 <Properties>
                   <string name="Name">ItemLight</string>
                   <CoordinateFrame name="CFrame"><X>0</X><Y>3.2</Y><Z>-1.2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
                 </Properties>
-                <Item class="PointLight" referent="12004">
+                <Item class="PointLight" referent="12016">
                   <Properties>
                     <string name="Name">Light</string>
                     <float name="Brightness">2.5</float>
@@ -201258,12 +201410,12 @@ return ZoneLight
               </Item>
             </Item>
           </Item>
-          <Item class="Model" referent="12005">
+          <Item class="Model" referent="12017">
             <Properties>
               <string name="Name">LootItem</string>
               <BinaryString name="AttributesSerialize">CAAAAAYAAABTaG9wSWQCBwAAAFBhZGFyaWEEAAAAU2xvdAYAAAAAAAAAQAYAAABSYXJpdHkCBAAAAFJhcm8EAAAASXRlbQILAAAAQm9sb01vcmFuZ28HAAAATW9kZWwzRAILAAAAQm9sb01vcmFuZ28KAAAAUGl2b3RfSXRlbREAAAAAAAAAAAAAAAAJAAAAQXhpc19JdGVtEQAAAAAAAIA/AAAAAAQAAABTcGluAgYAAABJdGVtOjY=</BinaryString>
             </Properties>
-            <Item class="Part" referent="12006">
+            <Item class="Part" referent="12018">
               <Properties>
                 <string name="Name">Item</string>
                 <bool name="Anchored">true</bool>
@@ -201279,7 +201431,7 @@ return ZoneLight
                 <token name="TopSurface">0</token>
               </Properties>
             </Item>
-            <Item class="Part" referent="12007">
+            <Item class="Part" referent="12019">
               <Properties>
                 <string name="Name">Anchor</string>
                 <bool name="Anchored">true</bool>
@@ -201295,12 +201447,12 @@ return ZoneLight
                 <token name="TopSurface">0</token>
                 <float name="Transparency">1</float>
               </Properties>
-              <Item class="Attachment" referent="12008">
+              <Item class="Attachment" referent="12020">
                 <Properties>
                   <string name="Name">ItemLight</string>
                   <CoordinateFrame name="CFrame"><X>0</X><Y>3.2</Y><Z>-1.2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
                 </Properties>
-                <Item class="PointLight" referent="12009">
+                <Item class="PointLight" referent="12021">
                   <Properties>
                     <string name="Name">Light</string>
                     <float name="Brightness">2.5</float>
@@ -201312,12 +201464,12 @@ return ZoneLight
               </Item>
             </Item>
           </Item>
-          <Item class="Model" referent="12010">
+          <Item class="Model" referent="12022">
             <Properties>
               <string name="Name">LootItem</string>
               <BinaryString name="AttributesSerialize">CAAAAAYAAABTaG9wSWQCBwAAAFBhZGFyaWEEAAAAU2xvdAYAAAAAAAAIQAYAAABSYXJpdHkCBQAAAEVwaWNvBAAAAEl0ZW0CCQAAAFNvbmhvT3VybwcAAABNb2RlbDNEAgkAAABTb25ob091cm8KAAAAUGl2b3RfSXRlbREAAAAAAAAAAAAAAAAJAAAAQXhpc19JdGVtEQAAAAAAAIA/AAAAAAQAAABTcGluAgYAAABJdGVtOjY=</BinaryString>
             </Properties>
-            <Item class="Part" referent="12011">
+            <Item class="Part" referent="12023">
               <Properties>
                 <string name="Name">Item</string>
                 <bool name="Anchored">true</bool>
@@ -201333,7 +201485,7 @@ return ZoneLight
                 <token name="TopSurface">0</token>
               </Properties>
             </Item>
-            <Item class="Part" referent="12012">
+            <Item class="Part" referent="12024">
               <Properties>
                 <string name="Name">Anchor</string>
                 <bool name="Anchored">true</bool>
@@ -201349,12 +201501,12 @@ return ZoneLight
                 <token name="TopSurface">0</token>
                 <float name="Transparency">1</float>
               </Properties>
-              <Item class="Attachment" referent="12013">
+              <Item class="Attachment" referent="12025">
                 <Properties>
                   <string name="Name">ItemLight</string>
                   <CoordinateFrame name="CFrame"><X>0</X><Y>3.2</Y><Z>-1.2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
                 </Properties>
-                <Item class="PointLight" referent="12014">
+                <Item class="PointLight" referent="12026">
                   <Properties>
                     <string name="Name">Light</string>
                     <float name="Brightness">2.5</float>
@@ -201367,7 +201519,7 @@ return ZoneLight
             </Item>
           </Item>
         </Item>
-        <Item class="Part" referent="12015">
+        <Item class="Part" referent="12027">
           <Properties>
             <string name="Name">Rug</string>
             <bool name="Anchored">true</bool>
@@ -201384,19 +201536,31 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12016">
+        <Item class="Part" referent="12028">
           <Properties>
             <string name="Name">Counter</string>
             <bool name="Anchored">true</bool>
             <token name="BottomSurface">0</token>
-            <CoordinateFrame name="CFrame"><X>113.5</X><Y>1.8</Y><Z>-43</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+            <CoordinateFrame name="CFrame"><X>113.5</X><Y>1.65</Y><Z>-43</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
             <Color3uint8 name="Color3uint8">9852978</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>8</X><Y>3.2</Y><Z>3</Z></Vector3>
+            <Vector3 name="size"><X>8</X><Y>2.9</Y><Z>3</Z></Vector3>
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12017">
+        <Item class="Part" referent="12029">
+          <Properties>
+            <string name="Name">CounterTop</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>113.5</X><Y>3.25</Y><Z>-43</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">12870196</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>8.6</X><Y>0.3</Y><Z>3.6</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="12030">
           <Properties>
             <string name="Name">Register</string>
             <bool name="Anchored">true</bool>
@@ -201409,7 +201573,7 @@ return ZoneLight
             <BinaryString name="AttributesSerialize">AQAAAAYAAABTaG9wSWQCBwAAAFBhZGFyaWE=</BinaryString>
           </Properties>
         </Item>
-        <Item class="Part" referent="12018">
+        <Item class="Part" referent="12031">
           <Properties>
             <string name="Name">FechadoSign</string>
             <bool name="Anchored">true</bool>
@@ -201424,7 +201588,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
-          <Item class="SurfaceGui" referent="12019">
+          <Item class="SurfaceGui" referent="12032">
             <Properties>
               <string name="Name">Gui</string>
               <bool name="AutoLocalize">false</bool>
@@ -201434,7 +201598,7 @@ return ZoneLight
               <float name="PixelsPerStud">24</float>
               <token name="SizingMode">1</token>
             </Properties>
-            <Item class="TextLabel" referent="12020">
+            <Item class="TextLabel" referent="12033">
               <Properties>
                 <string name="Name">Text</string>
                 <float name="BackgroundTransparency">1</float>
@@ -201448,7 +201612,7 @@ return ZoneLight
               </Properties>
             </Item>
           </Item>
-          <Item class="PointLight" referent="12021">
+          <Item class="PointLight" referent="12034">
             <Properties>
               <string name="Name">Light</string>
               <float name="Brightness">3</float>
@@ -201458,7 +201622,7 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Part" referent="12022">
+        <Item class="Part" referent="12035">
           <Properties>
             <string name="Name">Alarm</string>
             <bool name="Anchored">true</bool>
@@ -201472,7 +201636,7 @@ return ZoneLight
             <Vector3 name="size"><X>2</X><Y>2</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
           </Properties>
-          <Item class="PointLight" referent="12023">
+          <Item class="PointLight" referent="12036">
             <Properties>
               <string name="Name">Light</string>
               <float name="Brightness">4</float>
@@ -201482,11 +201646,11 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12024">
+        <Item class="Model" referent="12037">
           <Properties>
             <string name="Name">FrontDoor</string>
           </Properties>
-          <Item class="Part" referent="12025">
+          <Item class="Part" referent="12038">
             <Properties>
               <string name="Name">Center</string>
               <bool name="Anchored">true</bool>
@@ -201503,11 +201667,11 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Folder" referent="12026">
+        <Item class="Folder" referent="12039">
           <Properties>
             <string name="Name">Rooms</string>
           </Properties>
-          <Item class="Part" referent="12027">
+          <Item class="Part" referent="12040">
             <Properties>
               <string name="Name">SalesFloor</string>
               <bool name="Anchored">true</bool>
@@ -201525,16 +201689,16 @@ return ZoneLight
           </Item>
         </Item>
       </Item>
-      <Item class="Model" referent="12028">
+      <Item class="Model" referent="12041">
         <Properties>
           <string name="Name">Sorveteria</string>
           <BinaryString name="AttributesSerialize">AgAAAAYAAABTaG9wSWQCCgAAAFNvcnZldGVyaWEEAAAAWm9uZQYAAAAAAAAAQA==</BinaryString>
         </Properties>
-        <Item class="Model" referent="12029">
+        <Item class="Model" referent="12042">
           <Properties>
             <string name="Name">Hall</string>
           </Properties>
-          <Item class="Part" referent="12030">
+          <Item class="Part" referent="12043">
             <Properties>
               <string name="Name">Floor</string>
               <bool name="Anchored">true</bool>
@@ -201546,7 +201710,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12031">
+          <Item class="Part" referent="12044">
             <Properties>
               <string name="Name">BackWall</string>
               <bool name="Anchored">true</bool>
@@ -201558,7 +201722,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12032">
+          <Item class="Part" referent="12045">
             <Properties>
               <string name="Name">WallL</string>
               <bool name="Anchored">true</bool>
@@ -201570,7 +201734,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12033">
+          <Item class="Part" referent="12046">
             <Properties>
               <string name="Name">WallR</string>
               <bool name="Anchored">true</bool>
@@ -201582,7 +201746,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12034">
+          <Item class="Part" referent="12047">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -201593,7 +201757,7 @@ return ZoneLight
               <Vector3 name="size"><X>36.6</X><Y>1</Y><Z>28</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="PointLight" referent="12035">
+            <Item class="PointLight" referent="12048">
               <Properties>
                 <string name="Name">Light</string>
                 <float name="Brightness">1.8</float>
@@ -201604,12 +201768,12 @@ return ZoneLight
             </Item>
           </Item>
         </Item>
-        <Item class="Model" referent="12036">
+        <Item class="Model" referent="12049">
           <Properties>
             <string name="Name">Fachada</string>
             <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABGYWNoYWRhU29ydmV0ZXJpYQsAAABBbHBoYV9WaWRybwaamZmZmZnhPwkAAABOaWdodEdsb3cCBQAAAExldHJhCQAAAE5pZ2h0U2lnbgMB</BinaryString>
           </Properties>
-          <Item class="Part" referent="12037">
+          <Item class="Part" referent="12050">
             <Properties>
               <string name="Name">Sill</string>
               <bool name="Anchored">true</bool>
@@ -201621,7 +201785,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12038">
+          <Item class="Part" referent="12051">
             <Properties>
               <string name="Name">Pane</string>
               <bool name="Anchored">true</bool>
@@ -201634,7 +201798,7 @@ return ZoneLight
               <float name="Transparency">0.7</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="12039">
+          <Item class="Part" referent="12052">
             <Properties>
               <string name="Name">Sill</string>
               <bool name="Anchored">true</bool>
@@ -201646,7 +201810,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12040">
+          <Item class="Part" referent="12053">
             <Properties>
               <string name="Name">Pane</string>
               <bool name="Anchored">true</bool>
@@ -201659,7 +201823,7 @@ return ZoneLight
               <float name="Transparency">0.7</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="12041">
+          <Item class="Part" referent="12054">
             <Properties>
               <string name="Name">Band</string>
               <bool name="Anchored">true</bool>
@@ -201670,7 +201834,7 @@ return ZoneLight
               <Vector3 name="size"><X>35.9</X><Y>3.05</Y><Z>1</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="SurfaceGui" referent="12042">
+            <Item class="SurfaceGui" referent="12055">
               <Properties>
                 <string name="Name">Gui</string>
                 <bool name="AutoLocalize">false</bool>
@@ -201679,7 +201843,7 @@ return ZoneLight
                 <float name="PixelsPerStud">24</float>
                 <token name="SizingMode">1</token>
               </Properties>
-              <Item class="TextLabel" referent="12043">
+              <Item class="TextLabel" referent="12056">
                 <Properties>
                   <string name="Name">Text</string>
                   <float name="BackgroundTransparency">1</float>
@@ -201693,7 +201857,7 @@ return ZoneLight
               </Item>
             </Item>
           </Item>
-          <Item class="Part" referent="12044">
+          <Item class="Part" referent="12057">
             <Properties>
               <string name="Name">Anchor</string>
               <bool name="Anchored">true</bool>
@@ -201711,12 +201875,12 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12045">
+        <Item class="Model" referent="12058">
           <Properties>
             <string name="Name">Marco</string>
             <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAhEAAABUZWxoYWRvU29ydmV0ZXJpYQsAAABBbHBoYV9WaWRybwaamZmZmZnhPw==</BinaryString>
           </Properties>
-          <Item class="Part" referent="12046">
+          <Item class="Part" referent="12059">
             <Properties>
               <string name="Name">Mark</string>
               <bool name="Anchored">true</bool>
@@ -201732,7 +201896,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12047">
+          <Item class="Part" referent="12060">
             <Properties>
               <string name="Name">Anchor</string>
               <bool name="Anchored">true</bool>
@@ -201750,12 +201914,12 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12048">
+        <Item class="Model" referent="12061">
           <Properties>
             <string name="Name">Movel1</string>
             <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAg4AAABGcmVlemVyU29ydmV0ZQsAAABBbHBoYV9WaWRybwaamZmZmZnhPw==</BinaryString>
           </Properties>
-          <Item class="Part" referent="12049">
+          <Item class="Part" referent="12062">
             <Properties>
               <string name="Name">Block</string>
               <bool name="Anchored">true</bool>
@@ -201767,7 +201931,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12050">
+          <Item class="Part" referent="12063">
             <Properties>
               <string name="Name">Anchor</string>
               <bool name="Anchored">true</bool>
@@ -201785,12 +201949,12 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12051">
+        <Item class="Model" referent="12064">
           <Properties>
             <string name="Name">Movel2</string>
             <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABNZXNhU29ydmV0ZQsAAABBbHBoYV9WaWRybwaamZmZmZnhPw==</BinaryString>
           </Properties>
-          <Item class="Part" referent="12052">
+          <Item class="Part" referent="12065">
             <Properties>
               <string name="Name">Block</string>
               <bool name="Anchored">true</bool>
@@ -201802,7 +201966,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12053">
+          <Item class="Part" referent="12066">
             <Properties>
               <string name="Name">Anchor</string>
               <bool name="Anchored">true</bool>
@@ -201820,11 +201984,163 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12054">
+        <Item class="Model" referent="12067">
+          <Properties>
+            <string name="Name">Cartaz</string>
+            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgYAAABDYXJ0YXoMAAAAQ29sb3JfUG9zdGVyDwAAgD+FhAQ/sbAwPw==</BinaryString>
+          </Properties>
+          <Item class="Part" referent="12068">
+            <Properties>
+              <string name="Name">Poster</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>286.5</X><Y>6.5</Y><Z>-35</Z><R00>0</R00><R01>0</R01><R02>-1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16745648</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>4.4</X><Y>5.8</Y><Z>0.22</Z></Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="12069">
+            <Properties>
+              <string name="Name">Anchor</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>286.5</X><Y>3.6</Y><Z>-35</Z><R00>0</R00><R01>0</R01><R02>-1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <bool name="CastShadow">false</bool>
+              <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>0.2</X><Y>0.2</Y><Z>0.2</Z></Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">1</float>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="12070">
+          <Properties>
+            <string name="Name">JanelaLateral</string>
+            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAg0AAABKYW5lbGFMYXRlcmFsCwAAAENvbG9yX0ZyYW1lDwAAgD+FhAQ/sbAwPw==</BinaryString>
+          </Properties>
+          <Item class="Part" referent="12071">
+            <Properties>
+              <string name="Name">Frame</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>286.75</X><Y>7.7</Y><Z>-45</Z><R00>0</R00><R01>0</R01><R02>-1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16745648</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>6.1</X><Y>7.7</Y><Z>0.8</Z></Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="12072">
+            <Properties>
+              <string name="Name">Anchor</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>286.5</X><Y>3.4</Y><Z>-45</Z><R00>0</R00><R01>0</R01><R02>-1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <bool name="CastShadow">false</bool>
+              <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>0.2</X><Y>0.2</Y><Z>0.2</Z></Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">1</float>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="12073">
+          <Properties>
+            <string name="Name">JanelaLateral</string>
+            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAg0AAABKYW5lbGFMYXRlcmFsCwAAAENvbG9yX0ZyYW1lDwAAgD+FhAQ/sbAwPw==</BinaryString>
+          </Properties>
+          <Item class="Part" referent="12074">
+            <Properties>
+              <string name="Name">Frame</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>250.25</X><Y>7.7</Y><Z>-37</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16745648</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>6.1</X><Y>7.7</Y><Z>0.8</Z></Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="12075">
+            <Properties>
+              <string name="Name">Anchor</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>250.5</X><Y>3.4</Y><Z>-37</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <bool name="CastShadow">false</bool>
+              <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>0.2</X><Y>0.2</Y><Z>0.2</Z></Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">1</float>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="12076">
+          <Properties>
+            <string name="Name">ArCondicionado</string>
+            <BinaryString name="AttributesSerialize">AQAAAAcAAABNb2RlbDNEAg4AAABBckNvbmRpY2lvbmFkbw==</BinaryString>
+          </Properties>
+          <Item class="Part" referent="12077">
+            <Properties>
+              <string name="Name">Body</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>249.3</X><Y>8.65</Y><Z>-48</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">15528178</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>5.4</X><Y>3.3</Y><Z>2.1</Z></Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="12078">
+            <Properties>
+              <string name="Name">Anchor</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>250.5</X><Y>6.2</Y><Z>-48</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <bool name="CastShadow">false</bool>
+              <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>0.2</X><Y>0.2</Y><Z>0.2</Z></Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">1</float>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="12079">
           <Properties>
             <string name="Name">Pedestal</string>
           </Properties>
-          <Item class="Part" referent="12055">
+          <Item class="Part" referent="12080">
             <Properties>
               <string name="Name">Stand</string>
               <bool name="Anchored">true</bool>
@@ -201837,7 +202153,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12056">
+          <Item class="Part" referent="12081">
             <Properties>
               <string name="Name">Ring</string>
               <bool name="Anchored">true</bool>
@@ -201854,11 +202170,11 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12057">
+        <Item class="Model" referent="12082">
           <Properties>
             <string name="Name">Pedestal</string>
           </Properties>
-          <Item class="Part" referent="12058">
+          <Item class="Part" referent="12083">
             <Properties>
               <string name="Name">Stand</string>
               <bool name="Anchored">true</bool>
@@ -201871,7 +202187,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12059">
+          <Item class="Part" referent="12084">
             <Properties>
               <string name="Name">Ring</string>
               <bool name="Anchored">true</bool>
@@ -201888,11 +202204,11 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12060">
+        <Item class="Model" referent="12085">
           <Properties>
             <string name="Name">Pedestal</string>
           </Properties>
-          <Item class="Part" referent="12061">
+          <Item class="Part" referent="12086">
             <Properties>
               <string name="Name">Stand</string>
               <bool name="Anchored">true</bool>
@@ -201905,7 +202221,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12062">
+          <Item class="Part" referent="12087">
             <Properties>
               <string name="Name">Ring</string>
               <bool name="Anchored">true</bool>
@@ -201922,16 +202238,16 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Folder" referent="12063">
+        <Item class="Folder" referent="12088">
           <Properties>
             <string name="Name">LootItems</string>
           </Properties>
-          <Item class="Model" referent="12064">
+          <Item class="Model" referent="12089">
             <Properties>
               <string name="Name">LootItem</string>
               <BinaryString name="AttributesSerialize">CAAAAAYAAABTaG9wSWQCCgAAAFNvcnZldGVyaWEEAAAAU2xvdAYAAAAAAADwPwYAAABSYXJpdHkCBQAAAENvbXVtBAAAAEl0ZW0CBgAAAFBpY29sZQcAAABNb2RlbDNEAgYAAABQaWNvbGUKAAAAUGl2b3RfSXRlbREAAAAAAAAAAAAAAAAJAAAAQXhpc19JdGVtEQAAAAAAAIA/AAAAAAQAAABTcGluAgYAAABJdGVtOjY=</BinaryString>
             </Properties>
-            <Item class="Part" referent="12065">
+            <Item class="Part" referent="12090">
               <Properties>
                 <string name="Name">Item</string>
                 <bool name="Anchored">true</bool>
@@ -201947,7 +202263,7 @@ return ZoneLight
                 <token name="TopSurface">0</token>
               </Properties>
             </Item>
-            <Item class="Part" referent="12066">
+            <Item class="Part" referent="12091">
               <Properties>
                 <string name="Name">Anchor</string>
                 <bool name="Anchored">true</bool>
@@ -201963,12 +202279,12 @@ return ZoneLight
                 <token name="TopSurface">0</token>
                 <float name="Transparency">1</float>
               </Properties>
-              <Item class="Attachment" referent="12067">
+              <Item class="Attachment" referent="12092">
                 <Properties>
                   <string name="Name">ItemLight</string>
                   <CoordinateFrame name="CFrame"><X>0</X><Y>3.2</Y><Z>-1.2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
                 </Properties>
-                <Item class="PointLight" referent="12068">
+                <Item class="PointLight" referent="12093">
                   <Properties>
                     <string name="Name">Light</string>
                     <float name="Brightness">2.5</float>
@@ -201980,12 +202296,12 @@ return ZoneLight
               </Item>
             </Item>
           </Item>
-          <Item class="Model" referent="12069">
+          <Item class="Model" referent="12094">
             <Properties>
               <string name="Name">LootItem</string>
               <BinaryString name="AttributesSerialize">CAAAAAYAAABTaG9wSWQCCgAAAFNvcnZldGVyaWEEAAAAU2xvdAYAAAAAAAAAQAYAAABSYXJpdHkCBAAAAFJhcm8EAAAASXRlbQIJAAAATWlsa1NoYWtlBwAAAE1vZGVsM0QCCQAAAE1pbGtTaGFrZQoAAABQaXZvdF9JdGVtEQAAAAAAAAAAAAAAAAkAAABBeGlzX0l0ZW0RAAAAAAAAgD8AAAAABAAAAFNwaW4CBgAAAEl0ZW06Ng==</BinaryString>
             </Properties>
-            <Item class="Part" referent="12070">
+            <Item class="Part" referent="12095">
               <Properties>
                 <string name="Name">Item</string>
                 <bool name="Anchored">true</bool>
@@ -202001,7 +202317,7 @@ return ZoneLight
                 <token name="TopSurface">0</token>
               </Properties>
             </Item>
-            <Item class="Part" referent="12071">
+            <Item class="Part" referent="12096">
               <Properties>
                 <string name="Name">Anchor</string>
                 <bool name="Anchored">true</bool>
@@ -202017,12 +202333,12 @@ return ZoneLight
                 <token name="TopSurface">0</token>
                 <float name="Transparency">1</float>
               </Properties>
-              <Item class="Attachment" referent="12072">
+              <Item class="Attachment" referent="12097">
                 <Properties>
                   <string name="Name">ItemLight</string>
                   <CoordinateFrame name="CFrame"><X>0</X><Y>3.2</Y><Z>-1.2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
                 </Properties>
-                <Item class="PointLight" referent="12073">
+                <Item class="PointLight" referent="12098">
                   <Properties>
                     <string name="Name">Light</string>
                     <float name="Brightness">2.5</float>
@@ -202034,12 +202350,12 @@ return ZoneLight
               </Item>
             </Item>
           </Item>
-          <Item class="Model" referent="12074">
+          <Item class="Model" referent="12099">
             <Properties>
               <string name="Name">LootItem</string>
               <BinaryString name="AttributesSerialize">CAAAAAYAAABTaG9wSWQCCgAAAFNvcnZldGVyaWEEAAAAU2xvdAYAAAAAAAAIQAYAAABSYXJpdHkCBQAAAEVwaWNvBAAAAEl0ZW0CDwAAAFNvcnZldGVEaWFtYW50ZQcAAABNb2RlbDNEAg8AAABTb3J2ZXRlRGlhbWFudGUKAAAAUGl2b3RfSXRlbREAAAAAAAAAAAAAAAAJAAAAQXhpc19JdGVtEQAAAAAAAIA/AAAAAAQAAABTcGluAgYAAABJdGVtOjY=</BinaryString>
             </Properties>
-            <Item class="Part" referent="12075">
+            <Item class="Part" referent="12100">
               <Properties>
                 <string name="Name">Item</string>
                 <bool name="Anchored">true</bool>
@@ -202055,7 +202371,7 @@ return ZoneLight
                 <token name="TopSurface">0</token>
               </Properties>
             </Item>
-            <Item class="Part" referent="12076">
+            <Item class="Part" referent="12101">
               <Properties>
                 <string name="Name">Anchor</string>
                 <bool name="Anchored">true</bool>
@@ -202071,12 +202387,12 @@ return ZoneLight
                 <token name="TopSurface">0</token>
                 <float name="Transparency">1</float>
               </Properties>
-              <Item class="Attachment" referent="12077">
+              <Item class="Attachment" referent="12102">
                 <Properties>
                   <string name="Name">ItemLight</string>
                   <CoordinateFrame name="CFrame"><X>0</X><Y>3.2</Y><Z>-1.2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
                 </Properties>
-                <Item class="PointLight" referent="12078">
+                <Item class="PointLight" referent="12103">
                   <Properties>
                     <string name="Name">Light</string>
                     <float name="Brightness">2.5</float>
@@ -202089,7 +202405,7 @@ return ZoneLight
             </Item>
           </Item>
         </Item>
-        <Item class="Part" referent="12079">
+        <Item class="Part" referent="12104">
           <Properties>
             <string name="Name">Rug</string>
             <bool name="Anchored">true</bool>
@@ -202106,19 +202422,31 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12080">
+        <Item class="Part" referent="12105">
           <Properties>
             <string name="Name">Counter</string>
             <bool name="Anchored">true</bool>
             <token name="BottomSurface">0</token>
-            <CoordinateFrame name="CFrame"><X>268.5</X><Y>1.8</Y><Z>-43</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+            <CoordinateFrame name="CFrame"><X>268.5</X><Y>1.65</Y><Z>-43</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
             <Color3uint8 name="Color3uint8">16756940</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>8</X><Y>3.2</Y><Z>3</Z></Vector3>
+            <Vector3 name="size"><X>8</X><Y>2.9</Y><Z>3</Z></Vector3>
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12081">
+        <Item class="Part" referent="12106">
+          <Properties>
+            <string name="Name">CounterTop</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>268.5</X><Y>3.25</Y><Z>-43</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">16745648</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>8.6</X><Y>0.3</Y><Z>3.6</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="12107">
           <Properties>
             <string name="Name">Register</string>
             <bool name="Anchored">true</bool>
@@ -202131,7 +202459,7 @@ return ZoneLight
             <BinaryString name="AttributesSerialize">AQAAAAYAAABTaG9wSWQCCgAAAFNvcnZldGVyaWE=</BinaryString>
           </Properties>
         </Item>
-        <Item class="Part" referent="12082">
+        <Item class="Part" referent="12108">
           <Properties>
             <string name="Name">FechadoSign</string>
             <bool name="Anchored">true</bool>
@@ -202146,7 +202474,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
-          <Item class="SurfaceGui" referent="12083">
+          <Item class="SurfaceGui" referent="12109">
             <Properties>
               <string name="Name">Gui</string>
               <bool name="AutoLocalize">false</bool>
@@ -202156,7 +202484,7 @@ return ZoneLight
               <float name="PixelsPerStud">24</float>
               <token name="SizingMode">1</token>
             </Properties>
-            <Item class="TextLabel" referent="12084">
+            <Item class="TextLabel" referent="12110">
               <Properties>
                 <string name="Name">Text</string>
                 <float name="BackgroundTransparency">1</float>
@@ -202170,7 +202498,7 @@ return ZoneLight
               </Properties>
             </Item>
           </Item>
-          <Item class="PointLight" referent="12085">
+          <Item class="PointLight" referent="12111">
             <Properties>
               <string name="Name">Light</string>
               <float name="Brightness">3</float>
@@ -202180,7 +202508,7 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Part" referent="12086">
+        <Item class="Part" referent="12112">
           <Properties>
             <string name="Name">Alarm</string>
             <bool name="Anchored">true</bool>
@@ -202194,7 +202522,7 @@ return ZoneLight
             <Vector3 name="size"><X>2</X><Y>2</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
           </Properties>
-          <Item class="PointLight" referent="12087">
+          <Item class="PointLight" referent="12113">
             <Properties>
               <string name="Name">Light</string>
               <float name="Brightness">4</float>
@@ -202204,11 +202532,11 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12088">
+        <Item class="Model" referent="12114">
           <Properties>
             <string name="Name">FrontDoor</string>
           </Properties>
-          <Item class="Part" referent="12089">
+          <Item class="Part" referent="12115">
             <Properties>
               <string name="Name">Center</string>
               <bool name="Anchored">true</bool>
@@ -202225,11 +202553,11 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Folder" referent="12090">
+        <Item class="Folder" referent="12116">
           <Properties>
             <string name="Name">Rooms</string>
           </Properties>
-          <Item class="Part" referent="12091">
+          <Item class="Part" referent="12117">
             <Properties>
               <string name="Name">SalesFloor</string>
               <bool name="Anchored">true</bool>
@@ -202247,16 +202575,16 @@ return ZoneLight
           </Item>
         </Item>
       </Item>
-      <Item class="Model" referent="12092">
+      <Item class="Model" referent="12118">
         <Properties>
           <string name="Name">Brinquedos</string>
           <BinaryString name="AttributesSerialize">AgAAAAYAAABTaG9wSWQCCgAAAEJyaW5xdWVkb3MEAAAAWm9uZQYAAAAAAAAIQA==</BinaryString>
         </Properties>
-        <Item class="Model" referent="12093">
+        <Item class="Model" referent="12119">
           <Properties>
             <string name="Name">Hall</string>
           </Properties>
-          <Item class="Part" referent="12094">
+          <Item class="Part" referent="12120">
             <Properties>
               <string name="Name">Floor</string>
               <bool name="Anchored">true</bool>
@@ -202268,7 +202596,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12095">
+          <Item class="Part" referent="12121">
             <Properties>
               <string name="Name">BackWall</string>
               <bool name="Anchored">true</bool>
@@ -202280,7 +202608,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12096">
+          <Item class="Part" referent="12122">
             <Properties>
               <string name="Name">WallL</string>
               <bool name="Anchored">true</bool>
@@ -202292,7 +202620,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12097">
+          <Item class="Part" referent="12123">
             <Properties>
               <string name="Name">WallR</string>
               <bool name="Anchored">true</bool>
@@ -202304,7 +202632,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12098">
+          <Item class="Part" referent="12124">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -202315,7 +202643,7 @@ return ZoneLight
               <Vector3 name="size"><X>36.6</X><Y>1</Y><Z>28</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="PointLight" referent="12099">
+            <Item class="PointLight" referent="12125">
               <Properties>
                 <string name="Name">Light</string>
                 <float name="Brightness">1.8</float>
@@ -202326,12 +202654,12 @@ return ZoneLight
             </Item>
           </Item>
         </Item>
-        <Item class="Model" referent="12100">
+        <Item class="Model" referent="12126">
           <Properties>
             <string name="Name">Fachada</string>
             <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABGYWNoYWRhQnJpbnF1ZWRvcwsAAABBbHBoYV9WaWRybwaamZmZmZnhPwkAAABOaWdodEdsb3cCBQAAAExldHJhCQAAAE5pZ2h0U2lnbgMB</BinaryString>
           </Properties>
-          <Item class="Part" referent="12101">
+          <Item class="Part" referent="12127">
             <Properties>
               <string name="Name">Sill</string>
               <bool name="Anchored">true</bool>
@@ -202343,7 +202671,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12102">
+          <Item class="Part" referent="12128">
             <Properties>
               <string name="Name">Pane</string>
               <bool name="Anchored">true</bool>
@@ -202356,7 +202684,7 @@ return ZoneLight
               <float name="Transparency">0.7</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="12103">
+          <Item class="Part" referent="12129">
             <Properties>
               <string name="Name">Sill</string>
               <bool name="Anchored">true</bool>
@@ -202368,7 +202696,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12104">
+          <Item class="Part" referent="12130">
             <Properties>
               <string name="Name">Pane</string>
               <bool name="Anchored">true</bool>
@@ -202381,7 +202709,7 @@ return ZoneLight
               <float name="Transparency">0.7</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="12105">
+          <Item class="Part" referent="12131">
             <Properties>
               <string name="Name">Band</string>
               <bool name="Anchored">true</bool>
@@ -202392,7 +202720,7 @@ return ZoneLight
               <Vector3 name="size"><X>35.9</X><Y>3.05</Y><Z>1</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="SurfaceGui" referent="12106">
+            <Item class="SurfaceGui" referent="12132">
               <Properties>
                 <string name="Name">Gui</string>
                 <bool name="AutoLocalize">false</bool>
@@ -202401,7 +202729,7 @@ return ZoneLight
                 <float name="PixelsPerStud">24</float>
                 <token name="SizingMode">1</token>
               </Properties>
-              <Item class="TextLabel" referent="12107">
+              <Item class="TextLabel" referent="12133">
                 <Properties>
                   <string name="Name">Text</string>
                   <float name="BackgroundTransparency">1</float>
@@ -202415,7 +202743,7 @@ return ZoneLight
               </Item>
             </Item>
           </Item>
-          <Item class="Part" referent="12108">
+          <Item class="Part" referent="12134">
             <Properties>
               <string name="Name">Anchor</string>
               <bool name="Anchored">true</bool>
@@ -202433,12 +202761,12 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12109">
+        <Item class="Model" referent="12135">
           <Properties>
             <string name="Name">Marco</string>
             <BinaryString name="AttributesSerialize">CAAAAAcAAABNb2RlbDNEAhEAAABUZWxoYWRvQnJpbnF1ZWRvcwsAAABBbHBoYV9WaWRybwaamZmZmZnhPwsAAABQaXZvdF9BY2VubxGamTnAzczcQAAAAAAKAAAAQXhpc19BY2VubxEAAAAAAAAAAAAAgD8LAAAAUGl2b3RfQ29yZGERAAAAAAAAQEEAAAAACgAAAEF4aXNfQ29yZGERAAAAAAAAgD8AAAAABAAAAFN3YXkCCAAAAEFjZW5vOjE2BAAAAFNwaW4CCAAAAENvcmRhOjEy</BinaryString>
           </Properties>
-          <Item class="Part" referent="12110">
+          <Item class="Part" referent="12136">
             <Properties>
               <string name="Name">Mark</string>
               <bool name="Anchored">true</bool>
@@ -202453,7 +202781,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12111">
+          <Item class="Part" referent="12137">
             <Properties>
               <string name="Name">Anchor</string>
               <bool name="Anchored">true</bool>
@@ -202471,12 +202799,12 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12112">
+        <Item class="Model" referent="12138">
           <Properties>
             <string name="Name">Movel1</string>
             <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAhEAAABFc3RhbnRlQnJpbnF1ZWRvcwsAAABBbHBoYV9WaWRybwaamZmZmZnhPw==</BinaryString>
           </Properties>
-          <Item class="Part" referent="12113">
+          <Item class="Part" referent="12139">
             <Properties>
               <string name="Name">Block</string>
               <bool name="Anchored">true</bool>
@@ -202488,7 +202816,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12114">
+          <Item class="Part" referent="12140">
             <Properties>
               <string name="Name">Anchor</string>
               <bool name="Anchored">true</bool>
@@ -202506,12 +202834,12 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12115">
+        <Item class="Model" referent="12141">
           <Properties>
             <string name="Name">Movel2</string>
             <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAg0AAABUcmVtQnJpbnF1ZWRvCwAAAEFscGhhX1ZpZHJvBpqZmZmZmeE/</BinaryString>
           </Properties>
-          <Item class="Part" referent="12116">
+          <Item class="Part" referent="12142">
             <Properties>
               <string name="Name">Block</string>
               <bool name="Anchored">true</bool>
@@ -202523,7 +202851,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12117">
+          <Item class="Part" referent="12143">
             <Properties>
               <string name="Name">Anchor</string>
               <bool name="Anchored">true</bool>
@@ -202541,11 +202869,163 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12118">
+        <Item class="Model" referent="12144">
+          <Properties>
+            <string name="Name">Cartaz</string>
+            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgYAAABDYXJ0YXoMAAAAQ29sb3JfUG9zdGVyD+fmZj/x8HA+jYyMPg==</BinaryString>
+          </Properties>
+          <Item class="Part" referent="12145">
+            <Properties>
+              <string name="Name">Poster</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>518.5</X><Y>6.5</Y><Z>-35</Z><R00>0</R00><R01>0</R01><R02>-1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">15088710</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>4.4</X><Y>5.8</Y><Z>0.22</Z></Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="12146">
+            <Properties>
+              <string name="Name">Anchor</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>518.5</X><Y>3.6</Y><Z>-35</Z><R00>0</R00><R01>0</R01><R02>-1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <bool name="CastShadow">false</bool>
+              <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>0.2</X><Y>0.2</Y><Z>0.2</Z></Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">1</float>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="12147">
+          <Properties>
+            <string name="Name">JanelaLateral</string>
+            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAg0AAABKYW5lbGFMYXRlcmFsCwAAAENvbG9yX0ZyYW1lD+fmZj/x8HA+jYyMPg==</BinaryString>
+          </Properties>
+          <Item class="Part" referent="12148">
+            <Properties>
+              <string name="Name">Frame</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>518.75</X><Y>7.7</Y><Z>-45</Z><R00>0</R00><R01>0</R01><R02>-1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">15088710</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>6.1</X><Y>7.7</Y><Z>0.8</Z></Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="12149">
+            <Properties>
+              <string name="Name">Anchor</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>518.5</X><Y>3.4</Y><Z>-45</Z><R00>0</R00><R01>0</R01><R02>-1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <bool name="CastShadow">false</bool>
+              <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>0.2</X><Y>0.2</Y><Z>0.2</Z></Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">1</float>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="12150">
+          <Properties>
+            <string name="Name">JanelaLateral</string>
+            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAg0AAABKYW5lbGFMYXRlcmFsCwAAAENvbG9yX0ZyYW1lD+fmZj/x8HA+jYyMPg==</BinaryString>
+          </Properties>
+          <Item class="Part" referent="12151">
+            <Properties>
+              <string name="Name">Frame</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>482.25</X><Y>7.7</Y><Z>-37</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">15088710</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>6.1</X><Y>7.7</Y><Z>0.8</Z></Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="12152">
+            <Properties>
+              <string name="Name">Anchor</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>482.5</X><Y>3.4</Y><Z>-37</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <bool name="CastShadow">false</bool>
+              <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>0.2</X><Y>0.2</Y><Z>0.2</Z></Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">1</float>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="12153">
+          <Properties>
+            <string name="Name">ArCondicionado</string>
+            <BinaryString name="AttributesSerialize">AQAAAAcAAABNb2RlbDNEAg4AAABBckNvbmRpY2lvbmFkbw==</BinaryString>
+          </Properties>
+          <Item class="Part" referent="12154">
+            <Properties>
+              <string name="Name">Body</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>481.3</X><Y>8.65</Y><Z>-48</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">15528178</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>5.4</X><Y>3.3</Y><Z>2.1</Z></Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="12155">
+            <Properties>
+              <string name="Name">Anchor</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>482.5</X><Y>6.2</Y><Z>-48</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <bool name="CastShadow">false</bool>
+              <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>0.2</X><Y>0.2</Y><Z>0.2</Z></Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">1</float>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="12156">
           <Properties>
             <string name="Name">Pedestal</string>
           </Properties>
-          <Item class="Part" referent="12119">
+          <Item class="Part" referent="12157">
             <Properties>
               <string name="Name">Stand</string>
               <bool name="Anchored">true</bool>
@@ -202558,7 +203038,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12120">
+          <Item class="Part" referent="12158">
             <Properties>
               <string name="Name">Ring</string>
               <bool name="Anchored">true</bool>
@@ -202575,11 +203055,11 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12121">
+        <Item class="Model" referent="12159">
           <Properties>
             <string name="Name">Pedestal</string>
           </Properties>
-          <Item class="Part" referent="12122">
+          <Item class="Part" referent="12160">
             <Properties>
               <string name="Name">Stand</string>
               <bool name="Anchored">true</bool>
@@ -202592,7 +203072,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12123">
+          <Item class="Part" referent="12161">
             <Properties>
               <string name="Name">Ring</string>
               <bool name="Anchored">true</bool>
@@ -202609,11 +203089,11 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12124">
+        <Item class="Model" referent="12162">
           <Properties>
             <string name="Name">Pedestal</string>
           </Properties>
-          <Item class="Part" referent="12125">
+          <Item class="Part" referent="12163">
             <Properties>
               <string name="Name">Stand</string>
               <bool name="Anchored">true</bool>
@@ -202626,7 +203106,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12126">
+          <Item class="Part" referent="12164">
             <Properties>
               <string name="Name">Ring</string>
               <bool name="Anchored">true</bool>
@@ -202643,16 +203123,16 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Folder" referent="12127">
+        <Item class="Folder" referent="12165">
           <Properties>
             <string name="Name">LootItems</string>
           </Properties>
-          <Item class="Model" referent="12128">
+          <Item class="Model" referent="12166">
             <Properties>
               <string name="Name">LootItem</string>
               <BinaryString name="AttributesSerialize">CAAAAAYAAABTaG9wSWQCCgAAAEJyaW5xdWVkb3MEAAAAU2xvdAYAAAAAAADwPwYAAABSYXJpdHkCBQAAAENvbXVtBAAAAEl0ZW0CBAAAAFBpYW8HAAAATW9kZWwzRAIEAAAAUGlhbwoAAABQaXZvdF9JdGVtEQAAAAAAAAAAAAAAAAkAAABBeGlzX0l0ZW0RAAAAAAAAgD8AAAAABAAAAFNwaW4CBgAAAEl0ZW06Ng==</BinaryString>
             </Properties>
-            <Item class="Part" referent="12129">
+            <Item class="Part" referent="12167">
               <Properties>
                 <string name="Name">Item</string>
                 <bool name="Anchored">true</bool>
@@ -202668,7 +203148,7 @@ return ZoneLight
                 <token name="TopSurface">0</token>
               </Properties>
             </Item>
-            <Item class="Part" referent="12130">
+            <Item class="Part" referent="12168">
               <Properties>
                 <string name="Name">Anchor</string>
                 <bool name="Anchored">true</bool>
@@ -202684,12 +203164,12 @@ return ZoneLight
                 <token name="TopSurface">0</token>
                 <float name="Transparency">1</float>
               </Properties>
-              <Item class="Attachment" referent="12131">
+              <Item class="Attachment" referent="12169">
                 <Properties>
                   <string name="Name">ItemLight</string>
                   <CoordinateFrame name="CFrame"><X>0</X><Y>3.2</Y><Z>-1.2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
                 </Properties>
-                <Item class="PointLight" referent="12132">
+                <Item class="PointLight" referent="12170">
                   <Properties>
                     <string name="Name">Light</string>
                     <float name="Brightness">2.5</float>
@@ -202701,12 +203181,12 @@ return ZoneLight
               </Item>
             </Item>
           </Item>
-          <Item class="Model" referent="12133">
+          <Item class="Model" referent="12171">
             <Properties>
               <string name="Name">LootItem</string>
               <BinaryString name="AttributesSerialize">CAAAAAYAAABTaG9wSWQCCgAAAEJyaW5xdWVkb3MEAAAAU2xvdAYAAAAAAAAAQAYAAABSYXJpdHkCBAAAAFJhcm8EAAAASXRlbQIJAAAAUm9ib0NvcmRhBwAAAE1vZGVsM0QCCQAAAFJvYm9Db3JkYQoAAABQaXZvdF9JdGVtEQAAAAAAAAAAAAAAAAkAAABBeGlzX0l0ZW0RAAAAAAAAgD8AAAAABAAAAFNwaW4CBgAAAEl0ZW06Ng==</BinaryString>
             </Properties>
-            <Item class="Part" referent="12134">
+            <Item class="Part" referent="12172">
               <Properties>
                 <string name="Name">Item</string>
                 <bool name="Anchored">true</bool>
@@ -202722,7 +203202,7 @@ return ZoneLight
                 <token name="TopSurface">0</token>
               </Properties>
             </Item>
-            <Item class="Part" referent="12135">
+            <Item class="Part" referent="12173">
               <Properties>
                 <string name="Name">Anchor</string>
                 <bool name="Anchored">true</bool>
@@ -202738,12 +203218,12 @@ return ZoneLight
                 <token name="TopSurface">0</token>
                 <float name="Transparency">1</float>
               </Properties>
-              <Item class="Attachment" referent="12136">
+              <Item class="Attachment" referent="12174">
                 <Properties>
                   <string name="Name">ItemLight</string>
                   <CoordinateFrame name="CFrame"><X>0</X><Y>3.2</Y><Z>-1.2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
                 </Properties>
-                <Item class="PointLight" referent="12137">
+                <Item class="PointLight" referent="12175">
                   <Properties>
                     <string name="Name">Light</string>
                     <float name="Brightness">2.5</float>
@@ -202755,12 +203235,12 @@ return ZoneLight
               </Item>
             </Item>
           </Item>
-          <Item class="Model" referent="12138">
+          <Item class="Model" referent="12176">
             <Properties>
               <string name="Name">LootItem</string>
               <BinaryString name="AttributesSerialize">CAAAAAYAAABTaG9wSWQCCgAAAEJyaW5xdWVkb3MEAAAAU2xvdAYAAAAAAAAIQAYAAABSYXJpdHkCBQAAAEVwaWNvBAAAAEl0ZW0CCwAAAFVyc29HaWdhbnRlBwAAAE1vZGVsM0QCCwAAAFVyc29HaWdhbnRlCgAAAFBpdm90X0l0ZW0RAAAAAAAAAAAAAAAACQAAAEF4aXNfSXRlbREAAAAAAACAPwAAAAAEAAAAU3BpbgIGAAAASXRlbTo2</BinaryString>
             </Properties>
-            <Item class="Part" referent="12139">
+            <Item class="Part" referent="12177">
               <Properties>
                 <string name="Name">Item</string>
                 <bool name="Anchored">true</bool>
@@ -202776,7 +203256,7 @@ return ZoneLight
                 <token name="TopSurface">0</token>
               </Properties>
             </Item>
-            <Item class="Part" referent="12140">
+            <Item class="Part" referent="12178">
               <Properties>
                 <string name="Name">Anchor</string>
                 <bool name="Anchored">true</bool>
@@ -202792,12 +203272,12 @@ return ZoneLight
                 <token name="TopSurface">0</token>
                 <float name="Transparency">1</float>
               </Properties>
-              <Item class="Attachment" referent="12141">
+              <Item class="Attachment" referent="12179">
                 <Properties>
                   <string name="Name">ItemLight</string>
                   <CoordinateFrame name="CFrame"><X>0</X><Y>3.2</Y><Z>-1.2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
                 </Properties>
-                <Item class="PointLight" referent="12142">
+                <Item class="PointLight" referent="12180">
                   <Properties>
                     <string name="Name">Light</string>
                     <float name="Brightness">2.5</float>
@@ -202810,7 +203290,7 @@ return ZoneLight
             </Item>
           </Item>
         </Item>
-        <Item class="Part" referent="12143">
+        <Item class="Part" referent="12181">
           <Properties>
             <string name="Name">Rug</string>
             <bool name="Anchored">true</bool>
@@ -202827,19 +203307,31 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12144">
+        <Item class="Part" referent="12182">
           <Properties>
             <string name="Name">Counter</string>
             <bool name="Anchored">true</bool>
             <token name="BottomSurface">0</token>
-            <CoordinateFrame name="CFrame"><X>500.5</X><Y>1.8</Y><Z>-43</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+            <CoordinateFrame name="CFrame"><X>500.5</X><Y>1.65</Y><Z>-43</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
             <Color3uint8 name="Color3uint8">3702508</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>8</X><Y>3.2</Y><Z>3</Z></Vector3>
+            <Vector3 name="size"><X>8</X><Y>2.9</Y><Z>3</Z></Vector3>
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12145">
+        <Item class="Part" referent="12183">
+          <Properties>
+            <string name="Name">CounterTop</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>500.5</X><Y>3.25</Y><Z>-43</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">15088710</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>8.6</X><Y>0.3</Y><Z>3.6</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="12184">
           <Properties>
             <string name="Name">Register</string>
             <bool name="Anchored">true</bool>
@@ -202852,7 +203344,7 @@ return ZoneLight
             <BinaryString name="AttributesSerialize">AQAAAAYAAABTaG9wSWQCCgAAAEJyaW5xdWVkb3M=</BinaryString>
           </Properties>
         </Item>
-        <Item class="Part" referent="12146">
+        <Item class="Part" referent="12185">
           <Properties>
             <string name="Name">FechadoSign</string>
             <bool name="Anchored">true</bool>
@@ -202867,7 +203359,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
-          <Item class="SurfaceGui" referent="12147">
+          <Item class="SurfaceGui" referent="12186">
             <Properties>
               <string name="Name">Gui</string>
               <bool name="AutoLocalize">false</bool>
@@ -202877,7 +203369,7 @@ return ZoneLight
               <float name="PixelsPerStud">24</float>
               <token name="SizingMode">1</token>
             </Properties>
-            <Item class="TextLabel" referent="12148">
+            <Item class="TextLabel" referent="12187">
               <Properties>
                 <string name="Name">Text</string>
                 <float name="BackgroundTransparency">1</float>
@@ -202891,7 +203383,7 @@ return ZoneLight
               </Properties>
             </Item>
           </Item>
-          <Item class="PointLight" referent="12149">
+          <Item class="PointLight" referent="12188">
             <Properties>
               <string name="Name">Light</string>
               <float name="Brightness">3</float>
@@ -202901,7 +203393,7 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Part" referent="12150">
+        <Item class="Part" referent="12189">
           <Properties>
             <string name="Name">Alarm</string>
             <bool name="Anchored">true</bool>
@@ -202915,7 +203407,7 @@ return ZoneLight
             <Vector3 name="size"><X>2</X><Y>2</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
           </Properties>
-          <Item class="PointLight" referent="12151">
+          <Item class="PointLight" referent="12190">
             <Properties>
               <string name="Name">Light</string>
               <float name="Brightness">4</float>
@@ -202925,11 +203417,11 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12152">
+        <Item class="Model" referent="12191">
           <Properties>
             <string name="Name">FrontDoor</string>
           </Properties>
-          <Item class="Part" referent="12153">
+          <Item class="Part" referent="12192">
             <Properties>
               <string name="Name">Center</string>
               <bool name="Anchored">true</bool>
@@ -202946,11 +203438,11 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Folder" referent="12154">
+        <Item class="Folder" referent="12193">
           <Properties>
             <string name="Name">Rooms</string>
           </Properties>
-          <Item class="Part" referent="12155">
+          <Item class="Part" referent="12194">
             <Properties>
               <string name="Name">SalesFloor</string>
               <bool name="Anchored">true</bool>
@@ -202968,16 +203460,16 @@ return ZoneLight
           </Item>
         </Item>
       </Item>
-      <Item class="Model" referent="12156">
+      <Item class="Model" referent="12195">
         <Properties>
           <string name="Name">Arcade</string>
           <BinaryString name="AttributesSerialize">AgAAAAYAAABTaG9wSWQCBgAAAEFyY2FkZQQAAABab25lBgAAAAAAABBA</BinaryString>
         </Properties>
-        <Item class="Model" referent="12157">
+        <Item class="Model" referent="12196">
           <Properties>
             <string name="Name">Hall</string>
           </Properties>
-          <Item class="Part" referent="12158">
+          <Item class="Part" referent="12197">
             <Properties>
               <string name="Name">Floor</string>
               <bool name="Anchored">true</bool>
@@ -202989,7 +203481,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12159">
+          <Item class="Part" referent="12198">
             <Properties>
               <string name="Name">BackWall</string>
               <bool name="Anchored">true</bool>
@@ -203001,7 +203493,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12160">
+          <Item class="Part" referent="12199">
             <Properties>
               <string name="Name">WallL</string>
               <bool name="Anchored">true</bool>
@@ -203013,7 +203505,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12161">
+          <Item class="Part" referent="12200">
             <Properties>
               <string name="Name">WallR</string>
               <bool name="Anchored">true</bool>
@@ -203025,7 +203517,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12162">
+          <Item class="Part" referent="12201">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -203036,7 +203528,7 @@ return ZoneLight
               <Vector3 name="size"><X>36.6</X><Y>1</Y><Z>28</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="PointLight" referent="12163">
+            <Item class="PointLight" referent="12202">
               <Properties>
                 <string name="Name">Light</string>
                 <float name="Brightness">1.8</float>
@@ -203047,12 +203539,12 @@ return ZoneLight
             </Item>
           </Item>
         </Item>
-        <Item class="Model" referent="12164">
+        <Item class="Model" referent="12203">
           <Properties>
             <string name="Name">Fachada</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg0AAABGYWNoYWRhQXJjYWRlCwAAAEFscGhhX1ZpZHJvBpqZmZmZmeE/CQAAAE5pZ2h0R2xvdwIFAAAATGV0cmEJAAAATmlnaHRTaWduAwE=</BinaryString>
+            <BinaryString name="AttributesSerialize">BgAAAAcAAABNb2RlbDNEAg0AAABGYWNoYWRhQXJjYWRlCwAAAENvbG9yX0xldHJhDwAAgD/X1lY/gYCAPg0AAABDb2xvcl9Nb2xkdXJhD8HAwD6NjIw+4+JiPwsAAABBbHBoYV9WaWRybwaamZmZmZnhPwkAAABOaWdodEdsb3cCBQAAAExldHJhCQAAAE5pZ2h0U2lnbgMB</BinaryString>
           </Properties>
-          <Item class="Part" referent="12165">
+          <Item class="Part" referent="12204">
             <Properties>
               <string name="Name">Sill</string>
               <bool name="Anchored">true</bool>
@@ -203064,7 +203556,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12166">
+          <Item class="Part" referent="12205">
             <Properties>
               <string name="Name">Pane</string>
               <bool name="Anchored">true</bool>
@@ -203077,7 +203569,7 @@ return ZoneLight
               <float name="Transparency">0.7</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="12167">
+          <Item class="Part" referent="12206">
             <Properties>
               <string name="Name">Sill</string>
               <bool name="Anchored">true</bool>
@@ -203089,7 +203581,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12168">
+          <Item class="Part" referent="12207">
             <Properties>
               <string name="Name">Pane</string>
               <bool name="Anchored">true</bool>
@@ -203102,7 +203594,7 @@ return ZoneLight
               <float name="Transparency">0.7</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="12169">
+          <Item class="Part" referent="12208">
             <Properties>
               <string name="Name">Band</string>
               <bool name="Anchored">true</bool>
@@ -203113,7 +203605,7 @@ return ZoneLight
               <Vector3 name="size"><X>35.9</X><Y>3.05</Y><Z>1</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="SurfaceGui" referent="12170">
+            <Item class="SurfaceGui" referent="12209">
               <Properties>
                 <string name="Name">Gui</string>
                 <bool name="AutoLocalize">false</bool>
@@ -203122,7 +203614,7 @@ return ZoneLight
                 <float name="PixelsPerStud">24</float>
                 <token name="SizingMode">1</token>
               </Properties>
-              <Item class="TextLabel" referent="12171">
+              <Item class="TextLabel" referent="12210">
                 <Properties>
                   <string name="Name">Text</string>
                   <float name="BackgroundTransparency">1</float>
@@ -203136,7 +203628,7 @@ return ZoneLight
               </Item>
             </Item>
           </Item>
-          <Item class="Part" referent="12172">
+          <Item class="Part" referent="12211">
             <Properties>
               <string name="Name">Anchor</string>
               <bool name="Anchored">true</bool>
@@ -203154,12 +203646,12 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12173">
+        <Item class="Model" referent="12212">
           <Properties>
             <string name="Name">Marco</string>
             <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAg0AAABUZWxoYWRvQXJjYWRlCwAAAEFscGhhX1ZpZHJvBpqZmZmZmeE/</BinaryString>
           </Properties>
-          <Item class="Part" referent="12174">
+          <Item class="Part" referent="12213">
             <Properties>
               <string name="Name">Mark</string>
               <bool name="Anchored">true</bool>
@@ -203174,7 +203666,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12175">
+          <Item class="Part" referent="12214">
             <Properties>
               <string name="Name">Anchor</string>
               <bool name="Anchored">true</bool>
@@ -203192,12 +203684,12 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12176">
+        <Item class="Model" referent="12215">
           <Properties>
             <string name="Name">Movel1</string>
             <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgkAAABGbGlwZXJhbWELAAAAQWxwaGFfVmlkcm8GmpmZmZmZ4T8=</BinaryString>
           </Properties>
-          <Item class="Part" referent="12177">
+          <Item class="Part" referent="12216">
             <Properties>
               <string name="Name">Block</string>
               <bool name="Anchored">true</bool>
@@ -203209,7 +203701,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12178">
+          <Item class="Part" referent="12217">
             <Properties>
               <string name="Name">Anchor</string>
               <bool name="Anchored">true</bool>
@@ -203227,12 +203719,12 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12179">
+        <Item class="Model" referent="12218">
           <Properties>
             <string name="Name">Movel2</string>
             <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgwAAABNYXF1aW5hR2FycmELAAAAQWxwaGFfVmlkcm8GmpmZmZmZ4T8=</BinaryString>
           </Properties>
-          <Item class="Part" referent="12180">
+          <Item class="Part" referent="12219">
             <Properties>
               <string name="Name">Block</string>
               <bool name="Anchored">true</bool>
@@ -203244,7 +203736,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12181">
+          <Item class="Part" referent="12220">
             <Properties>
               <string name="Name">Anchor</string>
               <bool name="Anchored">true</bool>
@@ -203262,11 +203754,163 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12182">
+        <Item class="Model" referent="12221">
+          <Properties>
+            <string name="Name">Cartaz</string>
+            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgYAAABDYXJ0YXoMAAAAQ29sb3JfUG9zdGVyDwAAgD/5+Hg+v74+Pw==</BinaryString>
+          </Properties>
+          <Item class="Part" referent="12222">
+            <Properties>
+              <string name="Name">Poster</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>696.8</X><Y>6.5</Y><Z>35</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16727742</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>4.4</X><Y>5.8</Y><Z>0.22</Z></Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="12223">
+            <Properties>
+              <string name="Name">Anchor</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>696.8</X><Y>3.6</Y><Z>35</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <bool name="CastShadow">false</bool>
+              <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>0.2</X><Y>0.2</Y><Z>0.2</Z></Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">1</float>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="12224">
+          <Properties>
+            <string name="Name">JanelaLateral</string>
+            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAg0AAABKYW5lbGFMYXRlcmFsCwAAAENvbG9yX0ZyYW1lDwAAgD/5+Hg+v74+Pw==</BinaryString>
+          </Properties>
+          <Item class="Part" referent="12225">
+            <Properties>
+              <string name="Name">Frame</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>696.55</X><Y>7.7</Y><Z>45</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16727742</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>6.1</X><Y>7.7</Y><Z>0.8</Z></Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="12226">
+            <Properties>
+              <string name="Name">Anchor</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>696.8</X><Y>3.4</Y><Z>45</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <bool name="CastShadow">false</bool>
+              <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>0.2</X><Y>0.2</Y><Z>0.2</Z></Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">1</float>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="12227">
+          <Properties>
+            <string name="Name">JanelaLateral</string>
+            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAg0AAABKYW5lbGFMYXRlcmFsCwAAAENvbG9yX0ZyYW1lDwAAgD/5+Hg+v74+Pw==</BinaryString>
+          </Properties>
+          <Item class="Part" referent="12228">
+            <Properties>
+              <string name="Name">Frame</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>733.05</X><Y>7.7</Y><Z>37</Z><R00>0</R00><R01>0</R01><R02>-1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16727742</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>6.1</X><Y>7.7</Y><Z>0.8</Z></Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="12229">
+            <Properties>
+              <string name="Name">Anchor</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>732.8</X><Y>3.4</Y><Z>37</Z><R00>0</R00><R01>0</R01><R02>-1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <bool name="CastShadow">false</bool>
+              <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>0.2</X><Y>0.2</Y><Z>0.2</Z></Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">1</float>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="12230">
+          <Properties>
+            <string name="Name">ArCondicionado</string>
+            <BinaryString name="AttributesSerialize">AQAAAAcAAABNb2RlbDNEAg4AAABBckNvbmRpY2lvbmFkbw==</BinaryString>
+          </Properties>
+          <Item class="Part" referent="12231">
+            <Properties>
+              <string name="Name">Body</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>734</X><Y>8.65</Y><Z>48</Z><R00>0</R00><R01>0</R01><R02>-1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">15528178</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>5.4</X><Y>3.3</Y><Z>2.1</Z></Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="12232">
+            <Properties>
+              <string name="Name">Anchor</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>732.8</X><Y>6.2</Y><Z>48</Z><R00>0</R00><R01>0</R01><R02>-1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <bool name="CastShadow">false</bool>
+              <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>0.2</X><Y>0.2</Y><Z>0.2</Z></Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">1</float>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="12233">
           <Properties>
             <string name="Name">Pedestal</string>
           </Properties>
-          <Item class="Part" referent="12183">
+          <Item class="Part" referent="12234">
             <Properties>
               <string name="Name">Stand</string>
               <bool name="Anchored">true</bool>
@@ -203279,7 +203923,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12184">
+          <Item class="Part" referent="12235">
             <Properties>
               <string name="Name">Ring</string>
               <bool name="Anchored">true</bool>
@@ -203296,11 +203940,11 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12185">
+        <Item class="Model" referent="12236">
           <Properties>
             <string name="Name">Pedestal</string>
           </Properties>
-          <Item class="Part" referent="12186">
+          <Item class="Part" referent="12237">
             <Properties>
               <string name="Name">Stand</string>
               <bool name="Anchored">true</bool>
@@ -203313,7 +203957,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12187">
+          <Item class="Part" referent="12238">
             <Properties>
               <string name="Name">Ring</string>
               <bool name="Anchored">true</bool>
@@ -203330,11 +203974,11 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12188">
+        <Item class="Model" referent="12239">
           <Properties>
             <string name="Name">Pedestal</string>
           </Properties>
-          <Item class="Part" referent="12189">
+          <Item class="Part" referent="12240">
             <Properties>
               <string name="Name">Stand</string>
               <bool name="Anchored">true</bool>
@@ -203347,7 +203991,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12190">
+          <Item class="Part" referent="12241">
             <Properties>
               <string name="Name">Ring</string>
               <bool name="Anchored">true</bool>
@@ -203364,16 +204008,16 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Folder" referent="12191">
+        <Item class="Folder" referent="12242">
           <Properties>
             <string name="Name">LootItems</string>
           </Properties>
-          <Item class="Model" referent="12192">
+          <Item class="Model" referent="12243">
             <Properties>
               <string name="Name">LootItem</string>
               <BinaryString name="AttributesSerialize">CAAAAAYAAABTaG9wSWQCBgAAAEFyY2FkZQQAAABTbG90BgAAAAAAAPA/BgAAAFJhcml0eQIFAAAAQ29tdW0EAAAASXRlbQIMAAAARmljaGFzQXJjYWRlBwAAAE1vZGVsM0QCDAAAAEZpY2hhc0FyY2FkZQoAAABQaXZvdF9JdGVtEQAAAAAAAAAAAAAAAAkAAABBeGlzX0l0ZW0RAAAAAAAAgD8AAAAABAAAAFNwaW4CBgAAAEl0ZW06Ng==</BinaryString>
             </Properties>
-            <Item class="Part" referent="12193">
+            <Item class="Part" referent="12244">
               <Properties>
                 <string name="Name">Item</string>
                 <bool name="Anchored">true</bool>
@@ -203389,7 +204033,7 @@ return ZoneLight
                 <token name="TopSurface">0</token>
               </Properties>
             </Item>
-            <Item class="Part" referent="12194">
+            <Item class="Part" referent="12245">
               <Properties>
                 <string name="Name">Anchor</string>
                 <bool name="Anchored">true</bool>
@@ -203405,12 +204049,12 @@ return ZoneLight
                 <token name="TopSurface">0</token>
                 <float name="Transparency">1</float>
               </Properties>
-              <Item class="Attachment" referent="12195">
+              <Item class="Attachment" referent="12246">
                 <Properties>
                   <string name="Name">ItemLight</string>
                   <CoordinateFrame name="CFrame"><X>0</X><Y>3.2</Y><Z>-1.2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
                 </Properties>
-                <Item class="PointLight" referent="12196">
+                <Item class="PointLight" referent="12247">
                   <Properties>
                     <string name="Name">Light</string>
                     <float name="Brightness">2.5</float>
@@ -203422,12 +204066,12 @@ return ZoneLight
               </Item>
             </Item>
           </Item>
-          <Item class="Model" referent="12197">
+          <Item class="Model" referent="12248">
             <Properties>
               <string name="Name">LootItem</string>
               <BinaryString name="AttributesSerialize">CAAAAAYAAABTaG9wSWQCBgAAAEFyY2FkZQQAAABTbG90BgAAAAAAAABABgAAAFJhcml0eQIEAAAAUmFybwQAAABJdGVtAgwAAABDYXJ0dWNob1Jhcm8HAAAATW9kZWwzRAIMAAAAQ2FydHVjaG9SYXJvCgAAAFBpdm90X0l0ZW0RAAAAAAAAAAAAAAAACQAAAEF4aXNfSXRlbREAAAAAAACAPwAAAAAEAAAAU3BpbgIGAAAASXRlbTo2</BinaryString>
             </Properties>
-            <Item class="Part" referent="12198">
+            <Item class="Part" referent="12249">
               <Properties>
                 <string name="Name">Item</string>
                 <bool name="Anchored">true</bool>
@@ -203443,7 +204087,7 @@ return ZoneLight
                 <token name="TopSurface">0</token>
               </Properties>
             </Item>
-            <Item class="Part" referent="12199">
+            <Item class="Part" referent="12250">
               <Properties>
                 <string name="Name">Anchor</string>
                 <bool name="Anchored">true</bool>
@@ -203459,12 +204103,12 @@ return ZoneLight
                 <token name="TopSurface">0</token>
                 <float name="Transparency">1</float>
               </Properties>
-              <Item class="Attachment" referent="12200">
+              <Item class="Attachment" referent="12251">
                 <Properties>
                   <string name="Name">ItemLight</string>
                   <CoordinateFrame name="CFrame"><X>0</X><Y>3.2</Y><Z>-1.2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
                 </Properties>
-                <Item class="PointLight" referent="12201">
+                <Item class="PointLight" referent="12252">
                   <Properties>
                     <string name="Name">Light</string>
                     <float name="Brightness">2.5</float>
@@ -203476,12 +204120,12 @@ return ZoneLight
               </Item>
             </Item>
           </Item>
-          <Item class="Model" referent="12202">
+          <Item class="Model" referent="12253">
             <Properties>
               <string name="Name">LootItem</string>
               <BinaryString name="AttributesSerialize">CAAAAAYAAABTaG9wSWQCBgAAAEFyY2FkZQQAAABTbG90BgAAAAAAAAhABgAAAFJhcml0eQIFAAAARXBpY28EAAAASXRlbQIMAAAAUGVsdWNpYUdhcnJhBwAAAE1vZGVsM0QCDAAAAFBlbHVjaWFHYXJyYQoAAABQaXZvdF9JdGVtEQAAAAAAAAAAAAAAAAkAAABBeGlzX0l0ZW0RAAAAAAAAgD8AAAAABAAAAFNwaW4CBgAAAEl0ZW06Ng==</BinaryString>
             </Properties>
-            <Item class="Part" referent="12203">
+            <Item class="Part" referent="12254">
               <Properties>
                 <string name="Name">Item</string>
                 <bool name="Anchored">true</bool>
@@ -203497,7 +204141,7 @@ return ZoneLight
                 <token name="TopSurface">0</token>
               </Properties>
             </Item>
-            <Item class="Part" referent="12204">
+            <Item class="Part" referent="12255">
               <Properties>
                 <string name="Name">Anchor</string>
                 <bool name="Anchored">true</bool>
@@ -203513,12 +204157,12 @@ return ZoneLight
                 <token name="TopSurface">0</token>
                 <float name="Transparency">1</float>
               </Properties>
-              <Item class="Attachment" referent="12205">
+              <Item class="Attachment" referent="12256">
                 <Properties>
                   <string name="Name">ItemLight</string>
                   <CoordinateFrame name="CFrame"><X>0</X><Y>3.2</Y><Z>-1.2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
                 </Properties>
-                <Item class="PointLight" referent="12206">
+                <Item class="PointLight" referent="12257">
                   <Properties>
                     <string name="Name">Light</string>
                     <float name="Brightness">2.5</float>
@@ -203531,7 +204175,7 @@ return ZoneLight
             </Item>
           </Item>
         </Item>
-        <Item class="Part" referent="12207">
+        <Item class="Part" referent="12258">
           <Properties>
             <string name="Name">Rug</string>
             <bool name="Anchored">true</bool>
@@ -203548,19 +204192,31 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12208">
+        <Item class="Part" referent="12259">
           <Properties>
             <string name="Name">Counter</string>
             <bool name="Anchored">true</bool>
             <token name="BottomSurface">0</token>
-            <CoordinateFrame name="CFrame"><X>714.8</X><Y>1.8</Y><Z>43</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <CoordinateFrame name="CFrame"><X>714.8</X><Y>1.65</Y><Z>43</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
             <Color3uint8 name="Color3uint8">2414316</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>8</X><Y>3.2</Y><Z>3</Z></Vector3>
+            <Vector3 name="size"><X>8</X><Y>2.9</Y><Z>3</Z></Vector3>
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12209">
+        <Item class="Part" referent="12260">
+          <Properties>
+            <string name="Name">CounterTop</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>714.8</X><Y>3.25</Y><Z>43</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">16727742</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>8.6</X><Y>0.3</Y><Z>3.6</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="12261">
           <Properties>
             <string name="Name">Register</string>
             <bool name="Anchored">true</bool>
@@ -203573,7 +204229,7 @@ return ZoneLight
             <BinaryString name="AttributesSerialize">AQAAAAYAAABTaG9wSWQCBgAAAEFyY2FkZQ==</BinaryString>
           </Properties>
         </Item>
-        <Item class="Part" referent="12210">
+        <Item class="Part" referent="12262">
           <Properties>
             <string name="Name">FechadoSign</string>
             <bool name="Anchored">true</bool>
@@ -203588,7 +204244,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
-          <Item class="SurfaceGui" referent="12211">
+          <Item class="SurfaceGui" referent="12263">
             <Properties>
               <string name="Name">Gui</string>
               <bool name="AutoLocalize">false</bool>
@@ -203598,7 +204254,7 @@ return ZoneLight
               <float name="PixelsPerStud">24</float>
               <token name="SizingMode">1</token>
             </Properties>
-            <Item class="TextLabel" referent="12212">
+            <Item class="TextLabel" referent="12264">
               <Properties>
                 <string name="Name">Text</string>
                 <float name="BackgroundTransparency">1</float>
@@ -203612,7 +204268,7 @@ return ZoneLight
               </Properties>
             </Item>
           </Item>
-          <Item class="PointLight" referent="12213">
+          <Item class="PointLight" referent="12265">
             <Properties>
               <string name="Name">Light</string>
               <float name="Brightness">3</float>
@@ -203622,7 +204278,7 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Part" referent="12214">
+        <Item class="Part" referent="12266">
           <Properties>
             <string name="Name">Alarm</string>
             <bool name="Anchored">true</bool>
@@ -203636,7 +204292,7 @@ return ZoneLight
             <Vector3 name="size"><X>2</X><Y>2</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
           </Properties>
-          <Item class="PointLight" referent="12215">
+          <Item class="PointLight" referent="12267">
             <Properties>
               <string name="Name">Light</string>
               <float name="Brightness">4</float>
@@ -203646,11 +204302,11 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12216">
+        <Item class="Model" referent="12268">
           <Properties>
             <string name="Name">FrontDoor</string>
           </Properties>
-          <Item class="Part" referent="12217">
+          <Item class="Part" referent="12269">
             <Properties>
               <string name="Name">Center</string>
               <bool name="Anchored">true</bool>
@@ -203667,11 +204323,11 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Folder" referent="12218">
+        <Item class="Folder" referent="12270">
           <Properties>
             <string name="Name">Rooms</string>
           </Properties>
-          <Item class="Part" referent="12219">
+          <Item class="Part" referent="12271">
             <Properties>
               <string name="Name">SalesFloor</string>
               <bool name="Anchored">true</bool>
@@ -203689,16 +204345,16 @@ return ZoneLight
           </Item>
         </Item>
       </Item>
-      <Item class="Model" referent="12220">
+      <Item class="Model" referent="12272">
         <Properties>
           <string name="Name">Relojoaria</string>
           <BinaryString name="AttributesSerialize">AgAAAAYAAABTaG9wSWQCCgAAAFJlbG9qb2FyaWEEAAAAWm9uZQYAAAAAAAAUQA==</BinaryString>
         </Properties>
-        <Item class="Model" referent="12221">
+        <Item class="Model" referent="12273">
           <Properties>
             <string name="Name">Hall</string>
           </Properties>
-          <Item class="Part" referent="12222">
+          <Item class="Part" referent="12274">
             <Properties>
               <string name="Name">Floor</string>
               <bool name="Anchored">true</bool>
@@ -203710,7 +204366,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12223">
+          <Item class="Part" referent="12275">
             <Properties>
               <string name="Name">BackWall</string>
               <bool name="Anchored">true</bool>
@@ -203722,7 +204378,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12224">
+          <Item class="Part" referent="12276">
             <Properties>
               <string name="Name">WallL</string>
               <bool name="Anchored">true</bool>
@@ -203734,7 +204390,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12225">
+          <Item class="Part" referent="12277">
             <Properties>
               <string name="Name">WallR</string>
               <bool name="Anchored">true</bool>
@@ -203746,7 +204402,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12226">
+          <Item class="Part" referent="12278">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -203757,7 +204413,7 @@ return ZoneLight
               <Vector3 name="size"><X>36.6</X><Y>1</Y><Z>28</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="PointLight" referent="12227">
+            <Item class="PointLight" referent="12279">
               <Properties>
                 <string name="Name">Light</string>
                 <float name="Brightness">1.8</float>
@@ -203768,12 +204424,12 @@ return ZoneLight
             </Item>
           </Item>
         </Item>
-        <Item class="Model" referent="12228">
+        <Item class="Model" referent="12280">
           <Properties>
             <string name="Name">Fachada</string>
             <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABGYWNoYWRhUmVsb2pvYXJpYQsAAABBbHBoYV9WaWRybwaamZmZmZnhPwkAAABOaWdodEdsb3cCBQAAAExldHJhCQAAAE5pZ2h0U2lnbgMB</BinaryString>
           </Properties>
-          <Item class="Part" referent="12229">
+          <Item class="Part" referent="12281">
             <Properties>
               <string name="Name">Sill</string>
               <bool name="Anchored">true</bool>
@@ -203785,7 +204441,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12230">
+          <Item class="Part" referent="12282">
             <Properties>
               <string name="Name">Pane</string>
               <bool name="Anchored">true</bool>
@@ -203798,7 +204454,7 @@ return ZoneLight
               <float name="Transparency">0.7</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="12231">
+          <Item class="Part" referent="12283">
             <Properties>
               <string name="Name">Sill</string>
               <bool name="Anchored">true</bool>
@@ -203810,7 +204466,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12232">
+          <Item class="Part" referent="12284">
             <Properties>
               <string name="Name">Pane</string>
               <bool name="Anchored">true</bool>
@@ -203823,7 +204479,7 @@ return ZoneLight
               <float name="Transparency">0.7</float>
             </Properties>
           </Item>
-          <Item class="Part" referent="12233">
+          <Item class="Part" referent="12285">
             <Properties>
               <string name="Name">Band</string>
               <bool name="Anchored">true</bool>
@@ -203834,7 +204490,7 @@ return ZoneLight
               <Vector3 name="size"><X>35.9</X><Y>3.05</Y><Z>1</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="SurfaceGui" referent="12234">
+            <Item class="SurfaceGui" referent="12286">
               <Properties>
                 <string name="Name">Gui</string>
                 <bool name="AutoLocalize">false</bool>
@@ -203843,7 +204499,7 @@ return ZoneLight
                 <float name="PixelsPerStud">24</float>
                 <token name="SizingMode">1</token>
               </Properties>
-              <Item class="TextLabel" referent="12235">
+              <Item class="TextLabel" referent="12287">
                 <Properties>
                   <string name="Name">Text</string>
                   <float name="BackgroundTransparency">1</float>
@@ -203857,7 +204513,7 @@ return ZoneLight
               </Item>
             </Item>
           </Item>
-          <Item class="Part" referent="12236">
+          <Item class="Part" referent="12288">
             <Properties>
               <string name="Name">Anchor</string>
               <bool name="Anchored">true</bool>
@@ -203875,12 +204531,12 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12237">
+        <Item class="Model" referent="12289">
           <Properties>
             <string name="Name">Marco</string>
             <BinaryString name="AttributesSerialize">BwAAAAcAAABNb2RlbDNEAhEAAABUZWxoYWRvUmVsb2pvYXJpYQsAAABBbHBoYV9WaWRybwaamZmZmZnhPw4AAABQaXZvdF9Qb250ZWlybxEAAAAAAAD4QJqZ2b8NAAAAQXhpc19Qb250ZWlybxEAAAAAAAAAAAAAgD8RAAAAUGl2b3RfUG9udGVpcm9NaW4RAAAAAAAA+ECamdm/EAAAAEF4aXNfUG9udGVpcm9NaW4RAAAAAAAAAAAAAIA/BQAAAENsb2NrAwE=</BinaryString>
           </Properties>
-          <Item class="Part" referent="12238">
+          <Item class="Part" referent="12290">
             <Properties>
               <string name="Name">Mark</string>
               <bool name="Anchored">true</bool>
@@ -203896,7 +204552,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12239">
+          <Item class="Part" referent="12291">
             <Properties>
               <string name="Name">Anchor</string>
               <bool name="Anchored">true</bool>
@@ -203914,12 +204570,12 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12240">
+        <Item class="Model" referent="12292">
           <Properties>
             <string name="Name">Movel1</string>
             <BinaryString name="AttributesSerialize">BQAAAAcAAABNb2RlbDNEAg4AAABSZWxvZ2lvUGVuZHVsbwsAAABBbHBoYV9WaWRybwaamZmZmZnhPw0AAABQaXZvdF9QZW5kdWxvEQAAAACamalAmpkZvgwAAABBeGlzX1BlbmR1bG8RAAAAAAAAAAAAAIA/BAAAAFN3YXkCCQAAAFBlbmR1bG86OQ==</BinaryString>
           </Properties>
-          <Item class="Part" referent="12241">
+          <Item class="Part" referent="12293">
             <Properties>
               <string name="Name">Block</string>
               <bool name="Anchored">true</bool>
@@ -203931,7 +204587,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12242">
+          <Item class="Part" referent="12294">
             <Properties>
               <string name="Name">Anchor</string>
               <bool name="Anchored">true</bool>
@@ -203949,12 +204605,12 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12243">
+        <Item class="Model" referent="12295">
           <Properties>
             <string name="Name">Movel2</string>
             <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAhAAAABCYWxjYW9SZWxvam9laXJvCwAAAEFscGhhX1ZpZHJvBpqZmZmZmeE/</BinaryString>
           </Properties>
-          <Item class="Part" referent="12244">
+          <Item class="Part" referent="12296">
             <Properties>
               <string name="Name">Block</string>
               <bool name="Anchored">true</bool>
@@ -203966,7 +204622,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12245">
+          <Item class="Part" referent="12297">
             <Properties>
               <string name="Name">Anchor</string>
               <bool name="Anchored">true</bool>
@@ -203984,11 +204640,163 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12246">
+        <Item class="Model" referent="12298">
+          <Properties>
+            <string name="Name">Cartaz</string>
+            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgYAAABDYXJ0YXoMAAAAQ29sb3JfUG9zdGVyD8/OTj+joiI/jYyMPg==</BinaryString>
+          </Properties>
+          <Item class="Part" referent="12299">
+            <Properties>
+              <string name="Name">Poster</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>923</X><Y>6.5</Y><Z>-35</Z><R00>0</R00><R01>0</R01><R02>-1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">13541958</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>4.4</X><Y>5.8</Y><Z>0.22</Z></Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="12300">
+            <Properties>
+              <string name="Name">Anchor</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>923</X><Y>3.6</Y><Z>-35</Z><R00>0</R00><R01>0</R01><R02>-1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <bool name="CastShadow">false</bool>
+              <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>0.2</X><Y>0.2</Y><Z>0.2</Z></Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">1</float>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="12301">
+          <Properties>
+            <string name="Name">JanelaLateral</string>
+            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAg0AAABKYW5lbGFMYXRlcmFsCwAAAENvbG9yX0ZyYW1lD8/OTj+joiI/jYyMPg==</BinaryString>
+          </Properties>
+          <Item class="Part" referent="12302">
+            <Properties>
+              <string name="Name">Frame</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>923.25</X><Y>7.7</Y><Z>-45</Z><R00>0</R00><R01>0</R01><R02>-1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">13541958</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>6.1</X><Y>7.7</Y><Z>0.8</Z></Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="12303">
+            <Properties>
+              <string name="Name">Anchor</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>923</X><Y>3.4</Y><Z>-45</Z><R00>0</R00><R01>0</R01><R02>-1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <bool name="CastShadow">false</bool>
+              <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>0.2</X><Y>0.2</Y><Z>0.2</Z></Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">1</float>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="12304">
+          <Properties>
+            <string name="Name">JanelaLateral</string>
+            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAg0AAABKYW5lbGFMYXRlcmFsCwAAAENvbG9yX0ZyYW1lD8/OTj+joiI/jYyMPg==</BinaryString>
+          </Properties>
+          <Item class="Part" referent="12305">
+            <Properties>
+              <string name="Name">Frame</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>886.75</X><Y>7.7</Y><Z>-37</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">13541958</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>6.1</X><Y>7.7</Y><Z>0.8</Z></Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="12306">
+            <Properties>
+              <string name="Name">Anchor</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>887</X><Y>3.4</Y><Z>-37</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <bool name="CastShadow">false</bool>
+              <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>0.2</X><Y>0.2</Y><Z>0.2</Z></Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">1</float>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="12307">
+          <Properties>
+            <string name="Name">ArCondicionado</string>
+            <BinaryString name="AttributesSerialize">AQAAAAcAAABNb2RlbDNEAg4AAABBckNvbmRpY2lvbmFkbw==</BinaryString>
+          </Properties>
+          <Item class="Part" referent="12308">
+            <Properties>
+              <string name="Name">Body</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>885.8</X><Y>8.65</Y><Z>-48</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">15528178</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>5.4</X><Y>3.3</Y><Z>2.1</Z></Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="12309">
+            <Properties>
+              <string name="Name">Anchor</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <CoordinateFrame name="CFrame"><X>887</X><Y>6.2</Y><Z>-48</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <bool name="CastShadow">false</bool>
+              <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+              <token name="Material">272</token>
+              <Vector3 name="size"><X>0.2</X><Y>0.2</Y><Z>0.2</Z></Vector3>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">1</float>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="12310">
           <Properties>
             <string name="Name">Pedestal</string>
           </Properties>
-          <Item class="Part" referent="12247">
+          <Item class="Part" referent="12311">
             <Properties>
               <string name="Name">Stand</string>
               <bool name="Anchored">true</bool>
@@ -204001,7 +204809,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12248">
+          <Item class="Part" referent="12312">
             <Properties>
               <string name="Name">Ring</string>
               <bool name="Anchored">true</bool>
@@ -204018,11 +204826,11 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12249">
+        <Item class="Model" referent="12313">
           <Properties>
             <string name="Name">Pedestal</string>
           </Properties>
-          <Item class="Part" referent="12250">
+          <Item class="Part" referent="12314">
             <Properties>
               <string name="Name">Stand</string>
               <bool name="Anchored">true</bool>
@@ -204035,7 +204843,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12251">
+          <Item class="Part" referent="12315">
             <Properties>
               <string name="Name">Ring</string>
               <bool name="Anchored">true</bool>
@@ -204052,11 +204860,11 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12252">
+        <Item class="Model" referent="12316">
           <Properties>
             <string name="Name">Pedestal</string>
           </Properties>
-          <Item class="Part" referent="12253">
+          <Item class="Part" referent="12317">
             <Properties>
               <string name="Name">Stand</string>
               <bool name="Anchored">true</bool>
@@ -204069,7 +204877,7 @@ return ZoneLight
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="12254">
+          <Item class="Part" referent="12318">
             <Properties>
               <string name="Name">Ring</string>
               <bool name="Anchored">true</bool>
@@ -204086,16 +204894,16 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Folder" referent="12255">
+        <Item class="Folder" referent="12319">
           <Properties>
             <string name="Name">LootItems</string>
           </Properties>
-          <Item class="Model" referent="12256">
+          <Item class="Model" referent="12320">
             <Properties>
               <string name="Name">LootItem</string>
               <BinaryString name="AttributesSerialize">CAAAAAYAAABTaG9wSWQCCgAAAFJlbG9qb2FyaWEEAAAAU2xvdAYAAAAAAADwPwYAAABSYXJpdHkCBQAAAENvbXVtBAAAAEl0ZW0CCwAAAERlc3BlcnRhZG9yBwAAAE1vZGVsM0QCCwAAAERlc3BlcnRhZG9yCgAAAFBpdm90X0l0ZW0RAAAAAAAAAAAAAAAACQAAAEF4aXNfSXRlbREAAAAAAACAPwAAAAAEAAAAU3BpbgIGAAAASXRlbTo2</BinaryString>
             </Properties>
-            <Item class="Part" referent="12257">
+            <Item class="Part" referent="12321">
               <Properties>
                 <string name="Name">Item</string>
                 <bool name="Anchored">true</bool>
@@ -204111,7 +204919,7 @@ return ZoneLight
                 <token name="TopSurface">0</token>
               </Properties>
             </Item>
-            <Item class="Part" referent="12258">
+            <Item class="Part" referent="12322">
               <Properties>
                 <string name="Name">Anchor</string>
                 <bool name="Anchored">true</bool>
@@ -204127,12 +204935,12 @@ return ZoneLight
                 <token name="TopSurface">0</token>
                 <float name="Transparency">1</float>
               </Properties>
-              <Item class="Attachment" referent="12259">
+              <Item class="Attachment" referent="12323">
                 <Properties>
                   <string name="Name">ItemLight</string>
                   <CoordinateFrame name="CFrame"><X>0</X><Y>3.2</Y><Z>-1.2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
                 </Properties>
-                <Item class="PointLight" referent="12260">
+                <Item class="PointLight" referent="12324">
                   <Properties>
                     <string name="Name">Light</string>
                     <float name="Brightness">2.5</float>
@@ -204144,12 +204952,12 @@ return ZoneLight
               </Item>
             </Item>
           </Item>
-          <Item class="Model" referent="12261">
+          <Item class="Model" referent="12325">
             <Properties>
               <string name="Name">LootItem</string>
               <BinaryString name="AttributesSerialize">CAAAAAYAAABTaG9wSWQCCgAAAFJlbG9qb2FyaWEEAAAAU2xvdAYAAAAAAAAAQAYAAABSYXJpdHkCBAAAAFJhcm8EAAAASXRlbQILAAAAUmVsb2dpb0N1Y28HAAAATW9kZWwzRAILAAAAUmVsb2dpb0N1Y28KAAAAUGl2b3RfSXRlbREAAAAAAAAAAAAAAAAJAAAAQXhpc19JdGVtEQAAAAAAAIA/AAAAAAQAAABTcGluAgYAAABJdGVtOjY=</BinaryString>
             </Properties>
-            <Item class="Part" referent="12262">
+            <Item class="Part" referent="12326">
               <Properties>
                 <string name="Name">Item</string>
                 <bool name="Anchored">true</bool>
@@ -204165,7 +204973,7 @@ return ZoneLight
                 <token name="TopSurface">0</token>
               </Properties>
             </Item>
-            <Item class="Part" referent="12263">
+            <Item class="Part" referent="12327">
               <Properties>
                 <string name="Name">Anchor</string>
                 <bool name="Anchored">true</bool>
@@ -204181,12 +204989,12 @@ return ZoneLight
                 <token name="TopSurface">0</token>
                 <float name="Transparency">1</float>
               </Properties>
-              <Item class="Attachment" referent="12264">
+              <Item class="Attachment" referent="12328">
                 <Properties>
                   <string name="Name">ItemLight</string>
                   <CoordinateFrame name="CFrame"><X>0</X><Y>3.2</Y><Z>-1.2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
                 </Properties>
-                <Item class="PointLight" referent="12265">
+                <Item class="PointLight" referent="12329">
                   <Properties>
                     <string name="Name">Light</string>
                     <float name="Brightness">2.5</float>
@@ -204198,12 +205006,12 @@ return ZoneLight
               </Item>
             </Item>
           </Item>
-          <Item class="Model" referent="12266">
+          <Item class="Model" referent="12330">
             <Properties>
               <string name="Name">LootItem</string>
               <BinaryString name="AttributesSerialize">CAAAAAYAAABTaG9wSWQCCgAAAFJlbG9qb2FyaWEEAAAAU2xvdAYAAAAAAAAIQAYAAABSYXJpdHkCBQAAAEVwaWNvBAAAAEl0ZW0CDAAAAFJlbG9naW9Cb2xzbwcAAABNb2RlbDNEAgwAAABSZWxvZ2lvQm9sc28KAAAAUGl2b3RfSXRlbREAAAAAAAAAAAAAAAAJAAAAQXhpc19JdGVtEQAAAAAAAIA/AAAAAAQAAABTcGluAgYAAABJdGVtOjY=</BinaryString>
             </Properties>
-            <Item class="Part" referent="12267">
+            <Item class="Part" referent="12331">
               <Properties>
                 <string name="Name">Item</string>
                 <bool name="Anchored">true</bool>
@@ -204219,7 +205027,7 @@ return ZoneLight
                 <token name="TopSurface">0</token>
               </Properties>
             </Item>
-            <Item class="Part" referent="12268">
+            <Item class="Part" referent="12332">
               <Properties>
                 <string name="Name">Anchor</string>
                 <bool name="Anchored">true</bool>
@@ -204235,12 +205043,12 @@ return ZoneLight
                 <token name="TopSurface">0</token>
                 <float name="Transparency">1</float>
               </Properties>
-              <Item class="Attachment" referent="12269">
+              <Item class="Attachment" referent="12333">
                 <Properties>
                   <string name="Name">ItemLight</string>
                   <CoordinateFrame name="CFrame"><X>0</X><Y>3.2</Y><Z>-1.2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
                 </Properties>
-                <Item class="PointLight" referent="12270">
+                <Item class="PointLight" referent="12334">
                   <Properties>
                     <string name="Name">Light</string>
                     <float name="Brightness">2.5</float>
@@ -204253,7 +205061,7 @@ return ZoneLight
             </Item>
           </Item>
         </Item>
-        <Item class="Part" referent="12271">
+        <Item class="Part" referent="12335">
           <Properties>
             <string name="Name">Rug</string>
             <bool name="Anchored">true</bool>
@@ -204270,19 +205078,31 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12272">
+        <Item class="Part" referent="12336">
           <Properties>
             <string name="Name">Counter</string>
             <bool name="Anchored">true</bool>
             <token name="BottomSurface">0</token>
-            <CoordinateFrame name="CFrame"><X>905</X><Y>1.8</Y><Z>-43</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+            <CoordinateFrame name="CFrame"><X>905</X><Y>1.65</Y><Z>-43</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
             <Color3uint8 name="Color3uint8">1850958</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>8</X><Y>3.2</Y><Z>3</Z></Vector3>
+            <Vector3 name="size"><X>8</X><Y>2.9</Y><Z>3</Z></Vector3>
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12273">
+        <Item class="Part" referent="12337">
+          <Properties>
+            <string name="Name">CounterTop</string>
+            <bool name="Anchored">true</bool>
+            <token name="BottomSurface">0</token>
+            <CoordinateFrame name="CFrame"><X>905</X><Y>3.25</Y><Z>-43</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+            <Color3uint8 name="Color3uint8">13541958</Color3uint8>
+            <token name="Material">272</token>
+            <Vector3 name="size"><X>8.6</X><Y>0.3</Y><Z>3.6</Z></Vector3>
+            <token name="TopSurface">0</token>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="12338">
           <Properties>
             <string name="Name">Register</string>
             <bool name="Anchored">true</bool>
@@ -204295,7 +205115,7 @@ return ZoneLight
             <BinaryString name="AttributesSerialize">AQAAAAYAAABTaG9wSWQCCgAAAFJlbG9qb2FyaWE=</BinaryString>
           </Properties>
         </Item>
-        <Item class="Part" referent="12274">
+        <Item class="Part" referent="12339">
           <Properties>
             <string name="Name">FechadoSign</string>
             <bool name="Anchored">true</bool>
@@ -204310,7 +205130,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
-          <Item class="SurfaceGui" referent="12275">
+          <Item class="SurfaceGui" referent="12340">
             <Properties>
               <string name="Name">Gui</string>
               <bool name="AutoLocalize">false</bool>
@@ -204320,7 +205140,7 @@ return ZoneLight
               <float name="PixelsPerStud">24</float>
               <token name="SizingMode">1</token>
             </Properties>
-            <Item class="TextLabel" referent="12276">
+            <Item class="TextLabel" referent="12341">
               <Properties>
                 <string name="Name">Text</string>
                 <float name="BackgroundTransparency">1</float>
@@ -204334,7 +205154,7 @@ return ZoneLight
               </Properties>
             </Item>
           </Item>
-          <Item class="PointLight" referent="12277">
+          <Item class="PointLight" referent="12342">
             <Properties>
               <string name="Name">Light</string>
               <float name="Brightness">3</float>
@@ -204344,7 +205164,7 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Part" referent="12278">
+        <Item class="Part" referent="12343">
           <Properties>
             <string name="Name">Alarm</string>
             <bool name="Anchored">true</bool>
@@ -204358,7 +205178,7 @@ return ZoneLight
             <Vector3 name="size"><X>2</X><Y>2</Y><Z>2</Z></Vector3>
             <token name="TopSurface">0</token>
           </Properties>
-          <Item class="PointLight" referent="12279">
+          <Item class="PointLight" referent="12344">
             <Properties>
               <string name="Name">Light</string>
               <float name="Brightness">4</float>
@@ -204368,11 +205188,11 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="12280">
+        <Item class="Model" referent="12345">
           <Properties>
             <string name="Name">FrontDoor</string>
           </Properties>
-          <Item class="Part" referent="12281">
+          <Item class="Part" referent="12346">
             <Properties>
               <string name="Name">Center</string>
               <bool name="Anchored">true</bool>
@@ -204389,11 +205209,11 @@ return ZoneLight
             </Properties>
           </Item>
         </Item>
-        <Item class="Folder" referent="12282">
+        <Item class="Folder" referent="12347">
           <Properties>
             <string name="Name">Rooms</string>
           </Properties>
-          <Item class="Part" referent="12283">
+          <Item class="Part" referent="12348">
             <Properties>
               <string name="Name">SalesFloor</string>
               <bool name="Anchored">true</bool>
@@ -204412,11 +205232,11 @@ return ZoneLight
         </Item>
       </Item>
     </Item>
-    <Item class="Folder" referent="12284">
+    <Item class="Folder" referent="12349">
       <Properties>
         <string name="Name">Police</string>
       </Properties>
-      <Item class="Part" referent="12285">
+      <Item class="Part" referent="12350">
         <Properties>
           <string name="Name">Post_2</string>
           <bool name="Anchored">true</bool>
@@ -204433,12 +205253,12 @@ return ZoneLight
           <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAAABA</BinaryString>
         </Properties>
       </Item>
-      <Item class="Model" referent="12286">
+      <Item class="Model" referent="12351">
         <Properties>
           <string name="Name">Viatura_2</string>
           <BinaryString name="AttributesSerialize">AgAAAAUAAABTaXJlbgMBBwAAAE1vZGVsM0QCBwAAAFZpYXR1cmE=</BinaryString>
         </Properties>
-        <Item class="Part" referent="12287">
+        <Item class="Part" referent="12352">
           <Properties>
             <string name="Name">CarBody</string>
             <bool name="Anchored">true</bool>
@@ -204453,7 +205273,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12288">
+        <Item class="Part" referent="12353">
           <Properties>
             <string name="Name">DoorStripe</string>
             <bool name="Anchored">true</bool>
@@ -204469,7 +205289,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12289">
+        <Item class="Part" referent="12354">
           <Properties>
             <string name="Name">DoorStripe</string>
             <bool name="Anchored">true</bool>
@@ -204485,7 +205305,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12290">
+        <Item class="Part" referent="12355">
           <Properties>
             <string name="Name">CarCabin</string>
             <bool name="Anchored">true</bool>
@@ -204500,7 +205320,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12291">
+        <Item class="Part" referent="12356">
           <Properties>
             <string name="Name">CarGlass</string>
             <bool name="Anchored">true</bool>
@@ -204516,7 +205336,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12292">
+        <Item class="Part" referent="12357">
           <Properties>
             <string name="Name">LightBar</string>
             <bool name="Anchored">true</bool>
@@ -204532,7 +205352,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12293">
+        <Item class="Part" referent="12358">
           <Properties>
             <string name="Name">Giroflex</string>
             <bool name="Anchored">true</bool>
@@ -204549,7 +205369,7 @@ return ZoneLight
             <BinaryString name="AttributesSerialize">AQAAAAUAAABDb2xvcgYAAAAAAADwPw==</BinaryString>
           </Properties>
         </Item>
-        <Item class="Part" referent="12294">
+        <Item class="Part" referent="12359">
           <Properties>
             <string name="Name">Giroflex</string>
             <bool name="Anchored">true</bool>
@@ -204566,7 +205386,7 @@ return ZoneLight
             <BinaryString name="AttributesSerialize">AQAAAAUAAABDb2xvcgYAAAAAAAAAQA==</BinaryString>
           </Properties>
         </Item>
-        <Item class="Part" referent="12295">
+        <Item class="Part" referent="12360">
           <Properties>
             <string name="Name">Wheel</string>
             <bool name="Anchored">true</bool>
@@ -204583,7 +205403,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12296">
+        <Item class="Part" referent="12361">
           <Properties>
             <string name="Name">Wheel</string>
             <bool name="Anchored">true</bool>
@@ -204600,7 +205420,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12297">
+        <Item class="Part" referent="12362">
           <Properties>
             <string name="Name">Wheel</string>
             <bool name="Anchored">true</bool>
@@ -204617,7 +205437,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12298">
+        <Item class="Part" referent="12363">
           <Properties>
             <string name="Name">Wheel</string>
             <bool name="Anchored">true</bool>
@@ -204634,7 +205454,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12299">
+        <Item class="Part" referent="12364">
           <Properties>
             <string name="Name">Headlights</string>
             <bool name="Anchored">true</bool>
@@ -204650,7 +205470,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12300">
+        <Item class="Part" referent="12365">
           <Properties>
             <string name="Name">Taillights</string>
             <bool name="Anchored">true</bool>
@@ -204666,7 +205486,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12301">
+        <Item class="Part" referent="12366">
           <Properties>
             <string name="Name">Anchor</string>
             <bool name="Anchored">true</bool>
@@ -204683,7 +205503,7 @@ return ZoneLight
             <float name="Transparency">1</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="12302">
+        <Item class="Part" referent="12367">
           <Properties>
             <string name="Name">Hitbox</string>
             <bool name="Anchored">true</bool>
@@ -204698,7 +205518,7 @@ return ZoneLight
           </Properties>
         </Item>
       </Item>
-      <Item class="Part" referent="12303">
+      <Item class="Part" referent="12368">
         <Properties>
           <string name="Name">Post_3</string>
           <bool name="Anchored">true</bool>
@@ -204715,12 +205535,12 @@ return ZoneLight
           <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAAAhA</BinaryString>
         </Properties>
       </Item>
-      <Item class="Model" referent="12304">
+      <Item class="Model" referent="12369">
         <Properties>
           <string name="Name">Viatura_3</string>
           <BinaryString name="AttributesSerialize">AgAAAAUAAABTaXJlbgMBBwAAAE1vZGVsM0QCBwAAAFZpYXR1cmE=</BinaryString>
         </Properties>
-        <Item class="Part" referent="12305">
+        <Item class="Part" referent="12370">
           <Properties>
             <string name="Name">CarBody</string>
             <bool name="Anchored">true</bool>
@@ -204735,7 +205555,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12306">
+        <Item class="Part" referent="12371">
           <Properties>
             <string name="Name">DoorStripe</string>
             <bool name="Anchored">true</bool>
@@ -204751,7 +205571,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12307">
+        <Item class="Part" referent="12372">
           <Properties>
             <string name="Name">DoorStripe</string>
             <bool name="Anchored">true</bool>
@@ -204767,7 +205587,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12308">
+        <Item class="Part" referent="12373">
           <Properties>
             <string name="Name">CarCabin</string>
             <bool name="Anchored">true</bool>
@@ -204782,7 +205602,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12309">
+        <Item class="Part" referent="12374">
           <Properties>
             <string name="Name">CarGlass</string>
             <bool name="Anchored">true</bool>
@@ -204798,7 +205618,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12310">
+        <Item class="Part" referent="12375">
           <Properties>
             <string name="Name">LightBar</string>
             <bool name="Anchored">true</bool>
@@ -204814,7 +205634,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12311">
+        <Item class="Part" referent="12376">
           <Properties>
             <string name="Name">Giroflex</string>
             <bool name="Anchored">true</bool>
@@ -204831,7 +205651,7 @@ return ZoneLight
             <BinaryString name="AttributesSerialize">AQAAAAUAAABDb2xvcgYAAAAAAADwPw==</BinaryString>
           </Properties>
         </Item>
-        <Item class="Part" referent="12312">
+        <Item class="Part" referent="12377">
           <Properties>
             <string name="Name">Giroflex</string>
             <bool name="Anchored">true</bool>
@@ -204848,7 +205668,7 @@ return ZoneLight
             <BinaryString name="AttributesSerialize">AQAAAAUAAABDb2xvcgYAAAAAAAAAQA==</BinaryString>
           </Properties>
         </Item>
-        <Item class="Part" referent="12313">
+        <Item class="Part" referent="12378">
           <Properties>
             <string name="Name">Wheel</string>
             <bool name="Anchored">true</bool>
@@ -204865,7 +205685,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12314">
+        <Item class="Part" referent="12379">
           <Properties>
             <string name="Name">Wheel</string>
             <bool name="Anchored">true</bool>
@@ -204882,7 +205702,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12315">
+        <Item class="Part" referent="12380">
           <Properties>
             <string name="Name">Wheel</string>
             <bool name="Anchored">true</bool>
@@ -204899,7 +205719,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12316">
+        <Item class="Part" referent="12381">
           <Properties>
             <string name="Name">Wheel</string>
             <bool name="Anchored">true</bool>
@@ -204916,7 +205736,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12317">
+        <Item class="Part" referent="12382">
           <Properties>
             <string name="Name">Headlights</string>
             <bool name="Anchored">true</bool>
@@ -204932,7 +205752,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12318">
+        <Item class="Part" referent="12383">
           <Properties>
             <string name="Name">Taillights</string>
             <bool name="Anchored">true</bool>
@@ -204948,7 +205768,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12319">
+        <Item class="Part" referent="12384">
           <Properties>
             <string name="Name">Anchor</string>
             <bool name="Anchored">true</bool>
@@ -204965,7 +205785,7 @@ return ZoneLight
             <float name="Transparency">1</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="12320">
+        <Item class="Part" referent="12385">
           <Properties>
             <string name="Name">Hitbox</string>
             <bool name="Anchored">true</bool>
@@ -204980,7 +205800,7 @@ return ZoneLight
           </Properties>
         </Item>
       </Item>
-      <Item class="Part" referent="12321">
+      <Item class="Part" referent="12386">
         <Properties>
           <string name="Name">Post_4</string>
           <bool name="Anchored">true</bool>
@@ -204997,12 +205817,12 @@ return ZoneLight
           <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAABBA</BinaryString>
         </Properties>
       </Item>
-      <Item class="Model" referent="12322">
+      <Item class="Model" referent="12387">
         <Properties>
           <string name="Name">Viatura_4</string>
           <BinaryString name="AttributesSerialize">AgAAAAUAAABTaXJlbgMBBwAAAE1vZGVsM0QCBwAAAFZpYXR1cmE=</BinaryString>
         </Properties>
-        <Item class="Part" referent="12323">
+        <Item class="Part" referent="12388">
           <Properties>
             <string name="Name">CarBody</string>
             <bool name="Anchored">true</bool>
@@ -205017,7 +205837,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12324">
+        <Item class="Part" referent="12389">
           <Properties>
             <string name="Name">DoorStripe</string>
             <bool name="Anchored">true</bool>
@@ -205033,7 +205853,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12325">
+        <Item class="Part" referent="12390">
           <Properties>
             <string name="Name">DoorStripe</string>
             <bool name="Anchored">true</bool>
@@ -205049,7 +205869,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12326">
+        <Item class="Part" referent="12391">
           <Properties>
             <string name="Name">CarCabin</string>
             <bool name="Anchored">true</bool>
@@ -205064,7 +205884,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12327">
+        <Item class="Part" referent="12392">
           <Properties>
             <string name="Name">CarGlass</string>
             <bool name="Anchored">true</bool>
@@ -205080,7 +205900,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12328">
+        <Item class="Part" referent="12393">
           <Properties>
             <string name="Name">LightBar</string>
             <bool name="Anchored">true</bool>
@@ -205096,7 +205916,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12329">
+        <Item class="Part" referent="12394">
           <Properties>
             <string name="Name">Giroflex</string>
             <bool name="Anchored">true</bool>
@@ -205113,7 +205933,7 @@ return ZoneLight
             <BinaryString name="AttributesSerialize">AQAAAAUAAABDb2xvcgYAAAAAAADwPw==</BinaryString>
           </Properties>
         </Item>
-        <Item class="Part" referent="12330">
+        <Item class="Part" referent="12395">
           <Properties>
             <string name="Name">Giroflex</string>
             <bool name="Anchored">true</bool>
@@ -205130,7 +205950,7 @@ return ZoneLight
             <BinaryString name="AttributesSerialize">AQAAAAUAAABDb2xvcgYAAAAAAAAAQA==</BinaryString>
           </Properties>
         </Item>
-        <Item class="Part" referent="12331">
+        <Item class="Part" referent="12396">
           <Properties>
             <string name="Name">Wheel</string>
             <bool name="Anchored">true</bool>
@@ -205147,7 +205967,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12332">
+        <Item class="Part" referent="12397">
           <Properties>
             <string name="Name">Wheel</string>
             <bool name="Anchored">true</bool>
@@ -205164,7 +205984,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12333">
+        <Item class="Part" referent="12398">
           <Properties>
             <string name="Name">Wheel</string>
             <bool name="Anchored">true</bool>
@@ -205181,7 +206001,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12334">
+        <Item class="Part" referent="12399">
           <Properties>
             <string name="Name">Wheel</string>
             <bool name="Anchored">true</bool>
@@ -205198,7 +206018,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12335">
+        <Item class="Part" referent="12400">
           <Properties>
             <string name="Name">Headlights</string>
             <bool name="Anchored">true</bool>
@@ -205214,7 +206034,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12336">
+        <Item class="Part" referent="12401">
           <Properties>
             <string name="Name">Taillights</string>
             <bool name="Anchored">true</bool>
@@ -205230,7 +206050,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12337">
+        <Item class="Part" referent="12402">
           <Properties>
             <string name="Name">Anchor</string>
             <bool name="Anchored">true</bool>
@@ -205247,7 +206067,7 @@ return ZoneLight
             <float name="Transparency">1</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="12338">
+        <Item class="Part" referent="12403">
           <Properties>
             <string name="Name">Hitbox</string>
             <bool name="Anchored">true</bool>
@@ -205262,7 +206082,7 @@ return ZoneLight
           </Properties>
         </Item>
       </Item>
-      <Item class="Part" referent="12339">
+      <Item class="Part" referent="12404">
         <Properties>
           <string name="Name">Post_5</string>
           <bool name="Anchored">true</bool>
@@ -205279,12 +206099,12 @@ return ZoneLight
           <BinaryString name="AttributesSerialize">AQAAAAQAAABab25lBgAAAAAAABRA</BinaryString>
         </Properties>
       </Item>
-      <Item class="Model" referent="12340">
+      <Item class="Model" referent="12405">
         <Properties>
           <string name="Name">Viatura_5</string>
           <BinaryString name="AttributesSerialize">AgAAAAUAAABTaXJlbgMBBwAAAE1vZGVsM0QCBwAAAFZpYXR1cmE=</BinaryString>
         </Properties>
-        <Item class="Part" referent="12341">
+        <Item class="Part" referent="12406">
           <Properties>
             <string name="Name">CarBody</string>
             <bool name="Anchored">true</bool>
@@ -205299,7 +206119,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12342">
+        <Item class="Part" referent="12407">
           <Properties>
             <string name="Name">DoorStripe</string>
             <bool name="Anchored">true</bool>
@@ -205315,7 +206135,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12343">
+        <Item class="Part" referent="12408">
           <Properties>
             <string name="Name">DoorStripe</string>
             <bool name="Anchored">true</bool>
@@ -205331,7 +206151,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12344">
+        <Item class="Part" referent="12409">
           <Properties>
             <string name="Name">CarCabin</string>
             <bool name="Anchored">true</bool>
@@ -205346,7 +206166,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12345">
+        <Item class="Part" referent="12410">
           <Properties>
             <string name="Name">CarGlass</string>
             <bool name="Anchored">true</bool>
@@ -205362,7 +206182,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12346">
+        <Item class="Part" referent="12411">
           <Properties>
             <string name="Name">LightBar</string>
             <bool name="Anchored">true</bool>
@@ -205378,7 +206198,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12347">
+        <Item class="Part" referent="12412">
           <Properties>
             <string name="Name">Giroflex</string>
             <bool name="Anchored">true</bool>
@@ -205395,7 +206215,7 @@ return ZoneLight
             <BinaryString name="AttributesSerialize">AQAAAAUAAABDb2xvcgYAAAAAAADwPw==</BinaryString>
           </Properties>
         </Item>
-        <Item class="Part" referent="12348">
+        <Item class="Part" referent="12413">
           <Properties>
             <string name="Name">Giroflex</string>
             <bool name="Anchored">true</bool>
@@ -205412,7 +206232,7 @@ return ZoneLight
             <BinaryString name="AttributesSerialize">AQAAAAUAAABDb2xvcgYAAAAAAAAAQA==</BinaryString>
           </Properties>
         </Item>
-        <Item class="Part" referent="12349">
+        <Item class="Part" referent="12414">
           <Properties>
             <string name="Name">Wheel</string>
             <bool name="Anchored">true</bool>
@@ -205429,7 +206249,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12350">
+        <Item class="Part" referent="12415">
           <Properties>
             <string name="Name">Wheel</string>
             <bool name="Anchored">true</bool>
@@ -205446,7 +206266,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12351">
+        <Item class="Part" referent="12416">
           <Properties>
             <string name="Name">Wheel</string>
             <bool name="Anchored">true</bool>
@@ -205463,7 +206283,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12352">
+        <Item class="Part" referent="12417">
           <Properties>
             <string name="Name">Wheel</string>
             <bool name="Anchored">true</bool>
@@ -205480,7 +206300,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12353">
+        <Item class="Part" referent="12418">
           <Properties>
             <string name="Name">Headlights</string>
             <bool name="Anchored">true</bool>
@@ -205496,7 +206316,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12354">
+        <Item class="Part" referent="12419">
           <Properties>
             <string name="Name">Taillights</string>
             <bool name="Anchored">true</bool>
@@ -205512,7 +206332,7 @@ return ZoneLight
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="12355">
+        <Item class="Part" referent="12420">
           <Properties>
             <string name="Name">Anchor</string>
             <bool name="Anchored">true</bool>
@@ -205529,7 +206349,7 @@ return ZoneLight
             <float name="Transparency">1</float>
           </Properties>
         </Item>
-        <Item class="Part" referent="12356">
+        <Item class="Part" referent="12421">
           <Properties>
             <string name="Name">Hitbox</string>
             <bool name="Anchored">true</bool>
@@ -205545,12 +206365,12 @@ return ZoneLight
         </Item>
       </Item>
     </Item>
-    <Item class="Terrain" referent="12357">
+    <Item class="Terrain" referent="12422">
       <Properties>
         <string name="Name">Terrain</string>
         <bool name="Decoration">false</bool>
       </Properties>
-      <Item class="Clouds" referent="12358">
+      <Item class="Clouds" referent="12423">
         <Properties>
           <string name="Name">Clouds</string>
           <float name="Cover">0.15</float>
