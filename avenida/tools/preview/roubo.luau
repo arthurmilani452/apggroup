@@ -222,7 +222,7 @@ for _, now in ask.times or {} do
 	local row: any = {
 		t = now, phase = phase, at = t, loop = loop, parts = parts(state), cam = nums(cam), fov = fov, drawer = state.Drawer * act.Slide,
 		register = nums(state.Lift * shake), bag = state.Bag, bagAt = nums(state.BagAt), tool = state.Tool and nums(state.Tool) or nil, model = act.Model,
-		bills = {}, coins = {}, wads = {}, bits = {}, sparks = {}, keys = {}, beats = {}, cut = {},
+		noteSize = (act.Money or {}).Scale or 1, bills = {}, coins = {}, wads = {}, bits = {}, sparks = {}, keys = {}, beats = {}, cut = {},
 	}
 	for _, side in { "R", "L" } do
 		if state.Holding[side] then
@@ -265,7 +265,7 @@ for _, now in ask.times or {} do
 	for _, b in beats do
 		local age = now - b.t
 		if age >= 0 and age < 0.6 then
-			table.insert(row.beats, { kind = b.kind, age = age, power = b.power, at = b.from and vec(b.from.Position) or b.at, to = b.to and vec(b.to) or nil, out = b.from and vec(b.from.LookVector) or nil })
+			table.insert(row.beats, { kind = b.kind, age = age, power = b.power, at = b.at or b.from and vec(b.from.Position), mouth = b.from and vec(b.from.Position) or nil, to = b.to and vec(b.to) or nil, out = b.from and vec(b.from.LookVector) or nil })
 		end
 	end
 	table.insert(out, row)
@@ -274,4 +274,4 @@ local list = {}
 for _, b in beats do
 	table.insert(list, { t = b.t, kind = b.kind, power = b.power, sounds = (act.Sounds or {})[b.kind] or RobActs.Sounds[b.kind] or {} })
 end
-fs.writeFile(process.args[2], serde.encode("json", { rows = out, beats = list, hold = hold, length = RobPose.Length(act), bag = act.Bag, cut = act.Cut, report = if ask.check then check() else nil }))
+fs.writeFile(process.args[2], serde.encode("json", { rows = out, beats = list, hold = hold, length = RobPose.Length(act), bag = act.Bag, cut = act.Cut, light = act.Light, report = if ask.check then check() else nil }))

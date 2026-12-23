@@ -18,7 +18,8 @@
 	  punhado de dinheiro), Pull (a mão sai da gaveta), Drop (cai no saco), Spark (faísca), Key (tecla), Click (destrancou)
 	Do ato inteiro: Side = de que lado do caixa ele está (1 = +X; sem ele, na frente), Slide = o quanto a gaveta sai, Bag = { x, y, z, giro } do
 	  saco, Mouth e Money (Shared/RobMoney), Crack = o quanto a gaveta já cedeu no fim da Work, Cash = { x, y, z, fica? } de onde as mãos tiram o
-	  dinheiro quando não é da gaveta, Cut = { x, y, z, raio } o corte do maçarico
+	  dinheiro quando não é da gaveta, Cut = { x, y, z, raio } o corte do maçarico, Light = { x, y, z, alcance, brilho, r, g, b } a luz de
+	  cinema de uma loja escura
 	Shots = as câmeras: Phase, From e To (de 0 a 1 dentro da parte), A e B = { Pos, Look, Fov, Roll } do começo e do fim
 	  • RobActs.For(shopId) -> cena? ; RobActs.Acts
 ]]
@@ -37,6 +38,16 @@ RobActs.Sounds = {
 	Spark = { { "Hit_PeDeCabra", 0.35, 1.5 } },
 	Key = { { "Decoder", 0.3, 1.6 } },
 	Click = { { "Decoder", 0.8, 0.8 } },
+	Tune = { { "Tracer", 0.25, 1.9 } },
+}
+
+-- as ferramentas (Act.Model): o tamanho e o meio da caixa de cada modelo do Blender, no desenho dele (o test_roubo.py confere com o models.json);
+-- Color = a do cabo liso que entra no lugar se o modelo não foi enviado
+RobActs.Tools = {
+	PeDeCabra = { Size = { 0.3, 3.212, 1.131 }, Center = { 0, 1.286, -0.343 }, Color = { 190, 200, 215 } },
+	TacoMadeira = { Size = { 0.65, 3.6, 0.634 }, Center = { 0, 1, 0 }, Color = { 196, 140, 78 } },
+	DecodEpico = { Size = { 1.164, 1.931, 0.42 }, Center = { 0.132, 0.175, -0.03 }, Color = { 120, 80, 200 } },
+	Macarico = { Size = { 0.89, 3.183, 1.026 }, Center = { 0, 0.531, -0.114 }, Color = { 255, 122, 60 } },
 }
 
 RobActs.Acts = {} :: { [string]: any }

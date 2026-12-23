@@ -6,6 +6,7 @@
 	  guia:Show(corpo, alvo, x)         - chamar a cada quadro. x = { Color, Icon, Arrive, Arrows }: a menos de Arrive studs do alvo as
 	                                      setas e o marco somem; Arrows = false deixa só o marco
 	  guia:Hide()  guia:Clear()         - esconde; apaga as peças
+	  Wayfinder.Veil(on)                - esconde todos enquanto uma cena passa (o marco fica por cima de tudo, até do caixa)
 	  Wayfinder.Find(alvo, terreno)     - o Attachment de um golpe (o id dele), de "Base" (a minha) ou de "JunkShop"; nil se não existe
 	  Wayfinder.Path(de, até)           - o caminho no chão entre duas posições
 	  Wayfinder.Meters(alvo, terreno)   - a quantos metros a pé o alvo está do jogador (nil sem corpo ou sem alvo)
@@ -30,6 +31,7 @@ local R = Config.Route
 local K = R.Chevron
 local player = Players.LocalPlayer
 local doors = RouteRules.AllDoors()
+local veiled = false
 
 ---------------------------------------------------------------------
 -- Onde fica cada alvo
@@ -84,6 +86,10 @@ end
 ---------------------------------------------------------------------
 -- As setas e o marco
 ---------------------------------------------------------------------
+
+function Wayfinder.Veil(on: boolean)
+	veiled = on
+end
 
 function Wayfinder.new(name: string)
 	return setmetatable({ name = name, chevrons = {}, path = nil, pathAt = 0, pathGoal = nil }, Wayfinder)
@@ -160,6 +166,10 @@ function Wayfinder:pathTo(root: BasePart, goal: Attachment): { RouteRules.Point 
 end
 
 function Wayfinder:Show(root: BasePart, goal: Attachment, x: { Color: { number }, Icon: string, Arrive: number, Arrows: boolean })
+	if veiled then
+		self:Hide()
+		return
+	end
 	local flat = (goal.WorldPosition - root.Position) * Vector3.new(1, 0, 1)
 	if flat.Magnitude <= x.Arrive then
 		self:Hide()

@@ -10,6 +10,8 @@
 	                            tela (acima da faixa preta) e devolve depois, sem soltar o dedo. No fim do segurar ele volta sozinho
 	  PromptUI.Holding()        o prompt que este jogador está segurando agora e desde quando (os.clock()), venha do teclado, do controle, do
 	                            mouse ou do toque; nil se nenhum
+	  PromptUI.Ready()          o nosso botão está valendo? (com o do Roblox, que mora no mundo, mexer a câmera o tira de baixo do dedo)
+	  PromptUI.Pressed(prompt)  a pessoa ainda está com o dedo, ou a tecla, no botão deste prompt? (para saber se foi ela que soltou)
 	Teclado e controle: o Roblox cuida do segurar. Toque e mouse: InputHoldBegin no dedo que desceu no botão, InputHoldEnd só quando AQUELE dedo
 	sobe, em qualquer lugar da tela (o botão pode andar à vontade). Se o prompt some ou desliga, ou a pessoa é nocauteada, solta também.
 ]]
@@ -608,6 +610,15 @@ end
 
 function PromptUI.Dock(on: boolean)
 	docked, dockAt = on == true, os.clock()
+end
+
+function PromptUI.Ready(): boolean
+	return gui ~= nil and not dead
+end
+
+function PromptUI.Pressed(prompt: ProximityPrompt): boolean
+	return (finger ~= nil and finger.prompt == prompt) or UserInputService:IsKeyDown(prompt.KeyboardKeyCode)
+		or UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, prompt.GamepadKeyCode)
 end
 
 function PromptUI.Holding(): (ProximityPrompt?, number?)

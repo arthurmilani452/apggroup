@@ -97,7 +97,7 @@ def puffs_of(row, place):
             if age < 0.12:
                 add((spot[0], spot[1], spot[2] - 0.4), 3.6 * power * (1 - age / 0.16), "FFE9A8", 0.9, True)
             if b["kind"] == "Burst" and b.get("out"):
-                add([spot[i] + 2 * b["out"][i] for i in range(3)], 5 * (1 - age / 0.7), "FFD24A", 0.26 * (1 - age / 0.6), True)
+                add([b["mouth"][i] + 2 * b["out"][i] for i in range(3)], 5 * (1 - age / 0.7), "FFD24A", 0.26 * (1 - age / 0.6), True)
         elif b["kind"] == "Step" and age < 0.4:
             foot = row["mark"]
             for i in range(6):
@@ -136,17 +136,18 @@ def frame_of(row, place, sizes, scale, extra):
         models.append(dict(name="Malote", at=mul(world["UpperTorso"], at(0, -0.1, 1.2)), scale=1, moves={}))
     if row.get("tool") and row.get("model"):
         models.append(dict(name=row["model"], at=mul(place, row["tool"]), scale=1, moves={}))
+    z = row.get("noteSize", 1)  # Money.Scale: a nota menor, nas lojinhas
     for cf in row["bills"]:
         w = mul(place, cf)
-        parts.append([1, *w, 1.15, 0.05, 0.58, 0x46C96B, "SmoothPlastic", 0, 1])
-        parts.append([1, *w, 0.46, 0.07, 0.32, 0xD8F7C8, "SmoothPlastic", 0, 0])
+        parts.append([1, *w, 1.15 * z, 0.05, 0.58 * z, 0x46C96B, "SmoothPlastic", 0, 1])
+        parts.append([1, *w, 0.46 * z, 0.07, 0.32 * z, 0xD8F7C8, "SmoothPlastic", 0, 0])
     for cf in row["wads"]:
         for k in range(4):
             w = mul(mul(place, cf), mul(at(0.12 * (k % 2) - 0.06, -0.25 - 0.13 * k, -0.35, 14 * k - 20), at(0, 0, 0)))
-            parts.append([1, *w, 1.15, 0.1, 0.62, 0x46C96B if k % 2 == 0 else 0x5AD67D, "SmoothPlastic", 0, 1])
+            parts.append([1, *w, 1.15 * z, 0.1, 0.62 * z, 0x46C96B if k % 2 == 0 else 0x5AD67D, "SmoothPlastic", 0, 1])
     for cf in row["coins"]:
         w = mul(place, cf)
-        parts.append([2, *w, 0.08, 0.42, 0.42, 0xFFC83D, "Metal", 0, 1])
+        parts.append([2, *w, 0.08, 0.42 * z, 0.42 * z, 0xFFC83D, "Metal", 0, 1])
     for cf, c in row["bits"]:
         parts.append([1, *mul(place, cf), 0.3, 0.04, 0.2, int(c[0]) << 16 | int(c[1]) << 8 | int(c[2]), "SmoothPlastic", 0, 0])
     for cf in row["cut"]:
@@ -309,6 +310,9 @@ def main(args):
         total = data["hold"] + data["length"]
         if data.get("cut"):
             CUTS[:] = data["cut"][:3]
+        if data.get("light"):  # Act.Light = { x, y, z, alcance, brilho, r, g, b }: a luz de cinema de uma loja escura, no quadro do caixa
+            v = data["light"]
+            base["lights"].append([*mul(place, at(*v[:3]))[:3], int(v[5]) << 16 | int(v[6]) << 8 | int(v[7]), v[3], v[4]])
         if "ajusta" in opts:
             return None
         if "confere" in opts:

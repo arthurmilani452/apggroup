@@ -538,6 +538,24 @@ Config.Loot = {
 -- mão a cada quarto (gráficos baixos: metade). RingRadius: o raio do anel que gira em volta do caixa/item com o progresso (studs
 -- do modelo, como o DrawerOut: no caixa, vezes a escala do clone; os itens vêm na escala 1).
 Config.RobberyFX = { Reach = 0.9, DrawerOut = 0.8, Bills = 8, RingRadius = 2.6 }
+-- A cena do roubo (cada loja tem a dela no Shared/RobActs; quem desenha é o StarterPlayerScripts/RobStage, a câmera é do RobberyScene). O que
+-- está ali em cima vale para quem não tem cena: item sem ela, boneco R6, ou com segurança atrás. Tempos em s, distâncias em studs.
+-- Wait: andando ou no ar, a cena espera isto para começar; Short: com menos segurar que isto pela frente, não começa. Slack: o caixa solto a
+-- menos disto do fim = roubo feito; Proof: até aqui o malote tem de estar com a pessoa, senão a cena acaba. Walk: andou isto, acaba também.
+-- In e Back: o corpo entrando na pose, e voltando para o lugar quando a cena é cortada. Loose: o malote a mais disto das costas ficou torto.
+-- LowShare e OtherShare: a parte do dinheiro que voa com gráficos baixos e na cena dos outros. Shake: a tremida sem a câmera da cena.
+-- A câmera: no 1º roubo da loja nesta visita e a cada Every depois; pulou, não volta naquela loja (Skips pulos: em nenhuma). Blend e Out: a
+-- câmera indo para a cena e voltando. Nas vitrines (Shared/RobItems): Float = o quanto o item flutua acima do tampo (o ITEM_FLOAT do
+-- builder/interiors.py); Lens = a folga em volta da câmera; Near = com menos desta parte da distância livre dos dois lados, a câmera não entra.
+Config.RobberyFX.Scene = {
+	Wait = 0.4, Short = 1, Slack = 0.35, Proof = 0.5, Walk = 1.5, In = 0.12, Back = 0.28, Loose = 2, LowShare = 0.35, OtherShare = 0.6, Shake = 0.35,
+	Every = 5, Skips = 3, Blend = 0.25, Out = 0.35, Float = 0.3, Lens = 0.35, Near = 0.55,
+	Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.6, Speed = 11, Spread = 70, Size = { 0.6, 2.2 }, Alpha = 0.4, Color = { 255, 246, 228 }, Glow = 0.1, Rise = 2, Drag = 4 },
+	Shine = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 22, Life = 0.7, Speed = 20, Spread = 60, Size = { 0.6, 0 }, Alpha = 0, Color = { 255, 210, 74 }, Glow = 1, Rise = -14, Drag = 2 },
+	Cash = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 8, Life = 0.4, Speed = 7, Spread = 45, Size = { 0.45, 0 }, Alpha = 0, Color = { 150, 255, 170 }, Glow = 1, Rise = 0, Drag = 2 },
+	Flash = { Color = { 255, 222, 130 }, Range = 18, Brightness = 5, Time = 0.35 },
+	Torch = { Color = { 150, 205, 255 }, Range = 14, Brightness = 4 },
+}
 
 -- Portas da frente das lojas (Task 19, spec A.7): apertar E gira as duas folhas Angle graus pela dobradiça em Swing s, para
 -- longe de quem abriu; aberta sem jogador a AutoCloseRadius studs, fecha sozinha em AutoClose s; o segurança que empurra a
@@ -1121,6 +1139,7 @@ Config.FX = {
 		Swing = 0 }, -- o golpe de cada ataque (só a animação do corpo)
 	Folder = "AvenidaFX", -- pasta local (só na tela) das partes dos efeitos
 	VFXEmitCount = 20, -- EmitCount padrão dos emissores de ReplicatedStorage/VFX
+	LowPuff = 0.35, -- gráficos baixos: a parte das partículas de cada punhado (FX.Puff) que sai
 	VFXMinLife = 1, -- tempo mínimo até apagar o modelo clonado (s)
 	-- impacto por arma: cor, tamanho das faíscas, quantidade, velocidade
 	Hit = {
@@ -1227,7 +1246,7 @@ Config.FX.Door = {
 	Clear = 0.7, -- a porta começa a abrir com a última haste nesse ponto do caminho
 	Swing = 0.6, Shut = 0.28, Over = 1.4, -- a porta abrindo (passa do ponto e volta) e batendo
 	Shake = 0.05, Spin = 260, Release = 0.6, Blink = 7, SparkEvery = 0.4, -- a trava que o decodificador está forçando
-	LowShare = 0.35, Pitch = 0.07,
+	Pitch = 0.07,
 	Locked = { 60, 255, 110 }, Busy = { 255, 206, 54 }, Free = { 255, 70, 60 },
 	Steam = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 16, Life = 0.9, Speed = 12, Spread = 24, Size = { 0.7, 2.6 }, Alpha = 0.25, Color = { 244, 246, 252 }, Glow = 0.2, Rise = 5, Drag = 3 },
 	Spark = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 14, Life = 0.45, Speed = 18, Spread = 55, Size = { 0.35, 0 }, Alpha = 0, Color = { 255, 196, 84 }, Glow = 1, Rise = -30, Drag = 1 },
@@ -1638,6 +1657,7 @@ Config.Models = {
 	LinhasBase = 98659707675263,
 	Lixeira = 91196379322679,
 	LixeiraEsconde = 83223598166733,
+	Macarico = 0,
 	Malote = 106617581517663,
 	Mansao = 104052089547672,
 	MaquinaGarra = 131027379545929,

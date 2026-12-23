@@ -5,6 +5,9 @@
 	      opts: speed, looped, seconds (dura isso: o laço para lá, o resto estica ou espera caído no chão);
 	            lean() (radianos: tomba o corpo inteiro para o lado, + = esquerda; o skate nas curvas)
 	  • BodyAnim.Reserve(character, joints) -> release  essas juntas são de outro módulo (os braços do RobberyFX)
+	  • BodyAnim.Pose(character, joints?, weight?)      o corpo inteiro vem de fora (a cena do roubo, o RobStage), quadro a quadro: o Transform de cada
+	                                                    junta e o peso dele por cima do que estava tocando; nil = devolve o boneco
+	  • BodyAnim.Links(character, names)                o encaixe (C0 e C1) dessas juntas; nil se faltar alguma
 	  • BodyAnim.HasId(clip, character?)                existe um ID do dono do jogo para esse clipe
 	  • BodyAnim.Start()                                carrega os IDs e liga as poses que seguem atributo: Carrying (malote) e Knocked
 	Qual toca (contrato B):
@@ -56,6 +59,8 @@ type Body = {
 	joints: { [string]: Joint },
 	layers: { Layer },
 	reserved: { [string]: number },
+	driven: { [string]: CFrame }?, -- a pose que veio de fora (BodyAnim.Pose) e o peso dela
+	weight: number,
 }
 
 local ROOT_TALL = 2 -- altura da HumanoidRootPart do boneco padrão (studs): os deslocamentos dos clipes são dele
@@ -120,7 +125,7 @@ local function newBody(character: Model): Body?
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local scale = root.Size.Y / ROOT_TALL
-	return { character = character, root = root, humanoid = humanoid, r6 = r6, scale = scale, joints = joints, layers = {}, reserved = {} }
+	return { character = character, root = root, humanoid = humanoid, r6 = r6, scale = scale, joints = joints, layers = {}, reserved = {}, driven = nil, weight = 0 }
 end
 
 local function writeJoint(joint: Joint, value: CFrame)
@@ -234,6 +239,12 @@ local function stepBody(body: Body, now: number, eye: Vector3?, far: number): bo
 			end
 		end
 	end
+	for name, cf in body.driven or {} do
+		local joint = body.joints[name]
+		if joint then
+			wanted[name] = if body.weight >= 1 then cf else (wanted[name] or baseOf(joint)):Lerp(cf, body.weight)
+		end
+	end
 	for name, joint in body.joints do
 		local cf = wanted[name]
 		if cf then
@@ -242,7 +253,7 @@ local function stepBody(body: Body, now: number, eye: Vector3?, far: number): bo
 			restore(joint)
 		end
 	end
-	return #body.layers > 0 or next(body.reserved) ~= nil
+	return #body.layers > 0 or next(body.reserved) ~= nil or body.driven ~= nil
 end
 
 local function step()
@@ -457,6 +468,40 @@ function BodyAnim.Reserve(character: Model, joints: { string }): () -> ()
 			body.reserved[name] = if n > 0 then n else nil
 		end
 	end
+end
+
+-- a cena do roubo: escreve já neste quadro, venha ela antes ou depois do nosso passo
+function BodyAnim.Pose(character: Model, joints: { [string]: CFrame }?, weight: number?)
+	local body = if joints then bodyOf(character) else bodies[character]
+	if not body then
+		return
+	end
+	body.driven, body.weight = joints, weight or 1
+	if joints then
+		stepBody(body, os.clock(), nil, 0)
+	end
+end
+
+function BodyAnim.Links(character: Model, names: { string }): { [string]: { C0: CFrame, C1: CFrame } }?
+	local out = {}
+	for _, d in character:GetDescendants() do
+		if table.find(names, d.Name) and not out[d.Name] then
+			if d:IsA("Motor6D") then
+				out[d.Name] = { C0 = d.C0, C1 = d.C1 }
+			elseif d:IsA("AnimationConstraint") then -- os bonecos novos: o encaixe são os dois Attachment
+				local a, b = (d :: any).Attachment0, (d :: any).Attachment1
+				if a and b then
+					out[d.Name] = { C0 = a.CFrame, C1 = b.CFrame }
+				end
+			end
+		end
+	end
+	for _, name in names do
+		if not out[name] then
+			return nil
+		end
+	end
+	return out
 end
 
 ---------------------------------------------------------------------

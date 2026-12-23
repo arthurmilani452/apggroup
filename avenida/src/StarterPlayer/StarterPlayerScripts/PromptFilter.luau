@@ -11,6 +11,8 @@
 	    fechada para este jogador (Cooldowns do State, em segundos Unix do servidor) ou se ela ficou sem estoque na
 	    rodada (atributo Closed do caixa, parte D, Task 1), menos para quem está no tutorial (atributo Tutorial do
 	    jogador até Config.Tutorial.Steps) e a loja é a dele (Config.Tutorial.TargetShop): essa nunca fecha para ele.
+	  • um só: PromptFilter.Focus(prompt) deixa ligado só ele, até Focus(nil). Com vários prompts por perto, quem o Roblox mostra depende de para
+	    onde a CÂMERA olha: a câmera de uma cena trocaria o prompt que a pessoa está segurando, e o segurar cairia
 	  • desenho (Style local): PromptFilter.SetStyle(estilo) vale para todos os prompts de agora e os que chegarem. O PromptUI pede Custom
 	    quando está pronto para desenhar o botão, e devolve Default (o botão do Roblox) se algo falhar
 	O servidor confere tudo de novo; isto só evita mostrar um botão que não serve.
@@ -29,6 +31,8 @@ local cooldowns: { [string]: number } = {}
 local tracked: { [ProximityPrompt]: { RBXScriptConnection } } = {}
 local watchedPlots: { [Instance]: boolean } = {}
 local style: Enum.ProximityPromptStyle = Enum.ProximityPromptStyle.Default
+local focus: ProximityPrompt? = nil
+local muted: { [ProximityPrompt]: boolean } = {} -- os sem o atributo For que o Focus desligou
 
 -- Segundos Unix do servidor (o mesmo relógio do os.time() do servidor)
 local function serverNow(): number
@@ -51,6 +55,9 @@ local function plotOf(prompt: ProximityPrompt): Instance?
 end
 
 local function visibleForMe(prompt: ProximityPrompt): boolean
+	if focus and prompt ~= focus then
+		return false
+	end
 	local who = prompt:GetAttribute("For")
 	if who == "Owner" or who == "Invader" then
 		local plot = plotOf(prompt)
@@ -181,6 +188,26 @@ function PromptFilter.SetStyle(new: Enum.ProximityPromptStyle)
 			end
 		end
 	end
+end
+
+function PromptFilter.Focus(prompt: ProximityPrompt?)
+	if prompt == focus then
+		return
+	end
+	focus = prompt
+	for other in muted do
+		other.Enabled = true
+	end
+	table.clear(muted)
+	if prompt then
+		for other in tracked do
+			if other ~= prompt and other.Enabled and other:GetAttribute("For") == nil then
+				other.Enabled = false
+				muted[other] = true
+			end
+		end
+	end
+	reevaluateAll()
 end
 
 -- Guarda o último State (só interessam os Cooldowns) e reavalia na hora

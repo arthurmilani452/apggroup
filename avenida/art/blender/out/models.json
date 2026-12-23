@@ -1357,6 +1357,86 @@
   "drawn": 1036
  },
  {
+  "name": "Macarico",
+  "triangles": 398,
+  "limit": 400,
+  "parts": [
+   "Base_A81A2A",
+   "Bico_C9D3E2_Metal",
+   "Boca_3A3E4E",
+   "Botao_2B2F45",
+   "Chama_FF9A2E",
+   "Faixa_FFF3D6",
+   "Garrafa_E8323C",
+   "Valvula_D9AC48_Metal"
+  ],
+  "part_centers": {
+   "Base_A81A2A": [
+    0.0,
+    -0.88,
+    0.0
+   ],
+   "Bico_C9D3E2_Metal": [
+    0.01,
+    1.369,
+    -0.116
+   ],
+   "Boca_3A3E4E": [
+    0.008,
+    1.916,
+    -0.407
+   ],
+   "Botao_2B2F45": [
+    0.0,
+    0.74,
+    0.27
+   ],
+   "Chama_FF9A2E": [
+    0.0,
+    -0.2,
+    0.0
+   ],
+   "Faixa_FFF3D6": [
+    0.0,
+    -0.22,
+    0.0
+   ],
+   "Garrafa_E8323C": [
+    0.0,
+    -0.05,
+    0.0
+   ],
+   "Valvula_D9AC48_Metal": [
+    0.0,
+    0.74,
+    0.0
+   ]
+  },
+  "min": [
+   -0.445,
+   -1.06,
+   -0.627
+  ],
+  "max": [
+   0.445,
+   2.123,
+   0.399
+  ],
+  "center": [
+   0.0,
+   0.531,
+   -0.114
+  ],
+  "size": [
+   0.89,
+   3.183,
+   1.026
+  ],
+  "longest": 3.183,
+  "drawn": 398,
+  "script": "Macarico.py"
+ },
+ {
   "name": "Vulcao",
   "triangles": 11496,
   "limit": 20000,

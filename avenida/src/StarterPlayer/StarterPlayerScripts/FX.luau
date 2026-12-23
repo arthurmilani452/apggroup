@@ -4,7 +4,8 @@
 	  • FX.Start()               - liga o Remotes.Effect
 	  • FX.Play(name, at, extra) - se existir ReplicatedStorage/VFX/<name>, clona em `at`, chama :Emit(EmitCount) nos emissores
 	                               e apaga depois; senão usa a versão em código abaixo
-	  • FX.Sound(name, pos?)     - toca Config.Sounds[name] (sem ID = mudo)
+	  • FX.Sound(name, pos?, volume?, speed?) - toca Config.Sounds[name] (sem ID = mudo)
+	  • FX.Puff(at, kind, share?) - um punhado de partículas (vapor, faísca, poeira)
 	Todo efeito também toca o som do nome e dá uma tremida pequena se acontece perto do jogador (Config.FX.ShakeRange).
 	"Gráficos baixos" (atributo LowGfx do jogador): não cria partículas nem luzes; mantém sons, estrelas, balões e anéis (e o
 	farol da sirene sem luz).
@@ -139,15 +140,16 @@ local function burst(pos: Vector3, color: Color3, size: number, count: number, s
 	return e
 end
 
--- Sound em SoundService (sem posição) ou numa peça no ponto (3D)
-function FX.Sound(name: string, pos: Vector3?)
+-- Sound em SoundService (sem posição) ou numa peça no ponto (3D). volume multiplica o de sempre; speed acelera (e afina) o som
+function FX.Sound(name: string, pos: Vector3?, volume: number?, speed: number?)
 	local id = Config.Sounds[name]
 	if type(id) ~= "string" or id == "" then
 		return
 	end
 	local s = Instance.new("Sound")
 	s.SoundId = id
-	s.Volume = Config.Sounds.Volume
+	s.Volume = Config.Sounds.Volume * (volume or 1)
+	s.PlaybackSpeed = speed or 1
 	if pos then
 		s.RollOffMaxDistance = Config.Sounds.MaxDistance
 		s.Parent = anchorPart(pos, 8)
@@ -156,6 +158,30 @@ function FX.Sound(name: string, pos: Vector3?)
 	end
 	s:Play()
 	Debris:AddItem(s, 8)
+end
+
+-- um punhado de partículas que sai de `at` para onde ele olha (vapor, faísca, poeira). kind = { Texture, Count, Life, Speed, Spread, Size, Alpha,
+-- Color, Glow, Rise, Drag }, como os do Config.FX.Door; share = a parte dele que sai (gráficos baixos: F.LowPuff disso)
+function FX.Puff(at: CFrame, kind: any, share: number?)
+	local p = anchorPart(at.Position, kind.Life + 0.3)
+	p.Name = "FxPuff"
+	p.CFrame = at
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = kind.Texture
+	e.Rate = 0
+	e.EmissionDirection = Enum.NormalId.Front
+	e.Lifetime = NumberRange.new(kind.Life * 0.6, kind.Life)
+	e.Speed = NumberRange.new(kind.Speed * 0.4, kind.Speed)
+	e.SpreadAngle = Vector2.new(kind.Spread, kind.Spread)
+	e.Size = fade(kind.Size[1], kind.Size[2])
+	e.Transparency = fade(kind.Alpha, 1)
+	e.Color = ColorSequence.new(rgb(kind.Color))
+	e.LightEmission = kind.Glow
+	e.Acceleration = Vector3.new(0, kind.Rise, 0)
+	e.Drag = kind.Drag
+	e.Rotation = NumberRange.new(0, 360)
+	e.Parent = p
+	e:Emit(math.ceil(kind.Count * (share or 1) * (if lowGfx() then F.LowPuff else 1)))
 end
 
 -- um laço (Looped) numa peça, na distância e no volume dos outros sons; quem chama apaga (:Destroy) quando o efeito acaba. Sem ID, nil
@@ -1375,6 +1401,9 @@ end
 function FX.Folder(): Folder
 	return folder()
 end
+
+-- um bloco (ou bola, ou cilindro) só de enfeite, do mesmo jeito
+FX.Block = prop
 
 -- um modelo do Blender só de enfeite (ancorado, sem tocar em nada), ou nil se ele não foi enviado
 function FX.Prop(name: string): Model?

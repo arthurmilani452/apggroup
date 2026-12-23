@@ -156,7 +156,12 @@ local robberyLoaded, RobberyFX = pcall(function()
 end)
 if not robberyLoaded then
 	warn("[ClientMain] RobberyFX falhou ao carregar:", RobberyFX)
-	RobberyFX = { Start = function() end }
+	RobberyFX = {
+		Start = function() end,
+		Robbed = function()
+			return false
+		end,
+	}
 end
 -- Painéis do ranking na praça: se o módulo falhar ao carregar, eles ficam no "Carregando..." e a tela segue
 local rankingLoaded, RankingBoards = pcall(function()
@@ -564,7 +569,8 @@ end
 
 -- "ASSALTO!" grande no meio da tela: entra com mola, segura e some (Config.HeistTitle); com o soco de FOV e a tremida
 local heistGui: ScreenGui? = nil
-local function showHeistTitle()
+-- (com a câmera da cena do roubo, que tem a lente dela, só o letreiro)
+local function showHeistTitle(filmed: boolean?)
 	local H = Config.HeistTitle
 	if not heistGui then
 		heistGui = UI.create("ScreenGui", {
@@ -583,8 +589,10 @@ local function showHeistTitle()
 			title:Destroy()
 		end)
 	end)
-	Juice.Punch(H.Fov, H.FovTime)
-	Juice.Shake(H.Shake, H.ShakeTime)
+	if not filmed then
+		Juice.Punch(H.Fov, H.FovTime)
+		Juice.Shake(H.Shake, H.ShakeTime)
+	end
 end
 
 Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: any)
@@ -636,6 +644,13 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 			elseif not okComic then
 				warn("[ClientMain] Comic falhou:", played)
 			end
+		end
+		-- a cena do roubo está passando: ela põe o ASSALTO! na hora dela
+		local okScene, scene = pcall(RobberyFX.Robbed, data.shopId, showHeistTitle)
+		if okScene and scene == true then
+			return
+		elseif not okScene then
+			warn("[ClientMain] a cena do roubo falhou:", scene)
 		end
 		-- o malote foi para a mão: ASSALTO!, soco de câmera e, na primeira vez nesta loja, a volta de câmera de 1,5 s
 		local ok, err = pcall(showHeistTitle)

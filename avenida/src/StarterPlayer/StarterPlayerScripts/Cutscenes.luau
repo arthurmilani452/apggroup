@@ -12,6 +12,7 @@
 	      câmera já no lugar, e o ClientMain também, se o título falhar.
 	  • Cutscenes.Orbit(plot, seconds) - gira em volta da casa (primeira entrega); plot = Model, índice ou nil (o seu)
 	  • Cutscenes.Heist(seconds)      - volta rápida em volta do jogador no primeiro roubo de uma loja (com o malote na mão)
+	  • Cutscenes.Film(at, extra)     - a câmera de uma cena de outro módulo: a do roubo (RobberyScene)
 	  • Cutscenes.Show(shopId, seconds) - mostra o estabelecimento novo (só se o jogador está na praça)
 	  • Cutscenes.Sewer(at, to, seconds) - a viagem pelo bueiro (F-7): mergulha no buraco, túnel escuro, abre na saída. Roda até com a
 	      polícia atrás (é a fuga dela), menos com o jogador nocauteado
@@ -261,17 +262,75 @@ end
 -- Cutscenes curtas (Orbit e Show)
 ---------------------------------------------------------------------
 
--- roda seconds s: frameAt(alpha, câmera inicial) dá o CFrame de cada instante; a primeira parte mistura da câmera do jogador
--- A montagem (tela, faixas, Pular) também fica dentro do pcall: um erro nela não pode deixar cinemaActive ligado
+local function smooth(alpha: number): number
+	return alpha * alpha * (3 - 2 * alpha)
+end
+
+-- esconde as telas do jogo (as de nome Avenida...), menos as de `keep`; devolve a função que as traz de volta
+local function hideScreens(keep: { [string]: boolean }): () -> ()
+	local hidden: { ScreenGui } = {}
+	for _, child in playerGui():GetChildren() do
+		if child:IsA("ScreenGui") and child.Enabled and not keep[child.Name] and string.sub(child.Name, 1, #TC.OwnGuiPrefix) == TC.OwnGuiPrefix then
+			child.Enabled = false
+			table.insert(hidden, child)
+		end
+	end
+	return function()
+		for _, child in hidden do
+			child.Enabled = true
+		end
+	end
+end
+
+-- a câmera volta deslizando do último quadro da cena (last) para a do jogador, que retoma olhando para onde olhava antes (before). A câmera do
+-- Roblox tira a direção dela do CFrame que encontra: por isso, antes de cada passo dela, volta o que ela mesma tinha escrito
+local BACK = "AvenidaCinemaBack"
+local function glideBack(last: CFrame, lastLens: number, before: CFrame, lens: number, seconds: number)
+	local t0, own = os.clock(), before
+	local function finish()
+		RunService:UnbindFromRenderStep(BACK .. "1")
+		RunService:UnbindFromRenderStep(BACK .. "2")
+		local camera = workspace.CurrentCamera
+		if camera then
+			camera.FieldOfView = lens
+		end
+	end
+	RunService:BindToRenderStep(BACK .. "1", Enum.RenderPriority.Camera.Value - 1, function()
+		local camera = workspace.CurrentCamera
+		if camera and not (cinemaActive or titleActive) then
+			camera.CFrame = own
+		end
+	end)
+	RunService:BindToRenderStep(BACK .. "2", Enum.RenderPriority.Camera.Value + 2, function()
+		local camera = workspace.CurrentCamera
+		local u = (os.clock() - t0) / seconds
+		if u >= 1 or not camera or cinemaActive or titleActive then
+			finish()
+			return
+		end
+		own = camera.CFrame
+		camera.CFrame = last:Lerp(own, smooth(u))
+		camera.FieldOfView = lastLens + (lens - lastLens) * smooth(u)
+	end)
+end
+
+-- roda seconds s: frameAt(alpha, câmera inicial) dá o CFrame (e, se quiser, a lente) de cada instante; a primeira parte mistura da câmera do
+-- jogador. A montagem (tela, faixas, Pular) também fica dentro do pcall: um erro nela não pode deixar cinemaActive ligado
 -- (senão nenhuma cutscene rodaria mais nesta sessão)
 -- extra: setup(tela) monta o que vai por cima; clock(segundos) -> alpha (a cena acaba em 1) no lugar de alpha = segundos/seconds;
--- blend = quanto dura a mistura com a câmera do jogador (s)
-type Extra = { setup: ((ScreenGui) -> ())?, clock: ((number) -> number)?, blend: number? }
-local function runCinema(seconds: number, frameAt: (number, CFrame) -> CFrame, caption: string?, stillOk: (() -> boolean)?, extra: Extra?)
+-- blend = quanto dura a mistura com a câmera do jogador (s); out = a volta deslizando (s; sem ele, corta); keep = esconde as outras telas do
+-- jogo, menos estas; skip() = apertou o Pular; done() = a câmera já é do jogador
+type Extra = {
+	setup: ((ScreenGui) -> ())?, clock: ((number) -> number)?, blend: number?, out: number?, keep: { [string]: boolean }?, skip: (() -> ())?,
+	done: (() -> ())?,
+}
+local function runCinema(seconds: number, frameAt: (number, CFrame) -> (CFrame, number?), caption: string?, stillOk: (() -> boolean)?, extra: Extra?)
 	cinemaActive = true
 	local gui: ScreenGui? = nil
 	local top: Frame?, bottom: Frame? = nil, nil
 	local skipped = false
+	local before: CFrame?, lens: number? = nil, nil -- a câmera e a lente de antes da cena
+	local showScreens: (() -> ())? = nil
 	local ok, err = pcall(function()
 		local screen = UI.create("ScreenGui", {
 			Name = "AvenidaCinema",
@@ -286,6 +345,9 @@ local function runCinema(seconds: number, frameAt: (number, CFrame) -> CFrame, c
 		skipButton(screen, function()
 			skipped = true
 		end)
+		if extra and extra.keep then
+			showScreens = hideScreens(extra.keep)
+		end
 		if extra and extra.setup then
 			extra.setup(screen)
 		end
@@ -308,6 +370,7 @@ local function runCinema(seconds: number, frameAt: (number, CFrame) -> CFrame, c
 			return
 		end
 		local startCF = camera.CFrame
+		before = startCF
 		camera.CameraType = Enum.CameraType.Scriptable
 		local t0 = os.clock()
 		while not skipped do
@@ -323,16 +386,37 @@ local function runCinema(seconds: number, frameAt: (number, CFrame) -> CFrame, c
 			hold()
 			local blendTime = extra and extra.blend or CC.Blend
 			local blend = if blendTime > 0 then math.clamp(elapsed / blendTime, 0, 1) else 1
-			camera.CFrame = startCF:Lerp(frameAt(alpha, startCF), blend)
+			local cf, fov = frameAt(alpha, startCF)
+			camera.CFrame = startCF:Lerp(cf, blend)
+			if fov then
+				lens = lens or camera.FieldOfView
+				camera.FieldOfView = lens + (fov - lens) * blend
+			end
 			RunService.RenderStepped:Wait()
 		end
 	end)
 	if not ok then
 		warn("[Cutscenes] cutscene falhou:", err)
 	end
-	-- sempre devolve a câmera, mesmo com erro
+	-- sempre devolve a câmera (e a lente, e as telas), mesmo com erro
+	local camera = workspace.CurrentCamera
+	local last, lastLens = if camera then camera.CFrame else nil, if camera then camera.FieldOfView else 70
 	pcall(restoreCamera)
 	cinemaActive = false
+	if camera and before and extra and extra.out then
+		glideBack(last :: CFrame, lastLens, before, lens or lastLens, extra.out)
+	elseif camera and lens then
+		camera.FieldOfView = lens
+	end
+	if showScreens then
+		showScreens()
+	end
+	if extra and skipped and extra.skip then
+		pcall(extra.skip)
+	end
+	if extra and extra.done then
+		pcall(extra.done)
+	end
 	if top and bottom then
 		pcall(hideBars, top, bottom)
 	end
@@ -343,8 +427,24 @@ local function runCinema(seconds: number, frameAt: (number, CFrame) -> CFrame, c
 	end)
 end
 
-local function smooth(alpha: number): number
-	return alpha * alpha * (3 - 2 * alpha)
+-- a cena de outro módulo (o roubo, o RobberyScene): at() -> (CFrame, lente) de agora, ou nil quando acabou. Só com a tela livre. Devolve true
+-- se vai rodar
+function Cutscenes.Film(at: () -> (CFrame?, number?), extra: Extra): boolean
+	if titleActive or cinemaActive or not hasCharacter() then
+		return false
+	end
+	startWatchdog()
+	local cf: CFrame?, fov: number? = nil, nil
+	extra.clock = function()
+		cf, fov = at()
+		return if cf then 0 else 1
+	end
+	task.spawn(runCinema, 1, function()
+		return cf :: CFrame, fov
+	end, nil, function()
+		return true
+	end, extra)
+	return true
 end
 
 -- primeira entrega: gira em volta da casa enquanto o dinheiro cai

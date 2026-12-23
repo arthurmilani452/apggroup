@@ -37,10 +37,13 @@ def client_source(name):
     text = game_check.read(os.path.join(screens_check.CLIENT, name + ".luau"))
     for service in ("Players", "RunService"):
         text = text.replace(f'game:GetService("{service}")', f"(_G.Tela.{service} :: any)")
-    text = screens_check.swap(text, "workspace.CurrentCamera", "_G.Tela.Camera", name)
+    if name != "FX":
+        text = screens_check.swap(text, "workspace.CurrentCamera", "_G.Tela.Camera", name)
     if name == "DoorFX":
-        text = screens_check.swap(text, 'require(script.Parent:WaitForChild("FX"))', "_G.Tela.FX", name)
         text = screens_check.swap(text, 'require(script.Parent:WaitForChild("UIKit"))', "_G.Tela.UIKit", name)
+    if name == "FX":  # aqui só entram o vapor e os sons, que não usam estes três
+        for other in ("BodyAnim", "UIKit", "Juice"):
+            text = screens_check.swap(text, f'require(script.Parent:WaitForChild("{other}"))', "({} :: any)", name)
     return text
 
 
@@ -109,14 +112,13 @@ local ok, err = pcall(function()
 		return s
 	end
 	local flags, less = {}, false
-	local fxFolder = Instance.new("Folder")
-	fxFolder.Name, fxFolder.Parent = "FXCheck", Workspace
 	_G.Tela = {
 		Players = { LocalPlayer = { GetAttribute = function(_, k) return flags[k] end } }, RunService = { PreRender = signal() }, Camera = nil,
-		FX = { Folder = function() return fxFolder end }, UIKit = { lessMotion = function() return less end },
+		UIKit = { lessMotion = function() return less end },
 	}
 	local Client = makeFolder(ReplicatedStorage, "ClientCheck", CLIENT_SOURCES)
 	local DoorFX, Near = require(Client.DoorFX), require(Client.BaseNear)
+	local fxFolder = require(Client.FX).Folder()
 
 	local built, frame
 	local locks -- por vaga: { frame, haste, volante, luz e o lugar de cada um no desenho }
@@ -161,7 +163,7 @@ local ok, err = pcall(function()
 		local _, y, _ = rel:ToEulerAnglesYXZ()
 		now.swing = math.deg(y)
 		for _, p in fxFolder:GetChildren() do
-			if p.Name == "DoorPuff" then
+			if p.Name == "FxPuff" then
 				local e = p:FindFirstChildOfClass("ParticleEmitter")
 				local at, to = frame:PointToObjectSpace(p.Position), frame:VectorToObjectSpace(p.CFrame.LookVector)
 				table.insert(now.puffs, { at = { at.X, at.Y, at.Z }, to = { to.X, to.Y, to.Z }, age = os.clock() - (p:GetAttribute("Born") or os.clock()), life = e.Lifetime.Max, rise = e.Acceleration.Y > 0, glow = e.LightEmission })
@@ -172,7 +174,11 @@ local ok, err = pcall(function()
 	fxFolder.ChildAdded:Connect(function(p) p:SetAttribute("Born", os.clock()) end)
 	local sounds = {}
 	fxFolder.ChildAdded:Connect(function(p)
-		if p.Name == "DoorSound" then table.insert(sounds, { at = os.clock(), id = p:FindFirstChildOfClass("Sound").SoundId, pitch = p:FindFirstChildOfClass("Sound").PlaybackSpeed }) end
+		local born = os.clock()
+		task.defer(function() -- o som entra na peça depois dela
+			local s = p:FindFirstChildOfClass("Sound")
+			if s then table.insert(sounds, { at = born, id = s.SoundId, pitch = s.PlaybackSpeed }) end
+		end)
 	end)
 	-- o relógio do jogo: a tela a cada quadro, o Invasion a cada Tick
 	task.spawn(DoorFX.Start)
@@ -191,7 +197,9 @@ local ok, err = pcall(function()
 	local function drawn() -- o quanto alguma peça está fora do lugar do desenho
 		local worst = 0
 		for _, l in locks do
-			worst = math.max(worst, (l.frame:PointToObjectSpace(l.rod.Position) - l.rodHome).Magnitude, (l.frame:PointToObjectSpace(l.wheel.Position) - l.wheelHome).Magnitude)
+			-- (o volante para em qualquer ângulo: o meio do desenho dele não cai bem em cima do eixo, e anda essa diferença)
+			local wheel = (l.frame:PointToObjectSpace(l.wheel.Position) - l.wheelHome).Magnitude
+			worst = math.max(worst, (l.frame:PointToObjectSpace(l.rod.Position) - l.rodHome).Magnitude, if wheel < 0.08 then 0 else wheel)
 		end
 		return math.max(worst, (frame:ToObjectSpace(knob.CFrame).Position - knobHome.Position).Magnitude)
 	end
@@ -342,7 +350,7 @@ def build():
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),
-        "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in ("DoorFX", "BaseNear")]),
+        "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in ("FX", "DoorFX", "BaseNear")]),
         models(), museum_check.HEAD, BODY,
     ])
 

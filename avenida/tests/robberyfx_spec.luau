@@ -219,8 +219,10 @@ return function(t)
 
 	local main = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/ClientMain.client.luau")
 	t.check(string.find(main, 'require(script.Parent:WaitForChild("RobberyFX"))', 1, true) ~= nil, "ClientMain carrega o RobberyFX")
-	t.check(string.find(main, "RobberyFX = { Start = function() end }", 1, true) ~= nil,
-		"ClientMain: se o RobberyFX falhar ao carregar, entra um substituto vazio")
+	t.check(string.find(main, "RobberyFX = {%s*Start = function%(%) end,%s*Robbed = function%(%)%s*return false%s*end,%s*}") ~= nil,
+		"ClientMain: se o RobberyFX falhar ao carregar, entra um substituto vazio (e o ASSALTO! segue do jeito de sempre)")
+	t.check(string.find(main, "pcall(RobberyFX.Robbed, data.shopId, showHeistTitle)", 1, true) ~= nil,
+		"ClientMain pergunta primeiro à cena do roubo se ela põe o ASSALTO!")
 	t.check(string.find(main, "RobberyFX = RobberyFX.Start", 1, true) ~= nil,
 		"ClientMain liga o RobberyFX com os outros enfeites (cada um num pcall)")
 end

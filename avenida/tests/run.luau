@@ -10,6 +10,7 @@
 
 	Cada arquivo *_spec.luau desta pasta devolve uma função(ctx) onde:
 	  ctx.require(caminho)   -- ex.: ctx.require("ReplicatedStorage/Shared/Rng")
+	  ctx.env.Nome = valor   -- um global que os módulos enxergam (o CFrame do @lune/roblox, nos que fazem conta com ele)
 	  ctx.readFile(caminho)  -- texto de um arquivo (caminho a partir da pasta do repositório)
 	  ctx.check(cond, msg)   -- falha o teste com a mensagem
 	  ctx.eq(a, b, msg)
@@ -103,6 +104,7 @@ scan(ROOT, root)
 
 local cache: { [any]: any } = {}
 local loading: { [any]: boolean } = {}
+local extra: { [string]: any } = {} -- o que um spec empresta aos módulos (ctx.env): o CFrame do @lune/roblox, por exemplo
 
 local fakeGame = {}
 function fakeGame:GetService(name: string)
@@ -138,6 +140,9 @@ local function requireNode(node: Node): any
 			print("[warn]", ...)
 		end,
 	}, { __index = _G })
+	for name, value in extra do -- o Lune copia as chaves da tabela, não o que está atrás do __index
+		env[name] = value
+	end
 	local chunk = luau.load(source, { debugName = node.Path, environment = env })
 	local result = chunk()
 	loading[node] = nil
@@ -166,6 +171,7 @@ for _, entry in fs.readDir(TESTS) do
 		local ctx = {}
 		local errors = {}
 		ctx.require = requirePath
+		ctx.env = extra
 		ctx.readFile = fs.readFile
 		function ctx.check(cond: any, msg: string?)
 			if not cond then

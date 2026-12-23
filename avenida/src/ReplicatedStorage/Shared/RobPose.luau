@@ -1,19 +1,20 @@
 --[[
 	RobPose: onde fica cada pedaço do corpo do ladrão (e a ferramenta, o saco, a gaveta e a câmera) em cada instante da cena do roubo. Puro:
-	só CFrame e Vector3 (o Lune testa com o @lune/roblox). As cenas são os dados de Shared/RobActs; quem desenha são o RobberyFX (o
-	corpo, para todo mundo) e o RobberyScene (a câmera, só de quem rouba); as fotos de estudo saem do tools/preview/roubo.
+	só CFrame e Vector3 (o Lune testa com o @lune/roblox). As cenas são os dados de Shared/RobActs; quem desenha são o RobStage (o
+	corpo e o resto, para todo mundo) e o RobberyScene (a câmera, só de quem rouba); as fotos de estudo saem do tools/preview/roubo.
 
 	Uma cena tem 5 partes, nesta ordem: Enter (chega no caixa), Work (a pancada, que se repete até dar o tempo do segurar; com uma WorkB na
 	cena, as duas se revezam, para não ficar igual), Last (a última, que acaba no instante em que o segurar completa), Grab (a gaveta aberta:
 	o dinheiro para o saco) e Leave (volta para o lugar).
-	Tudo é medido no quadro do caixa: a origem no meio da base dele, -Z a frente (a rua), +Y para cima, em studs.
+	Tudo é medido no quadro do caixa: a origem no meio da base dele, -Z a frente (a rua), +Y para cima, em studs. Nas cenas dos itens das
+	vitrines (Shared/RobItems), a origem é o meio do tampo do pedestal, -Z do lado em que o ladrão está; rig.Item é o tamanho do item.
 
 	  • RobPose.At(act, t, hold, after?) -> (parte, segundo dentro dela, repetição)    after = segundos desde que o segurar completou
 	  • RobPose.Length(act) -> number                         quanto dura o que vem depois do segurar (Grab + Leave)
 	  • RobPose.Solve(act, rig, parte, segundo, casa, extra?) -> State        casa = onde o ladrão está de verdade (o pé dele, no quadro do caixa)
 	  • RobPose.Beats(act, hold) -> { { t, kind, power, at? } }               as batidas (som, faísca, tremida), em ordem, no relógio da cena
 	  • RobPose.Shake(act, beats, now) -> CFrame                              o tranco do caixa naquele instante
-	  • RobPose.Camera(act, parte, segundo, hold, aspect, beats?, now?) -> (CFrame, lente)
+	  • RobPose.Camera(act, parte, segundo, hold, aspect, beats?, now?, espelhada?) -> (CFrame, lente, a distância do ponto olhado)
 	  • RobPose.Mouth(act, state) -> CFrame                   de onde o dinheiro sai (-Z = para onde ele voa); o que voa é o Shared/RobMoney
 	  • RobPose.Progress(act, t, hold, after?) -> 0 a 1       quanto do serviço já foi; RobPose.CutAt(act, progresso) = o ponto do corte
 ]]
@@ -24,7 +25,8 @@ local BodyClips = require(script.Parent.BodyClips)
 local RobPose = {}
 
 export type Link = { C0: CFrame, C1: CFrame }
-export type Rig = { Stand: number, Scale: number, Joints: { [string]: Link } } -- Stand = do chão ao meio da HumanoidRootPart
+-- Stand = do chão ao meio da HumanoidRootPart; Item = largura, altura e fundo do item da vitrine (só nas cenas dele)
+export type Rig = { Stand: number, Scale: number, Joints: { [string]: Link }, Item: Vector3? }
 export type State = {
 	Mark: CFrame, -- o chão embaixo do ladrão desenhado
 	Root: CFrame, -- onde a HumanoidRootPart estaria para o corpo ficar ali
@@ -40,6 +42,13 @@ export type State = {
 	BagAt: CFrame, -- a base dele
 	Lift: CFrame, -- o caixa inteiro fora do lugar (sem a tremida): quem o ladrão levanta
 	Miss: { [string]: number }, -- o quanto faltou para cada mão (R, L) e cada pé (RF, LF) chegar onde a cena pediu
+	Item: CFrame?, -- o item da vitrine: o meio da base dele (nil = sumiu)
+	ItemScale: number,
+	Prop: CFrame?, -- a outra peça da cena (ventosa, pano, saco de areia...): o meio da base dela
+	PropScale: number,
+	Pane: number, -- o vidro da frente: 0 no lugar, 1 levantado
+	Lines: { { Vector3 } }, -- cordas e linhas esticadas: { de, até }
+	Beams: number, -- os lasers: 0 apagados, 1 acesos
 }
 
 local PHASES = { "Enter", "Work", "WorkB", "Last", "Grab", "Leave" }
@@ -59,7 +68,14 @@ local REST: { [string]: any } = {
 	Bag = 0,
 	BagAt = "Bag",
 	Lift = { 0, 0, 0 },
+	Item = { "C", 0, 0.3, 0 }, -- flutuando em cima do tampo, como no mapa
+	Fit = 0, -- 0 = do tamanho de verdade; 1 = do tamanho de carregar (Act.Carry); 2 = sumiu
+	Prop = false,
+	Pane = 0,
+	Line = 0,
+	Beam = 0,
 }
+local CARRY = 2.6 -- o maior lado do item na mão, sem Act.Carry
 
 local EASES: { [string]: (number) -> number } = {
 	Back = function(u: number): number -- passa um pouco e volta
@@ -202,6 +218,9 @@ end
 -- o ponto do corte: uma volta na parede do lado (act.Cut = { x, y, z, raio })
 function RobPose.CutAt(act: any, progress: number): CFrame
 	local cut, a = act.Cut, 2 * math.pi * progress
+	if cut.Glass then -- no vidro da frente do pedestal: a volta fica de frente para o ladrão
+		return CFrame.new(cut[1] - cut[4] * math.sin(a), cut[2] + cut[4] * math.cos(a), cut[3])
+	end
 	return CFrame.new(cut[1], cut[2] + cut[4] * math.cos(a), cut[3] + cut[4] * math.sin(a))
 end
 
@@ -254,7 +273,11 @@ function RobPose.Solve(act: any, rig: Rig, phase: string, t: number, home: CFram
 		else C * CFrame.new(0, 0, -drawer * (act.Slide or 1.6))
 	local ba, bb, bw = pick(tracks.Bag, t)
 	local bag = mix(ba, bb, bw)
-	local G = CFrame.new(act.Bag[1], act.Bag[2], act.Bag[3]) * CFrame.Angles(0, math.rad(act.Bag[4] or 0), 0)
+	local G = if act.Bag then CFrame.new(act.Bag[1], act.Bag[2], act.Bag[3]) * CFrame.Angles(0, math.rad(act.Bag[4] or 0), 0) else CFrame.identity
+	local function number(name: string): number
+		local a, b, w = pick(tracks[name], t)
+		return mix(a, b, w)
+	end
 
 	-- o tronco: raiz, cintura e pescoço
 	local H = M * CFrame.new(0, rig.Stand, 0)
@@ -265,14 +288,39 @@ function RobPose.Solve(act: any, rig: Rig, phase: string, t: number, home: CFram
 	local upper = lower * link(joints, "Waist").C0 * waist * link(joints, "Waist").C1:Inverse()
 
 	local T: CFrame? = nil
-	local frames: { [string]: CFrame } = { C = C, D = D, G = G, M = M, B = upper }
+	local frames: { [string]: CFrame } = { C = C, D = D, G = G, M = M, B = upper, H = lower }
 	if act.Cut then
 		frames.O = C * RobPose.CutAt(act, extra and extra.Progress or 0)
 	end
-	local function place(v: any): CFrame
-		local k = if v[1] == "M" or v[1] == "B" then s else 1
-		return frames[v[1]] * CFrame.new(v[2] * k, v[3] * k, v[4] * k) * CFrame.Angles(math.rad(v[5] or 0), math.rad(v[6] or 0), math.rad(v[7] or 0))
+	-- o item: do tamanho de verdade até o de carregar, e daí até sumir. Os pontos no quadro dele (I) contam em meios lados (x, z) e em alturas (y)
+	local size = rig.Item or Vector3.one
+	local fit = number("Fit")
+	local small = (act.Carry or CARRY) / math.max(size.X, size.Y, size.Z)
+	local itemScale = if fit <= 1 then mix(1, math.min(1, small), fit) else math.min(1, small) * math.max(0, 2 - fit)
+	local function spot(v: any): Vector3
+		if v[1] == "I" then
+			return Vector3.new(v[2] * size.X / 2, v[3] * size.Y, v[4] * size.Z / 2) * itemScale
+		end
+		return Vector3.new(v[2], v[3], v[4]) * (if v[1] == "M" or v[1] == "B" or v[1] == "H" then s else 1)
 	end
+	local function place(v: any): CFrame
+		return frames[v[1]] * CFrame.new(spot(v)) * CFrame.Angles(math.rad(v[5] or 0), math.rad(v[6] or 0), math.rad(v[7] or 0))
+	end
+	-- o item e a outra peça: cada um pode estar preso ao outro, ou a uma mão (aí, só depois dos braços)
+	local loose: { [string]: string } = { I = "Item", P = "Prop" }
+	local function settle()
+		for _ = 1, 2 do
+			for letter, name in loose do
+				local a, b, w, arced = pick(tracks[name], t)
+				a, b = a or b, b or a
+				if a and frames[a[1]] and frames[b[1]] then
+					frames[letter] = CFrame.new(0, arced, 0) * place(a):Lerp(place(b), w)
+					loose[letter] = nil
+				end
+			end
+		end
+	end
+	settle()
 	-- a ferramenta: a ponta dela (act.Tip, no desenho do modelo) num lugar, o cabo saindo dali numa direção
 	local tipAt: Vector3? = nil
 	local ta, tb, tw, tarc = pick(tracks.Tool, t)
@@ -282,9 +330,8 @@ function RobPose.Solve(act: any, rig: Rig, phase: string, t: number, home: CFram
 			ta, tb, tw = tool, tool, 0
 		end
 		local function tip(v: any): (Vector3, Vector3)
-			local k = if v[1] == "M" or v[1] == "B" then s else 1
 			local f = frames[v[1]]
-			return (f * CFrame.new(v[2] * k, v[3] * k, v[4] * k)).Position, f:VectorToWorldSpace(Vector3.new(v[5], v[6], v[7]).Unit)
+			return f * spot(v), f:VectorToWorldSpace(Vector3.new(v[5], v[6], v[7]).Unit)
 		end
 		local pa, da2 = tip(ta)
 		local pb, db2 = tip(tb)
@@ -296,8 +343,10 @@ function RobPose.Solve(act: any, rig: Rig, phase: string, t: number, home: CFram
 			* CFrame.new(-act.Tip[1], -act.Tip[2], -act.Tip[3])
 		frames.T = T :: CFrame
 		tipAt = pa:Lerp(pb, tw) + Vector3.new(0, tarc, 0)
+		frames.X = CFrame.new(tipAt) * M.Rotation
 	end
 	frames.T = frames.T or upper
+	settle()
 
 	local out: { [string]: CFrame } = { Root = root, Waist = waist, Neck = neck }
 	local palms, holding, miss = {} :: any, {} :: any, {} :: any
@@ -306,8 +355,7 @@ function RobPose.Solve(act: any, rig: Rig, phase: string, t: number, home: CFram
 		-- o braço: a palma vai ao ponto
 		local a, b, w, lifted = pick(tracks[letter], t)
 		local function point(v: any): Vector3
-			local k = if v[1] == "M" or v[1] == "B" then s else 1
-			return (frames[v[1]] * CFrame.new(v[2] * k, v[3] * k, v[4] * k)).Position
+			return (frames[v[1]] or upper) * spot(v)
 		end
 		local target = point(a):Lerp(point(b), w) + Vector3.new(0, lifted + 4 * w * (1 - w) * (b[5] or 0), 0)
 		local top, up, low = limb(joints, side, "Shoulder", "Elbow", "Wrist")
@@ -323,7 +371,11 @@ function RobPose.Solve(act: any, rig: Rig, phase: string, t: number, home: CFram
 		local pa, pb = place({ fa[1], fa[2], fa[3], fa[4] }), place({ fb[1], fb[2], fb[3], fb[4] })
 		local sole = pa.Position:Lerp(pb.Position, fw) + Vector3.new(0, farc, 0)
 		local pitch = math.rad(mix(fa[5] or 0, fb[5] or 0, fw))
-		local flatFoot = M.Rotation * CFrame.Angles(pitch, 0, 0)
+		local flatFoot = M.Rotation
+		if fa[1] == "H" or fb[1] == "H" then -- o pé preso ao quadril (pendurado, de ponta-cabeça) acompanha o corpo
+			flatFoot = (if fa[1] == "H" then lower.Rotation else flatFoot):Lerp(if fb[1] == "H" then lower.Rotation else flatFoot, fw)
+		end
+		flatFoot *= CFrame.Angles(pitch, 0, 0)
 		local hipTop, thigh, shin = limb(joints, side, "Hip", "Knee", "Ankle")
 		local ankleLink = link(joints, side .. "Ankle")
 		local footHalf = 0.156 * s
@@ -344,6 +396,24 @@ function RobPose.Solve(act: any, rig: Rig, phase: string, t: number, home: CFram
 		return CFrame.new(palms[v[1]].Position + Vector3.new(0, -1.75 * bag, 0)) * M.Rotation * CFrame.new(v[2], v[3], v[4]) * CFrame.Angles(math.rad(v[5] or 0), math.rad(v[6] or 0), math.rad(v[7] or 0))
 	end
 	local ga, gb, gw = pick(tracks.BagAt, t)
+	local bagAt = hang(ga):Lerp(hang(gb), gw)
+	-- o que está na mão: em pé, do lado para onde ele olha
+	frames.R, frames.L = CFrame.new(palms.R.Position) * M.Rotation, CFrame.new(palms.L.Position) * M.Rotation
+	settle()
+	local lines = {}
+	if number("Line") > 0.5 then
+		for i, l in act.Lines or {} do
+			if frames[l.From[1]] and frames[l.To[1]] then
+				lines[i] = { frames[l.From[1]] * spot(l.From), frames[l.To[1]] * spot(l.To) }
+			end
+		end
+	end
+	local function shown(name: string): (boolean, number)
+		local a, b, w = pick(tracks[name], t)
+		return a ~= false and a ~= nil, mix(if a then a[8] or 1 else 1, if b then b[8] or 1 else 1, w)
+	end
+	local itemOn = shown("Item")
+	local propOn, propScale = shown("Prop")
 	return {
 		Mark = M,
 		Root = H,
@@ -356,9 +426,16 @@ function RobPose.Solve(act: any, rig: Rig, phase: string, t: number, home: CFram
 		Cash = D,
 		Drawer = drawer,
 		Bag = bag,
-		BagAt = hang(ga):Lerp(hang(gb), gw),
+		BagAt = bagAt,
 		Lift = lift,
 		Miss = miss,
+		Item = if itemOn and itemScale > 0.02 then frames.I else nil,
+		ItemScale = itemScale,
+		Prop = if propOn then frames.P else nil,
+		PropScale = propScale,
+		Pane = number("Pane"),
+		Lines = lines,
+		Beams = number("Beam"),
 	}
 end
 
@@ -416,7 +493,8 @@ local function v3(p: { number }): Vector3
 	return Vector3.new(p[1], p[2], p[3])
 end
 
-function RobPose.Camera(act: any, phase: string, t: number, hold: number, aspect: number, beats: { Beat }?, now: number?): (CFrame, number)
+-- flip = a mesma cena vista do outro lado (as vitrines: de um lado pode ter parede)
+function RobPose.Camera(act: any, phase: string, t: number, hold: number, aspect: number, beats: { Beat }?, now: number?, flip: boolean?): (CFrame, number, number)
 	-- quanto da parte já passou (a Work conta todas as repetições juntas)
 	local u = t / act[phase].Length
 	if phase == "WorkB" then
@@ -437,6 +515,9 @@ function RobPose.Camera(act: any, phase: string, t: number, hold: number, aspect
 	local w = ease(shot.Ease or "InOut", math.clamp((u - (shot.From or 0)) / math.max(1e-3, (shot.To or 1) - (shot.From or 0)), 0, 1))
 	local pos, look = v3(a.Pos):Lerp(v3(b.Pos), w), v3(a.Look):Lerp(v3(b.Look), w)
 	local fov, roll = mix(a.Fov or 60, b.Fov or a.Fov or 60, w), mix(a.Roll or 0, b.Roll or a.Roll or 0, w)
+	if flip then
+		pos, look, roll = Vector3.new(-pos.X, pos.Y, pos.Z), Vector3.new(-look.X, look.Y, look.Z), -roll
+	end
 	-- cada pancada sacode a câmera
 	local kick, swing = 0, 0
 	for _, beat in beats or {} do
@@ -452,7 +533,7 @@ function RobPose.Camera(act: any, phase: string, t: number, hold: number, aspect
 	if aspect < 16 / 9 then
 		fov = math.min(100, math.deg(2 * math.atan(math.tan(math.rad(fov / 2)) * (16 / 9) / aspect)))
 	end
-	return cf, fov
+	return cf, fov, (look - pos).Magnitude
 end
 
 ---------------------------------------------------------------------
@@ -462,7 +543,7 @@ end
 -- act.Mouth = { x, y, z, giro, meia largura, chuva? } no quadro do caixa (que pode estar no ar); -Z = para onde ele voa
 function RobPose.Mouth(act: any, state: State): CFrame
 	local m = act.Mouth
-	local at = state.Lift * CFrame.new(m[1], m[2], m[3] - (if act.Cash then 0 else state.Drawer * act.Slide * 0.6))
+	local at = state.Lift * CFrame.new(m[1], m[2], m[3] - (if act.Cash then 0 else state.Drawer * (act.Slide or 1.6) * 0.6))
 	return if m[6] then CFrame.new(at.Position) else at * CFrame.Angles(0, math.rad(m[4] or 0), 0)
 end
 

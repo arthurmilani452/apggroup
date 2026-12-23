@@ -14,7 +14,6 @@
 	  DoorFX.Scan()     procura as bases agora (o laço chama; as conferências também)
 ]]
 
-local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -65,54 +64,10 @@ end
 -- Vapor, faísca, poeira e som
 ---------------------------------------------------------------------
 
-local function puff(at: CFrame, kind: any, share: number?)
-	local count = math.ceil(kind.Count * (share or 1) * (if lowGfx() then S.LowShare else 1))
-	local p = Instance.new("Part")
-	p.Name = "DoorPuff"
-	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
-	p.Transparency = 1
-	p.Size = Vector3.one * 0.2
-	p.CFrame = at
-	local e = Instance.new("ParticleEmitter")
-	e.Texture = kind.Texture
-	e.Rate = 0
-	e.EmissionDirection = Enum.NormalId.Front -- para onde a peça olha
-	e.Lifetime = NumberRange.new(kind.Life * 0.6, kind.Life)
-	e.Speed = NumberRange.new(kind.Speed * 0.4, kind.Speed)
-	e.SpreadAngle = Vector2.new(kind.Spread, kind.Spread)
-	e.Size = NumberSequence.new(kind.Size[1], kind.Size[2])
-	e.Transparency = NumberSequence.new(kind.Alpha, 1)
-	e.Color = ColorSequence.new(color(kind.Color))
-	e.LightEmission = kind.Glow
-	e.Acceleration = Vector3.new(0, kind.Rise, 0)
-	e.Drag = kind.Drag
-	e.Rotation = NumberRange.new(0, 360)
-	e.Parent = p
-	p.Parent = FX.Folder()
-	e:Emit(count)
-	Debris:AddItem(p, kind.Life + 0.3)
-end
+local puff = FX.Puff
 
 local function sound(def: any, at: Vector3, pitch: number?)
-	local id = Config.Sounds[def.Name]
-	if type(id) ~= "string" or id == "" then
-		return
-	end
-	local p = Instance.new("Part")
-	p.Name = "DoorSound"
-	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false
-	p.Transparency = 1
-	p.Size = Vector3.one * 0.2
-	p.CFrame = CFrame.new(at)
-	local s = Instance.new("Sound")
-	s.SoundId = id
-	s.Volume = Config.Sounds.Volume * def.Volume
-	s.PlaybackSpeed = def.Speed * (pitch or 1)
-	s.RollOffMaxDistance = Config.Sounds.MaxDistance
-	s.Parent = p
-	p.Parent = FX.Folder()
-	s:Play()
-	Debris:AddItem(p, 4)
+	FX.Sound(def.Name, at, def.Volume, def.Speed * (pitch or 1))
 end
 
 ---------------------------------------------------------------------
