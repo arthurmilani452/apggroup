@@ -1842,7 +1842,7 @@ def test_street_models_fit_hitbox(tmp_path):
         for side, (g, h, sign) in enumerate(zip(got, hit, (-1, 1, -1, 1))):
             assert (g - h) * sign <= 0.5 + 1e-6, (name, "uuww"[side], round(g, 3), round(h, 3))
         checked[name] = checked.get(name, 0) + 1
-    assert set(checked) == {"CarroHatch", "CarroSeda", "CarroPicape", "CarroVelho", "Banco", "Lixeira", "Hidrante", "PontoOnibus", "Banca"}, checked
+    assert set(checked) == {"CarroHatch", "CarroSeda", "CarroPicape", "CarroVelho", "Banco", "Lixeira", "LixeiraEsconde", "Hidrante", "PontoOnibus", "Banca"}, checked
 
 
 VIEW_RADIUS = 300  # R-A16: o que um jogador vê de uma vez (a avenida é comprida e tem névoa)
@@ -3123,9 +3123,9 @@ def test_pedestrians_wired():
     src = os.path.join(HERE, "..", "src")
     main = open(os.path.join(src, "ServerScriptService", "Main.server.luau"), encoding="utf-8").read()
     systems = re.findall(r'"(\w+)"', re.search(r"local SYSTEMS: \{ string \} = \{([^}]*)\}", main).group(1))
-    # a Police (parte C, Task 4) entra logo depois do Guards; o PedestrianBodies segue depois dela
+    # a Police (parte C, Task 4) entra logo depois do Guards, a Escape (a fuga) depois dela, e o PedestrianBodies em seguida
     assert systems.index("Police") == systems.index("Guards") + 1, systems
-    assert systems.index("PedestrianBodies") == systems.index("Police") + 1, systems
+    assert systems.index("PedestrianBodies") == systems.index("Escape") + 1 == systems.index("Police") + 2, systems
     client = open(os.path.join(src, "StarterPlayer", "StarterPlayerScripts", "ClientMain.client.luau"), encoding="utf-8").read()
     assert re.search(r'local pedestriansLoaded, Pedestrians = pcall\(function\(\)\n\treturn require\(script\.Parent:WaitForChild\("Pedestrians"\)\)', client)
     assert re.search(r"\bPedestrians = Pedestrians\.Start,", client)

@@ -2996,7 +2996,7 @@ FOLHAS.append(dict(
     fotos=[*((loja, None, [], f"{placa}|{telhado}") for loja, placa, telhado, *_ in LOJINHAS),
            ("silhuetas", None, [], "Só pela silhueta|Os cinco telhados de uma cor só: dá para saber qual é qual")],
     nota="Sobre as fotos"
-         "|São os modelos novos fotografados no Blender, em cima de um prédio de blocos do tamanho das lojas.."
+         "|São os modelos novos fotografados no Blender, em cima de um prédio de blocos do tamanho das lojas."
          "|O braço e a corda do robô e os ponteiros do relógio são peças soltas, prontas para se mexer no jogo."))
 FOLHAS.append(dict(
     nome="77_lojinhas_itens", titulo="O que tem dentro das lojinhas", desenhos="lojinhas_itens", colunas=5,
@@ -3004,7 +3004,7 @@ FOLHAS.append(dict(
     fotos=[(nome, None, [], f"{titulo}|{tipo}") for _, placa, _, moveis, itens in LOJINHAS
            for (nome, titulo), tipo in zip([*moveis, *itens], (f"Móvel · {placa}", f"Móvel · {placa}", *LOJINHAS_RARIDADES))],
     nota="Sobre as fotos"
-         "|São os modelos novos fotografados no Blender.."
+         "|São os modelos novos fotografados no Blender."
          "|Cada foto tem o seu zoom: os itens têm uns 2,4 studs de altura; os móveis, de 3 a 9."))
 
 
