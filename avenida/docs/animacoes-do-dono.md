@@ -1,0 +1,142 @@
+# Suas animações, câmeras e efeitos
+
+O jogo já tem uma versão pronta de tudo o que está nesta lista. Você não precisa fazer nada para ele funcionar.
+Quando você fizer a sua versão, ela entra no lugar da nossa. Pode ser uma só, na ordem que quiser.
+
+São três tipos de coisa:
+
+| O que é | Onde você faz | O que você me manda |
+|---|---|---|
+| 1. Movimento do boneco | Moon Animator ou o Animation Editor do Roblox | o número (ID) da animação |
+| 2. Câmera das duas cenas | Moon Animator | o arquivo da pasta |
+| 3. Efeito (fumaça, faísca, água) | VFX Studio | o arquivo do efeito |
+
+> Importante: não deixe nada só no Studio. Cada versão nova do jogo troca o lugar inteiro, e o que estava só lá se perde.
+> Mande o número ou o arquivo, que eu coloco na versão seguinte.
+
+---
+
+## 1. Movimento do boneco
+
+### Como fazer
+1. Abra o Studio e crie um boneco **R15** (menu Avatar, "Rig Builder"). O jogo também aceita bonecos antigos (R6), mas a sua animação só toca em R15.
+2. Anime esse boneco. O boneco olha **para a frente**.
+3. Publique no Roblox. Na tela de publicar, em "Creator", escolha o **grupo dono do jogo**, e não a sua conta. Se for na sua conta, o Roblox não deixa tocar no jogo e a nossa versão continua valendo.
+4. Copie o número da animação e me mande junto com o nome da lista. Exemplo: `Punch = 1234567890`.
+
+O nome tem de ser igual ao da lista, com as mesmas letras maiúsculas.
+
+### A lista
+
+**Pancadas**
+
+| Nome | O que mostra | Duração |
+|---|---|---|
+| `Punch` | Soco: puxa o braço, bate rápido e volta | 0,45 s |
+| `Melee` | Golpe com taco de madeira, taco de alumínio e pé de cabra | 0,6 s |
+| `Throw` | Joga o chinelo por cima do ombro | 0,55 s |
+| `Shoot` | Tiro do estilingue e da pistola de brinquedo, com um tranco | 0,35 s |
+| `Dizzy` | Tonto, balançando a cabeça. **Repete sem parar** | 1,8 s |
+
+O golpe acerta na hora do clique. Por isso, deixe a batida bem no começo (até 0,2 s). A velocidade da arma não muda com a animação.
+
+**Roubo**
+
+| Nome | O que mostra | Duração |
+|---|---|---|
+| `Carry` | Segurando o malote enquanto anda. **Repete** | 0,8 s |
+| `GrabCash` | Pegando dinheiro do caixa com as duas mãos. **Repete**; toca 4 vezes durante um roubo, mais rápido ou mais devagar conforme a loja | 0,9 s |
+
+**Fuga**
+
+| Nome | O que mostra | Duração |
+|---|---|---|
+| `ThrowSmoke` | Joga a bomba de fumaça no chão com a mão direita. A bomba sai da mão em 0,2 s | 0,6 s |
+| `DropBanana` | Larga a casca de banana para trás | 0,55 s |
+| `Slip` | O policial escorrega na casca: pés para cima, cai de costas, levanta. O jogo estica para 2 s | 1,9 s |
+| `SkateOn` | Dá o impulso e sobe no skate | 0,6 s |
+| `SkateRide` | Em cima do skate, de joelhos dobrados. **Repete** | 1,4 s |
+| `SkateFall` | Cai do skate e levanta | 1,5 s |
+| `HideJump` | Pula para dentro da lixeira ou do arbusto. Só o corpo: o jogo é que leva o boneco até lá | 0,55 s |
+| `HideOut` | Sai da lixeira ou do arbusto | 0,75 s |
+| `SewerDown` | Desce no bueiro. No fim, o corpo tem de estar 7,5 studs para baixo | 0,7 s |
+| `SewerUp` | Sai do bueiro de braços para cima. Começa 7,5 studs para baixo e termina em pé | 0,9 s |
+| `Escaped` | Comemora: despistou a polícia | 1,4 s |
+
+Em `SewerDown` e `SewerUp`, para descer ou subir o corpo inteiro, mova a peça **LowerTorso**.
+
+Com a sua animação no `SkateRide`, o corpo não se inclina sozinho nas curvas. Isso só existe na nossa versão.
+
+---
+
+## 2. Câmera das duas cenas
+
+| Nome | O que mostra | Duração |
+|---|---|---|
+| `Sewer` | A viagem pelo bueiro: olha o buraco, entra, e aparece na saída | sempre 2 s (o jogo estica ou aperta a sua para caber) |
+| `Escaped` | "ESCAPOU!": a câmera em volta do jogador | a que você fizer, de 0,5 a 4 s. Sugestão: 1,5 s |
+
+O nosso escuro com o túnel (no bueiro) e o nosso letreiro (no "ESCAPOU!") continuam por cima da sua câmera.
+
+### Como fazer
+1. Monte a cena num lugar vazio, com o centro dela em **0, 0, 0**, no chão. Esse ponto vira o bueiro (na `Sewer`) ou os pés do jogador (na `Escaped`).
+2. O boneco olha para o lado **-Z**, que é a frente no Studio.
+3. Anime a câmera.
+4. A câmera tem de virar uma **pasta com um CFrameValue por quadro**, e o nome de cada um é o número do quadro: `0`, `1`, `2`, `3`... O jogo conta 60 quadros por segundo. Pode faltar quadro no meio: o jogo completa.
+5. Dê à pasta o nome `Sewer` ou `Escaped`. Se os quadros estiverem numa pasta de dentro chamada `Frames`, também funciona.
+6. Clique na pasta com o botão direito, "Save to File", e me mande o arquivo. No jogo ela fica em `ReplicatedStorage/CameraPaths`.
+
+Se você já fez a cena longe do 0, 0, 0, não refaça: ponha dentro da pasta mais um CFrameValue chamado `Origem`, com a posição do centro da sua cena.
+
+Na `Sewer`, a primeira metade é em volta do bueiro de entrada e a segunda metade, em volta do de saída.
+
+Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria essa pasta. Se o seu não criar assim, mande o arquivo do jeito que ele salva e eu converto.
+
+---
+
+## 3. Efeitos do VFX Studio
+
+### Como fazer
+1. Faça o efeito e junte tudo num **Model** (ou numa peça só) com o nome da lista.
+2. O centro do Model é o ponto onde o efeito aparece. A frente não importa: ele nunca é girado.
+3. Em cada emissor de partículas, crie um atributo chamado **EmitCount** (número): quantas partículas saem de uma vez. Sem ele, saem 20.
+4. Clique no Model com o botão direito, "Save to File", e me mande. No jogo ele fica em `ReplicatedStorage/VFX`.
+
+### A lista
+
+| Nome | O que mostra | Onde fica o centro | Quanto dura |
+|---|---|---|---|
+| `Smoke` | A nuvem da bomba de fumaça, com uns 22 studs de largura | no chão | 6 s |
+| `Slip` | O escorregão: estrelinhas, casca voando | no chão | até 1 s |
+| `HideShake` | Folhas ou poeira quando alguém entra ou sai da lixeira ou do arbusto (é o mesmo para os dois) | no meio da lixeira | até 1 s |
+| `SewerBurst` | Água e tampa do bueiro. Toca na entrada e na saída | no chão | até 1,3 s |
+| `SkateTrail` | O risco atrás do skate. **Fica ligado** enquanto ele anda | no chão, atrás do pé | sempre ligado |
+| `Hit_Soco` | Batida do soco | onde acertou | até 0,5 s |
+| `Hit_Chinelo` | Batida do chinelo | onde acertou | até 0,5 s |
+| `Hit_TacoMadeira` | Batida do taco de madeira | onde acertou | até 0,5 s |
+| `Hit_PeDeCabra` | Batida do pé de cabra | onde acertou | até 0,5 s |
+| `Hit_Estilingue` | Pedrinha do estilingue | onde acertou | até 0,5 s |
+| `Hit_TacoAluminio` | Batida do taco de alumínio | onde acertou | até 0,5 s |
+| `Hit_Pistola` | Dardo de espuma | onde acertou | até 0,5 s |
+| `Hit_Guard` | Batida do segurança ou do policial | em quem apanhou | até 0,5 s |
+
+O seu efeito entra **no lugar** do nosso. Então o `Slip` precisa ter a casca, o `HideShake` não balança mais a lixeira e o `SewerBurst` precisa ter a tampa, se você quiser que apareçam.
+
+Para o `Smoke`, deixe os emissores **ligados** (Enabled) além do EmitCount: a nuvem continua saindo e o jogo desliga a tempo de tudo sumir em 6 s.
+A nuvem é só desenho. Quem decide quem some da polícia é o jogo.
+
+### Para o celular não travar
+Isto é conselho, o jogo não confere:
+- até **40 partículas** ao mesmo tempo por efeito; na `Smoke`, até 60, das grandes;
+- no `SkateTrail`, até 15, porque várias pessoas andam de skate juntas;
+- imagens pequenas (256 x 256 já basta);
+- sem luz (PointLight) dentro do efeito.
+
+---
+
+## O que o jogo faz sozinho
+
+- Quem liga **Gráficos baixos** não vê os efeitos do VFX Studio. Na fuga, vê uma versão nossa mais simples. Também não vê a câmera do "ESCAPOU!", só o letreiro.
+- Quem liga **Menos movimento** não vê a sua câmera em nenhuma das duas cenas.
+- Se um número de animação estiver errado ou for de outra conta, o jogo avisa no Output e volta para a nossa versão.
+- Quando alguém fica tonto, a cena e a animação dessa pessoa param na hora.

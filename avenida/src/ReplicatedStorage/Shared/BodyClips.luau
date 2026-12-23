@@ -509,6 +509,12 @@ Clips.SkateFall = {
 			RightHip = { 63, 0, 16 }, RightKnee = { -4, 0, 0 }, LeftHip = { 63, 0, -16 }, LeftKnee = { -4, 0, 0 },
 		} },
 		{ T = 0.85, Ease = "InOut", Pose = { Neck = { 4, 0, 12 }, Waist = { -24, 0, 4 } } },
+		-- puxa os joelhos antes de levantar: os pés não podem riscar embaixo do chão
+		{ T = 1.02, Ease = "InOut", Pose = {
+			Root = { 12, 0, 0, 0, -1.22, 0.2 },
+			RightHip = { 96, 0, 8 }, RightKnee = { -76, 0, 0 }, RightAnkle = { 8, 0, 0 },
+			LeftHip = { 96, 0, -8 }, LeftKnee = { -76, 0, 0 }, LeftAnkle = { 8, 0, 0 },
+		} },
 		{ T = 1.22, Ease = "InOut", Pose = {
 			Root = { -14, 0, 0, 0, -0.46, 0.1 }, Waist = { -24, 0, 0 }, Neck = { 14, 0, 0 },
 			RightShoulder = { 34, 0, 10 }, RightElbow = { 40, 0, 0 }, LeftShoulder = { 34, 0, -10 }, LeftElbow = { 40, 0, 0 },

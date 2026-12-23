@@ -5,7 +5,7 @@
 	      opts: speed, looped, seconds (dura isso: o laço para lá, o resto estica ou espera caído no chão);
 	            lean() (radianos: tomba o corpo inteiro para o lado, + = esquerda; o skate nas curvas)
 	  • BodyAnim.Reserve(character, joints) -> release  essas juntas são de outro módulo (os braços do RobberyFX)
-	  • BodyAnim.HasId(clip)                            existe um ID do dono do jogo para esse clipe
+	  • BodyAnim.HasId(clip, character?)                existe um ID do dono do jogo para esse clipe
 	  • BodyAnim.Start()                                carrega os IDs e liga as poses que seguem atributo: Carrying (malote) e Knocked
 	Qual toca (contrato B):
 	  1) o ID em Config.Animations[<clip>], feito no Moon Animator ou no editor do Roblox, pelo Animator. O do boneco de um jogador é
@@ -75,13 +75,18 @@ local function lessMotion(): boolean
 	return localPlayer ~= nil and localPlayer:GetAttribute("LessMotion") == true
 end
 
-local function idOf(name: string): string?
+-- o ID do dono para este clipe; no boneco antigo (R6) não vale: a animação dele é feita no R15 e não mexeria nada
+local function idOf(name: string, character: Model?): string?
 	local id = (Config.Animations :: any)[name]
-	return if type(id) == "string" and id ~= "" and not broken[name] then id else nil
+	if type(id) ~= "string" or id == "" or broken[name] then
+		return nil
+	end
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return if humanoid and humanoid.RigType == Enum.HumanoidRigType.R6 then nil else id
 end
 
-function BodyAnim.HasId(name: string): boolean
-	return idOf(name) ~= nil
+function BodyAnim.HasId(name: string, character: Model?): boolean
+	return idOf(name, character) ~= nil
 end
 
 ---------------------------------------------------------------------
@@ -372,7 +377,7 @@ function BodyAnim.Play(character: Model, name: string, opts: Options?): (() -> (
 		return nil
 	end
 	local options: Options = opts or {}
-	local id = idOf(name)
+	local id = idOf(name, character)
 	if id then
 		local owner = Players:GetPlayerFromCharacter(character)
 		if owner and owner ~= localPlayer then

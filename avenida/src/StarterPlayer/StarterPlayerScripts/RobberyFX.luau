@@ -252,7 +252,7 @@ local function findArms(s: Session, character: Model?)
 	end
 	-- o corpo inclinado, uma pegada do clipe por quarto do segurar (o passo do ArmPose)
 	local clip = BodyClips.Get("GrabCash")
-	local own = BodyAnim.HasId("GrabCash")
+	local own = BodyAnim.HasId("GrabCash", character)
 	if not own then
 		table.insert(s.body, BodyAnim.Reserve(character, ARMS))
 	end

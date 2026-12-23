@@ -191,7 +191,8 @@ local function nearShake(name: string, pos: Vector3)
 end
 
 -- Modelo de ReplicatedStorage/VFX/<name> (feito no Studio): clona, solta os emissores e apaga. true = tocou.
-local function playTemplate(name: string, pos: Vector3): boolean
+-- seconds: o efeito dura isto (a nuvem): os emissores ligados do modelo param a tempo de a última partícula sumir junto
+local function playTemplate(name: string, pos: Vector3, seconds: number?): boolean
 	local vfx = ReplicatedStorage:FindFirstChild("VFX")
 	local tpl = vfx and vfx:FindFirstChild(name)
 	if not tpl then
@@ -207,7 +208,7 @@ local function playTemplate(name: string, pos: Vector3): boolean
 	elseif clone:IsA("Model") then
 		clone:PivotTo(CFrame.new(pos))
 	else
-		holder = anchorPart(pos, F.VFXMinLife)
+		holder = anchorPart(pos, 60) -- quem apaga é o Debris do fim, no tempo certo
 		clone.Parent = holder
 	end
 	local life = F.VFXMinLife
@@ -222,6 +223,11 @@ local function playTemplate(name: string, pos: Vector3): boolean
 		elseif d:IsA("ParticleEmitter") then
 			d:Emit(tonumber(d:GetAttribute("EmitCount")) or F.VFXEmitCount)
 			life = math.max(life, d.Lifetime.Max + 0.3)
+			if seconds then
+				task.delay(math.max(0.1, seconds - d.Lifetime.Max), function()
+					d.Enabled = false
+				end)
+			end
 		elseif d:IsA("Beam") then
 			d.Enabled = true
 			task.delay(0.3, function()
@@ -230,6 +236,9 @@ local function playTemplate(name: string, pos: Vector3): boolean
 				end
 			end)
 		end
+	end
+	if seconds then
+		life = math.max(life, seconds)
 	end
 	holder.Parent = folder()
 	Debris:AddItem(holder, life)
@@ -1715,7 +1724,8 @@ function FX.Play(name: string, at: any, extra: any)
 			FX.Sound(name, pos)
 		end
 		nearShake(name, pos)
-		template = not NO_TEMPLATE[name] and playTemplate(name, pos)
+		local lasts = if name == "Smoke" and type(extra) == "table" then tonumber(extra.seconds) else nil
+		template = not NO_TEMPLATE[name] and playTemplate(name, pos, lasts)
 	end
 	if handler then
 		handler(pos, part, if type(extra) == "table" then extra else nil, not template and not lowGfx(), at, name)
