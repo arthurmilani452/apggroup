@@ -18,6 +18,7 @@ from rbxlx import V3
 NIGHT_WINDOWS = frozenset({
     "CasinhaBairro1", "CasinhaBairro2", "CasinhaBairro3", "Mansao", "BarcoPesca",
     "TorreRelogio", "QuiosquePraia", "TorreSalvaVidas", "CasaVila1", "CasaVila2", "Farol",
+    "TremBrinquedo",
 })
 
 

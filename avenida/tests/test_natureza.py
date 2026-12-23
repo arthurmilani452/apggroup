@@ -62,10 +62,10 @@ def _parents(root):
 
 
 def _nature_anchors(mp):
-    """{nome do Model em blocos: [Model de âncora]} dos ajudantes da natureza."""
+    """{nome do Model em blocos: [Model de âncora]} dos ajudantes da natureza (o arbusto de esconder é da fuga: test_hideouts.py)."""
     out = {}
     for m in _walk(mp):
-        if m.get("class") == "Model" and _name(m) in HOLDERS and "Model3D" in _attrs(m):
+        if m.get("class") == "Model" and _name(m) in HOLDERS and _attrs(m).get("Model3D", "ArbustoEsconde") != "ArbustoEsconde":
             out.setdefault(_name(m), []).append(m)
     return out
 
