@@ -22,7 +22,7 @@ import museum_check  # noqa: E402
 
 CLIENT = os.path.join(game_check.SRC, "StarterPlayer", "StarterPlayerScripts")
 MODULES = ("UISound", "Skin", "UIKit", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "BasePanel",
-           "Wayfinder", "RouteGuide", "PhonePanel", "Hud", "TutorialUI", "EscapeBar")
+           "Wayfinder", "RouteGuide", "PhonePanel", "Hud", "TutorialUI", "EscapeBar", "MuseumScreen")
 FAKES = ("Players", "GuiService", "UserInputService", "RunService", "ContextActionService", "ProximityPromptService")
 WEAPONS = ("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola")
 
@@ -763,6 +763,14 @@ local ok, err = pcall(function()
 		fade(0.1) task.wait(0.25)
 		r.burst = title.Text.TextTransparency > 0.95 and title.Burst.ImageTransparency > 0.95
 		big:Destroy()
+		-- o desafio do Museu, com o mesmo kit
+		local hall = Instance.new("ScreenGui", playerGui)
+		local desk = require(Client.MuseumScreen).Build(hall, function() end)
+		for i, key in { 2, 4, 1 } do desk.SetStep(i, Config.Museum.Steps, key) end
+		task.wait(0.5)
+		out.shots[string.gsub(s[1], "assalto", "museu")] = { w = view.X, h = view.Y, lang = "pt", tree = round(dump(hall)) }
+		r.museumKit = hall.Museum:FindFirstChild("SkinRing") ~= nil and hall.Museum.Key1:FindFirstChild("SkinFoot") ~= nil
+		hall:Destroy()
 	end
 end)
 r.err = if ok then false else tostring(err)
@@ -810,6 +818,7 @@ def check(result):
     kit = get("kit") or {}
     row(kit.get("plain") is True and kit.get("dressed") is True, "sem as imagens do kit fica o desenho antigo; quando elas chegam, o que já estava na tela é vestido")
     row(kit.get("follows") is True and kit.get("fades") is True, "a cor do fundo e do contorno pinta as imagens do kit, e a transparência também")
+    row(get("museumKit") is True, "a tela do Museu usa o mesmo kit")
     row(get("burst") is True, "o letreiro do ASSALTO! tem o estouro de quadrinho atrás e some inteiro")
     sliced, tight = skin_fit(result.get("shots") or {})
     row(sliced > 300 and not tight, f"as bordas do kit cabem em todos os botões e cartões ({sliced} imagens; apertadas: {tight[:6]})")
