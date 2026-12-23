@@ -8,6 +8,8 @@
 	  RankingRules.Clean(entries, exclude, top)          -> cópia sem os de fora, do maior para o menor (empate: menor Id), até top
 	  RankingRules.Entered(before?, after)               -> os Ids do after que não estavam no before (sem before: é a primeira
 	                                                        leitura do servidor, ninguém "entrou")
+	  RankingRules.ListShown(touch, width, height)       -> a lista de jogadores do Roblox começa aberta nesta tela? (só a tela
+	                                                        pequena de toque, o celular, começa com ela escondida)
 ]]
 
 local RankingRules = {}
@@ -96,6 +98,10 @@ function RankingRules.Entered(before: { number }?, after: { number }): { number 
 		end
 	end
 	return out
+end
+
+function RankingRules.ListShown(touch: boolean, width: number, height: number): boolean
+	return not (touch and (height < 500 or width < 700))
 end
 
 return RankingRules

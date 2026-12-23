@@ -345,6 +345,9 @@ return {
 		STREET_CALOR = "Rua do Calorão",
 		STREET_PISCA = "Av. Pisca-Pisca",
 		STREET_MALOTE = "Av. do Malote",
+		-- ranking dos mais ricos
+		RANKING_ENTERED = "{name} entrou no Top 10 dos mais ricos!",
+		RANKING_ENTERED_WEEK = "{name} entrou no Top 10 de quem mais ganhou na semana!",
 	},
 	en = {
 		GAME_NAME = "HEIST AVENUE",
@@ -688,5 +691,8 @@ return {
 		STREET_CALOR = "Sweaty Street",
 		STREET_PISCA = "Blinky Blvd.",
 		STREET_MALOTE = "Loot Bag Ave.",
+		-- richest players ranking
+		RANKING_ENTERED = "{name} made it to the Top 10 richest!",
+		RANKING_ENTERED_WEEK = "{name} made it to this week's Top 10 earners!",
 	},
 }

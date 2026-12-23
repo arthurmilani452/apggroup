@@ -1032,6 +1032,9 @@ local function ownerFled(index: number, st: State, owner: Player, now: number)
 		if invader and share > 0 then
 			total += share
 			economy.AddWallet(invader, share)
+			if Registry.Ranking then
+				pcall(Registry.Ranking.Earned, invader, share)
+			end
 			Registry.Remotes.Event:FireClient(invader, "OwnerFled", { amount = share })
 			notify(invader, "OWNER_FLED", { amount = share }, "good")
 		end

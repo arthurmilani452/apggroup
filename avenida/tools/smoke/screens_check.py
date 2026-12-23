@@ -564,6 +564,9 @@ local ok, err = pcall(function()
 	end
 	local function game_(name) -- o HUD e o cartão da rota juntos, como no jogo
 		UIKit.autoScale(hudGui.Left) -- a escala da tela da vez
+		Hud.PlaceCounters()
+		r.counters = r.counters or {}
+		r.counters[name] = { hudGui.Right.AnchorPoint.X, hudGui.Right.Position.X.Scale, hudGui.Right.Position.X.Offset, hudGui.Right.Position.Y.Offset }
 		local top = Hud.CenterTop()
 		Route.SetTop(top)
 		Hud.SetStockTop(top + (if frame.Visible then (Config.Route.Card.H + Config.Route.Card.Gap) * UIKit.currentScale() else 0))
@@ -650,6 +653,9 @@ def check(result):
     row(get("actStop") == "PARAR ROTA" and get("tapStops") == "TRAÇAR ROTA", f"tocar de novo para a rota ({get('actStop')} / {get('tapStops')})")
     row(get("phoneLeft") == 0 and "tutorial" in (get("phoneTutorial") or ""), f"vinte e poucas aberturas e nada sobra; no tutorial ele explica ({get('phoneTutorial')})")
     row(get("hud") == 4 and get("hudPress") == "OnBase OnPhone OnSettings OnFeedback" and get("stockHidden") is True, f"os quatro botões do canto têm desenho e abrem o que dizem ({get('hud')}, {get('hudPress')})")
+    spots = get("counters") or {}
+    row(spots.get("pc_rota") == [0, 0, 8, 334] and all((spots.get(k) or [0] * 4)[:3] == [1, 1, -8] for k in ("celular_rota", "empe_rota")),
+        f"o canto de cima à direita fica para a lista de jogadores do Roblox: lá os contadores vão para baixo dos botões; no celular, onde ela começa escondida, ficam na direita ({spots.get('pc_rota')}, {spots.get('celular_rota')})")
     errors = [q for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(JunkShop|Models|ClientMain|PanelKit|Hud|RouteGuide|TutorialUI|PhonePanel)", q["text"])]
     row(not errors, f"o Output fica sem erro nem aviso {[q['text'][:200] for q in errors[:4]]}")
     return lines, bad

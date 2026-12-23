@@ -391,7 +391,7 @@ end)
 -- servidor reaproveitado de uma rodada anterior? (a sessão costuma ser nova; se não for, limpa o que o jogo cria)
 out.reused = Workspace:GetAttribute("GameCheckRan") == true
 Workspace:SetAttribute("GameCheckRan", true)
-for _, inst in {{ ReplicatedStorage:FindFirstChild("Remotes"), Workspace:FindFirstChild("Guards"), Workspace:FindFirstChild("Drops"), ReplicatedStorage:FindFirstChild("PedestrianBodies") }} do
+for _, inst in {{ ReplicatedStorage:FindFirstChild("Remotes"), Workspace:FindFirstChild("Guards"), Workspace:FindFirstChild("Drops"), ReplicatedStorage:FindFirstChild("PedestrianBodies"), ReplicatedStorage:FindFirstChild("Ranking") }} do
 	inst:Destroy()
 end
 
@@ -510,6 +510,9 @@ for _, name in SYSTEMS do
 	local t0 = os.clock()
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])
+		if name == "Ranking" then
+			Registry[name].StoreSuffix = "_check" -- uma conferência nunca toca no ranking de verdade
+		end
 		Registry[name].Init()
 	end)
 	table.insert(out.inits, {{ name = name, ok = ok, err = if ok then false else tostring(err), ms = (os.clock() - t0) * 1000 }})
@@ -1003,6 +1006,8 @@ local function try(label, fn, ...)
 end
 try("Economy.OnLoaded", fn("Economy", "OnLoaded"), FAKE)
 f.offlineVault = profile.Data.Vault
+f.weekEarned = profile.Data.Week.Earned -- ranking: o cofre parado conta como ganho da semana (o resto está no ranking_check.py)
+f.rankingFolder = ReplicatedStorage:FindFirstChild("Ranking") ~= nil and Registry.Ranking.StoreSuffix == "_check"
 try("Tutorial.OnLoaded", fn("Tutorial", "OnLoaded"), FAKE)
 f.tutorialAttr = attrs.Tutorial
 local index = try("Plots.Assign", fn("Plots", "Assign"), FAKE)
@@ -2649,6 +2654,8 @@ def check(result):
     row(not errors, "jogador falso: nenhuma função do caminho de dados deu erro" + (f": {errors}" if errors else ""))
     row(isinstance(f.get("offlineVault"), (int, float)) and f["offlineVault"] >= 37.5,
         f"Economy.OnLoaded: farm offline aplicada (cofre {f.get('offlineVault')})")
+    row(f.get("rankingFolder") is True and f.get("weekEarned") == int(f["offlineVault"] - 37.5 + 1e-6),
+        f"ranking: ligado com o store de conferência, e o cofre parado contou no ganho da semana ({f.get('weekEarned')})")
     row(isinstance(f.get("tutorialAttr"), (int, float)), f"Tutorial.OnLoaded: atributo Tutorial = {f.get('tutorialAttr')}")
     row(f.get("index") and f.get("built") and f.get("owner") and f.get("collectPrompt") and f.get("invasionPrompts", 0) >= 2,
         f"Plots.Assign: terreno {f.get('index')}, Built, Owner, prompt de recolher e {f.get('invasionPrompts')} prompts de invasão")
