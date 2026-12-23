@@ -31,7 +31,7 @@ CORAL, CREME, AZUL = C("E8674F"), C("F2E3C6"), C("0F5B66")  # Vila Sol
 CROSTA, MIOLO, MADEIRA = C("D9893B"), C("FFDDA1"), C("A8713F")
 ROSA, TURQUESA, NATA = C("FF6F61"), C("2EC4B6"), C("FFF4E6")  # Porto Coral
 CASQUINHA, CASQUINHA2, CHOCOLATE, CEREJA, BAUNILHA = C("F0B460"), C("CF8A3C"), C("6B3A23"), C("E0263C"), C("FFE39A")
-CEU, LATA, AREIA = C("6FA8D6"), C("C9D3E2"), C("D9A05B")  # Serra Dourada
+CEU, LATA = C("6FA8D6"), C("C9D3E2")  # Serra Dourada
 VERMELHO, AMARELO, AZULAO, VERDE = C("E8453C"), C("FFC928"), C("2F7DD1"), C("4DB65A")
 NOITE, PINK, CIANO, ROXO = C("141A40"), C("FF3EA5"), C("23E5E0"), C("4B3BA8")  # Distrito Neon
 PEDRA, LATAO, MUSGO, PEDRA2, COBRE = C("2B2F45"), C("D9AC48"), C("5F7D5A"), C("474D6B"), C("C46F3E")  # Altos da Lua
@@ -440,9 +440,6 @@ def fachada_relojoaria():
             k.placa(m, "Pedra", PEDRA, [(-.06, -.05), (.06, -.05), (.04, c), (-.04, c)], k.TOLDO_W - .14, k.TOLDO_W - .06, pos=(u, k.PLACA_V), giro=g)
     m.pivot()
     return m
-
-
-LOJAS = ("Padaria", "Sorveteria", "Brinquedos", "Arcade", "Relojoaria")
 
 
 def build():

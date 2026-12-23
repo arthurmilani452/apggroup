@@ -500,12 +500,6 @@ def cano(m, nome, cor, pts, r, seg=6, mat="", pontas=1):
     m.add(nome, cor, lp.shape_tube, FRENTE, mat, points=pts, radius=r, segments=seg, cap_rings=pontas)
 
 
-def bracos(m, cor, us=(-10.5, 10.5), mat=""):
-    """As hastes que seguram o letreiro na parede, por cima do toldo."""
-    for u in us:
-        caixa(m, "Borda", cor, u - .12, u + .12, 12.3, 12.55, .5, TOLDO_W - .6, 0, mat)
-
-
 def cornija(m, cor, v0=12.45, v1=13.0, w=.95, mat="", nome="Cornija"):
     """A beirada redonda no alto da parede."""
     perfil = [(-FUNDO, v0), (w - .3, v0), (w - .06, v0 + .12), (w, (v0 + v1) / 2), (w - .06, v1 - .12), (w - .3, v1), (-FUNDO, v1)]
