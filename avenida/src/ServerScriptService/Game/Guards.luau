@@ -39,6 +39,7 @@ type Guard = {
 	spawnCF: CFrame,
 	knocked: boolean,
 	downUntil: number,
+	slipUntil: number?, -- escorregou na casca de banana: caído até aqui
 	attacker: Player?,
 	attackerUntil: number,
 	nextAttack: number,
@@ -241,6 +242,7 @@ local function knockGuard(guard: Guard)
 	end
 	local now = os.clock()
 	guard.knocked = true
+	guard.slipUntil = nil
 	guard.attacker = nil
 	guard.waypoints = nil
 	guard.downUntil = now + (if guard.extra then Config.GuardAI.ExtraDownDelay else Config.GuardAI.DownTime)
@@ -251,6 +253,20 @@ local function knockGuard(guard: Guard)
 	guard.root.AssemblyLinearVelocity = Vector3.zero
 	guard.root.Anchored = true
 	effect("Dizzy", guard.model, { seconds = guard.downUntil - now }) -- as estrelas duram o tempo caído
+end
+
+-- escorregou na casca de banana: ancorado por `seconds`, sem andar nem bater; depois volta ao que fazia
+function Guards.Slip(model: Model, seconds: number): boolean
+	local guard = guards[model]
+	if not guard or guard.knocked or guard.slipUntil then
+		return false
+	end
+	guard.slipUntil = os.clock() + seconds
+	GuardBody.SetPose(guard.anim, nil, 1)
+	guard.humanoid:MoveTo(guard.root.Position)
+	guard.root.AssemblyLinearVelocity = Vector3.zero
+	guard.root.Anchored = true
+	return true
 end
 
 local function recoverGuard(guard: Guard)
@@ -397,8 +413,16 @@ end
 -- Alvo
 ---------------------------------------------------------------------
 
+-- a fuga: (sumido, até onde o segurança o escolhe; nil = o alcance de sempre)
+local function escapeState(player: Player): (boolean, number?)
+	if Registry.Escape then
+		return Registry.Escape.StateOf(player)
+	end
+	return false, nil
+end
+
 local function validTarget(guard: Guard, player: Player): BasePart?
-	if not player.Parent or playerKnocked(player) then
+	if not player.Parent or playerKnocked(player) or (escapeState(player)) then
 		return nil
 	end
 	local root = rootOf(player)
@@ -425,7 +449,8 @@ local function pickTarget(guard: Guard, now: number, alarm: boolean): (Player?, 
 		local root = validTarget(guard, player)
 		if root then
 			local dist = (root.Position - guard.root.Position).Magnitude
-			if dist <= bestDist then
+			local _, radius = escapeState(player)
+			if dist <= bestDist and dist <= (radius or math.huge) then
 				best, bestRoot, bestDist = player, root, dist
 			end
 		end
@@ -458,6 +483,17 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 			end
 		end
 		return
+	end
+	if guard.slipUntil then
+		if now < guard.slipUntil then
+			return
+		end
+		guard.slipUntil = nil
+		guard.root.Anchored = false
+		giveToServer(guard.root)
+		guard.waypoints = nil
+		guard.lastPos = guard.root.Position
+		guard.lastMoveAt = now
 	end
 	local alarm = alarms[guard.shopId] == true
 	if guard.extra and not alarm then
@@ -603,7 +639,7 @@ local function stepCameras(now: number, alarms: { [string]: boolean })
 				for _, player in Players:GetPlayers() do
 					local root = rootOf(player)
 					local visible = false
-					if root and not playerKnocked(player) then
+					if root and not playerKnocked(player) and not (escapeState(player)) then
 						local delta = root.Position - origin
 						local dist = delta.Magnitude
 						if dist <= Config.Cameras.Range and dist > 0.1 and delta.Unit:Dot(look) >= cosHalf then
@@ -703,7 +739,25 @@ end
 -- Início
 ---------------------------------------------------------------------
 
-function Guards.OnPlayerRemoving(player: Player)
+-- os seguranças de agora, para a fuga: { Model, Root, Down, Harmless (o pasteleiro só grita), System }
+function Guards.Bodies(): { any }
+	local list = {}
+	for model, guard in guards do
+		if model.Parent and guard.root.Parent then
+			table.insert(list, {
+				Model = model,
+				Root = guard.root,
+				Down = guard.knocked or guard.slipUntil ~= nil,
+				Harmless = Config.Guards[guard.kind].Damage <= 0,
+				System = Guards,
+			})
+		end
+	end
+	return list
+end
+
+-- larga o jogador agora (a fuga, ou ele saiu do jogo)
+function Guards.Forget(player: Player)
 	for _, guard in guards do
 		if guard.attacker == player then
 			guard.attacker = nil
@@ -715,8 +769,13 @@ function Guards.OnPlayerRemoving(player: Player)
 			cam.seen[player] = nil
 		end
 	end
-	laserHit[player] = nil
 	chasedNow[player] = nil
+	Chase.Report("guards", chasedNow)
+end
+
+function Guards.OnPlayerRemoving(player: Player)
+	Guards.Forget(player)
+	laserHit[player] = nil
 	Chase.OnPlayerRemoving(player)
 end
 
@@ -809,7 +868,7 @@ local function aiStep()
 			if not ok then
 				warn("[Guards] erro na IA de " .. guard.model.Name .. ":", err)
 			end
-			if guard.anim and guard.model.Parent then
+			if guard.anim and guard.model.Parent and not guard.slipUntil then
 				local okAnim, errAnim = pcall(animateGuard, guard)
 				if not okAnim then
 					warn("[Guards] erro na animação de " .. guard.model.Name .. ":", errAnim)

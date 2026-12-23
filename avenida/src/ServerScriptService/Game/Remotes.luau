@@ -24,6 +24,8 @@ Remotes.TitleDone = make("RemoteEvent", "TitleDone") -- jogador -> servidor: () 
 Remotes.HeistKey = make("RemoteEvent", "HeistKey") -- jogador -> servidor: (step, key) o símbolo apertado no Museu do Sol
 Remotes.SendFeedback = make("RemoteFunction", "SendFeedback") -- jogador -> servidor: (stars, text) -> (ok, reasonKey?) botão de opinião
 
+Remotes.Escape = make("RemoteFunction", "Escape") -- jogador -> servidor: ("Smoke" | "Banana" | "Skate" | "Leave") -> (ok, reasonKey?) a fuga
+
 folder.Parent = ReplicatedStorage
 
 function Remotes.NotifyPlayer(player: Player, key: string, args: { [string]: any }?, kind: string?)

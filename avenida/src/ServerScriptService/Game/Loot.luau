@@ -221,6 +221,9 @@ local function onHoldBegan(item: Item, player: Player)
 		return
 	end
 	claim(item, player)
+	if Registry.Escape then
+		Registry.Escape.Reveal(player) -- roubar acaba com o sumiço da fumaça
+	end
 	if Registry.Shops then
 		Registry.Shops.StartAlarm(item.shopId)
 	end
@@ -415,12 +418,18 @@ function Loot.Take(shopId: string, slot: number): number?
 	return s.Index
 end
 
-function Loot.OnPlayerRemoving(player: Player)
+-- solta o item que o jogador estiver segurando (a fuga, F-4; o alarme continua). Devolve se soltou algum
+function Loot.Release(player: Player): boolean
 	local h = held[player]
 	held[player] = nil
 	if h then
 		unclaim(h.item, player)
 	end
+	return h ~= nil and not h.released
+end
+
+function Loot.OnPlayerRemoving(player: Player)
+	Loot.Release(player)
 end
 
 return Loot

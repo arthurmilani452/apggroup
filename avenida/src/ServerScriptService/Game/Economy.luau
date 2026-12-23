@@ -355,16 +355,22 @@ function Economy.applyMovement(player: Player, kind: string, data: any)
 		return
 	end
 	if kind == "Treadmill" then
-		local speed = Formulas.WalkSpeed(TreadmillRules.LevelOf(data))
+		-- o único lugar que escreve a velocidade: a da esteira mais a do skate (a fuga); com o malote, vezes o SpeedMult da Carry
+		local speed = Formulas.WalkSpeed(TreadmillRules.LevelOf(data)) + (if Registry.Escape then Registry.Escape.SpeedBonus(player) else 0)
 		character:SetAttribute("BaseWalkSpeed", speed)
-		-- carregando o malote, quem manda na velocidade é a Carry (multiplicador)
-		if (character:GetAttribute("Carrying") or 0) == 0 then
-			humanoid.WalkSpeed = speed
-		end
+		humanoid.WalkSpeed = if (character:GetAttribute("Carrying") or 0) == 0 then speed else speed * Config.Carry.SpeedMult
 	elseif kind == "Stamina" then
 		local maxStamina = Formulas.MaxStamina(data.Stamina)
 		character:SetAttribute("MaxStamina", maxStamina)
 		character:SetAttribute("Stamina", maxStamina)
+	end
+end
+
+-- refaz a velocidade do personagem pelo save (o skate ligou ou desligou)
+function Economy.RefreshSpeed(player: Player)
+	local data = dataOf(player)
+	if data then
+		Economy.applyMovement(player, "Treadmill", data)
 	end
 end
 
@@ -396,6 +402,10 @@ local function onBought(player: Player, kind: string, id: string?, data: any)
 	end
 	if (kind == "Weapon" or kind == "Star") and Registry.Combat and Registry.Combat.GiveWeapons then
 		Registry.Combat.GiveWeapons(player)
+	end
+
+	if kind == "Escape" and id and Registry.Analytics and Registry.Analytics.Log then
+		Registry.Analytics.Log(player, Config.Analytics.EscapeBuy, Config.Escape[id].Price, { item = id })
 	end
 
 	cashRain(player)

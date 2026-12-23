@@ -666,6 +666,18 @@ local function step(player: Player, state: Carrier, now: number)
 	end
 end
 
+-- o jogo levou o jogador de um lugar a outro (esconderijo, bueiro): a checagem de teleporte recomeça dali e a distância da
+-- entrega não conta esse pulo
+function Carry.Shift(player: Player, delta: Vector3)
+	local state = carriers[player]
+	if not state then
+		return
+	end
+	state.track.LastPos, state.track.LastT = nil, nil
+	state.m.PickPos += delta
+	state.lastPos += delta
+end
+
 function Carry.OnPlayerRemoving(player: Player)
 	Carry.Drop(player, "left")
 end

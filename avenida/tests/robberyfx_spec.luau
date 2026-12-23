@@ -164,7 +164,9 @@ return function(t)
 		"Loot: soltar o botão libera o HeldBy")
 	t.check(string.find(body(loot, "local function onTriggered%("), "unclaim(item, player)", 1, true) ~= nil,
 		"Loot: o Triggered libera o HeldBy")
-	t.check(string.find(body(loot, "function Loot.OnPlayerRemoving%("), "unclaim(", 1, true) ~= nil,
+	t.check(string.find(body(loot, "function Loot.Release%("), "unclaim(", 1, true) ~= nil,
+		"Loot: soltar pela fuga libera o HeldBy")
+	t.check(string.find(body(loot, "function Loot.OnPlayerRemoving%("), "Loot.Release(", 1, true) ~= nil,
 		"Loot: sair do jogo libera o HeldBy")
 	t.check(string.find(claim, "HoldMargin", 1, true) ~= nil, "Loot: guarda (Hold + HoldMargin) se o soltar se perder")
 

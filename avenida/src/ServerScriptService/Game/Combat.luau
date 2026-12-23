@@ -203,11 +203,21 @@ function Combat.DamagePlayer(victim: Player, amount: number, attacker: Player?, 
 	if character:GetAttribute("Knocked") == true or now < num(character, "ProtectedUntil", 0) then
 		return false
 	end
+	local escape = Registry.Escape
+	if escape and escape.IsHidden(victim) then
+		return false -- escondido: ninguém o acerta
+	end
 	local stamina = math.max(0, num(character, "Stamina", 0) - amount)
 	character:SetAttribute("Stamina", stamina)
 	character:SetAttribute("LastHit", now)
 	if stamina <= 0 then
 		Combat.Knock(victim, by)
+	end
+	if escape then
+		local ok, err = pcall(escape.OnHit, victim) -- o golpe derruba do skate
+		if not ok then
+			warn("[Combat] Escape.OnHit falhou:", err)
+		end
 	end
 	return true
 end
@@ -222,6 +232,9 @@ function Combat.DamageGuard(model: Model, amount: number, attacker: Player?): bo
 		return false
 	end
 	model:SetAttribute("Health", math.max(0, health - amount))
+	if attacker and Registry.Escape then
+		Registry.Escape.Reveal(attacker) -- bater em policial ou segurança acaba com o sumiço
+	end
 	-- o policial (IsPolice, parte C) é dono do próprio nocaute e da própria perseguição: o golpe vai para a Police
 	local isPolice = model:GetAttribute("IsPolice") == true
 	local guards = if isPolice then Registry.Police else Registry.Guards
@@ -611,6 +624,9 @@ local function onAttack(player: Player, weaponId: any, aimPoint: any)
 	end
 	if Registry.Carry and Registry.Carry.IsCarrying(player) then
 		return
+	end
+	if Registry.Escape and (Registry.Escape.IsHidden(player) or Registry.Escape.OnSkate(player)) then
+		return -- escondido ou em cima do skate não se bate
 	end
 
 	-- a ferramenta certa tem que estar na mão; o Soco só vale sem nenhuma ferramenta

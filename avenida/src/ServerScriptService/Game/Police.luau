@@ -54,6 +54,7 @@ type Officer = {
 	spawnCF: CFrame,
 	knocked: boolean,
 	downUntil: number,
+	slipUntil: number?, -- escorregou na casca de banana: caído até aqui
 	targetId: number?, -- UserId de quem persegue
 	attackerId: number?,
 	attackerUntil: number,
@@ -330,6 +331,7 @@ local function knockOfficer(o: Officer)
 	end
 	local now = os.clock()
 	o.knocked = true
+	o.slipUntil = nil
 	o.attackerId = nil
 	o.alarmShop = nil
 	o.goal = nil
@@ -341,6 +343,29 @@ local function knockOfficer(o: Officer)
 	o.root.AssemblyLinearVelocity = Vector3.zero
 	o.root.Anchored = true
 	effect("Dizzy", o.model, { seconds = o.downUntil - now })
+end
+
+-- escorregou na casca de banana: ancorado por `seconds`, sem andar nem bater; depois volta ao que fazia (o alvo fica)
+function Police.Slip(model: Model, seconds: number): boolean
+	local o = officers[model]
+	if not o or o.knocked or o.slipUntil then
+		return false
+	end
+	o.slipUntil = os.clock() + seconds
+	GuardBody.SetPose(o.anim, nil, 1)
+	o.humanoid:MoveTo(o.root.Position)
+	o.root.AssemblyLinearVelocity = Vector3.zero
+	o.root.Anchored = true
+	return true
+end
+
+local function getUp(o: Officer, now: number)
+	o.slipUntil = nil
+	o.root.Anchored = false
+	giveToServer(o.root)
+	o.waypoints = nil
+	o.lastPos = o.root.Position
+	o.lastMoveAt = now
 end
 
 local function recoverOfficer(o: Officer)
@@ -633,6 +658,12 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 		end
 		return
 	end
+	if o.slipUntil then
+		if now < o.slipUntil then
+			return
+		end
+		getUp(o, now)
+	end
 	local alarm = o.alarmShop
 	if alarm and not ctx.alarms[alarm] then
 		o.alarmShop = nil
@@ -773,6 +804,7 @@ end
 local function resetOfficer(o: Officer)
 	warn("[Police] " .. o.id .. " perdido (" .. tostring(o.root.Position) .. "): volta ao posto")
 	dropTarget(o)
+	o.slipUntil = nil
 	o.attackerId = nil
 	o.attackerUntil = 0
 	o.alarmShop = nil
@@ -814,6 +846,10 @@ local function aiStep()
 		local character = player.Character
 		local root = if player.Parent and character then rootOf(player) else nil
 		if root and character then
+			local vanished, radius = false, nil
+			if Registry.Escape then
+				vanished, radius = Registry.Escape.StateOf(player) -- a fuga: sumido, ou só de perto
+			end
 			table.insert(people, {
 				Id = player.UserId,
 				X = root.Position.X,
@@ -822,6 +858,8 @@ local function aiStep()
 				Holding = nil,
 				Tutorial = inTutorial(player),
 				Knocked = character:GetAttribute("Knocked") == true,
+				Vanished = vanished,
+				PickRadius = radius,
 			})
 			byId[player.UserId] = player
 		end
@@ -900,7 +938,7 @@ local function aiStep()
 			if not ok then
 				warn("[Police] erro na IA de " .. o.id .. ":", err)
 			end
-			if o.anim and o.model.Parent and not o.rested then
+			if o.anim and o.model.Parent and not o.rested and not o.slipUntil then
 				local okAnim, errAnim = pcall(animate, o)
 				if not okAnim then
 					warn("[Police] erro na animação de " .. o.id .. ":", errAnim)
@@ -933,8 +971,19 @@ end
 -- Início
 ---------------------------------------------------------------------
 
--- o jogador saiu: esquece-o como alvo e agressor e avisa o Chase na hora (sem esperar o próximo passo)
-function Police.OnPlayerRemoving(player: Player)
+-- os policiais de agora, para a fuga: { Model, Root, Down, Harmless, System }
+function Police.Bodies(): { any }
+	local list = {}
+	for model, o in officers do
+		if model.Parent and o.root.Parent then
+			table.insert(list, { Model = model, Root = o.root, Down = o.knocked or o.slipUntil ~= nil, Harmless = false, System = Police })
+		end
+	end
+	return list
+end
+
+-- larga o jogador agora (a fuga, ou ele saiu do jogo): esquece-o como alvo e agressor e avisa o Chase na hora
+function Police.Forget(player: Player)
 	local id = player.UserId
 	for _, o in officers do
 		if o.targetId == id then
@@ -948,6 +997,10 @@ function Police.OnPlayerRemoving(player: Player)
 	end
 	chasedNow[player] = nil
 	report()
+end
+
+function Police.OnPlayerRemoving(player: Player)
+	Police.Forget(player)
 end
 
 function Police.Init()

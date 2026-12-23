@@ -224,6 +224,9 @@ local function onHoldBegan(station: Station, player: Player)
 		release(station)
 	end
 	occupy(station, player, shop.Hold)
+	if Registry.Escape then
+		Registry.Escape.Reveal(player) -- roubar acaba com o sumiço da fumaça
+	end
 	alarmOn(station)
 	if Registry.Analytics and Registry.Analytics.OnRegisterStarted then
 		Registry.Analytics.OnRegisterStarted(player, station.id)
@@ -352,12 +355,20 @@ function Shops.Cooldowns(player: Player): { [string]: number }
 	return out
 end
 
-function Shops.OnPlayerRemoving(player: Player)
+-- solta o caixa que o jogador estiver segurando (a fuga, F-4; o alarme continua). Devolve se soltou algum
+function Shops.Release(player: Player): boolean
+	local dropped = false
 	for _, station in stations do
 		if station.holder == player then
 			release(station)
+			dropped = true
 		end
 	end
+	return dropped
+end
+
+function Shops.OnPlayerRemoving(player: Player)
+	Shops.Release(player)
 	-- o fechamento fica (sair e voltar não reabre a loja); só limpa o que já venceu
 	local list = cooldowns[player.UserId]
 	if list then
