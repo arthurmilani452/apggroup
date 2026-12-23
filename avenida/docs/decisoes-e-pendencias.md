@@ -527,3 +527,25 @@ Todas as telas trocaram o retângulo liso por peças desenhadas: contorno de nan
 **Conferido no ar:** o código igual ao do arquivo (120 de 120); os 454 arquivos do jogo aprovados pelo Roblox; `game_check` 246 ok, `screens_check` 72, `terrain_check` 144, `guards_check` 120, `museum_ui_check` 37, `museum_check` 24, `ranking_check` 24, `escape_check` 24, `police_check` 20, `smallshops_check` 19 e as outras sete conferências sem falha. O `escape_check` agora entra nos 23 esconderijos e nos 8 bueiros do mapa de verdade.
 
 **Não conferido:** ninguém abriu o jogo no Studio nem num celular para esta versão, ninguém ouviu os sons novos, e o desempenho não foi medido.
+
+## Natal (23/12/2026, publicado na v17)
+
+Evento de 23 de dezembro a 6 de janeiro (`Config.Natal`): árvore gigante no lugar do chafariz, varais de luz, bengalas e bonecos de neve, neve no chão, nas copas e nos telhados, neve caindo em todas as zonas menos no Vulcão, gorro nos bichinhos e o Ladrão Noel com um presente por dia. O save ganhou o campo `Natal`, com padrão vazio; os outros prêmios, preços e tempos não mudaram.
+
+- **Decisão N1: a data liga e desliga sozinha, uma vez por servidor.** Um servidor aberto na virada do dia 7 para de dar presente e fica com o cenário até fechar; os que abrem depois já vêm sem o Natal.
+- **Decisão N2: o presente acompanha cada jogador.** O dinheiro é igual a 3 minutos da farm dele. São cinco presentes em roda; o quinto vale o triplo e traz um Decodificador Raro. Quem falta um dia não perde a conta.
+- **Decisão N3: quem decide é o servidor:** o dia (que vira à meia-noite de Brasília), a distância, o tutorial terminado e o pagamento, uma vez por dia.
+- **Decisão N4: sem a árvore (se o modelo não baixar), o chafariz fica** e os varais não entram.
+- **Decisão N5: com gráficos baixos, cai metade da neve, os bichinhos ficam sem gorro e as luzes da árvore ficam apagadas.**
+- **Decisão N6: no evento a praça toca o som de fundo do bairro**, porque a árvore está no lugar do chafariz. A caixinha de música é o refrão de Jingle Bells (domínio público), com arranjo nosso.
+- **Junto, fora do Natal:** o alarme no telhado das lojas era um cubo; agora é uma lâmpada redonda numa base escura.
+
+## Versão 17 (23/12/2026)
+
+**Publicada de manhã cedo**, com o sim do dono: o Natal (6 modelos, 2 imagens e 2 sons novos) e a lâmpada redonda do alarme.
+
+**Conferido antes:** os 48 arquivos de teste sem falha (864 testes), Lune 53 ok, selene sem erro.
+
+**Conferido no ar:** o código igual ao do arquivo (124 de 124); os 464 arquivos do jogo aprovados pelo Roblox; `game_check` 247 ok, `terrain_check` 144, `guards_check` 120, `screens_check` 98, `natal_check` 38, `museum_ui_check` 37, `museum_check` 24, `ranking_check` 24, `escape_check` 24, `police_check` 20, `smallshops_check` 19, `anim_check` 18 e as outras sete conferências sem falha.
+
+**Não conferido:** ninguém abriu o jogo no Studio nem num celular para esta versão, o desempenho não foi medido, e segurar E no Ladrão Noel com um jogador de verdade não foi testado.
