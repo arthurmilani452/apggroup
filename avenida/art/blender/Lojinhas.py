@@ -431,7 +431,8 @@ def fachada_relojoaria():
     x, y = k.PLACA[0] / 2, k.PLACA[1] / 2
     quina = [(x - 2 * p, -y), (x - 2 * p, -y + p), (x - p, -y + p), (x - p, -y + 2 * p), (x, -y + 2 * p)]
     degraus = quina + [(u, -v) for u, v in reversed(quina)] + [(-u, -v) for u, v in quina] + [(-u, v) for u, v in reversed(quina)]
-    k.letreiro(m, "RELOJOARIA", PEDRA, LATAO, contorno=degraus, alt=1.36, larg=.33, vao=.5, cor=C("FFE3A0"), mat_borda=METAL, serifa=.3, afina=.85, ponta=2)
+    k.letreiro(m, "RELOJOARIA", PEDRA, LATAO, contorno=degraus, alt=1.36, larg=.33, vao=.6, cor=C("FFE3A0"), mat_borda=METAL, serifa=.3, afina=.85, ponta=2,
+               pares=dict(EL=-.12, LO=-.32, OJ=-.26, JO=-.18, OA=-.22))  # as redondas não têm pezinho: sem isto, ficam soltas
     for s in (-1, 1):  # um reloginho de cada lado do nome
         u = s * 10.2
         k.torno(m, "Latao", LATAO, [(.92, 0), (.88, .22), (.74, .22)], (u, k.PLACA_V, k.TOLDO_W - .36), seg=13, mat=METAL, deitado=True)

@@ -244,26 +244,27 @@ def shape_traco(bm, pts, fechado, larg, fundo, afina=0.82, ponta=4, plano=False)
     bm.faces.new([b[0], *reversed(b[n + c + n:]), direita[0]])
 
 
-def medir(texto, alt, larg, vao):
-    """A largura do texto e o começo de cada letra: [(letra, u)]."""
+def medir(texto, alt, larg, vao, pares=None):
+    """A largura do texto e o começo de cada letra: [(letra, u)]. pares: {"LO": quanto a mais (ou a menos) entre as duas}."""
     u, out = 0.0, []
-    for ch in texto:
+    for ch, depois in zip(texto, texto[1:] + " "):
         if ch == " ":
             u += alt * 0.34
             continue
         w = LETRAS[ch][0] * alt
         out.append((ch, u))
-        u += w + larg + vao
+        u += w + larg + vao + (pares or {}).get(ch + depois, 0.0)
     return u - vao, out
 
 
 def letras(m, texto, alt, pos=(0, 0, 0), larg=None, vao=None, fundo=.3, cor=None, cores=None, rotulo="Letra", material="", pulo=None,
-           afina=.82, estica=1.0, serifa=0.0, ponta=3, plano=False):
+           afina=.82, estica=1.0, serifa=0.0, ponta=3, plano=False, pares=None):
     """Escreve `texto` de frente, com o meio em pos (u, v, w): alt é a altura da letra maiúscula, larg a largura do traço. cores: uma
-    por letra (em roda). pulo(i): (subida, giro em graus) da letra i. serifa: o meio comprimento dos pezinhos das letras retas. Devolve [(letra, u do meio dela)]."""
+    por letra (em roda). pulo(i): (subida, giro em graus) da letra i. serifa: o meio comprimento dos pezinhos das letras
+    retas. pares: o ajuste do espaço de cada par (medir). Devolve [(letra, u do meio dela)]."""
     larg = alt * .27 if larg is None else larg
     vao = alt * .13 if vao is None else vao
-    total, lista = medir(texto, alt, larg, vao)
+    total, lista = medir(texto, alt, larg, vao, pares)
     pe = fundo - .036  # o traço mais alto (o quarto) fica em fundo
     linha = alt - larg  # a altura da linha do meio do traço
     for i, (ch, u0) in enumerate(lista):
