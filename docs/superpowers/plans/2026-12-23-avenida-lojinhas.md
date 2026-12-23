@@ -35,8 +35,8 @@ Trava (`smallshops_spec`): por minuto, a lojinha nunca paga mais que a grande da
 
 Prédio de blocos 36 x 13 x 28, a frente a 28 studs do meio da rua (4 de calçadinha; o toldo não passa por cima da calçada). O lugar é escolhido
 onde sai menos enfeite e fora da frente da câmera das cenas; `builder/small_shops.py` monta depois dos biomas, não sorteia nada e tira só
-o enfeite que tinha o pé no terreno (`clear`; o `test_smallshops_map.py` prende a lista). Até 36 peças por lojinha: com o que sai do terreno, o
-mapa inteiro ganha umas 40 peças (9.834 para 9.873; o teto é 10.000).
+o enfeite que tinha o pé no terreno (`clear`; o `test_smallshops_map.py` prende a lista). Até 45 peças por lojinha: com o que sai do
+terreno, o mapa inteiro fica com menos peças que antes (9.834 para 9.802; o teto é 10.000).
 
 | Lojinha | X (meio) | Lado | Enfeite que sai |
 |---|---|---|---|

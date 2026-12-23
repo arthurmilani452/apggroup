@@ -446,3 +446,18 @@ Rota, celular com a lista de golpes, cantos do HUD e Ajustes. Só tela: o servid
 **Não conferido:** nada foi visto no Studio, num celular de verdade nem com controle, e o peso das setas a cada quadro não foi medido.
 
 **Publicado na v15 (22/12/2026)**, com o sim do dono. Conferido no ar: o código igual ao do arquivo (105 de 105), `game_check` 243 ok, `screens_check` 38 ok, `museum_check` 24 ok, `museum_ui_check` 37 ok, `police_check` 20 ok.
+
+## Lojinhas (23/12/2026)
+
+Cinco lojas pequenas para roubar, uma por zona: Padaria, Sorveteria, Brinquedos, Arcade e Relojoaria. As cinco lojas grandes, o Museu, o tutorial (que começa na Pastelaria), os preços e os saves não mudaram.
+
+- **Decisão L1: um golpe rápido, que paga menos.** Segurar E leva 60% do tempo da loja grande da zona e o caixa paga de 53% a 58% do dela. Por minuto, a loja grande sempre rende mais (um teste prende isso em cinco contas). Custo se errada: baixo, são números do `Config.SmallShops`.
+- **Decisão L2: 2 roubos de caixa por rodada** (a loja grande, 3), no mesmo relógio de 5 minutos, e três itens nos pedestais: Comum, Raro e Épico. Sem Lendário e sem segurança próprio; o alarme chama a polícia da zona.
+- **Decisão L3: o E alcança 7 studs dentro da lojinha** (10 nas grandes): o prédio é pequeno e, com 10, dava para pegar um item pelo lado de fora da parede.
+- **Decisão L4: o celular mostra os treze golpes, mas a sugestão continua sendo só entre os oito de antes.** As lojinhas levam a etiqueta RÁPIDO.
+- **Decisão L5: as lojinhas entraram no lugar de enfeites.** Saíram duas casinhas do Bairro, um quiosque e quatro coqueiros da Praia, uma lixeira do Deserto, o estacionamento da Cidade Neon e um trecho do jardim do Bairro Nobre. Nada mais mudou de lugar (o `test_smallshops_map.py` prende a lista). O mapa ficou com menos peças que antes: 9.802 (eram 9.834).
+- **Decisão L6: no celular, as cinco lojinhas usam o desenho do malote.** Falta um desenho próprio de cada uma.
+
+**Falta enviar ao Roblox:** os 35 modelos das lojinhas (telhado, fachada, dois móveis e três itens de cada). Enquanto estão com 0 no `Config.Models`, o jogo mostra a versão em blocos, que funciona igual.
+
+**Não conferido:** nada foi visto no Studio nem num celular de verdade. As fotos são da prévia do mapa.

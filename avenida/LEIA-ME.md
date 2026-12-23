@@ -4,7 +4,7 @@ Arquivo para abrir no Roblox Studio: **`avenida/place/AvenidaDoAssalto.rbxlx`**
 
 ## Como o jogo funciona
 - **Base:** cada jogador nasce no próprio terreno (7 terrenos), com cofre, farm, casa e portão. O cofre enche sozinho; segure E nele para recolher.
-- **Avenida:** a praça leva a 5 zonas, cada uma com luz própria e estabelecimentos (Pastelaria, Quiosque, Posto, Eletrônicos, Joalheria).
+- **Avenida:** a praça leva a 5 zonas, cada uma com luz própria e estabelecimentos (Pastelaria, Quiosque, Posto, Eletrônicos, Joalheria). Cada zona tem também uma lojinha, mais rápida e que paga menos (Padaria, Sorveteria, Brinquedos, Arcade, Relojoaria).
 - **Assalto:** segure E no caixa da loja. Toca o alarme, os seguranças correm atrás de você. Leve o malote para a base e ganhe dinheiro e itens.
 - **Malote:** dá para derrubar e roubar de quem carrega. Caído no chão, some em 20 s.
 - **Invasão:** decodificadores abrem a porta de outra base e dão 40% do cofre (o segundo invasor pega 40% do que sobrou). Depois a base fica protegida por 3 min.
@@ -187,7 +187,7 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 
 **31. Chão de terreno**
 - Faça: dê Play e olhe o *Output*. Ande pelas bases, pela praça e pela avenida até a zona 5, de perto e de longe; entre no mar da Praia e chegue perto dos dois lagos entre as bases e a avenida.
-- Deve: o Output mostra `[TerrainBuilder] 551 blocos em N ms`, com N bem abaixo de 1000 (num servidor do Roblox deu 6 ms), e nenhum aviso de bloco que falhou; o chão verde liso de reserva some. Grama com textura e folhinhas balançando nas bases e no Bairro, manchas de grama mais escura sem folhinhas, gramado aparado (sem folhinhas) no Bairro Nobre, areia na Praia, chão laranja com manchas de terracota no Deserto, asfalto escuro na Cidade Neon. Na Praia, a areia desce em rampa para dentro do mar de água de verdade com ondas, mais claro no raso e mais fundo depois (dá para nadar e sair de volta para a areia); os dois lagos retangulares têm água com vitórias-régias boiando, e a beira desce suave até a água. O chão fica rente embaixo dos pisos (praça, pista, calçadas, pisos das bases), sem aparecer por cima deles. Depois dos muros invisíveis, morros baixos (verdes, de arenito, de neve). Nenhuma folhinha de grama atravessando a pista, as calçadas, a praça, os caminhos, os pisos das bases e o chão da Pastelaria; nenhum piso piscando (cintilação) entre peça e terreno; ninguém cai do mapa nem fica preso.
+- Deve: o Output mostra `[TerrainBuilder] 550 blocos em N ms`, com N bem abaixo de 1000 (num servidor do Roblox deu 6 ms), e nenhum aviso de bloco que falhou; o chão verde liso de reserva some. Grama com textura e folhinhas balançando nas bases e no Bairro, manchas de grama mais escura sem folhinhas, gramado aparado (sem folhinhas) no Bairro Nobre, areia na Praia, chão laranja com manchas de terracota no Deserto, asfalto escuro na Cidade Neon. Na Praia, a areia desce em rampa para dentro do mar de água de verdade com ondas, mais claro no raso e mais fundo depois (dá para nadar e sair de volta para a areia); os dois lagos retangulares têm água com vitórias-régias boiando, e a beira desce suave até a água. O chão fica rente embaixo dos pisos (praça, pista, calçadas, pisos das bases), sem aparecer por cima deles. Depois dos muros invisíveis, morros baixos (verdes, de arenito, de neve). Nenhuma folhinha de grama atravessando a pista, as calçadas, a praça, os caminhos, os pisos das bases e o chão da Pastelaria; nenhum piso piscando (cintilação) entre peça e terreno; ninguém cai do mapa nem fica preso.
 - Se falhar: anote o N do Output, o lugar onde a grama atravessa o piso (dá para baixar `Config.Terrain.GrassLength`) e as cores de chão que ficaram feias (`Config.Terrain.Colors`; a cor vale para o material no mapa inteiro). Se aparecer o aviso de blocos que falharam, copie a linha.
 
 **32. Terreno no modo de edição**
@@ -395,7 +395,7 @@ O museu fica no Deserto (zona 3), do lado oposto ao Posto. As conferências auto
 ### N. A rota e o celular do jogo
 
 **73. A lista de golpes**
-- Faça: depois do tutorial, toque em Golpes (ou P no teclado, seta para baixo no controle). Veja os oito quadros, toque em TRAÇAR ROTA num golpe aberto, abra de novo e toque em PARAR ROTA. Toque também numa loja fechada. Repita com o celular em pé e deitado.
+- Faça: depois do tutorial, toque em Golpes (ou P no teclado, seta para baixo no controle). Veja os treze quadros (role a lista; as lojinhas têm a etiqueta RÁPIDO), toque em TRAÇAR ROTA num golpe aberto, abra de novo e toque em PARAR ROTA. Toque também numa loja fechada. Repita com o celular em pé e deitado.
 - Deve: cada golpe mostra desenho, prêmio, metros, perigo, a arma recomendada ("OK" se você já tem uma tão boa) e o botão. Um deles tem a etiqueta SUGESTÃO. Traçar fecha o celular e o desenho voa até o topo. Loja fechada diz quando volta e não traça rota.
 - Se falhar: diga o aparelho e qual quadro ficou cortado ou difícil de tocar.
 
@@ -407,6 +407,18 @@ O museu fica no Deserto (zona 3), do lado oposto ao Posto. As conferências auto
 **75. Os Ajustes de chave**
 - Faça: abra Ajustes e mexa nas quatro chaves.
 - Deve: a bolinha desliza e mostra SIM ou NÃO. "Setas do caminho" em NÃO apaga só as setas do chão; o cartão e o marco continuam.
+
+### O. As lojinhas (Padaria, Sorveteria, Brinquedos, Arcade e Relojoaria)
+
+**76. Um golpe rápido**
+- Faça: vá até a Padaria (zona 1, ao lado da torre do relógio), segure E no caixa, leve o malote até a sua base. Roube de novo quando ela reabrir e tente uma 3ª vez antes de a rodada virar. Repita em outra lojinha com a arma da zona.
+- Deve: o E leva 1,8 s, o alarme toca e a polícia vem (zonas 2 a 5); a entrega paga uma vez só (+$35 na Padaria). São 2 roubos de caixa por rodada: depois a lojinha mostra FECHADA na porta e no celular. O chip do topo ganha uma segunda linha, com o nome e os pontinhos da lojinha da zona.
+- Se falhar: diga qual lojinha e o que o aviso da tela escreveu.
+
+**77. Por dentro**
+- Faça: entre nas cinco, dê a volta no balcão, pegue um item de um pedestal e olhe a sala de fora, pelos vidros.
+- Deve: nada trava o caminho da porta até o caixa; os três itens (Comum, Raro e Épico) giram no pedestal e somem quando alguém leva; de fora, o E não aparece através da parede. No telhado, o robô acena e o relógio marca a hora do dia.
+- Se falhar: diga a lojinha e tire uma foto do ponto em que ficou preso.
 
 ## Modelos 3D, efeitos, sons e animações (opcionais)
 O jogo já vem com tudo montado com peças. Para trocar por algo melhor:
@@ -455,6 +467,7 @@ Todos os números ficam em `ReplicatedStorage > Shared > Config`: renda, preços
 - Conferir o chão de terreno num servidor do Roblox de verdade (Open Cloud, Luau Execution; precisa da chave com a permissão de Luau Execution no grupo): `python3 avenida/tools/smoke/terrain_check.py`. Mede com raycast o nível do chão, a água, a beira da praia, as divisas das zonas e os morros; rode depois de mexer em `Config.Terrain` ou no `TerrainPlan`.
 - Conferir os seguranças num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/guards_check.py`. Monta um segurança de cada tipo com o `GuardBody` de verdade (R15 do `CreateHumanoidModelFromDescription` com uniforme) e confere o pé no chão, as cores, o uniforme (sem massa nem colisão, soldado), as animações de `Config.Animations.Guard` carregando no `Animator`, no máximo 40 peças, a reserva de blocos (Roblox com erro ou demorando, e a volta ao R15 depois de `Config.GuardLook.SlowRetryAfter`) e que o `Guards.Init` não segura o servidor (os corpos nascem depois, juntos); rode depois de mexer no `GuardBody`, no `Config.GuardLook` ou nas animações.
 - Conferir o golpe do Museu do Sol num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/museum_check.py` (o golpe inteiro com jogadores de mentira: prêmio pago uma vez, alarme, espera, polícia, nocaute, saída) e `python3 avenida/tools/smoke/museum_ui_check.py` (a tela dos símbolos e a cena em quadrinhos, com dublês no lugar das teclas e da mochila).
+- Conferir as lojinhas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/smallshops_check.py` (nas cinco: o roubo do caixa até a entrega paga uma vez, um item do pedestal, o estoque acabando e as recusas: longe, pela parede, antes do tempo, sem arma na mão).
 - Conferir as telas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/screens_check.py` (Ferro-Velho, cartão da entrega, Base, Ajustes e opinião, com dublês no lugar do jogador, do toque e da compra). `--dump <arquivo.json>` grava as telas montadas, para desenhar um estudo fora do Roblox.
 - Conferir os pedestres das calçadas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/pedestrians_check.py`. Roda o `Pedestrians` da tela de verdade com um jogador e uma câmera de mentira, as pistas do gerador (`Map.Walkways`) e os corpos do `PedestrianBodies`, e confere: sem os corpos em `Config.PedestrianLook.BodyWait` s, nenhum pedestre e nenhum aviso; com eles, `Config.Pedestrians.PerPlayer` bonecos sem colisão, consulta nem toque, cada um em cima de uma pista da zona da câmera, das vizinhas ou da praça, andando com a animação tocando; o alarme de uma loja faz quem está perto da porta correr para longe; "gráficos baixos" deixa `LowGfx` bonecos. Rode depois de mexer nos pedestres.
 - Conferir os bichinhos num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/critters_check.py`. Roda o `Critters` da tela de verdade com um jogador, uma câmera e uma lista de jogadores de mentira, os lugares do gerador (`Map.Critters`: os bandos de pombos da praça e os trechos de areia da Praia) e 12 pedestres de mentira, e confere: sem os modelos, bichinhos de blocos; quando os modelos chegam, viram o Pombo, o Caranguejo, o Cachorro e o Gato do `Config.Models`; nada colide, entra em consulta ou toca; os pombos bicam no lugar deles, voam quando um jogador chega a 8 studs (batendo as asas) e pousam de novo depois; os caranguejos andam de lado dentro da areia; 1 em cada 4 pedestres anda com o bicho certo, ao lado dele (a `Config.Critters.Pets.Side` de lado, no máximo 0,8 na frente), que vai junto com o dono; "gráficos baixos" deixa metade dos pombos. Rode depois de mexer nos bichinhos.

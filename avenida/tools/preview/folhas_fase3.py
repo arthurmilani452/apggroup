@@ -2159,6 +2159,68 @@ def desenho_resumo_e(desenho, pasta):
 DESENHOS["50_acabamento"] = desenho_resumo_e  # junta ao registro de cima (a 50_acabamento, fechamento da parte E)
 
 
+# ---- 78_lojinhas_rua e 79_lojinhas_dentro: as cinco lojinhas novas (uma por bairro), da rua e por dentro
+# As câmeras saem da tabela do builder/small_shops.py (u para o lado, d para dentro, a partir da frente da lojinha). Na 79 o caixa é o
+# modelo Caixa posado (render.mjs --caixa com --progresso=0), como o Shops.dressRegister o monta no jogo.
+def _cam_lojinha(sid, de, para):
+    """A câmera cam:... no ponto `de` olhando para `para`, os dois (u, altura, d) no frame da lojinha."""
+    sys.path.insert(0, os.path.join(AVENIDA, "builder"))
+    import small_shops
+
+    spec = small_shops.SHOPS[sid]
+    ponto = [f"{small_shops.center_x(sid) + spec['side'] * u:.1f},{y},{spec['side'] * (small_shops.EDGE + d):.1f}" for u, y, d in (de, para)]
+    return f"cam:{ponto[0]}:{ponto[1]}:{spec['zone']}"
+
+
+def _rua(sid, u=-8):
+    return _cam_lojinha(sid, (u, 7, -29), (0, 12, 0))
+
+
+def _dentro(sid, lado=-1):
+    return _cam_lojinha(sid, (lado * 13.5, 9.5, 3), (-lado * 3.5, 2.6, 17))
+
+
+def _posado(sid):
+    return [f"--caixa={sid}", "--progresso=0"]
+
+
+FOLHAS.append(dict(
+    nome="78_lojinhas_rua", titulo="Cinco lojinhas novas", colunas=2,
+    subtitulo="Uma por bairro, para um golpe rápido no caminho da loja grande. Cada uma se reconhece de longe pelo telhado: o pão, a "
+              "casquinha, o robô de corda, o controle e o relógio.",
+    fotos=[
+        ("padaria", _rua("Padaria"), [], "Padaria (Bairro)|$ 35 no caixa, 1,8 s segurando"),
+        ("sorveteria", _rua("Sorveteria"), [], "Sorveteria (Praia)|$ 165 no caixa, 2,4 s segurando"),
+        ("brinquedos", _rua("Brinquedos", 7), [], "Loja de brinquedos (Deserto)|$ 800 no caixa, 3,6 s segurando"),
+        ("arcade", _rua("Arcade"), [], "Arcade (Cidade Neon)|$ 4.400 no caixa, 4,8 s segurando"),
+        ("relojoaria", _rua("Relojoaria"), [], "Relojoaria (Bairro Nobre)|$ 22.000 no caixa, 6 s segurando"),
+        ("lado", _cam_lojinha("Padaria", (-44, 12, -24), (0, 6, 8)), [], "De lado|Janela, cartaz e ar-condicionado nas paredes, como nas lojas grandes"),
+    ],
+    nota="Como funciona"
+         "|É mais rápida que a loja grande do bairro e paga menos: por minuto, a loja grande sempre rende mais. São 2 roubos de caixa por "
+         "rodada, e o alarme chama a polícia do mesmo jeito."
+         "|No jogo o robô acena, a chave dele gira e o relógio da Relojoaria marca a hora do dia."
+         "|As fotos são do programa de prévia do mapa, não do jogo rodando: a luz e as sombras do jogo de verdade são um pouco "
+         "diferentes. Se um modelo não carregar, aparece no lugar dele uma versão simples, de blocos."))
+
+FOLHAS.append(dict(
+    nome="79_lojinhas_dentro", titulo="As lojinhas por dentro", colunas=2,
+    subtitulo="Uma sala só, aberta para a rua: o caixa no meio e três itens nos pedestais, um Comum (verde), um Raro (azul) e um Épico "
+              "(roxo). Não tem Lendário nem segurança.",
+    fotos=[
+        ("padaria", _dentro("Padaria", 1), _posado("Padaria"), "Padaria|Pão francês, bolo de morango e sonho de ouro"),
+        ("sorveteria", _dentro("Sorveteria"), _posado("Sorveteria"), "Sorveteria|Picolé, milk-shake e sorvete de diamante"),
+        ("brinquedos", _dentro("Brinquedos"), _posado("Brinquedos"), "Loja de brinquedos|Pião, robô de corda e urso gigante"),
+        ("arcade", _dentro("Arcade", 1), _posado("Arcade"), "Arcade|Fichas, cartucho raro e a pelúcia da garra"),
+        ("relojoaria", _dentro("Relojoaria"), _posado("Relojoaria"), "Relojoaria|Despertador, cuco e relógio de bolso"),
+        ("padaria_forno", _dentro("Padaria", -1), _posado("Padaria"), "Padaria, o outro lado|A vitrine de pães e o forno aceso"),
+    ],
+    nota="O que olhar"
+         "|Os itens giram no pedestal e somem quando alguém leva, até a próxima rodada."
+         "|O caixa das fotos está posado como o servidor o monta no jogo (o mesmo modelo das lojas grandes)."
+         "|As fotos são do programa de prévia do mapa, não do jogo rodando."))
+
+
 def main(argv):
     sem_fotos = "--sem-fotos" in argv
     nomes = [a for a in argv if a != "--sem-fotos"]
