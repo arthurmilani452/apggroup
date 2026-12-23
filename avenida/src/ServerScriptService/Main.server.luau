@@ -22,6 +22,7 @@ Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois
 
 -- Sistemas que ligam sozinhos (cada tarefa nova acrescenta o nome aqui). Se um der erro, os outros continuam.
 -- Models vem primeiro: carrega os modelos 3D em Models3D antes de alguém montar terreno, malote ou arma.
+-- Natal (só na época do evento) entre o Models, que deixa a árvore pronta, e o Swaps, que troca as âncoras que ele muda.
 -- TerrainBuilder monta o chão (grama, areia, mar) antes de qualquer jogador nascer.
 -- ShopStock (o estoque da rodada) liga antes do Shops, que confere e gasta o estoque em cada roubo.
 -- Loot (os itens das vitrines) depois do ShopStock, de quem recebe a virada da rodada; o alarme e o malote ele pega no Registry na hora.
@@ -29,7 +30,7 @@ Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois
 -- Escape (a fuga: fumaça, casca, skate, esconderijos) depois da Police e do Guards, que perguntam a ele quem está sumido.
 -- Treadmill (a esteira de cada base) depois do Plots e do Economy: o Plots.Rebuild a religa e ela usa o Economy.applyMovement.
 -- Ranking (a lista do canto e o Top 10) logo depois do Economy, de quem recebe cada mudança do dinheiro.
-local SYSTEMS: { string } = { "Models", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Economy", "Ranking", "Treadmill", "Carry", "ShopStock", "Loot", "Shops", "Museum", "ShopDoors", "Combat", "Chase", "Guards", "Police", "Escape", "PedestrianBodies", "Invasion", "Tutorial", "Trampolines", "Zipline", "Feedback" }
+local SYSTEMS: { string } = { "Models", "Natal", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Economy", "Ranking", "Treadmill", "Carry", "ShopStock", "Loot", "Shops", "Museum", "ShopDoors", "Combat", "Chase", "Guards", "Police", "Escape", "PedestrianBodies", "Invasion", "Tutorial", "Trampolines", "Zipline", "Feedback" }
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])

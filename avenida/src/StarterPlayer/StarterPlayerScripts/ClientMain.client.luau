@@ -107,6 +107,15 @@ if not weatherLoaded then
 	warn("[ClientMain] Weather falhou ao carregar:", Weather)
 	Weather = { Start = function() end }
 end
+-- Natal: as luzes, a placa do Ladrão Noel, o aviso, o cartão do presente e a caixinha de música; só liga com o evento do servidor.
+-- Se o módulo falhar ao carregar, a tela segue sem ele (o presente é do servidor)
+local natalLoaded, Natal = pcall(function()
+	return require(script.Parent:WaitForChild("Natal"))
+end)
+if not natalLoaded then
+	warn("[ClientMain] Natal falhou ao carregar:", Natal)
+	Natal = { Start = function() end, SetSnapshot = function() end, Gift = function() end }
+end
 -- Gráficos baixos tirando os modelos 3D longe da câmera (revisão final, I3): se o módulo falhar ao carregar, a tela segue com o
 -- mapa inteiro
 local cullLoaded, ModelCull = pcall(function()
@@ -265,6 +274,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 		warn("[ClientMain] painel falhou:", err)
 	end
 	WorldSigns.SetSnapshot(snapshot) -- só guarda o State (o "Reabre em" lê o Cooldowns)
+	Natal.SetSnapshot(snapshot) -- também só guarda (o presente do dia)
 	local tutorialOk, tutorialErr = pcall(TutorialUI.Update, snapshot)
 	if not tutorialOk then
 		warn("[ClientMain] tutorial falhou:", tutorialErr)
@@ -522,6 +532,8 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		end
 	elseif kind == "Tutorial" and type(data) == "table" then
 		pcall(TutorialUI.SetStep, data.step)
+	elseif kind == "NatalGift" then
+		Natal.Gift(data) -- espera a vez dele e nunca derruba nada (o desenho é num pcall)
 	elseif kind == "EscapeAnim" then
 		EscapeFX.On(data)
 	elseif kind == "FirstDelivery" then
@@ -621,7 +633,7 @@ UserInputService.InputBegan:Connect(function(input, taken)
 end)
 
 ---------------------------------------------------------------------
--- Mundo na tela: placas, contornos, luz por zona, efeitos, Vida no mapa, pedestres, bichinhos, clima, som de fundo, o corte dos
+-- Mundo na tela: placas, contornos, luz por zona, efeitos, Vida no mapa, pedestres, bichinhos, clima, Natal, som de fundo, o corte dos
 -- modelos longe com gráficos baixos, a borda vermelha do alarme da loja, o segurar E com cara de filme e alarme (cada um sozinho:
 -- um que falha não derruba os outros)
 ---------------------------------------------------------------------
@@ -638,6 +650,12 @@ for name, start in
 			Critters.Start(Pedestrians) -- os bichos dos pedestres leem o Pedestrians.Each
 		end,
 		Weather = Weather.Start,
+		Natal = function()
+			Natal.Start({ Host = toastHost, Order = function()
+				toastCount += 1
+				return toastCount
+			end })
+		end,
 		Ambience = Ambience.Start,
 		ModelCull = ModelCull.Start,
 		ShopAlarmEdge = ShopAlarmEdge.Start,

@@ -475,6 +475,13 @@ async function placeSwaps() {
 				if (o.isMesh && o.name.startsWith(`${s.glow}_`)) o.material = modelMaterial(s.sign ? o.name.split('_')[1] : look, 'Neon');
 			});
 		}
+		// a neve pousada do Natal (o export.py --natal): a cor de cada peça que o NatalRules cobre
+		if (s.snow) {
+			inst.traverse((o) => {
+				const m = o.isMesh && s.snow[o.name] && FBX_NAME.exec(o.name);
+				if (m) o.material = modelMaterial(s.snow[o.name], m[2] || 'Plastic');
+			});
+		}
 		// Color_<Rótulo> da âncora: repinta as malhas chamadas <Rótulo>_... (como o Swaps do jogo)
 		for (const [label, hex] of Object.entries(s.colors || {})) {
 			inst.traverse((o) => {
@@ -849,6 +856,7 @@ async function critterLayer(cr, ped, zone, withLanes) {
 			console.error(`modelo ${name}: ${e.message}`);
 		}
 	}
+	const hat = cr.hats ? await loadModel('GorroNatal') : null; // o Natal (export.py --natal): o gorro do NatalScreenRules.Hats
 	const hinge = cr.hinge || [0, 0, 0];
 	const put = (b) => {
 		const tpl = models[b.kind];
@@ -878,6 +886,14 @@ async function critterLayer(cr, ped, zone, withLanes) {
 		hip.rotation.x = b.pitch || 0;
 		inst.position.set(0, -0.3, 0);
 		hip.add(inst);
+		const wear = hat && cr.hats[b.kind];
+		if (wear) {
+			const h = hat.clone(true);
+			h.position.set(wear.at[0], wear.at[1] - 0.3, wear.at[2]);
+			h.rotation.x = THREE.MathUtils.degToRad(wear.tilt);
+			h.scale.setScalar(wear.scale);
+			hip.add(h);
+		}
 		outer.add(hip);
 		scene.add(outer);
 	};
@@ -904,7 +920,7 @@ function weatherLayer(v) {
 		weatherPoints = null;
 	}
 	const W = DATA.weather;
-	const fx = W && v.zone ? W.zones[String(v.zone)] : null;
+	const fx = W ? W.zones[String(v.zone ?? 0)] : null;
 	if (!fx) return;
 	const count = Math.round(fx.rate * (fx.life[0] + fx.life[1]) / 2);
 	const pos = [];

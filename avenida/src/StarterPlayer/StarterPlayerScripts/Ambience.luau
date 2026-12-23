@@ -1,7 +1,7 @@
 --[[
 	Ambience (ModuleScript em StarterPlayer > StarterPlayerScripts): o som de fundo de cada lugar (Task 23), só na tela de cada jogador:
 	chafariz na praça, rua tranquila no Bairro, mar e gaivotas na Praia, vento no Deserto, música eletrônica baixa na Cidade Neon e
-	passarinhos no Bairro Nobre. Puro enfeite: o servidor nem sabe.
+	passarinhos no Bairro Nobre (no Natal, a praça toca o som do Bairro: a árvore está no lugar do chafariz). Puro enfeite: o servidor nem sabe.
 	  • Ambience.Start()   liga o laço (o ClientMain chama, num pcall)
 	Como funciona:
 	  - a zona vem do ZoneLight.Current() (olhada a cada Config.Lighting.ZoneCheck s); a conta zona -> som é do Shared/AmbienceRules
@@ -18,6 +18,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -128,7 +129,7 @@ end
 
 -- confere a zona e o botão; só mexe quando um dos dois muda
 local function step()
-	local id = AmbienceRules.SoundId(Config, AssetIds, ZoneLight.Current())
+	local id = AmbienceRules.SoundId(Config, AssetIds, ZoneLight.Current(), Workspace:GetAttribute("Natal") == true)
 	local volume = AmbienceRules.Volume(Config, isOff())
 	for _, slot in slots do
 		local s = slot.Sound

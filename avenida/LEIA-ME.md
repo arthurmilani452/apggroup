@@ -461,6 +461,25 @@ As fotos são as folhas 56 a 58 (`avenida/art/fase3`).
 - Deve: o corpo bate, leva o golpe e volta ao normal; cada arma tem um som próprio, baixo; "ESCAPOU!" aparece uma vez. Com "Menos movimento", a câmera não treme.
 - Se falhar: diga qual golpe e se algum som ficou alto demais.
 
+### R. O Natal
+
+As fotos são as folhas 80 a 83 (`avenida/art/fase3`). O evento liga e desliga sozinho pela data (`Config.Natal.From` e `Until`: de 23 de dezembro de 2026 a 6 de janeiro de 2027, no horário de Brasília), quando cada servidor abre. Fora dessas datas o mapa é o de sempre.
+
+**85. A praça**
+- Faça: entre no jogo, dê a volta na árvore, suba na base dela e olhe a praça de dia e de noite. Fique uns 2 minutos perto.
+- Deve: a árvore está no lugar do chafariz, com a estrela, os presentes e os varais até os postes; as luzes piscam uma cor de cada vez; de noite a árvore fica acesa. Cai neve, e o gramado, os telhados e as copas do Bairro, do Bairro Nobre e do Financeiro estão brancos. A caixinha de música toca baixinho e some quando você se afasta.
+- Se falhar: diga o lugar e a hora do jogo (dia ou noite). Se apareceu o chafariz com neve em volta, o modelo da árvore não carregou: feche e abra o servidor.
+
+**86. O presente do dia**
+- Faça: vá até o Ladrão Noel e segure E (no celular, segure o botão). Feche o cartão e tente de novo. Volte no dia seguinte.
+- Deve: a caixa abre e mostra o que você ganhou, e o que vem amanhã. Na segunda vez do dia, o jogo avisa que já foi e quanto falta. O dia vira à meia-noite de Brasília. Durante o tutorial ele pede para terminar primeiro. O dinheiro é igual a 3 minutos da sua farm (9 no quinto presente).
+- Se falhar: diga quanto dinheiro você tinha antes e depois, e o que o cartão mostrou.
+
+**87. Os gorros e o celular fraco**
+- Faça: procure pombos, caranguejos, cachorros e gatos. Depois ligue "gráficos baixos" nos Ajustes.
+- Deve: cada bichinho usa um gorro que acompanha a cabeça; com "gráficos baixos" os gorros somem e cai metade da neve. O Vulcão continua com cinzas, sem neve.
+- Se falhar: diga qual bichinho e se o gorro ficou solto no ar.
+
 ## Modelos 3D, efeitos, sons e animações (opcionais)
 O jogo já vem com tudo montado com peças. Para trocar por algo melhor:
 - **`ReplicatedStorage > Models3D`:** um Model com o nome exato troca a peça (uma MeshPart sozinha também serve para as peças do terreno e para as armas; o `Malote`, a `Caixa` e os seguranças precisam ser um Model). Nomes: `Casa1` a `Casa4`, `Cerca1` a `Cerca3`, `Farm`, `Cofre`, `Porta`, `PistaoFerro`, `PistaoAco` e `PistaoBlindado`, `Malote`, o id de cada arma (`Soco`, `Chinelo`, `TacoMadeira`, `PeDeCabra`, `Estilingue`, `TacoAluminio`, `Pistola`) e o tipo de cada segurança (`Pasteleiro`, `SalvaVidas`, `Posto`, `Eletronicos`, `Joalheria`; o modelo de segurança precisa de `HumanoidRootPart` e troca o personagem R15 de uniforme inteiro; só anda animado se for um R15 com `Humanoid > Animator`) e `Caixa` (a caixa registradora das lojas). Scripts que vierem junto são ignorados. Gere o modelo no gerador de 3D do Studio ou importe `.glb`/`.fbx` (os do Blender estão prontos: veja a seção abaixo).
@@ -513,6 +532,7 @@ Todos os números ficam em `ReplicatedStorage > Shared > Config`: renda, preços
 - Conferir os seguranças num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/guards_check.py`. Monta um segurança de cada tipo com o `GuardBody` de verdade (R15 do `CreateHumanoidModelFromDescription` com uniforme) e confere o pé no chão, as cores, o uniforme (sem massa nem colisão, soldado), as animações de `Config.Animations.Guard` carregando no `Animator`, no máximo 40 peças, a reserva de blocos (Roblox com erro ou demorando, e a volta ao R15 depois de `Config.GuardLook.SlowRetryAfter`) e que o `Guards.Init` não segura o servidor (os corpos nascem depois, juntos); rode depois de mexer no `GuardBody`, no `Config.GuardLook` ou nas animações.
 - Conferir o golpe do Museu do Sol num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/museum_check.py` (o golpe inteiro com jogadores de mentira: prêmio pago uma vez, alarme, espera, polícia, nocaute, saída) e `python3 avenida/tools/smoke/museum_ui_check.py` (a tela dos símbolos e a cena em quadrinhos, com dublês no lugar das teclas e da mochila).
 - Conferir o ranking num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/ranking_check.py` (grava e lê DataStores de verdade, só os de nome terminado em `_check`; os painéis do gerador com as linhas da tela; o boneco do primeiro com roupa, sem roupa e com o Roblox demorando).
+- Conferir o Natal num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/natal_check.py` (liga o evento só dentro da conferência: a árvore no lugar do chafariz, os enfeites, a neve nas âncoras, no chão e nos telhados, o presente do dia pago uma vez só, e os casos sem o modelo da árvore, sem o Ladrão Noel, fora do período e com a data acabando; os modelos ainda não enviados são de mentira e nenhum DataStore é tocado).
 - Conferir as lojinhas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/smallshops_check.py` (nas cinco: o roubo do caixa até a entrega, que paga uma vez só, e a polícia; em algumas: os itens dos pedestais, o estoque acabando, a virada da rodada e as recusas: longe, antes do tempo, dois no mesmo caixa, com malote nas costas, nocauteado).
 - Conferir as telas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/screens_check.py` (Ferro-Velho, cartão da entrega, Base, Ajustes e opinião, com dublês no lugar do jogador, do toque e da compra). `--dump <arquivo.json>` grava as telas montadas, para desenhar um estudo fora do Roblox.
 - Conferir os pedestres das calçadas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/pedestrians_check.py`. Roda o `Pedestrians` da tela de verdade com um jogador e uma câmera de mentira, as pistas do gerador (`Map.Walkways`) e os corpos do `PedestrianBodies`, e confere: sem os corpos em `Config.PedestrianLook.BodyWait` s, nenhum pedestre e nenhum aviso; com eles, `Config.Pedestrians.PerPlayer` bonecos sem colisão, consulta nem toque, cada um em cima de uma pista da zona da câmera, das vizinhas ou da praça, andando com a animação tocando; o alarme de uma loja faz quem está perto da porta correr para longe; "gráficos baixos" deixa `LowGfx` bonecos. Rode depois de mexer nos pedestres.

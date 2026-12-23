@@ -1272,6 +1272,7 @@ Config.Models = {
 	ArcoZona5 = 102110304732660,
 	ArvoreAlta = 91444337343906,
 	ArvoreFlorida = 137332001741209,
+	ArvoreNatal = 0, -- Natal: ainda não enviado
 	ArvoreRedonda = 91273719945955,
 	Avental = 102854892950354,
 	Balanco = 98555808759576,
@@ -1281,11 +1282,13 @@ Config.Models = {
 	Banco = 108211065874825,
 	BarcoPesca = 95426671586273,
 	BarracaLanche = 89294591631849,
+	BengalaDoce = 0, -- Natal: ainda não enviado
 	Boia = 119226248298340,
 	BoiaPato = 117066891808581,
 	BolaMato = 89300045348985,
 	BoloMorango = 87631792158720,
 	BombaFumaca = 84138354911833,
+	BonecoNeve = 0, -- Natal: ainda não enviado
 	Cachorro = 100005246990168,
 	Cacto = 138211133684625,
 	CadeiraPraia = 95996382100190,
@@ -1367,6 +1370,7 @@ Config.Models = {
 	FreezerSorvete = 97380946959605,
 	Gato = 133641704114857,
 	Golfinho = 77034306272927,
+	GorroNatal = 0, -- Natal: ainda não enviado
 	GuardaSol = 122546593138175,
 	Guindaste = 72759249670583,
 	Hidrante = 121998121678853,
@@ -1406,6 +1410,7 @@ Config.Models = {
 	ItemTachoOuro = 95014601515924,
 	ItemVideogame = 76462258712967,
 	JanelaLateral = 115291857152022,
+	LadraoNoel = 0, -- Natal: ainda não enviado
 	Lancha = 84428653413556,
 	LetreiroNeon = 109376867981614,
 	LinhasBase = 98659707675263,
@@ -1519,6 +1524,7 @@ Config.Models = {
 	TufoFlores = 134317653790218,
 	UrsoGigante = 127985395629115,
 	VaralLuz = 100227863187986,
+	VaralNatal = 0, -- Natal: ainda não enviado
 	Vaso = 136233491867641,
 	Veleiro = 137654462642565,
 	Viatura = 108796154512369,
@@ -1769,6 +1775,7 @@ Config.Analytics = {
 	MinutesStep = 0.1, -- arredondamento dos minutos (sessão, primeira invasão)
 	TopNow = "top10_geral", -- ranking: entrou no Top 10 dos mais ricos
 	TopWeek = "top10_semana", -- ranking: entrou no Top 10 de quem mais ganhou na semana
+	NatalGift = "natal_presente", -- Natal: abriu o presente do dia (valor: o número do presente)
 }
 
 -- Ranking dos mais ricos (Game/Ranking, as contas no Shared/RankingRules, os painéis em StarterPlayerScripts/RankingBoards).
@@ -1783,6 +1790,66 @@ Config.Ranking = {
 	Exclude = {} :: { number }, -- UserIds das contas de teste do dono: nunca aparecem nos painéis nem nos avisos
 	Statue = { Height = 5.2, Timeout = 12, CrownScale = 1.15 }, -- o boneco do primeiro lugar: a altura (studs), o prazo para o Roblox mandar a roupa (s; passou, boneco dourado simples) e a coroa um pouco maior que a cabeça (o cabelo)
 	StatName = "Dinheiro", -- o nome da coluna na lista de jogadores do Roblox (leaderstats; igual em todo idioma)
+}
+
+---------------------------------------------------------------------
+-- NATAL (docs/superpowers/plans/2026-12-23-avenida-natal.md): o evento liga e desliga pela data, no servidor que LIGA dentro do
+-- período (Game/Natal; as contas no Shared/NatalRules). Fora dele o jogo é o de sempre: nada daqui roda.
+---------------------------------------------------------------------
+Config.Natal = {
+	From = 1797994800, -- 23/12/2026 00:00 de Brasília
+	Until = 1799290800, -- 07/01/2027 00:00 de Brasília (o último dia é 6 de janeiro)
+	Test = nil :: boolean?, -- true liga fora do período (só testes e fotos); nunca publicar com true
+	UtcOffset = -3, -- o dia do presente vira à meia-noite de Brasília
+	Tick = 5, -- de quanto em quanto tempo o servidor confere se o dia virou (s)
+	FarmSeconds = 180, -- o dinheiro do presente: tantos segundos da renda da farm do jogador
+	Gifts = { -- o presente número n (na roda, de 5 em 5); Money = vezes o dinheiro acima
+		{ Money = 1, Smoke = 1, Banana = 1 },
+		{ Money = 1, Decoder = "Comum" },
+		{ Money = 1, Parts = 10 },
+		{ Money = 1, Smoke = 2 },
+		{ Money = 3, Decoder = "Raro" },
+	} :: { { Money: number, Smoke: number?, Banana: number?, Parts: number?, Decoder: string? } },
+	Hold = 0.5, PromptDistance = 12, Rate = 2, -- segurar E (s), alcance do prompt (studs) e pedidos por segundo por jogador
+	GiverAt = { 0, 1.3, 8.2 }, -- o pé do Ladrão Noel: na beira da base da árvore, de frente para o disco de nascer
+	GiverTurn = 180, -- graus: a frente dos modelos é o -Z, o disco está no +Z
+	GiverHit = { 2.4, 5 }, -- a colisão dele, a única do Natal: um cilindro invisível em pé (diâmetro, altura)
+	PromptUp = 2.6, -- o prompt fica no peito dele (studs acima do pé)
+	-- os enfeites da praça: modelo, x, y, z, giro em graus, escala. Ângulo na praça: x = r cos(a), z = r sin(a); a avenida está em 0
+	-- (+X), o disco de nascer em 90 (+Z) e os caminhos das bases de 90 a 270. Os varais descem do alto da árvore até os postes de
+	-- jardim (30, 105, 135, 165, 195, 255, 300 e 330 graus); as bengalas, em par na boca de cada caminho das bases (raio 46,5, a 5,2 do
+	-- eixo), com o gancho (o -X do modelo) para dentro do caminho; os bonecos de neve no gramado do lado da avenida (raio 52, 45 e
+	-- 315 graus), de frente para a árvore. No gramado o pé fica em -0,15, como as árvores e os postes do gerador
+	Scene = {
+		{ "VaralNatal", 0, 0.3, 0, -30, 1 }, { "VaralNatal", 0, 0.3, 0, -105, 1 }, { "VaralNatal", 0, 0.3, 0, -135, 1 }, { "VaralNatal", 0, 0.3, 0, -165, 1 },
+		{ "VaralNatal", 0, 0.3, 0, 165, 1 }, { "VaralNatal", 0, 0.3, 0, 105, 1 }, { "VaralNatal", 0, 0.3, 0, 60, 1 }, { "VaralNatal", 0, 0.3, 0, 30, 1 },
+		{ "BengalaDoce", -5.2, -0.15, 46.5, 180, 1 }, { "BengalaDoce", 5.2, -0.15, 46.5, 0, 1 },
+		{ "BengalaDoce", -27.75, -0.15, 37.67, 150, 1 }, { "BengalaDoce", -18.75, -0.15, 42.87, -30, 1 },
+		{ "BengalaDoce", -42.87, -0.15, 18.75, 120, 1 }, { "BengalaDoce", -37.67, -0.15, 27.75, -60, 1 },
+		{ "BengalaDoce", -46.5, -0.15, -5.2, 90, 1 }, { "BengalaDoce", -46.5, -0.15, 5.2, -90, 1 },
+		{ "BengalaDoce", -37.67, -0.15, -27.75, 60, 1 }, { "BengalaDoce", -42.87, -0.15, -18.75, -120, 1 },
+		{ "BengalaDoce", -18.75, -0.15, -42.87, 30, 1 }, { "BengalaDoce", -27.75, -0.15, -37.67, -150, 1 },
+		{ "BengalaDoce", 5.2, -0.15, -46.5, 0, 1 }, { "BengalaDoce", -5.2, -0.15, -46.5, 180, 1 },
+		{ "BonecoNeve", 36.77, -0.15, 36.77, 45, 1 }, { "BonecoNeve", 36.77, -0.15, -36.77, 135, 1 },
+	} :: { { any } },
+	-- a árvore de noite: luzes quentes em volta dela (as lâmpadas de Neon brilham, mas não iluminam). Acendem e apagam com os postes
+	-- (o atributo NightLight; StarterPlayerScripts/NightLights), e com gráficos baixos ficam apagadas. Cada uma: x, y, z
+	TreeLights = {
+		Color = { 255, 226, 170 }, Range = 30, Brightness = 1.4,
+		At = { { 10, 9, 10 }, { -10, 9, 10 }, { -10, 9, -10 }, { 10, 9, -10 }, { 0, 24, 11 }, { 0, 24, -11 } },
+	},
+	PlazaSound = "som_bairro", -- o som de fundo da praça no evento: a árvore está no lugar do chafariz (a caixinha de música toca por cima)
+	NeedsTree = { VaralNatal = true }, -- sem a árvore (o modelo não chegou), estes não entram: ficariam pendurados no nada
+	-- a neve do chão: as regiões do xadrez (Workspace.Map.Checker, builder/ground.py) que passam a usar a imagem e o tom claro da
+	-- montanha; a areia da Praia e do Deserto, o Vulcão e a Cidade Neon ficam (a neve das folhas e dos telhados: NatalRules.SnowColor)
+	Snow = {
+		Ground = { "bairro", "nobre", "financeiro" }, Image = "xadrez_montanha", Color = { 244, 248, 255 },
+		Roofs = { "Pastelaria", "Joalheria", "Padaria", "Relojoaria" }, -- as lojas dos bairros nevados: o telhado em bloco (Roof) fica na Color
+		Terrain = { Grass = { 226, 234, 246 }, LeafyGrass = { 206, 220, 232 } }, -- o capim do terreno: os morros e o que aparece atrás dos muros
+	},
+	-- a neve que cai (na tela, StarterPlayerScripts/Weather): em todas as zonas e na praça, menos no Vulcão; os campos são os do
+	-- Config.Weather (a da Montanha Nevada, mais leve)
+	Weather = { Kind = "Neve", Rate = 45, Color = { 245, 250, 255 }, Size = { 0.25, 0.5 }, Life = { 6, 9 }, Speed = { 3, 5 }, Wind = 0.8, Drop = 30, Spin = 40 },
 }
 
 return Config

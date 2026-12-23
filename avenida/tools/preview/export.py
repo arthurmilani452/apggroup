@@ -2,7 +2,9 @@
 """
 Lê o .rbxlx gerado e escreve um JSON com o que aparece na tela, para a prévia em three.js (render.mjs).
 
-    python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx /tmp/m.json [--sem-bases]
+    python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx /tmp/m.json [--sem-bases] [--natal]
+
+--natal: o mapa com o evento de Natal ligado (a data não importa), pelo Config.Natal e pelo NatalRules embutidos (natal.luau).
 
 O JSON tem:
   parts    [forma, x, y, z, R00..R22, sx, sy, sz, cor 0xRRGGBB, material, transparência, sombra 0/1]
@@ -209,6 +211,7 @@ class Exporter:
         self.alarms = {}  # parte D, Task 9: {ShopId: {lights: [índices em lights], alarm: {pos, size, light}}}
         self.posts = {}  # parte C, Task 4: os postos policiais {zona: {pos, size}} (render.mjs --policia posa os policiais neles)
         self.sirens = []  # parte C, Task 3: os giroflex da viatura: [{pos, size, color, which}] (render.mjs --sirene=<1|2> acende um)
+        self.roofs = {}  # o telhado em bloco de cada loja: {número da peça: ShopId} (a neve do --natal)
         self.robbery = {}  # parte D, Task 8: {ShopId: {register: {pos, size, hide}, loot: [{slot, rarity, pos}]}}
 
     def part(self, item, props, path):
@@ -226,6 +229,8 @@ class Exporter:
         cast = props.get("CastShadow")
         cast = 0 if (cast is not None and cast.text == "false") else 1
         if transparency < 0.999:
+            if path[-1] == "Roof" and path[1] in ("Shops", "SmallShops"):
+                self.roofs[len(self.parts)] = path[2]
             if attributes(props).get("NightGlow") is True:
                 self.glows.append(len(self.parts))
             self.parts.append([shape, *[round(v, 3) for v in p], *[round(v, 5) for v in r], *[round(v, 3) for v in size],
@@ -669,6 +674,55 @@ def weather(root):
             return json.load(f)
 
 
+def natal(root, swaps):
+    """Roda o natal.luau com os módulos embutidos no lugar e o evento ligado: o que o servidor e a tela mudam no Natal."""
+    lune = shutil.which("lune") or os.path.expanduser("~/.local/bin/lune")
+    models = os.path.join(HERE, "..", "..", "art", "blender", "out", "models.json")
+    with tempfile.TemporaryDirectory() as tmp:
+        shared = next(i for i in root.iter("Item") if i.get("class") == "Folder" and name_of(i) == "Shared")
+        for module in shared.findall("Item"):
+            with open(os.path.join(tmp, name_of(module) + ".luau"), "w", encoding="utf-8") as f:
+                f.write(module.find("Properties/string[@name='Source']").text)
+        out, colors = os.path.join(tmp, "natal.json"), os.path.join(tmp, "cores.json")
+        with open(colors, "w", encoding="utf-8") as f:
+            json.dump(sorted({(s["name"], label, hexa) for s in swaps for label, hexa in s["colors"].items()}), f)
+        subprocess.run([lune, "run", os.path.join(HERE, "natal.luau"), tmp, models, colors, out], check=True)
+        with open(out, encoding="utf-8") as f:
+            return json.load(f)
+
+
+def dress(data, xmas, roofs):
+    """Veste a cena já exportada de Natal, como o Game/Natal faz no servidor: a árvore no lugar do chafariz (sem a estátua nem os jatos
+    d'água), as peças da Config.Natal.Scene e o Ladrão Noel, o xadrez de neve, a neve pousada nas copas e telhados e a que cai."""
+    for k, shop in roofs.items():  # os telhados em bloco das lojas dos bairros nevados
+        if shop in xmas["roofs"]:
+            data["parts"][k][16] = (xmas["roof"][0] << 16) + (xmas["roof"][1] << 8) + xmas["roof"][2]
+    statue = {s["model"] for s in data["swaps"] if s["name"] == "EstatuaMascote"}
+    data["swaps"] = [s for s in data["swaps"] if s["model"] not in statue]
+    keep = [k for k, p in enumerate(data["parts"]) if not (len(p) > 20 and p[20] in statue)]
+    moved = {old: new for new, old in enumerate(keep)}  # os glows apontam para o número da peça
+    data["parts"] = [data["parts"][k] for k in keep]
+    data["glows"] = [moved[k] for k in data["glows"] if k in moved]
+    for s in data["swaps"]:
+        if s["name"] == "Chafariz":
+            s.update(name="ArvoreNatal", alphas={}, colors={})
+    data["life"]["jets"] = []
+    for k, (name, x, y, z, yaw, scale) in enumerate(xmas["scene"]):
+        data["swaps"].append(dict(name=name, model=f"Workspace/Map/Natal/{k}", pos=[x, y, z], yaw=yaw, scale=scale, colors={}, alphas={}))
+    tint = xmas["tint"] or {}
+    for s in data["swaps"]:
+        s["colors"] = {label: tint.get(f"{s['name']}|{label}|{hexa}", hexa) for label, hexa in s["colors"].items()}
+        if s["name"] in xmas["snow"]:  # a cor da âncora (já com neve) vence a do modelo, como no Swaps
+            s["snow"] = xmas["snow"][s["name"]]
+    for area in data["checker"]:
+        area["key"] = xmas["ground"].get(area["key"], area["key"])
+    data["lights"].extend(xmas["lights"])
+    data["terrain"]["colors"].update(xmas["terrain"])
+    data["weather"] = xmas["weather"]
+    if data["critters"]:
+        data["critters"]["hats"] = xmas["hats"]
+
+
 def lighting(root):
     lt = next(i for i in root.findall("Item") if i.get("class") == "Lighting")
     out = {}
@@ -685,7 +739,7 @@ def lighting(root):
     return out
 
 
-def export(place, out_path, bases=True):
+def export(place, out_path, bases=True, xmas=False):
     root = ET.parse(place).getroot()
     ws = next(i for i in root.findall("Item") if i.get("class") == "Workspace")
     ex = Exporter()
@@ -712,6 +766,8 @@ def export(place, out_path, bases=True):
                 pictures=ex.pictures, life=ex.life, pedestrians=pedestrians(place), weather=weather(root),
                 critters=critters(place), closed=ex.closed, alarms=dict(shops=ex.alarms, siren=siren_config(root)),
                 sirens=ex.sirens, posts=ex.posts, robbery=dict(shops=ex.robbery, config=robbery_config(root)))
+    if xmas:
+        dress(data, natal(root, data["swaps"]), ex.roofs)
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(data, f, separators=(",", ":"))
     cols = len(ground["cells"]) if ground else 0
@@ -719,7 +775,7 @@ def export(place, out_path, bases=True):
 
 
 if __name__ == "__main__":
-    argv = [a for a in sys.argv[1:] if a != "--sem-bases"]
+    argv = [a for a in sys.argv[1:] if a not in ("--sem-bases", "--natal")]
     if len(argv) != 2:
-        sys.exit("uso: export.py <lugar.rbxlx> <saida.json> [--sem-bases]")
-    export(argv[0], argv[1], bases="--sem-bases" not in sys.argv)
+        sys.exit("uso: export.py <lugar.rbxlx> <saida.json> [--sem-bases] [--natal]")
+    export(argv[0], argv[1], bases="--sem-bases" not in sys.argv, xmas="--natal" in sys.argv)

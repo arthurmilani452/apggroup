@@ -1,12 +1,13 @@
 --[[
 	Weather (ModuleScript em StarterPlayer > StarterPlayerScripts): o clima de cada zona (Task 30, spec A.9 item 6), só na tela de cada
 	jogador: folhas (Bairro e Bairro Nobre), poeira (Deserto), neve (Montanha Nevada) e cinzas (Vulcão); nada na praça, na Praia, na
-	Cidade Neon e no Centro Financeiro. Puro enfeite: nada colide, entra em consulta ou dispara toque, e o servidor nem sabe.
+	Cidade Neon e no Centro Financeiro. No Natal (o atributo Natal do Workspace, posto pelo servidor) neva em todas elas e na praça,
+	menos no Vulcão (Config.Natal.Weather). Puro enfeite: nada colide, entra em consulta ou dispara toque, e o servidor nem sabe.
 	  • Weather.Start()   liga o laço (o ClientMain chama, num pcall)
 	Como funciona:
 	  - uma peça fantasma (Anchored, sem colisão, sem toque, sem consulta, Transparency 1) fica numa pasta só desta tela (Workspace.
 	    WeatherClient: o que um LocalScript cria nunca vai para o servidor) e segue a câmera a cada quadro, Drop studs acima dela; os
-	    emissores (um por tipo de clima) ficam nela e as partículas nascem na caixa Config.Weather.Box e ficam no mundo (não andam
+	    emissores (um por efeito do Config) ficam nela e as partículas nascem na caixa Config.Weather.Box e ficam no mundo (não andam
 	    junto com a câmera). Se a pasta ou a peça sumirem (alguém limpou o Workspace), o próximo quadro monta tudo de novo;
 	  - a zona vem do ZoneLight.Current() (a conta é do Shared/WeatherRules: o clima é pelo NOME da zona, em Config.Weather.Zones);
 	    só o emissor do clima da zona fica ligado, com a taxa do Config (metade com "gráficos baixos", o atributo LowGfx do jogador);
@@ -36,7 +37,7 @@ local MAX_FAILS = 60 -- erros seguidos até desistir (a 60 quadros por segundo, 
 local started = false
 local folder: Folder? = nil
 local follower: Part? = nil
-local emitters: { [string]: ParticleEmitter } = {}
+local emitters: { [any]: ParticleEmitter } = {} -- pelo efeito, não pelo tipo: a neve do Natal e a da Montanha têm números diferentes
 local drop = 0 -- a altura da caixa acima da câmera (do clima ligado)
 
 local function rgb(c: { number }): Color3
@@ -92,21 +93,23 @@ end
 
 -- liga o clima da zona (e desliga o resto), com a taxa dos gráficos de agora
 local function apply(zone: number)
-	local fx = WeatherRules.For(Config, zone)
-	for kind, e in emitters do
-		if not fx or kind ~= fx.Kind then
+	local fx = WeatherRules.For(Config, zone, WeatherRules.Event(Config, Workspace:GetAttribute("Natal") == true))
+	for effect, e in emitters do
+		if effect ~= fx then
 			e.Enabled = false
-			e:Clear() -- as folhas da zona que ficou para trás não passam para a próxima
+			if WeatherRules.Wipe(effect.Kind, fx) then
+				e:Clear() -- as folhas da zona que ficou para trás não passam para a próxima
+			end
 		end
 	end
 	if not fx then
 		return
 	end
-	local e = emitters[fx.Kind]
+	local e = emitters[fx]
 	if not e and follower then
 		e = makeEmitter(fx)
 		e.Parent = follower
-		emitters[fx.Kind] = e
+		emitters[fx] = e
 	end
 	if e then
 		e.Rate = WeatherRules.Rate(Config, fx, lowGfx())
@@ -148,12 +151,14 @@ function Weather.Start()
 	local fails = 0
 	local gaveUp = false
 
-	-- "gráficos baixos" ligado ou desligado no meio do jogo: acerta a taxa na hora
-	player:GetAttributeChangedSignal("LowGfx"):Connect(function()
+	-- "gráficos baixos" ou o Natal ligado ou desligado no meio do jogo: acerta na hora
+	local function again()
 		if zone >= 0 and not gaveUp then
 			pcall(apply, zone)
 		end
-	end)
+	end
+	player:GetAttributeChangedSignal("LowGfx"):Connect(again)
+	Workspace:GetAttributeChangedSignal("Natal"):Connect(again)
 
 	local function step(dt: number)
 		local camera = Workspace.CurrentCamera
