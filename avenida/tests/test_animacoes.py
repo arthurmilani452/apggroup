@@ -1,5 +1,6 @@
 """As animações e cenas da fuga (F-7): o guia do dono só fala do que o código aceita, e as poses cabem no boneco de verdade."""
 import json
+import math
 import os
 import re
 import shutil
@@ -80,16 +81,19 @@ def _inside(point, name, cf, shrink):
     return all(abs(v) < size / 2 * shrink for v, size in zip(local, RIG["parts"][name]))
 
 
-@pytest.fixture(scope="module")
-def poses(tmp_path_factory):
+def _ask(tmp_path, items):
     if not os.path.exists(LUNE):
         pytest.skip("sem lune")
-    folder = tmp_path_factory.mktemp("poses")
-    ask, got = folder / "ask.json", folder / "got.json"
-    ask.write_text(json.dumps([{"clip": n, "all": True} for n in _clips()]))
+    ask, got = tmp_path / "ask.json", tmp_path / "got.json"
+    ask.write_text(json.dumps(items))
     run = subprocess.run([LUNE, "run", "avenida/tools/preview/poses", str(ask), str(got)], cwd=ROOT, capture_output=True, text=True, check=False)
     assert run.returncode == 0, run.stderr[-800:]
-    out = json.loads(got.read_text())
+    return json.loads(got.read_text())
+
+
+@pytest.fixture(scope="module")
+def poses(tmp_path_factory):
+    out = _ask(tmp_path_factory.mktemp("poses"), [{"clip": n, "all": True} for n in _clips()])
     assert len(out) > 300
     return out
 
@@ -114,3 +118,21 @@ def test_no_arm_goes_through_the_body(poses):
         for limb in ("LeftHand", "RightHand", "LeftLowerArm", "RightLowerArm"):
             for trunk in ("UpperTorso", "LowerTorso", "Head"):
                 assert not _inside(parts[limb][:3], trunk, parts[trunk], 0.8), (pose["clip"], pose["t"], limb, trunk)
+
+
+def test_sewer_camera_does_not_cross_the_body(tmp_path):
+    """No mergulho do bueiro (a viagem de 2 s do Config.Escape) a câmera segue o boneco sem entrar nele enquanto a tela está clara. O
+    boneco olha para -Z; a câmera vem de trás, da distância normal do jogo."""
+    times = [i / 60 for i in range(37)]
+    out = _ask(tmp_path, [{"sewer": max(t / 2, 1e-6)} for t in times] + [{"clip": "SewerDown", "t": t} for t in times])
+    seen = 0
+    for shot, pose in zip(out[:len(times)], out[len(times):]):
+        if shot["part"] != "dive" or shot["dark"] > 0.9:
+            continue
+        seen += 1
+        back, height, _ = shot["dive"]
+        eye = (0, height + FLOOR, back)
+        near = min(math.dist(eye, pose["parts"][n][:3]) for n in RIG["parts"] if n in pose["parts"] and n != "HumanoidRootPart")
+        assert near > 1.5, (pose["t"], shot["u"], near)
+    assert seen > 20
+    assert "CutRules.Dive(u, cfg)" in _read(SCREEN, "Cutscenes.luau")

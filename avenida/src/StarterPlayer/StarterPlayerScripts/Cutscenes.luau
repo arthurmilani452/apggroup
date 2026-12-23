@@ -556,8 +556,9 @@ function Cutscenes.Sewer(at: Vector3, to: Vector3, seconds: number?): boolean
 		elseif still then
 			return if part == "out" then home else startCF
 		elseif part == "dive" then
-			local over = CFrame.lookAt(at + Vector3.new(0, cfg.Eye * (1.2 - u), 0) - look * 0.8, at, look)
-			return startCF:Lerp(over, smooth(math.min(1, u * 1.4)))
+			local back, height, aim = CutRules.Dive(u, cfg)
+			local over = CFrame.lookAt(at + Vector3.new(0, height, 0) - look * back, at + Vector3.new(0, aim, 0), look)
+			return startCF:Lerp(over, smooth(math.min(1, u * 2)))
 		elseif part == "tunnel" then
 			return CFrame.lookAt(at + Vector3.new(0, 1, 0) - look * 0.8, at, look)
 		end

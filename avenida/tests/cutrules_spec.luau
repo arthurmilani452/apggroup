@@ -25,6 +25,16 @@ return function(t)
 	t.eq(select(3, R.Sewer(1, S)), 0, "termina aberta")
 	t.eq(select(3, R.Sewer(0.5, S)), 1, "no meio, escura: é quando o servidor passa o jogador para a saída")
 
+	-- o mergulho: fica atrás e acima, e no fim está em cima do buraco, olhando para baixo
+	local back, height, aim = R.Dive(0, S)
+	t.eq(back, S.Back)
+	t.eq(height, S.Eye)
+	t.eq(aim, S.Aim)
+	back, height, aim = R.Dive(1, S)
+	t.eq(back, 0)
+	t.eq(height, 1)
+	t.eq(aim, 0)
+
 	for i = 1, S.Rings do
 		local r = R.Ring(0.4, i, S.Rings)
 		t.check(r >= 0 and r <= 1, "anel")

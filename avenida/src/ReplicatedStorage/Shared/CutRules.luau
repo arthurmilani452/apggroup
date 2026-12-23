@@ -3,6 +3,8 @@
 	  • Clock(elapsed, seconds, arrivedAt, gate) - o andamento da cena do bueiro (0 a 1): espera em `gate` até o jogador chegar na
 	                              saída (arrivedAt = quantos segundos depois do começo; nil = ainda não)
 	  • Sewer(alpha, cfg)       - ("dive" | "tunnel" | "out", quanto daquela parte já passou, quanto a tela está escura)
+	  • Dive(u, cfg)            - a câmera do mergulho, contada do buraco: (quanto atrás, que altura, que altura ela mira). Olha o boneco
+	                              pular de trás e de cima e só depois entra atrás dele: não pode atravessar o corpo
 	  • Ring(u, i, count)       - o tamanho (0 a 1) do anel i do túnel: nasce pequeno no fundo e cresce até passar pela câmera
 	  • Pull(alpha)             - a câmera do "ESCAPOU!": vai longe depressa e volta ao lugar no fim, sem pulo (0 a 1)
 	  • Numbers(names)          - os nomes dos quadros que são números, em ordem
@@ -39,6 +41,11 @@ function CutRules.Sewer(alpha: number, cfg: { Dive: number, Gate: number }): (st
 	end
 	local u = math.clamp((alpha - cfg.Gate) / (1 - cfg.Gate), 0, 1)
 	return "out", u, 1 - smooth(u / 0.6)
+end
+
+function CutRules.Dive(u: number, cfg: { Back: number, Eye: number, Aim: number, Plunge: number }): (number, number, number)
+	local left = 1 - smooth((u - cfg.Plunge) / (1 - cfg.Plunge))
+	return cfg.Back * left, 1 + (cfg.Eye - 1) * left, cfg.Aim * left
 end
 
 function CutRules.Ring(u: number, i: number, count: number): number

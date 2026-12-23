@@ -1130,8 +1130,9 @@ Config.Cutscenes = {
 	Show = { Seconds = 2, Offset = { -16, 6, 88 }, Near = { Posto = 0.75 }, LookUp = 1, Push = 0.25, Caption = true },
 	-- a viagem pelo bueiro (dura a viagem do servidor): até Dive da cena a câmera mergulha no buraco e a tela escurece, até Gate é o
 	-- túnel (Rings anéis passando), e dali abre na saída; se o servidor demora a pôr o jogador lá, espera até Hold s no escuro
-	-- Eye = de que altura olha o buraco (studs); Near = a esta distância da saída o jogador já chegou
-	Sewer = { Dive = 0.3, Gate = 0.64, Hold = 1.2, Eye = 5, Near = 14, Rings = 7, Ring = { 74, 104, 120 }, Water = { 92, 190, 236 }, Drops = 6 },
+	-- o mergulho: a câmera fica Back studs atrás e Eye acima do buraco, mirando Aim acima dele, até Plunge (parte do Dive), e aí entra
+	-- atrás do boneco; Near = a esta distância da saída o jogador já chegou
+	Sewer = { Dive = 0.3, Gate = 0.64, Hold = 1.2, Back = 7, Eye = 7.5, Aim = 2.5, Plunge = 0.55, Near = 14, Rings = 7, Ring = { 74, 104, 120 }, Water = { 92, 190, 236 }, Drops = 6 },
 	-- despistou a polícia: o letreiro e a câmera se afastando (Pull = quantas vezes mais longe, Up = studs mais alto) e voltando
 	Escaped = { Seconds = 1.5, Pull = 0.75, Up = 2.5, Size = 84, Y = 0.28, Fade = 0.3 },
 }

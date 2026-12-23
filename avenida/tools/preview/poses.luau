@@ -4,6 +4,8 @@
 	  lune run avenida/tools/preview/poses entrada.json saida.json     (rode da pasta do repositório)
 	entrada: [ { "clip": "Punch", "t": 0.1 }, ... ]  (sem "t": o clipe inteiro, 1 quadro a cada 1/30 s, com "all": true)
 	saída:   [ { "clip", "t", "parts": { peça: [x, y, z, r00..r22] } } ]  com a raiz (HumanoidRootPart) na origem
+	também: { "cloud": 16 } -> { "balls": as bolas do EscapeFxRules.Cloud }, e { "sewer": 0.5 } -> { "part", "u", "dark", "rings", "dive": [atrás, altura, mira] } da cena
+	do bueiro (CutRules, com os números do Config.Cutscenes.Sewer)
 ]]
 
 local fs = require("@lune/fs")
@@ -68,8 +70,25 @@ local function solve(angles: { [string]: { number } }): { [string]: CF }
 	return parts
 end
 
+local function shared(name: string): any
+	return luau.load(fs.readFile("avenida/src/ReplicatedStorage/Shared/" .. name .. ".luau"))()
+end
+
 local out = {}
 for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
+	if ask.cloud then
+		table.insert(out, { balls = shared("EscapeFxRules").Cloud(ask.cloud) })
+		continue
+	elseif ask.sewer then
+		local Cut, cfg = shared("CutRules"), shared("Config").Cutscenes.Sewer
+		local part, u, dark = Cut.Sewer(ask.sewer, cfg)
+		local rings = {}
+		for i = 1, cfg.Rings do
+			rings[i] = Cut.Ring(u, i, cfg.Rings)
+		end
+		table.insert(out, { part = part, u = u, dark = dark, rings = rings, dive = { Cut.Dive(u, cfg) } } :: any)
+		continue
+	end
 	local clip = BodyClips.Get(ask.clip) or error("clipe que não existe: " .. tostring(ask.clip))
 	local times = { ask.t }
 	if ask.all then
