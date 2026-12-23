@@ -85,7 +85,9 @@ def test_light_and_solid(name):
     objects = m.realize()
     m.lighten(objects)
     count = sum(len(o.data.polygons) for o in objects)
-    assert count == rows()[name]["triangles"]
+    # até 2 de diferença: a ordem das faces das bolas muda a cada vez que o Blender roda, e com ela os raios sorteados do hidden.py;
+    # uma face quase toda enterrada (a da bolinha na ponta da coroa) ora sai, ora fica
+    assert abs(count - rows()[name]["triangles"]) <= 2, (count, rows()[name]["triangles"])
     again = m.lighten(objects)
     assert again <= 0.01 * count, f"{again} faces escondidas sobraram"
 
