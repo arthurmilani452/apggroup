@@ -1,12 +1,15 @@
 """Os modelos do Natal (art/blender/Natal.py, plano 2026-12-23-avenida-natal, frente A): as medidas, os tetos de triângulos, as lâmpadas
 em Luz1, Luz2 e Luz3, o lado de +Z da base livre para o Ladrão Noel, a barriga do varal, a origem do gorro, nada de face que ninguém vê
-nem de verso aparecendo, e os ícones. Os nomes no Config.Models são de quem monta a praça."""
+nem de verso aparecendo, os ícones e os sons (art/sons/natal.py). Os nomes no Config.Models são de quem monta a praça."""
 import importlib
+import importlib.util
 import math
 import os
 import random
+import shutil
 import sys
 
+import numpy as np
 import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -262,3 +265,73 @@ def test_icons(name):
         assert all(alpha.getpixel(p) == 0 for p in ((0, 0), (511, 0), (0, 511), (511, 511)))
         x0, y0, x1, y1 = alpha.getbbox()
         assert x0 >= 2 and y0 >= 2 and x1 <= 510 and y1 <= 510 and max(x1 - x0, y1 - y0) >= 400
+
+
+# ---------------------------------------------------------------- os sons
+SONS = os.path.join(HERE, "..", "art", "sons")
+needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="sem ffmpeg")
+
+
+def _load_sounds():
+    """O natal.py importa o make e o ui da pasta dele; outros art/*/make.py existem, então os nomes voltam ao que eram."""
+    before, path = {n: sys.modules.get(n) for n in ("make", "ui")}, list(sys.path)
+    try:
+        for name in ("make", "ui", "natal"):
+            spec = importlib.util.spec_from_file_location(name if name != "natal" else "sons_natal", os.path.join(SONS, name + ".py"))
+            module = importlib.util.module_from_spec(spec)
+            if name != "natal":
+                sys.modules[name] = module
+            spec.loader.exec_module(module)
+        return module
+    finally:
+        sys.path[:] = path
+        for name, old in before.items():
+            if old is None:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = old
+
+
+sons = _load_sounds()
+
+
+def _sound(name):
+    return sons.make.decode(os.path.join(SONS, "natal", name + ".ogg"))
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("name, target, shortest, longest", [("presente", -24, 0.8, 1.6), ("caixinha", -30, 16, 24)])
+def test_sound_length_and_loudness(name, target, shortest, longest):
+    assert sorted(os.listdir(os.path.join(SONS, "natal"))) == sorted(n + ".ogg" for n in sons.SOUNDS) == ["caixinha.ogg", "presente.ogg"]
+    x = _sound(name)
+    got, seconds = sons.make.measure(x), len(x) / sons.RATE
+    assert shortest <= seconds <= longest, seconds
+    assert abs(got["I"] - target) <= 1.0 and got["TP"] <= -5.5, got
+
+
+@needs_ffmpeg
+def test_gift_sound_starts_and_ends_quiet():
+    x = _sound("presente")
+    assert x.shape[1] == 1 and np.max(np.abs(x[-200:])) < 0.004 and abs(x[0, 0]) < 0.01
+
+
+@needs_ffmpeg
+def test_music_box_loop_has_no_seam():
+    """16 compassos exatos em estéreo; na volta, o salto é menor que os saltos comuns do próprio som e o volume não muda."""
+    x = _sound("caixinha")
+    assert x.shape == (sons.BARS * 4 * sons.BEAT, 2)
+    jump, usual, change = sons.seam(x)
+    assert jump <= usual and abs(change) <= 1.5, (jump, usual, change)
+
+
+@needs_ffmpeg
+def test_music_box_plays_the_tune():
+    """Em cada nota da melodia, a frequência dela está entre as fortes do trecho: o arquivo toca a partitura do natal.py."""
+    x = _sound("caixinha").mean(axis=1)
+    assert len(sons.tune()) == 51 and len(sons.HARMONY.split()) == sons.BARS
+    for beat, name in sons.tune():
+        start = int(sons.LEAD * sons.RATE + beat * sons.BEAT) + 400
+        part = np.take(x, np.arange(start, start + 7000), mode="wrap") * np.hanning(7000)
+        spectrum, f = np.abs(np.fft.rfft(part, 1 << 16)), np.fft.rfftfreq(1 << 16, 1 / sons.RATE)
+        high = (f > 740) & (f < 1300)
+        assert abs(f[high][np.argmax(spectrum[high])] / sons.frequency(name) - 1) < 0.02, (beat, name)
