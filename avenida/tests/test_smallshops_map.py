@@ -331,10 +331,10 @@ def test_block_sign_leaves_with_the_blocks(mapa):
 
 
 def test_part_count_per_shop(mapa):
-    """Cada lojinha tem no máximo 45 peças (o mapa inteiro tem teto, test_part_budget)."""
+    """Cada lojinha tem no máximo 46 peças, com a base da lâmpada de alarme (o mapa inteiro tem teto, test_part_budget)."""
     _, _, models, _ = mapa
     counts = {sid: sum(1 for p in _walk(models[sid]) if p.get("class") in PART_CLASSES) for sid in IDS}
-    assert max(counts.values()) <= 45, counts
+    assert max(counts.values()) <= 46, counts
 
 
 def test_models_follow_the_contract():

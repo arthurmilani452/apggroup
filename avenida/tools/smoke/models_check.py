@@ -12,7 +12,7 @@ game_check.py) e, para cada nome de Config.Models com ID:
      ("pivot": true no models.json) têm de ter a peça Pivot (a origem que o Swaps usa), com o centro da caixa no frame
      dela igual ao do Blender (no pé e sem o giro de 180 graus do importador), e um ID no Config.Models;
   2. roda o Models.Init de verdade e confere Models3D: todo modelo chegou, sem scripts, cada MeshPart pintada com a cor
-     do nome (e o material, quando o nome tem um), e os que trocam peça do terreno (Cofre, Malote, Pistao*) com o maior
+     do nome, ou a da neve durante o Natal (e o material, quando o nome tem um), e os que trocam peça do terreno (Cofre, Malote, Pistao*) com o maior
      lado igual ao da peça (ModelNames.FitSizes);
   3. monta cada arma com o WeaponBuilder: o modelo 3D entra (Model3D), com o maior lado do tamanho da arma e as peças
      feitas por código escondidas.
@@ -139,6 +139,7 @@ end
 
 -- 2) o Models.Init de verdade
 local Models = require(GameFolder.Models)
+local NatalRules = require(Shared.NatalRules)
 local okInit, errInit = pcall(Models.Init)
 out.init = {{ ok = okInit, err = if okInit then false else tostring(errInit) }}
 local folder = ReplicatedStorage:FindFirstChild("Models3D")
@@ -154,6 +155,10 @@ for name, id in Config.Models do
 				if d:IsA("BasePart") and d.Name ~= "Pivot" then -- a Pivot não tem cor: o Swaps apaga ela no clone
 					row.parts += 1
 					local hex, material = ModelNames.Parse(d.Name)
+					if hex and Models.Natal() then -- no Natal, a neve do NatalRules nas folhas e nos telhados
+						local label = string.match(d.Name, "^(.-)_%x%x%x%x%x%x") or ""
+						hex = string.upper(NatalRules.SnowColor(name, label, hex) or hex)
+					end
 					if not hex then
 						table.insert(row.wrong, d.Name .. ": nome sem cor")
 					elseif string.upper(d.Color:ToHex()) ~= hex then
