@@ -25,6 +25,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BodyClips = require(Shared:WaitForChild("BodyClips"))
 local Config = require(Shared:WaitForChild("Config"))
 local EscapeFxRules = require(Shared:WaitForChild("EscapeFxRules"))
+local StoreRules = require(Shared:WaitForChild("StoreRules"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local FX = require(script.Parent:WaitForChild("FX"))
 
@@ -182,12 +183,23 @@ local function startRide(model: Model)
 	end
 end
 
+-- a prancha de mentira que voa no tombo tem as cores do estilo de quem caiu (a loja de Robux)
+local function paint(board: Model, style: any)
+	for _, d in board:GetDescendants() do
+		local color = d:IsA("BasePart") and StoreRules.SkateColor(Config.Store, style, string.match(d.Name, "^(.-)_%x%x%x%x%x%x") or "")
+		if color then
+			(d :: BasePart).Color = Color3.fromHex(color)
+		end
+	end
+end
+
 local function flySkate(root: BasePart, ground: Vector3)
 	if lowGfx() then
 		return
 	end
 	local board = FX.Prop("Skate")
 	if board then
+		paint(board, root.Parent and root.Parent:GetAttribute("SkateStyle"))
 		local look = flatLook(root)
 		FX.Toss(board, CFrame.lookAlong(ground + Vector3.new(0, 0.5, 0), look), look * 14 + Vector3.new(0, 20, 0), Vector3.new(7, 2, 0), 1.2, ground.Y + 0.5)
 	end
@@ -435,6 +447,11 @@ function EscapeFX.Start()
 			end
 		end
 		conns[player] = character:GetAttributeChangedSignal("Skate"):Connect(refresh)
+		character:GetAttributeChangedSignal("SkateStyle"):Connect(function()
+			if riding[character] then
+				FX.Play("SkateTrail", character, { on = true }) -- trocou de estilo andando: o rastro novo no lugar do velho
+			end
+		end)
 		task.spawn(function()
 			character:WaitForChild("HumanoidRootPart", 10)
 			refresh()

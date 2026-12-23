@@ -549,3 +549,26 @@ Evento de 23 de dezembro a 6 de janeiro (`Config.Natal`): árvore gigante no lug
 **Conferido no ar:** o código igual ao do arquivo (124 de 124); os 464 arquivos do jogo aprovados pelo Roblox; `game_check` 247 ok, `terrain_check` 144, `guards_check` 120, `screens_check` 98, `natal_check` 38, `museum_ui_check` 37, `museum_check` 24, `ranking_check` 24, `escape_check` 24, `police_check` 20, `smallshops_check` 19, `anim_check` 18 e as outras sete conferências sem falha.
 
 **Não conferido:** ninguém abriu o jogo no Studio nem num celular para esta versão, o desempenho não foi medido, e segurar E no Ladrão Noel com um jogador de verdade não foi testado.
+
+## Loja de Robux (23/12/2026, pronta e ainda não publicada)
+
+Quatro vendas, todas de enfeite. Ninguém fica mais forte, mais rápido nem mais rico por pagar.
+
+| Item | Robux | O que dá |
+|---|---|---|
+| VIP | 149, uma vez (passe) | nome dourado no chat e na placa da base, e a pose do VIP |
+| Skate de estilo | 99, uma vez (passe) | cinco pinturas com rastro para o skate do Ferro-Velho |
+| Festa na Avenida | 49, cada vez (produto) | 25 s de fogos e confete para o servidor inteiro, com o nome de quem comprou |
+| Servidor privado | 49 por mês | jogar só com os amigos; compra-se na página do jogo |
+
+- **Decisão L1: a loja só aparece quando houver algo à venda.** Os números dos passes e do produto ficam no `Config.Store`; com 0, o item não existe para o jogador, e com todos em 0 o botão LOJA some.
+- **Decisão L2: quem decide é o servidor.** Ele pergunta ao Roblox quem tem o passe e só entrega a festa com o recibo do Roblox. Cada recibo vale uma festa: fica guardado no save, então repetir o aviso não dá outra.
+- **Decisão L3: festa paga não se perde.** Se o jogador sair antes de ela tocar, toca quando ele voltar. Duas festas seguidas entram em fila.
+- **Decisão L4: o estilo não dá o skate.** Quem não comprou o skate no Ferro-Velho (com dinheiro do jogo) vê isso escrito antes de comprar o estilo.
+- **Decisão L5: o cartão do servidor privado explica onde comprar**, porque o Roblox não deixa vender isso de dentro do jogo.
+- **Decisão L6: com gráficos baixos ou "Menos movimento", a festa tem menos foguetes** e o cartaz com o nome continua.
+- **Decisão L7: um efeito do dono no `SkateTrail` vale só para o skate de sempre.** Quem comprou um estilo continua vendo o rastro dele.
+
+**Falta para vender (cada passo com o sim do dono):** criar os dois passes e o produto no Roblox, ligar o servidor privado, enviar as 5 imagens e o som, pôr os números no `Config.Store` e publicar.
+
+**Não conferido:** nenhuma compra de verdade foi feita; ninguém ouviu o som dos fogos; o desempenho da festa num celular não foi medido.

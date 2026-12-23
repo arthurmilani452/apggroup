@@ -30,6 +30,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local EscapeRules = require(ReplicatedStorage.Shared.EscapeRules)
+local StoreRules = require(ReplicatedStorage.Shared.StoreRules)
 local PoliceRules = require(ReplicatedStorage.Shared.PoliceRules)
 local Registry = require(script.Parent.Registry)
 
@@ -463,16 +464,33 @@ local function unmount(s: State)
 	s.skateBody = nil
 end
 
+-- as cores do estilo (a loja de Robux) nas peças do modelo; o Classico fica com as dele
+local function paintSkate(model: Instance, style: string)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			local label, own = string.match(d.Name, "^(.-)_(%x%x%x%x%x%x)")
+			if label and own then
+				d.Color = Color3.fromHex(StoreRules.SkateColor(Config.Store, style, label) or own)
+			end
+		end
+	end
+end
+
+local function styleOf(player: any): string
+	return if Registry.Store then Registry.Store.StyleOf(player) else Config.Store.Skates.Order[1]
+end
+
 local function makeSkate(): Model
 	local from = template("Skate")
 	if from then
 		return from:Clone()
 	end
-	local model = Instance.new("Model") -- sem o modelo do Blender: a prancha e as rodas
-	block(model, Vector3.new(1.3, 0.2, 3.4), Color3.fromRGB(255, 106, 90))
+	local model = Instance.new("Model") -- sem o modelo do Blender: a prancha e as rodas, com os nomes que o paintSkate lê
+	block(model, Vector3.new(1.3, 0.2, 3.4), Color3.fromRGB(255, 106, 90)).Name = "Prancha_FF6A5A"
 	for _, x in { -0.45, 0.45 } do
 		for _, z in { -1.1, 1.1 } do
 			local wheel = block(model, Vector3.new(0.4, 0.4, 0.4), Color3.fromRGB(250, 250, 250), Enum.PartType.Ball)
+			wheel.Name = "Roda_FAFAFA"
 			wheel.CFrame = CFrame.new(x, -0.25, z)
 		end
 	end
@@ -480,9 +498,11 @@ local function makeSkate(): Model
 end
 
 -- o skate debaixo dos pés, soldado na raiz: o boneco sobe a altura da prancha
-local function mount(s: State, character: Model, root: BasePart, humanoid: Humanoid)
+local function mount(player: any, s: State, character: Model, root: BasePart, humanoid: Humanoid)
 	local model = makeSkate()
 	model.Name = "Skate"
+	local style = styleOf(player)
+	paintSkate(model, style)
 	local body = model:FindFirstChildWhichIsA("BasePart", true)
 	if not body then
 		model:Destroy()
@@ -506,6 +526,7 @@ local function mount(s: State, character: Model, root: BasePart, humanoid: Human
 	end
 	humanoid.HipHeight += lift
 	model.Parent = character
+	character:SetAttribute("SkateStyle", style) -- antes do Skate: o rastro (EscapeFX) já nasce no estilo certo
 	character:SetAttribute("Skate", true)
 	s.skateModel, s.skateBody, s.skateLift = model, character, lift
 end
@@ -545,11 +566,20 @@ local function toggleSkate(player: any, s: State, own: any, root: BasePart, char
 	humanoid:UnequipTools()
 	s.skateOn = true
 	s.skateFallen = nil
-	mount(s, character, root, humanoid)
+	mount(player, s, character, root, humanoid)
 	refreshSpeed(player)
 	anim(player, "SkateOn", root.Position)
 	notify(player, "SKATE_ON", nil, "good")
 	return true, nil
+end
+
+-- a loja avisa: escolheu outro estilo (ou o passe acabou de valer). O skate que está nos pés muda na hora
+function Escape.Restyle(player: any, style: string)
+	local s = states[player]
+	if s and s.skateModel and s.skateBody then
+		paintSkate(s.skateModel, style)
+		s.skateBody:SetAttribute("SkateStyle", style)
+	end
 end
 
 -- o Combat avisa: tomou um golpe. O nocaute tira do skate; um golpe só derruba por FallTime s
@@ -586,7 +616,7 @@ local function stepSkate(player: any, s: State, now: number)
 		skateOff(player, s)
 	elseif s.skateFallen and now >= s.skateFallen then
 		s.skateFallen = nil
-		mount(s, character, root, humanoid)
+		mount(player, s, character, root, humanoid)
 		refreshSpeed(player)
 	end
 end

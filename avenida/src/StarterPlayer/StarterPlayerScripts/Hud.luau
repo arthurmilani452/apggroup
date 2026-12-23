@@ -8,6 +8,8 @@
 	  Hud.Update(snapshot)  - recebe o State do servidor
 	  Hud.OnBase            - função chamada ao tocar em Base (a Tarefa 14 liga o painel da base)
 	  Hud.OnPhone           - função chamada ao tocar em Golpes (o celular com a lista)
+	  Hud.OnStore           - função chamada ao tocar em LOJA (a de Robux; o botão só existe com alguma coisa à venda)
+	  Hud.OnPose            - função chamada ao tocar em POSE (o botão só aparece para quem tem o VIP)
 	  Hud.OnSettings        - função chamada ao tocar em Ajustes (painel de gráficos baixos)
 	  Hud.OnFeedback        - função chamada ao tocar em Opinião (painel de estrelas e texto)
 	  Hud.BaseRect()        - posição e tamanho do botão Base na tela (a seta do tutorial aponta para ele)
@@ -34,6 +36,7 @@ local Locale = require(Shared:WaitForChild("Locale"))
 local ShopBook = require(Shared:WaitForChild("ShopBook"))
 local StockRules = require(Shared:WaitForChild("StockRules"))
 local RankingRules = require(Shared:WaitForChild("RankingRules"))
+local StoreRules = require(Shared:WaitForChild("StoreRules"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
 
@@ -43,9 +46,14 @@ Hud.OnPhone = nil :: (() -> ())?
 Hud.OnSettings = nil :: (() -> ())?
 Hud.OnFeedback = nil :: (() -> ())?
 Hud.OnStockHeight = nil :: ((number) -> ())?
+Hud.OnStore = nil :: (() -> ())?
+Hud.OnPose = nil :: (() -> ())?
 
 local C = UI.Colors
 local L = Config.UI.Hud
+-- a coluna da esquerda: a linha da LOJA só existe com alguma coisa à venda
+local SMALL_ROWS = if StoreRules.Open(Config.Store) then 2 else 1
+local LEFT_H = L.WalletH + L.IncomeH + L.StaminaH + L.BaseH + L.SmallH * SMALL_ROWS + L.Gap * (3 + SMALL_ROWS)
 local COUNTERS = { "Comum", "Raro", "Epico", "Parts" } -- ordem dos contadores da direita
 -- ícone de cada contador: nome do arquivo em avenida/art/icons (chave de AssetIds)
 local COUNTER_ICON = { Comum = "decod_comum", Raro = "decod_raro", Epico = "decod_epico", Parts = "pecas" }
@@ -57,6 +65,8 @@ local staminaLabel: TextLabel? = nil
 local counterLabels: { [string]: TextLabel } = {}
 local counterColumn: Frame? = nil
 local baseButton: GuiObject? = nil
+local storeButton: GuiObject? = nil
+local poseButton: GuiObject? = nil
 local lastWallet: number? = nil
 local characterConns: { RBXScriptConnection } = {}
 local stockChip: Frame? = nil
@@ -135,12 +145,20 @@ end
 -- Montagem
 ---------------------------------------------------------------------
 
+-- a POSE é de quem tem o VIP: sem ela, a LOJA ocupa a linha inteira
+local function showPose(on: boolean)
+	if storeButton and poseButton then
+		poseButton.Visible = on
+		storeButton.Size = UDim2.fromOffset(if on then (L.ChipW - L.Gap) // 2 else L.ChipW, L.SmallH)
+	end
+end
+
 local function buildLeft(root: Instance)
 	local column = UI.create("Frame", {
 		Name = "Left",
 		BackgroundTransparency = 1,
 		Position = UDim2.fromOffset(L.Margin, UI.TOP_INSET + L.Margin),
-		Size = UDim2.fromOffset(L.ChipW, L.WalletH + L.IncomeH + L.StaminaH + L.BaseH + L.SmallH + L.Gap * 4),
+		Size = UDim2.fromOffset(L.ChipW, LEFT_H),
 		Parent = root,
 	})
 	UI.autoScale(column)
@@ -210,14 +228,16 @@ local function buildLeft(root: Instance)
 		Parent = back,
 	})
 
-	-- dois botões grandes (Base e Golpes) com o desenho em cima, e dois menores (Ajustes e Opinião) com o desenho do lado
+	-- dois botões grandes (Base e Golpes) com o desenho em cima, e os menores com o desenho do lado: Ajustes e Opinião e, embaixo, a
+	-- LOJA (a linha inteira) e a POSE de quem é VIP (aí dividem a linha)
 	local half = (L.ChipW - L.Gap) // 2
 	local top = L.WalletH + L.IncomeH + L.StaminaH + L.Gap * 2
-	local function menu(name: string, col: number, small: boolean, color: Color3, image: string, letters: string, key: string, press: () -> ())
+	local function menu(name: string, col: number, row: number, color: Color3, image: string, letters: string, key: string, press: () -> ())
+		local small = row > 0
 		local h = if small then L.SmallH else L.BaseH
 		local button, text = UI.button({
 			Name = name,
-			Position = UDim2.fromOffset(col * (half + L.Gap), if small then top + L.BaseH + L.Gap else top),
+			Position = UDim2.fromOffset(col * (half + L.Gap), if small then top + L.BaseH + L.Gap + (row - 1) * (L.SmallH + L.Gap) else top),
 			Size = UDim2.fromOffset(half, h),
 			BackgroundColor3 = color,
 			Parent = column,
@@ -236,26 +256,40 @@ local function buildLeft(root: Instance)
 		end
 		return button
 	end
-	baseButton = menu("Base", 0, false, C.Blue, "casa", Locale.T("HUD_ICON_Base"), "HUD_BASE", function()
+	baseButton = menu("Base", 0, 0, C.Blue, "casa", Locale.T("HUD_ICON_Base"), "HUD_BASE", function()
 		if Hud.OnBase then
 			Hud.OnBase()
 		end
 	end)
-	menu("Phone", 1, false, C.Orange, "celular", Locale.T("HUD_ICON_Phone"), "HUD_PHONE", function()
+	menu("Phone", 1, 0, C.Orange, "celular", Locale.T("HUD_ICON_Phone"), "HUD_PHONE", function()
 		if Hud.OnPhone then
 			Hud.OnPhone()
 		end
 	end)
-	menu("Settings", 0, true, C.Gray, "ajustes", Locale.T("HUD_ICON_Settings"), "HUD_SETTINGS", function()
+	menu("Settings", 0, 1, C.Gray, "ajustes", Locale.T("HUD_ICON_Settings"), "HUD_SETTINGS", function()
 		if Hud.OnSettings then
 			Hud.OnSettings()
 		end
 	end)
-	menu("Feedback", 1, true, C.Purple, "opiniao", Locale.T("HUD_ICON_Feedback"), "HUD_FEEDBACK", function()
+	menu("Feedback", 1, 1, C.Purple, "opiniao", Locale.T("HUD_ICON_Feedback"), "HUD_FEEDBACK", function()
 		if Hud.OnFeedback then
 			Hud.OnFeedback()
 		end
 	end)
+	if SMALL_ROWS < 2 then
+		return
+	end
+	storeButton = menu("Store", 0, 2, C.Pink, "loja", Locale.T("HUD_ICON_Store"), "HUD_STORE", function()
+		if Hud.OnStore then
+			Hud.OnStore()
+		end
+	end)
+	poseButton = menu("Pose", 1, 2, C.Orange, "vip", Locale.T("HUD_ICON_Pose"), "HUD_POSE", function()
+		if Hud.OnPose then
+			Hud.OnPose()
+		end
+	end)
+	showPose(false)
 end
 
 local function buildRight(root: Instance)
@@ -322,7 +356,7 @@ function Hud.PlaceCounters()
 	local view, top = UI.viewport(), UI.TOP_INSET + L.Margin
 	local listShown = RankingRules.ListShown(UserInputService.TouchEnabled, view.X, view.Y)
 	if listShown then
-		top += math.ceil((L.WalletH + L.IncomeH + L.StaminaH + L.BaseH + L.SmallH + L.Gap * 5) * UI.currentScale())
+		top += math.ceil((LEFT_H + L.Gap) * UI.currentScale())
 	end
 	column.AnchorPoint = Vector2.new(if listShown then 0 else 1, 0)
 	column.Position = if listShown then UDim2.fromOffset(L.Margin, top) else UDim2.new(1, -L.Margin, 0, top)
@@ -481,7 +515,7 @@ function Hud.CenterTop(): number
 	if view.Y <= view.X then
 		return top
 	end
-	return top + math.floor((L.WalletH + L.IncomeH + L.StaminaH + L.BaseH + L.SmallH + L.Gap * 5) * UI.currentScale())
+	return top + math.floor((LEFT_H + L.Gap) * UI.currentScale())
 end
 
 function Hud.SetStockHidden(hidden: boolean)
@@ -557,6 +591,7 @@ function Hud.Update(snapshot: { [string]: any })
 	if income and incomeLabel then
 		incomeLabel.Text = Locale.T("HUD_INCOME", { amount = Format.Number(income, 0, if Locale.Language() == "pt" then "." else ",") })
 	end
+	showPose(type(snapshot.Store) == "table" and snapshot.Store.Vip == true)
 	local decoders = snapshot.Decoders
 	for _, name in COUNTERS do
 		local label = counterLabels[name]

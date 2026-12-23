@@ -65,6 +65,7 @@ local function defaultData()
 		Stats = { Robberies = 0, Invasions = 0, Loot = 0, Delivered = 0, InvasionTries = 0, FirstHeistLogged = false, FirstInvasionLogged = false, ShopsRobbed = {} },
 		SaveSeq = 0,
 		Week = { Key = "", Earned = 0 }, -- ranking: o que ganhou na semana Key (RankingRules.AddEarned zera na semana nova)
+		Store = { Style = "Classico", Owed = 0, Receipts = {} }, -- a loja de Robux: o skate escolhido, festas pagas a dar e os recibos
 		Natal = { Day = 0, Count = 0 }, -- Natal: o dia do último presente (NatalRules.Day) e quantos já pegou
 	}
 end

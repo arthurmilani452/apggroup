@@ -8,6 +8,7 @@
 	  • PanelKit.Chip(...)               - "pílula" com ícone/legenda e valor
 	  • PanelKit.Style(botão, texto, "green"|"gray", texto) - cor e texto de um botão de compra
 	  • PanelKit.Buy(botão, tipo, id, snapshot) - confere igual ao servidor (PurchaseRules), chama Buy:InvokeServer sem duplicar; devolve true se comprou
+	  • PanelKit.Stage(área, modelo, giro) - a peça 3D girando no quadro
 	  • PanelKit.Inside(parte, posição)  - teste de caixa no espaço local da parte (igual ao do servidor)
 	O servidor decide tudo: aqui só pedimos e mostramos a resposta.
 ]]
@@ -15,6 +16,7 @@
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -453,6 +455,82 @@ function PanelKit.Scroller(props: { [string]: any }, children: { Instance }?): S
 	props.ScrollBarThickness = P.ScrollBar
 	props.ScrollBarImageColor3 = C.TextSoft
 	return UI.create("ScrollingFrame", props, children)
+end
+
+---------------------------------------------------------------------
+-- Uma peça 3D girando num quadro (o Ferro-Velho e a LOJA): arrasta para virar; sozinha, gira `spinning` radianos por segundo
+---------------------------------------------------------------------
+function PanelKit.Stage(area: GuiObject, model: Model, spinning: number): ViewportFrame
+	local view = UI.create("ViewportFrame", {
+		Name = "Weapon",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Ambient = Color3.fromRGB(176, 176, 196),
+		LightColor = C.Paper,
+		LightDirection = Vector3.new(-0.5, -0.9, -1),
+		Active = true,
+		ZIndex = 6,
+		Parent = area,
+	})
+	local fov = 30
+	local camera = UI.create("Camera", { FieldOfView = fov, Parent = view })
+	view.CurrentCamera = camera
+	model.Parent = view
+	-- a caixa sai nos eixos em que a arma foi desenhada (Y em pé, -Z para a frente), não nos da pega (um cilindro deitado)
+	model.PrimaryPart = nil
+	model.WorldPivot = CFrame.new(model.WorldPivot.Position)
+	local center, size = model:GetBoundingBox()
+	local fromCenter = center:ToObjectSpace(model:GetPivot())
+	-- tacos, pé de cabra e estilingue ficam em pé, tombados; o que é comprido para a frente (chinelo, pistola) é visto de cima
+	local tall = size.Y >= size.X and size.Y >= size.Z
+	local lean = if tall then 0.62 else 0.42
+	local pose = if tall then CFrame.Angles(0, 0, -lean) else CFrame.Angles(lean, 0, 0.12)
+	local wide = math.sqrt(size.X ^ 2 + size.Z ^ 2) -- a largura no pior ponto do giro
+	local h = size.Y * math.cos(lean) + wide * math.sin(lean)
+	local w = if tall then size.Y * math.sin(lean) + wide * math.cos(lean) else wide
+	local function frame()
+		local px = view.AbsoluteSize
+		local aspect = if px.Y > 0 then math.clamp(px.X / px.Y, 0.5, 2) else 1
+		local distance = math.max(h, w / aspect) / 2 / math.tan(math.rad(fov / 2)) * 1.05 + wide / 2
+		camera.CFrame = CFrame.new(0, 0, distance)
+	end
+	local yaw = 0.7
+	local function turn()
+		model:PivotTo(pose * CFrame.Angles(0, yaw, 0) * fromCenter)
+	end
+	frame()
+	turn()
+	view:GetPropertyChangedSignal("AbsoluteSize"):Connect(frame)
+	local drag: InputObject?, startX, startYaw = nil, 0, 0
+	view.InputBegan:Connect(function(event: InputObject)
+		if event.UserInputType == Enum.UserInputType.MouseButton1 or event.UserInputType == Enum.UserInputType.Touch then
+			drag, startX, startYaw = event, event.Position.X, yaw
+		end
+	end)
+	view.InputChanged:Connect(function(event: InputObject)
+		if drag and (event == drag or event.UserInputType == Enum.UserInputType.MouseMovement) then
+			yaw = startYaw + (event.Position.X - startX) * 0.025
+			turn()
+		end
+	end)
+	view.InputEnded:Connect(function(event: InputObject)
+		if event == drag or event.UserInputType == Enum.UserInputType.MouseButton1 then
+			drag = nil
+		end
+	end)
+	-- gira devagar sozinha enquanto ninguém arrasta; para quando o cartão troca de peça ou a loja fecha
+	if not UI.lessMotion() then
+		local spin = RunService.RenderStepped:Connect(function(dt: number)
+			if not drag then
+				yaw += spinning * dt
+				turn()
+			end
+		end)
+		view.Destroying:Once(function()
+			spin:Disconnect()
+		end)
+	end
+	return view
 end
 
 return PanelKit

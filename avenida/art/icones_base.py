@@ -41,6 +41,7 @@ DARK, DARKER = lp.rgb(58, 64, 96), lp.rgb(30, 34, 56)
 BILL, BILL_DARK = lp.rgb(70, 205, 96), lp.rgb(30, 150, 66)
 GLOW, LIGHT, SCREEN = lp.rgb(255, 226, 110), lp.rgb(120, 255, 150), lp.rgb(70, 226, 255)
 GRASS = lp.rgb(92, 204, 70)
+ROSA, ROSA_ESCURO = lp.rgb(255, 84, 156), lp.rgb(206, 40, 112)
 NEON, METAL = {"material": "Neon"}, {"material": "Metal"}
 
 
@@ -364,11 +365,144 @@ def noel():
     return m
 
 
+def shape_fita(bm, pontos, largura, grossura):
+    """Uma fita que segue `pontos` (x, y), com a largura ao longo de Z: cantos vivos, pontas retas."""
+    fila = []
+    for i, (x, y) in enumerate(pontos):
+        ax, ay = pontos[max(0, i - 1)]
+        bx, by = pontos[min(len(pontos) - 1, i + 1)]
+        long = math.hypot(bx - ax, by - ay) or 1
+        nx, ny = -(by - ay) / long * grossura / 2, (bx - ax) / long * grossura / 2
+        fila.append([bm.verts.new((x + sx * nx, y + sx * ny, sz * largura / 2)) for sx, sz in ((1, -1), (1, 1), (-1, 1), (-1, -1))])
+    for a, b in zip(fila, fila[1:]):
+        for k in range(4):
+            bm.faces.new((a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]))
+    bm.faces.new(fila[0])
+    bm.faces.new(fila[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+
+
+def estrela(raio, dentro=0.49, pontas=5):
+    out = []
+    for k in range(pontas * 2):
+        r, t = (raio if k % 2 == 0 else raio * dentro), math.pi / pontas * k
+        out.append((-r * math.sin(t), r * math.cos(t)))
+    return out
+
+
+def loja():
+    """A LOJA de Robux: a sacola de compras com a estrela."""
+    m = lp.Model("loja", limit=9999, view=(0.55, 0.36, -1.25), sharp=math.radians(45))
+    m.box("Sacola", ROSA, (4.2, 4.1, 2.1), (0, 2.05, 0), bevel=0.28, segments=4)
+    m.box("Boca", ROSA_ESCURO, (4.45, 0.62, 2.35), (0, 4.05, 0), bevel=0.2, segments=4)
+    for z in (-0.95, 0.95):  # as duas alças
+        arco = [(1.05 * math.cos(t), 4.25 + 1.5 * math.sin(t), z) for t in (math.pi * k / 14 for k in range(15))]
+        m.tube("Alca", CREAM, arco, 0.2, segments=12)
+    m.prism("Estrela", GOLD, estrela(1.42), 0.62, pos=(0, 1.92, -1.2), plane="XY", bevel=0.14)
+    return m
+
+
+def vip():
+    """O VIP: a coroa dourada com as pedras."""
+    m = lp.Model("vip", limit=9999, view=(0.25, 0.4, -1.25), sharp=math.radians(45))
+    m.torus("Aro", GOLD, 2.35, 0.4, (0, 0.25, 0), segments=48, tube_segments=14, **METAL)
+    m.cylinder("Forro", RED_DARK, 1.0, 2.12, (0, 0.55, 0), segments=40)
+    for k in range(5):
+        t = math.radians(90 + 72 * k)
+        x, z = 2.25 * math.cos(t), -2.25 * math.sin(t)
+        giro = math.degrees(math.atan2(x, z)) + 180
+        alto = 3.5 if k == 0 else 3.0
+        m.prism("Ponta", GOLD, [(-1.42, 0.2), (1.42, 0.2), (1.0, 1.35), (0, alto), (-1.0, 1.35)], 0.42, pos=(x, 0, z), rot=(0, giro, 0), plane="XY", bevel=0.12, **METAL)
+        m.sphere("Bola", GOLD, 0.42, (x, alto + 0.12, z), segments=24, rings=14, **METAL)
+        for lado, cor, raio in ((0, RED if k % 2 == 0 else SCREEN, 0.44),):
+            fora = 1.13
+            m.sphere("Pedra", cor, raio, (x * fora, 1.42, z * fora), rot=(0, giro, 0), scale=(0.95, 1.2, 0.5), segments=24, rings=14)
+    return m
+
+
+def estilo():
+    """O Skate de estilo: a prancha neon do jogo empinada, com o rastro colorido saindo por trás."""
+    cores = {"Prancha": (106, 43, 255), "Raio": (43, 255, 224), "Roda": (255, 61, 224), "Lixa": (40, 28, 84), "Miolo": (43, 255, 224)}
+    prancha = Fuga.skate()
+    # em pé na diagonal, com a lixa e o raio virados para quem olha
+    deita = lp.place((0, 0, 0), (0, 0, 40)) @ lp.place((0, 0, 0), (62, 0, 0)) @ lp.place((0, -0.6, 0), scale=(1.25, 1.25, 1.0))
+    m = lp.Model("estilo", limit=10**9, view=(0.2, 0.12, -1.25), sharp=math.radians(40))
+    for key, group in prancha.groups.items():
+        if key[0] == lp.PIVOT:
+            continue
+        cor = cores.get(group["label"])
+        bmesh.ops.transform(group["bm"], matrix=deita, verts=group["bm"].verts)
+        m.groups[key] = dict(group, color=lp.rgb(*cor) if cor else group["color"])
+    # o rastro: cinco fitas de cor lado a lado, em arco por trás da prancha
+    for k, cor in enumerate((RED, GOLD, LIGHT, SCREEN, lp.rgb(138, 75, 255))):
+        r = 3.15 - 0.3 * k
+        pontos = [(1.9 - r * math.cos(t), -1.55 + r * math.sin(t)) for t in (math.radians(4 + 118 * i / 40) for i in range(41))]
+        m.add("Rastro", cor, shape_fita, lp.place((0.2, 0.1, 1.5)), pontos=pontos, largura=0.7, grossura=0.32)
+    return m
+
+
+def festa():
+    """A Festa na Avenida: o canhão de confete estourando."""
+    m = lp.Model("festa", limit=9999, view=(0.3, 0.3, -1.25), sharp=math.radians(45))
+    # o cone deitado para a esquerda, com listras; a boca aponta para cima e para a direita (na foto, +X fica à esquerda)
+    eixo = Vector((-0.66, 0.75, 0)).normalized()
+    base = Vector((2.3, -2.4, 0))
+    giro = (0, 0, math.degrees(math.atan2(-eixo.x, eixo.y)))
+    raio = lambda d: 0.12 + 0.36 * d
+    cores = (lp.rgb(138, 75, 255), GOLD)
+    for k in range(5):
+        a, b = 0.72 * k, 0.72 * (k + 1)
+        at = base + eixo * ((a + b) / 2)
+        m.cylinder("Cone", cores[k % 2], b - a, raio(a), tuple(at), rot=giro, radius2=raio(b), segments=36)
+    boca = base + eixo * 3.62
+    m.torus("Boca", ROSA, raio(3.6), 0.17, tuple(boca), rot=giro, segments=36, tube_segments=12)
+    m.cylinder("Fundo", DARKER, 0.1, raio(3.6) - 0.08, tuple(boca), rot=giro, segments=30)
+    lado = Vector((eixo.y, -eixo.x, 0))
+    # serpentinas
+    for s, cor, comp in ((-0.75, SCREEN, 3.0), (0.72, LIGHT, 2.7)):
+        pontos = []
+        for i in range(34):
+            t = i / 33
+            p = boca + eixo * (0.1 + comp * t) + lado * (s * (0.3 + 1.7 * t) + 0.3 * math.sin(t * 15))
+            pontos.append((p.x, p.y))
+        m.add("Serpentina", cor, shape_fita, lp.place((0, 0, -0.3)), pontos=pontos, largura=0.62, grossura=0.13)
+    m.prism("Estrela", GOLD, estrela(1.02), 0.5, pos=tuple(boca + eixo * 2.35 + Vector((0, 0, -0.5))), rot=(0, 0, -14), plane="XY", bevel=0.13)
+    for d, l, cor, gira in ((1.1, 0.05, RED, 20), (1.35, -1.75, GOLD, 50), (1.5, 1.7, ROSA, -30), (3.6, -1.35, LIGHT, 15), (3.55, 1.3, SCREEN, 62), (2.5, 2.65, RED, 35), (2.6, -2.75, lp.rgb(138, 75, 255), -20)):
+        m.box("Papel", cor, (0.5, 0.36, 0.16), tuple(boca + eixo * d + lado * l + Vector((0, 0, -0.55))), rot=(18, 25, gira), bevel=0.05, segments=2)
+    return m
+
+
+def amigos():
+    """O Servidor privado: dois amigos (um de máscara de ladrão) e o cadeado."""
+    m = lp.Model("amigos", limit=9999, view=(0.22, 0.2, -1.25), sharp=math.radians(45))
+    pele, pele2 = lp.rgb(255, 204, 150), lp.rgb(176, 112, 70)
+    for x, z, corpo, cor, cabelo in ((1.45, 0.5, BLUE, pele, WOOD_DARK), (-1.35, 0.5, GRASS, pele2, DARKER)):
+        # o busto: ombros redondos que abrem até a base
+        m.lathe("Corpo", corpo, [(0.0, -2.3), (1.5, -2.3), (1.62, -2.1), (1.6, -1.2), (1.35, -0.2), (0.9, 0.35), (0.5, 0.6), (0.0, 0.7)], pos=(x, 0.6, z), scale=(1.0, 1, 0.72), segments=48)
+        m.sphere("Cabeca", cor, 1.32, (x, 2.3, z), scale=(1, 0.98, 1), segments=40, rings=26)
+        m.sphere("Cabelo", cabelo, 1.4, (x, 2.52, z + 0.22), scale=(1, 0.95, 1), segments=40, rings=26)
+        for s in (-1, 1):
+            m.sphere("Olho", WHITE if x > 0 else DARKER, 0.2, (x + s * 0.44, 2.12, z - 1.26), scale=(0.9, 1.15, 0.5), segments=18, rings=12)
+    # a máscara do da esquerda
+    m.torus("Mascara", DARKER, 1.2, 0.3, (1.45, 2.12, 0.46), scale=(1, 1.1, 1), segments=48, tube_segments=16)
+    for s in (-1, 1):
+        m.sphere("OlhoBranco", WHITE, 0.24, (1.45 + s * 0.44, 2.12, -0.98), scale=(0.95, 0.85, 0.5), segments=18, rings=12)
+        m.sphere("Pupila", DARKER, 0.11, (1.45 + s * 0.42, 2.12, -1.1), segments=12, rings=8)
+    # o cadeado
+    m.slab("Cadeado", GOLD, lp.rounded_outline([(-1.3, -2.35), (1.3, -2.35), (1.3, -0.25), (-1.3, -0.25)], 0.4, steps=6), 1.0, pos=(0, 0, -1.55), plane="XY", bevel=0.16)
+    arco = [(0.8, -0.3), (0.8, 0.25)] + [(0.8 * math.cos(t), 0.25 + 0.8 * math.sin(t)) for t in (math.pi * k / 12 for k in range(1, 12))] + [(-0.8, 0.25), (-0.8, -0.3)]
+    m.tube("Arco", STEEL, [(x, y, -1.55) for x, y in arco], 0.24, segments=14, **METAL)
+    m.cylinder("Furo", DARKER, 0.2, 0.32, (0, -1.08, -2.1), axis="Z", segments=24)
+    m.box("Furo", DARKER, (0.28, 0.75, 0.2), (0, -1.5, -2.1), bevel=0.06)
+    return m
+
+
 ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "folego": folego, "celular": celular, "ajustes": ajustes,
          "opiniao": opiniao, "museu": museu, "fumaca": item_da_fuga(Fuga.bomba_fumaca, (0.55, 0.35, -1.2)),
          "casca_banana": item_da_fuga(Fuga.casca_banana, (0.5, 0.75, -1.2)), "skate": item_da_fuga(Fuga.skate, (1.25, 0.85, -0.75)),
          "padaria": lojinha("Padaria", lp.rgb(240, 150, 70), WOOD_DARK, 1.75), "sorveteria": lojinha("Sorveteria", lp.rgb(255, 170, 190), lp.rgb(20, 150, 150), 1.55), "brinquedos": lojinha("Brinquedos", lp.rgb(90, 160, 245), RED, 1.6),
          "arcade": lojinha("Arcade", lp.rgb(110, 70, 215), DARKER, 1.7), "relojoaria": lojinha("Relojoaria", lp.rgb(50, 110, 92), DARKER, 1.65, {"Ponteiro": 60, "PonteiroMin": -60}),
+         "loja": loja, "vip": vip, "estilo": item_da_fuga(estilo, (0.2, 0.12, -1.25)), "festa": festa, "amigos": amigos,
          "presente": presente, "noel": item_da_fuga(noel, (0.3, 0.12, -1.2))}
 
 

@@ -1653,10 +1653,15 @@ handlers.SkateTrail = function(_, _, extra, _, at)
 	end
 	local humanoid = at:FindFirstChildOfClass("Humanoid")
 	local feet = root.Size.Y / 2 + (if humanoid then humanoid.HipHeight else 2)
-	local behind = CFrame.new(0, -feet + 0.35, 1.9)
+	local behind = CFrame.new(0, -feet + 0.6, 1.9) -- meio stud acima do chão: a fita larga não entra nele
 	local vfx = ReplicatedStorage:FindFirstChild("VFX")
 	local tpl = vfx and vfx:FindFirstChild("SkateTrail")
-	if tpl then
+	-- o estilo do skate (a loja de Robux) manda nas cores, na largura e nas faíscas; o efeito do dono é só do skate de sempre: quem
+	-- comprou um rastro tem de ver o que comprou
+	local styles = Config.Store.Skates
+	local classic = styles.Styles[styles.Order[1]]
+	local style = styles.Styles[at:GetAttribute("SkateStyle") or ""] or classic
+	if tpl and style == classic then
 		local clone = tpl:Clone()
 		local all = clone:GetDescendants()
 		table.insert(all, clone)
@@ -1686,7 +1691,7 @@ handlers.SkateTrail = function(_, _, extra, _, at)
 		end
 		return
 	end
-	local cfg = X.SkateTrail
+	local cfg = style.Trail
 	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
 	a0.CFrame = behind * CFrame.new(-cfg.Width / 2, 0, 0)
 	a1.CFrame = behind * CFrame.new(cfg.Width / 2, 0, 0)
@@ -1695,11 +1700,73 @@ handlers.SkateTrail = function(_, _, extra, _, at)
 	trail.Lifetime = cfg.Life
 	trail.MinLength = 0.2
 	trail.LightEmission = 0.5
-	trail.Color = ColorSequence.new(rgb(cfg.Colors[1]), rgb(cfg.Colors[2]))
-	trail.Transparency = fade(0.25, 1)
-	trail.WidthScale = fade(1, 0.2)
+	local keys = {}
+	for i, hex in cfg.Colors do
+		table.insert(keys, ColorSequenceKeypoint.new((i - 1) / (#cfg.Colors - 1), Color3.fromHex(hex)))
+	end
+	trail.Color = ColorSequence.new(keys)
+	trail.Transparency = fade(cfg.Clear or 0.25, 1)
+	trail.FaceCamera = cfg.Clear ~= nil
+	trail.WidthScale = if cfg.Clear
+		then NumberSequence.new({ -- a larga nasce fina embaixo da prancha, abre e termina em ponta
+			NumberSequenceKeypoint.new(0, 0.3),
+			NumberSequenceKeypoint.new(0.12, 0.85),
+			NumberSequenceKeypoint.new(0.25, 1),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		else fade(1, 0.2)
 	a0.Parent, a1.Parent, trail.Parent = root, root, root
 	trails[at] = { trail, a0, a1 }
+	local spark = style.Spark
+	if spark then
+		local from = Instance.new("Attachment")
+		from.CFrame = behind
+		local e = emitter(from, Color3.fromHex(spark.Color), spark.Size, spark.Life, 2, spark.Rate)
+		e.Acceleration = Vector3.new(0, spark.Rise, 0)
+		from.Parent = root
+		table.insert(trails[at], from)
+	end
+end
+
+---------------------------------------------------------------------
+-- A loja de Robux: o fogo de artifício da festa e o brilho da pose do VIP
+---------------------------------------------------------------------
+
+-- `pos` é o ponto do estouro: o foguete sobe até lá com um rabo de faísca e abre em duas cores (extra.outer e extra.inner, "#RRGGBB")
+handlers.Firework = function(pos, _, extra, fancy)
+	local cfg = Config.Store.Party
+	if not extra or (not fancy and not lowGfx()) then
+		return -- o modelo do VFX Studio tocou no lugar
+	end
+	local outer, inner = Color3.fromHex(extra.outer), Color3.fromHex(extra.inner)
+	local rocket = anchorPart(pos - Vector3.new(0, pos.Y * 0.8, 0), cfg.Rise + 2)
+	local tail = emitter(rocket, inner, 0.7, 0.5, 2, if lowGfx() then 14 else 46)
+	TweenService:Create(rocket, TweenInfo.new(cfg.Rise, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = CFrame.new(pos) }):Play()
+	task.delay(cfg.Rise, function()
+		tail.Enabled = false
+		local n = if lowGfx() then cfg.Sparks // 4 else cfg.Sparks
+		for _, layer in { { outer, 1, 1 }, { inner, 0.5, 0.6 } } do
+			local color, reach, share = layer[1], layer[2], layer[3]
+			local e = burst(pos, color, cfg.Size * (0.6 + 0.4 * reach), math.floor(n * share), cfg.Speed * reach, cfg.Life)
+			e.Speed = NumberRange.new(cfg.Speed * reach * 0.85, cfg.Speed * reach) -- quase todas na mesma pressa: abre em bola
+			e.Drag = 2.4
+			e.Acceleration = Vector3.new(0, -9, 0)
+		end
+	end)
+end
+
+handlers.VipPose = function(_, _, _, fancy, at)
+	local root = typeof(at) == "Instance" and at:FindFirstChild("HumanoidRootPart")
+	if not fancy or not root or not root:IsA("BasePart") then
+		return
+	end
+	local gold, light = Color3.fromHex(Config.Store.Vip.Gold), Color3.fromHex(Config.Store.Vip.Light)
+	burst(root.Position, light, 0.5, 14, 12, 0.7)
+	task.delay(0.84, function() -- a queda no joelho
+		if root.Parent then
+			burst(root.Position - Vector3.new(0, 1.6, 0), gold, 0.8, 34, 20, 0.9)
+		end
+	end)
 end
 
 ---------------------------------------------------------------------

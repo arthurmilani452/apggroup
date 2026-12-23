@@ -30,7 +30,8 @@ Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois
 -- Escape (a fuga: fumaça, casca, skate, esconderijos) depois da Police e do Guards, que perguntam a ele quem está sumido.
 -- Treadmill (a esteira de cada base) depois do Plots e do Economy: o Plots.Rebuild a religa e ela usa o Economy.applyMovement.
 -- Ranking (a lista do canto e o Top 10) logo depois do Economy, de quem recebe cada mudança do dinheiro.
-local SYSTEMS: { string } = { "Models", "Natal", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Economy", "Ranking", "Treadmill", "Carry", "ShopStock", "Loot", "Shops", "Museum", "ShopDoors", "Combat", "Chase", "Guards", "Police", "Escape", "PedestrianBodies", "Invasion", "Tutorial", "Trampolines", "Zipline", "Feedback" }
+-- Store (a loja de Robux) depois do Escape, de quem pinta o skate, e do Economy, que manda o que o jogador tem.
+local SYSTEMS: { string } = { "Models", "Natal", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Economy", "Ranking", "Treadmill", "Carry", "ShopStock", "Loot", "Shops", "Museum", "ShopDoors", "Combat", "Chase", "Guards", "Police", "Escape", "Store", "PedestrianBodies", "Invasion", "Tutorial", "Trampolines", "Zipline", "Feedback" }
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])
@@ -134,6 +135,9 @@ local function onPlayerAdded(player: Player)
 		-- passo salvo vira o atributo Tutorial (a tela escolhe o voo do título por ele) antes de avisar que carregou
 		step("Tutorial.OnLoaded", Registry.Tutorial.OnLoaded, player)
 	end
+	if Registry.Store then
+		task.spawn(step, "Store.OnLoaded", Registry.Store.OnLoaded, player) -- pergunta ao Roblox: não segura a entrada
+	end
 	player:SetAttribute("Loaded", true)
 
 	local plots = Registry.Plots
@@ -164,6 +168,9 @@ local function onPlayerAdded(player: Player)
 		step("LoadCharacter", function()
 			player:LoadCharacter()
 		end)
+		if Registry.Store then
+			step("Store.OnReady", Registry.Store.OnReady, player)
+		end
 	end
 end
 

@@ -2156,6 +2156,7 @@ CLIPES = [
     ("SewerDown", "Desce no bueiro", (0.0, 0.16, 0.34, 0.48, 0.6), 30, 4.6, "buraco"),
     ("SewerUp", "Sai do bueiro", (0.12, 0.24, 0.4, 0.62, 0.9), 30, 4.6, "buraco"),
     ("Escaped", "Escapou!", (0.0, 0.25, 0.5, 0.85, 1.4), 20, 4.4, None),
+    ("VipPose", "A pose do VIP", (0.24, 0.46, 0.64, 1.1, 2.2), 20, 4.8, None),
 ]
 SOLA = 3.195  # da raiz à sola do boneco padrão (studs)
 

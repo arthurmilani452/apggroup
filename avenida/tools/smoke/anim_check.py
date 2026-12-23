@@ -157,7 +157,7 @@ local ok, err = xpcall(function()
 		end
 	end
 	local t0 = os.clock()
-	while os.clock() - t0 < 2.6 do
+	while os.clock() - t0 < 3.8 do -- a mais comprida (a pose do VIP) tem 3,4 s
 		for _, s in starts do s.top = math.max(s.top, bent(s.model)) end
 		if os.clock() - t0 > 2 then
 			for _, s in starts do if s.clip.Looped and s.stop then s.stop() s.stop = nil end end
@@ -249,12 +249,38 @@ local ok, err = xpcall(function()
 	local straight = before and before.Transform
 	for _ = 1, 20 do me.HumanoidRootPart.CFrame *= CFrame.Angles(0, 0.09, 0) task.wait() end
 	r.lean = before and math.deg(select(2, (straight:Inverse() * before.Transform):ToAxisAngle()))
+	-- o estilo da loja de Robux: o rastro novo no lugar do velho, com as cores e as faíscas dele; e o de sempre de volta
+	local function trails()
+		local n, last = 0, nil
+		for _, d in me.HumanoidRootPart:GetChildren() do if d:IsA("Trail") then n += 1 last = d end end
+		local sparks = 0
+		for _, d in me.HumanoidRootPart:GetDescendants() do if d:IsA("ParticleEmitter") then sparks += 1 end end
+		return { n, last and #last.Color.Keypoints, last and "#" .. string.upper(last.Color.Keypoints[1].Value:ToHex()), sparks }
+	end
+	r.plainTrail = trails()
+	me:SetAttribute("SkateStyle", "ArcoIris") task.wait(0.1)
+	r.rainbow = trails()
+	me:SetAttribute("SkateStyle", "Fogo") task.wait(0.1)
+	r.fire = trails()
+	me:SetAttribute("SkateStyle", "Inventado") task.wait(0.1)
+	r.oddStyle = trails()
+	me:SetAttribute("SkateStyle", "Fogo") task.wait(0.1)
 	send("SkateFall", { Seconds = 3 }) me:SetAttribute("Skate", nil)
 	task.wait(0.4)
 	r.fall = bent(me)
-	r.trailOff = me.HumanoidRootPart:FindFirstChildOfClass("Trail") == nil
+	r.trailOff = me.HumanoidRootPart:FindFirstChildOfClass("Trail") == nil and trails()[4] == 0
+	me:SetAttribute("SkateStyle", nil)
 	task.wait(1.6)
 	r.fallBack = bent(me)
+
+	-- a pose do VIP e um foguete da festa
+	local quiet = fxCount()
+	FX.Play("VipPose", me) FX.Play("Firework", HOME + Vector3.new(0, 50, 0), { outer = "#FF5AA0", inner = "#FFCE3D" })
+	task.wait(1.05)
+	r.partyParts = fxCount() - quiet
+	FX.Play("Firework", HOME, nil) FX.Play("VipPose", nil)
+	task.wait(3.2)
+	r.partyClean = fxCount() - quiet
 
 	-- uma arma na mão, com o cabo de código escondido pelo modelo do Blender (o WeaponBuilder faz assim)
 	local arm = Instance.new("Model") arm.Name = "Arma" arm.Parent = me
@@ -430,7 +456,7 @@ def check(result):
         return v if isinstance(v, (int, float)) else default
 
     row(not get("err"), f"tudo roda sem erro {get('err') or ''}")
-    row(get("clips") == 18 and not get("still") and not get("stuck"), f"os {get('clips')} clipes mexem no R15 e no R6 e devolvem as juntas (parados: {get('still')}, tortos no fim: {get('stuck')})")
+    row(get("clips") == 19 and not get("still") and not get("stuck"), f"os {get('clips')} clipes mexem no R15 e no R6 e devolvem as juntas (parados: {get('still')}, tortos no fim: {get('stuck')})")
     row(get("connections") == 0 and get("connectionsEnd") == 0, f"boneco que some no meio não deixa nada ligado ({get('connections')}, {get('connectionsEnd')})")
     row(num("carry") > 25 and num("punchOver") > 25 and 0 <= num("carryBack") < 12, f"o soco toca por cima do malote e a pose do malote volta ({num('carry'):.0f}, {num('punchOver'):.0f}, {num('carryBack'):.1f})")
     row(num("dizzy") > 25 and get("noPunch") is True and 0 <= num("calm") < 1, f"nocaute: tontura, sem soco, e volta ao normal ({num('dizzy'):.0f}, {num('calm'):.2f})")
@@ -440,6 +466,9 @@ def check(result):
     row(num("banana") > 25 and num("slip") > 60 and num("slipLow") > -0.2 and 0 <= num("slipBack") < 1, f"casca: larga; o policial cai de costas sem afundar no chão e levanta ({num('slip'):.0f}, {num('slipLow'):.2f}, {num('slipBack'):.2f})")
     row(num("ride") > 25 and get("trail") is True and num("lean") > 3 and get("trailOff") is True and num("fall") > 40 and 0 <= num("fallBack") < 1,
         f"skate: anda com o risco atrás, tomba na curva ({num('lean'):.0f} graus), cai no golpe e levanta")
+    row(get("plainTrail") == [1, 2, "#FF5AA0", 0] and get("rainbow") == [1, 6, "#FF3B4E", 0] and get("fire") == [1, 3, "#FFE45C", 1] and get("oddStyle") == [1, 2, "#FF5AA0", 0],
+        f"o rastro segue o estilo do skate, um por vez; estilo inventado vira o de sempre ({get('plainTrail')}, {get('rainbow')}, {get('fire')}, {get('oddStyle')})")
+    row((get("partyParts") or 0) >= 4 and (get("partyClean") or 0) <= 0, f"o foguete da festa e o brilho da pose aparecem e somem ({get('partyParts')} peças, sobraram {get('partyClean')})")
     row(get("ghost") is True and get("ghostArm") is True and num("ghostPose") > 25 and get("ghostGone") is True and get("shook") is True and get("binBack") is True and num("hideOut") > 25,
         "esconderijo: a cópia pula dentro e some, a lixeira treme e volta ao lugar")
     row(get("scriptable") is True and get("bars") is True and get("lid") is True and num("dark") < 0.05 and num("rings") >= 7,

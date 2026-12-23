@@ -99,6 +99,7 @@ function Economy.Snapshot(player: Player): any
 		Cooldowns = cooldowns,
 		Tutorial = data.Tutorial,
 		PlotIndex = if Registry.Plots then Registry.Plots.IndexOf(player) or 0 else 0,
+		Store = if Registry.Store and Registry.Store.State then Registry.Store.State(player) else nil, -- { Vip, Skate, Style, Owed }
 		Natal = if Registry.Natal and Registry.Natal.State then Registry.Natal.State(player) else nil, -- { Count, Ready, NextAt }: só com o evento
 	}
 end

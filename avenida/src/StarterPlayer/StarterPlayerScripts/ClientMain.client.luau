@@ -8,6 +8,7 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
+local TextChatService = game:GetService("TextChatService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -210,6 +211,21 @@ if not phoneLoaded then
 	warn("[ClientMain] PhonePanel falhou ao carregar:", PhonePanel)
 	PhonePanel = { Toggle = function() end, Update = function() end }
 end
+-- a loja de Robux e o que ela mostra na tela de todos (a festa e a pose do VIP)
+local storeLoaded, StorePanel = pcall(function()
+	return require(script.Parent:WaitForChild("StorePanel"))
+end)
+if not storeLoaded then
+	warn("[ClientMain] StorePanel falhou ao carregar:", StorePanel)
+	StorePanel = { Toggle = function() end, Update = function() end, Pose = function() end }
+end
+local partyLoaded, PartyFX = pcall(function()
+	return require(script.Parent:WaitForChild("PartyFX"))
+end)
+if not partyLoaded then
+	warn("[ClientMain] PartyFX falhou ao carregar:", PartyFX)
+	PartyFX = { Start = function() end, Pose = function() end }
+end
 
 -- As animações do corpo (F-7): o malote e o nocaute de cada jogador. Puro enfeite
 local bodyAnimLoaded, BodyAnim = pcall(function()
@@ -283,6 +299,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 		RouteGuide.Update(snapshot)
 		PhonePanel.Update(snapshot)
 		EscapeBar.Update(snapshot)
+		StorePanel.Update(snapshot)
 	end)
 	if not routeOk then
 		warn("[ClientMain] rota falhou:", routeErr)
@@ -534,6 +551,16 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		pcall(TutorialUI.SetStep, data.step)
 	elseif kind == "NatalGift" then
 		Natal.Gift(data) -- espera a vez dele e nunca derruba nada (o desenho é num pcall)
+	elseif kind == "Party" or kind == "VipPose" then
+		local ok, err
+		if kind == "Party" then
+			ok, err = pcall(PartyFX.Start, playerGui, data)
+		else
+			ok, err = pcall(PartyFX.Pose, data)
+		end
+		if not ok then
+			warn("[ClientMain]", kind, "falhou:", err)
+		end
 	elseif kind == "EscapeAnim" then
 		EscapeFX.On(data)
 	elseif kind == "FirstDelivery" then
@@ -615,6 +642,8 @@ local panelsOk, panelsErr = pcall(function()
 		requestOpen("Base")
 	end
 	Hud.OnPhone = PhonePanel.Toggle
+	Hud.OnStore = StorePanel.Toggle
+	Hud.OnPose = StorePanel.Pose
 	Hud.OnSettings = SettingsPanel.Open
 	Hud.OnFeedback = FeedbackPanel.Open
 	JunkShop.Start(function()
@@ -721,6 +750,18 @@ local routeStarted, routeStartErr = pcall(RouteGuide.Start, function(visible: bo
 end)
 if not routeStarted then
 	warn("[ClientMain] RouteGuide falhou:", routeStartErr)
+end
+
+-- o nome dourado do VIP no bate-papo (o resto da mensagem fica como o Roblox mandou)
+TextChatService.OnIncomingMessage = function(message: TextChatMessage)
+	local source = message.TextSource
+	local from = source and Players:GetPlayerByUserId(source.UserId)
+	if not from or from:GetAttribute("Vip") ~= true then
+		return nil
+	end
+	local gold = Instance.new("TextChatMessageProperties")
+	gold.PrefixText = `<font color="{Config.Store.Vip.Gold}">{message.PrefixText}</font>`
+	return gold
 end
 
 local alarmOk, alarmErr = pcall(Alarm.Start, gui, function(visible: boolean, height: number)

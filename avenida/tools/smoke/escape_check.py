@@ -194,7 +194,21 @@ local ok, err = pcall(function()
 	Economy.RefreshSpeed(who)
 	local hip = hum.HipHeight
 	r.skBase = hum.WalkSpeed
+	-- o estilo da loja de Robux: quem não tem o passe anda no de sempre; quem tem troca até andando
+	local style = "Classico"
+	Registry.Store = { StyleOf = function() return style end }
+	local function deck(label)
+		for _, d in who.Character.Skate:GetDescendants() do if d:IsA("BasePart") and string.match(d.Name, "^" .. label .. "_") then return string.upper(d.Color:ToHex()) end end
+		return nil
+	end
 	r.skOn = Escape.Use(who, "Skate")
+	r.skPlain = { deck("Prancha"), who.Character:GetAttribute("SkateStyle") }
+	style = "Ouro"
+	Escape.Restyle(who, "Ouro")
+	r.skGold = { deck("Prancha"), who.Character:GetAttribute("SkateStyle") }
+	style = "Classico"
+	Escape.Restyle(who, "Classico")
+	r.skBackToPlain = deck("Prancha") == r.skPlain[1]
 	r.skSpeed, r.skModel, r.skLift = hum.WalkSpeed, who.Character:FindFirstChild("Skate") ~= nil, hum.HipHeight - hip
 	Carry.Give(who, { Kind = "shop", Amount = 300, ShopId = "Pastelaria" })
 	r.skCarry = hum.WalkSpeed
@@ -400,6 +414,8 @@ ROWS = [  # (texto, {campo: valor esperado, ou uma função que diz se o valor s
      dict(peelLimit="BANANA_LIMIT", peelKept=1, peelPlaza="BANANA_NOT_HERE", peelTwo=2, peelLeftGame=0)),
     ("skate: 16 vira 19, com o malote 14,25, e ao guardar volta a 12 com a altura de antes",
      dict(skBase=16, skOn=True, skSpeed=19, skModel=True, skLift=lambda v: 0 < v < 3, skCarry=14.25, skOffSpeed=12, skHip=True)),
+    ("o skate tem as cores do estilo de cada um, e troca com ele andando",
+     dict(skPlain=["FF6A5A", "Classico"], skGold=["C98A12", "Ouro"], skBackToPlain=True)),
     ("um golpe derruba do skate (12 com o malote) e em 3 s ele volta (14,25)",
      dict(skHit=12, skHitModel=True, skFell=True, skBack=True, skBackSpeed=14.25)),
     ("skate não liga na base, desliga ao entrar nela e no nocaute, e sem comprar recusa SKATE_NONE",

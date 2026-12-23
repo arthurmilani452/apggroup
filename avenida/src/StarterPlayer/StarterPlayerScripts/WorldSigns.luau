@@ -1,7 +1,7 @@
 --[[
 	WorldSigns (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Placas no mundo (BillboardGui só na tela do jogador, AlwaysOnTop desligado):
-	  • terreno: nome do dono grande no attachment Sign (de longe) + cartão embaixo com cofre, segurança e
+	  • terreno: nome do dono (dourado para quem tem o VIP) grande no attachment Sign (de longe) + cartão embaixo com cofre, segurança e
 	    "protegida 2:31" / "escudo de novato" (de perto)
 	  • arco da zona: nome, perigo em estrelas e arma recomendada, no attachment SignPoint
 	  • caixa da loja e pedestal do golpe grande (o museu): "Reabre em 0:42", só para você (pelo Cooldowns do State)
@@ -16,6 +16,7 @@
 	  • WorldSigns.SetSnapshot(snapshot)
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -29,6 +30,7 @@ local WorldSigns = {}
 
 local S = Config.Signs
 local C = UI.Colors
+local VIP_GOLD = Color3.fromHex(Config.Store.Vip.Gold)
 local updaters: { { Gui: Instance, Update: () -> () } } = {}
 local snapshot: { [string]: any }? = nil
 local started = false
@@ -109,7 +111,9 @@ local function buildPlot(plot: Model)
 		local owned = (tonumber(plot:GetAttribute("Owner")) or 0) > 0
 		local name = plot:GetAttribute("OwnerName")
 		setText(ownerLabel, if owned and type(name) == "string" and name ~= "" then name else Locale.T("SIGN_FREE"))
-		ownerLabel.TextColor3 = if owned then C.White else C.TextSoft
+		local owner = if owned then Players:GetPlayerByUserId(plot:GetAttribute("Owner")) else nil
+		local vip = owner ~= nil and owner:GetAttribute("Vip") == true
+		ownerLabel.TextColor3 = if vip then VIP_GOLD elseif owned then C.White else C.TextSoft
 		detailGui.Enabled = owned
 		if not owned then
 			return

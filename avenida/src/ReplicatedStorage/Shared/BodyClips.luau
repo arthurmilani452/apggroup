@@ -695,6 +695,72 @@ Clips.Escaped = {
 }
 
 ---------------------------------------------------------------------
+-- A pose do VIP: agacha, pula girando, cai num joelho com o dedo para o céu e termina de braços cruzados, de queixo erguido
+---------------------------------------------------------------------
+
+local BOSS = {
+	Root = { 4, -360, 0, 0, 0, 0 }, Waist = { 5, -10, 0 }, Neck = { 9, 10, 4 },
+	-- cruzados: o ombro gira o braço para dentro, e o cotovelo dobra na frente do peito (o direito por cima)
+	RightShoulder = { 34, 66, 0 }, RightElbow = { 80, 0, 0 }, LeftShoulder = { 20, -70, 0 }, LeftElbow = { 78, 0, 0 },
+	RightHip = { 0, 0, 15 }, RightKnee = { 0, 0, 0 }, RightAnkle = { 0, 0, -13 },
+	LeftHip = { 0, 0, -15 }, LeftKnee = { 0, 0, 0 }, LeftAnkle = { 0, 0, 13 },
+}
+
+Clips.VipPose = {
+	Length = 3.4,
+	Priority = ACTION,
+	In = 0.1,
+	Out = 0.3,
+	Keys = {
+		{ T = 0, Pose = {
+			Root = { 0, 0, 0, 0, 0, 0 }, Waist = { 0, 0, 0 }, Neck = { 0, 0, 0 },
+			RightShoulder = { 0, 0, 8 }, RightElbow = { 14, 0, 0 }, LeftShoulder = { 0, 0, -8 }, LeftElbow = { 14, 0, 0 },
+			RightHip = { 0, 0, 4 }, RightKnee = { 0, 0, 0 }, RightAnkle = { 0, 0, 0 },
+			LeftHip = { 0, 0, -4 }, LeftKnee = { 0, 0, 0 }, LeftAnkle = { 0, 0, 0 },
+		} },
+		-- o embalo
+		{ T = 0.24, Ease = "InOut", Pose = {
+			Root = { -10, 24, 0, 0, -0.62, 0 }, Waist = { -18, 20, 0 }, Neck = { 14, -18, 0 },
+			RightShoulder = { -46, 0, 26 }, RightElbow = { 40, 0, 0 }, LeftShoulder = { -46, 0, -26 }, LeftElbow = { 40, 0, 0 },
+			RightHip = { 62, 0, 10 }, RightKnee = { -98, 0, 0 }, RightAnkle = { 38, 0, -8 },
+			LeftHip = { 62, 0, -10 }, LeftKnee = { -98, 0, 0 }, LeftAnkle = { 38, 0, 8 },
+		} },
+		-- no ar, a volta inteira
+		{ T = 0.52, Ease = "Out", Pose = {
+			Root = { 0, -190, 0, 0, 1.9, 0 }, Waist = { 0, -14, 0 }, Neck = { 4, -10, 0 },
+			RightShoulder = { 74, 0, -18 }, RightElbow = { 118, 0, 0 }, LeftShoulder = { 74, 0, 18 }, LeftElbow = { 118, 0, 0 },
+			RightHip = { 34, 0, 4 }, RightKnee = { -62, 0, 0 }, RightAnkle = { -16, 0, 0 },
+			LeftHip = { 12, 0, -4 }, LeftKnee = { -34, 0, 0 }, LeftAnkle = { -16, 0, 0 },
+		} },
+		-- cai num joelho, um braço para o céu
+		{ T = 0.82, Ease = "In", Pose = {
+			Root = { -4, -360, 0, 0, -0.8, 0 }, Waist = { -8, 12, 0 }, Neck = { 24, -8, 0 },
+			RightShoulder = { 176, 0, 10 }, RightElbow = { 0, 0, 0 }, LeftShoulder = { -34, 0, -34 }, LeftElbow = { 22, 0, 0 },
+			RightHip = { 4, 0, 8 }, RightKnee = { -96, 0, 0 }, RightAnkle = { -20, 0, 0 },
+			LeftHip = { 92, 0, -10 }, LeftKnee = { -98, 0, 0 }, LeftAnkle = { 8, 0, 6 },
+		} },
+		{ T = 1.24, Ease = "Out", Pose = {
+			Root = { 0, -360, 0, 0, -0.76, 0 }, Waist = { 2, 8, 0 }, Neck = { 30, -6, 0 },
+			RightShoulder = { 180, 0, 6 }, RightElbow = { 0, 0, 0 }, LeftShoulder = { -26, 0, -30 }, LeftElbow = { 18, 0, 0 },
+			RightHip = { 0, 0, 8 }, RightKnee = { -92, 0, 0 }, RightAnkle = { -20, 0, 0 },
+			LeftHip = { 88, 0, -10 }, LeftKnee = { -94, 0, 0 }, LeftAnkle = { 8, 0, 6 },
+		} },
+		-- levanta: o joelho do chão vem para a frente antes de o pé descer
+		{ T = 1.46, Ease = "InOut", Pose = {
+			Root = { -4, -360, 0, 0, -0.28, 0 }, RightHip = { 34, 0, 7 }, RightKnee = { -70, 0, 0 }, RightAnkle = { 20, 0, 0 },
+			LeftHip = { 48, 0, -8 }, LeftKnee = { -62, 0, 0 }, LeftAnkle = { 14, 0, 4 },
+		} },
+		-- e cruza os braços
+		{ T = 1.7, Ease = "InOut", Pose = BOSS },
+		-- dois "é isso aí" com a cabeça
+		{ T = 2.2, Ease = "InOut", Pose = { Neck = { -4, 10, 4 } } },
+		{ T = 2.5, Ease = "InOut", Pose = { Neck = { 11, 10, 4 } } },
+		{ T = 2.8, Ease = "InOut", Pose = { Neck = { -2, 10, 4 } } },
+		{ T = 3.4, Ease = "InOut", Pose = BOSS },
+	},
+}
+
+---------------------------------------------------------------------
 -- A conta
 ---------------------------------------------------------------------
 

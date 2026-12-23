@@ -967,6 +967,14 @@ Config.UI = {
 		},
 		TabTween = 0.25,
 	},
+	-- a LOJA de Robux: quatro cartões (em pé, dois por linha) e a escolha do skate (o palco 3D e os estilos do lado; em pé, embaixo)
+	Store = {
+		W = 1080, H = 610, TallH = 1176, NarrowW = 900, NoteH = 34, Gap = 14, CardStep = 0.06, Spin = 0.9,
+		CardH = 446, PicH = 196, ButtonH = 60,
+		StageW = 480, StageTall = 420, TileH = 104,
+		SwapEvery = 1.6, -- no cartão, o skate troca de estilo a cada tantos s
+		Plates = { Vip = "#8A4BFF", Skate = "#19C7EA", Party = "#FF5AA0", Private = "#35A862" },
+	},
 	Settings = { W = 640, H = 468, RowH = 84, RowGap = 12, SwitchW = 116, SwitchH = 52 }, -- painel de Ajustes (4 linhas: gráficos, som, setas e movimento)
 	-- o celular: a lista de golpes. Bezel = a moldura do aparelho; em pé (mais estreito que NarrowW) cabem duas colunas
 	Phone = {
@@ -1078,7 +1086,7 @@ Config.FX.Escape = {
 	Slip = { Stars = 12, Color = { 255, 214, 61 }, Up = 26, Life = 1.1 },
 	HideShake = { Time = 0.55, Angle = 7, Leaves = 12, Leaf = { { 84, 176, 66 }, { 120, 204, 84 } }, Dust = { 206, 198, 186 }, Reach = 3 },
 	SewerBurst = { Lid = 2.8, Thick = 0.22, Up = 30, Life = 1.3, Drops = 12, Water = { 92, 190, 236 }, Rim = { 160, 162, 170 }, Bar = { 128, 132, 144 }, Hole = { 24, 24, 30 } },
-	SkateTrail = { Width = 0.9, Life = 0.45, Colors = { { 255, 90, 160 }, { 255, 206, 61 } } },
+	SkateTrail = {}, -- o rastro vem do estilo do skate (Config.Store.Skates)
 	Skate = { Lean = 0.34, LeanRate = 0.12, Ease = 7 }, -- tomba até Lean rad; LeanRate = rad de tombo por rad/s de curva; Ease = pressa
 	Bomb = { Release = 0.22, Roll = 0.2, Ahead = 2.6 }, -- a bomba sai da mão, rola e estoura (s, s, studs)
 	Hide = { From = 3.4, Arc = 2.6 }, -- o pulo para dentro: começa a From studs da lixeira e sobe Arc studs no meio
@@ -1229,6 +1237,7 @@ Config.Animations = {
 	-- (docs/animacoes-do-dono.md diz como fazer)
 	ThrowSmoke = "", DropBanana = "", Slip = "", SkateOn = "", SkateRide = "", SkateFall = "",
 	HideJump = "", HideOut = "", SewerDown = "", SewerUp = "", Escaped = "",
+	VipPose = "", -- a pose de quem tem o passe VIP
 	-- Seguranças (Task 23): as animações R15 padrão do próprio Roblox (do Roblox, públicas: tocam em qualquer jogo).
 	-- São as do script Animate que o Players:CreateHumanoidModelFromDescription põe no boneco R15 (idle.Animation1,
 	-- walk.WalkAnim, run.RunAnim), conferidas num servidor de verdade pelo avenida/tools/smoke/guards_check.py.
@@ -1850,6 +1859,68 @@ Config.Natal = {
 	-- a neve que cai (na tela, StarterPlayerScripts/Weather): em todas as zonas e na praça, menos no Vulcão; os campos são os do
 	-- Config.Weather (a da Montanha Nevada, mais leve)
 	Weather = { Kind = "Neve", Rate = 45, Color = { 245, 250, 255 }, Size = { 0.25, 0.5 }, Life = { 6, 9 }, Speed = { 3, 5 }, Wind = 0.8, Drop = 30, Spin = 40 },
+}
+
+---------------------------------------------------------------------
+-- A LOJA de Robux (Shared/StoreRules, Game/Store, StorePanel, PartyFX). Só visual: ninguém fica mais forte.
+-- Id = 0 e On = false: não está à venda, e sem nada à venda o botão da LOJA nem aparece. Os números entram quando o dono criar cada
+-- item no Roblox (nunca inventar um). Price é só o preço escrito enquanto o Roblox não responde: quem manda é o preço do item lá.
+---------------------------------------------------------------------
+Config.Store = {
+	Order = { "Vip", "Skate", "Party", "Private" }, -- a ordem na tela
+	Items = {
+		Vip = { Kind = "Pass", Id = 0, Price = 149 },
+		Skate = { Kind = "Pass", Id = 0, Price = 99 },
+		-- Seconds: quanto a festa dura; Gap: o respiro entre duas; Keep: quantos recibos ficam no save de cada jogador
+		Party = { Kind = "Product", Id = 0, Price = 49, Seconds = 25, Gap = 4, Keep = 40 },
+		Private = { Kind = "Page", On = false, Price = 49 }, -- compra-se na página do jogo: aqui é só o aviso
+	} :: { [string]: any },
+	UseRate = 4, -- pedidos ao remoto Store por segundo por jogador
+	CheckTries = 4, -- quantas vezes o servidor pergunta ao Roblox se o jogador tem o passe, e de quanto em quanto tempo (s)
+	CheckWait = 5,
+	Vip = { Gold = "#FFC21F", Light = "#FFF1A8", PoseEvery = 8 }, -- as duas cores do nome dourado; o respiro entre duas poses (s)
+	-- os estilos do skate. Colors: a cor de cada peça do modelo do Blender (Prancha, Raio, Roda, Lixa, Miolo, Eixo; sem a cor, fica a do
+	-- modelo). Trail: o rastro, do pé para trás (Width em studs, Life em s; os com Clear
+	-- são os da loja: a transparência do começo, e a fita sempre de frente para a câmera) e, em alguns, faíscas soltas (Spark; somem com gráficos baixos)
+	Skates = {
+		Order = { "Classico", "Neon", "Fogo", "Gelo", "Ouro", "ArcoIris" },
+		Styles = {
+			Classico = { Colors = {}, Trail = { Colors = { "#FF5AA0", "#FFCE3D" }, Width = 0.9, Life = 0.45 } },
+			Neon = {
+				Colors = { Prancha = "#6A2BFF", Raio = "#2BFFE0", Roda = "#FF3DE0", Lixa = "#1B1238", Miolo = "#2BFFE0" },
+				Trail = { Colors = { "#2BFFE0", "#8A4BFF", "#FF3DE0" }, Width = 1.7, Life = 0.8, Clear = 0.05 },
+			},
+			Fogo = {
+				Colors = { Prancha = "#2B2230", Raio = "#FFE45C", Roda = "#FF3B1A", Lixa = "#E0451A", Miolo = "#FFD23D" },
+				Trail = { Colors = { "#FFE45C", "#FF8A1A", "#E0261A" }, Width = 1.9, Life = 0.7, Clear = 0.05 },
+				Spark = { Color = "#FFB02E", Size = 0.8, Rate = 26, Life = 0.6, Rise = 7 },
+			},
+			Gelo = {
+				Colors = { Prancha = "#F4FBFF", Raio = "#2F6BFF", Roda = "#5FB8FF", Lixa = "#BDEBFF", Miolo = "#FFFFFF" },
+				Trail = { Colors = { "#FFFFFF", "#9BE4FF", "#3E9BFF" }, Width = 1.7, Life = 0.8, Clear = 0.05 },
+				Spark = { Color = "#E8FAFF", Size = 0.6, Rate = 20, Life = 0.9, Rise = 1.5 },
+			},
+			Ouro = {
+				Colors = { Prancha = "#C98A12", Raio = "#FFF6D0", Roda = "#2B2230", Lixa = "#FFC21F", Miolo = "#FFC21F" },
+				Trail = { Colors = { "#FFF1A8", "#FFC21F", "#C98A12" }, Width = 1.7, Life = 0.75, Clear = 0.05 },
+				Spark = { Color = "#FFF1A8", Size = 0.6, Rate = 24, Life = 0.7, Rise = 3 },
+			},
+			ArcoIris = {
+				Colors = { Prancha = "#35D07F", Raio = "#FFE45C", Roda = "#3E9BFF", Lixa = "#FF5AA0", Miolo = "#FFFFFF" },
+				Trail = { Colors = { "#FF3B4E", "#FF9A2E", "#FFE45C", "#35D07F", "#3E9BFF", "#A06BE8" }, Width = 2.3, Life = 0.95, Clear = 0.05 },
+			},
+		} :: { [string]: any },
+	},
+	-- a festa na tela de cada um: foguetes em volta de quem olha (Near studs, sobem até Height: de 8 a 27 graus acima da câmera, que olha um
+	-- pouco para baixo, então cabem na tela sem erguer a vista), um a cada Every s; cada um estoura em
+	-- Sparks faíscas de uma cor com o miolo de outra. Low: com gráficos baixos ou menos movimento, um foguete só a cada tantos s
+	Party = {
+		Near = { 70, 130 }, Height = { 30, 48 }, Every = { 0.4, 0.95 }, Low = 2.6, Rise = 0.75, Sparks = 96, Speed = 46, Life = 1.7, Size = 2.4,
+		Colors = { "#FF5AA0", "#FFCE3D", "#2BFFE0", "#8A4BFF", "#35D07F", "#FF7A3D" },
+		Confetti = 110, ConfettiAgain = 60, -- papel picado no começo e na metade
+		Volume = 0.45, -- o estouro dos foguetes (o som já é baixo e toca uma vez por foguete)
+		Banner = 5, -- o cartaz com o nome de quem deu a festa fica tantos segundos
+	},
 }
 
 return Config
