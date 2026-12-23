@@ -29,6 +29,7 @@ local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local BasePanel = require(script.Parent:WaitForChild("BasePanel"))
 local JunkShop = require(script.Parent:WaitForChild("JunkShop"))
 local DeliveryCard = require(script.Parent:WaitForChild("DeliveryCard"))
+local EscapeBar = require(script.Parent:WaitForChild("EscapeBar"))
 local SettingsPanel = require(script.Parent:WaitForChild("SettingsPanel"))
 local FeedbackPanel = require(script.Parent:WaitForChild("FeedbackPanel"))
 local WorldSigns = require(script.Parent:WaitForChild("WorldSigns"))
@@ -238,6 +239,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	local routeOk, routeErr = pcall(function()
 		RouteGuide.Update(snapshot)
 		PhonePanel.Update(snapshot)
+		EscapeBar.Update(snapshot)
 	end)
 	if not routeOk then
 		warn("[ClientMain] rota falhou:", routeErr)
@@ -623,6 +625,9 @@ for name, start in
 		RobberyFX = RobberyFX.Start,
 		SoundFX = SoundFX.Start,
 		MuseumGame = MuseumGame.Start,
+		EscapeBar = function()
+			EscapeBar.Start(gui)
+		end,
 	}
 do
 	task.spawn(function()

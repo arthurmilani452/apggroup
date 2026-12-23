@@ -513,6 +513,7 @@ Config.Escape = {
 	EscapedAfter = 15,
 	UseRate = 4, -- pedidos ao remoto Escape por segundo por jogador
 	Keys = { Smoke = "F", Banana = "G", Skate = "B" },
+	Pad = { Smoke = "DPadRight", Banana = "DPadLeft", Skate = "ButtonL3" }, -- no controle (baixo é o celular; cima, os gestos do Roblox)
 	Order = { "Smoke", "Banana", "Skate" }, -- a ordem na barrinha e na aba do ferro-velho
 }
 
@@ -887,6 +888,10 @@ Config.UI = {
 	Stock = { W = 300, TimerH = 30, ShopH = 30, Pad = 4 }, -- o chip do relógio e do estoque no topo do meio (parte D, Task 2); TimerH + ShopH: a linha da loja só aparece dentro de uma zona
 	Attack = { W = 140, H = 76, RightInset = 28, BottomInset = 200, ScaleMul = 1.7 }, -- botão ATACAR no celular (acima do pulo); ScaleMul compensa a escala mínima da tela (celular 844 x 390: 76 x 0,55 x 1,7 = 71 pt, mais que o pulo do Roblox)
 	Ammo = { W = 180, H = 40, Bottom = 84 }, -- contador de balas da Pistola: no meio de baixo, acima da barra de ferramentas
+	-- os botões da fuga (EscapeBar): no PC, no canto de baixo à direita. TouchSmall e TouchBig: recuo da direita e de baixo no celular (até
+	-- SmallScreen px no lado menor o pulo do Roblox é pequeno: a barra fica entre ele e o ATACAR; no tablet, à esquerda do pulo).
+	-- TouchMul compensa a escala mínima (72 x 0,55 x 1,3 = 51 pt)
+	Escape = { Size = 72, Gap = 8, Right = 20, Bottom = 24, TouchMul = 1.3, SmallScreen = 500, TouchSmall = { 28, 130 }, TouchBig = { 196, 60 }, CountW = 44, CountH = 24, KeySize = 22 },
 	Toast = { Duration = 2.5, Max = 4, Width = 440, Height = 44, Gap = 6, Fade = 0.4, Margin = 8 },
 	-- Painéis (Base e Ferro-Velho): tamanhos em pixels de referência (1280 x 720); no celular deitado o painel usa até MaxHeightFrac da altura
 	Panel = {

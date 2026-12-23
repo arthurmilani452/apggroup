@@ -2,6 +2,7 @@
 	PromptFilter (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Cuida dos ProximityPrompt do mapa só na tela deste jogador (o servidor nunca liga/desliga prompt):
 	  • textos: ActionText/ObjectText vêm do Locale, pelos atributos ActionKey/ObjectKey do prompt
+	    no esconderijo em que este jogador está (atributo HidePlace dele = nome da peça) o texto vira "Sair"
 	  • visibilidade (Enabled local), pelo atributo For:
 	      "All"     - todo mundo
 	      "Owner"   - só o dono do terreno PlotIndex (Workspace.Plots.Plot<N>, atributo Owner = UserId)
@@ -83,6 +84,10 @@ end
 local function apply(prompt: ProximityPrompt)
 	local actionKey = prompt:GetAttribute("ActionKey")
 	if type(actionKey) == "string" then
+		local holder = prompt.Parent
+		if actionKey == "HIDE_PROMPT" and holder and player:GetAttribute("HidePlace") == holder.Name then
+			actionKey = "HIDE_LEAVE"
+		end
 		prompt.ActionText = Locale.T(actionKey)
 	end
 	local objectKey = prompt:GetAttribute("ObjectKey")
@@ -176,6 +181,7 @@ function PromptFilter.Start()
 			task.defer(track, descendant)
 		end
 	end)
+	player:GetAttributeChangedSignal("HidePlace"):Connect(reevaluateAll) -- entrou ou saiu de um esconderijo: "Esconder" ou "Sair"
 	player:GetAttributeChangedSignal("Tutorial"):Connect(reevaluateAll) -- terminou o tutorial: a loja dele pode estar FECHADA
 	-- a cada segundo: a loja reabre sozinha quando o relógio passa do Cooldown; e terrenos que chegaram depois
 	task.spawn(function()

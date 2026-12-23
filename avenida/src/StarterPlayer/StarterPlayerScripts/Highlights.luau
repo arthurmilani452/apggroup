@@ -66,7 +66,7 @@ local function refresh()
 	-- candidatos: personagens dos jogadores e seguranças
 	local list: { { Model: Model, Dist: number } } = {}
 	local function consider(model: Instance?)
-		if model and model:IsA("Model") and model.Parent then
+		if model and model:IsA("Model") and model.Parent and model:GetAttribute("Hidden") ~= true then -- escondido não tem contorno
 			local ok, cf = pcall(model.GetPivot, model)
 			if ok then
 				table.insert(list, { Model = model, Dist = (cf.Position - origin).Magnitude })

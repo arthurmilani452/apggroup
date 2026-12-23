@@ -1257,6 +1257,62 @@ def test_police_check_script_compiles(tmp_path):
     assert out.returncode == 0 and "ok" in out.stdout, out.stderr[-2000:]
 
 
+def test_escape_check_rows_offline():
+    """As linhas do escape_check com resultados falsos da sessão (sem Open Cloud): o resultado bom passa tudo, e cada campo quebrado
+    derruba a sua linha e só ela."""
+    sys.path.insert(0, os.path.join(HERE, "..", "tools", "smoke"))
+    import escape_check
+
+    numbers = {"skLift": 0.9, "slipSecs": 2.1, "hideAt": 0.0, "hideSecs": 4.1, "sewerAt": 0.1, "sewerShift": 70.0}
+
+    def good():
+        r = {"hasOfficer": True, "err": False}
+        for _, wants in escape_check.ROWS:
+            for key, want in wants.items():
+                r[key] = numbers[key] if callable(want) else want
+        return {"base": {"ok": True, "err": False}, "inits": [{"name": "Escape", "ok": True, "err": False}], "logs": [], "r": r}
+
+    lines, bad = escape_check.check(good())
+    assert bad == 0 and len(lines) == len(escape_check.ROWS) + 3 and all(x.startswith("ok") for x in lines), lines
+    assert sum(len(wants) for _, wants in escape_check.ROWS) == len(good()["r"]) - 2, "o mesmo campo em duas linhas"
+    for text, wants in escape_check.ROWS:
+        for key, want in wants.items():
+            for value in (None, 999):
+                res = good()
+                res["r"][key] = value
+                rows, bad = escape_check.check(res)
+                assert bad == 1 and [x for x in rows if x.startswith("FALHOU")][0].startswith("FALHOU " + text), (key, value)
+    for change, text in ((lambda q: q["logs"].append({"kind": "MessageError", "text": "x"}), "Output"),
+                         (lambda q: q["inits"].append({"name": "Loot", "ok": False, "err": "boom"}), "ligam"),
+                         (lambda q: q["r"].__setitem__("err", "boom"), "não terminou")):
+        res = good()
+        change(res)
+        rows, bad = escape_check.check(res)
+        assert bad == 1 and text in [x for x in rows if x.startswith("FALHOU")][0], rows
+
+
+def test_escape_check_script_compiles(tmp_path):
+    """O script do avenida/tools/smoke/escape_check.py (as fontes de verdade da fuga, da polícia e dos seguranças) compila como Luau,
+    cabe no limite do Open Cloud e liga os sistemas na ordem do Main, com o Escape depois da polícia."""
+    lune = _lune()
+    if not lune:
+        pytest.skip("lune não instalado")
+    sys.path.insert(0, os.path.join(HERE, "..", "tools", "smoke"))
+    import escape_check
+    import game_check
+    script = escape_check.build_script()
+    assert len(script.encode("utf-8")) < game_check.SIZE_LIMIT
+    assert {"Escape", "Police", "Guards", "Combat", "Carry", "Loot", "Shops", "Economy"} <= {n for n, _ in escape_check.game_sources()}
+    order = escape_check.systems()
+    assert order.index("Escape") > order.index("Police") and "Guards" in order
+    runner = tmp_path / "compile.luau"
+    runner.write_text('local fs = require("@lune/fs")\nlocal luau = require("@lune/luau")\n'
+                      'local process = require("@lune/process")\nluau.compile(fs.readFile(process.args[1]))\nprint("ok")\n')
+    (tmp_path / "escape.luau").write_text(script)
+    out = subprocess.run([lune, "run", str(runner), str(tmp_path / "escape.luau")], capture_output=True, text=True)
+    assert out.returncode == 0 and "ok" in out.stdout, out.stderr[-2000:]
+
+
 def test_game_engine_check_script_compiles(tmp_path):
     """O script do avenida/tools/smoke/game_check.py (todos os ModuleScripts de avenida/src + o que o Main faz ao
     ligar + specs puros, para rodar num servidor do Roblox) compila como Luau e liga os sistemas na ordem do Main.

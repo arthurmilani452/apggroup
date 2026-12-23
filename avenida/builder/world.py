@@ -2754,4 +2754,7 @@ def build_world(asset_ids=None):
     m.add(walkways)
     m.add(build_critters(m, shop_folder, walkways))  # Task 35: os lugares dos bichinhos, do mapa e das pistas (não sorteia)
     import police  # Task 3 (parte C): os postos e as viaturas, do mapa e das pistas já montados (não sorteia); police importa world
-    return [m, plots, zones, shop_folder, heists, police.build_police(m, shop_folder, walkways)]
+    posts = police.build_police(m, shop_folder, walkways)
+    import hideouts  # a fuga: esconderijos e bueiros, por cima de tudo o que já está montado (não sorteia); importa world
+    hideouts.build_hideouts(m, [shop_folder, heists], walkways, posts)
+    return [m, plots, zones, shop_folder, heists, posts]

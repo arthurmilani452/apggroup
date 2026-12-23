@@ -172,11 +172,12 @@ def test_crosswalk_stripes_are_wider(rua):
 # ---------------------------------------------------------------------------- bueiros
 
 def test_manholes_round_with_grate(rua):
-    """Um bueiro por zona (Manhole: o aro, um cilindro em pé, a mesma peça de antes, para a fumaça da Task 21), com o fundo
+    """Um bueiro por zona, dois nas zonas 2 a 5 (Manhole: o aro, um cilindro em pé, a mesma peça de antes, para a fumaça da Task 21), com o fundo
     escuro (ManholeHole, cilindro menor, um pouco mais alto) e a grade (ManholeBar, barras paralelas por cima do fundo,
     dentro do aro); nada colide; fora das faixas de pedestre."""
     rims, holes, bars = _named(rua, "Manhole"), _named(rua, "ManholeHole"), _named(rua, "ManholeBar")
-    assert len(rims) == len(holes) == ZONES and sorted(_zone(_pos(p)[0]) for p in rims) == list(range(1, ZONES + 1))
+    # a fuga: as zonas 2 a 5 têm dois (a entrada e a saída do túnel: builder/hideouts.py)
+    assert len(rims) == len(holes) and sorted(_zone(_pos(p)[0]) for p in rims) == sorted([*range(1, ZONES + 1), 2, 3, 4, 5])
     crossings = [shops.center_x(sid) for sid in common.SHOPS]
     for rim in rims:
         x, y, z = _pos(rim)

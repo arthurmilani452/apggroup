@@ -22,7 +22,7 @@ import museum_check  # noqa: E402
 
 CLIENT = os.path.join(game_check.SRC, "StarterPlayer", "StarterPlayerScripts")
 MODULES = ("UISound", "UIKit", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "BasePanel",
-           "Wayfinder", "RouteGuide", "PhonePanel", "Hud", "TutorialUI")
+           "Wayfinder", "RouteGuide", "PhonePanel", "Hud", "TutorialUI", "EscapeBar")
 FAKES = ("Players", "GuiService", "UserInputService", "RunService", "ContextActionService", "ProximityPromptService")
 WEAPONS = ("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola")
 
@@ -46,6 +46,8 @@ def client_source(name):
         text = text.replace(f'game:GetService("{service}")', f"(_G.Tela.{service} :: any)")
     if name == "PanelKit":
         text = swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Buy") :: RemoteFunction', "_G.Tela.Buy :: any", name)
+    if name == "EscapeBar":
+        text = swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Escape", 20) :: any', "_G.Tela.Escape :: any", name)
     if name == "Hud":  # a zona do jogador vem do ZoneLight (luz do mapa): aqui, sempre o Deserto
         text = swap(text, 'require(script.Parent:WaitForChild("ZoneLight"))', "{ Current = function() return 3 end }", name)
     return text
@@ -103,6 +105,7 @@ local player = {
 }
 local calls = {}
 local answer = function() return true end
+local escapes, escapeAnswer = {}, function() return true end
 local step = signal()
 local binds = {}
 _G.Tela = {
@@ -110,11 +113,12 @@ _G.Tela = {
 	GuiService = { ReducedMotionEnabled = false, SelectedObject = nil, GetGuiInset = function() return Vector2.new(0, 58) end, IsTenFootInterface = function() return false end,
 		GetPropertyChangedSignal = function() return signal() end },
 	UserInputService = { TouchEnabled = true, KeyboardEnabled = false, MouseEnabled = false, GamepadEnabled = false, PreferredInput = Enum.PreferredInput.Touch, InputBegan = signal(), InputEnded = signal(), InputChanged = signal(),
-		GetLastInputType = function() return Enum.UserInputType.Touch end, GetPropertyChangedSignal = function() return signal() end },
+		GetFocusedTextBox = function() return nil end, GetLastInputType = function() return Enum.UserInputType.Touch end, GetPropertyChangedSignal = function() return signal() end },
 	RunService = { RenderStepped = step, Heartbeat = game:GetService("RunService").Heartbeat, IsClient = function() return true end, BindToRenderStep = function() end, UnbindFromRenderStep = function() end },
 	ContextActionService = { BindActionAtPriority = function(_, name, fn) binds[name] = fn end, BindAction = function(_, name, fn) binds[name] = fn end, UnbindAction = function(_, name) binds[name] = nil end },
 	ProximityPromptService = { PromptTriggered = signal() },
 	Buy = { InvokeServer = function(_, kind, id) table.insert(calls, { kind, id }) return answer(kind, id) end },
+	Escape = { InvokeServer = function(_, action) table.insert(escapes, action) return escapeAnswer(action) end },
 }
 
 local Config = require(Shared.Config)
@@ -167,7 +171,7 @@ bounds.Name, bounds.Anchored, bounds.Size, bounds.CFrame, bounds.Parent = "Bound
 local function snapshot(over)
 	local s = { Wallet = 8000, Vault = 1250, VaultCap = 20000, Income = 32, House = 2, Fence = 1, Farm = 3, Treadmill = { Tier = 1, Level = 4, Bar = 10 }, Stamina = 2,
 		Pistons = { Ferro = 1 }, Decoders = { Comum = 3, Raro = 1 }, Parts = 14, Blueprints = {}, Weapons = { Soco = 1, Chinelo = 2, TacoMadeira = 1 },
-		Security = 3, ProtectedUntil = 0, ShieldLeft = 0, Cooldowns = {}, Tutorial = 6, PlotIndex = 1 }
+		Escape = { Smoke = 2, Banana = 0, Skate = false }, Security = 3, ProtectedUntil = 0, ShieldLeft = 0, Cooldowns = {}, Tutorial = 6, PlotIndex = 1 }
 	for k, v in over or {} do s[k] = v end
 	return s
 end
@@ -297,6 +301,17 @@ local ok, err = pcall(function()
 	r.spinIcon = step:Count()
 	tap("Tab3") tap("Epico") task.wait(0.05)
 	r.decoder = find("Primary"):FindFirstChildOfClass("TextLabel").Text
+	-- 4b) a aba da fuga: três linhas, quantos ele tem, e a compra
+	tap("Tab4") task.wait(0.1)
+	r.escapeRows = 0
+	for _, c in find("Items"):GetChildren() do if c:IsA("TextButton") then r.escapeRows += 1 end end
+	r.escapeTab = find("Tab4"):FindFirstChildWhichIsA("TextLabel", true).Text
+	tap("Banana") task.wait(M.BuyQuiet)
+	r.escapeName = find("Card").Title.Text
+	r.escapeBuy = find("Primary"):FindFirstChildOfClass("TextLabel").Text
+	answer = function() return true end
+	tap("Primary")
+	r.escapeCall = table.concat(calls[#calls], " ")
 	-- 5) longe do balcão fecha; dez vezes abrir e fechar não deixa nada para trás
 	root.CFrame = CFrame.new(500, 5, 0)
 	task.wait(Config.UI.Panel.CheckEvery + 0.1)
@@ -349,6 +364,7 @@ local ok, err = pcall(function()
 			tap("Tab2") tap("Aco") shot(s[1] .. "_pistoes")
 			if s[1] == "empe" then r.narrowRow = find("Aco").Size.X.Offset end
 			tap("Tab3") tap("Raro") shot(s[1] .. "_decod")
+			tap("Tab4") tap("Smoke") shot(s[1] .. "_fuga_loja")
 		end
 		JunkShop.Close()
 		require(Client.SettingsPanel).Open()
@@ -593,6 +609,61 @@ local ok, err = pcall(function()
 	Locale.Set("pt")
 	r.stockHidden = hudGui.Stock.Visible == true
 	Route.Mark(nil)
+
+	-- 12) os botões da fuga
+	local Bar = require(Client.EscapeBar)
+	view = Vector2.new(750, 381)
+	Bar.Start(hudGui)
+	local bar, leave = hudGui.EscapeBar, hudGui.EscapeLeave
+	local keys = _G.Tela.UserInputService.InputBegan
+	local function key(code) keys:Fire({ KeyCode = code, UserInputType = Enum.UserInputType.Keyboard }, false) end
+	Bar.Update(snapshot({ Escape = { Smoke = 0, Banana = 0, Skate = false } }))
+	r.barEmpty = bar.Visible == false
+	Bar.Update(snapshot({ Escape = { Smoke = 2, Banana = 0, Skate = true } }))
+	r.barOwned = bar.Visible and bar.Smoke.Visible and bar.Skate.Visible and bar.Banana.Visible == false
+	r.barCount = bar.Smoke.Count.Text
+	press[bar.Smoke]() key(Enum.KeyCode.B) key(Enum.KeyCode.G) key(Enum.KeyCode.DPadRight)
+	r.barCalls = table.concat(escapes, " ")
+	Bar.Update(snapshot({ Escape = { Smoke = 0, Banana = 3, Skate = true } }))
+	r.barZero = bar.Smoke.Visible and bar.Smoke.Count.Text == "x0" and bar.Smoke.BackgroundColor3 == UIKit.Colors.Gray
+	escapeAnswer = function() return false, "BANANA_LIMIT" end
+	local told = #toasts
+	press[bar.Banana]()
+	r.barRefused = #toasts == told + 1 and toasts[#toasts]
+	escapeAnswer = function() return true end
+	Bar.Update(snapshot({ Escape = { Smoke = 3, Banana = 2, Skate = true } }))
+	r.barFits = {}
+	for _, s in { { "celular", 750, 381 }, { "celular_en", 750, 381 }, { "empe", 390, 844 }, { "tablet", 1375, 1032 }, { "pc", 1280, 720 } } do
+		view = Vector2.new(s[2], s[3])
+		Locale.Set(if s[1] == "celular_en" then "en" else "pt")
+		local pc = s[1] == "pc"
+		_G.Tela.UserInputService.TouchEnabled, _G.Tela.UserInputService.KeyboardEnabled = not pc, pc
+		bar:Destroy() leave:Destroy()
+		Bar.Start(hudGui)
+		Bar.Update(snapshot({ Escape = { Smoke = 3, Banana = 2, Skate = true } }))
+		bar, leave = hudGui.EscapeBar, hudGui.EscapeLeave
+		-- nada por cima do pulo do Roblox (70 px até 500 px de tela, 120 px depois) nem do ATACAR
+		local scale = bar:FindFirstChildOfClass("UIScale").Scale
+		local right, bottom = -bar.Position.X.Offset, -bar.Position.Y.Offset
+		local w, h = bar.Size.X.Offset * scale, bar.Size.Y.Offset * scale
+		if not pc then
+			local small = math.min(s[2], s[3]) <= 500
+			local jumpLeft, jumpTopAt = if small then 95 else 170, if small then 90 else 210
+			local clear = bottom >= jumpTopAt or right >= jumpLeft
+			local attack = bottom + h <= Config.UI.Attack.BottomInset or right >= Config.UI.Attack.RightInset + Config.UI.Attack.W * UIKit.currentScale() * Config.UI.Attack.ScaleMul
+			table.insert(r.barFits, s[1] .. (if clear and attack and h / 1 >= 44 and right + w < s[2] then "" else "!"))
+		end
+		game_(s[1] .. "_barra")
+		if s[1] == "celular" or pc then
+			attributes:SetAttribute("HidePlace", "Hideout_1") body:SetAttribute("Hidden", true) task.wait(0.4)
+			if not pc then r.leaveShown = leave.Visible and not bar.Visible and leave:FindFirstChildOfClass("TextLabel").Text end
+			game_(s[1] .. "_escondido")
+			press[leave]()
+			attributes:SetAttribute("HidePlace", nil) body:SetAttribute("Hidden", nil) task.wait(0.1)
+			if not pc then r.leaveGone = not leave.Visible and bar.Visible and escapes[#escapes] end
+		end
+	end
+	Locale.Set("pt")
 end)
 r.err = if ok then false else tostring(err)
 for _, name in { "AvenidaRouteFX", "AvenidaTutorialFX" } do local fx = Workspace:FindFirstChild(name) if fx then fx:Destroy() end end
@@ -650,7 +721,13 @@ def check(result):
     row(get("actStop") == "PARAR ROTA" and get("tapStops") == "TRAÇAR ROTA", f"tocar de novo para a rota ({get('actStop')} / {get('tapStops')})")
     row(get("phoneLeft") == 0 and "tutorial" in (get("phoneTutorial") or ""), f"vinte e poucas aberturas e nada sobra; no tutorial ele explica ({get('phoneTutorial')})")
     row(get("hud") == 4 and get("hudPress") == "OnBase OnPhone OnSettings OnFeedback" and get("stockHidden") is True, f"os quatro botões do canto têm desenho e abrem o que dizem ({get('hud')}, {get('hudPress')})")
-    errors = [q for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(JunkShop|Models|ClientMain|PanelKit|Hud|RouteGuide|TutorialUI|PhonePanel)", q["text"])]
+    row(get("escapeRows") == 3 and get("escapeName") == "Casca de banana" and get("escapeCall") == "Escape Banana", f"a aba {get('escapeTab')} tem três itens e compra pelo mesmo caminho ({get('escapeRows')}, {get('escapeName')}, {get('escapeBuy')}, {get('escapeCall')})")
+    row(get("barEmpty") is True and get("barOwned") is True and get("barCount") == "x2", f"a barra da fuga só mostra o que ele tem ({get('barCount')})")
+    row(get("barCalls") == "Smoke Skate Smoke", f"toque, tecla e controle pedem ao servidor; o que ele não tem não pede ({get('barCalls')})")
+    row(get("barZero") is True and "2 cascas" in (get("barRefused") or ""), f"o que acabou fica apagado com o 0, e a recusa vira aviso ({get('barRefused')})")
+    row(get("barFits") == ["celular", "celular_en", "empe", "tablet"], f"a barra não cobre o pulo nem o ATACAR ({get('barFits')})")
+    row(re.fullmatch(r"Sair \(\d+\)", get("leaveShown") or "") is not None and get("leaveGone") == "Leave", f"escondido, um botão só: Sair com os segundos ({get('leaveShown')})")
+    errors = [q for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(JunkShop|Models|ClientMain|PanelKit|Hud|RouteGuide|TutorialUI|PhonePanel|EscapeBar)", q["text"])]
     row(not errors, f"o Output fica sem erro nem aviso {[q['text'][:200] for q in errors[:4]]}")
     return lines, bad
 

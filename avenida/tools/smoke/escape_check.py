@@ -368,7 +368,7 @@ ROWS = [  # (texto, {campo: valor esperado, ou uma função que diz se o valor s
     ("a terceira casca no chão recusa BANANA_LIMIT sem gastar, na praça BANANA_NOT_HERE, e as cascas somem quando o dono sai",
      dict(peelLimit="BANANA_LIMIT", peelKept=1, peelPlaza="BANANA_NOT_HERE", peelTwo=2, peelLeftGame=0)),
     ("skate: 16 vira 19, com o malote 14,25, e ao guardar volta a 12 com a altura de antes",
-     dict(skBase=16, skOn=True, skSpeed=19, skModel=True, skLift=lambda v: v > 0, skCarry=14.25, skOffSpeed=12, skHip=True)),
+     dict(skBase=16, skOn=True, skSpeed=19, skModel=True, skLift=lambda v: 0 < v < 3, skCarry=14.25, skOffSpeed=12, skHip=True)),
     ("um golpe derruba do skate (12 com o malote) e em 3 s ele volta (14,25)",
      dict(skHit=12, skHitModel=True, skFell=True, skBack=True, skBackSpeed=14.25)),
     ("skate não liga na base, desliga ao entrar nela e no nocaute, e sem comprar recusa SKATE_NONE",
