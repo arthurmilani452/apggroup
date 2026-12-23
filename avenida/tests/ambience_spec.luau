@@ -82,7 +82,7 @@ return function(t)
 	-- o botão nos Ajustes: liga e desliga o atributo AmbienceOff, como o "Gráficos baixos" faz com o LowGfx
 	local panel = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/SettingsPanel.luau")
 	t.check(panel:find('player:SetAttribute("AmbienceOff", player:GetAttribute("AmbienceOff") ~= true)', 1, true) ~= nil, "o botão troca o AmbienceOff")
-	t.check(panel:find('addRow(body, 2, "SETTINGS_AMBIENCE", "SETTINGS_AMBIENCE_DESC"', 1, true) ~= nil, "a linha Som de fundo (2ª, embaixo dos gráficos)")
+	t.check(panel:find('addRow(body, 2, "som", C.Purple, "SETTINGS_AMBIENCE", "SETTINGS_AMBIENCE_DESC"', 1, true) ~= nil, "a linha Som de fundo (2ª, embaixo dos gráficos)")
 	t.check(panel:find('return player:GetAttribute("AmbienceOff") ~= true', 1, true) ~= nil, "ligado é o padrão (sem o atributo)")
 	local Strings = t.require("ReplicatedStorage/Shared/Strings")
 	t.eq(Strings.pt.SETTINGS_AMBIENCE, "Som de fundo", "o rótulo em português")

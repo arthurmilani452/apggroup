@@ -145,18 +145,6 @@ local function trailColors(style: string): ColorSequence
 	return ColorSequence.new(keys)
 end
 
-local function plate(parent: Instance, name: string, color: Color3, props: { [string]: any }): Frame
-	props.Name, props.BackgroundColor3, props.ClipsDescendants, props.Parent = name, color, true, parent
-	local frame = UI.create("Frame", props, { UI.corner(16), UI.border(C.Ink, 3), UI.shine() })
-	if AssetIds.kit_raios then -- os raios de gibi atrás da peça; os cantos deles são redondos como os do quadro (o corte da moldura é reto)
-		UI.create("ImageLabel", {
-			Name = "Rays", Position = UDim2.fromOffset(1, 1), Size = UDim2.new(1, -2, 1, -2), BackgroundTransparency = 1, Image = AssetIds.kit_raios,
-			ImageTransparency = 0.72, ScaleType = Enum.ScaleType.Crop, ZIndex = props.ZIndex, Parent = frame,
-		}, { UI.corner(16) })
-	end
-	return frame
-end
-
 local function gold(label: TextLabel)
 	local shine = Instance.new("UIGradient")
 	shine.Rotation = 90
@@ -173,7 +161,7 @@ local function buildCard(list: Instance, key: string, open: PanelKit.PanelShell)
 	local item = S.Items[key]
 	local color = Color3.fromHex(L.Plates[key])
 	local frame = UI.create("Frame", { Name = key, BackgroundColor3 = C.NightRow, Skin = {}, ZIndex = 4, Parent = list }, { UI.corner(20), UI.border(C.Ink, 3) })
-	local pic = plate(frame, "Picture", color, { Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -20, 0, L.PicH), ZIndex = 5 })
+	local pic = PanelKit.Plate(frame, "Picture", color, { Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -20, 0, L.PicH), ZIndex = 5 })
 	local swap = if key == "Skate" then stage(pic, STYLES.Order[2]) else nil
 	if not swap then
 		UI.create("ImageLabel", {
@@ -312,7 +300,7 @@ function openStyles(open: PanelKit.PanelShell)
 	local mine = own()
 	local picked: string = if mine.Skate then mine.Style else STYLES.Order[2]
 
-	local left = plate(open.Body, "Stage", Color3.fromHex(L.Plates.Skate), { ZIndex = 4 })
+	local left = PanelKit.Plate(open.Body, "Stage", Color3.fromHex(L.Plates.Skate), { ZIndex = 4 })
 	local swap = stage(left, picked)
 	if not swap then
 		UI.create("ImageLabel", { Name = "Image", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = AssetIds.estilo or "", ScaleType = Enum.ScaleType.Fit, ZIndex = 5, Parent = left })

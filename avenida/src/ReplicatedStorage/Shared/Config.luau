@@ -908,9 +908,9 @@ Config.UI = {
 		SoundGap = 0.05, -- o mesmo som no máximo uma vez a cada tantos segundos
 		BuyQuiet = 0.5, -- depois da resposta do servidor, outro toque em comprar espera isto (toque repetido não compra duas vezes)
 	},
-	-- cartão da entrega: o número conta (Count), os prêmios viram um a um (Step) e ele some em Life s (ou no toque). Settle: espera o
+	-- cartão da entrega: o número conta (Count), os prêmios pulam um a um (Step) e ele some em Life s (ou no toque). Settle: espera o
 	-- aviso de primeira entrega; OrbitGrace: e a volta de câmera dela começar
-	Delivery = { W = 584, HeadH = 96, RowH = 46, Gap = 8, Pad = 12, Count = 0.4, Step = 0.14, Life = 4, Settle = 0.1, OrbitGrace = 0.7 },
+	Delivery = { W = 640, HeadH = 146, Tile = 104, NameH = 32, Gap = 14, Pad = 14, BurstW = 336, PartsColor = "#56609A", Count = 0.5, Step = 0.14, Life = 4.4, Settle = 0.1, OrbitGrace = 0.7 },
 	TopInset = 58, -- a barra do Roblox ocupa ~58 px no topo
 	Scale = { Min = 0.55, Max = 1.25, RefW = 1280, RefH = 720, SkipMul = 1.8 }, -- UIScale automático (celular/PC); SkipMul: o botão Pular (46 de altura) fica com 46 x 0,55 x 1,8 = 45 pt no celular 844 x 390
 	Hud = {
@@ -920,13 +920,13 @@ Config.UI = {
 		WalletH = 64,
 		IncomeH = 26,
 		StaminaH = 28,
-		BaseH = 74, -- a linha de cima: Base e Golpes
-		SmallH = 46, -- a de baixo: Ajustes e Opinião
-		CounterW = 184,
-		CounterH = 44,
-		IconSize = 34,
+		BaseH = 82, -- a linha de cima: Base, Golpes e LOJA
+		SmallH = 46, -- a de baixo: Ajustes, Opinião e a POSE do VIP
+		CounterH = 46,
+		BagSize = 86, -- o malote da carteira
+		BigIcon = 66, -- o desenho dos botões grandes
 	},
-	Stock = { W = 300, TimerH = 30, ShopH = 30, Pad = 4 }, -- o chip do relógio e do estoque no topo do meio (parte D, Task 2); TimerH + ShopH: a linha da loja só aparece dentro de uma zona
+	Stock = { W = 312, TimerH = 34, ShopH = 34, Pad = 5, Dot = 17, DotsW = 84 }, -- o chip do relógio e do estoque no topo do meio (parte D, Task 2); TimerH + ShopH: a linha da loja só aparece dentro de uma zona
 	Attack = { W = 140, H = 76, RightInset = 28, BottomInset = 200, ScaleMul = 1.7 }, -- botão ATACAR no celular (acima do pulo); ScaleMul compensa a escala mínima da tela (celular 844 x 390: 76 x 0,55 x 1,7 = 71 pt, mais que o pulo do Roblox)
 	Ammo = { W = 180, H = 40, Bottom = 84 }, -- contador de balas da Pistola: no meio de baixo, acima da barra de ferramentas
 	-- os botões da fuga (EscapeBar): no PC, no canto de baixo à direita. TouchSmall e TouchBig: recuo da direita e de baixo no celular (até
@@ -948,7 +948,8 @@ Config.UI = {
 		CloseSize = 44,
 		ScrollBar = 6,
 		CheckEvery = 0.3, -- de quanto em quanto tempo confere se o jogador saiu do terreno / se afastou do balcão (s)
-		Base = { W = 740, H = 608, StatsH = 66, RowH = 80, RowGap = 6, IconSize = 66, ActionW = 160, ButtonH = 38 },
+		-- MINHA BASE: os três números (StatsH) e cinco cartões lado a lado; mais estreito que NarrowW (celular em pé), dois por linha
+		Base = { W = 1100, H = 640, TallH = 1180, NarrowW = 900, StatsH = 84, Gap = 12, CardH = 430, PicH = 128, GainH = 62, ButtonH = 68, CardStep = 0.05 },
 		-- Ferro-Velho: uma arma grande por vez. No celular a escala é 0,55: texto com 22 ou mais aqui dá 12 px na tela
 		Shop = {
 			W = 1100, H = 620, TallH = 1200, -- TallH: altura com o celular em pé
@@ -975,13 +976,13 @@ Config.UI = {
 		SwapEvery = 1.6, -- no cartão, o skate troca de estilo a cada tantos s
 		Plates = { Vip = "#8A4BFF", Skate = "#19C7EA", Party = "#FF5AA0", Private = "#35A862" },
 	},
-	Settings = { W = 640, H = 468, RowH = 84, RowGap = 12, SwitchW = 116, SwitchH = 52 }, -- painel de Ajustes (4 linhas: gráficos, som, setas e movimento)
+	Settings = { W = 720, H = 500, RowH = 92, RowGap = 12, Icon = 68, SwitchW = 116, SwitchH = 52 }, -- painel de Ajustes (4 linhas: gráficos, som, setas e movimento)
 	-- o celular: a lista de golpes. Bezel = a moldura do aparelho; em pé (mais estreito que NarrowW) cabem duas colunas
 	Phone = {
-		W = 1100, H = 632, TallH = 1172, NarrowW = 900, Cols = 4, NarrowCols = 2, CardH = 244, Gap = 12, Icon = 104, ActH = 50,
+		W = 1100, H = 632, TallH = 1172, NarrowW = 900, Cols = 4, NarrowCols = 2, CardH = 246, Gap = 12, Icon = 124, PlateH = 106, ActH = 52,
 		Bezel = 14, BezelLong = 30, Radius = 40, CardStep = 0.03, Tick = 0.5,
 	},
-	Feedback = { W = 560, H = 440, StarSize = 64, StarGap = 10, BoxH = 150, ButtonH = 56 }, -- painel de Opinião (estrelas, texto, Enviar)
+	Feedback = { W = 680, H = 590, Face = 148, BalloonH = 108, StarSize = 118, StarGap = 6, BoxH = 126, ButtonH = 62 }, -- painel de Opinião (o ladrãozinho que pergunta, estrelas, texto, Enviar)
 	-- celular: todo botão (painéis, abas, X, Base, Ajustes) pega o toque numa área de pelo menos MinPx px na tela,
 	-- já com o UIScale (a área invisível cresce em volta do botão; o desenho não muda)
 	Touch = { MinPx = 45 }, -- 44 e 1 de folga para o arredondamento do UIScale

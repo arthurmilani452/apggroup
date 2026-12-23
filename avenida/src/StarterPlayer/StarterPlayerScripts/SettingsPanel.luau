@@ -29,8 +29,8 @@ local player = Players.LocalPlayer
 
 local SLIDE = TweenInfo.new(Config.UI.Motion.ReleaseTime, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
--- uma linha: título, explicação e a chave (verde e na direita quando isOn()); o clique chama toggle e repinta
-local function addRow(body: Instance, index: number, titleKey: string, descKey: string, isOn: () -> boolean, toggle: () -> ())
+-- uma linha: o desenho no quadro colorido, título, explicação e a chave (verde e na direita quando isOn()); o clique chama toggle e repinta
+local function addRow(body: Instance, index: number, image: string, color: Color3, titleKey: string, descKey: string, isOn: () -> boolean, toggle: () -> ())
 	local row = UI.create("Frame", {
 		Name = titleKey,
 		Position = UDim2.fromOffset(0, (index - 1) * (S.RowH + S.RowGap)),
@@ -39,8 +39,11 @@ local function addRow(body: Instance, index: number, titleKey: string, descKey: 
 		ZIndex = 3,
 		Parent = body,
 	}, { UI.corner(16), UI.border(C.Ink, 2) })
+	PanelKit.Plate(row, "Plate", color, { Position = UDim2.fromOffset(12, (S.RowH - S.Icon) / 2), Size = UDim2.fromOffset(S.Icon, S.Icon), Radius = 14, ZIndex = 4 })
+	PanelKit.Sticker(row, "Icon", image, UDim2.fromOffset(12 + S.Icon / 2, S.RowH / 2 - 2), S.Icon + 6, 5, -4)
+	local left = S.Icon + 28
 	local function text(y: number, h: number, props: { [string]: any })
-		props.Position, props.Size = UDim2.fromOffset(16, y), UDim2.new(1, -(S.SwitchW + 48), 0, h)
+		props.Position, props.Size = UDim2.fromOffset(left, y), UDim2.new(1, -(left + S.SwitchW + 32), 0, h)
 		props.TextXAlignment, props.ZIndex, props.Parent = Enum.TextXAlignment.Left, 4, row
 		UI.label(props)
 	end
@@ -103,23 +106,23 @@ function SettingsPanel.Open()
 		HeaderColor = C.Blue,
 	})
 	local body = shell.Body
-	addRow(body, 1, "SETTINGS_LOWGFX", "SETTINGS_LOWGFX_DESC", function()
+	addRow(body, 1, "imagem", C.Teal, "SETTINGS_LOWGFX", "SETTINGS_LOWGFX_DESC", function()
 		return player:GetAttribute("LowGfx") == true
 	end, function()
 		player:SetAttribute("LowGfx", player:GetAttribute("LowGfx") ~= true)
 	end)
 	-- som de fundo: ligado é o padrão (sem o atributo); o botão grava AmbienceOff
-	addRow(body, 2, "SETTINGS_AMBIENCE", "SETTINGS_AMBIENCE_DESC", function()
+	addRow(body, 2, "som", C.Purple, "SETTINGS_AMBIENCE", "SETTINGS_AMBIENCE_DESC", function()
 		return player:GetAttribute("AmbienceOff") ~= true
 	end, function()
 		player:SetAttribute("AmbienceOff", player:GetAttribute("AmbienceOff") ~= true)
 	end)
-	addRow(body, 3, "SETTINGS_ROUTE", "SETTINGS_ROUTE_DESC", function()
+	addRow(body, 3, "setas", C.Orange, "SETTINGS_ROUTE", "SETTINGS_ROUTE_DESC", function()
 		return player:GetAttribute("RouteOff") ~= true
 	end, function()
 		player:SetAttribute("RouteOff", player:GetAttribute("RouteOff") ~= true)
 	end)
-	addRow(body, 4, "SETTINGS_MOTION", "SETTINGS_MOTION_DESC", UI.lessMotion, function()
+	addRow(body, 4, "calma", C.Blue, "SETTINGS_MOTION", "SETTINGS_MOTION_DESC", UI.lessMotion, function()
 		player:SetAttribute("LessMotionManual", true)
 		player:SetAttribute("LessMotion", not UI.lessMotion())
 	end)

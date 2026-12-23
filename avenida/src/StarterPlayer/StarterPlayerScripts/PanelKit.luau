@@ -5,6 +5,7 @@
 	  • PanelKit.Shell(opts)             - fundo escuro (toque fecha) + painel azul-marinho + cabeçalho + botão X + Esc; só um painel por vez.
 	                                       Fecha descendo em Config.UI.Motion.CloseTime (sem receber toque; abrir outro termina na
 	                                       hora). No controle, começa no botão "Primary" e volta para quem abriu
+	  • PanelKit.Plate(...)              - o quadro colorido com os raios de gibi; PanelKit.Sticker(...): o desenho solto por cima dele
 	  • PanelKit.Chip(...)               - "pílula" com ícone/legenda e valor
 	  • PanelKit.Style(botão, texto, "green"|"gray", texto) - cor e texto de um botão de compra
 	  • PanelKit.Buy(botão, tipo, id, snapshot) - confere igual ao servidor (PurchaseRules), chama Buy:InvokeServer sem duplicar; devolve true se comprou
@@ -332,6 +333,31 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 		end
 	end)
 	return { Panel = panel, Body = body, Header = header, Close = close }
+end
+
+---------------------------------------------------------------------
+-- O quadro colorido com os raios de gibi, atrás de um desenho. Radius (16) = o canto; os raios têm o mesmo (o corte da moldura é reto)
+---------------------------------------------------------------------
+function PanelKit.Plate(parent: Instance, name: string, color: Color3, props: { [string]: any }): Frame
+	local radius = props.Radius or 16
+	props.Radius = nil
+	props.Name, props.BackgroundColor3, props.ClipsDescendants, props.Parent = name, color, true, parent
+	local frame = UI.create("Frame", props, { UI.corner(radius), UI.border(C.Ink, 3), UI.shine() })
+	if AssetIds.kit_raios then
+		UI.create("ImageLabel", {
+			Name = "Rays", Position = UDim2.fromOffset(1, 1), Size = UDim2.new(1, -2, 1, -2), BackgroundTransparency = 1, Image = AssetIds.kit_raios,
+			ImageTransparency = 0.72, ScaleType = Enum.ScaleType.Crop, ZIndex = props.ZIndex, Parent = frame,
+		}, { UI.corner(radius) })
+	end
+	return frame
+end
+
+-- o desenho solto (sem quadro em volta), centrado em `center`: passa por cima da beirada do cartão, um pouco torto
+function PanelKit.Sticker(parent: Instance, name: string, image: string, center: UDim2, size: number, z: number, tilt: number?): ImageLabel
+	return UI.create("ImageLabel", {
+		Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = center, Size = UDim2.fromOffset(size, size), Rotation = tilt or 0, BackgroundTransparency = 1,
+		Image = AssetIds[image] or "", ScaleType = Enum.ScaleType.Fit, ZIndex = z, Parent = parent,
+	})
 end
 
 ---------------------------------------------------------------------

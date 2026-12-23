@@ -88,8 +88,8 @@ return function(t)
 	t.eq(R.ListShown(true, 844, 390), false, "celular deitado")
 	t.eq(R.ListShown(true, 390, 844), false, "celular em pé")
 	local L, S = Config.UI.Hud, Config.UI.Scale
-	local left = L.WalletH + L.IncomeH + L.StaminaH + L.BaseH + L.SmallH * 2 + L.Gap * 6
-	local counters = 4 * (L.CounterH + L.Gap) - L.Gap
+	local left = L.WalletH + L.IncomeH + L.StaminaH + L.BaseH + L.SmallH + L.Gap * 4
+	local counters = L.CounterH -- uma fileira de fichas
 	for _, view in { { 1280, 720 }, { 1920, 1080 }, { 1366, 768 }, { 1024, 768 }, { 800, 450 } } do
 		local scale = math.clamp(math.min(view[1] / S.RefW, view[2] / S.RefH), S.Min, S.Max)
 		local bottom = Config.UI.TopInset + L.Margin + (left + counters) * scale

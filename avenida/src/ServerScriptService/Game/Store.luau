@@ -21,7 +21,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Rules = require(ReplicatedStorage.Shared.StoreRules)
 local Registry = require(script.Parent.Registry)
 
-local Store = {}
+local Store = { Warn = warn :: (...any) -> () } -- o teste troca o aviso para conferir que ele saiu
 
 export type Deps = {
 	Cfg: any,
@@ -46,7 +46,7 @@ type Seat = { owned: { [string]: boolean }, posedAt: number?, gone: boolean }
 local function try(what: string, fn: (...any) -> ...any, ...: any): (boolean, any)
 	local ok, result = pcall(fn, ...)
 	if not ok then
-		warn("[Store] " .. what .. " falhou:", result)
+		Store.Warn("[Store] " .. what .. " falhou:", result)
 	end
 	return ok, result
 end

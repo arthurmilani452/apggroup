@@ -706,7 +706,7 @@ def desenhos_relogio(pasta):
     m = hud["Margin"]
     d.rounded_rectangle([m, 58 + m, m + hud["ChipW"] * esc, 58 + m + (hud["WalletH"] + hud["IncomeH"]) * esc], radius=6,
                         fill=cor["Painel"], outline=cor["Borda"], width=2)
-    d.rounded_rectangle([844 - m - hud["CounterW"] * esc, 58 + m, 844 - m, 58 + m + hud["CounterH"] * esc], radius=6,
+    d.rounded_rectangle([844 - m - 184 * esc, 58 + m, 844 - m, 58 + m + hud["CounterH"] * esc], radius=6,
                         fill=cor["Painel"], outline=cor["Borda"], width=2)
     d.rectangle([0, 0, 844, 58 * 0.85], fill=(30, 30, 34))  # a barra do Roblox
     cel.resize((1280, 592), Image.LANCZOS).save(os.path.join(pasta, "celular.png"))
@@ -853,7 +853,7 @@ def desenho_esteira(desenho, pasta):
     left = ix + icon + round(12 * K)
     nivel = t["BASE_ROW_Treadmill"] + " · " + _fill(t["BASE_LEVEL"], n=3)
     texto((left, ry + round(23 * K)), nivel, pen("title", 46), sheet.BRANCO, "lm")
-    proximo = _fill(t["BASE_NEXT"], what=_fill(t["BASE_NEXT_Treadmill"], tier=4, rate=3))
+    proximo = "próximo: esteira 4 · enche 3× mais rápido"  # o texto da época (hoje é um cartão)
     texto((left, ry + round(56 * K)), proximo, pen("label", 30), suave, "lm", 2)
     aw = round(160 * K)
     ax = rx + rw - round(12 * K) - aw

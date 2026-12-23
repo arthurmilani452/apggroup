@@ -1,7 +1,7 @@
 --[[
 	FeedbackPanel (ModuleScript em StarterPlayer > StarterPlayerScripts)
-	Painel "Opinião" (abre pelo botão do HUD), no molde dos outros painéis (PanelKit.Shell): 5 estrelas, um campo de
-	texto (até Config.Feedback.MaxChars letras) e ENVIAR. Manda ao servidor pelo remoto SendFeedback; o servidor
+	Painel "Opinião" (abre pelo botão do HUD), no molde dos outros painéis (PanelKit.Shell): o ladrãozinho pergunta e muda de cara
+	com a nota, 5 estrelas grandes, um campo de texto (até Config.Feedback.MaxChars letras) e ENVIAR. Manda ao servidor pelo remoto SendFeedback; o servidor
 	confere tudo de novo. Mostra "Valeu pela opinião!" ou o motivo do erro num aviso.
 	  • FeedbackPanel.Open()
 ]]
@@ -20,6 +20,7 @@ local FeedbackPanel = {}
 local C = UI.Colors
 local F = Config.UI.Feedback
 local MAX_CHARS = Config.Feedback.MaxChars
+local FACES = { "cara_1", "cara_2", "cara_3", "cara_3", "cara_4" } -- a cara do ladrãozinho em cada nota
 
 function FeedbackPanel.Open()
 	local shell = PanelKit.Shell({
@@ -31,24 +32,26 @@ function FeedbackPanel.Open()
 	})
 	local body = shell.Body
 
-	UI.label({
-		Name = "Hint",
-		Size = UDim2.new(1, 0, 0, 30),
-		Text = Locale.T("FEEDBACK_HINT"),
-		TextColor3 = C.TextSoft,
-		StrokeThickness = 1,
-		ZIndex = 4,
-		Parent = body,
+	-- quem pergunta é o ladrãozinho: a cara e a fala mudam com a nota
+	local face = PanelKit.Sticker(body, "Face", FACES[3], UDim2.fromOffset(F.Face / 2, F.Face / 2 - 6), F.Face, 6, -4)
+	local balloon = UI.create("Frame", {
+		Name = "Balloon", Position = UDim2.fromOffset(F.Face + 22, 4), Size = UDim2.new(1, -F.Face - 22, 0, F.BalloonH), BackgroundColor3 = C.Paper, Skin = false, ZIndex = 4, Parent = body,
+	}, { UI.corner(16), UI.border(C.Ink, 3) })
+	UI.dress(balloon, { Kind = "balao" })
+	local speech = UI.create("TextLabel", {
+		Name = "Hint", Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, -32, 1, -14), BackgroundTransparency = 1, Font = UI.NumberFont, TextScaled = true, TextWrapped = true, TextColor3 = C.Ink,
+		Text = Locale.T("FEEDBACK_HINT"), ZIndex = 5, Parent = balloon,
 	})
+	UI.create("UITextSizeConstraint", { MaxTextSize = 30, Parent = speech })
 
-	-- estrelas: tocar na N pinta de 1 a N
+	-- estrelas: tocar na N acende de 1 a N
 	local stars = 0
 	local starButtons: { TextButton } = {}
 	local rowWidth = 5 * F.StarSize + 4 * F.StarGap
 	local starRow = UI.create("Frame", {
 		Name = "Stars",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 40),
+		Position = UDim2.new(0.5, 0, 0, F.Face + 2),
 		Size = UDim2.fromOffset(rowWidth, F.StarSize),
 		BackgroundTransparency = 1,
 		ZIndex = 4,
@@ -57,11 +60,16 @@ function FeedbackPanel.Open()
 	local starImage = AssetIds.kit_i_estrela
 	local function paintStars()
 		for i, button in starButtons do
-			button.BackgroundColor3 = if i <= stars then C.Purple else C.Gray
-			local picture = button:FindFirstChild("Picture")
-			if picture and picture:IsA("ImageLabel") then
-				picture.ImageColor3 = if i <= stars then C.White else C.NightRow
+			local picture = button:FindFirstChild("Picture") :: ImageLabel?
+			if picture then
+				picture.ImageColor3 = if i <= stars then C.White else C.Before
+			else
+				button.BackgroundColor3 = if i <= stars then C.Action else C.Gray
 			end
+		end
+		if stars > 0 then
+			face.Image = AssetIds[FACES[stars]] or ""
+			speech.Text = Locale.T("FEEDBACK_SAY_" .. stars)
 		end
 	end
 	for i = 1, 5 do
@@ -70,16 +78,29 @@ function FeedbackPanel.Open()
 			Position = UDim2.fromOffset((i - 1) * (F.StarSize + F.StarGap), 0),
 			Size = UDim2.fromOffset(F.StarSize, F.StarSize),
 			BackgroundColor3 = C.Gray,
+			BackgroundTransparency = if starImage then 1 else 0,
+			Skin = false,
 			ZIndex = 4,
 			Parent = starRow,
 		}, if starImage then "" else "★", function()
 			stars = i
 			paintStars()
+			for k = 1, i do -- acendem uma depois da outra
+				task.delay((k - 1) * 0.045, function()
+					local lit = starButtons[k]:FindFirstChild("Picture")
+					if lit and stars >= k then
+						UI.pulse(lit :: ImageLabel, 0.3)
+					end
+				end)
+			end
+			UI.pulse(face, 0.12)
 		end)
 		caption.Font = UI.Font -- a letra dos botões não tem estrela
 		if starImage then
+			(button:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false -- só a estrela, sem o quadrado do botão
+			button.Lid:Destroy()
 			UI.create("ImageLabel", {
-				Name = "Picture", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromScale(0.78, 0.78), BackgroundTransparency = 1,
+				Name = "Picture", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Rotation = (i - 3) * 4, BackgroundTransparency = 1,
 				Image = starImage, ScaleType = Enum.ScaleType.Fit, ZIndex = 5, Parent = button,
 			})
 		end
@@ -90,7 +111,7 @@ function FeedbackPanel.Open()
 	-- texto
 	local paper = UI.create("Frame", {
 		Name = "Paper",
-		Position = UDim2.fromOffset(0, 40 + F.StarSize + 14),
+		Position = UDim2.fromOffset(0, F.Face + F.StarSize + 16),
 		Size = UDim2.new(1, 0, 0, F.BoxH),
 		BackgroundColor3 = C.NightRow,
 		ZIndex = 4,
@@ -134,7 +155,7 @@ function FeedbackPanel.Open()
 		Name = "Send",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, 0),
-		Size = UDim2.fromOffset(240, F.ButtonH),
+		Size = UDim2.fromOffset(300, F.ButtonH),
 		BackgroundColor3 = C.Green,
 		ZIndex = 4,
 		Parent = body,

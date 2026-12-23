@@ -231,7 +231,11 @@ return function(t)
 	-- a festa em si quebrou: a compra continua confirmada (o recibo já está gravado)
 	w = world({ party = function() error("boom") end })
 	w.join(1)
+	local loud, said = Store.Warn, 0
+	Store.Warn = function() said += 1 end -- o aviso é de propósito: conferido aqui, fora do Output
 	t.check(buy(w, 1, "x1") == true, "um erro no enfeite não desfaz a compra")
+	Store.Warn = loud
+	t.eq(said, 1, "e o erro vai para o Output uma vez")
 
 	-- duas festas: uma de cada vez, na ordem
 	w = world()

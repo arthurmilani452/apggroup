@@ -456,16 +456,50 @@ local ok, err = pcall(function()
 	view = Vector2.new(1280, 720)
 	require(Client.BasePanel).Open(rich)
 	r.base = find("BasePanelScrim") ~= nil and find("Upgrade") ~= nil
+	r.baseCards = {}
+	for _, k in { "House", "Fence", "Farm", "Treadmill", "Stamina" } do
+		local c = find("Row" .. k)
+		local value = c.Upgrade:FindFirstChildOfClass("TextLabel")
+		r.baseCards[k] = { c.Badge.Level.Text, c.Gain1.Before.Text .. " " .. c.Gain1.After.Text, c.Gain2.Visible and c.Gain2.Before.Text .. " " .. c.Gain2.After.Text or "", c.Upgrade.Verb.Text .. " " .. value.Text }
+	end
+	r.baseVault = math.floor(find("Track").Fill.Size.X.Scale * 1000 + 0.5)
+	do -- a compra passa pelo mesmo caminho das outras; no último nível não há o que comprar; sem dinheiro, o botão diz quanto falta
+		settle(Config.UI.Motion.BuyQuiet + 0.1)
+		local before = #calls
+		press[find("RowFarm").Upgrade]()
+		r.baseBuy = calls[before + 1] and tostring(calls[before + 1][1])
+		require(Client.BasePanel).Update(snapshot({ Wallet = 10, House = 4 }))
+		r.baseTop = { find("RowHouse").Upgrade:FindFirstChildOfClass("TextLabel").Text, find("RowHouse").Gain1.Arrow.Visible, find("RowFarm").Upgrade.Verb.Text }
+		require(Client.BasePanel).Update(rich)
+	end
 	shot("base")
 	PanelKit.CloseCurrent()
 	view = Vector2.new(750, 381)
 	require(Client.BasePanel).Open(rich)
 	shot("celular_base")
 	PanelKit.CloseCurrent()
-	view = Vector2.new(1280, 720)
-	require(Client.FeedbackPanel).Open()
-	shot("opiniao")
+	view = Vector2.new(390, 844)
+	require(Client.BasePanel).Open(rich)
+	r.baseTall = { find("RowHouse").Position.Y.Offset == find("RowFence").Position.Y.Offset, find("RowFarm").Position.Y.Offset > 0 }
+	shot("empe_base")
 	PanelKit.CloseCurrent()
+	for _, s in { { "opiniao", 1280, 720, "pt" }, { "celular_opiniao", 750, 381, "pt" }, { "empe_en_opiniao", 390, 844, "en" } } do
+		view = Vector2.new(s[2], s[3])
+		Locale.Set(s[4])
+		require(Client.FeedbackPanel).Open()
+		local faces, says = {}, {}
+		if s[1] == "opiniao" then shot("opiniao_antes") end
+		for i = 1, 5 do
+			press[find("Star" .. i)]()
+			table.insert(faces, images[find("Face").Image] or "?") table.insert(says, find("Hint").Text)
+			if s[1] == "opiniao" and (i == 1 or i == 3) then shot("opiniao_" .. i) end
+		end
+		r.faces, r.says = r.faces or table.concat(faces, " "), r.says or says
+		shot(s[1])
+		PanelKit.CloseCurrent()
+	end
+	Locale.Set("pt")
+	view = Vector2.new(1280, 720)
 
 	-- 8) o interruptor "Menos movimento"
 	require(Client.SettingsPanel).Open()
@@ -494,9 +528,9 @@ local ok, err = pcall(function()
 	r.cardStart = card.Amount.Text
 	r.prizeHidden = card.Prize1.Visible == false
 	task.wait(D.Count + D.Step * 5 + 0.25)
-	r.cardAmount, r.cardItem = card.Amount.Text, card.Item.Text
+	r.cardAmount, r.cardItem = card.Amount.Text, card.Tag.Item.Text
 	r.prizes = {}
-	for i = 1, 5 do table.insert(r.prizes, card["Prize" .. i].Visible and card["Prize" .. i].Text.Text or "?") end
+	for i = 1, 5 do table.insert(r.prizes, card["Prize" .. i].Visible and card["Prize" .. i].Text.Text .. " " .. card["Prize" .. i].Count.Text or "?") end
 	-- outra entrega enquanto o cartão está na tela: troca, não empilha
 	task.spawn(Card.Show, column, 2, { amount = 900, drops = {} }, money)
 	task.wait(D.Settle + D.Count + 0.2)
@@ -629,7 +663,7 @@ local ok, err = pcall(function()
 	for _, c in tiles:GetChildren() do if c:IsA("TextButton") then floor = math.max(floor, c.AbsolutePosition.Y + c.AbsoluteSize.Y) end end
 	r.scrolls = tiles:IsA("ScrollingFrame") and tiles.ScrollingEnabled and tiles.AutomaticCanvasSize == Enum.AutomaticSize.Y
 	r.scrollNeeds = floor > tiles.AbsolutePosition.Y + tiles.AbsoluteSize.Y
-	r.have = tiles.Posto.Weapon.Text .. " " .. tiles.Joalheria.Weapon.Text
+	r.have = { tiles.Posto.Weapon.Visible, tiles.Joalheria.Weapon.Visible, tiles.Joalheria.Weapon:FindFirstChild("Text").Text }
 	local function act(name) return tiles[name]:FindFirstChild("TextLabel").Text end
 	r.act = act("Posto")
 	shops.Eletronicos:SetAttribute("Stock", 0) shops.Eletronicos:SetAttribute("Closed", true)
@@ -692,21 +726,23 @@ local ok, err = pcall(function()
 	player:SetAttribute("Tutorial", 6)
 	task.wait(0.35)
 	local stock = hudGui.Stock
-	r.chip = { big = stock.ShopName.Text, bigY = stock.ShopName.Position.Y.Offset, small = stock:FindFirstChild("SmallName") and stock.SmallName.Text,
-		dots = stock:FindFirstChild("SmallDots") and stock.SmallDots.Text, h = stock.Size.Y.Offset }
+	r.chip = { big = stock.Big.ShopName.Text, bigY = stock.Big.Position.Y.Offset, small = stock.Small.Visible and stock.Small.ShopName.Text, dots = stock.Big.Dots:GetAttribute("Left"),
+		time = stock.Timer.Text, icon = images[stock.Big.Icon.Image], h = stock.Size.Y.Offset }
 	player:SetAttribute("Tutorial", 2)
 	task.wait(0.35)
-	r.chip.lesson = stock.SmallName.Visible == false and stock.Size.Y.Offset
+	r.chip.lesson = stock.Small.Visible == false and stock.Size.Y.Offset
 	player:SetAttribute("Tutorial", 6)
 	local opened = {}
 	for _, name in { "OnBase", "OnPhone", "OnSettings", "OnFeedback", "OnStore", "OnPose" } do Hud[name] = function() table.insert(opened, name) end end
 	for _, name in { "Base", "Phone", "Settings", "Feedback", "Store", "Pose" } do press[hudGui.Left[name]]() end
 	r.hudPress = table.concat(opened, " ")
-	-- a POSE só aparece para quem é VIP, e aí divide a linha com a LOJA
+	-- a POSE só aparece para quem é VIP, embaixo da LOJA
 	local storeB, poseB = hudGui.Left.Store, hudGui.Left.Pose
-	r.hudStore = { poseB.Visible, storeB.Size.X.Offset }
+	r.hudStore = { poseB.Visible, storeB.Position.X.Offset }
 	Hud.Update(snapshot({ Store = { Vip = true, Skate = false, Style = "Classico", Owed = 0 } }))
-	r.hudVip = { poseB.Visible, storeB.Size.X.Offset, poseB.Position.X.Offset }
+	r.hudVip = { poseB.Visible, poseB.Position.X.Offset }
+	r.tokens = {} -- as fichas: o que está em zero não aparece
+	for _, n in { "Comum", "Raro", "Epico", "Parts" } do table.insert(r.tokens, hudGui.Right[n].Visible and hudGui.Right[n].Count.Text or "-") end
 	Hud.Update(rich)
 	Route.Update(taco)
 	local function face(x) -- olha pela avenida: +1 para os golpes, -1 de volta para a base
@@ -1380,9 +1416,14 @@ def check(result):
     row(get("calm") is True and get("calmClose") is True, "menos movimento: sem porta, sem giro, sem molas, e fecha na hora")
     row(get("hidden") == "", f"a arma escolhida aparece na lista, em pé e deitado (escondida em: {get('hidden') or 'nenhum'})")
     row(get("base") is True and get("narrowRow") == 280, f"a Base abre com o topo novo; com o celular em pé a lista vira faixa em todas as abas ({get('narrowRow')})")
+    cards = get("baseCards") or {}
+    row(cards.get("House") == ["Nv. 2", "2 3", "10 min 15 min", "FALTAM $6.6K"] and cards.get("Farm", [""])[0] == "Nv. 3" and cards.get("Farm", [""] * 4)[3].startswith("MELHORAR $") and get("baseVault") == 63,
+        f"cinco cartões na Base, com agora → depois, e o botão diz o preço ou quanto falta ({cards}, cofre {get('baseVault')})")
+    row(get("baseBuy") == "Farm" and get("baseTop") == ["MÁX", False, "FALTAM"] and get("baseTall") == [True, True], f"o cartão compra pelo mesmo caminho; no último nível diz MÁX; em pé, dois por linha ({get('baseBuy')}, {get('baseTop')}, {get('baseTall')})")
+    row(get("faces") == "cara_1 cara_2 cara_3 cara_3 cara_4" and len(set(get("says") or [])) == 5, f"na Opinião o ladrãozinho muda de cara e de fala em cada nota ({get('faces')})")
     row(get("switches") == 4 and get("switched") is True, "Ajustes tem as quatro chaves e a do movimento funciona")
     row(get("cardWaits") is True and get("card") is True and get("cardStart") != "+$12.500" and get("prizeHidden") is True, f"a entrega vira um cartão e o número começa de baixo ({get('cardStart')})")
-    row(get("cardAmount") == "+$12.500" and get("cardItem") == "Tacho de ouro" and "?" not in (get("prizes") or ["?"]) and len(get("prizes") or []) == 5,
+    row(get("cardAmount") == "+$12.500" and get("cardItem") == "Tacho de ouro" and get("prizes") == ["Comum x1", "Épico x1", "Ferro x1", "Peças x3", "Pé de Cabra x1"],
         f"o número chega no valor e os cinco prêmios aparecem ({get('cardAmount')}, {get('prizes')})")
     row(get("replaced") == "+$900", f"outra entrega troca o cartão, não empilha ({get('replaced')})")
     row(get("cinema") is True and get("afterCinema") is True, "na primeira entrega o cartão espera a câmera acabar")
@@ -1396,20 +1437,20 @@ def check(result):
     row(get("carry") == "Leve à base! / Malote de $1.500" and get("carryNoX") is True and get("carryPin") == "Spawn", f"com o malote, só a base, sem X ({get('carry')}, {get('carryPin')})")
     row(get("chased") == "Polícia atrás de você!" and get("carryBack") is True, f"a polícia avisa no cartão, e sem o malote volta a rota escolhida ({get('chased')})")
     row(get("arrived") == "Chegou!" and get("arrivedGone") is True and get("heights") is True, f"perto do caixa: chegou, e o cartão sai sozinho ({get('arrived')})")
-    row(get("tiles") == 13 and get("pick") == ["Posto"] and get("have") == "OK Ideal", f"o celular tem onze golpes e dois atalhos, com uma sugestão ({get('tiles')}, {get('pick')}, {get('have')})")
+    row(get("tiles") == 13 and get("pick") == ["Posto"] and get("have") == [False, True, "Ideal"], f"o celular tem onze golpes e dois atalhos, com uma sugestão, e a arma ideal só aparece onde falta ({get('tiles')}, {get('pick')}, {get('have')})")
     row(get("quick") == ["Arcade", "Brinquedos", "Padaria", "Relojoaria", "Sorveteria"] and get("scrolls") is True and get("scrollNeeds") is True,
         f"as cinco lojinhas têm a etiqueta de golpe rápido e a lista rola ({get('quick')}, {get('scrolls')}, passa da tela {get('scrollNeeds')})")
     row(get("smallRoute") == "Loja de brinquedos" and get("smallInside") == 0 and re.fullmatch(r"FECHADA \d:\d\d", get("smallClosed") or "") is not None and get("bigOpen") == "TRAÇAR ROTA",
         f"a rota chega no caixa da lojinha pela rua; esgotada, ela fecha e a grande da zona não ({get('smallRoute')}, {get('smallInside')} dentro de prédio, {get('smallClosed')} / {get('bigOpen')})")
     c = get("chip") or {}
-    row(c.get("big") == "Posto" and c.get("bigY") == 34 and c.get("small") == "Loja de brinquedos" and c.get("h") == 94 and c.get("lesson") == 68,
+    row(c.get("big") == "Posto" and c.get("bigY") == 41 and c.get("small") == "Loja de brinquedos" and c.get("h") == 114 and c.get("lesson") == 80 and c.get("dots") == 2 and c.get("icon") == "posto" and re.fullmatch(r"\d:\d\d", c.get("time") or "") is not None,
         f"o chip do estoque mostra a loja grande no lugar de sempre e a lojinha embaixo; no tutorial só a grande ({c})")
     row(get("act") == "TRAÇAR ROTA" and re.fullmatch(r"FECHADA \d:\d\d", get("actClosed") or "") is not None and "fechada" in (get("closedTap") or ""), f"loja fechada diz quando volta e não traça rota ({get('actClosed')} / {get('closedTap')})")
     row(get("tapMarks") == "Posto" and get("flies") is True and get("phoneClosed") is True, "tocar traça a rota, o desenho voa e o celular fecha")
     row(get("actStop") == "PARAR ROTA" and get("tapStops") == "TRAÇAR ROTA", f"tocar de novo para a rota ({get('actStop')} / {get('tapStops')})")
     row(get("phoneLeft") == 0 and "tutorial" in (get("phoneTutorial") or ""), f"vinte e poucas aberturas e nada sobra; no tutorial ele explica ({get('phoneTutorial')})")
     row(get("hud") == 6 and get("hudPress") == "OnBase OnPhone OnSettings OnFeedback OnStore OnPose" and get("stockHidden") is True, f"os seis botões do canto têm desenho e abrem o que dizem ({get('hud')}, {get('hudPress')})")
-    row(get("hudStore") == [False, 260] and get("hudVip") == [True, 127, 133], f"a LOJA ocupa a linha inteira; a POSE só aparece para quem é VIP ({get('hudStore')}, {get('hudVip')})")
+    row(get("hudStore") == [False, 176] and get("hudVip") == [True, 176] and get("tokens") == ["3", "1", "-", "14"], f"três botões grandes; a POSE só aparece para quem é VIP, embaixo da LOJA; ficha em zero não aparece ({get('hudStore')}, {get('hudVip')}, {get('tokens')})")
     row(get("escapeRows") == 3 and get("escapeName") == "Casca de banana" and get("escapeCall") == "Escape Banana", f"a aba {get('escapeTab')} tem três itens e compra pelo mesmo caminho ({get('escapeRows')}, {get('escapeName')}, {get('escapeBuy')}, {get('escapeCall')})")
     row(get("barEmpty") is True and get("barOwned") is True and get("barCount") == "x2", f"a barra da fuga só mostra o que ele tem ({get('barCount')})")
     row(get("barCalls") == "Smoke Skate Smoke", f"toque, tecla e controle pedem ao servidor; o que ele não tem não pede ({get('barCalls')})")
@@ -1417,7 +1458,7 @@ def check(result):
     row(get("barFits") == ["celular", "celular_en", "empe", "tablet"], f"a barra não cobre o pulo nem o ATACAR ({get('barFits')})")
     row(re.fullmatch(r"Sair \(\d+\)", get("leaveShown") or "") is not None and get("leaveGone") == "Leave", f"escondido, um botão só: Sair com os segundos ({get('leaveShown')})")
     spots = get("counters") or {}
-    row(spots.get("pc_rota") == [0, 0, 8, 386] and all((spots.get(k) or [0] * 4)[:3] == [1, 1, -8] for k in ("celular_rota", "empe_rota")),
+    row(spots.get("pc_rota") == [0, 0, 8, 336] and all((spots.get(k) or [0] * 4)[:3] == [1, 1, -8] for k in ("celular_rota", "empe_rota")),
         f"o canto de cima à direita fica para a lista de jogadores do Roblox: lá os contadores vão para baixo dos botões; no celular, onde ela começa escondida, ficam na direita ({spots.get('pc_rota')}, {spots.get('celular_rota')})")
     errors = output_errors(result)
     row(not errors, f"o Output fica sem erro nem aviso {errors}")

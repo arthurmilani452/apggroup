@@ -1,26 +1,26 @@
 --[[
 	DeliveryCard (ModuleScript em StarterPlayer > StarterPlayerScripts)
-	A entrega num cartão só: ENTREGUE!, o item levado, o dinheiro contando e os prêmios virando um a um. Some sozinho em
-	Config.UI.Delivery.Life s, ou no toque. Fica na coluna dos avisos (abaixo do objetivo e do relógio das lojas), sem cobrir a tela.
+	A entrega num cartão só: o ENTREGUE! no estouro de gibi, o item levado, o dinheiro contando e os prêmios em quadros na cor de cada um,
+	pulando um a um. Some sozinho em Config.UI.Delivery.Life s, ou no toque. Fica na coluna dos avisos (abaixo do objetivo e do relógio das lojas), sem cobrir a tela.
 	  DeliveryCard.Show(coluna, ordem, dados, escreverDinheiro) - dados = o "Delivered" do servidor { amount, drops, item?, rarity? }
 	  DeliveryCard.HoldForOrbit()                               - primeira entrega: o cartão espera a volta de câmera acabar
 	Uma entrega nova troca o cartão da anterior (nunca empilha). A espera pela câmera veio do lote do Codex, testada por ele no Studio.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 
+local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local UISound = require(script.Parent:WaitForChild("UISound"))
 
 local C = UI.Colors
 local D = Config.UI.Delivery
-local LEFT, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
+local CARD = Config.UI.Panel.Shop.CardColors -- a cor de cada peça, a mesma do Ferro-Velho
 
 local DECODER_ICON = { Comum = "decod_comum", Raro = "decod_raro", Epico = "decod_epico" }
 local PISTON_ICON = { Ferro = "pistao_ferro", Aco = "pistao_aco", Blindado = "pistao_blindado" }
@@ -31,7 +31,7 @@ local serial = 0
 local current: TextButton? = nil
 local holdUntil = 0
 
-type Prize = { Text: string, Icon: string }
+type Prize = { Text: string, Icon: string, Count: number, Color: string }
 
 -- os prêmios em ordem fixa: decodificadores, pistões, Peças e Plantas
 local function prizes(drops: any): { Prize }
@@ -50,16 +50,16 @@ local function prizes(drops: any): { Prize }
 		end
 	end
 	group(drops.Decoders, function(id, count)
-		return { Text = Locale.T("DROP_Decoder", { name = Locale.T("HUD_DEC_" .. id), count = count }), Icon = DECODER_ICON[id] }
+		return { Text = Locale.T("HUD_DEC_" .. id), Count = count, Icon = DECODER_ICON[id], Color = CARD[id] }
 	end)
 	group(drops.Pistons, function(id, count)
-		return { Text = Locale.T("DROP_Piston", { name = Locale.T("HUD_PIS_" .. id), count = count }), Icon = PISTON_ICON[id] }
+		return { Text = Locale.T("HUD_PIS_" .. id), Count = count, Icon = PISTON_ICON[id], Color = CARD[id] }
 	end)
 	if type(drops.Parts) == "number" and drops.Parts > 0 then
-		table.insert(list, { Text = Locale.T("DROP_Parts", { count = drops.Parts }), Icon = "pecas" })
+		table.insert(list, { Text = Locale.T("HUD_PARTS"), Count = drops.Parts, Icon = "pecas", Color = D.PartsColor })
 	end
 	group(drops.Blueprints, function(id)
-		return { Text = Locale.T("DROP_Blueprint", { name = Locale.T("WEAPON_" .. id) }), Icon = "planta" }
+		return { Text = Locale.T("WEAPON_" .. id), Count = 1, Icon = "planta", Color = CARD[id] }
 	end)
 	return list
 end
@@ -88,42 +88,33 @@ local function text(parent: Instance, name: string, position: UDim2, size: UDim2
 	return UI.create("TextLabel", all)
 end
 
+-- um prêmio: o quadro na cor da peça, o desenho, quantos vieram e o nome embaixo
 local function addPrize(card: Instance, i: number, total: number, prize: Prize)
-	local column = (i - 1) % 2
-	local alone = i == total and column == 0 -- o último sem par ocupa a linha inteira
-	local y = D.HeadH + math.floor((i - 1) / 2) * (D.RowH + D.Gap)
-	local wide = (D.W - D.Pad * 2 - D.Gap) / 2
-	local size = UDim2.fromOffset(if alone then D.W - D.Pad * 2 else wide, D.RowH)
-	local row = UI.create("Frame", {
-		Name = "Prize" .. i,
-		-- vira a partir do meio da linha
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromOffset(D.Pad + column * (wide + D.Gap), y + D.RowH / 2),
-		Size = size,
-		BackgroundColor3 = C.NightRow,
-		ClipsDescendants = true,
-		Parent = card,
-	}, { UI.corner(10) })
-	UI.icon({
-		Name = "Icon",
-		Position = UDim2.fromOffset(6, 5),
-		Size = UDim2.fromOffset(D.RowH - 10, D.RowH - 10),
-		Parent = row,
-	}, AssetIds[prize.Icon], "+")
-	local left = D.RowH + 4
-	local label = text(row, "Text", UDim2.fromOffset(left, (D.RowH - 28) / 2), UDim2.new(1, -left - 8, 0, 28), { Text = prize.Text, TextXAlignment = LEFT })
-	UI.create("UITextSizeConstraint", { MaxTextSize = 24, Parent = label })
+	local gap = D.Gap
+	local side = math.min(D.Tile, (D.W - D.Pad * 2 - (total - 1) * gap) // total) -- com muitos prêmios os quadros encolhem para caber na linha
+	local left = (D.W - total * side - (total - 1) * gap) / 2 + (i - 1) * (side + gap)
+	local tile = UI.create("Frame", {
+		Name = "Prize" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(left + side / 2, D.HeadH + (side + D.NameH) / 2), Size = UDim2.fromOffset(side, side + D.NameH),
+		BackgroundTransparency = 1, Parent = card,
+	})
+	PanelKit.Plate(tile, "Plate", Color3.fromHex(prize.Color or D.PartsColor), { Size = UDim2.fromOffset(side, side), Radius = 14 })
+	PanelKit.Sticker(tile, "Icon", prize.Icon, UDim2.fromOffset(side / 2, side / 2 - 4), side + 4, 3)
+	UI.label({
+		Name = "Count", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromOffset(side + 4, side + 4), Size = UDim2.fromOffset(side, 34), Text = "x" .. prize.Count,
+		Font = UI.TitleFont, StrokeThickness = 3, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 4, Parent = tile,
+	})
+	local name = text(tile, "Text", UDim2.fromOffset(-gap / 2, side + 4), UDim2.fromOffset(side + gap, D.NameH - 4), { Text = prize.Text })
+	UI.create("UITextSizeConstraint", { MaxTextSize = 23, Parent = name })
 	if UI.lessMotion() then
 		return
 	end
-	row.Visible = false
+	tile.Visible = false
 	task.delay(D.Count + (i - 1) * D.Step, function()
 		if current ~= card then
 			return
 		end
-		row.Visible = true
-		row.Size = UDim2.new(size.X, UDim.new(0, 2))
-		TweenService:Create(row, TweenInfo.new(D.Step, Enum.EasingStyle.Back), { Size = size }):Play()
+		tile.Visible = true
+		UI.popIn(tile)
 		UISound.Play("UiTab")
 	end)
 end
@@ -131,8 +122,6 @@ end
 local function draw(host: GuiObject, order: number, data: any, money: (number) -> string)
 	local list = prizes(data.drops)
 	local amount = tonumber(data.amount) or 0
-	local lines = math.ceil(#list / 2)
-	local height = D.HeadH + (if lines > 0 then lines * (D.RowH + D.Gap) - D.Gap + D.Pad else 0)
 	local card = UI.create("TextButton", {
 		Name = "Delivery",
 		LayoutOrder = order,
@@ -140,43 +129,59 @@ local function draw(host: GuiObject, order: number, data: any, money: (number) -
 		AutoButtonColor = false,
 		Selectable = false, -- no controle, não rouba a seleção de quem está jogando; some sozinho
 		BackgroundColor3 = C.Night,
-		Size = UDim2.fromOffset(D.W, height),
+		Size = UDim2.fromOffset(D.W, if #list > 0 then D.HeadH + D.Tile + D.NameH + D.Pad else D.HeadH),
 		Parent = host,
-	}, { UI.corner(18), UI.border(C.Ink, 5) })
+	}, { UI.corner(20), UI.border(C.Ink, 5) })
 	current = card
+	if AssetIds.kit_pontos then -- a retícula sobe do chão, como nos painéis
+		UI.create("ImageLabel", {
+			Name = "Halftone", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.new(1, -6, 0, 110), BackgroundTransparency = 1, Image = AssetIds.kit_pontos,
+			ImageColor3 = C.Picked, ImageTransparency = 0.6, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(40, 110), Parent = card,
+		}, { UI.corner(20) })
+	end
 
-	local badge = UI.create("Frame", {
-		Name = "Badge",
-		Position = UDim2.fromOffset(D.Pad, 16),
-		Size = UDim2.fromOffset(228, 60),
-		Rotation = -3,
-		BackgroundColor3 = C.Action,
-		Skin = { Button = true },
-		Parent = card,
-	}, { UI.corner(12), UI.border(C.Ink, 3) })
-	text(badge, "Title", UDim2.fromOffset(10, 5), UDim2.new(1, -20, 1, -10), { Text = Locale.T("DELIVERY_TITLE"), Font = UI.TitleFont, TextColor3 = C.Ink })
-
-	-- o item da vitrine, na cor da raridade; o malote não tem linha de item
-	local item = type(data.item) == "string"
-	if item then
-		local glow = Config.Loot.Glow[data.rarity]
-		text(card, "Item", UDim2.fromOffset(256, 12), UDim2.fromOffset(D.W - 256 - D.Pad - 4, 26), {
-			Text = Locale.T("ITEM_" .. data.item),
-			TextColor3 = if glow then Color3.fromRGB(glow[1], glow[2], glow[3]):Lerp(C.White, 0.35) else C.White,
-			TextXAlignment = RIGHT,
+	-- o estouro passa da beirada do cartão, com a palavra torta em cima
+	local shout = UI.create("Frame", {
+		Name = "Badge", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(D.BurstW / 2 - 34, D.HeadH / 2 - 8), Size = UDim2.fromOffset(D.BurstW, D.BurstW * 0.55), BackgroundTransparency = 1, ZIndex = 3, Parent = card,
+	})
+	if AssetIds.kit_estouro then
+		UI.create("ImageLabel", {
+			Name = "Burst", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Rotation = 3, BackgroundTransparency = 1,
+			Image = AssetIds.kit_estouro, ScaleType = Enum.ScaleType.Fit, ZIndex = 3, Parent = shout,
 		})
 	end
-	local value = text(card, "Amount", UDim2.fromOffset(256, if item then 38 else 20), UDim2.fromOffset(D.W - 256 - D.Pad - 4, if item then 46 else 54), {
-		TextColor3 = C.Gain,
-		TextXAlignment = RIGHT,
+	UI.label({
+		Name = "Title", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.66, 0.36), Rotation = -5, Text = Locale.T("DELIVERY_TITLE"),
+		Font = UI.TitleFont, StrokeThickness = 4, ZIndex = 4, Parent = shout,
+	})
+
+	-- o item da vitrine numa etiqueta da cor da raridade; o malote não tem linha de item
+	local item = type(data.item) == "string"
+	local left = D.BurstW - 44
+	if item then
+		local glow = Config.Loot.Glow[data.rarity] or { 255, 255, 255 }
+		local color = Color3.fromRGB(glow[1], glow[2], glow[3])
+		local tag = UI.create("Frame", {
+			Name = "Tag", Position = UDim2.fromOffset(left + 14, 16), Size = UDim2.fromOffset(D.W - left - 14 - D.Pad, 40), Rotation = 1.2, BackgroundColor3 = color, Skin = { Button = true }, ZIndex = 2, Parent = card,
+		}, { UI.corner(12), UI.border(C.Ink, 3) })
+		local dark = color.R * 0.299 + color.G * 0.587 + color.B * 0.114 < 0.6
+		text(tag, "Item", UDim2.fromOffset(12, 4), UDim2.new(1, -24, 1, -13), { Text = Locale.T("ITEM_" .. data.item), TextColor3 = if dark then C.White else C.Ink, ZIndex = 3 })
+	end
+	local value = UI.label({
+		Name = "Amount", Position = UDim2.fromOffset(left, if item then 60 else 34), Size = UDim2.fromOffset(D.W - left - D.Pad, if item then 70 else 78), Text = "",
+		Font = UI.TitleFont, TextColor3 = C.Gain, StrokeThickness = 4, ZIndex = 3, Parent = card,
 	})
 	UI.countTo(value, 0, amount, D.Count, function(n)
 		value.Text = "+$" .. money(n)
 	end)
+	if amount > 0 then
+		task.delay(D.Count, UI.pulse, value, 0.14)
+	end
 	for i, prize in list do
 		addPrize(card, i, #list, prize)
 	end
 	UI.popIn(card)
+	UI.popIn(shout)
 	UISound.Play("UiOpen")
 
 	local function close()

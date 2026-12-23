@@ -497,11 +497,178 @@ def amigos():
     return m
 
 
+def cofre():
+    """O cofre da base: a porta redonda aberta de lado, com as notas e as moedas aparecendo."""
+    m = lp.Model("cofre", limit=9999, view=(0.42, 0.3, -1.25), sharp=math.radians(40))
+    m.box("Corpo", DARK, (5.0, 4.1, 3.4), (0, 2.6, 0), bevel=0.3, segments=4)
+    m.box("Quina", GOLD, (5.2, 0.5, 3.6), (0, 0.55, 0), bevel=0.16, segments=3, **METAL)
+    m.box("Quina", GOLD, (5.2, 0.5, 3.6), (0, 4.7, 0), bevel=0.16, segments=3, **METAL)
+    m.cylinder("Porta", STEEL, 0.5, 1.72, (0, 2.62, -1.75), axis="Z", segments=44, bevel=0.14, **METAL)
+    m.torus("Porta", GOLD, 1.66, 0.17, (0, 2.62, -1.95), rot=(90, 0, 0), segments=48, tube_segments=12, **METAL)
+    m.cylinder("Volante", STEEL_DARK, 0.4, 0.62, (0, 2.62, -2.15), axis="Z", segments=30, bevel=0.1, **METAL)
+    for k in range(4):
+        t = math.radians(45 + 90 * k)
+        m.capsule("Volante", GOLD, 0.95, 0.17, (0.66 * math.cos(t), 2.62 + 0.66 * math.sin(t), -2.35), rot=(0, 0, math.degrees(t) - 90), **METAL)
+        m.sphere("Volante", GOLD, 0.25, (1.18 * math.cos(t), 2.62 + 1.18 * math.sin(t), -2.35), segments=20, rings=12, **METAL)
+    m.sphere("Volante", GOLD, 0.36, (0, 2.62, -2.42), segments=24, rings=14, **METAL)
+    # as moedas na frente e o maço em cima
+    for x, z, n in ((2.1, -2.5, 3), (1.25, -2.95, 1), (-2.2, -2.55, 2)):
+        for k in range(n):
+            m.cylinder("Moeda", GOLD, 0.26, 0.62, (x + 0.06 * (k % 2), 0.45 + 0.28 * k, z), segments=26, bevel=0.07, **METAL)
+    for k in range(2):
+        m.box("Nota", BILL if k else BILL_DARK, (2.5, 0.34, 1.5), (-0.4 + 0.12 * k, 5.12 + 0.36 * k, -0.2), rot=(0, 10 - 16 * k, 0), bevel=0.07, segments=2)
+    m.box("Cinta", CREAM, (0.62, 0.38, 1.55), (-0.28, 5.48, -0.2), rot=(0, -6, 0), bevel=0.05)
+    return m
+
+
+def escudo():
+    """A segurança da base: o escudo com o cadeado."""
+    m = lp.Model("escudo", limit=9999, view=(0.34, 0.2, -1.25), sharp=math.radians(42))
+
+    def contorno(k):
+        lado = [(0.0, 2.75), (1.25, 2.3), (2.3, 2.1), (2.35, 0.6), (1.95, -0.75), (1.15, -1.95), (0.0, -2.8)]
+        return [(x * k, y * k) for x, y in lado] + [(-x * k, y * k) for x, y in reversed(lado[1:-1])]
+    m.slab("Borda", STEEL, lp.rounded_outline(contorno(1.0), 0.3, steps=5), 1.0, plane="XY", bevel=0.2, **METAL)
+    m.slab("Meio", BLUE, lp.rounded_outline(contorno(0.8), 0.24, steps=5), 1.0, pos=(0, 0, -0.22), plane="XY", bevel=0.16)
+    m.slab("Cadeado", GOLD, lp.rounded_outline([(-1.02, -1.15), (1.02, -1.15), (1.02, 0.45), (-1.02, 0.45)], 0.3, steps=5), 0.75, pos=(0, 0, -0.9), plane="XY", bevel=0.13)
+    arco = [(0.62, 0.4), (0.62, 0.85)] + [(0.62 * math.cos(t), 0.85 + 0.62 * math.sin(t)) for t in (math.pi * k / 12 for k in range(1, 12))] + [(-0.62, 0.85), (-0.62, 0.4)]
+    m.tube("Arco", WHITE, [(x, y, -0.9) for x, y in arco], 0.19, segments=14, **METAL)
+    m.cylinder("Furo", DARKER, 0.2, 0.25, (0, -0.2, -1.32), axis="Z", segments=22)
+    m.box("Furo", DARKER, (0.22, 0.58, 0.2), (0, -0.52, -1.32), bevel=0.05)
+    return m
+
+
+def sirene():
+    """O perigo: a sirene vermelha acesa."""
+    m = lp.Model("sirene", limit=9999, view=(0.2, 0.3, -1.25), sharp=math.radians(45))
+    m.cylinder("Base", DARK, 0.95, 2.5, (0, 0.45, 0), segments=48, bevel=0.2)
+    m.cylinder("Base", GOLD, 0.34, 2.22, (0, 1.0, 0), segments=48, bevel=0.1, **METAL)
+    m.lathe("Vidro", RED, [(1.95, 1.05), (1.92, 2.3), (1.7, 3.1), (1.2, 3.68), (0.6, 3.95), (0.0, 4.02)], segments=56)
+    m.capsule("Brilho", WHITE, 1.5, 0.19, (0.92, 2.55, -1.62), rot=(0, 0, -7))
+    m.sphere("Brilho", WHITE, 0.2, (0.72, 3.4, -1.18), segments=16, rings=10)
+    for a in (-62, -31, 31, 62):  # os riscos de luz em volta
+        t = math.radians(a)
+        m.capsule("Luz", GLOW, 1.05, 0.22, (3.35 * math.sin(t), 2.05 + 3.1 * math.cos(t), 0), rot=(0, 0, -a), **NEON)
+    return m
+
+
+def caminhao():
+    """A reposição das lojas: o caminhãozinho de entrega."""
+    m = lp.Model("caminhao", limit=9999, view=(0.75, 0.38, -1.15), sharp=math.radians(42))
+    m.box("Chassi", DARKER, (7.0, 0.5, 2.7), (0.1, 0.85, 0), bevel=0.12, segments=2)
+    m.box("Bau", WHITE, (4.3, 3.3, 3.0), (-1.2, 2.7, 0), bevel=0.24, segments=4)
+    m.box("Faixa", RED, (4.36, 0.75, 3.06), (-1.2, 1.75, 0), bevel=0.2, segments=3)
+    m.prism("Estrela", GOLD, estrela(0.95), 0.3, pos=(-1.2, 3.1, -1.55), plane="XY", bevel=0.08)
+    m.prism("Cabine", RED, [(1.15, 1.0), (3.6, 1.0), (3.6, 2.25), (2.75, 3.65), (1.15, 3.65)], 2.8, plane="XY", bevel=0.22)
+    m.prism("Janela", SCREEN, [(1.6, 2.25), (3.05, 2.25), (2.48, 3.25), (1.6, 3.25)], 2.94, plane="XY", bevel=0.05)
+    m.box("Parabrisa", SCREEN, (0.14, 1.25, 2.1), (3.24, 2.98, 0), rot=(0, 0, 31), bevel=0.04)
+    m.box("Parachoque", STEEL, (0.4, 0.55, 2.9), (3.62, 1.05, 0), bevel=0.12, segments=2, **METAL)
+    for z in (-1.0, 1.0):
+        m.sphere("Farol", GLOW, 0.3, (3.62, 1.75, z), scale=(0.5, 1, 1), segments=20, rings=12, **NEON)
+        for x in (-2.1, 2.3):
+            m.cylinder("Pneu", DARKER, 0.7, 0.92, (x, 0.78, z * 1.35), axis="Z", segments=32, bevel=0.14)
+            m.cylinder("Calota", STEEL, 0.8, 0.44, (x, 0.78, z * 1.35), axis="Z", segments=24, bevel=0.06, **METAL)
+    return m
+
+
+def som():
+    """Som de fundo: o alto-falante com as ondas."""
+    m = lp.Model("som", limit=9999, view=(0.3, 0.2, -1.25), sharp=math.radians(42))
+    m.box("Caixa", STEEL, (1.5, 2.2, 1.7), (2.05, 0, 0), bevel=0.28, segments=4)
+    m.prism("Cone", WHITE, [(1.55, -0.85), (1.55, 0.85), (-0.35, 2.55), (-0.35, -2.55)], 1.7, plane="XY", bevel=0.24)
+    for r, larg in ((1.55, 0.29), (2.75, 0.31)):
+        arco = [(-0.35 - r * math.cos(t), r * math.sin(t), -0.1) for t in (math.radians(-52 + 104 * k / 20) for k in range(21))]
+        m.tube("Onda", GLOW, arco, larg, segments=14)
+    return m
+
+
+def setas():
+    """Setas do caminho: três setas verdes, uma atrás da outra."""
+    m = lp.Model("setas", limit=9999, view=(0.0, 0.62, -1.0), sharp=math.radians(42))
+    for k, cor in enumerate((lp.rgb(26, 150, 82), lp.rgb(40, 200, 106), LIGHT)):
+        z = 2.3 - 2.15 * k
+        m.prism("Seta", cor, [(-2.5, z + 1.2), (0, z - 1.0), (2.5, z + 1.2), (2.5, z + 0.05), (0, z - 2.15), (-2.5, z + 0.05)][::-1], 0.75, pos=(0, 0.32 * k, 0), plane="XZ", bevel=0.2)
+    return m
+
+
+def imagem():
+    """Gráficos: a tela com o sol e as montanhas."""
+    m = lp.Model("imagem", limit=9999, view=(0.32, 0.18, -1.25), sharp=math.radians(42))
+    m.slab("Corpo", DARKER, lp.rounded_outline([(-3.1, -2.0), (3.1, -2.0), (3.1, 2.3), (-3.1, 2.3)], 0.5, steps=5), 0.8, plane="XY", bevel=0.16)
+    m.slab("Tela", SCREEN, lp.rounded_outline([(-2.7, -1.6), (2.7, -1.6), (2.7, 1.9), (-2.7, 1.9)], 0.25, steps=4), 0.14, pos=(0, 0, -0.42), plane="XY")
+    m.sphere("Sol", GOLD, 0.72, (1.45, 0.95, -0.5), scale=(1, 1, 0.55), segments=28, rings=16)
+    m.prism("Monte", lp.rgb(40, 150, 90), [(-2.7, -1.6), (0.9, -1.6), (-1.0, 0.95)], 0.3, pos=(0, 0, -0.55), plane="XY", bevel=0.05)
+    m.prism("Monte", GRASS, [(-0.7, -1.6), (2.7, -1.6), (2.7, -0.9), (1.35, 0.25)], 0.34, pos=(0, 0, -0.7), plane="XY", bevel=0.05)
+    m.box("Pe", STEEL, (0.9, 0.9, 0.6), (0, -2.4, 0.1), bevel=0.12, **METAL)
+    m.box("Pe", STEEL, (3.0, 0.45, 1.5), (0, -2.9, -0.1), bevel=0.16, segments=3, **METAL)
+    return m
+
+
+def calma():
+    """Menos movimento: a lua dormindo."""
+    m = lp.Model("calma", limit=9999, view=(0.25, 0.15, -1.25), sharp=math.radians(50))
+    grande, corte, longe, lado = 2.55, 2.1, 1.35, math.radians(38)  # o disco, o disco que morde, a distância e para onde ele fica
+    fio = (longe ** 2 + grande ** 2 - corte ** 2) / (2 * longe)
+    alto = math.sqrt(grande ** 2 - fio ** 2)
+    abre, fecha = math.atan2(alto, fio), math.atan2(alto, fio - longe)
+
+    def arco(centro, raio, de, ate, n):
+        return [(centro * math.cos(lado) + raio * math.cos(lado + de + (ate - de) * k / n), centro * math.sin(lado) + raio * math.sin(lado + de + (ate - de) * k / n)) for k in range(n + 1)]
+    fora, giro = arco(0, grande, abre, 2 * math.pi - abre, 44), arco(longe, corte, 2 * math.pi - fecha, fecha, 34)[1:-1]
+    m.prism("Lua", GOLD, fora + giro, 1.0, plane="XY", bevel=0.18)
+    for x, y, t in ((0.75, 0.55, 0.62), (2.1, 1.95, 0.86)):  # o Z Z do sono
+        z = [(-t, t), (t, t), (t, t * 0.62), (-t * 0.35, -t * 0.62), (t, -t * 0.62), (t, -t), (-t, -t), (-t, -t * 0.62), (t * 0.35, t * 0.62), (-t, t * 0.62)]
+        m.prism("Zz", WHITE, [(-px + x, py + y) for px, py in z][::-1], 0.5, pos=(0, 0, -0.2), rot=(0, 0, 10), plane="XY", bevel=0.05)
+    return m
+
+
+def cara(humor):
+    """O ladrãozinho da Opinião, com o gorro e a máscara: 1 triste, 2 sem graça, 3 feliz, 4 apaixonado pelo jogo."""
+    def build():
+        m = lp.Model("cara", limit=9999, view=(0.16, 0.1, -1.25), sharp=math.radians(50))
+        pele, boca = lp.rgb(255, 200, 142), lp.rgb(150, 28, 48)
+        m.sphere("Cabeca", pele, 2.4, (0, 0, 0), scale=(1.06, 0.98, 0.95), segments=56, rings=36)
+        for s in (-1, 1):
+            m.sphere("Orelha", pele, 0.52, (s * 2.5, -0.1, 0.1), scale=(0.6, 1, 0.8), segments=24, rings=14)
+        # a máscara: uma faixa em volta da cabeça
+        m.lathe("Mascara", DARKER, [(2.42, -0.52), (2.62, -0.3), (2.66, 0.25), (2.62, 0.8), (2.4, 0.98)], pos=(0, 0.02, 0), scale=(1.035, 1, 0.945), segments=64)
+        for s in (-1, 1):
+            if humor == 4:  # olhos de estrela
+                m.prism("Olho", GOLD, estrela(0.86), 0.34, pos=(s * 0.98, 0.3, -2.42), rot=(0, -s * 20, 0), plane="XY", bevel=0.09)
+                continue
+            m.sphere("Olho", WHITE, 0.66, (s * 0.94, 0.27, -2.1), scale=(0.95, 1.0 if humor > 1 else 0.86, 0.5), segments=30, rings=18)
+            dy = {1: -0.16, 2: 0.02, 3: 0.06}[humor]
+            m.sphere("Pupila", DARKER, 0.33, (s * 0.88, 0.27 + dy, -2.36), scale=(1, 1.08, 0.4), segments=24, rings=14)
+            m.sphere("Brilho", WHITE, 0.11, (s * 0.88 + 0.12, 0.42 + dy, -2.5), segments=14, rings=8)
+            inclina = {1: s * 20, 2: 0, 3: -s * 9}[humor]
+            m.capsule("Testa", WOOD_DARK, 1.15, 0.15, (s * 0.98, 1.2 + (0.1 if humor == 3 else 0), -2.24), rot=(0, 0, 90 + inclina))
+        m.sphere("Nariz", lp.rgb(255, 160, 110), 0.34, (0, -0.5, -2.36), segments=24, rings=14)
+        if humor >= 3:  # o sorrisão aberto
+            larg, alto = (1.15, 0.95) if humor == 4 else (1.0, 0.7)
+            borda = [(larg * math.cos(t), -0.98 - alto * abs(math.sin(t))) for t in (math.pi * k / 20 for k in range(21))]
+            m.prism("Boca", boca, borda, 0.5, pos=(0, 0, -2.02), rot=(-9, 0, 0), plane="XY", bevel=0.08)
+            m.box("Dentes", WHITE, (larg * 1.55, 0.24, 0.3), (0, -1.12, -2.18), bevel=0.06, segments=2)
+        else:
+            curva = {1: 0.42, 2: 0.0}[humor]
+            pontos = [(0.72 * u, -1.32 + curva * (1 - u * u) - (0.12 if humor == 1 else 0), -2.06 + 0.16 * u * u) for u in (k / 8 for k in range(-8, 9))]
+            m.tube("Boca", boca, pontos, 0.13, segments=12)
+        if humor == 1:  # uma lágrima
+            m.lathe("Lagrima", SCREEN, [(0.0, -0.42), (0.24, -0.3), (0.3, -0.06), (0.17, 0.24), (0.0, 0.55)], pos=(1.42, -0.55, -2.05), segments=24)
+        # o gorro de lã
+        m.lathe("Gorro", BLUE, [(2.42, 0.0), (2.42, 0.6), (2.16, 1.35), (1.55, 1.95), (0.75, 2.25), (0.0, 2.3)], pos=(0, 1.05, 0.12), rot=(-7, 0, 0), scale=(1.03, 1, 0.98), segments=56)
+        m.torus("Barra", BLUE_DARK, 2.36, 0.4, (0, 1.32, 0.12), rot=(-7, 0, 0), scale=(1.03, 1.1, 0.98), segments=56, tube_segments=16)
+        m.sphere("Pompom", WHITE, 0.62, (0, 3.55, -0.2), segments=28, rings=18)
+        return m
+    return build
+
+
 ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "folego": folego, "celular": celular, "ajustes": ajustes,
          "opiniao": opiniao, "museu": museu, "fumaca": item_da_fuga(Fuga.bomba_fumaca, (0.55, 0.35, -1.2)),
          "casca_banana": item_da_fuga(Fuga.casca_banana, (0.5, 0.75, -1.2)), "skate": item_da_fuga(Fuga.skate, (1.25, 0.85, -0.75)),
          "padaria": lojinha("Padaria", lp.rgb(240, 150, 70), WOOD_DARK, 1.75), "sorveteria": lojinha("Sorveteria", lp.rgb(255, 170, 190), lp.rgb(20, 150, 150), 1.55), "brinquedos": lojinha("Brinquedos", lp.rgb(90, 160, 245), RED, 1.6),
          "arcade": lojinha("Arcade", lp.rgb(110, 70, 215), DARKER, 1.7), "relojoaria": lojinha("Relojoaria", lp.rgb(50, 110, 92), DARKER, 1.65, {"Ponteiro": 60, "PonteiroMin": -60}),
+         "cofre": cofre, "escudo": escudo, "sirene": sirene, "caminhao": caminhao, "som": som, "setas": setas, "imagem": imagem, "calma": calma,
+         "cara_1": cara(1), "cara_2": cara(2), "cara_3": cara(3), "cara_4": cara(4),
          "loja": loja, "vip": vip, "estilo": item_da_fuga(estilo, (0.2, 0.12, -1.25)), "festa": festa, "amigos": amigos,
          "presente": presente, "noel": item_da_fuga(noel, (0.3, 0.12, -1.2))}
 
