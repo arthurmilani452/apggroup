@@ -15,6 +15,9 @@
 	As contas são do Shared/CritterRules (testado no Lune); aqui só se monta e mexe. Os modelos são o Pombo, o Caranguejo, o
 	Cachorro e o Gato de ReplicatedStorage.Models3D (o Models do servidor carrega pelo Config.Models), postos pela peça Pivot (o
 	chão, no meio do bicho); sem o modelo, um bichinho de blocos, trocado pelo modelo quando ele chega (procura a cada Retry s).
+	No Natal (o atributo Natal do Workspace, posto pelo servidor) cada um põe o gorro: as peças do modelo GorroNatal, uma por cor, entram
+	na lista de peças do bicho, na cabeça dele (NatalScreenRules.Hats), e andam no mesmo BulkMoveTo. Sem gorro com gráficos baixos,
+	no bichinho de blocos e enquanto o GorroNatal não chega.
 	Como fica leve:
 	  - um laço só (RunService.Heartbeat) a 30 passos por segundo, e um Workspace:BulkMoveTo por passo para todas as peças;
 	  - bando ou trecho de areia a mais de Config.Critters.Range studs da câmera fica parado, sem conta nenhuma; o bicho de um
@@ -33,6 +36,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local CR = require(Shared:WaitForChild("CritterRules"))
+local NatalScreenRules = require(Shared:WaitForChild("NatalScreenRules"))
 local WorldLifeRules = require(Shared:WaitForChild("WorldLifeRules"))
 
 local Critters = {}
@@ -69,7 +73,7 @@ local FALLBACK = {
 }
 
 -- um bicho na tela: as peças e onde cada uma fica em relação ao pivô (o pé); as asas (o pombo) giram na dobradiça
-type Body = { model: Model, real: boolean, parts: { BasePart }, offsets: { CFrame }, wing: { number } }
+type Body = { model: Model, real: boolean, hat: boolean, parts: { BasePart }, offsets: { CFrame }, wing: { number } }
 type Holder = { kind: string, body: Body?, shown: boolean }
 -- o bicho de um pedestre: onde está agora (corre atrás do lugar dele) e se o pedestre ainda existe (seen)
 type Pet = { kind: string, body: Body?, shown: boolean, x: number, y: number, z: number, seen: boolean }
@@ -118,26 +122,61 @@ local function template(kind: string): Model?
 	return if found and found:IsA("Model") then found else nil
 end
 
+-- uma cópia do modelo com o pivô na peça Pivot dele (que sai), sem script nenhum
+local function copy(source: Model): Model
+	local model = source:Clone()
+	model.PrimaryPart = nil
+	local pivot = model:FindFirstChild("Pivot", true)
+	if pivot and pivot:IsA("BasePart") then
+		model.WorldPivot = pivot.CFrame
+		pivot:Destroy()
+	else
+		local box, size = model:GetBoundingBox()
+		model.WorldPivot = box * CFrame.new(0, -size.Y / 2, 0)
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("LuaSourceContainer") then
+			d:Destroy()
+		end
+	end
+	return model
+end
+
+-- é para os bichinhos usarem gorro agora?
+local function hatOn(): boolean
+	return not low and Workspace:GetAttribute("Natal") == true and template("GorroNatal") ~= nil
+end
+
+-- o gorro vira peças do bicho: na cabeça, caído para trás, no tamanho dela
+local function addHat(body: Body, kind: string)
+	local spot, source = NatalScreenRules.Hats[kind], template("GorroNatal")
+	if not (spot and source) then
+		return
+	end
+	local hat = copy(source)
+	hat:ScaleTo(hat:GetScale() * spot.Scale)
+	local origin = hat.WorldPivot
+	local seat = CFrame.new(spot.At[1], spot.At[2], spot.At[3]) * CFrame.Angles(math.rad(spot.Tilt), 0, 0)
+	for _, d in hat:GetDescendants() do
+		if d:IsA("BasePart") then
+			quiet(d)
+			table.insert(body.parts, d)
+			table.insert(body.offsets, seat * origin:ToObjectSpace(d.CFrame))
+			table.insert(body.wing, 0)
+		end
+	end
+	for _, part in body.parts do
+		part.Parent = body.model
+	end
+	hat:Destroy()
+end
+
 local function build(kind: string): Body
 	local source = template(kind)
 	local model: Model
 	local real = false
 	if source then
-		model = source:Clone()
-		model.PrimaryPart = nil
-		local pivot = model:FindFirstChild("Pivot", true)
-		if pivot and pivot:IsA("BasePart") then
-			model.WorldPivot = pivot.CFrame
-			pivot:Destroy()
-		else
-			local box, size = model:GetBoundingBox()
-			model.WorldPivot = box * CFrame.new(0, -size.Y / 2, 0)
-		end
-		for _, d in model:GetDescendants() do
-			if d:IsA("LuaSourceContainer") then
-				d:Destroy()
-			end
-		end
+		model = copy(source)
 		real = true
 	else
 		model = Instance.new("Model")
@@ -157,7 +196,7 @@ local function build(kind: string): Body
 	end
 	model.Name = kind
 	local origin = model.WorldPivot
-	local body: Body = { model = model, real = real, parts = {}, offsets = {}, wing = {} }
+	local body: Body = { model = model, real = real, hat = real and hatOn(), parts = {}, offsets = {}, wing = {} }
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			quiet(d)
@@ -167,6 +206,9 @@ local function build(kind: string): Body
 			local side = if string.sub(d.Name, 1, 5) == "AsaD_" then 1 elseif string.sub(d.Name, 1, 5) == "AsaE_" then -1 else 0
 			table.insert(body.wing, side)
 		end
+	end
+	if body.hat then
+		addHat(body, kind)
 	end
 	return body
 end
@@ -355,11 +397,12 @@ local function applyLow()
 	end
 end
 
--- o modelo que chegou depois: troca o bichinho de blocos por ele
+-- o modelo que chegou depois: troca o bichinho de blocos por ele. E o gorro que é para pôr ou tirar
 local function upgrade()
+	local hat = hatOn()
 	local function check(h: any)
 		local body = h.body
-		if body and not body.real and template(h.kind) then
+		if body and (if body.real then body.hat ~= hat else template(h.kind) ~= nil) then
 			drop(h)
 			show(h, h.shown)
 		end
