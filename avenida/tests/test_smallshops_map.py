@@ -24,10 +24,12 @@ from test_builder import PART_CLASSES, _attrs, _config, _flag, _name, _pos, _pro
 
 IDS = ["Padaria", "Sorveteria", "Brinquedos", "Arcade", "Relojoaria"]
 # o enfeite que estava nos cinco terrenos, e nada além dele: (nome, x do meio)
-GONE = [("Ruazinha", 107), ("Ruazinha", 120), ("House", 120), ("Hedge", 114), ("Hedge", 126), ("Mailbox", 123), ("Bench", 112),  # Padaria
+GONE = [("Ruazinha", 120), ("House", 120), ("Hedge", 114), ("Hedge", 126), ("Mailbox", 123), ("Bench", 112),  # Padaria
+        ("Ruazinha", 107), ("House", 107), ("Mailbox", 110), ("PicketFence", 101), ("PicketFence", 113),  # a casinha de trás: a ruazinha
         ("BeachHut", 274), ("Palm", 255), ("Palm", 261), ("Palm", 268), ("Palm", 279), ("Sandcastle", 252),  # Sorveteria
         ("Bin", 499),  # Brinquedos
-        ("FoodStall", 664),  # Arcade
+        ("ParkedCar", 702), ("ParkedCar", 708), ("ParkedCar", 721), ("ParkedCar", 728),  # Arcade
+        ("ParkingLine", 699), ("ParkingLine", 705), ("ParkingLine", 712), ("ParkingLine", 718), ("ParkingLine", 725), ("ParkingLine", 731),
         ("Balustrade", 886), ("Balustrade", 893), ("Balustrade", 900), ("Balustrade", 914), ("Balustrade", 921), ("Bench", 910),  # Relojoaria
         ("RoyalPalm", 915), ("FlowerBed", 901), ("TopiaryArch", 892), ("LawnStump", 887)]
 # e o único lugar que mudou: a areia dos caranguejos (peça que ninguém vê, no primeiro ponto livre da praia) andou 2 studs para onde
@@ -235,7 +237,7 @@ def test_nothing_else_moved(monkeypatch):
     assert [row[1][0] for row in old if row[0] == sand] == [was] and [row[1][0] for row in new if row[0] == sand] == [now]
     lost = [row[0].split("/") for row in old if row[0] != sand]
     assert lost and all(names & set(path) for path in lost), [p for p in lost if not names & set(p)]
-    assert [row[0] for row in new if row[0] != sand] == ["/Map/Zone1Decor/Ruazinha"], "de novo, só a ruazinha encurtada"
+    assert [row for row in new if row[0] != sand] == []
 
 
 # ---------------------------------------------------------------------------------------------------- por dentro
@@ -325,3 +327,23 @@ def test_models_follow_the_contract():
     for name, limit in names.items():
         if name in stats:
             assert stats[name]["triangles"] <= limit, (name, stats[name]["triangles"], limit)
+
+
+def test_moving_parts_match_the_models(mapa):
+    """As peças que se mexem (o robô acena, o relógio anda, o pêndulo balança) usam o ponto e o eixo do models.json, e a âncora leva os
+    atributos que o WorldLife lê."""
+    from test_blender_models import rows
+    stats = rows()
+    _, _, models, _ = mapa
+    anchors = {_attrs(m).get("Model3D"): _attrs(m) for sid in IDS for m in _walk(models[sid]) if m.get("class") == "Model"}
+    for name, (parts, moves) in small.MOVES.items():
+        for label, (point, axis) in parts.items():
+            assert f"Pivot_{label}" in anchors[name] and f"Axis_{label}" in anchors[name]
+            if name in stats:
+                assert stats[name]["spin_axes"][label] == {"point": list(point), "axis": list(axis)}, (name, label)
+        for key, value in moves.items():
+            assert anchors[name][key] == value and (value is True or value.split(":")[0] in parts), (name, key)
+    for name in small.max_triangles():
+        if name in stats:
+            moving = set(stats[name].get("spin_axes") or {}) - {"Item"}
+            assert moving == set(small.MOVES.get(name, ({},))[0]), (name, moving)

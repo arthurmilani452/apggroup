@@ -40,10 +40,10 @@ mapa inteiro ganha umas 40 peças (9.834 para 9.873; o teto é 10.000).
 
 | Lojinha | X (meio) | Lado | Enfeite que sai |
 |---|---|---|---|
-| Padaria | 113,5 | − | uma casinha com cerca viva e caixa de correio, um banco da calçada; a ruazinha de trás encurta |
+| Padaria | 113,5 | − | duas casinhas (a do terreno e a de trás dele, que ficaria sem a ruazinha) com cerca e caixa de correio, um banco da calçada |
 | Sorveteria | 268,5 | − | um quiosque da praia, quatro coqueiros, um castelo de areia |
 | Brinquedos | 500,5 | − | uma lixeira |
-| Arcade | 672 | + | uma barraca de lanche |
+| Arcade | 714,8 | + | o estacionamento: quatro carros parados e as vagas pintadas |
 | Relojoaria | 905 | − | cinco balaústres, uma palmeira, um canteiro, um arco de topiaria, um banco, um toco |
 
 Modelos do contrato (telhado, fachada, móveis, itens) entram pelo Swaps; sem eles aparece a versão em blocos. Enquanto não chegam, a conta de

@@ -426,7 +426,7 @@ Config.SmallShops = {
 		},
 	},
 	Arcade = {
-		Zone = 4, Start = 627, Side = 1, Hold = 4.8, Money = 4400, Reopen = 90, Weapon = "PeDeCabra", Enabled = true,
+		Zone = 4, Start = 669.8, Side = 1, Hold = 4.8, Money = 4400, Reopen = 90, Weapon = "PeDeCabra", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.15, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 0.6, Count = 2 },

@@ -63,7 +63,7 @@ SHOPS = {
         mark=("box", 5.0, (8, 10, 6), (90, 200, 220)), lamp=(255, 240, 214),
     ),
     "Arcade": dict(
-        zone=4, side=1, start=627,
+        zone=4, side=1, start=669.8,
         wall=(104, 76, 196), trim=(255, 62, 190), floor=(74, 58, 150), roof=(44, 32, 96), counter=(36, 214, 236),
         sign="ARCADE", text=(120, 250, 255),
         items=(("FichasArcade", (255, 204, 64)), ("CartuchoRaro", (120, 120, 140)), ("PeluciaGarra", (255, 130, 200))),
@@ -82,8 +82,21 @@ SHOPS = {
 # O máximo de triângulos de cada modelo no contrato: a conta por vista usa isto enquanto o modelo não está no models.json
 LIMITS = dict(Telhado=1500, Fachada=2500, Movel=700, Item=400)
 
+# As peças que se mexem (o WorldLife, na tela): {modelo: ({rótulo: (ponto, eixo)}, os atributos da âncora)}. Os pontos são os do spin_axes
+# do models.json (o test_smallshops_map.py confere): o robô acena e a corda dele gira, o relógio marca a hora do jogo e o pêndulo balança
+MOVES = {
+    "TelhadoBrinquedos": ({"Aceno": ((-2.9, 6.9, 0.0), (0.0, 0.0, 1.0)), "Corda": ((0.0, 12.0, 0.0), (0.0, 1.0, 0.0))},
+                          dict(Sway="Aceno:16", Spin="Corda:12")),
+    "TelhadoRelojoaria": ({"Ponteiro": ((0.0, 7.75, -1.7), (0.0, 0.0, 1.0)), "PonteiroMin": ((0.0, 7.75, -1.7), (0.0, 0.0, 1.0))},
+                          dict(Clock=True)),
+    "RelogioPendulo": ({"Pendulo": ((0.0, 5.3, -0.15), (0.0, 0.0, 1.0))}, dict(Sway="Pendulo:9")),
+}
+
 # O enfeite que sai do terreno (clear): o que tem o pé no prédio, com esta folga, e o móvel da calçada na frente do vão da porta
 CLEAR = dict(margin=1.0, door=5.5, walk=22.0)
+HOME = ("House", "Mailbox", "PicketFence", "Hedge")  # o que é de uma casinha do Bairro, e o terreno dela a partir da porta:
+HOME_LOT = (13.0, -9.0, 16.0)  # para cada lado (meio passo da fileira), para a rua e para trás
+PAINT = ("ParkingLine",)  # as vagas pintadas do estacionamento são peças soltas, não um Model
 CANOPY = {"Palm": 7.0}  # e a árvore do lado de fora cuja copa entraria pelo telhado: o raio da copa do modelo dela
 
 
@@ -182,39 +195,34 @@ def _in_lot(name, x, z):
     return False
 
 
-def _cut_path(path):
-    """A ruazinha de pedra das casinhas do Bairro que passa por um terreno: None (nada dela no terreno), "tira" (acaba dentro dele) ou a
-    peça nova, que começa atrás do prédio."""
-    size, at = path.props["Size"], path.props["CFrame"].p
+def _home(path):
+    """(x, lado, |z| da porta) da casinha do Bairro dona da ruazinha, se a ruazinha passa por um terreno; None se não passa. Uma casinha
+    não fica sem a ruazinha dela (test_every_house_has_its_footpath): sem a ruazinha, sai a casinha inteira."""
+    at, size = path.props["CFrame"].p, path.props["Size"]
     for sid, spec in SHOPS.items():
-        s, near = spec["side"], EDGE + DEPTH + 2 * GAP
-        if abs(at[0] - center_x(sid)) >= (W + size.x) / 2 or at[2] * s < 0 or abs(at[2]) - size.z / 2 > near:
-            continue
-        far = abs(at[2]) + size.z / 2
-        if far < near + 2:
-            return "tira"
-        new = common.box(path.name, at[0], at[1], s * (near + far) / 2, size.x, size.y, far - near, (0, 0, 0))
-        new.props.update({k: v for k, v in path.props.items() if k not in ("Size", "CFrame")})
-        return new
+        if at[2] * spec["side"] > 0 and abs(at[0] - center_x(sid)) < (W + size.x) / 2:
+            return at[0], spec["side"], abs(at[2]) + size.z / 2
     return None
 
 
 def clear(m):
-    """Tira do mapa o enfeite dos terrenos (os filhos dos grupos do mapa: ZoneNDecor, StreetLife, Boulevard) e encurta a ruazinha que
-    passava por um deles. Devolve [(nome, x, z)] do que saiu: o test_smallshops_map.py prende a lista."""
+    """Tira do mapa o enfeite dos terrenos (os filhos dos grupos do mapa: ZoneNDecor, StreetLife, Boulevard) e as casinhas que perderiam a
+    ruazinha. Devolve [(nome, x, z)] do que saiu: o test_smallshops_map.py prende a lista."""
+    homes = [h for h in (_home(p) for g in m.children for p in g.children if p.name == "Ruazinha") if h]
+
+    def goes(prop):
+        spot = _spot_of(prop)
+        if not spot:
+            return False
+        if prop.name == "Ruazinha":
+            return _home(prop) is not None
+        if prop.name in HOME and any(abs(spot[0] - x) < HOME_LOT[0] and HOME_LOT[1] < spot[1] * s - door < HOME_LOT[2] for x, s, door in homes):
+            return True
+        return (prop.cls == "Model" or prop.name in PAINT) and _in_lot(prop.name, *spot)
+
     gone = []
     for group in m.children:
-        for prop in list(group.children):
-            if prop.name == "Ruazinha":
-                new = _cut_path(prop)
-                if new is None:
-                    continue
-                if new != "tira":
-                    group.children.insert(group.children.index(prop), new)
-            else:
-                spot = _spot_of(prop)
-                if not spot or prop.cls != "Model" or not _in_lot(prop.name, *spot):
-                    continue
+        for prop in [p for p in group.children if goes(p)]:
             gone.append((prop.name, *_spot_of(prop)))
             _forget(prop)
             group.children.remove(prop)
@@ -234,6 +242,13 @@ def _mark(model, sid, spec, face):
         decor.B(model, "Mark", x, y, z, size, color, exact=True)
     else:
         decor.C(model, "Mark", x, y, z, *size, color, axis=kind[-1], exact=True)
+
+
+def _swap(model, name, at, face):
+    """Marca `model` para trocar pelo modelo `name` do Blender, com o vidro transparente e as peças que se mexem (MOVES)."""
+    parts, moves = MOVES.get(name, (None, {}))
+    anchor(model, name, *at, ry=face, alphas=interiors.GLASS_ALPHA, parts=parts)
+    model.attributes.update(moves)
 
 
 def build_shop(sid):
@@ -268,21 +283,21 @@ def build_shop(sid):
     # (a faixa um GAP mais alta e mais estreita: não cintila com o telhado nem com as paredes)
     decor.sign(front, "Band", *at(0, (dh + H + GAP) / 2, 0), W - 2 * GAP, H - dh + GAP, T, spec["trim"], spec["sign"], spec["text"], ry=face,
                key=f"SIGN_{sid}", solid=True)
-    anchor(front, f"Fachada{sid}", *at(0, 0, 0), ry=face, alphas=interiors.GLASS_ALPHA)
+    _swap(front, f"Fachada{sid}", at(0, 0, 0), face)
     front.attributes["NightGlow"] = "Letra"
     front.attributes["NightSign"] = True  # o nome acende sempre à noite, como o do Museu
 
     mark = Inst("Model", "Marco")
     shop.add(mark)
     _mark(mark, sid, spec, face)
-    anchor(mark, f"Telhado{sid}", *at(0, H, MARK_D), ry=face)
+    _swap(mark, f"Telhado{sid}", at(0, H, MARK_D), face)
 
     for k, (name, size, color) in enumerate(spec["furniture"]):
         piece = Inst("Model", f"Movel{k + 1}")
         shop.add(piece)
         u, d = (-1, 1)[k] * FURNITURE_U, DEPTH - T - GAP - size[2] / 2
         block(piece, "Block", u, size[1] / 2, d, size, color)
-        anchor(piece, name, *at(u, 0, d), ry=face, alphas=interiors.GLASS_ALPHA)
+        _swap(piece, name, at(u, 0, d), face)
 
     items = Inst("Folder", "LootItems")
     for slot, ((rarity, u, d), (name, color)) in enumerate(zip(SPOTS, spec["items"]), 1):
