@@ -45,6 +45,8 @@ ITEM_TRIS = 1200  # cada item das vitrines das lojas (Task 18b)
 CRITTER_TRIS = 1500
 GEAR_TRIS = 400  # cada peça da farda dos seguranças (parte C, Task 7: Fardas.py), soldada num membro do R15
 POLICE_CAR_TRIS = 1500  # a viatura do posto policial (parte C, Task 7: Carros.py)
+ESCAPE_TRIS = 600  # cada peça da fuga: bomba, casca, skate e esconderijos (Fuga.py)
+RANKING_TRIS = 1200  # o painel do ranking e a coroa do primeiro lugar (Ranking.py)
 
 PIVOT = "Pivot"  # peça de nome exato na origem dos modelos do mapa (o chão, no centro): o Swaps do jogo põe ali a âncora
 
