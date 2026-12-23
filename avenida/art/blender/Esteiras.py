@@ -95,6 +95,7 @@ class Esteira:
         self.x0, self.x1, self.half, self.top = belt["X0"], belt["X1"], belt["Half"], belt["Top"]
         self.y = T["SignPoint"][1]  # o meio da tela
         m = self.m = lp.Model(f"Esteira{n}", limit=bases.ESTEIRA_TRIS, view=VIEW)
+        m.far, m.keep = bases.LONGE_TRIS, {"Olho", "OlhoCaveira", "OlhoET", "Dente", "Lona", "Corpo", "Cabeca"}
         for label in MOVES:
             m.separate(label)
         if spin is not None:

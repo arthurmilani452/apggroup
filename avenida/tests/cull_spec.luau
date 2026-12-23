@@ -101,6 +101,13 @@ return function(t)
 	t.check(not hiddenNow.RodaGigante, "a roda-gigante (peça que se mexe) nunca some")
 	t.check(not hiddenNow.SemModelo, "o que não é âncora não entra")
 
+	-- o miúdo das esteiras e das máquinas (Perto_): some a partir de Far, com folga para não piscar na beira; nos gráficos leves, antes
+	local N = Config.FX.Near
+	t.check(Rules.Near(N.Far, false, N) and not Rules.Near(N.Far + 0.1, false, N), "aparece até Far")
+	t.check(Rules.Near(N.Far + N.Margin, true, N) and not Rules.Near(N.Far + N.Margin + 0.1, true, N), "quem já aparece só some depois da folga")
+	t.check(Rules.Near(N.LowFar, false, N, true) and not Rules.Near(N.LowFar + 0.1, false, N, true), "nos gráficos leves some antes")
+	t.check(N.LowFar < N.Far and N.Margin > 0, "a ordem das distâncias")
+
 	-- quem pode sumir
 	t.check(Rules.Cullable({ Model3D = "Banco" }), "âncora comum")
 	t.check(Rules.Cullable({ Model3D = "CarroSeda", Color_Body = true }), "âncora com cor própria")

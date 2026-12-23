@@ -22,12 +22,12 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "TreadmillFX", "TreadmillRun")
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "TreadmillFX", "BaseSign", "TreadmillRun")
 
 
 def client_source(name):
     text = screens_check.client_source(name)
-    if name in ("TreadmillFX", "TreadmillRun"):
+    if name in ("TreadmillFX", "TreadmillRun", "BaseSign"):
         text = screens_check.swap(text, 'require(script.Parent:WaitForChild("FX"))', "_G.Tela.FX", name)
     if name == "TreadmillFX":
         text = screens_check.swap(text, "workspace.CurrentCamera", "_G.Tela.Camera", name)

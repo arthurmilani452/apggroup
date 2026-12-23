@@ -459,6 +459,9 @@ def check_cena(result):
         a = one["after"]
         bad += tell(lines, not (a["folder"] or a["gui"] or a["doors"] or a["crown"] or a["siren"]) and a["fov"] and a["clock"], f"no fim volta tudo: porta, coroa, hora, lente e som{label} {a if a['doors'] or a['crown'] else ''}")
     titles = r.get("titles") or {}
+    for name, seen in titles.items():
+        if "readyAt" not in seen or name in ("primeira", "pular", "noMeio") and "sceneAt" not in seen:
+            return lines + [f"FALHA abertura {name}: não chegou a aparecer {seen}"] + ["        " + e for e in output_errors(result)[:6]], bad + 1
     one = titles.get("primeira") or {}
     if one.get("sceneEnd"):
         lasts = one["sceneEnd"] - one["readyAt"]
@@ -468,7 +471,7 @@ def check_cena(result):
     else:
         bad += tell(lines, False, f"primeira vez: a cena tocou {one}")
     one = titles.get("pular") or {}
-    bad += tell(lines, one.get("plays") == 1 and one.get("left") == 0 and one["playedAt"] - one["sceneAt"] < 3.4 and one["siren"] == 0, "Pular no meio: vai direto para o jogo, uma vez só, sem sobrar nada")
+    bad += tell(lines, one.get("plays") == 1 and one.get("left") == 0 and one["playedAt"] - one.get("sceneAt", -99) < 3.4 and one["siren"] == 0, f"Pular no meio: vai direto para o jogo, uma vez só, sem sobrar nada {'' if 'sceneAt' in one else one}")
     one = titles.get("volta") or {}
     bad += tell(lines, one.get("plays") == 1 and not one.get("sceneAt") and one["readyAt"] < 0.5 and one["left"] == 0, f"quem já jogou: título de sempre, pronto em {one.get('readyAt', 9):.2f} s")
     one = titles.get("quebrada") or {}

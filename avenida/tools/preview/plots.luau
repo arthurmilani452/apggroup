@@ -8,7 +8,7 @@
 	(só a peça Pivot): o PlotBuilder monta a casa como no jogo com o modelo (a estrutura quase invisível, sem enfeites em
 	blocos, as luzes da planta) e o JSON ganha swaps = [{ name, model, pos, yaw, scale, colors, alphas }] no frame da casa
 	(o mesmo formato das âncoras do export.py): a prévia põe o FBX ali. Task 27: o mesmo para os outros modelos que o
-	PlotBuilder troca na hora (Cerca1..3, Farm, PlacaDono, Esteira1..15), cada um no frame em que o PlotBuilder o pôs (o pivô do
+	PlotBuilder troca na hora (Cerca1..3, Farm, PlacaDono, Esteira1..15, Maquina1..15), cada um no frame em que o PlotBuilder o pôs (o pivô do
 	clone); a moldura da placa do dono leva Color_Neon na cor do terreno, a tela do alambrado o alpha da tela e o portão de
 	um terreno sendo invadido o alpha do portão aberto.
 
@@ -71,6 +71,7 @@ local fbx = if sources.HouseLayout then args[3] else nil -- lugar antigo (sem a 
 local RUNTIME = { "Casa1", "Casa2", "Casa3", "Casa4", "Cerca1", "Cerca2", "Cerca3", "Farm", "PlacaDono", "Esteira" }
 for n = 1, 15 do
 	table.insert(RUNTIME, "Esteira" .. n) -- a esteira de cada nível (Shared/TreadmillLook)
+	table.insert(RUNTIME, "Maquina" .. n) -- a máquina de dinheiro de cada nível (Shared/MintLook)
 end
 for _, name in RUNTIME do
 	if fbx and fs.isFile(fbx .. "/" .. name .. ".fbx") then
@@ -227,6 +228,12 @@ for _, plot in plots:GetChildren() do
 				local clone = machine and machine:FindFirstChild("Model3D")
 				if clone then
 					swap("Farm", clone, machine.Name .. "/Model3D", {}, {})
+				end
+			end
+			local mint = built:FindFirstChild("Mint") -- a máquina de dinheiro grande (o Stage fica no modelo)
+			for _, child in mint and mint:GetChildren() or {} do
+				if child:GetAttribute("Stage") ~= nil then
+					swap(child.Name, child, "Mint/" .. child.Name, {}, {})
 				end
 			end
 			local sign = built:FindFirstChild("NameSign")

@@ -48,6 +48,7 @@ POLICE_CAR_TRIS = 1500  # a viatura do posto policial (parte C, Task 7: Carros.p
 ESCAPE_TRIS = 600  # cada peça da fuga: bomba, casca, skate e esconderijos (Fuga.py)
 RANKING_TRIS = 1200  # o painel do ranking e a coroa do primeiro lugar (Ranking.py)
 
+NEAR = "Perto"  # o rótulo do miúdo, que a tela só mostra de perto
 PIVOT = "Pivot"  # peça de nome exato na origem dos modelos do mapa (o chão, no centro): o Swaps do jogo põe ali a âncora
 
 SHARP_ANGLE = math.radians(40)  # arestas mais fechadas que isso ficam vivas; o resto fica liso
@@ -500,6 +501,9 @@ class Model:
         self.own = set()  # rótulos que nunca juntam com outro da mesma cor (separate: as peças que se mexem, a seta do totem)
         self.spin_axes = {}  # rótulo -> {"point": [x, y, z], "axis": [x, y, z]}
         self.slide_axes = {}  # rótulo -> {"direction": [x, y, z], "distance": studs}
+        self.far = None  # quantos triângulos ficam de longe: as formas menores vão para o rótulo Perto, que a tela esconde (settle)
+        self.keep = set()  # rótulos que nunca viram Perto (os olhos, a boca)
+        self.loose = []  # as formas à espera do settle: (tamanho, triângulos, rótulo, cor, material, malha)
         self.attach_to = None  # peça soldada num membro do R15 (attach): {"part", "point", "size"}
 
     def separate(self, label):
@@ -542,17 +546,41 @@ class Model:
         if matrix is not None:
             bmesh.ops.transform(tmp, matrix=matrix, verts=tmp.verts)
         face_out(tmp)
+        mesh = bpy.data.meshes.new("tmp")
+        tmp.to_mesh(mesh)
+        if self.far is not None:
+            size = max(max(v.co[k] for v in tmp.verts) - min(v.co[k] for v in tmp.verts) for k in range(3))
+            self.loose.append((size, sum(len(f.verts) - 2 for f in tmp.faces), label, color, material, mesh))
+        else:
+            self.join(label, color, material, mesh)
+        tmp.free()
+
+    def join(self, label, color, material, mesh):
+        """Junta a malha no grupo dela (a cor e o material; o rótulo também, nos de own)."""
         key = (hexcolor(color), material) + ((label,) if label in self.own else ())
         group = self.groups.get(key)
         if group is None:
             group = {"label": label, "labels": set(), "color": color, "material": material, "bm": bmesh.new()}
             self.groups[key] = group
         group["labels"].add(label)
-        mesh = bpy.data.meshes.new("tmp")
-        tmp.to_mesh(mesh)
-        tmp.free()
         group["bm"].from_mesh(mesh)
         bpy.data.meshes.remove(mesh)
+
+    def settle(self):
+        """Divide o modelo em dois (far): as formas menores viram as peças Perto, até o resto caber em `far` triângulos. As que se
+        mexem e as de keep ficam."""
+        self.own.add(NEAR)
+        left = sum(row[1] for row in self.loose)
+        small = set()
+        for k in sorted(range(len(self.loose)), key=lambda k: (self.loose[k][0], k)):
+            if left <= self.far:
+                break
+            if self.loose[k][2] not in self.own and self.loose[k][2] not in self.keep:
+                small.add(k)
+                left -= self.loose[k][1]
+        for k, (_, _, label, color, material, mesh) in enumerate(self.loose):
+            self.join(NEAR if k in small else label, color, material, mesh)
+        self.loose = []
 
     # atalhos
     def box(self, label, color, size, pos=(0, 0, 0), rot=(0, 0, 0), bevel=0.0, segments=1, material=""):
@@ -616,6 +644,8 @@ class Model:
 
     def pivot(self):
         """A peça Pivot (cubo de 0,1, nome exato, sem cor no nome) na origem: o chão, no centro do modelo do mapa."""
+        if self.far is not None:
+            self.settle()
         tmp = bmesh.new()
         shape_box(tmp, (0.1, 0.1, 0.1))
         mesh = bpy.data.meshes.new("tmp")
@@ -731,6 +761,8 @@ class Model:
         objects = self.realize()
         stats["drawn"] = stats["triangles"]  # como desenhado; "triangles" é o que vai para o Roblox
         stats["triangles"] -= self.lighten(objects)
+        if self.far is not None:  # o que a tela esconde de longe
+            stats["near"] = sum(len(o.data.polygons) for o in objects if o.name.startswith(NEAR))  # Perto_ e PertoGira_
         export_fbx(os.path.join(out_dir, self.name + ".fbx"), turn=True)
         if render:
             render_preview(os.path.join(out_dir, self.name + ".png"), self.view)

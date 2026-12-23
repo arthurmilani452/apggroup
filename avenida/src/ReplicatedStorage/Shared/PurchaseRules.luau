@@ -1,6 +1,7 @@
 -- Regras de compra (GDD 5, 9). Puro: sem serviços do Roblox. `profile` é a tabela do save.
 local Config = require(script.Parent.Config)
 local Formulas = require(script.Parent.Formulas)
+local MintLook = require(script.Parent.MintLook)
 local TreadmillRules = require(script.Parent.TreadmillRules)
 
 local PurchaseRules = {}
@@ -12,6 +13,12 @@ local LEVELS = { House = true, Fence = true, Farm = true, Stamina = true }
 function PurchaseRules.EscapeCount(profile, id: string): number
 	local own = type(profile.Escape) == "table" and profile.Escape[id]
 	return if own == true then 1 elseif type(own) == "number" then own else 0
+end
+
+-- quantas entregas o perfil já fez (o save guarda em Stats; o State manda em Delivered)
+local function delivered(profile): number
+	local stats = type(profile.Stats) == "table" and profile.Stats.Delivered
+	return tonumber(stats) or tonumber(profile.Delivered) or 0
 end
 
 -- devolve (ok, custo, motivo)
@@ -74,6 +81,14 @@ function PurchaseRules.Validate(profile, kind: string, id: string?)
 			return false, nil, if def.Max then "ESCAPE_MAX" else "ESCAPE_OWNED"
 		end
 		money = def.Price
+	elseif kind == "MintLook" then
+		-- o visual da máquina de dinheiro: de graça, só os que já abriu ("0" = o do nível)
+		local stage = tonumber(id)
+		if stage == nil or (stage ~= 0 and Config.PlotLook.Mint.Stages[stage] == nil) then
+			return false, nil, "NOT_FOR_SALE"
+		elseif stage ~= 0 and not MintLook.Unlocked(stage, profile.Farm or 1, delivered(profile)) then
+			return false, nil, "MINT_LOCKED"
+		end
 	else
 		return false, nil, "NOT_FOR_SALE"
 	end
@@ -97,12 +112,17 @@ function PurchaseRules.Apply(profile, kind: string, id: string?): (boolean, stri
 	-- nível ou contador ausente conta como 0 (o Validate já tratou assim): nunca dá erro depois de cobrar
 	if LEVELS[kind] then
 		profile[kind] = (profile[kind] or 0) + 1
+		if kind == "Farm" then
+			profile.MintLook = 0 -- melhorou: a máquina nova aparece na hora (o visual dá para escolher de novo)
+		end
 	elseif kind == "Treadmill" then
 		local tier = TreadmillRules.TierOf(profile) + 1
 		if type(profile.Treadmill) ~= "table" then
 			profile.Treadmill = { Tier = 1, Level = 0, Bar = 0 }
 		end
 		profile.Treadmill.Tier = tier
+	elseif kind == "MintLook" then
+		profile.MintLook = tonumber(id)
 	elseif kind == "Piston" then
 		profile.Pistons[id :: string] = (profile.Pistons[id :: string] or 0) + 1
 	elseif kind == "Decoder" then

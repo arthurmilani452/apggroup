@@ -113,7 +113,7 @@ local function slice(look: Look, name: string, image: string, kind: any, scale: 
 	local label = Instance.new("ImageLabel")
 	label.Name = name
 	label.BackgroundTransparency = 1
-	label.Image = AssetIds[image]
+	label.Image = AssetIds[image] or "" -- sem o ID ainda: a imagem fica vazia, a tela não para
 	label.ScaleType = Enum.ScaleType.Slice
 	label.SliceCenter = Rect.new(edge[1], edge[2], kind.W - edge[3], kind.H - edge[4])
 	label.SliceScale = scale
@@ -156,7 +156,7 @@ local function dress(target: GuiObject, options: Options)
 	if button then
 		-- o risco de luz: só no alto, com as pontas redondas inteiras
 		local tallPx = target.Size.Y.Offset
-		local h = math.clamp(tallPx * 0.13, 5, 14)
+		local h = math.clamp(math.ceil(tallPx * 0.13), 5, 14) -- inteiro: o tamanho em pixels é cortado, e as pontas têm de caber
 		local light = Instance.new("ImageLabel")
 		light.Name = "SkinLight"
 		light.BackgroundTransparency = 1

@@ -205,6 +205,10 @@ def prefix_rules():
         "BASE_ICON_": base_panel_kinds(),
         "BASE_NEXT_": base_panel_gains(),
         "TREAD_NAME_": [str(n) for n in range(1, treadmill_stages() + 1)],
+        "MINT_NAME_": [str(n) for n in range(1, len(re.findall(r'MINT_NAME_\d+ = ', open(STRINGS, encoding="utf-8").read())) // 2 + 1)],
+        # como cada máquina de dinheiro abre (MintLook.Need): pelo nível dela ou pelas entregas
+        "MINT_NEED_": ["Level", "Delivered"],
+        "MINT_OPEN_": ["Level", "Delivered"],
         "FEEDBACK_SAY_": [str(n) for n in range(1, 6)],
         "STORE_": store_keys(),
         "STYLE_": skate_styles(),

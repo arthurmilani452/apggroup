@@ -50,6 +50,7 @@ local function defaultData()
 		House = 1,
 		Fence = 0,
 		Farm = 1,
+		MintLook = 0, -- o visual escolhido da máquina de dinheiro (Shared/MintLook; 0 = o do nível)
 		Treadmill = { Tier = 1, Level = 0, Bar = 0 }, -- esteira de velocidade (parte D; substitui o antigo Speed, D-1)
 		Stamina = 0,
 		Pistons = { Ferro = 0, Aco = 0, Blindado = 0 },

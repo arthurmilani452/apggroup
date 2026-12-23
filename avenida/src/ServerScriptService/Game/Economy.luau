@@ -19,7 +19,7 @@ local Registry = require(script.Parent.Registry)
 local Economy = {}
 
 local BASE_KINDS = { House = true, Fence = true, Farm = true }
-local PLOT_KINDS = { House = true, Fence = true, Farm = true, Treadmill = true, Stamina = true }
+local PLOT_KINDS = { House = true, Fence = true, Farm = true, Treadmill = true, Stamina = true, MintLook = true }
 local SHOP_KINDS = { Piston = true, Decoder = true, Weapon = true, Star = true, Escape = true }
 
 local loaded: { [Player]: boolean } = {}
@@ -85,6 +85,8 @@ function Economy.Snapshot(player: Player): any
 		House = data.House,
 		Fence = data.Fence,
 		Farm = data.Farm,
+		MintLook = data.MintLook, -- o visual da máquina (0 = o do nível)
+		Delivered = tonumber(data.Stats and data.Stats.Delivered) or 0, -- entregas: abrem os visuais extras
 		Treadmill = copy(data.Treadmill), -- { Tier, Level, Bar } da esteira de velocidade
 		Stamina = data.Stamina,
 		Pistons = copy(data.Pistons),
@@ -414,6 +416,11 @@ local function checkLocation(player: Player, kind: string): (boolean, string?)
 end
 
 local function onBought(player: Player, kind: string, id: string?, data: any)
+	if kind == "MintLook" then -- trocou só a cara da máquina: nada foi pago, nada mais muda
+		Registry.Plots.SkinMint(player)
+		Economy.Push(player)
+		return
+	end
 	if BASE_KINDS[kind] or kind == "Piston" then
 		Registry.Plots.Rebuild(player)
 	else

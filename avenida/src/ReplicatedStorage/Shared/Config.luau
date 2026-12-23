@@ -209,6 +209,44 @@ Config.PlotLook = {
 		Spin = "Rolo:40",
 		Print = "Nota:1.2",
 	},
+	-- A máquina de dinheiro grande (Maquina1 a Maquina15 do Blender, regras no Shared/MintLook): uma por base, na âncora Farm, no chão, a frente
+	-- +X (o caminho do meio). Da 1 à 10, uma por nível; as outras são visuais extras, que abrem com Delivered entregas feitas. Tudo no frame dela:
+	-- Slot = a boca por onde a nota sai, Out = para onde, Pile = (x, z) do monte onde ela cai, Spin = { ponto, eixo } da peça Gira (os três
+	-- iguais ao models.json) e Bodies = o corpo que não deixa passar, em caixas { X0, X1, Z0, Z1, Top }
+	Mint = {
+		Stages = {
+			{ Color = { 255, 176, 92 }, Slot = { 1.247, 2.881, 0 }, Out = { 0.944, -0.33, 0 }, Pile = { 4.816, 0 }, Spin = { { -1.548, 7.138, 3.956 }, { 0, 0, 1 } },
+				Bodies = { { -3.8, 2.9, -4.3, 3, 7.9 }, { 3.6, 5.9, -2, 2, 1.1 } } }, -- carimbo
+			{ Color = { 60, 190, 255 }, Slot = { 1.575, 2.7, 0 }, Out = { 0.958, -0.287, 0 }, Pile = { 6.57, 0 }, Spin = { { -1.62, 2.43, 4.365 }, { 0, 0, 1 } },
+				Bodies = { { -4.5, 4.9, -5.2, 3.8, 9.2 }, { 5.4, 7.7, -2, 2, 1.1 } } }, -- impressora
+			{ Color = { 110, 232, 255 }, Slot = { 1.564, 6.762, 0 }, Out = { 0.989, 0.148, 0 }, Pile = { 5.52, 0 }, Spin = { { 1.61, 3.404, 0 }, { 1, 0, 0 } },
+				Bodies = { { -4.4, 2.1, -3.6, 3.6, 11.3 }, { 4.3, 6.6, -2, 2, 1.1 } } }, -- lava-dinheiro
+			{ Color = { 255, 140, 180 }, Slot = { 3.283, 3.283, 0 }, Out = { 0.912, -0.41, 0 }, Pile = { 6.272, 0 },
+				Bodies = { { -4.5, 3.9, -4.5, 4.2, 10.6 }, { 5.1, 7.4, -2, 2, 1.1 } } }, -- porquinho ladrão
+			{ Color = { 255, 92, 80 }, Slot = { 2.75, 2.75, 0 }, Out = { 0.928, -0.371, 0 }, Pile = { 6.3, 0 }, Spin = { { 2.62, 5.25, 0 }, { 1, 0, 0 } },
+				Bodies = { { -3.2, 3.1, -5.4, 5.2, 12 }, { 5.1, 7.4, -2, 2, 1.1 } } }, -- chiclete de moeda
+			{ Color = { 110, 230, 90 }, Slot = { 3.498, 6.413, 0 }, Out = { 0.981, 0.196, 0 }, Pile = { 8.056, 3.392 },
+				Bodies = { { -6.4, 6.9, -4.8, 4.8, 11.6 }, { 6.9, 9.2, 1.4, 5.4, 1.1 } } }, -- sapo real
+			{ Color = { 255, 170, 60 }, Slot = { 3.416, 8.344, 0 }, Out = { 0.898, 0.439, 0 }, Pile = { 7.056, 0 },
+				Bodies = { { -6.6, 4.1, -5.5, 5.4, 10.1 }, { 5.9, 8.2, -2, 2, 1.1 } } }, -- canhão de notas
+			{ Color = { 255, 110, 70 }, Slot = { 1.82, 2.86, 0 }, Out = { 0.995, 0.1, 0 }, Pile = { 8.32, -3.12 }, Spin = { { 1.56, 6.344, -2.86 }, { 1, 0, 0 } },
+				Bodies = { { -5.8, 7.1, -6.1, 5, 12 }, { 7.1, 9.4, -5.1, -1.1, 1.1 } } }, -- fábrica
+			{ Color = { 90, 236, 120 }, Slot = { 1.045, 5.225, 0 }, Out = { 0.995, -0.1, 0 }, Pile = { 5.5, 0 },
+				Bodies = { { -5.8, 4.3, -4.6, 5.6, 12 }, { 4.3, 6.6, -2, 2, 1.1 } } }, -- árvore do dinheiro
+			{ Color = { 255, 214, 80 }, Slot = { 3.538, 5.742, 0 }, Out = { 0.989, -0.148, 0 }, Pile = { 7.83, 0 }, Spin = { { -4.756, 8.816, 0 }, { 1, 0, 0 } },
+				Bodies = { { -5.8, 6.6, -7.6, 7.6, 12 }, { 6.6, 8.9, -2, 2, 1.1 } } }, -- leão de ouro
+			{ Color = { 255, 90, 70 }, Slot = { 0.2, 8.2, 0 }, Out = { 0.482, 0.876, 0 }, Pile = { 6, 0 }, Spin = { { 0.9, 2.5, 4.72 }, { 0, 0, 1 } }, Delivered = 10,
+				Bodies = { { -5, 4.4, -6.2, 5.5, 9.5 }, { 4.8, 7.1, -2, 2, 1.1 } } }, -- torradeira
+			{ Color = { 80, 170, 255 }, Slot = { -1.3, 9.2, 0 }, Out = { 0.41, 0.912, 0 }, Pile = { 6.2, 0 }, Delivered = 25,
+				Bodies = { { -4.8, 4.3, -4.8, 4.9, 12 }, { 5, 7.3, -2, 2, 1.1 } } }, -- baleia
+			{ Color = { 60, 232, 220 }, Slot = { 2.009, 3.626, 0 }, Out = { 0.944, -0.33, 0 }, Pile = { 5.488, 0 }, Spin = { { -1.372, 13.72, 0 }, { 0, 1, 0 } }, Delivered = 50,
+				Bodies = { { -5.6, 2.3, -5.7, 5.7, 12 }, { 4.3, 6.6, -2, 2, 1.1 } } }, -- robô do caixa
+			{ Color = { 180, 120, 255 }, Slot = { 4.465, 5.415, 0 }, Out = { 0.912, 0.41, 0 }, Pile = { 6.555, 0 }, Delivered = 100,
+				Bodies = { { -5.1, 4.9, -4.5, 4.2, 12 }, { 5.4, 7.7, -2, 2, 1.1 } } }, -- gênio
+			{ Color = { 255, 120, 200 }, Slot = { 3.75, 1.35, 0 }, Out = { 0.995, -0.1, 0 }, Pile = { 6.2, 0 }, Spin = { { -1.2, 5, 0 }, { 0, 1, 0 } }, Delivered = 200,
+				Bodies = { { -6.2, 5, -5.1, 5.1, 12 }, { 5, 7.3, -2, 2, 1.1 } } }, -- carrossel
+		},
+	},
 	Bush = { 74, 150, 66 },
 	Flowers = { { 255, 111, 181 }, { 255, 200, 61 }, { 255, 90, 80 }, { 170, 120, 255 } },
 	-- Task 27: a cor de cada terreno, na ordem dos terrenos (as estacas dos cantos e as linhas pintadas do gerador, que tem a
@@ -895,10 +933,11 @@ Config.Terrain = {
 		Road = { Half = 28 }, -- pista, guias e calçadas (|z| até 24) nas zonas de Grass, com folga
 		Plaza = { Radius = 50 }, -- 16 lados em volta da praça (raio da praça 45)
 		Path = { Width = 20, Inside = 4 }, -- caminho de 8 + bordas de pedra (9,3) + folga de voxel e de mistura
-		Pads = { -- no referencial da base (U: tangente, W: frente); são o Walk, o HousePad e o FarmPad do gerador
+		Pads = { -- no referencial da base (U: tangente, W: frente); são o Walk, o HousePad, o FarmPad e o TreadPad do gerador
 			{ U = 0, W = 17, SizeU = 8, SizeW = 36 },
 			{ U = 0, W = -14, SizeU = 30, SizeW = 24 },
-			{ U = -20, W = 8, SizeU = 14, SizeW = 18 },
+			{ U = -18.1, W = 8, SizeU = 17.8, SizeW = 18.6 },
+			{ U = 17.9, W = 8, SizeU = 18.2, SizeW = 14 },
 		},
 		PadMargin = 5,
 		-- lojas em chão de Grass: piso da loja (88 x 72 a partir de |z| = 24, lado em Config.Shops[id].Side) com folga
@@ -985,7 +1024,7 @@ Config.UI = {
 		ScrollBar = 6,
 		CheckEvery = 0.3, -- de quanto em quanto tempo confere se o jogador saiu do terreno / se afastou do balcão (s)
 		-- MINHA BASE: a casa, com uma janela por melhoria e o cofre no rodapé de tijolo; mais estreito que NarrowW (celular em pé), duas por linha
-		Base = { W = 900, H = 540, TallH = 1090, NarrowW = 800, Gap = 8, CardH = 252, Window = 150, Icon = 118, ButtonH = 52, StatsH = 58, RowGap = 16, CardStep = 0.05 },
+		Base = { W = 900, H = 540, TallH = 1090, NarrowW = 800, Gap = 8, CardH = 252, Window = 150, Icon = 118, Machine = 138, LookW = 104, LookH = 45, ButtonH = 52, StatsH = 58, RowGap = 16, CardStep = 0.05 },
 		-- Ferro-Velho: uma arma grande por vez. No celular a escala é 0,55: texto com 22 ou mais aqui dá 12 px na tela
 		Shop = {
 			W = 980, H = 590, TallH = 1080, NarrowW = 800, -- TallH: altura com o celular em pé; mais estreito que NarrowW, a escolhida vai para cima
@@ -1014,6 +1053,8 @@ Config.UI = {
 	Settings = { W = 720, H = 500, RowH = 92, RowGap = 12, Icon = 68, SwitchW = 116, SwitchH = 52 }, -- painel de Ajustes (4 linhas: gráficos, som, setas e movimento)
 	-- os Golpes: o mural com a foto de cada loja. Em pé (mais estreito que NarrowW) cabem duas por linha
 	Phone = { W = 900, H = 560, TallH = 1180, NarrowW = 800, Cols = 4, NarrowCols = 2, Photo = 0.76, NarrowPhoto = 1.06, Gap = 8, CardStep = 0.03, Tick = 0.5 },
+	-- o álbum da máquina de dinheiro (MintPanel): a escolhida grande (StageW; em pé, StageTall de altura) e as 15 figurinhas. Cell: o quadrado de cada uma na toy_maquinas
+	Mint = { W = 900, H = 560, TallH = 1120, NarrowW = 800, Cell = 256, Cols = 5, NarrowCols = 3, StageW = 290, StageTall = 380, Gap = 10, ButtonH = 58, TileMin = 96 },
 	Feedback = { W = 680, H = 612, Face = 148, BalloonH = 108, StarSize = 118, StarGap = 6, BoxH = 126, ButtonH = 62 }, -- painel de Opinião (o ladrãozinho que pergunta, estrelas, texto, Enviar)
 	-- celular: todo botão (painéis, abas, X, Base, Ajustes) pega o toque numa área de pelo menos MinPx px na tela,
 	-- já com o UIScale (a área invisível cresce em volta do botão; o desenho não muda)
@@ -1143,6 +1184,22 @@ Config.FX.Treadmill = {
 	-- a barra de baixo, só para quem está em cima da esteira: a medalha do nível, o nome, o tubo (Tube de altura) e, embaixo, a velocidade e a meta
 	Bar = { W = 520, H = 112, Medal = 88, Tube = 54, Belt = 3.2, Bottom = 100, TouchBottom = 20 },
 }
+-- A máquina de dinheiro na tela (MintFX; contas no Shared/MintLook): uma nota a cada Every s (do nível 1 ao 10), que sai Push studs pela boca (na
+-- parte PushPart do voo), sobe Rise e cai no monte (PileTop de altura) em Fly s, descansa Rest e some em Fade
+Config.FX.Mint = {
+	Far = 110, LowFar = 50, Scan = 0.2, Every = { 1.7, 0.7 }, Push = 1, PushPart = 0.16, Rise = 1.6, PileTop = 1.35, Fly = 1.05, Rest = 1.1, Fade = 0.3,
+	Pool = 4, LowPool = 1, Flips = 2, Yaw = 40, Spread = 0.9, -- Pool: quantas notas no ar e no monte de uma vez; Flips: cambalhotas; Spread: onde cai (studs)
+	Spin = 1.5, Bob = 0.4, BobRate = 2.2, Blink = 1.6, BlinkAlpha = 0.35, Glint = 0.6, -- as peças Gira, Sobe, PiscaA/B e os brilhos por segundo a mais em cada nível
+	Grow = 0.5, GrowFrom = 0.55, -- a máquina nova chega crescendo (s, de que tamanho)
+	Ring = { Size = 24, Time = 0.7 }, Burst = 60,
+	Pop = { Life = 0.8, Rise = 2.4, W = 150, H = 40, Far = 55 }, -- o "+$" em cima do monte, só na própria base
+	Tag = { W = 300, H = 74, Up = 1.6, Far = 90 },
+	-- a placa de melhorar, na frente da máquina, do lado do caminho (no frame dela): só o dono vê
+	Sign = { X = 9.2, Z = 13.2, Turn = 35, W = 6, H = 3.4, Up = 3.1, Far = 80 },
+}
+-- O miúdo das esteiras e das máquinas (as peças Perto do modelo) some da tela nas bases a mais de Far studs da câmera (CullRules.Near).
+-- Whole = os modelos da base que somem inteiros de longe, pelo começo do nome (o cofre e as travas, de 3 studs)
+Config.FX.Near = { Far = 130, LowFar = 70, Margin = 12, Scan = 0.3, Whole = { "Cofre", "Pistao" } }
 Config.FX.Shake.Smoke = 0.2
 Config.FX.Shake.Slip = 0
 Config.FX.Shake.HideShake = 0

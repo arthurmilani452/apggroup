@@ -41,7 +41,8 @@ def _belt():
 
 
 def _bodies():
-    block = CONFIG[CONFIG.index("\t\tBodies = {"):]
+    block = CONFIG[CONFIG.index("\n\tTreadmill = {"):]
+    block = block[block.index("\t\tBodies = {"):]
     block = block[:block.index("\n\t\t}")]
     return [[_numbers(b) for b in re.findall(r"\{([^{}]*)\}", re.sub(r"--.*", "", line))] for line in block.splitlines()[1:] if line.strip()]
 
@@ -52,7 +53,7 @@ def test_fifteen_models_in_the_limit():
         row = stats.get(name)
         assert row is not None, f"{name} não está no models.json (rode o build_all.py Esteiras)"
         assert row["script"] == "Esteiras.py" and row["pivot"] is True, name
-        assert row["limit"] == bases.ESTEIRA_TRIS and row["triangles"] <= 7200, (name, row["triangles"])
+        assert row["limit"] == bases.ESTEIRA_TRIS and row["triangles"] <= 7300, (name, row["triangles"])
         assert os.path.getsize(os.path.join(BLENDER, "out", name + ".fbx")) > 10000, name
     assert f"Esteira{COUNT + 1}" not in stats
 

@@ -283,6 +283,15 @@ local function drop(model: Model)
 	local view = views[model]
 	if view then
 		views[model] = nil
+		for _, mover in view.movers do -- as peças voltam ao lugar do desenho: a próxima volta não mede do meio de um movimento
+			if mover.part.Parent then
+				mover.part.CFrame = view.frame * mover.rel
+				mover.part.Transparency = mover.alpha
+				if mover.kind == "PiscaA" or mover.kind == "PiscaB" then
+					mover.part.Material = Enum.Material.Neon
+				end
+			end
+		end
 		view.folder:Destroy()
 	end
 end

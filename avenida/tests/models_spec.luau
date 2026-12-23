@@ -71,7 +71,10 @@ return function(t)
 	for i in t.require("ReplicatedStorage/Shared/Config").Treadmill.Stages do
 		t.eq(MN.ServerOnly("Esteira" .. i), true, "Esteira" .. i)
 	end
-	for _, name in { "Esteira", "Casa1", "Cofre", "Esteira1x" } do
+	for i in t.require("ReplicatedStorage/Shared/Config").PlotLook.Mint.Stages do
+		t.eq(MN.ServerOnly("Maquina" .. i), true, "Maquina" .. i)
+	end
+	for _, name in { "Esteira", "Casa1", "Cofre", "Esteira1x", "Maquina", "MaquinaGarra", "Farm" } do
 		t.eq(MN.ServerOnly(name), false, name)
 	end
 	t.check(src:find("ModelNames.ServerOnly(name)", 1, true) ~= nil, "o Models separa pelo ModelNames.ServerOnly")

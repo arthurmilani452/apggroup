@@ -13,6 +13,9 @@ dinheiro, a placa do dono e a esteira) ficam no Config.PlotLook e chegam ao Blen
                      (sem o modelo) os cantos ficam retos e sem a borda
   TREADMILL          a âncora Treadmill do terreno (x, z): a esteira de velocidade (spec parte D), do outro lado do caminho, em
                      frente à farm; a mesma do Config.PlotLook.Treadmill.At
+  MINT               a âncora Farm do terreno (x, z): a máquina de dinheiro grande, com a frente (+X) para o caminho
+  YARD               o quintal (modelo Quintal e os pisos em blocos): o piso da máquina, o tapete da esteira, as pedras que ligam os dois ao
+                     caminho, os canteiros da frente e as lampadinhas do caminho, em (u, w, tamanhos) no frame do terreno
   TRIS               o limite de triângulos de cada modelo (as bases contam 7 vezes nas vistas, R-A16c: tudo enxuto)
   FARM_MACHINES_MAX  quantas máquinas de dinheiro uma base tem no máximo (Config.PlotLook.FarmMachines)
   CORRIDOR_CLEAR     a folga mínima entre a linha reta do chafariz até a frente de cada base e qualquer Hitbox
@@ -24,8 +27,18 @@ from common import MAP
 COLORS = [(255, 90, 80), (255, 160, 60), (255, 220, 70), (90, 200, 110), (60, 190, 230), (110, 120, 250), (230, 110, 220)]
 LINES = dict(inset=2.0, front=32.5, width=0.8, radius=3.0, gap=4.4, thick=0.04, edge=0.15)
 TREADMILL = (20.0, 8.0)
-TRIS = dict(Cerca1=1000, Cerca2=1000, Cerca3=1000, Farm=330, PlacaDono=200, Esteira=560, LinhasBase=160)
+MINT = (-18.5, 8.0)
+YARD = dict(
+    pads=dict(FarmPad=(-18.1, 8.0, 17.8, 18.6), TreadPad=(17.9, 8.0, 18.2, 14.0)),  # nome: (u, w, tamanho em u, tamanho em w)
+    corner=0.7,
+    links=[(-5.35, 8.0, 2.0, 5.2), (-7.9, 8.0, 2.0, 4.4), (5.35, 8.0, 2.0, 5.2), (7.75, 8.0, 1.7, 4.4)],
+    beds=[(-16.6, 29.9, 19.6, 2.9), (16.6, 29.9, 19.6, 2.9)],  # os canteiros da frente, encostados na linha pintada
+    lamps=[(5.7, 26.4), (-5.7, 26.4), (5.7, 0.6), (-5.7, 0.6)],
+)
+TRIS = dict(Cerca1=1000, Cerca2=1000, Cerca3=1000, Farm=330, PlacaDono=200, Esteira=560, LinhasBase=160, Quintal=3300)
 ESTEIRA_TRIS = 8300  # cada uma das 15 esteiras dos níveis (art/blender/Esteiras.py), como desenhada; no mapa entra uma por base
+MAQUINA_TRIS = 16500  # cada uma das 15 máquinas de dinheiro dos níveis (art/blender/Maquinas.py), como desenhada; no mapa entra uma por base
+LONGE_TRIS = 3300  # o que sobra de uma esteira ou máquina de nível vista de longe: o miúdo (as peças Perto) some da tela (Shared/CullRules.Near, BaseNear)
 FARM_MACHINES_MAX = 3
 CORRIDOR_CLEAR = 0.3
 

@@ -24,7 +24,10 @@ builder/bases.py):
              lona, do meio para trás, nada (lugar de correr) e em cima do painel o lugar da placa da esteira (parte D);
   LinhasBase a faixa pintada em volta da base, de cantos redondos, aberta no caminho do portão, no frame da âncora (o chão
              das camadas finas em y = 0), plana no lado de cima das faixas em blocos: o miolo (Linha, a âncora repinta na
-             cor da base) e as duas bordas brancas (Borda).
+             cor da base) e as duas bordas brancas (Borda);
+  Quintal    o chão arrumado de cada base (frame do terreno, medidas no bases.YARD): o piso claro da máquina de dinheiro e o tapete da
+             esteira, com a beirada na cor da base (Cor, a âncora repinta), as pedras até o caminho, os canteiros da frente, as
+             lampadinhas e o cantinho dos caixotes e dos sacos de dinheiro.
 Tudo enxuto (bases.TRIS): as bases contam 7 vezes nas vistas (R-A16c).
 
 Rodar: python3 avenida/builder/build.py e depois python3 avenida/art/blender/build_all.py Bases"""
@@ -506,9 +509,85 @@ def linhas():
     return m
 
 
+CREAM, CREAM_DARK = lp.rgb(240, 226, 198), lp.rgb(222, 204, 170)
+NAVY, NAVY_LIGHT = lp.rgb(58, 64, 108), lp.rgb(88, 96, 150)
+CURB, SOIL = lp.rgb(236, 232, 222), lp.rgb(112, 76, 50)
+WOOD, PLANK, SACK = lp.rgb(178, 116, 64), lp.rgb(228, 174, 108), lp.rgb(214, 176, 118)
+BULB = lp.rgb(255, 226, 150)
+
+
+def pad(m, label, color, u, w, su, sw, radius, top, thick=0.24, steps=3):
+    box = [(u - su / 2, w - sw / 2), (u + su / 2, w - sw / 2), (u + su / 2, w + sw / 2), (u - su / 2, w + sw / 2)]
+    m.prism(label, color, lp.rounded_outline(box, radius, steps=steps), thick, pos=(0, top - thick / 2, 0), plane="XZ")
+
+
+def quintal():
+    from Natureza import flower, puff
+
+    Y = bases.YARD
+    m = lp.Model("Quintal", limit=bases.TRIS["Quintal"], view=(-0.35, 1.0, 1.1))
+    m.separate("Cor")
+    # o piso da máquina: a beirada na cor da base, o miolo claro e as emendas das lajotas
+    u, w, su, sw = Y["pads"]["FarmPad"]
+    pad(m, "Cor", WHITE, u, w, su, sw, 2.2, 0.17)
+    pad(m, "Piso", CREAM, u, w, su - 1.1, sw - 1.1, 1.7, 0.21)
+    for k in range(1, 4):
+        m.box("Emenda", CREAM_DARK, (0.16, 0.05, sw - 1.3), pos=(u - su / 2 + su * k / 4, 0.215, w))
+        m.box("Emenda", CREAM_DARK, (su - 1.3, 0.05, 0.16), pos=(u, 0.215, w - sw / 2 + sw * k / 4))
+    # o tapete da esteira: emborrachado, com duas faixas
+    u, w, su, sw = Y["pads"]["TreadPad"]
+    pad(m, "Cor", WHITE, u, w, su, sw, 2.2, 0.17)
+    pad(m, "Tapete", NAVY, u, w, su - 1.1, sw - 1.1, 1.7, 0.21)
+    for k in (-1, 1):
+        m.box("Faixa", NAVY_LIGHT, (su - 3.4, 0.05, 0.5), pos=(u, 0.215, w + k * (sw / 2 - 1.5)))
+    for u, w, su, sw in Y["links"]:
+        pad(m, "Piso", CREAM, u, w, su, sw, 0.6, 0.14, thick=0.2, steps=2)
+    # os canteiros da frente: a beirada redonda, a terra, os arbustos e as flores
+    tones = (("Flor", lp.rgb(255, 120, 176)), ("Flor2", lp.rgb(255, 206, 60)), ("Flor3", WHITE))
+    for side, (u, w, su, sw) in enumerate(Y["beds"]):
+        box = [(u - su / 2, w - sw / 2), (u + su / 2, w - sw / 2), (u + su / 2, w + sw / 2), (u - su / 2, w + sw / 2)]
+        rim = lp.rounded_outline([(a + math.copysign(0.3, u - a), b + math.copysign(0.3, w - b)) for a, b in box], 0.8, steps=1)
+        m.loop("Beirada", CURB, [(a, 0.3, b) for a, b in rim], 0.3, normal=(0, 1, 0), segments=5)
+        pad(m, "Terra", SOIL, u, w, su - 0.7, sw - 0.7, 0.6, 0.48, thick=0.3, steps=1)
+        for k in range(3):
+            at = u + (k - 1) * su * 0.39
+            puff(m, 0, 1.05, (at, 1.2, w), scale=(1.2, 0.95, 1), seed=20 * side + k)
+            puff(m, 2, 0.55, (at + 0.4, 1.9, w - 0.1), detail=0)
+            if k < 2:
+                mid = at + su * 0.195
+                puff(m, 1, 0.5, (mid, 0.6, w), scale=(4.6, 0.75, 1.7), detail=0)
+                for j in range(3):  # três flores por vão, a do meio mais alta
+                    label, color = tones[(j + side) % 3]
+                    flower(m, label, color, (mid + (j - 1) * 1.55, 1.3 if j == 1 else 1.08, w + (0.35 if j == 1 else -0.35)), 0.62,
+                           tilt=(8 * (1 if j == 1 else -1), 20 * j, 8 * (1 - j)), round_=False)
+    # as lampadinhas redondas do caminho
+    for u, w in Y["lamps"]:
+        m.cylinder("Poste", INK, 2.6, 0.16, pos=(u, 1.3, w), segments=6)
+        m.cylinder("Ouro", GOLD, 0.2, 0.42, pos=(u, 2.62, w), segments=6, **METAL)
+        m.sphere("Lampada", BULB, 0.55, pos=(u, 3.1, w), segments=8, rings=5, **NEON)
+    # o cantinho do lucro: caixotes e sacos de dinheiro, na frente da máquina
+    for x, y, z, s, turn in ((-23.6, 0, 24.8, 2.6, 8), (-23.3, 2.6, 24.9, 1.9, -16)):
+        M = lp.place((x, y + s / 2, z), (0, turn, 0))
+        m.add("Caixote", WOOD, lp.shape_box, M, size=(s * 0.94, s * 0.94, s * 0.94))
+        for sy in (-1, 1):
+            m.add("Ripa", PLANK, lp.shape_box, M @ lp.place((0, sy * s * 0.41, 0)), size=(s, s * 0.18, s))
+    for x, z, r in ((-20.6, 25.0, 1.15), (-19.0, 24.2, 0.9)):
+        m.lathe("Saco", SACK, [(r * 0.8, 0.0), (r, r * 0.55), (r * 0.86, r * 1.15), (r * 0.34, r * 1.62), (r * 0.5, r * 2.0), (0.01, r * 1.95)], pos=(x, 0.02, z), segments=8)
+        m.torus("Corda", GOLD_DARK, r * 0.36, r * 0.1, pos=(x, r * 1.64, z), segments=8, tube_segments=3)
+    # e o da academia: o halter e a garrafa, na beira do tapete
+    for z in (24.2, 25.7):
+        m.cylinder("Barra", CHROME, 2.6, 0.13, pos=(21.0, 0.62, z), axis="X", segments=6, **METAL)
+        for x in (-1, 1):
+            m.cylinder("Peso", RED if z < 25 else lp.rgb(60, 130, 255), 0.5, 0.6, pos=(21.0 + x * 1.15, 0.62, z), axis="X", segments=8)
+    m.lathe("Garrafa", lp.rgb(90, 214, 255), [(0.42, 0), (0.42, 1.0), (0.2, 1.3)], pos=(24.0, 0.02, 24.6), segments=7)
+    m.cylinder("Tampa", WHITE, 0.3, 0.24, pos=(24.0, 1.42, 24.6), segments=6)
+    m.pivot()
+    return m
+
+
 def build():
     fences = {f["level"]: f for f in layout()["fences"]}
-    return [cerca1(fences[1]), cerca2(fences[2]), cerca3(fences[3]), farm(), placa_dono(), esteira(), linhas()]
+    return [cerca1(fences[1]), cerca2(fences[2]), cerca3(fences[3]), farm(), placa_dono(), esteira(), linhas(), quintal()]
 
 
 if __name__ == "__main__":

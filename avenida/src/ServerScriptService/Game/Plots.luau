@@ -242,6 +242,16 @@ function Plots.Rebuild(player: Player)
 	end
 end
 
+-- A máquina de dinheiro com o visual do save de agora (só ela: o resto da base fica como está)
+function Plots.SkinMint(player: Player)
+	local plot = Plots.Of(player)
+	local profile = Registry.Data and Registry.Data.Get(player)
+	local built = plot and plot:FindFirstChild("Built")
+	if built and profile and not PlotBuilder.SkinMint(built, profile.Data) then
+		Plots.Rebuild(player) -- ainda com as máquinas em blocos: refaz tudo
+	end
+end
+
 -- Primeiro terreno livre; nil se o servidor está cheio
 function Plots.Assign(player: Player): number?
 	if indexOf[player] then

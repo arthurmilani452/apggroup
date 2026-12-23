@@ -1903,10 +1903,13 @@ def build_plot(i, ang):
     # o chão da base é terreno (grama); a peça Ground fica só como referência do retângulo (invisível, sem colisão)
     ghost(plot, "Ground", x, TOP - 0.5, z, pw, 1, pd, ry=ry)
     ghost(plot, "Bounds", x, TOP + 20, z, pw, 40, pd, ry=ry)
-    # caminho do portão até a casa, pátio da casa e terra da farm
+    # caminho do portão até a casa, pátio da casa, piso da máquina de dinheiro e tapete da esteira (o Quintal desenha por cima)
     Bx(plot, "Walk", 0, TOP + 0.05, 17, 8, 0.1, 36, (205, 198, 186), "Concrete", solid=True, shadow=False)
     Bx(plot, "HousePad", 0, TOP + 0.05, -14, 30, 0.1, 24, (168, 162, 154), "Concrete", solid=True, shadow=False)
-    Bx(plot, "FarmPad", -20, TOP + 0.05, 8, 14, 0.1, 18, (120, 90, 62), "Ground", solid=True, shadow=False)
+    for name, color in (("FarmPad", (224, 208, 180)), ("TreadPad", (52, 58, 96))):
+        u, w, su, sw = bases.YARD["pads"][name]
+        cut = bases.YARD["corner"] * 2  # o piso em blocos tem canto reto: recua para não sobrar fora do desenho redondo
+        Bx(plot, name, u, TOP + 0.05, w, su - cut, 0.1, sw - cut, color, "Concrete", solid=True, shadow=False)
     # estacas coloridas nos cantos (cada terreno tem a sua cor)
     flag = bases.COLORS[i - 1]
     for su in (-1, 1):
@@ -1920,6 +1923,9 @@ def build_plot(i, ang):
     for u0, u1, w0, w1 in bases.line_strips():
         Bx(lines, "Line", (u0 + u1) / 2, OVERLAY + thick / 2, (w0 + w1) / 2, u1 - u0, thick, w1 - w0, flag, exact=True, shadow=False)
     plot.add(lines)
+    yard = Inst("Model", "Yard")
+    anchor(yard, "Quintal", x, TOP, z, ry=ry, colors={"Cor": flag})
+    plot.add(yard)
     # caminho de pedra da praça até a frente do terreno, com bordas
     mid = (MAP["PlazaRadius"] + R - pd / 2) / 2
     plen = R - pd / 2 - MAP["PlazaRadius"]
@@ -1933,7 +1939,7 @@ def build_plot(i, ang):
     # a placa (Sign) fica na frente da fachada, em cima da varanda: o telhado do Sobrado não esconde o cartão
     anchors = ghost(plot, "Anchors", x, TOP, z, 1, 0.2, 1, ry=ry)
     # Treadmill (Task 27): a esteira de velocidade, do outro lado do caminho em frente à farm (bases.TREADMILL)
-    for name, (u, y, w) in dict(House=(0, 0, -14), Door=(0, 0, -2), Vault=(0, 1, -14), Farm=(-20, 0, 8), Gate=(0, 0, 34), Sign=(0, 24, 2), Spawn=(0, 0, 24),
+    for name, (u, y, w) in dict(House=(0, 0, -14), Door=(0, 0, -2), Vault=(0, 1, -14), Farm=(bases.MINT[0], 0, bases.MINT[1]), Gate=(0, 0, 34), Sign=(0, 24, 2), Spawn=(0, 0, 24),
                                 Treadmill=(bases.TREADMILL[0], 0, bases.TREADMILL[1])).items():
         anchors.add(Inst("Attachment", name, CFrame=CF(u, y, w)))
     return plot

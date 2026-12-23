@@ -1,6 +1,6 @@
 --[[
 	Bases em 3D por completo (Task 27): o PlotBuilder de verdade no Lune (pelo shim da prévia), nos terrenos do lugar gerado,
-	sem e com modelos 3D falsos em Models3D (Cerca1..3, Farm, PlacaDono, Esteira1), confere:
+	sem e com modelos 3D falsos em Models3D (Cerca1..3, Farm, PlacaDono, Esteira1, Maquina1..15), confere:
 	- sem modelo (versão em blocos, nada some): a placa do dono (NameSign: só a moldura de neon na cor do terreno,
 	  Config.PlotLook.Colors, flutuando atrás do ponto Sign, sem postes e sem nada que colida, toque ou entre em consulta:
 	  não segura ninguém nem tiro) e a esteira (Treadmill: a lona Belt e o painel Console colidem, a placa da parte D
@@ -399,6 +399,77 @@ return function(t)
 				t.check(child.Transparency >= Config.Gate.OpenTransparency - EPS, label .. ": folha do modelo some com o portão aberto")
 			end
 		end
+		t.check(built:FindFirstChild("Mint") == nil, label .. ": sem a Maquina<n> no grupo, ficam as máquinas pequenas")
 		built:Destroy()
 	end
+
+	---------------------------------------------------------------- a máquina de dinheiro grande (Maquina1 a 15), uma por base
+	local STAGES = Look.Mint.Stages
+	for n = 1, #STAGES do
+		fake("Maquina" .. n, { { "Pivot", CF.identity }, { "Corpo_3A3E4A", CF.new(0, 3, 1) }, { "Nota_4AC860", CF.new(p3(STAGES[n].Slot)) }, { "Perto_FFC43A", CF.new(1, 1, 1) } })
+	end
+	local big = Shim.Load(sources, models)
+	local function mint(index: number, over: any, stage: number, what: string): any
+		local plot = plotModel(index)
+		local data = { House = 2, Fence = 1, Farm = 1, Pistons = {} }
+		for k, v in over do
+			data[k] = v
+		end
+		local built = Shim.Build(big, plot, index, data)
+		local label = ("terreno %d, %s"):format(index, what)
+		local m = built:FindFirstChild("Mint")
+		t.check(m ~= nil and built:FindFirstChild("FarmMachine1") == nil, label .. ": uma máquina grande, e nenhuma pequena")
+		if not m then
+			return built
+		end
+		local at = local3(plot, "Farm")
+		local frame = plot:FindFirstChild("Anchors").CFrame * CF.new(at.X, 0, at.Z)
+		t.eq(m:GetAttribute("Level"), math.clamp(data.Farm, 1, Config.Farm.MaxLevel), label .. ": o nível para a tela")
+		local anchor = m:FindFirstChild("Anchor")
+		t.check(anchor and near(frame:ToObjectSpace(anchor.CFrame).Position, V3.zero) and anchor.Transparency == 1 and not anchor.CanCollide, label .. ": a Anchor no frame dela")
+		local clones = {}
+		for _, child in m:GetChildren() do
+			if child:GetAttribute("Stage") ~= nil then
+				table.insert(clones, child)
+			end
+		end
+		t.eq(#clones, 1, label .. ": um modelo só")
+		t.eq(clones[1] and clones[1].Name, "Maquina" .. stage, label .. ": o modelo")
+		t.eq(clones[1] and clones[1]:GetAttribute("Stage"), stage, label .. ": o Stage")
+		modelParts(clones[1], label)
+		local tiny = clones[1]:FindFirstChild("Perto_FFC43A", true)
+		t.check(tiny ~= nil and not tiny.CastShadow and clones[1]:FindFirstChild("Corpo_3A3E4A", true).CastShadow, label .. ": só o miúdo fica sem sombra")
+		local note = clones[1]:FindFirstChild("Nota_4AC860", true)
+		t.check(note and near(frame:ToObjectSpace(note.CFrame).Position, p3(STAGES[stage].Slot)), label .. ": a nota na boca")
+		-- as caixas que não se atravessam: as do modelo de agora, dentro do terreno e fora do caminho do portão
+		local bodies = 0
+		for _, part in m:GetChildren() do
+			if part.Name == "Body" then
+				bodies += 1
+				t.check(part.CanCollide and part.CanQuery and part.Anchored and math.abs(part.Transparency - hidden) < EPS, label .. ": o corpo colide, quase invisível")
+				local p = plot:FindFirstChild("Anchors").CFrame:ToObjectSpace(part.CFrame).Position
+				t.check(p.X - part.Size.X / 2 > -29.5 and p.X + part.Size.X / 2 < -4, label .. ": o corpo entre o cercado e o caminho")
+				t.check(p.Z - part.Size.Z / 2 > -2.5 and p.Z + part.Size.Z / 2 < 32, label .. ": o corpo na frente da casa, antes do portão")
+			end
+		end
+		t.eq(bodies, #STAGES[stage].Bodies, label .. ": as caixas do corpo")
+		return built
+	end
+	for level = 1, Config.Farm.MaxLevel do
+		mint(1 + level % 7, { Farm = level }, level, "nível " .. level):Destroy()
+	end
+	mint(1, { Farm = 4, MintLook = 2 }, 2, "visual de um nível que já passou"):Destroy()
+	mint(2, { Farm = 4, MintLook = 7 }, 4, "visual de um nível que ainda não chegou"):Destroy()
+	mint(3, { Farm = 4, MintLook = 15, Stats = { Delivered = 3 } }, 4, "visual de entregas trancado"):Destroy()
+	mint(4, { Farm = 4, MintLook = 15, Stats = { Delivered = 500 } }, 15, "visual de entregas aberto"):Destroy()
+	-- trocar só o visual, sem refazer a base (a casa, o cercado e quem está dentro ficam como estão)
+	local built = mint(5, { Farm = 3 }, 3, "antes de trocar o visual")
+	local house, before = built:FindFirstChild("Casa2") or built:GetChildren()[1], #built.Mint:GetChildren()
+	t.eq(big.SkinMint(built, { Farm = 3, MintLook = 1 }), true, "SkinMint troca na hora")
+	local skin = built.Mint:FindFirstChild("Maquina1")
+	t.check(skin ~= nil and skin:GetAttribute("Stage") == 1 and built.Mint:FindFirstChild("Maquina3") == nil, "entrou a escolhida e saiu a outra")
+	t.eq(#built.Mint:GetChildren(), before - #STAGES[3].Bodies + #STAGES[1].Bodies, "nada sobra da outra")
+	t.check(house.Parent == built, "o resto da base fica")
+	t.eq(built.Mint:GetAttribute("Level"), 3, "a renda continua a do nível")
+	built:Destroy()
 end

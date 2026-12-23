@@ -31,7 +31,7 @@ import plaza  # noqa: E402
 from decor import OVERLAY  # noqa: E402
 from test_builder import PART_CLASSES, _attrs, _corners, _kids, _name, _pos, _prop, _size, _walk  # noqa: E402
 
-RUNTIME = ("Cerca1", "Cerca2", "Cerca3", "Farm", "PlacaDono") + tuple(f"Esteira{n}" for n in range(1, 16))  # o PlotBuilder troca na hora
+RUNTIME = ("Cerca1", "Cerca2", "Cerca3", "Farm", "PlacaDono") + tuple(f"{kind}{n}" for kind in ("Esteira", "Maquina") for n in range(1, 16))  # o PlotBuilder troca na hora
 EPS = 1e-3
 
 
@@ -153,7 +153,7 @@ def test_border_lines_painted_around_each_base(tmp_path):
         assert all(abs(a - b) < 1e-4 for a, b in zip(gr, ar)), i  # o giro do terreno
         strips = [p for p in lines.findall("Item") if p.get("class") in PART_CLASSES and _name(p) == "Line"]
         assert len(strips) == len(bases.line_strips()), (i, len(strips))
-        pads = [_footprint_uw(plot, kids[n]) for n in ("Walk", "HousePad", "FarmPad")]
+        pads = [_footprint_uw(plot, kids[n]) for n in ("Walk", "HousePad", "FarmPad", "TreadPad")]
         got = []
         for s in strips:
             assert _color(s) == bases.COLORS[i - 1], i
@@ -190,7 +190,7 @@ def test_border_line_strips_leave_the_walkway_and_stay_inside():
 
 def test_treadmill_anchor_in_every_base(tmp_path):
     """A âncora Treadmill (onde o PlotBuilder monta a esteira) fica igual em todo terreno, no lugar do Config (o lugar
-    antigo, sem a âncora, usa o Config), do outro lado do caminho em frente à farm."""
+    antigo, sem a âncora, usa o Config), do outro lado do caminho em frente à máquina de dinheiro."""
     data = _layout()
     at = data["look"]["Treadmill"]["At"]
     assert tuple(at) == bases.TREADMILL
@@ -201,7 +201,7 @@ def test_treadmill_anchor_in_every_base(tmp_path):
         x, y, z = (float(cf.find(c).text) for c in "XYZ")
         assert (x, y, z) == (bases.TREADMILL[0], 0.0, bases.TREADMILL[1]), (i, x, y, z)
     farm = data["anchors"]["Farm"]
-    assert at[0] == -farm[0] and at[1] == farm[2]
+    assert (farm[0], farm[2]) == bases.MINT and at[0] > 4 > -4 > farm[0] and at[1] == farm[2]
 
 
 def test_treadmill_and_owner_sign_fit_the_base():
@@ -610,8 +610,8 @@ def test_preview_bases_carry_the_runtime_models(tmp_path):
     plots = {p["index"]: p for p in data["plots"]}
     fences = sorted(p["fence"] for p in plots.values() if p["fence"] > 0)
     assert sorted(int(s["name"][5:]) for n in ("Cerca1", "Cerca2", "Cerca3") for s in by.get(n, [])) == fences
-    machines = sum(3 if p["farm"] >= 10 else 2 if p["farm"] >= 5 else 1 for p in plots.values())
-    assert len(by.get("Farm", [])) == machines
+    # a máquina de dinheiro: uma por base, a do nível dela (as pequenas só entram sem o modelo grande)
+    assert "Farm" not in by and sorted(int(s["name"][7:]) for s in data["swaps"] if s["name"].startswith("Maquina")) == sorted(p["farm"] for p in plots.values())
     assert len(by.get("PlacaDono", [])) == len(plots) and sum(len(by.get(f"Esteira{n}", [])) for n in range(1, 16)) == len(plots)
     # cada terreno com a esteira do nível dele (LEVELS do plots.luau: 0, 5, 9, 12, 80, 40 e 3)
     assert {s["name"] for s in data["swaps"] if s["name"].startswith("Esteira")} == {"Esteira1", "Esteira2", "Esteira3", "Esteira8", "Esteira15"}

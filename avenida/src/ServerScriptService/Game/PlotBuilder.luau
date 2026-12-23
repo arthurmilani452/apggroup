@@ -29,6 +29,8 @@
 	- Cerca<n>: as folhas do portão do modelo (peças Portao_...) viram filhas da peça Gate (o Invasion apaga e acende junto ao
 	  abrir); o Gate fica invisível e segurando quem não é dono; a tela do alambrado (as peças ..._DiamondPlate, a da cerca e
 	  a do portão) fica translúcida; o muro ganha a luz dos lampiões do portão.
+	- Built.Mint: a máquina de dinheiro grande (Maquina1 a Maquina15, Shared/MintLook), uma por base; SkinMint troca só ela. Sem o modelo dela,
+	  as pequenas de sempre:
 	- Farm (Built.FarmMachine<k>): a máquina de dinheiro fica como uma âncora do mapa (Swaps): a peça fantasma Anchor no
 	  frame da máquina, o clone chamado Model3D, os atributos Pivot_<Rótulo>/Axis_<Rótulo> de cada peça que se mexe
 	  (Config.PlotLook.Machine.Moving: o Rolo e a Nota, cada um num Model filho do clone com o pivô no ponto e o UpVector no
@@ -53,6 +55,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local HouseLayout = require(ReplicatedStorage.Shared.HouseLayout)
 local Rng = require(ReplicatedStorage.Shared.Rng)
+local MintLook = require(ReplicatedStorage.Shared.MintLook)
 local TreadmillLook = require(ReplicatedStorage.Shared.TreadmillLook)
 local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
 
@@ -224,6 +227,9 @@ local function swapModel(name: string, cf: CFrame, parent: Instance, solid: bool
 		end
 		if group then
 			p.CollisionGroup = group
+		end
+		if string.sub(p.Name, 1, 5) == "Perto" then -- o miúdo (Config.FX.Near): sombra que ninguém nota e o celular paga
+			p.CastShadow = false
 		end
 		if origin then
 			p.CFrame = cf * origin:ToObjectSpace(p.CFrame)
@@ -940,6 +946,58 @@ local function modelMachine(ctx: Ctx, m: Model, cf: CFrame, clone: Instance)
 	put(ctx, m, "Anchor", Vector3.new(0.2, 0.2, 0.2), cf, { 255, 255, 255 }, "SmoothPlastic", { alpha = 1, shadow = false, exact = true })
 end
 
+-- caixas que colidem, quase invisíveis, no lugar do corpo do modelo (os Body de antes saem): { X0, X1, Z0, Z1, Top } no frame dele
+local function solidBoxes(m: Instance, frame: CFrame, boxes: { { number } })
+	for _, child in m:GetChildren() do
+		if child.Name == "Body" then
+			child:Destroy()
+		end
+	end
+	for _, b in boxes do
+		local p = Instance.new("Part")
+		p.Name = "Body"
+		p.Anchored = true
+		p.CastShadow = false
+		p.Transparency = Config.Combat.WallModelAlpha
+		p.Size = Vector3.new(b[2] - b[1], b[5], b[4] - b[3])
+		p.CFrame = frame * CFrame.new((b[1] + b[2]) / 2, b[5] / 2, (b[3] + b[4]) / 2)
+		p.Parent = m
+	end
+end
+
+-- qual das máquinas o save mostra
+local function mintStage(data: any): number
+	local stats = data.Stats
+	return MintLook.Stage(tonumber(data.Farm) or 1, tonumber(data.MintLook), type(stats) == "table" and tonumber(stats.Delivered) or 0)
+end
+
+-- Built.Mint, a máquina de dinheiro grande (Maquina1 a Maquina15, Shared/MintLook), uma por base: a peça fantasma Anchor no frame dela (no
+-- chão, a frente +X, o caminho do meio), as caixas Body que colidem e o clone com o atributo Stage. O atributo Level (o nível da farm) diz à
+-- tela quanto ela rende; quem gira, pisca e faz as notas voarem é a tela de cada um (MintFX)
+local function skinMint(m: Model, frame: CFrame, stage: number): Instance?
+	local clone = swapModel(MintLook.Model(stage), frame, m, false)
+	if clone then
+		clone:SetAttribute("Stage", stage)
+		solidBoxes(m, frame, Look.Mint.Stages[stage].Bodies)
+	end
+	return clone
+end
+
+local function buildMint(ctx: Ctx, farm: Vector3, data: any): boolean
+	local m = Instance.new("Model")
+	m.Name = "Mint"
+	local cf = CFrame.new(farm)
+	if not skinMint(m, ctx.base * cf, mintStage(data)) then
+		m:Destroy()
+		return false
+	end
+	put(ctx, m, "Anchor", Vector3.new(0.2, 0.2, 0.2), cf, { 255, 255, 255 }, "SmoothPlastic", { alpha = 1, shadow = false, exact = true })
+	m:SetAttribute("Level", math.clamp(math.floor(tonumber(data.Farm) or 1), 1, Config.Farm.MaxLevel))
+	m.Parent = ctx.built
+	return true
+end
+
+-- sem o modelo da máquina grande no grupo: as máquinas pequenas de sempre
 local function buildFarm(ctx: Ctx, farm: Vector3, farmLevel: number)
 	local count = machineCount(farmLevel)
 	local offsets = { 0, -1, 1 }
@@ -1386,6 +1444,30 @@ function PlotBuilder.SkinTreadmill(built: Instance, level: number): boolean
 	return clone ~= nil
 end
 
+-- A máquina de dinheiro com o visual do save, sem refazer o terreno. false: a base não tem a máquina grande (ou o modelo não veio)
+function PlotBuilder.SkinMint(built: Instance, data: any): boolean
+	local m = built:FindFirstChild("Mint")
+	local anchor = m and m:FindFirstChild("Anchor")
+	if not (m and m:IsA("Model") and anchor and anchor:IsA("BasePart")) then
+		return false
+	end
+	local old: Instance? = nil
+	for _, child in m:GetChildren() do
+		if child:GetAttribute("Stage") ~= nil then
+			old = child
+		end
+	end
+	local stage = mintStage(data)
+	if old and old:GetAttribute("Stage") == stage then
+		return true
+	end
+	local clone = skinMint(m, anchor.CFrame, stage)
+	if clone and old then
+		old:Destroy()
+	end
+	return clone ~= nil
+end
+
 -- o Built espera o modelo `name` (ficou em blocos por falta dele, atributo WaitingModels)?
 function PlotBuilder.Waits(built: Instance, name: string): boolean
 	local list = built:GetAttribute("WaitingModels")
@@ -1430,7 +1512,9 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 	buildDoor(ctx, h, lv)
 	buildPistons(ctx, h, data, slots)
 	buildVault(ctx, vaultPos)
-	buildFarm(ctx, farmPos, math.floor(tonumber(data.Farm) or 1))
+	if not buildMint(ctx, farmPos, data) then
+		buildFarm(ctx, farmPos, math.floor(tonumber(data.Farm) or 1))
+	end
 	buildFence(ctx, gatePos, math.floor(tonumber(data.Fence) or 0))
 	if signPos then
 		buildOwnerSign(ctx, signPos)

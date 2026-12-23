@@ -178,6 +178,16 @@ if not treadRunLoaded then
 		FX.Sound("LevelUp")
 	end }
 end
+-- A máquina de dinheiro viva (as notas voando, a placa) e o miúdo das bases de longe: puro enfeite, a renda é do servidor
+local mintLoaded, MintFX = pcall(function()
+	return require(script.Parent:WaitForChild("MintFX"))
+end)
+if not mintLoaded then
+	warn("[ClientMain] MintFX falhou ao carregar:", MintFX)
+	MintFX = { Start = function() end, Update = function() end }
+end
+local MintPanel = require(script.Parent:WaitForChild("MintPanel"))
+local BaseNear = require(script.Parent:WaitForChild("BaseNear"))
 -- Som de fundo de cada lugar (Task 23): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ele (em silêncio)
 local ambienceLoaded, Ambience = pcall(function()
 	return require(script.Parent:WaitForChild("Ambience"))
@@ -303,6 +313,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	-- os painéis (Base e Ferro-Velho) guardam o último State e recalculam os botões se estiverem abertos
 	local ok, err = pcall(function()
 		BasePanel.Update(snapshot)
+		MintPanel.Update(snapshot)
 		JunkShop.Update(snapshot)
 	end)
 	if not ok then
@@ -310,6 +321,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	end
 	WorldSigns.SetSnapshot(snapshot) -- só guarda o State (o "Reabre em" lê o Cooldowns)
 	Natal.SetSnapshot(snapshot) -- também só guarda (o presente do dia)
+	pcall(MintFX.Update, snapshot) -- a placa da máquina de dinheiro e o cofre cheio
 	pcall(TreadmillRun.Update, snapshot) -- a placa de melhorar o treino (preço e o "!")
 	local tutorialOk, tutorialErr = pcall(TutorialUI.Update, snapshot)
 	if not tutorialOk then
@@ -720,6 +732,8 @@ for name, start in
 		RobberyFX = RobberyFX.Start,
 		SoundFX = SoundFX.Start,
 		TreadmillFX = TreadmillFX.Start,
+		MintFX = MintFX.Start,
+		BaseNear = BaseNear.Start,
 		TreadmillRun = function()
 			TreadmillRun.Start(gui)
 		end,

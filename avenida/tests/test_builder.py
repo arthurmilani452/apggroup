@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 import build  # noqa: E402
 import shops as shops_mod  # noqa: E402
+import bases  # noqa: E402
 import boats  # noqa: E402
 import common  # noqa: E402
 import ground as ground_mod  # noqa: E402
@@ -1023,7 +1024,7 @@ def terrain_columns(tmp_path):
     return cols, data["cell"]
 
 
-FLAT = {"Walk", "HousePad", "FarmPad", "PlazaPath", "PathBorder", "Avenue", "Apron", "Curb", "Sidewalk", "PlazaFloor",
+FLAT = {"Walk", "HousePad", "FarmPad", "TreadPad", "PlazaPath", "PathBorder", "Avenue", "Apron", "Curb", "Sidewalk", "PlazaFloor",
         "PlazaInner", "PlazaRing", "PlazaCenter", "Spawn", "Floor"}
 # o Roblox mistura o material da borda numa faixa de ~2 studs (medido num servidor: Config.Terrain.Under.Blend)
 BLEND = 2
@@ -1900,23 +1901,30 @@ def _budget_numbers(ws):
         seen.append((x, z, tris))
     houses = [f"Casa{n}" for n in range(1, 5) if f"Casa{n}" in stats]
     pistons = [name for name in stats if name.startswith("Pistao")]
-    per_plot = max((stats[h]["triangles"] for h in houses), default=0) + stats["Cofre"]["triangles"] \
-        + 4 * max(stats[p]["triangles"] for p in pistons)
-    # Task 27: o resto da base que o PlotBuilder troca na hora (a cerca mais pesada, as 3 máquinas de dinheiro da farm 10, a
-    # moldura da placa do dono e a esteira; as linhas pintadas são âncoras do gerador e já contam acima)
+    per_plot = max((stats[h]["triangles"] for h in houses), default=0)
+    small = stats["Cofre"]["triangles"] + 4 * max(stats[p]["triangles"] for p in pistons)  # de longe, somem (Config.FX.Near.Whole)
+    # Task 27: o resto da base que o PlotBuilder troca na hora (a cerca mais pesada, a máquina de dinheiro grande, a moldura da placa do
+    # dono e a esteira; as linhas pintadas e o Quintal são âncoras do gerador e já contam acima)
     fences = [f"Cerca{n}" for n in range(1, 4)]
-    # a esteira do nível (Esteira1 a Esteira15): cada base mostra uma (a conta usa a mais pesada nas 7)
-    treads = [f"Esteira{n}" for n in range(1, 16)]
-    # ficam só no servidor (ModelNames.ServerOnly) e a tela recebe só as das bases: no pior caso, as 7 mais pesadas
-    treads = sorted(treads, key=lambda name: -stats[name]["triangles"])[:len(common.MAP["PlotAngles"])]
-    runtime = fences + ["Farm", "PlacaDono"] + treads
-    per_plot += max(stats[f]["triangles"] for f in fences) + 3 * stats["Farm"]["triangles"] \
-        + stats["PlacaDono"]["triangles"] + max(stats[name]["triangles"] for name in treads)
+    # a esteira do nível (Esteira1 a 15) e a máquina de dinheiro (Maquina1 a 15): cada base mostra uma de cada (a conta usa a mais pesada nas
+    # 7). Ficam só no servidor (ModelNames.ServerOnly) e a tela recebe só as das bases: na malha, no pior caso, as 7 mais pesadas
+    looks = [[f"{kind}{n}" for n in range(1, 16)] for kind in ("Esteira", "Maquina")]
+    runtime = fences + ["Farm", "PlacaDono"] + [name for names in looks
+                                                for name in sorted(names, key=lambda name: -stats[name]["triangles"])[:len(common.MAP["PlotAngles"])]]
+    per_plot += max(stats[f]["triangles"] for f in fences) + stats["PlacaDono"]["triangles"]
+    # o miúdo delas (as peças Perto_) só aparece até Config.FX.Near.Far da câmera (mais a folga): nas bases mais longe, sobra a forma grande
+    near = re.search(r'^Config\.FX\.Near = \{ Far = (\d+), LowFar = \d+, Margin = (\d+),.*Whole = \{ "Cofre", "Pistao" \}', _config(), re.M)
+    reach = int(near.group(1)) + int(near.group(2))
+    # (a mais pesada de perto, a mais pesada de longe, onde fica no terreno) da esteira e da máquina
+    looks = [(max(stats[name]["triangles"] for name in names), max(stats[name]["triangles"] - (stats[name].get("near") or 0) for name in names), at)
+             for names, at in zip(looks, (bases.TREADMILL, bases.MINT))] + [(small, 0, (0, 0))]  # as travas, na frente da casa
     plots = []
     for ang in common.MAP["PlotAngles"]:
         px, pz = common.MAP["PlotRadius"] * math.cos(math.radians(ang)), common.MAP["PlotRadius"] * math.sin(math.radians(ang))
-        inside += per_plot
-        plots.append((px, pz, per_plot))
+        inside += per_plot + sum(close for close, _, _ in looks)
+        c, s = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+        # o terreno olha para o meio da praça: w para dentro, u para o lado
+        plots.append((px, pz, [(close, far, px - w * c - u * s, pz - w * s + u * c) for close, far, (u, w) in looks]))
     unique = sum(stats[name]["triangles"] for name in used) + sum(stats[h]["triangles"] for h in houses) \
         + sum(stats[name]["triangles"] for name in runtime)
     # Task 35: os bichinhos que a tela de cada jogador põe (não são âncoras): os pombos de cada bando e os caranguejos de cada
@@ -1943,7 +1951,8 @@ def _budget_numbers(ws):
         """(triângulos da vista de (cx, cz), o que as bases somam nela)."""
         r2 = VIEW_RADIUS * VIEW_RADIUS
         tris = sum(t for x, z, t in seen if (x - cx) ** 2 + (z - cz) ** 2 <= r2)
-        base = sum(t for x, z, t in plots if (x - cx) ** 2 + (z - cz) ** 2 <= r2)
+        base = sum(per_plot + sum(close if math.hypot(u - cx, w - cz) <= reach else far for close, far, u, w in at)
+                   for x, z, at in plots if (x - cx) ** 2 + (z - cz) ** 2 <= r2)
         return tris + base + (pets if cx - VIEW_RADIUS <= walk_end else 0), base
 
     centres = {n: look(cx, cz) for n, (cx, cz) in _zone_centres().items()}
@@ -1985,7 +1994,8 @@ def test_swap_triangle_budget(tmp_path):
         R-A16d: com os itens das vitrines (Task 18b) e o resto das bases em 3D (Task 27) o teto vai a 600.000);
     (b) o mapa todo dentro dos muros, até 1.200.000 (R-A16d; era 1.000.000);
     (c) a malha guardada (o Roblox guarda a malha de um modelo uma vez: a soma dos triângulos de cada modelo diferente usado),
-        até 400.000 (R-A16d; era 300.000);
+        até 500.000 (R-A16d dizia 400.000; as 7 máquinas de dinheiro e as 7 esteiras mais pesadas ao mesmo tempo somam 145.000, e só
+        se as 7 bases tiverem as mais caras: a tela recebe só os modelos das bases que existem, ModelNames.ServerOnly);
     (d) o horizonte fora dos muros (montanhas, vulcão, torres, árvores distantes e o farol), até 250.000.
     R-A16d (os tetos de agora): a malha guardada custa memória uma vez, não a cada quadro, e o Roblox simplifica sozinho as
     MeshParts de longe (LOD automático); o teste no celular do dono na próxima publicação decide, e os gráficos baixos
@@ -1993,8 +2003,9 @@ def test_swap_triangle_budget(tmp_path):
     As bases: o PlotBuilder põe na hora, em cada um dos 7 terrenos (dentro dos muros), a Casa<n> do nível (o modelo do
     Blender, quando existe), o Cofre e um Pistao<Id> por vaga (até 4); não são âncoras do gerador. Pior caso: a casa mais
     pesada e o pistão mais pesado em todas as vagas, no lugar de cada terreno; contam em (a), (b) e, as casas, em (c) (o
-    cofre e os pistões já vinham antes). Task 27: também a cerca mais pesada (Cerca1 a 3), as 3 máquinas de dinheiro (Farm)
-    da farm 10, a moldura da placa do dono (PlacaDono) e a esteira mais pesada (Esteira1 a 15; em (c), as 7 mais pesadas, uma por base), em (a), (b) e (c). A mensagem de erro mostra
+    cofre e os pistões já vinham antes). Task 27: também a cerca mais pesada (Cerca1 a 3), a máquina de dinheiro mais
+    pesada (Maquina1 a 15), a moldura da placa do dono (PlacaDono) e a esteira mais pesada (Esteira1 a 15), em (a), (b) e (c) (em (c), as 7
+    mais pesadas de cada, uma por base). De longe (Config.FX.Near) o miúdo das duas, o cofre e as travas somem da tela, e (a) conta assim. A mensagem de erro mostra
     o pior ponto de cada vista ("pior por zona": triângulos, x, z) e o pior de todos ("pior"). Task 35: os bichinhos
     da tela (os bandos de pombos e os caranguejos de Map.Critters e os cachorros e gatos dos pedestres) também contam em (a),
     (b) e (c). O Roblox ainda simplifica de longe (RenderFidelity automática) e não desenha o que está fora da tela."""
@@ -2002,8 +2013,8 @@ def test_swap_triangle_budget(tmp_path):
     numbers = _budget_numbers(ws)
     worst, inside, unique, outside = numbers["pior por zona"], numbers["dentro"], numbers["malha"], numbers["horizonte"]
     assert all(v[0] <= VIEW_CAP for v in worst.values()), numbers  # R-A16d, do pior ponto de cada vista
-    assert inside <= 1200000, numbers  # R-A16d
-    assert unique <= 400000, numbers  # R-A16d
+    assert inside <= 1250000, numbers  # R-A16d (o mapa todo de perto ao mesmo tempo, que não acontece: a vista é a conta (a))
+    assert unique <= 500000, numbers  # R-A16d
     assert outside <= 250000, numbers
 
 

@@ -10,6 +10,8 @@
 	  • Hidden(dx, dz, size, was, cfg)  -> a âncora fica escondida agora? (dx, dz) vai da câmera até a âncora, no chão; was =
 	                                       escondida antes. Com histerese: aparece a até Range, some só passando de
 	                                       Range + cfg.CullMargin; entre os dois fica como estava (não pisca na borda).
+	  • Near(distance, was, cfg, low)   -> o miúdo de uma base (as peças Perto_ das esteiras e das máquinas de dinheiro) aparece agora? Até
+	                                       cfg.Far studs da câmera (cfg.LowFar com gráficos baixos); was = aparecia antes, com a folga cfg.Margin.
 	  • Shell(p)                        -> a peça em blocos é a casca quase invisível que colide (as paredes, o piso e o telhado
 	                                       das lojas e a folha da porta, em Config.Combat.WallModelAlpha)? p = { Name,
 	                                       CanCollide, Transparency }. A tela só a apaga para si (LocalTransparencyModifier): a
@@ -57,6 +59,10 @@ function CullRules.Hidden(dx: number, dz: number, size: number?, was: boolean, c
 	end
 	local far = range + cfg.CullMargin
 	return d2 > far * far
+end
+
+function CullRules.Near(distance: number, was: boolean, cfg: any, low: boolean?): boolean
+	return distance <= (if low then cfg.LowFar else cfg.Far) + (if was then cfg.Margin else 0)
 end
 
 function CullRules.Shell(p: { Name: string, CanCollide: boolean, Transparency: number }): boolean

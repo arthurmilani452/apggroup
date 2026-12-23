@@ -380,7 +380,7 @@ function PanelKit.Buy(btn: TextButton, kind: string, id: string?, snapshot: any)
 	if called and ok == true then
 		UISound.Play("UiBuy")
 		local root = PanelKit.RootPart()
-		if root then
+		if root and kind ~= "MintLook" then -- o visual da máquina é de graça: nada foi comprado
 			Juice.MoneyPop(root, Locale.T("BOUGHT_POP"), C.Green)
 		end
 		if btn.Parent then

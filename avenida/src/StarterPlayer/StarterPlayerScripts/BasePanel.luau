@@ -17,10 +17,12 @@ local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local MintLook = require(Shared:WaitForChild("MintLook"))
 local PurchaseRules = require(Shared:WaitForChild("PurchaseRules"))
 local TreadmillRules = require(Shared:WaitForChild("TreadmillRules"))
 
 local UI = require(script.Parent:WaitForChild("UIKit"))
+local MintPanel = require(script.Parent:WaitForChild("MintPanel"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 
@@ -39,7 +41,7 @@ local ROWS = {
 	{ Kind = "Stamina", Icon = "folego", Gain = "Stamina" },
 }
 
-type RowUi = { Kind: string, Gain: string, Frame: Frame, Level: TextLabel, Next: TextLabel, Button: TextButton, Price: TextLabel }
+type RowUi = { Kind: string, Gain: string, Frame: Frame, Level: TextLabel, Next: TextLabel, Button: TextButton, Price: TextLabel, Machine: ImageLabel? }
 
 local latest: any = nil
 local state: { Shell: PanelKit.PanelShell, Rows: { RowUi }, Vault: TextLabel, Fill: (number, Color3?) -> (), Income: TextLabel, Security: TextLabel, Alive: boolean }? = nil
@@ -104,6 +106,9 @@ local function refresh()
 		local valid, cost, reason = PurchaseRules.Validate(snap, card.Kind, nil)
 		local price = if cost then cost.Money else Formulas.UpgradeCost(card.Kind, level + 1)
 		local top = reason == "MAX_LEVEL" or price == nil
+		if card.Machine then -- a janela mostra a máquina que está na base
+			card.Machine.ImageRectOffset = MintPanel.Offset(MintLook.Stage(snap.Farm or 1, tonumber(snap.MintLook), tonumber(snap.Delivered)))
+		end
 		card.Next.Text = UI.upper(Locale.T("BASE_NEXT_" .. card.Gain, { n = gives(card.Kind, if top then level else level + 1) }))
 		PanelKit.Style(card.Button, card.Price, if valid then "green" else "gray", if top then Locale.T("BASE_MAX") else PanelKit.Money(price or 0))
 	end
@@ -115,7 +120,10 @@ local function buildCard(list: Instance, order: number, def: any): RowUi
 	Toy.Image(frame, "Window", "toy_janela_" .. order, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(B.Window, B.Window), ZIndex = 4 })
 	-- a sombra fica atrás da janela: filha dela, sairia por cima da imagem
 	Toy.Shadow(UI.create("Frame", { Name = "Under", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(B.Window, B.Window), BackgroundTransparency = 1, ZIndex = 3, Parent = frame }), 0.62, 6, 6)
-	if AssetIds[def.Icon] then
+	local machine: ImageLabel? = nil
+	if def.Kind == "Farm" and AssetIds.toy_maquinas then
+		machine = MintPanel.Picture(frame, 1, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, B.Window * 0.47), Size = UDim2.fromOffset(B.Machine, B.Machine), ZIndex = 5 })
+	elseif AssetIds[def.Icon] then
 		PanelKit.Sticker(frame, "Icon", def.Icon, UDim2.new(0.5, 0, 0, B.Window * 0.47), B.Icon, 5)
 	else
 		UI.label({ Name = "Icon", Position = UDim2.fromOffset(20, 30), Size = UDim2.new(1, -40, 0, 60), Text = Locale.T("BASE_ICON_" .. def.Kind), ZIndex = 5, Parent = frame })
@@ -138,7 +146,14 @@ local function buildCard(list: Instance, order: number, def: any): RowUi
 			UI.pulse(badge, 0.4) -- subiu de nível
 		end
 	end)
-	return { Kind = def.Kind, Gain = def.Gain, Frame = frame, Level = level, Next = nextLabel, Button = button, Price = price }
+	if def.Kind == "Farm" then -- trocar o visual: abre o álbum das máquinas
+		UI.button({
+			Name = "Look", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, B.Window - 9), Size = UDim2.fromOffset(B.LookW, B.LookH), BackgroundColor3 = C.Purple, Radius = 14, ZIndex = 7, Parent = frame,
+		}, Locale.T("MINT_LOOK"), function()
+			MintPanel.Open(latest)
+		end)
+	end
+	return { Kind = def.Kind, Gain = def.Gain, Frame = frame, Level = level, Next = nextLabel, Button = button, Price = price, Machine = machine }
 end
 
 -- um número do rodapé: o desenho e o valor

@@ -32,6 +32,7 @@ local Locale = require(Shared:WaitForChild("Locale"))
 local PurchaseRules = require(Shared:WaitForChild("PurchaseRules"))
 local TreadmillLook = require(Shared:WaitForChild("TreadmillLook"))
 local TreadmillRules = require(Shared:WaitForChild("TreadmillRules"))
+local BaseSign = require(script.Parent:WaitForChild("BaseSign"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
@@ -46,7 +47,6 @@ local S = Config.FX.Treadmill
 local B = S.Bar
 local player = Players.LocalPlayer
 
-type Sign = { folder: Folder, gui: SurfaceGui, title: TextLabel, gain: TextLabel, button: TextButton, alert: BillboardGui, model: Model }
 type Card = { frame: Frame, title: TextLabel, level: TextLabel, speed: TextLabel, after: TextLabel, goal: TextLabel, fill: Frame, points: TextLabel }
 
 local gui: ScreenGui? = nil
@@ -60,7 +60,7 @@ local track: AnimationTrack? = nil
 local trackOf: Animator? = nil
 local steppedAt = 0
 local snapshot: any = nil
-local sign: Sign? = nil
+local sign: any = nil -- a BaseSign da própria esteira, com o Model dela
 local random = Random.new()
 
 local function speedText(speed: number): string
@@ -189,8 +189,7 @@ end
 
 local function dropSign()
 	if sign then
-		sign.gui:Destroy()
-		sign.folder:Destroy()
+		sign.Drop()
 		sign = nil
 	end
 end
@@ -200,81 +199,32 @@ local function paintSign()
 	if not s then
 		return
 	end
-	local tier = if type(snapshot) == "table" then TreadmillRules.TierOf(snapshot) else tonumber(s.model:GetAttribute("Tier")) or 1
+	local tier = if type(snapshot) == "table" then TreadmillRules.TierOf(snapshot) else tonumber(s.Model:GetAttribute("Tier")) or 1
 	local price = TreadmillRules.TierPrice(tier + 1)
 	local now = TreadmillLook.StepPoints(TreadmillRules.Rate(tier))
-	s.title.Text = Locale.T(if price then "TREAD_SIGN" else "TREAD_SIGN_MAX")
-	s.gain.Text = if price
-		then Locale.T("TREAD_SIGN_GAIN", { now = now, next = TreadmillLook.StepPoints(TreadmillRules.Rate(tier + 1)) })
-		else Locale.T("TREAD_STEP", { n = now })
-	s.button.Visible = price ~= nil
-	local can = price ~= nil and type(snapshot) == "table" and PurchaseRules.Validate(snapshot, "Treadmill", nil) == true
-	s.alert.Enabled = can
-	s.button.BackgroundColor3 = if can then C.Buy else C.Track
-	local caption = s.button:FindFirstChildOfClass("TextLabel")
-	if caption and price and s.button:GetAttribute("Busy") ~= true then
-		caption.Text = PanelKit.Money(price)
-	end
+	s.Paint(
+		Locale.T(if price then "TREAD_SIGN" else "TREAD_SIGN_MAX"),
+		if price then Locale.T("TREAD_SIGN_GAIN", { now = now, next = TreadmillLook.StepPoints(TreadmillRules.Rate(tier + 1)) }) else Locale.T("TREAD_STEP", { n = now }),
+		if price then PanelKit.Money(price) else nil,
+		price ~= nil and type(snapshot) == "table" and PurchaseRules.Validate(snapshot, "Treadmill", nil) == true
+	)
 end
 
--- a placa ao lado da própria esteira: dois pés, a chapa e a tela nela; some e volta com a base
+-- a placa ao lado da própria esteira; some e volta com a base
 local function buildSign(m: Model, b: BasePart)
 	dropSign()
 	local P = S.Sign
 	local L = Config.PlotLook.Treadmill.Belt
-	local frame = b.CFrame * CFrame.new(-(L.X0 + L.X1) / 2, b.Size.Y / 2 - L.Top, 0) * CFrame.new(P.X, 0, P.Z) * CFrame.Angles(0, math.rad(P.Turn + 180), 0)
-	local folder = Instance.new("Folder")
-	folder.Name = "TreadmillSign"
-	local function block(name: string, size: Vector3, at: CFrame, tone: Color3): Part
-		local p = Instance.new("Part")
-		p.Name, p.Size, p.CFrame, p.Color = name, size, frame * at, tone
-		p.Material = Enum.Material.SmoothPlastic
-		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false
-		p.Parent = folder
-		return p
-	end
-	for _, side in { -1, 1 } do
-		local foot = block("Foot", Vector3.new(P.Up + 0.4, 0.42, 0.42), CFrame.new(side * P.W * 0.32, P.Up / 2, 0.12) * CFrame.Angles(0, 0, math.pi / 2), C.Night)
-		foot.Shape = Enum.PartType.Cylinder
-	end
-	block("Rim", Vector3.new(P.W + 0.4, P.H + 0.4, 0.3), CFrame.new(0, P.Up + P.H / 2, 0.1), C.Action)
-	local board = block("Board", Vector3.new(P.W, P.H, 0.3), CFrame.new(0, P.Up + P.H / 2, 0), C.Night)
-	board.CanQuery = true -- o toque na tela da placa
-	folder.Parent = FX.Folder()
-	local screen = Instance.new("SurfaceGui")
-	screen.Name = "TreadmillSign"
-	screen.Face = Enum.NormalId.Front
-	screen.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	screen.PixelsPerStud = 60
-	screen.LightInfluence = 0
-	screen.MaxDistance = P.Far
-	screen.ResetOnSpawn = false
-	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	screen.Adornee = board
-	local title = UI.label({ Name = "Title", Position = UDim2.fromScale(0.05, 0.06), Size = UDim2.fromScale(0.9, 0.25), Text = "", TextColor3 = C.Action, Parent = screen })
-	local gain = UI.label({ Name = "Gain", Position = UDim2.fromScale(0.05, 0.33), Size = UDim2.fromScale(0.9, 0.2), Text = "", TextColor3 = C.Gain, Parent = screen })
-	local button: TextButton
-	button = UI.button({
-		Name = "Buy", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.58), Size = UDim2.fromScale(0.8, 0.34), BackgroundColor3 = C.Buy, Parent = screen,
-	}, "", function()
-		PanelKit.Buy(button, "Treadmill", nil, snapshot)
-		paintSign() -- o State novo chega antes da resposta da compra: sem isto ficava o preço antigo no botão
-	end)
-	local alert = Instance.new("BillboardGui")
-	alert.Name = "Alert"
-	alert.Size = UDim2.fromScale(2, 2.6)
-	alert.StudsOffsetWorldSpace = Vector3.new(0, P.H / 2 + 1.7, 0)
-	alert.LightInfluence = 0
-	alert.MaxDistance = P.Far
-	alert.Adornee = board
-	alert.Enabled = false
-	UI.label({ Name = "Text", Size = UDim2.fromScale(1, 1), Text = "!", Font = UI.TitleFont, TextColor3 = C.Danger, StrokeThickness = 4, Parent = alert })
-	alert.Parent = board
-	if not UI.lessMotion() then
-		TweenService:Create(alert, TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { StudsOffsetWorldSpace = Vector3.new(0, P.H / 2 + 2.3, 0) }):Play()
-	end
-	screen.Parent = player:WaitForChild("PlayerGui")
-	sign = { folder = folder, gui = screen, title = title, gain = gain, button = button, alert = alert, model = m }
+	local made: any = BaseSign.New({
+		Name = "TreadmillSign", Size = P,
+		Frame = b.CFrame * CFrame.new(-(L.X0 + L.X1) / 2, b.Size.Y / 2 - L.Top, 0) * CFrame.new(P.X, 0, P.Z) * CFrame.Angles(0, math.rad(P.Turn + 180), 0),
+		Buy = function(button: TextButton)
+			PanelKit.Buy(button, "Treadmill", nil, snapshot)
+			paintSign() -- o State novo chega antes da resposta da compra: sem isto ficava o preço antigo no botão
+		end,
+	})
+	made.Model = m
+	sign = made
 	paintSign()
 end
 
@@ -441,7 +391,7 @@ function TreadmillRun.Start(screen: ScreenGui)
 	end)
 	while true do
 		findBelt()
-		if belt and model and (not sign or sign.model ~= model or not sign.folder.Parent) then
+		if belt and model and (not sign or sign.Model ~= model or not sign.Folder.Parent) then
 			local ok, err = pcall(buildSign, model, belt)
 			if not ok then
 				warn("[TreadmillRun] placa:", err)
