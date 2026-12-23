@@ -286,8 +286,9 @@ def build_shop(sid):
         block(front, "Sill", k * (du + inner) / 2, v0 / 2, 0, (inner - du, v0, T), spec["trim"])
         block(front, "Pane", k * (du + inner) / 2, (v0 + v1) / 2, 0, (inner - du, v1 - v0, 0.3), (190, 225, 240), "Glass", transparency=0.7)
     # (a faixa um GAP mais alta e mais estreita: não cintila com o telhado nem com as paredes)
-    decor.sign(front, "Band", *at(0, (dh + H + GAP) / 2, 0), W - 2 * GAP, H - dh + GAP, T, spec["trim"], spec["sign"], spec["text"], ry=face,
-               key=f"SIGN_{sid}", solid=True)
+    band = decor.sign(front, "Band", *at(0, (dh + H + GAP) / 2, 0), W - 2 * GAP, H - dh + GAP, T, spec["trim"], spec["sign"], spec["text"], ry=face,
+                      key=f"SIGN_{sid}", solid=True)
+    band.children[0].attributes["BlockOnly"] = True  # o modelo já traz o nome em letras 3D: a troca tira este
     _swap(front, f"Fachada{sid}", at(0, 0, 0), face, spec.get("glow"))
     front.attributes["NightGlow"] = "Letra"
     front.attributes["NightSign"] = True  # o nome acende sempre à noite, como o do Museu

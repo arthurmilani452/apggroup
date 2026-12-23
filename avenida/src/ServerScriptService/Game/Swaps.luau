@@ -9,7 +9,8 @@
 	  que ainda seguram um letreiro, uma luz ou a colisão ficam escondidas. Só a Hitbox colide: o modelo é visual,
 	  então sem modelo (ou com ele) a colisão do mapa é a mesma. A casca das lojas (Task 17) é a exceção: as paredes, o
 	  piso e o telhado em blocos continuam colidindo, quase invisíveis (Config.Combat.WallModelAlpha, abaixo do
-	  SeeThrough: golpe e tiro não passam, como antes), e o modelo da fachada as embrulha.
+	  SeeThrough: golpe e tiro não passam, como antes), e o modelo da fachada as embrulha. O letreiro com o atributo BlockOnly
+	  (as lojinhas: o modelo já traz o nome em letras 3D) some na troca.
 	- Cor por âncora: cada atributo Color_<Rótulo> (Color3) da âncora repinta, no clone, toda peça chamada <Rótulo>_...
 	  (a carroceria de cada carro, a lixeira de cada zona, o ferro e a luz dos postes neon e dourados).
 	- Escala: o atributo Model3DScale é um número (a mesma escala nos 3 eixos, Model:ScaleTo) ou um Vector3, a escala de
@@ -198,6 +199,11 @@ function Swaps.Apply(anchor: Model, template: Instance): Model?
 	-- SurfaceGui, uma luz ou é procurada pelo jogo fica invisível. A peça em blocos
 	-- que colide (a casca das lojas: paredes, piso, telhado) é a estrutura, que continua colidindo: fica quase invisível
 	-- (WallModelAlpha, abaixo do SeeThrough), então golpe e tiro não passam por ela, como antes da troca
+	for _, d in anchor:GetDescendants() do
+		if d:IsA("SurfaceGui") and d:GetAttribute("BlockOnly") == true then
+			d:Destroy()
+		end
+	end
 	for _, d in anchor:GetDescendants() do
 		if d:IsA("BasePart") and d.Name ~= "Hitbox" and d.Name ~= "Anchor" then
 			if leftover(d) then

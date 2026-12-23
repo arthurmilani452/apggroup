@@ -203,6 +203,10 @@ local G = newAnchor("G", "TesteEstica", Vector3.new(4, 1, 0.5), CFrame.new(130, 
 -- H: a casca de uma loja (Task 17): a parede em blocos colide (a estrutura continua colidindo depois da troca)
 local H = newAnchor("H", "TesteSwap", nil, CFrame.new(150, 0, 20))
 newPart(H, "Wall", Vector3.new(6, 4, 1), CFrame.new(150, 2, 23))
+-- e o letreiro que só vale na versão em blocos (as lojinhas), na parede que continua
+local onlyBlock = Instance.new("SurfaceGui")
+onlyBlock:SetAttribute("BlockOnly", true)
+onlyBlock.Parent = H.Wall
 -- gráficos baixos (item 11): K longe, com o modelo pronto; L longe, com o modelo atrasado
 local K = newAnchor("K", "TesteSwap", nil, CFrame.new(610, 0, 20))
 local Lt = newAnchor("L", "TesteCullTarde", nil, CFrame.new(610, 0, 60))
@@ -344,6 +348,7 @@ if wallH then
 	})
 end
 out.h.blockGone = H:FindFirstChild("Block") == nil
+out.h.textGone = wallH ~= nil and wallH:FindFirstChildWhichIsA("SurfaceGui") == nil
 -- a Hitbox de A (revisão final, I1): invisível e colidindo, segura golpe e tiro
 out.a.hitboxSeeThrough = CombatRules.SeeThrough({
 	IsPart = true,
@@ -493,6 +498,7 @@ def check(out):
     row(h.get("wallCollide") is True and h.get("wallQuery") is True and h.get("seeThrough") is False,
         "H: a estrutura continua colidindo e na consulta, e golpe e tiro não passam (CombatRules.SeeThrough falso)")
     row(h["blockGone"] is True, "H: o enfeite em blocos (sem colisão) saiu do mapa")
+    row(h.get("textGone") is True, "H: o letreiro que só vale na versão em blocos (BlockOnly) saiu, e a parede ficou")
 
     row(a.get("hitboxSeeThrough") is False, "A: a Hitbox invisível que colide segura golpe e tiro (CombatRules.SeeThrough falso, I1)")
 

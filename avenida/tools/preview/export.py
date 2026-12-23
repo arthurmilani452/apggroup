@@ -457,7 +457,8 @@ class Exporter:
             elif attributes(props).get("NightLight") is True:
                 self.lights.append([*row, 1])
         elif cls == "SurfaceGui" and frame is not None:
-            if props.get("Enabled") is None or props["Enabled"].text != "false":  # desligada não aparece (como no Roblox)
+            only_block = self.model and attributes(props).get("BlockOnly") is True  # a troca pelo modelo tira (Swaps.Apply)
+            if not only_block and (props.get("Enabled") is None or props["Enabled"].text != "false"):  # desligada não aparece (como no Roblox)
                 self.gui(item, frame)
             return
         elif cls == "Texture" and frame is not None:

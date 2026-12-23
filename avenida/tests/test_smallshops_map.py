@@ -311,6 +311,14 @@ def test_door_faces_the_street(mapa):
         assert s * _pos(register)[2] == pytest.approx(_small_number("RegisterZ"))
 
 
+def test_block_sign_leaves_with_the_blocks(mapa):
+    """O nome em blocos sai quando o modelo (que já traz o nome em 3D) entra: senão os dois aparecem, um atrás do outro."""
+    _, _, models, _ = mapa
+    for sid in small.SHOPS:
+        guis = [i for i in _walk(_child(models[sid], "Fachada")) if i.get("class") == "SurfaceGui"]
+        assert len(guis) == 1 and _attrs(guis[0]).get("BlockOnly") is True, sid
+
+
 def test_part_count_per_shop(mapa):
     """Cada lojinha tem no máximo 45 peças (o mapa inteiro tem teto, test_part_budget)."""
     _, _, models, _ = mapa
