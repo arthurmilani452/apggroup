@@ -1,7 +1,10 @@
--- As animações e cenas ligadas no jogo (F-7): lidas na fonte, porque estes módulos usam serviços do Roblox
+-- As animações e cenas ligadas no jogo (F-7): lidas na fonte, porque estes módulos usam serviços do Roblox. Só no Lune: a corrida
+-- dos specs no Roblox (game_check.py) tem limite de tamanho, e estes arquivos são grandes
+local fs = require("@lune/fs")
+
 return function(t)
 	local function src(path)
-		return t.readFile("avenida/src/" .. path)
+		return fs.readFile("avenida/src/" .. path)
 	end
 	local function has(text, what, msg)
 		t.check(string.find(text, what, 1, true) ~= nil, msg)
