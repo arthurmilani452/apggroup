@@ -31,10 +31,11 @@ GONE = [("Ruazinha", 120), ("House", 120), ("Hedge", 114), ("Hedge", 126), ("Mai
         ("ParkedCar", 702), ("ParkedCar", 708), ("ParkedCar", 721), ("ParkedCar", 728),  # Arcade
         ("ParkingLine", 699), ("ParkingLine", 705), ("ParkingLine", 712), ("ParkingLine", 718), ("ParkingLine", 725), ("ParkingLine", 731),
         ("Balustrade", 886), ("Balustrade", 893), ("Balustrade", 900), ("Balustrade", 914), ("Balustrade", 921), ("Bench", 910),  # Relojoaria
-        ("RoyalPalm", 915), ("FlowerBed", 901), ("TopiaryArch", 892), ("LawnStump", 887)]
+        ("FlowerBed", 901), ("TopiaryArch", 892), ("LawnStump", 887)]
 # e o único lugar que mudou: a areia dos caranguejos (peça que ninguém vê, no primeiro ponto livre da praia) andou 2 studs para onde
 # estava o coqueiro da Sorveteria
 CRAB_SAND = ("/Map/Critters/Areia", 277, 275)
+PALM = ("RoyalPalm", 915, 931)  # e a palmeira-imperial do terreno da Relojoaria foi para o lado dela, inteira
 SHARED = os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared")
 
 
@@ -204,7 +205,7 @@ def test_jumps_land_away_and_the_roof_gives_nothing(mapa):
 
 def test_nothing_else_moved(monkeypatch):
     """O mapa sem as lojinhas e com elas: some só o enfeite da lista GONE, e nada mais muda de lugar (nem os postos da polícia, as
-    viaturas, as pistas dos pedestres e os bichinhos, que saem do mapa pronto), fora a CRAB_SAND."""
+    viaturas, as pistas dos pedestres e os bichinhos, que saem do mapa pronto), fora a CRAB_SAND e a PALM."""
     def dump(roots):
         out = []
 
@@ -235,6 +236,12 @@ def test_nothing_else_moved(monkeypatch):
     old, new = list((before - after).elements()), list((after - before).elements())
     sand, was, now = CRAB_SAND
     assert [row[1][0] for row in old if row[0] == sand] == [was] and [row[1][0] for row in new if row[0] == sand] == [now]
+    palm, x0, x1 = PALM
+    moved = [row for row in old if palm in row[0].split("/")]
+    assert moved and all(abs(p[0] - x0) < 6 for _, p, _ in moved)
+    slid = [(path, (round(p[0] + x1 - x0, 4), *p[1:]), size) for path, p, size in moved]
+    assert sorted(slid, key=str) == sorted((row for row in new if palm in row[0].split("/")), key=str)
+    old, new = [row for row in old if row not in moved], [row for row in new if palm not in row[0].split("/")]
     lost = [row[0].split("/") for row in old if row[0] != sand]
     assert lost and all(names & set(path) for path in lost), [p for p in lost if not names & set(p)]
     assert [row for row in new if row[0] != sand] == []
@@ -330,7 +337,7 @@ def test_models_follow_the_contract():
 
 
 def test_moving_parts_match_the_models(mapa):
-    """As peças que se mexem (o robô acena, o relógio anda, o pêndulo balança) usam o ponto e o eixo do models.json, e a âncora leva os
+    """As peças que se mexem (o robô acena, a corda gira, o pêndulo balança) usam o ponto e o eixo do models.json, e a âncora leva os
     atributos que o WorldLife lê."""
     from test_blender_models import rows
     stats = rows()
