@@ -367,7 +367,8 @@ def build_shop(sid):
     light = shops.CLOSED_LIGHT
     closed.add(Inst("PointLight", "Light", Color=Color.rgb(*light["color"]), Range=light["range"], Brightness=light["brightness"], Enabled=False))
 
-    beacon = block(shop, "Alarm", W / 2 - 3, H + 1, 3, (2, 2, 2), (150, 30, 30), collide=False, CanTouch=False, CanQuery=False)
+    beacon = block(shop, "Alarm", W / 2 - 3, H + 1, 3, (2, 2, 2), (150, 30, 30), collide=False, CanTouch=False, CanQuery=False, shape=common.BALL)
+    common.alarm_base(shop, "Alarm")
     beacon.add(Inst("PointLight", "Light", Color=Color.rgb(255, 40, 40), Range=50.0, Brightness=4.0, Enabled=False))
     door = Inst("Model", "FrontDoor")  # sem folhas: só o ponto que olha a rua, e a polícia para 4 studs adiante, na calçada
     shop.add(door)

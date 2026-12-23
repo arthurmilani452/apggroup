@@ -166,6 +166,15 @@ def ball(parent, name, cx, cy, cz, diameter, color, material="SmoothPlastic", **
     return p
 
 
+def alarm_base(parent, alarm):
+    """A base redonda e escura da lâmpada de alarme (a peça Alarm, uma bola) de uma loja: ela fica meio enterrada nela, como um
+    giroflex, em vez de um cubo no telhado."""
+    name, (x, y, z), (sx, sy, sz), *_ = next(b for b in reversed(BOXES) if b[0] == alarm)
+    wide = min(sx, sy, sz)
+    return cyl(parent, alarm + "Base", x, y - sy / 2 + 0.2 * wide, z, 0.4 * wide, 1.15 * wide, (44, 46, 58), vary_color=False, collide=False,
+               CanTouch=False, CanQuery=False)
+
+
 def _norm_yaw(ry):
     g = round(ry % 90.0, 3)
     return 0.0 if g >= 89.999 else g

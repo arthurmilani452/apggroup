@@ -87,7 +87,8 @@ def build():
     register = common.pbox(museum, "Register", *_at((u, y, w)), *size, STONE, transparency=1, CanTouch=False)
     register.attributes["ShopId"] = ID
 
-    beacon = common.pbox(museum, "Alarm", *_at(ALARM), 2.0, 2.0, 2.0, (150, 30, 30), collide=False, CanTouch=False, CanQuery=False)
+    beacon = common.pbox(museum, "Alarm", *_at(ALARM), 2.0, 2.0, 2.0, (150, 30, 30), collide=False, CanTouch=False, CanQuery=False, shape=common.BALL)
+    common.alarm_base(museum, "Alarm")
     beacon.add(Inst("PointLight", "Light", Color=Color.rgb(255, 40, 40), Range=60.0, Brightness=4.0, Enabled=False))
     door = Inst("Model", "FrontDoor")
     museum.add(door)

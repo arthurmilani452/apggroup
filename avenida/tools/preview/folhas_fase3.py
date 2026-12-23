@@ -3012,16 +3012,15 @@ FOLHAS.append(dict(
 NATAL_PRACA = {
     "dia": ("cam:-28,8,46:3,14,-4:0", ["--clima"]),
     "noite": ("cam:-28,8,46:3,15,-4:0", ["--clima", "--clock=21.5"]),
-    "noel": ("cam:4.5,5,18.5:-0.6,4.3,7:0", ["--clima"]),
+    "noel": ("cam:3.4,4.7,16.5:-0.5,4.2,7:0", ["--clima"]),
     "alto": ("cam:62,40,46:0,7,-2:0", ["--clima"]),
 }
 NATAL_MAPA = {
     "bairro": ("cam:200,14,-60:150,5,-110:1", ["--clima"]),
     "bases": ("cam:-60,26,40:-130,4,-10:0", ["--clima"]),
-    "praia": ("cam:300,9,-16:352,6,12:2", ["--clima"]),
+    "praia": ("cam:360,16,20:400,3,90:2", ["--clima"]),
     "neon": ("cam:660,9,-14:720,10,14:4", ["--clima"]),
-    "nobre": ("cam:850,9,14:905,8,-16:5", ["--clima"]),
-    "bichos": ("cam:-24,3.4,30:-29,0.9,24:0", ["--clima", "--bichos=0"]),
+    "nobre": ("cam:850,18,30:905,3,75:5", ["--clima"]),
 }
 
 
@@ -3033,7 +3032,37 @@ def _cena_natal(pasta):
 
 
 DESENHOS["natal_praca"] = lambda pasta: _fotos_ranking(pasta, NATAL_PRACA, _cena_natal(pasta))
-DESENHOS["natal_mapa"] = lambda pasta: _fotos_ranking(pasta, NATAL_MAPA, _cena_natal(pasta))
+
+
+def _bichos_de_gorro(pasta):
+    """Os quatro bichinhos lado a lado no Blender, com o GorroNatal no lugar em que a tela o põe (NatalScreenRules.Hats)."""
+    lp, modelos = _modelos("Bichinhos")
+    from mathutils import Matrix, Vector  # só existe depois do bpy, que o _modelos carrega
+
+    regras = os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "NatalScreenRules.luau")
+    with open(regras, encoding="utf-8") as f:
+        gorros = re.findall(r"^\t(\w+) = \{ Scale = ([\d.]+), At = \{ ([^}]*) \}, Tilt = ([\d.]+) \}", f.read(), re.M)
+    assert {n for n, *_ in gorros} == {"Pombo", "Caranguejo", "Cachorro", "Gato"}
+    cena = lp.Model("Cena", limit=10**9, sharp=modelos["Gato"].sharp)
+    onde = {"Pombo": (3.3, 0.2), "Cachorro": (1.15, -0.2), "Gato": (-1.05, 0.1), "Caranguejo": (-3.3, -0.3)}
+    for nome, escala, at, tilt in gorros:
+        x, z = onde[nome]
+        _por_na_cena(lp, cena, modelos[nome], (x, 0, z), giro=14)
+        gorro = _modelos("Natal")[1]["GorroNatal"]
+        base = (Matrix.Translation(Vector([float(v) for v in at.split(",")])) @ Matrix.Rotation(math.radians(float(tilt)), 4, "X")
+                @ Matrix.Scale(float(escala), 4))
+        for grupo in gorro.groups.values():
+            grupo["bm"].transform(base)
+        _por_na_cena(lp, cena, gorro, (x, 0, z), giro=14)
+    _foto(lp, cena, os.path.join(pasta, "bichos.png"), (0.6, 3.6, -11.5), (0, 1.0, 0), lente=50, tamanho=(1280, 720), amostras=24, chao=(236, 242, 252))
+
+
+def desenhos_natal_mapa(pasta):
+    _fotos_ranking(pasta, NATAL_MAPA, _cena_natal(pasta))
+    _bichos_de_gorro(pasta)
+
+
+DESENHOS["natal_mapa"] = desenhos_natal_mapa
 NATAL_NOTA = ("|As fotos são do programa de prévia do mapa, não do jogo rodando: a luz e as sombras do jogo de verdade são um pouco "
               "diferentes.")
 
@@ -3043,11 +3072,11 @@ FOLHAS.append(dict(
     fotos=[
         ("dia", None, [], "De dia|A árvore fica logo em frente de onde todo mundo nasce"),
         ("noite", None, [], "De noite|A árvore acende, e as luzes dos varais piscam uma cor de cada vez"),
-        ("noel", None, [], "O Ladrão Noel|Segure E para abrir o presente do dia"),
+        ("noel", None, [], "O Ladrão Noel|Segure E (no celular, o botão) para abrir o presente do dia"),
         ("alto", None, [], "De cima|Bengalas na entrada de cada base e bonecos de neve na saída da avenida"),
     ],
     nota="Como funciona"
-         "|O evento liga e desliga sozinho pela data: de 23 de dezembro a 6 de janeiro. No dia 7 o chafariz volta."
+         "|O evento liga e desliga sozinho pela data: de 23 de dezembro a 6 de janeiro. A partir do dia 7, cada servidor que abre volta com o chafariz."
          "|É um presente por dia, e o dia vira à meia-noite de Brasília. Quem falta um dia não perde a conta." + NATAL_NOTA))
 FOLHAS.append(dict(
     nome="81_natal_mapa", titulo="Natal no mapa", desenhos="natal_mapa",
@@ -3057,12 +3086,76 @@ FOLHAS.append(dict(
         ("bases", None, [], "As bases|Neve em volta da casa de cada jogador"),
         ("praia", None, [], "A Praia|A areia continua, com neve caindo em cima"),
         ("neon", None, [], "Cidade Neon|A neve pega a cor dos letreiros"),
-        ("nobre", None, [], "Bairro Nobre|As cercas e as árvores cobertas"),
+        ("nobre", None, [], "Bairro Nobre|As mansões e os jardins cobertos"),
         ("bichos", None, [], "Os bichinhos|Pombo, caranguejo, cachorro e gato de gorro"),
     ],
     nota="Bom saber"
          "|O Vulcão fica sem neve: lá continuam caindo as cinzas."
          "|Com os gráficos baixos cai metade da neve e os bichinhos ficam sem gorro, para o celular não pesar." + NATAL_NOTA))
+
+
+NATAL_MODELOS = (
+    ("LadraoNoel", "Ladrão Noel", "Dá um presente por dia na praça", (-0.18, 0.12, -1), 1.0),
+    ("LadraoNoelCostas", "O saco dele", "Cheio de presentes que ele \"achou\"", (0.75, 0.35, 0.8), 1.0),
+    ("ArvorePe", "O pé da árvore", "Presentes de vários tamanhos na neve", (-0.35, 0.05, -1), None),
+    ("ArvoreNatal", "Árvore gigante", "38 studs, umas sete vezes a altura de um jogador", (0.3, 0.1, -1), 1.0),
+    ("BonecoNeve", "Boneco de neve ladrão", "Touca, máscara e saco de dinheiro", (0.3, 0.12, -1), 1.0),
+    ("BengalaDoce", "Bengala doce", "Um par na entrada de cada base", (0.35, 0.12, -1), 1.0),
+)
+
+
+def desenhos_natal_modelos(pasta):
+    """Os modelos do Natal no Blender; "ArvorePe" é a árvore vista de perto, embaixo."""
+    os.makedirs(pasta, exist_ok=True)
+    lp, modelos = _modelos("Natal")
+    for nome, _, _, (dx, dy, dz), zoom in NATAL_MODELOS:
+        modelo = modelos[{"ArvorePe": "ArvoreNatal", "LadraoNoelCostas": "LadraoNoel"}.get(nome, nome)]
+        cena = lp.Model("Cena", limit=10**9, sharp=modelo.sharp)
+        _por_na_cena(lp, cena, modelo)
+        pontos = [v.co for g in cena.groups.values() for v in g["bm"].verts]
+        lados = [(min(p[i] for p in pontos), max(p[i] for p in pontos)) for i in range(3)]
+        largo, alto = max(lados[0][1] - lados[0][0], lados[2][1] - lados[2][0]), lados[1][1] - lados[1][0]
+        meio, longe = (lados[1][0] + lados[1][1]) / 2, 2.75 * max(alto, largo / 1.6)
+        if zoom is None:
+            meio, longe = 5.2, 36
+        _foto(lp, cena, os.path.join(pasta, f"{nome}.png"), (dx * longe, meio + dy * longe, dz * longe), (0, meio, 0), lente=50, tamanho=(960, 540),
+              amostras=24, chao=(104, 122, 190))
+
+
+DESENHOS["natal_modelos"] = desenhos_natal_modelos
+FOLHAS.append(dict(
+    nome="82_natal_modelos", titulo="As peças do Natal", desenhos="natal_modelos",
+    subtitulo="Modelos novos, feitos no Blender com a cara do jogo: um Natal de ladrão.",
+    fotos=[(nome, None, [], f"{titulo}|{frase}") for nome, titulo, frase, *_ in NATAL_MODELOS],
+    nota="Sobre as fotos"
+         "|São os modelos novos fotografados no Blender."
+         "|No jogo as luzes da árvore e dos varais acendem uma cor de cada vez, e o gorro dos bichinhos é um modelo à parte."))
+
+# ---- 83_natal_presente: as telas do presente, tiradas do código das telas rodando num servidor do Roblox (tools/smoke/screens_check.py --dump)
+NATAL_TELAS = ("aviso", "caixa", "cartao", "cartao5")
+
+
+def desenhos_natal_presente(pasta):
+    os.makedirs(pasta, exist_ok=True)
+    for nome in NATAL_TELAS:
+        with Image.open(os.path.join(ART, "ui", f"20_natal_{nome}.jpg")) as img:
+            img.save(os.path.join(pasta, f"{nome}.png"))
+
+
+DESENHOS["natal_presente"] = desenhos_natal_presente
+FOLHAS.append(dict(
+    nome="83_natal_presente", titulo="O presente do dia", desenhos="natal_presente", colunas=2,
+    subtitulo="Um motivo para voltar todo dia: o que vem hoje, e o que vem amanhã.",
+    fotos=[
+        ("aviso", None, [], "O aviso|Aparece uma vez para quem ainda não pegou o de hoje"),
+        ("caixa", None, [], "A caixa|Treme cada vez mais forte até abrir"),
+        ("cartao", None, [], "O que veio|E, embaixo, o que vem amanhã"),
+        ("cartao5", None, [], "O quinto presente|Vale três vezes mais dinheiro e traz um decodificador raro"),
+    ],
+    nota="Bom saber"
+         "|O dinheiro é igual a 3 minutos da farm de cada jogador: quem está começando e quem já é rico ganham na mesma medida."
+         "|O servidor é quem conta o dia e paga. Pedir duas vezes não paga duas vezes."
+         "|As telas são desenhadas a partir do código do jogo; os valores são de exemplo."))
 
 
 def main(argv):

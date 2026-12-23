@@ -289,7 +289,8 @@ def build_shop(shop_id):
 
     # ---- porta dos fundos e luz de alarme
     _pbox(shop, "BackDoor", xc + 12, y0 + 3.55, Z(D0 + 0.1), 5, 7, 0.4, (90, 70, 60), "Metal")
-    beacon = _pbox(shop, "Alarm", xc + w0 / 2 - 3, y0 + H0 + 1.05 + 1, Z(D0 - 3), 2, 2, 2, (150, 30, 30), "SmoothPlastic")
+    beacon = _pbox(shop, "Alarm", xc + w0 / 2 - 3, y0 + H0 + 1.05 + 1, Z(D0 - 3), 2, 2, 2, (150, 30, 30), "SmoothPlastic", shape=common.BALL)
+    common.alarm_base(shop, "Alarm")
     beacon.add(Inst("PointLight", "Light", Color=Color.rgb(255, 40, 40), Range=40.0 * _O["k"], Brightness=4.0, Enabled=False))
 
     # ---- postos de segurança (invisíveis; o servidor põe os guardas aqui)
