@@ -1012,6 +1012,21 @@ Config.UI = {
 	-- SmallScreen px no lado menor o pulo do Roblox é pequeno: a barra fica entre ele e o ATACAR; no tablet, à esquerda do pulo).
 	-- TouchMul compensa a escala mínima (72 x 0,55 x 1,3 = 51 pt)
 	Escape = { Size = 76, Gap = 6, Right = 20, Bottom = 24, TouchMul = 1.3, SmallScreen = 500, TouchSmall = { 28, 130 }, TouchBig = { 196, 60 }, CountW = 44, CountH = 28, KeySize = 26 },
+	-- o botão dos lugares (Assaltar, Pegar, Esconder...; PromptUI): redondo e solto, com o verbo e o nome do lugar do lado
+	Prompt = {
+		DisplayOrder = 4, DockOrder = 27, -- em cima da tela do jogo (0); preso embaixo, em cima das faixas da cena (25)
+		Size = 62, TouchPx = 48, -- o botão; no toque ele cresce até ter TouchPx na tela (no celular a escala é 0,55)
+		Verb = 30, Place = 22, MaxText = 330, Gap = 9, Margin = 10,
+		DockGap = 12, Stiff = 190, Damp = 22, -- preso embaixo: a folga até a faixa preta e a mola que leva e traz
+		After = 0.7, -- encheu a volta: o botão estoura e some; se o lugar ainda valer, volta depois deste tempo
+		Burst = 0.32,
+		Words = 2, Keep = 0.85, -- no toque o Roblox mostra vários de uma vez: só os Words mais perto têm texto (Keep: a folga de quem já tem)
+		-- a cor por ação (o ActionKey do prompt); o que não está aqui é azul
+		Colors = {
+			PROMPT_ROB = "Red", PROMPT_STEAL = "Red", PROMPT_MUSEUM = "Red", PROMPT_GRAB = "Orange", PROMPT_PICKUP = "Orange", PROMPT_COLLECT = "Green",
+			PROMPT_SHOP = "Purple", PROMPT_DECODER = "Purple", HIDE_PROMPT = "Teal", SEWER_PROMPT = "Teal", NATAL_PROMPT = "Pink",
+		},
+	},
 	Toast = { Duration = 2.5, Max = 4, Width = 440, Height = 44, Gap = 6, Fade = 0.4, Margin = 8 },
 	-- Painéis (Base e Ferro-Velho): tamanhos em pixels de referência (1280 x 720); no celular deitado o painel usa até MaxHeightFrac da altura
 	Panel = {

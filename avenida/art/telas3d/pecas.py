@@ -352,6 +352,41 @@ def bussola():  # o mostrador da rota: a capa branca, o fundo escuro e as marcas
     _sai("bussola", -6, -6, 92, 92, 2, outline=5)
 
 
+# o botão redondo dos lugares (Assaltar, Pegar...): a capa branca com o trilho escuro, a volta de geleia que enche, o miolo que afunda e a mão do toque
+def botao():
+    from kit3d import ell, slab
+    slab(ell(40, 40, 40, k=64), 0, 34, "#FFFFFF", 4.4, holes=[ell(40, 40, 35, k=64)], res=8)
+    slab(ell(40, 40, 37, k=64), 0, 8, "#2C1E4A", 2)
+    _sai("botao", -6, -6, 92, 92, 2, outline=5)
+
+
+def anel():
+    from kit3d import ell, slab
+    slab(ell(40, 40, 34.2, k=64), 0, 24, TINGE, 4.2, holes=[ell(40, 40, 25.4, k=64)], res=8)
+    _sai("anel", -6, -6, 92, 92, 2, outline=0)
+    _clareia("anel")
+
+
+def miolo():
+    from kit3d import ell, slab
+    slab(ell(40, 41.6, 23.6, k=64), 0, 20, "#85858F", 6)
+    slab(ell(40, 38.6, 23.6, k=64), 12, 26, TINGE, 9, res=8)
+    _sai("miolo", -6, -6, 92, 92, 2, outline=2.6)
+    _clareia("miolo")
+
+
+def mao():
+    from kit3d import box
+    eixo = {"rot": -14, "pivot": (32, 34)}
+    box(18, 29, 34, 25, 4, 24, "#FFFFFF", r=12, bevel=9, **eixo)
+    box(21.5, 3, 14, 38, 12, 20, "#FFFFFF", r=7, bevel=7, **eixo)
+    for x, y, w, h in ((34.5, 22, 11.5, 20), (44, 25.5, 10.5, 18)):
+        box(x, y, w, h, 14, 19, "#FFFFFF", r=w / 2, bevel=5.4, **eixo)
+    box(10, 27, 12.5, 24, 16, 19, "#FFFFFF", r=6.2, bevel=6, rot=-44, pivot=(18, 40))
+    box(19.5, 50.5, 31, 10.5, 6, 27, "#FFCE22", r=5, bevel=4.6, **eixo)
+    _sai("mao", 1, 1, 66, 66, 2.4, outline=3.4)
+
+
 def seta():  # a seta que gira dentro da bússola
     from kit3d import rpoly, slab
     slab(rpoly([(32, 3), (59, 33), (43, 33), (43, 61), (21, 61), (21, 33), (5, 33)], [6, 6, 3, 6, 6, 3, 6]), 0, 24, TINGE, 7)
@@ -416,7 +451,7 @@ def xis():
     _sai("xis", -8, -8, 96, 98, 2, outline=5)
 
 
-TUDO = {f.__name__: f for f in (corpo, base, aro, brilho, telhado, parede, grama, toldo, vitrine, cartela, moldura, topo, furos, faixa, cortica, parafuso, placa, placa_aro, rua, corrente, tubo, cheio, barra, barra_aro, barra_vidro, geleia, setas, medalha, bussola, seta, etiqueta, foto, pino, xis, sombra, rabisco)}
+TUDO = {f.__name__: f for f in (corpo, base, aro, brilho, telhado, parede, grama, toldo, vitrine, cartela, moldura, topo, furos, faixa, cortica, parafuso, placa, placa_aro, rua, corrente, tubo, cheio, barra, barra_aro, barra_vidro, geleia, setas, medalha, bussola, botao, anel, miolo, mao, seta, etiqueta, foto, pino, xis, sombra, rabisco)}
 TUDO.update({f"janela_{k + 1}": (lambda k=k: janela(k)) for k in range(5)})
 
 if __name__ == "__main__":

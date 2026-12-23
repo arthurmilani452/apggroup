@@ -11,6 +11,8 @@
 	    fechada para este jogador (Cooldowns do State, em segundos Unix do servidor) ou se ela ficou sem estoque na
 	    rodada (atributo Closed do caixa, parte D, Task 1), menos para quem está no tutorial (atributo Tutorial do
 	    jogador até Config.Tutorial.Steps) e a loja é a dele (Config.Tutorial.TargetShop): essa nunca fecha para ele.
+	  • desenho (Style local): PromptFilter.SetStyle(estilo) vale para todos os prompts de agora e os que chegarem. O PromptUI pede Custom
+	    quando está pronto para desenhar o botão, e devolve Default (o botão do Roblox) se algo falhar
 	O servidor confere tudo de novo; isto só evita mostrar um botão que não serve.
 ]]
 
@@ -26,6 +28,7 @@ local player = Players.LocalPlayer
 local cooldowns: { [string]: number } = {}
 local tracked: { [ProximityPrompt]: { RBXScriptConnection } } = {}
 local watchedPlots: { [Instance]: boolean } = {}
+local style: Enum.ProximityPromptStyle = Enum.ProximityPromptStyle.Default
 
 -- Segundos Unix do servidor (o mesmo relógio do os.time() do servidor)
 local function serverNow(): number
@@ -160,6 +163,24 @@ local function track(prompt: ProximityPrompt)
 		watchPlot(plot)
 	end
 	apply(prompt)
+	prompt.Style = style
+end
+
+-- o que já está na tela pisca: o Roblox só troca de desenho quando o prompt aparece de novo
+function PromptFilter.SetStyle(new: Enum.ProximityPromptStyle)
+	style = new
+	for prompt in tracked do
+		if prompt.Style ~= new then
+			prompt.Style = new
+			if prompt.Enabled then
+				prompt.Enabled = false
+				task.delay(0.1, function()
+					prompt.Enabled = true
+					apply(prompt)
+				end)
+			end
+		end
+	end
 end
 
 -- Guarda o último State (só interessam os Cooldowns) e reavalia na hora
