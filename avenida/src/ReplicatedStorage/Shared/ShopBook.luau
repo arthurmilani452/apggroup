@@ -1,0 +1,68 @@
+--[[
+	ShopBook (ModuleScript em ReplicatedStorage > Shared)
+	Acha um estabelecimento pelo id, seja a loja grande (Config.Shops), a lojinha (Config.SmallShops) ou o golpe grande (Config.BigHeists).
+	Quem precisa de "a loja da zona" (HUD, arcos, seguranças, tutorial) continua lendo Config.Shops. Puro: o Lune testa.
+	  ShopBook.FOLDERS             - as pastas do Workspace com prédios de roubar; o nome é também o da tabela no Config
+	  ShopBook.Find(id)            - a definição de uma loja com caixa e estoque (grande ou lojinha), ou nil
+	  ShopBook.Any(id)             - o mesmo, e os golpes grandes
+	  ShopBook.Folder(id)          - a pasta do prédio dele no Workspace, ou nil
+	  ShopBook.Ids()               - as lojas ligadas (grandes e lojinhas), em ordem alfabética
+	  ShopBook.PerRound(id)        - quantos roubos de caixa ela aguenta por rodada
+	  ShopBook.PromptDistance(id)  - o alcance do E no caixa e nos itens dela (studs)
+	  ShopBook.InZone(zona)        - o id da lojinha ligada da zona, ou nil
+]]
+
+local Config = require(script.Parent.Config)
+
+local ShopBook = {}
+
+ShopBook.FOLDERS = { "Shops", "SmallShops", "BigHeists" }
+
+function ShopBook.Find(id: any): any
+	return Config.Shops[id] or Config.SmallShops[id]
+end
+
+function ShopBook.Any(id: any): any
+	return ShopBook.Find(id) or Config.BigHeists[id]
+end
+
+function ShopBook.Folder(id: any): string?
+	for _, folder in ShopBook.FOLDERS do
+		if (Config :: any)[folder][id] then
+			return folder
+		end
+	end
+	return nil
+end
+
+function ShopBook.Ids(): { string }
+	local ids = {}
+	for _, shops: any in { Config.Shops, Config.SmallShops } :: { any } do
+		for id, def in shops do
+			if def.Enabled then
+				table.insert(ids, id)
+			end
+		end
+	end
+	table.sort(ids)
+	return ids
+end
+
+function ShopBook.PerRound(id: string): number
+	return if Config.SmallShops[id] then Config.SmallShop.PerRound else Config.ShopStock.PerRound
+end
+
+function ShopBook.PromptDistance(id: string): number
+	return if Config.SmallShops[id] then Config.SmallShop.PromptDistance else Config.Robbery.PromptDistance
+end
+
+function ShopBook.InZone(zone: number): string?
+	for id, def in Config.SmallShops do
+		if def.Zone == zone and def.Enabled then
+			return id
+		end
+	end
+	return nil
+end
+
+return ShopBook

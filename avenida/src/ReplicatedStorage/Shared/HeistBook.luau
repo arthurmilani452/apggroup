@@ -1,49 +1,65 @@
 --[[
 	HeistBook (ModuleScript em ReplicatedStorage > Shared)
-	A lista de golpes que o celular mostra, montada do Config (lojas abertas e golpes grandes). Só conta e ordena, sem serviços do Roblox
+	A lista de golpes que o celular mostra, montada do Config (lojas abertas, golpes grandes e lojinhas). Só conta e ordena, sem serviços do Roblox
 	(testada no Lune). Quem decide se um roubo vale é sempre o servidor.
-	  HeistBook.List()            - os golpes, do que paga menos ao que paga mais: { Id, Big, Money, Danger, Weapon, Icon, At }
-	  HeistBook.Find(id)          - um deles, ou nil
+	  HeistBook.List()            - as lojas e os golpes grandes, do que paga menos ao que paga mais: { Id, Big, Small, Folder, Money, Danger,
+	                                Weapon, Icon, At }; Folder = a pasta do prédio no Workspace
+	  HeistBook.All()             - os mesmos e as lojinhas (Config.SmallShops), na mesma ordem: a lista do celular
+	  HeistBook.Find(id)          - um deles (lojinha também), ou nil
 	  HeistBook.State(golpe, x)   - "open" | "closed" (sem estoque na rodada) | "wait" (reabre só para mim) | "busy" (tem gente), quantos
 	                                segundos faltam (ou nil) e quanto resta na loja (ou nil). x = { Now, Stock, Closed, RoundEndsAt,
 	                                Cooldown, HeldBy, UserId }: o que a tela já sabe; faltando notícia, conta como aberto
 	  HeistBook.Ready(golpe, armas) - tem a arma sugerida, ou uma melhor?
-	  HeistBook.Pick(armas, aberto) - a sugestão: o que paga mais entre os abertos para a arma que a pessoa tem
+	  HeistBook.Pick(armas, aberto) - a sugestão: o que paga mais entre os abertos para a arma que a pessoa tem (nunca uma lojinha)
 ]]
 local Config = require(script.Parent.Config)
+local ShopBook = require(script.Parent.ShopBook)
 
-export type Heist = { Id: string, Big: boolean, Money: number, Danger: number, Weapon: string, Icon: string, At: { X: number, Z: number } }
+export type Heist = { Id: string, Big: boolean, Small: boolean, Folder: string, Money: number, Danger: number, Weapon: string, Icon: string, At: { X: number, Z: number } }
 
 local HeistBook = {}
 
 local ICONS = { Pastelaria = "pastelaria", Quiosque = "quiosque", Posto = "posto", Eletronicos = "eletronicos", Joalheria = "joalheria", MuseuSol = "museu" }
 local R = Config.Route
 
-local list: { Heist } = {}
+local list: { Heist } = {} -- as lojas e os golpes grandes
+local all: { Heist } = {} -- e as lojinhas
 local byId: { [string]: Heist } = {}
-for _, big in { false, true } do
-	for id, def: any in if big then Config.BigHeists else Config.Shops :: any do
+for _, folder in ShopBook.FOLDERS do
+	local big, small = folder == "BigHeists", folder == "SmallShops"
+	for id, def: any in (Config :: any)[folder] do
 		if big or def.Enabled then
 			local heist: Heist = {
 				Id = id,
 				Big = big,
+				Small = small,
+				Folder = folder,
 				Money = def.Money,
 				Danger = math.clamp(def.Zone, 1, Config.Stars.Max),
 				Weapon = def.Weapon,
 				Icon = ICONS[id] or "malote",
-				At = { X = def.Start + R.ShopX, Z = def.Side * R.ShopZ },
+				At = { X = def.Start + R.ShopX, Z = def.Side * (if small then Config.SmallShop.RegisterZ else R.ShopZ) },
 			}
-			table.insert(list, heist)
+			table.insert(all, heist)
+			if not small then
+				table.insert(list, heist)
+			end
 			byId[id] = heist
 		end
 	end
 end
-table.sort(list, function(a, b)
+local function cheaper(a: Heist, b: Heist): boolean
 	return a.Money < b.Money
-end)
+end
+table.sort(list, cheaper)
+table.sort(all, cheaper)
 
 function HeistBook.List(): { Heist }
 	return list
+end
+
+function HeistBook.All(): { Heist }
+	return all
 end
 
 function HeistBook.Find(id: any): Heist?

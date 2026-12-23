@@ -402,6 +402,46 @@ Config.Comic = {
 	Models = { Place = "MuseuPredio", Prize = "MuseuReliquia", Police = "Viatura" },
 }
 
+-- Lojinhas (plano 2026-12-23): uma por zona, em Workspace.SmallShops.<id> (avenida/builder/small_shops.py), mais rápidas e que pagam menos
+-- que a loja grande da mesma zona. Os campos são os de Config.Shops; quem acha uma loja pelo id é o Shared/ShopBook. A conta de partida:
+-- 55% do dinheiro (arredondado), 60% do segurar, a mesma arma e a mesma espera; só caem Peças e Decodificador Comum, nunca mais do que na
+-- grande (smallshops_spec trava as contas por minuto). Start e Side: o meio do prédio (o test_lojinhas.py confere com o gerador).
+Config.SmallShops = {
+	Padaria = {
+		Zone = 1, Start = 68.5, Side = -1, Hold = 1.8, Money = 35, Reopen = 20, Weapon = "Soco", Enabled = true,
+		Drops = { { Kind = "Decoder", Id = "Comum", Chance = 0.03, Count = 1 } },
+	},
+	Sorveteria = {
+		Zone = 2, Start = 227, Side = 1, Hold = 2.4, Money = 165, Reopen = 40, Weapon = "Chinelo", Enabled = true,
+		Drops = {
+			{ Kind = "Decoder", Id = "Comum", Chance = 0.10, Count = 1 },
+			{ Kind = "Parts", Id = "Parts", Chance = 0.5, Count = 1 },
+		},
+	},
+	Brinquedos = {
+		Zone = 3, Start = 455.5, Side = -1, Hold = 3.6, Money = 800, Reopen = 60, Weapon = "TacoMadeira", Enabled = true,
+		Drops = {
+			{ Kind = "Decoder", Id = "Comum", Chance = 0.15, Count = 1 },
+			{ Kind = "Parts", Id = "Parts", Chance = 0.6, Count = 1 },
+		},
+	},
+	Arcade = {
+		Zone = 4, Start = 627, Side = 1, Hold = 4.8, Money = 4400, Reopen = 90, Weapon = "PeDeCabra", Enabled = true,
+		Drops = {
+			{ Kind = "Decoder", Id = "Comum", Chance = 0.15, Count = 1 },
+			{ Kind = "Parts", Id = "Parts", Chance = 0.6, Count = 2 },
+		},
+	},
+	Relojoaria = {
+		Zone = 5, Start = 935.5, Side = -1, Hold = 6, Money = 22000, Reopen = 120, Weapon = "Estilingue", Enabled = true,
+		Drops = { { Kind = "Decoder", Id = "Comum", Chance = 0.20, Count = 1 } },
+	},
+}
+-- O que é igual nas cinco: PerRound = roubos de caixa por rodada (o relógio é o de Config.ShopStock); PromptDistance = alcance do E no caixa e
+-- nos itens (studs: o prédio tem 36 x 28, ninguém pega nada pela parede); RegisterZ = o caixa, a tantos studs do meio da rua; DoorReach = quem
+-- está a até tantos studs da porta (em X) está dentro da lojinha (a rota)
+Config.SmallShop = { PerRound = 2, PromptDistance = 7, RegisterZ = 43, DoorReach = 18 }
+
 Config.Alarm = { Duration = 30 } -- alarme da loja (sirene, seguranças correm, câmeras chamam reforço) (s)
 
 -- Assalto ao caixa (7.2): o prompt do Register e as conferências do servidor
@@ -803,6 +843,7 @@ Config.Terrain = {
 		PadMargin = 5,
 		-- lojas em chão de Grass: piso da loja (88 x 72 a partir de |z| = 24, lado em Config.Shops[id].Side) com folga
 		Shop = { Width = 100, From = 20, Depth = 84 },
+		SmallShop = { Width = 44, From = 20, Depth = 40 }, -- lojinhas (Config.SmallShops): 36 x 32 a partir de |z| = 24
 	},
 	-- morros baixos fora dos muros (anéis de cilindros: Layers = {raio, altura} em fração do morro)
 	Hills = {

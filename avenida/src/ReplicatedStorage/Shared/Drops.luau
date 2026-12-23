@@ -1,12 +1,12 @@
 -- Sorteio de itens ao entregar o malote (GDD 7.1). Puro: sem serviços do Roblox.
 -- Cada item "Pode cair" é sorteado sozinho, com a própria chance. Peças (Chance 1) sempre caem.
-local Config = require(script.Parent.Config)
+local ShopBook = require(script.Parent.ShopBook)
 
 local Drops = {}
 
 -- owned = { Weapons = {[id] = estrela}, Blueprints = {[id] = true} }
 function Drops.Roll(shopId: string, rng, owned)
-	local shop = Config.Shops[shopId] or Config.BigHeists[shopId] -- loja ou golpe grande (o Museu do Sol)
+	local shop = ShopBook.Any(shopId) -- loja, lojinha ou golpe grande (o Museu do Sol)
 	if not shop then
 		error(("Drops.Roll: estabelecimento desconhecido '%s'"):format(tostring(shopId)), 2)
 	end

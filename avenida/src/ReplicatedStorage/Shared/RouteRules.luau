@@ -3,7 +3,8 @@
 	O caminho a pé de um ponto a outro do mapa, em pontos no chão ({ X, Z }), sem serviços do Roblox (testado no Lune). O mapa é uma avenida
 	reta (ao longo do X) com uma praça redonda na ponta e as bases em volta dela: por isso o caminho sai da loja pela porta, segue a
 	calçada, contorna o chafariz e entra na base pela frente. É só um desenho para guiar: ninguém é teleportado nem empurrado.
-	  RouteRules.Doors()                - a porta de cada golpe, na calçada
+	  RouteRules.Doors()                - a porta de cada loja e golpe grande, na calçada
+	  RouteRules.AllDoors()             - as mesmas e as das lojinhas (com o Reach delas: o prédio é mais estreito)
 	  RouteRules.Path(de, para, portas) - os pontos, com as duas pontas
 	  RouteRules.Length(caminho)        - o comprimento em studs
 	  RouteRules.At(caminho, d)         - o ponto a d studs do começo e a direção ali (x, z, dx, dz), ou nil depois do fim
@@ -15,6 +16,7 @@ local Config = require(script.Parent.Config)
 local HeistBook = require(script.Parent.HeistBook)
 
 export type Point = { X: number, Z: number }
+export type Door = { X: number, Z: number, Reach: number? }
 
 local RouteRules = {}
 
@@ -34,24 +36,33 @@ local function between(a: Point, b: Point): number
 	return math.sqrt((a.X - b.X) ^ 2 + (a.Z - b.Z) ^ 2)
 end
 
-function RouteRules.Doors(): { Point }
+local function doorsOf(heists: { HeistBook.Heist }): { Door }
 	local doors = {}
-	for _, heist in HeistBook.List() do
-		table.insert(doors, point(heist.At.X, math.sign(heist.At.Z) * C.Lane))
+	for _, heist in heists do
+		table.insert(doors, { X = heist.At.X, Z = math.sign(heist.At.Z) * C.Lane, Reach = if heist.Small then Config.SmallShop.DoorReach else nil })
 	end
 	return doors
 end
 
+function RouteRules.Doors(): { Door }
+	return doorsOf(HeistBook.List())
+end
+
+function RouteRules.AllDoors(): { Door }
+	return doorsOf(HeistBook.All())
+end
+
 -- de um ponto até o caminho principal: na avenida, a calçada em frente à porta; na praça, a volta do chafariz
-local function leave(p: Point, doors: { Point }): ({ Point }, number?)
+local function leave(p: Point, doors: { Door }): ({ Point }, number?)
 	if p.X > C.AvenueX then
 		if math.abs(p.Z) <= C.Inside then
 			return {}, nil
 		end
 		local way, near = point(p.X, math.sign(p.Z) * C.Lane), C.DoorReach
 		for _, door in doors do
-			if door.Z * p.Z > 0 and math.abs(door.X - p.X) < near then
-				way, near = door, math.abs(door.X - p.X)
+			local off = math.abs(door.X - p.X)
+			if door.Z * p.Z > 0 and off < near and off <= (door.Reach or C.DoorReach) then
+				way, near = point(door.X, door.Z), off
 			end
 		end
 		return { way }, nil
@@ -70,7 +81,7 @@ local function leave(p: Point, doors: { Point }): ({ Point }, number?)
 	return { onRing(angle) }, angle
 end
 
-function RouteRules.Path(from: Point, to: Point, doors: { Point }): { Point }
+function RouteRules.Path(from: Point, to: Point, doors: { Door }): { Point }
 	local start, finish = point(from.X, from.Z), point(to.X, to.Z)
 	local sameSide = if from.X > C.AvenueX and to.X > C.AvenueX then from.Z * to.Z > 0 else from.X <= C.AvenueX and to.X <= C.AvenueX
 	if between(start, finish) < C.Direct and sameSide then
