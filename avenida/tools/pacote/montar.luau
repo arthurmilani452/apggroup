@@ -1,8 +1,8 @@
 --[[
 	Monta o pacote (.rbxm) do jogo a partir do lugar gerado (Lune).
 	    lune run avenida/tools/pacote/montar.luau <lugar.rbxlx> <Instalar.luau> <saida.rbxm>
-	O pacote é uma pasta AvenidaPacote com uma pasta por destino (Lighting, ReplicatedStorage, ServerScriptService,
-	StarterPlayerScripts, Workspace sem Terrain e Camera) e o ModuleScript Instalar, que põe tudo no lugar aberto no Studio.
+	O pacote é uma pasta AvenidaPacote com uma pasta por destino (Lighting, ReplicatedFirst, ReplicatedStorage,
+	ServerScriptService, StarterPlayerScripts, Workspace sem Terrain e Camera) e o ModuleScript Instalar, que põe tudo no lugar aberto no Studio.
 ]]
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -30,6 +30,7 @@ local function pack(key: string, from: any, skip: { [string]: boolean }?)
 	table.insert(counts, key .. "=" .. n)
 end
 pack("Lighting", game:GetService("Lighting"))
+pack("ReplicatedFirst", game:GetService("ReplicatedFirst"))
 pack("ReplicatedStorage", game:GetService("ReplicatedStorage"))
 pack("ServerScriptService", game:GetService("ServerScriptService"))
 pack("StarterPlayerScripts", game:GetService("StarterPlayer"):FindFirstChildOfClass("StarterPlayerScripts"))

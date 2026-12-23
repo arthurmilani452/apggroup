@@ -45,6 +45,19 @@ def sky_inst(ids):
     return Inst("Sky", "Sky", CelestialBodiesShown=True, **faces)
 
 
+# as imagens da tela de carregamento (src/ReplicatedFirst/LoadingView): ela roda antes de o Shared/AssetIds chegar no aparelho, então o lugar
+# leva uma cópia só destas, tirada do próprio AssetIds. Nome sem ID fica de fora e a tela usa o desenho simples dela. A capa_carregando é a
+# arte de fundo (16:9, com o assunto no meio): entra sozinha quando for enviada (tools/roblox_assets.py upload avenida/art/capa ...)
+LOADING_IMAGES = ("capa_carregando", "kit_aro", "kit_i_casa", "kit_i_malote", "kit_lisa", "kit_pontos", "kit_raios")
+
+
+def loading_images(ids):
+    """O ModuleScript LoadingImages do ReplicatedFirst: { nome = "rbxassetid://id" } das LOADING_IMAGES que têm ID."""
+    lines = [f'\t{name} = "{ids[name]}",' for name in LOADING_IMAGES if name in ids]
+    source = "-- Gerado por builder/build.py a partir do Shared/AssetIds: as imagens da tela de carregamento\nreturn {\n" + "\n".join(lines) + "\n}\n"
+    return Inst("ModuleScript", "LoadingImages", Source=source)
+
+
 def build(out_path=None):
     """Monta o lugar em out_path (sem ele, o lugar de verdade, OUT). O lugar de verdade também reescreve antes os módulos
     gerados (o Shared/LootSpots.luau), para levar a versão nova; o pytest, que monta em outro arquivo, não mexe em src."""
@@ -94,12 +107,13 @@ def build(out_path=None):
         EnableMouseLockOption=True,
         children=[Inst("StarterPlayerScripts", "StarterPlayerScripts", children=scripts("StarterPlayer", "StarterPlayerScripts"))],
     )
+    first = Inst("ReplicatedFirst", "ReplicatedFirst", children=[*scripts("ReplicatedFirst"), loading_images(read_asset_ids())])
     players = Inst("Players", "Players", CharacterAutoLoads=False)
     chat = Inst("TextChatService", "TextChatService", ChatVersion=Token(1))
 
     out = out_path or OUT
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    count = write_place(out, [lighting, replicated, sss, Inst("SoundService", "SoundService"), starter_player, players, chat, workspace])
+    count = write_place(out, [lighting, first, replicated, sss, Inst("SoundService", "SoundService"), starter_player, players, chat, workspace])
     print(f"wrote {os.path.relpath(out)}: {count} instances")
     return out
 

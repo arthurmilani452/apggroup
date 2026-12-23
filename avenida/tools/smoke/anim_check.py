@@ -19,7 +19,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = ("UISound", "Skin", "UIKit", "Juice", "BodyAnim", "FX", "Alarm", "EscapeFX", "Cutscenes")
+MODULES = ("UISound", "Skin", "UIKit", "Juice", "BodyAnim", "FX", "Alarm", "EscapeFX", "ZoneLight", "Opening", "Cutscenes")
 
 
 def build_script():

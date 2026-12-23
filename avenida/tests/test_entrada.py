@@ -1,0 +1,92 @@
+"""A entrada do jogo: a tela de carregamento (ReplicatedFirst) no lugar gerado e no pacote, e a cena de abertura (Config.Opening) no mapa."""
+import os
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, "..")
+sys.path.insert(0, os.path.join(ROOT, "builder"))
+
+import build  # noqa: E402
+
+
+def read(*path):
+    with open(os.path.join(ROOT, *path), encoding="utf-8") as f:
+        return f.read()
+
+
+def prop(item, name):
+    el = next((e for e in item.find("Properties") if e.get("name") == name), None)
+    return None if el is None else el.text
+
+
+@pytest.fixture(scope="module")
+def first(tmp_path_factory):
+    root = ET.parse(build.build(str(tmp_path_factory.mktemp("lugar") / "a.rbxlx"))).getroot()
+    service = next(i for i in root.findall("Item") if i.get("class") == "ReplicatedFirst")
+    return {prop(i, "Name"): i for i in service.findall("Item")}
+
+
+def test_carregamento_no_replicatedfirst(first):
+    kinds = {name: item.get("class") for name, item in first.items()}
+    assert kinds == {"Loading": "LocalScript", "LoadingRules": "ModuleScript", "LoadingView": "ModuleScript", "LoadingImages": "ModuleScript"}
+    for name, file in {"Loading": "Loading.client.luau", "LoadingRules": "LoadingRules.luau", "LoadingView": "LoadingView.luau"}.items():
+        assert prop(first[name], "Source").strip() == read("src", "ReplicatedFirst", file).strip()
+
+
+def test_imagens_do_carregamento_sao_as_do_assetids(first):
+    """A cópia que viaja com o ReplicatedFirst tem os mesmos IDs do Shared/AssetIds: nada escrito à mão."""
+    ids = dict(re.findall(r'(\w+) = "(rbxassetid://\d+)"', read("src", "ReplicatedStorage", "Shared", "AssetIds.luau")))
+    got = dict(re.findall(r'(\w+) = "(rbxassetid://\d+)"', prop(first["LoadingImages"], "Source")))
+    assert got == {k: ids[k] for k in build.LOADING_IMAGES if k in ids}
+    assert {"kit_i_malote", "kit_i_casa", "kit_aro", "kit_lisa", "kit_pontos", "kit_raios"} <= set(got)
+
+
+def test_imagem_sem_id_fica_de_fora():
+    with_all = prop_source(build.loading_images({"kit_aro": "rbxassetid://1", "capa_carregando": "rbxassetid://2", "outra": "rbxassetid://3"}))
+    assert 'capa_carregando = "rbxassetid://2"' in with_all and "outra" not in with_all
+    without = prop_source(build.loading_images({"kit_aro": "rbxassetid://1"}))
+    assert "capa_carregando" not in without.split("return", 1)[1]
+
+
+def prop_source(inst):
+    return inst.props["Source"][1] if isinstance(inst.props["Source"], tuple) else inst.props["Source"]
+
+
+def test_carregamento_nao_depende_do_resto_do_jogo():
+    """O ReplicatedFirst chega antes de tudo: os scripts dele só pedem uns aos outros."""
+    for name in os.listdir(os.path.join(ROOT, "src", "ReplicatedFirst")):
+        code = re.sub(r"--\[\[.*?\]\]|--[^\n]*", "", read("src", "ReplicatedFirst", name), flags=re.S)
+        assert "ReplicatedStorage" not in code, name
+        for target in re.findall(r"require\(([^\n]*)\)", code):
+            if target == "module":
+                continue  # o LoadingImages, achado na mesma pasta
+            assert re.match(r"(script\.Parent|folder):WaitForChild\(\"Loading\w+\"", target), f"{name}: {target}"
+
+
+def test_o_pacote_leva_o_replicatedfirst():
+    assert 'pack("ReplicatedFirst"' in read("tools", "pacote", "montar.luau")
+    assert re.search(r'for _, key in \{[^}]*"ReplicatedFirst"', read("tools", "pacote", "pacote.py"))
+
+
+def test_modelos_da_cena_existem():
+    """Todo modelo que a cena de abertura pede está registrado no Config.Models (nenhum nome inventado)."""
+    config = read("src", "ReplicatedStorage", "Shared", "Config.luau")
+    block = config.split("Config.Opening = {", 1)[1].split("\n}\n", 1)[0]
+    models = set(re.findall(r"^\t(\w+) = \d{6,},", config, flags=re.M))
+    names = set(re.findall(r'Model = "(\w+)"', block)) | set(re.findall(r'\{ "(\w+)", -?[\d.]+, -?[\d.]+, -?\d+', block))
+    assert len(names) >= 12 and names <= models, names - models
+    sounds = config.split("Config.Sounds = {", 1)[1].split("\n}\n", 1)[0]
+    for name in re.findall(r'\{ [\d.]+, "(\w+)" \}', block):
+        assert re.search(r"\b" + name + r" = \"rbxassetid://\d+\"", sounds), name
+
+
+def test_ninguem_fica_preso_no_titulo():
+    """O título avisa a tela de carregamento em todos os caminhos: pronto, saindo e quando falha."""
+    cut = read("src", "StarterPlayer", "StarterPlayerScripts", "Cutscenes.luau")
+    main = read("src", "StarterPlayer", "StarterPlayerScripts", "ClientMain.client.luau")
+    assert cut.count('SetAttribute("TitleStage", "Pronto")') == 1 and len(re.findall(r"^\t+ready\(\)$", cut, flags=re.M)) == 4
+    assert 'SetAttribute("TitleStage", "Pronto")' in main.split("titleSent = true", 1)[1].split("\n", 3)[1]

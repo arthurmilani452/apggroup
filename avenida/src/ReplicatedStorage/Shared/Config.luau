@@ -1168,7 +1168,8 @@ Config.Cutscenes = {
 		CharWait = 10, -- espera o personagem existir para devolver a câmera (s)
 		Watchdog = 1, -- se a câmera ficar Scriptable sem cutscene, devolve a cada tanto (s)
 		OwnGuiPrefix = "Avenida", -- o título esconde só as telas do jogo com este começo de nome (as do Roblox, não)
-		LogoRotation = -4, PulseEvery = 1.4, PulseAmount = 0.07,
+		LogoY = 0.31, LogoRotation = -4, PulseEvery = 1.4, PulseAmount = 0.07,
+		Stamp = { X = 578, Y = 34, W = 142, H = 54, Rotation = 12 }, -- o selo BETA no logo (o centro dele; a tela de carregamento tem o mesmo)
 		Gold = { 255, 200, 61 },
 		-- voo longo (primeira vez, ~9 s): praça -> avenida até a zona 5 -> volta -> desce até o terreno do jogador
 		Long = {
@@ -1205,6 +1206,73 @@ Config.Cutscenes = {
 	Sewer = { Dive = 0.3, Gate = 0.64, Hold = 1.2, Back = 7, Eye = 7.5, Aim = 2.5, Plunge = 0.55, Near = 14, Rings = 7, Ring = { 74, 104, 120 }, Water = { 92, 190, 236 }, Drops = 6 },
 	-- despistou a polícia: o letreiro e a câmera se afastando (Pull = quantas vezes mais longe, Up = studs mais alto) e voltando
 	Escaped = { Seconds = 1.5, Pull = 0.75, Up = 2.5, Size = 84, Y = 0.28, Fade = 0.3 },
+}
+
+-- A cena de abertura (StarterPlayerScripts/Opening; as contas no Shared/OpeningRules): passa uma vez, para quem entra pela primeira vez
+-- (Tutorial = 0), antes do título. Roube, fuja, fique rico, com o próprio jogador de ladrão, no mapa de verdade. Tudo só na tela dele.
+-- Prepare = o máximo que espera montar os bonecos (s; ainda debaixo da tela de carregamento); TitleStay = sem tocar em nada, o título
+-- depois da cena fecha sozinho (s); Clock = a hora do dia durante a cena; Cast = os atores; Shots = os quadros, na ordem:
+--   Time (s); Verb = a palavra grande e Color a do estouro dela; Camera From -> To (mundo), Fov em graus; Still = o segundo mostrado com
+--   "menos movimento" (tudo parado); Actors: Path = { segundo, x, y, z }, Yaw = giro parado (graus), Clips = Shared/BodyClips;
+--   Props = os modelos do Blender que entram só na cena (Turn = o giro que deixa a frente do modelo para onde ele vai); Take = o item
+--   que sai do lugar dele na loja (o de verdade só fica escondido na tela, enquanto isso)
+-- O quadro "rico" é montado num gramado no céu (Stage; Hills = os morros do fundo: x, z, raio, quanto afunda): a base de verdade pode
+-- estar com dono.
+Config.Opening = {
+	Prepare = 4, TitleStay = 8, Clock = 15.6, DisplayOrder = 29, Fov = 58, Flash = 0.16,
+	Cast = { Robber = { Bag = true }, Cop1 = { Cop = true }, Cop2 = { Cop = true }, Cop3 = { Cop = true } },
+	Stage = { 0, 900, 0 },
+	Hills = { { -95, -150, 95, 62 }, { 60, -190, 120, 78 }, { 170, -120, 80, 50 }, { -210, -90, 90, 58 } },
+	Shots = {
+		{ -- a avenida, a joalheria e o ladrão correndo para a porta
+			Id = "loja", Time = 1.9, Still = 1.1, Verb = "OPENING_ROB", Sounds = { { 0, "Heist" } },
+			Camera = { From = { Pos = { 1034, 12, -12 }, Look = { 992, 10.5, 24 } }, To = { Pos = { 1013, 5, -2 }, Look = { 994, 8.5, 26 } }, Ease = "Out" },
+			Actors = { { Who = "Robber", Path = { { 0, 1021, 0.12, 5 }, { 1, 997, 0.12, 9 }, { 1.9, 995, 0.3, 27 } } } },
+		},
+		{ -- a coroa sai do pedestal para o saco, e o alarme toca
+			Id = "coroa", Time = 2.1, Still = 0.6, Verb = "OPENING_ROB", Sounds = { { 1.1, "Grab_Epico" } },
+			Camera = { From = { Pos = { 1005.5, 8.6, 58 }, Look = { 993.5, 4.6, 65.5 } }, To = { Pos = { 1002.6, 6.8, 59.6 }, Look = { 993.8, 4.6, 64.5 } }, Ease = "InOut" },
+			Actors = { { Who = "Robber", Path = { { 0, 985, 0.2, 57 }, { 0.45, 994.6, 0.2, 62.6 }, { 1.45, 994.6, 0.2, 62.61 }, { 2.1, 983, 0.2, 54 } }, Face = { 995, 67 },
+				Clips = { { Name = "GrabCash", T = 0.45, Seconds = 0.9 } } } },
+			Take = { Model = "ItemCoroa", Shop = "Joalheria", Slot = 5, At = { 995, 4.25, 67 }, To = { 994.6, 3.7, 61.5 }, Leave = 0.65, Land = 1.1, Lift = 2.4 },
+			Alarm = 1.1,
+		},
+		{ -- a fuga pela avenida: o saco nas costas, três policiais e a viatura atrás
+			Id = "rua", Time = 2.3, Still = 1.1, Verb = "OPENING_RUN", Shake = 0.09, Alarm = 0,
+			Camera = { From = { Pos = { 782.5, 3.3, -10 }, Look = { 769.5, 5.6, 1 } }, To = { Pos = { 831.5, 2.9, -9 }, Look = { 818.5, 5.5, 1.2 } } },
+			Actors = {
+				{ Who = "Robber", Path = { { 0, 775, 0.12, -1 }, { 2.3, 824, 0.12, -1 } }, Clips = { { Name = "Carry", T = 0 } } },
+				{ Who = "Cop1", Path = { { 0, 765, 0.12, 3 }, { 2.3, 815, 0.12, 3 } } },
+				{ Who = "Cop2", Path = { { 0, 762.5, 0.12, -2.4 }, { 2.3, 812.5, 0.12, -2.4 } } },
+				{ Who = "Cop3", Path = { { 0, 760, 0.12, 6.4 }, { 2.3, 810, 0.12, 6.4 } } },
+			},
+			Props = { { Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 748, 0.12, -6 }, { 2.3, 804, 0.12, -6 } } } },
+		},
+		{ -- a casca de banana: o primeiro policial escorrega
+			Id = "casca", Time = 1.7, Still = 0.95, Verb = "OPENING_RUN", Alarm = 0, Sounds = { { 0.7, "Slip" } },
+			Camera = { From = { Pos = { 893, 3, 17 }, Look = { 896, 5, 0 } }, To = { Pos = { 899, 2.6, 15.5 }, Look = { 902.5, 4.7, 0 } }, Ease = "InOut" },
+			Actors = {
+				{ Who = "Robber", Path = { { 0, 893, 0.12, 0 }, { 1.7, 925, 0.12, 0 } }, Clips = { { Name = "Carry", T = 0 } } },
+				{ Who = "Cop1", Path = { { 0, 883, 0.12, 0.4 }, { 0.7, 898, 0.12, 0.4 }, { 1.05, 901.5, 0.12, 0.4 } }, Clips = { { Name = "Slip", T = 0.68, Seconds = 2.4 } } },
+				{ Who = "Cop2", Path = { { 0, 876, 0.12, -3 }, { 1.05, 892, 0.12, -3 } } },
+			},
+			Props = { { Model = "CascaBanana", Path = { { 0, 898, 0.12, 0.4 } } } },
+		},
+		{ -- na base: a casa cresce até a mansão, a riqueza se junta e chove dinheiro
+			Id = "rico", Time = 3, Still = 2.6, Verb = "OPENING_RICH", Sounds = { { 0, "Notas" }, { 0.7, "Tchaching" }, { 1.25, "Tchaching" }, { 1.8, "LevelUp" } }, Stage = true, Money = 1000000, Star = { -5.5, 24 },
+			Camera = { From = { Pos = { 15, 8, 46 }, Look = { 0, 9.5, 0 } }, To = { Pos = { 7, 5, 39 }, Look = { -0.5, 11, 0 } }, Ease = "Out" },
+			Actors = { { Who = "Robber", Crown = true, Path = { { 0, -14, 0, 24 }, { 0.45, -5.5, 0, 24 } }, Face = { 5, 40 }, Clips = { { Name = "Escaped", T = 0.5, Seconds = 2.4 } } } },
+			Houses = { { T = 0, Model = "Casa1" }, { T = 0.7, Model = "Casa2" }, { T = 1.25, Model = "Casa3" }, { T = 1.8, Model = "Casa4" } },
+			-- o que fica em volta: { modelo, x, z, giro, tamanho, o segundo em que aparece }
+			Set = {
+				{ "Coqueiro", -22, -4, 20, 1, 0 }, { "Coqueiro", 23, -9, 200, 1.1, 0 }, { "ArvoreFlorida", 24, 6, 0, 1, 0 },
+				{ "Cofre", -14, 17, 28, 1.3, 0.7 }, { "Malote", 3.4, 24, 20, 1.5, 1 }, { "Malote", 5.6, 22.5, -30, 1.2, 1.15 },
+				{ "ItemDiamanteGigante", 13, 18, 0, 0.9, 1.4 },
+			},
+		},
+	},
+	-- a chuva de notas do quadro "rico" (studs): quantas, a área em volta da casa, de que altura e a que velocidade
+	Notes = { Count = 36, Wide = 46, Deep = 34, High = 26, Fall = 9, Size = { 2, 0.12, 1.05 } },
 }
 
 -- "ASSALTO!" na tela quando o malote vai para a mão (parte D, Task 7): texto grande entra, segura e some; soco de FOV e tremida

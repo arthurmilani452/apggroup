@@ -8,8 +8,8 @@ Pacote do jogo: o jeito de atualizar o lugar quando publicar por arquivo não fu
 Publicar um arquivo por cima de um jogo de grupo com edição em equipe dá "Save failed. Server is busy" (no Studio e na
 Open Cloud). O pacote contorna: ele leva o conteúdo do lugar gerado (avenida/place/AvenidaDoAssalto.rbxlx) como um
 modelo do grupo. No Studio, com o jogo da Avenida aberto (edição em equipe), uma linha na barra de comandos carrega o
-pacote e o Instalar troca o conteúdo do lugar pelo dele (Lighting, ReplicatedStorage, ServerScriptService,
-StarterPlayerScripts e Workspace; o terreno é limpo, o jogo cria o dele ao rodar) e acerta as propriedades que o gerador
+pacote e o Instalar troca o conteúdo do lugar pelo dele (Lighting, ReplicatedFirst, ReplicatedStorage,
+ServerScriptService, StarterPlayerScripts e Workspace; o terreno é limpo, o jogo cria o dele ao rodar) e acerta as propriedades que o gerador
 põe nos serviços. Depois é só File > Publish to Roblox. O Instalar não faz nada fora do lugar da Avenida (PlaceId).
 
 A primeira vez cria o modelo e grava o ID em avenida/tools/pacote/pacote.json; as próximas mandam uma versão nova do
@@ -56,13 +56,14 @@ return function(pkg: Instance): string
 	end
 	local targets = {
 		Lighting = game:GetService("Lighting"),
+		ReplicatedFirst = game:GetService("ReplicatedFirst"),
 		ReplicatedStorage = game:GetService("ReplicatedStorage"),
 		ServerScriptService = game:GetService("ServerScriptService"),
 		StarterPlayerScripts = game:GetService("StarterPlayer"):FindFirstChildOfClass("StarterPlayerScripts"),
 		Workspace = workspace,
 	}
 	local report = {}
-	for _, key in { "Lighting", "ReplicatedStorage", "ServerScriptService", "StarterPlayerScripts", "Workspace" } do
+	for _, key in { "Lighting", "ReplicatedFirst", "ReplicatedStorage", "ServerScriptService", "StarterPlayerScripts", "Workspace" } do
 		local from = pkg:FindFirstChild(key)
 		local target = targets[key]
 		if from and target then

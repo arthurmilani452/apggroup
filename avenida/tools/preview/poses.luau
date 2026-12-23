@@ -5,7 +5,8 @@
 	entrada: [ { "clip": "Punch", "t": 0.1 }, ... ]  (sem "t": o clipe inteiro, 1 quadro a cada 1/30 s, com "all": true)
 	saída:   [ { "clip", "t", "parts": { peça: [x, y, z, r00..r22] } } ]  com a raiz (HumanoidRootPart) na origem
 	também: { "cloud": 16 } -> { "balls": as bolas do EscapeFxRules.Cloud }, e { "sewer": 0.5 } -> { "part", "u", "dark", "rings", "dive": [atrás, altura, mira] } da cena
-	do bueiro (CutRules, com os números do Config.Cutscenes.Sewer)
+	do bueiro (CutRules, com os números do Config.Cutscenes.Sewer), e { "base": { junta: [x, y, z em graus] }, "clip": "Carry", "t": 0.2 }: a pose
+	dada, com o clipe (opcional) por cima, como o BodyAnim faz com a corrida do Roblox (a cena de abertura, abertura.py)
 ]]
 
 local fs = require("@lune/fs")
@@ -87,6 +88,20 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 			rings[i] = Cut.Ring(u, i, cfg.Rings)
 		end
 		table.insert(out, { part = part, u = u, dark = dark, rings = rings, dive = { Cut.Dive(u, cfg) } } :: any)
+		continue
+	end
+	if ask.base then
+		local angles: { [string]: { number } } = {}
+		for joint, v in ask.base do
+			angles[joint] = { math.rad(v[1]), math.rad(v[2]), math.rad(v[3]), v[4] or 0, v[5] or 0, v[6] or 0 }
+		end
+		if ask.clip then
+			local over = BodyClips.Get(ask.clip) or error("clipe que não existe: " .. tostring(ask.clip))
+			for joint, v in BodyClips.Sample(over, BodyClips.Cursor(over, ask.t, ask.seconds) :: number) do
+				angles[joint] = v
+			end
+		end
+		table.insert(out, { parts = solve(angles) } :: any)
 		continue
 	end
 	local clip = BodyClips.Get(ask.clip) or error("clipe que não existe: " .. tostring(ask.clip))

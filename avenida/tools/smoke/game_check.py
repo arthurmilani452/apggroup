@@ -2381,6 +2381,15 @@ end
 makeFolder(ReplicatedStorage, "Shared", SHARED_SOURCES)
 makeFolder(ServerScriptService, "Game", GAME_SOURCES)
 
+-- as contas da tela de carregamento moram no ReplicatedFirst
+for _, item in FIRST_SOURCES do
+	local first = game:GetService("ReplicatedFirst")
+	local old = first:FindFirstChild(item[1])
+	if old then old:Destroy() end
+	local m = Instance.new("ModuleScript")
+	m.Name, m.Source, m.Parent = item[1], item[2], first
+end
+
 """
 
 SPECS_BLOCK = """
@@ -2446,6 +2455,7 @@ def build_specs_script():
     game = [(n, t) for n, t in modules(GAME) if n in game_names]
     return "\n".join([
         "local SHARED_SOURCES = " + lua_list(modules(SHARED)),
+        "local FIRST_SOURCES = " + lua_list([("LoadingRules", read(os.path.join(SRC, "ReplicatedFirst", "LoadingRules.luau")))]),
         "local GAME_SOURCES = " + lua_list(game),
         "local SPEC_SOURCES = " + lua_list(spec_list),
         "local SPEC_FILES = " + files,
