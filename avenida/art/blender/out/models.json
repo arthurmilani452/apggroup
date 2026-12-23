@@ -24156,5 +24156,1063 @@
   },
   "drawn": 375,
   "script": "LojinhasItens.py"
+ },
+ {
+  "name": "BalcaoRelojoeiro",
+  "triangles": 626,
+  "limit": 700,
+  "parts": [
+   "Cobre_C46F3E_Metal",
+   "Corpo_2B2F45",
+   "Latao_D9AC48_Metal",
+   "Luz_FFF0B0_Neon",
+   "Mostrador_FFF3D6",
+   "Painel_5F7D5A",
+   "Pivot",
+   "Rodape_5A3420",
+   "Tampo_7A4A2C",
+   "Tinta_23253A",
+   "Vermelho_C93A3A"
+  ],
+  "part_centers": {
+   "Cobre_C46F3E_Metal": [
+    -0.8,
+    3.09,
+    -0.2
+   ],
+   "Corpo_2B2F45": [
+    -0.0,
+    1.525,
+    0.1
+   ],
+   "Latao_D9AC48_Metal": [
+    0.0,
+    2.315,
+    -0.244
+   ],
+   "Luz_FFF0B0_Neon": [
+    -2.315,
+    3.47,
+    -0.2
+   ],
+   "Mostrador_FFF3D6": [
+    1.783,
+    3.5,
+    -0.25
+   ],
+   "Painel_5F7D5A": [
+    0.0,
+    2.34,
+    -0.35
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rodape_5A3420": [
+    -0.0,
+    0.16,
+    0.15
+   ],
+   "Tampo_7A4A2C": [
+    0.0,
+    2.85,
+    0.0
+   ],
+   "Tinta_23253A": [
+    1.76,
+    3.435,
+    -0.28
+   ],
+   "Vermelho_C93A3A": [
+    3.0,
+    3.442,
+    -0.175
+   ]
+  },
+  "min": [
+   -4.0,
+   -0.05,
+   -1.5
+  ],
+  "max": [
+   4.0,
+   4.03,
+   1.5
+  ],
+  "center": [
+   0.0,
+   1.99,
+   0.0
+  ],
+  "size": [
+   8.0,
+   4.08,
+   3.0
+  ],
+  "longest": 8.0,
+  "pivot": true,
+  "drawn": 686,
+  "script": "LojinhasMoveis.py"
+ },
+ {
+  "name": "EstanteBrinquedos",
+  "triangles": 698,
+  "limit": 700,
+  "parts": [
+   "Azul_2F7DD1",
+   "Branco_FFFDF5",
+   "Creme_FFE0B0",
+   "Fundo_BFE0F7",
+   "Laranja_FF8A2A",
+   "Moldura_E8453C",
+   "Pivot",
+   "Prateleira_FFC928",
+   "Tinta_23253A",
+   "Urso_C47F42",
+   "Verde_4DB65A"
+  ],
+  "part_centers": {
+   "Azul_2F7DD1": [
+    0.115,
+    3.135,
+    -0.0
+   ],
+   "Branco_FFFDF5": [
+    0.281,
+    3.225,
+    -0.0
+   ],
+   "Creme_FFE0B0": [
+    2.3,
+    3.9,
+    -0.451
+   ],
+   "Fundo_BFE0F7": [
+    0.0,
+    4.014,
+    1.2
+   ],
+   "Laranja_FF8A2A": [
+    -0.119,
+    3.885,
+    0.05
+   ],
+   "Moldura_E8453C": [
+    0.0,
+    3.974,
+    0.05
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Prateleira_FFC928": [
+    0.0,
+    5.19,
+    -0.025
+   ],
+   "Tinta_23253A": [
+    1.9,
+    4.836,
+    -0.431
+   ],
+   "Urso_C47F42": [
+    2.3,
+    3.631,
+    -0.005
+   ],
+   "Verde_4DB65A": [
+    -0.345,
+    3.475,
+    0.0
+   ]
+  },
+  "min": [
+   -4.0,
+   -0.05,
+   -1.25
+  ],
+  "max": [
+   4.0,
+   7.97,
+   1.25
+  ],
+  "center": [
+   0.0,
+   3.96,
+   0.0
+  ],
+  "size": [
+   8.0,
+   8.02,
+   2.5
+  ],
+  "longest": 8.02,
+  "pivot": true,
+  "drawn": 698,
+  "script": "LojinhasMoveis.py"
+ },
+ {
+  "name": "Fliperama",
+  "triangles": 564,
+  "limit": 700,
+  "parts": [
+   "Bola_FF4B4B",
+   "Botao2_FFC928",
+   "Botao3_FFFDF5",
+   "Botao_23E5E0",
+   "Fio_FF3EA5_Neon",
+   "Frente_141A40",
+   "Lado_4B3BA8",
+   "Letreiro_23E5E0_Neon",
+   "Manche_C9D3E2",
+   "Moldura_23253A",
+   "Painel_FF3EA5",
+   "Pivot",
+   "Pixel2_FFFDF5_Neon",
+   "Pixel_FFC928_Neon",
+   "Tela_1F6BFF_Neon"
+  ],
+  "part_centers": {
+   "Bola_FF4B4B": [
+    0.75,
+    3.89,
+    -1.201
+   ],
+   "Botao2_FFC928": [
+    -0.6,
+    3.373,
+    -0.958
+   ],
+   "Botao3_FFFDF5": [
+    -1.05,
+    3.326,
+    -1.101
+   ],
+   "Botao_23E5E0": [
+    -0.15,
+    3.326,
+    -1.101
+   ],
+   "Fio_FF3EA5_Neon": [
+    -0.017,
+    3.425,
+    -0.962
+   ],
+   "Frente_141A40": [
+    0.0,
+    3.465,
+    0.075
+   ],
+   "Lado_4B3BA8": [
+    0.0,
+    3.5,
+    0.015
+   ],
+   "Letreiro_23E5E0_Neon": [
+    0.0,
+    6.29,
+    -0.71
+   ],
+   "Manche_C9D3E2": [
+    0.743,
+    3.538,
+    -1.077
+   ],
+   "Moldura_23253A": [
+    0.0,
+    4.453,
+    -0.346
+   ],
+   "Painel_FF3EA5": [
+    0.0,
+    3.175,
+    -1.01
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Pixel2_FFFDF5_Neon": [
+    0.0,
+    4.02,
+    -0.411
+   ],
+   "Pixel_FFC928_Neon": [
+    0.0,
+    3.012,
+    -0.797
+   ],
+   "Tela_1F6BFF_Neon": [
+    0.0,
+    4.457,
+    -0.299
+   ]
+  },
+  "min": [
+   -1.73,
+   -0.05,
+   -1.779
+  ],
+  "max": [
+   1.73,
+   7.0,
+   1.75
+  ],
+  "center": [
+   0.0,
+   3.475,
+   -0.015
+  ],
+  "size": [
+   3.46,
+   7.05,
+   3.529
+  ],
+  "longest": 7.05,
+  "pivot": true,
+  "drawn": 619,
+  "script": "LojinhasMoveis.py"
+ },
+ {
+  "name": "FornoPadaria",
+  "triangles": 688,
+  "limit": 700,
+  "parts": [
+   "Abobada_F0C9A0",
+   "Base2_F2E3C6",
+   "Base_0F5B66",
+   "Brasa_FF9A2E_Neon",
+   "Chama_FFE07A_Neon",
+   "Escuro_2E1C18",
+   "Lenha2_FFDDA1",
+   "Lenha_A8713F",
+   "Pao_D9893B",
+   "Pivot",
+   "Tijolo_C9583F",
+   "Tijolo_E0785A"
+  ],
+  "part_centers": {
+   "Abobada_F0C9A0": [
+    -0.0,
+    4.45,
+    0.475
+   ],
+   "Base2_F2E3C6": [
+    -0.0,
+    1.5,
+    0.225
+   ],
+   "Base_0F5B66": [
+    -0.0,
+    4.0,
+    0.125
+   ],
+   "Brasa_FF9A2E_Neon": [
+    -0.0,
+    3.75,
+    0.625
+   ],
+   "Chama_FFE07A_Neon": [
+    0.01,
+    3.525,
+    0.275
+   ],
+   "Escuro_2E1C18": [
+    0.0,
+    2.525,
+    -0.225
+   ],
+   "Lenha2_FFDDA1": [
+    -0.017,
+    2.024,
+    -0.925
+   ],
+   "Lenha_A8713F": [
+    0.0,
+    1.669,
+    0.0
+   ],
+   "Pao_D9893B": [
+    0.0,
+    3.29,
+    -0.7
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tijolo_C9583F": [
+    0.0,
+    5.468,
+    0.004
+   ],
+   "Tijolo_E0785A": [
+    0.0,
+    4.08,
+    -1.225
+   ]
+  },
+  "min": [
+   -3.5,
+   -0.05,
+   -2.0
+  ],
+  "max": [
+   3.5,
+   8.0,
+   2.0
+  ],
+  "center": [
+   0.0,
+   3.975,
+   0.0
+  ],
+  "size": [
+   7.0,
+   8.05,
+   4.0
+  ],
+  "longest": 8.05,
+  "pivot": true,
+  "drawn": 690,
+  "script": "LojinhasMoveis.py"
+ },
+ {
+  "name": "FreezerSorvete",
+  "triangles": 594,
+  "limit": 700,
+  "parts": [
+   "Casca_F0B460",
+   "Chocolate_6B3A23",
+   "Corpo_2EC4B6",
+   "Creme_FFE39A",
+   "Menta_7FE0C8",
+   "Pivot",
+   "Rodape_FF6F61",
+   "Tampo_FFFDF5",
+   "Uva_9B7BE0",
+   "Vidro_B0E2F8_Glass"
+  ],
+  "part_centers": {
+   "Casca_F0B460": [
+    0.0,
+    1.4,
+    -1.405
+   ],
+   "Chocolate_6B3A23": [
+    -2.775,
+    3.056,
+    -0.45
+   ],
+   "Corpo_2EC4B6": [
+    -0.0,
+    1.425,
+    0.075
+   ],
+   "Creme_FFE39A": [
+    0.463,
+    3.056,
+    0.12
+   ],
+   "Menta_7FE0C8": [
+    -0.925,
+    3.056,
+    -0.45
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rodape_FF6F61": [
+    -0.0,
+    1.716,
+    0.125
+   ],
+   "Tampo_FFFDF5": [
+    0.0,
+    3.22,
+    0.0
+   ],
+   "Uva_9B7BE0": [
+    1.85,
+    3.056,
+    0.69
+   ],
+   "Vidro_B0E2F8_Glass": [
+    0.0,
+    3.275,
+    -0.9
+   ]
+  },
+  "min": [
+   -4.0,
+   -0.05,
+   -1.5
+  ],
+  "max": [
+   4.0,
+   3.99,
+   1.5
+  ],
+  "center": [
+   0.0,
+   1.97,
+   0.0
+  ],
+  "size": [
+   8.0,
+   4.04,
+   3.0
+  ],
+  "longest": 8.0,
+  "pivot": true,
+  "drawn": 594,
+  "script": "LojinhasMoveis.py"
+ },
+ {
+  "name": "MaquinaGarra",
+  "triangles": 674,
+  "limit": 700,
+  "parts": [
+   "Base_4B3BA8",
+   "Bicho1_FF8FB0",
+   "Bicho2_FFD84D",
+   "Bicho3_7FE0C8",
+   "Bola_FF4B4B",
+   "Coluna_FF3EA5",
+   "Estrela2_FFC928",
+   "Estrela_FFC928_Neon",
+   "Fio_23E5E0_Neon",
+   "Fundo_3A2A86",
+   "Manche_C9D3E2",
+   "Olho_23253A",
+   "Pivot",
+   "Rodape_141A40",
+   "Trilho_9AA7BD_Metal",
+   "Vidro_B0E2F8_Glass"
+  ],
+  "part_centers": {
+   "Base_4B3BA8": [
+    0.0,
+    3.94,
+    0.05
+   ],
+   "Bicho1_FF8FB0": [
+    1.33,
+    3.782,
+    -0.55
+   ],
+   "Bicho2_FFD84D": [
+    0.0,
+    3.594,
+    -1.1
+   ],
+   "Bicho3_7FE0C8": [
+    -1.33,
+    3.649,
+    -0.5
+   ],
+   "Bola_FF4B4B": [
+    -1.0,
+    2.66,
+    -2.29
+   ],
+   "Coluna_FF3EA5": [
+    0.0,
+    5.5,
+    0.04
+   ],
+   "Estrela2_FFC928": [
+    -0.15,
+    1.5,
+    -2.3
+   ],
+   "Estrela_FFC928_Neon": [
+    0.0,
+    7.373,
+    -2.45
+   ],
+   "Fio_23E5E0_Neon": [
+    0.0,
+    4.51,
+    0.01
+   ],
+   "Fundo_3A2A86": [
+    -0.0,
+    4.85,
+    2.4
+   ],
+   "Manche_C9D3E2": [
+    -1.0,
+    2.425,
+    -2.28
+   ],
+   "Olho_23253A": [
+    -0.014,
+    3.699,
+    -1.404
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rodape_141A40": [
+    0.0,
+    0.9,
+    -0.01
+   ],
+   "Trilho_9AA7BD_Metal": [
+    0.0,
+    5.519,
+    0.194
+   ],
+   "Vidro_B0E2F8_Glass": [
+    0.0,
+    4.85,
+    0.07
+   ]
+  },
+  "min": [
+   -2.5,
+   -0.05,
+   -2.5
+  ],
+  "max": [
+   2.5,
+   8.0,
+   2.5
+  ],
+  "center": [
+   0.0,
+   3.975,
+   0.0
+  ],
+  "size": [
+   5.0,
+   8.05,
+   5.0
+  ],
+  "longest": 8.05,
+  "pivot": true,
+  "drawn": 686,
+  "script": "LojinhasMoveis.py"
+ },
+ {
+  "name": "MesaSorvete",
+  "triangles": 607,
+  "limit": 700,
+  "parts": [
+   "Bolinha_FFC928",
+   "Casca_F0B460",
+   "Chocolate_6B3A23",
+   "Creme_FFE39A",
+   "Gomo_FF6F61",
+   "Pe_FFFDF5",
+   "Pivot",
+   "Taca_BFE6F2",
+   "Tampo_2EC4B6"
+  ],
+  "part_centers": {
+   "Bolinha_FFC928": [
+    0.0,
+    6.8,
+    0.0
+   ],
+   "Casca_F0B460": [
+    -0.0,
+    1.65,
+    0.38
+   ],
+   "Chocolate_6B3A23": [
+    0.75,
+    3.43,
+    -0.35
+   ],
+   "Creme_FFE39A": [
+    -0.933,
+    3.682,
+    -0.5
+   ],
+   "Gomo_FF6F61": [
+    -0.01,
+    4.005,
+    0.0
+   ],
+   "Pe_FFFDF5": [
+    0.0,
+    3.375,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Taca_BFE6F2": [
+    -0.72,
+    3.3,
+    -0.5
+   ],
+   "Tampo_2EC4B6": [
+    0.0,
+    2.83,
+    0.0
+   ]
+  },
+  "min": [
+   -2.02,
+   -0.05,
+   -2.0
+  ],
+  "max": [
+   2.0,
+   7.0,
+   2.0
+  ],
+  "center": [
+   -0.01,
+   3.475,
+   0.0
+  ],
+  "size": [
+   4.02,
+   7.05,
+   4.0
+  ],
+  "longest": 7.05,
+  "pivot": true,
+  "drawn": 629,
+  "script": "LojinhasMoveis.py"
+ },
+ {
+  "name": "RelogioPendulo",
+  "triangles": 623,
+  "limit": 700,
+  "parts": [
+   "Cobre_C46F3E_Metal",
+   "Fundo_3B2216",
+   "Latao_D9AC48_Metal",
+   "Madeira_7A4A2C",
+   "Mostrador_FFF3D6",
+   "Pedra_5A3420",
+   "Pendulo_D9AC48_Metal",
+   "Pendulo_F6D27A_Metal",
+   "Pivot",
+   "Tinta_23253A",
+   "Vidro_B0E2F8_Glass"
+  ],
+  "part_centers": {
+   "Cobre_C46F3E_Metal": [
+    -0.006,
+    4.4,
+    -0.1
+   ],
+   "Fundo_3B2216": [
+    -0.0,
+    3.825,
+    0.55
+   ],
+   "Latao_D9AC48_Metal": [
+    0.0,
+    5.62,
+    0.005
+   ],
+   "Madeira_7A4A2C": [
+    0.0,
+    4.56,
+    0.115
+   ],
+   "Mostrador_FFF3D6": [
+    0.0,
+    6.95,
+    -1.08
+   ],
+   "Pedra_5A3420": [
+    0.0,
+    3.87,
+    -0.0
+   ],
+   "Pendulo_D9AC48_Metal": [
+    -0.006,
+    3.932,
+    0.15
+   ],
+   "Pendulo_F6D27A_Metal": [
+    0.0,
+    2.98,
+    0.03
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tinta_23253A": [
+    -0.084,
+    7.058,
+    -1.155
+   ],
+   "Vidro_B0E2F8_Glass": [
+    0.0,
+    3.825,
+    -0.74
+   ]
+  },
+  "min": [
+   -1.5,
+   -0.05,
+   -1.25
+  ],
+  "max": [
+   1.5,
+   9.0,
+   1.25
+  ],
+  "center": [
+   0.0,
+   4.475,
+   -0.0
+  ],
+  "size": [
+   3.0,
+   9.05,
+   2.5
+  ],
+  "longest": 9.05,
+  "pivot": true,
+  "spin_axes": {
+   "Pendulo": {
+    "point": [
+     0.0,
+     5.3,
+     -0.15
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 631,
+  "script": "LojinhasMoveis.py"
+ },
+ {
+  "name": "TremBrinquedo",
+  "triangles": 683,
+  "limit": 700,
+  "parts": [
+   "Cabine_2F7DD1",
+   "Caldeira_E8453C",
+   "Creme_FFE0B0",
+   "Cubo_FFC928",
+   "Dormente_A8713F",
+   "Farol_FFF3B0_Neon",
+   "Janela_BFE6F2",
+   "Pivot",
+   "Tinta_23253A",
+   "Trilho_C9D3E2",
+   "Urso_C47F42",
+   "Vagao2_FF8A2A",
+   "Vagao_4DB65A"
+  ],
+  "part_centers": {
+   "Cabine_2F7DD1": [
+    0.725,
+    1.7,
+    0.0
+   ],
+   "Caldeira_E8453C": [
+    -0.01,
+    1.295,
+    -0.133
+   ],
+   "Creme_FFE0B0": [
+    -2.9,
+    2.518,
+    -0.37
+   ],
+   "Cubo_FFC928": [
+    0.03,
+    1.5,
+    -0.04
+   ],
+   "Dormente_A8713F": [
+    0.0,
+    0.09,
+    -0.05
+   ],
+   "Farol_FFF3B0_Neon": [
+    3.79,
+    1.6,
+    0.0
+   ],
+   "Janela_BFE6F2": [
+    1.55,
+    1.925,
+    -0.835
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tinta_23253A": [
+    -0.075,
+    1.8,
+    0.0
+   ],
+   "Trilho_C9D3E2": [
+    0.0,
+    0.22,
+    -0.7
+   ],
+   "Urso_C47F42": [
+    -2.9,
+    2.327,
+    -0.054
+   ],
+   "Vagao2_FF8A2A": [
+    -2.9,
+    1.2,
+    -0.0
+   ],
+   "Vagao_4DB65A": [
+    -0.55,
+    1.89,
+    -0.0
+   ]
+  },
+  "min": [
+   -4.0,
+   -0.05,
+   -1.3
+  ],
+  "max": [
+   4.0,
+   3.025,
+   1.2
+  ],
+  "center": [
+   0.0,
+   1.488,
+   -0.05
+  ],
+  "size": [
+   8.0,
+   3.075,
+   2.5
+  ],
+  "longest": 8.0,
+  "pivot": true,
+  "drawn": 693,
+  "script": "LojinhasMoveis.py"
+ },
+ {
+  "name": "VitrinePaes",
+  "triangles": 681,
+  "limit": 700,
+  "parts": [
+   "Azulejo_F2E3C6",
+   "Corpo_E8674F",
+   "Miolo_FFDDA1",
+   "Pao_C67A2E",
+   "Pao_D9893B",
+   "Pivot",
+   "Rodape_0F5B66",
+   "Rosca_6B3A23",
+   "Rosca_FF6F61",
+   "Tampo_FFFDF5",
+   "Vidro_B0E2F8_Glass"
+  ],
+  "part_centers": {
+   "Azulejo_F2E3C6": [
+    0.0,
+    1.76,
+    0.05
+   ],
+   "Corpo_E8674F": [
+    -0.0,
+    2.01,
+    0.1
+   ],
+   "Miolo_FFDDA1": [
+    -0.022,
+    3.385,
+    0.013
+   ],
+   "Pao_C67A2E": [
+    0.0,
+    3.18,
+    0.1
+   ],
+   "Pao_D9893B": [
+    0.0,
+    2.715,
+    -0.36
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rodape_0F5B66": [
+    -0.0,
+    0.16,
+    0.175
+   ],
+   "Rosca_6B3A23": [
+    -2.717,
+    2.23,
+    -0.5
+   ],
+   "Rosca_FF6F61": [
+    0.883,
+    2.23,
+    -0.5
+   ],
+   "Tampo_FFFDF5": [
+    0.0,
+    2.85,
+    0.025
+   ],
+   "Vidro_B0E2F8_Glass": [
+    0.0,
+    2.835,
+    -1.0
+   ]
+  },
+  "min": [
+   -4.0,
+   -0.05,
+   -1.45
+  ],
+  "max": [
+   4.0,
+   4.0,
+   1.5
+  ],
+  "center": [
+   0.0,
+   1.975,
+   0.025
+  ],
+  "size": [
+   8.0,
+   4.05,
+   2.95
+  ],
+  "longest": 8.0,
+  "pivot": true,
+  "drawn": 684,
+  "script": "LojinhasMoveis.py"
  }
 ]

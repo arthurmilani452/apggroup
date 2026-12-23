@@ -68,6 +68,14 @@ def test_facades(loja):
     assert row["min"][2] >= -3.5 - 0.05 and row["max"][2] <= 0.6 + 0.05
 
 
+@pytest.mark.parametrize("name", MOVEIS)
+def test_moveis_nas_medidas_do_contrato(name):
+    """Ficam de costas para a parede do fundo e de frente para a porta: por trás podem ser abertos, na frente não."""
+    row = _confere(name, MOVEIS[name], 700, "LojinhasMoveis.py")
+    vidro = [part for part in row["parts"] if part.endswith("_Glass")]
+    assert bool(vidro) == (name in ("VitrinePaes", "FreezerSorvete", "MaquinaGarra", "RelogioPendulo")), (name, vidro)
+
+
 @pytest.mark.parametrize("name", ITENS)
 def test_items(name):
     """O item inteiro gira em pé (rótulo Item, como os do Itens.py), cabe na vitrine do pedestal e tem uns 2,4 de altura."""
