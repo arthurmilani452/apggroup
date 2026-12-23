@@ -1,4 +1,4 @@
-"""Os painéis do ranking na praça (builder/ranking.py): os dois, de frente para o disco de nascer e à vista dele, fora dos caminhos, leves,
+"""Os painéis do ranking na praça (builder/ranking.py): um de cada lado da entrada da avenida, à vista do disco de nascer, fora dos caminhos, leves,
 com a tela que o RankingBoards escreve e o ponto do boneco do primeiro lugar."""
 import math
 import os
@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "builder"))
 
 import common  # noqa: E402
 import ranking  # noqa: E402
-from acabamento import SPAWN_AT, SPAWN_SIZE  # noqa: E402
+from acabamento import SPAWN_AT  # noqa: E402
 from test_blender_models import rows  # noqa: E402
 from test_builder import _attrs, _blocking, _box, _corners, _hits_rect, _kids, _name, _parts, _pos, _size, _walk, _workspace  # noqa: E402
 from test_em_breve import _config_models  # noqa: E402
@@ -79,21 +79,22 @@ def test_screen_matches_the_contract(tmp_path):
         assert ("Statue" in _kids(kids["Anchor"])) == (name == "Board_Now")
 
 
-def test_boards_face_the_spawn_disc_and_do_not_hide_each_other(tmp_path):
+def test_boards_flank_the_avenue_facing_the_spawn_disc_and_do_not_hide_each_other(tmp_path):
     _, boards = _boards(tmp_path)
     spans = []
     for name, board in boards.items():
         x, _, z = _pos(_kids(board)["Screen"])
         away = math.hypot(x - SPAWN_AT[0], z - SPAWN_AT[1])
-        assert SPAWN_SIZE / 2 + 6 <= away <= 20, (name, away)
+        assert 30 <= away <= 66, (name, away)  # não colado em quem nasce, e ainda dá para ver de lá
         foot = _foot(board)
-        assert max(math.hypot(*p) for p in foot) <= common.MAP["PlazaRadius"], name
+        assert max(math.hypot(*p) for p in foot) <= common.MAP["PlazaRadius"] + 5, name
+        assert min(abs(p[1]) for p in foot) >= 12, name  # a pista da avenida fica livre
         angles = [math.degrees(math.atan2(pz - SPAWN_AT[1], px - SPAWN_AT[0])) for px, pz in foot]
         spans.append((min(angles), max(angles)))
-        # a frente (-Z da âncora) aponta para o disco
+        # a frente (-Z da âncora) aponta para o lado do disco
         ry = math.radians(ranking.yaw(*_pos(_kids(board)["Anchor"])[::2]))
         to_disc = (SPAWN_AT[0] - x, SPAWN_AT[1] - z)
-        assert (-math.sin(ry) * to_disc[0] - math.cos(ry) * to_disc[1]) / math.hypot(*to_disc) > 0.98, name
+        assert (-math.sin(ry) * to_disc[0] - math.cos(ry) * to_disc[1]) / math.hypot(*to_disc) > 0.94, name
     (a, b), (c, d) = sorted(spans)
     assert b < c, spans  # do disco, um não tapa o outro
 

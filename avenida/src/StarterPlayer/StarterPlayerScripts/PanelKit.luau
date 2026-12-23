@@ -2,7 +2,7 @@
 	PanelKit (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Peças em comum dos painéis grandes (Base e Ferro-Velho), para os dois terem a mesma cara:
 	  • PanelKit.Init(playerGui, toast)  - cria o ScreenGui dos painéis e guarda a função de aviso do ClientMain
-	  • PanelKit.Shell(opts)             - fundo escuro (toque fecha) + painel azul-marinho + cabeçalho + botão X + Esc; só um painel por vez.
+	  • PanelKit.Shell(opts)             - fundo escuro (toque fecha) + o corpo de brinquedo (Toy: casa, vitrine, galpão, mural ou caixa) + placa com o título + botão X + Esc; só um painel por vez.
 	                                       Fecha descendo em Config.UI.Motion.CloseTime (sem receber toque; abrir outro termina na
 	                                       hora). No controle, começa no botão "Primary" e volta para quem abriu
 	  • PanelKit.Plate(...)              - o quadro colorido com os raios de gibi; PanelKit.Sticker(...): o desenho solto por cima dele
@@ -18,7 +18,6 @@ local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
@@ -29,6 +28,8 @@ local PurchaseRules = require(Shared:WaitForChild("PurchaseRules"))
 
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
+local Skin = require(script.Parent:WaitForChild("Skin"))
+local Toy = require(script.Parent:WaitForChild("Toy"))
 
 local C = UI.Colors
 local P = Config.UI.Panel
@@ -99,44 +100,16 @@ end
 ---------------------------------------------------------------------
 -- Painel: fundo, janela, cabeçalho, X, Esc
 ---------------------------------------------------------------------
--- a moldura do celular: o painel vira a capinha, com a tela dentro. Deitado, a câmera fica na esquerda; em pé, em cima.
--- Devolve a tela, a função que a arruma e o raio dos cantos dela
-local function phoneCase(panel: Frame, S: { [string]: any }): (Frame, (boolean) -> (), number)
-	panel.BackgroundColor3 = C.Ink;
-	(panel:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0, S.Radius)
-	local rim = panel:FindFirstChildOfClass("UIStroke") :: UIStroke
-	rim.Color, rim.Thickness = C.Before, 3
-	rim.Name = "Case"
-	local radius = S.Radius - S.Bezel
-	local face = UI.create("Frame", { Name = "Face", BackgroundColor3 = C.Night, ZIndex = 2, Parent = panel }, { UI.corner(radius) })
-	local function dot(name: string, color: Color3): Frame
-		return UI.create("Frame", { Name = name, AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = color, ZIndex = 3, Parent = panel }, { UI.corner(99) })
-	end
-	local lens, speaker, home = dot("Lens", C.Before), dot("Speaker", C.Row), dot("Home", C.Before)
-	return face, function(tall: boolean)
-		local short, long = S.Bezel, S.BezelLong
-		local x, y = if tall then short else long, if tall then long else short
-		face.Position, face.Size = UDim2.fromOffset(x, y), UDim2.new(1, -2 * x, 1, -2 * y)
-		local function at(part: Frame, side: number, along: number, length: number, width: number)
-			local far = if side == 0 then long / 2 else -long / 2
-			part.Position = if tall then UDim2.new(0.5, along, side, far) else UDim2.new(side, far, 0.5, along)
-			part.Size = if tall then UDim2.fromOffset(length, width) else UDim2.fromOffset(width, length)
-		end
-		at(lens, 0, -64, 13, 13)
-		at(speaker, 0, 0, 84, 7)
-		at(home, 1, 0, 120, 6)
-	end, radius
-end
-
 export type PanelShell = {
 	Panel: Frame,
-	Body: Frame,
-	Header: Frame,
+	Body: Frame, -- o miolo, onde a tela põe o conteúdo
+	Room: () -> (number, number), -- a largura e a altura do miolo, em pixels de referência
+	Fitted: BindableEvent, -- dispara quando o miolo muda de tamanho (girou o celular)
 	Close: () -> (),
 }
 
--- opts: Name, Width, Height, Title, HeaderColor (a plaquinha do título), OnClose, TallHeight (altura com o celular em pé),
--- Phone (= Config.UI.Phone): o painel vira um aparelho de celular (moldura grossa, câmera e botões do lado) e a tela fica dentro dele
+-- opts: Name, Width, Height, Title, Theme (o corpo no Toy; o normal é a "caixa"), HeaderColor (a cor da caixa e da placa dela), OnClose,
+-- TallHeight (altura com o celular em pé)
 function PanelKit.Shell(opts: { [string]: any }): PanelShell
 	assert(host, "PanelKit.Init não foi chamado")
 	PanelKit.CloseCurrent()
@@ -164,28 +137,19 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(opts.Width, opts.Height),
-		BackgroundColor3 = C.Night,
-		Skin = false, -- o contorno do kit entra embaixo, depois que se sabe se é o celular
+		Skin = false, -- quem veste o painel é o Toy
 		Active = true, -- tocar dentro do painel não fecha (nem passa para o fundo)
 		SelectionGroup = true,
 		ZIndex = 2,
 		Parent = scrim,
 	}, { UI.corner(P.Radius), UI.border(C.Ink, 5) })
 	UI.autoScale(panel)
-	local radius = P.Radius
-	local face, placeCase = panel, nil
-	if opts.Phone then
-		face, placeCase, radius = phoneCase(panel, opts.Phone)
-	else
-		UI.dress(panel, { Kind = "painel", Top = 6 }) -- por cima do cabeçalho, para esconder os cantos retos
-	end
-	-- a retícula de quadrinho sobe do chão do painel
-	if AssetIds.kit_pontos then
-		UI.create("ImageLabel", {
-			Name = "Halftone", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.new(1, -6, 0, 156), BackgroundTransparency = 1, Image = AssetIds.kit_pontos,
-			ImageColor3 = C.Picked, ImageTransparency = 0.6, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(40, 156), ZIndex = 2, Parent = face,
-		}, { UI.corner(radius) })
-	end
+	local theme = opts.Theme or "caixa"
+	local fit = Toy.Build(panel, theme, opts.Title, opts.HeaderColor)
+	local body = UI.create("Frame", { Name = "Body", BackgroundTransparency = 1, ZIndex = 6, Parent = panel })
+	local fitted = UI.create("BindableEvent", { Name = "Fitted", Parent = panel })
+	local room: Toy.Room
+	local closeButton: TextButton? = nil
 	local aspect = UI.aspect(opts.Width / opts.Height)
 	aspect.Parent = panel
 
@@ -198,9 +162,12 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 		local h = math.min(tall, math.floor(P.MaxHeightFrac * view.Y / scale))
 		panel.Size = UDim2.fromOffset(w, h)
 		aspect.AspectRatio = w / h
-		if placeCase then
-			placeCase(h > w)
+		room = fit(w, h)
+		body.Position, body.Size = UDim2.fromOffset(room.X, room.Y), UDim2.fromOffset(room.W, room.H)
+		if closeButton then
+			closeButton.Position = Toy.CloseAt(theme, math.max(room.K, 0.62))
 		end
+		fitted:Fire()
 	end
 	resize()
 	local viewportConn: RBXScriptConnection? = nil
@@ -208,56 +175,6 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 	if camera then
 		viewportConn = camera:GetPropertyChangedSignal("ViewportSize"):Connect(resize)
 	end
-
-	local header = UI.create("Frame", {
-		Name = "Header",
-		Size = UDim2.new(1, 0, 0, P.HeaderH),
-		BackgroundColor3 = C.NightRow,
-		ZIndex = 3,
-		Parent = face,
-	}, { UI.corner(radius) })
-	-- tapa os cantos de baixo do cabeçalho (só os de cima ficam redondos)
-	UI.create("Frame", {
-		Name = "HeaderFill",
-		Position = UDim2.new(0, 0, 1, -radius),
-		Size = UDim2.new(1, 0, 0, radius),
-		BackgroundColor3 = C.NightRow,
-		BorderSizePixel = 0,
-		ZIndex = 3,
-		Parent = header,
-	})
-	-- o título numa plaquinha torta, na cor do painel, que passa um pouco para fora do contorno (no celular ela fica dentro da tela)
-	local wide = TextService:GetTextSize(opts.Title, P.TitleSize, UI.TitleFont, Vector2.new(4000, 200)).X
-	local plate = UI.create("Frame", {
-		Name = "TitlePlate",
-		Position = UDim2.fromOffset(P.Pad, if opts.Phone then 7 else -9),
-		Size = UDim2.fromOffset(math.min(wide, opts.TitleWidth or 280) + 40, P.HeaderH - 6),
-		Rotation = -1.6,
-		BackgroundColor3 = opts.HeaderColor,
-		Skin = { Button = true },
-		ZIndex = 8,
-		Parent = face,
-	}, { UI.corner(12), UI.border(C.Ink, 4) })
-	UI.label({
-		Name = "Title",
-		Position = UDim2.fromOffset(18, 6),
-		Size = UDim2.new(1, -36, 1, -17),
-		Text = opts.Title,
-		Font = UI.TitleFont,
-		TextColor3 = if opts.HeaderColor == C.Action then C.Ink else C.White,
-		StrokeThickness = if opts.HeaderColor == C.Action then 0 else 3,
-		ZIndex = 9,
-		Parent = plate,
-	})
-
-	local body = UI.create("Frame", {
-		Name = "Body",
-		Position = UDim2.fromOffset(P.Pad, P.HeaderH + P.Pad),
-		Size = UDim2.new(1, -2 * P.Pad, 1, -(P.HeaderH + 2 * P.Pad)),
-		BackgroundTransparency = 1,
-		ZIndex = 3,
-		Parent = face,
-	})
 
 	local closed = false
 	local actionName = "AvenidaClose" .. opts.Name
@@ -307,16 +224,19 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 	handle.Close = close
 	current = handle
 
-	local closeButton = UI.button({
-		Name = "CloseButton",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -12, 0.5, 0),
-		Size = UDim2.fromOffset(P.CloseSize, P.CloseSize),
-		BackgroundColor3 = C.Danger,
-		ZIndex = 5,
-		Parent = header,
+	local cross = UI.button({
+		Name = "CloseButton", AnchorPoint = Vector2.new(0.5, 0.5), Position = Toy.CloseAt(theme, math.max(room.K, 0.62)), Size = UDim2.fromOffset(P.CloseSize, P.CloseSize), BackgroundColor3 = C.Danger, Skin = false, Radius = 99, ZIndex = 9, Parent = panel,
 	}, "X", close)
-	closeButton:SetAttribute("PressSound", "") -- fechar já tem o som dele
+	closeButton = cross
+	Skin.When(function() -- a bola vermelha com o X, no lugar do botão liso
+		if cross.Parent then
+			cross.BackgroundTransparency = 1;
+			(cross:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false;
+			(cross:FindFirstChildOfClass("TextLabel") :: TextLabel).Visible = false
+			Toy.Image(cross, "Cross", "toy_xis", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.2, 1.2), ScaleType = Enum.ScaleType.Fit, ZIndex = 9 })
+		end
+	end)
+	cross:SetAttribute("PressSound", "") -- fechar já tem o som dele
 	scrim.Activated:Connect(close)
 	ContextActionService:BindActionAtPriority(actionName, function(_, state)
 		if state == Enum.UserInputState.Begin then
@@ -329,10 +249,15 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 	task.defer(function()
 		if not closed and (Input.PreferredInput == Enum.PreferredInput.Gamepad or GuiService:IsTenFootInterface()) then
 			local primary = body:FindFirstChild("Primary", true)
-			GuiService.SelectedObject = primary or body:FindFirstChildWhichIsA("GuiButton", true) or closeButton
+			GuiService.SelectedObject = primary or body:FindFirstChildWhichIsA("GuiButton", true) or cross
 		end
 	end)
-	return { Panel = panel, Body = body, Header = header, Close = close }
+	return {
+		Panel = panel, Body = body, Fitted = fitted, Close = close,
+		Room = function()
+			return room.W, room.H
+		end,
+	}
 end
 
 ---------------------------------------------------------------------

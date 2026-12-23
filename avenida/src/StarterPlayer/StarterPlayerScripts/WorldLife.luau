@@ -8,8 +8,6 @@
 	             Spin dos marcos, pula as âncoras com Hover);
 	  • Sky      (a âncora do holofote, o ângulo de saída em graus): o feixe (Beam do Attachment Beam da âncora até um ponto
 	             lá no alto) e a Cabeca do modelo varrem o céu de um lado para o outro, mais fortes à noite;
-	  • Portal   (a cortina entre os pilares do arco da zona): os brilhos (Texture) sobem e a Transparency pulsa; sem colisão;
-	             com "gráficos baixos" a cortina fica parada
 	  • Steam    (o aro do bueiro): o vapor iluminado subindo (ParticleEmitter);
 	  • SkyRoutes (a pasta de rotas): um CarroVoador (ReplicatedStorage.Models3D) em cada rota, voando em laço pelos pontos P1,
 	             P2... na velocidade Speed, na cor Color_Body (e o Alpha_ do vidro), sem colisão.
@@ -851,36 +849,6 @@ local HANDLERS: { [string]: any } = {
 		drop = function(e: Entry)
 			e.beam:Destroy()
 			e.tip:Destroy()
-		end,
-	},
-	Portal = {
-		add = function(inst: Instance)
-			if not inst:IsA("BasePart") then
-				return nil
-			end
-			local textures = {}
-			for _, c in inst:GetChildren() do
-				if c:IsA("Texture") then
-					table.insert(textures, c)
-				end
-			end
-			return { pos = inst.Position, textures = textures, base = inst.Transparency }
-		end,
-		step = function(e: Entry, t: number)
-			local P = W.Portal
-			local part = e.inst :: BasePart
-			if low then
-				part.Transparency = e.base
-				return
-			end
-			part.Transparency = R.PortalAlpha(t, e.base, P.Amp, P.Period, e.index)
-			local up = R.PortalOffset(t, P.Speed, P.Tile)
-			for _, tex in e.textures do
-				tex.OffsetStudsV = up
-			end
-		end,
-		sleep = function(e: Entry)
-			(e.inst :: BasePart).Transparency = e.base
 		end,
 	},
 	Steam = {

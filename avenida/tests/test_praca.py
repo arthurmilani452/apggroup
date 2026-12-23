@@ -201,7 +201,7 @@ def test_plaza_models_uploaded():
 
 def _old_junkshop(m):
     shop = Inst("Model", "JunkShop")
-    cx, cz = -26.0, -24.0
+    cx, cz = JX, JZ
     D(shop, "Back", cx, TOP + 4.05, cz - 3.5, 14, 7.9, 0.8, (110, 105, 100), "CorrodedMetal", solid=True)
     for k in (-1, 1):
         D(shop, "Side", cx + k * 6.4, TOP + 4.2, cz - 0.9, 0.8, 7.8, 5.4, (110, 105, 100), "CorrodedMetal", solid=True)
@@ -281,13 +281,13 @@ def _old_plaza(m):
         a = 22.5 + 45 * k
         r = math.radians(a)
         decor.flowerbed(deco, 22 * math.cos(r), 22 * math.sin(r), 7.5, 3.2, ry=90 - a, y0=0.25)
-    for a in (105, 135, 165, 195, 255, 45, 315):
+    for a in (105, 135, 165, 195, 255, 45, 225):
         r = math.radians(a)
         decor.bench(deco, 36.2 * math.cos(r), 36.2 * math.sin(r), 270 - a, y0=0.2)
-    for a in (105, 135, 165, 195, 255, 30, 60, 300, 330):
+    for a in plaza.LAMPS:
         r = math.radians(a)
         decor.garden_lamp(deco, 41.6 * math.cos(r), 41.6 * math.sin(r), y0=0.2, h=7.5)
-    for a in (45, 315):
+    for a in plaza.PLANTER["angles"]:
         r = math.radians(a)
         x, z = 29.5 * math.cos(r), 29.5 * math.sin(r)
         _old_planter(deco, x, z)

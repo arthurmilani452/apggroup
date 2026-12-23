@@ -11,7 +11,7 @@
 	                UiDeny, mas o onClick roda, para o jogador saber o motivo); Busy = esperando o servidor (não responde)
 	  • lessMotion() - "Menos movimento" dos Ajustes (ou do aparelho): sem mola, pulo nem tremida
 	  • countTo() - número que conta até o valor
-	  • o desenho: o Skin veste botões e cartões com o kit de nanquim quando as imagens chegam. Em create(), Skin = false deixa o
+	  • o desenho: o Skin veste botões e cartões de plástico de brinquedo quando as imagens chegam. Em create(), Skin = false deixa o
 	                cartão sem o kit; em button(), Skin = "card" (cartão que se toca), "aba" ou false, e Radius = canto redondo
 	  • iconButton() - botão com ícone grande em cima e texto embaixo (menus)
 	  • popIn() / pulse() / shake() - animações prontas (todas com TweenService)
@@ -93,8 +93,8 @@ UIKit.Colors = {
 	Track = hex("Trilho"),
 	Before = hex("Hoje"),
 }
-UIKit.TitleFont = Enum.Font.Bangers -- títulos
-UIKit.NumberFont = Enum.Font.BuilderSansExtraBold -- números e textos pequenos das telas novas
+UIKit.TitleFont = Enum.Font.LuckiestGuy -- títulos, botões e números: gordinha e em pé, como as telas de brinquedo
+UIKit.NumberFont = Enum.Font.FredokaOne -- textos pequenos
 
 
 UIKit.Radius = 12
@@ -162,11 +162,10 @@ function UIKit.lid(): UIGradient
 end
 
 function UIKit.textStroke(thickness: number?): UIStroke
-	-- Miter: as pontas das letras ficam retas (Round deixa o contorno "inchado")
 	return create("UIStroke", {
 		Color = C.Dark,
 		Thickness = thickness or 2,
-		LineJoinMode = Enum.LineJoinMode.Miter,
+		LineJoinMode = Enum.LineJoinMode.Round,
 	})
 end
 
@@ -304,6 +303,11 @@ function UIKit.aspect(ratio: number?): UIAspectRatioConstraint
 	return create("UIAspectRatioConstraint", { AspectRatio = ratio or 1 })
 end
 
+-- a LuckiestGuy mora no alto da linha (as maiúsculas vão de 0 a 0,7 da altura): desce o texto para o meio
+function UIKit.level(label: TextLabel)
+	create("UIPadding", { Name = "Level", PaddingTop = UDim.new(0.13, 0), PaddingBottom = UDim.new(-0.13, 0), Parent = label })
+end
+
 function UIKit.label(props: { [string]: any }): TextLabel
 	local thickness = props.StrokeThickness
 	props.StrokeThickness = nil
@@ -311,7 +315,11 @@ function UIKit.label(props: { [string]: any }): TextLabel
 	props.Font = props.Font or UIKit.Font
 	props.TextScaled = if props.TextScaled == nil then true else props.TextScaled
 	props.TextColor3 = props.TextColor3 or C.White
-	return create("TextLabel", props, { UIKit.textStroke(thickness) })
+	local label = create("TextLabel", props, { UIKit.textStroke(thickness) })
+	if props.Font == UIKit.TitleFont then
+		UIKit.level(label)
+	end
+	return label
 end
 
 -- O toque: afunda na hora (PressTime), faz o som no aperto e volta com uma mola curta (ReleaseTime); com o mouse cresce um pouco

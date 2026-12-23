@@ -580,33 +580,12 @@ def awning(parent, cx, cy, cz, w, d, colors, ry=0.0, n=None, rise=1.4):
 
 # ------------------------------------------------------------------ arcos de zona
 
-PORTAL_ALPHA = 0.6  # Transparency da cortina (Config.WorldLife.Portal.Alpha; o pytest confere)
-PORTAL_TEXTURE = "rbxasset://textures/particles/sparkles_main.dds"  # brilhos que o WorldLife desliza pela cortina
-PORTAL_TILE = 8.0  # studs por ladrilho da Texture (Config.WorldLife.Portal.Tile)
 # as bandeirinhas embaixo da viga dos arcos (art/blender/Placas.py, pennants: nas zonas ARCH_FLAGS) balançam (Task 24, a Vida
 # no mapa): as peças Flag_ do modelo são a peça que se mexe Flag, girando em volta da linha de onde pendem (o pé da viga, a
 # H - 2 = 15 do chão, ao longo de Z), até PENNANT_SWAY graus (o atributo Sway = "Flag:<graus>")
 ARCH_FLAGS = (2, 3, 5)
 PENNANTS = {"Flag": ((0.0, 15.0, 0.0), (0.0, 0.0, 1.0))}
 PENNANT_SWAY = 10.0
-
-
-def zone_portal(parent, n, x, y0, half, h, foot, beam_drop, dx=0.0):
-    """Portal da zona n (Task 25): a cortina brilhante entre os pilares do arco, na cor da zona (ZONE_COLORS[n][1]). Uma peça
-    fina (0,2 em X) sem colisão, toque nem consulta, com o atributo Portal (a zona) e uma Texture de brilhos em cada face
-    (o WorldLife a desliza e pulsa a transparência). Fica entre o pé dos pilares (largura foot) e abaixo da viga (que
-    desce beam_drop do topo h), 0,2 de folga de cada lado: não encosta no arco nem no modelo. Vai ao lado do Model do
-    arco, não dentro (o Swaps esconde as peças em blocos de dentro da âncora). Não sorteia nada (cor exata)."""
-    zlen = 2 * half - foot - 0.4
-    bottom = y0 + 0.3
-    top = y0 + h - beam_drop - 0.2
-    c = ZONE_COLORS[n][1]
-    p = D(parent, "Portal", x + dx, (bottom + top) / 2, 0, 0.2, top - bottom, zlen, c, "Neon", exact=True, shadow=False,
-          transparency=PORTAL_ALPHA, attributes={"Portal": n})
-    for face in (0, 3):  # Right e Left: a cortina é fina em X
-        p.add(Inst("Texture", f"Brilho{face}", Face=Token(face), StudsPerTileU=PORTAL_TILE, StudsPerTileV=PORTAL_TILE,
-                   Texture=Content(PORTAL_TEXTURE), Transparency=0.35, Color3=Color.rgb(*c)))
-    return p
 
 
 def zone_arch(parent, n, x, text, key, pillar, beam, board, text_color, neon=None, y0=SIDEWALK, half=25.0, h=17.0):
@@ -636,5 +615,4 @@ def zone_arch(parent, n, x, text, key, pillar, beam, board, text_color, neon=Non
     for k in (-1, 1):
         hitbox(m, x, y0 + (h + 0.05) / 2, k * half, 3.6, h + 0.05, 3.6)
     parent.add(m)
-    zone_portal(parent, n, x, y0, half, h, 4.0, 2.0)
     return m

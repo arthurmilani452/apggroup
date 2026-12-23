@@ -116,25 +116,6 @@ return function(t)
 	end
 	t.eq(R.RouteLength({ { 1, 2, 3 } }), 0, "um ponto só não é rota")
 
-	-- portais das zonas (Task 25): os brilhos sobem e a transparência pulsa
-	local P = W.Portal
-	t.eq(P.Alpha, 0.6, "a transparência do portal é a do mapa")
-	t.check(P.Amp > 0 and P.Amp < 0.3, "pulso pequeno")
-	t.check(P.Period > 0 and P.Speed > 0 and P.Tile > 0, "Config do portal")
-	t.eq(R.PortalOffset(0, 2.5, 8), 0, "começa em 0")
-	t.check(near(R.PortalOffset(2, 2.5, 8), 5), "sobe com a velocidade")
-	t.check(near(R.PortalOffset(4, 2.5, 8), 2), "dá a volta no ladrilho")
-	for i = 0, 200 do
-		local o = R.PortalOffset(i * 0.37, P.Speed, P.Tile)
-		t.check(o >= 0 and o < P.Tile, "o deslocamento fica dentro de um ladrilho")
-		local a = R.PortalAlpha(i * 0.37, P.Alpha, P.Amp, P.Period, 3)
-		t.check(a >= P.Alpha - P.Amp - 1e-9 and a <= P.Alpha + P.Amp + 1e-9, "pulsa em volta da base")
-	end
-	t.check(near(R.PortalAlpha(0, 0.6, 0.1, 4, 0), 0.6), "sem fase, começa na base")
-	t.check(near(R.PortalAlpha(1, 0.6, 0.1, 4, 0), 0.7), "um quarto do período: no topo do pulso")
-	t.eq(R.PortalAlpha(0, 0.95, 0.3, 4, math.pi / 2), 1, "nunca passa de 1")
-	t.eq(R.PortalAlpha(0, 0.05, 0.3, 4, -math.pi / 2), 0, "nunca fica abaixo de 0")
-
 	---------------------------------------------------------------------
 	-- Task 24: gaivotas, chafariz, neon piscando, bandeirinhas, barcos, marcos, relógio e a máquina de dinheiro
 	---------------------------------------------------------------------

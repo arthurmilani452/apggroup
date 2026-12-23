@@ -537,7 +537,7 @@ def check(result):
     s = on["scene"]
     row(s["total"] == s["swapped"] == 25 and s["loose"] == 0, f"os 24 enfeites e o Ladrão Noel trocados pelos modelos, sem colidir ({s['swapped']} de {s['total']})")
     row(s["lamps"] == 6, f"as 6 luzes da árvore nascem apagadas e com o NightLight dos postes ({s['lamps']})")
-    row(s["lights"] == [30, 105, 135, 165, 195, 255, 300, 330], f"os varais vão para os 8 postes ({s['lights']})")
+    row(s["lights"] == [42, 105, 135, 165, 195, 225, 255, 285], f"os varais vão para os 8 postes ({s['lights']})")
     row(len(s["canes"]) == 14 and all(abs(off_axis(c["x"], c["z"]) - 4) < 0.01 and abs(off_axis(c["ax"], c["az"]) - 5.2) < 0.01 for c in s["canes"]),
         "as 14 bengalas a 5,2 do eixo dos caminhos das bases, com o gancho para dentro")
     row(len(s["snowmen"]) == 2 and all(math.hypot(m["x"], m["z"]) < 51 for m in s["snowmen"]), "os 2 bonecos de neve olham para a árvore")

@@ -1,5 +1,5 @@
 """
-Os painéis do ranking na praça, perto do disco de nascer (o Top 10 dos mais ricos e o de quem mais ganhou na semana).
+Os painéis do ranking na praça, um de cada lado da entrada da avenida, por onde todo mundo passa (o Top 10 dos mais ricos e o de quem mais ganhou na semana).
 
 Cada um é uma âncora de troca do modelo PainelRanking (art/blender/Ranking.py), com a versão em blocos por baixo: um pergaminho de
 desenho, com o rolo dourado em cima, o azul no chão e a moldura dourada. A peça Screen (12 x 9, o meio a 6,5 do chão; tudo vezes
@@ -12,18 +12,18 @@ depois da praça, então as pistas dos pedestres e o lugar dos pombos (contas fe
 """
 import math
 
-from acabamento import SPAWN_AT
 from common import CYL, part
 from decor import FACE_FRONT, FONT_BLACK, SIZING_PPS, D
 from rbxlx import CF, Color, Inst, Int, Token, UDim2, V3
 from swap import anchor, hitbox
 
-SCALE = 0.85  # o painel inteiro (14 x 13 no modelo) cabe entre o caminho da base de cima e o da avenida, os dois à vista do disco
+SCALE = 0.95  # o painel inteiro tem 14 x 13 no modelo: os dois deixam a pista da avenida livre no meio
 FLOOR = 0.15  # o anel de fora do piso da praça (nos de dentro, até 0,1 mais altos, o pé entra um pouco)
-# (nome, a chave do título, o texto do editor, x, z): de frente para o disco de nascer
+AIM = (0.0, 14.0)  # para onde os dois olham: entre o disco de nascer e o chafariz
+# (nome, a chave do título, o texto do editor, x, z)
 BOARDS = (
-    ("Board_Now", "RANKING_TITLE_NOW", "OS MAIS RICOS", 9.6, 39.5),
-    ("Board_Week", "RANKING_TITLE_WEEK", "OS QUE MAIS GANHARAM NA SEMANA", 15.5, 28.5),
+    ("Board_Now", "RANKING_TITLE_NOW", "OS MAIS RICOS", 41.5, -20.0),
+    ("Board_Week", "RANKING_TITLE_WEEK", "OS QUE MAIS GANHARAM NA SEMANA", 41.5, 20.0),
 )
 ROWS = 10
 STATUE_Y = 13.0  # o alto do painel (na escala 1), no modelo e nos blocos
@@ -36,8 +36,8 @@ PPS = 45.0
 
 
 def yaw(x, z):
-    """O giro (graus) do painel em (x, z) para a frente dele (-Z) olhar o disco de nascer."""
-    return math.degrees(math.atan2(x - SPAWN_AT[0], z - SPAWN_AT[1]))
+    """O giro (graus) do painel em (x, z) para a frente dele (-Z) olhar o AIM."""
+    return math.degrees(math.atan2(x - AIM[0], z - AIM[1]))
 
 
 def _label(name, x, y, w, h, color, align=2, text="", key=None):

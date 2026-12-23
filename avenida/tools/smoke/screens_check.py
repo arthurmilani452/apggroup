@@ -23,7 +23,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 
 CLIENT = os.path.join(game_check.SRC, "StarterPlayer", "StarterPlayerScripts")
-MODULES = ("UISound", "Skin", "UIKit", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "BasePanel",
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "BasePanel",
            "Wayfinder", "RouteGuide", "PhonePanel", "Hud", "StorePanel", "PartyFX", "TutorialUI", "EscapeBar", "MuseumScreen", "Natal", "Weather")
 FAKES = ("Players", "GuiService", "UserInputService", "RunService", "ContextActionService", "ProximityPromptService")
 WEAPONS = ("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola")
@@ -298,6 +298,7 @@ local function dump(o)
 	elseif o:IsA("UIStroke") then n.color, n.w, n.mode, n.on = hex(o.Color), o.Thickness, o.ApplyStrokeMode.Name, o.Enabled and o.Transparency < 1
 	elseif o:IsA("UIScale") then n.scale = o.Scale
 	elseif o:IsA("UIPadding") then n.padding = { o.PaddingLeft.Offset, o.PaddingTop.Offset, o.PaddingRight.Offset, o.PaddingBottom.Offset }
+		if o.PaddingTop.Scale ~= 0 then n.level = o.PaddingTop.Scale end
 	elseif o:IsA("UITextSizeConstraint") then n.max, n.min = o.MaxTextSize, o.MinTextSize
 	elseif o:IsA("UIGradient") then
 		n.rot, n.colors, n.alphas = o.Rotation, {}, {}
@@ -460,16 +461,16 @@ local ok, err = pcall(function()
 	for _, k in { "House", "Fence", "Farm", "Treadmill", "Stamina" } do
 		local c = find("Row" .. k)
 		local value = c.Upgrade:FindFirstChildOfClass("TextLabel")
-		r.baseCards[k] = { c.Badge.Level.Text, c.Gain1.Before.Text .. " " .. c.Gain1.After.Text, c.Gain2.Visible and c.Gain2.Before.Text .. " " .. c.Gain2.After.Text or "", c.Upgrade.Verb.Text .. " " .. value.Text }
+		r.baseCards[k] = { c.Badge.Level.Text, c.Next.Text, value.Text, c.Upgrade:GetAttribute("State") or "green" }
 	end
-	r.baseVault = math.floor(find("Track").Fill.Size.X.Scale * 1000 + 0.5)
+	r.baseVault = math.floor(find("Track").Room.Fill.Size.X.Scale * 1000 + 0.5)
 	do -- a compra passa pelo mesmo caminho das outras; no último nível não há o que comprar; sem dinheiro, o botão diz quanto falta
 		settle(Config.UI.Motion.BuyQuiet + 0.1)
 		local before = #calls
 		press[find("RowFarm").Upgrade]()
 		r.baseBuy = calls[before + 1] and tostring(calls[before + 1][1])
 		require(Client.BasePanel).Update(snapshot({ Wallet = 10, House = 4 }))
-		r.baseTop = { find("RowHouse").Upgrade:FindFirstChildOfClass("TextLabel").Text, find("RowHouse").Gain1.Arrow.Visible, find("RowFarm").Upgrade.Verb.Text }
+		r.baseTop = { find("RowHouse").Upgrade:FindFirstChildOfClass("TextLabel").Text, find("RowHouse").Next.Text, find("RowFarm").Upgrade:GetAttribute("State") }
 		require(Client.BasePanel).Update(rich)
 	end
 	shot("base")
@@ -663,7 +664,7 @@ local ok, err = pcall(function()
 	for _, c in tiles:GetChildren() do if c:IsA("TextButton") then floor = math.max(floor, c.AbsolutePosition.Y + c.AbsoluteSize.Y) end end
 	r.scrolls = tiles:IsA("ScrollingFrame") and tiles.ScrollingEnabled and tiles.AutomaticCanvasSize == Enum.AutomaticSize.Y
 	r.scrollNeeds = floor > tiles.AbsolutePosition.Y + tiles.AbsoluteSize.Y
-	r.have = { tiles.Posto.Weapon.Visible, tiles.Joalheria.Weapon.Visible, tiles.Joalheria.Weapon:FindFirstChild("Text").Text }
+	r.have = { tiles.Posto.Weapon.Visible, tiles.Joalheria.Weapon.Visible, tiles.Joalheria.Weapon.Icon.Visible }
 	local function act(name) return tiles[name]:FindFirstChild("TextLabel").Text end
 	r.act = act("Posto")
 	shops.Eletronicos:SetAttribute("Stock", 0) shops.Eletronicos:SetAttribute("Closed", true)
@@ -1437,7 +1438,7 @@ def check(result):
     row(get("carry") == "Leve à base! / Malote de $1.500" and get("carryNoX") is True and get("carryPin") == "Spawn", f"com o malote, só a base, sem X ({get('carry')}, {get('carryPin')})")
     row(get("chased") == "Polícia atrás de você!" and get("carryBack") is True, f"a polícia avisa no cartão, e sem o malote volta a rota escolhida ({get('chased')})")
     row(get("arrived") == "Chegou!" and get("arrivedGone") is True and get("heights") is True, f"perto do caixa: chegou, e o cartão sai sozinho ({get('arrived')})")
-    row(get("tiles") == 13 and get("pick") == ["Posto"] and get("have") == [False, True, "Ideal"], f"o celular tem onze golpes e dois atalhos, com uma sugestão, e a arma ideal só aparece onde falta ({get('tiles')}, {get('pick')}, {get('have')})")
+    row(get("tiles") == 13 and get("pick") == ["Posto"] and get("have") == [False, True, True], f"o celular tem onze golpes e dois atalhos, com uma sugestão, e a arma ideal só aparece onde falta ({get('tiles')}, {get('pick')}, {get('have')})")
     row(get("quick") == ["Arcade", "Brinquedos", "Padaria", "Relojoaria", "Sorveteria"] and get("scrolls") is True and get("scrollNeeds") is True,
         f"as cinco lojinhas têm a etiqueta de golpe rápido e a lista rola ({get('quick')}, {get('scrolls')}, passa da tela {get('scrollNeeds')})")
     row(get("smallRoute") == "Loja de brinquedos" and get("smallInside") == 0 and re.fullmatch(r"FECHADA \d:\d\d", get("smallClosed") or "") is not None and get("bigOpen") == "TRAÇAR ROTA",
@@ -1447,7 +1448,7 @@ def check(result):
         f"o chip do estoque mostra a loja grande no lugar de sempre e a lojinha embaixo; no tutorial só a grande ({c})")
     row(get("act") == "TRAÇAR ROTA" and re.fullmatch(r"FECHADA \d:\d\d", get("actClosed") or "") is not None and "fechada" in (get("closedTap") or ""), f"loja fechada diz quando volta e não traça rota ({get('actClosed')} / {get('closedTap')})")
     row(get("tapMarks") == "Posto" and get("flies") is True and get("phoneClosed") is True, "tocar traça a rota, o desenho voa e o celular fecha")
-    row(get("actStop") == "PARAR ROTA" and get("tapStops") == "TRAÇAR ROTA", f"tocar de novo para a rota ({get('actStop')} / {get('tapStops')})")
+    row(get("actStop") == "INDO!" and get("tapStops") == "TRAÇAR ROTA", f"tocar de novo para a rota ({get('actStop')} / {get('tapStops')})")
     row(get("phoneLeft") == 0 and "tutorial" in (get("phoneTutorial") or ""), f"vinte e poucas aberturas e nada sobra; no tutorial ele explica ({get('phoneTutorial')})")
     row(get("hud") == 6 and get("hudPress") == "OnBase OnPhone OnSettings OnFeedback OnStore OnPose" and get("stockHidden") is True, f"os seis botões do canto têm desenho e abrem o que dizem ({get('hud')}, {get('hudPress')})")
     row(get("hudStore") == [False, 176] and get("hudVip") == [True, 176] and get("tokens") == ["3", "1", "-", "14"], f"três botões grandes; a POSE só aparece para quem é VIP, embaixo da LOJA; ficha em zero não aparece ({get('hudStore')}, {get('hudVip')}, {get('tokens')})")
@@ -1575,7 +1576,7 @@ def main():
             return 1
         more, worse = judge(one)
         lines, bad = lines + more, bad + worse
-        result = {**one, **result, "shots": {**result["shots"], **one["shots"]}}
+        result = {**one, **result, "shots": {**(result["shots"] or {}), **(one["shots"] or {})}}
     if "--dump" in sys.argv:
         with open(sys.argv[sys.argv.index("--dump") + 1], "w", encoding="utf-8") as f:
             json.dump(result, f, ensure_ascii=False)

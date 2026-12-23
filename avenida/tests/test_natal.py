@@ -122,7 +122,7 @@ def test_the_scene_follows_the_plan():
     assert {k: len(v) for k, v in scene.items()} == {"VaralNatal": 8, "BengalaDoce": 14, "BonecoNeve": 2}
     # o +X do modelo girado de t graus aponta para o ângulo -t da praça (x = r cos a, z = r sen a)
     assert all((x, y, z, s) == (0, 0.3, 0, 1) for x, y, z, _, s in scene["VaralNatal"])
-    assert sorted(-t % 360 for *_, t, _ in scene["VaralNatal"]) == [30, 105, 135, 165, 195, 255, 300, 330]
+    assert sorted(-t % 360 for *_, t, _ in scene["VaralNatal"]) == [42, 105, 135, 165, 195, 225, 255, 285]
     want = []
     for a in range(90, 271, 30):
         c, s = math.cos(math.radians(a)), math.sin(math.radians(a))

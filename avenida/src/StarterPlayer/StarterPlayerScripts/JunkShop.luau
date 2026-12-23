@@ -50,6 +50,7 @@ local function sortedIds(defs: { [string]: any }): { string }
 end
 
 -- Icons: nomes dos arquivos de avenida/art/icons (chaves de AssetIds)
+local TAB_ICONS = { "taco_madeira", "pistao_aco", "decod_raro", "fumaca" }
 local TABS = {
 	{
 		Kind = "Weapon",
@@ -642,7 +643,7 @@ local function shutter(s: any)
 		Parent = panel.Parent,
 	})
 	-- para dentro da borda redonda do painel: a porta é reta e o canto dela apareceria
-	local frame = clear(panel, "Door", UDim2.fromOffset(6, P.HeaderH), UDim2.new(1, -12, 1, -(P.HeaderH + 6)), 20)
+	local frame = clear(panel, "Door", UDim2.fromScale(0.035, 0.2), UDim2.fromScale(0.93, 0.74), 20)
 	frame.ClipsDescendants = true
 	local door = UI.create("Frame", { Name = "Steel", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.Ink, BorderSizePixel = 0, ZIndex = 20, Parent = frame })
 	local slats = 11
@@ -709,8 +710,7 @@ function JunkShop.Open(snapshot: any)
 		Height = S.H,
 		TallHeight = S.TallH,
 		Title = T("SHOP_TITLE"),
-		TitleWidth = 250,
-		HeaderColor = C.Action,
+		Theme = "galpao",
 		OnClose = function()
 			if state == s then
 				state = nil
@@ -720,24 +720,14 @@ function JunkShop.Open(snapshot: any)
 	s.Shell = shell
 	state = s
 
-	-- carteira e Peças no cabeçalho, ao lado do X
-	local chipY = (P.HeaderH - S.ChipH) / 2 - 2
-	local right = P.CloseSize + 24
-	s.Wallet = PanelKit.Chip(shell.Header, {
-		Name = "WalletChip",
-		Position = UDim2.new(1, -(right + S.WalletW), 0, chipY),
-		Size = UDim2.fromOffset(S.WalletW, S.ChipH),
-		BackgroundColor3 = C.Track,
-		ZIndex = 5,
+	-- a carteira e as Peças, na linha das abas
+	s.Wallet = PanelKit.Chip(shell.Body, {
+		Name = "WalletChip", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 2), Size = UDim2.fromOffset(S.WalletW, S.ChipH), BackgroundColor3 = C.Track, ZIndex = 5,
 	})
 	s.Wallet.TextColor3 = C.Gain
 	s.Wallet.TextXAlignment = Enum.TextXAlignment.Center
-	s.Parts = PanelKit.Chip(shell.Header, {
-		Name = "PartsChip",
-		Position = UDim2.new(1, -(right + S.WalletW + 10 + S.ChipW), 0, chipY),
-		Size = UDim2.fromOffset(S.ChipW, S.ChipH),
-		BackgroundColor3 = C.Track,
-		ZIndex = 5,
+	s.Parts = PanelKit.Chip(shell.Body, {
+		Name = "PartsChip", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -(S.WalletW + 8), 0, 2), Size = UDim2.fromOffset(S.ChipW, S.ChipH), BackgroundColor3 = C.Track, ZIndex = 5,
 	}, nil, AssetIds.pecas, T("SHOP_ICON_Parts"))
 	for _, label in { s.Wallet, s.Parts } do
 		label.Font = UI.NumberFont
@@ -746,8 +736,8 @@ function JunkShop.Open(snapshot: any)
 	for i, tab in TABS do
 		local b, caption = UI.button({
 			Name = "Tab" .. i,
-			Position = UDim2.new((i - 1) / #TABS, (i - 1) * S.TabGap / #TABS, 0, 0),
-			Size = UDim2.new(1 / #TABS, -S.TabGap * (#TABS - 1) / #TABS, 0, S.TabH),
+			Position = UDim2.fromOffset((i - 1) * (S.TabW + S.TabGap), 0),
+			Size = UDim2.fromOffset(S.TabW, S.TabH),
 			BackgroundColor3 = C.Picked,
 			Skin = "aba",
 			ZIndex = 4,
@@ -756,6 +746,10 @@ function JunkShop.Open(snapshot: any)
 			selectTab(s, i)
 		end);
 		(caption:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
+		caption.Visible = AssetIds[TAB_ICONS[i]] == nil -- a aba é o desenho; o nome fica para quem não tem a imagem
+		if AssetIds[TAB_ICONS[i]] then
+			PanelKit.Sticker(b, "Icon", TAB_ICONS[i], UDim2.fromScale(0.5, 0.46), S.TabH + 4, 5)
+		end
 		s.TabTexts[i] = caption
 		b:SetAttribute("PressSound", "UiTab")
 		s.Tabs[i] = b
@@ -798,7 +792,7 @@ function JunkShop.Open(snapshot: any)
 	buildBar(s, show)
 	selectTab(s, 1)
 	layout(s, page)
-	shell.Panel:GetPropertyChangedSignal("Size"):Connect(function()
+	shell.Fitted.Event:Connect(function()
 		layout(s, page)
 	end)
 	shutter(s)

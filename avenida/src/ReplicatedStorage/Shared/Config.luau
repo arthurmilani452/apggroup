@@ -985,16 +985,16 @@ Config.UI = {
 		Radius = 20,
 		HeaderH = 64,
 		TitleSize = 42, -- a letra do título na plaquinha
-		CloseSize = 44,
+		CloseSize = 50,
 		ScrollBar = 6,
 		CheckEvery = 0.3, -- de quanto em quanto tempo confere se o jogador saiu do terreno / se afastou do balcão (s)
-		-- MINHA BASE: os três números (StatsH) e cinco cartões lado a lado; mais estreito que NarrowW (celular em pé), dois por linha
-		Base = { W = 1100, H = 640, TallH = 1180, NarrowW = 900, StatsH = 84, Gap = 12, CardH = 430, PicH = 128, GainH = 62, ButtonH = 68, CardStep = 0.05 },
+		-- MINHA BASE: a casa, com uma janela por melhoria e o cofre no rodapé de tijolo; mais estreito que NarrowW (celular em pé), duas por linha
+		Base = { W = 900, H = 540, TallH = 1090, NarrowW = 800, Gap = 8, CardH = 252, Window = 150, Icon = 118, ButtonH = 52, StatsH = 58, RowGap = 16, CardStep = 0.05 },
 		-- Ferro-Velho: uma arma grande por vez. No celular a escala é 0,55: texto com 22 ou mais aqui dá 12 px na tela
 		Shop = {
 			W = 1100, H = 620, TallH = 1200, -- TallH: altura com o celular em pé
 			NarrowW = 900, NarrowRowW = 280, -- painel mais estreito que isto: a lista vira uma faixa no topo
-			TabH = 48, TabGap = 10, ChipW = 130, WalletW = 200, ChipH = 46,
+			TabW = 66, TabH = 54, TabGap = 8, ChipW = 104, WalletW = 170, ChipH = 46,
 			ListW = 304, RowH = 74, RowGap = 8, RowIcon = 58, -- a lista de armas
 			CardSize = 322, BarH = 104, BuyW = 300, -- a largura do cartão da peça, a barra de baixo e o botão
 			DoorFirst = 0.9, DoorNext = 0.2, -- a porta de aço: na primeira vez da sessão bate e sobe; depois sobe direto
@@ -1017,11 +1017,8 @@ Config.UI = {
 		Plates = { Vip = "#8A4BFF", Skate = "#19C7EA", Party = "#FF5AA0", Private = "#35A862" },
 	},
 	Settings = { W = 720, H = 500, RowH = 92, RowGap = 12, Icon = 68, SwitchW = 116, SwitchH = 52 }, -- painel de Ajustes (4 linhas: gráficos, som, setas e movimento)
-	-- o celular: a lista de golpes. Bezel = a moldura do aparelho; em pé (mais estreito que NarrowW) cabem duas colunas
-	Phone = {
-		W = 1100, H = 632, TallH = 1172, NarrowW = 900, Cols = 4, NarrowCols = 2, CardH = 246, Gap = 12, Icon = 124, PlateH = 106, ActH = 52,
-		Bezel = 14, BezelLong = 30, Radius = 40, CardStep = 0.03, Tick = 0.5,
-	},
+	-- os Golpes: o mural com a foto de cada loja. Em pé (mais estreito que NarrowW) cabem duas por linha
+	Phone = { W = 900, H = 560, TallH = 1180, NarrowW = 800, Cols = 4, NarrowCols = 2, Photo = 0.76, NarrowPhoto = 1.06, Gap = 8, CardStep = 0.03, Tick = 0.5 },
 	Feedback = { W = 680, H = 590, Face = 148, BalloonH = 108, StarSize = 118, StarGap = 6, BoxH = 126, ButtonH = 62 }, -- painel de Opinião (o ladrãozinho que pergunta, estrelas, texto, Enviar)
 	-- celular: todo botão (painéis, abas, X, Base, Ajustes) pega o toque numa área de pelo menos MinPx px na tela,
 	-- já com o UIScale (a área invisível cresce em volta do botão; o desenho não muda)
@@ -1688,9 +1685,6 @@ Config.WorldLife = {
 	Sky = { Swing = 55, Period = 14, Tilt = 20, Length = 320, Width = { 3, 24 }, Day = 0.6, Night = 2.2, Color = { 225, 235, 255 } },
 	-- vapor dos bueiros (atributo Steam): partículas por segundo, vida, velocidade e tamanho (de, até), a cor (iluminada pelo neon)
 	Steam = { Rate = 7, Life = { 2.5, 4 }, Speed = { 3, 5.5 }, Size = { 1.2, 5.5 }, Color = { 214, 200, 255 } },
-	-- portais das zonas (atributo Portal, Task 25): a cortina entre os pilares do arco. Alpha = a Transparency do mapa (o pytest
-	-- confere com decor.PORTAL_ALPHA); pulsa Amp em volta dela a cada Period s e os brilhos sobem Speed studs/s (Tile = studs por ladrilho)
-	Portal = { Alpha = 0.6, Amp = 0.12, Period = 3.5, Speed = 2.5, Tile = 8 },
 	SkyRoutes = { Range = 700 }, -- os carros voadores andam quando a câmera está a até isto do meio da rota
 	-- "gráficos baixos": metade dos carros voadores e dos feixes; e (Task 24) fica 1 em cada Every das gaivotas, dos jatos do
 	-- chafariz, dos balanços (bandeirinhas, varais e barcos), dos letreiros piscando e das máquinas de dinheiro
@@ -1958,8 +1952,8 @@ Config.Natal = {
 	-- eixo), com o gancho (o -X do modelo) para dentro do caminho; os bonecos de neve no gramado do lado da avenida (raio 52, 45 e
 	-- 315 graus), de frente para a árvore. No gramado o pé fica em -0,15, como as árvores e os postes do gerador
 	Scene = {
-		{ "VaralNatal", 0, 0.3, 0, -30, 1 }, { "VaralNatal", 0, 0.3, 0, -105, 1 }, { "VaralNatal", 0, 0.3, 0, -135, 1 }, { "VaralNatal", 0, 0.3, 0, -165, 1 },
-		{ "VaralNatal", 0, 0.3, 0, 165, 1 }, { "VaralNatal", 0, 0.3, 0, 105, 1 }, { "VaralNatal", 0, 0.3, 0, 60, 1 }, { "VaralNatal", 0, 0.3, 0, 30, 1 },
+		{ "VaralNatal", 0, 0.3, 0, -42, 1 }, { "VaralNatal", 0, 0.3, 0, -105, 1 }, { "VaralNatal", 0, 0.3, 0, -135, 1 }, { "VaralNatal", 0, 0.3, 0, -165, 1 },
+		{ "VaralNatal", 0, 0.3, 0, 165, 1 }, { "VaralNatal", 0, 0.3, 0, 105, 1 }, { "VaralNatal", 0, 0.3, 0, 75, 1 }, { "VaralNatal", 0, 0.3, 0, 135, 1 },
 		{ "BengalaDoce", -5.2, -0.15, 46.5, 180, 1 }, { "BengalaDoce", 5.2, -0.15, 46.5, 0, 1 },
 		{ "BengalaDoce", -27.75, -0.15, 37.67, 150, 1 }, { "BengalaDoce", -18.75, -0.15, 42.87, -30, 1 },
 		{ "BengalaDoce", -42.87, -0.15, 18.75, 120, 1 }, { "BengalaDoce", -37.67, -0.15, 27.75, -60, 1 },

@@ -1418,13 +1418,13 @@ def build_plaza(m):
         r = math.radians(a)
         decor.flowerbed(deco, 22 * math.cos(r), 22 * math.sin(r), 7.5, 3.2, ry=90 - a, y0=0.25)
     # bancos e postes nos vãos entre os caminhos das bases (os caminhos saem a 90, 120, ..., 270 graus)
-    for a in (105, 135, 165, 195, 255, 45, 315):
+    for a in (105, 135, 165, 195, 255, 45, 225):
         r = math.radians(a)
         decor.bench(deco, 36.2 * math.cos(r), 36.2 * math.sin(r), 270 - a, y0=0.2)
-    for a in (105, 135, 165, 195, 255, 30, 60, 300, 330):
+    for a in plaza_spec.LAMPS:
         r = math.radians(a)
         decor.garden_lamp(deco, 41.6 * math.cos(r), 41.6 * math.sin(r), y0=0.2, h=7.5)
-    # duas floreiras redondas do lado da avenida (âncoras do modelo CanteiroPraca)
+    # duas floreiras redondas (âncoras do modelo CanteiroPraca)
     for a in plaza_spec.PLANTER["angles"]:
         r = math.radians(a)
         x, z = plaza_spec.PLANTER["r"] * math.cos(r), plaza_spec.PLANTER["r"] * math.sin(r)
@@ -1512,7 +1512,7 @@ def build_junkshop(m):
     TutorialUI acham o PromptPoint dentro do Map.JunkShop). O ímã balança e gira (Hover e Spin, a Vida no mapa). Sorteia o
     mesmo que os blocos de antes (na semente da praça, depois dela)."""
     shop = Inst("Model", "JunkShop")
-    cx, cz = plaza_spec.JUNK["at"]  # (-26, -24): de costas para a borda da praça, frente para o chafariz (+Z)
+    cx, cz = plaza_spec.JUNK["at"]  # de costas para a borda da praça, a frente (+Z) para quem nasce
     D(shop, "Back", cx, TOP + 4.05, cz - 3.5, 14, 7.9, 0.8, (110, 105, 100), "CorrodedMetal")
     for k in (-1, 1):
         D(shop, "Side", cx + k * 6.4, TOP + 4.2, cz - 0.9, 0.8, 7.8, 5.4, (110, 105, 100), "CorrodedMetal")
@@ -1566,9 +1566,6 @@ def build_main_arch(m):
     for k in (-1, 1):
         hitbox(arch, ax, FLOOR + (h + 0.05) / 2, k * half, 4.6, h + 0.05, 4.6)
     m.add(arch)
-    # Task 25: a cortina entre os pilares (ao lado do modelo). A placa da zona 1 pende em x = ax, de FLOOR + h - 6,4 - 2,2 a
-    # FLOOR + h - 6,4 + 2,2: a cortina para 0,2 abaixo dela (beam_drop = 6,4 + 2,2) e não cobre o texto (revisão final, T25)
-    decor.zone_portal(m, 1, ax, FLOOR, half, h, 5.4, 6.4 + 4.4 / 2, dx=0.7)
 
 
 # ------------------------------------------------------------------ avenida

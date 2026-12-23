@@ -1,13 +1,14 @@
 --[[
 	Skin (ModuleScript em StarterPlayer > StarterPlayerScripts)
-	Veste as telas com o kit desenhado à mão (avenida/art/kit): traço de nanquim torto no lugar do contorno reto, a sombra chapada, a
-	pincelada de luz e os pontinhos de quadrinho. Quem monta as telas continua igual: o botão e o cartão nascem com UICorner e UIStroke, e o
+	Veste botões e cartões de plástico de brinquedo (avenida/art/telas3d, modelado no Blender): o corpo fofo com luz, a base mais escura
+	embaixo, o risco de brilho e o contorno grosso. A aba e o balão de fala são do kit desenhado (avenida/art/kit/pecas.py). Quem monta as telas continua igual: o botão e o cartão nascem com UICorner e UIStroke, e o
 	Skin troca o desenho por imagens em volta do MESMO objeto.
 	  Skin.Dress(objeto, opções)  veste (ou espera as imagens chegarem). Opções:
 	      Kind   "chapa" (botão e cartão), "aba" (aba de pasta), "balao" (fala) ou "painel" (só o contorno grosso)
-	      Button = true: a chapa de baixo (onde o botão afunda), a luz e os pontinhos
+	      Button = true: a base (onde o botão afunda) e o risco de luz
 	      Top    = ZIndex do contorno (o normal é ficar embaixo do conteúdo)
 	  Skin.Fade(objeto, t)        a transparência do fundo, vestido ou não; Skin.FadeOut(objeto, info): some aos poucos
+	  Skin.When(função)           chama a função quando as imagens chegarem (ou já, se chegaram)
 	  Skin.Sink(objeto, px, info) o conteúdo desceu px: a chapa de baixo e o contorno ficam no lugar
 	A cor continua sendo o BackgroundColor3 do objeto e a do contorno a Color do UIStroke: mudar as duas pinta as imagens.
 	Se alguma imagem não chegar (internet ruim, imagem recusada), nada é vestido e a tela fica com o desenho antigo, inteiro.
@@ -26,20 +27,25 @@ local Skin = {}
 type Options = { Kind: string?, Button: boolean?, Top: number? }
 type Look = {
 	Target: GuiObject, Stroke: UIStroke?, Focus: UIStroke?, Alpha: number,
-	Fill: ImageLabel?, Foot: ImageLabel?, Ring: ImageLabel, Light: ImageLabel?, Dots: ImageLabel?, Home: { [ImageLabel]: UDim2 },
+	Fill: ImageLabel?, Foot: ImageLabel?, Ring: ImageLabel, Light: ImageLabel?, Home: { [ImageLabel]: UDim2 },
 }
 
--- As contas do art/kit/pecas.py (test_kit.py confere): tamanho da imagem, a borda que não estica (Edge) e quanto ela passa do
+-- As contas do art/telas3d/pecas.py e do art/kit/pecas.py (test_kit.py confere): tamanho da imagem, a borda que não estica (Edge) e quanto ela passa do
 -- retângulo (Over), por lado: esquerda, cima, direita, baixo. Radius: o canto redondo na imagem
 local KINDS: { [string]: any } = {
-	chapa = { Fill = "kit_lisa", Body = "kit_chapa", Ring = "kit_aro", W = 176, H = 144, Edge = { 46, 46, 46, 46 }, Over = { 14, 14, 14, 14 }, Radius = 32 },
+	chapa = { Fill = "toy_base", Body = "toy_corpo", Ring = "toy_aro", W = 184, H = 152, Edge = { 56, 56, 56, 56 }, Over = { 12, 12, 12, 12 }, Radius = 36 },
 	aba = { Fill = "kit_aba", Ring = "kit_aba_aro", W = 176, H = 144, Edge = { 46, 46, 46, 30 }, Over = { 14, 14, 14, 14 }, Radius = 32 },
 	balao = { Fill = "kit_balao", Ring = "kit_balao_aro", W = 208, H = 168, Edge = { 86, 48, 48, 74 }, Over = { 14, 14, 14, 38 }, Radius = 32 },
-	painel = { Ring = "kit_painel_aro", W = 288, H = 288, Edge = { 84, 84, 84, 90 }, Over = { 34, 34, 34, 34 }, Radius = 48 },
+	painel = { Ring = "toy_aro", W = 184, H = 152, Edge = { 56, 56, 56, 56 }, Over = { 12, 12, 12, 12 }, Radius = 36 },
 }
 Skin.Kinds = KINDS
-local NEEDED = { "kit_lisa", "kit_chapa", "kit_aro", "kit_aba", "kit_aba_aro", "kit_balao", "kit_balao_aro", "kit_painel_aro", "kit_brilho", "kit_reticula", "kit_pontos" }
-local WARM = { "kit_estouro", "kit_raios", "kit_i_estrela" } -- não fazem falta para vestir, mas já ficam baixadas para a hora em que aparecem
+local NEEDED = {
+	"toy_base", "toy_corpo", "toy_aro", "toy_brilho", "kit_aba", "kit_aba_aro", "kit_balao", "kit_balao_aro",
+	"toy_telhado", "toy_grama", "toy_parede", "toy_toldo", "toy_vitrine", "toy_topo", "toy_moldura", "toy_furos", "toy_faixa", "toy_cortica",
+	"toy_placa", "toy_placa_aro", "toy_tubo", "toy_cheio", "toy_xis",
+}
+-- não fazem falta para vestir, mas já ficam baixadas para a hora em que aparecem
+local WARM = { "kit_estouro", "kit_i_estrela", "toy_foto", "toy_pino", "toy_rua", "toy_corrente", "toy_etiqueta", "toy_cartela", "toy_parafuso", "toy_janela_1", "toy_janela_2", "toy_janela_3", "toy_janela_4", "toy_janela_5" } -- não fazem falta para vestir, mas já ficam baixadas para a hora em que aparecem
 local LIP = Config.UI.Motion.Lip
 local MIN_RADIUS = 8 -- canto menor que isto é tracinho de enfeite, não cartão
 local TRIES, RETRY = 4, 6 -- quantas vezes tenta baixar as imagens, e de quantos em quantos segundos
@@ -48,6 +54,7 @@ Skin.On = false
 -- quem espera as imagens e quem já está vestido; sai da lista quando o objeto é destruído
 local waiting: { [GuiObject]: Options } = {}
 local looks: { [GuiObject]: Look } = {}
+local later: { () -> () } = {}
 
 local function forget(target: GuiObject)
 	target.Destroying:Connect(function()
@@ -68,12 +75,7 @@ function Skin.Deep(color: Color3): Color3
 	return Color3.fromHSV(h, math.min(1, s * 1.1), v * 0.64)
 end
 
-local function lit(color: Color3): Color3
-	local _, _, v = color:ToHSV()
-	return color:Lerp(Color3.new(1, 1, 1), 0.1 + 0.62 * v)
-end
-
-local function faded(color: Color3): boolean -- cinza (indisponível): sem luz nem pontinhos
+local function faded(color: Color3): boolean -- cinza (indisponível): sem o risco de luz
 	local _, s, v = color:ToHSV()
 	return s < 0.32 and v < 0.95
 end
@@ -88,12 +90,8 @@ local function paint(look: Look)
 		look.Foot.ImageColor3, look.Foot.ImageTransparency = Skin.Deep(color), alpha
 	end
 	if look.Light then
-		look.Light.ImageColor3, look.Light.ImageTransparency = lit(color), alpha
+		look.Light.ImageTransparency = 0.45 + 0.55 * alpha
 		look.Light.Visible = not plain
-	end
-	if look.Dots then
-		look.Dots.ImageColor3, look.Dots.ImageTransparency = Skin.Deep(color), 0.55 + 0.45 * alpha
-		look.Dots.Visible = not plain
 	end
 	local stroke, focus = look.Stroke, look.Focus
 	look.Ring.ImageColor3 = if focus and focus.Enabled then Color3.new(1, 1, 1) elseif stroke then stroke.Color else Color3.new()
@@ -150,27 +148,18 @@ local function dress(target: GuiObject, options: Options)
 		look.Fill = slice(look, "SkinFill", if button then kind.Body else kind.Fill, kind, scale, tall, 0)
 	end
 	if button then
-		-- os pontinhos encostam na sombra de baixo; a luz mora no canto de cima
-		local dots = Instance.new("ImageLabel")
-		dots.Name = "SkinDots"
-		dots.BackgroundTransparency = 1
-		dots.Image = AssetIds.kit_reticula
-		dots.ScaleType = Enum.ScaleType.Tile
-		dots.TileSize = UDim2.fromOffset(24, 16)
-		dots.AnchorPoint = Vector2.new(0, 1)
-		dots.Position = UDim2.new(0, 2, tall * 0.68, 0)
-		dots.Size = UDim2.new(1, -4, 0, 16)
-		dots.ZIndex = 0
-		dots.Parent = target
-		look.Dots = dots
+		-- o risco de luz: só no alto, com as pontas redondas inteiras
+		local tallPx = target.Size.Y.Offset
+		local h = math.clamp(tallPx * 0.13, 5, 14)
 		local light = Instance.new("ImageLabel")
 		light.Name = "SkinLight"
 		light.BackgroundTransparency = 1
-		light.Image = AssetIds.kit_brilho
-		light.ScaleType = Enum.ScaleType.Fit
-		light.Position = UDim2.fromOffset(4, 3)
-		light.Size = UDim2.fromScale(0.9, 0.45)
-		light.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		light.Image = AssetIds.toy_brilho
+		light.ScaleType = Enum.ScaleType.Slice
+		light.SliceCenter = Rect.new(26, 23, 190, 25)
+		light.SliceScale = h / 48
+		light.Position = UDim2.fromOffset(radiusOf(target) * 0.7, math.max(3, tallPx * 0.07))
+		light.Size = UDim2.new(1, -radiusOf(target) * 1.4, 0, h)
 		light.ZIndex = 0
 		light.Parent = target
 		look.Light = light
@@ -262,7 +251,7 @@ function Skin.FadeOut(target: GuiObject, info: TweenInfo)
 		end
 		return
 	end
-	for _, image in { look.Fill or false, look.Foot or false, look.Ring, look.Light or false, look.Dots or false } :: { any } do
+	for _, image in { look.Fill or false, look.Foot or false, look.Ring, look.Light or false } :: { any } do
 		if image then
 			TweenService:Create(image, info, { ImageTransparency = 1 }):Play()
 		end
@@ -302,6 +291,18 @@ function Skin.Enable()
 		end
 	end
 	table.clear(waiting)
+	for _, call in later do
+		task.spawn(call)
+	end
+	table.clear(later)
+end
+
+function Skin.When(call: () -> ())
+	if Skin.On then
+		call()
+	else
+		table.insert(later, call)
+	end
 end
 
 function Skin.Start()

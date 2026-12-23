@@ -499,7 +499,7 @@ local function draw(data: any)
 	local function alive(): boolean
 		return open and shell.Panel.Parent ~= nil
 	end
-	garland(shell.Header, alive)
+	garland(UI.create("Frame", { Name = "Rail", Position = UDim2.fromOffset(0, -14), Size = UDim2.new(1, 0, 0, 2), BackgroundTransparency = 1, ZIndex = 3, Parent = shell.Body }), alive)
 
 	-- o palco: verde, com os raios e a retícula do kit
 	local stage = UI.create("Frame", {
