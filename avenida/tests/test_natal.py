@@ -144,13 +144,13 @@ def test_the_scene_follows_the_plan():
 
 
 def test_the_garlands_end_on_the_garden_lamps(ws):
-    """Cada varal aponta para um poste de jardim da praça de verdade (o fio chega nele: o modelo tem o comprimento da árvore ao poste)."""
+    """Cada varal aponta para um poste de jardim da praça de verdade, à distância em que o fio do modelo acaba (41,6; plano, frente A)."""
     lamps = [_pos(p) for m in _walk(_kids(ws)["Map"]) if m.get("class") == "Model" and "Poste" in str(_attrs(m).get("Model3D"))
              for p in _parts(m) if _name(p) == "Anchor"]
     ring = [(math.degrees(math.atan2(z, x)) % 360, math.hypot(x, z)) for x, _, z in lamps if 20 < math.hypot(x, z) < 45]
     for x, y, z, t, s in _scene()["VaralNatal"]:
         near = [r for a, r in ring if abs((a + t + 180) % 360 - 180) < 1.0]
-        assert near, (t, sorted((round(a, 1), round(r, 1)) for a, r in ring))
+        assert near and abs(near[0] - 41.6) < 0.6, (t, near, sorted((round(a, 1), round(r, 1)) for a, r in ring))
 
 
 def test_canes_and_snowmen_have_room(ws):
