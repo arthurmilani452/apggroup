@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""
+Os sons das pancadas e da fuga, feitos por conta como os das telas (ui.py: senos, batidas e ruído filtrado; nenhum áudio de fora):
+art/sons/golpes/<nome>.ogg.
+
+    python3 avenida/art/sons/golpes.py              # todos, com a duração e o volume medido
+    python3 avenida/art/sons/golpes.py soco bueiro  # só esses
+    python3 avenida/art/sons/golpes.py --pasta <p>  # copia para a pasta <p> com os nomes de subir: golpe_<nome>.ogg
+    python3 tools/roblox_assets.py upload <p> --creator group:869887016 --kind audio \\
+        --out avenida/src/ReplicatedStorage/Shared/AssetIds.luau    # as chaves ficam som_golpe_<nome>
+    python3 avenida/art/sons/golpes.py --ligar      # põe os IDs do AssetIds nas chaves vazias do Config.Sounds (KEYS)
+
+Baixos de propósito (o dono reclamou de som alto): no máximo -24 LUFS e pico de -6 dBTP, contra -18 LUFS dos efeitos do roubo. Cada
+material tem o seu timbre: carne é grave e abafada, borracha estala, madeira faz "toc" seco, ferro soa torto e pesado, alumínio canta
+fino, espuma faz "pop". Quem monta estes sons só mede; quem ouve e aprova é o dono.
+"""
+import os
+import re
+import shutil
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import make  # noqa: E402
+from ui import clock, mix, noise, pluck, soft  # noqa: E402
+
+SHARED = os.path.join(HERE, "..", "..", "src", "ReplicatedStorage", "Shared")
+RATE = make.RATE
+TARGET = -24.0  # LUFS
+CEILING = -6.0  # dBTP: um estalo curto e alto assusta mesmo com o volume médio baixo
+
+
+def sweep(start, end, seconds, decay, curve=1.0):
+    """Uma nota que escorrega de start a end (Hz) e some."""
+    t = clock(seconds)
+    note = start * (end / start) ** ((t / seconds) ** curve)
+    return np.sin(2 * np.pi * np.cumsum(note) / RATE) * np.exp(-decay * t)
+
+
+def body(parts, seconds):
+    """Uma batida num material: as notas próprias dele, (Hz, força, quão depressa some)."""
+    t = clock(seconds)
+    return soft(sum(g * np.sin(2 * np.pi * f * t + i) * np.exp(-d * t) for i, (f, g, d) in enumerate(parts)), 0.0015, 0.02)
+
+
+def thump(seconds, low, high, seed, decay):
+    """O estalo do contato: ruído entre duas frequências que some depressa."""
+    return soft(noise(seconds, low, high, seed) * np.exp(-decay * clock(seconds)), 0.001, 0.01)
+
+
+def breath(seconds, bands, seed, peak=0.45):
+    """Ar passando: as faixas de ruído entram uma depois da outra (o "vuuu" que sobe ou desce)."""
+    t = clock(seconds) / seconds
+    out = np.zeros(len(t))
+    for i, (low, high) in enumerate(bands):
+        middle = peak * 0.4 + (i / max(1, len(bands) - 1)) * peak * 1.2
+        out += noise(seconds, low, high, seed + i) * np.exp(-((t - middle) / 0.16) ** 2)
+    return soft(out, 0.01, 0.04)
+
+
+# as pancadas ---------------------------------------------------------------
+
+def soco():
+    return mix(0.24, (0, 1.0, soft(sweep(165, 62, 0.2, 19), 0.002, 0.04)), (0, 0.55, thump(0.07, 180, 800, 1, 45)))
+
+
+def chinelo():
+    flap = soft(sweep(330, 210, 0.07, 45), 0.001, 0.01)
+    return mix(0.2, (0, 1.0, thump(0.09, 900, 4200, 2, 60)), (0, 0.5, flap), (0.035, 0.35, thump(0.06, 700, 3000, 3, 70)))
+
+
+def taco_madeira():
+    return mix(0.24, (0, 1.0, body([(430, 1, 34), (985, 0.6, 52), (1710, 0.25, 75)], 0.2)), (0, 0.3, thump(0.03, 1200, 4500, 4, 120)), (0, 0.4, soft(sweep(140, 85, 0.12, 30), 0.002, 0.03)))
+
+
+def pe_de_cabra():
+    iron = body([(310, 0.55, 16), (742, 1, 9), (1217, 0.7, 11), (1983, 0.45, 15), (2871, 0.3, 21)], 0.5)
+    return mix(0.52, (0, 0.8, iron), (0, 0.7, soft(sweep(130, 70, 0.14, 24), 0.002, 0.03)), (0, 0.3, thump(0.03, 1500, 5000, 5, 110)))
+
+
+def estilingue():
+    # a borracha solta e a pedrinha bate
+    twang = soft(np.sin(2 * np.pi * 235 * clock(0.12) + 2.2 * np.sin(2 * np.pi * 31 * clock(0.12))) * np.exp(-26 * clock(0.12)), 0.002, 0.03)
+    return mix(0.28, (0, 0.35, twang), (0.045, 1.0, body([(1580, 1, 60), (2840, 0.55, 85), (4100, 0.2, 110)], 0.12)), (0.045, 0.3, thump(0.03, 2000, 6500, 6, 120)))
+
+
+def taco_aluminio():
+    ping = body([(1190, 0.9, 8), (1196, 0.6, 9), (2965, 0.9, 11), (5180, 0.4, 17)], 0.55)
+    return mix(0.58, (0, 0.9, ping), (0, 0.45, soft(sweep(210, 130, 0.09, 36), 0.002, 0.02)), (0, 0.2, thump(0.02, 3000, 8000, 7, 160)))
+
+
+def pistola():
+    # o dardo de espuma acerta: um "pop" oco
+    return mix(0.2, (0, 1.0, soft(sweep(300, 760, 0.075, 26, 0.7), 0.002, 0.02)), (0.01, 0.3, thump(0.07, 500, 2200, 8, 55)))
+
+
+def seguranca():
+    # o cassetete de borracha: pesado e curto
+    return mix(0.28, (0, 1.0, soft(sweep(120, 55, 0.22, 16), 0.002, 0.05)), (0, 0.55, body([(228, 1, 38), (515, 0.4, 60)], 0.14)), (0, 0.3, thump(0.05, 300, 1500, 9, 70)))
+
+
+# o resto do combate e da invasão --------------------------------------------
+
+def arremesso():
+    return mix(0.34, (0, 1.0, breath(0.3, [(350, 900), (700, 1700), (1200, 2800)], 20)))
+
+
+def tiro():
+    # arma de brinquedo: "piu" macio e um sopro
+    return mix(0.24, (0, 1.0, soft(sweep(1150, 380, 0.13, 15, 0.8), 0.002, 0.03)), (0, 0.35, thump(0.1, 800, 3000, 23, 32)))
+
+
+def tonto():
+    # passarinhos em volta da cabeça: três voltinhas que tremem
+    def bird(note):
+        t = clock(0.3)
+        shake = note * (1 + 0.06 * np.sin(2 * np.pi * 11 * t)) * (1 + 0.12 * np.sin(np.pi * t / 0.3))
+        return soft(np.sin(2 * np.pi * np.cumsum(shake) / RATE) * np.sin(np.pi * t / 0.3) ** 0.7, 0.01, 0.05)
+    return mix(1.05, (0, 0.9, bird(1180)), (0.34, 0.8, bird(1330)), (0.68, 0.65, bird(1050)))
+
+
+def decodificador():
+    # teclas digitais procurando a senha, e o "achei" subindo
+    def beep(note, seconds):
+        t = clock(seconds)
+        return soft((np.sin(2 * np.pi * note * t) + 0.22 * np.sin(6 * np.pi * note * t)) * np.exp(-6 * t), 0.003, 0.012)
+    notes = [880, 1108.7, 932.3, 1244.5, 987.8, 1318.5]
+    layers = [(k * 0.085, 0.6, beep(n, 0.055)) for k, n in enumerate(notes)]
+    return mix(0.86, *layers, (0.56, 0.8, beep(1318.5, 0.09)), (0.65, 0.9, beep(1760, 0.18)))
+
+
+def pistoes():
+    # o ar comprimido solta, o pistão corre e encosta
+    hiss = soft(noise(0.42, 1800, 7000, 30) * np.exp(-5 * clock(0.42)), 0.012, 0.08)
+    run = soft(sweep(95, 170, 0.45, 1.5) + 0.35 * sweep(190, 340, 0.45, 1.5), 0.05, 0.05)
+    stop = mix(0.25, (0, 1.0, soft(sweep(120, 62, 0.2, 18), 0.002, 0.04)), (0, 0.4, body([(410, 1, 28), (905, 0.5, 40)], 0.18)))
+    return mix(0.95, (0, 0.5, hiss), (0.12, 0.45, run), (0.58, 1.0, stop), (0.6, 0.22, soft(noise(0.28, 1800, 6000, 31) * np.exp(-11 * clock(0.28)), 0.01, 0.06)))
+
+
+# a fuga ----------------------------------------------------------------------
+
+def fumaca():
+    # "puf": o ar empurrado, grave, e o chiado macio da nuvem crescendo
+    puff = soft(noise(0.32, 90, 520, 40) * np.exp(-10 * clock(0.32)), 0.006, 0.06)
+    cloud = soft(noise(0.95, 500, 2600, 41) * np.exp(-3.2 * clock(0.95)), 0.05, 0.25)
+    return mix(1.0, (0, 0.6, puff), (0, 0.7, soft(sweep(130, 58, 0.24, 14), 0.006, 0.05)), (0.03, 0.4, cloud))
+
+
+def escorrega():
+    # o apito descendo e o tombo
+    slide = soft(sweep(1250, 330, 0.34, 1.2, 1.2) * np.sin(np.pi * np.linspace(0.08, 1, int(0.34 * RATE))) ** 0.6, 0.012, 0.03)
+    fall = mix(0.24, (0, 1.0, soft(sweep(150, 68, 0.2, 18), 0.002, 0.04)), (0, 0.4, thump(0.07, 250, 1100, 42, 50)))
+    return mix(0.64, (0, 0.55, slide), (0.37, 1.0, fall))
+
+
+def skate():
+    # as quatro rodinhas no chão, passando nas emendas da calçada
+    t = clock(0.85)
+    roll = soft(noise(0.85, 160, 1100, 43) * (0.55 + 0.45 * np.sin(2 * np.pi * 27 * t) ** 2) * np.sin(np.pi * (t / 0.85) ** 0.6), 0.03, 0.12)
+    tick = body([(620, 1, 60), (1480, 0.6, 80)], 0.07)
+    return mix(0.88, (0, 0.8, roll), (0.02, 0.8, tick), (0.09, 0.6, tick), (0.42, 0.35, tick), (0.49, 0.3, tick))
+
+
+def esconde():
+    # mexe (lixo ou folha), e a tampa encosta
+    rustle = soft(noise(0.26, 1400, 5200, 44) * np.abs(np.sin(2 * np.pi * 13 * clock(0.26))) * np.exp(-4 * clock(0.26)), 0.01, 0.05)
+    lid = mix(0.22, (0, 1.0, body([(265, 1, 26), (590, 0.45, 40)], 0.2)), (0, 0.35, thump(0.05, 400, 1800, 45, 70)))
+    return mix(0.52, (0, 0.55, rustle), (0.24, 1.0, lid), (0.36, 0.3, lid))
+
+
+def bueiro():
+    # a tampa de ferro raspa e cai, e os pingos ecoam lá embaixo
+    t = clock(0.34)
+    scrape = soft(noise(0.34, 900, 3400, 46) * (0.6 + 0.4 * np.sin(2 * np.pi * 41 * t)) * np.sin(np.pi * t / 0.34), 0.03, 0.05)
+    clank = body([(388, 1, 12), (871, 0.6, 15), (1522, 0.35, 21)], 0.35)
+
+    def drop(note):
+        return soft(sweep(note, note * 1.9, 0.09, 30, 0.6), 0.002, 0.02)
+    layers = [(0, 0.4, scrape), (0.3, 0.6, clank)]
+    for at, note in [(0.62, 620), (0.92, 480), (1.12, 760)]:
+        layers += [(at + echo * 0.11, 0.75 * 0.42 ** echo, drop(note)) for echo in range(3)]
+    return mix(1.6, *layers)
+
+
+def escapou():
+    # a musiquinha de vitória, curta e baixa
+    notes = [(0, 523.25), (0.1, 659.25), (0.2, 783.99), (0.32, 1046.5)]
+    shine = [(0.42 + k * 0.05, 0.16, pluck(n, 0.25, 14, 0.1)) for k, n in enumerate([1568.0, 2093.0, 2637.0])]
+    return mix(0.95, *[(at, 0.75 if note < 1000 else 1.0, pluck(note, 0.5, 8 if note > 1000 else 13)) for at, note in notes], *shine)
+
+
+SOUNDS = {
+    "soco": soco, "chinelo": chinelo, "taco_madeira": taco_madeira, "pe_de_cabra": pe_de_cabra, "estilingue": estilingue,
+    "taco_aluminio": taco_aluminio, "pistola": pistola, "seguranca": seguranca, "arremesso": arremesso, "tiro": tiro, "tonto": tonto,
+    "decodificador": decodificador, "pistoes": pistoes, "fumaca": fumaca, "escorrega": escorrega, "skate": skate, "esconde": esconde,
+    "bueiro": bueiro, "escapou": escapou,
+}
+# arquivo -> chave do Config.Sounds
+KEYS = {
+    "soco": "Hit_Soco", "chinelo": "Hit_Chinelo", "taco_madeira": "Hit_TacoMadeira", "pe_de_cabra": "Hit_PeDeCabra", "estilingue": "Hit_Estilingue",
+    "taco_aluminio": "Hit_TacoAluminio", "pistola": "Hit_Pistola", "seguranca": "Hit_Guard", "arremesso": "Throw", "tiro": "Tracer", "tonto": "Dizzy",
+    "decodificador": "Decoder", "pistoes": "Pistons", "fumaca": "Smoke", "escorrega": "Slip", "skate": "Skate", "esconde": "HideIn",
+    "bueiro": "SewerIn", "escapou": "Escaped",
+}
+
+
+def link(config, ids):
+    """O texto do Config com os IDs do AssetIds nas chaves de KEYS. Chave sem ID enviado fica como está."""
+    start = config.index("Config.Sounds = {")
+    end = config.index("\n}", start)
+    block, done = config[start:end], []
+    for name, key in KEYS.items():
+        found = re.search(rf'^\tsom_golpe_{name} = "(rbxassetid://\d+)",$', ids, re.M)
+        if found:
+            block, n = re.subn(rf'(\b{key} = )"[^"]*"', rf'\1"{found.group(1)}"', block)
+            if n != 1:
+                raise SystemExit(f"a chave {key} do Config.Sounds não está uma vez só")
+            done.append(key)
+    return config[:start] + block + config[end:], done
+
+
+def main(args):
+    folder = os.path.join(HERE, "golpes")
+    if args[:1] == ["--pasta"]:
+        os.makedirs(args[1], exist_ok=True)
+        for name in SOUNDS:
+            shutil.copy(os.path.join(folder, name + ".ogg"), os.path.join(args[1], f"golpe_{name}.ogg"))
+        print(f"{len(SOUNDS)} sons copiados para {args[1]}")
+        return
+    if args[:1] == ["--ligar"]:
+        path = os.path.join(SHARED, "Config.luau")
+        with open(path, encoding="utf-8") as f, open(os.path.join(SHARED, "AssetIds.luau"), encoding="utf-8") as g:
+            text, done = link(f.read(), g.read())
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        print(f"{len(done)} de {len(KEYS)} chaves com ID:", ", ".join(done))
+        return
+    os.makedirs(folder, exist_ok=True)
+    for name in args or SOUNDS:
+        x = SOUNDS[name]()[:, None].astype(np.float32)
+        x = make.pad_to(x, make.MIN_EFFECT)  # o volume só se mede a partir de 0,4 s: silêncio no fim
+        x = x * 10 ** (make.gain_for(make.measure(x), TARGET, CEILING) / 20)
+        path = os.path.join(folder, name + ".ogg")
+        make.encode(x, path)
+        after = make.measure(make.decode(path))
+        print(f"{name}.ogg: {len(x) / RATE:.2f} s, {after['I']:.1f} LUFS, pico {after['TP']:.1f} dBTP")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
