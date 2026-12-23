@@ -94,9 +94,8 @@ function MuseumScreen.Build(parent: Instance, onKey: (number) -> ()): any
 		BorderSizePixel = 0,
 		Active = true, -- o toque na janela não vira toque no mundo
 		Parent = parent,
-	}, { UI.corner(20) })
-	local border = UI.border(C.Gold, 4)
-	border.Parent = root
+	}, { UI.corner(20), UI.border(C.Gold, 4) })
+	local border = root:FindFirstChildOfClass("UIStroke") :: UIStroke
 	UI.autoScale(root)
 	handle.Root = root
 
@@ -136,9 +135,8 @@ function MuseumScreen.Build(parent: Instance, onKey: (number) -> ()): any
 		BackgroundColor3 = C.Dark,
 		BorderSizePixel = 0,
 		Parent = root,
-	}, { UI.corner(18) })
-	local targetBorder = UI.border(C.Gold, 3)
-	targetBorder.Parent = target
+	}, { UI.corner(18), UI.border(C.Gold, 3) })
+	local targetBorder = target:FindFirstChildOfClass("UIStroke") :: UIStroke
 
 	local seconds = UI.label({
 		Name = "Seconds",

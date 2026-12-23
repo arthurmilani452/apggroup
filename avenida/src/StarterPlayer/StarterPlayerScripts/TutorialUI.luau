@@ -284,7 +284,7 @@ function TutorialUI.Start(visibleCallback: ((boolean, number) -> ())?)
 		Size = UDim2.fromOffset(T.PillW, T.PillH),
 		Visible = false,
 		Parent = screen,
-	}, { UI.corner(T.PillH // 2), UI.border(color(Config.Route.Color), 3) })
+	}, { UI.corner(14), UI.border(color(Config.Route.Color), 3) })
 	UI.autoScale(frame)
 	pill = frame
 	mainLabel = UI.label({

@@ -70,18 +70,19 @@ local function addRow(body: Instance, index: number, titleKey: string, descKey: 
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -16, 0.5, 0),
 		Size = UDim2.fromOffset(S.SwitchW, S.SwitchH),
+		Skin = "card",
+		Radius = 18,
 		ZIndex = 4,
 		Parent = row,
 	}, "", function()
 		toggle()
 		paint(true)
-	end);
-	(button:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0, S.SwitchH // 2)
+	end)
 	button.Lid:Destroy()
 	state.Size = UDim2.fromOffset(S.SwitchW - S.SwitchH - 10, S.SwitchH - 22)
 	knob = UI.create("Frame", {
 		Name = "Knob", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(S.SwitchH - 10, S.SwitchH - 10), BackgroundColor3 = C.Paper, ZIndex = 5, Parent = button,
-	}, { UI.corner(99), UI.border(C.Ink, 2) })
+	}, { UI.corner(13), UI.border(C.Ink, 2) })
 	paint(false)
 	if titleKey == "SETTINGS_MOTION" then
 		local changed = player:GetAttributeChangedSignal("LessMotion"):Connect(function()

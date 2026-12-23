@@ -458,7 +458,7 @@ end
 -- Montagem
 ---------------------------------------------------------------------
 local function rowSize(s: any): UDim2
-	return if s.Narrow then UDim2.fromOffset(S.NarrowRowW, S.RowH) else UDim2.new(1, -8, 0, S.RowH)
+	return if s.Narrow then UDim2.fromOffset(S.NarrowRowW, S.RowH) else UDim2.new(1, -12, 0, S.RowH)
 end
 
 local function buildRow(s: any, order: number, id: string)
@@ -468,6 +468,7 @@ local function buildRow(s: any, order: number, id: string)
 		LayoutOrder = order,
 		Size = rowSize(s),
 		BackgroundColor3 = C.NightRow,
+		Skin = "card",
 		ZIndex = 4,
 		Parent = s.List,
 	}, tab.Name(id), function()
@@ -481,7 +482,7 @@ local function buildRow(s: any, order: number, id: string)
 		BackgroundColor3 = Color3.fromHex(S.CardColors[id]),
 		ZIndex = 5,
 		Parent = button,
-	}, { UI.corner(10), UI.border(C.White, 2) })
+	}, { UI.corner(10), UI.border(C.Ink, 2) })
 	UI.icon({
 		Name = "Icon",
 		Position = UDim2.fromOffset(3, 3),
@@ -509,7 +510,8 @@ local function selectTab(s: any, index: number)
 	end
 	s.Tab, s.Id = index, nil
 	for i, b in s.Tabs do
-		b.BackgroundColor3 = if i == index then C.Action else C.NightRow
+		b.BackgroundColor3 = if i == index then C.Paper else C.Picked
+		s.TabTexts[i].TextColor3 = if i == index then C.Ink else C.Mute
 	end
 	for _, entry in s.Entries do
 		entry.Button:Destroy()
@@ -535,36 +537,22 @@ local function buildCard(s: any, host: Instance)
 	local card = UI.create("Frame", {
 		Name = "Card",
 		BackgroundColor3 = C.Orange,
-		ClipsDescendants = true, -- só corta os raios porque o cartão não é girado (regra do Roblox)
 		ZIndex = 4,
 		Parent = host,
-	}, { UI.corner(16), UI.border(C.White, 6) })
+	}, { UI.corner(16), UI.border(C.Ink, 5) })
 	s.Card = card
-	for i = 1, 9 do
-		UI.create("Frame", {
-			Name = "Ray",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.46),
-			Size = UDim2.new(2, 0, 0, 26),
-			Rotation = i * 20,
-			BackgroundColor3 = C.White,
-			BackgroundTransparency = 0.74,
-			BorderSizePixel = 0,
-			ZIndex = 4,
-			Parent = card,
-		}, {
-			-- cada raio some perto do meio: a peça fica limpa
-			UI.create("UIGradient", {
-				Transparency = NumberSequence.new({
-					NumberSequenceKeypoint.new(0, 0),
-					NumberSequenceKeypoint.new(0.42, 0.2),
-					NumberSequenceKeypoint.new(0.5, 1),
-					NumberSequenceKeypoint.new(0.58, 0.2),
-					NumberSequenceKeypoint.new(1, 0),
-				}),
-			}),
-		})
-	end
+	-- os raios e a retícula do kit; os cantos deles ficam embaixo do contorno
+	UI.create("ImageLabel", {
+		Name = "Rays", Position = UDim2.fromOffset(1, 1), Size = UDim2.new(1, -2, 1, -2), BackgroundTransparency = 1, Image = AssetIds.kit_raios or "",
+		ImageTransparency = 0.68, ScaleType = Enum.ScaleType.Crop, ZIndex = 0, Parent = card,
+	}, { UI.corner(16) })
+	local dots = UI.create("ImageLabel", {
+		Name = "Halftone", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 1, 1, -1), Size = UDim2.new(1, -2, 0, 130), BackgroundTransparency = 1, Image = AssetIds.kit_pontos or "",
+		ImageColor3 = C.Orange, ImageTransparency = 0.45, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(33, 130), ZIndex = 0, Parent = card,
+	}, { UI.corner(16) })
+	card:GetPropertyChangedSignal("BackgroundColor3"):Connect(function()
+		dots.ImageColor3 = UI.deep(card.BackgroundColor3)
+	end)
 	-- botão transparente: o fim do arrasto para aqui e não chega ao fundo, que fecharia a loja
 	s.Stage = UI.create("TextButton", {
 		Name = "Stage",
@@ -588,7 +576,7 @@ local function buildCard(s: any, host: Instance)
 end
 
 local function buildCompare(s: any, host: Instance)
-	local balloon = UI.create("Frame", { Name = "Balloon", BackgroundColor3 = C.Paper, ZIndex = 4, Parent = host }, { UI.corner(16), UI.border(C.Ink, 4) })
+	local balloon = UI.create("Frame", { Name = "Balloon", BackgroundColor3 = C.White, Skin = { Kind = "balao" }, ZIndex = 4, Parent = host }, { UI.corner(16), UI.border(C.Ink, 4) })
 	s.Balloon = balloon
 	s.Say = text(balloon, "Say", UDim2.fromOffset(16, 9), UDim2.new(1, -32, 1, -18), { TextColor3 = C.Ink, TextWrapped = true, TextXAlignment = LEFT })
 	UI.create("UITextSizeConstraint", { MaxTextSize = 30, Parent = s.Say })
@@ -658,7 +646,6 @@ local function buildBar(s: any, host: Instance)
 			stamp(s, star)
 		end
 	end)
-	buyText.Font = UI.TitleFont
 	buyText.Position += UDim2.fromOffset(10, 3)
 	buyText.Size -= UDim2.fromOffset(20, 6)
 	s.Buy, s.BuyText = buy, buyText
@@ -790,7 +777,7 @@ function JunkShop.Open(snapshot: any)
 	end
 	latest = snapshot
 
-	local s: any = { Entries = {}, Tabs = {}, Intro = true }
+	local s: any = { Entries = {}, Tabs = {}, TabTexts = {}, Intro = true }
 	local shell = PanelKit.Shell({
 		Name = "JunkShop",
 		Width = S.W,
@@ -815,7 +802,7 @@ function JunkShop.Open(snapshot: any)
 		Name = "WalletChip",
 		Position = UDim2.new(1, -(right + S.WalletW), 0, chipY),
 		Size = UDim2.fromOffset(S.WalletW, S.ChipH),
-		BackgroundColor3 = C.Night,
+		BackgroundColor3 = C.Track,
 		ZIndex = 5,
 	})
 	s.Wallet.TextColor3 = C.Gain
@@ -824,7 +811,7 @@ function JunkShop.Open(snapshot: any)
 		Name = "PartsChip",
 		Position = UDim2.new(1, -(right + S.WalletW + 10 + S.ChipW), 0, chipY),
 		Size = UDim2.fromOffset(S.ChipW, S.ChipH),
-		BackgroundColor3 = C.Night,
+		BackgroundColor3 = C.Track,
 		ZIndex = 5,
 	}, nil, AssetIds.pecas, T("SHOP_ICON_Parts"))
 	for _, label in { s.Wallet, s.Parts } do
@@ -836,13 +823,15 @@ function JunkShop.Open(snapshot: any)
 			Name = "Tab" .. i,
 			Position = UDim2.new((i - 1) / #TABS, (i - 1) * S.TabGap / #TABS, 0, 0),
 			Size = UDim2.new(1 / #TABS, -S.TabGap * (#TABS - 1) / #TABS, 0, S.TabH),
-			BackgroundColor3 = C.NightRow,
+			BackgroundColor3 = C.Picked,
+			Skin = "aba",
 			ZIndex = 4,
 			Parent = shell.Body,
 		}, T(tab.Tab), function()
 			selectTab(s, i)
-		end)
-		caption.Font = UI.TitleFont
+		end);
+		(caption:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
+		s.TabTexts[i] = caption
 		b:SetAttribute("PressSound", "UiTab")
 		s.Tabs[i] = b
 	end
@@ -850,7 +839,7 @@ function JunkShop.Open(snapshot: any)
 	s.ListLayout = UI.create("UIListLayout", { Padding = UDim.new(0, S.RowGap), SortOrder = Enum.SortOrder.LayoutOrder })
 	s.List = PanelKit.Scroller({ Name = "Items", ZIndex = 3, Parent = page }, {
 		s.ListLayout,
-		UI.create("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4), PaddingBottom = UDim.new(0, 6) }),
+		UI.create("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingLeft = UDim.new(0, 6), PaddingBottom = UDim.new(0, 8) }),
 	})
 	-- o palco: fundo de oficina (a imagem, quando existir; senão engrenagens apagadas), cartão, fala, comparação e recibo
 	local show = UI.create("Frame", { Name = "Show", BackgroundColor3 = C.NightRow, ClipsDescendants = true, ZIndex = 3, Parent = page }, { UI.corner(18) })

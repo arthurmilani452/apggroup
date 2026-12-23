@@ -419,9 +419,9 @@ local function toast(text: string, kind: string?, keep: boolean?)
 			return
 		end
 		local info = TweenInfo.new(T.Fade)
-		TweenService:Create(box, info, { BackgroundTransparency = 1 }):Play()
+		UI.fadeOut(box, info)
 		TweenService:Create(label, info, { TextTransparency = 1 }):Play()
-		for _, d in box:GetDescendants() do
+		for _, d in label:GetChildren() do
 			if d:IsA("UIStroke") then
 				TweenService:Create(d, info, { Transparency = 1 }):Play()
 			end
@@ -493,27 +493,11 @@ local function showHeistTitle()
 			Parent = playerGui,
 		})
 	end
-	local label = UI.label({
-		Name = "HeistTitle",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, H.Y),
-		Size = UDim2.fromOffset(H.Size * 6, H.Size),
-		Text = Locale.T("HEIST_TITLE"),
-		TextColor3 = C.Gold,
-		StrokeThickness = 4,
-		Parent = heistGui,
-	})
-	UI.autoScale(label)
-	UI.popIn(label)
+	local title, fade = UI.burst(heistGui, "HeistTitle", Locale.T("HEIST_TITLE"), H.Size, H.Y)
 	task.delay(H.Pop + H.Hold, function()
-		local info = TweenInfo.new(H.Fade, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		TweenService:Create(label, info, { TextTransparency = 1 }):Play()
-		local stroke = label:FindFirstChildOfClass("UIStroke")
-		if stroke then
-			TweenService:Create(stroke, info, { Transparency = 1 }):Play()
-		end
+		fade(H.Fade)
 		task.delay(H.Fade + 0.05, function()
-			label:Destroy()
+			title:Destroy()
 		end)
 	end)
 	Juice.Punch(H.Fov, H.FovTime)

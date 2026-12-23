@@ -91,7 +91,7 @@ local function money(n: number): string
 end
 
 local function chip(props: { [string]: any }): Frame
-	props.BackgroundColor3 = props.BackgroundColor3 or C.Panel
+	props.BackgroundColor3 = props.BackgroundColor3 or C.Night
 	return UI.create("Frame", props, { UI.corner(10), UI.border(C.Dark, 3) })
 end
 
@@ -157,7 +157,7 @@ local function buildLeft(root: Instance)
 		Position = UDim2.fromOffset(6, 5),
 		TextColor3 = C.Gold,
 		Parent = wallet,
-	}, AssetIds.malote, Locale.T("HUD_ICON_Wallet"))
+	}, AssetIds.kit_i_malote or AssetIds.malote, Locale.T("HUD_ICON_Wallet"))
 	walletLabel = UI.label({
 		Name = "Amount",
 		Size = UDim2.new(1, -(L.IconSize + 36), 0, L.WalletH - 14),
@@ -183,15 +183,16 @@ local function buildLeft(root: Instance)
 		Name = "Stamina",
 		Position = UDim2.fromOffset(0, L.WalletH + L.IncomeH + L.Gap),
 		Size = UDim2.fromOffset(L.ChipW, L.StaminaH),
-		BackgroundColor3 = C.Shadow,
+		BackgroundColor3 = C.Track,
+		Skin = { Top = 2 }, -- o contorno por cima da barra que enche
 		Parent = column,
-	}, { UI.corner(L.StaminaH // 2), UI.border(C.Dark, 3) })
+	}, { UI.corner(L.StaminaH // 2 - 3), UI.border(C.Dark, 3) })
 	local group = UI.create("CanvasGroup", {
 		Name = "Clip",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Parent = back,
-	}, { UI.corner(L.StaminaH // 2) })
+	}, { UI.corner(L.StaminaH // 2 - 3) })
 	staminaFill = UI.create("Frame", {
 		Name = "Fill",
 		Size = UDim2.fromScale(1, 1),
@@ -205,7 +206,7 @@ local function buildLeft(root: Instance)
 		Position = UDim2.fromOffset(8, 3),
 		Text = Locale.T("HUD_STAMINA"),
 		StrokeThickness = 1.5,
-		ZIndex = 2,
+		ZIndex = 3,
 		Parent = back,
 	})
 
@@ -227,7 +228,7 @@ local function buildLeft(root: Instance)
 			Position = if small then UDim2.fromOffset(5, 4) else UDim2.new(0.5, -size // 2, 0, 2),
 			Size = UDim2.fromOffset(size, size),
 			Parent = button,
-		}, AssetIds[image], letters)
+		}, AssetIds["kit_i_" .. image] or AssetIds[image], letters)
 		if small then
 			text.Position, text.Size = UDim2.fromOffset(size + 8, 8), UDim2.new(1, -size - 14, 0, h - 21)
 		else

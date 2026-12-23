@@ -11,6 +11,8 @@
 	                UiDeny, mas o onClick roda, para o jogador saber o motivo); Busy = esperando o servidor (não responde)
 	  • lessMotion() - "Menos movimento" dos Ajustes (ou do aparelho): sem mola, pulo nem tremida
 	  • countTo() - número que conta até o valor
+	  • o desenho: o Skin veste botões e cartões com o kit de nanquim quando as imagens chegam. Em create(), Skin = false deixa o
+	                cartão sem o kit; em button(), Skin = "card" (cartão que se toca), "aba" ou false, e Radius = canto redondo
 	  • iconButton() - botão com ícone grande em cima e texto embaixo (menus)
 	  • popIn() / pulse() / shake() - animações prontas (todas com TweenService)
 	Escala: o Roblox aplica UM UIScale por objeto. Aqui cada objeto tem um só, e o tamanho dele é a escala da tela
@@ -27,11 +29,13 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 
 local player = game:GetService("Players").LocalPlayer
 local Rules = require(Shared:WaitForChild("MotionRules"))
+local Skin = require(script.Parent:WaitForChild("Skin"))
 local UISound = require(script.Parent:WaitForChild("UISound"))
 local M = Config.UI.Motion
 local UIKit = {}
@@ -100,13 +104,16 @@ local C = UIKit.Colors
 function UIKit.create(className: string, props: { [string]: any }, children: { Instance }?): any
 	local instance = Instance.new(className)
 	for key, value in props do
-		if key ~= "Parent" then
+		if key ~= "Parent" and key ~= "Skin" then
 			(instance :: any)[key] = value
 		end
 	end
 	if children then
 		for _, child in children do
 			child.Parent = instance
+		end
+		if props.Skin ~= false and Skin.IsCard(instance) then
+			Skin.Dress(instance, if type(props.Skin) == "table" then props.Skin else nil)
 		end
 	end
 	if props.Parent then
@@ -321,8 +328,9 @@ local function sink(target: GuiButton, down: boolean, info: TweenInfo)
 		end
 		padding = create("UIPadding", { Name = "Sink", Parent = target })
 	end
-	local px = if down then M.Sink else 0
+	local px = if not down then 0 elseif Skin.HasFoot(target) then M.SkinSink else M.Sink
 	TweenService:Create(padding :: UIPadding, info, { PaddingTop = UDim.new(0, px), PaddingBottom = UDim.new(0, -px) }):Play()
+	Skin.Sink(target, px, info)
 	local lid = target:FindFirstChild("Lid")
 	if lid then
 		TweenService:Create(lid, info, { Offset = if down then LID_DOWN else LID_REST }):Play()
@@ -486,17 +494,24 @@ function UIKit.touchArea(btn: GuiButton, onClick: () -> ()): TextButton?
 end
 
 function UIKit.button(props: { [string]: any }, text: string, onClick: () -> ()): (TextButton, TextLabel)
+	local look, radius = props.Skin, props.Radius
+	props.Skin, props.Radius = false, nil
 	props.Text = ""
 	props.AutoButtonColor = true
-	local btn = create("TextButton", props, { UIKit.corner(), UIKit.border(C.Dark, 3), UIKit.lid() })
+	local btn = create("TextButton", props, { UIKit.corner(radius), UIKit.border(C.Dark, 3), UIKit.lid() })
 	local txt = UIKit.label({
 		Size = UDim2.new(1, -12, 1 - M.Lip, -6),
 		Position = UDim2.fromOffset(6, 3),
 		Text = text,
+		Font = UIKit.TitleFont,
+		StrokeThickness = 2.5,
 		ZIndex = props.ZIndex,
 		Parent = btn,
 	})
 	UIKit.springy(btn)
+	if look ~= false then
+		Skin.Dress(btn, if look == "card" then nil elseif look == "aba" then { Kind = "aba" } else { Button = true })
+	end
 	local lastInput: InputObject? = nil
 	local function activate(event: InputObject?)
 		if not btn.Active or not btn.Interactable or btn:GetAttribute("Busy") then
@@ -677,5 +692,38 @@ function UIKit.shake(object: GuiObject)
 	})
 	tween:Play()
 end
+
+-- o letreiro de quadrinho (ASSALTO!, ESCAPOU!): a palavra em cima do estouro do kit, meio torta. Devolve o quadro e a função que o apaga em t segundos
+function UIKit.burst(parent: Instance, name: string, text: string, size: number, y: number): (Frame, (number) -> ())
+	local holder = create("Frame", {
+		Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, y), Size = UDim2.fromOffset(size * 6, size), BackgroundTransparency = 1, Parent = parent,
+	})
+	local image = AssetIds.kit_estouro
+	local star = if image
+		then create("ImageLabel", {
+			Name = "Burst", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(size * 6, size * 3.3), BackgroundTransparency = 1,
+			Image = image, ScaleType = Enum.ScaleType.Fit, Rotation = 2, ZIndex = 0, Parent = holder,
+		})
+		else nil
+	local label = UIKit.label({
+		Name = "Text", Size = UDim2.fromScale(1, 1), Text = text, Font = UIKit.TitleFont, TextColor3 = C.White, StrokeThickness = 5, Rotation = -4, Parent = holder,
+	})
+	UIKit.autoScale(holder)
+	UIKit.popIn(holder)
+	return holder, function(seconds: number)
+		local info = TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		TweenService:Create(label, info, { TextTransparency = 1 }):Play()
+		TweenService:Create(label:FindFirstChildOfClass("UIStroke") :: UIStroke, info, { Transparency = 1 }):Play()
+		if star then
+			TweenService:Create(star, info, { ImageTransparency = 1 }):Play()
+		end
+	end
+end
+
+UIKit.fade = Skin.Fade -- a transparência do fundo de um botão ou cartão, com ou sem o kit
+UIKit.fadeOut = Skin.FadeOut
+UIKit.deep = Skin.Deep -- a mesma cor, mais escura: sombra e retícula
+UIKit.dress = Skin.Dress -- veste um objeto que nasceu com Skin = false
+Skin.Start()
 
 return UIKit

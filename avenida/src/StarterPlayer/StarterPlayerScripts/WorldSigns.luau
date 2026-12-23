@@ -56,6 +56,7 @@ local function board(adornee: Instance, name: string, w: number, h: number, maxD
 	local card = UI.create("Frame", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = C.Panel,
+		Skin = false, -- no mundo, a placa corta o que passa da beira
 		Parent = gui,
 	}, { UI.corner(S.Radius), UI.border(C.Dark, 3) })
 	return gui, card

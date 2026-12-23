@@ -9,6 +9,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
@@ -53,32 +54,52 @@ function FeedbackPanel.Open()
 		ZIndex = 4,
 		Parent = body,
 	})
+	local starImage = AssetIds.kit_i_estrela
 	local function paintStars()
 		for i, button in starButtons do
-			button.BackgroundColor3 = if i <= stars then C.Gold else C.Gray
+			button.BackgroundColor3 = if i <= stars then C.Purple else C.Gray
+			local picture = button:FindFirstChild("Picture")
+			if picture and picture:IsA("ImageLabel") then
+				picture.ImageColor3 = if i <= stars then C.White else C.NightRow
+			end
 		end
 	end
 	for i = 1, 5 do
-		local button = UI.button({
+		local button, caption = UI.button({
 			Name = "Star" .. i,
 			Position = UDim2.fromOffset((i - 1) * (F.StarSize + F.StarGap), 0),
 			Size = UDim2.fromOffset(F.StarSize, F.StarSize),
 			BackgroundColor3 = C.Gray,
 			ZIndex = 4,
 			Parent = starRow,
-		}, "★", function()
+		}, if starImage then "" else "★", function()
 			stars = i
 			paintStars()
 		end)
+		caption.Font = UI.Font -- a letra dos botões não tem estrela
+		if starImage then
+			UI.create("ImageLabel", {
+				Name = "Picture", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromScale(0.78, 0.78), BackgroundTransparency = 1,
+				Image = starImage, ScaleType = Enum.ScaleType.Fit, ZIndex = 5, Parent = button,
+			})
+		end
 		starButtons[i] = button
 	end
+	paintStars()
 
 	-- texto
-	local box = UI.create("TextBox", {
-		Name = "Text",
+	local paper = UI.create("Frame", {
+		Name = "Paper",
 		Position = UDim2.fromOffset(0, 40 + F.StarSize + 14),
 		Size = UDim2.new(1, 0, 0, F.BoxH),
-		BackgroundColor3 = C.Row,
+		BackgroundColor3 = C.NightRow,
+		ZIndex = 4,
+		Parent = body,
+	}, { UI.corner(14), UI.border(C.Ink, 2) })
+	local box = UI.create("TextBox", {
+		Name = "Text",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
 		Font = UI.Font,
 		TextSize = 22,
 		TextColor3 = C.White,
@@ -90,9 +111,9 @@ function FeedbackPanel.Open()
 		ClearTextOnFocus = false,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Top,
-		ZIndex = 4,
-		Parent = body,
-	}, { UI.corner(12), UI.border(C.Dark, 2), UI.create("UIPadding", {
+		ZIndex = 5,
+		Parent = paper,
+	}, { UI.create("UIPadding", {
 		PaddingLeft = UDim.new(0, 12),
 		PaddingRight = UDim.new(0, 12),
 		PaddingTop = UDim.new(0, 8),

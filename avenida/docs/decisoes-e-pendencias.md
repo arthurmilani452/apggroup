@@ -497,6 +497,22 @@ Cinco lojas pequenas para roubar, uma por zona: Padaria, Sorveteria, Brinquedos,
 - **Decisão L6: no celular, as cinco lojinhas usam o desenho do malote.** Falta um desenho próprio de cada uma.
 - **Decisão L7: o relógio do telhado da Relojoaria fica parado.** Só a torre do relógio marca a hora do dia.
 
-**Falta enviar ao Roblox:** os 35 modelos das lojinhas (telhado, fachada, dois móveis e três itens de cada). Enquanto estão com 0 no `Config.Models`, o jogo mostra a versão em blocos, que funciona igual.
+**Enviado ao Roblox:** os 35 modelos das lojinhas (telhado, fachada, dois móveis e três itens de cada), todos aprovados.
 
 **Não conferido:** nada foi visto no Studio nem num celular de verdade. As fotos são da prévia do mapa.
+
+## Kit de telas desenhado (23/12/2026)
+
+Todas as telas trocaram o retângulo liso por peças desenhadas: contorno de nanquim torto, sombra chapada, pincelada de luz e pontinhos de quadrinho. Botões, cartões, abas, balão de fala, painéis, avisos, os botões do canto e a barra da fuga usam as mesmas 23 imagens de `art/kit` (desenhadas por `art/kit/pecas.py`). Preços, prêmios, tempos, textos e toques não mudaram.
+
+- **Decisão K1: as imagens só pintam; quem manda continua sendo o botão.** O `Skin.luau` veste o botão que já existia: a cor de fundo e a do contorno pintam as imagens. Nenhuma tela foi refeita do zero.
+- **Decisão K2: se alguma imagem do kit não baixar, nada é vestido** e a tela fica com o desenho de antes, inteiro. Nunca aparece meio botão.
+- **Decisão K3: o título de cada painel é uma plaquinha torta** que passa um pouco da beira. No celular do jogo ela fica dentro da tela.
+- **Decisão K4: texto de botão em Bangers** (a letra dos títulos); números e textos longos continuam nas letras de antes, que se leem melhor pequenas.
+- **Decisão K5: botão indisponível fica cinza e sem brilho**, para não parecer que dá para apertar.
+- **Decisão K6: "ASSALTO!" e "ESCAPOU!" ganharam um estouro de quadrinho atrás.**
+- **Decisão K7: as placas do mundo (chão da base, avisos em cima de portas) continuam lisas**: elas cortam o que passa da beira, e o contorno torto sairia comido.
+
+**Conferido:** num servidor do Roblox de verdade, `screens_check` 70 ok (o kit veste, a cor acompanha, sem as imagens fica o desenho antigo e as bordas cabem em todos os tamanhos). `test_kit.py` prende as medidas das peças. As 22 imagens usadas estão aprovadas no Roblox (o cadeado está desenhado e ainda não é usado).
+
+**Não conferido:** as fotos são um estudo de composição, desenhado fora do Roblox a partir da árvore de cada tela. Falta olhar no jogo, principalmente num celular pequeno: a grossura do contorno quando a tela encolhe segue o que outros criadores relatam, não um documento do Roblox.

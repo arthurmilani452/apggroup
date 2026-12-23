@@ -40,10 +40,9 @@ type Tile = { Goal: string, Heist: HeistBook.Heist?, Button: TextButton, Act: Te
 local function build(list: Instance, goal: string): Tile
 	local heist = HeistBook.Find(goal)
 	local tile: any = { Goal = goal, Heist = heist }
-	local button, act = UI.button({ Name = goal, BackgroundColor3 = C.NightRow, ZIndex = 4, Parent = list }, "", function()
+	local button, act = UI.button({ Name = goal, BackgroundColor3 = C.NightRow, Skin = "card", Radius = 18, ZIndex = 4, Parent = list }, "", function()
 		tile.Press()
-	end);
-	(button:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0, 20)
+	end)
 	button.Lid:Destroy()
 	tile.Button, tile.Act, tile.Rim = button, act, button:FindFirstChildOfClass("UIStroke")
 	local function label(name: string, x: number, y: number, wide: UDim, h: number, props: { [string]: any }): TextLabel
@@ -53,7 +52,7 @@ local function build(list: Instance, goal: string): Tile
 	end
 	local plate = UI.create("Frame", {
 		Name = "Plate", Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(S.Icon, S.Icon), BackgroundColor3 = Color3.fromHex(PLATE[goal] or "#3B4785"), ZIndex = 4, Parent = button,
-	}, { UI.corner(16), UI.shine() })
+	}, { UI.corner(14), UI.border(C.Ink, 3), UI.shine() })
 	tile.Picture = UI.create("ImageLabel", {
 		Name = "Picture", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.94, 0.94), BackgroundTransparency = 1, Image = AssetIds[RouteGuide.Icon(goal)] or "", ScaleType = Enum.ScaleType.Fit, ZIndex = 5, Parent = plate,
 	})
@@ -81,8 +80,8 @@ local function build(list: Instance, goal: string): Tile
 	}, { UI.corner(10), UI.border(C.Ink, 2) })
 	tile.TagText = UI.label({ Name = "TagText", Position = UDim2.fromOffset(5, 3), Size = UDim2.new(1, -10, 1, -6), Text = Locale.T("PHONE_PICK"), Font = UI.NumberFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 7, Parent = tile.Tag })
 	tile.Back = UI.create("Frame", {
-		Name = "Act", Position = UDim2.new(0, 10, 1, -S.ActH - 10), Size = UDim2.new(1, -20, 0, S.ActH), ZIndex = 4, Parent = button,
-	}, { UI.corner(14), UI.border(C.Ink, 2), UI.lid() })
+		Name = "Act", Position = UDim2.new(0, 10, 1, -S.ActH - 10), Size = UDim2.new(1, -20, 0, S.ActH), Skin = { Button = true }, ZIndex = 4, Parent = button,
+	}, { UI.corner(12), UI.border(C.Ink, 2), UI.lid() })
 	act.Position, act.Size, act.ZIndex = UDim2.new(0, 18, 1, -S.ActH - 2), UDim2.new(1, -36, 0, S.ActH - 20), 6
 	return tile
 end

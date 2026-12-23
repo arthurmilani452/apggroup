@@ -15,8 +15,10 @@
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
 local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
 local Locale = require(Shared:WaitForChild("Locale"))
@@ -101,6 +103,7 @@ local function phoneCase(panel: Frame, S: { [string]: any }): (Frame, (boolean) 
 	(panel:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0, S.Radius)
 	local rim = panel:FindFirstChildOfClass("UIStroke") :: UIStroke
 	rim.Color, rim.Thickness = C.Before, 3
+	rim.Name = "Case"
 	local radius = S.Radius - S.Bezel
 	local face = UI.create("Frame", { Name = "Face", BackgroundColor3 = C.Night, ZIndex = 2, Parent = panel }, { UI.corner(radius) })
 	local function dot(name: string, color: Color3): Frame
@@ -129,7 +132,7 @@ export type PanelShell = {
 	Close: () -> (),
 }
 
--- opts: Name, Width, Height, Title, HeaderColor (a faixa embaixo do cabeçalho), OnClose, TallHeight (altura com o celular em pé),
+-- opts: Name, Width, Height, Title, HeaderColor (a plaquinha do título), OnClose, TallHeight (altura com o celular em pé),
 -- Phone (= Config.UI.Phone): o painel vira um aparelho de celular (moldura grossa, câmera e botões do lado) e a tela fica dentro dele
 function PanelKit.Shell(opts: { [string]: any }): PanelShell
 	assert(host, "PanelKit.Init não foi chamado")
@@ -159,6 +162,7 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(opts.Width, opts.Height),
 		BackgroundColor3 = C.Night,
+		Skin = false, -- o contorno do kit entra embaixo, depois que se sabe se é o celular
 		Active = true, -- tocar dentro do painel não fecha (nem passa para o fundo)
 		SelectionGroup = true,
 		ZIndex = 2,
@@ -169,6 +173,15 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 	local face, placeCase = panel, nil
 	if opts.Phone then
 		face, placeCase, radius = phoneCase(panel, opts.Phone)
+	else
+		UI.dress(panel, { Kind = "painel", Top = 6 }) -- por cima do cabeçalho, para esconder os cantos retos
+	end
+	-- a retícula de quadrinho sobe do chão do painel
+	if AssetIds.kit_pontos then
+		UI.create("ImageLabel", {
+			Name = "Halftone", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.new(1, -6, 0, 156), BackgroundTransparency = 1, Image = AssetIds.kit_pontos,
+			ImageColor3 = C.Picked, ImageTransparency = 0.6, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(40, 156), ZIndex = 2, Parent = face,
+		}, { UI.corner(radius) })
 	end
 	local aspect = UI.aspect(opts.Width / opts.Height)
 	aspect.Parent = panel
@@ -196,7 +209,7 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 	local header = UI.create("Frame", {
 		Name = "Header",
 		Size = UDim2.new(1, 0, 0, P.HeaderH),
-		BackgroundColor3 = C.Ink,
+		BackgroundColor3 = C.NightRow,
 		ZIndex = 3,
 		Parent = face,
 	}, { UI.corner(radius) })
@@ -205,32 +218,33 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 		Name = "HeaderFill",
 		Position = UDim2.new(0, 0, 1, -radius),
 		Size = UDim2.new(1, 0, 0, radius),
-		BackgroundColor3 = C.Ink,
+		BackgroundColor3 = C.NightRow,
 		BorderSizePixel = 0,
 		ZIndex = 3,
 		Parent = header,
 	})
-	-- a cor de cada painel fica numa faixa fina embaixo do cabeçalho
-	UI.create("Frame", {
-		Name = "HeaderLine",
-		Position = UDim2.new(0, 0, 1, -4),
-		Size = UDim2.new(1, 0, 0, 4),
+	-- o título numa plaquinha torta, na cor do painel, que passa um pouco para fora do contorno (no celular ela fica dentro da tela)
+	local wide = TextService:GetTextSize(opts.Title, P.TitleSize, UI.TitleFont, Vector2.new(4000, 200)).X
+	local plate = UI.create("Frame", {
+		Name = "TitlePlate",
+		Position = UDim2.fromOffset(P.Pad, if opts.Phone then 7 else -9),
+		Size = UDim2.fromOffset(math.min(wide, opts.TitleWidth or 280) + 40, P.HeaderH - 6),
+		Rotation = -1.6,
 		BackgroundColor3 = opts.HeaderColor,
-		BorderSizePixel = 0,
-		ZIndex = 4,
-		Parent = header,
-	})
+		Skin = { Button = true },
+		ZIndex = 8,
+		Parent = face,
+	}, { UI.corner(12), UI.border(C.Ink, 4) })
 	UI.label({
 		Name = "Title",
-		Position = UDim2.fromOffset(P.Pad, 8),
-		Size = UDim2.fromOffset(opts.TitleWidth or 280, P.HeaderH - 16),
+		Position = UDim2.fromOffset(18, 6),
+		Size = UDim2.new(1, -36, 1, -17),
 		Text = opts.Title,
 		Font = UI.TitleFont,
-		TextColor3 = C.Action,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		StrokeThickness = 3,
-		ZIndex = 4,
-		Parent = header,
+		TextColor3 = if opts.HeaderColor == C.Action then C.Ink else C.White,
+		StrokeThickness = if opts.HeaderColor == C.Action then 0 else 3,
+		ZIndex = 9,
+		Parent = plate,
 	})
 
 	local body = UI.create("Frame", {
@@ -372,7 +386,7 @@ function PanelKit.Style(btn: TextButton, txt: TextLabel, state: string, text: st
 	btn:SetAttribute("State", state)
 	if not btn:GetAttribute("Busy") then
 		btn.Active = true
-		btn.BackgroundTransparency = 0
+		UI.fade(btn, 0)
 	end
 end
 
@@ -395,7 +409,7 @@ function PanelKit.Buy(btn: TextButton, kind: string, id: string?, snapshot: any)
 	end
 	btn:SetAttribute("Busy", true)
 	btn.Active = false
-	btn.BackgroundTransparency = 0.45
+	UI.fade(btn, 0.45)
 	local remote = buyRemote :: RemoteFunction
 	local called, ok, reasonKey = pcall(function()
 		return remote:InvokeServer(kind, id)
@@ -408,7 +422,7 @@ function PanelKit.Buy(btn: TextButton, kind: string, id: string?, snapshot: any)
 	btn:SetAttribute("Busy", nil)
 	if btn.Parent then
 		btn.Active = true
-		btn.BackgroundTransparency = 0
+		UI.fade(btn, 0)
 	end
 	if called and ok == true then
 		UISound.Play("UiBuy")

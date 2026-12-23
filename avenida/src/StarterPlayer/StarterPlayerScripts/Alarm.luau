@@ -88,7 +88,7 @@ local function hide()
 	end
 	if banner then
 		banner.Visible = false
-		banner.BackgroundTransparency = 0 -- o pulso parado no meio não fica para o próximo alarme
+		banner.BackgroundColor3 = C.Red -- o pulso parado no meio não fica para o próximo alarme
 	end
 	clearBeam()
 	if onVisible then
@@ -111,7 +111,7 @@ local function show(invaderName: string?, plotIndex: number?)
 	frame.Visible = true
 	if not wasActive then
 		UI.popIn(frame)
-		pulseTween = TweenService:Create(frame, TweenInfo.new(A.Pulse, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundTransparency = 0.35 })
+		pulseTween = TweenService:Create(frame, TweenInfo.new(A.Pulse, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundColor3 = C.Red:Lerp(C.White, 0.3) })
 		pulseTween:Play()
 		if onVisible then
 			onVisible(true, A.BannerH + A.Gap)

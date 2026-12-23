@@ -93,9 +93,8 @@ end
 local function build(screen: ScreenGui)
 	local frame = UI.create("Frame", {
 		Name = "Route", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, topY), Size = UDim2.fromOffset(S.W, S.H), BackgroundColor3 = C.Night, Visible = false, Parent = screen,
-	}, { UI.corner(S.H // 2) })
-	local rim = UI.border(C.Action, 4)
-	rim.Parent = frame
+	}, { UI.corner(18), UI.border(C.Action, 4) })
+	local rim = frame:FindFirstChildOfClass("UIStroke") :: UIStroke
 	UI.autoScale(frame)
 	local edge = (S.H - S.Icon) // 2
 	local plate = UI.create("Frame", {
@@ -159,7 +158,7 @@ local function paint(goal: string?)
 	for _, bar in card.bars do
 		bar.BackgroundColor3 = color
 	end
-	card.icon.Image = AssetIds[if carrying then "malote" else RouteGuide.Icon(goal)] or ""
+	card.icon.Image = AssetIds[if carrying then "kit_i_malote" else RouteGuide.Icon(goal)] or AssetIds.malote or ""
 	card.title.Text = Locale.T(if arrivedAt then "ROUTE_ARRIVED" elseif carrying then "ROUTE_CARRY" else "ROUTE_FOLLOW")
 	if not carrying and not arrivedAt then
 		card.title.Text = RouteGuide.Name(goal)

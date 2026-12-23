@@ -862,6 +862,7 @@ handlers.Shout = function(_, part)
 		UI.create("Frame", {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundColor3 = C.White,
+			Skin = false,
 		}, {
 			UI.corner(14),
 			UI.border(C.Dark, 3),

@@ -78,7 +78,7 @@ local function refresh()
 		local ready = EscapeRules.CanUse(kind, n, knocked, hidden)
 		slot.Button.Visible = seen[kind] == true
 		slot.Button.BackgroundColor3 = if ready then COLOR[kind] else C.Gray
-		slot.Button.BackgroundTransparency = if ready then 0 else 0.25
+		UI.fade(slot.Button, if ready then 0 else 0.25)
 		if slot.Count then
 			slot.Count.Text = "x" .. n
 			slot.Count.TextColor3 = if n > 0 then C.White else C.Red
@@ -168,7 +168,7 @@ local function build(gui: ScreenGui)
 			Size = UDim2.fromScale(0.78, 0.78),
 			StrokeThickness = 1.5,
 			Parent = button,
-		}, AssetIds[ICON[kind]], Locale.T("ESCAPE_" .. kind))
+		}, AssetIds["kit_i_" .. ICON[kind]] or AssetIds[ICON[kind]], Locale.T("ESCAPE_" .. kind))
 		local count = nil
 		if kind ~= "Skate" then
 			count = UI.label({
@@ -176,6 +176,7 @@ local function build(gui: ScreenGui)
 				AnchorPoint = Vector2.new(1, 1),
 				Position = UDim2.new(1, -4, 1, -6),
 				Size = UDim2.fromOffset(L.CountW, L.CountH),
+				Font = UI.TitleFont,
 				TextXAlignment = Enum.TextXAlignment.Right,
 				Text = "x0",
 				ZIndex = 3,
@@ -188,13 +189,15 @@ local function build(gui: ScreenGui)
 				Position = UDim2.fromOffset(4, 4),
 				Size = UDim2.fromOffset(L.KeySize, L.KeySize),
 				BackgroundTransparency = 0,
-				BackgroundColor3 = C.Dark,
+				BackgroundColor3 = C.White,
+				TextColor3 = C.Ink,
 				StrokeThickness = 0,
 				Text = E.Keys[kind],
 				ZIndex = 3,
 				Parent = button,
 			})
 			UI.corner(6).Parent = key
+			UI.border(C.Ink, 2).Parent = key
 		end
 		slots[kind] = { Button = button, Count = count }
 	end

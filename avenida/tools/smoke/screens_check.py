@@ -21,7 +21,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 
 CLIENT = os.path.join(game_check.SRC, "StarterPlayer", "StarterPlayerScripts")
-MODULES = ("UISound", "UIKit", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "BasePanel",
+MODULES = ("UISound", "Skin", "UIKit", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "BasePanel",
            "Wayfinder", "RouteGuide", "PhonePanel", "Hud", "TutorialUI", "EscapeBar")
 FAKES = ("Players", "GuiService", "UserInputService", "RunService", "ContextActionService", "ProximityPromptService")
 WEAPONS = ("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola")
@@ -35,8 +35,8 @@ def swap(text, old, new, where):
 
 def icons_without_id():
     ids = game_check.read(os.path.join(game_check.SHARED, "AssetIds.luau"))
-    folder = os.path.join(os.path.dirname(game_check.SRC), "art", "icons")
-    names = sorted(f[:-4] for f in os.listdir(folder) if f.endswith(".png"))
+    art = os.path.join(os.path.dirname(game_check.SRC), "art")
+    names = sorted(f[:-4] for folder in ("icons", "kit") for f in os.listdir(os.path.join(art, folder)) if f.endswith(".png"))
     return [n for n in names if f"\t{n} = " not in ids]
 
 
@@ -129,6 +129,8 @@ require(GameFolder.Models).Init()
 local Client = makeFolder(ReplicatedStorage, "ClientCheck", CLIENT_SOURCES)
 local Locale = require(Shared.Locale)
 local AssetIds = require(Shared.AssetIds)
+-- ícone desenhado e ainda não enviado ao Roblox: só neste teste, um ID de mentira, para o estudo mostrar o desenho
+for _, name in ICONS_WITHOUT_ID do AssetIds[name] = "estudo://" .. name end
 local TextService = game:GetService("TextService")
 local UIKit = require(Client.UIKit)
 local view = Vector2.new(1280, 720)
@@ -140,6 +142,22 @@ UIKit.button = function(props, text, fn)
 	local b, t = realButton(props, text, fn)
 	press[b] = fn
 	return b, t
+end
+local kit = {}
+do -- o kit: sem as imagens fica o desenho antigo inteiro; quando elas chegam, o que já estava na tela é vestido (no servidor não dá para baixar: liga na mão)
+	local Skin = require(Client.Skin)
+	local early = UIKit.button({ Size = UDim2.fromOffset(200, 60), BackgroundColor3 = UIKit.Colors.Buy, Parent = Instance.new("ScreenGui", playerGui) }, "Oi", function() end)
+	local rim = early:FindFirstChildOfClass("UIStroke")
+	kit.plain = early.BackgroundTransparency == 0 and rim.Transparency == 0 and not early:FindFirstChild("SkinRing")
+	Skin.Enable()
+	local ring, fillImage, foot = early:FindFirstChild("SkinRing"), early:FindFirstChild("SkinFill"), early:FindFirstChild("SkinFoot")
+	kit.dressed = ring ~= nil and fillImage ~= nil and foot ~= nil and early.BackgroundTransparency == 1 and rim.Transparency == 1
+	early.BackgroundColor3, rim.Color = UIKit.Colors.Red, UIKit.Colors.Gold
+	task.wait(0.1)
+	kit.follows = fillImage.ImageColor3 == UIKit.Colors.Red and ring.ImageColor3 == UIKit.Colors.Gold
+	UIKit.fade(early, 0.4)
+	kit.fades = math.abs(fillImage.ImageTransparency - 0.4) < 0.01 and early.BackgroundTransparency == 1
+	early.Parent:Destroy()
 end
 local PanelKit = require(Client.PanelKit)
 local toasts = {}
@@ -180,8 +198,6 @@ end
 -- a árvore da tela em JSON (o estudo de composição é desenhado fora daqui)
 ---------------------------------------------------------------------
 local images = {}
--- ícone desenhado e ainda não enviado ao Roblox: só neste teste, um ID de mentira, para o estudo mostrar o desenho
-for _, name in ICONS_WITHOUT_ID do AssetIds[name] = "estudo://" .. name end
 for name, id in AssetIds do images[id] = name end
 local function hex(c) return c:ToHex() end
 local function u2(v) return { v.X.Scale, v.X.Offset, v.Y.Scale, v.Y.Offset } end
@@ -191,10 +207,24 @@ local function measure(o)
 	for word in string.gmatch(o.Text, "%S+") do table.insert(words, { word, width(word) }) end
 	return { whole = width(o.Text), space = width("a a") - width("aa"), words = words }
 end
+-- a volta do servidor tem limite de tamanho: números com três casas, e o que está no valor de sempre não vai (quem desenha supõe o mesmo)
+local USUAL = { bgT = 1, rot = 0, z = 1, order = 0, visible = true, clip = false, square = false, button = false, imageT = 0, wrap = false, fit = "Stretch" }
+local function round(v)
+	if type(v) == "number" then return math.floor(v * 1000 + 0.5) / 1000 end
+	if type(v) == "table" then
+		local small = {}
+		for k, x in v do
+			if USUAL[k] ~= x and not (k == "bg" and v.bgT == 1) and not (k == "children" and #x == 0) and not (k == "anchor" and x[1] == 0 and x[2] == 0) then small[k] = round(x) end
+		end
+		return small
+	end
+	return v
+end
 local function dump(o)
 	local n = { class = o.ClassName, name = o.Name, children = {} }
 	if o:IsA("GuiObject") then
 		n.pos, n.size, n.anchor = u2(o.Position), u2(o.Size), { o.AnchorPoint.X, o.AnchorPoint.Y }
+		n.square = o.SizeConstraint == Enum.SizeConstraint.RelativeYY
 		n.bg, n.bgT, n.rot, n.z, n.visible, n.order, n.clip = hex(o.BackgroundColor3), o.BackgroundTransparency, o.Rotation, o.ZIndex, o.Visible, o.LayoutOrder, o.ClipsDescendants
 		n.button = press[o] ~= nil
 		if o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") then
@@ -203,7 +233,13 @@ local function dump(o)
 			if o.Text ~= "" then n.m = measure(o) end
 			if o:IsA("TextBox") and o.Text == "" then n.hint = o.PlaceholderText end
 		elseif o:IsA("ImageLabel") then
-			n.image, n.imageT, n.imageC = images[o.Image], o.ImageTransparency, hex(o.ImageColor3)
+			n.image, n.imageT, n.imageC, n.fit = images[o.Image], o.ImageTransparency, hex(o.ImageColor3), o.ScaleType.Name
+			if o.ScaleType == Enum.ScaleType.Slice then
+				local c = o.SliceCenter
+				n.slice = { c.Min.X, c.Min.Y, c.Max.X, c.Max.Y, o.SliceScale }
+			elseif o.ScaleType == Enum.ScaleType.Tile then
+				n.tile = u2(o.TileSize)
+			end
 		elseif o:IsA("ScrollingFrame") then
 			n.scroll = { o.CanvasPosition.X, o.CanvasPosition.Y }
 		elseif o:IsA("ViewportFrame") and o.CurrentCamera then
@@ -217,7 +253,7 @@ local function dump(o)
 			end
 		end
 	elseif o:IsA("UICorner") then n.r = { o.CornerRadius.Scale, o.CornerRadius.Offset }
-	elseif o:IsA("UIStroke") then n.color, n.w, n.mode, n.on = hex(o.Color), o.Thickness, o.ApplyStrokeMode.Name, o.Enabled
+	elseif o:IsA("UIStroke") then n.color, n.w, n.mode, n.on = hex(o.Color), o.Thickness, o.ApplyStrokeMode.Name, o.Enabled and o.Transparency < 1
 	elseif o:IsA("UIScale") then n.scale = o.Scale
 	elseif o:IsA("UIPadding") then n.padding = { o.PaddingLeft.Offset, o.PaddingTop.Offset, o.PaddingRight.Offset, o.PaddingBottom.Offset }
 	elseif o:IsA("UITextSizeConstraint") then n.max, n.min = o.MaxTextSize, o.MinTextSize
@@ -230,14 +266,14 @@ local function dump(o)
 		n.pad, n.dir, n.halign, n.valign = o.Padding.Offset, o.FillDirection.Name, o.HorizontalAlignment.Name, o.VerticalAlignment.Name
 	end
 	for _, c in o:GetChildren() do
-		if c:IsA("GuiObject") or c:IsA("UIComponent") then table.insert(n.children, dump(c)) end
+		if c:IsA("GuiObject") or (c:IsA("UIComponent") and not (c:IsA("UIStroke") and (not c.Enabled or c.Transparency >= 1))) then table.insert(n.children, dump(c)) end
 	end
 	return n
 end
 
 local panels = playerGui.AvenidaPanels
 out.shots = {}
-local function shot(name) out.shots[name] = { w = view.X, h = view.Y, lang = Locale.Language(), tree = dump(panels) } end
+local function shot(name) out.shots[name] = { w = view.X, h = view.Y, lang = Locale.Language(), tree = round(dump(panels)) } end
 local function find(name) return panels:FindFirstChild(name, true) end
 local function tap(name) press[find(name)]() end
 local function settle() task.wait(M.CloseTime + 0.12) end
@@ -444,7 +480,7 @@ local ok, err = pcall(function()
 		UIKit.autoScale(column)
 		column.Position = UDim2.new(0.5, 0, 0, if s[4] then 118 else 150)
 		Card.Show(column, 5, s[2], money)
-		out.shots[s[1]] = { w = view.X, h = view.Y, lang = s[3], tree = dump(column) }
+		out.shots[s[1]] = { w = view.X, h = view.Y, lang = s[3], tree = round(dump(column)) }
 	end
 
 	-- 10) a rota: o cartão, as setas no chão e o marco
@@ -636,7 +672,7 @@ local ok, err = pcall(function()
 		Route.SetTop(top)
 		Hud.SetStockTop(top + (if frame.Visible then (Config.Route.Card.H + Config.Route.Card.Gap) * UIKit.currentScale() else 0))
 		task.wait(0.3)
-		local tree, extra = dump(hudGui), dump(screen)
+		local tree, extra = round(dump(hudGui)), round(dump(screen))
 		for _, c in extra.children do table.insert(tree.children, c) end
 		out.shots[name] = { w = view.X, h = view.Y, lang = Locale.Language(), tree = tree }
 	end
@@ -716,12 +752,48 @@ local ok, err = pcall(function()
 		end
 	end
 	Locale.Set("pt")
+	-- o letreiro do golpe, no PC e no celular
+	for _, s in { { "assalto", 1280, 720 }, { "celular_assalto", 750, 381 } } do
+		view = Vector2.new(s[2], s[3])
+		local big = Instance.new("ScreenGui", playerGui)
+		local H = Config.HeistTitle
+		local title, fade = UIKit.burst(big, "HeistTitle", Locale.T("HEIST_TITLE"), H.Size, H.Y)
+		task.wait(0.6)
+		out.shots[s[1]] = { w = view.X, h = view.Y, lang = "pt", tree = round(dump(big)) }
+		fade(0.1) task.wait(0.25)
+		r.burst = title.Text.TextTransparency > 0.95 and title.Burst.ImageTransparency > 0.95
+		big:Destroy()
+	end
 end)
 r.err = if ok then false else tostring(err)
+r.kit = kit
 for _, name in { "AvenidaRouteFX", "AvenidaTutorialFX" } do local fx = Workspace:FindFirstChild(name) if fx then fx:Destroy() end end
 playerGui:Destroy() body:Destroy() map:Destroy() plots:Destroy() Client:Destroy()
 return HttpService:JSONEncode(out)
 """
+
+
+def skin_fit(shots):
+    """As imagens cortadas em nove: a soma das bordas que não esticam tem de caber no objeto (onde o tamanho dele é em pixels)."""
+    count, tight = 0, []
+
+    def walk(node, name):
+        nonlocal count
+        for child in node.get("children") or []:
+            if child.get("slice"):
+                count += 1
+                left, top, right, bottom, scale = child["slice"]
+                kind = child["image"].replace("kit_", "")
+                w, h = {"balao": (208, 168), "balao_aro": (208, 168), "painel_aro": (288, 288)}.get(kind, (176, 144))
+                size, mine = node["size"], child["size"]
+                for axis, borders in ((0, left + w - right), (2, top + h - bottom)):
+                    if size[axis] == 0 and size[axis + 1] * mine[axis] + mine[axis + 1] < borders * scale - 0.01:
+                        tight.append(f"{name}/{node.get('name')} {kind}")
+            walk(child, name)
+
+    for name, shot in shots.items():
+        walk(shot["tree"], name)
+    return count, tight
 
 
 def check(result):
@@ -735,6 +807,12 @@ def check(result):
     r = result["r"]
     get = r.get
     row(not get("err"), f"as telas montam sem erro {get('err') or ''}")
+    kit = get("kit") or {}
+    row(kit.get("plain") is True and kit.get("dressed") is True, "sem as imagens do kit fica o desenho antigo; quando elas chegam, o que já estava na tela é vestido")
+    row(kit.get("follows") is True and kit.get("fades") is True, "a cor do fundo e do contorno pinta as imagens do kit, e a transparência também")
+    row(get("burst") is True, "o letreiro do ASSALTO! tem o estouro de quadrinho atrás e some inteiro")
+    sliced, tight = skin_fit(result.get("shots") or {})
+    row(sliced > 300 and not tight, f"as bordas do kit cabem em todos os botões e cartões ({sliced} imagens; apertadas: {tight[:6]})")
     row(get("opened") is True and get("door") is True and get("doorGone") is True, "o balcão abre a loja, a porta de aço cobre e sai sozinha")
     row(get("rows") == 7 and get("first") == "Pé de Cabra", f"sete armas na lista; abre na primeira que falta ({get('first')})")
     row(get("viewports") == 1 and get("mesh") is True and get("spin") == 1, "um modelo 3D só, o do Blender, girando")

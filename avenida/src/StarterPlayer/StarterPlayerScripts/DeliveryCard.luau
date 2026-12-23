@@ -151,6 +151,7 @@ local function draw(host: GuiObject, order: number, data: any, money: (number) -
 		Size = UDim2.fromOffset(228, 60),
 		Rotation = -3,
 		BackgroundColor3 = C.Action,
+		Skin = { Button = true },
 		Parent = card,
 	}, { UI.corner(12), UI.border(C.Ink, 3) })
 	text(badge, "Title", UDim2.fromOffset(10, 5), UDim2.new(1, -20, 1, -10), { Text = Locale.T("DELIVERY_TITLE"), Font = UI.TitleFont, TextColor3 = C.Ink })

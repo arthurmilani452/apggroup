@@ -617,27 +617,10 @@ local function banner(text: string, seconds: number): () -> ()
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = playerGui(),
 	})
-	local label = UI.label({
-		Name = "Banner",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, cfg.Y),
-		Size = UDim2.fromOffset(cfg.Size * 6, cfg.Size),
-		Text = text,
-		TextColor3 = C.Gold,
-		StrokeThickness = 4,
-		Parent = screen,
-	})
-	UI.autoScale(label)
-	UI.popIn(label)
+	local _, fade = UI.burst(screen, "Banner", text, cfg.Size, cfg.Y)
 	task.delay(math.max(0.1, seconds - cfg.Fade), function()
-		if not screen.Parent then
-			return
-		end
-		local info = TweenInfo.new(cfg.Fade, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		TweenService:Create(label, info, { TextTransparency = 1 }):Play()
-		local stroke = label:FindFirstChildOfClass("UIStroke")
-		if stroke then
-			TweenService:Create(stroke, info, { Transparency = 1 }):Play()
+		if screen.Parent then
+			fade(cfg.Fade)
 		end
 	end)
 	task.delay(seconds + 0.1, function()
