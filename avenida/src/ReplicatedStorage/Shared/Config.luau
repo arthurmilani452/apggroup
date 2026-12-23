@@ -1369,6 +1369,9 @@ Config.Models = {
 	Veleiro = 137654462642565,
 	Viatura = 108796154512369,
 	Vulcao = 79549723127454,
+	-- o ranking (art/blender/Ranking.py)
+	Coroa = 0,
+	PainelRanking = 0,
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que
@@ -1625,6 +1628,7 @@ Config.Ranking = {
 	Top = 10,
 	UtcOffset = -3, -- a semana vira na segunda 00:00 de Brasília
 	Exclude = {} :: { number }, -- UserIds das contas de teste do dono: nunca aparecem nos painéis nem nos avisos
+	Statue = { Height = 5.2, Timeout = 12, CrownScale = 1.15 }, -- o boneco do primeiro lugar: a altura (studs), o prazo para o Roblox mandar a roupa (s; passou, boneco dourado simples) e a coroa um pouco maior que a cabeça (o cabelo)
 	StatName = "Dinheiro", -- o nome da coluna na lista de jogadores do Roblox (leaderstats; igual em todo idioma)
 }
 

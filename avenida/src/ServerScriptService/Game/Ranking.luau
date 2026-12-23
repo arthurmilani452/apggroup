@@ -6,6 +6,7 @@
 	  Ranking.Changed(player)          - o dinheiro mudou: atualiza a lista do canto (leaderstats); a próxima gravação leva o valor
 	  Ranking.OnPlayerRemoving(player) - grava uma vez, em outra thread, com o valor de depois dos ganchos de saída dos outros sistemas
 	  Ranking.Make(deps)               - monta o sistema com o DataStore, o relógio e os avisos de fora (o spec do Lune usa falsos)
+	O primeiro do Now vira o boneco de coroa em cima do painel da praça (RankingStatue).
 	As telas leem os atributos de ReplicatedStorage.Ranking: Now e Week (JSON: lista de { Id, Name, Value }, até Config.Ranking.Top) e
 	UpdatedAt. Só o nome público da conta e o valor saem daqui. Nada disso segura o jogo: tudo que espera (DataStore, nomes, o
 	boneco) roda nas threads daqui, com pcall; falhou, o painel fica com a última leitura e tenta de novo na próxima volta.
@@ -34,6 +35,7 @@ export type Deps = {
 	NameOf: (id: number) -> string, -- o nome público de quem não está no servidor (pode demorar e dar erro)
 	SetStat: (player: any, value: number) -> (),
 	Publish: (board: string, rows: { Row }) -> (),
+	First: (id: number?) -> (), -- quem está em primeiro no Now (o boneco da praça); não pode esperar
 	Notify: (key: string, args: { [string]: any }) -> (),
 	Event: (player: any, name: string) -> (),
 	Wait: (seconds: number) -> (),
@@ -232,6 +234,9 @@ function Ranking.Make(deps: Deps)
 				local before = last[board.Name]
 				last[board.Name] = { store = name, ids = ids }
 				deps.Publish(board.Name, rows)
+				if board.Name == "Now" then
+					deps.First(ids[1])
+				end
 				for _, id in Rules.Entered(if before and before.store == name then before.ids else nil, ids) do
 					if here[id] then
 						deps.Notify(board.Notice, { name = here[id].Name })
@@ -288,6 +293,7 @@ end
 function Ranking.Init()
 	local HttpService = game:GetService("HttpService")
 	local Players = game:GetService("Players")
+	local Statue = require(script.Parent.RankingStatue)
 
 	if game:GetService("RunService"):IsStudio() then
 		Ranking.StoreSuffix = "_check"
@@ -315,6 +321,7 @@ function Ranking.Init()
 			folder:SetAttribute(board, HttpService:JSONEncode(rows))
 			folder:SetAttribute("UpdatedAt", os.time())
 		end,
+		First = Statue.Set,
 		Notify = function(key, args)
 			Registry.Remotes.NotifyAll(key, args, "good")
 		end,

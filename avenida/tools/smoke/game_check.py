@@ -275,7 +275,7 @@ def museum_tree():
 
 def lua_value(v):
     """Uma propriedade ou um atributo do gerador (tools/rbxlx.py) como valor Luau; o Token (enum) vira { token = n }."""
-    from rbxlx import CF, Color, Color8, Token, UDim2, V3
+    from rbxlx import CF, Color, Color8, Int, Token, UDim2, V3
 
     if isinstance(v, bool):
         return "true" if v else "false"
@@ -283,6 +283,8 @@ def lua_value(v):
         return repr(float(v))
     if isinstance(v, str):
         return json.dumps(v, ensure_ascii=False)
+    if isinstance(v, Int):
+        return str(int(v.value))
     if isinstance(v, V3):
         return f"Vector3.new({v.x}, {v.y}, {v.z})"
     if isinstance(v, CF):

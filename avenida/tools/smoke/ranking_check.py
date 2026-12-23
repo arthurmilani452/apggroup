@@ -6,9 +6,10 @@ Confere o ranking dos mais ricos num servidor do Roblox de verdade (Open Cloud, 
     python3 avenida/tools/smoke/ranking_check.py --script   # só imprime o script Luau que seria enviado
 
 O molde do museum_check: os módulos de verdade de avenida/src no lugar dos do lugar publicado e jogadores falsos (tabela com UserId e um
-corpo). O dinheiro anda pelo código do jogo (Economy, Carry) e o Top 10 vai e volta pelo OrderedDataStore do Roblox, sempre nos stores
-com "_check" no fim do nome (nunca os de verdade); no fim as linhas da conferência são apagadas. Não exercitado aqui: a lista de
-jogadores desenhada pelo Roblox (a sessão não tem jogador) e o tempo das voltas de gravar e ler.
+corpo), e os dois painéis da praça montados pelo gerador de agora. O dinheiro anda pelo código do jogo (Economy, Carry) e o Top 10 vai e volta pelo OrderedDataStore do Roblox, sempre nos stores
+com "_check" no fim do nome (nunca os de verdade); no fim as linhas da conferência são apagadas. A tela dos painéis é o RankingBoards de
+verdade, rodado na sessão. Não exercitado aqui: a lista de jogadores desenhada pelo Roblox (a sessão não tem jogador), o desenho dos
+painéis na tela e o tempo das voltas de gravar e ler.
 """
 import json
 import os
@@ -21,6 +22,7 @@ sys.path.insert(0, HERE)
 import game_check  # noqa: E402
 import museum_check  # noqa: E402
 
+BOARDS = os.path.join(game_check.AVENIDA, "src", "StarterPlayer", "StarterPlayerScripts", "RankingBoards.luau")
 WANTED = ("Economy", "Ranking", "Carry")
 ALWAYS = ("Registry", "Remotes", "Data", "RateLimit")
 
@@ -36,6 +38,14 @@ def game_sources():
     return [(n, t) for n, t in sorted(texts.items()) if n in seen]
 
 
+def boards_tree():
+    """A pasta Ranking (os dois painéis da praça), montada agora pelo gerador: Inst."""
+    sys.path.insert(0, os.path.join(game_check.AVENIDA, "builder"))
+    import ranking
+
+    return ranking.build()
+
+
 def build_script():
     order = [s for s in game_check.systems() if s in WANTED]
     if set(order) != set(WANTED):
@@ -44,8 +54,10 @@ def build_script():
         "local SHARED_SOURCES = " + game_check.lua_list(game_check.modules(game_check.SHARED)),
         "local GAME_SOURCES = " + game_check.lua_list(game_sources()),
         "local SYSTEMS = { " + ", ".join(json.dumps(s) for s in order) + " }",
+        "local TREE = " + game_check.lua_inst(boards_tree()),
+        "local BOARDS_SOURCE = " + game_check.long_string(game_check.read(BOARDS)),
         game_check.default_data(),
-        museum_check.HEAD, BODY,
+        museum_check.HEAD, museum_check.build_node_source(), BODY,
     ])
 
 
@@ -54,8 +66,18 @@ do
 	local old = ReplicatedStorage:FindFirstChild("Ranking")
 	if old then old:Destroy() end
 end
+local map = Workspace:FindFirstChild("Map") or Instance.new("Model")
+map.Name, map.Parent = "Map", Workspace
+if map:FindFirstChild("Ranking") then map.Ranking:Destroy() end
+local boards = buildNode(TREE, map)
+local boardsModule = Instance.new("ModuleScript")
+boardsModule.Name, boardsModule.Source, boardsModule.Parent = "RankingBoards", BOARDS_SOURCE, ServerScriptService
+local RankingBoards = require(boardsModule)
 local Config = require(Shared.Config)
 local Rules = require(Shared.RankingRules)
+local Statue = require(GameFolder.RankingStatue)
+local realOutfit = Statue.Outfit
+Statue.Outfit = function() error("roupa de mentira da conferência") end
 local C = Config.Ranking
 for name in table.clone(Config.Models) do Config.Models[name] = nil end
 
@@ -123,6 +145,62 @@ local function readUntil(fn)
 	return false
 end
 
+-- o que a tela de um painel mostra
+local function shown(name)
+	local gui = boards[name].Screen:FindFirstChildOfClass("SurfaceGui")
+	local list = {}
+	for i = 1, 10 do
+		local line = gui["Row" .. i]
+		if line.Visible then table.insert(list, line.Place.Text .. " " .. line.PlayerName.Text .. " " .. line.Value.Text) end
+	end
+	return { rows = list, status = if gui.Status.Visible then gui.Status.Text else "", font = gui.Title.Font.Name, sibling = gui.ZIndexBehavior.Name, face = gui.Face.Name }
+end
+-- o boneco em cima do painel: medidas a partir do ponto Statue
+local function doll()
+	local model = boards:FindFirstChild("Statue")
+	if not model then return nil end
+	local spot = boards.Board_Now.Anchor.Statue.WorldCFrame
+	local info = { loose = 0, parts = 0, scripts = 0, crown = model:FindFirstChild("Crown") ~= nil, human = model:FindFirstChildOfClass("Humanoid") ~= nil, count = 0 }
+	for _, c in boards:GetChildren() do if c.Name == "Statue" then info.count += 1 end end
+	local low, top = math.huge, -math.huge
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			info.parts += 1
+			if not d.Anchored or d.CanCollide or d.CanTouch or d.CanQuery then
+				info.loose += 1
+				info.which = (info.which or "") .. d.Name .. (if d.Anchored then "" else " solta") .. (if d.CanCollide then " colide " else " ")
+			end
+			if d.Transparency < 1 then
+				local cf, h = d.CFrame, d.Size / 2
+				local y = math.abs(cf.RightVector.Y) * h.X + math.abs(cf.UpVector.Y) * h.Y + math.abs(cf.LookVector.Y) * h.Z
+				low, top = math.min(low, cf.Y - y), math.max(top, cf.Y + y)
+			end
+		elseif d:IsA("LuaSourceContainer") then
+			info.scripts += 1
+		end
+	end
+	local head = model:FindFirstChild("Head")
+	local at = spot:PointToObjectSpace(head.Position)
+	info.low, info.top, info.x, info.z, info.head = low - spot.Y, top - spot.Y, at.X, at.Z, at.Y
+	info.facing = head.CFrame.LookVector:Dot(spot.LookVector)
+	local crown = model:FindFirstChild("Crown")
+	if crown then
+		local box = crown:GetBoundingBox()
+		info.crownUp, info.crownOff = box.Y - head.Position.Y, (Vector3.new(box.X, 0, box.Z) - Vector3.new(head.Position.X, 0, head.Position.Z)).Magnitude
+		info.crownModel = crown:FindFirstChild("DeMentira", true) ~= nil
+	end
+	return info
+end
+local function waitDoll(fn)
+	local t0 = os.clock()
+	while os.clock() - t0 < 25 do
+		local d = doll()
+		if d and fn(d) then return d end
+		task.wait(0.2)
+	end
+	return doll()
+end
+
 local ANA, BIA, CAIO = -24250001, -24250002, -24250003
 local week = Rules.WeekKey(os.time(), C.UtcOffset)
 local realOpen = Ranking.Open
@@ -137,6 +215,13 @@ end
 local ok, err = pcall(function()
 	wipe()
 	task.wait(1)
+	RankingBoards.Draw(boards.Board_Now.Screen, nil, nil)
+	r.loading = shown("Board_Now")
+	RankingBoards.Draw(boards.Board_Now.Screen, "[]", nil)
+	r.empty = shown("Board_Now")
+	RankingBoards.Draw(boards.Board_Now.Screen, "isto não é uma lista", nil)
+	r.garbage = shown("Board_Now")
+	RankingBoards.Start()
 	-- 1) a lista do canto e o que conta como ganho, pelo caminho do jogo
 	local ana = fake(ANA, "AnaCheck")
 	ana.profile.Data.Vault = 40.5
@@ -188,6 +273,9 @@ local ok, err = pcall(function()
 	local place, row = has("Now", ANA)
 	local _, weekRow = has("Week", ANA)
 	r.row = row and { place = place, name = row.Name, value = row.Value, want = math.floor(ana.profile.Data.Wallet + ana.profile.Data.Vault), week = weekRow and weekRow.Value }
+	task.wait(0.5)
+	r.screens = { now = shown("Board_Now"), week = shown("Board_Week"), want = Rules.Short((has("Now", ANA) and row.Value) or 0) }
+	r.simple = waitDoll(function() return true end) -- sem roupa: a do AnaCheck (uma conta que não existe) deu erro
 	table.sort(notes)
 	table.sort(events)
 	r.notes, r.events = table.concat(notes, " "), table.concat(events, " ")
@@ -231,6 +319,34 @@ local ok, err = pcall(function()
 	readUntil(function() return has("Now", 1) end)
 	local first, other = has("Now", 1)
 	r.other = other and { place = first, name = other.Name }
+
+	-- 7) o boneco: a roupa que nunca chega não segura nada; a de verdade entra; troca com o primeiro; sem ninguém, some
+	task.wait(0.5)
+	Statue.Set(nil)
+	r.nobody = doll() == nil
+	Config.Ranking.Statue.Timeout = 1
+	Statue.Outfit = function() task.wait(30) error("tarde demais") end
+	local t1 = os.clock()
+	Statue.Set(2)
+	r.setFast = os.clock() - t1
+	r.slow = waitDoll(function(d) return not d.human end)
+	Config.Ranking.Statue.Timeout = 20
+	Statue.Outfit = realOutfit
+	local template = Instance.new("Model") -- o modelo Coroa, de mentira: a peça Pivot embaixo e o corpo dela
+	template.Name = "Coroa"
+	for name, y in { Pivot = 0, DeMentira = 0.5 } do
+		local p = Instance.new("Part")
+		p.Name, p.Size, p.CFrame, p.Parent = name, if name == "Pivot" then Vector3.one * 0.1 else Vector3.new(1.4, 1, 1.4), CFrame.new(5, 7 + y, 9), template
+	end
+	local models = ReplicatedStorage:FindFirstChild("Models3D") or Instance.new("Folder")
+	models.Name, models.Parent = "Models3D", ReplicatedStorage
+	template.Parent = models
+	Statue.Set(1)
+	waitDoll(function(d) return d.human end)
+	task.wait(3) -- o Humanoid liga a colisão do tronco quando entra no mundo: a do boneco tem de ficar desligada
+	r.dressed = doll()
+	Statue.Set(nil)
+	r.gone = doll() == nil
 end)
 r.err = if ok then false else tostring(err)
 online = {}
@@ -280,7 +396,23 @@ def check(result):
     row(r.get("noSave") is True, "save que não carregou não entra no ranking")
     o = r.get("other") or {}
     row(o.get("name") == "Roblox", f"quem está em outro servidor aparece com o nome público da conta ({o})")
-    errors = [q for q in result["logs"] if (q["kind"] == "MessageError" or re.search(r"\[(Ranking|Economy|Carry)\]", q["text"])) and "falha de mentira" not in q["text"]]
+    sc = r.get("screens") or {}
+    now, wk = sc.get("now") or {}, sc.get("week") or {}
+    row((r.get("loading") or {}).get("status") == "Loading..." and not (r.get("loading") or {}).get("rows") and (r.get("empty") or {}).get("status") == "Nobody yet. Be the first!"
+        and (r.get("garbage") or {}).get("status") == "Loading...", f"painel sem leitura diz que está carregando; lista vazia chama o primeiro ({r.get('loading')})")
+    row((now.get("rows") or [""])[0] == f"1 AnaCheck {sc.get('want')}" and len(now["rows"]) >= 2 and now["rows"][1].startswith("2 BiaCheck $") and now.get("status") == ""
+        and (wk.get("rows") or [""])[0].startswith("1 AnaCheck $"), f"painel recebe as linhas ({now.get('rows')}; {wk.get('rows')})")
+    row(now.get("face") == "Front" and now.get("sibling") == "Sibling" and now.get("font") == "GothamBlack", f"a tela do painel é a da frente ({now.get('face')}, {now.get('font')})")
+
+    def stands(d):
+        return bool(d) and d["count"] == 1 and d["loose"] == 0 and d["scripts"] == 0 and d["crown"] and abs(d["low"]) < 0.06 and 5 < d["top"] < 8 \
+            and abs(d["x"]) < 0.4 and abs(d["z"]) < 0.6 and d["facing"] > 0.95 and d["crownUp"] > 0.3 and d["crownOff"] < 0.25
+
+    row(stands(r.get("simple")) and not r["simple"]["human"], f"boneco do primeiro sem roupa: o simples, de coroa, em pé em cima do painel ({r.get('simple')})")
+    row(r.get("nobody") is True and r.get("gone") is True, "ninguém no Top: sem boneco")
+    row(stands(r.get("slow")) and not r["slow"]["human"] and (r.get("setFast") or 9) < 0.05, f"roupa que não chega: o pedido volta na hora ({r.get('setFast')} s) e entra o simples")
+    row(stands(r.get("dressed")) and r["dressed"]["human"] and r["dressed"]["crownModel"], f"o primeiro com a roupa da conta (a conta 1) e a coroa do modelo ({r.get('dressed')})")
+    errors = [q for q in result["logs"] if (q["kind"] == "MessageError" or re.search(r"\[(Ranking|RankingStatue|Economy|Carry)\]", q["text"])) and "de mentira" not in q["text"]]
     row(not errors, f"o Output fica sem erro nem aviso do jogo {[q['text'][:200] for q in errors[:4]]}")
     return lines, bad
 

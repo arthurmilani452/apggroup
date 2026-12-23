@@ -1646,6 +1646,9 @@ def _models_json():
         return {row["name"]: row for row in json.load(f)}
 
 
+PENDING_MODELS |= {"PainelRanking"} - set(_models_json())  # o painel do ranking: sai sozinho da lista quando a linha dele chegar
+
+
 def _anchored(ws, names=None):
     """Models com Model3D (e o nome do Model, se `names`)."""
     return [i for i in _walk(ws) if i.get("class") == "Model" and "Model3D" in _attrs(i) and (names is None or _name(i) in names)]

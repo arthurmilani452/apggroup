@@ -68,6 +68,7 @@ import neon as neon_spec  # as medidas da Task 21 (o nome `neon` é a paleta da 
 import obras
 import plaza as plaza_spec  # as medidas da Task 26 (o nome `plaza` é a peça da zona segura em build_plaza)
 import props
+import ranking
 import shops
 import skyline
 import street as street_spec  # as medidas da Task 32 (o nome `street` é usado nas zonas para outras coisas)
@@ -2711,6 +2712,7 @@ def build_world(asset_ids=None):
     # cada parte que sorteia começa da sua semente (common.reseed): mudar uma não embaralha as outras
     reseed(PART_SEEDS["plaza"])
     build_plaza(m)
+    m.add(ranking.build())  # os dois painéis do ranking, perto do disco de nascer (não sorteia)
     reseed(PART_SEEDS["main_arch"])
     build_main_arch(m)
     reseed(PART_SEEDS["avenue"])

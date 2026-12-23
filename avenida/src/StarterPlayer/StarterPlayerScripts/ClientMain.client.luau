@@ -126,6 +126,14 @@ if not robberyLoaded then
 	warn("[ClientMain] RobberyFX falhou ao carregar:", RobberyFX)
 	RobberyFX = { Start = function() end }
 end
+-- Painéis do ranking na praça: se o módulo falhar ao carregar, eles ficam no "Carregando..." e a tela segue
+local rankingLoaded, RankingBoards = pcall(function()
+	return require(script.Parent:WaitForChild("RankingBoards"))
+end)
+if not rankingLoaded then
+	warn("[ClientMain] RankingBoards falhou ao carregar:", RankingBoards)
+	RankingBoards = { Start = function() end }
+end
 -- Sons do saque, da loja fechada e da esteira (parte D, Task 10b): puro enfeite; se o módulo falhar ao carregar, a tela segue sem eles
 local soundFxLoaded, SoundFX = pcall(function()
 	return require(script.Parent:WaitForChild("SoundFX"))
@@ -623,6 +631,7 @@ for name, start in
 		RobberyFX = RobberyFX.Start,
 		SoundFX = SoundFX.Start,
 		MuseumGame = MuseumGame.Start,
+		RankingBoards = RankingBoards.Start,
 	}
 do
 	task.spawn(function()

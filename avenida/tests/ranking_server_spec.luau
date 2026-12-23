@@ -10,7 +10,7 @@ return function(t)
 	local WEEK = C.WeekPrefix .. "2026-52"
 
 	local function world()
-		local w = { now = MONDAY + 3600, players = {}, stores = {}, writes = {}, fail = false, published = {}, notes = {}, events = {}, logs = 0, waits = 0, stats = {}, asked = {} }
+		local w = { now = MONDAY + 3600, players = {}, stores = {}, writes = {}, fail = false, published = {}, notes = {}, events = {}, logs = 0, waits = 0, stats = {}, asked = {}, first = {} }
 		local function store(name)
 			if w.fail then
 				error("502 DataStore fora do ar")
@@ -56,6 +56,7 @@ return function(t)
 			end,
 			SetStat = function(player, value) w.stats[player] = value end,
 			Publish = function(board, rows) w.published[board] = rows end,
+			First = function(id) table.insert(w.first, id or 0) end,
 			Notify = function(key, args) table.insert(w.notes, key .. ":" .. args.name) end,
 			Event = function(player, name) table.insert(w.events, name .. ":" .. player.UserId) end,
 			Wait = function() w.waits += 1 end,
@@ -151,6 +152,7 @@ return function(t)
 	t.eq(w.published.Now[2].Name, "P3", "quem está aqui usa o nome da conta")
 	w.sys.ReadAll()
 	t.eq(#w.notes, 2, "continua no Top: não avisa de novo")
+	t.eq(table.concat(w.first, ","), "50,60,60", "o boneco da praça segue o primeiro do geral")
 	t.eq(table.concat(w.asked, ","), "50,51,666,60,666,666", "o nome fica guardado: só o que falhou é pedido de novo")
 
 	-- semana nova: a lista zera e a primeira leitura dela não avisa
@@ -158,6 +160,11 @@ return function(t)
 	w.sys.ReadAll()
 	t.eq(#w.published.Week, 0, "semana virou: painel vazio")
 	t.eq(#w.notes, 2, "semana virou: ninguém avisado na primeira leitura")
+
+	-- ninguém no Top: sem boneco
+	local empty = world()
+	empty.sys.ReadAll()
+	t.eq(empty.first[1], 0, "lista vazia: sem boneco")
 
 	-- conta de teste do dono
 	local exclude = C.Exclude
