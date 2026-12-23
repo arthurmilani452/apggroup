@@ -119,8 +119,10 @@ function SoundFX.Start()
 		shops:GetAttributeChangedSignal("RoundEndsAt"):Connect(function()
 			lastRound = os.clock()
 		end)
-		for _, shop in shops:GetChildren() do
-			watchShop(shop)
+		for _, place in { shops, workspace:WaitForChild("SmallShops", 10) } :: { Instance? } do -- as lojas e as lojinhas
+			for _, shop in if place then place:GetChildren() else {} do
+				watchShop(shop)
+			end
 		end
 	else
 		warn("[SoundFX] Workspace.Shops não existe")

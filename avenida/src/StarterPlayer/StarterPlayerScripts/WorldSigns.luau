@@ -337,7 +337,7 @@ function WorldSigns.Start()
 			buildZone(child)
 		end
 	end)
-	for name, height in { Shops = S.Register.Height, BigHeists = S.Register.HeistHeight } do
+	for name, height in { Shops = S.Register.Height, SmallShops = S.Register.Height, BigHeists = S.Register.HeistHeight } do
 		watch(workspace:WaitForChild(name, 30), function(shop)
 			local reg = shop:WaitForChild("Register", 15)
 			local shopId = shop:GetAttribute("ShopId") or (reg and reg:GetAttribute("ShopId")) or shop.Name

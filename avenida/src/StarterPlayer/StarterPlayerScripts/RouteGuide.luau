@@ -70,7 +70,8 @@ function RouteGuide.Icon(goal: string): string
 end
 
 function RouteGuide.StateOf(heist: HeistBook.Heist): (string, number?, number?)
-	local folder = Workspace:FindFirstChild(if heist.Big then "BigHeists" else "Shops")
+	local folder = Workspace:FindFirstChild(heist.Folder)
+	local round = Workspace:FindFirstChild("Shops") -- o relógio da rodada é um só, também para as lojinhas
 	local model = folder and folder:FindFirstChild(heist.Id)
 	local register = model and model:FindFirstChild("Register")
 	local cooldowns = snapshotNow.Cooldowns
@@ -78,7 +79,7 @@ function RouteGuide.StateOf(heist: HeistBook.Heist): (string, number?, number?)
 		Now = Workspace:GetServerTimeNow(),
 		Stock = model and tonumber(model:GetAttribute("Stock")),
 		Closed = model and model:GetAttribute("Closed"),
-		RoundEndsAt = folder and tonumber(folder:GetAttribute("RoundEndsAt")),
+		RoundEndsAt = round and tonumber(round:GetAttribute("RoundEndsAt")),
 		Cooldown = if type(cooldowns) == "table" then cooldowns[heist.Id] else nil,
 		HeldBy = register and register:GetAttribute("HeldBy"),
 		UserId = player.UserId,

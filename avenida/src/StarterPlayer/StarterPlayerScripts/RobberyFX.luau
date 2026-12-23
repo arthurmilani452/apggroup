@@ -352,8 +352,10 @@ function RobberyFX.Start()
 		warn("[RobberyFX] Workspace.Shops não existe")
 		return
 	end
-	for _, shop in shops:GetChildren() do
-		addShop(shop)
+	for _, place in { shops, workspace:WaitForChild("SmallShops", 10) } :: { Instance? } do -- as lojas e as lojinhas
+		for _, shop in if place then place:GetChildren() else {} do
+			addShop(shop)
+		end
 	end
 	RunService.PreSimulation:Connect(function(dt: number)
 		local ok, err = pcall(step, dt)

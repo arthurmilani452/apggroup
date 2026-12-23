@@ -465,6 +465,18 @@ local ok, err = pcall(function()
 	big.Name, museum.Name, pedestal.Name = "BigHeists", "MuseuSol", "Register"
 	pedestal.Anchored, pedestal.CFrame = true, CFrame.new(560, 3, -41)
 	pedestal.Parent, museum.Parent, big.Parent = museum, big, Workspace
+	-- as lojinhas: a pasta que o mapa novo traz, só com o caixa de cada uma
+	local little = Workspace:FindFirstChild("SmallShops") or Instance.new("Folder")
+	little:ClearAllChildren()
+	little.Name, little.Parent = "SmallShops", Workspace
+	for _, h in HeistBook.All() do
+		if h.Small then
+			local m, reg = Instance.new("Model"), Instance.new("Part")
+			m.Name, reg.Name, reg.Anchored, reg.CFrame = h.Id, "Register", true, CFrame.new(h.At.X, 4, h.At.Z)
+			m:SetAttribute("Stock", 2) m:SetAttribute("Closed", false)
+			reg.Parent, m.Parent = m, little
+		end
+	end
 	local novice = { Tutorial = 5, Weapons = { Soco = 1, Chinelo = 1 }, Parts = 0 }
 	Route.Update(snapshot(novice)) Phone.Update(snapshot(novice))
 	Route.Mark("Posto")
@@ -511,8 +523,16 @@ local ok, err = pcall(function()
 	local tiles = find("Tiles")
 	r.tiles = 0
 	for _, c in tiles:GetChildren() do if c:IsA("TextButton") then r.tiles += 1 end end
-	r.pick = {}
-	for _, c in tiles:GetChildren() do if c:IsA("TextButton") and c.Tag.Visible then table.insert(r.pick, c.Name) end end
+	r.pick, r.quick = {}, {}
+	for _, c in tiles:GetChildren() do
+		if c:IsA("TextButton") and c.Tag.Visible then table.insert(if c.Tag.TagText.Text == Locale.T("PHONE_QUICK") then r.quick else r.pick, c.Name) end
+	end
+	table.sort(r.quick)
+	-- a lista é maior que a tela e rola até o último quadro
+	local floor = 0
+	for _, c in tiles:GetChildren() do if c:IsA("TextButton") then floor = math.max(floor, c.AbsolutePosition.Y + c.AbsoluteSize.Y) end end
+	r.scrolls = tiles:IsA("ScrollingFrame") and tiles.ScrollingEnabled and tiles.AutomaticCanvasSize == Enum.AutomaticSize.Y
+	r.scrollNeeds = floor > tiles.AbsolutePosition.Y + tiles.AbsoluteSize.Y
 	r.have = tiles.Posto.Weapon.Text .. " " .. tiles.Joalheria.Weapon.Text
 	local function act(name) return tiles[name]:FindFirstChild("TextLabel").Text end
 	r.act = act("Posto")
@@ -536,6 +556,25 @@ local ok, err = pcall(function()
 	for _ = 1, 10 do Phone.Toggle() Phone.Toggle() end
 	settle()
 	r.phoneLeft = #panels:GetChildren()
+	-- uma lojinha: a rota chega no caixa dela, e sem estoque ela avisa e não traça
+	Phone.Toggle() task.wait(0.3)
+	press[find("Tiles").Brinquedos]()
+	settle() task.wait(Config.Route.Fly)
+	r.smallRoute = Route.Marked() == "Brinquedos" and pin() ~= nil and pin().Adornee ~= nil and pin().Adornee.Parent:IsDescendantOf(little) and frame.Title.Text
+	r.smallInside = 0
+	for _, p in Workspace.AvenidaRouteFX:GetChildren() do
+		if p:IsA("BasePart") and p.Transparency < 1 and math.abs(p.Position.Z) > Config.Route.Inside
+			and math.abs(p.Position.X - little.Brinquedos.Register.Position.X) > Config.SmallShop.DoorReach then r.smallInside += 1 end
+	end
+	Route.Mark(nil)
+	little.Brinquedos:SetAttribute("Stock", 0) little.Brinquedos:SetAttribute("Closed", true)
+	Phone.Toggle() task.wait(0.3)
+	tiles = find("Tiles")
+	r.smallClosed = act("Brinquedos")
+	r.bigOpen = act("Posto")
+	Phone.Toggle()
+	little.Brinquedos:SetAttribute("Stock", 1) little.Brinquedos:SetAttribute("Closed", false)
+	settle()
 	-- preso no tutorial: explica em vez de traçar
 	Route.Update(snapshot({ Tutorial = 2 }))
 	Phone.Toggle() press[find("Tiles").Posto]()
@@ -553,6 +592,16 @@ local ok, err = pcall(function()
 	Hud.Update(rich)
 	r.hud = 0
 	for _, c in hudGui.Left:GetChildren() do if c:IsA("TextButton") and c:FindFirstChild("Icon") and c.Icon:IsA("ImageLabel") then r.hud += 1 end end
+	-- o chip do estoque: a loja grande na linha de sempre, a lojinha da zona na linha de baixo, e no tutorial só a grande
+	player:SetAttribute("Tutorial", 6)
+	task.wait(0.35)
+	local stock = hudGui.Stock
+	r.chip = { big = stock.ShopName.Text, bigY = stock.ShopName.Position.Y.Offset, small = stock:FindFirstChild("SmallName") and stock.SmallName.Text,
+		dots = stock:FindFirstChild("SmallDots") and stock.SmallDots.Text, h = stock.Size.Y.Offset }
+	player:SetAttribute("Tutorial", 2)
+	task.wait(0.35)
+	r.chip.lesson = stock.SmallName.Visible == false and stock.Size.Y.Offset
+	player:SetAttribute("Tutorial", 6)
 	local opened = {}
 	for _, name in { "OnBase", "OnPhone", "OnSettings", "OnFeedback" } do Hud[name] = function() table.insert(opened, name) end end
 	for _, name in { "Base", "Phone", "Settings", "Feedback" } do press[hudGui.Left[name]]() end
@@ -644,7 +693,14 @@ def check(result):
     row(get("carry") == "Leve à base! / Malote de $1.500" and get("carryNoX") is True and get("carryPin") == "Spawn", f"com o malote, só a base, sem X ({get('carry')}, {get('carryPin')})")
     row(get("chased") == "Polícia atrás de você!" and get("carryBack") is True, f"a polícia avisa no cartão, e sem o malote volta a rota escolhida ({get('chased')})")
     row(get("arrived") == "Chegou!" and get("arrivedGone") is True and get("heights") is True, f"perto do caixa: chegou, e o cartão sai sozinho ({get('arrived')})")
-    row(get("tiles") == 8 and get("pick") == ["Posto"] and get("have") == "OK Ideal", f"o celular tem seis golpes e dois atalhos, com uma sugestão ({get('tiles')}, {get('pick')}, {get('have')})")
+    row(get("tiles") == 13 and get("pick") == ["Posto"] and get("have") == "OK Ideal", f"o celular tem onze golpes e dois atalhos, com uma sugestão ({get('tiles')}, {get('pick')}, {get('have')})")
+    row(get("quick") == ["Arcade", "Brinquedos", "Padaria", "Relojoaria", "Sorveteria"] and get("scrolls") is True and get("scrollNeeds") is True,
+        f"as cinco lojinhas têm a etiqueta de golpe rápido e a lista rola ({get('quick')}, {get('scrolls')}, passa da tela {get('scrollNeeds')})")
+    row(get("smallRoute") == "Loja de brinquedos" and get("smallInside") == 0 and re.fullmatch(r"FECHADA \d:\d\d", get("smallClosed") or "") is not None and get("bigOpen") == "TRAÇAR ROTA",
+        f"a rota chega no caixa da lojinha pela rua; esgotada, ela fecha e a grande da zona não ({get('smallRoute')}, {get('smallInside')} dentro de prédio, {get('smallClosed')} / {get('bigOpen')})")
+    c = get("chip") or {}
+    row(c.get("big") == "Posto" and c.get("bigY") == 34 and c.get("small") == "Loja de brinquedos" and c.get("h") == 94 and c.get("lesson") == 68,
+        f"o chip do estoque mostra a loja grande no lugar de sempre e a lojinha embaixo; no tutorial só a grande ({c})")
     row(get("act") == "TRAÇAR ROTA" and re.fullmatch(r"FECHADA \d:\d\d", get("actClosed") or "") is not None and "fechada" in (get("closedTap") or ""), f"loja fechada diz quando volta e não traça rota ({get('actClosed')} / {get('closedTap')})")
     row(get("tapMarks") == "Posto" and get("flies") is True and get("phoneClosed") is True, "tocar traça a rota, o desenho voa e o celular fecha")
     row(get("actStop") == "PARAR ROTA" and get("tapStops") == "TRAÇAR ROTA", f"tocar de novo para a rota ({get('actStop')} / {get('tapStops')})")
