@@ -856,6 +856,7 @@ async function critterLayer(cr, ped, zone, withLanes) {
 			console.error(`modelo ${name}: ${e.message}`);
 		}
 	}
+	const hat = cr.hats ? await loadModel('GorroNatal') : null; // o Natal (export.py --natal): o gorro do NatalScreenRules.Hats
 	const hinge = cr.hinge || [0, 0, 0];
 	const put = (b) => {
 		const tpl = models[b.kind];
@@ -885,6 +886,14 @@ async function critterLayer(cr, ped, zone, withLanes) {
 		hip.rotation.x = b.pitch || 0;
 		inst.position.set(0, -0.3, 0);
 		hip.add(inst);
+		const wear = hat && cr.hats[b.kind];
+		if (wear) {
+			const h = hat.clone(true);
+			h.position.set(wear.at[0], wear.at[1] - 0.3, wear.at[2]);
+			h.rotation.x = THREE.MathUtils.degToRad(wear.tilt);
+			h.scale.setScalar(wear.scale);
+			hip.add(h);
+		}
 		outer.add(hip);
 		scene.add(outer);
 	};

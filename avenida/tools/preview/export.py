@@ -671,17 +671,15 @@ def weather(root):
             return json.load(f)
 
 
-SHARED = ("Config", "NatalRules", "WeatherRules")  # os módulos que o natal.luau roda
-
-
 def natal(root):
     """Roda o natal.luau com os módulos embutidos no lugar e o evento ligado: o que o servidor e a tela mudam no Natal."""
     lune = shutil.which("lune") or os.path.expanduser("~/.local/bin/lune")
     models = os.path.join(HERE, "..", "..", "art", "blender", "out", "models.json")
     with tempfile.TemporaryDirectory() as tmp:
-        for name in SHARED:
-            with open(os.path.join(tmp, name + ".luau"), "w", encoding="utf-8") as f:
-                f.write(module_source(root, name))
+        shared = next(i for i in root.iter("Item") if i.get("class") == "Folder" and name_of(i) == "Shared")
+        for module in shared.findall("Item"):
+            with open(os.path.join(tmp, name_of(module) + ".luau"), "w", encoding="utf-8") as f:
+                f.write(module.find("Properties/string[@name='Source']").text)
         out = os.path.join(tmp, "natal.json")
         subprocess.run([lune, "run", os.path.join(HERE, "natal.luau"), tmp, models, out], check=True)
         with open(out, encoding="utf-8") as f:
@@ -714,7 +712,7 @@ def dress(data, xmas):
         area["key"] = xmas["ground"].get(area["key"], area["key"])
     data["weather"] = xmas["weather"]
     if data["critters"]:
-        data["critters"]["hats"] = True
+        data["critters"]["hats"] = xmas["hats"]
 
 
 def lighting(root):

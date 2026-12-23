@@ -5,7 +5,8 @@
 	  lune run avenida/tools/preview/natal.luau <pasta com os .luau do Shared> <models.json> <saída.json>
 
 	JSON: scene = [[modelo, x, y, z, giro, escala]] (o Ladrão Noel incluído), ground = { ["<região do xadrez>"] = "montanha" },
-	snow = { [modelo] = { ["<peça>"] = "RRGGBB" } } (só as peças que ganham neve) e weather = { box, zones } (com a zona "0", a praça).
+	snow = { [modelo] = { ["<peça>"] = "RRGGBB" } } (só as peças que ganham neve) e weather = { box, zones } (com a zona "0", a praça) e
+	hats = { [bicho] = { scale, at, tilt } } (o gorro de cada um).
 ]=]
 
 local fs = require("@lune/fs")
@@ -41,9 +42,9 @@ load = function(name: string): any
 	return cache[name]
 end
 
-local Config, Rules, Weather = load("Config"), load("NatalRules"), load("WeatherRules")
+local Config, Rules, Weather, Screen = load("Config"), load("NatalRules"), load("WeatherRules"), load("NatalScreenRules")
 local N = Config.Natal
-local out = { scene = {}, ground = {}, snow = {}, weather = { box = Config.Weather.Box, zones = {} } }
+local out = { scene = {}, ground = {}, snow = {}, weather = { box = Config.Weather.Box, zones = {} }, hats = {} }
 
 for _, s in N.Scene do
 	table.insert(out.scene, { s[1], s[2], s[3], s[4], s[5] or 0, s[6] or 1 })
@@ -71,8 +72,13 @@ for _, m in serde.decode("json", fs.readFile(args[2])) do
 	end
 end
 
+for kind, hat in Screen.Hats do
+	out.hats[kind] = { scale = hat.Scale, at = hat.At, tilt = hat.Tilt }
+end
+
+local event = Weather.Event(Config, true)
 for n = 0, #Config.Zones do
-	local fx = Weather.For(Config, n, true)
+	local fx = Weather.For(Config, n, event)
 	if fx then
 		out.weather.zones[tostring(n)] = {
 			kind = fx.Kind,
