@@ -10,6 +10,7 @@
 	  ShopBook.PerRound(id)        - quantos roubos de caixa ela aguenta por rodada
 	  ShopBook.PromptDistance(id)  - o alcance do E no caixa e nos itens dela (studs)
 	  ShopBook.InZone(zona)        - o id da lojinha ligada da zona, ou nil
+	  ShopBook.ItemModel(id, item) - o nome do modelo do Blender do item daquela loja: "Item" .. item nas grandes, o próprio item na lojinha
 ]]
 
 local Config = require(script.Parent.Config)
@@ -63,6 +64,10 @@ function ShopBook.InZone(zone: number): string?
 		end
 	end
 	return nil
+end
+
+function ShopBook.ItemModel(id: any, item: string): string
+	return if Config.SmallShops[id] then item else "Item" .. item
 end
 
 return ShopBook

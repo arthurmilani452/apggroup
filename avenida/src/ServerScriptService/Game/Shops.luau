@@ -1,6 +1,7 @@
 --[[
 	Shops: assaltos aos estabelecimentos (GDD 7.2).
-	- Cada caixa (Register) ganha um ProximityPrompt de segurar (Config.Shops[id].Hold).
+	- Cada caixa (Register) das lojas (Workspace.Shops) e das lojinhas (Workspace.SmallShops) ganha um ProximityPrompt de segurar
+	  (o Hold dela; quem acha a loja pelo id é o Shared/ShopBook).
 	- Quem começa a segurar "ocupa" o caixa (atributo HeldBy do Register = UserId; 0 = livre) e liga o alarme.
 	- Triggered confere tudo de novo e entrega o malote (Carry.Give); a loja fecha SÓ para esse jogador (Reopen).
 	  O fechamento fica guardado pelo UserId enquanto o servidor existir: sair e voltar não reabre a loja.
@@ -18,6 +19,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local HeistRules = require(ReplicatedStorage.Shared.HeistRules)
+local ShopBook = require(ReplicatedStorage.Shared.ShopBook)
 local Registry = require(script.Parent.Registry)
 
 local Shops = {}
@@ -186,7 +188,7 @@ local function occupy(station: Station, player: Player, hold: number)
 end
 
 local function onHoldBegan(station: Station, player: Player)
-	local shop = Config.Shops[station.id]
+	local shop = ShopBook.Find(station.id)
 	if station.holder and station.holder ~= player and station.holder.Parent then
 		return -- outro jogador já está no caixa
 	end
@@ -235,7 +237,7 @@ local function onHoldEnded(station: Station, player: Player)
 		return
 	end
 	local token = station.token
-	local shop = Config.Shops[station.id]
+	local shop = ShopBook.Find(station.id)
 	-- se o botão foi solto no fim do tempo, o Triggered pode chegar logo depois: espera um pouco
 	if os.clock() - station.beganAt >= shop.Hold * Config.Robbery.HoldTolerance then
 		task.delay(Config.Robbery.HoldGrace, function()
@@ -270,7 +272,7 @@ function Shops.Robbed(player: Player, shopId: string, at: Instance)
 end
 
 local function onTriggered(station: Station, player: Player)
-	local shop = Config.Shops[station.id]
+	local shop = ShopBook.Find(station.id)
 	if station.holder ~= player then
 		return
 	end
@@ -425,7 +427,7 @@ end
 
 local function setup(model: Model)
 	local id = model:GetAttribute("ShopId")
-	local shop = if type(id) == "string" then Config.Shops[id] else nil
+	local shop = if type(id) == "string" then ShopBook.Find(id) else nil
 	if not shop or not shop.Enabled then
 		return -- loja "depois": sem prompt
 	end
@@ -441,7 +443,7 @@ local function setup(model: Model)
 	prompt.ActionText = "Assaltar"
 	prompt.ObjectText = id :: string
 	prompt.HoldDuration = shop.Hold
-	prompt.MaxActivationDistance = Config.Robbery.PromptDistance
+	prompt.MaxActivationDistance = ShopBook.PromptDistance(id :: string)
 	prompt.RequiresLineOfSight = false
 	prompt:SetAttribute("For", "All")
 	prompt:SetAttribute("ActionKey", "PROMPT_ROB")
@@ -481,9 +483,11 @@ function Shops.Init()
 		warn("[Shops] Workspace.Shops não existe")
 		return
 	end
-	for _, child in folder:GetChildren() do
-		if child:IsA("Model") then
-			setup(child)
+	for _, place in { folder, Workspace:FindFirstChild("SmallShops") } :: { Instance? } do
+		for _, child in if place then place:GetChildren() else {} do
+			if child:IsA("Model") then
+				setup(child)
+			end
 		end
 	end
 end

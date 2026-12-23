@@ -1,13 +1,14 @@
 --[[
 	Loot: os itens das vitrines das lojas, roubáveis por raridade (parte D, Task 4; as contas no Shared/LootRules).
-	- Cada LootItem (Workspace.Shops.<Loja>.LootItems, um por lugar do Shared/LootSpots) ganha um ProximityPrompt (na peça
+	- Cada LootItem (Workspace.Shops.<Loja>.LootItems, um por lugar do Shared/LootSpots, e o mesmo em Workspace.SmallShops, com o
+	  Shared/SmallLootSpots) ganha um ProximityPrompt (na peça
 	  fantasma Anchor) com HoldDuration = Config.Loot.Hold[raridade]; a ItemLight ganha a cor de Config.Loot.Glow[raridade].
 	- Cada item sai uma vez por rodada, com estoque próprio (não gasta os roubos de caixa da loja, nem tem "Reabre" por jogador).
 	  Pegar esconde o item (as peças e a luz) e marca Taken = true; na virada da rodada (ShopStock.OnRound) tudo volta, o
 	  Lendário de cada loja é sorteado de novo (Config.Loot.LegendaryChance) e, se saiu, todo mundo é avisado.
 	- O Lendário que não saiu fica escondido (Absent = true) e o servidor recusa pegar: o prompt na tela de alguém não vale.
 	- Segurar E liga o alarme da loja (Shops.StartAlarm) e o servidor confere de novo no Triggered, com a rodada daquele instante.
-	  Quem pega leva o item como malote (Carry.Give, Kind = "loot"; valor = LootRules.Value(Config.Shops[id].Money, raridade)).
+	  Quem pega leva o item como malote (Carry.Give, Kind = "loot"; valor = LootRules.Value(o Money da loja, raridade)).
 	  O registro leva Slot e Round: a polícia que nocauteia quem leva o item o devolve (Loot.Restore), só na rodada dele.
 	Atributos (o servidor escreve, a tela lê): em cada LootItem, Taken e Absent (a tela esconde o prompt: PromptFilter) e HeldBy
 	(Task 8: o UserId de quem segura E, 0 = ninguém, como o do Register no Shops; a tela anima quem segura: RobberyFX). O HeldBy
@@ -22,10 +23,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local LootRules = require(ReplicatedStorage.Shared.LootRules)
 local LootSpots = require(ReplicatedStorage.Shared.LootSpots)
+local ShopBook = require(ReplicatedStorage.Shared.ShopBook)
+local SmallLootSpots = require(ReplicatedStorage.Shared.SmallLootSpots)
 local StockRules = require(ReplicatedStorage.Shared.StockRules)
 local Registry = require(script.Parent.Registry)
 
 local Loot = {}
+
+local SPOTS = table.clone(LootSpots) -- os lugares das lojas e das lojinhas, juntos
+table.move(SmallLootSpots, 1, #SmallLootSpots, #SPOTS + 1, SPOTS)
 
 type Item = {
 	model: Model,
@@ -126,7 +132,7 @@ local function setRound(index: number, announce: boolean)
 	if state and state.Index == index then
 		return
 	end
-	local s = LootRules.New(index, LootSpots)
+	local s = LootRules.New(index, SPOTS)
 	state = s
 	for _, item in items do
 		apply(item, s)
@@ -268,7 +274,7 @@ local function onTriggered(item: Item, player: Player)
 	end
 	-- Give e Take no mesmo thread, sem yield: dois jogadores no mesmo item, só o primeiro leva. O item só sai da vitrine se o
 	-- malote saiu.
-	local value = LootRules.Value(Config.Shops[item.shopId].Money, item.rarity)
+	local value = LootRules.Value(ShopBook.Find(item.shopId).Money, item.rarity)
 	local ok, key = carry.Give(player, { Kind = "loot", Amount = value, ShopId = item.shopId, Item = item.name, Rarity = item.rarity, Slot = item.slot, Round = s.Index })
 	if not ok then
 		if key then
@@ -299,7 +305,7 @@ local function setup(model: Model)
 		return
 	end
 	local glow = Config.Loot.Glow[rarity]
-	local light = model:FindFirstChild("ItemLight")
+	local light = model:FindFirstChild("ItemLight", true) -- a peça fantasma das lojas grandes, ou o Attachment na âncora das lojinhas
 	if glow and light then
 		for _, d in light:GetDescendants() do
 			if d:IsA("Light") then
@@ -311,7 +317,7 @@ local function setup(model: Model)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "GrabPrompt"
 	prompt.HoldDuration = LootRules.Hold(rarity)
-	prompt.MaxActivationDistance = Config.Robbery.PromptDistance
+	prompt.MaxActivationDistance = ShopBook.PromptDistance(shopId)
 	prompt.RequiresLineOfSight = false
 	prompt.ActionText = "Pegar"
 	prompt.ObjectText = name
@@ -364,12 +370,14 @@ function Loot.Init()
 		warn("[Loot] Workspace.Shops não existe")
 		return
 	end
-	for _, shop in folder:GetChildren() do
-		local lootItems = shop:FindFirstChild("LootItems")
-		if lootItems then
-			for _, child in lootItems:GetChildren() do
-				if child:IsA("Model") then
-					setup(child)
+	for _, place in { folder, Workspace:FindFirstChild("SmallShops") } :: { Instance? } do
+		for _, shop in if place then place:GetChildren() else {} do
+			local lootItems = shop:FindFirstChild("LootItems")
+			if lootItems then
+				for _, child in lootItems:GetChildren() do
+					if child:IsA("Model") then
+						setup(child)
+					end
 				end
 			end
 		end

@@ -19,6 +19,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local CarryRules = require(ReplicatedStorage.Shared.CarryRules)
 local Drops = require(ReplicatedStorage.Shared.Drops)
 local Rng = require(ReplicatedStorage.Shared.Rng)
+local ShopBook = require(ReplicatedStorage.Shared.ShopBook)
 local Registry = require(script.Parent.Registry)
 
 local Carry = {}
@@ -80,14 +81,14 @@ local function dataOf(player: Player): any?
 end
 
 -- malote (modelo): peças marrons com tiras douradas. Devolve (modelo, corpo).
--- Item roubado (Kind "loot"): clone de Models3D.Item<Nome> com o lado mais comprido em Config.Carry.ItemBackSize.
+-- Item roubado (Kind "loot"): clone do modelo dele (ShopBook.ItemModel) com o lado mais comprido em Config.Carry.ItemBackSize.
 -- Sem modelo (ou sem peça): nil e quem chama usa o malote.
 local function makeItemModel(m: any): (Model?, BasePart?)
 	if type(m) ~= "table" then
 		return nil, nil
 	end
 	-- o item da vitrine, ou o modelo que o golpe grande pede (BackModel: a máscara do Museu do Sol)
-	local name = if m.Kind == "loot" and type(m.Item) == "string" then "Item" .. m.Item else m.BackModel
+	local name = if m.Kind == "loot" and type(m.Item) == "string" then ShopBook.ItemModel(m.ShopId, m.Item) else m.BackModel
 	if type(name) ~= "string" then
 		return nil, nil
 	end
@@ -610,7 +611,7 @@ local function deliver(player: Player, state: Carrier)
 			if m.Kind == "loot" then
 				Registry.Analytics.Log(player, Config.Analytics.Loot, amount, { shop = origin, rarity = tostring(m.Rarity), item = tostring(m.Item) })
 			elseif m.Kind == "shop" then
-				local shop = Config.Shops[origin] or Config.BigHeists[origin]
+				local shop = ShopBook.Any(origin)
 				Registry.Analytics.Log(player, Config.Analytics.Heist, amount, { shop = origin, zone = tostring(shop and shop.Zone or 0) })
 			else
 				Registry.Analytics.Log(player, Config.Analytics.InvasionEnd, 1, { result = "home" })
