@@ -1,7 +1,8 @@
 """
 Ícones das telas: as cinco linhas do painel MINHA BASE (casa, cercado, farm, esteira e folego), os botões do canto (celular,
 ajustes e opiniao), o Museu do Sol na lista de golpes (museu) e os itens da fuga (fumaca, casca_banana e skate: os próprios
-modelos do mapa, do blender/Fuga.py, arredondados só na foto). Os outros são modelos 3D próprios, renderizados no Blender (Cycles, CPU) com
+modelos do mapa, do blender/Fuga.py, arredondados só na foto) e as cinco lojinhas (a fachada e o marco do mapa, do
+blender/Lojinhas.py). Os outros são modelos 3D próprios, renderizados no Blender (Cycles, CPU) com
 fundo transparente e o contorno escuro dos outros ícones do jogo. São só imagem: não viram modelo do mapa. Saída:
 avenida/art/icons/<nome>.png, 512 × 512.
 
@@ -16,9 +17,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "blender"))
 
 import bpy  # noqa: E402
+import bmesh  # noqa: E402  (depois do bpy)
 import lowpoly as lp  # noqa: E402
 import Fuga  # noqa: E402  (depois do bpy)
-from mathutils import Vector  # noqa: E402
+import Lojinhas  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
 from PIL import Image, ImageFilter  # noqa: E402
 
 OUT = os.path.join(HERE, "icons")
@@ -274,9 +277,48 @@ def item_da_fuga(build, view):
     return make
 
 
+def lojinha(shop, wall, door, roof_scale, hands=None):
+    """A lojinha do mapa em miniatura: a fachada mais estreita, uma porta e o marco do telhado maior que no mapa, para se ler pequeno."""
+    narrow = 0.66
+    def make():
+        parts = {m.name: m for m in Lojinhas.build()}
+        roof = parts["Telhado" + shop]
+        m = lp.Model("loja" + shop, limit=10**9, view=(0.7, 0.46, -1.25), sharp=math.radians(46))
+        m.box("Chao", GRASS, (29, 1.8, 23), (0, -0.7, 6.5), bevel=0.7, segments=2)
+        m.box("Predio", wall, (35.6 * narrow, 13.2, 13), (0, 6.6, 7.1), bevel=0.4)
+        m.box("Beira", CREAM, (35.6 * narrow + 0.8, 1.0, 13.8), (0, 13.3, 7.1), bevel=0.3)
+        m.box("Porta", door, (5.2, 8.6, 0.5), (0, 4.3, 0.5), bevel=0.1)
+        m.box("Porta", GLOW, (3.4, 5.4, 0.5), (0, 5.1, 0.35), bevel=0.1, **NEON)
+        for part, base in ((parts["Fachada" + shop], Matrix.Diagonal((narrow, 1, 1, 1))),
+                           (roof, lp.place((0, 13.6, 7)) @ Matrix.Scale(roof_scale, 4))):
+            for key, group in part.groups.items():
+                if key[0] == lp.PIVOT:
+                    continue
+                matrix = base
+                if hands and group["label"] in hands:  # os ponteiros do relógio, girados em volta do eixo deles
+                    axis = part.spin_axes[group["label"]]
+                    at = Vector(axis["point"])
+                    turn = Matrix.Rotation(math.radians(hands[group["label"]]), 4, Vector(axis["axis"]))
+                    matrix = base @ Matrix.Translation(at) @ turn @ Matrix.Translation(-at)
+                bm = group["bm"].copy()
+                bmesh.ops.transform(bm, matrix=matrix, verts=bm.verts)
+                mesh = bpy.data.meshes.new("parte")
+                bm.to_mesh(mesh)
+                bm.free()
+                k = (part.name + str(key[0]), key[1])
+                if k not in m.groups:
+                    m.groups[k] = {"label": group["label"], "labels": set(), "color": group["color"], "material": group["material"], "bm": bmesh.new()}
+                m.groups[k]["bm"].from_mesh(mesh)
+                bpy.data.meshes.remove(mesh)
+        return m
+    return make
+
+
 ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "folego": folego, "celular": celular, "ajustes": ajustes,
          "opiniao": opiniao, "museu": museu, "fumaca": item_da_fuga(Fuga.bomba_fumaca, (0.55, 0.35, -1.2)),
-         "casca_banana": item_da_fuga(Fuga.casca_banana, (0.5, 0.75, -1.2)), "skate": item_da_fuga(Fuga.skate, (1.25, 0.85, -0.75))}
+         "casca_banana": item_da_fuga(Fuga.casca_banana, (0.5, 0.75, -1.2)), "skate": item_da_fuga(Fuga.skate, (1.25, 0.85, -0.75)),
+         "padaria": lojinha("Padaria", lp.rgb(240, 150, 70), WOOD_DARK, 1.75), "sorveteria": lojinha("Sorveteria", lp.rgb(255, 170, 190), lp.rgb(20, 150, 150), 1.55), "brinquedos": lojinha("Brinquedos", lp.rgb(90, 160, 245), RED, 1.6),
+         "arcade": lojinha("Arcade", lp.rgb(110, 70, 215), DARKER, 1.7), "relojoaria": lojinha("Relojoaria", lp.rgb(50, 110, 92), DARKER, 1.65, {"Ponteiro": 60, "PonteiroMin": -60})}
 
 
 def render(model, path):

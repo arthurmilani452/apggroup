@@ -512,7 +512,8 @@ Todas as telas trocaram o retângulo liso por peças desenhadas: contorno de nan
 - **Decisão K5: botão indisponível fica cinza e sem brilho**, para não parecer que dá para apertar.
 - **Decisão K6: "ASSALTO!" e "ESCAPOU!" ganharam um estouro de quadrinho atrás.**
 - **Decisão K7: as placas do mundo (chão da base, avisos em cima de portas) continuam lisas**: elas cortam o que passa da beira, e o contorno torto sairia comido.
+- **Decisão K8: as cinco lojinhas têm ícone próprio na lista do celular** (antes as cinco mostravam o malote). É a fachada do mapa, mais estreita, com o marco do telhado aumentado para se ler pequeno (`art/icones_base.py`). As 5 imagens estão no Roblox.
 
-**Conferido:** num servidor do Roblox de verdade, `screens_check` 70 ok (o kit veste, a cor acompanha, sem as imagens fica o desenho antigo e as bordas cabem em todos os tamanhos). `test_kit.py` prende as medidas das peças. As 22 imagens usadas estão aprovadas no Roblox (o cadeado está desenhado e ainda não é usado).
+**Conferido:** num servidor do Roblox de verdade, `screens_check` 72 ok (o kit veste, a cor acompanha, sem as imagens fica o desenho antigo e as bordas cabem em todos os tamanhos). `test_kit.py` prende as medidas das peças. As 22 imagens usadas estão aprovadas no Roblox (o cadeado está desenhado e ainda não é usado).
 
 **Não conferido:** as fotos são um estudo de composição, desenhado fora do Roblox a partir da árvore de cada tela. Falta olhar no jogo, principalmente num celular pequeno: a grossura do contorno quando a tela encolhe segue o que outros criadores relatam, não um documento do Roblox.

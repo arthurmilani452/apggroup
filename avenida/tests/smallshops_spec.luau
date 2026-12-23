@@ -193,6 +193,14 @@ return function(t)
 	end
 	t.eq(table.concat(names, " "), "Padaria Pastelaria Sorveteria Quiosque Brinquedos MuseuSol Posto Arcade Eletronicos Relojoaria Joalheria")
 	t.eq(#HeistBook.List(), 6)
+	-- cada golpe tem o seu desenho, e o desenho existe no Roblox
+	local AssetIds = t.require("ReplicatedStorage/Shared/AssetIds")
+	local seen = {}
+	for _, heist in list do
+		t.eq(seen[heist.Icon], nil)
+		t.check(AssetIds[heist.Icon], heist.Icon)
+		seen[heist.Icon] = true
+	end
 	local arcade = HeistBook.Find("Arcade")
 	t.eq(arcade.Money, 4400)
 	t.eq(arcade.Danger, 4)

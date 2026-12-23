@@ -19,7 +19,10 @@ export type Heist = { Id: string, Big: boolean, Small: boolean, Folder: string, 
 
 local HeistBook = {}
 
-local ICONS = { Pastelaria = "pastelaria", Quiosque = "quiosque", Posto = "posto", Eletronicos = "eletronicos", Joalheria = "joalheria", MuseuSol = "museu" }
+local ICONS = {
+	Pastelaria = "pastelaria", Quiosque = "quiosque", Posto = "posto", Eletronicos = "eletronicos", Joalheria = "joalheria", MuseuSol = "museu",
+	Padaria = "padaria", Sorveteria = "sorveteria", Brinquedos = "brinquedos", Arcade = "arcade", Relojoaria = "relojoaria",
+}
 local R = Config.Route
 
 local list: { Heist } = {} -- as lojas e os golpes grandes
