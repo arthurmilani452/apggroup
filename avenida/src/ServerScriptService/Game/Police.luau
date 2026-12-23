@@ -27,6 +27,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local GuardPose = require(ReplicatedStorage.Shared.GuardPose)
 local PoliceRules = require(ReplicatedStorage.Shared.PoliceRules)
+local ShopBook = require(ReplicatedStorage.Shared.ShopBook)
 local WalkPlan = require(ReplicatedStorage.Shared.WalkPlan)
 local GuardBody = require(script.Parent.GuardBody)
 local Chase = require(script.Parent.Chase)
@@ -531,7 +532,7 @@ end
 
 local function scanShops()
 	local list = {}
-	for _, name in { "Shops", "BigHeists" } do -- as lojas e os golpes grandes (o Museu do Sol)
+	for _, name in ShopBook.FOLDERS do -- as lojas, as lojinhas e os golpes grandes (o Museu do Sol)
 		local place = Workspace:FindFirstChild(name)
 		for _, shop in if place then place:GetChildren() else {} do
 			local id = shop:GetAttribute("ShopId")

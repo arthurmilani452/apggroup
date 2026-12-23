@@ -27,11 +27,15 @@ local C = UI.Colors
 local S = Config.UI.Phone
 local PLATE = { Pastelaria = "#FF9A2E", Quiosque = "#19C7EA", MuseuSol = "#2C7F78", Posto = "#E0485A", Eletronicos = "#3A78FF", Joalheria = "#A06BE8", Base = "#35A862", JunkShop = "#8A6B4A" }
 
+for id, color in { Padaria = "#C4622F", Sorveteria = "#FF84B0", Brinquedos = "#2F7EEC", Arcade = "#7A3FE0", Relojoaria = "#1F6B78" } do -- as lojinhas
+	PLATE[id] = color
+end
+
 local weapons: any = nil
 local plotIndex: number? = nil
 local shell: PanelKit.PanelShell? = nil
 
-type Tile = { Goal: string, Heist: HeistBook.Heist?, Button: TextButton, Act: TextLabel, Back: Frame, Meters: TextLabel, Tag: Frame, Rim: UIStroke, Picture: ImageLabel, Weapon: TextLabel? }
+type Tile = { Goal: string, Heist: HeistBook.Heist?, Button: TextButton, Act: TextLabel, Back: Frame, Meters: TextLabel, Tag: Frame, TagText: TextLabel, Rim: UIStroke, Picture: ImageLabel, Weapon: TextLabel? }
 
 local function build(list: Instance, goal: string): Tile
 	local heist = HeistBook.Find(goal)
@@ -75,7 +79,7 @@ local function build(list: Instance, goal: string): Tile
 	tile.Tag = UI.create("Frame", {
 		Name = "Tag", Position = UDim2.fromOffset(10, S.Icon - 18), Size = UDim2.fromOffset(S.Icon, 28), BackgroundColor3 = C.Action, ZIndex = 6, Visible = false, Parent = button,
 	}, { UI.corner(10), UI.border(C.Ink, 2) })
-	UI.label({ Name = "TagText", Position = UDim2.fromOffset(5, 3), Size = UDim2.new(1, -10, 1, -6), Text = Locale.T("PHONE_PICK"), Font = UI.NumberFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 7, Parent = tile.Tag })
+	tile.TagText = UI.label({ Name = "TagText", Position = UDim2.fromOffset(5, 3), Size = UDim2.new(1, -10, 1, -6), Text = Locale.T("PHONE_PICK"), Font = UI.NumberFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 7, Parent = tile.Tag })
 	tile.Back = UI.create("Frame", {
 		Name = "Act", Position = UDim2.new(0, 10, 1, -S.ActH - 10), Size = UDim2.new(1, -20, 0, S.ActH), ZIndex = 4, Parent = button,
 	}, { UI.corner(14), UI.border(C.Ink, 2), UI.lid() })
@@ -112,7 +116,12 @@ local function refresh(tiles: { Tile })
 		tile.Back.BackgroundColor3 = if mine then C.Danger elseif open then C.Buy else C.Before
 		tile.Button.BackgroundColor3 = if mine then C.Picked else C.NightRow
 		tile.Rim.Color = if mine then C.Action else C.Ink
-		tile.Tag.Visible = pick ~= nil and pick.Id == tile.Goal
+		-- a etiqueta: a sugestão, ou "rápido" nas lojinhas (menos dinheiro em menos tempo; nunca são a sugestão)
+		local small = heist ~= nil and heist.Small
+		tile.Tag.Visible = small or (pick ~= nil and pick.Id == tile.Goal)
+		if small then
+			tile.TagText.Text, tile.Tag.BackgroundColor3 = Locale.T("PHONE_QUICK"), C.Gain
+		end
 		tile.Button:SetAttribute("State", if open or mine then nil else "gray")
 		local meters = Wayfinder.Meters(tile.Goal, plotIndex)
 		tile.Meters.Text = if meters then Locale.T("ROUTE_METERS", { n = meters }) else ""
@@ -171,7 +180,7 @@ function PhonePanel.Toggle()
 	})
 	local list = PanelKit.Scroller({ Name = "Tiles", Position = UDim2.fromOffset(-4, -4), Size = UDim2.new(1, 8, 1, 8), ZIndex = 3, Parent = open.Body }, { UI.create("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }) })
 	local tiles: { Tile } = {}
-	for _, heist in HeistBook.List() do
+	for _, heist in HeistBook.All() do -- as grandes, o museu e as lojinhas, do que paga menos ao que paga mais (a lista rola)
 		table.insert(tiles, build(list, heist.Id))
 	end
 	table.insert(tiles, build(list, "Base"))

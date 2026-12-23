@@ -402,6 +402,47 @@ Config.Comic = {
 	Models = { Place = "MuseuPredio", Prize = "MuseuReliquia", Police = "Viatura" },
 }
 
+-- Lojinhas (plano 2026-12-23): uma por zona, em Workspace.SmallShops.<id> (avenida/builder/small_shops.py), mais rápidas e que pagam menos
+-- que a loja grande da mesma zona. Os campos são os de Config.Shops; quem acha uma loja pelo id é o Shared/ShopBook. A conta de partida:
+-- 55% do dinheiro (arredondado), 60% do segurar, a mesma arma e a mesma espera; só caem Peças e Decodificador Comum, nunca mais do que na
+-- grande (smallshops_spec trava as contas por minuto). Start e Side: o meio do prédio (o test_smallshops_map.py confere com o gerador).
+Config.SmallShops = {
+	Padaria = {
+		Zone = 1, Start = 68.5, Side = -1, Hold = 1.8, Money = 35, Reopen = 20, Weapon = "Soco", Enabled = true,
+		Drops = { { Kind = "Decoder", Id = "Comum", Chance = 0.03, Count = 1 } },
+	},
+	Sorveteria = {
+		Zone = 2, Start = 223.5, Side = -1, Hold = 2.4, Money = 165, Reopen = 40, Weapon = "Chinelo", Enabled = true,
+		Drops = {
+			{ Kind = "Decoder", Id = "Comum", Chance = 0.10, Count = 1 },
+			{ Kind = "Parts", Id = "Parts", Chance = 0.5, Count = 1 },
+		},
+	},
+	Brinquedos = {
+		Zone = 3, Start = 455.5, Side = -1, Hold = 3.6, Money = 800, Reopen = 60, Weapon = "TacoMadeira", Enabled = true,
+		Drops = {
+			{ Kind = "Decoder", Id = "Comum", Chance = 0.15, Count = 1 },
+			{ Kind = "Parts", Id = "Parts", Chance = 0.6, Count = 1 },
+		},
+	},
+	Arcade = {
+		Zone = 4, Start = 669.8, Side = 1, Hold = 4.8, Money = 4400, Reopen = 90, Weapon = "PeDeCabra", Enabled = true,
+		Drops = {
+			{ Kind = "Decoder", Id = "Comum", Chance = 0.15, Count = 1 },
+			{ Kind = "Parts", Id = "Parts", Chance = 0.6, Count = 2 },
+		},
+	},
+	Relojoaria = {
+		Zone = 5, Start = 860, Side = -1, Hold = 6, Money = 22000, Reopen = 120, Weapon = "Estilingue", Enabled = true,
+		Drops = { { Kind = "Decoder", Id = "Comum", Chance = 0.20, Count = 1 } },
+	},
+}
+-- O que é igual nas cinco: PerRound = roubos de caixa por rodada (o relógio é o de Config.ShopStock); PromptDistance = alcance do E no caixa e
+-- nos itens (studs: o prédio tem 36 x 28, ninguém pega nada pela parede); RegisterZ = o caixa, a tantos studs do meio da rua; DoorReach = quem
+-- está a até tantos studs da porta (em X) está dentro da lojinha (a rota); HudRow = a altura da linha dela no chip do estoque (a da loja
+-- grande fica como sempre foi)
+Config.SmallShop = { PerRound = 2, PromptDistance = 7, RegisterZ = 43, DoorReach = 18, HudRow = 26 }
+
 Config.Alarm = { Duration = 30 } -- alarme da loja (sirene, seguranças correm, câmeras chamam reforço) (s)
 
 -- Assalto ao caixa (7.2): o prompt do Register e as conferências do servidor
@@ -822,6 +863,7 @@ Config.Terrain = {
 		PadMargin = 5,
 		-- lojas em chão de Grass: piso da loja (88 x 72 a partir de |z| = 24, lado em Config.Shops[id].Side) com folga
 		Shop = { Width = 100, From = 20, Depth = 84 },
+		SmallShop = { Width = 44, From = 20, Depth = 40 }, -- lojinhas (Config.SmallShops): 36 x 32 a partir de |z| = 24
 	},
 	-- morros baixos fora dos muros (anéis de cilindros: Layers = {raio, altura} em fração do morro)
 	Hills = {
@@ -1445,6 +1487,42 @@ Config.Models = {
 	Veleiro = 137654462642565,
 	Viatura = 108796154512369,
 	Vulcao = 79549723127454,
+	-- as cinco lojinhas novas (art/blender/Lojinhas*.py): 0 até o envio (o Models pula; o lugar fica em blocos)
+	BalcaoRelojoeiro = 0,
+	BoloMorango = 0,
+	CartuchoRaro = 0,
+	Despertador = 0,
+	EstanteBrinquedos = 0,
+	FachadaArcade = 0,
+	FachadaBrinquedos = 0,
+	FachadaPadaria = 0,
+	FachadaRelojoaria = 0,
+	FachadaSorveteria = 0,
+	FichasArcade = 0,
+	Fliperama = 0,
+	FornoPadaria = 0,
+	FreezerSorvete = 0,
+	MaquinaGarra = 0,
+	MesaSorvete = 0,
+	MilkShake = 0,
+	PaoFrances = 0,
+	PeluciaGarra = 0,
+	Piao = 0,
+	Picole = 0,
+	RelogioBolso = 0,
+	RelogioCuco = 0,
+	RelogioPendulo = 0,
+	RoboCorda = 0,
+	SonhoOuro = 0,
+	SorveteDiamante = 0,
+	TelhadoArcade = 0,
+	TelhadoBrinquedos = 0,
+	TelhadoPadaria = 0,
+	TelhadoRelojoaria = 0,
+	TelhadoSorveteria = 0,
+	TremBrinquedo = 0,
+	UrsoGigante = 0,
+	VitrinePaes = 0,
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que

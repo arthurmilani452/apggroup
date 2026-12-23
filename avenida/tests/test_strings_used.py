@@ -150,12 +150,14 @@ def museum_symbols():
 def loot_items():
     """Os itens das vitrines (o Item de cada lugar do LootSpots, gerado pelo build.py)."""
     with open(os.path.join(SHARED, "LootSpots.luau"), encoding="utf-8") as f:
-        return sorted(set(re.findall(r'Item = "(\w+)"', f.read())))
+        big = re.findall(r'Item = "(\w+)"', f.read())
+    with open(os.path.join(SHARED, "SmallLootSpots.luau"), encoding="utf-8") as f:  # e os das lojinhas
+        return sorted(set(big + re.findall(r'Item = "(\w+)"', f.read())))
 
 
 def prefix_rules():
     weapons = config_ids("Weapons", True)
-    shops = config_ids("Shops", True)
+    shops = config_ids("Shops", True) + config_ids("SmallShops", True)
     return {
         "WEAPON_": weapons,
         "SHOP_SAY_": weapons + ["Smoke", "Banana", "Skate"],

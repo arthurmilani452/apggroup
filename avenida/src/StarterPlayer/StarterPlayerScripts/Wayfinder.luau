@@ -29,7 +29,7 @@ local C = UI.Colors
 local R = Config.Route
 local K = R.Chevron
 local player = Players.LocalPlayer
-local doors = RouteRules.Doors()
+local doors = RouteRules.AllDoors()
 
 ---------------------------------------------------------------------
 -- Onde fica cada alvo
@@ -65,7 +65,7 @@ function Wayfinder.Find(goal: string, plotIndex: number?): Attachment?
 		return attachmentOn(shop and shop:FindFirstChild("PromptPoint", true), 0)
 	end
 	local heist = HeistBook.Find(goal)
-	return if heist then attachmentOn(child(Workspace, if heist.Big then "BigHeists" else "Shops", goal, "Register"), 2) else nil
+	return if heist then attachmentOn(child(Workspace, heist.Folder, goal, "Register"), 2) else nil
 end
 
 function Wayfinder.Path(from: Vector3, to: Vector3): { RouteRules.Point }

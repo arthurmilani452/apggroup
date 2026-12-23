@@ -203,6 +203,16 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 
 "Começa em" é a distância em studs a partir da praça. Os itens de "Pode cair" são sorteados um a um, cada um com sua chance. "Peças ×N" sempre cai.
 
+**Lojinhas.** Cada zona de 1 a 5 tem também uma loja pequena, mais rápida e que paga menos por minuto que a grande. O assalto é o mesmo (7.2), com 2 roubos de caixa por rodada (a grande, 3), sem segurança próprio e sem item Lendário; os números ficam em `Config.SmallShops`.
+
+| Zona | Lojinha | Segurar | Arma recomendada | Grana | Pode cair | Reabre |
+|---|---|---|---|---|---|---|
+| 1 Bairro | Padaria | 1,8 s | Soco | $35 | Decodificador Comum 3% | 20 s |
+| 2 Praia | Sorveteria | 2,4 s | Chinelo | $165 | Comum 10%, 1 Peça 50% | 40 s |
+| 3 Deserto | Brinquedos | 3,6 s | Taco de Madeira | $800 | Comum 15%, 1 Peça 60% | 60 s |
+| 4 Cidade Neon | Arcade | 4,8 s | Pé de Cabra | $4,4K | Comum 15%, 2 Peças 60% | 90 s |
+| 5 Bairro Nobre | Relojoaria | 6 s | Estilingue | $22K | Comum 20% | 2 min |
+
 ### 7.2 Como é um assalto
 1. Cada estabelecimento tem um **caixa** (ou cofre) com um ProximityPrompt. Segurar E leva **3, 4, 6, 8 e 10 s** nas zonas 1 a 5 e **12 s** nas próximas.
 2. Quando alguém **começa** a segurar, o **alarme** dispara por 30 s: luz vermelha, som e seguranças em alerta.

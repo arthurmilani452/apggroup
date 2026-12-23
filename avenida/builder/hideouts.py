@@ -13,6 +13,7 @@ import common
 import decor
 import nature
 import shops
+import small_shops
 import world
 from rbxlx import Inst
 from swap import anchor
@@ -92,6 +93,7 @@ def build_hideouts(m, solid, walkways, police_folder):
     roofs = [shape for p, shape, _ in parts if ground + 6.0 <= shape[-2] < ground + SKY]
     lanes = [world._walk_shape(p) for p in walkways.children]
     doors = [(shops.center_x(sid), shops.SIDE[sid]) for sid in common.SHOPS]
+    small = [(small_shops.center_x(sid), spec["side"]) for sid, spec in small_shops.SHOPS.items()]
     hides, sewers, deco = Inst("Folder", "Hideouts"), Inst("Folder", "Sewers"), Inst("Model", "HideoutDecor")
     street = next(c for c in m.children if c.name == "StreetLife")
     ave = next(c for c in m.children if c.name == "AvenueDecor")
@@ -109,7 +111,7 @@ def build_hideouts(m, solid, walkways, police_folder):
         spots = [(x, z) for x, z in spots
                  if _circle_free(obstacles, x, z, BUSH_FREE) and _circle_free(lanes, x, z, BUSH_FREE)
                  and _circle_free(roofs, x, z, BUSH_FREE)
-                 and all(side * z < 0 or abs(x - cx) >= DOOR_FREE for cx, side in doors)]
+                 and all(side * z < 0 or abs(x - cx) >= DOOR_FREE for cx, side in doors + small)]
         for _ in range(BUSHES):  # o lugar mais longe dos esconderijos que já existem (empate: o primeiro da lista)
             best, best_d = None, APART
             for x, z in spots:

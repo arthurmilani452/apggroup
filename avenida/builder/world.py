@@ -70,6 +70,7 @@ import plaza as plaza_spec  # as medidas da Task 26 (o nome `plaza` é a peça d
 import props
 import ranking
 import shops
+import small_shops
 import skyline
 import street as street_spec  # as medidas da Task 32 (o nome `street` é usado nas zonas para outras coisas)
 import trampolines
@@ -2752,11 +2753,12 @@ def build_world(asset_ids=None):
     build_zone_parts(zones)
     shop_folder = shops.build_shops()
     heists = museum.build()  # o Museu do Sol, no terreno vazio do Deserto (não sorteia)
+    small = small_shops.build(m)  # as cinco lojinhas: tira só o enfeite do terreno delas (não sorteia)
     walkways = build_walkways(m, shop_folder)  # Task 34: as pistas dos pedestres, do mapa já montado (não sorteia)
     m.add(walkways)
     m.add(build_critters(m, shop_folder, walkways))  # Task 35: os lugares dos bichinhos, do mapa e das pistas (não sorteia)
     import police  # Task 3 (parte C): os postos e as viaturas, do mapa e das pistas já montados (não sorteia); police importa world
     posts = police.build_police(m, shop_folder, walkways)
     import hideouts  # a fuga: esconderijos e bueiros, por cima de tudo o que já está montado (não sorteia); importa world
-    hideouts.build_hideouts(m, [shop_folder, heists], walkways, posts)
-    return [m, plots, zones, shop_folder, heists, posts]
+    hideouts.build_hideouts(m, [shop_folder, heists, small], walkways, posts)
+    return [m, plots, zones, shop_folder, heists, small, posts]

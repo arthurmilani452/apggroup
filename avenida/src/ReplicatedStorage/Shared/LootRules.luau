@@ -21,7 +21,7 @@ local LootRules = {}
 export type Spot = { ShopId: string, Slot: number, Rarity: string, Item: string }
 export type State = {
 	Index: number,
-	Legendary: { [string]: boolean }, -- por loja: o Lendário saiu nesta rodada?
+	Legendary: { [string]: boolean }, -- por loja que tem Lendário: ele saiu nesta rodada?
 	Rarity: { [string]: string }, -- "<loja>:<lugar>" -> raridade
 	Taken: { [string]: boolean },
 }
@@ -46,7 +46,7 @@ function LootRules.New(index: number, spots: { Spot }): State
 	local state: State = { Index = index, Legendary = {}, Rarity = {}, Taken = {} }
 	for _, spot in spots do
 		state.Rarity[keyOf(spot.ShopId, spot.Slot)] = spot.Rarity
-		if state.Legendary[spot.ShopId] == nil then
+		if spot.Rarity == "Lendario" and state.Legendary[spot.ShopId] == nil then -- loja sem lugar de Lendário (as lojinhas) não sorteia
 			state.Legendary[spot.ShopId] = LootRules.Roll(index, spot.ShopId)
 		end
 	end

@@ -26,7 +26,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # as peças da fuga: bomba de fumaça, casca de banana, skate e os dois esconderijos
            "Fuga",
            # o painel do ranking e a coroa do primeiro lugar
-           "Ranking"]
+           "Ranking",
+           # as cinco lojinhas novas (parte D da noite): telhados e fachadas, itens, móveis
+           "Lojinhas", "LojinhasItens", "LojinhasMoveis"]
 
 STATS = os.path.join(lp.OUT, "models.json")
 SHEET = os.path.join(HERE, "preview.jpg")

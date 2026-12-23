@@ -408,6 +408,16 @@ def _wall_details(shop, shop_id, xc, s, trim):
             folder.add(m)
 
 
+def closed_gui():
+    """O texto FECHADA da placa (apagado; o servidor liga), igual nas lojas grandes e nas lojinhas."""
+    return Inst("SurfaceGui", "Gui", Face=Token(FACE_FRONT), SizingMode=Token(SIZING_PPS), PixelsPerStud=24.0, LightInfluence=0.0,
+                AutoLocalize=False, Enabled=False, children=[
+                    Inst("TextLabel", "Text", Position=UDim2(0.04, 0, 0.1, 0), Size=UDim2(0.92, 0, 0.8, 0), BackgroundTransparency=1.0,
+                         Text="FECHADA", TextScaled=True, Font=Token(FONT_BLACK), TextColor3=Color.rgb(*CLOSED_SIGN["text"]),
+                         attributes={"TextKey": "SHOP_FECHADA"}),
+                ])
+
+
 def _closed_sign(shop, shop_id, xc, s, face):
     """A placa FECHADA apagada no vão da porta (veja CLOSED_SIGN): a frente da peça (a face da SurfaceGui) olha para a rua."""
     c = CLOSED_SIGN
@@ -415,12 +425,7 @@ def _closed_sign(shop, shop_id, xc, s, face):
     top = FLOOR_TOP + DOOR_TOP - c["gap"]
     sign = common.pbox(shop, "FechadoSign", xc, top - c["h"] / 2, s * (EDGE + glass / 2), c["w"], c["h"], c["t"], c["color"],
                        ry=face, transparency=1, collide=False, CanTouch=False, CanQuery=False)
-    sign.add(Inst("SurfaceGui", "Gui", Face=Token(FACE_FRONT), SizingMode=Token(SIZING_PPS), PixelsPerStud=24.0, LightInfluence=0.0,
-                  AutoLocalize=False, Enabled=False, children=[
-                      Inst("TextLabel", "Text", Position=UDim2(0.04, 0, 0.1, 0), Size=UDim2(0.92, 0, 0.8, 0), BackgroundTransparency=1.0,
-                           Text="FECHADA", TextScaled=True, Font=Token(FONT_BLACK), TextColor3=Color.rgb(*c["text"]),
-                           attributes={"TextKey": "SHOP_FECHADA"}),
-                  ]))
+    sign.add(closed_gui())
     sign.add(Inst("PointLight", "Light", Color=Color.rgb(*CLOSED_LIGHT["color"]), Range=CLOSED_LIGHT["range"],
                   Brightness=CLOSED_LIGHT["brightness"], Enabled=False))
     return sign

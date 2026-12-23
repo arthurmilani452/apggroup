@@ -98,6 +98,7 @@ import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
+SHOP_FOLDERS = ("Shops", "SmallShops")  # as pastas das lojas de roubar: as grandes e as lojinhas
 PART_CLASSES = {"Part": None, "SpawnLocation": None, "Seat": None, "WedgePart": 3, "CornerWedgePart": 4, "TrussPart": None}
 MATERIAL_NAMES = {
     256: "Plastic", 272: "SmoothPlastic", 288: "Neon", 512: "Wood", 528: "WoodPlanks", 784: "Marble", 800: "Slate",
@@ -403,13 +404,13 @@ class Exporter:
                 return  # chão reserva do modo de edição: o servidor apaga quando monta o terreno
             if path[-1] == "Checker":
                 return self.checker_part(item, props)
-            if name == "FechadoSign" and len(path) >= 2 and path[-2] == "Shops" and not self.model:
+            if name == "FechadoSign" and len(path) >= 2 and path[-2] in SHOP_FOLDERS and not self.model:
                 return self.closed_sign(item, props, here)
             first = len(self.parts)
             frame = self.part(item, props, here) or frame
             if name == "Register" and "ShopId" in attrs:
                 self.marks["shops"][attrs["ShopId"]] = [round(v, 3) for v in cframe(props["CFrame"])[0]]
-            if name in ("Register", "RegisterScreen") and len(path) == 3 and path[1] == "Shops":
+            if name in ("Register", "RegisterScreen") and len(path) == 3 and path[1] in SHOP_FOLDERS:
                 rob = self.robbery.setdefault(path[2], dict(register=None, loot=[], hide=[]))
                 rob["hide"].extend(range(first, len(self.parts)))
                 if name == "Register":
@@ -440,9 +441,13 @@ class Exporter:
         elif cls == "Attachment" and name == "Jato" and frame is not None:
             self.jet(props, frame)
             return
+        elif cls == "Attachment" and frame is not None:  # leva a luz para o ponto dele (a da vitrine das lojinhas, ItemLight)
+            p, r, _ = frame
+            lp, lr = cframe(props["CFrame"]) if "CFrame" in props else ((0, 0, 0), (1, 0, 0, 0, 1, 0, 0, 0, 1))
+            frame = Frame((local_to_world(p, r, lp), lr, (0.2, 0.2, 0.2)))
         elif cls in ("PointLight", "SpotLight", "SurfaceLight") and frame is not None:
             row = [*[round(v, 3) for v in frame[0]], color3(props.get("Color")), num(props.get("Range"), 8), num(props.get("Brightness"), 1)]
-            shop = self.alarms.setdefault(path[2], dict(lights=[], alarm=None)) if len(path) >= 4 and path[1] == "Shops" else None
+            shop = self.alarms.setdefault(path[2], dict(lights=[], alarm=None)) if len(path) >= 4 and path[1] in SHOP_FOLDERS else None
             if shop is not None and len(path) == 4 and path[3] == "Alarm":  # a luz da peça Alarm (o servidor acende no alarme)
                 shop["alarm"] = dict(pos=[round(v, 3) for v in frame[0]], size=[round(v, 3) for v in frame[2]], light=row)
             elif props.get("Enabled") is None or props["Enabled"].text != "false":
@@ -459,7 +464,7 @@ class Exporter:
             self.texture(item, frame)
             return
         for child in item.findall("Item"):
-            self.walk(child, here, frame if cls in PART_CLASSES else None)
+            self.walk(child, here, frame if cls in PART_CLASSES or cls == "Attachment" else None)
 
 
 def zone_lights(root):

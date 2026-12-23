@@ -14,6 +14,9 @@ import sys
 import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "builder"))
+import small_shops  # noqa: E402
+
 AVENIDA = os.path.normpath(os.path.join(HERE, ".."))
 BLENDER = os.path.join(AVENIDA, "art", "blender")
 MODELS_JSON = os.path.join(BLENDER, "out", "models.json")
@@ -34,15 +37,14 @@ SLACK = 0.10
 
 # âncoras cujo modelo do Blender ainda não foi enviado (sem linha no models.json): fica o corpo de blocos e as contas por modelo
 # (triângulos, caixa) as pulam. A Viatura da polícia (parte C, Task 3) até a Task 7 mandar o modelo; sai da lista quando a linha chegar
-PENDING_MODELS = frozenset()  # modelos de âncora ainda sem linha no models.json (a Viatura chegou na parte C, Task 7)
-
-
 def rows():
     with open(MODELS_JSON, encoding="utf-8") as f:
         return {row["name"]: row for row in json.load(f)}
 
 
-PENDING_MODELS |= {"PainelRanking"} - set(rows())  # o painel do ranking: sai sozinho da lista quando a linha dele chegar
+# modelos de âncora ainda sem linha no models.json: hoje, os das lojinhas (a lista esvazia sozinha quando eles chegam; o
+# test_builder.py conta cada um pelo máximo do contrato)
+PENDING_MODELS = frozenset(small_shops.max_triangles()) - set(rows())
 
 
 def test_map_models_stats():

@@ -31,6 +31,7 @@ local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local ShopBook = require(Shared:WaitForChild("ShopBook"))
 local StockRules = require(Shared:WaitForChild("StockRules"))
 local RankingRules = require(Shared:WaitForChild("RankingRules"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
@@ -375,15 +376,14 @@ local function buildStock(root: Instance)
 	})
 end
 
--- a loja da zona do jogador: (nome, bolinhas ou FECHADA, fechada?) ou nil na praça
-local function currentShop(): (string?, string?, boolean)
-	local id = SHOP_OF_ZONE[ZoneLight.Current()]
+-- uma loja da zona do jogador, a grande ou a lojinha: (nome, bolinhas ou FECHADA, fechada?) ou nil na praça
+local function currentShop(id: string?): (string?, string?, boolean)
 	if not id then
 		return nil, nil, false
 	end
-	local shops = workspace:FindFirstChild("Shops")
+	local shops = workspace:FindFirstChild(ShopBook.Folder(id))
 	local model = shops and shops:FindFirstChild(id)
-	local per = Config.ShopStock.PerRound
+	local per = ShopBook.PerRound(id)
 	local left = if model then tonumber(model:GetAttribute("Stock")) else nil
 	-- o tutorial na Pastelaria nunca fica sem loja (o servidor não limita): a linha mostra aberta e cheia
 	local step = Players.LocalPlayer:GetAttribute("Tutorial")
@@ -391,6 +391,45 @@ local function currentShop(): (string?, string?, boolean)
 	local closed = model ~= nil and model:GetAttribute("Closed") == true
 	local text, shut = StockRules.Line(left, closed, per, exempt)
 	return Locale.T("SHOP_" .. id), if shut then Locale.T("SHOP_FECHADA") else text, shut
+end
+
+-- a linha da lojinha da zona, embaixo da linha da loja grande (que não muda de lugar); devolve a altura dela. No tutorial ela não
+-- aparece: o primeiro alvo é um só
+local function refreshSmall(frame: Frame, zone: number): number
+	local S, row = Config.UI.Stock, Config.SmallShop.HudRow
+	local step = Players.LocalPlayer:GetAttribute("Tutorial")
+	local learning = type(step) == "number" and step <= Config.Tutorial.Steps
+	local name, stock, closed = currentShop(if learning then nil else ShopBook.InZone(zone))
+	local nameLabel, dotsLabel = frame:FindFirstChild("SmallName") :: TextLabel?, frame:FindFirstChild("SmallDots") :: TextLabel?
+	if name and not (nameLabel and dotsLabel) then
+		local y = S.Pad + S.TimerH + S.ShopH
+		nameLabel = UI.label({
+			Name = "SmallName",
+			Size = UDim2.new(0.55, -10, 0, row - 4),
+			Position = UDim2.fromOffset(10, y),
+			TextColor3 = C.TextSoft,
+			StrokeThickness = 1.5,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = frame,
+		})
+		dotsLabel = UI.label({
+			Name = "SmallDots",
+			AnchorPoint = Vector2.new(1, 0),
+			Size = UDim2.new(0.45, -10, 0, row - 4),
+			Position = UDim2.new(1, -10, 0, y),
+			StrokeThickness = 1.5,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			Parent = frame,
+		})
+	end
+	if nameLabel and dotsLabel then
+		nameLabel.Visible, dotsLabel.Visible = name ~= nil, name ~= nil
+		if name and stock then
+			nameLabel.Text, dotsLabel.Text = name, stock
+			dotsLabel.TextColor3 = if closed then C.Red else C.Gold
+		end
+	end
+	return if name then row else 0
 end
 
 local function refreshStock()
@@ -407,7 +446,8 @@ local function refreshStock()
 	end
 	if endsAt then
 		timer.Text = Locale.T("HUD_STOCK_TIMER", { time = Locale.Time(math.max(0, endsAt - workspace:GetServerTimeNow())) })
-		local shopName, shopStock, closed = currentShop()
+		local zone = ZoneLight.Current()
+		local shopName, shopStock, closed = currentShop(SHOP_OF_ZONE[zone])
 		nameLabel.Visible = shopName ~= nil
 		dotsLabel.Visible = shopName ~= nil
 		if shopName and shopStock then
@@ -415,7 +455,7 @@ local function refreshStock()
 			dotsLabel.Text = shopStock
 			dotsLabel.TextColor3 = if closed then C.Red else C.Gold
 		end
-		local h = S.TimerH + S.Pad * 2 + (if shopName then S.ShopH else 0)
+		local h = S.TimerH + S.Pad * 2 + (if shopName then S.ShopH else 0) + refreshSmall(frame, zone)
 		frame.Size = UDim2.fromOffset(S.W, h)
 		height = h
 	end

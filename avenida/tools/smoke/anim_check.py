@@ -396,7 +396,7 @@ local ok, err = xpcall(function()
 	end
 	EscapeFX.On(nil) EscapeFX.On(7) EscapeFX.On({ Kind = 3 })
 	-- longe da câmera, a fuga dos outros não é desenhada
-	task.wait(7.5)
+	task.wait(8.5) -- a peça invisível de cada som fica 8 s (FX.Sound)
 	r.left = fxCount()
 	EscapeFX.On({ Kind = "Smoke", UserId = 2, Model = other, At = HOME + Vector3.new(900, 0, 0) })
 	r.farSkipped = fxCount() == r.left

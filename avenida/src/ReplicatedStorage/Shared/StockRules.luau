@@ -6,8 +6,9 @@
 	  rodada seguinte, que começa cheia.
 	- exempt (o tutorial na Pastelaria): nunca bloqueia nem gasta (o tutorial nunca fica sem loja).
 	  StockRules.RoundAt(now, round): (index, endsAt)
-	  StockRules.New(index, perRound, shopIds): State          o estado de uma rodada, com toda loja cheia
-	  StockRules.Roll(state, now, round, perRound, shopIds): (State, boolean)
+	  StockRules.New(index, perRound, shopIds, per): State     o estado de uma rodada, com toda loja cheia; per (opcional) = { [loja] =
+	                                                           o cheio dela }, para a que não é perRound (as lojinhas: 2)
+	  StockRules.Roll(state, now, round, perRound, shopIds, per): (State, boolean)
 	                                                           o estado da rodada do instante: o mesmo se ela não mudou;
 	                                                           senão um novo, cheio (e true)
 	  StockRules.Left(state, shopId): number                   quanto sobra (loja fora da lista: 0)
@@ -25,6 +26,7 @@ local StockRules = {}
 export type State = {
 	Index: number, -- a rodada
 	Per: number, -- roubos por loja nesta rodada
+	PerShop: { [string]: number }?, -- o cheio das lojas que têm o próprio
 	Left: { [string]: number }, -- quanto sobra em cada loja
 }
 
@@ -33,20 +35,20 @@ function StockRules.RoundAt(now: number, round: number): (number, number)
 	return index, (index + 1) * round
 end
 
-function StockRules.New(index: number, perRound: number, shopIds: { string }): State
+function StockRules.New(index: number, perRound: number, shopIds: { string }, per: { [string]: number }?): State
 	local left = {}
 	for _, id in shopIds do
-		left[id] = perRound
+		left[id] = per and per[id] or perRound
 	end
-	return { Index = index, Per = perRound, Left = left }
+	return { Index = index, Per = perRound, PerShop = per, Left = left }
 end
 
-function StockRules.Roll(state: State, now: number, round: number, perRound: number, shopIds: { string }): (State, boolean)
+function StockRules.Roll(state: State, now: number, round: number, perRound: number, shopIds: { string }, per: { [string]: number }?): (State, boolean)
 	local index = StockRules.RoundAt(now, round)
 	if index == state.Index then
 		return state, false
 	end
-	return StockRules.New(index, perRound, shopIds), true
+	return StockRules.New(index, perRound, shopIds, per), true
 end
 
 function StockRules.Left(state: State, shopId: string): number
@@ -71,7 +73,7 @@ end
 
 function StockRules.Put(state: State, shopId: string, exempt: boolean): boolean
 	local left = state.Left[shopId]
-	if exempt or left == nil or left >= state.Per then
+	if exempt or left == nil or left >= (state.PerShop and state.PerShop[shopId] or state.Per) then
 		return false
 	end
 	state.Left[shopId] = left + 1

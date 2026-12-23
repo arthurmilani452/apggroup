@@ -2,16 +2,16 @@
 	ShopStock: o estoque das lojas e o relógio do servidor (parte D, Task 1; as contas no Shared/StockRules).
 	- Rodada: a cada Config.ShopStock.Round s todas as lojas reabastecem. O relógio é um só para o servidor inteiro, o
 	  workspace:GetServerTimeNow() (a tela conta o tempo que falta com o mesmo relógio).
-	- Estoque: cada loja ligada (Config.Shops[id].Enabled) aguenta Config.ShopStock.PerRound roubos de caixa por rodada,
-	  somando todos os jogadores. Sem estoque ela fica FECHADA até a rodada seguinte: a placa FechadoSign da porta (o
+	- Estoque: cada loja ligada (Config.Shops e as lojinhas de Config.SmallShops) aguenta ShopBook.PerRound roubos de caixa por
+	  rodada, somando todos os jogadores. Sem estoque ela fica FECHADA até a rodada seguinte: a placa FechadoSign da porta (o
 	  gerador põe apagada: invisível, a SurfaceGui e a luz desligadas) aparece com a luz vermelha acesa, e a tela esconde o
 	  prompt do caixa (PromptFilter). Os seguranças continuam lá.
 	- O tutorial nunca fica sem loja: quem está nele (atributo Tutorial do jogador até Config.Tutorial.Steps) não gasta nem é
 	  barrado na loja dele (Config.Tutorial.TargetShop).
 	- A rodada vira num laço que acorda no fim dela e, por garantia, em toda consulta (o roubo vale pela rodada do instante:
 	  quem começou a segurar E numa rodada e termina na seguinte gasta da seguinte).
-	Atributos (o servidor escreve, a tela lê): Workspace.Shops RoundEndsAt (fim da rodada, no relógio do servidor); em cada
-	loja (Workspace.Shops.<Loja>) Stock (quanto sobra) e Closed; no Register dela, o mesmo Closed.
+	Atributos (o servidor escreve, a tela lê): Workspace.Shops RoundEndsAt (fim da rodada, no relógio do servidor; vale também para as
+	lojinhas); em cada loja (Workspace.Shops.<Loja> e Workspace.SmallShops.<Loja>) Stock (quanto sobra) e Closed; no Register dela, o mesmo Closed.
 	  ShopStock.Round(): (index, endsAt)
 	  ShopStock.CanRob(player, shopId): boolean     o Shops confere ao começar a segurar E
 	  ShopStock.Take(player, shopId): boolean       gasta 1 (o Shops chama no Triggered, antes do malote); false = FECHADA
@@ -23,6 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local ShopBook = require(ReplicatedStorage.Shared.ShopBook)
 local StockRules = require(ReplicatedStorage.Shared.StockRules)
 
 local ShopStock = {}
@@ -30,6 +31,7 @@ local ShopStock = {}
 local WAKE_SLACK = 0.05 -- o laço acorda isto depois do fim da rodada (s), para o relógio já estar na seguinte
 
 local shopIds: { string } = {}
+local perShop: { [string]: number } = {} -- o cheio de cada loja (a lojinha aguenta menos)
 local models: { [string]: Model } = {}
 local folder: Instance? = nil
 local state: StockRules.State? = nil
@@ -93,12 +95,12 @@ local function current(): StockRules.State
 	local s = state
 	if s == nil then
 		local index = StockRules.RoundAt(now(), c.Round)
-		s = StockRules.New(index, c.PerRound, shopIds)
+		s = StockRules.New(index, c.PerRound, shopIds, perShop)
 		state = s
 		publishAll(s)
 		return s
 	end
-	local rolled, turned = StockRules.Roll(s, now(), c.Round, c.PerRound, shopIds)
+	local rolled, turned = StockRules.Roll(s, now(), c.Round, c.PerRound, shopIds, perShop)
 	if turned then
 		state = rolled
 		local ok, err = pcall(publishAll, rolled) -- um erro ao publicar não pode segurar os ouvintes (os itens voltariam só na rodada seguinte)
@@ -143,22 +145,21 @@ function ShopStock.OnRound(callback: (number) -> ())
 end
 
 function ShopStock.Init()
-	for id, def in Config.Shops do
-		if def.Enabled then
-			table.insert(shopIds, id)
-		end
+	shopIds = ShopBook.Ids()
+	for _, id in shopIds do
+		perShop[id] = ShopBook.PerRound(id)
 	end
-	table.sort(shopIds)
 	folder = Workspace:WaitForChild("Shops", 10)
-	if folder then
-		for _, child in folder:GetChildren() do
+	if not folder then
+		warn("[ShopStock] Workspace.Shops não existe")
+	end
+	for _, place in { folder, Workspace:FindFirstChild("SmallShops") } :: { Instance? } do
+		for _, child in if place then place:GetChildren() else {} do
 			local id = child:GetAttribute("ShopId")
 			if child:IsA("Model") and type(id) == "string" then
 				models[id] = child
 			end
 		end
-	else
-		warn("[ShopStock] Workspace.Shops não existe")
 	end
 	current()
 	task.spawn(function()

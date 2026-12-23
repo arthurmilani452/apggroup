@@ -186,21 +186,24 @@ function TerrainPlan.Build(Config: any): { Item }
 			turned("under", U.Material, x, z, pad.SizeU + 2 * U.PadMargin, pad.SizeW + 2 * U.PadMargin, yaw, top - V, top)
 		end
 	end
-	local shopIds = {}
-	for id in Config.Shops do
-		table.insert(shopIds, id)
-	end
-	table.sort(shopIds) -- ordem fixa (pairs não tem ordem)
-	for _, id in shopIds do
-		local shop = Config.Shops[id]
-		local zone = T.Zones[shop.Zone]
-		if shop.Enabled and shop.Side and zone and zone.Floor == "Grass" then
-			local x = M.AvenueStartX + shop.Start
-			local z0, z1 = U.Shop.From, U.Shop.From + U.Shop.Depth
-			if shop.Side < 0 then
-				z0, z1 = -z1, -z0
+	for _, group: any in { { Config.Shops, U.Shop }, { Config.SmallShops, U.SmallShop } } :: { any } do
+		local shops, lot = group[1], group[2]
+		local shopIds = {}
+		for id in shops do
+			table.insert(shopIds, id)
+		end
+		table.sort(shopIds) -- ordem fixa (pairs não tem ordem)
+		for _, id in shopIds do
+			local shop = shops[id]
+			local zone = T.Zones[shop.Zone]
+			if shop.Enabled and shop.Side and zone and zone.Floor == "Grass" then
+				local x = M.AvenueStartX + shop.Start
+				local z0, z1 = lot.From, lot.From + lot.Depth
+				if shop.Side < 0 then
+					z0, z1 = -z1, -z0
+				end
+				block("under", U.Material, x - lot.Width / 2, x + lot.Width / 2, top - V, top, z0, z1)
 			end
-			block("under", U.Material, x - U.Shop.Width / 2, x + U.Shop.Width / 2, top - V, top, z0, z1)
 		end
 	end
 
