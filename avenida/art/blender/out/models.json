@@ -21923,5 +21923,921 @@
   },
   "script": "Fardas.py",
   "drawn": 248
+ },
+ {
+  "name": "FachadaArcade",
+  "triangles": 2282,
+  "limit": 2500,
+  "parts": [
+   "Amarelo_FFC928",
+   "Base_FF3EA5",
+   "Ciano_23E5E0",
+   "Letra_23E5E0_Neon",
+   "Moldura_23E5E0_Neon",
+   "Parede_141A40",
+   "Pivot",
+   "Rodape_4B3BA8",
+   "Rosa_FF3EA5_Neon",
+   "Vidro_B0E2F8_Glass"
+  ],
+  "part_centers": {
+   "Amarelo_FFC928": [
+    0.0,
+    6.035,
+    -1.85
+   ],
+   "Base_FF3EA5": [
+    0.0,
+    0.5,
+    -0.655
+   ],
+   "Ciano_23E5E0": [
+    0.0,
+    1.25,
+    -0.87
+   ],
+   "Letra_23E5E0_Neon": [
+    0.0,
+    11.68,
+    -3.32
+   ],
+   "Moldura_23E5E0_Neon": [
+    0.0,
+    6.42,
+    -0.15
+   ],
+   "Parede_141A40": [
+    0.0,
+    6.49,
+    -1.28
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rodape_4B3BA8": [
+    0.0,
+    6.5,
+    -1.06
+   ],
+   "Rosa_FF3EA5_Neon": [
+    0.0,
+    6.64,
+    -1.94
+   ],
+   "Vidro_B0E2F8_Glass": [
+    0.0,
+    6.5,
+    0.0
+   ]
+  },
+  "min": [
+   -18.0,
+   -0.05,
+   -3.5
+  ],
+  "max": [
+   18.0,
+   13.0,
+   0.6
+  ],
+  "center": [
+   0.0,
+   6.475,
+   -1.45
+  ],
+  "size": [
+   36.0,
+   13.05,
+   4.1
+  ],
+  "longest": 36.0,
+  "pivot": true,
+  "drawn": 2356,
+  "script": "Lojinhas.py"
+ },
+ {
+  "name": "FachadaBrinquedos",
+  "triangles": 2119,
+  "limit": 2500,
+  "parts": [
+   "Amarelo_FFC928",
+   "Branco_FFFDF5",
+   "Laranja_FF8A2A",
+   "Letra_FFFDF5",
+   "Parede_6FA8D6",
+   "Pivot",
+   "Rodape_2F7DD1",
+   "Verde_4DB65A",
+   "Vermelho_E8453C",
+   "Vidro_B0E2F8_Glass"
+  ],
+  "part_centers": {
+   "Amarelo_FFC928": [
+    0.0,
+    6.5,
+    -1.34
+   ],
+   "Branco_FFFDF5": [
+    0.0,
+    6.67,
+    -1.51
+   ],
+   "Laranja_FF8A2A": [
+    -3.696,
+    11.686,
+    -3.09
+   ],
+   "Letra_FFFDF5": [
+    -0.034,
+    11.668,
+    -3.204
+   ],
+   "Parede_6FA8D6": [
+    0.0,
+    6.45,
+    0.05
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rodape_2F7DD1": [
+    0.0,
+    6.49,
+    -1.725
+   ],
+   "Verde_4DB65A": [
+    0.0,
+    7.477,
+    -1.89
+   ],
+   "Vermelho_E8453C": [
+    0.0,
+    6.433,
+    -1.34
+   ],
+   "Vidro_B0E2F8_Glass": [
+    0.0,
+    6.5,
+    0.0
+   ]
+  },
+  "min": [
+   -18.0,
+   -0.05,
+   -3.488
+  ],
+  "max": [
+   18.0,
+   13.0,
+   0.6
+  ],
+  "center": [
+   0.0,
+   6.475,
+   -1.444
+  ],
+  "size": [
+   36.0,
+   13.05,
+   4.088
+  ],
+  "longest": 36.0,
+  "pivot": true,
+  "drawn": 2202,
+  "script": "Lojinhas.py"
+ },
+ {
+  "name": "FachadaPadaria",
+  "triangles": 2315,
+  "limit": 2500,
+  "parts": [
+   "Borda_FFC23A",
+   "Letra_FFFDF5",
+   "Moldura_E8674F",
+   "Parede_F2E3C6",
+   "Pivot",
+   "Rodape_0F5B66",
+   "Rolo2_D9893B",
+   "Rolo_A8713F",
+   "Toldo2_FFFDF5",
+   "Vidro_B0E2F8_Glass"
+  ],
+  "part_centers": {
+   "Borda_FFC23A": [
+    0.0,
+    11.68,
+    -3.24
+   ],
+   "Letra_FFFDF5": [
+    0.012,
+    11.761,
+    -3.32
+   ],
+   "Moldura_E8674F": [
+    0.0,
+    6.375,
+    -1.06
+   ],
+   "Parede_F2E3C6": [
+    0.0,
+    6.45,
+    -0.125
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rodape_0F5B66": [
+    0.0,
+    6.5,
+    -1.28
+   ],
+   "Rolo2_D9893B": [
+    0.0,
+    5.2,
+    -0.75
+   ],
+   "Rolo_A8713F": [
+    0.0,
+    5.2,
+    -0.84
+   ],
+   "Toldo2_FFFDF5": [
+    0.0,
+    11.465,
+    -1.635
+   ],
+   "Vidro_B0E2F8_Glass": [
+    0.0,
+    6.5,
+    0.0
+   ]
+  },
+  "min": [
+   -18.0,
+   -0.05,
+   -3.5
+  ],
+  "max": [
+   18.0,
+   13.0,
+   0.6
+  ],
+  "center": [
+   0.0,
+   6.475,
+   -1.45
+  ],
+  "size": [
+   36.0,
+   13.05,
+   4.1
+  ],
+  "longest": 36.0,
+  "pivot": true,
+  "drawn": 2442,
+  "script": "Lojinhas.py"
+ },
+ {
+  "name": "FachadaRelojoaria",
+  "triangles": 2277,
+  "limit": 2500,
+  "parts": [
+   "Base_D9AC48",
+   "Branco_FFFDF5",
+   "Latao_D9AC48_Metal",
+   "Letra_FFE3A0",
+   "Parede_474D6B",
+   "Pivot",
+   "Rodape_2B2F45",
+   "Toldo2_7C9A74",
+   "Toldo_5F7D5A",
+   "Vidro_B0E2F8_Glass"
+  ],
+  "part_centers": {
+   "Base_D9AC48": [
+    0.0,
+    0.5,
+    -0.655
+   ],
+   "Branco_FFFDF5": [
+    -0.011,
+    11.68,
+    -3.31
+   ],
+   "Latao_D9AC48_Metal": [
+    0.0,
+    6.6,
+    -1.39
+   ],
+   "Letra_FFE3A0": [
+    0.0,
+    11.68,
+    -3.32
+   ],
+   "Parede_474D6B": [
+    0.0,
+    6.45,
+    0.05
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rodape_2B2F45": [
+    0.0,
+    6.5,
+    -1.42
+   ],
+   "Toldo2_7C9A74": [
+    0.0,
+    11.465,
+    -1.635
+   ],
+   "Toldo_5F7D5A": [
+    0.0,
+    11.465,
+    -1.51
+   ],
+   "Vidro_B0E2F8_Glass": [
+    0.0,
+    6.5,
+    0.0
+   ]
+  },
+  "min": [
+   -18.0,
+   -0.05,
+   -3.5
+  ],
+  "max": [
+   18.0,
+   13.0,
+   0.6
+  ],
+  "center": [
+   0.0,
+   6.475,
+   -1.45
+  ],
+  "size": [
+   36.0,
+   13.05,
+   4.1
+  ],
+  "longest": 36.0,
+  "pivot": true,
+  "drawn": 2490,
+  "script": "Lojinhas.py"
+ },
+ {
+  "name": "FachadaSorveteria",
+  "triangles": 2185,
+  "limit": 2500,
+  "parts": [
+   "Casca2_CF8A3C",
+   "Coco_6B3A23",
+   "Letra_FFFDF5",
+   "Moldura_2EC4B6",
+   "Parede_FFF4E6",
+   "Pivot",
+   "Rodape_F0B460",
+   "Rosa_FF6F61",
+   "Vidro_B0E2F8_Glass"
+  ],
+  "part_centers": {
+   "Casca2_CF8A3C": [
+    0.0,
+    1.2,
+    -0.77
+   ],
+   "Coco_6B3A23": [
+    -5.782,
+    11.68,
+    -3.22
+   ],
+   "Letra_FFFDF5": [
+    0.019,
+    11.68,
+    -3.32
+   ],
+   "Moldura_2EC4B6": [
+    0.0,
+    6.375,
+    -1.4
+   ],
+   "Parede_FFF4E6": [
+    0.0,
+    6.49,
+    -1.39
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rodape_F0B460": [
+    0.0,
+    1.2,
+    -0.725
+   ],
+   "Rosa_FF6F61": [
+    0.0,
+    6.5,
+    -1.28
+   ],
+   "Vidro_B0E2F8_Glass": [
+    0.0,
+    6.5,
+    0.0
+   ]
+  },
+  "min": [
+   -18.0,
+   -0.05,
+   -3.5
+  ],
+  "max": [
+   18.0,
+   13.0,
+   0.6
+  ],
+  "center": [
+   0.0,
+   6.475,
+   -1.45
+  ],
+  "size": [
+   36.0,
+   13.05,
+   4.1
+  ],
+  "longest": 36.0,
+  "pivot": true,
+  "drawn": 2332,
+  "script": "Lojinhas.py"
+ },
+ {
+  "name": "TelhadoArcade",
+  "triangles": 1314,
+  "limit": 1500,
+  "parts": [
+   "Amarelo_FFC928",
+   "Base_141A40",
+   "Branco_FFFDF5",
+   "Controle_FF3EA5",
+   "Fio2_4B3BA8",
+   "Fio_23E5E0_Neon",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Amarelo_FFC928": [
+    -2.135,
+    7.458,
+    -0.945
+   ],
+   "Base_141A40": [
+    0.0,
+    3.969,
+    0.0
+   ],
+   "Branco_FFFDF5": [
+    -0.624,
+    6.306,
+    -2.052
+   ],
+   "Controle_FF3EA5": [
+    -0.0,
+    4.941,
+    -0.282
+   ],
+   "Fio2_4B3BA8": [
+    0.0,
+    8.078,
+    1.334
+   ],
+   "Fio_23E5E0_Neon": [
+    0.06,
+    4.353,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -7.856,
+   -0.05,
+   -3.3
+  ],
+  "max": [
+   7.856,
+   8.984,
+   3.3
+  ],
+  "center": [
+   -0.0,
+   4.467,
+   0.0
+  ],
+  "size": [
+   15.712,
+   9.034,
+   6.6
+  ],
+  "longest": 15.712,
+  "pivot": true,
+  "drawn": 1496,
+  "script": "Lojinhas.py"
+ },
+ {
+  "name": "TelhadoBrinquedos",
+  "triangles": 1444,
+  "limit": 1500,
+  "parts": [
+   "Aceno_C9D3E2",
+   "Aceno_E8453C",
+   "Corda_FFC23A_Metal",
+   "Lata_2F7DD1",
+   "Olho_FFFDF5",
+   "Painel_FFC928",
+   "Pe_E8453C",
+   "Perna_C9D3E2",
+   "Pivot",
+   "Pupila_23253A",
+   "Verde_4DB65A"
+  ],
+  "part_centers": {
+   "Aceno_C9D3E2": [
+    -4.109,
+    8.183,
+    -0.158
+   ],
+   "Aceno_E8453C": [
+    -4.364,
+    8.705,
+    -0.0
+   ],
+   "Corda_FFC23A_Metal": [
+    -0.029,
+    13.299,
+    0.0
+   ],
+   "Lata_2F7DD1": [
+    0.0,
+    5.1,
+    -0.205
+   ],
+   "Olho_FFFDF5": [
+    0.0,
+    7.94,
+    -2.2
+   ],
+   "Painel_FFC928": [
+    0.0,
+    5.2,
+    -2.3
+   ],
+   "Pe_E8453C": [
+    1.445,
+    5.3,
+    -0.35
+   ],
+   "Perna_C9D3E2": [
+    1.378,
+    6.4,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Pupila_23253A": [
+    -0.017,
+    9.511,
+    -2.05
+   ],
+   "Verde_4DB65A": [
+    -1.15,
+    5.2,
+    -2.585
+   ]
+  },
+  "min": [
+   -5.928,
+   -0.05,
+   -3.25
+  ],
+  "max": [
+   5.939,
+   14.997,
+   2.55
+  ],
+  "center": [
+   0.006,
+   7.474,
+   -0.35
+  ],
+  "size": [
+   11.868,
+   15.047,
+   5.8
+  ],
+  "longest": 15.047,
+  "pivot": true,
+  "spin_axes": {
+   "Aceno": {
+    "point": [
+     -2.9,
+     6.9,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Corda": {
+    "point": [
+     0.0,
+     12.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 1497,
+  "script": "Lojinhas.py"
+ },
+ {
+  "name": "TelhadoPadaria",
+  "triangles": 861,
+  "limit": 1500,
+  "parts": [
+   "Chamine_0F5B66",
+   "Corte_FFDDA1",
+   "Friso_E8674F",
+   "Fumaca_FFFDF5",
+   "Pao_D9893B",
+   "Pivot",
+   "Tabua_A8713F"
+  ],
+  "part_centers": {
+   "Chamine_0F5B66": [
+    -3.4,
+    4.875,
+    0.6
+   ],
+   "Corte_FFDDA1": [
+    0.2,
+    3.507,
+    -0.804
+   ],
+   "Friso_E8674F": [
+    -3.4,
+    5.2,
+    0.6
+   ],
+   "Fumaca_FFFDF5": [
+    -3.781,
+    6.85,
+    0.55
+   ],
+   "Pao_D9893B": [
+    0.0,
+    2.669,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tabua_A8713F": [
+    0.0,
+    0.275,
+    0.0
+   ]
+  },
+  "min": [
+   -7.0,
+   -0.05,
+   -4.153
+  ],
+  "max": [
+   7.0,
+   8.0,
+   3.959
+  ],
+  "center": [
+   0.0,
+   3.975,
+   -0.097
+  ],
+  "size": [
+   14.0,
+   8.05,
+   8.112
+  ],
+  "longest": 14.0,
+  "pivot": true,
+  "drawn": 880,
+  "script": "Lojinhas.py"
+ },
+ {
+  "name": "TelhadoRelojoaria",
+  "triangles": 1255,
+  "limit": 1500,
+  "parts": [
+   "Cobre_C46F3E",
+   "Latao_D9AC48_Metal",
+   "Mostrador_FFF3D6",
+   "Pedra_2B2F45",
+   "Pivot",
+   "PonteiroMin_2B2F45",
+   "Ponteiro_5F7D5A"
+  ],
+  "part_centers": {
+   "Cobre_C46F3E": [
+    0.081,
+    2.75,
+    0.0
+   ],
+   "Latao_D9AC48_Metal": [
+    0.0,
+    7.39,
+    0.0
+   ],
+   "Mostrador_FFF3D6": [
+    0.0,
+    7.75,
+    -1.05
+   ],
+   "Pedra_2B2F45": [
+    0.0,
+    5.9,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "PonteiroMin_2B2F45": [
+    0.0,
+    9.05,
+    -1.66
+   ],
+   "Ponteiro_5F7D5A": [
+    0.0,
+    8.625,
+    -1.4
+   ]
+  },
+  "min": [
+   -6.0,
+   -0.05,
+   -2.5
+  ],
+  "max": [
+   6.06,
+   14.0,
+   2.5
+  ],
+  "center": [
+   0.03,
+   6.975,
+   0.0
+  ],
+  "size": [
+   12.06,
+   14.05,
+   5.0
+  ],
+  "longest": 14.05,
+  "pivot": true,
+  "spin_axes": {
+   "Ponteiro": {
+    "point": [
+     0.0,
+     7.75,
+     -1.7
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "PonteiroMin": {
+    "point": [
+     0.0,
+     7.75,
+     -1.7
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 1382,
+  "script": "Lojinhas.py"
+ },
+ {
+  "name": "TelhadoSorveteria",
+  "triangles": 1206,
+  "limit": 1500,
+  "parts": [
+   "Calda_6B3A23",
+   "Casca2_CF8A3C",
+   "Casca_F0B460",
+   "Cereja_E0263C",
+   "Creme_FFE39A",
+   "Menta_2EC4B6",
+   "Pivot",
+   "Suporte_FF6F61"
+  ],
+  "part_centers": {
+   "Calda_6B3A23": [
+    -0.238,
+    13.888,
+    0.0
+   ],
+   "Casca2_CF8A3C": [
+    -0.06,
+    4.25,
+    0.0
+   ],
+   "Casca_F0B460": [
+    -0.313,
+    8.048,
+    0.0
+   ],
+   "Cereja_E0263C": [
+    0.0,
+    15.3,
+    -0.0
+   ],
+   "Creme_FFE39A": [
+    0.0,
+    12.642,
+    0.0
+   ],
+   "Menta_2EC4B6": [
+    -1.776,
+    9.543,
+    -0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Suporte_FF6F61": [
+    0.255,
+    5.569,
+    0.0
+   ]
+  },
+  "min": [
+   -4.023,
+   -0.05,
+   -3.348
+  ],
+  "max": [
+   3.911,
+   15.98,
+   3.348
+  ],
+  "center": [
+   -0.056,
+   7.965,
+   0.0
+  ],
+  "size": [
+   7.934,
+   16.03,
+   6.697
+  ],
+  "longest": 16.03,
+  "pivot": true,
+  "drawn": 1238,
+  "script": "Lojinhas.py"
  }
 ]
