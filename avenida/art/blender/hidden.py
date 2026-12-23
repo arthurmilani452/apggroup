@@ -42,6 +42,7 @@ FLOATS = {
     "LetreiroNeon", "MuseuReliquia", "Operario", "Peixe", "Pier", "Pombo", "TelaoNeon", "TorreTirolesa", "VaralLuz", "Veleiro",
 }
 FLOATS |= {"ArbustoEsconde", "BombaFumaca", "CascaBanana", "Coroa", "Skate"}  # na mão, no ar, na cabeça ou no lugar do Arbusto2
+FLOATS |= {"GorroNatal", "VaralNatal"}  # o Natal (Natal.py): na cabeça dos bichinhos e no alto da praça
 FLOATS_PREFIX = ("Item", "Placa")
 # modelos em ladeira ou na beira da água (medido no mapa: o chão desce de 0,4 a 7 studs em volta): também se veem por baixo
 FLOATS |= {"Calha", "Coqueiro", "FachadaQuiosque", "Farol", "Mesa", "MontanhaNeve2", "MontanhaPedra1", "Morro", "RodaGigante", "Vulcao"}

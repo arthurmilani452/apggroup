@@ -25727,5 +25727,515 @@
   "pivot": true,
   "drawn": 684,
   "script": "LojinhasMoveis.py"
+ },
+ {
+  "name": "ArvoreNatal",
+  "triangles": 12475,
+  "limit": 13000,
+  "parts": [
+   "Avesso_155A40",
+   "Bola3_2F8BE6",
+   "Bola_E8303E",
+   "EstrelaBrilho_FFE066_Neon",
+   "Festao_FFC83D",
+   "Folha_1E764C",
+   "Folha_2B8A54",
+   "Folha_3FA05F",
+   "Luz1_FFD75A_Neon",
+   "Luz2_FF5F6D_Neon",
+   "Luz3_63D2FF_Neon",
+   "Neve_F4F9FF",
+   "Pedra_A9B4CC",
+   "Pivot",
+   "Presente_8A5BE0",
+   "Tronco_845836"
+  ],
+  "part_centers": {
+   "Avesso_155A40": [
+    0.0,
+    17.328,
+    0.0
+   ],
+   "Bola3_2F8BE6": [
+    0.347,
+    15.388,
+    -0.93
+   ],
+   "Bola_E8303E": [
+    0.053,
+    15.486,
+    -0.217
+   ],
+   "EstrelaBrilho_FFE066_Neon": [
+    0.0,
+    35.206,
+    0.0
+   ],
+   "Festao_FFC83D": [
+    -0.024,
+    19.5,
+    -0.58
+   ],
+   "Folha_1E764C": [
+    0.0,
+    12.142,
+    0.0
+   ],
+   "Folha_2B8A54": [
+    0.0,
+    20.526,
+    0.0
+   ],
+   "Folha_3FA05F": [
+    0.0,
+    28.4,
+    0.0
+   ],
+   "Luz1_FFD75A_Neon": [
+    1.233,
+    16.407,
+    0.0
+   ],
+   "Luz2_FF5F6D_Neon": [
+    -1.205,
+    16.407,
+    0.762
+   ],
+   "Luz3_63D2FF_Neon": [
+    -1.066,
+    16.407,
+    -0.762
+   ],
+   "Neve_F4F9FF": [
+    0.0,
+    16.702,
+    0.0
+   ],
+   "Pedra_A9B4CC": [
+    0.0,
+    0.375,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Presente_8A5BE0": [
+    -1.496,
+    3.05,
+    -2.067
+   ],
+   "Tronco_845836": [
+    0.089,
+    4.9,
+    0.0
+   ]
+  },
+  "min": [
+   -11.0,
+   -0.05,
+   -11.0
+  ],
+  "max": [
+   11.0,
+   38.0,
+   11.0
+  ],
+  "center": [
+   0.0,
+   18.975,
+   0.0
+  ],
+  "size": [
+   22.0,
+   38.05,
+   22.0
+  ],
+  "longest": 38.05,
+  "pivot": true,
+  "drawn": 12990,
+  "script": "Natal.py"
+ },
+ {
+  "name": "BengalaDoce",
+  "triangles": 415,
+  "limit": 420,
+  "parts": [
+   "Bengala_E8303E",
+   "Bengala_F4F9FF",
+   "Laco_2BA24C",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Bengala_E8303E": [
+    -0.366,
+    2.977,
+    0.0
+   ],
+   "Bengala_F4F9FF": [
+    0.03,
+    2.99,
+    0.025
+   ],
+   "Laco_2BA24C": [
+    0.55,
+    2.604,
+    -0.46
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.643,
+   -0.05,
+   -1.117
+  ],
+  "max": [
+   1.65,
+   5.98,
+   1.167
+  ],
+  "center": [
+   0.004,
+   2.965,
+   0.025
+  ],
+  "size": [
+   3.293,
+   6.03,
+   2.284
+  ],
+  "longest": 6.03,
+  "pivot": true,
+  "drawn": 415,
+  "script": "Natal.py"
+ },
+ {
+  "name": "BonecoNeve",
+  "triangles": 1061,
+  "limit": 1100,
+  "parts": [
+   "Cachecol_E8303E",
+   "Cenoura_FF8A2A",
+   "Cifrao_2BA24C",
+   "Dobra_3A3E4E",
+   "Galho_845836",
+   "Mascara_23252F",
+   "Neve_F4F9FF",
+   "Olho_FFFFFF",
+   "Pivot",
+   "Saco_B98148"
+  ],
+  "part_centers": {
+   "Cachecol_E8303E": [
+    0.0,
+    2.871,
+    -0.053
+   ],
+   "Cenoura_FF8A2A": [
+    0.008,
+    3.941,
+    -1.255
+   ],
+   "Cifrao_2BA24C": [
+    1.74,
+    1.82,
+    -1.036
+   ],
+   "Dobra_3A3E4E": [
+    -0.012,
+    4.579,
+    -0.01
+   ],
+   "Galho_845836": [
+    -0.033,
+    2.977,
+    -0.317
+   ],
+   "Mascara_23252F": [
+    0.0,
+    3.181,
+    -0.276
+   ],
+   "Neve_F4F9FF": [
+    0.005,
+    2.391,
+    -0.055
+   ],
+   "Olho_FFFFFF": [
+    0.0,
+    4.151,
+    -0.817
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Saco_B98148": [
+    1.74,
+    2.07,
+    -0.543
+   ]
+  },
+  "min": [
+   -2.016,
+   -0.05,
+   -1.827
+  ],
+  "max": [
+   2.276,
+   5.48,
+   1.718
+  ],
+  "center": [
+   0.13,
+   2.715,
+   -0.055
+  ],
+  "size": [
+   4.293,
+   5.53,
+   3.545
+  ],
+  "longest": 5.53,
+  "pivot": true,
+  "drawn": 1097,
+  "script": "Natal.py"
+ },
+ {
+  "name": "GorroNatal",
+  "triangles": 195,
+  "limit": 200,
+  "parts": [
+   "Gorro_E8303E",
+   "Pele_F4F9FF",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Gorro_E8303E": [
+    0.027,
+    0.367,
+    0.0
+   ],
+   "Pele_F4F9FF": [
+    0.033,
+    0.221,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.5,
+   -0.088,
+   -0.493
+  ],
+  "max": [
+   0.567,
+   0.713,
+   0.493
+  ],
+  "center": [
+   0.033,
+   0.312,
+   0.0
+  ],
+  "size": [
+   1.067,
+   0.802,
+   0.987
+  ],
+  "longest": 1.067,
+  "pivot": true,
+  "drawn": 196,
+  "script": "Natal.py"
+ },
+ {
+  "name": "LadraoNoel",
+  "triangles": 3414,
+  "limit": 3500,
+  "parts": [
+   "Boca_8E2233",
+   "Bota_23252F",
+   "Cabelo_6B3F24",
+   "Casaco_E8303E",
+   "Fivela_FFC83D",
+   "Nariz_F08A6E",
+   "Olho_FFFFFF",
+   "Pele_F4F9FF",
+   "Pescoco_F6C08E",
+   "Pivot",
+   "Presente_2BA24C",
+   "Presente_2F8BE6",
+   "Saco2_6E4524",
+   "Saco_B98148"
+  ],
+  "part_centers": {
+   "Boca_8E2233": [
+    0.0,
+    2.807,
+    -1.114
+   ],
+   "Bota_23252F": [
+    0.06,
+    1.829,
+    -0.164
+   ],
+   "Cabelo_6B3F24": [
+    -0.286,
+    3.059,
+    0.557
+   ],
+   "Casaco_E8303E": [
+    -0.232,
+    3.074,
+    0.348
+   ],
+   "Fivela_FFC83D": [
+    -0.019,
+    2.374,
+    -0.146
+   ],
+   "Nariz_F08A6E": [
+    0.0,
+    3.17,
+    -1.025
+   ],
+   "Olho_FFFFFF": [
+    0.0,
+    3.24,
+    -0.941
+   ],
+   "Pele_F4F9FF": [
+    -0.208,
+    2.624,
+    0.233
+   ],
+   "Pescoco_F6C08E": [
+    0.0,
+    3.241,
+    -0.05
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Presente_2BA24C": [
+    0.218,
+    1.841,
+    0.335
+   ],
+   "Presente_2F8BE6": [
+    -1.223,
+    2.919,
+    0.978
+   ],
+   "Saco2_6E4524": [
+    -0.865,
+    2.714,
+    1.069
+   ],
+   "Saco_B98148": [
+    -0.728,
+    1.806,
+    1.184
+   ]
+  },
+  "min": [
+   -1.841,
+   -0.05,
+   -1.627
+  ],
+  "max": [
+   1.587,
+   5.229,
+   2.297
+  ],
+  "center": [
+   -0.127,
+   2.589,
+   0.335
+  ],
+  "size": [
+   3.428,
+   5.279,
+   3.924
+  ],
+  "longest": 5.279,
+  "pivot": true,
+  "drawn": 3491,
+  "script": "Natal.py"
+ },
+ {
+  "name": "VaralNatal",
+  "triangles": 426,
+  "limit": 450,
+  "parts": [
+   "Fio_1D4D38",
+   "Luz1_FFD75A_Neon",
+   "Luz2_FF5F6D_Neon",
+   "Luz3_63D2FF_Neon",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Fio_1D4D38": [
+    21.377,
+    20.477,
+    0.0
+   ],
+   "Luz1_FFD75A_Neon": [
+    19.535,
+    19.765,
+    0.0
+   ],
+   "Luz2_FF5F6D_Neon": [
+    22.255,
+    18.324,
+    0.0
+   ],
+   "Luz3_63D2FF_Neon": [
+    20.895,
+    17.885,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.05,
+   -0.05,
+   -0.326
+  ],
+  "max": [
+   41.605,
+   31.028,
+   0.326
+  ],
+  "center": [
+   20.777,
+   15.489,
+   0.0
+  ],
+  "size": [
+   41.655,
+   31.078,
+   0.651
+  ],
+  "longest": 41.655,
+  "pivot": true,
+  "drawn": 426,
+  "script": "Natal.py"
  }
 ]
