@@ -39,6 +39,7 @@ RobActs.Sounds = {
 	Key = { { "Decoder", 0.3, 1.6 } },
 	Click = { { "Decoder", 0.8, 0.8 } },
 	Tune = { { "Tracer", 0.25, 1.9 } },
+	Heart = { { "Hit_Soco", 0.3, 0.5 } }, -- só o som (o coração batendo no suspense): não desenha nada
 }
 
 -- as ferramentas (Act.Model): o tamanho e o meio da caixa de cada modelo do Blender, no desenho dele (o test_roubo.py confere com o models.json);

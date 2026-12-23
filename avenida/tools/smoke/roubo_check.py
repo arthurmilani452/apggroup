@@ -7,7 +7,7 @@ publicado, um item de cada jeito de roubar (Shared/RobItems), com a câmera medi
     python3 avenida/tools/smoke/roubo_check.py --itens        # só as vitrines
     python3 avenida/tools/smoke/roubo_check.py --dump r.json  # também grava os números medidos
 
-Os módulos são os de avenida/src (RobberyFX, RobStage, RobberyScene, RobPose, RobMoney, RobActs, BodyAnim, FX, Cutscenes, PromptFilter, PromptUI).
+Os módulos são os de avenida/src (RobberyFX, RobStage, RobCase, RobberyScene, RobPose, RobMoney, RobActs, BodyAnim, FX, Cutscenes, PromptFilter, PromptUI).
 O caixa é um dublê com os nomes e os lugares das peças do modelo do Blender (models.json), e o modelo de cada item uma caixa do tamanho dele; o
 que só existe na tela de um jogador (ele, o quadro
 de física e o de desenho, o dedo) também. Não exercitado: como fica na tela, o som, um celular, e o que o Roblox faz com o prompt quando a
@@ -26,8 +26,8 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "BodyAnim", "FX", "Alarm", "ZoneLight", "Opening", "Cutscenes", "PromptFilter", "PromptUI", "Wayfinder",
-           "RobStage", "RobberyScene", "RobberyFX")
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "BodyAnim", "FX", "Alarm", "ZoneLight", "NightLights", "Opening", "Cutscenes", "PromptFilter", "PromptUI", "Wayfinder",
+           "RobCase", "RobStage", "RobberyScene", "RobberyFX")
 MODELS = os.path.join(os.path.dirname(game_check.SRC), "art", "blender", "out", "models.json")
 
 
@@ -340,6 +340,19 @@ local ok, err = xpcall(function()
 			end
 		end
 	end
+	-- o vidro das vitrines: no jogo é uma malha só por loja, do modelo do interior que o servidor põe (Game/Swaps); aqui, uma peça do tamanho dela
+	for _, shop in Workspace.Shops:GetChildren() do
+		local low, high = Vector3.one * math.huge, -Vector3.one * math.huge
+		for _, spot in spots do
+			if spot.inst:IsDescendantOf(shop) then low, high = low:Min(spot.anchor.Position), high:Max(spot.anchor.Position) end
+		end
+		if high.X > -math.huge then
+			local glass = Instance.new("Part")
+			glass.Name, glass.Anchored, glass.CanCollide, glass.CanQuery = Config.RobberyFX.Scene.Glass .. "_Glass", true, false, false
+			glass.Size, glass.CFrame = high - low + Vector3.new(3.8, 5.2, 3.8), CFrame.new((low + high) / 2 + Vector3.new(0, 1.5, 0))
+			glass.Parent = shop
+		end
+	end
 	view(CFrame.new(0, 50, 0))
 	local hud = Instance.new("ScreenGui") hud.Name = "AvenidaHud" hud.Parent = playerGui
 	Filter.Start()
@@ -355,7 +368,7 @@ ITEMS = r"""
 	for name in RobItems.Acts do table.insert(r.styles, name) end
 	-- 1) a câmera em cada lugar, com a pessoa de cada lado do pedestal em que dá para ficar em pé
 	r.places, r.fits, r.tight, r.mirrored, r.turned, r.fitTime = 0, 0, {}, 0, 0, 0
-	local fit = {}
+	local fit, flipped = {}, {}
 	for _, spot in spots do
 		local act = RobItems.For(spot.shop, spot.rarity)
 		if not act then continue end
@@ -378,6 +391,7 @@ ITEMS = r"""
 				if flip then r.mirrored += 1 end
 				if next(sides[if flip then 2 else 1].turns) then r.turned += 1 end
 				fit[spot] = fit[spot] or { turn, stand }
+				if flip then flipped[spot] = flipped[spot] or { turn, stand } end
 			else
 				table.insert(r.tight, { spot.shop, spot.slot, act.Style, turn, sides[1].worst, sides[1].where, sides[2].worst, sides[2].where })
 			end
@@ -417,18 +431,23 @@ ITEMS = r"""
 		for _, d in FX.Folder():GetChildren() do if d:IsA("Model") then n += 1 end end
 		return n
 	end
+	local function veil(list) -- o vidro da loja em volta do item: quantas peças, e a que menos sumiu
+		local least = 1
+		for _, part in list do least = math.min(least, part.LocalTransparencyModifier) end
+		return { #list, least }
+	end
+	local function tone() return { Workspace.CurrentCamera:FindFirstChild("RobGrade") ~= nil, playerGui:FindFirstChild("RobShade") ~= nil } end
 	local spot = pickOf("Smash")
 	stand(me, spot)
 	local home = me.HumanoidRootPart.CFrame
 	local behind = CFrame.lookAt(home * Vector3.new(2, 4, 9), home.Position)
 	view(behind)
 	local parts = {}
-	local mostFar, shards, ropes = 0, 0, 0
+	local mostFar, most = 0, { Shard = 0, Crack = 0, Seam = 0, Star = 0, Ray = 0 }
 	local eyes = {}
 	local function watch(stage)
 		mostFar = math.max(mostFar, gap(stage))
-		shards = math.max(shards, folderCount("RobShard"))
-		ropes = math.max(ropes, folderCount("RobRope"))
+		for kind, n in most do most[kind] = math.max(n, folderCount("Rob" .. kind)) end
 		if stage.filmed then table.insert(eyes, camera.CFrame.Position) end
 	end
 	PPS.PromptButtonHoldBegan:Fire(spot.prompt, people[1])
@@ -437,7 +456,8 @@ ITEMS = r"""
 	r.itemStarted = until_(1, function() return #stages > 0 end)
 	local mine = stages[1]
 	until_(0.3, function() watch(mine) return false end)
-	r.itemMid = { filmed = mine.filmed, hidden = shown(spot), copy = mine.item ~= nil and mine.item:IsDescendantOf(Workspace), size = { mine.itemSize.X, mine.itemSize.Y, mine.itemSize.Z }, still = (me.HumanoidRootPart.Position - home.Position).Magnitude, camera = camera.CameraType.Name }
+	local glass = table.clone(mine.case.veil)
+	r.itemMid = { veil = veil(glass), tone = tone(), panes = folderCount("RobCase") + folderCount("RobPane"), filmed = mine.filmed, hidden = shown(spot), copy = mine.item ~= nil and mine.item:IsDescendantOf(Workspace), size = { mine.itemSize.X, mine.itemSize.Y, mine.itemSize.Z }, still = (me.HumanoidRootPart.Position - home.Position).Magnitude, camera = camera.CameraType.Name }
 	r.itemPlace = mine.last and mine.last.Item and ((mine.frame * mine.last.Item).Position - (spot.anchor.Position)).Magnitude
 	until_(3, function() watch(mine) return os.clock() - t0 >= spot.prompt.HoldDuration end)
 	me:SetAttribute("Carrying", 100)
@@ -447,9 +467,9 @@ ITEMS = r"""
 	r.itemCarry = mine.last and mine.last.Item and (mine.last.Item.Position - mine.last.Torso.Position).Magnitude
 	r.itemScale = mine.last and mine.last.ItemScale
 	until_(5, function() watch(mine) return mine.over end)
-	r.itemScene = { gap = mostFar, shards = shards, ropes = ropes, eyes = #eyes, drawn = drawn }
+	r.itemScene = { gap = mostFar, most = most, eyes = #eyes, drawn = drawn }
 	task.wait(S.Out + 0.2)
-	r.itemAfter = { hidden = shown(spot), left = folderCount("Rob") + copies(), camera = camera.CameraType.Name, eye = (camera.CFrame.Position - behind.Position).Magnitude, anchored = me.HumanoidRootPart.Anchored, titles = #titles }
+	r.itemAfter = { veil = veil(glass), tone = tone(), hidden = shown(spot), left = folderCount("Rob") + copies(), camera = camera.CameraType.Name, eye = (camera.CFrame.Position - behind.Position).Magnitude, anchored = me.HumanoidRootPart.Anchored, titles = #titles }
 	me:SetAttribute("Carrying", 0)
 	r.itemAfter.straight = idle(me)
 	-- soltou no meio: o item volta a aparecer na hora
@@ -460,8 +480,30 @@ ITEMS = r"""
 	spot.inst:SetAttribute("HeldBy", 0)
 	t0 = os.clock()
 	until_(1, function() return stages[1].over end)
-	r.itemCut = { os.clock() - t0, shown(spot), folderCount("Rob") + copies() }
+	r.itemCut = { os.clock() - t0, shown(spot), folderCount("Rob") + copies(), veil(glass)[2] }
 	task.wait(0.3)
+	-- onde a parede fica do outro lado, a cena inteira vira de lado (o corpo também)
+	for _, twin in spots do
+		local act = RobItems.For(twin.shop, twin.rarity)
+		if act and act.Style ~= "Smash" and flipped[twin] and not twin.used then -- (o mesmo jeito só ganha a câmera de novo dali a uns roubos)
+			twin.used = true
+			fit[twin] = flipped[twin]
+			stand(me, twin)
+			view(CFrame.lookAt(me.HumanoidRootPart.CFrame * Vector3.new(2, 4, 9), me.HumanoidRootPart.Position))
+			table.clear(stages)
+			twin.inst:SetAttribute("HeldBy", 1)
+			until_(1, function() return #stages > 0 end)
+			local s, far, t1 = stages[1], 0, os.clock()
+			until_(twin.prompt.HoldDuration + 1.1, function() far = math.max(far, gap(s)) if os.clock() - t1 > twin.prompt.HoldDuration then me:SetAttribute("Carrying", 100) end return false end)
+			r.itemTwin = { style = act.Style, shop = twin.shop, slot = twin.slot, filmed = s.filmed, turned = s.act ~= act, gap = far }
+			twin.inst:SetAttribute("HeldBy", 0)
+			until_(4, function() return s.over end)
+			task.wait(S.Out + 0.2)
+			me:SetAttribute("Carrying", 0)
+			idle(me)
+			break
+		end
+	end
 
 	-- 3) os outros jeitos ao mesmo tempo, cada um com o seu ladrão
 	table.clear(stages)
@@ -772,13 +814,18 @@ def check_items(r, row):
     mid, scene, after = get("itemMid") or {}, get("itemScene") or {}, get("itemAfter") or {}
     row(get("itemStarted") is True and mid.get("hidden") == 1 and mid.get("copy") is True and mid.get("still", 9) < 0.01, f"o meu roubo da vitrine: o item do mapa some, a cópia entra no lugar e eu não saio do meu ({mid})")
     row(mid.get("filmed") is True and mid.get("camera") == "Scriptable" and scene.get("eyes", 0) > 40, f"com a câmera da cena ({scene.get('eyes')} quadros)")
+    row((mid.get("veil") or [0])[0] >= 1 and mid["veil"][1] == 1 and mid.get("panes", 0) >= 2 and mid.get("tone") == [True, True], f"o vidro da loja some, a cena põe o dela, e a tela ganha a cor de cinema ({mid.get('veil')}, {mid.get('panes')} folhas, {mid.get('tone')})")
     row(isinstance(get("itemPlace"), (int, float)) and get("itemPlace") < 0.6, f"a cópia começa onde o item estava ({get('itemPlace')})")
     row(get("itemHandled") is True and isinstance(get("itemCarry"), (int, float)) and get("itemCarry") < 5 and 0 < (get("itemScale") or 0) <= 1, f"o item sai da vitrine na mão dele ({get('itemCarry')} studs do peito, tamanho {get('itemScale')})")
-    row(scene.get("gap", 9) < 0.06 and scene.get("shards", 0) > 10 and scene.get("ropes", 0) > 5, f"mãos no lugar (erro de {scene.get('gap', 9):.3f}), {scene.get('shards')} cacos e {scene.get('ropes')} riscos da trinca")
+    most = scene.get("most") or {}
+    row(scene.get("gap", 9) < 0.06 and most.get("Shard", 0) > 25 and most.get("Crack", 0) > 20 and most.get("Star", 0) > 5 and most.get("Ray", 0) > 6, f"mãos no lugar (erro de {scene.get('gap', 9):.3f}); a teia, o estouro, os cacos e os raios aparecem ({most})")
+    row((after.get("veil") or [0, 1])[1] == 0 and after.get("tone") == [False, False], f"o vidro da loja volta e a cor de cinema sai ({after.get('veil')}, {after.get('tone')})")
     row(after.get("hidden") == 0 and after.get("left") == 0 and after.get("camera") == "Custom" and after.get("eye", 9) < 0.1 and after.get("anchored") is False and after.get("titles") == 1 and after.get("straight") is True,
         f"no fim o item do mapa volta a ser do servidor, a câmera e a pessoa também, sem sobrar peça ({after})")
-    cut = get("itemCut") or [9, 1, 9]
-    row(cut[0] < 0.6 and cut[1] == 0 and cut[2] == 0, f"soltou no meio: o item reaparece em {cut[0]:.2f} s")
+    cut = get("itemCut") or [9, 1, 9, 1]
+    row(cut[0] < 0.6 and cut[1:] == [0, 0, 0], f"soltou no meio: o item e o vidro reaparecem em {cut[0]:.2f} s ({cut[1:]})")
+    twin = get("itemTwin") or {}
+    row(twin.get("turned") is True and twin.get("filmed") is True and twin.get("gap", 9) < 0.06, f"com a parede do outro lado a cena vira de lado e as mãos continuam no lugar ({twin})")
     for s in sorted(get("items") or [], key=lambda s: s["style"]):
         row(s["on"] and s["gap"] < 0.06 and s["copy"] > 20 and s["hidden"] == 1 and s["back"] == 0 and 0 <= s["bent"] < 0.5, f"{s['style']} ({s['shop']}:{s['slot']}): mãos no lugar (erro de {s['gap']:.3f}), item e peça em cena ({s['copy']}, {s['prop']} quadros), tudo de volta")
     row(len(get("items") or []) == 7, f"os sete ao mesmo tempo ({get('itemsTogether')})")

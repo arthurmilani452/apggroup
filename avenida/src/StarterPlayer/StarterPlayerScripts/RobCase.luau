@@ -212,7 +212,7 @@ function RobCase.Draw(case: Case, state: any, beats: { any }, now: number, phase
 	end
 	if act.Break then
 		if broken then
-			local eye = workspace.CurrentCamera.CFrame.Position
+			local eye, solid = workspace.CurrentCamera.CFrame.Position, RobGlass.Solid(now - burst.t)
 			for _, shard in RobGlass.Shards(act, now - burst.t, pen.share) do
 				local at = frame * shard[1]
 				local part = pen.put("Shard", 1, at)
@@ -220,7 +220,7 @@ function RobCase.Draw(case: Case, state: any, beats: { any }, now: number, phase
 					part.Size = shard[2]
 				end
 				-- o caco que passa rente à câmera fica transparente: de perto ele taparia tudo
-				local alpha = 1 - (0.3 + 0.55 * shard[3]) * math.clamp(((at.Position - eye).Magnitude - 0.6) / 1.2, 0, 1)
+				local alpha = 1 - (0.3 + 0.55 * shard[3]) * solid * math.clamp(((at.Position - eye).Magnitude - 0.6) / 1.2, 0, 1)
 				if math.abs(part.Transparency - alpha) > 0.06 then
 					part.Transparency = alpha
 					part.Color = CHIP:Lerp(WHITE, shard[3])

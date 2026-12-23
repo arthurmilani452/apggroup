@@ -28,9 +28,9 @@ import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import abertura  # noqa: E402  o boneco de blocos é o mesmo da cena de abertura
+import abertura  # noqa: E402  o boneco é o mesmo da cena de abertura
 
-HERE, ROOT, LUNE, mul, at = abertura.HERE, abertura.ROOT, abertura.LUNE, abertura.mul, abertura.at
+HERE, ROOT, LUNE, mul = abertura.HERE, abertura.ROOT, abertura.LUNE, abertura.mul
 FLOOR = 0.2  # o chão das lojas
 BARS = 0.11  # Config.Cutscenes.BarFrac: as faixas pretas de cinema
 SONS = os.path.join(ROOT, "avenida", "art", "sons")
@@ -39,6 +39,10 @@ FILES = dict(Hit_TacoMadeira="golpes/taco_madeira", Hit_PeDeCabra="golpes/pe_de_
              Throw="golpes/arremesso", Decoder="golpes/decodificador", Pistons="golpes/pistoes", Slip="golpes/escorrega", Dizzy="golpes/tonto", Smoke="golpes/fumaca", Tracer="golpes/tiro",
              Gaveta="fx/gaveta", Notas="fx/notas", Tchaching="fx/tchaching", Heist="fx/assalto", LevelUp="fx/nivel", Legendary="fx/lendario_apareceu", Grab_Comum="fx/pegar_comum",
              Grab_Raro="fx/pegar_raro", Grab_Epico="fx/pegar_epico", Grab_Lendario="fx/pegar_lendario")
+
+
+def at(x, y, z, yaw=0):
+    return abertura.place(x, y, z, 0, yaw)
 
 
 @contextlib.contextmanager
@@ -133,7 +137,7 @@ def shop_window(row, place, item, parts, models, eye):
         color = sum(round(a + (255 - a) * bright) << s for a, s in ((120, 16), (205, 8), (246, 0)))
         cf = mul(place, cf)
         gap = math.dist(cf[:3], eye)  # o que passa rente à câmera fica transparente
-        parts.append([3, *cf, *size, color, "SmoothPlastic", 1 - (0.3 + 0.55 * bright) * max(0, min(1, (gap - 0.6) / 1.2)), 0])
+        parts.append([3, *cf, *size, color, "SmoothPlastic", 1 - (0.3 + 0.55 * bright) * row["solid"] * max(0, min(1, (gap - 0.6) / 1.2)), 0])
     for cf, size, hit in row["stars"]:
         parts.append([3, *mul(place, cf), *size, 0xFFF4C4 if hit else 0xE0F8FF, "Neon", 0, 0])
     for cf, size in row["rays"]:
@@ -208,7 +212,7 @@ def frame_of(row, place, sizes, scale, extra, item=None):
     """Um quadro do filme, no mundo. place = o quadro do caixa no mundo."""
     world = {k: mul(place, v) for k, v in row["parts"].items()}
     row["mark"] = [row["parts"]["LowerTorso"][0], min(row["parts"]["LeftFoot"][1], row["parts"]["RightFoot"][1]) - 0.15, row["parts"]["LowerTorso"][2]]
-    parts, _ = abertura.body(dict(who="Robber", at=[0, -abertura.HIP, 0], yaw=0), world, sizes)
+    parts, _ = abertura.body(dict(who="Robber", bare=False), at(0, 0, 0), world, sizes)
     register = mul(place, row["register"])
     models = [] if item else [dict(name="Caixa", at=mul(register, at(0, 1.1 * scale, 0.045 * scale)), scale=scale, moves={"Gaveta": [0, 0, -row["drawer"] / scale]})]
     if item:

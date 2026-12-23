@@ -132,6 +132,17 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Hit_TacoAluminio` | Batida do taco de alumínio | onde acertou | até 0,5 s |
 | `Hit_Pistola` | Dardo de espuma | onde acertou | até 0,5 s |
 | `Hit_Guard` | Batida do segurança ou do policial | em quem apanhou | até 0,5 s |
+| `Caixa_Pancada` | Cada pancada no caixa da loja | onde a ferramenta bate | até 0,5 s |
+| `Caixa_Estouro` | A gaveta (ou a tampa) do caixa abrindo de uma vez | na boca da gaveta | até 1 s |
+| `Caixa_Dinheiro` | As notas entrando no saco | na boca do saco | até 0,5 s |
+| `Item_Pancada` | Cada pancada para tirar um item da vitrine | onde bate | até 0,5 s |
+| `Item_Estouro` | A hora em que o item se solta | onde ele se solta | até 1 s |
+| `Item_Pegou` | A mão fechando no item | no item | até 0,4 s |
+| `Item_Trofeu` | O item levantado para a câmera, no fim | no meio do item | até 1 s |
+| `Vidro_Trinca` | O primeiro soco no vidro (só nos itens comuns das lojas grandes) | onde o punho bate | até 0,5 s |
+| `Vidro_Estouro` | O vidro estourando em volta do punho | onde o punho passa | até 1 s |
+
+Os nove últimos são das cenas de roubo. Se faltar um dos `Vidro_`, o jogo usa o `Item_` do mesmo momento; se faltar esse também, usa o nosso.
 
 O seu efeito entra **no lugar** do nosso. Então o `Slip` precisa ter a casca, o `HideShake` não balança mais a lixeira e o `SewerBurst` precisa ter a tampa, se você quiser que apareçam.
 

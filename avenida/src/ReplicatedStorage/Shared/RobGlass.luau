@@ -256,6 +256,11 @@ function RobGlass.Warp(act: any, age: number): number
 	return from + (to - from) * rate + age - to
 end
 
+-- o quanto os cacos já aparecem: no primeiro instante estão todos juntos na frente da câmera e virariam um clarão branco
+function RobGlass.Solid(age: number): number
+	return 1 - 0.55 * math.exp(-14 * math.max(0, age))
+end
+
 function RobGlass.Shards(act: any, age: number, share: number?): { { any } }
 	local out = {}
 	if not act.Break or age < 0 then

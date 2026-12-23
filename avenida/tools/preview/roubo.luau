@@ -308,6 +308,7 @@ for _, now in ask.times or {} do
 			sheet(place, RobGlass.Sheet(p[4], p[5], hole), { Glass = whole, Shine = whole, Edge = true })
 		end
 		if act.Break and broken then
+			row.solid = RobGlass.Solid(now - burst)
 			for _, v in RobGlass.Shards(act, now - burst) do
 				table.insert(row.shards, { nums(v[1]), vec(v[2]), v[3] })
 			end
