@@ -2876,6 +2876,138 @@ FOLHAS.append(dict(
          "|As fotos são do programa de prévia do mapa, não do jogo rodando."))
 
 
+# ---------------------------------------------------------------------------- a 76 e a 77: os modelos das cinco lojinhas novas
+
+# cada lojinha: (o id, o arquivo, o nome na placa, o que se vê no telhado, dois móveis e três itens com o nome e a raridade)
+LOJINHAS = [
+    ("Padaria", "PÃO & PROSA", "Padaria do Bairro: um pão gigante com chaminé",
+     [("VitrinePaes", "Vitrine de pães"), ("FornoPadaria", "Forno a lenha")],
+     [("PaoFrances", "Pão francês"), ("BoloMorango", "Bolo de morango"), ("SonhoOuro", "Sonho de ouro")]),
+    ("Sorveteria", "GELA COCO", "Sorveteria da Praia: uma casquinha de três bolas",
+     [("FreezerSorvete", "Freezer de sorvete"), ("MesaSorvete", "Mesinha com guarda-sol")],
+     [("Picole", "Picolé"), ("MilkShake", "Milk-shake"), ("SorveteDiamante", "Sorvete de diamante")]),
+    ("Brinquedos", "PULA-PULA", "Brinquedos do Deserto: um robô de corda acenando",
+     [("EstanteBrinquedos", "Estante de brinquedos"), ("TremBrinquedo", "Trenzinho")],
+     [("Piao", "Pião"), ("RoboCorda", "Robô de corda"), ("UrsoGigante", "Urso gigante")]),
+    ("Arcade", "ARCADE", "Arcade da Cidade Neon: um controle gigante",
+     [("Fliperama", "Fliperama"), ("MaquinaGarra", "Máquina de garra")],
+     [("FichasArcade", "Fichas"), ("CartuchoRaro", "Cartucho raro"), ("PeluciaGarra", "Pelúcia da garra")]),
+    ("Relojoaria", "RELOJOARIA", "Relojoaria do Bairro Nobre: um relógio com ponteiros",
+     [("RelogioPendulo", "Relógio de pêndulo"), ("BalcaoRelojoeiro", "Balcão do relojoeiro")],
+     [("Despertador", "Despertador"), ("RelogioCuco", "Relógio cuco"), ("RelogioBolso", "Relógio de bolso")]),
+]
+LOJINHAS_RARIDADES = ("Item Comum", "Item Raro", "Item Épico")
+
+
+def _por_na_cena(lp, cena, modelo, onde=(0, 0, 0), giro=0, cor=None, ponteiros=None):
+    """Copia o modelo para a cena, sem a Pivot. cor: tudo dessa cor (a silhueta). ponteiros: {rótulo: graus} girados em volta do eixo."""
+    import bmesh
+    import bpy
+    from mathutils import Matrix, Vector
+
+    base = lp.place(onde, (0, giro, 0))
+    for chave, grupo in modelo.groups.items():
+        if chave == (lp.PIVOT, ""):
+            continue
+        matriz = base
+        if ponteiros and grupo["label"] in ponteiros:
+            ponto, eixo = (Vector(modelo.spin_axes[grupo["label"]][k]) for k in ("point", "axis"))
+            giro_ponteiro = Matrix.Rotation(math.radians(ponteiros[grupo["label"]]), 4, eixo)
+            matriz = base @ Matrix.Translation(ponto) @ giro_ponteiro @ Matrix.Translation(-ponto)
+        bm = grupo["bm"].copy()
+        bmesh.ops.transform(bm, matrix=matriz, verts=bm.verts)
+        malha = bpy.data.meshes.new("cena")
+        bm.to_mesh(malha)
+        bm.free()
+        pintura = cor or grupo["color"]
+        material = "" if cor else grupo["material"]
+        k = (lp.hexcolor(pintura), material)
+        if cena.groups.get(k) is None:
+            cena.groups[k] = {"label": grupo["label"], "labels": set(), "color": pintura, "material": material, "bm": bmesh.new()}
+        cena.groups[k]["bm"].from_mesh(malha)
+        bpy.data.meshes.remove(malha)
+
+
+def _modelos(*scripts):
+    """{nome: Model} dos scripts do art/blender, como foram desenhados."""
+    import importlib
+
+    lp = _blender()[0]
+    return lp, {m.name: m for script in scripts for m in importlib.import_module(script).build()}
+
+
+def desenhos_lojinhas_fachadas(pasta):
+    """As cinco fachadas com o marco em cima de um prédio de blocos (36 x 13 x 28, como a frente das lojas monta) e as silhuetas."""
+    os.makedirs(pasta, exist_ok=True)
+    lp, modelos = _modelos("Lojinhas")
+    for loja, *_ in LOJINHAS:
+        cena = lp.Model("Cena", limit=10**9, sharp=math.radians(46))
+        cena.add("Predio", (224, 216, 204), lp.shape_box, lp.place((0, 6.45, 14.2)), size=(35.6, 12.9, 27.4))
+        _por_na_cena(lp, cena, modelos["Fachada" + loja])
+        _por_na_cena(lp, cena, modelos["Telhado" + loja], (0, 13, 9), ponteiros={"Ponteiro": 60, "PonteiroMin": -60})
+        alto = 13 + max(v.co.y for g in modelos["Telhado" + loja].groups.values() for v in g["bm"].verts)
+        _foto(lp, cena, os.path.join(pasta, f"{loja}.png"), (18.5, 11, -70), (0, 0.46 * alto, 0), lente=46, tamanho=(1120, 630), amostras=16)
+    # as silhuetas: só os marcos, de uma cor só, contra o céu
+    cena = lp.Model("Cena", limit=10**9)
+    for loja, x, y in (("Sorveteria", 17, 12), ("Brinquedos", 1, 12), ("Relojoaria", -17, 12), ("Padaria", 11.5, 0), ("Arcade", -11, 0)):
+        _por_na_cena(lp, cena, modelos["Telhado" + loja], (x, y, 0), cor=(34, 38, 74))
+    _foto(lp, cena, os.path.join(pasta, "silhuetas.png"), (0, 14.5, -72), (0, 14, 0), lente=46, tamanho=(1120, 630), amostras=12)
+
+
+DESENHOS["lojinhas_fachadas"] = desenhos_lojinhas_fachadas  # junta ao registro de cima (a 76_lojinhas_fachadas)
+
+
+def desenhos_lojinhas_itens(pasta):
+    """Os 10 móveis e os 15 itens, um por foto. O vidro sai translúcido, como a âncora o deixa no jogo."""
+    os.makedirs(pasta, exist_ok=True)
+    lp, modelos = _modelos("LojinhasMoveis", "LojinhasItens")
+    pinta = lp.make_material
+
+    def pinta_vidro(name, color, material):
+        mat = pinta(name, color, material)
+        if material == "Glass":
+            mat.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.1
+        return mat
+
+    lp.make_material = pinta_vidro
+    try:
+        for _, _, _, moveis, itens in LOJINHAS:
+            for nome, _ in (*moveis, *itens):
+                modelo = modelos[nome]
+                cena = lp.Model("Cena", limit=10**9, sharp=modelo.sharp)
+                _por_na_cena(lp, cena, modelo)
+                pontos = [v.co for g in cena.groups.values() for v in g["bm"].verts]
+                lados = [(min(p[i] for p in pontos), max(p[i] for p in pontos)) for i in range(3)]
+                largo, alto = lados[0][1] - lados[0][0], lados[1][1] - lados[1][0]
+                meio = (lados[1][0] + lados[1][1]) / 2
+                fundo = lados[2][1] - lados[2][0]
+                longe = max(3 * (alto + 0.3 * fundo), 1.75 * (largo + 0.3 * fundo)) + fundo / 2  # cabe no cartão de 16:9
+                _foto(lp, cena, os.path.join(pasta, f"{nome}.png"), (0.32 * longe, meio + 0.3 * longe, -0.9 * longe), (0, meio, 0), lente=50,
+                      tamanho=(640, 360), amostras=16, chao=(104, 122, 190))
+    finally:
+        lp.make_material = pinta
+
+
+DESENHOS["lojinhas_itens"] = desenhos_lojinhas_itens  # junta ao registro de cima (a 77_lojinhas_itens)
+
+FOLHAS.append(dict(
+    nome="76_lojinhas_fachadas", titulo="Cinco lojinhas novas", desenhos="lojinhas_fachadas",
+    subtitulo="Uma por bairro, cada uma com a sua cor, o seu letreiro e um marco gigante no telhado, que se reconhece de longe.",
+    fotos=[*((loja, None, [], f"{placa}|{telhado}") for loja, placa, telhado, *_ in LOJINHAS),
+           ("silhuetas", None, [], "Só pela silhueta|Os cinco telhados de uma cor só: dá para saber qual é qual")],
+    nota="Sobre as fotos"
+         "|São os modelos novos fotografados no Blender, em cima de um prédio de blocos do tamanho das lojas.."
+         "|O braço e a corda do robô e os ponteiros do relógio são peças soltas, prontas para se mexer no jogo."))
+FOLHAS.append(dict(
+    nome="77_lojinhas_itens", titulo="O que tem dentro das lojinhas", desenhos="lojinhas_itens", colunas=5,
+    subtitulo="Uma linha por loja: dois móveis e três itens para levar (o Comum, o Raro e o Épico).",
+    fotos=[(nome, None, [], f"{titulo}|{tipo}") for _, placa, _, moveis, itens in LOJINHAS
+           for (nome, titulo), tipo in zip([*moveis, *itens], (f"Móvel · {placa}", f"Móvel · {placa}", *LOJINHAS_RARIDADES))],
+    nota="Sobre as fotos"
+         "|São os modelos novos fotografados no Blender.."
+         "|Cada foto tem o seu zoom: os itens têm uns 2,4 studs de altura; os móveis, de 3 a 9."))
+
+
 def main(argv):
     sem_fotos = "--sem-fotos" in argv
     nomes = [a for a in argv if a != "--sem-fotos"]

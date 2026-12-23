@@ -334,7 +334,7 @@ def vitrine(m, cor, canto=.5, larg=.55, passos=2, peitoril=None, mat=""):
         cu = s * (a + b) / 2
         lu, lv = (b - a) / 2, (v1 - v0) / 2
         fora = lp.rounded_outline([(-lu - larg, -lv - larg), (lu + larg, -lv - larg), (lu + larg, lv + .18), (-lu - larg, lv + .18)], larg * .9, passos)
-        li, lj = lu - .07, lv - .07  # um tiquinho para dentro do vão: tapa a quina da parede
+        li, lj = lu - .16, lv - .16  # um pouco para dentro do vão: tapa a quina da parede (a moldura abre para a frente)
         dentro = lp.rounded_outline([(-li, -lj), (li, -lj), (li, lj), (-li, lj)], canto, passos)
         junta(m, "Moldura", cor, shape_moldura, em((cu, (v0 + v1) / 2, 0)), mat, fora=fora, dentro=dentro, w0=-FUNDO, w1=FUNDO + .3, borda=.24)
         m.add("Vidro", VIDRO, lp.shape_box, em((cu, (v0 + v1) / 2, 0)), GLASS, size=(b - a, v1 - v0, .12))
@@ -498,12 +498,6 @@ def torno(m, nome, cor, perfil, pos=(0, 0, 0), giro=(0, 0, 0), seg=12, mat="", d
 def cano(m, nome, cor, pts, r, seg=6, mat="", pontas=1):
     """Tubo de pontas redondas por pontos (u, v, w)."""
     m.add(nome, cor, lp.shape_tube, FRENTE, mat, points=pts, radius=r, segments=seg, cap_rings=pontas)
-
-
-def bracos(m, cor, us=(-10.5, 10.5), mat=""):
-    """As hastes que seguram o letreiro na parede, por cima do toldo."""
-    for u in us:
-        caixa(m, "Borda", cor, u - .12, u + .12, 12.3, 12.55, .5, TOLDO_W - .6, 0, mat)
 
 
 def cornija(m, cor, v0=12.45, v1=13.0, w=.95, mat="", nome="Cornija"):

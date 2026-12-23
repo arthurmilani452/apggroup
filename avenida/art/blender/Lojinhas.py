@@ -31,7 +31,7 @@ CORAL, CREME, AZUL = C("E8674F"), C("F2E3C6"), C("0F5B66")  # Vila Sol
 CROSTA, MIOLO, MADEIRA = C("D9893B"), C("FFDDA1"), C("A8713F")
 ROSA, TURQUESA, NATA = C("FF6F61"), C("2EC4B6"), C("FFF4E6")  # Porto Coral
 CASQUINHA, CASQUINHA2, CHOCOLATE, CEREJA, BAUNILHA = C("F0B460"), C("CF8A3C"), C("6B3A23"), C("E0263C"), C("FFE39A")
-CEU, LATA, AREIA = C("6FA8D6"), C("C9D3E2"), C("D9A05B")  # Serra Dourada
+CEU, LATA = C("6FA8D6"), C("C9D3E2")  # Serra Dourada
 VERMELHO, AMARELO, AZULAO, VERDE = C("E8453C"), C("FFC928"), C("2F7DD1"), C("4DB65A")
 NOITE, PINK, CIANO, ROXO = C("141A40"), C("FF3EA5"), C("23E5E0"), C("4B3BA8")  # Distrito Neon
 PEDRA, LATAO, MUSGO, PEDRA2, COBRE = C("2B2F45"), C("D9AC48"), C("5F7D5A"), C("474D6B"), C("C46F3E")  # Altos da Lua
@@ -399,9 +399,9 @@ def telhado_relojoaria():
         g = i % 3 == 0
         k.placa(m, "Pedra", PEDRA, k.ret(-.2 if g else -.11, .2 if g else .11, -.5 if g else -.3, .5 if g else .3), 1.08, 1.24,
                 pos=(3.55 * math.cos(a), cy + 3.55 * math.sin(a)), giro=math.degrees(a) - 90)
-    hora = [(-.2, -.7), (.2, -.7), (.24, .6), (.62, 1.35), (0, 2.45), (-.62, 1.35), (-.24, .6)]
+    hora = [(-.22, -.8), (.22, -.8), (.46, 1.6), (0, 2.5), (-.46, 1.6)]
     minuto = [(-.15, -.9), (.15, -.9), (.13, 1.6), (.36, 2.3), (0, 3.5), (-.36, 2.3), (-.13, 1.6)]
-    k.placa(m, "Ponteiro", MUSGO, hora, 1.3, 1.5, pos=(0, cy), costas=True)
+    k.placa(m, "Ponteiro", PEDRA, hora, 1.3, 1.5, pos=(0, cy), costas=True)
     k.placa(m, "PonteiroMin", PEDRA, minuto, 1.56, 1.76, pos=(0, cy), costas=True)
     k.torno(m, "Latao", LATAO, [(.42, 1.1), (.42, 1.85), (.25, 2.0)], (0, cy, 0), seg=10, mat=METAL, deitado=True)
     # a coroa de dar corda e a argola, como um relógio de bolso
@@ -440,9 +440,6 @@ def fachada_relojoaria():
             k.placa(m, "Pedra", PEDRA, [(-.06, -.05), (.06, -.05), (.04, c), (-.04, c)], k.TOLDO_W - .14, k.TOLDO_W - .06, pos=(u, k.PLACA_V), giro=g)
     m.pivot()
     return m
-
-
-LOJAS = ("Padaria", "Sorveteria", "Brinquedos", "Arcade", "Relojoaria")
 
 
 def build():
