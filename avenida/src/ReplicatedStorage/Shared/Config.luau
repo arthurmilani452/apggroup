@@ -1120,6 +1120,10 @@ Config.AlarmBanner = {
 -- IDs de animação (do dono; vazio = usa as padrão do Roblox)
 Config.Animations = {
 	GrabCash = "", Carry = "", Dizzy = "", Punch = "", Melee = "", Throw = "", Shoot = "",
+	-- a fuga (F-7). "" = toca a feita por código (Shared/BodyClips); com um ID do dono do jogo ("rbxassetid://..."), toca a dele
+	-- (docs/animacoes-do-dono.md diz como fazer)
+	ThrowSmoke = "", DropBanana = "", Slip = "", SkateOn = "", SkateRide = "", SkateFall = "",
+	HideJump = "", HideOut = "", SewerDown = "", SewerUp = "", Escaped = "",
 	-- Seguranças (Task 23): as animações R15 padrão do próprio Roblox (do Roblox, públicas: tocam em qualquer jogo).
 	-- São as do script Animate que o Players:CreateHumanoidModelFromDescription põe no boneco R15 (idle.Animation1,
 	-- walk.WalkAnim, run.RunAnim), conferidas num servidor de verdade pelo avenida/tools/smoke/guards_check.py.
@@ -1137,6 +1141,10 @@ Config.Animations = {
 		Fade = 0.2, -- troca de uma para outra (s)
 	},
 }
+
+-- O BodyAnim (animações do corpo): só mexe em boneco até Far studs da câmera (FarLow com gráficos baixos); PreloadTime = segundos
+-- que um ID do dono tem para carregar antes de a versão por código ficar no lugar dele
+Config.BodyAnim = { Far = 130, FarLow = 70, PreloadTime = 6 }
 
 -- Modelos 3D do Blender (avenida/art/blender) enviados pela Open Cloud: nome -> ID do Model (0 = não enviado).
 -- Com ID, o servidor carrega o modelo (InsertService) em ReplicatedStorage > Models3D com esse nome e o jogo

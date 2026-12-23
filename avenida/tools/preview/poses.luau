@@ -1,0 +1,85 @@
+--[[
+	Os clipes do corpo (Shared/BodyClips) aplicados no boneco R15 padrão (boneco_r15.json), fora do Roblox: onde fica cada peça em cada
+	segundo pedido. Serve para as fotos (folhas_fase3.py) e para os testes de pose (tests/test_animacoes.py).
+	  lune run avenida/tools/preview/poses entrada.json saida.json     (rode da pasta do repositório)
+	entrada: [ { "clip": "Punch", "t": 0.1 }, ... ]  (sem "t": o clipe inteiro, 1 quadro a cada 1/30 s, com "all": true)
+	saída:   [ { "clip", "t", "parts": { peça: [x, y, z, r00..r22] } } ]  com a raiz (HumanoidRootPart) na origem
+]]
+
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local process = require("@lune/process")
+local serde = require("@lune/serde")
+
+local HERE = "avenida/tools/preview/"
+local BodyClips = luau.load(fs.readFile("avenida/src/ReplicatedStorage/Shared/BodyClips.luau"))() :: any
+local rig = serde.decode("json", fs.readFile(HERE .. "boneco_r15.json")) :: any
+
+type CF = { number } -- x, y, z e a matriz por linhas, como o CFrame:GetComponents()
+
+local function mul(a: CF, b: CF): CF
+	local o = table.create(12, 0)
+	for r = 0, 2 do
+		local a1, a2, a3 = a[4 + r * 3], a[5 + r * 3], a[6 + r * 3]
+		o[1 + r] = a[1 + r] + a1 * b[1] + a2 * b[2] + a3 * b[3]
+		for c = 0, 2 do
+			o[4 + r * 3 + c] = a1 * b[4 + c] + a2 * b[7 + c] + a3 * b[10 + c]
+		end
+	end
+	return o
+end
+
+local function at(x: number, y: number, z: number): CF
+	return { x, y, z, 1, 0, 0, 0, 1, 0, 0, 0, 1 }
+end
+
+-- o mesmo que CFrame.new(px, py, pz) * CFrame.Angles(rx, ry, rz)
+local function pose(v: { number }): CF
+	local cx, sx, cy, sy, cz, sz = math.cos(v[1]), math.sin(v[1]), math.cos(v[2]), math.sin(v[2]), math.cos(v[3]), math.sin(v[3])
+	local rx: CF = { v[4], v[5], v[6], 1, 0, 0, 0, cx, -sx, 0, sx, cx }
+	local ry: CF = { 0, 0, 0, cy, 0, sy, 0, 1, 0, -sy, 0, cy }
+	local rz: CF = { 0, 0, 0, cz, -sz, 0, sz, cz, 0, 0, 0, 1 }
+	return mul(mul(rx, ry), rz)
+end
+
+local function solve(angles: { [string]: { number } }): { [string]: CF }
+	local parts: { [string]: CF } = { HumanoidRootPart = at(0, 0, 0) }
+	local left: { [string]: any } = table.clone(rig.joints)
+	while next(left) do
+		local moved = false
+		for name, j in left do
+			local base = parts[j[1]]
+			if base then
+				local c0, c1 = j[3], j[4]
+				local cf = mul(base, at(c0[1], c0[2], c0[3]))
+				if angles[name] then
+					cf = mul(cf, pose(angles[name]))
+				end
+				parts[j[2]] = mul(cf, at(-c1[1], -c1[2], -c1[3]))
+				left[name] = nil
+				moved = true
+				break
+			end
+		end
+		if not moved then
+			error("junta solta no boneco_r15.json")
+		end
+	end
+	return parts
+end
+
+local out = {}
+for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
+	local clip = BodyClips.Get(ask.clip) or error("clipe que não existe: " .. tostring(ask.clip))
+	local times = { ask.t }
+	if ask.all then
+		times = {}
+		for i = 0, math.ceil(clip.Length * 30) do
+			table.insert(times, math.min(clip.Length, i / 30))
+		end
+	end
+	for _, t in times do
+		table.insert(out, { clip = ask.clip, t = t, parts = solve(BodyClips.Sample(clip, t)) })
+	end
+end
+fs.writeFile(process.args[2], serde.encode("json", out))
