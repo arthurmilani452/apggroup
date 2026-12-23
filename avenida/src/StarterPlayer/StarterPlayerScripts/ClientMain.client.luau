@@ -21,6 +21,7 @@ local Format = require(Shared:WaitForChild("Format"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
+local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
@@ -427,16 +428,19 @@ local function toast(text: string, kind: string?, keep: boolean?)
 		Name = "Toast",
 		LayoutOrder = toastCount,
 		Size = UDim2.fromOffset(T.Width, T.Height),
-		BackgroundColor3 = C.Panel,
 		Parent = toastHost,
-	}, { UI.corner(10), UI.border(color, 3) })
+	})
+	Toy.Plate(box, color, 0.5)
 	if keep then
 		box:SetAttribute("Keep", true)
 	end
 	local label = UI.label({
-		Size = UDim2.new(1, -20, 1, -10),
-		Position = UDim2.fromOffset(10, 5),
+		Size = UDim2.new(1, -36, 1, -18),
+		Position = UDim2.fromOffset(18, 9),
 		Text = text,
+		TextColor3 = C.Ink,
+		StrokeThickness = 0,
+		ZIndex = 2,
 		Parent = box,
 	})
 	UI.popIn(box)

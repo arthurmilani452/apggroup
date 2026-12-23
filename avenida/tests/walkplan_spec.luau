@@ -405,7 +405,7 @@ return function(t)
 				t.check(math.abs(p[3]) > 18 and math.abs(p[3]) < 24, where .. ": 18 < |z| < 24")
 				t.check(onSidewalk(p), where .. ": a ponta em cima de uma placa da calçada (o pé inteiro nela)")
 				local zx = zoneX[z]
-				t.check(zx and p[1] >= zx[1] and p[1] <= zx[2], where .. ": dentro da caixa da zona")
+				t.check(zx and p[1] >= zx[1] - 0.01 and p[1] <= zx[2] + 0.01, where .. ": dentro da caixa da zona")
 			end
 			-- as duas pontas na mesma linha ao longo da avenida: o segmento inteiro fica na faixa da calçada
 			t.check(near(a[3], b[3], 1e-3) and near(a[2], b[2], 1e-6), where .. ": ao longo da avenida, no mesmo |z|")

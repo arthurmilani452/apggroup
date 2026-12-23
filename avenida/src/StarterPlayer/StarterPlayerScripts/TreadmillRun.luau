@@ -36,6 +36,7 @@ local FX = require(script.Parent:WaitForChild("FX"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local TreadmillFX = require(script.Parent:WaitForChild("TreadmillFX"))
+local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local TreadmillRun = {}
@@ -294,9 +295,9 @@ local function show(standing: boolean)
 	local level = math.floor(tonumber(m:GetAttribute("Level")) or 0)
 	local tone = Config.Treadmill.Stages[TreadmillLook.Stage(level)].Color
 	local rgb = Color3.fromRGB(tone[1], tone[2], tone[3])
-	c.title.Text = nameOf(TreadmillLook.Stage(level))
+	c.title.Text = UI.upper(nameOf(TreadmillLook.Stage(level)))
 	c.title.TextColor3 = rgb
-	c.level.Text = Locale.T("BASE_LEVEL", { n = level })
+	c.level.Text = tostring(level)
 	c.speed.Text = speedText(TreadmillRules.Speed(level))
 	c.after.Text = if TreadmillRules.Need(level) == nil then Locale.T("TREAD_SPEED_TOP") else Locale.T("TREAD_AFTER", { next = speedText(TreadmillRules.Speed(level + 1)) })
 	local stage, at = TreadmillLook.Next(level)
@@ -306,42 +307,40 @@ local function show(standing: boolean)
 		then Locale.T("TREAD_HINT")
 		elseif stage then Locale.T("TREAD_GOAL", { name = nameOf(stage), level = at })
 		else Locale.T("TREAD_MAX")
-	c.goal.TextColor3 = if running then C.Mute else C.Action
-	c.fill.BackgroundColor3 = rgb
-	local size = UDim2.fromScale(TreadmillRules.Progress(level, tonumber(m:GetAttribute("Bar")) or 0), 1)
-	if size.X.Scale < c.fill.Size.X.Scale then
-		c.fill.Size = size -- nível novo: volta do começo
-	else
-		TweenService:Create(c.fill, TweenInfo.new(0.25, Enum.EasingStyle.Linear), { Size = size }):Play()
-	end
+	c.goal.Text, c.after.Text = UI.upper(c.goal.Text), UI.upper(c.after.Text)
+	c.goal.TextColor3 = if running then C.White else C.Action
+	local progress = TreadmillRules.Progress(level, tonumber(m:GetAttribute("Bar")) or 0)
+	-- a geleia usa a cor da esteira bem viva (as velhas são desbotadas)
+	local hue, strong = rgb:ToHSV()
+	c.fill(progress, if strong < 0.2 then C.Action else Color3.fromHSV(hue, math.max(strong, 0.86), 1), if progress >= c.last then 0.25 else nil) -- nível novo: volta do começo, sem andar para trás
+	c.last = progress
 end
 
 local function build(screen: ScreenGui)
 	local touch = UserInputService.TouchEnabled
 	local frame = UI.create("Frame", {
 		Name = "TreadmillBar", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -(if touch then B.TouchBottom else B.Bottom)), Size = UDim2.fromOffset(B.W, B.H),
-		BackgroundColor3 = C.Night, Visible = false, Parent = screen,
-	}, { UI.corner(18), UI.border(C.Action, 4) })
+		BackgroundTransparency = 1, Visible = false, Parent = screen,
+	})
 	UI.autoScale(frame)
-	local wide = B.W - B.Left - 18 -- a coluna da direita
 	local function text(name: string, x: number, y: number, w: number, h: number, props: { [string]: any }): TextLabel
-		props.Name, props.Position, props.Size, props.Parent, props.Text = name, UDim2.fromOffset(x, y), UDim2.fromOffset(w, h), frame, ""
+		props.Name, props.Position, props.Size, props.Parent, props.Text, props.Font, props.ZIndex = name, UDim2.fromOffset(x, y), UDim2.fromOffset(w, h), props.Parent or frame, props.Text or "", UI.TitleFont, 8
 		return UI.label(props)
 	end
-	UI.create("ImageLabel", {
-		Name = "Icon", Position = UDim2.fromOffset(12, 14), Size = UDim2.fromOffset(46, 46), BackgroundTransparency = 1, Image = AssetIds.tenis or AssetIds.esteira, ScaleType = Enum.ScaleType.Fit, Parent = frame,
-	})
-	local speed = text("Speed", 60, 10, B.Left - 72, 54, { Font = UI.TitleFont, StrokeThickness = 4 })
-	local after = text("After", 14, 70, B.Left - 26, 22, { Font = UI.NumberFont, TextColor3 = C.Gain, StrokeThickness = 0 })
-	local title = text("Title", B.Left, 10, wide - 76, 30, { TextXAlignment = Enum.TextXAlignment.Left })
-	local level = text("Level", B.Left + wide - 70, 12, 70, 26, { TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = C.Action })
-	local rail = UI.create("Frame", {
-		Name = "Rail", Position = UDim2.fromOffset(B.Left, 45), Size = UDim2.fromOffset(wide, 24), BackgroundColor3 = C.Track, Parent = frame,
-	}, { UI.corner(10) })
-	local fill = UI.create("Frame", { Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.Action, BorderSizePixel = 0, Parent = rail }, { UI.corner(10) })
-	local goal = text("Goal", B.Left, 74, wide, 20, { Font = UI.NumberFont, TextColor3 = C.Mute, StrokeThickness = 0, TextXAlignment = Enum.TextXAlignment.Left })
-	local points = UI.label({ Name = "Points", Size = UDim2.fromScale(1, 1), Text = "", Font = UI.NumberFont, StrokeThickness = 2, ZIndex = 3, Parent = rail })
-	card = { frame = frame, title = title, level = level, speed = speed, after = after, goal = goal, fill = fill, points = points }
+	local x = B.Medal + 2 -- tudo que não é a medalha
+	local title = text("Title", x, 0, B.W - x - 14, 28, { TextXAlignment = Enum.TextXAlignment.Left, StrokeThickness = 4 })
+	local rail, fill, arrows = Toy.Bar(frame, { Name = "Rail", Position = UDim2.fromOffset(B.Medal / 2, 28), Size = UDim2.fromOffset(B.W - B.Medal / 2, B.Tube) }, C.Action, Color3.fromHex("#2F8DFF"), true)
+	local points = UI.label({ Name = "Points", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.54, 0.5), Size = UDim2.new(1, -110, 0, 30), Text = "", Font = UI.TitleFont, StrokeThickness = 3.5, ZIndex = 6, Parent = rail })
+	-- a medalha com o nível, na ponta do tubo
+	local medal = Toy.Image(frame, "Medal", "toy_medalha", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(B.Medal / 2, 28 + B.Tube / 2), Size = UDim2.fromOffset(B.Medal, B.Medal), ZIndex = 7 })
+	local level = text("Level", 16, 24, B.Medal - 32, 40, { StrokeThickness = 4, Parent = medal })
+	-- embaixo do tubo: o tênis, a velocidade de agora e a do próximo nível; do outro lado, a esteira que vem depois
+	local foot = 28 + B.Tube + 2
+	UI.icon({ Name = "Icon", Position = UDim2.fromOffset(x, foot - 1), Size = UDim2.fromOffset(28, 28), ZIndex = 8, Parent = frame }, AssetIds.tenis or AssetIds.esteira, "")
+	local speed = text("Speed", x + 32, foot, 50, 24, { StrokeThickness = 3, TextColor3 = Color3.fromHex("#5FE1FF"), TextXAlignment = Enum.TextXAlignment.Left })
+	local after = text("After", x + 84, foot, 92, 24, { TextColor3 = C.Gain, StrokeThickness = 3, TextXAlignment = Enum.TextXAlignment.Left })
+	local goal = text("Goal", x + 178, foot + 1, B.W - x - 190, 22, { StrokeThickness = 3, TextXAlignment = Enum.TextXAlignment.Right })
+	card = { frame = frame, title = title, level = level, medal = medal, speed = speed, after = after, goal = goal, fill = fill, arrows = arrows, points = points, last = 0 }
 end
 
 function TreadmillRun.Level(data: any)
@@ -412,6 +411,12 @@ local function step()
 		TreadmillFX.Rolling(m, if on then humanoid.WalkSpeed else nil)
 	elseif on then
 		TreadmillFX.Rolling(m, humanoid.WalkSpeed)
+	end
+	-- as setas de dentro da barra correm junto com a lona
+	local arrows = card and card.arrows
+	if on and arrows and not UI.lessMotion() then
+		local tile = arrows.TileSize.X.Offset
+		arrows.Position = UDim2.fromOffset(-tile + (os.clock() * humanoid.WalkSpeed * B.Belt) % tile, 0)
 	end
 	tell(on)
 	animate(character, humanoid, on)

@@ -35,10 +35,10 @@ local function addRow(body: Instance, index: number, image: string, color: Color
 		Name = titleKey,
 		Position = UDim2.fromOffset(0, (index - 1) * (S.RowH + S.RowGap)),
 		Size = UDim2.new(1, 0, 0, S.RowH),
-		BackgroundColor3 = C.NightRow,
+		BackgroundColor3 = C.Paper,
 		ZIndex = 3,
 		Parent = body,
-	}, { UI.corner(16), UI.border(C.Ink, 2) })
+	}, { UI.corner(16), UI.border(C.Ink, 3) })
 	PanelKit.Plate(row, "Plate", color, { Position = UDim2.fromOffset(12, (S.RowH - S.Icon) / 2), Size = UDim2.fromOffset(S.Icon, S.Icon), Radius = 14, ZIndex = 4 })
 	PanelKit.Sticker(row, "Icon", image, UDim2.fromOffset(12 + S.Icon / 2, S.RowH / 2 - 2), S.Icon + 6, 5, -4)
 	local left = S.Icon + 28
@@ -47,9 +47,9 @@ local function addRow(body: Instance, index: number, image: string, color: Color
 		props.TextXAlignment, props.ZIndex, props.Parent = Enum.TextXAlignment.Left, 4, row
 		UI.label(props)
 	end
-	text(12, 30, { Text = Locale.T(titleKey) })
+	text(12, 30, { Text = UI.upper(Locale.T(titleKey)), Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0 })
 	text(46, S.RowH - 50, {
-		Text = Locale.T(descKey), TextWrapped = true, TextScaled = false, TextSize = 22, Font = UI.NumberFont, TextColor3 = C.Mute,
+		Text = Locale.T(descKey), TextWrapped = true, TextScaled = false, TextSize = 22, Font = UI.NumberFont, TextColor3 = Color3.fromHex("#6A6190"),
 		TextYAlignment = Enum.TextYAlignment.Top, StrokeThickness = 0,
 	})
 	local button, state
@@ -58,9 +58,9 @@ local function addRow(body: Instance, index: number, image: string, color: Color
 		local on = isOn()
 		local edge = S.SwitchH / 2
 		local place = UDim2.new(if on then 1 else 0, if on then -edge else edge, 0.5, 0)
-		button.BackgroundColor3 = if on then C.Buy else C.Track
+		button.BackgroundColor3 = if on then C.Buy else C.Gray
 		state.Text = Locale.T(if on then "SETTINGS_ON" else "SETTINGS_OFF")
-		state.TextColor3 = if on then C.White else C.Mute
+		state.TextColor3 = C.White
 		state.Position = UDim2.new(0, if on then 10 else S.SwitchH, 0, 11)
 		if slide and not UI.lessMotion() then
 			TweenService:Create(knob, SLIDE, { Position = place }):Play()

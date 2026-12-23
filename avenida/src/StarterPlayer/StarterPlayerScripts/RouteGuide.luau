@@ -27,6 +27,8 @@ local Format = require(Shared:WaitForChild("Format"))
 local HeistBook = require(Shared:WaitForChild("HeistBook"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local RouteRules = require(Shared:WaitForChild("RouteRules"))
+local Skin = require(script.Parent:WaitForChild("Skin"))
+local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local UISound = require(script.Parent:WaitForChild("UISound"))
 local Wayfinder = require(script.Parent:WaitForChild("Wayfinder"))
@@ -86,60 +88,55 @@ function RouteGuide.StateOf(heist: HeistBook.Heist): (string, number?, number?)
 	})
 end
 
+local SOFT = Color3.fromHex("#6A6190") -- a letra pequena em cima do papel branco
+local METERS = 96
+
 ---------------------------------------------------------------------
 -- O cartão
 ---------------------------------------------------------------------
 
 local function build(screen: ScreenGui)
 	local frame = UI.create("Frame", {
-		Name = "Route", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, topY), Size = UDim2.fromOffset(S.W, S.H), BackgroundColor3 = C.Night, Visible = false, Parent = screen,
-	}, { UI.corner(18), UI.border(C.Action, 4) })
-	local rim = frame:FindFirstChildOfClass("UIStroke") :: UIStroke
-	UI.autoScale(frame)
-	local edge = (S.H - S.Icon) // 2
-	local plate = UI.create("Frame", {
-		Name = "Plate", Position = UDim2.fromOffset(edge, edge), Size = UDim2.fromOffset(S.Icon, S.Icon), BackgroundColor3 = C.Picked, Parent = frame,
-	}, { UI.corner(99) })
-	local icon = UI.create("ImageLabel", {
-		Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.86), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Parent = plate,
+		Name = "Route", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, topY), Size = UDim2.fromOffset(S.W, S.H), Visible = false, Parent = screen,
 	})
-	-- a agulha: um disco com uma seta de três riscos; gira o disco inteiro
-	local dial = UI.create("Frame", {
-		Name = "Dial", AnchorPoint = Vector2.new(1, 0.5), Size = UDim2.fromOffset(S.Needle, S.Needle), BackgroundColor3 = C.Ink, Parent = frame,
-	}, { UI.corner(99), UI.border(C.Picked, 2) })
-	local bars = {}
-	for i, b in { { 0.36, 0.4, 45, 0.44 }, { 0.64, 0.4, -45, 0.44 }, { 0.5, 0.55, 0, 0.56 } } do
-		bars[i] = UI.create("Frame", {
-			Name = "Bar" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(b[1], b[2]), Size = UDim2.fromScale(0.15, b[4]), Rotation = b[3], BorderSizePixel = 0, Parent = dial,
-		}, { UI.corner(4) })
-	end
-	local left = edge * 2 + S.Icon + 4
+	local rim = Toy.Plate(frame, C.Action)
+	UI.autoScale(frame)
+	-- o desenho do golpe pula para fora da placa
+	local icon = Toy.Image(frame, "Icon", "malote", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, S.Icon * 0.42, 0.5, -5), Size = UDim2.fromOffset(S.Icon, S.Icon), Rotation = -5, ScaleType = Enum.ScaleType.Fit, ZIndex = 4,
+	})
+	-- a bússola: o mostrador parado e a seta que gira
+	local dish = UI.create("Frame", { Name = "Dish", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(S.Needle, S.Needle), BackgroundTransparency = 1, ZIndex = 3, Parent = frame })
+	Toy.Image(dish, "Face", "toy_bussola", { Size = UDim2.fromScale(1, 1), ZIndex = 1 })
+	local dial = Toy.Image(dish, "Dial", "toy_seta", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.54, 0.54), ZIndex = 2 })
+	local left = S.Icon * 0.92 + 4
 	local function text(name: string, y: number, h: number, props: { [string]: any }): TextLabel
 		props.Name, props.Position, props.Parent = name, UDim2.fromOffset(left, y), frame
-		props.Size = UDim2.new(1, 0, 0, h)
+		props.Size, props.ZIndex, props.TextXAlignment = UDim2.new(1, 0, 0, h), 3, Enum.TextXAlignment.Left
 		return UI.label(props)
 	end
-	local title = text("Title", 7, 32, { Text = "", TextXAlignment = Enum.TextXAlignment.Left })
-	local caption = text("Caption", 39, 24, { Text = "", Font = UI.NumberFont, TextColor3 = C.Mute, TextXAlignment = Enum.TextXAlignment.Left, StrokeThickness = 0 })
+	local title = text("Title", 7, 28, { Text = "", Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0 })
+	local caption = text("Caption", 34, 22, { Text = "", Font = UI.NumberFont, TextColor3 = SOFT, StrokeThickness = 0 })
 	local meters = UI.label({
-		Name = "Meters", AnchorPoint = Vector2.new(1, 0.5), Size = UDim2.fromOffset(92, 34), Text = "", TextColor3 = C.Action, TextXAlignment = Enum.TextXAlignment.Right, Parent = frame,
+		Name = "Meters", AnchorPoint = Vector2.new(1, 0.5), Size = UDim2.fromOffset(METERS, 34), Text = "", Font = UI.TitleFont, TextColor3 = C.Action, StrokeThickness = 3.5, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3, Parent = frame,
 	})
-	local clear = UI.button({
-		Name = "Clear", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(S.Clear, S.Clear), BackgroundColor3 = C.Danger, Parent = frame,
-	}, "X", function()
+	local clear = UI.bare({
+		Name = "Clear", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(S.Clear, S.Clear), ZIndex = 5, Parent = frame,
+	}, "", function()
 		RouteGuide.Mark(nil)
 	end)
-	card = { frame = frame, rim = rim, icon = icon, dial = dial, bars = bars, title = title, caption = caption, meters = meters, clear = clear, left = left }
+	Toy.Image(clear, "Cross", "toy_xis", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.16, 1.16), ScaleType = Enum.ScaleType.Fit, ZIndex = 5 })
+	card = { frame = frame, rim = rim, icon = icon, dish = dish, dial = dial, title = title, caption = caption, meters = meters, clear = clear, left = left }
 end
 
--- o X só existe na rota escolhida; sem ele, a agulha e os metros vão para a ponta
+-- o X só existe na rota escolhida; sem ele, a bússola e os metros vão para a ponta
 local function place(withClear: boolean)
-	local right = if withClear then S.Clear + 22 else 12
+	local right = if withClear then S.Clear / 2 + 16 else 8
 	card.clear.Visible = withClear
-	card.dial.Position = UDim2.new(1, -right, 0.5, 0)
-	card.meters.Position = UDim2.new(1, -(right + S.Needle + 10), 0.5, 0)
-	local w = S.W - card.left - right - S.Needle - 92 - 20
-	card.title.Size, card.caption.Size = UDim2.fromOffset(w, 32), UDim2.fromOffset(w, 24)
+	card.dish.Position = UDim2.new(1, -right - S.Needle / 2, 0.5, 0)
+	card.meters.Position = UDim2.new(1, -(right + S.Needle + 8), 0.5, 0)
+	local w = S.W - card.left - right - S.Needle - METERS - 14
+	card.title.Size, card.caption.Size = UDim2.fromOffset(w, 28), UDim2.fromOffset(w, 22)
 end
 
 local function paint(goal: string?)
@@ -154,15 +151,10 @@ local function paint(goal: string?)
 		return
 	end
 	local color = if chased then C.Danger elseif carrying then C.Gain else C.Action
-	card.rim.Color = color
-	for _, bar in card.bars do
-		bar.BackgroundColor3 = color
-	end
+	card.rim(color)
+	card.dial.ImageColor3, card.meters.TextColor3 = Skin.Tint(color), color
 	card.icon.Image = AssetIds[if carrying then "kit_i_malote" else RouteGuide.Icon(goal)] or AssetIds.malote or ""
-	card.title.Text = Locale.T(if arrivedAt then "ROUTE_ARRIVED" elseif carrying then "ROUTE_CARRY" else "ROUTE_FOLLOW")
-	if not carrying and not arrivedAt then
-		card.title.Text = RouteGuide.Name(goal)
-	end
+	card.title.Text = UI.upper(if arrivedAt then Locale.T("ROUTE_ARRIVED") elseif carrying then Locale.T("ROUTE_CARRY") else RouteGuide.Name(goal))
 	local character = player.Character
 	local bag = tonumber(character and character:GetAttribute("Carrying")) or 0
 	card.caption.Text = if chased
@@ -170,7 +162,7 @@ local function paint(goal: string?)
 		elseif carrying then Locale.T("ROUTE_BAG", { amount = Format.Number(bag, 0, if Locale.Language() == "pt" then "." else ",") })
 		elseif arrivedAt then RouteGuide.Name(goal)
 		else Locale.T("ROUTE_FOLLOW")
-	card.caption.TextColor3 = if chased then C.Danger else C.Mute
+	card.caption.TextColor3 = if chased then C.Danger else SOFT
 	place(not carrying and arrivedAt == nil)
 	if new then
 		UI.popIn(frame)

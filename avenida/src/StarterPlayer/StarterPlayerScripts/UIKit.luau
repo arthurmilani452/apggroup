@@ -88,6 +88,7 @@ UIKit.Colors = {
 	Action = hex("Acao"),
 	Gain = hex("Ganho"),
 	Buy = hex("Compra"),
+	Off = hex("Desligado"),
 	Danger = hex("Perigo"),
 	Mute = hex("Apagado"),
 	Track = hex("Trilho"),
@@ -306,6 +307,12 @@ end
 -- a LuckiestGuy mora no alto da linha (as maiúsculas vão de 0 a 0,7 da altura): desce o texto para o meio
 function UIKit.level(label: TextLabel)
 	create("UIPadding", { Name = "Level", PaddingTop = UDim.new(0.13, 0), PaddingBottom = UDim.new(-0.13, 0), Parent = label })
+end
+
+-- em maiúsculas, com os acentos (o string.upper só conhece as letras sem acento)
+local ACCENTS = { ["á"] = "Á", ["à"] = "À", ["â"] = "Â", ["ã"] = "Ã", ["é"] = "É", ["ê"] = "Ê", ["í"] = "Í", ["ó"] = "Ó", ["ô"] = "Ô", ["õ"] = "Õ", ["ú"] = "Ú", ["ü"] = "Ü", ["ç"] = "Ç", ["ñ"] = "Ñ" }
+function UIKit.upper(text: string): string
+	return (string.gsub(string.upper(text), "[\194-\195][\128-\191]", ACCENTS))
 end
 
 function UIKit.label(props: { [string]: any }): TextLabel
@@ -539,6 +546,17 @@ function UIKit.button(props: { [string]: any }, text: string, onClick: () -> ())
 	if area then
 		UIKit.springy(btn, area)
 	end
+	return btn, txt
+end
+
+-- O botão sem caixa: o desenho é o botão. A mola, o toque, o som e o foco do controle continuam
+function UIKit.bare(props: { [string]: any }, text: string, onClick: () -> ()): (TextButton, TextLabel)
+	props.Skin = false
+	local btn, txt = UIKit.button(props, text, onClick)
+	btn.AutoButtonColor = false
+	btn.BackgroundTransparency = 1
+	btn.Lid:Destroy();
+	(btn:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
 	return btn, txt
 end
 

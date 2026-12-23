@@ -134,6 +134,20 @@ def base_panel_kinds():
     return kinds
 
 
+def base_panel_gains():
+    text = open(os.path.join(SRC, "StarterPlayer", "StarterPlayerScripts", "BasePanel.luau"), encoding="utf-8").read()
+    gains = re.findall(r'\{ Kind = "\w+", Icon =.*?Gain = "(\w+)"', text)
+    assert gains, "ganhos do BasePanel não achados"
+    return gains
+
+
+def treadmill_stages():
+    text = open(os.path.join(SRC, "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8").read()
+    stages = re.findall(r"^\t\t\{ Level = \d+", text[text.index("Config.Treadmill = {"):].split("\n}\n")[0], re.M)
+    assert stages, "as esteiras do Config.Treadmill.Stages não achadas"
+    return len(stages)
+
+
 def hud_counters():
     text = open(os.path.join(SRC, "StarterPlayer", "StarterPlayerScripts", "Hud.luau"), encoding="utf-8").read()
     m = re.search(r"local COUNTERS = \{([^}]*)\}", text)
@@ -185,14 +199,12 @@ def prefix_rules():
         "HUD_DEC_": config_ids("Decoders", True),
         "HUD_PIS_": config_ids("Pistons", True),
         "HUD_ICON_": hud_counters(),
-        "HOUSE_": config_ids("House", False),
-        "FENCE_": config_ids("Fence", False),
         "TUT_": [str(n) for n in range(1, config_number("Tutorial", "Steps") + 1)],
         "ZONE_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
         "BASE_ROW_": base_panel_kinds(),
         "BASE_ICON_": base_panel_kinds(),
-        "BASE_GAIN_": ["Slots", "Vault", "Gate", "Income", "Rate", "Stamina"],
-        "BASE_STAT_": ["VAULT", "INCOME", "SECURITY"],
+        "BASE_NEXT_": base_panel_gains(),
+        "TREAD_NAME_": [str(n) for n in range(1, treadmill_stages() + 1)],
         "FEEDBACK_SAY_": [str(n) for n in range(1, 6)],
         "STORE_": store_keys(),
         "STYLE_": skate_styles(),
@@ -317,7 +329,7 @@ def test_collector_finds_the_usual_places():
                 "NO_MONEY", "GO_HOME", "BASE_SHIELD", "TAB_WEAPONS", "SHOP_POINTS", "HUD_PARTS", "SOON", "SIGN_JUNKSHOP",
                 "GAME_NAME", "ZONE_1"):
         assert key in keys, "o coletor não achou " + key
-    for prefix in ("WEAPON_", "SHOP_", "HUD_DEC_", "HOUSE_", "FENCE_", "TUT_", "SIGN_", "ZONE_"):
+    for prefix in ("WEAPON_", "SHOP_", "HUD_DEC_", "BASE_NEXT_", "TREAD_NAME_", "TUT_", "SIGN_", "ZONE_"):
         assert prefix in prefixes, "o coletor não achou o prefixo " + prefix
 
 

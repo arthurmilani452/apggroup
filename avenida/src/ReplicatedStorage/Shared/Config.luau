@@ -933,7 +933,7 @@ Config.UI = {
 		Preto = "#000000", Sombra = "#070B18", Branco = "#FFFFFF",
 		-- telas novas (Ferro-Velho, entrega e o topo dos painéis): tinta, noite, papel, e uma cor para cada recado
 		Tinta = "#0E1027", Noite = "#171B39", NoiteClara = "#242C54", Escolhido = "#3B4785", Papel = "#FFF5DA",
-		Acao = "#FFCE22", Ganho = "#50F994", Compra = "#35D97C", Perigo = "#FF3455", Apagado = "#A9B4DE", Trilho = "#05060F", Hoje = "#56609A",
+		Acao = "#FFCE22", Ganho = "#50F994", Compra = "#4FE266", Perigo = "#FF3455", Desligado = "#BFC5DB", Apagado = "#A9B4DE", Trilho = "#05060F", Hoje = "#56609A",
 	},
 	-- o toque dos botões e o abrir e fechar (as contas ficam em Shared/MotionRules)
 	Motion = {
@@ -953,26 +953,22 @@ Config.UI = {
 	Delivery = { W = 640, HeadH = 146, Tile = 104, NameH = 32, Gap = 14, Pad = 14, BurstW = 336, PartsColor = "#56609A", Count = 0.5, Step = 0.14, Life = 4.4, Settle = 0.1, OrbitGrace = 0.7 },
 	TopInset = 58, -- a barra do Roblox ocupa ~58 px no topo
 	Scale = { Min = 0.55, Max = 1.25, RefW = 1280, RefH = 720, SkipMul = 1.8 }, -- UIScale automático (celular/PC); SkipMul: o botão Pular (46 de altura) fica com 46 x 0,55 x 1,8 = 45 pt no celular 844 x 390
+	-- a tela do jogo, sem caixas: o malote e o dinheiro, o tubo do fôlego e os desenhos soltos com o nome embaixo. No computador os três
+	-- grandes ficam em pé, um embaixo do outro (Step); com toque, ou em tela baixa (TallView px de altura), ficam deitados (Col), longe do direcional
 	Hud = {
-		Margin = 8,
-		Gap = 6,
-		ChipW = 260,
-		WalletH = 64,
-		IncomeH = 26,
-		StaminaH = 28,
-		BaseH = 82, -- a linha de cima: Base, Golpes e LOJA
-		SmallH = 46, -- a de baixo: Ajustes, Opinião e a POSE do VIP
-		CounterH = 46,
-		BagSize = 86, -- o malote da carteira
-		BigIcon = 66, -- o desenho dos botões grandes
+		Margin = 10, Gap = 6, W = 260,
+		Bag = 72, MoneyH = 44, IncomeH = 23, Shoe = 54, SpeedH = 36, TubeH = 46, Heart = 56, -- SpeedH: a linha do tênis com a velocidade de agora
+		Top = 164, Icon = 78, Name = 26, Step = 92, Col = 86, Small = 46, SmallStep = 54, Badge = 28,
+		Token = 60, CounterH = 46, TallView = 620,
 	},
-	Stock = { W = 312, TimerH = 34, ShopH = 34, Pad = 5, Dot = 17, DotsW = 84 }, -- o chip do relógio e do estoque no topo do meio (parte D, Task 2); TimerH + ShopH: a linha da loja só aparece dentro de uma zona
+	-- a placa de rua do topo (quanto falta para as lojas encherem e, dentro de uma zona, o que ainda tem na loja dela), pendurada em correntes
+	Stock = { W = 336, TimerH = 28, ShopH = 32, Pad = 14, Dot = 17, DotsW = 84, Slice = 0.66, Chain = 19, Link = 58, Links = 3 },
 	Attack = { W = 140, H = 76, RightInset = 28, BottomInset = 200, ScaleMul = 1.7 }, -- botão ATACAR no celular (acima do pulo); ScaleMul compensa a escala mínima da tela (celular 844 x 390: 76 x 0,55 x 1,7 = 71 pt, mais que o pulo do Roblox)
 	Ammo = { W = 180, H = 40, Bottom = 84 }, -- contador de balas da Pistola: no meio de baixo, acima da barra de ferramentas
 	-- os botões da fuga (EscapeBar): no PC, no canto de baixo à direita. TouchSmall e TouchBig: recuo da direita e de baixo no celular (até
 	-- SmallScreen px no lado menor o pulo do Roblox é pequeno: a barra fica entre ele e o ATACAR; no tablet, à esquerda do pulo).
 	-- TouchMul compensa a escala mínima (72 x 0,55 x 1,3 = 51 pt)
-	Escape = { Size = 72, Gap = 8, Right = 20, Bottom = 24, TouchMul = 1.3, SmallScreen = 500, TouchSmall = { 28, 130 }, TouchBig = { 196, 60 }, CountW = 44, CountH = 24, KeySize = 22 },
+	Escape = { Size = 76, Gap = 6, Right = 20, Bottom = 24, TouchMul = 1.3, SmallScreen = 500, TouchSmall = { 28, 130 }, TouchBig = { 196, 60 }, CountW = 44, CountH = 28, KeySize = 26 },
 	Toast = { Duration = 2.5, Max = 4, Width = 440, Height = 44, Gap = 6, Fade = 0.4, Margin = 8 },
 	-- Painéis (Base e Ferro-Velho): tamanhos em pixels de referência (1280 x 720); no celular deitado o painel usa até MaxHeightFrac da altura
 	Panel = {
@@ -992,34 +988,33 @@ Config.UI = {
 		Base = { W = 900, H = 540, TallH = 1090, NarrowW = 800, Gap = 8, CardH = 252, Window = 150, Icon = 118, ButtonH = 52, StatsH = 58, RowGap = 16, CardStep = 0.05 },
 		-- Ferro-Velho: uma arma grande por vez. No celular a escala é 0,55: texto com 22 ou mais aqui dá 12 px na tela
 		Shop = {
-			W = 1100, H = 620, TallH = 1200, -- TallH: altura com o celular em pé
-			NarrowW = 900, NarrowRowW = 280, -- painel mais estreito que isto: a lista vira uma faixa no topo
-			TabW = 66, TabH = 54, TabGap = 8, ChipW = 104, WalletW = 170, ChipH = 46,
-			ListW = 304, RowH = 74, RowGap = 8, RowIcon = 58, -- a lista de armas
-			CardSize = 322, BarH = 104, BuyW = 300, -- a largura do cartão da peça, a barra de baixo e o botão
-			DoorFirst = 0.9, DoorNext = 0.2, -- a porta de aço: na primeira vez da sessão bate e sobe; depois sobe direto
-			Drop = 0.3, Bars = 0.35, Stamp = 1.3, -- a arma cai no cartão; as barras correm; o carimbo fica
-			Spin = 0.7, -- a arma gira sozinha (radianos por segundo)
-			CardColors = {
+			W = 980, H = 590, TallH = 1080, NarrowW = 800, -- TallH: altura com o celular em pé; mais estreito que NarrowW, a escolhida vai para cima
+			TabW = 124, TabH = 54, TabIcon = 58, TabGap = 10, Gap = 18, Sink = 22, -- Sink: quanto as abas e o botão descem para cima da faixa do pé
+			CardW = 300, CardTall = 500, ChipH = 30, BuyH = 66, BarStep = 29, TubeH = 25, -- a coluna da peça escolhida
+			TagW = 104, TagH = 38, -- a etiqueta do preço
+			CardColors = { -- a cor de cada peça (o cartão da entrega usa)
 				Soco = "#FF9A2E", Chinelo = "#19C7EA", TacoMadeira = "#C5DF1E", PeDeCabra = "#2F8DF0", Estilingue = "#A06BE8", TacoAluminio = "#F04A92", Pistola = "#FF6A5A",
 				Ferro = "#8FA3C8", Aco = "#3A78FF", Blindado = "#FFB020", Comum = "#35D97C", Raro = "#3A78FF", Epico = "#A06BE8",
 				Smoke = "#8E7BFF", Banana = "#19C7EA", Skate = "#FF6A5A",
 			},
+			DoorFirst = 0.9, DoorNext = 0.2, -- a porta de aço: na primeira vez da sessão bate e sobe; depois sobe direto
+			Drop = 0.3, Bars = 0.35, Stamp = 1.3, -- a arma cai no cartão; as barras correm; o carimbo fica
+			Spin = 0.7, -- a arma gira sozinha (radianos por segundo)
 		},
 		TabTween = 0.25,
 	},
-	-- a LOJA de Robux: quatro cartões (em pé, dois por linha) e a escolha do skate (o palco 3D e os estilos do lado; em pé, embaixo)
+	-- a LOJA de Robux: a vitrine com quatro cartelas (em pé, duas por linha) e a escolha do skate (o palco 3D e os estilos do lado; em pé, embaixo)
 	Store = {
-		W = 1080, H = 610, TallH = 1176, NarrowW = 900, NoteH = 34, Gap = 14, CardStep = 0.06, Spin = 0.9,
-		CardH = 446, PicH = 196, ButtonH = 60,
-		StageW = 480, StageTall = 420, TileH = 104,
+		W = 900, H = 540, TallH = 860, NarrowW = 800, Gap = 12, CardStep = 0.06, Spin = 0.9,
+		CardH = 296, PicY = 32, ButtonH = 54, Hang = 20, CardArt = 0.8, NoteY = 32, -- Hang: quanto o botão passa do pé da cartela; NoteY: o aviso na base
+		StageW = 270, StageTall = 230, TileH = 78,
 		SwapEvery = 1.6, -- no cartão, o skate troca de estilo a cada tantos s
-		Plates = { Vip = "#8A4BFF", Skate = "#19C7EA", Party = "#FF5AA0", Private = "#35A862" },
+		Plates = { Vip = "#8A4BFF", Skate = "#2FA8FF", Party = "#FF8A1F", Private = "#35B862" },
 	},
 	Settings = { W = 720, H = 500, RowH = 92, RowGap = 12, Icon = 68, SwitchW = 116, SwitchH = 52 }, -- painel de Ajustes (4 linhas: gráficos, som, setas e movimento)
 	-- os Golpes: o mural com a foto de cada loja. Em pé (mais estreito que NarrowW) cabem duas por linha
 	Phone = { W = 900, H = 560, TallH = 1180, NarrowW = 800, Cols = 4, NarrowCols = 2, Photo = 0.76, NarrowPhoto = 1.06, Gap = 8, CardStep = 0.03, Tick = 0.5 },
-	Feedback = { W = 680, H = 590, Face = 148, BalloonH = 108, StarSize = 118, StarGap = 6, BoxH = 126, ButtonH = 62 }, -- painel de Opinião (o ladrãozinho que pergunta, estrelas, texto, Enviar)
+	Feedback = { W = 680, H = 612, Face = 148, BalloonH = 108, StarSize = 118, StarGap = 6, BoxH = 126, ButtonH = 62 }, -- painel de Opinião (o ladrãozinho que pergunta, estrelas, texto, Enviar)
 	-- celular: todo botão (painéis, abas, X, Base, Ajustes) pega o toque numa área de pelo menos MinPx px na tela,
 	-- já com o UIScale (a área invisível cresce em volta do botão; o desenho não muda)
 	Touch = { MinPx = 45 }, -- 44 e 1 de folga para o arredondamento do UIScale
@@ -1145,8 +1140,8 @@ Config.FX.Treadmill = {
 	-- a placa de melhorar o treino, ao lado da própria esteira (no frame dela): só o dono vê
 	Sign = { X = -1, Z = 6.8, Turn = 35, W = 5, H = 3.1, Up = 3.1, Far = 70 },
 	Tag = { W = 260, H = 74, Up = 1.4, Far = 90 }, -- o nome e o "+10/passo" em cima de cada esteira
-	-- a barra de baixo: à esquerda (Left de largura) o tênis e a velocidade de agora, bem grande; à direita o nome, o nível e quanto falta
-	Bar = { W = 500, H = 106, Left = 150, Bottom = 118, TouchBottom = 26 },
+	-- a barra de baixo, só para quem está em cima da esteira: a medalha do nível, o nome, o tubo (Tube de altura) e, embaixo, a velocidade e a meta
+	Bar = { W = 520, H = 112, Medal = 88, Tube = 54, Belt = 3.2, Bottom = 100, TouchBottom = 20 },
 }
 Config.FX.Shake.Smoke = 0.2
 Config.FX.Shake.Slip = 0
@@ -1217,7 +1212,7 @@ Config.Route = {
 	Chevron = { Count = 11, Spacing = 5, Speed = 7, Range = 54, Size = { 0.5, 0.3, 2.2 }, Arm = 1.6, FootDrop = 2.6, Lift = 0.3 },
 	Fly = 0.26, -- o desenho do golpe voa do celular até o cartão
 	-- o cartão do topo, em pixels da tela de referência
-	Card = { W = 500, H = 70, Icon = 58, Needle = 54, Clear = 46, Gap = 14 },
+	Card = { W = 470, H = 62, Icon = 88, Needle = 54, Clear = 46, Gap = 16 },
 }
 
 -- Cutscenes (GDD 13.5): tudo em segundos, studs e graus. Pos/Look em coordenadas do mundo (a avenida corre no +X).

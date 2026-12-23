@@ -49,6 +49,7 @@ def build_script():
     client = [("UISound", game_check.read(os.path.join(CLIENT, "UISound.luau"))),
               ("Skin", game_check.read(os.path.join(CLIENT, "Skin.luau"))),
               ("UIKit", game_check.read(os.path.join(CLIENT, "UIKit.luau"))),
+              ("Toy", game_check.read(os.path.join(CLIENT, "Toy.luau"))),
               ("MuseumScreen", game_check.read(os.path.join(CLIENT, "MuseumScreen.luau"))),
               ("Comic", game_check.read(os.path.join(CLIENT, "Comic.luau"))),
               ("MuseumGame", game_source()),

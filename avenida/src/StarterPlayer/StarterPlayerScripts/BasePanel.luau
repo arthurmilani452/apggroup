@@ -104,7 +104,7 @@ local function refresh()
 		local valid, cost, reason = PurchaseRules.Validate(snap, card.Kind, nil)
 		local price = if cost then cost.Money else Formulas.UpgradeCost(card.Kind, level + 1)
 		local top = reason == "MAX_LEVEL" or price == nil
-		card.Next.Text = Locale.T("BASE_NEXT_" .. card.Gain, { n = gives(card.Kind, if top then level else level + 1) })
+		card.Next.Text = UI.upper(Locale.T("BASE_NEXT_" .. card.Gain, { n = gives(card.Kind, if top then level else level + 1) }))
 		PanelKit.Style(card.Button, card.Price, if valid then "green" else "gray", if top then Locale.T("BASE_MAX") else PanelKit.Money(price or 0))
 	end
 end
@@ -113,6 +113,8 @@ local function buildCard(list: Instance, order: number, def: any): RowUi
 	local frame = UI.create("Frame", { Name = "Row" .. def.Kind, BackgroundTransparency = 1, ZIndex = 4, Parent = list })
 	-- a janela, com o desenho saindo dela
 	Toy.Image(frame, "Window", "toy_janela_" .. order, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(B.Window, B.Window), ZIndex = 4 })
+	-- a sombra fica atrás da janela: filha dela, sairia por cima da imagem
+	Toy.Shadow(UI.create("Frame", { Name = "Under", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(B.Window, B.Window), BackgroundTransparency = 1, ZIndex = 3, Parent = frame }), 0.62, 6, 6)
 	if AssetIds[def.Icon] then
 		PanelKit.Sticker(frame, "Icon", def.Icon, UDim2.new(0.5, 0, 0, B.Window * 0.47), B.Icon, 5)
 	else
@@ -126,7 +128,7 @@ local function buildCard(list: Instance, order: number, def: any): RowUi
 		props.Name, props.Position, props.Size, props.Font, props.ZIndex, props.Parent = name, UDim2.fromOffset(0, y), UDim2.new(1, 0, 0, h), UI.TitleFont, 5, frame
 		return UI.label(props)
 	end
-	label("Title", B.Window - 3, 26, { Text = Locale.T("BASE_ROW_" .. def.Kind), StrokeThickness = 3 })
+	label("Title", B.Window - 3, 26, { Text = UI.upper(Locale.T("BASE_ROW_" .. def.Kind)), StrokeThickness = 3 })
 	local nextLabel = label("Next", B.Window + 23, 23, { Text = "", TextColor3 = C.Gain, StrokeThickness = 3 })
 	local button: TextButton, price: TextLabel
 	button, price = UI.button({

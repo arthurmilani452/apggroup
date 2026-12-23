@@ -45,7 +45,7 @@ local NEEDED = {
 	"toy_placa", "toy_placa_aro", "toy_tubo", "toy_cheio", "toy_xis",
 }
 -- não fazem falta para vestir, mas já ficam baixadas para a hora em que aparecem
-local WARM = { "kit_estouro", "kit_i_estrela", "toy_foto", "toy_pino", "toy_rua", "toy_corrente", "toy_etiqueta", "toy_cartela", "toy_parafuso", "toy_janela_1", "toy_janela_2", "toy_janela_3", "toy_janela_4", "toy_janela_5" } -- não fazem falta para vestir, mas já ficam baixadas para a hora em que aparecem
+local WARM = { "kit_estouro", "kit_i_estrela", "toy_foto", "toy_pino", "toy_rua", "toy_corrente", "toy_etiqueta", "toy_cartela", "toy_parafuso", "toy_sombra", "toy_rabisco", "toy_barra", "toy_barra_aro", "toy_barra_vidro", "toy_geleia", "toy_setas", "toy_medalha", "toy_bussola", "toy_seta", "toy_janela_1", "toy_janela_2", "toy_janela_3", "toy_janela_4", "toy_janela_5" }
 local LIP = Config.UI.Motion.Lip
 local MIN_RADIUS = 8 -- canto menor que isto é tracinho de enfeite, não cartão
 local TRIES, RETRY = 4, 6 -- quantas vezes tenta baixar as imagens, e de quantos em quantos segundos
@@ -75,19 +75,25 @@ function Skin.Deep(color: Color3): Color3
 	return Color3.fromHSV(h, math.min(1, s * 1.1), v * 0.64)
 end
 
+-- as peças brancas são um pouco cinza (TINGE no pecas.py), para a luz ter para onde subir: a tinta compensa, e a cor na tela é a pedida
+function Skin.Tint(color: Color3): Color3
+	local k = 1 / 0.96
+	return Color3.new(math.min(1, color.R * k), math.min(1, color.G * k), math.min(1, color.B * k))
+end
+
 local function faded(color: Color3): boolean -- cinza (indisponível): sem o risco de luz
 	local _, s, v = color:ToHSV()
-	return s < 0.32 and v < 0.95
+	return s < 0.32 and v < 0.7
 end
 
 local function paint(look: Look)
 	local color, alpha = look.Target.BackgroundColor3, look.Alpha
 	local plain = faded(color)
 	if look.Fill then
-		look.Fill.ImageColor3, look.Fill.ImageTransparency = color, alpha
+		look.Fill.ImageColor3, look.Fill.ImageTransparency = Skin.Tint(color), alpha
 	end
 	if look.Foot then
-		look.Foot.ImageColor3, look.Foot.ImageTransparency = Skin.Deep(color), alpha
+		look.Foot.ImageColor3, look.Foot.ImageTransparency = Skin.Tint(Skin.Deep(color)), alpha
 	end
 	if look.Light then
 		look.Light.ImageTransparency = 0.45 + 0.55 * alpha
@@ -248,6 +254,11 @@ function Skin.FadeOut(target: GuiObject, info: TweenInfo)
 		local stroke = target:FindFirstChildOfClass("UIStroke")
 		if stroke then
 			TweenService:Create(stroke, info, { Transparency = 1 }):Play()
+		end
+		for _, image in target:GetChildren() do -- a plaquinha (Toy.Plate) é feita de imagens
+			if image:IsA("ImageLabel") then
+				TweenService:Create(image, info, { ImageTransparency = 1 }):Play()
+			end
 		end
 		return
 	end

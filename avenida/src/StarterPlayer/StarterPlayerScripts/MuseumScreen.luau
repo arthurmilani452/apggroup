@@ -18,6 +18,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local MuseumScreen = {}
@@ -90,12 +91,10 @@ function MuseumScreen.Build(parent: Instance, onKey: (number) -> ()): any
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -M.Bottom),
 		Size = UDim2.fromOffset(M.W, M.H),
-		BackgroundColor3 = C.Panel,
-		BorderSizePixel = 0,
 		Active = true, -- o toque na janela não vira toque no mundo
 		Parent = parent,
-	}, { UI.corner(20), UI.border(C.Gold, 4) })
-	local border = root:FindFirstChildOfClass("UIStroke") :: UIStroke
+	})
+	local rim = Toy.Plate(root, C.Action, 0.8)
 	UI.autoScale(root)
 	handle.Root = root
 
@@ -103,8 +102,9 @@ function MuseumScreen.Build(parent: Instance, onKey: (number) -> ()): any
 		Name = "Title",
 		Position = UDim2.fromOffset(20, 10),
 		Size = UDim2.new(1, -40, 0, 32),
-		Text = Locale.T("MUSEUM_TITLE"),
-		TextColor3 = C.Gold,
+		Text = UI.upper(Locale.T("MUSEUM_TITLE")),
+		Font = UI.TitleFont,
+		TextColor3 = C.Action,
 		Parent = root,
 	})
 
@@ -196,8 +196,8 @@ function MuseumScreen.Build(parent: Instance, onKey: (number) -> ()): any
 		Position = UDim2.new(0, 20, 1, -8),
 		Size = UDim2.new(1, -40, 0, 20),
 		Text = Locale.T("MUSEUM_HINT"),
-		TextColor3 = C.TextSoft,
-		StrokeThickness = 1.5,
+		TextColor3 = Color3.fromHex("#6A6190"),
+		StrokeThickness = 0,
 		Parent = root,
 	})
 
@@ -303,12 +303,12 @@ function MuseumScreen.Build(parent: Instance, onKey: (number) -> ()): any
 	end
 
 	function handle.Win()
-		border.Color = C.Green
+		rim(C.Buy)
 		targetBorder.Color = C.Green
 	end
 
 	function handle.Fail()
-		border.Color = C.Red
+		rim(C.Danger)
 		targetBorder.Color = C.Red
 		target.BackgroundColor3 = C.Red
 		if not calm then

@@ -11,7 +11,7 @@ sys.dont_write_bytecode = True
 import bpy
 import addon_utils
 addon_utils.enable('cycles', default_set=True)
-from PIL import Image, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 import numpy as np
 U = 0.01
 MATS = {}
@@ -94,7 +94,13 @@ def tube(pts, r, c, kind='plastico', cyc=False):
 def screw(x, y, z, r=9, c='#C9D3E6'):
     ball(x, y, z, r, c, 'metal', sz=.55); box(x-r*.62, y-r*.14, r*1.24, r*.28, z+r*.42, r*.2, '#4A5470', r=1, bevel=.5, rot=35, pivot=(x, y))
 
-def render(path, x, y, w, h, scale=1.0, samples=32, outline=6, ink=(27, 17, 40), shadow=True):
+def buraco(a):
+    """O que fica dentro da moldura: tudo que não se alcança pelo canto da imagem."""
+    fora = a.copy(); ImageDraw.floodfill(fora, (0, 0), 128)
+    return fora.point(lambda v: 255 if v == 0 else 0)
+
+
+def render(path, x, y, w, h, scale=1.0, samples=32, outline=6, ink=(27, 17, 40), furo=True):
     sc = bpy.context.scene
     cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); cam.data.type = 'ORTHO'; cam.data.ortho_scale = max(w, h)*U; cam.data.clip_end = 200
     cam.location = ((x+w/2)*U, -(y+h/2)*U, 40); sc.collection.objects.link(cam); sc.camera = cam
@@ -113,5 +119,11 @@ def render(path, x, y, w, h, scale=1.0, samples=32, outline=6, ink=(27, 17, 40),
     im = Image.open(path).convert('RGBA')
     if outline:
         a = im.getchannel('A').point(lambda v: 255 if v > 110 else 0); n = outline*scale
-        big = a.filter(ImageFilter.GaussianBlur(n*.62)).point(lambda v: min(255, max(0, (v-10)*16))); b = Image.new('RGBA', im.size, (*ink, 0)); b.putalpha(big); b.alpha_composite(im); im = b
+        if not furo:  # sem contorno na beirada de dentro: o buraco conta como cheio
+            dentro = buraco(a); a = ImageChops.lighter(a, dentro)
+        big = a.filter(ImageFilter.GaussianBlur(n*.62)).point(lambda v: min(255, max(0, (v-10)*16))); b = Image.new('RGBA', im.size, (*ink, 0)); b.putalpha(big); b.alpha_composite(im)
+        if not furo:  # e a moldura faz sombra no que está atrás dela
+            alto = im.getchannel('A'); som = ImageChops.multiply(ImageChops.offset(alto, 0, round(5*scale)).filter(ImageFilter.GaussianBlur(6*scale)), dentro).point(lambda v: v*.62)
+            b.putalpha(ImageChops.lighter(ImageChops.subtract(b.getchannel('A'), ImageChops.subtract(dentro, alto)), som)); b.alpha_composite(im)
+        im = b
     im.save(path)

@@ -19,11 +19,11 @@ from swap import anchor, hitbox
 
 SCALE = 0.95  # o painel inteiro tem 14 x 13 no modelo: os dois deixam a pista da avenida livre no meio
 FLOOR = 0.15  # o anel de fora do piso da praça (nos de dentro, até 0,1 mais altos, o pé entra um pouco)
-AIM = (0.0, 14.0)  # para onde os dois olham: entre o disco de nascer e o chafariz
+TURN = 90.0  # os dois olham reto para a praça, alinhados com o arco: mesma altura, mesma distância e o mesmo giro
 # (nome, a chave do título, o texto do editor, x, z)
 BOARDS = (
     ("Board_Now", "RANKING_TITLE_NOW", "OS MAIS RICOS", 41.5, -20.0),
-    ("Board_Week", "RANKING_TITLE_WEEK", "OS QUE MAIS GANHARAM NA SEMANA", 41.5, 20.0),
+    ("Board_Week", "RANKING_TITLE_WEEK", "TOP DA SEMANA", 41.5, 20.0),
 )
 ROWS = 10
 STATUE_Y = 13.0  # o alto do painel (na escala 1), no modelo e nos blocos
@@ -36,8 +36,8 @@ PPS = 45.0
 
 
 def yaw(x, z):
-    """O giro (graus) do painel em (x, z) para a frente dele (-Z) olhar o AIM."""
-    return math.degrees(math.atan2(x - AIM[0], z - AIM[1]))
+    """O giro (graus) do painel em (x, z): a frente dele (-Z) olha para o oeste, reto para a praça. Igual nos dois."""
+    return TURN
 
 
 def _label(name, x, y, w, h, color, align=2, text="", key=None):

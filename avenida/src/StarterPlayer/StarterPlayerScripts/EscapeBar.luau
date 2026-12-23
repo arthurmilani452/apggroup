@@ -28,13 +28,12 @@ local E = Config.Escape
 local L = Config.UI.Escape
 local player = Players.LocalPlayer
 local ICON = { Smoke = "fumaca", Banana = "casca_banana", Skate = "skate" }
-local COLOR = { Smoke = C.Purple, Banana = C.Gold, Skate = C.Blue }
 
 local remote: RemoteFunction? = nil
 local row: Frame? = nil
 local leave: TextButton? = nil
 local leaveText: TextLabel? = nil
-local slots: { [string]: { Button: TextButton, Count: TextLabel? } } = {}
+local slots: { [string]: { Button: TextButton, Icon: any, On: Frame, Count: TextLabel? } } = {}
 local own: { [string]: any } = {}
 local seen: { [string]: boolean } = {} -- já teve nesta partida: continua na barra com o 0
 local busy = false
@@ -77,16 +76,12 @@ local function refresh()
 		local n = countOf(kind)
 		local ready = EscapeRules.CanUse(kind, n, knocked, hidden)
 		slot.Button.Visible = seen[kind] == true
-		slot.Button.BackgroundColor3 = if ready then COLOR[kind] else C.Gray
-		UI.fade(slot.Button, if ready then 0 else 0.25)
+		slot.Icon.ImageColor3, slot.Icon.ImageTransparency = if ready then C.White else C.Gray, if ready then 0 else 0.35
 		if slot.Count then
 			slot.Count.Text = "x" .. n
 			slot.Count.TextColor3 = if n > 0 then C.White else C.Red
 		end
-		local border = slot.Button:FindFirstChildOfClass("UIStroke")
-		if border and kind == "Skate" then
-			border.Color = if flag("Skate") then C.Green else C.Dark
-		end
+		slot.On.Visible = kind == "Skate" and flag("Skate")
 	end
 	bar.Visible = not hidden and next(seen) ~= nil
 	out.Visible = hidden and hidePlace() ~= nil
@@ -149,34 +144,27 @@ local function build(gui: ScreenGui)
 	row = bar
 	for i, kind in E.Order do
 		local button, text
-		button, text = UI.button({
-			Name = kind,
-			LayoutOrder = i,
-			Size = UDim2.fromOffset(L.Size, L.Size),
-			BackgroundColor3 = COLOR[kind],
-			Visible = false,
-			Parent = bar,
-		}, "", function()
+		button, text = UI.bare({ Name = kind, LayoutOrder = i, Size = UDim2.fromOffset(L.Size, L.Size), Visible = false, Parent = bar }, "", function()
 			press(kind)
 		end)
 		text.Visible = false
 		button:SetAttribute("PressSound", "") -- quem faz barulho é a fumaça, a casca ou o skate
-		UI.icon({
-			Name = "Icon",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.46),
-			Size = UDim2.fromScale(0.78, 0.78),
-			StrokeThickness = 1.5,
-			Parent = button,
-		}, AssetIds["kit_i_" .. ICON[kind]] or AssetIds[ICON[kind]], Locale.T("ESCAPE_" .. kind))
+		-- a roda verde atrás do skate enquanto ele está em cima dele
+		local on = UI.create("Frame", { Name = "On", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.96, 0.96), BackgroundColor3 = C.Buy, BackgroundTransparency = 0.35, Skin = false, Visible = false, Parent = button }, {
+			UI.corner(L.Size), UI.border(C.White, 3),
+		})
+		local icon = UI.icon({
+			Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromScale(0.94, 0.94), StrokeThickness = 1.5, ZIndex = 2, Parent = button,
+		}, AssetIds[ICON[kind]] or AssetIds["kit_i_" .. ICON[kind]], Locale.T("ESCAPE_" .. kind))
 		local count = nil
 		if kind ~= "Skate" then
 			count = UI.label({
 				Name = "Count",
 				AnchorPoint = Vector2.new(1, 1),
-				Position = UDim2.new(1, -4, 1, -6),
+				Position = UDim2.new(1, 2, 1, 4),
 				Size = UDim2.fromOffset(L.CountW, L.CountH),
 				Font = UI.TitleFont,
+				StrokeThickness = 3.5,
 				TextXAlignment = Enum.TextXAlignment.Right,
 				Text = "x0",
 				ZIndex = 3,
@@ -184,22 +172,9 @@ local function build(gui: ScreenGui)
 			})
 		end
 		if UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then
-			local key = UI.label({
-				Name = "Key",
-				Position = UDim2.fromOffset(4, 4),
-				Size = UDim2.fromOffset(L.KeySize, L.KeySize),
-				BackgroundTransparency = 0,
-				BackgroundColor3 = C.White,
-				TextColor3 = C.Ink,
-				StrokeThickness = 0,
-				Text = E.Keys[kind],
-				ZIndex = 3,
-				Parent = button,
-			})
-			UI.corner(6).Parent = key
-			UI.border(C.Ink, 2).Parent = key
+			UI.label({ Name = "Key", Position = UDim2.fromOffset(0, -4), Size = UDim2.fromOffset(L.KeySize, L.KeySize), Font = UI.TitleFont, TextColor3 = C.Action, StrokeThickness = 3.5, Text = E.Keys[kind], ZIndex = 3, Parent = button })
 		end
-		slots[kind] = { Button = button, Count = count }
+		slots[kind] = { Button = button, Icon = icon, On = on, Count = count }
 	end
 	local out, label = UI.button({
 		Name = "EscapeLeave",

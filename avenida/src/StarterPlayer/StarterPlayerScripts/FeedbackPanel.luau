@@ -113,19 +113,19 @@ function FeedbackPanel.Open()
 		Name = "Paper",
 		Position = UDim2.fromOffset(0, F.Face + F.StarSize + 16),
 		Size = UDim2.new(1, 0, 0, F.BoxH),
-		BackgroundColor3 = C.NightRow,
+		BackgroundColor3 = C.White,
 		ZIndex = 4,
 		Parent = body,
-	}, { UI.corner(14), UI.border(C.Ink, 2) })
+	}, { UI.corner(14), UI.border(C.Ink, 3) })
 	local box = UI.create("TextBox", {
 		Name = "Text",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Font = UI.Font,
 		TextSize = 22,
-		TextColor3 = C.White,
+		TextColor3 = C.Ink,
 		PlaceholderText = Locale.T("FEEDBACK_PLACEHOLDER"),
-		PlaceholderColor3 = C.TextSoft,
+		PlaceholderColor3 = Color3.fromHex("#8A82AB"),
 		Text = "",
 		TextWrapped = true,
 		MultiLine = true,

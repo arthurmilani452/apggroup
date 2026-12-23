@@ -1,6 +1,6 @@
 --[[
 	StorePanel (ModuleScript em StarterPlayer > StarterPlayerScripts)
-	A LOJA de Robux (Config.Store): quatro cartões — VIP, Skate de estilo, Festa na Avenida e Servidor privado — e, no do skate, a escolha
+	A LOJA de Robux (Config.Store): uma vitrine com toldo e quatro cartelas penduradas (VIP, Skates, Festa e Só amigos) e, na do skate, a escolha
 	do estilo com a prancha girando em 3D. Só mostra e pede: quem abre a compra, confere e entrega é o servidor (Game/Store), e quem cobra é
 	o Roblox. O preço escrito é o que o Roblox responde para este jogador; enquanto não responde, o do Config.
 	  StorePanel.Toggle()          - abre ou fecha
@@ -18,6 +18,8 @@ local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local StoreRules = require(Shared:WaitForChild("StoreRules"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
+local Skin = require(script.Parent:WaitForChild("Skin"))
+local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local StorePanel = {}
@@ -25,14 +27,13 @@ local StorePanel = {}
 local C = UI.Colors
 local L = Config.UI.Store
 local S = Config.Store
-local P = Config.UI.Panel
 local STYLES = S.Skates
 local ROBUX = utf8.char(0xE002) -- o símbolo do Robux nas letras do Roblox
 local ICONS = { Vip = "vip", Skate = "estilo", Party = "festa", Private = "amigos" }
 local TERMS = { Vip = "STORE_ONCE", Skate = "STORE_ONCE", Party = "STORE_EACH", Private = "STORE_MONTH" }
 
-type Card = { Key: string, Frame: Frame, Button: TextButton, Text: TextLabel, Term: TextLabel }
-type Tile = { Id: string, Button: TextButton, Rim: UIStroke, Tag: Frame }
+type Card = { Key: string, Frame: Frame, Picture: Frame, Button: TextButton, Text: TextLabel, Term: TextLabel }
+type Tile = { Id: string, Order: number, Button: TextButton, Tag: Frame }
 
 local latest: any = nil
 local shell: PanelKit.PanelShell? = nil
@@ -153,25 +154,44 @@ local function gold(label: TextLabel)
 end
 
 ---------------------------------------------------------------------
--- Os cartões
+-- As cartelas penduradas na vitrine
 ---------------------------------------------------------------------
 local openStyles: (open: PanelKit.PanelShell) -> ()
+
+-- o aviso fica na base cor-de-rosa da vitrine, embaixo do balcão
+local function baseNote(open: PanelKit.PanelShell, name: string, text: string, color: Color3): TextLabel
+	return UI.label({
+		Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, L.NoteY), Size = UDim2.new(1, 0, 0, 25), Text = text, Font = UI.TitleFont, TextColor3 = color, StrokeThickness = 3, ZIndex = 6, Parent = open.Body,
+	})
+end
 
 local function buildCard(list: Instance, key: string, open: PanelKit.PanelShell): Card
 	local item = S.Items[key]
 	local color = Color3.fromHex(L.Plates[key])
-	local frame = UI.create("Frame", { Name = key, BackgroundColor3 = C.NightRow, Skin = {}, ZIndex = 4, Parent = list }, { UI.corner(20), UI.border(C.Ink, 3) })
-	local pic = PanelKit.Plate(frame, "Picture", color, { Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -20, 0, L.PicH), ZIndex = 5 })
+	local frame = UI.create("Frame", { Name = key, BackgroundTransparency = 1, ZIndex = 4, Parent = list })
+	-- a cartela de papelão com o furo de pendurar; sem a imagem, uma cor lisa
+	local paper = UI.create("Frame", { Name = "Paper", Size = UDim2.new(1, 0, 1, -L.Hang), BackgroundColor3 = color, ZIndex = 4, Parent = frame }, { UI.corner(18), UI.border(C.Ink, 3) })
+	frame.Rotation = if #list:GetChildren() % 2 == 0 then 1.2 else -1.2 -- penduradas à mão: nenhuma fica bem reta
+	UI.create("Frame", { Name = "Hole", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.fromOffset(44, 13), BackgroundColor3 = Color3.fromHex("#6B2A55"), Skin = false, ZIndex = 5, Parent = frame }, { UI.corner(7), UI.border(C.Ink, 3) })
+	Skin.When(function()
+		if paper.Parent then
+			paper.BackgroundTransparency = 1;
+			(paper:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
+			Toy.Shadow(paper, 0.6, 7)
+			Toy.Slice(paper, "Art", "cartela", { ZIndex = 4 }, L.CardArt, color)
+		end
+	end)
+	local pic = UI.create("Frame", { Name = "Picture", BackgroundColor3 = C.White, BackgroundTransparency = 0.62, ZIndex = 5, Parent = frame }, { UI.corner(16) })
 	local swap = if key == "Skate" then stage(pic, STYLES.Order[2]) else nil
 	if not swap then
 		UI.create("ImageLabel", {
-			Name = "Image", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, if key == "Vip" then 0.4 else 0.5), Size = UDim2.fromScale(0.92, if key == "Vip" then 0.72 else 0.9),
+			Name = "Image", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, if key == "Vip" then 0.38 else 0.5), Size = UDim2.fromScale(1, if key == "Vip" then 0.86 else 1.08),
 			BackgroundTransparency = 1, Image = AssetIds[ICONS[key]] or "", ScaleType = Enum.ScaleType.Fit, ZIndex = 6, Parent = pic,
 		})
 	end
 	if key == "Vip" then -- o nome de quem está olhando, já dourado
 		gold(UI.label({
-			Name = "MyName", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -20, 0, 40), Text = Players.LocalPlayer.DisplayName or "VIP",
+			Name = "MyName", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.new(1, -8, 0, 32), Text = Players.LocalPlayer.DisplayName or "VIP",
 			StrokeThickness = 3, ZIndex = 7, Parent = pic,
 		}))
 	elseif key == "Skate" then
@@ -189,25 +209,23 @@ local function buildCard(list: Instance, key: string, open: PanelKit.PanelShell)
 			end)
 		end
 		local look = UI.button({
-			Name = "Look", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(0.74, 0, 0, 42), BackgroundColor3 = C.Purple, ZIndex = 8, Parent = pic,
+			Name = "Look", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 6), Size = UDim2.new(0.8, 0, 0, 38), BackgroundColor3 = C.Purple, ZIndex = 8, Parent = pic,
 		}, Locale.T("STORE_LOOK"), function()
 			openStyles(open)
 		end)
 		look.Active = true
 	end
-	local function label(name: string, y: number, h: number, props: { [string]: any }): TextLabel
-		props.Name, props.Position, props.Size, props.ZIndex, props.Parent = name, UDim2.fromOffset(14, y), UDim2.new(1, -28, 0, h), 5, frame
+	local function label(name: string, up: number, h: number, props: { [string]: any }): TextLabel -- `up`: quanto acima do pé da cartela
+		props.Name, props.Position, props.Size, props.Font, props.StrokeThickness, props.ZIndex, props.Parent = name, UDim2.new(0, 8, 1, -up), UDim2.new(1, -16, 0, h), UI.TitleFont, 3, 5, frame
 		return UI.label(props)
 	end
-	label("Title", L.PicH + 18, 42, { Text = Locale.T("STORE_" .. key), Font = UI.TitleFont, TextColor3 = C.White, StrokeThickness = 3 })
-	label("What", L.PicH + 64, 76, {
-		Text = Locale.T("STORE_" .. key .. "_WHAT"), TextWrapped = true, TextScaled = false, TextSize = 23, Font = UI.NumberFont, TextColor3 = C.TextSoft, StrokeThickness = 0,
-		TextYAlignment = Enum.TextYAlignment.Top,
-	})
-	local term = label("Term", L.CardH - L.ButtonH - 46, 26, { Text = Locale.T(TERMS[key]), Font = UI.NumberFont, TextColor3 = C.Mute, StrokeThickness = 0 })
-	local card: any = { Key = key, Frame = frame, Term = term }
+	local foot = L.ButtonH + 6
+	label("Title", foot + 80, 32, { Text = Locale.T("STORE_" .. key) })
+	label("What", foot + 48, 24, { Text = UI.upper(Locale.T("STORE_" .. key .. "_WHAT")), TextColor3 = C.Paper })
+	local term = label("Term", foot + 24, 24, { Text = UI.upper(Locale.T(TERMS[key])), TextColor3 = C.Action })
+	local card: any = { Key = key, Frame = frame, Picture = pic, Term = term }
 	card.Button, card.Text = UI.button({
-		Name = if key == "Vip" then "Primary" else "Action", Position = UDim2.new(0, 12, 1, -L.ButtonH - 12), Size = UDim2.new(1, -24, 0, L.ButtonH), BackgroundColor3 = C.Buy, ZIndex = 5, Parent = frame,
+		Name = if key == "Vip" then "Primary" else "Action", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(1, -14, 0, L.ButtonH), BackgroundColor3 = C.Buy, ZIndex = 6, Parent = frame,
 	}, "", function()
 		if not StoreRules.ForSale(S, key) then
 			PanelKit.Toast("STORE_SOON", "info")
@@ -236,9 +254,9 @@ local function refreshCard(card: Card)
 	end
 	PanelKit.Style(card.Button, card.Text, look, text)
 	if mine then
-		card.Term.Text, card.Term.TextColor3 = Locale.T("STORE_YOURS"), C.Gain
+		card.Term.Text = Locale.T("STORE_YOURS")
 	elseif key == "Private" and look == "green" then -- o Roblox só vende na página do jogo: o preço fica escrito e o botão ensina o caminho
-		card.Term.Text = priceText(key) .. " " .. Locale.T("STORE_MONTH")
+		card.Term.Text = priceText(key) .. " " .. UI.upper(Locale.T("STORE_MONTH"))
 		card.Button.BackgroundColor3 = C.Action
 		card.Text.Text = Locale.T("STORE_HOW")
 	end
@@ -249,30 +267,30 @@ local repaint: (() -> ())? = nil
 
 local function openCards(open: PanelKit.PanelShell)
 	open.Body:ClearAllChildren()
-	local list = PanelKit.Scroller({ Name = "Cards", Position = UDim2.fromOffset(-4, -4), Size = UDim2.new(1, 8, 1, -L.NoteH), ZIndex = 3, Parent = open.Body }, {
-		UI.create("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingBottom = UDim.new(0, 6) }),
+	local list = PanelKit.Scroller({ Name = "Cards", Position = UDim2.fromOffset(-6, -6), Size = UDim2.new(1, 12, 1, 12), ZIndex = 3, Parent = open.Body }, {
+		UI.create("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingTop = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) }),
 	})
-	UI.label({
-		Name = "Note", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 6), Size = UDim2.new(1, 0, 0, L.NoteH - 6), Text = Locale.T("STORE_NOTE"),
-		Font = UI.NumberFont, TextColor3 = C.Action, StrokeThickness = 0, ZIndex = 4, Parent = open.Body,
-	})
+	baseNote(open, "Note", UI.upper(Locale.T("STORE_NOTE")), C.White)
 	local cards: { Card } = {}
 	for _, key in S.Order do
 		table.insert(cards, buildCard(list, key, open))
 	end
 	local function place()
-		local wide = open.Panel.Size.X.Offset
-		local cols = if wide < L.NarrowW then 2 else #cards
-		local w = (wide - 2 * P.Pad - (cols - 1) * L.Gap) // cols
+		local wide, high = open.Room()
+		local cols = if open.Panel.Size.X.Offset < L.NarrowW then 2 else #cards
+		local lines = math.ceil(#cards / cols)
+		local w = (wide - (cols - 1) * L.Gap) // cols
+		local h = math.max(L.CardH, (high - (lines - 1) * L.Gap) // lines)
 		for i, card in cards do
-			card.Frame.Position = UDim2.fromOffset(((i - 1) % cols) * (w + L.Gap), (i - 1) // cols * (L.CardH + L.Gap))
-			card.Frame.Size = UDim2.fromOffset(w, L.CardH)
+			card.Frame.Position = UDim2.fromOffset(((i - 1) % cols) * (w + L.Gap), (i - 1) // cols * (h + L.Gap))
+			card.Frame.Size = UDim2.fromOffset(w, h)
+			card.Picture.Position, card.Picture.Size = UDim2.fromOffset(14, L.PicY), UDim2.new(1, -28, 1, -L.PicY - L.ButtonH - 94)
 		end
 	end
 	place()
-	local sized = open.Panel:GetPropertyChangedSignal("Size"):Connect(place)
+	local fitted = open.Fitted.Event:Connect(place)
 	list.Destroying:Once(function()
-		sized:Disconnect()
+		fitted:Disconnect()
 	end)
 	local function paintAll()
 		for _, card in cards do
@@ -300,36 +318,32 @@ function openStyles(open: PanelKit.PanelShell)
 	local mine = own()
 	local picked: string = if mine.Skate then mine.Style else STYLES.Order[2]
 
-	local left = PanelKit.Plate(open.Body, "Stage", Color3.fromHex(L.Plates.Skate), { ZIndex = 4 })
+	local left = UI.create("Frame", { Name = "Stage", BackgroundColor3 = Color3.fromHex(L.Plates.Skate), ZIndex = 4, Parent = open.Body }, { UI.corner(18), UI.border(C.Ink, 3) })
 	local swap = stage(left, picked)
 	if not swap then
 		UI.create("ImageLabel", { Name = "Image", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = AssetIds.estilo or "", ScaleType = Enum.ScaleType.Fit, ZIndex = 5, Parent = left })
 	end
+	Toy.Image(left, "Glow", "kit_raios", { Image = AssetIds.kit_raios or "", Size = UDim2.fromScale(1, 1), ImageTransparency = 0.75, ScaleType = Enum.ScaleType.Crop, ZIndex = 4 })
 	local title = UI.label({
-		Name = "StyleName", Position = UDim2.fromOffset(18, 12), Size = UDim2.new(1, -36, 0, 54), Text = "", Font = UI.TitleFont, StrokeThickness = 4, TextXAlignment = Enum.TextXAlignment.Left,
-		ZIndex = 8, Parent = left,
+		Name = "StyleName", Position = UDim2.fromOffset(12, 10), Size = UDim2.new(1, -24, 0, 42), Text = "", Font = UI.TitleFont, StrokeThickness = 4, ZIndex = 8, Parent = left,
 	})
 	-- o rastro do estilo, com as cores na ordem em que saem do pé
 	local trail = UI.create("Frame", {
-		Name = "Trail", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -20), Size = UDim2.new(1, -40, 0, 22), BackgroundColor3 = C.White, ZIndex = 8, Parent = left,
-	}, { UI.corner(11), UI.border(C.Ink, 3) })
+		Name = "Trail", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.new(1, -40, 0, 18), BackgroundColor3 = C.White, ZIndex = 8, Parent = left,
+	}, { UI.corner(9), UI.border(C.Ink, 3) })
 	local trailShine = UI.create("UIGradient", { Parent = trail })
 
 	local right = UI.create("Frame", { Name = "Side", BackgroundTransparency = 1, ZIndex = 4, Parent = open.Body })
 	local tiles: { Tile } = {}
 	local action: TextButton, actionText: TextLabel
-	local need = UI.label({
-		Name = "Need", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -L.ButtonH - 12), Size = UDim2.new(1, 0, 0, 28), Text = "", Font = UI.NumberFont, TextColor3 = C.Orange,
-		StrokeThickness = 0, ZIndex = 5, Parent = right,
-	})
+	local need = baseNote(open, "Need", "", C.Action)
 
 	local function refresh()
 		local now = own()
 		title.Text = Locale.T("STYLE_" .. picked)
 		trailShine.Color = trailColors(picked)
 		for _, tile in tiles do
-			tile.Rim.Color = if tile.Id == picked then C.Action else C.Ink
-			tile.Button.BackgroundColor3 = if tile.Id == picked then C.Picked else C.NightRow
+			tile.Button.BackgroundColor3 = if tile.Id == picked then C.Action else C.Purple
 			tile.Tag.Visible = tile.Id == now.Style
 		end
 		if picked == now.Style then
@@ -342,11 +356,11 @@ function openStyles(open: PanelKit.PanelShell)
 			PanelKit.Style(action, actionText, "gray", Locale.T("STORE_SOON"))
 		end
 		-- quem não tem o skate do jogo fica sabendo ANTES de gastar Robux
-		need.Text = if hasBoard() then "" else Locale.T("STORE_NEED_SKATE", { price = PanelKit.Money(Config.Escape.Skate.Price) })
+		need.Text = if hasBoard() then "" else UI.upper(Locale.T("STORE_NEED_SKATE", { price = PanelKit.Money(Config.Escape.Skate.Price) }))
 	end
 
 	action, actionText = UI.button({
-		Name = "Primary", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.new(0.62, -6, 0, L.ButtonH), BackgroundColor3 = C.Buy, ZIndex = 5, Parent = right,
+		Name = "Primary", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.new(0.58, -5, 0, L.ButtonH), BackgroundColor3 = C.Buy, ZIndex = 5, Parent = right,
 	}, "", function()
 		local now = own()
 		if picked == now.Style then
@@ -363,56 +377,52 @@ function openStyles(open: PanelKit.PanelShell)
 		end
 	end)
 	UI.button({
-		Name = "Back", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(0.38, -6, 0, L.ButtonH), BackgroundColor3 = C.Gray, ZIndex = 5, Parent = right,
+		Name = "Back", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(0.42, -5, 0, L.ButtonH), BackgroundColor3 = C.Gray, ZIndex = 5, Parent = right,
 	}, Locale.T("STORE_BACK"), function()
 		openCards(open)
 	end)
 
 	for i, id in STYLES.Order do
-		local tile: any = { Id = id }
-		local button, name = UI.button({ Name = id, BackgroundColor3 = C.NightRow, Skin = "card", Radius = 16, ZIndex = 5, Parent = right }, Locale.T("STYLE_" .. id), function()
+		local tile: any = { Id = id, Order = i }
+		local button, name = UI.button({ Name = id, BackgroundColor3 = C.Purple, ZIndex = 5, Parent = right }, Locale.T("STYLE_" .. id), function()
 			picked = id
 			if swap then
 				swap(id)
 			end
 			refresh()
 		end)
-		button.Lid:Destroy()
-		name.Position, name.Size = UDim2.fromOffset(12, 14), UDim2.new(1, -24, 0, 32)
-		UI.create("Frame", { Name = "Trail", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.new(1, -28, 0, 20), BackgroundColor3 = C.White, ZIndex = 6, Parent = button },
-			{ UI.corner(10), UI.border(C.Ink, 2), UI.create("UIGradient", { Color = trailColors(id) }) })
-		tile.Button, tile.Rim = button, button:FindFirstChildOfClass("UIStroke")
-		tile.Tag = UI.create("Frame", { Name = "Tag", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 6, 0, -8), Size = UDim2.fromOffset(84, 28), BackgroundColor3 = C.Gain, ZIndex = 7, Parent = button },
-			{ UI.corner(10), UI.border(C.Ink, 2) })
-		UI.label({ Name = "Text", Position = UDim2.fromOffset(6, 3), Size = UDim2.new(1, -12, 1, -6), Text = Locale.T("STYLE_USING"), Font = UI.NumberFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 8, Parent = tile.Tag })
-		tile.Order = i
+		name.Position, name.Size = UDim2.new(0, 10, 0.12, 0), UDim2.new(1, -20, 0.46, 0)
+		UI.create("Frame", { Name = "Trail", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.72), Size = UDim2.new(1, -36, 0, 13), BackgroundColor3 = C.White, ZIndex = 7, Parent = button },
+			{ UI.corner(7), UI.border(C.Ink, 2), UI.create("UIGradient", { Color = trailColors(id) }) })
+		tile.Button = button
+		tile.Tag = UI.create("Frame", { Name = "Tag", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 4, 0, -8), Size = UDim2.fromOffset(78, 27), BackgroundColor3 = C.Gain, Rotation = 4, ZIndex = 8, Parent = button },
+			{ UI.corner(10), UI.border(C.Ink, 2.5) })
+		UI.label({ Name = "Text", Position = UDim2.fromOffset(5, 2), Size = UDim2.new(1, -10, 1, -4), Text = Locale.T("STYLE_USING"), Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 9, Parent = tile.Tag })
 		table.insert(tiles, tile)
 	end
 
 	local function place()
-		local wide, high = open.Panel.Size.X.Offset, open.Panel.Size.Y.Offset
-		local narrow = wide < L.NarrowW
-		local inside = wide - 2 * P.Pad
-		if narrow then
-			left.Position, left.Size = UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, L.StageTall)
+		local wide, high = open.Room()
+		if open.Panel.Size.X.Offset < L.NarrowW then
+			left.Position, left.Size = UDim2.new(), UDim2.new(1, 0, 0, L.StageTall)
 			right.Position, right.Size = UDim2.fromOffset(0, L.StageTall + L.Gap), UDim2.new(1, 0, 1, -L.StageTall - L.Gap)
+			high -= L.StageTall + L.Gap
 		else
-			left.Position, left.Size = UDim2.fromOffset(0, 0), UDim2.new(0, L.StageW, 1, 0)
+			left.Position, left.Size = UDim2.new(), UDim2.new(0, L.StageW, 1, 0)
 			right.Position, right.Size = UDim2.fromOffset(L.StageW + L.Gap, 0), UDim2.new(1, -L.StageW - L.Gap, 1, 0)
-			inside -= L.StageW + L.Gap
+			wide -= L.StageW + L.Gap
 		end
 		-- os seis, dois por linha, no espaço que sobra acima dos botões
-		local room = high - P.HeaderH - 2 * P.Pad - (if narrow then L.StageTall + L.Gap else 0) - L.ButtonH - 48
-		local w, h = (inside - L.Gap) // 2, math.min(L.TileH, (room - 2 * L.Gap) // 3)
+		local w, h = (wide - L.Gap) // 2, math.min(L.TileH, (high - L.ButtonH - 3 * L.Gap) // 3)
 		for i, tile in tiles do
 			tile.Button.Position = UDim2.fromOffset(((i - 1) % 2) * (w + L.Gap), (i - 1) // 2 * (h + L.Gap))
 			tile.Button.Size = UDim2.fromOffset(w, h)
 		end
 	end
 	place()
-	local sized = open.Panel:GetPropertyChangedSignal("Size"):Connect(place)
+	local fitted = open.Fitted.Event:Connect(place)
 	right.Destroying:Once(function()
-		sized:Disconnect()
+		fitted:Disconnect()
 	end)
 	repaint = refresh
 	refresh()
@@ -440,7 +450,7 @@ function StorePanel.Toggle()
 		return
 	end
 	local open = PanelKit.Shell({
-		Name = "Store", Width = L.W, Height = L.H, TallHeight = L.TallH, Title = Locale.T("STORE_TITLE"), HeaderColor = C.Pink,
+		Name = "Store", Width = L.W, Height = L.H, TallHeight = L.TallH, Title = Locale.T("STORE_TITLE"), Theme = "vitrine",
 		OnClose = function()
 			shell, repaint = nil, nil
 		end,

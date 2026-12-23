@@ -15,6 +15,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
+local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local UISound = require(script.Parent:WaitForChild("UISound"))
 
@@ -103,7 +104,7 @@ local function addPrize(card: Instance, i: number, total: number, prize: Prize)
 		Name = "Count", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromOffset(side + 4, side + 4), Size = UDim2.fromOffset(side, 34), Text = "x" .. prize.Count,
 		Font = UI.TitleFont, StrokeThickness = 3, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 4, Parent = tile,
 	})
-	local name = text(tile, "Text", UDim2.fromOffset(-gap / 2, side + 4), UDim2.fromOffset(side + gap, D.NameH - 4), { Text = prize.Text })
+	local name = text(tile, "Text", UDim2.fromOffset(-gap / 2, side + 4), UDim2.fromOffset(side + gap, D.NameH - 4), { Text = prize.Text, TextColor3 = C.Ink })
 	UI.create("UITextSizeConstraint", { MaxTextSize = 23, Parent = name })
 	if UI.lessMotion() then
 		return
@@ -128,15 +129,16 @@ local function draw(host: GuiObject, order: number, data: any, money: (number) -
 		Text = "",
 		AutoButtonColor = false,
 		Selectable = false, -- no controle, não rouba a seleção de quem está jogando; some sozinho
-		BackgroundColor3 = C.Night,
+		Skin = false,
 		Size = UDim2.fromOffset(D.W, if #list > 0 then D.HeadH + D.Tile + D.NameH + D.Pad else D.HeadH),
 		Parent = host,
-	}, { UI.corner(20), UI.border(C.Ink, 5) })
+	})
+	Toy.Plate(card, C.Buy, 0.72)
 	current = card
 	if AssetIds.kit_pontos then -- a retícula sobe do chão, como nos painéis
 		UI.create("ImageLabel", {
-			Name = "Halftone", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.new(1, -6, 0, 110), BackgroundTransparency = 1, Image = AssetIds.kit_pontos,
-			ImageColor3 = C.Picked, ImageTransparency = 0.6, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(40, 110), Parent = card,
+			Name = "Halftone", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -13), Size = UDim2.new(1, -26, 0, 100), BackgroundTransparency = 1, Image = AssetIds.kit_pontos,
+			ImageColor3 = Color3.fromHex("#D9F5DF"), ImageTransparency = 0.2, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(40, 110), Parent = card,
 		}, { UI.corner(20) })
 	end
 

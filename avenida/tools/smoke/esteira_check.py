@@ -105,7 +105,7 @@ local ok, err = pcall(function()
 	-- 1) em cima dela, parado: a barra aparece e ensina
 	local bar = screen:FindFirstChild("TreadmillBar")
 	r.bar = bar ~= nil and bar.Visible
-	r.hint, r.title, r.level, r.speed, r.next = bar.Goal.Text, bar.Title.Text, bar.Level.Text, bar.Speed.Text, bar.After.Text
+	r.hint, r.title, r.level, r.speed, r.next = bar.Goal.Text, bar.Title.Text, bar.Medal.Level.Text, bar.Speed.Text, bar.After.Text
 	-- nenhum texto da barra em cima de outro
 	r.crossed = {}
 	local list = {}
@@ -156,7 +156,7 @@ local ok, err = pcall(function()
 	r.goal = bar.Goal.Text
 	mine:SetAttribute("Bar", Rules.Need(4) * 0.6)
 	task.wait(0.55)
-	r.fill = bar.Rail.Fill.Size.X.Scale
+	r.fill = bar.Rail.Room.Fill.Size.X.Scale
 	r.points = bar.Rail.Points.Text
 	look("barra_correndo", screen, 1280, 720)
 	local more = #told
@@ -239,7 +239,7 @@ local ok, err = pcall(function()
 	for _, c in root:GetChildren() do if c.Name == "StepPop" then c:Destroy() end end
 	frames(20)
 	task.wait(0.3)
-	r.last, r.topTitle, r.topSpeed, r.topGoal = last, bar.Title.Text .. " " .. bar.Level.Text, bar.Speed.Text .. " " .. bar.After.Text, bar.Goal.Text
+	r.last, r.topTitle, r.topSpeed, r.topGoal = last, bar.Title.Text .. " " .. bar.Medal.Level.Text, bar.Speed.Text .. " " .. bar.After.Text, bar.Goal.Text
 	r.topSign = face().Title.Text
 	r.topButton = face().Buy.Visible
 	r.topPop = root:FindFirstChild("StepPop") ~= nil
@@ -286,7 +286,7 @@ def check(result):
 
     row(not get("err"), f"a esteira roda na tela sem erro {get('err') or ''}")
     row(get("bar") and get("still") == 0, "em cima dela a barra aparece, e parado não avisa o servidor")
-    row(get("hint") == "Ande para o painel para correr" and get("title") == "ESTEIRA VELHA" and get("level") == "Nv. 4" and get("speed") == "16,8" and get("next") == "depois: 17",
+    row(get("hint") == "ANDE PARA O PAINEL PARA CORRER" and get("title") == "ESTEIRA VELHA" and get("level") == "4" and get("speed") == "16,8" and get("next") == "> 17",
         f"parado, a barra ensina a correr ({get('title')} | {get('level')} | {get('speed')} | {get('next')} | {get('hint')})")
     row(not get("crossed"), f"nada na barra em cima de outra coisa {get('crossed') or ''}")
     row(get("signs") == 1, f"uma placa só, a da própria base ({get('signs')})")
@@ -297,7 +297,7 @@ def check(result):
     row(get("push"), "a lona anula o passo: ele corre parado")
     row(get("step") == get("wantStep"), f"sobe o ganho do passo ({get('step')}, esperado {get('wantStep')})")
     row(0.55 < (get("fill") or 0) < 0.65 and "/" in str(get("points")), f"a barra enche até onde o servidor diz ({get('fill')}, {get('points')})")
-    row("nível 6" in str(get("goal")), f"correndo, a barra conta qual é a próxima esteira ({get('goal')})")
+    row("NÍVEL 6" in str(get("goal")), f"correndo, a barra conta qual é a próxima esteira ({get('goal')})")
     row(get("views") == 2 and get("neighbour"), f"a do vizinho também ganha luzes e nome ({get('views')})")
     row(get("lamps") and get("lit") == get("wantLit"), f"as luzes acesas são as do nível ({get('lit')} de {get('lamps')}, esperado {get('wantLit')})")
     row(get("arrows") == 10 and get("rolls"), "as setas da lona rolam")
@@ -308,7 +308,7 @@ def check(result):
     row(get("spins") and get("bobs") and get("burns"), f"as peças se mexem: gira no eixo {get('spins')}, sobe {get('bobs')}, fogo {get('burns')}")
     row(get("stops") and get("fireOff"), "andando de lado a lona para, o fogo apaga e o servidor é avisado")
     row(get("hidden"), "fora da esteira a barra some")
-    row(get("last") == 80 and "DRAGON TREADMILL" in str(get("topTitle")) and get("topGoal") == "Top speed!", f"no nível máximo, em inglês ({get('topTitle')} | {get('topSpeed')} | {get('topGoal')})")
+    row(get("last") == 80 and "DRAGON TREADMILL" in str(get("topTitle")) and get("topGoal") == "TOP SPEED!", f"no nível máximo, em inglês ({get('topTitle')} | {get('topSpeed')} | {get('topGoal')})")
     row(get("topSign") == "TRAINING MAXED OUT" and get("topButton") is False and get("topPop") is False, "no máximo a placa não vende mais nada e o +N para")
     row(get("topNew") == "DRAGON TREADMILL!", "com menos movimento o letreiro também aparece")
     row(get("gone") and get("left") == 1, f"sem a esteira, a placa e as luzes dela somem (sobra a do vizinho: {get('left')})")

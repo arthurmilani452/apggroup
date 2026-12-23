@@ -79,22 +79,22 @@ def test_screen_matches_the_contract(tmp_path):
         assert ("Statue" in _kids(kids["Anchor"])) == (name == "Board_Now")
 
 
-def test_boards_flank_the_avenue_facing_the_spawn_disc_and_do_not_hide_each_other(tmp_path):
+def test_boards_mirror_each_other_beside_the_avenue_and_do_not_hide_each_other(tmp_path):
     _, boards = _boards(tmp_path)
-    spans = []
+    spans, places = [], []
     for name, board in boards.items():
         x, _, z = _pos(_kids(board)["Screen"])
         away = math.hypot(x - SPAWN_AT[0], z - SPAWN_AT[1])
         assert 30 <= away <= 66, (name, away)  # não colado em quem nasce, e ainda dá para ver de lá
         foot = _foot(board)
-        assert max(math.hypot(*p) for p in foot) <= common.MAP["PlazaRadius"] + 5, name
+        assert max(math.hypot(*p) for p in foot) <= common.MAP["PlazaRadius"] + 5.5, name
         assert min(abs(p[1]) for p in foot) >= 12, name  # a pista da avenida fica livre
         angles = [math.degrees(math.atan2(pz - SPAWN_AT[1], px - SPAWN_AT[0])) for px, pz in foot]
         spans.append((min(angles), max(angles)))
-        # a frente (-Z da âncora) aponta para o lado do disco
         ry = math.radians(ranking.yaw(*_pos(_kids(board)["Anchor"])[::2]))
-        to_disc = (SPAWN_AT[0] - x, SPAWN_AT[1] - z)
-        assert (-math.sin(ry) * to_disc[0] - math.cos(ry) * to_disc[1]) / math.hypot(*to_disc) > 0.94, name
+        assert -math.sin(ry) < -0.99, name  # a frente (-Z da âncora) olha reto para a praça
+        places.append((round(_pos(_kids(board)["Anchor"])[0], 3), _pos(_kids(board)["Anchor"])[1], abs(_pos(_kids(board)["Anchor"])[2]), ry))
+    assert places[0] == places[1], places  # mesma altura, mesma distância e o mesmo giro, um de cada lado
     (a, b), (c, d) = sorted(spans)
     assert b < c, spans  # do disco, um não tapa o outro
 

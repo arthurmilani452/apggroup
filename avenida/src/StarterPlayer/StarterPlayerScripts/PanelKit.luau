@@ -333,7 +333,7 @@ end
 -- Botões de compra
 ---------------------------------------------------------------------
 function PanelKit.Style(btn: TextButton, txt: TextLabel, state: string, text: string)
-	btn.BackgroundColor3 = if state == "green" then C.Buy else C.Gray
+	btn.BackgroundColor3 = if state == "green" then C.Buy else C.Off
 	btn:SetAttribute("ActionText", text)
 	txt.Text = if btn:GetAttribute("Busy") then Locale.T("UI_BUYING") else text
 	btn:SetAttribute("State", state)
@@ -409,7 +409,7 @@ function PanelKit.Scroller(props: { [string]: any }, children: { Instance }?): S
 end
 
 ---------------------------------------------------------------------
--- Uma peça 3D girando num quadro (o Ferro-Velho e a LOJA): arrasta para virar; sozinha, gira `spinning` radianos por segundo
+-- Uma peça 3D girando num quadro (o Ferro-Velho e a LOJA): arrasta para virar; sozinha, balança de um lado para o outro (`spinning` = a pressa)
 ---------------------------------------------------------------------
 function PanelKit.Stage(area: GuiObject, model: Model, spinning: number): ViewportFrame
 	local view = UI.create("ViewportFrame", {
@@ -434,18 +434,25 @@ function PanelKit.Stage(area: GuiObject, model: Model, spinning: number): Viewpo
 	local fromCenter = center:ToObjectSpace(model:GetPivot())
 	-- tacos, pé de cabra e estilingue ficam em pé, tombados; o que é comprido para a frente (chinelo, pistola) é visto de cima
 	local tall = size.Y >= size.X and size.Y >= size.Z
-	local lean = if tall then 0.62 else 0.42
-	local pose = if tall then CFrame.Angles(0, 0, -lean) else CFrame.Angles(lean, 0, 0.12)
 	local wide = math.sqrt(size.X ^ 2 + size.Z ^ 2) -- a largura no pior ponto do giro
+	-- a prancha (e o que mais for fino e comprido) fica atravessada na diagonal, mostrando a parte de cima: enche o quadro
+	local flat = not tall and size.Y < wide * 0.35
+	local slant = if flat then 0.5 else 0
+	local lean = if tall then 0.62 elseif flat then 0.8 else 0.42
+	local pose = if tall then CFrame.Angles(0, 0, -lean) else CFrame.Angles(0, 0, -slant) * CFrame.Angles(lean, 0, 0.12)
 	local h = size.Y * math.cos(lean) + wide * math.sin(lean)
-	local w = if tall then size.Y * math.sin(lean) + wide * math.cos(lean) else wide
+	local w = if tall then size.Y * math.sin(lean) + wide * math.cos(lean) else wide * math.cos(slant)
 	local function frame()
 		local px = view.AbsoluteSize
 		local aspect = if px.Y > 0 then math.clamp(px.X / px.Y, 0.5, 2) else 1
-		local distance = math.max(h, w / aspect) / 2 / math.tan(math.rad(fov / 2)) * 1.05 + wide / 2
+		local half = math.tan(math.rad(fov / 2))
+		-- de lado, o fim da peça que gira: perto da câmera ela parece maior, longe do meio ela passa da borda; esta é a menor distância que serve
+		local distance = math.max(h / 2 / half + wide / 4, w / 2 * math.sqrt(1 + 1 / (half * aspect) ^ 2)) * 1.03
 		camera.CFrame = CFrame.new(0, 0, distance)
 	end
-	local yaw = 0.7
+	-- o lado comprido de frente; sozinha, ela balança em volta dele (o arrasto escolhe outro meio)
+	local home, clock = if size.Z > size.X then math.pi / 2 - 0.3 else 0.3, 0
+	local yaw = home
 	local function turn()
 		model:PivotTo(pose * CFrame.Angles(0, yaw, 0) * fromCenter)
 	end
@@ -461,6 +468,7 @@ function PanelKit.Stage(area: GuiObject, model: Model, spinning: number): Viewpo
 	view.InputChanged:Connect(function(event: InputObject)
 		if drag and (event == drag or event.UserInputType == Enum.UserInputType.MouseMovement) then
 			yaw = startYaw + (event.Position.X - startX) * 0.025
+			home, clock = yaw, 0
 			turn()
 		end
 	end)
@@ -469,11 +477,12 @@ function PanelKit.Stage(area: GuiObject, model: Model, spinning: number): Viewpo
 			drag = nil
 		end
 	end)
-	-- gira devagar sozinha enquanto ninguém arrasta; para quando o cartão troca de peça ou a loja fecha
+	-- balança sozinha enquanto ninguém arrasta; para quando o cartão troca de peça ou a loja fecha
 	if not UI.lessMotion() then
 		local spin = RunService.RenderStepped:Connect(function(dt: number)
 			if not drag then
-				yaw += spinning * dt
+				clock += dt * spinning
+				yaw = home + math.sin(clock) * 0.6
 				turn()
 			end
 		end)

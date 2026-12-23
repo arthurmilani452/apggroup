@@ -1,7 +1,7 @@
 --[[
 	PhonePanel (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Os GOLPES: um mural de cortiça (Toy, "mural") com a foto de cada loja do jogo (Shared/HeistBook), o nome, quanto paga e o perigo em
-	sirenes acesas (o número da zona), mais duas fotos de atalho (Minha base e Ferro-Velho). A sugestão e as lojinhas levam uma etiqueta; a
+	sirenes acesas (o número da zona), mais duas fotos de atalho (Minha base e Ferro-Velho). A sugestão leva uma etiqueta; a
 	loja fechada fica escura, com a hora em que volta carimbada; a arma recomendada só aparece enquanto falta.
 	Tocar numa foto traça a rota (RouteGuide) e fecha o mural; tocar na que já está marcada para a rota. Só mostra e guia: quem decide se um
 	roubo vale é o servidor.
@@ -26,16 +26,12 @@ local PhonePanel = {}
 
 local C = UI.Colors
 local S = Config.UI.Phone
-local PIN = { Pastelaria = "#FF9A2E", Quiosque = "#19C7EA", MuseuSol = "#2C7F78", Posto = "#E0485A", Eletronicos = "#3A78FF", Joalheria = "#A06BE8", Base = "#35A862", JunkShop = "#8A6B4A" }
-
-for id, color in { Padaria = "#C4622F", Sorveteria = "#FF84B0", Brinquedos = "#2F7EEC", Arcade = "#7A3FE0", Relojoaria = "#1F6B78" } do -- as lojinhas
-	PIN[id] = color
-end
+local PIN = { "#FF3B4A", "#FFC927", "#2F8DF0", "#35C45E" } -- os alfinetes, um de cada cor na fila
 
 local weapons: any = nil
 local shell: PanelKit.PanelShell? = nil
 
-type Tile = { Goal: string, Heist: HeistBook.Heist?, Button: TextButton, Act: TextLabel, Shade: Frame, Tag: Frame, TagText: TextLabel, Shot: ImageLabel, Weapon: Frame? }
+type Tile = { Goal: string, Heist: HeistBook.Heist?, Button: TextButton, Act: TextLabel, Shade: Frame, Ring: ImageLabel, Tag: Frame, Shot: ImageLabel, Weapon: Frame? }
 
 -- a foto de papel (o "foto" do art/telas3d/pecas.py): 240 x 262, a imagem em 14, 14 com 212 x 150
 local PAPER, SHOT = Vector2.new(240, 262), { 14, 14, 212, 150 }
@@ -51,6 +47,7 @@ local function build(list: Instance, goal: string, order: number): Tile
 	end)
 	button.Lid:Destroy()
 	tile.Button, tile.Act = button, act
+	Toy.Shadow(button, 0.6, 7, 2)
 	tile.Shot = Toy.Image(button, "Picture", "toy_foto_" .. string.lower(goal), { Position = at(SHOT[1], SHOT[2]), Size = at(SHOT[3], SHOT[4]), ScaleType = Enum.ScaleType.Crop, ZIndex = 4 })
 	local paper = Toy.Image(button, "Photo", "toy_foto", { Position = at(-6, -6), Size = at(252, 274), Visible = false, ZIndex = 5 })
 	Skin.When(function()
@@ -60,27 +57,28 @@ local function build(list: Instance, goal: string, order: number): Tile
 		end
 	end)
 	local pin = Toy.Image(button, "Pin", "toy_pino", { AnchorPoint = Vector2.new(0.5, 0.5), Position = at(120, 4), Size = at(38, 38), ZIndex = 8 })
-	pin.ImageColor3 = Color3.fromHex(PIN[goal] or "#FF4351")
+	pin.ImageColor3 = Color3.fromHex(PIN[order % #PIN + 1])
 	local function label(name: string, x: number, y: number, w: number, h: number, props: { [string]: any }): TextLabel
 		props.Name, props.Position, props.Size, props.Font, props.ZIndex, props.Parent = name, at(x, y), at(w, h), UI.TitleFont, props.ZIndex or 6, button
 		return UI.label(props)
 	end
-	label("Title", 16, 171, 208, 33, { Text = RouteGuide.Name(goal), TextColor3 = C.Ink, StrokeThickness = 0 })
+	label("Title", 16, 171, 208, 33, { Text = UI.upper(RouteGuide.Name(goal)), TextColor3 = C.Ink, StrokeThickness = 0 })
 	if heist then
 		-- o perigo: só as sirenes acesas (o número da zona), à direita do prêmio
 		local step = 21
 		for i = 1, heist.Danger do
 			PanelKit.Sticker(button, "Danger" .. i, "sirene", at(222 - 15 - (heist.Danger - i) * step, 229), 10, 6).Size = at(33, 33)
 		end
-		label("Prize", 18, 209, 208 - 12 - heist.Danger * step, 42, { Text = "$" .. PanelKit.Full(heist.Money), TextColor3 = C.Gain, StrokeThickness = 3, TextXAlignment = Enum.TextXAlignment.Left })
+		label("Prize", 18, 209, 208 - 12 - heist.Danger * step, 42, { Text = "$" .. PanelKit.Full(heist.Money), TextColor3 = C.Buy, StrokeThickness = 3, TextXAlignment = Enum.TextXAlignment.Left })
 		-- a arma recomendada: só aparece enquanto falta
 		local want = UI.create("Frame", { Name = "Weapon", AnchorPoint = Vector2.new(1, 1), Position = at(230, 168), Size = at(58, 58), BackgroundColor3 = C.Paper, Skin = false, ZIndex = 6, Parent = button }, { UI.corner(99), UI.border(C.Danger, 3) })
 		PanelKit.Sticker(want, "Icon", ShopView.WeaponIcons[heist.Weapon], UDim2.fromScale(0.5, 0.5), 10, 7).Size = UDim2.fromScale(1.05, 1.05)
 		tile.Weapon = want
 	end
 	tile.Tag = UI.create("Frame", { Name = "Tag", Position = at(-8, 18), Size = at(126, 40), Rotation = -6, BackgroundColor3 = C.Action, Skin = false, ZIndex = 7, Visible = false, Parent = button }, { UI.corner(8), UI.border(C.Ink, 3) })
-	tile.TagText = UI.label({ Name = "TagText", Position = UDim2.fromScale(0.06, 0.12), Size = UDim2.fromScale(0.88, 0.76), Text = Locale.T("PHONE_PICK"), Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 8, Parent = tile.Tag })
-	-- fechada ou marcada: a foto escurece e o aviso vem carimbado por cima
+	UI.label({ Name = "TagText", Position = UDim2.fromScale(0.06, 0.12), Size = UDim2.fromScale(0.88, 0.76), Text = Locale.T("PHONE_PICK"), Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 8, Parent = tile.Tag })
+	-- fechada: a foto escurece e o aviso vem carimbado; marcada: um círculo de canetão em volta da foto
+	tile.Ring = Toy.Image(button, "Ring", "toy_rabisco", { Position = at(-12, -14), Size = at(264, 196), Rotation = -4, ZIndex = 7, Visible = false })
 	tile.Shade = UI.create("Frame", { Name = "Shade", Position = at(SHOT[1], SHOT[2]), Size = at(SHOT[3], SHOT[4]), BackgroundColor3 = C.Ink, BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 5, Visible = false, Parent = button })
 	act.Position, act.Size, act.ZIndex, act.Rotation = at(18, 58), at(204, 62), 7, -5
 	return tile
@@ -114,14 +112,8 @@ local function refresh(tiles: { Tile })
 			elseif state == "wait" then Locale.T("PHONE_WAIT", time)
 			else Locale.T("PHONE_BUSY")
 		tile.Act.TextColor3 = if mine then C.Action else C.White
-		tile.Act.Visible, tile.Shade.Visible = mine or not open, mine or not open
-		tile.Shade.BackgroundColor3 = if mine then C.Danger else C.Ink
-		-- a etiqueta: a sugestão, ou "rápido" nas lojinhas (menos dinheiro em menos tempo; nunca são a sugestão)
-		local small = heist ~= nil and heist.Small
-		tile.Tag.Visible = open and not mine and (small or (pick ~= nil and pick.Id == tile.Goal))
-		if small then
-			tile.TagText.Text, tile.Tag.BackgroundColor3 = Locale.T("PHONE_QUICK"), C.Gain
-		end
+		tile.Act.Visible, tile.Shade.Visible, tile.Ring.Visible = mine or not open, not open and not mine, mine
+		tile.Tag.Visible = open and not mine and pick ~= nil and pick.Id == tile.Goal -- a etiqueta é só da sugestão
 		tile.Button:SetAttribute("State", if open or mine then nil else "gray")
 	end
 end

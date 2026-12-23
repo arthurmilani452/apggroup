@@ -11,9 +11,11 @@ Os módulos são os de avenida/src. O que só existe na tela de um jogador (o jo
 servidor) entra como dublê; o "toque" chama a função que o botão recebeu. Não exercitado: o dedo num botão, o som, o tamanho numa tela de
 verdade e o desenho 3D. A partida de verdade continua sendo no Studio.
 """
+import functools
 import json
 import os
 import re
+import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -196,7 +198,7 @@ do -- o kit: sem as imagens fica o desenho antigo inteiro; quando elas chegam, o
 	kit.dressed = ring ~= nil and fillImage ~= nil and foot ~= nil and early.BackgroundTransparency == 1 and rim.Transparency == 1
 	early.BackgroundColor3, rim.Color = UIKit.Colors.Red, UIKit.Colors.Gold
 	task.wait(0.1)
-	kit.follows = fillImage.ImageColor3 == UIKit.Colors.Red and ring.ImageColor3 == UIKit.Colors.Gold
+	kit.follows = fillImage.ImageColor3 == Skin.Tint(UIKit.Colors.Red) and ring.ImageColor3 == UIKit.Colors.Gold
 	UIKit.fade(early, 0.4)
 	kit.fades = math.abs(fillImage.ImageTransparency - 0.4) < 0.01 and early.BackgroundTransparency == 1
 	early.Parent:Destroy()
@@ -348,12 +350,12 @@ local ok, err = pcall(function()
 
 	-- 2) o que falta, em números, e nada de chamar o servidor sem poder
 	r.need = find("Primary"):FindFirstChildOfClass("TextLabel").Text
-	r.needNote = find("Left").Text
+	r.needNote = find("Card").Left.Text
 	tap("Primary")
 	r.noCall = #calls == 0 and #toasts == 1
 	-- 3) comprar: dez toques seguidos, uma compra
 	JunkShop.Update(snapshot({ Wallet = 60000, Blueprints = { PeDeCabra = true } }))
-	r.canBuy = find("Primary"):FindFirstChildOfClass("TextLabel").Text
+	r.canBuy = { find("Primary"):FindFirstChildOfClass("TextLabel").Text, find("Card").Left.Text, find("Primary"):GetAttribute("State") }
 	answer = function() task.wait(0.25) return true end
 	for _ = 1, 10 do task.spawn(tap, "Primary") end
 	r.busy = find("Primary"):FindFirstChildOfClass("TextLabel").Text
@@ -366,8 +368,8 @@ local ok, err = pcall(function()
 	r.midCount = find("WalletChip").Value.Text
 	task.wait(0.55)
 	r.wallet = find("WalletChip").Value.Text
-	r.star = find("Primary"):FindFirstChildOfClass("TextLabel").Text
-	r.owned = find("PeDeCabra").Note.Text
+	r.star = find("Card").Left.Text
+	r.owned = { find("PeDeCabra").Tag.Text.Text, find("PeDeCabra").Star1.Visible, find("PeDeCabra").Star2.Visible }
 	shot("comprou")
 	-- o servidor recusa: o botão volta e nada de carimbo
 	task.wait(M.BuyQuiet)
@@ -386,7 +388,7 @@ local ok, err = pcall(function()
 	tap("Tab4") task.wait(0.1)
 	r.escapeRows = 0
 	for _, c in find("Items"):GetChildren() do if c:IsA("TextButton") then r.escapeRows += 1 end end
-	r.escapeTab = find("Tab4"):FindFirstChildWhichIsA("TextLabel", true).Text
+	r.escapeTab = find("Tab4"):FindFirstChild("Icon") ~= nil
 	tap("Banana") task.wait(M.BuyQuiet)
 	r.escapeName = find("Card").Title.Text
 	r.escapeBuy = find("Primary"):FindFirstChildOfClass("TextLabel").Text
@@ -431,12 +433,11 @@ local ok, err = pcall(function()
 		shot(s[1] .. "_armas")
 		tap("Estilingue")
 		shot(s[1] .. "_estilingue")
-		-- a escolhida fica dentro da janela da lista (em pixels da tela): em pé cabem duas, deitado cinco
-		local place, list = table.find(require(Shared.ShopView).Weapons(), "Estilingue"), find("Items")
-		local tall = s[1] == "empe"
-		local step = (if tall then S.NarrowRowW else S.RowH) + S.RowGap
-		local at = (place - 1) * step - (if tall then list.CanvasPosition.X else list.CanvasPosition.Y) / UIKit.currentScale()
-		if at < -0.5 or at > (if tall then 1 else 4) * step + 0.5 then table.insert(hidden, s[1]) end
+		-- as sete cabem na parede, sem rolar e sem passar por cima da coluna da escolhida
+		local list = find("Items")
+		for _, c in list:GetChildren() do
+			if c.Position.X.Offset + c.Size.X.Offset > list.Size.X.Offset + 1 or c.Position.Y.Offset + c.Size.Y.Offset > list.Size.Y.Offset + 1 then table.insert(hidden, s[1] .. " " .. c.Name) end
+		end
 		if s[1] == "pc" then
 			for _, id in WEAPONS do tap(id) shot("pc_" .. id) end
 			tap("Soco") shot("pc_Soco")
@@ -621,7 +622,7 @@ local ok, err = pcall(function()
 	r.routeCard = frame.Visible and frame.Title.Text
 	r.routeMeters = tonumber((string.gsub(frame.Meters.Text, " m", "")))
 	r.routeArrows, r.routePin = arrows(), pin() ~= nil and pin().Enabled and pin().Adornee.Parent.Parent.Name
-	r.routeNeedle = frame.Dial.Rotation
+	r.routeNeedle = frame.Dish.Dial.Rotation
 	-- as setas ficam na rua: nenhuma dentro de um prédio
 	r.routeInside = 0
 	for _, p in Workspace.AvenidaRouteFX:GetChildren() do
@@ -638,7 +639,7 @@ local ok, err = pcall(function()
 	r.chased = frame.Caption.Text
 	player:SetAttribute("Chased", false)
 	body:SetAttribute("Carrying", 0) task.wait(0.2)
-	r.carryBack = Route.Marked() == "Quiosque" and frame.Title.Text == "Quiosque" and carried[2] == false
+	r.carryBack = Route.Marked() == "Quiosque" and frame.Title.Text == "QUIOSQUE" and carried[2] == false
 	local door = shops.Quiosque.Register.Position
 	root.CFrame = CFrame.new(door.X, 4, door.Z + 8) task.wait(0.25)
 	r.arrived = frame.Title.Text
@@ -654,11 +655,10 @@ local ok, err = pcall(function()
 	local tiles = find("Tiles")
 	r.tiles = 0
 	for _, c in tiles:GetChildren() do if c:IsA("TextButton") then r.tiles += 1 end end
-	r.pick, r.quick = {}, {}
+	r.pick = {}
 	for _, c in tiles:GetChildren() do
-		if c:IsA("TextButton") and c.Tag.Visible then table.insert(if c.Tag.TagText.Text == Locale.T("PHONE_QUICK") then r.quick else r.pick, c.Name) end
+		if c:IsA("TextButton") and c.Tag.Visible then table.insert(r.pick, c.Name) end
 	end
-	table.sort(r.quick)
 	-- a lista é maior que a tela e rola até o último quadro
 	local floor = 0
 	for _, c in tiles:GetChildren() do if c:IsA("TextButton") then floor = math.max(floor, c.AbsolutePosition.Y + c.AbsoluteSize.Y) end end
@@ -750,7 +750,9 @@ local ok, err = pcall(function()
 		root.CFrame = CFrame.lookAt(Vector3.new(100, 4, 10), Vector3.new(100 + 100 * x, 4, 10))
 		if Workspace.CurrentCamera then Workspace.CurrentCamera.CFrame = root.CFrame end
 	end
-	local function game_(name) -- o HUD e o cartão da rota juntos, como no jogo
+	local function game_(name) -- o HUD e o cartão da rota juntos, como no jogo; só o computador não tem toque
+		local touch = _G.Tela.UserInputService.TouchEnabled
+		_G.Tela.UserInputService.TouchEnabled = string.match(name, "^pc") == nil
 		UIKit.autoScale(hudGui.Left) -- a escala da tela da vez
 		Hud.PlaceCounters()
 		r.counters = r.counters or {}
@@ -762,6 +764,7 @@ local ok, err = pcall(function()
 		local tree, extra = round(dump(hudGui)), round(dump(screen))
 		for _, c in extra.children do table.insert(tree.children, c) end
 		out.shots[name] = { w = view.X, h = view.Y, lang = Locale.Language(), tree = tree }
+		_G.Tela.UserInputService.TouchEnabled = touch
 	end
 	for _, s in { { "pc", 1280, 720, "pt" }, { "celular", 750, 381, "pt" }, { "celular_en", 750, 381, "en" }, { "empe", 390, 844, "pt" }, { "tablet", 1375, 1032, "pt" } } do
 		view = Vector2.new(s[2], s[3])
@@ -800,7 +803,7 @@ local ok, err = pcall(function()
 	press[bar.Smoke]() key(Enum.KeyCode.B) key(Enum.KeyCode.G) key(Enum.KeyCode.DPadRight)
 	r.barCalls = table.concat(escapes, " ")
 	Bar.Update(snapshot({ Escape = { Smoke = 0, Banana = 3, Skate = true } }))
-	r.barZero = bar.Smoke.Visible and bar.Smoke.Count.Text == "x0" and bar.Smoke.BackgroundColor3 == UIKit.Colors.Gray
+	r.barZero = bar.Smoke.Visible and bar.Smoke.Count.Text == "x0" and bar.Smoke.Icon.ImageColor3 == UIKit.Colors.Gray
 	escapeAnswer = function() return false, "BANANA_LIMIT" end
 	local told = #toasts
 	press[bar.Banana]()
@@ -857,7 +860,7 @@ local ok, err = pcall(function()
 		task.wait(0.5)
 		out.shots[string.gsub(s[1], "assalto", "museu")] = { w = view.X, h = view.Y, lang = "pt", tree = round(dump(hall)) }
 		local held = require(Client.Skin).Count()
-		r.museumKit = hall.Museum:FindFirstChild("SkinRing") ~= nil and hall.Museum.Key1:FindFirstChild("SkinFoot") ~= nil
+		r.museumKit = hall.Museum:FindFirstChild("Rim") ~= nil and hall.Museum.Key1:FindFirstChild("SkinFoot") ~= nil
 		hall:Destroy()
 		task.wait(0.1)
 		r.kitLeft, r.kitHeld = require(Client.Skin).Count(), held
@@ -920,7 +923,7 @@ local ok, err = pcall(function()
 	local function side() return panels.StoreScrim.Store.Body.Side end
 	r.styleTiles = 0
 	for _, id in Config.Store.Skates.Order do if side():FindFirstChild(id) then r.styleTiles += 1 end end
-	r.styleNeed = string.find(side().Need.Text, "60", 1, true) ~= nil
+	r.styleNeed = string.find(panels.StoreScrim.Store.Body.Need.Text, "60", 1, true) ~= nil
 	press[side().Neon]()
 	r.styleFree = { number(face_(side().Primary)) }
 	press[side().Classico]()
@@ -978,6 +981,7 @@ local ok, err = pcall(function()
 	task.wait(0.3)
 	for _, s in { { "pc", 1280, 720 }, { "celular", 750, 381 }, { "empe", 390, 844 } } do
 		view = Vector2.new(s[2], s[3])
+		_G.Tela.UserInputService.TouchEnabled = s[1] ~= "pc"
 		UIKit.autoScale(hudGui.Left)
 		Hud.PlaceCounters()
 		for name, mine in { _canto = false, _canto_vip = true } do
@@ -1213,14 +1217,14 @@ local ok, err = pcall(function()
 	local function tomorrow() -- "Amanhã: [Money] $5.760 [Decoder] x1"
 		local list, words = find("Tomorrow").Row:GetChildren(), {}
 		table.sort(list, function(a, b) return (if a:IsA("GuiObject") then a.Position.X.Offset else 0) < (if b:IsA("GuiObject") then b.Position.X.Offset else 0) end)
-		for _, c in list do if c:IsA("ImageLabel") then table.insert(words, "[" .. c.Name .. "]") elseif c:IsA("TextLabel") then table.insert(words, c.Text) end end
+		for _, c in list do if c:IsA("ImageLabel") and string.sub(c.Name, 1, 4) ~= "Skin" then table.insert(words, "[" .. c.Name .. "]") elseif c:IsA("TextLabel") then table.insert(words, c.Text) end end
 		return table.concat(words, " ")
 	end
 	r.tomorrow = tomorrow()
 	r.thanks = find("Primary"):FindFirstChildOfClass("TextLabel").Text
 	r.boxGone = stage():FindFirstChild("Gift") == nil and stage():FindFirstChild("Burst") == nil
 	r.bulbs = 0
-	for _, c in find("Header"):GetChildren() do if c.Name == "Bulb" then r.bulbs += 1 end end
+	for _, c in find("NatalGift").Body.Rail:GetChildren() do if c.Name == "Bulb" then r.bulbs += 1 end end
 	tap("Primary") settle()
 	r.closed = find("NatalGift") == nil and binds.AvenidaNatalThanks == nil
 	-- fechou antes de a caixa abrir: um aviso diz o que veio
@@ -1359,8 +1363,19 @@ return HttpService:JSONEncode(out)
 """
 
 
+@functools.lru_cache(None)
+def art_size(name):
+    """Largura e altura do PNG, lidas do cabeçalho dele."""
+    for folder in ("kit", "icons"):
+        path = os.path.join(os.path.dirname(game_check.SRC), "art", folder, name + ".png")
+        if os.path.exists(path):
+            with open(path, "rb") as f:
+                return struct.unpack(">II", f.read(24)[16:24])
+    raise FileNotFoundError(name)
+
+
 def skin_fit(shots):
-    """As imagens cortadas em nove: a soma das bordas que não esticam tem de caber no objeto (onde o tamanho dele é em pixels)."""
+    """As imagens cortadas em nove: a soma das bordas que não esticam tem de caber no objeto (onde o tamanho dele é em pixels, com a sobra do arredondamento)."""
     count, tight = 0, []
 
     def walk(node, name):
@@ -1369,11 +1384,11 @@ def skin_fit(shots):
             if child.get("slice"):
                 count += 1
                 left, top, right, bottom, scale = child["slice"]
-                kind = child["image"].replace("kit_", "")
-                w, h = {"balao": (208, 168), "balao_aro": (208, 168), "painel_aro": (288, 288)}.get(kind, (176, 144))
+                kind = child["image"]
+                w, h = art_size(kind)
                 size, mine = node["size"], child["size"]
                 for axis, borders in ((0, left + w - right), (2, top + h - bottom)):
-                    if size[axis] == 0 and size[axis + 1] * mine[axis] + mine[axis + 1] < borders * scale - 0.01:
+                    if size[axis] == 0 and size[axis + 1] * mine[axis] + mine[axis + 1] < borders * scale - 0.5:
                         tight.append(f"{name}/{node.get('name')} {kind}")
             walk(child, name)
 
@@ -1402,25 +1417,25 @@ def check(result):
     sliced, tight = skin_fit(result.get("shots") or {})
     row(sliced > 300 and not tight, f"as bordas do kit cabem em todos os botões e cartões ({sliced} imagens; apertadas: {tight[:6]})")
     row(get("opened") is True and get("door") is True and get("doorGone") is True, "o balcão abre a loja, a porta de aço cobre e sai sozinha")
-    row(get("rows") == 7 and get("first") == "Pé de Cabra", f"sete armas na lista; abre na primeira que falta ({get('first')})")
+    row(get("rows") == 7 and get("first") == "PÉ DE CABRA", f"sete armas na lista; abre na primeira que falta ({get('first')})")
     row(get("viewports") == 1 and get("mesh") is True and get("spin") == 1, "um modelo 3D só, o do Blender, girando")
-    row(re.fullmatch(r"Faltam \$17\.000", get("need") or "") is not None and get("needNote"), f"o botão diz quanto falta e a linha ao lado fala da Planta ({get('need')} / {get('needNote')})")
+    row(get("need") == "$25.000" and get("needNote") == "FALTAM $17.000 + PLANTA", f"o botão é o preço e a linha de cima diz quanto falta e que falta a Planta ({get('need')} / {get('needNote')})")
     row(get("noCall") is True, "sem dinheiro não chama o servidor: avisa o motivo")
-    row(get("canBuy") == "COMPRAR" and get("busy") == "Comprando…", f"dá para comprar; esperando o servidor o botão avisa ({get('canBuy')} / {get('busy')})")
+    row(get("canBuy") == ["$25.000", "COMPRAR", "green"] and get("busy") == "Comprando…", f"dá para comprar; esperando o servidor o botão avisa ({get('canBuy')} / {get('busy')})")
     row(get("once") == 1 and get("call") == ["Weapon", "PeDeCabra"], f"onze toques seguidos, uma compra ({get('once')}, {get('call')})")
     row(get("stamp") == "É SEU!" and get("wallet") == "$35.000" and get("midCount") != "$35.000", f"carimbo, e o dinheiro conta até o novo valor ({get('stamp')}, {get('midCount')} até {get('wallet')})")
-    row("★" in (get("owned") or "") and get("star") == "SUBIR ESTRELA", f"a arma vira sua na lista e o botão passa a falar da estrela ({get('owned')} / {get('star')})")
+    row(get("owned") == ["SEU", True, False] and get("star") == "SUBIR ESTRELA", f"a arma vira sua na lista e o botão passa a falar da estrela ({get('owned')} / {get('star')})")
     row(get("refused") is True, "compra recusada: sem carimbo, e o botão volta a funcionar")
-    row(get("piston") == "Pistão Ferro" and get("spinIcon") == 0 and get("decoder") == "Só no assalto", f"abas trocam o conteúdo e param o giro do 3D ({get('piston')}, {get('decoder')})")
+    row(get("piston") == "PISTÃO FERRO" and get("spinIcon") == 0 and get("decoder") == "SÓ NO ASSALTO", f"abas trocam o conteúdo e param o giro do 3D ({get('piston')}, {get('decoder')})")
     row(get("far") is True, "longe do balcão a loja fecha")
     row(get("oneShell") == 1 and get("left") == 0 and get("leftSpin") == 0 and get("leftBind") is True, f"doze aberturas: uma janela por vez e nada sobra ({get('left')} telas, {get('leftSpin')} giros)")
     row(get("calm") is True and get("calmClose") is True, "menos movimento: sem porta, sem giro, sem molas, e fecha na hora")
     row(get("hidden") == "", f"a arma escolhida aparece na lista, em pé e deitado (escondida em: {get('hidden') or 'nenhum'})")
-    row(get("base") is True and get("narrowRow") == 280, f"a Base abre com o topo novo; com o celular em pé a lista vira faixa em todas as abas ({get('narrowRow')})")
+    row(get("base") is True and get("narrowRow") == 204, f"a Base abre com o topo novo; com o celular em pé os ganchos ficam três por linha em todas as abas ({get('narrowRow')})")
     cards = get("baseCards") or {}
-    row(cards.get("House") == ["Nv. 2", "2 3", "10 min 15 min", "FALTAM $6.6K"] and cards.get("Farm", [""])[0] == "Nv. 3" and cards.get("Farm", [""] * 4)[3].startswith("MELHORAR $") and get("baseVault") == 63,
-        f"cinco cartões na Base, com agora → depois, e o botão diz o preço ou quanto falta ({cards}, cofre {get('baseVault')})")
-    row(get("baseBuy") == "Farm" and get("baseTop") == ["MÁX", False, "FALTAM"] and get("baseTall") == [True, True], f"o cartão compra pelo mesmo caminho; no último nível diz MÁX; em pé, dois por linha ({get('baseBuy')}, {get('baseTop')}, {get('baseTall')})")
+    row(cards.get("House") == ["2", "3 VAGAS", "$25K", "gray"] and cards.get("Farm") == ["3", "+$8/S", "$361", "green"] and get("baseVault") == 63,
+        f"cinco janelas na Base, com o nível, o que o próximo dá e o preço (verde só se dá para comprar) ({cards}, cofre {get('baseVault')})")
+    row(get("baseBuy") == "Farm" and get("baseTop") == ["MÁX", "4 VAGAS", "gray"] and get("baseTall") == [True, True], f"o cartão compra pelo mesmo caminho; no último nível diz MÁX; em pé, dois por linha ({get('baseBuy')}, {get('baseTop')}, {get('baseTall')})")
     row(get("faces") == "cara_1 cara_2 cara_3 cara_3 cara_4" and len(set(get("says") or [])) == 5, f"na Opinião o ladrãozinho muda de cara e de fala em cada nota ({get('faces')})")
     row(get("switches") == 4 and get("switched") is True, "Ajustes tem as quatro chaves e a do movimento funciona")
     row(get("cardWaits") is True and get("card") is True and get("cardStart") != "+$12.500" and get("prizeHidden") is True, f"a entrega vira um cartão e o número começa de baixo ({get('cardStart')})")
@@ -1430,36 +1445,35 @@ def check(result):
     row(get("cinema") is True and get("afterCinema") is True, "na primeira entrega o cartão espera a câmera acabar")
     row(get("gone") is True and get("junk") is True, "some sozinho, e aviso torto não quebra")
     row(get("routeTutorial") is True, "no tutorial a rota não aparece (as setas dele mandam)")
-    row(get("routeNext") == "Quiosque" and get("routeCard") == "Quiosque", f"acabou o tutorial: a rota já aponta a loja seguinte ({get('routeNext')} / {get('routeCard')})")
+    row(get("routeNext") == "Quiosque" and get("routeCard") == "QUIOSQUE", f"acabou o tutorial: a rota já aponta a loja seguinte ({get('routeNext')} / {get('routeCard')})")
     row(80 <= (get("routeMeters") or 0) <= 100 and (get("routeArrows") or 0) >= 16 and get("routePin") == "Quiosque" and get("routeInside") == 0,
         f"cartão com os metros, setas na rua e o marco na loja ({get('routeMeters')} m, {get('routeArrows')} peças, {get('routePin')}, {get('routeInside')} dentro de prédio)")
     row(abs(get("routeNeedle") or 99) < 30, f"olhando para a loja, a agulha aponta para a frente ({get('routeNeedle')} graus)")
     row(get("routeOff") is True, "Setas do caminho desligadas: some o chão, fica o marco")
-    row(get("carry") == "Leve à base! / Malote de $1.500" and get("carryNoX") is True and get("carryPin") == "Spawn", f"com o malote, só a base, sem X ({get('carry')}, {get('carryPin')})")
+    row(get("carry") == "LEVE À BASE! / Malote de $1.500" and get("carryNoX") is True and get("carryPin") == "Spawn", f"com o malote, só a base, sem X ({get('carry')}, {get('carryPin')})")
     row(get("chased") == "Polícia atrás de você!" and get("carryBack") is True, f"a polícia avisa no cartão, e sem o malote volta a rota escolhida ({get('chased')})")
-    row(get("arrived") == "Chegou!" and get("arrivedGone") is True and get("heights") is True, f"perto do caixa: chegou, e o cartão sai sozinho ({get('arrived')})")
+    row(get("arrived") == "CHEGOU!" and get("arrivedGone") is True and get("heights") is True, f"perto do caixa: chegou, e o cartão sai sozinho ({get('arrived')})")
     row(get("tiles") == 13 and get("pick") == ["Posto"] and get("have") == [False, True, True], f"o celular tem onze golpes e dois atalhos, com uma sugestão, e a arma ideal só aparece onde falta ({get('tiles')}, {get('pick')}, {get('have')})")
-    row(get("quick") == ["Arcade", "Brinquedos", "Padaria", "Relojoaria", "Sorveteria"] and get("scrolls") is True and get("scrollNeeds") is True,
-        f"as cinco lojinhas têm a etiqueta de golpe rápido e a lista rola ({get('quick')}, {get('scrolls')}, passa da tela {get('scrollNeeds')})")
-    row(get("smallRoute") == "Loja de brinquedos" and get("smallInside") == 0 and re.fullmatch(r"FECHADA \d:\d\d", get("smallClosed") or "") is not None and get("bigOpen") == "TRAÇAR ROTA",
+    row(get("scrolls") is True and get("scrollNeeds") is True, f"o mural rola até a última foto ({get('scrolls')}, passa da tela {get('scrollNeeds')})")
+    row(get("smallRoute") == "BRINQUEDOS" and get("smallInside") == 0 and re.fullmatch(r"FECHADA \d:\d\d", get("smallClosed") or "") is not None and get("bigOpen") == "TRAÇAR ROTA",
         f"a rota chega no caixa da lojinha pela rua; esgotada, ela fecha e a grande da zona não ({get('smallRoute')}, {get('smallInside')} dentro de prédio, {get('smallClosed')} / {get('bigOpen')})")
     c = get("chip") or {}
-    row(c.get("big") == "Posto" and c.get("bigY") == 41 and c.get("small") == "Loja de brinquedos" and c.get("h") == 114 and c.get("lesson") == 80 and c.get("dots") == 2 and c.get("icon") == "posto" and re.fullmatch(r"\d:\d\d", c.get("time") or "") is not None,
+    row(c.get("big") == "POSTO" and c.get("bigY") == 44 and c.get("small") == "BRINQUEDOS" and c.get("h") == 122 and c.get("lesson") == 90 and c.get("dots") == 2 and c.get("icon") == "posto" and re.fullmatch(r"\d:\d\d", c.get("time") or "") is not None,
         f"o chip do estoque mostra a loja grande no lugar de sempre e a lojinha embaixo; no tutorial só a grande ({c})")
     row(get("act") == "TRAÇAR ROTA" and re.fullmatch(r"FECHADA \d:\d\d", get("actClosed") or "") is not None and "fechada" in (get("closedTap") or ""), f"loja fechada diz quando volta e não traça rota ({get('actClosed')} / {get('closedTap')})")
     row(get("tapMarks") == "Posto" and get("flies") is True and get("phoneClosed") is True, "tocar traça a rota, o desenho voa e o celular fecha")
     row(get("actStop") == "INDO!" and get("tapStops") == "TRAÇAR ROTA", f"tocar de novo para a rota ({get('actStop')} / {get('tapStops')})")
     row(get("phoneLeft") == 0 and "tutorial" in (get("phoneTutorial") or ""), f"vinte e poucas aberturas e nada sobra; no tutorial ele explica ({get('phoneTutorial')})")
     row(get("hud") == 6 and get("hudPress") == "OnBase OnPhone OnSettings OnFeedback OnStore OnPose" and get("stockHidden") is True, f"os seis botões do canto têm desenho e abrem o que dizem ({get('hud')}, {get('hudPress')})")
-    row(get("hudStore") == [False, 176] and get("hudVip") == [True, 176] and get("tokens") == ["3", "1", "-", "14"], f"três botões grandes; a POSE só aparece para quem é VIP, embaixo da LOJA; ficha em zero não aparece ({get('hudStore')}, {get('hudVip')}, {get('tokens')})")
-    row(get("escapeRows") == 3 and get("escapeName") == "Casca de banana" and get("escapeCall") == "Escape Banana", f"a aba {get('escapeTab')} tem três itens e compra pelo mesmo caminho ({get('escapeRows')}, {get('escapeName')}, {get('escapeBuy')}, {get('escapeCall')})")
+    row(get("hudStore") == [False, 172] and get("hudVip") == [True, 192] and get("tokens") == ["3", "1", "-", "14"], f"três botões grandes; a POSE só aparece para quem é VIP, embaixo da LOJA; ficha em zero não aparece ({get('hudStore')}, {get('hudVip')}, {get('tokens')})")
+    row(get("escapeRows") == 3 and get("escapeName") == "CASCA DE BANANA" and get("escapeCall") == "Escape Banana", f"a aba {get('escapeTab')} tem três itens e compra pelo mesmo caminho ({get('escapeRows')}, {get('escapeName')}, {get('escapeBuy')}, {get('escapeCall')})")
     row(get("barEmpty") is True and get("barOwned") is True and get("barCount") == "x2", f"a barra da fuga só mostra o que ele tem ({get('barCount')})")
     row(get("barCalls") == "Smoke Skate Smoke", f"toque, tecla e controle pedem ao servidor; o que ele não tem não pede ({get('barCalls')})")
     row(get("barZero") is True and "2 cascas" in (get("barRefused") or ""), f"o que acabou fica apagado com o 0, e a recusa vira aviso ({get('barRefused')})")
     row(get("barFits") == ["celular", "celular_en", "empe", "tablet"], f"a barra não cobre o pulo nem o ATACAR ({get('barFits')})")
     row(re.fullmatch(r"Sair \(\d+\)", get("leaveShown") or "") is not None and get("leaveGone") == "Leave", f"escondido, um botão só: Sair com os segundos ({get('leaveShown')})")
     spots = get("counters") or {}
-    row(spots.get("pc_rota") == [0, 0, 8, 336] and all((spots.get(k) or [0] * 4)[:3] == [1, 1, -8] for k in ("celular_rota", "empe_rota")),
+    row(spots.get("pc_rota") == [0, 0, 10, 560] and all((spots.get(k) or [0] * 4)[:3] == [1, 1, -10] for k in ("celular_rota", "empe_rota")),
         f"o canto de cima à direita fica para a lista de jogadores do Roblox: lá os contadores vão para baixo dos botões; no celular, onde ela começa escondida, ficam na direita ({spots.get('pc_rota')}, {spots.get('celular_rota')})")
     errors = output_errors(result)
     row(not errors, f"o Output fica sem erro nem aviso {errors}")
@@ -1492,7 +1506,7 @@ def check_loja(result):
     row(get("styleFree") == ["99", "USAR"], f"sem o passe, os cinco estilos mostram o preço e o Clássico é de graça ({get('styleFree')})")
     row(get("storeLeft") == 0, f"dez aberturas da LOJA e nada sobra ({get('storeLeft')})")
     bottoms = get("storeBottom") or {}
-    row(len(bottoms) == 3 and bottoms["pc"] < 480 and bottoms["celular"] < 290 and bottoms["empe"] < 420, f"os botões do canto acabam bem antes do fim da tela ({bottoms})")
+    row(len(bottoms) == 3 and bottoms["pc"] < 520 and bottoms["celular"] < 290 and bottoms["empe"] < 420, f"os botões do canto acabam bem antes do fim da tela ({bottoms})")
     row(get("parties") == 1 and get("partyText") == ["FESTA NA AVENIDA!", "por conta de Bia_Relampago"], f"a festa: um cartaz por vez, com o nome de quem deu ({get('parties')}, {get('partyText')})")
     row((get("rockets") or 0) >= 6 and get("rocketHigh") is True and get("partyGone") is True, f"os foguetes estouram no alto e a festa some sozinha ({get('rockets')})")
     sliced, tight = skin_fit(result.get("shots") or {})

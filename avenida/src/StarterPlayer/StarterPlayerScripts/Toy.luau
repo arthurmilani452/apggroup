@@ -4,8 +4,12 @@
 	A Base é uma casa, a LOJA uma vitrine com toldo, o Ferro-Velho um galpão com a parede furada, os Golpes um mural de cortiça.
 	  Toy.Slice(pai, nome, peça, props, escala, cor)  a peça cortada em nove em volta do retângulo props.Position/Size
 	  Toy.Image(pai, nome, imagem, props)             uma imagem inteira
+	  Toy.Shadow(objeto, transparência, queda)          a sombra macia de um objeto pendurado
 	  Toy.Sign(pai, texto, cor, centro, altura)       a placa branca com a beirada colorida; devolve o rótulo
 	  Toy.Tube(pai, props, cor)                       a barra que enche; devolve o quadro e a função fill(0..1, cor?)
+	  Toy.Plate(quadro, cor, escala?)                 a plaquinha branca com aro de cor (rota, avisos, tutorial, entrega); devolve quem troca a cor
+	  Toy.Bar(pai, props, cor, anel, setas?)          a barra grande da tela do jogo: capa, anel de cor, geleia e vidro; devolve o quadro, a
+	                                                  função fill(0..1, cor?, segundos?) e as setas que correm dentro dela (ou nil)
 	  Toy.Build(painel, tema, título)                 monta o corpo; devolve fit(w, h) -> { X, Y, W, H } do miolo e o rótulo do título
 	Os tamanhos são em pixels de referência (o UIScale do painel cuida do resto). Sem as imagens (internet ruim) o painel fica com uma cor lisa:
 	tudo que se lê e se toca é texto e botão de verdade, não imagem.
@@ -34,10 +38,16 @@ local PIECES: { [string]: any } = {
 	rua = { W = 464, H = 204, Edge = { 108, 88, 108, 88 }, Over = 6, Px = 2 },
 	tubo = { W = 260, H = 100, Edge = { 58, 48, 58, 48 }, Over = 5, Px = 2 },
 	cheio = { W = 120, H = 40, Edge = { 24, 18, 24, 18 }, Over = 0, Px = 2 },
+	barra = { W = 304, H = 128, Edge = { 72, 62, 72, 62 }, Over = 6, Px = 2 },
+	barra_aro = { W = 304, H = 128, Edge = { 72, 62, 72, 62 }, Over = 6, Px = 2 },
+	barra_vidro = { W = 304, H = 128, Edge = { 72, 62, 72, 62 }, Over = 6, Px = 2 },
+	geleia = { W = 120, H = 58, Edge = { 30, 28, 30, 28 }, Over = 0, Px = 2 },
 	etiqueta = { W = 280, H = 112, Edge = { 96, 48, 48, 48 }, Over = 4, Px = 2 },
 	cartela = { W = 363, H = 510, Edge = { 98, 98, 98, 98 }, Over = 5, Px = 1.5 },
+	sombra = { W = 144, H = 144, Edge = { 72, 72, 72, 72 }, Over = 0, Px = 2 },
 }
 Toy.Pieces = PIECES
+local TINGED = { moldura = true, placa_aro = true, cartela = true, barra_aro = true, geleia = true } -- as que o jogo pinta por inteiro
 local ART = 1200 -- a largura em que o telhado, o toldo, a viga e o gramado foram desenhados
 
 -- o corpo de cada painel, nas medidas do desenho. Top/Foot: { imagem, altura }; Wall: a peça esticada e onde ela começa;
@@ -65,25 +75,58 @@ function Toy.Slice(parent: Instance, name: string, piece: string, props: { [stri
 	props.ScaleType = Enum.ScaleType.Slice
 	props.SliceCenter = Rect.new(p.Edge[1], p.Edge[2], p.W - p.Edge[3], p.H - p.Edge[4])
 	props.SliceScale = s / p.Px
-	props.ImageColor3 = tint or C.White
+	props.ImageColor3 = if tint and TINGED[piece] then Skin.Tint(tint) else tint or C.White
 	return Toy.Image(parent, name, "toy_" .. piece, props)
+end
+
+-- a sombra macia embaixo do que está pendurado: `drop` pixels mais para baixo que o objeto
+function Toy.Shadow(parent: GuiObject, transparency: number, drop: number, inset: number?): ImageLabel
+	local out = 11 - (inset or 0)
+	return Toy.Slice(parent, "Shadow", "sombra", {
+		Position = UDim2.fromOffset(-out, drop - out), Size = UDim2.new(1, 2 * out, 1, 2 * out), ImageTransparency = transparency, ZIndex = 0,
+	}, 1)
 end
 
 -- a placa com o texto; a largura acompanha o texto (até `max`)
 function Toy.Sign(parent: Instance, text: string, color: Color3, center: UDim2, height: number, max: number, z: number): (Frame, TextLabel)
-	local letter = height * 0.6
+	local letter = height * 0.66
 	local wide = TextService:GetTextSize(text, letter, UI.TitleFont, Vector2.new(4000, 400)).X
 	local plate = UI.create("Frame", {
-		Name = "TitlePlate", AnchorPoint = Vector2.new(0.5, 0.5), Position = center, Size = UDim2.fromOffset(math.min(max, wide + height * 1.1), height), BackgroundTransparency = 1, ZIndex = z, Parent = parent,
+		Name = "TitlePlate", AnchorPoint = Vector2.new(0.5, 0.5), Position = center, Size = UDim2.fromOffset(math.min(max, wide + height * 1.24), height), BackgroundTransparency = 1, ZIndex = z, Parent = parent,
 	})
 	local s = height / 96
+	Toy.Shadow(plate, 0.62, height * 0.12)
 	Toy.Slice(plate, "Paper", "placa", { ZIndex = 1 }, s)
 	Toy.Slice(plate, "Rim", "placa_aro", { ZIndex = 2 }, s, color)
+	for i = 0, 1 do
+		Toy.Image(plate, "Screw" .. i, "toy_parafuso", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(i, (1 - 2 * i) * height * 0.26, 0.5, 0), Size = UDim2.fromOffset(height * 0.19, height * 0.19), ZIndex = 3 })
+	end
 	local label = UI.label({
-		Name = "Title", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -height * 0.62, 0, height * 0.68), Text = text, Font = UI.TitleFont, TextColor3 = color, StrokeThickness = 3.5,
+		Name = "Title", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -height * 0.8, 0, height * 0.72), Text = text, Font = UI.TitleFont, TextColor3 = color, StrokeThickness = 3.5,
 		ZIndex = 3, Parent = plate,
 	})
 	return plate, label
+end
+
+-- a plaquinha: papel branco e aro de cor no lugar da caixa. O texto em cima é escuro e sem contorno. Devolve quem troca a cor do aro
+function Toy.Plate(frame: GuiObject, color: Color3, scale: number?): (Color3) -> ()
+	if not AssetIds.toy_placa then
+		frame.BackgroundTransparency, frame.BackgroundColor3 = 0, Color3.new(1, 1, 1)
+		UI.corner(14).Parent = frame
+		local stroke = UI.border(color, 4)
+		stroke.Parent = frame
+		return function(c)
+			stroke.Color = c
+		end
+	end
+	local s = scale or 0.6
+	frame.BackgroundTransparency = 1
+	Toy.Shadow(frame, 0.6, 6)
+	Toy.Slice(frame, "Paper", "placa", { ZIndex = 0 }, s)
+	local rim = Toy.Slice(frame, "Rim", "placa_aro", { ZIndex = 0 }, s, color)
+	return function(c)
+		rim.ImageColor3 = Skin.Tint(c)
+	end
 end
 
 -- a barra: o tubo branco e o líquido que enche. `props` posiciona o tubo
@@ -108,6 +151,40 @@ function Toy.Tube(parent: Instance, props: { [string]: any }, color: Color3): (F
 			fill.Size = goal
 		end
 	end
+end
+
+-- a barra grande: a geleia nunca é menor que uma bola (as pontas são redondas)
+function Toy.Bar(parent: Instance, props: { [string]: any }, color: Color3, rim: Color3, arrows: boolean?): (Frame, (number, Color3?, number?) -> (), ImageLabel?)
+	local height = props.Size.Y.Offset
+	props.BackgroundTransparency, props.Parent = 1, parent
+	local bar = UI.create("Frame", props)
+	local z, s = props.ZIndex or 1, height / 52
+	Toy.Slice(bar, "Case", "barra", { ZIndex = z }, s)
+	Toy.Slice(bar, "Ring", "barra_aro", { ZIndex = z + 1 }, s, rim)
+	local pad, tall = 11.5 * s, 29 * s
+	local room = UI.create("Frame", { Name = "Room", Position = UDim2.fromOffset(pad, pad), Size = UDim2.new(1, -2 * pad, 0, tall), BackgroundTransparency = 1, ZIndex = z + 2, Parent = bar })
+	local fill = Toy.Slice(room, "Fill", "geleia", { Size = UDim2.fromScale(0, 1), ZIndex = z + 2 }, s, color)
+	local belt: ImageLabel? = nil
+	if arrows then
+		local clip = UI.create("Frame", { Name = "Belt", Position = UDim2.fromOffset(tall * 0.4, 0), Size = UDim2.new(1, -tall * 0.8, 1, 0), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 1, Parent = fill })
+		belt = Toy.Image(clip, "Arrows", "toy_setas", { Position = UDim2.fromOffset(-32 * s, 0), Size = UDim2.new(1, 32 * s, 1, 0), ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(32 * s, tall), ImageTransparency = 0.74 })
+	end
+	-- o brilho da geleia: o risco no alto e a ponta mais clara
+	Toy.Image(fill, "Gloss", "toy_brilho", {
+		Position = UDim2.fromOffset(tall * 0.3, tall * 0.1), Size = UDim2.new(1, -tall * 0.6, 0, tall * 0.34), ScaleType = Enum.ScaleType.Slice, SliceCenter = Rect.new(26, 23, 190, 25), SliceScale = tall * 0.34 / 48, ImageTransparency = 0, ZIndex = 2,
+	})
+	Toy.Slice(bar, "Glass", "barra_vidro", { ZIndex = z + 3 }, s)
+	return bar, function(value: number, tint: Color3?, seconds: number?)
+		local v = math.clamp(value, 0, 1)
+		fill.Visible = v > 0
+		fill.ImageColor3 = if tint then Skin.Tint(tint) else fill.ImageColor3
+		local goal = UDim2.new(v, (1 - v) * tall, 1, 0)
+		if seconds and not UI.lessMotion() then
+			TweenService:Create(fill, TweenInfo.new(seconds, Enum.EasingStyle.Quad), { Size = goal }):Play()
+		else
+			fill.Size = goal
+		end
+	end, belt
 end
 
 export type Room = { X: number, Y: number, W: number, H: number, K: number }
@@ -142,10 +219,10 @@ function Toy.Build(panel: Frame, theme: string, title: string, color: Color3?): 
 	local bolts: { ImageLabel } = {}
 	if t.Bolts then
 		for i = 1, 4 do
-			bolts[i] = Toy.Image(art, "Bolt" .. i, "toy_parafuso", { AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 4 })
+			bolts[i] = Toy.Image(art, "Bolt" .. i, "toy_parafuso", { ImageColor3 = Color3.fromHex("#FFD23D"), AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 4 })
 		end
 	end
-	local plate = Toy.Sign(panel, title, tint, UDim2.fromScale(0.5, 0), 76, 440, 8)
+	local plate = Toy.Sign(panel, title, tint, UDim2.fromScale(0.5, 0), 86, 470, 8)
 	return function(w: number, h: number): Room
 		local k = w / ART
 		-- em pé o painel é estreito: o telhado encolhe junto, mas a placa não pode sumir
@@ -157,7 +234,7 @@ function Toy.Build(panel: Frame, theme: string, title: string, color: Color3?): 
 		end
 		wall = Toy.Slice(art, "Wall", a[1], { Position = UDim2.fromOffset(a[2] * k, a[3] * k), Size = UDim2.new(1, -(a[2] + a[4]) * k, 1, -(a[3] + a[5]) * k), ZIndex = 3 }, lift, if t.Frame == true then tint elseif t.Frame then Color3.fromHex(t.Frame) else nil)
 		if back then
-			local edge = 24 * lift
+			local edge = 22 * lift
 			back.Position, back.Size = UDim2.fromOffset(a[2] * k + edge, a[3] * k + edge), UDim2.new(1, -(a[2] + a[4]) * k - 2 * edge, 1, -(a[3] + a[5]) * k - 2 * edge)
 		end
 		if top then

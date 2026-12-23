@@ -20,6 +20,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local Wayfinder = require(script.Parent:WaitForChild("Wayfinder"))
@@ -157,7 +158,13 @@ local function updateUiArrow()
 	local A = T.UiArrow
 	local scale = UI.currentScale()
 	holder.Size = UDim2.fromOffset(A.W * scale, A.H * scale)
-	holder.Position = UDim2.fromOffset(position.X + size.X / 2, position.Y + size.Y + A.Gap * scale)
+	if Hud.Stacked() then -- embaixo da Base fica o Golpes: a seta entra pela direita, deitada
+		holder.Rotation = -90
+		holder.Position = UDim2.fromOffset(position.X + size.X + (A.Gap + A.H / 2) * scale, position.Y + (size.Y - A.H * scale) / 2)
+	else
+		holder.Rotation = 0
+		holder.Position = UDim2.fromOffset(position.X + size.X / 2, position.Y + size.Y + A.Gap * scale)
+	end
 	if not holder.Visible then
 		holder.Visible = true
 	end
@@ -279,28 +286,32 @@ function TutorialUI.Start(visibleCallback: ((boolean, number) -> ())?)
 	local frame = UI.create("Frame", {
 		Name = "Pill",
 		AnchorPoint = Vector2.new(0.5, 0),
-		BackgroundColor3 = C.Panel,
 		Position = UDim2.new(0.5, 0, 0, topY),
 		Size = UDim2.fromOffset(T.PillW, T.PillH),
 		Visible = false,
 		Parent = screen,
-	}, { UI.corner(14), UI.border(color(Config.Route.Color), 3) })
+	})
+	Toy.Plate(frame, color(Config.Route.Color), 0.55)
 	UI.autoScale(frame)
 	pill = frame
 	mainLabel = UI.label({
 		Name = "Text",
-		Position = UDim2.fromOffset(12, 5),
-		Size = UDim2.new(1, -24, 1, -10),
+		Position = UDim2.fromOffset(20, 9),
+		Size = UDim2.new(1, -40, 1, -18),
 		Text = "",
 		TextXAlignment = Enum.TextXAlignment.Left,
-		StrokeThickness = 2,
+		TextColor3 = C.Ink,
+		StrokeThickness = 0,
+		ZIndex = 2,
 		Parent = frame,
 	})
 	progressLabel = UI.label({
 		Name = "Progress",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -16, 0, 5),
-		Size = UDim2.new(0, T.ProgressW, 1, -10),
+		Position = UDim2.new(1, -20, 0, 9),
+		Size = UDim2.new(0, T.ProgressW, 1, -18),
+		Font = UI.TitleFont,
+		ZIndex = 2,
 		Text = "",
 		TextColor3 = C.Gold,
 		TextXAlignment = Enum.TextXAlignment.Right,

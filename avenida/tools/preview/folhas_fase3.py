@@ -672,7 +672,7 @@ def desenhos_relogio(pasta):
         d.rounded_rectangle([x0, y0, x0 + w, y0 + h], radius=10 * escala, fill=cor["Painel"], outline=cor["Borda"],
                             width=max(2, int(3 * escala)))
         f1 = pen("label", int(stock["TimerH"] * 0.62 * escala))
-        d.text((cx, y0 + (stock["Pad"] + stock["TimerH"] / 2) * escala), texto("HUD_STOCK_TIMER").replace("{time}", tempo),
+        d.text((cx, y0 + (stock["Pad"] + stock["TimerH"] / 2) * escala), texto("HUD_STOCK") + " " + tempo,
                font=f1, fill=cor["TextoSuave"], anchor="mm", stroke_width=max(1, int(escala)), stroke_fill=cor["Borda"])
         if loja:
             nome, estoque, fechada = loja
@@ -851,7 +851,7 @@ def desenho_esteira(desenho, pasta):
     draw.rounded_rectangle((ix, iy, ix + icon, iy + icon), radius=round(12 * K), fill=azul, outline=borda, width=round(2 * K))
     texto((ix + icon / 2, iy + icon / 2), t["BASE_ICON_Treadmill"], pen("title", 46), sheet.BRANCO, "mm")
     left = ix + icon + round(12 * K)
-    nivel = t["BASE_ROW_Treadmill"] + " · " + _fill(t["BASE_LEVEL"], n=3)
+    nivel = t["BASE_ROW_Treadmill"] + " · " + "Nv. 3"
     texto((left, ry + round(23 * K)), nivel, pen("title", 46), sheet.BRANCO, "lm")
     proximo = "próximo: esteira 4 · enche 3× mais rápido"  # o texto da época (hoje é um cartão)
     texto((left, ry + round(56 * K)), proximo, pen("label", 30), suave, "lm", 2)
@@ -860,7 +860,7 @@ def desenho_esteira(desenho, pasta):
     texto((ax + aw / 2, ry + round(22 * K)), "$2.5M", pen("title", 42), ouro, "mm")
     by, bh = ry + round(40 * K), round(38 * K)
     draw.rounded_rectangle((ax, by, ax + aw, by + bh), radius=round(10 * K), fill=verde, outline=borda, width=round(2 * K))
-    texto((ax + aw / 2, by + bh / 2), t["BASE_UPGRADE"], pen("title", 40), sheet.BRANCO, "mm")
+    texto((ax + aw / 2, by + bh / 2), "MELHORAR", pen("title", 40), sheet.BRANCO, "mm")
     # os preços das esteiras 2 a 5, embaixo
     texto((W / 2, ry + rh + 84), "esteiras 2 a 5:  $25K · $250K · $2.5M · $25M", pen("title", 44), ouro, "mm")
     img.save(os.path.join(pasta, f"{desenho['arquivo']}.png"))

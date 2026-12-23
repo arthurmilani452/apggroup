@@ -21,7 +21,8 @@ CORTE = {
     "parede": ((200, 200), (50, 40, 50, 40), 6, 1.5), "vitrine": ((300, 300), (80, 40, 80, 110), 6, 1.5), "moldura": ((300, 300), (90, 90, 90, 90), 8, 1.5),
     "placa": ((200, 96), (56, 40, 56, 40), 6, 2), "placa_aro": ((200, 96), (56, 40, 56, 40), 6, 2), "rua": ((220, 90), (48, 38, 48, 38), 6, 2),
     "tubo": ((120, 40), (24, 19, 24, 19), 5, 2), "cheio": ((60, 20), (12, 9, 12, 9), 0, 2), "etiqueta": ((132, 48), (44, 20, 20, 20), 4, 2),
-    "cartela": ((232, 330), (60, 60, 60, 60), 5, 1.5),
+    "barra": ((140, 52), (30, 25, 30, 25), 6, 2), "barra_aro": ((140, 52), (30, 25, 30, 25), 6, 2), "barra_vidro": ((140, 52), (30, 25, 30, 25), 6, 2), "geleia": ((60, 29), (15, 14, 15, 14), 0, 2),
+    "cartela": ((232, 330), (60, 60, 60, 60), 5, 1.5), "sombra": ((72, 72), (36, 36, 36, 36), 0, 2),
 }
 
 
@@ -44,6 +45,14 @@ def _sai(nome, x, y, w, h, px, **k):
     render(os.path.join(OUT, f"toy_{nome}.png"), x, y, w, h, px, k.pop("samples", 40), **k)
 
 
+def _clareia(nome):  # as que o jogo tinge: o corpo sobe para 0,96 (o Skin.Tint desconta), senão o amarelo e o laranja saem apagados
+    from PIL import Image
+    p = os.path.join(OUT, f"toy_{nome}.png")
+    im = Image.open(p).convert("RGBA")
+    r, g, b, a = im.split()
+    Image.merge("RGBA", [c.point(lambda v: min(255, round(v * 1.085))) for c in (r, g, b)] + [a]).save(p)
+
+
 def _corte(nome, **k):
     (w, h), _, over, px = CORTE[nome]
     _sai(nome, -over, -over, w + 2 * over, h + 2 * over, px, outline=over * 0.78 if over else 0, **k)
@@ -55,6 +64,7 @@ def corpo():
     slab(rr(0, 0, 80, 64, 18), 0, 30, TINGE, 11, res=8)
     (w, h), _, over, px = CORTE["corpo"]
     _sai("corpo", -over, -over, w + 2 * over, h + 2 * over, px, outline=0)
+    _clareia("corpo")
 
 
 def base():
@@ -62,6 +72,7 @@ def base():
     slab(rr(0, 0, 80, 64, 18), 0, 20, TINGE, 5, res=6)
     (w, h), _, over, px = CORTE["base"]
     _sai("base", -over, -over, w + 2 * over, h + 2 * over, px, outline=0)
+    _clareia("base")
 
 
 def aro():  # o contorno: um traço grosso e liso, desenhado, não renderizado
@@ -173,13 +184,15 @@ def cartela():  # o cartão da embalagem de brinquedo, com o furo de pendurar
     from kit3d import rr, slab
     slab(rr(0, 0, 232, 330, 20), 0, 14, TINGE, 6)
     _corte("cartela")
+    _clareia("cartela")
 
 
 # ---------------------------------------------------------------- o galpão e o mural
 def moldura():
     from kit3d import rr, slab
-    slab(rr(0, 0, 300, 300, 40), 0, 66, TINGE, 18, holes=[rr(44, 44, 212, 212, 24)], res=8)
-    _corte("moldura")
+    slab(rr(0, 0, 300, 300, 34), 0, 60, TINGE, 15, holes=[rr(38, 38, 224, 224, 12)], res=8)
+    _corte("moldura", furo=False)
+    _clareia("moldura")
 
 
 def topo():  # a viga do galpão com as sirenes e a porta de enrolar recolhida
@@ -220,30 +233,29 @@ def cortica():
 
 def parafuso():
     from kit3d import screw
-    screw(16, 16, 0, 15, "#FFD23D")
+    screw(16, 16, 0, 15, "#E4E8F2")
     _sai("parafuso", -4, -4, 40, 40, 2.4, outline=3)
 
 
 # ---------------------------------------------------------------- placas, barras e o que vai pendurado
 def placa():
     from kit3d import rr, slab
-    slab(rr(9, 9, 182, 78, 18), 0, 20, "#FFFFFF", 5)
+    slab(rr(5, 5, 190, 86, 20), 0, 20, "#FFFFFF", 5)
     (w, h), _, over, px = CORTE["placa"]
     _sai("placa", -over, -over, w + 2 * over, h + 2 * over, px, outline=0)
 
 
 def placa_aro():
     from kit3d import rr, slab
-    slab(rr(0, 0, 200, 96, 26), 0, 34, TINGE, 11, holes=[rr(12, 12, 176, 72, 16)], res=8)
-    _corte("placa_aro")
+    slab(rr(0, 0, 200, 96, 24), 0, 34, TINGE, 6, holes=[rr(8, 8, 184, 80, 16)], res=8)
+    _corte("placa_aro", furo=False)
+    _clareia("placa_aro")
 
 
 def rua():
-    from kit3d import box, rr, screw, slab
+    from kit3d import box, rr, slab
     box(0, 0, 220, 90, 0, 26, "#1F5BE0", r=18, bevel=9)
     slab(rr(8, 8, 204, 74, 13), 22, 7, "#FFFFFF", 2.5, holes=[rr(12.5, 12.5, 195, 65, 9)])
-    for x in (27, 193):
-        screw(x, 45, 24, 7)
     _corte("rua")
 
 
@@ -267,10 +279,119 @@ def cheio():
     _corte("cheio")
 
 
+# as barras grandes (o fôlego e a esteira): a capa branca, o anel de cor, a geleia que enche e o vidro por cima
+def barra():
+    from kit3d import box, rr, slab
+    slab(rr(0, 0, 140, 52, 26), 0, 40, "#FFFFFF", 4.6, holes=[rr(9.4, 9.4, 121.2, 33.2, 16.6)], res=8)
+    box(4, 4, 132, 44, 0, 6, "#2C1E4A", r=22, bevel=2)
+    _corte("barra")
+
+
+def barra_aro():
+    from kit3d import rr, slab
+    slab(rr(6.4, 6.4, 127.2, 39.2, 19.6), 20, 30, TINGE, 2.4, holes=[rr(11.4, 11.4, 117.2, 29.2, 14.6)], res=6)
+    (w, h), _, over, px = CORTE["barra_aro"]
+    _sai("barra_aro", -over, -over, w + 2 * over, h + 2 * over, px, outline=2)
+    _clareia("barra_aro")
+
+
+def geleia():
+    from kit3d import box
+    box(0, 0, 60, 29, 0, 30, TINGE, r=14.5, bevel=12.5, res=8)
+    _corte("geleia")
+    _clareia("geleia")
+
+
+def barra_vidro():  # a sombra de dentro no alto e o risco de luz no pé do vidro
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter
+    (w, h), _, over, px = CORTE["barra_vidro"]
+    k = 4 * px
+    def pilula(dy=0, folga=0):  # noqa: E306
+        im = Image.new("L", (int((w + 2 * over) * k), int((h + 2 * over) * k)), 0)
+        ImageDraw.Draw(im).rounded_rectangle(((over + 11 + folga) * k, (over + 11 + folga + dy) * k, (over + 129 - folga) * k, (over + 41 - folga + dy) * k), 15 * k, fill=255)
+        return im
+    dentro = pilula()
+    alto = ImageChops.multiply(ImageChops.subtract(dentro, pilula(6).filter(ImageFilter.GaussianBlur(3 * k))), dentro).point(lambda v: v * 0.42)
+    pe = ImageChops.multiply(ImageChops.subtract(pilula(0, 1.2), pilula(-2.4, 1.2)), dentro).filter(ImageFilter.GaussianBlur(0.5 * k)).point(lambda v: v * 0.42)
+    im = Image.composite(Image.new("RGB", dentro.size, (255, 255, 255)), Image.new("RGB", dentro.size, (20, 10, 40)), pe.point(lambda v: 255 if v > 6 else 0))
+    im.putalpha(ImageChops.lighter(alto, pe))
+    im.resize((round((w + 2 * over) * px), round((h + 2 * over) * px)), Image.LANCZOS).save(os.path.join(OUT, "toy_barra_vidro.png"))
+
+
+def setas():  # as setas da lona que correm dentro da barra da esteira (repete para o lado)
+    from PIL import Image, ImageDraw
+    k = 4
+    im = Image.new("L", (64 * k, 58 * k), 0)
+    d = ImageDraw.Draw(im)
+    for x in (-64, 0, 64):
+        d.polygon([((x + a) * k, b * k) for a, b in ((6, 0), (26, 0), (48, 29), (26, 58), (6, 58), (28, 29))], fill=255)
+    a = im.resize((64, 58), Image.LANCZOS)
+    im = Image.new("RGBA", a.size, (255, 255, 255, 0))
+    im.putalpha(a)
+    im.save(os.path.join(OUT, "toy_setas.png"))
+
+
+def medalha():  # a medalha do nível
+    from kit3d import ball, ell, slab
+    slab(ell(40, 40, 40), 0, 30, "#FFC21F", 10)
+    slab(ell(40, 40, 29.5), 22, 12, "#D98A00", 2)
+    slab(ell(40, 40, 28), 26, 14, "#7A3FF2", 7)
+    for k in range(10):
+        t = k * math.pi / 5 + 0.31
+        ball(40 + 34.2 * math.cos(t), 40 + 34.2 * math.sin(t), 30, 2.7, "#FFF1C9")
+    _sai("medalha", -6, -6, 92, 92, 2, outline=5)
+
+
+def bussola():  # o mostrador da rota: a capa branca, o fundo escuro e as marcas
+    from kit3d import ell, slab
+    slab(ell(40, 40, 40), 0, 34, "#FFFFFF", 5, holes=[ell(40, 40, 30)])
+    slab(ell(40, 40, 32), 0, 8, "#2C1E4A", 2)
+    for k in range(4):
+        t = k * math.pi / 2
+        slab(ell(40 + 25 * math.cos(t), 40 + 25 * math.sin(t), 2.6, k=16), 6, 5, "#8C7CC4", 1.6)
+    _sai("bussola", -6, -6, 92, 92, 2, outline=5)
+
+
+def seta():  # a seta que gira dentro da bússola
+    from kit3d import rpoly, slab
+    slab(rpoly([(32, 3), (59, 33), (43, 33), (43, 61), (21, 61), (21, 33), (5, 33)], [6, 6, 3, 6, 6, 3, 6]), 0, 24, TINGE, 7)
+    _sai("seta", 0, 0, 64, 64, 2, outline=3.4)
+    _clareia("seta")
+
+
 def etiqueta():
     from kit3d import ell, rpoly, slab
     slab(rpoly([(24, 0), (132, 0), (132, 48), (24, 48), (0, 24)], [8, 10, 10, 8, 8]), 0, 9, "#FFF1C9", 3.5, "papel", holes=[ell(23, 24, 5.5, k=20)])
     _corte("etiqueta")
+
+
+def sombra():  # a sombra macia do que está pendurado (uma só, para tudo)
+    from PIL import Image, ImageDraw, ImageFilter
+    im = Image.new("L", (144, 144), 0)
+    ImageDraw.Draw(im).rounded_rectangle((30, 30, 114, 114), 22, fill=255)
+    a = im.filter(ImageFilter.GaussianBlur(11))
+    im = Image.new("RGBA", a.size, (27, 17, 40, 0))
+    im.putalpha(a)
+    im.save(os.path.join(OUT, "toy_sombra.png"))
+
+
+def rabisco():  # o círculo de canetão em volta do golpe marcado
+    from PIL import Image, ImageDraw
+    k = 4
+    im = Image.new("L", (300 * k, 210 * k), 0)
+    d = ImageDraw.Draw(im)
+    voltas = 1.1  # passa um pouco do começo, como quem fecha o círculo à mão
+    for i in range(1400):
+        t = i / 1399
+        a = -2.2 + voltas * 2 * math.pi * t
+        rx, ry = 116 + 24 * t + 3 * math.sin(3 * a), 74 + 20 * t + 3 * math.cos(2 * a)
+        g = 5.2 - 1.6 * abs(2 * t - 1) ** 3
+        x, y = 150 + rx * math.cos(a), 105 + ry * math.sin(a)
+        d.ellipse(((x - g) * k, (y - g) * k, (x + g) * k, (y + g) * k), fill=255)
+    a = im.resize((600, 420), Image.LANCZOS)
+    im = Image.new("RGBA", a.size, (255, 39, 64, 0))
+    im.putalpha(a)
+    im.save(os.path.join(OUT, "toy_rabisco.png"))
 
 
 def foto():
@@ -295,7 +416,7 @@ def xis():
     _sai("xis", -8, -8, 96, 98, 2, outline=5)
 
 
-TUDO = {f.__name__: f for f in (corpo, base, aro, brilho, telhado, parede, grama, toldo, vitrine, cartela, moldura, topo, furos, faixa, cortica, parafuso, placa, placa_aro, rua, corrente, tubo, cheio, etiqueta, foto, pino, xis)}
+TUDO = {f.__name__: f for f in (corpo, base, aro, brilho, telhado, parede, grama, toldo, vitrine, cartela, moldura, topo, furos, faixa, cortica, parafuso, placa, placa_aro, rua, corrente, tubo, cheio, barra, barra_aro, barra_vidro, geleia, setas, medalha, bussola, seta, etiqueta, foto, pino, xis, sombra, rabisco)}
 TUDO.update({f"janela_{k + 1}": (lambda k=k: janela(k)) for k in range(5)})
 
 if __name__ == "__main__":

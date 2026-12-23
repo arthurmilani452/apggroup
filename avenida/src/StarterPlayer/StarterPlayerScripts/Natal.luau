@@ -35,6 +35,7 @@ local Rules = require(Shared:WaitForChild("NatalScreenRules"))
 local Alarm = require(script.Parent:WaitForChild("Alarm"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
+local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local UISound = require(script.Parent:WaitForChild("UISound"))
 
@@ -61,6 +62,7 @@ local K = {
 }
 -- a placa: tamanho em studs mais pixels (de longe ainda dá para ver o presente balançando)
 local SIGN = { Studs = { 6, 3.6 }, Px = { 84, 50 }, Up = 6.4, Front = 3.5, Max = 150, Swing = 12, SwingTime = 0.7 }
+local DEEP_GREEN, DEEP_ORANGE = Color3.fromHex("#1FA544"), Color3.fromHex("#D96A00") -- em cima do papel branco
 local NOTICE = { W = 440, H = 88, Pad = 10, Life = 7 }
 local TREE = Vector3.new(0, 14, 0) -- o meio da árvore, no centro da praça
 local GIVER = { 0, 1.3, 8.2 } -- o pé do Ladrão Noel, se o Config.Natal não disser
@@ -227,7 +229,7 @@ local function buildSign(): Sign
 		Name = "Plate", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Skin = false, Parent = gui,
 	}, { UI.corner(12), UI.border(C.Ink, 4) })
 	local title = text({ Name = "Title", Font = UI.TitleFont, Parent = plate })
-	local left = text({ Name = "Left", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.92), Size = UDim2.fromScale(0.9, 0.4), Parent = plate })
+	local left = text({ Name = "Left", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.92), Size = UDim2.fromScale(0.9, 0.4), TextColor3 = C.Ink, Parent = plate })
 	gui.Parent = point
 	local swing = TweenService:Create(art, TweenInfo.new(SIGN.SwingTime, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Rotation = SIGN.Swing })
 	return { Point = point, Gui = gui, Art = art, Plate = plate, Title = title, Left = left, Swing = swing, Kind = nil, Swings = false }
@@ -240,8 +242,8 @@ local function paintSign(s: Sign, kind: string?)
 	s.Art.Visible = ready
 	s.Left.Visible = waiting
 	s.Plate.Size = UDim2.new(1, -8, if waiting then 0.62 else 0.4, 0)
-	s.Plate.BackgroundColor3 = if ready then C.Action else C.Night
-	s.Title.TextColor3 = if ready then C.Ink elseif waiting then C.Mute else C.Action
+	s.Plate.BackgroundColor3 = if ready then C.Action else C.Paper
+	s.Title.TextColor3 = C.Ink
 	s.Title.Position = UDim2.fromScale(0.05, if waiting then 0.08 else 0.12)
 	s.Title.Size = UDim2.fromScale(0.9, if waiting then 0.42 else 0.76)
 	s.Title.Text = Locale.T(if ready then "NATAL_READY" elseif waiting then "NATAL_WAIT" else "NATAL_LAST")
@@ -403,15 +405,16 @@ local function tile(parent: Instance, item: Rules.Item, x: number, width: number
 	local T = K.Tile
 	local card = UI.create("Frame", {
 		Name = item.Kind, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, x, 0.5, 0), Size = UDim2.fromOffset(width, T.H),
-		BackgroundColor3 = C.Night, ZIndex = 4, Parent = parent,
-	}, { UI.corner(16), UI.border(C.Ink, 5) })
+		ZIndex = 4, Parent = parent,
+	})
+	Toy.Plate(card, if item.Kind == "Money" then C.Buy else C.Action)
 	UI.icon({
 		Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, T.Top), Size = UDim2.fromOffset(T.Icon, T.Icon), ZIndex = 5, Parent = card,
 	}, AssetIds[item.Icon], "+")
 	local cash = item.Kind == "Money"
 	local amount = text({
 		Name = "Amount", Position = UDim2.fromOffset(10, T.Top + T.Icon + (if cash then 26 else 4)), Size = UDim2.new(1, -20, 0, if cash then 60 else 46), Font = UI.TitleFont,
-		TextColor3 = if cash then C.Gain else C.Action, ZIndex = 5, Parent = card,
+		TextColor3 = if cash then DEEP_GREEN else DEEP_ORANGE, ZIndex = 5, Parent = card,
 	})
 	UI.create("UITextSizeConstraint", { MaxTextSize = 50, Parent = amount })
 	if cash then
@@ -423,7 +426,7 @@ local function tile(parent: Instance, item: Rules.Item, x: number, width: number
 	end
 	amount.Text = amountOf(item)
 	local name = text({
-		Name = "Item", Position = UDim2.fromOffset(8, T.Top + T.Icon + 52), Size = UDim2.new(1, -16, 0, 62), Text = itemName(item), ZIndex = 5, Parent = card,
+		Name = "Item", Position = UDim2.fromOffset(8, T.Top + T.Icon + 52), Size = UDim2.new(1, -16, 0, 62), Text = itemName(item), TextColor3 = C.Ink, ZIndex = 5, Parent = card,
 	})
 	UI.create("UITextSizeConstraint", { MaxTextSize = 28, Parent = name })
 	return card, function() end
@@ -466,7 +469,7 @@ end
 
 -- "Amanhã:" e o que vem no próximo presente, com os mesmos ícones dos prêmios
 local function nextRow(parent: Instance, items: { Rules.Item })
-	local row = UI.create("Frame", { Name = "Row", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), BackgroundColor3 = C.NightRow, ZIndex = 3, Parent = parent }, { UI.corner(14) })
+	local row = UI.create("Frame", { Name = "Row", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), BackgroundColor3 = C.Paper, ZIndex = 3, Parent = parent }, { UI.corner(14), UI.border(C.Ink, 3) })
 	local x = 18
 	local function word(name: string, words: string, color: Color3)
 		local wide = TextService:GetTextSize(words, K.Words, UI.NumberFont, Vector2.new(1000, 100)).X + 2
@@ -476,11 +479,11 @@ local function nextRow(parent: Instance, items: { Rules.Item })
 		})
 		x += wide
 	end
-	word("Text", (string.gsub(Locale.T("NATAL_TOMORROW", { what = "" }), "%s+$", "")), WHITE)
+	word("Text", (string.gsub(Locale.T("NATAL_TOMORROW", { what = "" }), "%s+$", "")), C.Ink)
 	for _, item in items do
 		UI.icon({ Name = item.Kind, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, x + 14, 0.5, 0), Size = UDim2.fromOffset(K.Small, K.Small), ZIndex = 4, Parent = row }, AssetIds[item.Icon], "+")
 		x += 14 + K.Small + 6
-		word("Amount", amountOf(item), if item.Kind == "Money" then C.Gain else C.Action)
+		word("Amount", amountOf(item), if item.Kind == "Money" then DEEP_GREEN else DEEP_ORANGE)
 	end
 	row.Size = UDim2.new(0, x + 18, 1, 0)
 end
@@ -528,7 +531,7 @@ local function draw(data: any)
 			task.delay(K.Burst * 1.4, burst.Destroy, burst)
 		end
 		-- os prêmios, um depois do outro
-		local wide = math.min(K.Tile.W, (K.W - 64 - (#items - 1) * K.Tile.Gap) / math.max(1, #items))
+		local wide = math.min(K.Tile.W, (K.W - 100 - (#items - 1) * K.Tile.Gap) / math.max(1, #items))
 		for i, item in items do
 			local card, count = tile(stage, item, (i - (#items + 1) / 2) * (wide + K.Tile.Gap), wide)
 			if less then
@@ -625,8 +628,9 @@ function Natal.Notice(host: GuiObject, order: number): TextButton
 	local N = NOTICE
 	local card = UI.create("TextButton", {
 		Name = "NatalCall", LayoutOrder = order, Text = "", AutoButtonColor = false, Selectable = false, -- no controle, não rouba a seleção de quem está jogando
-		BackgroundColor3 = C.Night, Size = UDim2.fromOffset(N.W, N.H), Parent = host,
-	}, { UI.corner(16), UI.border(C.Ink, 5) })
+		Skin = false, Size = UDim2.fromOffset(N.W, N.H), Parent = host,
+	})
+	Toy.Plate(card, RED, 0.62)
 	local size = N.H - 2 * N.Pad
 	local face = { Position = UDim2.fromOffset(N.Pad + 2, N.Pad), Size = UDim2.fromOffset(size, size), Parent = card }
 	if AssetIds.noel then
@@ -636,7 +640,7 @@ function Natal.Notice(host: GuiObject, order: number): TextButton
 	end
 	local label = text({
 		Name = "Text", Position = UDim2.fromOffset(size + 2 * N.Pad + 6, N.Pad), Size = UDim2.new(1, -(size + 3 * N.Pad + 10), 1, -2 * N.Pad), Text = Locale.T("NATAL_CALL"),
-		TextXAlignment = Enum.TextXAlignment.Left, Parent = card,
+		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.Ink, ZIndex = 2, Parent = card,
 	})
 	UI.create("UITextSizeConstraint", { MaxTextSize = 27, Parent = label })
 	UI.popIn(card)
