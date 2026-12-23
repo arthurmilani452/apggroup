@@ -11,6 +11,7 @@
 	"Gráficos baixos": desliga o Bloom e o SunRays.
 	  • ZoneLight.Start()
 	  • ZoneLight.Current() -> número da zona onde o jogador está agora (0 = praça)
+	  • ZoneLight.Hold(hora?) - a cena de abertura é sempre no mesmo fim de tarde: segura a ClockTime nessa hora; nil devolve ao ciclo
 ]]
 
 local Lighting = game:GetService("Lighting")
@@ -33,6 +34,7 @@ local tweens: { Tween } = {}
 local fixedClock: number? = nil -- a hora da zona com FixedClock em que o jogador está (nil: segue o ciclo)
 local blend = 0 -- 0 = a hora do ciclo, 1 = a hora fixa da zona (anda em ZoneFade s)
 local fixedHold = L.ClockTime -- a última hora fixa (a volta da zona ainda mistura com ela)
+local held: number? = nil -- a hora da cena de abertura (nil: a do ciclo)
 local SKY_FACES = { ft = "SkyboxFt", bk = "SkyboxBk", lf = "SkyboxLf", rt = "SkyboxRt", up = "SkyboxUp", dn = "SkyboxDn" }
 local skyPhase: string? = nil -- a fase do céu que está no Sky agora (nil: ainda a do arquivo do lugar, a do dia)
 
@@ -141,6 +143,11 @@ end
 
 -- a ClockTime a cada quadro: a hora do ciclo, misturada com a da zona fixa enquanto o jogador está nela (e na ida e na volta)
 local function stepClock(dt: number)
+	if held then
+		Lighting.ClockTime = held
+		applySky(held)
+		return
+	end
 	local goal = if fixedClock then 1 else 0
 	if fixedClock then
 		fixedHold = fixedClock
@@ -156,6 +163,11 @@ end
 
 function ZoneLight.Current(): number
 	return math.max(current, 0)
+end
+
+function ZoneLight.Hold(clock: number?)
+	held = clock
+	stepClock(0)
 end
 
 function ZoneLight.Start()

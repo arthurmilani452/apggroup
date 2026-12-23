@@ -2,10 +2,14 @@
 	Cutscenes (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Cutscenes do GDD 13.5, todas com a câmera em Scriptable, faixas pretas (letterbox) e botão Pular:
 	  • Cutscenes.Title(onPlay)       - tela de título: câmera voando pela avenida atrás do logo + botão JOGAR.
-	      Primeira vez (atributo Tutorial = 0): voo longo, praça -> zona 5 -> volta -> desce até o terreno do jogador (~9 s).
+	      Primeira vez (atributo Tutorial = 0): a cena de abertura (o Opening, ~11 s, com o Pular) e então o logo com o JOGAR em cima da
+	      base do jogador. Se ela não der para montar: voo longo, praça -> zona 5 -> volta -> desce até o terreno (~9 s).
 	      Depois: voo curto (vai e volta devagar pela avenida). JOGAR / Pular funcionam a qualquer momento.
 	      onPlay() é chamado UMA vez ao sair (o ClientMain manda o TitleDone ao servidor). Se algo falhar, ou se passar
-	      Config.Cutscenes.Title.Timeout sem clique, sai sozinho: o jogador nunca fica preso no título.
+	      Config.Cutscenes.Title.Timeout sem clique (com a abertura: Config.Opening.TitleStay s depois dela), sai sozinho: o jogador
+	      nunca fica preso no título.
+	      A tela de carregamento (ReplicatedFirst/Loading) sai quando o atributo TitleStage do jogador vira "Pronto": o título o põe com a
+	      câmera já no lugar, e o ClientMain também, se o título falhar.
 	  • Cutscenes.Orbit(plot, seconds) - gira em volta da casa (primeira entrega); plot = Model, índice ou nil (o seu)
 	  • Cutscenes.Heist(seconds)      - volta rápida em volta do jogador no primeiro roubo de uma loja (com o malote na mão)
 	  • Cutscenes.Show(shopId, seconds) - mostra o estabelecimento novo (só se o jogador está na praça)
@@ -32,6 +36,14 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 local Alarm = require(script.Parent:WaitForChild("Alarm"))
 local HeistRules = require(Shared:WaitForChild("HeistRules"))
 local CutRules = require(Shared:WaitForChild("CutRules"))
+local OpeningRules = require(Shared:WaitForChild("OpeningRules"))
+-- a cena de abertura é um extra: se o módulo dela falhar, o título segue com o voo de antes
+local openingLoaded, Opening = pcall(function()
+	return require(script.Parent:WaitForChild("Opening")) :: any
+end)
+if not openingLoaded then
+	warn("[Cutscenes] a abertura falhou ao carregar:", Opening)
+end
 
 local Cutscenes = {}
 
@@ -688,12 +700,45 @@ function Cutscenes.Title(onPlay: () -> ())
 	local bars: { Frame }? = nil
 	local hidden: { [ScreenGui]: boolean } = {}
 	local conns: { RBXScriptConnection } = {}
+	local scene: any = nil -- a cena de abertura, enquanto existe
+	local deadline = os.clock() + TC.Timeout
+
+	-- a câmera está no lugar e a tela montada: a tela de carregamento pode sair
+	local function ready()
+		player:SetAttribute("TitleStage", "Pronto")
+	end
 
 	local function stopFlight()
 		flightToken += 1
 		if currentTween then
 			currentTween:Cancel()
 			currentTween = nil
+		end
+	end
+
+	-- a vista da base: o terreno do jogador (ou a praça, se ainda não há terreno)
+	local function landing(): CFrame
+		local model = plotModel(nil)
+		if model then
+			local at = plotCenter(model)
+			local toPlaza = Vector3.new(-at.X, 0, -at.Z)
+			local back = if toPlaza.Magnitude > 1 then toPlaza.Unit else Vector3.new(1, 0, 0)
+			local L = TC.LongLand
+			return CFrame.lookAt(at + back * L.Back + Vector3.new(0, L.Up, 0), at + Vector3.new(0, 4, 0))
+		end
+		return CFrame.lookAt(v3(TC.LongNoPlot.Pos), v3(TC.LongNoPlot.Look))
+	end
+
+	-- tira a cena de abertura e deixa a câmera na base
+	local function endScene()
+		if scene then
+			local old = scene
+			scene = nil
+			pcall(old.Clear)
+			local camera = workspace.CurrentCamera
+			if camera then
+				camera.CFrame = landing()
+			end
 		end
 	end
 
@@ -720,6 +765,8 @@ function Cutscenes.Title(onPlay: () -> ())
 		end
 		finished = true
 		stopFlight()
+		pcall(endScene)
+		ready()
 		local ok, err = pcall(onPlay)
 		if not ok then
 			warn("[Cutscenes] onPlay falhou:", err)
@@ -750,11 +797,16 @@ function Cutscenes.Title(onPlay: () -> ())
 		releaseCamera()
 	end
 
-	-- segura a câmera enquanto o título existe (o vigia não mexe) e esconde as outras telas
+	-- segura a câmera enquanto o título existe (o vigia não mexe; se o personagem nascer pelo tempo limite do servidor, o Roblox solta a
+	-- câmera e aqui ela volta) e esconde as outras telas
 	table.insert(
 		conns,
 		RunService.Heartbeat:Connect(function()
 			hold()
+			local camera = workspace.CurrentCamera
+			if not finished and camera and camera.CameraType ~= Enum.CameraType.Scriptable then
+				camera.CameraType = Enum.CameraType.Scriptable
+			end
 		end)
 	)
 
@@ -810,7 +862,7 @@ function Cutscenes.Title(onPlay: () -> ())
 			Name = "Logo",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			BackgroundTransparency = 1,
-			Position = UDim2.fromScale(0.5, 0.31),
+			Position = UDim2.fromScale(0.5, TC.LogoY),
 			Rotation = TC.LogoRotation,
 			Size = UDim2.fromOffset(620, 230),
 			Parent = group,
@@ -832,6 +884,28 @@ function Cutscenes.Title(onPlay: () -> ())
 			TextColor3 = gold,
 			StrokeThickness = 7,
 			Parent = logo,
+		})
+		local K = TC.Stamp
+		local stamp = UI.create("Frame", {
+			Name = "Stamp",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(K.X, K.Y),
+			Size = UDim2.fromOffset(K.W, K.H),
+			Rotation = K.Rotation,
+			BackgroundColor3 = C.Red,
+			ZIndex = 2,
+			Skin = false,
+			Parent = logo,
+		}, { UI.corner(14), UI.border(C.Dark, 5) })
+		UI.label({
+			Name = "Text",
+			Position = UDim2.fromOffset(8, 4),
+			Size = UDim2.new(1, -16, 1, -8),
+			Text = Locale.T("TITLE_STAMP"),
+			Font = UI.TitleFont,
+			StrokeThickness = 3,
+			ZIndex = 3,
+			Parent = stamp,
 		})
 		local tagline = UI.label({
 			Name = "Tagline",
@@ -859,8 +933,10 @@ function Cutscenes.Title(onPlay: () -> ())
 			Name = "Beta",
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(0, 20, 1, -14),
-			Size = UDim2.fromOffset(300, 26),
+			Size = UDim2.fromOffset(300, 52), -- duas linhas: no celular em pé, uma só passaria por baixo do Pular
 			Text = Locale.T("TITLE_BETA"),
+			TextWrapped = true,
+			TextYAlignment = Enum.TextYAlignment.Bottom,
 			TextColor3 = C.TextSoft,
 			StrokeThickness = 1.5,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -882,8 +958,13 @@ function Cutscenes.Title(onPlay: () -> ())
 		return
 	end
 
-	-- segurança: sem clique por Timeout s, sai sozinho (o servidor também libera pelo tempo limite)
-	task.delay(TC.Timeout, finish)
+	-- segurança: sem clique até o prazo, sai sozinho (o servidor também libera pelo tempo limite)
+	task.spawn(function()
+		while not finished and os.clock() < deadline do
+			task.wait(0.2)
+		end
+		finish()
+	end)
 
 	-- o voo (em outra thread; JOGAR cancela a qualquer momento)
 	local function flyTo(token: number, target: CFrame, time: number, style: string?, dir: string?): boolean
@@ -918,17 +999,60 @@ function Cutscenes.Title(onPlay: () -> ())
 		tween:Play()
 	end
 
-	-- último trecho do voo longo: sobe até o terreno do jogador (ou olha a praça se ainda não há terreno)
-	local function landing(): CFrame
-		local model = plotModel(nil)
-		if model then
-			local at = plotCenter(model)
-			local toPlaza = Vector3.new(-at.X, 0, -at.Z)
-			local back = if toPlaza.Magnitude > 1 then toPlaza.Unit else Vector3.new(1, 0, 0)
-			local L = TC.LongLand
-			return CFrame.lookAt(at + back * L.Back + Vector3.new(0, L.Up, 0), at + Vector3.new(0, 4, 0))
+	-- a primeira vez: a cena de abertura e, no fim dela, o logo com o JOGAR em cima da base. false = não deu para montar
+	local function playOpening(token: number): boolean
+		if not openingLoaded or not content or not gui then
+			return false
 		end
-		return CFrame.lookAt(v3(TC.LongNoPlot.Pos), v3(TC.LongNoPlot.Look))
+		local group, screen = content, gui :: ScreenGui
+		local ok, made = pcall(Opening.Prepare, Config.Opening.Prepare)
+		if not ok then
+			warn("[Cutscenes] a abertura não montou:", made)
+		end
+		if not ok or not made then
+			return false
+		end
+		if finished or token ~= flightToken then
+			pcall(made.Clear)
+			return true
+		end
+		scene = made
+		local mounted, mountErr = pcall(made.Mount, playerGui())
+		if not mounted then
+			warn("[Cutscenes] a abertura não montou:", mountErr)
+			endScene()
+			return false
+		end
+		group.Visible = false
+		local skip = skipButton(screen, finish)
+		ready()
+		-- o relógio só anda com a tela de carregamento saindo da frente
+		local waited = 0
+		while playerGui():FindFirstChild("EntradaCarregando") and player:GetAttribute("LoadingGone") ~= true and waited < 2 and not finished do
+			waited += task.wait()
+		end
+		if finished then
+			return true
+		end
+		deadline = os.clock() + OpeningRules.Total(Config.Opening.Shots) + Config.Opening.TitleStay
+		made.Play(function(failed: string?)
+			if failed then
+				warn("[Cutscenes] a abertura parou:", failed)
+			end
+			skip:Destroy()
+			if finished then
+				return
+			end
+			endScene()
+			group.Visible = true
+			local logo = group:FindFirstChild("Logo")
+			if logo then
+				UI.popIn(logo)
+			end
+			local land = landing()
+			loop(token, land, land * CFrame.new(8, 2, 0), TC.Short.Time / 2)
+		end)
+		return true
 	end
 
 	task.spawn(function()
@@ -941,8 +1065,15 @@ function Cutscenes.Title(onPlay: () -> ())
 			if finished or token ~= flightToken then
 				return
 			end
-			local tutorial = player:GetAttribute("Tutorial")
-			if type(tutorial) == "number" and tutorial == 0 then
+			local first = OpeningRules.Wants(player:GetAttribute("Loaded"), player:GetAttribute("Tutorial"))
+			if first and playOpening(token) then
+				return
+			end
+			ready()
+			if finished or token ~= flightToken then
+				return
+			end
+			if first then
 				for i = 2, #TC.Long do
 					local p = TC.Long[i]
 					if not flyTo(token, CFrame.lookAt(v3(p.Pos), v3(p.Look)), p.Time, p.Style, p.Dir) then
@@ -967,6 +1098,11 @@ function Cutscenes.Title(onPlay: () -> ())
 		end)
 		if not ok then
 			warn("[Cutscenes] voo falhou:", err)
+			endScene()
+			if content and not finished then
+				content.Visible = true
+			end
+			ready()
 		end
 	end)
 end

@@ -34,10 +34,10 @@ Faça na ordem. Em cada item: **Faça** (o que fazer) e **Deve** (o que tem de a
 - Faça: entre com 2 jogadores; tente andar do seu terreno para o do outro pelo portão.
 - Deve: cada um nasce no próprio terreno; o outro não passa pelo portão; quem for empurrado para dentro sai pelo portão.
 
-**2. Título e voo da câmera** (jogador novo, passo 6 acima)
-- Faça: dê Play e não clique em nada por uns 9 s.
-- Deve: câmera na praça com faixas pretas, logo "AVENIDA / DO ASSALTO", "Roube, fuja e fique rico!", botão JOGAR pulsando, "Pular ›" e "Teste fechado · v0.1"; HUD escondido. A câmera voa pela praça, pela avenida até o fim da zona 5, volta e termina olhando a sua casa, sem atravessar prédio nem o chão.
-- Se falhar: diga em que ponto o voo atravessa algo ou se o enquadramento ficou feio.
+**2. Carregamento, abertura e título** (jogador novo, passo 6 acima)
+- Faça: dê Play e não clique em nada por uns 25 s. Depois repita e aperte "Pular ›" no meio da cena. Depois entre com um jogador que já jogou.
+- Deve: a tela de carregamento do jogo (cidade ao entardecer, logo com o selo BETA, o malote correndo na barra com a viatura atrás, uma dica) some direto na cena de abertura, sem mostrar o mapa vazio: o ladrão com a cara do seu avatar corre para a joalheria ("ROUBE!"), leva a coroa, foge da polícia ("FUJA!"), um policial escorrega na casca de banana e a casa vira mansão com chuva de notas ("FIQUE RICO!", uns 11 s). Depois aparecem o logo, "Roube, fuja e fique rico!", o botão JOGAR pulsando, "Pular ›" e "Versão beta: ainda estamos melhorando o jogo", com a câmera na sua base e o HUD escondido; sem clique, o jogo começa sozinho em 8 s. "Pular ›" no meio da cena vai direto para o jogo. Quem já jogou não vê a cena: vai do carregamento para o logo com a câmera passeando pela avenida.
+- Se falhar: diga em que quadro foi (loja, coroa, fuga, casca ou casa), se algum boneco apareceu quebrado ou fora do lugar e o que o *Output* mostrou.
 
 **3. JOGAR, Pular e entrar de novo**
 - Faça: (a) clique JOGAR no meio do voo; (b) em outro teste, deixe 20 s sem clicar; (c) em outro, clique "Pular ›".

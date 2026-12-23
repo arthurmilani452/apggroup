@@ -9,7 +9,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 
-const W = 1280, H = 720;
+const [W, H] = (new URLSearchParams(location.search).get('tamanho') || '1280x720').split('x').map(Number); // render.mjs --tamanho=LxA
 const LATITUDE = THREE.MathUtils.degToRad(41.73); // Lighting.GeographicLatitude padrão do Roblox
 
 // Material do Roblox -> aspereza e metal (aproximação; sem texturas)
@@ -25,6 +25,7 @@ const MATS = {
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1);
 renderer.setSize(W, H);
+document.getElementById('wrap').style.cssText += `;width:${W}px;height:${H}px`;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -1544,17 +1545,19 @@ function setLighting(v) {
 // o nome da câmera no canto de baixo da foto (o carimbo): só com o render.mjs --debug (Task 36a); as fotos do dono saem limpas
 const DEBUG = new URLSearchParams(location.search).has('debug');
 
-// câmera livre pelo nome: "cam:x,y,z:alvoX,alvoY,alvoZ[:zona]" (para olhar um prop de perto sem mexer na lista)
+// câmera livre pelo nome: "cam:x,y,z:alvoX,alvoY,alvoZ[:zona[:lente]]" (para olhar um prop de perto sem mexer na lista)
 function freeCam(name) {
-	const m = /^cam:([-\d.]+),([-\d.]+),([-\d.]+):([-\d.]+),([-\d.]+),([-\d.]+)(?::(\d))?$/.exec(name);
+	const m = /^cam:([-\d.]+),([-\d.]+),([-\d.]+):([-\d.]+),([-\d.]+),([-\d.]+)(?::(\d)(?::([\d.]+))?)?$/.exec(name);
 	if (!m) return null;
 	const n = m.slice(1, 7).map(Number);
-	return { pos: new THREE.Vector3(n[0], n[1], n[2]), target: new THREE.Vector3(n[3], n[4], n[5]), zone: m[7] ? Number(m[7]) : undefined };
+	return { pos: new THREE.Vector3(n[0], n[1], n[2]), target: new THREE.Vector3(n[3], n[4], n[5]), zone: m[7] ? Number(m[7]) : undefined, fov: m[8] ? Number(m[8]) : undefined };
 }
 
 window.view = (name) => {
 	const v = freeCam(name) || views()[name];
 	if (!v) throw new Error(`câmera desconhecida: ${name}`);
+	camera.fov = v.fov || 70;
+	camera.updateProjectionMatrix();
 	camera.position.copy(v.pos);
 	camera.lookAt(v.target);
 	camera.updateMatrixWorld();

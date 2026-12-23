@@ -2,7 +2,7 @@
 //
 //   node avenida/tools/preview/render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>]
 //        [--pedestres[=<zona>]] [--bichos[=<zona>]] [--clima] [--semaforo=<s>] [--fechada=<Id>,...] [--alarme=<Id>[,<Id>]]
-//        [--giro=<graus>] [--sirene=<1|2>] [--policia=<zona>[:c][,...]] [--caixa=<Id>[,<Id>]] [--anel=<Id>:<lugar>[,...]] [--progresso=<0 a 1>] [--debug] [câmera ...]
+//        [--giro=<graus>] [--sirene=<1|2>] [--policia=<zona>[:c][,...]] [--caixa=<Id>[,<Id>]] [--anel=<Id>:<lugar>[,...]] [--progresso=<0 a 1>] [--debug] [--tamanho=<LxA>] [câmera ...]
 //
 // --debug: o nome da câmera (ou o "cam:...") escrito no canto de baixo de cada foto, para achar a câmera depois. Sem a opção
 // (Task 36a), as fotos saem sem nenhum texto: são as que vão para o dono.
@@ -64,6 +64,9 @@ const pedArg = args.find((a) => a === '--pedestres' || a.startsWith('--pedestres
 const pedZone = pedArg ? (pedArg.split('=')[1] || '1') : null;
 const weatherArg = args.includes('--clima');
 const debugArg = args.includes('--debug');
+// --tamanho=390x844: a foto em outro formato (o celular em pé)
+const sizeArg = args.find((a) => /^--tamanho=\d+x\d+$/.test(a));
+const [photoW, photoH] = sizeArg ? sizeArg.slice('--tamanho='.length).split('x').map(Number) : [1280, 720];
 const critterArg = args.find((a) => a === '--bichos' || a.startsWith('--bichos='));
 const critterZone = critterArg ? (critterArg.split('=')[1] || '1') : null;
 const clockArg = args.find((a) => a.startsWith('--clock='));
@@ -98,11 +101,11 @@ if (clockArg && !(clock >= 0 && clock < 24)) {
 	process.exit(1);
 }
 const [sceneArg, outArg, ...only] = args.filter(
-	(a, i) => a !== '--check-models' && !skip.has(i) && !a.startsWith('--clock=') && a !== pedArg && a !== critterArg && a !== '--clima' && a !== trafficArg && a !== closedArg && a !== '--debug'
+	(a, i) => a !== '--check-models' && !skip.has(i) && !a.startsWith('--clock=') && a !== pedArg && a !== critterArg && a !== '--clima' && a !== trafficArg && a !== closedArg && a !== '--debug' && a !== sizeArg
 		&& a !== alarmArg && a !== sirenArg && a !== policeArg && a !== turnArg && a !== robArg && a !== ringArg && a !== progressArg,
 );
 if (!sceneArg || !outArg) {
-	console.error('uso: node render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>] [--pedestres[=<zona>]] [--bichos[=<zona>]] [--semaforo=<s>] [--clima] [--fechada=<Id>,...] [--alarme=<Id>[,<Id>]] [--giro=<graus>] [--sirene=<1|2>] [--policia=<zona>[:c][,...]] [--caixa=<Id>[,<Id>]] [--anel=<Id>:<lugar>[,...]] [--progresso=<0 a 1>] [--debug] [câmera ...]');
+	console.error('uso: node render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>] [--pedestres[=<zona>]] [--bichos[=<zona>]] [--semaforo=<s>] [--clima] [--fechada=<Id>,...] [--alarme=<Id>[,<Id>]] [--giro=<graus>] [--sirene=<1|2>] [--policia=<zona>[:c][,...]] [--caixa=<Id>[,<Id>]] [--anel=<Id>:<lugar>[,...]] [--progresso=<0 a 1>] [--debug] [--tamanho=<LxA>] [câmera ...]');
 	process.exit(1);
 }
 const scenePath = path.resolve(sceneArg);
@@ -149,7 +152,7 @@ const port = server.address().port;
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 try {
-	const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+	const page = await browser.newPage({ viewport: { width: photoW, height: photoH }, deviceScaleFactor: 1 });
 	page.on('pageerror', (e) => console.error('erro na página:', e.message));
 	// um FBX que não existe devolve 404 de propósito (a versão em blocos fica): não é erro
 	page.on('console', (m) => { if (m.type() === 'error' && !m.location().url.includes('/models/')) console.error('console:', m.text()); });
@@ -169,6 +172,7 @@ try {
 	if (ringArg) query.push(`anel=${encodeURIComponent(ringArg.slice('--anel='.length))}`);
 	if (progress !== null) query.push(`progresso=${progress}`);
 	if (debugArg) query.push('debug=1');
+	if (sizeArg) query.push(`tamanho=${photoW}x${photoH}`);
 	await page.goto(`http://127.0.0.1:${port}/` + (query.length ? `?${query.join('&')}` : ''));
 	await page.waitForFunction(() => window.ready !== undefined, null, { timeout: 60000 });
 	await page.evaluate(() => window.ready);

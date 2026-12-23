@@ -255,6 +255,8 @@ def collect():
 
     for path, text in luau_sources().items():
         name = os.path.basename(path)
+        if name == "LoadingRules.luau":
+            continue  # roda antes do Strings chegar: tem a tabela dela, e o carregando_spec confere que os textos em comum são iguais
         for pattern, label in LUAU_KEY_ARGS:
             for m in re.finditer(pattern, text):
                 expr = _arg(text, m.end())

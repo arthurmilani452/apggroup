@@ -333,6 +333,7 @@ local function sendTitleDone()
 		return
 	end
 	titleSent = true
+	player:SetAttribute("TitleStage", "Pronto") -- a tela de carregamento sai (o título já avisou; aqui é para quando ele falha)
 	Remotes:WaitForChild("TitleDone"):FireServer()
 end
 local titleOk, titleErr = pcall(Cutscenes.Title, sendTitleDone)
