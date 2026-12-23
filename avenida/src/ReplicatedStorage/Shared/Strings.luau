@@ -419,6 +419,19 @@ return {
 		ITEM_RelogioCuco = "Relógio cuco",
 		ITEM_RelogioBolso = "Relógio de bolso",
 		PHONE_QUICK = "RÁPIDO", -- a etiqueta da lojinha na lista do celular: menos dinheiro em menos tempo
+		-- Natal (Config.Natal): o presente do dia do Ladrão Noel
+		NATAL_PROMPT = "Abrir presente",
+		NATAL_GIVER = "Ladrão Noel",
+		NATAL_READY = "PRESENTE DO DIA",
+		NATAL_WAIT = "VOLTE AMANHÃ",
+		NATAL_CALL = "O Ladrão Noel tem um presente para você na praça!",
+		NATAL_TITLE = "PRESENTE {n}",
+		NATAL_THANKS = "VALEU!",
+		NATAL_TOMORROW = "Amanhã: {what}",
+		NATAL_LAST = "Feliz Ano Novo!",
+		NATAL_TODAY = "Você já abriu o presente de hoje. Volte amanhã!",
+		NATAL_OVER = "O Natal acabou. Até o ano que vem!",
+		NATAL_TUTORIAL = "Termine o primeiro golpe para ganhar presente",
 	},
 	en = {
 		GAME_NAME = "HEIST AVENUE",
@@ -836,5 +849,18 @@ return {
 		ITEM_RelogioCuco = "Cuckoo clock",
 		ITEM_RelogioBolso = "Pocket watch",
 		PHONE_QUICK = "QUICK",
+		-- Christmas (Config.Natal): Robber Claus's daily gift
+		NATAL_PROMPT = "Open gift",
+		NATAL_GIVER = "Robber Claus",
+		NATAL_READY = "TODAY'S GIFT",
+		NATAL_WAIT = "COME BACK TOMORROW",
+		NATAL_CALL = "Robber Claus has a gift for you at the plaza!",
+		NATAL_TITLE = "GIFT {n}",
+		NATAL_THANKS = "THANKS!",
+		NATAL_TOMORROW = "Tomorrow: {what}",
+		NATAL_LAST = "Happy New Year!",
+		NATAL_TODAY = "You already opened today's gift. Come back tomorrow!",
+		NATAL_OVER = "Christmas is over. See you next year!",
+		NATAL_TUTORIAL = "Finish your first heist to get a gift",
 	},
 }

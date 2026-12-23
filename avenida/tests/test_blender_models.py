@@ -2370,9 +2370,9 @@ def test_police_models_uploaded():
 
 def test_photo_mannequin_is_not_a_model():
     """O boneco R15 da foto (Fardas.boneco) só existe na foto 42_fardas: não vai para o models.json nem para o Config.Models."""
-    assert not [n for n in rows() if n.lower().startswith(("boneco", "manequim"))]
+    assert not [n for n in rows() if n.lower().startswith(("boneco", "manequim")) and n != "BonecoNeve"]  # o boneco de neve do Natal
     config = open(CONFIG, encoding="utf-8").read()
-    assert not re.search(r"^\t(Boneco|Manequim)\w* = ", config, re.M)
+    assert not re.search(r"^\t(Boneco(?!Neve)|Manequim)\w* = ", config, re.M)
 
 
 # ---------------------------------------------------------------- detalhes de parede das lojas (parte E, Task 1)
