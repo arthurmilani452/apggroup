@@ -1838,6 +1838,7 @@ Config.Natal = {
 		Color = { 255, 226, 170 }, Range = 30, Brightness = 1.4,
 		At = { { 10, 9, 10 }, { -10, 9, 10 }, { -10, 9, -10 }, { 10, 9, -10 }, { 0, 24, 11 }, { 0, 24, -11 } },
 	},
+	PlazaSound = "som_bairro", -- o som de fundo da praça no evento: a árvore está no lugar do chafariz (a caixinha de música toca por cima)
 	NeedsTree = { VaralNatal = true }, -- sem a árvore (o modelo não chegou), estes não entram: ficariam pendurados no nada
 	-- a neve do chão: as regiões do xadrez (Workspace.Map.Checker, builder/ground.py) que passam a usar a imagem e o tom claro da
 	-- montanha; a areia da Praia e do Deserto, o Vulcão e a Cidade Neon ficam (a neve das folhas e dos telhados: NatalRules.SnowColor)

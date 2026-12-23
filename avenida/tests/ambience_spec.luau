@@ -21,6 +21,12 @@ return function(t)
 		["Bairro Nobre"] = "som_nobre",
 	}
 	t.eq(R.Key(Config, 0), "som_praca", "a praça (zona 0) toca o chafariz")
+	t.eq(R.Key(Config, 0, false), "som_praca", "sem o Natal, o chafariz")
+	t.eq(R.Key(Config, 0, true), "som_bairro", "no Natal a árvore está no lugar do chafariz: a praça toca o som do Bairro")
+	for zone = 1, #Config.Zones do
+		t.eq(R.Key(Config, zone, true), R.Key(Config, zone), "no Natal as zonas tocam o de sempre: " .. zone)
+	end
+	t.eq(R.SoundId(Config, t.require("ReplicatedStorage/Shared/AssetIds"), 0, true), t.require("ReplicatedStorage/Shared/AssetIds").som_bairro, "e o som tem ID")
 	local withSound = 0
 	for n, zone in Config.Zones do
 		local want = expect[zone.Name]
