@@ -7,10 +7,13 @@
 	  ainda entra em Models3D, para quem montar depois). Um LoadAsset que falha tenta de novo (ModelNames.Retry:
 	  Config.ModelsLoad.Retries vezes, esperando RetryDelay s e depois o dobro); só a última falha avisa.
 	- Depois prepara os modelos do Blender que estiverem em Models3D (enviados ou importados à mão):
-	  pinta cada MeshPart pela cor do nome ("Body_3D8BFF", "Light_2EE6D6_Neon"), põe o pivô no centro da
+	  pinta cada MeshPart pela cor do nome ("Body_3D8BFF", "Light_2EE6D6_Neon"; no Natal, com a neve do
+	  NatalRules.SnowColor nas folhas e nos telhados), põe o pivô no centro da
 	  caixa do modelo e ajusta o tamanho ao da peça que ele troca (cofre, pistões, malote).
 	O Main liga este sistema antes dos outros: o PlotBuilder, o Carry, o Shops e o WeaponBuilder já acham
 	os modelos prontos em Models3D e trocam as peças pelo nome, sem mudar nada neles.
+	- Models.Natal() -> este servidor liga o Natal? Decidido uma vez só, na primeira pergunta (a pintura): a neve dos modelos e o
+	  cenário do Game/Natal nunca discordam, mesmo num servidor que liga na virada da data.
 ]]
 
 local InsertService = game:GetService("InsertService")
@@ -18,8 +21,18 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local ModelNames = require(ReplicatedStorage.Shared.ModelNames)
+local NatalRules = require(ReplicatedStorage.Shared.NatalRules)
 
 local Models = {}
+
+local natal: boolean? = nil
+
+function Models.Natal(): boolean
+	if natal == nil then
+		natal = NatalRules.Active(Config.Natal, os.time())
+	end
+	return natal :: boolean
+end
 
 local function folder(): Folder
 	local found = ReplicatedStorage:FindFirstChild("Models3D")
@@ -84,7 +97,9 @@ local function paint(model: Instance)
 	for _, part in parts do
 		local hex, materialName = ModelNames.Parse(part.Name)
 		if hex then
-			part.Color = Color3.fromHex(hex)
+			local label = string.match(part.Name, "^(.-)_%x%x%x%x%x%x") or ""
+			local snowy = if Models.Natal() then NatalRules.SnowColor(model.Name, label, hex) else nil
+			part.Color = Color3.fromHex(snowy or hex)
 			-- nome de material inválido dá erro ao indexar o Enum: vira SmoothPlastic
 			local ok, material = pcall(function()
 				return (Enum.Material :: any)[materialName or "SmoothPlastic"]

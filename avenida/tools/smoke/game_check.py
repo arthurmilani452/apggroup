@@ -501,6 +501,7 @@ end
 
 -- 2) o que o Main faz ao ligar
 local Config = require(Shared.Config)
+Config.Natal.Until = 0 -- o jogo de todo dia, em qualquer data: quem confere o Natal ligado é o natal_check.py
 local Registry
 local okBase, errBase = pcall(function()
 	require(Shared.Locale)
