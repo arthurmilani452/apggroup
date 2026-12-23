@@ -93,9 +93,11 @@ Segunda opção: **Simulação > Tycoon**, pela base e pela farm. O Roblox só d
 | Ícone (512 x 512) | `icone.png` | o ladrão rindo com o saco de dinheiro, luz da polícia atrás |
 | Ícone, outra opção | `icone_beta.png` | o mesmo com o carimbo BETA |
 | Página, 1ª (até 6 de janeiro) | `pagina_natal.png` | a fuga com neve, gorro e presentes, com o logo e BETA |
-| Página, 1ª (o resto do ano) | `pagina_fuga.png` | a fuga: polícia atrás, avenida, logo e BETA |
 | Página, 2ª | `pagina_golpe.png` | o golpe na joalheria: laser, alarme e a gaveta do caixa |
-| Página, 3ª | `pagina_base.png` | a base cheia e os vizinhos levando o dinheiro |
+| Página, 3ª | `pagina_invasao.png` | personagem grande: o vizinho foge com o diamante e o dono leva um susto |
+| Página, 4ª (vira a 1ª depois de 6 de janeiro) | `pagina_roubo.png` | personagem grande: o ladrão com o saco, o policial atrás e o +$1.000.000 |
+| Guardada | `pagina_fuga.png` | a primeira fuga: polícia atrás, avenida, logo e BETA |
+| Guardada | `pagina_base.png` | a primeira base: cheia, com três vizinhos levando o dinheiro |
 | Tela de carregamento | `capa_carregando.png` | sem texto; no jogo é a imagem `capa_carregando` do AssetIds |
 
 São desenhos feitos com os nossos modelos, não fotos do jogo. O Roblox pede que a página mostre o que o jogador encontra, então vale pôr também 2 ou 3 fotos tiradas dentro do jogo depois delas.

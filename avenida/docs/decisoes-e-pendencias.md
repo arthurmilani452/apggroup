@@ -590,7 +590,9 @@ Quatro vendas, todas de enfeite. Ninguém fica mais forte, mais rápido nem mais
 
 **Ícone e imagens da página (23/12/2026, com o sim do dono):** o Roblox só aceita imagens de "uso aberto" (Open Use: qualquer criador pode usar; não tem volta). As 5 foram enviadas assim (`creationContext.assetPrivacy = "OpenUse"`) e ligadas à página, conferidas na leitura pública. Números: ícone 130124680865999; Natal 95867504269320; golpe 134960232404364; base 78317439742403; fuga 112362050075157. As primeiras cópias das 5, restritas, ficaram no grupo sem uso.
 
-**Depois de 6 de janeiro:** pôr a imagem da fuga em primeiro (`updateMask=previews` troca a lista inteira) e tirar a linha de Natal da descrição.
+**Capas de personagem grande (23/12/2026, com o sim do dono):** a 3ª e a 4ª imagem da página foram trocadas por `pagina_invasao.png` (113371679910298) e `pagina_roubo.png` (113622043862600), também de uso aberto, feitas pelo `art/capa/grandes.py`. As antigas (base e fuga) ficaram guardadas.
+
+**Depois de 6 de janeiro:** pôr a `pagina_roubo` em primeiro (`updateMask=previews` troca a lista inteira) e tirar a linha de Natal da descrição.
 
 **Pendente:** gênero (vazio); o questionário de classificação e o público por idade (não dá para ler pela chave); o servidor privado tem o preço de 49 salvo, mas a leitura pública (`createVipServersAllowed`) ainda diz desligado.
 
