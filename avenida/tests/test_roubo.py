@@ -1,5 +1,5 @@
 """
-As cenas do roubo do caixa (Shared/RobActs), do lado do que não é conta: as ferramentas têm o tamanho do desenho do Blender, estão registradas no
+As cenas do roubo do caixa (Shared/RobActs) e dos itens das vitrines (Shared/RobItems), do lado do que não é conta: as ferramentas têm o tamanho do desenho do Blender, estão registradas no
 Config.Models, e as medidas do caixa e do saco que o RobStage usa são as dos modelos. As contas de cada instante estão no roubo_spec.luau; o
 desenho de verdade, no tools/smoke/roubo_check.py.
 """
@@ -31,7 +31,8 @@ def test_the_tools_match_the_blender_models():
         assert all(abs(a - b) < 0.002 for a, b in zip(_numbers(center), row["center"])), f"{name}: o meio mudou no Blender ({row['center']})"
         assert re.search(rf"^\t{name} = \d+,$", config, re.M), f"{name} não está no Config.Models"
         seen.add(name)
-    used = set(re.findall(r'^\tModel = "(\w+)"', (SHARED / "RobActsBig.luau").read_text(encoding="utf-8") + (SHARED / "RobActsSmall.luau").read_text(encoding="utf-8"), re.M))
+    acts = "".join((SHARED / (name + ".luau")).read_text(encoding="utf-8") for name in ("RobActsBig", "RobActsSmall", "RobItemsBig", "RobItemsSmall"))
+    used = set(re.findall(r'^\t(?:Model|Prop) = "(\w+)"', acts, re.M))
     assert used <= seen and seen <= used, f"ferramentas: nas cenas {sorted(used)}, em RobActs.Tools {sorted(seen)}"
 
 

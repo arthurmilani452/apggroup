@@ -48,7 +48,7 @@ def _read(name):
 
 
 def test_every_key_has_a_file():
-    assert set(golpes.SOUNDS) == set(golpes.KEYS) and len(set(golpes.KEYS.values())) == len(golpes.KEYS) == 19
+    assert set(golpes.SOUNDS) == set(golpes.KEYS) and len(set(golpes.KEYS.values())) == len(golpes.KEYS) == 23
     assert sorted(os.listdir(os.path.join(ART, "golpes"))) == sorted(n + ".ogg" for n in golpes.SOUNDS)
     config, ids = _read("Config.luau"), _read("AssetIds.luau")
     block = config[config.index("Config.Sounds = {"):]

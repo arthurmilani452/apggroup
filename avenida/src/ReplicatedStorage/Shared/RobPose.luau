@@ -14,9 +14,10 @@
 	  • RobPose.Solve(act, rig, parte, segundo, casa, extra?) -> State        casa = onde o ladrão está de verdade (o pé dele, no quadro do caixa)
 	  • RobPose.Beats(act, hold) -> { { t, kind, power, at? } }               as batidas (som, faísca, tremida), em ordem, no relógio da cena
 	  • RobPose.Shake(act, beats, now) -> CFrame                              o tranco do caixa naquele instante
-	  • RobPose.Camera(act, parte, segundo, hold, aspect, beats?, now?, espelhada?) -> (CFrame, lente, a distância do ponto olhado)
+	  • RobPose.Camera(act, parte, segundo, hold, aspect, beats?, now?, espelhada?, giros?) -> (CFrame, lente, a distância do ponto olhado)
 	  • RobPose.Mouth(act, state) -> CFrame                   de onde o dinheiro sai (-Z = para onde ele voa); o que voa é o Shared/RobMoney
 	  • RobPose.Progress(act, t, hold, after?) -> 0 a 1       quanto do serviço já foi; RobPose.CutAt(act, progresso) = o ponto do corte
+	  • RobPose.Mirror(act) -> act                            a mesma cena do outro lado: o x trocado em tudo e a mão direita no lugar da esquerda
 ]]
 
 local ArmIK = require(script.Parent.ArmIK)
@@ -49,6 +50,8 @@ export type State = {
 	Pane: number, -- o vidro da frente: 0 no lugar, 1 levantado
 	Lines: { { Vector3 } }, -- cordas e linhas esticadas: { de, até }
 	Beams: number, -- os lasers: 0 apagados, 1 acesos
+	Web: number, -- a trinca do vidro da frente
+	Glory: number, -- os raios atrás do item
 }
 
 local PHASES = { "Enter", "Work", "WorkB", "Last", "Grab", "Leave" }
@@ -74,6 +77,8 @@ local REST: { [string]: any } = {
 	Pane = 0,
 	Line = 0,
 	Beam = 0,
+	Web = 0, -- a trinca do vidro: 0 inteiro, 1 a teia toda (Shared/RobGlass)
+	Glory = 0, -- os raios atrás do troféu, de 0 a 1
 }
 local CARRY = 2.6 -- o maior lado do item na mão, sem Act.Carry
 
@@ -218,8 +223,8 @@ end
 -- o ponto do corte: uma volta na parede do lado (act.Cut = { x, y, z, raio })
 function RobPose.CutAt(act: any, progress: number): CFrame
 	local cut, a = act.Cut, 2 * math.pi * progress
-	if cut.Glass then -- no vidro da frente do pedestal: a volta fica de frente para o ladrão
-		return CFrame.new(cut[1] - cut[4] * math.sin(a), cut[2] + cut[4] * math.cos(a), cut[3])
+	if act.CutGlass then -- no vidro da frente do pedestal: a volta fica de frente para o ladrão
+		return CFrame.new(cut[1] - (cut.Way or 1) * cut[4] * math.sin(a), cut[2] + cut[4] * math.cos(a), cut[3])
 	end
 	return CFrame.new(cut[1], cut[2] + cut[4] * math.cos(a), cut[3] + cut[4] * math.sin(a))
 end
@@ -436,6 +441,8 @@ function RobPose.Solve(act: any, rig: Rig, phase: string, t: number, home: CFram
 		Pane = number("Pane"),
 		Lines = lines,
 		Beams = number("Beam"),
+		Web = number("Web"),
+		Glory = number("Glory"),
 	}
 end
 
@@ -493,8 +500,9 @@ local function v3(p: { number }): Vector3
 	return Vector3.new(p[1], p[2], p[3])
 end
 
--- flip = a mesma cena vista do outro lado (as vitrines: de um lado pode ter parede)
-function RobPose.Camera(act: any, phase: string, t: number, hold: number, aspect: number, beats: { Beat }?, now: number?, flip: boolean?): (CFrame, number, number)
+-- flip = a mesma cena vista do outro lado (as vitrines: de um lado pode ter parede); turns = quantos graus cada câmera (pelo número dela nos
+-- Shots) anda em volta do ponto que ela olha, para sair de trás de alguma coisa (o RobberyScene mede)
+function RobPose.Camera(act: any, phase: string, t: number, hold: number, aspect: number, beats: { Beat }?, now: number?, flip: boolean?, turns: { [number]: number }?): (CFrame, number, number)
 	-- quanto da parte já passou (a Work conta todas as repetições juntas)
 	local u = t / act[phase].Length
 	if phase == "WorkB" then
@@ -505,10 +513,10 @@ function RobPose.Camera(act: any, phase: string, t: number, hold: number, aspect
 		u = (now - act.Enter.Length * fit) / math.max(0.05, n * each)
 	end
 	u = math.clamp(u, 0, 1)
-	local shot = act.Shots[1]
-	for _, s in act.Shots do
+	local shot, number = act.Shots[1], 1
+	for i, s in act.Shots do
 		if s.Phase == phase and u >= (s.From or 0) - 1e-6 then
-			shot = s
+			shot, number = s, i
 		end
 	end
 	local a, b = shot.A, shot.B or shot.A
@@ -518,22 +526,124 @@ function RobPose.Camera(act: any, phase: string, t: number, hold: number, aspect
 	if flip then
 		pos, look, roll = Vector3.new(-pos.X, pos.Y, pos.Z), Vector3.new(-look.X, look.Y, look.Z), -roll
 	end
-	-- cada pancada sacode a câmera
-	local kick, swing = 0, 0
+	if turns and turns[number] then
+		pos = look + CFrame.Angles(0, math.rad(turns[number]), 0) * (pos - look)
+	end
+	-- cada pancada sacode a câmera (Act.Kick = o quanto a mais, e aí a lente também dá um soco para dentro)
+	local kick, swing, hard, punch = 0, 0, act.Kick or 1, 0
 	for _, beat in beats or {} do
 		local age = (now or 0) - beat.t
 		if (beat.kind == "Hit" or beat.kind == "Burst") and age >= 0 and age < 0.6 then
 			local k = beat.power * math.exp(-9 * age)
 			kick += k * math.cos(46 * age)
 			swing += k * math.sin(39 * age)
+			punch += k * math.exp(-5 * age)
 		end
 	end
+	if act.Kick then
+		fov -= 4.5 * punch * hard
+	end
+	kick, swing = kick * hard, swing * hard
 	local cf = CFrame.lookAt(pos, look) * CFrame.new(swing * 0.1, kick * 0.12, -math.abs(kick) * 0.35) * CFrame.Angles(0, 0, math.rad(roll + swing * 1.6))
 	-- na tela mais estreita que 16:9 a lente abre, para caber a mesma cena
 	if aspect < 16 / 9 then
 		fov = math.min(100, math.deg(2 * math.atan(math.tan(math.rad(fov / 2)) * (16 / 9) / aspect)))
 	end
 	return cf, fov, (look - pos).Magnitude
+end
+
+---------------------------------------------------------------------
+-- A cena do outro lado
+---------------------------------------------------------------------
+
+local OTHER = { R = "L", L = "R", RF = "LF", LF = "RF" }
+
+-- { x, y, z, ... }: troca o sinal dos números desses lugares (do from-ésimo em diante, contando o quadro)
+local function swap(v: any, places: { number }): any
+	if type(v) ~= "table" then
+		return v
+	end
+	local out = table.clone(v)
+	for _, i in places do
+		if type(out[i]) == "number" then
+			out[i] = -out[i]
+		end
+	end
+	if OTHER[out[1]] then
+		out[1] = OTHER[out[1]]
+	end
+	return out
+end
+
+-- que números de cada coisa mudam de lado: o x, e os giros em volta de y e de z
+local TURN, SPOT, PIECE = { 2, 3, 4 }, { 2 }, { 2, 6, 7 }
+local SIDES: { [string]: { number } } = {
+	Mark = { 1, 4 }, Root = TURN, Waist = TURN, Neck = TURN, Lift = TURN, R = SPOT, L = SPOT, RF = SPOT, LF = SPOT,
+	Tool = { 2, 5, 8 }, BagAt = PIECE, Item = PIECE, Prop = PIECE,
+}
+local mirrored: { [any]: any } = {}
+
+function RobPose.Mirror(act: any): any
+	if mirrored[act] then
+		return mirrored[act]
+	end
+	local out = table.clone(act)
+	for _, phase in PHASES do
+		local clip = act[phase]
+		if clip then
+			local keys, beats = {}, {}
+			for i, key in clip.Keys do
+				local k = {}
+				for name, v in key do
+					k[OTHER[name] or name] = if SIDES[name] then swap(v, SIDES[name]) else v
+				end
+				keys[i] = k
+			end
+			for i, b in clip.Beats or {} do
+				local copy = table.clone(b)
+				copy[4] = swap(b[4], { 1 })
+				beats[i] = copy
+			end
+			out[phase] = { Length = clip.Length, Keys = keys, Beats = beats }
+		end
+	end
+	for name, places in { Bag = { 1, 4 }, Mouth = { 1, 4 }, Cash = { 1 }, Tip = { 1 }, Cut = { 1 }, Light = { 1 }, Pane = { 1 }, Break = { 1 } } do
+		out[name] = swap(act[name], places)
+	end
+	if out.Cut then
+		out.Cut.Way = -(act.Cut.Way or 1)
+	end
+	out.Side = act.Side and -act.Side
+	local function each(list: any, f: (any) -> any): any
+		local got = list and {}
+		for i, v in list or {} do
+			got[i] = f(v)
+		end
+		return got
+	end
+	out.Lights = each(act.Lights, function(v: any): any
+		return swap(v, { 1 })
+	end)
+	out.Lines = each(act.Lines, function(l: any): any
+		local copy = table.clone(l)
+		copy.From, copy.To = swap(l.From, SPOT), swap(l.To, SPOT)
+		return copy
+	end)
+	out.Beams = each(act.Beams, function(b: any): any
+		return { swap(b[1], { 1 }), swap(b[2], { 1 }), b[3] }
+	end)
+	out.Shots = each(act.Shots, function(s: any): any
+		local copy = table.clone(s)
+		for _, k in { "A", "B" } do
+			if s[k] then
+				copy[k] = table.clone(s[k])
+				copy[k].Pos, copy[k].Look, copy[k].Roll = swap(s[k].Pos, { 1 }), swap(s[k].Look, { 1 }), -(s[k].Roll or 0)
+			end
+		end
+		return copy
+	end)
+	mirrored[act], mirrored[out] = out, act
+	return out
 end
 
 ---------------------------------------------------------------------

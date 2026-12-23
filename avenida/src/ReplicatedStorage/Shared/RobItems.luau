@@ -16,10 +16,18 @@
 	  quadros a mais: I = o item (x e z em MEIOS LADOS dele, y em ALTURAS: { "I", 1, 0.5, 0 } é o meio do lado direito, seja qual for o item);
 	        P = a outra peça; H = o quadril (os pés de quem está pendurado); R e L = a palma, em pé, virada para onde ele olha (só para Item, Prop
 	        e Lines); X = a ponta da ferramenta
-	  Teeth = { x, y, z, largura, altura }: os cacos que ficam na moldura depois do 1º Burst; Money.Glass = quantos cacos voam
-	  Cut = { x, y, z, raio, Glass = true, Color }: o corte redondo no vidro; a rodela sai grudada na outra peça (a base da ventosa)
+	  Web    a trinca do vidro da frente, de 0 a 1 (Act.Break: onde a pancada pega); no 1º Burst ele estoura pelas linhas dela
+	  Glory  os raios atrás do item na hora do troféu, de 0 a 1 (na cor da raridade)
+	  Case = { meio lado, altura }: os outros três lados do vidro (o da loja some na cena); Pane, Break, Cut e Slow (a câmera lenta dos cacos): no
+	        Shared/RobGlass. Money.Glass = quantos farelos de vidro voam junto
+	  Cut = { x, y, z, raio }, CutGlass = true, CutColor = { r, g, b }: o corte redondo no vidro; no 1º Burst a rodela sai grudada na outra peça (a
+	        base da ventosa) e fica o buraco
+	  Lights = { { x, y, z, alcance, brilho, r, g, b, acende?, apaga?, pisca? } }: as luzes de cinema (StarterPlayerScripts/RobCase)
+	  Kick   o quanto a mais a câmera sacode em cada pancada (e a lente dá um soco); Floor = a altura do chão da loja, para os cacos
+	  VFX    { Hit = nome, Burst = nome, Click = nome, Glory = nome }: o modelo do VFX Studio de cada momento, se não for o de sempre (RobStage)
 	  Tune (batida) = uma notinha de música: o assobio
-	A câmera pode ser espelhada (x trocado) quando de um lado tem parede: a cena tem de ficar boa dos dois lados.
+	A câmera pode ser espelhada (x trocado) quando de um lado tem parede: a cena tem de ficar boa dos dois lados. E uma câmera com parede na frente
+	gira em volta do ponto que ela olha até achar lugar (até 100 graus; Turn = 15 num Shot segura isso, para uma câmera que só serve dali).
 	  • RobItems.For(loja, raridade) -> cena?
 ]]
 

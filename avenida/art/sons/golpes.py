@@ -191,11 +191,60 @@ def escapou():
     return mix(0.95, *[(at, 0.75 if note < 1000 else 1.0, pluck(note, 0.5, 8 if note > 1000 else 13)) for at, note in notes], *shine)
 
 
+# o vidro das vitrines -----------------------------------------------------------
+# Vidro não tem corpo grave: é um estalo seco (ruído agudo que some logo) e muitos cacos que cantam fino, cada um na sua nota.
+
+def shard(note, seed, seconds=0.16):
+    """Um caco batendo no chão: três notas finas que não combinam entre si e o "tic" do contato."""
+    ring = body([(note, 1, 26), (note * 1.47, 0.6, 34), (note * 2.09, 0.35, 46)], seconds)
+    return mix(seconds, (0, 0.8, ring), (0, 0.25, thump(0.02, 3500, 9500, seed, 220)))
+
+
+def rain(seconds, count, seed, start=0.0, low=2100, high=5200, fade=2.2):
+    """Os cacos caindo: muitos juntos no começo e cada vez menos, mais finos e mais baixos."""
+    rng = np.random.default_rng(seed)
+    layers = []
+    for i in range(count):
+        at = start + (seconds - 0.18 - start) * rng.random() ** 1.9
+        strength = (0.35 + 0.65 * rng.random()) * np.exp(-fade * (at - start) / seconds)
+        layers.append((at, strength, shard(rng.uniform(low, high), seed + i, 0.1 + 0.08 * rng.random())))
+    return layers
+
+
+def vidro_trinca():
+    # a pancada seca e a teia correndo: estalinhos cada vez mais juntos e finos
+    snap = mix(0.12, (0, 1.0, thump(0.05, 1800, 9000, 60, 90)), (0, 0.5, body([(1740, 1, 60), (3110, 0.6, 80)], 0.1)))
+    run = [(0.05 + 0.24 * (k / 11) ** 0.8, 0.5 * (1 - k / 14), thump(0.018, 2600 + 260 * k, 9800, 61 + k, 260)) for k in range(12)]
+    return mix(0.5, (0, 0.9, snap), (0, 0.45, soft(sweep(210, 95, 0.1, 30), 0.002, 0.03)), *run, (0.3, 0.22, shard(3900, 80)))
+
+
+def vidro_estouro():
+    # o punho passa: o estalo largo, a folha inteira cedendo e a chuva de cacos
+    burst = mix(0.4, (0, 1.0, soft(noise(0.38, 1500, 9500, 90) * np.exp(-13 * clock(0.38)), 0.001, 0.05)), (0, 0.5, soft(noise(0.22, 420, 1600, 91) * np.exp(-20 * clock(0.22)), 0.002, 0.04)))
+    return mix(1.35, (0, 1.0, burst), (0, 0.6, soft(sweep(170, 60, 0.2, 18), 0.002, 0.04)), *[(at, 0.42 * g, x) for at, g, x in rain(1.3, 34, 92, 0.04)])
+
+
+def vidro_corte():
+    # o cortador riscando em volta: um chiado fino que treme e sobe um pouco (dura a volta; o jogo repete)
+    t = clock(1.0)
+    wheel = np.sin(2 * np.pi * np.cumsum(2450 + 330 * t + 60 * np.sin(2 * np.pi * 7 * t)) / RATE) * (0.55 + 0.45 * np.sin(2 * np.pi * 23 * t) ** 2)
+    grit = noise(1.0, 3000, 8200, 130) * (0.5 + 0.5 * np.sin(2 * np.pi * 23 * t) ** 2)
+    return mix(1.02, (0, 0.28, soft(wheel, 0.06, 0.12)), (0, 0.7, soft(grit, 0.05, 0.12)))
+
+
+def vidro_solta():
+    # a rodela solta: o "poc" da ventosa e o vidro cantando limpo, sem quebrar
+    pop = soft(sweep(260, 820, 0.07, 24, 0.7), 0.002, 0.02)
+    ring = body([(1568, 1, 7), (2637, 0.55, 10), (4186, 0.25, 16)], 0.6)
+    return mix(0.72, (0, 0.9, pop), (0, 0.3, thump(0.05, 600, 2600, 140, 60)), (0.03, 0.45, ring))
+
+
 SOUNDS = {
     "soco": soco, "chinelo": chinelo, "taco_madeira": taco_madeira, "pe_de_cabra": pe_de_cabra, "estilingue": estilingue,
     "taco_aluminio": taco_aluminio, "pistola": pistola, "seguranca": seguranca, "arremesso": arremesso, "tiro": tiro, "tonto": tonto,
     "decodificador": decodificador, "pistoes": pistoes, "fumaca": fumaca, "escorrega": escorrega, "skate": skate, "esconde": esconde,
     "bueiro": bueiro, "escapou": escapou,
+    "vidro_trinca": vidro_trinca, "vidro_estouro": vidro_estouro, "vidro_corte": vidro_corte, "vidro_solta": vidro_solta,
 }
 # arquivo -> chave do Config.Sounds
 KEYS = {
@@ -203,6 +252,7 @@ KEYS = {
     "taco_aluminio": "Hit_TacoAluminio", "pistola": "Hit_Pistola", "seguranca": "Hit_Guard", "arremesso": "Throw", "tiro": "Tracer", "tonto": "Dizzy",
     "decodificador": "Decoder", "pistoes": "Pistons", "fumaca": "Smoke", "escorrega": "Slip", "skate": "Skate", "esconde": "HideIn",
     "bueiro": "SewerIn", "escapou": "Escaped",
+    "vidro_trinca": "Glass_Crack", "vidro_estouro": "Glass_Break", "vidro_corte": "Glass_Cut", "vidro_solta": "Glass_Pop",
 }
 
 

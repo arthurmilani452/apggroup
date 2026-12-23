@@ -5,7 +5,8 @@
 	quando (Config.RobberyFX.Scene.Every), com as faixas pretas e o PULAR. Quem pula não vê mais aquela; quem pula Config.RobberyFX.Scene.Skips
 	vezes não vê mais nenhuma. Com "menos movimento", nunca.
 	As vitrines ficam perto de paredes e a pessoa pode estar de qualquer lado: a câmera da cena delas entra espelhada se do outro lado tem mais
-	espaço, chega mais perto em vez de atravessar alguma coisa e, sem espaço nenhum (Scene.Near), não entra: fica só a cena, com a câmera da pessoa.
+	espaço (a cena inteira passa para lá: RobPose.Mirror), gira em volta do ladrão até achar lugar, chega mais perto em vez de atravessar alguma coisa e, sem espaço nenhum (Scene.Near), não
+	entra: fica só a cena, com a câmera da pessoa.
 	Nunca atrapalha o roubo nem a fuga: a câmera volta na hora se a cena acaba (a pessoa andou, pulou, tem segurança atrás), se ela apanha, ou se
 	a base dela é invadida. E o segurar não pode cair porque a câmera mudou:
 	  • com vários prompts por perto, o Roblox escolhe pela direção da câmera: só o do caixa fica ligado (PromptFilter.Focus);
@@ -15,10 +16,14 @@
 	  • RobberyScene.Step(stage)               a cada quadro dela
 	  • RobberyScene.Count(cena)               o roubo valeu
 	  • RobberyScene.Lost(stage, prompt)       o segurar caiu antes da hora
+	  • RobberyScene.Fits(cena, quadro)        a câmera desta cena cabe neste lugar? (e de que lado)
+	  • RobberyScene.Sieve(quadro)             o que um raio em volta de uma vitrine atravessa: as pessoas, os enfeites da cena e a própria vitrine
 ]]
 
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -36,19 +41,25 @@ local Wayfinder = require(script.Parent:WaitForChild("Wayfinder"))
 local RobberyScene = {}
 
 local S = Config.RobberyFX.Scene
--- as telas que ficam: a própria cena, o botão que está sendo segurado, o ASSALTO! e a borda do alarme
-local KEEP = { AvenidaCinema = true, AvenidaPrompts = true, AvenidaHeist = true, AvenidaAlarmEdge = true }
+local player = Players.LocalPlayer
+-- as telas que ficam: a própria cena, o botão que está sendo segurado, o ASSALTO!, a borda do alarme e os lados escuros das vitrines
+local KEEP = { AvenidaCinema = true, AvenidaPrompts = true, AvenidaHeist = true, AvenidaAlarmEdge = true, RobShade = true }
 
-type Ask = { stage: RobStage.Stage, shop: string, prompt: ProximityPrompt, flip: boolean }
+type Ask = { stage: RobStage.Stage, shop: string, prompt: ProximityPrompt, flip: boolean, turns: { [number]: number }? }
 local asked: Ask? = nil
 local robbed: { [string]: number } = {} -- quantas vezes cada cena valeu nesta visita
 local refused: { [string]: boolean } = {}
 local skips = 0
 local shaky = false -- a câmera da cena já derrubou um segurar
 
--- o que não tapa a câmera: as pessoas e os enfeites da cena
-local function sieve(): RaycastParams
+-- o que não tapa a câmera: as pessoas, os enfeites da cena e a própria vitrine (a caixa invisível em volta do pedestal e do vidro)
+local function sieve(frame: CFrame): RaycastParams
 	local skip: { Instance } = { FX.Folder() }
+	for _, y in { -1, 1.5 } do
+		for _, part in workspace:GetPartBoundsInRadius(frame * Vector3.new(0, y, 0), 0.8) do
+			table.insert(skip, part)
+		end
+	end
 	for _, p in Players:GetPlayers() do
 		if p.Character then
 			table.insert(skip, p.Character)
@@ -59,6 +70,7 @@ local function sieve(): RaycastParams
 	params.FilterDescendantsInstances = skip
 	return params
 end
+RobberyScene.Sieve = sieve
 
 -- do ponto olhado até a câmera, quanto dá para andar sem bater em nada (studs)
 local function room(look: Vector3, eye: Vector3, params: RaycastParams): number
@@ -67,34 +79,65 @@ local function room(look: Vector3, eye: Vector3, params: RaycastParams): number
 	return if hit then hit.Distance else way.Magnitude
 end
 
--- a cena cabe aqui? de um lado ou do outro: nil = não cabe
-local function side(stage: RobStage.Stage): boolean?
-	local params = sieve()
-	local best, flip = 0, false
-	for _, other in { false, true } do
-		local worst = 1
-		for _, shot in stage.act.Shots do
-			for _, v in { shot.A, shot.B or shot.A } do
-				local k = if other then -1 else 1
-				local look = stage.frame * Vector3.new(v.Look[1] * k, v.Look[2], v.Look[3])
-				local eye = stage.frame * Vector3.new(v.Pos[1] * k, v.Pos[2], v.Pos[3])
-				worst = math.min(worst, room(look, eye, params) / (eye - look).Magnitude)
+-- os giros que uma câmera experimenta em volta do ponto que ela olha, do menor ao maior (Shot.Turn = até quanto ela pode)
+local TURNS = { 0, 15, -15, 30, -30, 45, -45, 60, -60, 80, -80, 100, -100 }
+
+export type Side = { worst: number, where: number, turns: { [number]: number } }
+
+-- a cena cabe aqui? cada câmera gira até achar espaço, e dos dois lados (a espelhada) fica o melhor: (espelhada?, os dois lados); nil = não cabe
+function RobberyScene.Fits(act: any, frame: CFrame): (boolean?, { Side })
+	local params = sieve(frame)
+	local sides: { Side } = {}
+	local scores = {}
+	for i, k in { 1, -1 } do
+		local side: Side = { worst = 1, where = 0, turns = {} }
+		local score = 1
+		for n, shot in act.Shots do
+			local best, bestTurn, bestScore = 0, 0, -math.huge
+			for _, turn in TURNS do
+				if math.abs(turn) > (shot.Turn or 100) then
+					continue
+				end
+				local left = 1
+				for _, v in { shot.A, shot.B or shot.A } do
+					local look = Vector3.new(v.Look[1] * k, v.Look[2], v.Look[3])
+					local eye = look + CFrame.Angles(0, math.rad(turn), 0) * (Vector3.new(v.Pos[1] * k, v.Pos[2], v.Pos[3]) - look)
+					left = math.min(left, room(frame * look, frame * eye, params) / (eye - look).Magnitude)
+				end
+				local value = left - math.abs(turn) * 0.003
+				if value > bestScore then
+					best, bestTurn, bestScore = left, turn, value
+				end
+				if left > 0.95 then
+					break
+				end
+			end
+			if bestTurn ~= 0 then
+				side.turns[n] = bestTurn
+			end
+			score = math.min(score, bestScore)
+			if best < side.worst then
+				side.worst, side.where = best, n
 			end
 		end
-		if worst > best + 0.05 then
-			best, flip = worst, other
-		end
+		sides[i], scores[i] = side, score
 	end
-	return if best >= S.Near then flip else nil
+	local flip = scores[2] > scores[1] + 0.05
+	return if sides[if flip then 2 else 1].worst >= S.Near then flip else nil, sides
 end
 
 function RobberyScene.Ask(stage: RobStage.Stage, shop: string, prompt: ProximityPrompt)
 	local wanted = not UI.lessMotion() and not refused[shop] and skips < S.Skips and (robbed[shop] or 0) % S.Every == 0
-	local flip: boolean? = false
+	local flip: boolean?, turns: { [number]: number }? = false, nil
 	if wanted and stage.item then
-		flip = side(stage)
+		local fits, sides = RobberyScene.Fits(stage.act, stage.frame)
+		flip, turns = fits, sides[if fits then 2 else 1].turns
+		if fits then -- a cena vai junto com a câmera para o outro lado (os Shots dela já vêm trocados)
+			RobStage.Mirror(stage)
+			flip = false
+		end
 	end
-	asked = if wanted and flip ~= nil then { stage = stage, shop = shop, prompt = prompt, flip = flip } else nil
+	asked = if wanted and flip ~= nil then { stage = stage, shop = shop, prompt = prompt, flip = flip, turns = turns } else nil
 end
 
 function RobberyScene.Count(shop: string)
@@ -107,11 +150,41 @@ function RobberyScene.Lost(stage: RobStage.Stage, prompt: ProximityPrompt)
 	end
 end
 
+-- as vitrines: a loja escurece um pouco e os lados da tela também, para o olho ir no ladrão e no item. Devolve quem desfaz
+local function dim(): () -> ()
+	local G = S.Grade
+	local tone = Instance.new("ColorCorrectionEffect")
+	tone.Name, tone.Parent = "RobGrade", workspace.CurrentCamera
+	TweenService:Create(tone, TweenInfo.new(S.Blend), { Brightness = G.Brightness, Contrast = G.Contrast, Saturation = G.Saturation }):Play()
+	local gui = Instance.new("ScreenGui")
+	gui.Name, gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = "RobShade", true, false, -1
+	for i, side in { 0, 1 } do
+		local shade = Instance.new("Frame")
+		shade.AnchorPoint, shade.Position, shade.Size = Vector2.new(side, 0), UDim2.fromScale(side, 0), UDim2.fromScale(0.3, 1)
+		shade.BackgroundColor3, shade.BorderSizePixel, shade.BackgroundTransparency, shade.ZIndex = Color3.new(), 0, 1, i
+		local fade = Instance.new("UIGradient")
+		fade.Transparency = NumberSequence.new(if side == 0 then 0 else 1, if side == 0 then 1 else 0)
+		fade.Parent = shade
+		shade.Parent = gui
+		TweenService:Create(shade, TweenInfo.new(S.Blend), { BackgroundTransparency = 1 - G.Side }):Play()
+	end
+	gui.Parent = player:WaitForChild("PlayerGui")
+	return function()
+		TweenService:Create(tone, TweenInfo.new(S.Out), { Brightness = 0, Contrast = 0, Saturation = 0 }):Play()
+		for _, shade in gui:GetChildren() do
+			TweenService:Create(shade, TweenInfo.new(S.Out), { BackgroundTransparency = 1 }):Play()
+		end
+		Debris:AddItem(tone, S.Out + 0.05)
+		Debris:AddItem(gui, S.Out + 0.05)
+	end
+end
+
 local function film(ask: Ask)
 	local stage = ask.stage
+	local bright = if stage.item then dim() else nil
 	local humanoid = stage.character:FindFirstChildOfClass("Humanoid")
 	local health = if humanoid then humanoid.Health else 0
-	local params = if stage.item then sieve() else nil
+	local params = if stage.item then sieve(stage.frame) else nil
 	local function at(): (CFrame?, number?)
 		local camera = workspace.CurrentCamera
 		if stage.over or stage.leaving or not (camera and humanoid) or humanoid.Health < health - 0.5 or Alarm.IsActive() then
@@ -119,7 +192,7 @@ local function film(ask: Ask)
 		end
 		local phase, t, clock = RobStage.Clock(stage, os.clock())
 		local size = camera.ViewportSize
-		local cf, fov, far = RobPose.Camera(stage.act, phase, t, stage.hold, size.X / math.max(1, size.Y), stage.beats, clock, ask.flip)
+		local cf, fov, far = RobPose.Camera(stage.act, phase, t, stage.hold, size.X / math.max(1, size.Y), stage.beats, clock, ask.flip, ask.turns)
 		cf = stage.frame * cf
 		if params then
 			local look = cf.Position + cf.LookVector * far
@@ -129,6 +202,10 @@ local function film(ask: Ask)
 	end
 	local function free()
 		stage.filmed = false
+		if bright then
+			bright()
+			bright = nil
+		end
 		PromptFilter.Focus(nil)
 		PromptUI.Dock(false)
 		Wayfinder.Veil(false)

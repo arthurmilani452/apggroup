@@ -218,7 +218,8 @@ end
 
 -- Modelo de ReplicatedStorage/VFX/<name> (feito no Studio): clona, solta os emissores e apaga. true = tocou.
 -- seconds: o efeito dura isto (a nuvem): os emissores ligados do modelo param a tempo de a última partícula sumir junto
-local function playTemplate(name: string, pos: Vector3, seconds: number?): boolean
+local function playTemplate(name: string, at: Vector3 | CFrame, seconds: number?): boolean
+	local frame = if typeof(at) == "CFrame" then at else CFrame.new(at :: Vector3)
 	local vfx = ReplicatedStorage:FindFirstChild("VFX")
 	local tpl = vfx and vfx:FindFirstChild(name)
 	if not tpl then
@@ -230,11 +231,13 @@ local function playTemplate(name: string, pos: Vector3, seconds: number?): boole
 	local clone = tpl:Clone()
 	local holder: Instance = clone
 	if clone:IsA("BasePart") then
-		clone.CFrame = CFrame.new(pos)
+		clone.CFrame = frame
 	elseif clone:IsA("Model") then
-		clone:PivotTo(CFrame.new(pos))
+		clone:PivotTo(frame)
 	else
-		holder = anchorPart(pos, 60) -- quem apaga é o Debris do fim, no tempo certo
+		local anchor = anchorPart(frame.Position, 60) -- quem apaga é o Debris do fim, no tempo certo
+		anchor.CFrame = frame
+		holder = anchor
 		clone.Parent = holder
 	end
 	local life = F.VFXMinLife
@@ -1404,6 +1407,11 @@ end
 
 -- um bloco (ou bola, ou cilindro) só de enfeite, do mesmo jeito
 FX.Block = prop
+
+-- o modelo de ReplicatedStorage/VFX/<name> (feito no VFX Studio), se existir, virado como `at`: true = tocou (ou os gráficos são baixos)
+function FX.Template(name: string, at: CFrame, seconds: number?): boolean
+	return playTemplate(name, at, seconds)
+end
 
 -- um modelo do Blender só de enfeite (ancorado, sem tocar em nada), ou nil se ele não foi enviado
 function FX.Prop(name: string): Model?

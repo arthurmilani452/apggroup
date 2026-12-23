@@ -8,8 +8,10 @@
 	    dele) enquanto a cena dura, para o corpo fora do lugar não empurrar ninguém; solta sempre no fim, e um vigia solta se tudo falhar;
 	  • o caixa (treme e sai do lugar), a gaveta, a ferramenta, o saco, as notas, as moedas, o confete, as faíscas, os números do aparelho e o
 	    corte do maçarico; a poeira, o clarão e os sons de cada batida. No fim, tudo volta ao CFrame exato de antes;
-	  • o item da vitrine: o de verdade some só nesta tela e uma cópia dele vai para a mão do ladrão (o servidor é que diz se ele levou), mais o
-	    vidro (os cacos, a rodela cortada, o painel que sobe), a outra peça da cena, as cordas, os lasers e as notinhas do assobio.
+	  • o item da vitrine: o de verdade some só nesta tela e uma cópia dele vai para a mão do ladrão (o servidor é que diz se ele levou), mais a
+	    outra peça da cena, as cordas, os lasers e as notinhas do assobio. O vidro, as luzes e os raios do troféu são do RobCase.
+	Os momentos fortes (a pancada, o estouro, a hora de pegar) procuram antes um efeito do VFX Studio em ReplicatedStorage/VFX (os nomes: VFX e
+	ITEM_VFX lá embaixo, e a lista em docs/animacoes-do-dono.md); sem ele, tocam os nossos.
 	Quem decide quando a cena começa e acaba é o RobberyFX; a câmera é do RobberyScene.
 	  • RobStage.Can(character)            este boneco serve? (R15 com todas as juntas)
 	  • RobStage.Play(spec) -> Stage?      começa (Spec lá embaixo)
@@ -34,6 +36,7 @@ local RobPose = require(Shared:WaitForChild("RobPose"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
+local RobCase = require(script.Parent:WaitForChild("RobCase"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local RobStage = {}
@@ -67,7 +70,7 @@ export type Stage = {
 	finished: number?, leaving: number?, leaveTime: number, over: boolean,
 	last: any, pose: { [string]: CFrame }, tool: Model?, toolBox: CFrame, bag: Model?, bagBase: number, bagSize: number,
 	item: Model?, itemAt: CFrame, itemSize: Vector3, itemScale: number, itemTurn: number, ghosts: { BasePart }, -- a cópia, e as peças do de verdade
-	prop: Model?, propAt: CFrame, propScale: number, pane: Model?, teeth: { any }?, broken: number?, -- broken = quando o vidro quebra
+	prop: Model?, propAt: CFrame, propScale: number, case: RobCase.Case?, glory: boolean, -- case = o vidro da vitrine; glory = os raios já apareceram
 	disc: BasePart?, hole: BasePart?, lamp: PointLight?, key: PointLight?, limbs: { [BasePart]: boolean }, back: { [Instance]: boolean }, held: boolean, filmed: boolean,
 	share: number,
 }
@@ -103,7 +106,12 @@ local KINDS: { [string]: any } = {
 	Spark = { Size = Vector3.one * 0.2, Color = { 255, 208, 120 }, Shape = Enum.PartType.Ball, Material = Enum.Material.Neon },
 	Cut = { Size = Vector3.one * 0.17, Color = { 255, 196, 107 }, Material = Enum.Material.Neon },
 	Flame = { Size = Vector3.one * 0.5, Color = { 170, 220, 255 }, Shape = Enum.PartType.Ball, Material = Enum.Material.Neon },
-	Shard = { Size = Vector3.new(0.05, 0.5, 0.4), Color = { 205, 240, 255 }, Shape = Enum.PartType.Wedge, Material = Enum.Material.Glass, Alpha = 0.35 },
+	Shard = { Size = Vector3.new(0.05, 0.5, 0.4), Color = { 120, 205, 246 }, Shape = Enum.PartType.Wedge, Alpha = 0.7 }, -- (o material Glass esconderia o que é transparente atrás)
+	Crack = { Size = Vector3.one * 0.06, Color = { 240, 251, 255 }, Shape = Enum.PartType.Cylinder },
+	Seam = { Size = Vector3.one * 0.1, Color = { 62, 104, 146 }, Alpha = 0.35 }, -- o contorno escuro da trinca
+	Score = { Size = Vector3.one * 0.1, Color = { 255, 196, 107 }, Shape = Enum.PartType.Cylinder, Material = Enum.Material.Neon }, -- o risco do corte no vidro
+	Star = { Size = Vector3.new(0.05, 1, 0.3), Color = { 255, 244, 196 }, Shape = Enum.PartType.Wedge, Material = Enum.Material.Neon },
+	Ray = { Size = Vector3.new(0.04, 1, 0.3), Color = { 255, 230, 150 }, Shape = Enum.PartType.Wedge, Material = Enum.Material.Neon, Alpha = 0.45 },
 	Rope = { Size = Vector3.one * 0.12, Color = { 214, 178, 120 }, Shape = Enum.PartType.Cylinder, Material = Enum.Material.Fabric },
 	Beam = { Size = Vector3.one * 0.09, Color = { 255, 48, 64 }, Shape = Enum.PartType.Cylinder, Material = Enum.Material.Neon },
 	Tune = { Size = Vector3.new(0.3, 0.22, 0.12), Color = { 40, 36, 52 } },
@@ -248,20 +256,6 @@ local function itemOf(inst: Instance): (Model?, CFrame, Vector3)
 	return model, base:ToObjectSpace((model :: Model):GetPivot()), high - low
 end
 
--- o vidro da frente que sobe (Act.Pane): a folha e a moldura
-local function paneOf(act: any): Model
-	local p = act.Pane
-	local model = Instance.new("Model")
-	local w, h, thick = p[4], p[5], 0.14
-	local glass = FX.Block(model, Vector3.new(w, h, 0.05), { 205, 240, 255 })
-	glass.Material, glass.Transparency = Enum.Material.Glass, 0.55
-	for _, bar4 in { { 0, h / 2, w, thick }, { 0, -h / 2, w, thick }, { w / 2, 0, thick, h }, { -w / 2, 0, thick, h } } do
-		FX.Block(model, Vector3.new(bar4[3] + thick, bar4[4], thick), { 236, 240, 248 }).CFrame = CFrame.new(bar4[1], bar4[2], 0)
-	end
-	model.PrimaryPart = glass
-	return model
-end
-
 local function bagModel(): (Model, number)
 	local model = FX.Prop("Malote")
 	if not model then
@@ -322,15 +316,13 @@ function RobStage.Play(spec: Spec): Stage?
 		finished = nil, leaving = nil, leaveTime = S.Back, over = false,
 		last = nil, pose = {}, tool = tool, toolBox = toolBox, bag = nil, bagBase = 1, bagSize = 0,
 		item = item, itemAt = itemAt, itemSize = itemSize, itemScale = 1, itemTurn = turned, ghosts = ghosts,
-		prop = prop, propAt = propAt, propScale = 1, pane = nil, teeth = nil, broken = nil,
+		prop = prop, propAt = propAt, propScale = 1, case = nil, glory = false,
 		disc = nil, hole = nil, lamp = nil, key = nil, limbs = {}, back = {}, held = false, filmed = false,
 		share = if lowGfx() then S.LowShare elseif spec.mine then 1 else S.OtherShare,
 	}
-	for _, b in stage.beats do
-		if b.kind == "Burst" then
-			stage.broken = b.t
-			break
-		end
+	if spec.item then
+		local anchor = spec.item:FindFirstChild("Anchor")
+		stage.case = RobCase.Open(act, spec.frame, spec.item, if anchor and anchor:IsA("BasePart") then anchor.Position else spec.frame * Vector3.new(0, 1, 0))
 	end
 	-- quem chega no meio não ouve o que já passou
 	for i, b in stage.beats do
@@ -354,6 +346,16 @@ function RobStage.Play(spec: Spec): Stage?
 		end)
 	end
 	return stage
+end
+
+-- a cena passa inteira para o outro lado (o RobberyScene pede, antes do primeiro quadro, quando a câmera só cabe espelhada): a foto continua a mesma
+function RobStage.Mirror(stage: Stage)
+	local act = RobPose.Mirror(stage.act)
+	local home = stage.frame:ToObjectSpace(stage.root.CFrame * CFrame.new(0, -stage.rig.Stand, 0))
+	stage.act, stage.beats = act, RobMoney.Plan(act, stage.rig, stage.hold, home)
+	if stage.case then
+		stage.case.act = act
+	end
 end
 
 local function free(stage: Stage)
@@ -417,7 +419,11 @@ local function clearProps(stage: Stage)
 		part.LocalTransparencyModifier = 0
 	end
 	table.clear(stage.ghosts)
-	for _, name in { "tool", "bag", "disc", "hole", "lamp", "key", "item", "prop", "pane" } do
+	if stage.case then
+		RobCase.Close(stage.case)
+		stage.case = nil
+	end
+	for _, name in { "tool", "bag", "disc", "hole", "lamp", "key", "item", "prop" } do
 		local thing = slots[name] :: Instance?
 		if thing then
 			local whole = if thing:IsA("Light") then thing.Parent else thing -- a luz mora numa pecinha só dela
@@ -491,8 +497,14 @@ local function flash(at: Vector3, power: number)
 	Debris:AddItem(light.Parent :: Instance, S.Flash.Time + 0.1)
 end
 
+-- o nome do modelo do VFX Studio (ReplicatedStorage/VFX) de cada momento forte: se ele existir, entra no lugar do nosso. Uma cena pode ter o dela
+-- (Act.VFX = { Burst = "Vidro_Estouro" })
+local VFX = { Hit = "Caixa_Pancada", Burst = "Caixa_Estouro", Drop = "Caixa_Dinheiro" }
+local ITEM_VFX = { Hit = "Item_Pancada", Burst = "Item_Estouro", Click = "Item_Pegou" }
+
 local function strike(stage: Stage, b: any, state: any)
 	local act, frame, kind = stage.act, stage.frame, b.kind
+	local icy = act.Break or act.CutGlass -- o vidro não faz poeira e brilha branco
 	local at: Vector3
 	local out = frame:VectorToWorldSpace(if b.from then b.from.LookVector else Vector3.new(0, 0.35, -1)) -- para onde o dinheiro sai, ou para a rua
 	if kind == "Step" or kind == "Hop" then
@@ -509,12 +521,21 @@ local function strike(stage: Stage, b: any, state: any)
 	for _, sound in (act.Sounds and act.Sounds[kind]) or RobActs.Sounds[kind] or {} do
 		FX.Sound(sound[1], at, sound[2], sound[3])
 	end
-	if kind == "Hit" or kind == "Burst" then
-		FX.Puff(CFrame.lookAt(at, at + out), S.Dust, b.power * (if kind == "Burst" then 1.3 else 0.8))
+	local named = (act.VFX and act.VFX[kind]) or (if stage.item then ITEM_VFX else VFX)[kind]
+	if named and FX.Template(named, CFrame.lookAt(at, at + out)) then
+		if kind == "Hit" and stage.mine and not stage.filmed then
+			Juice.Shake(S.Shake * b.power, 0.2)
+		end
+	elseif kind == "Hit" or kind == "Burst" then
+		if not icy then
+			FX.Puff(CFrame.lookAt(at, at + out), S.Dust, b.power * (if kind == "Burst" then 1.3 else 0.8))
+		end
 		if kind == "Burst" then
 			local mouth = if b.from then frame * b.from.Position else at -- o clarão vem de dentro da gaveta
-			FX.Puff(CFrame.lookAt(mouth, mouth + out), S.Shine, b.power)
-			flash(mouth + out * 1.5, b.power)
+			FX.Puff(CFrame.lookAt(mouth, mouth + out), if icy then S.Glint else S.Shine, b.power)
+			if not icy then -- (um clarão colado no vidro acende todas as folhas e tapa a cena)
+				flash(mouth + out * 1.5, b.power)
+			end
 		end
 		if stage.mine and not stage.filmed then -- com a câmera da cena, quem sacode é ela
 			Juice.Shake(S.Shake * b.power, 0.2)
@@ -592,7 +613,7 @@ local function drawProps(stage: Stage, state: any, phase: string)
 	showBack(stage, phase == "Leave" or stage.finished == nil)
 end
 
--- a cópia do item, a outra peça, o vidro, as cordas e os lasers: só nas cenas das vitrines
+-- a cópia do item, a outra peça, as cordas e os lasers: só nas cenas das vitrines (o vidro é o RobCase)
 local function drawItem(stage: Stage, state: any, now: number)
 	local act, frame = stage.act, stage.frame
 	for _, part in stage.ghosts do
@@ -625,13 +646,6 @@ local function drawItem(stage: Stage, state: any, now: number)
 			prop.Parent = nil
 		end
 	end
-	if act.Pane then
-		local p = act.Pane
-		local pane = stage.pane or paneOf(act)
-		stage.pane = pane
-		pane:PivotTo(frame * CFrame.new(p[1], p[2] + p[5] / 2 + p[6] * state.Pane, p[3]))
-		pane.Parent = FX.Folder()
-	end
 	for i, line in state.Lines do
 		local def = act.Lines[i]
 		bar("Rope", frame * line[1], frame * line[2], def.Thick or 0.12, def.Color or KINDS.Rope.Color)
@@ -641,10 +655,11 @@ local function drawItem(stage: Stage, state: any, now: number)
 			bar("Beam", frame * beam[1], frame * beam[2], 0.09 * state.Beams)
 		end
 	end
-	if act.Teeth and stage.broken and now >= stage.broken then
-		stage.teeth = stage.teeth or RobMoney.Teeth(act)
-		for _, tooth in stage.teeth :: { any } do
-			put("Shard", 1, frame * tooth[1] * CFrame.Angles(0, math.pi / 2, 0)).Size = Vector3.new(0.05, tooth[3], tooth[2])
+	if state.Glory > 0.25 and state.Item and not stage.glory then -- o troféu: o brilho (ou o efeito do VFX Studio)
+		stage.glory = true
+		local at = frame * state.Item * CFrame.new(0, (act.Carry or 2.6) * 0.45, 0)
+		if not FX.Template((act.VFX and act.VFX.Glory) or "Item_Trofeu", CFrame.new(at.Position)) then
+			FX.Puff(CFrame.lookAt(at.Position, at.Position + Vector3.yAxis, Vector3.xAxis), S.Shine, 1)
 		end
 	end
 end
@@ -703,25 +718,33 @@ local function drawLight(stage: Stage, now: number, after: number?)
 	key.Brightness = def[5] * smooth((now - stage.from) / S.Back) * smooth(left)
 end
 
--- o corte: a volta que vai fechando e, no maçarico, a chama, as faíscas e a tampa que cai; no vidro (Cut.Glass), a rodela sai na ventosa
+-- o corte: a volta que vai fechando, a chama e as faíscas na ponta e, no caixa, a tampa que cai; no vidro (Act.CutGlass), a rodela sai na ventosa
 local function drawCut(stage: Stage, state: any, C: CFrame, phase: string, at: number, after: number?)
 	local act, frame = stage.act, stage.frame
 	local cut = act.Cut
 	local done = RobPose.Progress(act, at, stage.hold, after)
-	local color = rgb(cut.Color or EMBER)
-	for i = 0, math.floor(done * CUT_STEPS) do
-		put("Cut", 1, frame * C * RobPose.CutAt(act, i / CUT_STEPS)).Color = color
+	local color = rgb(act.CutColor or EMBER)
+	if act.CutGlass then -- um risco só, até onde a mão está; depois que a rodela sai ele é a beirada do buraco
+		local from = (frame * C * RobPose.CutAt(act, 0)).Position
+		for i = 1, math.ceil(done * CUT_STEPS) do
+			local to = (frame * C * RobPose.CutAt(act, math.min(done, i / CUT_STEPS))).Position
+			bar("Score", from, to, 0.1, act.CutColor)
+			from = to
+		end
+	else
+		for i = 0, math.floor(done * CUT_STEPS) do
+			put("Cut", 1, frame * C * RobPose.CutAt(act, i / CUT_STEPS)).Color = color
+		end
 	end
-	if cut.Glass then
+	if act.CutGlass then
 		if done >= 1 and state.Prop then
 			local disc = stage.disc or FX.Block(FX.Folder(), Vector3.new(0.08, 2 * cut[4], 2 * cut[4]), { 205, 240, 255 }, Enum.PartType.Cylinder)
 			stage.disc = disc
-			disc.Material, disc.Transparency = Enum.Material.Glass, 0.4
+			disc.Material, disc.Transparency = Enum.Material.SmoothPlastic, 0.55
 			disc.CFrame = frame * state.Prop * CFrame.Angles(0, 0, math.pi / 2)
 		elseif stage.disc then
 			stage.disc.CFrame = AWAY
 		end
-		return
 	end
 	local burning = phase == "Work" or phase == "WorkB"
 	if burning then
@@ -740,7 +763,7 @@ local function drawCut(stage: Stage, state: any, C: CFrame, phase: string, at: n
 		(stage.lamp.Parent :: Instance):Destroy()
 		stage.lamp = nil
 	end
-	if after then
+	if after and not act.CutGlass then
 		if not stage.disc then
 			local wide = 2 * cut[4]
 			stage.disc = FX.Block(FX.Folder(), Vector3.new(0.16, wide, wide), { 224, 168, 28 }, Enum.PartType.Cylinder)
@@ -776,6 +799,9 @@ local function advance(stage: Stage, now: number): boolean
 	drawProps(stage, state, phase)
 	if stage.item then
 		drawItem(stage, state, at)
+	end
+	if stage.case then
+		RobCase.Draw(stage.case, state, stage.beats, at, phase, now - stage.from, if after then stage.length - after else 9, { put = put, bar = bar, low = lowGfx(), share = stage.share })
 	end
 	drawMoney(stage, state, at)
 	drawLight(stage, now, after)

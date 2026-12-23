@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """
-Confere a cena do roubo do caixa num servidor do Roblox de verdade: as dez lojas, num boneco R15 criado pelo Roblox.
+Confere as cenas do roubo num servidor do Roblox de verdade, num boneco R15 criado pelo Roblox: o caixa das dez lojas e, nas vitrines do mapa
+publicado, um item de cada jeito de roubar (Shared/RobItems), com a câmera medida nos 41 lugares.
 
     python3 avenida/tools/smoke/roubo_check.py                # confere
+    python3 avenida/tools/smoke/roubo_check.py --itens        # só as vitrines
     python3 avenida/tools/smoke/roubo_check.py --dump r.json  # também grava os números medidos
 
 Os módulos são os de avenida/src (RobberyFX, RobStage, RobberyScene, RobPose, RobMoney, RobActs, BodyAnim, FX, Cutscenes, PromptFilter, PromptUI).
-O caixa é um dublê com os nomes e os lugares das peças do modelo do Blender (models.json); o que só existe na tela de um jogador (ele, o quadro
+O caixa é um dublê com os nomes e os lugares das peças do modelo do Blender (models.json), e o modelo de cada item uma caixa do tamanho dele; o
+que só existe na tela de um jogador (ele, o quadro
 de física e o de desenho, o dedo) também. Não exercitado: como fica na tela, o som, um celular, e o que o Roblox faz com o prompt quando a
 câmera se mexe.
 """
@@ -45,12 +48,28 @@ def caixa():
     return "local CAIXA: any = { " + ", ".join(f'{{ "{n}", {x}, {y}, {z} }}' for n, (x, y, z) in row["part_centers"].items()) + " }"
 
 
-def build_script(part):
+def itens():
+    """Os itens das vitrines: o meio e o tamanho do desenho de cada um (sem a peça Pivot, na origem)."""
+    with open(os.path.join(game_check.SRC, "ReplicatedStorage", "Shared", "LootSpots.luau"), encoding="utf-8") as f:
+        big = set(re.findall(r'Item = "(\w+)"', f.read()))
+    with open(os.path.join(game_check.SRC, "ReplicatedStorage", "Shared", "SmallLootSpots.luau"), encoding="utf-8") as f:
+        small = set(re.findall(r'Item = "(\w+)"', f.read()))
+    rows = []
+    with open(MODELS, encoding="utf-8") as f:
+        for m in json.load(f):
+            if m["name"] in small or m["name"][4:] in big and m["name"].startswith("Item"):
+                low = [m["min"][0], 0.0 if m["name"] in small else 0.3, m["min"][2]]
+                rows.append('{ "%s", %s, %s }' % (m["name"], ", ".join("%.3f" % ((a + b) / 2) for a, b in zip(low, m["max"])), ", ".join("%.3f" % (b - a) for a, b in zip(low, m["max"]))))
+    return "local ITENS: any = { " + ", ".join(rows) + " }"
+
+
+def build_script(part, real=False):
     return "\n".join([
+        "local REAL = " + ("true" if real else "false") + " -- as lojas do mapa publicado, em vez dos dublês",
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = {}",
         "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in MODULES]),
-        caixa(), museum_check.HEAD, HEAD, part, TAIL,
+        caixa(), itens(), museum_check.HEAD, HEAD, OPEN_REAL if real else OPEN, part, TAIL,
     ])
 
 
@@ -87,10 +106,12 @@ end
 local shops = Instance.new("Folder")
 shops.Name = "Shops"
 local oldShops, oldSmall = Workspace:FindFirstChild("Shops"), Workspace:FindFirstChild("SmallShops")
-if oldShops then oldShops.Parent = nil end
-if oldSmall then oldSmall.Parent = nil end
 local small = Instance.new("Folder")
-small.Name, small.Parent = "SmallShops", Workspace
+if not REAL then
+	if oldShops then oldShops.Parent = nil end
+	if oldSmall then oldSmall.Parent = nil end
+	small.Name, small.Parent = "SmallShops", Workspace
+end
 local built = {}
 local function build(id, at)
 	local k = BIG[id] or 0.7
@@ -123,7 +144,7 @@ local function build(id, at)
 	return built[id]
 end
 for i, id in ORDER do build(id, HOME + Vector3.new((i - 1) * 40, 0, 0)) end
-shops.Parent = Workspace
+if not REAL then shops.Parent = Workspace end
 
 -- quem joga: eu e dez amigos
 local attrs = {}
@@ -270,6 +291,9 @@ local function held(id, who) built[id].reg:SetAttribute("HeldBy", who) end
 local function until_(limit, fn) local t0 = os.clock() while not fn() do if os.clock() - t0 > limit then return false end task.wait() end return true end
 local function idle(m) return until_(5, function() return bent(m) < 0.5 end) end
 
+"""
+
+OPEN = r"""
 local ok, err = xpcall(function()
 	local P = built.Pastelaria
 	local behind = CFrame.lookAt(me.HumanoidRootPart.Position + Vector3.new(4, 6, -14), me.HumanoidRootPart.Position)
@@ -286,6 +310,213 @@ local ok, err = xpcall(function()
 	r.ready = PromptUI.Ready()
 	local home, t0 = me.HumanoidRootPart.CFrame, 0
 
+"""
+
+OPEN_REAL = r"""
+local ok, err = xpcall(function()
+	-- os modelos dos itens: uma caixa do tamanho do desenho de cada um, com a peça Pivot na origem
+	local models = ReplicatedStorage:FindFirstChild("Models3D") or Instance.new("Folder")
+	models.Name, models.Parent = "Models3D", ReplicatedStorage
+	for _, row in ITENS do
+		local m = Instance.new("Model")
+		local box, pivot = Instance.new("Part"), Instance.new("Part")
+		box.Name, box.Size, box.CFrame, box.Parent = "Corpo", Vector3.new(row[5], row[6], row[7]), CFrame.new(row[2], row[3], row[4]), m
+		pivot.Name, pivot.Size, pivot.Parent = "Pivot", Vector3.one * 0.1, m
+		m.Name, m.Parent = row[1], models
+	end
+	-- cada item do mapa: o prompt (no jogo é o servidor que põe) e quem fica na frente dele
+	local spots = {}
+	for _, home in { Workspace.Shops, Workspace.SmallShops } do
+		for _, shop in home:GetChildren() do
+			local list = shop:FindFirstChild("LootItems")
+			for _, inst in if list then list:GetChildren() else {} do
+				local anchor = inst:FindFirstChild("Anchor")
+				local prompt = Instance.new("ProximityPrompt")
+				prompt.HoldDuration = (require(Shared.Config) :: any).Loot.Hold[inst:GetAttribute("Rarity")]
+				prompt:SetAttribute("For", "All")
+				prompt.Parent = anchor
+				inst:SetAttribute("HeldBy", 0)
+				table.insert(spots, { inst = inst, anchor = anchor, prompt = prompt, shop = inst:GetAttribute("ShopId"), slot = inst:GetAttribute("Slot"), rarity = inst:GetAttribute("Rarity"), big = home.Name == "Shops" })
+			end
+		end
+	end
+	view(CFrame.new(0, 50, 0))
+	local hud = Instance.new("ScreenGui") hud.Name = "AvenidaHud" hud.Parent = playerGui
+	Filter.Start()
+	PromptUI.Start(Filter.SetStyle)
+	require(Client.BodyAnim).Start()
+	RobberyFX.Start()
+	task.wait(0.3)
+"""
+
+ITEMS = r"""
+	local RobItems, RobberyScene = require(Shared.RobItems), require(Client.RobberyScene)
+	r.styles = {}
+	for name in RobItems.Acts do table.insert(r.styles, name) end
+	-- 1) a câmera em cada lugar, com a pessoa de cada lado do pedestal em que dá para ficar em pé
+	r.places, r.fits, r.tight, r.mirrored, r.turned, r.fitTime = 0, 0, {}, 0, 0, 0
+	local fit = {}
+	for _, spot in spots do
+		local act = RobItems.For(spot.shop, spot.rarity)
+		if not act then continue end
+		for turn = 0, 270, 90 do
+			local side = CFrame.Angles(0, math.rad(turn), 0) * Vector3.new(0, 0, if spot.anchor.Position.Z > 0 then -1 else 1)
+			local far = if spot.rarity == "Lendario" then 5 else 4
+			local stand = spot.anchor.Position + side * far
+			local free = true
+			for _, part in Workspace:GetPartBoundsInBox(CFrame.new(stand + Vector3.new(0, 0.6, 0)), Vector3.new(1.6, 3.4, 1.6)) do
+				if part.CanCollide then free = false end
+			end
+			if not free or Workspace:Raycast(stand, Vector3.new(0, -7, 0)) == nil then continue end
+			r.places += 1
+			local frame = RobberyFX.Stand(spot.inst, spot.anchor, stand, act.Far)
+			local t1 = os.clock()
+			local flip, sides = RobberyScene.Fits(act, frame)
+			r.fitTime = math.max(r.fitTime, (os.clock() - t1) * 1000)
+			if flip ~= nil then
+				r.fits += 1
+				if flip then r.mirrored += 1 end
+				if next(sides[if flip then 2 else 1].turns) then r.turned += 1 end
+				fit[spot] = fit[spot] or { turn, stand }
+			else
+				table.insert(r.tight, { spot.shop, spot.slot, act.Style, turn, sides[1].worst, sides[1].where, sides[2].worst, sides[2].where })
+			end
+		end
+	end
+	r.spots = #spots
+	r.covered = 0
+	for _ in fit do r.covered += 1 end
+
+	-- 2) um item de cada jeito, o meu primeiro (a cotovelada, com a câmera)
+	local function pickOf(style)
+		for _, spot in spots do
+			local act = RobItems.For(spot.shop, spot.rarity)
+			if act and act.Style == style and fit[spot] and not spot.used then
+				spot.used = true
+				return spot
+			end
+		end
+		return nil
+	end
+	local function stand(m, spot)
+		local at = fit[spot][2]
+		local floor = Workspace:Raycast(at, Vector3.new(0, -9, 0), (function() local p = RaycastParams.new() p.FilterDescendantsInstances = { place } return p end)())
+		local y = (if floor then floor.Position.Y else at.Y - 4) + m.HumanoidRootPart.Size.Y / 2 + m.Humanoid.HipHeight
+		local look = (spot.anchor.Position - at) * Vector3.new(1, 0, 1)
+		m:PivotTo(CFrame.lookAt(Vector3.new(at.X, y, at.Z), Vector3.new(at.X, y, at.Z) + look))
+	end
+	local function shown(spot)
+		local worstHidden = 1
+		for _, d in spot.inst:GetDescendants() do
+			if d:IsA("BasePart") and d.Name ~= "Anchor" then worstHidden = math.min(worstHidden, d.LocalTransparencyModifier) end
+		end
+		return worstHidden
+	end
+	local function copies() -- os modelos em cena (o item, a outra peça, o vidro)
+		local n = 0
+		for _, d in FX.Folder():GetChildren() do if d:IsA("Model") then n += 1 end end
+		return n
+	end
+	local spot = pickOf("Smash")
+	stand(me, spot)
+	local home = me.HumanoidRootPart.CFrame
+	local behind = CFrame.lookAt(home * Vector3.new(2, 4, 9), home.Position)
+	view(behind)
+	local parts = {}
+	local mostFar, shards, ropes = 0, 0, 0
+	local eyes = {}
+	local function watch(stage)
+		mostFar = math.max(mostFar, gap(stage))
+		shards = math.max(shards, folderCount("RobShard"))
+		ropes = math.max(ropes, folderCount("RobRope"))
+		if stage.filmed then table.insert(eyes, camera.CFrame.Position) end
+	end
+	PPS.PromptButtonHoldBegan:Fire(spot.prompt, people[1])
+	spot.inst:SetAttribute("HeldBy", 1)
+	local t0 = os.clock()
+	r.itemStarted = until_(1, function() return #stages > 0 end)
+	local mine = stages[1]
+	until_(0.3, function() watch(mine) return false end)
+	r.itemMid = { filmed = mine.filmed, hidden = shown(spot), copy = mine.item ~= nil and mine.item:IsDescendantOf(Workspace), size = { mine.itemSize.X, mine.itemSize.Y, mine.itemSize.Z }, still = (me.HumanoidRootPart.Position - home.Position).Magnitude, camera = camera.CameraType.Name }
+	r.itemPlace = mine.last and mine.last.Item and ((mine.frame * mine.last.Item).Position - (spot.anchor.Position)).Magnitude
+	until_(3, function() watch(mine) return os.clock() - t0 >= spot.prompt.HoldDuration end)
+	me:SetAttribute("Carrying", 100)
+	r.itemHandled = RobberyFX.Robbed(spot.shop, title)
+	spot.inst:SetAttribute("HeldBy", 0)
+	until_(0.45, function() watch(mine) return false end)
+	r.itemCarry = mine.last and mine.last.Item and (mine.last.Item.Position - mine.last.Torso.Position).Magnitude
+	r.itemScale = mine.last and mine.last.ItemScale
+	until_(5, function() watch(mine) return mine.over end)
+	r.itemScene = { gap = mostFar, shards = shards, ropes = ropes, eyes = #eyes, drawn = drawn }
+	task.wait(S.Out + 0.2)
+	r.itemAfter = { hidden = shown(spot), left = folderCount("Rob") + copies(), camera = camera.CameraType.Name, eye = (camera.CFrame.Position - behind.Position).Magnitude, anchored = me.HumanoidRootPart.Anchored, titles = #titles }
+	me:SetAttribute("Carrying", 0)
+	r.itemAfter.straight = idle(me)
+	-- soltou no meio: o item volta a aparecer na hora
+	table.clear(stages)
+	spot.inst:SetAttribute("HeldBy", 1)
+	until_(1, function() return #stages > 0 end)
+	task.wait(0.5)
+	spot.inst:SetAttribute("HeldBy", 0)
+	t0 = os.clock()
+	until_(1, function() return stages[1].over end)
+	r.itemCut = { os.clock() - t0, shown(spot), folderCount("Rob") + copies() }
+	task.wait(0.3)
+
+	-- 3) os outros jeitos ao mesmo tempo, cada um com o seu ladrão
+	table.clear(stages)
+	view(CFrame.new(500, 40, 0))
+	Config.Sounds.MaxDistance = 5000
+	local cast, i = {}, 1
+	for _, name in r.styles do
+		local mark = pickOf(name)
+		i += 1
+		if mark then
+			local m = people[i].Character
+			stand(m, mark)
+			cast[m] = { style = name, spot = mark, id = i, gap = 0, copy = 0, prop = 0, on = false, hidden = 1 }
+		end
+	end
+	cost, frames, worst = 0, 0, 0
+	for _, c in cast do c.spot.inst:SetAttribute("HeldBy", c.id) end
+	local start = os.clock()
+	local most = 0
+	until_(14, function()
+		local live, waiting = 0, false
+		for _, stage in stages do
+			local c = cast[stage.character]
+			if not stage.over then live += 1 end
+			if c then
+				c.on = true
+				c.gap = math.max(c.gap, gap(stage))
+				if stage.item and stage.item.Parent then c.copy += 1 end
+				if stage.prop and stage.prop.Parent then c.prop += 1 end
+				if not stage.over and not stage.finished and os.clock() - stage.from > 0.1 then c.hidden = math.min(c.hidden, shown(c.spot)) end
+			end
+		end
+		most = math.max(most, live)
+		for m, c in cast do
+			if not c.done then
+				waiting = true
+				if os.clock() - start >= c.spot.prompt.HoldDuration then
+					c.done = true
+					m:SetAttribute("Carrying", 10)
+					c.spot.inst:SetAttribute("HeldBy", 0)
+				end
+			end
+		end
+		return not waiting and live == 0
+	end)
+	r.items = {}
+	for m in cast do m:SetAttribute("Carrying", 0) end
+	for m, c in cast do
+		table.insert(r.items, { style = c.style, shop = c.spot.shop, slot = c.spot.slot, on = c.on, gap = c.gap, copy = c.copy, prop = c.prop, hidden = c.hidden, back = shown(c.spot), bent = (idle(m) and bent(m)) or -1 })
+	end
+	r.itemsTogether = most
+	r.itemsCost = { cost / math.max(1, frames) * 1000, worst * 1000, frames }
+	task.wait(0.4)
+	r.itemsLeft = folderCount("Rob") + copies()
+	-- gráficos baixos e R6 não quebram; o Lendário que ninguém fez não tem cena
 """
 
 MINE = r"""
@@ -533,6 +764,31 @@ return HttpService:JSONEncode(out)
 """
 
 
+def check_items(r, row):
+    get = lambda key, default=None: r.get(key, default)  # noqa: E731
+    row(len(get("styles") or []) == 7, f"sete jeitos de roubar as vitrines ({', '.join(sorted(get('styles') or []))})")
+    row(get("spots") == 41, f"{get('spots')} itens no mapa publicado")
+    row(get("covered", 0) >= 38 and get("fits", 0) >= 0.8 * get("places", 1), f"a câmera da cena cabe em {get('covered')} dos {get('spots')} itens ({get('fits')} de {get('places')} lados em que dá para ficar; {get('mirrored')} espelhada, {get('turned')} com alguma câmera girada; a medida custa até {get('fitTime', 0):.1f} ms, uma vez)")
+    mid, scene, after = get("itemMid") or {}, get("itemScene") or {}, get("itemAfter") or {}
+    row(get("itemStarted") is True and mid.get("hidden") == 1 and mid.get("copy") is True and mid.get("still", 9) < 0.01, f"o meu roubo da vitrine: o item do mapa some, a cópia entra no lugar e eu não saio do meu ({mid})")
+    row(mid.get("filmed") is True and mid.get("camera") == "Scriptable" and scene.get("eyes", 0) > 40, f"com a câmera da cena ({scene.get('eyes')} quadros)")
+    row(isinstance(get("itemPlace"), (int, float)) and get("itemPlace") < 0.6, f"a cópia começa onde o item estava ({get('itemPlace')})")
+    row(get("itemHandled") is True and isinstance(get("itemCarry"), (int, float)) and get("itemCarry") < 5 and 0 < (get("itemScale") or 0) <= 1, f"o item sai da vitrine na mão dele ({get('itemCarry')} studs do peito, tamanho {get('itemScale')})")
+    row(scene.get("gap", 9) < 0.06 and scene.get("shards", 0) > 10 and scene.get("ropes", 0) > 5, f"mãos no lugar (erro de {scene.get('gap', 9):.3f}), {scene.get('shards')} cacos e {scene.get('ropes')} riscos da trinca")
+    row(after.get("hidden") == 0 and after.get("left") == 0 and after.get("camera") == "Custom" and after.get("eye", 9) < 0.1 and after.get("anchored") is False and after.get("titles") == 1 and after.get("straight") is True,
+        f"no fim o item do mapa volta a ser do servidor, a câmera e a pessoa também, sem sobrar peça ({after})")
+    cut = get("itemCut") or [9, 1, 9]
+    row(cut[0] < 0.6 and cut[1] == 0 and cut[2] == 0, f"soltou no meio: o item reaparece em {cut[0]:.2f} s")
+    for s in sorted(get("items") or [], key=lambda s: s["style"]):
+        row(s["on"] and s["gap"] < 0.06 and s["copy"] > 20 and s["hidden"] == 1 and s["back"] == 0 and 0 <= s["bent"] < 0.5, f"{s['style']} ({s['shop']}:{s['slot']}): mãos no lugar (erro de {s['gap']:.3f}), item e peça em cena ({s['copy']}, {s['prop']} quadros), tudo de volta")
+    row(len(get("items") or []) == 7, f"os sete ao mesmo tempo ({get('itemsTogether')})")
+    cost = get("itemsCost") or [99, 99, 0]
+    row(cost[0] < 8, f"o que custa: {cost[0]:.2f} ms por quadro com as sete vitrines juntas (o pior quadro, {cost[1]:.1f} ms)")
+    row(get("itemsLeft") == 0, f"não sobra peça nenhuma das vitrines ({get('itemsLeft')})")
+    for t in get("tight") or []:
+        print("   sem câmera: %s:%s %s, lado %s: sobra %.2f na câmera %s (espelhada: %.2f na %s)" % tuple(t))
+
+
 def check(result):
     lines, bad = [], 0
 
@@ -544,6 +800,12 @@ def check(result):
     r = result["r"]
     get = lambda key, default=None: r.get(key, default)  # noqa: E731
     row(not get("err"), f"tudo roda sem erro {get('err') or ''}")
+    if "styles" in r:
+        check_items(r, row)
+    if "started" not in r and "all" not in r:
+        noise = [m["text"] for m in result.get("logs", []) if re.search(r"RobStage|RobberyFX|Cutscenes|PromptUI|\[FX\]|ClientCheck", m["text"])]
+        row(not noise, f"nenhum aviso dos nossos módulos {noise[:4]}")
+        return lines, bad
     mid, scene, after, finale = get("mid") or {}, get("scene") or {}, get("after") or {}, get("finale") or {}
     row(get("started") is True and mid.get("anchored") is True and mid.get("still", 9) < 0.01, f"o meu roubo: a cena começa e a pessoa continua no lugar de verdade ({mid.get('still')})")
     row(mid.get("script") == "Scriptable" and mid.get("cinema") is True and mid.get("hud") is False and mid.get("limb") is False, f"a câmera da cena, com as faixas e o PULAR, e a tela limpa ({mid})")
@@ -585,15 +847,23 @@ def check(result):
 
 
 def main():
-    scripts = [("do meu roubo", build_script(MINE)), ("dos outros", build_script(OTHERS))]
+    scripts = [("do meu roubo", build_script(MINE)), ("dos outros", build_script(OTHERS)), ("das vitrines", build_script(ITEMS, real=True))]
+    if "--itens" in sys.argv:
+        scripts = scripts[2:]
+    elif "--caixas" in sys.argv:
+        scripts = scripts[:2]
     if "--script" in sys.argv:
         print(scripts[0][1])
         return 0
-    with ThreadPoolExecutor(2) as pool:  # as duas juntas: cada segurar leva o tempo de verdade
+    with ThreadPoolExecutor(3) as pool:  # todas juntas: cada segurar leva o tempo de verdade
         results = list(pool.map(lambda x: game_check.run_one(x[0], x[1], "120s"), scripts))
     if None in results:
         return 1
-    result = {"r": {**results[1]["r"], **results[0]["r"], "err": results[0]["r"].get("err") or results[1]["r"].get("err")}, "logs": results[0]["logs"] + results[1]["logs"]}
+    result = {"r": {}, "logs": []}
+    for one in results:
+        result["r"].update(one["r"])
+        result["logs"] += one["logs"]
+    result["r"]["err"] = " / ".join(one["r"]["err"] for one in results if one["r"].get("err")) or False
     if "--dump" in sys.argv:
         with open(sys.argv[sys.argv.index("--dump") + 1], "w", encoding="utf-8") as f:
             json.dump(result, f, ensure_ascii=False, indent=1)

@@ -3,7 +3,7 @@
 	CFrame e Vector3; o mesmo instante dá sempre o mesmo desenho. Quem desenha: o RobStage, no jogo, e as fotos de estudo (tools/preview/roubo).
 	Uma cena (Shared/RobActs) diz:
 	  Money = { Bills, Coins, Confetti, Glass?, Up?, Scale? }     quanto sai no estouro (Up = a força para cima; 1 = quase no teto da loja; Scale = o
-	  tamanho da nota e da moeda, menor nas lojinhas; Glass = os cacos do vidro da vitrine)
+	  tamanho da nota e da moeda, menor nas lojinhas; Glass = os farelos do vidro da vitrine: os cacos grandes são do Shared/RobGlass)
 	  Mouth = { x, y, z, giro, meia largura, chuva? }     de onde sai, no quadro do caixa (que pode estar no ar); -Z = para onde voa; chuva = só cai
 	E as batidas dela (Beats) fazem voar:
 	  Burst = o estouro; Pour = um punhado (a força diz quanto); Pull = as notas que vão da gaveta para o saco; Spark = faíscas da ferramenta (ou
@@ -13,9 +13,9 @@
 	  • RobMoney.Torch(act, instante, hold, casaDoCaixa) -> { { Vector3, tamanho } }       as faíscas do maçarico
 	  • RobMoney.Disc(act, idade) -> CFrame                                                a tampa cortada, caindo (no quadro do caixa)
 	  • RobMoney.Beams(act, agora) -> { { de, até } }                                      os lasers em volta do item (Act.Beams), balançando
-	  • RobMoney.Teeth(act) -> { { CFrame, base, altura } }                                os cacos que ficam na moldura do vidro quebrado
 ]]
 
+local RobGlass = require(script.Parent.RobGlass)
 local RobPose = require(script.Parent.RobPose)
 
 local RobMoney = {}
@@ -96,7 +96,7 @@ local function coin(i: number, age: number, from: CFrame, wide: number, rain: an
 	return from * CFrame.new(at) * CFrame.Angles(age * 14 * (0.5 + hash(i, 14)), 6.28 * hash(i, 15), age * 9)
 end
 
--- o caco i: do pano de vidro inteiro (wide = a meia largura dele) para fora e para o chão
+-- o farelo i: do pano de vidro inteiro (wide = a meia largura dele) para fora e para o chão
 local function shard(i: number, age: number, from: CFrame, wide: number): CFrame
 	local x, y, out = (hash(i, 51) - 0.5) * 2, (hash(i, 52) - 0.5) * 2, hash(i, 53)
 	local at = Vector3.new(x * wide * (1 + 1.5 * age), y * wide * 1.2 + (2 + 6 * hash(i, 54)) * age - 24 * age * age, -(1.5 + 9 * out * out) * age)
@@ -147,9 +147,10 @@ function RobMoney.Flying(act: any, beats: { Beat }, now: number, share: number?)
 					table.insert(out.Confetti, { bill(base + 100 + i, age, b.from, wide * 1.3, rain, up * 1.1), (i % #RobMoney.Colors) + 1 })
 				end
 			end
+			local slow = RobGlass.Warp(act, age)
 			for i = 1, math.ceil((money.Glass or 0) * part) do
-				if age < 0.9 + (i % 4) * 0.12 then
-					table.insert(out.Glass, { shard(base + i, age, b.from, wide), 0.22 + 0.5 * hash(base + i, 57) })
+				if slow < 0.9 + (i % 4) * 0.12 then
+					table.insert(out.Glass, { shard(base + i, slow, b.from, wide), 0.12 + 0.2 * hash(base + i, 57) })
 				end
 			end
 		elseif b.kind == "Pull" then
@@ -216,35 +217,6 @@ function RobMoney.Beams(act: any, now: number): { { Vector3 } }
 		local a, b = Vector3.new(beam[1][1], beam[1][2], beam[1][3]), Vector3.new(beam[2][1], beam[2][2], beam[2][3])
 		local up = (beam[3] or 0) * math.sin(now * (1.3 + 0.4 * hash(i, 61)) + 6.28 * hash(i, 62))
 		out[i] = { a + Vector3.new(0, up, 0), b - Vector3.new(0, up, 0) }
-	end
-	return out
-end
-
--- os cacos que ficam presos em volta do vidro quebrado (Act.Teeth = { meio x, meio y, z, largura, altura }): { CFrame, base, altura }, a ponta
--- (+Y) para o meio do vidro
-function RobMoney.Teeth(act: any): { { any } }
-	local out = {}
-	local p = act.Teeth
-	if not p then
-		return out
-	end
-	local w, h = p[4], p[5]
-	local n = 16
-	for i = 1, n do
-		local u = (i - 0.5) / n * 2 * (w + h) -- andando pela moldura
-		local x, y, turn
-		if u < w then
-			x, y, turn = u - w / 2, -h / 2, 0
-		elseif u < w + h then
-			x, y, turn = w / 2, u - w - h / 2, 90
-		elseif u < 2 * w + h then
-			x, y, turn = w / 2 - (u - w - h), h / 2, 180
-		else
-			x, y, turn = -w / 2, h / 2 - (u - 2 * w - h), 270
-		end
-		local tall = 0.35 + 0.75 * hash(i, 71)
-		local at = CFrame.new(p[1] + x, p[2] + y, p[3]) * CFrame.Angles(0, 0, math.rad(turn + (hash(i, 72) - 0.5) * 24)) * CFrame.new(0, tall / 2, 0)
-		out[i] = { at, 2 * (w + h) / n * (0.8 + 0.5 * hash(i, 73)), tall }
 	end
 	return out
 end

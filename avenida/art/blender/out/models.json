@@ -1437,6 +1437,242 @@
   "script": "Macarico.py"
  },
  {
+  "name": "Ventosa",
+  "triangles": 388,
+  "limit": 400,
+  "parts": [
+   "Aba_4C5064",
+   "Anel_E28C1A",
+   "Botao_E8323C",
+   "Copo_2C2E3C",
+   "Corpo_FFC42E"
+  ],
+  "part_centers": {
+   "Aba_4C5064": [
+    0.0,
+    0.055,
+    0.0
+   ],
+   "Anel_E28C1A": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "Botao_E8323C": [
+    0.0,
+    0.57,
+    0.0
+   ],
+   "Copo_2C2E3C": [
+    0.0,
+    0.63,
+    0.0
+   ],
+   "Corpo_FFC42E": [
+    0.0,
+    0.699,
+    0.0
+   ]
+  },
+  "min": [
+   -0.68,
+   0.0,
+   -0.663
+  ],
+  "max": [
+   0.68,
+   1.18,
+   0.663
+  ],
+  "center": [
+   0.0,
+   0.59,
+   0.0
+  ],
+  "size": [
+   1.36,
+   1.18,
+   1.326
+  ],
+  "longest": 1.36,
+  "drawn": 388,
+  "script": "Ventosa.py"
+ },
+ {
+  "name": "SacoAreia",
+  "triangles": 384,
+  "limit": 400,
+  "parts": [
+   "Cordao_E23C3E",
+   "Fundo_D6C49E",
+   "Pano_F0E4C8",
+   "Ponto_FFF6E2",
+   "Remendo_4A86D6"
+  ],
+  "part_centers": {
+   "Cordao_E23C3E": [
+    0.061,
+    0.901,
+    -0.181
+   ],
+   "Fundo_D6C49E": [
+    0.013,
+    0.08,
+    0.0
+   ],
+   "Pano_F0E4C8": [
+    0.015,
+    0.77,
+    0.0
+   ],
+   "Ponto_FFF6E2": [
+    0.0,
+    0.42,
+    0.0
+   ],
+   "Remendo_4A86D6": [
+    0.0,
+    0.42,
+    0.0
+   ]
+  },
+  "min": [
+   -0.691,
+   0.0,
+   -0.723
+  ],
+  "max": [
+   0.72,
+   1.38,
+   0.723
+  ],
+  "center": [
+   0.015,
+   0.69,
+   0.0
+  ],
+  "size": [
+   1.411,
+   1.38,
+   1.446
+  ],
+  "longest": 1.446,
+  "drawn": 384,
+  "script": "SacoAreia.py"
+ },
+ {
+  "name": "PanoMagico",
+  "triangles": 390,
+  "limit": 400,
+  "parts": [
+   "Barra_FFC83D",
+   "Pano_803AD6"
+  ],
+  "part_centers": {
+   "Barra_FFC83D": [
+    0.0,
+    0.849,
+    0.0
+   ],
+   "Pano_803AD6": [
+    0.0,
+    1.54,
+    0.0
+   ]
+  },
+  "min": [
+   -1.86,
+   -0.04,
+   -1.86
+  ],
+  "max": [
+   1.86,
+   3.08,
+   1.86
+  ],
+  "center": [
+   0.0,
+   1.52,
+   0.0
+  ],
+  "size": [
+   3.72,
+   3.12,
+   3.72
+  ],
+  "longest": 3.72,
+  "drawn": 390,
+  "script": "PanoMagico.py"
+ },
+ {
+  "name": "VaraPesca",
+  "triangles": 392,
+  "limit": 400,
+  "parts": [
+   "Botao_2B2F45",
+   "Cabo_DEAA6C",
+   "Manivela_C9D3E2_Metal",
+   "Passador_FFF3D6",
+   "Ponta_F03A3C",
+   "Vara_268CF0"
+  ],
+  "part_centers": {
+   "Botao_2B2F45": [
+    0.135,
+    -0.08,
+    -0.381
+   ],
+   "Cabo_DEAA6C": [
+    0.008,
+    -0.18,
+    0.0
+   ],
+   "Manivela_C9D3E2_Metal": [
+    0.252,
+    0.32,
+    -0.711
+   ],
+   "Passador_FFF3D6": [
+    0.0,
+    1.711,
+    -0.46
+   ],
+   "Ponta_F03A3C": [
+    0.0,
+    2.054,
+    -0.716
+   ],
+   "Vara_268CF0": [
+    0.01,
+    1.984,
+    -0.221
+   ]
+  },
+  "min": [
+   -0.18,
+   -0.98,
+   -1.171
+  ],
+  "max": [
+   0.451,
+   4.03,
+   0.156
+  ],
+  "center": [
+   0.135,
+   1.525,
+   -0.508
+  ],
+  "size": [
+   0.631,
+   5.01,
+   1.327
+  ],
+  "longest": 5.01,
+  "drawn": 392,
+  "script": "VaraPesca.py"
+ },
+ {
   "name": "Vulcao",
   "triangles": 11496,
   "limit": 20000,

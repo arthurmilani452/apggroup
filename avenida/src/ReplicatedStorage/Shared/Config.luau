@@ -550,10 +550,14 @@ Config.RobberyFX = { Reach = 0.9, DrawerOut = 0.8, Bills = 8, RingRadius = 2.6 }
 Config.RobberyFX.Scene = {
 	Wait = 0.4, Short = 1, Slack = 0.35, Proof = 0.5, Walk = 1.5, In = 0.12, Back = 0.28, Loose = 2, LowShare = 0.35, OtherShare = 0.6, Shake = 0.35,
 	Every = 5, Skips = 3, Blend = 0.25, Out = 0.35, Float = 0.3, Lens = 0.35, Near = 0.55,
+	Glass = "Vidro_B0E2F8", -- o começo do nome da malha que junta o vidro de todas as vitrines da loja: some na cena de um item, que desenha o dela
 	Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.6, Speed = 11, Spread = 70, Size = { 0.6, 2.2 }, Alpha = 0.4, Color = { 255, 246, 228 }, Glow = 0.1, Rise = 2, Drag = 4 },
 	Shine = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 22, Life = 0.7, Speed = 20, Spread = 60, Size = { 0.6, 0 }, Alpha = 0, Color = { 255, 210, 74 }, Glow = 1, Rise = -14, Drag = 2 },
+	Glint = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 26, Life = 0.6, Speed = 22, Spread = 70, Size = { 0.55, 0 }, Alpha = 0, Color = { 214, 242, 255 }, Glow = 1, Rise = -16, Drag = 2 }, -- o vidro
 	Cash = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 8, Life = 0.4, Speed = 7, Spread = 45, Size = { 0.45, 0 }, Alpha = 0, Color = { 150, 255, 170 }, Glow = 1, Rise = 0, Drag = 2 },
 	Flash = { Color = { 255, 222, 130 }, Range = 18, Brightness = 5, Time = 0.35 },
+	-- as vitrines: a loja escurece um pouco e o ladrão, o item e o vidro acendem (só na tela de quem rouba). Side = o quanto os lados da tela escurecem
+	Grade = { Brightness = -0.07, Contrast = 0.14, Saturation = 0.14, Side = 0.45 },
 	Torch = { Color = { 150, 205, 255 }, Range = 14, Brightness = 4 },
 }
 
@@ -1107,6 +1111,8 @@ Config.Sounds = {
 	-- os da fuga (F-7). Estes, os Hit_*, Throw, Tracer, Dizzy, Decoder e Pistons têm o .ogg em art/sons/golpes: depois de enviar, o
 	-- golpes.py --ligar põe aqui os som_golpe_<nome> do Shared/AssetIds
 	Smoke = "rbxassetid://75625815989293", Slip = "rbxassetid://126886877050168", Skate = "rbxassetid://82720858566083", HideIn = "rbxassetid://119808900733963", SewerIn = "rbxassetid://85499368946093", Escaped = "rbxassetid://138707115717794",
+	-- o vidro das vitrines (RobItemsBig; os vidro_*.ogg de art/sons/golpes, que o golpes.py --ligar põe aqui depois de enviar)
+	Glass_Crack = "", Glass_Break = "", Glass_Cut = "", Glass_Pop = "",
 	-- sons do roubo, do saque, do alarme e da esteira (parte D, Task 10: os som_fx_<nome> do Shared/AssetIds, art/sons/fx; a Siren acima
 	-- é a sirene, e a Siren e a Treadmill são laços de 5 s, o resto toca uma vez)
 	Tchaching = "rbxassetid://89718743243782", Gaveta = "rbxassetid://84692818040006", Notas = "rbxassetid://126496325592583", Heist = "rbxassetid://105192173994003",
@@ -1683,6 +1689,7 @@ Config.Models = {
 	Outdoor = 84183645641064,
 	PainelRanking = 127986210553781,
 	PalmeiraImperial = 117403570490872,
+	PanoMagico = 0,
 	PaoFrances = 71578783345851,
 	Parquinho = 133179554550299,
 	Passarela = 94394060856505,
@@ -1733,6 +1740,7 @@ Config.Models = {
 	RelogioPendulo = 110937647290185,
 	RoboCorda = 109796312351853,
 	RodaGigante = 128605075184123,
+	SacoAreia = 0,
 	Semaforo = 136669977910617,
 	Skate = 80115282675239,
 	SonhoOuro = 126513022115787,
@@ -1762,10 +1770,12 @@ Config.Models = {
 	TremBrinquedo = 140103307276508,
 	TufoFlores = 134317653790218,
 	UrsoGigante = 127985395629115,
+	VaraPesca = 0,
 	VaralLuz = 100227863187986,
 	VaralNatal = 97371542315182,
 	Vaso = 136233491867641,
 	Veleiro = 137654462642565,
+	Ventosa = 0,
 	Viatura = 108796154512369,
 	VitrinePaes = 105055779953515,
 	Vulcao = 79549723127454,

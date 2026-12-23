@@ -29,6 +29,7 @@
 	ReplicatedStorage/VFX/<nome> toca no lugar do feito no código. No fim tudo volta (stop): os ombros no Transform identidade (a animação escreve
 	por cima no quadro seguinte), a gaveta no CFrame exato de antes e o anel some.
 	  • RobberyFX.Start()                 acha os caixas e itens e liga o laço
+	  • RobberyFX.Stand(item, âncora, pessoa, espaço?) -> CFrame   o quadro da cena de um item de vitrine (espaço = o Far da cena)
 	  • RobberyFX.Robbed(loja, assalto)   o servidor pagou o meu roubo: true = a minha cena está passando e chama assalto(comCâmera) na hora certa
 ]]
 
@@ -355,27 +356,41 @@ local function moving(humanoid: Humanoid): boolean
 	return humanoid.MoveDirection.Magnitude > 0.1 or humanoid.Jump
 end
 
--- o quadro da cena de um item: o meio do tampo do pedestal (o item flutua Scene.Float acima dele), -Z para o lado de quem rouba
-local function standOf(target: Target, thief: Vector3): CFrame
+-- o quadro da cena de um item: o meio do tampo do pedestal (o item flutua Scene.Float acima dele), -Z para o lado de quem rouba. far = a cena
+-- quer tantos studs livres desse lado (Act.Far: a pesca, de longe): fica o lado mais perto da pessoa que tiver; sem nenhum, o dela mesmo
+function RobberyFX.Stand(inst: Instance, anchor: BasePart, thief: Vector3, far: number?): CFrame
 	local low = math.huge
-	for _, d in target.inst:GetDescendants() do
+	for _, d in inst:GetDescendants() do
 		if d:IsA("BasePart") and d.Name ~= "Anchor" and d.Name ~= "ItemLight" then
 			local cf, size = d.CFrame, d.Size
 			local half = math.abs(cf.RightVector.Y) * size.X + math.abs(cf.UpVector.Y) * size.Y + math.abs(cf.LookVector.Y) * size.Z
 			low = math.min(low, d.Position.Y - half / 2)
 		end
 	end
-	local at = target.at.Position
+	local at = anchor.Position
 	local top = Vector3.new(at.X, if low < math.huge then low - C.Float else at.Y, at.Z)
 	local to = thief - top
 	local side = if math.abs(to.X) > math.abs(to.Z) then Vector3.xAxis * math.sign(to.X) else Vector3.zAxis * (if to.Z < 0 then -1 else 1)
+	if far then
+		local ways = { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis }
+		table.sort(ways, function(a, b)
+			return a:Dot(to) > b:Dot(to)
+		end)
+		local params = RobberyScene.Sieve(CFrame.new(top))
+		for _, way in ways do
+			if not workspace:Spherecast(top - Vector3.yAxis, 0.8, way * far, params) then
+				side = way
+				break
+			end
+		end
+	end
 	return CFrame.lookAt(top, top + side)
 end
 
 -- o quadro da cena no mundo (o meio da base do caixa, -Z para a rua) e as peças dele que se mexem
 local function placeOf(target: Target, thief: Vector3): (CFrame, { BasePart }, { [BasePart]: boolean })
 	if not target.register then
-		return standOf(target, thief), {}, {}
+		return RobberyFX.Stand(target.inst, target.at, thief, target.act and target.act.Far), {}, {}
 	end
 	local at = target.at
 	local caixa = caixaOf(target)

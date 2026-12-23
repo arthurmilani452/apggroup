@@ -539,6 +539,10 @@ async function placeSwaps() {
 		for (const [label, alpha] of Object.entries(s.alphas || {})) {
 			inst.traverse((o) => {
 				if (!o.isMesh || !o.name.startsWith(`${label}_`)) return;
+				if (alpha >= 1) { // invisível (o vidro da loja numa cena de vitrine)
+					o.visible = false;
+					return;
+				}
 				const m = FBX_NAME.exec(o.name);
 				const mat = material(m && m[2] ? m[2] : 'Plastic', alpha);
 				mat.color.copy(o.material.color);
@@ -1680,7 +1684,7 @@ window.frame = (i) => {
 		if (o.isSprite) o.material.dispose();
 	}
 	for (const p of f.parts) {
-		const m = new THREE.Mesh(GEO[p[0]], filmMaterial(p[17], Math.round((p[18] || 0) * 20) / 20, p[16]));
+		const m = new THREE.Mesh(GEO[p[0]], filmMaterial(p[17], Math.round((p[18] || 0) * 40) / 40, p[16]));
 		m.matrixAutoUpdate = false;
 		m.matrix.copy(matrixOf(p.slice(1, 13), p[13], p[14], p[15]));
 		m.castShadow = p[19] === 1 && p[17] !== 'Neon';
@@ -1710,6 +1714,20 @@ window.frame = (i) => {
 		s.renderOrder = 4;
 		film.group.add(s);
 	}
+	// as luzes da cena, quadro a quadro: [x, y, z, cor, alcance, brilho]; sempre a mesma quantidade (o three recompila tudo se ela muda)
+	if (!film.lamps) film.lamps = Array.from({ length: Math.max(0, ...film.frames.map((g) => (g.lights || []).length)) }, () => {
+		const l = new THREE.PointLight(0xffffff, 0, 1, 1.3);
+		scene.add(l);
+		return l;
+	});
+	film.lamps.forEach((l, n) => {
+		const s = (f.lights || [])[n];
+		l.intensity = s ? s[5] * 14 : 0;
+		if (!s) return;
+		l.position.set(s[0], s[1], s[2]);
+		l.color.setHex(s[3], THREE.SRGBColorSpace);
+		l.distance = s[4] * 1.4;
+	});
 	const c = f.cam;
 	const v = { pos: new THREE.Vector3(c[0], c[1], c[2]), target: new THREE.Vector3(c[3], c[4], c[5]) };
 	camera.fov = c[6];
