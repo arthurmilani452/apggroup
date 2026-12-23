@@ -269,6 +269,28 @@ local function decorate(folder: Folder, tree: boolean)
 	end
 end
 
+-- as luzes da árvore, apagadas até a noite: quem acende é a tela (o atributo NightLight, como nos postes)
+local function lightTree(folder: Folder)
+	local lamps = C.TreeLights
+	local ghost = invisible("Luzes", Vector3.one * 0.2, CFrame.identity)
+	ghost.CanCollide = false
+	ghost.CanQuery = false
+	for _, at in lamps.At do
+		local point = Instance.new("Attachment")
+		point.Position = Vector3.new(at[1], at[2], at[3])
+		local light = Instance.new("PointLight")
+		light.Color = rgb(lamps.Color)
+		light.Range = lamps.Range
+		light.Brightness = lamps.Brightness
+		light.Shadows = false
+		light.Enabled = false
+		light:SetAttribute("NightLight", true)
+		light.Parent = point
+		point.Parent = ghost
+	end
+	ghost.Parent = folder
+end
+
 local function giverFoot(): CFrame
 	local at = C.GiverAt
 	return CFrame.new(at[1], at[2], at[3]) * CFrame.Angles(0, math.rad(C.GiverTurn), 0)
@@ -345,6 +367,7 @@ local function mount(workspaceNow: Instance, map: Instance)
 	folder.Parent = map
 	try("os enfeites", decorate, folder, tree)
 	if tree then
+		try("as luzes da árvore", lightTree, folder)
 		-- a árvore veio e o modelo dele não: o prompt fica no mesmo ponto, com o nome do presente no lugar do dele
 		local giver = ready("LadraoNoel")
 		promptPoint = addPrompt(placeGiver(folder), if giver then "NATAL_GIVER" else "NATAL_READY", if giver then "Ladrão Noel" else "PRESENTE DO DIA")

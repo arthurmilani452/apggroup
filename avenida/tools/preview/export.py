@@ -716,6 +716,7 @@ def dress(data, xmas, roofs):
             s["snow"] = xmas["snow"][s["name"]]
     for area in data["checker"]:
         area["key"] = xmas["ground"].get(area["key"], area["key"])
+    data["lights"].extend(xmas["lights"])
     data["terrain"]["colors"].update(xmas["terrain"])
     data["weather"] = xmas["weather"]
     if data["critters"]:

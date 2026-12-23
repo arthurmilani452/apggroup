@@ -1819,19 +1819,25 @@ Config.Natal = {
 	-- (+X), o disco de nascer em 90 (+Z) e os caminhos das bases de 90 a 270. Os varais descem do alto da árvore até os postes de
 	-- jardim (30, 105, 135, 165, 195, 255, 300 e 330 graus); as bengalas, em par na boca de cada caminho das bases (raio 46,5, a 5,2 do
 	-- eixo), com o gancho (o -X do modelo) para dentro do caminho; os bonecos de neve no gramado do lado da avenida (raio 52, 45 e
-	-- 315 graus), de frente para a árvore
+	-- 315 graus), de frente para a árvore. No gramado o pé fica em -0,15, como as árvores e os postes do gerador
 	Scene = {
 		{ "VaralNatal", 0, 0.3, 0, -30, 1 }, { "VaralNatal", 0, 0.3, 0, -105, 1 }, { "VaralNatal", 0, 0.3, 0, -135, 1 }, { "VaralNatal", 0, 0.3, 0, -165, 1 },
 		{ "VaralNatal", 0, 0.3, 0, 165, 1 }, { "VaralNatal", 0, 0.3, 0, 105, 1 }, { "VaralNatal", 0, 0.3, 0, 60, 1 }, { "VaralNatal", 0, 0.3, 0, 30, 1 },
-		{ "BengalaDoce", -5.2, 0, 46.5, 180, 1 }, { "BengalaDoce", 5.2, 0, 46.5, 0, 1 },
-		{ "BengalaDoce", -27.75, 0, 37.67, 150, 1 }, { "BengalaDoce", -18.75, 0, 42.87, -30, 1 },
-		{ "BengalaDoce", -42.87, 0, 18.75, 120, 1 }, { "BengalaDoce", -37.67, 0, 27.75, -60, 1 },
-		{ "BengalaDoce", -46.5, 0, -5.2, 90, 1 }, { "BengalaDoce", -46.5, 0, 5.2, -90, 1 },
-		{ "BengalaDoce", -37.67, 0, -27.75, 60, 1 }, { "BengalaDoce", -42.87, 0, -18.75, -120, 1 },
-		{ "BengalaDoce", -18.75, 0, -42.87, 30, 1 }, { "BengalaDoce", -27.75, 0, -37.67, -150, 1 },
-		{ "BengalaDoce", 5.2, 0, -46.5, 0, 1 }, { "BengalaDoce", -5.2, 0, -46.5, 180, 1 },
-		{ "BonecoNeve", 36.77, 0, 36.77, 45, 1 }, { "BonecoNeve", 36.77, 0, -36.77, 135, 1 },
+		{ "BengalaDoce", -5.2, -0.15, 46.5, 180, 1 }, { "BengalaDoce", 5.2, -0.15, 46.5, 0, 1 },
+		{ "BengalaDoce", -27.75, -0.15, 37.67, 150, 1 }, { "BengalaDoce", -18.75, -0.15, 42.87, -30, 1 },
+		{ "BengalaDoce", -42.87, -0.15, 18.75, 120, 1 }, { "BengalaDoce", -37.67, -0.15, 27.75, -60, 1 },
+		{ "BengalaDoce", -46.5, -0.15, -5.2, 90, 1 }, { "BengalaDoce", -46.5, -0.15, 5.2, -90, 1 },
+		{ "BengalaDoce", -37.67, -0.15, -27.75, 60, 1 }, { "BengalaDoce", -42.87, -0.15, -18.75, -120, 1 },
+		{ "BengalaDoce", -18.75, -0.15, -42.87, 30, 1 }, { "BengalaDoce", -27.75, -0.15, -37.67, -150, 1 },
+		{ "BengalaDoce", 5.2, -0.15, -46.5, 0, 1 }, { "BengalaDoce", -5.2, -0.15, -46.5, 180, 1 },
+		{ "BonecoNeve", 36.77, -0.15, 36.77, 45, 1 }, { "BonecoNeve", 36.77, -0.15, -36.77, 135, 1 },
 	} :: { { any } },
+	-- a árvore de noite: luzes quentes em volta dela (as lâmpadas de Neon brilham, mas não iluminam). Acendem e apagam com os postes
+	-- (o atributo NightLight; StarterPlayerScripts/NightLights), e com gráficos baixos ficam apagadas. Cada uma: x, y, z
+	TreeLights = {
+		Color = { 255, 226, 170 }, Range = 30, Brightness = 1.4,
+		At = { { 10, 9, 10 }, { -10, 9, 10 }, { -10, 9, -10 }, { 10, 9, -10 }, { 0, 24, 11 }, { 0, 24, -11 } },
+	},
 	NeedsTree = { VaralNatal = true }, -- sem a árvore (o modelo não chegou), estes não entram: ficariam pendurados no nada
 	-- a neve do chão: as regiões do xadrez (Workspace.Map.Checker, builder/ground.py) que passam a usar a imagem e o tom claro da
 	-- montanha; a areia da Praia e do Deserto, o Vulcão e a Cidade Neon ficam (a neve das folhas e dos telhados: NatalRules.SnowColor)

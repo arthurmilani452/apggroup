@@ -347,9 +347,12 @@ do
 	on.floor = floor and floor.Position.Y
 	local way = Workspace:Raycast(Vector3.new(0, 3, 30), Vector3.new(0, 0, -29), ray)
 	on.way = way and { part = way.Instance.Name, owner = way.Instance.Parent.Name, z = way.Position.Z }
-	local scene = { lights = {}, canes = {}, snowmen = {}, loose = 0, total = 0, swapped = 0 }
+	local scene = { lights = {}, canes = {}, snowmen = {}, loose = 0, total = 0, swapped = 0, lamps = 0 }
+	for _, d in w.Map.Natal:GetDescendants() do
+		if d:IsA("PointLight") and d:GetAttribute("NightLight") == true and not d.Enabled and not d.Shadows then scene.lamps += 1 end
+	end
 	for _, m in w.Map.Natal:GetChildren() do
-		scene.total += 1
+		scene.total += if m:IsA("Model") then 1 else 0
 		local clone = m:FindFirstChild("Model3D")
 		if clone then
 			scene.swapped += 1
@@ -439,7 +442,7 @@ do
 			statue = statue ~= nil and statue.Parent ~= nil and statue:FindFirstChild("Model3D") ~= nil, tree = fountain:FindFirstChild("Folhas_2E7D43", true) ~= nil }
 	end
 	bare.look = look()
-	for _, m in w.Map.Natal:GetChildren() do bare.names[m.Name] = (bare.names[m.Name] or 0) + 1 end
+	for _, m in w.Map.Natal:GetChildren() do bare.names[m.Name] = (bare.names[m.Name] or 0) + 1 end -- sem a árvore, sem as luzes dela
 	local p = fake(w, Vector3.new(0, 3, 14))
 	bare.claim = claim(w, p)
 	-- a árvore chega depois: nada muda até o servidor fechar
@@ -533,6 +536,7 @@ def check(result):
     row(way.get("owner") == "LadraoNoel" and 9 < way.get("z", 0) < 10, f"do disco de nascer, o primeiro no caminho é o Ladrão Noel ({way})")
     s = on["scene"]
     row(s["total"] == s["swapped"] == 25 and s["loose"] == 0, f"os 24 enfeites e o Ladrão Noel trocados pelos modelos, sem colidir ({s['swapped']} de {s['total']})")
+    row(s["lamps"] == 6, f"as 6 luzes da árvore nascem apagadas e com o NightLight dos postes ({s['lamps']})")
     row(s["lights"] == [30, 105, 135, 165, 195, 255, 300, 330], f"os varais vão para os 8 postes ({s['lights']})")
     row(len(s["canes"]) == 14 and all(abs(off_axis(c["x"], c["z"]) - 4) < 0.01 and abs(off_axis(c["ax"], c["az"]) - 5.2) < 0.01 for c in s["canes"]),
         "as 14 bengalas a 5,2 do eixo dos caminhos das bases, com o gancho para dentro")

@@ -128,7 +128,7 @@ def test_the_scene_follows_the_plan():
         c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
         for side in (-1, 1):
             want.append((round(46.5 * c - side * 5.2 * s, 2), round(46.5 * s + side * 5.2 * c, 2), a, side))
-    canes = {(x, z): t for x, y, z, t, s in scene["BengalaDoce"] if y == 0 and s == 1}
+    canes = {(x, z): t for x, y, z, t, s in scene["BengalaDoce"] if y == -0.15 and s == 1}
     assert len(canes) == 14
     for x, z, a, side in want:
         near = [t for (cx, cz), t in canes.items() if math.hypot(cx - x, cz - z) < 0.02]
@@ -138,9 +138,18 @@ def test_the_scene_follows_the_plan():
         inward = (side * math.sin(math.radians(a)), -side * math.cos(math.radians(a)))
         assert hook == pytest.approx(inward, abs=1e-6), (x, z, near[0])
     for x, y, z, t, s in scene["BonecoNeve"]:
-        assert (y, s) == (0, 1) and math.hypot(x, z) == pytest.approx(52, abs=0.01)
+        assert (y, s) == (-0.15, 1) and math.hypot(x, z) == pytest.approx(52, abs=0.01)
         front = (-math.sin(math.radians(t)), -math.cos(math.radians(t)))
         assert front == pytest.approx((-x / 52, -z / 52), abs=1e-3)
+
+
+def test_the_tree_lights_stand_outside_the_leaves():
+    """De noite: as luzes ficam do lado de fora da copa (raio até 8,5 embaixo e 6 no meio) e alcançam as folhas; poucas, sem sombra."""
+    at = [tuple(map(float, row)) for row in re.findall(r"\{ (-?[\d.]+), (-?[\d.]+), (-?[\d.]+) \}", _natal().split("\tAt = {", 1)[1].split("} }", 1)[0] + "}")]
+    reach = _num("Range")
+    assert 4 <= len(at) <= 6
+    for x, y, z in at:
+        assert 9 <= math.hypot(x, z) <= 16 and 6 <= y <= 33 and math.hypot(x, z) - 3 < reach <= 60, (x, y, z)
 
 
 def test_the_garlands_end_on_the_garden_lamps(ws):
@@ -154,7 +163,7 @@ def test_the_garlands_end_on_the_garden_lamps(ws):
 
 
 def test_canes_and_snowmen_have_room(ws):
-    """No gramado (o topo do xadrez é y = 0) e a 3 studs ou mais de qualquer objeto do mapa e das outras âncoras (a bengala tem 1,5 de
+    """No gramado (o topo do xadrez é y = 0; o pé entra 0,15, como o das árvores) e a 3 studs ou mais de qualquer objeto do mapa e das outras âncoras (a bengala tem 1,5 de
     largura e o boneco 3): ninguém nasce dentro de um banco, de um arbusto ou de um poste."""
     mp = _kids(ws)["Map"]
     others = []

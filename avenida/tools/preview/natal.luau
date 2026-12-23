@@ -7,7 +7,7 @@
 	cores.json: [[modelo, rótulo, "RRGGBB"]] das cores postas pelas âncoras (Color_<Rótulo>); saem em tint, com a neve.
 
 	JSON: scene = [[modelo, x, y, z, giro, escala]] (o Ladrão Noel incluído), ground = { ["<região do xadrez>"] = "montanha" },
-	roofs, roof e terrain (as lojas de telhado em bloco nevado, a cor dele e as cores do capim do terreno),
+	lights (as luzes da árvore, no formato das do export.py), roofs, roof e terrain (as lojas de telhado em bloco nevado, a cor dele e as cores do capim do terreno),
 	snow = { [modelo] = { ["<peça>"] = "RRGGBB" } } (só as peças que ganham neve) e weather = { box, zones } (com a zona "0", a praça) e
 	hats = { [bicho] = { scale, at, tilt } } (o gorro de cada um).
 ]=]
@@ -47,13 +47,18 @@ end
 
 local Config, Rules, Weather, Screen = load("Config"), load("NatalRules"), load("WeatherRules"), load("NatalScreenRules")
 local N = Config.Natal
-local out = { scene = {}, ground = {}, snow = {}, weather = { box = Config.Weather.Box, zones = {} }, hats = {}, tint = {}, roofs = N.Snow.Roofs, roof = N.Snow.Color, terrain = N.Snow.Terrain }
+local out = { scene = {}, ground = {}, snow = {}, weather = { box = Config.Weather.Box, zones = {} }, hats = {}, tint = {}, roofs = N.Snow.Roofs, roof = N.Snow.Color, terrain = N.Snow.Terrain, lights = {} }
 
 for _, s in N.Scene do
 	table.insert(out.scene, { s[1], s[2], s[3], s[4], s[5] or 0, s[6] or 1 })
 end
 local g = N.GiverAt
 table.insert(out.scene, { "LadraoNoel", g[1], g[2], g[3], N.GiverTurn, 1 })
+
+local lamps = N.TreeLights
+for _, at in lamps.At do
+	table.insert(out.lights, { at[1], at[2], at[3], lamps.Color[1] * 65536 + lamps.Color[2] * 256 + lamps.Color[3], lamps.Range, lamps.Brightness, 1 })
+end
 
 for _, key in N.Snow.Ground do
 	out.ground[key] = "montanha"
