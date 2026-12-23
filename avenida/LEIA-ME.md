@@ -408,6 +408,28 @@ O museu fica no Deserto (zona 3), do lado oposto ao Posto. As conferências auto
 - Faça: abra Ajustes e mexa nas quatro chaves.
 - Deve: a bolinha desliza e mostra SIM ou NÃO. "Setas do caminho" em NÃO apaga só as setas do chão; o cartão e o marco continuam.
 
+### O. Ranking dos mais ricos
+
+As fotos são as folhas 59 a 61 (`avenida/art/fase3`), posadas: nomes e valores de exemplo. No Studio, o ranking usa DataStores de teste (nome terminado em `_check`) e precisa de "Enable Studio Access to API Services" ligado; o ranking de verdade só enche no jogo publicado.
+
+**76. A lista do canto (2 jogadores)**
+- Faça: entre com dois jogadores, no computador. Olhe a lista de jogadores do Roblox no canto de cima, à direita. Entregue um malote, compre uma coisa e recolha o cofre. Repita no celular, abrindo a lista pelo menu do Roblox.
+- Deve: a coluna "Dinheiro" mostra a carteira mais o cofre de cada um, do mais rico para o mais pobre. Entregar aumenta, comprar diminui, recolher o cofre não muda nada. No computador, os contadores de decodificadores e peças ficam na esquerda, embaixo dos botões, e a lista não cobre nenhum deles.
+- Se falhar: diga o aparelho e o tamanho da janela, e mande uma foto do canto.
+
+**77. Os painéis da praça**
+- Faça: vá até o disco da estrela, na praça, e espere uns 5 minutos no servidor.
+- Deve: os dois painéis começam com "Carregando..." e depois mostram as linhas (ou "Ninguém ainda. Seja o primeiro!"). O seu nome entra na próxima volta (grava a cada 2 minutos, lê a cada 3) e a sua linha fica destacada só para você. Em cima de OS MAIS RICOS fica um boneco com a roupa de quem está em primeiro, de coroa. Ninguém tromba no boneco.
+- Se falhar: diga quanto tempo esperou e copie do Output as linhas que começam com `[Ranking`.
+
+**78. O aviso do Top 10**
+- Faça: com os painéis já preenchidos, ganhe dinheiro até entrar num dos dois.
+- Deve: todos do servidor veem uma vez o aviso com o seu nome. Quem já estava na lista quando o servidor ligou não gera aviso.
+
+**79. A virada da semana**
+- Faça: olhe o painel da semana no domingo à noite e na segunda-feira de manhã.
+- Deve: na segunda, à meia-noite de Brasília, ele recomeça do zero (some a lista antiga na leitura seguinte). O painel OS MAIS RICOS não muda. Gastar dinheiro não diminui o valor da semana.
+
 ## Modelos 3D, efeitos, sons e animações (opcionais)
 O jogo já vem com tudo montado com peças. Para trocar por algo melhor:
 - **`ReplicatedStorage > Models3D`:** um Model com o nome exato troca a peça (uma MeshPart sozinha também serve para as peças do terreno e para as armas; o `Malote`, a `Caixa` e os seguranças precisam ser um Model). Nomes: `Casa1` a `Casa4`, `Cerca1` a `Cerca3`, `Farm`, `Cofre`, `Porta`, `PistaoFerro`, `PistaoAco` e `PistaoBlindado`, `Malote`, o id de cada arma (`Soco`, `Chinelo`, `TacoMadeira`, `PeDeCabra`, `Estilingue`, `TacoAluminio`, `Pistola`) e o tipo de cada segurança (`Pasteleiro`, `SalvaVidas`, `Posto`, `Eletronicos`, `Joalheria`; o modelo de segurança precisa de `HumanoidRootPart` e troca o personagem R15 de uniforme inteiro; só anda animado se for um R15 com `Humanoid > Animator`) e `Caixa` (a caixa registradora das lojas). Scripts que vierem junto são ignorados. Gere o modelo no gerador de 3D do Studio ou importe `.glb`/`.fbx` (os do Blender estão prontos: veja a seção abaixo).
@@ -455,6 +477,7 @@ Todos os números ficam em `ReplicatedStorage > Shared > Config`: renda, preços
 - Conferir o chão de terreno num servidor do Roblox de verdade (Open Cloud, Luau Execution; precisa da chave com a permissão de Luau Execution no grupo): `python3 avenida/tools/smoke/terrain_check.py`. Mede com raycast o nível do chão, a água, a beira da praia, as divisas das zonas e os morros; rode depois de mexer em `Config.Terrain` ou no `TerrainPlan`.
 - Conferir os seguranças num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/guards_check.py`. Monta um segurança de cada tipo com o `GuardBody` de verdade (R15 do `CreateHumanoidModelFromDescription` com uniforme) e confere o pé no chão, as cores, o uniforme (sem massa nem colisão, soldado), as animações de `Config.Animations.Guard` carregando no `Animator`, no máximo 40 peças, a reserva de blocos (Roblox com erro ou demorando, e a volta ao R15 depois de `Config.GuardLook.SlowRetryAfter`) e que o `Guards.Init` não segura o servidor (os corpos nascem depois, juntos); rode depois de mexer no `GuardBody`, no `Config.GuardLook` ou nas animações.
 - Conferir o golpe do Museu do Sol num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/museum_check.py` (o golpe inteiro com jogadores de mentira: prêmio pago uma vez, alarme, espera, polícia, nocaute, saída) e `python3 avenida/tools/smoke/museum_ui_check.py` (a tela dos símbolos e a cena em quadrinhos, com dublês no lugar das teclas e da mochila).
+- Conferir o ranking num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/ranking_check.py` (grava e lê DataStores de verdade, só os de nome terminado em `_check`; os painéis do gerador com as linhas da tela; o boneco do primeiro com roupa, sem roupa e com o Roblox demorando).
 - Conferir as telas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/screens_check.py` (Ferro-Velho, cartão da entrega, Base, Ajustes e opinião, com dublês no lugar do jogador, do toque e da compra). `--dump <arquivo.json>` grava as telas montadas, para desenhar um estudo fora do Roblox.
 - Conferir os pedestres das calçadas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/pedestrians_check.py`. Roda o `Pedestrians` da tela de verdade com um jogador e uma câmera de mentira, as pistas do gerador (`Map.Walkways`) e os corpos do `PedestrianBodies`, e confere: sem os corpos em `Config.PedestrianLook.BodyWait` s, nenhum pedestre e nenhum aviso; com eles, `Config.Pedestrians.PerPlayer` bonecos sem colisão, consulta nem toque, cada um em cima de uma pista da zona da câmera, das vizinhas ou da praça, andando com a animação tocando; o alarme de uma loja faz quem está perto da porta correr para longe; "gráficos baixos" deixa `LowGfx` bonecos. Rode depois de mexer nos pedestres.
 - Conferir os bichinhos num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/critters_check.py`. Roda o `Critters` da tela de verdade com um jogador, uma câmera e uma lista de jogadores de mentira, os lugares do gerador (`Map.Critters`: os bandos de pombos da praça e os trechos de areia da Praia) e 12 pedestres de mentira, e confere: sem os modelos, bichinhos de blocos; quando os modelos chegam, viram o Pombo, o Caranguejo, o Cachorro e o Gato do `Config.Models`; nada colide, entra em consulta ou toca; os pombos bicam no lugar deles, voam quando um jogador chega a 8 studs (batendo as asas) e pousam de novo depois; os caranguejos andam de lado dentro da areia; 1 em cada 4 pedestres anda com o bicho certo, ao lado dele (a `Config.Critters.Pets.Side` de lado, no máximo 0,8 na frente), que vai junto com o dono; "gráficos baixos" deixa metade dos pombos. Rode depois de mexer nos bichinhos.

@@ -2159,6 +2159,250 @@ def desenho_resumo_e(desenho, pasta):
 DESENHOS["50_acabamento"] = desenho_resumo_e  # junta ao registro de cima (a 50_acabamento, fechamento da parte E)
 
 
+# ---------------------------------------------------------------------------- 59 a 61: o ranking dos mais ricos
+# A lista do canto da tela é do Roblox e as linhas dos painéis quem escreve é a tela de cada jogador: as duas saem POSADAS, com nomes de
+# exemplo. O fundo da 59 é a tela de verdade do jogo montada pelo screens_check num servidor do Roblox (art/fase3/ui/15 e 16), e a
+# lista por cima é um desenho. O boneco do primeiro lugar é um de blocos (no jogo, a roupa da conta), com a coroa do modelo.
+
+RANKING_EXEMPLO = {
+    "Board_Now": [("CapitaoTrovao", 1284000000), ("BiaDoMalote", 342700000), ("NinjaDaPraca", 98100000), ("Zeca_Turbo", 41500000),
+                  ("LunaVeloz", 12500000), ("PipocaDoce", 8730000), ("ReiDaEsteira", 2100000), ("MestreCoxinha", 950400),
+                  ("TatuSorrateiro", 412000), ("Gui_Foguete", 87300)],
+    "Board_Week": [("LunaVeloz", 9800000), ("CapitaoTrovao", 7420000), ("PipocaDoce", 5100000), ("Gui_Foguete", 1950000),
+                   ("BiaDoMalote", 1200000), ("TatuSorrateiro", 640000), ("ReiDaEsteira", 310500), ("Zeca_Turbo", 98200),
+                   ("MestreCoxinha", 41000), ("NinjaDaPraca", 8900)],
+}
+RANKING_BONECO = dict(pele=(224, 172, 128), camisa=(58, 110, 230), calca=(44, 48, 78), tenis=(245, 245, 250), ouro=(255, 200, 61))
+
+
+def _ranking_curto(n):
+    """O RankingRules.Short."""
+    for tamanho, letra in ((10 ** 9, "B"), (10 ** 6, "M"), (10 ** 3, "K")):
+        if n >= tamanho:
+            d = n * 10 // tamanho
+            return f"${d // 10}" + (f",{d % 10}" if d % 10 else "") + letra
+    return f"${n}"
+
+
+def _cena_ranking(pasta):
+    """A cena da prévia com as linhas de exemplo nos dois painéis (nos lugares e cores do builder/ranking.py) e o boneco do primeiro."""
+    from PIL import ImageFont
+
+    sys.path.insert(0, os.path.join(AVENIDA, "builder"))
+    import ranking
+
+    with open(os.path.join(WORK, "m.json"), encoding="utf-8") as f:
+        cena = json.load(f)
+    fonte = ImageFont.truetype(next(p for p in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",) if os.path.exists(p)), 100)
+    cor = lambda c: (c[0] << 16) + (c[1] << 8) + c[2]  # noqa: E731
+    cena["texts"] = [t for t in cena["texts"] if t.get("key") != "RANKING_LOADING"]
+    s = ranking.SCALE
+    for nome, _, _, x, z in ranking.BOARDS:
+        r = math.radians(ranking.yaw(x, z))
+        frente = (-math.sin(r), -math.cos(r))
+        u = [-math.cos(r), 0.0, math.sin(r)]  # a direita de quem olha a tela
+        W, H = 12.0 * s, 9.0 * s
+
+        def por(px, py, w, h, camada, **extra):  # um pedaço da tela, em frações dela
+            d = 0.65 * s + 0.04 + 0.004 * camada
+            dx, dy = (px + w / 2 - 0.5) * W, (0.5 - py - h / 2) * H
+            cena["texts"].append(dict(c=[x + frente[0] * d + u[0] * dx, ranking.FLOOR + 6.5 * s + dy, z + frente[1] * d + u[2] * dx],
+                                      u=u, v=[0.0, 1.0, 0.0], w=w * W, h=h * H, layer=camada, key=None, **extra))
+
+        def escreve(texto, px, py, w, h, c, lado):
+            alto = 0.86 * h * H  # a altura da letra na prévia (main.js, textMesh)
+            largo = w if lado == "m" else min(w, fonte.getlength(texto) / 100 * alto / W / 0.95)
+            por(px + dict(e=0, m=(w - largo) / 2, d=w - largo)[lado], py, largo, h, 2, text=texto, color=cor(c))
+
+        for k, (quem, valor) in enumerate(RANKING_EXEMPLO[nome]):
+            y0 = 0.155 + 0.083 * k
+            por(0.03, y0, 0.94, 0.075, 1, text="", color=0, bg=cor((36, 44, 84)), radius=0.17)
+            medalha = ranking.MEDALS[k] if k < len(ranking.MEDALS) else ranking.SOFT
+            escreve(str(k + 1), 0.04, y0 + 0.006, 0.10, 0.063, medalha, "m")
+            escreve(quem, 0.16, y0 + 0.006, 0.52, 0.063, ranking.WHITE, "e")
+            escreve(_ranking_curto(valor), 0.69, y0 + 0.006, 0.26, 0.063, ranking.MONEY, "d")
+        if nome != "Board_Now":
+            continue
+        # o boneco em cima do painel: 1 bloco, 2 cilindro (deitado no X), 0 bola; os pés no disco
+        pe, B, c, sn = ranking.FLOOR + ranking.STATUE_Y * s, RANKING_BONECO, math.cos(r), math.sin(r)
+
+        def peca(forma, dx, dy, dz, sx, sy, sz, tinta, em_pe=False, grupo=None):
+            m = [0.0, -c, sn, 1.0, 0.0, 0.0, 0.0, sn, c] if em_pe else [c, 0.0, sn, 0.0, 1.0, 0.0, -sn, 0.0, c]
+            linha = [forma, x + dx * c + dz * sn, pe + dy, z - dx * sn + dz * c, *m, sx, sy, sz, cor(tinta), "SmoothPlastic", 0.0, 0]
+            cena["parts"].append(linha + ([grupo] if grupo else []))
+
+        peca(2, 0, 0.2, 0, 0.4, 3.2, 3.2, B["ouro"], em_pe=True)
+        for lado in (-1, 1):
+            peca(1, lado * 0.52, 0.62, -0.08, 0.95, 0.44, 1.15, B["tenis"])
+            peca(1, lado * 0.52, 1.62, 0, 0.92, 1.6, 0.95, B["calca"])
+            peca(1, lado * 1.48, 3.75, 0, 0.88, 1.05, 0.92, B["camisa"])
+            peca(1, lado * 1.48, 2.85, 0, 0.8, 0.8, 0.84, B["pele"])
+            peca(0, lado * 0.24, 5.02, -0.56, 0.17, 0.17, 0.17, (30, 30, 40))
+        peca(1, 0, 3.35, 0, 2.0, 1.9, 1.0, B["camisa"])
+        peca(1, 0, 3.45, -0.52, 0.7, 0.7, 0.06, B["ouro"])
+        peca(2, 0, 4.92, 0, 1.2, 1.2, 1.2, B["pele"], em_pe=True)
+        cena["swaps"].append(dict(name="Coroa", model="Workspace/Map/Ranking/Statue/Crown", pos=[x, pe + 5.4, z], yaw=math.degrees(r),
+                                  scale=1.15, colors={}, alphas={}))
+    os.makedirs(pasta, exist_ok=True)
+    saida = os.path.join(pasta, "cena.json")
+    with open(saida, "w", encoding="utf-8") as f:
+        json.dump(cena, f)
+    return saida
+
+
+def _fotos_ranking(pasta, cameras, cena=None):
+    """Tira {arquivo: (câmera, opções)} da cena posada (ou de outra)."""
+    cena = cena or _cena_ranking(pasta)
+    for opts in dict.fromkeys(tuple(o) for _, o in cameras.values()):
+        cru = os.path.join(pasta, "cru", "_".join(opts).strip("-") or "dia")
+        grupo = {arquivo: cam for arquivo, (cam, o) in cameras.items() if tuple(o) == opts}
+        _run(["node", os.path.join(HERE, "render.mjs"), cena, cru, *opts, *dict.fromkeys(grupo.values())])
+        for arquivo, cam in grupo.items():
+            shutil.copyfile(os.path.join(cru, f"{cam}.png"), os.path.join(pasta, f"{arquivo}.png"))
+
+
+def _lista_roblox(img, direita, topo, k, linhas):
+    """A lista de jogadores do Roblox, posada: o painel escuro no canto, com a coluna do Config.Ranking.StatName."""
+    with open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8") as f:
+        coluna = re.search(r'StatName = "([^"]*)"', f.read()).group(1)
+    pen = sheet._Pen(sheet.find_fonts(), 1)
+    larg, alt, cab = round(300 * k), round(36 * k), round(30 * k)
+    camada = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(camada)
+    x0, y1 = direita - larg, topo + cab + alt * len(linhas) + round(8 * k)
+    d.rounded_rectangle((x0, topo, direita, y1), radius=round(10 * k), fill=(18, 20, 28, 215))
+    pequena, nome_f = pen("sub", round(15 * k)), pen("label", round(17 * k))
+    d.text((x0 + 14 * k, topo + cab / 2 + 2), "Pessoas", font=pequena, fill=(190, 196, 210, 255), anchor="lm")
+    d.text((direita - 14 * k, topo + cab / 2 + 2), coluna, font=pequena, fill=(190, 196, 210, 255), anchor="rm")
+    for i, (nome, valor, eu) in enumerate(linhas):
+        y = topo + cab + alt * i
+        if eu:  # cor já misturada com a do painel: o Pillow troca o alfa, não soma
+            d.rounded_rectangle((x0 + 4 * k, y + 1, direita - 4 * k, y + alt - 1), radius=round(7 * k), fill=(62, 66, 80, 225))
+        d.ellipse((x0 + 14 * k, y + 8 * k, x0 + 34 * k, y + 28 * k), fill=(120, 130, 160, 255))
+        d.text((x0 + 44 * k, y + alt / 2), nome, font=nome_f, fill=(255, 255, 255, 255), anchor="lm")
+        d.text((direita - 14 * k, y + alt / 2), str(valor), font=nome_f, fill=(255, 255, 255, 255), anchor="rm")
+    return Image.alpha_composite(img.convert("RGBA"), camada).convert("RGB")
+
+
+RANKING_LISTA = [("BiaDoMalote", 342700, False), ("NinjaDaPraca", 98100, False), ("Zeca_Turbo", 18400, True), ("Gui_Foguete", 950, False)]
+
+
+def desenhos_ranking_lista(pasta):
+    """Os quadros da 59_ranking_lista: a tela de verdade do jogo (art/fase3/ui) com a lista do Roblox posada por cima."""
+    os.makedirs(pasta, exist_ok=True)
+    t = _strings_pt()
+    pen = sheet._Pen(sheet.find_fonts(), 1)
+    pc = Image.open(os.path.join(ART, "ui", "15_ranking_hud_pc.jpg")).convert("RGB")
+    _lista_roblox(pc, 1272, 62, 1.0, RANKING_LISTA).save(os.path.join(pasta, "pc.png"))
+    cel = Image.open(os.path.join(ART, "ui", "16_ranking_hud_celular.jpg")).convert("RGB")
+    quadro = Image.new("RGB", (1280, 720), sheet.CARTAO)
+    cel = cel.resize((1280, round(cel.height * 1280 / cel.width)), Image.LANCZOS)
+    quadro.paste(cel, (0, (720 - cel.height) // 2))
+    quadro.save(os.path.join(pasta, "celular.png"))
+    # a conta da coluna, de perto
+    perto = _lista_roblox(Image.new("RGB", (1280, 720), sheet.CARTAO), 1040, 70, 2.6, RANKING_LISTA)
+    d = ImageDraw.Draw(perto)
+    d.text((640, 620), "Dinheiro = carteira + cofre da base", font=pen("title", 46), fill=sheet.AMARELO, anchor="mm")
+    perto.save(os.path.join(pasta, "perto.png"))
+    # o aviso no topo (Config.UI.Toast), nas duas versões
+    aviso = Image.new("RGB", (1280, 720), sheet.CARTAO)
+    d = ImageDraw.Draw(aviso)
+    for y, rotulo, chave in ((210, "entrou no painel OS MAIS RICOS", "RANKING_ENTERED"), (500, "entrou no painel da semana", "RANKING_ENTERED_WEEK")):
+        texto, k = _fill(t[chave], name="LunaVeloz"), 2.5  # o Config.UI.Toast (440 x 44), com a letra encolhendo para caber
+        larg, alt = 440 * k, 44 * k
+        fonte = next(f for f in (pen("title", n) for n in range(54, 10, -1)) if f.getlength(texto) <= larg - 20 * k)
+        d.text((640, y - 62), rotulo, font=pen("sub", 40), fill=sheet.APAGADO, anchor="mm")
+        d.rounded_rectangle((640 - larg / 2, y - 10, 640 + larg / 2, y - 10 + alt), radius=25, fill=(22, 33, 62), outline=(61, 220, 107),
+                            width=7)
+        d.text((640, y - 10 + alt / 2), texto, font=fonte, fill=sheet.BRANCO, anchor="mm", stroke_width=3, stroke_fill=(11, 18, 38))
+    aviso.save(os.path.join(pasta, "aviso.png"))
+
+
+def desenhos_ranking_paineis(pasta):
+    _fotos_ranking(pasta, {
+        "frente": ("cam:-3,9,25:13,6.5,34:1", []),
+        "boneco": ("cam:4.6,15.2,33.5:9.6,14.7,39.5:1", []),
+        "semana": ("cam:4.2,6.6,30.6:15.5,6.1,26.6:1", []),
+        "praca": ("cam:-22,30,2:9,1,33:1", []),
+    })
+    _fotos_ranking(pasta, {"carregando": ("cam:-3,9,25:13,6.5,34:1", [])}, os.path.join(WORK, "m.json"))
+
+
+def desenhos_ranking(pasta):
+    _fotos_ranking(pasta, {
+        "nascer": ("cam:-13,9,20:16,5.5,33:1", []),
+        "ricos": ("cam:-1.8,9.4,25.8:9.6,9.1,39.5:1", []),
+        "noite": ("cam:-3,9,25:13,7.5,34:1", ["--clock=21"]),
+    })
+    desenhos_ranking_lista(pasta)  # a tela do computador
+    linhas = [
+        ("1", "Lista do canto", "o dinheiro de quem está no servidor, na hora"),
+        ("2", "Os mais ricos", "Top 10 do jogo inteiro, lido a cada 3 minutos"),
+        ("3", "Boneco e coroa", "o primeiro lugar em cima do painel"),
+        ("4", "Da semana", "quem mais ganhou; zera na segunda-feira"),
+        ("5", "Aviso", "todos do servidor veem quem entrou no Top 10"),
+    ]
+    img = Image.new("RGB", (1280, 720), sheet.CARTAO)
+    draw = ImageDraw.Draw(img)
+    pen = sheet._Pen(sheet.find_fonts(), 1)
+    cores = [sheet.AMARELO, (61, 139, 255), (255, 111, 181), (70, 200, 100)]
+    for i, (n, nome, texto) in enumerate(linhas):
+        y, cor = 70 + i * 645 // 5, cores[i % len(cores)]
+        draw.rounded_rectangle((30, y - 48, 1250, y + 48), radius=22, fill=(31, 36, 58), outline=cor, width=5)
+        draw.text((66, y), n, font=pen("title", 50), fill=cor, anchor="lm")
+        draw.text((120, y), nome, font=pen("title", 42), fill=sheet.BRANCO, anchor="lm")
+        draw.text((490, y), texto, font=pen("label", 30), fill=sheet.APAGADO, anchor="lm")
+    img.save(os.path.join(pasta, "resumo.png"))
+
+
+DESENHOS.update(ranking_lista=desenhos_ranking_lista, ranking_paineis=desenhos_ranking_paineis, ranking=desenhos_ranking)
+RANKING_NOTA = ("|* Posado: na prévia não tem jogador nem ranking de verdade. Os nomes e os valores são de exemplo, e a lista do canto é um "
+                "desenho da lista do Roblox (o tamanho dela no jogo pode mudar um pouco).")
+RANKING_NOTA_PAINEL = ("|O painel e a coroa são os modelos do Blender. Até eles serem enviados ao Roblox, o jogo mostra uma versão em blocos."
+                       "|* Posado: na prévia não tem jogador nem ranking de verdade; os nomes, os valores e o boneco são de exemplo.")
+FOLHAS.extend([
+    dict(
+        nome="59_ranking_lista", titulo="Ranking: a lista no canto da tela", destaque=False, desenhos="ranking_lista", colunas=2,
+        subtitulo="A lista de jogadores do Roblox agora mostra o dinheiro de cada um do servidor, do mais rico para o mais pobre.",
+        fotos=[
+            ("pc", None, [], ("No computador|A coluna Dinheiro na lista do Roblox. Os contadores de peças foram para a esquerda, para "
+             "a lista não cobrir nada. Posado*")),
+            ("celular", None, [], ("No celular|A lista começa fechada e a tela fica como era. Posado*")),
+            ("perto", None, [], ("A conta|O que está na carteira mais o que está no cofre. Posado*")),
+            ("aviso", None, [], ("Aviso no topo|Aparece para todos do servidor quando alguém entra no Top 10. Desenho")),
+        ],
+        nota="Como funciona|A lista muda na hora: entregou, comprou ou foi roubado, o número acompanha."
+             "|Roubar o cofre de alguém diminui o número dele; o seu sobe quando você entrega na sua base." + RANKING_NOTA),
+    dict(
+        nome="60_ranking_paineis", titulo="Ranking: os dois painéis da praça", destaque=True, desenhos="ranking_paineis", colunas=3,
+        subtitulo="Perto do disco da estrela: os 10 mais ricos do jogo inteiro, com o primeiro lugar de coroa em cima, e os 10 que "
+                  "mais ganharam na semana.",
+        fotos=[
+            ("frente", None, [], ("Os dois painéis|Lado a lado, virados para o disco da estrela. Posado*")),
+            ("boneco", None, [], ("O primeiro lugar|Um boneco com a roupa da conta dele e a coroa. Aqui, um boneco de blocos. Posado*")),
+            ("semana", None, [], ("O painel da semana|Conta o que a pessoa ganhou, mesmo que já tenha gastado. Posado*")),
+            ("praca", None, [], ("O lugar na praça|Fora do caminho da avenida e das bases. Posado*")),
+            ("carregando", None, [], ("Antes da primeira leitura|O painel espera alguns segundos quando o servidor liga")),
+        ],
+        nota="Como funciona|Os painéis juntam todos os servidores do jogo e se atualizam a cada 3 minutos."
+             "|Quando o primeiro lugar muda, o boneco muda junto. Se o Roblox não mandar a roupa, entra um boneco dourado de coroa."
+             "|A semana vira na segunda-feira, à meia-noite de Brasília." + RANKING_NOTA_PAINEL),
+    dict(
+        nome="61_ranking", titulo="O ranking dos mais ricos", destaque=True, desenhos="ranking", colunas=3,
+        subtitulo="Resumo: a lista no canto da tela, os dois painéis da praça, o boneco de coroa e o aviso do Top 10.",
+        fotos=[
+            ("nascer", None, [], ("Os painéis na praça|Perto do disco da estrela, no começo da avenida. Posado*")),
+            ("ricos", None, [], ("Os mais ricos|O Top 10 do jogo inteiro, com o primeiro lugar em cima. Posado*")),
+            ("noite", None, [], ("De noite|A tela e as luzinhas continuam acesas. Posado*")),
+            ("pc", None, [], ("A lista do canto|Só quem está no mesmo servidor. Posado*")),
+            ("resumo", None, [], ("Desenho: o que o ranking traz|As folhas 59 e 60")),
+        ],
+        nota="Bom saber|Só aparecem o nome público da conta no Roblox e o dinheiro do jogo."
+             "|As contas de teste podem ficar de fora: é só pôr o número delas no Config.Ranking.Exclude."
+             "|Se o serviço de dados do Roblox falhar, o jogo segue normal e o painel mostra a última lista que leu." + RANKING_NOTA),
+])
+
+
 def main(argv):
     sem_fotos = "--sem-fotos" in argv
     nomes = [a for a in argv if a != "--sem-fotos"]
