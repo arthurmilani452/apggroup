@@ -1,0 +1,90 @@
+--[=[
+	O Natal (Config.Natal) para a prévia: roda o Config, o NatalRules e o WeatherRules EMBUTIDOS no lugar com o evento ligado (o mesmo
+	código do servidor e da tela) e escreve o que muda no mapa. Usado pelo export.py --natal.
+
+	  lune run avenida/tools/preview/natal.luau <pasta com os .luau do Shared> <models.json> <saída.json>
+
+	JSON: scene = [[modelo, x, y, z, giro, escala]] (o Ladrão Noel incluído), ground = { ["<região do xadrez>"] = "montanha" },
+	snow = { [modelo] = { ["<peça>"] = "RRGGBB" } } (só as peças que ganham neve) e weather = { box, zones } (com a zona "0", a praça).
+]=]
+
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local process = require("@lune/process")
+local serde = require("@lune/serde")
+
+local args = process.args
+if #args < 3 then
+	print("uso: lune run natal.luau <pasta> <models.json> <saída.json>")
+	process.exit(1)
+end
+
+-- o require dos módulos do Shared pelo texto deles (script.Parent.<Nome>)
+local MARK = {}
+local cache: { [string]: any } = {}
+local parent = setmetatable({}, {
+	__index = function(_, key)
+		return setmetatable({ Module = key }, MARK)
+	end,
+})
+local load: (string) -> any
+local env = setmetatable({
+	script = { Parent = parent },
+	require = function(target: any): any
+		return load(target.Module)
+	end,
+}, { __index = _G })
+load = function(name: string): any
+	if cache[name] == nil then
+		cache[name] = luau.load(fs.readFile(args[1] .. "/" .. name .. ".luau"), { debugName = name, environment = env })()
+	end
+	return cache[name]
+end
+
+local Config, Rules, Weather = load("Config"), load("NatalRules"), load("WeatherRules")
+local N = Config.Natal
+local out = { scene = {}, ground = {}, snow = {}, weather = { box = Config.Weather.Box, zones = {} } }
+
+for _, s in N.Scene do
+	table.insert(out.scene, { s[1], s[2], s[3], s[4], s[5] or 0, s[6] or 1 })
+end
+local g = N.GiverAt
+table.insert(out.scene, { "LadraoNoel", g[1], g[2], g[3], g[4] or 180, 1 }) -- a frente (-Z) virada para o disco de nascer (+Z)
+
+for _, key in N.Snow.Ground do
+	out.ground[key] = "montanha"
+end
+
+for _, m in serde.decode("json", fs.readFile(args[2])) do
+	local painted = {}
+	for _, part in m.parts do
+		local label, hex = string.match(part, "^([%w]+)_(%x%x%x%x%x%x)")
+		if label then
+			local snow = Rules.SnowColor(m.name, label, hex)
+			if snow then
+				painted[part] = snow
+			end
+		end
+	end
+	if next(painted) then
+		out.snow[m.name] = painted
+	end
+end
+
+for n = 0, #Config.Zones do
+	local fx = Weather.For(Config, n, true)
+	if fx then
+		out.weather.zones[tostring(n)] = {
+			kind = fx.Kind,
+			rate = Weather.Rate(Config, fx, false),
+			lowRate = Weather.Rate(Config, fx, true),
+			color = fx.Color[1] * 65536 + fx.Color[2] * 256 + fx.Color[3],
+			size = fx.Size,
+			life = fx.Life,
+			speed = fx.Speed,
+			wind = fx.Wind,
+			drop = fx.Drop,
+		}
+	end
+end
+fs.writeFile(args[3], serde.encode("json", out))

@@ -3008,6 +3008,63 @@ FOLHAS.append(dict(
          "|Cada foto tem o seu zoom: os itens têm uns 2,4 studs de altura; os móveis, de 3 a 9."))
 
 
+# ---- 80_natal_praca e 81_natal_mapa: o evento de Natal ligado (export.py --natal: a cena do Config.Natal e a neve do NatalRules)
+NATAL_PRACA = {
+    "nascer": ("cam:0,11,58:0,15.5,0:0", ["--clima"]),
+    "noite": ("cam:-40,9,38:2,16,-2:0", ["--clima", "--clock=21.5"]),
+    "noel": ("cam:5.5,5.4,19:0,4.2,7:0", ["--clima"]),
+    "alto": ("cam:58,46,52:-4,6,-4:0", ["--clima"]),
+}
+NATAL_MAPA = {
+    "bairro": ("calcada", ["--clima"]),
+    "bases": ("cam:-70,16,62:-118,6,-6:0", ["--clima"]),
+    "praia": ("cam:300,9,-16:352,6,12:2", ["--clima"]),
+    "neon": ("cam:660,9,-14:720,10,14:4", ["--clima"]),
+    "nobre": ("cam:850,9,14:905,8,-16:5", ["--clima"]),
+    "bichos": ("cam:-24,3.4,30:-29,0.9,24:0", ["--clima", "--bichos=0"]),
+}
+
+
+def _cena_natal(pasta):
+    cena = os.path.join(WORK, "natal_m.json")
+    os.makedirs(pasta, exist_ok=True)
+    _run([sys.executable, os.path.join(HERE, "export.py"), PLACE, cena, "--natal"])
+    return cena
+
+
+DESENHOS["natal_praca"] = lambda pasta: _fotos_ranking(pasta, NATAL_PRACA, _cena_natal(pasta))
+DESENHOS["natal_mapa"] = lambda pasta: _fotos_ranking(pasta, NATAL_MAPA, _cena_natal(pasta))
+NATAL_NOTA = ("|As fotos são do programa de prévia do mapa, não do jogo rodando: a luz e as sombras do jogo de verdade são um pouco "
+              "diferentes.")
+
+FOLHAS.append(dict(
+    nome="80_natal_praca", titulo="Natal na praça", desenhos="natal_praca", colunas=2,
+    subtitulo="Uma árvore gigante no lugar do chafariz, varais de luz até os postes e o Ladrão Noel com um presente por dia.",
+    fotos=[
+        ("nascer", None, [], "Quem entra no jogo vê isto|A árvore logo em frente de onde todo mundo nasce"),
+        ("noite", None, [], "De noite|As luzes da árvore e dos varais acendem uma de cada vez"),
+        ("noel", None, [], "O Ladrão Noel|Segure E para abrir o presente do dia"),
+        ("alto", None, [], "De cima|Bengalas na entrada de cada base e bonecos de neve na saída da avenida"),
+    ],
+    nota="Como funciona"
+         "|O evento liga e desliga sozinho pela data: de 23 de dezembro a 6 de janeiro. No dia 7 o chafariz volta."
+         "|É um presente por dia, e o dia vira à meia-noite de Brasília. Quem falta um dia não perde a conta." + NATAL_NOTA))
+FOLHAS.append(dict(
+    nome="81_natal_mapa", titulo="Natal no mapa", desenhos="natal_mapa",
+    subtitulo="Neve caindo em todos os bairros, pousada nas copas e nos telhados, e gorro nos bichinhos.",
+    fotos=[
+        ("bairro", None, [], "O Bairro|O gramado e os telhados brancos"),
+        ("bases", None, [], "As bases|Neve em volta da casa de cada jogador"),
+        ("praia", None, [], "A Praia|A areia continua, com neve caindo em cima"),
+        ("neon", None, [], "Cidade Neon|A neve pega a cor dos letreiros"),
+        ("nobre", None, [], "Bairro Nobre|As cercas e as árvores cobertas"),
+        ("bichos", None, [], "Os bichinhos|Pombo, caranguejo, cachorro e gato de gorro"),
+    ],
+    nota="Bom saber"
+         "|O Vulcão fica sem neve: lá continuam caindo as cinzas."
+         "|Com os gráficos baixos cai metade da neve e os bichinhos ficam sem gorro, para o celular não pesar." + NATAL_NOTA))
+
+
 def main(argv):
     sem_fotos = "--sem-fotos" in argv
     nomes = [a for a in argv if a != "--sem-fotos"]
