@@ -88,7 +88,8 @@ def inline_models():
     """O Models.luau de verdade (para o Models.Prepare: pinta cada peça pela cor do nome, como no jogo)."""
     src = open(os.path.join(GAME, "Models.luau"), encoding="utf-8").read()
     for old, new in (("require(ReplicatedStorage.Shared.Config)", "Config"),
-                     ("require(ReplicatedStorage.Shared.ModelNames)", "ModelNames")):
+                     ("require(ReplicatedStorage.Shared.ModelNames)", "ModelNames"),
+                     ("require(ReplicatedStorage.Shared.NatalRules)", "{ Active = function() return false end }")):  # sem a neve
         if old not in src:
             raise SystemExit(f"Models.luau não tem mais {old!r}: atualize o guards_check.py")
         src = src.replace(old, new)
