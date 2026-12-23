@@ -439,7 +439,7 @@ As fotos são as folhas 59 a 61 (`avenida/art/fase3`), posadas: nomes e valores 
 
 **81. Por dentro**
 - Faça: entre nas cinco, dê a volta no balcão, pegue um item de um pedestal e olhe a sala de fora, pelos vidros.
-- Deve: nada trava o caminho da porta até o caixa; os três itens (Comum, Raro e Épico) giram no pedestal e somem quando alguém leva; de fora, o E não aparece através da parede. No telhado, o robô acena e o relógio marca a hora do dia.
+- Deve: nada trava o caminho da porta até o caixa; os três itens (Comum, Raro e Épico) giram no pedestal e somem quando alguém leva; de fora, o E não aparece através da parede. No telhado da loja de brinquedos, o robô acena.
 - Se falhar: diga a lojinha e tire uma foto do ponto em que ficou preso.
 
 ### Q. A fuga

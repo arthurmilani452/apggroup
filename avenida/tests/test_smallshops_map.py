@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "builder"))
 
 import build  # noqa: E402
 import common  # noqa: E402
+import hideouts  # noqa: E402
 import interiors  # noqa: E402
 import museum  # noqa: E402
 import shops  # noqa: E402
@@ -205,7 +206,10 @@ def test_jumps_land_away_and_the_roof_gives_nothing(mapa):
 
 def test_nothing_else_moved(monkeypatch):
     """O mapa sem as lojinhas e com elas: some só o enfeite da lista GONE, e nada mais muda de lugar (nem os postos da polícia, as
-    viaturas, as pistas dos pedestres e os bichinhos, que saem do mapa pronto), fora a CRAB_SAND e a PALM."""
+    viaturas, as pistas dos pedestres e os bichinhos, que saem do mapa pronto), fora a CRAB_SAND e a PALM. Os esconderijos
+    da fuga ficam de fora: eles procuram lugar no mapa pronto, longe das portas (test_hideouts.py)."""
+    monkeypatch.setattr(hideouts, "build_hideouts", lambda *_: None)
+
     def dump(roots):
         out = []
 
