@@ -310,8 +310,18 @@ def lua_inst(inst):
             f"attributes = {{ {attrs} }}, children = {{ {kids} }} }}")
 
 
+def slim(text):
+    """O fonte sem os comentários que ocupam a linha inteira (o jogo cresce e o script tem limite de tamanho). As linhas ficam, vazias:
+    o número da linha num erro da sessão é o do arquivo. Fonte com texto de várias linhas ([[ ]] ou crase) fora de comentário vai inteiro."""
+    out = re.sub(r"^[ \t]*--\[(=*)\[.*?\]\1\][ \t]*$", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S | re.M)
+    bare = re.sub(r"--[^\n]*", "", out)
+    if re.search(r"\[=*\[", re.sub(r'"(?:\\\\.|[^"\\\\\n])*"', "", bare)) or any(line.count("`") % 2 for line in bare.split("\n")):
+        return text
+    return re.sub(r"^[ \t]*--(?!\[=*\[)[^\n]*$", "", out, flags=re.M)
+
+
 def lua_list(items):
-    return "{\n" + "".join(f"\t{{ {json.dumps(name)}, {long_string(src)} }},\n" for name, src in items) + "}"
+    return "{\n" + "".join(f"\t{{ {json.dumps(name)}, {long_string(slim(src))} }},\n" for name, src in items) + "}"
 
 
 def hitbox_families():

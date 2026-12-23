@@ -1,6 +1,7 @@
 """
 Ícones das telas: as cinco linhas do painel MINHA BASE (casa, cercado, farm, esteira e folego), os botões do canto (celular,
-ajustes e opiniao) e o Museu do Sol na lista de golpes (museu). Modelos 3D próprios, renderizados no Blender (Cycles, CPU) com
+ajustes e opiniao), o Museu do Sol na lista de golpes (museu) e os itens da fuga (fumaca, casca_banana e skate: os próprios
+modelos do mapa, do blender/Fuga.py, arredondados só na foto). Os outros são modelos 3D próprios, renderizados no Blender (Cycles, CPU) com
 fundo transparente e o contorno escuro dos outros ícones do jogo. São só imagem: não viram modelo do mapa. Saída:
 avenida/art/icons/<nome>.png, 512 × 512.
 
@@ -16,6 +17,7 @@ sys.path.insert(0, os.path.join(HERE, "blender"))
 
 import bpy  # noqa: E402
 import lowpoly as lp  # noqa: E402
+import Fuga  # noqa: E402  (depois do bpy)
 from mathutils import Vector  # noqa: E402
 from PIL import Image, ImageFilter  # noqa: E402
 
@@ -249,8 +251,32 @@ def museu():
     return m
 
 
+def item_da_fuga(build, view):
+    """O modelo que aparece no mapa, sem a Pivot e com as curvas lisas (subdivisão que respeita as quinas vivas)."""
+    def make():
+        m = build()
+        m.view = view
+        for key in [k for k in m.groups if k[0] == lp.PIVOT]:
+            del m.groups[key]
+        plain = m.realize
+
+        def smooth():
+            objects = plain()
+            for o in objects:
+                crease = o.data.attributes.new("crease_edge", "FLOAT", "EDGE")
+                for e in o.data.edges:
+                    crease.data[e.index].value = 1.0 if e.use_edge_sharp else 0.0
+                mod = o.modifiers.new("Redondo", "SUBSURF")
+                mod.levels = mod.render_levels = 2
+            return objects
+        m.realize = smooth
+        return m
+    return make
+
+
 ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "folego": folego, "celular": celular, "ajustes": ajustes,
-         "opiniao": opiniao, "museu": museu}
+         "opiniao": opiniao, "museu": museu, "fumaca": item_da_fuga(Fuga.bomba_fumaca, (0.55, 0.35, -1.2)),
+         "casca_banana": item_da_fuga(Fuga.casca_banana, (0.5, 0.75, -1.2)), "skate": item_da_fuga(Fuga.skate, (1.25, 0.85, -0.75))}
 
 
 def render(model, path):

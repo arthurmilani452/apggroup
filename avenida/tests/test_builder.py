@@ -1257,6 +1257,20 @@ def test_police_check_script_compiles(tmp_path):
     assert out.returncode == 0 and "ok" in out.stdout, out.stderr[-2000:]
 
 
+def test_game_check_slim_keeps_code_and_lines():
+    """O corte de comentários do game_check: só some comentário de linha inteira, as linhas ficam no mesmo número e o código igual."""
+    sys.path.insert(0, os.path.join(HERE, "..", "tools", "smoke"))
+    import game_check
+    assert game_check.slim('--[[\n\ta\n]]\nlocal a = 1 -- fica\n\t-- some\nreturn "--[["\n') == '\n\n\nlocal a = 1 -- fica\n\nreturn "--[["\n'
+    kept = 'local a = [[\n-- texto\n]]\n'
+    assert game_check.slim(kept) == kept
+    for name, text in game_check.modules(game_check.SHARED) + game_check.modules(game_check.GAME):
+        short = game_check.slim(text)
+        assert short.count("\n") == text.count("\n"), name
+        for old, new in zip(text.split("\n"), short.split("\n")):
+            assert new == old or new == "", (name, old)
+
+
 def test_escape_check_rows_offline():
     """As linhas do escape_check com resultados falsos da sessão (sem Open Cloud): o resultado bom passa tudo, e cada campo quebrado
     derruba a sua linha e só ela."""
