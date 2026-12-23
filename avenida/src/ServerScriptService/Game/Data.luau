@@ -63,6 +63,7 @@ local function defaultData()
 		Tutorial = 0,
 		Stats = { Robberies = 0, Invasions = 0, Loot = 0, Delivered = 0, InvasionTries = 0, FirstHeistLogged = false, FirstInvasionLogged = false, ShopsRobbed = {} },
 		SaveSeq = 0,
+		Week = { Key = "", Earned = 0 }, -- ranking: o que ganhou na semana Key (RankingRules.AddEarned zera na semana nova)
 	}
 end
 
