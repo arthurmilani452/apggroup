@@ -1445,9 +1445,6 @@ Config.Models = {
 	Veleiro = 137654462642565,
 	Viatura = 108796154512369,
 	Vulcao = 79549723127454,
-	-- o ranking (art/blender/Ranking.py)
-	Coroa = 0,
-	PainelRanking = 0,
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que
