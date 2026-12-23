@@ -203,10 +203,10 @@ function LoadingView.Build(parent: Instance, options: Options): any
 	end
 	-- a arte da capa, quando existir: cobre a cidade; em pé, corta os lados
 	local art = picture("capa_carregando", { Name = "Capa", Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Crop, ImageTransparency = 1, ZIndex = 6, Parent = sky })
-	local shade = nil
+	local logo: Frame = nil :: any
 	if art then
-		shade = box({ Name = "Sombra", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0.62), BackgroundColor3 = INK, BackgroundTransparency = 1, ZIndex = 7, Parent = sky }, {
-			make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.45, 0.45), NumberSequenceKeypoint.new(1, 0.1) }) }),
+		local shade = box({ Name = "Sombra", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, Rules.Cover.Shade), BackgroundColor3 = INK, BackgroundTransparency = 1, ZIndex = 7, Parent = sky }, {
+			make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.55), NumberSequenceKeypoint.new(1, 0.2) }) }),
 		})
 		table.insert(swaps, function()
 			if not here(art) then
@@ -215,6 +215,7 @@ function LoadingView.Build(parent: Instance, options: Options): any
 			local info = TweenInfo.new(if still then 0 else 0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 			TweenService:Create(art, info, { ImageTransparency = 0 }):Play()
 			TweenService:Create(shade, info, { BackgroundTransparency = 0 }):Play()
+			TweenService:Create(logo, info, { Position = UDim2.fromScale(0.5, Rules.Cover.LogoY) }):Play()
 			return true
 		end)
 	end
@@ -228,7 +229,7 @@ function LoadingView.Build(parent: Instance, options: Options): any
 		table.insert(scales, make("UIScale", { Parent = target }))
 	end
 	local word, rest = string.match(text.GAME_NAME, "^(%S+)%s+(.+)$")
-	local logo = box({ Name = "Logo", AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, L.Y), Size = UDim2.fromOffset(L.W, L.H), Rotation = L.Rotation, BackgroundTransparency = 1, ZIndex = 20, Parent = front })
+	logo = box({ Name = "Logo", AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, L.Y), Size = UDim2.fromOffset(L.W, L.H), Rotation = L.Rotation, BackgroundTransparency = 1, ZIndex = 20, Parent = front })
 	label({ Name = "Line1", Size = UDim2.fromOffset(L.W, 120), Text = word or text.GAME_NAME, TextColor3 = GOLD, ZIndex = 20, Parent = logo }, 8)
 	label({ Name = "Line2", Position = UDim2.fromOffset(0, 112), Size = UDim2.fromOffset(L.W, 98), Text = rest or "", TextColor3 = GOLD, ZIndex = 20, Parent = logo }, 7)
 	local stamp = box({ Name = "Stamp", AnchorPoint = MIDDLE, Position = UDim2.fromOffset(L.Stamp.X, L.Stamp.Y), Size = UDim2.fromOffset(L.Stamp.W, L.Stamp.H), Rotation = L.Stamp.Rotation, BackgroundColor3 = RED, ZIndex = 21, Parent = logo },
@@ -381,6 +382,7 @@ function LoadingView.Build(parent: Instance, options: Options): any
 	-- some inteira, sem mostrar o que está por baixo peça por peça
 	function view.Fade(seconds: number)
 		local info = TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		TweenService:Create(logo, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, L.Y) }):Play() -- na troca o logo cai no do título
 		for _, gui in { back, front } do
 			local group = make("CanvasGroup", { Name = "Tudo", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 			for _, child in gui:GetChildren() do

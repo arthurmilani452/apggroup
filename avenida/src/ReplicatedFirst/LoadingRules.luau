@@ -19,6 +19,8 @@ LoadingRules.Limits = {
 
 -- o logo no mesmo lugar do logo da tela de título: na troca ele não sai do lugar
 LoadingRules.Logo = { Y = 0.31, Rotation = -4, W = 620, H = 230, Stamp = { X = 578, Y = 34, W = 142, H = 54, Rotation = 12 } }
+-- com a arte da capa no fundo: o logo sobe para não tampar o ladrão (e desce para o lugar do título na saída)
+LoadingRules.Cover = { LogoY = 0.2, Shade = 0.5 }
 
 LoadingRules.Text = {
 	pt = {

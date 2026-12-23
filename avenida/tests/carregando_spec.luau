@@ -75,6 +75,7 @@ return function(t)
 	end
 	t.eq(R.Logo.Y, Config.Cutscenes.Title.LogoY)
 	t.eq(R.Logo.Rotation, Config.Cutscenes.Title.LogoRotation)
+	t.check(R.Cover.LogoY < R.Logo.Y and R.Cover.LogoY >= 0.16, "com a capa o logo sobe, sem sair da tela")
 	for k, v in Config.Cutscenes.Title.Stamp do
 		t.eq(R.Logo.Stamp[k], v, "o selo BETA do título: " .. k)
 	end
