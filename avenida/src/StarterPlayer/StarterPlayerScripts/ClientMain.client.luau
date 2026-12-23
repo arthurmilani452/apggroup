@@ -647,11 +647,11 @@ for name, start in
 		Ambience = Ambience.Start,
 		ModelCull = ModelCull.Start,
 		ShopAlarmEdge = ShopAlarmEdge.Start,
+		BodyAnim = BodyAnim.Start,
+		EscapeFX = EscapeFX.Start,
 		RobberyFX = RobberyFX.Start,
 		SoundFX = SoundFX.Start,
 		MuseumGame = MuseumGame.Start,
-		BodyAnim = BodyAnim.Start,
-		EscapeFX = EscapeFX.Start,
 	}
 do
 	task.spawn(function()
