@@ -372,7 +372,7 @@ O primeiro golpe grande, no Deserto, em frente ao Posto. O desenho foi aprovado 
 
 **Não conferido:** nada foi visto no Studio nem num celular de verdade. A tela dos símbolos, a cena em quadrinhos, o som e o boneco correndo estão na lista de teste do `LEIA-ME` (itens 69 a 72).
 
-## Limpeza de peso (22/12/2026; a limpeza 1 publicada na v14, a 2 ainda não)
+## Limpeza de peso (22/12/2026; a limpeza 1 publicada na v14, a 2 junto com a v16)
 
 Duas limpezas separadas. A primeira é do código do jogo; a segunda é dos arquivos dos modelos.
 
@@ -398,7 +398,7 @@ Duas limpezas separadas. A primeira é do código do jogo; a segunda é dos arqu
 
 **Correção que veio junto:** a florzinha rosa do cacto, no arco da zona 3, está do avesso no jogo publicado (dá para ver por dentro dela). O arquivo novo já sai certo.
 
-**Atenção ao publicar:** a limpeza 1 entra com o lugar. A limpeza 2 só chega ao jogo quando os modelos leves forem enviados ao Roblox (`roblox_assets.py update`), e isso muda na hora o jogo que está no ar, em todas as versões. Precisa de um "sim" separado do dono. Até lá os números de triângulos acima são do arquivo, não do jogo publicado.
+**Publicada em 23/12/2026, junto com a v16:** 191 modelos ganharam uma versão nova no Roblox, com a mesma ID (de 358.416 para 319.515 triângulos somados, com as mesmas peças e o mesmo tamanho). Todos aprovados; `models_check` e `swaps_check` sem falha depois da troca. Os arquivos de antes estão no Git (commit anterior ao 702fdf9), para voltar atrás se precisar.
 
 **Não conferido:** nada foi visto no Studio nem num celular de verdade; o ganho de velocidade não foi medido.
 
@@ -447,7 +447,7 @@ Rota, celular com a lista de golpes, cantos do HUD e Ajustes. Só tela: o servid
 
 **Publicado na v15 (22/12/2026)**, com o sim do dono. Conferido no ar: o código igual ao do arquivo (105 de 105), `game_check` 243 ok, `screens_check` 38 ok, `museum_check` 24 ok, `museum_ui_check` 37 ok, `police_check` 20 ok.
 
-## Fuga (23/12/2026, ainda não publicada)
+## Fuga (23/12/2026, publicada na v16)
 
 Bomba de fumaça, casca de banana e skate (aba FUGA do Ferro-Velho), lixeiras e arbustos de se esconder, túnel dos bueiros, animações do corpo e as cenas curtas. Prêmios, tempos de roubo, polícia e saves antigos não mudaram; o save ganhou o campo `Escape`, com padrão vazio.
 
@@ -463,7 +463,7 @@ Bomba de fumaça, casca de banana e skate (aba FUGA do Ferro-Velho), lixeiras e 
 
 **Não conferido:** nada foi visto no Studio, num celular de verdade nem com um controle na mão. As fotos são da prévia.
 
-## Ranking dos mais ricos (23/12/2026, ainda não publicado)
+## Ranking dos mais ricos (23/12/2026, publicado na v16)
 
 Lista do canto com o dinheiro, dois painéis na praça (os mais ricos e os que mais ganharam na semana), boneco de coroa do primeiro lugar e aviso do Top 10. Prêmios, preços e tempos não mudaram; o save ganhou um campo novo (`Week`), com padrão.
 
@@ -485,7 +485,7 @@ Lista do canto com o dinheiro, dois painéis na praça (os mais ricos e os que m
 
 **Não conferido:** nada foi visto no Studio nem num celular de verdade. A lista de jogadores do Roblox nas fotos é um desenho; o tamanho real dela ao lado do HUD precisa ser olhado no jogo.
 
-## Lojinhas (23/12/2026)
+## Lojinhas (23/12/2026, publicadas na v16)
 
 Cinco lojas pequenas para roubar, uma por zona: Padaria, Sorveteria, Brinquedos, Arcade e Relojoaria. As cinco lojas grandes, o Museu, o tutorial (que começa na Pastelaria), os preços e os saves não mudaram.
 
@@ -494,14 +494,14 @@ Cinco lojas pequenas para roubar, uma por zona: Padaria, Sorveteria, Brinquedos,
 - **Decisão L3: o E alcança 7 studs dentro da lojinha** (10 nas grandes): o prédio é pequeno e, com 10, dava para pegar um item pelo lado de fora da parede.
 - **Decisão L4: o celular mostra os treze golpes, mas a sugestão continua sendo só entre os oito de antes.** As lojinhas levam a etiqueta RÁPIDO.
 - **Decisão L5: as lojinhas entraram no lugar de enfeites.** Saíram duas casinhas do Bairro, um quiosque e quatro coqueiros da Praia, uma lixeira do Deserto, o estacionamento da Cidade Neon e um trecho do jardim do Bairro Nobre. Nada mais mudou de lugar (o `test_smallshops_map.py` prende a lista). O mapa ficou com menos peças que antes: 9.802 (eram 9.834).
-- **Decisão L6: no celular, as cinco lojinhas usam o desenho do malote.** Falta um desenho próprio de cada uma.
+- **Decisão L6: no celular, cada lojinha tem o seu desenho** (veja a K8). Antes as cinco usavam o malote.
 - **Decisão L7: o relógio do telhado da Relojoaria fica parado.** Só a torre do relógio marca a hora do dia.
 
 **Enviado ao Roblox:** os 35 modelos das lojinhas (telhado, fachada, dois móveis e três itens de cada), todos aprovados.
 
 **Não conferido:** nada foi visto no Studio nem num celular de verdade. As fotos são da prévia do mapa.
 
-## Kit de telas desenhado (23/12/2026)
+## Kit de telas desenhado (23/12/2026, publicado na v16)
 
 Todas as telas trocaram o retângulo liso por peças desenhadas: contorno de nanquim torto, sombra chapada, pincelada de luz e pontinhos de quadrinho. Botões, cartões, abas, balão de fala, painéis, avisos, os botões do canto e a barra da fuga usam as mesmas 23 imagens de `art/kit` (desenhadas por `art/kit/pecas.py`). Preços, prêmios, tempos, textos e toques não mudaram.
 
@@ -517,3 +517,13 @@ Todas as telas trocaram o retângulo liso por peças desenhadas: contorno de nan
 **Conferido:** num servidor do Roblox de verdade, `screens_check` 72 ok (o kit veste, a cor acompanha, sem as imagens fica o desenho antigo e as bordas cabem em todos os tamanhos). `test_kit.py` prende as medidas das peças. As 22 imagens usadas estão aprovadas no Roblox (o cadeado está desenhado e ainda não é usado).
 
 **Não conferido:** as fotos são um estudo de composição, desenhado fora do Roblox a partir da árvore de cada tela. Falta olhar no jogo, principalmente num celular pequeno: a grossura do contorno quando a tela encolhe segue o que outros criadores relatam, não um documento do Roblox.
+
+## Versão 16 (23/12/2026)
+
+**Publicada às 0h de Brasília**, com o sim do dono: fuga, ranking dos mais ricos, cinco lojinhas, animações e cenas, 19 sons, o kit de telas e os modelos leves.
+
+**Conferido antes:** os 44 arquivos de teste sem falha, Lune 51 ok, selene sem erro.
+
+**Conferido no ar:** o código igual ao do arquivo (120 de 120); os 454 arquivos do jogo aprovados pelo Roblox; `game_check` 246 ok, `screens_check` 72, `terrain_check` 144, `guards_check` 120, `museum_ui_check` 37, `museum_check` 24, `ranking_check` 24, `escape_check` 24, `police_check` 20, `smallshops_check` 19 e as outras sete conferências sem falha. O `escape_check` agora entra nos 23 esconderijos e nos 8 bueiros do mapa de verdade.
+
+**Não conferido:** ninguém abriu o jogo no Studio nem num celular para esta versão, ninguém ouviu os sons novos, e o desempenho não foi medido.

@@ -285,7 +285,8 @@ local ok, err = pcall(function()
 	drop(who)
 
 	-- 7) bueiro: sai pelo outro, com o malote, e o antitrapaça da entrega não conta o pulo
-	local s1, s2 = place("Sewer_a", at(30), 3), place("Sewer_b", at(30 + 70), 3)
+	-- (numa zona só deles: o mapa publicado tem os bueiros de verdade na zona 3)
+	local s1, s2 = place("Sewer_a", at(30), 99), place("Sewer_b", at(30 + 70), 99)
 	Escape.AddPlace(s1, "sewer")
 	Escape.AddPlace(s2, "sewer")
 	who = fake("Fuga_F", 300)
@@ -337,6 +338,36 @@ local ok, err = pcall(function()
 	end, 15)
 	r.guardSlip = guard ~= nil and Guards.Slip(guard.Model, 1) and guard.Root.Anchored and not Guards.Slip(guard.Model, 1)
 	r.guardUp = guard ~= nil and waitFor(function() return not guard.Root.Anchored end, 3)
+
+	-- 11) os do mapa publicado, um por um: entra em cada um; o bueiro leva a outro da mesma zona, no nível da rua
+	local map = Workspace:FindFirstChild("Map")
+	r.mapHide, r.mapSewer, r.mapBad = 0, 0, {}
+	PO.Source = function() return {} end
+	for name in { Hideouts = true, Sewers = true } do
+		local list = map and map:FindFirstChild(name)
+		for _, part in if list then list:GetChildren() else {} do
+			local p = fake("Fuga_M", nil)
+			pivot(p, part.Position + Vector3.new(2, 3, 0))
+			local before = #events
+			local ok, why = Escape.Enter(p, part)
+			local good = ok == true
+			if good and name == "Sewers" then
+				local to = events[#events].To
+				local out = nil
+				for _, other in list:GetChildren() do
+					if #events > before and (other.Position - to).Magnitude < 1 then out = other end
+				end
+				good = out ~= nil and out ~= part and out:GetAttribute("Zone") == part:GetAttribute("Zone")
+			end
+			if good then
+				if name == "Sewers" then r.mapSewer += 1 else r.mapHide += 1 end
+			else
+				table.insert(r.mapBad, part.Name .. " " .. tostring(why))
+			end
+			drop(p)
+		end
+		r["map" .. name] = if list then #list:GetChildren() else 0
+	end
 end)
 r.err = if ok then false else tostring(err)
 logConn:Disconnect()
@@ -386,6 +417,8 @@ ROWS = [  # (texto, {campo: valor esperado, ou uma função que diz se o valor s
      dict(sewerOk=True, sewerIn=True, sewerMid=True, sewerDone=True, sewerAt=lambda v: v < 1, sewerVanish=True)),
     ("o malote não cai com o pulo do bueiro, a distância da entrega não conta os 70 studs e o bueiro pede espera",
      dict(sewerCarry=True, sewerShift=lambda v: 60 < v < 80, sewerWait="HIDE_WAIT", sewerLogs=3)),
+    ("no mapa publicado, dá para entrar nos 23 esconderijos e cada um dos 8 bueiros leva a outro da mesma zona",
+     dict(mapHide=23, mapSewer=8, mapBad=lambda v: not v)),
     ("[decisão] 15 s sem ninguém atrás depois da fumaça contam como fuga (EscapeAnim Escaped e o registro)",
      dict(escPre=True, escaped=True, escapedLog=True)),
     ("começar um roubo ou bater acaba com o sumiço (Reveal)", dict(reveal=True)),
