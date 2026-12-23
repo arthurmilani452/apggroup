@@ -23,10 +23,10 @@ NatalScreenRules.MusicRange = 70 -- studs: a caixinha de música some aqui
 -- Medido nas cabeças do art/blender/Bichinhos.py (o test_natal_tela.py confere): a barra dá a volta na cabeça, no alto. No caranguejo
 -- fica no casco, atrás dos olhos; no gato, entre as orelhas
 NatalScreenRules.Hats = {
-	Pombo = { Scale = 0.52, At = { 0, 1.32, -0.34 }, Tilt = 18 },
-	Caranguejo = { Scale = 0.6, At = { 0, 0.61, 0.12 }, Tilt = 8 },
-	Cachorro = { Scale = 0.74, At = { 0, 1.76, -0.42 }, Tilt = 14 },
-	Gato = { Scale = 0.5, At = { 0, 1.43, -0.42 }, Tilt = 12 },
+	Pombo = { Scale = 0.52, At = { 0, 1.385, -0.32 }, Tilt = 18 },
+	Caranguejo = { Scale = 0.6, At = { 0, 0.65, 0.125 }, Tilt = 8 },
+	Cachorro = { Scale = 0.74, At = { 0, 1.855, -0.395 }, Tilt = 14 },
+	Gato = { Scale = 0.5, At = { 0, 1.44, -0.42 }, Tilt = 12 },
 }
 
 -- o que faz o cartão e o aviso esperarem: as telas cheias, o tutorial, um roubo ou fuga acontecendo, segurar um botão e morrer

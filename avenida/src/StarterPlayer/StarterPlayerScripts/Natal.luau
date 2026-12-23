@@ -348,7 +348,7 @@ end
 
 local function itemName(item: Rules.Item): string
 	if item.Kind == "Decoder" then
-		return Locale.T("SHOP_DECODER", { name = Locale.T("HUD_DEC_" .. (item.Id or "Comum")) })
+		return Locale.T("SHOP_DECODER", { name = Locale.T("HUD_DEC_" .. tostring(item.Id)) })
 	elseif item.Kind == "Parts" then
 		return Locale.T("HUD_PARTS")
 	elseif item.Kind == "Smoke" then

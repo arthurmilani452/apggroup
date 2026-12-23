@@ -22,7 +22,10 @@ Confere:
      ao lado do dono (o pé do bicho a Config.Critters.Pets.Side de lado e no máximo 0,8 na frente); o dono anda e o bicho vai
      junto; o dono some e o bicho também;
   6. gráficos baixos (LowGfx): metade dos pombos; de volta, todos;
-  7. nenhum erro nem aviso no LogService.
+  7. o Natal (o atributo Natal do Workspace e um GorroNatal de mentira, que chegam com os bichos já na tela): cada um dos quatro
+     põe o gorro no lugar do NatalScreenRules.Hats, com o giro do corpo, e ele anda junto (a posição em relação ao corpo não muda);
+     com gráficos baixos, ou quando o evento acaba, sai;
+  8. nenhum erro nem aviso no LogService.
 A chave da API não aparece aqui: o proxy de rede põe o cabeçalho (veja luau_exec.py). Nunca imprima cabeçalhos.
 """
 import json
@@ -479,6 +482,71 @@ fakePlayer:SetAttribute("LowGfx", false)
 task.wait(0.5)
 out.backPigeons = shown("Pombo")
 
+-- 7) o Natal: o gorro (de mentira: a barra e a copa) chega com os bichos já na tela
+local Hats = require(Shared.NatalScreenRules).Hats
+count = 12
+local cap = Instance.new("Model")
+cap.Name = "GorroNatal"
+for name, spec in { Pivot = { 0, 0.1 }, Pele_F4F9FF = { 0, 0.2 }, Gorro_E8303E = { 0.35, 0.5 } } do
+	local p = Instance.new("Part")
+	p.Name, p.Size, p.Anchored, p.CFrame, p.Parent = name, Vector3.new(1, spec[2], 1), true, CFrame.new(20, 3 + spec[1], 7), cap
+end
+local BODY = { Pombo = "Corpo_", Caranguejo = "Casco_", Cachorro = "Pelo_", Gato = "Pelo_" }
+local function find(model, prefix)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and string.sub(d.Name, 1, #prefix) == prefix then
+			return d
+		end
+	end
+	return nil
+end
+-- { quantos bichos do tipo, quantos com as duas peças do gorro, o pior erro de lugar (studs) e de giro, largura da barra, colidem }
+local function hats(kind)
+	local source = models[kind]
+	local part = find(source, BODY[kind])
+	local offset = source:FindFirstChild("Pivot", true).CFrame:ToObjectSpace(part.CFrame)
+	local spot = Hats[kind]
+	local want = offset:Inverse() * CFrame.new(spot.At[1], spot.At[2], spot.At[3]) * CFrame.Angles(math.rad(spot.Tilt), 0, 0)
+	local row = { n = 0, on = 0, off = 0, turn = 0, wide = 0, solid = 0, pivots = 0 }
+	for m, item in snap() do
+		if item.kind == kind then
+			row.n += 1
+			row.solid += item.solid + item.loose
+			row.pivots += if item.pivot then 1 else 0
+			local bar, top, body = find(m, "Pele_F4F9FF"), find(m, "Gorro_E8303E"), m:FindFirstChild(part.Name, true)
+			if bar and top and body then
+				local seat = body.CFrame:ToObjectSpace(bar.CFrame)
+				row.on += 1
+				row.off = math.max(row.off, (seat.Position - want.Position).Magnitude)
+				row.turn = math.max(row.turn, 1 - seat.UpVector:Dot(want.UpVector), 1 - seat.LookVector:Dot(want.LookVector))
+				row.wide = bar.Size.X
+			end
+		end
+	end
+	return row
+end
+local views = { Pombo = CFrame.new(0, 8, 0), Caranguejo = CFrame.new(sum.x, 8, 0), Cachorro = CFrame.new(150, 8, 0), Gato = CFrame.new(150, 8, 0) }
+local function round(names)
+	local rows = {}
+	for _, kind in names do
+		camera.CFrame = views[kind]
+		task.wait(C.Retry + 0.8)
+		rows[kind] = hats(kind)
+		rows[kind].scale = Hats[kind].Scale
+	end
+	return rows
+end
+Workspace:SetAttribute("Natal", true)
+out.hatsWaiting = round({ "Pombo" })
+cap.Parent = models
+out.hats = round({ "Pombo", "Caranguejo", "Cachorro", "Gato" })
+fakePlayer:SetAttribute("LowGfx", true)
+out.hatsLow = round({ "Pombo" })
+fakePlayer:SetAttribute("LowGfx", false)
+out.hatsBack = round({ "Pombo" })
+Workspace:SetAttribute("Natal", nil)
+out.hatsOver = round({ "Pombo", "Gato" })
+
 for _, f in { Workspace:FindFirstChild("Critters"), character, models } do
 	if f then
 		f:Destroy()
@@ -544,6 +612,15 @@ def check(out):
     row(sorted(p["id"] for p in out["after"]) == [4], "o dono some (só 7 pedestres): o bicho dele some junto")
     row(out["lowPigeons"] == out["allPigeons"] // 2 and out["backPigeons"] == out["allPigeons"],
         f"gráficos baixos: {out['lowPigeons']} de {out['allPigeons']} pombos; de volta: {out['backPigeons']}")
+    hats = out["hats"]
+    row(out["hatsWaiting"]["Pombo"]["on"] == 0, "o evento ligado e o GorroNatal ainda não chegou: sem gorro, e nada quebra")
+    row(all(h["n"] >= 1 and h["on"] == h["n"] and h["pivots"] == 0 and h["solid"] == 0 for h in hats.values()) and len(hats) == 4,
+        "o gorro chega: " + ", ".join(f"{k} {h['on']} de {h['n']}" for k, h in sorted(hats.items())) + "; nada colide, tudo ancorado, sem Pivot")
+    row(all(h["off"] < 0.01 and h["turn"] < 1e-3 and abs(h["wide"] - h["scale"]) < 0.01 for h in hats.values()),
+        "na cabeça, com o giro e o tamanho dela, e andando junto (pior: " + ", ".join(f"{k} {h['off']:.4f}" for k, h in sorted(hats.items())) + " studs)")
+    row(out["hatsLow"]["Pombo"]["on"] == 0 and out["hatsLow"]["Pombo"]["n"] > 0 and out["hatsBack"]["Pombo"]["on"] == out["hatsBack"]["Pombo"]["n"] == out["allPigeons"]
+        and all(h["on"] == 0 and h["n"] > 0 for h in out["hatsOver"].values()),
+        f"gráficos baixos: sem gorro; de volta: {out['hatsBack']['Pombo']['on']}; o evento acaba: sem gorro")
     row(not out["logs"], "nenhum erro nem aviso no LogService" + ("" if not out["logs"] else ": " + " | ".join(out["logs"][:3])))
     return failures
 
