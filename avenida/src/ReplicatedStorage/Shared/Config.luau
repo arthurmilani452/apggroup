@@ -1375,6 +1375,9 @@ Config.Models = {
 	CascaBanana = 0,
 	LixeiraEsconde = 0,
 	Skate = 0,
+	-- o ranking (art/blender/Ranking.py)
+	Coroa = 0,
+	PainelRanking = 0,
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que

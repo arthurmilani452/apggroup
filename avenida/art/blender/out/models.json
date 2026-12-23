@@ -22274,5 +22274,167 @@
   "pivot": true,
   "drawn": 600,
   "script": "Fuga.py"
+ },
+ {
+  "name": "Coroa",
+  "triangles": 969,
+  "limit": 1200,
+  "parts": [
+   "Bolinha_FFD654",
+   "Forro_CE2846",
+   "Ouro_FFC83D",
+   "Pedra_3C96FF",
+   "Pedra_3CD678",
+   "Pedra_F03850",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Bolinha_FFD654": [
+    0.0,
+    0.84,
+    -0.067
+   ],
+   "Forro_CE2846": [
+    0.0,
+    0.35,
+    0.0
+   ],
+   "Ouro_FFC83D": [
+    0.0,
+    0.405,
+    -0.021
+   ],
+   "Pedra_3C96FF": [
+    0.0,
+    0.33,
+    -0.195
+   ],
+   "Pedra_3CD678": [
+    0.0,
+    0.33,
+    0.524
+   ],
+   "Pedra_F03850": [
+    0.0,
+    0.33,
+    -0.68
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.775,
+   -0.05,
+   -0.81
+  ],
+  "max": [
+   0.775,
+   0.95,
+   0.685
+  ],
+  "center": [
+   0.0,
+   0.45,
+   -0.062
+  ],
+  "size": [
+   1.55,
+   1.0,
+   1.495
+  ],
+  "longest": 1.55,
+  "pivot": true,
+  "drawn": 1084,
+  "script": "Ranking.py"
+ },
+ {
+  "name": "PainelRanking",
+  "triangles": 1144,
+  "limit": 1200,
+  "parts": [
+   "Base_424E96",
+   "Coroa_FFD654",
+   "Luz_FFF0BE_Neon",
+   "Moldura_FFC83D",
+   "Pe_F0A028",
+   "Pedra_3C96FF",
+   "Pedra_F03850",
+   "Pivot",
+   "Tela_1E2446"
+  ],
+  "part_centers": {
+   "Base_424E96": [
+    0.0,
+    0.25,
+    0.0
+   ],
+   "Coroa_FFD654": [
+    0.0,
+    9.047,
+    -0.339
+   ],
+   "Luz_FFF0BE_Neon": [
+    0.0,
+    6.5,
+    -0.77
+   ],
+   "Moldura_FFC83D": [
+    0.0,
+    6.5,
+    -0.2
+   ],
+   "Pe_F0A028": [
+    0.0,
+    0.875,
+    -0.15
+   ],
+   "Pedra_3C96FF": [
+    0.0,
+    11.92,
+    -0.938
+   ],
+   "Pedra_F03850": [
+    0.0,
+    12.0,
+    -1.163
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tela_1E2446": [
+    0.0,
+    6.5,
+    -0.045
+   ]
+  },
+  "min": [
+   -7.0,
+   -0.05,
+   -1.327
+  ],
+  "max": [
+   7.0,
+   12.97,
+   1.3
+  ],
+  "center": [
+   0.0,
+   6.46,
+   -0.014
+  ],
+  "size": [
+   14.0,
+   13.02,
+   2.627
+  ],
+  "longest": 14.0,
+  "pivot": true,
+  "drawn": 1180,
+  "script": "Ranking.py"
  }
 ]

@@ -24,7 +24,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # peças da farda dos seguranças (parte C, Task 7): a Pivot no ponto onde cada uma encosta no membro do R15
            "Fardas",
            # as peças da fuga: bomba de fumaça, casca de banana, skate e os dois esconderijos
-           "Fuga"]
+           "Fuga",
+           # o painel do ranking e a coroa do primeiro lugar
+           "Ranking"]
 
 STATS = os.path.join(lp.OUT, "models.json")
 SHEET = os.path.join(HERE, "preview.jpg")

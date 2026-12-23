@@ -1,5 +1,6 @@
-"""Os modelos do Blender da fuga (art/blender/Fuga.py): a Pivot, o limite de triângulos, nada de face que ninguém vê nem de verso
-aparecendo, os esconderijos do tamanho da lixeira e do arbusto de hoje, e a prévia renderizada."""
+"""Os modelos do Blender da fuga (art/blender/Fuga.py) e do ranking (Ranking.py): a Pivot, o limite de triângulos, nada de face que
+ninguém vê nem de verso aparecendo, os esconderijos do tamanho da lixeira e do arbusto de hoje, a tela do painel livre, a coroa do
+tamanho da cabeça e a prévia renderizada."""
 import importlib
 import math
 import os
@@ -19,7 +20,7 @@ sys.path.insert(0, BLENDER)
 # nome: (script, limite de triângulos)
 MODELS = {
     "BombaFumaca": ("Fuga", 600), "CascaBanana": ("Fuga", 600), "Skate": ("Fuga", 600), "LixeiraEsconde": ("Fuga", 600),
-    "ArbustoEsconde": ("Fuga", 600),
+    "ArbustoEsconde": ("Fuga", 600), "PainelRanking": ("Ranking", 1200), "Coroa": ("Ranking", 1200),
 }
 # o esconderijo novo: (o modelo de hoje no mesmo lugar, os rótulos que a âncora repinta)
 HIDEOUTS = {
@@ -31,6 +32,7 @@ SIZE_SLACK = 0.10
 BODY = {
     "BombaFumaca": {"Bola", "Gargalo", "Pavio"}, "CascaBanana": {"Ponta"}, "Skate": {"Roda", "Miolo", "Eixo"},
     "LixeiraEsconde": {"Bin", "Band", "Lid"}, "ArbustoEsconde": {"Folha", "FolhaEscura", "FolhaClara", "Florzinha"},
+    "PainelRanking": {"Moldura", "Luz", "Pe"}, "Coroa": {"Bolinha"},
 }
 
 
@@ -167,6 +169,38 @@ def test_skate_carries_a_character():
         assert abs(top - Fuga.SKATE_TOP) <= 0.03, (z, top)
     wheels = next(g["bm"] for g in m.groups.values() if g["label"] == "Roda")
     assert abs(min(v.co.y for v in wheels.verts)) <= 0.02
+
+
+def test_board_screen_is_free():
+    """O painel: base no chão, até 13 de altura, e a tela útil (12 x 9, centro em y = 6,5) sem nada do modelo na frente da peça Screen
+    (12 x 9 x 0,2 com centro em z = -0,55) nem atravessando ela: o fundo escuro fica logo atrás, plano, em toda a área."""
+    m = _build("PainelRanking")
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    row = rows()["PainelRanking"]
+    assert row["max"][1] <= 13.0 and row["size"][0] <= 15 and row["size"][2] <= 3, row["size"]
+    trees = {g["label"]: BVHTree.FromBMesh(g["bm"]) for g in m.groups.values() if not g.get("exact")}
+    screen_back = -0.55 + 0.1
+    for i in range(25):
+        for j in range(19):
+            x, y = -5.99 + 11.98 * i / 24, 2.01 + 8.98 * j / 18
+            hits = {k: h[0].z for k, h in ((k, t.ray_cast(Vector((x, y, -20)), Vector((0, 0, 1)))) for k, t in trees.items()) if h[0] is not None}
+            first = min(hits, key=hits.get)
+            assert first == "Tela" and screen_back < hits[first] <= screen_back + 0.1, (x, y, hits)
+    # a moldura passa da frente da tela: a SurfaceGui (z = -0,65) fica dentro dela
+    assert min(v.co.z for g in m.groups.values() if g["label"] == "Moldura" for v in g["bm"].verts) < -0.7
+
+
+def test_crown_fits_the_head():
+    """A coroa numa cabeça de 1,2 de largura: o aro um pouco mais largo que a cabeça, o pé em y = 0 e no meio, e a pedra grande na frente."""
+    row = rows()["Coroa"]
+    assert 1.2 <= row["size"][0] <= 1.7 and 0.7 <= row["size"][1] <= 1.2, row["size"]
+    assert abs(row["center"][0]) <= 0.02 and abs(row["center"][2]) <= 0.1, row["center"]
+    band = [v.co for g in _build("Coroa").groups.values() if g["label"] == "Ouro" for v in g["bm"].verts if v.co.y < 0.12]
+    assert max(math.hypot(c.x, c.z) for c in band) <= 0.72, "o pé do aro não passa muito da cabeça"
+    ruby = next(c for p, c in row["part_centers"].items() if p.startswith("Pedra_F0"))
+    assert ruby[2] < -0.55 and abs(ruby[0]) < 0.01, ruby
 
 
 @pytest.mark.parametrize("name", sorted(MODELS))
