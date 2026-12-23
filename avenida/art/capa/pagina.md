@@ -92,8 +92,8 @@ Segunda opção: **Simulação > Tycoon**, pela base e pela farm. O Roblox só d
 | --- | --- | --- |
 | Ícone (512 x 512) | `icone.png` | o ladrão rindo com o saco de dinheiro, luz da polícia atrás |
 | Ícone, outra opção | `icone_beta.png` | o mesmo com o carimbo BETA |
-| Página, 1ª (até 6 de janeiro) | `pagina_natal.png` | a fuga com neve, gorro e presentes, com o logo e BETA |
-| Pronta, espera o sim para ser a 1ª até 6 de janeiro | `pagina_noel.png` | personagem grande: o Ladrão Noel foge com o presentão, o policial atrás, neve e NATAL! |
+| Guardada | `pagina_natal.png` | a primeira do Natal: a fuga com neve, gorro e presentes, com o logo e BETA |
+| Página, 1ª (até 6 de janeiro) | `pagina_noel.png` | personagem grande: o Ladrão Noel foge com o presentão, o policial atrás, neve e NATAL! |
 | Página, 2ª | `pagina_golpe.png` | o golpe na joalheria: laser, alarme e a gaveta do caixa |
 | Página, 3ª | `pagina_invasao.png` | personagem grande: o vizinho foge com o diamante e o dono leva um susto |
 | Página, 4ª (vira a 1ª depois de 6 de janeiro) | `pagina_roubo.png` | personagem grande: o ladrão com o saco, o policial atrás e o +$1.000.000 |
