@@ -243,7 +243,7 @@ def test_bases_decor_full_again(mapa):
     _, anchors = mapa
     names = [a[0] for a in anchors]
     assert names.count("Flores") == 100, names.count("Flores")
-    assert sum(1 for n in names if n.startswith("Arbusto")) == 58
+    assert sum(1 for n in names if n in ("Arbusto1", "Arbusto2", "Arbusto3")) == 58  # sem os da fuga (ArbustoEsconde)
 
 
 def test_spin_and_glass_attributes(mapa):
