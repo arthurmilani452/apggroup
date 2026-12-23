@@ -39,6 +39,7 @@ NOT_KEYS = {
     "NEON",  # world.py: nome de material
     "OPEN", "OWNER", "PROTECTED", "SHIELD",  # InvasionRules: motivos internos (Invasion troca pelo REASON_KEY)
     "VFX",  # pasta ReplicatedStorage/VFX
+    "VIP", "Vip",  # a etiqueta no nome (igual nas duas línguas) e o id do passe na loja
     "XYZ",  # common.py
 }
 
@@ -147,6 +148,21 @@ def museum_symbols():
     return int(m.group(1))
 
 
+def store_keys():
+    """O nome e a descrição de cada cartão da loja, na ordem do StoreRules/StorePanel."""
+    text = open(os.path.join(SRC, "StarterPlayer", "StarterPlayerScripts", "StorePanel.luau"), encoding="utf-8").read()
+    m = re.search(r"local TERMS = \{([^}]*)\}", text)
+    assert m, "TERMS do StorePanel não achado"
+    keys = re.findall(r"(\w+) = ", m.group(1))
+    return keys + [k + "_WHAT" for k in keys]
+
+
+def skate_styles():
+    m = re.search(r"\n\tSkates = \{.*?Order = \{([^}]*)\}", open(CONFIG, encoding="utf-8").read(), re.S)
+    assert m, "Config.Store.Skates.Order não achado"
+    return re.findall(r'"(\w+)"', m.group(1))
+
+
 def loot_items():
     """Os itens das vitrines (o Item de cada lugar do LootSpots, gerado pelo build.py)."""
     with open(os.path.join(SHARED, "LootSpots.luau"), encoding="utf-8") as f:
@@ -175,6 +191,8 @@ def prefix_rules():
         "ZONE_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
         "BASE_ROW_": base_panel_kinds(),
         "BASE_ICON_": base_panel_kinds(),
+        "STORE_": store_keys(),
+        "STYLE_": skate_styles(),
         "MUSEUM_SYMBOL_": [str(n) for n in range(1, museum_symbols() + 1)],
     }
 

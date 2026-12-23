@@ -3123,9 +3123,10 @@ def test_pedestrians_wired():
     src = os.path.join(HERE, "..", "src")
     main = open(os.path.join(src, "ServerScriptService", "Main.server.luau"), encoding="utf-8").read()
     systems = re.findall(r'"(\w+)"', re.search(r"local SYSTEMS: \{ string \} = \{([^}]*)\}", main).group(1))
-    # a Police (parte C, Task 4) entra logo depois do Guards, a Escape (a fuga) depois dela, e o PedestrianBodies em seguida
-    assert systems.index("Police") == systems.index("Guards") + 1, systems
-    assert systems.index("PedestrianBodies") == systems.index("Escape") + 1 == systems.index("Police") + 2, systems
+    # a Police (parte C, Task 4) entra logo depois do Guards, a Escape (a fuga) depois dela, a Store (a loja de Robux) depois
+    # da Escape, de quem pinta o skate, e o PedestrianBodies em seguida
+    at = systems.index("Guards")
+    assert systems[at:at + 5] == ["Guards", "Police", "Escape", "Store", "PedestrianBodies"], systems
     client = open(os.path.join(src, "StarterPlayer", "StarterPlayerScripts", "ClientMain.client.luau"), encoding="utf-8").read()
     assert re.search(r'local pedestriansLoaded, Pedestrians = pcall\(function\(\)\n\treturn require\(script\.Parent:WaitForChild\("Pedestrians"\)\)', client)
     assert re.search(r"\bPedestrians = Pedestrians\.Start,", client)
