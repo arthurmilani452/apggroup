@@ -11,21 +11,21 @@ TINTA = (14, 16, 39)
 
 
 def engordar(alfa, r):
-    """A máscara crescida r pixels em volta (dilatação por um disco, com a borda suavizada)."""
-    r = int(round(r))
+    """A máscara crescida r pixels em volta (dilatação por um disco, feita no dobro do tamanho para a borda sair lisa)."""
+    r = int(round(r * 2))
     if r <= 0:
         return alfa
-    m = np.asarray(alfa) > 127
+    m = np.asarray(alfa.resize((alfa.width * 2, alfa.height * 2), Image.BICUBIC).filter(ImageFilter.GaussianBlur(1.5))) > 110
     H, W = m.shape
     p = np.pad(m, r).astype(np.int32)
-    soma = np.concatenate([np.zeros((p.shape[0], 1), np.int32), np.cumsum(p, axis=1)], axis=1)
+    soma = np.concatenate([np.zeros((p.shape[0], 1), np.int32), np.cumsum(p, axis=1, dtype=np.int32)], axis=1)
     out = np.zeros((H, W), bool)
     x = np.arange(W) + r
     for dy in range(-r, r + 1):
         w = int(math.sqrt(r * r - dy * dy) + 0.5)
         linhas = soma[r + dy:r + dy + H]
         out |= (linhas[:, x + w + 1] - linhas[:, x - w]) > 0
-    return Image.fromarray((out * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.9))
+    return Image.fromarray((out * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.6)).resize(alfa.size, Image.BOX)
 
 
 def chapa(tam, cor, alfa):
@@ -40,11 +40,14 @@ def deslocada(alfa, dx, dy):
     return out
 
 
-def montar(fundo, frente, contorno=10, cor=TINTA, sombra=(0, 0), halo=None):
-    """Põe a camada da frente no fundo com contorno de tinta, sombra dura e, se pedir, um halo claro (cor, raio, força)."""
+def montar(fundo, frente, contorno=10, cor=TINTA, sombra=(0, 0), halo=None, tampa=None):
+    """Põe a camada da frente no fundo com contorno de tinta, sombra dura e, se pedir, um halo claro (cor, raio, força).
+    tampa: o polígono de algo do fundo que fica na frente da camada (um balcão): o contorno não passa por cima dele."""
     im = fundo.convert("RGBA")
     alfa = frente.getchannel("A").point(lambda v: 255 if v > 200 else int(v * 255 / 200))
     borda = engordar(alfa, contorno)
+    if tampa:
+        ImageDraw.Draw(borda).polygon(tampa, fill=0)
     if halo:
         c, r, f = halo
         im.alpha_composite(chapa(im.size, c, borda.filter(ImageFilter.GaussianBlur(r)).point(lambda v: min(255, int(v * f)))))
@@ -144,8 +147,8 @@ def brilho(im, limite=0.80, raio=26, forca=0.55):
 
 
 def cena(fundo, frentes, fuga=(0.5, 0.42), forca=0.06, cor=TINTA, vinheta=0.35, halo=None):
-    """Acabamento de cena: o fundo com borrão de velocidade e os personagens nítidos com contorno. frentes: [(camada, contorno)], do
-    mais longe para o mais perto."""
+    """Acabamento de cena: o fundo com borrão de velocidade e os personagens nítidos com contorno. frentes: [(camada, contorno)] ou
+    [(camada, contorno, tampa)], do mais longe para o mais perto."""
     T = fundo.size
     x, y = _grade(T)
     fundo = brilho(fundo)
@@ -156,8 +159,8 @@ def cena(fundo, frentes, fuga=(0.5, 0.42), forca=0.06, cor=TINTA, vinheta=0.35, 
     if vinheta:
         v = np.clip((np.hypot((x - 0.5) * 1.1, y - 0.5) - 0.38) / 0.5, 0, 1)
         im.alpha_composite(chapa(T, (24, 10, 60), Image.fromarray((v * 255 * vinheta).astype(np.uint8))))
-    for camada, contorno in frentes:
-        im = montar(im, camada, contorno, cor, halo=halo)
+    for camada, contorno, *tampa in frentes:
+        im = montar(im, camada, contorno, cor, halo=halo, tampa=tampa[0] if tampa else None)
     return im
 
 

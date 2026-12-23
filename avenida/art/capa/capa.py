@@ -4,6 +4,7 @@ Artes da página do jogo e da tela de carregamento, feitas no Blender com os nos
     python3 capa.py                       refaz tudo (uma imagem de cada vez, em 2 núcleos)
     python3 capa.py icone pagina_fuga     só essas
     python3 capa.py --rascunho icone      pequena e rápida, na pasta CAPA_TMP (padrão /tmp)
+    python3 capa.py --montar pagina_golpe só o acabamento, com as camadas já renderizadas que estão em CAPA_TMP
 
 Precisa do bpy 5.x (Blender como módulo do Python), Pillow e numpy. A letra do logo é a Bangers (OFL), guardada nesta pasta.
 """
@@ -27,7 +28,7 @@ from PIL import Image  # noqa: E402
 
 import acabamento as a  # noqa: E402
 
-RASCUNHO = False
+RASCUNHO = MONTAR = False
 TRANSPARENTES = ("Laser", "Cupula", "Alarme", "Floco")  # não tapam quem está atrás deles
 
 
@@ -35,7 +36,8 @@ def camada(nome, tamanho, amostras, vazio=False):
     """Renderiza a cena atual e devolve a imagem no tamanho pedido (no rascunho, menor e esticada)."""
     k = 0.5 if RASCUNHO else 1
     p = os.path.join(TMP, f"camada_{nome}.png")
-    e.foto(p, (int(tamanho[0] * k), int(tamanho[1] * k)), max(12, amostras // 4) if RASCUNHO else amostras, vazio)
+    if not (MONTAR and os.path.exists(p)):
+        e.foto(p, (int(tamanho[0] * k), int(tamanho[1] * k)), max(12, amostras // 4) if RASCUNHO else amostras, vazio)
     return Image.open(p).convert("RGBA").resize(tamanho, Image.LANCZOS)
 
 
@@ -52,7 +54,7 @@ def notas_voando(rnd, centro, espalha, quantas, larg=0.9, perto=None):
 ICONE = dict(
     quadril=(0, 0.2, 1.95), inclina=(15, -7, 12),
     cotE=(-1.42, -0.35, 2.45), pulE=(-1.30, -1.35, 2.95), maoE=("fecha", (0.25, -0.35, 0.9), (0.7, 0.6, 0.1)),
-    cotD=(1.36, -0.55, 2.52), pulD=(1.36, -0.75, 3.46), maoD=("fecha", (-0.1, 0.35, 0.9), (0.25, 0.9, -0.1)),
+    cotD=(1.40, -0.62, 2.60), pulD=(1.80, -0.62, 3.52), maoD=("fecha", (-0.1, 0.35, 0.9), (0.25, 0.9, -0.1)),
     joeD=(0.52, -1.05, 1.75), torD=(0.55, -0.72, 0.80), peD=(0.1, -0.85, 0.62), cimaD=(0, 0.6, 0.8),
     joeE=(-0.42, 0.10, 1.02), torE=(-0.50, 1.05, 0.85), peE=(0.0, -0.35, -0.95), cimaE=(0, -0.9, 0.35),
 )
@@ -62,7 +64,7 @@ def icone():
     T = (1024, 1024)
     e.nova_cena()
     rnd = random.Random(5)
-    g.ladrao(ICONE, humor="rindo", olhar=(0.15, 0.1), giro_cabeca=(-12, 7, -8), saco_em=M((2.16, 0.75, 2.78), (4, 20, 6), 1.32), saco_kw=dict(notas=9))
+    g.ladrao(ICONE, humor="rindo", olhar=(0.15, 0.1), giro_cabeca=(-12, 7, -8), saco_em=M((2.14, 0.72, 2.74), (4, 12, 6), 1.32), saco_kw=dict(notas=9))
     for p, r, d in (((-1.95, -0.6, 4.55), (20, -35, 15), 0.7), ((2.75, -1.3, 4.95), (-15, 30, -20), 0.6), ((-2.1, 0.4, 2.0), (35, 25, 30), 0.7)):
         g.nota(M(p, r), dobra=d, larg=1.0, alto=0.5, giro=rnd.uniform(0, 6))
     e.ceu([(0, (0, 0, 0)), (1, (0, 0, 0))], ambiente=(190, 190, 230), forca=0.55)
@@ -250,7 +252,8 @@ def pagina_golpe():
     luz = na_foto((-1.35, 11.5, 6.6))
     for giro in (14, 178):
         fundo = a.feixe(fundo, luz, giro, 26, (255, 34, 48), 0.62)
-    im = a.cena(fundo, [(f2, 6), (f1, 9)], forca=0)
+    balcao = [(0, 522), (480, 557), (480, 1080), (0, 1080)]  # o guarda está atrás dele
+    im = a.cena(fundo, [(f2, 6, balcao), (f1, 9)], forca=0)
     im = a.vivo(a.somar_luz(im, f0))
     return im
 
@@ -271,7 +274,7 @@ PUXA = dict(  # vizinho da esquerda: na ponta do pé, puxa um maço do monte e o
     cotE=(-1.42, -0.55, 2.25), pulE=(-1.22, -1.40, 2.55), maoE=("fecha", (0.3, -0.5, 0.7), (0.8, 0.3, 0.2)),
     cotD=(1.65, 0.05, 2.72), pulD=(2.45, 0.10, 2.40), maoD=("fecha", (0.8, 0.05, -0.5), (0.1, -0.3, -0.9)),
     joeE=(-0.62, -0.55, 1.10), torE=(-0.72, 0.15, 0.40), peE=(0.35, -1, -0.10), cimaE=(0, 0, 1),
-    joeD=(0.45, -0.45, 1.12), torD=(0.72, 0.62, 0.80), peD=(0.1, -0.35, -0.95), cimaD=(0, -0.95, 0.3),
+    joeD=(0.45, -0.55, 1.20), torD=(0.80, 0.55, 1.30), peD=(0.15, -0.05, -1.0), cimaD=(0, -1, 0.1),
 )
 CARREGA = dict(  # vizinho da direita: foge abraçado num monte de maços
     quadril=(0, 0, 1.98), inclina=(-4, 8, 22),
@@ -313,7 +316,7 @@ def pagina_base():
     with g.grupo() as v1:
         laranja = e.listrado((255, 140, 36), (255, 236, 200), 0.62, 0.62, fase=0.1)
         g.ladrao(PUXA, humor="esperto", olhar=(0.25, -0.05), giro_cabeca=(-10, 4, 0), matriz=M((-4.0, -0.7, 0), (0, 0, 4)), camisa=laranja, touca=(30, 150, 130), pele=g.PELE2, cabelo=(34, 24, 24), tenis=(255, 205, 50), calca=(70, 50, 110), luva=(48, 44, 66))
-        g.macinho(M((-1.20, -0.95, 1.98), (10, 24, 20), 1.1), 5)
+        g.macinho(M((-0.78, -0.66, 1.74), (14, 26, 12), 1.1), 5)
         g.saco(M((-6.2, 0.2, 1.05), (-8, -10, 14), 1.02), notas=6)
     with g.grupo() as v2:
         roxo = mat((150, 74, 232), 0.75, relevo=0.25, grao=60)
@@ -321,11 +324,12 @@ def pagina_base():
         base = M((4.6, -0.7, 0), (0, 0, 14))
         for k in range(4):
             g.macinho(base @ M((0.12 + 0.06 * (k % 2), -1.42, 2.28 + 0.40 * k), (rnd.uniform(-5, 5), rnd.uniform(-5, 5), rnd.uniform(-14, 14)), 1.05), 5)
-        for p, r, l in (((6.9, -0.6, 4.4), (10, 30, 20), 0.9), ((3.0, -2.2, 1.0), (50, 20, -30), 0.85), ((7.3, 0.2, 1.6), (-20, -20, 15), 0.9)):
+        for p, r, l in (((6.9, -0.6, 4.4), (10, 30, 20), 0.9), ((7.3, 0.2, 1.6), (-20, -20, 15), 0.9)):
             g.nota(M(p, r), dobra=0.7, larg=l, alto=l / 2, giro=rnd.uniform(0, 6))
     with g.grupo() as v3:
         g.ladrao(ESPIA, humor="esperto", olhar=(0.5, -0.3), giro_cabeca=(4, 0, 6), matriz=M((-14.6, 17.6, 4.0), esc=1.7), camisa=mat((60, 180, 230), 0.7), touca=(250, 200, 60), pele=g.PELE, cabelo=(60, 36, 24))
-    e.modelo("Cachorro", (2.35, -0.2, 0), giro=250, esc=1.05, chanfro=0.02)
+    with g.grupo() as cao:  # em pé na grama, na frente do monte, com os dentes na barra da calça
+        e.modelo("Cachorro", (2.35, -1.5, 0), giro=250, esc=1.12, chanfro=0.02)
     for x, y, z, t in ((-34, 120, 34, 20), (30, 130, 40, 24), (4, 140, 58, 18), (62, 120, 30, 18), (-66, 125, 46, 22)):
         c.nuvem((x, y, z), t, rnd, (255, 255, 255), 0.35)
     e.ceu([(0.45, (190, 236, 255)), (0.70, (96, 190, 255)), (1, (34, 116, 240))], ambiente=(190, 215, 255), forca=0.8)
@@ -335,8 +339,8 @@ def pagina_base():
     e.painel((8.5, 6.0, 8.0), (3.5, 0, 3.2), 1000, (150, 220, 255), 2.5, gente)
     e.painel((0.2, -8.5, 5.0), (0.2, 0, 3.4), 260, (255, 240, 226), 3)
     e.camera((0.2, -12.4, 4.6), (0.2, 0, 3.75), lente=31, giro=-2, foco=(0.5, 1.0, 4), abertura=2.0)
-    fundo, f3, fd, f1, f2 = camadas("base", T, 40, [v3.objs, dono.objs, v1.objs, v2.objs])
-    return a.vivo(a.cena(fundo, [(f3, 4), (fd, 7), (f1, 9), (f2, 9)], forca=0, vinheta=0.2), 1.12, 0.18)
+    fundo, f3, fd, f1, f2, fc = camadas("base", T, 40, [v3.objs, dono.objs, v1.objs, v2.objs, cao.objs])
+    return a.vivo(a.cena(fundo, [(f3, 4), (fd, 7), (f1, 9), (f2, 9), (fc, 9)], forca=0, vinheta=0.2), 1.12, 0.18)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -358,7 +362,7 @@ def capa_carregando():
         e.lampada((x - 0.9, y, 6.2), 350, (255, 40, 50), 0.4)
         e.lampada((x + 0.9, y, 6.2), 350, (50, 110, 255), 0.4)
     with g.grupo() as lad:
-        g.ladrao(ICONE, humor="rindo", olhar=(0.05, 0.05), giro_cabeca=(-10, 6, -6), matriz=M((-0.42, 0, 0)), saco_em=M((1.42, 0.95, 2.80), (4, 18, 6), 1.12), saco_kw=dict(notas=8))
+        g.ladrao(dict(ICONE, cotD=(1.36, -0.55, 2.52), pulD=(1.36, -0.75, 3.46)), humor="rindo", olhar=(0.05, 0.05), giro_cabeca=(-10, 6, -6), matriz=M((-0.42, 0, 0)), saco_em=M((1.50, 0.95, 2.80), (4, 18, 30), 1.12), saco_kw=dict(notas=8))
         for p, r in (((-1.75, 0.2, 2.1), (20, -35, 15)), ((1.9, -0.6, 4.75), (-15, 30, -20)), ((-1.9, 1.2, 4.9), (35, 25, 30)), ((-7.0, 0.8, 5.3), (10, 30, -10)), ((4.1, 0.4, 1.3), (20, -25, 25)), ((7.4, 1.6, 4.1), (30, 20, 10)), ((-7.4, 2.0, 1.7), (-20, 24, 18))):
             g.nota(M(p, r), dobra=0.65, larg=0.9, alto=0.45, giro=rnd.uniform(0, 6))
     with g.grupo() as pol:
@@ -379,6 +383,7 @@ def capa_carregando():
 def na_foto(p):
     """Onde o ponto da cena cai na foto (x e y de 0 a 1, o y para baixo)."""
     import bpy
+    bpy.context.view_layer.update()  # sem render antes (--montar), a câmera ainda não tomou o lugar
     from bpy_extras.object_utils import world_to_camera_view
     v = world_to_camera_view(bpy.context.scene, bpy.context.scene.camera, Vector(p))
     return v.x, 1 - v.y
@@ -486,12 +491,13 @@ FEITOS_AQUI = {"logo": fazer_logo}  # peças que as cenas pedem sozinhas (não v
 
 
 def main(nomes):
-    global RASCUNHO
-    RASCUNHO = "--rascunho" in nomes
+    global RASCUNHO, MONTAR
+    RASCUNHO, MONTAR = "--rascunho" in nomes, "--montar" in nomes
+    opcoes = [n for n in nomes if n.startswith("--")]
     nomes = [n for n in nomes if not n.startswith("--")] or list(CENAS)
     if len(nomes) > 1:  # um processo por imagem: a memória do Blender volta inteira
         for n in nomes:
-            subprocess.run([sys.executable, os.path.abspath(__file__), *(["--rascunho"] if RASCUNHO else []), n], check=True)
+            subprocess.run([sys.executable, os.path.abspath(__file__), *opcoes, n], check=True)
         return
     if nomes[0] in FEITOS_AQUI:
         FEITOS_AQUI[nomes[0]]()

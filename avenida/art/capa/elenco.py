@@ -333,8 +333,8 @@ def contorno_cifrao(b, m, material, alto, fora=0.03):
     s = e.curva([Vector(p) for p in ((0.30, 0.24), (0.16, 0.37), (-0.10, 0.38), (-0.27, 0.24), (-0.20, 0.06), (0.02, -0.01), (0.22, -0.09), (0.28, -0.26), (0.10, -0.39), (-0.16, -0.38), (-0.31, -0.25))], 80)
     pts = [b.frente(p.x * h * 2, p.y * h * 2, fora) for p in s]
     tubo("Cifrao", pts, (0.115 * h * 2, 0.03), material, m, frente=(0, -1, 0), suave=False, pontas=(0.4, 0.4), exp=3)
-    for z0, z1 in ((0.36, 0.64), (-0.65, -0.37)):
-        pts = [b.frente(0, (z0 + (z1 - z0) * k / 6) * h * 2, fora + 0.005) for k in range(7)]
+    for z0, z1 in ((0.38, 0.64), (-0.65, -0.39)):  # a barra nasce no meio do traço do S e um pouco mais funda: não fura a letra
+        pts = [b.frente(0, (z0 + (z1 - z0) * k / 6) * h * 2, fora - 0.012) for k in range(7)]
         tubo("Cifrao", pts, (0.085 * h * 2, 0.03), material, m, frente=(0, -1, 0), suave=False, pontas=(0.3, 0.3), exp=3)
 
 
