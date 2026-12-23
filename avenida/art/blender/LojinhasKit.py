@@ -63,6 +63,8 @@ def junta(m, nome, cor, forma, matriz=None, mat="", **kw):
     na parede) o recalc do Blender não sabe qual é o lado de fora e às vezes vira a peça do avesso."""
     tmp = bmesh.new()
     forma(tmp, **kw)
+    for v in [v for v in tmp.verts if not v.link_faces]:  # sobras das formas abertas
+        tmp.verts.remove(v)
     if matriz is not None:
         bmesh.ops.transform(tmp, matrix=matriz, verts=tmp.verts)
     chave = (lp.hexcolor(cor), mat) + ((nome,) if nome in m.own else ())
@@ -108,9 +110,9 @@ def shape_placa(bm, contorno, fundo, borda=0.0, afina=None, costas=True):
     # a face da frente fica com a sombra só dela (como no shape_slab): a borda não puxa a normal dos cantos
 
 
-def shape_moldura(bm, fora, dentro, w0, w1, borda=0.0):
+def shape_moldura(bm, fora, dentro, w0, w1, borda=0.0, costas=True):
     """Anel entre dois contornos (u, v) com o mesmo número de pontos, de w0 (trás) a w1 (frente). borda: quanto a frente
-    afina de cada lado (parte da largura)."""
+    afina de cada lado (parte da largura). costas=False: aberta atrás."""
     n = len(fora)
 
     def anel(pts, w):
@@ -123,15 +125,16 @@ def shape_moldura(bm, fora, dentro, w0, w1, borda=0.0):
         voltas = [anel(fora, w0), anel(mistura(fora, dentro, borda), w1), anel(mistura(fora, dentro, 1 - borda), w1), anel(dentro, w0)]
     else:
         voltas = [anel(fora, w0), anel(fora, w1), anel(dentro, w1), anel(dentro, w0)]
-    for a, b in zip(voltas, voltas[1:] + voltas[:1]):
+    for a, b in zip(voltas, voltas[1:] + (voltas[:1] if costas else [])):
         for k in range(n):
             k2 = (k + 1) % n
             bm.faces.new((a[k], a[k2], b[k2], b[k]))
 
 
-def shape_grade(bm, linhas, fechada=False, tampa0=False, tampa1=False):
+def shape_grade(bm, linhas, fechada=False, tampa0=False, tampa1=False, para=None):
     """Superfície por linhas de pontos (todas do mesmo tamanho): cada par de linhas vira uma fila de quadrados. fechada: a linha dá a
-    volta. tampa0 / tampa1: fecha a primeira / a última linha."""
+    volta. tampa0 / tampa1: fecha a primeira / a última linha. para: o lado para onde as
+    faces olham, no todo (sem ele, vale a ordem das linhas)."""
     vs = [[bm.verts.new(p) for p in linha] for linha in linhas]
     n = len(vs[0])
     for a, b in zip(vs, vs[1:]):
@@ -142,6 +145,10 @@ def shape_grade(bm, linhas, fechada=False, tampa0=False, tampa1=False):
         bm.faces.new(list(reversed(vs[0])))
     if tampa1:
         bm.faces.new(vs[-1])
+    if para is not None:
+        bm.normal_update()
+        if sum((f.normal * f.calc_area()).dot(Vector(para)) for f in bm.faces) < 0:
+            bmesh.ops.reverse_faces(bm, faces=list(bm.faces))
 
 
 # ------------------------------------------------------------------------------------------------- letras de brinquedo
@@ -196,9 +203,9 @@ def _lados(pts, fechado, meia):
     return esq, dir_
 
 
-def shape_traco(bm, pts, fechado, larg, fundo, afina=0.82, ponta=4):
+def shape_traco(bm, pts, fechado, larg, fundo, afina=0.82, ponta=4, plano=False):
     """Um traço de letra: de costas abertas (encosta na placa), a frente em w = fundo um pouco mais fina que o pé (afina): a
-    beirada inclinada pega luz e a letra parece inchada."""
+    beirada inclinada pega luz e a letra parece inchada. plano: só a frente, para o letreiro pequeno."""
     camadas = []
     for w, meia in ((0.0, larg / 2), (fundo, larg / 2 * afina)):
         esq, dir_ = _lados(pts, fechado, meia)
@@ -220,12 +227,14 @@ def shape_traco(bm, pts, fechado, larg, fundo, afina=0.82, ponta=4):
         for k in range(n):
             k2 = (k + 1) % n
             bm.faces.new((d1[k], d1[k2], e1[k2], e1[k]))
+            if plano:
+                continue
             bm.faces.new((e0[k2], e0[k], e1[k], e1[k2]))
             bm.faces.new((d0[k], d0[k2], d1[k2], d1[k]))
         return
     (a, n, c), (b, _, _) = camadas
     t = len(a)
-    for k in range(t):
+    for k in range(0 if plano else t):
         k2 = (k + 1) % t
         bm.faces.new((a[k2], a[k], b[k], b[k2]))
     direita = [b[n + c + n - 1 - i] for i in range(n)]
@@ -249,7 +258,7 @@ def medir(texto, alt, larg, vao):
 
 
 def letras(m, texto, alt, pos=(0, 0, 0), larg=None, vao=None, fundo=.3, cor=None, cores=None, rotulo="Letra", material="", pulo=None,
-           afina=.82, estica=1.0, serifa=0.0, ponta=3):
+           afina=.82, estica=1.0, serifa=0.0, ponta=3, plano=False):
     """Escreve `texto` de frente, com o meio em pos (u, v, w): alt é a altura da letra maiúscula, larg a largura do traço. cores: uma
     por letra (em roda). pulo(i): (subida, giro em graus) da letra i. serifa: o meio comprimento dos pezinhos das letras retas. Devolve [(letra, u do meio dela)]."""
     larg = alt * .27 if larg is None else larg
@@ -267,7 +276,7 @@ def letras(m, texto, alt, pos=(0, 0, 0), larg=None, vao=None, fundo=.3, cor=None
         for t, (pts, fechado) in enumerate(tracos):
             fundo = pe + .012 * t  # cada traço um tiquinho mais alto: onde dois se cruzam, as frentes não ficam no mesmo plano
             q = [(p[0] * w - w / 2, p[1] * linha - linha / 2) for p in pts]
-            junta(m, rotulo, c, shape_traco, mat, material, pts=q, fechado=fechado, larg=larg, fundo=fundo, afina=afina, ponta=ponta)
+            junta(m, rotulo, c, shape_traco, mat, material, pts=q, fechado=fechado, larg=larg, fundo=fundo, afina=afina, ponta=ponta, plano=plano)
             if serifa and not fechado:
                 for p, outro in ((q[0], q[1]), (q[-1], q[-2])):  # a haste reta leva dos dois lados; a perna inclinada, só no chão
                     reto = abs(p[0] - outro[0]) < 1e-3 or p[1] < outro[1] - abs(p[0] - outro[0])

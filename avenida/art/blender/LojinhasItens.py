@@ -205,8 +205,6 @@ def shape_facetas(bm, a, b, parte):
             bm.faces.new((va[i], va[j], vb[(i + d) % n]))
         else:
             bm.faces.new((va[j], vb[(j + d) % n], vb[(i + d) % n]))
-    for v in [v for v in bm.verts if not v.link_faces]:
-        bm.verts.remove(v)
 
 
 # ------------------------------------------------------------------------------------------------- Brinquedos
