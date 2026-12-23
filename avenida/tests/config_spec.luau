@@ -24,6 +24,16 @@ return function(t)
 	t.check(C.UI.Attack.H * phone * C.UI.Attack.ScaleMul >= 70, "ATACAR no celular nao menor que o pulo (70 pt)")
 	t.check(46 * phone * C.UI.Scale.SkipMul >= 44, "Pular no celular com 44 pt ou mais")
 	t.check(88 * phone >= 44, "JOGAR no celular com 44 pt ou mais")
+	-- o botão dos lugares (PromptUI): o dedo acerta, o texto dá para ler, e cada ação da lista de cores existe nos textos e na paleta das telas
+	local P = C.UI.Prompt
+	local pt = t.require("ReplicatedStorage/Shared/Strings").pt
+	local palette = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/UIKit.luau")
+	t.check(P.TouchPx >= 45 and P.Place >= 22 and P.Verb >= P.Place, "botao dos lugares: 45 px no toque e texto de 22 para cima")
+	t.check(P.DockOrder > C.Cutscenes.DisplayOrder + 1, "preso embaixo, o botao fica em cima das faixas da cena")
+	for key, color in P.Colors do
+		t.check(pt[key] ~= nil, "acao sem texto: " .. key)
+		t.check(string.find(palette, "\n\t" .. color .. " = hex(", 1, true) ~= nil, "cor fora da paleta: " .. color)
+	end
 	for _, id in { "Soco", "Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola" } do
 		t.check(C.Weapons[id].Enabled == true, id .. " ligada")
 	end

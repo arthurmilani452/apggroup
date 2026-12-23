@@ -68,6 +68,20 @@ if not cutscenesLoaded then
 		end,
 	}
 end
+-- O botão dos lugares (Assaltar, Pegar...) no nosso estilo: se o módulo falhar ao carregar, fica o botão do Roblox
+local promptUILoaded, PromptUI = pcall(function()
+	return require(script.Parent:WaitForChild("PromptUI"))
+end)
+if not promptUILoaded then
+	warn("[ClientMain] PromptUI falhou ao carregar:", PromptUI)
+	PromptUI = {
+		Start = function() end,
+		Dock = function() end,
+		Holding = function()
+			return nil
+		end,
+	}
+end
 -- Vida no mapa (Tasks 21 e 24) e luzes da noite (Task 22): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ele
 -- (o HUD, os avisos e os painéis vêm depois daqui e não podem depender dele)
 local worldLifeLoaded, WorldLife = pcall(function()
@@ -393,6 +407,11 @@ if filterStarted then
 	end
 else
 	warn("[ClientMain] PromptFilter falhou:", filterErr)
+end
+local promptOk, promptErr = pcall(PromptUI.Start, PromptFilter.SetStyle)
+if not promptOk then
+	warn("[ClientMain] PromptUI falhou:", promptErr)
+	pcall(PromptFilter.SetStyle, Enum.ProximityPromptStyle.Default)
 end
 
 -- ataque (clique, ferramenta ou botão ATACAR no celular); se falhar, o resto da tela continua
