@@ -37,13 +37,19 @@ def _zone(x):
     return int((x - world.X0) // world.ZL) + 1
 
 
+def _around(shapes):
+    """Cada pé com o centro e o raio do círculo em volta dele: o que está longe sai na primeira conta."""
+    return [(*s[1], s[2] if s[0] == "circle" else math.hypot(*s[3]), s) for s in shapes]
+
+
 def _circle_free(obstacles, x, z, r):
-    """O círculo de raio r em (x, z) não toca nenhum pé da lista?"""
+    """O círculo de raio r em (x, z) não toca nenhum pé da lista (de _around)?"""
+    near = [s for cx, cz, reach, s in obstacles if (cx - x) ** 2 + (cz - z) ** 2 <= (reach + r + 0.01) ** 2]
     n = 6
     for k in range(n):
         a = math.pi * k / n
         dx, dz = math.cos(a) * r, math.sin(a) * r
-        if any(world._span_hit((x - dx, z - dz), (x + dx, z + dz), shape, 0.0) for shape in obstacles):
+        if any(world._span_hit((x - dx, z - dz), (x + dx, z + dz), shape, 0.0) for shape in near):
             return False
     return True
 
@@ -89,9 +95,9 @@ def build_hideouts(m, solid, walkways, police_folder):
     parts = world._walk_parts([m, police_folder, *solid])
     ground = world.FLOOR
     # o que o arbusto não pode encostar: o que passa do degrau, e as pistas dos pedestres
-    obstacles = [shape for p, shape, _ in parts if shape[-1] > ground + world.WALK["step"] and shape[-2] < ground + 6.0]
-    roofs = [shape for p, shape, _ in parts if ground + 6.0 <= shape[-2] < ground + SKY]
-    lanes = [world._walk_shape(p) for p in walkways.children]
+    obstacles = _around(shape for p, shape, _ in parts if shape[-1] > ground + world.WALK["step"] and shape[-2] < ground + 6.0)
+    roofs = _around(shape for p, shape, _ in parts if ground + 6.0 <= shape[-2] < ground + SKY)
+    lanes = _around(world._walk_shape(p) for p in walkways.children)
     doors = [(shops.center_x(sid), shops.SIDE[sid]) for sid in common.SHOPS]
     small = [(small_shops.center_x(sid), spec["side"]) for sid, spec in small_shops.SHOPS.items()]
     hides, sewers, deco = Inst("Folder", "Hideouts"), Inst("Folder", "Sewers"), Inst("Model", "HideoutDecor")
