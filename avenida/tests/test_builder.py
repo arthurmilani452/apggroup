@@ -1278,7 +1278,7 @@ def test_escape_check_rows_offline():
     sys.path.insert(0, os.path.join(HERE, "..", "tools", "smoke"))
     import escape_check
 
-    numbers = {"skLift": 0.9, "slipSecs": 2.1, "hideAt": 0.0, "hideSecs": 4.1, "sewerAt": 0.1, "sewerShift": 70.0}
+    numbers = {"skLift": 0.9, "slipSecs": 2.1, "hideAt": 0.0, "hideSecs": 4.1, "sewerAt": 0.1, "sewerShift": 70.0, "mapBad": []}
 
     def good():
         r = {"hasOfficer": True, "err": False}

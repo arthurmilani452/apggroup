@@ -418,7 +418,7 @@ ROWS = [  # (texto, {campo: valor esperado, ou uma função que diz se o valor s
     ("o malote não cai com o pulo do bueiro, a distância da entrega não conta os 70 studs e o bueiro pede espera",
      dict(sewerCarry=True, sewerShift=lambda v: 60 < v < 80, sewerWait="HIDE_WAIT", sewerLogs=3)),
     ("no mapa publicado, dá para entrar nos 23 esconderijos e cada um dos 8 bueiros leva a outro da mesma zona",
-     dict(mapHide=23, mapSewer=8, mapBad=lambda v: not v)),
+     dict(mapHide=23, mapSewer=8, mapBad=lambda v: v in ([], {}))),
     ("[decisão] 15 s sem ninguém atrás depois da fumaça contam como fuga (EscapeAnim Escaped e o registro)",
      dict(escPre=True, escaped=True, escapedLog=True)),
     ("começar um roubo ou bater acaba com o sumiço (Reveal)", dict(reveal=True)),
