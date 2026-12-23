@@ -36,7 +36,7 @@
 	- Built.NameSign: a placa do dono (PlacaDono): a moldura de neon na cor do terreno (Config.PlotLook.Colors) flutuando
 	  em volta do ponto Sign, atrás dele (a placa com o nome é da tela, WorldSigns, por cima); sem postes e sem nada que
 	  colida ou entre em consulta (não segura ninguém nem tiro).
-	- Built.Treadmill: a esteira de velocidade (Esteira; a parte D faz funcionar) na âncora Treadmill (o lugar antigo sem
+	- Built.Treadmill: a esteira de velocidade (Esteira1 a Esteira15 pelo nível, SkinTreadmill troca só ela; a parte D faz funcionar) na âncora Treadmill (o lugar antigo sem
 	  ela: Config.PlotLook.Treadmill.At): a lona Belt (onde se pisa) e o painel Console colidem, e o Attachment SignPoint do
 	  painel é o lugar da placa da esteira: a placa ScreenBoard (invisível, sem colisão) com a tela (SurfaceGui
 	  TreadmillScreen da Console: o título e a barra, que a tela de cada jogador preenche; o servidor, Game/Treadmill, faz a
@@ -48,10 +48,13 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local HouseLayout = require(ReplicatedStorage.Shared.HouseLayout)
 local Rng = require(ReplicatedStorage.Shared.Rng)
+local TreadmillLook = require(ReplicatedStorage.Shared.TreadmillLook)
+local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
 
 local PlotBuilder = {}
 
@@ -185,8 +188,11 @@ local waiting: { [string]: boolean } = {}
 -- sem toque e fora das consultas. Modelo do mapa (Casa<n>): a origem é a peça Pivot desenhada no Blender (o Models.Prepare
 -- põe o pivô do Model no centro da caixa), as peças vão para cf a partir dela e a Pivot sai.
 local function swapModel(name: string, cf: CFrame, parent: Instance, solid: boolean, group: string?): Instance?
-	local folder = ReplicatedStorage:FindFirstChild("Models3D")
-	local template = folder and folder:FindFirstChild(name)
+	local template = nil
+	for _, place in { ReplicatedStorage :: Instance, ServerStorage } do -- as esteiras dos níveis ficam só no servidor (Models)
+		local folder = place:FindFirstChild("Models3D")
+		template = template or (folder and folder:FindFirstChild(name))
+	end
 	if not template then
 		local id = Config.Models[name]
 		if type(id) == "number" and id > 0 then
@@ -1301,7 +1307,32 @@ end
 -- (onde se pisa, de X0 a X1) e o painel Console no -X colidem; o Attachment SignPoint do painel é o lugar da placa da
 -- esteira, onde fica a tela (buildScreen). Enfeites: a tela de neon do painel, as faixas de neon dos lados e as alças. Com o
 -- Esteira do Blender: o modelo faz o visual e a lona e o painel em blocos ficam colidindo, quase invisíveis.
-local function buildTreadmill(ctx: Ctx, at: Vector3)
+-- a esteira do nível (Shared/TreadmillLook) no lugar dos blocos, com o atributo Stage no modelo; sem ela no grupo, a Esteira de sempre
+local function skinTreadmill(m: Model, frame: CFrame, stage: number): Instance?
+	local clone = swapModel(TreadmillLook.Model(stage), frame, m, false) or swapModel("Esteira", frame, m, false)
+	if clone then
+		clone:SetAttribute("Stage", stage)
+		-- o corpo da frente que não deixa atravessar: caixas quase invisíveis, as desta esteira
+		for _, child in m:GetChildren() do
+			if child.Name == "Body" then
+				child:Destroy()
+			end
+		end
+		for _, b in Look.Treadmill.Bodies[stage] do
+			local p = Instance.new("Part")
+			p.Name = "Body"
+			p.Anchored = true
+			p.CastShadow = false
+			p.Transparency = Config.Combat.WallModelAlpha
+			p.Size = Vector3.new(b[2] - b[1], b[3], b[4] * 2)
+			p.CFrame = frame * CFrame.new((b[1] + b[2]) / 2, b[3] / 2, 0)
+			p.Parent = m
+		end
+	end
+	return clone
+end
+
+local function buildTreadmill(ctx: Ctx, at: Vector3, level: number)
 	local T = Look.Treadmill
 	local C = T.Colors
 	local m = model(ctx.built, "Treadmill")
@@ -1322,11 +1353,37 @@ local function buildTreadmill(ctx: Ctx, at: Vector3)
 		span(ctx, m, "Stripe", x0 + bt.X0 + 0.1, x0 + bt.X1 - 0.1, bt.Top - 0.45, bt.Top - 0.2, z0 + s * (half + Gap), z0 + s * (half + Gap + 0.1), C.Screen, "Neon", deco)
 		cyl(ctx, m, "Handle", CFrame.new(front + 1.15, bt.Top + 2.2, z0 + s * (half - 0.2)), 2.2, 0.22, C.Frame, "Metal", deco)
 	end
-	local clone = swapModel("Esteira", ctx.base * CFrame.new(x0, 0, z0), m, false)
+	local clone = skinTreadmill(m, ctx.base * CFrame.new(x0, 0, z0), TreadmillLook.Stage(level))
 	if clone then
 		keepStructure(m, clone)
 	end
 	buildScreen(ctx, m, console, at)
+end
+
+-- O nível subiu: troca só o modelo da esteira que já está na base (a lona e o painel que colidem e a tela ficam, então quem corre
+-- nela não cai). Devolve true se trocou. Base ainda em blocos: nada (o Plots refaz tudo quando os modelos chegam)
+function PlotBuilder.SkinTreadmill(built: Instance, level: number): boolean
+	local m = built:FindFirstChild("Treadmill")
+	local belt = m and m:FindFirstChild("Belt")
+	if not (m and m:IsA("Model") and belt and belt:IsA("BasePart")) then
+		return false
+	end
+	local old: Instance? = nil
+	for _, child in m:GetChildren() do
+		if child:GetAttribute("Stage") ~= nil then
+			old = child
+		end
+	end
+	local stage = TreadmillLook.Stage(level)
+	if not old or old:GetAttribute("Stage") == stage then
+		return false
+	end
+	local B = Look.Treadmill.Belt
+	local clone = skinTreadmill(m, belt.CFrame * CFrame.new(-(B.X0 + B.X1) / 2, -(SINK + B.Top) / 2, 0), stage)
+	if clone then
+		old:Destroy()
+	end
+	return clone ~= nil
 end
 
 -- o Built espera o modelo `name` (ficou em blocos por falta dele, atributo WaitingModels)?
@@ -1378,7 +1435,7 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 	if signPos then
 		buildOwnerSign(ctx, signPos)
 	end
-	buildTreadmill(ctx, treadPos)
+	buildTreadmill(ctx, treadPos, TreadmillRules.LevelOf(data))
 	local names = {}
 	for name in waiting do
 		table.insert(names, name)

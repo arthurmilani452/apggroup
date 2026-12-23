@@ -597,3 +597,18 @@ Quatro vendas, todas de enfeite. Ninguém fica mais forte, mais rápido nem mais
 **Pendente:** gênero (vazio); o questionário de classificação e o público por idade (não dá para ler pela chave); o servidor privado tem o preço de 49 salvo, mas a leitura pública (`createVipServersAllowed`) ainda diz desligado.
 
 **Não conferido:** nenhuma compra de verdade; ninguém abriu esta versão no Studio nem num celular ou computador de verdade; ninguém ouviu o som dos fogos; o desempenho não foi medido.
+
+## Esteiras novas (v19) e o lugar novo do jogo (23/12/2026)
+
+**O jogo mudou de lugar (o dono avisou):** agora é publicado na experiência 10768216418, lugar 72045209584971 (era o "Roube um Brainrot Ovo", da conta pessoal do dono). As ferramentas (`tools/smoke/luau_exec.py`, `tools/feedback/ler.py`, `tools/pacote/pacote.py`) já apontam para lá. O lugar antigo (10788648688) fica parado.
+
+**A versão 397 de lá, conferida antes de mexer:** 133 de 134 scripts iguais aos da v18; o que muda é só o `Config`, com os três IDs da LOJA (VIP 2132713781, Skate 2128976122, Festa 3750728327), que agora estão no código. Os 275 modelos, 119 imagens e 49 sons, que são do grupo, carregam nesse lugar (o servidor de teste respondeu sucesso em todos).
+
+**Achado para o dono:** quem usa o Roblox em inglês ou espanhol ainda vê o nome e a descrição do jogo antigo (a tradução salva na página); em português está certo.
+
+**Esteiras:** 15 modelos (um a cada 5 ou 6 níveis), cada um com o corpo só dele (`art/blender/Esteiras.py`), uma luz a mais por nível, setas que rolam, peças que se mexem, "+10" a cada passo, placa de melhorar do lado e a comemoração de nível. Nenhum número de dificuldade mudou.
+
+- A esteira não enchia para jogador de verdade, pela causa mais provável: o servidor lia o `MoveDirection`, que não chega direito do jogador. Agora a tela dele avisa que corre (`TreadmillRun`) e o servidor confere o lugar e o tempo.
+- Os 15 modelos ficam em `ServerStorage > Models3D` (`ModelNames.ServerOnly`): cada tela recebe só as esteiras das bases daquela partida.
+- **Pendente:** enviar os 15 modelos e o ícone do tênis (sem eles, vale a esteira antiga e o ícone antigo) e publicar, os dois com o sim do dono.
+- **Não conferido:** nenhum jogador de verdade correu na esteira nova; nada foi visto no Studio nem num celular.

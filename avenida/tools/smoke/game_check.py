@@ -31,7 +31,8 @@ os scripts dele; não há jogadores nem física. Então o script enviado:
      cada sistema + Plots.Release; o laço do Invasion, da farm e da placa rodando com esse dono falso; o cofre cheio
      (Economy.AddVault devolve só o que coube, o resto vira carteira no Carry); a esteira (parte D, Task 6, linha
      "esteira"): um boneco R15 do dono falso na lona do Built refeito, correndo 2 s pelo Treadmill.Step (o MoveDirection
-     pelo Treadmill.MoveOf trocado) ganha 2 × FillPerSecond × a taxa da esteira 3 (± 1 passo), a lona rola contra a corrida,
+     pelo Treadmill.MoveOf trocado) ganha 2 × FillPerSecond × a taxa da esteira 3 (± 1 passo), o modelo avisa que rola
+     (Running), o aviso da tela dele (Treadmill.OnRun) vale e vence, a esteira do nível troca sozinha,
      parado nada enche, na lona de um 2º dono falso nada enche, e o nível novo vai para o save, o personagem e o Event
      "TreadmillLevel" (gravador no lugar do Registry.Remotes); os módulos do Shared e do Game que os specs leem com
      t.readFile não são embutidos duas vezes (o script tem limite de 1 MiB);
@@ -966,13 +967,22 @@ for index, plot in plotModels do
 				end
 				t27.sign = c
 			end
-			if models3D and models3D:FindFirstChild("Esteira") then
+			if models3D and (models3D:FindFirstChild("Esteira")
+				or game:GetService("ServerStorage"):FindFirstChild("Models3D") and game:GetService("ServerStorage").Models3D:FindFirstChild("Esteira1")) then
 				local tread = built:FindFirstChild("Treadmill")
-				local esteira = tread and tread:FindFirstChild("Esteira")
-				local c = {{ present = esteira ~= nil }}
+				local esteira = nil -- a do nível (o Stage fica no modelo)
+				for _, child in tread and tread:GetChildren() or {{}} do
+					if child:GetAttribute("Stage") ~= nil then esteira = child end
+				end
+				local c = {{ present = esteira ~= nil, name = esteira and esteira.Name }}
 				if esteira then c.parts, c.solid = modelParts(esteira) end
 				if tread then
-					c.structure, c.decor = structure(tread, {{ Belt = true, Console = true }})
+					c.structure, c.decor = structure(tread, {{ Belt = true, Console = true, Body = true }})
+					c.bodies = 0
+					for _, child in tread:GetChildren() do
+						if child.Name == "Body" then c.bodies += 1 end
+					end
+					c.bodiesWant = #Config.PlotLook.Treadmill.Bodies[1]
 					c.signPoint = tread:FindFirstChild("Console") ~= nil and tread.Console:FindFirstChild("SignPoint") ~= nil
 				end
 				t27.tread = c
@@ -1086,7 +1096,7 @@ f.security = plot and plot:GetAttribute("Security")
 -- como personagem do dono falso, em pé no meio da lona. Sem física nem controle na sessão: o MoveDirection vem do
 -- Treadmill.MoveOf trocado (correndo para o painel, -X da lona) e o passo é o Treadmill.Step do próprio módulo, chamado a cada
 -- CheckEvery, com o dt do task.wait, como o laço do Init faz (o dono falso não está em Players: o laço não o vê). Confere a
--- barra de 2 s correndo na esteira 3, a lona rolando contra a corrida, parado (nada), na lona de outro dono (um segundo dono
+-- barra de 2 s correndo na esteira 3, o Running do modelo, o aviso da tela dele (OnRun), parado (nada), na lona de outro dono (um segundo dono
 -- falso: nada, e nenhuma das lonas rola), o nível novo (o save, a velocidade no personagem pelo Economy.applyMovement, o
 -- Event "TreadmillLevel" só para ele, por um gravador no lugar do Registry.Remotes) e os atributos da tela no modelo.
 do
@@ -1141,29 +1151,44 @@ do
 			profile.Data.Treadmill = {{ Tier = r.tier, Level = 0, Bar = 0 }}
 			-- 2 s correndo: os passos do laço (CheckEvery), cada um com o tempo de verdade
 			local steps, seconds = math.round(2 / TC.CheckEvery), 0
-			local beltVel
 			for k = 1, steps do
 				local dt = task.wait(TC.CheckEvery)
 				seconds += dt
 				TM.Step(FAKE, dt)
 				if k == 1 then
-					beltVel = belt.AssemblyLinearVelocity
 					r.walk = humanoid.WalkSpeed
 				end
 			end
 			r.steps, r.seconds = steps, seconds
 			r.gain = profile.Data.Treadmill.Bar
 			r.level = profile.Data.Treadmill.Level
-			r.beltSpeed = beltVel.Magnitude
-			r.beltAlong = beltVel:Dot(axis)
-			r.beltOk = (beltVel - axis * r.walk).Magnitude < 0.01
+			-- a lona não anda no servidor (quem segura o corredor é a tela dele): o modelo avisa que rola (Running)
+			r.runAttr = tread:GetAttribute("Running")
+			r.beltSpeed = belt.AssemblyLinearVelocity.Magnitude
 			r.attrLevel, r.attrTier, r.attrBar = tread:GetAttribute("Level"), tread:GetAttribute("Tier"), tread:GetAttribute("Bar")
 			-- parado em cima da lona: nada enche e a lona para
 			move = Vector3.zero
 			local before = profile.Data.Treadmill.Bar
 			TM.Step(FAKE, 1)
 			r.stillGain = profile.Data.Treadmill.Bar - before
-			r.stillBelt = belt.AssemblyLinearVelocity.Magnitude
+			r.stillAttr = tread:GetAttribute("Running")
+			-- o aviso da tela (Treadmill.OnRun): o MoveDirection parado no servidor e a tela dizendo que corre: enche; avisou que
+			-- parou, ou o aviso venceu (RunFresh): não enche mais
+			if type(TM.OnRun) == "function" then
+				before = profile.Data.Treadmill.Bar
+				TM.OnRun(FAKE, true)
+				TM.Step(FAKE, 1)
+				r.toldGain, r.toldAttr = profile.Data.Treadmill.Bar - before, tread:GetAttribute("Running")
+				task.wait(TC.RunFresh + 0.3)
+				before = profile.Data.Treadmill.Bar
+				TM.Step(FAKE, 1)
+				r.staleGain = profile.Data.Treadmill.Bar - before
+				TM.OnRun(FAKE, "sim")
+				TM.Step(FAKE, 1)
+				r.junkGain = profile.Data.Treadmill.Bar - before
+				TM.OnPlayerRemoving(FAKE) -- esquece o aviso: daqui em diante vale o MoveOf de mentira
+				TM.OnPlot(FAKE)
+			end
 			-- na lona de outro dono (um segundo dono falso, noutro terreno): correndo, nada enche e nenhuma lona rola
 			local attrs2 = {{}}
 			local OTHER = {{ Name = "GameCheckTread", DisplayName = "GameCheckTread", UserId = -24242428, Parent = nil, Character = nil }}
@@ -1194,7 +1219,7 @@ do
 					TM.Step(OTHER, 1)
 					r.otherGain = profile.Data.Treadmill.Bar - before
 					r.otherSave = profile2.Data.Treadmill.Bar
-					r.otherBelts = belt.AssemblyLinearVelocity.Magnitude + belt2.AssemblyLinearVelocity.Magnitude
+					r.otherBelts = tread:GetAttribute("Running") == true or belt2.Parent:GetAttribute("Running") == true
 				end
 			end)
 			r.otherErr = if okOther then false else tostring(errOther)
@@ -1214,6 +1239,24 @@ do
 					table.insert(sent, {{ to = to, kind = kind, data = data }})
 				end,
 			}} }}, {{ __index = realRemotes }})
+			profile.Data.Treadmill = {{ Tier = 1, Level = 0, Bar = require(Shared.TreadmillRules).Need(0) - 0.1 }}
+			TM.Step(FAKE, TC.CheckEvery)
+			r.upStage = (function()
+				-- a esteira nova: do último nível da 1 para o primeiro da 2, o modelo troca sozinho
+				local from = TC.Stages[2].Level - 1
+				profile.Data.Treadmill = {{ Tier = 1, Level = from, Bar = require(Shared.TreadmillRules).Need(from) - 0.1 }}
+				local keep = sent
+				sent = {{}}
+				TM.Step(FAKE, TC.CheckEvery)
+				local told, stage = sent[#sent], nil
+				for _, child in tread:GetChildren() do
+					if child:GetAttribute("Stage") ~= nil then stage = child:GetAttribute("Stage") end
+				end
+				local out = {{ level = profile.Data.Treadmill.Level, want = from + 1, model = stage, told = told and told.data and told.data.stage }}
+				sent = keep
+				return out
+			end)()
+			sent = {{}}
 			profile.Data.Treadmill = {{ Tier = 1, Level = 0, Bar = require(Shared.TreadmillRules).Need(0) - 0.1 }}
 			TM.Step(FAKE, TC.CheckEvery)
 			Registry.Remotes = realRemotes
@@ -2661,9 +2704,11 @@ def check(result):
         e = t.get("tread")
         if e:
             seen27.add("Esteira")
-            row(e.get("present") and e.get("solid") == 0 and e.get("structure") == 2 and e.get("decor") == 0 and e.get("signPoint"),
-                f"{where}: Esteira sem colisão ({e.get('solid')} colidem), lona e painel quase invisíveis {e.get('structure')}/2 "
-                f"({e.get('decor')} enfeites), SignPoint {e.get('signPoint')}")
+            row(e.get("present") and e.get("solid") == 0 and e.get("structure") == 2 + (e.get("bodiesWant") or 0) and e.get("decor") == 0
+                and e.get("signPoint")
+                and e.get("bodies") == e.get("bodiesWant"),
+                f"{where}: {e.get('name')} sem colisão ({e.get('solid')} colidem), lona, painel e corpo quase invisíveis {e.get('structure')} "
+                f"({e.get('decor')} enfeites), o corpo que não se atravessa {e.get('bodies')}/{e.get('bodiesWant')}, SignPoint {e.get('signPoint')}")
     for name in ("Cerca", "Farm", "PlacaDono", "Esteira"):
         if name not in seen27:
             info(f"Models3D sem {name} no servidor: a troca da Task 27 não foi conferida")
@@ -2706,12 +2751,17 @@ def check(result):
         f"esteira: o dono falso correndo 2 s na lona (Treadmill.Step a cada {every} s, {tr.get('steps')} passos, "
         f"{tr.get('seconds') or 0:.2f} s) ganha {gain if gain is None else round(gain, 3)} de barra (esperado {want:g} ± {slack:g}: "
         f"2 × FillPerSecond {fill:g} × taxa {rate:g} da esteira {tr.get('tier')}, ± 1 passo)")
-    row(tr.get("beltOk") is True and (tr.get("beltAlong") or 0) > 0,
-        f"esteira rolante: correndo para o painel, a lona anda contra a corrida (+X da lona, {tr.get('beltAlong') or 0:.2f}) na "
-        f"velocidade do dono ({tr.get('beltSpeed') or 0:.2f}, WalkSpeed {tr.get('walk')})")
-    row(tr.get("stillGain") == 0 and tr.get("stillBelt") == 0,
-        f"esteira: parado em cima da lona, nada enche ({tr.get('stillGain')}) e a lona para ({tr.get('stillBelt')})")
-    row(tr.get("otherBelt") is True and tr.get("otherGain") == 0 and tr.get("otherSave") == 0 and tr.get("otherBelts") == 0
+    row(tr.get("runAttr") is True and tr.get("beltSpeed") == 0,
+        f"esteira rolante: correndo, o modelo avisa que rola (Running {tr.get('runAttr')}: as telas rolam a lona) e o servidor não "
+        f"empurra ninguém ({tr.get('beltSpeed')})")
+    row(tr.get("stillGain") == 0 and tr.get("stillAttr") is False,
+        f"esteira: parado em cima da lona, nada enche ({tr.get('stillGain')}) e ela para (Running {tr.get('stillAttr')})")
+    told = fill  # 1 s na esteira 3 do dono falso
+    row(isinstance(tr.get("toldGain"), (int, float)) and abs(tr["toldGain"] - told * rate) < 1e-6 and tr.get("toldAttr") is True
+        and tr.get("staleGain") == 0 and tr.get("junkGain") == 0,
+        f"esteira: a tela dele avisa que corre (o MoveDirection não chega ao servidor): 1 s enche {tr.get('toldGain')}; aviso vencido "
+        f"({tr.get('staleGain')}) ou estragado ({tr.get('junkGain')}) não enche")
+    row(tr.get("otherBelt") is True and tr.get("otherGain") == 0 and tr.get("otherSave") == 0 and tr.get("otherBelts") is False
         and not tr.get("otherErr"),
         f"esteira: correndo na lona de outro dono (2º dono falso) não enche ({tr.get('otherGain')}; a dele {tr.get('otherSave')}) "
         f"e nenhuma lona rola ({tr.get('otherBelts')})" + (f": {tr.get('otherErr')}" if tr.get("otherErr") else ""))
@@ -2723,6 +2773,9 @@ def check(result):
         f"Economy.applyMovement (BaseWalkSpeed {tr.get('upBase')}, WalkSpeed {tr.get('upWalk')}), atributo Level da tela "
         f"{tr.get('upAttr')} e o Event \"TreadmillLevel\" só para ele ({tr.get('events')} vez: nível {tr.get('eventLevel')}, "
         f"velocidade {tr.get('eventSpeed')})")
+    up = tr.get("upStage") or {}
+    row(up.get("level") == up.get("want") and up.get("model") == 2 and up.get("told") == 2,
+        f"esteira: no nível {up.get('want')} o modelo troca sozinho para a esteira 2 ({up.get('model')}) e a tela dele fica sabendo ({up.get('told')})")
     row(tr.get("attrTier") == tr.get("tier") and tr.get("attrLevel") == 0 and isinstance(tr.get("attrBar"), (int, float))
         and isinstance(gain, (int, float)) and abs(tr["attrBar"] - gain) < 0.01,
         f"esteira: a tela lê o modelo (atributos Tier {tr.get('attrTier')}, Level {tr.get('attrLevel')}, Bar {tr.get('attrBar')})")

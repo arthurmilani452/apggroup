@@ -51,6 +51,11 @@ function Shim.Load(sources: { [string]: string }, models: any?): any
 			if name == "ReplicatedStorage" then
 				return replicated
 			end
+			if name == "ServerStorage" then -- as esteiras dos níveis (Models): na prévia elas vêm na pasta de mentira de cima
+				return { FindFirstChild = function()
+					return nil
+				end }
+			end
 			error("o shim do PlotBuilder não tem o serviço " .. name)
 		end,
 	}

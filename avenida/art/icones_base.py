@@ -1,5 +1,5 @@
 """
-Ícones das telas: as cinco linhas do painel MINHA BASE (casa, cercado, farm, esteira e folego), os botões do canto (celular,
+Ícones das telas: as cinco linhas do painel MINHA BASE (casa, cercado, farm, esteira e folego), o passo da esteira (tenis), os botões do canto (celular,
 ajustes e opiniao), o Museu do Sol na lista de golpes (museu) e os itens da fuga (fumaca, casca_banana e skate: os próprios
 modelos do mapa, do blender/Fuga.py, arredondados só na foto), as cinco lojinhas (a fachada e o marco do mapa, do
 blender/Lojinhas.py) e o Natal (presente e noel: a caixa e a cabeça do Ladrão Noel do blender/Natal.py). Os outros são modelos 3D próprios, renderizados no Blender (Cycles, CPU) com
@@ -131,6 +131,56 @@ def esteira():
     m.box("Motor", RED, (1.5, 1.35, 2.9), (2.3, 1.35, 0), bevel=0.25, segments=2)
     m.box("Cabeca", DARK, (0.8, 1.75, 3.5), (2.35, 4.45, 0), rot=(0, 0, -16), bevel=0.2, segments=2)
     m.box("Tela", SCREEN, (0.2, 1.15, 2.7), (1.96, 4.56, 0), rot=(0, 0, -16), bevel=0.05, **NEON)
+    return m
+
+
+def shape_tenis(bm, secoes, passo=0.08, volta=36):
+    """O corpo liso de um tênis ao longo do X: `secoes` = (x, base, topo, meia largura, quadrado), com as contas suaves entre elas; cada
+    corte é um oval (quadrado 2) ou uma caixa arredondada (quadrado 4)."""
+    def suave(k, t):
+        a, b, c, d = (secoes[max(0, min(len(secoes) - 1, k + q))] for q in (-1, 0, 1, 2))
+        return [0.5 * (2 * b[i] + (c[i] - a[i]) * t + (2 * a[i] - 5 * b[i] + 4 * c[i] - d[i]) * t * t + (3 * b[i] - a[i] - 3 * c[i] + d[i]) * t ** 3) for i in range(5)]
+    cortes = []
+    for k in range(len(secoes) - 1):
+        n = max(2, int(abs(secoes[k + 1][0] - secoes[k][0]) / passo))
+        cortes += [suave(k, q / n) for q in range(n)]
+    cortes.append(list(secoes[-1]))
+    aneis = []
+    for x, base, topo, largura, quadrado in cortes:
+        meio, alto = (base + topo) / 2, max(0.01, (topo - base) / 2)
+        anel = []
+        for q in range(volta):
+            a = 2 * math.pi * q / volta
+            cs, sn = math.cos(a), math.sin(a)
+            anel.append(bm.verts.new((x, meio + alto * math.copysign(abs(sn) ** (2 / quadrado), sn), max(0.01, largura) * math.copysign(abs(cs) ** (2 / quadrado), cs))))
+        aneis.append(anel)
+    for a, b in zip(aneis, aneis[1:]):
+        for q in range(volta):
+            bm.faces.new((a[q], a[(q + 1) % volta], b[(q + 1) % volta], b[q]))
+    bm.faces.new(aneis[0])
+    bm.faces.new(aneis[-1][::-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+
+
+def tenis():
+    """O passo da esteira: o tênis de corrida com o rastro de velocidade, que pula com o +10 de cada passo."""
+    m = lp.Model("tenis", limit=99999, view=(0.35, 0.42, -1.25))
+    # a sola gorda, que sobe na ponta; o corpo; a biqueira e o calcanhar brancos
+    m.add("Sola", WHITE, lambda bm: shape_tenis(bm, [(-2.85, 0.1, 0.5, 0.35, 3), (-2.7, -0.35, 0.85, 0.95, 3.4), (-1.6, -0.5, 0.85, 1.1, 4), (0.2, -0.5, 0.8, 1.05, 4), (1.7, -0.42, 0.85, 1.2, 4), (2.7, -0.1, 1.05, 0.95, 3.4), (3.05, 0.4, 0.8, 0.35, 3)]))
+    m.add("Tenis", ROSA, lambda bm: shape_tenis(bm, [(-2.7, 1.0, 1.9, 0.3, 2.4), (-2.55, 0.5, 3.0, 0.75, 2.6), (-1.9, 0.4, 3.1, 0.9, 2.8), (-1.0, 0.4, 2.9, 0.88, 2.8), (-0.2, 0.4, 2.75, 0.9, 2.6), (0.7, 0.4, 2.1, 1.0, 2.4), (1.7, 0.4, 1.62, 1.08, 2.3), (2.5, 0.4, 1.4, 0.82, 2.2), (2.85, 0.6, 1.0, 0.3, 2)]))
+    m.add("Bico", WHITE, lambda bm: shape_tenis(bm, [(1.75, 0.5, 1.5, 1.05, 2.3), (1.95, 0.4, 1.68, 1.1, 2.3), (2.5, 0.4, 1.5, 0.9, 2.2), (2.95, 0.6, 1.0, 0.32, 2)]))
+    m.add("Calcanhar", GOLD, lambda bm: shape_tenis(bm, [(-2.86, 1.1, 2.4, 0.3, 2.4), (-2.72, 0.7, 2.95, 0.7, 2.6), (-2.3, 0.6, 3.0, 0.9, 2.8), (-2.1, 0.7, 2.9, 0.86, 2.8)]))
+    m.torus("Gola", WHITE, 0.82, 0.27, (-1.5, 3.02, 0), rot=(0, 0, -6), scale=(1.2, 1, 0.92), segments=36, tube_segments=14)
+    m.sphere("Dentro", DARKER, 0.8, (-1.5, 2.98, 0), rot=(0, 0, -6), scale=(1.15, 0.2, 0.86), segments=24, rings=10)
+    m.capsule("Risco", SCREEN, 4.2, 0.13, (0.1, 0.18, -1.12), rot=(0, 0, 90), segments=16, **NEON)
+    # o raio do lado e os cadarços
+    m.prism("Raio", GOLD, [(-1.9, 0.98), (-0.45, 1.95), (-0.6, 1.4), (1.15, 1.55), (-0.3, 0.95), (-0.15, 1.42)][::-1], 0.3, pos=(0, 0, -0.92), rot=(-4, 0, 0), plane="XY", bevel=0.05)
+    for k in range(3):
+        x, y = 0.02 + 0.5 * k, 2.72 - 0.35 * k
+        m.tube("Cadarco", WHITE, [(x - 0.12, y - 0.55, -0.84 - 0.06 * k), (x + 0.02, y - 0.06, -0.55), (x + 0.08, y + 0.1, 0), (x + 0.02, y - 0.06, 0.55)], 0.15, segments=12)
+    # o rastro
+    for x, y, w in ((-4.0, 2.4, 1.5), (-4.5, 1.35, 2.2), (-4.1, 0.3, 1.5)):
+        m.capsule("Rastro", SCREEN, w, 0.22, (x, y, 0), rot=(0, 0, 90), segments=16, **NEON)
     return m
 
 
@@ -662,7 +712,7 @@ def cara(humor):
     return build
 
 
-ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "folego": folego, "celular": celular, "ajustes": ajustes,
+ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "tenis": tenis, "folego": folego, "celular": celular, "ajustes": ajustes,
          "opiniao": opiniao, "museu": museu, "fumaca": item_da_fuga(Fuga.bomba_fumaca, (0.55, 0.35, -1.2)),
          "casca_banana": item_da_fuga(Fuga.casca_banana, (0.5, 0.75, -1.2)), "skate": item_da_fuga(Fuga.skate, (1.25, 0.85, -0.75)),
          "padaria": lojinha("Padaria", lp.rgb(240, 150, 70), WOOD_DARK, 1.75), "sorveteria": lojinha("Sorveteria", lp.rgb(255, 170, 190), lp.rgb(20, 150, 150), 1.55), "brinquedos": lojinha("Brinquedos", lp.rgb(90, 160, 245), RED, 1.6),

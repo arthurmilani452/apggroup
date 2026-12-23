@@ -165,7 +165,7 @@ for name in table.clone(Config.Models) do
 	if name ~= "Skate" and not table.find(WEAPONS, name) then Config.Models[name] = nil end -- o skate gira na LOJA
 end
 -- nada está à venda enquanto os itens não existem no Roblox: só neste teste, IDs de mentira
-for i, key in { "Vip", "Skate", "Party" } do if Config.Store.Items[key].Id == 0 then Config.Store.Items[key].Id = i end end
+for i, key in { "Vip", "Skate", "Party" } do Config.Store.Items[key].Id = i end -- números de mentira (os de verdade não importam aqui)
 Config.Store.Items.Private.On = true
 require(GameFolder.Models).Init()
 local Client = makeFolder(ReplicatedStorage, "ClientCheck", CLIENT_SOURCES)

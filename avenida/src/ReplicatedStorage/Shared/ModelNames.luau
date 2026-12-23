@@ -7,6 +7,8 @@
 	  ModelNames.Parse(nome)                -> (hex "RRGGBB" ou nil, nome do material ou nil)
 	  ModelNames.FitScale(maior, alvo)      -> fator para o maior lado do modelo virar o alvo (1 se não der)
 	  ModelNames.FitSizes(config)           -> { [nome do modelo] = maior lado em studs } das peças que cada um troca
+	  ModelNames.ServerOnly(nome)           -> fica só no servidor (ServerStorage > Models3D)? As esteiras dos níveis (Esteira1 a
+	                                           Esteira15): cada tela recebe só as que estão nas bases, e não as 15
 	  ModelNames.Retry(try, cfg, sleep)     -> (ok, resultado): chama try() até dar certo, no máximo 1 + cfg.Retries vezes,
 	                                           com sleep(cfg.RetryDelay), sleep(2 x RetryDelay)... entre elas (o LoadAsset do
 	                                           Models, com cfg = Config.ModelsLoad e sleep = task.wait)
@@ -21,6 +23,10 @@ function ModelNames.Parse(name: string): (string?, string?)
 	end
 	hex = string.match(name, "_(%x%x%x%x%x%x)$")
 	return if hex then string.upper(hex) else nil, nil
+end
+
+function ModelNames.ServerOnly(name: string): boolean
+	return string.match(name, "^Esteira%d+$") ~= nil
 end
 
 function ModelNames.FitScale(longest: number, target: number): number

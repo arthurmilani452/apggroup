@@ -1905,9 +1905,13 @@ def _budget_numbers(ws):
     # Task 27: o resto da base que o PlotBuilder troca na hora (a cerca mais pesada, as 3 máquinas de dinheiro da farm 10, a
     # moldura da placa do dono e a esteira; as linhas pintadas são âncoras do gerador e já contam acima)
     fences = [f"Cerca{n}" for n in range(1, 4)]
-    runtime = fences + ["Farm", "PlacaDono", "Esteira"]
+    # a esteira do nível (Esteira1 a Esteira15): cada base mostra uma (a conta usa a mais pesada nas 7)
+    treads = [f"Esteira{n}" for n in range(1, 16)]
+    # ficam só no servidor (ModelNames.ServerOnly) e a tela recebe só as das bases: no pior caso, as 7 mais pesadas
+    treads = sorted(treads, key=lambda name: -stats[name]["triangles"])[:len(common.MAP["PlotAngles"])]
+    runtime = fences + ["Farm", "PlacaDono"] + treads
     per_plot += max(stats[f]["triangles"] for f in fences) + 3 * stats["Farm"]["triangles"] \
-        + stats["PlacaDono"]["triangles"] + stats["Esteira"]["triangles"]
+        + stats["PlacaDono"]["triangles"] + max(stats[name]["triangles"] for name in treads)
     plots = []
     for ang in common.MAP["PlotAngles"]:
         px, pz = common.MAP["PlotRadius"] * math.cos(math.radians(ang)), common.MAP["PlotRadius"] * math.sin(math.radians(ang))
@@ -1990,7 +1994,7 @@ def test_swap_triangle_budget(tmp_path):
     Blender, quando existe), o Cofre e um Pistao<Id> por vaga (até 4); não são âncoras do gerador. Pior caso: a casa mais
     pesada e o pistão mais pesado em todas as vagas, no lugar de cada terreno; contam em (a), (b) e, as casas, em (c) (o
     cofre e os pistões já vinham antes). Task 27: também a cerca mais pesada (Cerca1 a 3), as 3 máquinas de dinheiro (Farm)
-    da farm 10, a moldura da placa do dono (PlacaDono) e a esteira (Esteira), em (a), (b) e (c). A mensagem de erro mostra
+    da farm 10, a moldura da placa do dono (PlacaDono) e a esteira mais pesada (Esteira1 a 15; em (c), as 7 mais pesadas, uma por base), em (a), (b) e (c). A mensagem de erro mostra
     o pior ponto de cada vista ("pior por zona": triângulos, x, z) e o pior de todos ("pior"). Task 35: os bichinhos
     da tela (os bandos de pombos e os caranguejos de Map.Critters e os cachorros e gatos dos pedestres) também contam em (a),
     (b) e (c). O Roblox ainda simplifica de longe (RenderFidelity automática) e não desenha o que está fora da tela."""

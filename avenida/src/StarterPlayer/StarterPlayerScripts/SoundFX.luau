@@ -89,7 +89,7 @@ local function checkBelts()
 		if belt then
 			seen[belt] = true
 			local playing = loops[belt]
-			local want = SoundRules.BeltRunning(belt.AssemblyLinearVelocity.Magnitude, (belt.Position - eye).Magnitude, Config.Sounds.MaxDistance)
+			local want = SoundRules.BeltRunning(if (belt.Parent :: Instance):GetAttribute("Running") == true then SoundRules.BeltMinSpeed else 0, (belt.Position - eye).Magnitude, Config.Sounds.MaxDistance)
 			if want and not playing then
 				local sound = FX.Loop("Treadmill", belt)
 				if sound then

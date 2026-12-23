@@ -8,7 +8,7 @@
 	(só a peça Pivot): o PlotBuilder monta a casa como no jogo com o modelo (a estrutura quase invisível, sem enfeites em
 	blocos, as luzes da planta) e o JSON ganha swaps = [{ name, model, pos, yaw, scale, colors, alphas }] no frame da casa
 	(o mesmo formato das âncoras do export.py): a prévia põe o FBX ali. Task 27: o mesmo para os outros modelos que o
-	PlotBuilder troca na hora (Cerca1..3, Farm, PlacaDono, Esteira), cada um no frame em que o PlotBuilder o pôs (o pivô do
+	PlotBuilder troca na hora (Cerca1..3, Farm, PlacaDono, Esteira1..15), cada um no frame em que o PlotBuilder o pôs (o pivô do
 	clone); a moldura da placa do dono leva Color_Neon na cor do terreno, a tela do alambrado o alpha da tela e o portão de
 	um terreno sendo invadido o alpha do portão aberto.
 
@@ -69,6 +69,9 @@ local models = roblox.Instance.new("Folder")
 models.Name = "Models3D"
 local fbx = if sources.HouseLayout then args[3] else nil -- lugar antigo (sem a planta das casas): só os blocos
 local RUNTIME = { "Casa1", "Casa2", "Casa3", "Casa4", "Cerca1", "Cerca2", "Cerca3", "Farm", "PlacaDono", "Esteira" }
+for n = 1, 15 do
+	table.insert(RUNTIME, "Esteira" .. n) -- a esteira de cada nível (Shared/TreadmillLook)
+end
 for _, name in RUNTIME do
 	if fbx and fs.isFile(fbx .. "/" .. name .. ".fbx") then
 		local m = roblox.Instance.new("Model")
@@ -117,7 +120,8 @@ local function poseScreen(gui: any, tread: any)
 	end
 	local speed = rules.Speed(tread.Level)
 	local value = if speed % 1 == 0 then string.format("%d", speed) else (string.gsub(string.format("%.1f", speed), "%.", ","))
-	panel.Title.Text = fill(strings.pt.TREADMILL_TITLE, { tier = tread.Tier, level = tread.Level })
+	local name = if sources.TreadmillLook then strings.pt["TREAD_NAME_" .. load("TreadmillLook").Stage(tread.Level)] else ""
+	panel.Title.Text = fill(strings.pt.TREADMILL_TITLE, { name = name, tier = tread.Tier, level = tread.Level })
 	bar.Speed.Text = fill(if rules.Need(tread.Level) == nil then strings.pt.TREADMILL_SPEED_MAX else strings.pt.TREADMILL_SPEED, { speed = value })
 	bar.Fill.Size = roblox.UDim2.fromScale(rules.Progress(tread.Level, tread.Bar), 1)
 end
@@ -232,9 +236,14 @@ for _, plot in plots:GetChildren() do
 				swap("PlacaDono", placa, "NameSign/PlacaDono", { Neon = ("%02X%02X%02X"):format(rgb[1], rgb[2], rgb[3]) }, {})
 			end
 			local tread = built:FindFirstChild("Treadmill")
-			local esteira = tread and tread:FindFirstChild("Esteira")
+			local esteira = nil -- o modelo da esteira do nível (o Stage fica nele)
+			for _, child in tread and tread:GetChildren() or {} do
+				if child:GetAttribute("Stage") ~= nil then
+					esteira = child
+				end
+			end
 			if esteira then
-				swap("Esteira", esteira, "Treadmill/Esteira", {}, {})
+				swap(esteira.Name, esteira, "Treadmill/" .. esteira.Name, {}, {})
 			end
 			local console = tread and tread:FindFirstChild("Console")
 			local screen = console and console:FindFirstChild("TreadmillScreen")

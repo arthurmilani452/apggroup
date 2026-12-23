@@ -25,6 +25,7 @@ COLORS = [(255, 90, 80), (255, 160, 60), (255, 220, 70), (90, 200, 110), (60, 19
 LINES = dict(inset=2.0, front=32.5, width=0.8, radius=3.0, gap=4.4, thick=0.04, edge=0.15)
 TREADMILL = (20.0, 8.0)
 TRIS = dict(Cerca1=1000, Cerca2=1000, Cerca3=1000, Farm=330, PlacaDono=200, Esteira=560, LinhasBase=160)
+ESTEIRA_TRIS = 8300  # cada uma das 15 esteiras dos níveis (art/blender/Esteiras.py), como desenhada; no mapa entra uma por base
 FARM_MACHINES_MAX = 3
 CORRIDOR_CLEAR = 0.3
 

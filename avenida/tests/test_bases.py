@@ -31,7 +31,7 @@ import plaza  # noqa: E402
 from decor import OVERLAY  # noqa: E402
 from test_builder import PART_CLASSES, _attrs, _corners, _kids, _name, _pos, _prop, _size, _walk  # noqa: E402
 
-RUNTIME = ("Cerca1", "Cerca2", "Cerca3", "Farm", "PlacaDono", "Esteira")  # o PlotBuilder troca na hora
+RUNTIME = ("Cerca1", "Cerca2", "Cerca3", "Farm", "PlacaDono") + tuple(f"Esteira{n}" for n in range(1, 16))  # o PlotBuilder troca na hora
 EPS = 1e-3
 
 
@@ -593,7 +593,7 @@ def test_bases_models_closed_and_facing_out():
 
 def test_preview_bases_carry_the_runtime_models(tmp_path):
     """O plots.luau (pelo export.py) monta as bases com os modelos do PlotBuilder quando o FBX existe (Cerca<n>, Farm,
-    PlacaDono, Esteira): cada um vira uma troca no frame onde o PlotBuilder o pôs (o mesmo formato das âncoras); a Farm leva
+    PlacaDono, Esteira1..15): cada um vira uma troca no frame onde o PlotBuilder o pôs (o mesmo formato das âncoras); a Farm leva
     a cor de nada (as cores são do desenho), a PlacaDono leva Color_Neon = a cor da base."""
     place = os.path.join(AVENIDA, "place", "AvenidaDoAssalto.rbxlx")
     script = os.path.join(AVENIDA, "tools", "preview", "plots.luau")
@@ -612,7 +612,9 @@ def test_preview_bases_carry_the_runtime_models(tmp_path):
     assert sorted(int(s["name"][5:]) for n in ("Cerca1", "Cerca2", "Cerca3") for s in by.get(n, [])) == fences
     machines = sum(3 if p["farm"] >= 10 else 2 if p["farm"] >= 5 else 1 for p in plots.values())
     assert len(by.get("Farm", [])) == machines
-    assert len(by.get("PlacaDono", [])) == len(plots) and len(by.get("Esteira", [])) == len(plots)
+    assert len(by.get("PlacaDono", [])) == len(plots) and sum(len(by.get(f"Esteira{n}", [])) for n in range(1, 16)) == len(plots)
+    # cada terreno com a esteira do nível dele (LEVELS do plots.luau: 0, 5, 9, 12, 80, 40 e 3)
+    assert {s["name"] for s in data["swaps"] if s["name"].startswith("Esteira")} == {"Esteira1", "Esteira2", "Esteira3", "Esteira8", "Esteira15"}
     for s in by["PlacaDono"]:
         i = int(s["model"].split("/")[0][4:])
         assert s["colors"] == {"Neon": "%02X%02X%02X" % bases.COLORS[i - 1]}, s

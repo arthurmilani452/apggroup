@@ -7,6 +7,7 @@
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -369,8 +370,8 @@ function Plots.Init()
 	-- modelo do Blender que chega depois de montar um terreno (LoadAsset lento, revisão final M4): refaz os terrenos que
 	-- ficaram em blocos por falta dele (PlotBuilder.Waits), como o Swaps faz nas âncoras do mapa. Adiado um quadro: o Models
 	-- ainda pinta o modelo logo depois de pô-lo na pasta
-	task.spawn(function()
-		local models3d = ReplicatedStorage:WaitForChild("Models3D", 30)
+	local function follow(place: Instance)
+		local models3d = place:WaitForChild("Models3D", 30)
 		if not models3d then
 			return
 		end
@@ -392,7 +393,9 @@ function Plots.Init()
 				end
 			end)
 		end)
-	end)
+	end
+	task.spawn(follow, ReplicatedStorage)
+	task.spawn(follow, ServerStorage) -- as esteiras dos níveis
 end
 
 return Plots

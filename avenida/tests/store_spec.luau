@@ -18,6 +18,7 @@ return function(t)
 	---------------------------------------------------------------------
 	t.eq(table.concat(C.Order, ","), "Vip,Skate,Party,Private", "as quatro que o dono aprovou, e só elas")
 	t.eq(C.Items.Vip.Price .. "," .. C.Items.Skate.Price .. "," .. C.Items.Party.Price .. "," .. C.Items.Private.Price, "149,99,49,49", "os preços aprovados")
+	t.check(Rules.ForSale(C, "Vip") and Rules.ForSale(C, "Skate") and Rules.ForSale(C, "Party"), "os três itens criados no Roblox têm ID: publicar com Id = 0 fecharia a LOJA")
 	t.eq(C.Items.Vip.Kind .. "," .. C.Items.Skate.Kind .. "," .. C.Items.Party.Kind .. "," .. C.Items.Private.Kind, "Pass,Pass,Product,Page", "passe, passe, produto e página")
 	t.check(Rules.ForSale(S, "Vip") and Rules.ForSale(S, "Party") and Rules.ForSale(S, "Private"), "com ID está à venda")
 	t.check(not Rules.ForSale(S, "Moto") and not Rules.ForSale(S, nil) and not Rules.ForSale(nil, "Vip"), "o que não existe não está à venda")

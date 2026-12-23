@@ -1,6 +1,6 @@
 --[[
 	Bases em 3D por completo (Task 27): o PlotBuilder de verdade no Lune (pelo shim da prévia), nos terrenos do lugar gerado,
-	sem e com modelos 3D falsos em Models3D (Cerca1..3, Farm, PlacaDono, Esteira), confere:
+	sem e com modelos 3D falsos em Models3D (Cerca1..3, Farm, PlacaDono, Esteira1), confere:
 	- sem modelo (versão em blocos, nada some): a placa do dono (NameSign: só a moldura de neon na cor do terreno,
 	  Config.PlotLook.Colors, flutuando atrás do ponto Sign, sem postes e sem nada que colida, toque ou entre em consulta:
 	  não segura ninguém nem tiro) e a esteira (Treadmill: a lona Belt e o painel Console colidem, a placa da parte D
@@ -240,7 +240,7 @@ return function(t)
 	local NEON_AT = CF.new(0, S.Top, 0)
 	fake("PlacaDono", { { "Pivot", CF.identity }, { "Neon_FFFFFF_Neon", NEON_AT } })
 	local LONA_AT = CF.new(0.4, T.Belt.Top - 0.05, 0)
-	fake("Esteira", { { "Pivot", CF.identity }, { "Lona_282A34", LONA_AT }, { "Tela_3CBEFF_Neon", CF.new(T.Belt.X0 - 0.3, 3.8, 0) } })
+	fake("Esteira1", { { "Pivot", CF.identity }, { "Lona_282A34", LONA_AT }, { "Tela_3CBEFF_Neon", CF.new(T.Belt.X0 - 0.3, 3.8, 0) } })
 	local withModels = Shim.Load(sources, models)
 
 	local function modelParts(inst: any, label: string)
@@ -366,25 +366,31 @@ return function(t)
 		local tread = built:FindFirstChild("Treadmill")
 		local at = local3(plot, "Treadmill")
 		local frame = base * CF.new(at.X, 0, at.Z)
-		local esteira = tread and tread:FindFirstChild("Esteira")
-		t.check(esteira ~= nil, label .. ": a Esteira entrou")
+		local esteira = tread and tread:FindFirstChild("Esteira1")
+		t.check(esteira ~= nil, label .. ": a Esteira1 (nível 0) entrou")
+		t.eq(esteira and esteira:GetAttribute("Stage"), 1, label .. ": o Stage no modelo")
 		if esteira then
 			modelParts(esteira, label)
 			local lona = esteira:FindFirstChild("Lona_282A34", true)
 			t.check(lona and near(frame:ToObjectSpace(lona.CFrame).Position, LONA_AT.Position), label .. ": a esteira no frame dela")
 		end
-		local solid = 0
+		local solid, bodies = 0, 0
 		for _, part in tread and tread:GetChildren() or {} do
 			if part:IsA("BasePart") and part.Name ~= "ScreenBoard" then -- a placa da tela (invisível) fica: checkScreen
-				t.check(part.Name == "Belt" or part.Name == "Console", label .. ": enfeite em blocos da esteira que ficou: " .. part.Name)
+				t.check(part.Name == "Belt" or part.Name == "Console" or part.Name == "Body", label .. ": enfeite em blocos da esteira que ficou: " .. part.Name)
 				t.check(part.CanCollide and part.CanQuery and math.abs(part.Transparency - hidden) < EPS, label .. ": " .. part.Name .. " colidindo, quase invisível")
-				solid += 1
+				if part.Name == "Body" then
+					bodies += 1
+				else
+					solid += 1
+				end
 			end
 		end
 		t.eq(solid, 2, label .. ": a lona e o painel em blocos")
+		t.eq(bodies, #Config.PlotLook.Treadmill.Bodies[1], label .. ": o corpo da esteira não se atravessa")
 		t.check(tread and tread:FindFirstChild("Console") and tread.Console:FindFirstChild("SignPoint") ~= nil, label .. ": o SignPoint ficou")
 		if tread then
-			checkScreen(tread, frame, label .. " (com a Esteira)")
+			checkScreen(tread, frame, label .. " (com a Esteira1)")
 		end
 		-- o portão aberto (Invasion): as folhas do modelo somem junto
 		Shim.Open(built, Config)

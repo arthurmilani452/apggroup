@@ -236,6 +236,24 @@ Config.PlotLook = {
 		Console = { X0 = -5, Top = 4.4 }, -- o painel: de X0 até a lona, até Top
 		SignPoint = { -4.6, 5.8 }, -- a placa da esteira (parte D): x e y, no meio (z = 0)
 		Colors = { Belt = { 40, 42, 52 }, Frame = { 200, 206, 216 }, Screen = { 60, 190, 255 } },
+		-- o corpo de cada esteira do nível que não deixa passar, no frame dela, em caixas { X0, X1, Top, Half } (o desenho é o do Blender)
+		Bodies = {
+			{ { -7.4, -5, 7.2, 2.9 } }, -- velha
+			{ { -8.6, -5, 5.8, 5.4 }, { -5.8, -5, 7.2, 2.5 } }, -- academia
+			{ { -7.2, -5, 7, 2.8 }, { -11.6, -7.2, 1.8, 1.7 } }, -- turbo
+			{ { -9.4, -5, 8.2, 3.8 }, { -13, -9.4, 6, 1.6 } }, -- tubarão
+			{ { -7.2, -5, 7.1, 5.5 } }, -- neon
+			{ { -7.4, -5, 7.4, 3.3 }, { -11.9, -7.4, 3.5, 3.6 } }, -- viatura
+			{ { -7.3, -5, 7.7, 3.3 }, { -11.4, -5, 3.6, 2.9 } }, -- pirata
+			{ { -9.8, -5, 8, 3.8 } }, -- robô
+			{ { -9.6, -5, 8.4, 4.3 } }, -- cofre
+			{ { -6, -5, 6.9, 3 } }, -- OVNI
+			{ { -6.6, -5, 9.6, 4.5 } }, -- ouro
+			{ { -6.4, -5, 9.2, 4.4 } }, -- diamante
+			{ { -12.6, -5, 4, 4 }, { -11, -5, 10, 2.3 } }, -- vulcão
+			{ { -10.6, -5, 10, 2.8 }, { -8.8, -7, 7.4, 5.1 } }, -- foguete
+			{ { -11.6, -5, 8.4, 3.9 } }, -- dragão
+		},
 		-- a tela do painel (parte D, Task 6): o SurfaceGui TreadmillScreen da Console, na placa ScreenBoard em cima do painel,
 		-- no SignPoint (o lugar que o Esteira do Blender deixou livre), virada para quem corre (+X): W de largura (z), H de
 		-- altura e Thick de grossura. A placa é invisível e não colide (o quadro do SurfaceGui faz o visual); na face do painel
@@ -748,6 +766,28 @@ Config.Treadmill = {
 		{ Price = 2500000, Rate = 3 },
 		{ Price = 25000000, Rate = 4 },
 	},
+	-- a cara da esteira muda com o nível (Shared/TreadmillLook): uma das 15 do Blender (Esteira1 a Esteira15), uma nova a cada 5 ou 6
+	-- níveis, e uma luz a mais na beirada da lona a cada nível. Color = as luzes e os efeitos, Belt = as setas que rolam na lona. O nome é
+	-- o texto TREAD_NAME_<n>
+	Stages = {
+		{ Level = 0, Color = { 255, 176, 92 }, Belt = { 214, 168, 120 } }, -- velha
+		{ Level = 6, Color = { 60, 190, 255 }, Belt = { 120, 200, 255 } }, -- academia
+		{ Level = 11, Color = { 255, 92, 60 }, Belt = { 255, 214, 50 } }, -- turbo
+		{ Level = 17, Color = { 60, 232, 220 }, Belt = { 255, 170, 190 } }, -- tubarão
+		{ Level = 23, Color = { 255, 60, 190 }, Belt = { 50, 236, 250 } }, -- neon
+		{ Level = 29, Color = { 70, 130, 255 }, Belt = { 255, 200, 61 } }, -- viatura
+		{ Level = 34, Color = { 255, 196, 60 }, Belt = { 255, 240, 214 } }, -- pirata
+		{ Level = 40, Color = { 40, 236, 206 }, Belt = { 255, 140, 36 } }, -- robô
+		{ Level = 46, Color = { 90, 236, 120 }, Belt = { 110, 230, 130 } }, -- cofre
+		{ Level = 51, Color = { 140, 255, 90 }, Belt = { 120, 255, 70 } }, -- OVNI
+		{ Level = 57, Color = { 255, 214, 80 }, Belt = { 255, 214, 80 } }, -- ouro
+		{ Level = 63, Color = { 110, 232, 255 }, Belt = { 200, 150, 255 } }, -- diamante
+		{ Level = 69, Color = { 255, 110, 30 }, Belt = { 255, 130, 40 } }, -- vulcão
+		{ Level = 74, Color = { 170, 120, 255 }, Belt = { 80, 210, 255 } }, -- foguete
+		{ Level = 80, Color = { 255, 200, 50 }, Belt = { 110, 255, 150 } }, -- dragão
+	},
+	RunRate = 6, -- avisos "estou correndo" por segundo por jogador (o remoto TreadmillRun)
+	RunFresh = 2.5, -- s: sem aviso novo por este tempo, o servidor entende que ele parou
 }
 
 ---------------------------------------------------------------------
@@ -1091,6 +1131,25 @@ Config.FX.Escape = {
 	Skate = { Lean = 0.34, LeanRate = 0.12, Ease = 7 }, -- tomba até Lean rad; LeanRate = rad de tombo por rad/s de curva; Ease = pressa
 	Bomb = { Release = 0.22, Roll = 0.2, Ahead = 2.6 }, -- a bomba sai da mão, rola e estoura (s, s, studs)
 	Hide = { From = 3.4, Arc = 2.6 }, -- o pulo para dentro: começa a From studs da lixeira e sobe Arc studs no meio
+}
+-- A esteira na tela (TreadmillFX e TreadmillRun; contas no Shared/TreadmillLook): as luzes dos trilhos (Lamps de cada lado, a LampEdge
+-- da ponta e LampUp acima da lona), as setas que rolam (somem a ArrowFade studs da ponta), a corrida (Toward = o cosseno do ângulo
+-- até o painel que ainda conta como correr; Pull traz para o meio), a barra da tela e a festa de cada nível
+Config.FX.Treadmill = {
+	Far = 110, LowFar = 50, Scan = 0.2, Lamps = 6, LampEdge = 0.75, LampUp = 0.05, LampIn = 0.24, LampSize = { 0.8, 0.14, 0.3 }, LampOff = { 58, 62, 78 },
+	Arrows = 5, ArrowEdge = 0.35, ArrowFade = 1.2, ArrowAlpha = 0.1, ArrowSize = { 2.2, 0.05, 0.46 }, ArrowAngle = 32,
+	-- as peças que se mexem: Spin = radianos por segundo, Fast = vezes isso correndo, Axis = em que x gira o enfeite de cada esteira (o
+	-- mesmo spin_axes do models.json), Bob = quanto sobe; Glint = brilhos por segundo a mais em cada esteira
+	Move = { Spin = 1.1, Fast = 2.6, Bob = 0.45, BobRate = 2.4, Blink = 2, BlinkAlpha = 0.35, Flame = 22, Axis = { [5] = -5.95, [9] = -7.1, [10] = -6.8, [11] = -5.8, [12] = -5.7, [14] = -7.9 }, Glint = 0.45 },
+	Toward = 0.35, Pull = 2.5, PullMax = 5, Refresh = 1, SparkRate = { 4, 30 },
+	Ring = { Size = 15, Time = 0.6 }, Burst = 26, NewBurst = 60, UpTime = 1.5, NewTime = 2.6, Punch = 6,
+	-- o "+10" com o tênis: um a cada Every s correndo; vale o que a barra encheu nesse tempo, vezes Points (só para o número ser bonito)
+	Step = { Every = 0.4, Points = 25, Life = 0.9, Rise = 2.6, Spread = 2.6, High = { 0.6, 3.2 }, W = 150, H = 46, Far = 60 },
+	-- a placa de melhorar o treino, ao lado da própria esteira (no frame dela): só o dono vê
+	Sign = { X = -1, Z = 6.8, Turn = 35, W = 5, H = 3.1, Up = 3.1, Far = 70 },
+	Tag = { W = 260, H = 74, Up = 1.4, Far = 90 }, -- o nome e o "+10/passo" em cima de cada esteira
+	-- a barra de baixo: à esquerda (Left de largura) o tênis e a velocidade de agora, bem grande; à direita o nome, o nível e quanto falta
+	Bar = { W = 500, H = 106, Left = 150, Bottom = 118, TouchBottom = 26 },
 }
 Config.FX.Shake.Smoke = 0.2
 Config.FX.Shake.Slip = 0
@@ -1932,16 +1991,17 @@ Config.Natal = {
 
 ---------------------------------------------------------------------
 -- A LOJA de Robux (Shared/StoreRules, Game/Store, StorePanel, PartyFX). Só visual: ninguém fica mais forte.
--- Id = 0 e On = false: não está à venda, e sem nada à venda o botão da LOJA nem aparece. Os números entram quando o dono criar cada
--- item no Roblox (nunca inventar um). Price é só o preço escrito enquanto o Roblox não responde: quem manda é o preço do item lá.
+-- Id = 0 e On = false: não está à venda, e sem nada à venda o botão da LOJA nem aparece. Os números são os que o dono criou na
+-- experiência 10768216418 (lugar 72045209584971), a do jogo no ar: nunca inventar um, nunca publicar com Id = 0. Price é
+-- só o preço escrito enquanto o Roblox não responde: quem manda é o preço do item lá.
 ---------------------------------------------------------------------
 Config.Store = {
 	Order = { "Vip", "Skate", "Party", "Private" }, -- a ordem na tela
 	Items = {
-		Vip = { Kind = "Pass", Id = 0, Price = 149 },
-		Skate = { Kind = "Pass", Id = 0, Price = 99 },
+		Vip = { Kind = "Pass", Id = 2132713781, Price = 149 },
+		Skate = { Kind = "Pass", Id = 2128976122, Price = 99 },
 		-- Seconds: quanto a festa dura; Gap: o respiro entre duas; Keep: quantos recibos ficam no save de cada jogador
-		Party = { Kind = "Product", Id = 0, Price = 49, Seconds = 25, Gap = 4, Keep = 40 },
+		Party = { Kind = "Product", Id = 3750728327, Price = 49, Seconds = 25, Gap = 4, Keep = 40 },
 		Private = { Kind = "Page", On = false, Price = 49 }, -- compra-se na página do jogo: aqui é só o aviso
 	} :: { [string]: any },
 	UseRate = 4, -- pedidos ao remoto Store por segundo por jogador

@@ -14,8 +14,8 @@ import time
 
 import requests
 
-UNIVERSE = 10788648688
-PLACE = 106982818972766
+UNIVERSE = 10768216418
+PLACE = 72045209584971
 BASE = "https://apis.roblox.com/cloud/v2"
 
 

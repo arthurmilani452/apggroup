@@ -159,6 +159,24 @@ if not soundFxLoaded then
 	warn("[ClientMain] SoundFX falhou ao carregar:", SoundFX)
 	SoundFX = { Start = function() end }
 end
+-- A esteira: as luzes, as setas e a festa de cada base (TreadmillFX, enfeite) e a corrida na própria (TreadmillRun). Se a corrida falhar ao
+-- carregar, o nível novo vira só um aviso
+local treadFxLoaded, TreadmillFX = pcall(function()
+	return require(script.Parent:WaitForChild("TreadmillFX"))
+end)
+if not treadFxLoaded then
+	warn("[ClientMain] TreadmillFX falhou ao carregar:", TreadmillFX)
+	TreadmillFX = { Start = function() end }
+end
+local treadRunLoaded, TreadmillRun = pcall(function()
+	return require(script.Parent:WaitForChild("TreadmillRun"))
+end)
+if not treadRunLoaded then
+	warn("[ClientMain] TreadmillRun falhou ao carregar:", TreadmillRun)
+	TreadmillRun = { Start = function() end, Update = function() end, Level = function()
+		FX.Sound("LevelUp")
+	end }
+end
 -- Som de fundo de cada lugar (Task 23): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ele (em silêncio)
 local ambienceLoaded, Ambience = pcall(function()
 	return require(script.Parent:WaitForChild("Ambience"))
@@ -291,6 +309,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	end
 	WorldSigns.SetSnapshot(snapshot) -- só guarda o State (o "Reabre em" lê o Cooldowns)
 	Natal.SetSnapshot(snapshot) -- também só guarda (o presente do dia)
+	pcall(TreadmillRun.Update, snapshot) -- a placa de melhorar o treino (preço e o "!")
 	local tutorialOk, tutorialErr = pcall(TutorialUI.Update, snapshot)
 	if not tutorialOk then
 		warn("[ClientMain] tutorial falhou:", tutorialErr)
@@ -594,14 +613,17 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 			end
 		end
 	elseif kind == "TreadmillLevel" and type(data) == "table" then
-		-- nível novo da esteira (parte D): "Velocidade +0,2!"; no último, a velocidade máxima
-		local sep = if Locale.Language() == "pt" then "," else "."
+		-- nível novo da esteira: a festa na tela; no último, também o aviso da velocidade máxima
+		local ok, err = pcall(TreadmillRun.Level, data)
+		if not ok then
+			warn("[ClientMain] nível da esteira falhou:", err)
+		end
 		local level, speed = tonumber(data.level) or 0, tonumber(data.speed) or 0
-		FX.Sound("LevelUp") -- só o dono recebe o Event: sem posição
-		if level >= Config.Treadmill.MaxLevel then
-			toast(Locale.T("TREADMILL_LEVEL_MAX", { speed = Format.Number(speed, if speed % 1 == 0 then 0 else 1, "", sep) }), "good")
-		else
-			toast(Locale.T("TREADMILL_LEVEL_UP", { per = Format.Number(Config.Treadmill.Per, 1, "", sep) }), "good")
+		if level >= Config.Treadmill.MaxLevel or not treadRunLoaded or not ok then
+			local sep = if Locale.Language() == "pt" then "," else "."
+			toast(if level >= Config.Treadmill.MaxLevel
+				then Locale.T("TREADMILL_LEVEL_MAX", { speed = Format.Number(speed, if speed % 1 == 0 then 0 else 1, "", sep) })
+				else Locale.T("TREADMILL_LEVEL_UP", { per = Format.Number(Config.Treadmill.Per, 1, "", sep) }), "good")
 		end
 	elseif kind == "Unlocked" and type(data) == "table" and type(data.shopId) == "string" then
 		-- estabelecimento novo: só se o jogador está na praça (a compra é no Ferro-Velho); fecha o painel antes
@@ -693,6 +715,10 @@ for name, start in
 		EscapeFX = EscapeFX.Start,
 		RobberyFX = RobberyFX.Start,
 		SoundFX = SoundFX.Start,
+		TreadmillFX = TreadmillFX.Start,
+		TreadmillRun = function()
+			TreadmillRun.Start(gui)
+		end,
 		MuseumGame = MuseumGame.Start,
 		EscapeBar = function()
 			EscapeBar.Start(gui)

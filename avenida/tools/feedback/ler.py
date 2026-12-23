@@ -19,7 +19,7 @@ import unicodedata
 
 import requests
 
-UNIVERSE = 10788648688
+UNIVERSE = 10768216418
 STORE = "Feedback_v1"
 BASE = f"https://apis.roblox.com/datastores/v1/universes/{UNIVERSE}/standard-datastores/datastore/entries"
 NO_PERMISSION = ("sem permissão: a chave da API não tem Data Stores (ler entradas) neste universo; "

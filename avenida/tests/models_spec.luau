@@ -67,6 +67,14 @@ return function(t)
 	ok, result, tries = run(9, 0)
 	t.check(not ok and tries == 1, "sem Retries, uma tentativa só")
 	local src = t.readFile("avenida/src/ServerScriptService/Game/Models.luau")
+	-- as esteiras dos níveis ficam só no servidor: cada tela recebe as das bases, e não as 15
+	for i in t.require("ReplicatedStorage/Shared/Config").Treadmill.Stages do
+		t.eq(MN.ServerOnly("Esteira" .. i), true, "Esteira" .. i)
+	end
+	for _, name in { "Esteira", "Casa1", "Cofre", "Esteira1x" } do
+		t.eq(MN.ServerOnly(name), false, name)
+	end
+	t.check(src:find("ModelNames.ServerOnly(name)", 1, true) ~= nil, "o Models separa pelo ModelNames.ServerOnly")
 	t.check(src:find("ModelNames.Retry(function()", 1, true) ~= nil and src:find("Config.ModelsLoad, task.wait)", 1, true) ~= nil,
 		"o Models carrega pelo ModelNames.Retry")
 end

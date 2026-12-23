@@ -1,7 +1,8 @@
 --[[
 	Models: os modelos 3D do Blender (avenida/art/blender) dentro do jogo.
 	- Init carrega cada Config.Models[nome] que tiver ID (InsertService:LoadAsset, em pcall) para
-	  ReplicatedStorage > Models3D com esse nome. Se já existir um modelo com o mesmo nome (importado à mão
+	  ReplicatedStorage > Models3D com esse nome (os de ModelNames.ServerOnly, as esteiras dos níveis, para ServerStorage >
+	  Models3D: a tela de cada jogador só recebe as que estão no mapa). Se já existir um modelo com o mesmo nome (importado à mão
 	  no Studio), ele vale e o ID é ignorado. Os pedidos saem todos juntos (um por thread) e o Init espera no
 	  máximo Config.ModelsLoad.Wait segundos: um asset lento não segura a partida (o que chegar depois do prazo
 	  ainda entra em Models3D, para quem montar depois). Um LoadAsset que falha tenta de novo (ModelNames.Retry:
@@ -18,6 +19,7 @@
 
 local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local ModelNames = require(ReplicatedStorage.Shared.ModelNames)
@@ -34,14 +36,14 @@ function Models.Natal(): boolean
 	return natal :: boolean
 end
 
-local function folder(): Folder
-	local found = ReplicatedStorage:FindFirstChild("Models3D")
+local function folder(place: Instance): Folder
+	local found = place:FindFirstChild("Models3D")
 	if found and found:IsA("Folder") then
 		return found
 	end
 	local created = Instance.new("Folder")
 	created.Name = "Models3D"
-	created.Parent = ReplicatedStorage
+	created.Parent = place
 	return created
 end
 
@@ -151,7 +153,7 @@ local function prepare(target: Folder, name: string, size: number?)
 end
 
 function Models.Init()
-	local target = folder()
+	local shared, server = folder(ReplicatedStorage), folder(ServerStorage)
 	local names = {}
 	for name in Config.Models do
 		table.insert(names, name)
@@ -163,6 +165,7 @@ function Models.Init()
 	local pending = 0
 	for _, name in names do
 		local id = Config.Models[name]
+		local target = if ModelNames.ServerOnly(name) then server else shared
 		if type(id) == "number" and id > 0 and not target:FindFirstChild(name) then
 			pending += 1
 			task.spawn(function()

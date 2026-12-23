@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.join(REPO, "tools"))
 import roblox_assets  # noqa: E402
 
 PLACE_FILE = os.path.join(AVENIDA, "place", "AvenidaDoAssalto.rbxlx")
-PLACE_ID = 106982818972766
+PLACE_ID = 72045209584971
 GROUP = "group:869887016"
 STATE = os.path.join(HERE, "pacote.json")
 OUT = os.path.join(HERE, "out")
