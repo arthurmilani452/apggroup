@@ -211,6 +211,7 @@ class Exporter:
         self.alarms = {}  # parte D, Task 9: {ShopId: {lights: [índices em lights], alarm: {pos, size, light}}}
         self.posts = {}  # parte C, Task 4: os postos policiais {zona: {pos, size}} (render.mjs --policia posa os policiais neles)
         self.sirens = []  # parte C, Task 3: os giroflex da viatura: [{pos, size, color, which}] (render.mjs --sirene=<1|2> acende um)
+        self.roofs = {}  # o telhado em bloco de cada loja: {número da peça: ShopId} (a neve do --natal)
         self.robbery = {}  # parte D, Task 8: {ShopId: {register: {pos, size, hide}, loot: [{slot, rarity, pos}]}}
 
     def part(self, item, props, path):
@@ -228,6 +229,8 @@ class Exporter:
         cast = props.get("CastShadow")
         cast = 0 if (cast is not None and cast.text == "false") else 1
         if transparency < 0.999:
+            if path[-1] == "Roof" and path[1] in ("Shops", "SmallShops"):
+                self.roofs[len(self.parts)] = path[2]
             if attributes(props).get("NightGlow") is True:
                 self.glows.append(len(self.parts))
             self.parts.append([shape, *[round(v, 3) for v in p], *[round(v, 5) for v in r], *[round(v, 3) for v in size],
@@ -688,9 +691,12 @@ def natal(root, swaps):
             return json.load(f)
 
 
-def dress(data, xmas):
+def dress(data, xmas, roofs):
     """Veste a cena já exportada de Natal, como o Game/Natal faz no servidor: a árvore no lugar do chafariz (sem a estátua nem os jatos
     d'água), as peças da Config.Natal.Scene e o Ladrão Noel, o xadrez de neve, a neve pousada nas copas e telhados e a que cai."""
+    for k, shop in roofs.items():  # os telhados em bloco das lojas dos bairros nevados
+        if shop in xmas["roofs"]:
+            data["parts"][k][16] = (xmas["roof"][0] << 16) + (xmas["roof"][1] << 8) + xmas["roof"][2]
     statue = {s["model"] for s in data["swaps"] if s["name"] == "EstatuaMascote"}
     data["swaps"] = [s for s in data["swaps"] if s["model"] not in statue]
     keep = [k for k, p in enumerate(data["parts"]) if not (len(p) > 20 and p[20] in statue)]
@@ -710,6 +716,7 @@ def dress(data, xmas):
             s["snow"] = xmas["snow"][s["name"]]
     for area in data["checker"]:
         area["key"] = xmas["ground"].get(area["key"], area["key"])
+    data["terrain"]["colors"].update(xmas["terrain"])
     data["weather"] = xmas["weather"]
     if data["critters"]:
         data["critters"]["hats"] = xmas["hats"]
@@ -759,7 +766,7 @@ def export(place, out_path, bases=True, xmas=False):
                 critters=critters(place), closed=ex.closed, alarms=dict(shops=ex.alarms, siren=siren_config(root)),
                 sirens=ex.sirens, posts=ex.posts, robbery=dict(shops=ex.robbery, config=robbery_config(root)))
     if xmas:
-        dress(data, natal(root, data["swaps"]))
+        dress(data, natal(root, data["swaps"]), ex.roofs)
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(data, f, separators=(",", ":"))
     cols = len(ground["cells"]) if ground else 0
