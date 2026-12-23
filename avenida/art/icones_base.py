@@ -1,8 +1,8 @@
 """
 Ícones das telas: as cinco linhas do painel MINHA BASE (casa, cercado, farm, esteira e folego), os botões do canto (celular,
 ajustes e opiniao), o Museu do Sol na lista de golpes (museu) e os itens da fuga (fumaca, casca_banana e skate: os próprios
-modelos do mapa, do blender/Fuga.py, arredondados só na foto) e as cinco lojinhas (a fachada e o marco do mapa, do
-blender/Lojinhas.py). Os outros são modelos 3D próprios, renderizados no Blender (Cycles, CPU) com
+modelos do mapa, do blender/Fuga.py, arredondados só na foto), as cinco lojinhas (a fachada e o marco do mapa, do
+blender/Lojinhas.py) e o Natal (presente e noel: a caixa e a cabeça do Ladrão Noel do blender/Natal.py). Os outros são modelos 3D próprios, renderizados no Blender (Cycles, CPU) com
 fundo transparente e o contorno escuro dos outros ícones do jogo. São só imagem: não viram modelo do mapa. Saída:
 avenida/art/icons/<nome>.png, 512 × 512.
 
@@ -21,6 +21,7 @@ import bmesh  # noqa: E402  (depois do bpy)
 import lowpoly as lp  # noqa: E402
 import Fuga  # noqa: E402  (depois do bpy)
 import Lojinhas  # noqa: E402
+import Natal  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 from PIL import Image, ImageFilter  # noqa: E402
 
@@ -314,11 +315,61 @@ def lojinha(shop, wall, door, roof_scale, hands=None):
     return make
 
 
+def shape_alca(bm, comprido, meia_altura, largura, grossura, passos=64, volta=20):
+    """Uma alça de laço ao longo de +X, com o nó na origem: a fita larga e fina que vai e volta em gota, estreita no nó e larga na ponta."""
+    aneis = []
+    for i in range(passos):
+        g = 2 * math.pi * i / passos
+
+        def linha(g):
+            longe = (1 - math.cos(g)) / 2
+            return Vector((comprido * longe, meia_altura * math.sin(g) * max(longe, 0) ** 0.7, 0)), longe
+        meio, longe = linha(g)
+        rumo = (linha(g + 0.02)[0] - linha(g - 0.02)[0]).normalized()
+        fora = Vector((rumo.y, -rumo.x, 0))
+        lar, gro = largura * (0.42 + 0.58 * longe ** 0.8) / 2, grossura * (0.7 + 0.3 * longe) / 2
+        anel = []
+        for j in range(volta):  # o corte da fita: um retângulo de cantos redondos
+            a = 2 * math.pi * j / volta
+            c, d = math.cos(a), math.sin(a)
+            anel.append(bm.verts.new(meio + fora * gro * math.copysign(abs(c) ** 0.6, c) + Vector((0, 0, 1)) * lar * math.copysign(abs(d) ** 0.45, d)))
+        aneis.append(anel)
+    for a, b in zip(aneis, aneis[1:] + aneis[:1]):
+        for j in range(volta):
+            bm.faces.new((a[j], a[(j + 1) % volta], b[(j + 1) % volta], b[j]))
+
+
+def presente():
+    """A caixa de presente do Natal: a do mapa, com as cores e o laço dela, desenhada aqui com as curvas lisas e o laço maior."""
+    m = lp.Model("presente", limit=10**9, view=(0.62, 0.52, -1.2), sharp=math.radians(50))
+    m.box("Caixa", Natal.VERMELHO, (2.6, 1.9, 2.6), (0, 0.95, 0), bevel=0.14, segments=4)
+    m.box("Tampa", Natal.VERMELHO, (2.95, 0.72, 2.95), (0, 2.1, 0), bevel=0.2, segments=5)
+    for x, z in ((0.72, 0.0), (0.0, 0.72)):  # a fita em cruz, da caixa e da tampa
+        m.box("Fita", Natal.OURO, (x or 2.7, 1.9, z or 2.7), (0, 0.98, 0), bevel=0.06, segments=2)
+        m.box("Fita", Natal.OURO, (x or 3.07, 0.79, z or 3.07), (0, 2.12, 0), bevel=0.2, segments=5)
+    # o laço: duas alças de fita em gota, as pontas deitadas na tampa e o nó
+    for s in (-1, 1):
+        m.add("Laco", Natal.OURO, shape_alca, lp.place((s * 0.08, 2.78, 0), (0, 90 - s * 90, s * 35)), comprido=1.75, meia_altura=0.52, largura=1.05, grossura=0.3)
+        m.box("Laco", Natal.OURO, (1.2, 0.12, 0.5), (s * 0.66, 2.6, -0.62), (0, s * 42, -s * 6), bevel=0.05, segments=3)
+    m.sphere("Laco", Natal.OURO, 0.42, (0, 2.8, 0), scale=(1.0, 0.92, 1.2), segments=28, rings=16)
+    return m
+
+
+def noel():
+    """A cabeça do Ladrão Noel do mapa, com a barra do gorro mais fofa."""
+    m = Natal.Enfeite("noel", view=(0.3, 0.12, -1.2))
+    q = Natal.Quadro(m)
+    Natal.cabeca(q)
+    q.quadro((0, 3.82, 0.03), rot=(-8, 0, -4)).torus("Pele", Natal.NEVE, 0.9, 0.2, segments=24, tube_segments=8)
+    return m
+
+
 ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "folego": folego, "celular": celular, "ajustes": ajustes,
          "opiniao": opiniao, "museu": museu, "fumaca": item_da_fuga(Fuga.bomba_fumaca, (0.55, 0.35, -1.2)),
          "casca_banana": item_da_fuga(Fuga.casca_banana, (0.5, 0.75, -1.2)), "skate": item_da_fuga(Fuga.skate, (1.25, 0.85, -0.75)),
          "padaria": lojinha("Padaria", lp.rgb(240, 150, 70), WOOD_DARK, 1.75), "sorveteria": lojinha("Sorveteria", lp.rgb(255, 170, 190), lp.rgb(20, 150, 150), 1.55), "brinquedos": lojinha("Brinquedos", lp.rgb(90, 160, 245), RED, 1.6),
-         "arcade": lojinha("Arcade", lp.rgb(110, 70, 215), DARKER, 1.7), "relojoaria": lojinha("Relojoaria", lp.rgb(50, 110, 92), DARKER, 1.65, {"Ponteiro": 60, "PonteiroMin": -60})}
+         "arcade": lojinha("Arcade", lp.rgb(110, 70, 215), DARKER, 1.7), "relojoaria": lojinha("Relojoaria", lp.rgb(50, 110, 92), DARKER, 1.65, {"Ponteiro": 60, "PonteiroMin": -60}),
+         "presente": presente, "noel": item_da_fuga(noel, (0.3, 0.12, -1.2))}
 
 
 def render(model, path):
