@@ -2159,6 +2159,160 @@ def desenho_resumo_e(desenho, pasta):
 DESENHOS["50_acabamento"] = desenho_resumo_e  # junta ao registro de cima (a 50_acabamento, fechamento da parte E)
 
 
+# ---- 57_modelos_fuga e 57b_modelos_angulos: as peças da fuga e do ranking (art/blender/Fuga.py e Ranking.py)
+# Cada modelo como sai no FBX (sem as faces escondidas e com o verso das faces invisível, como no Roblox), rendido no Blender. No
+# painel, a lista da tela é POSADA (no jogo quem escreve é a SurfaceGui da peça Screen).
+# nome: (script, a câmera da frente, a do outro lado, quanto a câmera se afasta)
+MODELOS_FUGA = {
+    "BombaFumaca": ("Fuga", (0.3, 0.42, -1.4), (-1.2, 0.5, 0.9), 4.1), "CascaBanana": ("Fuga", (0.75, 0.6, -1.3), (-0.4, 1.5, 1.0), 4.4),
+    "Skate": ("Fuga", (1.3, 0.75, -0.9), (-1.25, 0.12, -0.5), 3.4), "LixeiraEsconde": ("Fuga", (0.6, 0.4, -1.4), (-1.2, 0.6, 0.8), 3.8),
+    "ArbustoEsconde": ("Fuga", (0.4, 0.4, -1.4), (-1.3, 0.5, 0.8), 3.8), "PainelRanking": ("Ranking", (0.5, 0.12, -1.4), (-0.7, 0.3, 1.3), 3.6),
+    "Coroa": ("Ranking", (0.45, 0.45, -1.4), (-1.0, 1.1, 0.9), 3.8),
+}
+
+
+class _ComoNoRoblox:
+    """Um ou mais modelos [(Model, x)] para o _foto: o realize() põe na cena o que vai para o FBX (sem as faces escondidas), com o
+    verso das faces invisível e sem a Pivot, lado a lado no eixo X. O chão vem do _foto (add)."""
+
+    def __init__(self, lp, modelos, posar=None):
+        self.lp, self.modelos, self.posar, self.chao = lp, modelos, posar, None
+
+    def add(self, label, color, *resto, **medidas):
+        self.chao = color
+
+    def realize(self):
+        import bpy
+
+        lp = self.lp
+        malhas = []
+        for modelo, x in self.modelos:
+            objetos = modelo.realize()
+            modelo.lighten(objetos)
+            for obj in objetos:
+                if obj.name != lp.PIVOT:
+                    malhas.append((obj.name, [tuple(v.co) for v in obj.data.vertices], [tuple(q.vertices) for q in obj.data.polygons],
+                                   [tuple(n.vector) for n in obj.data.corner_normals], x))
+        extra = lp.Model("Posado")
+        if self.posar:
+            self.posar(lp, extra)
+        extra.realize()  # limpa a cena e põe o que é só da foto
+        for nome, pontos, faces, normais, x in malhas:
+            malha = bpy.data.meshes.new(nome)
+            malha.from_pydata([(px + x, py, pz) for px, py, pz in pontos], [], faces)
+            malha.polygons.foreach_set("use_smooth", [True] * len(faces))
+            malha.normals_split_custom_set(normais)
+            partes = nome.split(".")[0].split("_")
+            mat = lp.make_material(nome, tuple(int(partes[1][i:i + 2], 16) for i in (0, 2, 4)), partes[2] if len(partes) > 2 else "")
+            nos, liga = mat.node_tree.nodes, mat.node_tree.links
+            verso, vazio, mistura = nos.new("ShaderNodeNewGeometry"), nos.new("ShaderNodeBsdfTransparent"), nos.new("ShaderNodeMixShader")
+            liga.new(verso.outputs["Backfacing"], mistura.inputs["Fac"])
+            liga.new(nos.get("Principled BSDF").outputs[0], mistura.inputs[1])
+            liga.new(vazio.outputs[0], mistura.inputs[2])
+            liga.new(mistura.outputs[0], nos.get("Material Output").inputs["Surface"])
+            malha.materials.append(mat)
+            bpy.context.scene.collection.objects.link(bpy.data.objects.new(nome, malha))
+        bpy.ops.mesh.primitive_circle_add(vertices=64, radius=90, fill_type="NGON")
+        bpy.context.object.data.materials.append(lp.make_material("Chao", self.chao, ""))
+        bpy.context.scene.view_settings.exposure = -0.4
+        bpy.context.scene.cycles.max_bounces = 3
+
+
+def _lista_posada(lp, extra):
+    """A lista dos três primeiros na tela do painel, só para a foto: a medalha com o número, a barra do nome e a do dinheiro."""
+    for k, (cor, largura) in enumerate((((255, 200, 61), 5.4), ((206, 214, 230), 4.6), ((226, 150, 96), 5.0))):
+        y = 9.35 - 2.75 * k
+        # quem olha de frente vê o +X à esquerda
+        extra.cylinder("Medalha", lp.rgb(*cor), 0.1, 0.95, pos=(4.4, y, -0.5), axis="Z", segments=40)
+        extra.text("Numero", lp.rgb(30, 36, 70), str(k + 1), 1.5, 0.05, pos=(4.4, y, -0.58))
+        for texto, x, w, tom in (("Nome", -2.9, largura, (240, 244, 255)), ("Dinheiro", 3.2, 2.2, (92, 220, 130))):
+            barra = lp.rounded_outline([(x, y - 0.42), (x + w, y - 0.42), (x + w, y + 0.42), (x, y + 0.42)], 0.4, steps=6)
+            extra.prism(texto, lp.rgb(*tom), [(-u, v) for u, v in reversed(barra)], 0.06, pos=(0, 0, -0.5), plane="XY")
+
+
+def _modelo(lp, nome):
+    import importlib
+
+    script = MODELOS_FUGA[nome][0] if nome in MODELOS_FUGA else {"Lixeira": "Rua", "Arbusto2": "Natureza"}[nome]
+    return next(m for m in importlib.import_module(script).build() if m.name == nome)
+
+
+def _enquadrar(caixas, rumo, longe):
+    """A câmera e o alvo que põem a caixa inteira no quadro, olhando de `rumo`."""
+    lo = [min(c[0][k] for c in caixas) for k in range(3)]
+    hi = [max(c[1][k] for c in caixas) for k in range(3)]
+    alvo = [(a + b) / 2 for a, b in zip(lo, hi)]
+    n = math.sqrt(sum(v * v for v in rumo))
+    d = math.dist(lo, hi) / 2 * longe
+    return [a + v / n * d for a, v in zip(alvo, rumo)], alvo
+
+
+FUGA_FOTO = dict(tamanho=(1120, 630), amostras=14, chao=(126, 150, 190))  # um pouco maior que o cartão da folha
+
+
+def desenhos_modelos_fuga(pasta):
+    lp, _, _ = _blender()
+    os.makedirs(pasta, exist_ok=True)
+    for nome, (_, frente, _, longe) in MODELOS_FUGA.items():
+        m = _modelo(lp, nome)
+        s = m.stats()
+        cam, alvo = _enquadrar([(s["min"], s["max"])], frente, longe)
+        _foto(lp, _ComoNoRoblox(lp, [(m, 0)], _lista_posada if nome == "PainelRanking" else None), os.path.join(pasta, f"{nome}.png"), cam, alvo,
+              **FUGA_FOTO)
+    # os esconderijos do lado do objeto de hoje, na mesma escala
+    fila, caixas = [], []
+    for nome, x in (("Lixeira", 3.2), ("LixeiraEsconde", 1.5), ("Arbusto2", -1.6), ("ArbustoEsconde", -5.4)):
+        m = _modelo(lp, nome)
+        s = m.stats()
+        fila.append((m, x))
+        caixas.append(([s["min"][0] + x, *s["min"][1:]], [s["max"][0] + x, *s["max"][1:]]))
+    cam, alvo = _enquadrar(caixas, (0.05, 0.3, -1.4), 3.1)
+    _foto(lp, _ComoNoRoblox(lp, fila), os.path.join(pasta, "troca.png"), cam, alvo, **FUGA_FOTO)
+
+
+def desenhos_modelos_angulos(pasta):
+    lp, _, _ = _blender()
+    os.makedirs(pasta, exist_ok=True)
+    for nome, (_, frente, outro, longe) in MODELOS_FUGA.items():
+        for k, rumo in enumerate((frente, outro), 1):
+            m = _modelo(lp, nome)
+            s = m.stats()
+            cam, alvo = _enquadrar([(s["min"], s["max"])], rumo, longe)
+            _foto(lp, _ComoNoRoblox(lp, [(m, 0)]), os.path.join(pasta, f"{nome}_{k}.png"), cam, alvo, **FUGA_FOTO)
+
+
+DESENHOS["modelos_fuga"] = desenhos_modelos_fuga
+DESENHOS["modelos_angulos"] = desenhos_modelos_angulos
+FOLHAS.append(dict(
+    nome="57_modelos_fuga", titulo="Peças novas: a fuga e o ranking", desenhos="modelos_fuga", colunas=2,
+    subtitulo="Sete modelos 3D novos, redondos, no estilo dos bichinhos e dos itens das lojas: cinco para fugir da polícia e dois para o ranking.",
+    fotos=[
+        ("BombaFumaca", None, [], "Bomba de fumaça|Redonda, com o pavio, a faísca acesa e uma nuvenzinha dos dois lados"),
+        ("CascaBanana", None, [], "Casca de banana|Aberta em quatro gomos no chão, com as pontinhas marrons"),
+        ("Skate", None, [], "Skate|Pontas viradas para cima, lixa com um raio e rodinhas turquesa; o boneco vai em cima"),
+        ("LixeiraEsconde", None, [], "Lixeira de se esconder|A tampa entreaberta e dois olhinhos espiando lá de dentro"),
+        ("ArbustoEsconde", None, [], "Arbusto de se esconder|Mais cheio, com um vão escuro no meio e florzinhas"),
+        ("troca", None, [], "Antes e depois, na mesma escala|A lixeira e o arbusto de hoje, cada um com o novo à direita dele"),
+        ("PainelRanking", None, [], "Painel do ranking (lista posada)|Moldura dourada, luzinhas e uma coroa no topo"),
+        ("Coroa", None, [], "Coroa do primeiro lugar|Para usar na cabeça: cinco pontas de bolinha e pedras redondas"),
+    ],
+    nota="Sobre as fotos"
+         "|As fotos são do programa que faz os modelos (Blender), não do jogo rodando: a luz do jogo é um pouco diferente."
+         "|A lista na tela do painel é só para a foto: no jogo aparecem os jogadores de verdade."
+         "|A lixeira e o arbusto novos têm quase o mesmo tamanho e ficam no mesmo lugar dos de hoje."
+         "|Cada peça da fuga tem até 600 triângulos; o painel e a coroa, até 1.200: leves para o celular."),
+)
+FOLHAS.append(dict(
+    nome="57b_modelos_angulos", titulo="Peças novas de dois lados", desenhos="modelos_angulos", colunas=2,
+    subtitulo="Cada uma das sete peças da folha 57 vista de frente e do outro lado.",
+    fotos=[(f"{nome}_{k}", None, [], f"{titulo}|{lado}")
+           for nome, titulo in (("BombaFumaca", "Bomba de fumaça"), ("CascaBanana", "Casca de banana"), ("Skate", "Skate"),
+                                ("LixeiraEsconde", "Lixeira de se esconder"), ("ArbustoEsconde", "Arbusto de se esconder"),
+                                ("PainelRanking", "Painel do ranking"), ("Coroa", "Coroa do primeiro lugar"))
+           for k, lado in ((1, "De frente"), (2, "Do outro lado"))],
+))
+
+
 def main(argv):
     sem_fotos = "--sem-fotos" in argv
     nomes = [a for a in argv if a != "--sem-fotos"]

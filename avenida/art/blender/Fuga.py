@@ -110,11 +110,6 @@ def shape_sticker(bm, center, radius, direction, outline, lift, inner=0.55):
     shape_loft(bm, rings, end=on(0, 0, lift))
 
 
-def bezier(a, b, c, d, t):
-    k = 1 - t
-    return tuple(k ** 3 * a[i] + 3 * k * k * t * b[i] + 3 * k * t * t * c[i] + t ** 3 * d[i] for i in range(len(a)))
-
-
 # ---------------------------------------------------------------------------
 # bomba de fumaça
 # ---------------------------------------------------------------------------
@@ -126,7 +121,7 @@ def cloud_outline(size):
         for k in range(steps):
             a = math.radians(a0 + (a1 - a0) * k / (steps - 1))
             pts.append((size * (cx + r * math.cos(a)), size * (cy + r * math.sin(a))))
-    return pts
+    return pts + [(0.22 * size, -0.44 * size), (-0.22 * size, -0.44 * size)]  # a base acompanha a curva da bola
 
 
 def bomba_fumaca():
@@ -172,7 +167,8 @@ def casca_banana():
             p = out * u + Vector((0, y, 0))
             outer.append([p - side * w - n * 0.1 * w / 0.3, p - side * w * 0.55 + n * 0.05, p + side * w * 0.55 + n * 0.05,
                           p + side * w - n * 0.1 * w / 0.3, p - n * 0.03])
-            inner.append([p - side * (w + 0.045) - n * (0.1 * w / 0.3 + 0.02), p + side * (w + 0.045) - n * (0.1 * w / 0.3 + 0.02), p - n * 0.09])
+            rim = w + (0.045 if i < 4 else -0.02)  # a bordinha creme, que some perto da ponta
+            inner.append([p - side * rim - n * (0.1 * w / 0.3 + 0.02), p + side * rim - n * (0.1 * w / 0.3 + 0.02), p - n * 0.09])
         tip = out * (reach + 0.06) + Vector((0, lift + 0.03, 0))
         m.add("Casca", peel, shape_loft, rings=outer, start=out * 0.02 + Vector((0, top - 0.04, 0)), end=tip)
         m.add("Dentro", cream, shape_loft, rings=inner[1:-1], start=out * 0.2 + Vector((0, top - 0.12, 0)), end=out * reach + Vector((0, lift - 0.03, 0)))
@@ -253,26 +249,24 @@ def arbusto_esconde():
     for label in LEAF:  # cada tom é uma MeshPart só dele, que a âncora repinta
         m.separate(label)
 
-    def puff(label, r, pos, scale=(1, 1, 1), seed=0):
-        m.blob(label, LEAF[label], r, pos=pos, scale=scale, subdivisions=2, lumps=0.05, seed=seed, floor=0.0)
-
-    def small(label, r, pos, scale=(1, 1, 1)):
-        m.sphere(label, LEAF[label], r, pos=pos, scale=scale, segments=7, rings=4)
+    def puff(label, r, pos, segments=8, rings=5, scale=(1, 1, 1)):
+        m.sphere(label, LEAF[label], r, pos=pos, scale=scale, segments=segments, rings=rings)
 
     cx = 0.42  # o meio do Arbusto2, que tem a bola menor no +X: o vão fica no meio da largura toda
-    m.sphere("FolhaEscura", LEAF["FolhaEscura"], 0.9, pos=(cx + 0.02, 0.9, 0.56), segments=8, rings=5)
-    puff("Folha", 0.82, (cx - 0.9, 0.76, 0.12), seed=5)
-    puff("Folha", 0.79, (cx + 0.92, 0.74, 0.12), seed=7)
-    puff("FolhaClara", 0.8, (cx - 0.05, 1.5, 0.2), scale=(1.25, 0.96, 1.05), seed=9)
+    puff("FolhaEscura", 0.9, (cx + 0.02, 0.9, 0.56))
+    puff("Folha", 0.82, (cx - 0.9, 0.79, 0.12))
+    puff("Folha", 0.79, (cx + 0.92, 0.76, 0.12))
+    puff("FolhaClara", 0.76, (cx + 0.3, 1.52, 0.2))
+    puff("FolhaClara", 0.6, (cx - 0.52, 1.46, 0.1))
     # a moldura do vão: um arco de bolotas pequenas na frente
-    small("Folha", 0.44, (cx - 0.02, 1.4, -0.56), scale=(1.15, 0.9, 1))
-    small("FolhaClara", 0.42, (cx - 0.66, 1.04, -0.62))
-    small("FolhaClara", 0.4, (cx + 0.66, 1.06, -0.6))
-    small("FolhaEscura", 0.42, (cx - 0.86, 0.4, -0.72))
-    small("FolhaEscura", 0.4, (cx + 0.86, 0.38, -0.72))
+    puff("Folha", 0.44, (cx - 0.02, 1.4, -0.56), 7, 4, scale=(1.15, 0.9, 1))
+    puff("FolhaClara", 0.42, (cx - 0.66, 1.04, -0.62), 7, 4)
+    puff("FolhaClara", 0.4, (cx + 0.66, 1.06, -0.6), 7, 4)
+    puff("FolhaEscura", 0.42, (cx - 0.86, 0.4, -0.72), 6, 4)
+    puff("FolhaEscura", 0.4, (cx + 0.86, 0.38, -0.72), 6, 4)
     # o vão escuro, onde o boneco se enfia
-    m.dome("Vao", lp.rgb(14, 32, 24), 0.64, 0.36, pos=(cx, 0.62, -0.3), rot=(-90, 0, 0), segments=8, rings=2)
-    for pos in ((cx - 0.72, 1.62, -0.42), (cx + 0.4, 1.96, -0.44)):  # florzinhas, como as do Arbusto3
+    m.dome("Vao", lp.rgb(14, 32, 24), 0.64, 0.36, pos=(cx, 0.62, -0.3), rot=(-90, 0, 0), segments=6, rings=2)
+    for pos in ((cx - 1.27, 1.24, -0.45), (cx + 0.5, 1.92, -0.4)):  # florzinhas fora do eixo: lado a lado viram olhos
         m.sphere("Florzinha", lp.rgb(255, 150, 200), 0.15, pos=pos, segments=5, rings=3)
     return m
 
