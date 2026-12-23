@@ -4,6 +4,7 @@ Confere o Ferro-Velho, o cartão da entrega, a rota, o celular e os outros pain�
 
     python3 avenida/tools/smoke/screens_check.py                 # roda e confere (sai com 1 se algo falhar)
     python3 avenida/tools/smoke/screens_check.py --dump <a.json> # também grava a árvore das telas, para desenhar o estudo de composição
+    python3 avenida/tools/smoke/screens_check.py --natal         # só a parte do Natal (as luzes, a placa, o aviso, a música e o cartão)
 
 Os módulos são os de avenida/src. O que só existe na tela de um jogador (o jogador, teclas, controle, RenderStepped, o convite de compra ao
 servidor) entra como dublê; o "toque" chama a função que o botão recebeu. Não exercitado: o dedo num botão, o som, o tamanho numa tela de
@@ -22,7 +23,7 @@ import museum_check  # noqa: E402
 
 CLIENT = os.path.join(game_check.SRC, "StarterPlayer", "StarterPlayerScripts")
 MODULES = ("UISound", "Skin", "UIKit", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "BasePanel",
-           "Wayfinder", "RouteGuide", "PhonePanel", "Hud", "TutorialUI", "EscapeBar", "MuseumScreen")
+           "Wayfinder", "RouteGuide", "PhonePanel", "Hud", "TutorialUI", "EscapeBar", "MuseumScreen", "Natal")
 FAKES = ("Players", "GuiService", "UserInputService", "RunService", "ContextActionService", "ProximityPromptService")
 WEAPONS = ("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola")
 
@@ -50,6 +51,9 @@ def client_source(name):
         text = swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Escape", 20) :: any', "_G.Tela.Escape :: any", name)
     if name == "Hud":  # a zona do jogador vem do ZoneLight (luz do mapa): aqui, sempre o Deserto
         text = swap(text, 'require(script.Parent:WaitForChild("ZoneLight"))', "{ Current = function() return 3 end }", name)
+    if name == "Natal":  # o alarme da base e a câmera são da tela do jogador; Eye conta quantas vezes o laço olhou
+        text = swap(text, 'require(script.Parent:WaitForChild("Alarm"))', "_G.Tela.Alarm", name)
+        text = swap(text, "Workspace.CurrentCamera", "_G.Tela.Eye()", name)
     return text
 
 
@@ -62,7 +66,7 @@ def shared_sources():
     return items
 
 
-def build_script():
+def build_script(body=None):
     game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in ("Models", "Registry")]
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(shared_sources()),
@@ -70,11 +74,26 @@ def build_script():
         "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in MODULES]),
         "local ICONS_WITHOUT_ID = { " + ", ".join(f'"{n}"' for n in icons_without_id()) + " }",
         "local WEAPONS = {" + ", ".join(f'"{w}"' for w in WEAPONS) + "}",
-        museum_check.HEAD, BODY,
+        'local NATAL_TEXT = game:GetService("HttpService"):JSONDecode(' + game_check.long_string(json.dumps(NATAL_TEXT, ensure_ascii=False)) + ")",
+        museum_check.HEAD, PRELUDE, body or BODY,
     ])
 
 
-BODY = r"""
+# Os textos do Natal como estão no plano: valem só enquanto o Strings.luau não tem a chave (o test_natal_tela.py confere que são iguais)
+NATAL_TEXT = {
+    "pt": {
+        "NATAL_READY": "PRESENTE DO DIA", "NATAL_WAIT": "VOLTE AMANHÃ", "NATAL_CALL": "O Ladrão Noel tem um presente para você na praça!",
+        "NATAL_TITLE": "PRESENTE {n}", "NATAL_THANKS": "VALEU!", "NATAL_TOMORROW": "Amanhã: {what}", "NATAL_LAST": "Feliz Ano Novo!",
+    },
+    "en": {
+        "NATAL_READY": "TODAY'S GIFT", "NATAL_WAIT": "COME BACK TOMORROW", "NATAL_CALL": "Robber Claus has a gift for you at the plaza!",
+        "NATAL_TITLE": "GIFT {n}", "NATAL_THANKS": "THANKS!", "NATAL_TOMORROW": "Tomorrow: {what}", "NATAL_LAST": "Happy New Year!",
+    },
+}
+
+
+# os dublês, o kit vestido, as ferramentas de achar e tocar, e a árvore da tela em JSON: a mesma base das duas corridas (BODY e NATAL)
+PRELUDE = r"""
 ---------------------------------------------------------------------
 -- dublês
 ---------------------------------------------------------------------
@@ -116,7 +135,9 @@ _G.Tela = {
 		GetFocusedTextBox = function() return nil end, GetLastInputType = function() return Enum.UserInputType.Touch end, GetPropertyChangedSignal = function() return signal() end },
 	RunService = { RenderStepped = step, Heartbeat = game:GetService("RunService").Heartbeat, IsClient = function() return true end, BindToRenderStep = function() end, UnbindFromRenderStep = function() end },
 	ContextActionService = { BindActionAtPriority = function(_, name, fn) binds[name] = fn end, BindAction = function(_, name, fn) binds[name] = fn end, UnbindAction = function(_, name) binds[name] = nil end },
-	ProximityPromptService = { PromptTriggered = signal() },
+	ProximityPromptService = { PromptTriggered = signal(), PromptButtonHoldBegan = signal(), PromptButtonHoldEnded = signal() },
+	Alarm = { On = false, IsActive = function() return _G.Tela.Alarm.On end },
+	Eye = function() return nil end,
 	Buy = { InvokeServer = function(_, kind, id) table.insert(calls, { kind, id }) return answer(kind, id) end },
 	Escape = { InvokeServer = function(_, action) table.insert(escapes, action) return escapeAnswer(action) end },
 }
@@ -277,7 +298,9 @@ local function shot(name) out.shots[name] = { w = view.X, h = view.Y, lang = Loc
 local function find(name) return panels:FindFirstChild(name, true) end
 local function tap(name) press[find(name)]() end
 local function settle() task.wait(M.CloseTime + 0.12) end
+"""
 
+BODY = r"""
 local ok, err = pcall(function()
 	Locale.Set("pt")
 	JunkShop.Start()
@@ -783,6 +806,316 @@ playerGui:Destroy() body:Destroy() map:Destroy() plots:Destroy() Client:Destroy(
 return HttpService:JSONEncode(out)
 """
 
+# O Natal (StarterPlayerScripts/Natal), numa corrida à parte: --natal roda só esta
+NATAL = r"""
+local ok, err = pcall(function()
+	Locale.Set("pt")
+	local Natal, Rules = require(Client.Natal), require(Shared.NatalScreenRules)
+	local Strings = require(Shared.Strings)
+	for lang, words in NATAL_TEXT do for k, v in words do if Strings[lang][k] == nil then Strings[lang][k] = v end end end
+	local now = function() return Workspace:GetServerTimeNow() end
+	Config.Natal = { GiverAt = { 0, 1.3, 8.2 }, Until = now() + 10 * 86400 } -- os campos que a tela lê, com o fim longe
+	-- a câmera do jogador, e quantas vezes o laço olhou para ela
+	local eye, looks = { CFrame = CFrame.new(0, 10, 40) }, 0
+	_G.Tela.Eye = function() looks += 1 return eye end
+	local function look(x) eye.CFrame = CFrame.new(x, 10, 40) end
+	-- primeiro sem as imagens e os sons novos: a tela tem de funcionar igual
+	local art = { presente = AssetIds.presente, noel = AssetIds.noel }
+	AssetIds.presente, AssetIds.noel, AssetIds.som_natal_presente, AssetIds.som_natal_caixinha = nil, nil, nil, nil
+
+	-- a praça: a árvore dentro do chafariz
+	local decor = Instance.new("Folder") decor.Name, decor.Parent = "PlazaDecor", map
+	local fountain = Instance.new("Model") fountain.Name, fountain.Parent = "PlazaFountain", decor
+	local lamps, painted = {}, 0
+	local function lamp(parent, group, color)
+		local p = Instance.new("Part")
+		p.Name, p.Anchored, p.CanCollide, p.Color = `Luz{group}_{color}_Neon`, true, false, Color3.fromHex(color)
+		p:GetPropertyChangedSignal("Color"):Connect(function() painted += 1 end)
+		table.insert(lamps, { part = p, group = group, hex = string.lower(color) })
+		p.Parent = parent
+		return p
+	end
+	local tree = Instance.new("Model") tree.Name = "Model3D"
+	for g, color in { "FF3B3B", "FFC83D", "3DA5FF" } do lamp(tree, g, color) end
+	local leaf = Instance.new("Part") leaf.Name, leaf.Anchored, leaf.Color, leaf.Parent = "Folhas_1F7A3A", true, Color3.fromHex("1F7A3A"), tree
+	tree.Parent = fountain
+	local function bright() -- os grupos com todas as lâmpadas acesas, e se alguma acesa está fora do grupo
+		local on, off = {}, {}
+		for _, l in lamps do if l.part.Color:ToHex() == l.hex then on[l.group] = true else off[l.group] = true end end
+		local list = ""
+		for g = 1, 3 do if on[g] and not off[g] then list ..= g elseif on[g] then list ..= "?" end end
+		return list
+	end
+	local function watch(seconds) -- { quais padrões apareceram, quantas pinturas, quantas olhadas }
+		local seen, p0, l0 = {}, painted, looks
+		local t0 = os.clock()
+		while os.clock() - t0 < seconds do seen[bright()] = true task.wait(0.05) end
+		local list = {}
+		for k in seen do table.insert(list, k) end
+		table.sort(list)
+		return table.concat(list, " "), painted - p0, looks - l0
+	end
+
+	-- 1) sem o evento nada liga
+	local gui = Instance.new("ScreenGui") gui.Name, gui.Parent = "AvenidaToasts", playerGui
+	local column = UIKit.create("Frame", { Name = "Toasts", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 72), Size = UDim2.fromOffset(440, 200), BackgroundTransparency = 1, Parent = gui },
+		{ UIKit.create("UIListLayout", { Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }) })
+	local order = 0
+	local client = function() return Workspace:FindFirstChild("NatalClient") end
+	player:SetAttribute("Tutorial", 2) -- o aviso espera o tutorial (a conferência dele vem depois)
+	Workspace:SetAttribute("Natal", nil)
+	Natal.SetSnapshot(snapshot({ Natal = { Count = 0, Ready = true } }))
+	task.spawn(Natal.Start, { Host = column, Order = function() order += 1 return order end })
+	task.wait(0.6)
+	r.off = client() == nil and looks == 0 and painted == 0 and bright() == "123"
+
+	-- 2) as luzes
+	Workspace:SetAttribute("Natal", true)
+	task.wait(0.3)
+	r.lampsNear = { watch(2.4) }
+	r.leaf = leaf.Color:ToHex() == "1f7a3a"
+	-- a cena e os varais chegam depois, peça por peça; uma lâmpada apagada que sai e volta não esquece a cor dela
+	local scene = Instance.new("Folder") scene.Name, scene.Parent = "Natal", map
+	local wire = Instance.new("Model") wire.Name, wire.Parent = "Varal", scene
+	task.wait(0.1)
+	for g, color in { "7CFF5B", "FF7AC8", "FFF4D6" } do lamp(wire, g, color) end
+	local out1 = lamps[1].part
+	while bright() == "1" do task.wait(0.05) end
+	out1.Parent = nil task.wait(0.05) out1.Parent = tree
+	r.lampsLate = watch(2)
+	look(500) task.wait(0.4)
+	r.lampsFar = { watch(3) }
+	look(0) task.wait(1.2)
+	player:SetAttribute("LessMotion", true) task.wait(0.4)
+	r.lampsCalm = { watch(1.5) }
+	player:SetAttribute("LessMotion", false)
+
+	-- 3) a placa
+	local sign = client():FindFirstChild("NatalSign", true)
+	local function words() return if sign.Enabled then sign.Plate.Title.Text .. (if sign.Plate.Left.Visible then " / " .. sign.Plate.Left.Text else "") else "" end
+	task.wait(0.3)
+	local function signAt() return { math.round(sign.Adornee.Position.X * 10) / 10, math.round(sign.Adornee.Position.Z * 10) / 10 } end
+	r.signAt = signAt()
+	r.signReady = words()
+	r.signDrawn = sign.Gift:IsA("Frame") and #sign.Gift:GetChildren() >= 7 and sign.Gift.Visible
+	local function swings() local a = sign.Gift.Rotation task.wait(0.25) return math.abs(sign.Gift.Rotation - a) > 1 end
+	r.signSwings = swings()
+	look(400) task.wait(1.3) r.signFar = not swings()
+	look(0) task.wait(1.2)
+	player:SetAttribute("LessMotion", true) task.wait(0.3) r.signCalm = not swings() and sign.Gift.Rotation == 0
+	player:SetAttribute("LessMotion", false)
+	-- o Ladrão Noel chega: a placa vai para cima dele
+	local thief = Instance.new("Model") thief.Name = "LadraoNoel" thief:SetAttribute("Model3D", "LadraoNoel")
+	thief.Parent = scene
+	local foot = Instance.new("Part") foot.Name, foot.Anchored, foot.CFrame, foot.Parent = "Anchor", true, CFrame.new(3, 1.3, 9), thief
+	task.wait(0.3)
+	r.signMoved = signAt()
+	Natal.SetSnapshot(snapshot({ Natal = { Count = 1, Ready = false, NextAt = now() + 5 * 3600 + 12 * 60 + 30 } })) task.wait(0.3)
+	r.signWait = words()
+	r.signWaitArt = sign.Gift.Visible == false
+	Natal.SetSnapshot(snapshot({ Natal = { Count = 1, Ready = false, NextAt = now() + 1.5 } })) task.wait(0.3)
+	r.signSoon = words() task.wait(1.6) r.signMidnight = words()
+	Natal.SetSnapshot(snapshot({ Natal = { Count = 15, Ready = false } })) task.wait(0.3)
+	r.signLast = words()
+	Natal.SetSnapshot(snapshot()) task.wait(0.3)
+	r.signNone = words()
+
+	-- 4) o aviso: uma vez, e só quando a tela está livre
+	local function notices() local n = 0 for _, c in column:GetChildren() do if c.Name == "NatalCall" then n += 1 end end return n end
+	Natal.SetSnapshot(snapshot({ Natal = { Count = 0, Ready = true } })) task.wait(0.5)
+	r.callTutorial = notices()
+	local title = Instance.new("ScreenGui") title.Name, title.Parent = "AvenidaTitle", playerGui
+	player:SetAttribute("Tutorial", 6) task.wait(0.5)
+	r.callTitle = notices()
+	title:Destroy()
+	require(Client.SettingsPanel).Open() task.wait(0.5)
+	r.callPanel = notices()
+	PanelKit.CloseCurrent() settle() task.wait(0.4)
+	r.call = notices() == 1 and column.NatalCall:FindFirstChild("Text").Text
+	r.callOrder = column:FindFirstChild("NatalCall") and column.NatalCall.LayoutOrder
+	task.wait(7.4)
+	r.callGone = notices()
+
+	-- 5) a caixinha de música: sem o ID, silêncio; com ele, toca perto, para longe, e obedece ao botão do som de fundo
+	local music = function() return client():FindFirstChild("NatalMusic", true) end
+	r.musicNone = music() == nil
+	AssetIds.som_natal_caixinha = AssetIds.som_bairro
+	local F = Config.Ambience.Fade + 0.4
+	task.wait(F)
+	local box = music()
+	local function level() return math.floor(box.Volume * 100 + 0.5) / 100 end
+	r.music = { level(), box.Playing, box.Looped, box.RollOffMaxDistance, box.Parent.Position.Magnitude < 20 }
+	player:SetAttribute("AmbienceOff", true) task.wait(F) r.musicOff = { level(), box.Playing }
+	player:SetAttribute("AmbienceOff", false) task.wait(F) r.musicBack = { level(), box.Playing }
+	look(150) task.wait(F + 1) r.musicFar = { level(), box.Playing }
+	look(0)
+
+	-- 6) o cartão
+	local gift = { number = 1, day = 20810, items = { { kind = "Money", amount = 5760 }, { kind = "Smoke", amount = 1 }, { kind = "Banana", amount = 1 } }, next = { { kind = "Money", amount = 5760 }, { kind = "Decoder", amount = 1, id = "Comum" } } }
+	local waits = {}
+	for _, w in { "Chased", "Carrying", "Hidden", "Alarm", "Holding", "Museum", "Panel" } do
+		if w == "Chased" then player:SetAttribute("Chased", true)
+		elseif w == "Carrying" then body:SetAttribute("Carrying", 900)
+		elseif w == "Hidden" then body:SetAttribute("Hidden", true)
+		elseif w == "Alarm" then _G.Tela.Alarm.On = true
+		elseif w == "Holding" then _G.Tela.ProximityPromptService.PromptButtonHoldBegan:Fire(nil, player)
+		elseif w == "Museum" then local g = Instance.new("ScreenGui") g.Name, g.Parent = "AvenidaMuseum", playerGui
+		else require(Client.SettingsPanel).Open() end
+		if w == "Chased" then task.spawn(Natal.Gift, gift) end
+		task.wait(0.6)
+		if find("NatalGift") then table.insert(waits, w) end
+		-- a trava seguinte entra antes de esta sair: o cartão nunca acha um buraco
+		local after = ({ Chased = "Carrying", Carrying = "Hidden", Hidden = "Alarm", Alarm = "Holding", Holding = "Museum", Museum = "Panel" })[w]
+		if after == "Carrying" then body:SetAttribute("Carrying", 900) elseif after == "Hidden" then body:SetAttribute("Hidden", true) elseif after == "Alarm" then _G.Tela.Alarm.On = true
+		elseif after == "Holding" then _G.Tela.ProximityPromptService.PromptButtonHoldBegan:Fire(nil, player)
+		elseif after == "Museum" then local g = Instance.new("ScreenGui") g.Name, g.Parent = "AvenidaMuseum", playerGui
+		elseif after == "Panel" then require(Client.SettingsPanel).Open() end
+		if w == "Chased" then player:SetAttribute("Chased", false)
+		elseif w == "Carrying" then body:SetAttribute("Carrying", 0)
+		elseif w == "Hidden" then body:SetAttribute("Hidden", nil)
+		elseif w == "Alarm" then _G.Tela.Alarm.On = false
+		elseif w == "Holding" then _G.Tela.ProximityPromptService.PromptTriggered:Fire(nil, player)
+		elseif w == "Museum" then for _, g in playerGui:GetChildren() do if g.Name == "AvenidaMuseum" then g:Destroy() end end
+		else PanelKit.CloseCurrent() end
+	end
+	r.cardWaits = table.concat(waits, " ")
+	settle() task.wait(0.35)
+	local function stage() return find("Stage") end
+	r.cardTitle = find("NatalGift") and find("TitlePlate").Title.Text
+	r.boxFirst = stage() ~= nil and stage():FindFirstChild("Gift") ~= nil and find("Primary") == nil and stage():FindFirstChild("Money") == nil
+	task.wait(0.3)
+	r.boxShakes = stage().Gift.Rotation ~= 0 and stage().Gift.Size.X.Offset > 216
+	local late = os.clock() + 2
+	while not stage():FindFirstChild("Burst") and os.clock() < late do task.wait() end
+	r.burst = stage():FindFirstChild("Burst") ~= nil
+	r.confetti = 0
+	for _, c in panels:GetChildren() do if c:IsA("Frame") and c.ZIndex == 50 then r.confetti += 1 end end
+	task.wait(1.6)
+	local function tiles() -- { "Money +$5.760", "Smoke x1 Bomba de fumaça", ... }, da esquerda para a direita
+		local list = {}
+		for _, c in stage():GetChildren() do if c:FindFirstChild("Amount") then table.insert(list, c) end end
+		table.sort(list, function(a, b) return a.Position.X.Offset < b.Position.X.Offset end)
+		for i, c in list do list[i] = (if c.Visible then "" else "(escondido) ") .. c.Name .. " " .. c.Amount.Text .. (if c:FindFirstChild("Item") then " " .. c.Item.Text else "") end
+		return table.concat(list, " | ")
+	end
+	r.tiles = tiles()
+	local function tomorrow() -- "Amanhã: [Money] $5.760 [Decoder] x1"
+		local list, words = find("Tomorrow").Row:GetChildren(), {}
+		table.sort(list, function(a, b) return (if a:IsA("GuiObject") then a.Position.X.Offset else 0) < (if b:IsA("GuiObject") then b.Position.X.Offset else 0) end)
+		for _, c in list do if c:IsA("ImageLabel") then table.insert(words, "[" .. c.Name .. "]") elseif c:IsA("TextLabel") then table.insert(words, c.Text) end end
+		return table.concat(words, " ")
+	end
+	r.tomorrow = tomorrow()
+	r.thanks = find("Primary"):FindFirstChildOfClass("TextLabel").Text
+	r.boxGone = stage():FindFirstChild("Gift") == nil and stage():FindFirstChild("Burst") == nil
+	r.bulbs = 0
+	for _, c in find("Header"):GetChildren() do if c.Name == "Bulb" then r.bulbs += 1 end end
+	tap("Primary") settle()
+	r.closed = find("NatalGift") == nil and binds.AvenidaNatalThanks == nil
+	-- fechou antes de a caixa abrir: um aviso diz o que veio
+	local told = #toasts
+	task.spawn(Natal.Gift, gift) task.wait(0.4)
+	PanelKit.CloseCurrent() settle() task.wait(1)
+	r.early = #toasts == told + 1 and toasts[#toasts]
+	-- menos movimento: abre de uma vez; no controle o VALEU! nasce escolhido, e o Enter fecha
+	player:SetAttribute("LessMotion", true)
+	_G.Tela.UserInputService.PreferredInput = Enum.PreferredInput.Gamepad
+	told = #toasts
+	Natal.Gift(gift)
+	r.calm = stage():FindFirstChild("Gift") == nil and tiles()
+	r.focus = _G.Tela.GuiService.SelectedObject == find("Primary")
+	_G.Tela.UserInputService.PreferredInput = Enum.PreferredInput.Touch
+	binds.AvenidaNatalThanks("x", Enum.UserInputState.Begin)
+	r.enter = find("NatalGift") == nil and #toasts == told
+	-- avisos tortos não quebram nada
+	r.junk = pcall(function()
+		Natal.Gift(nil) Natal.Gift("x") Natal.Gift({}) Natal.Gift({ number = "x", items = { 1, { kind = "Xis", amount = 2 }, { kind = "Money", amount = "9" } }, next = "z" })
+	end) and find("NatalGift") ~= nil and tiles() == ""
+	PanelKit.CloseCurrent() settle()
+
+	-- 7) o evento acaba com o jogador na praça: tudo sai e as lâmpadas ficam acesas; e volta se o servidor ligar de novo
+	Workspace:SetAttribute("Natal", false) task.wait(0.5)
+	local l0 = looks
+	task.wait(1.2)
+	r.over = client() == nil and bright() == "123" and looks == l0
+	-- com as imagens: o presente e o Ladrão Noel do kit no lugar dos desenhados
+	AssetIds.presente, AssetIds.noel = "estudo://presente", "estudo://noel"
+	images["estudo://presente"], images["estudo://noel"] = "presente", "noel"
+	Workspace:SetAttribute("Natal", true) task.wait(0.4)
+	sign = client() and client():FindFirstChild("NatalSign", true)
+	r.again = sign ~= nil and sign.Gift:IsA("ImageLabel")
+	order += 1
+	r.withArt = Natal.Notice(column, order).Gift:IsA("ImageLabel")
+	column.NatalCall:Destroy()
+	if not art.presente then AssetIds.presente, AssetIds.noel = nil, nil end -- nas fotos, o que o jogo tem hoje
+	Workspace:SetAttribute("Natal", false) task.wait(0.4)
+	Workspace:SetAttribute("Natal", true) task.wait(0.4)
+	sign = client():FindFirstChild("NatalSign", true)
+
+	-- as fotos, paradas
+	local money = { kind = "Money", amount = 5760 }
+	local gifts = {
+		{ "cartao", gift },
+		{ "cartao3", { number = 3, items = { money, { kind = "Parts", amount = 10 } }, next = { money, { kind = "Smoke", amount = 2 } } } },
+		{ "cartao5", { number = 5, items = { { kind = "Money", amount = 1254300 }, { kind = "Decoder", amount = 1, id = "Raro" } }, next = { money, { kind = "Smoke", amount = 1 }, { kind = "Banana", amount = 1 } } } },
+		{ "cartao_fim", { number = 14, items = { money, { kind = "Smoke", amount = 2 } } } },
+	}
+	local views = { { "pc", 1280, 720, "pt" }, { "pc_en", 1280, 720, "en" }, { "celular", 750, 381, "pt" }, { "celular_en", 750, 381, "en" }, { "empe", 390, 844, "pt" }, { "empe_en", 390, 844, "en" }, { "tablet", 1375, 1032, "pt" } }
+	for _, s in views do
+		view = Vector2.new(s[2], s[3])
+		Locale.Set(s[4])
+		player:SetAttribute("LessMotion", true)
+		for _, g in gifts do
+			if (g[1] ~= "cartao3" and g[1] ~= "cartao_fim") or s[4] == "pt" and s[1] ~= "tablet" then
+				Natal.Gift(g[2])
+				shot(s[1] .. "_" .. g[1])
+				PanelKit.CloseCurrent()
+			end
+		end
+		-- a caixa fechada, tremendo
+		if s[4] == "pt" and s[1] ~= "tablet" then
+			player:SetAttribute("LessMotion", false)
+			task.spawn(Natal.Gift, gift) task.wait(0.62)
+			shot(s[1] .. "_caixa")
+			PanelKit.CloseCurrent() settle()
+			player:SetAttribute("LessMotion", true)
+		end
+		-- o aviso, na coluna dos avisos
+		local old = column:FindFirstChildOfClass("UIScale")
+		if old then old:Destroy() end
+		UIKit.autoScale(column)
+		order += 1
+		local note = Natal.Notice(column, order)
+		out.shots[s[1] .. "_aviso"] = { w = view.X, h = view.Y, lang = s[4], tree = round(dump(gui)) }
+		note:Destroy()
+		-- a placa, do tamanho que ela tem a 14, 40 e 100 studs (campo de visão de 70 graus); em pé, uma linha por estado, sem a do meio
+		if s[1] ~= "tablet" then
+			player:SetAttribute("LessMotion", false)
+			local wall = Instance.new("ScreenGui") wall.Parent = playerGui
+			for i, state in { { Ready = true }, { NextAt = now() + 5 * 3600 + 12 * 60 + 30 }, {} } do
+				Natal.SetSnapshot(snapshot({ Natal = { Count = 1, Ready = state.Ready == true, NextAt = state.NextAt } }))
+				task.wait(0.35)
+				local tall = view.Y > view.X
+				for j, d in if tall then { 14, 100 } else { 14, 40, 100 } do
+					local at = if tall then (if j == 1 then UDim2.fromScale(0.5, i / 4) else UDim2.fromScale((i - 0.5) / 3, 0.93)) else UDim2.fromScale((i - 0.5) / 3, ({ 0.3, 0.68, 0.9 })[j])
+					local px = view.Y / (2 * d * math.tan(math.rad(35)))
+					local size = sign.Size
+					local frame = UIKit.create("Frame", { Name = "Placa", AnchorPoint = Vector2.new(0.5, 0.5), Position = at, BackgroundTransparency = 1, Skin = false,
+						Size = UDim2.fromOffset(size.X.Scale * px + size.X.Offset, size.Y.Scale * px + size.Y.Offset), Parent = wall })
+					for _, c in sign:GetChildren() do c:Clone().Parent = frame end
+				end
+			end
+			out.shots[s[1] .. "_placa"] = { w = view.X, h = view.Y, lang = s[4], tree = round(dump(wall)) }
+			wall:Destroy()
+		end
+	end
+	Workspace:SetAttribute("Natal", nil)
+end)
+r.err = if ok then false else tostring(err)
+playerGui:Destroy() body:Destroy() map:Destroy() plots:Destroy() Client:Destroy()
+return HttpService:JSONEncode(out)
+"""
+
 
 def skin_fit(shots):
     """As imagens cortadas em nove: a soma das bordas que não esticam tem de caber no objeto (onde o tamanho dele é em pixels)."""
@@ -880,23 +1213,93 @@ def check(result):
     spots = get("counters") or {}
     row(spots.get("pc_rota") == [0, 0, 8, 334] and all((spots.get(k) or [0] * 4)[:3] == [1, 1, -8] for k in ("celular_rota", "empe_rota")),
         f"o canto de cima à direita fica para a lista de jogadores do Roblox: lá os contadores vão para baixo dos botões; no celular, onde ela começa escondida, ficam na direita ({spots.get('pc_rota')}, {spots.get('celular_rota')})")
-    errors = [q for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(JunkShop|Models|ClientMain|PanelKit|Hud|RouteGuide|TutorialUI|PhonePanel|EscapeBar)", q["text"])]
-    row(not errors, f"o Output fica sem erro nem aviso {[q['text'][:200] for q in errors[:4]]}")
+    errors = output_errors(result)
+    row(not errors, f"o Output fica sem erro nem aviso {errors}")
+    return lines, bad
+
+
+def output_errors(result):
+    found = [q for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(JunkShop|Models|ClientMain|PanelKit|Hud|RouteGuide|TutorialUI|PhonePanel|EscapeBar|Natal)", q["text"])]
+    return [q["text"][:200] for q in found[:4]]
+
+
+def check_natal(result):
+    lines, bad = [], 0
+
+    def row(ok, text):
+        nonlocal bad
+        bad += 0 if ok else 1
+        lines.append(("ok     " if ok else "FALHOU ") + "Natal: " + text)
+
+    r = result["r"]
+    get = r.get
+
+    def pair(key):  # (o que se viu, quantas pinturas, quantas olhadas do laço)
+        seen, painted, looks = (get(key) or [None, 99, 99])[:3]
+        return seen, painted, looks
+
+    row(not get("err"), f"tudo monta sem erro {get('err') or ''}")
+    row(get("off") is True, "sem o evento nada liga: nem pasta, nem laço, nem pintura")
+    seen, painted, looks = pair("lampsNear")
+    row(seen == "1 2 3" and 6 <= painted <= 12 and looks <= 14 and get("leaf") is True,
+        f"perto da árvore um grupo aceso por vez, nos três ({seen}); em 2,4 s, {painted} pinturas e {looks} voltas do laço; só as lâmpadas mudam")
+    row(get("lampsLate") == "1 2 3", f"os varais que chegam depois entram na mesma roda, e a lâmpada que sai e volta não perde a cor ({get('lampsLate')})")
+    seen, painted, looks = pair("lampsFar")
+    row(seen == "123" and painted <= 6 and looks <= 4, f"a 500 studs ficam todas acesas e paradas: em 3 s, {painted} pinturas e {looks} voltas ({seen})")
+    seen, painted, _ = pair("lampsCalm")
+    row(seen == "123" and painted == 0, f"menos movimento: todas acesas, paradas ({seen}, {painted} pinturas)")
+    row(get("signReady") == "PRESENTE DO DIA" and get("signDrawn") is True and get("signSwings") is True and get("signAt") == [0, 8.2],
+        f"a placa diz que tem presente, e ele balança ({get('signReady')}, em {get('signAt')})")
+    row(get("signFar") is True and get("signCalm") is True, "longe, ou com menos movimento, o presente da placa para")
+    row(get("signMoved") == [3, 9], f"quando o Ladrão Noel chega a placa vai para cima dele ({get('signMoved')})")
+    row(get("signWait") == "VOLTE AMANHÃ / 5h 12min" and get("signWaitArt") is True and re.fullmatch(r"VOLTE AMANHÃ / 0:0[12]", get("signSoon") or "") is not None and get("signMidnight") == "PRESENTE DO DIA",
+        f"já pegou: o tempo que falta; na virada do dia ela muda sozinha ({get('signWait')}, {get('signSoon')}, {get('signMidnight')})")
+    row(get("signLast") == "Feliz Ano Novo!" and get("signNone") == "", f"no último presente, a despedida; sem o Natal no State, sem placa ({get('signLast')})")
+    row(get("callTutorial") == 0 and get("callTitle") == 0 and get("callPanel") == 0 and get("call") == NATAL_TEXT["pt"]["NATAL_CALL"] and get("callOrder") == 1 and get("callGone") == 0,
+        f"o aviso espera o tutorial, a tela de título e os painéis, aparece uma vez e sai sozinho ({get('call')})")
+    row(get("musicNone") is True, "sem o ID do som, silêncio e nenhum erro")
+    row(get("music") == [0.3, True, True, 70, True] and get("musicOff") == [0, False] and get("musicBack") == [0.3, True] and get("musicFar") == [0, False],
+        f"a caixinha toca na árvore, some a 70 studs, para longe e obedece ao Som de fundo ({get('music')}, {get('musicOff')}, {get('musicBack')}, {get('musicFar')})")
+    row(get("cardWaits") == "", f"o cartão espera fuga, malote, esconderijo, alarme, botão segurado, Museu e painel aberto (furou: {get('cardWaits') or 'nenhum'})")
+    row(get("cardTitle") == "PRESENTE 1" and get("boxFirst") is True and get("boxShakes") is True, f"primeiro a caixa fechada, tremendo ({get('cardTitle')})")
+    row((get("confetti") or 0) >= 40 and get("burst") is True and get("boxGone") is True and get("bulbs") == 11, f"abre com estouro e confete ({get('confetti')} papéis, {get('bulbs')} lampadinhas)")
+    row(get("tiles") == "Money +$5.760 | Smoke x1 Bomba de fumaça | Banana x1 Casca de banana" and get("tomorrow") == "Amanhã: [Money] $5.760 [Decoder] x1" and get("thanks") == "VALEU!",
+        f"mostra o que veio e o de amanhã ({get('tiles')} / {get('tomorrow')})")
+    row(get("closed") is True and get("early") == "$5.760 + Bomba de fumaça + Casca de banana", f"VALEU! fecha; fechado antes de abrir a caixa, um aviso diz o que veio ({get('early')})")
+    row(get("calm") == get("tiles") and get("focus") is True and get("enter") is True, "menos movimento: abre de uma vez; no controle o VALEU! nasce escolhido e o Enter fecha")
+    row(get("junk") is True, "presente torto não quebra")
+    row(get("over") is True and get("again") is True and get("withArt") is True, "o evento acaba e tudo sai (lâmpadas acesas, laço parado); volta se ligar de novo, com os ícones novos")
+    sliced, tight = skin_fit(result.get("shots") or {})
+    row(sliced > 100 and not tight, f"as bordas do kit cabem nos cartões e botões ({sliced} imagens; apertadas: {tight[:6]})")
+    errors = output_errors(result)
+    row(not errors, f"o Output fica sem erro nem aviso {errors}")
     return lines, bad
 
 
 def main():
-    script = build_script()
+    only_natal = "--natal" in sys.argv
+    script = build_script(NATAL if only_natal else None)
     if "--script" in sys.argv:
         print(script)
         return 0
-    result = game_check.run_one("das telas", script, "120s")
-    if result is None:
-        return 1
+    result = {"shots": {}}
+    lines, bad = [], 0
+    for name, body, judge in (("das telas", None, check), ("do Natal", NATAL, check_natal)):
+        if only_natal and body is None:
+            continue
+        one = game_check.run_one(name, build_script(body), "180s")
+        if one is None:
+            return 1
+        more, worse = judge(one)
+        lines, bad = lines + more, bad + worse
+        result = {**one, **result, "shots": {**result["shots"], **one["shots"]}}
     if "--dump" in sys.argv:
         with open(sys.argv[sys.argv.index("--dump") + 1], "w", encoding="utf-8") as f:
             json.dump(result, f, ensure_ascii=False)
-    lines, bad = check(result)
+    if only_natal:
+        print("\n".join(lines))
+        print(f"\n{len(lines) - bad} ok, {bad} falharam")
+        return 1 if bad else 0
     import anim_check  # as animações, os efeitos da fuga e as cenas: uma corrida à parte (precisa de um boneco de verdade)
     more, worse = anim_check.run()
     lines, bad = lines + more, bad + worse
