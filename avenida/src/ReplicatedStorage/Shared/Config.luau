@@ -656,8 +656,6 @@ Config.Combat = {
 	WallModelAlpha = 0.98, -- caixas do muro de tijolo quando um modelo 3D (Cerca3) faz o visual: quase invisíveis, mas abaixo do SeeThrough (golpe e tiro não passam)
 	KnockSpeedPerStud = 6, -- empurrão: velocidade horizontal = studs do Config.Weapons x isto
 	KnockLift = 18, -- e um pulinho na vertical (studs/s)
-	SwingTime = 0.12, -- tempo do balanço da arma/braço (s), só na tela de quem ataca
-	SwingAngle = 80, -- graus do balanço
 	MinAim = 0.5, -- tiro com a mira a menos disto da cabeça (studs) é ignorado (sem gastar bala nem o intervalo)
 	KnockGroundRay = 60, -- nocaute no ar: procura o chão até tantos studs abaixo da raiz
 	KnockGroundSlack = 0.5, -- e desce o personagem até ele se estiver mais alto que isto (studs)
@@ -945,7 +943,8 @@ Config.FX = {
 	ShakeRange = 30, -- tremida pequena só se o efeito for tão perto do jogador (studs)
 	ShakeTime = 0.25,
 	Shake = { Default = 0.25, Laser = 0, CameraSpot = 0, BagGlow = 0, Shout = 0, Throw = 0, Decoder = 0.12, Siren = 0.15, Pistons = 0.4, Heist = 0, Hit_TacoAluminio = 0.5, Hit_Pistola = 0.35, Bounce = 0, Flip = 0,
-		Tchaching = 0, Gaveta = 0, Notas = 0 }, -- os do segurar E (RobberyFX, Task 8) tocam 4 vezes por segurar: sem tremer
+		Tchaching = 0, Gaveta = 0, Notas = 0, -- os do segurar E (RobberyFX, Task 8) tocam 4 vezes por segurar: sem tremer
+		Swing = 0 }, -- o golpe de cada ataque (só a animação do corpo)
 	Folder = "AvenidaFX", -- pasta local (só na tela) das partes dos efeitos
 	VFXEmitCount = 20, -- EmitCount padrão dos emissores de ReplicatedStorage/VFX
 	VFXMinLife = 1, -- tempo mínimo até apagar o modelo clonado (s)
@@ -961,6 +960,7 @@ Config.FX = {
 		Guard = { Color = { 255, 90, 90 }, Size = 0.8, Count = 10, Speed = 14 },
 	},
 	HitLife = 0.5,
+	GuardReach = 9, -- o soco do segurança: o aviso Hit_Guard só diz onde acertou; bate o mais perto dali, até tantos studs
 	-- sirene da loja (o alarme com cara de filme, parte D, Task 9): o farol que gira em cima da peça Alarm (Color, SpinSpeed em
 	-- rad/s, a SpotLight com Range/Angle/Brightness e os dois fachos, Beam, de Shaft studs e ShaftWidth de largura na ponta) e
 	-- Tint, a cor das luzes da loja enquanto o alarme toca (voltam à cor delas no fim)

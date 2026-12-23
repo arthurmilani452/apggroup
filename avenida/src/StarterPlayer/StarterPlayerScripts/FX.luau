@@ -8,8 +8,10 @@
 	Todo efeito também toca o som do nome e dá uma tremida pequena se acontece perto do jogador (Config.FX.ShakeRange).
 	"Gráficos baixos" (atributo LowGfx do jogador): não cria partículas nem luzes; mantém sons, estrelas, balões e anéis (e o
 	farol da sirene sem luz).
-	Nomes: Siren, Pistons, Decoder, Dizzy, Hit_<arma|Guard>, Throw, Tracer, Shout, CameraSpot, Laser, CashRain, BagGlow, Bounce, Flip,
+	Nomes: Siren, Pistons, Decoder, Dizzy, Swing, Hit_<arma|Guard>, Throw, Tracer, Shout, CameraSpot, Laser, CashRain, BagGlow, Bounce, Flip,
 	Notas (e, só com som e o modelo do VFX Studio, Tchaching e Gaveta).
+	Corpo (F-7, o BodyAnim toca): Swing é o golpe de outro jogador (quem ataca já viu o seu na hora do clique); o Hit_Guard faz o
+	segurança mais perto bater; o Dizzy balança o segurança tonto (o dos jogadores segue o atributo Knocked, no BodyAnim).
 	Sirene (parte D, Task 9): as luzes da loja ficam vermelhas pelo alarme e voltam, um farol gira em cima da peça Alarm e
 	FX.AlarmedShops() diz as lojas com alarme (a borda vermelha da tela de quem está dentro, ShopAlarmEdge); veja o Siren abaixo.
 	Segurando E (parte D, Task 8): o RobberyFX pede o Tchaching a cada quarto, a Gaveta quando ela abre e as Notas (as notas voando da
@@ -31,11 +33,13 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BodyClips = require(Shared:WaitForChild("BodyClips"))
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
 local RobberyRules = require(Shared:WaitForChild("RobberyRules"))
 local SoundRules = require(Shared:WaitForChild("SoundRules"))
+local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 
@@ -647,6 +651,9 @@ handlers.Dizzy = function(_, part, extra, _, at)
 	if not (model and head and head:IsA("BasePart")) then
 		return
 	end
+	if model:IsA("Model") and not Players:GetPlayerFromCharacter(model) then
+		BodyAnim.Play(model, "Dizzy", { seconds = math.min(tonumber(extra and extra.seconds) or Config.Combat.KnockTime, F.Dizzy.MaxTime) })
+	end
 	local stopOld = dizzies[model]
 	if stopOld then
 		stopOld()
@@ -714,8 +721,40 @@ handlers.Dizzy = function(_, part, extra, _, at)
 	end)
 end
 
+-- o golpe de outro jogador (o próprio o AttackInput já tocou na hora do clique)
+handlers.Swing = function(_, _, extra, _, at)
+	local id = extra and extra.weapon
+	local def = if type(id) == "string" then Config.Weapons[id] else nil
+	if def and typeof(at) == "Instance" and at:IsA("Model") and at ~= player.Character then
+		BodyAnim.Play(at, BodyClips.ForWeapon(id, def.Kind))
+	end
+end
+
+-- o segurança ou policial de pé mais perto de onde o golpe acertou
+local function guardNear(pos: Vector3): Model?
+	local best: Model?, bestDist = nil, F.GuardReach
+	for _, name in { "Guards", "Police" } do
+		local list = workspace:FindFirstChild(name)
+		for _, model in (if list then list:GetChildren() else {}) do
+			if model:IsA("Model") and model:GetAttribute("IsGuard") == true and model:GetAttribute("Knocked") ~= true then
+				local dist = (model:GetPivot().Position - pos).Magnitude
+				if dist < bestDist then
+					best, bestDist = model, dist
+				end
+			end
+		end
+	end
+	return best
+end
+
 -- Impacto: um estouro por arma (cor, tamanho e quantidade em Config.FX.Hit)
 handlers.Hit = function(pos, _, _, fancy, _, name)
+	if name == "Hit_Guard" then
+		local guard = guardNear(pos)
+		if guard then
+			BodyAnim.Play(guard, "Punch")
+		end
+	end
 	if not fancy then
 		return
 	end

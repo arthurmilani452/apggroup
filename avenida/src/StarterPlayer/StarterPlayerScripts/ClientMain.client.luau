@@ -187,6 +187,15 @@ if not phoneLoaded then
 	PhonePanel = { Toggle = function() end, Update = function() end }
 end
 
+-- As animações do corpo (F-7): o malote e o nocaute de cada jogador. Puro enfeite
+local bodyAnimLoaded, BodyAnim = pcall(function()
+	return require(script.Parent:WaitForChild("BodyAnim"))
+end)
+if not bodyAnimLoaded then
+	warn("[ClientMain] BodyAnim falhou ao carregar:", BodyAnim)
+	BodyAnim = { Start = function() end }
+end
+
 local C = UI.Colors
 local T = Config.UI.Toast
 
@@ -623,6 +632,7 @@ for name, start in
 		RobberyFX = RobberyFX.Start,
 		SoundFX = SoundFX.Start,
 		MuseumGame = MuseumGame.Start,
+		BodyAnim = BodyAnim.Start,
 	}
 do
 	task.spawn(function()
