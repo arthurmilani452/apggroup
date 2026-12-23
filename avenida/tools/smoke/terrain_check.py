@@ -7,7 +7,7 @@ FillCylinder arredonda para o voxel, a borda do material se mistura).
     python3 avenida/tools/smoke/terrain_check.py            # roda e confere (sai com 1 se algo falhar)
     python3 avenida/tools/smoke/terrain_check.py --script   # só imprime o script Luau que seria enviado
 
-Monta um script só: os blocos Config.Map, Config.Terrain e Config.Shops do Config.luau, o TerrainPlan.luau e o
+Monta um script só: os blocos Config.Map, Config.Terrain, Config.Shops e Config.SmallShops do Config.luau, o TerrainPlan.luau e o
 TerrainBuilder.luau de verdade (com os require trocados), roda TerrainBuilder.Init() num servidor e mede com
 raycast (só no Terrain): chão seco no nível certo em cerca de 60 pontos (praça, bases, pisos, caminhos, zonas,
 pista, calçadas, loja), sem grama animada embaixo dos pisos, água do mar e dos lagos no nível certo, o perfil da
@@ -56,7 +56,7 @@ BUMPY_RANGE = 1.3
 def config_blocks():
     text = open(os.path.join(SHARED, "Config.luau"), encoding="utf-8").read()
     out = ["local Config = {}"]
-    for name in ("Map", "Terrain", "Shops"):
+    for name in ("Map", "Terrain", "Shops", "SmallShops"):
         m = re.search(rf"^Config\.{name} = \{{\n.*?^\}}\n", text, re.M | re.S)
         out.append(m.group(0))
     return "\n".join(out)
