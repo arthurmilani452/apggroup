@@ -671,7 +671,7 @@ def weather(root):
             return json.load(f)
 
 
-def natal(root):
+def natal(root, swaps):
     """Roda o natal.luau com os módulos embutidos no lugar e o evento ligado: o que o servidor e a tela mudam no Natal."""
     lune = shutil.which("lune") or os.path.expanduser("~/.local/bin/lune")
     models = os.path.join(HERE, "..", "..", "art", "blender", "out", "models.json")
@@ -680,8 +680,10 @@ def natal(root):
         for module in shared.findall("Item"):
             with open(os.path.join(tmp, name_of(module) + ".luau"), "w", encoding="utf-8") as f:
                 f.write(module.find("Properties/string[@name='Source']").text)
-        out = os.path.join(tmp, "natal.json")
-        subprocess.run([lune, "run", os.path.join(HERE, "natal.luau"), tmp, models, out], check=True)
+        out, colors = os.path.join(tmp, "natal.json"), os.path.join(tmp, "cores.json")
+        with open(colors, "w", encoding="utf-8") as f:
+            json.dump(sorted({(s["name"], label, hexa) for s in swaps for label, hexa in s["colors"].items()}), f)
+        subprocess.run([lune, "run", os.path.join(HERE, "natal.luau"), tmp, models, colors, out], check=True)
         with open(out, encoding="utf-8") as f:
             return json.load(f)
 
@@ -701,13 +703,11 @@ def dress(data, xmas):
     data["life"]["jets"] = []
     for k, (name, x, y, z, yaw, scale) in enumerate(xmas["scene"]):
         data["swaps"].append(dict(name=name, model=f"Workspace/Map/Natal/{k}", pos=[x, y, z], yaw=yaw, scale=scale, colors={}, alphas={}))
+    tint = xmas["tint"] or {}
     for s in data["swaps"]:
-        snow = dict(xmas["snow"].get(s["name"]) or {})
-        for part in list(snow):  # a cor posta pela âncora (Color_<Rótulo>) vence, como no Swaps
-            if part.split("_")[0] in s["colors"]:
-                del snow[part]
-        if snow:
-            s["snow"] = snow
+        s["colors"] = {label: tint.get(f"{s['name']}|{label}|{hexa}", hexa) for label, hexa in s["colors"].items()}
+        if s["name"] in xmas["snow"]:  # a cor da âncora (já com neve) vence a do modelo, como no Swaps
+            s["snow"] = xmas["snow"][s["name"]]
     for area in data["checker"]:
         area["key"] = xmas["ground"].get(area["key"], area["key"])
     data["weather"] = xmas["weather"]
@@ -759,7 +759,7 @@ def export(place, out_path, bases=True, xmas=False):
                 critters=critters(place), closed=ex.closed, alarms=dict(shops=ex.alarms, siren=siren_config(root)),
                 sirens=ex.sirens, posts=ex.posts, robbery=dict(shops=ex.robbery, config=robbery_config(root)))
     if xmas:
-        dress(data, natal(root))
+        dress(data, natal(root, data["swaps"]))
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(data, f, separators=(",", ":"))
     cols = len(ground["cells"]) if ground else 0

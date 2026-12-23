@@ -2,7 +2,9 @@
 	O Natal (Config.Natal) para a prévia: roda o Config, o NatalRules e o WeatherRules EMBUTIDOS no lugar com o evento ligado (o mesmo
 	código do servidor e da tela) e escreve o que muda no mapa. Usado pelo export.py --natal.
 
-	  lune run avenida/tools/preview/natal.luau <pasta com os .luau do Shared> <models.json> <saída.json>
+	  lune run avenida/tools/preview/natal.luau <pasta com os .luau do Shared> <models.json> <cores.json> <saída.json>
+
+	cores.json: [[modelo, rótulo, "RRGGBB"]] das cores postas pelas âncoras (Color_<Rótulo>); saem em tint, com a neve.
 
 	JSON: scene = [[modelo, x, y, z, giro, escala]] (o Ladrão Noel incluído), ground = { ["<região do xadrez>"] = "montanha" },
 	snow = { [modelo] = { ["<peça>"] = "RRGGBB" } } (só as peças que ganham neve) e weather = { box, zones } (com a zona "0", a praça) e
@@ -15,8 +17,8 @@ local process = require("@lune/process")
 local serde = require("@lune/serde")
 
 local args = process.args
-if #args < 3 then
-	print("uso: lune run natal.luau <pasta> <models.json> <saída.json>")
+if #args < 4 then
+	print("uso: lune run natal.luau <pasta> <models.json> <cores.json> <saída.json>")
 	process.exit(1)
 end
 
@@ -44,7 +46,7 @@ end
 
 local Config, Rules, Weather, Screen = load("Config"), load("NatalRules"), load("WeatherRules"), load("NatalScreenRules")
 local N = Config.Natal
-local out = { scene = {}, ground = {}, snow = {}, weather = { box = Config.Weather.Box, zones = {} }, hats = {} }
+local out = { scene = {}, ground = {}, snow = {}, weather = { box = Config.Weather.Box, zones = {} }, hats = {}, tint = {} }
 
 for _, s in N.Scene do
 	table.insert(out.scene, { s[1], s[2], s[3], s[4], s[5] or 0, s[6] or 1 })
@@ -72,6 +74,10 @@ for _, m in serde.decode("json", fs.readFile(args[2])) do
 	end
 end
 
+for _, c in serde.decode("json", fs.readFile(args[3])) do
+	out.tint[table.concat(c, "|")] = Rules.SnowColor(c[1], c[2], c[3])
+end
+
 for kind, hat in Screen.Hats do
 	out.hats[kind] = { scale = hat.Scale, at = hat.At, tilt = hat.Tilt }
 end
@@ -93,4 +99,4 @@ for n = 0, #Config.Zones do
 		}
 	end
 end
-fs.writeFile(args[3], serde.encode("json", out))
+fs.writeFile(args[4], serde.encode("json", out))
