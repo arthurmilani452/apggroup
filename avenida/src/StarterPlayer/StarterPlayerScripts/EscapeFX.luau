@@ -102,7 +102,9 @@ local function ghostOf(model: Model?, life: number): (Model?, BasePart?)
 	end
 	for _, d in ghost:GetDescendants() do
 		if d:IsA("BasePart") then
-			d.Transparency = if d == root then 1 else 0
+			-- as peças de código que um modelo do Blender cobre (o cabo da arma) já eram invisíveis: continuam
+			local covered = d.Parent ~= nil and d.Parent:FindFirstChild("Model3D") ~= nil
+			d.Transparency = if d == root or covered then 1 else 0
 			d.CanCollide = false
 			d.CanTouch = false
 			d.CanQuery = false

@@ -256,8 +256,16 @@ local ok, err = xpcall(function()
 	task.wait(1.6)
 	r.fallBack = bent(me)
 
+	-- uma arma na mão, com o cabo de código escondido pelo modelo do Blender (o WeaponBuilder faz assim)
+	local arm = Instance.new("Model") arm.Name = "Arma" arm.Parent = me
+	local grip = Instance.new("Part") grip.Name = "Handle" grip.Transparency = 1 grip.Parent = arm
+	local shown = Instance.new("Model") shown.Name = "Model3D" shown.Parent = arm
+	local skin = Instance.new("Part") skin.Name = "Pele" skin.Transparency = 1 skin.Parent = shown
 	send("HideIn", { At = place.Position, Place = place, Seconds = 20 })
 	local ghost = Workspace[Config.FX.Folder]:FindFirstChild("EscapeGhost")
+	local held = ghost and ghost:FindFirstChild("Arma")
+	r.ghostArm = held ~= nil and held.Handle.Transparency == 1 and held.Model3D.Pele.Transparency == 0
+	arm:Destroy()
 	r.ghost = ghost ~= nil and #ghost:GetChildren() > 5 and ghost:FindFirstChildWhichIsA("LuaSourceContainer", true) == nil
 	task.wait(0.3)
 	r.ghostPose = ghost and ghost.Parent and bent(ghost)
@@ -432,7 +440,7 @@ def check(result):
     row(num("banana") > 25 and num("slip") > 60 and num("slipLow") > -0.2 and 0 <= num("slipBack") < 1, f"casca: larga; o policial cai de costas sem afundar no chão e levanta ({num('slip'):.0f}, {num('slipLow'):.2f}, {num('slipBack'):.2f})")
     row(num("ride") > 25 and get("trail") is True and num("lean") > 3 and get("trailOff") is True and num("fall") > 40 and 0 <= num("fallBack") < 1,
         f"skate: anda com o risco atrás, tomba na curva ({num('lean'):.0f} graus), cai no golpe e levanta")
-    row(get("ghost") is True and num("ghostPose") > 25 and get("ghostGone") is True and get("shook") is True and get("binBack") is True and num("hideOut") > 25,
+    row(get("ghost") is True and get("ghostArm") is True and num("ghostPose") > 25 and get("ghostGone") is True and get("shook") is True and get("binBack") is True and num("hideOut") > 25,
         "esconderijo: a cópia pula dentro e some, a lixeira treme e volta ao lugar")
     row(get("scriptable") is True and get("bars") is True and get("lid") is True and num("dark") < 0.05 and num("rings") >= 7,
         f"bueiro: faixas, botão Pular, tampa que desliza e túnel escuro ({num('rings'):.0f} anéis e gotas)")

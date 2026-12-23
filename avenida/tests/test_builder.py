@@ -3196,3 +3196,16 @@ def test_critters_engine_check_script_compiles(tmp_path):
                       'local process = require("@lune/process")\nluau.compile(fs.readFile(process.args[1]))\nprint("ok")\n')
     out = subprocess.run([lune, "run", str(runner), str(tmp_path / "check.luau")], capture_output=True, text=True)
     assert out.returncode == 0 and "ok" in out.stdout, out.stderr[-2000:]
+
+
+def test_body_animations_and_escape_scenes_in_place(tmp_path):
+    """As animações e as cenas da fuga (F-6 e F-7) entram no lugar gerado: as telas novas, as regras puras, o aviso EscapeAnim
+    ligado no ClientMain e as duas cenas no Cutscenes."""
+    root = ET.parse(build.build(str(tmp_path / "a.rbxlx"))).getroot()
+    source = {_name(i): i.find("Properties/*[@name='Source']").text or "" for i in root.iter("Item")
+              if i.get("class") in ("ModuleScript", "LocalScript")}
+    assert {"BodyAnim", "EscapeFX", "BodyClips", "EscapeFxRules", "CutRules"} <= set(source)
+    client = source["ClientMain"]
+    assert '"EscapeAnim"' in client and "EscapeFX.On(data)" in client
+    for scene in ("Sewer", "Escaped"):
+        assert re.search(rf"^function Cutscenes\.{scene}\(", source["Cutscenes"], re.M), scene
