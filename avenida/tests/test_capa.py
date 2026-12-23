@@ -15,6 +15,7 @@ TAMANHOS = {
     "pagina_base.png": (1920, 1080),
     "pagina_roubo.png": (1920, 1080),
     "pagina_invasao.png": (1920, 1080),
+    "pagina_noel.png": (1920, 1080),
     "capa_carregando.png": (1920, 1080),
 }
 

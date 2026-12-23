@@ -1,8 +1,8 @@
 """
 Capas de personagem grande: dois bonecos por imagem, cabeça maior que o corpo, dia claro e fundo limpo, para o rosto e a cena lerem
-no tamanho do celular. São a pagina_roubo.png e a pagina_invasao.png; o resto da pasta sai do capa.py, de onde vêm as peças.
+no tamanho do celular. São a pagina_roubo.png, a pagina_invasao.png e a pagina_noel.png; o resto da pasta sai do capa.py, de onde vêm as peças.
 
-    CAPA_TMP=pasta python3 grandes.py [--rascunho] roubo|invasao
+    CAPA_TMP=pasta python3 grandes.py [--rascunho] roubo|invasao|natal
 """
 import math
 import os
@@ -10,7 +10,7 @@ import random
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -132,11 +132,50 @@ def invasao():
     return a.vivo(a.cena(fundo, [(f2, 11), (f1, 14)], forca=0, vinheta=0.12), 1.2, 0.2)
 
 
+def natal():
+    """O Ladrão Noel foge abraçado no presentão e o policial vem atrás, com neve em tudo: a primeira da página até 6 de janeiro."""
+    T = (1920, 1080)
+    e.nova_cena()
+    rnd = random.Random(21)
+    branco = mat((246, 250, 255), 0.9, relevo=0.5, grao=2)
+    c.ladrilho(-80, 80, -14, 90, 5, (240, 247, 255), (214, 230, 252), aspereza=0.9)
+    e.modelo("Casa3", (-16, 34, 0.2), giro=14, esc=1.35, brilho=3, cores={"Telha": branco, "Telhado": branco, "Ridge": branco, "Arbusto": branco})
+    c.muro(-84, 84, 46)
+    e.caixa("NeveMuro", (170, 1.9, 0.9), (0, 46, 5.7), branco, canto=0.4)
+    e.modelo("ArvoreNatal", (2.6, 36, 0), esc=0.62, brilho=5)
+    e.modelo("BonecoNeve", (-7.4, 22, 0), giro=14, esc=1.15)
+    for x, y, s in ((25, 38, 1.5), (34, 34, 1.7), (-34, 38, 1.7)):
+        e.modelo("Pinheiro", (x, y, 0), giro=rnd.uniform(0, 360), esc=s)
+    c.flocos(rnd, ((-26, 26), (4, 44), (0, 24)), 420)
+    with g.grupo() as lad:
+        listra = e.listrado((222, 34, 50), (255, 250, 246), 0.62, 0.6, fase=0.1)
+        g.ladrao(k.CARREGA, touca="natal", humor="rindo", olhar=(0.3, 0.05), giro_cabeca=(-6, -6, 14), matriz=M((-2.0, -0.4, 0), (0, 0, -34), 1.06), camisa=listra, tenis=(40, 40, 54))
+        g.presente(M((-1.85, -2.05, 2.0), (12, -8, 16)), 1.42, (26, 168, 84), (255, 206, 60))
+    pol = g.policial(matriz=M((3.35, 2.4, -0.3), (0, 0, -24), 1.08), bigode=(80, 46, 26), giro_cabeca=(-14, -4, -4), olhar=(-0.7, 0.1))
+    perto = c.flocos(rnd, ((-7, 7), (-5.2, 1.5), (-0.5, 8.5)), 90)
+    dia(rnd)
+    e.painel((0.2, -8.0, 6.0), (0, 0, 3.6), 520, (255, 240, 226), 3)
+    e.painel((-7.0, 4.6, 6.5), (-1.9, 0, 4), 1200, (255, 246, 226), 2.4, lad.objs)
+    e.painel((7.8, 8.0, 7.0), (3.3, 2.4, 4), 1300, (150, 220, 255), 3.0, pol)
+    e.camera((0.1, -8.7, 2.6), (0.35, 0, 3.92), lente=26.5, giro=4, foco=(-1.8, -0.6, 4), abertura=1.5)
+    fundo, f2, f1, neve = k.camadas("natal2", T, 40, [pol, lad.objs, perto])
+    im = a.cena(fundo, [(f2, 11), (f1, 14)], forca=0, vinheta=0.12)
+    limpo = Image.new("L", T, 255)  # nenhum floco na frente dos rostos e das mãos
+    for caixa_ in ((330, 60, 960, 620), (1080, 200, 1620, 740), (160, 570, 330, 820), (1470, 670, 1740, 890)):
+        ImageDraw.Draw(limpo).ellipse(caixa_, fill=0)
+    neve.putalpha(ImageChops.multiply(neve.getchannel("A"), limpo))
+    im.alpha_composite(a.macio(neve, 1.6))
+    im = a.vivo(im, 1.2, 0.2)
+    v = valor("NATAL!", 190, -5, (255, 120, 100), (214, 16, 44))
+    im.alpha_composite(v, (1920 - v.width - 60, 16))
+    return im
+
+
 if __name__ == "__main__":
     ar = sys.argv[1:]
     k.RASCUNHO = "--rascunho" in ar
     nome = [x for x in ar if not x.startswith("--")][0]
-    im = {"roubo": roubo, "invasao": invasao}[nome]().convert("RGB")
-    p = os.path.join(k.TMP, f"r_pagina_{nome}.png") if k.RASCUNHO else os.path.join(HERE, f"pagina_{nome}.png")
+    im = {"roubo": roubo, "invasao": invasao, "natal": natal}[nome]().convert("RGB")
+    p = os.path.join(k.TMP, f"r_pagina_{nome}.png") if k.RASCUNHO else os.path.join(HERE, ("pagina_noel.png" if nome == "natal" else f"pagina_{nome}.png"))
     im.save(p, optimize=True)
     print("gravado", p)
