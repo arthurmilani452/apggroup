@@ -22112,7 +22112,7 @@
  },
  {
   "name": "FachadaPadaria",
-  "triangles": 2315,
+  "triangles": 2314,
   "limit": 2500,
   "parts": [
    "Borda_FFC23A",
@@ -22205,7 +22205,7 @@
  },
  {
   "name": "FachadaRelojoaria",
-  "triangles": 2277,
+  "triangles": 2280,
   "limit": 2500,
   "parts": [
    "Base_D9AC48",
@@ -22660,7 +22660,7 @@
  },
  {
   "name": "TelhadoRelojoaria",
-  "triangles": 1255,
+  "triangles": 1247,
   "limit": 1500,
   "parts": [
    "Cobre_C46F3E",
@@ -22669,7 +22669,7 @@
    "Pedra_2B2F45",
    "Pivot",
    "PonteiroMin_2B2F45",
-   "Ponteiro_5F7D5A"
+   "Ponteiro_2B2F45"
   ],
   "part_centers": {
    "Cobre_C46F3E": [
@@ -22702,9 +22702,9 @@
     9.05,
     -1.66
    ],
-   "Ponteiro_5F7D5A": [
+   "Ponteiro_2B2F45": [
     0.0,
-    8.625,
+    8.6,
     -1.4
    ]
   },
@@ -22756,7 +22756,7 @@
     ]
    }
   },
-  "drawn": 1382,
+  "drawn": 1374,
   "script": "Lojinhas.py"
  },
  {

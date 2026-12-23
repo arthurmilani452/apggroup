@@ -399,9 +399,9 @@ def telhado_relojoaria():
         g = i % 3 == 0
         k.placa(m, "Pedra", PEDRA, k.ret(-.2 if g else -.11, .2 if g else .11, -.5 if g else -.3, .5 if g else .3), 1.08, 1.24,
                 pos=(3.55 * math.cos(a), cy + 3.55 * math.sin(a)), giro=math.degrees(a) - 90)
-    hora = [(-.2, -.7), (.2, -.7), (.24, .6), (.62, 1.35), (0, 2.45), (-.62, 1.35), (-.24, .6)]
+    hora = [(-.22, -.8), (.22, -.8), (.46, 1.6), (0, 2.5), (-.46, 1.6)]
     minuto = [(-.15, -.9), (.15, -.9), (.13, 1.6), (.36, 2.3), (0, 3.5), (-.36, 2.3), (-.13, 1.6)]
-    k.placa(m, "Ponteiro", MUSGO, hora, 1.3, 1.5, pos=(0, cy), costas=True)
+    k.placa(m, "Ponteiro", PEDRA, hora, 1.3, 1.5, pos=(0, cy), costas=True)
     k.placa(m, "PonteiroMin", PEDRA, minuto, 1.56, 1.76, pos=(0, cy), costas=True)
     k.torno(m, "Latao", LATAO, [(.42, 1.1), (.42, 1.85), (.25, 2.0)], (0, cy, 0), seg=10, mat=METAL, deitado=True)
     # a coroa de dar corda e a argola, como um relógio de bolso

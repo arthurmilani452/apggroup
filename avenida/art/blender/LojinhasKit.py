@@ -334,7 +334,7 @@ def vitrine(m, cor, canto=.5, larg=.55, passos=2, peitoril=None, mat=""):
         cu = s * (a + b) / 2
         lu, lv = (b - a) / 2, (v1 - v0) / 2
         fora = lp.rounded_outline([(-lu - larg, -lv - larg), (lu + larg, -lv - larg), (lu + larg, lv + .18), (-lu - larg, lv + .18)], larg * .9, passos)
-        li, lj = lu - .07, lv - .07  # um tiquinho para dentro do vão: tapa a quina da parede
+        li, lj = lu - .16, lv - .16  # um pouco para dentro do vão: tapa a quina da parede (a moldura abre para a frente)
         dentro = lp.rounded_outline([(-li, -lj), (li, -lj), (li, lj), (-li, lj)], canto, passos)
         junta(m, "Moldura", cor, shape_moldura, em((cu, (v0 + v1) / 2, 0)), mat, fora=fora, dentro=dentro, w0=-FUNDO, w1=FUNDO + .3, borda=.24)
         m.add("Vidro", VIDRO, lp.shape_box, em((cu, (v0 + v1) / 2, 0)), GLASS, size=(b - a, v1 - v0, .12))
