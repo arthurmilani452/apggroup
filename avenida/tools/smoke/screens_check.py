@@ -766,11 +766,14 @@ local ok, err = pcall(function()
 		-- o desafio do Museu, com o mesmo kit
 		local hall = Instance.new("ScreenGui", playerGui)
 		local desk = require(Client.MuseumScreen).Build(hall, function() end)
-		for i, key in { 2, 4, 1 } do desk.SetStep(i, Config.Museum.Steps, key) end
+		for i, key in { 2, 4, 1 } do desk.SetStep(i, 4, key) end
 		task.wait(0.5)
 		out.shots[string.gsub(s[1], "assalto", "museu")] = { w = view.X, h = view.Y, lang = "pt", tree = round(dump(hall)) }
+		local held = require(Client.Skin).Count()
 		r.museumKit = hall.Museum:FindFirstChild("SkinRing") ~= nil and hall.Museum.Key1:FindFirstChild("SkinFoot") ~= nil
 		hall:Destroy()
+		task.wait(0.1)
+		r.kitLeft, r.kitHeld = require(Client.Skin).Count(), held
 	end
 end)
 r.err = if ok then false else tostring(err)
@@ -819,6 +822,7 @@ def check(result):
     row(kit.get("plain") is True and kit.get("dressed") is True, "sem as imagens do kit fica o desenho antigo; quando elas chegam, o que já estava na tela é vestido")
     row(kit.get("follows") is True and kit.get("fades") is True, "a cor do fundo e do contorno pinta as imagens do kit, e a transparência também")
     row(get("museumKit") is True, "a tela do Museu usa o mesmo kit")
+    row((get("kitLeft") or 999) < (get("kitHeld") or 0) and (get("kitLeft") or 999) < 60, f"tela destruída sai da lista do kit ({get('kitHeld')} para {get('kitLeft')})")
     row(get("burst") is True, "o letreiro do ASSALTO! tem o estouro de quadrinho atrás e some inteiro")
     sliced, tight = skin_fit(result.get("shots") or {})
     row(sliced > 300 and not tight, f"as bordas do kit cabem em todos os botões e cartões ({sliced} imagens; apertadas: {tight[:6]})")

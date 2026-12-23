@@ -45,8 +45,16 @@ local MIN_RADIUS = 8 -- canto menor que isto é tracinho de enfeite, não cartã
 local TRIES, RETRY = 4, 6 -- quantas vezes tenta baixar as imagens, e de quantos em quantos segundos
 
 Skin.On = false
-local waiting: { [GuiObject]: Options } = setmetatable({}, { __mode = "k" }) :: any
-local looks: { [GuiObject]: Look } = setmetatable({}, { __mode = "k" }) :: any
+-- quem espera as imagens e quem já está vestido; sai da lista quando o objeto é destruído
+local waiting: { [GuiObject]: Options } = {}
+local looks: { [GuiObject]: Look } = {}
+
+local function forget(target: GuiObject)
+	target.Destroying:Connect(function()
+		waiting[target] = nil
+		looks[target] = nil
+	end)
+end
 
 ---------------------------------------------------------------------
 -- As cores
@@ -197,6 +205,10 @@ end
 
 function Skin.Dress(target: GuiObject, options: Options?)
 	local opts: Options = options or {}
+	if looks[target] or waiting[target] then
+		return
+	end
+	forget(target)
 	if Skin.On then
 		dress(target, opts)
 	else
@@ -218,6 +230,15 @@ function Skin.IsCard(target: Instance): boolean
 		return axis.Scale == 0 and axis.Offset > 0 and radius * 2 >= axis.Offset
 	end
 	return not round(size.X) and not round(size.Y)
+end
+
+-- quantos objetos o Skin está guardando (a conferência olha se as telas fechadas saem da lista)
+function Skin.Count(): number
+	local n = 0
+	for _ in looks do
+		n += 1
+	end
+	return n
 end
 
 function Skin.Fade(target: GuiObject, transparency: number)
@@ -275,11 +296,9 @@ function Skin.Enable()
 	end
 	Skin.On = true
 	for target, options in waiting do
-		if target:IsDescendantOf(game) then
-			local ok, err = pcall(dress, target, options)
-			if not ok then
-				warn("[Skin]", err)
-			end
+		local ok, err = pcall(dress, target, options)
+		if not ok then
+			warn("[Skin]", err)
 		end
 	end
 	table.clear(waiting)
