@@ -41,6 +41,7 @@ FLOATS = {
     "EstatuaMascote", "Gato", "Golfinho", "Holofote", "Holograma1", "Holograma2", "Holograma3", "JanelaLateral", "Lancha",
     "LetreiroNeon", "MuseuReliquia", "Operario", "Peixe", "Pier", "Pombo", "TelaoNeon", "TorreTirolesa", "VaralLuz", "Veleiro",
 }
+FLOATS |= {"ArbustoEsconde", "BombaFumaca", "CascaBanana", "Coroa", "Skate"}  # na mão, no ar, na cabeça ou no lugar do Arbusto2
 FLOATS_PREFIX = ("Item", "Placa")
 # modelos em ladeira ou na beira da água (medido no mapa: o chão desce de 0,4 a 7 studs em volta): também se veem por baixo
 FLOATS |= {"Calha", "Coqueiro", "FachadaQuiosque", "Farol", "Mesa", "MontanhaNeve2", "MontanhaPedra1", "Morro", "RodaGigante", "Vulcao"}
@@ -52,7 +53,7 @@ USUAL_SCALE = 1.35
 SCALE = {
     "PedraDeserto1": 4.5, "PedraDeserto2": 4.5, "Pinheiro": 4.0, "ArvoreRedonda": 4.0, "MontanhaNeve2": 4.0, "MontanhaNeve1": 4.0,
     "Pedra3": 4.0, "MontanhaPedra1": 4.0, "Pedra2": 4.0, "MontanhaPedra2": 3.5, "Pedra1": 3.5, "TufoFlores": 3.2, "Toco": 2.5,
-    "Holofote": 2.4, "BolaMato": 2.4, "Coqueiro": 2.0, "Morro": 1.8, "PredioFinanceiro1": 1.8, "Cacto": 1.7, "Arbusto2": 1.7,
+    "Holofote": 2.4, "BolaMato": 2.4, "Coqueiro": 2.0, "Morro": 1.8, "PredioFinanceiro1": 1.8, "Cacto": 1.7, "Arbusto2": 1.7, "ArbustoEsconde": 1.7,
     "CercaViva": 1.6, "ArvoreAlta": 1.6, "PredioNeon1": 1.6, "Canteiro": 1.6, "ArvoreFlorida": 1.6, "Ossada": 1.6,
     "TorreHorizonte": 1.6,
 }

@@ -16,6 +16,9 @@ NEAR = 30  # rua, praça, praia: a câmera do jogo fica uns 12 studs atrás do b
 # distância (studs) de onde se vê cada modelo, pelo começo do nome; None: não simplifica
 DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo": None, "Gato": None, "Pombo": None, "Peixe": None,
             "Golfinho": None,
+            # a fuga (Fuga.py) e o ranking (Ranking.py): na mão, no pé, na cabeça ou com o jogador do lado, e já dentro do limite
+            "BombaFumaca": None, "CascaBanana": None, "Skate": None, "LixeiraEsconde": None, "ArbustoEsconde": None, "PainelRanking": None,
+            "Coroa": None,
             # por dentro e de pertinho: lojas, museu, bases
             "Interior": 15, "Fachada": 15, "PortaLoja": 15, "MuseuPredio": 15, "FerroVelho": 15, "Casa1": 15, "Casa2": 15,
             "Casa3": 15, "Casa4": 15, "Cofre": 15, "Farm": 15, "Esteira": 15, "PlacaDono": 15,
