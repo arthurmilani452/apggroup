@@ -24,7 +24,7 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # peças da farda dos seguranças (parte C, Task 7): a Pivot no ponto onde cada uma encosta no membro do R15
            "Fardas",
            # as cinco lojinhas novas (parte D da noite): telhados e fachadas, itens, móveis
-           "Lojinhas"]
+           "Lojinhas", "LojinhasItens"]
 
 STATS = os.path.join(lp.OUT, "models.json")
 SHEET = os.path.join(HERE, "preview.jpg")

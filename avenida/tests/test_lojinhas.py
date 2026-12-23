@@ -68,6 +68,20 @@ def test_facades(loja):
     assert row["min"][2] >= -3.5 - 0.05 and row["max"][2] <= 0.6 + 0.05
 
 
+@pytest.mark.parametrize("name", ITENS)
+def test_items(name):
+    """O item inteiro gira em pé (rótulo Item, como os do Itens.py), cabe na vitrine do pedestal e tem uns 2,4 de altura."""
+    row = _rows().get(name)
+    assert row is not None, f"{name} não está no models.json (rode o build_all.py)"
+    assert row["script"] == "LojinhasItens.py" and row.get("pivot") is True
+    assert row["limit"] == 400 and row["triangles"] <= row["drawn"] <= 400, (name, row["drawn"])
+    assert {p.split("_")[0] for p in row["parts"]} == {"Item", "Pivot"}
+    assert row["spin_axes"] == {"Item": {"point": [0.0, 0.0, 0.0], "axis": [0.0, 1.0, 0.0]}}
+    assert abs(row["min"][1]) <= 0.05 + 1e-6 and 2.1 <= row["size"][1] <= 2.85, (name, row["size"])
+    lado = max(abs(row[k][e]) for k in ("min", "max") for e in (0, 2))
+    assert lado <= 1.6, f"{name}: gira para fora do pedestal ({lado})"
+
+
 def _config_models():
     with open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8") as f:
         bloco = f.read().split("Config.Models = {")[1].split("\n}")[0]

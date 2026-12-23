@@ -22019,7 +22019,7 @@
  },
  {
   "name": "FachadaBrinquedos",
-  "triangles": 2119,
+  "triangles": 2071,
   "limit": 2500,
   "parts": [
    "Amarelo_FFC928",
@@ -22107,7 +22107,7 @@
   ],
   "longest": 36.0,
   "pivot": true,
-  "drawn": 2202,
+  "drawn": 2138,
   "script": "Lojinhas.py"
  },
  {
@@ -22298,7 +22298,7 @@
  },
  {
   "name": "FachadaSorveteria",
-  "triangles": 2185,
+  "triangles": 2169,
   "limit": 2500,
   "parts": [
    "Casca2_CF8A3C",
@@ -22380,7 +22380,7 @@
   ],
   "longest": 36.0,
   "pivot": true,
-  "drawn": 2332,
+  "drawn": 2312,
   "script": "Lojinhas.py"
  },
  {
@@ -22460,7 +22460,7 @@
  },
  {
   "name": "TelhadoBrinquedos",
-  "triangles": 1444,
+  "triangles": 1426,
   "limit": 1500,
   "parts": [
    "Aceno_C9D3E2",
@@ -22580,7 +22580,7 @@
     ]
    }
   },
-  "drawn": 1497,
+  "drawn": 1473,
   "script": "Lojinhas.py"
  },
  {
@@ -22839,5 +22839,1322 @@
   "pivot": true,
   "drawn": 1238,
   "script": "Lojinhas.py"
+ },
+ {
+  "name": "BoloMorango",
+  "triangles": 396,
+  "limit": 400,
+  "parts": [
+   "Item_BFE6F2",
+   "Item_E8323C",
+   "Item_F0B75E",
+   "Item_FF8FB0",
+   "Item_FFFDF5",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_BFE6F2": [
+    0.0,
+    0.12,
+    0.0
+   ],
+   "Item_E8323C": [
+    -0.009,
+    1.919,
+    0.184
+   ],
+   "Item_F0B75E": [
+    0.088,
+    0.71,
+    -0.53
+   ],
+   "Item_FF8FB0": [
+    -0.003,
+    0.71,
+    0.068
+   ],
+   "Item_FFFDF5": [
+    -0.004,
+    1.07,
+    0.072
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.5,
+   -0.05,
+   -1.5
+  ],
+  "max": [
+   1.5,
+   2.339,
+   1.5
+  ],
+  "center": [
+   0.0,
+   1.144,
+   0.0
+  ],
+  "size": [
+   3.0,
+   2.388,
+   3.0
+  ],
+  "longest": 3.0,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 396,
+  "script": "LojinhasItens.py"
+ },
+ {
+  "name": "CartuchoRaro",
+  "triangles": 350,
+  "limit": 400,
+  "parts": [
+   "Item_23253A",
+   "Item_23E5E0",
+   "Item_23E5E0_Neon",
+   "Item_3A2A86",
+   "Item_6B4FD8",
+   "Item_FF3EA5",
+   "Item_FFC23A_Metal",
+   "Item_FFC928_Neon",
+   "Item_FFE07A_Neon",
+   "Item_FFFDF5",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_23253A": [
+    0.0,
+    1.32,
+    -0.255
+   ],
+   "Item_23E5E0": [
+    -0.073,
+    1.415,
+    -0.36
+   ],
+   "Item_23E5E0_Neon": [
+    0.0,
+    1.32,
+    -0.28
+   ],
+   "Item_3A2A86": [
+    0.0,
+    1.125,
+    -0.0
+   ],
+   "Item_6B4FD8": [
+    0.0,
+    1.35,
+    0.0
+   ],
+   "Item_FF3EA5": [
+    0.152,
+    1.13,
+    -0.3
+   ],
+   "Item_FFC23A_Metal": [
+    0.0,
+    0.14,
+    -0.0
+   ],
+   "Item_FFC928_Neon": [
+    0.01,
+    1.27,
+    -0.305
+   ],
+   "Item_FFE07A_Neon": [
+    -0.98,
+    2.35,
+    -0.25
+   ],
+   "Item_FFFDF5": [
+    -0.013,
+    1.375,
+    -0.315
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.19,
+   -0.05,
+   -0.38
+  ],
+  "max": [
+   0.95,
+   2.63,
+   0.29
+  ],
+  "center": [
+   -0.12,
+   1.29,
+   -0.045
+  ],
+  "size": [
+   2.14,
+   2.68,
+   0.67
+  ],
+  "longest": 2.68,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 354,
+  "script": "LojinhasItens.py"
+ },
+ {
+  "name": "Despertador",
+  "triangles": 368,
+  "limit": 400,
+  "parts": [
+   "Item_23253A",
+   "Item_B32030",
+   "Item_E8323C",
+   "Item_FFC23A_Metal",
+   "Item_FFFDF5",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_23253A": [
+    0.0,
+    1.355,
+    -0.168
+   ],
+   "Item_B32030": [
+    0.005,
+    0.263,
+    -0.011
+   ],
+   "Item_E8323C": [
+    0.0,
+    1.12,
+    -0.05
+   ],
+   "Item_FFC23A_Metal": [
+    0.0,
+    2.033,
+    0.0
+   ],
+   "Item_FFFDF5": [
+    0.0,
+    1.12,
+    -0.392
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.965,
+   -0.05,
+   -0.5
+  ],
+  "max": [
+   0.965,
+   2.424,
+   0.4
+  ],
+  "center": [
+   0.0,
+   1.187,
+   -0.05
+  ],
+  "size": [
+   1.93,
+   2.474,
+   0.9
+  ],
+  "longest": 2.474,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 369,
+  "script": "LojinhasItens.py"
+ },
+ {
+  "name": "FichasArcade",
+  "triangles": 396,
+  "limit": 400,
+  "parts": [
+   "Item_FF3EA5",
+   "Item_FFC23A_Metal",
+   "Item_FFC928",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_FF3EA5": [
+    0.05,
+    1.297,
+    -0.04
+   ],
+   "Item_FFC23A_Metal": [
+    0.005,
+    1.209,
+    -0.055
+   ],
+   "Item_FFC928": [
+    -0.05,
+    1.56,
+    0.05
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.1,
+   -0.05,
+   -1.1
+  ],
+  "max": [
+   1.109,
+   2.418,
+   0.99
+  ],
+  "center": [
+   0.005,
+   1.184,
+   -0.055
+  ],
+  "size": [
+   2.209,
+   2.468,
+   2.09
+  ],
+  "longest": 2.468,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 398,
+  "script": "LojinhasItens.py"
+ },
+ {
+  "name": "MilkShake",
+  "triangles": 393,
+  "limit": 400,
+  "parts": [
+   "Item_4DB65A",
+   "Item_BFE6F2",
+   "Item_E8323C",
+   "Item_FF8FB0",
+   "Item_FFFDF5",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_4DB65A": [
+    0.0,
+    1.132,
+    0.0
+   ],
+   "Item_BFE6F2": [
+    -0.016,
+    0.78,
+    0.0
+   ],
+   "Item_E8323C": [
+    -0.229,
+    1.599,
+    0.0
+   ],
+   "Item_FF8FB0": [
+    -0.014,
+    0.94,
+    0.0
+   ],
+   "Item_FFFDF5": [
+    -0.039,
+    2.063,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.78,
+   -0.05,
+   -0.772
+  ],
+  "max": [
+   0.748,
+   2.587,
+   0.772
+  ],
+  "center": [
+   -0.016,
+   1.268,
+   0.0
+  ],
+  "size": [
+   1.528,
+   2.637,
+   1.544
+  ],
+  "longest": 2.637,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 395,
+  "script": "LojinhasItens.py"
+ },
+ {
+  "name": "PaoFrances",
+  "triangles": 266,
+  "limit": 400,
+  "parts": [
+   "Item_A85A1E",
+   "Item_D9893B",
+   "Item_FFDDA1",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_A85A1E": [
+    0.146,
+    1.457,
+    -0.683
+   ],
+   "Item_D9893B": [
+    0.0,
+    1.2,
+    0.0
+   ],
+   "Item_FFDDA1": [
+    0.143,
+    1.507,
+    -0.497
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.396,
+   -0.05,
+   -0.926
+  ],
+  "max": [
+   1.396,
+   2.172,
+   0.787
+  ],
+  "center": [
+   0.0,
+   1.061,
+   -0.07
+  ],
+  "size": [
+   2.791,
+   2.222,
+   1.713
+  ],
+  "longest": 2.791,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 272,
+  "script": "LojinhasItens.py"
+ },
+ {
+  "name": "PeluciaGarra",
+  "triangles": 392,
+  "limit": 400,
+  "parts": [
+   "Item_23253A",
+   "Item_23E5E0_Neon",
+   "Item_9AA7BD_Metal",
+   "Item_FF5C8D",
+   "Item_FF8FB0",
+   "Item_FFF1F6",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_23253A": [
+    0.0,
+    0.92,
+    -0.625
+   ],
+   "Item_23E5E0_Neon": [
+    0.0,
+    2.04,
+    0.0
+   ],
+   "Item_9AA7BD_Metal": [
+    0.015,
+    1.683,
+    0.241
+   ],
+   "Item_FF5C8D": [
+    -0.01,
+    0.756,
+    -0.595
+   ],
+   "Item_FF8FB0": [
+    0.0,
+    0.947,
+    -0.02
+   ],
+   "Item_FFF1F6": [
+    0.0,
+    0.5,
+    -0.6
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.914,
+   -0.05,
+   -0.74
+  ],
+  "max": [
+   0.944,
+   2.68,
+   1.062
+  ],
+  "center": [
+   0.015,
+   1.315,
+   0.161
+  ],
+  "size": [
+   1.858,
+   2.73,
+   1.802
+  ],
+  "longest": 2.73,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 395,
+  "script": "LojinhasItens.py"
+ },
+ {
+  "name": "Piao",
+  "triangles": 316,
+  "limit": 400,
+  "parts": [
+   "Item_2F7DD1",
+   "Item_4DB65A",
+   "Item_C9D3E2_Metal",
+   "Item_E8323C",
+   "Item_FFC928",
+   "Item_FFFDF5",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_2F7DD1": [
+    -0.075,
+    0.617,
+    -0.082
+   ],
+   "Item_4DB65A": [
+    -0.258,
+    1.571,
+    -0.167
+   ],
+   "Item_C9D3E2_Metal": [
+    0.031,
+    0.207,
+    -0.032
+   ],
+   "Item_E8323C": [
+    -0.182,
+    1.603,
+    -0.132
+   ],
+   "Item_FFC928": [
+    -0.151,
+    0.967,
+    -0.117
+   ],
+   "Item_FFFDF5": [
+    -0.218,
+    1.416,
+    -0.148
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.351,
+   -0.05,
+   -1.295
+  ],
+  "max": [
+   0.987,
+   2.392,
+   1.032
+  ],
+  "center": [
+   -0.182,
+   1.171,
+   -0.132
+  ],
+  "size": [
+   2.338,
+   2.442,
+   2.327
+  ],
+  "longest": 2.442,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 316,
+  "script": "LojinhasItens.py"
+ },
+ {
+  "name": "Picole",
+  "triangles": 384,
+  "limit": 400,
+  "parts": [
+   "Item_2EC4B6",
+   "Item_6B3A23",
+   "Item_E5B878",
+   "Item_FF8FB0",
+   "Item_FFC928",
+   "Item_FFFDF5",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_2EC4B6": [
+    -0.134,
+    1.794,
+    -0.0
+   ],
+   "Item_6B3A23": [
+    0.0,
+    1.82,
+    0.0
+   ],
+   "Item_E5B878": [
+    0.0,
+    0.475,
+    0.0
+   ],
+   "Item_FF8FB0": [
+    -0.06,
+    1.49,
+    0.0
+   ],
+   "Item_FFC928": [
+    0.219,
+    1.651,
+    0.0
+   ],
+   "Item_FFFDF5": [
+    0.091,
+    1.872,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.8,
+   -0.05,
+   -0.42
+  ],
+  "max": [
+   0.76,
+   2.42,
+   0.42
+  ],
+  "center": [
+   -0.02,
+   1.185,
+   -0.0
+  ],
+  "size": [
+   1.56,
+   2.47,
+   0.84
+  ],
+  "longest": 2.47,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 392,
+  "script": "LojinhasItens.py"
+ },
+ {
+  "name": "RelogioBolso",
+  "triangles": 378,
+  "limit": 400,
+  "parts": [
+   "Item_1F4FA8",
+   "Item_23253A",
+   "Item_DE9420_Metal",
+   "Item_FFC23A_Metal",
+   "Item_FFF6DE",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_1F4FA8": [
+    -0.069,
+    1.086,
+    -0.225
+   ],
+   "Item_23253A": [
+    0.0,
+    0.98,
+    -0.185
+   ],
+   "Item_DE9420_Metal": [
+    0.0,
+    1.527,
+    -0.041
+   ],
+   "Item_FFC23A_Metal": [
+    -0.039,
+    1.274,
+    0.01
+   ],
+   "Item_FFF6DE": [
+    -0.008,
+    0.98,
+    -0.17
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.998,
+   -0.05,
+   -0.29
+  ],
+  "max": [
+   0.919,
+   2.503,
+   0.28
+  ],
+  "center": [
+   -0.039,
+   1.227,
+   -0.005
+  ],
+  "size": [
+   1.918,
+   2.553,
+   0.57
+  ],
+  "longest": 2.553,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 385,
+  "script": "LojinhasItens.py"
+ },
+ {
+  "name": "RelogioCuco",
+  "triangles": 386,
+  "limit": 400,
+  "parts": [
+   "Item_23253A",
+   "Item_4F9A55",
+   "Item_7A4A26",
+   "Item_C98A4B",
+   "Item_FF6F61",
+   "Item_FFC23A_Metal",
+   "Item_FFC928",
+   "Item_FFE9BD",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_23253A": [
+    -0.042,
+    1.548,
+    -0.495
+   ],
+   "Item_4F9A55": [
+    0.0,
+    1.91,
+    -0.06
+   ],
+   "Item_7A4A26": [
+    0.0,
+    0.798,
+    -0.05
+   ],
+   "Item_C98A4B": [
+    -0.0,
+    1.4,
+    0.0
+   ],
+   "Item_FF6F61": [
+    0.0,
+    1.79,
+    -0.74
+   ],
+   "Item_FFC23A_Metal": [
+    -0.006,
+    0.306,
+    -0.045
+   ],
+   "Item_FFC928": [
+    0.0,
+    1.79,
+    -0.509
+   ],
+   "Item_FFE9BD": [
+    -0.007,
+    1.12,
+    -0.465
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.0,
+   -0.05,
+   -0.82
+  ],
+  "max": [
+   1.0,
+   2.42,
+   0.5
+  ],
+  "center": [
+   0.0,
+   1.185,
+   -0.16
+  ],
+  "size": [
+   2.0,
+   2.47,
+   1.32
+  ],
+  "longest": 2.47,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 389,
+  "script": "LojinhasItens.py"
+ },
+ {
+  "name": "RoboCorda",
+  "triangles": 392,
+  "limit": 400,
+  "parts": [
+   "Item_23253A",
+   "Item_2F7DD1",
+   "Item_C9D3E2",
+   "Item_E8323C",
+   "Item_FFC23A_Metal",
+   "Item_FFC928",
+   "Item_FFFDF5",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_23253A": [
+    0.0,
+    1.564,
+    -0.452
+   ],
+   "Item_2F7DD1": [
+    0.0,
+    0.85,
+    0.0
+   ],
+   "Item_C9D3E2": [
+    -0.022,
+    1.09,
+    0.0
+   ],
+   "Item_E8323C": [
+    -0.025,
+    0.865,
+    -0.127
+   ],
+   "Item_FFC23A_Metal": [
+    0.0,
+    2.243,
+    0.0
+   ],
+   "Item_FFC928": [
+    0.0,
+    0.86,
+    -0.425
+   ],
+   "Item_FFFDF5": [
+    0.0,
+    1.66,
+    -0.4
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.2,
+   -0.05,
+   -0.566
+  ],
+  "max": [
+   1.15,
+   2.547,
+   0.4
+  ],
+  "center": [
+   -0.025,
+   1.248,
+   -0.083
+  ],
+  "size": [
+   2.35,
+   2.597,
+   0.966
+  ],
+  "longest": 2.597,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 399,
+  "script": "LojinhasItens.py"
+ },
+ {
+  "name": "SonhoOuro",
+  "triangles": 390,
+  "limit": 400,
+  "parts": [
+   "Item_DE9420_Metal",
+   "Item_FFC23A_Metal",
+   "Item_FFE07A_Neon",
+   "Item_FFF0B8",
+   "Item_FFFDF5",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_DE9420_Metal": [
+    0.0,
+    0.31,
+    0.0
+   ],
+   "Item_FFC23A_Metal": [
+    0.0,
+    1.4,
+    0.0
+   ],
+   "Item_FFE07A_Neon": [
+    -0.005,
+    1.99,
+    -0.367
+   ],
+   "Item_FFF0B8": [
+    -0.07,
+    1.24,
+    0.0
+   ],
+   "Item_FFFDF5": [
+    0.023,
+    2.128,
+    -0.009
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.41,
+   -0.05,
+   -1.349
+  ],
+  "max": [
+   1.395,
+   2.49,
+   1.349
+  ],
+  "center": [
+   -0.007,
+   1.22,
+   0.0
+  ],
+  "size": [
+   2.805,
+   2.54,
+   2.698
+  ],
+  "longest": 2.805,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 390,
+  "script": "LojinhasItens.py"
+ },
+ {
+  "name": "SorveteDiamante",
+  "triangles": 305,
+  "limit": 400,
+  "parts": [
+   "Item_19B5EA",
+   "Item_7DE9FF_Neon",
+   "Item_D8FBFF_Neon",
+   "Item_DE9420_Metal",
+   "Item_FF8FB0",
+   "Item_FFC23A_Metal",
+   "Item_FFFDF5_Neon",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_19B5EA": [
+    0.0,
+    1.9,
+    0.0
+   ],
+   "Item_7DE9FF_Neon": [
+    0.0,
+    1.9,
+    0.0
+   ],
+   "Item_D8FBFF_Neon": [
+    0.0,
+    2.4,
+    0.0
+   ],
+   "Item_DE9420_Metal": [
+    0.0,
+    1.12,
+    0.0
+   ],
+   "Item_FF8FB0": [
+    0.0,
+    1.34,
+    0.0
+   ],
+   "Item_FFC23A_Metal": [
+    0.0,
+    0.56,
+    0.0
+   ],
+   "Item_FFFDF5_Neon": [
+    -0.045,
+    2.075,
+    -0.417
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.29,
+   -0.05,
+   -0.924
+  ],
+  "max": [
+   1.2,
+   2.77,
+   0.924
+  ],
+  "center": [
+   -0.045,
+   1.36,
+   0.0
+  ],
+  "size": [
+   2.49,
+   2.82,
+   1.848
+  ],
+  "longest": 2.82,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 310,
+  "script": "LojinhasItens.py"
+ },
+ {
+  "name": "UrsoGigante",
+  "triangles": 371,
+  "limit": 400,
+  "parts": [
+   "Item_23253A",
+   "Item_8A4F24",
+   "Item_C47F42",
+   "Item_E8323C",
+   "Item_FFC23A",
+   "Item_FFE0B0",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_23253A": [
+    -0.011,
+    1.86,
+    -0.715
+   ],
+   "Item_8A4F24": [
+    0.0,
+    0.37,
+    -0.995
+   ],
+   "Item_C47F42": [
+    0.0,
+    1.315,
+    -0.148
+   ],
+   "Item_E8323C": [
+    0.0,
+    1.28,
+    -0.72
+   ],
+   "Item_FFC23A": [
+    0.0,
+    1.28,
+    -0.8
+   ],
+   "Item_FFE0B0": [
+    -0.016,
+    1.411,
+    -0.465
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.128,
+   -0.05,
+   -1.09
+  ],
+  "max": [
+   1.128,
+   2.63,
+   0.705
+  ],
+  "center": [
+   0.0,
+   1.29,
+   -0.192
+  ],
+  "size": [
+   2.256,
+   2.68,
+   1.795
+  ],
+  "longest": 2.68,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 375,
+  "script": "LojinhasItens.py"
  }
 ]

@@ -298,9 +298,9 @@ def bola(m, nome, cor, r, pos, escala=(1, 1, 1), giro=(0, 0, 0), seg=8, aneis=5,
     m.add(nome, cor, lp.shape_sphere, em(pos, giro), mat, radius=r, segments=seg, rings=aneis, scale=escala)
 
 
-def meia_bola(m, nome, cor, r, pos, alto=None, escala=None, seg=8, aneis=2, mat="", giro=0.0):
-    """Meia bola que sai da parede (o topo em +w)."""
-    m.add(nome, cor, lp.shape_dome, em(pos, (90, 0, 0), escala) @ Matrix.Rotation(math.radians(giro), 4, "Y"), mat, radius=r, height=alto, segments=seg, rings=aneis)
+def meia_bola(m, nome, cor, r, pos, alto=None, escala=None, seg=8, aneis=2, mat=""):
+    """Meia bola que sai da parede (o topo em +w), aberta atrás. escala: (u, w, v)."""
+    junta(m, nome, cor, shape_torno, em(pos, (90, 0, 0), escala), mat, perfil=lp.dome_profile(r, alto, aneis)[1:], seg=seg)
 
 
 def parede(m, cor, nome="Parede", rodape=None, alto_rodape=2.4):
