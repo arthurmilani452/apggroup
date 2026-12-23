@@ -380,7 +380,7 @@ def check(result):
     row(b.get("ok") is True and (b.get("spent") or 0) > 0 and (b.get("earned") or 0) >= (d.get("earned") or 1e18) and b.get("stat") is True,
         f"comprar gasta da lista do canto, mas não diminui o ganho da semana ({b})")
     t = r.get("turn") or {}
-    row(re.fullmatch(r"\d{4}-\d\d", t.get("Key") or "") is not None and t.get("Key") != "2020-01" and 321 <= (t.get("Earned") or 0) < 400, f"semana virou: zera e conta só na nova ({t})")
+    row(re.fullmatch(r"\d{4}-\d\d", t.get("Key") or "") is not None and t.get("Key") != "2020-01" and 321 <= (t.get("Earned") or 0) < 750, f"semana virou: zera e conta só na nova ({t})")
     row((r.get("farm") or 0) >= 1, f"a renda da base conta como ganho ({r.get('farm')})")
     row(r.get("first") is True, "a primeira leitura publica as duas listas e a hora")
     m = r.get("row") or {}

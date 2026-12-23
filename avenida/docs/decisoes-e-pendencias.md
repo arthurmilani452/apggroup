@@ -550,7 +550,7 @@ Evento de 23 de dezembro a 6 de janeiro (`Config.Natal`): árvore gigante no lug
 
 **Não conferido:** ninguém abriu o jogo no Studio nem num celular para esta versão, o desempenho não foi medido, e segurar E no Ladrão Noel com um jogador de verdade não foi testado.
 
-## Loja de Robux (23/12/2026, pronta e ainda não publicada)
+## Loja de Robux (23/12/2026, no código da v18, ainda sem vender dentro do jogo)
 
 Quatro vendas, todas de enfeite. Ninguém fica mais forte, mais rápido nem mais rico por pagar.
 
@@ -569,6 +569,25 @@ Quatro vendas, todas de enfeite. Ninguém fica mais forte, mais rápido nem mais
 - **Decisão L6: com gráficos baixos ou "Menos movimento", a festa tem menos foguetes** e o cartaz com o nome continua.
 - **Decisão L7: um efeito do dono no `SkateTrail` vale só para o skate de sempre.** Quem comprou um estilo continua vendo o rastro dele.
 
-**Falta para vender (cada passo com o sim do dono):** criar os dois passes e o produto no Roblox, ligar o servidor privado, enviar as 5 imagens e o som, pôr os números no `Config.Store` e publicar.
+**Feito em 23/12/2026, com o sim do dono:** as imagens e o som enviados, e o servidor privado ligado por 49 Robux ao mês na página do jogo (o preço só muda de 60 em 60 dias).
+
+**Falta para vender dentro do jogo:** a chave do Roblox ganhar Game Passes e Developer Products (leitura e escrita; hoje responde 403), criar os dois passes e o produto com os preços já aprovados, pôr os números e o `Private.On` no `Config.Store` e publicar. Até lá o botão LOJA não aparece.
 
 **Não conferido:** nenhuma compra de verdade foi feita; ninguém ouviu o som dos fogos; o desempenho da festa num celular não foi medido.
+
+## Versão 18 (23/12/2026)
+
+**Publicada com o sim do dono:** as telas refeitas, a tela de carregamento, a cena de abertura e a loja de Robux (fechada, ver acima). Foram para o grupo 18 imagens e 1 som do jogo.
+
+- **Decisão E1: a tela de carregamento nunca prende ninguém.** Sai quando o título está pronto, 12 s depois de o jogo carregar ou em 60 s de qualquer jeito; um erro nela tira a tela na hora.
+- **Decisão E2: a cena de abertura (11 s) é só para quem chega pela primeira vez e dá para pular.**
+- **Decisão E3: com a arte da capa no fundo, o logo sobe** para não tampar o ladrão, e desce para o lugar do logo do título na saída.
+- **Página do jogo:** nome "[BETA] Avenida do Assalto" e descrição em português e inglês (`art/capa/pagina.md`). A linha de Natal sai depois de 6 de janeiro.
+
+**Conferido antes:** 881 testes sem falha, Lune 56 ok, selene sem erro, os 483 arquivos do jogo aprovados pelo Roblox.
+
+**Conferido no ar:** o código igual ao do arquivo (134 de 134) e as 22 conferências ao vivo. A do ranking falhou uma vez (a base rendeu acima da margem da própria conferência, 401 para um limite de 400) e passou ao repetir; a margem foi corrigida.
+
+**Pendente na página:** o ícone e as 4 imagens já estão no grupo e aprovados, mas o Roblox só os aceita na página como "uso aberto" (Open Use), e isso não tem volta. Espera a escolha do dono.
+
+**Não conferido:** nenhuma compra de verdade; ninguém abriu esta versão no Studio nem num celular ou computador de verdade; ninguém ouviu o som dos fogos; o desempenho não foi medido.
