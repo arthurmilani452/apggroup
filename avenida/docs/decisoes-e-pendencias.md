@@ -612,3 +612,15 @@ Quatro vendas, todas de enfeite. Ninguém fica mais forte, mais rápido nem mais
 - Os 15 modelos ficam em `ServerStorage > Models3D` (`ModelNames.ServerOnly`): cada tela recebe só as esteiras das bases daquela partida.
 - **Pendente:** enviar os 15 modelos e o ícone do tênis (sem eles, vale a esteira antiga e o ícone antigo) e publicar, os dois com o sim do dono.
 - **Não conferido:** nenhum jogador de verdade correu na esteira nova; nada foi visto no Studio nem num celular.
+
+## Cena de abertura nova: a fuga da polícia (23/12/2026)
+
+No lugar da cena de 11 s (Decisão E2), uma fuga de 15 s em seis quadros que termina na base da pessoa e vira o jogo sem corte: joalheria, avenida, casca de banana, helicóptero, bueiro e base. Continua só na primeira vez e com o Pular o tempo todo. Prêmio, tempo e save não mudaram.
+
+- **Decisão A1: o boneco de verdade nasce atrás da cena.** O servidor é avisado de que o título acabou no primeiro quadro da base (9 s); o boneco chega escondido e parado e troca de lugar com o ator dentro de uma nuvem de fumaça. Se atrasar, a última imagem espera por ele até 5 s; depois disso o jogo segue do mesmo jeito.
+- **Decisão A2: na primeira vez não há mais o botão JOGAR.** Ele só aparece se a cena não montar, der erro no meio ou não houver terreno para mostrar (e aí sai sozinho).
+- **Decisão A3: nos quadros da base a viatura passa pelo gramado.** Não existe rua na frente das bases.
+- **Decisão A4: os quatro primeiros quadros são no fim da tarde, com as luzes da rua acesas;** nos dois da base a hora já é a do jogo.
+- **Pendente (com o sim do dono):** enviar o modelo `Helicoptero`, pôr o ID no `Config.Models` e publicar. Sem ele, o quadro 4 tem só o farol.
+- **Conferido:** no servidor do Roblox, os quadros (deitado, em pé, gráficos leves, menos movimento, sem policial no mapa) e o título inteiro em 14 situações (`tools/smoke/entrada_check.py --cena`).
+- **Não conferido:** nenhum jogador de verdade entrou com ela; ninguém ouviu os sons; nada foi visto no Studio nem num celular; o desempenho não foi medido.

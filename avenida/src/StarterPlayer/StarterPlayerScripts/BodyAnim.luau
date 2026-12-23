@@ -3,7 +3,8 @@
 	  • BodyAnim.Play(character, clip, opts?) -> stop?  toca o clipe `clip` no boneco e devolve a função que para (nil = não tocou:
 	                                                    boneco sem juntas, clipe que não existe, nocauteado, morto)
 	      opts: speed, looped, seconds (dura isso: o laço para lá, o resto estica ou espera caído no chão);
-	            lean() (radianos: tomba o corpo inteiro para o lado, + = esquerda; o skate nas curvas)
+	            lean() (radianos: tomba o corpo inteiro para o lado, + = esquerda; o skate nas curvas);
+	            at (fica parado na pose desse segundo até alguém parar: a cena de abertura com "menos movimento")
 	  • BodyAnim.Reserve(character, joints) -> release  essas juntas são de outro módulo (os braços do RobberyFX)
 	  • BodyAnim.Pose(character, joints?, weight?)      o corpo inteiro vem de fora (a cena do roubo, o RobStage), quadro a quadro: o Transform de cada
 	                                                    junta e o peso dele por cima do que estava tocando; nil = devolve o boneco
@@ -37,6 +38,7 @@ export type Options = {
 	looped: boolean?,
 	seconds: number?,
 	lean: (() -> number)?,
+	at: number?,
 }
 type Joint = { inst: any, rest: CFrame?, base: CFrame?, wrote: CFrame? } -- rest = o giro do C0 no R6; base = a animação de baixo
 type Layer = {
@@ -205,7 +207,7 @@ local function stepBody(body: Body, now: number, eye: Vector3?, far: number): bo
 				layer.stopAt = now -- levantou antes do tempo
 			end
 		end
-		local _, _, done = BodyClips.Cursor(layer.clip, now - layer.start, layer.opts.seconds, layer.opts.speed, layer.opts.looped)
+		local _, _, done = BodyClips.Cursor(layer.clip, layer.opts.at or now - layer.start, layer.opts.seconds, layer.opts.speed, layer.opts.looped)
 		if done or (layer.stopAt and now - layer.stopAt >= layer.stopTime) then
 			table.remove(body.layers, i)
 		end
@@ -213,7 +215,7 @@ local function stepBody(body: Body, now: number, eye: Vector3?, far: number): bo
 	if seen then
 		for _, layer in body.layers do
 			local opts = layer.opts
-			local t, weight = BodyClips.Cursor(layer.clip, now - layer.start, opts.seconds, opts.speed, opts.looped)
+			local t, weight = BodyClips.Cursor(layer.clip, opts.at or now - layer.start, opts.seconds, opts.speed, opts.looped)
 			if still and layer.clip.Looped then
 				t = 0
 			end
@@ -360,7 +362,10 @@ local function playId(character: Model, name: string, id: string, clip: any, opt
 			stop()
 			return
 		end
-		if opts.seconds and opts.seconds > 0 then
+		if opts.at then
+			track:AdjustSpeed(0)
+			track.TimePosition = math.min(track.Length, if opts.seconds then opts.at * track.Length / opts.seconds else opts.at)
+		elseif opts.seconds and opts.seconds > 0 then
 			if not loops then
 				track:AdjustSpeed(track.Length / opts.seconds)
 			end

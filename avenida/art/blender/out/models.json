@@ -29504,6 +29504,197 @@
   "script": "Fuga.py"
  },
  {
+  "name": "Helicoptero",
+  "triangles": 7090,
+  "limit": 7700,
+  "parts": [
+   "Brasao_D69624_Metal",
+   "Corpo_1C2E70",
+   "Corpo_F8FAFF",
+   "Faixa_FFCE36",
+   "Garfo_E2E8F0",
+   "Giroflex_285AFF",
+   "Giroflex_FF2828",
+   "Lente_FFF3C8_Neon",
+   "Mastro_343642",
+   "Moldura_121E4E",
+   "Motor_E2E8F0_Metal",
+   "Pivot",
+   "Refletor_FFC83D_Metal",
+   "RotorCauda_343642",
+   "RotorCauda_E2E8F0_Metal",
+   "RotorCauda_FFCE36",
+   "Rotor_22242C",
+   "Rotor_D69624_Metal",
+   "Rotor_E2E8F0_Metal",
+   "Rotor_FFCE36",
+   "Suporte_22242C",
+   "Vidro_96D6F5"
+  ],
+  "part_centers": {
+   "Brasao_D69624_Metal": [
+    0.0,
+    3.35,
+    -0.05
+   ],
+   "Corpo_1C2E70": [
+    0.0,
+    4.38,
+    -3.634
+   ],
+   "Corpo_F8FAFF": [
+    0.0,
+    3.525,
+    -3.37
+   ],
+   "Faixa_FFCE36": [
+    0.0,
+    5.131,
+    -4.744
+   ],
+   "Garfo_E2E8F0": [
+    0.0,
+    0.928,
+    0.72
+   ],
+   "Giroflex_285AFF": [
+    0.96,
+    3.069,
+    -0.059
+   ],
+   "Giroflex_FF2828": [
+    -0.96,
+    3.069,
+    -0.059
+   ],
+   "Lente_FFF3C8_Neon": [
+    0.0,
+    0.635,
+    2.9
+   ],
+   "Mastro_343642": [
+    0.0,
+    5.85,
+    0.2
+   ],
+   "Moldura_121E4E": [
+    0.0,
+    3.47,
+    -3.2
+   ],
+   "Motor_E2E8F0_Metal": [
+    0.0,
+    5.12,
+    -0.848
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Refletor_FFC83D_Metal": [
+    0.0,
+    2.192,
+    1.536
+   ],
+   "RotorCauda_343642": [
+    0.0,
+    5.05,
+    -9.7
+   ],
+   "RotorCauda_E2E8F0_Metal": [
+    0.0,
+    5.05,
+    -9.7
+   ],
+   "RotorCauda_FFCE36": [
+    0.0,
+    5.05,
+    -9.7
+   ],
+   "Rotor_22242C": [
+    -0.0,
+    6.35,
+    0.2
+   ],
+   "Rotor_D69624_Metal": [
+    0.0,
+    6.5,
+    0.2
+   ],
+   "Rotor_E2E8F0_Metal": [
+    0.0,
+    6.35,
+    0.2
+   ],
+   "Rotor_FFCE36": [
+    -0.0,
+    6.35,
+    0.2
+   ],
+   "Suporte_22242C": [
+    0.0,
+    2.861,
+    0.546
+   ],
+   "Vidro_96D6F5": [
+    0.0,
+    3.2,
+    2.05
+   ]
+  },
+  "min": [
+   -4.906,
+   -0.05,
+   -11.03
+  ],
+  "max": [
+   4.906,
+   7.9,
+   5.106
+  ],
+  "center": [
+   -0.0,
+   3.925,
+   -2.962
+  ],
+  "size": [
+   9.812,
+   7.95,
+   16.136
+  ],
+  "longest": 16.136,
+  "pivot": true,
+  "spin_axes": {
+   "Rotor": {
+    "point": [
+     0.0,
+     6.35,
+     0.2
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "RotorCauda": {
+    "point": [
+     0.0,
+     5.05,
+     -9.7
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 7660,
+  "script": "Helicoptero.py"
+ },
+ {
   "name": "Coroa",
   "triangles": 969,
   "limit": 1200,

@@ -1,41 +1,31 @@
 --[[
-	OpeningRules: as contas da cena de abertura (Config.Opening), a que passa uma vez para quem entra pela primeira vez. Puro (sem serviços
-	nem tipos do Roblox; testado no Lune): quem desenha é o StarterPlayerScripts/Opening. Pontos são { x, y, z }.
-	  • OpeningRules.Wants(loaded, tutorial)        - toca? só com o save carregado e o tutorial no passo 0
-	  • OpeningRules.Total(shots) / At(shots, t)    - a duração, e (quadro, segundos dentro dele, 0 a 1); nil = acabou
-	  • OpeningRules.Camera(shot, alpha, still)     - (posição, alvo); still ("menos movimento") = parada no meio do caminho
-	  • OpeningRules.Fov(fov, aspect)               - a lente: na tela em pé ela abre, para caber a mesma cena
+	OpeningRules: as contas da cena de abertura (Config.Opening), a fuga que passa uma vez para quem entra pela primeira vez. Puro (sem
+	serviços nem tipos do Roblox; testado no Lune): quem desenha é o StarterPlayerScripts/Opening, e as fotos de estudo
+	(tools/preview/abertura) usam as mesmas contas. Pontos são { x, y, z } em studs, giros em graus, tempos em segundos dentro do quadro.
+	  • OpeningRules.Wants(loaded, tutorial)           - toca? só com o save carregado e o tutorial no passo 0
+	  • OpeningRules.Total(shots) / At(shots, t)       - a duração, e (quadro, segundos dentro dele, 0 a 1); nil = acabou
+	  • OpeningRules.Start(shots, id)                  - o segundo em que o quadro `id` começa (nil = não existe)
+	  • OpeningRules.Curve(keys, t, n, rest?)          - n números no instante t, passando por todas as chaves { segundo, n números... }
+	                                                     sem passar do ponto (quem para numa chave para mesmo); rest = começa e acaba parado
+	  • OpeningRules.Camera(shot, t, still?)           - (posição, alvo, lente, tombo); still ("menos movimento") = parada no Still do quadro
+	  • OpeningRules.Fov(fov, aspect)                  - a lente: na tela em pé ela abre, para caber a mesma cena
 	  • OpeningRules.Aim(pos, look, star, fov, aspect) - o alvo virado o bastante para `star` ({ x, z }) caber na largura da tela (em pé)
-	  • OpeningRules.Walk(path, seconds, yaw?)      - (posição, giro em graus, studs/s) de um ator; path = { { segundo, x, y, z }, ... }
-	  • OpeningRules.Toward(at, { x, z })           - o giro (graus) de quem está em `at` e olha para o ponto
-	  • OpeningRules.Step(list, seconds)            - (qual da lista vale agora, há quanto tempo): a casa que cresce
-	  • OpeningRules.Pop(seconds)                   - o tamanho (0 a 1, passando um pouco) de quem acabou de aparecer
-	  • OpeningRules.Money(alpha, top)              - o número que sobe até top
-	  • OpeningRules.Note(i, seconds, area)         - (x, y, z, giro) da nota i da chuva de dinheiro
-	  • OpeningRules.Arc(from, to, lift, alpha)     - o caminho de quem pula de um lugar para outro
+	  • OpeningRules.Fill(at, pos)                     - onde fica a luz que anda com o ladrão, do lado da câmera
+	  • OpeningRules.Land(t, time, blend)              - 0 a 1: quanto a câmera já é a do jogo (o fim da cena)
+	  • OpeningRules.Walk(path, t, yaw?)               - (posição, giro, studs/s); path = { { segundo, x, y, z, giro? }, ... }: com o giro
+	                                                     escrito, é ele (a viatura derrapando anda para um lado e olha para outro)
+	  • OpeningRules.Hop(hops, t)                      - quanto o corpo está no ar; hops = { { de, até, altura }, ... }
+	  • OpeningRules.Place(shot, who, t)               - (posição, giro, studs/s) do ator ou do modelo que o quadro chama de `who`, ou nil
+	  • OpeningRules.Lid(lid, t)                       - (lugar, giro x, y, z) da tampa do bueiro
+	  • OpeningRules.Puffs(shot, t, half?)             - as nuvens de pneu e poeira vivas em t: { x, y, z, tamanho, cor? }
+	  • OpeningRules.Sparks(shot, t, half?)            - as faíscas vivas em t: { x, y, z, vx, vy, vz, tamanho }
+	  • OpeningRules.Cash(shot, t, half?)              - as notas que voam do saco: { x, y, z, giro x, giro y, giro z }
+	                                                     half = só metade delas ("gráficos leves"), sempre as mesmas
 ]]
 
 local OpeningRules = {}
 
 type Point = { number }
-export type Shot = { Id: string, Time: number, Camera: { From: { Pos: Point, Look: Point }, To: { Pos: Point, Look: Point }, Ease: string? } }
-
-local POP_TIME = 0.28
-
-local function mix(a: Point, b: Point, k: number): Point
-	return { a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k }
-end
-
-local function ease(name: string?, k: number): number
-	if name == "In" then
-		return k * k
-	elseif name == "Out" then
-		return 1 - (1 - k) * (1 - k)
-	elseif name == "InOut" then
-		return k * k * (3 - 2 * k)
-	end
-	return k
-end
 
 function OpeningRules.Wants(loaded: any, tutorial: any): boolean
 	return loaded == true and type(tutorial) == "number" and tutorial == 0
@@ -60,10 +50,91 @@ function OpeningRules.At(shots: { any }, t: number): (number?, number, number)
 	return nil, 0, 1
 end
 
-function OpeningRules.Camera(shot: any, alpha: number, still: boolean?): (Point, Point)
-	local c = shot.Camera
-	local k = if still then 0.5 else ease(c.Ease, math.clamp(alpha, 0, 1))
-	return mix(c.From.Pos, c.To.Pos, k), mix(c.From.Look, c.To.Look, k)
+function OpeningRules.Start(shots: { any }, id: string): number?
+	local at = 0
+	for _, shot in shots do
+		if shot.Id == id then
+			return at
+		end
+		at += shot.Time
+	end
+	return nil
+end
+
+---------------------------------------------------------------------
+-- Curvas
+---------------------------------------------------------------------
+
+-- a inclinação da curva na chave i, para o número k: a média freada das duas pontas (parado antes ou depois é parado mesmo)
+local function slope(keys: { { number } }, i: number, k: number, rest: boolean?): number
+	if i == 1 or i == #keys then
+		if rest then
+			return 0
+		end
+		local a = if i == 1 then keys[1] else keys[i - 1]
+		local b = if i == 1 then keys[2] else keys[i]
+		return (b[k] - a[k]) / (b[1] - a[1])
+	end
+	local a, b, c = keys[i - 1], keys[i], keys[i + 1]
+	local h0, h1 = b[1] - a[1], c[1] - b[1]
+	local d0, d1 = (b[k] - a[k]) / h0, (c[k] - b[k]) / h1
+	if d0 * d1 <= 0 then
+		return 0
+	end
+	local w0, w1 = 2 * h1 + h0, h1 + 2 * h0
+	return (w0 + w1) / (w0 / d0 + w1 / d1)
+end
+
+function OpeningRules.Curve(keys: { { number } }, t: number, n: number, rest: boolean?): { number }
+	local count = #keys
+	local out = table.create(n, 0)
+	if count == 1 or t <= keys[1][1] or t >= keys[count][1] then
+		local key = if count == 1 or t <= keys[1][1] then keys[1] else keys[count]
+		for k = 1, n do
+			out[k] = key[k + 1]
+		end
+		return out
+	end
+	local i = 1
+	while t >= keys[i + 1][1] do
+		i += 1
+	end
+	local a, b = keys[i], keys[i + 1]
+	local span = b[1] - a[1]
+	local u = (t - a[1]) / span
+	local u2, u3 = u * u, u * u * u
+	for k = 2, n + 1 do
+		out[k - 1] = (2 * u3 - 3 * u2 + 1) * a[k]
+			+ (u3 - 2 * u2 + u) * span * slope(keys, i, k, rest)
+			+ (3 * u2 - 2 * u3) * b[k]
+			+ (u3 - u2) * span * slope(keys, i + 1, k, rest)
+	end
+	return out
+end
+
+---------------------------------------------------------------------
+-- Câmera
+---------------------------------------------------------------------
+
+-- as chaves da câmera ({ segundo, posição, alvo, lente?, tombo? }) numa fila de números, montada uma vez por quadro
+local flat: { [any]: { { number } } } = setmetatable({}, { __mode = "k" }) :: any
+local function cameraKeys(shot: any): { { number } }
+	local keys = flat[shot]
+	if not keys then
+		keys = {}
+		local fov, roll = shot.Fov or 58, 0
+		for i, k in shot.Camera do
+			fov, roll = k[4] or fov, k[5] or roll
+			keys[i] = { k[1], k[2][1], k[2][2], k[2][3], k[3][1], k[3][2], k[3][3], fov, roll }
+		end
+		flat[shot] = keys
+	end
+	return keys
+end
+
+function OpeningRules.Camera(shot: any, t: number, still: boolean?): (Point, Point, number, number)
+	local v = OpeningRules.Curve(cameraKeys(shot), if still then shot.Still else t, 8)
+	return { v[1], v[2], v[3] }, { v[4], v[5], v[6] }, v[7], if still then 0 else v[8]
 end
 
 local MIN_WIDE = math.tan(math.rad(24)) -- a cena sempre cabe em pelo menos 48 graus de largura
@@ -86,61 +157,90 @@ function OpeningRules.Aim(pos: Point, look: Point, star: { number }, fov: number
 	return { pos[1] + dx * c - dz * s, look[2], pos[3] + dx * s + dz * c }
 end
 
+-- a luz que anda com o ladrão: perto dele, do lado da câmera e um pouco acima (o rosto e o peito nunca ficam no escuro)
+function OpeningRules.Fill(at: Point, pos: Point): Point
+	local dx, dy, dz = pos[1] - at[1], pos[2] - at[2] - 3, pos[3] - at[3]
+	local far = math.max(1, math.sqrt(dx * dx + dy * dy + dz * dz))
+	local k = math.min(6, far * 0.6) / far
+	return { at[1] + dx * k, at[2] + 3 + dy * k + 1.8, at[3] + dz * k }
+end
+
+function OpeningRules.Land(t: number, time: number, blend: number): number
+	local k = math.clamp((t - (time - blend)) / blend, 0, 1)
+	return k * k * (3 - 2 * k)
+end
+
+---------------------------------------------------------------------
+-- Quem anda
+---------------------------------------------------------------------
+
 -- o boneco do Roblox olha para -Z: girado `yaw` graus, ele olha para onde anda
 local function heading(dx: number, dz: number): number
 	return math.deg(math.atan2(-dx, -dz))
 end
 
--- o giro de quem está em `at` e olha para o ponto { x, z }
-function OpeningRules.Toward(at: Point, face: { number }): number
-	return heading(face[1] - at[1], face[2] - at[3])
-end
-
-function OpeningRules.Walk(path: { { number } }, seconds: number, yaw: number?): (Point, number, number)
-	local face = yaw or 0
+local STEP = 0.07 -- o giro e a velocidade saem do caminho em volta do instante: quem faz a curva vira aos poucos
+function OpeningRules.Walk(path: { { number } }, t: number, yaw: number?): (Point, number, number)
+	local first, last = path[1][1], path[#path][1]
+	local at = OpeningRules.Curve(path, t, 3)
+	local t0, t1 = math.clamp(t - STEP, first, last), math.clamp(t + STEP, first, last)
+	local a, b = OpeningRules.Curve(path, t0, 3), OpeningRules.Curve(path, t1, 3)
+	local dx, dz = b[1] - a[1], b[3] - a[3]
+	local speed = if t1 > t0 then math.sqrt(dx * dx + dz * dz) / (t1 - t0) else 0
+	if path[1][5] then
+		return at, OpeningRules.Curve(path, t, 4)[4], speed
+	elseif yaw then
+		return at, yaw, speed
+	elseif dx * dx + dz * dz > 1e-4 then
+		return at, heading(dx, dz), speed
+	end
+	-- parado: olha para onde andou por último (ou, antes de andar, para onde vai)
+	local face, found = 0, false
 	for i = 1, #path - 1 do
-		local a, b = path[i], path[i + 1]
-		local dx, dz = b[2] - a[2], b[4] - a[4]
-		if yaw == nil and dx * dx + dz * dz > 1e-4 then
-			face = heading(dx, dz)
-		end
-		if seconds < b[1] then
-			local span = b[1] - a[1]
-			local k = math.clamp((seconds - a[1]) / span, 0, 1)
-			return mix({ a[2], a[3], a[4] }, { b[2], b[3], b[4] }, k), face, math.sqrt(dx * dx + dz * dz) / span
+		local p, q = path[i], path[i + 1]
+		local px, pz = q[2] - p[2], q[4] - p[4]
+		if px * px + pz * pz > 1e-4 and (not found or p[1] < t) then
+			face, found = heading(px, pz), true
 		end
 	end
-	local last = path[#path]
-	return { last[2], last[3], last[4] }, face, 0
+	return at, face, speed
 end
 
-function OpeningRules.Step(list: { any }, seconds: number): (number, number)
-	local at = 1
-	for i, item in list do
-		if seconds >= item.T then
-			at = i
+function OpeningRules.Hop(hops: { { number } }?, t: number): number
+	for _, h in hops or {} do
+		if t > h[1] and t < h[2] then
+			local k = (t - h[1]) / (h[2] - h[1])
+			return h[3] * 4 * k * (1 - k)
 		end
 	end
-	return at, math.max(0, seconds - list[at].T)
+	return 0
 end
 
--- a mesma mola curta dos popIn das telas (Back, Out)
-function OpeningRules.Pop(seconds: number): number
-	local k = math.clamp(seconds / POP_TIME, 0, 1)
-	if k <= 0 then
-		return 0
-	elseif k >= 1 then
-		return 1
+function OpeningRules.Place(shot: any, who: string, t: number): (Point?, number, number)
+	for _, actor in shot.Actors do
+		if actor.Who == who then
+			local at, yaw, speed = OpeningRules.Walk(actor.Path, t, actor.Yaw)
+			at[2] += OpeningRules.Hop(actor.Hop, t)
+			return at, yaw, speed
+		end
 	end
-	local s = 1.9
-	local u = k - 1
-	return 1 + (s + 1) * u * u * u + s * u * u
+	for _, prop in shot.Props or {} do
+		if (prop.Id or prop.Model) == who then
+			return OpeningRules.Walk(prop.Path, t)
+		end
+	end
+	return nil, 0, 0
 end
 
-function OpeningRules.Money(alpha: number, top: number): number
-	local k = math.clamp(alpha, 0, 1)
-	return math.floor(top * k * k * k + 1e-6)
+-- a tampa do bueiro: At = o lugar dela fechada; Keys = { segundo, x, y, z, giro x, giro y, giro z } a partir dali
+function OpeningRules.Lid(lid: any, t: number): (Point, number, number, number)
+	local v = OpeningRules.Curve(lid.Keys, t, 6)
+	return { lid.At[1] + v[1], lid.At[2] + v[2], lid.At[3] + v[3] }, v[4], v[5], v[6]
 end
+
+---------------------------------------------------------------------
+-- Fumaça, faísca e notas: nada guarda memória, o instante diz tudo (parar, voltar e fotografar dá sempre o mesmo desenho)
+---------------------------------------------------------------------
 
 -- um número de 0 a 1 que parece sorteado, mas é sempre o mesmo para o mesmo i
 local function pick(i: number, salt: number): number
@@ -148,20 +248,92 @@ local function pick(i: number, salt: number): number
 	return v - math.floor(v)
 end
 
-function OpeningRules.Note(i: number, seconds: number, area: any): (number, number, number, number)
-	local fall = area.Fall * (0.8 + 0.4 * pick(i, 1))
-	local y = area.High - (pick(i, 2) * area.High + seconds * fall) % area.High
-	local sway = math.sin(seconds * 2.4 + i) * 0.04
-	local x = math.clamp(pick(i, 3) - 0.5 + sway, -0.5, 0.5) * area.Wide
-	local z = (pick(i, 4) - 0.5) * area.Deep
-	return x, y, z, seconds * (90 + 180 * pick(i, 5)) + 360 * pick(i, 6)
+-- um ponto de quem solta (x = direita dele, z = atrás dele) no lugar do quadro
+local function from(at: Point, yaw: number, x: number, y: number, z: number): (number, number, number)
+	local c, s = math.cos(math.rad(yaw)), math.sin(math.rad(yaw))
+	return at[1] + x * c + z * s, at[2] + y, at[3] - x * s + z * c
 end
 
-function OpeningRules.Arc(from: Point, to: Point, lift: number, alpha: number): Point
-	local k = math.clamp(alpha, 0, 1)
-	local at = mix(from, to, k)
-	at[2] += lift * 4 * k * (1 - k)
-	return at
+-- chama fn(spec, i, idade, ponto, lugar, giro) para cada um que já nasceu e ainda vive em t: um por ponto de At a cada Every segundos,
+-- de From a To, no lugar em que `Who` estava quando ele nasceu
+local function living(shot: any, list: { any }?, t: number, half: boolean?, fn: (any, number, number, Point, Point, number) -> ())
+	for _, spec in list or {} do
+		local first = math.max(0, math.ceil((t - spec.Life - spec.From) / spec.Every))
+		local last = math.floor((math.min(t, spec.To) - spec.From) / spec.Every + 1e-6)
+		for k = first, last do
+			local age = t - (spec.From + k * spec.Every)
+			local at, yaw = OpeningRules.Place(shot, spec.Who, t - age)
+			if at and age >= 0 and age < spec.Life then
+				for j, point in spec.At do
+					if not half or (k + j) % 2 == 0 then
+						fn(spec, k * #spec.At + j, age, point, at, yaw)
+					end
+				end
+			end
+		end
+	end
+end
+
+-- a nuvem é um chumaço de desenho: abre depressa, sobe um pouco e encolhe até sumir (sem virar vidro no meio do caminho). Size = { ao nascer,
+-- aberta }, Wide = quanto espalha, Rise = quanto sobe
+function OpeningRules.Puffs(shot: any, t: number, half: boolean?): { any }
+	local list = {}
+	living(shot, shot.Smoke, t, half, function(spec, i, age, point, at, yaw)
+		local x, y, z = from(at, yaw, point[1], point[2], point[3])
+		local u = age / spec.Life
+		local open = 1 - (1 - u) ^ 3
+		local size = (spec.Size[1] + (spec.Size[2] - spec.Size[1]) * open) * (0.6 + 0.7 * pick(i, 1))
+		if u > 0.4 then
+			size *= math.cos((u - 0.4) / 0.6 * math.pi / 2)
+		end
+		local turn = pick(i, 2) * math.pi * 2
+		local far = spec.Wide * open * (0.4 + 0.6 * pick(i, 3))
+		table.insert(list, {
+			x + math.cos(turn) * far,
+			y + spec.Rise * open * (0.6 + 0.8 * pick(i, 4)) + size * 0.3,
+			z + math.sin(turn) * far,
+			size,
+			spec.Color,
+		})
+	end)
+	return list
+end
+
+-- a faísca espirra para os lados e cai: Speed = para os lados, Up = para cima (studs/s)
+function OpeningRules.Sparks(shot: any, t: number, half: boolean?): { any }
+	local list = {}
+	living(shot, shot.Sparks, t, half, function(spec, i, age, point, at, yaw)
+		local x, y, z = from(at, yaw, point[1], point[2], point[3])
+		local turn = pick(i, 5) * math.pi * 2
+		local speed = spec.Speed * (0.5 + 0.5 * pick(i, 6))
+		local vx, vz = math.cos(turn) * speed, math.sin(turn) * speed
+		local vy = spec.Up * (0.4 + 0.6 * pick(i, 7))
+		table.insert(list, {
+			x + vx * age, math.max(0.15, y + vy * age - 40 * age * age), z + vz * age,
+			vx, vy - 80 * age, vz,
+			spec.Size * (1 - 0.7 * age / spec.Life),
+		})
+	end)
+	return list
+end
+
+-- a nota pula do saco (Up), fica para trás (Back) e para os lados (Wide), desce balançando (Fall) e pousa deitada em Floor
+function OpeningRules.Cash(shot: any, t: number, half: boolean?): { any }
+	local list = {}
+	living(shot, shot.Cash, t, half, function(spec, i, age, point, at, yaw)
+		local push = (1 - math.exp(-2.6 * age)) / 2.6 -- o ar segura a nota: o empurrão acaba logo
+		local side = (pick(i, 8) - 0.5) * 2 * spec.Wide * push + math.sin(age * 5 + i) * 0.35
+		local x, y, z = from(at, yaw, point[1] + side, point[2], point[3] + spec.Back * (0.4 + 0.6 * pick(i, 9)) * push)
+		y += spec.Up * (0.4 + 0.6 * pick(i, 10)) * push - spec.Fall * (0.7 + 0.6 * pick(i, 11)) * (age - push)
+		local landed = y <= spec.Floor
+		table.insert(list, {
+			x, math.max(y, spec.Floor), z,
+			if landed then 0 else 50 * math.sin(age * 6 + i * 2),
+			360 * pick(i, 12) + (if landed then 0 else age * 160),
+			if landed then 0 else 60 * math.sin(age * 4.4 + i),
+		})
+	end)
+	return list
 end
 
 return OpeningRules

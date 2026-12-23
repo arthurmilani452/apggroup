@@ -1,8 +1,10 @@
 --[[
 	Os quadros da cena de abertura (Config.Opening) em números, para o abertura.py montar as fotos de estudo fora do Roblox: as mesmas contas
-	do jogo (Shared/OpeningRules e Shared/BodyClips).
+	do jogo (Shared/OpeningRules).
 	  lune run avenida/tools/preview/abertura entrada.json saida.json     (rode da pasta do repositório)
-	entrada: [ [quadro, segundo, largura/altura], ... ]     saída: a câmera, a lente, os atores, os modelos, a casa, as notas e o dinheiro de cada um
+	entrada: [ [quadro, segundo, largura/altura], ... ]     saída: { fixos = os números do Config que a foto usa; quadros = a câmera, os atores,
+	os modelos, a tampa, as luzes, a fumaça, as faíscas e as notas de cada um }
+	(nos quadros da base, tudo no lugar do terreno: quem põe no mapa é o abertura.py)
 ]]
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -18,53 +20,45 @@ local O = Config.Opening
 local out = {}
 for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 	local shot, t, aspect = O.Shots[ask[1]], ask[2], ask[3] or 16 / 9
-	local home = if shot.Stage then O.Stage else { 0, 0, 0 }
-	local function world(p)
-		return { p[1] + home[1], p[2] + home[2], p[3] + home[3] }
-	end
-	local pos, look = Rules.Camera(shot, t / shot.Time, false)
-	local fov = Rules.Fov(shot.Fov or O.Fov, aspect)
+	local pos, look, fov, roll = Rules.Camera(shot, t)
+	fov = Rules.Fov(fov, aspect)
 	if shot.Star then
 		look = Rules.Aim(pos, look, shot.Star, fov, aspect)
 	end
-	local row: any = { id = shot.Id, t = t, pos = world(pos), look = world(look), fov = fov, home = home, stage = shot.Stage == true,
-		verb = shot.Verb, actors = {}, props = {}, notes = {}, hills = O.Hills, set = {} }
+	local row: any = {
+		id = shot.Id, t = t, pos = pos, look = look, fov = fov, roll = roll, base = shot.Base == true, verb = if t < (shot.Word or O.Word) then shot.Verb else nil,
+		alarm = shot.Alarm ~= nil and t >= shot.Alarm, lamps = shot.Lamps, first = math.floor(t / O.Siren) % 2 == 0,
+		actors = {}, props = {}, puffs = Rules.Puffs(shot, t), sparks = Rules.Sparks(shot, t), cash = Rules.Cash(shot, t),
+		lid = if shot.Lid then { Rules.Lid(shot.Lid, t) } else nil, hole = if shot.Lid then shot.Lid.At else nil,
+		logo = shot.Logo ~= nil and t >= shot.Logo[1] and t < shot.Logo[2],
+	}
+	local swapped = shot.Swap ~= nil and t >= shot.Swap + O.Cover -- daqui em diante é o boneco de verdade: sem a máscara e sem o saco
 	for _, actor in shot.Actors do
-		local at, yaw, speed = Rules.Walk(actor.Path, t, actor.Yaw)
-		if speed < 1 and actor.Face then
-			yaw = Rules.Toward(at, actor.Face)
-		end
+		local at, yaw, speed = Rules.Place(shot, actor.Who, t)
 		local clip = nil
 		for _, c in actor.Clips or {} do
-			if t >= c.T then
+			if t >= c.T and t < c.T + (c.Seconds or 1e9) then
 				clip = { name = c.Name, t = t - c.T, seconds = c.Seconds }
 			end
 		end
-		table.insert(row.actors, { who = actor.Who, at = world(at), yaw = yaw, speed = speed, clip = clip, crown = actor.Crown })
+		table.insert(row.actors, { who = actor.Who, at = at, yaw = yaw, speed = speed, clip = if swapped then nil else clip, bare = swapped })
 	end
 	for _, prop in shot.Props or {} do
 		local at, yaw = Rules.Walk(prop.Path, t)
-		table.insert(row.props, { model = prop.Model, at = world(at), yaw = yaw + (prop.Turn or 0) })
+		local moves = {}
+		for _, s in prop.Spin or {} do
+			table.insert(moves, { label = s[1], pivot = s[2], axis = s[3], deg = (t * s[4] * 360) % 360 })
+		end
+		table.insert(row.props, { key = prop.Id or prop.Model, model = prop.Model, at = at, yaw = yaw, turn = prop.Turn or 0, tilt = prop.Tilt, siren = prop.Siren, moves = moves })
 	end
-	if shot.Take then
-		local k = shot.Take
-		local at = if t < k.Leave then k.At else Rules.Arc(k.At, k.To, k.Lift, (t - k.Leave) / (k.Land - k.Leave))
-		if t < k.Land then
-			table.insert(row.props, { model = k.Model, at = at, yaw = 180, scale = if t < k.Leave then 1 else 1 - 0.5 * (t - k.Leave) / (k.Land - k.Leave) })
-		end
+	if shot.Beam then
+		row.beam = { who = shot.Beam.Who, at = shot.Beam.At, to = Rules.Curve(shot.Beam.Path, t, 3), wide = shot.Beam.Wide }
 	end
-	if shot.Houses then
-		local i, age = Rules.Step(shot.Houses, t)
-		row.house = { model = shot.Houses[i].Model, scale = Rules.Pop(age), at = world({ 0, 0, 0 }) }
-		for _, item in shot.Set do
-			table.insert(row.set, { item[1], item[2], item[3], item[4], item[5] * Rules.Pop(if item[6] > 0 then t - item[6] else 9) })
-		end
-		row.money = Rules.Money(t / (shot.Time - 0.4), shot.Money)
-		for n = 1, O.Notes.Count do
-			local x, y, z, spin = Rules.Note(n, t, O.Notes)
-			table.insert(row.notes, { x + home[1], y + home[2], z + home[3], spin })
-		end
+	local star = Rules.Place(shot, shot.Light or "Robber", t)
+	if star and not shot.Base then
+		row.fill = Rules.Fill(star, pos)
 	end
 	table.insert(out, row)
 end
-fs.writeFile(process.args[2], serde.encode("json", out))
+local fixed = { clock = O.Clock, bar = O.Bar, wordY = O.WordY, bag = O.Bag, note = O.Note, fill = O.Fill, glow = O.Glow, mark = O.Mark, scale = Config.UI.Scale }
+fs.writeFile(process.args[2], serde.encode("json", { fixos = fixed, quadros = out }))

@@ -2,12 +2,14 @@
 	Cutscenes (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Cutscenes do GDD 13.5, todas com a câmera em Scriptable, faixas pretas (letterbox) e botão Pular:
 	  • Cutscenes.Title(onPlay)       - tela de título: câmera voando pela avenida atrás do logo + botão JOGAR.
-	      Primeira vez (atributo Tutorial = 0): a cena de abertura (o Opening, ~11 s, com o Pular) e então o logo com o JOGAR em cima da
-	      base do jogador. Se ela não der para montar: voo longo, praça -> zona 5 -> volta -> desce até o terreno (~9 s).
+	      Primeira vez (atributo Tutorial = 0): a cena de abertura (o Opening, 15 s, com o Pular), que acaba na base do jogador com a câmera
+	      já na do jogo: sem JOGAR, o tutorial começa ali. O boneco de verdade nasce atrás dela, escondido e parado, até ela dar a vez.
+	      Se ela parar no meio: o logo com o JOGAR em cima da base (sai sozinho em Config.Opening.TitleStay s). Se não der para montar:
+	      voo longo, praça -> zona 5 -> volta -> desce até o terreno (~9 s).
 	      Depois: voo curto (vai e volta devagar pela avenida). JOGAR / Pular funcionam a qualquer momento.
-	      onPlay() é chamado UMA vez ao sair (o ClientMain manda o TitleDone ao servidor). Se algo falhar, ou se passar
-	      Config.Cutscenes.Title.Timeout sem clique (com a abertura: Config.Opening.TitleStay s depois dela), sai sozinho: o jogador
-	      nunca fica preso no título.
+	      onPlay() é chamado UMA vez, quando o servidor já pode criar o boneco (o ClientMain manda o TitleDone): ao sair ou, na abertura,
+	      no primeiro quadro na base. Se algo falhar, ou se passar Config.Cutscenes.Title.Timeout sem clique, sai sozinho: o jogador nunca
+	      fica preso no título.
 	      A tela de carregamento (ReplicatedFirst/Loading) sai quando o atributo TitleStage do jogador vira "Pronto": o título o põe com a
 	      câmera já no lugar, e o ClientMain também, se o título falhar.
 	  • Cutscenes.Orbit(plot, seconds) - gira em volta da casa (primeira entrega); plot = Model, índice ou nil (o seu)
@@ -24,7 +26,9 @@
 	  CameraSubject no Humanoid); um vigia (watchdog) também devolve se a câmera ficar Scriptable sem cutscene.
 ]]
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -785,6 +789,103 @@ end
 -- Tela de título
 ---------------------------------------------------------------------
 
+-- o boneco de verdade durante a cena de abertura: nasce atrás dela, invisível e parado, sem o direcional nem os botões de ação na tela
+type Double = {
+	Hold: () -> (), -- prende os controles (de novo, se eles só chegaram agora)
+	Here: () -> boolean, -- já está na base dele?
+	Eye: () -> CFrame?, -- a câmera do Roblox atrás dele, como quando se nasce
+	Show: () -> (), -- aparece
+	Free: () -> (), -- aparece e anda
+}
+local function backstage(): Double
+	local shown = false
+	local shades: { [BasePart]: boolean } = {} -- as peças que faziam sombra: a de alguém invisível também some
+	local function veil(amount: number)
+		local character = player.Character
+		for _, d in if character then character:GetDescendants() else {} do
+			if d:IsA("BasePart") or d:IsA("Decal") then
+				d.LocalTransparencyModifier = amount
+			end
+			if amount == 1 and d:IsA("BasePart") and d.CastShadow then
+				shades[d] = true
+				d.CastShadow = false
+			end
+		end
+	end
+	local function controls(on: boolean)
+		pcall(function()
+			GuiService.TouchControlsEnabled = on
+		end)
+		pcall(function()
+			ProximityPromptService.Enabled = on
+		end)
+		pcall(function()
+			local module = player:WaitForChild("PlayerScripts"):FindFirstChild("PlayerModule")
+			local keys = module and (require(module) :: any):GetControls()
+			if keys then
+				(if on then keys.Enable else keys.Disable)(keys)
+			end
+		end)
+	end
+	controls(false)
+	local beat = RunService.RenderStepped:Connect(function()
+		if not shown then
+			veil(1)
+		end
+	end)
+	local function show()
+		if not shown then
+			shown = true
+			beat:Disconnect()
+			veil(0)
+			for part in shades do
+				part.CastShadow = true
+			end
+		end
+	end
+	return {
+		Hold = function()
+			controls(false)
+		end,
+		Here = function()
+			local root, plot = rootPart(), plotModel(nil)
+			return root ~= nil and plot ~= nil and (root.Position - plotCenter(plot)).Magnitude < 14
+		end,
+		Eye = function()
+			local root = rootPart()
+			local face = if root then root.CFrame.LookVector * Vector3.new(1, 0, 1) else Vector3.zero
+			if not root or face.Magnitude < 0.1 then
+				return nil
+			end
+			local E = Config.Opening.Eye
+			local at = root.Position + Vector3.new(0, E.Up, 0)
+			return CFrame.lookAt(at, at + face) * CFrame.Angles(-math.rad(E.Tilt), 0, 0) * CFrame.new(0, 0, E.Back)
+		end,
+		Show = show,
+		Free = function()
+			show()
+			controls(true)
+		end,
+	}
+end
+
+-- a câmera do Roblox assume de onde a cena de abertura parou: a diferença que sobrar some aos poucos
+local function settle(from: CFrame)
+	if UI.lessMotion() then
+		return
+	end
+	local name, started = "AvenidaPouso", os.clock()
+	RunService:BindToRenderStep(name, Enum.RenderPriority.Camera.Value + 1, function()
+		local camera = workspace.CurrentCamera
+		local k = (os.clock() - started) / CC.Blend
+		if k >= 1 or not camera or camera.CameraType ~= Enum.CameraType.Custom or (camera.CFrame.Position - from.Position).Magnitude > 30 then
+			RunService:UnbindFromRenderStep(name)
+			return
+		end
+		camera.CFrame = from:Lerp(camera.CFrame, k * k * (3 - 2 * k))
+	end)
+end
+
 function Cutscenes.Title(onPlay: () -> ())
 	if titleActive then
 		return
@@ -793,6 +894,7 @@ function Cutscenes.Title(onPlay: () -> ())
 	startWatchdog()
 
 	local finished = false
+	local told = false -- o servidor já sabe que pode criar o boneco
 	local flightToken = 0
 	local currentTween: Tween? = nil
 	local gui: ScreenGui? = nil
@@ -801,6 +903,7 @@ function Cutscenes.Title(onPlay: () -> ())
 	local hidden: { [ScreenGui]: boolean } = {}
 	local conns: { RBXScriptConnection } = {}
 	local scene: any = nil -- a cena de abertura, enquanto existe
+	local double: Double? = nil -- e o boneco de verdade, atrás dela
 	local deadline = os.clock() + TC.Timeout
 
 	-- a câmera está no lugar e a tela montada: a tela de carregamento pode sair
@@ -829,21 +932,42 @@ function Cutscenes.Title(onPlay: () -> ())
 		return CFrame.lookAt(v3(TC.LongNoPlot.Pos), v3(TC.LongNoPlot.Look))
 	end
 
-	-- tira a cena de abertura e deixa a câmera na base
-	local function endScene()
+	-- tira a cena de abertura e deixa a câmera na base (stay: onde a cena a deixou, que já é a do jogo)
+	local function endScene(stay: boolean?)
 		if scene then
 			local old = scene
 			scene = nil
 			pcall(old.Clear)
 			local camera = workspace.CurrentCamera
-			if camera then
+			if camera and not stay then
 				camera.CFrame = landing()
 			end
 		end
 	end
 
-	-- espera o personagem e só então devolve a câmera (o servidor cria o personagem depois do TitleDone)
-	local function releaseCamera()
+	local function tell()
+		if told then
+			return
+		end
+		told = true
+		local ok, err = pcall(onPlay)
+		if not ok then
+			warn("[Cutscenes] onPlay falhou:", err)
+		end
+	end
+
+	-- devolve só o que o título escondeu (e que ainda existe)
+	local function showScreens()
+		for other in hidden do
+			if other.Parent and not other.Enabled then
+				other.Enabled = true
+			end
+		end
+		table.clear(hidden)
+	end
+
+	-- espera o personagem e só então devolve a câmera (o servidor cria o personagem depois do TitleDone); from = de onde a cena a entrega
+	local function releaseCamera(from: CFrame?)
 		task.spawn(function()
 			local started = os.clock()
 			while os.clock() - started < TC.CharWait and not hasCharacter() do
@@ -851,6 +975,12 @@ function Cutscenes.Title(onPlay: () -> ())
 				task.wait(0.1)
 			end
 			pcall(restoreCamera)
+			if double then
+				double.Free()
+			end
+			if from then
+				pcall(settle, from)
+			end
 			for _, c in conns do
 				c:Disconnect()
 			end
@@ -859,18 +989,18 @@ function Cutscenes.Title(onPlay: () -> ())
 		end)
 	end
 
-	local function finish()
+	-- sai do título, uma vez só. landed = a cena de abertura acabou, com a câmera já na do jogo: as telas do jogo entram na hora
+	local function leave(landed: boolean)
 		if finished then
 			return
 		end
 		finished = true
 		stopFlight()
-		pcall(endScene)
+		local camera = workspace.CurrentCamera
+		local from = if landed and camera then camera.CFrame else nil
+		pcall(endScene, landed)
 		ready()
-		local ok, err = pcall(onPlay)
-		if not ok then
-			warn("[Cutscenes] onPlay falhou:", err)
-		end
+		tell()
 		local info = TweenInfo.new(TC.Fade, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 		pcall(function()
 			if content then
@@ -886,15 +1016,16 @@ function Cutscenes.Title(onPlay: () -> ())
 			if gui then
 				gui:Destroy()
 			end
-			-- devolve só o que o título escondeu (e que ainda existe)
-			for other in hidden do
-				if other.Parent and not other.Enabled then
-					other.Enabled = true
-				end
-			end
-			table.clear(hidden)
+			showScreens()
 		end)
-		releaseCamera()
+		if landed then
+			showScreens()
+		end
+		releaseCamera(from)
+	end
+
+	local function finish()
+		leave(false)
 	end
 
 	-- segura a câmera enquanto o título existe (o vigia não mexe; se o personagem nascer pelo tempo limite do servidor, o Roblox solta a
@@ -1099,13 +1230,14 @@ function Cutscenes.Title(onPlay: () -> ())
 		tween:Play()
 	end
 
-	-- a primeira vez: a cena de abertura e, no fim dela, o logo com o JOGAR em cima da base. false = não deu para montar
+	-- a primeira vez: a cena de abertura, que acaba na base com a câmera do jogo. false = não deu para montar
 	local function playOpening(token: number): boolean
 		if not openingLoaded or not content or not gui then
 			return false
 		end
+		local O = Config.Opening
 		local group, screen = content, gui :: ScreenGui
-		local ok, made = pcall(Opening.Prepare, Config.Opening.Prepare)
+		local ok, made = pcall(Opening.Prepare, O.Prepare)
 		if not ok then
 			warn("[Cutscenes] a abertura não montou:", made)
 		end
@@ -1123,7 +1255,40 @@ function Cutscenes.Title(onPlay: () -> ())
 			endScene()
 			return false
 		end
-		group.Visible = false
+		local behind = backstage()
+		double = behind
+
+		-- por cima da cena, só o logo na hora dele: menor, no alto, com a frase da base embaixo (e faixas mais finas que as do título)
+		local logo = group:FindFirstChild("Logo") :: Frame
+		local line = UI.label({
+			Name = "Base",
+			Position = UDim2.fromOffset(0, 222),
+			Size = UDim2.fromOffset(620, 58),
+			Text = Locale.T("OPENING_BASE"),
+			Font = UI.TitleFont,
+			StrokeThickness = 5,
+			Parent = logo,
+		})
+		local fading: Tween? = nil -- o logo saindo
+		local function look(filming: boolean)
+			if fading then
+				fading:Cancel()
+			end
+			group.Visible, group.GroupTransparency, line.Visible = not filming, 0, filming
+			for _, child in group:GetChildren() do
+				if child:IsA("GuiObject") and child ~= logo then
+					child.Visible = not filming
+				end
+			end
+			logo.AnchorPoint = Vector2.new(0.5, if filming then 0 else 0.5)
+			logo.Position = if filming then UDim2.new(0.5, 0, O.Bar, 4) else UDim2.fromScale(0.5, TC.LogoY)
+			local view = UI.viewport()
+			UI.autoScale(logo, if not filming then 1 elseif view.X > view.Y then O.Mark.Wide else O.Mark.Tall)
+			for _, bar in bars or {} do
+				TweenService:Create(bar, TweenInfo.new(CC.BarTime), { Size = UDim2.new(1, 0, if filming then O.Bar else CC.BarFrac, 0) }):Play()
+			end
+		end
+		look(true)
 		local skip = skipButton(screen, finish)
 		ready()
 		-- o relógio só anda com a tela de carregamento saindo da frente
@@ -1134,24 +1299,45 @@ function Cutscenes.Title(onPlay: () -> ())
 		if finished then
 			return true
 		end
-		deadline = os.clock() + OpeningRules.Total(Config.Opening.Shots) + Config.Opening.TitleStay
-		made.Play(function(failed: string?)
-			if failed then
+		deadline = os.clock() + OpeningRules.Total(O.Shots) + O.Late + 2
+		made.Play({
+			Base = function()
+				behind.Hold()
+				tell()
+			end,
+			Logo = function(on: boolean)
+				if on then
+					group.Visible = true
+					UI.popIn(logo)
+				else
+					local out = TweenService:Create(group, TweenInfo.new(0.3), { GroupTransparency = 1 })
+					fading = out
+					out:Play()
+				end
+			end,
+			Here = behind.Here,
+			Reveal = behind.Show,
+			Eye = behind.Eye,
+			Wait = function(over: number)
+				return over < O.Late and not behind.Here()
+			end,
+			Done = function(failed: string?)
+				skip:Destroy()
+				if finished then
+					return
+				elseif not failed then
+					leave(true)
+					return
+				end
 				warn("[Cutscenes] a abertura parou:", failed)
-			end
-			skip:Destroy()
-			if finished then
-				return
-			end
-			endScene()
-			group.Visible = true
-			local logo = group:FindFirstChild("Logo")
-			if logo then
+				endScene()
+				look(false)
 				UI.popIn(logo)
-			end
-			local land = landing()
-			loop(token, land, land * CFrame.new(8, 2, 0), TC.Short.Time / 2)
-		end)
+				deadline = os.clock() + O.TitleStay
+				local land = landing()
+				loop(token, land, land * CFrame.new(8, 2, 0), TC.Short.Time / 2)
+			end,
+		})
 		return true
 	end
 

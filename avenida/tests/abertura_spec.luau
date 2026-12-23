@@ -1,21 +1,37 @@
--- A cena de abertura de quem entra pela primeira vez (Shared/OpeningRules e Config.Opening)
+-- A cena de abertura de quem entra pela primeira vez (Shared/OpeningRules e Config.Opening): a fuga da polícia
 return function(t)
 	local R = t.require("ReplicatedStorage/Shared/OpeningRules")
 	local Config = t.require("ReplicatedStorage/Shared/Config")
 	local Strings = t.require("ReplicatedStorage/Shared/Strings")
+	local BodyClips = t.require("ReplicatedStorage/Shared/BodyClips")
 	local O = Config.Opening
 	local TC = Config.Cutscenes.Title
+	local PHONE, PC = 390 / 844, 1280 / 720
+
+	local function near(a, b, room, what)
+		t.check(math.abs(a - b) <= room, `{what}: {a} e não {b}`)
+	end
+	-- anda pelo quadro de 0 até o fim, de 1/60 em 1/60 s
+	local function each(shot, fn)
+		for i = 0, math.floor(shot.Time * 60) do
+			fn(math.min(shot.Time, i / 60))
+		end
+	end
 
 	-- só para quem nunca jogou, e só com o save carregado (sem o Tutorial ainda, não dá para saber)
 	t.check(R.Wants(true, 0), "primeira vez")
 	t.check(not R.Wants(true, 1) and not R.Wants(true, 6), "quem já jogou vê o título curto")
 	t.check(not R.Wants(false, 0) and not R.Wants(nil, 0) and not R.Wants(true, nil) and not R.Wants(true, "0"), "sem saber, não toca")
 
-	-- no máximo 12 s; e o jogador nunca fica preso: a espera, a cena e o título depois dela somam menos de 30 s
+	-- de 13 a 15 s; e ninguém fica preso: nem se ela parar no fim e a pessoa não tocar em nada
 	local total = R.Total(O.Shots)
-	t.check(total > 8 and total <= 12, "a cena dura " .. total)
-	t.check(TC.LoadWait + O.Prepare + total + O.TitleStay <= 30, "do começo do título até o jogo, sem tocar em nada")
+	t.check(total >= 13 and total <= 15 + 1e-6, "a cena dura " .. total)
+	t.check(TC.LoadWait + O.Prepare + total + O.TitleStay <= 30 + 1e-6, "do começo do título até o jogo, sem tocar em nada")
 	t.check(O.TitleStay >= 6, "dá tempo de ver o JOGAR")
+	-- o aviso de criar o boneco sai no primeiro quadro na base, antes do prazo em que o servidor cria sozinho (2 = a tela de carregamento saindo)
+	local spawn = R.Start(O.Shots, "bueiro")
+	t.check(TC.LoadWait + O.Prepare + 2 + spawn < Config.Plots.TitleTimeout, "o boneco só nasce na base")
+	t.check(total - spawn >= 5, "e a cena ainda dá uns segundos para ele chegar")
 
 	-- os quadros em ordem, sem buraco
 	local seen, order = {}, {}
@@ -30,135 +46,222 @@ return function(t)
 			end
 		end
 	end
-	t.eq(table.concat(order, " "), "loja coroa rua casca rico")
-	t.eq(R.At(O.Shots, total), nil, "no fim, acabou")
+	t.eq(table.concat(order, " "), "saida fuga casca helicoptero bueiro base")
+	t.eq(R.At(O.Shots, total + 1e-6), nil, "no fim, acabou")
 	t.eq(R.At(O.Shots, -1), 1, "antes do começo é o primeiro")
+	t.eq(R.Start(O.Shots, "saida"), 0)
+	t.eq(R.Start(O.Shots, "coroa"), nil)
 
-	-- a história inteira em três palavras: a mesma frase do título
+	-- as palavras
 	local verbs = {}
 	for _, shot in O.Shots do
-		if shot.Verb and verbs[#verbs] ~= shot.Verb then
+		if shot.Verb then
 			table.insert(verbs, shot.Verb)
+			t.check((shot.Word or O.Word) < shot.Time, "a palavra sai antes do corte")
 		end
 	end
-	t.eq(table.concat(verbs, " "), "OPENING_ROB OPENING_RUN OPENING_RICH")
-	for _, key in verbs do
+	t.eq(table.concat(verbs, " "), "OPENING_ROB OPENING_RUN")
+	table.insert(verbs, "OPENING_BASE")
+	for i, key in verbs do
 		t.check(Strings.pt[key] and Strings.en[key], key .. " nos dois idiomas")
-		t.check(utf8.len(Strings.pt[key]) <= 12 and utf8.len(Strings.en[key]) <= 12, "palavra curta")
+		t.check(i == 3 or (utf8.len(Strings.pt[key]) <= 12 and utf8.len(Strings.en[key]) <= 12), "palavra curta")
 	end
 
-	-- a câmera: começa e acaba nos pontos do Config, e com "menos movimento" fica parada no meio
-	for _, shot in O.Shots do
-		local pos, look = R.Camera(shot, 0, false)
-		local pos1, look1 = R.Camera(shot, 1, false)
-		for k = 1, 3 do
-			t.check(math.abs(pos[k] - shot.Camera.From.Pos[k]) < 1e-6 and math.abs(look1[k] - shot.Camera.To.Look[k]) < 1e-6, shot.Id)
-			t.check(math.abs(pos1[k] - shot.Camera.To.Pos[k]) < 1e-6 and math.abs(look[k] - shot.Camera.From.Look[k]) < 1e-6, shot.Id)
-		end
-		local a, b = R.Camera(shot, 0, true), R.Camera(shot, 1, true)
-		t.check(a[1] == b[1] and a[2] == b[2] and a[3] == b[3], "parada: " .. shot.Id)
+	-- a curva passa por todas as chaves, não passa do ponto, e quem para numa chave para mesmo
+	local keys = { { 0, 0, 5 }, { 1, 10, 5 }, { 2, 10, 5 }, { 3, 4, 5 } }
+	local before = 0
+	for i = 0, 300 do
+		local v = R.Curve(keys, i / 100, 2)
+		t.check(v[1] >= -1e-9 and v[1] <= 10 + 1e-9 and math.abs(v[2] - 5) < 1e-9, "dentro das chaves")
+		t.check(i > 100 or v[1] >= before - 1e-9, "sobe sem voltar")
+		before = v[1]
 	end
+	for _, k in keys do
+		near(R.Curve(keys, k[1], 1)[1], k[2], 1e-9, "na chave")
+	end
+	near(R.Curve(keys, 1.5, 1)[1], 10, 1e-9, "parado entre duas chaves iguais")
+	t.eq(R.Curve(keys, -3, 1)[1], 0)
+	t.eq(R.Curve(keys, 99, 1)[1], 4)
+	t.eq(R.Curve({ { 0, 7 } }, 5, 1)[1], 7)
+
+	-- a câmera: passa pelos pontos do Config, e com "menos movimento" fica parada e sem tombo
+	for i, shot in O.Shots do
+		for _, k in shot.Camera do
+			local pos, look, fov, roll = R.Camera(shot, k[1])
+			for n = 1, 3 do
+				near(pos[n], k[2][n], 1e-6, shot.Id)
+				near(look[n], k[3][n], 1e-6, shot.Id)
+			end
+			t.check(fov == k[4] and roll == k[5], shot.Id)
+		end
+		t.eq(shot.Camera[1][1], 0)
+		near(shot.Camera[#shot.Camera][1], shot.Time, 1e-9, "a câmera de " .. shot.Id .. " anda até o corte")
+		t.check(shot.Still >= 0 and shot.Still <= shot.Time, "o instante parado de " .. shot.Id)
+		local a, _, _, tilt = R.Camera(shot, 0, true)
+		local b = R.Camera(shot, 1, true)
+		t.check(a[1] == b[1] and a[2] == b[2] and a[3] == b[3] and tilt == 0, "parada: " .. shot.Id)
+		if shot.Join then -- o quadro que emenda começa onde o outro acabou
+			local last, first = O.Shots[i - 1], shot.Camera[1]
+			local pos, look, fov, roll = R.Camera(last, last.Time)
+			t.check(shot.Base == last.Base and fov == first[4] and roll == first[5], "emenda")
+			for n = 1, 3 do
+				near(pos[n], first[2][n], 1e-6, "emenda")
+				near(look[n], first[3][n], 1e-6, "emenda")
+			end
+			t.check(not shot.Verb, "palavra nenhuma no meio da emenda")
+		end
+	end
+
+	-- o fim é a câmera do jogo: a do Roblox atrás de quem nasceu no Spawn do terreno, olhando a casa
+	local base = O.Shots[#O.Shots]
+	local rise, back = O.Eye.Back * math.sin(math.rad(O.Eye.Tilt)), O.Eye.Back * math.cos(math.rad(O.Eye.Tilt))
+	local pos, look, fov = R.Camera(base, base.Time)
+	local head = 3.1 + O.Eye.Up -- o meio do boneco padrão fica a 3,1 do chão
+	near(pos[2], head + rise, 0.3, "altura")
+	near(pos[3], 24 + back, 0.3, "distância")
+	t.check(pos[1] == 0 and look[1] == 0 and fov == 70, "atrás dele, com a lente do jogo")
+	near((pos[2] - look[2]) / (pos[3] - look[3]), math.tan(math.rad(O.Eye.Tilt)), 0.02, "a mesma inclinação")
+	t.eq(R.Land(base.Time, base.Time, base.Land), 1, "no fim, é toda do jogo")
+	t.eq(R.Land(base.Time - base.Land, base.Time, base.Land), 0)
+	t.eq(R.Land(0, base.Time, base.Land), 0)
+	-- a troca dos bonecos: a nuvem começa junto e some antes do fim
+	local smoke = base.Smoke[1]
+	t.check(smoke.From == base.Swap and smoke.To + smoke.Life <= base.Time, "a nuvem da troca")
+	t.check(O.Cover > 0 and O.Cover < smoke.To - smoke.From, "ele troca com a nuvem ainda saindo")
+	t.check(base.Logo[1] < base.Logo[2] and base.Logo[2] - base.Logo[1] >= 1.4 and base.Logo[2] < base.Time - 0.4, "o logo fica um instante e sai")
+
 	-- em pé, a lente abre para o quadro não virar uma fresta; deitado, é a do Config
-	t.eq(R.Fov(55, 1280 / 720), 55)
+	t.eq(R.Fov(55, PC), 55)
 	t.eq(R.Fov(55, 0), 55)
-	t.check(R.Fov(55, 390 / 844) > 75 and R.Fov(55, 390 / 844) <= 95, "celular em pé: " .. R.Fov(55, 390 / 844))
+	t.check(R.Fov(55, PHONE) > 75 and R.Fov(55, PHONE) <= 95, "celular em pé: " .. R.Fov(55, PHONE))
 	t.check(R.Fov(55, 0.75) >= 55 and R.Fov(55, 0.75) < R.Fov(55, 0.5), "tablet em pé")
 
 	-- quem importa cabe na largura: em pé a câmera vira até ele, deitada fica onde está
 	local at, to = { 0, 5, 40 }, { 0, 9, 0 }
-	local wide = R.Aim(at, to, { -5, 24 }, 58, 1280 / 720)
+	local wide = R.Aim(at, to, { -5, 24 }, 58, PC)
 	t.check(math.abs(wide[1]) < 1e-9 and math.abs(wide[3]) < 1e-9 and wide[2] == 9, "deitada, não vira")
 	for _, star in { { -5, 24 }, { 5, 24 }, { 1, 24 } } do
-		local fov = R.Fov(58, 390 / 844)
-		local tall = R.Aim(at, to, star, fov, 390 / 844)
+		local lens = R.Fov(58, PHONE)
+		local tall = R.Aim(at, to, star, lens, PHONE)
 		local fx, fz = tall[1] - at[1], tall[3] - at[3]
 		local sx, sz = star[1] - at[1], star[2] - at[3]
-		local side = math.abs((fx * sz - fz * sx) / (fx * sx + fz * sz)) / (math.tan(math.rad(fov / 2)) * 390 / 844)
+		local side = math.abs((fx * sz - fz * sx) / (fx * sx + fz * sz)) / (math.tan(math.rad(lens / 2)) * PHONE)
 		t.check(side < 0.73, "em pé, quem importa a " .. side .. " do meio")
 	end
-	for _, shot in O.Shots do
-		if shot.Star then
-			local last = shot.Actors[1].Path[#shot.Actors[1].Path]
-			t.check(shot.Star[1] == last[2] and shot.Star[2] == last[4], "a câmera de " .. shot.Id .. " guarda onde o ator para")
-		end
-	end
 
-	-- os atores: o caminho no tempo, virados para onde vão, e a corrida na velocidade do passo
+	-- quem anda: passa pelos pontos, olha para onde vai, e parado continua virado para onde ia
 	local path = { { 0, 0, 0, 0 }, { 1, 10, 0, 0 }, { 2, 10, 0, 0 }, { 3, 10, 0, -10 } }
-	local pos, yaw, speed = R.Walk(path, 0.5)
-	t.check(pos[1] == 5 and speed == 10 and math.abs(yaw + 90) < 1e-6, "para +X: o boneco (que olha para -Z) gira -90")
-	pos, yaw, speed = R.Walk(path, 1.5)
-	t.check(pos[1] == 10 and speed == 0 and math.abs(yaw + 90) < 1e-6, "parado continua virado para onde ia")
-	pos, yaw, speed = R.Walk(path, 2.5)
-	t.check(pos[3] == -5 and math.abs(yaw) < 1e-6 and speed == 10, "para -Z")
-	pos, _, speed = R.Walk(path, 9)
-	t.check(pos[3] == -10 and speed == 0, "acabou o caminho")
+	local where, yaw, speed = R.Walk(path, 0.5)
+	t.check(where[1] > 4 and where[1] < 8 and speed > 5, "no meio do caminho")
+	near(yaw, -90, 1e-6, "para +X: o boneco (que olha para -Z) gira -90")
+	where, yaw, speed = R.Walk(path, 1.5)
+	t.check(where[1] == 10 and speed == 0 and math.abs(yaw + 90) < 1e-6, "parado continua virado para onde ia")
+	where, yaw = R.Walk(path, 2.5)
+	t.check(where[3] < -2 and where[3] > -8 and math.abs(yaw) < 1e-6, "para -Z")
+	where, _, speed = R.Walk(path, 9)
+	t.check(where[3] == -10 and speed == 0, "acabou o caminho")
 	t.eq(R.Walk(path, -1)[1], 0)
 	t.eq(select(2, R.Walk({ { 0, 1, 2, 3 } }, 5, 45)), 45, "um ponto só: o giro pedido")
+	t.eq(select(2, R.Walk({ { 0, 0, 0, 0, 10 }, { 1, 5, 0, 0, 90 } }, 1)), 90, "com o giro escrito, é ele")
+	t.eq(R.Hop({ { 1, 2, 5 } }, 1.5), 5)
+	t.check(R.Hop({ { 1, 2, 5 } }, 1) == 0 and R.Hop({ { 1, 2, 5 } }, 2) == 0 and R.Hop(nil, 1) == 0, "no chão antes e depois")
 
-	local cast = {}
+	-- o elenco e os modelos de cada quadro
+	local cast, siren = {}, 0
 	for _, shot in O.Shots do
-		t.check(shot.Still >= 0 and shot.Still <= shot.Time, "o instante parado de " .. shot.Id)
+		local names = {}
+		for _, prop in shot.Props or {} do
+			local key = prop.Id or prop.Model
+			t.check(not names[key], "um " .. key .. " só em " .. shot.Id)
+			names[key] = prop
+			-- quem falta não quebra a cena; o que não é Optional tem de estar no jogo
+			t.check(prop.Optional or Config.Models[prop.Model] ~= nil, "o modelo " .. prop.Model .. " está no jogo")
+			t.check(prop.Path[1][5] ~= nil, "o giro do " .. key .. " está escrito")
+			for _, spin in prop.Spin or {} do
+				t.check(#spin[2] == 3 and (spin[3] == "x" or spin[3] == "y" or spin[3] == "z") and spin[4] > 0, "hélice")
+			end
+		end
 		for _, actor in shot.Actors do
-			cast[actor.Who] = true
-			t.check(O.Cast[actor.Who] ~= nil, "ator " .. actor.Who)
-			local last = -1
-			for _, p in actor.Path do
-				t.check(p[1] > last or (last == -1 and p[1] == 0), "tempos em ordem em " .. shot.Id)
-				last = p[1]
+			cast[actor.Who], names[actor.Who] = true, actor
+			for i, p in actor.Path do
+				t.check(i == 1 and p[1] == 0 or i > 1 and p[1] > actor.Path[i - 1][1], "tempos em ordem em " .. shot.Id)
 			end
 			for _, clip in actor.Clips or {} do
-				t.check(t.require("ReplicatedStorage/Shared/BodyClips").Get(clip.Name) ~= nil, "o clipe " .. clip.Name .. " existe")
+				t.check(BodyClips.Get(clip.Name) ~= nil and clip.Seconds > 0 and clip.T >= 0, "o clipe " .. clip.Name .. " existe")
 			end
-			-- ninguém passa correndo mais que um jogador com a esteira no máximo
-			for i = 1, #actor.Path - 1 do
-				local _, _, s = R.Walk(actor.Path, (actor.Path[i][1] + actor.Path[i + 1][1]) / 2)
-				t.check(s <= 30, `{actor.Who} a {s} studs/s em {shot.Id}`)
+			-- ninguém passa correndo mais que um jogador com a esteira no máximo (o tombo no bueiro é para baixo: não conta)
+			each(shot, function(s)
+				local _, _, fast = R.Place(shot, actor.Who, s)
+				t.check(fast <= 30, `{actor.Who} a {fast} studs/s em {shot.Id}`)
+			end)
+		end
+		-- a fumaça, as faíscas, as notas, o facho e a luz saem de alguém que está no quadro
+		for _, list in { shot.Smoke or {}, shot.Sparks or {}, shot.Cash or {}, if shot.Beam then { shot.Beam } else {} } do
+			for _, spec in list do
+				t.check(names[spec.Who] ~= nil, `{spec.Who} está em {shot.Id}`)
 			end
 		end
-		for _, prop in shot.Props or {} do
-			t.check(Config.Models[prop.Model] ~= nil, "o modelo " .. prop.Model .. " está no jogo")
+		t.check(not shot.Light or names[shot.Light] ~= nil, "a luz de " .. shot.Id)
+		t.check(shot.Time >= 1, "corte com pelo menos 1 s do outro (o clarão não vira pisca-pisca)")
+		each(shot, function(s)
+			local call = if type(shot.Wail) == "table" then R.Curve(shot.Wail, s, 2) else { shot.Wail or 0, 1 }
+			t.check(call[1] >= 0 and call[1] <= 1 and call[2] > 0.8 and call[2] < 1.2, "a sirene nunca passa do volume normal")
+			siren += call[1]
+		end)
+	end
+	t.check(siren > 300, "a sirene acompanha a fuga")
+	local count = 0
+	for who in cast do
+		count += 1
+		t.check(who == "Robber" or tonumber(string.match(who, "^Cop(%d)$") or "") ~= nil and tonumber(string.sub(who, 4)) <= O.Cops, "ator " .. who)
+	end
+	t.eq(count, O.Cops + 1, "o ladrão e os policiais")
+	t.check(1 / (2 * O.Siren) < 3, "o giroflex pisca menos de 3 vezes por segundo")
+
+	-- a fumaça, as faíscas e as notas cabem nas guardadas, também pela metade; e a metade é um pedaço da inteira (não troca de lugar)
+	for _, kind in { "Puffs", "Sparks", "Cash" } do
+		local most = 0
+		for _, shot in O.Shots do
+			each(shot, function(s)
+				local all, half = R[kind](shot, s), R[kind](shot, s, true)
+				most = math.max(most, #all)
+				t.check(#half <= O.Pool[kind] // 2, `{kind} pela metade em {shot.Id}: {#half}`)
+				t.check(#half <= #all and (#all < 8 or #half > 0), "metade")
+				for _, row in all do
+					t.check(row[1] == row[1] and row[2] > -1 and row[2] < 60, "nem enterrada nem voando longe")
+				end
+				if #half > 0 then
+					local found = false
+					for _, row in all do
+						found = found or (row[1] == half[1][1] and row[3] == half[1][3])
+					end
+					t.check(found, "a mesma da inteira")
+				end
+			end)
+		end
+		t.check(most > 0 and most <= O.Pool[kind], `{kind}: até {most} de uma vez, e há {O.Pool[kind]} guardadas`)
+		t.check(most > O.Pool[kind] * 0.6, `{kind}: {O.Pool[kind]} guardadas para usar {most} é demais`)
+	end
+
+	-- a tampa do bueiro: fechada quando ele não está nela, nunca embaixo do chão, e no fim fica caída onde o outro quadro a acha
+	local lids = 0
+	for i, shot in O.Shots do
+		if shot.Lid then
+			lids += 1
+			each(shot, function(s)
+				local spot = R.Lid(shot.Lid, s)
+				t.check(spot[2] >= shot.Lid.At[2] - 1e-6, "a tampa não entra no chão")
+			end)
+			local first = O.Shots[i - 1]
+			if shot.Join then
+				local a, rx, ry, rz = R.Lid(first.Lid, first.Time)
+				local b, sx, sy, sz = R.Lid(shot.Lid, 0)
+				t.check(a[1] == b[1] and a[2] == b[2] and a[3] == b[3] and rx == sx and ry == sy and rz == sz, "a tampa fica onde caiu")
+			end
 		end
 	end
-	t.check(cast.Robber and cast.Cop1 and cast.Cop2 and cast.Cop3, "o ladrão e três policiais")
+	t.eq(lids, 3)
 
-	-- a casa cresce até a mansão, e a última fica um tempo na tela
-	local rich = O.Shots[#O.Shots]
-	local step, age = R.Step(rich.Houses, 0)
-	t.eq(step, 1)
-	step, age = R.Step(rich.Houses, rich.Time)
-	t.check(step == #rich.Houses and age >= 0.7, "a mansão aparece por " .. age)
-	for i, h in rich.Houses do
-		t.eq(h.Model, "Casa" .. i)
-	end
-	t.eq(R.Pop(0), 0)
-	t.eq(R.Pop(9), 1)
-	t.check(R.Pop(0.18) > 1, "passa do tamanho e volta")
-
-	-- o dinheiro sobe sem voltar e para num número redondo
-	local before = -1
-	for i = 0, 100 do
-		local v = R.Money(i / 100, rich.Money)
-		t.check(v >= before and v == math.floor(v), "inteiro e sem voltar")
-		before = v
-	end
-	t.eq(R.Money(0, rich.Money), 0)
-	t.eq(R.Money(1, rich.Money), rich.Money)
-	t.eq(R.Money(7, rich.Money), rich.Money)
-
-	-- a chuva de notas: sempre dentro da área, e a mesma nota no mesmo lugar a cada vez
-	for i = 1, O.Notes.Count do
-		for s = 0, 30 do
-			local x, y, z, spin = R.Note(i, s / 10, O.Notes)
-			t.check(math.abs(x) <= O.Notes.Wide / 2 and math.abs(z) <= O.Notes.Deep / 2 and y >= 0 and y <= O.Notes.High, "nota " .. i)
-			t.eq((R.Note(i, s / 10, O.Notes)), x)
-			t.check(spin == spin, "giro")
-		end
-	end
-
-	-- a coroa sai do pedestal e entra no saco em cima da mão
-	local a = R.Arc({ 0, 0, 0 }, { 4, 0, 0 }, 3, 0.5)
-	t.check(a[1] == 2 and a[2] == 3, "arco no meio")
-	t.eq(R.Arc({ 0, 0, 0 }, { 4, 2, 0 }, 3, 1)[2], 2)
-	t.eq(R.Arc({ 0, 0, 0 }, { 4, 2, 0 }, 3, -1)[1], 0)
+	-- a porta e as luzes do alarme são da mesma loja, e o mapa tem a loja
+	t.check(Config.Shops.Joalheria ~= nil and O.Shots[1].Shop == "Joalheria" and #O.Shots[1].Lamps >= 2, "sai da joalheria")
 end

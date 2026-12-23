@@ -658,6 +658,74 @@ Clips.SewerUp = {
 }
 
 ---------------------------------------------------------------------
+-- A cena de abertura (Config.Opening): o salto por cima da câmera e a espiada com a tampa do bueiro na cabeça
+---------------------------------------------------------------------
+
+-- salto de barreira com o saco nas costas: pega impulso, abre as pernas no ar com um braço para o céu e cai correndo (a altura é a do Hop)
+Clips.Leap = {
+	Length = 0.84,
+	Priority = FALL,
+	In = 0.06,
+	Out = 0.12,
+	Keys = {
+		{ T = 0, Pose = {
+			Root = { -14, 0, 0, 0, -0.35, 0 }, Waist = { -16, 0, 0 }, Neck = { 18, 0, 0 },
+			RightShoulder = { 34, 0, 6 }, RightElbow = { 126, 0, 0 }, LeftShoulder = { -52, 0, -14 }, LeftElbow = { 46, 0, 0 },
+			RightHip = { 62, 0, 4 }, RightKnee = { -84, 0, 0 }, RightAnkle = { 14, 0, 0 },
+			LeftHip = { 8, 0, -4 }, LeftKnee = { -46, 0, 0 }, LeftAnkle = { 24, 0, 0 },
+		} },
+		{ T = 0.2, Ease = "Out", Pose = {
+			Root = { 6, 0, 4, 0, 0, 0 }, Waist = { 4, 14, 0 }, Neck = { 6, -8, 0 },
+			RightShoulder = { 40, 0, 8 }, RightElbow = { 122, 0, 0 }, LeftShoulder = { 150, 0, -26 }, LeftElbow = { 18, 0, 0 },
+			RightHip = { 96, 0, 8 }, RightKnee = { -62, 0, 0 }, RightAnkle = { -8, 0, 0 },
+			LeftHip = { -34, 0, -6 }, LeftKnee = { -38, 0, 0 }, LeftAnkle = { -30, 0, 0 },
+		} },
+		{ T = 0.44, Ease = "InOut", Pose = {
+			Root = { -4, 0, 6, 0, 0.1, 0 }, Waist = { -8, 18, 0 }, Neck = { 8, -14, 0 },
+			LeftShoulder = { 166, 0, -34 }, LeftElbow = { 8, 0, 0 },
+			RightHip = { 88, 0, 10 }, RightKnee = { -16, 0, 0 }, RightAnkle = { 10, 0, 0 },
+			LeftHip = { -52, 0, -10 }, LeftKnee = { -44, 0, 0 }, LeftAnkle = { -34, 0, 0 },
+		} },
+		{ T = 0.7, Ease = "InOut", Pose = {
+			Root = { -12, 0, 2, 0, 0, 0 }, Waist = { -14, 6, 0 }, Neck = { 14, -6, 0 },
+			LeftShoulder = { 92, 0, -30 }, LeftElbow = { 40, 0, 0 },
+			RightHip = { 44, 0, 6 }, RightKnee = { -22, 0, 0 }, RightAnkle = { 0, 0, 0 },
+			LeftHip = { 12, 0, -6 }, LeftKnee = { -70, 0, 0 }, LeftAnkle = { -10, 0, 0 },
+		} },
+		{ T = 0.84, Ease = "In", Pose = {
+			Root = { -16, 0, 0, 0, -0.4, 0 }, Waist = { -18, 0, 0 }, Neck = { 16, 0, 0 },
+			LeftShoulder = { 26, 0, -8 }, LeftElbow = { 90, 0, 0 },
+			RightHip = { 34, 0, 4 }, RightKnee = { -58, 0, 0 }, RightAnkle = { 22, 0, 0 },
+			LeftHip = { 52, 0, -4 }, LeftKnee = { -92, 0, 0 }, LeftAnkle = { 10, 0, 0 },
+		} },
+	},
+}
+
+-- só os olhos para fora do bueiro, as mãos na beirada: olha para um lado, para o outro, leva um susto e some
+Clips.SewerPeek = {
+	Length = 1.4,
+	Priority = FALL,
+	In = 0,
+	Out = 0,
+	Keys = {
+		{ T = 0, Pose = {
+			Root = { 0, 0, 0, 0, -5.6, 0 }, Waist = { 0, 0, 0 }, Neck = { 0, 0, 0 },
+			RightShoulder = { 100, 0, 22 }, RightElbow = { 26, 0, 0 }, RightWrist = { -40, 0, 0 },
+			LeftShoulder = { 100, 0, -22 }, LeftElbow = { 26, 0, 0 }, LeftWrist = { -40, 0, 0 },
+			RightHip = { 6, 0, 2 }, RightKnee = { -12, 0, 0 }, LeftHip = { 6, 0, -2 }, LeftKnee = { -12, 0, 0 },
+		} },
+		{ T = 0.18, Ease = "Out", Pose = { Root = { 0, 0, 0, 0, -3.7, 0 } } },
+		{ T = 0.36, Ease = "InOut", Pose = { Root = { 0, 0, 0, 0, -3.75, 0 }, Waist = { 0, 14, 0 }, Neck = { 0, 44, -4 } } },
+		{ T = 0.52, Ease = "Hold", Pose = { Waist = { 0, 14, 0 }, Neck = { 0, 44, -4 } } },
+		{ T = 0.72, Ease = "InOut", Pose = { Root = { 0, 0, 0, 0, -3.65, 0 }, Waist = { 0, -14, 0 }, Neck = { 0, -44, 4 } } },
+		{ T = 0.86, Ease = "Hold", Pose = { Root = { 0, 0, 0, 0, -3.65, 0 }, Waist = { 0, -14, 0 }, Neck = { 0, -44, 4 } } },
+		{ T = 0.94, Ease = "Out", Pose = { Root = { 0, 0, 0, 0, -3.4, 0 } } },
+		{ T = 1.12, Ease = "In", Pose = { Root = { 0, 0, 0, 0, -7.5, 0 }, Waist = { 0, 0, 0 }, Neck = { 14, 0, 0 } } },
+		{ T = 1.4, Ease = "Hold", Pose = { Root = { 0, 0, 0, 0, -7.5, 0 } } },
+	},
+}
+
+---------------------------------------------------------------------
 -- ESCAPOU!: dois socos no ar (só braços e tronco: quem escapou costuma continuar correndo)
 ---------------------------------------------------------------------
 

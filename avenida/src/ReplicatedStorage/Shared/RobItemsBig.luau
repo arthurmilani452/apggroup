@@ -106,7 +106,7 @@ Acts.Smash = {
 		{ Phase = "Grab", From = 0.406, To = 0.65, A = { Pos = { 2.4, -2.5, -13.4 }, Look = { 0, 3.6, -4.6 }, Fov = 52, Roll = 7 }, B = { Pos = { 2.2, -2.6, -13.2 }, Look = { -0.3, -1.75, -7.1 }, Fov = 57, Roll = 2 }, Ease = "InOut" },
 		{ Phase = "Grab", From = 0.65, To = 0.79, A = { Pos = { 2.2, -2.6, -13.2 }, Look = { -0.3, -1.75, -7.1 }, Fov = 57, Roll = 2 }, B = { Pos = { 1.8, -1.5, -15.4 }, Look = { 0, 1.5, -7 }, Fov = 56, Roll = 0 }, Ease = "Out" },
 		{ Phase = "Grab", From = 0.79, To = 1, A = { Pos = { 1.8, -1.5, -15.4 }, Look = { 0, 1.5, -7 }, Fov = 56, Roll = 0 }, B = { Pos = { 1.4, -1.2, -15.0 }, Look = { 0, 1.55, -7 }, Fov = 54, Roll = -1 }, Ease = "Linear" },
-		{ Phase = "Leave", A = { Pos = { 4.0, 0.6, -15.6 }, Look = { 0.2, 0.4, -6.6 }, Fov = 58 }, B = { Pos = { 4.9, 1.4, -15.8 }, Look = { 0.4, -1.3, -5.6 }, Fov = 58 } },
+		{ Phase = "Leave", A = { Pos = { 4.2, 1.2, -14.2 }, Look = { 0.2, 0.2, -6.6 }, Fov = 60 }, B = { Pos = { 5.0, 1.9, -14.6 }, Look = { 0.4, -1.3, -5.6 }, Fov = 60 } },
 	},
 }
 

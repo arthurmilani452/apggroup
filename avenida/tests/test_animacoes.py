@@ -37,7 +37,7 @@ def _clips():
 
 def test_guide_lists_every_animation():
     clips = _clips()
-    assert len(clips) == 19
+    assert len(clips) == 21
     rows = dict(re.findall(r"^\| `(\w+)` \| (.*) \|$", _section(1), re.M))
     assert set(rows) == set(clips)
     config = _read(SHARED, "Config.luau")
@@ -99,10 +99,10 @@ def poses(tmp_path_factory):
 
 
 def test_no_pose_is_buried_or_flying(poses):
-    """As poses no boneco padrão: nada enterrado (menos quem desce no bueiro), e só quem pula sai do chão."""
-    jumps = ("SewerUp", "HideJump", "HideOut", "SkateOn", "SkateFall", "Escaped", "Slip", "VipPose")
+    """As poses no boneco padrão: nada enterrado (menos quem está no bueiro), e só quem pula sai do chão."""
+    jumps = ("SewerUp", "HideJump", "HideOut", "SkateOn", "SkateFall", "Escaped", "Slip", "VipPose", "Leap")
     for pose in poses:
-        if pose["clip"] == "SewerDown":
+        if pose["clip"] in ("SewerDown", "SewerPeek"):
             continue
         low = min(p[1] for name in RIG["parts"] if name in pose["parts"] and name != "HumanoidRootPart"
                   for p in _corners(name, pose["parts"][name])) - FLOOR

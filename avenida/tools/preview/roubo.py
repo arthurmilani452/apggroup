@@ -62,7 +62,7 @@ def turn(slots=2):
 
 GRADE = (-0.07, 0.14, 0.14, 0.45)  # Config.RobberyFX.Scene.Grade: claro, contraste, cor e os lados da tela
 SHEET = dict(Glass=(0xCDF0FF, 0.97, 0.05), Shine=(0xFFFFFF, 0.6, 0.07), Edge=(0xE8F8FF, 0.12, 0.09))
-GLOW = dict(Comum=0xB8EFB2, Raro=0xA7C2FC, Epico=0xE4B8FC, Lendario=0xFFE18C)  # Config.Loot.Glow, um terço para o branco (como no RobCase)
+GLOW = dict(Comum=0x65E074, Raro=0x5C9AFD, Epico=0xB96EFD, Lendario=0xFFCF48)  # Config.Loot.Glow, um tico para o branco (como no RobCase)
 CUTS = [0, 0, 0]  # o corte do maçarico (Act.Cut) da cena de agora
 
 

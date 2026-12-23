@@ -1386,71 +1386,144 @@ Config.Cutscenes = {
 	Escaped = { Seconds = 1.5, Pull = 0.75, Up = 2.5, Size = 84, Y = 0.28, Fade = 0.3 },
 }
 
--- A cena de abertura (StarterPlayerScripts/Opening; as contas no Shared/OpeningRules): passa uma vez, para quem entra pela primeira vez
--- (Tutorial = 0), antes do título. Roube, fuja, fique rico, com o próprio jogador de ladrão, no mapa de verdade. Tudo só na tela dele.
--- Prepare = o máximo que espera montar os bonecos (s; ainda debaixo da tela de carregamento); TitleStay = sem tocar em nada, o título
--- depois da cena fecha sozinho (s); Clock = a hora do dia durante a cena; Cast = os atores; Shots = os quadros, na ordem:
---   Time (s); Verb = a palavra grande e Color a do estouro dela; Camera From -> To (mundo), Fov em graus; Still = o segundo mostrado com
---   "menos movimento" (tudo parado); Actors: Path = { segundo, x, y, z }, Yaw = giro parado (graus), Clips = Shared/BodyClips;
---   Props = os modelos do Blender que entram só na cena (Turn = o giro que deixa a frente do modelo para onde ele vai); Take = o item
---   que sai do lugar dele na loja (o de verdade só fica escondido na tela, enquanto isso)
--- O quadro "rico" é montado num gramado no céu (Stage; Hills = os morros do fundo: x, z, raio, quanto afunda): a base de verdade pode
--- estar com dono.
+-- A cena de abertura (StarterPlayerScripts/Opening; as contas no Shared/OpeningRules): a fuga da polícia que passa uma vez, para quem entra
+-- pela primeira vez (Tutorial = 0). Rouba a joalheria, foge pela avenida, some no bueiro, sai na frente da própria base e a câmera desce até
+-- virar a do jogo, sem corte e sem JOGAR. Tudo só na tela dele, no mapa de verdade.
+-- Prepare = o máximo que espera montar os bonecos (s; ainda debaixo da tela de carregamento); TitleStay = se a cena falhar no meio, o título
+--   de sempre fecha sozinho depois de tanto (s); Late = depois do fim, quanto a última imagem ainda espera o boneco nascer (s);
+-- Clock = a hora do dia dos quadros da avenida (na base já é a do jogo: ele passou a noite no esgoto); Bar = as faixas pretas (parte da altura);
+--   Flash = o clarão entre dois quadros; Word = quanto a palavra fica (s) e WordY = a altura dela;
+-- Siren = de quanto em quanto tempo o giroflex troca de lado, e Glow = a luz dele; Fill = a luz que anda com ele na avenida;
+-- Cops = os policiais; Bag = o saco nas costas (tamanho, e o lugar do fundo dele no tronco); Cover = a nuvem da troca cobre o boneco em tanto (s);
+-- Eye = a câmera do Roblox atrás de quem acabou de nascer (Back studs, Up acima do meio do boneco, Tilt graus para baixo): a cena acaba nela.
+-- Shots = os quadros, na ordem:
+--   Time (s); Verb = a palavra grande (Word = quanto ela fica neste quadro); Still = o segundo mostrado com "menos movimento" (tudo parado);
+--   Shake = a tremida (studs); Light = em quem a luz da avenida fica (sem ele: no ladrão); Shop = a loja com a porta aberta desde o começo
+--   Base = as posições são do terreno da pessoa (x = direita e -z = a casa, para quem chega pela praça), e não do mundo
+--   Join = emenda no quadro anterior sem clarão (a mesma câmera segue andando)
+--   Camera = { { segundo, posição, alvo, lente, tombo }, ... }, uma curva só; Star = quem não pode sair da tela em pé ({ x, z })
+--   Actors: Path = { segundo, x, y, z, giro? }; Hop = { de, até, altura } no ar; Clips = Shared/BodyClips
+--   Props = os modelos do Blender que entram só na cena: Path com o giro no fim (90 = anda para -X), Turn = o giro que deixa a frente do modelo
+--     para onde ele vai, Tilt = { bico, asa }, Spin = { peça, ponto, eixo, voltas por segundo } (o spin_axes do models.json); Optional = a cena
+--     passa sem ele
+--   Smoke, Sparks e Cash = a fumaça dos pneus, as faíscas e as notas que caem do saco: Who = de quem saem (as contas no OpeningRules)
+--   Lid = a tampa do bueiro; Beam = o farol do helicóptero: Who e At = de onde sai, Path = por onde o círculo de luz passa, Wide = o raio dele
+--   Wail = o volume da sirene (vezes o de sempre), ou { { segundo, volume, tom }, ... }; Alarm = desde que segundo a borda vermelha pulsa, e
+--     Lamps = as luzes vermelhas dele; Land = nos últimos segundos a câmera vai virando a do jogo; Logo = { de, até };
+--   Swap = a nuvem que troca o ator pelo boneco de verdade (o From da fumaça dela é o mesmo)
 Config.Opening = {
-	Prepare = 4, TitleStay = 8, Clock = 15.6, DisplayOrder = 29, Fov = 58, Flash = 0.16,
-	Cast = { Robber = { Bag = true }, Cop1 = { Cop = true }, Cop2 = { Cop = true }, Cop3 = { Cop = true } },
-	Stage = { 0, 900, 0 },
-	Hills = { { -95, -150, 95, 62 }, { 60, -190, 120, 78 }, { 170, -120, 80, 50 }, { -210, -90, 90, 58 } },
+	Prepare = 4, TitleStay = 8, Late = 5, Clock = 19.4, DisplayOrder = 29, Bar = 0.06, Flash = 0.16, Word = 1.35, WordY = 0.2,
+	Siren = 0.3, Glow = { Range = 24, Brightness = 3 }, Fill = { Color = { 255, 233, 207 }, Range = 28, Brightness = 1.2 },
+	Cops = 3, Bag = { Scale = 1.45, At = { 0, -1.18, 1.45 } }, Cover = 0.07, Eye = { Back = 12.5, Up = 1.5, Tilt = 15 },
+	Pool = { Puffs = 66, Sparks = 22, Cash = 32 }, -- quantas nuvens, faíscas e notas a cena tem guardadas ("gráficos leves": metade)
+	Note = { 1.5, 0.09, 0.8 }, Mark = { Wide = 0.64, Tall = 0.8 }, -- o tamanho do logo na cena: deitado, a placa com o nome (e a estrela dela) fica livre embaixo dele
 	Shots = {
-		{ -- a avenida, a joalheria e o ladrão correndo para a porta
-			Id = "loja", Time = 1.9, Still = 1.1, Verb = "OPENING_ROB", Sounds = { { 0, "Heist" } },
-			Camera = { From = { Pos = { 1034, 12, -12 }, Look = { 992, 10.5, 24 } }, To = { Pos = { 1013, 5, -2 }, Look = { 994, 8.5, 26 } }, Ease = "Out" },
-			Actors = { { Who = "Robber", Path = { { 0, 1021, 0.12, 5 }, { 1, 997, 0.12, 9 }, { 1.9, 995, 0.3, 27 } } } },
+		{ -- a saída: o alarme tocando, e ele pula por cima da câmera com o saco, as notas voando
+			Id = "saida", Time = 1.9, Still = 1.36, Verb = "OPENING_ROB", Word = 0.98, Shop = "Joalheria", Alarm = 0, Wail = 1, Shake = 0.05,
+			Lamps = { { 985, 13, 20 }, { 1005, 13, 20 }, { 995, 12, 36 } },
+			Sounds = { { 0, "Heist" }, { 1, "Boing" } },
+			Camera = {
+				{ 0, { 998, 1.5, 11.6 }, { 995, 5.2, 26 }, 60, 6 },
+				{ 0.85, { 997.2, 1.2, 11.8 }, { 995, 6.4, 22 }, 64, 3 },
+				{ 1.35, { 996.8, 1, 11.8 }, { 994.9, 11.5, 17.5 }, 76, -2 },
+				{ 1.9, { 996.4, 0.9, 11.8 }, { 994.8, 14.5, 12.4 }, 84, -7 },
+			},
+			Actors = { { Who = "Robber", Path = { { 0, 996, 0.3, 37 }, { 0.85, 995.3, 0.3, 22.4 }, { 1.9, 994.8, 0.12, 4 } }, Hop = { { 0.98, 1.92, 5.2 } },
+				Clips = { { Name = "Leap", T = 0.94, Seconds = 0.92 } } } },
+			Cash = { { Who = "Robber", From = 0.05, To = 1.9, Every = 0.055, Life = 1.7, At = { { 0, 4.2, 1.4 } }, Up = 13, Back = 9, Wide = 9, Fall = 5.5, Floor = 0.36 } },
 		},
-		{ -- a coroa sai do pedestal para o saco, e o alarme toca
-			Id = "coroa", Time = 2.1, Still = 0.6, Verb = "OPENING_ROB", Sounds = { { 1.1, "Grab_Epico" } },
-			Camera = { From = { Pos = { 1005.5, 8.6, 58 }, Look = { 993.5, 4.6, 65.5 } }, To = { Pos = { 1002.6, 6.8, 59.6 }, Look = { 993.8, 4.6, 64.5 } }, Ease = "InOut" },
-			Actors = { { Who = "Robber", Path = { { 0, 985, 0.2, 57 }, { 0.45, 994.6, 0.2, 62.6 }, { 1.45, 994.6, 0.2, 62.61 }, { 2.1, 983, 0.2, 54 } }, Face = { 995, 67 },
-				Clips = { { Name = "GrabCash", T = 0.45, Seconds = 0.9 } } } },
-			Take = { Model = "ItemCoroa", Shop = "Joalheria", Slot = 5, At = { 995, 4.25, 67 }, To = { 994.6, 3.7, 61.5 }, Leave = 0.65, Land = 1.1, Lift = 2.4 },
-			Alarm = 1.1,
-		},
-		{ -- a fuga pela avenida: o saco nas costas, três policiais e a viatura atrás
-			Id = "rua", Time = 2.3, Still = 1.1, Verb = "OPENING_RUN", Shake = 0.09, Alarm = 0,
-			Camera = { From = { Pos = { 782.5, 3.3, -10 }, Look = { 769.5, 5.6, 1 } }, To = { Pos = { 831.5, 2.9, -9 }, Look = { 818.5, 5.5, 1.2 } } },
+		{ -- a perseguição: a câmera corre ao lado, e duas viaturas entram derrapando
+			Id = "fuga", Time = 2.5, Still = 1.45, Verb = "OPENING_RUN", Wail = 1, Shake = 0.07,
+			Camera = {
+				{ 0, { 955, 2.4, -10.8 }, { 966, 4.6, 1.5 }, 54, 4 },
+				{ 1.25, { 931.5, 2.8, -10.8 }, { 942.6, 4.4, 1 }, 52, 0 },
+				{ 2.5, { 906.6, 3.2, -10.6 }, { 918, 4.2, 1.2 }, 50, -3 },
+			},
 			Actors = {
-				{ Who = "Robber", Path = { { 0, 775, 0.12, -1 }, { 2.3, 824, 0.12, -1 } }, Clips = { { Name = "Carry", T = 0 } } },
-				{ Who = "Cop1", Path = { { 0, 765, 0.12, 3 }, { 2.3, 815, 0.12, 3 } } },
-				{ Who = "Cop2", Path = { { 0, 762.5, 0.12, -2.4 }, { 2.3, 812.5, 0.12, -2.4 } } },
-				{ Who = "Cop3", Path = { { 0, 760, 0.12, 6.4 }, { 2.3, 810, 0.12, 6.4 } } },
+				{ Who = "Robber", Path = { { 0, 962, 0.12, 1 }, { 1.25, 938, 0.12, -1.2 }, { 2.5, 914, 0.12, 0.6 } } },
+				{ Who = "Cop1", Path = { { 0, 974, 0.12, 5 }, { 2.5, 924.5, 0.12, 4.6 } } },
+				{ Who = "Cop2", Path = { { 0, 977.5, 0.12, -1.4 }, { 2.5, 928, 0.12, -2.2 } } },
+				{ Who = "Cop3", Path = { { 0, 981, 0.12, 2 }, { 2.5, 932, 0.12, 1.6 } } },
 			},
-			Props = { { Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 748, 0.12, -6 }, { 2.3, 804, 0.12, -6 } } } },
+			Props = {
+				{ Id = "Viatura1", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 993, 0.12, 4, 58 }, { 0.7, 970.5, 0.12, 10.5, 50 }, { 1.4, 950, 0.12, 9.8, 78 }, { 2.5, 927.5, 0.12, 8.6, 92 } } },
+				{ Id = "Viatura2", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 1004, 0.12, -1, 98 }, { 0.8, 980, 0.12, -7, 134 }, { 1.6, 957, 0.12, -6.4, 108 }, { 2.5, 934.5, 0.12, -6, 90 } } },
+			},
+			Smoke = {
+				{ Who = "Viatura1", From = 0, To = 1.8, Every = 0.045, Life = 0.7, At = { { -1.9, 0.2, 3 }, { 1.9, 0.2, 3 } }, Size = { 0.7, 2.3 }, Wide = 1.5, Rise = 1.1 },
+				{ Who = "Viatura2", From = 0, To = 1.9, Every = 0.045, Life = 0.7, At = { { -1.9, 0.2, 3 }, { 1.9, 0.2, 3 } }, Size = { 0.7, 2.3 }, Wide = 1.5, Rise = 1.1 },
+			},
+			Cash = { { Who = "Robber", From = 0, To = 2.5, Every = 0.14, Life = 1.4, At = { { 0, 4.2, 1.4 } }, Up = 9, Back = 6, Wide = 5, Fall = 5.5, Floor = 0.2 } },
 		},
-		{ -- a casca de banana: o primeiro policial escorrega
-			Id = "casca", Time = 1.7, Still = 0.95, Verb = "OPENING_RUN", Alarm = 0, Sounds = { { 0.7, "Slip" } },
-			Camera = { From = { Pos = { 893, 3, 17 }, Look = { 896, 5, 0 } }, To = { Pos = { 899, 2.6, 15.5 }, Look = { 902.5, 4.7, 0 } }, Ease = "InOut" },
+		{ -- a casca de banana: ele joga, a viatura da frente roda e para na cara da câmera
+			Id = "casca", Time = 1.9, Still = 0.62, Light = "Viatura1", Wail = 1, Shake = 0.06, Sounds = { { 0.5, "Slip" }, { 1.5, "Hit_PeDeCabra" } },
+			Camera = {
+				{ 0, { 919.5, 1.15, -11.5 }, { 930.5, 4, 1.5 }, 52, -3 },
+				{ 0.8, { 918.8, 1.2, -12 }, { 928.5, 3.6, 0 }, 52, 2 },
+				{ 1.9, { 918, 1.6, -12.6 }, { 924.6, 3, -4 }, 54, 5 },
+			},
 			Actors = {
-				{ Who = "Robber", Path = { { 0, 893, 0.12, 0 }, { 1.7, 925, 0.12, 0 } }, Clips = { { Name = "Carry", T = 0 } } },
-				{ Who = "Cop1", Path = { { 0, 883, 0.12, 0.4 }, { 0.7, 898, 0.12, 0.4 }, { 1.05, 901.5, 0.12, 0.4 } }, Clips = { { Name = "Slip", T = 0.68, Seconds = 2.4 } } },
-				{ Who = "Cop2", Path = { { 0, 876, 0.12, -3 }, { 1.05, 892, 0.12, -3 } } },
+				{ Who = "Robber", Path = { { 0, 935, 0.12, 1.6 }, { 1.9, 899, 0.12, 4 } } },
+				{ Who = "Cop1", Path = { { 0, 953, 0.12, 6.5 }, { 1.9, 933, 0.12, 8 } } },
+				{ Who = "Cop2", Path = { { 0, 958, 0.12, 9 }, { 1.9, 938, 0.12, 5 } } },
 			},
-			Props = { { Model = "CascaBanana", Path = { { 0, 898, 0.12, 0.4 } } } },
+			Props = {
+				{ Model = "CascaBanana", Path = { { 0, 935.4, 4.6, 1.6, 0 }, { 0.2, 935.6, 3.2, 1.1, 90 }, { 0.36, 934.4, 0.12, 0.8, 160 }, { 0.52, 934.4, 0.12, 0.8, 160 }, { 0.86, 927, 5.4, -5, 600 }, { 1.25, 919, 0.12, -15, 900 } } },
+				{ Id = "Viatura1", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 958, 0.12, 2.2, 90 }, { 0.5, 937, 0.12, 1.2, 90 }, { 0.95, 930, 0.12, -1.6, 340 }, { 1.35, 926.8, 0.12, -4.2, 640 }, { 1.65, 926, 0.12, -5, 742 }, { 1.9, 926, 0.12, -5, 745 } } },
+				{ Id = "Viatura2", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 976, 0.12, -3.6, 92 }, { 0.8, 957, 0.12, -4.6, 104 }, { 1.4, 946, 0.12, -2.6, 140 }, { 1.9, 944, 0.12, -2, 150 } } },
+			},
+			Smoke = {
+				{ Who = "Viatura1", From = 0.48, To = 1.42, Every = 0.03, Life = 0.42, At = { { -2.1, 0.1, 3.4 }, { 2.1, 0.1, -3.4 } }, Size = { 0.5, 1.3 }, Wide = 1.4, Rise = 0.4 },
+				{ Who = "Viatura1", From = 1.3, To = 1.8, Every = 0.035, Life = 0.55, At = { { -2.6, 0.1, 3.4 }, { 2.6, 0.1, 3.4 } }, Size = { 0.5, 1.15 }, Wide = 1.4, Rise = 0.5 },
+				{ Who = "Viatura2", From = 0.5, To = 1.5, Every = 0.06, Life = 0.6, At = { { -1.9, 0.2, 3 }, { 1.9, 0.2, 3 } }, Size = { 0.7, 2 }, Wide = 1.3, Rise = 1 },
+			},
+			Sparks = { { Who = "Viatura1", From = 0.5, To = 1.5, Every = 0.02, Life = 0.4, At = { { -2, 0.3, -4 } }, Speed = 15, Up = 13, Size = 0.9 } },
 		},
-		{ -- na base: a casa cresce até a mansão, a riqueza se junta e chove dinheiro
-			Id = "rico", Time = 3, Still = 2.6, Verb = "OPENING_RICH", Sounds = { { 0, "Notas" }, { 0.7, "Tchaching" }, { 1.25, "Tchaching" }, { 1.8, "LevelUp" } }, Stage = true, Money = 1000000, Star = { -5.5, 24 },
-			Camera = { From = { Pos = { 15, 8, 46 }, Look = { 0, 9.5, 0 } }, To = { Pos = { 7, 5, 39 }, Look = { -0.5, 11, 0 } }, Ease = "Out" },
-			Actors = { { Who = "Robber", Crown = true, Path = { { 0, -14, 0, 24 }, { 0.45, -5.5, 0, 24 } }, Face = { 5, 40 }, Clips = { { Name = "Escaped", T = 0.5, Seconds = 2.4 } } } },
-			Houses = { { T = 0, Model = "Casa1" }, { T = 0.7, Model = "Casa2" }, { T = 1.25, Model = "Casa3" }, { T = 1.8, Model = "Casa4" } },
-			-- o que fica em volta: { modelo, x, z, giro, tamanho, o segundo em que aparece }
-			Set = {
-				{ "Coqueiro", -22, -4, 20, 1, 0 }, { "Coqueiro", 23, -9, 200, 1.1, 0 }, { "ArvoreFlorida", 24, 6, 0, 1, 0 },
-				{ "Cofre", -14, 17, 28, 1.3, 0.7 }, { "Malote", 3.4, 24, 20, 1.5, 1 }, { "Malote", 5.6, 22.5, -30, 1.2, 1.15 },
-				{ "ItemDiamanteGigante", 13, 18, 0, 0.9, 1.4 },
+		{ -- o helicóptero: a câmera desce com ele, o círculo de luz caça, e o ladrão some no bueiro da avenida
+			Id = "helicoptero", Time = 2.8, Still = 0.75, Wail = 0.5, Shake = 0.04, Star = { 916, 6 },
+			Sounds = { { 1.52, "SewerIn" } },
+			Camera = {
+				{ 0, { 964, 46, -30 }, { 936, 20, -5 }, 52, -6 },
+				{ 1.1, { 948, 36, -24 }, { 922, 12, 1 }, 50, -3 },
+				{ 1.9, { 925, 11, -4 }, { 913.4, 2, 8.6 }, 40, 2 },
+				{ 2.8, { 923, 9, -2 }, { 913.3, 0.8, 9 }, 37, 4 },
 			},
+			Actors = { { Who = "Robber", Path = { { 0, 938, 0.12, -6 }, { 0.65, 925.5, 0.12, 0.5 }, { 1.1, 919.5, 0.12, 7 }, { 1.5, 913.4, 0.12, 9 }, { 2.22, 913.3, 0.12, 9 }, { 2.23, 913.3, -40, 9 } },
+				Clips = { { Name = "SewerDown", T = 1.5, Seconds = 0.72 } } } },
+			Props = { { Id = "Helicoptero", Model = "Helicoptero", Optional = true, Siren = true, Turn = 180, Tilt = { -9, -6 }, Path = { { 0, 944, 26, -10, 74 }, { 1.2, 931, 25, -2, 60 }, { 2.8, 917, 26, 3, 40 } },
+				Spin = { { "Rotor", { 0, 6.35, 0.2 }, "y", 3.1 }, { "RotorCauda", { 0, 5.05, -9.7 }, "x", 4.3 } } } },
+			Beam = { Who = "Helicoptero", At = { 0, 0.6, 2.9 }, Wide = 5, Path = { { 0, 931, 0.2, -11 }, { 0.6, 926, 0.2, 0 }, { 1.05, 915, 0.2, 1 }, { 1.6, 908, 0.2, 12 }, { 2.2, 917, 0.2, 13 }, { 2.8, 912.6, 0.2, 8 } } },
+			Lid = { At = { 913.27, 0.24, 9 }, Keys = { { 0, 0, 0, 0, 0, 0, 0 }, { 1.26, 0, 0, 0, 0, 0, 0 }, { 1.46, -1.7, 1.5, 0.6, 0, 0, 82 }, { 2.1, -1.7, 1.5, 0.6, 0, 0, 82 }, { 2.34, 0, 0, 0, 0, 0, 0 } } },
+		},
+		{ -- o bueiro da base: ele espia de tampa na cabeça, a viatura passa reto na cara da câmera, e ele pula para fora
+			Id = "bueiro", Time = 2.4, Still = 0.5, Base = true, Wail = { { 0, 0.3, 1.04 }, { 0.8, 0.7, 1.05 }, { 1.2, 1, 1 }, { 1.45, 0.6, 0.94 }, { 2.4, 0.2, 0.93 } }, Star = { 0, 46 }, Sounds = { { 1.42, "HideIn" } },
+			Camera = {
+				{ 0, { 1.6, 2, 57.6 }, { 0, 2.5, 46 }, 32, 2 },
+				{ 1.15, { 1.4, 2.1, 57.4 }, { 0, 2.6, 46 }, 31, 0 },
+				{ 1.6, { 1.8, 2.4, 58.4 }, { 0, 4.4, 45 }, 48, -1 },
+				{ 2.4, { 2, 3.6, 60 }, { 0, 5.6, 42 }, 52, 0 },
+			},
+			Actors = { { Who = "Robber", Path = { { 0, 0, 0, 46, 180 }, { 1.72, 0, 0, 46, 180 }, { 2.05, 0, 0, 45.4, 340 }, { 2.4, 0, 0, 40.5, 360 } },
+				Clips = { { Name = "SewerPeek", T = 0, Seconds = 1.4 }, { Name = "SewerUp", T = 1.4, Seconds = 0.86 } } } },
+			Props = { { Id = "Viatura1", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0.7, -52, 0, 53, -90 }, { 1.7, 40, 0, 52.6, -90 } } } },
+			Smoke = { { Who = "Viatura1", From = 0.7, To = 1.7, Every = 0.022, Life = 0.42, At = { { 1.9, 0, 3.4 }, { 1.9, 0, 5 } }, Size = { 0.3, 1 }, Wide = 0.9, Rise = 0.5, Color = { 236, 224, 194 } } },
+			Lid = { At = { 0, 0.14, 46 }, Keys = { { 0, 0, 0.1, 0, 0, 0, 0 }, { 0.2, 0, 1.5, 0, 0, 0, 5 }, { 0.5, 0, 1.5, 0, 0, 0, -6 }, { 0.82, 0, 1.5, 0, 0, 0, 5 }, { 1.02, 0, 0, 0, 0, 0, 0 },
+				{ 1.38, 0, 0, 0, 0, 0, 0 }, { 1.75, 3.4, 6, 2, 170, 0, 120 }, { 2.2, 2.6, 0.1, 2.9, 360, 0, 360 } } },
+		},
+		{ -- a base: ele corre para dentro, a câmera sobe, o logo entra, e ela desce até as costas dele: já é o jogo
+			Id = "base", Time = 3.5, Still = 1.9, Base = true, Join = true, Land = 1.2, Swap = 2.45, Logo = { 1.05, 2.6 }, Wail = { { 0, 0.2, 0.93 }, { 0.8, 0, 0.93 } }, Sounds = { { 1.05, "LevelUp" }, { 2.45, "Smoke" } },
+			Camera = {
+				{ 0, { 2, 3.6, 60 }, { 0, 5.6, 42 }, 52, 0 },
+				{ 0.75, { 1, 14, 65 }, { 0, 12, 20 }, 53, 0 },
+				{ 1.4, { 0, 25, 70 }, { 0, 17.9, 0 }, 56, 0 },
+				{ 2.2, { 0, 26, 68 }, { 0, 17.6, 0 }, 56, 0 },
+				{ 3.5, { 0, 7.9, 36.1 }, { 0, 4.7, 24 }, 70, 0 },
+			},
+			Actors = { { Who = "Robber", Path = { { 0, 0, 0, 40.5 }, { 0.95, 0, 0.1, 24 } }, Clips = { { Name = "Escaped", T = 0.98, Seconds = 1.4 } } } },
+			Smoke = { { Who = "Robber", From = 2.45, To = 2.6, Every = 0.03, Life = 0.7, At = { { -0.9, 0.6, 0 }, { 0.9, 1.6, 0.4 }, { 0, 2.8, 0.6 }, { 0, 4.2, 0 } }, Size = { 1.4, 3 }, Wide = 2, Rise = 0.8 } },
+			Lid = { At = { 0, 0.14, 46 }, Keys = { { 0, 2.6, 0.1, 2.9, 360, 0, 360 } } },
 		},
 	},
-	-- a chuva de notas do quadro "rico" (studs): quantas, a área em volta da casa, de que altura e a que velocidade
-	Notes = { Count = 36, Wide = 46, Deep = 34, High = 26, Fall = 9, Size = { 2, 0.12, 1.05 } },
 }
 
 -- "ASSALTO!" na tela quando o malote vai para a mão (parte D, Task 7): texto grande entra, segura e some; soco de FOV e tremida
@@ -1475,6 +1548,7 @@ Config.Animations = {
 	-- (docs/animacoes-do-dono.md diz como fazer)
 	ThrowSmoke = "", DropBanana = "", Slip = "", SkateOn = "", SkateRide = "", SkateFall = "",
 	HideJump = "", HideOut = "", SewerDown = "", SewerUp = "", Escaped = "",
+	Leap = "", SewerPeek = "", -- a cena de abertura: o salto por cima da câmera e a espiada com a tampa do bueiro na cabeça
 	VipPose = "", -- a pose de quem tem o passe VIP
 	-- Seguranças (Task 23): as animações R15 padrão do próprio Roblox (do Roblox, públicas: tocam em qualquer jogo).
 	-- São as do script Animate que o Players:CreateHumanoidModelFromDescription põe no boneco R15 (idle.Animation1,

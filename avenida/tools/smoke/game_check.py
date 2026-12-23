@@ -3,14 +3,14 @@
 Teste de fumaça do jogo inteiro num servidor do Roblox de verdade (Open Cloud, Luau Execution), Task 24.
 
     python3 avenida/tools/smoke/game_check.py            # roda e confere (sai com 1 se algo falhar)
-    python3 avenida/tools/smoke/game_check.py --script   # só imprime os dois scripts Luau (separados por uma linha de comentário)
+    python3 avenida/tools/smoke/game_check.py --script   # só imprime os scripts Luau (separados por uma linha de comentário)
     python3 avenida/tools/smoke/game_check.py --script --checks   # só o da corrida das conferências (ou --specs: o dos specs)
 
-São DUAS execuções, uma depois da outra (o script tem limite de 1 MiB no Open Cloud): a corrida das conferências (tudo
-abaixo, menos os specs) e a corrida dos specs (o Shared inteiro, os módulos do Game que os specs usam, os próprios specs e os
-arquivos de t.readFile; todo *_spec.luau novo sem "@lune/" entra sozinho). Cada script é medido antes de enviar: acima de
-SIZE_LIMIT (1.000.000 bytes) falha na hora, dizendo qual corrida; os dois tamanhos saem em uma linha cada. O total final
-soma as duas corridas e a saída é 1 se qualquer uma falhar ou não completar.
+São execuções separadas, uma depois da outra (o script tem limite de 1 MiB no Open Cloud): a corrida das conferências (tudo
+abaixo, menos os specs; do Shared vai só o que o servidor usa) e a dos specs (o Shared inteiro, os módulos do Game que os specs usam, os próprios specs e os arquivos de
+t.readFile; todo *_spec.luau novo sem "@lune/" entra sozinho), que se divide em mais de uma quando não cabe. Os scripts vão sem
+comentários nem recuo (slim). Cada um é medido antes de enviar: acima de SIZE_LIMIT (1.000.000 bytes) falha na hora, dizendo qual
+corrida; o tamanho de cada um sai em uma linha. O total final soma todas e a saída é 1 se qualquer uma falhar ou não completar.
 
 A sessão roda a versão PUBLICADA do lugar (uma versão antiga, que já tem o mapa: Map, Plots, Zones, Shops) e NÃO roda
 os scripts dele; não há jogadores nem física. Então o script enviado:
@@ -194,10 +194,10 @@ def game_requires(text):
     return found
 
 
-def specs():
-    """Os specs puros, os arquivos que eles leem com t.readFile (menos os módulos do Shared e do Game, que vão como
+def specs(group=None):
+    """Os specs puros (ou só os do grupo), os arquivos que eles leem com t.readFile (menos os módulos do Shared e do Game, que vão como
     ModuleScripts) e os nomes dos módulos do Game que eles pedem (require e readFile, mais o que esses requerem)."""
-    out = spec_texts()
+    out = spec_texts() if group is None else group
     files, game = {}, set()
     for _, text in out:
         game.update(re.findall(r'require\("ServerScriptService/Game/(\w+)"\)', text))
@@ -313,18 +313,38 @@ def lua_inst(inst):
             f"attributes = {{ {attrs} }}, children = {{ {kids} }} }}")
 
 
-def slim(text):
-    """O fonte sem os comentários que ocupam a linha inteira (o jogo cresce e o script tem limite de tamanho). As linhas ficam, vazias:
-    o número da linha num erro da sessão é o do arquivo. Fonte com texto de várias linhas ([[ ]] ou crase) fora de comentário vai inteiro."""
-    out = re.sub(r"^[ \t]*--\[(=*)\[.*?\]\1\][ \t]*$", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S | re.M)
-    bare = re.sub(r"--[^\n]*", "", out)
-    if re.search(r"\[=*\[", re.sub(r'"(?:\\\\.|[^"\\\\\n])*"', "", bare)) or any(line.count("`") % 2 for line in bare.split("\n")):
-        return text
-    return re.sub(r"^[ \t]*--(?!\[=*\[)[^\n]*$", "", out, flags=re.M)
+# comentário em bloco, comentário de linha, texto em colchetes longos e texto entre aspas ou crases (nessa ordem: ganha o que começa antes)
+TOKENS = re.compile(r"--\[(=*)\[.*?\]\1\]|--[^\n]*|\[(=*)\[.*?\]\2\]|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`", re.S)
 
 
-def lua_list(items):
-    return "{\n" + "".join(f"\t{{ {json.dumps(name)}, {long_string(slim(src))} }},\n" for name, src in items) + "}"
+def slim(text, indent=False):
+    """O fonte sem comentários nem recuo (o jogo cresce e o script tem limite de tamanho). Os textos ficam como estão e as linhas também,
+    vazias: o número da linha num erro da sessão é o do arquivo. O código compilado sai igual (tests/test_game_check_split.py).
+    indent = o recuo fica (para quem procura um trecho no texto do fonte)."""
+    out, code, at = [], [], 0
+
+    def flush():
+        piece = "".join(code)
+        code.clear()
+        piece = re.sub(r"[ \t]+(?=\n)", "", piece)
+        out.append(piece if indent else re.sub(r"(?<=\n)[ \t]+", "", piece))
+
+    for m in TOKENS.finditer(text):
+        code.append(text[at:m.start()])
+        token, at = m.group(0), m.end()
+        if token.startswith("--"):
+            code.append("\n" * token.count("\n") or " ")
+        else:
+            flush()
+            out.append(token)
+    code.append(text[at:])
+    flush()
+    return "".join(out)
+
+
+def lua_list(items, indented=()):
+    """{ { "nome", [=[fonte]=] }, ... }, com os fontes emagrecidos; os de indented ficam com o recuo."""
+    return "{\n" + "".join(f"\t{{ {json.dumps(name)}, {long_string(slim(src, name in indented))} }},\n" for name, src in items) + "}"
 
 
 def hitbox_families():
@@ -367,13 +387,25 @@ def hitbox_families():
     return sorted(n for n, all_have in names.items() if all_have)
 
 
+def server_shared():
+    """Os módulos do Shared que o servidor usa: aqueles cujo nome aparece no código dos sistemas do Game, deste arquivo ou dos que já
+    entraram. Os que são só das telas e das cenas (do aparelho de quem joga) ficam fora: o script tem limite de tamanho."""
+    every, inside = dict(modules(SHARED)), set()
+    pending = [slim(text) for _, text in modules(GAME)] + [read(__file__)]
+    while pending:
+        new = (set(re.findall(r"\w+", pending.pop())) & set(every)) - inside
+        inside |= new
+        pending += [slim(every[name]) for name in new]
+    return [(name, text) for name, text in every.items() if name in inside]
+
+
 def build_checks_script():
     """A corrida das conferências: tudo menos os specs (o limite de 1 MiB da Luau Execution)."""
     names = ", ".join(json.dumps(s) for s in systems())
     remotes = ", ".join(f"{{ {json.dumps(k)}, {json.dumps(v)} }}" for k, v in REMOTES.items())
     keys = ", ".join(json.dumps(k) for k in SNAPSHOT_KEYS)
-    return "\n".join([
-        "local SHARED_SOURCES = " + lua_list(modules(SHARED)),
+    return slim("\n".join([
+        "local SHARED_SOURCES = " + lua_list(server_shared()),
         "local GAME_SOURCES = " + lua_list(modules(GAME)),
         "local FRONT_DOORS = {\n" + "".join(f"\t[{json.dumps(sid)}] = {lua_inst(door)},\n" for sid, door in front_doors().items()) + "}",
         "local CLOSED_SIGNS = {\n" + "".join(f"\t[{json.dumps(sid)}] = {lua_inst(sign)},\n" for sid, sign in closed_signs().items()) + "}",
@@ -2215,7 +2247,7 @@ end
 
 logConn:Disconnect()
 return HttpService:JSONEncode(out)
-"""])
+"""]))
 
 
 POLICE_BLOCK = """
@@ -2490,22 +2522,33 @@ return HttpService:JSONEncode(out)
 """
 
 
-def build_specs_script():
-    """A corrida dos specs: só o que eles leem (o Shared inteiro, os módulos do Game que eles pedem, os arquivos de
-    t.readFile) e o auto-run dos specs. Todo spec novo sem Lune entra sozinho."""
-    spec_list, spec_files, game_names = specs()
+def specs_script(group):
+    """Uma corrida de specs: só o que esses leem (o Shared inteiro, os módulos do Game que eles pedem, os arquivos de t.readFile)."""
+    spec_list, spec_files, game_names = specs(group)
+    # os módulos que os specs leem como texto (t.readFile): eles procuram trechos com o recuo
+    texts = {path.rsplit("/", 1)[-1][:-5] for _, spec in group for path in re.findall(r'readFile\("([^"]+)"\)', spec)}
     files = "{\n" + "".join(f"\t[{json.dumps(p)}] = {long_string(t)},\n" for p, t in spec_files.items()) + "}"
     game = [(n, t) for n, t in modules(GAME) if n in game_names]
-    return "\n".join([
-        "local SHARED_SOURCES = " + lua_list(modules(SHARED)),
+    return slim("\n".join([
+        "local SHARED_SOURCES = " + lua_list(modules(SHARED), texts),
         "local FIRST_SOURCES = " + lua_list([("LoadingRules", read(os.path.join(SRC, "ReplicatedFirst", "LoadingRules.luau")))]),
-        "local GAME_SOURCES = " + lua_list(game),
+        "local GAME_SOURCES = " + lua_list(game, texts),
         "local SPEC_SOURCES = " + lua_list(spec_list),
         "local SPEC_FILES = " + files,
         SPECS_HEAD.format(),
         SPECS_BLOCK.format(),
-    ])
+    ]))
 
+
+def build_specs_scripts():
+    """As corridas dos specs, com todo spec sem Lune (um novo entra sozinho): uma só ou, se não couber em SIZE_LIMIT, quantas forem
+    precisas, com os specs maiores espalhados entre elas."""
+    everyone = sorted(spec_texts(), key=lambda item: -len(item[1]))
+    for parts in range(1, 7):
+        scripts = [specs_script(sorted(everyone[k::parts])) for k in range(parts)]
+        if max(len(text.encode("utf-8")) for text in scripts) < SIZE_LIMIT:
+            break
+    return scripts
 
 
 def place_paths():
@@ -3031,16 +3074,14 @@ def run_one(name, script, timeout):
 
 
 def main():
-    scripts = [("das conferências", build_checks_script()), ("dos specs", build_specs_script())]
+    parts = build_specs_scripts()
+    names = ["dos specs" + (f" ({k + 1} de {len(parts)})" if len(parts) > 1 else "") for k in range(len(parts))]
+    scripts = [("das conferências", build_checks_script())] + list(zip(names, parts))
     if "--script" in sys.argv:
-        which = "checks" if "--checks" in sys.argv else "specs" if "--specs" in sys.argv else None
-        if which:
-            print(scripts[0 if which == "checks" else 1][1])
-        else:
-            print("-- === corrida das conferências ===")
-            print(scripts[0][1])
-            print("-- === corrida dos specs ===")
-            print(scripts[1][1])
+        which = slice(0, 1) if "--checks" in sys.argv else slice(1, None) if "--specs" in sys.argv else slice(None)
+        for name, script in scripts[which]:
+            print(f"-- === corrida {name} ===")
+            print(script)
         return 0
     size_lines, over = sized(scripts)
     print("\n".join(size_lines))
@@ -3050,17 +3091,20 @@ def main():
                   "(limite 1 MiB); tire peso dessa corrida")
         return 1
     # uma depois da outra (o limite de taxa do Open Cloud)
-    result = run_one("das conferências", scripts[0][1], "240s")
+    result = run_one(scripts[0][0], scripts[0][1], "240s")
     if result is None:
         return 1
     lines, bad = check(result)
     ok = sum(1 for x in lines if x.startswith("ok"))
     print("\n".join(lines))
-    spec_result = run_one("dos specs", scripts[1][1], "120s")
-    if spec_result is None:
-        print(f"\n{ok} ok, {bad + 1} falharam (a corrida dos specs não completou)")
-        return 1
-    lines, spec_bad = check_specs(spec_result)
+    whole = {"specs": [], "logs": []}
+    for name, script in scripts[1:]:
+        one = run_one(name, script, "120s")
+        if one is None:
+            print(f"\n{ok} ok, {bad + 1} falharam (a corrida {name} não completou)")
+            return 1
+        whole = {key: whole[key] + one[key] for key in whole}
+    lines, spec_bad = check_specs(whole)
     print("\n".join(lines))
     ok += sum(1 for x in lines if x.startswith("ok"))
     bad += spec_bad

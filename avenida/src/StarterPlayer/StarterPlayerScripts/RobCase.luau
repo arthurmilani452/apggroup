@@ -89,7 +89,7 @@ function RobCase.Open(act: any, frame: CFrame, inst: Instance, at: Vector3): Cas
 	local glow = Config.Loot.Glow[rarity] or { 255, 214, 120 }
 	local case: Case = {
 		act = act, frame = frame, veil = if act.Case or act.Pane then glassAround(inst, at) else {}, sides = nil, front = nil, rim = nil, holed = false, lift = -1,
-		glow = rgb(glow):Lerp(Color3.new(1, 1, 0.92), 0.35), lamps = {}, last = 0,
+		glow = rgb(glow):Lerp(Color3.new(1, 1, 0.92), 0.12), lamps = {}, last = 0,
 	}
 	for _, part in case.veil do
 		veiled[part] = (veiled[part] or 0) + 1
