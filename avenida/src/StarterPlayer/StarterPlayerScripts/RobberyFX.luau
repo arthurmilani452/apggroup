@@ -5,8 +5,9 @@
 	Shops no Register, o Loot no LootItem) e perto da câmera (até Config.Sounds.MaxDistance studs, onde os sons somem). O tempo vem
 	do HoldDuration do prompt; o progresso conta de quando o HeldBy chegou nesta tela.
 	  • os braços de quem segura vão e voltam (RobberyRules.ArmPose, uma pegada por quarto do segurar: a mão direita e depois a
-	    esquerda), pelo Motor6D.Transform dos ombros (RightShoulder e LeftShoulder do R15) a cada RunService.PreSimulation, que
-	    vem depois das animações do quadro;
+	    esquerda), pelo Transform dos ombros (RightShoulder e LeftShoulder do R15) a cada RunService.PreSimulation, que
+	    vem depois das animações do quadro. Os braços ficam reservados no BodyAnim, que inclina o corpo junto (o clipe GrabCash);
+	    com um ID do dono em Config.Animations.GrabCash, a animação dele toca no lugar das duas coisas;
 	  • no caixa, a gaveta do modelo do Blender (as peças Gaveta_ do Caixa3D que o Shops.dressRegister põe na loja) sai para a
 	    frente em Config.FX.Holding.DrawerTime s: Config.RobberyFX.DrawerOut (a "distance" do slide_axes da Caixa, em studs do
 	    modelo) vezes a escala do clone (o atributo Scale do Caixa3D), com o som Gaveta; sem o modelo, sem gaveta (D-6);
@@ -30,6 +31,8 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local RobberyRules = require(Shared:WaitForChild("RobberyRules"))
+local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
+local BodyClips = require(Shared:WaitForChild("BodyClips"))
 local FX = require(script.Parent:WaitForChild("FX"))
 
 local RobberyFX = {}
@@ -47,13 +50,14 @@ type Target = {
 	holder: number, -- o HeldBy visto por último
 	since: number, -- o os.clock() em que o HeldBy chegou nesse valor
 }
-type Arm = { joint: Motor6D, side: number } -- side 1 = o ombro direito, 2 = o esquerdo
+type Arm = { joint: any, side: number } -- Motor6D ou AnimationConstraint (os bonecos novos); side 1 = o ombro direito, 2 = o esquerdo
 type Session = {
 	holder: number,
 	hold: number,
 	quarter: number,
 	character: Model?,
 	arms: { Arm },
+	body: { () -> () }, -- o que o BodyAnim faz por este segurar: a reserva dos braços e o corpo inclinado (cada uma, a função que desfaz)
 	drawer: { BasePart },
 	rest: { CFrame }, -- o CFrame de cada peça da gaveta antes de abrir (a volta é exata)
 	offset: Vector3, -- a gaveta toda aberta, no mundo
@@ -172,6 +176,15 @@ end
 -- Começo, quadro a quadro e volta
 ---------------------------------------------------------------------
 
+local ARMS = { "RightShoulder", "RightElbow", "RightWrist", "LeftShoulder", "LeftElbow", "LeftWrist" }
+
+local function freeBody(s: Session)
+	for _, undo in s.body do
+		undo()
+	end
+	table.clear(s.body)
+end
+
 -- a volta de tudo: os ombros, a gaveta no lugar exato e o anel
 local function stop(target: Target)
 	local s = sessions[target]
@@ -182,6 +195,7 @@ local function stop(target: Target)
 	for _, arm in s.arms do
 		arm.joint.Transform = CFrame.identity
 	end
+	freeBody(s)
 	for i, part in s.drawer do
 		part.CFrame = s.rest[i]
 	end
@@ -208,6 +222,7 @@ local function start(target: Target, now: number): Session?
 		quarter = RobberyRules.Quarter(now - target.since, hold),
 		character = nil,
 		arms = {},
+		body = {},
 		drawer = drawer,
 		rest = rest,
 		offset = offset,
@@ -230,13 +245,29 @@ local function findArms(s: Session, character: Model?)
 		arm.joint.Transform = CFrame.identity
 	end
 	s.arms = {}
+	freeBody(s)
 	s.character = character
 	if not character then
 		return
 	end
+	-- o corpo inclinado, uma pegada do clipe por quarto do segurar (o passo do ArmPose)
+	local clip = BodyClips.Get("GrabCash")
+	local own = BodyAnim.HasId("GrabCash", character)
+	if not own then
+		table.insert(s.body, BodyAnim.Reserve(character, ARMS))
+	end
+	if clip and s.hold > 0 then
+		local stopLean = BodyAnim.Play(character, "GrabCash", { looped = true, speed = clip.Length * 4 / s.hold })
+		if stopLean then
+			table.insert(s.body, stopLean)
+		end
+	end
+	if own then
+		return
+	end
 	for side, names in { { "RightShoulder", "Right Shoulder" }, { "LeftShoulder", "Left Shoulder" } } do
 		local joint = character:FindFirstChild(names[1], true) or character:FindFirstChild(names[2], true)
-		if joint and joint:IsA("Motor6D") then
+		if joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then
 			table.insert(s.arms, { joint = joint, side = side })
 		end
 	end

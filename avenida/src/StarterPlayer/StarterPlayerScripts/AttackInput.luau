@@ -1,9 +1,10 @@
 --[[
 	AttackInput (ModuleScript em StarterPlayer > StarterPlayerScripts)
-	Pede o ataque ao servidor e mostra o balanço da arma. A tela só pede ("ataquei, mirei aqui"); o servidor decide.
+	Pede o ataque ao servidor e mostra o golpe. A tela só pede ("ataquei, mirei aqui"); o servidor decide.
 	  • PC: clique esquerdo (que a interface não usou). Com arma na mão, o Activated da ferramenta; sem ferramenta, Soco.
 	  • Celular: botão ATACAR grande, em cima do botão de pulo; mira no centro da câmera.
-	  • Balanço: animação do Config.Animations se tiver ID; senão um tween rápido da ferramenta (Grip) ou do braço.
+	  • O golpe (soco, taco, arremesso, tiro) é do BodyAnim: o ID do Config.Animations ou o clipe por código. Aqui toca na hora do
+	    clique; as outras telas recebem o efeito "Swing" do servidor, um por ataque aceito (FX).
 	  • Evento "Knockback": o servidor manda o empurrão e a tela da vítima aplica na raiz do personagem.
 	  • Evento "Launch": o trampolim (o servidor conferiu quem, onde e o intervalo) manda a velocidade para cima e a tela de
 	    quem pulou a põe na raiz (Formulas.LaunchSpeed confere a mensagem), do mesmo jeito: o cliente é dono do corpo.
@@ -13,15 +14,16 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BodyClips = require(Shared:WaitForChild("BodyClips"))
 local Config = require(Shared:WaitForChild("Config"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local AttackInput = {}
@@ -30,9 +32,6 @@ local AIM_REACH = 500 -- até onde a mira procura uma superfície (o servidor co
 
 local lastSent: { [string]: number } = {} -- só para dar "sensação" de intervalo; quem manda é o servidor
 local hooked: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
-local swinging: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
-local tracks: { [string]: AnimationTrack } = {}
-local tracksAnimator: Animator? = nil
 
 local touchOnly = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 
@@ -92,98 +91,6 @@ local function aimPoint(): Vector3?
 end
 
 ---------------------------------------------------------------------
--- Balanço visual
----------------------------------------------------------------------
--- toca a animação do Config.Animations[name] se tiver ID; devolve true se tocou
-local function playAnimation(name: string): boolean
-	local id = Config.Animations[name]
-	if type(id) ~= "string" or id == "" then
-		return false
-	end
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
-	if not animator then
-		return false
-	end
-	if animator ~= tracksAnimator then
-		table.clear(tracks)
-		tracksAnimator = animator
-	end
-	local track = tracks[name]
-	if not track then
-		local animation = Instance.new("Animation")
-		animation.AnimationId = id
-		track = animator:LoadAnimation(animation)
-		tracks[name] = track
-	end
-	track:Play()
-	return true
-end
-
-local function animationFor(weaponId: string): string
-	local def = Config.Weapons[weaponId]
-	if weaponId == "Soco" then
-		return "Punch"
-	elseif weaponId == "Chinelo" then
-		return "Throw"
-	elseif def and def.Kind == "Ranged" then
-		return "Shoot"
-	end
-	return "Melee"
-end
-
-local function tweenBack(object: Instance, property: string, from: any, to: any)
-	local half = Config.Combat.SwingTime
-	local out = TweenService:Create(object, TweenInfo.new(half, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { [property] = to })
-	out.Completed:Connect(function()
-		if object.Parent then
-			local back = TweenService:Create(object, TweenInfo.new(half * 1.5, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), { [property] = from })
-			back.Completed:Connect(function()
-				swinging[object] = nil
-			end)
-			back:Play()
-		else
-			swinging[object] = nil
-		end
-	end)
-	out:Play()
-end
-
-local function shoulderOf(character: Model): Motor6D?
-	local joint = character:FindFirstChild("RightShoulder", true) or character:FindFirstChild("Right Shoulder", true)
-	if joint and joint:IsA("Motor6D") then
-		return joint
-	end
-	return nil
-end
-
-local function swing(weaponId: string, tool: Tool?)
-	if playAnimation(animationFor(weaponId)) then
-		return
-	end
-	local angle = math.rad(Config.Combat.SwingAngle)
-	local def = Config.Weapons[weaponId]
-	if tool then
-		if swinging[tool] then
-			return
-		end
-		swinging[tool] = true
-		local grip = tool.Grip
-		local pose = if def and def.Kind == "Ranged" and weaponId ~= "Chinelo" then grip * CFrame.new(0, 0, 0.5) else grip * CFrame.Angles(-angle, 0, 0)
-		tweenBack(tool, "Grip", grip, pose)
-		return
-	end
-	local character = player.Character
-	local joint = character and shoulderOf(character)
-	if joint and not swinging[joint] then
-		swinging[joint] = true
-		local c0 = joint.C0
-		tweenBack(joint, "C0", c0, c0 * CFrame.Angles(angle, 0, 0))
-	end
-end
-
----------------------------------------------------------------------
 -- Pedir o ataque
 ---------------------------------------------------------------------
 local function attack(tool: Tool?)
@@ -200,7 +107,7 @@ local function attack(tool: Tool?)
 		return
 	end
 	lastSent[weaponId] = now
-	swing(weaponId, tool)
+	BodyAnim.Play(player.Character :: Model, BodyClips.ForWeapon(weaponId, def.Kind))
 	Remotes:WaitForChild("Attack"):FireServer(weaponId, aimPoint())
 end
 
@@ -376,8 +283,6 @@ function AttackInput.Start(gui: ScreenGui)
 				local v = root.AssemblyLinearVelocity
 				root.AssemblyLinearVelocity = Vector3.new(v.X, speed, v.Z)
 			end
-		elseif kind == "Knocked" then
-			playAnimation("Dizzy")
 		end
 	end)
 end

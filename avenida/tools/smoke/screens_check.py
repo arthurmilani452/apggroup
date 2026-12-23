@@ -744,6 +744,9 @@ def main():
         with open(sys.argv[sys.argv.index("--dump") + 1], "w", encoding="utf-8") as f:
             json.dump(result, f, ensure_ascii=False)
     lines, bad = check(result)
+    import anim_check  # as animações, os efeitos da fuga e as cenas: uma corrida à parte (precisa de um boneco de verdade)
+    more, worse = anim_check.run()
+    lines, bad = lines + more, bad + worse
     print("\n".join(lines))
     print(f"\n{len(lines) - bad} ok, {bad} falharam")
     return 1 if bad else 0

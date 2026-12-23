@@ -677,8 +677,6 @@ Config.Combat = {
 	WallModelAlpha = 0.98, -- caixas do muro de tijolo quando um modelo 3D (Cerca3) faz o visual: quase invisíveis, mas abaixo do SeeThrough (golpe e tiro não passam)
 	KnockSpeedPerStud = 6, -- empurrão: velocidade horizontal = studs do Config.Weapons x isto
 	KnockLift = 18, -- e um pulinho na vertical (studs/s)
-	SwingTime = 0.12, -- tempo do balanço da arma/braço (s), só na tela de quem ataca
-	SwingAngle = 80, -- graus do balanço
 	MinAim = 0.5, -- tiro com a mira a menos disto da cabeça (studs) é ignorado (sem gastar bala nem o intervalo)
 	KnockGroundRay = 60, -- nocaute no ar: procura o chão até tantos studs abaixo da raiz
 	KnockGroundSlack = 0.5, -- e desce o personagem até ele se estiver mais alto que isto (studs)
@@ -943,6 +941,9 @@ Config.Sounds = {
 	Alarm = "", -- faixa vermelha de invasão
 	Boing = "rbxassetid://128157788139289", -- o trampolim (Task 23: o som_boing do Shared/AssetIds, art/sons/boing.ogg)
 	Hit_Soco = "", Hit_Chinelo = "", Hit_TacoMadeira = "", Hit_PeDeCabra = "", Hit_Estilingue = "", Hit_TacoAluminio = "", Hit_Pistola = "", Hit_Guard = "",
+	-- os da fuga (F-7). Estes, os Hit_*, Throw, Tracer, Dizzy, Decoder e Pistons têm o .ogg em art/sons/golpes: depois de enviar, o
+	-- golpes.py --ligar põe aqui os som_golpe_<nome> do Shared/AssetIds
+	Smoke = "", Slip = "", Skate = "", HideIn = "", SewerIn = "", Escaped = "",
 	-- sons do roubo, do saque, do alarme e da esteira (parte D, Task 10: os som_fx_<nome> do Shared/AssetIds, art/sons/fx; a Siren acima
 	-- é a sirene, e a Siren e a Treadmill são laços de 5 s, o resto toca uma vez)
 	Tchaching = "rbxassetid://89718743243782", Gaveta = "rbxassetid://84692818040006", Notas = "rbxassetid://126496325592583", Heist = "rbxassetid://105192173994003",
@@ -971,7 +972,8 @@ Config.FX = {
 	ShakeRange = 30, -- tremida pequena só se o efeito for tão perto do jogador (studs)
 	ShakeTime = 0.25,
 	Shake = { Default = 0.25, Laser = 0, CameraSpot = 0, BagGlow = 0, Shout = 0, Throw = 0, Decoder = 0.12, Siren = 0.15, Pistons = 0.4, Heist = 0, Hit_TacoAluminio = 0.5, Hit_Pistola = 0.35, Bounce = 0, Flip = 0,
-		Tchaching = 0, Gaveta = 0, Notas = 0 }, -- os do segurar E (RobberyFX, Task 8) tocam 4 vezes por segurar: sem tremer
+		Tchaching = 0, Gaveta = 0, Notas = 0, -- os do segurar E (RobberyFX, Task 8) tocam 4 vezes por segurar: sem tremer
+		Swing = 0 }, -- o golpe de cada ataque (só a animação do corpo)
 	Folder = "AvenidaFX", -- pasta local (só na tela) das partes dos efeitos
 	VFXEmitCount = 20, -- EmitCount padrão dos emissores de ReplicatedStorage/VFX
 	VFXMinLife = 1, -- tempo mínimo até apagar o modelo clonado (s)
@@ -987,6 +989,7 @@ Config.FX = {
 		Guard = { Color = { 255, 90, 90 }, Size = 0.8, Count = 10, Speed = 14 },
 	},
 	HitLife = 0.5,
+	GuardReach = 9, -- o soco do segurança: o aviso Hit_Guard só diz onde acertou; bate o mais perto dali, até tantos studs
 	-- sirene da loja (o alarme com cara de filme, parte D, Task 9): o farol que gira em cima da peça Alarm (Color, SpinSpeed em
 	-- rad/s, a SpotLight com Range/Angle/Brightness e os dois fachos, Beam, de Shaft studs e ShaftWidth de largura na ponta) e
 	-- Tint, a cor das luzes da loja enquanto o alarme toca (voltam à cor delas no fim)
@@ -1016,6 +1019,31 @@ Config.FX = {
 	BagGlow = { Color = { 255, 200, 61 }, Range = 8, Brightness = 1.5, Rate = 10, WaitBag = 1.5, MaxTime = 240 },
 	Highlights = { Max = 24, MaxLow = 8, Tick = 0.25, Gold = { 255, 200, 61 }, Red = { 255, 60, 60 }, Black = { 0, 0, 0 } },
 }
+
+-- A fuga (F-7): os efeitos que o StarterPlayerScripts/EscapeFX pede (o FX faz; as contas estão no Shared/EscapeFxRules)
+-- Smoke: a nuvem de bolas grandes e fofas, de Radius studs (só o desenho; quem some e até onde é o Config.Escape); Balls com
+--   gráficos bons, LowBalls com baixos; cada bola nasce em Pop s, uma a cada Stagger s, e a nuvem some nos últimos Fade s; Alpha =
+--   a transparência vista de fora e Inside a de quem está dentro dela (dá para enxergar a rua); Colors = de baixo para cima
+-- Slip: as estrelinhas e a casca voando; HideShake: a lixeira ou o arbusto treme Time s até Angle graus, com folhas ou poeira
+-- SewerBurst: a tampa de Lid studs salta (Up studs/s) ou, com extra.slide, desliza para o lado; Drops respingos
+-- SkateTrail: o risco colorido atrás do skate; Far: longe disso (studs) a fuga dos outros não é desenhada
+Config.FX.Escape = {
+	Far = 160,
+	Smoke = { Radius = 11, Balls = 16, LowBalls = 7, Pop = 0.35, Stagger = 0.025, Fade = 1, Alpha = 0.04, Inside = 0.62,
+		Colors = { { 196, 190, 222 }, { 232, 230, 246 }, { 255, 255, 255 } } },
+	Slip = { Stars = 12, Color = { 255, 214, 61 }, Up = 26, Life = 1.1 },
+	HideShake = { Time = 0.55, Angle = 7, Leaves = 12, Leaf = { { 84, 176, 66 }, { 120, 204, 84 } }, Dust = { 206, 198, 186 }, Reach = 3 },
+	SewerBurst = { Lid = 2.8, Thick = 0.22, Up = 30, Life = 1.3, Drops = 12, Water = { 92, 190, 236 }, Rim = { 160, 162, 170 }, Bar = { 128, 132, 144 }, Hole = { 24, 24, 30 } },
+	SkateTrail = { Width = 0.9, Life = 0.45, Colors = { { 255, 90, 160 }, { 255, 206, 61 } } },
+	Skate = { Lean = 0.34, LeanRate = 0.12, Ease = 7 }, -- tomba até Lean rad; LeanRate = rad de tombo por rad/s de curva; Ease = pressa
+	Bomb = { Release = 0.22, Roll = 0.2, Ahead = 2.6 }, -- a bomba sai da mão, rola e estoura (s, s, studs)
+	Hide = { From = 3.4, Arc = 2.6 }, -- o pulo para dentro: começa a From studs da lixeira e sobe Arc studs no meio
+}
+Config.FX.Shake.Smoke = 0.2
+Config.FX.Shake.Slip = 0
+Config.FX.Shake.HideShake = 0
+Config.FX.Shake.SewerBurst = 0.15
+Config.FX.Shake.SkateTrail = 0
 
 -- Trampolins (fase 3, Task 14): a peça Bounce (atributo Trampoline) em cima da lona lança quem encosta nela.
 -- Height/CarryHeight: a altura do pulo (studs); com malote só o pulinho (não dá para fugir por cima do muro). Cooldown: o
@@ -1126,6 +1154,13 @@ Config.Cutscenes = {
 	-- Near = quanto do Offset vale na loja que tem um prédio do outro lado da rua (a mesma linha, mais perto): com 0,75 a câmera do Posto
 	-- começa em cima da pista, e não dentro do Museu do Sol
 	Show = { Seconds = 2, Offset = { -16, 6, 88 }, Near = { Posto = 0.75 }, LookUp = 1, Push = 0.25, Caption = true },
+	-- a viagem pelo bueiro (dura a viagem do servidor): até Dive da cena a câmera mergulha no buraco e a tela escurece, até Gate é o
+	-- túnel (Rings anéis passando), e dali abre na saída; se o servidor demora a pôr o jogador lá, espera até Hold s no escuro
+	-- o mergulho: a câmera fica Back studs atrás e Eye acima do buraco, mirando Aim acima dele, até Plunge (parte do Dive), e aí entra
+	-- atrás do boneco; Near = a esta distância da saída o jogador já chegou
+	Sewer = { Dive = 0.3, Gate = 0.64, Hold = 1.2, Back = 7, Eye = 7.5, Aim = 2.5, Plunge = 0.55, Near = 14, Rings = 7, Ring = { 74, 104, 120 }, Water = { 92, 190, 236 }, Drops = 6 },
+	-- despistou a polícia: o letreiro e a câmera se afastando (Pull = quantas vezes mais longe, Up = studs mais alto) e voltando
+	Escaped = { Seconds = 1.5, Pull = 0.75, Up = 2.5, Size = 84, Y = 0.28, Fade = 0.3 },
 }
 
 -- "ASSALTO!" na tela quando o malote vai para a mão (parte D, Task 7): texto grande entra, segura e some; soco de FOV e tremida
@@ -1146,6 +1181,10 @@ Config.AlarmBanner = {
 -- IDs de animação (do dono; vazio = usa as padrão do Roblox)
 Config.Animations = {
 	GrabCash = "", Carry = "", Dizzy = "", Punch = "", Melee = "", Throw = "", Shoot = "",
+	-- a fuga (F-7). "" = toca a feita por código (Shared/BodyClips); com um ID do dono do jogo ("rbxassetid://..."), toca a dele
+	-- (docs/animacoes-do-dono.md diz como fazer)
+	ThrowSmoke = "", DropBanana = "", Slip = "", SkateOn = "", SkateRide = "", SkateFall = "",
+	HideJump = "", HideOut = "", SewerDown = "", SewerUp = "", Escaped = "",
 	-- Seguranças (Task 23): as animações R15 padrão do próprio Roblox (do Roblox, públicas: tocam em qualquer jogo).
 	-- São as do script Animate que o Players:CreateHumanoidModelFromDescription põe no boneco R15 (idle.Animation1,
 	-- walk.WalkAnim, run.RunAnim), conferidas num servidor de verdade pelo avenida/tools/smoke/guards_check.py.
@@ -1163,6 +1202,10 @@ Config.Animations = {
 		Fade = 0.2, -- troca de uma para outra (s)
 	},
 }
+
+-- O BodyAnim (animações do corpo): só mexe em boneco até Far studs da câmera (FarLow com gráficos baixos); PreloadTime = segundos
+-- que um ID do dono tem para carregar antes de a versão por código ficar no lugar dele
+Config.BodyAnim = { Far = 130, FarLow = 70, PreloadTime = 6 }
 
 -- Modelos 3D do Blender (avenida/art/blender) enviados pela Open Cloud: nome -> ID do Model (0 = não enviado).
 -- Com ID, o servidor carrega o modelo (InsertService) em ReplicatedStorage > Models3D com esse nome e o jogo

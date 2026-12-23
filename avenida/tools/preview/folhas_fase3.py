@@ -2132,6 +2132,245 @@ FOLHAS.append(dict(
 )
 
 
+# ---------------------------------------------------------------------------- as animações do corpo e a cena do bueiro (F-7)
+
+PELE, CAMISA, CALCA, SAPATO = "FFCC99", "3D8BFF", "2B3350", "F4F4F8"
+FARDA, FARDA_CALCA = "2C3E78", "1E2746"
+# clipe: (nome na folha, os momentos em segundos, giro do boneco em graus, distância entre eles, o que ele segura)
+CLIPES = [
+    ("Punch", "Soco", (0.0, 0.1, 0.18, 0.26, 0.44), 40, 4.3, None),
+    ("Melee", "Golpe de taco e pé de cabra", (0.0, 0.16, 0.24, 0.36, 0.62), 40, 5.6, "taco"),
+    ("Throw", "Joga o chinelo", (0.0, 0.18, 0.28, 0.38, 0.56), 40, 4.6, "chinelo"),
+    ("Shoot", "Tiro: estilingue e pistola", (0.0, 0.08, 0.14, 0.22, 0.36), 50, 4.6, "pistola"),
+    ("Dizzy", "Tonto (repete)", (0.0, 0.45, 0.9, 1.35, 1.8), 15, 4.0, None),
+    ("Carry", "Com o malote (repete)", (0.0, 0.2, 0.4, 0.6, 0.8), 35, 4.0, "malote"),
+    ("GrabCash", "Pega o dinheiro (repete)", (0.0, 0.22, 0.45, 0.68, 0.9), 40, 4.2, None),
+    ("ThrowSmoke", "Joga a bomba de fumaça", (0.0, 0.14, 0.24, 0.36, 0.6), 40, 4.4, "bomba"),
+    ("DropBanana", "Larga a casca de banana", (0.0, 0.16, 0.28, 0.36, 0.55), -40, 4.2, "casca"),
+    ("Slip", "O policial escorrega", (0.0, 0.16, 0.34, 0.8, 1.45), 78, 6.0, "policial"),
+    ("SkateOn", "Sobe no skate", (0.0, 0.14, 0.28, 0.42, 0.6), 50, 4.8, "skate"),
+    ("SkateRide", "Anda de skate (repete)", (0.0, 0.35, 0.7, 1.05, 1.4), 50, 4.6, "skate"),
+    ("SkateFall", "Cai do skate e levanta", (0.0, 0.16, 0.36, 0.75, 1.22), 70, 5.2, None),
+    ("HideJump", "Pula na lixeira ou no arbusto", (0.0, 0.14, 0.3, 0.42, 0.55), 60, 4.6, "pulo"),
+    ("HideOut", "Sai do esconderijo", (0.0, 0.2, 0.36, 0.5, 0.75), 50, 4.4, None),
+    ("SewerDown", "Desce no bueiro", (0.0, 0.16, 0.34, 0.48, 0.6), 30, 4.6, "buraco"),
+    ("SewerUp", "Sai do bueiro", (0.12, 0.24, 0.4, 0.62, 0.9), 30, 4.6, "buraco"),
+    ("Escaped", "Escapou!", (0.0, 0.25, 0.5, 0.85, 1.4), 20, 4.4, None),
+]
+SOLA = 3.195  # da raiz à sola do boneco padrão (studs)
+
+
+def _poses(pedidos, pasta):
+    """O que o poses.luau responde: o corpo de cada momento, com os clipes do jogo (Shared/BodyClips)."""
+    ida, volta = os.path.join(pasta, "pedido.json"), os.path.join(pasta, "poses.json")
+    with open(ida, "w", encoding="utf-8") as f:
+        json.dump(pedidos, f)
+    lune = shutil.which("lune") or os.path.expanduser("~/.local/bin/lune")
+    subprocess.run([lune, "run", "avenida/tools/preview/poses", ida, volta], cwd=ROOT, check=True)
+    with open(volta, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _peca(nome, cf, tamanho, cor, forma="Block", material=""):
+    """Uma peça no formato que o _boneco_servidor lê."""
+    return dict(name=nome, cf=cf, size=tamanho, color=cor, gear=False, shape=forma, alpha=0, material=material)
+
+
+def _corpo(pose, camisa=CAMISA, calca=CALCA, segura=None):
+    """As peças do boneco na pose, com o que ele tem na mão (formas simples: no jogo entram os modelos)."""
+    from mathutils import Matrix
+
+    with open(os.path.join(HERE, "boneco_r15.json"), encoding="utf-8") as f:
+        medidas = json.load(f)["parts"]
+    pecas = []
+    for nome, cf in pose["parts"].items():
+        if nome == "HumanoidRootPart":
+            continue
+        cor = PELE if nome == "Head" or nome.endswith("Hand") or nome.endswith("LowerArm") else SAPATO if nome.endswith("Foot") else (
+            calca if "Leg" in nome or nome == "LowerTorso" else camisa)
+        pecas.append(_peca(nome, cf, medidas[nome], cor))
+
+    def junto(de, x, y, z, tamanho, cor, forma="Block", giro=None):
+        m = _cframe(pose["parts"][de]) @ Matrix.Translation((x, y, z))
+        if giro:
+            m = m @ Matrix.Rotation(math.radians(giro[0]), 4, giro[1])
+        pecas.append(_peca("Coisa", [m[0][3], m[1][3], m[2][3]] + [m[r][c] for r in range(3) for c in range(3)], tamanho, cor, forma))
+
+    mao = "RightHand"
+    if segura == "taco":  # o cabo na mão e o taco para cima do punho (o -Z da mão)
+        junto(mao, 0, -0.15, -1.9, (3.2, 0.52, 0.52), "B5763A", "Cylinder", (90, "Y"))
+        junto(mao, 0, -0.15, -0.2, (1.0, 0.34, 0.34), "4A3226", "Cylinder", (90, "Y"))
+    elif segura == "chinelo" and pose["t"] < 0.3:
+        junto(mao, 0, -0.2, -0.8, (0.75, 0.22, 1.7), "FF6A5A")
+    elif segura == "pistola":
+        junto(mao, 0, -0.75, -0.45, (0.35, 1.5, 0.42), "FF8030")
+        junto(mao, 0, -0.1, -0.1, (0.33, 0.4, 0.8), "3DC8C0")
+    elif segura == "bomba" and pose["t"] < 0.24:
+        junto(mao, 0, -0.6, 0, (1.1, 1.1, 1.1), "343C70", "Ball")
+    elif segura == "casca" and pose["t"] < 0.3:
+        junto(mao, 0, -0.35, 0, (0.8, 0.4, 0.8), "FFD628")
+    elif segura == "malote":
+        junto("UpperTorso", 0, 0, 1.05, (1.7, 1.7, 1.2), "8A5A32")
+        junto("UpperTorso", 0, 1.0, 1.0, (0.7, 0.5, 0.6), "FFC83D")
+    elif segura == "policial":
+        junto("Head", 0, 0.55, 0, (1.35, 0.34, 1.35), FARDA_CALCA)
+        junto("Head", 0, 0.42, -0.8, (1.1, 0.12, 0.5), "14182C")
+    return pecas
+
+
+def _cena_corpos(lp, corpos):
+    """Um Model com cada (peças, matriz que põe na cena); a sola em y = 0."""
+    _, Fardas, _ = _blender()
+    return _juntar(lp, [_boneco_servidor(lp, Fardas, {"parts": pecas, "gear": {}}, onde) for pecas, onde in corpos])
+
+
+def _parada(nome, x, y, z, tamanho, cor, forma="Block", eixo=None):
+    """Uma peça solta da cena, em pé."""
+    r = [0, -1, 0, 1, 0, 0, 0, 0, 1] if eixo == "Y" else [1, 0, 0, 0, 1, 0, 0, 0, 1]
+    return _peca(nome, [x, y, z, *r], tamanho, cor, forma)
+
+
+def desenhos_animacoes(pasta):
+    """Uma foto por clipe: cinco momentos, da esquerda para a direita."""
+    lp, _, _ = _blender()
+    os.makedirs(pasta, exist_ok=True)
+    so = [n for n in os.environ.get("CLIPES", "").split(",") if n]  # CLIPES=Punch,Slip: só refaz essas fotos
+    poses = iter(_poses([{"clip": nome, "t": t} for nome, _, tempos, *_ in CLIPES for t in tempos] + [{"cloud": 16}], pasta))
+    for nome, _, tempos, giro, passo, segura in CLIPES:
+        corpos, altura = [], SOLA
+        quadros = [next(poses) for _ in tempos]
+        if so and nome not in so:
+            continue
+        for i, pose in enumerate(quadros):
+            x = (2 - i) * passo
+            sobe = 0.0
+            if segura == "pulo":  # o arco que o EscapeFX dá à cópia do boneco (Config.FX.Escape.Hide)
+                u = max(0.0, min(1.0, (pose["t"] - 0.165) / 0.385))
+                sobe = 4 * u * (1 - u) * 2.6
+            pecas = _corpo(pose, FARDA if segura == "policial" else CAMISA, FARDA_CALCA if segura == "policial" else CALCA, segura)
+            if segura == "skate":  # o servidor já pôs o skate embaixo dele, que fica mais alto
+                pecas = [dict(p, cf=[p["cf"][0], p["cf"][1] + 0.74, *p["cf"][2:]]) for p in pecas]
+                pecas.append(_parada("Prancha", 0, 0.62 - SOLA, 0, (1.35, 0.2, 4.4), "FF6A5A"))
+                pecas += [_parada("Roda", rx, 0.28 - SOLA, rz, (0.3, 0.5, 0.5), "2ED6C8", "Cylinder") for rx in (-0.5, 0.5) for rz in (-1.3, 1.3)]
+            corpos.append((pecas, lp.place((x, altura + sobe, 0), (0, giro, 0))))
+            solto = []
+            if segura == "buraco":
+                solto = [_parada("Aro", 0, 0.03, 0, (0.06, 3.1, 3.1), "A0A2AA", "Cylinder", "Y"), _parada("Fundo", 0, 0.05, 0, (0.06, 2.5, 2.5), "18181E", "Cylinder", "Y")]
+            elif segura == "pulo" and i == 4:
+                solto = [_parada("Lixeira", 0, 1.3, -1.45, (2.9, 2.6, 0.2), "3FA35A"), _parada("Lixeira", 1.4, 1.3, 0, (0.2, 2.6, 2.9), "3FA35A"),
+                         _parada("Lixeira", -1.4, 1.3, 0, (0.2, 2.6, 2.9), "3FA35A"), _parada("Lixeira", 0, 1.3, 1.45, (2.9, 2.6, 0.2), "3FA35A")]
+            elif segura == "bomba" and pose["t"] >= 0.24:
+                solto = [_parada("Bomba", -1.2, 0.55 if i > 2 else 1.6, -2.0, (1.1, 1.1, 1.1), "343C70", "Ball")] if i < 4 else []
+            elif segura in ("casca", "policial") and (segura == "policial" or pose["t"] >= 0.3):
+                voa = (0.12, 1.6, 3.6, None, None)[i] if segura == "policial" else 0.12
+                solto = [_parada("Casca", 0 if segura == "policial" else -0.8, voa, -0.2 if segura == "policial" else 1.6, (1.1, 0.24, 1.1), "FFD628")] if voa else []
+            if solto:
+                corpos.append((solto, lp.place((x, 0, 0), (0, 0 if segura == "buraco" else giro, 0))))
+        _foto(lp, _cena_corpos(lp, corpos), os.path.join(pasta, f"{nome}.png"), (0, 4.8, -29.5 * passo / 4.4), (0, 2.9, 0), lente=42, tamanho=(960, 540), amostras=12)
+    nuvem = next(poses)["balls"]
+    if not so or "Smoke" in so:
+        cores = ("C4BEDE", "E8E6F6", "FFFFFF")
+        bolas = lp.Model("Nuvem", limit=10 ** 7, sharp=lp.ORGANIC_ANGLE)
+        for b in nuvem:  # lisas, como as bolas do jogo (raio 11: Config.FX.Escape.Smoke)
+            bolas.add(f"Bola{b['Layer']}", _hex(cores[b["Layer"] - 1]), lp.shape_sphere, lp.place((b["X"] * 11, b["Y"] * 11, b["Z"] * 11)),
+                      radius=b["R"] * 11, segments=40, rings=24)
+        pose = _poses([{"clip": "Punch", "t": 0.0}], pasta)[0]
+        cena = _juntar(lp, [bolas, _cena_corpos(lp, [(_corpo(pose), lp.place((13.5, SOLA, -6), (0, 20, 0)))])])
+        _foto(lp, cena, os.path.join(pasta, "Smoke.png"),
+              (0, 9, -46), (1.5, 6, 0), lente=40, tamanho=(960, 540), amostras=12)
+
+
+DESENHOS["animacoes"] = desenhos_animacoes  # junta ao registro de cima (a 56_animacoes)
+
+# (arquivo, alpha da cena ou None = a saída, já com a câmera do jogo, legenda)
+CENA_BUEIRO = [
+    ("olha", 0.03, "0,1 s: a câmera sai de trás dele e a tampa desliza"), ("desce", 0.14, "0,3 s: ele pula, visto de trás e de cima"),
+    ("escurece", 0.21, "0,4 s: a câmera entra atrás dele, e escurece"), ("tunel", 0.45, "0,9 s: o túnel, com os anéis e as gotas passando"),
+    ("abre", 0.82, "1,6 s: abre na rua da saída"), ("sai", None, "2 s: a tampa salta e ele sai pulando"),
+]
+
+
+def desenhos_bueiro(pasta):
+    """A cena do bueiro em seis quadros: o 3D no Blender, na câmera do Cutscenes.Sewer, e o escuro com os anéis no Pillow."""
+    lp, _, _ = _blender()
+    from mathutils import Vector  # só existe depois do bpy
+
+    os.makedirs(pasta, exist_ok=True)
+    cena = _poses([{"sewer": a} for _, a, _ in CENA_BUEIRO if a is not None], pasta)
+    macio = lambda u: max(0.0, min(1.0, u)) ** 2 * (3 - 2 * max(0.0, min(1.0, u)))  # noqa: E731
+    jogo, alvo_jogo = Vector((3.5, 8.2, 12.5)), Vector((0, 3.4, 0))  # a câmera do jogador, atrás dele (ele olha para -Z)
+    for k, (arquivo, alpha, _) in enumerate(CENA_BUEIRO):
+        q = cena[k] if alpha is not None else dict(part="sai", u=1, dark=0, rings=[], dive=None)
+        cam, alvo = jogo, alvo_jogo
+        if q["part"] == "dive":
+            atras, altura, mira = q["dive"]
+            m = macio(q["u"] * 2)
+            cam, alvo = jogo.lerp(Vector((0, altura, atras + 0.01)), m), alvo_jogo.lerp(Vector((0, mira, 0)), m)
+        elif q["part"] == "out":
+            cam, alvo = Vector((0, 1.5, 6)).lerp(jogo, macio(q["u"])), Vector((0, 2.5, 0)).lerp(alvo_jogo, macio(q["u"]))
+        path = os.path.join(pasta, f"{arquivo}.png")
+        if q["part"] == "tunnel":
+            img = Image.new("RGB", (1280, 720), (0, 0, 0))
+        else:
+            chao = [_parada("Aro", 0, 0.03, 0, (0.06, 2.8, 2.8), "A0A2AA", "Cylinder", "Y"), _parada("Fundo", 0, 0.05, 0, (0.06, 2.3, 2.3), "18181E", "Cylinder", "Y"),
+                    _parada("Meio", 0, 0.02, 14, (0.5, 0.05, 6), "FFD65A"), _parada("Meio", 0, 0.02, -14, (0.5, 0.05, 6), "FFD65A"),
+                    _parada("Calcada", 13, 0.2, 0, (8, 0.4, 60), "E4D8C8"), _parada("Calcada", -13, 0.2, 0, (8, 0.4, 60), "E4D8C8")]
+            corpos = []
+            if q["part"] == "dive":  # a cópia do boneco desce com o clipe, que começa junto com a cena
+                corpos.append((_corpo(_poses([{"clip": "SewerDown", "t": alpha * 2}], pasta)[0]), lp.place((0, SOLA, 0))))
+                chao.append(_parada("Tampa", 2.66 * macio(alpha * 2 / 0.2), 0.22, 0, (0.22, 2.8, 2.8), "8E929E", "Cylinder", "Y"))
+            elif q["part"] == "sai":
+                corpos.append((_corpo(_poses([{"clip": "SewerUp", "t": 0.42}], pasta)[0]), lp.place((0, SOLA, 0))))
+                chao.append(_parada("Tampa", 2.2, 5.6, 0, (0.22, 2.8, 2.8), "8E929E", "Cylinder"))
+                chao += [_parada("Gota", 2.3 * math.cos(i * 2.4), 0.7 + (i % 4) * 0.8, 2.3 * math.sin(i * 2.4), (0.45,) * 3, "5CBEEC", "Ball") for i in range(12)]
+            else:
+                chao.append(_parada("Tampa", 0, 0.22, 0, (0.22, 2.8, 2.8), "8E929E", "Cylinder", "Y"))
+            _foto(lp, _cena_corpos(lp, [(chao, lp.place()), *corpos]), path, tuple(cam), tuple(alvo), lente=14.5, amostras=16, chao=(92, 96, 112))  # 70 graus na vertical, como no jogo
+            img = Image.open(path).convert("RGB")
+        img = Image.blend(img, Image.new("RGB", img.size, (0, 0, 0)), q["dark"])
+        W, H = img.size
+        if q["part"] == "tunnel":
+            draw = ImageDraw.Draw(img, "RGBA")
+            for r in sorted(q["rings"]):
+                raio, grossura = (0.05 + r * 1.9) * H / 2, 2 + r * 34
+                x, y = W * (0.5 + math.sin(q["u"] * 4) * 0.12 * (1 - r)), H * (0.5 + math.cos(q["u"] * 3) * 0.06 * (1 - r))
+                forte = int(255 * (0.85 - 0.5 * r))
+                draw.ellipse((x - raio, y - raio, x + raio, y + raio), outline=(74, 104, 120, forte), width=max(2, int(grossura)))
+            for i in range(6):
+                r = q["rings"][i]
+                x, y, g = W * (0.5 + math.cos(i * 2.4) * r * 0.7), H * (0.5 + math.sin(i * 2.4) * r * 0.7), (0.008 + r * 0.04) * H / 2 + 2
+                draw.ellipse((x - g, y - g, x + g, y + g), fill=(92, 190, 236, 200))
+        if q["part"] != "sai":
+            draw = ImageDraw.Draw(img)
+            faixa = int(H * 0.11)
+            draw.rectangle((0, 0, W, faixa), fill=(0, 0, 0))
+            draw.rectangle((0, H - faixa, W, H), fill=(0, 0, 0))
+            pen = sheet._Pen(sheet.find_fonts(), 1)
+            draw.rounded_rectangle((W - 170, H - 62, W - 20, H - 14), radius=14, fill=(110, 116, 130))
+            draw.text((W - 95, H - 38), "Pular ›", font=pen("label", 26), fill=(255, 255, 255), anchor="mm")
+        img.save(path)
+
+
+DESENHOS["bueiro"] = desenhos_bueiro  # junta ao registro de cima (a 56_bueiro)
+
+FOLHAS.append(dict(
+    nome="56_animacoes", titulo="O corpo se mexe", desenhos="animacoes",
+    subtitulo="As 18 animações do corpo e a nuvem de fumaça. Cada foto mostra cinco momentos do mesmo movimento, da esquerda para a direita. "
+              "Todas já tocam no jogo, e qualquer uma pode ser trocada por uma feita por você.",
+    fotos=[(nome, None, [], f"{texto} ({nome})") for nome, texto, *_ in CLIPES] + [("Smoke", None, [], "A nuvem da bomba de fumaça (Smoke)")],
+    nota="Como ler"
+         "|São desenhos posados, com o boneco padrão do Roblox: não é o jogo rodando. As poses são as mesmas do jogo."
+         "|O taco, o chinelo, a pistola, o malote, o skate, a bomba e a lixeira estão simplificados. No jogo entram os modelos de verdade."
+         "|O nome entre parênteses é o que se usa para trocar a animação (guia: docs/animacoes-do-dono.md)."))
+FOLHAS.append(dict(
+    nome="56_bueiro", titulo="A viagem pelo bueiro", desenhos="bueiro",
+    subtitulo="A cena de 2 segundos de quem foge pelo bueiro, em seis quadros. O botão Pular devolve a câmera na hora.",
+    fotos=[(arquivo, None, [], legenda) for arquivo, _, legenda in CENA_BUEIRO],
+    nota="Como ler"
+         "|Quadros posados, com a rua simplificada: não é o jogo rodando. A câmera, os tempos e o túnel são os da cena."
+         "|Com Menos movimento ligado, a tela só escurece e abre na saída."))
+
+
 def desenho_resumo_e(desenho, pasta):
     """O resumo da parte E, no Pillow em 1280 x 720: uma linha por folha (45 a 49)."""
     linhas = [

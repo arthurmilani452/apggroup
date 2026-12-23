@@ -675,6 +675,7 @@ local function onAttack(player: Player, weaponId: any, aimPoint: any)
 		return
 	end
 	times[weaponId] = now
+	effect("Swing", character, { weapon = weaponId }) -- as outras telas mostram o golpe (um aviso por ataque aceito, acertando ou não)
 
 	if def.Kind == "Melee" then
 		doMelee(player, character, root, weaponId, star)

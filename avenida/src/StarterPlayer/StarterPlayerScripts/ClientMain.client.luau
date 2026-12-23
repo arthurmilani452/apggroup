@@ -58,6 +58,12 @@ if not cutscenesLoaded then
 		Show = function()
 			return false
 		end,
+		Sewer = function()
+			return false
+		end,
+		Escaped = function()
+			return false
+		end,
 	}
 end
 -- Vida no mapa (Tasks 21 e 24) e luzes da noite (Task 22): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ele
@@ -186,6 +192,25 @@ end)
 if not phoneLoaded then
 	warn("[ClientMain] PhonePanel falhou ao carregar:", PhonePanel)
 	PhonePanel = { Toggle = function() end, Update = function() end }
+end
+
+-- As animações do corpo (F-7): o malote e o nocaute de cada jogador. Puro enfeite
+local bodyAnimLoaded, BodyAnim = pcall(function()
+	return require(script.Parent:WaitForChild("BodyAnim"))
+end)
+if not bodyAnimLoaded then
+	warn("[ClientMain] BodyAnim falhou ao carregar:", BodyAnim)
+	BodyAnim = { Start = function() end }
+end
+-- a fuga na tela (fumaça, casca, skate, esconderijo e bueiro): se falhar, o jogo segue sem os desenhos dela
+local escapeFxLoaded, EscapeFX = pcall(function()
+	return require(script.Parent:WaitForChild("EscapeFX"))
+end)
+if escapeFxLoaded then
+	EscapeFX.Scenes = Cutscenes
+else
+	warn("[ClientMain] EscapeFX falhou ao carregar:", EscapeFX)
+	EscapeFX = { Start = function() end, On = function() end }
 end
 
 local C = UI.Colors
@@ -505,6 +530,8 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		end
 	elseif kind == "Tutorial" and type(data) == "table" then
 		pcall(TutorialUI.SetStep, data.step)
+	elseif kind == "EscapeAnim" then
+		EscapeFX.On(data)
 	elseif kind == "FirstDelivery" then
 		DeliveryCard.HoldForOrbit()
 		-- 2 s girando em volta da casa enquanto o dinheiro cai (não roda com nocaute, malote ou alarme)
@@ -622,6 +649,8 @@ for name, start in
 		Ambience = Ambience.Start,
 		ModelCull = ModelCull.Start,
 		ShopAlarmEdge = ShopAlarmEdge.Start,
+		BodyAnim = BodyAnim.Start,
+		EscapeFX = EscapeFX.Start,
 		RobberyFX = RobberyFX.Start,
 		SoundFX = SoundFX.Start,
 		MuseumGame = MuseumGame.Start,
