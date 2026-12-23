@@ -1125,6 +1125,12 @@ Config.Cutscenes = {
 	-- Near = quanto do Offset vale na loja que tem um prédio do outro lado da rua (a mesma linha, mais perto): com 0,75 a câmera do Posto
 	-- começa em cima da pista, e não dentro do Museu do Sol
 	Show = { Seconds = 2, Offset = { -16, 6, 88 }, Near = { Posto = 0.75 }, LookUp = 1, Push = 0.25, Caption = true },
+	-- a viagem pelo bueiro (dura a viagem do servidor): até Dive da cena a câmera mergulha no buraco e a tela escurece, até Gate é o
+	-- túnel (Rings anéis passando), e dali abre na saída; se o servidor demora a pôr o jogador lá, espera até Hold s no escuro
+	-- Eye = de que altura olha o buraco (studs); Near = a esta distância da saída o jogador já chegou
+	Sewer = { Dive = 0.3, Gate = 0.64, Hold = 1.2, Eye = 5, Near = 14, Rings = 7, Ring = { 74, 104, 120 }, Water = { 92, 190, 236 }, Drops = 6 },
+	-- despistou a polícia: o letreiro e a câmera se afastando (Pull = quantas vezes mais longe, Up = studs mais alto) e voltando
+	Escaped = { Seconds = 1.5, Pull = 0.75, Up = 2.5, Size = 84, Y = 0.28, Fade = 0.3 },
 }
 
 -- "ASSALTO!" na tela quando o malote vai para a mão (parte D, Task 7): texto grande entra, segura e some; soco de FOV e tremida

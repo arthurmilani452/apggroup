@@ -288,6 +288,7 @@ return {
 		TITLE_BETA = "Teste fechado · v0.1",
 		TITLE_SKIP = "Pular ›",
 		CUT_UNLOCKED = "Novo na avenida: {name}!",
+		ESCAPED_BANNER = "ESCAPOU!",
 		HEIST_TITLE = "ASSALTO!",
 		-- Museu do Sol (o golpe grande do Deserto)
 		SHOP_MuseuSol = "Museu do Sol",
@@ -632,6 +633,7 @@ return {
 		TITLE_BETA = "Closed test · v0.1",
 		TITLE_SKIP = "Skip ›",
 		CUT_UNLOCKED = "New on the avenue: {name}!",
+		ESCAPED_BANNER = "ESCAPED!",
 		HEIST_TITLE = "HEIST!",
 		-- Sun Museum (the big heist in the Desert)
 		SHOP_MuseuSol = "Sun Museum",

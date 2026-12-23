@@ -9,6 +9,11 @@
 	  • Cutscenes.Orbit(plot, seconds) - gira em volta da casa (primeira entrega); plot = Model, índice ou nil (o seu)
 	  • Cutscenes.Heist(seconds)      - volta rápida em volta do jogador no primeiro roubo de uma loja (com o malote na mão)
 	  • Cutscenes.Show(shopId, seconds) - mostra o estabelecimento novo (só se o jogador está na praça)
+	  • Cutscenes.Sewer(at, to, seconds) - a viagem pelo bueiro (F-7): mergulha no buraco, túnel escuro, abre na saída. Roda até com a
+	      polícia atrás (é a fuga dela), menos com o jogador nocauteado
+	  • Cutscenes.Escaped()           - despistou a polícia: o letreiro ESCAPOU! e a câmera se afastando; com "gráficos baixos" ou "menos
+	      movimento", só o letreiro
+	  Sewer e Escaped usam o caminho de câmera de ReplicatedStorage/CameraPaths/<Nome>, se existir (docs/animacoes-do-dono.md).
 	  Orbit e Show devolvem true se vão rodar. Nenhuma roda com o jogador nocauteado, perseguido (Chased), carregando malote (menos a Heist) ou com alarme,
 	  e param sozinhas se uma dessas coisas começar no meio. Sempre devolvem a câmera ao jogador (CameraType Custom +
 	  CameraSubject no Humanoid); um vigia (watchdog) também devolve se a câmera ficar Scriptable sem cutscene.
@@ -26,6 +31,7 @@ local Locale = require(Shared:WaitForChild("Locale"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local Alarm = require(script.Parent:WaitForChild("Alarm"))
 local HeistRules = require(Shared:WaitForChild("HeistRules"))
+local CutRules = require(Shared:WaitForChild("CutRules"))
 
 local Cutscenes = {}
 
@@ -246,7 +252,10 @@ end
 -- roda seconds s: frameAt(alpha, câmera inicial) dá o CFrame de cada instante; a primeira parte mistura da câmera do jogador
 -- A montagem (tela, faixas, Pular) também fica dentro do pcall: um erro nela não pode deixar cinemaActive ligado
 -- (senão nenhuma cutscene rodaria mais nesta sessão)
-local function runCinema(seconds: number, frameAt: (number, CFrame) -> CFrame, caption: string?, stillOk: (() -> boolean)?)
+-- extra: setup(tela) monta o que vai por cima; clock(segundos) -> alpha (a cena acaba em 1) no lugar de alpha = segundos/seconds;
+-- blend = quanto dura a mistura com a câmera do jogador (s)
+type Extra = { setup: ((ScreenGui) -> ())?, clock: ((number) -> number)?, blend: number? }
+local function runCinema(seconds: number, frameAt: (number, CFrame) -> CFrame, caption: string?, stillOk: (() -> boolean)?, extra: Extra?)
 	cinemaActive = true
 	local gui: ScreenGui? = nil
 	local top: Frame?, bottom: Frame? = nil, nil
@@ -265,6 +274,9 @@ local function runCinema(seconds: number, frameAt: (number, CFrame) -> CFrame, c
 		skipButton(screen, function()
 			skipped = true
 		end)
+		if extra and extra.setup then
+			extra.setup(screen)
+		end
 		if caption then
 			UI.label({
 				Name = "Caption",
@@ -288,7 +300,8 @@ local function runCinema(seconds: number, frameAt: (number, CFrame) -> CFrame, c
 		local t0 = os.clock()
 		while not skipped do
 			local elapsed = os.clock() - t0
-			if elapsed >= seconds or not (stillOk or calm)() then
+			local alpha = if extra and extra.clock then extra.clock(elapsed) else elapsed / seconds
+			if alpha >= 1 or not (stillOk or calm)() then
 				break
 			end
 			camera = workspace.CurrentCamera
@@ -296,8 +309,9 @@ local function runCinema(seconds: number, frameAt: (number, CFrame) -> CFrame, c
 				break
 			end
 			hold()
-			local blend = math.clamp(elapsed / CC.Blend, 0, 1)
-			camera.CFrame = startCF:Lerp(frameAt(elapsed / seconds, startCF), blend)
+			local blendTime = extra and extra.blend or CC.Blend
+			local blend = if blendTime > 0 then math.clamp(elapsed / blendTime, 0, 1) else 1
+			camera.CFrame = startCF:Lerp(frameAt(alpha, startCF), blend)
 			RunService.RenderStepped:Wait()
 		end
 	end)
@@ -424,6 +438,250 @@ function Cutscenes.Show(shopId: string, seconds: number?): boolean
 		end,
 		caption
 	)
+	return true
+end
+
+---------------------------------------------------------------------
+-- As cenas da fuga (F-7)
+---------------------------------------------------------------------
+
+-- de pé: a única coisa que impede a cena do bueiro
+local function standing(): boolean
+	local character = player.Character
+	return character ~= nil and rootPart() ~= nil and character:GetAttribute("Knocked") ~= true
+end
+
+-- o caminho de câmera que o dono fez (ReplicatedStorage/CameraPaths/<name>): CFrameValues com o número do quadro no nome, soltos ou numa
+-- pasta Frames. Vale em volta de Origem (um CFrameValue, se houver) ou do centro do mundo. Devolve a câmera em cada parte e quanto dura
+local function cameraPath(name: string): (((number) -> CFrame)?, number)
+	local paths = ReplicatedStorage:FindFirstChild("CameraPaths")
+	local folder = paths and paths:FindFirstChild(name)
+	if not folder then
+		return nil, 0
+	end
+	local origin = folder:FindFirstChild("Origem")
+	local back = if origin and origin:IsA("CFrameValue") then origin.Value:Inverse() else CFrame.identity
+	local frames: { [number]: CFrame } = {}
+	local names: { string } = {}
+	for _, d in (folder:FindFirstChild("Frames") or folder):GetChildren() do
+		local number = tonumber(d.Name)
+		if number and d:IsA("CFrameValue") and not frames[number] then
+			frames[number] = back * d.Value
+			table.insert(names, d.Name)
+		end
+	end
+	local numbers = CutRules.Numbers(names)
+	if #numbers < 2 then
+		return nil, 0
+	end
+	return function(u: number): CFrame
+		local a, b, k = CutRules.Pick(numbers, u)
+		return frames[a]:Lerp(frames[b], k)
+	end, CutRules.PathTime(numbers)
+end
+
+-- só para onde o corpo olha, no chão
+local function yawOf(cf: CFrame): CFrame
+	local _, yaw = cf:ToEulerAnglesYXZ()
+	return CFrame.Angles(0, yaw, 0)
+end
+
+function Cutscenes.Sewer(at: Vector3, to: Vector3, seconds: number?): boolean
+	if titleActive or cinemaActive or not hasCharacter() or not standing() then
+		return false
+	end
+	local root = rootPart() :: BasePart
+	local cfg = CC.Sewer
+	local duration = math.max(0.5, seconds or 2)
+	local still = player:GetAttribute("LessMotion") == true
+	local path = if still then nil else cameraPath("Sewer")
+	local turn = yawOf(root.CFrame)
+	local look = turn.LookVector
+	local arrivedAt: number? = nil
+	local shade: Frame? = nil
+	local rings: { Frame } = {}
+	local drops: { Frame } = {}
+
+	local function draw(part: string, u: number, dark: number)
+		if shade then
+			shade.BackgroundTransparency = 1 - dark
+		end
+		local show = part == "tunnel" and not still
+		for i, ring in rings do
+			ring.Visible = show
+			if show then
+				local k = CutRules.Ring(u, i, #rings)
+				ring.Size = UDim2.fromScale(0.05 + k * 1.9, 0.05 + k * 1.9)
+				-- o túnel faz uma curva: o fundo vai para o lado
+				ring.Position = UDim2.fromScale(0.5 + math.sin(u * 4) * 0.12 * (1 - k), 0.5 + math.cos(u * 3) * 0.06 * (1 - k))
+				local stroke = ring:FindFirstChildOfClass("UIStroke")
+				if stroke then
+					stroke.Thickness = 2 + k * 34
+					stroke.Transparency = 0.15 + 0.5 * k
+				end
+			end
+		end
+		for i, drop in drops do
+			drop.Visible = show
+			if show then
+				local k = CutRules.Ring(u, i + 0.5, #drops)
+				local a = i * 2.4
+				drop.Position = UDim2.fromScale(0.5 + math.cos(a) * k * 0.7, 0.5 + math.sin(a) * k * 0.7)
+				drop.Size = UDim2.fromScale(0.008 + k * 0.04, 0.008 + k * 0.04)
+			end
+		end
+	end
+
+	local function circle(parent: Instance): Frame
+		local frame = UI.create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundTransparency = 1,
+			Position = UDim2.fromScale(0.5, 0.5),
+			Visible = false,
+			Parent = parent,
+		})
+		UI.create("UIAspectRatioConstraint", { Parent = frame })
+		UI.create("UICorner", { CornerRadius = UDim.new(1, 0), Parent = frame })
+		return frame
+	end
+
+	startWatchdog()
+	task.spawn(runCinema, duration, function(alpha: number, startCF: CFrame): CFrame
+		local part, u, dark = CutRules.Sewer(alpha, cfg)
+		draw(part, u, dark)
+		-- na saída a câmera fica como estava na entrada, só que lá: ao devolver, nada pula
+		local home = startCF + (to - at)
+		if path then
+			return CFrame.new(if part == "dive" or (part == "tunnel" and u < 0.5) then at else to) * turn * path(alpha)
+		elseif still then
+			return if part == "out" then home else startCF
+		elseif part == "dive" then
+			local over = CFrame.lookAt(at + Vector3.new(0, cfg.Eye * (1.2 - u), 0) - look * 0.8, at, look)
+			return startCF:Lerp(over, smooth(math.min(1, u * 1.4)))
+		elseif part == "tunnel" then
+			return CFrame.lookAt(at + Vector3.new(0, 1, 0) - look * 0.8, at, look)
+		end
+		local low = CFrame.lookAt(to + Vector3.new(0, 1.5, 0) - look * 6, to + Vector3.new(0, 2.5, 0))
+		return low:Lerp(home, smooth(u))
+	end, nil, standing, {
+		blend = if path then CC.Blend else 0,
+		clock = function(elapsed: number): number
+			local now = rootPart()
+			if not arrivedAt and now and (now.Position - to).Magnitude < cfg.Near then
+				arrivedAt = elapsed
+			elseif not arrivedAt and elapsed > duration + cfg.Hold then
+				return 1 -- não chegou: devolve a câmera e pronto
+			end
+			return CutRules.Clock(elapsed, duration, arrivedAt, cfg.Gate)
+		end,
+		setup = function(screen: ScreenGui)
+			local cover = UI.create("Frame", {
+				Name = "Tunnel",
+				BackgroundColor3 = Color3.new(0, 0, 0),
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				ClipsDescendants = true,
+				Size = UDim2.fromScale(1, 1),
+				ZIndex = 0,
+				Parent = screen,
+			})
+			shade = cover
+			if still then
+				return
+			end
+			for i = 1, cfg.Rings do
+				local ring = circle(cover)
+				UI.create("UIStroke", { Color = Color3.fromRGB(cfg.Ring[1], cfg.Ring[2], cfg.Ring[3]), Thickness = 2, Parent = ring })
+				rings[i] = ring
+			end
+			for i = 1, if player:GetAttribute("LowGfx") == true then 0 else cfg.Drops do
+				local drop = circle(cover)
+				drop.BackgroundTransparency = 0.2
+				drop.BackgroundColor3 = Color3.fromRGB(cfg.Water[1], cfg.Water[2], cfg.Water[3])
+				drops[i] = drop
+			end
+		end,
+	})
+	return true
+end
+
+-- o letreiro grande; devolve a função que o tira
+local function banner(text: string, seconds: number): () -> ()
+	local cfg = CC.Escaped
+	local screen = UI.create("ScreenGui", {
+		Name = "AvenidaBanner",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
+		DisplayOrder = CC.DisplayOrder + 1,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		Parent = playerGui(),
+	})
+	local label = UI.label({
+		Name = "Banner",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, cfg.Y),
+		Size = UDim2.fromOffset(cfg.Size * 6, cfg.Size),
+		Text = text,
+		TextColor3 = C.Gold,
+		StrokeThickness = 4,
+		Parent = screen,
+	})
+	UI.autoScale(label)
+	UI.popIn(label)
+	task.delay(math.max(0.1, seconds - cfg.Fade), function()
+		if not screen.Parent then
+			return
+		end
+		local info = TweenInfo.new(cfg.Fade, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		TweenService:Create(label, info, { TextTransparency = 1 }):Play()
+		local stroke = label:FindFirstChildOfClass("UIStroke")
+		if stroke then
+			TweenService:Create(stroke, info, { Transparency = 1 }):Play()
+		end
+	end)
+	task.delay(seconds + 0.1, function()
+		screen:Destroy()
+	end)
+	return function()
+		screen:Destroy()
+	end
+end
+
+function Cutscenes.Escaped(): boolean
+	-- com o malote na mão pode; perseguido de novo, nocauteado ou com alarme em casa, não
+	if titleActive or cinemaActive or not undisturbed() then
+		return false
+	end
+	local cfg = CC.Escaped
+	local root = rootPart() :: BasePart
+	local calmed = player:GetAttribute("LessMotion") == true or player:GetAttribute("LowGfx") == true
+	local path, pathTime = nil, 0
+	if not calmed then
+		path, pathTime = cameraPath("Escaped")
+	end
+	local seconds = if path then pathTime else cfg.Seconds
+	local hideBanner = banner(Locale.T("ESCAPED_BANNER"), seconds)
+	if calmed then
+		return true
+	end
+	startWatchdog()
+	local turn = yawOf(root.CFrame)
+	local humanoid = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
+	local feet = Vector3.new(0, root.Size.Y / 2 + (if humanoid then humanoid.HipHeight else 2), 0)
+	local origin = root.Position
+	task.spawn(function()
+		-- o jogador continua andando: a câmera vai junto, olhando para o mesmo lado
+		runCinema(seconds, function(alpha: number, startCF: CFrame): CFrame
+			local now = rootPart()
+			local at = if now then now.Position else origin
+			if path then
+				return CFrame.new(at - feet) * turn * path(alpha)
+			end
+			local k = CutRules.Pull(alpha)
+			return startCF + (at - origin) + (startCF.Position - origin) * (cfg.Pull * k) + Vector3.new(0, cfg.Up * k, 0)
+		end, nil, undisturbed)
+		hideBanner()
+	end)
 	return true
 end
 

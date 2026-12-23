@@ -57,6 +57,12 @@ if not cutscenesLoaded then
 		Show = function()
 			return false
 		end,
+		Sewer = function()
+			return false
+		end,
+		Escaped = function()
+			return false
+		end,
 	}
 end
 -- Vida no mapa (Tasks 21 e 24) e luzes da noite (Task 22): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ele
