@@ -226,6 +226,22 @@ node avenida/tools/preview/render.mjs /tmp/m.json /tmp/chk --check-models
 `--check-models` não tira fotos: imprime, para cada FBX usado, a caixa carregada contra a do `art/blender/out/models.json`
 e sai com 1 se algum eixo (min, max ou tamanho) diferir mais de 5% do tamanho (mínimo 0,02 stud), ou se o FBX não carregar.
 
+### A cena de abertura, quadro a quadro
+
+`abertura.py` tira as fotos de estudo do `Config.Opening`: a mesma câmera, os mesmos atores, modelos, fumaça e luzes que o jogo põe em cada
+instante (o `abertura.luau` faz as contas com o `OpeningRules` e o `Config` de verdade; o `poses.luau`, as poses do `BodyClips`), em cima do
+mapa do `export.py`. Sem nada depois da pasta, saem dois instantes de cada quadro; `6:1.6` é o segundo 1,6 do quadro 6.
+
+```sh
+python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx /tmp/m.json
+python3 avenida/tools/preview/abertura.py /tmp/m.json /tmp/abertura --folha=/tmp/abertura.jpg
+python3 avenida/tools/preview/abertura.py /tmp/m.json /tmp/empe 6:1.6 --tamanho=390x844 --hora=21
+```
+
+É estudo de composição: os bonecos são de peças redondas e a luz é a da prévia. Por baixo ele usa o `render.mjs --quadros=<arquivo.json>`, que
+monta o mapa uma vez só e tira uma foto por quadro (o formato está no `main.js`, em "quadros de cena"). A prova no motor é o
+`avenida/tools/smoke/entrada_check.py --cena`.
+
 ## Arquivos
 
 - `export.py`: lê o `.rbxlx` e escreve o JSON (peças visíveis, PointLights ligadas, textos de SurfaceGui,

@@ -1,4 +1,5 @@
 """A entrada do jogo: a tela de carregamento (ReplicatedFirst) no lugar gerado e no pacote, e a cena de abertura (Config.Opening) no mapa."""
+import json
 import os
 import re
 import sys
@@ -73,14 +74,19 @@ def test_o_pacote_leva_o_replicatedfirst():
 
 
 def test_modelos_da_cena_existem():
-    """Todo modelo que a cena de abertura pede está registrado no Config.Models (nenhum nome inventado)."""
+    """Todo modelo e som que a cena de abertura pede está no jogo (nenhum nome inventado); sem ID, só o que ela marca como Optional."""
     config = read("src", "ReplicatedStorage", "Shared", "Config.luau")
     block = config.split("Config.Opening = {", 1)[1].split("\n}\n", 1)[0]
     models = set(re.findall(r"^\t(\w+) = \d{6,},", config, flags=re.M))
-    names = set(re.findall(r'Model = "(\w+)"', block)) | set(re.findall(r'\{ "(\w+)", -?[\d.]+, -?[\d.]+, -?\d+', block))
-    assert len(names) >= 12 and names <= models, names - models
+    names, extra = set(re.findall(r'Model = "(\w+)"', block)), set(re.findall(r'Model = "(\w+)", Optional = true', block))
+    assert {"Viatura", "CascaBanana", "Helicoptero"} == names and names - extra <= models, names - models
+    assert "Malote" in models  # o saco do ladrão
+    with open(os.path.join(ROOT, "art", "blender", "out", "models.json"), encoding="utf-8") as f:
+        assert extra <= {row["name"] for row in json.load(f)}
     sounds = config.split("Config.Sounds = {", 1)[1].split("\n}\n", 1)[0]
-    for name in re.findall(r'\{ [\d.]+, "(\w+)" \}', block):
+    asked = re.findall(r'\{ [\d.]+, "(\w+)" \}', block)
+    assert len(asked) >= 6
+    for name in asked + ["Siren"]:
         assert re.search(r"\b" + name + r" = \"rbxassetid://\d+\"", sounds), name
 
 
@@ -90,3 +96,13 @@ def test_ninguem_fica_preso_no_titulo():
     main = read("src", "StarterPlayer", "StarterPlayerScripts", "ClientMain.client.luau")
     assert cut.count('SetAttribute("TitleStage", "Pronto")') == 1 and len(re.findall(r"^\t+ready\(\)$", cut, flags=re.M)) == 4
     assert 'SetAttribute("TitleStage", "Pronto")' in main.split("titleSent = true", 1)[1].split("\n", 3)[1]
+
+
+def test_o_boneco_escondido_sempre_volta():
+    """Atrás da cena de abertura o boneco fica invisível e sem controles; todo jeito de sair passa pelo mesmo lugar, que os devolve."""
+    cut = read("src", "StarterPlayer", "StarterPlayerScripts", "Cutscenes.luau")
+    title = cut.split("function Cutscenes.Title(", 1)[1]
+    assert title.count("pcall(onPlay)") == 1 and title.count("double.Free()") == 1  # um aviso só ao servidor, uma saída só
+    free = title.split("local function releaseCamera(", 1)[1].split("\n\tend\n", 1)[0]
+    assert "pcall(restoreCamera)" in free and "double.Free()" in free
+    assert title.count("releaseCamera(") == 2 and "leave(false)" in title and "leave(true)" in title

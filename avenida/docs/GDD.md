@@ -443,7 +443,7 @@ As cutscenes são feitas com a câmera do Roblox: câmera em modo Scriptable, um
 
 | Cutscene | Quando | Duração |
 |---|---|---|
-| **Abertura:** voo da praça até a zona 5, volta e pousa na base do jogador | primeira vez que entra (depois, só o voo curto atrás do título) | 8 a 10 s |
+| **Abertura:** a fuga da polícia em seis quadros (joalheria, avenida, casca de banana, helicóptero, bueiro e a base do jogador); termina na câmera do jogo, com o tutorial começando | primeira vez que entra (depois, só o voo curto atrás do título) | 15 s |
 | **Primeiro malote entregue:** a câmera gira em volta da casa enquanto o dinheiro cai | só no tutorial | 2 s |
 | **Estabelecimento novo destravado:** a câmera mostra o lugar na avenida | ao comprar a arma que destrava, no Ferro-Velho (praça segura) | 2 s |
 

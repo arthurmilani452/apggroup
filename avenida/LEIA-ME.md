@@ -35,12 +35,13 @@ Faça na ordem. Em cada item: **Faça** (o que fazer) e **Deve** (o que tem de a
 - Deve: cada um nasce no próprio terreno; o outro não passa pelo portão; quem for empurrado para dentro sai pelo portão.
 
 **2. Carregamento, abertura e título** (jogador novo, passo 6 acima)
-- Faça: dê Play e não clique em nada por uns 25 s. Depois repita e aperte "Pular ›" no meio da cena. Depois entre com um jogador que já jogou.
-- Deve: a tela de carregamento do jogo (cidade ao entardecer, logo com o selo BETA, o malote correndo na barra com a viatura atrás, uma dica) some direto na cena de abertura, sem mostrar o mapa vazio: o ladrão com a cara do seu avatar corre para a joalheria ("ROUBE!"), leva a coroa, foge da polícia ("FUJA!"), um policial escorrega na casca de banana e a casa vira mansão com chuva de notas ("FIQUE RICO!", uns 11 s). Depois aparecem o logo, "Roube, fuja e fique rico!", o botão JOGAR pulsando, "Pular ›" e "Versão beta: ainda estamos melhorando o jogo", com a câmera na sua base e o HUD escondido; sem clique, o jogo começa sozinho em 8 s. "Pular ›" no meio da cena vai direto para o jogo. Quem já jogou não vê a cena: vai do carregamento para o logo com a câmera passeando pela avenida.
-- Se falhar: diga em que quadro foi (loja, coroa, fuga, casca ou casa), se algum boneco apareceu quebrado ou fora do lugar e o que o *Output* mostrou.
+- Faça: dê Play e não clique em nada por uns 20 s. Depois repita e aperte "Pular ›" no meio da cena. Depois entre com um jogador que já jogou.
+- Deve: a tela de carregamento do jogo (cidade ao entardecer, logo com o selo BETA, o malote correndo na barra com a viatura atrás, uma dica) some direto na cena de abertura, sem mostrar o mapa vazio. São 15 s em seis quadros: (1) o alarme toca na joalheria e o ladrão com a cara do seu avatar, de máscara, sai correndo com o saco soltando notas e salta por cima da câmera ("ROUBE!"); (2) três policiais e duas viaturas vão atrás dele na avenida ("FUJA!"); (3) a casca de banana faz a primeira viatura rodar; (4) o farol do helicóptero caça ele até ele sumir num bueiro; (5) a tampa do bueiro na frente da **sua** base levanta, ele espia, some quando a viatura passa e pula para fora; (6) ele entra, a câmera sobe e mostra a base com a placa do seu nome, o logo e "ESSA É A SUA BASE", e desce até atrás do boneco. Ali o jogo já começou, sem corte e sem apertar JOGAR: você anda e a pílula do tutorial está no topo. "Pular ›" no meio da cena vai direto para o jogo. Quem já jogou não vê a cena: vai do carregamento para o logo, com "Roube, fuja e fique rico!", o JOGAR pulsando e a câmera passeando pela avenida.
+- Enquanto o modelo do helicóptero não for enviado ao Roblox, o quadro 4 tem só o farol e o círculo de luz no chão.
+- Se falhar: diga em que quadro foi (saída, fuga, casca, helicóptero, bueiro ou base), se algum boneco apareceu quebrado ou fora do lugar, se a câmera deu um pulo no fim e o que o *Output* mostrou.
 
 **3. JOGAR, Pular e entrar de novo**
-- Faça: (a) clique JOGAR no meio do voo; (b) em outro teste, deixe 20 s sem clicar; (c) em outro, clique "Pular ›".
+- Faça (com um jogador que já jogou): (a) clique JOGAR no meio do voo; (b) em outro teste, deixe 20 s sem clicar; (c) em outro, clique "Pular ›".
 - Deve: o voo corta, a tela some em 0,5 s, o personagem nasce na base, a câmera volta a seguir o personagem e o HUD volta. Sem clicar, sai sozinho em 20 s. Numa segunda entrada (jogador que já fez o tutorial) o voo é curto. Textos certos em PT e EN.
 
 **4. Tutorial, passo a passo**

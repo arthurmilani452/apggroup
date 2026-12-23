@@ -40,6 +40,8 @@
 // no meio do voo da gaveta para a mão e o anel em volta, aceso até --progresso=<0 a 1> (0,6 sem a opção; 0 = ninguém segurando:
 // só o modelo, com a gaveta fechada). --anel=<Id>:<lugar>,...:
 // só o anel em volta do item daquele lugar (LootSpots), na cor da raridade. Sem as opções, nada muda.
+// --quadros=<arquivo.json>: em vez das câmeras, os quadros de uma cena ([{ name, pos, look, fov, roll, parts, swaps, ... }], o que o
+// main.js conta em "quadros de cena"), todos em cima do mesmo mapa: uma foto <name>.png de cada (quem monta o arquivo é o abertura.py).
 // --clima: o clima da zona de cada câmera (Task 30): as partículas (folhas, poeira, neve, cinzas) como pontos em volta da câmera, com
 // os números do Config.Weather (pelo export.py); zona sem clima (Praia, praça...) fica como está. Sem a opção, nada muda.
 //
@@ -69,6 +71,7 @@ const sizeArg = args.find((a) => /^--tamanho=\d+x\d+$/.test(a));
 const [photoW, photoH] = sizeArg ? sizeArg.slice('--tamanho='.length).split('x').map(Number) : [1280, 720];
 const critterArg = args.find((a) => a === '--bichos' || a.startsWith('--bichos='));
 const critterZone = critterArg ? (critterArg.split('=')[1] || '1') : null;
+const framesArg = args.find((a) => a.startsWith('--quadros='));
 const clockArg = args.find((a) => a.startsWith('--clock='));
 const clock = clockArg ? Number(clockArg.slice('--clock='.length)) : null;
 const trafficArg = args.find((a) => a.startsWith('--semaforo='));
@@ -102,10 +105,10 @@ if (clockArg && !(clock >= 0 && clock < 24)) {
 }
 const [sceneArg, outArg, ...only] = args.filter(
 	(a, i) => a !== '--check-models' && !skip.has(i) && !a.startsWith('--clock=') && a !== pedArg && a !== critterArg && a !== '--clima' && a !== trafficArg && a !== closedArg && a !== '--debug' && a !== sizeArg
-		&& a !== alarmArg && a !== sirenArg && a !== policeArg && a !== turnArg && a !== robArg && a !== ringArg && a !== progressArg,
+		&& a !== alarmArg && a !== sirenArg && a !== policeArg && a !== turnArg && a !== robArg && a !== ringArg && a !== progressArg && a !== framesArg,
 );
 if (!sceneArg || !outArg) {
-	console.error('uso: node render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>] [--pedestres[=<zona>]] [--bichos[=<zona>]] [--semaforo=<s>] [--clima] [--fechada=<Id>,...] [--alarme=<Id>[,<Id>]] [--giro=<graus>] [--sirene=<1|2>] [--policia=<zona>[:c][,...]] [--caixa=<Id>[,<Id>]] [--anel=<Id>:<lugar>[,...]] [--progresso=<0 a 1>] [--debug] [--tamanho=<LxA>] [câmera ...]');
+	console.error('uso: node render.mjs <cena.json> <pasta> [--quadros=<arquivo.json>] [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>] [--pedestres[=<zona>]] [--bichos[=<zona>]] [--semaforo=<s>] [--clima] [--fechada=<Id>,...] [--alarme=<Id>[,<Id>]] [--giro=<graus>] [--sirene=<1|2>] [--policia=<zona>[:c][,...]] [--caixa=<Id>[,<Id>]] [--anel=<Id>:<lugar>[,...]] [--progresso=<0 a 1>] [--debug] [--tamanho=<LxA>] [câmera ...]');
 	process.exit(1);
 }
 const scenePath = path.resolve(sceneArg);
@@ -215,6 +218,15 @@ async function checkBoxes(page) {
 }
 
 async function shoot(page) {
+	if (framesArg) {
+		for (const frame of JSON.parse(fs.readFileSync(framesArg.slice('--quadros='.length), 'utf-8'))) {
+			const t0 = Date.now();
+			await page.evaluate((f) => window.quadro(f), frame);
+			await page.locator('#wrap').screenshot({ path: path.join(outDir, `${frame.name}.png`) });
+			console.log(`${frame.name} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+		}
+		return;
+	}
 	const names = only.length ? only : await page.evaluate(() => window.viewNames());
 	for (const name of names) {
 		const t0 = Date.now();

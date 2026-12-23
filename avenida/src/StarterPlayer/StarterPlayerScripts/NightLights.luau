@@ -17,6 +17,7 @@
 	por quadro e nenhuma varredura do mapa depois da primeira. As luzes e janelas entram numa lista quando aparecem.
 	  • NightLights.Start()
 	  • NightLights.IsNight() -> se é noite agora
+	  • NightLights.Hold(noite?) - a cena de abertura é de noitinha: segura as luzes acesas (true) ou apagadas (false); nil devolve ao relógio
 ]]
 
 local Players = game:GetService("Players")
@@ -43,12 +44,16 @@ local glows: { Glow } = {}
 local seen: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local night = false
 local started = false
+local held: boolean? = nil -- a noite da cena de abertura (nil: a do relógio)
 
 function NightLights.IsNight(): boolean
 	return night
 end
 
 local function nightNow(): boolean
+	if held ~= nil then
+		return held
+	end
 	return DayCycle.IsNight(DayCycle.ClockAt(Workspace:GetServerTimeNow(), CFG), CFG)
 end
 
@@ -151,6 +156,22 @@ local function applyAll()
 	end
 end
 
+-- confere a hora e, se virou, muda tudo de uma vez
+local function check()
+	local now = nightNow()
+	if now ~= night then
+		night = now
+		applyAll()
+	end
+end
+
+function NightLights.Hold(on: boolean?)
+	held = on
+	if started and CFG.NightLights then
+		check()
+	end
+end
+
 function NightLights.Start()
 	if started then
 		return
@@ -173,13 +194,9 @@ function NightLights.Start()
 	end
 	task.spawn(function()
 		while true do
-			local now = nightNow()
-			if now ~= night then
-				night = now
-				local ok, err = pcall(applyAll)
-				if not ok then
-					warn("[NightLights]", err)
-				end
+			local ok, err = pcall(check)
+			if not ok then
+				warn("[NightLights]", err)
 			end
 			task.wait(CHECK)
 		end

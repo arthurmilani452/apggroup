@@ -1,15 +1,24 @@
 --[[
 	Opening (ModuleScript em StarterPlayer > StarterPlayerScripts): a cena de abertura, uma vez só, para quem entra pela primeira vez
-	(Config.Opening; as contas no Shared/OpeningRules; quem chama, e cuida do Pular, da câmera devolvida e dos prazos, é o Cutscenes.Title).
-	Cinco quadros em ~11 s: corre para a joalheria, leva a coroa, foge com a polícia atrás, o policial escorrega na casca, a casa cresce.
-	Só na tela deste jogador: nada vai ao servidor e nada muda no save. Os atores são cópias (o avatar de quem joga, com a máscara de
-	ladrão, e os policiais do mapa) guardadas numa pasta própria; o mapa é o de verdade, só com a porta aberta e a coroa fora do lugar enquanto dura.
+	(Config.Opening; as contas no Shared/OpeningRules; quem chama, e cuida do Pular, do logo, do boneco de verdade e dos prazos, é o
+	Cutscenes.Title). A fuga da polícia em seis quadros e 15 s: sai da joalheria com o saco, foge pela avenida, a casca de banana roda uma
+	viatura, o helicóptero caça, ele some no bueiro, sai na frente da própria base, e a câmera desce até virar a do jogo.
+	Só na tela deste jogador: nada vai ao servidor por aqui e nada muda no save. Os atores são cópias (o avatar de quem joga, com a máscara de
+	ladrão, e os policiais do mapa) guardadas numa pasta própria; o mapa é o de verdade, só com a porta da joalheria aberta enquanto dura.
 	  local scene = Opening.Prepare(prazo)   monta tudo (espera até `prazo` s); nil = não deu, e o título segue como era
 	  scene.Mount(PlayerGui)                 a tela da cena e a câmera no primeiro quadro
-	  scene.Play(function(erro) ... end)     toca até o fim e avisa uma vez
+	  scene.Play(hooks)                      toca até o fim. hooks (todos podem faltar):
+	      Base()                 começou o primeiro quadro na base da pessoa
+	      Logo(ligado)           a hora do logo, e a de ele sair
+	      Here() -> boolean      o boneco de verdade já está na base? Só então a nuvem de fumaça abre, em cima do ator...
+	      Reveal()               ...e, atrás dela, o ator some: é a hora de o boneco aparecer
+	      Eye() -> CFrame?       a câmera do jogo neste instante: os últimos Land segundos do último quadro pousam nela
+	      Wait(passou) -> boolean  a cena acabou há `passou` s: ainda espera o boneco? A última imagem fica na tela
+	      Done(erro?)            acabou (erro = parou no meio); avisa uma vez
 	  scene.Frame(quadro, segundo)           põe tudo no lugar daquele instante (é o que o Play faz a cada quadro)
 	  scene.Clear()                          desfaz tudo; pode chamar a qualquer hora, quantas vezes for
-	"Menos movimento": cada quadro vira uma imagem parada, sem clarão nem tremida. "Gráficos baixos": um policial e metade das notas a menos.
+	"Menos movimento": cada quadro vira uma imagem parada, sem clarão nem tremida. "Gráficos leves": um policial a menos, metade da fumaça, das
+	faíscas e das notas, e sem as luzes do giroflex e do farol. O modelo que falta (o do helicóptero, até ser enviado) só não aparece.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -22,11 +31,11 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
-local Format = require(Shared:WaitForChild("Format"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local Rules = require(Shared:WaitForChild("OpeningRules"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local NightLights = require(script.Parent:WaitForChild("NightLights"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
 
@@ -34,19 +43,44 @@ local Opening = {}
 
 local O = Config.Opening
 local player = Players.LocalPlayer
-local AWAY = Vector3.new(0, 2600, 0) -- quem não está no quadro espera bem alto (lá embaixo o Roblox apaga as peças)
+local AWAY = CFrame.new(0, 2600, 0) -- quem não está no quadro espera bem alto (lá embaixo o Roblox apaga as peças)
+local DISC = CFrame.Angles(0, 0, math.rad(90)) -- o cilindro deitado, como uma moeda no chão
 local INK, WHITE = Color3.fromRGB(14, 16, 39), Color3.new(1, 1, 1)
 local RED, BLUE = Color3.fromRGB(255, 40, 40), Color3.fromRGB(40, 90, 255)
+local CLOUD, SPARK, LIGHT = Color3.fromRGB(242, 239, 234), Color3.fromRGB(255, 194, 70), Color3.fromRGB(255, 243, 200)
 local STRIP = { "LuaSourceContainer", "Sound", "BillboardGui", "Highlight", "Tool", "ProximityPrompt", "ParticleEmitter", "Trail", "ForceField" }
 
 type Actor = {
 	model: Model, root: BasePart, head: BasePart, torso: BasePart, lift: number,
 	run: AnimationTrack?, idle: AnimationTrack?, playing: AnimationTrack?,
-	bag: Model?, crown: Model?, clips: { [number]: boolean }, stops: { () -> () },
+	clips: { [number]: boolean }, stops: { () -> () },
+}
+-- um modelo da cena: as peças do giroflex (e a luz de cada uma) e as que giram (a hélice), já no lugar delas em volta do eixo
+type Prop = {
+	model: Model,
+	lamps: { { part: BasePart, red: boolean, light: PointLight? } },
+	spin: { { part: BasePart, point: CFrame, rel: CFrame, axis: string, rate: number } },
+}
+type Stock = { parts: { BasePart }, used: number }
+type Hooks = {
+	Base: (() -> ())?, Logo: ((boolean) -> ())?, Here: (() -> boolean)?, Reveal: (() -> ())?, Eye: (() -> CFrame?)?,
+	Wait: ((number) -> boolean)?, Done: ((string?) -> ())?,
 }
 
 local function v3(p: { number }): Vector3
 	return Vector3.new(p[1], p[2], p[3])
+end
+
+local function rgb(c: { number }): Color3
+	return Color3.fromRGB(c[1], c[2], c[3])
+end
+
+-- uma peça só de enfeite, parada longe até alguém a pôr no lugar
+local function piece(parent: Instance, name: string, size: Vector3, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Part
+	return UI.create("Part", {
+		Name = name, Shape = shape or Enum.PartType.Block, Size = size, CFrame = AWAY, Color = color, Material = material or Enum.Material.SmoothPlastic,
+		Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false, Parent = parent,
+	})
 end
 
 ---------------------------------------------------------------------
@@ -80,8 +114,7 @@ local function clean(model: Model)
 end
 
 local function track(animator: Animator, id: string): AnimationTrack?
-	local animation = Instance.new("Animation")
-	animation.AnimationId = id
+	local animation = UI.create("Animation", { AnimationId = id, Parent = animator }) -- dentro do ator: baixa junto com ele
 	local ok, made = pcall(animator.LoadAnimation, animator, animation)
 	if ok and made then
 		made.Looped = true
@@ -114,7 +147,7 @@ local function actorOf(model: Model, parent: Instance): Actor?
 			d.CanCollide = false
 		end
 	end
-	root.CFrame = CFrame.new(AWAY)
+	root.CFrame = AWAY
 	local actor: Actor = { model = model, root = root, head = head, torso = torso, lift = hip + root.Size.Y / 2, clips = {}, stops = {} }
 	local animator = holder and (holder:FindFirstChildOfClass("Animator") or UI.create("Animator", { Parent = holder }))
 	if animator then
@@ -153,13 +186,6 @@ local function prop(name: string): Model?
 	return model
 end
 
--- o tamanho de um enfeite, em vezes o normal dele
-local normal: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
-local function resize(model: Model, k: number)
-	normal[model] = normal[model] or model:GetScale()
-	model:ScaleTo(normal[model] * math.max(0.05, k))
-end
-
 -- um corpo de rua do servidor (PedestrianBodies), sem boné: a reserva dos dois papéis
 local function streetBody(): Model?
 	local list = ReplicatedStorage:FindFirstChild("PedestrianBodies")
@@ -172,7 +198,7 @@ local function streetBody(): Model?
 	return nil
 end
 
--- o avatar de quem joga, no tamanho normal do Roblox e sem o que taparia a máscara, a coroa e o saco
+-- o avatar de quem joga, no tamanho normal do Roblox e sem o que taparia a máscara e o saco
 local function avatar(): Model?
 	local ok, model = pcall(function()
 		local desc = Players:GetHumanoidDescriptionFromUserId(player.UserId)
@@ -187,13 +213,13 @@ end
 local function mask(actor: Actor)
 	local H = actor.head.Size
 	local group = Instance.new("Model")
-	local function piece(size: Vector3, at: Vector3, color: Color3)
-		UI.create("Part", { Size = size, CFrame = CFrame.new(at), Color = color, Material = Enum.Material.SmoothPlastic, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false, Parent = group })
+	local function bit(size: Vector3, at: Vector3, color: Color3)
+		piece(group, "Mascara", size, color).CFrame = CFrame.new(at)
 	end
-	piece(Vector3.new(H.X * 1.03, H.Y * 0.32, H.Z * 1.03), Vector3.zero, INK)
+	bit(Vector3.new(H.X * 1.03, H.Y * 0.32, H.Z * 1.03), Vector3.zero, INK)
 	for _, side in { -1, 1 } do
-		piece(Vector3.new(H.X * 0.23, H.Y * 0.2, 0.05), Vector3.new(side * H.X * 0.2, 0, -H.Z * 0.525), WHITE)
-		piece(Vector3.new(H.X * 0.1, H.Y * 0.13, 0.05), Vector3.new(side * H.X * 0.18, -H.Y * 0.01, -H.Z * 0.55), INK)
+		bit(Vector3.new(H.X * 0.23, H.Y * 0.2, 0.05), Vector3.new(side * H.X * 0.2, 0, -H.Z * 0.525), WHITE)
+		bit(Vector3.new(H.X * 0.1, H.Y * 0.13, 0.05), Vector3.new(side * H.X * 0.18, -H.Y * 0.01, -H.Z * 0.55), INK)
 	end
 	group.WorldPivot = CFrame.identity
 	group.Name, group.Parent = "Mascara", actor.model
@@ -272,31 +298,114 @@ local function openDoor(shop: Instance?): () -> ()
 	end
 end
 
--- a peça de verdade no pedestal some enquanto a de mentira voa para o saco
-local function hideLoot(shop: Instance?, slot: number): () -> ()
-	local items = shop and shop:FindFirstChild("LootItems")
-	local parts: { BasePart } = {}
-	for _, item in if items then items:GetChildren() else {} do
-		if item:GetAttribute("Slot") == slot then
-			for _, d in item:GetDescendants() do
-				if d:IsA("BasePart") then
-					d.LocalTransparencyModifier = 1
-					table.insert(parts, d)
-				end
-			end
+-- o terreno da pessoa (a peça Anchors: o +Z dela é a frente); se ele ainda não foi dado, um que esteja livre
+local function plotFrame(): CFrame?
+	local plots = Workspace:FindFirstChild("Plots")
+	local function frame(plot: Instance?): CFrame?
+		local anchors = plot and plot:FindFirstChild("Anchors")
+		return if anchors and anchors:IsA("BasePart") then anchors.CFrame else nil
+	end
+	local mine = plots and frame(plots:FindFirstChild("Plot" .. tostring(player:GetAttribute("Plot"))))
+	if mine or not plots then
+		return mine
+	end
+	for i = 1, #plots:GetChildren() do
+		local plot = plots:FindFirstChild("Plot" .. i)
+		if plot and (tonumber(plot:GetAttribute("Owner")) or 0) <= 0 and frame(plot) then
+			return frame(plot)
 		end
 	end
+	return nil
+end
+
+-- as plaquinhas que flutuam no mundo (o cofre, o nome da esteira, "reabre em"...) não entram no filme: só o nome do dono, em cima da base
+local function hushSigns(): () -> ()
+	local quiet: { BillboardGui } = {}
+	local function hush(d: Instance)
+		if d:IsA("BillboardGui") and d.Name ~= "OwnerSign" and d.PlayerToHideFrom == nil then
+			d.PlayerToHideFrom = player
+			table.insert(quiet, d)
+		end
+	end
+	for _, d in Workspace:GetDescendants() do
+		hush(d)
+	end
+	local added = Workspace.DescendantAdded:Connect(hush)
 	return function()
-		for _, part in parts do
-			part.LocalTransparencyModifier = 0
+		added:Disconnect()
+		for _, gui in quiet do
+			gui.PlayerToHideFrom = nil
 		end
 	end
 end
 
-local function ball(parent: Instance, radius: number, at: Vector3, color: Color3)
-	UI.create("Part", { Name = "Morro", Shape = Enum.PartType.Ball, Size = Vector3.one * radius * 2, Position = at, Color = color, Material = Enum.Material.SmoothPlastic,
-		Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = parent })
+-- a tampa do bueiro (aro claro, miolo escuro e as barras) e o buraco que fica embaixo dela
+local function sewer(parent: Instance): (Model, Model)
+	local lid, hole = Instance.new("Model"), Instance.new("Model")
+	lid.Name, hole.Name = "Tampa", "Buraco"
+	local function disc(model: Model, thick: number, wide: number, y: number, color: Color3, material: Enum.Material?)
+		piece(model, "Disco", Vector3.new(thick, wide, wide), color, material, Enum.PartType.Cylinder).CFrame = CFrame.new(0, y, 0) * DISC
+	end
+	disc(lid, 0.26, 2.9, 0, Color3.fromRGB(162, 164, 172))
+	disc(lid, 0.3, 2.4, 0, Color3.fromRGB(58, 60, 70))
+	for _, x in { -0.84, -0.42, 0, 0.42, 0.84 } do
+		piece(lid, "Barra", Vector3.new(0.2, 0.36, 2 * math.sqrt(1.12 ^ 2 - x * x)), Color3.fromRGB(128, 130, 143)).CFrame = CFrame.new(x, 0, 0)
+	end
+	disc(hole, 0.2, 3.5, -0.1, Color3.fromRGB(143, 138, 130), Enum.Material.Concrete)
+	disc(hole, 0.2, 2.75, -0.02, Color3.fromRGB(10, 11, 18))
+	for _, model in { lid, hole } do
+		model.WorldPivot = CFrame.identity
+		model.Parent = parent
+		model:PivotTo(AWAY)
+	end
+	return lid, hole
 end
+
+-- o farol do helicóptero: o facho, o círculo claro no chão e a luz que cai nele. Devolve a função que o aponta (sem nada: apaga)
+local function searchlight(parent: Instance, lowGfx: boolean): (Vector3?, Vector3?, number?) -> ()
+	local head = piece(parent, "Farol", Vector3.one * 0.2, LIGHT)
+	head.Transparency = 1
+	local circle = piece(parent, "Circulo", Vector3.new(0.06, 1, 1), LIGHT, Enum.Material.Neon, Enum.PartType.Cylinder)
+	circle.Transparency = 0.86
+	local from, foot = UI.create("Attachment", { Parent = head }), UI.create("Attachment", { Parent = circle })
+	local beams: { [number]: Beam } = {} -- três fachos, um dentro do outro: mais claro no meio e com a beirada macia
+	for _, part in { 1, 0.74, 0.46 } do
+		beams[part] = UI.create("Beam", {
+			Attachment0 = from, Attachment1 = foot, FaceCamera = true, Segments = 1, Width0 = 1.4 * part, LightEmission = 1, LightInfluence = 0,
+			Color = ColorSequence.new(LIGHT), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.84), NumberSequenceKeypoint.new(1, 0.955) }), Parent = head,
+		})
+	end
+	local lamp = if lowGfx then nil else UI.create("SpotLight", { Face = Enum.NormalId.Front, Color = LIGHT, Range = 60, Brightness = 5, Parent = head })
+	return function(at: Vector3?, to: Vector3?, wide: number?)
+		if not (at and to and wide) then
+			head.CFrame, circle.CFrame, from.Position = AWAY, AWAY, Vector3.zero
+			return
+		end
+		local near = to + (at - to).Unit * math.min(45, (at - to).Magnitude) -- a luz do Roblox não passa de 60 studs
+		head.CFrame = CFrame.lookAt(near, to)
+		from.WorldPosition = at
+		circle.Size = Vector3.new(0.06, wide * 2, wide * 2)
+		circle.CFrame = CFrame.new(to + Vector3.new(0, 0.05, 0)) * DISC
+		for part, beam in beams do
+			beam.Width1 = wide * 2 * part
+		end
+		if lamp then
+			lamp.Angle = 2.1 * math.deg(math.atan(wide / (near - to).Magnitude))
+		end
+	end
+end
+
+local TURN: { [string]: (number) -> CFrame } = {
+	x = function(a)
+		return CFrame.Angles(a, 0, 0)
+	end,
+	y = function(a)
+		return CFrame.Angles(0, a, 0)
+	end,
+	z = function(a)
+		return CFrame.Angles(0, 0, a)
+	end,
+}
 
 function Opening.Prepare(budget: number): any?
 	local deadline = os.clock() + budget
@@ -331,67 +440,85 @@ function Opening.Prepare(budget: number): any?
 	end
 	actors.Robber = robber
 	mask(robber)
-	local bag, crown = prop("Malote"), prop("Coroa")
+	local bag = prop("Malote")
 	if bag then
 		bag.Name = "Saco"
-		wear(bag, robber.torso, CFrame.new(0, -1, Config.Carry.BagBackOffset + 0.2))
-		robber.bag = bag
+		bag:ScaleTo(bag:GetScale() * O.Bag.Scale)
+		bag.Parent = robber.model
+		wear(bag, robber.torso, CFrame.new(v3(O.Bag.At)))
 	end
-	if crown then
-		wear(crown, robber.head, CFrame.new(0, robber.head.Size.Y / 2 + 0.05, 0))
-		robber.crown = crown
-	end
-	for i, model in officers(if lowGfx then 2 else 3) do
+	for i, model in officers(if lowGfx then O.Cops - 1 else O.Cops) do
 		actors["Cop" .. i] = actorOf(model, folder)
 	end
 
-	-- os modelos de cada quadro, um de cada
-	local props: { [string]: Model } = {}
-	local function need(key: string, name: string)
-		if not props[key] then
-			local made = prop(name)
-			if made then
-				made:PivotTo(CFrame.new(AWAY))
-				made.Parent = folder
-				props[key] = made
+	-- os modelos, um de cada chave
+	local props: { [string]: Prop } = {}
+	local function bring(p: any)
+		local key = p.Id or p.Model
+		local model = if props[key] then nil else prop(p.Model)
+		if not model then
+			return
+		end
+		local made: Prop = { model = model, lamps = {}, spin = {} }
+		local pivot = model:GetPivot()
+		for _, d in model:GetDescendants() do
+			if not d:IsA("BasePart") then
+				continue
+			end
+			d.CastShadow = not lowGfx -- a sombra é o que prende a viatura no chão
+			if p.Siren and string.sub(d.Name, 1, 9) == "Giroflex_" then
+				local red = string.find(d.Name, "FF2828") ~= nil
+				local light = if lowGfx then nil else UI.create("PointLight", { Color = if red then RED else BLUE, Range = O.Glow.Range, Brightness = O.Glow.Brightness, Enabled = false, Parent = d })
+				table.insert(made.lamps, { part = d, red = red, light = light })
+			end
+			for _, s in p.Spin or {} do
+				if string.sub(d.Name, 1, #s[1] + 1) == s[1] .. "_" then
+					local point = CFrame.new(v3(s[2]))
+					table.insert(made.spin, { part = d, point = point, rel = point:Inverse() * pivot:ToObjectSpace(d.CFrame), axis = s[3], rate = s[4] })
+				end
 			end
 		end
-	end
-	local stage: any = nil
-	for _, shot in O.Shots do
-		for _, p in shot.Props or {} do
-			need(p.Model, p.Model)
-		end
-		if shot.Take then
-			need(shot.Take.Model, shot.Take.Model)
-		end
-		for i, house in shot.Houses or {} do
-			if not lowGfx or i == 1 or i == #shot.Houses then
-				need(house.Model, house.Model)
-			end
-		end
-		for i, item in shot.Set or {} do
-			need("Set" .. i, item[1])
-		end
-		stage = stage or (if shot.Stage then shot else nil)
+		model:PivotTo(AWAY)
+		model.Parent = folder
+		props[key] = made
 	end
 
-	-- o gramado da última cena, com os morros em volta, bem acima do mapa
-	local home = v3(O.Stage)
-	local notes: { BasePart } = {}
-	if stage then
-		UI.create("Part", { Name = "Gramado", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2, 420, 420), CFrame = CFrame.new(home - Vector3.yAxis) * CFrame.Angles(0, 0, math.rad(90)),
-			Color = Color3.fromRGB(111, 209, 90), Material = Enum.Material.SmoothPlastic, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Parent = folder })
-		for _, h in O.Hills do
-			ball(folder, h[3], home + Vector3.new(h[1], -h[4], h[2]), Color3.fromRGB(92, 191, 76))
+	-- as luzes: a que anda com ele, e as do alarme na porta da loja
+	local function lamp(color: Color3, range: number, brightness: number): (Part, PointLight)
+		local at = piece(folder, "Luz", Vector3.one * 0.2, color)
+		at.Transparency = 1
+		return at, UI.create("PointLight", { Color = color, Range = range, Brightness = brightness, Parent = at })
+	end
+	local fill = lamp(rgb(O.Fill.Color), O.Fill.Range, O.Fill.Brightness)
+	local alarms: { PointLight } = {}
+	for _, shot in O.Shots do
+		for _, p in shot.Props or {} do
+			bring(p)
 		end
-		for _ = 1, if lowGfx then O.Notes.Count // 2 else O.Notes.Count do
-			local note = UI.create("Part", { Name = "Nota", Size = v3(O.Notes.Size), Position = AWAY, Color = Color3.fromRGB(70, 201, 107), Material = Enum.Material.SmoothPlastic, Anchored = true,
-				CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = folder })
-			table.insert(notes, note)
+		for i, spot in shot.Lamps or {} do
+			if i == 1 or not lowGfx then
+				local at, light = lamp(RED, 40, 0)
+				at.CFrame = CFrame.new(v3(spot))
+				table.insert(alarms, light)
+			end
 		end
 	end
-	local lamp = UI.create("PointLight", { Color = RED, Range = 34, Brightness = 0, Parent = robber.root })
+
+	-- as nuvens, as faíscas e as notas (o papel e a face mais clara), guardadas para usar de novo
+	local function stock(count: number, name: string, size: Vector3, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Stock
+		local parts = {}
+		for i = 1, if lowGfx then count // 2 else count do
+			parts[i] = piece(folder, name, size, color, material, shape)
+		end
+		return { parts = parts, used = 0 }
+	end
+	local w, h, d = O.Note[1], O.Note[2], O.Note[3]
+	local clouds = stock(O.Pool.Puffs, "Nuvem", Vector3.one, CLOUD, nil, Enum.PartType.Ball)
+	local sparks = stock(O.Pool.Sparks, "Faisca", Vector3.one, SPARK, Enum.Material.Neon)
+	local notes = stock(O.Pool.Cash, "Nota", Vector3.new(w, h, d), Color3.fromRGB(70, 201, 107))
+	local faces = stock(O.Pool.Cash, "NotaFace", Vector3.new(w * 0.62, h * 1.5, d * 0.62), Color3.fromRGB(216, 247, 200))
+	local lid, hole = sewer(folder)
+	local aim = searchlight(folder, lowGfx)
 
 	-- o que ainda está baixando chega antes da primeira imagem, se der tempo
 	local loaded = false
@@ -407,27 +534,22 @@ function Opening.Prepare(budget: number): any?
 	-- A cena montada
 	-----------------------------------------------------------------
 	local scene: any = { Folder = folder, Actors = actors, Props = props }
-	local gui: ScreenGui? = nil
-	local alarm: Frame?, flash: Frame?, money: TextLabel? = nil, nil, nil
-	local verbKey: string?, verbHolder: Frame? = nil, nil
+	local hooks: Hooks = {}
+	local home: CFrame? = nil -- o terreno, a partir do primeiro quadro na base
+	local gui: ScreenGui?, alarm: Frame?, flash: Frame? = nil, nil, nil
+	local word: Frame?, fadeWord: ((number) -> ())? = nil, nil
 	local current, cleared = 0, false
 	local undo: { () -> () } = {}
-	local siren: Sound? = nil
+	local siren: Sound?, loud = nil, 0
 	local played: { [number]: boolean } = {}
 	local camera = Workspace.CurrentCamera
 	local oldFov = if camera then camera.FieldOfView else 70
 	local connection: RBXScriptConnection? = nil
 	local flashAt = -1
+	local late: number? = nil -- quanto a troca atrasou, à espera do boneco de verdade (nil = ainda não foi)
+	local revealed, logoOn = false, false
 
-	local function show(actor: Actor, look: any)
-		if actor.bag then
-			actor.bag.Parent = if look.Crown then nil else actor.model
-		end
-		if actor.crown then
-			actor.crown.Parent = if look.Crown then actor.model else nil
-		end
-	end
-
+	-- correndo ou parado, na velocidade do passo dele
 	local function pose(actor: Actor, speed: number)
 		local want = if speed > 1 then actor.run else actor.idle
 		if want ~= actor.playing then
@@ -435,18 +557,79 @@ function Opening.Prepare(budget: number): any?
 				actor.playing:Stop(0.12)
 			end
 			if want then
-				want:Play(0.12)
+				want:Play(if still then 0 else 0.12)
 			end
 			actor.playing = want
 		end
-		if want and want == actor.run then
-			want:AdjustSpeed(if still then 0 else math.clamp(speed / Config.Animations.Guard.RunRef, 0.8, 1.7))
+		if want and still then
+			want:AdjustSpeed(0)
+			want.TimePosition = want.Length * 0.25 -- no meio da passada, de pernas abertas
+		elseif want and want == actor.run then
+			want:AdjustSpeed(math.clamp(speed / Config.Animations.Guard.RunRef, 0.8, 1.7))
 		end
 	end
 
-	-- troca de quadro: quem não aparece neste espera lá em cima, os clipes do anterior param, o verbo troca
+	local function clips(actor: Actor, list: { any }?, at: number)
+		for i, clip in list or {} do
+			local age = at - clip.T
+			if not actor.clips[i] and (still or age >= 0) then
+				actor.clips[i] = true
+				if not still or (age >= 0 and age < clip.Seconds) then
+					local stop = BodyAnim.Play(actor.model, clip.Name, { seconds = clip.Seconds, at = if still then age else nil })
+					if stop then
+						table.insert(actor.stops, stop)
+					end
+				end
+			end
+		end
+	end
+
+	-- põe no lugar `n` peças e manda embora as que sobraram do instante anterior
+	local function lay(stocked: Stock, rows: { any }, put: (BasePart, any) -> ())
+		local n = 0
+		for _, row in rows do
+			local part = stocked.parts[n + 1]
+			if part then
+				n += 1
+				put(part, row)
+			end
+		end
+		for i = n + 1, stocked.used do
+			stocked.parts[i].CFrame = AWAY
+		end
+		stocked.used = n
+	end
+
+	local function wail(level: number, pitch: number)
+		if level > 0.01 and not siren then
+			siren = FX.Loop("Siren", SoundService)
+			loud = if siren then siren.Volume else 0
+		end
+		if siren then
+			if level > 0.01 then
+				siren.Volume, siren.PlaybackSpeed = loud * level, pitch
+			else
+				siren:Destroy()
+				siren = nil
+			end
+		end
+	end
+
+	-- troca de quadro: quem não aparece neste espera lá em cima, os clipes do anterior param, a palavra troca
 	local function enter(index: number, now: number)
 		local shot = O.Shots[index]
+		if shot.Base and not home then
+			home = plotFrame()
+			if not home then
+				error("ainda sem terreno para mostrar", 0)
+			end
+			-- na base a hora já é a do jogo: a câmera pousa nele sem a luz pular
+			pcall(ZoneLight.Hold, nil)
+			pcall(NightLights.Hold, nil)
+			if hooks.Base then
+				hooks.Base()
+			end
+		end
 		current = index
 		table.clear(played)
 		for _, actor in actors do
@@ -455,41 +638,74 @@ function Opening.Prepare(budget: number): any?
 			end
 			table.clear(actor.stops)
 			table.clear(actor.clips)
-			actor.root.CFrame = CFrame.new(AWAY)
+			actor.root.CFrame = AWAY
 		end
-		for _, model in props do
-			model:PivotTo(CFrame.new(AWAY))
+		for _, made in props do
+			made.model:PivotTo(AWAY)
 		end
-		for _, note in notes do
-			note.CFrame = CFrame.new(AWAY)
-		end
-		for _, look in shot.Actors do
-			if actors[look.Who] then
-				show(actors[look.Who], look)
-			end
-		end
-		if money then
-			money.Visible = shot.Money ~= nil
-		end
-		if index > 1 and not still then
+		lid:PivotTo(AWAY)
+		hole:PivotTo(AWAY)
+		fill.CFrame = AWAY
+		aim()
+		if index > 1 and not shot.Join and not still then
 			flashAt = now
 		end
-		if gui and shot.Verb ~= verbKey then
-			verbKey = shot.Verb
-			if verbHolder then
-				verbHolder:Destroy()
-			end
-			verbHolder = UI.burst(gui, "Verbo", Locale.T(shot.Verb), 68, 0.17)
+		if word then
+			word:Destroy()
+			word, fadeWord = nil, nil
+		end
+		if gui and shot.Verb then
+			word, fadeWord = UI.burst(gui, "Verbo", Locale.T(shot.Verb), 68, O.WordY)
 		end
 	end
 
-	local function wail(on: boolean)
-		if on and not siren then
-			siren = FX.Loop("Siren", SoundService)
-		elseif not on and siren then
-			siren:Destroy()
-			siren = nil
+	-- a hora em que o ator dá lugar ao boneco de verdade: a nuvem espera ele chegar. Devolve o segundo da fumaça
+	local function swap(shot: any, t: number): number
+		if not late and t >= shot.Swap and (not hooks.Here or hooks.Here()) then
+			late = t - shot.Swap
 		end
+		if not late then
+			return math.min(t, shot.Swap - 0.01)
+		end
+		if not revealed and t - late >= shot.Swap + O.Cover then
+			revealed = true
+			if hooks.Reveal then
+				hooks.Reveal()
+			end
+		end
+		return t - late
+	end
+
+	local function drawProps(shot: any, at: number, clock: number, base: CFrame): { [string]: CFrame }
+		local where = {}
+		local first = still or math.floor(clock / O.Siren) % 2 == 0
+		for _, p in shot.Props or {} do
+			local pos, yaw = Rules.Walk(p.Path, at)
+			local bank = p.Tilt or { 0, 0 }
+			local cf = base
+				* CFrame.new(v3(pos))
+				* CFrame.Angles(0, math.rad(yaw), 0)
+				* CFrame.Angles(math.rad(bank[1]), 0, math.rad(bank[2]))
+				* CFrame.Angles(0, math.rad(p.Turn or 0), 0)
+			local made = props[p.Id or p.Model]
+			where[p.Id or p.Model] = cf
+			if not made then
+				continue
+			end
+			made.model:PivotTo(cf)
+			for _, s in made.spin do
+				s.part.CFrame = cf * s.point * TURN[s.axis](at * s.rate * math.pi * 2) * s.rel
+			end
+			for _, l in made.lamps do -- o giroflex: um lado aceso e o outro apagado
+				local lit = l.red == first
+				l.part.Material = if lit then Enum.Material.Neon else Enum.Material.SmoothPlastic
+				l.part.Color = if l.red then RED else BLUE
+				if l.light then
+					l.light.Enabled = lit
+				end
+			end
+		end
+		return where
 	end
 
 	-- o instante `t` (segundos) do quadro `index`; `now` é o relógio da cena
@@ -500,96 +716,50 @@ function Opening.Prepare(budget: number): any?
 			enter(index, clock)
 		end
 		local at = if still then shot.Still else t
-		local base = if shot.Stage then home else Vector3.zero
+		local base = if shot.Base and home then home else CFrame.identity
+		local cloud = if shot.Swap and not still then swap(shot, t) else at
 
 		for _, look in shot.Actors do
 			local actor = actors[look.Who]
-			if actor then
-				local pos, yaw, speed = Rules.Walk(look.Path, at, look.Yaw)
-				if speed < 1 and look.Face then
-					yaw = Rules.Toward(pos, look.Face)
-				end
-				actor.root.CFrame = CFrame.new(base + v3(pos) + Vector3.new(0, actor.lift, 0)) * CFrame.Angles(0, math.rad(yaw), 0)
+			local pos, yaw, speed = Rules.Place(shot, look.Who, at)
+			if actor and pos then
+				actor.root.CFrame = if shot.Swap and revealed
+					then AWAY
+					else base * CFrame.new(v3(pos) + Vector3.new(0, actor.lift, 0)) * CFrame.Angles(0, math.rad(yaw), 0)
 				pose(actor, speed)
-				for i, clip in look.Clips or {} do
-					if t >= (if still then 0 else clip.T) and not actor.clips[i] then
-						actor.clips[i] = true
-						local stop = BodyAnim.Play(actor.model, clip.Name, { seconds = clip.Seconds })
-						if stop then
-							table.insert(actor.stops, stop)
-						end
-					end
-				end
+				clips(actor, look.Clips, at)
 			end
 		end
+		local where = drawProps(shot, at, clock, base)
 
-		for _, p in shot.Props or {} do
-			local model = props[p.Model]
-			if model then
-				local pos, yaw = Rules.Walk(p.Path, at)
-				model:PivotTo(CFrame.new(base + v3(pos)) * CFrame.Angles(0, math.rad(yaw + (p.Turn or 0)), 0))
-				if p.Siren then -- o giroflex: um aceso e o outro apagado, no ritmo do posto
-					local first = still or math.floor(clock / Config.Police.Post.Flash) % 2 == 0
-					for _, d in model:GetDescendants() do
-						if d:IsA("BasePart") and string.sub(d.Name, 1, 8) == "Giroflex" then
-							local lit = (string.find(d.Name, "FF2828") ~= nil) == first
-							d.Material = if lit then Enum.Material.Neon else Enum.Material.SmoothPlastic
-							d.Color = if string.find(d.Name, "FF2828") then RED else BLUE
-						end
-					end
-				end
-			end
+		lay(clouds, Rules.Puffs(shot, cloud, lowGfx), function(part, p)
+			part.Size = Vector3.one * math.max(0.05, p[4])
+			part.CFrame = base * CFrame.new(p[1], p[2], p[3])
+			part.Color = if p[5] then rgb(p[5]) else CLOUD
+		end)
+		lay(sparks, Rules.Sparks(shot, at, lowGfx), function(part, p)
+			local from = Vector3.new(p[1], p[2], p[3])
+			part.Size = Vector3.new(0.16, 0.16, 1.5) * p[7]
+			part.CFrame = base * CFrame.lookAt(from, from + Vector3.new(p[4], p[5], p[6]))
+		end)
+		local bills = Rules.Cash(shot, at, lowGfx)
+		local function bill(part: BasePart, p: any)
+			part.CFrame = base * CFrame.new(p[1], p[2], p[3]) * CFrame.Angles(0, math.rad(p[5]), 0) * CFrame.Angles(math.rad(p[4]), 0, math.rad(p[6]))
 		end
+		lay(notes, bills, bill)
+		lay(faces, bills, bill)
 
-		local take = shot.Take
-		local crownModel = take and props[take.Model]
-		if take and crownModel then
-			local k = (at - take.Leave) / (take.Land - take.Leave)
-			if k >= 1 then
-				crownModel:PivotTo(CFrame.new(AWAY))
-			else
-				local pos = if k <= 0 then take.At else Rules.Arc(take.At, take.To, take.Lift, k)
-				resize(crownModel, 1 - 0.5 * math.max(0, k))
-				crownModel:PivotTo(CFrame.new(v3(pos)) * CFrame.Angles(0, math.rad(180 + 360 * math.max(0, k)), 0))
-			end
+		if shot.Lid then
+			local spot, rx, ry, rz = Rules.Lid(shot.Lid, at)
+			hole:PivotTo(base * CFrame.new(v3(shot.Lid.At)))
+			lid:PivotTo(base * CFrame.new(v3(spot)) * CFrame.Angles(0, math.rad(ry), 0) * CFrame.Angles(math.rad(rx), 0, math.rad(rz)))
 		end
-
-		if shot.Houses then
-			local index2, age = Rules.Step(shot.Houses, at)
-			if not props[shot.Houses[index2].Model] then -- "gráficos baixos": da primeira casa para a última
-				index2, age = (if index2 >= #shot.Houses then index2 else 1), 9
-			end
-			for i, house in shot.Houses do
-				local model = props[house.Model]
-				if model and i == index2 then
-					resize(model, Rules.Pop(if still or lowGfx then 9 else age))
-					model:PivotTo(CFrame.new(home))
-				elseif model then
-					model:PivotTo(CFrame.new(AWAY))
-				end
-			end
-			for i, item in shot.Set do
-				local model = props["Set" .. i]
-				if model then
-					local size = if item[6] > 0 then Rules.Pop(at - item[6]) else 1
-					if size > 0 then
-						resize(model, item[5] * size)
-						model:PivotTo(CFrame.new(home + Vector3.new(item[2], 0, item[3])) * CFrame.Angles(0, math.rad(item[4]), 0))
-					end
-				end
-			end
-			local places = table.create(#notes)
-			for i in notes do
-				local x, y, z, spin = Rules.Note(i, at, O.Notes)
-				places[i] = CFrame.new(home + Vector3.new(x, y, z)) * CFrame.Angles(0, math.rad(spin), 0) * CFrame.Angles(math.rad(53), 0, 0)
-			end
-			if #notes > 0 then
-				Workspace:BulkMoveTo(notes, places, Enum.BulkMoveMode.FireCFrameChanged)
-			end
-		end
-		if money and shot.Money then
-			local n = Rules.Money(at / (shot.Time - 0.4), shot.Money)
-			money.Text = "$" .. Format.Number(n, 0, if Locale.Language() == "pt" then "." else ",")
+		local B = shot.Beam
+		if B then
+			local to = v3(Rules.Curve(B.Path, at, 3))
+			local from = (where[B.Who] * CFrame.new(v3(B.At))).Position
+			-- sem o modelo do helicóptero, o facho vem de bem mais alto: ninguém o vê começar no meio do ar
+			aim(if props[B.Who] then from else to + (from - to) * 3, to, B.Wide)
 		end
 
 		for i, sound in shot.Sounds or {} do
@@ -598,12 +768,26 @@ function Opening.Prepare(budget: number): any?
 				FX.Sound(sound[2])
 			end
 		end
+		local call = if type(shot.Wail) == "table" then Rules.Curve(shot.Wail, t, 2) else { shot.Wail or 0, 1 } -- volume e tom
+		wail(call[1], call[2])
+		if fadeWord and t >= (shot.Word or O.Word) then
+			fadeWord(0.2)
+			fadeWord = nil
+		end
+		local logo = shot.Logo ~= nil and (still or (t >= shot.Logo[1] and t < shot.Logo[2]))
+		if logo ~= logoOn then
+			logoOn = logo
+			if hooks.Logo then
+				hooks.Logo(logo)
+			end
+		end
 
 		-- o alarme: a borda vermelha e a luz pulsam devagar (menos de 2 vezes por segundo); parado, ficam acesas
 		local ringing = shot.Alarm ~= nil and at >= shot.Alarm
 		local glow = if not ringing then 0 elseif still then 0.6 else 0.5 + 0.5 * math.sin(clock * math.pi * 2 * 1.5)
-		wail(ringing)
-		lamp.Brightness = 3 * glow
+		for _, light in alarms do
+			light.Brightness = 3 * glow
+		end
 		if alarm then
 			alarm.Visible = ringing
 			for _, edge in alarm:GetChildren() do
@@ -617,16 +801,26 @@ function Opening.Prepare(budget: number): any?
 
 		local eye = Workspace.CurrentCamera
 		if eye then
-			local from, to = Rules.Camera(shot, t / shot.Time, still)
+			local from, to, fov, roll = Rules.Camera(shot, t, still)
 			local view = UI.viewport()
 			local aspect = if view.Y > 0 then view.X / view.Y else 16 / 9
-			local fov = Rules.Fov(shot.Fov or O.Fov, aspect)
+			fov = Rules.Fov(fov, aspect)
 			if shot.Star then
 				to = Rules.Aim(from, to, shot.Star, fov, aspect)
 			end
-			local cf = CFrame.lookAt(base + v3(from), base + v3(to))
+			local star = Rules.Place(shot, shot.Light or "Robber", at)
+			if star and not shot.Base then
+				fill.CFrame = CFrame.new(v3(Rules.Fill(star, from)))
+			end
+			local cf = base * CFrame.lookAt(v3(from), v3(to)) * CFrame.Angles(0, 0, math.rad(roll))
 			if shot.Shake and not still then
 				cf *= CFrame.new(math.noise(clock * 9, 1) * shot.Shake * 2, math.noise(clock * 11, 2) * shot.Shake * 2, 0)
+			end
+			local land = if shot.Land and not still then Rules.Land(t, shot.Time, shot.Land) else 0
+			if land > 0 then -- os últimos segundos: a câmera vai virando a do jogo
+				local goal = hooks.Eye and hooks.Eye()
+				cf = if goal then cf:Lerp(goal, land) else cf
+				fov += (oldFov - fov) * land
 			end
 			eye.CameraType = Enum.CameraType.Scriptable
 			eye.CFrame = cf
@@ -644,41 +838,48 @@ function Opening.Prepare(budget: number): any?
 			})
 		end
 		alarm = edges
-		local total = UI.label({
-			Name = "Dinheiro", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.79), Size = UDim2.fromOffset(620, 92), Rotation = -2, Text = "$0",
-			Font = UI.TitleFont, TextColor3 = UI.Colors.Gold, StrokeThickness = 6, ZIndex = 4, Visible = false, Parent = screen,
-		})
-		UI.autoScale(total)
-		money = total
 		flash = UI.create("Frame", { Name = "Clarao", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 9, Parent = screen })
+		local shops = Workspace:FindFirstChild("Shops")
 		for _, shot in O.Shots do
-			if shot.Take then
-				local shops = Workspace:FindFirstChild("Shops")
-				local shop = shops and shops:FindFirstChild(shot.Take.Shop)
-				table.insert(undo, openDoor(shop))
-				table.insert(undo, hideLoot(shop, shot.Take.Slot))
+			if shot.Shop then
+				table.insert(undo, openDoor(shops and shops:FindFirstChild(shot.Shop)))
 			end
 		end
+		table.insert(undo, hushSigns())
 		ZoneLight.Hold(O.Clock)
+		NightLights.Hold(true)
 		scene.Frame(1, 0)
 	end
 
-	function scene.Play(done: (string?) -> ())
+	function scene.Play(list: Hooks?)
+		hooks = list or {}
 		local started, over = os.clock(), false
+		local total, last = Rules.Total(O.Shots), #O.Shots
+		local final = O.Shots[last]
+		local clear = 0 -- o segundo do último quadro em que a nuvem da troca já sumiu
+		for _, smoke in final.Smoke or {} do
+			clear = math.max(clear, smoke.To + smoke.Life)
+		end
+		local function stop(failed: string?)
+			over = true
+			if hooks.Done then
+				hooks.Done(failed)
+			end
+		end
 		connection = RunService.RenderStepped:Connect(function()
 			if over or cleared then
 				return
 			end
 			local now = os.clock() - started
 			local index, t = Rules.At(O.Shots, now)
-			local failed: string? = nil
-			if index then
-				local ok, err = pcall(scene.Frame, index, t, now)
-				failed = if ok then nil else tostring(err)
+			if not index then
+				index, t = last, final.Time + now - total -- acabou: a última imagem fica
 			end
-			if failed or not index then
-				over = true
-				done(failed)
+			local ok, err = pcall(scene.Frame, index, t, now)
+			if not ok then
+				stop(tostring(err))
+			elseif now >= total and not (hooks.Wait and hooks.Wait(now - total)) and (not late or t - late >= clear) then
+				stop(nil)
 			end
 		end)
 	end
@@ -691,11 +892,12 @@ function Opening.Prepare(budget: number): any?
 		if connection then
 			connection:Disconnect()
 		end
-		wail(false)
+		wail(0, 1)
 		for _, back in undo do
 			pcall(back)
 		end
 		pcall(ZoneLight.Hold, nil)
+		pcall(NightLights.Hold, nil)
 		for _, actor in actors do
 			for _, stop in actor.stops do
 				pcall(stop)

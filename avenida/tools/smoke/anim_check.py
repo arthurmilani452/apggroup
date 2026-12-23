@@ -19,7 +19,13 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = ("UISound", "Skin", "UIKit", "Juice", "BodyAnim", "FX", "Alarm", "EscapeFX", "ZoneLight", "Opening", "Cutscenes")
+MODULES = ("UISound", "Skin", "UIKit", "Juice", "BodyAnim", "FX", "Alarm", "EscapeFX", "ZoneLight", "NightLights", "Opening", "Cutscenes")
+
+
+def clip_count():
+    """Quantos clipes o jogo promete: um lugar de ID para cada um em Config.Animations (antes da tabela Guard, que é do Roblox)."""
+    text = game_check.read(os.path.join(game_check.SHARED, "Config.luau"))
+    return len(re.findall(r'(\w+) = "', text.split("Config.Animations = {", 1)[1].split("\n\tGuard = {", 1)[0]))
 
 
 def build_script():
@@ -82,6 +88,7 @@ _G.Tela = {
 	UserInputService = { TouchEnabled = true, KeyboardEnabled = false, MouseEnabled = false, GamepadEnabled = false, PreferredInput = Enum.PreferredInput.Touch, InputBegan = signal(), InputEnded = signal(), InputChanged = signal(),
 		GetLastInputType = function() return Enum.UserInputType.Touch end, GetPropertyChangedSignal = function() return signal() end },
 	RunService = { RenderStepped = frame, PreSimulation = pre, Heartbeat = RealRun.Heartbeat, IsClient = function() return true end, BindToRenderStep = function() end, UnbindFromRenderStep = function() end },
+	ProximityPromptService = { Enabled = true },
 }
 local pump = RealRun.Heartbeat:Connect(function(dt) pre:Fire(dt) frame:Fire(dt) end)
 local oldCamera = Workspace.CurrentCamera
@@ -456,7 +463,7 @@ def check(result):
         return v if isinstance(v, (int, float)) else default
 
     row(not get("err"), f"tudo roda sem erro {get('err') or ''}")
-    row(get("clips") == 19 and not get("still") and not get("stuck"), f"os {get('clips')} clipes mexem no R15 e no R6 e devolvem as juntas (parados: {get('still')}, tortos no fim: {get('stuck')})")
+    row(get("clips") == clip_count() and not get("still") and not get("stuck"), f"os {get('clips')} clipes mexem no R15 e no R6 e devolvem as juntas (parados: {get('still')}, tortos no fim: {get('stuck')})")
     row(get("connections") == 0 and get("connectionsEnd") == 0, f"boneco que some no meio não deixa nada ligado ({get('connections')}, {get('connectionsEnd')})")
     row(num("carry") > 25 and num("punchOver") > 25 and 0 <= num("carryBack") < 12, f"o soco toca por cima do malote e a pose do malote volta ({num('carry'):.0f}, {num('punchOver'):.0f}, {num('carryBack'):.1f})")
     row(num("dizzy") > 25 and get("noPunch") is True and 0 <= num("calm") < 1, f"nocaute: tontura, sem soco, e volta ao normal ({num('dizzy'):.0f}, {num('calm'):.2f})")

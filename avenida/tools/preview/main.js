@@ -8,6 +8,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const [W, H] = (new URLSearchParams(location.search).get('tamanho') || '1280x720').split('x').map(Number); // render.mjs --tamanho=LxA
 const LATITUDE = THREE.MathUtils.degToRad(41.73); // Lighting.GeographicLatitude padrão do Roblox
@@ -490,10 +491,11 @@ function puffLayer(list) {
 	}
 }
 
-async function placeSwaps() {
-	const swaps = DATA.swaps || [];
-	const cache = new Map();
+const templates = new Map(); // cada FBX é lido uma vez só
+async function placeSwaps(swaps, made = []) {
+	const cache = templates;
 	for (const name of new Set(swaps.map((s) => s.name))) {
+		if (cache.has(name)) continue;
 		try {
 			cache.set(name, await loadModel(name));
 		} catch (e) {
@@ -567,14 +569,18 @@ async function placeSwaps() {
 		inst.rotation.y = THREE.MathUtils.degToRad(s.yaw + (way ? way * s.door.turn : 0));
 		// a âncora inclinada (o trecho do varal, Task 21): CFrame.Angles(0, yaw, tilt) = a ordem XYZ do three com x = 0
 		if (s.tilt) inst.rotation.z = THREE.MathUtils.degToRad(s.tilt);
+		if (s.rot) inst.quaternion.setFromRotationMatrix(turnOf(s.rot)); // nos quadros das cenas: o giro inteiro, por linhas
 		// Model3DScale: um número (a mesma escala nos 3 eixos) ou [x, y, z], cada eixo do frame do modelo (como o Swaps)
 		if (Array.isArray(s.scale)) inst.scale.set(...s.scale);
 		else inst.scale.multiplyScalar(s.scale);
 		scene.add(inst);
+		made.push(inst);
 		hidden.add(s.model);
 	}
 	return hidden;
 }
+
+const turnOf = (r) => new THREE.Matrix4().set(r[0], r[1], r[2], 0, r[3], r[4], r[5], 0, r[6], r[7], r[8], 0, 0, 0, 0, 1);
 
 // Chão em xadrez: uma placa fina por região, com o PNG de avenida/art/checker repetido a cada `tile` studs (a Texture do Roblox)
 async function checkerLayer(list) {
@@ -1321,7 +1327,7 @@ async function load() {
 		DATA.texts.push(...c.texts);
 		DATA.lights.push(...c.lights);
 	}
-	const hidden = await placeSwaps(); // as peças em blocos de uma âncora com modelo carregado somem
+	const hidden = await placeSwaps(DATA.swaps || []); // as peças em blocos de uma âncora com modelo carregado somem
 	puffLayer(DATA.puffs);
 	// ?caixa= (Task 8, posado): o Register e a RegisterScreen somem, como o Shops.dressRegister faz quando põe o modelo Caixa
 	const robbedParts = new Set();
@@ -1555,7 +1561,7 @@ function setLighting(v) {
 		}
 	}
 	const alarmTint = A && A.siren ? rgb3(A.siren.Tint) : null;
-	extraLights.push(...sirenLights);
+	extraLights.push(...sirenLights, ...(v.lights || []));
 	const near = [...extraLights, ...DATA.lights].filter((l) => !l[6] || NIGHT)
 		.map((l) => [l, look.distanceTo(new THREE.Vector3(l[0], l[1], l[2])) - (tinted.has(l) || extraLights.includes(l) ? 1e4 : 0)])
 		.filter((a) => a[1] < 260).sort((a, b) => a[1] - b[1]).slice(0, NIGHT ? 28 : 12);
@@ -1617,6 +1623,78 @@ window.view = (name) => {
 	if (DEBUG) document.getElementById('label').textContent = name;
 	return true;
 };
+
+// ---------------------------------------------------------------- quadros de cena (render.mjs --quadros=<arquivo>; quem monta é o abertura.py)
+// Um quadro é uma câmera (pos, look, fov e roll em graus) e o que a cena põe por cima do mesmo mapa: parts (as mesmas filas do mapa, e a forma
+// 5 = caixa de cantos redondos, com o raio no fim), swaps (modelos, com o giro inteiro em rot), lights, texts, cones (o facho de um farol:
+// { from, to, r0, r1, color, alpha }) e spots (a luz que ele faz no chão: { from, to, color, power, angle }). O mapa só é montado uma vez.
+let stagePieces = [];
+function stagePart(p) {
+	const [shape, x, y, z, ...r] = p;
+	const size = [p[13], p[14], p[15]];
+	const mat = material(p[17], p[18]).clone();
+	mat.userData.neon = p[17] === 'Neon';
+	mat.color.setHex(p[16], THREE.SRGBColorSpace);
+	if (p[17] === 'Neon') mat.color.multiplyScalar(1.5);
+	const round = shape === 5;
+	const mesh = new THREE.Mesh(round ? new RoundedBoxGeometry(...size, 5, Math.min(p[20] ?? 0.2, Math.min(...size) / 2 - 1e-3)) : GEO[shape], mat);
+	mesh.matrixAutoUpdate = false;
+	mesh.matrix.copy(turnOf(r)).setPosition(x, y, z);
+	if (!round) mesh.matrix.scale(new THREE.Vector3(...size));
+	mesh.castShadow = p[19] === 1 && p[18] < 0.5 && p[17] !== 'Neon';
+	mesh.receiveShadow = p[17] !== 'Neon' && p[18] < 0.5;
+	if (p[18] > 0) mesh.renderOrder = 3;
+	return mesh;
+}
+
+function stageCone(c) {
+	const a = new THREE.Vector3(...c.from), b = new THREE.Vector3(...c.to);
+	const geo = new THREE.CylinderGeometry(c.r0, c.r1, a.distanceTo(b), 40, 12, true);
+	const color = new THREE.Color(`#${c.color}`), half = a.distanceTo(b) / 2, tone = [];
+	const at = geo.getAttribute('position');
+	for (let i = 0; i < at.count; i++) { // apaga até c.end (0 a 1) na ponta, como a transparência do Beam
+		const k = 1 - (1 - (c.end ?? 0)) * (half - at.getY(i)) / (2 * half);
+		tone.push(color.r * k, color.g * k, color.b * k);
+	}
+	geo.setAttribute('color', new THREE.Float32BufferAttribute(tone, 3));
+	const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: c.alpha, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+	mat.userData.neon = true;
+	const mesh = new THREE.Mesh(geo, mat);
+	mesh.position.copy(a).lerp(b, 0.5);
+	mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a.clone().sub(b).normalize());
+	mesh.renderOrder = 4;
+	return mesh;
+}
+
+window.quadro = async (f) => {
+	for (const o of stagePieces) scene.remove(o);
+	stagePieces = [];
+	for (const p of f.parts || []) stagePieces.push(stagePart(p));
+	for (const c of f.cones || []) stagePieces.push(stageCone(c));
+	for (const t of f.texts || []) stagePieces.push(textMesh(t));
+	for (const o of stagePieces) scene.add(o);
+	await placeSwaps(f.swaps || [], stagePieces);
+	const v = { pos: new THREE.Vector3(...f.pos), target: new THREE.Vector3(...f.look), lights: f.lights };
+	camera.fov = f.fov || 70;
+	camera.updateProjectionMatrix();
+	camera.position.copy(v.pos);
+	camera.lookAt(v.target);
+	camera.rotateZ(THREE.MathUtils.degToRad(f.roll || 0));
+	camera.updateMatrixWorld();
+	sky.position.copy(camera.position);
+	setLighting(v);
+	for (const s of f.spots || []) { // o farol do helicóptero: { from, to, color, power, angle }
+		const spot = new THREE.SpotLight(new THREE.Color(`#${s.color}`), s.power, 0, THREE.MathUtils.degToRad(s.angle), 0.25, 1);
+		spot.position.set(...s.from);
+		spot.target.position.set(...s.to);
+		pointLights.push(spot, spot.target);
+		scene.add(spot, spot.target);
+	}
+	renderFrame();
+	renderer.getContext().finish();
+	return true;
+};
+
 // câmeras extras (só quando pedidas pelo nome): fachadas das lojas, vistas de cima e as das bases
 const EXTRA = /^(loja_|topo_|casa\d|portao$|cercas$|farm$|cofre$|bases_cima$|aberta$|portao_aberto$)/;
 window.viewNames = () => Object.keys(views()).filter((n) => !EXTRA.test(n));

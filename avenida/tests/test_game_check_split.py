@@ -1,8 +1,13 @@
-"""O game_check.py roda em DUAS execuções (conferências e specs) para caber no limite de 1 MiB do Open Cloud.
-Usa as funções build_* de verdade, sem rede."""
+"""O game_check.py roda em execuções separadas (as conferências e os specs, que se dividem quando não cabem) para caber no limite de
+1 MiB do Open Cloud. Usa as funções build_* de verdade, sem rede."""
+import json
 import os
 import re
+import shutil
+import subprocess
 import sys
+
+import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools", "smoke"))
 
@@ -22,44 +27,93 @@ def pure_specs():
     return out
 
 
+def between(script, start, end):
+    m = re.search(rf"local {start} = \{{(.*?)\nlocal {end}", script, re.S)
+    return re.findall(r'^\{ "(\w+)", \[=+\[', m.group(1) if m else "", re.M)
+
+
 def spec_names(script):
-    m = re.search(r"local SPEC_SOURCES = \{(.*?)\nlocal SPEC_FILES", script, re.S)
-    return set(re.findall(r'^\t\{ "(\w+)", \[=+\[', m.group(1) if m else "", re.M))
+    return between(script, "SPEC_SOURCES", "SPEC_FILES")
 
 
-def test_every_pure_spec_is_in_the_specs_script_and_not_in_the_checks_script():
-    names = set(pure_specs())
+def test_every_pure_spec_is_in_one_specs_script_and_not_in_the_checks_script():
+    names = pure_specs()
     assert len(names) >= 10
-    assert spec_names(game_check.build_specs_script()) == names
+    assert sorted(n for script in game_check.build_specs_scripts() for n in spec_names(script)) == names  # todos, uma vez só
     checks = game_check.build_checks_script()
     assert "SPEC_SOURCES" not in checks and "SPEC_FILES" not in checks
     assert "GameCheckSpecs" not in checks
     for name in names:
-        assert f'"{name}", [' not in checks  # nem o texto do spec: nenhuma das duas partes do script de conferências
+        assert f'"{name}", [' not in checks  # nem o texto do spec na corrida das conferências
 
 
-def test_lune_specs_stay_out_of_both_scripts():
+def test_lune_specs_stay_out_of_every_script():
     lune = [e[:-5] for e in os.listdir(TESTS) if e.endswith("_spec.luau")
             and '"@lune/' in open(os.path.join(TESTS, e), encoding="utf-8").read()]
-    for script in (game_check.build_specs_script(), game_check.build_checks_script()):
+    for script in game_check.build_specs_scripts() + [game_check.build_checks_script()]:
         for name in lune:
             assert f'{{ "{name}", [' not in script
 
 
 def test_each_script_is_under_the_size_limit():
-    for name, script in (("conferências", game_check.build_checks_script()), ("specs", game_check.build_specs_script())):
+    for name, script in [("conferências", game_check.build_checks_script())] + [("specs", s) for s in game_check.build_specs_scripts()]:
         size = len(script.encode("utf-8"))
         assert size < game_check.SIZE_LIMIT, f"a corrida {name} tem {size} bytes"
     assert game_check.SIZE_LIMIT < 1_048_576
 
 
+def test_the_checks_script_carries_what_the_server_asks_for():
+    """Do Shared, a corrida das conferências leva tudo o que os sistemas pedem (e o que esses pedem); o que é só das telas fica fora."""
+    inside = set(between(game_check.build_checks_script(), "SHARED_SOURCES", "GAME_SOURCES"))
+    every = dict(game_check.modules(game_check.SHARED))
+    texts = [t for _, t in game_check.modules(game_check.GAME)] + [every[name] for name in inside]
+    asked = {name for t in texts for name in re.findall(r'require\([\w.]+\.(\w+)\)', t)} & set(every)
+    assert len(asked) > 20 and "Config" in asked and asked <= inside
+    assert "BodyClips" not in inside and "OpeningRules" not in inside
+
+
+def test_the_specs_split_when_they_do_not_fit(monkeypatch):
+    """Com o limite apertado saem mais corridas, todas dentro dele, e nenhum spec se perde nem se repete."""
+    monkeypatch.setattr(game_check, "SIZE_LIMIT", 850_000)
+    scripts = game_check.build_specs_scripts()
+    assert len(scripts) > 1 and max(len(s.encode("utf-8")) for s in scripts) < 850_000
+    assert sorted(n for script in scripts for n in spec_names(script)) == pure_specs()
+
+
+def test_slim_does_not_change_the_code(tmp_path):
+    """O corte de comentários e recuo dá o mesmo bytecode, com os mesmos números de linha, em todo fonte do jogo e em todo spec."""
+    lune = shutil.which("lune") or next((p for p in [os.path.expanduser("~/.local/bin/lune")] if os.path.exists(p)), None)
+    if not lune:
+        pytest.skip("lune não instalado")
+    texts = {}
+    for folder in (os.path.join(TESTS, "..", "src"), TESTS):
+        for base, _, files in os.walk(folder):
+            for name in files:
+                if name.endswith(".luau"):
+                    text = game_check.read(os.path.join(base, name))
+                    texts[os.path.join(base, name)] = [text, game_check.slim(text)]
+    assert len(texts) > 100 and sum(len(b) for _, b in texts.values()) < 0.8 * sum(len(a) for a, _ in texts.values())
+    (tmp_path / "textos.json").write_text(json.dumps(texts), encoding="utf-8")
+    (tmp_path / "compara.luau").write_text(
+        'local fs, luau, serde, process = require("@lune/fs"), require("@lune/luau"), require("@lune/serde"), require("@lune/process")\n'
+        'local options = { optimizationLevel = 1, debugLevel = 1, coverageLevel = 0 }\n'
+        'for name, pair in serde.decode("json", fs.readFile(process.args[1])) do\n'
+        '\tif luau.compile(pair[1], options) ~= luau.compile(pair[2], options) then print("MUDOU", name) end\n'
+        'end\nprint("fim")\n', encoding="utf-8")
+    out = subprocess.run([lune, "run", str(tmp_path / "compara.luau"), str(tmp_path / "textos.json")], capture_output=True, text=True)
+    assert out.returncode == 0 and out.stdout.strip() == "fim", out.stdout[-2000:] + out.stderr[-2000:]
+
+
 def test_the_specs_script_carries_what_the_specs_read():
-    script = game_check.build_specs_script()
-    _, files, game = game_check.specs()
-    for path in files:
-        assert f'[{__import__("json").dumps(path)}]' in script
+    for script in game_check.build_specs_scripts():
+        names = spec_names(script)
+        _, files, game = game_check.specs([item for item in game_check.spec_texts() if item[0] in names])
+        for path in files:
+            assert f"[{json.dumps(path)}]" in script
+        assert set(between(script, "GAME_SOURCES", "SPEC_SOURCES")) == game
+        assert "Config" in between(script, "SHARED_SOURCES", "FIRST_SOURCES")  # o Shared vai inteiro
+    _, _, game = game_check.specs()
     assert "Feedback" in game and "Registry" in game  # require("ServerScriptService/Game/Feedback") e o que ele requer
-    assert "Config" in script  # o Shared vai inteiro
 
 
 def test_size_guard_names_the_run_and_its_size():
@@ -99,8 +153,4 @@ def test_embedded_game_modules_have_their_game_dependencies_embedded():
     for name in game:
         for dep in game_check.game_requires(game_check.read(os.path.join(game_check.GAME, name + ".luau"))):
             assert dep in game, f"{name} requer {dep}, que não vai na corrida dos specs"
-    script = game_check.build_specs_script()
-    m = re.search(r"local GAME_SOURCES = \{(.*?)\nlocal SPEC_SOURCES", script, re.S)
-    embedded = set(re.findall(r'^\t\{ "(\w+)", \[=+\[', m.group(1), re.M))
-    assert embedded == game
-    assert "Tutorial" not in embedded or "Registry" in embedded
+    assert "Tutorial" not in game or "Registry" in game

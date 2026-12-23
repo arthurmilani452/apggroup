@@ -1622,6 +1622,74 @@ Clips.SewerUp = {
 }
 
 ---------------------------------------------------------------------
+-- A cena de abertura (Config.Opening): o salto por cima da câmera e a espiada com a tampa do bueiro na cabeça
+---------------------------------------------------------------------
+
+-- salto de barreira com o saco nas costas: pega impulso, abre as pernas no ar com um braço para o céu e cai correndo (a altura é a do Hop)
+Clips.Leap = {
+	Length = 0.84,
+	Priority = FALL,
+	In = 0.06,
+	Out = 0.12,
+	Keys = {
+		{ T = 0, Pose = {
+			Root = { -14, 0, 0, 0, -0.35, 0 }, Waist = { -16, 0, 0 }, Neck = { 18, 0, 0 },
+			RightShoulder = { 34, 0, 6 }, RightElbow = { 126, 0, 0 }, LeftShoulder = { -52, 0, -14 }, LeftElbow = { 46, 0, 0 },
+			RightHip = { 62, 0, 4 }, RightKnee = { -84, 0, 0 }, RightAnkle = { 14, 0, 0 },
+			LeftHip = { 8, 0, -4 }, LeftKnee = { -46, 0, 0 }, LeftAnkle = { 24, 0, 0 },
+		} },
+		{ T = 0.2, Ease = "Out", Pose = {
+			Root = { 6, 0, 4, 0, 0, 0 }, Waist = { 4, 14, 0 }, Neck = { 6, -8, 0 },
+			RightShoulder = { 40, 0, 8 }, RightElbow = { 122, 0, 0 }, LeftShoulder = { 150, 0, -26 }, LeftElbow = { 18, 0, 0 },
+			RightHip = { 96, 0, 8 }, RightKnee = { -62, 0, 0 }, RightAnkle = { -8, 0, 0 },
+			LeftHip = { -34, 0, -6 }, LeftKnee = { -38, 0, 0 }, LeftAnkle = { -30, 0, 0 },
+		} },
+		{ T = 0.44, Ease = "InOut", Pose = {
+			Root = { -4, 0, 6, 0, 0.1, 0 }, Waist = { -8, 18, 0 }, Neck = { 8, -14, 0 },
+			LeftShoulder = { 166, 0, -34 }, LeftElbow = { 8, 0, 0 },
+			RightHip = { 88, 0, 10 }, RightKnee = { -16, 0, 0 }, RightAnkle = { 10, 0, 0 },
+			LeftHip = { -52, 0, -10 }, LeftKnee = { -44, 0, 0 }, LeftAnkle = { -34, 0, 0 },
+		} },
+		{ T = 0.7, Ease = "InOut", Pose = {
+			Root = { -12, 0, 2, 0, 0, 0 }, Waist = { -14, 6, 0 }, Neck = { 14, -6, 0 },
+			LeftShoulder = { 92, 0, -30 }, LeftElbow = { 40, 0, 0 },
+			RightHip = { 44, 0, 6 }, RightKnee = { -22, 0, 0 }, RightAnkle = { 0, 0, 0 },
+			LeftHip = { 12, 0, -6 }, LeftKnee = { -70, 0, 0 }, LeftAnkle = { -10, 0, 0 },
+		} },
+		{ T = 0.84, Ease = "In", Pose = {
+			Root = { -16, 0, 0, 0, -0.4, 0 }, Waist = { -18, 0, 0 }, Neck = { 16, 0, 0 },
+			LeftShoulder = { 26, 0, -8 }, LeftElbow = { 90, 0, 0 },
+			RightHip = { 34, 0, 4 }, RightKnee = { -58, 0, 0 }, RightAnkle = { 22, 0, 0 },
+			LeftHip = { 52, 0, -4 }, LeftKnee = { -92, 0, 0 }, LeftAnkle = { 10, 0, 0 },
+		} },
+	},
+}
+
+-- só os olhos para fora do bueiro, as mãos na beirada: olha para um lado, para o outro, leva um susto e some
+Clips.SewerPeek = {
+	Length = 1.4,
+	Priority = FALL,
+	In = 0,
+	Out = 0,
+	Keys = {
+		{ T = 0, Pose = {
+			Root = { 0, 0, 0, 0, -5.6, 0 }, Waist = { 0, 0, 0 }, Neck = { 0, 0, 0 },
+			RightShoulder = { 100, 0, 22 }, RightElbow = { 26, 0, 0 }, RightWrist = { -40, 0, 0 },
+			LeftShoulder = { 100, 0, -22 }, LeftElbow = { 26, 0, 0 }, LeftWrist = { -40, 0, 0 },
+			RightHip = { 6, 0, 2 }, RightKnee = { -12, 0, 0 }, LeftHip = { 6, 0, -2 }, LeftKnee = { -12, 0, 0 },
+		} },
+		{ T = 0.18, Ease = "Out", Pose = { Root = { 0, 0, 0, 0, -3.7, 0 } } },
+		{ T = 0.36, Ease = "InOut", Pose = { Root = { 0, 0, 0, 0, -3.75, 0 }, Waist = { 0, 14, 0 }, Neck = { 0, 44, -4 } } },
+		{ T = 0.52, Ease = "Hold", Pose = { Waist = { 0, 14, 0 }, Neck = { 0, 44, -4 } } },
+		{ T = 0.72, Ease = "InOut", Pose = { Root = { 0, 0, 0, 0, -3.65, 0 }, Waist = { 0, -14, 0 }, Neck = { 0, -44, 4 } } },
+		{ T = 0.86, Ease = "Hold", Pose = { Root = { 0, 0, 0, 0, -3.65, 0 }, Waist = { 0, -14, 0 }, Neck = { 0, -44, 4 } } },
+		{ T = 0.94, Ease = "Out", Pose = { Root = { 0, 0, 0, 0, -3.4, 0 } } },
+		{ T = 1.12, Ease = "In", Pose = { Root = { 0, 0, 0, 0, -7.5, 0 }, Waist = { 0, 0, 0 }, Neck = { 14, 0, 0 } } },
+		{ T = 1.4, Ease = "Hold", Pose = { Root = { 0, 0, 0, 0, -7.5, 0 } } },
+	},
+}
+
+---------------------------------------------------------------------
 -- ESCAPOU!: dois socos no ar (só braços e tronco: quem escapou costuma continuar correndo)
 ---------------------------------------------------------------------
 
@@ -3482,71 +3550,144 @@ Config.Cutscenes = {
 	Escaped = { Seconds = 1.5, Pull = 0.75, Up = 2.5, Size = 84, Y = 0.28, Fade = 0.3 },
 }
 
--- A cena de abertura (StarterPlayerScripts/Opening; as contas no Shared/OpeningRules): passa uma vez, para quem entra pela primeira vez
--- (Tutorial = 0), antes do título. Roube, fuja, fique rico, com o próprio jogador de ladrão, no mapa de verdade. Tudo só na tela dele.
--- Prepare = o máximo que espera montar os bonecos (s; ainda debaixo da tela de carregamento); TitleStay = sem tocar em nada, o título
--- depois da cena fecha sozinho (s); Clock = a hora do dia durante a cena; Cast = os atores; Shots = os quadros, na ordem:
---   Time (s); Verb = a palavra grande e Color a do estouro dela; Camera From -> To (mundo), Fov em graus; Still = o segundo mostrado com
---   "menos movimento" (tudo parado); Actors: Path = { segundo, x, y, z }, Yaw = giro parado (graus), Clips = Shared/BodyClips;
---   Props = os modelos do Blender que entram só na cena (Turn = o giro que deixa a frente do modelo para onde ele vai); Take = o item
---   que sai do lugar dele na loja (o de verdade só fica escondido na tela, enquanto isso)
--- O quadro "rico" é montado num gramado no céu (Stage; Hills = os morros do fundo: x, z, raio, quanto afunda): a base de verdade pode
--- estar com dono.
+-- A cena de abertura (StarterPlayerScripts/Opening; as contas no Shared/OpeningRules): a fuga da polícia que passa uma vez, para quem entra
+-- pela primeira vez (Tutorial = 0). Rouba a joalheria, foge pela avenida, some no bueiro, sai na frente da própria base e a câmera desce até
+-- virar a do jogo, sem corte e sem JOGAR. Tudo só na tela dele, no mapa de verdade.
+-- Prepare = o máximo que espera montar os bonecos (s; ainda debaixo da tela de carregamento); TitleStay = se a cena falhar no meio, o título
+--   de sempre fecha sozinho depois de tanto (s); Late = depois do fim, quanto a última imagem ainda espera o boneco nascer (s);
+-- Clock = a hora do dia dos quadros da avenida (na base já é a do jogo: ele passou a noite no esgoto); Bar = as faixas pretas (parte da altura);
+--   Flash = o clarão entre dois quadros; Word = quanto a palavra fica (s) e WordY = a altura dela;
+-- Siren = de quanto em quanto tempo o giroflex troca de lado, e Glow = a luz dele; Fill = a luz que anda com ele na avenida;
+-- Cops = os policiais; Bag = o saco nas costas (tamanho, e o lugar do fundo dele no tronco); Cover = a nuvem da troca cobre o boneco em tanto (s);
+-- Eye = a câmera do Roblox atrás de quem acabou de nascer (Back studs, Up acima do meio do boneco, Tilt graus para baixo): a cena acaba nela.
+-- Shots = os quadros, na ordem:
+--   Time (s); Verb = a palavra grande (Word = quanto ela fica neste quadro); Still = o segundo mostrado com "menos movimento" (tudo parado);
+--   Shake = a tremida (studs); Light = em quem a luz da avenida fica (sem ele: no ladrão); Shop = a loja com a porta aberta desde o começo
+--   Base = as posições são do terreno da pessoa (x = direita e -z = a casa, para quem chega pela praça), e não do mundo
+--   Join = emenda no quadro anterior sem clarão (a mesma câmera segue andando)
+--   Camera = { { segundo, posição, alvo, lente, tombo }, ... }, uma curva só; Star = quem não pode sair da tela em pé ({ x, z })
+--   Actors: Path = { segundo, x, y, z, giro? }; Hop = { de, até, altura } no ar; Clips = Shared/BodyClips
+--   Props = os modelos do Blender que entram só na cena: Path com o giro no fim (90 = anda para -X), Turn = o giro que deixa a frente do modelo
+--     para onde ele vai, Tilt = { bico, asa }, Spin = { peça, ponto, eixo, voltas por segundo } (o spin_axes do models.json); Optional = a cena
+--     passa sem ele
+--   Smoke, Sparks e Cash = a fumaça dos pneus, as faíscas e as notas que caem do saco: Who = de quem saem (as contas no OpeningRules)
+--   Lid = a tampa do bueiro; Beam = o farol do helicóptero: Who e At = de onde sai, Path = por onde o círculo de luz passa, Wide = o raio dele
+--   Wail = o volume da sirene (vezes o de sempre), ou { { segundo, volume, tom }, ... }; Alarm = desde que segundo a borda vermelha pulsa, e
+--     Lamps = as luzes vermelhas dele; Land = nos últimos segundos a câmera vai virando a do jogo; Logo = { de, até };
+--   Swap = a nuvem que troca o ator pelo boneco de verdade (o From da fumaça dela é o mesmo)
 Config.Opening = {
-	Prepare = 4, TitleStay = 8, Clock = 15.6, DisplayOrder = 29, Fov = 58, Flash = 0.16,
-	Cast = { Robber = { Bag = true }, Cop1 = { Cop = true }, Cop2 = { Cop = true }, Cop3 = { Cop = true } },
-	Stage = { 0, 900, 0 },
-	Hills = { { -95, -150, 95, 62 }, { 60, -190, 120, 78 }, { 170, -120, 80, 50 }, { -210, -90, 90, 58 } },
+	Prepare = 4, TitleStay = 8, Late = 5, Clock = 19.4, DisplayOrder = 29, Bar = 0.06, Flash = 0.16, Word = 1.35, WordY = 0.2,
+	Siren = 0.3, Glow = { Range = 24, Brightness = 3 }, Fill = { Color = { 255, 233, 207 }, Range = 28, Brightness = 1.2 },
+	Cops = 3, Bag = { Scale = 1.45, At = { 0, -1.18, 1.45 } }, Cover = 0.07, Eye = { Back = 12.5, Up = 1.5, Tilt = 15 },
+	Pool = { Puffs = 66, Sparks = 22, Cash = 32 }, -- quantas nuvens, faíscas e notas a cena tem guardadas ("gráficos leves": metade)
+	Note = { 1.5, 0.09, 0.8 }, Mark = { Wide = 0.64, Tall = 0.8 }, -- o tamanho do logo na cena: deitado, a placa com o nome (e a estrela dela) fica livre embaixo dele
 	Shots = {
-		{ -- a avenida, a joalheria e o ladrão correndo para a porta
-			Id = "loja", Time = 1.9, Still = 1.1, Verb = "OPENING_ROB", Sounds = { { 0, "Heist" } },
-			Camera = { From = { Pos = { 1034, 12, -12 }, Look = { 992, 10.5, 24 } }, To = { Pos = { 1013, 5, -2 }, Look = { 994, 8.5, 26 } }, Ease = "Out" },
-			Actors = { { Who = "Robber", Path = { { 0, 1021, 0.12, 5 }, { 1, 997, 0.12, 9 }, { 1.9, 995, 0.3, 27 } } } },
+		{ -- a saída: o alarme tocando, e ele pula por cima da câmera com o saco, as notas voando
+			Id = "saida", Time = 1.9, Still = 1.36, Verb = "OPENING_ROB", Word = 0.98, Shop = "Joalheria", Alarm = 0, Wail = 1, Shake = 0.05,
+			Lamps = { { 985, 13, 20 }, { 1005, 13, 20 }, { 995, 12, 36 } },
+			Sounds = { { 0, "Heist" }, { 1, "Boing" } },
+			Camera = {
+				{ 0, { 998, 1.5, 11.6 }, { 995, 5.2, 26 }, 60, 6 },
+				{ 0.85, { 997.2, 1.2, 11.8 }, { 995, 6.4, 22 }, 64, 3 },
+				{ 1.35, { 996.8, 1, 11.8 }, { 994.9, 11.5, 17.5 }, 76, -2 },
+				{ 1.9, { 996.4, 0.9, 11.8 }, { 994.8, 14.5, 12.4 }, 84, -7 },
+			},
+			Actors = { { Who = "Robber", Path = { { 0, 996, 0.3, 37 }, { 0.85, 995.3, 0.3, 22.4 }, { 1.9, 994.8, 0.12, 4 } }, Hop = { { 0.98, 1.92, 5.2 } },
+				Clips = { { Name = "Leap", T = 0.94, Seconds = 0.92 } } } },
+			Cash = { { Who = "Robber", From = 0.05, To = 1.9, Every = 0.055, Life = 1.7, At = { { 0, 4.2, 1.4 } }, Up = 13, Back = 9, Wide = 9, Fall = 5.5, Floor = 0.36 } },
 		},
-		{ -- a coroa sai do pedestal para o saco, e o alarme toca
-			Id = "coroa", Time = 2.1, Still = 0.6, Verb = "OPENING_ROB", Sounds = { { 1.1, "Grab_Epico" } },
-			Camera = { From = { Pos = { 1005.5, 8.6, 58 }, Look = { 993.5, 4.6, 65.5 } }, To = { Pos = { 1002.6, 6.8, 59.6 }, Look = { 993.8, 4.6, 64.5 } }, Ease = "InOut" },
-			Actors = { { Who = "Robber", Path = { { 0, 985, 0.2, 57 }, { 0.45, 994.6, 0.2, 62.6 }, { 1.45, 994.6, 0.2, 62.61 }, { 2.1, 983, 0.2, 54 } }, Face = { 995, 67 },
-				Clips = { { Name = "GrabCash", T = 0.45, Seconds = 0.9 } } } },
-			Take = { Model = "ItemCoroa", Shop = "Joalheria", Slot = 5, At = { 995, 4.25, 67 }, To = { 994.6, 3.7, 61.5 }, Leave = 0.65, Land = 1.1, Lift = 2.4 },
-			Alarm = 1.1,
-		},
-		{ -- a fuga pela avenida: o saco nas costas, três policiais e a viatura atrás
-			Id = "rua", Time = 2.3, Still = 1.1, Verb = "OPENING_RUN", Shake = 0.09, Alarm = 0,
-			Camera = { From = { Pos = { 782.5, 3.3, -10 }, Look = { 769.5, 5.6, 1 } }, To = { Pos = { 831.5, 2.9, -9 }, Look = { 818.5, 5.5, 1.2 } } },
+		{ -- a perseguição: a câmera corre ao lado, e duas viaturas entram derrapando
+			Id = "fuga", Time = 2.5, Still = 1.45, Verb = "OPENING_RUN", Wail = 1, Shake = 0.07,
+			Camera = {
+				{ 0, { 955, 2.4, -10.8 }, { 966, 4.6, 1.5 }, 54, 4 },
+				{ 1.25, { 931.5, 2.8, -10.8 }, { 942.6, 4.4, 1 }, 52, 0 },
+				{ 2.5, { 906.6, 3.2, -10.6 }, { 918, 4.2, 1.2 }, 50, -3 },
+			},
 			Actors = {
-				{ Who = "Robber", Path = { { 0, 775, 0.12, -1 }, { 2.3, 824, 0.12, -1 } }, Clips = { { Name = "Carry", T = 0 } } },
-				{ Who = "Cop1", Path = { { 0, 765, 0.12, 3 }, { 2.3, 815, 0.12, 3 } } },
-				{ Who = "Cop2", Path = { { 0, 762.5, 0.12, -2.4 }, { 2.3, 812.5, 0.12, -2.4 } } },
-				{ Who = "Cop3", Path = { { 0, 760, 0.12, 6.4 }, { 2.3, 810, 0.12, 6.4 } } },
+				{ Who = "Robber", Path = { { 0, 962, 0.12, 1 }, { 1.25, 938, 0.12, -1.2 }, { 2.5, 914, 0.12, 0.6 } } },
+				{ Who = "Cop1", Path = { { 0, 974, 0.12, 5 }, { 2.5, 924.5, 0.12, 4.6 } } },
+				{ Who = "Cop2", Path = { { 0, 977.5, 0.12, -1.4 }, { 2.5, 928, 0.12, -2.2 } } },
+				{ Who = "Cop3", Path = { { 0, 981, 0.12, 2 }, { 2.5, 932, 0.12, 1.6 } } },
 			},
-			Props = { { Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 748, 0.12, -6 }, { 2.3, 804, 0.12, -6 } } } },
+			Props = {
+				{ Id = "Viatura1", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 993, 0.12, 4, 58 }, { 0.7, 970.5, 0.12, 10.5, 50 }, { 1.4, 950, 0.12, 9.8, 78 }, { 2.5, 927.5, 0.12, 8.6, 92 } } },
+				{ Id = "Viatura2", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 1004, 0.12, -1, 98 }, { 0.8, 980, 0.12, -7, 134 }, { 1.6, 957, 0.12, -6.4, 108 }, { 2.5, 934.5, 0.12, -6, 90 } } },
+			},
+			Smoke = {
+				{ Who = "Viatura1", From = 0, To = 1.8, Every = 0.045, Life = 0.7, At = { { -1.9, 0.2, 3 }, { 1.9, 0.2, 3 } }, Size = { 0.7, 2.3 }, Wide = 1.5, Rise = 1.1 },
+				{ Who = "Viatura2", From = 0, To = 1.9, Every = 0.045, Life = 0.7, At = { { -1.9, 0.2, 3 }, { 1.9, 0.2, 3 } }, Size = { 0.7, 2.3 }, Wide = 1.5, Rise = 1.1 },
+			},
+			Cash = { { Who = "Robber", From = 0, To = 2.5, Every = 0.14, Life = 1.4, At = { { 0, 4.2, 1.4 } }, Up = 9, Back = 6, Wide = 5, Fall = 5.5, Floor = 0.2 } },
 		},
-		{ -- a casca de banana: o primeiro policial escorrega
-			Id = "casca", Time = 1.7, Still = 0.95, Verb = "OPENING_RUN", Alarm = 0, Sounds = { { 0.7, "Slip" } },
-			Camera = { From = { Pos = { 893, 3, 17 }, Look = { 896, 5, 0 } }, To = { Pos = { 899, 2.6, 15.5 }, Look = { 902.5, 4.7, 0 } }, Ease = "InOut" },
+		{ -- a casca de banana: ele joga, a viatura da frente roda e para na cara da câmera
+			Id = "casca", Time = 1.9, Still = 0.62, Light = "Viatura1", Wail = 1, Shake = 0.06, Sounds = { { 0.5, "Slip" }, { 1.5, "Hit_PeDeCabra" } },
+			Camera = {
+				{ 0, { 919.5, 1.15, -11.5 }, { 930.5, 4, 1.5 }, 52, -3 },
+				{ 0.8, { 918.8, 1.2, -12 }, { 928.5, 3.6, 0 }, 52, 2 },
+				{ 1.9, { 918, 1.6, -12.6 }, { 924.6, 3, -4 }, 54, 5 },
+			},
 			Actors = {
-				{ Who = "Robber", Path = { { 0, 893, 0.12, 0 }, { 1.7, 925, 0.12, 0 } }, Clips = { { Name = "Carry", T = 0 } } },
-				{ Who = "Cop1", Path = { { 0, 883, 0.12, 0.4 }, { 0.7, 898, 0.12, 0.4 }, { 1.05, 901.5, 0.12, 0.4 } }, Clips = { { Name = "Slip", T = 0.68, Seconds = 2.4 } } },
-				{ Who = "Cop2", Path = { { 0, 876, 0.12, -3 }, { 1.05, 892, 0.12, -3 } } },
+				{ Who = "Robber", Path = { { 0, 935, 0.12, 1.6 }, { 1.9, 899, 0.12, 4 } } },
+				{ Who = "Cop1", Path = { { 0, 953, 0.12, 6.5 }, { 1.9, 933, 0.12, 8 } } },
+				{ Who = "Cop2", Path = { { 0, 958, 0.12, 9 }, { 1.9, 938, 0.12, 5 } } },
 			},
-			Props = { { Model = "CascaBanana", Path = { { 0, 898, 0.12, 0.4 } } } },
+			Props = {
+				{ Model = "CascaBanana", Path = { { 0, 935.4, 4.6, 1.6, 0 }, { 0.2, 935.6, 3.2, 1.1, 90 }, { 0.36, 934.4, 0.12, 0.8, 160 }, { 0.52, 934.4, 0.12, 0.8, 160 }, { 0.86, 927, 5.4, -5, 600 }, { 1.25, 919, 0.12, -15, 900 } } },
+				{ Id = "Viatura1", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 958, 0.12, 2.2, 90 }, { 0.5, 937, 0.12, 1.2, 90 }, { 0.95, 930, 0.12, -1.6, 340 }, { 1.35, 926.8, 0.12, -4.2, 640 }, { 1.65, 926, 0.12, -5, 742 }, { 1.9, 926, 0.12, -5, 745 } } },
+				{ Id = "Viatura2", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 976, 0.12, -3.6, 92 }, { 0.8, 957, 0.12, -4.6, 104 }, { 1.4, 946, 0.12, -2.6, 140 }, { 1.9, 944, 0.12, -2, 150 } } },
+			},
+			Smoke = {
+				{ Who = "Viatura1", From = 0.48, To = 1.42, Every = 0.03, Life = 0.42, At = { { -2.1, 0.1, 3.4 }, { 2.1, 0.1, -3.4 } }, Size = { 0.5, 1.3 }, Wide = 1.4, Rise = 0.4 },
+				{ Who = "Viatura1", From = 1.3, To = 1.8, Every = 0.035, Life = 0.55, At = { { -2.6, 0.1, 3.4 }, { 2.6, 0.1, 3.4 } }, Size = { 0.5, 1.15 }, Wide = 1.4, Rise = 0.5 },
+				{ Who = "Viatura2", From = 0.5, To = 1.5, Every = 0.06, Life = 0.6, At = { { -1.9, 0.2, 3 }, { 1.9, 0.2, 3 } }, Size = { 0.7, 2 }, Wide = 1.3, Rise = 1 },
+			},
+			Sparks = { { Who = "Viatura1", From = 0.5, To = 1.5, Every = 0.02, Life = 0.4, At = { { -2, 0.3, -4 } }, Speed = 15, Up = 13, Size = 0.9 } },
 		},
-		{ -- na base: a casa cresce até a mansão, a riqueza se junta e chove dinheiro
-			Id = "rico", Time = 3, Still = 2.6, Verb = "OPENING_RICH", Sounds = { { 0, "Notas" }, { 0.7, "Tchaching" }, { 1.25, "Tchaching" }, { 1.8, "LevelUp" } }, Stage = true, Money = 1000000, Star = { -5.5, 24 },
-			Camera = { From = { Pos = { 15, 8, 46 }, Look = { 0, 9.5, 0 } }, To = { Pos = { 7, 5, 39 }, Look = { -0.5, 11, 0 } }, Ease = "Out" },
-			Actors = { { Who = "Robber", Crown = true, Path = { { 0, -14, 0, 24 }, { 0.45, -5.5, 0, 24 } }, Face = { 5, 40 }, Clips = { { Name = "Escaped", T = 0.5, Seconds = 2.4 } } } },
-			Houses = { { T = 0, Model = "Casa1" }, { T = 0.7, Model = "Casa2" }, { T = 1.25, Model = "Casa3" }, { T = 1.8, Model = "Casa4" } },
-			-- o que fica em volta: { modelo, x, z, giro, tamanho, o segundo em que aparece }
-			Set = {
-				{ "Coqueiro", -22, -4, 20, 1, 0 }, { "Coqueiro", 23, -9, 200, 1.1, 0 }, { "ArvoreFlorida", 24, 6, 0, 1, 0 },
-				{ "Cofre", -14, 17, 28, 1.3, 0.7 }, { "Malote", 3.4, 24, 20, 1.5, 1 }, { "Malote", 5.6, 22.5, -30, 1.2, 1.15 },
-				{ "ItemDiamanteGigante", 13, 18, 0, 0.9, 1.4 },
+		{ -- o helicóptero: a câmera desce com ele, o círculo de luz caça, e o ladrão some no bueiro da avenida
+			Id = "helicoptero", Time = 2.8, Still = 0.75, Wail = 0.5, Shake = 0.04, Star = { 916, 6 },
+			Sounds = { { 1.52, "SewerIn" } },
+			Camera = {
+				{ 0, { 964, 46, -30 }, { 936, 20, -5 }, 52, -6 },
+				{ 1.1, { 948, 36, -24 }, { 922, 12, 1 }, 50, -3 },
+				{ 1.9, { 925, 11, -4 }, { 913.4, 2, 8.6 }, 40, 2 },
+				{ 2.8, { 923, 9, -2 }, { 913.3, 0.8, 9 }, 37, 4 },
 			},
+			Actors = { { Who = "Robber", Path = { { 0, 938, 0.12, -6 }, { 0.65, 925.5, 0.12, 0.5 }, { 1.1, 919.5, 0.12, 7 }, { 1.5, 913.4, 0.12, 9 }, { 2.22, 913.3, 0.12, 9 }, { 2.23, 913.3, -40, 9 } },
+				Clips = { { Name = "SewerDown", T = 1.5, Seconds = 0.72 } } } },
+			Props = { { Id = "Helicoptero", Model = "Helicoptero", Optional = true, Siren = true, Turn = 180, Tilt = { -9, -6 }, Path = { { 0, 944, 26, -10, 74 }, { 1.2, 931, 25, -2, 60 }, { 2.8, 917, 26, 3, 40 } },
+				Spin = { { "Rotor", { 0, 6.35, 0.2 }, "y", 3.1 }, { "RotorCauda", { 0, 5.05, -9.7 }, "x", 4.3 } } } },
+			Beam = { Who = "Helicoptero", At = { 0, 0.6, 2.9 }, Wide = 5, Path = { { 0, 931, 0.2, -11 }, { 0.6, 926, 0.2, 0 }, { 1.05, 915, 0.2, 1 }, { 1.6, 908, 0.2, 12 }, { 2.2, 917, 0.2, 13 }, { 2.8, 912.6, 0.2, 8 } } },
+			Lid = { At = { 913.27, 0.24, 9 }, Keys = { { 0, 0, 0, 0, 0, 0, 0 }, { 1.26, 0, 0, 0, 0, 0, 0 }, { 1.46, -1.7, 1.5, 0.6, 0, 0, 82 }, { 2.1, -1.7, 1.5, 0.6, 0, 0, 82 }, { 2.34, 0, 0, 0, 0, 0, 0 } } },
+		},
+		{ -- o bueiro da base: ele espia de tampa na cabeça, a viatura passa reto na cara da câmera, e ele pula para fora
+			Id = "bueiro", Time = 2.4, Still = 0.5, Base = true, Wail = { { 0, 0.3, 1.04 }, { 0.8, 0.7, 1.05 }, { 1.2, 1, 1 }, { 1.45, 0.6, 0.94 }, { 2.4, 0.2, 0.93 } }, Star = { 0, 46 }, Sounds = { { 1.42, "HideIn" } },
+			Camera = {
+				{ 0, { 1.6, 2, 57.6 }, { 0, 2.5, 46 }, 32, 2 },
+				{ 1.15, { 1.4, 2.1, 57.4 }, { 0, 2.6, 46 }, 31, 0 },
+				{ 1.6, { 1.8, 2.4, 58.4 }, { 0, 4.4, 45 }, 48, -1 },
+				{ 2.4, { 2, 3.6, 60 }, { 0, 5.6, 42 }, 52, 0 },
+			},
+			Actors = { { Who = "Robber", Path = { { 0, 0, 0, 46, 180 }, { 1.72, 0, 0, 46, 180 }, { 2.05, 0, 0, 45.4, 340 }, { 2.4, 0, 0, 40.5, 360 } },
+				Clips = { { Name = "SewerPeek", T = 0, Seconds = 1.4 }, { Name = "SewerUp", T = 1.4, Seconds = 0.86 } } } },
+			Props = { { Id = "Viatura1", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0.7, -52, 0, 53, -90 }, { 1.7, 40, 0, 52.6, -90 } } } },
+			Smoke = { { Who = "Viatura1", From = 0.7, To = 1.7, Every = 0.022, Life = 0.42, At = { { 1.9, 0, 3.4 }, { 1.9, 0, 5 } }, Size = { 0.3, 1 }, Wide = 0.9, Rise = 0.5, Color = { 236, 224, 194 } } },
+			Lid = { At = { 0, 0.14, 46 }, Keys = { { 0, 0, 0.1, 0, 0, 0, 0 }, { 0.2, 0, 1.5, 0, 0, 0, 5 }, { 0.5, 0, 1.5, 0, 0, 0, -6 }, { 0.82, 0, 1.5, 0, 0, 0, 5 }, { 1.02, 0, 0, 0, 0, 0, 0 },
+				{ 1.38, 0, 0, 0, 0, 0, 0 }, { 1.75, 3.4, 6, 2, 170, 0, 120 }, { 2.2, 2.6, 0.1, 2.9, 360, 0, 360 } } },
+		},
+		{ -- a base: ele corre para dentro, a câmera sobe, o logo entra, e ela desce até as costas dele: já é o jogo
+			Id = "base", Time = 3.5, Still = 1.9, Base = true, Join = true, Land = 1.2, Swap = 2.45, Logo = { 1.05, 2.6 }, Wail = { { 0, 0.2, 0.93 }, { 0.8, 0, 0.93 } }, Sounds = { { 1.05, "LevelUp" }, { 2.45, "Smoke" } },
+			Camera = {
+				{ 0, { 2, 3.6, 60 }, { 0, 5.6, 42 }, 52, 0 },
+				{ 0.75, { 1, 14, 65 }, { 0, 12, 20 }, 53, 0 },
+				{ 1.4, { 0, 25, 70 }, { 0, 17.9, 0 }, 56, 0 },
+				{ 2.2, { 0, 26, 68 }, { 0, 17.6, 0 }, 56, 0 },
+				{ 3.5, { 0, 7.9, 36.1 }, { 0, 4.7, 24 }, 70, 0 },
+			},
+			Actors = { { Who = "Robber", Path = { { 0, 0, 0, 40.5 }, { 0.95, 0, 0.1, 24 } }, Clips = { { Name = "Escaped", T = 0.98, Seconds = 1.4 } } } },
+			Smoke = { { Who = "Robber", From = 2.45, To = 2.6, Every = 0.03, Life = 0.7, At = { { -0.9, 0.6, 0 }, { 0.9, 1.6, 0.4 }, { 0, 2.8, 0.6 }, { 0, 4.2, 0 } }, Size = { 1.4, 3 }, Wide = 2, Rise = 0.8 } },
+			Lid = { At = { 0, 0.14, 46 }, Keys = { { 0, 2.6, 0.1, 2.9, 360, 0, 360 } } },
 		},
 	},
-	-- a chuva de notas do quadro "rico" (studs): quantas, a área em volta da casa, de que altura e a que velocidade
-	Notes = { Count = 36, Wide = 46, Deep = 34, High = 26, Fall = 9, Size = { 2, 0.12, 1.05 } },
 }
 
 -- "ASSALTO!" na tela quando o malote vai para a mão (parte D, Task 7): texto grande entra, segura e some; soco de FOV e tremida
@@ -3571,6 +3712,7 @@ Config.Animations = {
 	-- (docs/animacoes-do-dono.md diz como fazer)
 	ThrowSmoke = "", DropBanana = "", Slip = "", SkateOn = "", SkateRide = "", SkateFall = "",
 	HideJump = "", HideOut = "", SewerDown = "", SewerUp = "", Escaped = "",
+	Leap = "", SewerPeek = "", -- a cena de abertura: o salto por cima da câmera e a espiada com a tampa do bueiro na cabeça
 	VipPose = "", -- a pose de quem tem o passe VIP
 	-- Seguranças (Task 23): as animações R15 padrão do próprio Roblox (do Roblox, públicas: tocam em qualquer jogo).
 	-- São as do script Animate que o Players:CreateHumanoidModelFromDescription põe no boneco R15 (idle.Animation1,
@@ -7013,43 +7155,33 @@ return NatalScreenRules
         <Properties>
           <string name="Name">OpeningRules</string>
           <string name="Source"><![CDATA[--[[
-	OpeningRules: as contas da cena de abertura (Config.Opening), a que passa uma vez para quem entra pela primeira vez. Puro (sem serviços
-	nem tipos do Roblox; testado no Lune): quem desenha é o StarterPlayerScripts/Opening. Pontos são { x, y, z }.
-	  • OpeningRules.Wants(loaded, tutorial)        - toca? só com o save carregado e o tutorial no passo 0
-	  • OpeningRules.Total(shots) / At(shots, t)    - a duração, e (quadro, segundos dentro dele, 0 a 1); nil = acabou
-	  • OpeningRules.Camera(shot, alpha, still)     - (posição, alvo); still ("menos movimento") = parada no meio do caminho
-	  • OpeningRules.Fov(fov, aspect)               - a lente: na tela em pé ela abre, para caber a mesma cena
+	OpeningRules: as contas da cena de abertura (Config.Opening), a fuga que passa uma vez para quem entra pela primeira vez. Puro (sem
+	serviços nem tipos do Roblox; testado no Lune): quem desenha é o StarterPlayerScripts/Opening, e as fotos de estudo
+	(tools/preview/abertura) usam as mesmas contas. Pontos são { x, y, z } em studs, giros em graus, tempos em segundos dentro do quadro.
+	  • OpeningRules.Wants(loaded, tutorial)           - toca? só com o save carregado e o tutorial no passo 0
+	  • OpeningRules.Total(shots) / At(shots, t)       - a duração, e (quadro, segundos dentro dele, 0 a 1); nil = acabou
+	  • OpeningRules.Start(shots, id)                  - o segundo em que o quadro `id` começa (nil = não existe)
+	  • OpeningRules.Curve(keys, t, n, rest?)          - n números no instante t, passando por todas as chaves { segundo, n números... }
+	                                                     sem passar do ponto (quem para numa chave para mesmo); rest = começa e acaba parado
+	  • OpeningRules.Camera(shot, t, still?)           - (posição, alvo, lente, tombo); still ("menos movimento") = parada no Still do quadro
+	  • OpeningRules.Fov(fov, aspect)                  - a lente: na tela em pé ela abre, para caber a mesma cena
 	  • OpeningRules.Aim(pos, look, star, fov, aspect) - o alvo virado o bastante para `star` ({ x, z }) caber na largura da tela (em pé)
-	  • OpeningRules.Walk(path, seconds, yaw?)      - (posição, giro em graus, studs/s) de um ator; path = { { segundo, x, y, z }, ... }
-	  • OpeningRules.Toward(at, { x, z })           - o giro (graus) de quem está em `at` e olha para o ponto
-	  • OpeningRules.Step(list, seconds)            - (qual da lista vale agora, há quanto tempo): a casa que cresce
-	  • OpeningRules.Pop(seconds)                   - o tamanho (0 a 1, passando um pouco) de quem acabou de aparecer
-	  • OpeningRules.Money(alpha, top)              - o número que sobe até top
-	  • OpeningRules.Note(i, seconds, area)         - (x, y, z, giro) da nota i da chuva de dinheiro
-	  • OpeningRules.Arc(from, to, lift, alpha)     - o caminho de quem pula de um lugar para outro
+	  • OpeningRules.Fill(at, pos)                     - onde fica a luz que anda com o ladrão, do lado da câmera
+	  • OpeningRules.Land(t, time, blend)              - 0 a 1: quanto a câmera já é a do jogo (o fim da cena)
+	  • OpeningRules.Walk(path, t, yaw?)               - (posição, giro, studs/s); path = { { segundo, x, y, z, giro? }, ... }: com o giro
+	                                                     escrito, é ele (a viatura derrapando anda para um lado e olha para outro)
+	  • OpeningRules.Hop(hops, t)                      - quanto o corpo está no ar; hops = { { de, até, altura }, ... }
+	  • OpeningRules.Place(shot, who, t)               - (posição, giro, studs/s) do ator ou do modelo que o quadro chama de `who`, ou nil
+	  • OpeningRules.Lid(lid, t)                       - (lugar, giro x, y, z) da tampa do bueiro
+	  • OpeningRules.Puffs(shot, t, half?)             - as nuvens de pneu e poeira vivas em t: { x, y, z, tamanho, cor? }
+	  • OpeningRules.Sparks(shot, t, half?)            - as faíscas vivas em t: { x, y, z, vx, vy, vz, tamanho }
+	  • OpeningRules.Cash(shot, t, half?)              - as notas que voam do saco: { x, y, z, giro x, giro y, giro z }
+	                                                     half = só metade delas ("gráficos leves"), sempre as mesmas
 ]]
 
 local OpeningRules = {}
 
 type Point = { number }
-export type Shot = { Id: string, Time: number, Camera: { From: { Pos: Point, Look: Point }, To: { Pos: Point, Look: Point }, Ease: string? } }
-
-local POP_TIME = 0.28
-
-local function mix(a: Point, b: Point, k: number): Point
-	return { a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k }
-end
-
-local function ease(name: string?, k: number): number
-	if name == "In" then
-		return k * k
-	elseif name == "Out" then
-		return 1 - (1 - k) * (1 - k)
-	elseif name == "InOut" then
-		return k * k * (3 - 2 * k)
-	end
-	return k
-end
 
 function OpeningRules.Wants(loaded: any, tutorial: any): boolean
 	return loaded == true and type(tutorial) == "number" and tutorial == 0
@@ -7074,10 +7206,91 @@ function OpeningRules.At(shots: { any }, t: number): (number?, number, number)
 	return nil, 0, 1
 end
 
-function OpeningRules.Camera(shot: any, alpha: number, still: boolean?): (Point, Point)
-	local c = shot.Camera
-	local k = if still then 0.5 else ease(c.Ease, math.clamp(alpha, 0, 1))
-	return mix(c.From.Pos, c.To.Pos, k), mix(c.From.Look, c.To.Look, k)
+function OpeningRules.Start(shots: { any }, id: string): number?
+	local at = 0
+	for _, shot in shots do
+		if shot.Id == id then
+			return at
+		end
+		at += shot.Time
+	end
+	return nil
+end
+
+---------------------------------------------------------------------
+-- Curvas
+---------------------------------------------------------------------
+
+-- a inclinação da curva na chave i, para o número k: a média freada das duas pontas (parado antes ou depois é parado mesmo)
+local function slope(keys: { { number } }, i: number, k: number, rest: boolean?): number
+	if i == 1 or i == #keys then
+		if rest then
+			return 0
+		end
+		local a = if i == 1 then keys[1] else keys[i - 1]
+		local b = if i == 1 then keys[2] else keys[i]
+		return (b[k] - a[k]) / (b[1] - a[1])
+	end
+	local a, b, c = keys[i - 1], keys[i], keys[i + 1]
+	local h0, h1 = b[1] - a[1], c[1] - b[1]
+	local d0, d1 = (b[k] - a[k]) / h0, (c[k] - b[k]) / h1
+	if d0 * d1 <= 0 then
+		return 0
+	end
+	local w0, w1 = 2 * h1 + h0, h1 + 2 * h0
+	return (w0 + w1) / (w0 / d0 + w1 / d1)
+end
+
+function OpeningRules.Curve(keys: { { number } }, t: number, n: number, rest: boolean?): { number }
+	local count = #keys
+	local out = table.create(n, 0)
+	if count == 1 or t <= keys[1][1] or t >= keys[count][1] then
+		local key = if count == 1 or t <= keys[1][1] then keys[1] else keys[count]
+		for k = 1, n do
+			out[k] = key[k + 1]
+		end
+		return out
+	end
+	local i = 1
+	while t >= keys[i + 1][1] do
+		i += 1
+	end
+	local a, b = keys[i], keys[i + 1]
+	local span = b[1] - a[1]
+	local u = (t - a[1]) / span
+	local u2, u3 = u * u, u * u * u
+	for k = 2, n + 1 do
+		out[k - 1] = (2 * u3 - 3 * u2 + 1) * a[k]
+			+ (u3 - 2 * u2 + u) * span * slope(keys, i, k, rest)
+			+ (3 * u2 - 2 * u3) * b[k]
+			+ (u3 - u2) * span * slope(keys, i + 1, k, rest)
+	end
+	return out
+end
+
+---------------------------------------------------------------------
+-- Câmera
+---------------------------------------------------------------------
+
+-- as chaves da câmera ({ segundo, posição, alvo, lente?, tombo? }) numa fila de números, montada uma vez por quadro
+local flat: { [any]: { { number } } } = setmetatable({}, { __mode = "k" }) :: any
+local function cameraKeys(shot: any): { { number } }
+	local keys = flat[shot]
+	if not keys then
+		keys = {}
+		local fov, roll = shot.Fov or 58, 0
+		for i, k in shot.Camera do
+			fov, roll = k[4] or fov, k[5] or roll
+			keys[i] = { k[1], k[2][1], k[2][2], k[2][3], k[3][1], k[3][2], k[3][3], fov, roll }
+		end
+		flat[shot] = keys
+	end
+	return keys
+end
+
+function OpeningRules.Camera(shot: any, t: number, still: boolean?): (Point, Point, number, number)
+	local v = OpeningRules.Curve(cameraKeys(shot), if still then shot.Still else t, 8)
+	return { v[1], v[2], v[3] }, { v[4], v[5], v[6] }, v[7], if still then 0 else v[8]
 end
 
 local MIN_WIDE = math.tan(math.rad(24)) -- a cena sempre cabe em pelo menos 48 graus de largura
@@ -7100,61 +7313,90 @@ function OpeningRules.Aim(pos: Point, look: Point, star: { number }, fov: number
 	return { pos[1] + dx * c - dz * s, look[2], pos[3] + dx * s + dz * c }
 end
 
+-- a luz que anda com o ladrão: perto dele, do lado da câmera e um pouco acima (o rosto e o peito nunca ficam no escuro)
+function OpeningRules.Fill(at: Point, pos: Point): Point
+	local dx, dy, dz = pos[1] - at[1], pos[2] - at[2] - 3, pos[3] - at[3]
+	local far = math.max(1, math.sqrt(dx * dx + dy * dy + dz * dz))
+	local k = math.min(6, far * 0.6) / far
+	return { at[1] + dx * k, at[2] + 3 + dy * k + 1.8, at[3] + dz * k }
+end
+
+function OpeningRules.Land(t: number, time: number, blend: number): number
+	local k = math.clamp((t - (time - blend)) / blend, 0, 1)
+	return k * k * (3 - 2 * k)
+end
+
+---------------------------------------------------------------------
+-- Quem anda
+---------------------------------------------------------------------
+
 -- o boneco do Roblox olha para -Z: girado `yaw` graus, ele olha para onde anda
 local function heading(dx: number, dz: number): number
 	return math.deg(math.atan2(-dx, -dz))
 end
 
--- o giro de quem está em `at` e olha para o ponto { x, z }
-function OpeningRules.Toward(at: Point, face: { number }): number
-	return heading(face[1] - at[1], face[2] - at[3])
-end
-
-function OpeningRules.Walk(path: { { number } }, seconds: number, yaw: number?): (Point, number, number)
-	local face = yaw or 0
+local STEP = 0.07 -- o giro e a velocidade saem do caminho em volta do instante: quem faz a curva vira aos poucos
+function OpeningRules.Walk(path: { { number } }, t: number, yaw: number?): (Point, number, number)
+	local first, last = path[1][1], path[#path][1]
+	local at = OpeningRules.Curve(path, t, 3)
+	local t0, t1 = math.clamp(t - STEP, first, last), math.clamp(t + STEP, first, last)
+	local a, b = OpeningRules.Curve(path, t0, 3), OpeningRules.Curve(path, t1, 3)
+	local dx, dz = b[1] - a[1], b[3] - a[3]
+	local speed = if t1 > t0 then math.sqrt(dx * dx + dz * dz) / (t1 - t0) else 0
+	if path[1][5] then
+		return at, OpeningRules.Curve(path, t, 4)[4], speed
+	elseif yaw then
+		return at, yaw, speed
+	elseif dx * dx + dz * dz > 1e-4 then
+		return at, heading(dx, dz), speed
+	end
+	-- parado: olha para onde andou por último (ou, antes de andar, para onde vai)
+	local face, found = 0, false
 	for i = 1, #path - 1 do
-		local a, b = path[i], path[i + 1]
-		local dx, dz = b[2] - a[2], b[4] - a[4]
-		if yaw == nil and dx * dx + dz * dz > 1e-4 then
-			face = heading(dx, dz)
-		end
-		if seconds < b[1] then
-			local span = b[1] - a[1]
-			local k = math.clamp((seconds - a[1]) / span, 0, 1)
-			return mix({ a[2], a[3], a[4] }, { b[2], b[3], b[4] }, k), face, math.sqrt(dx * dx + dz * dz) / span
+		local p, q = path[i], path[i + 1]
+		local px, pz = q[2] - p[2], q[4] - p[4]
+		if px * px + pz * pz > 1e-4 and (not found or p[1] < t) then
+			face, found = heading(px, pz), true
 		end
 	end
-	local last = path[#path]
-	return { last[2], last[3], last[4] }, face, 0
+	return at, face, speed
 end
 
-function OpeningRules.Step(list: { any }, seconds: number): (number, number)
-	local at = 1
-	for i, item in list do
-		if seconds >= item.T then
-			at = i
+function OpeningRules.Hop(hops: { { number } }?, t: number): number
+	for _, h in hops or {} do
+		if t > h[1] and t < h[2] then
+			local k = (t - h[1]) / (h[2] - h[1])
+			return h[3] * 4 * k * (1 - k)
 		end
 	end
-	return at, math.max(0, seconds - list[at].T)
+	return 0
 end
 
--- a mesma mola curta dos popIn das telas (Back, Out)
-function OpeningRules.Pop(seconds: number): number
-	local k = math.clamp(seconds / POP_TIME, 0, 1)
-	if k <= 0 then
-		return 0
-	elseif k >= 1 then
-		return 1
+function OpeningRules.Place(shot: any, who: string, t: number): (Point?, number, number)
+	for _, actor in shot.Actors do
+		if actor.Who == who then
+			local at, yaw, speed = OpeningRules.Walk(actor.Path, t, actor.Yaw)
+			at[2] += OpeningRules.Hop(actor.Hop, t)
+			return at, yaw, speed
+		end
 	end
-	local s = 1.9
-	local u = k - 1
-	return 1 + (s + 1) * u * u * u + s * u * u
+	for _, prop in shot.Props or {} do
+		if (prop.Id or prop.Model) == who then
+			return OpeningRules.Walk(prop.Path, t)
+		end
+	end
+	return nil, 0, 0
 end
 
-function OpeningRules.Money(alpha: number, top: number): number
-	local k = math.clamp(alpha, 0, 1)
-	return math.floor(top * k * k * k + 1e-6)
+-- a tampa do bueiro: At = o lugar dela fechada; Keys = { segundo, x, y, z, giro x, giro y, giro z } a partir dali
+function OpeningRules.Lid(lid: any, t: number): (Point, number, number, number)
+	local v = OpeningRules.Curve(lid.Keys, t, 6)
+	return { lid.At[1] + v[1], lid.At[2] + v[2], lid.At[3] + v[3] }, v[4], v[5], v[6]
 end
+
+---------------------------------------------------------------------
+-- Fumaça, faísca e notas: nada guarda memória, o instante diz tudo (parar, voltar e fotografar dá sempre o mesmo desenho)
+---------------------------------------------------------------------
 
 -- um número de 0 a 1 que parece sorteado, mas é sempre o mesmo para o mesmo i
 local function pick(i: number, salt: number): number
@@ -7162,20 +7404,92 @@ local function pick(i: number, salt: number): number
 	return v - math.floor(v)
 end
 
-function OpeningRules.Note(i: number, seconds: number, area: any): (number, number, number, number)
-	local fall = area.Fall * (0.8 + 0.4 * pick(i, 1))
-	local y = area.High - (pick(i, 2) * area.High + seconds * fall) % area.High
-	local sway = math.sin(seconds * 2.4 + i) * 0.04
-	local x = math.clamp(pick(i, 3) - 0.5 + sway, -0.5, 0.5) * area.Wide
-	local z = (pick(i, 4) - 0.5) * area.Deep
-	return x, y, z, seconds * (90 + 180 * pick(i, 5)) + 360 * pick(i, 6)
+-- um ponto de quem solta (x = direita dele, z = atrás dele) no lugar do quadro
+local function from(at: Point, yaw: number, x: number, y: number, z: number): (number, number, number)
+	local c, s = math.cos(math.rad(yaw)), math.sin(math.rad(yaw))
+	return at[1] + x * c + z * s, at[2] + y, at[3] - x * s + z * c
 end
 
-function OpeningRules.Arc(from: Point, to: Point, lift: number, alpha: number): Point
-	local k = math.clamp(alpha, 0, 1)
-	local at = mix(from, to, k)
-	at[2] += lift * 4 * k * (1 - k)
-	return at
+-- chama fn(spec, i, idade, ponto, lugar, giro) para cada um que já nasceu e ainda vive em t: um por ponto de At a cada Every segundos,
+-- de From a To, no lugar em que `Who` estava quando ele nasceu
+local function living(shot: any, list: { any }?, t: number, half: boolean?, fn: (any, number, number, Point, Point, number) -> ())
+	for _, spec in list or {} do
+		local first = math.max(0, math.ceil((t - spec.Life - spec.From) / spec.Every))
+		local last = math.floor((math.min(t, spec.To) - spec.From) / spec.Every + 1e-6)
+		for k = first, last do
+			local age = t - (spec.From + k * spec.Every)
+			local at, yaw = OpeningRules.Place(shot, spec.Who, t - age)
+			if at and age >= 0 and age < spec.Life then
+				for j, point in spec.At do
+					if not half or (k + j) % 2 == 0 then
+						fn(spec, k * #spec.At + j, age, point, at, yaw)
+					end
+				end
+			end
+		end
+	end
+end
+
+-- a nuvem é um chumaço de desenho: abre depressa, sobe um pouco e encolhe até sumir (sem virar vidro no meio do caminho). Size = { ao nascer,
+-- aberta }, Wide = quanto espalha, Rise = quanto sobe
+function OpeningRules.Puffs(shot: any, t: number, half: boolean?): { any }
+	local list = {}
+	living(shot, shot.Smoke, t, half, function(spec, i, age, point, at, yaw)
+		local x, y, z = from(at, yaw, point[1], point[2], point[3])
+		local u = age / spec.Life
+		local open = 1 - (1 - u) ^ 3
+		local size = (spec.Size[1] + (spec.Size[2] - spec.Size[1]) * open) * (0.6 + 0.7 * pick(i, 1))
+		if u > 0.4 then
+			size *= math.cos((u - 0.4) / 0.6 * math.pi / 2)
+		end
+		local turn = pick(i, 2) * math.pi * 2
+		local far = spec.Wide * open * (0.4 + 0.6 * pick(i, 3))
+		table.insert(list, {
+			x + math.cos(turn) * far,
+			y + spec.Rise * open * (0.6 + 0.8 * pick(i, 4)) + size * 0.3,
+			z + math.sin(turn) * far,
+			size,
+			spec.Color,
+		})
+	end)
+	return list
+end
+
+-- a faísca espirra para os lados e cai: Speed = para os lados, Up = para cima (studs/s)
+function OpeningRules.Sparks(shot: any, t: number, half: boolean?): { any }
+	local list = {}
+	living(shot, shot.Sparks, t, half, function(spec, i, age, point, at, yaw)
+		local x, y, z = from(at, yaw, point[1], point[2], point[3])
+		local turn = pick(i, 5) * math.pi * 2
+		local speed = spec.Speed * (0.5 + 0.5 * pick(i, 6))
+		local vx, vz = math.cos(turn) * speed, math.sin(turn) * speed
+		local vy = spec.Up * (0.4 + 0.6 * pick(i, 7))
+		table.insert(list, {
+			x + vx * age, math.max(0.15, y + vy * age - 40 * age * age), z + vz * age,
+			vx, vy - 80 * age, vz,
+			spec.Size * (1 - 0.7 * age / spec.Life),
+		})
+	end)
+	return list
+end
+
+-- a nota pula do saco (Up), fica para trás (Back) e para os lados (Wide), desce balançando (Fall) e pousa deitada em Floor
+function OpeningRules.Cash(shot: any, t: number, half: boolean?): { any }
+	local list = {}
+	living(shot, shot.Cash, t, half, function(spec, i, age, point, at, yaw)
+		local push = (1 - math.exp(-2.6 * age)) / 2.6 -- o ar segura a nota: o empurrão acaba logo
+		local side = (pick(i, 8) - 0.5) * 2 * spec.Wide * push + math.sin(age * 5 + i) * 0.35
+		local x, y, z = from(at, yaw, point[1] + side, point[2], point[3] + spec.Back * (0.4 + 0.6 * pick(i, 9)) * push)
+		y += spec.Up * (0.4 + 0.6 * pick(i, 10)) * push - spec.Fall * (0.7 + 0.6 * pick(i, 11)) * (age - push)
+		local landed = y <= spec.Floor
+		table.insert(list, {
+			x, math.max(y, spec.Floor), z,
+			if landed then 0 else 50 * math.sin(age * 6 + i * 2),
+			360 * pick(i, 12) + (if landed then 0 else age * 160),
+			if landed then 0 else 60 * math.sin(age * 4.4 + i),
+		})
+	end)
+	return list
 end
 
 return OpeningRules
@@ -9047,7 +9361,7 @@ return {
 		TITLE_STAMP = "BETA",
 		OPENING_ROB = "ROUBE!",
 		OPENING_RUN = "FUJA!",
-		OPENING_RICH = "FIQUE RICO!",
+		OPENING_BASE = "ESSA É A SUA BASE",
 		TITLE_SKIP = "Pular ›",
 		CUT_UNLOCKED = "Novo na avenida: {name}!",
 		ESCAPED_BANNER = "ESCAPOU!",
@@ -9567,7 +9881,7 @@ return {
 		TITLE_STAMP = "BETA",
 		OPENING_ROB = "ROB!",
 		OPENING_RUN = "RUN!",
-		OPENING_RICH = "GET RICH!",
+		OPENING_BASE = "THIS IS YOUR BASE",
 		TITLE_SKIP = "Skip ›",
 		CUT_UNLOCKED = "New on the avenue: {name}!",
 		ESCAPED_BANNER = "ESCAPED!",
@@ -27396,7 +27710,8 @@ return BaseSign
 	  • BodyAnim.Play(character, clip, opts?) -> stop?  toca o clipe `clip` no boneco e devolve a função que para (nil = não tocou:
 	                                                    boneco sem juntas, clipe que não existe, nocauteado, morto)
 	      opts: speed, looped, seconds (dura isso: o laço para lá, o resto estica ou espera caído no chão);
-	            lean() (radianos: tomba o corpo inteiro para o lado, + = esquerda; o skate nas curvas)
+	            lean() (radianos: tomba o corpo inteiro para o lado, + = esquerda; o skate nas curvas);
+	            at (fica parado na pose desse segundo até alguém parar: a cena de abertura com "menos movimento")
 	  • BodyAnim.Reserve(character, joints) -> release  essas juntas são de outro módulo (os braços do RobberyFX)
 	  • BodyAnim.HasId(clip, character?)                existe um ID do dono do jogo para esse clipe
 	  • BodyAnim.Start()                                carrega os IDs e liga as poses que seguem atributo: Carrying (malote) e Knocked
@@ -27427,6 +27742,7 @@ export type Options = {
 	looped: boolean?,
 	seconds: number?,
 	lean: (() -> number)?,
+	at: number?,
 }
 type Joint = { inst: any, rest: CFrame?, base: CFrame?, wrote: CFrame? } -- rest = o giro do C0 no R6; base = a animação de baixo
 type Layer = {
@@ -27593,7 +27909,7 @@ local function stepBody(body: Body, now: number, eye: Vector3?, far: number): bo
 				layer.stopAt = now -- levantou antes do tempo
 			end
 		end
-		local _, _, done = BodyClips.Cursor(layer.clip, now - layer.start, layer.opts.seconds, layer.opts.speed, layer.opts.looped)
+		local _, _, done = BodyClips.Cursor(layer.clip, layer.opts.at or now - layer.start, layer.opts.seconds, layer.opts.speed, layer.opts.looped)
 		if done or (layer.stopAt and now - layer.stopAt >= layer.stopTime) then
 			table.remove(body.layers, i)
 		end
@@ -27601,7 +27917,7 @@ local function stepBody(body: Body, now: number, eye: Vector3?, far: number): bo
 	if seen then
 		for _, layer in body.layers do
 			local opts = layer.opts
-			local t, weight = BodyClips.Cursor(layer.clip, now - layer.start, opts.seconds, opts.speed, opts.looped)
+			local t, weight = BodyClips.Cursor(layer.clip, opts.at or now - layer.start, opts.seconds, opts.speed, opts.looped)
 			if still and layer.clip.Looped then
 				t = 0
 			end
@@ -27742,7 +28058,10 @@ local function playId(character: Model, name: string, id: string, clip: any, opt
 			stop()
 			return
 		end
-		if opts.seconds and opts.seconds > 0 then
+		if opts.at then
+			track:AdjustSpeed(0)
+			track.TimePosition = math.min(track.Length, if opts.seconds then opts.at * track.Length / opts.seconds else opts.at)
+		elseif opts.seconds and opts.seconds > 0 then
 			if not loops then
 				track:AdjustSpeed(track.Length / opts.seconds)
 			end
@@ -29727,12 +30046,14 @@ return Critters
 	Cutscenes (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Cutscenes do GDD 13.5, todas com a câmera em Scriptable, faixas pretas (letterbox) e botão Pular:
 	  • Cutscenes.Title(onPlay)       - tela de título: câmera voando pela avenida atrás do logo + botão JOGAR.
-	      Primeira vez (atributo Tutorial = 0): a cena de abertura (o Opening, ~11 s, com o Pular) e então o logo com o JOGAR em cima da
-	      base do jogador. Se ela não der para montar: voo longo, praça -> zona 5 -> volta -> desce até o terreno (~9 s).
+	      Primeira vez (atributo Tutorial = 0): a cena de abertura (o Opening, 15 s, com o Pular), que acaba na base do jogador com a câmera
+	      já na do jogo: sem JOGAR, o tutorial começa ali. O boneco de verdade nasce atrás dela, escondido e parado, até ela dar a vez.
+	      Se ela parar no meio: o logo com o JOGAR em cima da base (sai sozinho em Config.Opening.TitleStay s). Se não der para montar:
+	      voo longo, praça -> zona 5 -> volta -> desce até o terreno (~9 s).
 	      Depois: voo curto (vai e volta devagar pela avenida). JOGAR / Pular funcionam a qualquer momento.
-	      onPlay() é chamado UMA vez ao sair (o ClientMain manda o TitleDone ao servidor). Se algo falhar, ou se passar
-	      Config.Cutscenes.Title.Timeout sem clique (com a abertura: Config.Opening.TitleStay s depois dela), sai sozinho: o jogador
-	      nunca fica preso no título.
+	      onPlay() é chamado UMA vez, quando o servidor já pode criar o boneco (o ClientMain manda o TitleDone): ao sair ou, na abertura,
+	      no primeiro quadro na base. Se algo falhar, ou se passar Config.Cutscenes.Title.Timeout sem clique, sai sozinho: o jogador nunca
+	      fica preso no título.
 	      A tela de carregamento (ReplicatedFirst/Loading) sai quando o atributo TitleStage do jogador vira "Pronto": o título o põe com a
 	      câmera já no lugar, e o ClientMain também, se o título falhar.
 	  • Cutscenes.Orbit(plot, seconds) - gira em volta da casa (primeira entrega); plot = Model, índice ou nil (o seu)
@@ -29748,7 +30069,9 @@ return Critters
 	  CameraSubject no Humanoid); um vigia (watchdog) também devolve se a câmera ficar Scriptable sem cutscene.
 ]]
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -30410,6 +30733,103 @@ end
 -- Tela de título
 ---------------------------------------------------------------------
 
+-- o boneco de verdade durante a cena de abertura: nasce atrás dela, invisível e parado, sem o direcional nem os botões de ação na tela
+type Double = {
+	Hold: () -> (), -- prende os controles (de novo, se eles só chegaram agora)
+	Here: () -> boolean, -- já está na base dele?
+	Eye: () -> CFrame?, -- a câmera do Roblox atrás dele, como quando se nasce
+	Show: () -> (), -- aparece
+	Free: () -> (), -- aparece e anda
+}
+local function backstage(): Double
+	local shown = false
+	local shades: { [BasePart]: boolean } = {} -- as peças que faziam sombra: a de alguém invisível também some
+	local function veil(amount: number)
+		local character = player.Character
+		for _, d in if character then character:GetDescendants() else {} do
+			if d:IsA("BasePart") or d:IsA("Decal") then
+				d.LocalTransparencyModifier = amount
+			end
+			if amount == 1 and d:IsA("BasePart") and d.CastShadow then
+				shades[d] = true
+				d.CastShadow = false
+			end
+		end
+	end
+	local function controls(on: boolean)
+		pcall(function()
+			GuiService.TouchControlsEnabled = on
+		end)
+		pcall(function()
+			ProximityPromptService.Enabled = on
+		end)
+		pcall(function()
+			local module = player:WaitForChild("PlayerScripts"):FindFirstChild("PlayerModule")
+			local keys = module and (require(module) :: any):GetControls()
+			if keys then
+				(if on then keys.Enable else keys.Disable)(keys)
+			end
+		end)
+	end
+	controls(false)
+	local beat = RunService.RenderStepped:Connect(function()
+		if not shown then
+			veil(1)
+		end
+	end)
+	local function show()
+		if not shown then
+			shown = true
+			beat:Disconnect()
+			veil(0)
+			for part in shades do
+				part.CastShadow = true
+			end
+		end
+	end
+	return {
+		Hold = function()
+			controls(false)
+		end,
+		Here = function()
+			local root, plot = rootPart(), plotModel(nil)
+			return root ~= nil and plot ~= nil and (root.Position - plotCenter(plot)).Magnitude < 14
+		end,
+		Eye = function()
+			local root = rootPart()
+			local face = if root then root.CFrame.LookVector * Vector3.new(1, 0, 1) else Vector3.zero
+			if not root or face.Magnitude < 0.1 then
+				return nil
+			end
+			local E = Config.Opening.Eye
+			local at = root.Position + Vector3.new(0, E.Up, 0)
+			return CFrame.lookAt(at, at + face) * CFrame.Angles(-math.rad(E.Tilt), 0, 0) * CFrame.new(0, 0, E.Back)
+		end,
+		Show = show,
+		Free = function()
+			show()
+			controls(true)
+		end,
+	}
+end
+
+-- a câmera do Roblox assume de onde a cena de abertura parou: a diferença que sobrar some aos poucos
+local function settle(from: CFrame)
+	if UI.lessMotion() then
+		return
+	end
+	local name, started = "AvenidaPouso", os.clock()
+	RunService:BindToRenderStep(name, Enum.RenderPriority.Camera.Value + 1, function()
+		local camera = workspace.CurrentCamera
+		local k = (os.clock() - started) / CC.Blend
+		if k >= 1 or not camera or camera.CameraType ~= Enum.CameraType.Custom or (camera.CFrame.Position - from.Position).Magnitude > 30 then
+			RunService:UnbindFromRenderStep(name)
+			return
+		end
+		camera.CFrame = from:Lerp(camera.CFrame, k * k * (3 - 2 * k))
+	end)
+end
+
 function Cutscenes.Title(onPlay: () -> ())
 	if titleActive then
 		return
@@ -30418,6 +30838,7 @@ function Cutscenes.Title(onPlay: () -> ())
 	startWatchdog()
 
 	local finished = false
+	local told = false -- o servidor já sabe que pode criar o boneco
 	local flightToken = 0
 	local currentTween: Tween? = nil
 	local gui: ScreenGui? = nil
@@ -30426,6 +30847,7 @@ function Cutscenes.Title(onPlay: () -> ())
 	local hidden: { [ScreenGui]: boolean } = {}
 	local conns: { RBXScriptConnection } = {}
 	local scene: any = nil -- a cena de abertura, enquanto existe
+	local double: Double? = nil -- e o boneco de verdade, atrás dela
 	local deadline = os.clock() + TC.Timeout
 
 	-- a câmera está no lugar e a tela montada: a tela de carregamento pode sair
@@ -30454,21 +30876,42 @@ function Cutscenes.Title(onPlay: () -> ())
 		return CFrame.lookAt(v3(TC.LongNoPlot.Pos), v3(TC.LongNoPlot.Look))
 	end
 
-	-- tira a cena de abertura e deixa a câmera na base
-	local function endScene()
+	-- tira a cena de abertura e deixa a câmera na base (stay: onde a cena a deixou, que já é a do jogo)
+	local function endScene(stay: boolean?)
 		if scene then
 			local old = scene
 			scene = nil
 			pcall(old.Clear)
 			local camera = workspace.CurrentCamera
-			if camera then
+			if camera and not stay then
 				camera.CFrame = landing()
 			end
 		end
 	end
 
-	-- espera o personagem e só então devolve a câmera (o servidor cria o personagem depois do TitleDone)
-	local function releaseCamera()
+	local function tell()
+		if told then
+			return
+		end
+		told = true
+		local ok, err = pcall(onPlay)
+		if not ok then
+			warn("[Cutscenes] onPlay falhou:", err)
+		end
+	end
+
+	-- devolve só o que o título escondeu (e que ainda existe)
+	local function showScreens()
+		for other in hidden do
+			if other.Parent and not other.Enabled then
+				other.Enabled = true
+			end
+		end
+		table.clear(hidden)
+	end
+
+	-- espera o personagem e só então devolve a câmera (o servidor cria o personagem depois do TitleDone); from = de onde a cena a entrega
+	local function releaseCamera(from: CFrame?)
 		task.spawn(function()
 			local started = os.clock()
 			while os.clock() - started < TC.CharWait and not hasCharacter() do
@@ -30476,6 +30919,12 @@ function Cutscenes.Title(onPlay: () -> ())
 				task.wait(0.1)
 			end
 			pcall(restoreCamera)
+			if double then
+				double.Free()
+			end
+			if from then
+				pcall(settle, from)
+			end
 			for _, c in conns do
 				c:Disconnect()
 			end
@@ -30484,18 +30933,18 @@ function Cutscenes.Title(onPlay: () -> ())
 		end)
 	end
 
-	local function finish()
+	-- sai do título, uma vez só. landed = a cena de abertura acabou, com a câmera já na do jogo: as telas do jogo entram na hora
+	local function leave(landed: boolean)
 		if finished then
 			return
 		end
 		finished = true
 		stopFlight()
-		pcall(endScene)
+		local camera = workspace.CurrentCamera
+		local from = if landed and camera then camera.CFrame else nil
+		pcall(endScene, landed)
 		ready()
-		local ok, err = pcall(onPlay)
-		if not ok then
-			warn("[Cutscenes] onPlay falhou:", err)
-		end
+		tell()
 		local info = TweenInfo.new(TC.Fade, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 		pcall(function()
 			if content then
@@ -30511,15 +30960,16 @@ function Cutscenes.Title(onPlay: () -> ())
 			if gui then
 				gui:Destroy()
 			end
-			-- devolve só o que o título escondeu (e que ainda existe)
-			for other in hidden do
-				if other.Parent and not other.Enabled then
-					other.Enabled = true
-				end
-			end
-			table.clear(hidden)
+			showScreens()
 		end)
-		releaseCamera()
+		if landed then
+			showScreens()
+		end
+		releaseCamera(from)
+	end
+
+	local function finish()
+		leave(false)
 	end
 
 	-- segura a câmera enquanto o título existe (o vigia não mexe; se o personagem nascer pelo tempo limite do servidor, o Roblox solta a
@@ -30724,13 +31174,14 @@ function Cutscenes.Title(onPlay: () -> ())
 		tween:Play()
 	end
 
-	-- a primeira vez: a cena de abertura e, no fim dela, o logo com o JOGAR em cima da base. false = não deu para montar
+	-- a primeira vez: a cena de abertura, que acaba na base com a câmera do jogo. false = não deu para montar
 	local function playOpening(token: number): boolean
 		if not openingLoaded or not content or not gui then
 			return false
 		end
+		local O = Config.Opening
 		local group, screen = content, gui :: ScreenGui
-		local ok, made = pcall(Opening.Prepare, Config.Opening.Prepare)
+		local ok, made = pcall(Opening.Prepare, O.Prepare)
 		if not ok then
 			warn("[Cutscenes] a abertura não montou:", made)
 		end
@@ -30748,7 +31199,40 @@ function Cutscenes.Title(onPlay: () -> ())
 			endScene()
 			return false
 		end
-		group.Visible = false
+		local behind = backstage()
+		double = behind
+
+		-- por cima da cena, só o logo na hora dele: menor, no alto, com a frase da base embaixo (e faixas mais finas que as do título)
+		local logo = group:FindFirstChild("Logo") :: Frame
+		local line = UI.label({
+			Name = "Base",
+			Position = UDim2.fromOffset(0, 222),
+			Size = UDim2.fromOffset(620, 58),
+			Text = Locale.T("OPENING_BASE"),
+			Font = UI.TitleFont,
+			StrokeThickness = 5,
+			Parent = logo,
+		})
+		local fading: Tween? = nil -- o logo saindo
+		local function look(filming: boolean)
+			if fading then
+				fading:Cancel()
+			end
+			group.Visible, group.GroupTransparency, line.Visible = not filming, 0, filming
+			for _, child in group:GetChildren() do
+				if child:IsA("GuiObject") and child ~= logo then
+					child.Visible = not filming
+				end
+			end
+			logo.AnchorPoint = Vector2.new(0.5, if filming then 0 else 0.5)
+			logo.Position = if filming then UDim2.new(0.5, 0, O.Bar, 4) else UDim2.fromScale(0.5, TC.LogoY)
+			local view = UI.viewport()
+			UI.autoScale(logo, if not filming then 1 elseif view.X > view.Y then O.Mark.Wide else O.Mark.Tall)
+			for _, bar in bars or {} do
+				TweenService:Create(bar, TweenInfo.new(CC.BarTime), { Size = UDim2.new(1, 0, if filming then O.Bar else CC.BarFrac, 0) }):Play()
+			end
+		end
+		look(true)
 		local skip = skipButton(screen, finish)
 		ready()
 		-- o relógio só anda com a tela de carregamento saindo da frente
@@ -30759,24 +31243,45 @@ function Cutscenes.Title(onPlay: () -> ())
 		if finished then
 			return true
 		end
-		deadline = os.clock() + OpeningRules.Total(Config.Opening.Shots) + Config.Opening.TitleStay
-		made.Play(function(failed: string?)
-			if failed then
+		deadline = os.clock() + OpeningRules.Total(O.Shots) + O.Late + 2
+		made.Play({
+			Base = function()
+				behind.Hold()
+				tell()
+			end,
+			Logo = function(on: boolean)
+				if on then
+					group.Visible = true
+					UI.popIn(logo)
+				else
+					local out = TweenService:Create(group, TweenInfo.new(0.3), { GroupTransparency = 1 })
+					fading = out
+					out:Play()
+				end
+			end,
+			Here = behind.Here,
+			Reveal = behind.Show,
+			Eye = behind.Eye,
+			Wait = function(over: number)
+				return over < O.Late and not behind.Here()
+			end,
+			Done = function(failed: string?)
+				skip:Destroy()
+				if finished then
+					return
+				elseif not failed then
+					leave(true)
+					return
+				end
 				warn("[Cutscenes] a abertura parou:", failed)
-			end
-			skip:Destroy()
-			if finished then
-				return
-			end
-			endScene()
-			group.Visible = true
-			local logo = group:FindFirstChild("Logo")
-			if logo then
+				endScene()
+				look(false)
 				UI.popIn(logo)
-			end
-			local land = landing()
-			loop(token, land, land * CFrame.new(8, 2, 0), TC.Short.Time / 2)
-		end)
+				deadline = os.clock() + O.TitleStay
+				local land = landing()
+				loop(token, land, land * CFrame.new(8, 2, 0), TC.Short.Time / 2)
+			end,
+		})
 		return true
 	end
 
@@ -38404,6 +38909,7 @@ return Natal
 	por quadro e nenhuma varredura do mapa depois da primeira. As luzes e janelas entram numa lista quando aparecem.
 	  • NightLights.Start()
 	  • NightLights.IsNight() -> se é noite agora
+	  • NightLights.Hold(noite?) - a cena de abertura é de noitinha: segura as luzes acesas (true) ou apagadas (false); nil devolve ao relógio
 ]]
 
 local Players = game:GetService("Players")
@@ -38430,12 +38936,16 @@ local glows: { Glow } = {}
 local seen: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local night = false
 local started = false
+local held: boolean? = nil -- a noite da cena de abertura (nil: a do relógio)
 
 function NightLights.IsNight(): boolean
 	return night
 end
 
 local function nightNow(): boolean
+	if held ~= nil then
+		return held
+	end
 	return DayCycle.IsNight(DayCycle.ClockAt(Workspace:GetServerTimeNow(), CFG), CFG)
 end
 
@@ -38538,6 +39048,22 @@ local function applyAll()
 	end
 end
 
+-- confere a hora e, se virou, muda tudo de uma vez
+local function check()
+	local now = nightNow()
+	if now ~= night then
+		night = now
+		applyAll()
+	end
+end
+
+function NightLights.Hold(on: boolean?)
+	held = on
+	if started and CFG.NightLights then
+		check()
+	end
+end
+
 function NightLights.Start()
 	if started then
 		return
@@ -38560,13 +39086,9 @@ function NightLights.Start()
 	end
 	task.spawn(function()
 		while true do
-			local now = nightNow()
-			if now ~= night then
-				night = now
-				local ok, err = pcall(applyAll)
-				if not ok then
-					warn("[NightLights]", err)
-				end
+			local ok, err = pcall(check)
+			if not ok then
+				warn("[NightLights]", err)
 			end
 			task.wait(CHECK)
 		end
@@ -38582,16 +39104,25 @@ return NightLights
           <string name="Name">Opening</string>
           <string name="Source"><![CDATA[--[[
 	Opening (ModuleScript em StarterPlayer > StarterPlayerScripts): a cena de abertura, uma vez só, para quem entra pela primeira vez
-	(Config.Opening; as contas no Shared/OpeningRules; quem chama, e cuida do Pular, da câmera devolvida e dos prazos, é o Cutscenes.Title).
-	Cinco quadros em ~11 s: corre para a joalheria, leva a coroa, foge com a polícia atrás, o policial escorrega na casca, a casa cresce.
-	Só na tela deste jogador: nada vai ao servidor e nada muda no save. Os atores são cópias (o avatar de quem joga, com a máscara de
-	ladrão, e os policiais do mapa) guardadas numa pasta própria; o mapa é o de verdade, só com a porta aberta e a coroa fora do lugar enquanto dura.
+	(Config.Opening; as contas no Shared/OpeningRules; quem chama, e cuida do Pular, do logo, do boneco de verdade e dos prazos, é o
+	Cutscenes.Title). A fuga da polícia em seis quadros e 15 s: sai da joalheria com o saco, foge pela avenida, a casca de banana roda uma
+	viatura, o helicóptero caça, ele some no bueiro, sai na frente da própria base, e a câmera desce até virar a do jogo.
+	Só na tela deste jogador: nada vai ao servidor por aqui e nada muda no save. Os atores são cópias (o avatar de quem joga, com a máscara de
+	ladrão, e os policiais do mapa) guardadas numa pasta própria; o mapa é o de verdade, só com a porta da joalheria aberta enquanto dura.
 	  local scene = Opening.Prepare(prazo)   monta tudo (espera até `prazo` s); nil = não deu, e o título segue como era
 	  scene.Mount(PlayerGui)                 a tela da cena e a câmera no primeiro quadro
-	  scene.Play(function(erro) ... end)     toca até o fim e avisa uma vez
+	  scene.Play(hooks)                      toca até o fim. hooks (todos podem faltar):
+	      Base()                 começou o primeiro quadro na base da pessoa
+	      Logo(ligado)           a hora do logo, e a de ele sair
+	      Here() -> boolean      o boneco de verdade já está na base? Só então a nuvem de fumaça abre, em cima do ator...
+	      Reveal()               ...e, atrás dela, o ator some: é a hora de o boneco aparecer
+	      Eye() -> CFrame?       a câmera do jogo neste instante: os últimos Land segundos do último quadro pousam nela
+	      Wait(passou) -> boolean  a cena acabou há `passou` s: ainda espera o boneco? A última imagem fica na tela
+	      Done(erro?)            acabou (erro = parou no meio); avisa uma vez
 	  scene.Frame(quadro, segundo)           põe tudo no lugar daquele instante (é o que o Play faz a cada quadro)
 	  scene.Clear()                          desfaz tudo; pode chamar a qualquer hora, quantas vezes for
-	"Menos movimento": cada quadro vira uma imagem parada, sem clarão nem tremida. "Gráficos baixos": um policial e metade das notas a menos.
+	"Menos movimento": cada quadro vira uma imagem parada, sem clarão nem tremida. "Gráficos leves": um policial a menos, metade da fumaça, das
+	faíscas e das notas, e sem as luzes do giroflex e do farol. O modelo que falta (o do helicóptero, até ser enviado) só não aparece.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -38604,11 +39135,11 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
-local Format = require(Shared:WaitForChild("Format"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local Rules = require(Shared:WaitForChild("OpeningRules"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local NightLights = require(script.Parent:WaitForChild("NightLights"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
 
@@ -38616,19 +39147,44 @@ local Opening = {}
 
 local O = Config.Opening
 local player = Players.LocalPlayer
-local AWAY = Vector3.new(0, 2600, 0) -- quem não está no quadro espera bem alto (lá embaixo o Roblox apaga as peças)
+local AWAY = CFrame.new(0, 2600, 0) -- quem não está no quadro espera bem alto (lá embaixo o Roblox apaga as peças)
+local DISC = CFrame.Angles(0, 0, math.rad(90)) -- o cilindro deitado, como uma moeda no chão
 local INK, WHITE = Color3.fromRGB(14, 16, 39), Color3.new(1, 1, 1)
 local RED, BLUE = Color3.fromRGB(255, 40, 40), Color3.fromRGB(40, 90, 255)
+local CLOUD, SPARK, LIGHT = Color3.fromRGB(242, 239, 234), Color3.fromRGB(255, 194, 70), Color3.fromRGB(255, 243, 200)
 local STRIP = { "LuaSourceContainer", "Sound", "BillboardGui", "Highlight", "Tool", "ProximityPrompt", "ParticleEmitter", "Trail", "ForceField" }
 
 type Actor = {
 	model: Model, root: BasePart, head: BasePart, torso: BasePart, lift: number,
 	run: AnimationTrack?, idle: AnimationTrack?, playing: AnimationTrack?,
-	bag: Model?, crown: Model?, clips: { [number]: boolean }, stops: { () -> () },
+	clips: { [number]: boolean }, stops: { () -> () },
+}
+-- um modelo da cena: as peças do giroflex (e a luz de cada uma) e as que giram (a hélice), já no lugar delas em volta do eixo
+type Prop = {
+	model: Model,
+	lamps: { { part: BasePart, red: boolean, light: PointLight? } },
+	spin: { { part: BasePart, point: CFrame, rel: CFrame, axis: string, rate: number } },
+}
+type Stock = { parts: { BasePart }, used: number }
+type Hooks = {
+	Base: (() -> ())?, Logo: ((boolean) -> ())?, Here: (() -> boolean)?, Reveal: (() -> ())?, Eye: (() -> CFrame?)?,
+	Wait: ((number) -> boolean)?, Done: ((string?) -> ())?,
 }
 
 local function v3(p: { number }): Vector3
 	return Vector3.new(p[1], p[2], p[3])
+end
+
+local function rgb(c: { number }): Color3
+	return Color3.fromRGB(c[1], c[2], c[3])
+end
+
+-- uma peça só de enfeite, parada longe até alguém a pôr no lugar
+local function piece(parent: Instance, name: string, size: Vector3, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Part
+	return UI.create("Part", {
+		Name = name, Shape = shape or Enum.PartType.Block, Size = size, CFrame = AWAY, Color = color, Material = material or Enum.Material.SmoothPlastic,
+		Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false, Parent = parent,
+	})
 end
 
 ---------------------------------------------------------------------
@@ -38662,8 +39218,7 @@ local function clean(model: Model)
 end
 
 local function track(animator: Animator, id: string): AnimationTrack?
-	local animation = Instance.new("Animation")
-	animation.AnimationId = id
+	local animation = UI.create("Animation", { AnimationId = id, Parent = animator }) -- dentro do ator: baixa junto com ele
 	local ok, made = pcall(animator.LoadAnimation, animator, animation)
 	if ok and made then
 		made.Looped = true
@@ -38696,7 +39251,7 @@ local function actorOf(model: Model, parent: Instance): Actor?
 			d.CanCollide = false
 		end
 	end
-	root.CFrame = CFrame.new(AWAY)
+	root.CFrame = AWAY
 	local actor: Actor = { model = model, root = root, head = head, torso = torso, lift = hip + root.Size.Y / 2, clips = {}, stops = {} }
 	local animator = holder and (holder:FindFirstChildOfClass("Animator") or UI.create("Animator", { Parent = holder }))
 	if animator then
@@ -38735,13 +39290,6 @@ local function prop(name: string): Model?
 	return model
 end
 
--- o tamanho de um enfeite, em vezes o normal dele
-local normal: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
-local function resize(model: Model, k: number)
-	normal[model] = normal[model] or model:GetScale()
-	model:ScaleTo(normal[model] * math.max(0.05, k))
-end
-
 -- um corpo de rua do servidor (PedestrianBodies), sem boné: a reserva dos dois papéis
 local function streetBody(): Model?
 	local list = ReplicatedStorage:FindFirstChild("PedestrianBodies")
@@ -38754,7 +39302,7 @@ local function streetBody(): Model?
 	return nil
 end
 
--- o avatar de quem joga, no tamanho normal do Roblox e sem o que taparia a máscara, a coroa e o saco
+-- o avatar de quem joga, no tamanho normal do Roblox e sem o que taparia a máscara e o saco
 local function avatar(): Model?
 	local ok, model = pcall(function()
 		local desc = Players:GetHumanoidDescriptionFromUserId(player.UserId)
@@ -38769,13 +39317,13 @@ end
 local function mask(actor: Actor)
 	local H = actor.head.Size
 	local group = Instance.new("Model")
-	local function piece(size: Vector3, at: Vector3, color: Color3)
-		UI.create("Part", { Size = size, CFrame = CFrame.new(at), Color = color, Material = Enum.Material.SmoothPlastic, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false, Parent = group })
+	local function bit(size: Vector3, at: Vector3, color: Color3)
+		piece(group, "Mascara", size, color).CFrame = CFrame.new(at)
 	end
-	piece(Vector3.new(H.X * 1.03, H.Y * 0.32, H.Z * 1.03), Vector3.zero, INK)
+	bit(Vector3.new(H.X * 1.03, H.Y * 0.32, H.Z * 1.03), Vector3.zero, INK)
 	for _, side in { -1, 1 } do
-		piece(Vector3.new(H.X * 0.23, H.Y * 0.2, 0.05), Vector3.new(side * H.X * 0.2, 0, -H.Z * 0.525), WHITE)
-		piece(Vector3.new(H.X * 0.1, H.Y * 0.13, 0.05), Vector3.new(side * H.X * 0.18, -H.Y * 0.01, -H.Z * 0.55), INK)
+		bit(Vector3.new(H.X * 0.23, H.Y * 0.2, 0.05), Vector3.new(side * H.X * 0.2, 0, -H.Z * 0.525), WHITE)
+		bit(Vector3.new(H.X * 0.1, H.Y * 0.13, 0.05), Vector3.new(side * H.X * 0.18, -H.Y * 0.01, -H.Z * 0.55), INK)
 	end
 	group.WorldPivot = CFrame.identity
 	group.Name, group.Parent = "Mascara", actor.model
@@ -38854,31 +39402,114 @@ local function openDoor(shop: Instance?): () -> ()
 	end
 end
 
--- a peça de verdade no pedestal some enquanto a de mentira voa para o saco
-local function hideLoot(shop: Instance?, slot: number): () -> ()
-	local items = shop and shop:FindFirstChild("LootItems")
-	local parts: { BasePart } = {}
-	for _, item in if items then items:GetChildren() else {} do
-		if item:GetAttribute("Slot") == slot then
-			for _, d in item:GetDescendants() do
-				if d:IsA("BasePart") then
-					d.LocalTransparencyModifier = 1
-					table.insert(parts, d)
-				end
-			end
+-- o terreno da pessoa (a peça Anchors: o +Z dela é a frente); se ele ainda não foi dado, um que esteja livre
+local function plotFrame(): CFrame?
+	local plots = Workspace:FindFirstChild("Plots")
+	local function frame(plot: Instance?): CFrame?
+		local anchors = plot and plot:FindFirstChild("Anchors")
+		return if anchors and anchors:IsA("BasePart") then anchors.CFrame else nil
+	end
+	local mine = plots and frame(plots:FindFirstChild("Plot" .. tostring(player:GetAttribute("Plot"))))
+	if mine or not plots then
+		return mine
+	end
+	for i = 1, #plots:GetChildren() do
+		local plot = plots:FindFirstChild("Plot" .. i)
+		if plot and (tonumber(plot:GetAttribute("Owner")) or 0) <= 0 and frame(plot) then
+			return frame(plot)
 		end
 	end
+	return nil
+end
+
+-- as plaquinhas que flutuam no mundo (o cofre, o nome da esteira, "reabre em"...) não entram no filme: só o nome do dono, em cima da base
+local function hushSigns(): () -> ()
+	local quiet: { BillboardGui } = {}
+	local function hush(d: Instance)
+		if d:IsA("BillboardGui") and d.Name ~= "OwnerSign" and d.PlayerToHideFrom == nil then
+			d.PlayerToHideFrom = player
+			table.insert(quiet, d)
+		end
+	end
+	for _, d in Workspace:GetDescendants() do
+		hush(d)
+	end
+	local added = Workspace.DescendantAdded:Connect(hush)
 	return function()
-		for _, part in parts do
-			part.LocalTransparencyModifier = 0
+		added:Disconnect()
+		for _, gui in quiet do
+			gui.PlayerToHideFrom = nil
 		end
 	end
 end
 
-local function ball(parent: Instance, radius: number, at: Vector3, color: Color3)
-	UI.create("Part", { Name = "Morro", Shape = Enum.PartType.Ball, Size = Vector3.one * radius * 2, Position = at, Color = color, Material = Enum.Material.SmoothPlastic,
-		Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = parent })
+-- a tampa do bueiro (aro claro, miolo escuro e as barras) e o buraco que fica embaixo dela
+local function sewer(parent: Instance): (Model, Model)
+	local lid, hole = Instance.new("Model"), Instance.new("Model")
+	lid.Name, hole.Name = "Tampa", "Buraco"
+	local function disc(model: Model, thick: number, wide: number, y: number, color: Color3, material: Enum.Material?)
+		piece(model, "Disco", Vector3.new(thick, wide, wide), color, material, Enum.PartType.Cylinder).CFrame = CFrame.new(0, y, 0) * DISC
+	end
+	disc(lid, 0.26, 2.9, 0, Color3.fromRGB(162, 164, 172))
+	disc(lid, 0.3, 2.4, 0, Color3.fromRGB(58, 60, 70))
+	for _, x in { -0.84, -0.42, 0, 0.42, 0.84 } do
+		piece(lid, "Barra", Vector3.new(0.2, 0.36, 2 * math.sqrt(1.12 ^ 2 - x * x)), Color3.fromRGB(128, 130, 143)).CFrame = CFrame.new(x, 0, 0)
+	end
+	disc(hole, 0.2, 3.5, -0.1, Color3.fromRGB(143, 138, 130), Enum.Material.Concrete)
+	disc(hole, 0.2, 2.75, -0.02, Color3.fromRGB(10, 11, 18))
+	for _, model in { lid, hole } do
+		model.WorldPivot = CFrame.identity
+		model.Parent = parent
+		model:PivotTo(AWAY)
+	end
+	return lid, hole
 end
+
+-- o farol do helicóptero: o facho, o círculo claro no chão e a luz que cai nele. Devolve a função que o aponta (sem nada: apaga)
+local function searchlight(parent: Instance, lowGfx: boolean): (Vector3?, Vector3?, number?) -> ()
+	local head = piece(parent, "Farol", Vector3.one * 0.2, LIGHT)
+	head.Transparency = 1
+	local circle = piece(parent, "Circulo", Vector3.new(0.06, 1, 1), LIGHT, Enum.Material.Neon, Enum.PartType.Cylinder)
+	circle.Transparency = 0.86
+	local from, foot = UI.create("Attachment", { Parent = head }), UI.create("Attachment", { Parent = circle })
+	local beams: { [number]: Beam } = {} -- três fachos, um dentro do outro: mais claro no meio e com a beirada macia
+	for _, part in { 1, 0.74, 0.46 } do
+		beams[part] = UI.create("Beam", {
+			Attachment0 = from, Attachment1 = foot, FaceCamera = true, Segments = 1, Width0 = 1.4 * part, LightEmission = 1, LightInfluence = 0,
+			Color = ColorSequence.new(LIGHT), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.84), NumberSequenceKeypoint.new(1, 0.955) }), Parent = head,
+		})
+	end
+	local lamp = if lowGfx then nil else UI.create("SpotLight", { Face = Enum.NormalId.Front, Color = LIGHT, Range = 60, Brightness = 5, Parent = head })
+	return function(at: Vector3?, to: Vector3?, wide: number?)
+		if not (at and to and wide) then
+			head.CFrame, circle.CFrame, from.Position = AWAY, AWAY, Vector3.zero
+			return
+		end
+		local near = to + (at - to).Unit * math.min(45, (at - to).Magnitude) -- a luz do Roblox não passa de 60 studs
+		head.CFrame = CFrame.lookAt(near, to)
+		from.WorldPosition = at
+		circle.Size = Vector3.new(0.06, wide * 2, wide * 2)
+		circle.CFrame = CFrame.new(to + Vector3.new(0, 0.05, 0)) * DISC
+		for part, beam in beams do
+			beam.Width1 = wide * 2 * part
+		end
+		if lamp then
+			lamp.Angle = 2.1 * math.deg(math.atan(wide / (near - to).Magnitude))
+		end
+	end
+end
+
+local TURN: { [string]: (number) -> CFrame } = {
+	x = function(a)
+		return CFrame.Angles(a, 0, 0)
+	end,
+	y = function(a)
+		return CFrame.Angles(0, a, 0)
+	end,
+	z = function(a)
+		return CFrame.Angles(0, 0, a)
+	end,
+}
 
 function Opening.Prepare(budget: number): any?
 	local deadline = os.clock() + budget
@@ -38913,67 +39544,85 @@ function Opening.Prepare(budget: number): any?
 	end
 	actors.Robber = robber
 	mask(robber)
-	local bag, crown = prop("Malote"), prop("Coroa")
+	local bag = prop("Malote")
 	if bag then
 		bag.Name = "Saco"
-		wear(bag, robber.torso, CFrame.new(0, -1, Config.Carry.BagBackOffset + 0.2))
-		robber.bag = bag
+		bag:ScaleTo(bag:GetScale() * O.Bag.Scale)
+		bag.Parent = robber.model
+		wear(bag, robber.torso, CFrame.new(v3(O.Bag.At)))
 	end
-	if crown then
-		wear(crown, robber.head, CFrame.new(0, robber.head.Size.Y / 2 + 0.05, 0))
-		robber.crown = crown
-	end
-	for i, model in officers(if lowGfx then 2 else 3) do
+	for i, model in officers(if lowGfx then O.Cops - 1 else O.Cops) do
 		actors["Cop" .. i] = actorOf(model, folder)
 	end
 
-	-- os modelos de cada quadro, um de cada
-	local props: { [string]: Model } = {}
-	local function need(key: string, name: string)
-		if not props[key] then
-			local made = prop(name)
-			if made then
-				made:PivotTo(CFrame.new(AWAY))
-				made.Parent = folder
-				props[key] = made
+	-- os modelos, um de cada chave
+	local props: { [string]: Prop } = {}
+	local function bring(p: any)
+		local key = p.Id or p.Model
+		local model = if props[key] then nil else prop(p.Model)
+		if not model then
+			return
+		end
+		local made: Prop = { model = model, lamps = {}, spin = {} }
+		local pivot = model:GetPivot()
+		for _, d in model:GetDescendants() do
+			if not d:IsA("BasePart") then
+				continue
+			end
+			d.CastShadow = not lowGfx -- a sombra é o que prende a viatura no chão
+			if p.Siren and string.sub(d.Name, 1, 9) == "Giroflex_" then
+				local red = string.find(d.Name, "FF2828") ~= nil
+				local light = if lowGfx then nil else UI.create("PointLight", { Color = if red then RED else BLUE, Range = O.Glow.Range, Brightness = O.Glow.Brightness, Enabled = false, Parent = d })
+				table.insert(made.lamps, { part = d, red = red, light = light })
+			end
+			for _, s in p.Spin or {} do
+				if string.sub(d.Name, 1, #s[1] + 1) == s[1] .. "_" then
+					local point = CFrame.new(v3(s[2]))
+					table.insert(made.spin, { part = d, point = point, rel = point:Inverse() * pivot:ToObjectSpace(d.CFrame), axis = s[3], rate = s[4] })
+				end
 			end
 		end
-	end
-	local stage: any = nil
-	for _, shot in O.Shots do
-		for _, p in shot.Props or {} do
-			need(p.Model, p.Model)
-		end
-		if shot.Take then
-			need(shot.Take.Model, shot.Take.Model)
-		end
-		for i, house in shot.Houses or {} do
-			if not lowGfx or i == 1 or i == #shot.Houses then
-				need(house.Model, house.Model)
-			end
-		end
-		for i, item in shot.Set or {} do
-			need("Set" .. i, item[1])
-		end
-		stage = stage or (if shot.Stage then shot else nil)
+		model:PivotTo(AWAY)
+		model.Parent = folder
+		props[key] = made
 	end
 
-	-- o gramado da última cena, com os morros em volta, bem acima do mapa
-	local home = v3(O.Stage)
-	local notes: { BasePart } = {}
-	if stage then
-		UI.create("Part", { Name = "Gramado", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2, 420, 420), CFrame = CFrame.new(home - Vector3.yAxis) * CFrame.Angles(0, 0, math.rad(90)),
-			Color = Color3.fromRGB(111, 209, 90), Material = Enum.Material.SmoothPlastic, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Parent = folder })
-		for _, h in O.Hills do
-			ball(folder, h[3], home + Vector3.new(h[1], -h[4], h[2]), Color3.fromRGB(92, 191, 76))
+	-- as luzes: a que anda com ele, e as do alarme na porta da loja
+	local function lamp(color: Color3, range: number, brightness: number): (Part, PointLight)
+		local at = piece(folder, "Luz", Vector3.one * 0.2, color)
+		at.Transparency = 1
+		return at, UI.create("PointLight", { Color = color, Range = range, Brightness = brightness, Parent = at })
+	end
+	local fill = lamp(rgb(O.Fill.Color), O.Fill.Range, O.Fill.Brightness)
+	local alarms: { PointLight } = {}
+	for _, shot in O.Shots do
+		for _, p in shot.Props or {} do
+			bring(p)
 		end
-		for _ = 1, if lowGfx then O.Notes.Count // 2 else O.Notes.Count do
-			local note = UI.create("Part", { Name = "Nota", Size = v3(O.Notes.Size), Position = AWAY, Color = Color3.fromRGB(70, 201, 107), Material = Enum.Material.SmoothPlastic, Anchored = true,
-				CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = folder })
-			table.insert(notes, note)
+		for i, spot in shot.Lamps or {} do
+			if i == 1 or not lowGfx then
+				local at, light = lamp(RED, 40, 0)
+				at.CFrame = CFrame.new(v3(spot))
+				table.insert(alarms, light)
+			end
 		end
 	end
-	local lamp = UI.create("PointLight", { Color = RED, Range = 34, Brightness = 0, Parent = robber.root })
+
+	-- as nuvens, as faíscas e as notas (o papel e a face mais clara), guardadas para usar de novo
+	local function stock(count: number, name: string, size: Vector3, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Stock
+		local parts = {}
+		for i = 1, if lowGfx then count // 2 else count do
+			parts[i] = piece(folder, name, size, color, material, shape)
+		end
+		return { parts = parts, used = 0 }
+	end
+	local w, h, d = O.Note[1], O.Note[2], O.Note[3]
+	local clouds = stock(O.Pool.Puffs, "Nuvem", Vector3.one, CLOUD, nil, Enum.PartType.Ball)
+	local sparks = stock(O.Pool.Sparks, "Faisca", Vector3.one, SPARK, Enum.Material.Neon)
+	local notes = stock(O.Pool.Cash, "Nota", Vector3.new(w, h, d), Color3.fromRGB(70, 201, 107))
+	local faces = stock(O.Pool.Cash, "NotaFace", Vector3.new(w * 0.62, h * 1.5, d * 0.62), Color3.fromRGB(216, 247, 200))
+	local lid, hole = sewer(folder)
+	local aim = searchlight(folder, lowGfx)
 
 	-- o que ainda está baixando chega antes da primeira imagem, se der tempo
 	local loaded = false
@@ -38989,27 +39638,22 @@ function Opening.Prepare(budget: number): any?
 	-- A cena montada
 	-----------------------------------------------------------------
 	local scene: any = { Folder = folder, Actors = actors, Props = props }
-	local gui: ScreenGui? = nil
-	local alarm: Frame?, flash: Frame?, money: TextLabel? = nil, nil, nil
-	local verbKey: string?, verbHolder: Frame? = nil, nil
+	local hooks: Hooks = {}
+	local home: CFrame? = nil -- o terreno, a partir do primeiro quadro na base
+	local gui: ScreenGui?, alarm: Frame?, flash: Frame? = nil, nil, nil
+	local word: Frame?, fadeWord: ((number) -> ())? = nil, nil
 	local current, cleared = 0, false
 	local undo: { () -> () } = {}
-	local siren: Sound? = nil
+	local siren: Sound?, loud = nil, 0
 	local played: { [number]: boolean } = {}
 	local camera = Workspace.CurrentCamera
 	local oldFov = if camera then camera.FieldOfView else 70
 	local connection: RBXScriptConnection? = nil
 	local flashAt = -1
+	local late: number? = nil -- quanto a troca atrasou, à espera do boneco de verdade (nil = ainda não foi)
+	local revealed, logoOn = false, false
 
-	local function show(actor: Actor, look: any)
-		if actor.bag then
-			actor.bag.Parent = if look.Crown then nil else actor.model
-		end
-		if actor.crown then
-			actor.crown.Parent = if look.Crown then actor.model else nil
-		end
-	end
-
+	-- correndo ou parado, na velocidade do passo dele
 	local function pose(actor: Actor, speed: number)
 		local want = if speed > 1 then actor.run else actor.idle
 		if want ~= actor.playing then
@@ -39017,18 +39661,79 @@ function Opening.Prepare(budget: number): any?
 				actor.playing:Stop(0.12)
 			end
 			if want then
-				want:Play(0.12)
+				want:Play(if still then 0 else 0.12)
 			end
 			actor.playing = want
 		end
-		if want and want == actor.run then
-			want:AdjustSpeed(if still then 0 else math.clamp(speed / Config.Animations.Guard.RunRef, 0.8, 1.7))
+		if want and still then
+			want:AdjustSpeed(0)
+			want.TimePosition = want.Length * 0.25 -- no meio da passada, de pernas abertas
+		elseif want and want == actor.run then
+			want:AdjustSpeed(math.clamp(speed / Config.Animations.Guard.RunRef, 0.8, 1.7))
 		end
 	end
 
-	-- troca de quadro: quem não aparece neste espera lá em cima, os clipes do anterior param, o verbo troca
+	local function clips(actor: Actor, list: { any }?, at: number)
+		for i, clip in list or {} do
+			local age = at - clip.T
+			if not actor.clips[i] and (still or age >= 0) then
+				actor.clips[i] = true
+				if not still or (age >= 0 and age < clip.Seconds) then
+					local stop = BodyAnim.Play(actor.model, clip.Name, { seconds = clip.Seconds, at = if still then age else nil })
+					if stop then
+						table.insert(actor.stops, stop)
+					end
+				end
+			end
+		end
+	end
+
+	-- põe no lugar `n` peças e manda embora as que sobraram do instante anterior
+	local function lay(stocked: Stock, rows: { any }, put: (BasePart, any) -> ())
+		local n = 0
+		for _, row in rows do
+			local part = stocked.parts[n + 1]
+			if part then
+				n += 1
+				put(part, row)
+			end
+		end
+		for i = n + 1, stocked.used do
+			stocked.parts[i].CFrame = AWAY
+		end
+		stocked.used = n
+	end
+
+	local function wail(level: number, pitch: number)
+		if level > 0.01 and not siren then
+			siren = FX.Loop("Siren", SoundService)
+			loud = if siren then siren.Volume else 0
+		end
+		if siren then
+			if level > 0.01 then
+				siren.Volume, siren.PlaybackSpeed = loud * level, pitch
+			else
+				siren:Destroy()
+				siren = nil
+			end
+		end
+	end
+
+	-- troca de quadro: quem não aparece neste espera lá em cima, os clipes do anterior param, a palavra troca
 	local function enter(index: number, now: number)
 		local shot = O.Shots[index]
+		if shot.Base and not home then
+			home = plotFrame()
+			if not home then
+				error("ainda sem terreno para mostrar", 0)
+			end
+			-- na base a hora já é a do jogo: a câmera pousa nele sem a luz pular
+			pcall(ZoneLight.Hold, nil)
+			pcall(NightLights.Hold, nil)
+			if hooks.Base then
+				hooks.Base()
+			end
+		end
 		current = index
 		table.clear(played)
 		for _, actor in actors do
@@ -39037,41 +39742,74 @@ function Opening.Prepare(budget: number): any?
 			end
 			table.clear(actor.stops)
 			table.clear(actor.clips)
-			actor.root.CFrame = CFrame.new(AWAY)
+			actor.root.CFrame = AWAY
 		end
-		for _, model in props do
-			model:PivotTo(CFrame.new(AWAY))
+		for _, made in props do
+			made.model:PivotTo(AWAY)
 		end
-		for _, note in notes do
-			note.CFrame = CFrame.new(AWAY)
-		end
-		for _, look in shot.Actors do
-			if actors[look.Who] then
-				show(actors[look.Who], look)
-			end
-		end
-		if money then
-			money.Visible = shot.Money ~= nil
-		end
-		if index > 1 and not still then
+		lid:PivotTo(AWAY)
+		hole:PivotTo(AWAY)
+		fill.CFrame = AWAY
+		aim()
+		if index > 1 and not shot.Join and not still then
 			flashAt = now
 		end
-		if gui and shot.Verb ~= verbKey then
-			verbKey = shot.Verb
-			if verbHolder then
-				verbHolder:Destroy()
-			end
-			verbHolder = UI.burst(gui, "Verbo", Locale.T(shot.Verb), 68, 0.17)
+		if word then
+			word:Destroy()
+			word, fadeWord = nil, nil
+		end
+		if gui and shot.Verb then
+			word, fadeWord = UI.burst(gui, "Verbo", Locale.T(shot.Verb), 68, O.WordY)
 		end
 	end
 
-	local function wail(on: boolean)
-		if on and not siren then
-			siren = FX.Loop("Siren", SoundService)
-		elseif not on and siren then
-			siren:Destroy()
-			siren = nil
+	-- a hora em que o ator dá lugar ao boneco de verdade: a nuvem espera ele chegar. Devolve o segundo da fumaça
+	local function swap(shot: any, t: number): number
+		if not late and t >= shot.Swap and (not hooks.Here or hooks.Here()) then
+			late = t - shot.Swap
 		end
+		if not late then
+			return math.min(t, shot.Swap - 0.01)
+		end
+		if not revealed and t - late >= shot.Swap + O.Cover then
+			revealed = true
+			if hooks.Reveal then
+				hooks.Reveal()
+			end
+		end
+		return t - late
+	end
+
+	local function drawProps(shot: any, at: number, clock: number, base: CFrame): { [string]: CFrame }
+		local where = {}
+		local first = still or math.floor(clock / O.Siren) % 2 == 0
+		for _, p in shot.Props or {} do
+			local pos, yaw = Rules.Walk(p.Path, at)
+			local bank = p.Tilt or { 0, 0 }
+			local cf = base
+				* CFrame.new(v3(pos))
+				* CFrame.Angles(0, math.rad(yaw), 0)
+				* CFrame.Angles(math.rad(bank[1]), 0, math.rad(bank[2]))
+				* CFrame.Angles(0, math.rad(p.Turn or 0), 0)
+			local made = props[p.Id or p.Model]
+			where[p.Id or p.Model] = cf
+			if not made then
+				continue
+			end
+			made.model:PivotTo(cf)
+			for _, s in made.spin do
+				s.part.CFrame = cf * s.point * TURN[s.axis](at * s.rate * math.pi * 2) * s.rel
+			end
+			for _, l in made.lamps do -- o giroflex: um lado aceso e o outro apagado
+				local lit = l.red == first
+				l.part.Material = if lit then Enum.Material.Neon else Enum.Material.SmoothPlastic
+				l.part.Color = if l.red then RED else BLUE
+				if l.light then
+					l.light.Enabled = lit
+				end
+			end
+		end
+		return where
 	end
 
 	-- o instante `t` (segundos) do quadro `index`; `now` é o relógio da cena
@@ -39082,96 +39820,50 @@ function Opening.Prepare(budget: number): any?
 			enter(index, clock)
 		end
 		local at = if still then shot.Still else t
-		local base = if shot.Stage then home else Vector3.zero
+		local base = if shot.Base and home then home else CFrame.identity
+		local cloud = if shot.Swap and not still then swap(shot, t) else at
 
 		for _, look in shot.Actors do
 			local actor = actors[look.Who]
-			if actor then
-				local pos, yaw, speed = Rules.Walk(look.Path, at, look.Yaw)
-				if speed < 1 and look.Face then
-					yaw = Rules.Toward(pos, look.Face)
-				end
-				actor.root.CFrame = CFrame.new(base + v3(pos) + Vector3.new(0, actor.lift, 0)) * CFrame.Angles(0, math.rad(yaw), 0)
+			local pos, yaw, speed = Rules.Place(shot, look.Who, at)
+			if actor and pos then
+				actor.root.CFrame = if shot.Swap and revealed
+					then AWAY
+					else base * CFrame.new(v3(pos) + Vector3.new(0, actor.lift, 0)) * CFrame.Angles(0, math.rad(yaw), 0)
 				pose(actor, speed)
-				for i, clip in look.Clips or {} do
-					if t >= (if still then 0 else clip.T) and not actor.clips[i] then
-						actor.clips[i] = true
-						local stop = BodyAnim.Play(actor.model, clip.Name, { seconds = clip.Seconds })
-						if stop then
-							table.insert(actor.stops, stop)
-						end
-					end
-				end
+				clips(actor, look.Clips, at)
 			end
 		end
+		local where = drawProps(shot, at, clock, base)
 
-		for _, p in shot.Props or {} do
-			local model = props[p.Model]
-			if model then
-				local pos, yaw = Rules.Walk(p.Path, at)
-				model:PivotTo(CFrame.new(base + v3(pos)) * CFrame.Angles(0, math.rad(yaw + (p.Turn or 0)), 0))
-				if p.Siren then -- o giroflex: um aceso e o outro apagado, no ritmo do posto
-					local first = still or math.floor(clock / Config.Police.Post.Flash) % 2 == 0
-					for _, d in model:GetDescendants() do
-						if d:IsA("BasePart") and string.sub(d.Name, 1, 8) == "Giroflex" then
-							local lit = (string.find(d.Name, "FF2828") ~= nil) == first
-							d.Material = if lit then Enum.Material.Neon else Enum.Material.SmoothPlastic
-							d.Color = if string.find(d.Name, "FF2828") then RED else BLUE
-						end
-					end
-				end
-			end
+		lay(clouds, Rules.Puffs(shot, cloud, lowGfx), function(part, p)
+			part.Size = Vector3.one * math.max(0.05, p[4])
+			part.CFrame = base * CFrame.new(p[1], p[2], p[3])
+			part.Color = if p[5] then rgb(p[5]) else CLOUD
+		end)
+		lay(sparks, Rules.Sparks(shot, at, lowGfx), function(part, p)
+			local from = Vector3.new(p[1], p[2], p[3])
+			part.Size = Vector3.new(0.16, 0.16, 1.5) * p[7]
+			part.CFrame = base * CFrame.lookAt(from, from + Vector3.new(p[4], p[5], p[6]))
+		end)
+		local bills = Rules.Cash(shot, at, lowGfx)
+		local function bill(part: BasePart, p: any)
+			part.CFrame = base * CFrame.new(p[1], p[2], p[3]) * CFrame.Angles(0, math.rad(p[5]), 0) * CFrame.Angles(math.rad(p[4]), 0, math.rad(p[6]))
 		end
+		lay(notes, bills, bill)
+		lay(faces, bills, bill)
 
-		local take = shot.Take
-		local crownModel = take and props[take.Model]
-		if take and crownModel then
-			local k = (at - take.Leave) / (take.Land - take.Leave)
-			if k >= 1 then
-				crownModel:PivotTo(CFrame.new(AWAY))
-			else
-				local pos = if k <= 0 then take.At else Rules.Arc(take.At, take.To, take.Lift, k)
-				resize(crownModel, 1 - 0.5 * math.max(0, k))
-				crownModel:PivotTo(CFrame.new(v3(pos)) * CFrame.Angles(0, math.rad(180 + 360 * math.max(0, k)), 0))
-			end
+		if shot.Lid then
+			local spot, rx, ry, rz = Rules.Lid(shot.Lid, at)
+			hole:PivotTo(base * CFrame.new(v3(shot.Lid.At)))
+			lid:PivotTo(base * CFrame.new(v3(spot)) * CFrame.Angles(0, math.rad(ry), 0) * CFrame.Angles(math.rad(rx), 0, math.rad(rz)))
 		end
-
-		if shot.Houses then
-			local index2, age = Rules.Step(shot.Houses, at)
-			if not props[shot.Houses[index2].Model] then -- "gráficos baixos": da primeira casa para a última
-				index2, age = (if index2 >= #shot.Houses then index2 else 1), 9
-			end
-			for i, house in shot.Houses do
-				local model = props[house.Model]
-				if model and i == index2 then
-					resize(model, Rules.Pop(if still or lowGfx then 9 else age))
-					model:PivotTo(CFrame.new(home))
-				elseif model then
-					model:PivotTo(CFrame.new(AWAY))
-				end
-			end
-			for i, item in shot.Set do
-				local model = props["Set" .. i]
-				if model then
-					local size = if item[6] > 0 then Rules.Pop(at - item[6]) else 1
-					if size > 0 then
-						resize(model, item[5] * size)
-						model:PivotTo(CFrame.new(home + Vector3.new(item[2], 0, item[3])) * CFrame.Angles(0, math.rad(item[4]), 0))
-					end
-				end
-			end
-			local places = table.create(#notes)
-			for i in notes do
-				local x, y, z, spin = Rules.Note(i, at, O.Notes)
-				places[i] = CFrame.new(home + Vector3.new(x, y, z)) * CFrame.Angles(0, math.rad(spin), 0) * CFrame.Angles(math.rad(53), 0, 0)
-			end
-			if #notes > 0 then
-				Workspace:BulkMoveTo(notes, places, Enum.BulkMoveMode.FireCFrameChanged)
-			end
-		end
-		if money and shot.Money then
-			local n = Rules.Money(at / (shot.Time - 0.4), shot.Money)
-			money.Text = "$" .. Format.Number(n, 0, if Locale.Language() == "pt" then "." else ",")
+		local B = shot.Beam
+		if B then
+			local to = v3(Rules.Curve(B.Path, at, 3))
+			local from = (where[B.Who] * CFrame.new(v3(B.At))).Position
+			-- sem o modelo do helicóptero, o facho vem de bem mais alto: ninguém o vê começar no meio do ar
+			aim(if props[B.Who] then from else to + (from - to) * 3, to, B.Wide)
 		end
 
 		for i, sound in shot.Sounds or {} do
@@ -39180,12 +39872,26 @@ function Opening.Prepare(budget: number): any?
 				FX.Sound(sound[2])
 			end
 		end
+		local call = if type(shot.Wail) == "table" then Rules.Curve(shot.Wail, t, 2) else { shot.Wail or 0, 1 } -- volume e tom
+		wail(call[1], call[2])
+		if fadeWord and t >= (shot.Word or O.Word) then
+			fadeWord(0.2)
+			fadeWord = nil
+		end
+		local logo = shot.Logo ~= nil and (still or (t >= shot.Logo[1] and t < shot.Logo[2]))
+		if logo ~= logoOn then
+			logoOn = logo
+			if hooks.Logo then
+				hooks.Logo(logo)
+			end
+		end
 
 		-- o alarme: a borda vermelha e a luz pulsam devagar (menos de 2 vezes por segundo); parado, ficam acesas
 		local ringing = shot.Alarm ~= nil and at >= shot.Alarm
 		local glow = if not ringing then 0 elseif still then 0.6 else 0.5 + 0.5 * math.sin(clock * math.pi * 2 * 1.5)
-		wail(ringing)
-		lamp.Brightness = 3 * glow
+		for _, light in alarms do
+			light.Brightness = 3 * glow
+		end
 		if alarm then
 			alarm.Visible = ringing
 			for _, edge in alarm:GetChildren() do
@@ -39199,16 +39905,26 @@ function Opening.Prepare(budget: number): any?
 
 		local eye = Workspace.CurrentCamera
 		if eye then
-			local from, to = Rules.Camera(shot, t / shot.Time, still)
+			local from, to, fov, roll = Rules.Camera(shot, t, still)
 			local view = UI.viewport()
 			local aspect = if view.Y > 0 then view.X / view.Y else 16 / 9
-			local fov = Rules.Fov(shot.Fov or O.Fov, aspect)
+			fov = Rules.Fov(fov, aspect)
 			if shot.Star then
 				to = Rules.Aim(from, to, shot.Star, fov, aspect)
 			end
-			local cf = CFrame.lookAt(base + v3(from), base + v3(to))
+			local star = Rules.Place(shot, shot.Light or "Robber", at)
+			if star and not shot.Base then
+				fill.CFrame = CFrame.new(v3(Rules.Fill(star, from)))
+			end
+			local cf = base * CFrame.lookAt(v3(from), v3(to)) * CFrame.Angles(0, 0, math.rad(roll))
 			if shot.Shake and not still then
 				cf *= CFrame.new(math.noise(clock * 9, 1) * shot.Shake * 2, math.noise(clock * 11, 2) * shot.Shake * 2, 0)
+			end
+			local land = if shot.Land and not still then Rules.Land(t, shot.Time, shot.Land) else 0
+			if land > 0 then -- os últimos segundos: a câmera vai virando a do jogo
+				local goal = hooks.Eye and hooks.Eye()
+				cf = if goal then cf:Lerp(goal, land) else cf
+				fov += (oldFov - fov) * land
 			end
 			eye.CameraType = Enum.CameraType.Scriptable
 			eye.CFrame = cf
@@ -39226,41 +39942,48 @@ function Opening.Prepare(budget: number): any?
 			})
 		end
 		alarm = edges
-		local total = UI.label({
-			Name = "Dinheiro", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.79), Size = UDim2.fromOffset(620, 92), Rotation = -2, Text = "$0",
-			Font = UI.TitleFont, TextColor3 = UI.Colors.Gold, StrokeThickness = 6, ZIndex = 4, Visible = false, Parent = screen,
-		})
-		UI.autoScale(total)
-		money = total
 		flash = UI.create("Frame", { Name = "Clarao", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 9, Parent = screen })
+		local shops = Workspace:FindFirstChild("Shops")
 		for _, shot in O.Shots do
-			if shot.Take then
-				local shops = Workspace:FindFirstChild("Shops")
-				local shop = shops and shops:FindFirstChild(shot.Take.Shop)
-				table.insert(undo, openDoor(shop))
-				table.insert(undo, hideLoot(shop, shot.Take.Slot))
+			if shot.Shop then
+				table.insert(undo, openDoor(shops and shops:FindFirstChild(shot.Shop)))
 			end
 		end
+		table.insert(undo, hushSigns())
 		ZoneLight.Hold(O.Clock)
+		NightLights.Hold(true)
 		scene.Frame(1, 0)
 	end
 
-	function scene.Play(done: (string?) -> ())
+	function scene.Play(list: Hooks?)
+		hooks = list or {}
 		local started, over = os.clock(), false
+		local total, last = Rules.Total(O.Shots), #O.Shots
+		local final = O.Shots[last]
+		local clear = 0 -- o segundo do último quadro em que a nuvem da troca já sumiu
+		for _, smoke in final.Smoke or {} do
+			clear = math.max(clear, smoke.To + smoke.Life)
+		end
+		local function stop(failed: string?)
+			over = true
+			if hooks.Done then
+				hooks.Done(failed)
+			end
+		end
 		connection = RunService.RenderStepped:Connect(function()
 			if over or cleared then
 				return
 			end
 			local now = os.clock() - started
 			local index, t = Rules.At(O.Shots, now)
-			local failed: string? = nil
-			if index then
-				local ok, err = pcall(scene.Frame, index, t, now)
-				failed = if ok then nil else tostring(err)
+			if not index then
+				index, t = last, final.Time + now - total -- acabou: a última imagem fica
 			end
-			if failed or not index then
-				over = true
-				done(failed)
+			local ok, err = pcall(scene.Frame, index, t, now)
+			if not ok then
+				stop(tostring(err))
+			elseif now >= total and not (hooks.Wait and hooks.Wait(now - total)) and (not late or t - late >= clear) then
+				stop(nil)
 			end
 		end)
 	end
@@ -39273,11 +39996,12 @@ function Opening.Prepare(budget: number): any?
 		if connection then
 			connection:Disconnect()
 		end
-		wail(false)
+		wail(0, 1)
 		for _, back in undo do
 			pcall(back)
 		end
 		pcall(ZoneLight.Hold, nil)
+		pcall(NightLights.Hold, nil)
 		for _, actor in actors do
 			for _, stop in actor.stops do
 				pcall(stop)

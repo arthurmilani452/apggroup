@@ -1260,17 +1260,19 @@ def test_police_check_script_compiles(tmp_path):
 
 
 def test_game_check_slim_keeps_code_and_lines():
-    """O corte de comentários do game_check: só some comentário de linha inteira, as linhas ficam no mesmo número e o código igual."""
+    """O corte do game_check: saem os comentários e o recuo, os textos ficam e as linhas continuam no mesmo número."""
     sys.path.insert(0, os.path.join(HERE, "..", "tools", "smoke"))
     import game_check
-    assert game_check.slim('--[[\n\ta\n]]\nlocal a = 1 -- fica\n\t-- some\nreturn "--[["\n') == '\n\n\nlocal a = 1 -- fica\n\nreturn "--[["\n'
-    kept = 'local a = [[\n-- texto\n]]\n'
+    assert game_check.slim('--[[\n\ta\n]]\nlocal a = 1 -- sai\n\t-- some\n\treturn "--[["\n') == '\n\n\nlocal a = 1\n\nreturn "--[["\n'
+    kept = 'local a = [[\n\t-- texto\n]]\nlocal b = `--{a}  \n\t`\nlocal c = "\\"--" .. \'--\'\n'
     assert game_check.slim(kept) == kept
+    assert game_check.slim("do -- a\n\tx() -- b\nend\n", indent=True) == "do\n\tx()\nend\n"
     for name, text in game_check.modules(game_check.SHARED) + game_check.modules(game_check.GAME):
         short = game_check.slim(text)
         assert short.count("\n") == text.count("\n"), name
+        assert game_check.slim(short) == short, name
         for old, new in zip(text.split("\n"), short.split("\n")):
-            assert new == old or new == "", (name, old)
+            assert old.strip().startswith(new), (name, old)
 
 
 def test_escape_check_rows_offline():
@@ -1339,7 +1341,7 @@ def test_game_engine_check_script_compiles(tmp_path):
     sys.path.insert(0, os.path.join(HERE, "..", "tools", "smoke"))
     import game_check
     script = game_check.build_checks_script()
-    specs_script = game_check.build_specs_script()
+    specs_scripts = game_check.build_specs_scripts()
     main = open(os.path.join(HERE, "..", "src", "ServerScriptService", "Main.server.luau"), encoding="utf-8").read()
     assert game_check.systems() and all(f'"{name}"' in main for name in game_check.systems())
     assert "m.Source = item[2]" in script and "Registry[name].Init()" in script
@@ -1350,7 +1352,7 @@ def test_game_engine_check_script_compiles(tmp_path):
     runner = tmp_path / "compile.luau"
     runner.write_text('local fs = require("@lune/fs")\nlocal luau = require("@lune/luau")\n'
                       'local process = require("@lune/process")\nluau.compile(fs.readFile(process.args[1]))\nprint("ok")\n')
-    for name, text in (("check", script), ("specs", specs_script)):  # as duas corridas compilam
+    for name, text in [("check", script)] + [(f"specs{k}", t) for k, t in enumerate(specs_scripts)]:  # todas as corridas compilam
         (tmp_path / f"{name}.luau").write_text(text)
         out = subprocess.run([lune, "run", str(runner), str(tmp_path / f"{name}.luau")], capture_output=True, text=True)
         assert out.returncode == 0 and "ok" in out.stdout, (name, out.stderr[-2000:])
