@@ -937,13 +937,13 @@ Config.UI = {
 
 -- Sons (rbxassetid://...; vazio = mudo). A chave é o nome do efeito (Remotes.Effect) ou do aviso.
 Config.Sounds = {
-	Siren = "rbxassetid://140694062151992", Pistons = "", Decoder = "", Dizzy = "", Shout = "", Throw = "", Tracer = "", CameraSpot = "", Laser = "", CashRain = "", BagGlow = "",
+	Siren = "rbxassetid://140694062151992", Pistons = "rbxassetid://103117453857262", Decoder = "rbxassetid://96225184237614", Dizzy = "rbxassetid://111057490981056", Shout = "", Throw = "rbxassetid://71119541246910", Tracer = "rbxassetid://106223342647364", CameraSpot = "", Laser = "", CashRain = "", BagGlow = "",
 	Alarm = "", -- faixa vermelha de invasão
 	Boing = "rbxassetid://128157788139289", -- o trampolim (Task 23: o som_boing do Shared/AssetIds, art/sons/boing.ogg)
-	Hit_Soco = "", Hit_Chinelo = "", Hit_TacoMadeira = "", Hit_PeDeCabra = "", Hit_Estilingue = "", Hit_TacoAluminio = "", Hit_Pistola = "", Hit_Guard = "",
+	Hit_Soco = "rbxassetid://116969760560313", Hit_Chinelo = "rbxassetid://119943431379144", Hit_TacoMadeira = "rbxassetid://97566013570401", Hit_PeDeCabra = "rbxassetid://97242291361451", Hit_Estilingue = "rbxassetid://96236470669787", Hit_TacoAluminio = "rbxassetid://84974162668290", Hit_Pistola = "rbxassetid://121982664104108", Hit_Guard = "rbxassetid://129295823190915",
 	-- os da fuga (F-7). Estes, os Hit_*, Throw, Tracer, Dizzy, Decoder e Pistons têm o .ogg em art/sons/golpes: depois de enviar, o
 	-- golpes.py --ligar põe aqui os som_golpe_<nome> do Shared/AssetIds
-	Smoke = "", Slip = "", Skate = "", HideIn = "", SewerIn = "", Escaped = "",
+	Smoke = "rbxassetid://75625815989293", Slip = "rbxassetid://126886877050168", Skate = "rbxassetid://82720858566083", HideIn = "rbxassetid://119808900733963", SewerIn = "rbxassetid://85499368946093", Escaped = "rbxassetid://138707115717794",
 	-- sons do roubo, do saque, do alarme e da esteira (parte D, Task 10: os som_fx_<nome> do Shared/AssetIds, art/sons/fx; a Siren acima
 	-- é a sirene, e a Siren e a Treadmill são laços de 5 s, o resto toca uma vez)
 	Tchaching = "rbxassetid://89718743243782", Gaveta = "rbxassetid://84692818040006", Notas = "rbxassetid://126496325592583", Heist = "rbxassetid://105192173994003",
