@@ -580,6 +580,9 @@ local ok, err = pcall(function()
 	end
 	local function game_(name) -- o HUD e o cartão da rota juntos, como no jogo
 		UIKit.autoScale(hudGui.Left) -- a escala da tela da vez
+		Hud.PlaceCounters()
+		r.counters = r.counters or {}
+		r.counters[name] = { hudGui.Right.AnchorPoint.X, hudGui.Right.Position.X.Scale, hudGui.Right.Position.X.Offset, hudGui.Right.Position.Y.Offset }
 		local top = Hud.CenterTop()
 		Route.SetTop(top)
 		Hud.SetStockTop(top + (if frame.Visible then (Config.Route.Card.H + Config.Route.Card.Gap) * UIKit.currentScale() else 0))
@@ -727,6 +730,9 @@ def check(result):
     row(get("barZero") is True and "2 cascas" in (get("barRefused") or ""), f"o que acabou fica apagado com o 0, e a recusa vira aviso ({get('barRefused')})")
     row(get("barFits") == ["celular", "celular_en", "empe", "tablet"], f"a barra não cobre o pulo nem o ATACAR ({get('barFits')})")
     row(re.fullmatch(r"Sair \(\d+\)", get("leaveShown") or "") is not None and get("leaveGone") == "Leave", f"escondido, um botão só: Sair com os segundos ({get('leaveShown')})")
+    spots = get("counters") or {}
+    row(spots.get("pc_rota") == [0, 0, 8, 334] and all((spots.get(k) or [0] * 4)[:3] == [1, 1, -8] for k in ("celular_rota", "empe_rota")),
+        f"o canto de cima à direita fica para a lista de jogadores do Roblox: lá os contadores vão para baixo dos botões; no celular, onde ela começa escondida, ficam na direita ({spots.get('pc_rota')}, {spots.get('celular_rota')})")
     errors = [q for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(JunkShop|Models|ClientMain|PanelKit|Hud|RouteGuide|TutorialUI|PhonePanel|EscapeBar)", q["text"])]
     row(not errors, f"o Output fica sem erro nem aviso {[q['text'][:200] for q in errors[:4]]}")
     return lines, bad

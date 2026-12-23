@@ -385,6 +385,13 @@ return {
 		STREET_CALOR = "Rua do Calorão",
 		STREET_PISCA = "Av. Pisca-Pisca",
 		STREET_MALOTE = "Av. do Malote",
+		-- ranking dos mais ricos
+		RANKING_ENTERED = "{name} entrou no Top 10 dos mais ricos!",
+		RANKING_ENTERED_WEEK = "{name} entrou no Top 10 de quem mais ganhou na semana!",
+		RANKING_TITLE_NOW = "OS MAIS RICOS",
+		RANKING_TITLE_WEEK = "OS QUE MAIS GANHARAM NA SEMANA",
+		RANKING_LOADING = "Carregando...",
+		RANKING_EMPTY = "Ninguém ainda. Seja o primeiro!",
 	},
 	en = {
 		GAME_NAME = "HEIST AVENUE",
@@ -768,5 +775,12 @@ return {
 		STREET_CALOR = "Sweaty Street",
 		STREET_PISCA = "Blinky Blvd.",
 		STREET_MALOTE = "Loot Bag Ave.",
+		-- richest players ranking
+		RANKING_ENTERED = "{name} made it to the Top 10 richest!",
+		RANKING_ENTERED_WEEK = "{name} made it to this week's Top 10 earners!",
+		RANKING_TITLE_NOW = "THE RICHEST",
+		RANKING_TITLE_WEEK = "TOP EARNERS OF THE WEEK",
+		RANKING_LOADING = "Loading...",
+		RANKING_EMPTY = "Nobody yet. Be the first!",
 	},
 }

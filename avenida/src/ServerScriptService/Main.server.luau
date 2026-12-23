@@ -28,7 +28,8 @@ Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois
 -- Museum (o golpe do Museu do Sol) depois do Shops, de quem usa o alarme, a espera e o aviso do roubo.
 -- Escape (a fuga: fumaça, casca, skate, esconderijos) depois da Police e do Guards, que perguntam a ele quem está sumido.
 -- Treadmill (a esteira de cada base) depois do Plots e do Economy: o Plots.Rebuild a religa e ela usa o Economy.applyMovement.
-local SYSTEMS: { string } = { "Models", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Economy", "Treadmill", "Carry", "ShopStock", "Loot", "Shops", "Museum", "ShopDoors", "Combat", "Chase", "Guards", "Police", "Escape", "PedestrianBodies", "Invasion", "Tutorial", "Trampolines", "Zipline", "Feedback" }
+-- Ranking (a lista do canto e o Top 10) logo depois do Economy, de quem recebe cada mudança do dinheiro.
+local SYSTEMS: { string } = { "Models", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Economy", "Ranking", "Treadmill", "Carry", "ShopStock", "Loot", "Shops", "Museum", "ShopDoors", "Combat", "Chase", "Guards", "Police", "Escape", "PedestrianBodies", "Invasion", "Tutorial", "Trampolines", "Zipline", "Feedback" }
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])

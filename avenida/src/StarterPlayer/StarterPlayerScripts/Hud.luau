@@ -2,6 +2,8 @@
 	Hud (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	A tela fixa do jogo (layout do Figma): carteira com renda e barra de fôlego no canto de cima à esquerda,
 	os botões Base, Golpes (o celular), Ajustes e Opinião logo abaixo, e na direita os contadores (decodificadores e Peças).
+	No computador e no tablet o canto de cima à direita é da lista de jogadores do Roblox (a leaderstats do ranking): lá os
+	contadores ficam embaixo dos botões. No celular a lista começa escondida e eles continuam na direita.
 	  Hud.Mount(screenGui)  - cria tudo (chamar uma vez; o ScreenGui deve ter IgnoreGuiInset = true)
 	  Hud.Update(snapshot)  - recebe o State do servidor
 	  Hud.OnBase            - função chamada ao tocar em Base (a Tarefa 14 liga o painel da base)
@@ -22,6 +24,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds"))
@@ -29,6 +32,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local StockRules = require(Shared:WaitForChild("StockRules"))
+local RankingRules = require(Shared:WaitForChild("RankingRules"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
 
@@ -50,6 +54,7 @@ local incomeLabel: TextLabel? = nil
 local staminaFill: Frame? = nil
 local staminaLabel: TextLabel? = nil
 local counterLabels: { [string]: TextLabel } = {}
+local counterColumn: Frame? = nil
 local baseButton: GuiObject? = nil
 local lastWallet: number? = nil
 local characterConns: { RBXScriptConnection } = {}
@@ -262,6 +267,7 @@ local function buildRight(root: Instance)
 		Parent = root,
 	})
 	UI.autoScale(column)
+	counterColumn = column
 	UI.create("UIListLayout", {
 		Padding = UDim.new(0, L.Gap),
 		SortOrder = Enum.SortOrder.LayoutOrder,
@@ -303,6 +309,21 @@ local function buildRight(root: Instance)
 			Parent = row,
 		})
 	end
+end
+
+-- os contadores: no canto da direita ou, onde a lista de jogadores do Roblox aparece, embaixo dos botões da esquerda
+function Hud.PlaceCounters()
+	local column = counterColumn
+	if not column then
+		return
+	end
+	local view, top = UI.viewport(), UI.TOP_INSET + L.Margin
+	local listShown = RankingRules.ListShown(UserInputService.TouchEnabled, view.X, view.Y)
+	if listShown then
+		top += math.ceil((L.WalletH + L.IncomeH + L.StaminaH + L.BaseH + L.SmallH + L.Gap * 5) * UI.currentScale())
+	end
+	column.AnchorPoint = Vector2.new(if listShown then 0 else 1, 0)
+	column.Position = if listShown then UDim2.fromOffset(L.Margin, top) else UDim2.new(1, -L.Margin, 0, top)
 end
 
 ---------------------------------------------------------------------
@@ -460,6 +481,11 @@ end
 function Hud.Mount(screenGui: ScreenGui)
 	buildLeft(screenGui)
 	buildRight(screenGui)
+	Hud.PlaceCounters()
+	local camera = workspace.CurrentCamera
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(Hud.PlaceCounters)
+	end
 	buildStock(screenGui)
 	startStock()
 

@@ -42,6 +42,9 @@ def rows():
         return {row["name"]: row for row in json.load(f)}
 
 
+PENDING_MODELS |= {"PainelRanking"} - set(rows())  # o painel do ranking: sai sozinho da lista quando a linha dele chegar
+
+
 def test_map_models_stats():
     stats = rows()
     for name, (height, limit) in MAP_MODELS.items():

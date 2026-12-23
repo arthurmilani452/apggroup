@@ -1445,6 +1445,9 @@ Config.Models = {
 	Veleiro = 137654462642565,
 	Viatura = 108796154512369,
 	Vulcao = 79549723127454,
+	-- o ranking (art/blender/Ranking.py)
+	Coroa = 0,
+	PainelRanking = 0,
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que
@@ -1688,6 +1691,22 @@ Config.Analytics = {
 	MaxFields = 3, -- o Roblox aceita até 3 campos extras por evento
 	SecondsStep = 1, -- arredondamento dos segundos (primeiro assalto)
 	MinutesStep = 0.1, -- arredondamento dos minutos (sessão, primeira invasão)
+	TopNow = "top10_geral", -- ranking: entrou no Top 10 dos mais ricos
+	TopWeek = "top10_semana", -- ranking: entrou no Top 10 de quem mais ganhou na semana
+}
+
+-- Ranking dos mais ricos (Game/Ranking, as contas no Shared/RankingRules, os painéis em StarterPlayerScripts/RankingBoards).
+-- Dinheiro de agora = carteira + cofre. Ganho da semana = só dinheiro ganho (entrega, parte da invasão, renda da base).
+Config.Ranking = {
+	NowStore = "RicosAgora_v1", -- OrderedDataStore do dinheiro de agora: nunca mude o nome depois de publicar
+	WeekPrefix = "RicosSemana_v1_", -- mais a chave da semana (ex.: "2026-52"): um OrderedDataStore por semana
+	WriteEvery = 120, -- de quanto em quanto tempo cada servidor grava quem mudou (s)
+	ReadEvery = 180, -- de quanto em quanto tempo cada servidor lê os dois Top 10 (s)
+	Top = 10,
+	UtcOffset = -3, -- a semana vira na segunda 00:00 de Brasília
+	Exclude = {} :: { number }, -- UserIds das contas de teste do dono: nunca aparecem nos painéis nem nos avisos
+	Statue = { Height = 5.2, Timeout = 12, CrownScale = 1.15 }, -- o boneco do primeiro lugar: a altura (studs), o prazo para o Roblox mandar a roupa (s; passou, boneco dourado simples) e a coroa um pouco maior que a cabeça (o cabelo)
+	StatName = "Dinheiro", -- o nome da coluna na lista de jogadores do Roblox (leaderstats; igual em todo idioma)
 }
 
 return Config

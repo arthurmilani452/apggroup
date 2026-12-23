@@ -446,3 +446,25 @@ Rota, celular com a lista de golpes, cantos do HUD e Ajustes. Só tela: o servid
 **Não conferido:** nada foi visto no Studio, num celular de verdade nem com controle, e o peso das setas a cada quadro não foi medido.
 
 **Publicado na v15 (22/12/2026)**, com o sim do dono. Conferido no ar: o código igual ao do arquivo (105 de 105), `game_check` 243 ok, `screens_check` 38 ok, `museum_check` 24 ok, `museum_ui_check` 37 ok, `police_check` 20 ok.
+
+## Ranking dos mais ricos (23/12/2026, ainda não publicado)
+
+Lista do canto com o dinheiro, dois painéis na praça (os mais ricos e os que mais ganharam na semana), boneco de coroa do primeiro lugar e aviso do Top 10. Prêmios, preços e tempos não mudaram; o save ganhou um campo novo (`Week`), com padrão.
+
+- **Decisão RK1: "Dinheiro" é a carteira mais o cofre da base.** Assim recolher o cofre não muda a posição, e ser roubado muda.
+- **Decisão RK2: a semana conta só dinheiro ganho** (entrega, parte da invasão, renda da base). Devolução de roubo, recolher o cofre e gasto não contam. Vira na segunda-feira, à meia-noite de Brasília; a lista da semana passada fica guardada, sem uso.
+- **Decisão RK3: a lista do canto é a do Roblox**, com uma coluna só. Para ela não cobrir o HUD, no computador e no tablet os contadores de decodificadores e peças foram para baixo dos botões da esquerda. No celular ficaram onde estavam.
+- **Decisão RK4: as contas de teste ficam de fora por número** (`Config.Ranking.Exclude`, hoje vazio): não são gravadas, não aparecem e não geram aviso.
+- **Decisão RK5: a primeira leitura não avisa ninguém**, nem a primeira de uma semana nova: senão, todo servidor que liga anunciaria os dez.
+- **Decisão RK6: os painéis ficam em 85% do tamanho do modelo**, perto do disco da estrela, para os dois caberem à vista dele sem entrar nos caminhos. Quem tem base entra no jogo direto nela, então vê os painéis quando passa pela praça.
+- **Decisão RK7: o boneco usa a roupa pública da conta, sem chapéu** (a coroa vai no lugar). Se o Roblox não mandar a roupa em `Config.Ranking.Statue.Timeout` segundos, entra um boneco dourado simples, e o jogo tenta a roupa de novo na próxima leitura.
+- **Decisão RK8: conferências ao vivo e Studio usam DataStores de nome terminado em `_check`.** Nunca mexem no ranking de verdade.
+
+**Pendências**
+- Enviar os modelos `PainelRanking` e `Coroa` ao Roblox e pôr os números em `Config.Models`. Com 0, o jogo mostra a versão em blocos.
+- Pôr o número das contas de teste em `Config.Ranking.Exclude` antes de publicar.
+- O peso da roupa do primeiro lugar depende da conta e não entra na conta de triângulos dos testes.
+
+**Conferido:** num servidor do Roblox de verdade, com dublês no lugar dos jogadores: `ranking_check` 24 ok, `game_check` 245, `screens_check` 39, `guards_check` 120, `police_check` 20, `terrain_check` 144, `swaps_check` e `models_check` sem falha. As folhas 59 a 61 são da prévia, posadas.
+
+**Não conferido:** nada foi visto no Studio nem num celular de verdade. A lista de jogadores do Roblox nas fotos é um desenho; o tamanho real dela ao lado do HUD precisa ser olhado no jogo.

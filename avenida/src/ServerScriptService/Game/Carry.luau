@@ -561,6 +561,12 @@ local function deliver(player: Player, state: Carrier)
 	if Registry.Economy then
 		Registry.Economy.AddWallet(player, m.Amount)
 	end
+	if Registry.Ranking then -- entrega é dinheiro ganho (a devolução ao dono, no returnToVictim, não é)
+		local ranked, why = pcall(Registry.Ranking.Earned, player, m.Amount)
+		if not ranked then
+			warn("[Carry] Ranking.Earned falhou:", why)
+		end
+	end
 	if m.Kind == "loot" then
 		origin = m.ShopId or "loot"
 	elseif m.Kind == "shop" and m.ShopId then

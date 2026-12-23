@@ -113,10 +113,26 @@ local function sendNow(player: Player)
 	Registry.Remotes.State:FireClient(player, snapshot)
 end
 
+-- ranking: dinheiro que a base rendeu conta no ganho da semana (um erro lá nunca segura a renda)
+local function earned(player: Player, amount: number)
+	if Registry.Ranking and amount > 0 then
+		local ok, err = pcall(Registry.Ranking.Earned, player, amount)
+		if not ok then
+			warn("[Economy] Ranking.Earned falhou:", err)
+		end
+	end
+end
+
 -- no máximo PushRate por segundo por jogador; o que passar disso espera e sai junto
 function Economy.Push(player: Player)
 	if player.Parent == nil then
 		return -- já saiu: não recria a entrada (o PlayerRemoving já limpou)
+	end
+	if Registry.Ranking then -- todo dinheiro que muda passa por aqui: a lista do canto acompanha
+		local ok, err = pcall(Registry.Ranking.Changed, player)
+		if not ok then
+			warn("[Economy] Ranking.Changed falhou:", err)
+		end
 	end
 	local state = pushState[player]
 	if not state then
@@ -317,7 +333,9 @@ function Economy.OnLoaded(player: Player)
 	end
 	local now = os.time()
 	local lastSeen = tonumber(data.LastSeen) or 0
+	local before = data.Vault
 	data.Vault = Formulas.OfflineVault(data.Vault, Formulas.FarmIncome(data.Farm), capOf(data), lastSeen, now)
+	earned(player, data.Vault - before)
 	data.LastSeen = now
 	loaded[player] = true
 	Economy.Push(player)
@@ -331,7 +349,9 @@ local function farmTick()
 			if data and type(data.Vault) == "number" then
 				local cap = capOf(data)
 				if data.Vault < cap then
+					local before = data.Vault
 					data.Vault = math.min(cap, data.Vault + Formulas.FarmIncome(data.Farm) * Config.Economy.FarmTick)
+					earned(player, data.Vault - before)
 					Economy.Push(player)
 				end
 			end
