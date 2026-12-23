@@ -569,7 +569,7 @@ Quatro vendas, todas de enfeite. Ninguém fica mais forte, mais rápido nem mais
 - **Decisão L6: com gráficos baixos ou "Menos movimento", a festa tem menos foguetes** e o cartaz com o nome continua.
 - **Decisão L7: um efeito do dono no `SkateTrail` vale só para o skate de sempre.** Quem comprou um estilo continua vendo o rastro dele.
 
-**Feito em 23/12/2026, com o sim do dono:** as imagens e o som enviados, e o servidor privado ligado por 49 Robux ao mês na página do jogo (o preço só muda de 60 em 60 dias).
+**Feito em 23/12/2026, com o sim do dono:** as imagens e o som enviados, e o preço do servidor privado salvo em 49 Robux ao mês (só muda de 60 em 60 dias; ver a pendência na Versão 18).
 
 **Falta para vender dentro do jogo:** a chave do Roblox ganhar Game Passes e Developer Products (leitura e escrita; hoje responde 403), criar os dois passes e o produto com os preços já aprovados, pôr os números e o `Private.On` no `Config.Store` e publicar. Até lá o botão LOJA não aparece.
 
@@ -588,6 +588,10 @@ Quatro vendas, todas de enfeite. Ninguém fica mais forte, mais rápido nem mais
 
 **Conferido no ar:** o código igual ao do arquivo (134 de 134) e as 22 conferências ao vivo. A do ranking falhou uma vez (a base rendeu acima da margem da própria conferência, 401 para um limite de 400) e passou ao repetir; a margem foi corrigida.
 
-**Pendente na página:** o ícone e as 4 imagens já estão no grupo e aprovados, mas o Roblox só os aceita na página como "uso aberto" (Open Use), e isso não tem volta. Espera a escolha do dono.
+**Ícone e imagens da página (23/12/2026, com o sim do dono):** o Roblox só aceita imagens de "uso aberto" (Open Use: qualquer criador pode usar; não tem volta). As 5 foram enviadas assim (`creationContext.assetPrivacy = "OpenUse"`) e ligadas à página, conferidas na leitura pública. Números: ícone 130124680865999; Natal 95867504269320; golpe 134960232404364; base 78317439742403; fuga 112362050075157. As primeiras cópias das 5, restritas, ficaram no grupo sem uso.
+
+**Depois de 6 de janeiro:** pôr a imagem da fuga em primeiro (`updateMask=previews` troca a lista inteira) e tirar a linha de Natal da descrição.
+
+**Pendente:** gênero (vazio); o questionário de classificação e o público por idade (não dá para ler pela chave); o servidor privado tem o preço de 49 salvo, mas a leitura pública (`createVipServersAllowed`) ainda diz desligado.
 
 **Não conferido:** nenhuma compra de verdade; ninguém abriu esta versão no Studio nem num celular ou computador de verdade; ninguém ouviu o som dos fogos; o desempenho não foi medido.
