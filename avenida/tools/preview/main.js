@@ -465,9 +465,8 @@ function moveParts(inst, label, move) {
 	}
 }
 
-// vapor, poeira e faísca parados num instante: [{at, size, color, alpha, glow}], discos macios de frente para a câmera
-function puffLayer(list) {
-	if (!list || !list.length) return;
+// o disco macio da fumaça
+function puffTexture() {
 	const c = document.createElement('canvas');
 	c.width = c.height = 64;
 	const ctx = c.getContext('2d');
@@ -477,7 +476,13 @@ function puffLayer(list) {
 	grad.addColorStop(1, 'rgba(255,255,255,0)');
 	ctx.fillStyle = grad;
 	ctx.fillRect(0, 0, 64, 64);
-	const map = new THREE.CanvasTexture(c);
+	return new THREE.CanvasTexture(c);
+}
+
+// vapor, poeira e faísca parados num instante: [{at, size, color, alpha, glow}], discos macios de frente para a câmera
+function puffLayer(list) {
+	if (!list || !list.length) return;
+	const map = puffTexture();
 	for (const p of list) {
 		const mat = new THREE.SpriteMaterial({ map, color: new THREE.Color(`#${p.color}`), transparent: true, opacity: p.alpha, depthWrite: false,
 			blending: p.glow ? THREE.AdditiveBlending : THREE.NormalBlending });
@@ -1617,6 +1622,115 @@ window.view = (name) => {
 	if (DEBUG) document.getElementById('label').textContent = name;
 	return true;
 };
+// ---------------------------------------------------------------- o filme de uma cena (render.mjs --filme): o mapa é montado uma vez e, a cada
+// quadro, mudam só os atores, os modelos que se mexem, o dinheiro e a fumaça. /filme.json = { luz: { pos, target, zone }, frames: [ {
+//   cam: [x, y, z, olha x, y, z, lente, tombo em graus], parts: [as mesmas linhas das peças da cena],
+//   models: [ { name, at: [x, y, z, r00..r22], scale, moves: { rótulo: [x, y, z] no quadro do modelo } } ], puffs: [ { at, size, color, alpha, glow } ] } ] }
+const film = { frames: [], group: new THREE.Group(), models: new Map(), mats: new Map(), lit: false };
+window.film = async () => {
+	const data = await (await fetch('/filme.json')).json();
+	film.frames = data.frames;
+	film.light = data.luz;
+	scene.add(film.group);
+	const templates = new Map();
+	for (const f of film.frames) for (const m of f.models) if (!templates.has(m.name)) templates.set(m.name, await loadModel(m.name));
+	film.templates = templates;
+	return film.frames.length;
+};
+function filmMaterial(mat, alpha, color) {
+	const key = `${mat}|${alpha}|${color}`;
+	if (!film.mats.has(key)) {
+		const m = material(mat, alpha);
+		m.color.setHex(color, THREE.SRGBColorSpace);
+		if (mat === 'Neon') m.color.multiplyScalar(1.5);
+		film.mats.set(key, m);
+	}
+	return film.mats.get(key);
+}
+// a cópia nº n do modelo, com as peças de cada rótulo que se mexe num grupo só delas
+function filmModel(name, n, labels) {
+	const key = `${name}#${n}`;
+	if (!film.models.has(key)) {
+		const tpl = film.templates.get(name);
+		if (!tpl) return null;
+		const root = tpl.clone(true);
+		const box = new THREE.Group();
+		box.add(root);
+		film.models.set(key, { box, groups: new Map() });
+		scene.add(box);
+	}
+	const inst = film.models.get(key);
+	for (const label of labels) {
+		if (inst.groups.has(label)) continue;
+		const g = new THREE.Group();
+		inst.box.add(g);
+		inst.box.updateMatrixWorld(true);
+		const meshes = [];
+		inst.box.traverse((o) => { if (o.isMesh && o.name.startsWith(`${label}_`)) meshes.push(o); });
+		for (const o of meshes) g.attach(o);
+		inst.groups.set(label, g);
+	}
+	return inst;
+}
+const matrixOf = (a, sx, sy, sz) => new THREE.Matrix4().set(a[3] * sx, a[4] * sy, a[5] * sz, a[0], a[6] * sx, a[7] * sy, a[8] * sz, a[1], a[9] * sx, a[10] * sy, a[11] * sz, a[2], 0, 0, 0, 1);
+window.frame = (i) => {
+	const f = film.frames[i];
+	for (const o of [...film.group.children]) {
+		film.group.remove(o);
+		if (o.isSprite) o.material.dispose();
+	}
+	for (const p of f.parts) {
+		const m = new THREE.Mesh(GEO[p[0]], filmMaterial(p[17], Math.round((p[18] || 0) * 20) / 20, p[16]));
+		m.matrixAutoUpdate = false;
+		m.matrix.copy(matrixOf(p.slice(1, 13), p[13], p[14], p[15]));
+		m.castShadow = p[19] === 1 && p[17] !== 'Neon';
+		m.receiveShadow = p[17] !== 'Neon';
+		film.group.add(m);
+	}
+	for (const inst of film.models.values()) inst.box.visible = false;
+	const count = {};
+	for (const m of f.models) {
+		count[m.name] = (count[m.name] || 0) + 1;
+		const inst = filmModel(m.name, count[m.name], Object.keys(m.moves || {}));
+		if (!inst) continue;
+		inst.box.visible = true;
+		inst.box.matrixAutoUpdate = false;
+		inst.box.matrix.copy(matrixOf(m.at, m.scale, m.scale, m.scale));
+		inst.box.matrixWorldNeedsUpdate = true;
+		for (const [label, move] of Object.entries(m.moves || {})) inst.groups.get(label).position.set(...move);
+	}
+	if (!film.puff) film.puff = puffTexture();
+	for (const p of f.puffs || []) {
+		const mat = new THREE.SpriteMaterial({ map: film.puff, color: new THREE.Color(`#${p.color}`), transparent: true, opacity: p.alpha, depthWrite: false,
+			blending: p.glow ? THREE.AdditiveBlending : THREE.NormalBlending });
+		if (p.glow) mat.userData.neon = true;
+		const s = new THREE.Sprite(mat);
+		s.position.set(...p.at);
+		s.scale.setScalar(p.size);
+		s.renderOrder = 4;
+		film.group.add(s);
+	}
+	const c = f.cam;
+	const v = { pos: new THREE.Vector3(c[0], c[1], c[2]), target: new THREE.Vector3(c[3], c[4], c[5]) };
+	camera.fov = c[6];
+	camera.updateProjectionMatrix();
+	camera.position.copy(v.pos);
+	camera.up.set(0, 1, 0);
+	camera.lookAt(v.target);
+	camera.rotateZ(THREE.MathUtils.degToRad(c[7] || 0));
+	camera.updateMatrixWorld();
+	sky.position.copy(camera.position);
+	if (!film.lit) { // a luz é uma só no filme todo: não pisca quando a câmera corta
+		film.lit = true;
+		const L = film.light;
+		setLighting({ pos: new THREE.Vector3(...L.pos), target: new THREE.Vector3(...L.target), zone: L.zone });
+		bloom.strength *= 0.55; // de perto, a tela acesa do caixa ocuparia a foto toda com o brilho
+	}
+	renderFrame();
+	renderer.getContext().finish();
+	return true;
+};
+
 // câmeras extras (só quando pedidas pelo nome): fachadas das lojas, vistas de cima e as das bases
 const EXTRA = /^(loja_|topo_|casa\d|portao$|cercas$|farm$|cofre$|bases_cima$|aberta$|portao_aberto$)/;
 window.viewNames = () => Object.keys(views()).filter((n) => !EXTRA.test(n));

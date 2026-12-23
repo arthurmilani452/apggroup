@@ -83,6 +83,9 @@ const policeArg = args.find((a) => a.startsWith('--policia='));
 const robArg = args.find((a) => a.startsWith('--caixa='));
 const ringArg = args.find((a) => a.startsWith('--anel='));
 const progressArg = args.find((a) => a.startsWith('--progresso='));
+// --filme=<filme.json>[:<i>/<n>]: os quadros de uma cena (roubo.py), gravados como q0000.png...; :i/n = só a parte i (de 0) de n, para rodar em paralelo
+const filmArg = args.find((a) => a.startsWith('--filme='));
+const [filmPath, filmPart] = filmArg ? filmArg.slice('--filme='.length).split(':') : [];
 const progress = progressArg ? Number(progressArg.slice('--progresso='.length)) : null;
 if (progressArg && !(progress >= 0 && progress <= 1)) {
 	console.error('--progresso=<0 a 1> pede um número de 0 a 1');
@@ -102,7 +105,7 @@ if (clockArg && !(clock >= 0 && clock < 24)) {
 }
 const [sceneArg, outArg, ...only] = args.filter(
 	(a, i) => a !== '--check-models' && !skip.has(i) && !a.startsWith('--clock=') && a !== pedArg && a !== critterArg && a !== '--clima' && a !== trafficArg && a !== closedArg && a !== '--debug' && a !== sizeArg
-		&& a !== alarmArg && a !== sirenArg && a !== policeArg && a !== turnArg && a !== robArg && a !== ringArg && a !== progressArg,
+		&& a !== alarmArg && a !== sirenArg && a !== policeArg && a !== turnArg && a !== robArg && a !== ringArg && a !== progressArg && a !== filmArg,
 );
 if (!sceneArg || !outArg) {
 	console.error('uso: node render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>] [--pedestres[=<zona>]] [--bichos[=<zona>]] [--semaforo=<s>] [--clima] [--fechada=<Id>,...] [--alarme=<Id>[,<Id>]] [--giro=<graus>] [--sirene=<1|2>] [--policia=<zona>[:c][,...]] [--caixa=<Id>[,<Id>]] [--anel=<Id>:<lugar>[,...]] [--progresso=<0 a 1>] [--debug] [--tamanho=<LxA>] [câmera ...]');
@@ -131,6 +134,7 @@ const server = http.createServer((req, res) => {
 	if (url === '/' || url === '/index.html') file = path.join(HERE, 'index.html');
 	else if (url === '/main.js') file = path.join(HERE, 'main.js');
 	else if (url === '/scene.json') file = scenePath;
+	else if (url === '/filme.json' && filmPath) file = path.resolve(filmPath);
 	else if (url.startsWith('/checker/')) file = path.join(CHECKER_DIR, path.basename(url));
 	else if (url.startsWith('/ceu/')) file = path.join(CEU_DIR, path.basename(url));
 	else if (url.startsWith('/models/')) file = path.join(MODELS_DIR, path.basename(url));
@@ -177,6 +181,7 @@ try {
 	await page.waitForFunction(() => window.ready !== undefined, null, { timeout: 60000 });
 	await page.evaluate(() => window.ready);
 	if (checkModels) process.exitCode = await checkBoxes(page);
+	else if (filmPath) await shootFilm(page);
 	else await shoot(page);
 } finally {
 	await browser.close();
@@ -223,4 +228,17 @@ async function shoot(page) {
 		await page.locator('#wrap').screenshot({ path: file });
 		console.log(`${path.relative(process.cwd(), file)} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 	}
+}
+
+async function shootFilm(page) {
+	const count = await page.evaluate(() => window.film());
+	const [part, of] = (filmPart || '0/1').split('/').map(Number);
+	const t0 = Date.now();
+	let done = 0;
+	for (let i = part; i < count; i += of) {
+		await page.evaluate((n) => window.frame(n), i);
+		await page.locator('#wrap').screenshot({ path: path.join(outDir, `q${String(i).padStart(4, '0')}.png`) });
+		done++;
+	}
+	console.log(`${done} quadros em ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 }
