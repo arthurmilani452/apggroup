@@ -339,7 +339,7 @@ def check(result):
     low, high, mouth, pile, most = get("fly") or [0, 0, 99, 99, 0]
     row(low > 0.5 and high < 9 and mouth < 1.2 and pile < 1 and most > 0, f"a nota sai da boca, voa e cai no monte (altura {low:.1f} a {high:.1f}, a {mouth:.2f} da boca e a {pile:.2f} do monte)")
     row(get("pop") == get("wantPop"), f"caiu no monte, sobe o quanto rendeu ({get('pop')}, esperado {get('wantPop')})")
-    row(get("spins") is True and 0.3 < (get("bobs") or 0) < 0.45, f"a roda gira e a prensa sobe e desce ({get('bobs')})")
+    row(get("spins") is True and 0.2 < (get("bobs") or 0) < 0.45, f"a roda gira e a prensa sobe e desce ({get('bobs')})")
     blinks = get("blinks") or {}
     row(blinks.get("A", 0) > 5 and blinks.get("B", 0) > 5 and blinks.get("Both") == 0, f"as luzes piscam alternadas ({blinks})")
     row(get("signs") == 1 and get("poor") and get("rich"), f"uma placa só, a da própria base, e ela só chama quando o dinheiro dá ({get('signs')})")

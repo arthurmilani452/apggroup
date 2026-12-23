@@ -472,4 +472,92 @@ return function(t)
 	t.check(house.Parent == built, "o resto da base fica")
 	t.eq(built.Mint:GetAttribute("Level"), 3, "a renda continua a do nível")
 	built:Destroy()
+
+	---------------------------------------------------------------- a porta e as travas (Porta, Trava<Id>, TravaVazia); quem anima é a tela (DoorFX)
+	local function lock(name: string)
+		fake(name, { { "Pivot", CF.identity }, { "Haste_E2E8F0_Metal", CF.new(-0.4, 0, 0) }, { "Tambor_888C98_Metal", CF.new(-4.4, 0, 0) }, { "Luz_3CFF6E_Neon", CF.new(2.58, 0, 0.5) } })
+	end
+	fake("Porta", { { "Pivot", CF.identity }, { "Cor_C8C8CC", CF.identity }, { "CorEscura_96969C", CF.new(0.9, 1.4, 0.2) }, { "Ouro_FFC83D_Metal", CF.new(1.6, 0, 0.4) } })
+	lock("TravaFerro")
+	lock("TravaAco")
+	lock("TravaBlindado")
+	fake("TravaVazia", { { "Pivot", CF.identity }, { "Luz_FF463C_Neon", CF.new(2.56, 0, -0.4) } })
+	local dressed = Shim.Load(sources, models)
+	local function skins(inst: any): { [number]: any }
+		local list = {}
+		for _, child in inst:GetChildren() do
+			local slot = child:GetAttribute("Slot")
+			if slot ~= nil then
+				t.check(list[slot] == nil, "uma trava por vaga")
+				list[slot] = child
+			end
+		end
+		return list
+	end
+	local function toHex(part: any): string
+		local c3 = part.Color
+		return ("%02X%02X%02X"):format(math.round(c3.R * 255), math.round(c3.G * 255), math.round(c3.B * 255))
+	end
+	local function near3(a: any, rgb: { number }, k: number): boolean
+		local c3 = a.Color
+		return math.abs(c3.R * 255 - rgb[1] * k) < 1.01 and math.abs(c3.G * 255 - rgb[2] * k) < 1.01 and math.abs(c3.B * 255 - rgb[3] * k) < 1.01
+	end
+	for lv = 1, 4 do
+		local slots = Config.House[lv].Slots
+		local plot = plotModel(lv)
+		local at = plot:FindFirstChild("Anchors").CFrame
+		local label = "casa " .. lv .. " com a porta em 3D"
+		local b = Shim.Build(dressed, plot, lv, { House = lv, Fence = 1, Farm = 1, Pistons = { Ferro = 1, Blindado = 1 } })
+		local door, porta = b:FindFirstChild("Door"), b:FindFirstChild("Porta")
+		t.check(door and door.Transparency == 1 and door.CanCollide and #door:GetChildren() == 0, label .. ": a peça Door fica invisível e continua segurando, sem enfeites")
+		t.check(porta ~= nil and near(porta.WorldPivot.Position, door.CFrame.Position), label .. ": o modelo no lugar da porta")
+		if porta then
+			modelParts(porta, label)
+			t.check(near3(porta:FindFirstChild("Cor_C8C8CC", true), Look.House[lv].Door, 1), label .. ": a porta na cor da casa, " .. toHex(porta:FindFirstChild("Cor_C8C8CC", true)))
+			t.check(near3(porta:FindFirstChild("CorEscura_96969C", true), Look.House[lv].Door, 0.78), label .. ": as almofadas mais escuras")
+			t.eq(toHex(porta:FindFirstChild("Ouro_FFC83D_Metal", true)), toHex(roblox.Instance.new("Part")), label .. ": o ouro fica como o Models pinta")
+		end
+		t.check(b:FindFirstChild("Locks") == nil, label .. ": sem os blocos das travas")
+		local list = skins(b)
+		local want = { "Blindado", "Ferro" } -- as melhores primeiro (embaixo)
+		for k = 1, slots do
+			local root = b:FindFirstChild("Piston" .. k)
+			if want[k] then
+				local skin = list[k]
+				t.check(root ~= nil and root.Transparency == 1 and #root:GetChildren() == 0, label .. ": a raiz da trava, sem a haste em blocos")
+				t.eq(skin and skin.Name, "Trava" .. want[k], label .. ": o modelo da vaga " .. k)
+				t.eq(skin and skin:GetAttribute("PistonId"), root and root:GetAttribute("PistonId"), label .. ": o PistonId")
+				if skin and root then
+					modelParts(skin, label)
+					local p, r3 = at:ToObjectSpace(skin.WorldPivot).Position, at:ToObjectSpace(root.CFrame).Position
+					t.check(math.abs(p.Y - r3.Y) < EPS and math.abs(p.Z - r3.Z) < EPS and math.abs(p.X - at:ToObjectSpace(door.CFrame).Position.X) < EPS,
+						label .. ": o frame da trava no meio da porta, na altura e na frente da haste")
+				end
+			else
+				t.check(root == nil and list[k] == nil, label .. ": vaga " .. k .. " vazia")
+			end
+		end
+		local empty = 0
+		for _, child in b:GetChildren() do
+			if child.Name == "TravaVazia" then
+				empty += 1
+				modelParts(child, label)
+			end
+		end
+		t.eq(empty, math.max(0, slots - #want), label .. ": um encaixe vazio em cada vaga livre")
+		b:Destroy()
+	end
+	-- só um dos modelos chegou: as outras vagas ficam em blocos, com a placa das luzes
+	do
+		for _, name in { "TravaAco", "TravaVazia" } do
+			models:FindFirstChild(name).Parent = nil
+		end
+		local b = Shim.Build(dressed, plotModel(5), 5, { House = 3, Fence = 1, Farm = 1, Pistons = { Ferro = 1, Aco = 1 } })
+		local list = skins(b)
+		local locks = b:FindFirstChild("Locks")
+		t.check(list[1] == nil and list[2] ~= nil and list[2].Name == "TravaFerro", "sem o modelo do aço: só a de ferro em 3D")
+		t.check(b.Piston1:FindFirstChild("Rod") ~= nil and b.Piston2:FindFirstChild("Rod") == nil, "a de aço continua em blocos")
+		t.check(locks ~= nil and locks:FindFirstChild("Barrel") ~= nil and locks:FindFirstChild("SlotPlate") ~= nil, "e a placa das luzes fica")
+		b:Destroy()
+	end
 end

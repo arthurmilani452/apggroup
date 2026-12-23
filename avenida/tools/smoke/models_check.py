@@ -12,7 +12,7 @@ game_check.py) e, para cada nome de Config.Models com ID:
      ("pivot": true no models.json) têm de ter a peça Pivot (a origem que o Swaps usa), com o centro da caixa no frame
      dela igual ao do Blender (no pé e sem o giro de 180 graus do importador), e um ID no Config.Models;
   2. roda o Models.Init de verdade e confere Models3D: todo modelo chegou, sem scripts, cada MeshPart pintada com a cor
-     do nome, ou a da neve durante o Natal (e o material, quando o nome tem um), e os que trocam peça do terreno (Cofre, Malote, Pistao*) com o maior
+     do nome, ou a da neve durante o Natal (e o material, quando o nome tem um), e os que trocam peça do terreno (Cofre, Malote) com o maior
      lado igual ao da peça (ModelNames.FitSizes);
   3. monta cada arma com o WeaponBuilder: o modelo 3D entra (Model3D), com o maior lado do tamanho da arma e as peças
      feitas por código escondidas.

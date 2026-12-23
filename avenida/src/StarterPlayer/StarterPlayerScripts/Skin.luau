@@ -160,7 +160,7 @@ local function dress(target: GuiObject, options: Options)
 		local light = Instance.new("ImageLabel")
 		light.Name = "SkinLight"
 		light.BackgroundTransparency = 1
-		light.Image = AssetIds.toy_brilho
+		light.Image = AssetIds.toy_brilho or ""
 		light.ScaleType = Enum.ScaleType.Slice
 		light.SliceCenter = Rect.new(26, 23, 190, 25)
 		light.SliceScale = h / 48

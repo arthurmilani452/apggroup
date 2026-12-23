@@ -21,16 +21,10 @@ return function(t)
 	local sizes = MN.FitSizes(Config)
 	t.eq(sizes.Cofre, 3.2, "cofre do tamanho do Vault")
 	t.eq(sizes.Malote, 1.7, "malote do tamanho do BagSize")
-	for id in Config.Pistons do
-		-- a trava da porta (Task 22): a haste de 4,6 studs que atravessa a porta
-		t.eq(sizes["Pistao" .. id], 4.6, "pistão " .. id)
-	end
 
 	-- todo nome que ganha tamanho tem lugar no Config.Models (para poder ser enviado)
 	for name in sizes do
-		if string.sub(name, 1, 6) ~= "Pistao" or Config.Pistons[string.sub(name, 7)].Enabled then
-			t.check(Config.Models[name] ~= nil, name .. " em Config.Models")
-		end
+		t.check(Config.Models[name] ~= nil, name .. " em Config.Models")
 	end
 	for name, id in Config.Models do
 		t.check(type(id) == "number" and id >= 0 and id % 1 == 0, "ID inteiro em Config.Models." .. name)

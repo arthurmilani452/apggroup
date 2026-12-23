@@ -47,9 +47,6 @@ function ModelNames.FitSizes(config: any): { [string]: number }
 		Cofre = longestOf(config.PlotLook.Vault.Size),
 		Malote = longestOf(config.Carry.BagSize),
 	}
-	for id in config.Pistons do
-		sizes["Pistao" .. id] = longestOf(config.PlotLook.Piston.Size)
-	end
 	return sizes
 end
 

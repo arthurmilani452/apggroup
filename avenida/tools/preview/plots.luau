@@ -8,9 +8,10 @@
 	(só a peça Pivot): o PlotBuilder monta a casa como no jogo com o modelo (a estrutura quase invisível, sem enfeites em
 	blocos, as luzes da planta) e o JSON ganha swaps = [{ name, model, pos, yaw, scale, colors, alphas }] no frame da casa
 	(o mesmo formato das âncoras do export.py): a prévia põe o FBX ali. Task 27: o mesmo para os outros modelos que o
-	PlotBuilder troca na hora (Cerca1..3, Farm, PlacaDono, Esteira1..15, Maquina1..15), cada um no frame em que o PlotBuilder o pôs (o pivô do
-	clone); a moldura da placa do dono leva Color_Neon na cor do terreno, a tela do alambrado o alpha da tela e o portão de
-	um terreno sendo invadido o alpha do portão aberto.
+	PlotBuilder troca na hora (Cerca1..3, Farm, PlacaDono, Esteira1..15, Maquina1..15, Porta e as travas), cada um no frame em que o PlotBuilder o
+	pôs (o pivô do clone); a moldura da placa do dono leva Color_Neon na cor do terreno, a tela do alambrado o alpha da tela, a porta a cor da casa e
+	o portão de um terreno sendo invadido o alpha do portão aberto. As travas saem na ordem das vagas (slot), e as de um terreno sendo invadido com o
+	movimento de recolhidas e a porta de escancarada (moves, o que o DoorFX faz na tela).
 
 	Cada terreno ganha um nível diferente (LEVELS abaixo): do Barraco sem cerca (1) ao Sobrado com muro (4).
 	O terreno 6 aparece sendo invadido (Open: porta girada, travas recolhidas e portão quebrado, com as contas do
@@ -68,7 +69,8 @@ assert(sources.PlotBuilder, "o lugar não tem o PlotBuilder")
 local models = roblox.Instance.new("Folder")
 models.Name = "Models3D"
 local fbx = if sources.HouseLayout then args[3] else nil -- lugar antigo (sem a planta das casas): só os blocos
-local RUNTIME = { "Casa1", "Casa2", "Casa3", "Casa4", "Cerca1", "Cerca2", "Cerca3", "Farm", "PlacaDono", "Esteira" }
+local RUNTIME = { "Casa1", "Casa2", "Casa3", "Casa4", "Cerca1", "Cerca2", "Cerca3", "Farm", "PlacaDono", "Esteira",
+	"Porta", "TravaFerro", "TravaAco", "TravaBlindado", "TravaVazia" }
 for n = 1, 15 do
 	table.insert(RUNTIME, "Esteira" .. n) -- a esteira de cada nível (Shared/TreadmillLook)
 	table.insert(RUNTIME, "Maquina" .. n) -- a máquina de dinheiro de cada nível (Shared/MintLook)
@@ -241,6 +243,30 @@ for _, plot in plots:GetChildren() do
 			if placa then
 				local rgb = Config.PlotLook.Colors[index]
 				swap("PlacaDono", placa, "NameSign/PlacaDono", { Neon = ("%02X%02X%02X"):format(rgb[1], rgb[2], rgb[3]) }, {})
+			end
+			-- a porta da casa e as travas (os pistões): aberta, como o DoorFX deixa na tela
+			local porta = built:FindFirstChild("Porta")
+			if porta then
+				local cor = Config.PlotLook.House[data.House].Door
+				local function tone(k: number): string
+					return ("%02X%02X%02X"):format(math.floor(cor[1] * k + 0.5), math.floor(cor[2] * k + 0.5), math.floor(cor[3] * k + 0.5))
+				end
+				swap("Porta", porta, "Porta", { Cor = tone(1), CorEscura = tone(0.78) }, {})
+				if data.Open then
+					swaps[#swaps].moves = { { label = "", pivot = { -Config.PlotLook.Door.Width / 2, 0, 0 }, axis = "y", deg = Config.Invasion.DoorSwing } }
+				end
+			end
+			for _, child in built:GetChildren() do
+				local slot = child:GetAttribute("Slot")
+				if slot ~= nil or child.Name == "TravaVazia" then
+					swap(child.Name, child, child.Name, {}, {})
+					swaps[#swaps].slot = slot
+					if data.Open and slot ~= nil then
+						local free = Config.FX.Door.Free
+						swaps[#swaps].colors.Luz = ("%02X%02X%02X"):format(free[1], free[2], free[3])
+						swaps[#swaps].moves = { { label = "Haste", offset = { -Config.PlotLook.Piston.Pull, 0, 0 } } }
+					end
+				end
 			end
 			local tread = built:FindFirstChild("Treadmill")
 			local esteira = nil -- o modelo da esteira do nível (o Stage fica nele)

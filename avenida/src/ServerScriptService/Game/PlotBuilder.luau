@@ -20,7 +20,7 @@
 	±6% no brilho com um sorteio fixo por terreno, e peças encostadas ficam afastadas 0,05 (sem cintilação).
 
 	Se existir um modelo em ReplicatedStorage > Models3D com o nome certo (Casa1..4, Cerca1..3, Farm, Cofre, Porta,
-	Pistao<Id>), ele é usado no lugar das peças e fica pivotado na âncora. A Casa<n> (casa com o interior, do Blender) é só
+	Trava<Id>, TravaVazia), ele é usado no lugar das peças e fica pivotado na âncora. A Casa<n> (casa com o interior, do Blender) é só
 	o visual, na âncora Door: a estrutura em blocos continua colidindo, quase invisível, e os móveis grandes da planta
 	(Shared/HouseLayout) ganham uma Hitbox cada (modelHouse).
 
@@ -758,8 +758,14 @@ local function buildDoor(ctx: Ctx, h: House, lv: number)
 	local cf = CFrame.new(h.x0, cy, cz)
 	local door = put(ctx, ctx.built, "Door", Vector3.new(d.Width, d.Height, d.Thick), cf, look.Door, d.Material, { solid = true, group = groupName("Door", ctx.index), shadow = true })
 	door:SetAttribute("PlotIndex", ctx.index)
-	if swapModel("Porta", ctx.base * cf, ctx.built, false) then
+	local skin = swapModel("Porta", ctx.base * cf, ctx.built, false)
+	if skin then
 		door.Transparency = 1
+		for label, rgb in { Cor = look.Door, CorEscura = darker(look.Door, 0.78) } do -- a cor da porta de cada casa
+			for _, part in labeled(skin, label) do
+				part.Color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+			end
+		end
 		return
 	end
 	-- almofadas, maçaneta e espelho (soldados: giram com a porta)
@@ -791,6 +797,7 @@ local function buildPistons(ctx: Ctx, h: House, data: any, slots: number)
 	local function rowY(k: number): number
 		return FT + pl.First + (k - 1) * pl.Spacing
 	end
+	local dressed: { [number]: boolean } = {} -- as vagas com modelo (o encaixe e a luz são dele)
 	for k, id in list do
 		local y = rowY(k)
 		local color = pl.Colors[id] or pl.Colors.Ferro
@@ -800,7 +807,13 @@ local function buildPistons(ctx: Ctx, h: House, data: any, slots: number)
 		local root = put(ctx, ctx.built, "Piston" .. k, Vector3.new(rodD, len, rodD), rootCF, color, "Metal", { shadow = false })
 		root.Transparency = 1
 		root:SetAttribute("PistonId", id)
-		if not swapModel("Pistao" .. id, ctx.base * rootCF, ctx.built, false) then
+		-- o modelo (o tambor, a haste e o encaixe) no frame do meio do vão, na altura da haste, a frente +Z; quem mexe a haste é a tela (DoorFX)
+		local skin = swapModel("Trava" .. id, ctx.base * CFrame.new(x0, y, zc), ctx.built, false)
+		if skin then
+			skin:SetAttribute("Slot", k)
+			skin:SetAttribute("PistonId", id)
+			dressed[k] = true
+		else
 			cyl(ctx, root, "Rod", CFrame.new(mid, y, zc), len, rodD, pl.Rod, "Metal", { weld = root, shadow = true })
 			cyl(ctx, root, "RodTip", CFrame.new(rod0 + len - 0.2, y, zc), 0.4, rodD + 0.25, color, "Metal", { weld = root })
 			local b0 = xEnd - barrelLen
@@ -812,6 +825,17 @@ local function buildPistons(ctx: Ctx, h: House, data: any, slots: number)
 			local tipEnd = rod0 + len
 			span(ctx, locks, "Catch", tipEnd + Gap, tipEnd + Gap + 0.6, y - 0.42, y + 0.42, f + 0.35, zc + barD / 2, pl.Dark, "Metal")
 		end
+	end
+	local bare = 0
+	for k = 1, slots do
+		if not list[k] and swapModel("TravaVazia", ctx.base * CFrame.new(x0, rowY(k), zc), ctx.built, false) then
+			dressed[k] = true
+		end
+		bare += if dressed[k] then 0 else 1
+	end
+	if bare == 0 then
+		locks:Destroy()
+		return
 	end
 	-- luzes das vagas (do lado direito da porta, atrás dos encaixes)
 	local lx = x0 + ow / 2 + trim + 0.65

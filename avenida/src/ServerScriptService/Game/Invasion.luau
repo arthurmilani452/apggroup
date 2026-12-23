@@ -17,6 +17,8 @@
 	Nada aqui espera (yield) entre conferir e mudar o estado: dois pedidos no mesmo instante não se atropelam.
 	Efeitos (Remotes.Effect): "Decoder" (porta, { seconds, by } para começar; { stop = true, by? } para parar) e
 	"Pistons" (porta ou portão abrindo).
+	A porta e as travas em 3D (os modelos Porta e Trava<Id>) quem anima é a tela de cada um (DoorFX), pelos atributos do Built: LocksOut (quantas
+	travas já soltaram), LocksBusy (tem decodificador trabalhando) e DoorOpen. A colisão é a peça Door, aqui.
 ]]
 
 local Players = game:GetService("Players")
@@ -51,7 +53,6 @@ type State = {
 }
 
 local Inv = Config.Invasion
-local PISTON_MODEL = "Pistao" -- prefixo dos modelos 3D de pistão (Models3D) que o PlotBuilder põe no Built
 local CLOCK_JITTER = 2 -- o tempo de jogo anda em segundos inteiros: diferença menor que isto não reescreve o ShieldUntil
 
 -- motivo do InvasionRules.CanStart -> aviso para o invasor
@@ -342,11 +343,30 @@ local function moveTo(inst: Instance, cf: CFrame)
 	end
 end
 
-local function isPiston(inst: Instance): boolean
-	return string.match(inst.Name, "^Piston%d+$") ~= nil or string.sub(inst.Name, 1, #PISTON_MODEL) == PISTON_MODEL
+local function setLook(built: Instance, name: string, value: any)
+	if built:GetAttribute(name) ~= value then
+		built:SetAttribute(name, value)
+	end
 end
 
--- aberta: a porta gira para dentro (sem colisão) e os pistões descem; fechada: tudo volta
+-- as travas que a tela mostra soltas: uma a uma, enquanto o decodificador trabalha (os pontos de cada vaga estão nas peças Piston<k>)
+local function showLocks(index: number, st: State, now: number)
+	local plot = plotModel(index)
+	local built = plot and plot:FindFirstChild("Built")
+	if not built then
+		return
+	end
+	local points = {}
+	while built:FindFirstChild("Piston" .. #points + 1) do
+		local def = Config.Pistons[(built:FindFirstChild("Piston" .. #points + 1) :: Instance):GetAttribute("PistonId") :: any]
+		table.insert(points, if def then def.Points else 0)
+	end
+	local progress = InvasionRules.Progress(st.rules, now)
+	setLook(built, "LocksOut", if st.rules.Open then #points elseif progress <= 0 then 0 else InvasionRules.LocksOut(points, progress + Inv.LocksLead))
+	setLook(built, "LocksBusy", not st.rules.Open and next(st.rules.Working) ~= nil)
+end
+
+-- aberta: a porta gira para dentro (sem colisão) e os pistões em blocos recolhem; fechada: tudo volta
 local function showDoor(index: number, open: boolean)
 	local plot = plotModel(index)
 	local built = plot and plot:FindFirstChild("Built")
@@ -360,16 +380,11 @@ local function showDoor(index: number, open: boolean)
 	local target = if open then swung else closed
 	door.CanCollide = not open
 	moveTo(door, target)
-	local model = built:FindFirstChild("Porta") -- modelo 3D da porta (Models3D), gira no mesmo eixo
-	local modelBase = model and closedPivot(model)
-	if model and modelBase then
-		moveTo(model, target * closed:Inverse() * modelBase)
-	end
+	setLook(built, "DoorOpen", open)
 	for _, child in built:GetChildren() do
-		local base = if isPiston(child) then closedPivot(child) else nil
+		local base = if child:IsA("BasePart") and string.match(child.Name, "^Piston%d+$") then closedPivot(child) else nil
 		if base then
-			local height = if child:IsA("BasePart") then child.Size.Y elseif child:IsA("Model") then child:GetExtentsSize().Y else 0
-			moveTo(child, if open then base * CFrame.new(0, -height * Inv.PistonSink, 0) else base)
+			moveTo(child, if open then base * CFrame.new(0, -(child :: BasePart).Size.Y * Inv.PistonSink, 0) else base)
 		end
 	end
 end
@@ -696,7 +711,7 @@ local function stepPlot(index: number, now: number, dt: number)
 		refundWorking(st)
 		stopDecoders(index, st) -- os que ainda trabalhavam não servem mais: a porta já abriu
 		local door = builtPart(index, "Door")
-		if door then
+		if door and door.Parent and not door.Parent:FindFirstChild("Porta") then -- com os modelos, o vapor e o som são do DoorFX
 			effect("Pistons", door)
 		end
 		for _, raider in st.raiders do
@@ -723,6 +738,7 @@ local function stepPlot(index: number, now: number, dt: number)
 	end
 
 	refreshDoor(index, st, security)
+	showLocks(index, st, now)
 	stepGate(index, st, now, dt)
 	updateAlarm(index, st, now)
 end
@@ -985,6 +1001,7 @@ function Invasion.ApplyVisuals(plotIndex: number)
 		showGateHP(plotIndex, st.gate)
 	end
 	refreshDoor(plotIndex, st, securityOf(data), true) -- peças novas: aplica de novo (fechou agora? expulsa quem ficou dentro)
+	showLocks(plotIndex, st, now)
 	local door = builtPart(plotIndex, "Door")
 	if door then
 		for uid, w in st.rules.Working do -- o efeito dos decodificadores passa para a porta nova

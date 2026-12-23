@@ -127,4 +127,58 @@ return function(t)
 	local o3 = IR.new(); o3.Open = true; o3.OpenUntil = 10
 	t.eq(IR.OwnerLeft(o3, 1000, { "A" }, 5).A, 400, "porta aberta conta")
 	t.eq(next(IR.OwnerLeft(o, 5, { "A" }, 1)), nil, "cofre abaixo do minimo")
+
+	-- as travas que a tela mostra soltando (Invasion: LocksOut no Built): de cima para baixo, com o que o decodificador já trabalhou
+	local w = IR.new()
+	t.eq(IR.Progress(w, 5), 0, "ninguém trabalhando")
+	IR.Start(w, "A", 2, 10)
+	t.eq(IR.Progress(w, 10), 0)
+	t.eq(IR.Progress(w, 10 + C.SecondsPerPoint), 1, "um ponto depois de SecondsPerPoint")
+	t.eq(IR.Progress(w, 999), 2, "nunca passa dos pontos do decodificador")
+	t.eq(IR.Progress(w, 3), 0, "relógio para trás: nada")
+	w.Removed = 1
+	IR.Start(w, "B", 1, 10)
+	t.eq(IR.Progress(w, 10 + C.SecondsPerPoint), 3, "soma os que já caíram e os dois que trabalham")
+	t.eq(IR.LocksOut({}, 9), 0, "sem trava")
+	t.eq(IR.LocksOut({ 3, 2, 1 }, 0), 0)
+	t.eq(IR.LocksOut({ 3, 2, 1 }, 0.99), 0)
+	t.eq(IR.LocksOut({ 3, 2, 1 }, 1), 1, "a de cima, a mais fraca")
+	t.eq(IR.LocksOut({ 3, 2, 1 }, 2.9), 1)
+	t.eq(IR.LocksOut({ 3, 2, 1 }, 3), 2)
+	t.eq(IR.LocksOut({ 3, 2, 1 }, 5.9), 2)
+	t.eq(IR.LocksOut({ 3, 2, 1 }, 6), 3)
+	t.eq(IR.LocksOut({ 3, 2, 1 }, 60), 3, "não passa das travas que existem")
+
+	-- cada combinação de travas e decodificadores: nunca volta enquanto trabalha, e a última solta antes de a porta abrir (LocksLead)
+	local D = t.require("ReplicatedStorage/Shared/Config")
+	t.check(C.LocksLead > 0 and C.LocksLead < 1, "a trava solta um pouco antes, nunca um ponto inteiro")
+	for _, points in { { 1 }, { 2 }, { 3 }, { 1, 1 }, { 3, 1 }, { 3, 2, 1 }, { 3, 3, 3, 3 }, { 2, 2, 1, 1 } } do
+		local security = 0
+		for _, p in points do
+			security += p
+		end
+		for id, dec in D.Decoders do
+			local g, now, before, lastOut = IR.new(), 0, 0, nil
+			for _ = 1, 4000 do
+				if next(g.Working) == nil then
+					IR.Start(g, id, dec.Points, now)
+				end
+				now += 0.05
+				local event = IR.Tick(g, security, now)
+				local progress = IR.Progress(g, now)
+				local outNow = if g.Open then #points elseif progress <= 0 then 0 else IR.LocksOut(points, progress + C.LocksLead)
+				t.check(outNow >= before and outNow <= #points, id .. ": as travas só vão soltando")
+				if outNow == #points and not lastOut then
+					lastOut = now
+				end
+				before = outNow
+				if event == "opened" then
+					break
+				end
+			end
+			t.check(g.Open, id .. ": abriu")
+			t.check(lastOut and now - lastOut > 0.8 * C.LocksLead * C.SecondsPerPoint and now - lastOut < C.SecondsPerPoint * (dec.Points + C.LocksLead),
+				id .. ": a última trava solta um instante antes da porta (" .. tostring(lastOut) .. " e " .. now .. ")")
+		end
+	end
 end

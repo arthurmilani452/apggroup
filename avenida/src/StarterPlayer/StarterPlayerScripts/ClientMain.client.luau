@@ -188,6 +188,7 @@ if not mintLoaded then
 end
 local MintPanel = require(script.Parent:WaitForChild("MintPanel"))
 local BaseNear = require(script.Parent:WaitForChild("BaseNear"))
+local DoorFX = require(script.Parent:WaitForChild("DoorFX"))
 -- Som de fundo de cada lugar (Task 23): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ele (em silêncio)
 local ambienceLoaded, Ambience = pcall(function()
 	return require(script.Parent:WaitForChild("Ambience"))
@@ -734,6 +735,7 @@ for name, start in
 		TreadmillFX = TreadmillFX.Start,
 		MintFX = MintFX.Start,
 		BaseNear = BaseNear.Start,
+		DoorFX = DoorFX.Start,
 		TreadmillRun = function()
 			TreadmillRun.Start(gui)
 		end,

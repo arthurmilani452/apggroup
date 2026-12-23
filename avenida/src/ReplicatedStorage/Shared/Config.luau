@@ -190,6 +190,9 @@ Config.PlotLook = {
 		Colors = { Ferro = { 140, 140, 146 }, Aco = { 104, 138, 184 }, Blindado = { 196, 150, 40 } },
 		Rod = { 214, 220, 228 }, Stripe = { 255, 200, 61 }, Dark = { 42, 44, 52 },
 		On = { 60, 255, 110 }, Off = { 255, 70, 60 }, -- luz da vaga ocupada / vazia
+		Pull = 4.35, -- quanto a haste dos modelos Trava<Id> recolhe na tela (DoorFX): a ponta fica rente à boca do tambor
+		-- onde fica o volante (a peça Valvula) de cada modelo Trava<Id>, no frame da trava: o eixo é o Z
+		Wheels = { Ferro = { -4.34, 0, 0.7 }, Aco = { -4.97, 0, 0.66 }, Blindado = { -4.42, 0, 0.68 } },
 	},
 	-- Máquinas da farm: a partir do nível From, Count máquinas (a maior linha que couber vale)
 	FarmMachines = { { From = 10, Count = 3 }, { From = 5, Count = 2 }, { From = 1, Count = 1 } },
@@ -353,6 +356,7 @@ Config.Invasion = {
 	DoorSwing = 85, -- graus que a porta gira para dentro ao abrir
 	MoveTween = 0.4, -- tempo da porta girando e dos pistões recuando (s)
 	PistonSink = 0.85, -- fração da altura que o pistão desce ao recuar
+	LocksLead = 0.3, -- pontos: na tela, a trava solta esse tanto antes de o decodificador terminar (a haste recolhe a tempo)
 	EjectOut = 4, -- a porta fechou com invasor dentro da casa: ele sai tantos studs à frente da porta
 	UnlockedGrace = 1, -- casa sem segurança: segurar o cofre tranca o cofre por StealHold + isto (s); só um roubo estende para OpenFor
 }
@@ -1199,7 +1203,24 @@ Config.FX.Mint = {
 }
 -- O miúdo das esteiras e das máquinas (as peças Perto do modelo) some da tela nas bases a mais de Far studs da câmera (CullRules.Near).
 -- Whole = os modelos da base que somem inteiros de longe, pelo começo do nome (o cofre e as travas, de 3 studs)
-Config.FX.Near = { Far = 130, LowFar = 70, Margin = 12, Scan = 0.3, Whole = { "Cofre", "Pistao" } }
+Config.FX.Near = { Far = 130, LowFar = 70, Margin = 12, Scan = 0.3, Whole = { "Cofre", "Trava" } }
+-- A porta da casa e as travas (DoorFX); quando cada uma solta é o Invasion que diz (Config.Invasion.LocksLead)
+Config.FX.Door = {
+	Far = 150, LowFar = 80, Scan = 0.3,
+	Slide = 0.6, Slam = 0.2, Gap = 0.16, -- s: a haste recolhe, volta, e o espaço entre uma trava e a seguinte
+	Kick = 0.035, KickFor = 0.22, -- o tranco para a frente antes de recolher (parte do curso, parte do tempo)
+	Clear = 0.7, -- a porta começa a abrir com a última haste nesse ponto do caminho
+	Swing = 0.6, Shut = 0.28, Over = 1.4, -- a porta abrindo (passa do ponto e volta) e batendo
+	Shake = 0.05, Spin = 260, Release = 0.6, Blink = 7, SparkEvery = 0.4, -- a trava que o decodificador está forçando
+	LowShare = 0.35, Pitch = 0.07,
+	Locked = { 60, 255, 110 }, Busy = { 255, 206, 54 }, Free = { 255, 70, 60 },
+	Steam = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 16, Life = 0.9, Speed = 12, Spread = 24, Size = { 0.7, 2.6 }, Alpha = 0.25, Color = { 244, 246, 252 }, Glow = 0.2, Rise = 5, Drag = 3 },
+	Spark = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 14, Life = 0.45, Speed = 18, Spread = 55, Size = { 0.35, 0 }, Alpha = 0, Color = { 255, 196, 84 }, Glow = 1, Rise = -30, Drag = 1 },
+	Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 14, Life = 0.8, Speed = 9, Spread = 60, Size = { 0.9, 2.8 }, Alpha = 0.45, Color = { 222, 208, 184 }, Glow = 0, Rise = 1, Drag = 4 },
+	-- os sons são os que já existem: o dos pistões, a pancada de metal e a de madeira
+	Out = { Name = "Pistons", Volume = 0.75, Speed = 1.05 }, In = { Name = "Hit_PeDeCabra", Volume = 0.5, Speed = 1.15 },
+	Open = { Name = "Hit_TacoMadeira", Volume = 0.9, Speed = 0.7 }, Close = { Name = "Hit_TacoMadeira", Volume = 0.8, Speed = 0.85 },
+}
 Config.FX.Shake.Smoke = 0.2
 Config.FX.Shake.Slip = 0
 Config.FX.Shake.HideShake = 0
@@ -1642,9 +1663,6 @@ Config.Models = {
 	Picole = 89465240949276,
 	Pier = 84309983321281,
 	Pinheiro = 138213117433106,
-	PistaoAco = 137793997775789,
-	PistaoBlindado = 79206858326239,
-	PistaoFerro = 105348707799598,
 	Pistola = 118461033566476,
 	PlacaDono = 84691633657015,
 	PlacaEletronicos = 79213646192362,

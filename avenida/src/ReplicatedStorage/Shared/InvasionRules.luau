@@ -93,6 +93,29 @@ function InvasionRules.Cancel(s, invaderId)
 	s.Working[invaderId] = nil
 end
 
+-- quanto da segurança já caiu, contando o que os decodificadores de agora já trabalharam (só para mostrar: quem conta é o Tick)
+function InvasionRules.Progress(s, now: number): number
+	local sum = s.Removed
+	for _, w in s.Working do
+		sum += math.clamp((now - w.StartedAt) / Config.Invasion.SecondsPerPoint, 0, w.Points)
+	end
+	return sum
+end
+
+-- quantas travas já soltaram com esse tanto de pontos. points = os pontos de cada vaga, de baixo para cima; soltam de cima (a mais fraca)
+-- para baixo
+function InvasionRules.LocksOut(points: { number }, progress: number): number
+	local out, need = 0, 0
+	for k = #points, 1, -1 do
+		need += points[k]
+		if progress < need - 1e-6 then
+			break
+		end
+		out += 1
+	end
+	return out
+end
+
 function InvasionRules.Tick(s, security: number, now: number): string?
 	local inv = Config.Invasion
 	for id, w in s.Working do

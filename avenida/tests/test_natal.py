@@ -234,7 +234,7 @@ def test_warm_places_and_small_things_stay_without_snow():
     """O que é da Praia, do Deserto e da Cidade Neon, os itens, os bichos, as fardas e os interiores: nenhum na lista."""
     snow = set(_snow())
     for name in rows():
-        if re.match(r"Palmeira|Coqueiro|Cacto|PlantaPraia|BolaMato|Quiosque|GuardaSol|PredioNeon|Cofre|Malote|Pistao|Farda|Gato|Cachorro|Pombo|"
+        if re.match(r"Palmeira|Coqueiro|Cacto|PlantaPraia|BolaMato|Quiosque|GuardaSol|PredioNeon|Cofre|Malote|Porta$|Trava|Farda|Gato|Cachorro|Pombo|"
                     r"Museu|Item|Arma|Taco|Movel|Sofa|Estante|Cama|Barco|Carro|Viatura", name):
             assert name not in snow, name
 

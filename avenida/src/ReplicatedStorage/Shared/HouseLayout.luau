@@ -233,7 +233,8 @@ function HouseLayout.Clear(lv: number): { any }
 	-- a porta (PlotBuilder.buildDoor): no vão, gira DoorSwing graus para dentro pela dobradiça da esquerda
 	local cz = f - t / 2 + 0.15
 	-- as travas (PlotBuilder.buildPistons): cilindros à esquerda da porta, a haste atravessa a frente da porta até o
-	-- encaixe, e as luzes das vagas à direita; do pé do primeiro cilindro ao topo do último
+	-- encaixe, e as luzes das vagas à direita; do pé do primeiro cilindro ao topo do último (os modelos Trava<Id>: o volante sai 0,9 do
+	-- eixo e a chapa do encaixe vai até 3,6 do meio da porta)
 	local pl = Look.Piston
 	local slots = Config.House[lv].Slots
 	local len, barD = pl.Size[2], pl.Barrel
@@ -250,7 +251,7 @@ function HouseLayout.Clear(lv: number): { any }
 		zone("GiroPorta", -half - 0.2, FT + 0.12, cz - d.Width - 0.25, half, sh.DoorTop, f - t - 0.1),
 		zone("Caminho", -2.5, FT + 0.12, vaultFront, 2.5, FT + 5.5, f - t - 0.3), -- (o rodapé e as ripas da parede ficam)
 		zone("Cofre", vx - 3.0, FT + 0.12, vz - 2.6, vx + 3.0, FT + 5.0, vaultFront),
-		zone("Travas", xEnd - barrelLen - 0.05, y0, f + 0.35, lx + 0.3, y1, zc + barD / 2 + 0.05),
+		zone("Travas", xEnd - barrelLen - 0.05, y0, f + 0.35, math.max(lx + 0.3, 3.62), y1, zc + 0.9),
 	}
 end
 

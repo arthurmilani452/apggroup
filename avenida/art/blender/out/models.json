@@ -662,196 +662,541 @@
   "drawn": 568
  },
  {
-  "name": "PistaoAco",
-  "triangles": 792,
-  "limit": 3000,
+  "name": "Porta",
+  "triangles": 1506,
+  "limit": 1900,
   "parts": [
-   "Body_688AB8_Metal",
-   "Bolt_E6ECF4",
-   "Foot_BECCDE",
-   "HazardDark_24262C",
-   "Hazard_FFCE36",
-   "Rod_D6DEE8_Metal"
+   "CorEscura_96969C",
+   "Cor_C8C8CC",
+   "Furo_22242C",
+   "Ouro_D69624_Metal",
+   "Ouro_FFC83D_Metal",
+   "Pivot",
+   "Vidro_8CDCFF"
   ],
   "part_centers": {
-   "Body_688AB8_Metal": [
+   "CorEscura_96969C": [
     0.0,
-    -0.6,
+    0.025,
     0.0
    ],
-   "Bolt_E6ECF4": [
+   "Cor_C8C8CC": [
     0.0,
-    -1.38,
+    0.0,
+    0.055
+   ],
+   "Furo_22242C": [
+    1.6,
+    -0.42,
+    0.28
+   ],
+   "Ouro_D69624_Metal": [
+    -0.115,
+    0.0,
     0.0
    ],
-   "Foot_BECCDE": [
+   "Ouro_FFC83D_Metal": [
+    0.822,
+    1.295,
+    0.003
+   ],
+   "Pivot": [
     0.0,
-    -0.0,
+    0.0,
     0.0
    ],
-   "HazardDark_24262C": [
+   "Vidro_8CDCFF": [
     0.0,
-    0.2,
-    0.0
-   ],
-   "Hazard_FFCE36": [
-    0.0,
-    0.11,
-    0.0
-   ],
-   "Rod_D6DEE8_Metal": [
-    0.0,
-    0.84,
-    0.0
+    2.62,
+    0.215
    ]
   },
   "min": [
-   -0.4,
-   -1.6,
-   -0.45
+   -2.04,
+   -2.98,
+   -0.678
   ],
   "max": [
-   0.4,
-   1.6,
-   0.45
+   1.98,
+   2.98,
+   0.684
   ],
   "center": [
+   -0.03,
    0.0,
-   -0.0,
-   0.0
+   0.003
   ],
   "size": [
-   0.8,
-   3.2,
-   0.9
+   4.02,
+   5.96,
+   1.361
   ],
-  "longest": 3.2,
-  "script": "Pistao.py",
-  "drawn": 792
+  "longest": 5.96,
+  "pivot": true,
+  "drawn": 1788,
+  "script": "Travas.py"
  },
  {
-  "name": "PistaoBlindado",
-  "triangles": 792,
-  "limit": 3000,
+  "name": "TravaAco",
+  "triangles": 1704,
+  "limit": 2500,
   "parts": [
-   "Body_96701C_Metal",
-   "Foot_24262C",
-   "Hazard_FFCE36",
-   "Rod_D6DEE8_Metal"
+   "Encaixe_224A8C_Metal",
+   "FaixaEscura_22242C",
+   "Faixa_FFCE36",
+   "Haste_4284D6_Metal",
+   "Haste_E2E8F0_Metal",
+   "Haste_FFCE36",
+   "Luz_3CFF6E_Neon",
+   "Marca_E23A34",
+   "Parafuso_FAFAF8",
+   "Pe_224A8C",
+   "Pivot",
+   "Tambor_4284D6_Metal",
+   "Tirante_E2E8F0_Metal",
+   "Valvula_22242C",
+   "Valvula_E23A34"
   ],
   "part_centers": {
-   "Body_96701C_Metal": [
+   "Encaixe_224A8C_Metal": [
+    2.12,
     0.0,
-    -0.6,
     0.0
    ],
-   "Foot_24262C": [
+   "FaixaEscura_22242C": [
+    -1.19,
+    0.089,
+    0.106
+   ],
+   "Faixa_FFCE36": [
+    -3.58,
     0.0,
-    -0.0,
     0.0
    ],
-   "Hazard_FFCE36": [
+   "Haste_4284D6_Metal": [
+    1.86,
     0.0,
-    -0.592,
     0.0
    ],
-   "Rod_D6DEE8_Metal": [
+   "Haste_E2E8F0_Metal": [
+    -0.195,
     0.0,
-    0.84,
     0.0
+   ],
+   "Haste_FFCE36": [
+    1.48,
+    0.0,
+    0.0
+   ],
+   "Luz_3CFF6E_Neon": [
+    2.58,
+    0.0,
+    0.505
+   ],
+   "Marca_E23A34": [
+    -4.745,
+    0.0,
+    0.68
+   ],
+   "Parafuso_FAFAF8": [
+    -1.195,
+    0.0,
+    0.125
+   ],
+   "Pe_224A8C": [
+    -1.555,
+    0.0,
+    -0.05
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tambor_4284D6_Metal": [
+    -1.59,
+    0.0,
+    -0.03
+   ],
+   "Tirante_E2E8F0_Metal": [
+    -4.37,
+    0.0,
+    0.42
+   ],
+   "Valvula_22242C": [
+    -4.966,
+    0.0,
+    0.74
+   ],
+   "Valvula_E23A34": [
+    -4.875,
+    0.0,
+    0.71
    ]
   },
   "min": [
-   -0.4,
-   -1.6,
-   -0.45
+   -6.77,
+   -0.57,
+   -0.63
   ],
   "max": [
-   0.4,
-   1.6,
-   0.45
+   3.59,
+   0.649,
+   0.77
   ],
   "center": [
-   0.0,
-   -0.0,
-   0.0
+   -1.59,
+   0.039,
+   0.07
   ],
   "size": [
-   0.8,
-   3.2,
-   0.9
+   10.36,
+   1.219,
+   1.4
   ],
-  "longest": 3.2,
-  "script": "Pistao.py",
-  "drawn": 792
+  "longest": 10.36,
+  "pivot": true,
+  "spin_axes": {
+   "Valvula": {
+    "point": [
+     -4.97,
+     0.0,
+     0.66
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 2330,
+  "script": "Travas.py"
  },
  {
-  "name": "PistaoFerro",
-  "triangles": 792,
-  "limit": 3000,
+  "name": "TravaBlindado",
+  "triangles": 1648,
+  "limit": 2500,
   "parts": [
-   "Body_8C8C92_Metal",
-   "Bolt_C8C8CE",
-   "Foot_464850",
-   "HazardDark_24262C",
-   "Hazard_FFCE36",
-   "Rod_D6DEE8_Metal"
+   "Aro_22242C",
+   "Boca_1C1D26",
+   "Energia_50E8FF_Neon",
+   "Haste_30323E_Metal",
+   "Haste_50E8FF",
+   "Haste_FFC83D_Metal",
+   "Luz_3CFF6E_Neon",
+   "Parafuso_FFC83D",
+   "Pe_D69624",
+   "Pivot",
+   "Placa_30323E",
+   "Placa_D69624_Metal",
+   "Tambor_30323E_Metal",
+   "Tampa_FFC83D_Metal",
+   "Valvula_50E8FF_Neon",
+   "Valvula_FFC83D_Metal"
   ],
   "part_centers": {
-   "Body_8C8C92_Metal": [
+   "Aro_22242C": [
+    2.58,
     0.0,
-    -0.6,
+    0.36
+   ],
+   "Boca_1C1D26": [
+    -3.818,
+    0.0,
     0.0
    ],
-   "Bolt_C8C8CE": [
+   "Energia_50E8FF_Neon": [
+    -4.27,
     0.0,
-    -1.38,
     0.0
    ],
-   "Foot_464850": [
+   "Haste_30323E_Metal": [
+    1.86,
     0.0,
-    -0.0,
     0.0
    ],
-   "HazardDark_24262C": [
+   "Haste_50E8FF": [
+    1.48,
     0.0,
-    0.2,
     0.0
    ],
-   "Hazard_FFCE36": [
+   "Haste_FFC83D_Metal": [
+    -0.195,
     0.0,
-    0.11,
     0.0
    ],
-   "Rod_D6DEE8_Metal": [
+   "Luz_3CFF6E_Neon": [
+    2.58,
     0.0,
-    0.84,
+    0.505
+   ],
+   "Parafuso_FFC83D": [
+    -1.13,
+    0.0,
+    -0.26
+   ],
+   "Pe_D69624": [
+    -1.31,
+    0.0,
+    -0.32
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Placa_30323E": [
+    -4.42,
+    0.0,
+    0.53
+   ],
+   "Placa_D69624_Metal": [
+    -4.42,
+    0.0,
+    0.42
+   ],
+   "Tambor_30323E_Metal": [
+    -1.69,
+    0.0,
+    -0.01
+   ],
+   "Tampa_FFC83D_Metal": [
+    -2.238,
+    0.0,
+    0.034
+   ],
+   "Valvula_50E8FF_Neon": [
+    -4.416,
+    0.0,
+    0.79
+   ],
+   "Valvula_FFC83D_Metal": [
+    -4.42,
+    0.036,
+    0.68
+   ]
+  },
+  "min": [
+   -6.7,
+   -0.57,
+   -0.63
+  ],
+  "max": [
+   3.59,
+   0.57,
+   0.84
+  ],
+  "center": [
+   -1.555,
+   0.0,
+   0.105
+  ],
+  "size": [
+   10.29,
+   1.14,
+   1.47
+  ],
+  "longest": 10.29,
+  "pivot": true,
+  "spin_axes": {
+   "Valvula": {
+    "point": [
+     -4.42,
+     0.0,
+     0.68
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 2240,
+  "script": "Travas.py"
+ },
+ {
+  "name": "TravaFerro",
+  "triangles": 1667,
+  "limit": 2500,
+  "parts": [
+   "Boca_22242C",
+   "Haste_888C98_Metal",
+   "Haste_E23A34",
+   "Haste_E2E8F0_Metal",
+   "Luz_3CFF6E_Neon",
+   "Parafuso_C4C8D4",
+   "Pe_4E5260",
+   "Pivot",
+   "Rebite_CED2DE",
+   "Tambor_888C98_Metal",
+   "Tampa_4E5260_Metal",
+   "Valvula_E23A34",
+   "Valvula_FFD65A"
+  ],
+  "part_centers": {
+   "Boca_22242C": [
+    0.365,
+    0.0,
+    0.0
+   ],
+   "Haste_888C98_Metal": [
+    1.86,
+    0.0,
+    0.0
+   ],
+   "Haste_E23A34": [
+    1.48,
+    0.0,
+    0.0
+   ],
+   "Haste_E2E8F0_Metal": [
+    -0.195,
+    0.0,
+    0.0
+   ],
+   "Luz_3CFF6E_Neon": [
+    2.58,
+    0.0,
+    0.505
+   ],
+   "Parafuso_C4C8D4": [
+    -4.37,
+    0.0,
+    0.03
+   ],
+   "Pe_4E5260": [
+    -1.245,
+    0.0,
+    0.03
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rebite_CED2DE": [
+    -1.458,
+    0.0,
+    0.0
+   ],
+   "Tambor_888C98_Metal": [
+    -1.74,
+    0.0,
+    -0.02
+   ],
+   "Tampa_4E5260_Metal": [
+    -2.288,
+    0.0,
+    0.0
+   ],
+   "Valvula_E23A34": [
+    -4.34,
+    0.0,
+    0.7
+   ],
+   "Valvula_FFD65A": [
+    -4.34,
+    0.0,
+    0.785
+   ]
+  },
+  "min": [
+   -6.8,
+   -0.57,
+   -0.63
+  ],
+  "max": [
+   3.59,
+   0.57,
+   0.84
+  ],
+  "center": [
+   -1.605,
+   0.0,
+   0.105
+  ],
+  "size": [
+   10.39,
+   1.14,
+   1.47
+  ],
+  "longest": 10.39,
+  "pivot": true,
+  "spin_axes": {
+   "Valvula": {
+    "point": [
+     -4.34,
+     0.0,
+     0.7
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 2444,
+  "script": "Travas.py"
+ },
+ {
+  "name": "TravaVazia",
+  "triangles": 213,
+  "limit": 400,
+  "parts": [
+   "Chapa_787C8A",
+   "Encaixe_4E5260",
+   "Luz_FF463C_Neon",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Chapa_787C8A": [
+    2.84,
+    0.0,
+    -0.5
+   ],
+   "Encaixe_4E5260": [
+    2.56,
+    0.0,
+    -0.38
+   ],
+   "Luz_FF463C_Neon": [
+    2.56,
+    0.0,
+    -0.36
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
     0.0
    ]
   },
   "min": [
-   -0.4,
-   -1.6,
-   -0.45
+   -0.05,
+   -0.5,
+   -0.58
   ],
   "max": [
-   0.4,
-   1.6,
-   0.45
+   3.59,
+   0.5,
+   0.05
   ],
   "center": [
+   1.77,
    0.0,
-   -0.0,
-   0.0
+   -0.265
   ],
   "size": [
-   0.8,
-   3.2,
-   0.9
+   3.64,
+   1.0,
+   0.63
   ],
-  "longest": 3.2,
-  "script": "Pistao.py",
-  "drawn": 792
+  "longest": 3.64,
+  "pivot": true,
+  "drawn": 272,
+  "script": "Travas.py"
  },
  {
   "name": "Cofre",

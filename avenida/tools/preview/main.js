@@ -451,6 +451,45 @@ function modelBox(root) {
 const MODEL_BOXES = {};
 window.modelBoxes = () => MODEL_BOXES;
 
+// põe `move` (no frame do modelo) nas malhas <rótulo>_... de uma cópia do modelo ainda na origem; rótulo vazio = o modelo inteiro
+function moveParts(inst, label, move) {
+	inst.updateMatrixWorld(true);
+	const meshes = [];
+	inst.traverse((o) => { if (o.isMesh && (!label || o.name.startsWith(`${label}_`))) meshes.push(o); });
+	const back = new THREE.Matrix4().copy(inst.matrixWorld).invert();
+	for (const o of meshes) {
+		const inModel = new THREE.Matrix4().multiplyMatrices(back, o.matrixWorld);
+		const world = new THREE.Matrix4().multiplyMatrices(inst.matrixWorld, new THREE.Matrix4().multiplyMatrices(move, inModel));
+		const parent = new THREE.Matrix4().copy(o.parent.matrixWorld).invert();
+		new THREE.Matrix4().multiplyMatrices(parent, world).decompose(o.position, o.quaternion, o.scale);
+	}
+}
+
+// vapor, poeira e faísca parados num instante: [{at, size, color, alpha, glow}], discos macios de frente para a câmera
+function puffLayer(list) {
+	if (!list || !list.length) return;
+	const c = document.createElement('canvas');
+	c.width = c.height = 64;
+	const ctx = c.getContext('2d');
+	const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+	grad.addColorStop(0, 'rgba(255,255,255,1)');
+	grad.addColorStop(0.35, 'rgba(255,255,255,0.75)');
+	grad.addColorStop(1, 'rgba(255,255,255,0)');
+	ctx.fillStyle = grad;
+	ctx.fillRect(0, 0, 64, 64);
+	const map = new THREE.CanvasTexture(c);
+	for (const p of list) {
+		const mat = new THREE.SpriteMaterial({ map, color: new THREE.Color(`#${p.color}`), transparent: true, opacity: p.alpha, depthWrite: false,
+			blending: p.glow ? THREE.AdditiveBlending : THREE.NormalBlending });
+		if (p.glow) mat.userData.neon = true;
+		const s = new THREE.Sprite(mat);
+		s.position.set(...p.at);
+		s.scale.setScalar(p.size);
+		s.renderOrder = 4;
+		scene.add(s);
+	}
+}
+
 async function placeSwaps() {
 	const swaps = DATA.swaps || [];
 	const cache = new Map();
@@ -512,6 +551,14 @@ async function placeSwaps() {
 				const off = [16, 8, 0].map((k) => Math.round(((c >> k) & 255) * T.Dim).toString(16).padStart(2, '0')).join('');
 				o.material = modelMaterial(off, 'SmoothPlastic');
 			});
+		}
+		// peças fora do lugar do desenho (a porta da casa e as travas, que o DoorFX move): [{label, offset} ou {label, pivot, axis, deg}], no frame do modelo
+		for (const m of s.moves || []) {
+			const turn = new THREE.Matrix4();
+			if (m.deg) turn.makeRotationAxis(new THREE.Vector3(...{ x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }[m.axis || 'y']), THREE.MathUtils.degToRad(m.deg));
+			const p = m.pivot || [0, 0, 0], o = m.offset || [0, 0, 0];
+			const move = new THREE.Matrix4().makeTranslation(p[0] + o[0], p[1] + o[1], p[2] + o[2]).multiply(turn).multiply(new THREE.Matrix4().makeTranslation(-p[0], -p[1], -p[2]));
+			moveParts(inst, m.label, move);
 		}
 		inst.position.set(...s.pos);
 		// folha da porta da frente de uma loja (Task 19): a âncora é a dobradiça; aberta para dentro soma o giro "turn",
@@ -1275,6 +1322,7 @@ async function load() {
 		DATA.lights.push(...c.lights);
 	}
 	const hidden = await placeSwaps(); // as peças em blocos de uma âncora com modelo carregado somem
+	puffLayer(DATA.puffs);
 	// ?caixa= (Task 8, posado): o Register e a RegisterScreen somem, como o Shops.dressRegister faz quando põe o modelo Caixa
 	const robbedParts = new Set();
 	for (const id of ROBBED) for (const i of ((DATA.robbery || {}).shops || {})[id]?.hide || []) robbedParts.add(i);
