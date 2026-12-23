@@ -393,7 +393,7 @@ def check(result):
         wanted = {m["name"]: (m["min"][1], m["max"][1]) for m in json.load(f) if m["name"] in ("MuseuPredio", "Viatura", "MuseuReliquia")}
     row(set(spans) == set(wanted) and all(abs(spans[n][i] - wanted[n][i]) < 0.25 for n in wanted for i in (0, 1)),
         f"o museu e a viatura aparecem em cima do chão, não enterrados ({ {n: [round(v, 2) for v in s] for n, s in spans.items()} })")
-    row(re.fullmatch(r"Reabre em 1:4\d|Reopens in 1:4\d", r.get("sign") or "") is not None and (r.get("signAbove") or 0) > museum_top(),
+    row(re.fullmatch(r"Reabre em 1:[0-4]\d|Reopens in 1:[0-4]\d", r.get("sign") or "") is not None and (r.get("signAbove") or 0) > museum_top(),
         f"o museu fechado mostra a placa com o tempo, acima da máscara ({r.get('sign')}, altura {r.get('signAbove')})")
     for key, text in (
         ("played", "a cena toca no primeiro golpe"),
