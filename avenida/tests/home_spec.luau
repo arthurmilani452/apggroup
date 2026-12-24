@@ -119,7 +119,13 @@ return function(t)
 	local halfW, halfD = sign.W / 2 + 0.2, 0.25
 	local spanX, spanZ = math.abs(wide[1]) * halfW + math.abs(deep[1]) * halfD, math.abs(wide[2]) * halfW + math.abs(deep[2]) * halfD
 	t.check(mid[1] - spanX > band.X0 - 0.01 and mid[1] + spanX < band.X1 and mid[2] - spanZ > band.Z0 and mid[2] + spanZ < band.Z1 + 0.01, "a placa na faixa da máquina")
-	t.check(-deep[1] < -0.5 and -deep[2] > 0.5, "olhando o caminho do meio e a porta")
+	t.check(-deep[1] < -0.15 and -deep[2] > 0.5, "olhando a porta e o caminho do meio")
+	-- quem entra vê a máquina inteira: da porta, a placa fica ao lado do corpo dela, não na frente da boca
+	local eye, mouth = { 0, -4 }, { spot.X - 4, spot.Z }
+	local function bearing(x: number, z: number): number
+		return math.deg(math.atan2(x - eye[1], eye[2] - z))
+	end
+	t.check(bearing(mid[1] + spanX, mid[2]) < bearing(mouth[1], mouth[2]), "da porta, a placa não tapa a boca da máquina")
 	for n, look in Config.PlotLook.Mint.Stages do
 		for k, b in R.Machine(look.Bodies) do
 			local cx, cz, hx, hz = (b[1] + b[2]) / 2 - mid[1], (b[5] + b[6]) / 2 - mid[2], (b[2] - b[1]) / 2, (b[6] - b[5]) / 2

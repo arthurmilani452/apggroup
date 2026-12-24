@@ -1519,12 +1519,12 @@ Config.FX.Mint = {
 	-- a placa de melhorar, na frente da máquina, do lado do caminho (no frame dela): só o dono vê
 	Sign = { X = 9.2, Z = 13.2, Turn = 35, W = 6, H = 3.4, Up = 3.1, Far = 80 },
 	-- com a casa por dentro ela fica no salão (HomeLayout.Machine), menor: o que muda lá. Studs = as placas do tamanho das coisas do mundo; a de
-	-- melhorar fica entre a máquina e a entrada, dentro da faixa dela, virada para quem chega
+	-- melhorar fica do lado do cofre, dentro da faixa dela, virada para quem chega: da porta e do caminho não tapa a cara da máquina
 	Home = {
 		Ring = { Size = 13, Time = 0.6 }, Burst = 36,
 		Pop = { Life = 0.8, Rise = 1.7, Studs = { 4.4, 1.15 }, Far = 45 },
 		Tag = { Studs = { 7.2, 1.7 }, Up = 0.7, Far = 60 },
-		Sign = { X = 5.9, Z = -5.7, Turn = 135, W = 4.2, H = 2.4, Up = 2, Far = 45 },
+		Sign = { X = 5.4, Z = 6.6, Turn = 170, W = 4.2, H = 2.4, Up = 2, Far = 45 },
 	},
 }
 -- O miúdo das esteiras e das máquinas (as peças Perto do modelo) some da tela nas bases a mais de Far studs da câmera (CullRules.Near).

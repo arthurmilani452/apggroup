@@ -363,8 +363,8 @@ ON = r"""
 		local rel = hallOf(a):ToObjectSpace(clone:GetPivot())
 		table.insert(r.mintAt, (rel.Position - Vector3.new(L.Machine.X, 0, L.Machine.Z)).Magnitude < 0.02 and math.abs(clone:GetScale() - L.Machine.Scale) < 0.001)
 		local way = walk(ana, hallOf(a), { 8, -17 }) or walk(ana, hallOf(a), { 8, -29 }) or "livre"
-		pivot(ana, hallOf(a) * CFrame.new(24.9, standing(ana), -30)) -- atrás dela, no fundo da faixa: volta pela frente
-		local back = walk(ana, hallOf(a), { 8, -30.4 }) or "livre"
+		pivot(ana, hallOf(a) * CFrame.new(24.9, standing(ana), L.Machine.Z)) -- entre ela e a parede: sai pelo fundo
+		local back = walk(ana, hallOf(a), { 24.9, -31.2 }) or walk(ana, hallOf(a), { 8, -31.2 }) or "livre"
 		table.insert(r.mint, { stage == n, out, #bodies == #boxes and good == #boxes, way, back })
 		pivot(ana, hallOf(a) * CFrame.new(0, standing(ana), -5))
 	end

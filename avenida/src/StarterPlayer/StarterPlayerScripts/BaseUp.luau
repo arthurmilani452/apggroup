@@ -599,6 +599,12 @@ local function open(kind: string, plot: Instance): Show
 		end
 		table.clear(show.hidden)
 		table.clear(show.off)
+		local home = homeOf(plot, kind)
+		if home ~= show.home then -- a de blocos (o modelo que não carregou) fica no quintal, e a outra, dentro de casa: a antiga não treme longe da nova
+			show.home = home
+			drop(show.old)
+			show.old = nil
+		end
 		cover(show)
 		stand(show)
 	end))
