@@ -17,6 +17,7 @@ import build  # noqa: E402
 import shops as shops_mod  # noqa: E402
 import bases  # noqa: E402
 import boats  # noqa: E402
+import carros  # noqa: E402
 import common  # noqa: E402
 import ground as ground_mod  # noqa: E402
 import ruas  # noqa: E402
@@ -1750,10 +1751,10 @@ def test_street_props_are_anchors(tmp_path):
                 assert not _flag(p, "CanCollide"), (_name(m), _name(p))
     assert set(seen) == STREET_MODELS, seen
     cars = [m for m in _anchored(ws, {"ParkedCar"})]
-    assert {_attrs(m)["Model3D"] for m in cars} <= CAR_MODELS and len(cars) >= 10
+    assert {_attrs(m)["Model3D"] for m in cars} <= CAR_MODELS and len(cars) == 9  # a picape do posto não coube no tamanho novo (carros.py)
     assert len({_attrs(m)["Model3D"] for m in cars}) == 4  # os 4 modelos aparecem
     for m in cars:  # R-A1: o modelo é desenhado em s = 1; a escala da âncora é o s do carro
-        assert abs(_attrs(m).get("Model3DScale", 1) - 1.15) < 1e-9
+        assert abs(_attrs(m).get("Model3DScale", 1) - carros.SCALE) < 1e-9
     for m in _anchored(ws, {"Bench"}):
         assert _attrs(m)["Model3D"] == "Banco"
     # o carro enferrujado é o CarroVelho (a carcaça sem vidro), e só ele

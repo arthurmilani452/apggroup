@@ -284,7 +284,7 @@ def test_street_block_boxes_are_todays_builders():
         "PosteRua": lambda m: decor.street_lamp(m, 0, 0, 1, y0=0),
         "PosteJardim": lambda m: decor.garden_lamp(m, 0, 0, y0=0),
         "Banco": lambda m: decor.bench(m, 0, 0, 0, y0=0),
-        "Lixeira": lambda m: props.bin_(m, 0, 0, y0=0),
+        "Lixeira": lambda m: props.bin_(m, 0, 0, y0=0, s=1.0),
         "Hidrante": lambda m: props.hydrant(m, 0, 0, y0=0),
         "PontoOnibus": lambda m: props.bus_stop(m, 0, 0, 0, y0=0),
         "Banca": lambda m: props.newsstand(m, 0, 0, 0, y0=0),

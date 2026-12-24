@@ -1585,7 +1585,9 @@ def curb_round(parent, curb, side):
 def pave(walk, url, art=None):
     """Ladrilho na face de cima de uma placa da calçada (Task 20): a Texture repete a imagem a cada PAVING_TILE studs,
     tingida na cor da placa (a imagem é quase branca). Sem a imagem enviada (url vazio), a placa fica lisa.
-    art = (url, (U, V)): a calçada desenhada da zona (ruas.GROUND), já com as cores dela, no lugar do ladrilho."""
+    art = (url, (U, V)): a calçada desenhada da zona (ruas.GROUND), já com as cores dela, no lugar do ladrilho. Na face de cima, o U
+    da Texture é o X da peça (ao longo da avenida) e o topo da imagem olha para -Z, como na espuma da Praia (sea_life); só a tela (SurfaceGui)
+    gira 90 graus ali (devforum 258357; medido em rua_check.py, veja as poças de luz em ruas.py)."""
     if art and art[0]:
         walk.add(Inst("Texture", "Ladrilho", Face=Token(1), StudsPerTileU=art[1][0], StudsPerTileV=art[1][1],
                       Texture=Content(art[0]), Color3=Color.rgb(255, 255, 255)))
