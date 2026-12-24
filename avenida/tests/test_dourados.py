@@ -66,6 +66,11 @@ def caixas(tmp_path_factory):
     return out
 
 
+def _shell(name, sid):
+    """a casca e a fachada da própria loja (a caixa delas é a loja inteira); o letreiro dela conta como as outras peças"""
+    return name.endswith(sid) and not name.startswith(("Placa", "Letreiro"))
+
+
 def _touching(caixas, lo, hi):
     return [(n, [round(v, 1) for v in a], [round(v, 1) for v in b]) for n, a, b in caixas if all(b[k] > lo[k] and a[k] < hi[k] for k in range(3))]
 
@@ -87,12 +92,12 @@ def test_giant_stands_on_the_roof(caixas):
         edge = 6.0 * 1.1 * unit  # a boia: nenhum pedaço dela fora do telhado (o tijolo pode passar um pouco da beira de trás)
         assert abs(x - cx) + edge <= w / 2 + 0.2 and abs(z - cz) + edge <= d / 2 + 0.2, (sid, "fora do telhado")
         hits = _touching(caixas, [x - edge, y + 0.6, z - edge], [x + edge, y + big + 1.5, z + edge])
-        hits = [h for h in hits if not h[0].endswith(sid)]  # a casca e a fachada da própria loja: a caixa delas é a loja inteira
+        hits = [h for h in hits if not _shell(h[0], sid)]
         assert hits == [], (sid, hits)
 
 
-def test_rainbow_legs_are_on_the_roof():
-    """O arco-íris atrás do boneco: as duas pernas dele em cima do telhado."""
+def test_rainbow_legs_are_on_the_roof(caixas):
+    """O arco-íris atrás do boneco: as duas pernas dele em cima do telhado, sem atravessar o letreiro nem outra peça."""
     size, behind = map(float, re.search(r"Arch = \{ Size = ([\d.]+), Behind = ([\d.]+) \}", _config()).groups())
     turn = float(re.search(r"Turn = (\d+), Floor", _config()).group(1))
     wide = _models()["ArcoIris"]["max"][0]
@@ -103,6 +108,9 @@ def test_rainbow_legs_are_on_the_roof():
         for leg in (-wide * size * unit, wide * size * unit):
             px, pz = x + math.cos(a) * leg + math.sin(a) * behind * unit, z - math.sin(a) * leg + math.cos(a) * behind * unit
             assert abs(px - cx) <= w / 2 and abs(pz - cz) <= d / 2, (sid, round(px, 1), round(pz, 1))
+            half = 1.7 * size * unit  # a nuvem do pé dele
+            hits = [h for h in _touching(caixas, [px - half, y + 0.6, pz - half], [px + half, y + 10 * unit, pz + half]) if not _shell(h[0], sid)]
+            assert hits == [], (sid, "a perna do arco", hits)
 
 
 def test_board_stands_clear_on_the_walk(caixas):
@@ -119,7 +127,7 @@ def test_board_stands_clear_on_the_walk(caixas):
         near = min(abs(v) for v in zs)
         assert near >= LANE + WALKER, (sid, "na pista dos pedestres", near)
         hits = _touching(caixas, [min(xs), 0.75, min(zs)], [max(xs), 5.2, max(zs)])
-        hits = [h for h in hits if not h[0].endswith(sid)]  # a casca e a fachada da própria loja: a caixa delas é a loja inteira
+        hits = [h for h in hits if not _shell(h[0], sid)]
         assert hits == [], (sid, hits)
 
 

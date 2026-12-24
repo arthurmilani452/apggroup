@@ -941,6 +941,18 @@ for index, plot in plotModels do
 					end
 				end
 				c.gateOk = gate ~= nil and gate.Transparency >= 1 and gate.CanCollide and gate.CanQuery
+				-- o cercado segura o dono e quem está dentro também; só o vão do portão dá passagem para eles
+				local PhysicsService = game:GetService("PhysicsService")
+				local owner, leaving = Config.Plots.Groups.Owner .. index, Config.Plots.Groups.Exit .. index
+				c.holds, c.opaque = 0, 0
+				for _, name in {{ "FenceL", "FenceR", "FenceBack", "FenceFrontL", "FenceFrontR" }} do
+					local piece = fenceModel and fenceModel:FindFirstChild(name)
+					if piece and piece.CanCollide and PhysicsService:CollisionGroupsAreCollidable(owner, piece.CollisionGroup) and PhysicsService:CollisionGroupsAreCollidable(leaving, piece.CollisionGroup) then
+						c.holds += 1
+					end
+					if piece and piece.Transparency == 0 then c.opaque += 1 end
+				end
+				c.passes = gate ~= nil and not PhysicsService:CollisionGroupsAreCollidable(owner, gate.CollisionGroup) and not PhysicsService:CollisionGroupsAreCollidable(leaving, gate.CollisionGroup)
 				for _, d in fenceModel and fenceModel:GetDescendants() or {{}} do
 					if d:IsA("PointLight") then c.lights += 1 end
 				end
@@ -2819,6 +2831,9 @@ def check(result):
                 and c.get("lights") == (2 if c.get("level") == 3 else 0),
                 f"{where}: Cerca{c.get('level')} sem colisão ({c.get('parts')} peças, {c.get('solid')} colidem), {c.get('leaves')} "
                 f"folhas do portão na peça Gate (invisível e sólida: {c.get('gateOk')}), {c.get('lights')} luzes")
+            row(c.get("holds") == 5 and c.get("passes") and c.get("opaque") == (5 if c.get("level") == 3 else 0),
+                f"{where}: o cercado segura o dono também ({c.get('holds')}/5 lados) e só o portão dá passagem ({c.get('passes')}); "
+                f"{c.get('opaque')} lados opacos por dentro do modelo")
         for k, m in enumerate(t.get("farm") or [], 1):
             seen27.add("Farm")
             row(m.get("present") and m.get("parts", 0) > 5 and m.get("solid") == 0 and m.get("structure") == 2 and m.get("decor") == 0
