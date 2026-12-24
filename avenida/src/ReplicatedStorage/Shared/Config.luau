@@ -1619,8 +1619,9 @@ Config.Zipline = { Time = 6, Cooldown = 2, Drop = 0.4, Ease = 0.6, Hang = 4.5, R
 Config.Signs = {
 	Tick = 0.5, -- de quanto em quanto tempo os textos mudam (s)
 	DetailMax = 90, RegisterMax = 60, -- MaxDistance (studs)
-	-- o nome em cima da base, em studs (largura, altura): encolhe junto com ela. Far e Near: até onde se vê o nome e o cofre; Stroke: o contorno (px a 1 stud)
-	Plot = { Name = { 12, 2.2 }, Detail = { 10, 2.7 }, Far = 220, Near = 55, Stroke = 130 },
+	-- o nome em cima da base, em studs (largura, altura): encolhe junto com ela, e Least (px de altura do nome, numa tela de 720) nunca deixa ele
+	-- sumir de longe. Far e Near: até onde se vê o nome e o cofre; Stroke: o contorno (px a 1 stud)
+	Plot = { Name = { 12, 2.2 }, Detail = { 10, 2.7 }, Least = 12, Far = 220, Near = 55, Stroke = 200 },
 	Register = { W = 190, H = 40, Height = 4, HeistHeight = 8.4 }, -- HeistHeight = no pedestal do golpe grande, acima da máscara
 	Radius = 12,
 }
