@@ -17658,8 +17658,8 @@
  },
  {
   "name": "Portao1",
-  "triangles": 955,
-  "limit": 1150,
+  "triangles": 1003,
+  "limit": 1200,
   "parts": [
    "FolhaD_2C2E38_Metal",
    "FolhaD_96663E",
@@ -17676,6 +17676,7 @@
    "PertoD_D69624_Metal",
    "PertoD_FFCE36",
    "PertoE_D69624_Metal",
+   "PertoGonzo_2C2E38_Metal",
    "Pivot"
   ],
   "part_centers": {
@@ -17754,6 +17755,11 @@
     1.347,
     0.18
    ],
+   "PertoGonzo_2C2E38_Metal": [
+    0.0,
+    1.04,
+    0.02
+   ],
    "Pivot": [
     0.0,
     0.0,
@@ -17761,12 +17767,12 @@
    ]
   },
   "min": [
-   -3.95,
+   -4.26,
    -0.05,
    -0.225
   ],
   "max": [
-   3.95,
+   4.26,
    2.98,
    0.569
   ],
@@ -17776,11 +17782,11 @@
    0.172
   ],
   "size": [
-   7.9,
+   8.52,
    3.03,
    0.794
   ],
-  "longest": 7.9,
+  "longest": 8.52,
   "pivot": true,
   "spin_axes": {
    "FolhaD": {
@@ -17808,14 +17814,14 @@
     ]
    }
   },
-  "drawn": 1124,
-  "near": 464,
+  "drawn": 1172,
+  "near": 512,
   "script": "Portoes.py"
  },
  {
   "name": "Portao2",
-  "triangles": 1247,
-  "limit": 1400,
+  "triangles": 1319,
+  "limit": 1500,
   "parts": [
    "FolhaD_2C2E38_Metal",
    "FolhaD_96A0AC_Metal",
@@ -17835,6 +17841,7 @@
    "PertoD_FFCE36",
    "PertoE_42AC56",
    "PertoE_D69624_Metal",
+   "PertoGonzo_2C2E38_Metal",
    "Pivot"
   ],
   "part_centers": {
@@ -17928,6 +17935,11 @@
     2.037,
     0.31
    ],
+   "PertoGonzo_2C2E38_Metal": [
+    0.0,
+    5.72,
+    0.02
+   ],
    "Pivot": [
     0.0,
     0.0,
@@ -17935,12 +17947,12 @@
    ]
   },
   "min": [
-   -3.991,
+   -4.28,
    -0.05,
    -0.493
   ],
   "max": [
-   3.991,
+   4.28,
    11.85,
    0.897
   ],
@@ -17950,7 +17962,7 @@
    0.202
   ],
   "size": [
-   7.981,
+   8.56,
    11.9,
    1.391
   ],
@@ -17982,8 +17994,8 @@
     ]
    }
   },
-  "drawn": 1376,
-  "near": 653,
+  "drawn": 1448,
+  "near": 725,
   "script": "Portoes.py"
  },
  {
