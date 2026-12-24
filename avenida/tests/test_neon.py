@@ -381,6 +381,36 @@ def test_billboards_are_outdoor_anchors(mapa):
     assert loose == []
 
 
+def _contrast(a, b):
+    """O contraste da WCAG entre duas cores de 0 a 255 (3 é o mínimo da letra grande)."""
+    def lum(c):
+        return sum(k * (v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4) for k, v in zip((0.2126, 0.7152, 0.0722), (x / 255 for x in c)))
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def test_billboards_tell_jokes_in_pt_and_en(mapa):
+    """Cada outdoor traz um recado engraçado diferente (neon.OUTDOOR_JOKES: três linhas curtas, com a chave do Strings, em PT e EN), na
+    letra gordinha dos títulos, branca com borda escura (se lê em qualquer cor de tela). Nada de "24H", "ZAP!" ou "NEON" soltos (#91)."""
+    mp, _, _ = mapa
+    with open(os.path.join(SHARED, "Strings.luau"), encoding="utf-8") as f:
+        text = f.read()
+    halves = text[text.index("pt = {"):text.index("en = {")], text[text.index("en = {"):]
+    pt, en = ({k: v.replace("\\n", "\n") for k, v in re.findall(r'^\t\t(OUTDOOR_\w+) = "([^"]*)"', half, re.M)} for half in halves)
+    assert pt == {key: said for said, key in neon.OUTDOOR_JOKES} and set(en) == set(pt)
+    for said in [*pt.values(), *en.values()]:
+        assert said.count("\n") == 2 and max(map(len, said.split("\n"))) <= 14, said
+    keys = []
+    for m in _anchors(_zone4(mp), {"Outdoor"}):
+        board = next(p for p in m.children if p.name == "Billboard")
+        (label,) = [i for i in _walk(board) if i.cls == "TextLabel"]
+        keys.append(label.attributes["TextKey"])
+        assert label.props["Text"] == pt[keys[-1]] and label.props["Font"].value == decor.FONT_FAT
+        ink, (stroke,) = label.props["TextColor3"], [i for i in label.children if i.cls == "UIStroke"]
+        assert _contrast([v * 255 for v in (ink.r, ink.g, ink.b)], [v * 255 for v in _rgb(stroke)]) >= 12 and stroke.props["Thickness"] >= 3, keys[-1]
+    assert len(keys) == 4 and len(set(keys)) == 4, keys
+
+
 # ---------------------------------------------------------------------------- varal de luzes
 
 def _varal_holders(root):

@@ -26,6 +26,7 @@ FLOOR = TERRAIN["Top"] - 0.1  # pé dos props no chão de terreno
 OVERLAY = TERRAIN["Top"] + 0.1  # fundo das camadas finas por cima do terreno
 SIDEWALK = 0.30  # topo da calçada
 FONT_BLACK, FACE_FRONT, FACE_BACK, SIZING_PPS = 20, 5, 2, 1
+FONT_HAND, FONT_FAT = 38, 32  # Enum.Font: PermanentMarker (o pincel) e LuckiestGuy (a gordinha dos títulos da tela); as duas com todos os acentos
 
 WARM = (255, 214, 150)  # luz quente dos postes
 LEAF = [(70, 150, 60), (90, 170, 70), (55, 125, 55), (110, 180, 75)]
@@ -92,13 +93,16 @@ def light(part_, color=WARM, rng=24.0, brightness=1.2, night=False):
 # ------------------------------------------------------------------ letreiros
 
 def sign(parent, name, cx, cy, cz, sx, sy, sz, color, text, text_color, ry=0.0, key=None, back=False, mat="SmoothPlastic",
-         solid=False, shadow=None):
-    """Tábua com texto (SurfaceGui + TextLabel) na face da frente (-Z local) e, com back=True, também atrás.
-    key vira o atributo TextKey do TextLabel (a tela troca o texto pelo idioma do jogador)."""
+         solid=False, shadow=None, font=FONT_BLACK, stroke=None):
+    """Tábua com texto (SurfaceGui + TextLabel, na letra `font`) na face da frente (-Z local) e, com back=True, também atrás.
+    key vira o atributo TextKey do TextLabel (a tela troca o texto pelo idioma do jogador). stroke: a cor da borda da letra, que faz
+    ela se ler em qualquer fundo."""
     board = D(parent, name, cx, cy, cz, sx, sy, sz, color, mat, ry, solid=solid, shadow=shadow, exact=True)
     for face in (FACE_FRONT, FACE_BACK) if back else (FACE_FRONT,):
         label = Inst("TextLabel", "Text", Size=UDim2(1, 0, 1, 0), BackgroundTransparency=1.0, Text=text, TextScaled=True,
-                     Font=Token(FONT_BLACK), TextColor3=Color.rgb(*text_color), attributes={"TextKey": key} if key else {})
+                     Font=Token(font), TextColor3=Color.rgb(*text_color), attributes={"TextKey": key} if key else {})
+        if stroke:
+            label.add(Inst("UIStroke", "Stroke", Color=Color.rgb(*stroke), Thickness=4.0))
         board.add(Inst("SurfaceGui", "Gui" if face == FACE_FRONT else "GuiBack", Face=Token(face), SizingMode=Token(SIZING_PPS),
                        PixelsPerStud=24.0, LightInfluence=0.0, AutoLocalize=False, children=[label]))
     return board

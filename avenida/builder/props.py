@@ -36,7 +36,7 @@ import street
 import structures
 import trampolines
 from common import CF, CYL, RNG, vary
-from decor import (FACE_BACK, FACE_FRONT, FLOOR, FONT_BLACK, OVERLAY, SIDEWALK, SIZING_PPS, B, C, D, DL, Wg, awning, flower_tuft, frame,
+from decor import (FACE_BACK, FACE_FRONT, FLOOR, FONT_FAT, FONT_HAND, OVERLAY, SIDEWALK, SIZING_PPS, B, C, D, DL, Wg, awning, flower_tuft, frame,
                    light, rod, sign)
 from rbxlx import Color, Inst, Token, UDim2
 from swap import anchor, hitbox, hitboxes
@@ -296,7 +296,6 @@ def street_bench(parent, x, z, ry, y0=SIDEWALK, wood=(165, 112, 66), metal=(55, 
 SIGNAL_DARK = (52, 56, 66)  # o ferro do semáforo e da placa de rua
 SIGNAL_HEAD = (36, 38, 46)
 SIGNAL_LAMPS = {"Vermelho": (235, 52, 46), "Amarelo": (255, 190, 40), "Verde": (40, 220, 110)}
-SIGN_BLUE = (30, 80, 160)
 
 
 def traffic_light(parent, x, z, side, phase, y0=SIDEWALK):
@@ -329,29 +328,31 @@ def traffic_light(parent, x, z, side, phase, y0=SIDEWALK):
 
 
 def street_sign(parent, x, z, name, y0=SIDEWALK, ry=0.0):
-    """Placa de rua (Task 32; street.SIGN): o pé e a haste, e a placa azul com o texto do jogo nas duas faces (SurfaceGui): o
+    """Placa de rua (Task 32; street.SIGN): o pé e a haste, e a placa com o texto do jogo nas duas faces (SurfaceGui): o
     nome do jogo por cima, pequeno (chave GAME_NAME), e o nome da rua embaixo (name = (texto em PT, chave STREET_*), como em
-    street.STREETS: a tela troca o texto pela chave, no idioma do jogador). Âncora do modelo PlacaRua (a moldura branca fica
-    em volta da placa; o Swaps deixa a placa em blocos transparente e o texto continua). Só a Hitbox (a haste) colide; nada
-    sorteia."""
+    street.STREETS: a tela troca o texto pela chave, no idioma do jogador). As cores e a letra são as da entrada da zona
+    (street.LOOKS, pela chave). Âncora do modelo PlacaRua com Color_Placa e Color_Moldura (a moldura fica em volta da placa; o
+    Swaps deixa a placa em blocos transparente e o texto continua). Só a Hitbox (a haste) colide; nada sorteia."""
     S = street.SIGN
+    plate, border, ink, letter = street.LOOKS.get(name[1], street.PLAIN)
+    font = {"hand": FONT_HAND, "fat": FONT_FAT}[letter]
     w, h, d = S["board"]
     bd, bh = S["base"]
     low = S["board_y"] - h / 2
     m = Inst("Model", "StreetSign")
     C(m, "SignBase", x, y0 + bh / 2, z, bh, bd, SIGNAL_DARK, "Metal", exact=True, shadow=False)
     C(m, "SignPole", x, y0 + low / 2, z, low, S["pole"], SIGNAL_DARK, "Metal", exact=True, shadow=False)
-    board = D(m, "SignBoard", x, y0 + S["board_y"], z, w, h, d, SIGN_BLUE, "SmoothPlastic", ry, exact=True, shadow=False)
+    board = D(m, "SignBoard", x, y0 + S["board_y"], z, w, h, d, plate, "SmoothPlastic", ry, exact=True, shadow=False)
     pad, top = S["pad"], S["top"]
     for face, gui in ((FACE_FRONT, "Gui"), (FACE_BACK, "GuiBack")):
         lines = [Inst("TextLabel", label, Position=UDim2(pad, 0, y, 0), Size=UDim2(1 - 2 * pad, 0, size, 0),
-                      BackgroundTransparency=1.0, Text=text, TextScaled=True, Font=Token(FONT_BLACK),
-                      TextColor3=Color.rgb(255, 255, 255), attributes={"TextKey": k})
+                      BackgroundTransparency=1.0, Text=text, TextScaled=True, Font=Token(font),
+                      TextColor3=Color.rgb(*ink), attributes={"TextKey": k})
                  for label, y, size, text, k in (("Top", 0.0, top, "AVENIDA DO ASSALTO", "GAME_NAME"),
                                                  ("Name", top, 1 - top, *name))]
         board.add(Inst("SurfaceGui", gui, Face=Token(face), SizingMode=Token(SIZING_PPS), PixelsPerStud=24.0, LightInfluence=0.0,
                        AutoLocalize=False, children=lines))
-    return structure_anchor(m, parent, "PlacaRua", x, y0, z, ry=ry, spec=street)
+    return structure_anchor(m, parent, "PlacaRua", x, y0, z, ry=ry, colors={"Placa": plate, "Moldura": border}, spec=street)
 
 
 def bus_stop(parent, x, z, ry, y0=SIDEWALK, roof=(46, 160, 200), ad=(255, 200, 61), ad_neon=False):
@@ -1017,8 +1018,9 @@ def neon_blade(parent, bx, by, bz, text, key, color, side):
     return m
 
 
-def billboard(parent, x, z, side, text, colors, y0=FLOOR):
-    """Outdoor de poste da Cidade Neon virado para a pista (lado `side`): a tela com o texto do jogo, a moldura atrás, o poste,
+def billboard(parent, x, z, side, text, colors, y0=FLOOR, key=None):
+    """Outdoor de poste da Cidade Neon virado para a pista (lado `side`): a tela com o texto do jogo (key: a chave do Strings), na letra
+    gordinha, branca com borda azul-noite (se lê em qualquer cor de tela); a moldura atrás, o poste,
     a faixa de neon embaixo e (novas, sem sortear) as 3 luminárias em cima. Âncora do modelo Outdoor (neon.py) com
     Color_Tela = a cor sorteada do painel, Color_Neon = a do neon e Blink = "Neon"; só a Hitbox (o poste, o bloco que
     colidia) colide. Sorteia o mesmo que os blocos de antes (world.biome_neon)."""
@@ -1031,7 +1033,7 @@ def billboard(parent, x, z, side, text, colors, y0=FLOOR):
     c = RNG.choice(colors)
     D(m, "BillboardPost", x, y0 + sh / 2, z + side * sz, sw, sh, sd, (60, 60, 75), "Metal", shadow=True)
     D(m, "BillboardFrame", x, y0 + py, z + side * fz, fw, fh, ft, (40, 40, 52), "Metal", shadow=True)
-    sign(m, "Billboard", x, y0 + py, z, pw, ph, pt, c, text, (255, 255, 255), ry=ry)
+    sign(m, "Billboard", x, y0 + py, z, pw, ph, pt, c, text, (255, 255, 255), ry=ry, key=key, font=FONT_FAT, stroke=(28, 22, 64))
     nw, nh, nd, ny, nz = neon.OUTDOOR["neon"]
     glow = RNG.choice(colors)
     D(m, "BillboardNeon", x, y0 + ny, z + side * nz, nw, nh, nd, glow, "Neon", exact=True, shadow=False)

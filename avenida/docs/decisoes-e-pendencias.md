@@ -736,7 +736,7 @@ O dono disse que VIP, Skate e Festa são difíceis de vender e pediu para vender
 O dono: "o jogo não pode ser fácil de zerar". Pela conta (um simulador de um jogador sozinho, não medido com gente de verdade), a máquina chegava ao nível 10 em 25 minutos e a base ficava completa em 1h20.
 
 - **Decisão E1: o começo não muda, o fim encarece.** Máquina 2, casa 2 e cerca 1 custam o mesmo; dali em diante cada nível da máquina custa umas 3 vezes o anterior (`Config.Farm.Costs`). Casa 3 e 4: $60K e $2M; cerca 2 e 3: $40K e $1,2M; Taco de Alumínio $1,2M; Pistola $4M; pistão Blindado $1,5M. Os níveis ainda desligados subiram junto, para continuar mais caros que o anterior.
-- **Decisão E2: a esteira, o que as lojas pagam e a renda da máquina não mudam.** Quem segura a entrada nas zonas continua sendo a velocidade.
+- **Decisão E2: a esteira e o que as lojas pagam não mudam.** Quem segura a entrada nas zonas continua sendo a velocidade. A renda da máquina mudou na decisão E4.
 - **Decisão E3: ninguém perde nada.** O save guarda o nível, não o preço: quem já subiu continua onde está e só o próximo nível custa mais.
 
 | Jogador normal, com as ideias novas rendendo uns 35% a mais | Antes | Agora |
@@ -747,7 +747,40 @@ O dono: "o jogo não pode ser fácil de zerar". Pela conta (um simulador de um j
 | Tudo, com a esteira no 80 e os 5 renascimentos | 28 h (sem renascer) | 41 h |
 | O mesmo com dinheiro 2x e treino 2x comprados | – | 21 h |
 
+- **Decisão E4 (pedido do dono, 24/12: a máquina dentro da casa, "mais dificil de upar e ganhar mais dinheiro"):** a renda por segundo passou para 2, 4, 8, 15, 30, 55, 100, 190, 350 e 650 (no ar, o nível 10 rende $137) e os preços para $100, $500, $2,5K, $12K, $50K, $200K, $750K, $2,5M e $8M (no ar, o nível 10 custa uns $17K). As duas tabelas ficam no `Config.Farm` (`Income` e `Costs`). Com elas, o caminho da tabela de cima ficou assim (jogador normal, com uns 25% a mais de dinheiro e 10% a mais de treino das ideias novas):
+
+| Máquina no nível | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|
+| Quando | 4 min | 5 min | 14 min | 26 min | 55 min | 2 h | 3,4 h | 6 h | 8,9 h |
+
+| Outros marcos | Quando |
+|---|---|
+| Casa 2 / 3 / 4 | 10 min / 1h08 / 5,1 h |
+| Zona 3 / 4 / 5 | 38 min / 1h46 / 4,3 h |
+| Base completa / com armas e travas | 8,9 h / 11,4 h |
+| Tudo / os cinco renascimentos | 25,3 h / 9,3, 15,8, 21,5, 27,4 e 37,3 h |
+
 - **Não conferido:** nenhum tempo destes foi medido com jogadores de verdade; depois do anúncio, comparar com os números do painel do Roblox.
+
+## Briga com a polícia: menos pancadas dos dois lados (24/12/2026, espera o sim do dono)
+
+O dono: "ta tendo que bater demais nos policias e os policiais tem que bater demais para tontear a pessoa". A vida e a força passaram a ser de cada zona (`Config.Police.Health` e `Damage`, `Config.Guards`).
+
+| Para derrubar um policial | Antes | Agora |
+|---|---|---|
+| Praia, com o chinelo (com o soco) | 13 (20) | 4 (7) |
+| Deserto, com o taco de madeira | 7 | 3 |
+| Neon, com o pé de cabra | 5 | 3 |
+| Bairro Nobre, com o estilingue (com o taco de alumínio) | 6 (3) | 5 (2) |
+
+| Para ficar tonto | Antes | Agora |
+|---|---|---|
+| Polícia: Praia / Deserto / Neon / Bairro Nobre | 9 em todas | 5 / 4 / 4 / 3 |
+| Segurança: Quiosque / Posto / Eletrônicos / Joalheria | 13 / 9 / 7 / 5 | 7 / 5 / 4 / 3 |
+
+- **Decisão B1: fugir não pode virar sorte.** A simulação da rua (`tests/policefuga_spec.luau`, sementes fixas) exige que quem treinou até a velocidade da zona escape em pelo menos 9 de cada 10 fugas. Hoje dá 100% na Praia, 95% no Deserto, 96% na Cidade Neon e 93% no Bairro Nobre; quem desvia dos botes escapa ainda mais. Oito níveis de esteira abaixo, cai para 79%, 43%, 52% e 50%: treinar vale mais.
+- **Decisão B2: o pasteleiro do Bairro continua sem bater**, e o tutorial continua sem polícia.
+- **Não conferido:** nenhuma briga foi vista com jogador de verdade.
 
 ## Missões do dia e cartão LADRÃO FIEL (24/12/2026, estudo: ainda não publicado)
 
@@ -914,3 +947,45 @@ O dono achou as placas "muito genéricas": eram cinco tábuas retangulares iguai
 - **Pendência LT6: os tetos de peso do mapa.** Com os letreiros, o mapa tem 1.273.315 triângulos (teto 1.250.000) e 518.833 em modelos diferentes (teto 500.000), então `test_swap_triangle_budget` acusa; antes deles eram 1.249.709 e 488.731. O que o celular desenha de um lugar só, no pior ponto da avenida, é 573.392 (teto 600.000) e cabe. As peças do mapa foram a 12.072 e o teto delas subiu de 12.000 para 12.200, como nas entradas das zonas. Quem juntar as partes decide: subir os dois tetos ou cortar triângulos.
 - **Não conferido:** nenhum jogador de verdade viu os letreiros; nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido. As fotos são da prévia, que imita a luz do Roblox sem ser igual a ela.
 - **Feito ao juntar:** os cinco modelos antigos `Placa<Loja>` e o `Placas.py` saíram do código (nada mais os usava).
+
+## Consertos do jogo no ar (24/12/2026: prontos e testados, esperam o sim do dono)
+
+O dono, testando a versão 403: "quando vai roubar do caixa nao esta fazendo as animacoes que ja fizemos" e "o muro ta transparente".
+
+- **A cena do roubo era cortada pelo próprio alarme.** Nas zonas 2 a 5, segurar E chama o segurança e a polícia no mesmo instante; o atributo `Chased` ligava e o `RobberyFX` não começava, ou parava, a cena. Agora ela passa inteira; com alguém a menos de 16 studs (`Scene.Danger`) só a câmera volta para a pessoa. Um toque no direcional (menos de 0,3 s) não corta, e quem aperta correndo vê a cena assim que para.
+- **A câmera passa em todo roubo de caixa** (era no primeiro e depois a cada cinco). Nas vitrines, quanto mais raro, mais vezes: Comum 1 em 3, Raro 1 em 2, Épico e Lendário sempre (`Scene.Every`). Quem pulou não vê de novo naquela loja.
+- **O muro segura o dono também.** As peças do cercado estavam no grupo de colisão do portão, que o dono atravessa; a cabeça aparecia do outro lado. Agora só o vão do portão dá passagem, e as caixas do muro ficaram opacas dentro do modelo, para a câmera do Roblox não passar para trás dele.
+- **Conferido no servidor do Roblox:** `roubo_check.py --caixas` (41 pontos) e `--itens` (25) e `game_check.py` (253, com os cinco lados do cercado nas sete bases).
+- **Não conferido:** nenhum jogador de verdade viu ainda.
+
+## Entradas das zonas (24/12/2026, ainda não publicadas)
+
+O dono apontou dois problemas nas placas das zonas: um cartão escuro que ficava sempre voando em cima de cada arco, e os cinco arcos com a mesma cara. O cartão saiu, e cada zona ganhou uma entrada só dela.
+
+- **O que voava era o cartão `ZoneInfoSign`** (nome, estrelas de perigo e arma), sempre virado para a câmera e com tamanho fixo na tela: no celular ele tapava um quarto da altura. O perigo e a arma já aparecem na lista de golpes do celular. Os **carros voadores** da Cidade Neon também passavam o tempo todo em cima das entradas 4 e 5: as duas rotas baixas agora ficam entre elas, a 35 studs ou mais de cada uma.
+- **Seis modelos novos** (`art/blender/Entradas.py`): `ArcoBairro` (postes de madeira com fio embolado, o nome do jogo, o caramelo mascarado com a linguiça, tênis no fio e pipa), `ArcoPraia` (duas pranchas, nome em boias penduradas, o 2 é um pato de boia, a gaivota mascarada levou o chinelo), `ArcoDeserto` (cactos de chapéu, nome em tábuas pregadas, o bode mascarado bebendo do galão), `ArcoNeon` (torres de caixa de som, letras de letreiros diferentes com fita, um O que falha, o mico mascarado abraçado numa lâmpada acesa, com a tomada pendurada no rabo), `ArcoNobre` (colunas com arbusto em cifrão, moldura dourada, a capivara mascarada de peruca de barão com os talheres) e `ArcoObra` (o tapume NOVAS ZONAS, com o tatu mascarado de cone).
+- **Decisão E1: o nome é uma malha 3D por idioma** (`Letras3D.py`, `SignRules`). O modelo traz `NomePt` e `NomeEn`; a tela de cada pessoa esconde a que não é a dela (`WorldSigns.localizeMesh`). Uma placa nova com nome em 3D usa o mesmo caminho: as peças com `Pt` ou `En` no fim do rótulo e a âncora com `Alpha_<Rótulo>En = 1`.
+- **Decisão E2: as frases são texto do jogo**, em letra de pincel (`PermanentMarker`), com `TextKey`: a plaquinha de cada entrada e as costas, que quem volta com o malote lê. O lugar de cada uma está em `art/blender/plaquinhas.json`, lido pelo Blender (a tábua) e pelo gerador (`builder/placas.py`).
+- **Decisão E3: nada flutua e nada gira sem parar.** O bicho balança poucos graus e a letra O falha de leve (`WorldLife`, contas em `WorldLifeRules`); com gráficos baixos ou menos movimento, tudo fica parado.
+- **De noite o nome acende na cor dele** (`NightGlow` + `NightSign` + `NightTone`, o mesmo jeito dos letreiros das lojas).
+- **A capivara não usa cartola nem gravata-borboleta**: num bicho marrom isso fica igual ao urso de um jogo de terror famoso. A primeira versão tinha, e virou peruca de barão com babado de renda. Ao mexer nos bichos, olhe a silhueta antes: máscara e roubo são nossos, o resto não pode lembrar personagem de ninguém.
+- **As duas placas mais sem graça da rua também mudaram**, sem modelo novo e sem triângulo a mais. A placa de rua (`PlacaRua`) era a mesma azul nas cinco zonas e agora
+  tem as cores e a letra da entrada da zona dela (`street.LOOKS`). Os quatro outdoors da Cidade Neon diziam "24H", "ZAP!", "NEON" e "★★★" e agora contam uma piada
+  cada um (`neon.OUTDOOR_JOKES`, em PT e EN). Ficaram para outra rodada: a placa FERRO-VELHO, o PONTO de ônibus e os seis letreiros verticais da Cidade Neon.
+- Os pilares que colidem continuam nos mesmos lugares e a rua continua livre (nada a menos de 11,5 studs do chão em cima da pista).
+- **Peso:** os seis modelos somam 39.009 triângulos diferentes, no lugar dos 6.220 dos seis antigos; 16.922 são as letras em duas línguas, e a tela
+  desenha uma só (de 2.800 a 7.600 por entrada). No mapa, só com esta frente (a soma com as outras é da junção): malha guardada 521.520 (antes 488.731), pior vista 570.944 (antes 565.894; teto 600.000), tudo ao mesmo
+  tempo 1.275.255 (teto 1.300.000), 9.887 peças no arquivo (antes 9.928). **A malha guardada passa do teto antigo de 500.000**: o teste foi a 540.000 nesta frente, e a
+  decisão final (aceitar ou cortar) fica para a junção, que soma todas as frentes. Onde cortar primeiro, se precisar: as letras em inglês (7.272) e os bichos.
+- **Com a festa de Natal ligada, a pior vista fica em 599.991 só com esta frente, quase no teto de 600.000** (`test_natal_orcamento`; antes dela eram 594.941).
+  **Na soma com as outras frentes o teste falha: 607.876.** Os modelos novos que mais pesam nesse lugar são os dez `PosteBairro` (6.870), o `LetreiroPastelaria` (5.758), os
+  dez `PostePraia` (5.180) e o `LetreiroQuiosque` (4.976); as duas entradas somam 7.183 (as antigas, 2.133). Falta decidir onde cortar. As entradas 1 e 2 aparecem
+  juntas desse lugar (x = 135) e por isso foram feitas mais leves que as outras: alívio mais forte (`simplify.DISTANCE`), menos no nome (`Model.crisp`), e um teste
+  que não deixa as duas somarem mais de 7.190. Qualquer peça nova perto da entrada da Praia precisa tirar outra de lá. O preço do corte é o contorno das letras da PRAIA, mais quadrado que na primeira versão: se sobrar
+  espaço, baixe os `tol` do nome em `arco_praia` (hoje 0,05 e 0,18; eram 0,013 e 0,07).
+- **Falta enviar os seis modelos ao grupo** (ID 0 em `Config.Models`). Enquanto isso, o jogo mostra a reserva: dois pilares, uma trave e a placa com o nome.
+- **Conferido:** os testes do que mudou, as regras em Lune e o selene sem falha; no servidor do Roblox, o `placas_check.py` com os seis modelos de mentira
+  (os nomes e os lugares das peças de verdade): a troca, o idioma em cada tela, as frases, nada voando, o que balança e para com menos movimento, o nome aceso de noite e de volta
+  de manhã, a rua livre em 1.128 raios. O mapa foi comparado peça por peça com o de antes: fora das entradas e das rotas dos carros voadores, só a última pista dos
+  pedestres ficou 0,15 stud mais comprida (e a viatura da zona 5 andou 0,07).
+- **Não conferido:** nada foi visto no Studio, num celular ou por um jogador de verdade; os modelos ainda não foram enviados, então o Roblox nunca abriu esses arquivos; o desempenho num aparelho não foi medido.
