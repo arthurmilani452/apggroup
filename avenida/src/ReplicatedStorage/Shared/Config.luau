@@ -613,6 +613,52 @@ Config.Police = {
 	DownTime = 20,
 	Reinforce = 1,
 	WakeCheck = 2,
+	-- A perseguição com emoção (Shared/PoliceMoves faz as contas; o Game/Police e o Game/PoliceCar decidem; o PoliceFX desenha). Nada
+	-- daqui muda a velocidade, o dano nem quantos policiais há.
+	-- Dive, o bote: Warn = o aviso (apito, "!" e o corpo abaixando; ele segue correndo); Speed = o voo (studs/s), em linha reta para onde a
+	--   pessoa estaria se seguisse em frente; só sai se o voo daqui a Warn s for de Fly[1] a Fly[2] s (dá tempo de reagir no celular);
+	--   Extra = passa um pouco do ponto; Front e Back = o corpo esticado na frente e atrás da raiz, Reach = o quanto alcança dos lados e
+	--   Jump = com os pés mais altos que isto passa por cima (studs); Almost = passou a menos disto sem pegar: QUASE!; Down = cara no chão
+	--   quando erra e Up = quando pega (s); Start = só depois de tanto tempo de perseguição; Rest = o descanso de cada policial (de, até) e
+	--   Breath = o respiro de cada jogador entre um bote e outro (s); Trip e Boost = a velocidade de quem tropeçou e de quem escapou por pouco
+	Dive = { Warn = 0.45, Speed = 36, Fly = { 0.36, 0.6 }, Extra = 0.06, Front = 2.2, Back = 1.6, Reach = 1.7, Jump = 2, Almost = 7,
+		Down = 2, Up = 0.8, Start = 1.5, Rest = { 6, 9 }, Breath = 4.5, Trip = { Mult = 0.45, Time = 0.9 }, Boost = { Mult = 1.25, Time = 1 } },
+	-- Cut, o cerco: com dois atrás da mesma pessoa, o mais perto persegue e o outro vai para onde ela vai passar (até Lead s na frente, mais
+	--   Ahead studs); com ela a Brace studs, para de braços abertos no caminho, feito goleiro (dá para passar do lado). Se já ficou para
+	--   trás, corre ao lado dela (Side studs). Direct = a esta distância parte direto; Slow = pessoa mais devagar que isto não tem para
+	--   onde cortar; Keep = não troca de papel antes disso (s); Street = até que |z| ele vai; Wait = no alarme, o segundo espera na rua,
+	--   tantos studs antes da porta, do lado da praça
+	Cut = { Lead = 2.6, Ahead = 5, Brace = 22, Side = 9, Direct = 8, Slow = 5, Keep = 2, Street = 22.5, Wait = 42 },
+	-- Car, a viatura do posto (a que já fica parada na rua): vem de sirene depois de After s de perseguição, ou de Rich s com malote de valor
+	--   (raridade em Rarity ou um golpe grande), e atravessa parte da pista na frente da pessoa. Speed = na reta (studs/s); Out e In = sair da
+	--   vaga e a derrapada de atravessar (s); Stay = parada na rua (s); Rest = o descanso dela (s); Ahead = a que distância da pessoa
+	--   (mais perto, mais longe) e Gap = quanto ela ainda tem de faltar quando a viatura para (studs); Lane = a faixa em que anda e Mid = o
+	--   mais longe do meio que ela para (|z|); Edge = longe do começo e do fim da zona; Clear = a folga em volta dela
+	Car = { After = 12, Rich = 5, Rarity = { Epico = true, Lendario = true }, Speed = 52, Out = 0.9, In = 0.8, Stay = 10, Rest = 90,
+		Ahead = { 46, 100 }, Gap = 24, Lane = 6, Mid = 5.5, Edge = 14, Clear = 1.2 },
+	-- quem desiste para com as mãos no joelho, bufando (s); Say = as falas: Gap = o respiro de cada policial entre uma e outra (s), Time =
+	-- quanto o balão fica (s), Far = até onde aparece (studs), W e H = o balão e Up = a altura dele em cima da cabeça
+	Pant = 3.2,
+	Say = { Gap = 5, Time = 2, Far = 70, W = 250, H = 62, Up = 2.6 },
+	-- o jeito de cada um (o corpo e as falas: POLICE_<jeito>_<momento>_<n> no Strings): quem fica em cada zona, na ordem do número dele
+	Crew = { [2] = { "Novato" }, [3] = { "Coxinha", "Magrela" }, [4] = { "Lurdinha", "Bigode" }, [5] = { "Bigode", "Coxinha" } },
+	-- a tela de quem é perseguido (StarterPlayerScripts/ChaseScreen; contas no Shared/ChaseLook): Far e Close = longe disso não há tensão e
+	--   mais perto que isso ela é toda (studs); Ease = segundos para subir ou descer inteira; a beirada: Width = a grossura (fração do lado
+	--   menor), Bright e Dim = a transparência no pico e no vale, Beat = o coração (s entre batidas, longe e perto), Fov = quanto a câmera
+	--   abre (graus); Arrow = a seta: Size (px de referência), View = metade do ângulo que a pessoa enxerga (graus: dentro dele, sem seta),
+	--   Pad = a folga da beirada [lados, cima, baixo] (fração da tela)
+	Screen = { Far = 42, Close = 9, Ease = 0.5, Width = 0.15, Bright = 0.28, Dim = 0.86, LowBright = 0.5, Beat = { 1.05, 0.42 }, Fov = 6, DisplayOrder = -1,
+		Arrow = { Size = 74, View = 30, Pad = { 0.13, 0.2, 0.2 }, Close = 14 }, Heart = 0.3 },
+	-- o que se vê e se ouve do bote (StarterPlayerScripts/PoliceFX): Bubble = o tamanho do balão na escala da tela; Bang = o "!" (px); Whistle =
+	--   o volume do apito; Slow, SlowTime, SlowFov = a câmera lenta do "QUASE!" (quanto da velocidade das animações fica, por quantos s, e
+	--   quanto a câmera fecha); os tamanhos das palavras (px), a altura delas (fração da tela) e quanto tempo ficam; as poeiras são do FX.Puff
+	FX = { Bubble = 1.1, Bang = 74, Whistle = 0.55, Slow = 0.12, SlowTime = 0.36, SlowFov = 7, AlmostSize = 62, TripSize = 46, WordY = 0.27, WordHold = 0.6, Shake = 0.35, DisplayOrder = 21,
+		BreathEvery = 0.9, CarTilt = 5, -- CarTilt: quanto a viatura afunda o focinho na freada e levanta na arrancada (graus)
+		Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 16, Life = 0.7, Speed = 10, Spread = 80, Size = { 0.8, 2.6 }, Alpha = 0.35, Color = { 232, 222, 204 }, Glow = 0, Rise = 1, Drag = 4 },
+		Dash = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.55, Speed = 16, Spread = 18, Size = { 0.7, 2 }, Alpha = 0.3, Color = { 255, 255, 255 }, Glow = 0.2, Rise = 1, Drag = 3 },
+		Breath = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 4, Life = 0.6, Speed = 4, Spread = 16, Size = { 0.3, 1.1 }, Alpha = 0.35, Color = { 255, 255, 255 }, Glow = 0.2, Rise = 1, Drag = 3 },
+		Sweat = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 5, Life = 0.55, Speed = 9, Spread = 60, Size = { 0.35, 0.1 }, Alpha = 0, Color = { 120, 205, 255 }, Glow = 0.4, Rise = -30, Drag = 1 },
+	},
 	-- Posto policial e viatura parada (Task 3; WorldLife, atributo Siren): o giroflex pisca a cada Flash s, vermelho e azul
 	-- (Colors, na ordem do atributo Color 1 e 2); Light = alcance (studs) da luz da cor acesa, só com "gráficos bons"
 	Post = { Flash = 0.5, Colors = { { 255, 40, 40 }, { 40, 90, 255 } }, Light = 6 },
@@ -720,6 +766,28 @@ Config.GuardLook = {
 		Policial = {
 			Outfit = "Police", Shirt = { 44, 64, 124 }, Pants = { 30, 38, 70 }, Hat = { 30, 44, 92 },
 			Gear = { "Quepe", "Distintivo", "Radio", "Cassetete" },
+		},
+		-- a turma da patrulha (Config.Police.Crew): a mesma farda, cada um com o seu corpo e o seu detalhe (Extra, feito por código no GuardBody:
+		-- Placa de aprendiz nas costas, Barriga com a coxinha na mão, Vovo com coque, óculos e chinelo no lugar do cassetete, Bigode)
+		Novato = {
+			Outfit = "Police", Shirt = { 62, 92, 168 }, Pants = { 30, 38, 70 }, Hat = { 30, 44, 92 }, Scale = { 0.93, 0.9, 0.92 },
+			Gear = { "Quepe", "Distintivo", "Radio", "Cassetete" }, Extra = "Placa",
+		},
+		Coxinha = {
+			Outfit = "Police", Shirt = { 44, 64, 124 }, Pants = { 30, 38, 70 }, Hat = { 30, 44, 92 }, Scale = { 0.98, 1.2, 1.22 },
+			Gear = { "Quepe", "Radio", "Cassetete" }, Extra = "Barriga",
+		},
+		Magrela = {
+			Outfit = "Police", Shirt = { 44, 64, 124 }, Pants = { 30, 38, 70 }, Hat = { 30, 44, 92 }, Scale = { 1.1, 0.8, 0.84 }, ShortSleeves = true,
+			Gear = { "Quepe", "Distintivo", "Apito", "Cassetete" },
+		},
+		Lurdinha = {
+			Outfit = "Police", Shirt = { 44, 64, 124 }, Pants = { 30, 38, 70 }, Hat = { 30, 44, 92 }, Scale = { 0.87, 1.02, 1.04 },
+			Gear = { "Quepe", "Distintivo", "Radio" }, Extra = "Vovo",
+		},
+		Bigode = {
+			Outfit = "Police", Shirt = { 34, 48, 98 }, Pants = { 24, 30, 58 }, Hat = { 24, 34, 74 }, Scale = { 1.03, 1.05, 1.06 },
+			Gear = { "Quepe", "Distintivo", "Radio", "Cassetete" }, Extra = "Bigode",
 		},
 	},
 }
@@ -1115,6 +1183,7 @@ Config.Sounds = {
 	Hit_Soco = "rbxassetid://116969760560313", Hit_Chinelo = "rbxassetid://119943431379144", Hit_TacoMadeira = "rbxassetid://97566013570401", Hit_PeDeCabra = "rbxassetid://97242291361451", Hit_Estilingue = "rbxassetid://96236470669787", Hit_TacoAluminio = "rbxassetid://84974162668290", Hit_Pistola = "rbxassetid://121982664104108", Hit_Guard = "rbxassetid://129295823190915",
 	-- os da fuga (F-7). Estes, os Hit_*, Throw, Tracer, Dizzy, Decoder e Pistons têm o .ogg em art/sons/golpes: depois de enviar, o
 	-- golpes.py --ligar põe aqui os som_golpe_<nome> do Shared/AssetIds
+	Whistle = "", Heart = "", -- a polícia: o apito do bote e o coração de quem é perseguido (golpes/apito.ogg e golpes/coracao.ogg)
 	Smoke = "rbxassetid://75625815989293", Slip = "rbxassetid://126886877050168", Skate = "rbxassetid://82720858566083", HideIn = "rbxassetid://119808900733963", SewerIn = "rbxassetid://85499368946093", Escaped = "rbxassetid://138707115717794",
 	-- o vidro das vitrines (RobItemsBig; os vidro_*.ogg de art/sons/golpes, que o golpes.py --ligar põe aqui depois de enviar)
 	Glass_Crack = "rbxassetid://103039693414827", Glass_Break = "rbxassetid://78174410858757", Glass_Cut = "rbxassetid://85035037193188", Glass_Pop = "rbxassetid://83142717892418",
@@ -1585,6 +1654,8 @@ Config.Animations = {
 	HideJump = "", HideOut = "", SewerDown = "", SewerUp = "", Escaped = "",
 	Leap = "", SewerPeek = "", -- a cena de abertura: o salto por cima da câmera e a espiada com a tampa do bueiro na cabeça
 	VipPose = "", -- a pose de quem tem o passe VIP
+	-- a perseguição da polícia: o aviso do bote, o voo, a cara no chão, os braços abertos, o bufar de quem desiste e o tropeço de quem foge
+	DiveReady = "", Dive = "", DiveDown = "", Brace = "", Pant = "", Stumble = "",
 	-- Seguranças (Task 23): as animações R15 padrão do próprio Roblox (do Roblox, públicas: tocam em qualquer jogo).
 	-- São as do script Animate que o Players:CreateHumanoidModelFromDescription põe no boneco R15 (idle.Animation1,
 	-- walk.WalkAnim, run.RunAnim), conferidas num servidor de verdade pelo avenida/tools/smoke/guards_check.py.

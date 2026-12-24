@@ -11,10 +11,11 @@ return function(t)
 	local NAMES = {
 		"Punch", "Melee", "Throw", "Shoot", "Carry", "GrabCash", "Dizzy", "ThrowSmoke", "DropBanana", "Slip", "SkateOn", "SkateRide",
 		"SkateFall", "HideJump", "HideOut", "SewerDown", "SewerUp", "Escaped", "VipPose", "Leap", "SewerPeek",
+		"DiveReady", "Dive", "DiveDown", "Brace", "Pant", "Stumble", -- a perseguição da polícia
 	}
-	local LOOPS = { Carry = true, Dizzy = true, SkateRide = true }
+	local LOOPS = { Carry = true, Dizzy = true, SkateRide = true, Brace = true, Pant = true }
 
-	-- os 21 clipes do contrato, só eles, cada um com o lugar do ID do dono em Config.Animations
+	-- os 27 clipes do contrato, só eles, cada um com o lugar do ID do dono em Config.Animations
 	local count = 0
 	for name in B.Clips do
 		count += 1
@@ -86,7 +87,7 @@ return function(t)
 	t.eq(B.ForWeapon("TacoMadeira", "Melee"), "Melee")
 
 	-- todo clipe que mexe o corpo inteiro termina de pé, no lugar
-	for _, name in { "Slip", "SkateFall", "HideOut", "SewerUp" } do
+	for _, name in { "Slip", "SkateFall", "HideOut", "SewerUp", "DiveDown", "Stumble" } do
 		local clip = B.Get(name)
 		local root = B.Sample(clip, clip.Length).Root
 		for k = 1, 6 do
