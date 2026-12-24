@@ -672,6 +672,8 @@ class Model:
             glo = Vector((math.inf,) * 3)
             ghi = Vector((-math.inf,) * 3)
             for v in bm.verts:
+                if not v.link_faces:
+                    continue  # ponto solto, sem face: ninguém vê, e o Roblox joga fora
                 glo = Vector(min(a, b) for a, b in zip(glo, v.co))
                 ghi = Vector(max(a, b) for a, b in zip(ghi, v.co))
             lo = Vector(min(a, b) for a, b in zip(lo, glo))

@@ -2273,7 +2273,7 @@ end
 -- não saiu da rodada escondido (Absent, prompt desligado)
 do
 	local LR = require(ReplicatedStorage.Shared.LootRules)
-	local lp = {{ n = 0, bad = 0, absent = 0, wrongAbsent = 0 }}
+	local lp = {{ n = 0, bad = 0, hacked = 0, absent = 0, wrongAbsent = 0 }}
 	play.lootset = lp
 	local idx = Registry.ShopStock and Registry.ShopStock.Round()
 	local shops = Workspace:FindFirstChild("Shops")
@@ -2282,7 +2282,11 @@ do
 			local pr = m:FindFirstChildWhichIsA("ProximityPrompt", true)
 			local glow, light = Config.Loot.Glow[m:GetAttribute("Rarity")], m:FindFirstChildWhichIsA("PointLight", true)
 			lp.n += 1
-			if not (pr and pr.HoldDuration == LR.Hold(m:GetAttribute("Rarity")) and pr:GetAttribute("ObjectKey") == "ITEM_" .. m:GetAttribute("Item")
+			-- o Lendário das lojas grandes abre no hacker: um toque, sem segurar
+			local hacked = m:GetAttribute("Rarity") == "Lendario" and Config.Hacker.Shops[m:GetAttribute("ShopId")] ~= nil
+			if hacked then lp.hacked += 1 end
+			if not (pr and pr.HoldDuration == (if hacked then 0 else LR.Hold(m:GetAttribute("Rarity"))) and pr:GetAttribute("ObjectKey") == "ITEM_" .. m:GetAttribute("Item")
+				and pr:GetAttribute("ActionKey") == (if hacked then "PROMPT_HACK" else "PROMPT_GRAB")
 				and glow and light and light.Color == Color3.fromRGB(glow[1], glow[2], glow[3])) then
 				lp.bad += 1
 			end
@@ -3152,8 +3156,8 @@ def check(result):
         else:
             info("sem segurança do Quiosque na sessão: o empurrão da porta não foi conferido")
     ls = p.get("lootset") or {}
-    row(ls.get("n") == 26 and ls.get("bad") == 0 and ls.get("wrongAbsent") == 0,
-        f"itens das vitrines: {ls.get('n')} de 26 com prompt, Hold e luz da raridade ({ls.get('bad')} errados); "
+    row(ls.get("n") == 26 and ls.get("hacked") == 5 and ls.get("bad") == 0 and ls.get("wrongAbsent") == 0,
+        f"itens das vitrines: {ls.get('n')} de 26 com prompt, Hold (ou o hacker, em {ls.get('hacked')}) e luz da raridade ({ls.get('bad')} errados); "
         f"{ls.get('absent')} Lendário(s) fora desta rodada escondidos, {ls.get('wrongAbsent')} fora do lugar")
     lt = p.get("loot") or {}
     row(lt.get("given") and lt.get("given2") and lt.get("carrying") == 750 and lt.get("dropAttrs") and not lt.get("err")

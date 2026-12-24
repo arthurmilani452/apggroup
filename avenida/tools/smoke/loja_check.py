@@ -6,8 +6,8 @@ prova, a roda de danças, a oferta na hora certa, o relógio do turbo e da festa
     python3 avenida/tools/smoke/loja_check.py                 # roda e confere (sai com 1 se algo falhar)
     python3 avenida/tools/smoke/loja_check.py --dump <a.json> # também grava a árvore das telas, para desenhar o estudo de composição
 
-Os módulos são os de avenida/src, com um boneco R15 criado pelo Roblox. Os IDs dos itens novos são de mentira SÓ aqui dentro: no Config eles
-estão em 0. Nenhuma compra é feita. Não exercitado: o dedo num botão, o som, o desenho numa tela de verdade e o convite de compra do Roblox.
+Os módulos são os de avenida/src, com um boneco R15 criado pelo Roblox. Os IDs são os de verdade, do Config; a primeira parte apaga, SÓ aqui
+dentro, os dos itens novos, para conferir que o que não existe no Roblox não aparece. Nenhuma compra é feita. Não exercitado: o dedo num botão, o som, o desenho numa tela de verdade e o convite de compra do Roblox.
 """
 import json
 import os
@@ -117,9 +117,20 @@ local ok, err = pcall(function()
 	calm(false)
 
 	---------------------------------------------------------------------
-	-- hoje: só o VIP, o SKATE e a FESTA existem no Roblox
+	-- uma loja com só o VIP, o SKATE e a FESTA: o que não tem número do Roblox não aparece
 	---------------------------------------------------------------------
 	Store.Items.Private.On = false
+	local real, seen = {}, {} -- os números de verdade, de volta na loja cheia
+	r.ids = { 0, 0 } -- quantos existem e quantos faltam ou repetem
+	for key, item in Store.Items do
+		if item.Kind == "Pass" or item.Kind == "Product" then
+			real[key] = item.Id
+			r.ids[1] += 1
+			if item.Id < 1e9 or seen[item.Id] then r.ids[2] += 1 end
+			seen[item.Id] = true
+			if key ~= "Vip" and key ~= "Skate" and key ~= "Party" then item.Id = 0 end
+		end
+	end
 	mine({})
 	view = Vector2.new(1280, 720)
 	StorePanel.Toggle() task.wait(0.8)
@@ -162,12 +173,9 @@ local ok, err = pcall(function()
 	end
 
 	---------------------------------------------------------------------
-	-- com tudo criado (IDs de mentira): duas páginas
+	-- a loja de verdade, com tudo criado: duas páginas
 	---------------------------------------------------------------------
-	local id = 100
-	for _, item in Store.Items do
-		if (item.Kind == "Pass" or item.Kind == "Product") and item.Id == 0 then id += 1 item.Id = id end
-	end
+	for key, id in real do Store.Items[key].Id = id end
 	_G.Tela.MarketplaceService.GetProductInfo = function(_, asked)
 		for _, item in Store.Items do if item.Id == asked then return { PriceInRobux = item.Price } end end
 		error("sem resposta")
@@ -445,8 +453,9 @@ def check(result):
 
     get = result["r"].get
     row(not get("err"), f"a tela monta sem erro {get('err') or ''}")
-    # hoje
-    row(get("today") == ["Vip", "Skate", "Party"] and get("todayTabs") is False, f"hoje: só os três que existem no Roblox, numa página só; os novos, invisíveis ({get('today')})")
+    # só três com número
+    row(get("ids") == [17, 0], f"as 17 vendas têm número do Roblox, nenhum repetido ({get('ids')})")
+    row(get("today") == ["Vip", "Skate", "Party"] and get("todayTabs") is False, f"o que não tem número do Roblox não aparece, e três cabem numa página só ({get('today')})")
     row(get("todayPrices") == ["129", "99", "49"], f"o preço é o que o Roblox respondeu, e o do Config enquanto ele não responde ({get('todayPrices')})")
     row(get("todayTerm") == ["PARA SEMPRE", "POR 5 MIN"], f"cada cartela diz por quanto tempo ({get('todayTerm')})")
     row(get("todayOrders") == "Buy Vip Buy Skate Buy Party" and get("refused") == 1, f"cada botão pede a compra ao servidor, e a recusa vira aviso ({get('todayOrders')})")
