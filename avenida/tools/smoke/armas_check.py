@@ -23,7 +23,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = ("UISound", "Skin", "UIKit", "Juice", "BodyAnim", "FX", "HitPieces", "KnockFX", "WeaponFX", "Alarm", "ZoneLight", "NightLights", "Opening", "Cutscenes", "EscapeFX")
+MODULES = screens_check.with_needs(("WeaponFX", "EscapeFX", "Cutscenes"))
 WEAPONS = ("Soco", "Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola")
 
 
