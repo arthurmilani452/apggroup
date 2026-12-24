@@ -129,6 +129,37 @@ return function(t)
 		end
 	end)
 
+	-- a altura dos arcos e a dos carros voadores saem do mapa: tests/test_clima.py
+	part("o helicóptero passa por cima dos arcos, não dá salto e só para longe deles, na frente da pessoa", function()
+		local K, Map = M.Chopper, Config.Map
+		for zone = 0, Map.ActiveZones do
+			local arch = Map.AvenueStartX + zone * Map.ZoneLength
+			for dx = -K.Arch.Flat, K.Arch.Flat do
+				t.eq(R.Height(arch + dx), K.Arch.High, "em cima do arco " .. arch)
+			end
+		end
+		local clear = K.Arch.Flat + K.Arch.Ramp
+		for x = -60, 1200 do
+			t.check(math.abs(R.Height(x + 1) - R.Height(x)) <= 1.05, "degrau em " .. x)
+			for _, now in { x - 200, x - 30, x, x + 30, x + 200 } do
+				local at = R.Hover(x, now)
+				for zone = 0, Map.ActiveZones do
+					t.check(math.abs(at - Map.AvenueStartX - zone * Map.ZoneLength) >= clear, "parou perto do arco, com a pessoa em " .. x)
+				end
+				t.eq(R.Height(at), if at > 645 and at < 845 then K.Under.High else K.High, "altura parado")
+				if x > Map.AvenueStartX and x < 900 then
+					t.check(at - x >= -K.Ahead and at - x <= 2 * clear + K.Ahead / 2, "longe da pessoa em " .. x .. ": " .. at)
+				end
+			end
+		end
+		-- a pessoa parada na linha não faz ele ir e voltar: depois de pular o arco, um passo para trás não o traz de volta
+		local line = Map.AvenueStartX + Map.ZoneLength - clear
+		t.eq(R.Hover(line - 1, line), line, "antes")
+		t.eq(R.Hover(line + 1, line), line + 2 * clear, "passou por ele: pula o arco")
+		t.eq(R.Hover(line - 3, line + 2 * clear), line + 2 * clear, "um passo para trás")
+		t.eq(R.Hover(line - 20, line + 2 * clear), line, "voltou de verdade")
+	end)
+
 	-- o aviso do topo tem 404 de largura: com mais de uns 36 sinais a letra fica menor que 22 e some no celular
 	part("os avisos existem nas duas línguas e cabem no aviso do topo com letra que se lê no celular", function()
 		for lang, texts in { pt = Strings.pt, en = Strings.en } do
