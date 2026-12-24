@@ -506,6 +506,51 @@ Config.SmallShops = {
 -- grande fica como sempre foi)
 Config.SmallShop = { PerRound = 2, PromptDistance = 7, RegisterZ = 43, DoorReach = 18, HudRow = 26 }
 
+-- Portas trancadas (Game/Hacker; as contas no Shared/HackRules): a loja grande do Deserto em diante tem pistões na porta da frente. Cada pistão
+-- desce quando alguém vence um desafio no aparelho de gambiarra; todos no chão, a loja fica aberta para todo mundo e depois tranca de novo.
+-- O preço da loja (Config.Shops) não muda: quem baixa um pistão leva Bonus a mais por pistão no PRÓXIMO malote que tirar dela. Quem só
+-- aproveita a porta aberta ganha o de sempre, então o ganho por minuto nunca sobe sem o tempo do desafio junto (teto do dono: 15%).
+Config.Hacker = {
+	Shops = {
+		Posto = { Pistons = 2, Game = "Dial", Bonus = 0.10 },
+		Eletronicos = { Pistons = 3, Game = "Lights", Bonus = 0.08 },
+		Joalheria = { Pistons = 4, Game = "Wires", Bonus = 0.07 },
+	},
+	-- os tempos, em segundos: Open = a porta aberta para todo mundo; Warn = o aviso antes de trancar; Wait = com gente no vão, espera até
+	-- isto; ResetAfter = pistão no chão e ninguém mexendo, sobem de novo; Lead = a tela aparece antes de valer; Pause = ver o pistão descer
+	-- antes do próximo; Retry = depois de errar; First = a mais na primeira vez naquela loja; LockGrace = trancou agora, quem está no vão sai
+	Open = 75, Warn = 10, Wait = 3, ResetAfter = 90, Lead = 0.7, Pause = 1.1, Retry = 4, First = 6, LockGrace = 1.5,
+	Leave = 13, AnswerRate = 12, Tick = 0.2, -- mais longe que Leave da porta (studs), perde o sinal; respostas por segundo; o laço do servidor
+	Slack = 0.6, -- folga da rede para a resposta que chega no fim do tempo (s)
+	-- Os três desafios. Cada lista vai do primeiro ao último pistão da porta (cresce um pouco a cada um).
+	-- Dial: o ponteiro vai e volta (Sweep s de ponta a ponta) e a pessoa bate Hits vezes na faixa (Band = o tamanho dela, de 0 a 1). Slop = folga
+	-- na borda; Gap = entre duas batidas; Early = quanto a hora do toque pode ser velha quando chega ao servidor (s)
+	Dial = { Seconds = 10, Hits = { 2, 3 }, Sweep = { 1.25, 1.1 }, Band = { 0.24, 0.2 }, Slop = 0.025, Gap = 0.12, Early = 1 },
+	-- Lights: Length luzes piscam (Flash s acesa, Rest s apagada) e a pessoa repete em Seconds
+	Lights = { Seconds = 8, Pads = 4, Length = { 3, 4, 5 }, Flash = 0.4, Rest = 0.14 },
+	-- Wires: Count fios de cores e desenhos diferentes, cada um no par dele
+	Wires = { Seconds = 10, Kinds = 5, Count = { 3, 4, 4, 5 } },
+	-- os lugares, em studs a partir do meio do vão (Center): W = para a rua (+) ou para dentro (-), U = de lado, Y = altura. Inside = dentro da
+	-- loja; Doorway = o vão, onde ninguém muda de lado; Wall = a parede invisível de quem está fora (só na tela dele); Out = onde quem apareceu
+	-- lá dentro com a porta trancada volta
+	Inside = { W = { -73, -1.5 }, U = 44, Y = { -8, 13 } },
+	Doorway = { W = { -2.5, 3.5 }, U = 9 },
+	Wall = { W = { -0.2, 3.2 }, U = 8.2, H = 12 },
+	Out = 7,
+	-- a tranca no mapa (builder/doorlock.py e art/blender/Tranca.py): quanto o pistão desce, em studs
+	Look = { Travel = 7.3 },
+	-- a tela: o aparelho embaixo, no meio (tamanhos na referência de 1280 x 720; o UIKit.autoScale ajusta ao celular)
+	UI = { DisplayOrder = 12, W = 620, H = 296, Bottom = 16, Win = 1.8, Close = 0.25, Grace = 3 },
+	-- os efeitos na porta (StarterPlayerScripts/LockFX): Drop e Rise = o pistão descendo e subindo (s), Gap = um depois do outro, Kick = o tranco
+	-- para cima antes de descer (parte do curso, KickFor parte do tempo), Card = quanto a placa de papelão balança quando muda (graus; CardTilt = torta parada)
+	FX = {
+		Far = 170, LowFar = 90, Scan = 0.5,
+		Drop = 0.62, Rise = 0.26, Gap = 0.13, Kick = 0.045, KickFor = 0.2,
+		Shake = 0.07, Blink = 6, SparkEvery = 0.45, Card = 9, CardFor = 0.9, CardTilt = -3,
+		Locked = { 255, 62, 56 }, Busy = { 255, 206, 54 }, Free = { 70, 255, 120 },
+	},
+}
+
 Config.Alarm = { Duration = 30 } -- alarme da loja (sirene, seguranças correm, câmeras chamam reforço) (s)
 
 -- Assalto ao caixa (7.2): o prompt do Register e as conferências do servidor
@@ -1594,6 +1639,7 @@ Config.Animations = {
 	HideJump = "", HideOut = "", SewerDown = "", SewerUp = "", Escaped = "",
 	Leap = "", SewerPeek = "", -- a cena de abertura: o salto por cima da câmera e a espiada com a tampa do bueiro na cabeça
 	VipPose = "", -- a pose de quem tem o passe VIP
+	Hack = "", -- a gambiarra na porta trancada (laço)
 	-- Seguranças (Task 23): as animações R15 padrão do próprio Roblox (do Roblox, públicas: tocam em qualquer jogo).
 	-- São as do script Animate que o Players:CreateHumanoidModelFromDescription põe no boneco R15 (idle.Animation1,
 	-- walk.WalkAnim, run.RunAnim), conferidas num servidor de verdade pelo avenida/tools/smoke/guards_check.py.

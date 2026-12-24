@@ -210,8 +210,8 @@ local function onHoldBegan(item: Item, player: Player)
 	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "LootBegin", Config.Robbery.RateLimit) then
 		return
 	end
-	if not inReach(item, player) then
-		return
+	if not inReach(item, player) or (Registry.Hacker and not Registry.Hacker.MayRob(player, item.shopId)) then
+		return -- longe, ou do lado de fora de uma loja trancada
 	end
 	if not LootRules.CanTake(current(), item.shopId, item.slot) then
 		notify(player, "LOOT_TAKEN", nil, "bad")
@@ -267,6 +267,7 @@ local function onTriggered(item: Item, player: Player)
 		or not inReach(item, player)
 		or carry.IsCarrying(player)
 		or isKnocked(player)
+		or (Registry.Hacker ~= nil and not Registry.Hacker.MayRob(player, item.shopId))
 	then
 		return
 	end
@@ -277,7 +278,11 @@ local function onTriggered(item: Item, player: Player)
 	end
 	-- Give e Take no mesmo thread, sem yield: dois jogadores no mesmo item, só o primeiro leva. O item só sai da vitrine se o
 	-- malote saiu.
+	local hacker = Registry.Hacker
 	local value = LootRules.Value(ShopBook.Find(item.shopId).Money, item.rarity)
+	if hacker then
+		value = hacker.Prize(player, item.shopId, value) -- baixou pistão da porta: leva mais neste malote
+	end
 	local ok, key = carry.Give(player, { Kind = "loot", Amount = value, ShopId = item.shopId, Item = item.name, Rarity = item.rarity, Slot = item.slot, Round = s.Index })
 	if not ok then
 		if key then
@@ -286,6 +291,9 @@ local function onTriggered(item: Item, player: Player)
 		return
 	end
 	LootRules.Take(s, item.shopId, item.slot)
+	if hacker then
+		hacker.Spend(player, item.shopId)
+	end
 	if Registry.Shops then
 		-- um erro aqui não pode impedir o resto do saque
 		local okRobbed, errRobbed = pcall(Registry.Shops.Robbed, player, item.shopId, item.host)

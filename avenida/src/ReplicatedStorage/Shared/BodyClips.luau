@@ -209,6 +209,35 @@ Clips.Carry = {
 	},
 }
 
+-- a gambiarra na porta trancada: o aparelho na mão esquerda, na frente do peito, e o dedo da direita batendo nas teclas
+Clips.Hack = {
+	Length = 1.2,
+	Looped = true,
+	Priority = CARRY,
+	In = 0.2,
+	Out = 0.25,
+	Keys = {
+		{ T = 0, Pose = {
+			Waist = { -12, 3, 0 }, Neck = { -20, -3, 0 },
+			LeftShoulder = { 34, 0, 12 }, LeftElbow = { 84, 0, 0 }, LeftWrist = { 0, 0, 0 },
+			RightShoulder = { 44, 0, -16 }, RightElbow = { 88, 0, 0 }, RightWrist = { -10, 0, 0 },
+		} },
+		{ T = 0.18, Ease = "Spline", Pose = { RightShoulder = { 54, 0, -20 }, RightElbow = { 72, 0, 0 }, RightWrist = { -26, 0, 0 } } },
+		{ T = 0.36, Ease = "Spline", Pose = { RightShoulder = { 45, 0, -14 }, RightElbow = { 88, 0, 0 }, RightWrist = { -8, 0, 0 } } },
+		{ T = 0.52, Ease = "Spline", Pose = { RightShoulder = { 55, 0, -16 }, RightElbow = { 72, 0, 0 }, RightWrist = { -26, 0, 0 } } },
+		{ T = 0.72, Ease = "Spline", Pose = {
+			Waist = { -15, -3, 0 }, Neck = { -24, 3, 3 }, LeftShoulder = { 37, 0, 12 }, LeftElbow = { 87, 0, 0 },
+			RightShoulder = { 45, 0, -20 }, RightElbow = { 90, 0, 0 }, RightWrist = { -8, 0, 0 },
+		} },
+		{ T = 0.96, Ease = "Spline", Pose = { RightShoulder = { 55, 0, -22 }, RightElbow = { 71, 0, 0 }, RightWrist = { -28, 0, 0 } } },
+		{ T = 1.2, Ease = "Spline", Pose = {
+			Waist = { -12, 3, 0 }, Neck = { -20, -3, 0 },
+			LeftShoulder = { 34, 0, 12 }, LeftElbow = { 84, 0, 0 }, LeftWrist = { 0, 0, 0 },
+			RightShoulder = { 44, 0, -16 }, RightElbow = { 88, 0, 0 }, RightWrist = { -10, 0, 0 },
+		} },
+	},
+}
+
 -- pegar o dinheiro: a mão direita e depois a esquerda (no roubo o RobberyFX guia os ombros e daqui sai só o tronco)
 Clips.GrabCash = {
 	Length = 0.9,

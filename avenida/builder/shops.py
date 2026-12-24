@@ -9,6 +9,7 @@ import math
 
 import decor
 import common
+import doorlock
 import interiors
 from common import MAP, SHOPS
 from rbxlx import Color, Inst, Token, UDim2
@@ -318,6 +319,7 @@ def build_shop(shop_id):
     facade(shell, Z, xc, y0, pal, s)
     _front_door(shop, shop_id, xc, s, pal["trim"], face)
     _closed_sign(shop, shop_id, xc, s, face)
+    doorlock.build(shop, shop_id, xc, FLOOR_TOP, s * EDGE, face)  # os pistões das lojas grandes trancadas (Config.Hacker)
     _wall_details(shop, shop_id, xc, s, pal["trim"])
     return shop
 

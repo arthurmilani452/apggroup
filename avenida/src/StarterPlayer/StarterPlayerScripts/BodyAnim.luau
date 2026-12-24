@@ -10,7 +10,7 @@
 	                                                    junta e o peso dele por cima do que estava tocando; nil = devolve o boneco
 	  • BodyAnim.Links(character, names)                o encaixe (C0 e C1) dessas juntas; nil se faltar alguma
 	  • BodyAnim.HasId(clip, character?)                existe um ID do dono do jogo para esse clipe
-	  • BodyAnim.Start()                                carrega os IDs e liga as poses que seguem atributo: Carrying (malote) e Knocked
+	  • BodyAnim.Start()                                carrega os IDs e liga as poses que seguem atributo: Carrying (malote), Knocked e Hacking (a gambiarra)
 	Qual toca (contrato B):
 	  1) o ID em Config.Animations[<clip>], feito no Moon Animator ou no editor do Roblox, pelo Animator. O do boneco de um jogador é
 	     tocado na tela DELE e o Roblox leva para as outras (aqui, num boneco alheio, nada toca: seria a mesma animação duas vezes);
@@ -529,9 +529,11 @@ local function watchCharacter(character: Model): () -> ()
 		local knocked = character:GetAttribute("Knocked") == true
 		set("Dizzy", knocked)
 		set("Carry", not knocked and (tonumber(character:GetAttribute("Carrying")) or 0) > 0)
+		set("Hack", not knocked and character:GetAttribute("Hacking") ~= nil)
 	end
 	table.insert(connections, character:GetAttributeChangedSignal("Knocked"):Connect(refresh))
 	table.insert(connections, character:GetAttributeChangedSignal("Carrying"):Connect(refresh))
+	table.insert(connections, character:GetAttributeChangedSignal("Hacking"):Connect(refresh))
 	task.spawn(function()
 		character:WaitForChild("Humanoid", 10)
 		task.wait() -- as juntas chegam com o boneco
