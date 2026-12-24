@@ -1913,7 +1913,10 @@ def _budget_numbers(ws):
     houses = [f"Casa{n}" for n in range(1, 5) if f"Casa{n}" in stats]
     locks = [name for name in stats if name.startswith("Trava") and stats[name]["script"] == "Travas.py"]
     per_plot = max((stats[h]["triangles"] for h in houses), default=0)
-    small = stats["Cofre"]["triangles"] + 4 * max(stats[p]["triangles"] for p in locks)  # de longe, somem (Config.FX.Near.Whole)
+    # Com a casa por dentro (Config.Home.On) o cofre e a máquina de dinheiro moram no salão, 260 studs acima do terreno, e só a tela de quem
+    # está lá os desenha (HomeInside): saem das vistas da rua; no canto do quintal fica o jardinzinho (PlotBuilder.buildCorner)
+    home = re.search(r"^Config\.Home = \{\n\tOn = true,", _config(), re.M) is not None
+    small = (0 if home else stats["Cofre"]["triangles"]) + 4 * max(stats[p]["triangles"] for p in locks)  # de longe, somem (Config.FX.Near.Whole)
     # Task 27: o resto da base que o PlotBuilder troca na hora (a cerca mais pesada, a máquina de dinheiro grande e a
     # esteira; as linhas pintadas e o Quintal são âncoras do gerador e já contam acima)
     fences = [f"Cerca{n}" for n in range(1, 4)]
@@ -1923,12 +1926,15 @@ def _budget_numbers(ws):
     runtime = fences + ["Farm", "Porta", "Cofre"] + locks + [name for names in looks
                                                 for name in sorted(names, key=lambda name: -stats[name]["triangles"])[:len(common.MAP["PlotAngles"])]]
     per_plot += max(stats[f]["triangles"] for f in fences) + stats["Porta"]["triangles"]
+    if home:  # o jardinzinho do canto (Config.PlotLook.Corner): o mais pesado dos quatro
+        corner = re.search(r"^\tCorner = \{(.*?)^\t\},", _config(), re.S | re.M).group(1)
+        per_plot += max(sum(seen_triangles(stats[name]) for name in re.findall(r'\{ "(\w+)", -?[\d.]+', items)) for items in re.findall(r"Items = (.*)", corner))
     # o miúdo delas (as peças Perto_) só aparece até Config.FX.Near.Far da câmera (mais a folga): nas bases mais longe, sobra a forma grande
     near = re.search(r'^Config\.FX\.Near = \{ Far = (\d+), LowFar = \d+, Margin = (\d+),.*Whole = \{ "Cofre", "Trava" \}', _config(), re.M)
     reach = int(near.group(1)) + int(near.group(2))
     # (a mais pesada de perto, a mais pesada de longe, onde fica no terreno) da esteira e da máquina
     looks = [(max(stats[name]["triangles"] for name in names), max(stats[name]["triangles"] - (stats[name].get("near") or 0) for name in names), at)
-             for names, at in zip(looks, (bases.TREADMILL, bases.MINT))] + [(small, 0, (0, 0))]  # as travas, na frente da casa
+             for names, at in zip(looks, (bases.TREADMILL, bases.MINT))][:1 if home else 2] + [(small, 0, (0, 0))]  # as travas, na frente da casa
     plots = []
     for ang in common.MAP["PlotAngles"]:
         px, pz = common.MAP["PlotRadius"] * math.cos(math.radians(ang)), common.MAP["PlotRadius"] * math.sin(math.radians(ang))
@@ -2017,7 +2023,8 @@ def test_swap_triangle_budget(tmp_path):
     Blender, quando existe), a Porta, o Cofre e uma Trava<Id> por vaga (até 4); não são âncoras do gerador. Pior caso: a casa mais
     pesada e a trava mais pesada em todas as vagas, no lugar de cada terreno; contam em (a), (b) e (c). Task 27: também a cerca mais pesada (Cerca1 a 3), a máquina de dinheiro mais
     pesada (Maquina1 a 15) e a esteira mais pesada (Esteira1 a 15), em (a), (b) e (c) (em (c), as 7
-    mais pesadas de cada, uma por base). De longe (Config.FX.Near) o miúdo das duas, o cofre e as travas somem da tela, e (a) conta assim. A mensagem de erro mostra
+    mais pesadas de cada, uma por base). De longe (Config.FX.Near) o miúdo das duas, o cofre e as travas somem da tela, e (a) conta assim. Com a casa por dentro (Config.Home) o cofre e a máquina saem
+    da rua, e no lugar dela entra o jardinzinho do canto. A mensagem de erro mostra
     o pior ponto de cada vista ("pior por zona": triângulos, x, z) e o pior de todos ("pior"). Task 35: os bichinhos
     da tela (os bandos de pombos e os caranguejos de Map.Critters e os cachorros e gatos dos pedestres) também contam em (a),
     (b) e (c). O Roblox ainda simplifica de longe (RenderFidelity automática) e não desenha o que está fora da tela."""
@@ -3266,8 +3273,8 @@ def test_critters_wired():
     assert re.search(r"\bCritters = \{ Start = function\(\) end \}", client)
     assert re.search(r"\bCritters = function\(\)\n\t+Critters\.Start\(Pedestrians\)", client)
     peds = open(os.path.join(src, "Pedestrians.luau"), encoding="utf-8").read()
-    assert re.search(r"function Pedestrians\.Each\(fn: \(number, WalkPlan\.Walker, WalkPlan\.Lane, boolean\) -> \(\)\)\n"
-                     r"\tfor k, ped in peds do\n\t\tfn\(k, ped\.walker, lanes\[ped\.walker\.Lane\], ped\.awake\)\n\tend\nend", peds)
+    assert re.search(r"function Pedestrians\.Each\(fn: \(number, WalkPlan\.Walker, WalkPlan\.Lane, boolean, Model\) -> \(\)\)\n"
+                     r"\tfor k, ped in peds do\n\t\tfn\(k, ped\.walker, lanes\[ped\.walker\.Lane\], ped\.awake, ped\.model\)\n\tend\nend", peds)
     # as pistas levam o lado do bicho e os trechos bloqueados (os atributos do gerador) até o CritterRules.PetSpot
     assert 'PetSide = p:GetAttribute("PetSide"),' in peds and 'PetBlocks = p:GetAttribute("PetBlocks"),' in peds
     critters = open(os.path.join(src, "Critters.luau"), encoding="utf-8").read()

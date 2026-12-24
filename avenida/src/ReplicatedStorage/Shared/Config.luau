@@ -745,23 +745,25 @@ Config.Police = {
 	--   mais longe do meio que ela para (|z|); Edge = longe do começo e do fim da zona; Clear = a folga em volta dela
 	Car = { After = 12, Rich = 5, Rarity = { Epico = true, Lendario = true }, Speed = 52, Out = 0.9, In = 0.8, Stay = 10, Rest = 90,
 		Ahead = { 46, 100 }, Gap = 24, Lane = 6, Mid = 4.2, Edge = 14, Clear = 1.2 },
-	-- quem desiste para com as mãos no joelho, bufando (s); Say = as falas: Gap = o respiro de cada policial entre uma e outra (s), Time =
-	-- quanto o balão fica (s), Far = até onde aparece (studs), W e H = o balão e Up = a altura dele em cima da cabeça
+	-- quem desiste para com as mãos no joelho, bufando (s); Mark = até onde se vê o "!" do bote (studs) e a altura dele em cima da cabeça. Moods =
+	-- o desenhinho (Config.Mood) de cada momento, e MoodGap = o respiro de cada policial entre um e outro (s): ninguém da rua fala com texto
 	Pant = 3.2,
-	Say = { Gap = 5, Time = 2, Far = 70, W = 250, H = 62, Up = 2.6 },
-	-- o jeito de cada um (o corpo e as falas: POLICE_<jeito>_<momento>_<n> no Strings): quem fica em cada zona, na ordem do número dele
+	Mark = { Far = 70, Up = 2.6 },
+	Moods = { Start = "Susto", Chase = "Bravo", Cut = "Bravo", Miss = "Suor", Caught = "Algema", Quit = "Suor" },
+	MoodGap = 5,
+	-- o jeito de cada um (o corpo, no GuardLook.Kinds): quem fica em cada zona, na ordem do número dele
 	Crew = { [2] = { "Novato" }, [3] = { "Coxinha", "Magrela" }, [4] = { "Lurdinha", "Bigode" }, [5] = { "Bigode", "Coxinha" } },
 	-- a tela de quem é perseguido (StarterPlayerScripts/ChaseScreen; contas no Shared/ChaseLook): Far e Close = longe disso não há tensão e
 	--   mais perto que isso ela é toda (studs); Ease = segundos para subir ou descer inteira; a beirada, azul de um lado e vermelha do outro:
 	--   Width = a grossura (fração do lado menor), Bright e Dim = a transparência no pico e no vale (LowBright com "gráficos leves"), Still =
 	--   parada, no "menos movimento"; Beat = o coração (s entre batidas, longe e perto) e LowBeat com "gráficos leves"; Fov = quanto a
 	--   câmera abre (graus); Step = quanto o passo acelera; Heart = o volume do coração. Arrow, o aviso de que lado ele vem: Size (px de
-	--   referência), Rx e Ry = a distância do meio da tela (fração), Say = a fala dele ao lado (px), Hints = quantas vezes escreve DESVIE!;
+	--   referência), Rx e Ry = a distância do meio da tela (fração), Hints = quantas vezes escreve DESVIE!;
 	--   ele não tapa o cartão da rota (Card, px) nem o que mora na tela (HudLayout): se bater, sai pelo lado mais curto; Tip = quanto a
 	--   setinha de fora passa do prato (vezes a metade dele)
 	Screen = { Far = 42, Close = 9, Ease = 0.5, Width = 0.3, Bright = 0.12, Dim = 0.88, LowBright = 0.5, Still = 0.62, Beat = { 1.05, 0.42 }, LowBeat = 1.4, Fov = 6, Step = 0.16,
-		Heart = 0.35, DisplayOrder = -1, Arrow = { Size = 84, Rx = 0.3, Ry = 0.3, Tip = 1.5, Say = { 270, 66 }, Hints = 3, Card = 86 } },
-	-- o que se vê e se ouve do bote (StarterPlayerScripts/PoliceFX): Bubble = o tamanho do balão na escala da tela; Bang = o "!" (px); Whistle =
+		Heart = 0.35, DisplayOrder = -1, Arrow = { Size = 84, Rx = 0.3, Ry = 0.3, Tip = 1.5, Hints = 3, Card = 86 } },
+	-- o que se vê e se ouve do bote (StarterPlayerScripts/PoliceFX): Bubble = o tamanho do "!" na escala da tela; Bang = o lado dele (px); Whistle =
 	--   o volume do apito; Slow, SlowTime, SlowFov = a câmera lenta do "QUASE!" (quanto da velocidade das animações fica, por quantos s, e
 	--   quanto a câmera fecha); os tamanhos das palavras (px), a altura delas (fração da tela) e quanto tempo ficam; as poeiras são do FX.Puff
 	FX = { Bubble = 1.1, Bang = 74, Whistle = 0.55, Slow = 0.12, SlowTime = 0.36, SlowFov = 7, AlmostSize = 62, TripSize = 46, WordY = 0.27, WordHold = 0.6, Shake = 0.35, DisplayOrder = 21,
@@ -833,8 +835,8 @@ Config.Armored.Look = {
 	-- o tranco de cada pancada (uma mola): Stiff e Damp; Tap = quanto a lata tomba; Hop = o pulo de quando estoura
 	Kick = { Stiff = 170, Damp = 11, Tap = 1.5, Lift = 2.2, Max = 5, Hop = 17 },
 	Bob = 0.05, Tremble = 0.014, Chew = 0.13, Duck = 0.3,
-	Bar = { W = 250, H = 34, Caption = 26, Say = 62, SayW = 250, Gap = 4, Pad = 10, Up = 9.1, Max = 210, Text = 24 },
-	SayTime = 3.4, HornGap = 3, HornTime = 1.2,
+	Bar = { W = 250, H = 34, Caption = 26, Pad = 10, Up = 9.1, Max = 210 },
+	Face = { -1.05, 8.1, -5 }, HornGap = 3, -- onde aparece a cara do cachorro (o desenhinho do Config.Mood), em cima da cabine
 	Far = 230, FarStep = 0.12, Near = 120, -- além de Far, um passo a cada FarStep e sem os detalhes; os enfeites soltos, só até Near
 	Leak = { Gap = 0.14, Bill = { 1, 0.06, 0.55 }, Color = { 74, 200, 96 }, Life = 1.3, Bills = 16 }, -- a nota que escapa a cada pancada, e as Bills da explosão
 	Smoke = { Gap = 0.35, Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 4, Life = 1.1, Speed = 5, Spread = 24, Size = { 0.7, 2.6 }, Alpha = 0.35, Color = { 90, 94, 110 }, Glow = 0, Rise = 7, Drag = 2 },
@@ -1450,7 +1452,6 @@ Config.FX = {
 	Dizzy = { Stars = 3, Radius = 1.4, Height = 2.6, Speed = 3.2, Size = 26, Color = { 255, 214, 61 }, MaxTime = 60 }, -- MaxTime: teto do extra.seconds (s)
 	Throw = { Speed = 60, MinTime = 0.12, Size = { 0.9, 0.2, 1.6 }, Color = { 255, 130, 60 } },
 	Tracer = { Time = 0.14, Width = 0.22, Colors = { Estilingue = { 90, 170, 255 }, Pistola = { 120, 255, 140 } }, FlashSize = 0.9 },
-	Shout = { Time = 1.5, W = 220, H = 52, Height = 3.4, MaxDistance = 80 },
 	CameraSpot = { Reach = 28, Width = 12, Angle = 60, Range = 40, Color = { 255, 50, 50 }, Recheck = 1 }, -- Recheck: confere o atributo Spotting a cada tantos s
 	Laser = { Range = 12, Brightness = 3, Pulse = 0.35, Color = { 255, 40, 40 } },
 	Heist = { Bills = 24, LowBills = 12, Confetti = 20, Height = 7, Spread = 9, Fall = 1.6, Color = { 70, 200, 100 }, Colors = { { 255, 200, 61 }, { 255, 90, 160 }, { 90, 200, 255 } } },
@@ -1816,6 +1817,17 @@ Config.Crowd = {
 	Say = { Time = 2.6, Every = 1.1, W = 250, H = 84, Text = 24, Rise = 1.1, MaxDistance = 100 },
 	Clerks = 6, -- quantas falas de cada um (Strings: CROWD_CLERK_1..6, CROWD_WALK_1..4, CROWD_DOG)
 	Walkers = 4,
+}
+
+-- O desenhinho em cima da cabeça de quem é da cidade (StarterPlayerScripts/Mood; as contas no Shared/MoodRules). Pedido do dono (24/12/2026): ninguém da
+-- rua fala com texto, que enche a tela; só um desenho pequeno, sem balão, quando acontece alguma coisa.
+--   Size, Least, Most  o lado dele (px na referência de 1280x720) e os limites na tela de verdade (px)
+--   Time, In, Fade     quanto fica, quanto leva para entrar e para sumir (s); Gap = o respiro entre dois, na tela inteira (s)
+--   Far                até onde aparece (studs); High = a altura em cima da peça e Rise = quanto sobe enquanto fica (studs)
+--   Icons              o nome do desenho no Shared/AssetIds; sem ID, nada aparece
+Config.Mood = {
+	Size = 44, Least = 30, Most = 56, Time = 1.1, In = 0.18, Fade = 0.22, Gap = 6, Far = 45, High = 2.4, Rise = 0.7,
+	Icons = { Susto = "mood_susto", Grito = "mood_grito", Celular = "mood_celular", Bravo = "mood_bravo", Suor = "mood_suor", Algema = "mood_algema" } :: { [string]: string },
 }
 
 -- O boneco vivo (StarterPlayerScripts/LiveBody; quem decide o que ele faz é o Shared/LiveRules): parado After segundos, conta notas, joga moeda ou olha para os

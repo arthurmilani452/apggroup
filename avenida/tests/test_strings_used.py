@@ -266,7 +266,6 @@ def prefix_rules():
         "MUSEUM_SYMBOL_": [str(n) for n in range(1, museum_symbols() + 1)],
         "MISSION_": mission_kinds(),
         "MISSION_NAME_": mission_kinds(),
-        "ARMORED_SAY_": [str(n) for n in range(1, 4)],  # o cachorro do carro-forte, um a cada amassado (Config.Armored.Stages)
     }
 
 
