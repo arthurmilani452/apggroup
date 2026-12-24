@@ -200,7 +200,6 @@ def prefix_rules():
         "HUD_PIS_": config_ids("Pistons", True),
         "HUD_ICON_": hud_counters(),
         "TUT_": [str(n) for n in range(1, config_number("Tutorial", "Steps") + 1)],
-        "ZONE_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
         "BASE_ROW_": base_panel_kinds(),
         "BASE_ICON_": base_panel_kinds(),
         "BASE_NEXT_": base_panel_gains(),
@@ -209,6 +208,13 @@ def prefix_rules():
         # como cada máquina de dinheiro abre (MintLook.Need): pelo nível dela ou pelas entregas
         "MINT_NEED_": ["Level", "Delivered"],
         "MINT_OPEN_": ["Level", "Delivered"],
+        # as cenas curtas: o nome e a piada de cada zona (ZoneTitle), o crime da foto da delegacia (MugRules: um por item e por loja, o do museu, o
+        # do cofre alheio e o de quem caiu sem nada) e as falas de quem atende e de quem passa (Crowd)
+        "ZONE_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
+        "ZONE_JOKE_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
+        "CRIME_": loot_items() + shops + ["MuseuSol", "COFRE", "NADA"],
+        "CROWD_CLERK_": [str(n) for n in range(1, config_number("Crowd", "Clerks") + 1)],
+        "CROWD_WALK_": [str(n) for n in range(1, config_number("Crowd", "Walkers") + 1)],
         "FEEDBACK_SAY_": [str(n) for n in range(1, 6)],
         "STORE_": store_keys(),
         "STYLE_": skate_styles(),
