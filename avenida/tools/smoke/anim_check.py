@@ -158,7 +158,7 @@ local ok, err = xpcall(function()
 	for name, clip in BodyClips.Clips do
 		r.clips += 1
 		for kind, m in { R15 = cop, R6 = other } do
-			local copy = rig(kind, HOME + Vector3.new(r.clips * 4 - 80, 0, if kind == "R15" then -30 else -40))
+			local copy = rig(kind, HOME + Vector3.new(r.clips * 4 - 82, 0, if kind == "R15" then -30 else -40))
 			local stop = BodyAnim.Play(copy, name)
 			table.insert(starts, { name = name .. " " .. kind, model = copy, stop = stop, clip = clip, top = 0 })
 		end

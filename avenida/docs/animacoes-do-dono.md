@@ -178,7 +178,7 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Slip` | O escorregão: estrelinhas, casca voando | no chão | até 1 s |
 | `HideShake` | Folhas ou poeira quando alguém entra ou sai da lixeira ou do arbusto (é o mesmo para os dois) | no meio da lixeira | até 1 s |
 | `SewerBurst` | Água e tampa do bueiro. Toca na entrada e na saída | no chão | até 1,3 s |
-| `SkateTrail` | O risco atrás do skate. **Fica ligado** enquanto ele anda. Comece transparente: colado na prancha, ele vira uma bola de luz e esconde o skate | no chão, atrás da prancha | sempre ligado |
+| `SkateTrail` | O risco atrás do skate. **Fica ligado** enquanto ele anda | no chão, atrás do pé | sempre ligado |
 | `Hit_Soco` | Batida do soco | onde acertou | até 0,5 s |
 | `Hit_Chinelo` | Batida do chinelo | onde acertou | até 0,5 s |
 | `Hit_TacoMadeira` | Batida do taco de madeira | onde acertou | até 0,5 s |
@@ -205,7 +205,7 @@ Os nove últimos são das cenas de roubo. Se faltar um dos `Vidro_`, o jogo usa 
 O seu efeito entra **no lugar** do nosso. Então o `Slip` precisa ter a casca, o `HideShake` não balança mais a lixeira e o `SewerBurst` precisa ter a tampa, se você quiser que apareçam.
 
 Para o `Smoke`, deixe os emissores **ligados** (Enabled) além do EmitCount: a nuvem continua saindo e o jogo desliga a tempo de tudo sumir em 6 s.
-O seu `SkateTrail` vale para o skate de sempre. Quem comprou um estilo na loja de Robux continua vendo o rastro que comprou.
+O seu `SkateTrail` vale para o skate de sempre. Quem comprou um estilo na loja de Robux continua vendo o rastro que comprou. Comece o risco transparente e longe da prancha: colado nela, visto por trás, ele vira uma bola de luz e esconde o skate.
 A nuvem é só desenho. Quem decide quem some da polícia é o jogo.
 
 ### Para o celular não travar
