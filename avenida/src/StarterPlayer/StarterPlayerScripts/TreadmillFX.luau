@@ -11,6 +11,7 @@
 	Só as esteiras a até Far studs da câmera têm isso (LowFar nos gráficos leves, sem faíscas). "Menos movimento": nada gira nem pisca.
 	  TreadmillFX.Start()
 	  TreadmillFX.Rolling(model, speed?)   a tela do próprio corredor manda na lona dele sem esperar o servidor (nil devolve ao servidor)
+	  TreadmillFX.FrameOf(belt)            o frame da esteira (o da âncora, no chão) pela lona: os mini-jogos (TreadmillGames) usam o mesmo
 ]]
 
 local Debris = game:GetService("Debris")
@@ -86,6 +87,7 @@ end
 local function frameOf(belt: BasePart): CFrame
 	return belt.CFrame * CFrame.new(-(BELT.X0 + BELT.X1) / 2, belt.Size.Y / 2 - BELT.Top, 0)
 end
+TreadmillFX.FrameOf = frameOf
 
 local function paint(view: View)
 	local row = Config.Treadmill.Stages[view.stage]
@@ -332,6 +334,7 @@ local function scan()
 				view.tier = tier
 				writeTag(view)
 			end
+			view.tag.Enabled = model:GetAttribute("Game") == nil -- num mini-jogo, em cima dela só as letras dele
 			view.glint.Rate = if lowGfx() or UI.lessMotion() then 0 else (view.stage - 1) * S.Move.Glint
 			local speed = forced[model] or (if model:GetAttribute("Running") == true then TreadmillRules.Speed(level) else 0)
 			view.speed = speed

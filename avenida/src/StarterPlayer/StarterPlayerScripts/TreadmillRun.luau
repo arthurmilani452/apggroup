@@ -5,6 +5,7 @@
 	    correndo parado. Quem empurra para a frente corre igual: a lona ganha, só nesta tela, a velocidade contrária à dele
 	    (AssemblyLinearVelocity, a esteira rolante do Roblox). Para o lado ou para trás a lona solta e ele desce andando;
 	  • pular (tecla, botão do celular ou controle) sai da esteira com um pulo para o lado livre; ela só pega de novo se ele voltar;
+	  • num mini-jogo (TreadmillGames) o pulo e o lado são dele: a lona não solta e leva o corredor para a faixa que o jogo diz;
 	  • avisa o servidor (remoto TreadmillRun): true na hora e a cada Refresh segundos, false quando para. Quem enche a barra e sobe o
 	    nível é o servidor, que confere que ele está mesmo em cima da lona dele;
 	  • a animação de correr do personagem (parado no mundo, o Roblox acha que ele está parado): toca a dele mesmo;
@@ -33,6 +34,7 @@ local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local PurchaseRules = require(Shared:WaitForChild("PurchaseRules"))
 local TreadmillLook = require(Shared:WaitForChild("TreadmillLook"))
+local TreadmillPlay = require(Shared:WaitForChild("TreadmillPlay"))
 local TreadmillRules = require(Shared:WaitForChild("TreadmillRules"))
 local BaseSign = require(script.Parent:WaitForChild("BaseSign"))
 local FX = require(script.Parent:WaitForChild("FX"))
@@ -40,6 +42,7 @@ local Hud = require(script.Parent:WaitForChild("Hud"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local TreadmillFX = require(script.Parent:WaitForChild("TreadmillFX"))
+local TreadmillGames = require(script.Parent:WaitForChild("TreadmillGames"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
@@ -48,6 +51,7 @@ local TreadmillRun = {}
 local C = UI.Colors
 local S = Config.FX.Treadmill
 local B = S.Bar
+local MIDDLE = (Config.PlotLook.Treadmill.Belt.X0 + Config.PlotLook.Treadmill.Belt.X1) / 2 -- o meio da lona, no frame da esteira
 local player = Players.LocalPlayer
 
 type Card = { frame: Frame, title: TextLabel, level: TextLabel, speed: TextLabel, after: TextLabel, goal: TextLabel, fill: Frame, points: TextLabel }
@@ -60,7 +64,7 @@ local model: Model? = nil
 local running = false
 local away = false -- pulou fora: a lona não pega de novo sozinha
 local jumped = false -- pediu o pulo desde o quadro passado
-local jumpHeld = false
+local jumpAt = 0 -- a última vez que o botão de pular estava apertado
 local hop: { side: Vector3, till: number }? = nil
 local turned: Humanoid? = nil -- quem está com o AutoRotate desligado por nós
 local runs, runSince = 0, 0 -- quantas vezes já correu nesta visita e desde quando corre agora
@@ -423,9 +427,12 @@ local function step(dt: number)
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	-- o pulo vem do JumpRequest e, por garantia, do próprio Humanoid (todo controle escreve nele); segurar conta uma vez
-	local pressing = humanoid ~= nil and humanoid.Jump
-	local jump = jumped or (pressing and not jumpHeld)
-	jumped, jumpHeld = false, pressing
+	local pressing = jumped or (humanoid ~= nil and humanoid.Jump)
+	local jump = pressing and os.clock() - jumpAt > 0.12
+	jumped = false
+	if pressing then
+		jumpAt = os.clock()
+	end
 	if not (b and m and b.Parent and character and humanoid and root and root:IsA("BasePart")) then
 		if running then
 			tell(false)
@@ -437,14 +444,21 @@ local function step(dt: number)
 	local at = if humanoid.Health > 0 then spot(b, root) else nil
 	local move = humanoid.MoveDirection
 	local axis, side = b.CFrame.RightVector, b.CFrame.LookVector
-	local on, left = TreadmillLook.Grip(running, away, at ~= nil, at ~= nil and feetOn(b, root, humanoid, at), TreadmillLook.Wish(move.Magnitude, -move:Dot(axis)), jump)
+	local playing, toX, toZ = TreadmillGames.Hold(m)
+	local wish = if playing and toX then "Rest" else TreadmillLook.Wish(move.Magnitude, -move:Dot(axis))
+	local on, left = TreadmillLook.Grip(running, away, at ~= nil, at ~= nil and feetOn(b, root, humanoid, at), wish, jump and not playing)
 	if left and not away and at then
 		hopOff(b, root, at, move)
 	end
 	away = left
 	local push = Vector3.zero
 	if on and at then
-		push = -move * humanoid.WalkSpeed + axis * TreadmillLook.Center(at.X) - side * TreadmillLook.Center(at.Z)
+		push = -move * humanoid.WalkSpeed
+		if toX and toZ then
+			push += axis * TreadmillPlay.Pull(at.X + MIDDLE - toX) - side * TreadmillPlay.Pull(at.Z - toZ)
+		else
+			push += axis * TreadmillLook.Center(at.X) - side * TreadmillLook.Center(at.Z)
+		end
 		push = Vector3.new(push.X, 0, push.Z)
 		face(humanoid, root, axis, dt)
 	else
@@ -474,7 +488,7 @@ local function step(dt: number)
 	end
 	tell(on)
 	animate(character, humanoid, on)
-	if on and os.clock() - steppedAt >= S.Step.Every then
+	if on and not toX and os.clock() - steppedAt >= S.Step.Every then
 		steppedAt = os.clock()
 		if TreadmillRules.Need(tonumber(m:GetAttribute("Level")) or 0) then -- no último nível a barra não enche mais
 			pop(root, tonumber(m:GetAttribute("Tier")) or 1, C.Action)

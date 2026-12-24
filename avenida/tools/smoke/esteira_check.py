@@ -8,7 +8,7 @@ setas da lona, as peças que se mexem, o "+10" do passo e o letreiro de nível n
 
 Os módulos são os de avenida/src (TreadmillRun e TreadmillFX), com o que só existe na tela de um jogador (o jogador, a câmera, o quadro
 de desenho, para onde ele anda, o remoto) como dublê. Não exercitado: o personagem de verdade parado em cima da lona, a animação de
-correr, o som, e como fica num celular de verdade.
+correr, o som, e como fica num celular de verdade. Os mini-jogos: esteira_jogos_check.py.
 """
 import json
 import os
@@ -25,7 +25,7 @@ import screens_check  # noqa: E402
 MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "TreadmillFX", "BaseSign", "TreadmillRun")
 
 
-def client_source(name):
+def client_source(name, games=False):
     text = screens_check.client_source(name)
     if name in ("TreadmillFX", "TreadmillRun", "BaseSign"):
         text = screens_check.swap(text, 'require(script.Parent:WaitForChild("FX"))', "_G.Tela.FX", name)
@@ -35,6 +35,8 @@ def client_source(name):
         text = screens_check.swap(text, 'require(script.Parent:WaitForChild("Hud"))', "_G.Tela.Hud :: any", name)
         text = screens_check.swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("TreadmillRun", 20) :: any', "_G.Tela.RunRemote :: any", name)
         text = screens_check.swap(text, "humanoid.MoveDirection", "_G.Tela.Move", name)
+        if not games:  # os mini-jogos têm a conferência deles (esteira_jogos_check.py)
+            text = screens_check.swap(text, 'require(script.Parent:WaitForChild("TreadmillGames"))', "{ Hold = function() return false end } :: any", name)
     return text
 
 
