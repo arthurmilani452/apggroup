@@ -449,7 +449,7 @@ return function(t)
 	do
 		local plain = Shim.Build(builder, plot, 1, { House = 2, Fence = 3, Farm = 1, Pistons = {} })
 		local expected = 0
-		for _, name in { "Casa2", "Cerca3", "Cofre", "Porta", "Farm", "PlacaDono", "Esteira" } do
+		for _, name in { "Casa2", "Cerca3", "Cofre", "Porta", "Farm", "Esteira" } do
 			local id = Config.Models[name]
 			if type(id) == "number" and id > 0 then
 				expected += 1

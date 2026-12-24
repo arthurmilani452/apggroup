@@ -253,20 +253,10 @@ Config.PlotLook = {
 	Bush = { 74, 150, 66 },
 	Flowers = { { 255, 111, 181 }, { 255, 200, 61 }, { 255, 90, 80 }, { 170, 120, 255 } },
 	-- Task 27: a cor de cada terreno, na ordem dos terrenos (as estacas dos cantos e as linhas pintadas do gerador, que tem a
-	-- mesma lista em builder/bases.py, e o neon da placa do dono)
+	-- mesma lista em builder/bases.py)
 	Colors = {
 		{ 255, 90, 80 }, { 255, 160, 60 }, { 255, 220, 70 }, { 90, 200, 110 }, { 60, 190, 230 }, { 110, 120, 250 },
 		{ 230, 110, 220 },
-	},
-	-- Placa do dono (o PlacaDono do Blender): a moldura de neon na cor do terreno flutuando em volta do ponto Sign, sem
-	-- postes (fix da Task 27: os postes de 28 studs enfeiavam a base), sem colisão nem consulta (não segura ninguém nem tiro).
-	-- A placa com o nome é da tela (WorldSigns) e fica por cima: a moldura fica Back atrás do ponto. Frame: no chão, embaixo
-	-- do ponto, Back para trás; X = tangente, Y = para cima.
-	OwnerSign = {
-		Half = 6.25, -- meia largura da moldura (x da face de fora das barras dos lados)
-		Back = 0.8,
-		Bottom = 20.6, Top = 27.4, -- y do meio da barra de baixo e da de cima da moldura (o ponto Sign fica entre elas)
-		Bar = 0.4, -- grossura das barras de neon
 	},
 	-- Esteira de velocidade (o Esteira do Blender; a parte D faz funcionar): na âncora Treadmill do terreno, no chão; a lona
 	-- corre no eixo X e o painel fica no -X (quem corre olha para o caminho do meio). Colidem a lona (Belt, onde se pisa) e o
@@ -1911,7 +1901,6 @@ Config.Models = {
 	Pier = 84309983321281,
 	Pinheiro = 138213117433106,
 	Pistola = 118461033566476,
-	PlacaDono = 84691633657015,
 	PlacaEletronicos = 79213646192362,
 	PlacaJoalheria = 118931804808328,
 	PlacaPastelaria = 105273872952637,

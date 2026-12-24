@@ -18742,57 +18742,6 @@
   "script": "Bases.py"
  },
  {
-  "name": "PlacaDono",
-  "triangles": 176,
-  "limit": 200,
-  "parts": [
-   "Estrela_FFC83D_Metal",
-   "Neon_FAFAF8_Neon",
-   "Pivot"
-  ],
-  "part_centers": {
-   "Estrela_FFC83D_Metal": [
-    0.0,
-    28.755,
-    0.0
-   ],
-   "Neon_FAFAF8_Neon": [
-    0.0,
-    24.0,
-    0.0
-   ],
-   "Pivot": [
-    0.0,
-    0.0,
-    0.0
-   ]
-  },
-  "min": [
-   -6.25,
-   -0.05,
-   -0.2
-  ],
-  "max": [
-   6.25,
-   29.75,
-   0.2
-  ],
-  "center": [
-   0.0,
-   14.85,
-   0.0
-  ],
-  "size": [
-   12.5,
-   29.8,
-   0.4
-  ],
-  "longest": 29.8,
-  "pivot": true,
-  "drawn": 176,
-  "script": "Bases.py"
- },
- {
   "name": "Quintal",
   "triangles": 2924,
   "limit": 3300,

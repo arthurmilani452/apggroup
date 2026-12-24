@@ -896,7 +896,7 @@ for index, plot in plotModels do
 					probe:Destroy()
 				end
 			end
-			-- Task 27: as bases em 3D. Com o Cerca<n>, a Farm, a PlacaDono e a Esteira do Blender (Models.Init carregou do
+			-- Task 27: as bases em 3D. Com o Cerca<n>, a Farm e a Esteira do Blender (Models.Init carregou do
 			-- Config.Models): o modelo entra sem colisão, o que colide em blocos fica quase invisível, as folhas do portão do
 			-- modelo viram filhas da peça Gate, a máquina fica como uma âncora do mapa (Anchor, Model3D, Rolo e Nota com o
 			-- pivô no ponto do Config, Spin e Print) e a esteira tem a lona, o painel e o SignPoint (o lugar publicado não tem a
@@ -971,33 +971,6 @@ for index, plot in plotModels do
 					end
 				end
 				t27.farm = list
-			end
-			if models3D and models3D:FindFirstChild("PlacaDono") then
-				local sign = built:FindFirstChild("NameSign")
-				local placa = sign and sign:FindFirstChild("PlacaDono")
-				local c = {{ present = placa ~= nil, neon = 0, neonOk = 0 }}
-				if placa then
-					c.parts, c.solid = modelParts(placa)
-					local rgb = Config.PlotLook.Colors[index]
-					local want = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
-					for _, d in placa:GetDescendants() do
-						if d:IsA("BasePart") and string.sub(d.Name, 1, 5) == "Neon_" then
-							c.neon += 1
-							if (Vector3.new(d.Color.R, d.Color.G, d.Color.B) - Vector3.new(want.R, want.G, want.B)).Magnitude < 0.01 then c.neonOk += 1 end
-						end
-					end
-				end
-				-- a placa flutua (sem postes): nenhuma peça em blocos fica e nada dela colide, toca ou entra em consulta
-				if sign then
-					c.decor, c.solidAll = 0, 0
-					for _, d in sign:GetDescendants() do
-						if d:IsA("BasePart") then
-							if not (placa and d:IsDescendantOf(placa)) then c.decor += 1 end
-							if d.CanCollide or d.CanQuery or d.CanTouch then c.solidAll += 1 end
-						end
-					end
-				end
-				t27.sign = c
 			end
 			if models3D and (models3D:FindFirstChild("Esteira")
 				or game:GetService("ServerStorage"):FindFirstChild("Models3D") and game:GetService("ServerStorage").Models3D:FindFirstChild("Esteira1")) then
@@ -2860,13 +2833,6 @@ def check(result):
                 f"{where}: {m.get('name')} sem colisão ({m.get('parts')} peças, {m.get('solid')} colidem), o corpo que não se atravessa "
                 f"{m.get('structure')}/{m.get('bodiesWant')} ({m.get('decor')} enfeites), âncora invisível {m.get('anchor')}, o nível certo "
                 f"para a tela {m.get('level')}, máquina antiga {m.get('old')}")
-        g = t.get("sign")
-        if g:
-            seen27.add("PlacaDono")
-            row(g.get("present") and g.get("solid") == 0 and g.get("neon", 0) > 0 and g.get("neonOk") == g.get("neon")
-                and g.get("decor") == 0 and g.get("solidAll") == 0,
-                f"{where}: PlacaDono flutuando sem postes, neon na cor do terreno {g.get('neonOk')}/{g.get('neon')}, "
-                f"{g.get('decor')} peças em blocos, {g.get('solidAll')} peças da placa colidem ou entram em consulta")
         e = t.get("tread")
         if e:
             seen27.add("Esteira")
@@ -2875,7 +2841,7 @@ def check(result):
                 and e.get("bodies") == e.get("bodiesWant"),
                 f"{where}: {e.get('name')} sem colisão ({e.get('solid')} colidem), lona, painel e corpo quase invisíveis {e.get('structure')} "
                 f"({e.get('decor')} enfeites), o corpo que não se atravessa {e.get('bodies')}/{e.get('bodiesWant')}, SignPoint {e.get('signPoint')}")
-    for name in ("Cerca", "Farm", "PlacaDono", "Esteira"):
+    for name in ("Cerca", "Farm", "Esteira"):
         if name not in seen27:
             info(f"Models3D sem {name} no servidor: a troca da Task 27 não foi conferida")
     good = [r for r in result["plots"] if "err" not in r and r["vault"] and r["door"] and r["gate"]]

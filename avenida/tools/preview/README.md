@@ -253,8 +253,8 @@ monta o mapa uma vez só e tira uma foto por quadro (o formato está no `main.js
   `PlotBuilder` e o `Config` embutidos no lugar e escreve as peças e luzes no formato do `export.py` (o `export.py` chama
   sozinho, com `art/blender/out`). Cada `Casa<n>.fbx` que existir entra como modelo de mentira em `Models3D`: a base sai
   como no jogo com a casa do Blender (estrutura em blocos quase invisível, luzes da planta) e o JSON ganha `swaps` com a
-  casa no frame da âncora Door, que a prévia põe como as outras âncoras. Task 27: o mesmo com `Cerca1..3`, `Farm`,
-  `PlacaDono` e `Esteira` (cada troca no frame em que o `PlotBuilder` pôs o modelo; a moldura leva a cor do terreno, a
+  casa no frame da âncora Door, que a prévia põe como as outras âncoras. Task 27: o mesmo com `Cerca1..3`, `Farm` e
+  `Esteira` (cada troca no frame em que o `PlotBuilder` pôs o modelo; a
   tela do alambrado e o portão de um terreno invadido o alpha deles). Parte D (Task 6): a tela da esteira (o SurfaceGui
   `TreadmillScreen`, na placa em cima do painel) sai **posada** em português, com a esteira e o nível de cada terreno do
   `LEVELS` (no jogo quem escreve é a tela de cada jogador); cada quadro e texto dela vai para `texts` com `bg`, `radius`,

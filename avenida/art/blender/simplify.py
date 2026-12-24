@@ -24,7 +24,7 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             "Helicoptero": None,  # a cena de abertura chega bem perto, e é uma cópia só
             # por dentro e de pertinho: lojas, museu, bases
             "Interior": 15, "Fachada": 15, "PortaLoja": 15, "MuseuPredio": 15, "FerroVelho": 15, "Casa1": 15, "Casa2": 15,
-            "Casa3": 15, "Casa4": 15, "Cofre": 15, "Farm": 15, "Esteira": 15, "PlacaDono": 15,
+            "Casa3": 15, "Casa4": 15, "Cofre": 15, "Farm": 15, "Esteira": 15,
             # as lojinhas novas: os itens do pedestal e os móveis (a MesaSorvete antes da Mesa, que é a montanha)
             "PaoFrances": None, "BoloMorango": None, "SonhoOuro": None, "Picole": None, "MilkShake": None, "SorveteDiamante": None,
             "Piao": None, "RoboCorda": None, "UrsoGigante": None, "FichasArcade": None, "CartuchoRaro": None, "PeluciaGarra": None,

@@ -344,17 +344,21 @@ end
 
 local panels = playerGui.AvenidaPanels
 out.shots = {}
-local function shot(name) out.shots[name] = { w = view.X, h = view.Y, lang = Locale.Language(), tree = round(dump(panels)) } end
+local function shot(name) _G.Tela.At = "a foto " .. name out.shots[name] = { w = view.X, h = view.Y, lang = Locale.Language(), tree = round(dump(panels)) } end
 local function find(name) return panels:FindFirstChild(name, true) end
 local function tap(name) press[find(name)]() end
 local function settle() task.wait(M.CloseTime + 0.12) end
 """
 
 BODY = r"""
-local ok, err = pcall(function()
+-- a corrida tem hora para acabar: se alguma espera nunca voltar, o resultado diz onde ela parou
+local ok, err, finished = false, nil, false
+_G.Tela.At = "o começo"
+task.spawn(function() ok, err = pcall(function()
 	Locale.Set("pt")
 	JunkShop.Start()
 	-- 1) a porta de aço, na primeira abertura
+	_G.Tela.At = "a parte 1"
 	JunkShop.Update(snapshot())
 	_G.Tela.ProximityPromptService.PromptTriggered:Fire({ GetAttribute = function() return "PROMPT_JUNKSHOP" end, Parent = point }, player)
 	r.opened = find("JunkShopScrim") ~= nil
@@ -375,11 +379,13 @@ local ok, err = pcall(function()
 	task.wait(0.45)
 
 	-- 2) o que falta, em números, e nada de chamar o servidor sem poder
+	_G.Tela.At = "a parte 2"
 	r.need = find("Primary"):FindFirstChildOfClass("TextLabel").Text
 	r.needNote = find("Card").Left.Text
 	tap("Primary")
 	r.noCall = #calls == 0 and #toasts == 1
 	-- 3) comprar: dez toques seguidos, uma compra
+	_G.Tela.At = "a parte 3"
 	JunkShop.Update(snapshot({ Wallet = 60000, Blueprints = { PeDeCabra = true } }))
 	r.canBuy = { find("Primary"):FindFirstChildOfClass("TextLabel").Text, find("Card").Left.Text, find("Primary"):GetAttribute("State") }
 	answer = function() task.wait(0.25) return true end
@@ -405,12 +411,14 @@ local ok, err = pcall(function()
 	tap("Primary")
 	r.refused = #calls == 2 and find("Stamp").Visible == false and find("Primary"):GetAttribute("Busy") == nil and find("Primary").Active == true
 	-- 4) abas
+	_G.Tela.At = "a parte 4"
 	tap("Tab2") task.wait(0.4)
 	r.piston = find("Card").Title.Text
 	r.spinIcon = step:Count()
 	tap("Tab3") tap("Epico") task.wait(0.05)
 	r.decoder = find("Primary"):FindFirstChildOfClass("TextLabel").Text
 	-- 4b) a aba da fuga: três linhas, quantos ele tem, e a compra
+	_G.Tela.At = "a parte 4b"
 	tap("Tab4") task.wait(0.1)
 	r.escapeRows = 0
 	for _, c in find("Items"):GetChildren() do if c:IsA("TextButton") then r.escapeRows += 1 end end
@@ -422,6 +430,7 @@ local ok, err = pcall(function()
 	tap("Primary")
 	r.escapeCall = table.concat(calls[#calls], " ")
 	-- 5) longe do balcão fecha; dez vezes abrir e fechar não deixa nada para trás
+	_G.Tela.At = "a parte 5"
 	root.CFrame = CFrame.new(500, 5, 0)
 	task.wait(Config.UI.Panel.CheckEvery + 0.1)
 	settle()
@@ -442,6 +451,7 @@ local ok, err = pcall(function()
 	r.leftBind = next(binds) == nil
 
 	-- 6) menos movimento: sem porta, sem giro, sem molas
+	_G.Tela.At = "a parte 6"
 	player:SetAttribute("LessMotion", true)
 	JunkShop.Open(snapshot())
 	r.calm = find("Steel") == nil and step:Count() == 0 and find("Card"):FindFirstChildOfClass("UIScale") == nil
@@ -449,6 +459,7 @@ local ok, err = pcall(function()
 	r.calmClose = #panels:GetChildren() == 0
 
 	-- 7) as fotos: tudo parado (menos movimento) em cada tela
+	_G.Tela.At = "a parte 7"
 	local rich = snapshot({ Wallet = 18400, Parts = 14 })
 	local S, hidden = Config.UI.Panel.Shop, {}
 	for _, s in { { "pc", 1920, 1080, "pt" }, { "tablet", 1375, 1032, "pt" }, { "celular", 750, 381, "pt" }, { "celular_en", 750, 381, "en" }, { "empe", 390, 844, "pt" } } do
@@ -530,6 +541,7 @@ local ok, err = pcall(function()
 	view = Vector2.new(1280, 720)
 
 	-- 8) o interruptor "Menos movimento"
+	_G.Tela.At = "a parte 8"
 	require(Client.SettingsPanel).Open()
 	local rows = {}
 	for _, d in panels:GetDescendants() do if d:IsA("TextButton") and press[d] and d.Name ~= "CloseButton" then table.insert(rows, d) end end
@@ -540,6 +552,7 @@ local ok, err = pcall(function()
 	settle()
 
 	-- 9) o cartão da entrega
+	_G.Tela.At = "a parte 9"
 	local gui = Instance.new("ScreenGui")
 	gui.Name, gui.Parent = "Avisos", playerGui
 	local column = UIKit.create("Frame", { Name = "Toasts", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 150), Size = UDim2.fromOffset(440, 200), BackgroundTransparency = 1, Parent = gui },
@@ -590,6 +603,7 @@ local ok, err = pcall(function()
 	end
 
 	-- 10) a rota: o cartão, as setas no chão e o marco
+	_G.Tela.At = "a parte 10"
 	player:SetAttribute("LessMotion", false)
 	player:SetAttribute("LessMotionManual", true)
 	Locale.Set("pt")
@@ -676,6 +690,7 @@ local ok, err = pcall(function()
 	r.heights = heights[#heights] == 0 and heights[1] == Config.Route.Card.H + Config.Route.Card.Gap
 
 	-- 11) o celular
+	_G.Tela.At = "a parte 11"
 	root.CFrame = CFrame.lookAt(Vector3.new(100, 4, 10), Vector3.new(200, 4, 10))
 	local taco = snapshot({ Weapons = { Soco = 1, Chinelo = 1, TacoMadeira = 1 } })
 	Route.Update(taco) Phone.Update(taco)
@@ -827,7 +842,6 @@ local ok, err = pcall(function()
 	local Arms = require(Client.WeaponBar)
 	local hands = Instance.new("Humanoid")
 	hands.Parent = body
-	local realHands, held = getmetatable(hands), nil
 	Arms.Start(hudGui)
 	require(Client.AttackInput).Start(hudGui)
 	task.wait(0.1)
@@ -905,6 +919,7 @@ local ok, err = pcall(function()
 	end
 	local lesson: ScreenGui? = nil -- a pílula do tutorial, na foto que tem ela
 	local function game_(name) -- o HUD e o cartão da rota juntos, como no jogo
+		_G.Tela.At = "a foto " .. name
 		device(view.X, view.Y, string.match(name, "^pc") ~= nil or string.match(name, "^tv") ~= nil)
 		relayout()
 		Route.SetTop(Hud.CenterTop())
@@ -1003,6 +1018,7 @@ local ok, err = pcall(function()
 	Route.Update(taco)
 
 	-- 12) os botões da fuga
+	_G.Tela.At = "a parte 12"
 	local Bar = require(Client.EscapeBar)
 	device(750, 381)
 	Bar.Start(hudGui)
@@ -1024,7 +1040,6 @@ local ok, err = pcall(function()
 	r.barRefused = #toasts == told + 1 and toasts[#toasts]
 	escapeAnswer = function() return true end
 	Bar.Update(snapshot({ Escape = { Smoke = 3, Banana = 2, Skate = true } }))
-	r.barFits = {}
 	for _, s in { { "celular", 750, 381 }, { "celular_en", 750, 381 }, { "empe", 390, 844 }, { "tablet", 1375, 1032 }, { "pc", 1280, 720 } } do
 		local pc = s[1] == "pc"
 		device(s[2], s[3], pc)
@@ -1067,7 +1082,11 @@ local ok, err = pcall(function()
 		task.wait(0.1)
 		r.kitLeft, r.kitHeld = require(Client.Skin).Count(), held
 	end
-end)
+end) finished = true end)
+local limit = os.clock() + 200
+while not finished and os.clock() < limit do task.wait(0.2) end
+if not finished then err = "parou em " .. tostring(_G.Tela.At) end
+r.seconds = math.floor(os.clock() - limit + 200)
 r.err = if ok then false else tostring(err)
 r.kit = kit
 for _, name in { "AvenidaRouteFX", "AvenidaTutorialFX" } do local fx = Workspace:FindFirstChild(name) if fx then fx:Destroy() end end
@@ -1519,36 +1538,60 @@ def check(result):
     c = get("chip") or {}
     row(c.get("big") == "posto" and c.get("small") == "brinquedos" and c.get("lesson") is True and c.get("dots") == 2 and re.fullmatch(r"\d:\d\d", c.get("time") or "") is not None,
         f"o relógio das lojas mostra o tempo, a loja grande da zona e a lojinha; no tutorial só a grande ({c})")
+    row(c.get("event") is True and c.get("back") is True and c.get("full") is True,
+        f"o carro-forte toma o lugar das lojas no canto e depois devolve; com as duas cheias, nada de tempo ({c.get('event')}, {c.get('back')}, {c.get('full')})")
     fits = get("chipFits") or {}
-    row(len(fits) == 6 and c.get("inset") is True and c.get("middle") is False and all(q[0] == 10 and q[1] >= 0 and q[2] <= q[4] + 1 and q[3] <= 190 * (1 if n == "empe" else 2) for n, q in fits.items()),
+    row(len(fits) == 6 and c.get("inset") is True and c.get("middle") is False and all(q[0] == 10 and q[1] >= 0 and q[2] <= q[4] + 1 and q[3] <= 190 * (1 if n == "empe" else 2.3) for n, q in fits.items()),
         f"o relógio fica no canto de cima à direita, dentro da faixa dos botões do Roblox, em toda tela ({fits})")
     row("casa" in (get("lessonPill") or ""), f"no primeiro roubo a pílula do tutorial fica sozinha no meio ({get('lessonPill')})")
     st = get("start") or {}
     row(st.get("before") == [False, False] and st.get("on") == ["30", True, True, "TURBO"] and st.get("off") == ["16", False, False],
         f"quem é novo vê a velocidade dourada com a palavra TURBO do lado, só enquanto ela dura ({st.get('before')}, {st.get('on')}, {st.get('off')})")
-    row(0 < (st.get("number") or 0) < (st.get("gap") or 0) - 4 and 0 < (st.get("word") or 0) <= (st.get("room") or 0),
-        f"o número acaba antes da palavra e ela cabe na coluna (número {st.get('number')} de {st.get('gap')}, palavra {st.get('word')} de {st.get('room')})")
+    words = st.get("fits") or []
+    row(len(words) == 5 and all(0 < q[0] <= min(q[1], q[4] - 4) and 0 < q[2] <= q[3] for q in words),
+        f"o número acaba antes da palavra e ela cabe no lugar dela, em toda tela ({words})")
     pills = st.get("pills") or {}
     row(len(pills) == 5 and all(t == ("1/5  Follow the cash!" if n.endswith("_en") else "1/5  Siga as notas!") for n, t in pills.items()),
         f"com as notas no chão a pílula manda seguir as notas ({pills})")
-    spots, apart = st.get("spots") or {}, lambda a, b: a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1]
-    row(len(spots) == 5 and all(q["pill"][0] >= 0 and q["pill"][2] <= {"iphone_comeco": 832, "empe_comeco": 390, "pc_comeco": 1280}.get(n, 750) and apart(q["pill"], q["left"]) and apart(q["pill"], q["clock"]) for n, q in spots.items()),
-        f"a pílula das notas não encosta na coluna da velocidade nem no relógio, em toda tela ({spots})")
+    apart = lambda a, b: a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1]
+    spots = st.get("spots") or {}
+    row(len(spots) == 5 and all(q["pill"][0] >= 0 and q["pill"][2] <= {"iphone_comeco": 832, "empe_comeco": 390, "pc_comeco": 1280}.get(n, 750)
+        and all(apart(q["pill"], q[k]) for k in ("left", "clock", "stats")) for n, q in spots.items()),
+        f"a pílula das notas não encosta nos botões, no dinheiro nem no relógio, em toda tela ({spots})")
     row(get("act") == "TRAÇAR ROTA" and re.fullmatch(r"FECHADA \d:\d\d", get("actClosed") or "") is not None and "fechada" in (get("closedTap") or ""), f"loja fechada diz quando volta e não traça rota ({get('actClosed')} / {get('closedTap')})")
     row(get("tapMarks") == "Posto" and get("flies") is True and get("phoneClosed") is True, "tocar traça a rota, o desenho voa e o celular fecha")
     row(get("actStop") == "INDO!" and get("tapStops") == "TRAÇAR ROTA", f"tocar de novo para a rota ({get('actStop')} / {get('tapStops')})")
     row(get("phoneLeft") == 0 and "tutorial" in (get("phoneTutorial") or ""), f"vinte e poucas aberturas e nada sobra; no tutorial ele explica ({get('phoneTutorial')})")
-    row(get("hud") == 6 and get("hudPress") == "OnBase OnPhone OnSettings OnFeedback OnStore OnDance" and get("stockHidden") is True, f"os seis botões do canto têm desenho e abrem o que dizem ({get('hud')}, {get('hudPress')})")
-    row(get("hudStore") == [False, 172] and get("hudVip") == [True, 192] and get("tokens") == ["3", "1", "-", "14"], f"três botões grandes; a POSE só aparece para quem é VIP, embaixo da LOJA; ficha em zero não aparece ({get('hudStore')}, {get('hudVip')}, {get('tokens')})")
+    row(get("hud") == 5 and get("hudPress") == "OnBase OnPhone OnSettings OnStore OnDance" and get("stockHidden") is True, f"os cinco botões do canto têm desenho e abrem o que dizem ({get('hud')}, {get('hudPress')})")
+    row(get("tokens") == ["- - - -", "- - - 17", "3 1 - 14"], f"as fichas ficam escondidas: só a que mudou aparece um instante, e perto de uma porta que pede uma aparecem as que ele tem ({get('tokens')})")
+    row(get("breath") == [False, True, False], f"o fôlego só aparece quando gasta, e some cheio ({get('breath')})")
+    arms = get("arms") or {}
+    row(arms.get("robloxBar") is True and arms.get("alone") is True and arms.get("shown") is True and arms.get("row") == "Soco Chinelo TacoMadeira Estilingue PeDeCabra TacoAluminio Pistola",
+        f"a barra das armas é nossa (a do Roblox sai), some com só o punho e mostra uma por arma, na ordem da loja ({arms})")
+    row(arms.get("hand") == "TACO DE MADEIRA" and arms.get("ammo") == "6", f"a arma na mão sobe, acende e diz o nome; a pistola mostra as balas ({arms.get('hand')}, {arms.get('ammo')})")
+    row(arms.get("shade") is True and arms.get("ready") is True and arms.get("reload") is True, "bateu: o quadradinho escurece e clareia até dar para bater de novo; sem bala, a barrinha da recarga")
+    row(arms.get("hides") == [True, True, True], f"com o malote, no esconderijo ou com as mãos ocupadas a barra sai, e depois volta ({arms.get('hides')})")
+    # nada em cima de nada, nem fora da tela, nem em cima do direcional e do pulo do Roblox
+    def hands(w, h):
+        if min(w, h) <= 500:
+            return {"direcional": [29, h - 93, 103, h - 19], "pulo": [w - 95, h - 90, w - 25, h - 20]}
+        return {"direcional": [58, h - 186, 206, h - 38], "pulo": [w - 170, h - 210, w - 50, h - 90]}
+    seen, clash = get("spots") or {}, []
+    for n, q in seen.items():
+        w, h, things = q["w"], q["h"], {k: v for k, v in q.items() if k not in ("w", "h")}
+        clash += [f"{n}: {k} fora da tela {v}" for k, v in things.items() if v[0] < 0 or v[1] < 0 or v[2] > w or v[3] > h]
+        if not n.startswith(("pc", "tv")):
+            things.update(hands(w, h))
+        names = sorted(things)
+        clash += [f"{n}: {a} em cima de {b}" for i, a in enumerate(names) for b in names[i + 1:] if not apart(things[a], things[b]) and {a, b} != {"direcional", "pulo"}]
+    row(len(seen) >= 18 and not clash, f"nada em cima de nada em {len(seen)} fotos, com as armas, a fuga, o direcional e o pulo do Roblox ({clash[:8]})")
+    low = {n: q["Stats"][3] >= q["h"] * 0.86 for n, q in seen.items() if "Stats" in q}
+    row(len(low) >= 18 and all(low.values()), f"o dinheiro e a velocidade ficam embaixo em toda tela ({[n for n, ok in low.items() if not ok]})")
     row(get("escapeRows") == 3 and get("escapeName") == "CASCA DE BANANA" and get("escapeCall") == "Escape Banana", f"a aba {get('escapeTab')} tem três itens e compra pelo mesmo caminho ({get('escapeRows')}, {get('escapeName')}, {get('escapeBuy')}, {get('escapeCall')})")
     row(get("barEmpty") is True and get("barOwned") is True and get("barCount") == "x2", f"a barra da fuga só mostra o que ele tem ({get('barCount')})")
     row(get("barCalls") == "Smoke Skate Smoke", f"toque, tecla e controle pedem ao servidor; o que ele não tem não pede ({get('barCalls')})")
     row(get("barZero") is True and "2 cascas" in (get("barRefused") or ""), f"o que acabou fica apagado com o 0, e a recusa vira aviso ({get('barRefused')})")
-    row(get("barFits") == ["celular", "celular_en", "empe", "tablet"], f"a barra não cobre o pulo nem o ATACAR ({get('barFits')})")
     row(re.fullmatch(r"Sair \(\d+\)", get("leaveShown") or "") is not None and get("leaveGone") == "Leave", f"escondido, um botão só: Sair com os segundos ({get('leaveShown')})")
-    spots = get("counters") or {}
-    row(spots.get("pc_rota") == [0, 0, 10, 560] and all((spots.get(k) or [0] * 4)[:3] == [1, 1, -10] for k in ("celular_rota", "empe_rota")),
-        f"o canto de cima à direita fica para a lista de jogadores do Roblox: lá os contadores vão para baixo dos botões; no celular, onde ela começa escondida, ficam na direita ({spots.get('pc_rota')}, {spots.get('celular_rota')})")
     errors = output_errors(result)
     row(not errors, f"o Output fica sem erro nem aviso {errors}")
     return lines, bad

@@ -35,9 +35,6 @@
 	  frame da máquina, o clone chamado Model3D, os atributos Pivot_<Rótulo>/Axis_<Rótulo> de cada peça que se mexe
 	  (Config.PlotLook.Machine.Moving: o Rolo e a Nota, cada um num Model filho do clone com o pivô no ponto e o UpVector no
 	  eixo), Spin e Print. Quem mexe é a Vida no mapa (Task 24).
-	- Built.NameSign: a placa do dono (PlacaDono): a moldura de neon na cor do terreno (Config.PlotLook.Colors) flutuando
-	  em volta do ponto Sign, atrás dele (a placa com o nome é da tela, WorldSigns, por cima); sem postes e sem nada que
-	  colida ou entre em consulta (não segura ninguém nem tiro).
 	- Built.Treadmill: a esteira de velocidade (Esteira1 a Esteira15 pelo nível, SkinTreadmill troca só ela; a parte D faz funcionar) na âncora Treadmill (o lugar antigo sem
 	  ela: Config.PlotLook.Treadmill.At): a lona Belt (onde se pisa) e o painel Console colidem, e o Attachment SignPoint do
 	  painel é o lugar da placa da esteira: a placa ScreenBoard (invisível, sem colisão) com a tela (SurfaceGui
@@ -1284,36 +1281,8 @@ local function buildFence(ctx: Ctx, gate: Vector3, level: number)
 end
 
 ---------------------------------------------------------------------
--- Placa do dono e esteira (Task 27)
+-- Esteira (Task 27)
 ---------------------------------------------------------------------
-
--- A placa do dono (Built.NameSign): a moldura de neon na cor do terreno flutuando em volta do ponto Sign, Back atrás dele (a
--- placa com o nome é da tela, WorldSigns, e fica por cima). Sem postes: nada aqui colide nem entra em consulta (não segura
--- ninguém nem tiro). Com o PlacaDono do Blender: o modelo faz o visual, o neon dele (Neon_...) na cor do terreno, e as
--- barras em blocos saem. Frame do modelo: no chão, embaixo do ponto Sign, Back para trás.
-local function buildOwnerSign(ctx: Ctx, sign: Vector3)
-	local S = Look.OwnerSign
-	local color = Look.Colors[ctx.index] or Look.Colors[1]
-	local m = model(ctx.built, "NameSign")
-	local x, z = sign.X, sign.Z - S.Back
-	-- a moldura: as barras de cima e de baixo de um lado ao outro, os lados por dentro, entre elas
-	local half, b = S.Half, S.Bar
-	local neon: Opts = { exact = true, shadow = false }
-	for _, y in { S.Bottom, S.Top } do
-		box(ctx, m, "SignFrame", x, y, z, 2 * half, b, b, color, "Neon", neon)
-	end
-	for _, s in { -1, 1 } do
-		span(ctx, m, "SignFrame", x + s * (half - b), x + s * half, S.Bottom + b / 2 + Gap, S.Top - b / 2 - Gap, z - b / 2, z + b / 2, color, "Neon", neon)
-	end
-	local clone = swapModel("PlacaDono", ctx.base * CFrame.new(x, 0, z), m, false)
-	if clone then
-		keepStructure(m, clone)
-		local c = Color3.fromRGB(color[1], color[2], color[3])
-		for _, part in labeled(clone, "Neon") do
-			part.Color = c
-		end
-	end
-end
 
 -- A tela do painel da esteira (parte D, Task 6): a placa ScreenBoard em cima do painel, no SignPoint, virada para quem corre
 -- (+X; invisível, sem colisão, toque nem consulta) e o SurfaceGui TreadmillScreen na Console, com Adornee na placa (face
@@ -1512,7 +1481,6 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 	local vaultPos = anchorLocal(anchors, "Vault")
 	local farmPos = anchorLocal(anchors, "Farm")
 	local gatePos = anchorLocal(anchors, "Gate")
-	local signPos = anchorLocal(anchors, "Sign")
 	-- a esteira (Task 27): o lugar antigo, sem a âncora Treadmill, usa a do Config
 	local treadPos = anchorLocal(anchors, "Treadmill") or Vector3.new(Look.Treadmill.At[1], 0, Look.Treadmill.At[2])
 	if not (doorPos and housePos and vaultPos and farmPos and gatePos) then
@@ -1540,9 +1508,6 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 		buildFarm(ctx, farmPos, math.floor(tonumber(data.Farm) or 1))
 	end
 	buildFence(ctx, gatePos, math.floor(tonumber(data.Fence) or 0))
-	if signPos then
-		buildOwnerSign(ctx, signPos)
-	end
 	buildTreadmill(ctx, treadPos, TreadmillRules.LevelOf(data))
 	local names = {}
 	for name in waiting do

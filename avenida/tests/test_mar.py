@@ -434,7 +434,7 @@ def test_sea_triangle_budget(mapa):
     clones = 2 * (school * stats["Peixe"]["triangles"] + stats["Golfinho"]["triangles"])
     assert view + clones <= 600000, (view, clones)
     used = {name for name, *_ in anchors}
-    runtime = [f"Casa{n}" for n in range(1, 5)] + [f"Cerca{n}" for n in range(1, 4)] + ["Farm", "PlacaDono"] \
+    runtime = [f"Casa{n}" for n in range(1, 5)] + [f"Cerca{n}" for n in range(1, 4)] + ["Farm"] \
         + [name for kind in ("Esteira", "Maquina")  # uma de cada por base (ModelNames.ServerOnly)
            for name in sorted((f"{kind}{n}" for n in range(1, 16)), key=lambda name: -stats[name]["triangles"])[:7]]
     unique = sum(stats[n]["triangles"] for n in used | set(runtime) if n in stats)

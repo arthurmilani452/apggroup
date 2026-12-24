@@ -1906,15 +1906,15 @@ def _budget_numbers(ws):
     locks = [name for name in stats if name.startswith("Trava") and stats[name]["script"] == "Travas.py"]
     per_plot = max((stats[h]["triangles"] for h in houses), default=0)
     small = stats["Cofre"]["triangles"] + 4 * max(stats[p]["triangles"] for p in locks)  # de longe, somem (Config.FX.Near.Whole)
-    # Task 27: o resto da base que o PlotBuilder troca na hora (a cerca mais pesada, a máquina de dinheiro grande, a moldura da placa do
-    # dono e a esteira; as linhas pintadas e o Quintal são âncoras do gerador e já contam acima)
+    # Task 27: o resto da base que o PlotBuilder troca na hora (a cerca mais pesada, a máquina de dinheiro grande e a
+    # esteira; as linhas pintadas e o Quintal são âncoras do gerador e já contam acima)
     fences = [f"Cerca{n}" for n in range(1, 4)]
     # a esteira do nível (Esteira1 a 15) e a máquina de dinheiro (Maquina1 a 15): cada base mostra uma de cada (a conta usa a mais pesada nas
     # 7). Ficam só no servidor (ModelNames.ServerOnly) e a tela recebe só as das bases: na malha, no pior caso, as 7 mais pesadas
     looks = [[f"{kind}{n}" for n in range(1, 16)] for kind in ("Esteira", "Maquina")]
-    runtime = fences + ["Farm", "PlacaDono", "Porta", "Cofre"] + locks + [name for names in looks
+    runtime = fences + ["Farm", "Porta", "Cofre"] + locks + [name for names in looks
                                                 for name in sorted(names, key=lambda name: -stats[name]["triangles"])[:len(common.MAP["PlotAngles"])]]
-    per_plot += max(stats[f]["triangles"] for f in fences) + stats["PlacaDono"]["triangles"] + stats["Porta"]["triangles"]
+    per_plot += max(stats[f]["triangles"] for f in fences) + stats["Porta"]["triangles"]
     # o miúdo delas (as peças Perto_) só aparece até Config.FX.Near.Far da câmera (mais a folga): nas bases mais longe, sobra a forma grande
     near = re.search(r'^Config\.FX\.Near = \{ Far = (\d+), LowFar = \d+, Margin = (\d+),.*Whole = \{ "Cofre", "Trava" \}', _config(), re.M)
     reach = int(near.group(1)) + int(near.group(2))
@@ -2007,7 +2007,7 @@ def test_swap_triangle_budget(tmp_path):
     As bases: o PlotBuilder põe na hora, em cada um dos 7 terrenos (dentro dos muros), a Casa<n> do nível (o modelo do
     Blender, quando existe), a Porta, o Cofre e uma Trava<Id> por vaga (até 4); não são âncoras do gerador. Pior caso: a casa mais
     pesada e a trava mais pesada em todas as vagas, no lugar de cada terreno; contam em (a), (b) e (c). Task 27: também a cerca mais pesada (Cerca1 a 3), a máquina de dinheiro mais
-    pesada (Maquina1 a 15), a moldura da placa do dono (PlacaDono) e a esteira mais pesada (Esteira1 a 15), em (a), (b) e (c) (em (c), as 7
+    pesada (Maquina1 a 15) e a esteira mais pesada (Esteira1 a 15), em (a), (b) e (c) (em (c), as 7
     mais pesadas de cada, uma por base). De longe (Config.FX.Near) o miúdo das duas, o cofre e as travas somem da tela, e (a) conta assim. A mensagem de erro mostra
     o pior ponto de cada vista ("pior por zona": triângulos, x, z) e o pior de todos ("pior"). Task 35: os bichinhos
     da tela (os bandos de pombos e os caranguejos de Map.Critters e os cachorros e gatos dos pedestres) também contam em (a),
