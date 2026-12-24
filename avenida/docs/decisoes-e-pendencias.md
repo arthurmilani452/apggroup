@@ -946,9 +946,12 @@ O dono apontou dois problemas nas placas das zonas: um cartão escuro que ficava
   desenha uma só (de 2.800 a 7.600 por entrada). No mapa, só com esta frente (a soma com as outras é da junção): malha guardada 521.520 (antes 488.731), pior vista 570.944 (antes 565.894; teto 600.000), tudo ao mesmo
   tempo 1.275.255 (teto 1.300.000), 9.887 peças no arquivo (antes 9.928). **A malha guardada passa do teto antigo de 500.000**: o teste foi a 540.000 nesta frente, e a
   decisão final (aceitar ou cortar) fica para a junção, que soma todas as frentes. Onde cortar primeiro, se precisar: as letras em inglês (7.272) e os bichos.
-- **Com a festa de Natal ligada, a pior vista fica em 599.991, quase no teto de 600.000** (`test_natal_orcamento`; antes desta frente eram 594.941). As entradas 1 e 2 aparecem
+- **Com a festa de Natal ligada, a pior vista fica em 599.991 só com esta frente, quase no teto de 600.000** (`test_natal_orcamento`; antes dela eram 594.941).
+  **Na soma com as outras frentes o teste falha: 607.876.** Os modelos novos que mais pesam nesse lugar são os dez `PosteBairro` (6.870), o `LetreiroPastelaria` (5.758), os
+  dez `PostePraia` (5.180) e o `LetreiroQuiosque` (4.976); as duas entradas somam 7.183 (as antigas, 2.133). Falta decidir onde cortar. As entradas 1 e 2 aparecem
   juntas desse lugar (x = 135) e por isso foram feitas mais leves que as outras: alívio mais forte (`simplify.DISTANCE`), menos no nome (`Model.crisp`), e um teste
-  que não deixa as duas somarem mais de 7.190. Qualquer peça nova perto da entrada da Praia precisa tirar outra de lá.
+  que não deixa as duas somarem mais de 7.190. Qualquer peça nova perto da entrada da Praia precisa tirar outra de lá. O preço do corte é o contorno das letras da PRAIA, mais quadrado que na primeira versão: se sobrar
+  espaço, baixe os `tol` do nome em `arco_praia` (hoje 0,05 e 0,18; eram 0,013 e 0,07).
 - **Falta enviar os seis modelos ao grupo** (ID 0 em `Config.Models`). Enquanto isso, o jogo mostra a reserva: dois pilares, uma trave e a placa com o nome.
 - **Conferido:** os testes do que mudou, as regras em Lune e o selene sem falha; no servidor do Roblox, o `placas_check.py` com os seis modelos de mentira
   (os nomes e os lugares das peças de verdade): a troca, o idioma em cada tela, as frases, nada voando, o que balança e para com menos movimento, o nome aceso de noite e de volta
