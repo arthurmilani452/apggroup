@@ -371,7 +371,7 @@ No teste essas melhorias são **compradas** no painel da base. A esteira de trei
 
 ## 12. Interface
 
-- **HUD:** carteira, fôlego (barra), decodificadores (Comum, Raro e Épico com quantidade), Peças, e um botão **Base** que só funciona dentro do próprio terreno.
+- **HUD:** carteira, fôlego (barra), decodificadores (Comum, Raro e Épico com quantidade), Peças, e um botão **Base** que só funciona dentro do próprio terreno ou perto da própria esteira.
 - **Painel da Base:** Casa, Cercado, Farm, Velocidade e Fôlego, cada um com nível atual, o que o próximo nível dá, o preço e o botão Melhorar. Mostra também o cofre, a renda por segundo e a segurança.
 - **Ferro-Velho** (prompt no balcão da praça): abas **Armas** (comprar e subir estrela), **Pistões** e **Decodificadores** (só o Comum se compra).
 - **Alarme:** faixa vermelha no topo com "Fulano está invadindo sua casa!" e uma seta no mundo apontando para a base.
