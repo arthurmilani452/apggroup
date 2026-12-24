@@ -232,23 +232,26 @@ def sky(k, center, radius, sun_dir, bands, seg=28, tall=0.86, wobble=1.6, flat=F
 
 
 def cloud(k, color, center, at, w, h, seed, mat=NEON):
-    """Nuvem de desenho: um recorte de bolotas que olha para o meio do salão."""
+    """Nuvem de desenho: quatro bolas de tamanhos diferentes que se encostam, com a base quase reta; olha para o meio do salão."""
     rng = random.Random(seed)
-    top = []
-    n = 5
-    for i in range(n):
-        cx = -w / 2 + w * (i + 0.5) / n
-        r = (0.55 + 0.45 * math.sin(math.pi * (i + 0.5) / n)) * h * rng.uniform(0.75, 1.05)
-        for a in (150, 110, 70, 30):
-            top.append((cx + math.cos(math.radians(a)) * w / n * 0.62, math.sin(math.radians(a)) * r))
-    pts = [(-w / 2 - w * 0.06, 0.0)] + top + [(w / 2 + w * 0.06, 0.0), (w * 0.3, -h * 0.16), (-w * 0.25, -h * 0.13)]
+    flip = 1 if seed % 2 else -1
+    balls = sorted((flip * c * w, r * w * rng.uniform(0.92, 1.08)) for c, r in ((-0.36, 0.14), (-0.13, 0.225), (0.16, 0.18), (0.38, 0.12)))
+    tall = h / max(r for _, r in balls)
+    cuts = [180.0]  # os ângulos em que cada bola começa e acaba, no encontro com a vizinha
+    for (a, ra), (b, rb) in zip(balls, balls[1:]):
+        x = ((b * b - rb * rb) - (a * a - ra * ra)) / (2 * (b - a))
+        cuts += [math.degrees(math.acos((x - a) / ra)), math.degrees(math.acos((x - b) / rb))]
+    cuts.append(0.0)
+    pts = []
+    for i, (c, r) in enumerate(balls):
+        a0, a1 = cuts[2 * i], cuts[2 * i + 1]
+        n = max(2, round((a0 - a1) / 27))
+        for j in range(1 if i else 0, n + 1):
+            t = math.radians(a0 + (a1 - a0) * j / n)
+            pts.append((c + r * math.cos(t), r * math.sin(t) * tall))
+    pts += [(pts[-1][0] - w * 0.09, -h * 0.13), (pts[0][0] + w * 0.09, -h * 0.13)]
     A, C = Vector(at), Vector(center)
-    yaw = math.degrees(math.atan2(C.x - A.x, C.z - A.z))
-    q = k.at(at, (0, yaw, 0))
-    # um leque a partir do meio da base: a nuvem tem reentrâncias
-    loops = [[(0, 0, 0), (*pts[j + 1], 0), (*pts[j], 0)] for j in range(len(pts) - 1)]
-    loops.append([(0, 0, 0), (*pts[0], 0), (*pts[-1], 0)])
-    q.faces("Ceu", color, loops, mat)
+    k.at(at, (0, math.degrees(math.atan2(C.x - A.x, C.z - A.z)), 0)).decal("Ceu", color, pts, mat=mat)
 
 
 def bulbs(k, points, step, start=0.6, wire=INK, glow=(WARM,), r=0.24, thick=0.045, label="Neon"):
@@ -465,7 +468,7 @@ def favela(k):
             for t in (0.0, 0.5, 1.0):
                 q.wire("Antena", INK, [(x - 0.95 + t * 0.35, y + 1.5 + t, 0), (x + 0.95 - t * 0.35, y + 1.5 + t, 0)], 0.08, seg=3)
     for x, z, r, seed in ((-27, -50, 2.6, 1), (33, -59, 3.0, 2), (-44, -70, 3.4, 3), (19, -70, 2.6, 4), (43, -48, 2.8, 5), (-17, -60, 2.2, 6)):
-        k.blob("Mato", GREEN, r, pos=(x, ground(x, z) + r * 1.5, z), scale=(1.15, 0.95, 1), sub=1, lumps=0.16, seed=seed)
+        k.blob("Mato", GREEN, r, pos=(x, ground(x, z) + r * 1.5, z), scale=(1.15, 0.95, 1), sub=2, lumps=0.1, seed=seed)
         k.cyl("Tora", WOOD, r * 2.2, 0.35, pos=(x, ground(x, z) + r * 0.3, z), seg=5)
     for i in range(13):  # a escadaria que desce o morro
         x = -13.5 - 1.5 * i
@@ -1452,8 +1455,9 @@ def yard(k):
     far = [(-110, -10), (110, -10), (110, 16), (84, 24), (66, 14), (50, 20), (34, 12), (18, 15), (2, 9), (-14, 14), (-30, 25), (-46, 17), (-64, 26), (-84, 16), (-110, 20)]
     near = [(-110, -10), (110, -10), (110, 10), (88, 15), (64, 9), (42, 13), (20, 7), (-2, 10), (-24, 6), (-48, 12), (-74, 8), (-110, 14)]
     for M in (((0, 0, -120), (0, 0, 0)), ((101, 0, -20), (0, -90, 0)), ((-101, 0, -20), (0, 90, 0))):
-        k.at(*M).decal("Ceu", rgb(50, 96, 140), soft(far, 6.0, 3), mat=NEON)
-        k.at(*M).decal("Ceu", rgb(38, 102, 82), soft(near, 6.0, 3), z=2.5, mat=NEON)
+        steps = 2 if M[0][0] else 3
+        k.at(*M).decal("Ceu", rgb(50, 96, 140), soft(far, 6.0, steps), mat=NEON)
+        k.at(*M).decal("Ceu", rgb(38, 102, 82), soft(near, 6.0, steps), z=2.5, mat=NEON)
     # o pasto sobe até a serra, com faixas de dois verdes
     us, vs = (-104, -62, -44, -32, -22, -10, 4, 18, 32, 44, 66, 104), (10, -14, -30, -44.6, -54, -64, -76, -92, -112)
     for j, (c, d) in enumerate(zip(vs, vs[1:])):
@@ -1485,19 +1489,21 @@ def yard(k):
         q.prism("Telha", TERRA, [(-5, 0), (5, 0), (0, 3.4)], 7.2, pos=(0, 4.8, 0))
         q.box("Janelao", BLUE, (1.5, 3.0, 0.2), pos=(1.6, 1.6, 3.05))
         q.box("Janelao", BLUE, (1.6, 1.6, 0.2), pos=(-1.9, 2.8, 3.05))
-    for x, z, yaw in ((8.5, -63, 200), (-6.5, -68, 20), (31, -66, 160)):
+    for x, z, yaw in ((8.5, -63, 200), (-6.5, -68, 20)):
         v = k.at((x, ground2(x, z) + 0.1, z), (0, yaw, 0), 1.15)
         v.ball("Cerca", WHITE, 1.45, pos=(0, 2.4, 0), scale=(1.35, 0.8, 0.72), seg=8, rings=4)
-        v.box("Cerca", WHITE, (1.3, 1.2, 1.1), pos=(2.1, 3.1, 0))
-        v.box("Focinho", PINK, (0.5, 0.7, 1.0), pos=(3.0, 2.8, 0))
+        v.ball("Cerca", WHITE, 0.78, pos=(2.15, 3.15, 0), scale=(1.05, 0.95, 0.8), seg=7, rings=4)
+        v.ball("Focinho", PINK, 0.5, pos=(2.85, 2.85, 0), scale=(0.8, 0.85, 1.1), seg=6, rings=3)
+        for s_ in (-1, 1):
+            v.faces("Fresta", INK, [[(2.0, 3.6, s_ * 0.45), (2.1, 3.95, s_ * 1.25), (2.3, 3.35, s_ * 0.6)][::d] for d in (1, -1)])
         for a in (-1.15, 1.15):
             for b in (-0.5, 0.5):
                 v.cyl("Fresta", INK, 1.7, 0.24, pos=(a, 0.85, b), seg=3)
         v.ball("Fresta", INK, 0.8, pos=(-0.55, 2.7, 0), scale=(1.0, 0.85, 1.36), seg=6, rings=4)
-    for x, z, r in ((-30, -58, 4.2), (26, -56, 3.4), (-41, -72, 5.0), (38, -70, 4.6), (21, -72, 3.0), (-24, -76, 3.6), (36, -38, 4.2), (-36, -40, 4.4)):
+    for x, z, r, sub_ in ((-30, -58, 4.2, 2), (26, -56, 3.4, 2), (-41, -72, 5.0, 1), (38, -70, 4.6, 1), (21, -72, 3.0, 2), (-24, -76, 3.6, 2), (36, -38, 4.2, 1), (-36, -40, 4.4, 1)):
         y = ground2(x, z)
         k.cyl("Tronco", DWOOD, r * 1.1, r * 0.17, pos=(x, y + r * 0.5, z), seg=6)
-        k.blob("Copa", LEAF, r, pos=(x, y + r * 1.55, z), scale=(1.1, 0.95, 1), sub=1, lumps=0.1, seed=int(x))
+        k.blob("Copa", LEAF, r, pos=(x, y + r * 1.55, z), scale=(1.1, 0.95, 1), sub=sub_, lumps=0.08, seed=int(x))
 
 
 def garden(k):
@@ -1529,7 +1535,7 @@ def garden(k):
     pickets(k.at((-26.2, 0, -33.1), (0, 90, 0)), 8, 1.5)
     # os girassóis, na cerca, dos dois lados do cofre
     for i, (x, h, r_) in enumerate(((-10.6, 5.4, 10), (-12.6, 6.4, -6), (-14.4, 5.0, 8), (10.3, 6.0, -8), (12.2, 5.0, 6), (22.6, 5.8, 10), (24.6, 4.8, -6))):
-        k.wire("Tufo", G_LIGHT, [(x, 0, -43.5), (x + 0.15, h * 0.5, -43.5), (x, h, -43.45)], 0.13, seg=4)
+        k.wire("Tufo", G_LIGHT, [(x, 0, -43.5), (x + 0.15, h * 0.5, -43.5), (x, h, -43.45)], 0.14, seg=3)
         for s_ in (-1, 1):
             k.faces("Tufo", G_LIGHT, [[(x, h * (0.38 + 0.1 * s_), -43.35), (x + s_ * 0.9, h * (0.38 + 0.1 * s_) + 0.15, -43.2), (x + s_ * 1.35, h * (0.38 + 0.1 * s_) + 0.75, -43.2), (x + s_ * 0.35, h * (0.38 + 0.1 * s_) + 0.65, -43.3)][::1 if s_ > 0 else -1]])
         q = k.at((x, h, -43.3), (-10, 0, r_))
@@ -1608,13 +1614,13 @@ def treehouse(k):
     k.add("Tronco", DWOOD, lp.shape_sweep, Matrix.Identity(4), "", points=[(tx, -0.6, tz), (tx, 1.2, tz), (tx + 0.35, 5.0, tz - 0.2), (tx - 0.2, 10.0, tz), (tx, 14.5, tz)], radius=[2.7, 1.75, 1.35, 1.3, 1.6], segments=10, caps=False)
     for a in (20, 95, 170, 250, 320):  # as raízes
         t = math.radians(a)
-        k.wire("Tronco", DWOOD, [(tx + 1.1 * math.cos(t), 1.1, tz + 1.1 * math.sin(t)), (tx + 2.6 * math.cos(t), 0.25, tz + 2.6 * math.sin(t)), (tx + 3.5 * math.cos(t), -0.2, tz + 3.5 * math.sin(t))], 0.42, seg=5)
+        k.wire("Tronco", DWOOD, [(tx + 1.1 * math.cos(t), 1.1, tz + 1.1 * math.sin(t)), (tx + 2.6 * math.cos(t), 0.25, tz + 2.6 * math.sin(t)), (tx + 3.5 * math.cos(t), -0.2, tz + 3.5 * math.sin(t))], 0.44, seg=4)
     for a, b, r_ in (((tx, 11.5, tz), (tx + 7.6, 15.6, tz + 1.8), 0.62), ((tx, 12.2, tz), (tx - 6.0, 16.5, tz + 1.6), 0.6), ((tx, 12.5, tz), (tx + 1.0, 18.5, tz - 2.0), 0.7)):
         k.wire("Tronco", DWOOD, [a, tuple((p + q) / 2 + (0.5 if i == 1 else 0) for i, (p, q) in enumerate(zip(a, b))), b], r_, seg=6)
     # a copa, em bolotas
-    for x, y, z, r, c, sub_, seed in ((0.5, 20.0, -1.4, 7.4, GREEN, 2, 3), (7.2, 18.0, 0.0, 4.9, LEAF, 2, 4), (-6.6, 18.4, 1.0, 4.8, LEAF, 2, 5), (-1.6, 18.0, 4.4, 4.0, GREEN, 2, 6), (3.2, 24.6, -2.4, 5.2, LEAF, 1, 7), (11.0, 20.2, -2.4, 3.8, GREEN, 1, 8)):
+    for x, y, z, r, c, sub_, seed in ((0.5, 20.0, -1.4, 7.4, GREEN, 2, 3), (7.2, 18.0, 0.0, 4.9, LEAF, 2, 4), (-6.6, 18.4, 1.0, 4.8, LEAF, 2, 5), (-1.6, 18.0, 4.4, 4.0, GREEN, 2, 6), (3.2, 24.6, -2.4, 5.2, LEAF, 1, 7), (11.0, 20.2, -2.4, 3.8, GREEN, 2, 8)):
         k.blob("Copa", c, r, pos=(tx + x, y, tz + z), scale=(1.12, 0.84, 1.0), sub=sub_, lumps=0.09, seed=seed)
-    for i, (x, y, z) in enumerate(((9.4, 14.4, 2.8), (7.6, 13.6, 3.4), (5.6, 14.6, 4.2), (3.2, 14.3, 5.6), (1.2, 14.2, 7.2), (-1.4, 14.6, 7.6), (-3.8, 14.6, 5.4), (-6.2, 14.5, 4.6), (-8.8, 15.2, 3.4), (11.6, 16.8, 0.6))):
+    for i, (x, y, z) in enumerate(((9.4, 14.4, 2.8), (7.6, 13.6, 3.4), (5.6, 14.6, 4.2), (3.2, 14.3, 5.6), (1.2, 14.2, 7.2), (-1.4, 14.6, 7.6), (-3.8, 14.6, 5.4), (-6.2, 14.5, 4.6), (-8.8, 15.2, 3.4))):
         k.wire("Tronco", DWOOD, [(tx + x, y + 2.2, tz + z - 0.5), (tx + x, y + 0.7, tz + z)], 0.06, seg=3)
         k.ball("Manga", ORANGE if i % 3 else YELLOW, 0.86, pos=(tx + x, y, tz + z), scale=(0.9, 1.2, 0.9), seg=6, rings=4)
     # o tablado
@@ -1632,7 +1638,7 @@ def treehouse(k):
         k.lathe("Tronco", DWOOD, [(0.27, 0), (0.25, 3.1), (0, 3.6)], pos=(x, y, z), seg=6)
     for h_ in (1.5, 2.8):
         for a, b in (((xa + 0.3, y + h_, zb + 0.1), ((xa + xb) / 2 - 2.2, y + h_, zb + 0.1)), ((xb - 0.3, y + h_, zb + 0.1), (xb - 0.3, y + h_, za + 0.5))):
-            k.wire("Corda", CREAM, sag(a, b, 0.3, 4), 0.1, seg=4)
+            k.wire("Corda", CREAM, sag(a, b, 0.3, 3), 0.11, seg=3)
     # a cabaninha, de ripa colorida e telhado de zinco... de caixote
     h = k.at((-22.6, y + 0.2, -40.4), (0, 24, 0))
     for i in range(5):
@@ -1683,7 +1689,7 @@ def treehouse(k):
         h.wire("Fresta", INK, [(0.5, 0.12, s_ * 0.5), (0.66, 0.02, s_ * 0.4), (0.72, 0.12, s_ * 0.26)], 0.05, seg=3)
     h.ball("Focinho", PINK, 0.13, pos=(0.8, -0.04, 0), seg=5, rings=3)
     for x in (-0.6, 0.7):
-        g.wire("Gato", GREY, [(x, 0.4, 0.5), (x + 0.1, 0.1, 0.85), (x + 0.1, -0.8, 0.85)], 0.25, seg=5)
+        g.ball("Gato", GREY, 0.3, pos=(x + 0.05, -0.12, 0.8), scale=(0.95, 2.7, 0.95), rot=(-10, 0, 0), seg=6, rings=5)
     k.m.spin("Balanca_Rabo", tuple(g.spot(-1.45, 0.55, 0.3)), (0, 0, 1))
     g.tube("Balanca_Rabo", GREY, [(-1.4, 0.55, 0.3), (-1.95, 0.25, 0.75), (-2.0, -1.0, 0.8), (-1.7, -2.0, 0.8), (-2.05, -2.7, 0.8)], 0.2, seg=6)
 
