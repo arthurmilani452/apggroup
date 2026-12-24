@@ -53,8 +53,8 @@ type Scene = {
 	character: Model, root: BasePart, humanoid: Humanoid, phase: string, full: number, openAt: number, openFor: number, lens: number, zoom: number, eye: boolean, undo: { () -> () }, beats: { Beat },
 	look: Look, key: Model?, grip: CFrame, rel: { CFrame },
 }
--- as cores da passagem: a cor cheia, o miolo do corredor, o brilho de fora e a poeirinha
-type Look = { color: Color3, core: Color3, rim: Color3, dust: Color3 }
+-- as cores da passagem: a cor cheia, o miolo do corredor, o brilho de fora e a poeirinha (quem invade não tem: no escuro ela parece estrela)
+type Look = { color: Color3, core: Color3, rim: Color3, dust: Color3? }
 -- a luz que sai de uma porta (a minha e a dos outros)
 type Shine = { folder: Folder, sheet: BasePart, light: PointLight, strips: { BasePart }, def: any, raid: boolean, t0: number, time: number }
 
@@ -186,8 +186,8 @@ function Gate.hide()
 end
 
 -- a poeirinha que sobe pela passagem
-function Gate.motes(t: number, w: number, h: number, show: number, color: Color3)
-	local count = if lowGfx() then S.LowDust else S.Dust
+function Gate.motes(t: number, w: number, h: number, show: number, color: Color3?)
+	local count = if not color then 0 elseif lowGfx() then S.LowDust else S.Dust
 	for i, one in Gate.dust do
 		local dot = one.dot
 		dot.Visible = show > 0.02 and i <= count
@@ -195,7 +195,7 @@ function Gate.motes(t: number, w: number, h: number, show: number, color: Color3
 			local size = math.max(3, h * 0.016 * one.s)
 			dot.Size = UDim2.fromOffset(size, size)
 			dot.Position = UDim2.fromOffset(one.x * w + math.sin(t * 2 + i) * h * 0.02, ((one.y - t * (0.14 + 0.1 * one.s)) % 1) * h)
-			dot.BackgroundColor3, dot.BackgroundTransparency = color, 1 - 0.9 * show
+			dot.BackgroundColor3, dot.BackgroundTransparency = color :: Color3, 1 - 0.9 * show
 		end
 	end
 end
@@ -670,7 +670,8 @@ local function begin(e: Signal, into: boolean)
 		character = character, root = root, humanoid = humanoid, phase = "walk", full = 0, openAt = 0, openFor = 1, lens = camera.FieldOfView,
 		zoom = math.max((camera.CFrame.Position - root.Position - Vector3.new(0, 1.5, 0)).Magnitude, 0.5), eye = not still and not Cutscenes.Busy(), undo = {}, beats = {},
 		look = {
-			color = rgb(if into then def.Color elseif dark then def.Night else def.Day), core = rgb(if not into and dark then def.NightCore else def.Core), rim = rgb(def.Rim), dust = rgb(def.Dust),
+			color = rgb(if into then def.Color elseif dark then def.Night else def.Day), core = rgb(if not into and dark then def.NightCore else def.Core), rim = rgb(def.Rim),
+			dust = if def.Dust then rgb(def.Dust) else nil,
 		},
 		key = nil, grip = door * CFrame.new(1.5, 3.3, 0), rel = {},
 	}

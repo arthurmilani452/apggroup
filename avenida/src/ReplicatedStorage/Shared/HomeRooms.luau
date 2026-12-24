@@ -394,12 +394,12 @@ local function mansion(p: Pen)
 		end
 	end
 	-- o lustre: três anéis de velas
-	p.put("LustreHaste", "Cylinder", { 0, 17.6, -20 }, { 4.6, 0.3, 0.3 }, 0xF0C35A, "Metal", 0, UP)
+	p.put("Balanca_Lustre", "Cylinder", { 0, 17.6, -20 }, { 4.6, 0.3, 0.3 }, 0xF0C35A, "Metal", 0, UP)
 	for ring, def in { { 5.4, 14.4, 12 }, { 3.4, 15.8, 8 } } do
-		p.put("LustreAro", "Cylinder", { 0, def[2] - 0.5, -20 }, { 0.3, def[1] * 2, def[1] * 2 }, 0xF0C35A, "Metal", 0, UP)
+		p.put("Balanca_Lustre", "Cylinder", { 0, def[2] - 0.5, -20 }, { 0.3, def[1] * 2, def[1] * 2 }, 0xF0C35A, "Metal", 0, UP)
 		for i = 1, def[3] do
 			local a = i / def[3] * 2 * math.pi + ring
-			p.put("Vela", "Ball", { math.cos(a) * def[1], def[2] + 0.3, -20 + math.sin(a) * def[1] }, { 0.75, 1.1, 0.75 }, 0xFFE9B0, "Neon")
+			p.put("Balanca_Lustre", "Ball", { math.cos(a) * def[1], def[2] + 0.3, -20 + math.sin(a) * def[1] }, { 0.75, 1.1, 0.75 }, 0xFFE9B0, "Neon")
 		end
 	end
 	plant(p, 21.6, -40.4, 0xF0C35A, 0x3F9A5A, 1.4)
@@ -462,7 +462,7 @@ local MOVES = {
 	{ Gira_Ventilador = { 0, 17.4, -20, 0, 1, 0 }, Balanca_Roupa1 = { 7.4, 8, -56, 1, 0, 0 }, Balanca_Roupa2 = { 10.4, 8, -56, 1, 0, 0 }, Balanca_Roupa3 = { 13.4, 8, -56, 1, 0, 0 }, Balanca_Roupa4 = { 16.4, 8, -56, 1, 0, 0 } },
 	{ Balanca_Pendulo = { 23, 6, -37.5, 0, 0, 1 }, Balanca_Cortina = { 0, 15.8, -43.1, 1, 0, 0 } },
 	{ Gira_Globo = { 0, 15.4, -20, 0, 1, 0 }, Gira_DiscoA = { 15, 3.7, -38.7, 0, 1, 0 }, Gira_DiscoB = { 19.4, 3.7, -38.7, 0, 1, 0 } },
-	{},
+	{ Balanca_Lustre = { 0, 20, -20, 0, 0, 1 } },
 }
 
 function HomeRooms.Moves(level: number): { [string]: { number } }

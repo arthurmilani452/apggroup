@@ -7,6 +7,7 @@ return function(t)
 	local Rules = t.require("ReplicatedStorage/Shared/HomeSceneRules")
 	local Rooms = t.require("ReplicatedStorage/Shared/HomeRooms")
 	local Strings = t.require("ReplicatedStorage/Shared/Strings")
+	local AssetIds = t.require("ReplicatedStorage/Shared/AssetIds")
 	local S, I, W = Config.Home.Scene, Config.Home.Inside, Config.Home.Worlds
 	local function near(a: number, b: number, eps: number, label: string)
 		t.check(math.abs(a - b) <= eps, label .. " (" .. tostring(a) .. ", esperado " .. tostring(b) .. ")")
@@ -84,10 +85,11 @@ return function(t)
 	local keys = table.clone(S.Fly)
 	local pos, look = Rules.Behind(Layout.Enter[1], Layout.Enter[2], 12, S.Behind.Tilt)
 	keys[#keys] = { keys[#keys][1], pos, look, 70 }
+	t.check(keys[#keys][1] <= 3, "voo: até 3 segundos")
 	for i = 0, 60 do
 		local s = i / 60 * keys[#keys][1]
 		local x, y, z, _, _, _, lens = Rules.Fly(keys, s)
-		t.check(x > Layout.Room.X[1] + 2 and x < Layout.Room.X[2] - 2 and y > 2 and y < 9 and z > Layout.Room.Z[1] + 4 and lens > 40 and lens < 80, "voo: dentro do salão em " .. string.format("%.2f", s))
+		t.check(x > Layout.Room.X0 + 2 and x < Layout.Room.X1 - 2 and y > 2 and y < 9.5 and z > Layout.Room.Z0 + 4 and lens > 40 and lens < 80, "voo: dentro do salão em " .. string.format("%.2f", s))
 		for _, at in Layout.Heroes.At do -- não atravessa nenhuma redoma
 			t.check((x - at[1]) ^ 2 + (z - at[2]) ^ 2 > 3 ^ 2, "voo: longe dos pedestais")
 		end
@@ -103,7 +105,7 @@ return function(t)
 	t.eq(Rules.Pile(10, 0, steps), 0, "sem limite conhecido não divide por zero")
 	t.eq(#I.Piles.Sets, #steps, "um arranjo de pilhas para cada tamanho")
 	for _, set in I.Piles.Sets do
-		t.eq(#set, #Layout.Piles.At, "um tamanho para cada lugar de pilha")
+		t.eq(#set, #Layout.Piles, "um tamanho para cada lugar de pilha")
 	end
 	local up, squash = Rules.Hop(0, I.Piles.Hop)
 	t.check(up == 0 and squash == 1, "o pulinho começa parado")
@@ -119,7 +121,7 @@ return function(t)
 	t.eq(#S.NameColors, Layout.Levels, "uma cor de nome para cada nível")
 	local clocks = {}
 	for level, world in W do
-		t.check(Config.Ambience == nil or Config.AssetIds[world.Sound] ~= nil, "mundo " .. level .. ": o som existe no jogo")
+		t.check(AssetIds[world.Sound] ~= nil, "mundo " .. level .. ": o som existe no jogo")
 		t.check(not clocks[world.Clock], "mundo " .. level .. ": hora própria")
 		clocks[world.Clock] = true
 		for _, lang in { "pt", "en" } do

@@ -2287,7 +2287,7 @@ Config.Home.Scene = {
 	Far = 130, LowFar = 60, -- de até quantos studs a porta dos outros abre na tela
 	Wait = 1.6, -- o teleporte não veio até tanto depois da hora: a passagem abre onde a pessoa está (s)
 	Shut = 0.22, -- depois que a pessoa passou, a porta bate (s)
-	Open = { First = 0.42, Short = 0.35, Raid = 0.62, Leave = 0.32, Still = 0.3 }, -- quanto a passagem leva para abrir do outro lado (s)
+	Open = { First = 0.42, Short = 0.28, Raid = 0.62, Leave = 0.28, Still = 0.3 }, -- quanto a passagem leva para abrir do outro lado (s)
 	Own = { -- o dono: a chave, os pistões, a porta e a luz
 		Key = { 0, 0.24 }, Locks = { 0.1, 0.52 }, LockFor = 0.6, Door = { 0.36, 0.88 }, Glow = { 0.36, 0.74 }, Walk = { 0.42, 1 }, Plate = { 0.8, 1 },
 		Open = 1, Step = { -0.6, 3 }, Past = { 0, -2.6 }, Lead = 0.32, -- Lead: a câmera do jogador vira a da cena nesta parte do tempo
@@ -2305,7 +2305,7 @@ Config.Home.Scene = {
 			{ 0, { 5.2, 4.2, 12 }, { 0.4, 3, 1.4 }, 62, 0 }, { 0.4, { 3.9, 1.3, 8 }, { 0.1, 2.9, 0 }, 56, -5 },
 			{ 0.76, { 2, 1.8, 5.6 }, { 0.3, 2.8, -2 }, 52, -7 }, { 1, { 0.6, 2.9, 1.8 }, { 0.4, 2.9, -6 }, 58, -3 },
 		},
-		Color = { 9, 11, 24 }, Core = { 128, 20, 34 }, Rim = { 255, 52, 48 }, Dust = { 150, 164, 220 },
+		Color = { 9, 11, 24 }, Core = { 128, 20, 34 }, Rim = { 255, 52, 48 }, -- (sem poeirinha: no escuro ela parece estrela)
 	},
 	Leave = { -- a volta para a rua, no quadro da porta do salão (o do HomeLayout virado: +Z para dentro dele)
 		Locks = { 0, 0.5 }, LockFor = 0.7, Door = { 0.4, 1 }, Open = 1, -- a porta da rua, por dentro
@@ -2329,17 +2329,19 @@ Config.Home.Scene = {
 	},
 	Red = { Color = { 255, 44, 40 }, Range = 30, Brightness = 5, Every = 0.42 }, -- o alarme: aceso, apagado, a cada tanto (s)
 	Torch = { Color = { 255, 244, 214 }, Range = 60, Brightness = 7, Angle = 42, At = { 0.5, 0.4, -0.9 } }, -- a lanterna, no tronco
-	-- a primeira visita da sessão, no quadro do salão: sai do cofre no palco, passa pelos troféus e para atrás da pessoa. A última chave é a
-	-- câmera de sempre
+	-- a primeira visita da sessão, no quadro do salão: sai do cofre no palco, passa pelos troféus e pela máquina de dinheiro e para atrás da
+	-- pessoa. A última chave é a câmera de sempre
 	Fly = {
 		{ 0, { 5.6, 4.6, -27.6 }, { -0.8, 4.2, -39.5 }, 52 },
-		{ 0.85, { 1.6, 5.6, -24.6 }, { -4.6, 3.7, -36.4 }, 58 },
-		{ 1.65, { -2, 5.7, -17.4 }, { -14.4, 4.8, -20.6 }, 56 },
-		{ 2.75 },
+		{ 0.75, { 2.6, 5.6, -23.8 }, { -4.4, 3.9, -36 }, 57 },
+		{ 1.45, { 0.8, 5.8, -14.5 }, { -13, 4.7, -21.5 }, 56 }, -- os troféus, à esquerda
+		{ 2.35, { 2.6, 8.8, -5.2 }, { 5.2, 4, -26 }, 62 }, -- a máquina de dinheiro, à direita (HomeLayout.Machine), por cima do ombro da pessoa
+		{ 2.95 },
 	},
 	Behind = { Min = 9, Max = 15, Tilt = 13, Lens = 70 }, -- a câmera de sempre, na distância que a pessoa já usava
-	-- o nome do lugar, na primeira vez da sessão: dois segundos ao todo. No voo ele fica embaixo (FlyY), para não tapar os troféus
-	Name = { Y = 0.27, FlyY = 0.8, W = 780, Size = 88, Joke = 30, Tilt = -2, In = 0.25, Hold = 1.5, Out = 0.25 },
+	-- o nome do lugar, na primeira vez da sessão: dois segundos ao todo. Fica no alto (Y), acima do cofre; no voo, embaixo,
+	-- logo acima da faixa preta (FlyY), para não tapar o cofre nem os troféus
+	Name = { Y = 0.2, FlyY = 0.76, W = 780, Size = 88, Joke = 30, Tilt = -2, In = 0.25, Hold = 1.5, Out = 0.25 },
 	NameColors = { { 255, 176, 70 }, { 150, 224, 120 }, { 238, 104, 222 }, { 255, 214, 84 } }, RaidColor = { 255, 92, 78 },
 }
 -- O SALÃO NA TELA (StarterPlayerScripts/HomeInside): o que se mexe lá dentro, o cofre e as pilhas, os troféus, a luz da invasão
@@ -2348,14 +2350,21 @@ Config.Home.Inside = {
 	Turn = 40, -- graus por segundo do que gira (Gira_)
 	Swing = { 6, 0.35 }, -- o que balança (Balanca_): graus e voltas por segundo
 	Blink = { 0.9, 0.28 }, -- o que pisca (Pisca_): de quanto em quanto tempo e quanto fica apagado (s)
-	Lamps = 8, LowLamps = 3, -- no máximo tantas luzes acesas ao mesmo tempo
+	Lamps = 9, LowLamps = 3, -- no máximo tantas luzes do cenário acesas ao mesmo tempo (as primeiras: a entrada, a máquina e o cofre)
+	Door = { At = { 0, 9.5, 2.5 }, Range = 26, Brightness = 1.1 }, -- a luz da entrada: quem chega não fica só uma sombra de costas
+	Machine = { Out = 6, Up = 9, Range = 22, Brightness = 1.5, Color = { 255, 240, 214 } }, -- a do canto da máquina de dinheiro (HomeLayout.Machine), na frente dela
+	Borrow = 15, -- o salão que outra cena pediu (HomeInside.Show) e ninguém devolveu sai sozinho depois de tanto (s)
 	Piles = { Steps = { 0.0001, 0.25, 0.55, 0.85 }, Sets = { { 1, 1, 0, 0 }, { 2, 2, 1, 1 }, { 3, 3, 2, 2 }, { 3, 3, 3, 3 } }, Hop = { Time = 0.42, High = 0.7, Squash = 0.22 } },
-	Hero = { Turn = 24, Fit = { 2.5, 2.7, 2.5 }, Middle = 1.18, Lift = 0.35, Bob = 0.12, Plate = 30, Far = 34, Glass = 0.82 }, -- o troféu na redoma: graus por segundo, a caixa em que cabe
+	Hero = {
+		Turn = 24, Fit = { 2.5, 2.7, 2.5 }, Middle = 1.18, Lift = 0.35, Bob = 0.12, Plate = 30, Far = 34, Glass = 0.82,
+		Light = { Out = 1.5, Up = 5, Range = 11, Brightness = 1.1, Color = { 255, 226, 168 } },
+	}, -- o troféu na redoma: graus por segundo, a caixa em que cabe, e a luzinha de cada um
 	Shade = { 38, 44, 74 }, -- a sombra do pedestal vazio
 	-- invadindo é sempre de madrugada, em qualquer casa: as luzes caem para tanto (Dim) e sobram a lanterna, a lua e o vermelho do alarme
 	Raid = { Clock = 1.2, Dim = 0.25, Brightness = 0.8, Ambient = { 50, 54, 98 }, Outdoor = { 62, 68, 124 }, Shift = { 96, 112, 210 }, Tint = { 220, 226, 255 },
 		Air = { Density = 0.3, Haze = 1, Glare = 0, Offset = 0, Color = { 60, 68, 128 }, Decay = { 24, 26, 60 } } },
 	Zoom = 26, -- lá dentro a câmera não passa de tantos studs
+	Near = 26, -- a até tantos studs da porta de casa o salão já vai sendo montado
 	Roof = 6, -- a laje que faz sombra, tantos studs acima do teto (a cúpula da mansão sobe 5)
 	Hop = 1.2, Chime = 0.25, -- entrou dinheiro: as pilhas pulam no máximo a cada tantos segundos, e o volume das notas
 	Wall = 1.2, -- a peça a até tanto da parede some quando a câmera passa para trás dela

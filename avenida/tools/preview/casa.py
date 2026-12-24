@@ -84,6 +84,13 @@ def moving(level, data, t):
     return out
 
 
+STAGE = (2, 4, 7, 10)  # a máquina de cada foto: uma do tamanho da casa
+
+
+def machine(layout):
+    return layout.get("Machine") or {"X": 18.2, "Z": -23.5, "Yaw": 180, "Scale": 0.76}
+
+
 def dress(data, heroes, level, model, t, behind=False):
     """O que o HomeInside põe no salão: o cofre, as pilhas, os pedestais com os troféus e a estante. behind = a câmera está atrás da parede da porta."""
     L, swaps, parts, lights = data["fixed"]["layout"], [], [], []
@@ -105,6 +112,8 @@ def dress(data, heroes, level, model, t, behind=False):
             parts.append(abertura.part(5, cf, (1.36, 0.58, 0.86), "57C976" if a % 3 else "45B566", radius=0.08))
             parts.append(abertura.part(5, cf, (0.42, 0.62, 0.9), "FFF1C9", radius=0.05))
     put("Estante", place(L["Shelf"]["X"], 0.0, L["Shelf"]["Z"], 0, L["Shelf"]["Yaw"]))
+    m = machine(L)  # a máquina de dinheiro (a Built.Mint, posta pelo servidor)
+    put("Maquina%d" % STAGE[level - 1], place(m["X"], 0, m["Z"], 0, m["Yaw"]), m["Scale"])
     H = data["fixed"]["inside"]["Hero"]
     for i, (x, z) in enumerate(L["Heroes"]["At"]):
         top = L["Heroes"]["Top"]
@@ -119,7 +128,8 @@ def dress(data, heroes, level, model, t, behind=False):
         if item:
             lift = top + H["Lift"] + math.sin(t * 1.6 + i) * H["Bob"]
             put(item["name"], mul(place(x, lift, z, 0, t * H["Turn"] + i * 40), place(*[-v * item["scale"] for v in item["base"]])), item["scale"])
-        lights.append([x + 1.5, top + 5, z, 0xFFE2A8, 11, 1.1])
+        glow = H["Light"]
+        lights.append([x + glow["Out"], top + glow["Up"], z, int("".join("%02x" % c for c in glow["Color"]), 16), glow["Range"], glow["Brightness"]])
     return swaps, parts, lights
 
 
@@ -154,7 +164,7 @@ def door_shape(size, x0, y0, wide, tall, radius, round_all=False):
 def motes(photo, t, count, show, color):
     """A poeirinha da passagem (HomeScene, Gate.motes)."""
     w, h = photo.size
-    if show <= 0.02:
+    if show <= 0.02 or not color:  # quem invade não tem poeirinha
         return photo
     layer = Image.new("L", photo.size, 0)
     draw = ImageDraw.Draw(layer)
@@ -191,7 +201,7 @@ def gate_close(photo, p, rect, scene, t):
     for come in sorted(((i / ring["Count"] + t * ring["Speed"]) % 1 for i in range(1, ring["Count"] + 1)), reverse=True):  # a do fundo por cima
         k = ring["From"] ** (1 - come)
         door(min(wide, tall * 0.62) * k, tall * k, blend(scene["Core"], scene["Color"], come), alpha)
-    return motes(photo, t, scene["Count"], max(0, min(1, (p - 0.55) / 0.35)), scene["Dust"])
+    return motes(photo, t, scene["Count"], max(0, min(1, (p - 0.55) / 0.35)), scene.get("Dust"))
 
 
 def gate_open(photo, row, scene, opts, t):
@@ -211,7 +221,7 @@ def gate_open(photo, row, scene, opts, t):
         else:
             dw, dh = int(wide * size), int(tall * size)
             tint(photo, ImageChops.invert(door_shape(photo.size, int(x - dw / 2), int(y - dh / 2), dw, dh, dw * ROUND)), blend(scene["Core"], scene["Color"], mix), 1)
-    return motes(photo, t, scene["Count"], 1 - row["open"], scene["Dust"])
+    return motes(photo, t, scene["Count"], 1 - row["open"], scene.get("Dust"))
 
 
 def overlay(photo, row, data, frame, home, opts):
@@ -221,12 +231,6 @@ def overlay(photo, row, data, frame, home, opts):
     k = min(w / 1280, h / 720) if w > h else w / 620
     photo = photo.convert("RGB")
     raid = opts["kind"] == "Raid"
-    if raid and row["where"] == "dentro":
-        edge = Image.new("L", (64, 64), 0)
-        for i in range(64):
-            for j in range(64):
-                edge.putpixel((i, j), int((150 if row["red"] else 40) * min(1, max(0, 1 - i / 12, 1 - (63 - i) / 12, 1 - j / 14, 1 - (63 - j) / 14))))
-        photo.paste(Image.new("RGB", size, (255, 40, 40)), (0, 0), edge.resize(size, Image.BILINEAR))
     if row["where"] == "fora" and row["plate"] > 0:
         corners = [abertura.project(photo, frame, mul(home, place(DOOR[0] + x, y, DOOR[2]))[:3]) for x in (-2, 2) for y in (0.4, 6.4)]
         xs, ys = [c[0] for c in corners], [c[1] for c in corners]
@@ -283,7 +287,7 @@ def title(photo, row, data, opts, k):
     tag.putalpha(tag.getchannel("A").point(lambda v: int(v * max(0, show))))
     photo = photo.convert("RGBA")
     slide = -0.12 * w * (1 - min(1, t / (N["In"] * 1.6))) ** 3
-    photo.alpha_composite(tag, (max(0, int(w / 2 - tag.width / 2 + slide)), int(h * (N["Y"] if raid or opts["back"] else N["FlyY"]) - 60 * k)))
+    photo.alpha_composite(tag, (max(0, int(w / 2 - tag.width / 2 + slide)), int(h * (N["Y"] if raid or opts["back"] else N["FlyY"]) + 12 * k - tag.height / 2)))
     return photo.convert("RGB")
 
 
@@ -365,7 +369,8 @@ def inside(row, data, heroes, sizes, pose, opts, camera=None):
         parts.append(abertura.part(1, place(*at), size, rgb(data["fixed"]["inside"]["Edge"]), "SmoothPlastic", 0, 0))
     frame = dict(pos=e[:3], look=e[3:6], fov=e[6] if len(e) > 6 else 70, roll=0, parts=parts, swaps=swaps, lights=lights, puffs=[], cones=[], spots=[])
     if raid:
-        frame["lights"] = [[-20, 15, -36, 0xFF2C28, 40, 1.8 if row["red"] else 0.05], [20, 15, -14, 0xFF2C28, 40, 1.6 if row["red"] else 0.05]]
+        dim = data["fixed"]["inside"]["Raid"]["Dim"]
+        frame["lights"] = [[*v[:5], v[5] * dim] for v in lights] + [[-20, 15, -36, 0xFF2C28, 40, 1.8 if row["red"] else 0.05], [20, 15, -14, 0xFF2C28, 40, 1.6 if row["red"] else 0.05]]
         a, b = [0.9, 3.6, -6.2], [0, 3.4, -39]
         frame["spots"].append({"from": a, "to": b, "color": "FFF4D6", "power": 420, "angle": 19})
         frame["cones"].append({"from": a, "to": [0, 3.4, -30], "r0": 0.3, "r1": 8, "color": "FFF4D6", "alpha": 0.05, "end": 0.0})
@@ -379,15 +384,19 @@ def scene_of(base, data, opts):
     dim = data["fixed"]["inside"]["Raid"]["Dim"] if raid else 1
     out = {k: (v if k in ("lighting", "zones", "marks", "weather") else [] if isinstance(v, list) else None) for k, v in base.items()}
     out["parts"] = hall(data, opts["model"])
-    rows = data["lights"]
+    door = data["fixed"]["inside"]["Door"]
+    spot, m = data["fixed"]["inside"]["Machine"], machine(data["fixed"]["layout"])
+    corner = [m["X"] - spot["Out"], spot["Up"], m["Z"], spot["Range"], spot["Brightness"], *spot["Color"]]
+    rows = [[*door["At"], door["Range"], door["Brightness"], *W["Lamp"]], corner] + data["lights"]
     if opts["model"]:  # como o HomeInside: uma em cima do cofre e as lâmpadas (Luz_) do cenário
         tone = W["Lamp"]
-        rows = [[0, 12, -35, 30, 1.5, *tone]]
+        rows = [*rows[:2], [0, 12, -35, 30, 1.5, *tone]]
         for part, at in (facts("CasaDentro%d" % opts["level"]).get("part_centers") or {}).items():
             if part.startswith("Luz_"):
                 c = part.split("_")[2]
                 rows.append([at[0], at[1] - 0.6, at[2], 24, 1.1, *(int(c[k:k + 2], 16) for k in (0, 2, 4))])
-        rows += [[x, y, z, 28, 1.1, *tone] for x, y, z in ((-14, 13, -20), (16, 13, -18), (0, 14, -10))][:max(0, 4 - len(rows))]
+        rows += [[x, y, z, 28, 1.1, *tone] for x, y, z in ((-14, 13, -20), (16, 13, -18), (0, 14, -10))][:max(0, 6 - len(rows))]
+        rows = rows[:data["fixed"]["inside"]["Lamps"]]
     out["lights"] = [[v[0], v[1], v[2], int(v[5]) << 16 | int(v[6]) << 8 | int(v[7]), v[3], v[4] * dim] for v in rows]
     L = json.loads(json.dumps(base["lighting"]))
     hexa = lambda c: int(c[0]) << 16 | int(c[1]) << 8 | int(c[2])  # noqa: E731

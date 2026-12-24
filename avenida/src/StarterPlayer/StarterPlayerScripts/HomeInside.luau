@@ -14,8 +14,15 @@
 	  HomeInside.Frame(base) -> CFrame?          o quadro do salão dessa base (o do HomeLayout)
 	  HomeInside.Prepare(base, nível)            monta escondido, enquanto a porta abre (o HomeScene chama)
 	  HomeInside.Now() -> base?                  em qual salão a tela está
+	  Para outro módulo mostrar o salão com a pessoa na rua (a cena da máquina de dinheiro nova):
+	  HomeInside.Show(base, nível?) -> bool      põe na tela o salão dessa base, com o cofre, os troféus e a luz dele; false = não deu (a pessoa está dentro
+	                                             de outra casa). Quem chama termina com o Hide; esquecido, ele sai sozinho em Inside.Borrow segundos
+	  HomeInside.Hide()                          tira o que o Show pôs e devolve a luz de antes; com a pessoa dentro de casa não faz nada
+	  HomeInside.Shown(base) -> bool             o salão dessa base está na tela agora (de quem entrou ou do Show)?
+	  HomeInside.Changed:Connect(fn(base, bool)) um salão entrou na tela ou saiu dela
 ]]
 
+local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -52,12 +59,15 @@ type Lamp = { light: PointLight, bright: number }
 type Pile = { at: CFrame, size: number, models: { [number]: Model }, shown: Model?, rel: { CFrame }, parts: { BasePart } }
 type Hero = { at: CFrame, big: number, item: string?, folder: Instance, parts: { BasePart }, rel: { CFrame }, base: CFrame, label: TextLabel, phase: number }
 type Room = {
-	index: number, level: number, plot: Instance, frame: CFrame, folder: Folder, raid: boolean, movers: { Mover }, blinkers: { Blinker }, lamps: { Lamp }, bulbs: Blinker,
+	index: number, level: number, plot: Instance, frame: CFrame, folder: Folder, raid: boolean, movers: { Mover }, blinkers: { Blinker }, lamps: { Lamp }, shows: { Lamp },
+	bulbs: Blinker,
 	walls: { [string]: { BasePart } }, hidden: { [string]: boolean }, piles: { Pile }, heroes: { Hero }, vault: number, hopAt: number, hopHigh: number, alarm: { PointLight },
 	torch: SpotLight?, links: { RBXScriptConnection }, step: RBXScriptConnection?, t: number, still: boolean, tight: number,
 }
 
 local room: Room? = nil -- o salão na tela
+local borrowed: number? = nil -- foi o Show que pôs (a hora em que pôs): a pessoa está na rua
+local changed = Instance.new("BindableEvent")
 local kept: Room? = nil -- o último montado, guardado fora do mundo: voltar para a mesma casa não monta de novo
 local veiled: { [Player]: boolean } = {} -- quem está em outra casa e não aparece aqui
 local saved: { [Instance]: { [string]: any } } = {} -- a luz de antes de entrar
@@ -103,8 +113,14 @@ function HomeInside.Frame(index: number): CFrame?
 	return if anchors then anchors.CFrame * CFrame.new(0, Layout.Up, Layout.DoorZ) else nil
 end
 
+HomeInside.Changed = changed.Event
+
 function HomeInside.Now(): number?
 	return if room then (room :: Room).index else nil
+end
+
+function HomeInside.Shown(index: number): boolean
+	return HomeInside.Now() == index
 end
 
 ---------------------------------------------------------------------
@@ -248,33 +264,38 @@ local function holder(target: Room, name: string, at: Vector3): Attachment
 	return point
 end
 
-local function lamp(target: Room, at: Vector3, range: number, bright: number, color: Color3)
-	if #target.lamps >= I.Lamps then
+local function lamp(target: Room, list: { Lamp }, at: Vector3, range: number, bright: number, color: Color3)
+	if #list >= I.Lamps then
 		return
 	end
 	local light = Instance.new("PointLight")
 	light.Range, light.Brightness, light.Color, light.Shadows = range, bright, color, false
 	light.Parent = holder(target, "Lamp", at)
-	table.insert(target.lamps, { light = light, bright = bright })
+	table.insert(list, { light = light, bright = bright })
 end
 
 local function lamps(target: Room, simple: boolean)
+	local all, tone, D = target.lamps, rgb(Config.Home.Worlds[target.level].Lamp), I.Door
+	lamp(target, all, Vector3.new(D.At[1], D.At[2], D.At[3]), D.Range, D.Brightness, tone)
+	local spot, glow = LAYOUT.Machine, I.Machine
+	if spot then -- o canto da máquina de dinheiro: a luz na frente dela, do lado do meio do salão
+		lamp(target, all, Vector3.new(spot.X - glow.Out, glow.Up, spot.Z), glow.Range, glow.Brightness, rgb(glow.Color))
+	end
 	local list = LAYOUT.Lights and LAYOUT.Lights[target.level] or if simple then Rooms.Lights(target.level) else nil
 	if list then
 		for _, row in list do
-			lamp(target, Vector3.new(row[1], row[2], row[3]), row[4], row[5], Color3.fromRGB(row[6], row[7], row[8]))
+			lamp(target, all, Vector3.new(row[1], row[2], row[3]), row[4], row[5], Color3.fromRGB(row[6], row[7], row[8]))
 		end
 		return
 	end
 	-- uma sempre em cima do cofre, e as lâmpadas do próprio cenário (Luz_)
-	local tone = rgb(Config.Home.Worlds[target.level].Lamp)
-	lamp(target, Vector3.new(0, 12, -35), 30, 1.5, tone)
+	lamp(target, all, Vector3.new(0, 12, -35), 30, 1.5, tone)
 	for _, part in target.bulbs.parts do
-		lamp(target, target.frame:PointToObjectSpace(part.Position) - Vector3.new(0, 0.6, 0), 24, 1.1, part.Color)
+		lamp(target, all, target.frame:PointToObjectSpace(part.Position) - Vector3.new(0, 0.6, 0), 24, 1.1, part.Color)
 	end
 	for _, at in { { -14, 13, -20 }, { 16, 13, -18 }, { 0, 14, -10 } } do -- cenário sem lâmpada: o salão não fica escuro
-		if #target.lamps < 4 then
-			lamp(target, Vector3.new(at[1], at[2], at[3]), 28, 1.1, tone)
+		if #all < 6 then
+			lamp(target, all, Vector3.new(at[1], at[2], at[3]), 28, 1.1, tone)
 		end
 	end
 end
@@ -488,6 +509,8 @@ local function pedestal(target: Room, i: number, x: number, z: number)
 	local label = UI.create("TextLabel", {
 		Name = "Item", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Font = UI.TitleFont, TextScaled = true, Text = "?", TextColor3 = Color3.new(1, 1, 1), Parent = gui,
 	}, { UI.create("UITextSizeConstraint", { MaxTextSize = I.Hero.Plate, MinTextSize = 12 }) })
+	local shine = I.Hero.Light
+	lamp(target, target.shows, Vector3.new(x + shine.Out, HEROES.Top + shine.Up, z), shine.Range, shine.Brightness, rgb(shine.Color))
 	local folder = Instance.new("Folder")
 	folder.Name = "Trophy" .. i
 	folder.Parent = target.folder
@@ -511,7 +534,7 @@ local function build(index: number, level: number): Room?
 	folder.Name = "AvenidaHome"
 	piece("Stand", "Block", Vector3.one * 0.2, Color3.new(), "SmoothPlastic", 1, frame * CFrame.new(0, 1, -20), folder) -- onde as lâmpadas ficam presas
 	local fresh: Room = {
-		index = index, level = level, plot = plot, frame = frame, folder = folder, raid = false, movers = {}, blinkers = {}, lamps = {}, bulbs = { parts = {}, colors = {}, materials = {}, phase = 0, on = true },
+		index = index, level = level, plot = plot, frame = frame, folder = folder, raid = false, movers = {}, blinkers = {}, lamps = {}, shows = {}, bulbs = { parts = {}, colors = {}, materials = {}, phase = 0, on = true },
 		walls = {}, hidden = {}, piles = {}, heroes = {}, vault = math.huge, hopAt = 0, hopHigh = 0, alarm = {}, torch = nil, links = {}, step = nil, t = 0, still = false, tight = 0,
 	}
 	local ready = FX.Prop("CasaDentro" .. level)
@@ -569,8 +592,14 @@ local function ready(index: number, level: number): Room?
 	end
 	discard(kept)
 	kept = nil
-	kept = build(index, level)
-	return kept
+	local fresh = build(index, level)
+	kept = fresh
+	if fresh then -- as malhas já vão chegando antes de o salão aparecer
+		task.spawn(function()
+			pcall(ContentProvider.PreloadAsync, ContentProvider, { fresh.folder })
+		end)
+	end
+	return fresh
 end
 
 local function levelOf(index: number): number
@@ -584,6 +613,19 @@ function HomeInside.Prepare(index: number, level: number?)
 		local ok, err = pcall(ready, index, math.clamp(math.floor(level or levelOf(index)), 1, Layout.Levels))
 		if not ok then
 			warn("[HomeInside]", err)
+		end
+	end
+end
+
+-- chegou perto da porta da casa dele: o salão já fica montado, para a cena não engasgar na hora de abrir
+local function near()
+	local index = tonumber(player:GetAttribute("Plot"))
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local frame = if index then HomeInside.Frame(index) else nil
+	if index and frame and root and root:IsA("BasePart") then
+		local at = (frame * CFrame.new(0, -Layout.Up, -Layout.DoorZ - 2)):PointToObjectSpace(root.Position)
+		if at.Magnitude < I.Near then
+			HomeInside.Prepare(index)
 		end
 	end
 end
@@ -672,10 +714,14 @@ local function light(one: Blinker, on: boolean)
 end
 
 local function dress(target: Room)
-	local count = if lowGfx() then I.LowLamps else I.Lamps
+	local low, dim = lowGfx(), if target.raid then I.Raid.Dim else 1
 	for i, one in target.lamps do
-		one.light.Enabled = i <= count
-		one.light.Brightness = one.bright * (if target.raid then I.Raid.Dim else 1)
+		one.light.Enabled = i <= (if low then I.LowLamps else I.Lamps)
+		one.light.Brightness = one.bright * dim
+	end
+	for _, one in target.shows do -- a luzinha de cada troféu
+		one.light.Enabled = not low
+		one.light.Brightness = one.bright * dim
 	end
 	light(target.bulbs, not target.raid)
 end
@@ -780,7 +826,7 @@ end
 
 local function close()
 	local old = room
-	room = nil
+	room, borrowed = nil, nil
 	if not old then
 		return
 	end
@@ -803,15 +849,17 @@ local function close()
 		player.CameraMaxZoomDistance = zoomBefore
 		zoomBefore = nil
 	end
+	changed:Fire(old.index, false)
 end
 
-local function open(index: number)
+-- visit = a pessoa está lá dentro; senão é só a câmera de uma cena (o Show), e o corpo dela continua na rua
+local function open(index: number, level: number, visit: boolean)
 	close()
-	local target = ready(index, levelOf(index))
+	local target = ready(index, level)
 	if not target then
 		return
 	end
-	room = target
+	room, borrowed = target, if visit then nil else os.clock()
 	target.raid = target.plot:GetAttribute("Owner") ~= player.UserId
 	target.still = UI.lessMotion() or lowGfx()
 	target.hopHigh = 0
@@ -823,8 +871,10 @@ local function open(index: number)
 	walls(target)
 	torch(target)
 	mapSignals(false)
-	zoomBefore = player.CameraMaxZoomDistance
-	player.CameraMaxZoomDistance = math.min(player.CameraMaxZoomDistance, S.Behind.Max) -- chega de perto; logo depois já dá para afastar mais (o Tick)
+	if visit then
+		zoomBefore = player.CameraMaxZoomDistance
+		player.CameraMaxZoomDistance = math.min(player.CameraMaxZoomDistance, S.Behind.Max) -- chega de perto; logo depois já dá para afastar mais (o Tick)
+	end
 	target.tight = 0
 	table.insert(target.links, target.plot:GetAttributeChangedSignal("Vault"):Connect(function()
 		money(target, false)
@@ -838,15 +888,36 @@ local function open(index: number)
 			warn("[HomeInside]", err)
 		end
 	end)
+	changed:Fire(index, true)
 end
 
 local function sync()
 	local at = tonumber(player:GetAttribute("HomeIn"))
-	if at ~= HomeInside.Now() then
-		if at then
-			open(at)
-		else
-			close()
+	if at and (borrowed or at ~= HomeInside.Now()) then
+		open(at, levelOf(at), true)
+	elseif not at and room and (not borrowed or os.clock() - borrowed > I.Borrow) then
+		close()
+	end
+end
+
+function HomeInside.Show(index: number, level: number?): boolean
+	if not Config.Home.On or (player:GetAttribute("HomeIn") ~= nil and not HomeInside.Shown(index)) then
+		return false
+	end
+	if player:GetAttribute("HomeIn") == nil then
+		local ok, err = pcall(open, index, math.clamp(math.floor(level or levelOf(index)), 1, Layout.Levels), false)
+		if not ok then
+			warn("[HomeInside]", err)
+		end
+	end
+	return HomeInside.Shown(index)
+end
+
+function HomeInside.Hide()
+	if borrowed then
+		local ok, err = pcall(close)
+		if not ok then
+			warn("[HomeInside]", err)
 		end
 	end
 end
@@ -874,8 +945,8 @@ function HomeInside.Tick()
 	if not target then
 		return
 	end
-	if target.level ~= levelOf(target.index) then -- comprou a casa nova: o salão novo aparece em volta
-		open(target.index)
+	if not borrowed and target.level ~= levelOf(target.index) then -- comprou a casa nova: o salão novo aparece em volta
+		open(target.index, levelOf(target.index), true)
 		return
 	end
 	local still = UI.lessMotion() or lowGfx()
@@ -921,6 +992,7 @@ function HomeInside.Start()
 		turn += 1
 		if turn % 5 == 0 then
 			pcall(others)
+			pcall(near)
 		end
 		task.wait(I.Tick)
 	end
