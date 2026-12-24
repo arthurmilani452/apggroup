@@ -665,7 +665,7 @@ O dono jogou no celular e mandou uma foto do primeiro roubo: uma placa amarela g
 - **Conferido no ar:** o código igual ao do arquivo (158 de 158 scripts) e as 29 conferências ao vivo de `tools/smoke`.
 - **Não conferido:** o conserto num celular de verdade.
 
-## Começo mais rápido (24/12/2026, pronto para mostrar, ainda não publicado)
+## Começo mais rápido (24/12/2026, publicado na versão 403 do lugar)
 
 Para quem é novo: velocidade 30 até a primeira entrega e 20 notas no chão, da base até o caixa da Pastelaria. O primeiro roubo fica pronto em 29,9 a 30,9 s depois de entrar, conforme a base (antes, 40,3 a 42,2 s): 15 s de abertura, 356 a 387 studs de corrida e 3 s segurando o caixa. A primeira entrega sai entre 45,7 e 48,1 s. Os números ficam em `Config.Start`; as contas, em `Shared/StartRules`; o servidor, em `Game/Newcomer`; a tela, em `StartTrail`.
 
@@ -675,5 +675,6 @@ Para quem é novo: velocidade 30 até a primeira entrega e 20 notas no chão, da
 - **Decisão V4: as notas ficam em cobra** (até 4 studs do meio, só nos trechos retos): em linha reta, o corpo escondia a fila inteira.
 - **Decisão V5: a porta da Pastelaria abre a 20 studs** (`Config.ShopDoors.TutorialReach`) para quem está no tutorial. Com os 8 de antes, ele bateria no vidro correndo a 30.
 - O modelo `NotaChao` foi enviado ao grupo em 24/12/2026, com o sim do dono, e abre na experiência do jogo (ID em `Config.Models`). Se um dia ele não carregar, o jogo usa uma nota de peças do mesmo tamanho.
+- **Publicado com o sim do dono (24/12/2026, 13h39 de Brasília, versão 403 do lugar 72045209584971).** O código no ar é igual ao do arquivo, script por script.
 - **Conferido no servidor do Roblox:** o turbo ligando e desligando, as notas pagas uma vez só, o pulo de lugar, a porta, a abertura, as telas (pílula e TURBO sem encostar em nada) e os 140 lugares das notas no mapa, nas sete bases. O `comeco_check.py` roda o começo inteiro, com o servidor e a tela ligados um no outro.
 - **Não conferido:** nenhum jogador de verdade correu a trilha; ninguém ouviu o som das notas; nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido.
