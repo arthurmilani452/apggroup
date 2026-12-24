@@ -75,19 +75,28 @@ def rua():
 def test_sidewalk_has_paving_texture(rua):
     """Toda placa da calçada (Sidewalk, zonas 1 a 8) leva uma Texture "Ladrilho" na face de cima com a imagem do ladrilho
     enviada ao grupo (o ID no Shared/AssetIds), repetida a cada PAVING_TILE studs e tingida na cor da placa (a imagem é
-    quase branca: as placas continuam nos dois tons). A placa continua igual: colide e é a mesma peça de antes."""
+    quase branca: as placas continuam nos dois tons), ou com a calçada desenhada da zona (ruas.GROUND), que já vem com as cores
+    dela. A placa continua igual: colide e é a mesma peça de antes."""
     ids = build.read_asset_ids()
     assert world.PAVING in ids, "a imagem do ladrilho não foi enviada (falta o ID no AssetIds.luau)"
+    import ruas
+    art = {ids[g["walk"]["image"]]: g["walk"]["tile"] for g in ruas.GROUND.values() if g["walk"]["image"]}
+    drawn = set()
     walks = _named(rua, "Sidewalk")
     assert len(walks) == 2 * (world.BARRIER_X - world.X0) // 20 + 2 * (ZONES - 5), len(walks)
     for p in walks:
         (tex,) = [c for c in p.children if c.cls == "Texture"]
         assert tex.name == "Ladrilho" and tex.props["Face"].value == 1  # Enum.NormalId.Top
-        assert tex.props["StudsPerTileU"] == tex.props["StudsPerTileV"] == world.PAVING_TILE
-        assert tex.props["Texture"].url == ids[world.PAVING]
         c = tex.props["Color3"]
-        assert tuple(round(v * 255) for v in (c.r, c.g, c.b)) == _rgb(p)
+        tint = tuple(round(v * 255) for v in (c.r, c.g, c.b))
+        if tex.props["Texture"].url in art:
+            assert (tex.props["StudsPerTileU"], tex.props["StudsPerTileV"]) == art[tex.props["Texture"].url] and tint == (255, 255, 255)
+            drawn.add(tex.props["Texture"].url)
+        else:
+            assert tex.props["StudsPerTileU"] == tex.props["StudsPerTileV"] == world.PAVING_TILE
+            assert tex.props["Texture"].url == ids[world.PAVING] and tint == _rgb(p)
         assert p.props.get("CanCollide") is not False and _size(p)[1] == pytest.approx(decor.SIDEWALK - decor.FLOOR)
+    assert drawn == set(art), "falta uma calçada desenhada no mapa"
 
 
 def test_sidewalk_texture_needs_its_image():

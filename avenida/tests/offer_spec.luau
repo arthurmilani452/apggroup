@@ -17,7 +17,7 @@ return function(t)
 		return out
 	end
 
-	-- uma loja de mentira, com número em tudo: a de verdade tem os itens novos com Id 0
+	-- uma loja de mentira, com número em tudo
 	local function open(): any
 		local cfg = copy(S)
 		local id = 100
@@ -30,13 +30,19 @@ return function(t)
 		return cfg
 	end
 
-	-- hoje, com os itens novos sem ID, a oferta só fala do que existe
+	-- com os itens novos sem ID, a oferta só fala do que existe
 	do
 		local memory = R.New(0)
-		t.eq(R.Pick(S, memory, {}, "Delivery", 5000), "Vip", "hoje, com os itens novos sem ID, a oferta só fala do que existe")
-		t.eq(R.Pick(S, memory, {}, "Tread", 5000), nil, "hoje, com os itens novos sem ID, a oferta só fala do que existe")
-		t.eq(R.Pick(S, memory, {}, "Home", 5000), "Party", "hoje, com os itens novos sem ID, a oferta só fala do que existe")
-		t.eq(R.Pick(S, memory, { Vip = true }, "Delivery", 5000), nil, "hoje, com os itens novos sem ID, a oferta só fala do que existe")
+		local S = open()
+		for key, item in S.Items do
+			if (item.Kind == "Pass" or item.Kind == "Product") and key ~= "Vip" and key ~= "Skate" and key ~= "Party" then
+				item.Id = 0
+			end
+		end
+		t.eq(R.Pick(S, memory, {}, "Delivery", 5000), "Vip", "com os itens novos sem ID, a oferta só fala do que existe")
+		t.eq(R.Pick(S, memory, {}, "Tread", 5000), nil, "com os itens novos sem ID, a oferta só fala do que existe")
+		t.eq(R.Pick(S, memory, {}, "Home", 5000), "Party", "com os itens novos sem ID, a oferta só fala do que existe")
+		t.eq(R.Pick(S, memory, { Vip = true }, "Delivery", 5000), nil, "com os itens novos sem ID, a oferta só fala do que existe")
 	end
 
 	-- nada no começo do jogo e uma a cada cinco minutos

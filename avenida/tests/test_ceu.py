@@ -174,11 +174,11 @@ def test_place_has_the_sky_and_thin_3d_clouds(tmp_path):
     skies = [i for i in lighting.findall("Item") if i.get("class") == "Sky"]
     assert len(skies) == 1
     urls = {c.get("name"): c.find("url").text for c in skies[0].find("Properties") if c.tag == "Content"}
-    assert set(urls) == set(PROPS.values()), urls
+    assert set(urls) == set(PROPS.values()) | {"MoonTextureId"}, urls  # as seis faces e a lua do jogo (ruas.SKY)
     assert all(re.fullmatch(r"rbxassetid://\d+", u) for u in urls.values()), urls
     # os IDs são os do AssetIds (as imagens enviadas)
     ids = build.read_asset_ids()
-    assert [urls[PROPS[f]] for f in FACES] == [ids[f"ceu_{f}"] for f in FACES]
+    assert [urls[PROPS[f]] for f in FACES] == [ids[f"ceu_{f}"] for f in FACES] and urls["MoonTextureId"] == ids["lua"]
     ws = next(i for i in root.findall("Item") if i.get("class") == "Workspace")
     terrain = next(i for i in ws.findall("Item") if i.get("class") == "Terrain")
     clouds = next(i for i in terrain.findall("Item") if i.get("class") == "Clouds")

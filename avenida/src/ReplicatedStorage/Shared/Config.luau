@@ -3692,24 +3692,24 @@ Config.Store = {
 		-- Seconds: quanto a festa dura; Gap: o respiro entre duas; Keep: quantos recibos ficam no save de cada jogador; Fireworks: os foguetes
 		Party = { Kind = "Product", Id = 3750728327, Price = 49, Seconds = 300, Gap = 4, Keep = 40, Rob = 2, Farm = 2, Fireworks = 25 },
 		Private = { Kind = "Page", On = false, Price = 49 }, -- compra-se na página do jogo: aqui é só o aviso
-		-- os novos (preços propostos: quem aprova e cria é o dono)
-		Money = { Kind = "Pass", Id = 0, Price = 199, Rob = 2, Farm = 2 },
-		Train = { Kind = "Pass", Id = 0, Price = 149, Train = 2 },
-		Turbo = { Kind = "Product", Id = 0, Price = 29, Seconds = 600, Speed = 2, Max = 36000 }, -- Max: quanto tempo cabe guardado
-		Kit = { Kind = "Pass", Id = 0, Price = 79, Gives = { "Ninja", "Rabiola", "Pombo" }, Turbos = 1 },
-		DancePack = { Kind = "Pass", Id = 0, Price = 129, Gives = { "Britadeira", "Sanfona", "Pombo", "Posto" } },
+		-- criados em 24/12/2026 com os preços que o dono aprovou
+		Money = { Kind = "Pass", Id = 2132890949, Price = 199, Rob = 2, Farm = 2 },
+		Train = { Kind = "Pass", Id = 2133362500, Price = 149, Train = 2 },
+		Turbo = { Kind = "Product", Id = 3751589919, Price = 29, Seconds = 600, Speed = 2, Max = 36000 }, -- Max: quanto tempo cabe guardado
+		Kit = { Kind = "Pass", Id = 2133056766, Price = 79, Gives = { "Ninja", "Rabiola", "Pombo" }, Turbos = 1 },
+		DancePack = { Kind = "Pass", Id = 2133244566, Price = 129, Gives = { "Britadeira", "Sanfona", "Pombo", "Posto" } },
 		Ventilador = { Kind = "Free", Type = "Dance" },
 		Varal = { Kind = "Free", Type = "Dance" },
-		Britadeira = { Kind = "Pass", Id = 0, Price = 49, Type = "Dance" },
-		Sanfona = { Kind = "Pass", Id = 0, Price = 49, Type = "Dance" },
-		Pombo = { Kind = "Pass", Id = 0, Price = 49, Type = "Dance" },
-		Posto = { Kind = "Pass", Id = 0, Price = 49, Type = "Dance" },
+		Britadeira = { Kind = "Pass", Id = 2133023056, Price = 49, Type = "Dance" },
+		Sanfona = { Kind = "Pass", Id = 2132976978, Price = 49, Type = "Dance" },
+		Pombo = { Kind = "Pass", Id = 2133520512, Price = 49, Type = "Dance" },
+		Posto = { Kind = "Pass", Id = 2133178721, Price = 49, Type = "Dance" },
 		Dono = { Kind = "Gift", Type = "Dance" }, -- a dança de quem tem o VIP
-		Vovo = { Kind = "Pass", Id = 0, Price = 69, Type = "Outfit" },
-		Ninja = { Kind = "Pass", Id = 0, Price = 69, Type = "Outfit" },
-		Caramelo = { Kind = "Pass", Id = 0, Price = 69, Type = "Outfit" },
-		Rabiola = { Kind = "Pass", Id = 0, Price = 39, Type = "Trail" },
-		Troco = { Kind = "Pass", Id = 0, Price = 39, Type = "Trail" },
+		Vovo = { Kind = "Pass", Id = 2133298453, Price = 69, Type = "Outfit" },
+		Ninja = { Kind = "Pass", Id = 2133244567, Price = 69, Type = "Outfit" },
+		Caramelo = { Kind = "Pass", Id = 2133172509, Price = 69, Type = "Outfit" },
+		Rabiola = { Kind = "Pass", Id = 2132804177, Price = 39, Type = "Trail" },
+		Troco = { Kind = "Pass", Id = 2133332564, Price = 39, Type = "Trail" },
 	} :: { [string]: any },
 	-- a roda de danças (DanceWheel): a ordem em volta; no meio, a do VIP. Every: o respiro entre duas (s)
 	Wheel = { Order = { "Ventilador", "Britadeira", "Sanfona", "Varal", "Pombo", "Posto" }, Vip = "Dono", Every = 1.2, Button = "H" },

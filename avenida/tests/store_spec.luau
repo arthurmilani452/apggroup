@@ -5,28 +5,33 @@ return function(t)
 	local Rules = t.require("ReplicatedStorage/Shared/StoreRules")
 	local C = Config.Store
 
-	-- a tabela com IDs de mentira: a de verdade só ganha ID quando o dono criar os itens no Roblox
+	-- a loja pequena, com IDs de mentira nos três primeiros e os outros sem ID
 	local S = table.clone(C)
 	S.Items = {}
 	for key, item in C.Items do
 		S.Items[key] = table.clone(item)
+		if item.Kind == "Pass" or item.Kind == "Product" then
+			S.Items[key].Id = 0
+		end
 	end
 	S.Items.Vip.Id, S.Items.Skate.Id, S.Items.Party.Id, S.Items.Private.On = 101, 102, 201, true
-	local T = table.clone(S) -- tudo criado: também os itens novos, que ainda esperam o dono
-	T.Items = {}
-	local id = 300
+	local T = table.clone(C) -- a de verdade, com o aviso do servidor só de amigos ligado
+	T.Items = table.clone(C.Items)
+	T.Items.Private = S.Items.Private
 	local names = {}
-	for key in S.Items do
+	for key in C.Items do
 		table.insert(names, key)
 	end
 	table.sort(names)
-	for _, key in names do
-		local item = table.clone(S.Items[key])
-		if item.Id == 0 then
-			id += 1
-			item.Id = id
+	-- a loja de antes de 24/12/2026: só as três primeiras com ID (item novo sem ID nunca aparece)
+	local first = { Vip = true, Skate = true, Party = true }
+	local N = table.clone(C)
+	N.Items = {}
+	for key, item in C.Items do
+		N.Items[key] = table.clone(item)
+		if (item.Kind == "Pass" or item.Kind == "Product") and not first[key] then
+			N.Items[key].Id = 0
 		end
-		T.Items[key] = item
 	end
 	local function none()
 		return {}
@@ -42,31 +47,35 @@ return function(t)
 	---------------------------------------------------------------------
 	-- o que está à venda
 	---------------------------------------------------------------------
-	t.eq(keys(Rules.Pages(C)), "Tudo=Vip,Skate,Party", "hoje a LOJA mostra as três que existem no Roblox, numa página só")
-	for _, key in { "Vip", "Skate", "Party" } do
-		t.check(Rules.ForSale(C, key), key .. " tem ID: publicar com Id = 0 fecharia a LOJA")
-	end
-	t.eq(C.Items.Vip.Price .. "," .. C.Items.Skate.Price .. "," .. C.Items.Party.Price .. "," .. C.Items.Private.Price, "149,99,49,49", "os preços que o dono aprovou")
-	local waiting = {}
+	t.eq(keys(Rules.Pages(C)), "Forte=Kit,Money,Train,Turbo,Party Estilo=Vip,Skate,Outfits,Dances,Trails", "a LOJA mostra tudo o que existe no Roblox, em duas páginas")
+	local approved = { -- os preços que o dono aprovou (os três primeiros em 23/12/2026, os outros em 24/12/2026)
+		Vip = 149, Skate = 99, Party = 49, Private = 49, Money = 199, Train = 149, Turbo = 29, Kit = 79, DancePack = 129, Britadeira = 49, Sanfona = 49,
+		Pombo = 49, Posto = 49, Vovo = 69, Ninja = 69, Caramelo = 69, Rabiola = 39, Troco = 39,
+	}
+	local seenId = {}
 	for _, key in names do
-		if C.Items[key].Id == 0 then
-			table.insert(waiting, key)
-			t.check(not Rules.ForSale(C, key), key .. " espera o dono criar no Roblox: invisível")
+		local item = C.Items[key]
+		t.eq(item.Price, approved[key], key .. ": o preço que o dono aprovou")
+		if item.Kind == "Pass" or item.Kind == "Product" then
+			t.check(Rules.ForSale(C, key), key .. " tem ID: publicar com Id = 0 fecharia a venda")
+			t.check(item.Id > 1e8 and item.Id % 1 == 0 and not seenId[item.Id], key .. ": o número de verdade, e só dele")
+			seenId[item.Id] = true
 		end
 	end
-	t.eq(
-		table.concat(waiting, ","),
-		"Britadeira,Caramelo,DancePack,Kit,Money,Ninja,Pombo,Posto,Rabiola,Sanfona,Train,Troco,Turbo,Vovo",
-		"os novos, todos sem ID (número inventado nunca)"
-	)
+	t.eq(keys(Rules.Pages(N)), "Tudo=Vip,Skate,Party", "sem os IDs novos, só as três primeiras, numa página só")
+	for _, key in names do
+		if N.Items[key].Id == 0 then
+			t.check(not Rules.ForSale(N, key), key .. " sem ID: invisível")
+		end
+	end
 	t.eq(
 		keys(Rules.Pages(T)),
 		"Forte=Kit,Money,Train,Turbo,Party Estilo=Vip,Skate,Outfits,Dances,Trails,Private",
 		"com tudo criado, duas páginas"
 	)
-	t.eq(#Rules.Dances(C, none()), 2, "a roda de hoje: as duas de graça")
+	t.eq(#Rules.Dances(N, none()), 2, "a roda sem os IDs: as duas de graça")
 	t.eq(#Rules.Dances(T, none()), 6, "a roda cheia: seis")
-	t.check(not Rules.ForSale(C, "Outfits") and Rules.ForSale(T, "Outfits") and not Rules.ForSale(T, "Dono"), "o grupo aparece com algum dele à venda; o que só vem junto, nunca")
+	t.check(not Rules.ForSale(N, "Outfits") and Rules.ForSale(T, "Outfits") and not Rules.ForSale(T, "Dono"), "o grupo aparece com algum dele à venda; o que só vem junto, nunca")
 	t.check(Rules.Apart(T, "Kit") > T.Items.Kit.Price * 2, "o kit sai por menos da metade do separado")
 	t.eq(Rules.Apart(T, "Kit"), 69 + 39 + 49 + 29, "a conta do separado: fantasia, rastro, dança e turbo")
 	t.check(Rules.Apart(T, "DancePack") > T.Items.DancePack.Price, "as quatro juntas saem mais barato")
