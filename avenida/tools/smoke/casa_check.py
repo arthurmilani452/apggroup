@@ -475,6 +475,8 @@ ON = r"""
 	local bag = bagOnFloor("shop")
 	local function bagAt(frame) local v = frame:PointToObjectSpace(bag:GetPivot().Position) return { v.X, v.Y, v.Z } end
 	r.bagIn = bag and bagAt(hallOf(a))
+	local Bags = require(Shared.BagRules)
+	r.bagWant = Config.Carry.DropLift * Bags.Scale(Bags.Weight(50)) -- o malote pequeno é menor, e o centro dele fica mais baixo
 	r.closed = waitFor(function() return builtOf(a):GetAttribute("DoorFree") == false end, Inv.OpenFor + 3)
 	task.wait(0.3)
 	r.after = { caio.attrs.HomeIn == nil, isFront(at(caio, baseOf(a))), doorPrompt(a, "RaidPrompt") == nil, doorPrompt(a, "DecoderPrompt") ~= nil, count(caio, "out"),
@@ -733,7 +735,7 @@ def check(result, on):
         x = get("delivered") or [False, 0]
         row(x[0] and s[2] is not None and near(x[1], int(s[2] or 0), 1), f"e entrega no terreno dele, sem precisar entrar em casa ({x})")
         g = get("bagIn") or [99] * 3
-        row(get("caioStays") and near(g[1], 0.8, 0.1), f"desmaiou lá dentro: o malote cai no piso do salão ({g})")
+        row(get("caioStays") and near(g[1], get("bagWant") or 0, 0.02), f"desmaiou lá dentro: o malote cai no piso do salão ({g}, centro esperado {get('bagWant')})")
         z = get("after") or []
         row(get("closed") and z == [True, True, True, True, 1, True, False], f"a porta fechou: quem ficou vai para a frente dela, e a base fica protegida ({z})")
         g = get("bagOut") or [99] * 3
