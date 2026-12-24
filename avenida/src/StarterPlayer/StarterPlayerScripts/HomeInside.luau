@@ -274,7 +274,7 @@ local function sortParts(target: Room, model: Model)
 		end
 		local own = known[key] or extra[key]
 		if own then
-			point, axis = Vector3.new(own[1], own[2], own[3]), Vector3.new(own[4], own[5], own[6])
+			point, axis = Vector3.new(own[1], own[2], own[3]), Vector3.new(own[4], own[5], own[6]).Unit
 		end
 		for _, part in parts do
 			local rel = target.frame:ToObjectSpace(part.CFrame)

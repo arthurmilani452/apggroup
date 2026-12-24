@@ -94,14 +94,20 @@ return T
 
 
 def stand_ins():
-    """O salão do Blender de mentira: as peças do CasaDentro4 pelo nome e pelo lugar (a malha só existe depois do envio), a pilha e o pedestal."""
-    path = os.path.join(OUT, "CasaDentro4.json")
-    rows = []
-    if os.path.exists(path):
-        with open(path, encoding="utf-8") as f:
-            rows = [f'{{ "{n}", {x}, {y}, {z} }}' for n, (x, y, z) in json.load(f)["part_centers"].items()]
-        rows += ['{ "Pisca_PistaA_FF2020_Neon", 3, 1, -20 }', '{ "Pisca_PistaB_2060FF_Neon", -3, 1, -20 }']  # as luzes em par do sobrado
-    return "local HALL: any = { " + ", ".join(rows) + " }"
+    """Os salões do Blender de mentira: as peças de cada CasaDentro pelo nome e pelo lugar, do models.json (a malha só existe depois do envio)."""
+    with open(os.path.join(OUT, "models.json"), encoding="utf-8") as f:
+        facts = {m["name"]: m for m in json.load(f)}
+    homes = {}
+    for n in range(1, 5):
+        name = "CasaDentro%d" % n
+        alone = os.path.join(OUT, name + ".json")  # a frente do cenário ainda não chegou no models.json: a ficha avulsa
+        if name not in facts and os.path.exists(alone):
+            with open(alone, encoding="utf-8") as f:
+                facts[name] = json.load(f)
+        if facts.get(name, {}).get("part_centers"):
+            homes[n] = [f'{{ "{k}", {x}, {y}, {z} }}' for k, (x, y, z) in facts[name]["part_centers"].items()]
+    pairs = ['{ "Pisca_PistaA_FF2020_Neon", 3, 1, -20 }', '{ "Pisca_PistaB_2060FF_Neon", -3, 1, -20 }']  # as luzes em par do sobrado
+    return "local HALL: any = { " + ", ".join(homes[4] + pairs if 4 in homes else []) + " }\nlocal HALLS: any = { " + ", ".join(f"[{n}] = {{ {', '.join(rows)} }}" for n, rows in homes.items()) + " }"
 
 
 STAGE = anim_check.BODY.split("local Client = makeFolder(", 1)[0]
@@ -367,7 +373,10 @@ run("salao", function()
 	r.placas = {}
 	local function plates() local list = {} for _, d in home:GetDescendants() do if d:IsA("TextLabel") then table.insert(list, d.Text) end end return list end
 	table.insert(r.placas, plates())
-	plots[1]:SetAttribute("Trophies", "Coroa:3,DiamanteGigante:2")
+	-- com o TrophyRules da frente da base, o texto é o dele (um algarismo por troféu); sem ele, o do dublê
+	local Real = require(Shared.TrophyRules) :: any
+	r.regras = Real.Encode ~= nil
+	plots[1]:SetAttribute("Trophies", if Real.Encode then Real.Encode({ Coroa = 3, DiamanteGigante = 2 }) else "Coroa:3,DiamanteGigante:2")
 	task.wait(0.3)
 	table.insert(r.placas, plates())
 	local trophy = home:FindFirstChild("Trophy2")
@@ -580,20 +589,21 @@ run("outros", function()
 	r.outros = { most, shine, solid, closed, FX.Folder():FindFirstChild("HomeShine") ~= nil, hidden, other.Head.LocalTransparencyModifier, Scene.Busy() }
 end)
 -- 10) com o modelo do Blender (as peças de mentira, pelos nomes de verdade): o que gira, balança e pisca se mexe; a frente some com a câmera atrás
+local function fake(name, rows)
+	local m = Instance.new("Model")
+	m.Name = name
+	for _, row in rows do
+		local p = Instance.new("Part")
+		p.Name, p.Size, p.Anchored = row[1], Vector3.one, true
+		p.CFrame = CFrame.new(40, 9, -7) * CFrame.new(row[2], row[3], row[4])
+		if string.find(row[1], "_Neon") then p.Material = Enum.Material.Neon end
+		p.Parent = m
+	end
+	m.Parent = ReplicatedStorage.Models3D
+	return m
+end
 run("modelo", function()
 	if #HALL == 0 then return end
-	local function fake(name, rows)
-		local m = Instance.new("Model")
-		m.Name = name
-		for _, row in rows do
-			local p = Instance.new("Part")
-			p.Name, p.Size, p.Anchored = row[1], Vector3.one, true
-			p.CFrame = CFrame.new(40, 9, -7) * CFrame.new(row[2], row[3], row[4])
-			if string.find(row[1], "_Neon") then p.Material = Enum.Material.Neon end
-			p.Parent = m
-		end
-		m.Parent = ReplicatedStorage.Models3D
-	end
 	fake("CasaDentro4", HALL)
 	fake("PedestalTrofeu", { { "Pivot", 0, 0, 0 }, { "Base_FAF8F2", 0, 1.5, 0 }, { "Vidro_Redoma_Glass", 0, 4.8, 0 } })
 	for i = 1, 3 do fake("PilhaGrana" .. i, { { "Pivot", 0, 0, 0 }, { "Notas_4AC860", 0, 0.5 * i, 0 } }) end
@@ -686,7 +696,60 @@ run("mostra", function()
 	link:Disconnect()
 	r.mostra = { shown, fired }
 end)
--- 12) o caminho da câmera do lado de fora, nas quatro casas de verdade: nem dentro de peça, nem com algo na frente da pessoa
+-- 12) nas quatro casas: tudo o que gira ou balança no cenário tem o ponto dele no HomeLayout.Moves, mexe de verdade e não sai do eixo
+run("giros", function()
+	r.giros = {}
+	atStreet(1)
+	for n = 1, 4 do
+		local moves = (L :: any).Moves and (L :: any).Moves[n]
+		if HALLS[n] and moves then
+			local old = ReplicatedStorage.Models3D:FindFirstChild("CasaDentro" .. n)
+			if old then old:Destroy() end
+			local model = fake("CasaDentro" .. n, HALLS[n])
+			Inside.Show(1, n)
+			task.wait(0.3)
+			local scene = stageOf().Cenario
+			local rows, lost, used = {}, {}, {}
+			for _, d in scene:GetDescendants() do
+				local kind = d:IsA("BasePart") and string.match(d.Name, "^(%a+)_")
+				if kind == "Gira" or kind == "Girax" or kind == "Giraz" or kind == "Balanca" then
+					local key = string.match(d.Name, "^(%a+_[%w]+)_")
+					local at = moves[key]
+					if at then
+						used[key] = true
+						table.insert(rows, { d, key, Vector3.new(at[1], at[2], at[3]), Vector3.new(at[4], at[5], at[6]).Unit, math.huge, 0, d.CFrame, 0 })
+					elseif not table.find(lost, key) then
+						table.insert(lost, key)
+					end
+				end
+			end
+			local t0 = os.clock()
+			while os.clock() - t0 < 1.6 do
+				for _, row in rows do
+					local away = hall(1):PointToObjectSpace(row[1].Position) - row[3]
+					local far = (away - row[4] * away:Dot(row[4])).Magnitude -- a distância até o eixo não muda
+					row[5], row[6] = math.min(row[5], far), math.max(row[6], far)
+					row[8] = math.max(row[8], (row[1].CFrame.RightVector - row[7].RightVector).Magnitude, (row[1].CFrame.UpVector - row[7].UpVector).Magnitude)
+				end
+				task.wait()
+			end
+			local drift, still = 0, {}
+			for _, row in rows do
+				drift = math.max(drift, row[6] - row[5])
+				if row[8] < 0.004 and not table.find(still, row[2]) then table.insert(still, row[2]) end
+			end
+			local spare = {}
+			for key in moves do if not used[key] then table.insert(spare, key) end end
+			local lampsOn = 0
+			for _, d in stageOf():GetDescendants() do if d:IsA("PointLight") and d.Parent.Name == "Lamp" and d.Enabled then lampsOn += 1 end end
+			r.giros[tostring(n)] = { pecas = #rows, desvio = drift, paradas = still, semPonto = lost, sobra = spare, luzes = lampsOn, simples = scene:GetAttribute("Simple") == true }
+			Inside.Hide()
+			task.wait(0.3)
+			model:Destroy()
+		end
+	end
+end)
+-- 13) o caminho da câmera do lado de fora, nas quatro casas de verdade: nem dentro de peça, nem com algo na frente da pessoa
 run("caminho", function()
 	r.caminho = {}
 	for house = 1, 4 do
@@ -730,7 +793,7 @@ run("caminho", function()
 	end
 	plots[1]:SetAttribute("Owner", 1)
 end)
--- 13) a passagem e o letreiro nas seis telas
+-- 14) a passagem e o letreiro nas seis telas
 run("telas", function()
 	local function hex(c) return c:ToHex() end
 	local function gate()
@@ -872,7 +935,8 @@ def judge(result):
     row(0 < s.get("maquina", 99) < 10, f"o canto da máquina de dinheiro tem a luz dele (a {s.get('maquina')} studs)")
     p = r.get("pilhas") or [[0, 0]] * 5
     row(len(p) == 5 and p[0][1] < p[1][1] < p[2][1] < p[3][1] < p[4][1], f"as pilhas crescem em quatro tamanhos com o cofre, pelo que cabe na casa 4 com a máquina 7 ({p})")
-    row((r.get("placas") or [0, 0])[1:] == [["DIAMANTE GIGANTE", "COROA", "?"]] and r["placas"][0] == ["?", "?", "?"], f"os pedestais: a sombra com ?, e depois o nome dos que mais valem ({r.get('placas')})")
+    p = r.get("placas") or [[], []]
+    row((sorted(p[1]) == ["?", "COROA", "DIAMANTE GIGANTE"] if r.get("regras") else p[1:] == [["DIAMANTE GIGANTE", "COROA", "?"]]) and p[0] == ["?", "?", "?"], f"os pedestais: a sombra com ?, e depois o nome dos que mais valem ({p}; as contas {'da frente da base' if r.get('regras') else 'do dublê'})")
     row(r.get("gira", 0) > 0.05, f"os troféus giram ({r.get('gira', 0):.2f})")
     n = r.get("nasce") or [{"x": 1}, 0]
     row(not n[0] and n[1] > 20, f"em {n[1]} quadros nada novo nasce ({n[0]})")
@@ -916,6 +980,8 @@ def judge(result):
         o = m.get("orbita") or [0, 9, 0]
         row(o[1] - o[0] < 0.05 and o[0] > 1 and o[2] > 0.3 and m.get("luzes") == 13, f"gira em volta do ponto dado no HomeLayout, e as oito luzes dele acendem, com a da entrada, a da máquina e a dos três troféus ({o}, {m.get('luzes')} luzes)")
         row(m.get("reveza") == [0, True], f"as luzes em par se revezam ({m.get('reveza')})")
+    for n, g in sorted((r.get("giros") or {}).items()):
+        row(g["pecas"] > 0 and g["desvio"] < 0.02 and not g["paradas"] and not g["semPonto"] and not g["sobra"] and not g["simples"], f"casa {n}: as {g['pecas']} peças que giram ou balançam têm ponto no HomeLayout, mexem e não saem do eixo ({g})")
     z = (r.get("mostra") or [[], []])
     u = z[0]
     row(len(u) == 14 and all(u[k] is True for k in (0, 1, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13)) and u[2] is False and u[9][0] < 0.01, f"outro módulo mostra o salão com a pessoa na rua, e tira ({u})")
