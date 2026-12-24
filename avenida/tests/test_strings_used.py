@@ -190,6 +190,13 @@ def skate_styles():
     return re.findall(r'"(\w+)"', m.group(1))
 
 
+def rebirth_lists():
+    text = open(os.path.join(SRC, "StarterPlayer", "StarterPlayerScripts", "RebirthPanel.luau"), encoding="utf-8").read()
+    rows = re.findall(r"^local (?:LOSE|KEEP) = \{(.*)\}$", text, re.M)
+    assert len(rows) == 2, "as listas LOSE e KEEP do RebirthPanel não achadas"
+    return [name for row in rows for name in re.findall(r'\{ "(\w+)"', row)]
+
+
 def loot_items():
     """Os itens das vitrines (o Item de cada lugar do LootSpots, gerado pelo build.py)."""
     with open(os.path.join(SHARED, "LootSpots.luau"), encoding="utf-8") as f:
@@ -203,13 +210,6 @@ def mission_kinds():
     text = open(CONFIG, encoding="utf-8").read()
     order = re.search(r"^Config\.Missions = \{.*?\bOrder = \{([^}]*)\}", text, re.S | re.M).group(1)
     return re.findall(r'"(\w+)"', order)
-
-
-def locked_shops():
-    """As lojas de porta trancada (Config.Hacker.Shops) e o desafio de cada uma."""
-    text = open(CONFIG, encoding="utf-8").read()
-    block = text[text.index("Config.Hacker = {"):]
-    return dict(re.findall(r'\n\t\t(\w+) = \{ Pistons = \d+, Game = "(\w+)"', block[:block.index("\n}\n")]))
 
 
 def climates():
@@ -228,6 +228,7 @@ def prefix_rules():
         "SHOP_SAY_": weapons + ["Smoke", "Banana", "Skate"],
         "ESCAPE_": ["Smoke", "Banana", "Skate"],
         "HIDE_": ["Lixeira", "Arbusto"],
+        "HACK_TIP_": ["Dial", "Lights", "Wires"],  # os três desafios do HackRules
         "SHOP_": shops,
         "SIGN_": shops,
         "ITEM_": loot_items(),
@@ -243,28 +244,32 @@ def prefix_rules():
         "BASE_ICON_": base_panel_kinds(),
         "BASE_NEXT_": base_panel_gains(),
         "TREAD_NAME_": [str(n) for n in range(1, treadmill_stages() + 1)],
+        "HOME_NAME_": [str(n) for n in range(1, 5)],  # o nome do lugar, um por nível da casa (HomeScene)
+        "HOME_JOKE_": [str(n) for n in range(1, 5)] + ["RAID"],  # a gracinha de baixo: a de cada nível e a de quem invade
         "MINT_NAME_": [str(n) for n in range(1, len(re.findall(r'MINT_NAME_\d+ = ', open(STRINGS, encoding="utf-8").read())) // 2 + 1)],
         # como cada máquina de dinheiro abre (MintLook.Need): pelo nível dela ou pelas entregas
         "MINT_NEED_": ["Level", "Delivered"],
         "MINT_OPEN_": ["Level", "Delivered"],
+        # a estante de relíquias: uma prateleira (e um enfeite) por zona
+        "SHELF_TAB_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
+        "SHELF_DECO_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
+        # a ficha limpa: o que vai e o que fica (as listas LOSE e KEEP da tela) e uma peça de ouro por vez
+        "REBIRTH_ITEM_": rebirth_lists(),
+        "REBIRTH_PIECE_": [str(n) for n in range(1, config_number("Rebirth", "Max") + 1)],
+        "REBIRTH_CRIME_": [str(n) for n in range(1, config_number("Rebirth", "Max") + 2)],
         # as cenas curtas: o nome e a piada de cada zona (ZoneTitle), o crime da foto da delegacia (MugRules: um por item e por loja, o do museu, o
-        # do cofre alheio e o de quem caiu sem nada) e as falas de quem atende e de quem passa (Crowd)
+        # do cofre alheio e o de quem caiu sem nada)
         "ZONE_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
         "ZONE_JOKE_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
         "CRIME_": loot_items() + shops + ["MuseuSol", "COFRE", "NADA"],
-        "CROWD_CLERK_": [str(n) for n in range(1, config_number("Crowd", "Clerks") + 1)],
-        "CROWD_WALK_": [str(n) for n in range(1, config_number("Crowd", "Walkers") + 1)],
         "FEEDBACK_SAY_": [str(n) for n in range(1, 6)],
         "STORE_": store_keys(),
         "STORE_PAGE_": re.findall(r'\{ Id = "(\w+)", Items = ', _config_block("Store")),
         "OFFER_": store_offers(),
         "STYLE_": skate_styles(),
-        "HACK_TIP_": sorted(set(locked_shops().values())),
-        "LOCK_": sorted(locked_shops()),
         "MUSEUM_SYMBOL_": [str(n) for n in range(1, museum_symbols() + 1)],
         "MISSION_": mission_kinds(),
         "MISSION_NAME_": mission_kinds(),
-        "ARMORED_SAY_": [str(n) for n in range(1, 4)],  # o cachorro do carro-forte, um a cada amassado (Config.Armored.Stages)
     }
 
 

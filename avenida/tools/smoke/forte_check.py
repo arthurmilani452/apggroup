@@ -47,7 +47,8 @@ def build_script():
     players = 'game:GetService("Players")'
     server = [(n, t.replace(players, "(_G.Tela.Players :: any)")) for n, t in game_check.modules(game_check.GAME) if n in SERVER]
     remotes = 'ReplicatedStorage:WaitForChild("Remotes")'
-    client = [(n, screens_check.client_source(n).replace(remotes, "(_G.Tela.Remotes :: any)")) for n in CLIENT]
+    mood = 'require(script.Parent:WaitForChild("Mood"))'  # a cara do cachorro (o Mood de verdade é o do cenas_check): aqui só se anota
+    client = [(n, screens_check.client_source(n).replace(remotes, "(_G.Tela.Remotes :: any)").replace(mood, "(_G.Tela.Mood :: any)")) for n in CLIENT]
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(server), "local CLIENT_SOURCES = " + game_check.lua_list(client),
@@ -67,6 +68,7 @@ local function signal()
 	function s:Fire(...) for _, fn in table.clone(s.list) do fn(...) end end
 	return s
 end
+local faces = {}
 local RealRun = game:GetService("RunService")
 local place = Instance.new("Folder")
 place.Name, place.Parent = "ForteStage", Workspace
@@ -101,6 +103,7 @@ local Fake = {
 }
 _G.Tela = {
 	Players = Fake,
+	Mood = { Pop = function(kind) table.insert(faces, kind) return true end },
 	GuiService = { ReducedMotionEnabled = false, GetGuiInset = function() return Vector2.new(0, 58) end, IsTenFootInterface = function() return false end, GetPropertyChangedSignal = function() return signal() end },
 	UserInputService = { TouchEnabled = true, KeyboardEnabled = false, MouseEnabled = false, GamepadEnabled = false, PreferredInput = Enum.PreferredInput.Touch, InputBegan = signal(), InputEnded = signal(), InputChanged = signal(),
 		GetLastInputType = function() return Enum.UserInputType.Touch end, GetPropertyChangedSignal = function() return signal() end },
@@ -311,10 +314,10 @@ local ok, err = xpcall(function()
 	local stop = ahead(C.Size.Long / 2 + 34)
 	put(me, stop + Vector3.new(0, 0, 0.5))
 	local slow, honked = 99, false
+	table.clear(faces)
 	watch = function()
 		if truck() then slow = math.min(slow, truck():GetAttribute("Motion").Y) end
-		local said = board() and board():FindFirstChild("Say", true) -- a buzina é o balão dele: um letreiro só em cima do caminhão
-		if said and said.Visible and said.Text.Text == require(Shared.Locale).T("ARMORED_HORN") then honked = true keep("buzina", board()) end
+		if table.find(faces, "Bravo") then honked = true end -- (buzinou: a corneta treme e o cachorro fica bravo)
 	end
 	r.braked = until_(6, function() return slow <= C.Speed.Crawl + 0.01 end)
 	task.wait(0.15)
@@ -356,16 +359,11 @@ local ok, err = xpcall(function()
 	bat:SetAttribute("WeaponId", "TacoAluminio")
 	bat.Parent = friend.Character
 	local stamina = me.Character:GetAttribute("Stamina")
-	local stages, lines, tilt, hits = {}, {}, 0, 0
+	local stages, tilt, hits = {}, 0, 0
+	table.clear(faces)
 	watch = function()
 		if not drawn() then return end
 		for i = 0, 3 do if labels("Lata" .. i) > 0 and stages[#stages] ~= i then table.insert(stages, i) end end
-		local say_ = board() and board().Root.Say
-		if say_ and say_.Visible and lines[#lines] ~= say_.Text.Text then
-			table.insert(lines, say_.Text.Text)
-			local n = #lines
-			task.delay(0.6, function() keep("placa_" .. n, board()) end)
-		end
 		if labels("Lata") > 0 then tilt = math.max(tilt, math.abs(drawn():FindFirstChild("Chassi_1A1C28").CFrame.UpVector.Z)) end
 	end
 	local before = truck():GetAttribute("Life")
@@ -383,7 +381,7 @@ local ok, err = xpcall(function()
 	r.fightCost = { cost / math.max(frames, 1) * 1000, worst * 1000, frames }
 	task.wait(0.5)
 	watch = nil
-	r.stages, r.lines, r.tilt = stages, lines, math.deg(math.asin(math.min(tilt, 1)))
+	r.stages, r.faces, r.tilt = stages, table.clone(faces), math.deg(math.asin(math.min(tilt, 1)))
 	r.safe = { stamina, me.Character:GetAttribute("Stamina") }
 
 	-- 7) estourou: as portas voam, a bandeira aparece, a coroa vai para quem mais bateu, e cada um tem as suas notas
@@ -521,7 +519,7 @@ def check(result):
     punch = get("punch") or [0, 0]
     row(punch[1] < punch[0], f"o soco conta com o amigo do lado ({punch})")
     row(get("stages") == [0, 1, 2, 3] or get("stages") == [1, 2, 3], f"amassa em três partes ({get('stages')})")
-    row(len(get("lines") or []) >= 3, f"o cachorro reclama a cada uma: {' | '.join(get('lines') or [])}")
+    row(len(get("faces") or []) >= 3, f"o cachorro faz cara a cada amassado, sem texto: {get('faces')}")
     row(1 < (get("tilt") or 0) < 14, f"a lata balança com as pancadas (até {get('tilt')} graus)")
     row(8 < (get("fight") or 0) < 45, f"dois batendo, um deles só no começo: {get('fight')} s")
     cost = get("fightCost") or [99, 99, 0]

@@ -15,7 +15,7 @@ return function(t)
 	t.eq(L.Glow.Lendario[2], 200, "brilho dourado")
 
 	-- segurar e valor
-	t.eq(LR.Hold("Lendario"), 6)
+	t.eq(LR.Hold("Epico"), 4)
 	t.eq(LR.Hold("Comum"), 1.5)
 	t.eq(LR.Value(60, "Comum"), 30)
 	t.eq(LR.Value(60, "Raro"), 90)

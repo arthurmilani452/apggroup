@@ -7,7 +7,7 @@
 	  Mouth = { x, y, z, giro, meia largura, chuva? }     de onde sai, no quadro do caixa (que pode estar no ar); -Z = para onde voa; chuva = só cai
 	E as batidas dela (Beats) fazem voar:
 	  Burst = o estouro; Pour = um punhado (a força diz quanto); Pull = as notas que vão da gaveta para o saco; Spark = faíscas da ferramenta (ou
-	  do lugar da batida); Key = um número verde que sobe do aparelho; Tune = uma notinha de música (o assobio; com lugar, ela voa até lá)
+	  do lugar da batida); Sweat = gotas de suor que saltam da cabeça dele (a força diz quantas); Bang = o "!" do susto em cima da cabeça; Key = um número verde que sobe do aparelho; Tune = uma notinha de música (o assobio; com lugar, ela voa até lá)
 	  • RobMoney.Plan(act, rig, hold, casa) -> batidas com o lugar de onde cada coisa sai (uma vez só, no começo da cena)
 	  • RobMoney.Flying(act, batidas, agora, parte?) -> { Bills = { CFrame }, Coins = { CFrame }, Confetti = { { CFrame, cor } }, Sparks = { { Vector3, tamanho } }, Keys = { { Vector3, número, idade } } }
 	  • RobMoney.Torch(act, instante, hold, casaDoCaixa) -> { { Vector3, tamanho } }       as faíscas do maçarico
@@ -27,6 +27,9 @@ RobMoney.Colors = { { 255, 92, 122 }, { 255, 200, 61 }, { 61, 217, 143 }, { 77, 
 RobMoney.StreamTime = 0.42 -- quanto a nota que vai para o saco fica no ar (s)
 RobMoney.KeyTime = 0.6
 RobMoney.TuneTime = 1.1
+RobMoney.SweatTime = 0.6
+RobMoney.BangTime = 0.75
+RobMoney.BangShort = 0.42 -- o "!" num lugar marcado some antes do corte para a rua
 
 export type Beat = { t: number, kind: string, power: number, at: { number }?, from: CFrame?, to: Vector3? }
 export type Flying = {
@@ -37,6 +40,8 @@ export type Flying = {
 	Sparks: { { any } },
 	Keys: { { any } },
 	Tunes: { { any } }, -- { CFrame, idade de 0 a 1, dupla? }
+	Drops: { { any } }, -- { Vector3, tamanho }: o suor
+	Bangs: { { any } }, -- { CFrame (o pé do "!"), tamanho }
 }
 
 local DEFAULT = { Bills = 34, Coins = 18, Confetti = 0, Up = 1 }
@@ -49,7 +54,7 @@ end
 function RobMoney.Plan(act: any, rig: any, hold: number, home: CFrame): { Beat }
 	local beats = RobPose.Beats(act, hold) :: { Beat }
 	for _, b in beats do
-		if b.kind ~= "Burst" and b.kind ~= "Pour" and b.kind ~= "Pull" and b.kind ~= "Spark" and b.kind ~= "Key" and b.kind ~= "Tune" then
+		if b.kind ~= "Burst" and b.kind ~= "Pour" and b.kind ~= "Pull" and b.kind ~= "Spark" and b.kind ~= "Key" and b.kind ~= "Tune" and b.kind ~= "Sweat" and b.kind ~= "Bang" then
 			continue
 		end
 		local after = if b.t >= hold then b.t - hold else nil
@@ -66,6 +71,11 @@ function RobMoney.Plan(act: any, rig: any, hold: number, home: CFrame): { Beat }
 		elseif b.kind == "Tune" then -- da boca dele
 			b.from = CFrame.new((state.Torso * CFrame.new(0, 1.25 * rig.Scale, -0.8 * rig.Scale)).Position)
 			b.to = if b.at then state.Lift * Vector3.new(b.at[1], b.at[2], b.at[3]) else nil
+		elseif b.kind == "Bang" and b.at then -- num lugar marcado (dentro da vitrine, em cima da cabeça tem o teto dela)
+			b.from = CFrame.new(state.Lift * Vector3.new(b.at[1], b.at[2] - 1.3, b.at[3]))
+		elseif b.kind == "Sweat" or b.kind == "Bang" then -- da cabeça dele, virada para onde ela olha
+			local neck = rig.Joints.Neck
+			b.from = if neck then state.Torso * neck.C0 * state.Joints.Neck * neck.C1:Inverse() else state.Torso * CFrame.new(0, 1.42 * rig.Scale, 0)
 		elseif b.at then
 			b.from = state.Lift * CFrame.new(b.at[1], b.at[2], b.at[3])
 		else
@@ -73,6 +83,20 @@ function RobMoney.Plan(act: any, rig: any, hold: number, home: CFrame): { Beat }
 		end
 	end
 	return beats
+end
+
+-- as batidas de UMA parte, para a cena ao vivo (Act.Live: o RobStage junta cada parte quando ela começa, em start)
+function RobMoney.Segment(act: any, rig: any, phase: string, start: number, home: CFrame): { Beat }
+	local out: { Beat } = {}
+	for _, row in act[phase].Beats or {} do
+		local at = row[4]
+		local from = if at then CFrame.new(at[1], at[2], at[3]) else nil
+		if not from and row[2] == "Key" then
+			from = CFrame.new(RobPose.Solve(act, rig, phase, row[1], home).Palms.R.Position)
+		end
+		table.insert(out, { t = start + row[1], kind = row[2], power = row[3] or 1, at = at, from = from })
+	end
+	return out
 end
 
 -- a nota i do estouro: para cima e para a frente, perde força e desce dançando (rain = sai de cabeça para baixo: só cai)
@@ -119,9 +143,16 @@ local function spark(i: number, age: number, from: Vector3, power: number): Vect
 	return from + Vector3.new(math.cos(a) * far * 6 * age, (2 + 7 * up) * age - 16 * age * age, math.sin(a) * far * 6 * age) * power
 end
 
+-- a gota de suor i: salta para o lado e para cima, e cai
+local function drop(i: number, age: number, from: CFrame): Vector3
+	local side = if i % 2 == 0 then 1 else -1
+	local out = side * (0.75 + (2.2 + 2.4 * hash(i, 81)) * age)
+	return (from * CFrame.new(out, 0.35 * hash(i, 82), -0.25)).Position + Vector3.new(0, (3.4 + 2.6 * hash(i, 83)) * age - 11 * age * age, 0)
+end
+
 -- share = a parte que aparece (gráficos baixos e a cena dos outros mostram menos)
 function RobMoney.Flying(act: any, beats: { Beat }, now: number, share: number?): Flying
-	local out: Flying = { Bills = {}, Coins = {}, Confetti = {}, Glass = {}, Sparks = {}, Keys = {}, Tunes = {} }
+	local out: Flying = { Bills = {}, Coins = {}, Confetti = {}, Glass = {}, Sparks = {}, Keys = {}, Tunes = {}, Drops = {}, Bangs = {} }
 	local money = act.Money or DEFAULT
 	local mouth = act.Mouth or {}
 	local wide, rain, up = mouth[5] or 1, mouth[6], money.Up or 1
@@ -168,6 +199,16 @@ function RobMoney.Flying(act: any, beats: { Beat }, now: number, share: number?)
 					table.insert(out.Sparks, { spark(base + i, age, b.from.Position, 0.7 + 0.3 * b.power), 0.2 * (1 - age / life) + 0.05 })
 				end
 			end
+		elseif b.kind == "Sweat" and age < RobMoney.SweatTime then
+			local u = age / RobMoney.SweatTime
+			for i = 1, math.ceil(4 * b.power) do
+				table.insert(out.Drops, { drop(base + i, age, b.from), (0.2 + 0.12 * hash(base + i, 84)) * math.min(1, u * 8, (1 - u) * 3) })
+			end
+		elseif b.kind == "Bang" and age < (if b.at then RobMoney.BangShort else RobMoney.BangTime) then
+			local u = age / (if b.at then RobMoney.BangShort else RobMoney.BangTime)
+			local pop = math.min(1, u * 7)
+			local size = b.power * (pop * (1 + 0.5 * math.sin(math.pi * pop))) * math.min(1, (1 - u) * 5)
+			table.insert(out.Bangs, { CFrame.new(b.from.Position + Vector3.new(0, 0.95 + 0.35 * pop, 0)) * CFrame.Angles(0, 0, 0.16 * math.sin(age * 26) * (1 - u)), size })
 		elseif b.kind == "Key" and age < RobMoney.KeyTime then
 			table.insert(out.Keys, { b.from.Position + Vector3.new((hash(base, 41) - 0.5) * 1.6, 0.4 + 2.2 * age, (hash(base, 42) - 0.5) * 0.6), math.floor(hash(base, 43) * 10), age })
 		elseif b.kind == "Tune" and age < RobMoney.TuneTime then

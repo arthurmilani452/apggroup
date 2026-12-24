@@ -501,26 +501,6 @@ Cinco lojas pequenas para roubar, uma por zona: Padaria, Sorveteria, Brinquedos,
 
 **Não conferido:** nada foi visto no Studio nem num celular de verdade. As fotos são da prévia do mapa.
 
-## Portas trancadas (24/12/2026, estudo: ainda não publicado)
-
-As três lojas grandes do Deserto em diante têm pistões na porta da frente: 2 no Posto, 3 na Eletrônicos e 4 na Joalheria. Cada pistão desce com um desafio rápido. Bairro, Praia, lojinhas e Museu não mudaram. Os números ficam em `Config.Hacker`; as contas, em `Shared/HackRules`; quem manda é o servidor, `Game/Hacker`; a tela é `HackScreen`, `HackGame` e `LockFX`.
-
-- **Decisão H1: o preço das lojas não mudou.** Cada pistão que a pessoa derruba aumenta o próximo malote dela naquela loja (caixa ou item): 10% no Posto, 8% na Eletrônicos e 7% na Joalheria. Vale para um malote por abertura. Quem só passa pela porta que outro abriu recebe o valor de hoje. Assim o tempo do desafio se paga, e ninguém ganha mais por seguir os outros. Custo se errada: três números.
-- **Decisão H2: por minuto, de 9% a 12% a mais.** Conta a viagem inteira, com o desafio. O teto combinado é 15%, e o `hacker_spec` falha se alguma loja passar dele.
-- **Decisão H3: um desafio para cada loja.** Posto: parar o ponteiro no verde. Eletrônicos: repetir a ordem das luzes. Joalheria: ligar os fios de mesmo desenho (cor e símbolo, para quem não separa cores). Tudo é toque; nada é arrastar.
-- **Decisão H4: errar custa 4 segundos e o alarme.** O pistão que já desceu fica no chão. Se ninguém mexer na porta por 90 s, os pistões sobem de novo.
-- **Decisão H5: aberta, a loja fica 75 s aberta para todo mundo,** com aviso 10 s antes de trancar. Dois amigos podem abrir juntos, um pistão cada.
-- **Decisão H6: quem está dentro sempre sai.** Os pistões não têm colisão. Quem está na rua é segurado pela folha da porta e por uma parede que só existe na tela dele; o servidor devolve para a calçada quem aparecer dentro sem ter passado pela porta aberta, e não paga malote a quem entrou assim.
-- **Decisão H7: a porta com tranca abre só para dentro da loja.** Por fora ficam os pistões.
-- **Decisão H8: a cara é de gambiarra.** O aparelho é uma calculadora com fita isolante e antena de esponja de aço, "do meu tio"; a placa da porta é de papelão, escrita à mão, e responde ao que acontece.
-- **O peso do mapa:** a malha guardada ficou em 499.808 de 500.000 triângulos e as peças de bloco voltaram a caber em 10.000. O mapa inteiro passou do teto por 11 mil triângulos, e o teto do teste subiu de 1.250.000 para 1.262.000. A pior vista não mudou (565.894 de 600.000, na zona 1, longe das trancas). **A próxima novidade com modelo próprio precisa tirar peso de outro lugar.**
-
-**Falta enviar ao Roblox:** os modelos `TrancaPosto`, `TrancaEletronicos` e `TrancaJoalheria`. Sem eles, a porta usa uma versão simples, em peças redondas. Não há som nem imagem nova.
-
-**Conferido no servidor do Roblox** (`hacker_check.py`, com jogadores de mentira): as três lojas abertas do começo ao fim, o aumento em um malote só, o alarme no erro, trancar de novo com gente dentro, quem aparece dentro sem abrir a porta, e raios em volta das três lojas sem achar buraco.
-
-**Não conferido:** ninguém jogou o desafio num celular de verdade, ninguém ouviu os sons, e nada foi visto no Studio. O tempo médio de cada desafio é uma conta, não uma medida.
-
 ## Kit de telas desenhado (23/12/2026, publicado na v16)
 
 Todas as telas trocaram o retângulo liso por peças desenhadas: contorno de nanquim torto, sombra chapada, pincelada de luz e pontinhos de quadrinho. Botões, cartões, abas, balão de fala, painéis, avisos, os botões do canto e a barra da fuga usam as mesmas 23 imagens de `art/kit` (desenhadas por `art/kit/pecas.py`). Preços, prêmios, tempos, textos e toques não mudaram.
@@ -659,7 +639,7 @@ No lugar da cena de 11 s (Decisão E2), uma fuga de 15 s em seis quadros que ter
 
 **Botão de segurar:** desenhado por nós (`PromptUI`), com o anel enchendo e a tecla ou o toque certo de cada aparelho. Durante a câmera de cinema fica num lugar fixo no celular, para o dedo não perder o botão.
 
-**Cenas de roubo:** uma por caixa (dez) e uma por raridade de item (sete). Nas lojas grandes, com vidro: Comum quebra no soco, Raro corta com maçarico e ventosa, Épico troca por um saco de areia, Lendário desce do teto pela corda. Nas lojinhas: Comum pega de costas, Raro some com o pano de mágico, Épico pesca com a vara.
+**Cenas de roubo:** uma por caixa (dez) e uma por raridade de item (sete). Nas lojas grandes, com vidro: Comum quebra no soco, Raro corta com maçarico e ventosa, Épico troca por um saco de areia, Lendário é o hacker (ver "Hacker na vitrine do Lendário"). Nas lojinhas: Comum pega de costas, Raro some com o pano de mágico, Épico pesca com a vara.
 
 - O corpo, o caixa, o dinheiro e o vidro aparecem para todo mundo (`RobStage`); a câmera de cinema é só de quem rouba (`RobberyScene`), no primeiro roubo de cada jeito e depois a cada cinco, sempre com PULAR. Quem pula três vezes não vê mais nenhuma; com "Menos movimento", nunca.
 - **Decisão C1: o servidor não sabe da cena.** Tempo de segurar, prêmio, alarme e polícia são os de antes; se a cena falhar, o roubo vale do mesmo jeito.
@@ -699,6 +679,48 @@ Para quem é novo: velocidade 30 até a primeira entrega e 20 notas no chão, da
 - **Conferido no servidor do Roblox:** o turbo ligando e desligando, as notas pagas uma vez só, o pulo de lugar, a porta, a abertura, as telas (pílula e TURBO sem encostar em nada) e os 140 lugares das notas no mapa, nas sete bases. O `comeco_check.py` roda o começo inteiro, com o servidor e a tela ligados um no outro.
 - **Não conferido:** nenhum jogador de verdade correu a trilha; ninguém ouviu o som das notas; nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido.
 
+## Cofre da noite (24/12/2026, pronto no ramo `base-nova`, ainda não publicado)
+
+Com a pessoa fora, o cofre enche até o limite da casa, como sempre. Depois de cheio, a máquina continua a 5% do ritmo num cofre à parte, por até 8 horas. Os números ficam em `Config.NightVault`; as contas, em `Shared/NightRules`; o servidor, em `Game/NightVault`; o cartão, em `NightCard`; a fila dos cartões, em `ScreenTurn`.
+
+- **Decisão N1: uma noite inteira vale 24 minutos da máquina, em qualquer nível.** O freio é um número só, `Share` (0,05 de 8 horas). A renda sai sempre do `Config.Farm`: se a máquina mudar de preço ou de renda, a noite acompanha sozinha, e nenhum texto ou teste daqui guarda valor em dólar dela.
+- **Decisão N2: o relógio nunca tira nem multiplica dinheiro.** Hora que volta para trás ou salto estranho conta zero ou, no máximo, as 8 horas. Entrar de novo sem ter salvado refaz a mesma conta, não soma outra.
+- **Decisão N3: pegar paga uma vez.** O valor sai do cofre da noite e entra na carteira na mesma alteração do perfil. O bônus de dinheiro ("Farm") entra na hora de pegar (o Roblox só confirma o passe 2x depois da entrada), como na máquina.
+- **Decisão N4: um cartão por vez:** a abertura, o presente do Natal, o cofre da noite e os carimbos esperam a mesma vez (`ScreenTurn`, o das missões). Com a noite e os carimbos na fila, a noite abre primeiro.
+- **Decisão N5: o Caramelo, vira-lata da rua, é o vigia.** O desenho `vigia` (`art/icones_base.py`; o nome `caramelo` é do ícone das missões) ainda não foi enviado ao Roblox: sem ele, o cartão mostra só o cofre.
+- **Conferido no servidor do Roblox** (`noite_check.py`, 32 linhas): as contas, os relógios estranhos, 20 pedidos pagando uma vez, o passe 2x confirmado depois da entrada, só-leitura e saída sem perder nada, o cartão nos seis tamanhos, a fila com o Natal e os textos em inglês.
+- **Não conferido:** ninguém ouviu os sons, nada foi visto no Studio nem num celular de verdade, e nenhum jogador passou uma noite fora.
+
+## Estante de relíquias (24/12/2026, pronta no ramo `base-nova`, ainda não publicada)
+
+Os 41 itens de vitrine das dez lojas viram coleção. A lista sai sozinha do `LootSpots` e do `SmallLootSpots` (`Shared/TrophyRules`); o servidor guarda e paga em `Game/Trophies`; as miniaturas são desenhadas no aparelho de cada um (`TrophyShelf`); a página é o `ShelfPanel`, aberta pelo botão COLEÇÃO da casa, no painel da BASE. Os números ficam em `Config.Trophies`.
+
+- **Decisão E1 (trocada no mesmo dia, a pedido do dono): o lugar é na parede do salão da casa por dentro** (`HomeLayout.Shelf`). Com `Config.Home.On = false` ela volta para a rua, à direita da porta (`Config.Trophies.At`). Só uma caixa invisível segura quem anda. O que a pessoa entregou lá fora chega voando quando ela entra em casa, um atrás do outro.
+- **Para os pedestais do salão:** `TrophyRules.Top(texto, n)` devolve os que mais valem, do mais caro para o mais barato, cada um como `{ Trophy, Finish, Worth }`. O valor é o da entrega (dourado 2,5 vezes, arco-íris 6, com o teto dos itens dourados).
+- **Decisão E2: a estante começa na gambiarra e vai ficando chique.** Cada fileira tem duas caras (tábua torta, prancha rachada e telha viram balcão, píer, borracharia, neon e joalheria) e um enfeite próprio: pipa, guarda-sol, cacto de óculos, orelhão e coroa. A placa é escrita à mão.
+- **Decisão E3: o prêmio da fileira é um caixa de loja grande da zona, uma vez na vida.** Fica abaixo de uma viagem de roubo e fora do bônus de dinheiro.
+- **Decisão E4: quem já joga começa com ela vazia.** O save guarda quantas entregas a pessoa fez, não quais.
+- **Decisão E5: um troféu aceita acabamento** (`TrophyRules.Finish`: normal, Ouro, ArcoIris). A entrega traz `Shine`; só melhora, nunca piora. As cores são as da vitrine (`ShineRules`).
+- **Peso no celular:** dentro de casa só existe a estante do salão em que a pessoa está, e da rua nenhuma. Na rua (casa por dentro desligada), no máximo três de cada vez, e com gráficos leves só a própria. Sombra só na própria. As miniaturas usam os modelos que já existem. O teste do peso do mapa (`test_swap_triangle_budget`) não conta a estante: 7.616 triângulos, uma malha só para as sete bases.
+- **Falta enviar ao Roblox** (com o sim do dono): o modelo `Estante` (7.616 triângulos; sem ele, uma estante de tábuas de peças) e as imagens `toy_trofeus`, `toy_prateleira_pobre` e `toy_prateleira_rica` (sem elas, bolinhas da cor da raridade e madeira lisa).
+- **Conferido no servidor do Roblox** (`estante_check.py`, 44 linhas): item por item até fechar tudo, cada prêmio pago uma vez, save que não grava, miniaturas no lugar e sem encostar uma na outra, o voo do troféu novo, o lugar no salão e na rua, os vizinhos, gráficos leves, menos movimento, a página em sete telas e a tábua no cartão da entrega.
+- **Não conferido:** o desenho dos modelos dentro do Roblox (na conferência eles são caixas do mesmo tamanho), os sons, o desempenho num celular de verdade e nada foi visto no Studio.
+
+## Ficha limpa, o renascer (24/12/2026, pronta no ramo `base-nova`, DESLIGADA)
+
+Quem já comprou tudo que a base vende paga a taxa do cartório, zera a ficha e recomeça com mais dinheiro para sempre. As regras ficam em `Config.Rebirth`; as contas, em `Shared/RebirthRules`; o servidor, em `Game/Rebirth`; a tela, em `RebirthPanel`; o ouro no boneco, em `GoldLook`. Com `Enabled = false` não existe botão, bônus nem peça de ouro: o jogo é o de antes.
+
+- **Decisão F1: só depois de tudo no máximo, e cada vez mais caro.** Casa 4, cerca 3, máquina 10 e a taxa: $1M, $4M, $12M, $25M e $50M. Travas, armas e esteira não são exigidas (dá para pedir em `Need`).
+- **Decisão F2: o que fica é o que a pessoa conquistou ou comprou de verdade:** estante, esteira, fôlego, compras em Robux, missões, presentes, ranking e estatísticas. O dinheiro deixado para trás continua contando no painel dos mais ricos (`Rebirth.Left`).
+- **Decisão F3: +25% por vez, até cinco** (1,25 a 2,25 vezes), pelo `Game/Bonus` ("Renascer"): vale no roubo e na máquina, e não vale em missão, presente nem prêmio da estante.
+- **Decisão F4: a troca é inteira ou não é.** O servidor monta todos os campos novos e escreve de uma vez, sem parar no meio. Um save nesse instante grava a ficha velha inteira ou a nova inteira. O spec derruba o DataStore em cada ponto e confere.
+- **Decisão F5: segurar 2 s, contado pelo servidor.** A tela avisa quando o dedo encosta e quando o carimbo bate; pedido solto, cedo demais, de fora da base ou com malote na mão não faz nada.
+- **Decisão F6: o prêmio é para os outros verem.** Uma peça de ouro por vez, do cordão do pastel ao Caramelo no ombro, e o nome dourado na placa da base. Só nas oito pessoas mais perto (três com gráficos leves). Some junto com o corpo no esconderijo. Onde a fantasia da loja já tem peça, vale a da loja.
+- **Tempo de cada uma** (conta do simulador, jogador normal com as ideias novas rendendo 25% a mais, com a máquina e a base mais caras de 24/12): 9 h até a primeira e 7, 7, 7 e 10 h para as outras; 41 h no total. Com o dinheiro 2x comprado, 23 h. A máquina é quase todo o preço da volta: mudou o `Config.Farm`, a conta tem de ser refeita.
+- **Falta enviar ao Roblox** (com o sim do dono): os modelos `OuroCordao`, `OuroPochete`, `OuroOculos`, `OuroChinelo`, `OuroCaramelo` e `OuroCarimbo` (sem eles, formas simples do mesmo tamanho) e a imagem `toy_ouros` (sem ela, a ficha fica sem as figurinhas).
+- **Conferido no servidor do Roblox** (`renascer_check.py`, 52 linhas): a troca com a base de verdade, os pedidos fora de hora, o bônus, as peças no boneco grande, no antigo e com fantasia, o carimbo gigante, a ficha em sete telas, soltar antes e a recusa do servidor. Com a casa por dentro (`renascer_salao_check.py`, 14 linhas): a pessoa carimba dentro do salão, sai para a rua sem ficar presa, entra na casa pequena, e a estante e as redomas continuam com o que ela roubou.
+- **Não conferido:** o desenho dos modelos dentro do Roblox, os sons, a foto da pessoa na ficha, um celular de verdade e nada foi visto no Studio.
+
 ## Loja de Robux nova (24/12/2026, no código, fechada: os itens novos estão sem ID e não aparecem)
 
 O dono disse que VIP, Skate e Festa são difíceis de vender e pediu para vender velocidade e dinheiro. Os preços são propostas: quem aprova e cria no Roblox é o dono.
@@ -736,7 +758,7 @@ O dono disse que VIP, Skate e Festa são difíceis de vender e pediu para vender
 O dono: "o jogo não pode ser fácil de zerar". Pela conta (um simulador de um jogador sozinho, não medido com gente de verdade), a máquina chegava ao nível 10 em 25 minutos e a base ficava completa em 1h20.
 
 - **Decisão E1: o começo não muda, o fim encarece.** Máquina 2, casa 2 e cerca 1 custam o mesmo; dali em diante cada nível da máquina custa umas 3 vezes o anterior (`Config.Farm.Costs`). Casa 3 e 4: $60K e $2M; cerca 2 e 3: $40K e $1,2M; Taco de Alumínio $1,2M; Pistola $4M; pistão Blindado $1,5M. Os níveis ainda desligados subiram junto, para continuar mais caros que o anterior.
-- **Decisão E2: a esteira, o que as lojas pagam e a renda da máquina não mudam.** Quem segura a entrada nas zonas continua sendo a velocidade.
+- **Decisão E2: a esteira e o que as lojas pagam não mudam.** Quem segura a entrada nas zonas continua sendo a velocidade. A renda da máquina mudou na decisão E4.
 - **Decisão E3: ninguém perde nada.** O save guarda o nível, não o preço: quem já subiu continua onde está e só o próximo nível custa mais.
 
 | Jogador normal, com as ideias novas rendendo uns 35% a mais | Antes | Agora |
@@ -747,7 +769,57 @@ O dono: "o jogo não pode ser fácil de zerar". Pela conta (um simulador de um j
 | Tudo, com a esteira no 80 e os 5 renascimentos | 28 h (sem renascer) | 41 h |
 | O mesmo com dinheiro 2x e treino 2x comprados | – | 21 h |
 
+- **Decisão E4 (pedido do dono, 24/12: a máquina dentro da casa, "mais dificil de upar e ganhar mais dinheiro"):** a renda por segundo passou para 2, 4, 8, 15, 30, 55, 100, 190, 350 e 650 (no ar, o nível 10 rende $137) e os preços para $100, $500, $2,5K, $12K, $50K, $200K, $750K, $2,5M e $8M (no ar, o nível 10 custa uns $17K). As duas tabelas ficam no `Config.Farm` (`Income` e `Costs`). Com elas, o caminho da tabela de cima ficou assim (jogador normal, com uns 25% a mais de dinheiro e 10% a mais de treino das ideias novas):
+
+| Máquina no nível | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|
+| Quando | 4 min | 5 min | 14 min | 26 min | 55 min | 2 h | 3,4 h | 6 h | 8,9 h |
+
+| Outros marcos | Quando |
+|---|---|
+| Casa 2 / 3 / 4 | 10 min / 1h08 / 5,1 h |
+| Zona 3 / 4 / 5 | 38 min / 1h46 / 4,3 h |
+| Base completa / com armas e travas | 8,9 h / 11,4 h |
+| Tudo / os cinco renascimentos | 25,3 h / 9,3, 15,8, 21,5, 27,4 e 37,3 h |
+
 - **Não conferido:** nenhum tempo destes foi medido com jogadores de verdade; depois do anúncio, comparar com os números do painel do Roblox.
+
+## Briga com a polícia: menos pancadas dos dois lados (24/12/2026, espera o sim do dono)
+
+O dono: "ta tendo que bater demais nos policias e os policiais tem que bater demais para tontear a pessoa". A vida e a força passaram a ser de cada zona (`Config.Police.Health` e `Damage`, `Config.Guards`).
+
+| Para derrubar um policial | Antes | Agora |
+|---|---|---|
+| Praia, com o chinelo (com o soco) | 13 (20) | 4 (7) |
+| Deserto, com o taco de madeira | 7 | 3 |
+| Neon, com o pé de cabra | 5 | 3 |
+| Bairro Nobre, com o estilingue (com o taco de alumínio) | 6 (3) | 5 (2) |
+
+| Para ficar tonto | Antes | Agora |
+|---|---|---|
+| Polícia: Praia / Deserto / Neon / Bairro Nobre | 9 em todas | 5 / 4 / 4 / 3 |
+| Segurança: Quiosque / Posto / Eletrônicos / Joalheria | 13 / 9 / 7 / 5 | 7 / 5 / 4 / 3 |
+
+- **Decisão B1: fugir não pode virar sorte.** A simulação da rua (`tests/policefuga_spec.luau`, sementes fixas) exige que quem treinou até a velocidade da zona escape em pelo menos 9 de cada 10 fugas. Hoje dá 100% na Praia, 95% no Deserto, 96% na Cidade Neon e 93% no Bairro Nobre; quem desvia dos botes escapa ainda mais. Oito níveis de esteira abaixo, cai para 79%, 43%, 52% e 50%: treinar vale mais.
+- **Decisão B2: o pasteleiro do Bairro continua sem bater**, e o tutorial continua sem polícia.
+- **Não conferido:** nenhuma briga foi vista com jogador de verdade.
+
+## Hacker na vitrine do Lendário (24/12/2026, estudo: ainda não publicado)
+
+O dono mudou o desenho: a tranca com pistões saiu das portas das lojas, e o hacker foi para dentro, só na vitrine do item Lendário das cinco lojas grandes (ele aparece em 20% das rodadas). As lojas ficam abertas, como sempre foram. Os números ficam em `Config.Hacker`; as contas, em `Shared/HackRules`; quem manda é o servidor, `Game/Hacker` (a sessão) e `Game/Loot` (o item e a entrega); a tela é `HackScreen`, `HackGame` e `VaultLock`; a cena é `Shared/RobItemsHack`.
+
+- **Decisão H1: o Lendário paga o mesmo de antes** (12 vezes a loja). Antes eram 6 segundos segurando o botão; agora são de 7 a 17 segundos de desafio, pela conta. Nada se compra com Robux.
+- **Decisão H2: uma trava por acerto, mais travas longe.** 2 na Pastelaria e no Quiosque, 3 no Posto e na Eletrônicos, 4 na Joalheria. Os três desafios (parar o ponteiro no verde, repetir as luzes, ligar os fios de mesmo desenho) se misturam. Tudo é toque; nada é arrastar.
+- **Decisão H3: em silêncio enquanto acerta.** O alarme só toca se errar ou depois que a vitrine abre: quando o item sai de lá na mão do ladrão (3,2 s), ou na hora em que a pessoa se afasta. Na Joalheria há um segurança a 14 studs da vitrine; com o alarme antes, ninguém veria a abertura. Errar dá choque e custa 3 segundos.
+- **Decisão H4: um hacker por vitrine.** Quem se afasta, fica tonto, já tem malote ou fecha no X larga o aparelho, sem alarme.
+- **Decisão H4b: com segurança por perto.** Longe, nada muda, mesmo que ele esteja vindo. A menos de 16 studs a câmera volta para a pessoa, o aparelho fica vermelho e avisa, e o desafio continua. Andar ou pular larga tudo na hora. Se ele acertar uma pancada, o aparelho cai da mão. As travas que já soltaram esperam 45 s (15 s a mais que o alarme): dá para despistar e terminar. Se o segurança já foi embora, a abertura passa na câmera. O laser da Joalheria não queima quem está na vitrine, porque ele passa bem onde a pessoa fica parada.
+- **Decisão H5: a cena dura o quanto a pessoa durar.** O boneco pluga, digita, comemora cada trava e leva choque; todo mundo por perto vê. A câmera é só de quem rouba e aparece em todo Lendário. PULAR tira a câmera, nunca o desafio.
+- **Decisão H6: a cara é de gambiarra.** O aparelho é uma calculadora com fita isolante e antena de esponja de aço; a tranca é uma extensão com pregadores e lâmpadas de Natal: vermelhas com o item lá, apagadas sem ele, verdes quando abrem. É a mesma malha nas cinco lojas (1.036 triângulos).
+- **O peso do mapa:** trocar as portas trancadas pela tranca do Lendário tira 10.041 triângulos da malha guardada (três modelos de 11.077 saem, um de 1.036 entra), 5.897 da soma do mapa e 11 peças. Nenhum teto do teste mudou por causa dela.
+
+**Falta enviar ao Roblox:** os modelos `TravaLendario` e `Geringonca`. Sem eles, a vitrine e o aparelho usam uma versão simples, em peças. Não há som nem ícone novo.
+
+**Não conferido:** ninguém jogou o desafio num celular de verdade, ninguém ouviu os sons, e nada foi visto no Studio. O tempo de cada loja é uma conta, não uma medida.
 
 ## Missões do dia e cartão LADRÃO FIEL (24/12/2026, estudo: ainda não publicado)
 
@@ -765,6 +837,78 @@ Três missões por dia numa segunda aba do celular do jogo, e um cartão de sete
 - **Conferido:** selene sem erro e Lune 66 ok; no servidor do Roblox, `missoes_check.py` (27 itens do servidor e 21 das telas): o caixa, a vitrine, a entrega, o museu, a esteira, a compra e a fuga contando pelo código de verdade; dois pedidos juntos; mochila cheia; perfil só leitura, saindo e no tutorial; save antigo; a meia-noite com o dedo no botão; os dois lados do 7 de janeiro; e as telas em seis tamanhos.
 - **Falta enviar ao Roblox, com o sim do dono:** quatro ícones (`vitrine`, `colchao`, `caramelo`, `coxinha`, em `art/icons`). Enquanto não têm ID, aparece o ícone antigo mais parecido.
 - **Não conferido:** nenhum jogador de verdade fez uma missão; nada foi visto no Studio nem num celular; ninguém ouviu os sons.
+
+## A casa por dentro: regras e servidor (24/12/2026, estudo: ainda não publicado)
+
+O dono: a porta da casa tem que ficar fechada, e entrar tem que levar para dentro, "como se fosse um novo mundo", com o cofre e os troféus lá, também para quem está roubando. As medidas do salão ficam em `Shared/HomeLayout`; as contas, em `Shared/HomeRules`; o servidor, em `Game/Home`; os números, em `Config.Home`.
+
+- **Decisão CD1: o salão fica 260 studs em cima do próprio terreno.** Zona, rota, polícia e "estar na base" continuam valendo pelo X e pelo Z; ninguém o vê da rua. No servidor ele é só colisão invisível (15 peças por base, mais os móveis grandes de cada nível, até 14); o cenário é de cada tela.
+- **Decisão CD2: a porta da rua nunca abre nem perde a colisão, nem para o dono.** O dono tem o ENTRAR; os outros, o decodificador ou, com a porta destrancada, o INVADIR no lugar dele. Por fora, destrancada é o atributo `DoorFree` do `Built` (o `DoorOpen` fica para a casa de antes).
+- **Decisão CD3: o servidor leva, a tela só mostra.** O pedido vale com a pessoa viva, solta, a até 9 studs da porta (mais 4 de folga) e 1 s depois da última passagem. Entre o sim e o salão há 0,55 s para a porta abrir na tela (1,1 s na primeira entrada de cada um na partida); no fim dessa espera ele confere tudo de novo. Se a tela falhar, a pessoa entra e sai do mesmo jeito.
+- **Decisão CD4: o cofre mudou de lugar, não de regra.** Valores, tempos, alarme, proteção e os 25 s da porta são os mesmos. Da entrada até ele são uns 30 studs.
+- **Decisão CD5: acabou o tempo, os de fora vão para a rua**, com o malote que tiverem. O dono fica. Malote de assalto caído no salão vai junto; o de invasão fica lá e volta para o cofre, como sempre. Se o dono sai do jogo, a invasão paga primeiro e depois todos saem.
+- **Decisão CD6: ninguém fica preso.** A cada 0,1 s o servidor confere quem está dentro: quem renasceu, foi levado para casa ou caiu do salão volta à rua, e quem aparece num salão sem ter entrado também. Comprar a casa nova lá dentro troca o nível em volta da pessoa; se um móvel grande do nível novo aparecer onde ela está, ela volta para a entrada.
+- Os avisos da invasão dizem "destrancada", e não mais "aberta": a porta não se escancara mais.
+- `Config.Home.On = false` volta à porta que gira e ao cofre na casinha.
+- **Conferido:** selene sem erro e Lune 69 ok; no servidor do Roblox, `casa_check.py` com a casa ligada (55 itens) e desligada (`--antes`, 12 itens), e as conferências de porta, seguranças, polícia, começo e jogo.
+- **Não conferido:** jogador de verdade, atraso de rede, a animação da porta, a câmera, o cenário e o celular (é a parte da tela).
+
+## A casa por dentro: a entrada e o mundo de cada nível, na tela (24/12/2026, estudo: ainda não publicado)
+
+O dono: "uma animação de abrindo a porta e entrando na casa", "bem topzera", e "que a casa seja igual um mundo novo". A cena fica no `HomeScene`; o salão, no `HomeInside`; o cenário em peças simples, em `Shared/HomeRooms`; as contas, em `Shared/HomeSceneRules`; os números, em `Config.Home.Scene`, `.Inside` e `.Worlds`. Tudo é só da tela de cada um: nada daqui decide quem entra, quanto vale ou quanto tempo tem.
+
+- **Decisão CT1: a passagem é a porta.** Na hora do teleporte a tela está coberta por vãos de porta feitos de luz, um dentro do outro. Nada de tela preta.
+- **Decisão CT2: a apresentação é uma vez por partida.** A chave gira, as travas soltam, a porta abre para dentro e a pessoa anda até o vão (1,1 s). No salão, a câmera voa do cofre aos troféus e à máquina de dinheiro e para atrás da pessoa (até 3 s, com PULAR). Da segunda vez em diante, entrar ou sair leva menos de 1 s.
+- **Decisão CT3: invadir é outra cena.** Porta rangendo, corpo agachado, lanterna na mão, alarme vermelho piscando, e sempre madrugada, em qualquer casa. O nome que aparece é "CASA DE" e o dono dela. O céu pintado do cenário escurece junto e o sol vira lua (`Config.Home.Inside.Raid.Night`). A lanterna é uma só, da porta da rua até a saída, e aponta para onde a pessoa vai. Lá dentro ela anda na ponta dos pés; na própria casa, não.
+- **Decisão CT4: cada nível é um lugar.** Barraco Malandro: fim de tarde no alto do morro. Casinha da Vó: manhã de quintal. Sobrado do Chefe: noite de neon. Mansão do Patrão: noite dourada com a avenida embaixo. Hora, céu, ar, cor e som de fundo estão em `Config.Home.Worlds`. A luz da zona e a do clima maluco param enquanto a pessoa está dentro, e na saída vale a que estiver lá fora.
+- **Decisão CT5: sem o modelo do Blender também é um lugar.** O `HomeRooms` monta cada nível em peças simples, com as mesmas medidas, a vista de fora e o que se mexe.
+- **Decisão CT6: a tela não prende ninguém.** Se o servidor não responde em 2,5 s, a cena desiste e devolve a câmera. Se o aviso se perde, um clarão cobre a chegada. Quem cai no meio da cena volta com tudo limpo.
+- **Decisão CT7: nos pedestais, os três troféus que mais valem.** O lugar vazio mostra a sombra com "?". A lista vem do atributo `Trophies` do terreno.
+- As peças do cenário com `Gira_`, `Balanca_` ou `Pisca_` no começo do nome se mexem sozinhas; duas que terminam em A e B (`Pisca_PistaA`, `Pisca_PistaB`) se revezam. O ponto e o eixo de cada uma vêm do `HomeLayout.Moves`, e as luzes, do `HomeLayout.Lights`: sem o `Moves`, a peça gira no próprio meio, e algumas (o catavento, os peixes) ficam erradas. "Menos movimento" deixa tudo parado e troca a cena por um clarão; os gráficos leves deixam 3 luzes.
+- Outro módulo pode mostrar o salão com a pessoa na rua (`HomeInside.Show` e `Hide`): é assim que a máquina de dinheiro nova aparece na casa.
+- **Conferido:** selene sem erro, os specs do Lune e, no servidor do Roblox, `casa_cena_check.py`: a entrada, o salão, a saída, a invasão, as falhas, o vizinho entrando, o que gira nas quatro casas, o caminho da câmera e seis tamanhos de tela. Também numa cópia junta com a frente da base, com o `TrophyRules` de verdade.
+- **Não conferido:** ninguém jogou nem viu isto no Studio ou num celular de verdade, ninguém ouviu os sons, e o desempenho num aparelho não foi medido. As fotos e o filme são da prévia (`tools/preview/casa.py`), com boneco e luz de estudo.
+
+## A casa por dentro: os cenários das casas 1 e 2 e as tabelas do salão (24/12/2026, estudo: ainda não publicado)
+
+O dono: "como se fosse um novo mundo bem feito". Por fora é uma casinha; por dentro, o esconderijo do ladrão, com um lugar inteiro do lado de fora. Os dois salões são do Blender (`art/blender/CasaDentroA.py`), nas medidas do `Shared/HomeLayout`; as casas 3 e 4 são do `CasaDentroB.py`.
+
+- **Decisão CA1: cada casa é um lugar, não uma versão melhor da outra.** Barraco Malandro: a laje no fim de tarde, com a comunidade acesa em volta. Casinha da Vó: manhã no sítio, com o plano do golpe atrás do quadro torto.
+- **Decisão CA2: até 20 mil triângulos por casa, com o lado de fora incluído.** `CasaDentro1` tem 19.633 (92 peças) e `CasaDentro2`, 19.962 (102 peças). Só quem está dentro desenha, e um salão por vez.
+- **Decisão CA3: o que é de cada cenário fica em três tabelas do `HomeLayout`.** `Solids` (os móveis que seguram o corpo, no servidor), `Lights` e `Moves` (as luzes e o que se mexe, na tela), para as quatro casas. Foram medidas nos modelos: mudou o modelo, mude a tabela. O `tests/test_casa_dentro_a.py` compara as duas coisas.
+- **Decisão CA4: todo canto tem caminho.** De quem entra se anda até o cofre, em volta dele e até os troféus, e nenhum pedaço de chão fica isolado, nas quatro casas. Na casa 4, a estátua de ouro fica entre o palco e os troféus: dá-se a volta nela. O `casa_check.py` anda por esse caminho.
+- **Decisão CA5: sem o cenário, sem o corpo dos móveis.** Se o `CasaDentro<n>` não carregou, a tela mostra o salão simples do `HomeRooms`, que não tem esses móveis: a pessoa bateria em coisa invisível. O servidor só põe os corpos com o modelo em `Models3D`; se ele chegar atrasado, os corpos entram na próxima montagem da base.
+- **Falta:** enviar os modelos ao Roblox. Até lá aparece o salão simples.
+- **Não conferido:** nada disto foi visto no Studio nem num celular. A luz, as sombras e o brilho das fotos são da prévia, e o desempenho num aparelho não foi medido.
+
+## Gente da rua sem texto (24/12/2026, no código, ainda não publicada)
+
+O dono: "esse negócio dos NPC tá falando os pedestres, eu acho que vai atrapalhar… Vai ficar muita coisa polida na tela. Se for em PNG, aí dá pra querer."
+
+- **Decisão B1: nenhum texto em cima de ninguém.** Saíram as falas dos policiais, dos seguranças, do cachorro do carro-forte, de quem atende e de quem passa, nos dois idiomas. Fica só o "!" dourado do bote, que é o aviso para desviar.
+- **Decisão B2: no lugar, um desenhinho pequeno, sem balão** (`StarterPlayerScripts/Mood`, as contas no `Shared/MoodRules`, os números em `Config.Mood`): 44 px na referência, de 30 a 56 na tela de verdade, por 1,1 s. É um só na tela inteira, com 6 s de respiro, a até 45 studs, nunca durante uma cena. Na fuga, só o de quem persegue.
+- **Seis desenhos:** Susto, Grito, Celular, Bravo, Suor e Algema (`mood_*`). **Falta enviar ao Roblox**, com o sim do dono; sem eles nada aparece.
+- **Não conferido:** nada foi visto no Studio nem num celular de verdade.
+
+## Mapa mais leve no celular (24/12/2026, no código, ainda não publicado)
+
+- **Decisão M1: o miúdo some de longe, com qualquer gráfico.** Flor, arbusto, cone, pedra e banco (até 5 studs, `Config.Details`) saem da tela a 195 studs da câmera e voltam a 170 (`ModelCull`). Nessa distância um banco tem uns 7 pixels num celular. A vista mais cheia do mapa caiu de 581 mil para 552 mil triângulos, e com o Natal volta a caber nos 600 mil.
+- **Decisão M2: a malha guardada pode ir a 600 mil triângulos** (era 540 mil): é memória guardada uma vez, não é desenho a cada quadro.
+- **Não conferido:** o desempenho num celular de verdade.
+
+## A máquina de dinheiro dentro da casa (24/12/2026, estudo: ainda não publicado)
+
+O dono: "a máquina de dinheiro poderia ser dentro da base e mais difícil de upar e ganhar mais dinheiro". Aqui está o lugar; os preços e a renda são a decisão E4. O lugar fica em `HomeLayout.Machine`; o que muda nela no salão, em `Config.FX.Mint.Home`, `Config.BaseUp.Room` e `Config.PlotLook.Corner`.
+
+- **Decisão MC1: no salão, do lado direito, virada para o caminho do meio.** É o mesmo modelo com 76% do tamanho: as 15 cabem numa faixa de 15,5 x 15 studs, sem encostar na parede nem passar de 14 studs de altura (o teto está em 20). O servidor põe só a colisão dela e nenhum cálculo de renda ou de cofre mudou.
+- **Decisão MC2: só vê e só roda para quem está dentro daquela casa.** A tela tira o modelo do mundo enquanto a pessoa não está no salão: da rua não há máquina, nota nem nome no céu, e as máquinas dos vizinhos não custam nada no celular.
+- **Decisão MC3: a placa de melhorar fica do lado do cofre**, virada para quem entra, sem tapar a cara da máquina. O nome, a renda e o "+$" têm o tamanho das coisas do salão e somem de longe.
+- **Decisão MC4: a festa da compra acontece lá dentro.** A máquina nova nasce pequena embaixo do teto, cresce caindo e amassa no chão. Comprou da rua: a tela fecha como uma pálpebra, mostra o salão por dentro e volta para onde a pessoa estava, em uns 2 s, com PULAR. Se não dá para sair da rua agora (polícia atrás, malote na mão, casa de outro), aparece um aviso só, e a festa toca quando ela entrar em casa.
+- **Decisão MC5: ninguém fica preso.** Quem está no lugar quando a máquina troca de tamanho vai para a frente dela. O teste anda por cada canto livre em volta das 15.
+- **Decisão MC6: o lugar antigo do quintal virou um cantinho de cada casa**, com modelos que já estavam no jogo: boia de pato e cadeira de praia, vasos e flores, até o chafariz com topiárias da mansão. Tem no máximo 2 peças de colisão, fica fora do caminho e da esteira e pesa menos que a máquina que saiu dali (de 2.900 a 3.500 triângulos, contra 4.900 a 14.700).
+- `Config.Home.On = false` devolve a máquina ao quintal, do tamanho de antes. Se o modelo de um nível não carregar, a máquina em blocos daquele nível também aparece no quintal.
+- **Conferido:** selene sem erro e os specs do Lune; no servidor do Roblox, `maquina_casa_check.py` (34 itens: a rua, o salão, as notas, a compra lá dentro, da rua, perseguido, a maior de todas, o vizinho e "menos movimento"), `casa_check.py` com a casa ligada (55) e desligada (12), `maquina_check.py` no quintal (26) e o jogo inteiro (246). A placa e o que gira nas 15 máquinas foram medidos no desenho, triângulo por triângulo.
+- **Não conferido:** jogador de verdade, o celular, o peso num aparelho e os sons. As fotos são de estudo, com a luz da prévia.
 
 ## Polícia mais viva (24/12/2026, feita numa cópia separada, ainda não publicada)
 
@@ -791,7 +935,7 @@ A cada 10 minutos um carro-forte com cara de buldogue, dirigido por um vira-lata
 - **Decisão CF3: na rua a vida não passa da metade.** Dá para bater nele andando, mas o final é sempre na praça, para quem acabou de entrar também chegar.
 - **Decisão CF4: ele não atropela ninguém.** Freia antes de quem está na frente e buzina; se a pessoa não sair em 3 s, segue devagar e a tela dela põe o boneco de lado, em pé. `Armored.Busy()` diz se a avenida é dele, desde o aviso (30 s antes) até ele ir embora: quem quiser fechar a rua (a viatura) espera, e quem já estava atravessado tem tempo de voltar.
 - **Decisão CF5: nada no meio da tela.** Um aviso de uma frase 30 s antes (não aparece para quem está na lição do começo) e, no último minuto, a contagem no lugar do relógio das lojas, no canto. A vida fica em cima dele. Quando quebra, a câmera e o boneco continuam livres.
-- **Decisão CF6: o servidor manda só quanto ele andou, a vida e a fase.** As rodas, os amassados, as falas do cachorro, as portas e as notas são da tela de cada um. Sem jogador no servidor, ele não sai.
+- **Decisão CF6: o servidor manda só quanto ele andou, a vida e a fase.** As rodas, os amassados, a cara do cachorro, as portas e as notas são da tela de cada um. Sem jogador no servidor, ele não sai.
 - **Decisão CF7: a chuva de notas é um módulo à parte**, para outro evento usar: `Registry.NoteRain.Drop(player, { Points, Values, Kind, ... })` no servidor (`Game/NoteRain`, `Shared/NoteRules`, `Config.NoteRain`). O servidor paga pela posição do jogador, uma vez por nota.
 - **Modelo e ícone por enviar:** `out/CarroForte.fbx` e `art/icons/carro_forte.png`. Sem a ID, o jogo usa um caminhão de peças com as mesmas partes e o ícone do caminhãozinho de entrega. O arquivo tem 9.915 triângulos em 69 peças, porque guarda a lataria inteira e as três amassadas; aparecem até 7.059 de cada vez, em 57 peças.
 - **Conferido no servidor do Roblox:** `forte_check.py` roda a volta inteira com três jogadores de mentira (o aviso, o caminho livre, a freada, a pancadaria, os amassados, as notas pagas uma vez cada, a coroa, a volta para casa, o servidor vazio e o dinheiro em dobro); `screens_check.py --telas` confere o relógio do canto; e o `game_check.py`, o resto do jogo com ele junto.
@@ -844,7 +988,7 @@ O dono pediu a rua de cada zona e a noite mais viva, sem encher o mapa, e avisou
 
 ## Cenas curtas (24/12/2026, no ramo `cenas`, ainda não publicadas)
 
-Sete coisas que aparecem e somem. Nenhuma peça fica no mapa, e não há modelo, imagem nem som novo para enviar. Preço, prêmio, tempo, polícia e save são os de antes. Os números ficam em `Config` (de `BaseUp` a `ZoneTitle`), as contas em módulos puros do `Shared` (testados no Lune) e o desenho em `StarterPlayerScripts`.
+Sete coisas que aparecem e somem. Nenhuma peça fica no mapa, e não há modelo nem som novo para enviar (as imagens são os seis desenhinhos de "O povo da rua"). Preço, prêmio, tempo, polícia e save são os de antes. Os números ficam em `Config` (de `BaseUp` a `ZoneTitle`), as contas em módulos puros do `Shared` (testados no Lune) e o desenho em `StarterPlayerScripts`.
 
 | Cena | Quando | Quanto dura | Tira a câmera? |
 |---|---|---|---|
@@ -883,3 +1027,80 @@ O dono achou as placas "muito genéricas": eram cinco tábuas retangulares iguai
 - **Pendência LT6: os tetos de peso do mapa.** Com os letreiros, o mapa tem 1.273.315 triângulos (teto 1.250.000) e 518.833 em modelos diferentes (teto 500.000), então `test_swap_triangle_budget` acusa; antes deles eram 1.249.709 e 488.731. O que o celular desenha de um lugar só, no pior ponto da avenida, é 573.392 (teto 600.000) e cabe. As peças do mapa foram a 12.072 e o teto delas subiu de 12.000 para 12.200, como nas entradas das zonas. Quem juntar as partes decide: subir os dois tetos ou cortar triângulos.
 - **Não conferido:** nenhum jogador de verdade viu os letreiros; nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido. As fotos são da prévia, que imita a luz do Roblox sem ser igual a ela.
 - **Feito ao juntar:** os cinco modelos antigos `Placa<Loja>` e o `Placas.py` saíram do código (nada mais os usava).
+
+## Consertos do jogo no ar (24/12/2026, publicados na versão 404 do lugar)
+
+O dono, testando a versão 403: "quando vai roubar do caixa nao esta fazendo as animacoes que ja fizemos" e "o muro ta transparente".
+
+- **A cena do roubo era cortada pelo próprio alarme.** Nas zonas 2 a 5, segurar E chama o segurança e a polícia no mesmo instante; o atributo `Chased` ligava e o `RobberyFX` não começava, ou parava, a cena. Agora ela passa inteira; com alguém a menos de 16 studs (`Scene.Danger`) só a câmera volta para a pessoa. Um toque no direcional (menos de 0,3 s) não corta, e quem aperta correndo vê a cena assim que para.
+- **A câmera passa em todo roubo de caixa** (era no primeiro e depois a cada cinco). Nas vitrines, quanto mais raro, mais vezes: Comum 1 em 3, Raro 1 em 2, Épico e Lendário sempre (`Scene.Every`). Quem pulou não vê de novo naquela loja.
+- **O muro segura o dono também.** As peças do cercado estavam no grupo de colisão do portão, que o dono atravessa; a cabeça aparecia do outro lado. Agora só o vão do portão dá passagem, e as caixas do muro ficaram opacas dentro do modelo, para a câmera do Roblox não passar para trás dele.
+- **Conferido no servidor do Roblox:** `roubo_check.py --caixas` (41 pontos) e `--itens` (25) e `game_check.py` (253, com os cinco lados do cercado nas sete bases).
+- **Publicado com o sim do dono (24/12/2026, 17h36 de Brasília, versão 404 do lugar 72045209584971)**, só com estes dois consertos. O código no ar é igual ao do arquivo (161 de 161 scripts), a cena do caixa passou de novo no jogo no ar (41 pontos) e os servidores foram reiniciados às 17h39. As 30 conferências rodaram depois disso no jogo no ar, todas sem falha.
+- **Não conferido:** a cena e o muro na tela de um jogador de verdade.
+
+## Entradas das zonas (24/12/2026, ainda não publicadas)
+
+O dono apontou dois problemas nas placas das zonas: um cartão escuro que ficava sempre voando em cima de cada arco, e os cinco arcos com a mesma cara. O cartão saiu, e cada zona ganhou uma entrada só dela.
+
+- **O que voava era o cartão `ZoneInfoSign`** (nome, estrelas de perigo e arma), sempre virado para a câmera e com tamanho fixo na tela: no celular ele tapava um quarto da altura. O perigo e a arma já aparecem na lista de golpes do celular. Os **carros voadores** da Cidade Neon também passavam o tempo todo em cima das entradas 4 e 5: as duas rotas baixas agora ficam entre elas, a 35 studs ou mais de cada uma.
+- **Seis modelos novos** (`art/blender/Entradas.py`): `ArcoBairro` (postes de madeira com fio embolado, o nome do jogo, o caramelo mascarado com a linguiça, tênis no fio e pipa), `ArcoPraia` (duas pranchas, nome em boias penduradas, o 2 é um pato de boia, a gaivota mascarada levou o chinelo), `ArcoDeserto` (cactos de chapéu, nome em tábuas pregadas, o bode mascarado bebendo do galão), `ArcoNeon` (torres de caixa de som, letras de letreiros diferentes com fita, um O que falha, o mico mascarado abraçado numa lâmpada acesa, com a tomada pendurada no rabo), `ArcoNobre` (colunas com arbusto em cifrão, moldura dourada, a capivara mascarada de peruca de barão com os talheres) e `ArcoObra` (o tapume NOVAS ZONAS, com o tatu mascarado de cone).
+- **Decisão E1: o nome é uma malha 3D por idioma** (`Letras3D.py`, `SignRules`). O modelo traz `NomePt` e `NomeEn`; a tela de cada pessoa esconde a que não é a dela (`WorldSigns.localizeMesh`). Uma placa nova com nome em 3D usa o mesmo caminho: as peças com `Pt` ou `En` no fim do rótulo e a âncora com `Alpha_<Rótulo>En = 1`.
+- **Decisão E2: as frases são texto do jogo**, em letra de pincel (`PermanentMarker`), com `TextKey`: a plaquinha de cada entrada e as costas, que quem volta com o malote lê. O lugar de cada uma está em `art/blender/plaquinhas.json`, lido pelo Blender (a tábua) e pelo gerador (`builder/placas.py`).
+- **Decisão E3: nada flutua e nada gira sem parar.** O bicho balança poucos graus e a letra O falha de leve (`WorldLife`, contas em `WorldLifeRules`); com gráficos baixos ou menos movimento, tudo fica parado.
+- **De noite o nome acende na cor dele** (`NightGlow` + `NightSign` + `NightTone`, o mesmo jeito dos letreiros das lojas).
+- **A capivara não usa cartola nem gravata-borboleta**: num bicho marrom isso fica igual ao urso de um jogo de terror famoso. A primeira versão tinha, e virou peruca de barão com babado de renda. Ao mexer nos bichos, olhe a silhueta antes: máscara e roubo são nossos, o resto não pode lembrar personagem de ninguém.
+- **As duas placas mais sem graça da rua também mudaram**, sem modelo novo e sem triângulo a mais. A placa de rua (`PlacaRua`) era a mesma azul nas cinco zonas e agora
+  tem as cores e a letra da entrada da zona dela (`street.LOOKS`). Os quatro outdoors da Cidade Neon diziam "24H", "ZAP!", "NEON" e "★★★" e agora contam uma piada
+  cada um (`neon.OUTDOOR_JOKES`, em PT e EN). Ficaram para outra rodada: a placa FERRO-VELHO, o PONTO de ônibus e os seis letreiros verticais da Cidade Neon.
+- Os pilares que colidem continuam nos mesmos lugares e a rua continua livre (nada a menos de 11,5 studs do chão em cima da pista).
+- **Peso:** os seis modelos somam 39.009 triângulos diferentes, no lugar dos 6.220 dos seis antigos; 16.922 são as letras em duas línguas, e a tela
+  desenha uma só (de 2.800 a 7.600 por entrada). No mapa, só com esta frente (a soma com as outras é da junção): malha guardada 521.520 (antes 488.731), pior vista 570.944 (antes 565.894; teto 600.000), tudo ao mesmo
+  tempo 1.275.255 (teto 1.300.000), 9.887 peças no arquivo (antes 9.928). **A malha guardada passa do teto antigo de 500.000**: o teste foi a 540.000 nesta frente, e a
+  decisão final (aceitar ou cortar) fica para a junção, que soma todas as frentes. Onde cortar primeiro, se precisar: as letras em inglês (7.272) e os bichos.
+- **Com a festa de Natal ligada, a pior vista fica em 599.991 só com esta frente, quase no teto de 600.000** (`test_natal_orcamento`; antes dela eram 594.941).
+  **Na soma com as outras frentes o teste falha: 607.876.** Os modelos novos que mais pesam nesse lugar são os dez `PosteBairro` (6.870), o `LetreiroPastelaria` (5.758), os
+  dez `PostePraia` (5.180) e o `LetreiroQuiosque` (4.976); as duas entradas somam 7.183 (as antigas, 2.133). Falta decidir onde cortar. As entradas 1 e 2 aparecem
+  juntas desse lugar (x = 135) e por isso foram feitas mais leves que as outras: alívio mais forte (`simplify.DISTANCE`), menos no nome (`Model.crisp`), e um teste
+  que não deixa as duas somarem mais de 7.190. Qualquer peça nova perto da entrada da Praia precisa tirar outra de lá. O preço do corte é o contorno das letras da PRAIA, mais quadrado que na primeira versão: se sobrar
+  espaço, baixe os `tol` do nome em `arco_praia` (hoje 0,05 e 0,18; eram 0,013 e 0,07).
+- **Falta enviar os seis modelos ao grupo** (ID 0 em `Config.Models`). Enquanto isso, o jogo mostra a reserva: dois pilares, uma trave e a placa com o nome.
+- **Conferido:** os testes do que mudou, as regras em Lune e o selene sem falha; no servidor do Roblox, o `placas_check.py` com os seis modelos de mentira
+  (os nomes e os lugares das peças de verdade): a troca, o idioma em cada tela, as frases, nada voando, o que balança e para com menos movimento, o nome aceso de noite e de volta
+  de manhã, a rua livre em 1.128 raios. O mapa foi comparado peça por peça com o de antes: fora das entradas e das rotas dos carros voadores, só a última pista dos
+  pedestres ficou 0,15 stud mais comprida (e a viatura da zona 5 andou 0,07).
+- **Não conferido:** nada foi visto no Studio, num celular ou por um jogador de verdade; os modelos ainda não foram enviados, então o Roblox nunca abriu esses arquivos; o desempenho num aparelho não foi medido.
+
+
+## O povo da rua (24/12/2026, no ramo `pedestres`, ainda não publicado)
+
+Os pedestres de antes eram oito corpos lisos do Roblox com a camisa pintada. Agora são 12 pessoas, cada uma com roupa, cabelo, tralha, andar e mania próprios. Os números e as cores ficam em `Config.PedestrianLook`; as contas do corpo, em `Shared/PedRig`; o jeito de se mexer, em `Shared/PedClips`; quem monta, em `Game/PedestrianBodies`; quem anda com eles, em `Pedestrians`.
+
+| Pessoa (código) | Onde anda | Parada | Quando foge |
+|---|---|---|---|
+| Vó Cida (`Vo`) | em toda parte | dá bronca de dedo em pé | roda a sacola no ar |
+| Jeferson (`Entregador`) | em toda parte | procura o número da casa coçando o capacete | segura o capacete |
+| Norberto (`Executivo`) | em toda parte | olha o relógio e bate o pé | põe a maleta na cabeça |
+| Bia (`Estudante`) | em toda parte | dança com o fone | corre de braços para trás |
+| Juninho (`Craque`) | praça e Bairro | faz embaixadinha | leva a bola debaixo do braço |
+| Seu Tião (`Vendedor`) | Bairro e Praia | grita o pregão do picolé | abraça o isopor |
+| Kauã (`Surfista`) | Praia | faz o sinal de boa onda | agarra a prancha |
+| Walter (`Turista`) | Praia e Deserto | agacha e tira foto | segura o chapéu |
+| Zeca (`Roqueiro`) | Deserto e Cidade Neon | toca guitarra no ar | protege o moicano |
+| DJ Nati (`DJ`) | Cidade Neon | mixa com a mão no fone | não larga a caixa de som |
+| Dona Vivi (`Madame`) | Bairro Nobre | se abana | passo miúdo de salto, a bolsa no alto |
+| Seu Zé (`Jardineiro`) | Bairro e Bairro Nobre | rega o canteiro | abraça a planta |
+
+- **Decisão PV1: um corpo que todos dividem e um modelo só de cada um.** O corpo (`PedCorpo`, 1.726 triângulos) é pintado com as cores da pessoa; por cima vai o modelo dela (670 a 950), com o cabelo, a roupa de volume e a tralha. A malha nova soma 11.998 triângulos, com teto de 12.000 (teste `test_pedestres.py`). As juntas são as do R15, então as animações do jogo continuam valendo.
+- **Decisão PV2: o número de gente na rua não mudou:** 12 por jogador e 6 com gráficos baixos, só na tela de quem está perto. Cada pessoa tem de 30 a 33 peças (a reserva, 19 a 21).
+- **Decisão PV3: ninguém é atropelado, machucado nem roubado.** Todos só levam susto e correm. O caminho nas calçadas (`WalkPlan`) é o de antes.
+- **Decisão PV4: o jeito próprio só toca perto** (90 studs; 45 com gráficos baixos). Mais longe, ou com "Menos movimento", vale o andar do Roblox, sem mania, pulo nem tchau.
+- **Decisão PV5: a parada na calçada passou de 1 a 3 s para 2,4 a 5 s**, para dar tempo de ver a mania.
+- **Decisão PV6: ninguém da rua fala com texto** (o dono: "vai ficar muita coisa poluída na tela; se for em PNG, aí dá pra querer"). As frases do atendente, de quem passa e do cachorro saíram do jogo. No lugar, um desenhinho de uns 40 pixels em cima da cabeça, sem caixa nem balão: o susto e depois o grito de quem corre, o celular filmando quando alguém está levando o Lendário, a cara brava no cachorro. O `Crowd` só diz quando; o módulo `Mood` (`Config.Mood`) garante um por vez na tela, com 6 s de respiro, só de perto e nunca durante uma cena ou com a polícia atrás.
+- **Decisão PV6b: sem a imagem não aparece nada** (nunca um texto no lugar). As seis imagens são `art/icons/mood_*.png`, desenhadas pelo `art/icones_base.py`, com três cores no máximo e contorno grosso; `mood_suor` e `mood_algema` são da polícia, e a cara brava serve para gente e para bicho.
+- **O pulo vem antes da corrida:** 0,45 s olhando para a porta da loja, de boca aberta.
+- **Decisão PV7: sem os modelos, a reserva.** Com ID 0, ou se um modelo não carregar em 10 s, a pessoa é o corpo do Roblox com a mesma roupa pintada e as peças do `Extras`, com as mesmas animações.
+- **Para enviar ao grupo (com o sim do dono):** `PedCorpo`, `PedVo`, `PedEntregador`, `PedExecutivo`, `PedEstudante`, `PedCraque`, `PedSurfista`, `PedVendedor`, `PedTurista`, `PedRoqueiro`, `PedDJ`, `PedMadame` e `PedJardineiro`. Eles carregam no `ServerStorage.Models3D`: só o corpo pronto vai para a tela. E seis imagens: `mood_susto`, `mood_grito`, `mood_celular`, `mood_bravo`, `mood_suor` e `mood_algema`.
+- **Conferido no servidor do Roblox (24/12/2026, sem física):** o `tools/smoke/pedestrians_check.py`, com os 13 modelos trocados por dublês das mesmas medidas; e a parte do povo do `tools/smoke/cenas_check.py`, com imagens de mentira: um desenhinho por vez e nenhum texto em cima de ninguém.
+- **Fotos de estudo:** `tools/preview/pedestres.py` (a turma, no Blender) e `tools/preview/pedestres_rua.py` (na rua de cada zona e no alarme).
+- **Não conferido:** os modelos de verdade no Roblox (faltam os IDs); nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido.

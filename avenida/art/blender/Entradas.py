@@ -32,6 +32,7 @@ import Letras3D as L  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
 VIEW = (-1.4, 0.35, -0.55)
+LETTERS = (("NomePt", "NomeEn", "Tenis", "Chinelao"), 50)  # o nome e o calçado não perdem a quina no alívio mais forte das entradas 1 e 2 (simplify.DISTANCE)
 ARCH_TRIS = 12000  # como desenhado, com o nome nos dois idiomas (cada pessoa vê um só); o alívio (lp.lighten) ainda tira uns 2 mil
 
 C = lp.rgb
@@ -122,7 +123,7 @@ def bilhete(w, h, r, passos=3):
 
 
 def prego(m, color, u, v, w, r=0.2, atras=False):
-    m.dome("Prego", color, r, 0.12, pos=P(u, v, w), rot=(0, 0, -90 if atras else 90), segments=5 if atras else 6, rings=1)
+    m.dome("Prego", color, r, 0.12, pos=P(u, v, w), rot=(0, 0, -90 if atras else 90), segments=5, rings=1)
 
 
 def tabua(m, label, color, u, v, w, comp, alt, fundo, giro=0.0, dentes=((0.0, 0.35, -0.1, 0.5), (0.3, -0.15, 0.4, 0.0)), bisel=0.1, costas=True):
@@ -166,17 +167,18 @@ def une(m, *pares):
 
 
 # ------------------------------------------------------------------------------------------------- os bichos ladrões
-def mascara(m, label, u, v, w, ru, rv, rw, olhos, olha=(0.0, 0.0), sobe=0.26, alt=0.46, gordo=1.0, no=None, iris=None):
+def mascara(m, label, u, v, w, ru, rv, rw, olhos, olha=(0.0, 0.0), sobe=0.26, alt=0.46, gordo=1.0, no=None, iris=None, leve=False):
     """A máscara do ladrão numa cabeça redonda (centro e raios): a faixa preta, os olhos por cima e a pálpebra caída de quem está aprontando.
     olhos: [(du, dw)] a posição de cada olho na faixa, em partes do raio; olha: para onde a pupila vai. no: o lado do nó (-1 ou 1), com as
-    duas pontas."""
-    bola(m, label, INK, u, v + rv * sobe, w, ru * 1.03, rv * alt, rw * 1.06, 0, 14, 6)
+    duas pontas. leve: menos lados (as entradas 1 e 2 aparecem juntas na mesma vista)."""
+    faixa, olho, fino = ((11, 5), (8, 5), (6, 4)) if leve else ((14, 6), (10, 6), (8, 5))
+    bola(m, label, INK, u, v + rv * sobe, w, ru * 1.03, rv * alt, rw * 1.06, 0, *faixa)
     for du, dw in olhos:
         e = 0.3 * ru * gordo
         x, y, z = u + du * ru, v + rv * sobe, w + dw * rw
-        bola(m, label, iris or WHITE, x, y, z, e, e * 1.05, e * 0.55, 0, 10, 6)
-        bola(m, label, INK, x + olha[0] * e, y + (olha[1] - 0.12) * e, z + e * 0.4, e * 0.52, e * 0.62, e * 0.3, 0, 8, 4)
-        bola(m, label, INK, x, y + e * 0.95, z + e * 0.02, e * 1.12, e * 0.5, e * 0.66, 14 if du > 0 else -14, 8, 5)
+        bola(m, label, iris or WHITE, x, y, z, e, e * 1.05, e * 0.55, 0, *olho)
+        bola(m, label, INK, x + olha[0] * e, y + (olha[1] - 0.12) * e, z + e * 0.4, e * 0.52, e * 0.62, e * 0.3, 0, fino[0], 4)
+        bola(m, label, INK, x, y + e * 0.95, z + e * 0.02, e * 1.12, e * 0.5, e * 0.66, 14 if du > 0 else -14, *fino)
     if no:
         x, y = u + no * ru * 0.98, v + rv * sobe
         for g, c in ((26, 1.0), (-14, 0.86)):
@@ -190,8 +192,8 @@ def linguicas(m, label, pontos, r):
     """A réstia de linguiça: um gomo gordinho entre cada dois pontos, com o barbante no meio."""
     for a, b in zip(pontos, pontos[1:]):
         k = min(0.46, r * 0.92 / math.dist(a, b))
-        tubo(m, label, SAUSAGE, [[x + (y - x) * k for x, y in zip(a, b)], [y - (y - x) * k for x, y in zip(a, b)]], r, 8, 2)
-        bola(m, label, CREAM, *b, r * 0.3, r * 0.3, r * 0.3, 0, 6, 4)
+        tubo(m, label, SAUSAGE, [[x + (y - x) * k for x, y in zip(a, b)], [y - (y - x) * k for x, y in zip(a, b)]], r, 7, 2)
+        bola(m, label, CREAM, *b, r * 0.3, r * 0.3, r * 0.3, 0, 5, 3)
 
 
 def caramelo(m, u0, v0, w0, s):
@@ -203,24 +205,22 @@ def caramelo(m, u0, v0, w0, s):
     def b(label, color, u, v, w, ru, rv, rw, giro=0.0, seg=10, rings=6):
         bola(m, label, color, *q(u, v, w), ru * s, rv * s, rw * s, -giro, seg, rings)
 
-    b("Pelo", FUR, 0.55, 1.0, 0.0, 2.3, 1.05, 1.1, 2, 11, 6)  # o corpo
-    b("Pelo", FUR, 1.85, 0.98, 0.72, 1.15, 1.08, 0.72, 14, 10, 6)  # a coxa
-    tubo(m, "Pelo", FUR, [q(1.3, 0.3, 1.25), q(2.5, 0.28, 1.45)], [0.32 * s, 0.36 * s], 7, 2)  # a pata de trás, esticada
+    b("Pelo", FUR, 0.55, 1.0, 0.0, 2.3, 1.05, 1.1, 2, 10, 5)  # o corpo
+    b("Pelo", FUR, 1.85, 0.98, 0.72, 1.15, 1.08, 0.72, 14, 8, 5)  # a coxa
+    tubo(m, "Pelo", FUR, [q(1.3, 0.3, 1.25), q(2.5, 0.28, 1.45)], [0.32 * s, 0.36 * s], 6, 1)  # a pata de trás, esticada
     for u, desce in ((-2.35, -1.0), (-0.95, -0.8)):  # as patas da frente, penduradas para fora
-        tubo(m, "Pelo", FUR, [q(u + 0.4, 0.7, 0.5), q(u + 0.08, 0.35, 1.45), q(u, desce + 0.35, 1.65)], [0.4 * s, 0.4 * s, 0.33 * s], 7, 1)
-        b("Meia", MUZZLE, u - 0.02, desce, 1.7, 0.46, 0.44, 0.48, 0, 8, 5)
+        tubo(m, "Pelo", FUR, [q(u + 0.4, 0.7, 0.5), q(u + 0.08, 0.35, 1.45), q(u, desce + 0.35, 1.65)], [0.4 * s, 0.4 * s, 0.33 * s], 6, 1)
+        b("Meia", MUZZLE, u - 0.02, desce, 1.7, 0.46, 0.44, 0.48, 0, 7, 4)
     # a cabeça, grandona, olhando para quem chega
     hu, hv, hw = -1.95, 2.25, 1.3
-    b("Pelo", FUR, hu, hv, hw, 1.62, 1.4, 1.2, 0, 14, 8)
-    b("Meia", MUZZLE, hu, hv - 0.62, hw + 1.0, 0.95, 0.6, 0.66, 0, 12, 6)
-    b("Nariz", INK, hu, hv - 0.26, hw + 1.62, 0.36, 0.26, 0.22, 0, 8, 5)
+    b("Pelo", FUR, hu, hv, hw, 1.62, 1.4, 1.2, 0, 12, 7)
+    b("Meia", MUZZLE, hu, hv - 0.62, hw + 1.0, 0.95, 0.6, 0.66, 0, 10, 5)
+    b("Nariz", INK, hu, hv - 0.26, hw + 1.62, 0.36, 0.26, 0.22, 0, 7, 4)
     # as orelhas caídas, dos dois lados
     for l in (-1, 1):
-        b("Orelha", EAR, hu + 1.62 * l, hv + 0.1, hw - 0.05, 0.42, 1.08, 0.56, 20 * l, 8, 6)
+        b("Orelha", EAR, hu + 1.62 * l, hv + 0.1, hw - 0.05, 0.42, 1.08, 0.56, 20 * l, 7, 5)
     cu, cv, cw = q(hu, hv, hw)
-    mascara(m, "Mascara", cu, cv, cw, 1.62 * s, 1.4 * s, 1.2 * s, [(-0.42, 0.86), (0.42, 0.86)], olha=(-0.2, 0.0), sobe=0.24, alt=0.6, gordo=0.92)
-    # a coleira
-    m.torus("Coleira", RED, 1.02 * s, 0.2 * s, pos=P(*q(-1.35, 1.28, 0.7)), rot=(-50, -30, 0), segments=12, tube_segments=5)
+    mascara(m, "Mascara", cu, cv, cw, 1.62 * s, 1.4 * s, 1.2 * s, [(-0.42, 0.86), (0.42, 0.86)], olha=(-0.2, 0.0), sobe=0.24, alt=0.6, gordo=0.92, leve=True)
     # a linguiça: um gomo atravessado na boca, o resto caindo do lado de fora do letreiro
     boca = [q(hu + 0.95, hv - 1.0, hw + 1.32), q(hu - 0.98, hv - 1.02, hw + 1.32)]
     m.spin("Linguica", P(*boca[1]), P(0, 0, 1))
@@ -228,7 +228,7 @@ def caramelo(m, u0, v0, w0, s):
     linguicas(m, "Boca", [boca[1], boca[0], q(hu + 1.35, hv - 2.4, hw + 1.25)], 0.47 * s)
     # o rabo para cima, balançando
     m.spin("Rabo", P(*q(2.75, 1.3, -0.1)), P(0, 0, 1))
-    tubo(m, "Rabo", FUR, [q(2.5, 1.15, -0.1), q(3.35, 1.7, -0.1), q(3.75, 2.6, -0.05), q(3.45, 3.5, 0.0)], [0.36 * s, 0.34 * s, 0.29 * s, 0.18 * s], 7, 2)
+    tubo(m, "Rabo", FUR, [q(2.5, 1.15, -0.1), q(3.35, 1.7, -0.1), q(3.75, 2.6, -0.05), q(3.45, 3.5, 0.0)], [0.36 * s, 0.34 * s, 0.29 * s, 0.18 * s], 6, 1)
 
 
 def chinelo(m, label, sola, tira, u, v, w, s, giro=0.0):
@@ -238,14 +238,14 @@ def chinelo(m, label, sola, tira, u, v, w, s, giro=0.0):
           (-0.3, 3.0), (-1.05, 2.45), (-1.35, 1.5), (-1.2, 0.4), (-1.05, -0.8), (-1.15, -1.9)]
     pe = [(a * k, b * k) for a, b in pe]
     chapa(m, label, WHITE, L.encolhe(pe, -0.1 * k), w - 0.62 * k, w - 0.2 * k, pos=(u, v), giro=giro, costas=True)
-    chapa(m, label, sola, pe, w - 0.22 * k, w + 0.05 * k, bisel=0.12 * k, pos=(u, v), giro=giro)
+    chapa(m, label, sola, pe, w - 0.22 * k, w + 0.05 * k, pos=(u, v), giro=giro)
     c, sn = math.cos(math.radians(giro)), math.sin(math.radians(giro))
 
     def at(a, b, h):
         return u + (a * c - b * sn) * k, v + (a * sn + b * c) * k, w + h * k
 
-    tubo(m, label, tira, [at(-1.12, -0.5, 0.0), at(-0.86, 0.7, 0.62), at(-0.15, 1.7, 0.22), at(-0.12, 1.8, -0.1)], [0.2 * k, 0.26 * k, 0.24 * k, 0.16 * k], 6, 1)
-    tubo(m, label, tira, [at(1.02, -0.5, 0.0), at(0.84, 0.7, 0.62), at(0.0, 1.7, 0.22)], [0.2 * k, 0.26 * k, 0.24 * k], 6, 1)
+    tubo(m, label, tira, [at(-1.12, -0.5, 0.0), at(-0.86, 0.7, 0.62), at(-0.15, 1.7, 0.22), at(-0.12, 1.8, -0.1)], [0.2 * k, 0.26 * k, 0.24 * k, 0.16 * k], 5, 1)
+    tubo(m, label, tira, [at(1.02, -0.5, 0.0), at(0.84, 0.7, 0.62), at(0.0, 1.7, 0.22)], [0.2 * k, 0.26 * k, 0.24 * k], 5, 1)
 
 
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "plaquinhas.json"), encoding="utf-8") as _f:
@@ -279,13 +279,13 @@ def tenis(m, label, u, v, w, giro, olha, s=1.0, cor=RED):
         chapa(m, label, color, cont, w + w0 * s, w + w1 * s, bisel * s, pos=(u, v), costas=True)
 
     # o cabedal: cano e peito do pé numa peça só, gordinha
-    m.tube(label, cor, [q(0.0, -0.25), q(0.05, -1.35), q(0.75, -2.2), q(1.95, -2.55)], [0.72 * s, 0.76 * s, 0.86 * s, 0.6 * s], segments=9, cap_rings=2)
-    lamina(WHITE, [(-0.92, -3.18), (2.55, -3.18), (2.85, -2.95), (2.8, -2.62), (-0.95, -2.62), (-1.02, -2.9)], -0.86, 0.86, 0.12)  # a sola
-    m.sphere(label, WHITE, 0.8 * s, pos=q(2.05, -2.62), rot=(giro * olha, 0, 0), scale=(0.98, 0.72, 0.88), segments=9, rings=6)  # o bico
-    lamina(WHITE, [(-0.1, -1.0), (0.12, -1.12), (0.72, -2.4), (0.36, -2.4)], 0.62, 0.9, 0.05)  # a faixa do lado
-    m.cylinder(label, NAVY, 0.1 * s, 0.56 * s, pos=q(0.0, 0.46), rot=(giro * olha, 0, 0), segments=9)
-    for i in range(3):  # o cadarço
-        a, b = 0.62 + 0.26 * i, -0.85 - 0.42 * i
+    m.tube(label, cor, [q(0.0, -0.25), q(0.05, -1.35), q(0.75, -2.2), q(1.95, -2.55)], [0.72 * s, 0.76 * s, 0.86 * s, 0.6 * s], segments=8, cap_rings=1)
+    lamina(WHITE, [(-0.92, -3.18), (2.55, -3.18), (2.85, -2.95), (2.8, -2.62), (-0.95, -2.62), (-1.02, -2.9)], -0.86, 0.86, 0)  # a sola
+    m.sphere(label, WHITE, 0.8 * s, pos=q(2.05, -2.62), rot=(giro * olha, 0, 0), scale=(0.98, 0.72, 0.88), segments=8, rings=5)  # o bico
+    lamina(WHITE, [(-0.1, -1.0), (0.12, -1.12), (0.72, -2.4), (0.36, -2.4)], 0.62, 0.9, 0)  # a faixa do lado
+    m.cylinder(label, NAVY, 0.1 * s, 0.56 * s, pos=q(0.0, 0.46), rot=(giro * olha, 0, 0), segments=7)
+    for i in range(2):  # o cadarço
+        a, b = 0.68 + 0.36 * i, -0.95 - 0.58 * i
         m.box(label, WHITE, (0.9 * s, 0.16 * s, 0.2 * s), pos=q(a + 0.1, b), rot=(giro * olha + 40 * olha, 0, 0))
 
 
@@ -310,7 +310,7 @@ def pipa(m, label, u, v, w, s, giro):
                   costas=True) if t < 0.5 else None
 
 
-def tampinha(m, u, v, w, r, giro, cor, dentes=19):
+def tampinha(m, u, v, w, r, giro, cor, dentes=16):
     """A tampinha de garrafa: a borda de dentes e o disco de cima. Devolve a altura (w) da cara."""
     def forma(bm):
         def anel(raio, alt, ondas):
@@ -332,25 +332,25 @@ def poste(m, lado, bracos, cores):
     Devolve os pontos onde os fios amarram, por cruzeta."""
     x = 26 * lado
     linha = [(x, 1.1, 0.0), (x + 0.35, 12, 0.1), (x - 0.35, 24, -0.1), (x + 0.3 * lado, 35.6, 0.0)]
-    m.tube("Poste", WOOD_D, [P(*p) for p in linha], [1.12, 1.0, 0.88, 0.74], segments=9, cap_rings=1)
+    m.tube("Poste", WOOD_D, [P(*p) for p in linha], [1.12, 1.0, 0.88, 0.74], segments=8, cap_rings=1)
     for k, cor in enumerate(cores):
-        m.torus("Pneu", cor, 1.62, 0.64, pos=P(x, 0.6 + 1.12 * k, 0), rot=(4 * (-1) ** k, 0, 3 * k), segments=11, tube_segments=4)
-    m.cylinder("Terra", WOOD_D, 0.3, 1.5, pos=P(x, 1.75, 0), segments=9)
-    for k in range(6):  # espada-de-são-jorge
-        a = math.radians(60 * k + 20)
+        m.torus("Pneu", cor, 1.62, 0.64, pos=P(x, 0.6 + 1.12 * k, 0), rot=(4 * (-1) ** k, 0, 3 * k), segments=10, tube_segments=3)
+    m.cylinder("Terra", WOOD_D, 0.3, 1.5, pos=P(x, 1.75, 0), segments=7)
+    for k in range(4):  # espada-de-são-jorge
+        a = math.radians(90 * k + 35)
         alt = 2.4 + 0.7 * ((k * 5) % 3)
         cu, cw = x + 1.42 * math.cos(a), 1.42 * math.sin(a)
         m.prism("Folha", GREEN, [(-0.3, 0), (0.3, 0), (0.24, alt * 0.6), (0.0, alt), (-0.24, alt * 0.6)], 0.14,
-                pos=P(cu, 1.85, cw), rot=G(8 * math.cos(a) * -1, 60 * k, 0), plane="ZY")
+                pos=P(cu, 1.85, cw), rot=G(8 * math.cos(a) * -1, 90 * k, 0), plane="ZY")
     nos = []
     for v, comp, giro, isol in bracos:
         c, s = math.cos(math.radians(giro)), math.sin(math.radians(giro))
-        caixa(m, "Cruzeta", WOOD, x, v, 0.95, comp, 0.72, 0.6, giro, 0.1)
+        caixa(m, "Cruzeta", WOOD, x, v, 0.95, comp, 0.72, 0.6, giro, 0)
         prego(m, STEEL, x, v, 1.25, 0.26)
         pontos = []
         for t in isol:
             u1, v1 = x + t * comp / 2 * c - 0.36 * s, v + t * comp / 2 * s + 0.36 * c
-            m.lathe("Isolador", GLASS, [(0.46, 0.0), (0.36, 0.6), (0.0, 0.8)], pos=P(u1, v1, 0.95), rot=G(giro), segments=6)
+            m.lathe("Isolador", GLASS, [(0.46, 0.0), (0.36, 0.6), (0.0, 0.8)], pos=P(u1, v1, 0.95), rot=G(giro), segments=4)
             pontos.append((u1, v1 + 0.62, 0.95))
         nos.append(pontos)
     return nos
@@ -358,10 +358,10 @@ def poste(m, lado, bracos, cores):
 
 def rolo(m, u, v, w, r):
     """O fio sobrando, enrolado e pendurado no poste: a marca registrada da rua."""
-    for k, (rr, du, dv, giro, dw) in enumerate(((1.0, 0, 0, 0, 0.0), (0.86, 0.22, -0.12, 25, 0.16), (1.12, -0.12, -0.3, -18, -0.12))):
+    for k, (rr, du, dv, giro, dw) in enumerate(((1.0, 0, 0, 0, 0.0), (1.12, -0.12, -0.3, -18, -0.12))):
         pts = []
-        for i in range(10):
-            a = 2 * math.pi * i / 10
+        for i in range(7):
+            a = 2 * math.pi * i / 7
             x, y = r * rr * math.cos(a), r * rr * 1.18 * math.sin(a)
             g = math.radians(giro)
             pts.append(P(u + du * r + x * math.cos(g) - y * math.sin(g), v + dv * r + x * math.sin(g) + y * math.cos(g), w + dw + 0.18 * math.sin(3 * a + k)))
@@ -370,13 +370,14 @@ def rolo(m, u, v, w, r):
 
 def arco_bairro():
     m = lp.Model("ArcoBairro", limit=ARCH_TRIS, view=VIEW, sharp=lp.ORGANIC_ANGLE)
+    m.crisp = LETTERS
     m.separate("NomePt")
     m.separate("NomeEn")
     # os postes, tortos, e os fios
-    esq = poste(m, -1, [(33.4, 9.6, 4, (-0.9, 0.0, 0.9)), (30.4, 6.6, -5, (-0.88, 0.88))], (YELLOW, BLUE))
-    dir_ = poste(m, 1, [(33.0, 9.2, -3, (-0.9, 0.0, 0.9)), (30.0, 6.4, 5, (-0.88, 0.88))], (RED, WHITE))
+    esq = poste(m, -1, [(33.4, 9.6, 4, (-0.9, 0.9)), (30.4, 6.6, -5, (-0.88, 0.88))], (YELLOW, BLUE))
+    dir_ = poste(m, 1, [(33.0, 9.2, -3, (-0.9, 0.9)), (30.0, 6.4, 5, (-0.88, 0.88))], (RED, WHITE))
     fio(m, "Fio", WIRE, esq[0][0], dir_[0][0], 1.5, r=0.15)
-    fio(m, "Fio", WIRE, esq[0][2], dir_[0][2], 2.2, r=0.15)
+    fio(m, "Fio", WIRE, esq[0][1], dir_[0][1], 2.2, r=0.15)
     fio(m, "Fio", WIRE, (*esq[1][1][:2], 0.1), (*dir_[1][0][:2], 0.1), 1.7, r=0.17)
     rolo(m, -25.9, 26.9, 1.2, 1.75)
     fio(m, "Fio", WIRE, (-25.2, 28.8, 1.2), esq[1][0], -0.6, passos=4)
@@ -396,34 +397,30 @@ def arco_bairro():
               "En": (("HEIST", 7.0, (-6.6, 28.75), 24, 1.12), ("AVENUE", 5.4, (0.4, 21.7), 32, 1.28))}
     for lingua, (um, dois) in linhas.items():
         r = "Nome" + lingua
-        a = L.escreve(um[0], "Bangers-Regular", um[1], pos=um[2], largura=um[3], estica=um[4], tol=0.007, pulo=pulo, espaco=1.04)
-        b = L.escreve(dois[0], "Bangers-Regular", dois[1], pos=dois[2], largura=dois[3], estica=dois[4], tol=0.007, pulo=pulo, espaco=1.04)
-        L.contorno(m, r, a + b, 0.85, NAVY, 1.1, 2.0, fura=False, costas=True, tol=0.07)
+        a = L.escreve(um[0], "Bangers-Regular", um[1], pos=um[2], largura=um[3], estica=um[4], tol=0.03, pulo=pulo, espaco=1.04)
+        b = L.escreve(dois[0], "Bangers-Regular", dois[1], pos=dois[2], largura=dois[3], estica=dois[4], tol=0.035, pulo=pulo, espaco=1.04)
+        L.contorno(m, r, a + b, 0.85, NAVY, 1.1, 2.0, fura=False, costas=True, tol=0.16)
         L.corpo(m, r, a, YELLOW, 2.0, 0.95, bisel=0.24, lado=ORANGE, escorre=(0.0, -0.5))
         L.corpo(m, r, b, WHITE, 2.0, 0.95, bisel=0.2, lado=RED, escorre=(0.0, -0.45))
     # as costas do logo: as escoras de madeira e os remendos de quem conserta a placa com o que tem em casa
     for u, giro, base, comp in ((-11.5, 3, 25.0, 13.5), (-3.2, -2, 25.4, 14.2), (6.0, 2, 25.0, 13.4), (13.6, -4, 21.6, 7.4)):
-        tabua(m, "Escora", WOOD_D, u, base, 0.86, comp, 1.05, 0.34, 90 + giro)
-    tabua(m, "Escora", WOOD_D, -7.6, 28.6, 0.66, 9.6, 0.9, 0.3, 38)
+        tabua(m, "Escora", WOOD_D, u, base, 0.86, comp, 1.05, 0.34, 90 + giro, bisel=0)
+    tabua(m, "Escora", WOOD_D, -7.6, 28.6, 0.66, 9.6, 0.9, 0.3, 38, bisel=0)
     for u, v, larg, alt, giro, cor in ((1.6, 28.7, 5.2, 3.3, -9, TEAL), (9.6, 23.2, 4.6, 2.5, 7, CORAL), (-8.6, 22.9, 4.2, 2.4, -6, SUN)):
-        chapa(m, "Remendo", cor, bilhete(larg, alt, 0.28), 0.94, 1.12, 0.0, (u, v), giro, costas=True)
-        a = math.radians(giro)
-        for x, y in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
-            x, y = x * (larg / 2 - 0.5), y * (alt / 2 - 0.5)
-            prego(m, STEEL, u + x * math.cos(a) - y * math.sin(a), v + x * math.sin(a) + y * math.cos(a), 0.95, atras=True)
+        chapa(m, "Remendo", cor, bilhete(larg, alt, 0.28, 1), 0.94, 1.12, 0.0, (u, v), giro, costas=True)
     # a placa de boteco, pintada à mão, pendurada nas tábuas
     bu, bv, bw, bh = 2.2, 14.95, 24.6, 5.0
     for u in (-6.5, 11.5):
         fio(m, "Corda", CREAM, (u, 18.3, 1.0), (u + 0.1, bv + bh / 2 - 0.1, 1.0), 0, r=0.16, passos=1, seg=5)
     chapa(m, "Boteco", RED, bilhete(bw, bh, 1.0), 0.6, 1.2, 0.14, (bu, bv), -0.8, costas=True)
-    chapa(m, "Boteco", CREAM, bilhete(bw - 0.8, bh - 0.8, 1.0), 1.18, 1.3, 0.0, (bu, bv), -0.8)
+    chapa(m, "Boteco", CREAM, bilhete(bw - 0.8, bh - 0.8, 1.0), 1.1, 1.5, 0.0, (bu, bv), -0.8)
     for cima in (-1, 1):  # os arabescos do letrista, na ponta direita
-        volta = curva([(8.0, 1.62), (9.5, 1.6), (10.75, 1.1), (10.95, 0.42), (10.3, 0.26), (10.15, 0.72)], 3)
+        volta = curva([(8.0, 1.62), (9.5, 1.6), (10.75, 1.1), (10.95, 0.42), (10.3, 0.26), (10.15, 0.72)], 2)
         n = len(volta)
-        fita(m, "Pincel", BLUE, [(a, b * cima) for a, b in volta], [0.1 + 0.28 * math.sin(math.pi * k / (n - 1)) for k in range(n)], 1.32, (bu, bv), -0.8)
+        fita(m, "Pincel", BLUE, [(a, b * cima) for a, b in volta], [0.1 + 0.28 * math.sin(math.pi * k / (n - 1)) for k in range(n)], 1.52, (bu, bv), -0.8)
     for lingua, texto in (("Pt", "BAIRRO"), ("En", "SUBURB")):
-        L.nome(m, "Nome" + lingua, texto, "Shrikhand-Regular", 3.4, pos=(bu - 0.35, bv - 0.02, 1.31), cor=RED, largura=16.2, fundo=0.34, bisel=0,
-               sombra=(BLUE, 0.36, -0.36), giro=-0.8, tol=0.01)
+        L.nome(m, "Nome" + lingua, texto, "Shrikhand-Regular", 3.4, pos=(bu - 0.35, bv - 0.02, 1.51), cor=RED, largura=16.2, fundo=0.34, bisel=0,
+               sombra=(BLUE, 0.36, -0.36), giro=-0.8, tol=0.05)
     # o 1 é uma tampinha de garrafa
     w = tampinha(m, bu - 11.9, bv + 0.1, 1.2, 3.1, 10, RED)
     un = L.escreve("1", "Shrikhand-Regular", 3.3, tol=0.02)
@@ -503,7 +500,7 @@ def prancha(m, lado, alt, larg, giro, cor, faixa, mordida=False):
             miolo = [(0.42 * math.cos(math.radians(60 * k)), 0.63 * alt + 0.42 * math.sin(math.radians(60 * k))) for k in range(6)]
             L.junta(m, "Prancha", SUN, L.shape_chapa, lugar, parte=[miolo], w0=w + 0.03, w1=w + 0.03)
     # o monte de areia
-    m.lathe("Areia", SAND, [(3.1, 0.0), (2.75, 0.55), (1.7, 1.35), (0.0, 1.8)], pos=P(x, 0, 0), scale=(0.84, 1.0, 1.0), segments=12)
+    m.lathe("Areia", SAND, [(3.1, 0.0), (2.75, 0.55), (1.7, 1.35), (0.0, 1.8)], pos=P(x, 0, 0), scale=(0.84, 1.0, 1.0), segments=8)
 
 
 def patinho(m, u, v, w, s):
@@ -513,16 +510,16 @@ def patinho(m, u, v, w, s):
 
     linha = curva([(-1.55, 1.55), (-0.95, 2.55), (0.35, 2.72), (1.25, 1.85), (0.95, 0.75), (-0.2, -0.35), (-1.25, -1.45)], 2)
     n = len(linha)
-    tubo(m, "Pato", SUN, [q(a, b) for a, b in linha], [(0.62 + 0.16 * abs(2 * k / (n - 1) - 1)) * s for k in range(n)], 8, 2)
-    tubo(m, "Pato", SUN, [q(-1.35, -1.8), q(0.2, -2.0), q(1.75, -1.75), q(2.45, -1.0)], [0.92 * s, 1.0 * s, 0.86 * s, 0.4 * s], 8, 2)
-    bola(m, "Pato", SUN, *q(-1.45, 1.6, 0.0), 1.05 * s, 0.98 * s, 1.0 * s, 0, 10, 7)
+    tubo(m, "Pato", SUN, [q(a, b) for a, b in linha], [(0.62 + 0.16 * abs(2 * k / (n - 1) - 1)) * s for k in range(n)], 7, 1)
+    tubo(m, "Pato", SUN, [q(-1.35, -1.8), q(0.2, -2.0), q(1.75, -1.75), q(2.45, -1.0)], [0.92 * s, 1.0 * s, 0.86 * s, 0.4 * s], 8, 1)
+    bola(m, "Pato", SUN, *q(-1.45, 1.6, 0.0), 1.05 * s, 0.98 * s, 1.0 * s, 0, 10, 6)
     # o bico e os olhos
-    bola(m, "Bico", C(255, 132, 40), *q(-2.45, 1.3, 0.1), 0.72 * s, 0.3 * s, 0.62 * s, -8, 8, 5)
-    bola(m, "Olho", WHITE, *q(-1.72, 1.95, 0.82), 0.36 * s, 0.4 * s, 0.24 * s, 0, 8, 5)
+    bola(m, "Bico", C(255, 132, 40), *q(-2.45, 1.3, 0.1), 0.72 * s, 0.3 * s, 0.62 * s, -8, 7, 4)
+    bola(m, "Olho", WHITE, *q(-1.72, 1.95, 0.82), 0.36 * s, 0.4 * s, 0.24 * s, 0, 7, 4)
     bola(m, "Pupila", INK, *q(-1.82, 1.93, 1.02), 0.2 * s, 0.25 * s, 0.12 * s, 0, 7, 4)
     # as listras da boia, no pé do 2
     for a, r in ((-0.62, 1.02), (0.95, 0.99)):
-        m.torus("Boia", CORAL, 0.9 * r * s, 0.17 * s, pos=P(*q(a, -1.93)), rot=(90, 0, 0), scale=(1.0, 1.6, 1.0), segments=10, tube_segments=4)
+        m.torus("Boia", CORAL, 0.9 * r * s, 0.17 * s, pos=P(*q(a, -1.93)), rot=(90, 0, 0), scale=(1.0, 1.6, 1.0), segments=9, tube_segments=3)
 
 
 def gaivota(m, u, v, w, s):
@@ -532,16 +529,16 @@ def gaivota(m, u, v, w, s):
 
     for a in (-0.35, 0.35):  # os pés de pato, em cima da corda
         tubo(m, "Pata", C(255, 132, 40), [q(a, 0.0, 0.0), q(a, 0.9, 0.0)], 0.1 * s, 5)
-        bola(m, "Pata", C(255, 132, 40), *q(a - 0.12, 0.0, 0.05), 0.34 * s, 0.09 * s, 0.26 * s, 0, 7, 4)
-    bola(m, "Gaivota", WHITE, *q(0.35, 1.75, 0.0), 1.65 * s, 0.98 * s, 0.95 * s, -10, 12, 7)
-    bola(m, "Asa", GRAY, *q(0.95, 1.95, 0.72), 1.5 * s, 0.62 * s, 0.34 * s, -14, 10, 5)
-    bola(m, "Asa", GRAY, *q(0.95, 1.95, -0.72), 1.5 * s, 0.62 * s, 0.34 * s, -14, 10, 5)
-    bola(m, "Rabinho", INK, *q(2.25, 1.55, 0.0), 0.75 * s, 0.2 * s, 0.42 * s, -14, 8, 4)
+        bola(m, "Pata", C(255, 132, 40), *q(a - 0.12, 0.0, 0.05), 0.34 * s, 0.09 * s, 0.26 * s, 0, 6, 3)
+    bola(m, "Gaivota", WHITE, *q(0.35, 1.75, 0.0), 1.65 * s, 0.98 * s, 0.95 * s, -10, 10, 6)
+    bola(m, "Asa", GRAY, *q(0.95, 1.95, 0.72), 1.5 * s, 0.62 * s, 0.34 * s, -14, 8, 4)
+    bola(m, "Asa", GRAY, *q(0.95, 1.95, -0.72), 1.5 * s, 0.62 * s, 0.34 * s, -14, 8, 4)
+    bola(m, "Rabinho", INK, *q(2.25, 1.55, 0.0), 0.75 * s, 0.2 * s, 0.42 * s, -14, 7, 3)
     m.spin("Cabeca", P(*q(-0.75, 2.4, 0.0)), P(0, 0, 1))
-    tubo(m, "Cabeca", WHITE, [q(-0.7, 2.2, 0.0), q(-0.95, 3.0, 0.05)], [0.62 * s, 0.6 * s], 9, 1)
+    tubo(m, "Cabeca", WHITE, [q(-0.7, 2.2, 0.0), q(-0.95, 3.0, 0.05)], [0.62 * s, 0.6 * s], 8, 0)
     c = q(-1.15, 3.6, 0.1)
-    bola(m, "Cabeca", WHITE, *c, 0.92 * s, 0.86 * s, 0.86 * s, 0, 11, 7)
-    mascara(m, "Cabeca", *c, 0.92 * s, 0.86 * s, 0.86 * s, [(-0.5, 0.82)], olha=(-0.25, 0.0), sobe=0.18, alt=0.46, gordo=1.4, no=1)
+    bola(m, "Cabeca", WHITE, *c, 0.92 * s, 0.86 * s, 0.86 * s, 0, 10, 6)
+    mascara(m, "Cabeca", *c, 0.92 * s, 0.86 * s, 0.86 * s, [(-0.5, 0.82)], olha=(-0.25, 0.0), sobe=0.18, alt=0.46, gordo=1.4, no=1, leve=True)
     tubo(m, "Cabeca", SUN, [q(-1.85, 3.42, 0.14), q(-2.6, 3.26, 0.2), q(-2.95, 2.92, 0.22)], [0.3 * s, 0.24 * s, 0.14 * s], 6, 1)
     # o outro pé, preso pela tira
     chinelo(m, "Cabeca", C(64, 196, 232), YELLOW, *q(-2.95, 1.2, 0.32), 3.3 * s, -12)
@@ -556,16 +553,16 @@ def abre_h(q):
 
 def arco_praia():
     m = lp.Model("ArcoPraia", limit=ARCH_TRIS, view=VIEW, sharp=lp.ORGANIC_ANGLE)
+    m.crisp = LETTERS
     m.separate("NomePt")
     m.separate("NomeEn")
     prancha(m, -1, 27.5, 6.6, 5, CORAL, WHITE, mordida=True)
     prancha(m, 1, 26.0, 6.4, -6, TEAL, SUN)
     # a corda de prancha a prancha, com nó
     a, b, cai = (-27.4, 24.4, 0.7), (27.6, 23.6, 0.7), 2.1
-    fio(m, "Corda", ROPE, a, b, cai, r=0.3, passos=10, seg=5)
+    fio(m, "Corda", ROPE, a, b, cai, r=0.3, passos=8, seg=4)
     for p, c in ((a, 5), (b, -6)):
-        for k in range(2):
-            m.torus("Corda", ROPE, 2.35, 0.27, pos=P(p[0] - c * 0.02, p[1] + 0.35 - 0.55 * k, 0), rot=(-c, 0, 6), scale=(0.36, 1.0, 1.0), segments=10, tube_segments=3)
+        m.torus("Corda", ROPE, 2.35, 0.36, pos=P(p[0] - c * 0.02, p[1] + 0.1, 0), rot=(-c, 0, 6), scale=(0.36, 1.0, 1.0), segments=7, tube_segments=3)
 
     def corda(u):
         t = (u - a[0]) / (b[0] - a[0])
@@ -575,7 +572,7 @@ def arco_praia():
     cores = [C(238, 62, 56), C(255, 190, 24), C(28, 104, 226), C(255, 112, 20), C(20, 158, 84)]
     for lingua, texto in (("Pt", "PRAIA"), ("En", "BEACH")):
         r = "Nome" + lingua
-        letras = L.escreve(texto, "Sniglet-ExtraBold", 7.0, pos=(5.2, 0.0), largura=31.5, espaco=1.14, tol=0.013)
+        letras = L.escreve(texto, "Sniglet-ExtraBold", 7.0, pos=(5.2, 0.0), largura=31.5, espaco=1.14, tol=0.05)
         for i, q in enumerate(letras):
             if q["ch"] == "H":
                 abre_h(q)
@@ -587,9 +584,14 @@ def arco_praia():
                 fio(m, r, ROPE, (cu + du * 1.1, corda(cu + du * 1.1), 0.7), (cu + du, topo - 0.5, 0.9), 0, r=0.1, passos=1, seg=3)
             brilho = min((p for parte in q["partes"] for p in parte[0]), key=lambda p: p[0] * 0.8 - p[1])
             bu, bv = brilho[0] + 1.0, brilho[1] - 1.1
-            m.sphere(r, WHITE, 1.0, pos=P(bu, bv, 1.86), rot=(-35, 0, 0), scale=(0.1, 0.6, 0.21), segments=6, rings=4)
-        L.contorno(m, r, letras, 0.5, WHITE, 0.62, 0.92, costas=True, tol=0.07)
-        L.corpo(m, r, letras, CORAL, 0.0, 1.85, bisel=0.74, almofada=3, cores=cores, costas=True)
+            chapa(m, r, WHITE, [(0.21 * math.cos(math.radians(60 * k + 30)), 0.62 * math.sin(math.radians(60 * k + 30))) for k in range(6)], 1.69, 1.69,
+                  pos=(bu, bv), giro=-35)
+        L.contorno(m, r, letras, 0.5, WHITE, 0.62, 0.92, costas=True, tol=0.18)
+        L.corpo(m, r, letras, CORAL, 0.92, 0.74, bisel=0.74, almofada=3, cores=cores)
+        for q, cor in zip(letras, cores):  # nas costas da chapa branca, a letra pintada: quem volta vê cor, não uma nuvem cinza
+            for parte in q["partes"]:
+                L.junta(m, r, cor, L.shape_chapa, L.OLHA_X @ Matrix.Rotation(math.pi, 4, "Y"), parte=[[(-x, y) for x, y in laco[::-1]] for laco in parte],
+                        w0=-0.58, w1=-0.58)
     # o 2, o chinelo sem par, a plaquinha e a gaivota
     patinho(m, -14.9, corda(-14.9) - 4.55, 0.8, 1.16)
     for u in (-16.2, -14.3):

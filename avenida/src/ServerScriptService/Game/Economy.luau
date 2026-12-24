@@ -116,6 +116,9 @@ function Economy.Snapshot(player: Player): any
 		PlotIndex = if Registry.Plots then Registry.Plots.IndexOf(player) or 0 else 0,
 		Store = if Registry.Store and Registry.Store.State then Registry.Store.State(player) else nil, -- { Vip, Skate, Style, Owed }
 		Natal = if Registry.Natal and Registry.Natal.State then Registry.Natal.State(player) else nil, -- { Count, Ready, NextAt }: só com o evento
+		Trophies = if Registry.Trophies then Registry.Trophies.State(player) else nil, -- os troféus num texto (TrophyRules.Encode)
+		Night = if Registry.NightVault then Registry.NightVault.State(player) else nil, -- { Money, Away }: só com o cofre da noite esperando
+		Rebirth = if Registry.Rebirth then Registry.Rebirth.State(player) else nil, -- { Count }: só com a ficha limpa ligada
 		Missions = if Registry.Missions then Registry.Missions.State(player) else nil, -- { Left, Kit, List }: as missões do dia, depois do tutorial
 		Card = if Registry.Missions then Registry.Missions.Card(player) else nil, -- { Stamp, Income }: só quando pode carimbar hoje
 	}
@@ -353,6 +356,12 @@ function Economy.OnLoaded(player: Player)
 	local now = os.time()
 	local lastSeen = tonumber(data.LastSeen) or 0
 	local before = data.Vault
+	if Registry.NightVault then -- o que passar do cofre cheio junta no cofre da noite: conta com o cofre como ele ficou
+		local ok, err = pcall(Registry.NightVault.OnLoaded, player, incomeOf(player, data), capOf(player, data), lastSeen, now)
+		if not ok then
+			warn("[Economy] NightVault.OnLoaded falhou:", err)
+		end
+	end
 	data.Vault = Formulas.OfflineVault(data.Vault, incomeOf(player, data), capOf(player, data), lastSeen, now)
 	earned(player, data.Vault - before)
 	away[player] = { Vault = before, Seen = lastSeen, Now = now, Given = data.Vault - before }

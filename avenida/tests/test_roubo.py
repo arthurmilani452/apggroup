@@ -25,13 +25,15 @@ def test_the_tools_match_the_blender_models():
     block = re.search(r"^RobActs\.Tools = \{\n(.*?)^\}", text, re.S | re.M).group(1)
     config = (SHARED / "Config.luau").read_text(encoding="utf-8")
     rows, seen = _rows(), set()
-    for name, size, center in re.findall(r"(\w+) = \{ Size = \{([^}]*)\}, Center = \{([^}]*)\}", block):
+    for tool in re.split(r"^\t(?=\w+ = \{ Size)", block, flags=re.M)[1:]:
+        name, size, center = re.match(r"(\w+) = \{ Size = \{([^}]*)\}, Center = \{([^}]*)\}", tool).groups()
         row = rows[name]
         assert all(abs(a - b) < 0.002 for a, b in zip(_numbers(size), row["size"])), f"{name}: o tamanho mudou no Blender ({row['size']})"
         assert all(abs(a - b) < 0.002 for a, b in zip(_numbers(center), row["center"])), f"{name}: o meio mudou no Blender ({row['center']})"
-        assert re.search(rf"^\t{name} = \d+,$", config, re.M), f"{name} não está no Config.Models"
+        # sem o modelo enviado, a ferramenta tem de ter a versão em peças (Blocks)
+        assert re.search(rf"^\t{name} = \d+,$", config, re.M) or "Blocks = {" in tool, f"{name} não está no Config.Models"
         seen.add(name)
-    acts = "".join((SHARED / (name + ".luau")).read_text(encoding="utf-8") for name in ("RobActsBig", "RobActsSmall", "RobItemsBig", "RobItemsSmall"))
+    acts = "".join((SHARED / (name + ".luau")).read_text(encoding="utf-8") for name in ("RobActsBig", "RobActsSmall", "RobItemsBig", "RobItemsSmall", "RobItemsHack"))
     used = set(re.findall(r'^\t(?:Model|Prop) = "(\w+)"', acts, re.M))
     assert used <= seen and seen <= used, f"ferramentas: nas cenas {sorted(used)}, em RobActs.Tools {sorted(seen)}"
 

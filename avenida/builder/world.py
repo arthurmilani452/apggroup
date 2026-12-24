@@ -1109,11 +1109,11 @@ def biome_neon(m, pl, x0):
                 if s:
                     t = neon_tower(m, s[0], s[1], side, name, k, neon, blade=(blades.pop() if blades else None) if row == "front" else None)
                     towers.append(dict(t, row=row))
-        # outdoor (letreiro grande com texto e neon embaixo: a âncora Outdoor, Task 21) e letreiros verticais
-        for text in RNG.sample(["24H", "ZAP!", "$$$", "NEON", "★★★"], 2):
+        # outdoor (o recado engraçado da vez, neon.OUTDOOR_JOKES, e neon embaixo: a âncora Outdoor, Task 21) e letreiros verticais
+        for text, key in RNG.sample(neon_spec.OUTDOOR_JOKES, 2):
             s = pl.spot(x0, 16, 3, 30, 70, side, 2.0)
             if s:
-                props.billboard(m, s[0], s[1], side, text, neon)
+                props.billboard(m, s[0], s[1], side, text, neon, key=key)
         for _ in range(3):
             s = pl.spot(x0, 1.4, 1.4, 27, 80, side, 1.5)
             if s:

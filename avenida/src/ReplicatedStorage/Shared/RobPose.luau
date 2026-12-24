@@ -54,7 +54,7 @@ export type State = {
 	Glory: number, -- os raios atrás do item
 }
 
-local PHASES = { "Enter", "Work", "WorkB", "Last", "Grab", "Leave" }
+local PHASES = { "Enter", "Work", "WorkB", "Pop", "Shock", "Last", "Grab", "Leave" }
 
 -- o que cada coisa faz enquanto a cena não diz nada
 local REST: { [string]: any } = {
@@ -79,6 +79,7 @@ local REST: { [string]: any } = {
 	Beam = 0,
 	Web = 0, -- a trinca do vidro: 0 inteiro, 1 a teia toda (Shared/RobGlass)
 	Glory = 0, -- os raios atrás do troféu, de 0 a 1
+	Hair = 0, -- o cabelo e o chapéu em pé (o choque do RobItemsHack), de 0 a 1
 }
 local CARRY = 2.6 -- o maior lado do item na mão, sem Act.Carry
 
@@ -302,6 +303,9 @@ function RobPose.Solve(act: any, rig: Rig, phase: string, t: number, home: CFram
 	local fit = number("Fit")
 	local small = (act.Carry or CARRY) / math.max(size.X, size.Y, size.Z)
 	local itemScale = if fit <= 1 then mix(1, math.min(1, small), fit) else math.min(1, small) * math.max(0, 2 - fit)
+	-- S: o lugar em que o meio do item fica na altura dos olhos (Act.Eye), seja ele baixinho ou comprido
+	frames.S = C * CFrame.new(0, math.max(0.3, (act.Eye or 1.7) - size.Y * itemScale / 2), 0)
+	frames.U = upper * CFrame.new(0, size.Y * itemScale, 0) -- o item pendurado nas mãos de quem está de cabeça para baixo: a altura marcada é a do topo dele
 	local function spot(v: any): Vector3
 		if v[1] == "I" then
 			return Vector3.new(v[2] * size.X / 2, v[3] * size.Y, v[4] * size.Z / 2) * itemScale
@@ -443,6 +447,7 @@ function RobPose.Solve(act: any, rig: Rig, phase: string, t: number, home: CFram
 		Beams = number("Beam"),
 		Web = number("Web"),
 		Glory = number("Glory"),
+		Hair = number("Hair"),
 	}
 end
 
@@ -500,15 +505,20 @@ local function v3(p: { number }): Vector3
 	return Vector3.new(p[1], p[2], p[3])
 end
 
+-- Shot.Else = { A, B }: a outra câmera, para quando a de sempre não cabe naquele lugar (turns[n] = RobPose.ELSE)
+RobPose.ELSE = 360
+
 -- flip = a mesma cena vista do outro lado (as vitrines: de um lado pode ter parede); turns = quantos graus cada câmera (pelo número dela nos
 -- Shots) anda em volta do ponto que ela olha, para sair de trás de alguma coisa (o RobberyScene mede)
 function RobPose.Camera(act: any, phase: string, t: number, hold: number, aspect: number, beats: { Beat }?, now: number?, flip: boolean?, turns: { [number]: number }?): (CFrame, number, number)
 	-- quanto da parte já passou (a Work conta todas as repetições juntas)
 	local u = t / act[phase].Length
-	if phase == "WorkB" then
+	if phase == "WorkB" or phase == "Pop" or phase == "Shock" then
 		phase = "Work"
 	end
-	if phase == "Work" and now then
+	if phase == "Work" and act.Live and now then -- ao vivo ninguém sabe quanto falta: a câmera só vai chegando perto
+		u = (now - act.Enter.Length) / act.Drift
+	elseif phase == "Work" and now then
 		local fit, n, each = loops(act, hold)
 		u = (now - act.Enter.Length * fit) / math.max(0.05, n * each)
 	end
@@ -519,21 +529,23 @@ function RobPose.Camera(act: any, phase: string, t: number, hold: number, aspect
 			shot, number = s, i
 		end
 	end
-	local a, b = shot.A, shot.B or shot.A
+	local turned = turns and turns[number] or 0
+	local view = if turned == RobPose.ELSE and shot.Else then shot.Else else shot
+	local a, b = view.A, view.B or view.A
 	local w = ease(shot.Ease or "InOut", math.clamp((u - (shot.From or 0)) / math.max(1e-3, (shot.To or 1) - (shot.From or 0)), 0, 1))
 	local pos, look = v3(a.Pos):Lerp(v3(b.Pos), w), v3(a.Look):Lerp(v3(b.Look), w)
 	local fov, roll = mix(a.Fov or 60, b.Fov or a.Fov or 60, w), mix(a.Roll or 0, b.Roll or a.Roll or 0, w)
 	if flip then
 		pos, look, roll = Vector3.new(-pos.X, pos.Y, pos.Z), Vector3.new(-look.X, look.Y, look.Z), -roll
 	end
-	if turns and turns[number] then
-		pos = look + CFrame.Angles(0, math.rad(turns[number]), 0) * (pos - look)
+	if turned ~= 0 and turned ~= RobPose.ELSE then
+		pos = look + CFrame.Angles(0, math.rad(turned), 0) * (pos - look)
 	end
 	-- cada pancada sacode a câmera (Act.Kick = o quanto a mais, e aí a lente também dá um soco para dentro)
 	local kick, swing, hard, punch = 0, 0, act.Kick or 1, 0
 	for _, beat in beats or {} do
 		local age = (now or 0) - beat.t
-		if (beat.kind == "Hit" or beat.kind == "Burst") and age >= 0 and age < 0.6 then
+		if (beat.kind == "Hit" or beat.kind == "Burst" or beat.kind == "Pop" or beat.kind == "Shock") and age >= 0 and age < 0.6 then
 			local k = beat.power * math.exp(-9 * age)
 			kick += k * math.cos(46 * age)
 			swing += k * math.sin(39 * age)
@@ -632,7 +644,7 @@ function RobPose.Mirror(act: any): any
 	out.Beams = each(act.Beams, function(b: any): any
 		return { swap(b[1], { 1 }), swap(b[2], { 1 }), b[3] }
 	end)
-	out.Shots = each(act.Shots, function(s: any): any
+	local function view(s: any): any
 		local copy = table.clone(s)
 		for _, k in { "A", "B" } do
 			if s[k] then
@@ -640,8 +652,10 @@ function RobPose.Mirror(act: any): any
 				copy[k].Pos, copy[k].Look, copy[k].Roll = swap(s[k].Pos, { 1 }), swap(s[k].Look, { 1 }), -(s[k].Roll or 0)
 			end
 		end
+		copy.Else = s.Else and view(s.Else)
 		return copy
-	end)
+	end
+	out.Shots = each(act.Shots, view)
 	mirrored[act], mirrored[out] = out, act
 	return out
 end

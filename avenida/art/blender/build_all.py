@@ -37,18 +37,28 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Ranking",
            # as cinco lojinhas novas (parte D da noite): telhados e fachadas, itens, móveis
            "Lojinhas", "LojinhasItens", "LojinhasMoveis",
-           # as trancas de pistão das portas das lojas grandes
-           "Tranca",
            # os letreiros gigantes das cinco lojas grandes, em cima do telhado
            "Letreiros",
            # o Natal: a árvore da praça, o varal, a bengala, o boneco de neve, o Ladrão Noel e o gorro dos bichinhos
            "Natal",
+           # o hacker da vitrine do Lendário: a tranca de gambiarra do pedestal e o aparelho na mão
+           "TravaLendario", "Geringonca",
+           # a estante de troféus da base
+           "Estante",
+           # as peças de ouro da ficha limpa (o renascer), soldadas no R15 como as fardas, e o carimbo
+           "Ouros",
+           # a casa por dentro (Shared/HomeLayout): os níveis 1 e 2, o barraco do malandro e a casinha da vó
+           "CasaDentroA",
            # as três fantasias da loja de Robux (Shared/Costume): cada peça com a Pivot no centro do membro
            "Fantasias",
            # os itens dourados e arco-íris vistos da rua: o arco-íris e a base do boneco inflável no telhado, e o cavalete da calçada
            "Brilho",
            # o clima maluco: a vela do apagão e o saco rasgado da chuva de dinheiro
-           "Clima"]
+           "Clima",
+           # a casa por dentro (Shared/HomeLayout): os níveis 3 e 4, o pedestal dos troféus e as pilhas de dinheiro
+           "CasaDentroB",
+           # o povo da rua: as peças do corpo, que todos dividem, e o modelo de cada pessoa (soldado no R15)
+           "Pedestres"]
 
 STATS = os.path.join(lp.OUT, "models.json")
 SHEET = os.path.join(HERE, "preview.jpg")

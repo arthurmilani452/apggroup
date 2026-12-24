@@ -11,9 +11,7 @@
 	- Abre Angle graus para longe de quem abriu: de fora, para dentro da loja; de dentro, para fora. Aberta, o Panel não
 	  colide (a folha aberta não fecha a calçada nem o caminho); fechada (no fim do giro), colide de novo e segura golpe e
 	  tiro como as paredes (nunca acima do WallModelAlpha).
-	- Aberta sem jogador a AutoCloseRadius studs, fecha sozinha em AutoClose s.
-	- Porta comum, qualquer um abre. A porta com tranca (SetLocked; quem manda nela é o Game/Hacker): de fora, o toque vai para o Hacker; de
-	  dentro, abre como sempre (ninguém fica preso) e fecha assim que o vão fica livre. Destrancada (Hold), fica aberta e sem botão.
+	- Ninguém tranca: qualquer um abre. Aberta sem jogador a AutoCloseRadius studs, fecha sozinha em AutoClose s.
 	- Seguranças (Guards): Blocks diz se a porta fechada está entre o segurança (ao alcance dela, o mesmo do prompt) e
 	  aonde ele vai; PushFor abre para longe dele e devolve quanto ele espera (PushDelay). O PathfindingModifier do Panel
 	  (PassThrough) deixa o caminho dos seguranças passar pela porta.
@@ -23,8 +21,6 @@
 	O texto do prompt é da tela (PromptFilter, pelo ActionKey PROMPT_DOOR_OPEN / PROMPT_DOOR_CLOSE); o servidor só troca o atributo.
 	  ShopDoors.Toggle(shopId, from?)              abre (para longe de `from`) ou fecha
 	  ShopDoors.IsOpen(shopId): boolean
-	  ShopDoors.SetLocked(shopId)                  esta porta tem tranca
-	  ShopDoors.Hold(shopId, on)                   destrancou: abre e fica aberta (true); trancou de novo: fecha (false)
 	  ShopDoors.PushFor(shopId, from?): number     segurança empurrando: abre se estiver fechada; devolve a espera (ou 0)
 	  ShopDoors.Blocks(shopId, from, to): boolean  porta fechada entre `from` (ao alcance dela) e `to`?
 	  ShopDoors.Step(now, people?)                 um passo do laço (fecha sozinha, tutorial); people: { position,
@@ -45,8 +41,6 @@ local TICK = 0.25 -- de quanto em quanto tempo o laço confere quem está perto 
 local RATE = 4 -- toques no prompt por segundo, por jogador
 local TUTORIAL_LAST = 3 -- o último passo do tutorial que ainda passa pela loja (3: levar o malote para casa)
 local LEAVES = { "Leaf1", "Leaf2" }
-local LOCKED_CLOSE = 1.2 -- a porta trancada que alguém abriu por dentro fecha isto depois de o vão ficar livre (s)
-local DOORWAY = 4.5 -- a tantos studs do meio do vão, para a rua ou para dentro, ainda é o vão
 
 type Leaf = {
 	model: Model,
@@ -69,8 +63,6 @@ type Door = {
 	tween: Tween?,
 	openedAt: number,
 	nearAt: number,
-	locked: boolean, -- tem tranca
-	held: boolean, -- destrancada: fica aberta
 }
 
 export type Person = { position: Vector3, tutorial: number? }
@@ -139,8 +131,7 @@ local function openDoor(door: Door, from: Vector3?)
 	if door.open then
 		return
 	end
-	-- a porta com tranca abre sempre para dentro da loja: por fora ficam os pistões
-	local inside = not door.locked and from ~= nil and (from - door.center.Position):Dot(door.out) < 0
+	local inside = from ~= nil and (from - door.center.Position):Dot(door.out) < 0
 	door.open = true
 	door.openedAt = os.clock()
 	setSolid(door, false)
@@ -171,36 +162,13 @@ end
 
 function ShopDoors.Toggle(shopId: string, from: Vector3?)
 	local door = doors[shopId]
-	if not door or door.held then
-		return -- destrancada pelo Hacker: aberta para todo mundo, ninguém fecha antes da hora
+	if not door then
+		return
 	end
 	if door.open then
 		closeDoor(door)
 	else
 		openDoor(door, from)
-	end
-end
-
-function ShopDoors.SetLocked(shopId: string)
-	local door = doors[shopId]
-	if door then
-		door.locked = true
-	end
-end
-
-function ShopDoors.Hold(shopId: string, on: boolean)
-	local door = doors[shopId]
-	if not door then
-		return
-	end
-	door.held = on
-	if door.prompt then
-		door.prompt.Enabled = not on
-	end
-	if on then
-		openDoor(door, nil)
-	else
-		closeDoor(door)
 	end
 end
 
@@ -248,19 +216,7 @@ function ShopDoors.Step(now: number, list: { Person }?)
 	local radius = Config.ShopDoors.AutoCloseRadius
 	for _, door in doors do
 		local c = door.center.Position
-		if door.held then
-			continue
-		elseif door.open and door.locked then
-			for _, p in here do
-				local d = p.position - c
-				if math.abs(d:Dot(door.out)) <= DOORWAY and flat(d).Magnitude <= Config.ShopDoors.AutoCloseRadius then
-					door.nearAt = math.max(door.nearAt, now)
-				end
-			end
-			if now - math.max(door.openedAt, door.nearAt) >= LOCKED_CLOSE then
-				closeDoor(door)
-			end
-		elseif door.open then
+		if door.open then
 			for _, p in here do
 				if (p.position - c).Magnitude <= radius then
 					door.nearAt = math.max(door.nearAt, now)
@@ -312,8 +268,6 @@ local function setup(shop: Model)
 		tween = nil,
 		openedAt = 0,
 		nearAt = 0,
-		locked = false,
-		held = false,
 	}
 	for _, name in LEAVES do
 		local leafModel = model:FindFirstChild(name)
@@ -351,10 +305,6 @@ local function setup(shop: Model)
 				return
 			end
 			if Registry.RateLimit and not Registry.RateLimit.Allow(player, "ShopDoor", RATE) then
-				return
-			end
-			if door.locked and Registry.Hacker and (root.Position - center.Position):Dot(door.out) > 0 then
-				Registry.Hacker.Begin(player, id) -- trancada: de fora, só vencendo os pistões
 				return
 			end
 			ShopDoors.Toggle(id, root.Position)

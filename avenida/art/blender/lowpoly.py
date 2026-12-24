@@ -501,6 +501,7 @@ class Model:
         self.own = set()  # rótulos que nunca juntam com outro da mesma cor (separate: as peças que se mexem, a seta do totem)
         self.spin_axes = {}  # rótulo -> {"point": [x, y, z], "axis": [x, y, z]}
         self.slide_axes = {}  # rótulo -> {"direction": [x, y, z], "distance": studs}
+        self.crisp = None  # (rótulos, studs): as peças que se movem ou letras com o alívio mais fino que o resto do modelo (lighten)
         self.far = None  # quantos triângulos ficam de longe: as formas menores vão para o rótulo Perto, que a tela esconde (settle)
         self.keep = set()  # rótulos que nunca viram Perto (os olhos, a boca)
         self.loose = []  # as formas à espera do settle: (tamanho, triângulos, rótulo, cor, material, malha)
@@ -750,7 +751,9 @@ class Model:
         saved = hidden.trim(parts, hidden.ground(self.name), hidden.GAP / scale)
         limit = simplify.tolerance(self.name, scale)
         if limit is not None:
-            saved += sum(simplify.simplify(p["object"], limit) for p in parts)
+            labels, near = self.crisp or ((), 0)
+            fine = min(limit, near * simplify.PIXEL / scale)
+            saved += sum(simplify.simplify(p["object"], fine if p["moves"] in labels else limit) for p in parts)
         return saved
 
     def build_files(self, out_dir=OUT, render=True):

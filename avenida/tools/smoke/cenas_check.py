@@ -26,7 +26,7 @@ import screens_check  # noqa: E402
 # as cenas (na ordem do módulo Scenes): as que ainda não existem ficam de fora
 SCENES = ("BaseUp", "MugShot", "VaultCam", "Crowd", "LiveBody", "Cheer", "ZoneTitle")
 MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "BodyAnim", "FX", "Alarm", "ZoneLight", "NightLights", "Opening", "Cutscenes", "PanelKit",
-           "JunkShop", "MintPanel", "BaseSign", "MintFX", "ShopAlarmEdge", "SceneKit", *SCENES, "Scenes")
+           "JunkShop", "MintPanel", "BaseSign", "MintFX", "ShopAlarmEdge", "SceneKit", "Mood", *SCENES, "Scenes")
 GAME = ("Models", "Registry", "PlotBuilder")
 
 
@@ -34,7 +34,7 @@ def client_source(name):
     text = screens_check.client_source(name)
     if name == "ZoneLight":  # a zona é a que o teste disser
         text = "return { Start = function() end, Current = function() return _G.Tela.Zone end }"
-    if name in ("Pedestrians", "Critters"):
+    if name in ("Pedestrians", "Critters", "HomeInside", "HomeScene"):  # o salão da casa e a cena da porta são do maquina_casa_check
         text = f"return _G.Tela.{name}"
     return text
 
@@ -46,7 +46,7 @@ def wanted(name):
 def build():
     game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in GAME]
     names = [n for n in MODULES if os.path.exists(os.path.join(screens_check.CLIENT, n + ".luau"))]
-    names += [n for n in ("Pedestrians", "Critters") if n not in names]
+    names += [n for n in ("Pedestrians", "Critters", "HomeInside", "HomeScene") if n not in names]
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),
@@ -115,8 +115,10 @@ _G.Tela = {
 	ProximityPromptService = { Enabled = true, PromptTriggered = signal(), PromptButtonHoldBegan = signal(), PromptButtonHoldEnded = signal() },
 	Buy = { InvokeServer = function(_, kind, id) return bought(kind, id) end },
 	Zone = 0,
-	Pedestrians = { Each = function() end },
+	Pedestrians = { Each = function() end, Face = function() end },
 	Critters = { Pets = function() end },
+	HomeInside = { Frame = function() return nil end, Prepare = function() end, Show = function() return false end, Hide = function() end, Shown = function() return false end, Changed = signal() },
+	HomeScene = { Busy = function() return false end },
 }
 local slowest = 0
 RealRun.Heartbeat:Connect(function(dt)
@@ -499,7 +501,10 @@ VAULT = r"""
 part("cofre", function(o)
 	local VaultCam = require(Client.VaultCam)
 	local V = Config.VaultCam
+	local indoors = Config.Home.On
+	Config.Home.On = false -- primeiro o cofre do terreno; o do salão vem no fim
 	local plot, anchors = newPlot({ House = 2, Fence = 1, Farm = 2, Pistons = { Madeira = 1 }, Treadmill = { Tier = 1, Level = 0, Bar = 0 } })
+	Config.Home.On = indoors
 	local plotIndex = 1
 	local function tv() return playerGui:FindFirstChild("SceneVaultCam") end
 	-- longe do cofre: a TV aparece com o boneco do ladrão, some sozinha
@@ -620,8 +625,43 @@ end)
 
 CROWD = r"""
 part("povo", function(o)
+	-- o desenhinho em cima da cabeça (módulo Mood): uma imagem de mentira para cada um, e cada vez que um aparece fica anotada
+	local art, pops, t00 = {}, {}, os.clock()
+	for i, key in { "mood_susto", "mood_grito", "mood_celular", "mood_bravo" } do
+		AssetIds[key] = "rbxassetid://99000" .. i
+		art[AssetIds[key]] = true
+	end
+	local Mood = require(Client.Mood)
 	local Crowd = require(Client.Crowd)
 	local W = Config.Crowd
+	local pop = Mood.Pop
+	Mood.Pop = function(kind, ...)
+		local ok = pop(kind, ...)
+		if ok then table.insert(pops, { kind, os.clock() - t00 }) end
+		return ok
+	end
+	-- (os desenhinhos que se vê agora, os textos em cima de alguém)
+	local function above()
+		local n, words = 0, 0
+		for _, home in { Workspace.Terrain, FX.Folder(), playerGui, stage, Workspace:FindFirstChild("Guards") } do
+			for _, board in home:GetDescendants() do
+				if board:IsA("BillboardGui") then
+					for _, d in board:GetDescendants() do
+						if d:IsA("ImageLabel") and art[d.Image] then n += 1 end
+						if (d:IsA("TextLabel") or d:IsA("TextButton")) and d.Text ~= "" then words += 1 end
+					end
+				end
+			end
+		end
+		return n, words
+	end
+	o.two, o.words = 0, 0
+	local function watch() -- a cada quadro: quantos desenhinhos e quantos textos
+		local n, words = above()
+		o.two, o.words = math.max(o.two, n), math.max(o.words, words)
+		return n
+	end
+	local function rest() during(Config.Mood.Time + Config.Mood.Gap + 0.3 - (if #pops > 0 then os.clock() - t00 - pops[#pops][2] else 0), watch) end -- espera a vez do próximo
 	-- os corpos dos pedestres, como o servidor monta: R15 sem Humanoid
 	local bodies = Instance.new("Folder")
 	bodies.Name = "PedestrianBodies"
@@ -638,7 +678,6 @@ part("povo", function(o)
 	bodies.Parent = ReplicatedStorage
 	local function count(name) local n = 0 for _, d in FX.Folder():GetChildren() do if d.Name == name then n += 1 end end return n end
 	local function clerks() local out = {} for _, d in FX.Folder():GetChildren() do if d.Name == "CrowdClerk" then table.insert(out, d) end end return out end
-	local function bubble() return FX.Folder():FindFirstChild("CrowdSay", true) end
 	-- em toda loja do mapa publicado cabe um atendente atrás do balcão
 	o.shops = {}
 	local all = {}
@@ -676,8 +715,8 @@ part("povo", function(o)
 		end
 	end
 	o.crates = count("Crate")
-	during(W.Clerk.Time + 0.2)
-	o.left = { count("CrowdClerk"), count("Crate"), count("CrowdSpot") }
+	during(W.Clerk.Time + 0.2, watch)
+	o.left = { count("CrowdClerk"), count("Crate"), watch() }
 
 	-- o alarme de verdade: espera a cena de quem rouba (o corpo preso) acabar
 	local posto = Workspace.Shops:FindFirstChild("Posto")
@@ -690,11 +729,17 @@ part("povo", function(o)
 	_G.Tela.Critters.Pets = function(fn) fn(dog) fn(cat) end
 	me.HumanoidRootPart.Anchored = true
 	thief:PivotTo(CFrame.new(center + Vector3.new(14, 0, -8)))
-	local t0, texts = os.clock(), {}
+	-- sem a imagem no AssetIds não aparece nada (nem texto no lugar)
+	rest()
+	local id = AssetIds.mood_susto
+	AssetIds.mood_susto = ""
+	o.blank = { Mood.Pop("Susto", thief.Head, 1.5), watch() }
+	AssetIds.mood_susto = id
+	table.clear(pops)
+	local t0 = os.clock()
 	local alarm = posto:FindFirstChild("Alarm")
 	task.spawn(Crowd.Alarm, alarm)
-	o.jump, o.catJump, o.arms, o.talks = 0, 0, -99, 0
-	local two = 0
+	o.jump, o.catJump, o.arms = 0, 0, -99
 	while os.clock() - t0 < 10.5 do
 		local t = os.clock() - t0
 		if t > 1.6 and me.HumanoidRootPart.Anchored then
@@ -708,43 +753,43 @@ part("povo", function(o)
 		local arm = flee["Right Arm"].Position.Y - flee.Torso.Position.Y
 		if t < 4 then o.arms = math.max(o.arms, arm) elseif walker.FleeLeft > 0 then walker.FleeLeft = 0 end
 		if t > 5.5 then o.armsAfter = math.max(o.armsAfter or -99, arm) end
-		two = math.max(two, count("CrowdSpot"))
-		local gui = bubble()
-		if gui then
-			local text = gui:FindFirstChild("Text", true).Text
-			if not texts[text] then
-				texts[text] = true
-				o.talks += 1
-				if not o.shot and t > 0.4 then
-					o.shot = true
-					local flat = Instance.new("ScreenGui")
-					flat.Name = "CrowdStudy"
-					local copy = gui.Bubble:Clone()
-					copy.Position, copy.UIScale.Scale, copy.Parent = UDim2.fromScale(0.5, 0.5), 1, flat
-					flat.Parent = playerGui
-					view = Vector2.new(480, 270)
-					shot("balao", flat)
-					view = Vector2.new(1280, 720)
-					flat:Destroy()
-				end
-			end
-		end
+		watch()
 		task.wait()
 	end
-	o.two, o.texts = two, {}
-	for text in texts do table.insert(o.texts, text) end
-	o.after = { dog.jump or 0, count("CrowdClerk"), count("Crate"), count("CrowdSpot") }
-	-- de novo em seguida: a loja não repete; longe, nada; fugindo, sem balão; gráficos baixos, sem atendente
+	o.after = { dog.jump or 0, count("CrowdClerk"), count("Crate"), watch() }
+	-- estão levando o Lendário: quem passa filma
+	local eletro = Workspace.Shops.Eletronicos
+	local front = eletro.FrontDoor.Center.Position
+	for _, item in eletro.LootItems:GetChildren() do
+		if item:GetAttribute("Rarity") == "Lendario" then
+			o.rare = item.Name
+			item:SetAttribute("HeldBy", 2)
+		end
+	end
+	look(CFrame.lookAt(front + Vector3.new(0, 12, 40), front))
+	thief:PivotTo(CFrame.new(front + Vector3.new(10, 0, 8)))
+	task.spawn(Crowd.Alarm, eletro.Alarm)
+	during(W.Walker.Time + 0.3, watch)
+	-- o atendente, com a pessoa dentro da loja
+	rest()
+	look(CFrame.lookAt(center + Vector3.new(0, 6, 0), posto.Counter.Position))
+	Crowd.Clerk(posto)
+	during(W.Clerk.Time + 0.2, watch)
+	-- de novo em seguida: a loja não repete; longe, nada; fugindo, nenhum desenhinho; gráficos baixos, sem atendente
 	table.clear(sounds)
-	local function quiet(seconds, fn) fn() local n, spots = 0, 0 during(seconds, function() n, spots = math.max(n, count("CrowdClerk")), math.max(spots, count("CrowdSpot")) end) return { n, spots } end
+	rest()
+	local function quiet(seconds, fn) local before, n, seen = #pops, 0, 0 fn() during(seconds, function() n, seen = math.max(n, count("CrowdClerk")), math.max(seen, watch()) end) return { n, seen + #pops - before } end
 	local joalheria = Workspace.Shops.Joalheria
 	o.farAway = quiet(1, function() task.spawn(Crowd.Alarm, joalheria.Alarm) end)
 	look(CFrame.lookAt(joalheria.FrontDoor.Center.Position + Vector3.new(0, 12, -40), joalheria.FrontDoor.Center.Position))
+	thief:PivotTo(CFrame.new(joalheria.FrontDoor.Center.Position + Vector3.new(10, 0, -8)))
+	walker.FleeLeft = 30
 	attributes:SetAttribute("Chased", true)
 	o.running = quiet(1.4, function() task.spawn(Crowd.Alarm, joalheria.Alarm) end)
 	attributes:SetAttribute("Chased", nil)
 	o.repeated = quiet(1, function() task.spawn(Crowd.Alarm, joalheria.Alarm) end)
-	during(5)
+	walker.FleeLeft = 0
+	during(5, watch)
 	attributes:SetAttribute("LowGfx", true)
 	o.low = Crowd.Clerk(joalheria)
 	attributes:SetAttribute("LowGfx", nil)
@@ -765,12 +810,13 @@ part("povo", function(o)
 	look(CFrame.lookAt(pastelaria.FrontDoor.Center.Position + Vector3.new(0, 12, -40), pastelaria.FrontDoor.Center.Position))
 	local hip = bodyNow(cook).LeftUpperLeg
 	task.spawn(Crowd.Alarm, pastelaria.Alarm)
-	during(1.4)
+	during(1.4, watch)
 	local baker = bodyNow(cook)
 	o.cook = { count("CrowdClerk"), baker.RightHand.Position.Y - baker.Head.Position.Y, (baker.LeftUpperLeg.Position - hip.Position).Magnitude }
 	guards:Destroy()
-	during(6)
-	o.end_ = { count("CrowdClerk"), count("Crate"), count("CrowdSpot") }
+	during(6, watch)
+	o.end_, o.pops = { count("CrowdClerk"), count("Crate"), watch() }, pops
+	Mood.Pop = pop
 	me.HumanoidRootPart.Anchored = true
 	thief:PivotTo(CFrame.new(HOME + Vector3.new(12, 3, 60)))
 	me:PivotTo(CFrame.new(HOME + Vector3.new(0, me.HumanoidRootPart.Size.Y / 2 + me.Humanoid.HipHeight, 60)))
@@ -1151,9 +1197,14 @@ def check_povo(b, row):
     row(b.get("early") == 0 and (b.get("clerkAt") or 0) > (b.get("freed") or 9), f"povo: espera a cena do roubo acabar ({b.get('freed')} -> {b.get('clerkAt')})")
     row(b.get("arms", -9) > 0.8 and b.get("armsAfter", 9) < 0.5, f"povo: quem foge corre de braço para cima, e abaixa quando para ({b.get('arms')} / {b.get('armsAfter')})")
     row(0.6 < b.get("jump", 0) < 1.4 and b.get("catJump") == 0, f"povo: o cachorro pula latindo, o gato não ({b.get('jump')} / {b.get('catJump')})")
-    row(b.get("two") == 1 and b.get("talks", 0) == 3, f"povo: quem foge, o cachorro e o atendente falam, um balão de cada vez ({b.get('texts')})")
+    pops = [(k, round(t, 1)) for k, t in b.get("pops") or []]
+    row([k for k, _ in pops[:5]] == ["Susto", "Bravo", "Celular", "Grito", "Grito"],
+        f"povo: o susto de quem passa, o cachorro bravo, o celular quando levam o Lendário ({b.get('rare')}), o grito do atendente e o de quem corre ({pops})")
+    row(b.get("two") == 1 and pops and all(y[1] - x[1] >= 6 for x, y in zip(pops, pops[1:])), f"povo: um desenhinho de cada vez na tela, com 6 s ou mais entre dois ({b.get('two')})")
+    row(b.get("words") == 0, f"povo: nenhum texto em cima de quem passa, do atendente, do pasteleiro nem do cachorro ({b.get('words')})")
+    row(b.get("blank") == [False, 0], f"povo: sem o ID da imagem não aparece nada ({b.get('blank')})")
     row(b.get("after") == [0, 0, 0, 0], f"povo: tudo some ({b.get('after')})")
-    row(b.get("farAway") == [0, 0] and b.get("running", [0, 1])[1] == 0 and b.get("repeated", [9])[0] <= 1, f"povo: longe nada acontece, e quem está fugindo não vê balão ({b.get('farAway')} {b.get('running')} {b.get('repeated')})")
+    row(b.get("farAway") == [0, 0] and b.get("running", [0, 1])[1] == 0 and b.get("repeated", [9])[0] <= 1, f"povo: longe nada acontece, e quem está fugindo não vê desenhinho ({b.get('farAway')} {b.get('running')} {b.get('repeated')})")
     row(b.get("low") is False and (b.get("still") or 0) > 1.4, f"povo: gráficos baixos sem atendente; menos movimento, ele já aparece de pé ({b.get('still')})")
     c = b.get("cook") or [9, -9, 9]
     row(c[0] == 0 and c[1] > 0 and c[2] < 0.3, f"povo: na Pastelaria ninguém novo; o pasteleiro levanta os braços e as pernas seguem livres ({c})")

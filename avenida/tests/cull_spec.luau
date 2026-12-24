@@ -16,6 +16,20 @@ return function(t)
 	t.eq(Rules.Range(100, L), 100 * L.SizeFactor, "prédio grande: SizeFactor vezes o tamanho")
 	t.check(Rules.Range(645, L) > 3000, "o vulcão nunca some dentro do mapa")
 
+	-- o miúdo some de longe com qualquer gráfico; o resto, só com os baixos
+	local D = Config.Details
+	t.eq(Rules.Rule(1.8, false), D, "flor: some de longe sempre")
+	t.eq(Rules.Rule(D.Size, false), D, "no limite ainda é miúdo")
+	t.eq(Rules.Rule(1.8, true), D, "com gráficos baixos o miúdo some na distância menor")
+	t.eq(Rules.Rule(D.Size + 0.1, false), nil, "maior que isso, com gráficos normais, nunca some")
+	t.eq(Rules.Rule(D.Size + 0.1, true), L, "e com os baixos, na conta de sempre")
+	t.eq(Rules.Rule(nil, false), nil, "modelo que ainda não chegou: fica")
+	t.eq(Rules.Rule(0 / 0, false), nil, "tamanho NaN: fica")
+	t.check(D.Size <= 5 and D.ModelCullRange >= 150 and D.ModelCullRange < L.ModelCullRange, "só o que tem poucos pixels")
+	t.check(D.CullMargin >= 20 and D.CullMargin <= L.CullMargin, "com folga: não pisca na beira")
+	t.eq(Rules.Range(4, D), D.ModelCullRange, "todo miúdo na mesma distância")
+	t.check(Rules.Hidden(D.ModelCullRange + D.CullMargin + 1, 0, 2, false, D) and not Rules.Hidden(D.ModelCullRange, 0, 2, true, D), "some e volta")
+
 	-- com histerese: aparece a até Range, some só depois de Range + CullMargin
 	local R, M = L.ModelCullRange, L.CullMargin
 	t.check(not Rules.Hidden(R - 1, 0, 5, false, L), "perto: aparece")
@@ -132,6 +146,7 @@ return function(t)
 	t.check(main:find("ModelCull = ModelCull.Start,", 1, true) ~= nil, "o ModelCull liga com os outros do mundo na tela")
 	local cull = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/ModelCull.luau")
 	t.check(cull:find('GetAttributeChangedSignal("LowGfx")', 1, true) ~= nil, "liga e desliga ao vivo")
+	t.check(cull:find("CullRules.Rule(e.size, low)", 1, true) ~= nil, "a regra de cada um (o miúdo, sempre) é do CullRules")
 	t.check(cull:find("CullRules.Hidden(", 1, true) ~= nil and cull:find("CullRules.Cullable(", 1, true) ~= nil, "as contas são do CullRules")
 	t.check(cull:find("CanCollide =", 1, true) == nil and cull:find("CanQuery =", 1, true) == nil, "nunca mexe na colisão")
 	t.check(cull:find(".Transparency =", 1, true) == nil, "nunca mexe na Transparency (a do servidor)")

@@ -12,16 +12,20 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local HomeLayout = require(ReplicatedStorage.Shared.HomeLayout)
+local HomeRules = require(ReplicatedStorage.Shared.HomeRules)
+local TrophyRules = require(ReplicatedStorage.Shared.TrophyRules)
 local Registry = require(script.Parent.Registry)
 local PlotBuilder = require(script.Parent.PlotBuilder)
 
 local Plots = {}
 
-local SIGN_ATTRIBUTES = { "Owner", "OwnerName", "Vault", "Security", "ProtectedUntil", "ShieldUntil", "Alarm" }
+local SIGN_ATTRIBUTES = { "Owner", "OwnerName", "Vault", "Security", "ProtectedUntil", "ShieldUntil", "Alarm", "Trophies" }
 
 local models: { [number]: Model } = {}
 local bounds: { [number]: BasePart } = {}
 local insets: { [number]: number } = {} -- studs da borda da Bounds até "dentro do cercado" (teste estrito)
+local halls: { [number]: CFrame } = {} -- o frame da casa por dentro de cada base (Shared/HomeLayout; vazio com Config.Home.On = false)
 local ownerOf: { [number]: Player } = {}
 local indexOf: { [Player]: number } = {}
 local charGroup: { [Model]: string } = {} -- grupo de colisão atual de cada personagem
@@ -45,8 +49,9 @@ local function registerGroups()
 		-- o portão não segura o dono nem quem está dentro e quer sair (a cerca e o muro seguram todo mundo)
 		PhysicsService:CollisionGroupSetCollidable(groupName("Owner", i), groupName("Gate", i), false)
 		PhysicsService:CollisionGroupSetCollidable(groupName("Exit", i), groupName("Gate", i), false)
-		-- a porta da casa só o dono atravessa (a invasão abre a porta para os outros)
-		PhysicsService:CollisionGroupSetCollidable(groupName("Owner", i), groupName("Door", i), false)
+		-- a porta da casa só o dono atravessa (a invasão abre a porta para os outros). Com a casa por dentro (Game/Home) ela segura todo mundo:
+		-- quem entra é levado para o salão
+		PhysicsService:CollisionGroupSetCollidable(groupName("Owner", i), groupName("Door", i), Config.Home.On)
 	end
 end
 
@@ -65,6 +70,13 @@ local function pointInside(index: number, position: Vector3, strict: boolean?): 
 	local box = bounds[index]
 	if not box then
 		return false
+	end
+	local hall = halls[index]
+	if hall then
+		local at = hall:PointToObjectSpace(position)
+		if HomeRules.InRoom(at.X, at.Y, at.Z) then
+			return true -- dentro da casa também é dentro da base
+		end
 	end
 	local rel = box.CFrame:PointToObjectSpace(position)
 	local half = box.Size / 2
@@ -197,6 +209,7 @@ function Plots.SetSignAttributes(player: Player)
 	plot:SetAttribute("Security", Formulas.Security(data.Pistons or {}, house.Slots))
 	plot:SetAttribute("ProtectedUntil", tonumber(data.ProtectedUntil) or 0)
 	plot:SetAttribute("ShieldUntil", tonumber(data.ShieldUntil) or 0)
+	plot:SetAttribute("Trophies", TrophyRules.Encode(data.Trophies and data.Trophies.Items)) -- a tela de cada um desenha as miniaturas
 	if plot:GetAttribute("Alarm") == nil then
 		plot:SetAttribute("Alarm", false)
 	end
@@ -240,6 +253,13 @@ function Plots.Rebuild(player: Player)
 			warn("[Plots] Treadmill.OnPlot falhou:", err)
 		end
 	end
+	-- e o ENTRAR da porta nova e o nível da casa por dentro
+	if Registry.Home then
+		local ok, err = pcall(Registry.Home.OnPlot, player)
+		if not ok then
+			warn("[Plots] Home.OnPlot falhou:", err)
+		end
+	end
 end
 
 -- A máquina de dinheiro com o visual do save de agora (só ela: o resto da base fica como está)
@@ -249,6 +269,23 @@ function Plots.SkinMint(player: Player)
 	local built = plot and plot:FindFirstChild("Built")
 	if built and profile and not PlotBuilder.SkinMint(built, profile.Data) then
 		Plots.Rebuild(player) -- ainda com as máquinas em blocos: refaz tudo
+	elseif Registry.Home then -- no salão, quem estava no lugar dela não fica preso
+		local ok, err = pcall(Registry.Home.OnPlot, player)
+		if not ok then
+			warn("[Plots] Home.OnPlot falhou:", err)
+		end
+	end
+end
+
+-- Uma prateleira da estante de troféus ficou completa: refaz só a estante
+function Plots.SkinShelf(player: Player)
+	local plot = Plots.Of(player)
+	local index = indexOf[player]
+	local profile = Registry.Data and Registry.Data.Get(player)
+	local built = plot and plot:FindFirstChild("Built")
+	if plot and index and built and profile then
+		PlotBuilder.SkinShelf(plot, index, built, profile.Data)
+		Plots.SetSignAttributes(player)
 	end
 end
 
@@ -283,6 +320,12 @@ function Plots.Release(player: Player)
 	local plot = models[index]
 	for _, name in SIGN_ATTRIBUTES do
 		plot:SetAttribute(name, nil)
+	end
+	if Registry.Home then -- quem ficou dentro da casa vai para a rua
+		local ok, err = pcall(Registry.Home.OnRelease, index)
+		if not ok then
+			warn("[Plots] Home.OnRelease falhou:", err)
+		end
 	end
 	local built = plot:FindFirstChild("Built")
 	if built then
@@ -323,6 +366,10 @@ function Plots.Init()
 			models[index] = child
 			bounds[index] = box
 			insets[index] = fenceInset(child, box)
+			local anchors = child:FindFirstChild("Anchors")
+			if Config.Home.On and anchors and anchors:IsA("BasePart") then
+				halls[index] = anchors.CFrame * CFrame.new(0, HomeLayout.Up, HomeLayout.DoorZ)
+			end
 		end
 	end
 

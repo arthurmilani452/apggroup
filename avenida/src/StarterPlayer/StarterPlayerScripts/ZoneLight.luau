@@ -13,6 +13,8 @@
 	  • ZoneLight.Current() -> número da zona onde o jogador está agora (0 = praça)
 	  • ZoneLight.Hold(hora?) - a cena de abertura é sempre no mesmo fim de tarde: segura a ClockTime nessa hora; nil devolve ao ciclo
 	  • ZoneLight.Mood(luz?, segundos?) - o clima maluco (Config.Clima.<tipo>.Light) por cima da luz de qualquer zona; nil devolve tudo ao que era
+	  • ZoneLight.Rest(true)  - dentro de casa quem manda na luz é o HomeInside: a da zona (e a do clima maluco) para onde está; Rest(false) volta
+	    para a de agora lá fora
 ]]
 
 local Lighting = game:GetService("Lighting")
@@ -40,6 +42,7 @@ local mood: { [string]: any } = {} -- o clima maluco: só o que ele muda (vazio:
 local moodBlend, moodClock = 0, 0 -- a hora dele e o quanto dela já entrou (anda em Config.Clima.Fade s)
 local natural: { [string]: any }? = nil -- o que só ele mexe (a sombra, a força do sol e a cor do ar), como era antes do primeiro
 local SKY_FACES = { ft = "SkyboxFt", bk = "SkyboxBk", lf = "SkyboxLf", rt = "SkyboxRt", up = "SkyboxUp", dn = "SkyboxDn" }
+local resting = false -- a casa por dentro tem a luz dela (HomeInside)
 local skyPhase: string? = nil -- a fase do céu que está no Sky agora (nil: ainda a do arquivo do lugar, a do dia)
 
 -- a hora do ciclo agora (o relógio do servidor)
@@ -91,6 +94,9 @@ local function apply(zone: number, seconds: number?)
 	end
 	local info = TweenInfo.new(seconds or L.ZoneFade, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 	fixedClock = t.Fixed
+	if resting then
+		return
+	end
 	play(Lighting:FindFirstChildWhichIsA("ColorCorrectionEffect"), { TintColor = t.Tint, Saturation = t.Saturation }, info)
 	play(Lighting:FindFirstChildWhichIsA("BloomEffect"), { Intensity = t.Bloom }, info)
 	play(Lighting:FindFirstChildWhichIsA("SunRaysEffect"), { Intensity = t.SunRays }, info)
@@ -189,12 +195,25 @@ function ZoneLight.Hold(clock: number?)
 	stepClock(0)
 end
 
-function ZoneLight.Mood(light: any?, seconds: number?)
+-- a luz da rua que nenhuma zona muda, guardada antes de o clima maluco ou a casa mexerem nela
+local function remember()
 	local air = Lighting:FindFirstChildWhichIsA("Atmosphere")
 	natural = natural or {
 		Ambient = Lighting.Ambient, Outdoor = Lighting.OutdoorAmbient, Moon = Lighting.Brightness,
 		Haze = air and air.Haze, Air = air and air.Color, Decay = air and air.Decay,
 	}
+end
+
+function ZoneLight.Rest(on: boolean)
+	if resting ~= on then
+		remember()
+		resting = on
+		apply(ZoneLight.Current())
+	end
+end
+
+function ZoneLight.Mood(light: any?, seconds: number?)
+	remember()
 	mood = {}
 	for key, value in light or {} do
 		mood[key] = if type(value) == "table" then Color3.fromRGB(value[1], value[2], value[3]) else value

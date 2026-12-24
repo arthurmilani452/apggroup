@@ -46,7 +46,8 @@ FLOATS |= {"Porta", "TravaFerro", "TravaAco", "TravaBlindado", "TravaVazia"}  # 
 FLOATS |= {"Helicoptero", "SacoRasgado"}  # voam: a cena de abertura e a chuva de dinheiro passam por baixo deles
 FLOATS |= {"GorroNatal", "VaralNatal"}  # o Natal (Natal.py): na cabeça dos bichinhos e no alto da praça
 FLOATS |= {"Bandeirinhas"}  # a rua de cada zona (RuaZonas.py): atravessa a avenida no alto dos postes
-FLOATS_PREFIX = ("Item", "Placa")
+FLOATS |= {"TravaLendario"}  # a tranca da vitrine do Lendário: em cima do tampo, passando da beirada
+FLOATS_PREFIX = ("Item", "Placa", "CasaDentro")
 # modelos em ladeira ou na beira da água (medido no mapa: o chão desce de 0,4 a 7 studs em volta): também se veem por baixo
 FLOATS |= {"Calha", "Coqueiro", "FachadaQuiosque", "Farol", "Mesa", "MontanhaNeve2", "MontanhaPedra1", "Morro", "RodaGigante", "Vulcao"}
 # as lojinhas novas (Lojinhas*.py): o marco em cima do telhado e o item no pedestal

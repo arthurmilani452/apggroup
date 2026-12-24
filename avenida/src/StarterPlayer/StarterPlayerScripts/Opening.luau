@@ -189,13 +189,18 @@ local function prop(name: string): Model?
 	return model
 end
 
--- um corpo de rua do servidor (PedestrianBodies), sem boné: a reserva dos dois papéis
+-- um corpo de rua do servidor (PedestrianBodies) de tamanho normal, sem a tralha da pessoa (a pasta Wear): a reserva dos dois papéis
 local function streetBody(): Model?
 	local list = ReplicatedStorage:FindFirstChild("PedestrianBodies")
 	for _, body in if list then list:GetChildren() else {} do
-		local look = Config.PedestrianLook.Clothes[tonumber(body:GetAttribute("Outfit")) or 0]
-		if body:IsA("Model") and look and not look.Cap and not look.Scale then
-			return body:Clone()
+		local look = Config.PedestrianLook.People[tonumber(body:GetAttribute("Outfit")) or 0]
+		if body:IsA("Model") and look and look.Scale[1] == 1 and look.Scale[2] == 1 then
+			local copy = body:Clone()
+			local things = copy:FindFirstChild("Wear")
+			if things then
+				things:Destroy()
+			end
+			return copy
 		end
 	end
 	return nil

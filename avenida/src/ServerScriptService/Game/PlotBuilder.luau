@@ -10,7 +10,8 @@
 	- Built.Piston1..N: uma trava por vaga ocupada, os melhores pistões primeiro (atributo PistonId). Cada uma é
 	  uma raiz invisível deitada (o eixo Y local corre ao longo da haste); a haste e a ponta são soldadas nela.
 	  O Invasion "desce" a peça pelo Y local (PistonSink): a haste entra de volta no cilindro e libera a porta.
-	- Built.Vault: o corpo do cofre (os prompts vão nele).
+	- Built.Vault: o corpo do cofre (os prompts vão nele). Com Config.Home.On ele fica no palco do salão, em cima do terreno (Shared/HomeLayout), no
+	  tamanho grande e invisível: o desenho é da tela de quem está lá dentro (HomeInside).
 	- Built.Gate: o portão (atributo GatePlot, grupo GatePlot<i>), uma caixa invisível que segura quem não é dono;
 	  as grades, tábuas e o cadeado são filhos dele (o Invasion apaga e acende os filhos junto ao abrir).
 	- Built.FarmMachine1..3: uma máquina de grana por faixa de nível.
@@ -29,8 +30,9 @@
 	- Cerca<n>: as folhas do portão do modelo (peças Portao_...) viram filhas da peça Gate (o Invasion apaga e acende junto ao
 	  abrir); o Gate fica invisível e segurando quem não é dono; a tela do alambrado (as peças ..._DiamondPlate, a da cerca e
 	  a do portão) fica translúcida; o muro ganha a luz dos lampiões do portão.
-	- Built.Mint: a máquina de dinheiro grande (Maquina1 a Maquina15, Shared/MintLook), uma por base; SkinMint troca só ela. Sem o modelo dela,
-	  as pequenas de sempre:
+	- Built.Mint: a máquina de dinheiro grande (Maquina1 a Maquina15, Shared/MintLook), uma por base; SkinMint troca só ela. Com Config.Home.On ela
+	  fica no salão, em cima do terreno (HomeLayout.Machine), menor (o atributo Scale), e o canto dela no quintal vira um jardim (Built.Corner,
+	  Look.Corner). Sem o modelo dela, as pequenas de sempre, no quintal:
 	- Farm (Built.FarmMachine<k>): a máquina de dinheiro fica como uma âncora do mapa (Swaps): a peça fantasma Anchor no
 	  frame da máquina, o clone chamado Model3D, os atributos Pivot_<Rótulo>/Axis_<Rótulo> de cada peça que se mexe
 	  (Config.PlotLook.Machine.Moving: o Rolo e a Nota, cada um num Model filho do clone com o pivô no ponto e o UpVector no
@@ -42,6 +44,10 @@
 	  painel é o lugar da placa da esteira: a placa ScreenBoard (invisível, sem colisão) com a tela (SurfaceGui
 	  TreadmillScreen da Console: o título e a barra, que a tela de cada jogador preenche; o servidor, Game/Treadmill, faz a
 	  lona rolar e publica o estado no modelo).
+	- Built.Shelf: a estante de troféus (Config.Trophies, o modelo Estante), no salão da casa por dentro ou, com ele desligado, encostada na casa
+	  do lado direito da porta (TrophyRules.At): a peça fantasma Anchor no frame dela (no chão, a frente +Z), a placa fantasma Board (o texto é
+	  da tela), a caixa Body que não deixa atravessar e o clone, sem as peças que não valem agora (skinShelf). As miniaturas são da tela
+	  (TrophyShelf); SkinShelf troca só ela.
 	As peças novas em blocos usam a cor exata (sem sorteio): o resto da base sorteia as mesmas cores de antes.
 	Modelo que ainda não chegou (LoadAsset lento): o Built leva o atributo WaitingModels com os nomes que tinham ID em
 	Config.Models e ficaram em blocos; PlotBuilder.Waits(built, nome) diz se esse nome falta, e o Plots refaz o terreno quando
@@ -53,10 +59,13 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local HouseLayout = require(ReplicatedStorage.Shared.HouseLayout)
+local HomeLayout = require(ReplicatedStorage.Shared.HomeLayout)
+local HomeRules = require(ReplicatedStorage.Shared.HomeRules)
 local Rng = require(ReplicatedStorage.Shared.Rng)
 local MintLook = require(ReplicatedStorage.Shared.MintLook)
 local TreadmillLook = require(ReplicatedStorage.Shared.TreadmillLook)
 local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
+local TrophyRules = require(ReplicatedStorage.Shared.TrophyRules)
 
 local PlotBuilder = {}
 
@@ -865,6 +874,14 @@ end
 -- dobradiças, pés, tapete, barras de ouro em cima e maços de notas do lado
 local function buildVault(ctx: Ctx, vault: Vector3)
 	local v = Look.Vault
+	if Config.Home.On then
+		local big, at = HomeRules.Vault()
+		local cf = CFrame.new(at[1], HomeLayout.Up + at[2], HomeLayout.DoorZ + at[3])
+		local body = put(ctx, ctx.built, "Vault", Vector3.new(big[1], big[2], big[3]), cf, v.Color, v.Material, { solid = true, shadow = false })
+		body.Transparency = 1
+		body:SetAttribute("PlotIndex", ctx.index)
+		return
+	end
 	local size = Vector3.new(v.Size[1], v.Size[2], v.Size[3])
 	local x, z = vault.X, vault.Z
 	local rug = 0.06
@@ -979,8 +996,8 @@ local function modelMachine(ctx: Ctx, m: Model, cf: CFrame, clone: Instance)
 	put(ctx, m, "Anchor", Vector3.new(0.2, 0.2, 0.2), cf, { 255, 255, 255 }, "SmoothPlastic", { alpha = 1, shadow = false, exact = true })
 end
 
--- caixas que colidem, quase invisíveis, no lugar do corpo do modelo (os Body de antes saem): { X0, X1, Z0, Z1, Top } no frame dele
-local function solidBoxes(m: Instance, frame: CFrame, boxes: { { number } })
+-- caixas que colidem, quase invisíveis, no lugar do corpo do modelo (os Body de antes saem): { X0, X1, Z0, Z1, Top } no frame dele, vezes scale
+local function solidBoxes(m: Instance, frame: CFrame, boxes: { { number } }, scale: number)
 	for _, child in m:GetChildren() do
 		if child.Name == "Body" then
 			child:Destroy()
@@ -992,8 +1009,8 @@ local function solidBoxes(m: Instance, frame: CFrame, boxes: { { number } })
 		p.Anchored = true
 		p.CastShadow = false
 		p.Transparency = Config.Combat.WallModelAlpha
-		p.Size = Vector3.new(b[2] - b[1], b[5], b[4] - b[3])
-		p.CFrame = frame * CFrame.new((b[1] + b[2]) / 2, b[5] / 2, (b[3] + b[4]) / 2)
+		p.Size = Vector3.new(b[2] - b[1], b[5], b[4] - b[3]) * scale
+		p.CFrame = frame * CFrame.new((b[1] + b[2]) / 2 * scale, b[5] / 2 * scale, (b[3] + b[4]) / 2 * scale)
 		p.Parent = m
 	end
 end
@@ -1006,12 +1023,16 @@ end
 
 -- Built.Mint, a máquina de dinheiro grande (Maquina1 a Maquina15, Shared/MintLook), uma por base: a peça fantasma Anchor no frame dela (no
 -- chão, a frente +X, o caminho do meio), as caixas Body que colidem e o clone com o atributo Stage. O atributo Level (o nível da farm) diz à
--- tela quanto ela rende; quem gira, pisca e faz as notas voarem é a tela de cada um (MintFX)
-local function skinMint(m: Model, frame: CFrame, stage: number): Instance?
+-- tela quanto ela rende e o Scale, o tamanho dela no salão; quem gira, pisca, faz as notas voarem e a esconde de quem está fora da casa é a tela
+-- de cada um (MintFX)
+local function skinMint(m: Model, frame: CFrame, stage: number, scale: number): Instance?
 	local clone = swapModel(MintLook.Model(stage), frame, m, false)
 	if clone then
+		if clone:IsA("Model") and scale ~= 1 then
+			clone:ScaleTo(scale) -- o pivô é o frame dela: cresce e encolhe a partir do chão
+		end
 		clone:SetAttribute("Stage", stage)
-		solidBoxes(m, frame, Look.Mint.Stages[stage].Bodies)
+		solidBoxes(m, frame, Look.Mint.Stages[stage].Bodies, scale)
 	end
 	return clone
 end
@@ -1019,15 +1040,45 @@ end
 local function buildMint(ctx: Ctx, farm: Vector3, data: any): boolean
 	local m = Instance.new("Model")
 	m.Name = "Mint"
-	local cf = CFrame.new(farm)
-	if not skinMint(m, ctx.base * cf, mintStage(data)) then
+	local cf, scale = CFrame.new(farm), 1
+	if Config.Home.On then
+		local room = HomeLayout.Machine
+		cf = CFrame.new(room.X, HomeLayout.Up, HomeLayout.DoorZ + room.Z) * CFrame.Angles(0, math.rad(room.Yaw), 0)
+		scale = room.Scale
+	end
+	if not skinMint(m, ctx.base * cf, mintStage(data), scale) then
 		m:Destroy()
 		return false
 	end
+	m:SetAttribute("Scale", scale)
 	put(ctx, m, "Anchor", Vector3.new(0.2, 0.2, 0.2), cf, { 255, 255, 255 }, "SmoothPlastic", { alpha = 1, shadow = false, exact = true })
 	m:SetAttribute("Level", math.clamp(math.floor(tonumber(data.Farm) or 1), 1, Config.Farm.MaxLevel))
 	m.Parent = ctx.built
 	return true
+end
+
+-- Built.Corner: o canto que a máquina deixou no quintal quando foi para dentro de casa (Look.Corner), com o jardim daquela casa
+local function buildCorner(ctx: Ctx, farm: Vector3, level: number)
+	local look = Look.Corner.Houses[level]
+	local m, frame = Instance.new("Model"), ctx.base * CFrame.new(farm)
+	m.Name = "Corner"
+	for _, item in look.Items do
+		local clone = swapModel(item[1], frame * CFrame.new(item[2], 0, item[3]) * CFrame.Angles(0, math.rad(item[4]), 0), m, false)
+		if clone and clone:IsA("Model") and item[5] ~= 1 then
+			clone:ScaleTo(item[5])
+		end
+		for label, alpha in if clone then Look.Corner.Clear else {} do
+			for _, part in labeled(clone :: Instance, label) do
+				part.Transparency = alpha
+			end
+		end
+	end
+	if #m:GetChildren() == 0 then
+		m:Destroy() -- os modelos ainda não chegaram
+		return
+	end
+	solidBoxes(m, frame, look.Bodies, 1)
+	m.Parent = ctx.built
 end
 
 -- sem o modelo da máquina grande no grupo: as máquinas pequenas de sempre
@@ -1297,6 +1348,62 @@ end
 -- Esteira (Task 27)
 ---------------------------------------------------------------------
 
+-- Os momentos da estante: cada prateleira é Pobre<zona> até a zona ficar completa, e aí Rico<zona> com o Enfeite<zona>; com todas, os pés viram de
+-- Ouro. O rótulo das peças miúdas leva Perto na frente (BaseNear)
+local function shelfKeeps(label: string, items: any): boolean
+	local kind, zone = string.match(string.gsub(label, "^Perto", ""), "^(%a+)(%d*)$")
+	if zone ~= nil and zone ~= "" then
+		local done = TrophyRules.Done(items, tonumber(zone))
+		return if kind == "Pobre" then not done else done
+	elseif kind == "Poste" or kind == "Ouro" then
+		return TrophyRules.Done(items) == (kind == "Ouro")
+	end
+	return true
+end
+
+local function buildShelf(ctx: Ctx, data: any)
+	local T = Config.Trophies
+	local items = data.Trophies and data.Trophies.Items
+	local m = Instance.new("Model")
+	m.Name = "Shelf"
+	local x, y, z, yaw = TrophyRules.At()
+	local cf = CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(yaw), 0)
+	local ghost: Opts = { alpha = 1, shadow = false, exact = true }
+	put(ctx, m, "Anchor", Vector3.new(0.2, 0.2, 0.2), cf, { 255, 255, 255 }, "SmoothPlastic", ghost)
+	local clone = swapModel("Estante", ctx.base * cf, m, false)
+	if clone then
+		clone:SetAttribute("Stage", TrophyRules.Count(items)) -- o miúdo só de perto (BaseNear)
+		for _, part in clone:GetDescendants() do
+			if part:IsA("BasePart") and not shelfKeeps(string.match(part.Name, "^[^_%.]+") or "", items) then
+				part:Destroy()
+			end
+		end
+	else -- sem o modelo no grupo: as tábuas
+		local all = TrophyRules.Done(items)
+		local deco: Opts = { exact = true, shadow = false }
+		for _, sx in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				cyl(ctx, m, "Post", cf * CFrame.new(sx * 3.32, 4.31, sz * 0.78) * UP, 8.62, 0.28, if all then T.Gold elseif sx < 0 then { 216, 194, 90 } else { 233, 237, 242 }, if all then "Metal" else "SmoothPlastic", deco)
+			end
+		end
+		for zone, top in T.Tops do
+			local color = Config.Zones[zone].Colors[if zone == 4 then 2 else 1]
+			local done = TrophyRules.Done(items, zone)
+			put(ctx, m, "Plank", Vector3.new(6.5, 0.16, 2), cf * CFrame.new(0, top - 0.08, 0), if done then color else { 224, 167, 102 }, "SmoothPlastic", deco)
+			put(ctx, m, "Riser", Vector3.new(5.5, T.Step, 0.9), cf * CFrame.new(0, top + T.Step / 2, -0.5), if done then color else { 185, 123, 66 }, "SmoothPlastic", deco)
+		end
+		put(ctx, m, "Panel", Vector3.new(6.36, 7.9, 0.08), cf * CFrame.new(0, 4.5, -0.97), { 201, 154, 99 }, "SmoothPlastic", deco)
+		for i, high in { 9.42, 8.93 } do
+			put(ctx, m, "Sign", Vector3.new(4.5, 0.5, 0.14), cf * CFrame.new(0, high, 0.92) * CFrame.Angles(0, 0, if i == 1 then 0.02 else -0.014), if all then T.Gold else { 224, 167, 102 }, "SmoothPlastic", deco)
+		end
+	end
+	put(ctx, m, "Board", Vector3.new(T.Board[4], T.Board[5], 0.05), cf * CFrame.new(T.Board[1], T.Board[2], T.Board[3]), { 255, 255, 255 }, "SmoothPlastic", ghost)
+	-- a única peça que segura quem anda (e golpe e tiro): quase invisível, do tamanho do corpo do modelo
+	local b = T.Body
+	put(ctx, m, "Body", Vector3.new(b[2] - b[1], b[5], b[4] - b[3]), cf * CFrame.new((b[1] + b[2]) / 2, b[5] / 2, (b[3] + b[4]) / 2), { 255, 255, 255 }, "SmoothPlastic", { alpha = Config.Combat.WallModelAlpha, shadow = false, solid = true, exact = true })
+	m.Parent = ctx.built
+end
+
 -- (o ctx das duas funções de baixo já é o da esteira: a base dele é a âncora Treadmill, com o giro)
 -- A tela do painel da esteira (parte D, Task 6): a placa ScreenBoard em cima do painel, no SignPoint, virada para quem corre
 -- (+X; invisível, sem colisão, toque nem consulta) e o SurfaceGui TreadmillScreen na Console, com Adornee na placa (face
@@ -1468,11 +1575,25 @@ function PlotBuilder.SkinMint(built: Instance, data: any): boolean
 	if old and old:GetAttribute("Stage") == stage then
 		return true
 	end
-	local clone = skinMint(m, anchor.CFrame, stage)
+	local clone = skinMint(m, anchor.CFrame, stage, tonumber(m:GetAttribute("Scale")) or 1)
 	if clone and old then
 		old:Destroy()
 	end
 	return clone ~= nil
+end
+
+-- Uma prateleira ficou completa (ou o troféu novo mudou o que se vê): troca só a estante, sem refazer o terreno
+function PlotBuilder.SkinShelf(plot: Model, index: number, built: Instance, data: any): boolean
+	local anchors = plot:FindFirstChild("Anchors")
+	if not (anchors and anchors:IsA("BasePart") and built:IsA("Folder")) then
+		return false
+	end
+	local old = built:FindFirstChild("Shelf")
+	buildShelf({ base = anchors.CFrame, rng = Rng.new(index * 7919 + 17), built = built, index = index }, data)
+	if old then
+		old:Destroy()
+	end
+	return true
 end
 
 -- o Built espera o modelo `name` (ficou em blocos por falta dele, atributo WaitingModels)?
@@ -1518,9 +1639,12 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 	buildVault(ctx, vaultPos)
 	if not buildMint(ctx, farmPos, data) then
 		buildFarm(ctx, farmPos, math.floor(tonumber(data.Farm) or 1))
+	elseif Config.Home.On then
+		buildCorner(ctx, farmPos, lv)
 	end
 	buildFence(ctx, gatePos, math.floor(tonumber(data.Fence) or 0))
 	buildTreadmill(ctx, treadmillFrame(anchors), TreadmillRules.LevelOf(data))
+	buildShelf(ctx, data)
 	local names = {}
 	for name in waiting do
 		table.insert(names, name)

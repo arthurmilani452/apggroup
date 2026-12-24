@@ -126,18 +126,21 @@ def shop_window(row, place, item, parts, models, eye):
     if row.get("prop") and row.get("propModel"):
         models.append(dict(name=row["propModel"], at=mul(place, row["prop"]), scale=row["propScale"], moves={}))
     for cf, size in row["glass"]:
-        parts.append([3, *mul(place, cf), 0.05, size, size * 0.8, 0xCDF0FF, "SmoothPlastic", 0.3, 0])
+        parts.append([3, *mul(place, cf), 0.05, size, size * 0.8, 0xCDF0FF, "SmoothPlastic", 0.12, 0])
+    for cf, size in row["glints"]:  # a luz que pisca num caco
+        for i in range(2):
+            parts.append([1, *mul(mul(place, cf), at(0, 0, 0, 0) if i == 0 else [0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 1]), size * (1.3 - 0.4 * i), 0.07 * size + 0.015, 0.03, 0xFFFFFF, "Neon", 0, 0])
     for kind, cf, w, h in row["sheets"]:  # as cores e as transparências do StarterPlayerScripts/RobCase
         color, alpha, thick = SHEET[kind]
         parts.append([1, *mul(place, cf), w, h, thick, color, "SmoothPlastic", alpha, 0])
     for a, b, thick, cf, size in row["cracks"]:
         parts.append(stick(place, a, b, thick, 0xF0FBFF, "SmoothPlastic"))
         parts.append([1, *mul(place, cf), *size, 0x3E6892, "SmoothPlastic", 0.35, 0])
-    for cf, size, bright in row["shards"]:
+    for cf, size, bright, body in row["shards"]:
         color = sum(round(a + (255 - a) * bright) << s for a, s in ((120, 16), (205, 8), (246, 0)))
         cf = mul(place, cf)
         gap = math.dist(cf[:3], eye)  # o que passa rente à câmera fica transparente
-        parts.append([3, *cf, *size, color, "SmoothPlastic", 1 - (0.3 + 0.55 * bright) * row["solid"] * max(0, min(1, (gap - 0.6) / 1.2)), 0])
+        parts.append([3, *cf, *size, color, "SmoothPlastic", 1 - (0.3 + 0.55 * bright) * body * row["solid"] * max(0, min(1, (gap - 0.6) / 1.2)), 0])
     for cf, size, hit in row["stars"]:
         parts.append([3, *mul(place, cf), *size, 0xFFF4C4 if hit else 0xE0F8FF, "Neon", 0, 0])
     for cf, size in row["rays"]:
@@ -148,7 +151,7 @@ def shop_window(row, place, item, parts, models, eye):
         parts.append(stick(place, a, b, thick, 0xFF3040, "Neon"))
     if row.get("glassDisc"):
         d = row["glassDisc"]
-        parts.append([2, *mul(place, d[:12]), 0.08, 2 * d[12], 2 * d[12], 0xCDF0FF, "SmoothPlastic", 0.55, 0])
+        parts.append([2, *mul(place, d[:12]), 0.08, 2 * d[12], 2 * d[12], 0xCDF0FF, "SmoothPlastic", 0.68, 0])
     for cf, u, double in row["tunes"]:
         k = 1.6 * min(1, u * 8) * (1 - max(0, min(1, u * 2 - 1)))
         w = mul(place, cf)
@@ -189,6 +192,17 @@ def puffs_of(row, place):
             for i in range(6):
                 a = i * 1.05
                 add((foot[0] + math.cos(a) * (0.6 + 2.2 * age), foot[1] + 0.2, foot[2] + math.sin(a) * (0.6 + 2.2 * age)), 0.5 + age, "F4EAD8", 0.6 * power * (1 - age / 0.4))
+        elif b["kind"] == "Shock" and age < 0.45:  # o choque: o clarão azul e as faíscas (Config.RobberyFX.Scene.Zap)
+            add((spot[0], spot[1], spot[2] - 0.3), 3.4 * (1 - age / 0.5), "BFE6FF", 0.55 * (1 - age / 0.45), True)
+            for i in range(26):
+                a, r = i * 2.4, (1 - math.exp(-5 * age)) * (1.1 + 0.6 * (i % 4))
+                add((spot[0] + math.cos(a) * r, spot[1] + math.sin(a) * r, spot[2] - 0.4 - 0.3 * (i % 3)), 0.42 * (1 - age / 0.5), "78C8FF", 0.95, True)
+        elif b["kind"] == "Open" and age < 0.9:  # a fumaça pelos quatro cantos do pedestal (Scene.Steam)
+            for x in (-1, 1):
+                for z in (-1, 1):
+                    for i in range(7):
+                        r = (1 - math.exp(-3 * age)) * (1.1 + 0.55 * i)
+                        add((x * (2.2 + 0.7 * r) + 0.25 * math.sin(i * 2.1), 0.15 + 0.25 * r + 2 * age * age + 0.2 * math.cos(i * 1.7), z * (2.2 + 0.7 * r)), 0.7 + 1.9 * age + 0.12 * i, "F4F6FC", 0.42 * (1 - age / 0.9))
         elif b["kind"] == "Drop" and age < 0.3:
             g = row["bagAt"]
             add((g[0], g[1] + 1.9 * row["bag"], g[2]), 2.4 * (1 - age / 0.3), "BFFFB0", 0.5, True)
@@ -213,6 +227,11 @@ def frame_of(row, place, sizes, scale, extra, item=None):
     world = {k: mul(place, v) for k, v in row["parts"].items()}
     row["mark"] = [row["parts"]["LowerTorso"][0], min(row["parts"]["LeftFoot"][1], row["parts"]["RightFoot"][1]) - 0.15, row["parts"]["LowerTorso"][2]]
     parts, _ = abertura.body(dict(who="Robber", bare=False), at(0, 0, 0), world, sizes)
+    if row.get("hair"):  # o susto do choque: a touca pula da cabeça (no jogo, o chapéu e o cabelo da pessoa)
+        up = [0.55 * row["hair"] * world["Head"][i] for i in (4, 7, 10)]
+        for p in parts:
+            if p[16] == 0x2B2F4A:
+                p[1:4] = [p[1 + i] + up[i] for i in range(3)]
     register = mul(place, row["register"])
     models = [] if item else [dict(name="Caixa", at=mul(register, at(0, 1.1 * scale, 0.045 * scale)), scale=scale, moves={"Gaveta": [0, 0, -row["drawer"] / scale]})]
     if item:
@@ -240,6 +259,12 @@ def frame_of(row, place, sizes, scale, extra, item=None):
     for cf in row["coins"]:
         w = mul(place, cf)
         parts.append([2, *w, 0.08, 0.42 * z, 0.42 * z, 0xFFC83D, "Metal", 0, 1])
+    for p, size in row["drops"]:  # o suor
+        parts.append(ball(*mul(place, at(*p))[:3], size, "96DEFF"))
+    for cf, k in row["bangs"]:  # o "!" do susto
+        w = mul(place, cf)
+        parts.append(ball(*mul(w, at(0, 0.14 * k, 0))[:3], 0.27 * k, "FFCE28", "Neon"))
+        parts.append([1, *mul(w, at(0, 0.72 * k, 0)), 0.24 * k, 0.66 * k, 0.24 * k, 0xFFCE28, "Neon", 0, 0])
     for cf, c in row["bits"]:
         parts.append([1, *mul(place, cf), 0.3, 0.04, 0.2, int(c[0]) << 16 | int(c[1]) << 8 | int(c[2]), "SmoothPlastic", 0, 0])
     for cf in row["cut"]:
@@ -271,6 +296,8 @@ def frame_of(row, place, sizes, scale, extra, item=None):
             if b["kind"] == "Burst" and b["age"] < 0.35 and b.get("mouth") and not row.get("icy"):
                 flash[:3] = mul(place, at(*[b["mouth"][i] + 1.5 * b["out"][i] for i in range(3)]))[:3]
                 flash[5] = 5 * b["power"] * (1 - b["age"] / 0.35) ** 2
+            if b["kind"] == "Shock" and b["age"] < 0.35:
+                flash = [*mul(place, at(b["at"][0], b["at"][1] + 0.5, b["at"][2] - 1.4))[:3], 0x78C8FF, 18, 7 * b["power"] * (1 - b["age"] / 0.35) ** 2]
         lights.append(flash)
     return dict(cam=cam, parts=parts, models=models, puffs=puffs_of(row, place), lights=lights)
 
@@ -383,6 +410,13 @@ def fits(shots, boxes, place):
                 best = max(best, (left - abs(turn) * 0.003, turn, left))
                 if left > 0.95:
                     break
+            other = shot.get("Else")
+            if other and (best[2] < 0.95 or abs(best[1]) > 45):
+                left = 1
+                for v in (other["A"], other.get("B", other["A"])):
+                    look, eye = [v["Look"][0] * k, *v["Look"][1:]], [v["Pos"][0] * k, *v["Pos"][1:]]
+                    left = min(left, space(boxes, mul(place, at(*look))[:3], mul(place, at(*eye))[:3]))
+                best = max(best, (left - 0.1, 360, left))
             turns.append(best[1])
             score, worst = min(score, best[0]), min(worst, best[2])
         sides.append((score, k < 0, turns, worst))

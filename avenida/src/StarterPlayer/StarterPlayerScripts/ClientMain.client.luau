@@ -133,6 +133,14 @@ if not natalLoaded then
 	warn("[ClientMain] Natal falhou ao carregar:", Natal)
 	Natal = { Start = function() end, SetSnapshot = function() end, Gift = function() end }
 end
+-- O cofre da noite: o cartão "enquanto você estava fora..." (espera a vez dele, uma vez por entrada).
+local nightLoaded, NightCard = pcall(function()
+	return require(script.Parent:WaitForChild("NightCard"))
+end)
+if not nightLoaded then
+	warn("[ClientMain] NightCard falhou ao carregar:", NightCard)
+	NightCard = { SetSnapshot = function() end }
+end
 -- Missões do dia e o cartão de 7 carimbos: os avisos, os pedidos de prêmio e a hora do cartão. Se o módulo falhar ao carregar, a tela
 -- segue sem elas (quem conta e guarda o prêmio é o servidor)
 local missionsLoaded, Missions = pcall(function()
@@ -229,6 +237,32 @@ if not mintLoaded then
 	MintFX = { Start = function() end, Update = function() end }
 end
 local MintPanel = require(script.Parent:WaitForChild("MintPanel"))
+local ShelfPanel = require(script.Parent:WaitForChild("ShelfPanel"))
+local RebirthPanel = require(script.Parent:WaitForChild("RebirthPanel"))
+-- O ouro de quem limpou a ficha: puro enfeite, quem conta é o servidor (atributo Rebirths)
+local goldLoaded, GoldLook = pcall(function()
+	return require(script.Parent:WaitForChild("GoldLook"))
+end)
+if not goldLoaded then
+	warn("[ClientMain] GoldLook falhou ao carregar:", GoldLook)
+	GoldLook = { Start = function() end }
+end
+-- As miniaturas da estante de troféus das bases: puro enfeite, quem sabe o que cada um tem é o servidor
+local shelfLoaded, TrophyShelf = pcall(function()
+	return require(script.Parent:WaitForChild("TrophyShelf"))
+end)
+if not shelfLoaded then
+	warn("[ClientMain] TrophyShelf falhou ao carregar:", TrophyShelf)
+	TrophyShelf = { Start = function() end }
+end
+-- o malote nas costas vivo: o saco balança, o corpo sente o peso e a mão segura a corda. Sem ele o malote fica parado no lugar
+local bagLoaded, BagLife = pcall(function()
+	return require(script.Parent:WaitForChild("BagLife"))
+end)
+if not bagLoaded then
+	warn("[ClientMain] BagLife falhou ao carregar:", BagLife)
+	BagLife = { Start = function() end }
+end
 -- os itens dourados e arco-íris: a roupa deles (ShineFX) e o que a rua vê (ShineStreet). Puro enfeite: sem eles o item vale o mesmo
 local shineLoaded, ShineFX = pcall(function()
 	return require(script.Parent:WaitForChild("ShineFX"))
@@ -282,6 +316,14 @@ if not climaLoaded then
 end
 local BaseNear = require(script.Parent:WaitForChild("BaseNear"))
 local DoorFX = require(script.Parent:WaitForChild("DoorFX"))
+-- A casa por dentro (Config.Home): o salão na tela de quem está nele e a cena de entrar e sair. Sem eles a pessoa entra igual, só sem a cena
+local homeLoaded, Home = pcall(function()
+	return { Inside = require(script.Parent:WaitForChild("HomeInside")).Start, Scene = require(script.Parent:WaitForChild("HomeScene")).Start }
+end)
+if not homeLoaded then
+	warn("[ClientMain] a casa por dentro falhou ao carregar:", Home)
+	Home = { Inside = function() end, Scene = function() end }
+end
 -- Som de fundo de cada lugar (Task 23): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ele (em silêncio)
 local ambienceLoaded, Ambience = pcall(function()
 	return require(script.Parent:WaitForChild("Ambience"))
@@ -298,7 +340,7 @@ if not museumLoaded then
 	warn("[ClientMain] MuseumGame falhou ao carregar:", MuseumGame)
 	MuseumGame = { Start = function() end }
 end
--- As portas trancadas por pistões: o aparelho (HackGame) e o que se vê na porta (LockFX)
+-- A vitrine do Lendário: o desafio do hacker (HackGame) e a tranca que se vê nela (VaultLock)
 local hackLoaded, HackGame = pcall(function()
 	return require(script.Parent:WaitForChild("HackGame"))
 end)
@@ -306,12 +348,12 @@ if not hackLoaded then
 	warn("[ClientMain] HackGame falhou ao carregar:", HackGame)
 	HackGame = { Start = function() end }
 end
-local lockLoaded, LockFX = pcall(function()
-	return require(script.Parent:WaitForChild("LockFX"))
+local lockLoaded, VaultLock = pcall(function()
+	return require(script.Parent:WaitForChild("VaultLock"))
 end)
 if not lockLoaded then
-	warn("[ClientMain] LockFX falhou ao carregar:", LockFX)
-	LockFX = { Start = function() end }
+	warn("[ClientMain] VaultLock falhou ao carregar:", VaultLock)
+	VaultLock = { Start = function() end }
 end
 local comicLoaded, Comic = pcall(function()
 	return require(script.Parent:WaitForChild("Comic"))
@@ -452,6 +494,8 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	local ok, err = pcall(function()
 		BasePanel.Update(snapshot)
 		MintPanel.Update(snapshot)
+		ShelfPanel.Update(snapshot)
+		RebirthPanel.Update(snapshot)
 		JunkShop.Update(snapshot)
 	end)
 	if not ok then
@@ -459,6 +503,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	end
 	WorldSigns.SetSnapshot(snapshot) -- só guarda o State (o "Reabre em" lê o Cooldowns)
 	Natal.SetSnapshot(snapshot) -- também só guarda (o presente do dia)
+	NightCard.SetSnapshot(snapshot) -- com dinheiro no cofre da noite, o cartão entra na fila
 	Missions.SetSnapshot(snapshot) -- as missões do dia e o cartão de carimbos (abre sozinho quando a tela estiver livre)
 	pcall(MintFX.Update, snapshot) -- a placa da máquina de dinheiro e o cofre cheio
 	pcall(TreadmillRun.Update, snapshot) -- a placa de melhorar o treino (preço e o "!")
@@ -910,6 +955,7 @@ for name, start in
 		ModelCull = ModelCull.Start,
 		ShopAlarmEdge = ShopAlarmEdge.Start,
 		BodyAnim = BodyAnim.Start,
+		BagLife = BagLife.Start,
 		EscapeFX = EscapeFX.Start,
 		PoliceFX = PoliceFX.Start,
 		ChaseScreen = ChaseScreen.Start,
@@ -918,13 +964,17 @@ for name, start in
 		TreadmillFX = TreadmillFX.Start,
 		MintFX = MintFX.Start,
 		BaseNear = BaseNear.Start,
+		TrophyShelf = TrophyShelf.Start,
+		GoldLook = GoldLook.Start,
 		DoorFX = DoorFX.Start,
+		HomeInside = Home.Inside,
+		HomeScene = Home.Scene,
 		TreadmillRun = function()
 			TreadmillRun.Start(gui)
 		end,
 		MuseumGame = MuseumGame.Start,
 		HackGame = HackGame.Start,
-		LockFX = LockFX.Start,
+		VaultLock = VaultLock.Start,
 		EscapeBar = function()
 			EscapeBar.Start(gui)
 		end,

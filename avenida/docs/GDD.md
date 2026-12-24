@@ -93,7 +93,7 @@ A casa dá as **vagas de pistão** e o **tamanho do cofre**. O tamanho do cofre 
 | 5 | Mansão (depois) | 5 | 30 min | $20M |
 | 6 | Bunker de Luxo (depois) | 6 | 45 min | $200M |
 
-A casa tem **uma porta**, que é por onde se entra. O **cofre** fica lá dentro. O visual muda a cada nível: maior, outro material, segundo andar no 4.
+A casa tem **uma porta**, sempre fechada. Apertar **ENTRAR** leva para o **salão** daquela casa, um lugar grande só dela, com o **cofre** no palco do fundo e a parede dos troféus. Para sair, é andar até a porta de dentro (ou apertar SAIR): a pessoa volta para a frente da casa. O visual muda a cada nível, por fora (maior, outro material, segundo andar no 4) e por dentro.
 
 ### 5.2 Cercado
 O cercado rodeia o terreno e tem **um portão** na frente.
@@ -119,7 +119,7 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 - **Renda** por segundo em cada nível (`Config.Farm.Income`): 2, 4, 8, 15, 30, 55, 100, 190, 350 e 650.
 - **Custo** para chegar em cada nível: a tabela `Config.Farm.Costs` (de 3 a 5 vezes o anterior). Os três primeiros saem nos primeiros 10 minutos; o nível 10 leva umas 9 horas (conta minha, em `decisoes-e-pendencias.md`).
 - No teste a farm vai até o nível 10. No jogo completo vai até o 20.
-- Visual: 1 máquina no nível 1, 2 no 5, 3 no 10, 4 no 15 e 5 mais a Impressora Dourada no 20.
+- Visual: uma máquina diferente em cada um dos 10 níveis e mais 5 de coleção, que a pessoa troca quando quiser. Ela fica dentro da casa, no salão, perto do cofre (24/12/2026, ainda não publicado; no jogo no ar ela está no quintal).
 
 | Nível | Renda | Custo para chegar |
 |---|---|---|
@@ -134,6 +134,19 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 - O dono **coleta** segurando E no cofre (0,5 s): tudo vai para a carteira.
 - Toda compra sai da carteira.
 - Enquanto o dono está fora do jogo, a farm continua enchendo o cofre até lotar. Quando ele volta, o cofre aparece com o que produziu, limitado ao tamanho **(decisão minha)**. Ninguém invade quem não está no servidor.
+- **Cofre da noite** (`Config.NightVault`): depois que o cofre enche, a máquina continua a 5% do ritmo, por até 8 horas, num cofre à parte que invasor não rouba. Uma noite inteira = 24 minutos da máquina. Na volta, um cartão mostra quanto juntou e a pessoa pega uma vez.
+
+**Estante de relíquias** (`Config.Trophies`)
+- Cada um dos 41 itens de vitrine entregue **pela primeira vez** vira uma miniatura na estante do salão da casa, que qualquer um vê quando entra. O que falta aparece em sombra só para o dono.
+- São cinco fileiras, uma por zona. A fileira completa é reformada, ganha um enfeite e paga uma vez na vida: $60, $300, $1.500, $8.000 e $40.000 (o valor do caixa da loja grande da zona). Completar tudo deixa os pés dourados e põe o Caramelo de ouro em cima.
+- Um troféu repetido só muda o acabamento, se vier dourado ou arco-íris. Quem já jogava começa com a estante vazia: o save antigo não tem essa lista.
+
+**Ficha limpa, o renascer** (`Config.Rebirth`, **desligada** até o dono aprovar as regras)
+- Para quem está com a casa, a cerca e a máquina no máximo e junta a taxa do cartório: $1M, $4M, $12M, $25M e $50M, uma por vez, até cinco.
+- **Volta ao começo:** o dinheiro (carteira, cofre e cofre da noite), a casa, a cerca, a máquina, as travas e as armas.
+- **Fica:** a estante, a esteira, as compras em Robux, as missões, os presentes, o ranking e as estatísticas.
+- **Ganha:** +25% para sempre no que rouba e no que a máquina rende (até 2,25 vezes) e uma peça de ouro no boneco, que todo mundo vê: cordão do pastel, pochete de tiozão, óculos de camelô, chinelo com meia e o Caramelo no ombro.
+- Na ficha da delegacia, a pessoa segura o carimbo por 2 s. Soltou antes, nada acontece. Quem está perto vê um carimbo gigante cair do céu em cima dela.
 
 ### 5.4 Segurança (pistões)
 - O jogador guarda pistões num inventário. A **segurança** da casa é a soma dos pontos dos melhores pistões que cabem nas vagas da casa.
@@ -170,12 +183,12 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
    - Os pontos tirados somam entre invasores: dois jogadores podem abrir a mesma porta juntos.
    - Se ninguém terminar um decodificador por **45 s**, o progresso zera.
    - O dono recebe o alarme quando o primeiro decodificador começa.
-3. **Porta aberta.** Com pontos tirados ≥ segurança, os pistões recuam e a porta abre por **25 s** para todo mundo.
+3. **Porta destrancada.** Com pontos tirados ≥ segurança, os pistões recuam e por **25 s** qualquer um pode entrar: no lugar do decodificador aparece **INVADIR**, que leva para o salão. A porta continua fechada para quem olha da rua. No fim do tempo, quem é de fora e ainda está lá dentro volta para a frente da porta, com o malote que tiver.
    - Casa com segurança 0 (sem pistão) tem a porta sempre destrancada para invasores. Mesmo assim o roubo só vale se a base não estiver protegida.
-4. **Cofre.** O invasor segura E no cofre por **3 s** e sai com um **malote de 40%** do cofre naquele momento. O valor sai do cofre na hora.
+4. **Cofre.** No salão, o invasor segura E no cofre por **3 s** e sai com um **malote de 40%** do cofre naquele momento. O valor sai do cofre na hora.
    - Cada invasor pega um malote por abertura. Um segundo invasor pega 40% do que sobrou.
    - Cofre abaixo de $10 não dá malote **(decisão minha)**.
-   - Enquanto um decodificador está trabalhando ou a porta está aberta, o cofre fica **trancado pelo alarme**: nem o dono consegue recolher **(decisão minha)**. Sem isso, o dono esvaziaria o cofre antes do invasor e a invasão nunca daria nada.
+   - Enquanto um decodificador está trabalhando ou a porta está destrancada, o cofre fica **trancado pelo alarme**: nem o dono consegue recolher **(decisão minha)**. Sem isso, o dono esvaziaria o cofre antes do invasor e a invasão nunca daria nada.
 5. **Fuga.** Ver o malote (seção 8).
 6. **Depois.** Quando a porta fecha, os pistões voltam e o progresso zera. Se alguém levou malote nessa abertura, a vítima fica **3 min protegida**: nesse tempo o portão não toma dano e a porta não aceita decodificador.
 
@@ -205,6 +218,16 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 
 "Começa em" é a distância em studs a partir da praça. Os itens de "Pode cair" são sorteados um a um, cada um com sua chance. "Peças ×N" sempre cai.
 
+**Hacker na vitrine do Lendário (estudo, ainda não publicado).** Nas cinco lojas grandes, o item Lendário (12 vezes a loja, em 20% das rodadas) fica trancado. Um toque em HACKEAR pluga o aparelho e cada desafio certo estoura uma trava. O alarme só toca no erro ou quando o item sai da vitrine. Com segurança perto a câmera volta e o aparelho avisa; andar larga na hora, e as travas soltas esperam 45 s. Os números ficam em `Config.Hacker`.
+
+| Loja | Travas | O Lendário paga | Tempo de quem acerta (conta) |
+|---|---|---|---|
+| Pastelaria | 2 | $720 | 8 s |
+| Quiosque | 2 | $3,6K | 8 s |
+| Posto | 3 | $18K | 12 s |
+| Eletrônicos | 3 | $96K | 12 s |
+| Joalheria | 4 | $480K | 15 s |
+
 **Lojinhas.** Cada zona de 1 a 5 tem também uma loja pequena, mais rápida e que paga menos por minuto que a grande. O assalto é o mesmo (7.2), com 2 roubos de caixa por rodada (a grande, 3), sem segurança próprio e sem item Lendário; os números ficam em `Config.SmallShops`.
 
 | Zona | Lojinha | Segurar | Arma recomendada | Grana | Pode cair | Reabre |
@@ -215,15 +238,6 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 | 4 Cidade Neon | Arcade | 4,8 s | Pé de Cabra | $4,4K | Comum 15%, 2 Peças 60% | 90 s |
 | 5 Bairro Nobre | Relojoaria | 6 s | Estilingue | $22K | Comum 20% | 2 min |
 
-**Portas trancadas (estudo, ainda não publicado).** As lojas grandes das zonas 3 a 5 têm pistões na porta da frente. De fora, só se entra depois de baixar todos, com um desafio rápido por pistão; de dentro, sempre se sai. Os números ficam em `Config.Hacker`.
-
-| Loja | Pistões | Desafio | Aumento por pistão, no próximo malote de quem derrubou |
-|---|---|---|---|
-| Posto | 2 | Parar o ponteiro na faixa verde | 10% |
-| Eletrônicos | 3 | Repetir a ordem das luzes | 8% |
-| Joalheria | 4 | Ligar os fios de mesmo desenho | 7% |
-
-Errar toca o alarme e custa 4 s; o pistão que desceu fica no chão. Aberta, a loja fica 75 s aberta para todo mundo.
 **Itens dourados e arco-íris.** A cada rodada das vitrines (5 min) o servidor sorteia cada item: 1 em 20 nasce **dourado** (2,5 vezes o preço) e 1 em 150 nasce **arco-íris** (6 vezes, com aviso para o servidor inteiro). Nenhum passa de 36 vezes o caixa da loja. Um boneco inflável gigante do item no telhado e um cavalete na calçada mostram onde ele está; quando alguém leva, o boneco se solta e sai voando. O ganho médio das vitrines sobe menos de 15%. Não existe sorteio pago.
 
 **Clima maluco.** A cada 10 minutos, no meio do caminho entre dois carros-fortes, a rua muda por 2 minutos, com aviso 12 segundos antes. São três, sem repetir o anterior: **apagão** (rua escura, câmera e laser das lojas desligados, vela na garrafa e lanterna do celular), **neblina de pastel** (a polícia enxerga a 20 studs em vez de 50 e desiste antes) e **chuva de dinheiro** (o helicóptero com o saco rasgado; cada um vê e pega as suas notas, que juntas valem um caixa da zona dele). No fim tudo volta ao que era.
@@ -261,7 +275,7 @@ Patrulha as zonas 2 a 5 (1, 2, 2 e 2 policiais). Nunca entra na zona 1, na praç
 - **QUASE!** Quem escapa por pouco ganha um instante de câmera lenta e corre 25% mais por 1 s.
 - **O cerco.** Com dois atrás da mesma pessoa, um persegue e o outro corta o caminho para sair na frente.
 - **A viatura.** Depois de 12 s de perseguição (5 s com item Épico, Lendário ou golpe grande), a viatura do posto atravessa a rua lá na frente por 10 s e volta para a vaga. Dá para passar pela calçada ou por cima do capô. O teto dela fica na altura da cabeça do boneco (13,5 studs de comprimento).
-- **A turma.** Soldado Novato, Sargento Coxinha, Cabo Magrela, Cabo Lurdinha e Tenente Bigode, cada um com o seu corpo e as suas falas. Quem desiste para com as mãos no joelho, bufando.
+- **A turma.** Soldado Novato, Sargento Coxinha, Cabo Magrela, Cabo Lurdinha e Tenente Bigode, cada um com o seu corpo. Ninguém da rua fala com texto: só um desenhinho pequeno em cima da cabeça, um de cada vez, quando acontece alguma coisa. Quem desiste para com as mãos no joelho, bufando.
 - **A tela.** Quanto mais perto ele está, mais a beirada bate em azul e vermelho. Uma sirene pequena com seta mostra de que lado ele vem quando está fora da tela.
 
 ### 7.5 Carro-forte
@@ -500,6 +514,8 @@ As cutscenes são feitas com a câmera do Roblox: câmera em modo Scriptable, um
 | **Melhorou a base:** a peça antiga treme e some num puf, a nova cai do alto com um pulo de borracha, notas e luz | a câmera vai na primeira compra de cada coisa e nos níveis grandes; nas outras, o efeito acontece sem tirar o controle | 2,1 s |
 | **Foto da delegacia:** clarão e a ficha da pessoa com o crime e o prejuízo escritos à mão | derrubado com o malote pela polícia ou pelo segurança, no máximo uma a cada 4 minutos | 2,1 s |
 | **Câmera de segurança:** uma TV velha no canto mostra o ladrão enchendo os braços e dando tchauzinho | alguém abriu o cofre da pessoa | 3,2 s |
+
+A rua tem 12 pessoas com roupa, cabelo, andar e mania próprios, cada uma nas ruas dela: a vó de bobes que dá bronca, o entregador que não acha o número, o craque da embaixadinha, o vendedor de picolé, a madame com o vira-lata na bolsa. Elas só se assustam e correm, cada uma do seu jeito: ninguém é atropelado, machucado ou roubado.
 
 Fora da câmera, o jogo também reage: o povo corre do alarme, o boneco parado conta notas ou joga moeda, a entrega tem quatro comemorações conforme o valor, e cada zona se apresenta na primeira visita. Tudo aparece e some, sem peça nova no mapa.
 

@@ -250,6 +250,30 @@ Config.PlotLook = {
 				Bodies = { { -6.2, 5, -5.1, 5.1, 12 }, { 5, 7.3, -2, 2, 1.1 } } }, -- carrossel
 		},
 	},
+	-- O canto do quintal em que a máquina ficava, agora que ela mora dentro de casa (Config.Home): um jardinzinho com modelos que o mapa já usa, em
+	-- cima do mesmo piso, um para cada casa. No frame da âncora Farm (o +X é o caminho do meio, o +Z é a rua): Items = { modelo, x, z, giro em
+	-- graus, tamanho }; Bodies = o que não deixa passar, em caixas { X0, X1, Z0, Z1, Top }; o lado do caminho fica livre para entrar
+	Corner = {
+		Clear = { Agua = 0.3, Jato = 0.35 }, -- a transparência das peças de água (como nas fontes do mapa)
+		Houses = {
+			{ -- barraco: a boia de pato gigante que ele chama de piscina, e a cadeira de praia
+				Items = { { "BoiaPato", -2.6, -3.4, 45, 1.15 }, { "CadeiraPraia", 1.4, 4.4, 235, 1.1 }, { "Vaso", 5.4, -7.8, 0, 1 }, { "TufoFlores", -6.6, 7.2, 20, 1.1 }, { "TufoFlores", 6.8, 7.4, 80, 0.9 } },
+				Bodies = {},
+			},
+			{ -- a casinha: guarda-sol e duas espreguiçadeiras olhando a rua
+				Items = { { "GuardaSol", -0.6, -2.2, 0, 1 }, { "CadeiraPraia", -3.7, 0.4, 188, 1.1 }, { "CadeiraPraia", 2.5, 0.4, 172, 1.1 }, { "Vaso", -6.2, -7.8, 0, 1 }, { "Vaso", 5.4, -7.8, 0, 1 }, { "TufoFlores", -6.6, 7.2, 40, 1.1 } },
+				Bodies = {},
+			},
+			{ -- o sobrado: a árvore florida com o banco embaixo
+				Items = { { "ArvoreFlorida", -3.2, -3.6, 0, 1 }, { "Banco", -2.6, 1.8, 0, 1 }, { "Flores", -6.6, 3, 0, 1.15 }, { "Flores", 1.6, 2.6, 70, 1.15 }, { "Vaso", 5.4, -7.8, 0, 1 }, { "TufoFlores", -6.6, 7.4, 20, 1.1 }, { "TufoFlores", 6.8, 7.4, 100, 1.1 } },
+				Bodies = { { -3.9, -2.5, -4.3, -2.9, 5 }, { -5.1, -0.1, 0.9, 2.6, 1.6 } },
+			},
+			{ -- a mansão: a fonte, com as topiarias nos cantos
+				Items = { { "FonteNobre", 0, 0, 0, 1 }, { "TopiariaBola", -7, -7.6, 0, 1 }, { "TopiariaBola", -7, 7.6, 0, 1 }, { "TopiariaBola", 7.6, -7.6, 0, 1 }, { "TopiariaBola", 7.6, 7.6, 0, 1 } },
+				Bodies = { { -6, 6, -6, 6, 1.4 }, { -0.8, 0.8, -0.8, 0.8, 6.8 } },
+			},
+		},
+	},
 	Bush = { 74, 150, 66 },
 	Flowers = { { 255, 111, 181 }, { 255, 200, 61 }, { 255, 90, 80 }, { 170, 120, 255 } },
 	-- Task 27: a cor de cada terreno, na ordem dos terrenos (as estacas dos cantos e as linhas pintadas do gerador, que tem a
@@ -504,49 +528,42 @@ Config.SmallShops = {
 -- grande fica como sempre foi)
 Config.SmallShop = { PerRound = 2, PromptDistance = 7, RegisterZ = 43, DoorReach = 18, HudRow = 26 }
 
--- Portas trancadas (Game/Hacker; as contas no Shared/HackRules): a loja grande do Deserto em diante tem pistões na porta da frente. Cada pistão
--- desce quando alguém vence um desafio no aparelho de gambiarra; todos no chão, a loja fica aberta para todo mundo e depois tranca de novo.
--- O preço da loja (Config.Shops) não muda: quem baixa um pistão leva Bonus a mais por pistão no PRÓXIMO malote que tirar dela. Quem só
--- aproveita a porta aberta ganha o de sempre, então o ganho por minuto nunca sobe sem o tempo do desafio junto (teto do dono: 15%).
+-- O hacker da vitrine (pedido do dono, 2026-12-24): nas lojas grandes, a vitrine do item Lendário tem travas. O toque em HACKEAR pluga o aparelho
+-- e a pessoa joga um desafio por trava (servidor: Game/Hacker; as contas: Shared/HackRules; a cena: Shared/RobItemsHack; o aparelho:
+-- StarterPlayerScripts/HackGame e HackScreen; as travas que se veem: VaultLock). O que o Lendário paga não muda (Config.Loot.Value).
+-- Locks = as travas da loja; Level = a linha das listas abaixo em que a primeira trava começa (cada trava seguinte anda uma linha)
 Config.Hacker = {
 	Shops = {
-		Posto = { Pistons = 2, Game = "Dial", Bonus = 0.10 },
-		Eletronicos = { Pistons = 3, Game = "Lights", Bonus = 0.08 },
-		Joalheria = { Pistons = 4, Game = "Wires", Bonus = 0.07 },
+		Pastelaria = { Locks = 2, Level = 1 },
+		Quiosque = { Locks = 2, Level = 1 },
+		Posto = { Locks = 3, Level = 2 },
+		Eletronicos = { Locks = 3, Level = 2 },
+		Joalheria = { Locks = 4, Level = 1 },
 	},
-	-- os tempos, em segundos: Open = a porta aberta para todo mundo; Warn = o aviso antes de trancar; Wait = com gente no vão, espera até
-	-- isto; ResetAfter = pistão no chão e ninguém mexendo, sobem de novo; Lead = a tela aparece antes de valer; Pause = ver o pistão descer
-	-- antes do próximo; Retry = depois de errar; First = a mais na primeira vez naquela loja; LockGrace = trancou agora, quem está no vão sai
-	Open = 75, Warn = 10, Wait = 3, ResetAfter = 90, Lead = 0.7, Pause = 1.1, Retry = 4, First = 6, LockGrace = 1.5,
-	Leave = 13, AnswerRate = 12, Tick = 0.2, -- mais longe que Leave da porta (studs), perde o sinal; respostas por segundo; o laço do servidor
+	-- os tempos, em segundos: Plug = plugar o aparelho, antes da primeira trava valer (a Enter da cena); Lead = nas outras; Pause = ver a trava
+	-- estourar; Retry = depois do choque; First = a mais na primeira vez de cada desafio (com a dica na tela); Session = o máximo com a vitrine
+	-- presa a uma pessoa; ResetAfter = ninguém mexendo, as travas fecham de novo (mais que o alarme: dá para despistar o segurança e voltar)
+	Plug = 1.4, Lead = 0.3, Pause = 0.6, Retry = 3, First = 6, Session = 75, ResetAfter = 45,
+	-- a vitrine abriu: o alarme toca Ring s depois, quando o item sai de lá na mão dele, ou na hora em que a pessoa se afasta Near studs. Na
+	-- Joalheria o segurança fica a 14 studs: com o alarme antes, ninguém veria a abertura
+	Ring = 3.2, Near = 3,
+	AnswerRate = 12, Tick = 0.2, -- respostas por segundo; o laço do servidor
 	Slack = 0.6, -- folga da rede para a resposta que chega no fim do tempo (s)
-	-- Os três desafios. Cada lista vai do primeiro ao último pistão da porta (cresce um pouco a cada um).
 	-- Dial: o ponteiro vai e volta (Sweep s de ponta a ponta) e a pessoa bate Hits vezes na faixa (Band = o tamanho dela, de 0 a 1). Slop = folga
 	-- na borda; Gap = entre duas batidas; Early = quanto a hora do toque pode ser velha quando chega ao servidor (s)
-	Dial = { Seconds = 10, Hits = { 2, 3 }, Sweep = { 1.25, 1.1 }, Band = { 0.24, 0.2 }, Slop = 0.025, Gap = 0.12, Early = 1 },
+	Dial = { Seconds = 8, Hits = { 2, 2, 2, 2 }, Sweep = { 1.2, 1.1, 1, 0.92 }, Band = { 0.26, 0.23, 0.21, 0.19 }, Slop = 0.025, Gap = 0.12, Early = 1 },
 	-- Lights: Length luzes piscam (Flash s acesa, Rest s apagada) e a pessoa repete em Seconds
-	Lights = { Seconds = 8, Pads = 4, Length = { 3, 4, 5 }, Flash = 0.4, Rest = 0.14 },
+	Lights = { Seconds = 7, Pads = 4, Length = { 3, 3, 3, 4 }, Flash = 0.3, Rest = 0.12 },
 	-- Wires: Count fios de cores e desenhos diferentes, cada um no par dele
-	Wires = { Seconds = 10, Kinds = 5, Count = { 3, 4, 4, 5 } },
-	-- os lugares, em studs a partir do meio do vão (Center): W = para a rua (+) ou para dentro (-), U = de lado, Y = altura. Inside = dentro da
-	-- loja; Doorway = o vão, onde ninguém muda de lado; Wall = a parede invisível de quem está fora (só na tela dele); Out = onde quem apareceu
-	-- lá dentro com a porta trancada volta
-	Inside = { W = { -73, -1.5 }, U = 44, Y = { -8, 13 } },
-	Doorway = { W = { -2.5, 3.5 }, U = 9 },
-	Wall = { W = { -0.2, 3.2 }, U = 8.2, H = 12 },
-	Out = 7,
-	-- a tranca no mapa (builder/doorlock.py e art/blender/Tranca.py): quanto o pistão desce, em studs
-	Look = { Travel = 7.3 },
-	-- a tela: o aparelho embaixo, no meio (tamanhos na referência de 1280 x 720; o UIKit.autoScale ajusta ao celular)
-	UI = { DisplayOrder = 12, W = 620, H = 296, Bottom = 16, Win = 1.8, Close = 0.25, Grace = 3 },
-	-- os efeitos na porta (StarterPlayerScripts/LockFX): Drop e Rise = o pistão descendo e subindo (s), Gap = um depois do outro, Kick = o tranco
-	-- para cima antes de descer (parte do curso, KickFor parte do tempo), Card = quanto a placa de papelão balança quando muda (graus; CardTilt = torta parada)
-	FX = {
-		Far = 170, LowFar = 90, Scan = 0.5,
-		Drop = 0.62, Rise = 0.26, Gap = 0.13, Kick = 0.045, KickFor = 0.2,
-		Shake = 0.07, Blink = 6, SparkEvery = 0.45, Card = 9, CardFor = 0.9, CardTilt = -3,
-		Locked = { 255, 62, 56 }, Busy = { 255, 206, 54 }, Free = { 70, 255, 120 },
-	},
+	Wires = { Seconds = 8, Kinds = 5, Count = { 3, 3, 3, 4 } },
+	-- a tela: o aparelho embaixo, no meio, por cima das faixas pretas da cena (o cinema é 25, o título é 30). Tamanhos na referência de 1280 x 720; o
+	-- UIKit.autoScale ajusta ao celular. Lift e LiftBig = com a tela em pé (celular e tablet), a distância da beirada de baixo (pixels de verdade): fica
+	-- acima do botão de pulo e do direcional. Win = quanto ele fica depois da última trava: some logo, a vitrine está abrindo lá em cima. Look = de quanto em quanto tempo
+	-- olha se tem segurança chegando (s)
+	UI = { DisplayOrder = 26, W = 620, H = 296, Bottom = 16, Lift = 128, LiftBig = 226, Win = 0.7, Close = 0.25, Grace = 3, Look = 0.2 },
+	-- as travas que se veem na vitrine (VaultLock): as cores da lâmpada
+	-- Blink = quanto tempo piscam depois do choque (s)
+	Look = { Locked = { 255, 62, 56 }, Open = { 70, 255, 120 }, Off = { 96, 84, 92 }, Blink = 2 },
 }
 
 Config.Alarm = { Duration = 30 } -- alarme da loja (sirene, seguranças correm, câmeras chamam reforço) (s)
@@ -568,10 +585,10 @@ Config.Robbery = {
 Config.ShopStock = { Round = 300, PerRound = 3 }
 
 -- Itens das vitrines (parte D, Task 4): cada item sai uma vez por rodada, com estoque próprio (não gasta os roubos de caixa).
--- Hold: segurar E (s); Value: multiplicador do dinheiro do caixa da loja (valor = floor(Config.Shops[id].Money x Value));
+-- Hold: segurar E (s; o Lendário não se segura: Config.Hacker); Value: multiplicador do dinheiro do caixa da loja (valor = floor(Config.Shops[id].Money x Value));
 -- LegendaryChance: a chance, por rodada e loja, de o Lendário aparecer; Glow: a cor da luz da vitrine. As contas: Shared/LootRules.
 Config.Loot = {
-	Hold = { Comum = 1.5, Raro = 2.5, Epico = 4, Lendario = 6 },
+	Hold = { Comum = 1.5, Raro = 2.5, Epico = 4 },
 	Value = { Comum = 0.5, Raro = 1.5, Epico = 4, Lendario = 12 },
 	LegendaryChance = 0.2,
 	Glow = { Comum = { 80, 220, 100 }, Raro = { 70, 140, 255 }, Epico = { 175, 90, 255 }, Lendario = { 255, 200, 50 } },
@@ -648,6 +665,9 @@ Config.RobberyFX.Scene = {
 	Shine = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 22, Life = 0.7, Speed = 20, Spread = 60, Size = { 0.6, 0 }, Alpha = 0, Color = { 255, 210, 74 }, Glow = 1, Rise = -14, Drag = 2 },
 	Glint = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 26, Life = 0.6, Speed = 22, Spread = 70, Size = { 0.55, 0 }, Alpha = 0, Color = { 214, 242, 255 }, Glow = 1, Rise = -16, Drag = 2 }, -- o vidro
 	Cash = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 8, Life = 0.4, Speed = 7, Spread = 45, Size = { 0.45, 0 }, Alpha = 0, Color = { 150, 255, 170 }, Glow = 1, Rise = 0, Drag = 2 },
+	-- a vitrine do Lendário: o choque e a fumaça dos cantos
+	Zap = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 26, Life = 0.45, Speed = 17, Spread = 85, Size = { 0.7, 0 }, Alpha = 0, Color = { 120, 200, 255 }, Glow = 1, Rise = 0, Drag = 5 },
+	Steam = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.9, Speed = 12, Spread = 18, Size = { 0.6, 2.4 }, Alpha = 0.3, Color = { 244, 246, 252 }, Glow = 0.2, Rise = 4, Drag = 3 },
 	Flash = { Color = { 255, 222, 130 }, Range = 18, Brightness = 5, Time = 0.35 },
 	-- as vitrines: a loja escurece um pouco e o ladrão, o item e o vidro acendem (só na tela de quem rouba). Side = o quanto os lados da tela escurecem
 	Grade = { Brightness = -0.07, Contrast = 0.14, Saturation = 0.14, Side = 0.45 },
@@ -729,23 +749,25 @@ Config.Police = {
 	--   mais longe do meio que ela para (|z|); Edge = longe do começo e do fim da zona; Clear = a folga em volta dela
 	Car = { After = 12, Rich = 5, Rarity = { Epico = true, Lendario = true }, Speed = 52, Out = 0.9, In = 0.8, Stay = 10, Rest = 90,
 		Ahead = { 46, 100 }, Gap = 24, Lane = 6, Mid = 4.2, Edge = 14, Clear = 1.2 },
-	-- quem desiste para com as mãos no joelho, bufando (s); Say = as falas: Gap = o respiro de cada policial entre uma e outra (s), Time =
-	-- quanto o balão fica (s), Far = até onde aparece (studs), W e H = o balão e Up = a altura dele em cima da cabeça
+	-- quem desiste para com as mãos no joelho, bufando (s); Mark = até onde se vê o "!" do bote (studs) e a altura dele em cima da cabeça. Moods =
+	-- o desenhinho (Config.Mood) de cada momento, e MoodGap = o respiro de cada policial entre um e outro (s): ninguém da rua fala com texto
 	Pant = 3.2,
-	Say = { Gap = 5, Time = 2, Far = 70, W = 250, H = 62, Up = 2.6 },
-	-- o jeito de cada um (o corpo e as falas: POLICE_<jeito>_<momento>_<n> no Strings): quem fica em cada zona, na ordem do número dele
+	Mark = { Far = 70, Up = 2.6 },
+	Moods = { Start = "Susto", Chase = "Bravo", Cut = "Bravo", Miss = "Suor", Caught = "Algema", Quit = "Suor" },
+	MoodGap = 5,
+	-- o jeito de cada um (o corpo, no GuardLook.Kinds): quem fica em cada zona, na ordem do número dele
 	Crew = { [2] = { "Novato" }, [3] = { "Coxinha", "Magrela" }, [4] = { "Lurdinha", "Bigode" }, [5] = { "Bigode", "Coxinha" } },
 	-- a tela de quem é perseguido (StarterPlayerScripts/ChaseScreen; contas no Shared/ChaseLook): Far e Close = longe disso não há tensão e
 	--   mais perto que isso ela é toda (studs); Ease = segundos para subir ou descer inteira; a beirada, azul de um lado e vermelha do outro:
 	--   Width = a grossura (fração do lado menor), Bright e Dim = a transparência no pico e no vale (LowBright com "gráficos leves"), Still =
 	--   parada, no "menos movimento"; Beat = o coração (s entre batidas, longe e perto) e LowBeat com "gráficos leves"; Fov = quanto a
 	--   câmera abre (graus); Step = quanto o passo acelera; Heart = o volume do coração. Arrow, o aviso de que lado ele vem: Size (px de
-	--   referência), Rx e Ry = a distância do meio da tela (fração), Say = a fala dele ao lado (px), Hints = quantas vezes escreve DESVIE!;
+	--   referência), Rx e Ry = a distância do meio da tela (fração), Hints = quantas vezes escreve DESVIE!;
 	--   ele não tapa o cartão da rota (Card, px) nem o que mora na tela (HudLayout): se bater, sai pelo lado mais curto; Tip = quanto a
 	--   setinha de fora passa do prato (vezes a metade dele)
 	Screen = { Far = 42, Close = 9, Ease = 0.5, Width = 0.3, Bright = 0.12, Dim = 0.88, LowBright = 0.5, Still = 0.62, Beat = { 1.05, 0.42 }, LowBeat = 1.4, Fov = 6, Step = 0.16,
-		Heart = 0.35, DisplayOrder = -1, Arrow = { Size = 84, Rx = 0.3, Ry = 0.3, Tip = 1.5, Say = { 270, 66 }, Hints = 3, Card = 86 } },
-	-- o que se vê e se ouve do bote (StarterPlayerScripts/PoliceFX): Bubble = o tamanho do balão na escala da tela; Bang = o "!" (px); Whistle =
+		Heart = 0.35, DisplayOrder = -1, Arrow = { Size = 84, Rx = 0.3, Ry = 0.3, Tip = 1.5, Hints = 3, Card = 86 } },
+	-- o que se vê e se ouve do bote (StarterPlayerScripts/PoliceFX): Bubble = o tamanho do "!" na escala da tela; Bang = o lado dele (px); Whistle =
 	--   o volume do apito; Slow, SlowTime, SlowFov = a câmera lenta do "QUASE!" (quanto da velocidade das animações fica, por quantos s, e
 	--   quanto a câmera fecha); os tamanhos das palavras (px), a altura delas (fração da tela) e quanto tempo ficam; as poeiras são do FX.Puff
 	FX = { Bubble = 1.1, Bang = 74, Whistle = 0.55, Slow = 0.12, SlowTime = 0.36, SlowFov = 7, AlmostSize = 62, TripSize = 46, WordY = 0.27, WordHold = 0.6, Shake = 0.35, DisplayOrder = 21,
@@ -817,8 +839,8 @@ Config.Armored.Look = {
 	-- o tranco de cada pancada (uma mola): Stiff e Damp; Tap = quanto a lata tomba; Hop = o pulo de quando estoura
 	Kick = { Stiff = 170, Damp = 11, Tap = 1.5, Lift = 2.2, Max = 5, Hop = 17 },
 	Bob = 0.05, Tremble = 0.014, Chew = 0.13, Duck = 0.3,
-	Bar = { W = 250, H = 34, Caption = 26, Say = 62, SayW = 250, Gap = 4, Pad = 10, Up = 9.1, Max = 210, Text = 24 },
-	SayTime = 3.4, HornGap = 3, HornTime = 1.2,
+	Bar = { W = 250, H = 34, Caption = 26, Pad = 10, Up = 9.1, Max = 210 },
+	Face = { -1.05, 8.1, -5 }, HornGap = 3, -- onde aparece a cara do cachorro (o desenhinho do Config.Mood), em cima da cabine
 	Far = 230, FarStep = 0.12, Near = 120, -- além de Far, um passo a cada FarStep e sem os detalhes; os enfeites soltos, só até Near
 	Leak = { Gap = 0.14, Bill = { 1, 0.06, 0.55 }, Color = { 74, 200, 96 }, Life = 1.3, Bills = 16 }, -- a nota que escapa a cada pancada, e as Bills da explosão
 	Smoke = { Gap = 0.35, Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 4, Life = 1.1, Speed = 5, Spread = 24, Size = { 0.7, 2.6 }, Alpha = 0.35, Color = { 90, 94, 110 }, Glow = 0, Rise = 7, Drag = 2 },
@@ -1093,6 +1115,82 @@ Config.Treadmill = {
 }
 
 ---------------------------------------------------------------------
+-- COFRE DA NOITE (Shared/NightRules, Game/NightVault, StarterPlayerScripts/NightCard)
+---------------------------------------------------------------------
+-- Com a pessoa fora, o cofre da base enche até o limite da casa e para. O tempo que sobra junta à parte por até Hours horas, a Share da renda
+-- da máquina: 8 h × 0,05 = 24 minutos da máquina por noite inteira. Abaixo de MinMinutes contados, nada (não vale um cartão). Vai para a
+-- carteira, com o botão do cartão; quem invade a casa não o alcança. Não se compra com Robux
+Config.NightVault = {
+	Hours = 8,
+	Share = 0.05,
+	MinMinutes = 20,
+	Rate = 2, -- pedidos de pegar por segundo por jogador
+	Event = "cofre_da_noite", -- Analytics: valor = quanto pegou; horas = quantas contaram
+	Breath = 1, -- s: a tela livre por este tempo antes de o cartão abrir. Menos que o cartão de carimbos (Missions, 1,5 s): com os dois na fila, a noite vem antes
+	Show = 2.6, -- s: a noite passando no cartão, até o botão
+}
+
+---------------------------------------------------------------------
+-- ESTANTE DE TROFÉUS (Shared/TrophyRules, Game/Trophies, StarterPlayerScripts/TrophyShelf e ShelfPanel)
+---------------------------------------------------------------------
+-- Cada item de vitrine entregue pela primeira vez fica em miniatura na estante da base, uma prateleira por zona. A prateleira completa vira
+-- chique, ganha o enfeite dela e paga Prize uma vez na vida: o caixa da loja grande da zona, fora do bônus. Tudo completo: a estante de ouro
+Config.Trophies = {
+	At = { 9.7, -0.15 }, -- com a casa por dentro desligada (Config.Home.On): no terreno (de lado, para a rua), à direita da porta. Ligada, no salão
+	Tops = { 0.62, 2.22, 3.82, 5.42, 7.02 }, Step = 0.36, -- o tampo de cada prateleira e o degrau da fila de trás (art/blender/Estante.py)
+	Front = 0.5, Back = -0.48, Mini = { 1.16, 1.06, 0.9 }, -- as duas filas (z) e o tamanho máximo da miniatura
+	Body = { -3.45, 3.45, -1.1, 0.95, 8.6 }, -- a caixa que não deixa atravessar: { X0, X1, Z0, Z1, Top }
+	Board = { 0, 9.17, 1.02, 4.3, 1 }, -- a placa pintada à mão: o meio (x, y, z), a largura e a altura
+	Prize = { 60, 300, 1500, 8000, 40000 },
+	Event = "trofeu", EventZone = "estante_zona", -- Analytics: item e zona; valor da zona = o prêmio
+	Gold = { 255, 197, 61 }, Shade = { 58, 48, 92 }, -- os pés da estante completa e a sombra dos que faltam (só o dono vê); o ouro dos troféus é o das vitrines (ShineRules)
+	-- a tela (TrophyShelf): as miniaturas só nas estantes perto da câmera (as Max mais próximas), PerFrame por quadro; com gráficos leves só na própria
+	-- base e sem as sombras. MineFar: a própria, que se vê do portão na hora da entrega; ShadeFar: as sombras do que falta
+	Far = 46, MineFar = 74, LowFar = 40, ShadeFar = 30, Keep = 8, Max = 3, Scan = 0.35, PerFrame = 5, Hue = 0.16,
+	Fly = 1.05, FlyHigh = 5, Land = 0.42, Wait = 25, Next = 0.22, -- s: o troféu novo voa do dono até a estante e quica no tampo; Wait: espera a volta de câmera da primeira
+	-- entrega; Next: entre um e outro, quando chegam vários
+	Wall = 3, -- studs: quem está até tanto para fora da parede do salão (a câmera) ainda vê a estante dele
+	Light = { At = { 0, 6.2, 4.2 }, Color = { 255, 208, 140 }, Range = 16, Brightness = 1.4 }, -- uma só, na frente da estante: as cinco fileiras aparecem de noite
+	Burst = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 40, Life = 0.8, Speed = 13, Spread = 70, Size = { 0.6, 0 }, Alpha = 0, Color = { 255, 214, 90 }, Glow = 1, Rise = -14, Drag = 2 },
+}
+
+---------------------------------------------------------------------
+-- FICHA LIMPA, o renascer (Shared/RebirthRules, Game/Rebirth, StarterPlayerScripts/RebirthPanel e GoldLook)
+---------------------------------------------------------------------
+-- Quem já comprou tudo que a base vende (Need) e juntou Price[vez] pode limpar a ficha: dinheiro, casa, cercado, máquina, travas e armas voltam
+-- ao começo. Em troca, a cada vez, +Bonus para sempre no que rouba e no que a máquina rende, e mais uma peça de ouro no corpo, que todos veem.
+-- DESLIGADA até o dono aprovar as regras: com Enabled = false nada disto aparece e ninguém ganha bônus
+Config.Rebirth = {
+	Enabled = false,
+	Max = 5,
+	Price = { 1000000, 4000000, 12000000, 25000000, 50000000 },
+	Need = { House = 4, Fence = 3, Farm = 10 },
+	Bonus = 0.25,
+	Hold = 2, Slack = 0.7, Ask = 12, -- s segurando o carimbo; o servidor aceita a partir de Hold x Slack (a rede atrasa o começo) e até Ask
+	Rate = 3, -- pedidos por segundo por jogador
+	Event = "ficha_limpa", -- Analytics: valor = quantas vezes já limpou
+	-- as peças de ouro, uma por vez, por cima do personagem: o modelo (art/blender/Ouros.py), o membro do R15 em que encosta, o ponto da Pivot no
+	-- frame dele e o tamanho do membro no R15 padrão (a peça acompanha o tamanho do boneco de cada um)
+	Pieces = {
+		{ { Model = "OuroCordao", Part = "UpperTorso", At = { 0, 0.8, 0 }, Size = { 2, 1.6, 1 } } },
+		{ { Model = "OuroPochete", Part = "LowerTorso", At = { 0, 0, -0.5 }, Size = { 2, 0.4, 1 } } },
+		{ { Model = "OuroOculos", Part = "Head", At = { 0, 0.12, -0.6 }, Size = { 1.2, 1.2, 1.2 } } },
+		{ { Model = "OuroChinelo", Part = "LeftFoot", At = { 0, -0.15, 0 }, Size = { 1, 0.3, 1 } }, { Model = "OuroChinelo", Part = "RightFoot", At = { 0, -0.15, 0 }, Size = { 1, 0.3, 1 } } },
+		{ { Model = "OuroCaramelo", Part = "UpperTorso", At = { -1, 0.8, 0 }, Size = { 2, 1.6, 1 } } },
+	},
+	-- a tela (GoldLook): só nos Max jogadores mais perto da câmera (LowMax com gráficos leves), a até Far studs
+	Look = {
+		Far = 90, Keep = 10, Max = 8, LowMax = 3, Scan = 0.6, Gold = { 255, 197, 61 }, Shine = { Every = 2.6, Count = 5 },
+		-- o carimbo gigante que cai do céu em cima de quem limpou: studs e segundos. Settle: espera o servidor levar a pessoa para a frente da base;
+		-- Wait: na própria tela, espera a festa do painel; Print: o FICHA LIMPA no chão
+		Stamp = {
+			Scale = 3.4, High = 70, Fall = 0.34, Stay = 0.55, Rise = 0.5, Settle = 0.4, Wait = 8, Print = 5,
+			Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.8, Speed = 16, Spread = 24, Size = { 1.2, 3.6 }, Alpha = 0.35, Color = { 246, 234, 208 }, Glow = 0.1, Rise = 2, Drag = 4 },
+		},
+	},
+}
+
+---------------------------------------------------------------------
 -- ZONAS E VISUAL (GDD 13.1, 13.2)
 ---------------------------------------------------------------------
 -- Cores em {r, g, b} (0-255). Light = luz da zona (transição de 1,5 s na tela do jogador)
@@ -1254,7 +1352,7 @@ Config.UI = {
 	},
 	-- cartão da entrega: o número conta (Count), os prêmios pulam um a um (Step) e ele some em Life s (ou no toque). Settle: espera o
 	-- aviso de primeira entrega; OrbitGrace: e a volta de câmera dela começar
-	Delivery = { W = 640, HeadH = 146, Tile = 104, NameH = 32, Gap = 14, Pad = 14, BurstW = 336, PartsColor = "#56609A", Count = 0.5, Step = 0.14, Life = 4.4, Settle = 0.1, OrbitGrace = 0.7 },
+	Delivery = { W = 640, HeadH = 146, PlankH = 50, Tile = 104, NameH = 32, Gap = 14, Pad = 14, BurstW = 336, PartsColor = "#56609A", Count = 0.5, Step = 0.14, Life = 4.4, Settle = 0.1, OrbitGrace = 0.7 },
 	TopInset = 58, -- a barra do Roblox ocupa ~58 px no topo
 	Scale = { Min = 0.55, Max = 1.25, RefW = 1280, RefH = 720, SkipMul = 1.8 }, -- UIScale automático (celular/PC); SkipMul: o botão Pular (46 de altura) fica com 46 x 0,55 x 1,8 = 45 pt no celular 844 x 390
 	-- a tela do jogo, sem caixas (as contas de cada lugar no Shared/HudLayout). O meio é do jogo: em cima ficam só os botões e um recado por vez;
@@ -1295,7 +1393,8 @@ Config.UI = {
 		-- a cor por ação (o ActionKey do prompt); o que não está aqui é azul
 		Colors = {
 			PROMPT_ROB = "Red", PROMPT_STEAL = "Red", PROMPT_MUSEUM = "Red", PROMPT_GRAB = "Orange", PROMPT_PICKUP = "Orange", PROMPT_COLLECT = "Green",
-			PROMPT_SHOP = "Purple", PROMPT_DECODER = "Purple", HIDE_PROMPT = "Teal", SEWER_PROMPT = "Teal", NATAL_PROMPT = "Pink",
+			PROMPT_SHOP = "Purple", PROMPT_DECODER = "Purple", PROMPT_HACK = "Purple", HIDE_PROMPT = "Teal", SEWER_PROMPT = "Teal", NATAL_PROMPT = "Pink",
+			PROMPT_ENTER = "Green", PROMPT_RAID = "Red", PROMPT_LEAVE = "Teal",
 		},
 	},
 	Toast = { Duration = 2.5, Max = 4, Width = 440, Height = 44, Gap = 6, Fade = 0.4, Margin = 8 },
@@ -1355,6 +1454,10 @@ Config.UI = {
 	Phone = { W = 900, H = 560, TallH = 1180, NarrowW = 800, Cols = 4, NarrowCols = 2, Photo = 0.76, NarrowPhoto = 1.06, Gap = 8, CardStep = 0.03, Tick = 0.5 },
 	-- o álbum da máquina de dinheiro (MintPanel): a escolhida grande (StageW; em pé, StageTall de altura) e as 15 figurinhas. Cell: o quadrado de cada uma na toy_maquinas
 	Mint = { W = 900, H = 560, TallH = 1120, NarrowW = 800, Cell = 256, Cols = 5, NarrowCols = 3, StageW = 290, StageTall = 380, Gap = 10, ButtonH = 58, TileMin = 96 },
+	-- a coleção (ShelfPanel): uma prateleira por loja, com o retrato da loja na ponta. Cell e Cols: os quadros da toy_trofeus; Board: a faixa de cada zona nas toy_prateleira_*
+	Shelf = { W = 900, H = 580, TallH = 1140, NarrowW = 800, Cell = 146, Cols = 7, Board = { 1024, 202 }, BoardEdge = 20, Top = 18, TabH = 58, Gap = 8, FootH = 46, FootTall = 84, Tag = 30, TagTall = 50, LetterW = 13, CardStep = 0.035 },
+	-- a ficha limpa (RebirthPanel): a foto com a fila das cinco peças de um lado; do outro, o que vai, o que fica e o que ganha; embaixo o carimbo
+	Rebirth = { W = 900, H = 640, TallH = 980, NarrowW = 800, Cell = 256, Gap = 8, Photo = 262, PhotoH = 291, Slot = 48, FootH = 74, FootTall = 150, Icon = 58, Step = 0.07 },
 	Feedback = { W = 680, H = 612, Face = 148, BalloonH = 108, StarSize = 118, StarGap = 6, BoxH = 126, ButtonH = 62 }, -- painel de Opinião (o ladrãozinho que pergunta, estrelas, texto, Enviar)
 	-- celular: todo botão (painéis, abas, X, Base, Ajustes) pega o toque numa área de pelo menos MinPx px na tela,
 	-- já com o UIScale (a área invisível cresce em volta do botão; o desenho não muda)
@@ -1400,7 +1503,7 @@ Config.Ambience = { Volume = 0.35, Fade = 2, Zones = { [0] = "som_praca", [1] = 
 Config.FX = {
 	ShakeRange = 30, -- tremida pequena só se o efeito for tão perto do jogador (studs)
 	ShakeTime = 0.25,
-	Shake = { Default = 0.25, Laser = 0, CameraSpot = 0, BagGlow = 0, Shout = 0, Throw = 0, Decoder = 0.12, Siren = 0.15, Pistons = 0.4, Heist = 0, Hit_TacoAluminio = 0.5, Hit_Pistola = 0.35, Bounce = 0, Flip = 0,
+	Shake = { Default = 0.25, Laser = 0, CameraSpot = 0, BagGlow = 0, Shout = 0, Throw = 0, Decoder = 0.12, Siren = 0.15, Pistons = 0.4, Heist = 0, Home = 0, Hit_TacoAluminio = 0.5, Hit_Pistola = 0.35, Bounce = 0, Flip = 0,
 		Tchaching = 0, Gaveta = 0, Notas = 0, -- os do segurar E (RobberyFX, Task 8) tocam 4 vezes por segurar: sem tremer
 		Swing = 0 }, -- o golpe de cada ataque (só a animação do corpo)
 	Folder = "AvenidaFX", -- pasta local (só na tela) das partes dos efeitos
@@ -1435,7 +1538,6 @@ Config.FX = {
 	Dizzy = { Stars = 3, Radius = 1.4, Height = 2.6, Speed = 3.2, Size = 26, Color = { 255, 214, 61 }, MaxTime = 60 }, -- MaxTime: teto do extra.seconds (s)
 	Throw = { Speed = 60, MinTime = 0.12, Size = { 0.9, 0.2, 1.6 }, Color = { 255, 130, 60 } },
 	Tracer = { Time = 0.14, Width = 0.22, Colors = { Estilingue = { 90, 170, 255 }, Pistola = { 120, 255, 140 } }, FlashSize = 0.9 },
-	Shout = { Time = 1.5, W = 220, H = 52, Height = 3.4, MaxDistance = 80 },
 	CameraSpot = { Reach = 28, Width = 12, Angle = 60, Range = 40, Color = { 255, 50, 50 }, Recheck = 1 }, -- Recheck: confere o atributo Spotting a cada tantos s
 	Laser = { Range = 12, Brightness = 3, Pulse = 0.35, Color = { 255, 40, 40 } },
 	Heist = { Bills = 24, LowBills = 12, Confetti = 20, Height = 7, Spread = 9, Fall = 1.6, Color = { 70, 200, 100 }, Colors = { { 255, 200, 61 }, { 255, 90, 160 }, { 90, 200, 255 } } },
@@ -1505,6 +1607,14 @@ Config.FX.Mint = {
 	Tag = { W = 300, H = 74, Up = 1.6, Far = 90 },
 	-- a placa de melhorar, na frente da máquina, do lado do caminho (no frame dela): só o dono vê
 	Sign = { X = 9.2, Z = 13.2, Turn = 35, W = 6, H = 3.4, Up = 3.1, Far = 80 },
+	-- com a casa por dentro ela fica no salão (HomeLayout.Machine), menor: o que muda lá. Studs = as placas do tamanho das coisas do mundo; a de
+	-- melhorar fica do lado do cofre, dentro da faixa dela, virada para quem chega: da porta e do caminho não tapa a cara da máquina
+	Home = {
+		Ring = { Size = 13, Time = 0.6 }, Burst = 36,
+		Pop = { Life = 0.8, Rise = 1.7, Studs = { 4.4, 1.15 }, Far = 45 },
+		Tag = { Studs = { 7.2, 1.7 }, Up = 0.7, Far = 60 },
+		Sign = { X = 5.4, Z = 6.6, Turn = 170, W = 4.2, H = 2.4, Up = 2, Far = 45 },
+	},
 }
 -- O miúdo das esteiras e das máquinas (as peças Perto do modelo) some da tela nas bases a mais de Far studs da câmera (CullRules.Near).
 -- Whole = os modelos da base que somem inteiros de longe, pelo começo do nome (o cofre e as travas, de 3 studs)
@@ -1549,8 +1659,9 @@ Config.Zipline = { Time = 6, Cooldown = 2, Drop = 0.4, Ease = 0.6, Hang = 4.5, R
 Config.Signs = {
 	Tick = 0.5, -- de quanto em quanto tempo os textos mudam (s)
 	DetailMax = 90, RegisterMax = 60, -- MaxDistance (studs)
-	-- o nome em cima da base, em studs (largura, altura): encolhe junto com ela. Far e Near: até onde se vê o nome e o cofre; Stroke: o contorno (px a 1 stud)
-	Plot = { Name = { 12, 2.2 }, Detail = { 10, 2.7 }, Far = 220, Near = 55, Stroke = 130 },
+	-- o nome em cima da base, em studs (largura, altura): encolhe junto com ela, e Least (px de altura do nome, numa tela de 720) nunca deixa ele
+	-- sumir de longe. Far e Near: até onde se vê o nome e o cofre; Stroke: o contorno (px a 1 stud)
+	Plot = { Name = { 12, 2.2 }, Detail = { 10, 2.7 }, Least = 12, Far = 220, Near = 55, Stroke = 200 },
 	Register = { W = 190, H = 40, Height = 4, HeistHeight = 8.4 }, -- HeistHeight = no pedestal do golpe grande, acima da máscara
 	Radius = 12,
 }
@@ -1698,6 +1809,10 @@ Config.BaseUp = {
 		Farm = { Names = { "Mint", "FarmMachine" }, Film = { 2, 5, 10 }, Height = 34, Hop = 1.8, Spread = 0.6, Eye = { Far = 1.1, Add = 11, Up = 18 }, Notes = 22, Puffs = 3 },
 		Treadmill = { Names = { "Treadmill" }, Film = { 2, 5 }, Height = 30, Hop = 1.6, Spread = 0.6, Eye = { Far = 1.1, Add = 11, Up = 18 }, Notes = 16, Puffs = 3 },
 	},
+	-- a máquina de dinheiro dentro de casa: a tela pisca em Cut s (na ida e na volta), a câmera olha a antiga Look s antes do tremor; quem entra em
+	-- casa com uma festa esperando a vê Wait s depois de a cena da porta acabar. A nova brota com Small do tamanho e termina de crescer em Sprout
+	-- da queda. Part = quanto do anel e das notas; Out e Up = as notas, sem passar da parede nem do teto
+	Room = { Cut = 0.16, Look = 0.22, Wait = 0.6, Small = 0.25, Sprout = 0.55, Part = 0.7, Out = { 4, 9 }, Up = { 16, 25 } },
 	LowNotes = 0.4, -- a parte das notas com gráficos baixos
 	Note = { Size = { 1.5, 0.06, 0.76 }, Color = { 70, 201, 107 }, Face = { 216, 247, 200 }, Life = 1.7, Up = { 20, 34 }, Out = { 6, 17 }, Fall = 40, Drag = 1.4 },
 	Light = { Color = { 255, 226, 140 }, Brightness = 5, Time = 0.55 },
@@ -1774,9 +1889,12 @@ Config.VaultCam = {
 --           alto: ele sobe em engradados (Crate) até aparecer Show studs dele. Fica a Beside studs do caixa, Gap studs atrás do balcão. Espera a cena de
 --           quem está roubando acabar (no máximo Wait segundos). Na Pastelaria não aparece ninguém novo: o pasteleiro de sempre é que corre de braço
 --           para cima, depois da cena
---   Walker  o pedestre que foge corre de braço para cima (clipe Panic, por cima da corrida dele)
+--   Walker  o pedestre que foge corre do jeito dele (sem jeito próprio, de braço para cima: clipe Panic por cima da corrida)
 --   Dog     o cachorro de quem passeia pula latindo
---   Say     o balão de fala: um de cada vez, Every segundos entre dois. Quem está fugindo da polícia não vê nenhum
+--   Mood    ninguém fala com texto na tela (dono, 24/12): só um desenhinho em cima da cabeça, do módulo Mood (o tamanho e os limites são do
+--           Config.Mood). Até Scare segundos do alarme é o susto, depois o grito; se for o item da raridade Rarity que estão levando, quem passa filma
+--           com o celular. Up = studs acima do meio da cabeça; Dog = acima do chão, no cachorro; Front = só quem está na frente da câmera, para não
+--           gastar a vez fora da tela
 Config.Crowd = {
 	Near = 110,
 	Every = 9, -- a mesma loja não faz tudo de novo antes disto
@@ -1785,9 +1903,18 @@ Config.Crowd = {
 	Crate = { H = 1.7, W = 2.6, D = 2.1, Colors = { { 214, 58, 48 }, { 250, 190, 50 } }, Bottle = { 92, 60, 40 } },
 	Walker = { Time = 9, Tick = 0.12 },
 	Dog = { Time = 5, Near = 90, Jump = 1.1, Rate = 2.6 },
-	Say = { Time = 2.6, Every = 1.1, W = 250, H = 84, Text = 24, Rise = 1.1, MaxDistance = 100 },
-	Clerks = 6, -- quantas falas de cada um (Strings: CROWD_CLERK_1..6, CROWD_WALK_1..4, CROWD_DOG)
-	Walkers = 4,
+	Mood = { Scare = 1.2, Up = 2, Dog = 3.6, Front = 0.75, Rarity = "Lendario" },
+}
+
+-- O desenhinho em cima da cabeça de quem é da cidade (StarterPlayerScripts/Mood; as contas no Shared/MoodRules). Pedido do dono (24/12/2026): ninguém da
+-- rua fala com texto, que enche a tela; só um desenho pequeno, sem balão, quando acontece alguma coisa.
+--   Size, Least, Most  o lado dele (px na referência de 1280x720) e os limites na tela de verdade (px)
+--   Time, In, Fade     quanto fica, quanto leva para entrar e para sumir (s); Gap = o respiro entre dois, na tela inteira (s)
+--   Far                até onde aparece (studs); High = a altura em cima da peça e Rise = quanto sobe enquanto fica (studs)
+--   Icons              o nome do desenho no Shared/AssetIds; sem ID, nada aparece
+Config.Mood = {
+	Size = 44, Least = 30, Most = 56, Time = 1.1, In = 0.18, Fade = 0.22, Gap = 6, Far = 45, High = 2.4, Rise = 0.7,
+	Icons = { Susto = "mood_susto", Grito = "mood_grito", Celular = "mood_celular", Bravo = "mood_bravo", Suor = "mood_suor", Algema = "mood_algema" } :: { [string]: string },
 }
 
 -- O boneco vivo (StarterPlayerScripts/LiveBody; quem decide o que ele faz é o Shared/LiveRules): parado After segundos, conta notas, joga moeda ou olha para os
@@ -1998,7 +2125,7 @@ Config.Animations = {
 	HideJump = "", HideOut = "", SewerDown = "", SewerUp = "", Escaped = "",
 	Leap = "", SewerPeek = "", -- a cena de abertura: o salto por cima da câmera e a espiada com a tampa do bueiro na cabeça
 	VipPose = "", -- a pose de quem tem o passe VIP
-	Hack = "", -- a gambiarra na porta trancada (laço)
+	HomeKey = "", HomeSneak = "", -- entrando em casa: a chave e o empurrão na porta; de quem invade, pé ante pé com a lanterna (laço)
 	-- a perseguição da polícia: o aviso do bote, o voo, a cara no chão, os braços abertos, o bufar de quem desiste e o tropeço de quem foge
 	DiveReady = "", Dive = "", DiveDown = "", Brace = "", Pant = "", Stumble = "",
 	-- as cenas curtas: o povo no alarme, o boneco parado (e na ponta dos pés, sem fôlego, caindo de alto) e as comemorações da entrega
@@ -2120,6 +2247,7 @@ Config.Models = {
 	DiscoNascer = 97695206098201,
 	Distintivo = 88950260781278,
 	Escada = 81925181507601,
+	Estante = 0, -- a estante de troféus da base: ainda não foi enviada (sem ela, o PlotBuilder monta as tábuas)
 	EstanteBrinquedos = 81011224543869,
 	EstatuaMascote = 112094876459089,
 	Esteira = 106987007715027,
@@ -2252,6 +2380,13 @@ Config.Models = {
 	Oculos = 79206441906222,
 	Operario = 111638520973929,
 	Ossada = 115154440067911,
+	-- as peças de ouro da ficha limpa e o carimbo: ainda não foram enviados (sem eles, a GoldLook veste formas simples)
+	OuroCaramelo = 0,
+	OuroCarimbo = 0,
+	OuroChinelo = 0,
+	OuroCordao = 0,
+	OuroOculos = 0,
+	OuroPochete = 0,
 	Outdoor = 84183645641064,
 	PainelRanking = 127986210553781,
 	PalcoEsteira = 0, -- o palco da esteira, do lado de fora da base (Bases.py): esperando o envio; até lá, o disco em peças
@@ -2260,12 +2395,25 @@ Config.Models = {
 	PaoFrances = 71578783345851,
 	Parquinho = 133179554550299,
 	Passarela = 94394060856505,
+	PedCorpo = 0,
+	PedCraque = 0,
+	PedDJ = 0,
 	PeDeCabra = 81268903754360,
+	PedEntregador = 0,
+	PedEstudante = 0,
+	PedExecutivo = 0,
+	PedJardineiro = 0,
+	PedMadame = 0,
 	Pedra1 = 126958012800352,
 	Pedra2 = 111283687150090,
 	Pedra3 = 136713721353190,
 	PedraDeserto1 = 135240798986095,
 	PedraDeserto2 = 73634666815732,
+	PedRoqueiro = 0,
+	PedSurfista = 0,
+	PedTurista = 0,
+	PedVendedor = 0,
+	PedVo = 0,
 	Peixe = 77561295045102,
 	PeluciaGarra = 123436595599641,
 	Piao = 103850258396232,
@@ -2546,28 +2694,177 @@ Config.Clima = {
 -- (LowGfx com "gráficos baixos") nas pistas da zona dele, das vizinhas e da praça, com Outfits roupas; andam de Speed[1] a
 -- Speed[2] studs/s, param de Pause[1] a Pause[2] s na ponta da pista e, com o alarme de uma loja (Remotes.Effect "Siren") a
 -- até FleeRadius studs (da porta da frente da loja), correm para longe a FleeSpeed studs/s por FleeTime s.
-Config.Pedestrians = { PerPlayer = 12, LowGfx = 6, Outfits = 8, Speed = { 4, 6.5 }, Pause = { 1, 3 }, FleeRadius = 60, FleeTime = 6, FleeSpeed = 14 }
--- Os corpos dos pedestres (ServerScriptService/Game/PedestrianBodies): um R15 do Roblox por roupa de Clothes (na ordem; tantas
--- quanto Config.Pedestrians.Outfits), pelo mesmo caminho dos seguranças (Players:CreateHumanoidModelFromDescription, com o prazo
--- Config.GuardLook.BuildTimeout), em ReplicatedStorage.PedestrianBodies. Cada roupa: camisa (Shirt), calça (Pants), cabelo
--- (Hair), manga curta (ShortSleeves), bermuda (Shorts), boné (Cap, a cor) e o tamanho (Scale: altura, largura e profundidade);
--- a pele é Skins em roda. A tela espera a pasta dos corpos BodyWait s (sem ela, nenhum pedestre, sem aviso; ela aparece com o
--- primeiro corpo pronto) e mais BodyWait s pelos outros corpos, e só mexe nos pedestres a até Range studs da câmera. Cores em
--- { R, G, B }.
+Config.Pedestrians = { PerPlayer = 12, LowGfx = 6, Outfits = 12, Speed = { 4, 6.5 }, Pause = { 2.4, 5 }, FleeRadius = 60, FleeTime = 6, FleeSpeed = 14 }
+-- O povo da rua (quem monta os corpos: ServerScriptService/Game/PedestrianBodies; quem anda com eles: StarterPlayerScripts/Pedestrians; as contas:
+-- Shared/PedRig; o jeito de cada um se mexer: Shared/PedClips). Cada pessoa é um boneco com as juntas do R15 (Rig: o boneco em pé, o chão em 0 e a frente
+-- para -Z) feito das peças do modelo Body, que todos dividem, pintadas com as cores dela, mais o modelo só dela (Model: cabelo, roupa de volume e a
+-- tralha). Sem os modelos (ID 0, ou depois de ModelWait s), a pessoa é o R15 do Roblox com a mesma roupa pintada e as peças do Extras. Uma pessoa por
+-- número: Config.Pedestrians.Outfits é quantas são.
+--   Wear    o que se veste em cada parte: { peça do Body, cor da pessoa, peça soldada por cima, cor dela... }; a pessoa troca o que for diferente
+--   Turn    as peças que dão meia-volta no lado esquerdo
+--   People  Id, Name (só para as fotos), Model, Zones (as zonas dela; sem Zones anda em todas), Scale = { altura, largura }, Head = tamanho da cabeça, Colors,
+--           Wear, Scream = a boca do modelo dela (as outras trocam pela Susto do Body), Ball = a bola é uma peça solta, Clerk = também atende em loja
+--           (o Crowd) e Extras = a reserva em peças: { rótulo que começa pelo membro, forma, tamanho, onde (no quadro do membro), cor, giro, material };
+--           Cylinder fica em pé ({ altura, largura, fundo }) e Roll, deitado de lado
+-- Na tela: a pasta dos corpos é esperada BodyWait s (sem ela, nenhum pedestre, sem aviso; ela aparece com o primeiro corpo pronto) e mais BodyWait s pelos
+-- outros corpos; só se mexe quem está a até Range studs da câmera. O andar próprio, a mania, a cara e o tchau vão até Near studs (NearLow com gráficos baixos)
+-- e não tocam com "menos movimento": aí vale o andar do Roblox. TurnRate = o giro na meia-volta (rad/s).
+--   Scare   quem ouve o alarme pula de susto Time s antes de correr, cada um um pouco depois (o susto corre a Speed studs/s); Eyes e Mouth = quanto os
+--           olhos e a boca crescem
+--   Wave    o tchau para o jogador que passa a até Range studs: no máximo um a cada Every s em toda a rua, e o mesmo pedestre só depois de Again s
+--   Blink   de quanto em quanto tempo pisca (s) e quanto dura
+-- Cores em { R, G, B }.
 Config.PedestrianLook = {
 	BodyWait = 15,
+	ModelWait = 10,
 	Range = 300,
-	Shoes = { 46, 46, 54 },
-	Skins = { { 255, 214, 180 }, { 140, 92, 60 }, { 234, 184, 146 }, { 198, 140, 100 }, { 110, 72, 48 }, { 245, 200, 165 } },
-	Clothes = {
-		{ Shirt = { 255, 140, 60 }, Pants = { 60, 92, 150 }, Hair = { 60, 40, 28 }, ShortSleeves = true },
-		{ Shirt = { 46, 190, 180 }, Pants = { 196, 176, 128 }, Hair = { 24, 22, 24 } },
-		{ Shirt = { 255, 111, 181 }, Pants = { 240, 238, 230 }, Hair = { 230, 190, 100 }, Scale = { 0.95, 0.95, 0.95 } },
-		{ Shirt = { 255, 205, 60 }, Pants = { 62, 64, 76 }, Hair = { 40, 30, 24 }, ShortSleeves = true, Cap = { 200, 50, 50 } },
-		{ Shirt = { 150, 90, 220 }, Pants = { 34, 34, 44 }, Hair = { 110, 70, 40 } },
-		{ Shirt = { 90, 170, 80 }, Pants = { 222, 204, 160 }, Hair = { 150, 70, 40 }, ShortSleeves = true, Shorts = true },
-		{ Shirt = { 220, 60, 60 }, Pants = { 40, 60, 110 }, Hair = { 24, 22, 24 }, Cap = { 40, 90, 200 }, Scale = { 1.05, 1.05, 1 } },
-		{ Shirt = { 245, 245, 240 }, Pants = { 40, 52, 92 }, Hair = { 205, 205, 205 } },
+	Near = 90,
+	NearLow = 45,
+	TurnRate = 9,
+	Scare = { Time = 0.45, Speed = 130, Eyes = 1.22, Mouth = 2.2 },
+	Wave = { Range = 13, Every = 12, Again = 40 },
+	Blink = { Every = { 2.2, 6 }, Time = 0.11 },
+	Body = "PedCorpo",
+	Rig = {
+		Root = 3, -- a altura do meio da HumanoidRootPart
+		Joints = {
+			{ "Root", "HumanoidRootPart", "LowerTorso", { 0, 1.95, 0 } },
+			{ "Waist", "LowerTorso", "UpperTorso", { 0, 2.2, 0 } },
+			{ "Neck", "UpperTorso", "Head", { 0, 3.4, 0 } },
+			{ "RightShoulder", "UpperTorso", "RightUpperArm", { 0.8, 3.12, 0 } },
+			{ "RightElbow", "RightUpperArm", "RightLowerArm", { 0.93, 2.52, 0 } },
+			{ "RightWrist", "RightLowerArm", "RightHand", { 0.97, 1.92, 0 } },
+			{ "RightHip", "LowerTorso", "RightUpperLeg", { 0.36, 1.85, 0 } },
+			{ "RightKnee", "RightUpperLeg", "RightLowerLeg", { 0.38, 1.1, 0 } },
+			{ "RightAnkle", "RightLowerLeg", "RightFoot", { 0.39, 0.4, 0.03 } },
+		},
+	},
+	Turn = { "Braco", "Manga", "Antebraco", "Coxa", "Bermuda", "Canela" },
+	Wear = {
+		Mouth = { "BocaRiso", "Dentes" },
+		Torso = { "Tronco", "Shirt" },
+		Hip = { "Quadril", "Pants" },
+		Arm = { "Manga", "Shirt" },
+		Fore = { "Antebraco", "Skin" },
+		Hand = { "Mao", "Skin" },
+		Leg = { "Coxa", "Pants" },
+		Shin = { "Canela", "Pants" },
+		Foot = { "Tenis", "Shoes", "Sola", "Sole" },
+	},
+	People = {
+		{ -- anda em todas
+			Id = "Vo", Name = "Vó Cida", Model = "PedVo", Scale = { 0.84, 0.94 }, Head = 0.98, Clerk = true,
+			Colors = { Skin = { 206, 150, 112 }, Shirt = { 112, 84, 190 }, Pants = { 112, 84, 190 }, Shoes = { 255, 122, 172 }, Sole = { 255, 236, 222 } },
+			Wear = { Torso = { "Barriga", "Shirt" }, Shin = { "Canela", "Skin" } },
+			Extras = {
+				{ "HeadCabelo", "Ball", { 1.5, 1.1, 1.5 }, { 0, 0.35, 0.1 }, { 200, 198, 210 } }, { "HeadBobes", "Roll", { 0.8, 0.42, 0.42 }, { 0, 0.92, 0 }, { 255, 112, 168 } },
+				{ "HeadBobes", "Roll", { 0.7, 0.4, 0.4 }, { 0, 0.68, -0.52 }, { 255, 112, 168 } }, { "TorsoXale", "Block", { 2.1, 0.7, 1.2 }, { 0, 0.5, 0 }, { 255, 196, 92 } },
+				{ "HandRSacola", "Block", { 0.35, 0.9, 0.95 }, { 0, -0.65, 0 }, { 240, 84, 66 } },
+			},
+		},
+		{ -- anda em todas
+			Id = "Entregador", Name = "Jeferson", Model = "PedEntregador", Scale = { 1, 1 }, Head = 1,
+			Colors = { Skin = { 150, 98, 64 }, Shirt = { 232, 60, 52 }, Pants = { 46, 54, 84 }, Shoes = { 40, 42, 54 }, Sole = { 250, 250, 246 } },
+			Wear = { Fore = { "Antebraco", "Shirt" }, Hand = { "Mao", "Shoes" }, Mouth = { "BocaMeia" } },
+			Extras = {
+				{ "HeadCapacete", "Ball", { 1.6, 1.2, 1.5 }, { 0, 0.42, 0.16 }, { 255, 122, 28 } }, { "TorsoCaixa", "Block", { 2, 1.8, 1.4 }, { 0, 0.3, 1.25 }, { 255, 122, 28 } },
+				{ "TorsoTampa", "Block", { 2.1, 0.25, 1.5 }, { 0, 1.3, 1.25 }, { 38, 44, 66 } },
+			},
+		},
+		{ -- anda em todas
+			Id = "Executivo", Name = "Norberto", Model = "PedExecutivo", Scale = { 1.09, 0.92 }, Head = 0.94, Clerk = true,
+			Colors = { Skin = { 244, 200, 166 }, Shirt = { 250, 250, 248 }, Pants = { 52, 62, 104 }, Shoes = { 66, 40, 34 }, Sole = { 34, 28, 32 } },
+			Wear = { Arm = { "Manga", "Pants" }, Fore = { "Antebraco", "Pants" }, Mouth = { "BocaMeia" } },
+			Extras = {
+				{ "HeadCabelo", "Block", { 1.3, 0.5, 1.3 }, { 0, 0.5, 0.06 }, { 74, 50, 38 } }, { "TorsoGravata", "Block", { 0.36, 1.1, 0.06 }, { 0, 0.1, -0.54 }, { 236, 56, 64 } },
+				{ "HandLMaleta", "Block", { 0.35, 0.9, 1.3 }, { 0, -0.65, 0 }, { 150, 88, 48 } },
+			},
+		},
+		{ -- anda em todas
+			Id = "Estudante", Name = "Bia", Model = "PedEstudante", Scale = { 0.86, 0.9 }, Head = 1.04, Clerk = true,
+			Colors = { Skin = { 142, 92, 62 }, Shirt = { 250, 250, 248 }, Pants = { 38, 84, 196 }, Shoes = { 255, 98, 140 }, Sole = { 250, 250, 246 } },
+			Wear = { Leg = { "Coxa", "Skin" }, Shin = { "Canela", "Shirt" } },
+			Extras = {
+				{ "HeadCabelo", "Ball", { 1.45, 1, 1.45 }, { 0, 0.4, 0.1 }, { 44, 30, 30 } }, { "HeadCabelo", "Ball", { 0.85, 0.85, 0.85 }, { -0.62, 0.8, 0.1 }, { 44, 30, 30 } },
+				{ "HeadCabelo", "Ball", { 0.85, 0.85, 0.85 }, { 0.62, 0.8, 0.1 }, { 44, 30, 30 } }, { "TorsoMochila", "Block", { 1.5, 1.5, 0.8 }, { 0, 0, 0.9 }, { 36, 196, 178 } },
+			},
+		},
+		{
+			Id = "Craque", Name = "Juninho", Model = "PedCraque", Zones = { 0, 1 }, Scale = { 0.97, 0.95 }, Head = 1.02, Ball = "Bola", Clerk = true,
+			Colors = { Skin = { 112, 74, 50 }, Shirt = { 250, 250, 246 }, Pants = { 24, 96, 214 }, Shoes = { 255, 98, 40 }, Sole = { 250, 250, 246 } },
+			Wear = { Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Shirt" } },
+			Extras = {
+				{ "HeadLoiro", "Cylinder", { 0.35, 1.2, 1.2 }, { 0, 0.62, 0 }, { 255, 224, 130 } }, { "TorsoListra", "Block", { 0.5, 1.55, 1.04 }, { 0, 0, 0 }, { 24, 96, 214 } },
+				{ "RootBola", "Ball", { 0.84, 0.84, 0.84 }, { 0.36, -2.58, -1 }, { 250, 250, 246 } },
+			},
+		},
+		{
+			Id = "Surfista", Name = "Kauã", Model = "PedSurfista", Zones = { 2 }, Scale = { 1.05, 1 }, Head = 0.97,
+			Colors = { Skin = { 208, 138, 86 }, Pants = { 255, 98, 84 }, Shoes = { 24, 186, 196 } },
+			Wear = { Torso = { "Tronco", "Skin" }, Arm = { "Braco", "Skin" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Skin", "Chinelo", "Shoes" } },
+			Extras = {
+				{ "HeadCabelo", "Ball", { 1.5, 1.1, 1.5 }, { 0, 0.38, 0.12 }, { 232, 184, 96 } }, { "HeadCabelo", "Block", { 1.2, 1.1, 0.4 }, { 0, -0.35, 0.62 }, { 232, 184, 96 } },
+				{ "HandRPrancha", "Block", { 0.25, 1.3, 4.6 }, { 0.62, 0.4, 0 }, { 255, 246, 224 } }, { "HandRFaixa", "Block", { 0.28, 0.35, 4.62 }, { 0.62, 0.4, 0 }, { 255, 98, 84 } },
+			},
+		},
+		{
+			Id = "Vendedor", Name = "Seu Tião", Model = "PedVendedor", Zones = { 1, 2 }, Scale = { 0.98, 1 }, Head = 0.98, Scream = "HeadBoca",
+			Colors = { Skin = { 104, 68, 48 }, Shirt = { 255, 236, 120 }, Pants = { 246, 246, 240 }, Shoes = { 40, 150, 90 } },
+			Wear = { Fore = { "Antebraco", "Shirt" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Skin", "Chinelo", "Shoes" }, Mouth = {} },
+			Extras = {
+				{ "HeadBone", "Cylinder", { 0.4, 1.3, 1.3 }, { 0, 0.6, 0.03 }, { 248, 250, 252 } }, { "HeadAba", "Block", { 1.1, 0.1, 0.5 }, { 0, 0.45, -0.8 }, { 255, 128, 30 } },
+				{ "TorsoIsopor", "Block", { 2.1, 1, 1.1 }, { 0, -0.5, -1.1 }, { 248, 250, 252 } }, { "TorsoTampa", "Block", { 2.2, 0.18, 1.2 }, { 0, 0.1, -1.1 }, { 255, 128, 30 } },
+			},
+		},
+		{
+			Id = "Turista", Name = "Walter", Model = "PedTurista", Zones = { 2, 3 }, Scale = { 1.03, 1.08 }, Head = 0.98,
+			Colors = { Skin = { 252, 172, 146 }, Shirt = { 250, 248, 240 }, Floral = { 20, 168, 176 }, Pants = { 226, 200, 146 }, Shoes = { 122, 74, 44 } },
+			Wear = {
+				Torso = { "Barriga", "Shirt" }, Arm = { "Manga", "Floral" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Shirt" }, Foot = { "Pe", "Shirt", "Chinelo", "Shoes" },
+			},
+			Extras = {
+				{ "HeadPalha", "Cylinder", { 0.12, 2.3, 2.3 }, { 0, 0.5, 0 }, { 246, 210, 128 } }, { "HeadPalha", "Cylinder", { 0.5, 1.25, 1.25 }, { 0, 0.78, 0 }, { 246, 210, 128 } },
+				{ "HeadFita", "Cylinder", { 0.16, 1.3, 1.3 }, { 0, 0.62, 0 }, { 236, 74, 82 } }, { "TorsoCamera", "Block", { 0.9, 0.6, 0.5 }, { 0, 0.1, -0.75 }, { 44, 46, 58 } },
+			},
+		},
+		{
+			Id = "Roqueiro", Name = "Zeca", Model = "PedRoqueiro", Zones = { 3, 4 }, Scale = { 1.04, 0.92 }, Head = 0.97, Clerk = true,
+			Colors = { Skin = { 240, 198, 172 }, Shirt = { 236, 234, 230 }, Pants = { 62, 78, 128 }, Shoes = { 40, 34, 44 }, Sole = { 86, 80, 92 } },
+			Wear = { Mouth = { "BocaMeia" } },
+			Extras = {
+				{ "HeadMoicano", "Block", { 0.22, 0.9, 0.5 }, { 0, 0.95, -0.35 }, { 60, 226, 98 } }, { "HeadMoicano", "Block", { 0.22, 1.05, 0.5 }, { 0, 1.05, 0.05 }, { 60, 226, 98 } },
+				{ "HeadMoicano", "Block", { 0.22, 0.9, 0.5 }, { 0, 0.85, 0.45 }, { 60, 226, 98 } }, { "TorsoGuitarra", "Block", { 1.1, 1.5, 0.3 }, { 0.05, -0.1, 0.7 }, { 226, 44, 60 }, { 0, 0, 35 } },
+				{ "TorsoBraco", "Block", { 0.2, 2, 0.15 }, { -0.85, 1.1, 0.72 }, { 190, 130, 80 }, { 0, 0, 35 } },
+			},
+		},
+		{
+			Id = "DJ", Name = "DJ Nati", Model = "PedDJ", Zones = { 4 }, Scale = { 0.97, 0.92 }, Head = 1.02,
+			Colors = { Skin = { 98, 62, 46 }, Shirt = { 36, 34, 48 }, Jacket = { 92, 44, 168 }, Pants = { 36, 34, 48 }, Shoes = { 255, 60, 172 }, Sole = { 50, 240, 255 } },
+			Wear = { Arm = { "Manga", "Jacket" }, Fore = { "Antebraco", "Jacket" } },
+			Extras = {
+				{ "HeadCabelo", "Ball", { 1.5, 1.1, 1.5 }, { 0, 0.35, 0.1 }, { 48, 34, 52 } }, { "HeadOculos", "Block", { 1.1, 0.32, 0.16 }, { 0, 0.1, -0.6 }, { 255, 60, 172 }, nil, "Neon" },
+				{ "TorsoSom", "Block", { 0.7, 0.9, 1.7 }, { 1.25, 1.35, 0 }, { 36, 34, 48 } }, { "TorsoAlto", "Roll", { 0.08, 0.7, 0.7 }, { 1.62, 1.35, 0 }, { 255, 60, 172 }, nil, "Neon" },
+			},
+		},
+		{
+			Id = "Madame", Name = "Dona Vivi", Model = "PedMadame", Zones = { 5 }, Scale = { 1.02, 0.92 }, Head = 0.96, Clerk = true,
+			Colors = { Skin = { 232, 182, 148 }, Shirt = { 18, 140, 110 }, Pants = { 18, 140, 110 }, Gloves = { 252, 246, 238 }, Shoes = { 240, 66, 74 } },
+			Wear = { Hand = { "Mao", "Gloves" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Shoes" }, Mouth = {} },
+			Extras = {
+				{ "HeadLenco", "Ball", { 1.55, 1.2, 1.5 }, { 0, 0.34, 0.14 }, { 255, 84, 118 } }, { "HeadOculos", "Block", { 1.1, 0.34, 0.14 }, { 0, 0.1, -0.6 }, { 28, 26, 36 } },
+				{ "TorsoPele", "Cylinder", { 0.35, 1.7, 1.3 }, { 0, 0.75, 0 }, { 252, 246, 238 } }, { "HandLBolsa", "Block", { 0.4, 0.7, 1 }, { 0, -0.6, 0 }, { 240, 66, 74 } },
+			},
+		},
+		{
+			Id = "Jardineiro", Name = "Seu Zé", Model = "PedJardineiro", Zones = { 1, 5 }, Scale = { 0.97, 1.06 }, Head = 1,
+			Colors = { Skin = { 198, 144, 102 }, Shirt = { 244, 120, 84 }, Pants = { 54, 100, 176 }, Shoes = { 84, 150, 80 }, Sole = { 60, 110, 62 } },
+			Wear = { Torso = { "Barriga", "Shirt" }, Fore = { "Antebraco", "Shirt" }, Shin = { "Canela", "Shoes" }, Mouth = { "BocaMeia" } },
+			Extras = {
+				{ "HeadChapeu", "Cylinder", { 0.12, 2.1, 2.1 }, { 0, 0.45, 0 }, { 196, 214, 104 } }, { "HeadChapeu", "Cylinder", { 0.5, 1.3, 1.3 }, { 0, 0.72, 0 }, { 196, 214, 104 } },
+				{ "HandRRegador", "Cylinder", { 0.7, 0.7, 0.7 }, { 0, -0.55, 0 }, { 255, 190, 40 } }, { "TorsoVaso", "Cylinder", { 0.7, 0.9, 0.9 }, { -1.3, -0.2, -0.85 }, { 204, 96, 56 } },
+				{ "TorsoFolha", "Block", { 0.4, 1.9, 0.15 }, { -1.3, 1, -0.85 }, { 46, 148, 78 } },
+			},
+		},
 	},
 }
 
@@ -2635,6 +2932,11 @@ Config.Critters = {
 -- muda (a Hitbox e as peças em blocos ficam); as âncoras com peça que se mexe (Pivot_<Rótulo>) não somem; a casca quase
 -- invisível das lojas e das portas (Config.Combat.WallModelAlpha, que colide e segura tiro no servidor) some só da tela.
 Config.LowGfx = { ModelCullRange = 300, SizeFactor = 6, CullMargin = 40, CullPerFrame = 40 }
+
+-- O miúdo de longe (o mesmo ModelCull, com qualquer gráfico): flor, arbusto, cone, pedra e banco, com o maior lado de até Size studs, somem da
+-- tela a ModelCullRange studs da câmera (com a folga CullMargin). A essa distância um banco tem uns 7 pixels num celular: ninguém sente falta, e
+-- a vista mais cheia do mapa perde uns 30.000 triângulos. Scan = quantas peças do mapa a primeira varredura olha por quadro (não trava a entrada).
+Config.Details = { Size = 5, ModelCullRange = 170, SizeFactor = 0, CullMargin = 25, Scan = 1500 }
 
 -- Eventos de analytics (GDD 14)
 Config.Analytics = {
@@ -2736,9 +3038,143 @@ Config.Natal = {
 -- com o cofre na casinha de fora e a porta aberta para o dono.
 ---------------------------------------------------------------------
 Config.Home = {
-	On = true,
+	On = true, -- false = a casa de antes: a porta abre girando e o cofre fica na casinha da rua
 	EnterEvery = 1, -- (s) entre uma entrada ou saída e outra da mesma pessoa
 	Prompt = 9, -- de quantos studs a porta da rua oferece ENTRAR
+	Slack = 4, -- folga de lag ao conferir a distância no servidor (studs)
+	Rate = 4, -- pedidos de entrar ou sair por segundo, por jogador
+	-- entre o servidor aceitar e levar a pessoa (s): a tela mostra a porta abrindo. Na primeira entrada de cada um na partida, mais devagar
+	WalkTime = 0.55, WalkFirst = 1.1,
+	LeavePrompt = 6, -- de quantos studs a porta de dentro oferece SAIR (andar para dentro do vão também sai)
+	Tick = 0.1, -- de quanto em quanto tempo o servidor confere quem está dentro (s)
+	Settle = 1, -- acabou de levar alguém: por este tempo a posição antiga que ainda chega da tela dele não conta (s)
+	Margin = { 3, 4 }, -- quem passou disto das paredes, ou do piso e do teto, já não está no salão (studs)
+	Side = 2.4, -- quem chega junto não nasce um em cima do outro: um no meio, um de cada lado (studs)
+	Body = { 1, 2.5 }, -- meio corpo: para o lado e para cima (studs)
+	Hero = { 2.6, 6.4 }, -- o corpo invisível de cada pedestal: o lado e a altura (com a redoma)
+	Shelf = { 9.7, 11.9, 3.1 }, -- o da estante: a largura, a altura e a fundura a partir da parede
+	Ramp = 1.6, -- a rampinha que sobe para o palco do cofre (studs)
+}
+-- A CENA DE ENTRAR E SAIR (StarterPlayerScripts/HomeScene; as contas no Shared/HomeSceneRules, que explica os quadros da porta e do salão).
+-- Os pares { começa, acaba } são partes do tempo de andar que o servidor manda (1 = o teleporte).
+Config.Home.Scene = {
+	Order = 27, -- a camada da passagem: acima das faixas de cinema e dos avisos
+	Far = 130, LowFar = 60, -- de até quantos studs a porta dos outros abre na tela
+	Wait = 1.6, -- o teleporte não veio até tanto depois da hora: a passagem abre onde a pessoa está (s)
+	Shut = 0.22, -- depois que a pessoa passou, a porta bate (s)
+	Open = { First = 0.42, Short = 0.28, Raid = 0.62, Leave = 0.28, Still = 0.3 }, -- quanto a passagem leva para abrir do outro lado (s)
+	Own = { -- o dono: a chave, os pistões, a porta e a luz
+		Key = { 0, 0.24 }, Locks = { 0.1, 0.52 }, LockFor = 0.6, Door = { 0.36, 0.88 }, Glow = { 0.36, 0.74 }, Walk = { 0.42, 1 }, Plate = { 0.8, 1 },
+		Open = 1, Step = { -0.6, 3 }, Past = { 0, -2.6 }, Lead = 0.32, -- Lead: a câmera do jogador vira a da cena nesta parte do tempo
+		-- de lado e baixa, para ver a chave, as travas e a luz saindo; depois vai atrás dele e atravessa a porta
+		Eye = {
+			{ 0, { 4.6, 5, 12.4 }, { 0.3, 3.4, 1.4 }, 62 }, { 0.42, { 3.5, 2.7, 8.4 }, { 0, 3.4, 0 }, 56 },
+			{ 0.76, { 1.7, 2.9, 6 }, { 0, 3.5, -1.5 }, 54 }, { 1, { 0.1, 3.5, 1.6 }, { 0, 3.6, -6 }, 62 },
+		},
+		Color = { 255, 196, 96 }, Core = { 255, 250, 230 }, Rim = { 255, 244, 206 }, Dust = { 255, 252, 232 },
+	},
+	Raid = { -- quem invade: a porta range até a metade, ele passa agachado, com a lanterna, e o alarme pisca
+		Glow = { 0.1, 0.5 }, Door = { 0.06, 0.92 }, Creak = 3, Walk = { 0.3, 1 }, Plate = { 0.78, 1 },
+		Open = 0.6, Step = { -0.3, 2.8 }, Past = { 0.5, -2.4 }, Lead = 0.3,
+		Eye = {
+			{ 0, { 5.2, 4.2, 12 }, { 0.4, 3, 1.4 }, 62, 0 }, { 0.4, { 3.9, 1.3, 8 }, { 0.1, 2.9, 0 }, 56, -5 },
+			{ 0.76, { 2, 1.8, 5.6 }, { 0.3, 2.8, -2 }, 52, -7 }, { 1, { 0.6, 2.9, 1.8 }, { 0.4, 2.9, -6 }, 58, -3 },
+		},
+		Color = { 9, 11, 24 }, Core = { 128, 20, 34 }, Rim = { 255, 52, 48 }, -- (sem poeirinha: no escuro ela parece estrela)
+	},
+	Leave = { -- a volta para a rua, no quadro da porta do salão (o do HomeLayout virado: +Z para dentro dele)
+		Locks = { 0, 0.5 }, LockFor = 0.7, Door = { 0.4, 1 }, Open = 1, -- a porta da rua, por dentro
+		Walk = { 0.3, 1 }, Plate = { 0.45, 1 }, Step = { 0, 2.4 }, Past = { 0, 0.9 }, Lead = 0.5,
+		Eye = { { 0, { 1.4, 6, 11.5 }, { 0, 3.8, 0 }, 66 }, { 1, { 0.2, 4, 4 }, { 0, 3.8, -5 }, 60 } },
+		Day = { 150, 206, 255 }, Night = { 34, 40, 92 }, Core = { 240, 250, 255 }, NightCore = { 132, 146, 226 }, Rim = { 255, 255, 255 }, Dust = { 255, 255, 255 },
+	},
+	Flash = { 255, 238, 204 }, -- "menos movimento": um clarão só
+	Dust = 14, LowDust = 5, -- as poeirinhas da passagem
+	-- o corredor de portas dentro da passagem: quantas, de que tamanho saem do fundo e quantas voltas por segundo; Steps = as três portas em volta da
+	-- que se abre (tamanho e a mistura do miolo para a cor cheia)
+	Ring = { Count = 5, From = 0.07, Speed = 0.9 }, Steps = { { 1, 0.22 }, { 1.34, 0.6 }, { 1.8, 1 } },
+	-- a luz que sai pela porta e a poeira dela, no lugar de verdade
+	Light = { Color = { 255, 196, 112 }, Range = 26, Brightness = 5, Alpha = 0.05, At = { 0, 4.2, -3.4 }, Glow = { 255, 206, 122 }, Plane = { -1, 4, -4.8, 15, 8.2 } },
+	Motes = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 20, Life = 1.1, Speed = 5, Spread = 40, Size = { 0.3, 0 }, Alpha = 0, Color = { 255, 236, 176 }, Glow = 1, Rise = 1.5, Drag = 1.5 },
+	-- os sons: { quando (parte do tempo de andar), o som, volume, velocidade }. As travas e a porta pesada tocam pelo DoorFX; o rangido é daqui
+	Beats = {
+		Own = { { 0.06, "Hit_PeDeCabra", 0.22, 1.8 }, { 0.8, "Throw", 0.35, 0.75 } },
+		Raid = { { 0.05, "Hit_PeDeCabra", 0.35, 0.45 }, { 0.36, "Hit_PeDeCabra", 0.3, 0.55 }, { 0.66, "Hit_TacoMadeira", 0.3, 0.5 }, { 0.8, "Throw", 0.3, 0.6 } },
+		Leave = { { 0.45, "Throw", 0.35, 0.85 } },
+	},
+	Red = { Color = { 255, 44, 40 }, Range = 30, Brightness = 5, Every = 0.42 }, -- o alarme: aceso, apagado, a cada tanto (s)
+	-- a lanterna: a luz sai de At (no quadro do corpo em pé: agachado ele olha para o chão, e a luz não), Tilt graus para baixo; Body e Glass são
+	-- a peça na mão direita (largura e comprimento) e Beam o facho que se vê: { começa, acaba, comprimento, transparência }
+	Torch = { Color = { 255, 244, 214 }, Range = 60, Brightness = 4, Angle = 42, At = { 0.9, 0.2, -1 }, Tilt = 5, Body = { 0.36, 1.1 }, Glass = { 0.46, 0.22 }, Beam = { 0.4, 9, 22, 0.86 } },
+	-- a primeira visita da sessão, no quadro do salão: sai do cofre no palco, passa pelos troféus e pela máquina de dinheiro e para atrás da
+	-- pessoa. A última chave é a câmera de sempre
+	Fly = {
+		{ 0, { 5.6, 4.6, -27.6 }, { -0.8, 4.2, -39.5 }, 52 },
+		{ 0.75, { 2.6, 5.6, -23.8 }, { -4.4, 3.9, -36 }, 57 },
+		{ 1.45, { 0.8, 5.8, -14.5 }, { -13, 4.7, -21.5 }, 56 }, -- os troféus, à esquerda
+		{ 2.35, { 2.6, 8.8, -5.2 }, { 5.2, 4, -26 }, 62 }, -- a máquina de dinheiro, à direita (HomeLayout.Machine), por cima do ombro da pessoa
+		{ 2.95 },
+	},
+	Behind = { Min = 9, Max = 15, Tilt = 13, Lens = 70 }, -- a câmera de sempre, na distância que a pessoa já usava
+	-- o nome do lugar, na primeira vez da sessão: dois segundos ao todo. Fica no alto (Y), acima do cofre; no voo, embaixo,
+	-- logo acima da faixa preta (FlyY), para não tapar o cofre nem os troféus
+	Name = { Y = 0.2, FlyY = 0.76, W = 780, Size = 88, Joke = 30, Tilt = -2, In = 0.25, Hold = 1.5, Out = 0.25 },
+	NameColors = { { 255, 176, 70 }, { 150, 224, 120 }, { 238, 104, 222 }, { 255, 214, 84 } }, RaidColor = { 255, 92, 78 },
+}
+-- O SALÃO NA TELA (StarterPlayerScripts/HomeInside): o que se mexe lá dentro, o cofre e as pilhas, os troféus, a luz da invasão
+Config.Home.Inside = {
+	Tick = 0.1, -- de quanto em quanto tempo confere o cofre, a câmera atrás da parede e as pilhas (s)
+	Turn = 40, -- graus por segundo do que gira (Gira_)
+	Swing = { 6, 0.35 }, -- o que balança (Balanca_): graus e voltas por segundo
+	Blink = { 0.9, 0.28 }, -- o que pisca (Pisca_): de quanto em quanto tempo e quanto fica apagado (s)
+	Lamps = 10, LowLamps = 3, -- no máximo tantas luzes do cenário acesas ao mesmo tempo (a entrada, a máquina e as oito do HomeLayout.Lights)
+	Door = { At = { 0, 9.5, 2.5 }, Range = 26, Brightness = 1.1 }, -- a luz da entrada: quem chega não fica só uma sombra de costas
+	Machine = { Out = 6, Up = 9, Range = 22, Brightness = 1.5, Color = { 255, 240, 214 } }, -- a do canto da máquina de dinheiro (HomeLayout.Machine), na frente dela
+	Borrow = 15, -- o salão que outra cena pediu (HomeInside.Show) e ninguém devolveu sai sozinho depois de tanto (s)
+	Piles = { Steps = { 0.0001, 0.25, 0.55, 0.85 }, Sets = { { 1, 1, 0, 0 }, { 2, 2, 1, 1 }, { 3, 3, 2, 2 }, { 3, 3, 3, 3 } }, Hop = { Time = 0.42, High = 0.7, Squash = 0.22 } },
+	Hero = {
+		Turn = 24, Fit = { 2.5, 2.7, 2.5 }, Middle = 1.18, Lift = 0.35, Bob = 0.12, Plate = 30, Far = 34, Glass = 0.82,
+		Light = { Out = 1.5, Up = 5, Range = 11, Brightness = 1.1, Color = { 255, 226, 168 } },
+	}, -- o troféu na redoma: graus por segundo, a caixa em que cabe, e a luzinha de cada um
+	Shade = { 38, 44, 74 }, -- a sombra do pedestal vazio
+	-- invadindo é sempre de madrugada, em qualquer casa: as luzes caem para tanto (Dim) e sobram a lanterna, a lua e o vermelho do alarme
+	-- Night: o céu pintado do cenário vai para entre Low e High (Keep = o que sobra da cor dele), e o neon da casa cai para Glow
+	Raid = { Night = { Low = { 10, 12, 34 }, High = { 150, 164, 214 }, Curve = 1.5, Keep = 0.15, Glow = 0.4 }, Clock = 1.2, Dim = 0.3, Brightness = 0.9, Ambient = { 66, 70, 116 }, Outdoor = { 80, 86, 144 }, Shift = { 96, 112, 210 }, Tint = { 220, 226, 255 },
+		Air = { Density = 0.3, Haze = 1, Glare = 0, Offset = 0, Color = { 60, 68, 128 }, Decay = { 24, 26, 60 } } },
+	Zoom = 26, -- lá dentro a câmera não passa de tantos studs
+	Near = 26, -- a até tantos studs da porta de casa o salão já vai sendo montado
+	Roof = 6, -- a laje que faz sombra, tantos studs acima do teto (a cúpula da mansão sobe 5)
+	Hop = 1.2, Chime = 0.25, -- entrou dinheiro: as pilhas pulam no máximo a cada tantos segundos, e o volume das notas
+	Wall = 1.2, -- a peça a até tanto da parede some quando a câmera passa para trás dela
+	Edge = { 46, 38, 58 }, -- a moldura do corte: com a câmera atrás da porta, o que cerca o salão (senão aparecia a rua lá embaixo)
+}
+-- O MUNDO DE CADA CASA: a hora parada, a luz, o ar, a cor e o som só de quem está dentro (na saída volta tudo). Um por nível da casa.
+-- Air = Atmosphere; Grade = ColorCorrection; Sound = o nome no AssetIds, Muffle = os agudos e os médios que a parede come (dB)
+Config.Home.Worlds = {
+	{ -- BARRACO MALANDRO: fim de tarde laranja no alto do morro
+		Clock = 17.6, Brightness = 2.6, Ambient = { 146, 104, 92 }, Outdoor = { 206, 142, 112 }, Shift = { 255, 158, 84 },
+		Air = { Density = 0.3, Haze = 1.7, Glare = 0.5, Offset = 0.1, Color = { 255, 190, 138 }, Decay = { 206, 110, 88 } },
+		Grade = { Tint = { 255, 238, 218 }, Saturation = 0.3, Contrast = 0.16, Brightness = 0.02 }, Bloom = 0.9,
+		Lamp = { 255, 196, 118 }, Sound = "som_bairro", Volume = 0.55, Speed = 0.92, Muffle = { -16, -5 },
+	},
+	{ -- CASINHA DA VÓ: manhã clara de quintal
+		Clock = 8.7, Brightness = 3, Ambient = { 150, 156, 142 }, Outdoor = { 192, 206, 190 }, Shift = { 255, 242, 208 },
+		Air = { Density = 0.24, Haze = 0.6, Glare = 0.25, Offset = 0, Color = { 210, 234, 255 }, Decay = { 154, 200, 232 } },
+		Grade = { Tint = { 254, 255, 244 }, Saturation = 0.3, Contrast = 0.12, Brightness = 0.03 }, Bloom = 0.75,
+		Lamp = { 255, 226, 170 }, Sound = "som_nobre", Volume = 0.8, Speed = 1, Muffle = { -6, -2 },
+	},
+	{ -- SOBRADO DO CHEFE: noite azul e rosa de neon
+		Clock = 21.6, Brightness = 1.5, Ambient = { 92, 76, 150 }, Outdoor = { 76, 66, 138 }, Shift = { 170, 104, 255 },
+		Air = { Density = 0.34, Haze = 1.5, Glare = 0, Offset = 0, Color = { 122, 92, 208 }, Decay = { 62, 32, 118 } },
+		Grade = { Tint = { 240, 230, 255 }, Saturation = 0.36, Contrast = 0.2, Brightness = 0.02 }, Bloom = 0.85,
+		Lamp = { 255, 116, 220 }, Sound = "som_neon", Volume = 0.6, Speed = 1, Muffle = { -14, -4 },
+	},
+	{ -- MANSÃO DO PATRÃO: noite dourada, com a avenida acesa lá embaixo
+		Clock = 22.8, Brightness = 1.7, Ambient = { 156, 126, 92 }, Outdoor = { 112, 98, 104 }, Shift = { 255, 204, 124 },
+		Air = { Density = 0.26, Haze = 1, Glare = 0, Offset = 0.05, Color = { 78, 80, 132 }, Decay = { 38, 34, 72 } },
+		Grade = { Tint = { 255, 247, 228 }, Saturation = 0.28, Contrast = 0.18, Brightness = 0.02 }, Bloom = 1,
+		Lamp = { 255, 214, 140 }, Sound = "som_praca", Volume = 0.55, Speed = 0.95, Muffle = { -10, -3 },
+	},
 }
 
 ---------------------------------------------------------------------

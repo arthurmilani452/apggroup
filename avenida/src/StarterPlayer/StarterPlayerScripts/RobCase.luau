@@ -18,7 +18,7 @@ local FX = require(script.Parent.FX)
 
 local RobCase = {}
 
-local PHASES = { Enter = 1, Work = 2, WorkB = 2, Last = 3, Grab = 4, Leave = 5 }
+local PHASES = { Enter = 1, Work = 2, WorkB = 2, Pop = 2, Shock = 2, Last = 3, Grab = 4, Leave = 5 }
 
 type Lamp = { light: PointLight, def: any, on: number }
 export type Pen = { put: (kind: string, scale: number, at: CFrame) -> BasePart, bar: (kind: string, from: Vector3, to: Vector3, thick: number, color: { number }?) -> (), low: boolean, share: number }
@@ -181,6 +181,9 @@ local function drawLamps(case: Case, phase: string, clock: number, left: number)
 		end
 		local order = PHASES[phase]
 		local lit = order >= PHASES[def[9] or "Enter"] and order < (if def[10] then PHASES[def[10]] else 9) and left > 0.18
+		if def[12] then -- (o clarão do choque: só nessa parte)
+			lit = phase == def[9]
+		end
 		lamp.on += math.clamp((if lit then 1 else 0) - lamp.on, -step, step)
 		local pulse = if def[11] then 0.25 + 0.75 * math.max(0, math.sin(clock * 2 * math.pi * def[11])) else 1
 		lamp.light.Brightness = def[5] * lamp.on * pulse
@@ -215,17 +218,29 @@ function RobCase.Draw(case: Case, state: any, beats: { any }, now: number, phase
 	if act.Break then
 		if broken then
 			local eye, solid = workspace.CurrentCamera.CFrame.Position, RobGlass.Solid(now - burst.t)
-			for _, shard in RobGlass.Shards(act, now - burst.t, pen.share) do
+			for _, line in RobGlass.Cracks(act, state.Web, now - burst.t) do -- a beirada que ainda não soltou continua trincada
+				pen.bar("Crack", frame * line[1], frame * line[2], line[3])
+			end
+			for _, shard in RobGlass.Shards(act, now - burst.t, pen.share, left) do
 				local at = frame * shard[1]
 				local part = pen.put("Shard", 1, at)
 				if part.Size ~= shard[2] then
 					part.Size = shard[2]
 				end
 				-- o caco que passa rente à câmera fica transparente: de perto ele taparia tudo
-				local alpha = 1 - (0.3 + 0.55 * shard[3]) * solid * math.clamp(((at.Position - eye).Magnitude - 0.6) / 1.2, 0, 1)
+				local alpha = 1 - (0.3 + 0.55 * shard[3]) * shard[4] * solid * math.clamp(((at.Position - eye).Magnitude - 0.6) / 1.2, 0, 1)
 				if math.abs(part.Transparency - alpha) > 0.06 then
 					part.Transparency = alpha
 					part.Color = CHIP:Lerp(WHITE, shard[3])
+				end
+			end
+			if not pen.low then
+				for _, glint in RobGlass.Glints(act, now - burst.t, pen.share) do -- uma cruz de luz virada para a câmera
+					local at = frame * glint[1]
+					local cross = CFrame.lookAt(at, eye) * CFrame.Angles(0, 0, glint[3])
+					for i = 0, 1 do
+						pen.put("Glint", 1, cross * CFrame.Angles(0, 0, i * math.pi / 2)).Size = Vector3.new(glint[2] * (1.3 - 0.4 * i), 0.07 * glint[2] + 0.015, 0.03)
+					end
 				end
 			end
 		else

@@ -10,6 +10,9 @@
 	  • todas fora: a porta escancara, bate e volta um pouco, com poeira;
 	  • fechou: a porta bate e as travas entram uma a uma.
 	"Menos movimento" e base longe: vai direto para o fim. Gráficos leves: menos partículas.
+	Com a casa por dentro (Config.Home) a porta do servidor nunca abre: quem passa por ela é levado para o salão. O Pass desenha essa passagem.
+	  DoorFX.Pass(terreno, def, segundos) -> bool   alguém vai entrar ou sair daqui a `segundos`: as travas soltam em fila, a porta abre no tempo do
+	                    `def` (Config.Home.Scene.Own, Raid ou Leave), e depois que a pessoa passou ela bate e as travas voltam
 	  DoorFX.Start()
 	  DoorFX.Scan()     procura as bases agora (o laço chama; as conferências também)
 ]]
@@ -20,6 +23,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local SceneRules = require(Shared:WaitForChild("HomeSceneRules"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
@@ -32,7 +36,7 @@ local CATCH = Vector3.new(Config.PlotLook.Door.Width / 2 + 0.2, 0, 0)
 local player = Players.LocalPlayer
 
 type Piece = { part: BasePart, rel: CFrame }
-type Move = { from: number, to: number, at: number, time: number, fired: boolean? } -- fired: o vapor e o som da saída já foram
+type Move = { from: number, to: number, at: number, time: number, fired: boolean?, def: any? } -- fired: o vapor e o som da saída já foram; def: a passagem
 type Lock = {
 	slot: number, frame: CFrame, rod: { Piece }, wheel: { Piece }, axis: CFrame, lights: { BasePart },
 	out: number, -- 0 = trancada, 1 = recolhida
@@ -41,6 +45,7 @@ type Lock = {
 type View = {
 	built: Instance, door: { Piece }, frame: CFrame, locks: { Lock }, -- locks em ordem de soltar (a de cima primeiro)
 	swing: number, move: Move?, open: boolean, out: number, busy: boolean, count: number, links: { RBXScriptConnection },
+	pass: number, -- até quando alguém está passando (os.clock); 0 = ninguém
 }
 
 local views: { [Instance]: View } = {} -- o terreno -> a porta dele
@@ -176,6 +181,9 @@ local function snap(view: View)
 end
 
 local function sync(view: View)
+	if view.pass > os.clock() then
+		return -- no fim da passagem ela confere de novo
+	end
 	local wasOpen = view.open
 	read(view)
 	if UI.lessMotion() or not near(view) then
@@ -213,6 +221,39 @@ local function sync(view: View)
 		view.move = { from = view.swing, to = 1, at = now + wait, time = S.Swing }
 	end
 	paint(view)
+end
+
+function DoorFX.Pass(plot: Instance, def: any, seconds: number): boolean
+	local view = views[plot]
+	if not view or view.open or UI.lessMotion() or not near(view) then
+		return false
+	end
+	local now = os.clock()
+	if def.Locks then
+		local first, long = def.Locks[1] * seconds, (def.Locks[2] - def.Locks[1]) * seconds
+		for k, lock in view.locks do
+			if lock.out < 1 or lock.move then
+				local gap = (1 - def.LockFor) * long * (k - 1) / math.max(#view.locks - 1, 1)
+				lock.move = { from = math.clamp(lock.out, 0, 1), to = 1, at = now + first + gap, time = def.LockFor * long }
+			end
+		end
+	end
+	local shutting = view.move ~= nil and (view.move :: Move).to == 0
+	if view.swing < 0.05 or shutting then
+		view.move = {
+			from = view.swing, to = def.Open, at = now + def.Door[1] * seconds, time = (def.Door[2] - def.Door[1]) * seconds,
+			def = if shutting then nil else { Door = { 0, 1 }, Open = def.Open, Creak = def.Creak },
+		}
+	end
+	view.pass = now + seconds + Config.Home.Scene.Shut
+	task.delay(seconds + Config.Home.Scene.Shut + 0.02, function()
+		if views[plot] == view and view.pass > 0 and view.pass <= os.clock() then -- senão outra pessoa já vem atrás
+			view.pass = 0
+			view.open = true -- estava aberta só na tela: volta ao que o servidor diz
+			sync(view)
+		end
+	end)
+	return true
 end
 
 ---------------------------------------------------------------------
@@ -299,10 +340,12 @@ local function step(dt: number)
 			local t = math.clamp((now - move.at) / move.time, 0, 1)
 			if move.to > move.from and not move.fired then
 				move.fired = true
-				sound(S.Open, view.frame.Position)
+				if not (move.def and move.def.Creak) then -- a que range tem o som da cena (HomeScene)
+					sound(S.Open, view.frame.Position)
+				end
 				puff(facing(view.frame, Vector3.new(0, -2.7, 0.3), Vector3.new(0, 0.35, 1)), S.Dust)
 			end
-			view.swing = doorAt(move, t)
+			view.swing = if move.def then SceneRules.Door(move.def, t) else doorAt(move, t)
 			if t >= 1 then
 				view.swing, view.move = move.to, nil
 				if move.to < move.from then
@@ -377,6 +420,7 @@ function DoorFX.Scan()
 			local frame = door.WorldPivot
 			local fresh: View = {
 				built = built, door = pieces(door, frame, ""), frame = frame, locks = {}, swing = 0, move = nil, open = false, out = 0, busy = false, count = count, links = {},
+				pass = 0,
 			}
 			for _, skin in locks do
 				table.insert(fresh.locks, newLock(skin))

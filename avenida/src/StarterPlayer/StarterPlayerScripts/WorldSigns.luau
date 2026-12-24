@@ -91,7 +91,7 @@ local function buildPlot(plot: Model)
 		return
 	end
 
-	-- um texto solto no mundo, sem caixa, com o tamanho em studs
+	-- um texto solto no mundo, sem caixa, com o tamanho em studs (e mais um tanto em px, igual de perto e de longe: Least)
 	local function words(name: string, size: { number }, far: number, anchorY: number): (BillboardGui, TextLabel)
 		local gui = UI.create("BillboardGui", {
 			Name = name, Adornee = sign, Size = UDim2.fromScale(size[1], size[2]), SizeOffset = Vector2.new(0, anchorY), MaxDistance = far, AlwaysOnTop = false, LightInfluence = 0, ResetOnSpawn = false,
@@ -110,13 +110,20 @@ local function buildPlot(plot: Model)
 		local name = plot:GetAttribute("OwnerName")
 		setText(ownerLabel, if owned and type(name) == "string" and name ~= "" then name else UI.upper(Locale.T("SIGN_FREE")))
 		local owner = if owned then Players:GetPlayerByUserId(plot:GetAttribute("Owner")) else nil
-		local vip = owner ~= nil and owner:GetAttribute("Vip") == true
-		ownerLabel.TextColor3 = if vip then VIP_GOLD elseif owned then C.White else C.TextSoft
+		local golden = owner ~= nil and (owner:GetAttribute("Vip") == true or owner:GetAttribute("Rebirths") ~= nil) -- VIP, ou quem já limpou a ficha
+		ownerLabel.TextColor3 = if golden then VIP_GOLD elseif owned then C.White else C.TextSoft
 		ownerGui.MaxDistance = if owned then P.Far else P.Near
 		detailGui.Enabled = owned
 		-- o contorno é em pixels e não encolhe sozinho: fica na proporção da letra, para o nome não virar um borrão de longe
 		local camera = workspace.CurrentCamera
 		local far = if camera then math.max(1, (camera.CFrame.Position - sign.WorldPosition).Magnitude) else P.Far
+		local least = P.Least * math.clamp((if camera then camera.ViewportSize.Y else 720) / 720, 0.8, 1.6) / P.Name[2]
+		for gui, size in { [ownerGui] = P.Name, [detailGui] = P.Detail } do
+			local new = UDim2.new(size[1], math.round(size[1] * least), size[2], math.round(size[2] * least))
+			if gui.Size ~= new then
+				gui.Size = new
+			end
+		end
 		for _, label in { ownerLabel, vaultLabel, shieldLabel } do
 			(label:FindFirstChildOfClass("UIStroke") :: UIStroke).Thickness = math.clamp(P.Stroke / far, 0.5, 4)
 		end

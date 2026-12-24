@@ -182,7 +182,8 @@ Clips.Shoot = {
 -- O golpe: pegar o dinheiro, levar o malote e ficar tonto
 ---------------------------------------------------------------------
 
--- as mãos na alça do malote, na frente dos ombros, e o corpo inclinado com o peso (as pernas seguem correndo)
+-- o malote no ombro direito: a mão puxa a corda na frente do peito e o corpo se inclina com o peso (as pernas e o braço esquerdo seguem
+-- correndo). É a reserva: no R15 quem dá a pose, com o balanço e o peso de verdade, é o BagLife (Shared/BagRules)
 Clips.Carry = {
 	Length = 0.8,
 	Looped = true,
@@ -191,49 +192,18 @@ Clips.Carry = {
 	Out = 0.25,
 	Keys = {
 		{ T = 0, Pose = {
-			Waist = { -16, 4, 2 }, Neck = { 12, -4, 0 },
-			RightShoulder = { 30, 0, 4 }, RightElbow = { 128, 0, 0 }, RightWrist = { -8, 0, 0 },
-			LeftShoulder = { 26, 0, -4 }, LeftElbow = { 130, 0, 0 }, LeftWrist = { -8, 0, 0 },
+			Waist = { -11, 8, 5 }, Neck = { 9, -6, -3 },
+			RightShoulder = { -6, 55, -3 }, RightElbow = { 127, 0, 0 }, RightWrist = { -14, 0, 0 },
 		} },
-		{ T = 0.2, Ease = "Spline", Pose = { Waist = { -20, 0, 0 }, Neck = { 15, 0, 0 }, RightShoulder = { 24, 0, 5 }, LeftShoulder = { 24, 0, -5 } } },
+		{ T = 0.2, Ease = "Spline", Pose = { Waist = { -15, 6, 5 }, Neck = { 12, -4, -3 } } },
 		{ T = 0.4, Ease = "Spline", Pose = {
-			Waist = { -16, -4, -2 }, Neck = { 12, 4, 0 },
-			RightShoulder = { 26, 0, 4 }, RightElbow = { 130, 0, 0 }, LeftShoulder = { 30, 0, -4 }, LeftElbow = { 128, 0, 0 },
+			Waist = { -11, 4, 5 }, Neck = { 9, -2, -3 },
+			RightShoulder = { -4, 55, -3 }, RightElbow = { 125, 0, 0 }, RightWrist = { -14, 0, 0 },
 		} },
-		{ T = 0.6, Ease = "Spline", Pose = { Waist = { -20, 0, 0 }, Neck = { 15, 0, 0 }, RightShoulder = { 24, 0, 5 }, LeftShoulder = { 24, 0, -5 } } },
+		{ T = 0.6, Ease = "Spline", Pose = { Waist = { -15, 6, 5 }, Neck = { 12, -4, -3 } } },
 		{ T = 0.8, Ease = "Spline", Pose = {
-			Waist = { -16, 4, 2 }, Neck = { 12, -4, 0 },
-			RightShoulder = { 30, 0, 4 }, RightElbow = { 128, 0, 0 }, RightWrist = { -8, 0, 0 },
-			LeftShoulder = { 26, 0, -4 }, LeftElbow = { 130, 0, 0 }, LeftWrist = { -8, 0, 0 },
-		} },
-	},
-}
-
--- a gambiarra na porta trancada: o aparelho na mão esquerda, na frente do peito, e o dedo da direita batendo nas teclas
-Clips.Hack = {
-	Length = 1.2,
-	Looped = true,
-	Priority = CARRY,
-	In = 0.2,
-	Out = 0.25,
-	Keys = {
-		{ T = 0, Pose = {
-			Waist = { -12, 3, 0 }, Neck = { -20, -3, 0 },
-			LeftShoulder = { 34, 0, 12 }, LeftElbow = { 84, 0, 0 }, LeftWrist = { 0, 0, 0 },
-			RightShoulder = { 44, 0, -16 }, RightElbow = { 88, 0, 0 }, RightWrist = { -10, 0, 0 },
-		} },
-		{ T = 0.18, Ease = "Spline", Pose = { RightShoulder = { 54, 0, -20 }, RightElbow = { 72, 0, 0 }, RightWrist = { -26, 0, 0 } } },
-		{ T = 0.36, Ease = "Spline", Pose = { RightShoulder = { 45, 0, -14 }, RightElbow = { 88, 0, 0 }, RightWrist = { -8, 0, 0 } } },
-		{ T = 0.52, Ease = "Spline", Pose = { RightShoulder = { 55, 0, -16 }, RightElbow = { 72, 0, 0 }, RightWrist = { -26, 0, 0 } } },
-		{ T = 0.72, Ease = "Spline", Pose = {
-			Waist = { -15, -3, 0 }, Neck = { -24, 3, 3 }, LeftShoulder = { 37, 0, 12 }, LeftElbow = { 87, 0, 0 },
-			RightShoulder = { 45, 0, -20 }, RightElbow = { 90, 0, 0 }, RightWrist = { -8, 0, 0 },
-		} },
-		{ T = 0.96, Ease = "Spline", Pose = { RightShoulder = { 55, 0, -22 }, RightElbow = { 71, 0, 0 }, RightWrist = { -28, 0, 0 } } },
-		{ T = 1.2, Ease = "Spline", Pose = {
-			Waist = { -12, 3, 0 }, Neck = { -20, -3, 0 },
-			LeftShoulder = { 34, 0, 12 }, LeftElbow = { 84, 0, 0 }, LeftWrist = { 0, 0, 0 },
-			RightShoulder = { 44, 0, -16 }, RightElbow = { 88, 0, 0 }, RightWrist = { -10, 0, 0 },
+			Waist = { -11, 8, 5 }, Neck = { 9, -6, -3 },
+			RightShoulder = { -6, 55, -3 }, RightElbow = { 127, 0, 0 }, RightWrist = { -14, 0, 0 },
 		} },
 	},
 }
@@ -955,6 +925,70 @@ Clips.SewerPeek = {
 		{ T = 0.94, Ease = "Out", Pose = { Root = { 0, 0, 0, 0, -3.4, 0 } } },
 		{ T = 1.12, Ease = "In", Pose = { Root = { 0, 0, 0, 0, -7.5, 0 }, Waist = { 0, 0, 0 }, Neck = { 14, 0, 0 } } },
 		{ T = 1.4, Ease = "Hold", Pose = { Root = { 0, 0, 0, 0, -7.5, 0 } } },
+	},
+}
+
+---------------------------------------------------------------------
+-- A casa (HomeScene, tocados na duração do Config.Home.Scene): a chave e o empurrão do dono, e o passo agachado de quem invade, com a lanterna
+---------------------------------------------------------------------
+
+-- enfia a chave, gira o pulso, e empurra a porta pesada com a mão aberta, com o corpo indo junto
+Clips.HomeKey = {
+	Length = 1,
+	Priority = ACTION,
+	In = 0.06,
+	Out = 0.14,
+	Keys = {
+		{ T = 0, Pose = {
+			Waist = { -4, 8, 0 }, Neck = { -4, -6, 0 },
+			RightShoulder = { 58, 0, 4 }, RightElbow = { 52, 0, 0 }, RightWrist = { 0, 0, 0 }, LeftShoulder = { 6, 0, -8 }, LeftElbow = { 24, 0, 0 },
+		} },
+		{ T = 0.1, Ease = "Out", Pose = { Waist = { -8, 12, 0 }, Neck = { -8, -10, 0 }, RightShoulder = { 72, 0, -2 }, RightElbow = { 34, 0, 0 }, RightWrist = { 0, 0, -52 } } },
+		{ T = 0.24, Ease = "InOut", Pose = { Waist = { -8, 6, 0 }, RightShoulder = { 72, 0, 4 }, RightElbow = { 34, 0, 0 }, RightWrist = { 0, 0, 58 } } },
+		{ T = 0.36, Ease = "In", Pose = { Waist = { 2, -6, 0 }, Neck = { 0, 4, 0 }, RightShoulder = { 60, 0, 6 }, RightElbow = { 74, 0, 0 }, RightWrist = { 30, 0, 0 } } },
+		{ T = 0.52, Ease = "Out", Pose = {
+			Waist = { -18, 14, 0 }, Neck = { 10, -8, 0 }, RightShoulder = { 94, 0, -4 }, RightElbow = { 6, 0, 0 }, RightWrist = { 62, 0, 0 }, LeftShoulder = { -18, 0, -14 }, LeftElbow = { 40, 0, 0 },
+		} },
+		{ T = 0.78, Ease = "InOut", Pose = {
+			Waist = { -12, 8, 0 }, Neck = { 6, -4, 0 }, RightShoulder = { 86, 0, 8 }, RightElbow = { 14, 0, 0 }, RightWrist = { 46, 0, 0 }, LeftShoulder = { -4, 0, -10 }, LeftElbow = { 34, 0, 0 },
+		} },
+		{ T = 1, Ease = "InOut", Pose = {
+			Waist = { -4, 0, 0 }, Neck = { 2, 0, 0 }, RightShoulder = { 20, 0, 8 }, RightElbow = { 30, 0, 0 }, RightWrist = { 0, 0, 0 }, LeftShoulder = { 8, 0, -8 }, LeftElbow = { 28, 0, 0 },
+		} },
+	},
+}
+
+-- pé ante pé, dobrado, com a lanterna na mão direita e a esquerda aberta para se equilibrar (o corpo todo: a corrida do Roblox não aparece)
+Clips.HomeSneak = {
+	Length = 0.72,
+	Looped = true,
+	Priority = DIZZY,
+	In = 0.1,
+	Out = 0.16,
+	Keys = {
+		{ T = 0, Pose = {
+			Root = { -8, 0, 0, 0, -0.36, 0 }, Waist = { -30, 6, 0 }, Neck = { 32, -8, 0 },
+			RightShoulder = { 74, 0, -6 }, RightElbow = { 44, 0, 0 }, RightWrist = { 0, 0, 0 }, LeftShoulder = { 34, 0, -40 }, LeftElbow = { 62, 0, 0 },
+			RightHip = { 78, 0, 4 }, RightKnee = { -82, 0, 0 }, RightAnkle = { 12, 0, 0 }, LeftHip = { 18, 0, -4 }, LeftKnee = { -72, 0, 0 }, LeftAnkle = { 32, 0, 0 },
+		} },
+		{ T = 0.18, Ease = "InOut", Pose = {
+			Root = { -8, 0, 0, 0, -0.34, 0 }, Waist = { -28, 0, 0 }, Neck = { 30, 10, 0 },
+			RightHip = { 52, 0, 4 }, RightKnee = { -74, 0, 0 }, RightAnkle = { 28, 0, 0 }, LeftHip = { 60, 0, -4 }, LeftKnee = { -104, 0, 0 }, LeftAnkle = { 18, 0, 0 },
+		} },
+		{ T = 0.36, Ease = "InOut", Pose = {
+			Root = { -8, 0, 0, 0, -0.36, 0 }, Waist = { -30, -6, 0 }, Neck = { 32, 8, 0 },
+			RightShoulder = { 78, 0, -2 }, RightElbow = { 40, 0, 0 }, LeftShoulder = { 26, 0, -44 }, LeftElbow = { 66, 0, 0 },
+			RightHip = { 18, 0, 4 }, RightKnee = { -72, 0, 0 }, RightAnkle = { 32, 0, 0 }, LeftHip = { 78, 0, -4 }, LeftKnee = { -82, 0, 0 }, LeftAnkle = { 12, 0, 0 },
+		} },
+		{ T = 0.54, Ease = "InOut", Pose = {
+			Root = { -8, 0, 0, 0, -0.34, 0 }, Waist = { -28, 0, 0 }, Neck = { 30, -10, 0 },
+			RightHip = { 60, 0, 4 }, RightKnee = { -104, 0, 0 }, RightAnkle = { 18, 0, 0 }, LeftHip = { 52, 0, -4 }, LeftKnee = { -74, 0, 0 }, LeftAnkle = { 28, 0, 0 },
+		} },
+		{ T = 0.72, Ease = "InOut", Pose = {
+			Root = { -8, 0, 0, 0, -0.36, 0 }, Waist = { -30, 6, 0 }, Neck = { 32, -8, 0 },
+			RightShoulder = { 74, 0, -6 }, RightElbow = { 44, 0, 0 }, LeftShoulder = { 34, 0, -40 }, LeftElbow = { 62, 0, 0 },
+			RightHip = { 78, 0, 4 }, RightKnee = { -82, 0, 0 }, RightAnkle = { 12, 0, 0 }, LeftHip = { 18, 0, -4 }, LeftKnee = { -72, 0, 0 }, LeftAnkle = { 32, 0, 0 },
+		} },
 	},
 }
 

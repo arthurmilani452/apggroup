@@ -1,0 +1,167 @@
+-- a cena de entrar em casa e o salão na tela (Config.Home.Scene, .Inside e .Worlds; Shared/HomeSceneRules e HomeRooms)
+local SIZES = { { 1280, 720 }, { 1920, 1080 }, { 844, 390 }, { 667, 375 }, { 390, 844 }, { 1180, 820 } } -- as seis telas das conferências
+
+return function(t)
+	local Config = t.require("ReplicatedStorage/Shared/Config")
+	local Layout = t.require("ReplicatedStorage/Shared/HomeLayout")
+	local Rules = t.require("ReplicatedStorage/Shared/HomeSceneRules")
+	local Rooms = t.require("ReplicatedStorage/Shared/HomeRooms")
+	local Strings = t.require("ReplicatedStorage/Shared/Strings")
+	local AssetIds = t.require("ReplicatedStorage/Shared/AssetIds")
+	local S, I, W = Config.Home.Scene, Config.Home.Inside, Config.Home.Worlds
+	local function near(a: number, b: number, eps: number, label: string)
+		t.check(math.abs(a - b) <= eps, label .. " (" .. tostring(a) .. ", esperado " .. tostring(b) .. ")")
+	end
+
+	-- a fila das travas e a porta: tudo começa fechado, termina aberto e a porta só anda com a primeira trava já solta
+	for name, def in { Own = S.Own, Leave = S.Leave } do
+		for count = 1, 5 do
+			for k = 1, count do
+				t.eq(Rules.Lock(def, 0, k, count), 0, name .. ": trava trancada no começo")
+				near(Rules.Lock(def, 1, k, count), 1, 1e-6, name .. ": trava recolhida no fim")
+			end
+			t.check(Rules.Lock(def, def.Door[1], 1, count) > 0.5, name .. ": a porta só sai do lugar com a primeira trava solta")
+		end
+	end
+	for name, def in { Own = S.Own, Raid = S.Raid, Leave = S.Leave } do
+		t.eq(Rules.Door(def, 0), 0, name .. ": porta fechada no começo")
+		near(Rules.Door(def, 1), def.Open, 1e-6, name .. ": porta aberta no fim")
+		-- o corpo parte de onde estava, chega ao outro lado da porta e nunca dá um pulo
+		local x, z = Rules.Walk(def, 0, 2.4, 7)
+		near(x, 2.4, 1e-6, name .. ": sai de onde está")
+		near(z, 7, 1e-6, name .. ": sai de onde está")
+		x, z = Rules.Walk(def, 1, 2.4, 7)
+		near(z, def.Past[2], 1e-6, name .. ": atravessa")
+		local lastX, lastZ = Rules.Walk(def, 0, 1, 5)
+		for i = 1, 60 do
+			x, z = Rules.Walk(def, i / 60, 1, 5)
+			t.check(math.abs(x - lastX) < 0.6 and math.abs(z - lastZ) < 0.6, name .. ": o caminho não pula")
+			lastX, lastZ = x, z
+		end
+		-- a câmera fica do lado de fora até a passagem cobrir a tela, acima do chão, e a lente não passa do razoável
+		for i = 0, 20 do
+			local _, y, ez, _, _, _, lens = Rules.Eye(def, i / 20)
+			t.check(y > 1 and ez > 0.5 and lens >= 45 and lens <= 75, name .. ": a câmera de fora fica no lugar")
+		end
+		near(def.Plate[2], 1, 1e-6, name .. ": a tela está coberta na hora do teleporte")
+	end
+
+	-- a passagem cobre a tela inteira na hora do teleporte e some inteira no fim, em qualquer tela
+	for _, size in SIZES do
+		local w, h = size[1], size[2]
+		local label = w .. "x" .. h
+		local x, y, wide, tall, alpha = Rules.Plate(1, { w * 0.4, h * 0.6, w * 0.1, h * 0.3 }, w, h)
+		local round = wide * 0.22 -- o canto redondo do alto fica fora da tela
+		t.check(alpha == 1 and x - wide / 2 + round * 0.3 <= 0 and x + wide / 2 - round * 0.3 >= w and y - tall / 2 + round * 0.3 <= 0 and y + tall / 2 >= h, label .. ": a porta de luz cobre a tela")
+		t.check((Rules.Plate(0, { w * 0.4, h * 0.6, w * 0.1, h * 0.3 }, w, h)) == w * 0.4, label .. ": ela nasce em cima da porta")
+		x, y, wide, tall = Rules.Hole(1, w, h)
+		round = wide * 0.22
+		t.check(x - wide / 2 + round * 0.3 <= 0 and x + wide / 2 - round * 0.3 >= w and y - tall / 2 + round * 0.3 <= 0 and y + tall / 2 >= h, label .. ": a porta que se abre mostra a tela toda")
+		local last = 0
+		for i = 0, 10 do
+			local _, _, now = Rules.Hole(i / 10, w, h)
+			t.check(now > last, label .. ": ela só cresce")
+			last = now
+		end
+		local cx, cy, r = Rules.Torch(1, w, h)
+		t.check(r * r >= math.max(cx, w - cx) ^ 2 + math.max(cy, h - cy) ^ 2, label .. ": a lanterna termina mostrando a tela toda")
+		cx, cy, r = Rules.Torch(0, w, h)
+		t.check(cx - r >= -1 and cy + r <= h + 1, label .. ": a lanterna nasce dentro da tela")
+	end
+	-- o corredor de portas nunca fica maior que a porta da passagem, e as portas vêm espaçadas
+	for i = 1, S.Ring.Count do
+		local size, come = Rules.Ring(0.37, i, S.Ring.Count, S.Ring)
+		t.check(size > 0 and size <= 1 and come >= 0 and come < 1, "corredor: a porta cabe na passagem")
+	end
+
+	-- os tempos do pedido: a primeira visita até 3 s, as outras curtinhas (andar + abrir até 0,9 s), a saída também
+	local walk = Config.Home.WalkTime
+	t.check(S.Fly[#S.Fly][1] <= 3, "o voo da primeira visita dura no máximo 3 s")
+	t.check(walk + S.Open.Short <= 0.9001, "a entrada de sempre não passa de 0,9 s")
+	t.check(walk + S.Open.Leave <= 0.9001, "a saída não passa de 0,9 s")
+	near(S.Name.In + S.Name.Hold + S.Name.Out, 2, 1e-6, "o nome do lugar fica dois segundos")
+
+	-- o voo fica dentro do salão, abaixo do lustre, sem entrar no chão, e chega na câmera de sempre
+	local keys = table.clone(S.Fly)
+	local pos, look = Rules.Behind(Layout.Enter[1], Layout.Enter[2], 12, S.Behind.Tilt)
+	keys[#keys] = { keys[#keys][1], pos, look, 70 }
+	t.check(keys[#keys][1] <= 3, "voo: até 3 segundos")
+	for i = 0, 60 do
+		local s = i / 60 * keys[#keys][1]
+		local x, y, z, _, _, _, lens = Rules.Fly(keys, s)
+		t.check(x > Layout.Room.X0 + 2 and x < Layout.Room.X1 - 2 and y > 2 and y < 9.5 and z > Layout.Room.Z0 + 4 and lens > 40 and lens < 80, "voo: dentro do salão em " .. string.format("%.2f", s))
+		for _, at in Layout.Heroes.At do -- não atravessa nenhuma redoma
+			t.check((x - at[1]) ^ 2 + (z - at[2]) ^ 2 > 3 ^ 2, "voo: longe dos pedestais")
+		end
+	end
+	local x, y, z = Rules.Fly(keys, 99)
+	t.check(math.abs(x - pos[1]) + math.abs(y - pos[2]) + math.abs(z - pos[3]) < 1e-6, "voo: termina na câmera de sempre")
+
+	-- as pilhas: nada, um pouco, cheio
+	local steps = I.Piles.Steps
+	t.eq(Rules.Pile(0, 1000, steps), 0, "cofre vazio, sem pilha")
+	t.eq(Rules.Pile(1, 1000, steps), 1, "qualquer dinheiro já aparece")
+	t.eq(Rules.Pile(1000, 1000, steps), #steps, "cofre cheio, a maior pilha")
+	t.eq(Rules.Pile(10, 0, steps), 0, "sem limite conhecido não divide por zero")
+	t.eq(#I.Piles.Sets, #steps, "um arranjo de pilhas para cada tamanho")
+	for _, set in I.Piles.Sets do
+		t.eq(#set, #Layout.Piles, "um tamanho para cada lugar de pilha")
+	end
+	local up, squash = Rules.Hop(0, I.Piles.Hop)
+	t.check(up == 0 and squash == 1, "o pulinho começa parado")
+	t.check((Rules.Hop(I.Piles.Hop.Time / 2, I.Piles.Hop)) > 0.5, "e sobe no meio")
+
+	-- o que mais vale no pedestal do meio
+	local heroes = Rules.Heroes({ "a", "b", "c" })
+	t.check(heroes[2] == "a" and heroes[1] == "b" and heroes[3] == "c", "o troféu mais caro fica no meio")
+	t.eq(next(Rules.Heroes({})), nil, "sem troféu, os três vazios")
+
+	-- os mundos: um por nível, com som que já existe no jogo e uma luz diferente da outra
+	t.eq(#W, Layout.Levels, "um mundo para cada nível da casa")
+	t.eq(#S.NameColors, Layout.Levels, "uma cor de nome para cada nível")
+	local clocks = {}
+	for level, world in W do
+		t.check(AssetIds[world.Sound] ~= nil, "mundo " .. level .. ": o som existe no jogo")
+		t.check(not clocks[world.Clock], "mundo " .. level .. ": hora própria")
+		clocks[world.Clock] = true
+		for _, lang in { "pt", "en" } do
+			for _, key in { "HOME_NAME_" .. level, "HOME_JOKE_" .. level, "HOME_OF", "HOME_JOKE_RAID" } do
+				local text = Strings[lang][key]
+				t.check(type(text) == "string" and #text > 3, lang .. ": falta " .. key)
+				t.check(not string.find(text, "→") and not string.find(text, "★"), lang .. ": " .. key .. " sem seta nem estrela")
+			end
+		end
+	end
+	-- a casa invadida é de madrugada: o céu pintado de cada uma escurece e fica azul, e o sol continua o mais claro (vira a lua)
+	local N = I.Raid.Night
+	local function lum(r: number, g: number, b: number): number
+		return 0.3 * r + 0.59 * g + 0.11 * b
+	end
+	local moon, top = lum(Rules.Dusk(1, 0.87, 0.55, true, N)), 0
+	for _, c in { { 0.08, 0.26, 0.54 }, { 0.2, 0.45, 0.66 }, { 0.59, 0.63, 0.65 }, { 0.7, 0.41, 0.15 }, { 0.42, 0.18, 0.55 } } do
+		local r, g, b = Rules.Dusk(c[1], c[2], c[3], true, N)
+		t.check(b > r and b > g and lum(r, g, b) < 0.45, "céu de madrugada escuro e azul")
+		t.check(lum(r, g, b) < lum(c[1], c[2], c[3]) + 0.02, "o céu de madrugada não acende o que já era escuro")
+		top = math.max(top, lum(r, g, b))
+	end
+	t.check(moon > top + 0.05, "o sol vira a lua: continua mais claro que o céu")
+	local r, g, b = Rules.Dusk(1, 0.5, 0, false, N)
+	t.check(math.abs(r - N.Glow) < 1e-6 and math.abs(g - N.Glow / 2) < 1e-6 and b == 0, "o neon da casa invadida cai por igual")
+
+	local key, args = Rules.Place(3, "Bia", true)
+	t.check(key == "HOME_OF" and args and args.name == "Bia", "quem invade vê CASA DE <nome>")
+	t.eq((Rules.Place(9, nil, false)), "HOME_NAME_4", "nível fora da conta fica no último nome")
+
+	-- a versão em peças simples: um lugar de verdade, com lado de fora, luzes e coisas que se mexem, e nada na frente de quem anda
+	for level = 1, Layout.Levels do
+		local parts = Rooms.Parts(level)
+		t.check(#parts >= 40 and #parts <= 420, "peças simples do nível " .. level .. ": " .. #parts)
+		t.check(#Rooms.Lights(level) >= 3, "peças simples do nível " .. level .. ": luzes")
+		local moves = 0
+		for name in Rooms.Moves(level) do
+			moves += 1
+			t.check(string.find(name, "^Gira") or string.find(name, "^Balanca") or string.find(name, "^Pisca"), "o que se mexe tem o nome certo: " .. name)
+		end
+		t.check(moves >= 1, "peças simples do nível " .. level .. ": alguma coisa se mexe")
+	end
+end

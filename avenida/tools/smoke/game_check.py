@@ -1884,10 +1884,9 @@ do
 			return -tip:Dot(look), math.deg(math.acos(math.clamp(a:Dot(b), -1, 1)))
 		end
 		local swing = Config.ShopDoors.Swing + 0.25
-		-- uma loja de porta comum (as três com pistões, do Config.Hacker, são do hacker_check: abrem só para dentro e obedecem à tranca)
-		local id = if doorOf("Quiosque") then "Quiosque" else nil
+		local id = if doorOf("Posto") then "Posto" else nil
 		for k in byId do
-			if not id and doorOf(k) and not Config.Hacker.Shops[k] then
+			if not id and doorOf(k) then
 				id = k
 			end
 		end
@@ -2808,7 +2807,7 @@ def check(result):
         f"{gg.get('letters')} de {gg.get('wantLetters')}")
     pd = result.get("pedestrians") or {}
     bodies = pd.get("bodies") or []
-    row(pd.get("folder") and pd.get("count") == pd.get("want") == len(bodies) == 8 and pd.get("ready") is True,
+    row(pd.get("folder") and pd.get("count") == pd.get("want") == len(bodies) == 12 and pd.get("ready") is True,
         f"ReplicatedStorage.PedestrianBodies: {len(bodies)} bonecos (Count {pd.get('count')}, Outfits {pd.get('want')}, "
         f"Ready {pd.get('ready')}) em {pd.get('seconds', 0):.1f} s; a pasta apareceu com {pd.get('firstSeen')} corpo(s) pronto(s)")
     outfits = sorted(b.get("outfit") or 0 for b in bodies)
