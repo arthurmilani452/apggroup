@@ -12,6 +12,8 @@
 	  ClimaRules.Wave(age)                - quantas vezes já caiu nota (0 a Waves)
 	  ClimaRules.Share(prize, wave)       - as notas daquela vez
 	  ClimaRules.Spots(x, seed)           - onde caem, na avenida, perto de x
+	  ClimaRules.Hover(x, now)            - onde o helicóptero para, com a pessoa em x e ele em now: na frente dela e nunca em cima de um arco
+	  ClimaRules.Height(x)                - a altura do caminho dele em cada ponto da avenida
 ]]
 local Config = require(script.Parent.Config)
 local HeistBook = require(script.Parent.HeistBook)
@@ -87,6 +89,36 @@ function ClimaRules.Spots(x: number, seed: number): { NoteRules.Point }
 			return px >= S.From and px <= S.To and math.abs(pz) <= S.Half
 		end,
 	})
+end
+
+-- o arco mais perto de x: um na entrada de cada zona e um no fim da avenida
+local function archAt(x: number): number
+	local Map = Config.Map
+	return Map.AvenueStartX + math.clamp(math.round((x - Map.AvenueStartX) / Map.ZoneLength), 0, Map.ActiveZones) * Map.ZoneLength
+end
+
+function ClimaRules.Hover(x: number, now: number): number
+	local Map, K = Config.Map, M.Chopper
+	local clear = K.Arch.Flat + K.Arch.Ramp
+	local first = Map.AvenueStartX
+	local last = first + Map.ActiveZones * Map.ZoneLength
+	local at = math.clamp(x + K.Ahead, first + clear, last - clear)
+	local arch = archAt(at)
+	if math.abs(at - arch) >= clear then
+		return at
+	end
+	-- perto do arco ele espera de um lado; quando a pessoa passa por ele, pula para o outro (e só volta se ela voltar um bom pedaço)
+	local pass = arch - clear - (if now > arch then K.Ahead / 2 else 0)
+	return arch + (if x > pass then clear else -clear)
+end
+
+function ClimaRules.Height(x: number): number
+	local Map, K = Config.Map, M.Chopper
+	local A = K.Arch
+	local zone = math.floor((x - Map.AvenueStartX) / Map.ZoneLength) + 1
+	local base = if zone == K.Under.Zone then K.Under.High else K.High
+	local p = math.clamp((A.Flat + A.Ramp - math.abs(x - archAt(x))) / A.Ramp, 0, 1)
+	return base + (A.High - base) * p * p * (3 - 2 * p)
 end
 
 return ClimaRules

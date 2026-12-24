@@ -20,9 +20,9 @@ sys.path.insert(0, BLENDER)
 import test_builder as tb  # noqa: E402
 
 LOW = 0.35  # a loja fica na calçada e a grama do lado é mais baixa: até isto abaixo do pé do modelo ainda aparece
-# peças do mapa com tudo trocado: os blocos que ficam mais as dos modelos (eram 17.588 na versão 13). #91: as entradas das zonas somam 163 (uma por
-# cor, e as letras em duas línguas; a tela desenha só uma) e o teto vai de 12.000 a 12.200
-PARTS_IN_GAME_CAP = 12200
+# peças do mapa com tudo trocado: os blocos que ficam mais as dos modelos (eram 17.588 na versão 13). As entradas das zonas (#91) somam 163 e os
+# letreiros das lojas grandes (#93) 173, uma por cor e com as letras em duas línguas (a tela desenha só uma): o teto vai de 12.000 a 12.400
+PARTS_IN_GAME_CAP = 12400
 
 
 def _rows():
@@ -203,7 +203,7 @@ def _triangles(obj):
     return [tuple(vs[i].co.copy() for i in p.vertices) for p in obj.data.polygons]
 
 
-PROOF = {"PlacaPosto": "Placas", "PosteJardim": "Rua", "Banco": "Rua", "Chafariz": "Praca", "CasinhaBairro1": "Casas", "BarracaLanche": "Neon", "Lancha": "Barcos"}
+PROOF = {"PosteJardim": "Rua", "Banco": "Rua", "Chafariz": "Praca", "CasinhaBairro1": "Casas", "BarracaLanche": "Neon", "Lancha": "Barcos"}
 
 
 @pytest.mark.parametrize("name", sorted(PROOF))

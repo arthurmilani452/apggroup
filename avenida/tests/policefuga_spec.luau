@@ -172,7 +172,7 @@ return function(t)
 							if o.dist <= AI.AttackReach and now >= o.nextHit then
 								o.nextHit = now + P.Cooldown
 								o.gx, o.gz = o.x, o.z
-								me.stamina -= P.Damage
+								me.stamina -= R.Damage(zone)
 								me.hitAt = now
 								hits += 1
 								if me.stamina <= 0 then

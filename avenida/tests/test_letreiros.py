@@ -99,9 +99,11 @@ def test_table_matches_the_models():
         colors = {lang: {p.replace(lang + "_", "_", 1) for p in row["parts"] if _label(p).endswith(lang)} for lang in letreiros.LANGUAGES}
         assert colors["Pt"] == colors["En"], shop_id
         assert {_label(p) for p in colors["Pt"]} == set(spec["names"]), shop_id
-        # a cara das letras acende: já é de neon, ou o NightLights a acende à noite no tom dela
-        faces = [p for p in row["parts"] if p.startswith("NomePt_")]
-        assert all(p.endswith("_Neon") for p in faces) != ("tone" in spec), shop_id
+        # a cara das letras acende à noite no tom dela (NightLights); a do Eletro Zap, onde é sempre fim de tarde, já traz um fio de
+        # neon no meio de cada letra (a letra inteira de neon sumia no brilho da zona)
+        faces = [p.endswith("_Neon") for p in row["parts"] if p.startswith("NomePt_")]
+        assert faces and not all(faces) and any(faces) != ("tone" in spec), shop_id
+        assert ("tone" in spec) != (shop_id == "Eletronicos"), shop_id
         assert 0.4 <= spec.get("tone", 1) <= 1, shop_id
 
 
@@ -194,7 +196,8 @@ def test_title_camera_flies_over_the_zone_arches():
 
 def test_name_is_whole_from_the_street(placas):
     """Quem corre no meio da rua, com a câmera do jogo, lê o nome inteiro de 100 studs antes até 100 depois da loja: de cada pedaço da cara
-    das letras sai um raio até a câmera, e o que tapa é o próprio letreiro ou a fachada (o frontão, a palha)."""
+    das letras sai um raio até a câmera, e o que tapa é o resto do letreiro (a borda, o bicho, os fios) ou a fachada (o frontão, a palha);
+    um traço da letra na frente do outro, visto de lado, não conta."""
     pytest.importorskip("bpy")
     sys.path.insert(0, BLENDER)
     import Fachadas
@@ -212,6 +215,7 @@ def test_name_is_whole_from_the_street(placas):
         side = shops.SIDE[shop_id]
         place = _to_world(placas[shop_id])
         cx = shops.center_x(shop_id)
+        front = -0.9 if "tone" in letreiros.LETREIROS[shop_id] else -0.6  # a cara reta da letra; a de tubo (Eletro Zap) tem a quina para a rua
 
         def shell(q):  # a fachada: a origem no chão da frente da loja
             return cx + side * q[0], shops.FLOOR_TOP + q[1], side * (24 + q[2])
@@ -220,13 +224,13 @@ def test_name_is_whole_from_the_street(placas):
         parts = {model.part_name(g): g["bm"] for g in model.groups.values() if "Pivot" not in g["labels"]}
         for lang in letreiros.LANGUAGES:
             other, = set(letreiros.LANGUAGES) - {lang}
-            block = walls + [tree(bm, place) for name, bm in parts.items() if not _label(name).endswith(other)]
+            block = walls + [tree(bm, place) for name, bm in parts.items() if not _label(name).endswith(other) and _label(name) != "Nome" + lang]
             spots = []
             for name, bm in parts.items():
                 if _label(name) == "Nome" + lang:
                     for f in bm.faces:
                         a, b, c = [Vector(place(v.co)) for v in f.verts[:3]]
-                        if (b - a).cross(c - a).normalized().z * side < -0.9:
+                        if (b - a).cross(c - a).normalized().z * side < front:
                             spots.append((sum((Vector(place(v.co)) for v in f.verts), Vector()) / len(f.verts), f.calc_area()))
             total = sum(area for _, area in spots)
             assert total > 60, (shop_id, lang, total)

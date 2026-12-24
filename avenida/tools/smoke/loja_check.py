@@ -30,7 +30,7 @@ def build_script():
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list([(n, game_check.slim(t)) for n, t in screens_check.shared_sources()]),
         "local GAME_SOURCES = " + game_check.lua_list(game),
-        "local CLIENT_SOURCES = " + game_check.lua_list([(n, game_check.slim(screens_check.client_source(n))) for n in MODULES]),
+        "local CLIENT_SOURCES = " + game_check.lua_list([(n, game_check.slim(screens_check.client_source(n))) for n in screens_check.with_needs(MODULES)]),
         "local ICONS_WITHOUT_ID = { " + ", ".join(f'"{n}"' for n in screens_check.icons_without_id()) + " }",
         "local WEAPONS = {" + ", ".join(f'"{w}"' for w in screens_check.WEAPONS) + "}",
         museum_check.HEAD, screens_check.PRELUDE, BODY,
