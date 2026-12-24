@@ -69,7 +69,9 @@ Tudo é plano, num terreno de grama. A praça fica no centro, as bases em volta 
 | **Bases** | 7 terrenos de 60 × 70 studs, em meia-lua a 140 studs do centro da praça, no lado oposto à avenida (ângulos de 90° a 270°, de 30° em 30°). Cada um tem um caminho até a praça e a frente virada para ela. |
 | **Avenida** | Começa na borda da praça e vai pelo eixo +X por 1.600 studs. A pista tem 36 studs de largura. Cada uma das 8 zonas ocupa 200 studs de comprimento por 240 de largura, com o bioma dos dois lados da pista e o estabelecimento ao lado dela. |
 
-No teste, só as zonas 1 a 5 têm estabelecimento funcionando. As zonas 6 a 8 aparecem como canteiro de obras com a placa "Em breve" e uma barreira no fim da zona 5 **(decisão minha)**.
+No teste, só as zonas 1 a 5 têm estabelecimento funcionando. As zonas 6 a 8 aparecem como canteiro de obras, com o tapume NOVAS ZONAS ("em breve, se o pedreiro vier") e uma barreira no fim da zona 5 **(decisão minha)**.
+
+Cada zona tem uma **entrada só dela** em cima da avenida, reconhecida de longe sem ler o nome: postes de madeira com fio embolado e o caramelo (Bairro, embaixo do nome do jogo), duas pranchas e a gaivota ladra (Praia), cactos com tábuas pregadas e o bode (Deserto), torres de caixa de som com letras roubadas e o mico (Cidade Neon), colunas com arbusto em cifrão e a capivara de cartola (Bairro Nobre). O nome é em letras 3D, no idioma de cada pessoa, o número é uma peça do cenário, e quem volta com o malote lê uma piada nas costas. De noite o nome acende. Nada flutua em cima delas.
 
 **Biomas** (só visuais): 1 Bairro (grama, casinhas), 2 Praia (areia, água, coqueiros), 3 Deserto (areia laranja, cactos, rochas), 4 Cidade Neon (asfalto escuro, prédios com neon), 5 Bairro Nobre (jardins, cercas vivas, mansões), 6 Centro Financeiro, 7 Montanha Nevada e 8 Vulcão.
 
@@ -327,7 +329,7 @@ No teste essas melhorias são **compradas** no painel da base. A esteira de trei
 - **Painel da Base:** Casa, Cercado, Farm, Velocidade e Fôlego, cada um com nível atual, o que o próximo nível dá, o preço e o botão Melhorar. Mostra também o cofre, a renda por segundo e a segurança.
 - **Ferro-Velho** (prompt no balcão da praça): abas **Armas** (comprar e subir estrela), **Pistões** e **Decodificadores** (só o Comum se compra).
 - **Alarme:** faixa vermelha no topo com "Fulano está invadindo sua casa!" e uma seta no mundo apontando para a base.
-- **Placas no mundo:** em cada base (dono, cofre, segurança e proteção), em cada zona (nome, perigo de 1 a 5 estrelas e arma recomendada) e em cada caixa (tempo para reabrir, só para você).
+- **Placas no mundo:** em cada base (dono, cofre, segurança e proteção), na entrada de cada zona (só o nome e o número: o perigo e a arma recomendada ficam na lista do celular) e em cada caixa (tempo para reabrir, só para você).
 - **Avisos curtos** no meio da tela: "+$1.500", "Decodificador Raro!", "Malote perdido!", "Estabelecimento fechado: 0:42".
 - **Tutorial** em 5 passos, cada um com no máximo 4 palavras e uma seta 3D até o alvo (13.3), salvo para não repetir:
   1. Vá até a Pastelaria.

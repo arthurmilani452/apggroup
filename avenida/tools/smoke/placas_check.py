@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Confere as entradas das zonas (#91: builder/placas.py, Swaps, WorldSigns, SignRules e WorldLife) num servidor do Roblox de verdade (Open Cloud,
+Confere as entradas das zonas (#91: builder/placas.py, Swaps, WorldSigns, SignRules, WorldLife e NightLights) num servidor do Roblox de verdade (Open Cloud,
 Luau Execution).
 
     python3 avenida/tools/smoke/placas_check.py            # roda e confere (sai com 1 se algo falhar)
@@ -8,7 +8,7 @@ Luau Execution).
 
 A sessão não tem cliente e os modelos ainda não têm ID. O script monta, longe do mapa publicado, os cinco arcos e o tapume como o gerador faz agora
 e, no lugar de cada modelo do Blender, um de mentira com os nomes e os lugares das peças do models.json (MeshParts vazias). Roda o Swaps, o
-WorldSigns (duas vezes: uma tela em português e outra em inglês) e o WorldLife de verdade, com um jogador e uma câmera de mentira. Confere:
+WorldSigns (duas vezes: uma tela em português e outra em inglês), o WorldLife e o NightLights de verdade, com um jogador e uma câmera de mentira. Confere:
   1. sem o modelo: os blocos aparecem, com o nome da zona escrito e a colisão só nos dois pilares;
   2. com o modelo: os blocos somem, o nome em texto (BlockOnly) também, e as frases pintadas ficam, na letra de pincel; o modelo que chega atrasado
      troca do mesmo jeito;
@@ -16,8 +16,9 @@ WorldSigns (duas vezes: uma tela em português e outra em inglês) e o WorldLife
   4. nada voa: nenhum BillboardGui nas entradas nem cartão ZoneInfoSign no lugar, com o WorldSigns ligado;
   5. o que se mexe balança poucos graus em volta do eixo do models.json, sem sair do lugar, e para com menos movimento; a letra da Cidade Neon falha e
      volta, e fica acesa com menos movimento; a letra do outro idioma continua escondida enquanto pisca;
-  6. a rua livre: raios a 1, 3, 6 e 9 studs do chão atravessam cada entrada de calçada a calçada; nos pilares eles batem na Hitbox;
-  7. nenhum erro nem aviso no LogService.
+  6. de noite o nome acende (menos o da Cidade Neon, que é aceso sempre), na cor da própria letra e só no idioma da pessoa; de manhã volta ao que era;
+  7. a rua livre: raios a 1, 3, 6 e 9 studs do chão atravessam cada entrada de calçada a calçada; nos pilares eles batem na Hitbox;
+  8. nenhum erro nem aviso no LogService.
 A chave da API não aparece aqui: o proxy de rede põe o cabeçalho (veja luau_exec.py). Nunca imprima cabeçalhos.
 """
 import json
@@ -81,7 +82,8 @@ def build_script():
         ("local player = Players.LocalPlayer", "local player = Players.LocalPlayer or _G.PlacasPlayer"),
         ("local camera = Workspace.CurrentCamera", "local camera = _G.PlacasCamera or Workspace.CurrentCamera"),
     ])
-    client += [("SignsPt", signs), ("SignsEn", signs), ("WorldLife", life)]
+    night = swapped(os.path.join(CLIENT, "NightLights.luau"), [("local player = Players.LocalPlayer", "local player = Players.LocalPlayer or _G.PlacasPlayer")])
+    client += [("SignsPt", signs), ("SignsEn", signs), ("WorldLife", life), ("NightLights", night)]
     shared = [(n, t if n != "Locale" else swapped(os.path.join(game_check.SHARED, "Locale.luau"),
                                                   [("\nreturn Locale", "\nfunction Locale.Force(l) lang = l end\nreturn Locale")]))
               for n, t in game_check.modules(game_check.SHARED)]
@@ -253,7 +255,33 @@ sample(3)
 r.calm = report()
 
 ---------------------------------------------------------------------
--- 6. a rua livre
+-- 6. de noite o nome acende na cor dele; de manhã volta ao que era
+---------------------------------------------------------------------
+local NightLights = require(Client.NightLights)
+local function letters()
+	local all = {}
+	for _, name in ARCHES do
+		all[name] = { names = {}, others = 0 }
+		for _, d in arch(name).Model3D:GetDescendants() do
+			if d:IsA("BasePart") and string.sub(d.Name, 1, 4) == "Nome" then
+				all[name].names[d.Name] = { neon = d.Material == Enum.Material.Neon, hex = d.Color:ToHex(), alpha = d.Transparency }
+			elseif d:IsA("BasePart") and d.Material == Enum.Material.Neon then
+				all[name].others += 1
+			end
+		end
+	end
+	return all
+end
+NightLights.Hold(false)
+NightLights.Start()
+r.day = letters()
+NightLights.Hold(true)
+r.night = letters()
+NightLights.Hold(false)
+r.dawn = letters()
+
+---------------------------------------------------------------------
+-- 7. a rua livre
 ---------------------------------------------------------------------
 local params = RaycastParams.new()
 params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { root }
@@ -352,12 +380,24 @@ def check(result):
     row(all(v["off"] == 0 for v in r["calm"]["lamps"].values() if v["neon"]), "com menos movimento a letra fica acesa")
     row(all(v["alphaKept"] and v["alpha"] == (0 if k.split("_")[0].endswith("En") else 1) for k, v in r["alive"]["lamps"].items()),
         "a letra do outro idioma continua escondida enquanto a certa pisca")
-    # 6. a rua
+    # 6. a noite
+    def lit(stage, k):
+        return {n for n, p in r[stage][k]["names"].items() if p["neon"]}
+    tones = {k: i.attributes.get("NightTone") for k, i in anchors.items()}
+    row(all(not lit("day", k) and lit("night", k) == set(r["night"][k]["names"]) for k, t in tones.items() if t),
+        f"de noite o nome acende em {sum(1 for t in tones.values() if t)} entradas; de dia nenhuma letra delas é de neon")
+    dim = [f"{k}.{n}" for k, t in tones.items() if t for n, p in r["night"][k]["names"].items()
+           if any(abs(int(p["hex"][i:i + 2], 16) - t * int(r["day"][k]["names"][n]["hex"][i:i + 2], 16)) > 1.5 for i in (0, 2, 4))]
+    row(not dim, "aceso na cor da própria letra, no tom de cada entrada" + (f": {dim[:4]}" if dim else ""))
+    row(r["dawn"] == r["day"] and all(r["night"][k]["others"] == r["day"][k]["others"] for k in tones) and r["night"]["ZoneArch4"] == r["day"]["ZoneArch4"],
+        "de manhã volta ao que era; o resto da entrada e a Cidade Neon (acesa sempre) não mudam")
+    row(all(p["alpha"] == (0 if n.split("_")[0].endswith("En") else 1) for k in tones for n, p in r["night"][k]["names"].items()), "aceso só no idioma da pessoa")
+    # 7. a rua
     road = r["road"]
     row(all(not s["blocked"] for s in road.values()), f"a rua e as calçadas livres: {sum(s['rays'] for s in road.values())} raios passam pelas seis entradas"
         + "".join(f"; {k}: {s['blocked'][:3]}" for k, s in road.items() if s["blocked"]))
     row(all(s["pillars"] == (0 if k == "SoonArch" else 8) for k, s in road.items()), "os raios nos pilares batem na Hitbox")
-    # 7. o registro
+    # 8. o registro
     row(not result["logs"], "nenhum erro nem aviso no LogService" + (f": {result['logs'][:4]}" if result["logs"] else ""))
     return failures
 

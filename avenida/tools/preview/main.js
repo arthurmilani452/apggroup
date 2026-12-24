@@ -514,6 +514,10 @@ function puffLayer(list) {
 }
 
 const templates = new Map(); // cada FBX é lido uma vez só
+// a cor do letreiro aceso (NightTone da âncora: o tanto dela que sobra; sem ele, a cor cheia)
+const toned = (hex, tone) => (tone === undefined ? hex
+	: [0, 2, 4].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * tone).toString(16).padStart(2, '0')).join(''));
+
 async function placeSwaps(swaps, made = []) {
 	const cache = templates;
 	for (const name of new Set(swaps.map((s) => s.name))) {
@@ -536,7 +540,7 @@ async function placeSwaps(swaps, made = []) {
 		const look = NIGHT && s.glow ? (s.sign ? 'sign' : windowLook(...s.pos)) : null;
 		if (look) {
 			inst.traverse((o) => {
-				if (o.isMesh && o.name.startsWith(`${s.glow}_`)) o.material = modelMaterial(s.sign ? o.name.split('_')[1] : look, 'Neon');
+				if (o.isMesh && s.glow.split(',').includes(o.name.split('_')[0])) o.material = modelMaterial(s.sign ? toned(o.name.split('_')[1], s.tone) : look, 'Neon');
 			});
 		}
 		// a neve pousada do Natal (o export.py --natal): a cor de cada peça que o NatalRules cobre
@@ -1652,7 +1656,7 @@ window.view = (name) => {
 };
 
 // ---------------------------------------------------------------- quadros de cena (render.mjs --quadros=<arquivo>; quem monta é o abertura.py)
-// Um quadro é uma câmera (pos, look, fov e roll em graus) e o que a cena põe por cima do mesmo mapa: parts (as mesmas filas do mapa, e a forma
+// Um quadro é uma câmera (pos, look, fov e roll em graus, e zone = a zona, para o céu e a névoa dela) e o que a cena põe por cima do mesmo mapa: parts (as mesmas filas do mapa, e a forma
 // 5 = caixa de cantos redondos, com o raio no fim), swaps (modelos, com o giro inteiro em rot), lights, texts, cones (o facho de um farol:
 // { from, to, r0, r1, color, alpha }), spots (a luz que ele faz no chão: { from, to, color, power, angle }) e puffs (fumaça e faísca:
 // { at, size, color, alpha, glow }). O mapa só é montado uma vez.
@@ -1703,7 +1707,7 @@ window.quadro = async (f) => {
 	stagePieces.push(...puffSprites(f.puffs || []));
 	for (const o of stagePieces) scene.add(o);
 	await placeSwaps(f.swaps || [], stagePieces);
-	const v = { pos: new THREE.Vector3(...f.pos), target: new THREE.Vector3(...f.look), lights: f.lights };
+	const v = { pos: new THREE.Vector3(...f.pos), target: new THREE.Vector3(...f.look), lights: f.lights, zone: f.zone };
 	camera.fov = f.fov || 70;
 	camera.updateProjectionMatrix();
 	camera.position.copy(v.pos);

@@ -27948,7 +27948,7 @@
  },
  {
   "name": "ArcoBairro",
-  "triangles": 9316,
+  "triangles": 8971,
   "limit": 12000,
   "parts": [
    "Boca_BE3E2C",
@@ -27998,9 +27998,9 @@
     4.368
    ],
    "Fio_262630": [
-    -2.737,
+    -2.748,
     28.232,
-    0.487
+    0.491
    ],
    "Folha_4CB054": [
     0.0,
@@ -28123,7 +28123,7 @@
     -0.045
    ],
    "Prego_96A0B0": [
-    -1.268,
+    -1.275,
     26.029,
     0.0
    ],
@@ -28218,10 +28218,10 @@
     ]
    }
   },
-  "drawn": 11292,
+  "drawn": 10672,
   "languages": {
-   "En": 1712,
-   "Pt": 2604
+   "En": 1664,
+   "Pt": 2560
   },
   "script": "Entradas.py"
  },
@@ -28434,7 +28434,7 @@
  },
  {
   "name": "ArcoNeon",
-  "triangles": 8812,
+  "triangles": 8781,
   "limit": 12000,
   "parts": [
    "Caixa_222252",
@@ -28782,7 +28782,7 @@
     ]
    }
   },
-  "drawn": 9643,
+  "drawn": 9599,
   "languages": {
    "En": 2251,
    "Pt": 2801
@@ -28791,7 +28791,7 @@
  },
  {
   "name": "ArcoNobre",
-  "triangles": 8025,
+  "triangles": 7722,
   "limit": 12000,
   "parts": [
    "Cabeca_1C1C24",
@@ -28895,7 +28895,7 @@
    "Ouro_CE8A1E": [
     -1.089,
     19.879,
-    -0.002
+    -0.0
    ],
    "Ouro_FFC83A": [
     0.036,
@@ -28904,7 +28904,7 @@
    ],
    "Ouro_FFE478": [
     -1.4,
-    19.92,
+    19.919,
     0.0
    ],
    "Pata_784C32": [
@@ -28989,7 +28989,7 @@
     ]
    }
   },
-  "drawn": 8949,
+  "drawn": 8645,
   "languages": {
    "En": 745,
    "Pt": 1680
@@ -28998,7 +28998,7 @@
  },
  {
   "name": "ArcoObra",
-  "triangles": 6631,
+  "triangles": 6501,
   "limit": 12000,
   "parts": [
    "Almofada_33788C",
@@ -29238,16 +29238,16 @@
     ]
    }
   },
-  "drawn": 7938,
+  "drawn": 7786,
   "languages": {
-   "En": 1392,
-   "Pt": 1738
+   "En": 1335,
+   "Pt": 1665
   },
   "script": "Entradas.py"
  },
  {
   "name": "ArcoPraia",
-  "triangles": 6730,
+  "triangles": 6601,
   "limit": 12000,
   "parts": [
    "Areia_FADEA0",
@@ -29341,7 +29341,7 @@
    ],
    "Corda_E8CA8E": [
     -0.031,
-    14.272,
+    14.248,
     0.108
    ],
    "NomeEn_149E54": [
@@ -29411,7 +29411,7 @@
    ],
    "NomePt_FFFAF0": [
     -1.283,
-    17.389,
+    17.415,
     5.273
    ],
    "Pivot": [
@@ -29493,10 +29493,10 @@
     ]
    }
   },
-  "drawn": 7672,
+  "drawn": 7410,
   "languages": {
-   "En": 2086,
-   "Pt": 1882
+   "En": 2080,
+   "Pt": 1880
   },
   "script": "Entradas.py"
  },

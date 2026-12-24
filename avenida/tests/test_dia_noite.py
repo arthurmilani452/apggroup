@@ -92,7 +92,8 @@ def test_night_windows_are_window_sized(window_area):
 
 
 def test_anchors_with_model_windows_get_label(mapa):
-    """A âncora de um modelo cujas Janela_ são janelas leva NightGlow = "Janela" (o rótulo a acender no clone); as outras não."""
+    """A âncora de um modelo cujas Janela_ são janelas leva NightGlow = "Janela" (o rótulo a acender no clone); as outras não, a não ser as que têm um
+    nome que acende (NightSign: as entradas das zonas)."""
     import swap
 
     mp, anchors = mapa
@@ -104,6 +105,8 @@ def test_anchors_with_model_windows_get_label(mapa):
         if name in swap.NIGHT_WINDOWS:
             assert m.attributes.get("NightGlow") == "Janela", name
             seen.add(name)
+        elif m.attributes.get("NightSign"):
+            assert m.attributes["NightGlow"] == "NomePt,NomeEn" and 0.4 <= m.attributes["NightTone"] <= 1, name
         else:
             assert "NightGlow" not in m.attributes, name
     for name in ("CasinhaBairro1", "CasinhaBairro2", "CasinhaBairro3", "Mansao", "CasaVila1"):

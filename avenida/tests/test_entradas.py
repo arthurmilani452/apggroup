@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "builder"))
 
 import common  # noqa: E402
 import decor  # noqa: E402
+import neon  # noqa: E402
 import placas  # noqa: E402
 import world  # noqa: E402
 from rbxlx import Inst  # noqa: E402
@@ -199,12 +200,36 @@ def test_things_only_swing_a_little(mapa):
     assert "Blink" not in mapa["ZoneArch1"].attributes
 
 
+def test_names_light_up_at_night(mapa):
+    """De noite o nome acende na cor dele, nos dois idiomas (NightGlow, NightSign e NightTone: a tela, NightLights), menos na Cidade Neon, que já é de
+    neon; as peças que acendem existem no modelo."""
+    stats = rows()
+    for name in [f"ZoneArch{n}" for n in placas.ARCHES] + ["SoonArch"]:
+        at = mapa[name].attributes
+        if name == "ZoneArch4":
+            assert "NightGlow" not in at
+            continue
+        assert at["NightSign"] is True and 0.4 <= at["NightTone"] <= 0.7, name
+        assert set(at["NightGlow"].split(",")) == {"NomePt", "NomeEn"} == {"Nome" + k for k in stats[at["Model3D"]]["languages"]}, name
+
+
 def test_the_flying_card_is_gone():
     """O cartão escuro que voava em cima dos arcos (ZoneInfoSign, um BillboardGui de tamanho fixo na tela: enorme no celular) não existe mais."""
     for folder, _, files in os.walk(os.path.join(AVENIDA, "src")):
         for f in files:
             if f.endswith(".luau"):
                 assert "ZoneInfoSign" not in _read(os.path.join(folder, f)), f
+
+
+def test_nothing_flies_over_the_names():
+    """Os carros voadores da Cidade Neon passavam sem parar em cima das entradas 4 e 5: as rotas baixas (até 60 de altura) ficam entre as duas, a 30
+    studs ou mais de cada entrada."""
+    x0 = world.zone_x0(4)
+    low = [[x0 + dx for dx, _ in pts] for y, _, _, pts in neon.SKY_ROUTES if y <= 60]
+    assert low
+    for xs in low:
+        for x in X.values():
+            assert min(abs(v - x) for v in xs) >= 30 and len({v > x for v in xs}) == 1, (x, xs)
 
 
 def test_text_of_the_blocks_leaves_with_them(mapa):

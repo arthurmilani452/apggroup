@@ -73,7 +73,7 @@ def tubo(m, label, color, pts, r, seg=6, cap=1):
     m.tube(label, color, [P(*p) for p in pts], r, segments=seg, cap_rings=cap)
 
 
-def fio(m, label, color, a, b, cai, r=0.13, passos=8, seg=4):
+def fio(m, label, color, a, b, cai, r=0.13, passos=6, seg=3):
     """Um fio (ou corda) de a até b, com a barriga `cai` studs mais baixa."""
     pts = []
     for k in range(passos + 1):
@@ -121,8 +121,8 @@ def bilhete(w, h, r, passos=3):
     return out
 
 
-def prego(m, color, u, v, w, r=0.2):
-    m.dome("Prego", color, r, 0.12, pos=P(u, v, w), rot=(0, 0, 90), segments=6, rings=1)
+def prego(m, color, u, v, w, r=0.2, atras=False):
+    m.dome("Prego", color, r, 0.12, pos=P(u, v, w), rot=(0, 0, -90 if atras else 90), segments=5 if atras else 6, rings=1)
 
 
 def tabua(m, label, color, u, v, w, comp, alt, fundo, giro=0.0, dentes=((0.0, 0.35, -0.1, 0.5), (0.3, -0.15, 0.4, 0.0)), bisel=0.1, costas=True):
@@ -365,7 +365,7 @@ def rolo(m, u, v, w, r):
             x, y = r * rr * math.cos(a), r * rr * 1.18 * math.sin(a)
             g = math.radians(giro)
             pts.append(P(u + du * r + x * math.cos(g) - y * math.sin(g), v + dv * r + x * math.sin(g) + y * math.cos(g), w + dw + 0.18 * math.sin(3 * a + k)))
-        m.loop("Fio", WIRE, pts, 0.14, normal=(1, 0, 0), segments=4)
+        m.loop("Fio", WIRE, pts, 0.15, normal=(1, 0, 0), segments=3)
 
 
 def arco_bairro():
@@ -398,7 +398,7 @@ def arco_bairro():
         r = "Nome" + lingua
         a = L.escreve(um[0], "Bangers-Regular", um[1], pos=um[2], largura=um[3], estica=um[4], tol=0.007, pulo=pulo, espaco=1.04)
         b = L.escreve(dois[0], "Bangers-Regular", dois[1], pos=dois[2], largura=dois[3], estica=dois[4], tol=0.007, pulo=pulo, espaco=1.04)
-        L.contorno(m, r, a + b, 0.85, NAVY, 1.1, 2.0, fura=False, costas=True, tol=0.05)
+        L.contorno(m, r, a + b, 0.85, NAVY, 1.1, 2.0, fura=False, costas=True, tol=0.07)
         L.corpo(m, r, a, YELLOW, 2.0, 0.95, bisel=0.24, lado=ORANGE, escorre=(0.0, -0.5))
         L.corpo(m, r, b, WHITE, 2.0, 0.95, bisel=0.2, lado=RED, escorre=(0.0, -0.45))
     # as costas do logo: as escoras de madeira e os remendos de quem conserta a placa com o que tem em casa
@@ -410,7 +410,7 @@ def arco_bairro():
         a = math.radians(giro)
         for x, y in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
             x, y = x * (larg / 2 - 0.5), y * (alt / 2 - 0.5)
-            bola(m, "Prego", STEEL, u + x * math.cos(a) - y * math.sin(a), v + x * math.sin(a) + y * math.cos(a), 0.92, 0.2, 0.2, 0.12, 0, 6, 4)
+            prego(m, STEEL, u + x * math.cos(a) - y * math.sin(a), v + x * math.sin(a) + y * math.cos(a), 0.95, atras=True)
     # a placa de boteco, pintada à mão, pendurada nas tábuas
     bu, bv, bw, bh = 2.2, 14.95, 24.6, 5.0
     for u in (-6.5, 11.5):
@@ -562,10 +562,10 @@ def arco_praia():
     prancha(m, 1, 26.0, 6.4, -6, TEAL, SUN)
     # a corda de prancha a prancha, com nó
     a, b, cai = (-27.4, 24.4, 0.7), (27.6, 23.6, 0.7), 2.1
-    fio(m, "Corda", ROPE, a, b, cai, r=0.3, passos=14, seg=6)
+    fio(m, "Corda", ROPE, a, b, cai, r=0.3, passos=10, seg=5)
     for p, c in ((a, 5), (b, -6)):
         for k in range(2):
-            m.torus("Corda", ROPE, 2.35, 0.27, pos=P(p[0] - c * 0.02, p[1] + 0.35 - 0.55 * k, 0), rot=(-c, 0, 6), scale=(0.36, 1.0, 1.0), segments=12, tube_segments=4)
+            m.torus("Corda", ROPE, 2.35, 0.27, pos=P(p[0] - c * 0.02, p[1] + 0.35 - 0.55 * k, 0), rot=(-c, 0, 6), scale=(0.36, 1.0, 1.0), segments=10, tube_segments=3)
 
     def corda(u):
         t = (u - a[0]) / (b[0] - a[0])
@@ -588,7 +588,7 @@ def arco_praia():
             brilho = min((p for parte in q["partes"] for p in parte[0]), key=lambda p: p[0] * 0.8 - p[1])
             bu, bv = brilho[0] + 1.0, brilho[1] - 1.1
             m.sphere(r, WHITE, 1.0, pos=P(bu, bv, 1.86), rot=(-35, 0, 0), scale=(0.1, 0.6, 0.21), segments=6, rings=4)
-        L.contorno(m, r, letras, 0.5, WHITE, 0.62, 0.92, costas=True, tol=0.05)
+        L.contorno(m, r, letras, 0.5, WHITE, 0.62, 0.92, costas=True, tol=0.07)
         L.corpo(m, r, letras, CORAL, 0.0, 1.85, bisel=0.74, almofada=3, cores=cores, costas=True)
     # o 2, o chinelo sem par, a plaquinha e a gaivota
     patinho(m, -14.9, corda(-14.9) - 4.55, 0.8, 1.16)
@@ -738,7 +738,7 @@ def arco_neon():
     varais = (((-22.6, 25.6), (0.4, 27.4)), ((0.4, 27.4), (22.9, 25.0)))
     luzes = (N_SOL, N_ROSA, N_CIANO, N_LIMA)
     for lado, ((x0, y0), (x1, y1)) in enumerate(varais):
-        fio(m, "Fio", WIRE, (x0, y0, 0.4), (x1, y1, 0.4), 1.2, r=0.13, passos=7)
+        fio(m, "Fio", WIRE, (x0, y0, 0.4), (x1, y1, 0.4), 1.2, r=0.13)
         for k in (1, 3, 5, 7):
             t = k / 8
             bola(m, "Pisca", luzes[(k // 2 + 2 * lado) % 4], x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - 4.8 * t * (1 - t) - 0.42, 0.4, 0.36, 0.5, 0.36, 0, 7, 5, NEON)
@@ -1036,11 +1036,11 @@ def arco_nobre():
     for x, y in ((-1, -1), (-1, 1), (1, -1), (1, 1)):  # os cantos de folha dourada
         cx, cy = x * (larg / 2 - 0.9), y * (alt / 2 - 0.9)
         cu, cv = gu + cx * math.cos(a) - cy * math.sin(a), gv + cx * math.sin(a) + cy * math.cos(a)
-        bola(m, "Ouro", OURO, cu, cv, 1.55, 1.15, 1.15, 0.8, 0, 8, 4)
+        bola(m, "Ouro", OURO, cu, cv, 1.55, 1.15, 1.15, 0.8, 0, 8, 3)
         for g, l in ((0, 2.1), (90, 1.9), (45, 1.4)):
             t = math.radians(g)
             du, dv = -x * math.cos(t) * l, -y * math.sin(t) * l
-            bola(m, "Ouro", OURO_L if g == 45 else OURO, cu + du, cv + dv, 1.6, l * 0.62, 0.52, 0.42, (g if x * y > 0 else -g), 6, 4)
+            bola(m, "Ouro", OURO_L if g == 45 else OURO, cu + du, cv + dv, 1.6, l * 0.62, 0.52, 0.42, (g if x * y > 0 else -g), 6, 3)
     # o nome em ouro
     for lingua, texto, tam, espaco in (("Pt", "BAIRRO NOBRE", 5.0, 1.03), ("En", "UPTOWN", 5.9, 1.09)):
         letras = L.escreve(texto, "AbrilFatface-Regular", tam, largura=33.2, tol=0.011, espaco=espaco)
@@ -1054,7 +1054,7 @@ def arco_nobre():
                 t = (k + 0.5) / 6
                 x, y = p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t - 2.0 * t * (1 - t)
                 g = math.degrees(math.atan2(p1[1] - p0[1], p1[0] - p0[0]))
-                bola(m, "Corrente", OURO if k % 2 else OURO_E, x, y, 0.6, 0.62, 0.36, 0.3, g, 6, 3)
+                bola(m, "Corrente", OURO if k % 2 else OURO_E, x, y, 0.6, 0.62, 0.36, 0.3, g, 5, 3)
     # o 5 no medalhão coroado
     mu, mv = -1.2, 25.0
     m.lathe("Ouro", OURO, [(2.75, 0.9), (2.75, 1.5), (2.3, 1.75), (2.05, 1.55)], pos=P(mu, mv, 0), rot=(0, 0, 90), segments=18)
@@ -1079,12 +1079,12 @@ def andaime(m, lado):
     """O andaime torto no lugar do pilar, com a lâmpada de obra em cima."""
     a, b = 23.3 * lado, 27.0 * lado
     for u in (a, b):
-        tubo(m, "Andaime", ZEBRA, [(u, 0.3, 0), (u + 0.3 * lado, 23.0 + (1.5 if u == b else 0), 0)], 0.34, 7)
+        tubo(m, "Andaime", ZEBRA, [(u, 0.3, 0), (u + 0.3 * lado, 23.0 + (1.5 if u == b else 0), 0)], 0.34, 7, 0)
         caixa(m, "Pe", CIMENTO, u, 0.3, 0, 1.7, 0.6, 1.7, 0, 0.1)
     for v in (1.6, 8.2, 14.8, 21.4):
-        tubo(m, "Andaime", ZEBRA, [(a - 0.5 * lado, v, 0.2), (b + 0.6 * lado, v + 0.2, 0.2)], 0.22, 5)
+        tubo(m, "Andaime", ZEBRA, [(a - 0.5 * lado, v, 0.2), (b + 0.6 * lado, v + 0.2, 0.2)], 0.22, 5, 0)
     for v in (1.6, 8.2, 14.8):
-        tubo(m, "Andaime", STEEL, [(a, v + 0.2, -0.2), (b + 0.2 * lado, v + 6.4, -0.2)], 0.16, 5)
+        tubo(m, "Andaime", STEEL, [(a, v + 0.2, -0.2), (b + 0.2 * lado, v + 6.4, -0.2)], 0.16, 5, 0)
     bola(m, "Aviso", RED, b + 0.3 * lado, 25.1, 0, 0.7, 0.8, 0.7, 0, 9, 6, NEON)
 
 
@@ -1162,7 +1162,7 @@ def arco_obra():
         for j, (texto, tam, v, largura) in enumerate(linhas):
             letras = L.escreve(texto, "TitanOne-Regular", tam, largura=largura, tol=0.011, pulo=lambda i: (0.2 * (-1) ** i, 2.5 * (-1) ** i))
             lugar = L.OLHA_X @ lp.place((-1.6 + 1.6 * j, v, 0.08 * j), (0, 0, 2.0 - 3.2 * j))  # (a de baixo um tico na frente: onde se tocam não pisca)
-            L.contorno(m, "Nome" + lingua, letras, 0.42, NAVY, 0.45, 0.8, lugar=lugar, tol=0.05)
+            L.contorno(m, "Nome" + lingua, letras, 0.42, NAVY, 0.45, 0.8, lugar=lugar, tol=0.07)
             L.corpo(m, "Nome" + lingua, letras, None, 0.78, 0.95, bisel=0.24, lado=WHITE, escorre=(0.16, -0.24), lugar=lugar,
                     pinta=lambda i, c, j=j, lingua=lingua: ("Nome" + lingua, (CONE_L, ZEBRA)[(i + j) % 2], ""))
     tabua(m, "TabuaTexto", CREAM, -3.6, 8.35, 0.85, 27.5, 3.1, 0.4, 1.0, ((0.0, 0.4, 0.1), (0.3, 0.0, 0.2)))

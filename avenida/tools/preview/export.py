@@ -320,6 +320,8 @@ class Exporter:
                 self.swaps[-1]["door"] = door
             if isinstance(attrs.get("NightGlow"), str):
                 self.swaps[-1]["glow"] = attrs["NightGlow"]
+                if attrs.get("NightTone") is not None:
+                    self.swaps[-1]["tone"] = attrs["NightTone"]
                 if attrs.get("NightSign") is True:
                     self.swaps[-1]["sign"] = True
             if isinstance(attrs.get("Traffic"), (int, float)):  # o semáforo (Task 32): a fase

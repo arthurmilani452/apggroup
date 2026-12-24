@@ -8,7 +8,7 @@ número da zona como peça do cenário e um bicho mascarado que se mexe. Aqui fi
   as frases       a plaquinha de cada arco e as costas dele, que quem volta com o malote lê: letra de pincel do jogo (PermanentMarker), em
                   PT e EN pelo TextKey, no lugar que o plaquinhas.json diz (o mesmo que o Entradas.py lê para fazer a tábua embaixo)
 Nada flutua e nada gira sem parar em cima dos arcos: os bichos balançam poucos graus (Sway) e a letra O da Cidade Neon falha de leve (Blink).
-Os dois param com gráficos baixos e com menos movimento."""
+Os dois param com gráficos baixos e com menos movimento. De noite o nome acende na cor dele (NightGlow; a tela, NightLights)."""
 import json
 import math
 import os
@@ -28,17 +28,18 @@ NOTE_THICK = 0.16  # a grossura da plaquinha do modelo
 CARD, INK = (236, 206, 156), (43, 35, 64)
 
 HALF = 26.0  # os pilares, em z
+# tone: de noite as letras do nome acendem na cor delas, com este tanto da cor (cheia, a letra clara vira um borrão); a Cidade Neon já é acesa
 ARCHES = {
     1: dict(model="ArcoBairro", name="1 · BAIRRO", key="ZONE_1", h=22.0, foot=4.6, pillar=(122, 80, 52), board=(255, 236, 196), ink=(226, 62, 58),
-            sway="Rabo:14,Linguica:6,Tenis:6"),
+            sway="Rabo:14,Linguica:6,Tenis:6", tone=0.48),
     2: dict(model="ArcoPraia", name="2 · PRAIA", key="ZONE_2", h=17.0, foot=3.6, pillar=(28, 190, 184), board=(255, 250, 240), ink=(28, 104, 226),
-            sway="Cabeca:6,Chinelao:6"),
+            sway="Cabeca:6,Chinelao:6", tone=0.48),
     3: dict(model="ArcoDeserto", name="3 · DESERTO", key="ZONE_3", h=17.0, foot=3.6, pillar=(70, 158, 84), board=(126, 76, 46), ink=(255, 214, 112),
-            sway="Galao:4"),
+            sway="Galao:4", tone=0.5),
     4: dict(model="ArcoNeon", name="4 · CIDADE NEON", key="ZONE_4", h=17.0, foot=3.6, pillar=(34, 34, 82), board=(74, 48, 134), ink=(64, 226, 255),
             sway="Rabo:9", blink="PiscaPt,PiscaEn"),
     5: dict(model="ArcoNobre", name="5 · BAIRRO NOBRE", key="ZONE_5", h=17.0, foot=3.6, pillar=(250, 244, 236), board=(134, 24, 62), ink=(255, 200, 58),
-            sway="Cabeca:12"),
+            sway="Cabeca:12", tone=0.62),
 }
 # as frases, na ordem das tábuas do plaquinhas.json: (chave, o português)
 NOTES = {
@@ -50,7 +51,7 @@ NOTES = {
     "ArcoNobre": dict(note=("ARCH5_NOTE", "PROIBIDO\nENTRAR DE\nCHINELO"), back=[("ARCH5_BACK", "JÁ CONTAMOS\nOS TALHERES!")]),
     "ArcoObra": dict(note=("SOON_NOTE", "FUI TOMAR\nCAFÉ.\nVOLTO JÁ!"), board=("SOON_BOARD", "EM BREVE (SE O PEDREIRO VIER)"), back=[]),
 }
-SOON = dict(model="ArcoObra", x=2.8, sway="Tatu:6")  # x: a distância da barreira
+SOON = dict(model="ArcoObra", x=2.8, sway="Tatu:6", tone=0.42)  # x: a distância da barreira
 
 
 def _spins(model):
@@ -105,13 +106,15 @@ def _only_blocks(board):
     return board
 
 
-def _life(m, model, x, y0, sway, blink=None):
+def _life(m, model, x, y0, sway, blink=None, tone=None):
     # sem a tela (o servidor), vale o português; a tela de cada pessoa troca (WorldSigns.localizeMesh)
     alphas = {"NomeEn": 1.0, **({"PiscaEn": 1.0} if blink else {})}
     anchor(m, model, x, y0, 0.0, alphas=alphas, parts=_spins(model))
     m.attributes["Sway"] = sway
     if blink:
         m.attributes["Blink"], m.attributes["BlinkMode"] = blink, "falha"  # quase sempre acesa, com duas piscadas rápidas
+    if tone:
+        m.attributes.update(NightGlow="NomePt,NomeEn", NightSign=True, NightTone=tone)
 
 
 def zone_entrance(parent, n, x, y0=FLOOR):
@@ -126,7 +129,7 @@ def zone_entrance(parent, n, x, y0=FLOOR):
         _only_blocks(sign(m, "Title", x, y0 + 26.4, 0, 48, 7.6, 1.0, (24, 30, 62), "AVENIDA DO ASSALTO", (255, 212, 56), ry=90, key="GAME_NAME", back=True))
     _only_blocks(sign(m, "Sign", x, y0 + (15.4 if n == 1 else a["h"] + 3.4), 0, 24, 5.0, 0.8, a["board"], a["name"], a["ink"], ry=90, key=a["key"], back=True))
     _phrases(m, a["model"], x, y0, a["board"])
-    _life(m, a["model"], x, y0, a["sway"], a.get("blink"))
+    _life(m, a["model"], x, y0, a["sway"], a.get("blink"), a.get("tone"))
     for k in (-1, 1):
         hitbox(m, x, y0 + (a["h"] + 0.05) / 2, k * HALF, a["foot"], a["h"] + 0.05, a["foot"])
     parent.add(m)
@@ -144,7 +147,7 @@ def hoarding(parent, bx, y0=FLOOR):
     D(arch, "Planks", x, y0 + 14.0, 0, 0.5, 13.0, 39.0, (196, 146, 92), exact=True)
     _only_blocks(sign(arch, "Sign", x - 0.45, y0 + 15.6, 0, 32, 7.0, 0.3, (24, 30, 62), "NOVAS ZONAS", (255, 204, 40), ry=90, key="SOON_PORTAL"))
     _phrases(arch, SOON["model"], x, y0, CARD)
-    _life(arch, SOON["model"], x, y0, SOON["sway"])
+    _life(arch, SOON["model"], x, y0, SOON["sway"], tone=SOON["tone"])
     m.add(arch)
     parent.add(m)
     return m
