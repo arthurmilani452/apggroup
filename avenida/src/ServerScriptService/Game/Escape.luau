@@ -244,7 +244,7 @@ end
 -- larga o roubo que estava segurando e faz a polícia e os seguranças esquecerem dele
 local function slipAway(player: any)
 	local dropped = false
-	for _, name in { "Shops", "Loot" } do
+	for _, name in { "Shops", "Loot", "Hacker" } do
 		local system = Registry[name]
 		if system and system.Release then
 			dropped = system.Release(player) == true or dropped

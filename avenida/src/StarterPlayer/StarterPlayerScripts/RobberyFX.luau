@@ -5,11 +5,13 @@
 	Config.Sounds.MaxDistance studs, onde os sons somem). O tempo vem do HoldDuration do prompt; conta de quando o HeldBy chegou nesta tela.
 	Cada segurar é de um de dois jeitos:
 	A CENA, quando dá: no caixa (Shared/RobActs: cada loja tem a dela) a pessoa sobe no balcão, arrebenta o caixa e enche o saco; no item da
-	vitrine (Shared/RobItems: um jeito por raridade) quebra ou corta o vidro, troca por areia, desce de corda... Quem desenha é o RobStage e a
+	vitrine (Shared/RobItems: um jeito por raridade) quebra ou corta o vidro, troca por areia, hackeia a tranca... Quem desenha é o RobStage e a
 	câmera é do RobberyScene; aqui fica o quando:
 	  • começa se há cena para o lugar, o boneco é R15 e ninguém está atrás dele (Chased) nem ele está tonto. A minha espera eu parar no chão
 	    (até Config.RobberyFX.Scene.Wait s) e não começa com menos de Scene.Short s pela frente;
 	  • o HeldBy volta a 0 no fim do tempo: o roubo valeu, vêm a gaveta aberta e a volta. Antes do fim: ela volta para o lugar;
+	  • na vitrine do Lendário ninguém segura nada (Act.Live): o HeldBy é quem está no desafio (Game/Hacker), cada trava que estoura (Popped) e cada
+	    choque (Shock) entram na cena na hora, e a última abre a vitrine;
 	  • acaba na hora se chega segurança, se a pessoa cai tonta, se eu ando ou pulo (o controle nunca é tirado de mim), se o outro anda, ou se o
 	    malote não veio. Ainda segurando, o resto do segurar segue do jeito simples.
 	O JEITO SIMPLES, nos outros casos:
@@ -47,6 +49,7 @@ local RobActs = require(Shared:WaitForChild("RobActs"))
 local RobItems = require(Shared:WaitForChild("RobItems"))
 local RobStage = require(script.Parent:WaitForChild("RobStage"))
 local RobberyScene = require(script.Parent:WaitForChild("RobberyScene"))
+local VaultLock = require(script.Parent:WaitForChild("VaultLock"))
 
 local RobberyFX = {}
 
@@ -302,6 +305,14 @@ local function findArms(s: Session, character: Model?)
 	end
 end
 
+-- as travas da vitrine do Lendário (o servidor escreve no item): quantas já estouraram, de quantas
+local function popped(item: Instance): number
+	return tonumber(item:GetAttribute("Popped")) or 0
+end
+local function locks(item: Instance): number
+	return math.max(1, tonumber(item:GetAttribute("Locks")) or 1)
+end
+
 local function update(target: Target, s: Session, now: number, dt: number)
 	local elapsed = now - target.since
 	-- os braços: uma pegada (a direita e depois a esquerda) por quarto do segurar
@@ -311,7 +322,7 @@ local function update(target: Target, s: Session, now: number, dt: number)
 		findArms(s, character)
 	end
 	if #s.arms > 0 then
-		local right, left = RobberyRules.ArmPose(if s.hold > 0 then elapsed * 4 / s.hold else 0)
+		local right, left = RobberyRules.ArmPose(if s.hold > 0 then elapsed * 4 / s.hold else elapsed * 1.6)
 		for _, arm in s.arms do
 			arm.joint.Transform = CFrame.Angles(if arm.side == 1 then right else left, 0, 0)
 		end
@@ -325,7 +336,7 @@ local function update(target: Target, s: Session, now: number, dt: number)
 		end
 	end
 	-- o anel gira e acende com o progresso
-	local progress = if s.hold > 0 then math.clamp(elapsed / s.hold, 0, 1) else 1
+	local progress = if s.hold > 0 then math.clamp(elapsed / s.hold, 0, 1) else popped(target.inst) / locks(target.inst)
 	local lit = math.floor(progress * #s.segments + 1e-9)
 	if lit ~= s.lit then
 		s.lit = lit
@@ -334,7 +345,7 @@ local function update(target: Target, s: Session, now: number, dt: number)
 	s.ring:PivotTo(s.base * CFrame.Angles(0, elapsed * H.Spin, 0))
 	-- cada quarto novo: o tchaching e, no caixa, as notas da gaveta para a mão
 	local quarter = RobberyRules.Quarter(elapsed, s.hold)
-	if quarter > s.quarter then
+	if s.hold > 0 and quarter > s.quarter then
 		s.quarter = quarter
 		FX.Play("Tchaching", target.at)
 		local hand = handOf(character)
@@ -417,11 +428,11 @@ local function ready(target: Target, now: number): boolean?
 		return false
 	end
 	local spent = now - target.since
-	if prompt.HoldDuration - spent < C.Short or not RobStage.Can(character) then
+	if (not act.Live and prompt.HoldDuration - spent < C.Short) or not RobStage.Can(character) then
 		return false
 	end
 	if who == localPlayer and (moving(humanoid) or humanoid.FloorMaterial == Enum.Material.Air) then
-		return if spent < C.Wait then nil else false
+		return if spent < (if act.Live then C.LiveWait else C.Wait) then nil else false
 	end
 	return true
 end
@@ -435,7 +446,8 @@ local function open(target: Target, now: number): Show?
 	local begin = if mine then now else target.since
 	local frame, parts, drawer = placeOf(target, (character:FindFirstChild("HumanoidRootPart") :: BasePart).Position)
 	local stage = RobStage.Play({
-		act = target.act, character = character, frame = frame, hold = prompt.HoldDuration - (begin - target.since), begin = begin,
+		act = target.act, character = character, frame = frame, begin = begin,
+		hold = if target.act.Live then target.act.Hold else prompt.HoldDuration - (begin - target.since),
 		parts = parts, drawer = drawer, mine = mine, item = if target.register then nil else target.inst,
 	})
 	if not stage then
@@ -445,6 +457,9 @@ local function open(target: Target, now: number): Show?
 		stage = stage, target = target, who = who, humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid, from = stage.root.Position, title = nil,
 	}
 	table.insert(shows, show)
+	if stage.act.Live then
+		VaultLock.Face(target.inst, frame) -- a tomada fica do lado de quem pluga
+	end
 	if mine then
 		RobberyScene.Ask(stage, target.scene, prompt)
 	end
@@ -540,7 +555,11 @@ local function onHeld(target: Target)
 	local show = target.show
 	if show then
 		local stage = show.stage
-		if now - stage.begin >= stage.hold - C.Slack then
+		local done = now - stage.begin >= stage.hold - C.Slack
+		if stage.act.Live then
+			done = popped(target.inst) >= locks(target.inst)
+		end
+		if done then
 			RobStage.Done(stage, now)
 		else
 			local prompt = promptOf(target)
@@ -576,6 +595,20 @@ local function add(inst: Instance, shop: Model, at: BasePart, register: boolean,
 	inst:GetAttributeChangedSignal("HeldBy"):Connect(function()
 		onHeld(target)
 	end)
+	if act and act.Live then -- cada trava que estoura e cada choque, na hora
+		for name, phase in { Popped = "Pop", Shock = "Shock" } do
+			inst:GetAttributeChangedSignal(name):Connect(function()
+				local stage = target.show and (target.show :: Show).stage
+				if not stage or (name == "Popped" and popped(inst) == 0) then
+					return
+				elseif name == "Popped" and popped(inst) >= locks(inst) then
+					RobStage.Done(stage, os.clock())
+				else
+					RobStage.Cue(stage, phase, os.clock())
+				end
+			end)
+		end
+	end
 	onHeld(target)
 end
 

@@ -212,6 +212,7 @@ def prefix_rules():
         "SHOP_SAY_": weapons + ["Smoke", "Banana", "Skate"],
         "ESCAPE_": ["Smoke", "Banana", "Skate"],
         "HIDE_": ["Lixeira", "Arbusto"],
+        "HACK_TIP_": ["Dial", "Lights", "Wires"],  # os três desafios do HackRules
         "SHOP_": shops,
         "SIGN_": shops,
         "ITEM_": loot_items(),

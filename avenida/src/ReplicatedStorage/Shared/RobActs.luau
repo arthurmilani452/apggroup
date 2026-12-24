@@ -40,6 +40,11 @@ RobActs.Sounds = {
 	Click = { { "Decoder", 0.8, 0.8 } },
 	Tune = { { "Tracer", 0.25, 1.9 } },
 	Heart = { { "Hit_Soco", 0.3, 0.5 } }, -- só o som (o coração batendo no suspense): não desenha nada
+	-- a vitrine do Lendário (Shared/RobItemsHack): plugou, uma trava estourou (o som e a trava são do VaultLock), a vitrine abriu, levou choque
+	Plug = { { "Decoder", 0.8, 1.3 }, { "Hit_Chinelo", 0.5, 1.6 } },
+	Pop = {},
+	Open = { { "Pistons", 0.9, 1.15 }, { "Slip", 0.6, 0.6 } },
+	Shock = { { "Tracer", 0.9, 0.6 }, { "Dizzy", 0.5, 1.4 } },
 }
 
 -- as ferramentas (Act.Model): o tamanho e o meio da caixa de cada modelo do Blender, no desenho dele (o test_roubo.py confere com o models.json);
@@ -54,6 +59,21 @@ RobActs.Tools = {
 	Gota = { Size = { 0.55, 0.82, 0.55 }, Center = { 0, 0.41, 0 }, Color = { 70, 178, 255 } },
 	PanoMagico = { Size = { 3.72, 3.12, 3.72 }, Center = { 0, 1.52, 0 }, Color = { 128, 58, 214 } },
 	VaraPesca = { Size = { 0.631, 5.01, 1.327 }, Center = { 0.135, 1.525, -0.508 }, Color = { 38, 140, 240 } },
+	Geringonca = { Size = { 1.292, 2.77, 0.423 }, Center = { 0.072, 0.628, 0.004 }, Color = { 238, 222, 184 },
+		-- a versão em peças, enquanto o modelo não foi enviado: { nome, tamanho, lugar, cor, giro em Z?, forma? }, no desenho dele
+		Blocks = {
+			{ "Corpo", { 1.05, 1.45, 0.24 }, { 0, 0, 0 }, { 238, 222, 184 } },
+			{ "Tela", { 0.8, 0.34, 0.05 }, { 0, 0.42, -0.13 }, { 203, 206, 176 } },
+			{ "Tecla", { 0.2, 0.2, 0.1 }, { -0.27, 0.02, -0.14 }, { 70, 74, 92 } },
+			{ "Tecla", { 0.2, 0.2, 0.1 }, { 0, 0.02, -0.14 }, { 70, 74, 92 } },
+			{ "Tecla", { 0.2, 0.2, 0.1 }, { 0.27, 0.02, -0.14 }, { 70, 74, 92 } },
+			{ "Tecla", { 0.2, 0.2, 0.1 }, { -0.27, -0.26, -0.14 }, { 70, 74, 92 } },
+			{ "Tecla", { 0.2, 0.2, 0.1 }, { 0, -0.26, -0.14 }, { 70, 74, 92 } },
+			{ "Tecla", { 0.2, 0.2, 0.1 }, { 0.27, -0.26, -0.14 }, { 240, 66, 58 } },
+			{ "Fita", { 1.13, 0.2, 0.3 }, { 0, -0.57, 0 }, { 38, 38, 46 }, 9 },
+			{ "Antena", { 0.09, 1.15, 0.09 }, { 0.42, 1.2, 0.04 }, { 150, 156, 170 }, -8 },
+			{ "Palha", { 0.46, 0.46, 0.46 }, { 0.5, 1.8, 0.04 }, { 128, 134, 150 }, 0, "Ball" },
+		} },
 }
 
 RobActs.Acts = {} :: { [string]: any }

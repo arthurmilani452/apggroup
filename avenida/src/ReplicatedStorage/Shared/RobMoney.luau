@@ -75,6 +75,20 @@ function RobMoney.Plan(act: any, rig: any, hold: number, home: CFrame): { Beat }
 	return beats
 end
 
+-- as batidas de UMA parte, para a cena ao vivo (Act.Live: o RobStage junta cada parte quando ela começa, em start)
+function RobMoney.Segment(act: any, rig: any, phase: string, start: number, home: CFrame): { Beat }
+	local out: { Beat } = {}
+	for _, row in act[phase].Beats or {} do
+		local at = row[4]
+		local from = if at then CFrame.new(at[1], at[2], at[3]) else nil
+		if not from and row[2] == "Key" then
+			from = CFrame.new(RobPose.Solve(act, rig, phase, row[1], home).Palms.R.Position)
+		end
+		table.insert(out, { t = start + row[1], kind = row[2], power = row[3] or 1, at = at, from = from })
+	end
+	return out
+end
+
 -- a nota i do estouro: para cima e para a frente, perde força e desce dançando (rain = sai de cabeça para baixo: só cai)
 local function bill(i: number, age: number, from: CFrame, wide: number, rain: any, power: number): CFrame
 	local side, up, out = (hash(i, 1) - 0.5) * 2, hash(i, 2), hash(i, 3)

@@ -77,7 +77,7 @@ assert(act, "sem cena: " .. tostring(ask.shop))
 if ask.flip and ask.item then -- no jogo a cena inteira passa para o outro lado, não só a câmera
 	act, ask.flip = RobPose.Mirror(act), false
 end
-local hold, aspect = ask.hold or (if ask.item then Config.Loot.Hold[ask.item.rarity] else shop.Hold), ask.aspect or 16 / 9
+local hold, aspect = ask.hold or (if ask.item then Config.Loot.Hold[ask.item.rarity] or act.Hold else shop.Hold), ask.aspect or 16 / 9
 if ask.item then
 	(RIG :: any).Item = Vector3.new(ask.item.size[1], ask.item.size[2], ask.item.size[3])
 end

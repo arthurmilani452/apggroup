@@ -2015,7 +2015,7 @@ def test_swap_triangle_budget(tmp_path):
     numbers = _budget_numbers(ws)
     worst, inside, unique, outside = numbers["pior por zona"], numbers["dentro"], numbers["malha"], numbers["horizonte"]
     assert all(v[0] <= VIEW_CAP for v in worst.values()), numbers  # R-A16d, do pior ponto de cada vista
-    assert inside <= 1250000, numbers  # R-A16d (o mapa todo de perto ao mesmo tempo, que não acontece: a vista é a conta (a))
+    assert inside <= 1256000, numbers  # R-A16d (o mapa todo de perto ao mesmo tempo, que não acontece: a vista é a conta (a)); +6 mil da tranca do Lendário, a mesma malha nas cinco lojas
     assert unique <= 500000, numbers  # R-A16d
     assert outside <= 250000, numbers
 

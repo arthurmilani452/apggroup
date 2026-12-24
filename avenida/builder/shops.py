@@ -11,7 +11,7 @@ import decor
 import common
 import interiors
 from common import MAP, SHOPS
-from rbxlx import Color, Inst, Token, UDim2
+from rbxlx import CF, Color, Inst, Token, UDim2
 from swap import anchor, hitbox
 
 FLOOR_TOP = 0.2  # topo do piso da loja (acima do piso da zona, que fica em 0,05)
@@ -713,6 +713,7 @@ def _interior(shop, shop_id, xc, pal):
     shop.add(model)
     _loot_spots(shop, shop_id)
     _loot_items(shop, shop_id)
+    _vault_lock(shop, shop_id)
 
 
 def loot_spots():
@@ -766,6 +767,30 @@ def _loot_items(shop, shop_id):
         anchor(m, "Item" + row["Item"], x, y, z, ry=ry, parts=interiors.ITEM_SPIN)
         m.attributes["Spin"] = interiors.item_spin_attribute()
         folder.add(m)
+
+
+def _vault_lock(shop, shop_id):
+    """A tranca de gambiarra da vitrine do Lendário (Game/Hacker manda, StarterPlayerScripts/VaultLock acende, solta e vira para quem mexe):
+    um Model VaultLock na loja, fora da LootItems (a cena do roubo mede e esconde o que está lá), âncora do modelo TravaLendario no meio do
+    tampo, com a frente para a porta. As travas que a loja não usa ficam transparentes no modelo e não entram na versão em blocos: um
+    pregador e uma lâmpada por canto, a tomada e a luzinha dela. Nada colide."""
+    row = next(r for r in loot_spots() if r["ShopId"] == shop_id and r["Rarity"] == "Lendario")
+    x, y, z = row["Position"]
+    f, count = SIDE[shop_id], interiors.VAULT_LOCKS[shop_id]
+    ry = 0 if f > 0 else 180
+    m = Inst("Model", "VaultLock")
+    m.attributes["ShopId"] = shop_id
+    ghosts = dict(collide=False, CanTouch=False, CanQuery=False, CastShadow=False)
+    for i, (sx, sz) in enumerate(interiors.VAULT_CORNERS[:count], 1):
+        decor.D(m, f"Pin{i}", x + f * sx * 2.75, y + 0.55, z + f * sz * 2.75, 0.46, 0.5, 1.6, (236, 178, 104), "Wood",
+                ry=ry + math.degrees(math.atan2(sx, sz)), exact=True, shadow=False)
+        m.add(common.part(f"Luz{i}", (0.46, 0.46, 0.46), CF(x + f * sx * 2.45, y + 1.78, z + f * sz * 2.45), (255, 62, 56), "Neon",
+                          shape=common.BALL, **ghosts))
+    decor.D(m, "Tomada", x, y - 0.26, z - f * 2.62, 1.9, 1, 0.2, (246, 238, 214), exact=True, shadow=False)
+    decor.D(m, "Painel", x + f * 0.5, y - 0.26, z - f * 2.74, 0.32, 0.32, 0.14, (255, 62, 56), "Neon", exact=True, shadow=False)
+    unused = {f"{label}{i}": 1 for i in range(count + 1, len(interiors.VAULT_CORNERS) + 1) for label in ("Pin", "Luz")}
+    anchor(m, "TravaLendario", x, y, z, ry=ry, alphas=unused)
+    shop.add(m)
 
 
 def _pastelaria(shop, Bx, Nx, Z, xc, y0, pal):

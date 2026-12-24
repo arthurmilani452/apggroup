@@ -1,7 +1,7 @@
 --[[
 	RobItems: o roubo dos ITENS das vitrines, em dados, um jeito para cada raridade: nas lojas grandes (o item dentro da caixa de vidro) e nas
 	lojinhas (o item num pedestal aberto). As contas são as do Shared/RobPose e o formato é o do Shared/RobActs (leia lá: Keys, Beats, Shots). Puro.
-	As cenas estão em dois módulos: o RobItemsBig e o RobItemsSmall.
+	As cenas estão em três módulos: o RobItemsBig, o RobItemsSmall e o RobItemsHack (o Lendário, com o desafio do hacker no meio).
 
 	O quadro: a origem no meio do TAMPO do pedestal, -Z para o lado em que o ladrão está, +X e -X os lados, +Y para cima, em studs. O chão da
 	loja fica em y = -4 (grandes), -4,4 (Lendário, com um degrau redondo de raio 3,4 em -3,9) e -3,2 (lojinhas). O pedestal das grandes tem 4,4 de
@@ -37,13 +37,13 @@ local Config = require(script.Parent.Config)
 local RobItems = {}
 
 RobItems.Acts = {} :: { [string]: any } -- pelo Style
-for _, group in { "RobItemsBig", "RobItemsSmall" } do
+for _, group in { "RobItemsBig", "RobItemsSmall", "RobItemsHack" } do
 	for name, act in require((script.Parent :: any)[group]) :: any do
 		RobItems.Acts[name] = act
 	end
 end
 
-local BIG = { Comum = "Smash", Raro = "Cut", Epico = "Swap", Lendario = "Rope" }
+local BIG = { Comum = "Smash", Raro = "Cut", Epico = "Swap", Lendario = "Vault" }
 local SMALL = { Comum = "Sneak", Raro = "Magic", Epico = "Fishing" }
 
 function RobItems.For(shopId: any, rarity: any): any

@@ -506,6 +506,40 @@ Config.SmallShops = {
 -- grande fica como sempre foi)
 Config.SmallShop = { PerRound = 2, PromptDistance = 7, RegisterZ = 43, DoorReach = 18, HudRow = 26 }
 
+-- O hacker da vitrine (pedido do dono, 2026-12-24): nas lojas grandes, a vitrine do item Lendário tem travas. O toque em HACKEAR pluga o aparelho
+-- e a pessoa joga um desafio por trava (servidor: Game/Hacker; as contas: Shared/HackRules; a cena: Shared/RobItemsHack; o aparelho:
+-- StarterPlayerScripts/HackGame e HackScreen; as travas que se veem: VaultLock). O que o Lendário paga não muda (Config.Loot.Value).
+-- Locks = as travas da loja; Level = a linha das listas abaixo em que a primeira trava começa (cada trava seguinte anda uma linha)
+Config.Hacker = {
+	Shops = {
+		Pastelaria = { Locks = 2, Level = 1 },
+		Quiosque = { Locks = 2, Level = 1 },
+		Posto = { Locks = 3, Level = 2 },
+		Eletronicos = { Locks = 3, Level = 2 },
+		Joalheria = { Locks = 4, Level = 1 },
+	},
+	-- os tempos, em segundos: Plug = plugar o aparelho, antes da primeira trava valer (a Enter da cena); Lead = nas outras; Pause = ver a trava
+	-- estourar; Retry = depois do choque; First = a mais na primeira vez de cada desafio (com a dica na tela); Session = o máximo com a vitrine
+	-- presa a uma pessoa; ResetAfter = ninguém mexendo, as travas fecham de novo
+	Plug = 1.4, Lead = 0.3, Pause = 0.6, Retry = 3, First = 6, Session = 75, ResetAfter = 30,
+	AnswerRate = 12, Tick = 0.2, -- respostas por segundo; o laço do servidor
+	Slack = 0.6, -- folga da rede para a resposta que chega no fim do tempo (s)
+	-- Dial: o ponteiro vai e volta (Sweep s de ponta a ponta) e a pessoa bate Hits vezes na faixa (Band = o tamanho dela, de 0 a 1). Slop = folga
+	-- na borda; Gap = entre duas batidas; Early = quanto a hora do toque pode ser velha quando chega ao servidor (s)
+	Dial = { Seconds = 8, Hits = { 2, 2, 2, 2 }, Sweep = { 1.2, 1.1, 1, 0.92 }, Band = { 0.26, 0.23, 0.21, 0.19 }, Slop = 0.025, Gap = 0.12, Early = 1 },
+	-- Lights: Length luzes piscam (Flash s acesa, Rest s apagada) e a pessoa repete em Seconds
+	Lights = { Seconds = 7, Pads = 4, Length = { 3, 3, 3, 4 }, Flash = 0.3, Rest = 0.12 },
+	-- Wires: Count fios de cores e desenhos diferentes, cada um no par dele
+	Wires = { Seconds = 8, Kinds = 5, Count = { 3, 3, 3, 4 } },
+	-- a tela: o aparelho embaixo, no meio, por cima das faixas pretas da cena (o cinema é 25, o título é 30). Tamanhos na referência de 1280 x 720; o
+	-- UIKit.autoScale ajusta ao celular. Lift e LiftBig = com a tela em pé (celular e tablet), a distância da beirada de baixo (pixels de verdade): fica
+	-- acima do botão de pulo e do direcional. Win = quanto ele fica depois da última trava: some logo, a vitrine está abrindo lá em cima
+	UI = { DisplayOrder = 26, W = 620, H = 296, Bottom = 16, Lift = 128, LiftBig = 226, Win = 0.7, Close = 0.25, Grace = 3 },
+	-- as travas que se veem na vitrine (VaultLock): as cores da lâmpada
+	-- Blink = quanto tempo piscam depois do choque (s)
+	Look = { Locked = { 255, 62, 56 }, Open = { 70, 255, 120 }, Off = { 96, 84, 92 }, Blink = 2 },
+}
+
 Config.Alarm = { Duration = 30 } -- alarme da loja (sirene, seguranças correm, câmeras chamam reforço) (s)
 
 -- Assalto ao caixa (7.2): o prompt do Register e as conferências do servidor
@@ -525,10 +559,10 @@ Config.Robbery = {
 Config.ShopStock = { Round = 300, PerRound = 3 }
 
 -- Itens das vitrines (parte D, Task 4): cada item sai uma vez por rodada, com estoque próprio (não gasta os roubos de caixa).
--- Hold: segurar E (s); Value: multiplicador do dinheiro do caixa da loja (valor = floor(Config.Shops[id].Money x Value));
+-- Hold: segurar E (s; o Lendário não se segura: Config.Hacker); Value: multiplicador do dinheiro do caixa da loja (valor = floor(Config.Shops[id].Money x Value));
 -- LegendaryChance: a chance, por rodada e loja, de o Lendário aparecer; Glow: a cor da luz da vitrine. As contas: Shared/LootRules.
 Config.Loot = {
-	Hold = { Comum = 1.5, Raro = 2.5, Epico = 4, Lendario = 6 },
+	Hold = { Comum = 1.5, Raro = 2.5, Epico = 4 },
 	Value = { Comum = 0.5, Raro = 1.5, Epico = 4, Lendario = 12 },
 	LegendaryChance = 0.2,
 	Glow = { Comum = { 80, 220, 100 }, Raro = { 70, 140, 255 }, Epico = { 175, 90, 255 }, Lendario = { 255, 200, 50 } },
@@ -551,13 +585,16 @@ Config.RobberyFX = { Reach = 0.9, DrawerOut = 0.8, Bills = 8, RingRadius = 2.6 }
 -- câmera indo para a cena e voltando. Nas vitrines (Shared/RobItems): Float = o quanto o item flutua acima do tampo (o ITEM_FLOAT do
 -- builder/interiors.py); Lens = a folga em volta da câmera; Near = com menos desta parte da distância livre dos dois lados, a câmera não entra.
 Config.RobberyFX.Scene = {
-	Wait = 0.4, Short = 1, Slack = 0.35, Proof = 0.5, Walk = 1.5, In = 0.12, Back = 0.28, Loose = 2, LowShare = 0.35, OtherShare = 0.6, Shake = 0.35,
+	Wait = 0.4, LiveWait = 1.2, Short = 1, Slack = 0.35, Proof = 0.5, Walk = 1.5, In = 0.12, Back = 0.28, Loose = 2, LowShare = 0.35, OtherShare = 0.6, Shake = 0.35,
 	Every = 5, Skips = 3, Blend = 0.25, Out = 0.35, Float = 0.3, Lens = 0.35, Near = 0.55,
 	Glass = "Vidro_B0E2F8", -- o começo do nome da malha que junta o vidro de todas as vitrines da loja: some na cena de um item, que desenha o dela
 	Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.6, Speed = 11, Spread = 70, Size = { 0.6, 2.2 }, Alpha = 0.4, Color = { 255, 246, 228 }, Glow = 0.1, Rise = 2, Drag = 4 },
 	Shine = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 22, Life = 0.7, Speed = 20, Spread = 60, Size = { 0.6, 0 }, Alpha = 0, Color = { 255, 210, 74 }, Glow = 1, Rise = -14, Drag = 2 },
 	Glint = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 26, Life = 0.6, Speed = 22, Spread = 70, Size = { 0.55, 0 }, Alpha = 0, Color = { 214, 242, 255 }, Glow = 1, Rise = -16, Drag = 2 }, -- o vidro
 	Cash = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 8, Life = 0.4, Speed = 7, Spread = 45, Size = { 0.45, 0 }, Alpha = 0, Color = { 150, 255, 170 }, Glow = 1, Rise = 0, Drag = 2 },
+	-- a vitrine do Lendário: o choque e a fumaça dos cantos
+	Zap = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 26, Life = 0.45, Speed = 17, Spread = 85, Size = { 0.7, 0 }, Alpha = 0, Color = { 120, 200, 255 }, Glow = 1, Rise = 0, Drag = 5 },
+	Steam = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.9, Speed = 12, Spread = 18, Size = { 0.6, 2.4 }, Alpha = 0.3, Color = { 244, 246, 252 }, Glow = 0.2, Rise = 4, Drag = 3 },
 	Flash = { Color = { 255, 222, 130 }, Range = 18, Brightness = 5, Time = 0.35 },
 	-- as vitrines: a loja escurece um pouco e o ladrão, o item e o vidro acendem (só na tela de quem rouba). Side = o quanto os lados da tela escurecem
 	Grade = { Brightness = -0.07, Contrast = 0.14, Saturation = 0.14, Side = 0.45 },
@@ -1059,7 +1096,7 @@ Config.UI = {
 		-- a cor por ação (o ActionKey do prompt); o que não está aqui é azul
 		Colors = {
 			PROMPT_ROB = "Red", PROMPT_STEAL = "Red", PROMPT_MUSEUM = "Red", PROMPT_GRAB = "Orange", PROMPT_PICKUP = "Orange", PROMPT_COLLECT = "Green",
-			PROMPT_SHOP = "Purple", PROMPT_DECODER = "Purple", HIDE_PROMPT = "Teal", SEWER_PROMPT = "Teal", NATAL_PROMPT = "Pink",
+			PROMPT_SHOP = "Purple", PROMPT_DECODER = "Purple", PROMPT_HACK = "Purple", HIDE_PROMPT = "Teal", SEWER_PROMPT = "Teal", NATAL_PROMPT = "Pink",
 		},
 	},
 	Toast = { Duration = 2.5, Max = 4, Width = 440, Height = 44, Gap = 6, Fade = 0.4, Margin = 8 },

@@ -54,7 +54,7 @@ export type State = {
 	Glory: number, -- os raios atrás do item
 }
 
-local PHASES = { "Enter", "Work", "WorkB", "Last", "Grab", "Leave" }
+local PHASES = { "Enter", "Work", "WorkB", "Pop", "Shock", "Last", "Grab", "Leave" }
 
 -- o que cada coisa faz enquanto a cena não diz nada
 local REST: { [string]: any } = {
@@ -79,6 +79,7 @@ local REST: { [string]: any } = {
 	Beam = 0,
 	Web = 0, -- a trinca do vidro: 0 inteiro, 1 a teia toda (Shared/RobGlass)
 	Glory = 0, -- os raios atrás do troféu, de 0 a 1
+	Hair = 0, -- o cabelo e o chapéu em pé (o choque do RobItemsHack), de 0 a 1
 }
 local CARRY = 2.6 -- o maior lado do item na mão, sem Act.Carry
 
@@ -443,6 +444,7 @@ function RobPose.Solve(act: any, rig: Rig, phase: string, t: number, home: CFram
 		Beams = number("Beam"),
 		Web = number("Web"),
 		Glory = number("Glory"),
+		Hair = number("Hair"),
 	}
 end
 
@@ -505,10 +507,12 @@ end
 function RobPose.Camera(act: any, phase: string, t: number, hold: number, aspect: number, beats: { Beat }?, now: number?, flip: boolean?, turns: { [number]: number }?): (CFrame, number, number)
 	-- quanto da parte já passou (a Work conta todas as repetições juntas)
 	local u = t / act[phase].Length
-	if phase == "WorkB" then
+	if phase == "WorkB" or phase == "Pop" or phase == "Shock" then
 		phase = "Work"
 	end
-	if phase == "Work" and now then
+	if phase == "Work" and act.Live and now then -- ao vivo ninguém sabe quanto falta: a câmera só vai chegando perto
+		u = (now - act.Enter.Length) / act.Drift
+	elseif phase == "Work" and now then
 		local fit, n, each = loops(act, hold)
 		u = (now - act.Enter.Length * fit) / math.max(0.05, n * each)
 	end
@@ -533,7 +537,7 @@ function RobPose.Camera(act: any, phase: string, t: number, hold: number, aspect
 	local kick, swing, hard, punch = 0, 0, act.Kick or 1, 0
 	for _, beat in beats or {} do
 		local age = (now or 0) - beat.t
-		if (beat.kind == "Hit" or beat.kind == "Burst") and age >= 0 and age < 0.6 then
+		if (beat.kind == "Hit" or beat.kind == "Burst" or beat.kind == "Pop" or beat.kind == "Shock") and age >= 0 and age < 0.6 then
 			local k = beat.power * math.exp(-9 * age)
 			kick += k * math.cos(46 * age)
 			swing += k * math.sin(39 * age)

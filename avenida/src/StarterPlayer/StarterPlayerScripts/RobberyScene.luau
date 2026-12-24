@@ -42,8 +42,9 @@ local RobberyScene = {}
 
 local S = Config.RobberyFX.Scene
 local player = Players.LocalPlayer
--- as telas que ficam: a própria cena, o botão que está sendo segurado, o ASSALTO!, a borda do alarme e os lados escuros das vitrines
-local KEEP = { AvenidaCinema = true, AvenidaPrompts = true, AvenidaHeist = true, AvenidaAlarmEdge = true, RobShade = true }
+-- as telas que ficam: a própria cena, o botão que está sendo segurado, o ASSALTO!, a borda do alarme, os lados escuros das vitrines e o aparelho
+-- do hacker (a pessoa joga no meio da cena do Lendário; pular tira a câmera, nunca o desafio)
+local KEEP = { AvenidaCinema = true, AvenidaPrompts = true, AvenidaHeist = true, AvenidaAlarmEdge = true, RobShade = true, AvenidaHacker = true }
 
 type Ask = { stage: RobStage.Stage, shop: string, prompt: ProximityPrompt, flip: boolean, turns: { [number]: number }? }
 local asked: Ask? = nil
@@ -127,7 +128,8 @@ function RobberyScene.Fits(act: any, frame: CFrame): (boolean?, { Side })
 end
 
 function RobberyScene.Ask(stage: RobStage.Stage, shop: string, prompt: ProximityPrompt)
-	local wanted = not UI.lessMotion() and not refused[shop] and skips < S.Skips and (robbed[shop] or 0) % S.Every == 0
+	-- (a do Lendário passa sempre: ele quase nunca aparece)
+	local wanted = not UI.lessMotion() and not refused[shop] and skips < S.Skips and (stage.act.Live or (robbed[shop] or 0) % S.Every == 0)
 	local flip: boolean?, turns: { [number]: number }? = false, nil
 	if wanted and stage.item then
 		local fits, sides = RobberyScene.Fits(stage.act, stage.frame)
@@ -179,12 +181,24 @@ local function dim(G: any): () -> ()
 	end
 end
 
+-- com o aparelho do hacker aberto embaixo: quanto o ladrão tem de subir na tela (de 0 a 1 da altura) para ficar entre a faixa preta e ele
+local function above(): number
+	local gui = player.PlayerGui:FindFirstChild("AvenidaHacker")
+	local device = gui and gui:FindFirstChild("Hacker")
+	if not (gui and gui:IsA("ScreenGui") and device and device:IsA("GuiObject")) or gui.AbsoluteSize.Y < 1 then
+		return 0
+	end
+	local top = (device.AbsolutePosition.Y - gui.AbsolutePosition.Y) / gui.AbsoluteSize.Y
+	return math.clamp(0.5 - (Config.Cutscenes.BarFrac + top) / 2, 0, 0.3)
+end
+
 local function film(ask: Ask)
 	local stage = ask.stage
 	local bright = if stage.item then dim(stage.act.Grade or S.Grade) else nil
 	local humanoid = stage.character:FindFirstChildOfClass("Humanoid")
 	local health = if humanoid then humanoid.Health else 0
 	local params = if stage.item then sieve(stage.frame) else nil
+	local up, seen = 0, os.clock()
 	local function at(): (CFrame?, number?)
 		local camera = workspace.CurrentCamera
 		if stage.over or stage.leaving or not (camera and humanoid) or humanoid.Health < health - 0.5 or Alarm.IsActive() then
@@ -197,6 +211,12 @@ local function film(ask: Ask)
 		if params then
 			local look = cf.Position + cf.LookVector * far
 			cf += cf.LookVector * math.max(0, far - room(look, cf.Position, params))
+		end
+		if stage.act.Live then
+			local want, now = if stage.finished then 0 else above(), os.clock()
+			up += (want - up) * math.min(1, (now - seen) * 6)
+			seen = now
+			cf *= CFrame.Angles(-math.atan(2 * up * math.tan(math.rad(fov) / 2)), 0, 0)
 		end
 		return cf, fov
 	end
@@ -212,7 +232,7 @@ local function film(ask: Ask)
 	end
 	stage.filmed = true
 	Wayfinder.Veil(true)
-	if not stage.finished then
+	if not (stage.finished or stage.act.Live) then
 		PromptFilter.Focus(ask.prompt)
 		PromptUI.Dock(true)
 	end
@@ -241,7 +261,7 @@ function RobberyScene.Step(stage: RobStage.Stage)
 		return
 	end
 	local steady = not shaky and (PromptUI.Ready() or UserInputService:GetLastInputType() ~= Enum.UserInputType.Touch)
-	if stage.finished or steady then
+	if stage.finished or steady or stage.act.Live then
 		asked = nil
 		film(ask)
 	end

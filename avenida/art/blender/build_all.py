@@ -33,6 +33,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Lojinhas", "LojinhasItens", "LojinhasMoveis",
            # o Natal: a árvore da praça, o varal, a bengala, o boneco de neve, o Ladrão Noel e o gorro dos bichinhos
            "Natal",
+           # o hacker da vitrine do Lendário: a tranca de gambiarra do pedestal e o aparelho na mão
+           "TravaLendario", "Geringonca",
            # as três fantasias da loja de Robux (Shared/Costume): cada peça com a Pivot no centro do membro
            "Fantasias"]
 

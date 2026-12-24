@@ -11,6 +11,7 @@
 	    fechada para este jogador (Cooldowns do State, em segundos Unix do servidor) ou se ela ficou sem estoque na
 	    rodada (atributo Closed do caixa, parte D, Task 1), menos para quem está no tutorial (atributo Tutorial do
 	    jogador até Config.Tutorial.Steps) e a loja é a dele (Config.Tutorial.TargetShop): essa nunca fecha para ele.
+	    Vitrine do Lendário (PROMPT_HACK): some enquanto outro jogador está no desafio dela (HeldBy do item).
 	  • um só: PromptFilter.Focus(prompt) deixa ligado só ele, até Focus(nil). Com vários prompts por perto, quem o Roblox mostra depende de para
 	    onde a CÂMERA olha: a câmera de uma cena trocaria o prompt que a pessoa está segurando, e o segurar cairia
 	  • desenho (Style local): PromptFilter.SetStyle(estilo) vale para todos os prompts de agora e os que chegarem. O PromptUI pede Custom
@@ -73,6 +74,12 @@ local function visibleForMe(prompt: ProximityPrompt): boolean
 	local item = holder and holder.Parent
 	if item and item.Name == "LootItem" and (item:GetAttribute("Taken") == true or item:GetAttribute("Absent") == true) then
 		return false -- item já levado na rodada, ou o Lendário que não saiu (parte D, Task 4)
+	end
+	if item and prompt:GetAttribute("ActionKey") == "PROMPT_HACK" then
+		local by = item:GetAttribute("HeldBy")
+		if type(by) == "number" and by ~= 0 and by ~= player.UserId then
+			return false -- um hacker por vez
+		end
 	end
 	local shopId = holder and holder:GetAttribute("ShopId")
 	if type(shopId) == "string" then
@@ -162,6 +169,11 @@ local function track(prompt: ProximityPrompt)
 			apply(prompt)
 		end))
 		table.insert(conns, holder:GetAttributeChangedSignal("Closed"):Connect(function()
+			apply(prompt)
+		end))
+	end
+	if holder and holder.Parent and prompt:GetAttribute("ActionKey") == "PROMPT_HACK" then
+		table.insert(conns, holder.Parent:GetAttributeChangedSignal("HeldBy"):Connect(function()
 			apply(prompt)
 		end))
 	end
