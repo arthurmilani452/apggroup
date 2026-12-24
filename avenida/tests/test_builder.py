@@ -2003,7 +2003,7 @@ def test_swap_triangle_budget(tmp_path):
         se veem da praça e da zona 1, então a vista conta o pior caso delas, e o teto sobe de 350.000 para 450.000; R-A16c: com
         as fachadas das lojas a zona 1 passou de 450.000 por pouco, e o teto vai a 500.000 até o teste no celular do dono decidir;
         R-A16d: com os itens das vitrines (Task 18b) e o resto das bases em 3D (Task 27) o teto vai a 600.000);
-    (b) o mapa todo dentro dos muros, até 1.318.000 (R-A16d; era 1.000.000, 1.200.000, 1.250.000 e 1.312.000; as entradas das zonas, #91, são os marcos da
+    (b) o mapa todo dentro dos muros, até 1.312.000 (R-A16d; era 1.000.000, 1.200.000 e 1.250.000; as entradas das zonas, #91, são os marcos da
         avenida: 34.000 a mais no mapa todo e 10.000 na pior vista, que vê uma ou duas de cada vez);
     (c) a malha guardada (o Roblox guarda a malha de um modelo uma vez: a soma dos triângulos de cada modelo diferente usado),
         até 500.000 (R-A16d dizia 400.000; as 7 máquinas de dinheiro e as 7 esteiras mais pesadas ao mesmo tempo somam 145.000, e só
@@ -2025,7 +2025,7 @@ def test_swap_triangle_budget(tmp_path):
     numbers = _budget_numbers(ws)
     worst, inside, unique, outside = numbers["pior por zona"], numbers["dentro"], numbers["malha"], numbers["horizonte"]
     assert all(v[0] <= VIEW_CAP for v in worst.values()), numbers  # R-A16d, do pior ponto de cada vista
-    assert inside <= 1318000, numbers  # R-A16d e #91 (o mapa todo de perto ao mesmo tempo, que não acontece: a vista é a conta (a)); +6 mil da tranca do Lendário, a mesma malha nas cinco lojas
+    assert inside <= 1312000, numbers  # R-A16d e #91 (o mapa todo de perto ao mesmo tempo, que não acontece: a vista é a conta (a))
     assert unique <= 540000, numbers  # R-A16d e #91
     assert outside <= 250000, numbers
 
