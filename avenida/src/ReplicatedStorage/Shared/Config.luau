@@ -69,10 +69,10 @@ Config.Gate = {
 }
 
 Config.Farm = {
-	Base = 2, -- renda do nível 1 por segundo
-	Growth = 1.6,
-	-- preço para chegar em cada nível: os primeiros quase de graça (a pessoa vê a máquina mudar logo no começo), os últimos bem caros
-	Costs = { 0, 100, 300, 1000, 3000, 9000, 30000, 90000, 275000, 850000 },
+	-- "mais difícil de upar e ganhar mais dinheiro" (o dono, 24/12): Income = o que cada nível rende por segundo, quase o dobro do anterior;
+	-- Costs = o preço para chegar nele: os primeiros quase de graça (a máquina muda logo no começo), os últimos para muitas horas de jogo.
+	Income = { 2, 4, 8, 15, 30, 55, 100, 190, 350, 650 },
+	Costs = { 0, 100, 500, 2500, 12000, 50000, 200000, 750000, 2500000, 8000000 },
 	MaxLevel = 10, -- no teste
 	MaxLevelFull = 20,
 	CollectHold = 0.5, -- segurar E no cofre
@@ -652,11 +652,11 @@ Config.ShopDoors = { Swing = 0.4, Angle = 95, AutoClose = 20, AutoCloseRadius = 
 
 -- Seguranças (7.3). Damage 0 = só grita (pasteleiro)
 Config.Guards = {
-	Pasteleiro = { Health = 60, Damage = 0, Cooldown = 1, Speed = 8 },
-	SalvaVidas = { Health = 60, Damage = 8, Cooldown = 1.4, Speed = 12 },
-	Posto = { Health = 100, Damage = 12, Cooldown = 1.2, Speed = 15 },
-	Eletronicos = { Health = 160, Damage = 16, Cooldown = 1.1, Speed = 16 },
-	Joalheria = { Health = 260, Damage = 22, Cooldown = 1.0, Speed = 17 },
+	Pasteleiro = { Health = 25, Damage = 0, Cooldown = 1, Speed = 8 },
+	SalvaVidas = { Health = 32, Damage = 15, Cooldown = 1.4, Speed = 12 },
+	Posto = { Health = 44, Damage = 20, Cooldown = 1.2, Speed = 15 },
+	Eletronicos = { Health = 66, Damage = 25, Cooldown = 1.1, Speed = 16 },
+	Joalheria = { Health = 110, Damage = 34, Cooldown = 1.0, Speed = 17 },
 }
 Config.GuardAI = {
 	ChaseRadius = 40,
@@ -684,8 +684,11 @@ Config.Police = {
 	PerZone = { [2] = 1, [3] = 2, [4] = 2, [5] = 2 },
 	Max = 8,
 	Speed = { [2] = 13, [3] = 15, [4] = 17, [5] = 19 },
-	Health = 100,
-	Damage = 12,
+	-- a briga, por zona: poucas pancadas dos dois lados. Health = a vida do policial (na Praia caem com 4 chinelos, no Deserto com 3 tacos, na
+	-- Neon com 3 pés de cabra); Damage = quanto cada cassetada tira do fôlego (100 sem melhoria: 5 na Praia, 4 no Deserto e na Neon, 3 no
+	-- Bairro Nobre). A fuga com estes números está no tests/policefuga_spec
+	Health = { [2] = 32, [3] = 44, [4] = 60, [5] = 80 },
+	Damage = { [2] = 20, [3] = 25, [4] = 25, [5] = 34 },
 	Cooldown = 1.2,
 	ChaseRadius = 50,
 	Near = 8,
@@ -1322,8 +1325,9 @@ Config.UI = {
 	-- embaixo, o dinheiro, a velocidade e as armas. O fôlego só aparece machucado; peças e decodificadores, quando mudam
 	Hud = {
 		Margin = 10, Gap = 6,
-		W = 330, StatsH = 98, Bag = 62, MoneyH = 54, Shoe = 46, SpeedH = 38, -- no computador: o dinheiro no canto de baixo e a velocidade em cima dele
-		RowW = 400, RowH = 46, RowShoe = 38, RowMoney = 42, RowSpeed = 34, RowTurbo = 26, RowGap = 16, -- no toque: os dois na mesma linha, no meio de baixo
+		W = 330, StatsH = 98, Bag = 62, MoneyH = 54, Shoe = 46, SpeedH = 38, -- o dinheiro no canto de baixo à esquerda e a velocidade em cima dele
+		Touch = { W = 238, StatsH = 76, Bag = 46, MoneyH = 42, Shoe = 36, SpeedH = 32, Step = 82, Drop = 2 }, -- no toque, os mesmos dois, menores; Step e Drop: os botões
+		Stick = { Small = 94, Big = 190 }, -- (px) do pé da tela até o alto do direcional do Roblox: no toque, o dinheiro fica em cima dele
 		AboveThumbs = 102, -- (px) com o celular em pé, a pilha de baixo passa por cima do direcional e do pulo do Roblox
 		TurboGap = 8, -- "TURBO", depois do número da velocidade
 		BreathW = 230, TubeH = 38, Heart = 46, BreathStay = 1.2, -- o fôlego: cheio de novo, some depois deste tempo (s)
@@ -1409,7 +1413,7 @@ Config.UI = {
 	Dance = { Size = 620, W = 190, H = 150, Mid = 178, Radius = 228, Doll = 1.12 },
 	-- o cartão pequeno do lado: a oferta na hora certa e o "Provando" (StoreOffer; o lugar, OfferRules.Spot). Y: a altura do meio dele na tela; no
 	-- celular deitado, Body é a metade do boneco (o meio da tela é dele) e Gap a folga até os botões do alto
-	Offer = { W = 340, H = 236, TryH = 190, Y = 0.43, Margin = 26, Body = 62, Gap = 5, Pic = 112, ButtonH = 54, Close = 84, Cross = 56, HideW = 310, HideH = 40, HideY = 16 },
+	Offer = { W = 340, H = 236, TryH = 190, Y = 0.43, Margin = 26, Body = 62, Gap = 5, Pic = 112, ButtonH = 54, Close = 84, Cross = 56, HideW = 250, HideH = 40, HideY = 16 },
 	Settings = { W = 720, H = 574, RowH = 92, RowGap = 12, Icon = 68, SwitchW = 116, SwitchH = 52, ButtonH = 62 }, -- painel de Ajustes (4 linhas: gráficos, som, setas e movimento; embaixo, o botão da opinião)
 	-- os Golpes: o mural com a foto de cada loja. Em pé (mais estreito que NarrowW) cabem duas por linha
 	Phone = { W = 900, H = 560, TallH = 1180, NarrowW = 800, Cols = 4, NarrowCols = 2, Photo = 0.76, NarrowPhoto = 1.06, Gap = 8, CardStep = 0.03, Tick = 0.5 },
@@ -2571,7 +2575,7 @@ Config.Clima = {
 		Keep = { Lasers = true, LootItems = true, CashRegister = true, Doors = true, Alarm = true, FechadoSign = true }, -- quem mexe nestes é outro módulo
 		Candle = { Model = "VelaGarrafa", Near = 170, Flame = 3.62, Range = 20, Brightness = 2.1, Color = { 255, 164, 70 }, Pop = 0.45, Floor = 0.2 },
 		Candles = {
-			{ 215.2, 21.4 }, { 405.5, -21.6 }, { 605.5, 21.6 }, { 805.5, -21.6 }, { 974.3, 21.4 },
+			{ 215.2, 21.4 }, { 405.5, -21.6 }, { 607.6, 21.6 }, { 807.6, -21.6 }, { 974.3, 21.4 },
 			{ 108.6, -25 }, { 264.1, -25 }, { 494.1, -25 }, { 696.7, 25.2 }, { 896.8, -25.2 },
 		},
 		Torch = { Model = "ItemCelular", Scale = 0.36, People = 6, Near = 130, Range = 50, Angle = 66, Brightness = 3.4, Color = { 255, 244, 214 }, Own = 11, Shaft = { Long = 16, Wide = 9, Alpha = 0.84 } },
@@ -2598,9 +2602,15 @@ Config.Clima = {
 		Light = { Tint = { 247, 255, 234 }, Saturation = 0.34 },
 		Trips = 1, Least = 60, Waves = 6, Notes = 5, Gap = 18, First = 3, Stay = 21,
 		Inner = 5, Outer = 28, Apart = 9, Street = { From = 52, To = 1036, Half = 9.5 },
-		Chopper = { Model = "Helicoptero", Scale = 0.9, High = 33, Rope = 5, Bag = "SacoRasgado", BagScale = 0.9, Speed = 30, Ahead = 24, Sway = 7, Rotor = 900 },
-		-- as notas de enfeite que caem do saco (Low = quantas nos gráficos leves): somem antes de encostar no chão, para ninguém confundir com as de pegar
-		Fall = { Bills = 26, Low = 9, Time = 3.4, Wide = 15, Size = { 1.5, 0.07, 0.72 }, Color = { 84, 206, 104 }, Pale = { 206, 255, 210 }, Stop = 3.2 },
+		Chopper = {
+			Model = "Helicoptero", Scale = 0.9, High = 33, Rope = 5, Bag = "SacoRasgado", BagScale = 0.9, Speed = 30, Ahead = 24, Sway = 7, Rotor = 900,
+			-- o caminho (ClimaRules.Height): por cima do arco de cada zona (High na distância Flat dele, descendo em Ramp studs) e, na zona Under.Zone, por
+			-- baixo dos carros voadores. Ele só para longe dos arcos
+			Arch = { High = 52, Flat = 12, Ramp = 38 }, Under = { Zone = 4, High = 26.5 },
+		},
+		-- as notas de enfeite que caem do saco (Low = quantas nos gráficos leves): somem antes de encostar no chão, para ninguém confundir com as de
+		-- pegar, e encolhem perto da câmera (de Clear[2] a Clear[1] studs), para nenhuma passar na frente da tela
+		Fall = { Bills = 26, Low = 9, Time = 3.4, Wide = 15, Size = { 1.5, 0.07, 0.72 }, Color = { 84, 206, 104 }, Pale = { 206, 255, 210 }, Stop = 3.2, Clear = { 12, 20 } },
 	},
 }
 

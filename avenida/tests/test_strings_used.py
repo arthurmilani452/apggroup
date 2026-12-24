@@ -261,6 +261,13 @@ def prefix_rules():
         "REBIRTH_ITEM_": rebirth_lists(),
         "REBIRTH_PIECE_": [str(n) for n in range(1, config_number("Rebirth", "Max") + 1)],
         "REBIRTH_CRIME_": [str(n) for n in range(1, config_number("Rebirth", "Max") + 2)],
+        # as cenas curtas: o nome e a piada de cada zona (ZoneTitle), o crime da foto da delegacia (MugRules: um por item e por loja, o do museu, o
+        # do cofre alheio e o de quem caiu sem nada) e as falas de quem atende e de quem passa (Crowd)
+        "ZONE_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
+        "ZONE_JOKE_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
+        "CRIME_": loot_items() + shops + ["MuseuSol", "COFRE", "NADA"],
+        "CROWD_CLERK_": [str(n) for n in range(1, config_number("Crowd", "Clerks") + 1)],
+        "CROWD_WALK_": [str(n) for n in range(1, config_number("Crowd", "Walkers") + 1)],
         "FEEDBACK_SAY_": [str(n) for n in range(1, 6)],
         "STORE_": store_keys(),
         "STORE_PAGE_": re.findall(r'\{ Id = "(\w+)", Items = ', _config_block("Store")),

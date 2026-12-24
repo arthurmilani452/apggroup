@@ -80,6 +80,16 @@ def client_source(name):
     return text
 
 
+def with_needs(names):
+    """Os módulos pedidos e os que eles chamam (script.Parent:WaitForChild), para a lista de uma conferência não ficar para trás do jogo."""
+    out = list(names)
+    for name in out:  # a lista cresce enquanto anda: o que o recém-chegado chama também entra
+        for need in re.findall(r'require\(script\.Parent:WaitForChild\("(\w+)"\)\)', client_source(name)):
+            if need not in out and os.path.exists(os.path.join(CLIENT, need + ".luau")):
+                out.append(need)
+    return tuple(out)
+
+
 def shared_sources():
     items = []
     for name, text in game_check.modules(game_check.SHARED):
@@ -1625,8 +1635,10 @@ def check(result):
         names = sorted(things)
         clash += [f"{n}: {a} em cima de {b}" for i, a in enumerate(names) for b in names[i + 1:] if not apart(things[a], things[b]) and {a, b} != {"direcional", "pulo"}]
     row(len(seen) >= 18 and not clash, f"nada em cima de nada em {len(seen)} fotos, com as armas, a fuga, o direcional e o pulo do Roblox ({clash[:8]})")
-    low = {n: q["Stats"][3] >= q["h"] * 0.8 for n, q in seen.items() if "Stats" in q}
-    row(len(low) >= 18 and all(low.values()), f"o dinheiro e a velocidade ficam embaixo em toda tela ({[n for n, ok in low.items() if not ok]})")
+    low = {n: q["Stats"][0] <= 14 and q["Stats"][1] >= q["h"] * 0.6 for n, q in seen.items() if "Stats" in q}
+    row(len(low) >= 18 and all(low.values()), f"o dinheiro e a velocidade ficam no canto de baixo à esquerda em toda tela ({[n for n, ok in low.items() if not ok]})")
+    tall = {n: q["Left"][3] - q["Left"][1] > q["Left"][2] - q["Left"][0] and q["Left"][0] <= 14 for n, q in seen.items() if "Left" in q and q["w"] > q["h"]}
+    row(len(tall) >= 12 and all(tall.values()), f"com a tela deitada os botões ficam um embaixo do outro, na lateral ({[n for n, ok in tall.items() if not ok]})")
     row(get("escapeRows") == 3 and get("escapeName") == "CASCA DE BANANA" and get("escapeCall") == "Escape Banana", f"a aba {get('escapeTab')} tem três itens e compra pelo mesmo caminho ({get('escapeRows')}, {get('escapeName')}, {get('escapeBuy')}, {get('escapeCall')})")
     row(get("barEmpty") is True and get("barOwned") is True and get("barCount") == "x2", f"a barra da fuga só mostra o que ele tem ({get('barCount')})")
     row(get("barCalls") == "Smoke Skate Smoke", f"toque, tecla e controle pedem ao servidor; o que ele não tem não pede ({get('barCalls')})")

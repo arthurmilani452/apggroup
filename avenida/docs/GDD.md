@@ -71,7 +71,7 @@ Tudo é plano, num terreno de grama. A praça fica no centro, as bases em volta 
 
 No teste, só as zonas 1 a 5 têm estabelecimento funcionando. As zonas 6 a 8 aparecem como canteiro de obras, com o tapume NOVAS ZONAS ("em breve, se o pedreiro vier") e uma barreira no fim da zona 5 **(decisão minha)**.
 
-Cada zona tem uma **entrada só dela** em cima da avenida, reconhecida de longe sem ler o nome: postes de madeira com fio embolado e o caramelo (Bairro, embaixo do nome do jogo), duas pranchas e a gaivota ladra (Praia), cactos com tábuas pregadas e o bode (Deserto), torres de caixa de som com letras roubadas e o mico (Cidade Neon), colunas com arbusto em cifrão e a capivara de cartola (Bairro Nobre). O nome é em letras 3D, no idioma de cada pessoa, o número é uma peça do cenário, e quem volta com o malote lê uma piada nas costas. De noite o nome acende. Nada flutua em cima delas.
+Cada zona tem uma **entrada só dela** em cima da avenida, reconhecida de longe sem ler o nome: postes de madeira com fio embolado e o caramelo (Bairro, embaixo do nome do jogo), duas pranchas e a gaivota ladra (Praia), cactos com tábuas pregadas e o bode (Deserto), torres de caixa de som com letras roubadas e o mico (Cidade Neon), colunas com arbusto em cifrão e a capivara de peruca de barão (Bairro Nobre). O nome é em letras 3D, no idioma de cada pessoa, o número é uma peça do cenário, e quem volta com o malote lê uma piada nas costas. De noite o nome acende. Nada flutua em cima delas.
 
 **Biomas** (só visuais): 1 Bairro (grama, casinhas), 2 Praia (areia, água, coqueiros), 3 Deserto (areia laranja, cactos, rochas), 4 Cidade Neon (asfalto escuro, prédios com neon), 5 Bairro Nobre (jardins, cercas vivas, mansões), 6 Centro Financeiro, 7 Montanha Nevada e 8 Vulcão.
 
@@ -116,16 +116,16 @@ O cercado rodeia o terreno e tem **um portão** na frente.
 ### 5.3 Farm de dinheiro
 Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lotar. Cofre cheio = a farm para.
 
-- **Renda** do nível N = `2 × 1,6^(N−1)` por segundo.
-- **Custo** para chegar em cada nível: a tabela `Config.Farm.Costs` (umas 3 vezes o anterior). Os três primeiros saem nos primeiros 10 minutos; o nível 10 leva umas 4 horas (conta minha, em `decisoes-e-pendencias.md`).
+- **Renda** por segundo em cada nível (`Config.Farm.Income`): 2, 4, 8, 15, 30, 55, 100, 190, 350 e 650.
+- **Custo** para chegar em cada nível: a tabela `Config.Farm.Costs` (de 3 a 5 vezes o anterior). Os três primeiros saem nos primeiros 10 minutos; o nível 10 leva umas 9 horas (conta minha, em `decisoes-e-pendencias.md`).
 - No teste a farm vai até o nível 10. No jogo completo vai até o 20.
 - Visual: 1 máquina no nível 1, 2 no 5, 3 no 10, 4 no 15 e 5 mais a Impressora Dourada no 20.
 
 | Nível | Renda | Custo para chegar |
 |---|---|---|
 | 1 | $2/s | grátis |
-| 5 | $13/s | $3K |
-| 10 | $137/s | $850K |
+| 5 | $30/s | $12K |
+| 10 | $650/s | $8M |
 | 15 | $1,4K/s | depois |
 | 20 | $15K/s | depois |
 

@@ -6,7 +6,7 @@ Fotos e filme de estudo das cenas curtas (Config.BaseUp, MugShot, Crowd, LiveBod
     python3 avenida/tools/preview/cenas.py mapa.json <pasta> <cena> [segundo ...] [--tamanho=960x540] [--hora=14]    uma foto por instante
     python3 avenida/tools/preview/cenas.py mapa.json <pasta> <cena> --filme [--fps=24] [--partes=2]                  o filme sem som (.mp4)
 
-    cenas: casa e maquina (a base melhorou; pedem os segundos), queda (o tombo antes da foto da delegacia), balcao e rua (o povo reage), vivo (o boneco
+    cenas: casa e maquina (a base melhorou; pedem os segundos; a maquina vale enquanto ela morar no quintal), queda (o tombo antes da foto da delegacia), balcao e rua (o povo reage), vivo (o boneco
     parado), entrega1 a entrega4 (as comemorações) e zona1 a zona5 (a chegada). As paradas aceitam várias da mesma hora de uma vez: balcao,rua,vivo
 
 É ESTUDO: o boneco é de peças redondas (no jogo é o avatar de quem joga) e a luz e a fumaça são as da prévia. As contas são as do jogo (cenas.luau lê o
@@ -127,6 +127,11 @@ def base_up(data, name, times, folder, sizes, aspect):
     out["swaps"] = [s for s in data["swaps"] if s not in gone]
     (mid_old, _), (mid, size) = box_of(old), box_of(new)
     rig_old, rig = mul(base, mid_old), mul(base, mid)
+    if name == "casa":  # a máquina e o cofre vão morar dentro da casa: no estudo o quintal já aparece sem eles
+        out["swaps"] = [s for s in out["swaps"] if not s["model"].startswith(here + "/Built/Mint/")]
+        safe = mul(base, at(0, 0, -14))
+        # as peças do cofre descem para fora da vista (tirar da lista mudaria o número das outras, e as luzes apontam por número)
+        out["parts"] = [[*q[:2], -500, *q[3:]] if max(q[13], q[15]) < 8 and math.dist((q[1], q[3]), (safe[0], safe[2])) < 4 else q for q in data["parts"]]
     ask = abertura.lune("cenas.luau", dict(kind=kind, times=times, floor=-size[1] * 0.5), folder)
     B, row = ask["B"], ask["row"]
     note = dict(B["Note"])
@@ -233,7 +238,7 @@ STAGES = dict(  # câmera (de onde, para onde, lente), hora, luzes e quem está 
     # as quatro comemorações, da menor para a maior, cada uma na casa do nível dela
     entrega1=dict(cam=("Plot1", 4.6, 3.4, 24.5, -0.5, 4, 14, 50), hour=14, lights=[], who=[dict(at=yard(1, -0.6, 14.5, 204), look="rosa", clip="CheerPunch", t=0.4, base=STAND, notes=(5, 0.5))]),
     entrega2=dict(cam=("Plot2", -3.6, 3, 24.5, 0.6, 4.2, 14, 50), hour=14, lights=[], who=[dict(at=yard(2, 0.6, 14.5, 172), look="thief", clip="CheerRain", t=0.95, base=STAND, notes=(26, 0.62))]),
-    entrega3=dict(cam=("Plot3", -4.2, 2.7, 23.6, 0.2, 2.7, 14, 50), hour=14, lights=[], who=[dict(at=yard(3, 0.2, 14, 192), look="azul", clip="KneeSlide", t=0.96, base=STAND, notes=(16, 0.34))]),
+    entrega3=dict(cam=("Plot3", -3.4, 8.2, 26.5, 0.3, 4.2, 15.6, 50), hour=14, lights=[], who=[dict(at=yard(3, 0.2, 14, 192), look="azul", clip="KneeSlide", t=0.96, base=STAND, notes=(16, 0.72))]),
     entrega4=dict(cam=("Plot4", 3.2, 3, 23.4, 0, 3.6, 14, 50), hour=14, lights=[], who=[dict(at=yard(4, 0, 14.5, 192), look="amarelo", clip="ChineloDance", t=1.15, base=STAND, prop="chinelo")]),
     queda=dict(cam=(180.6, 4.8, 5, 188.8, 3.4, 13, 46), hour=21, lights=[(183.5, 7.5, 8.5, 0xFFF0D0, 26, 1.7), (185.6, 6, 17, 0x3F7BFF, 22, 2.2), (190.5, 6, 14.5, 0xFF3A3A, 20, 2)],
                who=[dict(at=(187.6, 0.1, 11.8, 40), look="masked", clip="Dizzy", t=0, base=STAND, stars=True), dict(at=(187.9, 0.1, 15.3, 24), look="cop", clip="Melee", t=0, base=STAND, prop="cassetete")],
