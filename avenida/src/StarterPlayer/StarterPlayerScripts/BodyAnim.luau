@@ -9,6 +9,7 @@
 	  • BodyAnim.Pose(character, joints?, weight?)      o corpo inteiro vem de fora (a cena do roubo, o RobStage), quadro a quadro: o Transform de cada
 	                                                    junta e o peso dele por cima do que estava tocando; nil = devolve o boneco
 	  • BodyAnim.Links(character, names)                o encaixe (C0 e C1) dessas juntas; nil se faltar alguma
+	  • BodyAnim.Taken(character)                       alguém está com o corpo ou com os braços dele (Pose ou Reserve)
 	  • BodyAnim.HasId(clip, character?)                existe um ID do dono do jogo para esse clipe
 	  • BodyAnim.Start()                                carrega os IDs e liga as poses que seguem atributo: Carrying (malote) e Knocked
 	Qual toca (contrato B):
@@ -485,6 +486,12 @@ function BodyAnim.Pose(character: Model, joints: { [string]: CFrame }?, weight: 
 	if joints then
 		stepBody(body, os.clock(), nil, 0)
 	end
+end
+
+-- outro módulo é dono deste corpo agora (a cena do roubo, os braços de quem segura E): o WeaponFX tira a arma da mão
+function BodyAnim.Taken(character: Model): boolean
+	local body = bodies[character]
+	return body ~= nil and (body.driven ~= nil or next(body.reserved) ~= nil)
 end
 
 function BodyAnim.Links(character: Model, names: { string }): { [string]: { C0: CFrame, C1: CFrame } }?

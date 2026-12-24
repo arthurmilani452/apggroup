@@ -12,6 +12,7 @@
 	HoldAt: o quadro em que o clipe espera quando dura mais que ele mesmo (cair, ficar no chão e levantar na velocidade certa); com
 	HoldFrom, a espera vai e volta entre os dois quadros (a cabeça zonza de quem está no chão).
 	  • BodyClips.Get(name)                                    - o clipe (ou nil)
+	  • BodyClips.Add(clips)                                   - junta os clipes de outro módulo (as armas, Shared/WeaponMoves)
 	  • BodyClips.Cursor(clip, elapsed, seconds, speed, looped) - o segundo dentro do clipe, o peso (0 a 1) e se já acabou
 	  • BodyClips.Sample(clip, t, out?)                        - { [junta] = { rx, ry, rz, px, py, pz } } em radianos e studs
 	  • BodyClips.R6(joint)                                    - o nome da junta no boneco R6 (nil = não existe: cotovelo, joelho...)
@@ -31,6 +32,7 @@ export type Clip = {
 	HoldAt: number?,
 	HoldFrom: number?,
 	Keys: { Key },
+	Make: (() -> { Key })?, -- os quadros feitos por conta, na primeira vez que alguém toca (as armas, Shared/WeaponMoves)
 }
 type Point = { t: number, ease: string, v: { number } }
 
@@ -39,6 +41,13 @@ local CARRY, RIDING, ACTION, DIZZY, FALL = 1, 2, 3, 4, 5
 
 local Clips: { [string]: Clip } = {}
 BodyClips.Clips = Clips
+
+-- os clipes de outro módulo, com os nomes dele (as armas: o WeaponFX dá os do Shared/WeaponMoves)
+function BodyClips.Add(more: { [string]: Clip })
+	for name, clip in more do
+		Clips[name] = clip
+	end
+end
 
 ---------------------------------------------------------------------
 -- Pancadas e tiros (só braços e tronco; cabem no menor tempo de recarga de cada arma)
@@ -902,7 +911,7 @@ end
 -- cada junta vira uma linha do tempo só dela, em radianos: { [junta] = { { t, ease, v = { rx, ry, rz, px, py, pz } } } }
 local function build(clip: Clip): { [string]: { Point } }
 	local tracks: { [string]: { Point } } = {}
-	for _, key in clip.Keys do
+	for _, key in if clip.Make then clip.Make() else clip.Keys do
 		for joint, pose in key.Pose do
 			local track = tracks[joint] or {}
 			tracks[joint] = track

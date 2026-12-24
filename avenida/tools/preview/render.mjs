@@ -160,6 +160,7 @@ const port = server.address().port;
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 try {
 	const page = await browser.newPage({ viewport: { width: photoW, height: photoH }, deviceScaleFactor: 1 });
+	page.setDefaultTimeout(300000); // com a máquina cheia, um quadro pode passar dos 30 s de sempre
 	page.on('pageerror', (e) => console.error('erro na página:', e.message));
 	// um FBX que não existe devolve 404 de propósito (a versão em blocos fica): não é erro
 	page.on('console', (m) => { if (m.type() === 'error' && !m.location().url.includes('/models/')) console.error('console:', m.text()); });

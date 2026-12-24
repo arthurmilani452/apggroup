@@ -1603,6 +1603,19 @@ Config.Animations = {
 	},
 }
 
+-- As armas (Shared/WeaponMoves): um lugar de ID para cada gesto. "" = o feito por código; um ID aqui ganha dele (docs/animacoes-do-dono.md)
+for name, id in {
+	SocoDraw = "", SocoGuard = "", SocoA = "", SocoB = "", SocoHurt = "",
+	ChineloDraw = "", ChineloHold = "", ChineloRun = "", ChineloA = "", ChineloB = "", ChineloHurt = "",
+	TacoMadeiraDraw = "", TacoMadeiraHold = "", TacoMadeiraRun = "", TacoMadeiraA = "", TacoMadeiraB = "", TacoMadeiraHurt = "",
+	PeDeCabraDraw = "", PeDeCabraHold = "", PeDeCabraRun = "", PeDeCabraA = "", PeDeCabraB = "", PeDeCabraHurt = "",
+	EstilingueDraw = "", EstilingueHold = "", EstilingueRun = "", EstilingueA = "", EstilingueB = "", EstilingueHurt = "",
+	TacoAluminioDraw = "", TacoAluminioHold = "", TacoAluminioRun = "", TacoAluminioA = "", TacoAluminioB = "", TacoAluminioHurt = "",
+	PistolaDraw = "", PistolaHold = "", PistolaRun = "", PistolaGuard = "", PistolaA = "", PistolaB = "", PistolaBlow = "", PistolaHurt = "",
+} do
+	(Config.Animations :: any)[name] = id
+end
+
 -- O BodyAnim (animações do corpo): só mexe em boneco até Far studs da câmera (FarLow com gráficos baixos); PreloadTime = segundos
 -- que um ID do dono tem para carregar antes de a versão por código ficar no lugar dele
 Config.BodyAnim = { Far = 130, FarLow = 70, PreloadTime = 6 }

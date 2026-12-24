@@ -1715,7 +1715,8 @@ window.quadro = async (f) => {
 // ---------------------------------------------------------------- o filme de uma cena (render.mjs --filme): o mapa é montado uma vez e, a cada
 // quadro, mudam só os atores, os modelos que se mexem, o dinheiro e a fumaça. /filme.json = { luz: { pos, target, zone }, frames: [ {
 //   cam: [x, y, z, olha x, y, z, lente, tombo em graus], parts: [as mesmas linhas das peças da cena],
-//   models: [ { name, at: [x, y, z, r00..r22], scale, moves: { rótulo: [x, y, z] no quadro do modelo } } ], puffs: [ { at, size, color, alpha, glow } ] } ] }
+//   models: [ { name, at: [x, y, z, r00..r22], scale, moves: { rótulo: [x, y, z] no quadro do modelo } } ], puffs: [ { at, size, color, alpha, glow } ],
+//   tris: { v: [x, y, z, ...], c: [r, g, b, a, ...] } (de 0 a 1, um por vértice: o rastro e o adesivo das armas, sem luz) } ] }
 const film = { frames: [], group: new THREE.Group(), models: new Map(), mats: new Map(), lit: false };
 const roundGeos = new Map(); // as peças do boneco são sempre as mesmas: uma geometria por tamanho
 function roundGeo(p) {
@@ -1806,6 +1807,16 @@ window.frame = (i) => {
 		s.scale.setScalar(p.size);
 		s.renderOrder = 4;
 		film.group.add(s);
+	}
+	if (f.tris && f.tris.v.length) {
+		if (!film.flat) film.flat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
+		const geo = new THREE.BufferGeometry();
+		geo.setAttribute('position', new THREE.Float32BufferAttribute(f.tris.v, 3));
+		geo.setAttribute('color', new THREE.Float32BufferAttribute(f.tris.c, 4));
+		const m = new THREE.Mesh(geo, film.flat);
+		m.frustumCulled = false;
+		m.renderOrder = 5;
+		film.group.add(m);
 	}
 	// as luzes da cena, quadro a quadro: [x, y, z, cor, alcance, brilho]; sempre a mesma quantidade (o three recompila tudo se ela muda)
 	if (!film.lamps) film.lamps = Array.from({ length: Math.max(0, ...film.frames.map((g) => (g.lights || []).length)) }, () => {

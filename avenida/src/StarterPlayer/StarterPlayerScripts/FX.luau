@@ -14,6 +14,8 @@
 	SewerBurst e SkateTrail.
 	Corpo (F-7, o BodyAnim toca): Swing é o golpe de outro jogador (quem ataca já viu o seu na hora do clique); o Hit_Guard faz o
 	segurança mais perto bater; o Dizzy balança o segurança tonto (o dos jogadores segue o atributo Knocked, no BodyAnim).
+	Armas: Swing, Throw, Tracer e Hit_<arma> passam antes pelo FX.Weapon (WeaponFX.On, que o ClientMain põe aqui): ele desenha o de cada
+	arma quando ela chega no alvo. O que está aqui é o desenho simples, para quando ele não cuida.
 	Sirene (parte D, Task 9): as luzes da loja ficam vermelhas pelo alarme e voltam, um farol gira em cima da peça Alarm e
 	FX.AlarmedShops() diz as lojas com alarme (a borda vermelha da tela de quem está dentro, ShopAlarmEdge); veja o Siren abaixo.
 	Segurando E (parte D, Task 8): o RobberyFX pede o Tchaching a cada quarto, a Gaveta quando ela abre e as Notas (as notas voando da
@@ -47,6 +49,7 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 
 local FX = {}
+FX.Weapon = nil :: ((string, any, any) -> boolean)? -- quem desenha as armas (WeaponFX.On); true = ele cuida deste aviso
 
 local player = Players.LocalPlayer
 local F = Config.FX
@@ -1813,6 +1816,12 @@ local NO_TEMPLATE = { SkateTrail = true } -- fica ligado: o handler cuida do mod
 function FX.Play(name: string, at: any, extra: any)
 	if type(name) ~= "string" then
 		return
+	end
+	if FX.Weapon then
+		local ok, done = pcall(FX.Weapon, name, at, extra)
+		if ok and done then
+			return
+		end
 	end
 	local pos, part = resolve(at)
 	if not pos then

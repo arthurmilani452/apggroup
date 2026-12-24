@@ -471,7 +471,7 @@ local function applyHit(attacker: Player, attackerRoot: BasePart, weaponId: stri
 		hit = true
 	end
 	if hit then
-		effect("Hit_" .. (def.HitFx or weaponId), target.point)
+		effect("Hit_" .. (def.HitFx or weaponId), target.point, { by = attacker.Character, on = target.instance }) -- quem e em quem: só para o desenho
 	end
 	return hit
 end
@@ -533,9 +533,9 @@ local function doRanged(player: Player, character: Model, root: BasePart, weapon
 
 	local from = muzzlePosition(player, weaponId, origin)
 	if weaponId == "Chinelo" then
-		effect("Throw", from, { to = endPoint, weapon = weaponId }) -- o chinelo "volta para a mão": a ferramenta fica
+		effect("Throw", from, { to = endPoint, weapon = weaponId, by = character }) -- o chinelo "volta para a mão": a ferramenta fica
 	else
-		effect("Tracer", from, { to = endPoint, weapon = weaponId })
+		effect("Tracer", from, { to = endPoint, weapon = weaponId, by = character })
 	end
 
 	if result then

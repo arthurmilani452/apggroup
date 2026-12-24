@@ -1,11 +1,12 @@
 --[[
 	ArmIK: dobra o braço para a mão chegar num ponto (a gaveta do caixa, o pé de cabra), seja qual for o tamanho do boneco. Puro: só
 	CFrame e Vector3 (o Lune testa com o @lune/roblox). Quem usa: o BodyAnim, nas mãos que o RobberyFX pede.
-	  • ArmIK.Solve(upper, lower, target, side) -> (CFrame do ombro, CFrame do cotovelo)     os Transform das duas juntas
+	  • ArmIK.Solve(upper, lower, target, side, lean?) -> (CFrame do ombro, CFrame do cotovelo)     os Transform das duas juntas
 	        upper   do ombro ao cotovelo com o braço solto, visto da junta do ombro
 	        lower   do cotovelo à palma com o braço solto, visto da junta do cotovelo
 	        target  onde a palma tem de chegar, visto da junta do ombro; longe demais: o braço estica na direção dele
 	        side    1 = o braço direito, -1 = o esquerdo (o cotovelo aponta para fora e para baixo)
+	        lean    para que lado o cotovelo aponta, no lugar disso (as armas, Shared/WeaponMoves)
 	  • ArmIK.Leg(upper, lower, target, side) -> (CFrame do quadril, CFrame do joelho)       a mesma conta para a perna: do quadril ao
 	        joelho, do joelho ao tornozelo; o joelho aponta para a frente, um pouco para fora
 	  • ArmIK.Point(arm, target) -> CFrame do ombro     o braço de uma peça só (boneco R6), apontado para o ponto
@@ -56,8 +57,8 @@ local function solve(upper: Vector3, lower: Vector3, target: Vector3, lean: Vect
 	return top, middle
 end
 
-function ArmIK.Solve(upper: Vector3, lower: Vector3, target: Vector3, side: number): (CFrame, CFrame)
-	return solve(upper, lower, target, Vector3.new(side * 0.55, -0.8, 0.35), 1)
+function ArmIK.Solve(upper: Vector3, lower: Vector3, target: Vector3, side: number, lean: Vector3?): (CFrame, CFrame)
+	return solve(upper, lower, target, lean or Vector3.new(side * 0.55, -0.8, 0.35), 1)
 end
 
 function ArmIK.Leg(upper: Vector3, lower: Vector3, target: Vector3, side: number): (CFrame, CFrame)
