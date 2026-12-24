@@ -8,12 +8,14 @@
 	  • o cofre grande no palco, as pilhas de dinheiro que crescem com ele (atributo Vault do terreno) e pulam quando entra dinheiro, e os três
 	    troféus que mais valem (atributo Trophies, Shared/TrophyRules) girando nas redomas, com a plaquinha; o que falta é uma sombra com "?";
 	  • o que se mexe, pelo nome da peça: Gira_ (Girax_, Giraz_), Balanca_ e Pisca_. Um laço só, e parado em "menos movimento" ou gráficos leves;
-	  • quem invade entra de madrugada: as luzes caem e sobram a lanterna dele e o vermelho do alarme (que também pisca para o dono);
+	  • quem invade entra de madrugada: as luzes caem, o céu pintado do cenário escurece (o sol vira lua) e sobram a lanterna dele e o vermelho do
+	    alarme (que também pisca para o dono);
 	  • parede e teto na frente da câmera somem; gente que está dentro de outra casa não aparece flutuando no céu.
 	  HomeInside.Start()
 	  HomeInside.Frame(base) -> CFrame?          o quadro do salão dessa base (o do HomeLayout)
 	  HomeInside.Prepare(base, nível)            monta escondido, enquanto a porta abre (o HomeScene chama)
 	  HomeInside.Now() -> base?                  em qual salão a tela está
+	  HomeInside.Lantern(boneco, onde)           a lanterna de quem invade, na mão dele: { move(), drop() } (o HomeScene usa na porta da rua)
 	  Para outro módulo mostrar o salão com a pessoa na rua (a cena da máquina de dinheiro nova):
 	  HomeInside.Show(base, nível?) -> bool      põe na tela o salão dessa base, com o cofre, os troféus e a luz dele; false = não deu (a pessoa está dentro
 	                                             de outra casa). Quem chama termina com o Hide; esquecido, ele sai sozinho em Inside.Borrow segundos
@@ -54,15 +56,17 @@ local FOOT = 0.35 -- o pé do modelo Cofre: o centro dele fica 1,5 + isto acima 
 local player = Players.LocalPlayer
 
 type Mover = { part: BasePart, before: CFrame, after: CFrame, axis: Vector3, kind: string, phase: number }
-type Blinker = { parts: { BasePart }, colors: { Color3 }, materials: { Enum.Material }, phase: number, on: boolean }
+type Blinker = { parts: { BasePart }, colors: { Color3 }, materials: { Enum.Material }, phase: number, on: boolean, turn: number? } -- turn = 0 ou 1: reveza com a irmã
 type Lamp = { light: PointLight, bright: number }
+type Dusk = { part: BasePart, day: Color3, night: Color3 }
+export type Lantern = { character: Model, move: () -> (), drop: () -> () }
 type Pile = { at: CFrame, size: number, models: { [number]: Model }, shown: Model?, rel: { CFrame }, parts: { BasePart } }
 type Hero = { at: CFrame, big: number, item: string?, folder: Instance, parts: { BasePart }, rel: { CFrame }, base: CFrame, label: TextLabel, phase: number }
 type Room = {
 	index: number, level: number, plot: Instance, frame: CFrame, folder: Folder, raid: boolean, movers: { Mover }, blinkers: { Blinker }, lamps: { Lamp }, shows: { Lamp },
-	bulbs: Blinker,
+	bulbs: Blinker, dusk: { Dusk },
 	walls: { [string]: { BasePart } }, hidden: { [string]: boolean }, piles: { Pile }, heroes: { Hero }, vault: number, hopAt: number, hopHigh: number, alarm: { PointLight },
-	torch: SpotLight?, links: { RBXScriptConnection }, step: RBXScriptConnection?, t: number, still: boolean, tight: number,
+	torch: Lantern?, links: { RBXScriptConnection }, step: RBXScriptConnection?, t: number, still: boolean, tight: number,
 }
 
 local room: Room? = nil -- o salão na tela
@@ -190,6 +194,23 @@ local function sideOf(frame: CFrame, part: BasePart): string?
 	return nil
 end
 
+-- o que brilha no cenário e segue igual de madrugada: as luzes da cidade, a lua, as estrelas e o que tem dono (o que pisca e as lâmpadas)
+local BRIGHT = { "Pisca", "Luz", "Estrela", "Lua", "Janela", "Farol", "Ceu_Janela", "Ceu_Farol", "Ceu_Lua" }
+
+local function duskOf(part: BasePart): Dusk?
+	if part.Material ~= Enum.Material.Neon then
+		return nil
+	end
+	for _, name in BRIGHT do
+		if starts(part.Name, name) then
+			return nil
+		end
+	end
+	local day = part.Color
+	local r, g, b = Rules.Dusk(day.R, day.G, day.B, starts(part.Name, "Ceu"), I.Raid.Night)
+	return { part = part, day = day, night = Color3.new(r, g, b) }
+end
+
 -- as peças que se mexem, juntas pelo nome: as de cores diferentes da mesma coisa giram em volta do mesmo ponto. E as paredes de cada lado
 local function sortParts(target: Room, model: Model)
 	local groups: { [string]: { BasePart } } = {}
@@ -199,6 +220,10 @@ local function sortParts(target: Room, model: Model)
 			if side then
 				target.walls[side] = target.walls[side] or {}
 				table.insert(target.walls[side], part)
+			end
+			local dusk = duskOf(part)
+			if dusk then
+				table.insert(target.dusk, dusk)
 			end
 			local kind, name = string.match(part.Name, "^(%a+)_([^_]+)")
 			if kind == "Gira" or kind == "Girax" or kind == "Giraz" or kind == "Balanca" or kind == "Pisca" then
@@ -225,6 +250,10 @@ local function sortParts(target: Room, model: Model)
 				table.insert(one.colors, part.Color)
 				table.insert(one.materials, part.Material)
 			end
+			local twin, side = string.match(key, "^(.-)([AB])$")
+			if twin and groups[twin .. "A"] and groups[twin .. "B"] then -- Pisca_PistaA e Pisca_PistaB: uma acende quando a outra apaga
+				one.turn = if side == "A" then 0 else 1
+			end
 			table.insert(target.blinkers, one)
 			continue
 		end
@@ -245,7 +274,7 @@ local function sortParts(target: Room, model: Model)
 		end
 		local own = known[key] or extra[key]
 		if own then
-			point, axis = Vector3.new(own[1], own[2], own[3]), Vector3.new(own[4], own[5], own[6])
+			point, axis = Vector3.new(own[1], own[2], own[3]), Vector3.new(own[4], own[5], own[6]).Unit
 		end
 		for _, part in parts do
 			local rel = target.frame:ToObjectSpace(part.CFrame)
@@ -535,7 +564,7 @@ local function build(index: number, level: number): Room?
 	piece("Stand", "Block", Vector3.one * 0.2, Color3.new(), "SmoothPlastic", 1, frame * CFrame.new(0, 1, -20), folder) -- onde as lâmpadas ficam presas
 	local fresh: Room = {
 		index = index, level = level, plot = plot, frame = frame, folder = folder, raid = false, movers = {}, blinkers = {}, lamps = {}, shows = {}, bulbs = { parts = {}, colors = {}, materials = {}, phase = 0, on = true },
-		walls = {}, hidden = {}, piles = {}, heroes = {}, vault = math.huge, hopAt = 0, hopHigh = 0, alarm = {}, torch = nil, links = {}, step = nil, t = 0, still = false, tight = 0,
+		dusk = {}, walls = {}, hidden = {}, piles = {}, heroes = {}, vault = math.huge, hopAt = 0, hopHigh = 0, alarm = {}, torch = nil, links = {}, step = nil, t = 0, still = false, tight = 0,
 	}
 	local ready = FX.Prop("CasaDentro" .. level)
 	local scene: Model = ready or simpleRoom(level, frame)
@@ -724,6 +753,9 @@ local function dress(target: Room)
 		one.light.Brightness = one.bright * dim
 	end
 	light(target.bulbs, not target.raid)
+	for _, one in target.dusk do -- de madrugada o céu pintado escurece e o neon da casa cai
+		one.part.Color = if target.raid then one.night else one.day
+	end
 end
 
 local function alarmed(target: Room): boolean
@@ -772,7 +804,7 @@ local function step(target: Room, dt: number)
 			table.insert(frames, one.before * CFrame.fromAxisAngle(one.axis, angle) * one.after)
 		end
 		for _, one in target.blinkers do
-			light(one, (t + one.phase * 3) % (every[1] * (2 + one.phase)) > every[2])
+			light(one, if one.turn then t // every[1] % 2 == one.turn else (t + one.phase * 3) % (every[1] * (2 + one.phase)) > every[2])
 		end
 		for _, hero in target.heroes do
 			local at = heroFrame(hero, t)
@@ -797,27 +829,73 @@ local function step(target: Room, dt: number)
 			target.hopHigh = 0
 		end
 	end
+	if target.torch then
+		target.torch.move()
+	end
 	if #parts > 0 then
 		Workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 end
 
--- a lanterna de quem invade, presa no tronco
+-- a lanterna de quem invade: a luz, e na mão direita a peça com o facho que se vê no ar, apontadas para onde a pessoa vai. Quem pede
+-- chama move a cada quadro e drop no fim: o HomeScene na rua, o salão lá dentro
+function HomeInside.Lantern(character: Model, parent: Instance): Lantern?
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not (root and root:IsA("BasePart")) then
+		return nil
+	end
+	local T = S.Torch
+	local down = CFrame.Angles(math.rad(-T.Tilt), 0, 0)
+	local eye, spot = Instance.new("Attachment"), Instance.new("SpotLight")
+	eye.Name = "HomeTorch"
+	eye.CFrame = CFrame.new(T.At[1], T.At[2], T.At[3]) * down
+	spot.Face, spot.Color, spot.Range, spot.Brightness, spot.Angle, spot.Shadows = Enum.NormalId.Front, rgb(T.Color), T.Range, T.Brightness, T.Angle, false
+	spot.Parent = eye
+	eye.Parent = root
+	local hand = character:FindFirstChild("RightHand")
+	local arm = hand or character:FindFirstChild("Right Arm") -- o boneco antigo não tem mão: a ponta do braço
+	if not (arm and arm:IsA("BasePart")) then
+		return { character = character, move = function() end, drop = function()
+			eye:Destroy()
+		end }
+	end
+	local model = Instance.new("Model")
+	model.Name = "HomeLantern"
+	local grip = piece("Cabo", "Cylinder", Vector3.new(T.Body[2], T.Body[1], T.Body[1]), hex(0x2B2F4A), "SmoothPlastic", 0, arm.CFrame, model)
+	local glass = piece("Lente", "Cylinder", Vector3.new(T.Glass[2], T.Glass[1], T.Glass[1]), rgb(T.Color), "Neon", 0, arm.CFrame, model)
+	if not lowGfx() then
+		local from, to, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
+		to.Position = Vector3.new(T.Beam[3], 0, 0)
+		from.Parent, to.Parent = glass, glass
+		beam.Attachment0, beam.Attachment1 = from, to
+		beam.Width0, beam.Width1, beam.Segments, beam.FaceCamera = T.Beam[1], T.Beam[2], 1, true
+		beam.Color, beam.LightEmission, beam.LightInfluence = ColorSequence.new(rgb(T.Color)), 1, 0
+		beam.Transparency = NumberSequence.new(T.Beam[4], 1)
+		beam.Parent = glass
+	end
+	local tip = CFrame.new(0, if hand then 0 else -arm.Size.Y / 2, 0)
+	local back, front = CFrame.new(0, 0, -T.Body[2] * 0.2) * CFrame.Angles(0, math.pi / 2, 0), CFrame.new(0, 0, -T.Body[2] * 0.72) * CFrame.Angles(0, math.pi / 2, 0)
+	local function move()
+		local at = CFrame.new((arm.CFrame * tip).Position) * root.CFrame.Rotation * down
+		grip.CFrame, glass.CFrame = at * back, at * front
+	end
+	move()
+	model.Parent = parent
+	return { character = character, move = move, drop = function()
+		eye:Destroy()
+		model:Destroy()
+	end }
+end
+
 local function torch(target: Room)
 	local character = player.Character
-	local body = character and (character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso"))
-	if not target.raid or not body or (target.torch and target.torch.Parent == body) then
+	if not target.raid or not character or (target.torch and target.torch.character == character) then
 		return
 	end
 	if target.torch then
-		target.torch:Destroy()
+		target.torch.drop()
 	end
-	local T = S.Torch
-	local spot = Instance.new("SpotLight")
-	spot.Name = "HomeTorch"
-	spot.Face, spot.Color, spot.Range, spot.Brightness, spot.Angle, spot.Shadows = Enum.NormalId.Front, rgb(T.Color), T.Range, T.Brightness, T.Angle, false
-	spot.Parent = body
-	target.torch = spot
+	target.torch = HomeInside.Lantern(character, target.folder)
 end
 
 ---------------------------------------------------------------------
@@ -839,7 +917,7 @@ local function close()
 		old.step = nil
 	end
 	if old.torch then
-		old.torch:Destroy()
+		old.torch.drop()
 		old.torch = nil
 	end
 	old.folder.Parent = nil

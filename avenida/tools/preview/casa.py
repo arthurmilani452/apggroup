@@ -7,7 +7,8 @@ Fotos e filme de estudo da cena de entrar em casa (Config.Home.Scene) e do salã
         [--hora=18] [--nome=saida] [--modelo] [--lingua=pt] [--limpa]
         segundos desde o pedido aceito (0); de --tempo em diante já é o salão. --volta = não é a primeira visita; --modelo = o CasaDentro<n> do Blender
     python3 avenida/tools/preview/casa.py mapa.json <pasta> --salao=x,y,z:x,y,z[:lente] [--nivel=1]      só o salão, dessa câmera (no quadro dele)
-    python3 avenida/tools/preview/casa.py mapa.json <pasta> --filme [--fps=24] [--partes=3]                o filme (.mp4), com os sons do jogo
+    python3 avenida/tools/preview/casa.py mapa.json <pasta> --filme [--fps=24] [--trecho=a:b] [--partes=3] [--guarda=pasta]      o filme (.mp4), com os
+        sons do jogo; --guarda = os quadros crus ficam na pasta, e o filme que parou no meio continua de onde estava
 
 É ESTUDO DE COMPOSIÇÃO: o boneco é de peças redondas (no jogo é o avatar de quem joga), a luz é a da prévia e o que é da tela (a passagem, o nome) é
 desenhado por cima, com as mesmas contas (casa.luau lê o HomeSceneRules). A prova é no Roblox.
@@ -16,6 +17,7 @@ import json
 import math
 import os
 import random
+import re
 import subprocess
 import sys
 import tempfile
@@ -75,6 +77,12 @@ def facts(name):
     return found or {}
 
 
+def neon(level):
+    """As peças de neon do cenário do Blender (nome e cor, sem o _Neon do fim), lidas do próprio .fbx."""
+    with open(os.path.join(OUT, "CasaDentro%d.fbx" % level), "rb") as f:
+        return sorted({v.decode() for v in re.findall(rb"([A-Za-z0-9]+(?:_[A-Za-z0-9]+)*_[0-9A-F]{6})_Neon", f.read())})
+
+
 def moving(level, data, t):
     """O que gira e balança no cenário do Blender, como o HomeInside: pelo nome da peça."""
     out, I = [], data["fixed"]["inside"]
@@ -91,14 +99,14 @@ def machine(layout):
     return layout.get("Machine") or {"X": 18.2, "Z": -23.5, "Yaw": 180, "Scale": 0.76}
 
 
-def dress(data, heroes, level, model, t, behind=False):
+def dress(data, heroes, level, model, t, behind=False, raid=False):
     """O que o HomeInside põe no salão: o cofre, as pilhas, os pedestais com os troféus e a estante. behind = a câmera está atrás da parede da porta."""
     L, swaps, parts, lights = data["fixed"]["layout"], [], [], []
 
     def put(name, cf, scale=1, colors=None, alphas=None, moves=None):
         swaps.append(dict(name=name, model="Casa/%d" % len(swaps), pos=cf[:3], rot=cf[3:], yaw=0, scale=scale, colors=colors or {}, alphas=alphas or {}, moves=moves or []))
     if model:
-        put("CasaDentro%d" % level, place(0, 0, 0), alphas={"Frente": 1} if behind else {}, moves=moving(level, data, t))
+        put("CasaDentro%d" % level, place(0, 0, 0), colors=data["dusk"] if raid else {}, alphas={"Frente": 1} if behind else {}, moves=moving(level, data, t))
     v = L["Vault"]
     put("Cofre", place(v["X"], L["Stage"]["Top"] + 1.85 * v["Scale"], v["Z"]), v["Scale"])
     for i, (x, z) in enumerate(L["Piles"]):
@@ -330,9 +338,6 @@ def outside(row, data, home, sizes, pose, raid, door_colors, locks, cam):
     root = mul(at, place(row["x"], abertura.HIP, row["z"], 0, 0))
     shape, _ = abertura.body(dict(who="Robber", bare=not raid), root, pose["parts"], sizes)
     parts += shape
-    if raid:  # a lanterna na mão e o facho dela
-        hand = mul(root, pose["parts"]["RightHand"])
-        parts.append(abertura.part(5, mul(hand, place(0, -0.35, -0.2, 90)), (0.34, 1.1, 0.34), "2B2F4A", radius=0.1))
     if row.get("key", 1) < 1 and not raid:
         cf = mul(at, place(1.5, 3.3, 0, 0, 0, -90 * row["key"]))
         parts.append(abertura.part(5, mul(cf, place(0, 0, 0.2)), (0.14, 0.14, 0.9), "FFC83D", "Metal", radius=0.05))
@@ -342,11 +347,21 @@ def outside(row, data, home, sizes, pose, raid, door_colors, locks, cam):
     fov = 70 + (e[6] - 70) * smooth(lead)
     out = dict(pos=mul(at, place(*pos))[:3], look=mul(at, place(*look))[:3], fov=fov, roll=e[7] * smooth(lead), parts=parts, swaps=swaps, lights=lights, puffs=puffs, cones=[], spots=[])
     if raid:
-        a = mul(hand, place(0, -0.9, -0.3))[:3]
-        b = mul(at, place(0.4, 2.2, -4))[:3]
-        out["cones"].append({"from": a, "to": b, "r0": 0.15, "r1": 1.5, "color": "FFF4D6", "alpha": 0.16, "end": 0.2})
-        out["spots"].append({"from": a, "to": b, "color": "FFF4D6", "power": 60, "angle": 22})
+        lantern(out, root, pose, fixed["scene"]["Torch"])
     return out
+
+
+def lantern(frame, root, pose, T):
+    """A lanterna de quem invade, como a do HomeInside.Lantern: a peça na mão direita, o facho e a luz, para onde a pessoa vai."""
+    body = mul(root, [*T["At"], *angles(-T["Tilt"], 0, 0)])
+    hand = [*mul(root, pose["parts"]["RightHand"])[:3], *body[3:]]
+    long, color = T["Body"][1], rgb(T["Color"])
+    frame["parts"].append(abertura.part(2, mul(hand, place(0, 0, -long * 0.2, 0, 90)), (long, T["Body"][0], T["Body"][0]), "2B2F4A"))
+    frame["parts"].append(abertura.part(2, mul(hand, place(0, 0, -long * 0.72, 0, 90)), (T["Glass"][1], T["Glass"][0], T["Glass"][0]), color, "Neon", 0, 0))
+    w0, w1, far, alpha = T["Beam"]
+    a, b = mul(hand, place(0, 0, -long * 0.85))[:3], mul(hand, place(0, 0, -long * 0.72 - far))[:3]
+    frame["cones"].append({"from": a, "to": b, "r0": w0 / 2, "r1": w1 / 2, "color": color, "alpha": 1 - alpha, "end": 0})
+    frame["spots"].append({"from": body[:3], "to": mul(body, place(0, 0, -T["Range"]))[:3], "color": color, "power": 7 * T["Brightness"], "angle": T["Angle"] / 2})
 
 
 def smooth(t):
@@ -357,7 +372,7 @@ def smooth(t):
 def inside(row, data, heroes, sizes, pose, opts, camera=None):
     e = camera or row["eye"]
     behind = e[2] >= -data["fixed"]["inside"]["Wall"]
-    swaps, parts, lights = dress(data, heroes, opts["level"], opts["model"], row["t"], behind)
+    swaps, parts, lights = dress(data, heroes, opts["level"], opts["model"], row["t"], behind, opts["kind"] == "Raid")
     root = place(row["x"], abertura.HIP, row["z"], 0, 0)
     raid = opts["kind"] == "Raid"
     if camera is None:
@@ -371,9 +386,8 @@ def inside(row, data, heroes, sizes, pose, opts, camera=None):
     if raid:
         dim = data["fixed"]["inside"]["Raid"]["Dim"]
         frame["lights"] = [[*v[:5], v[5] * dim] for v in lights] + [[-20, 15, -36, 0xFF2C28, 40, 1.8 if row["red"] else 0.05], [20, 15, -14, 0xFF2C28, 40, 1.6 if row["red"] else 0.05]]
-        a, b = [0.9, 3.6, -6.2], [0, 3.4, -39]
-        frame["spots"].append({"from": a, "to": b, "color": "FFF4D6", "power": 420, "angle": 19})
-        frame["cones"].append({"from": a, "to": [0, 3.4, -30], "r0": 0.3, "r1": 8, "color": "FFF4D6", "alpha": 0.05, "end": 0.0})
+        if camera is None:
+            lantern(frame, root, pose, data["fixed"]["scene"]["Torch"])
     return frame
 
 
@@ -440,15 +454,17 @@ def main(args):
         sizes = json.load(f)["parts"]
     name = flags.get("nome", "%s%d" % (kind.lower(), level))
     with tempfile.TemporaryDirectory() as tmp:
-        ask = dict(kind=kind, time=walk, first=not opts["back"], **{"from": [2.4, 7.5]}, back=12.5, level=level, times=times, w=w, h=h, locks=sum(1 for v in locks if v[0] != "TravaVazia"))
+        ask = dict(kind=kind, time=walk, first=not opts["back"], **{"from": [2.4, 7.5]}, back=12.5, level=level, neon=neon(level) if opts["model"] else [], times=times, w=w, h=h, locks=sum(1 for v in locks if v[0] != "TravaVazia"))
         data = abertura.lune("casa", ask, tmp)
         heroes = hero_items(data, ["Skate", "Lampiao"][:0] or flags.get("herois", "Coroa,Trofeu,Colar").split(",")) if flags.get("herois") else []
         poses = []
         for r in data["rows"]:
             moving = r["where"] == "fora"
             speed = 2 * math.pi * 1.25
-            if kind == "Raid" and moving:
+            if kind == "Raid" and (moving or r["after"] < data["fixed"]["open"]):  # agachado até a passagem acabar de abrir; depois, na ponta dos pés
                 poses.append(dict(base=abertura.STAND, clip="HomeSneak", t=max(r["t"], 0) % 0.72))
+            elif kind == "Raid":
+                poses.append(dict(base=abertura.STAND, clip="TipToe", t=(r["after"] - data["fixed"]["open"]) * 1.2 % 1))
             else:
                 p = dict(base=walk_pose(r["t"] * speed, 1 if moving else 0))
                 if moving and r["t"] >= 0:
@@ -466,8 +482,9 @@ def main(args):
             f = inside(r, data, heroes, sizes, posed[i], opts, camera) if r["where"] == "dentro" else outside(r, data, home, sizes, posed[i], kind == "Raid", door_colors, locks, cam)
             f["name"] = "%s_%04d" % (name, i)
             groups[r["where"]].append((r, f))
-        shots = os.path.join(tmp, "q")
-        os.makedirs(shots)
+        shots, done = flags.get("guarda") or os.path.join(tmp, "q"), os.path.join(tmp, "pronto")
+        os.makedirs(shots, exist_ok=True)
+        os.makedirs(done)
         jobs = []
         for where, rows in groups.items():
             if not rows:
@@ -500,15 +517,15 @@ def main(args):
                 if "limpa" not in flags and "salao" not in flags:
                     photo = overlay(photo, r, data, f, home, opts)
                 if film:
-                    photo.save(path)
+                    photo.save(os.path.join(done, f["name"] + ".png"))
                 else:
                     target = os.path.join(folder, f["name"] + ".png")
                     photo.save(target)
                     files.append(target)
         if film:
             target, wav = os.path.join(folder, name + ".mp4"), os.path.join(tmp, "som.wav")
-            sound = ["-i", wav] if soundtrack(kind, walk, times[0], len(times) / fps, wav) else []
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(shots, name + "_%04d.png"), *sound, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "19",
+            sound = ["-i", wav] if soundtrack(data["beats"], times[0], len(times) / fps, wav) else []
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(done, name + "_%04d.png"), *sound, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "19",
                             *(["-c:a", "aac", "-b:a", "160k"] if sound else []), "-movflags", "+faststart", target], check=True)
             print(target, len(times), "quadros")
         else:
@@ -525,19 +542,23 @@ def walk_pose(phase, amount):
     }
 
 
-def soundtrack(kind, walk, start, length, wav):
-    beats = []
-    if kind == "Own":
-        beats = [dict(kind="Hit_PeDeCabra", t=walk * 0.12, speed=1.7, volume=0.35), dict(kind="Pistons", t=walk * 0.16, speed=1.05, volume=0.75), dict(kind="Hit_TacoMadeira", t=walk * 0.4, speed=0.7, volume=0.8),
-                 dict(kind="LevelUp", t=walk + 0.05, speed=0.8, volume=0.5), dict(kind="Notas", t=walk + 0.5, speed=1, volume=0.5)]
-    else:
-        beats = [dict(kind="Hit_PeDeCabra", t=0.02, speed=0.45, volume=0.6), dict(kind="Hit_TacoMadeira", t=walk * 0.35, speed=0.5, volume=0.5), dict(kind="Decoder", t=walk * 0.6, speed=0.7, volume=0.5)]
-    try:
-        roubo.soundtrack([dict(b, t=b["t"] - start) for b in beats], length, wav)
-        return True
-    except Exception as e:  # noqa: BLE001  o filme sai mudo, mas sai
-        print("sem som:", e)
+def soundtrack(beats, start, length, wav):
+    """Os sons do jogo na hora deles (os números vêm do Config, pelo casa.luau); o de fundo do lugar entra devagar e toca até o fim."""
+    calls, chains = [], []
+    for b in beats:
+        path = os.path.join(roubo.SONS, (roubo.FILES.get(b["name"]) or b["name"].replace("som_", "")) + ".ogg")
+        ms = max(0, int((b["t"] - start) * 1000))
+        if not os.path.exists(path):
+            print("sem o som", b["name"])
+        elif ms < length * 1000:
+            calls += (["-stream_loop", "-1"] if b["loop"] else []) + ["-i", path]
+            chains.append("[%d:a]aresample=44100,asetrate=%d,aresample=44100,aformat=channel_layouts=stereo,volume=%.3f%s,adelay=%d|%d[s%d]" % (
+                len(chains), 44100 * b["speed"], b["volume"], ",afade=t=in:d=0.7" if b["loop"] else "", ms, ms, len(chains)))
+    if not chains:
         return False
+    mix = ";".join(chains) + ";" + "".join("[s%d]" % i for i in range(len(chains))) + "amix=inputs=%d:normalize=0,alimiter=limit=0.9,apad,atrim=0:%.3f[out]" % (len(chains), length)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *calls, "-filter_complex", mix, "-map", "[out]", "-ac", "2", wav], check=True)
+    return True
 
 
 if __name__ == "__main__":
