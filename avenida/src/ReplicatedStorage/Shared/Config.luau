@@ -328,7 +328,9 @@ Config.PlotLook = {
 			[9] = { { -9.7, -5, 8.2, 4.1 } }, -- cofre
 			[10] = { { -5.9, -5, 7.4, 2.7 } }, -- disco voador
 			[11] = { { -10.3, -5, 7.6, 3.9 } }, -- ouro
+			[12] = { { -10.3, -5, 9, 3.7 } }, -- diamante
 			[13] = { { -10.6, -5, 8, 3.6 } }, -- vulcão
+			[14] = { { -10.6, -5, 11, 2.9 }, { -8.8, -7, 8.8, 4.6 } }, -- foguete: o casco, e os propulsores do lado
 			[15] = { { -10.4, -5, 6.5, 3.4 }, { -9, -5.6, 11, 1.5 } }, -- dragão: o peito, e o pescoço com a cabeça
 		},
 		-- a tela do painel (parte D, Task 6): o SurfaceGui TreadmillScreen da Console, na placa ScreenBoard em cima do painel,
@@ -1865,6 +1867,22 @@ Config.FX.Treadmill.New = {
 		Puffs = { { "Brilho", { -7.3, 9.6, 0 }, 1.5, 7 }, { "Brilho", { -9.8, 8, -4.5 }, 0.8, 4 }, { "Brilho", { 0.7, 1.6, -5.5 }, 0.8, 3 }, { "Brilho", { -0.9, 1.6, 5.7 }, 0.8, 4 } },
 		Loose = { { N = 8, Calm = 2, At = { -7.4, 9, 0 }, Mix = { 0.4, 0.2, 2.2 }, Fly = { -1.6, 7.5, 0 }, Fall = -24, Life = 0.9, Size = 0.5, Color = { 255, 214, 92 }, Alpha = 0, Piece = "Moeda", Scale = 0.75 } },
 	},
+	-- diamante: a rainha do Carnaval pisca para a praça e olha de lado, o cocar de penas balança, a mão do espelho vai e vem e o salto bate o pé;
+	-- o chihuahua treme na bolsa e as estrelas de brilho piscam; beijinhos cor-de-rosa voando
+	[12] = {
+		Effect = "Esteira_Diamante",
+		Movers = {
+			Penas = { At = { -7.9, 9.7, 0 }, Axis = { 1, 0, 0 }, Swing = 4, Rate = 0.5, Calm = 0.65 },
+			Espelho = { At = { -8.2, 7.4, 3.1 }, Axis = { 1, 0, 0 }, Swing = 9, Rate = 0.45, Calm = 0.6 },
+			Olhar = { At = { -10.4, 7.35, -1.25 }, Axis = { 0, 0, 1 }, Slide = 0.13, Rate = 0.28, Calm = 0.9 },
+			Perna = { At = { -8.1, 4.9, -0.8 }, Axis = { 1, 0, 0 }, Swing = 9, Rate = 1.1, Calm = 0.25 },
+			Cao = { At = { -0.7, 1.6, -5.6 }, Axis = { 0, 1, 0 }, Swing = 6, Snap = 15, Calm = 0.3 },
+			BrilhoA = { At = { -10.2, 9.55, -2.9 }, Axis = { 1, 0, 0 }, Spin = 1.4, Flicker = 3 },
+			BrilhoB = { At = { -9.7, 5.35, 2.9 }, Axis = { 1, 0, 0 }, Spin = -1.1, Flicker = 2.4 },
+		},
+		Puffs = { { "Brilho", { -8, 9.6, 0 }, 2, 10 }, { "Brilho", { -2.9, 1.8, 5.8 }, 0.8, 4 }, { "Brilho", { 1.7, 2.6, 5.6 }, 0.5, 3 } },
+		Loose = { { N = 7, Calm = 2, At = { -10.4, 6, 0.2 }, Mix = { 0.2, 0.3, 1.2 }, Fly = { -2.4, 4.5, 0 }, Fall = -6, Life = 1, Size = 0.34, Color = { 255, 120, 184 }, Alpha = 0.1 } },
+	},
 	-- vulcão: resmunga com o queixo e as sobrancelhas, bate os braços de pedra um de cada vez, as labaredas sobem e descem na cratera, a lava anda
 	-- nas canaletas e a gotinha pula; fumaça e bolas de lava voando
 	[13] = {
@@ -1887,6 +1905,24 @@ Config.FX.Treadmill.New = {
 			{ N = 4, Calm = 1, At = { -7.75, 8.8, 0 }, Mix = { 0.6, 0.2, 0.6 }, Fly = { -3, 12, -4.2 }, Fall = -24, Life = 1.05, Size = 0.46, Color = { 255, 186, 60 }, Alpha = 0 },
 			{ N = 3, Calm = 1, At = { -7.75, 8.8, 0 }, Mix = { 0.6, 0.2, 0.6 }, Fly = { 1, 10.5, 5.2 }, Fall = -24, Life = 1.1, Size = 0.5, Color = { 255, 122, 34 }, Alpha = 0 },
 		},
+	},
+	-- foguete: o caramelo balança a cabeça na escotilha com a língua batendo, o planetinha dá a volta no bico, a ponte da torre recolhe e volta, a
+	-- bandeira da pata abana, a antena procura sinal e o botão vermelho afunda; fumaça da decolagem e fogo nos bocais
+	[14] = {
+		Effect = "Esteira_Foguete",
+		Movers = {
+			Cao = { At = { -9.4, 6.9, 0 }, Axis = { 1, 0, 0 }, Swing = 6, Rate = 0.6, Calm = 0.6 },
+			Lingua = { At = { -11.2, 7.25, 0.12 }, Axis = { 1, 0, 0 }, Swing = 12, Rate = 1.6, Calm = 0.4 },
+			Orbita = { At = { -7.9, 12, 0 }, Axis = { 0.17006, 0.980343, 0.100035 }, Spin = 0.8 },
+			Ponte = { At = { -6, 8.6, -4.9 }, Axis = { 0, 1, 0 }, Swing = 22, Rate = 0.14, Calm = 0.6 },
+			Botao = { At = { -4.3, 3.3, 0 }, Axis = { 0, 1, 0 }, Slide = 0.14, Rate = 0.8, Calm = 0.6 },
+			Bandeira = { At = { -2.9, 3.6, 5.8 }, Axis = { 0, 1, 0 }, Swing = 14, Rate = 0.7, Calm = 0.5 },
+			Prato = { At = { -1.2, 2, -5.7 }, Axis = { 0, 1, 0 }, Swing = 38, Rate = 0.16, Calm = 0.8 },
+		},
+		Puffs = {
+			{ "Fumaca", { -9.6, 0.9, 0 }, 1.5, 10 }, { "Fumaca", { -8.3, 0.9, 4.3 }, 0.8, 6 }, { "Fumaca", { -8.3, 0.9, -4.3 }, 0.8, 6 }, { "Faisca", { 5.9, 0.6, 3.2 }, 0, 8 }, { "Faisca", { 5.9, 0.6, -3.2 }, 0, 8 },
+		},
+		Loose = { { N = 8, Calm = 2, At = { -7.9, 2.2, 0 }, Mix = { 0.9, 0.2, 0.9 }, Fly = { -1.2, -2.4, 0 }, Fall = 0, Life = 0.6, Size = 0.3, Color = { 255, 170, 60 }, Alpha = 0.1 } },
 	},
 	-- dragão: a boca abre e fecha, as asas batem juntas, o rabo abana, o ovo treme com o filhote e a pedra do tesouro gira; fumaça nas ventas e, com alguém
 	-- correndo, fogo
@@ -2693,7 +2729,9 @@ Config.Models = {
 	EsteiraNova9 = 0,
 	EsteiraNova10 = 0,
 	EsteiraNova11 = 0,
+	EsteiraNova12 = 0,
 	EsteiraNova13 = 0,
+	EsteiraNova14 = 0,
 	EsteiraNova15 = 0,
 	Estilingue = 107668064787151,
 	EstrelaPancada = 0,
