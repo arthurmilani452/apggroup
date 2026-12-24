@@ -77,6 +77,9 @@ for n = 1, 15 do
 	table.insert(RUNTIME, "Esteira" .. n) -- a esteira de cada nível (Shared/TreadmillLook)
 	table.insert(RUNTIME, "Maquina" .. n) -- a máquina de dinheiro de cada nível (Shared/MintLook)
 end
+for _, name in { "ArvoreFlorida", "Banco", "BoiaPato", "CadeiraPraia", "Flores", "FonteNobre", "GuardaSol", "TopiariaBola", "TufoFlores", "Vaso" } do
+	table.insert(RUNTIME, name) -- o cantinho do quintal, com a máquina dentro de casa (Config.PlotLook.Corner)
+end
 for _, name in RUNTIME do
 	if fbx and fs.isFile(fbx .. "/" .. name .. ".fbx") then
 		local m = roblox.Instance.new("Model")
@@ -332,6 +335,16 @@ for _, plot in plots:GetChildren() do
 			for _, child in mint and mint:GetChildren() or {} do
 				if child:GetAttribute("Stage") ~= nil then
 					swap(child.Name, child, "Mint/" .. child.Name, {}, {})
+					swaps[#swaps].scale = mint:GetAttribute("Scale") or 1
+				end
+			end
+			local corner, thing = built:FindFirstChild("Corner"), 0
+			for _, child in corner and corner:GetChildren() or {} do
+				if child:IsA("Model") then
+					thing += 1
+					local row = Config.PlotLook.Corner
+					swap(child.Name, child, "Corner/" .. thing, {}, row.Clear)
+					swaps[#swaps].scale = row.Houses[data.House].Items[thing][5]
 				end
 			end
 			-- a porta da casa e as travas (os pistões): aberta, como o DoorFX deixa na tela

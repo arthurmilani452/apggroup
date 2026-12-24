@@ -9,6 +9,7 @@
 	Fecha sozinho se o jogador sair do terreno. O servidor confere tudo de novo (Buy).
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -50,6 +51,9 @@ local state: { Shell: PanelKit.PanelShell, Rows: { RowUi }, Vault: TextLabel, Fi
 
 local function insideOwnPlot(snapshot: any): boolean
 	local index = if type(snapshot) == "table" then snapshot.PlotIndex else nil
+	if index ~= nil and Players.LocalPlayer:GetAttribute("HomeIn") == index then
+		return true -- dentro da casa dele (o salão fica fora da caixa do terreno)
+	end
 	local plots = workspace:FindFirstChild("Plots")
 	local plot = if type(index) == "number" and index > 0 and plots then plots:FindFirstChild("Plot" .. index) else nil
 	local box = plot and plot:FindFirstChild("Bounds")

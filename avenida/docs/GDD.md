@@ -93,7 +93,7 @@ A casa dá as **vagas de pistão** e o **tamanho do cofre**. O tamanho do cofre 
 | 5 | Mansão (depois) | 5 | 30 min | $20M |
 | 6 | Bunker de Luxo (depois) | 6 | 45 min | $200M |
 
-A casa tem **uma porta**, que é por onde se entra. O **cofre** fica lá dentro. O visual muda a cada nível: maior, outro material, segundo andar no 4.
+A casa tem **uma porta**, sempre fechada. Apertar **ENTRAR** leva para o **salão** daquela casa, um lugar grande só dela, com o **cofre** no palco do fundo e a parede dos troféus. Para sair, é andar até a porta de dentro (ou apertar SAIR): a pessoa volta para a frente da casa. O visual muda a cada nível, por fora (maior, outro material, segundo andar no 4) e por dentro.
 
 ### 5.2 Cercado
 O cercado rodeia o terreno e tem **um portão** na frente.
@@ -183,12 +183,12 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
    - Os pontos tirados somam entre invasores: dois jogadores podem abrir a mesma porta juntos.
    - Se ninguém terminar um decodificador por **45 s**, o progresso zera.
    - O dono recebe o alarme quando o primeiro decodificador começa.
-3. **Porta aberta.** Com pontos tirados ≥ segurança, os pistões recuam e a porta abre por **25 s** para todo mundo.
+3. **Porta destrancada.** Com pontos tirados ≥ segurança, os pistões recuam e por **25 s** qualquer um pode entrar: no lugar do decodificador aparece **INVADIR**, que leva para o salão. A porta continua fechada para quem olha da rua. No fim do tempo, quem é de fora e ainda está lá dentro volta para a frente da porta, com o malote que tiver.
    - Casa com segurança 0 (sem pistão) tem a porta sempre destrancada para invasores. Mesmo assim o roubo só vale se a base não estiver protegida.
-4. **Cofre.** O invasor segura E no cofre por **3 s** e sai com um **malote de 40%** do cofre naquele momento. O valor sai do cofre na hora.
+4. **Cofre.** No salão, o invasor segura E no cofre por **3 s** e sai com um **malote de 40%** do cofre naquele momento. O valor sai do cofre na hora.
    - Cada invasor pega um malote por abertura. Um segundo invasor pega 40% do que sobrou.
    - Cofre abaixo de $10 não dá malote **(decisão minha)**.
-   - Enquanto um decodificador está trabalhando ou a porta está aberta, o cofre fica **trancado pelo alarme**: nem o dono consegue recolher **(decisão minha)**. Sem isso, o dono esvaziaria o cofre antes do invasor e a invasão nunca daria nada.
+   - Enquanto um decodificador está trabalhando ou a porta está destrancada, o cofre fica **trancado pelo alarme**: nem o dono consegue recolher **(decisão minha)**. Sem isso, o dono esvaziaria o cofre antes do invasor e a invasão nunca daria nada.
 5. **Fuga.** Ver o malote (seção 8).
 6. **Depois.** Quando a porta fecha, os pistões voltam e o progresso zera. Se alguém levou malote nessa abertura, a vítima fica **3 min protegida**: nesse tempo o portão não toma dano e a porta não aceita decodificador.
 
