@@ -102,6 +102,30 @@ def test_o_helicoptero_nao_encosta_em_nada():
         assert number("High", under) - below > top, f"o saco encosta em {name}, no meio da zona"
 
 
+def test_o_pastel_queimado_passa_ao_lado_do_letreiro():
+    """do tacho, no telhado da Pastelaria, até a avenida (a conta do ClimaFX: cai a 70): ele não atravessa o letreiro, a parede nem o boneco inflável
+    do item dourado (Config.Loot.Shine.Street: 15 de altura, a boia com 6,6 de raio)"""
+    stove, burnt = CLIMA[CLIMA.index("Stove = {"):], CLIMA[CLIMA.index("Burnt = {"):]
+    x0, y0, z0 = (float(v) for v in re.search(r"At = \{ ([\d.]+), ([\d.]+), ([\d.]+) \}", stove).groups())
+    a, b, c, d = (float(v) for v in re.search(r"To = \{ X = \{ ([\d.]+), ([\d.]+) \}, Z = \{ (-?[\d.]+), ([\d.]+) \}", burnt).groups())
+    time, half = number(r"\bTime", burnt), number("Size", burnt) / 2
+    near = [q for q in every_box() if q[1] > 130 and q[0] < 240 and q[3] > 12 and q[2] < 45 and q[6] > 17]
+    assert any("Placa" in q[4] or "Sign" in q[4] for q in near), "o letreiro está na conta"
+    gx, gy, gz = (float(v) for v in re.search(r"Pastelaria = \{ Roof = \{ ([\d.]+), ([\d.]+), ([\d.]+) \}, Board", CONFIG).groups())
+    near.append((gx - 6.6, gx + 6.6, gz - 6.6, gz + 6.6, "o boneco inflável", gy, gy + 15))
+    for i in range(9):
+        for to_z in (c, 0, d):
+            to_x = a + (b - a) * i / 8
+            for k in range(1, 90):
+                t = time * k / 90
+                x, z = x0 + (to_x - x0) * t / time, z0 + (to_z - z0) * t / time
+                y = y0 + ((0.2 - y0) / time + 35 * time) * t - 35 * t * t
+                if z < 14:
+                    break
+                hit = [q[4] for q in near if q[0] - half < x < q[1] + half and q[2] - half < z < q[3] + half and q[5] - half < y < q[6] + half]
+                assert not hit or t < 0.12, f"em {x:.0f}, {y:.0f}, {z:.0f} ele encosta em {hit}"
+
+
 def test_modelos():
     stats = {m["name"]: m for m in json.loads((ROOT / "art/blender/out/models.json").read_text())}
     candle, bag = stats["VelaGarrafa"], stats["SacoRasgado"]

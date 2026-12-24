@@ -5,6 +5,7 @@
 	  - RobberyRules.ArmPose(t): os ângulos dos ombros (direito, esquerdo) de 0 ao Config.RobberyFX.Reach, vai e volta sem
 	    pulo e volta ao começo a cada ciclo (o começo é o braço solto, o mesmo da volta quando o HeldBy zera);
 	  - RobberyRules.Bills(lowGfx): as notas de cada quarto (gráficos baixos: metade);
+	  - RobberyRules.Films(robbed, last, every) e Walked(since, now, nudge): em qual roubo a câmera de cinema passa, e quando andar corta a cena;
 	  - Config.RobberyFX, os sons Tchaching, Gaveta e Notas com ID e sem a tremida padrão (tocam a cada quarto);
 	  - o servidor, pelo texto do código: o HeldBy do LootItem (Game/Loot, como o do Register no Game/Shops) e a escala do clone
 	    do caixa (atributo Scale do Caixa3D, Shops.dressRegister), que multiplica a distância da gaveta;
@@ -33,6 +34,26 @@ return function(t)
 	t.eq(X.DrawerOut, 0.8, "DrawerOut")
 	t.eq(X.Bills, 8, "Bills")
 	t.eq(X.RingRadius, 2.6, "RingRadius")
+
+	-------------------------------------------------------------------
+	-- RobberyRules.Films e Walked (a cena do roubo)
+	-------------------------------------------------------------------
+	local S = X.Scene
+	t.check(R.Films(0, nil, S.Every.Register), "caixa: a câmera no 1º roubo")
+	t.check(R.Films(1, 0, S.Every.Register) and R.Films(7, 6, S.Every.Register), "caixa: a câmera em todo roubo da loja")
+	t.check(not R.Films(1, 0, 3) and R.Films(2, 0, 3), "1 em cada 3: o seguinte não, o outro sim")
+	t.check(R.Films(3, nil, 3), "a câmera que o perigo não deixou passar fica para o próximo roubo")
+	local order = { "Lendario", "Epico", "Raro", "Comum" }
+	for i, rarity in order do
+		t.check(type(S.Every[rarity]) == "number" and S.Every[rarity] >= 1 and S.Every[rarity] % 1 == 0, "vitrine " .. rarity .. ": de quantos em quantos roubos")
+		t.check(i == 1 or S.Every[rarity] >= S.Every[order[i - 1]], "quanto mais raro o item, mais vezes a câmera passa (" .. rarity .. ")")
+	end
+	for rarity in Config.Loot.Hold do
+		t.check(S.Every[rarity] ~= nil, "a raridade " .. rarity .. " tem a sua vez na câmera")
+	end
+	t.check(not R.Walked(nil, 10, S.Nudge), "parada não corta a cena")
+	t.check(not R.Walked(10, 10 + S.Nudge - 0.01, S.Nudge) and R.Walked(10, 10 + S.Nudge, S.Nudge), "um toque no direcional não corta, andar corta")
+	t.check(S.Nudge < S.Wait and S.Danger > Config.GuardAI.AttackReach, "o toque é mais curto que a espera, e a câmera volta antes de o policial alcançar")
 
 	-------------------------------------------------------------------
 	-- RobberyRules.Quarter
