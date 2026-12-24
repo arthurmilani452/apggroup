@@ -213,6 +213,8 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 | 4 Cidade Neon | Arcade | 4,8 s | Pé de Cabra | $4,4K | Comum 15%, 2 Peças 60% | 90 s |
 | 5 Bairro Nobre | Relojoaria | 6 s | Estilingue | $22K | Comum 20% | 2 min |
 
+**Itens dourados e arco-íris.** A cada rodada das vitrines (5 min) o servidor sorteia cada item: 1 em 20 nasce **dourado** (2,5 vezes o preço) e 1 em 150 nasce **arco-íris** (6 vezes, com aviso para o servidor inteiro). Nenhum passa de 36 vezes o caixa da loja. Um boneco inflável gigante do item no telhado e um cavalete na calçada mostram onde ele está; quando alguém leva, o boneco se solta e sai voando. O ganho médio das vitrines sobe menos de 15%. Não existe sorteio pago.
+
 ### 7.2 Como é um assalto
 1. Cada estabelecimento tem um **caixa** (ou cofre) com um ProximityPrompt. Segurar E leva **3, 4, 6, 8 e 10 s** nas zonas 1 a 5 e **12 s** nas próximas.
 2. Quando alguém **começa** a segurar, o **alarme** dispara por 30 s: luz vermelha, som e seguranças em alerta.
