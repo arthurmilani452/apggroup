@@ -144,7 +144,7 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Item_Pancada` | Cada pancada para tirar um item da vitrine | onde bate | até 0,5 s |
 | `Item_Estouro` | A hora em que o item se solta | onde ele se solta | até 1 s |
 | `Item_Pegou` | A mão fechando no item | no item | até 0,4 s |
-| `Item_Trofeu` | O item levantado para a câmera, no fim | no meio do item | até 1 s |
+| `Item_Trofeu` | O item levantado para a câmera, no fim (do raro para cima: a cena do comum é curta e não tem) | no meio do item | até 1 s |
 | `Vidro_Trinca` | O primeiro soco no vidro (só nos itens comuns das lojas grandes) | onde o punho bate | até 0,5 s |
 | `Vidro_Estouro` | O vidro estourando em volta do punho | onde o punho passa | até 1 s |
 
