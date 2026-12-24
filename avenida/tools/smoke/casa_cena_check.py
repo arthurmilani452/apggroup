@@ -641,13 +641,18 @@ run("caminho", function()
 			local around, sight = OverlapParams.new(), RaycastParams.new()
 			around.FilterDescendantsInstances, around.FilterType = { built }, Enum.RaycastFilterType.Include
 			sight.FilterDescendantsInstances, sight.FilterType = { built }, Enum.RaycastFilterType.Include
+			local ball = Instance.new("Part")
+			ball.Name, ball.Shape, ball.Size, ball.Anchored, ball.CanCollide, ball.Transparency = "Olho", Enum.PartType.Ball, Vector3.one * 0.5, true, false, 1
+			ball.Parent = Workspace
 			local hits, blocks, frames, t0 = {}, {}, 0, os.clock()
 			watch = function()
 				if not Scene.Busy() then return end
 				local u = (os.clock() - t0) / 1.1
 				if u < 0.35 or u > 1 then return end -- antes disso ainda é a câmera da pessoa virando a da cena
 				frames += 1
-				for _, d in Workspace:GetPartBoundsInRadius(camera.CFrame.Position, 0.3, around) do hits[d.Name] = math.round(u * 100) / 100 end
+				ball.CFrame = CFrame.new(camera.CFrame.Position)
+				-- (pela forma, e não pela caixa: as flores do jardim inteiro são uma malha só)
+				for _, d in Workspace:GetPartsInPart(ball, around) do hits[d.Name] = { math.round(u * 100) / 100, if d:IsA("MeshPart") then d.CollisionFidelity.Name else d.ClassName, math.round(d.Size.X), math.round(d.Size.Y), math.round(d.Size.Z) } end
 				local to = root.Position + Vector3.new(0, 1, 0) - camera.CFrame.Position
 				local hit = Workspace:Raycast(camera.CFrame.Position, to, sight)
 				if hit then blocks[hit.Instance.Name] = (blocks[hit.Instance.Name] or 0) + 1 end
@@ -657,6 +662,7 @@ run("caminho", function()
 			watch = nil
 			send(player, "out", 1, raid, 0)
 			quiet()
+			ball:Destroy()
 			table.insert(r.caminho, { house, raid, frames, hits, blocks })
 		end
 	end
