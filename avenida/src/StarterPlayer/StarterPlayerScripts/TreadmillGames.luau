@@ -351,7 +351,7 @@ local function buildBoard(show: Show)
 		table.insert(bulbs, bulb)
 	end
 	plate.Parent = show.folder
-	local fat = B.Post[3]
+	local fat = B.Post[2]
 	local post, arm = FX.Block(show.folder, Vector3.new(1, fat, fat), B.Frame, Enum.PartType.Cylinder), FX.Block(show.folder, Vector3.new(1, fat, fat), B.Frame, Enum.PartType.Cylinder)
 	local elbow = FX.Block(show.folder, Vector3.new(fat, fat, fat) * 1.25, B.Frame, Enum.PartType.Ball)
 	post.Name, elbow.Name, arm.Name = "Poste", "Poste", "Poste"
@@ -377,8 +377,9 @@ local function drawBoard(show: Show, t: number, camera: Camera): (CFrame, number
 	local B, still = V.Board, UI.lessMotion()
 	local board = show.board :: Board
 	local eye, aspect = camera.CFrame, camera.ViewportSize.X / math.max(1, camera.ViewportSize.Y)
-	local spot, side = Play.Spot(show.game.Kind, aspect).Board, -B.Post[2] * show.look -- o poste fica do lado de lá da câmera
-	local foot, bend, top = show.frame * Vector3.new(B.Post[1], BELT.Top - 0.2, side), show.frame * Vector3.new(B.Post[1], BELT.Top + spot[2] - 0.6, side), show.frame * Vector3.new(spot[1], BELT.Top + spot[2], 0)
+	local spot, side = Play.Spot(show.game.Kind, aspect).Board, -B.Post[1] * show.look -- o poste fica do lado de lá da câmera
+	local foot, bend = show.frame * Vector3.new(spot[3], BELT.Top - 0.2, side), show.frame * Vector3.new(spot[3], BELT.Top + spot[2] - 0.6, side)
+	local top = show.frame * Vector3.new(spot[1], BELT.Top + spot[2], 0)
 	local out = math.min(spring(math.clamp((t + P.Lead) / B.Rise, 0, 1)), smooth(math.clamp((show.game.Length - t) / B.Rise, 0, 1)))
 	local s = if still then 1 else math.max(out, 0.04)
 	local elbow = foot:Lerp(bend, s)

@@ -196,8 +196,8 @@ def main(args):
             if not ask["run"]:  # o placar no poste, de frente para a câmera, e a luz do jogo em cima da lona
                 board, B, L = row["board"], V["Board"], V["Lamp"]
                 k = board["k"]
-                P0, X = B["Post"], [mul(frame, place(*axis))[:3] for axis in ((0, 0, 0), (1, 0, 0))]
-                foot, bend, here = (mul(frame, place(x, top + y, z))[:3] for x, y, z in ((P0[0], -0.2, -P0[1] * side), (P0[0], board["at"][1] - 0.6, -P0[1] * side), (*board["at"], 0)))
+                P0, (x0, y0, stem), X = B["Post"], board["at"], [mul(frame, place(*axis))[:3] for axis in ((0, 0, 0), (1, 0, 0))]
+                foot, bend, here = (mul(frame, place(x, top + y, z))[:3] for x, y, z in ((stem, -0.2, -P0[0] * side), (stem, y0 - 0.6, -P0[0] * side), (x0, y0, 0)))
                 parts += pieces(looking(here, pos), board["plate"], k)
                 parts += pieces(looking(here, pos), board["bulbs"], k)
                 for sign in board["texts"]:
@@ -205,8 +205,8 @@ def main(args):
                 behind = mul(looking(here, pos), place(0, 0, -0.45 * k))[:3]
                 for low, high_, up in ((foot, bend, [v - u for u, v in zip(*X)]), (bend, behind, (0, 1, 0))):
                     pipe = mul(looking([(p + q) / 2 for p, q in zip(low, high_)], high_, up), place(0, 0, 0, 0, 90))
-                    parts.append(part(SHAPES["Cylinder"], pipe, (math.dist(low, high_), P0[2], P0[2]), hexed(B["Frame"]), "SmoothPlastic", 0))
-                parts.append(part(SHAPES["Ball"], place(*bend), [P0[2] * 1.25] * 3, hexed(B["Frame"]), "SmoothPlastic", 0))
+                    parts.append(part(SHAPES["Cylinder"], pipe, (math.dist(low, high_), P0[1], P0[1]), hexed(B["Frame"]), "SmoothPlastic", 0))
+                parts.append(part(SHAPES["Ball"], place(*bend), [P0[1] * 1.25] * 3, hexed(B["Frame"]), "SmoothPlastic", 0))
                 if "--sem-luz" not in options:
                     lights.append([*mul(frame, place(L["Over"][0], L["Over"][1], L["Over"][2] * side))[:3], int(hexed(L["Color"]), 16), L["Range"], L["Bright"]])
             rows.append(dict(name=a.replace(":", "_"), pos=pos, look=look, fov=fov, roll=0, parts=parts, swaps=swaps, lights=lights, cones=[], spots=[]))

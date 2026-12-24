@@ -223,7 +223,7 @@ local ok, err = pcall(function()
 	local function written() -- todo texto solto no ar em volta de quem corre: nenhum (o placar é feito de peças)
 		for _, where in { body, fxFolder } do
 			for _, d in where:GetDescendants() do
-				if d:IsA("BillboardGui") and not table.find(r.texts, d.Name) then table.insert(r.texts, d.Name) end
+				if d:IsA("BillboardGui") and d.Enabled and not table.find(r.texts, d.Name) then table.insert(r.texts, d.Name) end
 			end
 		end
 	end

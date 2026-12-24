@@ -1542,12 +1542,12 @@ Config.FX.TreadmillPlay = {
 	Cross = { Bars = 5, Width = 0.52, Step = 0.94, High = 0.05, Color = { 246, 246, 250 }, Now = { 96, 240, 140 }, Fade = 0.25 },
 	Strip = { Width = 1.36, X0 = -3.9, X1 = 4.6, Color = { 120, 220, 255 }, Off = 0.93, On = 0.74 }, -- as três faixas do PEGA!
 	-- o placar da esteira: a única coisa escrita em volta de quem corre. Quando vem um mini-jogo ele sobe num poste (Post: na beirada da lona, do lado de
-	-- lá da câmera; x, z e a grossura), vira de frente para quem olha e, no fim, desce. Mostra a palavra com o 3, 2, 1 do lado, depois quantos já foram
+	-- lá da câmera; z e a grossura), vira de frente para quem olha e, no fim, desce. Mostra a palavra com o 3, 2, 1 do lado, depois quantos já foram
 	-- (3/6) e, no fim, PERFEITO!. O lugar dele é o Board da câmera de cada jogo, embaixo. W x H = a placa, Rim = o cano da moldura, Room = a largura para as letras, Rise = o tempo de subir,
 	-- Edge = até onde da tela ela vai (o celular em pé). As lâmpadas (Bulbs em cima e dos lados) correm em volta, Pace por segundo, e piscam Flash s:
 	-- verde acertou, vermelho errou
 	Board = {
-		Post = { -2.4, 2.75, 0.46 },
+		Post = { 2.75, 0.46 },
 		W = 8.3, H = 2.5, Thick = 0.4, Rim = 0.42, Room = 7.3, Rise = 0.35, Edge = 0.92, Bulbs = { 7, 2 }, Bulb = 0.36, Pace = 4, Flash = 0.4,
 		Color = { 36, 24, 74 }, Frame = { 255, 150, 40 }, On = { 255, 246, 200 }, Off = { 196, 96, 24 }, Good = { 104, 236, 128 }, Bad = { 255, 72, 72 },
 	},
@@ -1562,12 +1562,13 @@ Config.FX.TreadmillPlay = {
 	-- lado (do lado em que a pessoa já está); o PEGA!, e tudo com o celular em pé (a lente Tall), é do alto, por trás. A esteira não conta com nada em
 	-- volta dela: se tem muro, casa ou poste no caminho, a câmera vai para o outro lado, ou para a Skin studs dele; sobrando menos que Least, ela fica
 	-- com a pessoa. Gente passando não conta (Crowd). No celular deitado a barra e o dinheiro cobrem o quarto de baixo da tela: a lente abre (até
-	-- Wide) e a câmera desce o que faltar para a faixa e os pés ficarem em cima deles.. Tall = o alto da cabeça dele;
-	-- Board = o meio do placar (x, altura): por cima do que vem pela lona, na frente do painel e dos enfeites, longe da cabeça dele
+	-- Wide) e a câmera desce o que faltar para a faixa e os pés ficarem em cima deles. Tall = o alto da cabeça dele;
+	-- Board = o meio do placar (x, altura) e o x do poste, sempre atrás dele: por cima do que vem pela lona, na frente do painel e dos enfeites, longe
+	-- da cabeça dele
 	Tall = 5.4,
 	Camera = {
 		Turn = 0.8, Let = 0.3, Near = 12.5, Most = 16, Far = 26, Skin = 0.8, Least = 8.5, Tall = 66,
-		Hop = { Yaw = 58, Pitch = -33, Fov = 56, X = 1.6, Y = 4.6, Board = { -0.4, 6.8 } }, Catch = { Yaw = 0, Pitch = -56, Fov = 54, Wide = 62, X = 1.2, Y = 3.6, Board = { -2.8, 5.8 } },
+		Hop = { Yaw = 58, Pitch = -33, Fov = 56, X = 1.6, Y = 4.6, Board = { -0.4, 6.8, -2.4 } }, Catch = { Yaw = 0, Pitch = -56, Fov = 54, Wide = 62, X = 1.2, Y = 3.6, Board = { -2.8, 5.8, -3.7 } },
 	},
 	-- a esteira mora do lado de fora, com gente em volta: quem para em cima da lona, ou até Side studs dela do lado da câmera (Back, atrás), fica quase
 	-- transparente só na tela de quem está jogando, para não tapar a faixa

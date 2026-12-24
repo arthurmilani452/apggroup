@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Confere a esteira na tela de quem corre, num servidor do Roblox de verdade: a barra de baixo, a placa de melhorar o treino, as luzes e
-setas da lona, as peças que se mexem, o "+10" do passo e o letreiro de nível novo.
+setas da lona, as peças que se mexem, nada escrito em volta de quem corre e o letreiro de nível novo.
 
     python3 avenida/tools/smoke/esteira_check.py                  # confere
     python3 avenida/tools/smoke/esteira_check.py --dump ui.json   # também grava a árvore de cada tela (o estudo de composição usa)
@@ -171,13 +171,13 @@ local ok, err = pcall(function()
 	r.told = not table.find(told, false)
 	local push = belt.AssemblyLinearVelocity
 	r.push = push:Dot(-ahead) > humanoid.WalkSpeed * 0.7 and math.abs(push.Y) < 1e-3
+	task.wait(S.LeaveTip.Time) -- (e o "-$" da compra lá de cima, que é da compra, já sumiu)
 	r.loose = {}
 	for _, where in { body, fxFolder } do
 		for _, d in where:GetDescendants() do
 			if d:IsA("BillboardGui") and d.Enabled and d.Name ~= "TreadmillTag" then table.insert(r.loose, d:GetFullName()) end
 		end
 	end
-	task.wait(S.LeaveTip.Time)
 	r.goal = bar.Goal.Text
 	mine:SetAttribute("Bar", Rules.Need(4) * 0.6)
 	task.wait(0.55)
