@@ -36,14 +36,14 @@ GOLD = (255, 200, 61)
 
 # o Model em blocos de cada construção -> o modelo da âncora dele, e quantas âncoras o mapa tem pelo menos (o portão e as
 # topiarias de bola vêm com cada mansão, conferidos no test_structures_are_anchors; quantas mansões cabem depende da semente
-# da zona 5)
+# da zona 5; a Balaustrada saiu da calçada do Bairro Nobre, ruas.OUT)
 HOLDERS = {"Lighthouse": {"Farol"}, "WaterTank": {"CaixaDagua"}, "AdobeHouse": {"CasaVila1", "CasaVila2"},
            "DesertWall": {"MuroDeserto"}, "Carousel": {"Carrossel"}, "Fountain": {"FonteNobre"}, "Gate": {"PortaoMansao"},
            "RoyalPalm": {"PalmeiraImperial"}, "Balustrade": {"Balaustrada"}, "Topiary": {"TopiariaBola", "TopiariaTorre"},
            "GasCanopy": {"CoberturaPosto"}, "PicketFence": {"CercaBranca"}, "Playground": {"Parquinho"},
            "Boardwalk": {"Passarela"}}
 AT_LEAST = {"Farol": 1, "CaixaDagua": 2, "CasaVila1": 2, "CasaVila2": 2, "MuroDeserto": 2, "Carrossel": 2, "FonteNobre": 2,
-            "PortaoMansao": 1, "PalmeiraImperial": 7, "Balaustrada": 10, "TopiariaBola": 2, "TopiariaTorre": 2,
+            "PortaoMansao": 1, "PalmeiraImperial": 7, "TopiariaBola": 2, "TopiariaTorre": 2,
             "CoberturaPosto": 1, "CercaBranca": 10, "Parquinho": 1, "Passarela": 2}
 
 

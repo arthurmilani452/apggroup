@@ -20,6 +20,12 @@ NIGHT_WINDOWS = frozenset({
     "TorreRelogio", "QuiosquePraia", "TorreSalvaVidas", "CasaVila1", "CasaVila2", "Farol",
     "TremBrinquedo",
 })
+# O mesmo com outro rótulo no lugar de Janela, e o letreiro que acende inteiro, sempre, na cor dele (NightSign): a janela do lado das
+# lojas; a tábua da placa das lojas grandes, a lâmpada dos postes das zonas (apagada de dia) e as da bandeirinha (a noite mais viva,
+# ruas.py). Nenhuma peça nova: a que já existe acende.
+NIGHT_LABELS = {"JanelaLateral": "Vidro"}
+NIGHT_BOARDS = {**{f"Placa{shop}": "Board" for shop in ("Pastelaria", "Quiosque", "Posto", "Eletronicos", "Joalheria")},
+                **{f"Poste{zone}": "Bulb" for zone in ("Bairro", "Praia", "Deserto", "Nobre")}, "Bandeirinhas": "Lampada"}
 
 
 def anchor(model, name, x, y0, z, ry=0.0, scale=1.0, colors=None, alphas=None, parts=None, tilt=0.0):
@@ -38,6 +44,10 @@ def anchor(model, name, x, y0, z, ry=0.0, scale=1.0, colors=None, alphas=None, p
     model.attributes["Model3D"] = name
     if name in NIGHT_WINDOWS:
         model.attributes["NightGlow"] = "Janela"
+    elif name in NIGHT_LABELS or name in NIGHT_BOARDS:
+        model.attributes["NightGlow"] = NIGHT_LABELS.get(name) or NIGHT_BOARDS[name]
+        if name in NIGHT_BOARDS:
+            model.attributes["NightSign"] = True
     if isinstance(scale, (tuple, list)):
         if any(s != 1 for s in scale):
             model.attributes["Model3DScale"] = V3(*(float(s) for s in scale))

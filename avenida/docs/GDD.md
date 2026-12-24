@@ -397,6 +397,17 @@ Esta seção vem de uma pesquisa no vidIQ feita em 15/12/2026. Foram vídeos que
 | 4 Cidade Neon | asfalto quase preto, roxo, ciano, rosa | anoitecer, brilho forte no neon |
 | 5 Bairro Nobre | verde-escuro, branco, dourado | fim de tarde dourado, com raios de sol |
 
+- **A rua de cada zona** (chão, cor e um poste próprio; poucas peças, grandes e com espaço entre elas):
+
+| Zona | Calçada e pista | Poste | O detalhe nosso |
+|---|---|---|---|
+| 1 Bairro | caquinho de cerâmica vermelha | de concreto, com gambiarra de fios | orelhão, varal com roupa, bandeirinhas de festa junina num trecho |
+| 2 Praia | calçadão de ondas preto e branco | bambu amarrado com corda | um chinelo perdido e a placa "Procura-se o outro pé" |
+| 3 Deserto | pista queimada, areia entrando pelas beiras | tronco | um cacto de chapéu e a placa "Aluga-se sombra" |
+| 4 Cidade Neon | a de sempre | o de sempre | a de sempre |
+| 5 Bairro Nobre | pedra clara com losangos | dourado | o vira-lata caramelo em estátua de ouro |
+
+- **Tamanho pelo boneco** (ele tem 5,3 studs): a lixeira de se esconder chega ao peito (3,9) e o teto dos carros, à cabeça.
 - **Variação:** o gerador varia o tom de cada peça em até ±6% de brilho, com uma semente fixa. Assim a grama, as paredes e o chão não ficam com cor de chapa.
 - **Sem cintilação (z-fighting):** nenhuma face pode coincidir com outra. O gerador afasta 0,05 stud as peças encostadas, e um teste confere isso.
 - **Materiais:** SmoothPlastic na maior parte, Neon só onde é para brilhar, e Grass, Sand e Concrete no chão de cada zona.
@@ -414,6 +425,7 @@ Valores de partida. O dono ajusta no Studio, e o número final vai para o gerado
 | `ColorCorrectionEffect` | Contrast 0,2, Saturation 0,25, Brightness 0,02, TintColor (248, 244, 255) | Segundo os vídeos, é o ajuste que mais muda o visual. O contraste deixa a imagem "limpa", e o tom fica levemente lilás. Os vídeos usam até 0,5, mas para um público infantil começamos mais leve. |
 
 - **Luz por zona:** quando o jogador muda de zona, a tela dele faz uma transição de 1,5 s no tom, na hora do dia e no bloom (tabela da 13.1). É o mesmo esquema do `applyWorldSky` do Steal a Critter. Fica só na tela do jogador.
+- **Noite:** letreiros e janelas acesos, uma poça de luz (imagem) embaixo de cada poste, lua grande com a cara do caramelo, mais estrelas e uns vagalumes no Bairro. Nenhuma luz dinâmica nova; com gráficos baixos, as luzes dos postes apagam e as poças ficam.
 - **Contorno (Highlight)** nos personagens, com contorno preto e preenchimento transparente, escondido atrás de paredes (DepthMode Occluded). É o visual "de desenho" dos vídeos e serve também para o jogo:
   - quem carrega malote fica com contorno **dourado**, e todo mundo vê quem está levando dinheiro;
   - segurança perseguindo fica com contorno **vermelho**.

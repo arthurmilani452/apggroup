@@ -695,6 +695,10 @@ return {
 		STREET_CALOR = "Rua do Calorão",
 		STREET_PISCA = "Av. Pisca-Pisca",
 		STREET_MALOTE = "Av. do Malote",
+		-- as plaquinhas escritas à mão da rua (builder/ruas.py)
+		STREET_LOST_FLIP = "PROCURA-SE\nO OUTRO PÉ",
+		STREET_SHADE = "ALUGA-SE\nSOMBRA",
+		STREET_CARAMELO = "CARAMELO,\nDONO DA RUA",
 		-- ranking dos mais ricos
 		RANKING_ENTERED = "{name} entrou no Top 10 dos mais ricos!",
 		RANKING_ENTERED_WEEK = "{name} entrou no Top 10 de quem mais ganhou na semana!",
@@ -1434,6 +1438,10 @@ return {
 		STREET_CALOR = "Sweaty Street",
 		STREET_PISCA = "Blinky Blvd.",
 		STREET_MALOTE = "Loot Bag Ave.",
+		-- hand-painted street boards (builder/ruas.py)
+		STREET_LOST_FLIP = "LOST: ONE\nFLIP, NO FLOP",
+		STREET_SHADE = "SHADE\nFOR RENT",
+		STREET_CARAMELO = "CARAMELO, BOSS\nOF THE STREET",
 		-- richest players ranking
 		RANKING_ENTERED = "{name} made it to the Top 10 richest!",
 		RANKING_ENTERED_WEEK = "{name} made it to this week's Top 10 earners!",

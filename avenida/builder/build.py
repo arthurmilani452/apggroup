@@ -13,11 +13,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import common  # noqa: E402
 import interiors  # noqa: E402
+import ruas  # noqa: E402
 import shops  # noqa: E402
 import small_shops  # noqa: E402
 import world  # noqa: E402
 from common import ROOT  # noqa: E402
-from rbxlx import Color, Content, Inst, Token, scripts_from_dir, write_place  # noqa: E402
+from rbxlx import Color, Content, Inst, Int, Token, scripts_from_dir, write_place  # noqa: E402
 
 OUT = os.path.join(ROOT, "place", "AvenidaDoAssalto.rbxlx")
 ASSET_IDS = os.path.join(ROOT, "src", "ReplicatedStorage", "Shared", "AssetIds.luau")
@@ -38,11 +39,13 @@ SKY_FACES = dict(ft="SkyboxFt", bk="SkyboxBk", lf="SkyboxLf", rt="SkyboxRt", up=
 def sky_inst(ids):
     """O céu de desenho (Task 29, art/ceu/make.py): o Sky do Lighting com as 6 imagens do dia (ceu_ft ... ceu_dn do AssetIds). A tarde
     e a noite entram na tela do jogador (ZoneLight, pela hora do DayCycle), porque o Sky do Roblox não escurece sozinho. Sem as 6
-    IDs não há Sky: o céu padrão do Roblox fica. O sol e a lua do Roblox continuam (CelestialBodiesShown)."""
+    IDs não há Sky: o céu padrão do Roblox fica. O sol do Roblox continua (CelestialBodiesShown); de noite, mais estrelas e a
+    lua do jogo, maior (a noite mais viva, ruas.SKY; sem a imagem enviada, a lua do Roblox)."""
     if not all(f"ceu_{f}" in ids for f in SKY_FACES):
         return None
     faces = {prop: Content(ids[f"ceu_{f}"]) for f, prop in SKY_FACES.items()}
-    return Inst("Sky", "Sky", CelestialBodiesShown=True, **faces)
+    own = dict(MoonTextureId=Content(ids[ruas.SKY["image"]]), MoonAngularSize=ruas.SKY["moon"]) if ids.get(ruas.SKY["image"]) else {}
+    return Inst("Sky", "Sky", CelestialBodiesShown=True, StarCount=Int(ruas.SKY["stars"]), **own, **faces)
 
 
 # as imagens da tela de carregamento (src/ReplicatedFirst/LoadingView): ela roda antes de o Shared/AssetIds chegar no aparelho, então o lugar

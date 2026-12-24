@@ -106,11 +106,12 @@ def sign(parent, name, cx, cy, cz, sx, sy, sz, color, text, text_color, ry=0.0, 
 
 # ------------------------------------------------------------------ postes
 
-def street_lamp(parent, x, z, side, y0=SIDEWALK, glow=WARM, pole=(64, 66, 78), neon=None, lit=True, h=12.0):
+def street_lamp(parent, x, z, side, y0=SIDEWALK, glow=WARM, pole=(64, 66, 78), neon=None, lit=True, h=12.0, model=None):
     """Poste da calçada no lado `side` (+1/-1 em Z): base e coluna sólidas, braço e lanterna sobre a guia.
     neon = cor: na Cidade Neon a coluna é de neon e a luz tem a cor dela.
     Âncora do modelo PosteRua (desenhado com h = 12 e o braço para -Z, o de side = +1; side = -1 gira 180): Color_Iron,
-    Color_Bulb e Color_Gold repintam o ferro e a luz das variantes neon e dourada. Só a Hitbox (a coluna) colide."""
+    Color_Bulb e Color_Gold repintam o ferro e a luz da variante neon. model: o poste da zona (ruas.LAMPS), no mesmo frame e já nas
+    cores dele. Só a Hitbox (a coluna) colide."""
     m = Inst("Model", "StreetLamp")
     D(m, "Base", x, y0 + 0.5, z, 1.6, 1.0, 1.6, pole, "Metal", shadow=False)
     colors = {}
@@ -120,9 +121,9 @@ def street_lamp(parent, x, z, side, y0=SIDEWALK, glow=WARM, pole=(64, 66, 78), n
         colors = {"Iron": neon, "Bulb": neon, "Gold": (235, 235, 245)}
     else:
         C(m, "Pole", x, y0 + 1 + h / 2, z, h, 0.7, pole, "Metal")
-        if tuple(pole) != (64, 66, 78):
+        if not model and tuple(pole) != (64, 66, 78):
             colors["Iron"] = pole
-        if tuple(glow) != WARM:
+        if not model and tuple(glow) != WARM:
             colors["Bulb"] = glow
     top = y0 + 1 + h
     D(m, "Arm", x, top - 0.2, z - side * 1.6, 0.4, 0.4, 3.6, pole, "Metal")
@@ -130,7 +131,7 @@ def street_lamp(parent, x, z, side, y0=SIDEWALK, glow=WARM, pole=(64, 66, 78), n
     g = D(m, "Glow", x, top - 0.95, z - side * 3.2, 1.0, 0.2, 1.5, glow, "Neon", exact=True)
     if lit:
         light(g, glow, 30.0, 1.3, night=True)
-    anchor(m, "PosteRua", x, y0, z, ry=0 if side > 0 else 180, scale=(1 + h) / 13, colors=colors)
+    anchor(m, model or "PosteRua", x, y0, z, ry=0 if side > 0 else 180, scale=(1 + h) / 13, colors=colors)
     hitbox(m, x, y0 + (1 + h) / 2, z, 0.7, 1 + h, 0.7, round_=True)
     parent.add(m)
     return m

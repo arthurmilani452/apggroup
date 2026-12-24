@@ -1,7 +1,7 @@
 // Tira os screenshots da prévia do mapa (1280 x 720), uma imagem por câmera.
 //
 //   node avenida/tools/preview/render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>]
-//        [--pedestres[=<zona>]] [--bichos[=<zona>]] [--clima] [--semaforo=<s>] [--fechada=<Id>,...] [--alarme=<Id>[,<Id>]]
+//        [--pedestres[=<zona>]] [--bichos[=<zona>]] [--clima] [--leve] [--semaforo=<s>] [--fechada=<Id>,...] [--alarme=<Id>[,<Id>]]
 //        [--giro=<graus>] [--sirene=<1|2>] [--policia=<zona>[:c][,...]] [--caixa=<Id>[,<Id>]] [--anel=<Id>:<lugar>[,...]] [--progresso=<0 a 1>] [--debug] [--tamanho=<LxA>] [câmera ...]
 //
 // --debug: o nome da câmera (ou o "cam:...") escrito no canto de baixo de cada foto, para achar a câmera depois. Sem a opção
@@ -42,6 +42,7 @@
 // só o anel em volta do item daquele lugar (LootSpots), na cor da raridade. Sem as opções, nada muda.
 // --quadros=<arquivo.json>: em vez das câmeras, os quadros de uma cena ([{ name, pos, look, fov, roll, parts, swaps, ... }], o que o
 // main.js conta em "quadros de cena"), todos em cima do mesmo mapa: uma foto <name>.png de cada (quem monta o arquivo é o abertura.py).
+// --leve: os "gráficos baixos" dos Ajustes (atributo LowGfx), para conferir a noite no celular fraco: sem o brilho e sem a luz dos postes
 // --clima: o clima da zona de cada câmera (Task 30): as partículas (folhas, poeira, neve, cinzas) como pontos em volta da câmera, com
 // os números do Config.Weather (pelo export.py); zona sem clima (Praia, praça...) fica como está. Sem a opção, nada muda.
 //
@@ -65,6 +66,7 @@ const skip = new Set(doorsAt >= 0 ? [doorsAt, doorsAt + 1] : []);
 const pedArg = args.find((a) => a === '--pedestres' || a.startsWith('--pedestres='));
 const pedZone = pedArg ? (pedArg.split('=')[1] || '1') : null;
 const weatherArg = args.includes('--clima');
+const lowArg = args.includes('--leve');
 const debugArg = args.includes('--debug');
 // --tamanho=390x844: a foto em outro formato (o celular em pé)
 const sizeArg = args.find((a) => /^--tamanho=\d+x\d+$/.test(a));
@@ -107,7 +109,7 @@ if (clockArg && !(clock >= 0 && clock < 24)) {
 	process.exit(1);
 }
 const [sceneArg, outArg, ...only] = args.filter(
-	(a, i) => a !== '--check-models' && !skip.has(i) && !a.startsWith('--clock=') && a !== pedArg && a !== critterArg && a !== '--clima' && a !== trafficArg && a !== closedArg && a !== '--debug' && a !== sizeArg
+	(a, i) => a !== '--check-models' && !skip.has(i) && !a.startsWith('--clock=') && a !== pedArg && a !== critterArg && a !== '--clima' && a !== '--leve' && a !== trafficArg && a !== closedArg && a !== '--debug' && a !== sizeArg
 		&& a !== alarmArg && a !== sirenArg && a !== policeArg && a !== turnArg && a !== robArg && a !== ringArg && a !== progressArg && a !== framesArg && a !== filmArg,
 );
 if (!sceneArg || !outArg) {
@@ -126,6 +128,8 @@ if (!fs.existsSync(THREE_DIR)) {
 const CHECKER_DIR = path.join(HERE, '..', '..', 'art', 'checker');
 const CEU_DIR = path.join(HERE, '..', '..', 'art', 'ceu');
 const MODELS_DIR = process.env.AVENIDA_MODELS_DIR || path.join(HERE, '..', '..', 'art', 'blender', 'out'); // (AVENIDA_MODELS_DIR: uma pasta de FBX de outro commit, para a foto do antes)
+// a letra de mão das plaquinhas (opcional: sem AVENIDA_HAND_FONT, um arquivo .ttf, a prévia usa a letra de sempre)
+const HAND_FONT = process.env.AVENIDA_HAND_FONT || '';
 const TELAS_DIR = path.join(HERE, '..', '..', 'art', 'neon', 'telas');
 // Task 33: as artes dos tapumes das obras (art/obras/make.py) também são imagens de ImageLabel, pedidas como /telas/<nome>.png
 const OBRAS_DIR = path.join(HERE, '..', '..', 'art', 'obras');
@@ -139,6 +143,7 @@ const server = http.createServer((req, res) => {
 	else if (url === '/scene.json') file = scenePath;
 	else if (url === '/filme.json' && filmPath) file = path.resolve(filmPath);
 	else if (url.startsWith('/checker/')) file = path.join(CHECKER_DIR, path.basename(url));
+	else if (url === '/mao.ttf') file = HAND_FONT || undefined;
 	else if (url.startsWith('/ceu/')) file = path.join(CEU_DIR, path.basename(url));
 	else if (url.startsWith('/models/')) file = path.join(MODELS_DIR, path.basename(url));
 	else if (url.startsWith('/telas/')) {
@@ -160,6 +165,7 @@ const port = server.address().port;
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 try {
 	const page = await browser.newPage({ viewport: { width: photoW, height: photoH }, deviceScaleFactor: 1 });
+	page.setDefaultTimeout(180000); // com a máquina cheia, uma foto pode passar dos 30 s de sempre
 	page.on('pageerror', (e) => console.error('erro na página:', e.message));
 	// um FBX que não existe devolve 404 de propósito (a versão em blocos fica): não é erro
 	page.on('console', (m) => { if (m.type() === 'error' && !m.location().url.includes('/models/')) console.error('console:', m.text()); });
@@ -167,6 +173,7 @@ try {
 	if (doors) query.push(`portas=${encodeURIComponent(doors)}`);
 	if (clock !== null) query.push(`clock=${clock}`);
 	if (weatherArg) query.push('clima=1');
+	if (lowArg) query.push('leve=1');
 	if (pedZone !== null) query.push(`pedestres=${encodeURIComponent(pedZone)}`);
 	if (traffic !== null) query.push(`semaforo=${traffic}`);
 	if (critterZone !== null) query.push(`bichos=${encodeURIComponent(critterZone)}`);
@@ -181,7 +188,7 @@ try {
 	if (debugArg) query.push('debug=1');
 	if (sizeArg) query.push(`tamanho=${photoW}x${photoH}`);
 	await page.goto(`http://127.0.0.1:${port}/` + (query.length ? `?${query.join('&')}` : ''));
-	await page.waitForFunction(() => window.ready !== undefined, null, { timeout: 60000 });
+	await page.waitForFunction(() => window.ready !== undefined, null, { timeout: 180000 });
 	await page.evaluate(() => window.ready);
 	if (checkModels) process.exitCode = await checkBoxes(page);
 	else if (filmPath) await shootFilm(page);

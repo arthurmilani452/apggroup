@@ -1438,7 +1438,9 @@ Config.FX = {
 -- Smoke: a nuvem de bolas grandes e fofas, de Radius studs (só o desenho; quem some e até onde é o Config.Escape); Balls com
 --   gráficos bons, LowBalls com baixos; cada bola nasce em Pop s, uma a cada Stagger s, e a nuvem some nos últimos Fade s; Alpha =
 --   a transparência vista de fora e Inside a de quem está dentro dela (dá para enxergar a rua); Colors = de baixo para cima
--- Slip: as estrelinhas e a casca voando; HideShake: a lixeira ou o arbusto treme Time s até Angle graus, com folhas ou poeira
+-- Slip: as estrelinhas e a casca voando; HideShake: a lixeira ou o arbusto treme Time s até Angle graus, com folhas ou poeira; Lid = a
+--   tampa da lixeira, que gira na dobradiça de trás (Hinge no frame do modelo, na escala 1: a do art/blender/Fuga.py): abre Open graus em
+--   Up s, espera (Pop s, ou o pulo inteiro de quem entra) e bate em Down s com um pulinho de Bounce
 -- SewerBurst: a tampa de Lid studs salta (Up studs/s) ou, com extra.slide, desliza para o lado; Drops respingos
 -- SkateTrail: o risco colorido atrás do skate; Far: longe disso (studs) a fuga dos outros não é desenhada
 Config.FX.Escape = {
@@ -1446,12 +1448,15 @@ Config.FX.Escape = {
 	Smoke = { Radius = 11, Balls = 16, LowBalls = 7, Pop = 0.35, Stagger = 0.025, Fade = 1, Alpha = 0.04, Inside = 0.62,
 		Colors = { { 196, 190, 222 }, { 232, 230, 246 }, { 255, 255, 255 } } },
 	Slip = { Stars = 12, Color = { 255, 214, 61 }, Up = 26, Life = 1.1 },
-	HideShake = { Time = 0.55, Angle = 7, Leaves = 12, Leaf = { { 84, 176, 66 }, { 120, 204, 84 } }, Dust = { 206, 198, 186 }, Reach = 3 },
+	HideShake = { Time = 0.55, Angle = 7, Leaves = 12, Leaf = { { 84, 176, 66 }, { 120, 204, 84 } }, Dust = { 206, 198, 186 }, Reach = 3,
+		Lid = { Hinge = { 0, 1.15, 0.6 }, Open = 74, Up = 0.13, Pop = 0.28, Down = 0.14, Bounce = 0.12 } },
 	SewerBurst = { Lid = 2.8, Thick = 0.22, Up = 30, Life = 1.3, Drops = 12, Water = { 92, 190, 236 }, Rim = { 160, 162, 170 }, Bar = { 128, 132, 144 }, Hole = { 24, 24, 30 } },
 	SkateTrail = {}, -- o rastro vem do estilo do skate (Config.Store.Skates)
 	Skate = { Lean = 0.34, LeanRate = 0.12, Ease = 7 }, -- tomba até Lean rad; LeanRate = rad de tombo por rad/s de curva; Ease = pressa
 	Bomb = { Release = 0.22, Roll = 0.2, Ahead = 2.6 }, -- a bomba sai da mão, rola e estoura (s, s, studs)
-	Hide = { From = 3.4, Arc = 2.6 }, -- o pulo para dentro: começa a From studs da lixeira e sobe Arc studs no meio
+	-- o pulo para dentro: começa a From studs do esconderijo e sobe Arc studs no meio; na lixeira, que é da altura do peito, passa por cima da
+	-- borda e desce mais Sink studs, para a pessoa sumir lá dentro
+	Hide = { From = 3.4, Arc = 2.6, Lixeira = { From = 4.4, Arc = 3.6, Sink = 2.4 } },
 }
 -- A esteira na tela (TreadmillFX e TreadmillRun; contas no Shared/TreadmillLook): as luzes dos trilhos (Lamps de cada lado, a LampEdge
 -- da ponta e LampUp acima da lona), as setas que rolam (somem a ArrowFade studs da ponta), a corrida (Toward = o cosseno do ângulo
@@ -2286,6 +2291,8 @@ Config.WorldLife = {
 -- Cada efeito: Kind (o nome), Rate (partículas por segundo na caixa inteira), Color {r,g,b}, Size {de, até} (studs), Life {de, até}
 -- (s), Speed {de, até} (studs/s, para baixo; negativo sobe), Wind (studs/s², vento no X), Drop (a altura da caixa acima da câmera) e
 -- Spin (giro, graus/s). Box = a caixa de emissão {x, y, z} (studs) em volta da câmera. LowGfx = a parte da taxa com "gráficos baixos".
+-- Night = o efeito que toma o lugar do da zona de noite: os vagalumes do Bairro, poucos e perto do chão (Box = a caixa só deles e Floor
+-- = a altura do meio dela no mundo, em vez de Drop acima da câmera; Blink = piscam e brilham no escuro; Spread = para todo lado).
 local LEAVES = { Kind = "Folhas", Rate = 24, Color = { 214, 150, 40 }, Size = { 0.45, 0.8 }, Life = { 5, 8 }, Speed = { 2, 4 }, Wind = 1.2, Drop = 24, Spin = 120 }
 Config.Weather = {
 	Box = { 90, 40, 90 },
@@ -2296,6 +2303,10 @@ Config.Weather = {
 		Deserto = { Kind = "Poeira", Rate = 36, Color = { 232, 190, 130 }, Size = { 0.6, 1.4 }, Life = { 3, 5 }, Speed = { 0, 0.6 }, Wind = 9, Drop = 14, Spin = 0 },
 		["Montanha Nevada"] = { Kind = "Neve", Rate = 60, Color = { 245, 250, 255 }, Size = { 0.25, 0.5 }, Life = { 6, 9 }, Speed = { 3, 5 }, Wind = 0.8, Drop = 30, Spin = 40 },
 		Vulcao = { Kind = "Cinzas", Rate = 36, Color = { 110, 100, 100 }, Size = { 0.3, 0.7 }, Life = { 5, 8 }, Speed = { 1.5, 3 }, Wind = 1.5, Drop = 30, Spin = 60 },
+	},
+	Night = {
+		Bairro = { Kind = "Vagalumes", Rate = 5, Color = { 214, 255, 116 }, Size = { 0.22, 0.34 }, Life = { 4, 7 }, Speed = { 0.3, 0.9 }, Wind = 0, Drop = 0, Spin = 0,
+			Box = { 80, 6, 80 }, Floor = 4, Blink = true, Spread = 180 },
 	},
 }
 

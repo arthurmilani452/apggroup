@@ -21,6 +21,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Malote", "Decodificador", "Travas", "Cofre", "Caixa", "Macarico", "Ventosa", "SacoAreia", "Gota", "PanoMagico", "VaraPesca", "NotaChao",
            # modelos do mapa (fase 3): peça Pivot na origem, no chão
            "Vulcao", "Arvores", "Carros", "Rua", "Placas", "Interiores", "Itens", "Montanhas", "Casas", "Barcos", "Marcos", "Trampolim", "Praia", "CasasBase", "Natureza", "Fachadas", "Construcoes", "Portas", "Neon", "Praca", "Bases", "Esteiras", "Maquinas", "Bichinhos", "Tirolesa", "Mar", "Obras", "Sinalizacao", "DetalhesParede", "Enfeites", "DesertoPraca", "PortalEmBreve", "Museu",
+           # a rua de cada zona: os postes, o que cruza a avenida no alto e a peça única de cada uma
+           "RuaZonas",
            # peças da farda dos seguranças (parte C, Task 7): a Pivot no ponto onde cada uma encosta no membro do R15
            "Fardas",
            # as peças da fuga: bomba de fumaça, casca de banana, skate e os dois esconderijos
