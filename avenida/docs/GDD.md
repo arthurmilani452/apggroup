@@ -119,7 +119,7 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 - **Renda** por segundo em cada nível (`Config.Farm.Income`): 2, 4, 8, 15, 30, 55, 100, 190, 350 e 650.
 - **Custo** para chegar em cada nível: a tabela `Config.Farm.Costs` (de 3 a 5 vezes o anterior). Os três primeiros saem nos primeiros 10 minutos; o nível 10 leva umas 9 horas (conta minha, em `decisoes-e-pendencias.md`).
 - No teste a farm vai até o nível 10. No jogo completo vai até o 20.
-- Visual: 1 máquina no nível 1, 2 no 5, 3 no 10, 4 no 15 e 5 mais a Impressora Dourada no 20.
+- Visual: uma máquina diferente em cada um dos 10 níveis e mais 5 de coleção, que a pessoa troca quando quiser. Ela fica dentro da casa, no salão, perto do cofre (24/12/2026, ainda não publicado; no jogo no ar ela está no quintal).
 
 | Nível | Renda | Custo para chegar |
 |---|---|---|
