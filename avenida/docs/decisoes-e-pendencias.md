@@ -872,6 +872,17 @@ O dono: "uma animação de abrindo a porta e entrando na casa", "bem topzera", e
 - **Conferido:** selene sem erro, os specs do Lune e, no servidor do Roblox, `casa_cena_check.py`: a entrada, o salão, a saída, a invasão, as falhas, o vizinho entrando, o que gira nas quatro casas, o caminho da câmera e seis tamanhos de tela. Também numa cópia junta com a frente da base, com o `TrophyRules` de verdade.
 - **Não conferido:** ninguém jogou nem viu isto no Studio ou num celular de verdade, ninguém ouviu os sons, e o desempenho num aparelho não foi medido. As fotos e o filme são da prévia (`tools/preview/casa.py`), com boneco e luz de estudo.
 
+## A casa por dentro: os cenários das casas 1 e 2 e as tabelas do salão (24/12/2026, estudo: ainda não publicado)
+
+O dono: "como se fosse um novo mundo bem feito". Por fora é uma casinha; por dentro, o esconderijo do ladrão, com um lugar inteiro do lado de fora. Os dois salões são do Blender (`art/blender/CasaDentroA.py`), nas medidas do `Shared/HomeLayout`; as casas 3 e 4 são do `CasaDentroB.py`.
+
+- **Decisão CA1: cada casa é um lugar, não uma versão melhor da outra.** Barraco Malandro: a laje no fim de tarde, com a comunidade acesa em volta. Casinha da Vó: manhã no sítio, com o plano do golpe atrás do quadro torto.
+- **Decisão CA2: até 20 mil triângulos por casa, com o lado de fora incluído.** `CasaDentro1` tem 19.633 (92 peças) e `CasaDentro2`, 19.962 (102 peças). Só quem está dentro desenha, e um salão por vez.
+- **Decisão CA3: o que é de cada cenário fica em três tabelas do `HomeLayout`.** `Solids` (os móveis que seguram o corpo, no servidor), `Lights` e `Moves` (as luzes e o que se mexe, na tela), para as quatro casas. Foram medidas nos modelos: mudou o modelo, mude a tabela. O `tests/test_casa_dentro_a.py` compara as duas coisas.
+- **Decisão CA4: todo canto tem caminho.** De quem entra se anda até o cofre, em volta dele e até os troféus, e nenhum pedaço de chão fica isolado, nas quatro casas. Na casa 4, a estátua de ouro fica entre o palco e os troféus: dá-se a volta nela. O `casa_check.py` anda por esse caminho.
+- **Falta:** enviar os modelos ao Roblox. Até lá aparece o salão em peças simples do `HomeRooms`, já com a colisão e as luzes daqui.
+- **Não conferido:** nada disto foi visto no Studio nem num celular. A luz, as sombras e o brilho das fotos são da prévia, e o desempenho num aparelho não foi medido.
+
 ## Gente da rua sem texto (24/12/2026, no código, ainda não publicada)
 
 O dono: "esse negócio dos NPC tá falando os pedestres, eu acho que vai atrapalhar… Vai ficar muita coisa polida na tela. Se for em PNG, aí dá pra querer."
@@ -1027,7 +1038,7 @@ O dono, testando a versão 403: "quando vai roubar do caixa nao esta fazendo as 
 - **A câmera passa em todo roubo de caixa** (era no primeiro e depois a cada cinco). Nas vitrines, quanto mais raro, mais vezes: Comum 1 em 3, Raro 1 em 2, Épico e Lendário sempre (`Scene.Every`). Quem pulou não vê de novo naquela loja.
 - **O muro segura o dono também.** As peças do cercado estavam no grupo de colisão do portão, que o dono atravessa; a cabeça aparecia do outro lado. Agora só o vão do portão dá passagem, e as caixas do muro ficaram opacas dentro do modelo, para a câmera do Roblox não passar para trás dele.
 - **Conferido no servidor do Roblox:** `roubo_check.py --caixas` (41 pontos) e `--itens` (25) e `game_check.py` (253, com os cinco lados do cercado nas sete bases).
-- **Publicado com o sim do dono (24/12/2026, 17h36 de Brasília, versão 404 do lugar 72045209584971)**, só com estes dois consertos. O código no ar é igual ao do arquivo (161 de 161 scripts), a cena do caixa passou de novo no jogo no ar (41 pontos) e os servidores foram reiniciados às 17h39.
+- **Publicado com o sim do dono (24/12/2026, 17h36 de Brasília, versão 404 do lugar 72045209584971)**, só com estes dois consertos. O código no ar é igual ao do arquivo (161 de 161 scripts), a cena do caixa passou de novo no jogo no ar (41 pontos) e os servidores foram reiniciados às 17h39. As 30 conferências rodaram depois disso no jogo no ar, todas sem falha.
 - **Não conferido:** a cena e o muro na tela de um jogador de verdade.
 
 ## Entradas das zonas (24/12/2026, ainda não publicadas)

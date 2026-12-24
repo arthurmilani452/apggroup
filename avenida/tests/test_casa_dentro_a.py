@@ -20,6 +20,7 @@ PARTS = 110  # cada peça é uma MeshPart: só um cenário aparece por vez
 HEAD = 9.0  # até aqui o caminho fica livre: a cabeça do boneco e a câmera atrás dele
 FLOOR = 0.3  # tapete, giz, soleira e o estrado da máquina: pisa em cima
 MOVING = ("Gira_", "Balanca_")
+LAMP = 1.6  # a lâmpada de verdade fica junto da peça acesa (Luz_) dela
 MACHINE, MACHINE_H = (10.5, 26, -31, -16), 14.0  # a faixa da máquina de dinheiro (X, Z) e a altura dela (a maior tem 13)
 
 READ = """
@@ -255,17 +256,16 @@ def same(a, b, slack=0.011):
 
 @pytest.mark.parametrize("level", LEVELS)
 def test_what_moves(rows, layout, level):
-    """Cada peça Gira_ e Balanca_ tem o ponto e o eixo no models.json. HomeLayout.Moves, se tiver o nível, traz os mesmos."""
+    """Cada peça Gira_ e Balanca_ tem o ponto e o eixo no models.json, e o HomeLayout.Moves traz os mesmos."""
     row = rows[LEVELS[level]]
     drawn = {name: list(spin["point"]) + list(spin["axis"]) for name, spin in row["spin_axes"].items()}
     assert set(drawn) == {"_".join(p.split("_")[:2]) for p in row["parts"] if p.startswith(MOVING)}
     for name, spin in drawn.items():
         assert abs(math.hypot(*spin[3:]) - 1) <= 0.01, name
-    moves = layout.get("Moves") or []
-    if len(moves) >= level:
-        assert set(moves[level - 1]) == set(drawn)
-        for name, spin in moves[level - 1].items():
-            assert same([spin], [drawn[name]], 0.02), (name, spin, drawn[name])
+    moves = layout["Moves"][level - 1]
+    assert set(moves) == set(drawn)
+    for name, spin in moves.items():
+        assert same([spin], [drawn[name]], 0.02), (name, spin, drawn[name])
 
 
 @pytest.mark.parametrize("level", LEVELS)
@@ -275,8 +275,7 @@ def test_the_lights(lists, layout, level):
     for x, y, z, reach, bright, r, g, b in lights:
         assert room["X0"] < x < room["X1"] and 0 < y < room["H"] and room["Z0"] < z < room["Z1"]
         assert 8 <= reach <= 40 and 0 < bright <= 3 and all(0 <= c <= 255 for c in (r, g, b))
-    given = layout.get("Lights") or []
-    assert len(given) < level or same(given[level - 1], lights)
+    assert same(layout["Lights"][level - 1], lights)
 
 
 @pytest.mark.parametrize("level", LEVELS)
@@ -299,5 +298,69 @@ def test_the_furniture_that_holds_the_body(scenes, lists, layout, level):
         for axis, lo, hi in ((0, x0, x1), (1, y0, y1), (2, z0, z1)):
             assert max(p[axis] for p in near) >= hi - 0.7, (box, axis, "a caixa sobra em cima ou do lado")
             assert axis == 1 or min(p[axis] for p in near) <= lo + 0.7, (box, axis, "a caixa sobra do lado")
-    given = layout.get("Solids") or []
-    assert len(given) < level or same(given[level - 1], boxes)
+    assert same(layout["Solids"][level - 1], boxes)
+
+
+@pytest.mark.parametrize("level", (3, 4))
+def test_the_tables_of_the_other_houses(rows, layout, level):
+    """As casas 3 e 4 (CasaDentroB.py) no HomeLayout: o que se mexe tem o ponto e o eixo do modelo, cada peça Luz_ tem a lâmpada dela, e os móveis
+    ficam dentro da sala e fora das faixas livres. O desenho delas se confere no test_blender_models.py."""
+    row, room = rows[f"CasaDentro{level}"], layout["Room"]
+    drawn = {name: list(spin["point"]) + list(spin["axis"]) for name, spin in row["spin_axes"].items()}
+    moves = layout["Moves"][level - 1]
+    assert set(moves) == set(drawn) == {"_".join(p.split("_")[:2]) for p in row["parts"] if p.startswith(("Gira_", "Girax_", "Giraz_", "Balanca_"))}
+    for name, spin in moves.items():
+        assert same([spin], [drawn[name]], 0.02), (name, spin, drawn[name])
+    lights = layout["Lights"][level - 1]
+    assert 3 <= len(lights) <= 8
+    for x, y, z, reach, bright, r, g, b in lights:
+        assert room["X0"] < x < room["X1"] and 0 < y < room["H"] and room["Z0"] < z < room["Z1"]
+        assert 8 <= reach <= 60 and 0 < bright <= 3 and all(0 <= c <= 255 for c in (r, g, b))
+    for name, at in row["part_centers"].items():
+        if name.startswith("Luz_"):
+            assert min(math.dist(at, lamp[:3]) for lamp in lights) <= LAMP, (name, at)
+    boxes = layout["Solids"][level - 1]
+    assert 6 <= len(boxes) <= 14
+    for x0, x1, y0, y1, z0, z1 in boxes:
+        assert room["X0"] <= x0 < x1 <= room["X1"] and 0 <= y0 < y1 <= room["H"] and room["Z0"] <= z0 < z1 <= room["Z1"], (x0, x1, z0, z1)
+        for c in layout["Clear"]:
+            assert not (x0 < c["X1"] - 0.01 and c["X0"] + 0.01 < x1 and z0 < c["Z1"] - 0.01 and c["Z0"] + 0.01 < z1), (x0, x1, z0, z1, c)
+
+
+@pytest.mark.parametrize("level", (1, 2, 3, 4))
+def test_everything_is_a_walk_away(layout, level):
+    """De quem entra se anda até o cofre, em volta dele e até os troféus, e nenhum pedaço de chão fica sem caminho: com os móveis da casa, os
+    pedestais, o cofre, a estante e o lugar inteiro da máquina de dinheiro. O corpo é um quadrado de 1,8; o que tem até 1,2 de altura se sobe."""
+    half, step = 0.9, 0.25
+    room, vault, shelf = layout["Room"], layout["Vault"], layout["Shelf"]
+    k = vault["Scale"]
+    boxes = [(b[0], b[1], b[4], b[5]) for b in layout["Solids"][level - 1] if b[2] < 3.6 and b[3] > 1.2]
+    boxes += [(x - 1.5, x + 1.5, z - 1.5, z + 1.5) for x, z in layout["Heroes"]["At"]]
+    boxes += [(vault["X"] - 1.6 * k, vault["X"] + 1.6 * k, vault["Z"] - 1.2 * k, vault["Z"] + 1.2 * k),
+              (room["X0"], shelf["X"] + 1.2, shelf["Z"] - 4.9, shelf["Z"] + 4.9), (11, 25.2, -30.5, -16.5)]
+    wide, deep = round((room["X1"] - room["X0"]) / step), round((room["Z1"] - room["Z0"]) / step)
+
+    def cell(x, z):
+        return round((x - room["X0"]) / step), round((z - room["Z0"]) / step)
+
+    free = set()
+    for i in range(wide + 1):
+        for j in range(deep + 1):
+            x, z = room["X0"] + i * step, room["Z0"] + j * step
+            if room["X0"] + half <= x <= room["X1"] - half and room["Z0"] + half <= z <= room["Z1"] - half \
+                    and not any(x + half > a and x - half < b and z + half > c and z - half < d for a, b, c, d in boxes):
+                free.add((i, j))
+    start = cell(*layout["Enter"])
+    assert start in free
+    seen, queue = {start}, [start]
+    while queue:
+        i, j = queue.pop()
+        for near in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+            if near in free and near not in seen:
+                seen.add(near)
+                queue.append(near)
+    for name, x, z in (("a frente do cofre", 0, -35.5), ("o lado do cofre", -6.5, -39.5), ("o outro lado", 6.5, -39.5),
+                       ("os troféus", -20, -30), ("a estante", -20, -20), ("o último pedestal", -20, -9)):
+        assert cell(x, z) in seen, name
+    lost = free - seen
+    assert not lost, (len(lost), [(room["X0"] + i * step, room["Z0"] + j * step) for i, j in sorted(lost)[:4]])
