@@ -63,6 +63,17 @@ O golpe acerta na hora do clique. Por isso, deixe a batida bem no começo (até 
 | `SewerUp` | Sai do bueiro de braços para cima. Começa 7,5 studs para baixo e termina em pé | 0,9 s |
 | `Escaped` | Comemora: despistou a polícia | 1,4 s |
 
+**Perseguição da polícia**
+
+| Nome | O que mostra | Duração |
+|---|---|---|
+| `DiveReady` | O policial avisa que vai se jogar: braços para cima, depois abaixa e joga os braços para trás. As pernas seguem correndo | 0,45 s |
+| `Dive` | O bote: voa de barriga com os braços esticados. O jogo ajusta para o tempo do voo | 0,6 s |
+| `DiveDown` | De cara no chão, bate os pés e levanta. O jogo estica para 2 s | 1,6 s |
+| `Brace` | Fecha a rua feito goleiro, de braços abertos. **Repete** | 0,7 s |
+| `Pant` | Desistiu: mãos no joelho, bufando. **Repete** | 0,9 s |
+| `Stumble` | O jogador tropeça e quase cai. As pernas seguem correndo | 0,8 s |
+
 **Cena de abertura**
 
 | Nome | O que mostra | Duração |
@@ -75,6 +86,19 @@ O golpe acerta na hora do clique. Por isso, deixe a batida bem no começo (até 
 | Nome | O que mostra | Duração |
 |---|---|---|
 | `VipPose` | A pose do VIP: agacha, pula girando, cai num joelho com o braço para o céu e termina de braços cruzados | 3,4 s |
+
+**Portas trancadas**
+
+| Nome | O que mostra | Duração |
+|---|---|---|
+| `Hack` | Mexendo no aparelho: a mão esquerda segura na frente do peito e a direita aperta os botões. **Repete** | 1,2 s |
+
+**Entrando em casa**
+
+| Nome | O que mostra | Duração |
+|---|---|---|
+| `HomeKey` | Na porta de casa: estica o braço direito, vira a chave e empurra a porta. Só da cintura para cima, porque as pernas continuam andando. O jogo ajusta para o tempo da porta | 1 s |
+| `HomeSneak` | Quem invade: anda agachado, pé ante pé, com a lanterna na mão direita. **Repete** | 0,72 s |
 
 **O boneco vivo**
 
@@ -176,7 +200,7 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Item_Pancada` | Cada pancada para tirar um item da vitrine | onde bate | até 0,5 s |
 | `Item_Estouro` | A hora em que o item se solta | onde ele se solta | até 1 s |
 | `Item_Pegou` | A mão fechando no item | no item | até 0,4 s |
-| `Item_Trofeu` | O item levantado para a câmera, no fim | no meio do item | até 1 s |
+| `Item_Trofeu` | O item levantado para a câmera, no fim (do raro para cima: a cena do comum é curta e não tem) | no meio do item | até 1 s |
 | `Vidro_Trinca` | O primeiro soco no vidro (só nos itens comuns das lojas grandes) | onde o punho bate | até 0,5 s |
 | `Vidro_Estouro` | O vidro estourando em volta do punho | onde o punho passa | até 1 s |
 

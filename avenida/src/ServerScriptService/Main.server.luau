@@ -31,9 +31,14 @@ Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois
 -- Treadmill (a esteira de cada base) depois do Plots e do Economy: o Plots.Rebuild a religa e ela usa o Economy.applyMovement.
 -- Bonus (quantas vezes mais rende o dinheiro de cada um) antes do Economy e do Carry, que perguntam a ele na hora de pagar.
 -- Ranking (a lista do canto e o Top 10) logo depois do Economy, de quem recebe cada mudança do dinheiro.
+-- Missions (as missões do dia e o cartão de 7 carimbos) depois do Tutorial: só entra quem já terminou.
 -- Newcomer (o começo de quem é novo: o turbo e as notas do caminho) depois do Tutorial, do Plots e do Economy, com quem fala.
+-- Home (a casa por dentro de cada base) depois do Invasion: na saída do dono a invasão paga quem está na base antes de a casa pôr todos na rua.
+-- NoteRain (as notas no chão que os eventos soltam para cada um: o carro-forte e a chuva de dinheiro) depois do Economy, do Bonus e do Ranking, por quem paga.
+-- Armored (o carro-forte de cada 10 minutos) depois do NoteRain, que solta o prêmio; quem bate nele é o Combat, que pergunta onde ele está.
+-- Clima (o clima maluco de cada 10 minutos) depois do NoteRain, que solta as notas da chuva de dinheiro; os Guards e a Police perguntam a ele.
 -- Store (a loja de Robux) depois do Escape, de quem pinta o skate, e do Economy, que manda o que o jogador tem.
-local SYSTEMS: { string } = { "Models", "Natal", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Bonus", "Economy", "Ranking", "Treadmill", "Carry", "ShopStock", "Loot", "Shops", "Museum", "ShopDoors", "Combat", "Chase", "Guards", "Police", "Escape", "Store", "PedestrianBodies", "Invasion", "Tutorial", "Newcomer", "Trampolines", "Zipline", "Feedback" }
+local SYSTEMS: { string } = { "Models", "Natal", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Bonus", "Economy", "Ranking", "Treadmill", "Carry", "ShopStock", "Loot", "Shops", "Museum", "ShopDoors", "Hacker", "Combat", "Chase", "Guards", "Police", "Escape", "Store", "PedestrianBodies", "Invasion", "Home", "Tutorial", "Missions", "Newcomer", "NoteRain", "Clima", "Armored", "Trampolines", "Zipline", "Feedback" }
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])
@@ -78,7 +83,8 @@ local function onCharacter(player: Player, character: Model)
 	if Registry.Newcomer then
 		baseSpeed = Registry.Newcomer.Speed(player, baseSpeed) -- até a primeira entrega, a do começo
 	end
-	humanoid.WalkSpeed = baseSpeed
+	local free = baseSpeed * (if Registry.Store then Registry.Store.SpeedTimes(player) else 1) -- o turbo da loja: em dobro sem o malote
+	humanoid.WalkSpeed = free
 	humanoid.UseJumpPower = true
 	humanoid.JumpPower = Config.Player.JumpPower
 	humanoid.RequiresNeck = false
@@ -91,6 +97,7 @@ local function onCharacter(player: Player, character: Model)
 	character:SetAttribute("Stamina", maxStamina)
 	character:SetAttribute("Knocked", false)
 	character:SetAttribute("Carrying", 0)
+	character:SetAttribute("FreeWalkSpeed", free)
 	character:SetAttribute("BaseWalkSpeed", baseSpeed)
 	character:SetAttribute("Plot", if plots then plots.IndexOf(player) or 0 else 0)
 	if plots then
@@ -139,6 +146,9 @@ local function onPlayerAdded(player: Player)
 	if Registry.Tutorial then
 		-- passo salvo vira o atributo Tutorial (a tela escolhe o voo do título por ele) antes de avisar que carregou
 		step("Tutorial.OnLoaded", Registry.Tutorial.OnLoaded, player)
+	end
+	if Registry.Missions then
+		Registry.Missions.OnLoaded(player) -- depois do Tutorial, que diz quem já terminou
 	end
 	if Registry.Store then
 		task.spawn(step, "Store.OnLoaded", Registry.Store.OnLoaded, player) -- pergunta ao Roblox: não segura a entrada

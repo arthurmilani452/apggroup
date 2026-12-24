@@ -13,6 +13,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "builder"))
 
 import build  # noqa: E402
+import carros  # noqa: E402
 import common  # noqa: E402
 import hideouts  # noqa: E402
 import interiors  # noqa: E402
@@ -31,7 +32,7 @@ GONE = [("Ruazinha", 120), ("House", 120), ("Hedge", 114), ("Hedge", 126), ("Mai
         ("Bin", 499),  # Brinquedos
         ("ParkedCar", 702), ("ParkedCar", 708), ("ParkedCar", 721), ("ParkedCar", 728),  # Arcade
         ("ParkingLine", 699), ("ParkingLine", 705), ("ParkingLine", 712), ("ParkingLine", 718), ("ParkingLine", 725), ("ParkingLine", 731),
-        ("Balustrade", 886), ("Balustrade", 893), ("Balustrade", 900), ("Balustrade", 914), ("Balustrade", 921), ("Bench", 910),  # Relojoaria
+        ("Bench", 910),  # Relojoaria
         ("FlowerBed", 901), ("TopiaryArch", 892), ("LawnStump", 887)]
 # e o único lugar que mudou: a areia dos caranguejos (peça que ninguém vê, no primeiro ponto livre da praia) andou 2 studs para onde
 # estava o coqueiro da Sorveteria
@@ -207,8 +208,9 @@ def test_jumps_land_away_and_the_roof_gives_nothing(mapa):
 def test_nothing_else_moved(monkeypatch):
     """O mapa sem as lojinhas e com elas: some só o enfeite da lista GONE, e nada mais muda de lugar (nem os postos da polícia, as
     viaturas, as pistas dos pedestres e os bichinhos, que saem do mapa pronto), fora a CRAB_SAND e a PALM. Os esconderijos
-    da fuga ficam de fora: eles procuram lugar no mapa pronto, longe das portas (test_hideouts.py)."""
+    da fuga e os carros parados ficam de fora: eles procuram lugar no mapa pronto (test_hideouts.py e test_carros.py)."""
     monkeypatch.setattr(hideouts, "build_hideouts", lambda *_: None)
+    monkeypatch.setattr(carros, "grow", lambda *_: [])
 
     def dump(roots):
         out = []

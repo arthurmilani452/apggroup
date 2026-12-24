@@ -672,7 +672,7 @@ def desenhos_relogio(pasta):
         d.rounded_rectangle([x0, y0, x0 + w, y0 + h], radius=10 * escala, fill=cor["Painel"], outline=cor["Borda"],
                             width=max(2, int(3 * escala)))
         f1 = pen("label", int(stock["TimerH"] * 0.62 * escala))
-        d.text((cx, y0 + (stock["Pad"] + stock["TimerH"] / 2) * escala), texto("HUD_STOCK") + " " + tempo,
+        d.text((cx, y0 + (stock["Pad"] + stock["TimerH"] / 2) * escala), "Lojas cheias em" + " " + tempo,
                font=f1, fill=cor["TextoSuave"], anchor="mm", stroke_width=max(1, int(escala)), stroke_fill=cor["Borda"])
         if loja:
             nome, estoque, fechada = loja

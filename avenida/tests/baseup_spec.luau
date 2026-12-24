@@ -42,7 +42,7 @@ return function(t)
 	end
 	t.check(not R.Mine("House", "Vault"), "o cofre fica no lugar")
 	local builder = t.readFile("avenida/src/ServerScriptService/Game/PlotBuilder.luau")
-	for _, name in { '"Locks"', '"NameSign"', '"Treadmill"', '"Mint"', '"FarmMachine"', '"Fence"', '"Gate"', '"Door"' } do
+	for _, name in { '"Locks"', '"Treadmill"', '"Mint"', '"FarmMachine"', '"Fence"', '"Gate"', '"Door"' } do
 		t.check(string.find(builder, name, 1, true) ~= nil, "o PlotBuilder ainda monta " .. name)
 	end
 
@@ -79,6 +79,34 @@ return function(t)
 	t.check((1 - 0.7) * fence.Spread * 30 < 0.5, "a cerca amassada cresce menos de meio stud para cada lado")
 	-- dentro da base pequena (a pessoa em cima): sem altura, a peça só amassa no lugar
 	t.eq(R.New(R.Drop(), 0, 0, 0.5).lift, 0)
+
+	-- a máquina dentro de casa: cai de logo embaixo do teto, nunca passa dele, e brota pequena no caminho
+	do
+		local farm, roof = B.Kinds.Farm, t.require("ReplicatedStorage/Shared/HomeLayout").Room.H
+		t.eq(R.Height(farm, 10), farm.Height, "no quintal, a altura de sempre")
+		for _, tall in { 3, 6, 9, 13.5, 18 } do
+			local high = R.Height(farm, tall, roof)
+			t.check(high >= 0 and high <= farm.Height, "altura possível")
+			if tall < 15 then
+				t.check(high > 4, ("uma máquina de %g ainda cai de algum lugar (%g)"):format(tall, high))
+			end
+			for i = 0, 200 do
+				local s = R.New(R.Drop() + (B.Fall + B.Bounce) * i / 200, high, farm.Hop, farm.Spread, true)
+				t.check(tall > 15 or s.lift + tall * s.tall < roof, ("a máquina de %g não fura o teto"):format(tall))
+			end
+		end
+		local first, last = R.New(R.Drop(), 5, 1, 0.5, true), 0
+		t.check(math.abs(first.tall - B.Room.Small) < 1e-6 and math.abs(first.wide - B.Room.Small) < 1e-6, "brota pequena")
+		for i = 0, 20 do
+			local s = R.New(R.Drop() + B.Fall * i / 20.001, 5, 1, 0.5, true)
+			t.check(s.wide > last - 0.11, "só cresce (e afina um pouco caindo)")
+			last = s.wide
+		end
+		local whole, grown = R.New(R.Land() - 0.001, 5, 1, 0.5), R.New(R.Land() - 0.001, 5, 1, 0.5, true)
+		t.check(math.abs(whole.tall - grown.tall) < 1e-6, "chega no chão do tamanho certo")
+		local cut = B.Room.Cut * 2 + B.Room.Look
+		t.check(R.Total() + cut < 3, "da rua, ida e volta incluídas, menos de 3 s (" .. R.Total() + cut .. ")")
+	end
 
 	-- curta: a cena inteira cabe em menos de 2,6 s
 	t.check(R.Total() + B.Blend < 2.6, "curta (" .. R.Total() + B.Blend .. " s)")

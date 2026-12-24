@@ -38,7 +38,7 @@ local Escape = {}
 
 local E = Config.Escape
 local TICK = 0.1
-local RING = 3.5 -- a que distância do esconderijo o jogador pode sair (studs)
+local RING = 3.8 -- a que distância do meio do esconderijo o jogador pode sair (studs): a lixeira tem 1,45 de raio
 local COP_NEAR = 40 -- só foge do lado de um policial a até isto (studs)
 local CHASE_GRACE = 1 -- (s) o Chased leva um passo da IA para apagar: até lá não conta como "voltou a perseguir"
 
@@ -126,6 +126,22 @@ local function saved(player: any): any?
 		data.Escape = { Smoke = 0, Banana = 0, Skate = false }
 	end
 	return data.Escape
+end
+
+-- o skate do jogo: comprado com dinheiro ou, enquanto valer, o do passe Skate (que não vai para o save)
+local function hasSkate(player: any, own: any): boolean
+	return own.Skate == true or (Registry.Store ~= nil and Registry.Store.Has(player, "Skate"))
+end
+
+-- o que ele tem, para a tela
+function Escape.Owned(player: any): any
+	local own = saved(player)
+	if not own then
+		return {}
+	end
+	local out = table.clone(own)
+	out.Skate = hasSkate(player, own)
+	return out
 end
 
 local function anim(player: any, kind: string, at: Vector3, extra: { [string]: any }?)
@@ -553,7 +569,7 @@ local function toggleSkate(player: any, s: State, own: any, root: BasePart, char
 		skateOff(player, s)
 		return true, nil
 	end
-	if own.Skate ~= true then
+	if not hasSkate(player, own) then
 		return false, "SKATE_NONE"
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")

@@ -34,7 +34,7 @@ def client_source(name):
     text = screens_check.client_source(name)
     if name == "ZoneLight":  # a zona é a que o teste disser
         text = "return { Start = function() end, Current = function() return _G.Tela.Zone end }"
-    if name in ("Pedestrians", "Critters"):
+    if name in ("Pedestrians", "Critters", "HomeInside", "HomeScene"):  # o salão da casa e a cena da porta são do maquina_casa_check
         text = f"return _G.Tela.{name}"
     return text
 
@@ -46,7 +46,7 @@ def wanted(name):
 def build():
     game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in GAME]
     names = [n for n in MODULES if os.path.exists(os.path.join(screens_check.CLIENT, n + ".luau"))]
-    names += [n for n in ("Pedestrians", "Critters") if n not in names]
+    names += [n for n in ("Pedestrians", "Critters", "HomeInside", "HomeScene") if n not in names]
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),
@@ -117,6 +117,8 @@ _G.Tela = {
 	Zone = 0,
 	Pedestrians = { Each = function() end, Face = function() end },
 	Critters = { Pets = function() end },
+	HomeInside = { Frame = function() return nil end, Prepare = function() end, Show = function() return false end, Hide = function() end, Shown = function() return false end, Changed = signal() },
+	HomeScene = { Busy = function() return false end },
 }
 local slowest = 0
 RealRun.Heartbeat:Connect(function(dt)
@@ -570,20 +572,50 @@ part("cofre", function(o)
 	for _, d in safe:GetDescendants() do
 		if d:IsA("BasePart") and string.find(d.Name, "Door") then door = d end
 	end
-	local rest, most, lit = door.CFrame, 0, 0
 	o.model = safe.Name
-	table.clear(sounds)
-	Scenes.On("VaultOpened", { plot = plotIndex })
-	local t0 = os.clock()
-	while os.clock() - t0 < V.Open.Life + 0.4 do
-		most = math.max(most, math.deg(math.acos(math.clamp(rest.LookVector:Dot(door.CFrame.LookVector), -1, 1))), math.deg(math.acos(math.clamp(rest.RightVector:Dot(door.CFrame.RightVector), -1, 1))))
-		for _, d in FX.Folder():GetDescendants() do
-			if d:IsA("SpotLight") then lit = math.max(lit, d.Brightness) end
+	local function opened(part)
+		local rest, most, lit, far = part.CFrame, 0, 0, 0
+		table.clear(sounds)
+		Scenes.On("VaultOpened", { plot = plotIndex })
+		local t0 = os.clock()
+		while os.clock() - t0 < V.Open.Life + 0.4 do
+			most = math.max(most, math.deg(math.acos(math.clamp(rest.LookVector:Dot(part.CFrame.LookVector), -1, 1))), math.deg(math.acos(math.clamp(rest.RightVector:Dot(part.CFrame.RightVector), -1, 1))))
+			for _, d in FX.Folder():GetDescendants() do
+				if d:IsA("SpotLight") then lit = math.max(lit, d.Brightness) end
+				if d.Name == "SceneVault" and d:IsA("BasePart") then far = math.max(far, (d.Position - built.Vault.Position).Magnitude) end
+			end
+			task.wait()
 		end
-		task.wait()
+		return { most, lit, (part.CFrame.Position - rest.Position).Magnitude, fxCount("SceneVault"), table.concat(sounds, " "), far }
 	end
-	o.open = { most, lit, (door.CFrame.Position - rest.Position).Magnitude, fxCount("SceneVault"), table.concat(sounds, " ") }
+	o.open = opened(door)
 	o.again = safe:GetAttribute("SceneOpen") == nil
+	-- com a casa por dentro: no terreno fica só a peça invisível, maior e lá no alto, e quem desenha o cofre é a tela
+	local hall = Instance.new("Folder")
+	hall.Name, hall.Parent = "AvenidaHome", Workspace
+	local vault = built.Vault
+	local was, size = vault.CFrame, vault.Size
+	vault.Size, vault.CFrame = size * 2.1, was + Vector3.new(0, 260, 0)
+	local big = Instance.new("Model")
+	big.Name = "Cofre"
+	local pivot = FX.Block(big, Vector3.new(3.2, 3, 2.2) * 2.1, { 60, 62, 72 })
+	pivot.Name, pivot.CFrame, big.PrimaryPart = "Body", vault.CFrame, pivot
+	local leaf = FX.Block(big, Vector3.new(2.5, 2.4, 0.2) * 2.1, { 84, 88, 102 })
+	leaf.Name, leaf.CFrame = "Door", vault.CFrame * CFrame.new(0, 0, 1.2 * 2.1)
+	safe.Parent = nil
+	o.nothing = VaultCam.Open(plotIndex) == false -- a tela ainda não montou o salão: nada, sem erro
+	big.Parent = hall
+	o.hall = opened(leaf)
+	-- o dono dentro da própria casa vê o ladrão de verdade: sem TV, e nenhuma cena leva a câmera para o quintal
+	me:PivotTo(home)
+	task.wait(V.Every)
+	local SceneKit = require(Client.SceneKit)
+	local calm = SceneKit.Calm()
+	player:SetAttribute("HomeIn", plotIndex)
+	o.home = { calm, SceneKit.Calm(), robbed(0.5).seen }
+	player:SetAttribute("HomeIn", nil)
+	hall:Destroy()
+	vault.Size, vault.CFrame, safe.Parent = size, was, built
 	me:PivotTo(home)
 end)
 """
@@ -893,6 +925,7 @@ part("vivo", function(o)
 	during(0.3)
 	o.friendFar = 0
 	during(2, function() if LiveBody.Of(friend) then o.friendFar += 1 end end)
+	thief:PivotTo(CFrame.new(HOME + Vector3.new(0, 3, -400))) -- ele vai embora: o maço dele não conta no "nada sobra" desta pessoa
 	look(CFrame.lookAt(SPOT + Vector3.new(0, 4, -14), SPOT))
 	-- treinando na esteira: nada
 	local plot, anchors = newPlot({ House = 1, Fence = 0, Farm = 1, Pistons = { Madeira = 1 }, Treadmill = { Tier = 1, Level = 0, Bar = 0 } })
@@ -992,6 +1025,7 @@ part("zona", function(o)
 	for _, name in { "Carrying", "Knocked", "Skate", "Hidden" } do me:SetAttribute(name, nil) end
 	attributes:SetAttribute("Chased", nil)
 	_G.Tela.Zone = 0
+	camera.CameraType = Enum.CameraType.Custom -- a do jogo: sozinha, esta parte começava com a do servidor (Fixed)
 	task.spawn(ZoneTitle.Start)
 	local function watch(zone, seconds)
 		_G.Tela.Zone = zone
@@ -1001,6 +1035,7 @@ part("zona", function(o)
 			if gui then
 				row.from = row.from or t
 				row.to = t
+				if camera.CameraType ~= Enum.CameraType.Custom then row.cam = camera.CameraType.Name end
 				if #row.texts == 0 then for _, d in gui:GetDescendants() do if d:IsA("TextLabel") then table.insert(row.texts, d.Text) end if d:IsA("GuiObject") and d.Active then row.active = true end end end
 			end
 		end)
@@ -1103,6 +1138,9 @@ def check_cofre(b, row):
     o = b.get("open") or [0, 0, 9, 9, ""]
     row(o[0] > 100 and o[1] > 5 and o[2] < 1e-3 and o[3] == 0 and b.get("again") is True, f"cofre: a porta abre {o[0]:.0f} graus, a luz acende ({o[1]:.1f}) e tudo volta ao lugar ({b.get('model')})")
     row("Gaveta" in (o[4] or ""), f"cofre: som da porta ({o[4]})")
+    h, w = b.get("hall") or [0, 0, 9, 9, "", 99], b.get("home") or [None, None, 9]
+    row(b.get("nothing") is True and h[0] > 100 and h[1] > 5 and h[2] < 1e-3 and h[3] == 0 and 1 < h[5] < 8, f"cofre: com a casa por dentro, o do salão abre igual ({h[0]:.0f} graus, luz {h[1]:.1f}, a {h[5]:.1f} studs do meio dele)")
+    row(w[1] is False and w[2] == 0, f"cofre: o dono dentro da própria casa não vê TV, e a câmera não sai de lá ({w})")
     row((b.get("slowest") or 1) < 0.02, f"cofre: o quadro mais pesado levou {1000 * (b.get('slowest') or 0):.1f} ms")
 
 
@@ -1168,7 +1206,7 @@ def check_zona(b, row):
     row(not b.get("err"), f"zona: monta sem erro {b.get('err') or ''}")
     f = b.get("first") or {}
     row((f.get("from") or 9) < 0.8 and 1.7 < (f.get("to") or 0) - (f.get("from") or 0) < 2.3, f"zona: aparece ao entrar e fica cerca de 2 s ({f.get('from')} a {f.get('to')})")
-    row((f.get("texts") or [""])[0] == "BAIRRO" and len(f.get("texts") or []) == 2 and not f.get("active") and f.get("cam") == "Custom", f"zona: nome e frase, sem pegar toque nem câmera ({f.get('texts')})")
+    row((f.get("texts") or [""])[0] == "BAIRRO" and len(f.get("texts") or []) == 2 and not f.get("active") and f.get("cam") == "Custom", f"zona: nome e frase, sem pegar toque nem câmera ({f.get('texts')}, {f.get('cam')})")
     row(not (b.get("again") or {"from": 1}).get("from") and not (b.get("unknown") or {"from": 1}).get("from"), "zona: uma vez por visita, e zona fechada não tem nome")
     a = b.get("after") or {}
     row(not (b.get("chased") or {"from": 1}).get("from") and (a.get("from") or 9) < 0.8 and len(a.get("texts", [])) == 3, f"zona: fugindo não aparece, e espera a pessoa ficar em paz ({a.get('texts')})")

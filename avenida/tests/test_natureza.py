@@ -32,7 +32,7 @@ HOLDERS = {"Bush": set(nature.BUSHES), "Flowers": {"Flores"}, "FlowerBed": {"Can
 # não é do props.planter e fica de fora)
 NATURE_BLOCKS = {"Bush", "BedBush", "PlanterBush", "Hedge", "HedgeArch", "Rock", "Flower", "FlowerLeaves", "ArchFlower"}
 # quantas âncoras de cada modelo o mapa tem pelo menos
-AT_LEAST = {"Arbusto": 35, "Flores": 50, "Canteiro": 30, "CercaViva": 60, "Vaso": 10, "Pedra": 15, "PedraDeserto": 15,
+AT_LEAST = {"Arbusto": 35, "Flores": 50, "Canteiro": 30, "CercaViva": 60, "Vaso": 3, "Pedra": 15, "PedraDeserto": 15,
             "ArcoCercaViva": 2}
 DESERT = common.MAP["AvenueStartX"] + 2 * common.MAP["ZoneLength"], common.MAP["AvenueStartX"] + 3 * common.MAP["ZoneLength"]
 
@@ -257,7 +257,8 @@ def test_nature_recolour_like_the_blocks(mapa):
             for label, rgb in got.items():
                 seen.setdefault((holder, label), set()).add(rgb)
     assert len(seen[("Bush", "Folha")]) >= 3 and len(seen[("Flowers", "Flor")]) >= 4, seen
-    assert len(seen[("Rock", "Pedra")]) >= 3 and len(seen[("Planter", "Vaso")]) >= 3, seen
+    # os vasos que ficaram são os da Cidade Neon, todos escuros (os das outras zonas saíram com a rua de cada uma, ruas.OUT)
+    assert len(seen[("Rock", "Pedra")]) >= 3 and seen[("Planter", "Vaso")], seen
 
 
 def test_no_pond_by_the_plaza(mapa):

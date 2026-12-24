@@ -7,7 +7,7 @@ return function(t)
 	local P = Config.Police.Post
 
 	t.eq(P.Flash, 0.5, "troca a cada meio segundo")
-	t.eq(P.Light, 6, "alcance da luz")
+	t.eq(P.Light, 9, "alcance da luz")
 	t.eq(#P.Colors, 2, "vermelho e azul")
 	t.eq(P.Colors[1][1], 255, "o 1 é vermelho")
 	t.eq(P.Colors[2][3], 255, "o 2 é azul")

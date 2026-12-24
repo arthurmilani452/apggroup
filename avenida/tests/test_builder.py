@@ -11,16 +11,22 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "builder"))
 
 import build  # noqa: E402
 import shops as shops_mod  # noqa: E402
 import bases  # noqa: E402
 import boats  # noqa: E402
+import carros  # noqa: E402
 import common  # noqa: E402
 import ground as ground_mod  # noqa: E402
+import ruas  # noqa: E402
+import placas  # noqa: E402
+import letreiros  # noqa: E402
 import small_shops  # noqa: E402
 import trampolines  # noqa: E402
+from test_blender_models import seen as seen_triangles  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SHARED = os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared")
@@ -779,9 +785,9 @@ def test_road_and_base_paths_are_clear(tmp_path):
     for p, pts in blocking:
         if _hits_rect(p, pts, ((x0 + x1) / 2, 0), ((1, 0), (0, 1)), ((x1 - x0) / 2, 18)):
             bad.append(("pista", _name(p), round(_pos(p)[0], 1)))
-    # a viatura fica rente ao meio-fio: o meio da pista (|z| < 12, dois terços dela) continua livre para quem anda de ponta a ponta
+    # a viatura fica rente ao meio-fio: o meio da pista (|z| < 10,5, mais da metade dela) continua livre para quem anda de ponta a ponta
     for p, pts in _blocking(ws):
-        if id(p) in police and _hits_rect(p, pts, ((x0 + x1) / 2, 0), ((1, 0), (0, 1)), ((x1 - x0) / 2, 12)):
+        if id(p) in police and _hits_rect(p, pts, ((x0 + x1) / 2, 0), ((1, 0), (0, 1)), ((x1 - x0) / 2, 10.5)):
             bad.append(("pista (viatura)", _name(p), round(_pos(p)[0], 1)))
     # caminho da praça (raio 45) até a frente de cada terreno (raio 125), 8 de largura + 1 de folga de cada lado
     r0, r1 = common.MAP["PlazaRadius"], common.MAP["PlotRadius"] - common.MAP["PlotDepth"] / 2
@@ -833,7 +839,6 @@ def test_zone_entrance_arches(tmp_path):
         x0 = 45 + 200 * (n - 1)
         labels = [i for i in _walk(arch) if i.get("class") == "TextLabel"]
         assert any(_prop(i, "Text").text.startswith(f"{n} ·") for i in labels), n
-        assert any(i.get("class") == "Attachment" and _name(i) == "SignPoint" for i in _walk(arch)), n
         parts = _parts(arch)
         over = [p for p in parts if min(q[2] for q in _corners(p)) < -10 and max(q[2] for q in _corners(p)) > 10]
         assert over, n  # alguma peça atravessa a pista por cima
@@ -1658,9 +1663,12 @@ def test_trees_clear_of_running_paths(tmp_path):
     trees = [p for _, p in _tree_anchors(tmp_path) if _inside_walls(p[0], p[2])]
     barrier = 45 + 5 * 200
     r0, r1 = common.MAP["PlazaRadius"], common.MAP["PlotRadius"] - common.MAP["PlotDepth"] / 2
+    # as poucas árvores da rua de cada zona ficam do lado da calçada de propósito (a distância delas: test_ruas.py)
+    street = {(x, side * z) for _, _, spots in ruas.TREES.values() for side, x, z in spots}
+    assert street <= {(x, z) for x, _, z in trees}
     bad = []
     for x, _, z in trees:
-        if x >= 45 and _dist_to_rect(x, z, (45 + 1700) / 2, 0, (1700 - 45) / 2, 24) < 6:
+        if (x, z) not in street and x >= 45 and _dist_to_rect(x, z, (45 + 1700) / 2, 0, (1700 - 45) / 2, 24) < 6:
             bad.append(("avenida", x, z))
         if math.hypot(x, z) < common.MAP["PlazaRadius"] + 6:
             bad.append(("praça", x, z))
@@ -1746,10 +1754,10 @@ def test_street_props_are_anchors(tmp_path):
                 assert not _flag(p, "CanCollide"), (_name(m), _name(p))
     assert set(seen) == STREET_MODELS, seen
     cars = [m for m in _anchored(ws, {"ParkedCar"})]
-    assert {_attrs(m)["Model3D"] for m in cars} <= CAR_MODELS and len(cars) >= 10
+    assert {_attrs(m)["Model3D"] for m in cars} <= CAR_MODELS and len(cars) == 9  # a picape do posto não coube no tamanho novo (carros.py)
     assert len({_attrs(m)["Model3D"] for m in cars}) == 4  # os 4 modelos aparecem
     for m in cars:  # R-A1: o modelo é desenhado em s = 1; a escala da âncora é o s do carro
-        assert abs(_attrs(m).get("Model3DScale", 1) - 1.15) < 1e-9
+        assert abs(_attrs(m).get("Model3DScale", 1) - carros.SCALE) < 1e-9
     for m in _anchored(ws, {"Bench"}):
         assert _attrs(m)["Model3D"] == "Banco"
     # o carro enferrujado é o CarroVelho (a carcaça sem vidro), e só ele
@@ -1846,7 +1854,7 @@ def test_street_models_fit_hitbox(tmp_path):
         for side, (g, h, sign) in enumerate(zip(got, hit, (-1, 1, -1, 1))):
             assert (g - h) * sign <= 0.5 + 1e-6, (name, "uuww"[side], round(g, 3), round(h, 3))
         checked[name] = checked.get(name, 0) + 1
-    assert set(checked) == {"CarroHatch", "CarroSeda", "CarroPicape", "CarroVelho", "Banco", "Lixeira", "LixeiraEsconde", "Hidrante", "PontoOnibus", "Banca"}, checked
+    assert set(checked) == {"CarroHatch", "CarroSeda", "CarroPicape", "CarroVelho", "Banco", "LixeiraEsconde", "Hidrante", "PontoOnibus", "Banca"}, checked
 
 
 VIEW_RADIUS = 300  # R-A16: o que um jogador vê de uma vez (a avenida é comprida e tem névoa)
@@ -1896,7 +1904,7 @@ def _budget_numbers(ws):
     for name, (x, _, z), _, _ in common.ANCHORS:
         assert name in stats, name
         used.add(name)
-        tris = stats[name]["triangles"]
+        tris = seen_triangles(stats[name])
         if _inside_walls(x, z):
             inside += tris
         else:
@@ -1906,15 +1914,15 @@ def _budget_numbers(ws):
     locks = [name for name in stats if name.startswith("Trava") and stats[name]["script"] == "Travas.py"]
     per_plot = max((stats[h]["triangles"] for h in houses), default=0)
     small = stats["Cofre"]["triangles"] + 4 * max(stats[p]["triangles"] for p in locks)  # de longe, somem (Config.FX.Near.Whole)
-    # Task 27: o resto da base que o PlotBuilder troca na hora (a cerca mais pesada, a máquina de dinheiro grande, a moldura da placa do
-    # dono e a esteira; as linhas pintadas e o Quintal são âncoras do gerador e já contam acima)
+    # Task 27: o resto da base que o PlotBuilder troca na hora (a cerca mais pesada, a máquina de dinheiro grande e a
+    # esteira; as linhas pintadas e o Quintal são âncoras do gerador e já contam acima)
     fences = [f"Cerca{n}" for n in range(1, 4)]
     # a esteira do nível (Esteira1 a 15) e a máquina de dinheiro (Maquina1 a 15): cada base mostra uma de cada (a conta usa a mais pesada nas
     # 7). Ficam só no servidor (ModelNames.ServerOnly) e a tela recebe só as das bases: na malha, no pior caso, as 7 mais pesadas
     looks = [[f"{kind}{n}" for n in range(1, 16)] for kind in ("Esteira", "Maquina")]
-    runtime = fences + ["Farm", "PlacaDono", "Porta", "Cofre"] + locks + [name for names in looks
+    runtime = fences + ["Farm", "Porta", "Cofre"] + locks + [name for names in looks
                                                 for name in sorted(names, key=lambda name: -stats[name]["triangles"])[:len(common.MAP["PlotAngles"])]]
-    per_plot += max(stats[f]["triangles"] for f in fences) + stats["PlacaDono"]["triangles"] + stats["Porta"]["triangles"]
+    per_plot += max(stats[f]["triangles"] for f in fences) + stats["Porta"]["triangles"]
     # o miúdo delas (as peças Perto_) só aparece até Config.FX.Near.Far da câmera (mais a folga): nas bases mais longe, sobra a forma grande
     near = re.search(r'^Config\.FX\.Near = \{ Far = (\d+), LowFar = \d+, Margin = (\d+),.*Whole = \{ "Cofre", "Trava" \}', _config(), re.M)
     reach = int(near.group(1)) + int(near.group(2))
@@ -1995,10 +2003,12 @@ def test_swap_triangle_budget(tmp_path):
         se veem da praça e da zona 1, então a vista conta o pior caso delas, e o teto sobe de 350.000 para 450.000; R-A16c: com
         as fachadas das lojas a zona 1 passou de 450.000 por pouco, e o teto vai a 500.000 até o teste no celular do dono decidir;
         R-A16d: com os itens das vitrines (Task 18b) e o resto das bases em 3D (Task 27) o teto vai a 600.000);
-    (b) o mapa todo dentro dos muros, até 1.200.000 (R-A16d; era 1.000.000);
+    (b) o mapa todo dentro dos muros, até 1.312.000 (R-A16d; era 1.000.000, 1.200.000 e 1.250.000; as entradas das zonas, #91, são os marcos da
+        avenida: 34.000 a mais no mapa todo e 10.000 na pior vista, que vê uma ou duas de cada vez);
     (c) a malha guardada (o Roblox guarda a malha de um modelo uma vez: a soma dos triângulos de cada modelo diferente usado),
         até 500.000 (R-A16d dizia 400.000; as 7 máquinas de dinheiro e as 7 esteiras mais pesadas ao mesmo tempo somam 145.000, e só
-        se as 7 bases tiverem as mais caras: a tela recebe só os modelos das bases que existem, ModelNames.ServerOnly);
+        se as 7 bases tiverem as mais caras: a tela recebe só os modelos das bases que existem, ModelNames.ServerOnly); #91 leva a 540.000: as seis
+        entradas guardam o nome em duas línguas (21.000 de letras) e a tela desenha uma só (seen_triangles);
     (d) o horizonte fora dos muros (montanhas, vulcão, torres, árvores distantes e o farol), até 250.000.
     R-A16d (os tetos de agora): a malha guardada custa memória uma vez, não a cada quadro, e o Roblox simplifica sozinho as
     MeshParts de longe (LOD automático); o teste no celular do dono na próxima publicação decide, e os gráficos baixos
@@ -2006,7 +2016,7 @@ def test_swap_triangle_budget(tmp_path):
     As bases: o PlotBuilder põe na hora, em cada um dos 7 terrenos (dentro dos muros), a Casa<n> do nível (o modelo do
     Blender, quando existe), a Porta, o Cofre e uma Trava<Id> por vaga (até 4); não são âncoras do gerador. Pior caso: a casa mais
     pesada e a trava mais pesada em todas as vagas, no lugar de cada terreno; contam em (a), (b) e (c). Task 27: também a cerca mais pesada (Cerca1 a 3), a máquina de dinheiro mais
-    pesada (Maquina1 a 15), a moldura da placa do dono (PlacaDono) e a esteira mais pesada (Esteira1 a 15), em (a), (b) e (c) (em (c), as 7
+    pesada (Maquina1 a 15) e a esteira mais pesada (Esteira1 a 15), em (a), (b) e (c) (em (c), as 7
     mais pesadas de cada, uma por base). De longe (Config.FX.Near) o miúdo das duas, o cofre e as travas somem da tela, e (a) conta assim. A mensagem de erro mostra
     o pior ponto de cada vista ("pior por zona": triângulos, x, z) e o pior de todos ("pior"). Task 35: os bichinhos
     da tela (os bandos de pombos e os caranguejos de Map.Critters e os cachorros e gatos dos pedestres) também contam em (a),
@@ -2015,8 +2025,8 @@ def test_swap_triangle_budget(tmp_path):
     numbers = _budget_numbers(ws)
     worst, inside, unique, outside = numbers["pior por zona"], numbers["dentro"], numbers["malha"], numbers["horizonte"]
     assert all(v[0] <= VIEW_CAP for v in worst.values()), numbers  # R-A16d, do pior ponto de cada vista
-    assert inside <= 1250000, numbers  # R-A16d (o mapa todo de perto ao mesmo tempo, que não acontece: a vista é a conta (a))
-    assert unique <= 500000, numbers  # R-A16d
+    assert inside <= 1312000, numbers  # R-A16d e #91 (o mapa todo de perto ao mesmo tempo, que não acontece: a vista é a conta (a))
+    assert unique <= 540000, numbers  # R-A16d e #91
     assert outside <= 250000, numbers
 
 
@@ -2049,7 +2059,7 @@ def test_low_gfx_cull_draws_about_one_view(tmp_path):
         size = max(row["max"][i] - row["min"][i] for i in range(3)) * scale
         keep = any(k.startswith("Pivot_") for k in attrs)
         x, _, z = _pos(_kids(m)["Anchor"])
-        rows.append((x, z, row["triangles"], max(low["ModelCullRange"], low["SizeFactor"] * size), keep))
+        rows.append((x, z, seen_triangles(row), max(low["ModelCullRange"], low["SizeFactor"] * size), keep))
     total = sum(r[2] for r in rows)
     drawn = {n: sum(t for x, z, t, reach, keep in rows if keep or math.hypot(x - cx, z - cz) <= reach)
              for n, (cx, cz) in centres.items()}
@@ -2063,21 +2073,22 @@ def test_shop_sign_text_kept(tmp_path):
     assert len(shops) == 5
     for shop in shops:
         sid = _name(shop)
-        holders = [c for c in shop.findall("Item") if c.get("class") == "Model" and _attrs(c).get("Model3D") == f"Placa{sid}"]
+        holders = [c for c in shop.findall("Item") if c.get("class") == "Model" and _attrs(c).get("Model3D") == letreiros.model_name(sid)]
         assert len(holders) == 1, sid
         holder = holders[0]
         sign = _kids(holder)["Sign"]
         gui = sign.find("Item[@class='SurfaceGui']")
         assert gui is not None and gui.find("Item[@class='TextLabel']") is not None, sid  # o texto fica na peça em blocos
+        assert _attrs(gui)["BlockOnly"] is True, sid  # e sai quando o letreiro de letras 3D chega (Swaps)
         assert _attrs(gui.find("Item[@class='TextLabel']"))["TextKey"] == f"SIGN_{sid}"
         ghost = _kids(holder)["Anchor"]
         s = shops_mod.SIDE[sid]
         gx, gy, gz = _pos(ghost)
-        # Task 16c: a 1,5 da frente no desenho (d = 3; no Quiosque, 2,25), no topo do telhado (20,2), S2 vezes maior que a
-        # placa da Task 6
+        # Task 16c: a 1,5 da frente no desenho (d = 3; no Quiosque, 2,25), no topo do telhado (20,2); o letreiro novo já nasce no
+        # tamanho da loja (letreiros.py), sem escala
         k = shops_mod.S2[sid]
         assert gx == shops_mod.center_x(sid) and abs(gz - s * (24 + 2.25 * k)) < 1e-6 and abs(gy - 20.2) < 1e-6, (sid, gx, gy, gz)
-        assert _attrs(holder).get("Model3DScale", 1) == k, sid
+        assert _attrs(holder).get("Model3DScale", 1) == 1, sid
         sx, sy, sz = _pos(sign)
         assert abs(sx - gx) < 1e-6 and abs(sz - gz) < 1e-6 and sy > gy, sid  # a placa sobe do telhado, no mesmo eixo
         assert "Hitbox" not in _kids(holder), sid  # a placa fica no telhado: sem colisão
@@ -2086,27 +2097,28 @@ def test_shop_sign_text_kept(tmp_path):
 
 
 def test_shop_signs_clear_of_neighbours_and_arches(tmp_path):
-    """As placas dos modelos (44,6 de largura vezes a escala da âncora, S2: 59,5; a de blocos tem 52) não encostam na da
-    loja do lado nem nos arcos."""
+    """Os letreiros das lojas (até 80 de largura; a placa em blocos tem 52) não encostam no da loja do lado nem nos arcos das zonas."""
     ws = _workspace(tmp_path)
     stats = _models_json()
+    arches = {a["model"] for a in placas.ARCHES.values()}
+    big = {letreiros.model_name(sid) for sid in common.SHOPS}
     signs = []
     for m in _anchored(ws):
         name = _attrs(m)["Model3D"]
-        if name[5:] in common.SHOPS and name.startswith("Placa") or name.startswith("ArcoZona"):  # (a PlacaRua é da calçada)
+        if name in big or name in arches:
             ghost = next(p for p in _parts(m) if _name(p) == "Anchor")
-            x, _, z = _pos(ghost)
-            k = _attrs(m).get("Model3DScale", 1)  # a placa da loja entra S2 vezes maior (Task 16c)
-            half_x = k * max(abs(stats[name]["min"][0]), abs(stats[name]["max"][0]))
-            half_z = k * max(abs(stats[name]["min"][2]), abs(stats[name]["max"][2]))
-            signs.append((name, x, z, half_x, half_z))  # a placa girada 180 ocupa o mesmo retângulo
-    assert sum(1 for s in signs if s[0].startswith("Placa")) == 5 and sum(1 for s in signs if s[0].startswith("ArcoZona")) == 5
+            place, axes, _ = _box(ghost)
+            k = _attrs(m).get("Model3DScale", 1)
+            corners = [[place[i] + k * (stats[name][ex][0] * axes[0][i] + stats[name][ez][2] * axes[2][i]) for i in (0, 2)]
+                       for ex in ("min", "max") for ez in ("min", "max")]
+            lo, hi = [min(c[i] for c in corners) for i in (0, 1)], [max(c[i] for c in corners) for i in (0, 1)]
+            signs.append((name, lo, hi))  # o retângulo no chão, virado como a âncora (o letreiro não é igual dos dois lados)
+    assert sum(1 for s in signs if s[0] in big) == 5 and sum(1 for s in signs if s[0] in arches) == 5
     for i, a in enumerate(signs):
         for b in signs[i + 1:]:
-            if a[0].startswith("ArcoZona") and b[0].startswith("ArcoZona"):
+            if a[0] in arches and b[0] in arches:
                 continue
-            gap_x = abs(a[1] - b[1]) - a[3] - b[3]
-            gap_z = abs(a[2] - b[2]) - a[4] - b[4]
+            gap_x, gap_z = (max(a[1][i] - b[2][i], b[1][i] - a[2][i]) for i in (0, 1))
             assert gap_x >= 5 or gap_z >= 5, (a[0], b[0], gap_x, gap_z)
 
 

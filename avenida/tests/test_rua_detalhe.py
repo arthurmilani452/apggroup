@@ -271,6 +271,28 @@ def test_street_names_in_pt_and_en():
     assert len({pt[k] for k in keys}) == 5 and len({en[k] for k in keys}) == 5
 
 
+def test_street_signs_wear_their_zone(mapa):
+    """A placa de cada rua tem a cara da entrada da zona dela (street.LOOKS, #91): cinco placas de cores diferentes, pintadas no modelo
+    (Color_Placa e Color_Moldura) e nos blocos, na letra da zona (o pincel ou a gordinha). A letra é sempre clara na placa escura, com
+    contraste de sobra: de noite a placa apaga e a letra não."""
+    from test_neon import _contrast
+    root, _, _ = mapa
+    assert set(street.LOOKS) == {key for _, key in street.STREETS.values()}
+    assert len({plate for plate, _, _, _ in street.LOOKS.values()}) == 5
+    for key, (plate, border, ink, letter) in street.LOOKS.items():
+        assert _contrast(ink, plate) >= 4.5 and _contrast(border, plate) >= 4.5 and sum(ink) > sum(plate), key
+        assert letter in ("hand", "fat"), key
+    for m in _anchored(root, "PlacaRua"):
+        board = next(p for p in _parts(m) if p.name == "SignBoard")
+        labels = [i for i in _walk(board) if i.cls == "TextLabel"]
+        plate, border, ink, letter = street.LOOKS[next(i for i in labels if i.name == "Name").attributes["TextKey"]]
+        c = board.props["Color"]
+        assert (c.r, c.g, c.b) == plate == m.attributes["Color_Placa"] and m.attributes["Color_Moldura"] == border
+        for i in labels:
+            t = i.props["TextColor3"]
+            assert tuple(round(v * 255) for v in (t.r, t.g, t.b)) == ink and i.props["Font"].value == {"hand": decor.FONT_HAND, "fat": decor.FONT_FAT}[letter]
+
+
 # ---------------------------------------------------------------------------- a calçada continua livre
 
 def _crossing_objects(root):

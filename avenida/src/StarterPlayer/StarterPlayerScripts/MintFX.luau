@@ -8,8 +8,13 @@
 	  • a máquina nova (nível ou visual) chega crescendo, com anel e estrelinhas quando o nível subiu;
 	  • na própria base: o "+$" em cima do monte, a placa de melhorar (BaseSign) e, com o cofre cheio, a máquina para e avisa.
 	Só as máquinas a até Far studs da câmera (LowFar nos gráficos leves, com uma nota só). "Menos movimento": nada voa, gira nem pisca.
+	Com a casa por dentro (Config.Home.On) ela fica no salão, em cima do terreno, no tamanho do atributo Scale: só existe na tela de quem está
+	naquele salão (HomeIn, ou o HomeInside mostrando ele numa cena); para os outros o modelo sai do mundo desta tela, e nada dela roda. As placas
+	e os brilhos de lá são menores (S.Home).
 	  MintFX.Start()
 	  MintFX.Update(snapshot)   o State (preço da placa, cofre cheio)
+	  MintFX.Skin(terreno)      o modelo da máquina dessa base, mesmo guardado (o BaseUp faz a cópia dele)
+	  MintFX.Hold(terreno) / MintFX.Free(terreno)   o BaseUp está fazendo a festa dela
 ]]
 
 local Debris = game:GetService("Debris")
@@ -26,6 +31,7 @@ local MintLook = require(Shared:WaitForChild("MintLook"))
 local PurchaseRules = require(Shared:WaitForChild("PurchaseRules"))
 local BaseSign = require(script.Parent:WaitForChild("BaseSign"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local HomeInside = require(script.Parent:WaitForChild("HomeInside"))
 local MintPanel = require(script.Parent:WaitForChild("MintPanel"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
@@ -34,6 +40,7 @@ local MintFX = {}
 
 local S = Config.FX.Mint
 local STAGES = Config.PlotLook.Mint.Stages
+local L = if Config.Home.On then S.Home else S -- as placas, os brilhos e o anel no tamanho do lugar dela
 local MOVES = { "Gira", "Sobe", "PiscaA", "PiscaB" }
 local C = UI.Colors
 local player = Players.LocalPlayer
@@ -42,6 +49,7 @@ type Mover = { part: BasePart, kind: string, rel: CFrame, alpha: number }
 type Bill = { parts: { BasePart }, born: number?, yaw: number, dx: number, dz: number, landed: boolean }
 type View = {
 	model: Model, frame: CFrame, folder: Folder, plot: Instance, mine: boolean,
+	scale: number, -- quantas vezes o tamanho do desenho (os pontos do Config.PlotLook.Mint são os do desenho)
 	level: number, stage: number, skin: Model,
 	movers: { Mover },
 	axis: CFrame, -- o eixo da peça Gira (o Y dele)
@@ -57,6 +65,7 @@ type View = {
 
 local views: { [Model]: View } = {}
 local seen: { [Instance]: { owner: any, level: number, stage: number } } = {} -- o que cada base mostrava da última vez: o nível subiu?
+local parked: { [Model]: Model } = {} -- Built.Mint -> o modelo dela fora do mundo: está num salão que esta tela não mostra
 local held: { [Instance]: string } = {} -- a base onde o BaseUp faz a festa: "wait" = nada desta máquina agora; "land" = ela já chegou caindo, não cresce
 local snapshot: any = nil
 local sign: any = nil -- a BaseSign da própria máquina, com o Model dela
@@ -98,14 +107,14 @@ end
 -- O modelo de agora: as peças que se mexem e o molde da nota
 ---------------------------------------------------------------------
 
-local function axisOf(row: any): CFrame
+local function axisOf(row: any, scale: number): CFrame
 	if not row.Spin then
 		return CFrame.identity
 	end
 	local up = vector(row.Spin[2]).Unit
 	local side = if math.abs(up.X) > 0.9 then Vector3.zAxis else Vector3.xAxis
 	local right = up:Cross(side).Unit
-	return CFrame.fromMatrix(vector(row.Spin[1]), right, up)
+	return CFrame.fromMatrix(vector(row.Spin[1]) * scale, right, up)
 end
 
 local function wear(view: View, skin: Model)
@@ -120,8 +129,8 @@ local function wear(view: View, skin: Model)
 		end
 	end
 	table.clear(view.bills)
-	view.axis = axisOf(row)
-	local top, notes = 4, {}
+	view.axis = axisOf(row, view.scale)
+	local top, notes = 4 * view.scale, {}
 	for _, part in skin:GetDescendants() do
 		if not part:IsA("BasePart") then
 			continue
@@ -160,10 +169,10 @@ local function wear(view: View, skin: Model)
 		end
 		table.insert(view.bills, bill)
 	end
-	local body = row.Bodies[1]
-	view.shine.Size = Vector3.new(body[2] - body[1] + 1, math.max(2, top - 1), body[4] - body[3] + 1)
-	view.shine.CFrame = view.frame * CFrame.new((body[1] + body[2]) / 2, top / 2 + 0.3, (body[3] + body[4]) / 2)
-	view.tag.StudsOffsetWorldSpace = Vector3.new(0, top / 2 - 0.3 + S.Tag.Up, 0)
+	local body, scale = row.Bodies[1], view.scale
+	view.shine.Size = Vector3.new((body[2] - body[1]) * scale + 1, math.max(2, top - 1), (body[4] - body[3]) * scale + 1)
+	view.shine.CFrame = view.frame * CFrame.new((body[1] + body[2]) / 2 * scale, top / 2 + 0.3, (body[3] + body[4]) / 2 * scale)
+	view.tag.StudsOffsetWorldSpace = Vector3.new(0, top / 2 - 0.3 + L.Tag.Up, 0)
 	view.glint.Color = ColorSequence.new(Color3.new(1, 1, 1), color(row.Color))
 	view.spark.Color = ColorSequence.new(color(row.Color), Color3.fromRGB(110, 255, 150))
 end
@@ -195,12 +204,12 @@ local function paintPop(view: View, now: number)
 	if not pop then
 		return
 	end
-	local t = (now - view.popAt) / S.Pop.Life
+	local t = (now - view.popAt) / L.Pop.Life
 	pop.Enabled = t < 1
 	if t >= 1 then
 		return
 	end
-	pop.StudsOffsetWorldSpace = Vector3.new(0, 1.2 + S.Pop.Rise * (1 - (1 - t) ^ 2), 0)
+	pop.StudsOffsetWorldSpace = Vector3.new(0, 1.2 * view.scale + L.Pop.Rise * (1 - (1 - t) ^ 2), 0)
 	local fade = math.clamp((t - 0.6) / 0.4, 0, 1)
 	local label = pop:FindFirstChild("Text")
 	if label and label:IsA("TextLabel") then
@@ -218,7 +227,7 @@ local function print_(view: View, now: number, parts: { BasePart }, frames: { CF
 	end
 	local every = MintLook.Every(view.level)
 	local stopped = view.mine and vaultFull()
-	local row = STAGES[view.stage]
+	local row, scale = STAGES[view.stage], view.scale
 	-- a nota do modelo vai saindo; pronta, uma cópia voa do mesmo lugar
 	local ready = math.clamp((now - view.since) / every, 0, 1)
 	if ready >= 1 and not stopped then
@@ -236,13 +245,13 @@ local function print_(view: View, now: number, parts: { BasePart }, frames: { CF
 		end
 	end
 	local out = vector(row.Out).Unit
-	local inside = CFrame.new(out * -1.1 * (1 - ready)) * view.mouth
+	local inside = CFrame.new(out * -1.1 * scale * (1 - ready)) * view.mouth
 	for _, n in view.note do
 		table.insert(parts, n.part)
 		table.insert(frames, view.frame * inside * n.rel)
 	end
 	local sx, sy, sz = MintLook.Fly(view.stage, 0)
-	local start = view.mouth.Position - Vector3.new(sx, sy, sz)
+	local start = view.mouth.Position - Vector3.new(sx, sy, sz) * scale
 	local tilt = math.atan2(row.Out[2], row.Out[1])
 	for k, bill in view.bills do
 		local born = bill.born
@@ -252,8 +261,8 @@ local function print_(view: View, now: number, parts: { BasePart }, frames: { CF
 		local u = (now - born) / S.Fly
 		local x, y, z = MintLook.Fly(view.stage, u)
 		local s = math.clamp(u, 0, 1)
-		local shift = start * (1 - s) + Vector3.new(bill.dx * s, k * 0.03 * s, bill.dz * s)
-		local at = CFrame.new(Vector3.new(x, y, z) + shift) * CFrame.Angles(0, bill.yaw * s, 0) * CFrame.Angles(0, 0, tilt * (1 - s) - 2 * math.pi * S.Flips * s)
+		local shift = start * (1 - s) + Vector3.new(bill.dx, k * 0.03, bill.dz) * s * scale
+		local at = CFrame.new(Vector3.new(x, y, z) * scale + shift) * CFrame.Angles(0, bill.yaw * s, 0) * CFrame.Angles(0, 0, tilt * (1 - s) - 2 * math.pi * S.Flips * s)
 		for i, part in bill.parts do
 			table.insert(parts, part)
 			table.insert(frames, view.frame * at * view.note[i].rel)
@@ -282,12 +291,12 @@ local function grow(view: View, now: number): boolean
 	local t = (now - from) / S.Grow
 	if t >= 1 then
 		view.grown = nil
-		view.skin:ScaleTo(1)
+		view.skin:ScaleTo(view.scale)
 		return false
 	end
 	local k = t - 1
 	local back = 1 + 2.7 * k ^ 3 + 1.7 * k ^ 2
-	view.skin:ScaleTo(math.max(0.1, S.GrowFrom + (1 - S.GrowFrom) * back))
+	view.skin:ScaleTo(view.scale * math.max(0.1, S.GrowFrom + (1 - S.GrowFrom) * back))
 	return true
 end
 
@@ -309,7 +318,7 @@ local function move(view: View, now: number, dt: number, still: boolean)
 		elseif not still then
 			local rel = if kind == "Gira"
 				then view.axis * CFrame.Angles(0, view.turn, 0) * view.axis:Inverse() * mover.rel
-				else CFrame.new(0, S.Bob * (0.5 + 0.5 * math.sin(now * S.BobRate)), 0) * mover.rel
+				else CFrame.new(0, S.Bob * view.scale * (0.5 + 0.5 * math.sin(now * S.BobRate)), 0) * mover.rel
 			table.insert(parts, mover.part)
 			table.insert(frames, view.frame * rel)
 		end
@@ -326,7 +335,7 @@ end
 
 local function celebrate(view: View)
 	local at = (view.frame * CFrame.new(0, 0.4, 0)).Position
-	view.spark:Emit(if lowGfx() then 12 else S.Burst)
+	view.spark:Emit(if lowGfx() then 12 else L.Burst)
 	FX.Sound("LevelUp", at)
 	if UI.lessMotion() then
 		return
@@ -335,8 +344,8 @@ local function celebrate(view: View)
 	p.Shape = Enum.PartType.Cylinder
 	p.CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2)
 	p.Transparency = 0.25
-	TweenService:Create(p, TweenInfo.new(S.Ring.Time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.1, S.Ring.Size, S.Ring.Size), Transparency = 1 }):Play()
-	Debris:AddItem(p, S.Ring.Time + 0.1)
+	TweenService:Create(p, TweenInfo.new(L.Ring.Time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.1, L.Ring.Size, L.Ring.Size), Transparency = 1 }):Play()
+	Debris:AddItem(p, L.Ring.Time + 0.1)
 end
 
 local function emitter(parent: Instance, name: string): ParticleEmitter
@@ -350,10 +359,11 @@ local function emitter(parent: Instance, name: string): ParticleEmitter
 	return e
 end
 
+-- size.Studs = do tamanho das coisas do mundo (de longe encolhe junto); sem ele, W e H em pixels
 local function billboard(name: string, size: any, to: Instance): BillboardGui
 	local gui = Instance.new("BillboardGui")
 	gui.Name = name
-	gui.Size = UDim2.fromOffset(size.W, size.H)
+	gui.Size = if size.Studs then UDim2.fromScale(size.Studs[1], size.Studs[2]) else UDim2.fromOffset(size.W, size.H)
 	gui.LightInfluence = 0
 	gui.MaxDistance = size.Far
 	gui.Adornee = to :: any
@@ -376,7 +386,7 @@ local function build(model: Model, plot: Instance, anchor: BasePart, skin: Model
 	spark.Speed = NumberRange.new(8, 18)
 	spark.Acceleration = Vector3.new(0, -14, 0)
 	spark.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 0) })
-	local tag = billboard("MintTag", S.Tag, shine)
+	local tag = billboard("MintTag", L.Tag, shine)
 	for i, name in { "Name_", "Rate" } do
 		UI.label({
 			Name = name, Position = UDim2.fromScale(0, (i - 1) * 0.5), Size = UDim2.fromScale(1, if i == 1 then 0.46 else 0.5), Text = "", TextColor3 = if i == 1 then C.White else C.Gain, StrokeThickness = 3, Parent = tag,
@@ -385,7 +395,7 @@ local function build(model: Model, plot: Instance, anchor: BasePart, skin: Model
 	local mine = plot:GetAttribute("Owner") == player.UserId
 	folder.Parent = FX.Folder()
 	local view: View = {
-		model = model, frame = anchor.CFrame, folder = folder, plot = plot, mine = mine, level = tonumber(model:GetAttribute("Level")) or 1, stage = 1, skin = skin, movers = {}, axis = CFrame.identity,
+		model = model, frame = anchor.CFrame, folder = folder, plot = plot, mine = mine, scale = tonumber(model:GetAttribute("Scale")) or 1, level = tonumber(model:GetAttribute("Level")) or 1, stage = 1, skin = skin, movers = {}, axis = CFrame.identity,
 		note = {}, mouth = CFrame.identity, bills = {}, since = os.clock(), turn = 0, grown = nil, shine = shine, glint = glint, spark = spark, tag = tag, pop = nil, popAt = -math.huge,
 	}
 	wear(view, skin)
@@ -393,8 +403,8 @@ local function build(model: Model, plot: Instance, anchor: BasePart, skin: Model
 		local pile = STAGES[view.stage].Pile
 		local spot = deco(folder, "PopSpot", Vector3.one * 0.2, Color3.new(1, 1, 1))
 		spot.Transparency = 1
-		spot.CFrame = view.frame * CFrame.new(pile[1], S.PileTop, pile[2])
-		local pop = billboard("MintPop", S.Pop, spot)
+		spot.CFrame = view.frame * CFrame.new(Vector3.new(pile[1], S.PileTop, pile[2]) * view.scale)
+		local pop = billboard("MintPop", L.Pop, spot)
 		pop.Enabled = false
 		UI.label({ Name = "Text", Size = UDim2.fromScale(1, 1), Text = "+" .. PanelKit.Money(income(view.level, true) * MintLook.Every(view.level)), TextColor3 = C.Gain, StrokeThickness = 3, Parent = pop })
 		view.pop = pop
@@ -410,7 +420,7 @@ local function rest(view: View)
 	end
 	if view.grown then
 		view.grown = nil
-		view.skin:ScaleTo(1)
+		view.skin:ScaleTo(view.scale)
 	end
 	for _, mover in view.movers do
 		mover.part.CFrame = view.frame * mover.rel
@@ -431,6 +441,58 @@ local function drop(model: Model)
 		rest(view)
 		view.folder:Destroy()
 	end
+end
+
+---------------------------------------------------------------------
+-- No salão: só existe para quem está nele
+---------------------------------------------------------------------
+
+local function skinIn(model: Instance): Model?
+	for _, child in model:GetChildren() do
+		if child:IsA("Model") and child:GetAttribute("Stage") ~= nil then
+			return child
+		end
+	end
+	return nil
+end
+
+-- as peças Perto que o BaseNear escondeu voltam: ele esquece o modelo que sai do mundo e, na volta, acha que elas estão aparecendo
+local function plain(skin: Model)
+	for _, part in skin:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.LocalTransparencyModifier = 0
+		end
+	end
+end
+
+local function inView(plot: Instance): boolean
+	local index = tonumber(plot:GetAttribute("Index"))
+	return not Config.Home.On or player:GetAttribute("HomeIn") == index or (index ~= nil and HomeInside.Shown(index))
+end
+
+local function park(model: Model)
+	local skin = skinIn(model)
+	if skin then
+		drop(model)
+		plain(skin)
+		skin.Parent = nil
+		parked[model] = skin -- a que já estava guardada o servidor trocou por esta
+	end
+end
+
+local function unpark(model: Model)
+	local skin = parked[model]
+	parked[model] = nil
+	if skin and not skinIn(model) then
+		plain(skin)
+		skin.Parent = model
+	end
+end
+
+function MintFX.Skin(plot: Instance): Model?
+	local built = plot:FindFirstChild("Built")
+	local model = built and built:FindFirstChild("Mint")
+	return if model then skinIn(model) or parked[model :: Model] else nil
 end
 
 -- chegou uma base (ou a mesma, refeita na compra): o nível subiu? o visual mudou?
@@ -480,7 +542,7 @@ end
 
 local function buildSign(model: Model, anchor: BasePart)
 	dropSign()
-	local P = S.Sign
+	local P = L.Sign
 	local made: any = BaseSign.New({
 		Name = "MintSign", Size = P,
 		Frame = anchor.CFrame * CFrame.new(P.X, 0, P.Z) * CFrame.Angles(0, math.rad(P.Turn + 180), 0),
@@ -528,6 +590,11 @@ local function scan()
 		if not (model and model:IsA("Model") and anchor and anchor:IsA("BasePart")) then
 			continue
 		end
+		if not inView(plot) then
+			park(model)
+			continue
+		end
+		unpark(model)
 		if plot:GetAttribute("Owner") == player.UserId then
 			own = true
 			if not sign or sign.Model ~= model or not sign.Folder.Parent then
@@ -537,12 +604,7 @@ local function scan()
 		if (anchor.Position - eye).Magnitude > far or held[plot] == "wait" then
 			continue
 		end
-		local skin: Model? = nil
-		for _, child in model:GetChildren() do
-			if child:IsA("Model") and child:GetAttribute("Stage") ~= nil then
-				skin = child
-			end
-		end
+		local skin = skinIn(model)
 		if not skin then
 			continue
 		end
@@ -564,8 +626,21 @@ local function scan()
 			drop(model)
 		end
 	end
+	for model, skin in parked do -- a base foi refeita (ou esvaziou): a guardada não volta mais
+		if not model:IsDescendantOf(workspace) then
+			parked[model] = nil
+			skin:Destroy()
+		end
+	end
 	if not own then
 		dropSign()
+	end
+end
+
+local function look()
+	local ok, err = pcall(scan)
+	if not ok then
+		warn("[MintFX]", err)
 	end
 end
 
@@ -600,11 +675,17 @@ function MintFX.Start()
 			end
 		end
 	end)
+	if Config.Home.On then -- entrou, saiu ou a base foi refeita: na hora, sem esperar a próxima volta
+		player:GetAttributeChangedSignal("HomeIn"):Connect(look)
+		HomeInside.Changed:Connect(look)
+		workspace:WaitForChild("Plots").DescendantAdded:Connect(function(d)
+			if d:GetAttribute("Stage") ~= nil then
+				task.defer(look)
+			end
+		end)
+	end
 	while true do
-		local ok, err = pcall(scan)
-		if not ok then
-			warn("[MintFX]", err)
-		end
+		look()
 		task.wait(S.Scan)
 	end
 end

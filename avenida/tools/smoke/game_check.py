@@ -9,7 +9,7 @@ Teste de fumaça do jogo inteiro num servidor do Roblox de verdade (Open Cloud, 
 São execuções separadas, uma depois da outra (o script tem limite de 1 MiB no Open Cloud): a corrida das conferências (tudo
 abaixo, menos os specs; do Shared vai só o que o servidor usa) e a dos specs (o Shared inteiro, os módulos do Game que os specs usam, os próprios specs e os arquivos de
 t.readFile; todo *_spec.luau novo sem "@lune/" entra sozinho), que se divide em mais de uma quando não cabe. Os scripts vão sem
-comentários nem recuo (slim). Cada um é medido antes de enviar: acima de SIZE_LIMIT (1.000.000 bytes) falha na hora, dizendo qual
+comentários nem recuo (slim). Cada um é medido antes de enviar: acima de SIZE_LIMIT, ou de SENT_LIMIT já compactado, falha na hora, dizendo qual
 corrida; o tamanho de cada um sai em uma linha. O total final soma todas e a saída é 1 se qualquer uma falhar ou não completar.
 
 A sessão roda a versão PUBLICADA do lugar (uma versão antiga, que já tem o mapa: Map, Plots, Zones, Shops) e NÃO roda
@@ -163,7 +163,9 @@ def default_data():
 # da sessão os lê do texto embutido, sem embutir duas vezes (o script tem limite de 1 MiB na Luau Execution)
 SHARED_PREFIX = "avenida/src/ReplicatedStorage/Shared/"
 GAME_PREFIX = "avenida/src/ServerScriptService/Game/"
-SIZE_LIMIT = 1_000_000  # bytes; o limite do Open Cloud é 1_048_576, a margem é de propósito
+SIZE_LIMIT = 2_400_000  # bytes de um script como ele é; ele vai compactado (luau_exec.pack, perto de um terço)
+SENT_LIMIT = 1_000_000  # bytes do que vai pela rede; o limite do Open Cloud é 1_048_576, a margem é de propósito
+SPECS_LIMIT = 1_700_000  # bytes de uma corrida de specs: acima disto eles se dividem, para cada corrida acabar logo
 
 
 def spec_texts():
@@ -726,7 +728,6 @@ if map then
 	for z = 1, Config.Map.ActiveZones do
 		local arch = map:FindFirstChild("ZoneArch" .. z)
 		need("Map/ZoneArch" .. z, isA(arch, "Model"))
-		need("Map/ZoneArch" .. z .. "/**/SignPoint", arch ~= nil and isA(arch:FindFirstChild("SignPoint", true), "Attachment"))
 	end
 end
 local plotsFolder = Workspace:FindFirstChild("Plots")
@@ -896,7 +897,7 @@ for index, plot in plotModels do
 					probe:Destroy()
 				end
 			end
-			-- Task 27: as bases em 3D. Com o Cerca<n>, a Farm, a PlacaDono e a Esteira do Blender (Models.Init carregou do
+			-- Task 27: as bases em 3D. Com o Cerca<n>, a Farm e a Esteira do Blender (Models.Init carregou do
 			-- Config.Models): o modelo entra sem colisão, o que colide em blocos fica quase invisível, as folhas do portão do
 			-- modelo viram filhas da peça Gate, a máquina fica como uma âncora do mapa (Anchor, Model3D, Rolo e Nota com o
 			-- pivô no ponto do Config, Spin e Print) e a esteira tem a lona, o painel e o SignPoint (o lugar publicado não tem a
@@ -940,6 +941,18 @@ for index, plot in plotModels do
 					end
 				end
 				c.gateOk = gate ~= nil and gate.Transparency >= 1 and gate.CanCollide and gate.CanQuery
+				-- o cercado segura o dono e quem está dentro também; só o vão do portão dá passagem para eles
+				local PhysicsService = game:GetService("PhysicsService")
+				local owner, leaving = Config.Plots.Groups.Owner .. index, Config.Plots.Groups.Exit .. index
+				c.holds, c.opaque = 0, 0
+				for _, name in {{ "FenceL", "FenceR", "FenceBack", "FenceFrontL", "FenceFrontR" }} do
+					local piece = fenceModel and fenceModel:FindFirstChild(name)
+					if piece and piece.CanCollide and PhysicsService:CollisionGroupsAreCollidable(owner, piece.CollisionGroup) and PhysicsService:CollisionGroupsAreCollidable(leaving, piece.CollisionGroup) then
+						c.holds += 1
+					end
+					if piece and piece.Transparency == 0 then c.opaque += 1 end
+				end
+				c.passes = gate ~= nil and not PhysicsService:CollisionGroupsAreCollidable(owner, gate.CollisionGroup) and not PhysicsService:CollisionGroupsAreCollidable(leaving, gate.CollisionGroup)
 				for _, d in fenceModel and fenceModel:GetDescendants() or {{}} do
 					if d:IsA("PointLight") then c.lights += 1 end
 				end
@@ -971,33 +984,6 @@ for index, plot in plotModels do
 					end
 				end
 				t27.farm = list
-			end
-			if models3D and models3D:FindFirstChild("PlacaDono") then
-				local sign = built:FindFirstChild("NameSign")
-				local placa = sign and sign:FindFirstChild("PlacaDono")
-				local c = {{ present = placa ~= nil, neon = 0, neonOk = 0 }}
-				if placa then
-					c.parts, c.solid = modelParts(placa)
-					local rgb = Config.PlotLook.Colors[index]
-					local want = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
-					for _, d in placa:GetDescendants() do
-						if d:IsA("BasePart") and string.sub(d.Name, 1, 5) == "Neon_" then
-							c.neon += 1
-							if (Vector3.new(d.Color.R, d.Color.G, d.Color.B) - Vector3.new(want.R, want.G, want.B)).Magnitude < 0.01 then c.neonOk += 1 end
-						end
-					end
-				end
-				-- a placa flutua (sem postes): nenhuma peça em blocos fica e nada dela colide, toca ou entra em consulta
-				if sign then
-					c.decor, c.solidAll = 0, 0
-					for _, d in sign:GetDescendants() do
-						if d:IsA("BasePart") then
-							if not (placa and d:IsDescendantOf(placa)) then c.decor += 1 end
-							if d.CanCollide or d.CanQuery or d.CanTouch then c.solidAll += 1 end
-						end
-					end
-				end
-				t27.sign = c
 			end
 			if models3D and (models3D:FindFirstChild("Esteira")
 				or game:GetService("ServerStorage"):FindFirstChild("Models3D") and game:GetService("ServerStorage").Models3D:FindFirstChild("Esteira1")) then
@@ -1856,9 +1842,10 @@ do
 			return -tip:Dot(look), math.deg(math.acos(math.clamp(a:Dot(b), -1, 1)))
 		end
 		local swing = Config.ShopDoors.Swing + 0.25
-		local id = if doorOf("Posto") then "Posto" else nil
+		-- uma loja de porta comum (as três com pistões, do Config.Hacker, são do hacker_check: abrem só para dentro e obedecem à tranca)
+		local id = if doorOf("Quiosque") then "Quiosque" else nil
 		for k in byId do
-			if not id and doorOf(k) then
+			if not id and doorOf(k) and not Config.Hacker.Shops[k] then
 				id = k
 			end
 		end
@@ -2655,12 +2642,12 @@ def specs_script(group):
 
 
 def build_specs_scripts():
-    """As corridas dos specs, com todo spec sem Lune (um novo entra sozinho): uma só ou, se não couber em SIZE_LIMIT, quantas forem
+    """As corridas dos specs, com todo spec sem Lune (um novo entra sozinho): uma só ou, se não couber em SPECS_LIMIT, quantas forem
     precisas, com os specs maiores espalhados entre elas."""
     everyone = sorted(spec_texts(), key=lambda item: -len(item[1]))
     for parts in range(1, 7):
         scripts = [specs_script(sorted(everyone[k::parts])) for k in range(parts)]
-        if max(len(text.encode("utf-8")) for text in scripts) < SIZE_LIMIT:
+        if max(len(text.encode("utf-8")) for text in scripts) < SPECS_LIMIT:
             break
     return scripts
 
@@ -2844,6 +2831,9 @@ def check(result):
                 and c.get("lights") == (2 if c.get("level") == 3 else 0),
                 f"{where}: Cerca{c.get('level')} sem colisão ({c.get('parts')} peças, {c.get('solid')} colidem), {c.get('leaves')} "
                 f"folhas do portão na peça Gate (invisível e sólida: {c.get('gateOk')}), {c.get('lights')} luzes")
+            row(c.get("holds") == 5 and c.get("passes") and c.get("opaque") == (5 if c.get("level") == 3 else 0),
+                f"{where}: o cercado segura o dono também ({c.get('holds')}/5 lados) e só o portão dá passagem ({c.get('passes')}); "
+                f"{c.get('opaque')} lados opacos por dentro do modelo")
         for k, m in enumerate(t.get("farm") or [], 1):
             seen27.add("Farm")
             row(m.get("present") and m.get("parts", 0) > 5 and m.get("solid") == 0 and m.get("structure") == 2 and m.get("decor") == 0
@@ -2859,13 +2849,6 @@ def check(result):
                 f"{where}: {m.get('name')} sem colisão ({m.get('parts')} peças, {m.get('solid')} colidem), o corpo que não se atravessa "
                 f"{m.get('structure')}/{m.get('bodiesWant')} ({m.get('decor')} enfeites), âncora invisível {m.get('anchor')}, o nível certo "
                 f"para a tela {m.get('level')}, máquina antiga {m.get('old')}")
-        g = t.get("sign")
-        if g:
-            seen27.add("PlacaDono")
-            row(g.get("present") and g.get("solid") == 0 and g.get("neon", 0) > 0 and g.get("neonOk") == g.get("neon")
-                and g.get("decor") == 0 and g.get("solidAll") == 0,
-                f"{where}: PlacaDono flutuando sem postes, neon na cor do terreno {g.get('neonOk')}/{g.get('neon')}, "
-                f"{g.get('decor')} peças em blocos, {g.get('solidAll')} peças da placa colidem ou entram em consulta")
         e = t.get("tread")
         if e:
             seen27.add("Esteira")
@@ -2874,7 +2857,7 @@ def check(result):
                 and e.get("bodies") == e.get("bodiesWant"),
                 f"{where}: {e.get('name')} sem colisão ({e.get('solid')} colidem), lona, painel e corpo quase invisíveis {e.get('structure')} "
                 f"({e.get('decor')} enfeites), o corpo que não se atravessa {e.get('bodies')}/{e.get('bodiesWant')}, SignPoint {e.get('signPoint')}")
-    for name in ("Cerca", "Farm", "PlacaDono", "Esteira"):
+    for name in ("Cerca", "Farm", "Esteira"):
         if name not in seen27:
             info(f"Models3D sem {name} no servidor: a troca da Task 27 não foi conferida")
     good = [r for r in result["plots"] if "err" not in r and r["vault"] and r["door"] and r["gate"]]
@@ -3192,12 +3175,12 @@ def check_specs(result):
 
 
 def sized(scripts):
-    """[(nome, script)] -> (linhas com o tamanho de cada um, nomes dos que passam de SIZE_LIMIT)."""
+    """[(nome, script)] -> (linhas com o tamanho de cada um, nomes dos que passam de SIZE_LIMIT, ou de SENT_LIMIT já compactados)."""
     lines, over = [], []
     for name, script in scripts:
-        size = len(script.encode("utf-8"))
-        lines.append(f"info  script da corrida {name}: {size} bytes de {SIZE_LIMIT} (limite do Open Cloud: 1048576)")
-        if size > SIZE_LIMIT:
+        size, sent = len(script.encode("utf-8")), len(luau_exec.pack(script).encode("utf-8"))
+        lines.append(f"info  script da corrida {name}: {size} bytes, vão {sent} de {SENT_LIMIT} (limite do Open Cloud: 1048576)")
+        if size > SIZE_LIMIT or sent > SENT_LIMIT:
             over.append((name, size))
     return lines, over
 
@@ -3210,7 +3193,12 @@ def run_one(name, script, timeout):
         if logs:
             print(json.dumps(logs, ensure_ascii=False)[:4000])
         return None
-    return json.loads(results[0])
+    text = results[0]
+    if text.startswith("zstd:"):  # resposta grande: veio compactada (screens_check)
+        import base64
+        import zstandard
+        text = zstandard.ZstdDecompressor().decompress(base64.b64decode(text[5:]), max_output_size=64 << 20).decode("utf-8")
+    return json.loads(text)
 
 
 def main():

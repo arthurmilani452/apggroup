@@ -91,10 +91,11 @@ function Crowd.Say(text: string, where: () -> Vector3?): boolean
 	return true
 end
 
-local function line(who: string, count: number): string
+-- o número da fala da vez: a de agora não repete a última de quem fala
+local function line(who: string, count: number): number
 	local pick = Rules.Phrase(count, random:NextNumber(), spoke[who])
 	spoke[who] = pick
-	return Locale.T(who .. "_" .. pick)
+	return pick
 end
 
 ---------------------------------------------------------------------
@@ -229,7 +230,7 @@ function Crowd.Clerk(shop: Instance): boolean
 		root.CFrame = floor * CFrame.new(0, stand + lift - tall * (1 - up), 0)
 	end)
 	task.delay(W.Clerk.Rise + 0.15, function()
-		local text = line("CROWD_CLERK", W.Clerks)
+		local text = Locale.T("CROWD_CLERK_" .. line("clerk", W.Clerks))
 		clerkWaits = true
 		-- o balão é um só: ele espera a vez enquanto está de pé
 		while model.Parent and os.clock() - t0 < W.Clerk.Time - 1.2 do
@@ -254,7 +255,7 @@ local function baker(shop: Instance): boolean
 		if g:IsA("Model") and g:GetAttribute("Kind") == "Pasteleiro" and root and root:IsA("BasePart") and center and (root.Position - center).Magnitude < 90 then
 			if g:GetAttribute("Knocked") ~= true then
 				BodyAnim.Play(g, "Panic", { seconds = W.Clerk.Time })
-				Crowd.Say(line("CROWD_CLERK", W.Clerks), function()
+				Crowd.Say(Locale.T("CROWD_CLERK_" .. line("clerk", W.Clerks)), function()
 					return if root.Parent then root.Position + Vector3.new(0, 3.8, 0) else nil
 				end)
 			end
@@ -284,9 +285,10 @@ local function street()
 			waving[model] = waving[model] or (if acting then nil else BodyAnim.Play(model, "Panic", { seconds = W.Walker.Time })) or function() end
 			local root = model:FindFirstChild("HumanoidRootPart")
 			if not spoken and not clerkWaits and root then
+				-- a fala da própria pessoa quase sempre; às vezes, uma de qualquer um
 				local who = model:GetAttribute("Person")
 				local own = type(who) == "string" and random:NextNumber() < W.Walker.Own
-				spoken = Crowd.Say(if own then Locale.T("CROWD_PED_" .. string.upper(who)) else line("CROWD_WALK", W.Walkers), function()
+				spoken = Crowd.Say(if own then Locale.T("CROWD_PED_" .. string.upper(who)) else Locale.T("CROWD_WALK_" .. line("walk", W.Walkers)), function()
 					return if root.Parent then (root :: BasePart).Position + Vector3.new(0, 3.4, 0) else nil
 				end)
 			end

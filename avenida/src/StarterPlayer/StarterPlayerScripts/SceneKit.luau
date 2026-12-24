@@ -1,7 +1,8 @@
 --[[
 	SceneKit (ModuleScript em StarterPlayer > StarterPlayerScripts): o que as cenas curtas (BaseUp, MugShot, VaultCam, Crowd, LiveBody, Cheer e
 	ZoneTitle) têm em comum. Puro enfeite, só nesta tela.
-	  SceneKit.Calm()                          dá para passar cena agora? (vivo, de pé, sem malote, sem ninguém atrás, sem invasão e sem outra cena)
+	  SceneKit.Calm()                          dá para passar cena agora? (vivo, de pé, sem malote, sem ninguém atrás, sem invasão, sem outra cena e na
+	                                           rua: dentro de uma casa, o atributo HomeIn, a câmera não sai voando para o quintal)
 	  SceneKit.Busy()                          tem outra cena na tela, ou alarme na base da pessoa?
 	  SceneKit.Low() / SceneKit.Still()        gráficos baixos / menos movimento
 	  SceneKit.Body(player?)                   o boneco e a raiz dele (nil sem boneco vivo)
@@ -44,7 +45,7 @@ end
 SceneKit.Color = rgb
 
 function SceneKit.Calm(): boolean
-	return Cutscenes.Calm()
+	return localPlayer:GetAttribute("HomeIn") == nil and Cutscenes.Calm()
 end
 
 function SceneKit.Busy(): boolean

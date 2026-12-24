@@ -183,6 +183,9 @@ local function prop(name: string): Model?
 		local cf, size = model:GetBoundingBox()
 		model.WorldPivot = cf * CFrame.new(0, -size.Y / 2, 0)
 	end
+	if O.Scale[name] then
+		model:ScaleTo(model:GetScale() * O.Scale[name])
+	end
 	return model
 end
 

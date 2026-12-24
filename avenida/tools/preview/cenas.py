@@ -6,8 +6,8 @@ Fotos e filme de estudo das cenas curtas (Config.BaseUp, MugShot, Crowd, LiveBod
     python3 avenida/tools/preview/cenas.py mapa.json <pasta> <cena> [segundo ...] [--tamanho=960x540] [--hora=14]    uma foto por instante
     python3 avenida/tools/preview/cenas.py mapa.json <pasta> <cena> --filme [--fps=24] [--partes=2]                  o filme sem som (.mp4)
 
-    cenas: casa e maquina (a base melhorou; pedem os segundos), queda (o tombo antes da foto da delegacia), balcao e rua (o povo reage), vivo (o boneco
-    parado) e entrega1 a entrega4 (as comemorações). As paradas aceitam várias da mesma hora de uma vez: balcao,rua,vivo
+    cenas: casa e maquina (a base melhorou; pedem os segundos; a maquina vale enquanto ela morar no quintal), queda (o tombo antes da foto da delegacia), balcao e rua (o povo reage), vivo (o boneco
+    parado), entrega1 a entrega4 (as comemorações) e zona1 a zona5 (a chegada). As paradas aceitam várias da mesma hora de uma vez: balcao,rua,vivo
 
 É ESTUDO: o boneco é de peças redondas (no jogo é o avatar de quem joga) e a luz e a fumaça são as da prévia. As contas são as do jogo (cenas.luau lê o
 BaseUpRules e o Config; as poses saem do BodyClips pelo poses.luau). A prova é no Roblox.
@@ -25,9 +25,9 @@ import abertura  # noqa: E402  o boneco é o mesmo da cena de abertura
 from roubo import at, turn  # noqa: E402
 
 mul, HIP, STAND = abertura.mul, abertura.HIP, abertura.STAND
-HOUSE = ("Casa", "Porta", "Trava", "PlacaDono")
+HOUSE = ("Casa", "Porta", "Trava")
 SHOWS = dict(  # peça do Config.BaseUp, a base onde acontece, a base de onde vem a peça nova, os modelos dela e onde a pessoa fica (no frame da base)
-    casa=("House", "Plot2", "Plot3", HOUSE, (2.2, 15.5, 8)),
+    casa=("House", "Plot2", "Plot3", HOUSE, (-5, 8, -27)),
     maquina=("Farm", "Plot2", "Plot3", ("Maquina",), (-9, 20, 40)),
 )
 
@@ -125,11 +125,13 @@ def base_up(data, name, times, folder, sizes, aspect):
     gone = [s for s, _ in old]
     out = dict(data)
     out["swaps"] = [s for s in data["swaps"] if s not in gone]
-    if "PlacaDono" in names:  # a placa cai sem o nome escrito, como no jogo
-        sign = next(mul(base, rel) for s, rel in old if s["name"] == "PlacaDono")
-        out["texts"] = [t for t in data["texts"] if math.dist((t["c"][0], t["c"][2]), (sign[0], sign[2])) > 7]
     (mid_old, _), (mid, size) = box_of(old), box_of(new)
     rig_old, rig = mul(base, mid_old), mul(base, mid)
+    if name == "casa":  # a máquina e o cofre vão morar dentro da casa: no estudo o quintal já aparece sem eles
+        out["swaps"] = [s for s in out["swaps"] if not s["model"].startswith(here + "/Built/Mint/")]
+        safe = mul(base, at(0, 0, -14))
+        # as peças do cofre descem para fora da vista (tirar da lista mudaria o número das outras, e as luzes apontam por número)
+        out["parts"] = [[*q[:2], -500, *q[3:]] if max(q[13], q[15]) < 8 and math.dist((q[1], q[3]), (safe[0], safe[2])) < 4 else q for q in data["parts"]]
     ask = abertura.lune("cenas.luau", dict(kind=kind, times=times, floor=-size[1] * 0.5), folder)
     B, row = ask["B"], ask["row"]
     note = dict(B["Note"])
@@ -234,14 +236,19 @@ STAGES = dict(  # câmera (de onde, para onde, lente), hora, luzes e quem está 
                    dict(at=(113.8, 0.3, -20.6, 238), look="azul", clip="Winded", t=0.5, base=STAND), dict(at=(119, 0.3, -20.6, 118), look="amarelo", clip="TipToe", t=0.3, base=STAND),
                    dict(at=(124.6, 0.3, -20.6, 112), look="verde", clip="RollLand", t=0.3, base=STAND)]),
     # as quatro comemorações, da menor para a maior, cada uma na casa do nível dela
-    entrega1=dict(cam=("Plot1", 4.6, 3.4, 24.5, -0.5, 4, 14, 50), hour=14, lights=[], who=[dict(at=yard(1, -0.6, 14.5, 204), look="rosa", clip="CheerPunch", t=0.34, base=STAND, notes=(5, 0.3))]),
+    entrega1=dict(cam=("Plot1", 4.6, 3.4, 24.5, -0.5, 4, 14, 50), hour=14, lights=[], who=[dict(at=yard(1, -0.6, 14.5, 204), look="rosa", clip="CheerPunch", t=0.4, base=STAND, notes=(5, 0.5))]),
     entrega2=dict(cam=("Plot2", -3.6, 3, 24.5, 0.6, 4.2, 14, 50), hour=14, lights=[], who=[dict(at=yard(2, 0.6, 14.5, 172), look="thief", clip="CheerRain", t=0.95, base=STAND, notes=(26, 0.62))]),
-    entrega3=dict(cam=("Plot3", -6.2, 2.4, 22.4, 0.4, 2.7, 13.6, 50), hour=14, lights=[], who=[dict(at=yard(3, 0.2, 14, 214), look="azul", clip="KneeSlide", t=0.72, base=STAND, notes=(16, 0.5))]),
-    entrega4=dict(cam=("Plot4", 3.4, 3.2, 24, -0.2, 3.9, 14, 50), hour=14, lights=[], who=[dict(at=yard(4, -0.2, 14.5, 190), look="amarelo", clip="ChineloDance", t=1.15, base=STAND, prop="chinelo", notes=(30, 0.55))]),
-    queda=dict(cam=(181, 4.6, 6, 189.5, 2.4, 14.5, 54), hour=21, lights=[(186, 8, 9, 0xFFF0D0, 26, 1.6), (194, 6, 16, 0x3F7BFF, 22, 2.2), (191, 6, 19, 0xFF3A3A, 20, 2.0)],
-               who=[dict(at=(188.4, 0.1, 12.4, 40), look="masked", clip="Dizzy", t=0.5, base=STAND), dict(at=(192.4, 0.1, 16.2, 40), look="cop", clip="Melee", t=0.36, base=STAND)],
-               models=[("Malote", (186.2, 1.9, 13.9, 30, 24), 1)], money=((187.2, 1.4, 13.2), 18, 0.42)),
+    entrega3=dict(cam=("Plot3", -3.4, 8.2, 26.5, 0.3, 4.2, 15.6, 50), hour=14, lights=[], who=[dict(at=yard(3, 0.2, 14, 192), look="azul", clip="KneeSlide", t=0.96, base=STAND, notes=(16, 0.72))]),
+    entrega4=dict(cam=("Plot4", 3.2, 3, 23.4, 0, 3.6, 14, 50), hour=14, lights=[], who=[dict(at=yard(4, 0, 14.5, 192), look="amarelo", clip="ChineloDance", t=1.15, base=STAND, prop="chinelo")]),
+    queda=dict(cam=(180.6, 4.8, 5, 188.8, 3.4, 13, 46), hour=21, lights=[(183.5, 7.5, 8.5, 0xFFF0D0, 26, 1.7), (185.6, 6, 17, 0x3F7BFF, 22, 2.2), (190.5, 6, 14.5, 0xFF3A3A, 20, 2)],
+               who=[dict(at=(187.6, 0.1, 11.8, 40), look="masked", clip="Dizzy", t=0, base=STAND, stars=True), dict(at=(187.9, 0.1, 15.3, 24), look="cop", clip="Melee", t=0, base=STAND, prop="cassetete")],
+               models=[("Malote", (188.1, 0.92, 9.4, 30), 1)], money=((188.1, 1.5, 9.7), 16, 0.26)),
 )
+
+
+for n_, hour_ in ((1, 14), (2, 14), (3, 14), (4, 18.5), (5, 14)):  # quem acabou de entrar em cada zona: o fundo do nome da zona (ZoneTitle)
+    x_ = 45 + 200 * (n_ - 1)
+    STAGES["zona%d" % n_] = dict(cam=(x_ + 11, 9.5, 4, x_ + 66, 8.5, -4, 62), hour=hour_, lights=[], who=[dict(at=(x_ + 27, 0.1, 0.5, -84), look="thief", base=RUN(0.9, 12))])
 
 
 def still(data, name, folder, sizes):
@@ -277,7 +284,16 @@ def still(data, name, folder, sizes):
             u = (w["t"] - 0.34) / 0.8
             parts.append(abertura.part(2, mul(mul(at(right[0], right[1] + 0.3 + 4 * 3.4 * u * (1 - u), right[2]), [0, 0, 0, *floor[3:]]), abertura.place(0, 0, 0, 0, 62)), (0.12, 0.62, 0.62), "FFC83D", "Metal"))
         elif w.get("prop") == "chinelo":
-            models.append(dict(name="Chinelo", at=mul(mul(root, pose["RightHand"]), mul(at(0, -sizes["RightHand"][1] / 2 - 0.45, 0), lay)), scale=0.75, moves={}))
+            grip = mul(mul(root, pose["RightHand"]), mul(at(0, -sizes["RightHand"][1] / 2 - 0.45, 0), lay))
+            models.append(dict(name="Chinelo", at=grip, scale=1, moves={}))
+        elif w.get("prop") == "cassetete":  # como a farda do policial segura (Config: Cassetete)
+            models.append(dict(name="Cassetete", at=mul(mul(root, pose["RightHand"]), abertura.place(0, 0, 0, -60)), scale=1, moves={}))
+        if w.get("stars"):  # as estrelinhas de quem está tonto (Config.FX.Dizzy)
+            for k in range(3):
+                a = math.radians(k * 120 + 35)
+                spot3 = at(root[0] + math.cos(a) * 1.4, root[1] + 2.6, root[2] + math.sin(a) * 1.4)
+                face = mul(spot3, abertura.place(0, 0, 0, 0, math.degrees(math.atan2(cam[0] - spot3[0], cam[2] - spot3[2]))))
+                parts += [abertura.part(1, mul(face, abertura.place(0, 0, 0, 0, 0, spin + k * 9)), (0.66, 0.17, 0.08), "FFD63D", "Neon") for spin in (0, 60, 120)]
         if w.get("notes"):
             head = mul(root, at(0, 1.6, 0))
             parts += notes_of([[v[0] * 0.42, v[1] * 0.42, v[2] * 0.42, *v[3:]] for v in row["notes"][:w["notes"][0]]], head, note)

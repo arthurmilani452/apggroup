@@ -501,6 +501,7 @@ class Model:
         self.own = set()  # rótulos que nunca juntam com outro da mesma cor (separate: as peças que se mexem, a seta do totem)
         self.spin_axes = {}  # rótulo -> {"point": [x, y, z], "axis": [x, y, z]}
         self.slide_axes = {}  # rótulo -> {"direction": [x, y, z], "distance": studs}
+        self.crisp = None  # (rótulos, studs): as peças que se movem ou letras com o alívio mais fino que o resto do modelo (lighten)
         self.far = None  # quantos triângulos ficam de longe: as formas menores vão para o rótulo Perto, que a tela esconde (settle)
         self.keep = set()  # rótulos que nunca viram Perto (os olhos, a boca)
         self.loose = []  # as formas à espera do settle: (tamanho, triângulos, rótulo, cor, material, malha)
@@ -750,7 +751,9 @@ class Model:
         saved = hidden.trim(parts, hidden.ground(self.name), hidden.GAP / scale)
         limit = simplify.tolerance(self.name, scale)
         if limit is not None:
-            saved += sum(simplify.simplify(p["object"], limit) for p in parts)
+            labels, near = self.crisp or ((), 0)
+            fine = min(limit, near * simplify.PIXEL / scale)
+            saved += sum(simplify.simplify(p["object"], fine if p["moves"] in labels else limit) for p in parts)
         return saved
 
     def build_files(self, out_dir=OUT, render=True):
@@ -763,6 +766,13 @@ class Model:
         stats["triangles"] -= self.lighten(objects)
         if self.far is not None:  # o que a tela esconde de longe
             stats["near"] = sum(len(o.data.polygons) for o in objects if o.name.startswith(NEAR))  # Perto_ e PertoGira_
+        spoken = {}  # um nome em letras 3D por idioma (Letras3D.py): cada pessoa vê só a malha do dela, e a conta do celular desconta a outra
+        for o in objects:
+            label = o.name.split("_")[0]
+            if label.endswith(("Pt", "En")):
+                spoken[label[-2:]] = spoken.get(label[-2:], 0) + len(o.data.polygons)
+        if spoken:
+            stats["languages"] = spoken
         export_fbx(os.path.join(out_dir, self.name + ".fbx"), turn=True)
         if render:
             render_preview(os.path.join(out_dir, self.name + ".png"), self.view)

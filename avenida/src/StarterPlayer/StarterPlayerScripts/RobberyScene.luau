@@ -1,20 +1,21 @@
 --[[
 	RobberyScene (ModuleScript em StarterPlayer > StarterPlayerScripts): a câmera de cinema do roubo, só na tela de quem rouba. A cena em si (o
 	corpo, o caixa, o dinheiro) é o RobStage e aparece para todo mundo; as câmeras de cada loja são os Shots do Shared/RobActs.
-	Passa no primeiro roubo de cada loja nesta visita (e no primeiro de cada jeito de roubar as vitrines: Shared/RobItems) e depois de vez em
-	quando (Config.RobberyFX.Scene.Every), com as faixas pretas e o PULAR. Quem pula não vê mais aquela; quem pula Config.RobberyFX.Scene.Skips
-	vezes não vê mais nenhuma. Com "menos movimento", nunca.
+	Passa em todo roubo de caixa e, nas vitrines, quanto mais raro o item mais vezes (Config.RobberyFX.Scene.Every; a conta é do RobberyRules),
+	com as faixas pretas e o PULAR. Quem pula não vê mais aquela; quem pula Config.RobberyFX.Scene.Skips vezes não vê mais nenhuma. Com "menos
+	movimento", nunca. Segurança ou polícia vindo atrás não impede; a menos de Scene.Danger studs, ela não entra ou volta na hora.
 	As vitrines ficam perto de paredes e a pessoa pode estar de qualquer lado: a câmera da cena delas entra espelhada se do outro lado tem mais
 	espaço (a cena inteira passa para lá: RobPose.Mirror), gira em volta do ladrão até achar lugar, chega mais perto em vez de atravessar alguma coisa e, sem espaço nenhum (Scene.Near), não
 	entra: fica só a cena, com a câmera da pessoa.
-	Nunca atrapalha o roubo nem a fuga: a câmera volta na hora se a cena acaba (a pessoa andou, pulou, tem segurança atrás), se ela apanha, ou se
-	a base dela é invadida. E o segurar não pode cair porque a câmera mudou:
+	Nunca atrapalha o roubo nem a fuga: a câmera volta na hora se a cena acaba (a pessoa andou, pulou), se o perigo chega perto, se ela apanha, ou
+	se a base dela é invadida. E o segurar não pode cair porque a câmera mudou:
 	  • com vários prompts por perto, o Roblox escolhe pela direção da câmera: só o do caixa fica ligado (PromptFilter.Focus);
 	  • no celular o nosso botão vai para um lugar fixo (PromptUI.Dock); sem ele, a câmera só entra depois do segurar;
 	  • se mesmo assim um segurar cair com o botão ainda apertado, daí em diante a câmera só entra depois dele.
-	  • RobberyScene.Ask(stage, cena, prompt)  uma cena minha começou: quer câmera? (cena = o nome dela para a conta: a loja, ou "item:" e o jeito)
+	  • RobberyScene.Ask(stage, cena, prompt, raridade?)  uma cena minha começou: quer câmera? (cena = o nome dela para a conta: a loja, ou "item:"
+	    e o jeito; raridade = a do item, nada no caixa)
 	  • RobberyScene.Step(stage)               a cada quadro dela
-	  • RobberyScene.Count(cena)               o roubo valeu
+	  • RobberyScene.Count(cena, comCâmera)    o roubo valeu
 	  • RobberyScene.Lost(stage, prompt)       o segurar caiu antes da hora
 	  • RobberyScene.Fits(cena, quadro)        a câmera desta cena cabe neste lugar? (e de que lado)
 	  • RobberyScene.Sieve(quadro)             o que um raio em volta de uma vitrine atravessa: as pessoas, os enfeites da cena e a própria vitrine
@@ -29,6 +30,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local RobPose = require(Shared:WaitForChild("RobPose"))
+local RobberyRules = require(Shared:WaitForChild("RobberyRules"))
 local Alarm = require(script.Parent:WaitForChild("Alarm"))
 local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
 local FX = require(script.Parent:WaitForChild("FX"))
@@ -48,6 +50,7 @@ local KEEP = { AvenidaCinema = true, AvenidaPrompts = true, AvenidaHeist = true,
 type Ask = { stage: RobStage.Stage, shop: string, prompt: ProximityPrompt, flip: boolean, turns: { [number]: number }? }
 local asked: Ask? = nil
 local robbed: { [string]: number } = {} -- quantas vezes cada cena valeu nesta visita
+local filmedAt: { [string]: number } = {} -- quantas tinham valido quando a câmera dela passou inteira pela última vez
 local refused: { [string]: boolean } = {}
 local skips = 0
 local shaky = false -- a câmera da cena já derrubou um segurar
@@ -112,6 +115,16 @@ function RobberyScene.Fits(act: any, frame: CFrame): (boolean?, { Side })
 					break
 				end
 			end
+			if shot.Else and (best < 0.95 or math.abs(bestTurn) > 45) then -- a de sempre não cabe (ou só de lado, com o braço na cara): a outra
+				local left = 1
+				for _, v in { shot.Else.A, shot.Else.B or shot.Else.A } do
+					local look, eye = Vector3.new(v.Look[1] * k, v.Look[2], v.Look[3]), Vector3.new(v.Pos[1] * k, v.Pos[2], v.Pos[3])
+					left = math.min(left, room(frame * look, frame * eye, params) / (eye - look).Magnitude)
+				end
+				if left - 0.1 > bestScore then
+					best, bestTurn, bestScore = left, RobPose.ELSE, left - 0.1
+				end
+			end
 			if bestTurn ~= 0 then
 				side.turns[n] = bestTurn
 			end
@@ -126,8 +139,27 @@ function RobberyScene.Fits(act: any, frame: CFrame): (boolean?, { Side })
 	return if sides[if flip then 2 else 1].worst >= S.Near then flip else nil, sides
 end
 
-function RobberyScene.Ask(stage: RobStage.Stage, shop: string, prompt: ProximityPrompt)
-	local wanted = not UI.lessMotion() and not refused[shop] and skips < S.Skips and (robbed[shop] or 0) % S.Every == 0
+-- alguém que vem atrás (segurança de loja ou polícia) já chegou perto?
+local function danger(): boolean
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not (root and root:IsA("BasePart")) then
+		return false
+	end
+	for _, name in { "Guards", "Police" } do
+		local folder = workspace:FindFirstChild(name)
+		for _, model in if folder then folder:GetChildren() else {} do
+			if model:IsA("Model") and model:GetAttribute("Chasing") == true and model:GetAttribute("Knocked") ~= true and (model:GetPivot().Position - root.Position).Magnitude <= S.Danger then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+function RobberyScene.Ask(stage: RobStage.Stage, shop: string, prompt: ProximityPrompt, kind: string?)
+	local turn = RobberyRules.Films(robbed[shop] or 0, filmedAt[shop], S.Every[kind or "Register"] or 1)
+	local wanted = not UI.lessMotion() and not refused[shop] and skips < S.Skips and turn and not danger()
 	local flip: boolean?, turns: { [number]: number }? = false, nil
 	if wanted and stage.item then
 		local fits, sides = RobberyScene.Fits(stage.act, stage.frame)
@@ -140,8 +172,11 @@ function RobberyScene.Ask(stage: RobStage.Stage, shop: string, prompt: Proximity
 	asked = if wanted and flip ~= nil then { stage = stage, shop = shop, prompt = prompt, flip = flip, turns = turns } else nil
 end
 
-function RobberyScene.Count(shop: string)
+function RobberyScene.Count(shop: string, filmed: boolean)
 	robbed[shop] = (robbed[shop] or 0) + 1
+	if filmed then
+		filmedAt[shop] = robbed[shop]
+	end
 end
 
 function RobberyScene.Lost(stage: RobStage.Stage, prompt: ProximityPrompt)
@@ -187,7 +222,7 @@ local function film(ask: Ask)
 	local params = if stage.item then sieve(stage.frame) else nil
 	local function at(): (CFrame?, number?)
 		local camera = workspace.CurrentCamera
-		if stage.over or stage.leaving or not (camera and humanoid) or humanoid.Health < health - 0.5 or Alarm.IsActive() then
+		if stage.over or stage.leaving or not (camera and humanoid) or humanoid.Health < health - 0.5 or Alarm.IsActive() or danger() then
 			return nil
 		end
 		local phase, t, clock = RobStage.Clock(stage, os.clock())
@@ -243,7 +278,9 @@ function RobberyScene.Step(stage: RobStage.Stage)
 	local steady = not shaky and (PromptUI.Ready() or UserInputService:GetLastInputType() ~= Enum.UserInputType.Touch)
 	if stage.finished or steady then
 		asked = nil
-		film(ask)
+		if not danger() then
+			film(ask)
+		end
 	end
 end
 

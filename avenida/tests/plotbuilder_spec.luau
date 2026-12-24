@@ -174,6 +174,8 @@ return function(t)
 		end
 	end
 	local builder, loadModule = Shim.Load(sources)
+	-- a casa por dentro (Config.Home): o Config que este PlotBuilder vê, para ligar e desligar
+	local HomeOf, HomeLayout, HomeRules = loadModule("Config").Home, loadModule("HomeLayout"), loadModule("HomeRules")
 	t.check(fs.isFile(PLACE), "falta o lugar gerado (python3 avenida/builder/build.py)")
 	local game = roblox.deserializePlace(fs.readFile(PLACE))
 	local plots = game:GetService("Workspace"):FindFirstChild("Plots")
@@ -207,6 +209,7 @@ return function(t)
 			local farm = farms[(combo - 1) % 3 + 1]
 			local data = { House = house, Fence = fence, Farm = farm, Pistons = { Ferro = 2, Aco = 1, Blindado = 1 } }
 			local label = ("casa %d, cercado %d, farm %d (terreno %d)"):format(house, fence, farm, index)
+			HomeOf.On = (house + fence) % 2 == 0 -- metade com a casa por dentro (o cofre no salão), metade como era
 			local built = Shim.Build(builder, plot, index, data)
 			t.check(built ~= nil and built.Name == "Built" and built:IsA("Folder"), label .. ": pasta Built")
 			if not built then
@@ -238,7 +241,16 @@ return function(t)
 			t.check(built:FindFirstChild("Piston" .. (slots + 1)) == nil, label .. ": nenhuma trava além das vagas")
 			local vault = built:FindFirstChild("Vault")
 			t.check(vault and vault:IsA("BasePart") and vault:GetAttribute("PlotIndex") == index, label .. ": Vault com PlotIndex")
-			t.check(vault and vault.CanCollide and vault.Transparency == 0, label .. ": cofre sólido e visível (como antes)")
+			if vault and HomeOf.On then
+				local at = (base * roblox.CFrame.new(0, HomeLayout.Up, HomeLayout.DoorZ)):PointToObjectSpace(vault.CFrame.Position)
+				local size, center = HomeRules.Vault()
+				t.check(vault.CanCollide and vault.Transparency == 1, label .. ": cofre do salão sólido e invisível (o desenho é da tela)")
+				t.check((at - roblox.Vector3.new(center[1], center[2], center[3])).Magnitude < 0.01, label .. ": cofre no palco do salão")
+				t.check((vault.Size - roblox.Vector3.new(size[1], size[2], size[3])).Magnitude < 0.01, label .. ": cofre do tamanho grande")
+				t.check(built:FindFirstChild("Safe") == nil and built:FindFirstChild("Cofre") == nil, label .. ": nenhum cofre desenhado no servidor")
+			else
+				t.check(vault and vault.CanCollide and vault.Transparency == 0, label .. ": cofre sólido e visível (como antes)")
+			end
 			local gate = built:FindFirstChild("Gate")
 			if fence == 0 then
 				t.check(gate == nil, label .. ": sem cercado, sem portão")
@@ -253,7 +265,7 @@ return function(t)
 				local fenceModel = built:FindFirstChild("Fence")
 				for _, name in { "FenceL", "FenceR", "FenceBack", "FenceFrontL", "FenceFrontR" } do
 					local piece = fenceModel and fenceModel:FindFirstChild(name)
-					t.check(piece and piece.CanCollide and piece.CollisionGroup == Config.Plots.Groups.Gate .. index, label .. ": " .. name .. " no grupo do portão")
+					t.check(piece and piece.CanCollide and piece.CollisionGroup == "Default", label .. ": " .. name .. " segura todo mundo, o dono também")
 					if piece then
 						-- linha de visão (decisão R18): madeira e alambrado deixam golpe e tiro passar (caixa invisível,
 						-- os vãos que se vê), o muro de tijolo segura; a caixa nunca é portão
@@ -416,7 +428,7 @@ return function(t)
 	b:Destroy()
 
 	-- R18 com modelo 3D: se existir um Cerca3 em Models3D, as caixas do muro continuam segurando golpe e tiro
-	-- (quase invisíveis, mas abaixo do SeeThrough); a madeira (1) com modelo continua com caixas que deixam passar
+	-- (opacas, dentro do modelo); a madeira (1) com modelo continua com caixas que deixam passar
 	local models = roblox.Instance.new("Folder")
 	models.Name = "Models3D"
 	for _, name in { "Cerca1", "Cerca2", "Cerca3" } do
@@ -435,7 +447,7 @@ return function(t)
 			if piece then
 				if fence == 3 then
 					t.check(not seeThrough(piece), "muro com modelo 3D: " .. name .. " segura golpe e tiro (R18)")
-					t.check(piece.Transparency > 0.5, "muro com modelo 3D: " .. name .. " não aparece por cima do modelo")
+					t.eq(piece.Transparency, 0, "muro com modelo 3D: " .. name .. " opaca, dentro do modelo (a câmera não passa para trás do muro)")
 				else
 					t.check(seeThrough(piece), "cerca " .. fence .. " com modelo: golpe e tiro passam por " .. name)
 				end
@@ -447,9 +459,15 @@ return function(t)
 	-- revisão final (M4): o Build anota no Built (WaitingModels) os modelos com ID em Config.Models que ainda não estavam em
 	-- Models3D, e o Plots refaz o terreno quando um deles chega (PlotBuilder.Waits)
 	do
+		HomeOf.On = true
+		local inHall = Shim.Build(builder, plot, 1, { House = 2, Fence = 3, Farm = 1, Pistons = {} })
+		t.check(not builder.Waits(inHall, "Cofre") and builder.Waits(inHall, "Casa2"), "com a casa por dentro o terreno não espera o Cofre")
+		inHall:Destroy()
+		HomeOf.On = false
 		local plain = Shim.Build(builder, plot, 1, { House = 2, Fence = 3, Farm = 1, Pistons = {} })
+		HomeOf.On = true
 		local expected = 0
-		for _, name in { "Casa2", "Cerca3", "Cofre", "Porta", "Farm", "PlacaDono", "Esteira" } do
+		for _, name in { "Casa2", "Cerca3", "Cofre", "Porta", "Farm", "Esteira" } do
 			local id = Config.Models[name]
 			if type(id) == "number" and id > 0 then
 				expected += 1

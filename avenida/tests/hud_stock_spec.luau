@@ -1,4 +1,4 @@
--- Relógio e estoque no topo da tela (parte D, Task 2): só a parte pura (as bolinhas e os textos do chip)
+-- O estoque no canto de cima da tela: só a parte pura (as bolinhas, os textos e as medidas)
 return function(t)
 	local SR = t.require("ReplicatedStorage/Shared/StockRules")
 	local Strings = t.require("ReplicatedStorage/Shared/Strings")
@@ -27,17 +27,16 @@ return function(t)
 	t.eq(dots, "●●●", "Line isento (tutorial) vê cheia")
 	t.eq(shut, false, "Line isento nunca vê fechada")
 
-	t.check(#Strings.pt.HUD_STOCK > 0 and #Strings.en.HUD_STOCK > 0, "o texto do relógio (o tempo fica do lado dele)")
 	t.check(Strings.pt.SHOP_FECHADA ~= nil and Strings.en.SHOP_FECHADA ~= nil, "FECHADA reaproveitada")
 
-	-- o relógio fica na faixa dos botões do Roblox: as duas linhas cabem na altura dela no computador de 1280 x 720 e as duas lojas na largura
+	-- o recado do canto é uma linha só, na faixa dos botões do Roblox, com letra que se lê no celular
 	local S = Config.UI.Stock
-	t.check(S.LineH + S.ShopH <= Config.UI.TopInset, "duas linhas dentro da faixa do topo")
-	local widest = 0
+	t.check(S.LineH <= Config.UI.TopInset, "uma linha dentro da faixa do topo")
+	t.check(S.TextH >= 22, "letra que se lê no celular")
+	local widest = S.TimeW + 6
 	for _, id in { "Pastelaria", "Brinquedos" } do
 		local per = t.require("ReplicatedStorage/Shared/ShopBook").PerRound(id)
-		widest += S.ShopH + S.IconGap + math.max(S.ShutW, per * (S.Dot + S.DotGap) - S.DotGap)
+		widest += S.Gap + S.LineH + S.IconGap + math.max(S.ShutW, per * (S.Dot + S.DotGap) - S.DotGap)
 	end
-	t.check(widest + S.Gap <= S.W, "a loja grande e a lojinha lado a lado, até fechadas: " .. widest + S.Gap)
-	t.check(S.CaptionH >= 22, "letra que se lê no celular")
+	t.check(widest <= S.W, "a loja grande, a lojinha e o tempo lado a lado, até fechadas: " .. widest)
 end

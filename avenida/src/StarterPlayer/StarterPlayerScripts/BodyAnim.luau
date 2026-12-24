@@ -14,7 +14,7 @@
 	                                                    Priority 1 para cima, ou a cena do roubo) O LiveBody pergunta antes de cada mania
 	Um clipe novo (uma dancinha, por exemplo) é só isto: a tabela dele no Shared/BodyClips, o nome no Config.Animations (vazio, o lugar do ID) e
 	BodyAnim.Play(boneco, "NomeDoClipe"). A função devolvida para antes da hora; sem chamar, ele acaba sozinho (o que repete, só parando).
-	  • BodyAnim.Start()                                carrega os IDs e liga as poses que seguem atributo: Carrying (malote) e Knocked
+	  • BodyAnim.Start()                                carrega os IDs e liga as poses que seguem atributo: Carrying (malote), Knocked e Hacking (a gambiarra)
 	Qual toca (contrato B):
 	  1) o ID em Config.Animations[<clip>], feito no Moon Animator ou no editor do Roblox, pelo Animator. O do boneco de um jogador é
 	     tocado na tela DELE e o Roblox leva para as outras (aqui, num boneco alheio, nada toca: seria a mesma animação duas vezes);
@@ -558,9 +558,11 @@ local function watchCharacter(character: Model): () -> ()
 		local knocked = character:GetAttribute("Knocked") == true
 		set("Dizzy", knocked)
 		set("Carry", not knocked and (tonumber(character:GetAttribute("Carrying")) or 0) > 0)
+		set("Hack", not knocked and character:GetAttribute("Hacking") ~= nil)
 	end
 	table.insert(connections, character:GetAttributeChangedSignal("Knocked"):Connect(refresh))
 	table.insert(connections, character:GetAttributeChangedSignal("Carrying"):Connect(refresh))
+	table.insert(connections, character:GetAttributeChangedSignal("Hacking"):Connect(refresh))
 	task.spawn(function()
 		character:WaitForChild("Humanoid", 10)
 		task.wait() -- as juntas chegam com o boneco
