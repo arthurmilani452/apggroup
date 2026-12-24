@@ -397,7 +397,7 @@ Aqui não há polícia na zona 1 (tutorial), na praça nem nas bases. O jogo rod
 
 **61d. A turma da patrulha**
 - Faça: passe pelas zonas 2 a 5 e olhe cada policial. Deixe um desistir de você.
-- Deve: zona 2, o Soldado Novato (plaquinha APRENDIZ nas costas); zona 3, o Sargento Coxinha (barriga e coxinha na mão) e a Cabo Magrela (alta e fina); zona 4, a Cabo Lurdinha (óculos e chinelo na mão) e o Tenente Bigode; zona 5, o Tenente Bigode e o Sargento Coxinha. Falam em balõezinhos curtos, no idioma de cada jogador. Quem desiste para com as mãos no joelho, bufando.
+- Deve: zona 2, o Soldado Novato (plaquinha APRENDIZ nas costas); zona 3, o Sargento Coxinha (barriga e coxinha na mão) e a Cabo Magrela (alta e fina); zona 4, a Cabo Lurdinha (óculos e chinelo na mão) e o Tenente Bigode; zona 5, o Tenente Bigode e o Sargento Coxinha. Nenhum fala com texto: de vez em quando aparece um desenhinho pequeno em cima da cabeça (susto, bravo, suor ou algema), um só na tela. Quem desiste para com as mãos no joelho, bufando.
 
 ### L. Mapa mais bem acabado (fase 3, parte E)
 Aqui o que mudou é só o que se vê: nada de regra nova de jogo. As fotos das folhas 45 a 50 (`avenida/art/fase3`) são da prévia 3D; a luz do Studio é um pouco diferente. Confira cada item de dia e de noite.

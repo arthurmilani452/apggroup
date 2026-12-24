@@ -872,6 +872,21 @@ O dono: "uma animação de abrindo a porta e entrando na casa", "bem topzera", e
 - **Conferido:** selene sem erro, os specs do Lune e, no servidor do Roblox, `casa_cena_check.py`: a entrada, o salão, a saída, a invasão, as falhas, o vizinho entrando, o que gira nas quatro casas, o caminho da câmera e seis tamanhos de tela. Também numa cópia junta com a frente da base, com o `TrophyRules` de verdade.
 - **Não conferido:** ninguém jogou nem viu isto no Studio ou num celular de verdade, ninguém ouviu os sons, e o desempenho num aparelho não foi medido. As fotos e o filme são da prévia (`tools/preview/casa.py`), com boneco e luz de estudo.
 
+## Gente da rua sem texto (24/12/2026, no código, ainda não publicada)
+
+O dono: "esse negócio dos NPC tá falando os pedestres, eu acho que vai atrapalhar… Vai ficar muita coisa polida na tela. Se for em PNG, aí dá pra querer."
+
+- **Decisão B1: nenhum texto em cima de ninguém.** Saíram as falas dos policiais, dos seguranças, do cachorro do carro-forte, de quem atende e de quem passa, nos dois idiomas. Fica só o "!" dourado do bote, que é o aviso para desviar.
+- **Decisão B2: no lugar, um desenhinho pequeno, sem balão** (`StarterPlayerScripts/Mood`, as contas no `Shared/MoodRules`, os números em `Config.Mood`): 44 px na referência, de 30 a 56 na tela de verdade, por 1,1 s. É um só na tela inteira, com 6 s de respiro, a até 45 studs, nunca durante uma cena. Na fuga, só o de quem persegue.
+- **Seis desenhos:** Susto, Grito, Celular, Bravo, Suor e Algema (`mood_*`). **Falta enviar ao Roblox**, com o sim do dono; sem eles nada aparece.
+- **Não conferido:** nada foi visto no Studio nem num celular de verdade.
+
+## Mapa mais leve no celular (24/12/2026, no código, ainda não publicado)
+
+- **Decisão M1: o miúdo some de longe, com qualquer gráfico.** Flor, arbusto, cone, pedra e banco (até 5 studs, `Config.Details`) saem da tela a 195 studs da câmera e voltam a 170 (`ModelCull`). Nessa distância um banco tem uns 7 pixels num celular. A vista mais cheia do mapa caiu de 581 mil para 552 mil triângulos, e com o Natal volta a caber nos 600 mil.
+- **Decisão M2: a malha guardada pode ir a 600 mil triângulos** (era 540 mil): é memória guardada uma vez, não é desenho a cada quadro.
+- **Não conferido:** o desempenho num celular de verdade.
+
 ## A máquina de dinheiro dentro da casa (24/12/2026, estudo: ainda não publicado)
 
 O dono: "a máquina de dinheiro poderia ser dentro da base e mais difícil de upar e ganhar mais dinheiro". Aqui está o lugar; os preços e a renda são a decisão E4. O lugar fica em `HomeLayout.Machine`; o que muda nela no salão, em `Config.FX.Mint.Home`, `Config.BaseUp.Room` e `Config.PlotLook.Corner`.
@@ -911,7 +926,7 @@ A cada 10 minutos um carro-forte com cara de buldogue, dirigido por um vira-lata
 - **Decisão CF3: na rua a vida não passa da metade.** Dá para bater nele andando, mas o final é sempre na praça, para quem acabou de entrar também chegar.
 - **Decisão CF4: ele não atropela ninguém.** Freia antes de quem está na frente e buzina; se a pessoa não sair em 3 s, segue devagar e a tela dela põe o boneco de lado, em pé. `Armored.Busy()` diz se a avenida é dele, desde o aviso (30 s antes) até ele ir embora: quem quiser fechar a rua (a viatura) espera, e quem já estava atravessado tem tempo de voltar.
 - **Decisão CF5: nada no meio da tela.** Um aviso de uma frase 30 s antes (não aparece para quem está na lição do começo) e, no último minuto, a contagem no lugar do relógio das lojas, no canto. A vida fica em cima dele. Quando quebra, a câmera e o boneco continuam livres.
-- **Decisão CF6: o servidor manda só quanto ele andou, a vida e a fase.** As rodas, os amassados, as falas do cachorro, as portas e as notas são da tela de cada um. Sem jogador no servidor, ele não sai.
+- **Decisão CF6: o servidor manda só quanto ele andou, a vida e a fase.** As rodas, os amassados, a cara do cachorro, as portas e as notas são da tela de cada um. Sem jogador no servidor, ele não sai.
 - **Decisão CF7: a chuva de notas é um módulo à parte**, para outro evento usar: `Registry.NoteRain.Drop(player, { Points, Values, Kind, ... })` no servidor (`Game/NoteRain`, `Shared/NoteRules`, `Config.NoteRain`). O servidor paga pela posição do jogador, uma vez por nota.
 - **Modelo e ícone por enviar:** `out/CarroForte.fbx` e `art/icons/carro_forte.png`. Sem a ID, o jogo usa um caminhão de peças com as mesmas partes e o ícone do caminhãozinho de entrega. O arquivo tem 9.915 triângulos em 69 peças, porque guarda a lataria inteira e as três amassadas; aparecem até 7.059 de cada vez, em 57 peças.
 - **Conferido no servidor do Roblox:** `forte_check.py` roda a volta inteira com três jogadores de mentira (o aviso, o caminho livre, a freada, a pancadaria, os amassados, as notas pagas uma vez cada, a coroa, a volta para casa, o servidor vazio e o dinheiro em dobro); `screens_check.py --telas` confere o relógio do canto; e o `game_check.py`, o resto do jogo com ele junto.
