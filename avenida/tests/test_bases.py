@@ -252,6 +252,39 @@ def test_training_sign_reads_from_the_gate():
     assert abs(sign["Z"]) > 6  # longe da lona e de quem corre
 
 
+def test_training_sign_touches_no_treadmill():
+    """Nenhuma das esteiras (as 15 e as refeitas) encosta na placa de treino nem nos pés dela: os vértices de cada desenho contra a placa."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import importlib
+
+    sign = _layout()["trainingSign"]
+    turn = math.radians(sign["Turn"] + 180)
+    right, back = (math.cos(turn), -math.sin(turn)), (math.sin(turn), math.cos(turn))
+    half, low, high = sign["W"] * 0.32, sign["Up"] - 0.2, sign["Up"] + sign["H"] + 0.2  # como o BaseSign monta: a moldura passa 0,2 da placa
+    scripts = sorted({row["script"] for name, row in _rows().items() if name.startswith("Esteira")})
+    seen = 0
+    for script in scripts:
+        for m in importlib.import_module(script[:-3]).build():
+            if not m.name.startswith("Esteira"):
+                continue
+            seen += 1
+            for g in m.groups.values():
+                if g["label"] == "Pivot":
+                    continue
+                for v in g["bm"].verts:
+                    dx, dz = v.co.x - sign["X"], v.co.z - sign["Z"]
+                    side, depth = dx * right[0] + dz * right[1], dx * back[0] + dz * back[1]
+                    if low <= v.co.y <= high:
+                        gap = math.hypot(max(0, abs(side) - sign["W"] / 2 - 0.2), max(0, abs(depth) - 0.25))
+                    elif v.co.y < low:
+                        gap = min(math.hypot(side - k * half, depth - 0.12) for k in (-1, 1)) - 0.21
+                    else:
+                        continue
+                    assert gap > 0.3, (m.name, g["label"], [round(c, 2) for c in v.co], round(gap, 2))
+    assert seen >= 24, (seen, scripts)
+
+
 def _origin(i):
     """o meio do terreno i no mundo (x, z)"""
     a = math.radians(common.MAP["PlotAngles"][i - 1])
