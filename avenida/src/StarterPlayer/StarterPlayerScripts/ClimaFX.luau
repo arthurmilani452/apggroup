@@ -491,6 +491,8 @@ local P = C.Pastel
 local haze: Part? = nil
 local stove: Part? = nil
 local spit = 0
+type Fried = { model: Model, size: number, smoke: ParticleEmitter?, dies: number }
+local fries: { Fried } = {} -- os pastéis queimados no ar e na rua
 
 local function smokeEmitter(parent: Instance, S: any, rise: number): ParticleEmitter
 	local e = Instance.new("ParticleEmitter")
@@ -516,13 +518,30 @@ local function burntPastel(): Model
 	local B = P.Burnt
 	local model = FX.Made(B.Model) or blocks(B.Model, { { Size = { 3, 1.9, 0.8 }, At = { 0, 1, 0 }, Color = B.Color } })
 	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.Color = rgb(B.Color):Lerp(d.Color, 0.16) -- carvão, com um restinho da cor
+		local paint = d:IsA("BasePart") and B.Paint[string.match(d.Name, "_(%x+)") or ""]
+		if paint then
+			d.Color = rgb(paint)
 		end
 	end
 	local size = model:GetExtentsSize()
 	model:ScaleTo(model:GetScale() * B.Size / math.max(size.X, size.Y, size.Z))
 	return model
+end
+
+-- no fim cada um para de soltar fumaça, encolhe e some (quem atira e apaga é o FX.Toss)
+local function stepFries(now: number)
+	for i = #fries, 1, -1 do
+		local f = fries[i]
+		local left = f.dies - now
+		if f.smoke and left < 1 then
+			f.smoke.Enabled = false
+		end
+		if left <= 0 or not f.model.Parent then
+			table.remove(fries, i)
+		elseif left < 0.3 then
+			f.model:ScaleTo(f.size * math.max(0.05, left / 0.3))
+		end
+	end
 end
 
 local fried: Show = {
@@ -553,13 +572,17 @@ local fried: Show = {
 			stove:Destroy()
 			stove = nil
 		end
+		stepFries(now)
 		local B = P.Burnt
 		if far < B.Near and not calm() and now > spit then
 			spit = now + B.Gap * (0.7 + 0.6 * math.random()) * (if low() then 2 else 1)
 			local to = Vector3.new(B.To.X[1] + (B.To.X[2] - B.To.X[1]) * math.random(), 0.2, B.To.Z[1] + (B.To.Z[2] - B.To.Z[1]) * math.random())
 			local v = (to - mouth) / B.Time + Vector3.new(0, 35 * B.Time, 0) -- cai a 70, como o FX.Toss
 			local turn = Vector3.new(4 + 4 * math.random(), 3, 5 * math.random())
-			FX.Toss(burntPastel(), CFrame.new(mouth) * CFrame.Angles(0, math.random() * 6, 0), v, turn, B.Life, 0.7)
+			local model = burntPastel()
+			local body = model:FindFirstChildWhichIsA("BasePart", true)
+			table.insert(fries, { model = model, size = model:GetScale(), smoke = if body and not low() then smokeEmitter(body, B.Smoke, 1) else nil, dies = now + B.Life })
+			FX.Toss(model, CFrame.new(mouth) * CFrame.Angles(0, math.random() * 6, 0), v, turn, B.Life, 0.7)
 			FX.Sound("Boing", mouth, 0.5, 0.7)
 		end
 	end,
@@ -574,6 +597,12 @@ local fried: Show = {
 			end
 		end
 		haze, stove = nil, nil
+		for _, f in fries do
+			if f.smoke then
+				f.smoke.Enabled = false
+			end
+		end
+		table.clear(fries)
 	end,
 }
 

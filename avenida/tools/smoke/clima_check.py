@@ -395,8 +395,13 @@ local ok, err = xpcall(function()
 			local at = b:GetPivot().Position
 			if not burnt[b] then
 				burnt[b] = true
-				local c = b:FindFirstChildWhichIsA("BasePart", true).Color
-				if c.R < 0.4 and c.G < 0.4 then dark += 1 end
+				local smoke = b:FindFirstChildWhichIsA("ParticleEmitter", true)
+				local fine = smoke ~= nil and smoke.Enabled
+				for _, d in b:GetDescendants() do
+					local hex = d:IsA("BasePart") and string.match(d.Name, "_(%x+)")
+					if hex and d.Color:ToHex():upper() == hex then fine = false end
+				end
+				if fine then dark += 1 end
 			end
 			if at.Y < lowest then lowest = at.Y onRoad = math.abs(at.Z) end
 		end
@@ -570,7 +575,7 @@ def check(result):
     fog = sorted(get("fog") or [], key=lambda f: -f[0])
     row(len(fog) == 2 and fog[0][0] == 96 and abs(fog[0][3]) < 0.1 and abs(fog[0][5]) < 0.1 and 3 < fog[0][4] < 7 and all(f[2] and not f[6] for f in fog), f"  a fumaça anda com a câmera e sai do telhado da Pastelaria ({fog})")
     burnt = get("burnt") or [0, 0, 99, 99]
-    row(burnt[0] >= 3 and burnt[0] == burnt[1] and burnt[2] < 1.2 and burnt[3] < 18, f"  o tacho cospe {burnt[0]} pastéis queimados na avenida ({burnt})")
+    row(burnt[0] >= 3 and burnt[0] == burnt[1] and burnt[2] < 1.2 and burnt[3] < 18, f"  o tacho cospe {burnt[0]} pastéis queimados na avenida, soltando fumaça ({burnt})")
     row(get("fogEnds") and get("fogGone") and get("fogSky2") in ([], {}) and (get("fogSame") or [9])[0] == 0, f"  no fim tudo volta ao que era ({get('fogSky2')}, {get('fogSame')})")
     cost = get("fogCost") or [99, 99, 0]
     row(cost[0] < 1.5, f"  custo: {cost[0]:.2f} ms por quadro em média, o pior {cost[1]:.1f} ms")

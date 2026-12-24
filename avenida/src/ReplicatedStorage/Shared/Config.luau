@@ -674,8 +674,9 @@ Config.NoteRain = {
 	Bounce = { Time = 0.45, High = 1.3 }, -- o pulinho ao bater no chão
 	Hurry = 4, -- nos últimos segundos elas piscam de tamanho: está acabando
 	Gap = 3.2, -- distância de uma nota à outra
+	Scale = 0.8, Lift = 2.2, Disc = { Size = 2.5, Alpha = 0.84 }, -- são muitas juntas: menores que as da trilha do começo, com a luz do chão mais fraca
 	Gold = { Bill = { 255, 196, 40 }, Glow = { 255, 170, 30 }, Scale = 1.25 }, -- as douradas (prêmio a mais)
-	Sum = { Hold = 1.3, Fade = 0.3, W = 190, H = 48, Up = 4.4 }, -- o "+$" que soma em cima da cabeça
+	Sum = { Hold = 1.3, Fade = 0.3, W = 190, H = 48, Up = 5.2 }, -- o "+$" que soma em cima da cabeça (e da coroa de quem mais bateu no carro-forte)
 }
 -- Visual dos seguranças (Task 23): personagem R15 do Roblox (Players:CreateHumanoidModelFromDescription) com as
 -- cores do corpo do HumanoidDescription e peças de uniforme soldadas (sem colisão, sem massa). Cores em { R, G, B }.
@@ -2148,7 +2149,12 @@ Config.Clima = {
 		Sight = 20, Lost = 8,
 		Smoke = { Rate = 7, Low = 0.4, Box = { 96, 7, 96 }, Up = 4.5, Size = { 9, 17 }, Life = { 5, 8 }, Speed = { 0.4, 1.4 }, Alpha = 0.72, Color = { 250, 236, 206 } },
 		Stove = { At = { 171, 19.6, 36 }, Near = 420, Rate = 9, Size = { 4, 15 }, Life = { 4, 6 }, Speed = { 9, 13 }, Alpha = 0.35, Color = { 122, 98, 74 } },
-		Burnt = { Model = "ItemPastelGigante", Size = 3, Gap = 2.6, Near = 190, Life = 4.2, Color = { 58, 40, 30 }, To = { X = { 146, 196 }, Z = { -9, 9 } }, Time = 1.5 },
+		Burnt = {
+			Model = "ItemPastelGigante", Size = 3, Gap = 2.6, Near = 190, Life = 4.2, To = { X = { 146, 196 }, Z = { -9, 9 } }, Time = 1.5,
+			Color = { 112, 60, 28 }, -- a massa torrada; Paint troca as cores do modelo: a borda de garfo virou carvão e a barquinha pegou fuligem
+			Paint = { E8A03C = { 112, 60, 28 }, FAC86E = { 34, 23, 20 }, E2342E = { 176, 40, 34 }, FAFAFA = { 150, 142, 138 } },
+			Smoke = { Rate = 14, Size = { 1.1, 3.4 }, Life = { 0.6, 1.1 }, Speed = { 0.2, 1 }, Alpha = 0.45, Color = { 74, 60, 50 } }, -- o rastro no ar
+		},
 	},
 	-- CHUVA DE DINHEIRO: o helicóptero da polícia ia devolver o dinheiro e o saco rasgou. Cada um vê e pega as suas notas (Game/NoteRain): Waves vezes,
 	-- uma a cada Gap s, caem Notes na avenida, perto de onde a pessoa está, e ficam Stay s. Todas juntas valem Trips viagem de roubo da zona dela (o

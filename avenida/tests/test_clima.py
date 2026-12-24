@@ -73,3 +73,10 @@ def test_modelos():
     assert abs(bag["max"][1]) < 0.1 and -8.5 < bag["min"][1] < -7, "o saco pende do nó"
     for m in (candle, bag):
         assert m["triangles"] <= m["limit"]
+
+
+def test_o_pastel_queimado_pinta_todas_as_pecas():
+    burnt = CLIMA[CLIMA.index("Burnt = {"):]
+    painted = set(re.findall(r"([0-9A-F]{6}) = \{", burnt[burnt.index("Paint = {"):burnt.index("Smoke = {")]))
+    model = next(m for m in json.loads((ROOT / "art/blender/out/models.json").read_text()) if m["name"] == "ItemPastelGigante")
+    assert painted == {re.search(r"_([0-9A-F]{6})", p).group(1) for p in model["parts"] if p != "Pivot"}

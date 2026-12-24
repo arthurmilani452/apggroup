@@ -87,7 +87,7 @@ local function noteModel(gold: boolean): Model
 		made.WorldPivot = CFrame.identity
 	end
 	local built = model :: Model
-	built:ScaleTo(built:GetScale() * L.Scale * (if gold then C.Gold.Scale else 1))
+	built:ScaleTo(built:GetScale() * L.Scale * C.Scale * (if gold then C.Gold.Scale else 1))
 	if gold then
 		for _, part in built:GetDescendants() do
 			if part:IsA("BasePart") and part.Color.G >= part.Color.R then
@@ -144,7 +144,7 @@ local function build(rain: Rain, gold: number)
 	local root = rootNow()
 	for i, p in rain.Points do
 		local floor = Vector3.new(p.X, groundAt(p.X, p.Z, rain.Floor), p.Z)
-		local at = floor + Vector3.new(0, L.Lift, 0)
+		local at = floor + Vector3.new(0, C.Lift, 0)
 		local face = if root then Vector3.new(root.Position.X, at.Y, root.Position.Z) else at + Vector3.zAxis
 		local golden = i > #rain.Points - gold
 		local model = noteModel(golden)
@@ -288,8 +288,8 @@ local function drawNote(rain: Rain, i: number, note: Note, root: BasePart?, age:
 	end
 	local landed = age >= NoteRules.Lands(i, rain.Sky)
 	if landed and not note.Glow and not low() then
-		local G = L.Glow
-		local glow = FX.Block(place(), Vector3.new(0.08, G.Size, G.Size), if note.Gold then C.Gold.Glow else G.Color, Enum.PartType.Cylinder)
+		local G = C.Disc
+		local glow = FX.Block(place(), Vector3.new(0.08, G.Size, G.Size), if note.Gold then C.Gold.Glow else L.Glow.Color, Enum.PartType.Cylinder)
 		glow.Name, glow.Material, glow.Transparency = "Glow", Enum.Material.Neon, G.Alpha
 		glow.CFrame = CFrame.new(note.Floor + Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, 0, math.rad(90))
 		note.Glow = glow
@@ -342,7 +342,7 @@ local function step(now: number)
 				else
 					note.Taken, note.From = nil, nil -- o servidor não viu: volta para o chão
 					if note.Glow then
-						note.Glow.Transparency = L.Glow.Alpha
+						note.Glow.Transparency = C.Disc.Alpha
 					end
 				end
 			end
