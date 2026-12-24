@@ -287,7 +287,7 @@ end
 -- No Roblox
 ---------------------------------------------------------------------
 
-type Room = { model: Model, frame: CFrame, front: CFrame, door: Vector3, house: CFrame, level: number }
+type Room = { model: Model, frame: CFrame, front: CFrame, door: Vector3, house: CFrame, level: number, full: boolean }
 
 local rooms: { [number]: Room } = {}
 local system: any = nil
@@ -430,18 +430,25 @@ local function streetDoor(index: number): Instance?
 	return built and built:FindFirstChild("Door")
 end
 
+-- o cenário do Blender daquele nível carregou? sem ele a tela mostra o salão simples (HomeRooms), que não tem esses móveis: um corpo ali seria invisível
+local function furnished(level: number): boolean
+	local models = ReplicatedStorage:FindFirstChild("Models3D")
+	return models ~= nil and models:FindFirstChild("CasaDentro" .. level) ~= nil
+end
+
 -- o nível da casa: a tela troca o cenário pelo atributo; aqui trocam os corpos dos móveis grandes
 local function setLevel(room: Room, level: number)
-	if room.level == level then
+	local full = furnished(level)
+	if room.level == level and room.full == full then
 		return
 	end
-	room.level = level
+	room.level, room.full = level, full
 	for _, part in room.model:GetChildren() do
 		if part.Name == "Solid" then
 			part:Destroy()
 		end
 	end
-	for _, box in HomeRules.Solids(level) do
+	for _, box in if full then HomeRules.Solids(level) else {} do
 		if box.Name == "Solid" then
 			solid(room.model, room.frame, box)
 		end
@@ -467,6 +474,7 @@ local function buildRoom(folder: Instance, index: number, plot: Model)
 		door = (base * CFrame.new(at.X, Config.PlotLook.FloorTop + 3, at.Z)).Position,
 		house = base * CFrame.new(at.X, 0, at.Z),
 		level = 0,
+		full = false,
 	}
 	for _, box in HomeRules.Solids(1) do
 		if box.Name ~= "Solid" then
@@ -515,7 +523,7 @@ function Home.OnPlot(player: Player)
 		setPrompt(streetDoor(index), "EnterPrompt", index, true)
 		local before = room.level
 		setLevel(room, HomeRules.Level(profile.Data.House))
-		if system and room.level ~= before then
+		if system and room.level ~= before and room.full then
 			system.OnLevel(index)
 		end
 		if system then
