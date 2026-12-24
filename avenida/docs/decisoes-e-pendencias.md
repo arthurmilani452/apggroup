@@ -1009,7 +1009,7 @@ As manobras: Clássico roda no eixo comprido, Neon gira deitada, Fogo faz as dua
 - **Decisão SK1: nada disso passa pelo servidor.** Velocidade, altura e tempo do pulo, preço e queda são os de antes. A prancha se mexe pela solda (C0) só na tela de cada um, e volta ao lugar quando a pessoa desce.
 - **Decisão SK2: o pé manda na perna.** A conta parte de onde o pé pisa, então ele não entra na prancha nem flutua, em boneco de qualquer tamanho. Quem não alcança o chão abaixa o quadril.
 - **Decisão SK3: com o malote, o braço direito é do malote** (o clipe `Carry` toca por baixo) e a manobra fica menor.
-- **Decisão SK4: o rastro nasce fino e transparente, deitado no chão, meio stud atrás da prancha.** Antes ele nascia colado e virado para a câmera, e por trás virava uma bola branca de luz.
+- **Decisão SK4: o rastro nasce fino e transparente, deitado no chão, meio stud atrás da prancha, e não nasce no ar.** Antes ele nascia colado e virado para a câmera, e por trás virava uma bola branca de luz; no pulo, a fita em pé virava um paredão na frente da câmera.
 - **Decisão SK5: quem está longe gasta menos.** Até 45 studs, todo quadro; até 90, um quadro em três; mais longe, quatro vezes por segundo; depois de 130 (70 com gráficos baixos), nada. Gráficos baixos: metade das vezes, sem poeira e sem faísca. "Menos movimento": a pose de andar, parada.
 - O boneco antigo (R6) e quem puser um ID no `SkateRide` ficam com a pose de antes, que só tomba na curva.
 - **Não precisa enviar nada ao Roblox:** sem modelo, imagem ou som novo.

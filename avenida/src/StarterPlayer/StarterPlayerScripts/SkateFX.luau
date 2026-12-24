@@ -75,6 +75,7 @@ function SkateFX.Ride(model: Model): Ride?
 	params.FilterDescendantsInstances = { model, FX.Folder() }
 	params.RespectCanCollide = true
 	local last, looked, frame, sparked, mounted, stopped = os.clock(), 0, 0, 0, 0, false
+	local rolling = true -- as rodas no chão: é aí que o risco nasce
 
 	local function facing(): number
 		local look = root.CFrame.LookVector
@@ -140,6 +141,10 @@ function SkateFX.Ride(model: Model): Ride?
 		input.Turn = if dt > 1e-3 then EscapeFxRules.YawTurn(yaw, new) / dt else 0
 		input.Rise, input.Height = v.Y, gap
 		input.Ground = gap < 0.12 or (gap < 0.6 and v.Y < X.Jump)
+		if input.Ground ~= rolling then
+			rolling = input.Ground
+			FX.SkateTrail(model, rolling)
+		end
 		input.Gravity = workspace.Gravity
 		input.Carry = (tonumber(model:GetAttribute("Carrying")) or 0) > 0
 		input.Still = has("LessMotion") or BodyAnim.Taken(model)

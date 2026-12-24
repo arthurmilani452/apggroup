@@ -7,7 +7,8 @@ vistos da câmera do jogo (por trás) e de lado. "Hoje" é a pose de antes (Skat
     python3 avenida/tools/preview/skate.py mapa.json <pasta> --poses=Idle:0,Push:0.4,Air:0.5     movimentos sozinhos, por trás, de lado e de frente
     python3 avenida/tools/preview/skate.py mapa.json <pasta> --folha                             skate.jpg: hoje e novo, por trás e de lado
     python3 avenida/tools/preview/skate.py mapa.json <pasta> --filme [--fps=30]                  skate.mp4: hoje e depois o novo
-    opções: --lugar=x,z (o começo; anda para +X), --centro=x,z e --volta=studs (o pedaço do mapa que entra), --estilo=Gelo, --partes=n (navegadores)
+    opções: --lugar=x,z (o começo; anda para +X), --centro=x,z e --volta=studs (o pedaço do mapa que entra), --estilo=Gelo, --partes=n (navegadores),
+    --quadros=pasta (guarda os quadros do filme; os que já estão lá não são desenhados de novo)
 
 É ESTUDO: o boneco é de blocos (no jogo é o avatar de quem joga), a luz é a da prévia e o rastro é desenhado aqui com as contas do Trail. As poses são as
 do jogo: skate.luau roda o SkateRules de verdade em cima de um percurso de mentira. A prova é no Roblox.
@@ -16,6 +17,7 @@ import json
 import math
 import os
 import random
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -32,8 +34,8 @@ SPOT = (100, 0)  # a avenida do Bairro
 STEP = 1 / 60
 GRAVITY, JUMP = 196.2, 50
 ORDER = ["Classico", "Neon", "Fogo", "Gelo", "Ouro", "ArcoIris"]
-OLD_TRAIL = dict(up=0.6, back=1.9, clear=0.05, face=True, glow=0.5, wide=[(0, 0.3), (0.12, 0.85), (0.25, 1), (1, 0)], alpha=[(0, 0.05), (1, 1)])
-NEW_TRAIL = dict(up=0.14, back=2.9, face=False, glow=0.3, wide=[(0, 0.12), (0.12, 0.55), (0.3, 1), (1, 0.1)], alpha=None)  # a transparência vem do Clear do estilo, como no FX
+OLD_TRAIL = dict(up=0.6, back=1.9, face=True, air=True, wide=[(0, 0.3), (0.12, 0.85), (0.25, 1), (1, 0)], alpha=[(0, 0.05), (1, 1)])
+NEW_TRAIL = dict(up=0.14, back=2.9, face=False, air=False, wide=[(0, 0.12), (0.12, 0.55), (0.3, 1), (1, 0.1)], alpha=None)  # a transparência vem do Clear do estilo, como no FX
 
 
 def invert(a):
@@ -92,7 +94,7 @@ def lune(ask, folder):
 
 
 def trail(tris, ride, i, floor, style, look, eye):
-    """A fita atrás da prancha, passo a passo, da ponta velha para a nova."""
+    """A fita atrás da prancha, passo a passo, da ponta velha para a nova. A nova não nasce no ar (FX.SkateTrail)."""
     cfg = style["Trail"]
     colors = [tuple(int(c[k:k + 2], 16) for k in (1, 3, 5)) for c in cfg["Colors"]]
     life, wide, clear = cfg["Life"], cfg["Width"], cfg["Clear"]
@@ -100,10 +102,10 @@ def trail(tris, ride, i, floor, style, look, eye):
     rows = []
     for k in range(max(0, i - int(life / STEP)), i + 1):
         root = ride.at(k, floor)
-        rows.append(((i - k) * STEP / life, mul(root, place(0, -4.1924 + look["up"], look["back"]))))
-    for (u0, a), (u1, b) in zip(rows, rows[1:]):
+        rows.append(((i - k) * STEP / life, mul(root, place(0, -4.1924 + look["up"], look["back"])), look["air"] or ride.input[k][3] == 1))
+    for (u0, a, there), (u1, b, here) in zip(rows, rows[1:]):
         way = armas.plus(b, a, -1)
-        if sum(w * w for w in way) < 1e-6:
+        if sum(w * w for w in way) < 1e-6 or not (there and here):
             continue
         ends = []
         for u, cf in ((u0, a), (u1, b)):
@@ -368,10 +370,17 @@ def film(world, out, opts, sizes, spot, floor):
         for k, (take, i, new) in enumerate(plan):
             root, high = flat(take.ride.at(i, floor), floor), take.ride.root[i][1]
             cut = k == 0 or plan[k - 1][0] is not take or plan[k - 1][2] != new
-            eye = root[2] if cut else eye + (root[2] - eye) * 0.12  # a câmera vai atrás dele de leve: dá para ver o caminho da curva
+            eye = root[2] if cut else eye + (root[2] - eye) * 0.25  # a câmera vai atrás dele de leve: dá para ver o caminho da curva
             shown = [*root[:2], eye, *root[3:]]
             frames += [take.frame(i, behind(shown, floor, far=15, lens=44, up=0.1 + high * 0.5), new), take.frame(i, side(shown, floor, far=15, lens=42, up=-0.2 + high * 0.5), new)]
-        shots = armas.render(world, spot, frames, os.path.join(tmp, "q"), (w, h), int(opts.get("partes", 2)))
+        kept = opts.get("quadros") or os.path.join(tmp, "q")
+        os.makedirs(kept, exist_ok=True)
+        shots = [os.path.join(kept, "q%04d.png" % k) for k in range(len(frames))]
+        todo = [k for k, shot in enumerate(shots) if not os.path.exists(shot)]
+        if todo:
+            drawn = armas.render(world, spot, [frames[k] for k in todo], os.path.join(tmp, "novos"), (w, h), int(opts.get("partes", 2)))
+            for k, shot in zip(todo, drawn):
+                shutil.move(shot, shots[k])
         joined = os.path.join(tmp, "f")
         os.makedirs(joined)
         for k, (take, i, new) in enumerate(plan):

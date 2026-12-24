@@ -6,6 +6,7 @@
 	                               e apaga depois; senão usa a versão em código abaixo
 	  • FX.Sound(name, pos?, volume?, speed?) - toca Config.Sounds[name] (sem ID = mudo)
 	  • FX.Puff(at, kind, share?) - um punhado de partículas (vapor, faísca, poeira)
+	  • FX.SkateTrail(model, on) - o risco do skate que já está ligado para de nascer (no pulo) e volta (no chão)
 	Todo efeito também toca o som do nome e dá uma tremida pequena se acontece perto do jogador (Config.FX.ShakeRange).
 	"Gráficos baixos" (atributo LowGfx do jogador): não cria partículas nem luzes; mantém sons, estrelas, balões e anéis (e o
 	farol da sirene sem luz).
@@ -1726,6 +1727,20 @@ end
 
 -- o risco atrás do skate: extra.on = true liga no personagem, false desliga. O modelo VFX/SkateTrail (se existir) fica ligado atrás dele
 local trails: { [Instance]: { Instance } } = setmetatable({}, weak) :: any
+
+-- no ar ele não nasce: a fita em pé, entre a câmera e quem cai do pulo, vira um paredão de luz na cara de quem joga
+function FX.SkateTrail(model: Instance, on: boolean)
+	for _, d in trails[model] or {} do
+		local all = d:GetDescendants()
+		table.insert(all, d)
+		for _, e in all do
+			if e:IsA("Trail") or e:IsA("ParticleEmitter") or e:IsA("Beam") then
+				e.Enabled = on
+			end
+		end
+	end
+end
+
 handlers.SkateTrail = function(_, _, extra, _, at)
 	local old = trails[at]
 	if old then

@@ -340,6 +340,8 @@ local ok, err = xpcall(function()
 	go(0.4, 24, function() end)
 	-- um pulo comum: a manobra do skate de sempre (a prancha roda), e depois a freada (o nariz sobe) e a prancha de volta ao lugar
 	local base, y, v = hrp.CFrame, 0, 50
+	local ribbon = hrp:FindFirstChildWhichIsA("Trail")
+	r.skInk = { ribbon ~= nil and ribbon.Enabled }
 	while v > -50 do
 		local dt = task.wait()
 		v -= Workspace.Gravity * dt
@@ -347,9 +349,11 @@ local ok, err = xpcall(function()
 		hrp.CFrame = base + Vector3.new(0, y, 0)
 		hrp.AssemblyLinearVelocity = base.LookVector * 24 + Vector3.new(0, v, 0)
 		r.skFlip = math.max(r.skFlip, turned(wheel, wheelAt))
+		if y > 3 then r.skInk[2] = ribbon ~= nil and ribbon.Enabled end
 	end
 	hrp.CFrame = base
 	go(1, 24, function() end)
+	r.skInk[3] = ribbon ~= nil and ribbon.Enabled
 	go(0.35, 0, function() r.skBrake = math.max(r.skBrake, turned(plank, plankAt)) end)
 	-- o estilo da loja de Robux: o rastro novo no lugar do velho, com as cores e as faíscas dele; e o de sempre de volta
 	local function trails()
@@ -579,8 +583,9 @@ def check(result):
     row(num("ride") > 25 and get("trail") is True and num("lean") > 3 and get("trailOff") is True and num("fall") > 40 and 0 <= num("fallBack") < 1,
         f"skate: anda com o risco atrás, tomba na curva ({num('lean'):.0f} graus), cai no golpe e levanta")
     roll, step = get("skRoll") or [0, 0], get("skStep") or [0, 0]
-    row(roll[1] - roll[0] > 0.3 and step[1] - step[0] > 2 and num("skPuffs") >= 1 and num("skFlip") > 90 and num("skBrake") > 5 and 0 <= num("skBack") < 1e-4,
-        f"skate vivo: parado a prancha rola {roll[1] - roll[0]:.1f} studs, a remada varre {step[1] - step[0]:.1f} com poeira, a manobra roda {num('skFlip'):.0f} graus, a freada empina {num('skBrake'):.0f} e a prancha volta ao lugar")
+    row(roll[1] - roll[0] > 0.3 and step[1] - step[0] > 2 and num("skPuffs") >= 1 and num("skFlip") > 90 and num("skBrake") > 5 and 0 <= num("skBack") < 1e-4
+        and get("skInk") == [True, False, True],
+        f"skate vivo: parado a prancha rola {roll[1] - roll[0]:.1f} studs, a remada varre {step[1] - step[0]:.1f} com poeira, a manobra roda {num('skFlip'):.0f} graus sem riscar o ar, a freada empina {num('skBrake'):.0f} e a prancha volta ao lugar")
     row(0 <= num("skGap") < 0.05 and -0.08 < num("skFloor", -9) and abs(num("skStand", 9)) < 0.1 and 0 < num("skCost") < 1000,
         f"o pé não fura nem flutua: na lixa até {num('skGap'):.3f} stud, no chão {num('skStand', 9):.3f} e nunca abaixo de {num('skFloor', -9):.3f}; a conta leva {num('skCost'):.0f} microssegundos por quadro")
     row(get("plainTrail") == [1, 2, "#FF5AA0", 0] and get("rainbow") == [1, 6, "#FF3B4E", 0] and get("fire") == [1, 3, "#FFE45C", 1] and get("oddStyle") == [1, 2, "#FF5AA0", 0],
