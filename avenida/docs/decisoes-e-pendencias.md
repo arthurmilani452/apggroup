@@ -713,3 +713,18 @@ Três missões por dia numa segunda aba do celular do jogo, e um cartão de sete
 - **Conferido:** selene sem erro e Lune 66 ok; no servidor do Roblox, `missoes_check.py` (27 itens do servidor e 21 das telas): o caixa, a vitrine, a entrega, o museu, a esteira, a compra e a fuga contando pelo código de verdade; dois pedidos juntos; mochila cheia; perfil só leitura, saindo e no tutorial; save antigo; a meia-noite com o dedo no botão; os dois lados do 7 de janeiro; e as telas em seis tamanhos.
 - **Falta enviar ao Roblox, com o sim do dono:** quatro ícones (`vitrine`, `colchao`, `caramelo`, `coxinha`, em `art/icons`). Enquanto não têm ID, aparece o ícone antigo mais parecido.
 - **Não conferido:** nenhum jogador de verdade fez uma missão; nada foi visto no Studio nem num celular; ninguém ouviu os sons.
+
+## A casa por dentro: regras e servidor (24/12/2026, estudo: ainda não publicado)
+
+O dono: a porta da casa tem que ficar fechada, e entrar tem que levar para dentro, "como se fosse um novo mundo", com o cofre e os troféus lá, também para quem está roubando. As medidas do salão ficam em `Shared/HomeLayout`; as contas, em `Shared/HomeRules`; o servidor, em `Game/Home`; os números, em `Config.Home`.
+
+- **Decisão CD1: o salão fica 260 studs em cima do próprio terreno.** Zona, rota, polícia e "estar na base" continuam valendo pelo X e pelo Z; ninguém o vê da rua. No servidor ele é só colisão invisível (15 peças por base, mais os móveis grandes de cada nível, até 14); o cenário é de cada tela.
+- **Decisão CD2: a porta da rua nunca abre nem perde a colisão, nem para o dono.** O dono tem o ENTRAR; os outros, o decodificador ou, com a porta destrancada, o INVADIR no lugar dele. Por fora, destrancada é o atributo `DoorFree` do `Built` (o `DoorOpen` fica para a casa de antes).
+- **Decisão CD3: o servidor leva, a tela só mostra.** O pedido vale com a pessoa viva, solta, a até 9 studs da porta (mais 4 de folga) e 1 s depois da última passagem. Entre o sim e o salão há 0,55 s para a porta abrir na tela (1,1 s na primeira entrada de cada um na partida); no fim dessa espera ele confere tudo de novo. Se a tela falhar, a pessoa entra e sai do mesmo jeito.
+- **Decisão CD4: o cofre mudou de lugar, não de regra.** Valores, tempos, alarme, proteção e os 25 s da porta são os mesmos. Da entrada até ele são uns 30 studs.
+- **Decisão CD5: acabou o tempo, os de fora vão para a rua**, com o malote que tiverem. O dono fica. Malote de assalto caído no salão vai junto; o de invasão fica lá e volta para o cofre, como sempre. Se o dono sai do jogo, a invasão paga primeiro e depois todos saem.
+- **Decisão CD6: ninguém fica preso.** A cada 0,1 s o servidor confere quem está dentro: quem renasceu, foi levado para casa ou caiu do salão volta à rua, e quem aparece num salão sem ter entrado também. Comprar a casa nova lá dentro troca o nível em volta da pessoa; se um móvel grande do nível novo aparecer onde ela está, ela volta para a entrada.
+- Os avisos da invasão dizem "destrancada", e não mais "aberta": a porta não se escancara mais.
+- `Config.Home.On = false` volta à porta que gira e ao cofre na casinha.
+- **Conferido:** selene sem erro e Lune 69 ok; no servidor do Roblox, `casa_check.py` com a casa ligada (51 itens) e desligada (`--antes`, 11 itens), e as conferências de porta, seguranças, polícia, começo e jogo.
+- **Não conferido:** jogador de verdade, atraso de rede, a animação da porta, a câmera, o cenário e o celular (é a parte da tela).

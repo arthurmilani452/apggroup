@@ -10,7 +10,8 @@
 	- Built.Piston1..N: uma trava por vaga ocupada, os melhores pistões primeiro (atributo PistonId). Cada uma é
 	  uma raiz invisível deitada (o eixo Y local corre ao longo da haste); a haste e a ponta são soldadas nela.
 	  O Invasion "desce" a peça pelo Y local (PistonSink): a haste entra de volta no cilindro e libera a porta.
-	- Built.Vault: o corpo do cofre (os prompts vão nele).
+	- Built.Vault: o corpo do cofre (os prompts vão nele). Com Config.Home.On ele fica no palco do salão, em cima do terreno (Shared/HomeLayout), no
+	  tamanho grande e invisível: o desenho é da tela de quem está lá dentro (HomeInside).
 	- Built.Gate: o portão (atributo GatePlot, grupo GatePlot<i>), uma caixa invisível que segura quem não é dono;
 	  as grades, tábuas e o cadeado são filhos dele (o Invasion apaga e acende os filhos junto ao abrir).
 	- Built.FarmMachine1..3: uma máquina de grana por faixa de nível.
@@ -54,6 +55,8 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local HouseLayout = require(ReplicatedStorage.Shared.HouseLayout)
+local HomeLayout = require(ReplicatedStorage.Shared.HomeLayout)
+local HomeRules = require(ReplicatedStorage.Shared.HomeRules)
 local Rng = require(ReplicatedStorage.Shared.Rng)
 local MintLook = require(ReplicatedStorage.Shared.MintLook)
 local TreadmillLook = require(ReplicatedStorage.Shared.TreadmillLook)
@@ -856,6 +859,14 @@ end
 -- dobradiças, pés, tapete, barras de ouro em cima e maços de notas do lado
 local function buildVault(ctx: Ctx, vault: Vector3)
 	local v = Look.Vault
+	if Config.Home.On then
+		local big, at = HomeRules.Vault()
+		local cf = CFrame.new(at[1], HomeLayout.Up + at[2], HomeLayout.DoorZ + at[3])
+		local body = put(ctx, ctx.built, "Vault", Vector3.new(big[1], big[2], big[3]), cf, v.Color, v.Material, { solid = true, shadow = false })
+		body.Transparency = 1
+		body:SetAttribute("PlotIndex", ctx.index)
+		return
+	end
 	local size = Vector3.new(v.Size[1], v.Size[2], v.Size[3])
 	local x, z = vault.X, vault.Z
 	local rug = 0.06
