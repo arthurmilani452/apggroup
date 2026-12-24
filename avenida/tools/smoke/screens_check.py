@@ -956,6 +956,22 @@ task.spawn(function() ok, err = pcall(function()
 			body:SetAttribute("Stamina", 100)
 		end
 	end
+	-- o último minuto do carro-forte, em cada tela: o nome e o tempo inteiros, na mesma linha do canto (o desenho dele vem com o arquivo enviado)
+	r.truck = {}
+	for _, s in { { "iphone", 832, 440, "pt" }, { "iphone_en", 832, 440, "en" }, { "empe", 390, 844, "pt" }, { "tablet", 1375, 1032, "pt" }, { "pc", 1280, 720, "pt" } } do
+		device(s[2], s[3], s[1] == "pc")
+		Locale.Set(s[4])
+		if s[1] == "iphone" then game_("iphone_rua") end
+		Hud.Truck = function() return 48 end
+		task.wait(0.35)
+		if s[1] ~= "tablet" and s[1] ~= "iphone_en" then game_(s[1] .. "_forte") else Hud.Place() end
+		local line = 0
+		for _, part in { stock.Event, stock.Caption, stock.Timer } do if part.Visible then line += part.Size.X.Offset + Config.UI.Stock.Gap end end
+		r.truck[s[1]] = { stock.Caption.Text, stock.Timer.Text, stock.Caption.Size.X.Offset - measure(stock.Caption).whole / 100 * Config.UI.Stock.TextH, line * stock:FindFirstChildOfClass("UIScale").Scale }
+		Hud.Truck = nil
+		task.wait(0.35)
+		r.truck[s[1]][5] = stock.Caption.Visible
+	end
 	Locale.Set("pt")
 	r.stockHidden = clock.Stock.Visible == true
 	Route.Mark(nil)
@@ -1540,6 +1556,9 @@ def check(result):
         f"o relógio das lojas mostra o tempo, a loja grande da zona e a lojinha; no tutorial só a grande ({c})")
     row(c.get("event") is True and c.get("back") is True and c.get("full") is True,
         f"o carro-forte toma o lugar das lojas no canto e depois devolve; com as duas cheias, nada de tempo ({c.get('event')}, {c.get('back')}, {c.get('full')})")
+    truck = get("truck") or {}
+    row(len(truck) == 5 and all(q[0] == ("CASH TRUCK" if n.endswith("_en") else "CARRO-FORTE") and q[1] == "0:48" and q[2] >= 0 and q[3] <= 190 * (1 if n == "empe" else 2.3) and q[4] is False for n, q in truck.items()),
+        f"no último minuto o carro-forte aparece inteiro no canto, em toda tela, e depois sai ({truck})")
     fits = get("chipFits") or {}
     row(len(fits) == 6 and c.get("inset") is True and c.get("middle") is False and all(q[0] == 10 and q[1] >= 0 and q[2] <= q[4] + 1 and q[3] <= 190 * (1 if n == "empe" else 2.3) for n, q in fits.items()),
         f"o relógio fica no canto de cima à direita, dentro da faixa dos botões do Roblox, em toda tela ({fits})")
@@ -1665,6 +1684,7 @@ def main():
         import loja_check
         return loja_check.main()
     only = NATAL if "--natal" in sys.argv else None
+    first = "--telas" in sys.argv  # só a primeira parte: as telas do dia a dia
     script = build_script(only)
     if "--script" in sys.argv:
         print(script)
@@ -1672,7 +1692,7 @@ def main():
     result = {"shots": {}}
     lines, bad = [], 0
     for name, body, judge in (("das telas", None, check), ("do Natal", NATAL, check_natal)):
-        if only and body is not only:
+        if (only and body is not only) or (first and body):
             continue
         one = game_check.run_one(name, build_script(body), "180s")
         if one is None:
@@ -1683,7 +1703,7 @@ def main():
     if "--dump" in sys.argv:
         with open(sys.argv[sys.argv.index("--dump") + 1], "w", encoding="utf-8") as f:
             json.dump(result, f, ensure_ascii=False)
-    if only:
+    if only or first:
         print("\n".join(lines))
         print(f"\n{len(lines) - bad} ok, {bad} falharam")
         return 1 if bad else 0

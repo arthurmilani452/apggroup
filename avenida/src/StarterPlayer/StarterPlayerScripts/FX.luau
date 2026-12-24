@@ -1828,7 +1828,9 @@ function FX.Play(name: string, at: any, extra: any)
 		if name ~= "Siren" then -- a sirene é um laço do alarme (handlers.Siren), não um toque por pedido
 			FX.Sound(name, pos)
 		end
-		nearShake(name, pos)
+		if not (type(extra) == "table" and extra.By and extra.By ~= player.UserId) then -- By: só a tela de quem bateu treme (o carro-forte)
+			nearShake(name, pos)
+		end
 		local lasts = if name == "Smoke" and type(extra) == "table" then tonumber(extra.seconds) else nil
 		template = not NO_TEMPLATE[name] and playTemplate(name, pos, lasts)
 	end

@@ -29750,6 +29750,503 @@
   "script": "Helicoptero.py"
  },
  {
+  "name": "CarroForte",
+  "triangles": 9915,
+  "limit": 12500,
+  "parts": [
+   "Bandeira_8C5832",
+   "Bandeira_FCFAF4",
+   "Bochecha_70D6B0",
+   "Buzina_E8323A",
+   "Buzina_FFC430",
+   "CaoCabeca_1A1C28",
+   "CaoCabeca_282E4E",
+   "CaoCabeca_8C5832",
+   "CaoCabeca_DE964C",
+   "CaoCabeca_FCFAF4",
+   "CaoCabeca_FF7C96",
+   "CaoCabeca_FFC430",
+   "Cao_DE964C",
+   "Chassi_1A1C28",
+   "Coluna_1CA082",
+   "Curativo_FFD6AC",
+   "Dente_FCFAF4",
+   "Encosto_282E4E",
+   "Faixa_FFECC8",
+   "Fita_AAB0BA",
+   "Galo_E8323A",
+   "Lanterna_E8323A",
+   "Lata0_1CA082",
+   "Lata0_FFC430",
+   "Lata0_FFECC8",
+   "Lata1_1CA082",
+   "Lata1_FFC430",
+   "Lata1_FFECC8",
+   "Lata2_1CA082",
+   "Lata2_FFC430",
+   "Lata2_FFECC8",
+   "Lata3_1CA082",
+   "Lata3_FFC430",
+   "Lata3_FFECC8",
+   "Losango_4696FF",
+   "Losango_FF5C80",
+   "Luz_FF961E_Neon",
+   "Maco_4AC860",
+   "Olho_FCFAF4",
+   "Parachoque_C6D0DA",
+   "Paralama_0E685C",
+   "Pingo_FFC430",
+   "Pivot",
+   "PlacaD_282E4E",
+   "PlacaD_FFC430",
+   "PlacaD_FFECC8",
+   "PlacaE_282E4E",
+   "PlacaE_FFC430",
+   "PlacaE_FFECC8",
+   "PortaD_C6D0DA",
+   "PortaD_E8323A",
+   "PortaD_FFC430",
+   "PortaE_C6D0DA",
+   "PortaE_FFC430",
+   "Pupila_1A1C28",
+   "Pupila_FCFAF4",
+   "Queixo_C6D0DA",
+   "RodaF_282E4E",
+   "RodaF_30303A",
+   "RodaF_FFC430",
+   "RodaF_FFECC8",
+   "RodaT_282E4E",
+   "RodaT_30303A",
+   "RodaT_FFC430",
+   "RodaT_FFECC8",
+   "Roxo_965CBE",
+   "Santo_4696FF",
+   "Santo_EEBE96",
+   "Santo_FFC430"
+  ],
+  "part_centers": {
+   "Bandeira_8C5832": [
+    -2.519,
+    5.05,
+    -4.1
+   ],
+   "Bandeira_FCFAF4": [
+    -3.411,
+    5.577,
+    -4.353
+   ],
+   "Bochecha_70D6B0": [
+    0.0,
+    2.72,
+    -6.35
+   ],
+   "Buzina_E8323A": [
+    -1.75,
+    7.52,
+    -2.938
+   ],
+   "Buzina_FFC430": [
+    -1.75,
+    7.52,
+    -4.005
+   ],
+   "CaoCabeca_1A1C28": [
+    -1.03,
+    5.457,
+    -3.863
+   ],
+   "CaoCabeca_282E4E": [
+    -1.009,
+    5.942,
+    -3.134
+   ],
+   "CaoCabeca_8C5832": [
+    -1.05,
+    5.1,
+    -3.094
+   ],
+   "CaoCabeca_DE964C": [
+    -1.05,
+    5.2,
+    -3.25
+   ],
+   "CaoCabeca_FCFAF4": [
+    -1.05,
+    5.14,
+    -3.95
+   ],
+   "CaoCabeca_FF7C96": [
+    -0.97,
+    4.633,
+    -4.18
+   ],
+   "CaoCabeca_FFC430": [
+    -1.03,
+    5.97,
+    -3.946
+   ],
+   "Cao_DE964C": [
+    -1.05,
+    3.958,
+    -3.239
+   ],
+   "Chassi_1A1C28": [
+    0.0,
+    4.078,
+    -0.621
+   ],
+   "Coluna_1CA082": [
+    0.0,
+    5.1,
+    -4.485
+   ],
+   "Curativo_FFD6AC": [
+    -1.556,
+    4.325,
+    -6.741
+   ],
+   "Dente_FCFAF4": [
+    1.303,
+    1.945,
+    -6.879
+   ],
+   "Encosto_282E4E": [
+    0.0,
+    4.1,
+    2.225
+   ],
+   "Faixa_FFECC8": [
+    0.0,
+    3.513,
+    2.727
+   ],
+   "Fita_AAB0BA": [
+    0.0,
+    4.512,
+    -1.326
+   ],
+   "Galo_E8323A": [
+    1.3,
+    7.253,
+    -4.219
+   ],
+   "Lanterna_E8323A": [
+    0.0,
+    2.35,
+    6.1
+   ],
+   "Lata0_1CA082": [
+    0.0,
+    3.831,
+    -0.225
+   ],
+   "Lata0_FFC430": [
+    0.0,
+    6.05,
+    2.3
+   ],
+   "Lata0_FFECC8": [
+    0.0,
+    6.775,
+    0.55
+   ],
+   "Lata1_1CA082": [
+    0.0,
+    3.831,
+    -0.225
+   ],
+   "Lata1_FFC430": [
+    0.0,
+    5.989,
+    2.3
+   ],
+   "Lata1_FFECC8": [
+    0.0,
+    6.692,
+    0.55
+   ],
+   "Lata2_1CA082": [
+    0.0,
+    3.831,
+    -0.225
+   ],
+   "Lata2_FFC430": [
+    -0.014,
+    5.912,
+    2.299
+   ],
+   "Lata2_FFECC8": [
+    0.0,
+    6.616,
+    0.55
+   ],
+   "Lata3_1CA082": [
+    0.0,
+    3.831,
+    -0.225
+   ],
+   "Lata3_FFC430": [
+    -0.014,
+    5.912,
+    2.299
+   ],
+   "Lata3_FFECC8": [
+    0.0,
+    6.616,
+    0.55
+   ],
+   "Losango_4696FF": [
+    0.0,
+    3.42,
+    2.4
+   ],
+   "Losango_FF5C80": [
+    0.0,
+    3.42,
+    2.4
+   ],
+   "Luz_FF961E_Neon": [
+    0.55,
+    7.65,
+    -2.5
+   ],
+   "Maco_4AC860": [
+    0.008,
+    3.525,
+    6.26
+   ],
+   "Olho_FCFAF4": [
+    0.0,
+    3.111,
+    -6.151
+   ],
+   "Parachoque_C6D0DA": [
+    0.0,
+    1.294,
+    6.35
+   ],
+   "Paralama_0E685C": [
+    0.0,
+    4.151,
+    -0.649
+   ],
+   "Pingo_FFC430": [
+    0.0,
+    4.188,
+    -0.153
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "PlacaD_282E4E": [
+    3.24,
+    4.89,
+    2.25
+   ],
+   "PlacaD_FFC430": [
+    3.36,
+    5.414,
+    2.25
+   ],
+   "PlacaD_FFECC8": [
+    3.24,
+    4.89,
+    2.25
+   ],
+   "PlacaE_282E4E": [
+    -3.24,
+    4.89,
+    2.25
+   ],
+   "PlacaE_FFC430": [
+    -3.36,
+    5.426,
+    2.25
+   ],
+   "PlacaE_FFECC8": [
+    -3.24,
+    4.89,
+    2.25
+   ],
+   "PortaD_C6D0DA": [
+    1.195,
+    3.875,
+    6.32
+   ],
+   "PortaD_E8323A": [
+    1.18,
+    3.7,
+    6.73
+   ],
+   "PortaD_FFC430": [
+    1.42,
+    3.9,
+    6.56
+   ],
+   "PortaE_C6D0DA": [
+    -1.195,
+    3.875,
+    6.32
+   ],
+   "PortaE_FFC430": [
+    -1.428,
+    3.9,
+    6.605
+   ],
+   "Pupila_1A1C28": [
+    0.0,
+    3.612,
+    -6.726
+   ],
+   "Pupila_FCFAF4": [
+    0.0,
+    3.737,
+    -6.898
+   ],
+   "Queixo_C6D0DA": [
+    -0.0,
+    1.206,
+    -6.359
+   ],
+   "RodaF_282E4E": [
+    0.0,
+    1.35,
+    -4.398
+   ],
+   "RodaF_30303A": [
+    0.0,
+    1.365,
+    -4.45
+   ],
+   "RodaF_FFC430": [
+    0.0,
+    1.35,
+    -4.45
+   ],
+   "RodaF_FFECC8": [
+    0.0,
+    1.35,
+    -4.45
+   ],
+   "RodaT_282E4E": [
+    0.0,
+    1.35,
+    3.752
+   ],
+   "RodaT_30303A": [
+    0.0,
+    1.365,
+    3.7
+   ],
+   "RodaT_FFC430": [
+    0.0,
+    1.35,
+    3.7
+   ],
+   "RodaT_FFECC8": [
+    0.0,
+    1.35,
+    3.7
+   ],
+   "Roxo_965CBE": [
+    1.42,
+    3.66,
+    -5.72
+   ],
+   "Santo_4696FF": [
+    1.263,
+    4.57,
+    -4.15
+   ],
+   "Santo_EEBE96": [
+    1.25,
+    5.22,
+    -4.15
+   ],
+   "Santo_FFC430": [
+    1.25,
+    4.85,
+    -4.15
+   ]
+  },
+  "min": [
+   -4.127,
+   -0.05,
+   -7.406
+  ],
+  "max": [
+   3.65,
+   8.18,
+   6.84
+  ],
+  "center": [
+   -0.239,
+   4.065,
+   -0.283
+  ],
+  "size": [
+   7.777,
+   8.23,
+   14.246
+  ],
+  "longest": 14.246,
+  "pivot": true,
+  "spin_axes": {
+   "PortaD": {
+    "point": [
+     2.36,
+     3.95,
+     6.3
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "PortaE": {
+    "point": [
+     -2.36,
+     3.95,
+     6.3
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "RodaF": {
+    "point": [
+     0.0,
+     1.35,
+     -4.45
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "RodaT": {
+    "point": [
+     0.0,
+     1.35,
+     3.7
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 12140,
+  "script": "CarroForte.py"
+ },
+ {
   "name": "Coroa",
   "triangles": 969,
   "limit": 1200,

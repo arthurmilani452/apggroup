@@ -259,6 +259,15 @@ Patrulha as zonas 2 a 5 (1, 2, 2 e 2 policiais). Nunca entra na zona 1, na praç
 - **A turma.** Soldado Novato, Sargento Coxinha, Cabo Magrela, Cabo Lurdinha e Tenente Bigode, cada um com o seu corpo e as suas falas. Quem desiste para com as mãos no joelho, bufando.
 - **A tela.** Quanto mais perto ele está, mais a beirada bate em azul e vermelho. Uma sirene pequena com seta mostra de que lado ele vem quando está fora da tela.
 
+### 7.5 Carro-forte
+A cada **10 minutos**, pelo relógio do servidor, um carro-forte sai do portão das NOVAS ZONAS, desce a avenida em 56 s e para **70 s** na praça ("pausa pro pastel"). O servidor inteiro bate nele junto, com qualquer arma; andando também conta, mas na rua a vida dele não passa da metade.
+
+- **Aviso:** uma frase 30 s antes e, no último minuto, a contagem no canto, no lugar do relógio das lojas. Quem está na lição do começo não é chamado.
+- **Vida:** tempo de pancada, igual para toda arma. Um sozinho leva 19 s; com 7, de 25 a 27 s sem parar de bater. Ele amassa em três partes, e o motorista, um vira-lata caramelo, reclama a cada uma.
+- **Quebrou:** as portas de trás voam e cada um que bateu vê e pega as suas notas no chão, por 20 s. Se ninguém quebrar, ele vai embora.
+- **Prêmio:** uma viagem de roubo da zona da pessoa ($120, $300, $1.500, $8.000 ou $40.000). Quem mais bateu ganha 20% a mais e uma coroa por 20 s. Quem não bateu não ganha.
+- Ele freia para quem está na frente, buzina e nunca derruba nem machuca.
+
 ---
 
 ## 8. O malote

@@ -239,6 +239,24 @@ if not startLoaded then
 		return false
 	end }
 end
+-- a chuva de notas dos eventos (o carro-forte): se falhar ao carregar, o servidor paga do mesmo jeito quem passa por elas
+local rainLoaded, NoteRain = pcall(function()
+	return require(script.Parent:WaitForChild("NoteRain"))
+end)
+if not rainLoaded then
+	warn("[ClientMain] NoteRain falhou ao carregar:", NoteRain)
+	NoteRain = { Start = function() end }
+end
+-- o carro-forte: se falhar ao carregar, o servidor segue com ele (só não aparece nesta tela)
+local armoredLoaded, ArmoredTruck = pcall(function()
+	return require(script.Parent:WaitForChild("ArmoredTruck"))
+end)
+if not armoredLoaded then
+	warn("[ClientMain] ArmoredTruck falhou ao carregar:", ArmoredTruck)
+	ArmoredTruck = { Start = function() end, Eta = function()
+		return nil
+	end }
+end
 local BaseNear = require(script.Parent:WaitForChild("BaseNear"))
 local DoorFX = require(script.Parent:WaitForChild("DoorFX"))
 -- Som de fundo de cada lugar (Task 23): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ele (em silêncio)
@@ -885,6 +903,8 @@ for name, start in
 			DanceWheel.Start(playerGui)
 		end,
 		StoreOffer = StoreOffer.Start,
+		NoteRain = NoteRain.Start,
+		ArmoredTruck = ArmoredTruck.Start,
 	}
 do
 	task.spawn(function()
@@ -919,6 +939,7 @@ if latestState ~= nil then
 	pcall(TutorialUI.Update, latestState)
 end
 
+Hud.Truck = ArmoredTruck.Eta -- no último minuto, o relógio das lojas vira o do carro-forte
 RouteGuide.OnCarry = Hud.SetStockHidden -- com o malote na mão, o relógio das lojas some
 local routeStarted, routeStartErr = pcall(RouteGuide.Start, function(visible: boolean, height: number)
 	routeHeight = if visible then height else 0

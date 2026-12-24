@@ -702,6 +702,73 @@ Config.Police = {
 	-- modelo do Blender (o teto na altura da cabeça do boneco): a mesma do builder/police.py e das viaturas do Config.Opening
 	Post = { Flash = 0.5, Colors = { { 255, 40, 40 }, { 40, 90, 255 } }, Light = 9, Scale = 1.45 },
 }
+
+-- A chuva de notas (Shared/NoteRules, Game/NoteRain, StarterPlayerScripts/NoteRain): notas no chão que só o dono vê e pega. Quem chama diz onde
+-- caem e quanto vale cada uma; o servidor paga pela posição, uma vez cada, como nas notas do começo (de onde vem a cara delas: Config.Start.Look)
+Config.NoteRain = {
+	Seconds = 20, -- quanto tempo ficam no chão, se quem chama não disser
+	Most = 20, Drops = 6, -- notas por chuva; e chuvas abertas ao mesmo tempo para a mesma pessoa
+	Reach = 5.5, Slack = 3.5, High = 14, -- a tela pega a até tanto do corpo; o servidor aceita mais Slack (a rede atrasa); acima de High do chão, não
+	Check = 0.15, Jump = 40, Wait = 1.5, -- de quanto em quanto tempo o servidor confere; mais longe que Jump é pulo de lugar; sem a confirmação, a nota volta
+	Wave = 0.045, Flight = 0.8, Arc = 9, Fall = 1.7, Height = 34, Sway = 2.2, -- saem uma a cada Wave: do lugar que estourou, num arco; ou caem do céu balançando
+	Bounce = { Time = 0.45, High = 1.3 }, -- o pulinho ao bater no chão
+	Hurry = 4, -- nos últimos segundos elas piscam de tamanho: está acabando
+	Gap = 3.2, -- distância de uma nota à outra
+	Scale = 0.8, Lift = 2.2, Disc = { Size = 2.5, Alpha = 0.84 }, -- são muitas juntas: menores que as da trilha do começo, com a luz do chão mais fraca
+	Gold = { Bill = { 255, 196, 40 }, Glow = { 255, 170, 30 }, Scale = 1.25 }, -- as douradas (prêmio a mais)
+	Sum = { Hold = 1.3, Fade = 0.3, W = 190, H = 48, Up = 5.2 }, -- o "+$" que soma em cima da cabeça (e da coroa de quem mais bateu no carro-forte)
+}
+
+-- O carro-forte (Shared/ArmoredRules, Game/Armored, StarterPlayerScripts/ArmoredTruck): a cada Every segundos ele sai do portão das NOVAS ZONAS,
+-- desce a avenida, para na praça "pro pastel" e o servidor inteiro bate junto. Quem bateu ganha uma viagem de roubo da zona dele, em notas no
+-- chão que só ele vê (Game/NoteRain). Medidas em studs, tempos em segundos
+Config.Armored = {
+	Every = 600, Offset = 150, -- pelo relógio do servidor, longe da hora em que as lojas enchem (de 300 em 300)
+	Warn = 30, Counter = 60, -- o aviso curto, tanto antes de ele sair; o contador do canto, só no último minuto até ele parar
+	Size = { Long = 13.5, Wide = 6.6, High = 7.8 }, -- a caixa dele: é onde se bate
+	-- o caminho: sai pelo meio do portão, vem pela mão dele (Z = -Lane), encosta na baia da praça e volta pela outra mão, dando a volta com raio Turn
+	Path = { Gate = 1054, Clear = 1030, Merge = 990, Lane = 5, Mouth = 75, Bay = 50, BayZ = 8, Park = 35.5, Turn = 6.5 },
+	Speed = { Gate = 7, GateLong = 40, Road = 20, Turn = 10, Home = 32, Up = 10, Down = 14, Crawl = 2.5, Push = 8 },
+	-- gente na frente (Half para cada lado): ele freia a tempo, anda quase parado a Long dela e buzina; depois de Patience, segue devagar e a tela de cada um
+	-- põe o próprio boneco de lado (Slide studs/s). Nunca derruba nem machuca
+	Ahead = { Long = 8, Half = 4.4, Patience = 3, Slide = 26 },
+	Stay = 70, Cash = 9, -- a pausa do pastel; e, estourado, quanto ainda fica antes de ir embora mancando
+	-- a vida: batendo sem parar, um sozinho leva Base segundos e cada pessoa a mais soma PerPlayer (com 7, 27; na prática, 30 a 45). Conta quem
+	-- bateu nos últimos Active. Na rua ela não passa de RoadFloor: quem quebra é sempre a turma da praça
+	Fight = { Base = 19, PerPlayer = 1.35, Active = 10, RoadFloor = 0.5 },
+	Stages = { 0.75, 0.5, 0.2 }, -- amassa quando a vida cai abaixo de cada um
+	-- o prêmio: Trips viagens de roubo (o caixa da loja grande da zona da pessoa, a da arma dela), nunca menos que Least; em Notes notas. Quem mais
+	-- bateu leva Top a mais, em TopNotes douradas, e a coroa por Crown segundos
+	Prize = { Trips = 1, Least = 120, Notes = 14, Top = 0.2, TopNotes = 3, Crown = 20 },
+	Rain = { X = 45.5, Z = -3.5, Inner = 2, Outer = 17, MinX = 26, MaxX = 66, MaxZ = 11.5, Off = 2.6 }, -- onde as notas caem: em volta das portas, fora da caixa dele
+	Event = "carro_forte", -- no Analytics: quantos bateram e se quebrou
+}
+-- Ele na tela (StarterPlayerScripts/ArmoredTruck). As medidas do modelo são as do art/blender/CarroForte.py (frente para -Z, chão em 0): o teste
+-- compara com o models.json. Tempos em segundos, distâncias em studs
+Config.Armored.Look = {
+	Model = "CarroForte", Ground = 0.1,
+	Wheel = 1.35, Axles = { RodaF = -4.45, RodaT = 3.7 }, -- o raio da roda e onde fica cada eixo
+	Hinge = { 2.36, 3.95, 6.3 }, -- a dobradiça das portas de trás (a da esquerda, com X negativo)
+	Head = { -1.05, 4.5, -3.2 }, Saint = { 1.25, 3.95, -4.15 }, Horn = { -1.75, 7.3, -3.6 }, Hang = { 0, 5.72, -0.4 }, Pole = { -2.5, 4.2, -4.1 },
+	-- os letreiros pintados: de que peça fazem parte, o lugar, o tamanho e o lado
+	Board = { X = 3.42, Y = 4.89, Z = 2.25, W = 5.1, H = 1.4 },
+	Bumper = { Y = 1.25, Z = 6.85, W = 5.4, H = 0.96 }, Sticker = { X = -1.32, Y = 4.95, Z = 6.62, W = 1.75, H = 1.15, Tilt = 5 },
+	Plate = { Y = 1.2, Z = -7.46, W = 1.7, H = 0.62, Text = "GR4N4" },
+	Paint = { Red = { 214, 40, 52 }, Navy = { 40, 46, 78 }, Yellow = { 255, 214, 74 }, Cream = { 255, 246, 220 }, White = { 255, 255, 255 } },
+	Snack = { Model = "ItemPastelGigante", Scale = 0.74, Y = 1.98, Z = -8.1, Eat = 2.5, Bites = 6, Crumb = { 232, 160, 60 } }, -- o pastel entra na boca aos poucos
+	-- o tranco de cada pancada (uma mola): Stiff e Damp; Tap = quanto a lata tomba; Hop = o pulo de quando estoura
+	Kick = { Stiff = 170, Damp = 11, Tap = 1.5, Lift = 2.2, Max = 5, Hop = 17 },
+	Bob = 0.05, Tremble = 0.014, Chew = 0.13, Duck = 0.3,
+	Bar = { W = 250, H = 34, Caption = 26, Say = 62, SayW = 250, Gap = 4, Pad = 10, Up = 9.1, Max = 210, Text = 24 },
+	SayTime = 3.4, HornGap = 3, HornTime = 1.2,
+	Far = 230, FarStep = 0.12, Near = 120, -- além de Far, um passo a cada FarStep e sem os detalhes; os enfeites soltos, só até Near
+	Leak = { Gap = 0.14, Bill = { 1, 0.06, 0.55 }, Color = { 74, 200, 96 }, Life = 1.3, Bills = 16 }, -- a nota que escapa a cada pancada, e as Bills da explosão
+	Smoke = { Gap = 0.35, Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 4, Life = 1.1, Speed = 5, Spread = 24, Size = { 0.7, 2.6 }, Alpha = 0.35, Color = { 90, 94, 110 }, Glow = 0, Rise = 7, Drag = 2 },
+	Crumbs = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 8, Life = 0.6, Speed = 8, Spread = 60, Size = { 0.35, 0.1 }, Alpha = 0, Color = { 240, 178, 84 }, Glow = 0.1, Rise = -30, Drag = 1 },
+	-- o portão: o tapume enrola para cima como porta de garagem (só na tela), os cones saem da frente
+	Gate = { X = 1043, W = 11.6, H = 9.6, Post = 0.55, Time = 1.1, Shut = 1030, Back = 975, Cones = 6, ConeStep = 4.2, Hop = 2.4, Far = 340, Dark = { 16, 16, 26 }, Frame = { 255, 200, 61 }, Band = { 40, 40, 48 } },
+	Crown = { Size = 1.9, Up = 1.35, TagW = 200, TagH = 50, TagUp = 2.2 },
+}
 -- Visual dos seguranças (Task 23): personagem R15 do Roblox (Players:CreateHumanoidModelFromDescription) com as
 -- cores do corpo do HumanoidDescription e peças de uniforme soldadas (sem colisão, sem massa). Cores em { R, G, B }.
 -- Um modelo ReplicatedStorage > Models3D > <Kind> (com HumanoidRootPart) ainda troca o corpo inteiro.
