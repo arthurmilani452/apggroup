@@ -1532,10 +1532,9 @@ Config.Zipline = { Time = 6, Cooldown = 2, Drop = 0.4, Ease = 0.6, Hang = 4.5, R
 -- Placas no mundo (BillboardGui local)
 Config.Signs = {
 	Tick = 0.5, -- de quanto em quanto tempo os textos mudam (s)
-	DetailMax = 90, ZoneMax = 90, RegisterMax = 60, -- MaxDistance (studs)
+	DetailMax = 90, RegisterMax = 60, -- MaxDistance (studs)
 	-- o nome em cima da base, em studs (largura, altura): encolhe junto com ela. Far e Near: até onde se vê o nome e o cofre; Stroke: o contorno (px a 1 stud)
 	Plot = { Name = { 12, 2.2 }, Detail = { 10, 2.7 }, Far = 220, Near = 55, Stroke = 130 },
-	Zone = { W = 260, H = 104, Offset = -1.5 },
 	Register = { W = 190, H = 40, Height = 4, HeistHeight = 8.4 }, -- HeistHeight = no pedestal do golpe grande, acima da máscara
 	Radius = 12,
 }
@@ -1867,13 +1866,13 @@ Config.Models = {
 	Arbusto2 = 100776506616883,
 	Arbusto3 = 129733376462582,
 	ArbustoEsconde = 130641578184060,
+	ArcoBairro = 0, -- as seis entradas das zonas (Entradas.py): esperando o envio; até lá, a versão em blocos com o nome escrito
 	ArcoCercaViva = 133417181534416,
-	ArcoEmBreve = 85184548779135,
-	ArcoZona1 = 104822826918924,
-	ArcoZona2 = 89525326754677,
-	ArcoZona3 = 90271509375327,
-	ArcoZona4 = 118523436376651,
-	ArcoZona5 = 102110304732660,
+	ArcoDeserto = 0,
+	ArcoNeon = 0,
+	ArcoNobre = 0,
+	ArcoObra = 0,
+	ArcoPraia = 0,
 	ArvoreAlta = 91444337343906,
 	ArvoreFlorida = 137332001741209,
 	ArvoreNatal = 120720664441859,

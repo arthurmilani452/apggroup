@@ -64,7 +64,7 @@ MAX_PARTS = 3  # um enfeite de até 3 peças visíveis (a caixa de correio, o co
 # outra tarefa do plano já troca, com o número dela. Um grupo de peças só passa se TODOS os nomes estão aqui; uma linha que
 # não acha mais nada tem de sair (a tarefa dela já fez a troca).
 LEFTOVERS = [
-    (("Map",), ("Barrier", "BarrierPost", "BarrierSign", "BarrierStripe"),
+    (("Map",), ("Barrier", "BarrierStripe"),
      "jogo: a barreira sólida que fecha o mapa no fim da zona 5 (as obras atrás dela e os cones da frente são âncoras, Task 33)"),
 ]
 

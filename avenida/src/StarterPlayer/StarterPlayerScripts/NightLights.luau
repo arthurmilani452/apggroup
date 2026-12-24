@@ -5,7 +5,7 @@
 	    apagadas, ligam à noite e apagam de dia; "gráficos baixos" (atributo LowGfx do jogador) as deixa apagadas;
 	  • as janelas viram Neon (luz de janela, quente) à noite e voltam ao que eram de dia:
 	      - NightGlow = true numa peça: a janela em blocos (casas, mansões, casinhas de adobe, faixas de vidro dos prédios);
-	      - NightGlow = "<Rótulo>" numa âncora (o gerador põe "Janela"): depois da troca, as peças <Rótulo>_<cor> do clone
+	      - NightGlow = "<Rótulo>[,<Rótulo>...]" numa âncora (o gerador põe "Janela"): depois da troca, as peças <Rótulo>_<cor> do clone
 	        Model3D (as janelas de um modelo do Blender são MeshParts avulsas, uma por cor, e uma peça de modelo não troca de
 	        material sozinha; por isso o clone é varrido quando chega: DescendantAdded, que também pega o modelo que chega
 	        depois do Swaps.Init). O modelo que nunca chega deixa a janela em blocos, que já acende.
@@ -113,7 +113,8 @@ local function addGlow(part: BasePart, always: boolean?, tone: number?)
 	setGlow(g)
 end
 
--- o clone Model3D de uma âncora com NightGlow = "<Rótulo>": as peças <Rótulo>_... dele acendem
+-- o clone Model3D de uma âncora com NightGlow = "<Rótulo>[,<Rótulo>...]": as peças <Rótulo>_... dele acendem (o letreiro das
+-- lojas tem um nome por idioma: "NomePt,NomeEn")
 local function addModelWindows(clone: Instance)
 	local label = clone.Parent and clone.Parent:GetAttribute("NightGlow")
 	if type(label) ~= "string" or label == "" then
@@ -121,9 +122,12 @@ local function addModelWindows(clone: Instance)
 	end
 	local always = clone.Parent and clone.Parent:GetAttribute("NightSign") == true
 	local tone = clone.Parent and clone.Parent:GetAttribute("NightTone")
-	local prefix = label .. "_"
+	local labels: { [string]: boolean } = {}
+	for name in string.gmatch(label, "[^,%s]+") do
+		labels[name] = true
+	end
 	for _, d in clone:GetDescendants() do
-		if d:IsA("BasePart") and string.sub(d.Name, 1, #prefix) == prefix then
+		if d:IsA("BasePart") and labels[string.match(d.Name, "^([^_]+)_") or ""] then
 			addGlow(d, always, if type(tone) == "number" then math.clamp(tone, 0, 1) else nil)
 		end
 	end

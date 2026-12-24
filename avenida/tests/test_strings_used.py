@@ -239,7 +239,6 @@ def prefix_rules():
         "HUD_PIS_": config_ids("Pistons", True),
         "HUD_ICON_": hud_counters(),
         "TUT_": [str(n) for n in range(1, config_number("Tutorial", "Steps") + 1)],
-        "ZONE_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
         "BASE_ROW_": base_panel_kinds(),
         "BASE_ICON_": base_panel_kinds(),
         "BASE_NEXT_": base_panel_gains(),
@@ -379,7 +378,7 @@ def test_collector_finds_the_usual_places():
                 "NO_MONEY", "GO_HOME", "BASE_SHIELD", "TAB_WEAPONS", "SHOP_POINTS", "HUD_PARTS", "SOON", "SIGN_JUNKSHOP",
                 "GAME_NAME", "ZONE_1"):
         assert key in keys, "o coletor não achou " + key
-    for prefix in ("WEAPON_", "SHOP_", "HUD_DEC_", "BASE_NEXT_", "TREAD_NAME_", "TUT_", "SIGN_", "ZONE_"):
+    for prefix in ("WEAPON_", "SHOP_", "HUD_DEC_", "BASE_NEXT_", "TREAD_NAME_", "TUT_", "SIGN_"):
         assert prefix in prefixes, "o coletor não achou o prefixo " + prefix
 
 

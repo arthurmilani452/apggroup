@@ -130,6 +130,7 @@ const CEU_DIR = path.join(HERE, '..', '..', 'art', 'ceu');
 const MODELS_DIR = process.env.AVENIDA_MODELS_DIR || path.join(HERE, '..', '..', 'art', 'blender', 'out'); // (AVENIDA_MODELS_DIR: uma pasta de FBX de outro commit, para a foto do antes)
 // a letra de mão das plaquinhas (opcional: sem AVENIDA_HAND_FONT, um arquivo .ttf, a prévia usa a letra de sempre)
 const HAND_FONT = process.env.AVENIDA_HAND_FONT || '';
+const FONTES_DIR = path.join(HERE, '..', '..', 'art', 'blender', 'fontes');
 const TELAS_DIR = path.join(HERE, '..', '..', 'art', 'neon', 'telas');
 // Task 33: as artes dos tapumes das obras (art/obras/make.py) também são imagens de ImageLabel, pedidas como /telas/<nome>.png
 const OBRAS_DIR = path.join(HERE, '..', '..', 'art', 'obras');
@@ -145,6 +146,7 @@ const server = http.createServer((req, res) => {
 	else if (url.startsWith('/checker/')) file = path.join(CHECKER_DIR, path.basename(url));
 	else if (url === '/mao.ttf') file = HAND_FONT || undefined;
 	else if (url.startsWith('/ceu/')) file = path.join(CEU_DIR, path.basename(url));
+	else if (url.startsWith('/fontes/')) file = path.join(FONTES_DIR, path.basename(url));
 	else if (url.startsWith('/models/')) file = path.join(MODELS_DIR, path.basename(url));
 	else if (url.startsWith('/telas/')) {
 		file = path.join(TELAS_DIR, path.basename(url));
@@ -166,6 +168,7 @@ const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--ena
 try {
 	const page = await browser.newPage({ viewport: { width: photoW, height: photoH }, deviceScaleFactor: 1 });
 	page.setDefaultTimeout(180000); // com a máquina cheia, uma foto pode passar dos 30 s de sempre
+	page.setDefaultTimeout(240000); // a primeira foto monta as sombras do mapa inteiro: com a máquina ocupada passa dos 30 s de praxe
 	page.on('pageerror', (e) => console.error('erro na página:', e.message));
 	// um FBX que não existe devolve 404 de propósito (a versão em blocos fica): não é erro
 	page.on('console', (m) => { if (m.type() === 'error' && !m.location().url.includes('/models/')) console.error('console:', m.text()); });

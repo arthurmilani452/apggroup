@@ -210,6 +210,13 @@ function terrainMeshes(T) {
 
 // os quadros (Frame) da tela da esteira (parte D: plots.luau) vêm com bg (a cor de fundo), radius (o canto, em studs), stroke e
 // strokeW (o contorno), textStroke (o contorno do texto) e layer (os de dentro por cima); sem bg, só o texto, como antes
+// o que é escrito à mão no jogo (Font do TextLabel) é escrito à mão aqui também: a letra em art/blender/fontes (o resto, DejaVu)
+const FACES = { 38: 'PermanentMarker-Regular' };
+async function loadFaces(texts) {
+	for (const n of new Set(texts.map((t) => t.font))) {
+		if (FACES[n]) document.fonts.add(await new FontFace(FACES[n], `url("/fontes/${FACES[n]}.ttf")`).load());
+	}
+}
 function textMesh(t) {
 	const ppu = Math.min(t.bg !== undefined ? 160 : 48, 2048 / Math.max(t.w, t.h));
 	const cw = Math.max(32, Math.round(t.w * ppu)), ch = Math.max(16, Math.round(t.h * ppu));
@@ -236,19 +243,23 @@ function textMesh(t) {
 	const color = hex(t.color);
 	const lines = (t.text || '').split('\n'); // (o texto de duas linhas das plaquinhas escritas à mão)
 	let size = (ch * 0.86) / (1 + (lines.length - 1) * 1.05);
-	const font = (s) => (t.font ? `400 ${s}px "${t.font}", ` : t.hand ? `${s}px "Mao", ` : `900 ${s}px `) + '"DejaVu Sans", "Liberation Sans", sans-serif'; // font e hand: a letra à mão dos cartazes
+	const face = FACES[t.font] || (typeof t.font === 'string' && t.font) || (t.hand && 'Mao'); // a letra à mão dos cartazes e das entradas das zonas
+	const font = (s) => (face ? `400 ${s}px "${face}", ` : `900 ${s}px `) + '"DejaVu Sans", "Liberation Sans", sans-serif';
 	ctx.font = font(size);
 	const width = Math.max(...lines.map((l) => ctx.measureText(l).width));
 	if (width > cw * 0.96) size *= (cw * 0.96) / width;
 	ctx.font = font(size);
 	ctx.fillStyle = color;
-	if (t.text && t.textStroke !== undefined) {
-		ctx.lineWidth = size * 0.14;
-		ctx.lineJoin = 'round';
-		ctx.strokeStyle = hex(t.textStroke);
-		ctx.strokeText(t.text, cw / 2, ch / 2 + size * 0.04);
-	}
-	if (t.text) lines.forEach((l, i) => ctx.fillText(l, cw / 2, ch / 2 + size * (0.04 + (i - (lines.length - 1) / 2) * 1.05)));
+	lines.forEach((line, i) => {
+		const y = ch / 2 + size * 0.04 + (i - (lines.length - 1) / 2) * size * 1.05;
+		if (line && t.textStroke !== undefined) {
+			ctx.lineWidth = size * 0.14;
+			ctx.lineJoin = 'round';
+			ctx.strokeStyle = hex(t.textStroke);
+			ctx.strokeText(line, cw / 2, y);
+		}
+		if (line) ctx.fillText(line, cw / 2, y);
+	});
 	const tex = new THREE.CanvasTexture(canvas);
 	tex.colorSpace = THREE.SRGBColorSpace;
 	tex.anisotropy = 4;
@@ -598,7 +609,7 @@ async function placeSwaps(swaps, made = []) {
 		const look = NIGHT && s.glow ? (s.sign ? 'sign' : windowLook(...s.pos)) : null;
 		if (look) {
 			inst.traverse((o) => {
-				if (o.isMesh && o.name.startsWith(`${s.glow}_`)) o.material = modelMaterial(s.sign ? toned(o.name.split('_')[1], s.tone) : look, 'Neon');
+				if (o.isMesh && s.glow.split(',').includes(o.name.split('_')[0])) o.material = modelMaterial(s.sign ? toned(o.name.split('_')[1], s.tone) : look, 'Neon');
 			});
 		}
 		// a neve pousada do Natal (o export.py --natal): a cor de cada peça que o NatalRules cobre
@@ -1485,6 +1496,7 @@ async function load() {
 			document.fonts.add(await new FontFace('Mao', 'url(/mao.ttf)').load()); // sem o arquivo, a letra de sempre
 		} catch { /* a letra de sempre */ }
 	}
+	await loadFaces(DATA.texts);
 	for (const t of DATA.texts) if (t.text || t.bg !== undefined) scene.add(textMesh(t));
 	if (DATA.terrain) for (const mesh of terrainMeshes(DATA.terrain)) scene.add(mesh);
 	await loadSkyTextures();
@@ -1745,7 +1757,7 @@ window.view = (name) => {
 };
 
 // ---------------------------------------------------------------- quadros de cena (render.mjs --quadros=<arquivo>; quem monta é o abertura.py)
-// Um quadro é uma câmera (pos, look, fov e roll em graus) e o que a cena põe por cima do mesmo mapa: parts (as mesmas filas do mapa, e a forma
+// Um quadro é uma câmera (pos, look, fov e roll em graus, e zone = a zona, para o céu e a névoa dela) e o que a cena põe por cima do mesmo mapa: parts (as mesmas filas do mapa, e a forma
 // 5 = caixa de cantos redondos, com o raio no fim), swaps (modelos, com o giro inteiro em rot), lights, texts, cones (o facho de um farol:
 // { from, to, r0, r1, color, alpha }), spots (a luz que ele faz no chão: { from, to, color, power, angle }) e puffs (fumaça e faísca:
 // { at, size, color, alpha, glow }). O mapa só é montado uma vez.
@@ -1796,7 +1808,7 @@ window.quadro = async (f) => {
 	stagePieces.push(...puffSprites(f.puffs || []));
 	for (const o of stagePieces) scene.add(o);
 	await placeSwaps(f.swaps || [], stagePieces);
-	const v = { pos: new THREE.Vector3(...f.pos), target: new THREE.Vector3(...f.look), lights: f.lights };
+	const v = { pos: new THREE.Vector3(...f.pos), target: new THREE.Vector3(...f.look), lights: f.lights, zone: f.zone };
 	camera.fov = f.fov || 70;
 	camera.updateProjectionMatrix();
 	camera.position.copy(v.pos);

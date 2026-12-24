@@ -150,7 +150,7 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 ### G. Mundo, efeitos e visual
 **22. Luz e placas**
 - Faça: ande da praça até o fim da zona 5 e volte.
-- Deve: a luz muda em 1,5 s ao cruzar cada arco (1 sol, 2 praia clara, 3 deserto quente com mais névoa, 4 neon roxo com mais brilho, 5 dourado com raios de sol) e volta ao normal na praça e nas bases. As placas só aparecem de perto e não atravessam paredes: o nome do dono de longe (até 300 studs), o cartão "Cofre / Segurança / Protegida 2:31 ou Escudo de novato" a menos de 90 studs, em cada arco o nome da zona, o perigo e a arma recomendada, e "Reabre em 0:42" sobre o caixa só para quem acabou de assaltar.
+- Deve: a luz muda em 1,5 s ao cruzar cada arco (1 sol, 2 praia clara, 3 deserto quente com mais névoa, 4 neon roxo com mais brilho, 5 dourado com raios de sol) e volta ao normal na praça e nas bases. As placas só aparecem de perto e não atravessam paredes: o nome do dono de longe (até 300 studs), o cartão "Cofre / Segurança / Protegida 2:31 ou Escudo de novato" a menos de 90 studs, e "Reabre em 0:42" sobre o caixa só para quem acabou de assaltar.
 
 **23. Contornos**
 - Faça: olhe outros jogadores e seguranças, inclusive atrás de parede.
@@ -403,9 +403,9 @@ Aqui o que mudou é só o que se vê: nada de regra nova de jogo. As fotos das f
 - Faça: ande pelo Deserto longe da avenida, olhe o Quiosque e ande até a praça para ver o ponto de nascer (o disco fica do lado do chafariz que dá para a avenida). Quem entra no jogo vai direto para a própria base, então quase nunca nasce em cima do disco: vá até ele a pé e pise nele.
 - Deve: ossadas, placas velhas e postes tortos na areia (na placa e no poste só o pé bate); no ponto de nascer, um disco redondo com uma estrela dourada, rente ao chão: em cima dele os pés não afundam e ninguém esbarra nele; o telhado do Quiosque em fileiras de palha.
 
-**66. O portal NOVAS ZONAS e as zonas 6 a 8 (folha 49)**
+**66. O tapume NOVAS ZONAS e as zonas 6 a 8**
 - Faça: vá ao fim da zona 5 e olhe a barreira; depois olhe as zonas 6, 7 e 8 por cima dela (câmera livre no Studio).
-- Deve: um arco amarelo com lâmpadas coloridas e o letreiro NOVAS ZONAS (NEW ZONES em inglês), com a placa EM BREVE e as três artes atrás. Ninguém passa pela barreira nem pelo arco, e os pilares ficam logo depois da borda de fora da calçada (a 25 studs do meio da avenida), longe da pista dos pedestres. Atrás: praças com árvores, canteiros, tocos, pedras, poças de lava no Vulcão e cerca de obra na frente dos prédios em obra. Nenhuma loja, item, porta ou polícia lá.
+- Deve: um tapume de portas e tábuas velhas entre dois andaimes, com NOVAS ZONAS (NEW ZONES em inglês) em letras laranja e amarelas, um tatu mascarado com um cone na cabeça, a tábua "EM BREVE (SE O PEDREIRO VIER)" e a plaquinha "FUI TOMAR CAFÉ. VOLTO JÁ!"; as três artes ficam embaixo. Ninguém passa pela barreira, e os andaimes ficam logo depois da borda de fora da calçada (a 25 studs do meio da avenida), longe da pista dos pedestres. Atrás: praças com árvores, canteiros, tocos, pedras, poças de lava no Vulcão e cerca de obra na frente dos prédios em obra. Nenhuma loja, item, porta ou polícia lá.
 
 **67. Se um modelo não carregar**
 - Faça: com o jogo no Studio sem internet para o Roblox (ou com um id de modelo apagado no `Config.Models`), olhe os itens 62 a 66.

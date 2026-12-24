@@ -728,7 +728,6 @@ if map then
 	for z = 1, Config.Map.ActiveZones do
 		local arch = map:FindFirstChild("ZoneArch" .. z)
 		need("Map/ZoneArch" .. z, isA(arch, "Model"))
-		need("Map/ZoneArch" .. z .. "/**/SignPoint", arch ~= nil and isA(arch:FindFirstChild("SignPoint", true), "Attachment"))
 	end
 end
 local plotsFolder = Workspace:FindFirstChild("Plots")

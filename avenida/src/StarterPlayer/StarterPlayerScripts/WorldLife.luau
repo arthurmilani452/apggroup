@@ -14,14 +14,17 @@
 	Task 24 (a Vida no mapa da spec A.8, os barcos da A.6c e os marcos da A.6d) põe:
 	  • Spin     (a âncora, "<rótulo>:<rpm>"): a peça que se mexe <rótulo> gira no rpm em volta do eixo dela (a roda-gigante,
 	             as pás do moinho, a luz do farol, o carrossel, os itens das vitrines, o Rolo da máquina de dinheiro). Pula as
-	             âncoras com Hover (o Hover já gira). Item escondido (transparente) ou tirado do mapa dorme, sem erro;
+	             âncoras com Hover (o Hover já gira). Item escondido (transparente) ou tirado do mapa dorme, sem erro; com menos
+	             movimento (LessMotion) fica parado;
 	  • Clock    (a torre do relógio): os ponteiros (Pivot_Ponteiro...; os PonteiroMin... são dos minutos) andam com a hora do
 	             DayCycle, desenhados nas 12;
 	  • Bob      (os barcos): o clone do modelo sobe e desce ±Bob.Amp e inclina de leve;
 	  • Sway     (graus, um número: o clone inteiro gira em volta do X da âncora, o varal de luzes em volta da corda; ou
-	             "<rótulo>:<graus>": a peça que se mexe <rótulo>, as bandeirinhas dos arcos em volta da linha de onde pendem);
+	             "<rótulo>:<graus>[,<rótulo>:<graus>...]": as peças que se mexem da âncora, cada uma em volta do eixo dela e no tempo
+	             dela, o rabo do vira-lata e o tênis pendurado das entradas das zonas); com menos movimento (LessMotion) fica parado;
 	  • Blink    ("<rótulo>[,<rótulo>...]", as peças de neon <rótulo>_ do clone; sem o modelo, as de Neon em blocos): piscam,
-	             falham ou correm, com o jeito e os tempos sorteados pela posição; apagado, o neon vira plástico escuro;
+	             falham ou correm, com o jeito (ou o atributo BlinkMode) e os tempos sorteados pela posição; apagado, o neon vira
+	             plástico escuro; com menos movimento fica aceso;
 	  • Fountain (o chafariz da praça): cada Attachment Jato da Anchor (o gerador põe: Style, Reach, Rise, Drop) vira o arco de
 	             água (WorldLifeRules.Jet): as gotas (ParticleEmitter) e, nos estilos com Beam, o fio d'água (Beam na mesma
 	             parábola, a textura correndo);
@@ -104,6 +107,7 @@ local entries: { Entry } = {}
 local seen: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local counts: { [string]: number } = {}
 local low = false
+local calm = false -- menos movimento (os Ajustes ou o aparelho): o que gira, balança ou pisca fica parado
 local localFolder: Folder? = nil
 
 local function rgb(c: { number }): Color3
@@ -169,7 +173,7 @@ local function searchMover(inst: Instance, label: string): Model?
 	return nil
 end
 
-type Mover = { model: Model, base: CFrame, sample: BasePart? }
+type Mover = { model: Model, base: CFrame, sample: BasePart?, rested: boolean? }
 
 -- a peça que se mexe `label` da entrada, guardada com o pivô de quando foi achada (o "parado"); nil se ainda não chegou ou
 -- saiu da âncora
@@ -225,13 +229,14 @@ local function isHidden(c: Mover): boolean
 	return s == nil or s.Transparency >= 0.99
 end
 
--- mexe a peça (ou o clone) para `cf`; com "gráficos baixos" esta entrada fica parada: volta ao pivô de parada uma vez
-local function moveTo(e: Entry, c: Mover, cf: CFrame?)
+-- mexe a peça (ou o clone) para `cf`; com "gráficos baixos" esta entrada fica parada: volta ao pivô de parada uma vez (cada peça
+-- sabe a sua vez: uma âncora pode ter várias, como o rabo e o tênis da entrada do Bairro)
+local function moveTo(c: Mover, cf: CFrame?)
 	if cf then
-		e.rested = false
+		c.rested = false
 		c.model:PivotTo(cf)
-	elseif not e.rested then
-		e.rested = true
+	elseif not c.rested then
+		c.rested = true
 		c.model:PivotTo(c.base)
 	end
 end
@@ -920,7 +925,7 @@ local HANDLERS: { [string]: any } = {
 			if not e.fixed then
 				e.pos = c.base.Position -- fora do Swaps (sem Anchor): o ponto é o da peça
 			end
-			c.model:PivotTo(c.base * CFrame.Angles(0, R.SpinAngle(t, e.rpm) + e.index * 2.4, 0))
+			moveTo(c, if calm then nil else c.base * CFrame.Angles(0, R.SpinAngle(t, e.rpm) + e.index * 2.4, 0))
 		end,
 	},
 	Clock = {
@@ -970,40 +975,42 @@ local HANDLERS: { [string]: any } = {
 				return
 			end
 			if not R.Shown(e.index, low, LOW_EVERY) then
-				moveTo(e, c, nil)
+				moveTo(c, nil)
 				return
 			end
 			local dy, roll, pitch = R.Bob(t, e.phase, W.Bob)
-			moveTo(e, c, c.base * CFrame.new(0, dy, 0) * CFrame.Angles(pitch, 0, roll))
+			moveTo(c, c.base * CFrame.new(0, dy, 0) * CFrame.Angles(pitch, 0, roll))
 		end,
 	},
 	Sway = {
 		add = function(inst: Instance)
 			local value = inst:GetAttribute("Sway")
 			local pos = placeOf(inst)
-			local label, amp = nil, nil
-			if type(value) == "number" then
-				amp = value
-			else
-				label, amp = R.LabelValue(value)
-			end
-			if not (pos and amp and amp > 0) then
+			local whole = type(value) == "number" and value > 0
+			local pieces = R.LabelValues(value)
+			if not pos or not (whole or #pieces > 0) then
 				return nil
 			end
-			return { pos = pos, label = label, amp = amp, phase = R.WindPhase(pos.X, pos.Z, W.Sway.Wave) }
+			return { pos = pos, pieces = pieces, amp = if whole then value else nil, phase = R.WindPhase(pos.X, pos.Z, W.Sway.Wave) }
 		end,
 		step = function(e: Entry, t: number)
-			local c = if e.label then moverOf(e, e.label, t) else cloneOf(e)
-			if not c then
+			local still = calm or not R.Shown(e.index, low, LOW_EVERY)
+			if e.amp then
+				-- o clone inteiro, em volta do X da âncora (a corda)
+				local c = cloneOf(e)
+				if c then
+					moveTo(c, if still then nil else c.base * CFrame.Angles(R.Sway(t, e.amp, W.Sway.Period, e.phase), 0, 0))
+				end
 				return
 			end
-			if not R.Shown(e.index, low, LOW_EVERY) then
-				moveTo(e, c, nil)
-				return
+			for k, swing in e.pieces do
+				-- a peça que se mexe gira em volta do eixo dela (o UpVector), a segunda um pouco depois da primeira
+				local c = moverOf(e, swing.label, t)
+				if c then
+					local a = R.Sway(t, swing.value, W.Sway.Period, e.phase + (k - 1) * 1.3)
+					moveTo(c, if still then nil else c.base * CFrame.Angles(0, a, 0))
+				end
 			end
-			local a = R.Sway(t, e.amp, W.Sway.Period, e.phase)
-			-- a peça que se mexe gira em volta do eixo dela (o UpVector); o clone inteiro, em volta do X da âncora (a corda)
-			moveTo(e, c, c.base * (if e.label then CFrame.Angles(0, a, 0) else CFrame.Angles(a, 0, 0)))
 		end,
 	},
 	Blink = {
@@ -1014,7 +1021,8 @@ local HANDLERS: { [string]: any } = {
 			if #labels == 0 or not p then
 				return nil
 			end
-			local plan = R.BlinkPlan(R.Hash(p.X, p.Y, p.Z, 1), R.Hash(p.X, p.Y, p.Z, 2), R.Hash(p.X, p.Y, p.Z, 3), W.Blink)
+			local mode = inst:GetAttribute("BlinkMode")
+			local plan = R.BlinkPlan(R.Hash(p.X, p.Y, p.Z, 1), R.Hash(p.X, p.Y, p.Z, 2), R.Hash(p.X, p.Y, p.Z, 3), W.Blink, mode)
 			return { pos = p, labels = labels, plan = plan, scanned = false }
 		end,
 		step = function(e: Entry, t: number)
@@ -1025,7 +1033,7 @@ local HANDLERS: { [string]: any } = {
 				e.scanned, e.model = true, clone
 				e.lights = neonLights(e.inst, clone, e.labels)
 			end
-			local steady = not R.Shown(e.index, low, LOW_EVERY)
+			local steady = calm or not R.Shown(e.index, low, LOW_EVERY)
 			local n = #e.lights
 			for k, l in e.lights do
 				setLight(l, steady or R.BlinkLit(t, e.plan, k, n))
@@ -1148,12 +1156,12 @@ local HANDLERS: { [string]: any } = {
 				e.pos = c.base.Position
 			end
 			if not R.Shown(e.index, low, LOW_EVERY) then
-				moveTo(e, c, nil)
+				moveTo(c, nil)
 				return
 			end
 			local P = W.Print
 			local n, slide = R.PrintStep(t, e.every, P.Out)
-			moveTo(e, c, c.base * CFrame.new(0, slide * P.Slide, 0))
+			moveTo(c, c.base * CFrame.new(0, slide * P.Slide, 0))
 			if n ~= e.last then
 				e.last = n
 				local fx = e.fx
@@ -1455,6 +1463,7 @@ local function step()
 	local eye = camera.CFrame.Position
 	local t = os.clock() - t0
 	low = player:GetAttribute("LowGfx") == true
+	calm = player:GetAttribute("LessMotion") == true
 	local i = 1
 	while i <= #entries do
 		local e = entries[i]

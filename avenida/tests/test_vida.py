@@ -4,8 +4,8 @@
     estátua, das bordas das bacias e na bacia grande, sem passar pela estátua;
   • as gaivotas da Praia: as peças fantasma Gaivotas (beach.GULLS) em cima do mar, 6 no total;
   • os letreiros piscam (Blink): os de neon da Cidade Neon (Task 21) e as lâmpadas da placa de cada loja;
-  • as bandeirinhas e os varais balançam (Sway): o varal de luzes inteiro em volta da corda e as bandeirinhas dos arcos das
-    zonas em volta da linha de onde pendem (Pivot_Flag/Axis_Flag);
+  • os varais e os bichos balançam (Sway): o varal de luzes inteiro em volta da corda e o rabo, o tênis no fio e o resto que se mexe nas
+    entradas das zonas, cada um em volta do ponto dele (Pivot_<Rótulo>/Axis_<Rótulo>);
   • os barcos (Bob), os marcos (Spin) e o relógio (Clock) já vinham marcados (Tasks 12, 13, 18b, 19c, 21 e 26): os atributos
     batem com as peças que se mexem.
 Nada disso sorteia: o mapa continua o mesmo (só ganha atributos, os Attachments do chafariz e as 2 peças fantasma)."""
@@ -24,7 +24,6 @@ import beach  # noqa: E402
 import boats  # noqa: E402
 import build  # noqa: E402
 import common  # noqa: E402
-import decor  # noqa: E402
 import landmarks  # noqa: E402
 import neon  # noqa: E402
 import plaza  # noqa: E402
@@ -205,38 +204,23 @@ def test_shop_signs_blink(mapa):
             assert any(p.startswith(label + "_") and p.endswith("_Neon") for p in parts), (m.attributes["Model3D"], label)
 
 
-# ---------------------------------------------------------------------------- bandeirinhas e varais
+# ---------------------------------------------------------------------------- varais
 
-def test_string_lights_and_pennants_sway(mapa):
+def test_string_lights_sway(mapa):
     """Todo trecho do varal de luzes (VaralLuz) balança inteiro em volta da corda (Sway = neon.SWAY graus, um número: a tela
-    gira o clone em volta do X da âncora, a corda). As bandeirinhas dos arcos das zonas (as peças Flag_ do modelo ArcoZona<n>,
-    nas zonas de decor.ARCH_FLAGS) balançam em volta da linha de onde pendem: Sway = "Flag:<graus>" com Pivot_Flag e
-    Axis_Flag (decor.PENNANTS: embaixo da viga, ao longo de Z); os arcos sem bandeirinhas não balançam."""
+    gira o clone em volta do X da âncora, a corda). (Os bichos dos arcos das zonas: test_entradas.)"""
     mp, _ = mapa
-    stats = rows()
     varais = _anchors(mp, lambda m: m.attributes["Model3D"] == "VaralLuz")
     assert varais
     for m in varais:
         assert m.attributes["Sway"] == pytest.approx(neon.SWAY) and 0 < neon.SWAY <= 15
-    arches = _anchors(mp, lambda m: m.attributes["Model3D"].startswith("ArcoZona"))
-    assert sorted(m.attributes["Model3D"] for m in arches) == [f"ArcoZona{n}" for n in range(1, 6)]
-    (point, axis), = decor.PENNANTS.values()
-    for m in arches:
-        n = int(m.attributes["Model3D"][8:])
-        flags = any(p.startswith("Flag_") for p in stats[m.attributes["Model3D"]]["parts"])
-        assert flags == (n in decor.ARCH_FLAGS), n
-        if flags:
-            assert m.attributes["Sway"] == f"Flag:{decor.PENNANT_SWAY:g}"
-            assert m.attributes["Pivot_Flag"].y == pytest.approx(point[1]) and m.attributes["Axis_Flag"].z == pytest.approx(1)
-        else:
-            assert "Sway" not in m.attributes and "Pivot_Flag" not in m.attributes
 
 
 # ---------------------------------------------------------------------------- tudo o que se mexe bate com as peças
 
 def test_life_attributes_match_the_moving_parts(mapa):
-    """No mapa inteiro: Spin e Sway com rótulo ("<rótulo>:<número>") têm as peças que se mexem desse rótulo (Pivot_ e Axis_
-    da âncora, as peças <rótulo>_ no modelo); o rpm é devagar (até 10) e o balanço pequeno; Hover só com Spin do mesmo rótulo;
+    """No mapa inteiro: Spin ("<rótulo>:<número>") e Sway (um ou vários, com vírgula: WorldLifeRules.LabelValues) têm as peças que se
+    mexem de cada rótulo (Pivot_ e Axis_ da âncora, as peças <rótulo>_ no modelo); o rpm é devagar (até 10) e o balanço pequeno; Hover só com Spin do mesmo rótulo;
     Bob só nos barcos; Clock só na torre do relógio, com os 8 ponteiros (os PonteiroMin... dos minutos)."""
     mp, _ = mapa
     stats = rows()
@@ -246,8 +230,10 @@ def test_life_attributes_match_the_moving_parts(mapa):
         model = a["Model3D"]
         for key in ("Spin", "Sway"):
             value = a.get(key)
-            if isinstance(value, str):
-                label, number = value.split(":")
+            pieces = value.split(",") if isinstance(value, str) else []
+            assert key == "Sway" or len(pieces) <= 1, (model, value)
+            for piece in pieces:
+                label, number = piece.split(":")
                 seen.add(key)
                 assert f"Pivot_{label}" in a and f"Axis_{label}" in a, (model, key)
                 assert any(p.startswith(label + "_") for p in stats[model]["parts"]), (model, label)

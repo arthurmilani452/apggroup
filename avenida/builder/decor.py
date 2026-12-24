@@ -1,6 +1,6 @@
 """
 Props reaproveitáveis do mapa (Task 20): poste, banco, árvore, palmeira, cacto, arbusto, canteiro,
-faixa de pedestre, placa e arco de zona, toldo listrado, caixa de correio (as manchas de grama agora são terreno).
+faixa de pedestre, placa, toldo listrado, caixa de correio (as manchas de grama agora são terreno).
 Fase 3, Task 19b: o arbusto, as flores, o canteiro, a cerca viva e a pedra são âncoras dos modelos do Blender
 (art/blender/Natureza.py; medidas em nature.py), sorteando o mesmo que os blocos de antes (o mapa é semeado).
 
@@ -577,43 +577,3 @@ def awning(parent, cx, cy, cz, w, d, colors, ry=0.0, n=None, rise=1.4):
     for k in range(n):
         u = -w / 2 + sw * (k + 0.5)
         DL(parent, "AwningValance", L, u, -d / 2 - 0.1, cy - 0.35, sw, 0.7, 0.2, colors[(k + 1) % len(colors)], ry=ry, exact=True)
-
-
-# ------------------------------------------------------------------ arcos de zona
-
-# as bandeirinhas embaixo da viga dos arcos (art/blender/Placas.py, pennants: nas zonas ARCH_FLAGS) balançam (Task 24, a Vida
-# no mapa): as peças Flag_ do modelo são a peça que se mexe Flag, girando em volta da linha de onde pendem (o pé da viga, a
-# H - 2 = 15 do chão, ao longo de Z), até PENNANT_SWAY graus (o atributo Sway = "Flag:<graus>")
-ARCH_FLAGS = (2, 3, 5)
-PENNANTS = {"Flag": ((0.0, 15.0, 0.0), (0.0, 0.0, 1.0))}
-PENNANT_SWAY = 10.0
-
-
-def zone_arch(parent, n, x, text, key, pillar, beam, board, text_color, neon=None, y0=SIDEWALK, half=25.0, h=17.0):
-    """Arco "N · NOME" sobre a pista na entrada da zona n: dois pilares fora da pista, viga e placa sem colisão (a placa
-    tem texto dos dois lados). O Attachment SignPoint é o apoio da placa da zona. Âncora do modelo ArcoZona<n> (desenhado
-    com half = 26 e h = 17, nas cores de cada zona); só as 2 Hitboxes (os pilares) colidem. Nas zonas com bandeirinhas
-    (ARCH_FLAGS), elas balançam (Sway e a peça que se mexe Flag, PENNANTS: a Vida no mapa)."""
-    m = Inst("Model", f"ZoneArch{n}", attributes={"Zone": n})
-    for k in (-1, 1):
-        D(m, "Pillar", x, y0 + 0.05 + h / 2, k * half, 3.2, h, 3.2, pillar, "Concrete")
-        D(m, "PillarCap", x, y0 + h + 0.4, k * half, 4.0, 0.8, 4.0, beam, "Concrete")
-        D(m, "PillarFoot", x, y0 + 0.6, k * half, 4.0, 1.2, 4.0, beam, "Concrete")
-        if neon:
-            D(m, "PillarNeon", x - 1.65, y0 + h / 2, k * half, 0.15, h - 2, 0.5, neon, "Neon", exact=True, shadow=False)
-    D(m, "Beam", x, y0 + h - 1.0, 0, 2.6, 2.0, 2 * half - 3.2 - 0.1, beam, "Concrete")
-    y = y0 + h + 0.8 + 2.6
-    s = sign(m, "Sign", x, y, 0, 26, 5.2, 0.8, board, text, text_color, ry=90, key=key, back=True)
-    s.add(Inst("Attachment", "SignPoint", CFrame=CF(0, 4.5, 0)))
-    for k in (-1, 1):
-        D(m, "SignLeg", x, y0 + h + 0.4, k * 9, 1.0, 0.8, 1.0, beam, "Metal", exact=False)
-    if neon:
-        D(m, "SignNeon", x, y - 2.85, 0, 0.9, 0.3, 26.4, neon, "Neon", exact=True, shadow=False)
-    flags = n in ARCH_FLAGS
-    anchor(m, f"ArcoZona{n}", x, y0, 0, parts=PENNANTS if flags else None)
-    if flags:
-        m.attributes["Sway"] = f"Flag:{PENNANT_SWAY:g}"
-    for k in (-1, 1):
-        hitbox(m, x, y0 + (h + 0.05) / 2, k * half, 3.6, h + 0.05, 3.6)
-    parent.add(m)
-    return m
