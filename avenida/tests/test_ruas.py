@@ -31,7 +31,7 @@ ZONES = (1, 2, 3, 5)
 CAME_IN = {
     1: {"ArvoreRedonda": 4, "Bandeirinhas": 1, "Orelhao": 1, "VaralRoupa": 1},
     2: {"Coqueiro": 3, "VaralLuz": 2, "ChineloPerdido": 1},  # o varal de luz é uma peça só, em duas âncoras
-    3: {"Cacto": 4, "CactoChapeu": 1},
+    3: {"Cacto": 3, "CactoChapeu": 1},
     5: {"VaralLuz": 2, "Canteiro": 4, "CarameloOuro": 1},
 }
 WENT_OUT = {1: ("Lixeira", "Vaso", "Hidrante"), 2: ("Vaso", "Hidrante"), 3: ("Vaso", "Hidrante"), 5: ("Hidrante", "Balaustrada")}
@@ -162,13 +162,13 @@ def test_lamps_changed_only_the_model(mapa):
 # ------------------------------------------------------------------ poucas peças, no lugar certo
 
 def test_few_big_pieces_and_the_small_ones_left(mapa, ruas_do_mapa):
-    """Entram as 23 peças da lista e nenhuma a mais; as miúdas que saíram não estão em lugar nenhum da calçada da zona."""
+    """Entram as 22 peças da lista e nenhuma a mais; as miúdas que saíram não estão em lugar nenhum da calçada da zona."""
     got = collections.defaultdict(collections.Counter)
     for name, x, _, _ in _anchors(ruas_do_mapa):
         got[_zone(x)][name] += 1
     assert {n: dict(c) for n, c in got.items()} == CAME_IN
     pieces = sum(sum(c.values()) for c in CAME_IN.values()) - 2  # cada varal de luz são duas âncoras
-    assert pieces == 23
+    assert pieces == 22
     gone = [(name, round(x), round(z)) for name, x, _, z in _anchors(mapa)
             if x < world.BARRIER_X and x >= world.X0 and world.WALK0 - 0.5 < abs(z) < world.WALK1 + 2
             and name in WENT_OUT.get(_zone(x), ())]
