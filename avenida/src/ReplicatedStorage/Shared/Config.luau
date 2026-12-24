@@ -2487,7 +2487,7 @@ Config.Clima = {
 		Keep = { Lasers = true, LootItems = true, CashRegister = true, Doors = true, Alarm = true, FechadoSign = true }, -- quem mexe nestes é outro módulo
 		Candle = { Model = "VelaGarrafa", Near = 170, Flame = 3.62, Range = 20, Brightness = 2.1, Color = { 255, 164, 70 }, Pop = 0.45, Floor = 0.2 },
 		Candles = {
-			{ 215.2, 21.4 }, { 405.5, -21.6 }, { 605.5, 21.6 }, { 805.5, -21.6 }, { 974.3, 21.4 },
+			{ 215.2, 21.4 }, { 405.5, -21.6 }, { 607.6, 21.6 }, { 807.6, -21.6 }, { 974.3, 21.4 },
 			{ 108.6, -25 }, { 264.1, -25 }, { 494.1, -25 }, { 696.7, 25.2 }, { 896.8, -25.2 },
 		},
 		Torch = { Model = "ItemCelular", Scale = 0.36, People = 6, Near = 130, Range = 50, Angle = 66, Brightness = 3.4, Color = { 255, 244, 214 }, Own = 11, Shaft = { Long = 16, Wide = 9, Alpha = 0.84 } },
@@ -2514,9 +2514,15 @@ Config.Clima = {
 		Light = { Tint = { 247, 255, 234 }, Saturation = 0.34 },
 		Trips = 1, Least = 60, Waves = 6, Notes = 5, Gap = 18, First = 3, Stay = 21,
 		Inner = 5, Outer = 28, Apart = 9, Street = { From = 52, To = 1036, Half = 9.5 },
-		Chopper = { Model = "Helicoptero", Scale = 0.9, High = 33, Rope = 5, Bag = "SacoRasgado", BagScale = 0.9, Speed = 30, Ahead = 24, Sway = 7, Rotor = 900 },
-		-- as notas de enfeite que caem do saco (Low = quantas nos gráficos leves): somem antes de encostar no chão, para ninguém confundir com as de pegar
-		Fall = { Bills = 26, Low = 9, Time = 3.4, Wide = 15, Size = { 1.5, 0.07, 0.72 }, Color = { 84, 206, 104 }, Pale = { 206, 255, 210 }, Stop = 3.2 },
+		Chopper = {
+			Model = "Helicoptero", Scale = 0.9, High = 33, Rope = 5, Bag = "SacoRasgado", BagScale = 0.9, Speed = 30, Ahead = 24, Sway = 7, Rotor = 900,
+			-- o caminho (ClimaRules.Height): por cima do arco de cada zona (High na distância Flat dele, descendo em Ramp studs) e, na zona Under.Zone, por
+			-- baixo dos carros voadores. Ele só para longe dos arcos
+			Arch = { High = 52, Flat = 12, Ramp = 38 }, Under = { Zone = 4, High = 26.5 },
+		},
+		-- as notas de enfeite que caem do saco (Low = quantas nos gráficos leves): somem antes de encostar no chão, para ninguém confundir com as de
+		-- pegar, e encolhem perto da câmera (de Clear[2] a Clear[1] studs), para nenhuma passar na frente da tela
+		Fall = { Bills = 26, Low = 9, Time = 3.4, Wide = 15, Size = { 1.5, 0.07, 0.72 }, Color = { 84, 206, 104 }, Pale = { 206, 255, 210 }, Stop = 3.2, Clear = { 12, 20 } },
 	},
 }
 

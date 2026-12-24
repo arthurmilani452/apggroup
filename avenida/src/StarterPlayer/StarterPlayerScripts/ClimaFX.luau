@@ -613,7 +613,7 @@ local M = C.Dinheiro
 local SPIN = { { Name = "Rotor_", At = Vector3.new(0, 6.35, 0.2), Axis = Vector3.yAxis }, { Name = "RotorCauda_", At = Vector3.new(0, 5.05, -9.7), Axis = Vector3.xAxis } }
 
 type Bill = { part: BasePart, turn: number, from: Vector3, seed: number }
-type Flight = { model: Model, bag: Model, rope: BasePart, blades: { { part: BasePart, rel: CFrame, at: Vector3, axis: Vector3 } }, at: Vector3, v: number, yaw: number, bills: { Bill }, leaving: number? }
+type Flight = { model: Model, bag: Model, rope: BasePart, blades: { { part: BasePart, rel: CFrame, at: Vector3, axis: Vector3 } }, at: Vector3, lift: number, v: number, yaw: number, bills: { Bill }, leaving: number? }
 local flight: Flight? = nil
 
 local function bagModel(): Model
@@ -624,11 +624,10 @@ local function bagModel(): Model
 	})
 end
 
-local function aim(): Vector3
-	local K, S = M.Chopper, M.Street
+local function hover(now: number?): number
 	local root = rootOf(player)
 	local x = if root then root.Position.X else eye().X
-	return Vector3.new(math.clamp(x + K.Ahead, S.From, S.To), K.High, 0)
+	return ClimaRules.Hover(x, now or x)
 end
 
 local function takeOff()
@@ -659,7 +658,7 @@ local function takeOff()
 		part.Transparency = 1
 		bills[i] = { part = part, turn = -1, from = Vector3.zero, seed = i * 2.399 }
 	end
-	flight = { model = model, bag = bag, rope = rope, blades = blades, at = aim() + Vector3.new(-150, 26, 0), v = K.Speed, yaw = 90, bills = bills }
+	flight = { model = model, bag = bag, rope = rope, blades = blades, at = Vector3.new(hover() - 150, 0, 0), lift = 26, v = K.Speed, yaw = 90, bills = bills }
 end
 
 local function land()
@@ -682,13 +681,14 @@ local function fly(dt: number, now: number)
 	end
 	local K, F = M.Chopper, M.Fall
 	local still = calm()
-	local goal = if f.leaving then f.at + Vector3.new(200, 60, 0) else aim()
 	-- anda no máximo Speed (mais, se ficou longe), freando devagar
-	local gap = goal.X - f.at.X
+	local gap = if f.leaving then 200 else hover(f.at.X) - f.at.X
 	local want = math.clamp(gap * 0.9, -1, 1) * math.min(math.max(K.Speed, math.abs(gap) * 0.6), math.abs(gap) * 1.2)
 	f.v += (want - f.v) * math.min(1, dt * 1.6)
-	local y = f.at.Y + (goal.Y - f.at.Y) * math.min(1, dt * (if f.leaving then 0.4 else 0.8))
-	f.at = Vector3.new(f.at.X + f.v * dt, y, 0)
+	-- desce do céu na chegada, segue o caminho por cima dos arcos e sobe na saída
+	f.lift = if f.leaving then f.lift + 24 * dt else f.lift * math.max(0, 1 - 0.8 * dt)
+	local x = f.at.X + f.v * dt
+	f.at = Vector3.new(x, ClimaRules.Height(x) + f.lift, 0)
 	-- vira para onde vai
 	local face = if f.v < -6 then -90 elseif f.v > 6 then 90 else f.yaw
 	f.yaw += math.clamp(face - f.yaw, -110 * dt, 110 * dt)
@@ -710,6 +710,7 @@ local function fly(dt: number, now: number)
 	f.rope.CFrame = CFrame.lookAt((hook + knot) / 2, knot, Vector3.xAxis)
 	f.bag:PivotTo(CFrame.new(knot) * hang.Rotation * CFrame.Angles(0, math.rad(20) + (if still then 0 else math.sin(now * 0.8) * 0.5), 0))
 	local mouth = hang * Vector3.new(0.4, -K.Rope - 7.2 * K.BagScale, -0.5)
+	local cam = eye()
 	for i, b in f.bills do
 		local k = now / F.Time + i / #f.bills
 		local turn = math.floor(k)
@@ -724,9 +725,10 @@ local function fly(dt: number, now: number)
 		local a = b.seed * 7
 		local at = b.from + Vector3.new(math.cos(a) * drift * 0.7, 0, math.sin(a) * drift * 0.5) * (0.35 + 0.65 * (b.seed % 1))
 			+ Vector3.new(math.sin(p * 9 + a) * 1.3, 0, math.cos(p * 7 + a) * 1.1)
-		local size = math.min(1, p * 9, (1 - p) * 8)
+		at = Vector3.new(at.X, b.from.Y + (F.Stop - b.from.Y) * p, at.Z)
+		local size = math.min(1, p * 9, (1 - p) * 8, ((at - cam).Magnitude - F.Clear[1]) / (F.Clear[2] - F.Clear[1]))
 		b.part.Size = Vector3.new(F.Size[1], F.Size[2], F.Size[3]) * math.max(size, 0.02)
-		b.part.CFrame = CFrame.new(at.X, b.from.Y + (F.Stop - b.from.Y) * p, at.Z) * CFrame.Angles(math.sin(p * 11 + a) * 0.9, p * 7 + a, math.cos(p * 9 + a) * 0.9)
+		b.part.CFrame = CFrame.new(at) * CFrame.Angles(math.sin(p * 11 + a) * 0.9, p * 7 + a, math.cos(p * 9 + a) * 0.9)
 	end
 end
 
