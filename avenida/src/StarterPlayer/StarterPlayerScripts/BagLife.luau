@@ -129,7 +129,7 @@ local function rope(c: Carrier, torso: BasePart, body: BasePart, low: boolean)
 			-- da quina de trás até o meio do item, entre ele e as costas, onde ela está amarrada: serve para item de qualquer formato
 			local top, tie = BagRules.Tie(seat, side)
 			strand(c, body, toBody * top, toBody * tie, thick)
-			knot(c, body, toBody * Vector3.new(top.X, -0.12, 0), thick * 1.7)
+			knot(c, body, toBody * tie, thick * 1.7)
 		else
 			strand(c, body, toBody.Position, toBody * Vector3.new(0, -0.3 * seat.Size, 0), thick)
 		end
