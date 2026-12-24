@@ -272,6 +272,13 @@ local ok, err = xpcall(function()
 		r.feet[i] = { at[m.RightFoot].Position.Y - m.HumanoidRootPart.Position.Y, at[m.LeftFoot].Position.Y - m.HumanoidRootPart.Position.Y }
 	end
 
+	-- um soco no meio: a mão larga a corda para bater e volta para ela; o saco segue pendurado
+	local punched = { BodyAnim.Play(people[2].Character, "Punch") ~= nil, 0 }
+	run(0.5, function() punched[2] = math.max(punched[2], (hand(people[2].Character, 1))) end)
+	run(0.8)
+	punched[3] = hand(people[2].Character, 1)
+	r.punch = punched
+
 	-- a corda na tela, presa no corpo e dentro do modelo
 	local function cords(m) local n, glued = 0, 0 for _, d in back(m):GetChildren() do if d.Name == "Corda" then n += 1 if d:FindFirstChildOfClass("Weld") and not d.Anchored and d.Massless then glued += 1 end end end return { n, glued } end
 	r.cords = cords(people[2].Character)
@@ -502,6 +509,8 @@ def check(result):
     row(len(still) == 5 and still[2][4] < still[0][4] - 0.3, f"com o saco enorme o braço livre abre para equilibrar ({nums([s[4] for s in still])})")
     feet = get("feet") or []
     row(len(feet) == 3 and all(abs(f[0] - feet[0][0]) < 0.06 and abs(f[1] - feet[0][1]) < 0.06 for f in feet), f"com o joelho dobrado, o pé fica no chão ({nums([f[0] for f in feet])})")
+    punch = get("punch") or [False, 0, 9]
+    row(punch[0] and punch[1] > 0.4 and punch[2] < 0.3, f"no soco a mão larga a corda ({punch[1]:.2f}) e volta para ela ({punch[2]:.2f})")
     cords = get("cords") or [0, 1]
     row(cords[0] >= 5 and cords[0] == cords[1], f"a corda por cima do ombro, de peças presas no corpo ({cords[0]})")
     row((get("hitch") or 0) > 0.08, f"de tempos em tempos ele ajeita o saco no ombro (pula {get('hitch', 0):.2f} do alcance)")

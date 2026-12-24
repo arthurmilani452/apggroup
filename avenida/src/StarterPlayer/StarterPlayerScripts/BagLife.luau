@@ -122,7 +122,7 @@ local function rope(c: Carrier, torso: BasePart, body: BasePart, low: boolean)
 	for _, side in if item then { 1, -1 } else { 1 } do
 		local p = BagRules.Cord(seat, side)
 		local way = (p[2] - p[1]).Unit
-		local tail = p[1] - way * 0.5 * seat.Tall -- a ponta que sobra embaixo da mão
+		local tail = p[1] - way * BagRules.Tail * seat.Tall -- a ponta que sobra embaixo da mão
 		strand(c, torso, tail, p[2], thick)
 		strand(c, torso, p[2], p[3], thick)
 		if item then

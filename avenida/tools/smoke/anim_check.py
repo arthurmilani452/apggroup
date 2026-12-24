@@ -132,6 +132,20 @@ local function bent(m)
 	end
 	return sum
 end
+-- o retrato das juntas, e o quanto dois retratos diferem (graus somados)
+local function shot(m)
+	local list = {}
+	for _, j in joints(m) do list[j.Name] = j.Transform end
+	return list
+end
+local function apart(a, b)
+	local sum = 0
+	for name, t in a do
+		local _, angle = (t:Inverse() * (b[name] or t)):ToAxisAngle()
+		sum += math.deg(math.abs(angle))
+	end
+	return sum
+end
 local function fxCount(name)
 	local f = Workspace:FindFirstChild(Config.FX.Folder)
 	local n = 0
@@ -186,11 +200,12 @@ local ok, err = xpcall(function()
 	me:SetAttribute("Carrying", 500)
 	task.wait(0.4)
 	r.carry = bent(me)
+	local carrying = shot(me)
 	BodyAnim.Play(me, "Punch")
 	task.wait(0.15)
-	r.punchOver = math.abs(bent(me) - r.carry)
+	r.punchOver = apart(carrying, shot(me))
 	task.wait(0.6)
-	r.carryBack = math.abs(bent(me) - r.carry)
+	r.carryBack = apart(carrying, shot(me))
 	me:SetAttribute("Knocked", true)
 	task.wait(0.4)
 	r.dizzy = bent(me)
@@ -481,7 +496,7 @@ def check(result):
     row(not get("err"), f"tudo roda sem erro {get('err') or ''}")
     row(get("clips") == clip_count() and not get("still") and not get("stuck"), f"os {get('clips')} clipes mexem no R15 e no R6 e devolvem as juntas (parados: {get('still')}, tortos no fim: {get('stuck')})")
     row(get("connections") == 0 and get("connectionsEnd") == 0, f"boneco que some no meio não deixa nada ligado ({get('connections')}, {get('connectionsEnd')})")
-    row(num("carry") > 25 and num("punchOver") > 25 and 0 <= num("carryBack") < 12, f"o soco toca por cima do malote e a pose do malote volta ({num('carry'):.0f}, {num('punchOver'):.0f}, {num('carryBack'):.1f})")
+    row(num("carry") > 25 and num("punchOver") > 25 and 0 <= num("carryBack") < 25, f"o soco toca por cima do malote e a pose do malote volta ({num('carry'):.0f}, {num('punchOver'):.0f}, {num('carryBack'):.1f})")
     row(num("dizzy") > 25 and get("noPunch") is True and 0 <= num("calm") < 1, f"nocaute: tontura, sem soco, e volta ao normal ({num('dizzy'):.0f}, {num('calm'):.2f})")
     cloud = get("cloud") or [0, 0, 0, 0]
     row(num("smokeArm") > 25 and get("balls") == 16 and get("round") is True and 18 <= cloud[0] <= 27 and 8 <= cloud[1] <= 17 and get("smokeGone") is True,
