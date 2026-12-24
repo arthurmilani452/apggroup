@@ -250,6 +250,30 @@ Config.PlotLook = {
 				Bodies = { { -6.2, 5, -5.1, 5.1, 12 }, { 5, 7.3, -2, 2, 1.1 } } }, -- carrossel
 		},
 	},
+	-- O canto do quintal em que a máquina ficava, agora que ela mora dentro de casa (Config.Home): um jardinzinho com modelos que o mapa já usa, em
+	-- cima do mesmo piso, um para cada casa. No frame da âncora Farm (o +X é o caminho do meio, o +Z é a rua): Items = { modelo, x, z, giro em
+	-- graus, tamanho }; Bodies = o que não deixa passar, em caixas { X0, X1, Z0, Z1, Top }; o lado do caminho fica livre para entrar
+	Corner = {
+		Clear = { Agua = 0.3, Jato = 0.35 }, -- a transparência das peças de água (como nas fontes do mapa)
+		Houses = {
+			{ -- barraco: a boia de pato gigante que ele chama de piscina, e a cadeira de praia
+				Items = { { "BoiaPato", -2.6, -3.4, 45, 1.15 }, { "CadeiraPraia", 1.4, 4.4, 235, 1.1 }, { "Vaso", 5.4, -7.8, 0, 1 }, { "TufoFlores", -6.6, 7.2, 20, 1.1 }, { "TufoFlores", 6.8, 7.4, 80, 0.9 } },
+				Bodies = {},
+			},
+			{ -- a casinha: guarda-sol e duas espreguiçadeiras olhando a rua
+				Items = { { "GuardaSol", -0.6, -2.2, 0, 1 }, { "CadeiraPraia", -3.7, 0.4, 188, 1.1 }, { "CadeiraPraia", 2.5, 0.4, 172, 1.1 }, { "Vaso", -6.2, -7.8, 0, 1 }, { "Vaso", 5.4, -7.8, 0, 1 }, { "TufoFlores", -6.6, 7.2, 40, 1.1 } },
+				Bodies = {},
+			},
+			{ -- o sobrado: a árvore florida com o banco embaixo
+				Items = { { "ArvoreFlorida", -3.2, -3.6, 0, 1 }, { "Banco", -2.6, 1.8, 0, 1 }, { "Flores", -6.6, 3, 0, 1.15 }, { "Flores", 1.6, 2.6, 70, 1.15 }, { "Vaso", 5.4, -7.8, 0, 1 }, { "TufoFlores", -6.6, 7.4, 20, 1.1 }, { "TufoFlores", 6.8, 7.4, 100, 1.1 } },
+				Bodies = { { -3.9, -2.5, -4.3, -2.9, 5 }, { -5.1, -0.1, 0.9, 2.6, 1.6 } },
+			},
+			{ -- a mansão: a fonte, com as topiarias nos cantos
+				Items = { { "FonteNobre", 0, 0, 0, 1 }, { "TopiariaBola", -7, -7.6, 0, 1 }, { "TopiariaBola", -7, 7.6, 0, 1 }, { "TopiariaBola", 7.6, -7.6, 0, 1 }, { "TopiariaBola", 7.6, 7.6, 0, 1 } },
+				Bodies = { { -6, 6, -6, 6, 1.4 }, { -0.8, 0.8, -0.8, 0.8, 6.8 } },
+			},
+		},
+	},
 	Bush = { 74, 150, 66 },
 	Flowers = { { 255, 111, 181 }, { 255, 200, 61 }, { 255, 90, 80 }, { 170, 120, 255 } },
 	-- Task 27: a cor de cada terreno, na ordem dos terrenos (as estacas dos cantos e as linhas pintadas do gerador, que tem a
@@ -1286,6 +1310,7 @@ Config.UI = {
 		Colors = {
 			PROMPT_ROB = "Red", PROMPT_STEAL = "Red", PROMPT_MUSEUM = "Red", PROMPT_GRAB = "Orange", PROMPT_PICKUP = "Orange", PROMPT_COLLECT = "Green",
 			PROMPT_SHOP = "Purple", PROMPT_DECODER = "Purple", HIDE_PROMPT = "Teal", SEWER_PROMPT = "Teal", NATAL_PROMPT = "Pink",
+			PROMPT_ENTER = "Green", PROMPT_RAID = "Red", PROMPT_LEAVE = "Teal",
 		},
 	},
 	Toast = { Duration = 2.5, Max = 4, Width = 440, Height = 44, Gap = 6, Fade = 0.4, Margin = 8 },
@@ -1390,7 +1415,7 @@ Config.Ambience = { Volume = 0.35, Fade = 2, Zones = { [0] = "som_praca", [1] = 
 Config.FX = {
 	ShakeRange = 30, -- tremida pequena só se o efeito for tão perto do jogador (studs)
 	ShakeTime = 0.25,
-	Shake = { Default = 0.25, Laser = 0, CameraSpot = 0, BagGlow = 0, Shout = 0, Throw = 0, Decoder = 0.12, Siren = 0.15, Pistons = 0.4, Heist = 0, Hit_TacoAluminio = 0.5, Hit_Pistola = 0.35, Bounce = 0, Flip = 0,
+	Shake = { Default = 0.25, Laser = 0, CameraSpot = 0, BagGlow = 0, Shout = 0, Throw = 0, Decoder = 0.12, Siren = 0.15, Pistons = 0.4, Heist = 0, Home = 0, Hit_TacoAluminio = 0.5, Hit_Pistola = 0.35, Bounce = 0, Flip = 0,
 		Tchaching = 0, Gaveta = 0, Notas = 0, -- os do segurar E (RobberyFX, Task 8) tocam 4 vezes por segurar: sem tremer
 		Swing = 0 }, -- o golpe de cada ataque (só a animação do corpo)
 	Folder = "AvenidaFX", -- pasta local (só na tela) das partes dos efeitos
@@ -1495,6 +1520,14 @@ Config.FX.Mint = {
 	Tag = { W = 300, H = 74, Up = 1.6, Far = 90 },
 	-- a placa de melhorar, na frente da máquina, do lado do caminho (no frame dela): só o dono vê
 	Sign = { X = 9.2, Z = 13.2, Turn = 35, W = 6, H = 3.4, Up = 3.1, Far = 80 },
+	-- com a casa por dentro ela fica no salão (HomeLayout.Machine), menor: o que muda lá. Studs = as placas do tamanho das coisas do mundo; a de
+	-- melhorar fica do lado do cofre, dentro da faixa dela, virada para quem chega: da porta e do caminho não tapa a cara da máquina
+	Home = {
+		Ring = { Size = 13, Time = 0.6 }, Burst = 36,
+		Pop = { Life = 0.8, Rise = 1.7, Studs = { 4.4, 1.15 }, Far = 45 },
+		Tag = { Studs = { 7.2, 1.7 }, Up = 0.7, Far = 60 },
+		Sign = { X = 5.4, Z = 6.6, Turn = 170, W = 4.2, H = 2.4, Up = 2, Far = 45 },
+	},
 }
 -- O miúdo das esteiras e das máquinas (as peças Perto do modelo) some da tela nas bases a mais de Far studs da câmera (CullRules.Near).
 -- Whole = os modelos da base que somem inteiros de longe, pelo começo do nome (o cofre e as travas, de 3 studs)
@@ -1689,6 +1722,10 @@ Config.BaseUp = {
 		Farm = { Names = { "Mint", "FarmMachine" }, Film = { 2, 5, 10 }, Height = 34, Hop = 1.8, Spread = 0.6, Eye = { Far = 1.1, Add = 11, Up = 18 }, Notes = 22, Puffs = 3 },
 		Treadmill = { Names = { "Treadmill" }, Film = { 2, 5 }, Height = 30, Hop = 1.6, Spread = 0.6, Eye = { Far = 1.1, Add = 11, Up = 18 }, Notes = 16, Puffs = 3 },
 	},
+	-- a máquina de dinheiro dentro de casa: a tela pisca em Cut s (na ida e na volta), a câmera olha a antiga Look s antes do tremor; quem entra em
+	-- casa com uma festa esperando a vê Wait s depois de a cena da porta acabar. A nova brota com Small do tamanho e termina de crescer em Sprout
+	-- da queda. Part = quanto do anel e das notas; Out e Up = as notas, sem passar da parede nem do teto
+	Room = { Cut = 0.16, Look = 0.22, Wait = 0.6, Small = 0.25, Sprout = 0.55, Part = 0.7, Out = { 4, 9 }, Up = { 16, 25 } },
 	LowNotes = 0.4, -- a parte das notas com gráficos baixos
 	Note = { Size = { 1.5, 0.06, 0.76 }, Color = { 70, 201, 107 }, Face = { 216, 247, 200 }, Life = 1.7, Up = { 20, 34 }, Out = { 6, 17 }, Fall = 40, Drag = 1.4 },
 	Light = { Color = { 255, 226, 140 }, Brightness = 5, Time = 0.55 },
@@ -1990,6 +2027,7 @@ Config.Animations = {
 	Leap = "", SewerPeek = "", -- a cena de abertura: o salto por cima da câmera e a espiada com a tampa do bueiro na cabeça
 	VipPose = "", -- a pose de quem tem o passe VIP
 	Hack = "", -- a gambiarra na porta trancada (laço)
+	HomeKey = "", HomeSneak = "", -- entrando em casa: a chave e o empurrão na porta; de quem invade, pé ante pé com a lanterna (laço)
 	-- a perseguição da polícia: o aviso do bote, o voo, a cara no chão, os braços abertos, o bufar de quem desiste e o tropeço de quem foge
 	DiveReady = "", Dive = "", DiveDown = "", Brace = "", Pant = "", Stumble = "",
 	-- as cenas curtas: o povo no alarme, o boneco parado (e na ponta dos pés, sem fôlego, caindo de alto) e as comemorações da entrega
@@ -2725,9 +2763,140 @@ Config.Natal = {
 -- com o cofre na casinha de fora e a porta aberta para o dono.
 ---------------------------------------------------------------------
 Config.Home = {
-	On = true,
+	On = true, -- false = a casa de antes: a porta abre girando e o cofre fica na casinha da rua
 	EnterEvery = 1, -- (s) entre uma entrada ou saída e outra da mesma pessoa
 	Prompt = 9, -- de quantos studs a porta da rua oferece ENTRAR
+	Slack = 4, -- folga de lag ao conferir a distância no servidor (studs)
+	Rate = 4, -- pedidos de entrar ou sair por segundo, por jogador
+	-- entre o servidor aceitar e levar a pessoa (s): a tela mostra a porta abrindo. Na primeira entrada de cada um na partida, mais devagar
+	WalkTime = 0.55, WalkFirst = 1.1,
+	LeavePrompt = 6, -- de quantos studs a porta de dentro oferece SAIR (andar para dentro do vão também sai)
+	Tick = 0.1, -- de quanto em quanto tempo o servidor confere quem está dentro (s)
+	Settle = 1, -- acabou de levar alguém: por este tempo a posição antiga que ainda chega da tela dele não conta (s)
+	Margin = { 3, 4 }, -- quem passou disto das paredes, ou do piso e do teto, já não está no salão (studs)
+	Side = 2.4, -- quem chega junto não nasce um em cima do outro: um no meio, um de cada lado (studs)
+	Body = { 1, 2.5 }, -- meio corpo: para o lado e para cima (studs)
+	Hero = { 2.6, 6.4 }, -- o corpo invisível de cada pedestal: o lado e a altura (com a redoma)
+	Shelf = { 9.7, 11.9, 3.1 }, -- o da estante: a largura, a altura e a fundura a partir da parede
+	Ramp = 1.6, -- a rampinha que sobe para o palco do cofre (studs)
+}
+-- A CENA DE ENTRAR E SAIR (StarterPlayerScripts/HomeScene; as contas no Shared/HomeSceneRules, que explica os quadros da porta e do salão).
+-- Os pares { começa, acaba } são partes do tempo de andar que o servidor manda (1 = o teleporte).
+Config.Home.Scene = {
+	Order = 27, -- a camada da passagem: acima das faixas de cinema e dos avisos
+	Far = 130, LowFar = 60, -- de até quantos studs a porta dos outros abre na tela
+	Wait = 1.6, -- o teleporte não veio até tanto depois da hora: a passagem abre onde a pessoa está (s)
+	Shut = 0.22, -- depois que a pessoa passou, a porta bate (s)
+	Open = { First = 0.42, Short = 0.28, Raid = 0.62, Leave = 0.28, Still = 0.3 }, -- quanto a passagem leva para abrir do outro lado (s)
+	Own = { -- o dono: a chave, os pistões, a porta e a luz
+		Key = { 0, 0.24 }, Locks = { 0.1, 0.52 }, LockFor = 0.6, Door = { 0.36, 0.88 }, Glow = { 0.36, 0.74 }, Walk = { 0.42, 1 }, Plate = { 0.8, 1 },
+		Open = 1, Step = { -0.6, 3 }, Past = { 0, -2.6 }, Lead = 0.32, -- Lead: a câmera do jogador vira a da cena nesta parte do tempo
+		-- de lado e baixa, para ver a chave, as travas e a luz saindo; depois vai atrás dele e atravessa a porta
+		Eye = {
+			{ 0, { 4.6, 5, 12.4 }, { 0.3, 3.4, 1.4 }, 62 }, { 0.42, { 3.5, 2.7, 8.4 }, { 0, 3.4, 0 }, 56 },
+			{ 0.76, { 1.7, 2.9, 6 }, { 0, 3.5, -1.5 }, 54 }, { 1, { 0.1, 3.5, 1.6 }, { 0, 3.6, -6 }, 62 },
+		},
+		Color = { 255, 196, 96 }, Core = { 255, 250, 230 }, Rim = { 255, 244, 206 }, Dust = { 255, 252, 232 },
+	},
+	Raid = { -- quem invade: a porta range até a metade, ele passa agachado, com a lanterna, e o alarme pisca
+		Glow = { 0.1, 0.5 }, Door = { 0.06, 0.92 }, Creak = 3, Walk = { 0.3, 1 }, Plate = { 0.78, 1 },
+		Open = 0.6, Step = { -0.3, 2.8 }, Past = { 0.5, -2.4 }, Lead = 0.3,
+		Eye = {
+			{ 0, { 5.2, 4.2, 12 }, { 0.4, 3, 1.4 }, 62, 0 }, { 0.4, { 3.9, 1.3, 8 }, { 0.1, 2.9, 0 }, 56, -5 },
+			{ 0.76, { 2, 1.8, 5.6 }, { 0.3, 2.8, -2 }, 52, -7 }, { 1, { 0.6, 2.9, 1.8 }, { 0.4, 2.9, -6 }, 58, -3 },
+		},
+		Color = { 9, 11, 24 }, Core = { 128, 20, 34 }, Rim = { 255, 52, 48 }, -- (sem poeirinha: no escuro ela parece estrela)
+	},
+	Leave = { -- a volta para a rua, no quadro da porta do salão (o do HomeLayout virado: +Z para dentro dele)
+		Locks = { 0, 0.5 }, LockFor = 0.7, Door = { 0.4, 1 }, Open = 1, -- a porta da rua, por dentro
+		Walk = { 0.3, 1 }, Plate = { 0.45, 1 }, Step = { 0, 2.4 }, Past = { 0, 0.9 }, Lead = 0.5,
+		Eye = { { 0, { 1.4, 6, 11.5 }, { 0, 3.8, 0 }, 66 }, { 1, { 0.2, 4, 4 }, { 0, 3.8, -5 }, 60 } },
+		Day = { 150, 206, 255 }, Night = { 34, 40, 92 }, Core = { 240, 250, 255 }, NightCore = { 132, 146, 226 }, Rim = { 255, 255, 255 }, Dust = { 255, 255, 255 },
+	},
+	Flash = { 255, 238, 204 }, -- "menos movimento": um clarão só
+	Dust = 14, LowDust = 5, -- as poeirinhas da passagem
+	-- o corredor de portas dentro da passagem: quantas, de que tamanho saem do fundo e quantas voltas por segundo; Steps = as três portas em volta da
+	-- que se abre (tamanho e a mistura do miolo para a cor cheia)
+	Ring = { Count = 5, From = 0.07, Speed = 0.9 }, Steps = { { 1, 0.22 }, { 1.34, 0.6 }, { 1.8, 1 } },
+	-- a luz que sai pela porta e a poeira dela, no lugar de verdade
+	Light = { Color = { 255, 196, 112 }, Range = 26, Brightness = 5, Alpha = 0.05, At = { 0, 4.2, -3.4 }, Glow = { 255, 206, 122 }, Plane = { -1, 4, -4.8, 15, 8.2 } },
+	Motes = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 20, Life = 1.1, Speed = 5, Spread = 40, Size = { 0.3, 0 }, Alpha = 0, Color = { 255, 236, 176 }, Glow = 1, Rise = 1.5, Drag = 1.5 },
+	-- os sons: { quando (parte do tempo de andar), o som, volume, velocidade }. As travas e a porta pesada tocam pelo DoorFX; o rangido é daqui
+	Beats = {
+		Own = { { 0.06, "Hit_PeDeCabra", 0.22, 1.8 }, { 0.8, "Throw", 0.35, 0.75 } },
+		Raid = { { 0.05, "Hit_PeDeCabra", 0.35, 0.45 }, { 0.36, "Hit_PeDeCabra", 0.3, 0.55 }, { 0.66, "Hit_TacoMadeira", 0.3, 0.5 }, { 0.8, "Throw", 0.3, 0.6 } },
+		Leave = { { 0.45, "Throw", 0.35, 0.85 } },
+	},
+	Red = { Color = { 255, 44, 40 }, Range = 30, Brightness = 5, Every = 0.42 }, -- o alarme: aceso, apagado, a cada tanto (s)
+	Torch = { Color = { 255, 244, 214 }, Range = 60, Brightness = 7, Angle = 42, At = { 0.5, 0.4, -0.9 } }, -- a lanterna, no tronco
+	-- a primeira visita da sessão, no quadro do salão: sai do cofre no palco, passa pelos troféus e pela máquina de dinheiro e para atrás da
+	-- pessoa. A última chave é a câmera de sempre
+	Fly = {
+		{ 0, { 5.6, 4.6, -27.6 }, { -0.8, 4.2, -39.5 }, 52 },
+		{ 0.75, { 2.6, 5.6, -23.8 }, { -4.4, 3.9, -36 }, 57 },
+		{ 1.45, { 0.8, 5.8, -14.5 }, { -13, 4.7, -21.5 }, 56 }, -- os troféus, à esquerda
+		{ 2.35, { 2.6, 8.8, -5.2 }, { 5.2, 4, -26 }, 62 }, -- a máquina de dinheiro, à direita (HomeLayout.Machine), por cima do ombro da pessoa
+		{ 2.95 },
+	},
+	Behind = { Min = 9, Max = 15, Tilt = 13, Lens = 70 }, -- a câmera de sempre, na distância que a pessoa já usava
+	-- o nome do lugar, na primeira vez da sessão: dois segundos ao todo. Fica no alto (Y), acima do cofre; no voo, embaixo,
+	-- logo acima da faixa preta (FlyY), para não tapar o cofre nem os troféus
+	Name = { Y = 0.2, FlyY = 0.76, W = 780, Size = 88, Joke = 30, Tilt = -2, In = 0.25, Hold = 1.5, Out = 0.25 },
+	NameColors = { { 255, 176, 70 }, { 150, 224, 120 }, { 238, 104, 222 }, { 255, 214, 84 } }, RaidColor = { 255, 92, 78 },
+}
+-- O SALÃO NA TELA (StarterPlayerScripts/HomeInside): o que se mexe lá dentro, o cofre e as pilhas, os troféus, a luz da invasão
+Config.Home.Inside = {
+	Tick = 0.1, -- de quanto em quanto tempo confere o cofre, a câmera atrás da parede e as pilhas (s)
+	Turn = 40, -- graus por segundo do que gira (Gira_)
+	Swing = { 6, 0.35 }, -- o que balança (Balanca_): graus e voltas por segundo
+	Blink = { 0.9, 0.28 }, -- o que pisca (Pisca_): de quanto em quanto tempo e quanto fica apagado (s)
+	Lamps = 9, LowLamps = 3, -- no máximo tantas luzes do cenário acesas ao mesmo tempo (as primeiras: a entrada, a máquina e o cofre)
+	Door = { At = { 0, 9.5, 2.5 }, Range = 26, Brightness = 1.1 }, -- a luz da entrada: quem chega não fica só uma sombra de costas
+	Machine = { Out = 6, Up = 9, Range = 22, Brightness = 1.5, Color = { 255, 240, 214 } }, -- a do canto da máquina de dinheiro (HomeLayout.Machine), na frente dela
+	Borrow = 15, -- o salão que outra cena pediu (HomeInside.Show) e ninguém devolveu sai sozinho depois de tanto (s)
+	Piles = { Steps = { 0.0001, 0.25, 0.55, 0.85 }, Sets = { { 1, 1, 0, 0 }, { 2, 2, 1, 1 }, { 3, 3, 2, 2 }, { 3, 3, 3, 3 } }, Hop = { Time = 0.42, High = 0.7, Squash = 0.22 } },
+	Hero = {
+		Turn = 24, Fit = { 2.5, 2.7, 2.5 }, Middle = 1.18, Lift = 0.35, Bob = 0.12, Plate = 30, Far = 34, Glass = 0.82,
+		Light = { Out = 1.5, Up = 5, Range = 11, Brightness = 1.1, Color = { 255, 226, 168 } },
+	}, -- o troféu na redoma: graus por segundo, a caixa em que cabe, e a luzinha de cada um
+	Shade = { 38, 44, 74 }, -- a sombra do pedestal vazio
+	-- invadindo é sempre de madrugada, em qualquer casa: as luzes caem para tanto (Dim) e sobram a lanterna, a lua e o vermelho do alarme
+	Raid = { Clock = 1.2, Dim = 0.25, Brightness = 0.8, Ambient = { 50, 54, 98 }, Outdoor = { 62, 68, 124 }, Shift = { 96, 112, 210 }, Tint = { 220, 226, 255 },
+		Air = { Density = 0.3, Haze = 1, Glare = 0, Offset = 0, Color = { 60, 68, 128 }, Decay = { 24, 26, 60 } } },
+	Zoom = 26, -- lá dentro a câmera não passa de tantos studs
+	Near = 26, -- a até tantos studs da porta de casa o salão já vai sendo montado
+	Roof = 6, -- a laje que faz sombra, tantos studs acima do teto (a cúpula da mansão sobe 5)
+	Hop = 1.2, Chime = 0.25, -- entrou dinheiro: as pilhas pulam no máximo a cada tantos segundos, e o volume das notas
+	Wall = 1.2, -- a peça a até tanto da parede some quando a câmera passa para trás dela
+	Edge = { 46, 38, 58 }, -- a moldura do corte: com a câmera atrás da porta, o que cerca o salão (senão aparecia a rua lá embaixo)
+}
+-- O MUNDO DE CADA CASA: a hora parada, a luz, o ar, a cor e o som só de quem está dentro (na saída volta tudo). Um por nível da casa.
+-- Air = Atmosphere; Grade = ColorCorrection; Sound = o nome no AssetIds, Muffle = os agudos e os médios que a parede come (dB)
+Config.Home.Worlds = {
+	{ -- BARRACO MALANDRO: fim de tarde laranja no alto do morro
+		Clock = 17.6, Brightness = 2.6, Ambient = { 146, 104, 92 }, Outdoor = { 206, 142, 112 }, Shift = { 255, 158, 84 },
+		Air = { Density = 0.3, Haze = 1.7, Glare = 0.5, Offset = 0.1, Color = { 255, 190, 138 }, Decay = { 206, 110, 88 } },
+		Grade = { Tint = { 255, 238, 218 }, Saturation = 0.3, Contrast = 0.16, Brightness = 0.02 }, Bloom = 0.9,
+		Lamp = { 255, 196, 118 }, Sound = "som_bairro", Volume = 0.55, Speed = 0.92, Muffle = { -16, -5 },
+	},
+	{ -- CASINHA DA VÓ: manhã clara de quintal
+		Clock = 8.7, Brightness = 3, Ambient = { 150, 156, 142 }, Outdoor = { 192, 206, 190 }, Shift = { 255, 242, 208 },
+		Air = { Density = 0.24, Haze = 0.6, Glare = 0.25, Offset = 0, Color = { 210, 234, 255 }, Decay = { 154, 200, 232 } },
+		Grade = { Tint = { 254, 255, 244 }, Saturation = 0.3, Contrast = 0.12, Brightness = 0.03 }, Bloom = 0.75,
+		Lamp = { 255, 226, 170 }, Sound = "som_nobre", Volume = 0.8, Speed = 1, Muffle = { -6, -2 },
+	},
+	{ -- SOBRADO DO CHEFE: noite azul e rosa de neon
+		Clock = 21.6, Brightness = 1.5, Ambient = { 92, 76, 150 }, Outdoor = { 76, 66, 138 }, Shift = { 170, 104, 255 },
+		Air = { Density = 0.34, Haze = 1.5, Glare = 0, Offset = 0, Color = { 122, 92, 208 }, Decay = { 62, 32, 118 } },
+		Grade = { Tint = { 240, 230, 255 }, Saturation = 0.36, Contrast = 0.2, Brightness = 0.02 }, Bloom = 1.2,
+		Lamp = { 255, 116, 220 }, Sound = "som_neon", Volume = 0.6, Speed = 1, Muffle = { -14, -4 },
+	},
+	{ -- MANSÃO DO PATRÃO: noite dourada, com a avenida acesa lá embaixo
+		Clock = 22.8, Brightness = 1.7, Ambient = { 156, 126, 92 }, Outdoor = { 112, 98, 104 }, Shift = { 255, 204, 124 },
+		Air = { Density = 0.26, Haze = 1, Glare = 0, Offset = 0.05, Color = { 78, 80, 132 }, Decay = { 38, 34, 72 } },
+		Grade = { Tint = { 255, 247, 228 }, Saturation = 0.28, Contrast = 0.18, Brightness = 0.02 }, Bloom = 1,
+		Lamp = { 255, 214, 140 }, Sound = "som_praca", Volume = 0.55, Speed = 0.95, Muffle = { -10, -3 },
+	},
 }
 
 ---------------------------------------------------------------------

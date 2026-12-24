@@ -7,7 +7,9 @@
 	  BaseUpRules.Mine(tipo, nome)        este filho do Built é desta peça?
 	  BaseUpRules.Total()                 quanto dura tudo, até a câmera voltar (s)
 	  BaseUpRules.Old(t)                  a antiga em t segundos: { shake, size } (tremendo cada vez mais, depois encolhendo; size 0 = sumiu)
-	  BaseUpRules.New(t, altura, pulo, alarga)   a nova: { lift, tall, wide, landed } (cai esticada, amassa no chão, quica e assenta em 1)
+	  BaseUpRules.Height(linha, tamanho, teto?)  de que altura ela cai (dentro de casa, de logo embaixo do teto)
+	  BaseUpRules.New(t, altura, pulo, alarga, brota?)   a nova: { lift, tall, wide, landed } (cai esticada, amassa no chão, quica e assenta em 1);
+	                                             brota = começa pequena e cresce caindo: no salão ela não tem céu de onde vir
 	  BaseUpRules.Note(def, sorte, t, chão)      uma nota de dinheiro solta no ar: onde está em t e como gira (sorte = os 6 números de 0 a 1 dela)
 ]]
 
@@ -93,12 +95,18 @@ local function rubber(u: number): (number, number)
 	return 1, 0
 end
 
+-- tall = a altura da peça parada: esticada na queda ela ainda cabe embaixo do teto (roof, studs do chão)
+function BaseUpRules.Height(row: any, tall: number, roof: number?): number
+	return if roof then math.clamp(roof - tall * 1.1 - 0.3, 0, row.Height) else row.Height
+end
+
 -- wide = quanto alarga quando amassa (spread de cada peça: a cerca quase nada, para não sair do terreno)
-function BaseUpRules.New(t: number, height: number, hop: number, spread: number): { lift: number, tall: number, wide: number, landed: boolean }
+function BaseUpRules.New(t: number, height: number, hop: number, spread: number, sprout: boolean?): { lift: number, tall: number, wide: number, landed: boolean }
 	if t < BaseUpRules.Land() then
 		local k = math.clamp((t - BaseUpRules.Drop()) / B.Fall, 0, 1)
-		local stretch = 1 + 0.1 * k
-		return { lift = height * (1 - k * k), tall = stretch, wide = 1 - 0.1 * k * spread, landed = false }
+		local u = if sprout then math.clamp(k / B.Room.Sprout, 0, 1) else 1
+		local size = B.Room.Small + (1 - B.Room.Small) * (1 - (1 - u) ^ 2)
+		return { lift = height * (1 - k * k), tall = (1 + 0.1 * k) * size, wide = (1 - 0.1 * k * spread) * size, landed = false }
 	end
 	local tall, up = rubber(math.clamp((t - BaseUpRules.Land()) / B.Bounce, 0, 1))
 	return { lift = hop * up, tall = tall, wide = 1 + (1 - tall) * spread, landed = true }

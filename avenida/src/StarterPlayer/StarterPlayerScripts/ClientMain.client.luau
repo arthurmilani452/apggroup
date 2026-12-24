@@ -282,6 +282,14 @@ if not climaLoaded then
 end
 local BaseNear = require(script.Parent:WaitForChild("BaseNear"))
 local DoorFX = require(script.Parent:WaitForChild("DoorFX"))
+-- A casa por dentro (Config.Home): o salão na tela de quem está nele e a cena de entrar e sair. Sem eles a pessoa entra igual, só sem a cena
+local homeLoaded, Home = pcall(function()
+	return { Inside = require(script.Parent:WaitForChild("HomeInside")).Start, Scene = require(script.Parent:WaitForChild("HomeScene")).Start }
+end)
+if not homeLoaded then
+	warn("[ClientMain] a casa por dentro falhou ao carregar:", Home)
+	Home = { Inside = function() end, Scene = function() end }
+end
 -- Som de fundo de cada lugar (Task 23): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ele (em silêncio)
 local ambienceLoaded, Ambience = pcall(function()
 	return require(script.Parent:WaitForChild("Ambience"))
@@ -919,6 +927,8 @@ for name, start in
 		MintFX = MintFX.Start,
 		BaseNear = BaseNear.Start,
 		DoorFX = DoorFX.Start,
+		HomeInside = Home.Inside,
+		HomeScene = Home.Scene,
 		TreadmillRun = function()
 			TreadmillRun.Start(gui)
 		end,
