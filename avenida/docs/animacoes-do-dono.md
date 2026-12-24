@@ -7,7 +7,7 @@ São três tipos de coisa:
 
 | O que é | Onde você faz | O que você me manda |
 |---|---|---|
-| 1. Movimento do boneco | Moon Animator ou o Animation Editor do Roblox | o número (ID) da animação |
+| 1. Movimento do boneco (e 4. o das armas) | Moon Animator ou o Animation Editor do Roblox | o número (ID) da animação |
 | 2. Câmera das duas cenas | Moon Animator | o arquivo da pasta |
 | 3. Efeito (fumaça, faísca, água) | VFX Studio | o arquivo do efeito |
 
@@ -56,7 +56,7 @@ O golpe acerta na hora do clique. Por isso, deixe a batida bem no começo (até 
 | `Slip` | O policial escorrega na casca: pés para cima, cai de costas, levanta. O jogo estica para 2 s | 1,9 s |
 | `SkateOn` | Dá o impulso e sobe no skate | 0,6 s |
 | `SkateRide` | Em cima do skate, de joelhos dobrados. **Repete** | 1,4 s |
-| `SkateFall` | Cai do skate e levanta | 1,5 s |
+| `SkateFall` | Voa de braços para a frente, cai de barriga, escorrega e levanta sacudindo a cabeça | 1,5 s |
 | `HideJump` | Pula para dentro da lixeira ou do arbusto. Só o corpo: o jogo é que leva o boneco até lá | 0,55 s |
 | `HideOut` | Sai da lixeira ou do arbusto | 0,75 s |
 | `SewerDown` | Desce no bueiro. No fim, o corpo tem de estar 7,5 studs para baixo | 0,7 s |
@@ -131,7 +131,7 @@ Quanto mais vale a entrega, maior a festa.
 
 Em `SewerDown` e `SewerUp`, para descer ou subir o corpo inteiro, mova a peça **LowerTorso**.
 
-Com a sua animação no `SkateRide`, o corpo não se inclina sozinho nas curvas. Isso só existe na nossa versão.
+Com a sua animação no `SkateRide`, ela toca sempre igual e a prancha fica parada embaixo do pé. A remada que acompanha a velocidade, o corpo e a prancha tombando na curva, a manobra no pulo e a freada só existem na nossa versão.
 
 ---
 
@@ -177,16 +177,10 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `HideShake` | Folhas ou poeira quando alguém entra ou sai da lixeira ou do arbusto (é o mesmo para os dois) | no meio da lixeira | até 1 s |
 | `SewerBurst` | Água e tampa do bueiro. Toca na entrada e na saída | no chão | até 1,3 s |
 | `SkateTrail` | O risco atrás do skate. **Fica ligado** enquanto ele anda | no chão, atrás do pé | sempre ligado |
-| `Hit_Soco` | Batida do soco | onde acertou | até 0,5 s |
-| `Hit_Chinelo` | Batida do chinelo | onde acertou | até 0,5 s |
-| `Hit_TacoMadeira` | Batida do taco de madeira | onde acertou | até 0,5 s |
-| `Hit_PeDeCabra` | Batida do pé de cabra | onde acertou | até 0,5 s |
-| `Hit_Estilingue` | Pedrinha do estilingue | onde acertou | até 0,5 s |
-| `Hit_TacoAluminio` | Batida do taco de alumínio | onde acertou | até 0,5 s |
-| `Hit_Pistola` | Dardo de espuma | onde acertou | até 0,5 s |
 | `Hit_Guard` | Batida do segurança ou do policial | em quem apanhou | até 0,5 s |
 | `MelhoriaBase` | A peça nova da base batendo no chão: poeira, anel de luz e notas | na peça, no chão | até 3 s |
 | `CofreAberto` | O dinheiro pulando do cofre aberto (a porta e a luz são nossas) | na boca do cofre | até 1,7 s |
+| `Portao` | O portão da base arrombado: a faísca do trinco (as folhas e o cadeado voando são nossos) | no trinco | até 1 s |
 | `Comemoracao` | A chuva de notas da entrega | no pé de quem entregou | até 2 s |
 | `Caixa_Pancada` | Cada pancada no caixa da loja | onde a ferramenta bate | até 0,5 s |
 | `Caixa_Estouro` | A gaveta (ou a tampa) do caixa abrindo de uma vez | na boca da gaveta | até 1 s |
@@ -202,14 +196,47 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Hack_Abertura` | Item Lendário: a vitrine abrindo, com fumaça e luz dourada. O pedestal tem 5 studs de lado; se quiser fumaça nos quatro cantos, ponha os quatro no mesmo Model | na frente do vidro, embaixo | até 1,5 s |
 | `Hack_Choque` | Item Lendário: o choque de quem errou | na tomada | até 0,6 s |
 | `Hack_Trofeu` | Item Lendário: o item subindo e, depois, levantado para a câmera | no meio do item | até 1 s |
+| `EsteiraNivel` | A esteira subiu um nível | no meio da lona | até 1,5 s |
+| `EsteiraTroca` | Chegou uma esteira nova: a festa grande | no meio da lona | até 2,5 s |
+| `Esteira_Velha` | Faísca na tomada, fumaça no motor, porca pulando fora. **Fica ligado** enquanto alguém corre | no meio da esteira, no chão | sempre ligado |
+| `Esteira_Academia` | Suor voando e vapor na testa do halterofilista. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_Turbo` | Fumaça de pneu e de escapamento, faísca embaixo. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_Tubarao` | Bolhas e água espirrando da poça. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_Neon` | Notas de música saindo da caixa de som. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_Viatura` | Luzinhas vermelhas e azuis saindo da sirene, fumaça de pneu. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_Cofre` | Moedas voando da boca do cofre e brilho no ouro. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_Vulcao` | Fumaça, faísca e bolas de lava saindo da cratera. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_Dragao` | Fogo da boca do dragão e brilho no tesouro. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+
+Os que começam com `Caixa_`, `Item_` e `Vidro_` são das cenas de roubo. Se faltar um dos `Vidro_`, o jogo usa o `Item_` do mesmo momento; se faltar esse também, usa o nosso.
+
+As armas têm três momentos cada, e o nome é o do momento com o da arma:
+
+| Arma | O golpe passando | A batida | O nocaute (o golpe que derruba) |
+|---|---|---|---|
+| Soco | `Swing_Soco` | `Hit_Soco` | `KO_Soco`: roda feito pião |
+| Chinelo | `Swing_Chinelo` | `Hit_Chinelo` | `KO_Chinelo`: cai duro feito tábua, com a sola na cara |
+| Taco de madeira | `Swing_TacoMadeira` | `Hit_TacoMadeira` | `KO_TacoMadeira`: voa e quica |
+| Pé de cabra | `Swing_PeDeCabra` | `Hit_PeDeCabra` | `KO_PeDeCabra`: vira de ponta-cabeça |
+| Estilingue | `Swing_Estilingue` | `Hit_Estilingue` | `KO_Estilingue`: roda zonzo, com passarinhos |
+| Taco de alumínio | `Swing_TacoAluminio` | `Hit_TacoAluminio` | `KO_TacoAluminio`: afunda no chão feito prego |
+| Pistola de brinquedo | `Swing_Pistola` | `Hit_Pistola` | `KO_Pistola`: o esqueletinho do choque |
+
+- `Swing_` nasce no meio do corpo de quem bate, virado para onde ele olha. Dura até 0,35 s.
+- `Hit_` nasce onde acertou, virado para onde a pancada vai. Dura até 0,5 s.
+- `KO_` nasce em quem caiu, virado para quem bateu. Dura até 2,4 s. O corpo dele continua com a nossa animação (ou com a sua, da parte 4).
 
 Os `Hack_` são do hacker da vitrine do Lendário. Os `Caixa_`, os `Item_` e os `Vidro_` são das outras cenas de roubo. Se faltar um dos `Vidro_`, o jogo usa o `Item_` do mesmo momento; se faltar esse também, usa o nosso.
 
 O seu efeito entra **no lugar** do nosso. Então o `Slip` precisa ter a casca, o `HideShake` não balança mais a lixeira e o `SewerBurst` precisa ter a tampa, se você quiser que apareçam.
 
 Para o `Smoke`, deixe os emissores **ligados** (Enabled) além do EmitCount: a nuvem continua saindo e o jogo desliga a tempo de tudo sumir em 6 s.
-O seu `SkateTrail` vale para o skate de sempre. Quem comprou um estilo na loja de Robux continua vendo o rastro que comprou.
+O seu `SkateTrail` vale para o skate de sempre. Quem comprou um estilo na loja de Robux continua vendo o rastro que comprou. Comece o risco transparente e longe da prancha: colado nela, visto por trás, ele vira uma bola de luz e esconde o skate.
 A nuvem é só desenho. Quem decide quem some da polícia é o jogo.
+
+Os que começam com `Esteira_` são das esteiras refeitas, uma para cada. São os únicos em que a frente importa: eles entram virados como a esteira.
+O lado **-X** do seu Model é o da cara do bicho (a TV, o tubarão) e o **+X** é por onde a pessoa sobe. A lona vai de X = -4 a X = 5, a 0,8 do chão.
+Assim você põe cada emissor no lugar certo: a fumaça no motor, a bolha na poça. Deixe até 15 partículas ao mesmo tempo em cada um.
 
 ### Para o celular não travar
 Isto é conselho, o jogo não confere:
@@ -217,6 +244,36 @@ Isto é conselho, o jogo não confere:
 - no `SkateTrail`, até 15, porque várias pessoas andam de skate juntas;
 - imagens pequenas (256 x 256 já basta);
 - sem luz (PointLight) dentro do efeito.
+
+---
+
+## 4. Cada arma do seu jeito
+
+Cada arma tem o seu conjunto: o gesto de sacar, a pose de segurar parado e andando, três golpes, o jeito de quem apanha e o nocaute.
+O `A` e o `B` se revezam. O `C` é o terceiro golpe seguido, o maior, e o nocaute (`KO`) é de quem levou o golpe que derruba.
+Vale o mesmo "Como fazer" da parte 1. Dá para mandar um só; o resto continua com a nossa versão.
+
+O nome é o da arma com o final do movimento. Exemplo: `ChineloDraw = 1234567890`.
+
+| Arma | Sacar `Draw` | Segurar `Hold` | Andar `Run` | Golpe `A` (bate em) | Golpe `B` (bate em) | Golpe `C` (bate em) | Apanhar `Hurt` | Nocaute `KO` |
+|---|---|---|---|---|---|---|---|---|
+| `Soco` | 0,44 s | – | – | 0,48 s (0,16 s) | 0,48 s (0,16 s) | 0,5 s (0,18 s) | 0,5 s | 2,05 s |
+| `Chinelo` | 0,45 s | 2,4 s | 0,6 s | 0,68 s (0,18 s) | 0,68 s (0,18 s) | 0,7 s (0,21 s) | 0,66 s | 2,1 s |
+| `TacoMadeira` | 0,45 s | 3 s | 0,6 s | 0,76 s (0,2 s) | 0,76 s (0,2 s) | 0,78 s (0,23 s) | 0,58 s | 2,2 s |
+| `PeDeCabra` | 0,43 s | 2,4 s | 0,6 s | 0,76 s (0,2 s) | 0,76 s (0,2 s) | 0,78 s (0,23 s) | 0,64 s | 2,15 s |
+| `Estilingue` | 0,44 s | 2,2 s | 0,6 s | 0,74 s (0,18 s) | 0,74 s (0,18 s) | 0,8 s (0,2 s) | 0,6 s | 2,35 s |
+| `TacoAluminio` | 0,45 s | 1,6 s | 0,6 s | 0,92 s (0,21 s) | 0,92 s (0,23 s) | 0,96 s (0,24 s) | 0,62 s | 2,1 s |
+| `Pistola` | 0,43 s | 2,6 s | 0,6 s | 0,38 s (0,05 s) | 0,38 s (0,05 s) | 0,38 s (0,05 s) | 0,52 s | 2,2 s |
+
+Mais três, que só uma ou outra tem: `SocoGuard` (a guarda depois do soco, 0,8 s, **repete**), `PistolaGuard` (mirando depois do tiro, 1,2 s, **repete**) e
+`PistolaBlow` (sopra o cano e gira a pistola, 0,95 s).
+
+- `Hold` e `Run` **repetem**: o fim tem de encaixar no começo. Anime só braços, tronco e cabeça; as pernas são do Roblox.
+- "Bate em" é a hora em que a arma chega. O som, a estrela e o corpo de quem apanhou esperam por ela; na sua animação, deixe a pancada nessa hora.
+- O nocaute é o corpo inteiro: começa de pé, de frente para quem bateu, e termina de pé e tonto (a pose do `Dizzy`), no mesmo lugar.
+- Com a sua animação a arma fica reta na mão, como hoje. O nosso gira a arma na mão também.
+- Se você já mandou `Punch`, `Melee`, `Throw` ou `Shoot` e não mandar o golpe da arma, vale o que você mandou.
+- O dano, o alcance e o intervalo entre os golpes não mudam com a animação.
 
 ---
 

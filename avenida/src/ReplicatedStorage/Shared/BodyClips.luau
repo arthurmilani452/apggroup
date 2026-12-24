@@ -12,6 +12,7 @@
 	HoldAt: o quadro em que o clipe espera quando dura mais que ele mesmo (cair, ficar no chão e levantar na velocidade certa); com
 	HoldFrom, a espera vai e volta entre os dois quadros (a cabeça zonza de quem está no chão).
 	  • BodyClips.Get(name)                                    - o clipe (ou nil)
+	  • BodyClips.Add(clips)                                   - junta os clipes de outro módulo (as armas, Shared/WeaponMoves)
 	  • BodyClips.Cursor(clip, elapsed, seconds, speed, looped) - o segundo dentro do clipe, o peso (0 a 1) e se já acabou
 	  • BodyClips.Sample(clip, t, out?)                        - { [junta] = { rx, ry, rz, px, py, pz } } em radianos e studs
 	  • BodyClips.R6(joint)                                    - o nome da junta no boneco R6 (nil = não existe: cotovelo, joelho...)
@@ -31,6 +32,7 @@ export type Clip = {
 	HoldAt: number?,
 	HoldFrom: number?,
 	Keys: { Key },
+	Make: (() -> { Key })?, -- os quadros feitos por conta, na primeira vez que alguém toca (as armas, Shared/WeaponMoves)
 }
 type Point = { t: number, ease: string, v: { number } }
 
@@ -39,6 +41,13 @@ local IDLE, CARRY, RIDING, ACTION, DIZZY, FALL = 0.5, 1, 2, 3, 4, 5
 
 local Clips: { [string]: Clip } = {}
 BodyClips.Clips = Clips
+
+-- os clipes de outro módulo, com os nomes dele (as armas: o WeaponFX dá os do Shared/WeaponMoves)
+function BodyClips.Add(more: { [string]: Clip })
+	for name, clip in more do
+		Clips[name] = clip
+	end
+end
 
 ---------------------------------------------------------------------
 -- Pancadas e tiros (só braços e tronco; cabem no menor tempo de recarga de cada arma)
@@ -678,7 +687,7 @@ Clips.SkateRide = {
 	},
 }
 
--- o golpe: balança os braços, cai sentado e levanta
+-- o golpe: a prancha trava, ele voa de braços para a frente, cai de barriga e escorrega (o corpo ainda anda), empurra o chão e levanta sacudindo a cabeça
 Clips.SkateFall = {
 	Length = 1.5,
 	Priority = FALL,
@@ -688,42 +697,51 @@ Clips.SkateFall = {
 	HoldAt = 0.85,
 	Keys = {
 		{ T = 0, Pose = {
-			Root = { 4, -50, 10, 0, 0, 0 }, Waist = { 6, 20, 10 }, Neck = { 0, 26, 0 },
-			RightShoulder = { 60, 0, 70 }, RightElbow = { 10, 0, 0 }, LeftShoulder = { 150, 0, -40 }, LeftElbow = { 16, 0, 0 },
-			RightHip = { 20, 0, 14 }, RightKnee = { -34, 0, 0 }, RightAnkle = { 14, 0, 0 },
-			LeftHip = { 40, 0, -20 }, LeftKnee = { -30, 0, 0 }, LeftAnkle = { 6, 0, 0 },
+			Root = { -12, -40, 0, 0, 0.3, 0 }, Waist = { -14, 16, 8 }, Neck = { 20, 24, 0 },
+			RightShoulder = { 40, 0, 96 }, RightElbow = { 20, 0, 0 }, LeftShoulder = { 150, 0, -46 }, LeftElbow = { 16, 0, 0 },
+			RightHip = { 6, 0, 14 }, RightKnee = { -50, 0, 0 }, RightAnkle = { 14, 0, 0 },
+			LeftHip = { 40, 0, -16 }, LeftKnee = { -46, 0, 0 }, LeftAnkle = { 6, 0, 0 },
 		} },
-		{ T = 0.16, Ease = "InOut", Pose = {
-			Root = { 14, -30, -12, 0, 0.1, 0 }, Waist = { 10, 10, -12 }, Neck = { -8, 14, 0 },
-			RightShoulder = { 150, 0, 40 }, LeftShoulder = { 60, 0, -70 },
-			RightHip = { 48, 0, 16 }, RightKnee = { -20, 0, 0 }, LeftHip = { 24, 0, -12 }, LeftKnee = { -40, 0, 0 },
+		{ T = 0.13, Ease = "Out", Pose = {
+			Root = { -50, -14, 0, 0, 0.55, -0.3 }, Waist = { 8, 4, 0 }, Neck = { 34, 6, 0 },
+			RightShoulder = { 168, 0, 22 }, RightElbow = { 14, 0, 0 }, LeftShoulder = { 172, 0, -20 }, LeftElbow = { 12, 0, 0 },
+			RightHip = { -8, 0, 10 }, RightKnee = { -74, 0, 0 }, RightAnkle = { -20, 0, 0 },
+			LeftHip = { -20, 0, -8 }, LeftKnee = { -40, 0, 0 }, LeftAnkle = { -24, 0, 0 },
 		} },
-		{ T = 0.36, Ease = "In", Pose = {
-			Root = { 28, 0, 0, 0, -1.5, 0.3 }, Waist = { -18, 0, 0 }, Neck = { -8, 0, 0 },
-			RightShoulder = { -40, 0, 26 }, RightElbow = { 6, 0, 0 }, LeftShoulder = { -40, 0, -26 }, LeftElbow = { 6, 0, 0 },
-			RightHip = { 70, 0, 16 }, RightKnee = { -12, 0, 0 }, RightAnkle = { 10, 0, 0 },
-			LeftHip = { 70, 0, -16 }, LeftKnee = { -12, 0, 0 }, LeftAnkle = { 10, 0, 0 },
+		{ T = 0.3, Ease = "In", Pose = {
+			Root = { -84, 0, 0, 0, -1.72, -0.5 }, Waist = { 14, 0, 0 }, Neck = { 40, 0, 0 },
+			RightShoulder = { 160, 0, 30 }, RightElbow = { 24, 0, 0 }, LeftShoulder = { 160, 0, -30 }, LeftElbow = { 24, 0, 0 },
+			RightHip = { -14, 0, 10 }, RightKnee = { -30, 0, 0 }, RightAnkle = { -30, 0, 0 },
+			LeftHip = { -14, 0, -10 }, LeftKnee = { -34, 0, 0 }, LeftAnkle = { -30, 0, 0 },
 		} },
-		{ T = 0.48, Ease = "Out", Pose = {
-			Root = { 24, 0, 0, 0, -1.28, 0.3 }, RightHip = { 86, 0, 16 }, LeftHip = { 86, 0, -16 },
+		{ T = 0.42, Ease = "Out", Pose = {
+			Root = { -78, 0, 6, 0, -1.46, -0.5 }, Waist = { 4, 0, -4 }, RightKnee = { -84, 0, 0 }, LeftKnee = { -96, 0, 0 },
 		} },
-		{ T = 0.6, Ease = "In", Pose = {
-			Root = { 28, 0, 0, 0, -1.54, 0.3 }, Waist = { -22, 0, 0 }, Neck = { 10, 0, -10 },
-			RightHip = { 63, 0, 16 }, RightKnee = { -4, 0, 0 }, LeftHip = { 63, 0, -16 }, LeftKnee = { -4, 0, 0 },
+		{ T = 0.56, Ease = "In", Pose = {
+			Root = { -86, 0, 0, 0, -1.74, -0.5 }, Waist = { 10, 0, 0 }, Neck = { 30, 0, -8 },
+			RightShoulder = { 168, 0, 26 }, LeftShoulder = { 168, 0, -26 }, RightKnee = { -26, 0, 0 }, LeftKnee = { -30, 0, 0 },
 		} },
-		{ T = 0.85, Ease = "InOut", Pose = { Neck = { 4, 0, 12 }, Waist = { -24, 0, 4 } } },
-		-- puxa os joelhos antes de levantar: os pés não podem riscar embaixo do chão
-		{ T = 1.02, Ease = "InOut", Pose = {
-			Root = { 12, 0, 0, 0, -1.22, 0.2 },
-			RightHip = { 96, 0, 8 }, RightKnee = { -76, 0, 0 }, RightAnkle = { 8, 0, 0 },
-			LeftHip = { 96, 0, -8 }, LeftKnee = { -76, 0, 0 }, LeftAnkle = { 8, 0, 0 },
+		{ T = 0.85, Ease = "InOut", Pose = { Neck = { 34, 0, 10 }, RightKnee = { -44, 0, 0 }, LeftKnee = { -20, 0, 0 } } },
+		-- as mãos empurram o chão, o quadril sobe e os joelhos entram embaixo dele: o pé não pode riscar embaixo do chão
+		{ T = 0.94, Ease = "Out", Pose = {
+			Root = { -78, 0, 0, 0, -0.95, -0.45 }, Waist = { 12, 0, 0 }, Neck = { 36, 0, 0 },
+			RightShoulder = { 132, 0, 20 }, RightElbow = { 34, 0, 0 }, LeftShoulder = { 132, 0, -20 }, LeftElbow = { 34, 0, 0 },
+			RightHip = { 30, 0, 10 }, RightKnee = { -86, 0, 0 }, RightAnkle = { -30, 0, 0 },
+			LeftHip = { 18, 0, -10 }, LeftKnee = { -70, 0, 0 }, LeftAnkle = { -30, 0, 0 },
+		} },
+		{ T = 1.04, Ease = "InOut", Pose = {
+			Root = { -50, 0, 0, 0, -0.66, -0.3 }, Waist = { 6, 0, 0 }, Neck = { 30, 0, 0 },
+			RightShoulder = { 92, 0, 12 }, RightElbow = { 14, 0, 0 }, LeftShoulder = { 92, 0, -12 }, LeftElbow = { 14, 0, 0 },
+			RightHip = { 84, 0, 10 }, RightKnee = { -112, 0, 0 }, RightAnkle = { 6, 0, 0 },
+			LeftHip = { 48, 0, -10 }, LeftKnee = { -104, 0, 0 }, LeftAnkle = { -30, 0, 0 },
 		} },
 		{ T = 1.22, Ease = "InOut", Pose = {
-			Root = { -14, 0, 0, 0, -0.46, 0.1 }, Waist = { -24, 0, 0 }, Neck = { 14, 0, 0 },
-			RightShoulder = { 34, 0, 10 }, RightElbow = { 40, 0, 0 }, LeftShoulder = { 34, 0, -10 }, LeftElbow = { 40, 0, 0 },
-			RightHip = { 62, 0, 4 }, RightKnee = { -90, 0, 0 }, RightAnkle = { 42, 0, 0 },
-			LeftHip = { 62, 0, -4 }, LeftKnee = { -90, 0, 0 }, LeftAnkle = { 42, 0, 0 },
+			Root = { -18, 0, 0, 0, -0.28, -0.1 }, Waist = { -14, 0, 0 }, Neck = { 12, 26, 0 },
+			RightShoulder = { 34, 0, 16 }, RightElbow = { 46, 0, 0 }, LeftShoulder = { 34, 0, -16 }, LeftElbow = { 46, 0, 0 },
+			RightHip = { 66, 0, 6 }, RightKnee = { -88, 0, 0 }, RightAnkle = { 40, 0, 0 },
+			LeftHip = { 26, 0, -6 }, LeftKnee = { -66, 0, 0 }, LeftAnkle = { 40, 0, 0 },
 		} },
+		{ T = 1.36, Ease = "InOut", Pose = { Root = { -5, 0, 0, 0, -0.06, 0 }, Neck = { 6, -24, 0 } } },
 		{ T = 1.5, Ease = "Out", Pose = {
 			Root = { 0, 0, 0, 0, 0, 0 }, Waist = { 0, 0, 0 }, Neck = { 0, 0, 0 },
 			RightShoulder = { 4, 0, 4 }, RightElbow = { 12, 0, 0 }, LeftShoulder = { 4, 0, -4 }, LeftElbow = { 12, 0, 0 },
@@ -1606,7 +1624,7 @@ end
 -- cada junta vira uma linha do tempo só dela, em radianos: { [junta] = { { t, ease, v = { rx, ry, rz, px, py, pz } } } }
 local function build(clip: Clip): { [string]: { Point } }
 	local tracks: { [string]: { Point } } = {}
-	for _, key in clip.Keys do
+	for _, key in if clip.Make then clip.Make() else clip.Keys do
 		for joint, pose in key.Pose do
 			local track = tracks[joint] or {}
 			tracks[joint] = track

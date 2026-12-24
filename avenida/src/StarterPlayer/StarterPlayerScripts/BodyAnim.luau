@@ -4,12 +4,15 @@
 	                                                    boneco sem juntas, clipe que não existe, nocauteado, morto)
 	      opts: speed, looped, seconds (dura isso: o laço para lá, o resto estica ou espera caído no chão);
 	            lean() (radianos: tomba o corpo inteiro para o lado, + = esquerda; o skate nas curvas);
-	            at (fica parado na pose desse segundo até alguém parar: a cena de abertura com "menos movimento")
+	            at (fica parado na pose desse segundo até alguém parar: a cena de abertura com "menos movimento");
+	            pose(now) (o giro de cada junta vem de fora, a cada quadro, no lugar do desenho do clipe; a junta que ele não der fica com quem
+	            toca por baixo, e nil = o desenho. É o andar de skate: SkateFX)
 	  • BodyAnim.Reserve(character, joints) -> release  essas juntas são de outro módulo (os braços do RobberyFX)
 	  • BodyAnim.Pose(character, joints?, weight?)      o corpo inteiro vem de fora (a cena do roubo, o RobStage), quadro a quadro: o Transform de cada
 	                                                    junta e o peso dele por cima do que estava tocando; nil = devolve o boneco
 	  • BodyAnim.Live[clip]                             uma função que dá a pose do clipe ao vivo, no lugar do desenho dele (o BagLife, no malote)
 	  • BodyAnim.Links(character, names)                o encaixe (C0 e C1) dessas juntas; nil se faltar alguma
+	  • BodyAnim.Taken(character)                       alguém está com o corpo ou com os braços dele (Pose ou Reserve)
 	  • BodyAnim.HasId(clip, character?)                existe um ID do dono do jogo para esse clipe
 	  • BodyAnim.Busy(character)                        algo que manda mais que o boneco parado está tocando? (malote, golpe, queda, dança: a
 	                                                    Priority 1 para cima, ou a cena do roubo) O LiveBody pergunta antes de cada mania
@@ -49,6 +52,7 @@ export type Options = {
 	seconds: number?,
 	lean: (() -> number)?,
 	at: number?,
+	pose: ((now: number) -> { [string]: CFrame }?)?,
 }
 type Joint = { inst: any, rest: CFrame?, base: CFrame?, wrote: CFrame? } -- rest = o giro do C0 no R6; base = a animação de baixo
 type Layer = {
@@ -266,10 +270,11 @@ local function stepBody(body: Body, now: number, eye: Vector3?, far: number): bo
 				layer.pose6 = BodyClips.ToR6(pose, layer.pose6)
 				pose = layer.pose6 :: any
 			end
-			for name, v in pose do
+			local given = if opts.pose and not body.r6 then opts.pose(now) else nil
+			for name, v in (given or pose) :: { [string]: any } do
 				local joint = body.joints[name]
 				if joint and not body.reserved[name] then
-					local cf = poseCFrame(body, layer, name, v)
+					local cf = if given then v else poseCFrame(body, layer, name, v)
 					local rest = joint.rest
 					if rest then -- o C0 do R6 é girado: o mesmo giro visto pelo lado dele
 						cf = rest:Inverse() * cf * rest
@@ -549,6 +554,12 @@ function BodyAnim.Pose(character: Model, joints: { [string]: CFrame }?, weight: 
 	if joints then
 		stepBody(body, os.clock(), nil, 0)
 	end
+end
+
+-- outro módulo é dono deste corpo agora (a cena do roubo, os braços de quem segura E): o WeaponFX tira a arma da mão
+function BodyAnim.Taken(character: Model): boolean
+	local body = bodies[character]
+	return body ~= nil and (body.driven ~= nil or next(body.reserved) ~= nil)
 end
 
 function BodyAnim.Links(character: Model, names: { string }): { [string]: { C0: CFrame, C1: CFrame } }?

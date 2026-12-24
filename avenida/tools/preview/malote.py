@@ -61,7 +61,8 @@ def frame(row, sizes, cam, model=None, scale=None):
     base = place(*SPOT)
     parts, _ = abertura.body(dict(who="Robber", bare=False), base, row["parts"], sizes)
     for c in row.get("cords") or []:
-        parts += rope(mul(base, place(*c[:3]))[:3], mul(base, place(*c[3:]))[:3])
+        a = mul(base, place(*c[:3]))[:3]
+        parts += rope(a, mul(base, place(*c[3:6]))[:3]) if len(c) < 7 else [part(0, [*a, 1, 0, 0, 0, 1, 0, 0, 0, 1], (0.2 * c[6],) * 3, "AA7434")]
     models = [dict(name=model or "Malote", at=mul(base, row["bag"]), scale=scale or row["scale"], moves={})]
     for n in row.get("notes") or []:
         models.append(dict(name="NotaChao", at=mul(base, n[:12]), scale=NOTE * max(0.02, 1 - n[12]), moves={}))
@@ -144,20 +145,24 @@ def bend(speed, begin, start, seconds, turn, end, yaw0=90, ahead=0.0):
 
 
 def photos():
-    """A folha: (nome, legenda, câmera, pedido, item)."""
+    """A folha: (nome, legenda, câmera, pedido, item), cinco por linha: o antes e os sustos, uma linha por tamanho e o item de vitrine."""
     rows = [("antes_lado", "ANTES, correndo", SIDE, dict(amount=1500, old=True, times=[0.0], path=line(16)), None),
-            ("antes_tras", "ANTES, de trás", BACK, dict(amount=1500, old=True, times=[0.0], path=line(16)), None)]
+            ("antes_tras", "ANTES, de trás", BACK, dict(amount=1500, old=True, times=[0.0], path=line(16)), None),
+            ("curva", "AGORA: abre na curva", BACK, dict(amount=1500, times=[0.42], path=bend(18, -2, 0, 0.5, 95, 1, ahead=8)), None),
+            ("para", "AGORA: parou de repente", SIDE, dict(amount=40000, times=[0.3], path=line(18, stop=0)), None),
+            ("pulo", "AGORA: flutua no pulo", (-92, 13, 5.2, 4.4, 40), dict(amount=1500, times=[0.45], path=line(16, at=0.45), air=[0, 0.75, 6]), None)]
     for who, amount in AMOUNTS.items():
         rows.append(("lado_" + who, SAY[who] + ", parado", SIDE, dict(amount=amount, times=[1.0], path=stand()), None))
         rows.append(("tras_" + who, SAY[who] + ", de trás", BACK, dict(amount=amount, times=[1.0], path=stand()), None))
         rows.append(("frente_" + who, SAY[who] + ", a mão na corda", FRONT, dict(amount=amount, times=[1.0], path=stand()), None))
-        rows.append(("corre_" + who, SAY[who] + ", correndo", SIDE, dict(amount=amount, times=[0.0], path=line(16), notes=True), None))
-        rows.append(("fuga_" + who, SAY[who] + ", fugindo", QUARTER, dict(amount=amount, times=[0.0], path=line(16), notes=True), None))
-    rows.append(("curva", "R$ 1.500, na curva", BACK, dict(amount=1500, times=[0.42], path=bend(18, -2, 0, 0.5, 95, 1, ahead=8)), None))
-    rows.append(("para", "R$ 40 mil, parou de repente", SIDE, dict(amount=40000, times=[0.3], path=line(18, stop=0)), None))
-    rows.append(("pulo", "R$ 1.500, no pulo", (-92, 13, 5.2, 4.4, 40), dict(amount=1500, times=[0.45], path=line(16, at=0.45), air=[0, 0.75, 6]), None))
-    for name in ("ItemBoiaFlamingo", "ItemPrancha"):
-        rows.append(("item_" + name[4:].lower(), "item de vitrine, fugindo", QUARTER, dict(amount=7200, times=[0.0], path=line(16)), name))
+        rows.append(("corre_" + who, SAY[who] + ", correndo", SIDE, dict(amount=amount, times=[0.0], path=line(16)), None))
+        rows.append(("fuga_" + who, SAY[who] + ", fugindo", QUARTER, dict(amount=amount, times=[0.0], path=line(16)), None))
+    boia = "ItemBoiaFlamingo"
+    rows.append(("item_fuga", "item de vitrine, fugindo", QUARTER, dict(amount=7200, times=[0.0], path=line(16)), boia))
+    rows.append(("item_tras", "item, de trás", BACK, dict(amount=7200, times=[1.0], path=stand()), boia))
+    rows.append(("item_frente", "item, uma mão em cada corda", FRONT, dict(amount=7200, times=[1.0], path=stand()), boia))
+    rows.append(("item_prancha", "outro item, correndo", SIDE, dict(amount=7200, times=[0.0], path=line(16)), "ItemPrancha"))
+    rows.append(("notas", "corrida longa: escapam notas", (-118, 12.5, 5, 3.6, 40), dict(amount=40000, times=[1.5], path=line(16, at=1.5, end=9), notes=True), None))
     return rows
 
 
@@ -221,7 +226,7 @@ def main(args):
                 says.append(say)
             if not film:
                 print("%-16s mão a %.2f da corda, balanço %s" % (name, rows[0].get("grip") or 0, [round(v, 2) for v in rows[0].get("swung") or []]))
-        names = render(source, frames, os.path.join(tmp, "q"), size, int(opts.get("partes", 3)), tmp, 85 if film else 40)
+        names = render(source, frames, os.path.join(tmp, "q"), size, int(opts.get("partes", 3)), tmp, 85)
         if film:
             pictures = [label(n, say, max(16, high // 18)) for n, say in zip(names, says)]
             if pair:  # cada um na sua metade da tela
@@ -245,7 +250,7 @@ def main(args):
             return
         from PIL import Image
         ims = [label(n, say, max(14, high // 18)) for n, say in zip(names, says)]
-        cols = int(opts.get("colunas", 4))
+        cols = int(opts.get("colunas", 5))
         w, h = ims[0].size
         big = Image.new("RGB", (cols * w, h * ((len(ims) + cols - 1) // cols)), "white")
         for i, im in enumerate(ims):

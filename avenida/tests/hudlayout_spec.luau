@@ -77,4 +77,13 @@ return function(t)
 	t.eq(phone.Stacked, true, "no celular deitado os botões ficam um embaixo do outro")
 	t.check(phone.Menu.X <= 12 and phone.Menu.Y <= 58 + 8 and phone.Menu.X + phone.Menu.W < 750 * 0.16, "na lateral, logo embaixo da barra do Roblox")
 	t.eq(HudLayout.DockWidth(0, false, 1), 0, "sem arma não tem barra")
+
+	-- o cinto das armas: cada uma ligada tem o seu jeito na alça, e guardada não sobe mais que a placa da escolhida (0,63 = meia diagonal do desenho)
+	for id, weapon in Config.Weapons do
+		if weapon.Enabled then
+			local hang = W.Hang[id]
+			t.check(hang ~= nil and #hang == 3, id .. ": tem o lugar dela no cinto")
+			t.check(hang ~= nil and (hang[3] - 0.63) * W.Slot >= -(W.Rise + (W.Grow - 1) * W.Slot) - 1, id .. ": guardada, não passa da escolhida")
+		end
+	end
 end

@@ -37,7 +37,7 @@ def _clips():
 
 def test_guide_lists_every_animation():
     clips = _clips()
-    assert len(clips) == 42
+    assert len(clips) == 41
     rows = dict(re.findall(r"^\| `(\w+)` \| (.*) \|$", _section(1), re.M))
     assert set(rows) == set(clips)
     config = _read(SHARED, "Config.luau")
@@ -55,17 +55,23 @@ def test_guide_lists_every_scene_and_effect():
     assert scenes == re.findall(r'cameraPath\("(\w+)"\)', _read(SCREEN, "Cutscenes.luau")) == ["Sewer", "Escaped"]
     fx, config = _read(SCREEN, "FX.luau"), _read(SHARED, "Config.luau")
     effects = re.findall(r"^\| `(\w+)` ", _section(3), re.M)
-    hits = {"Hit_" + n for n, on in re.findall(r"^\t(\w+) = \{ Index = \d+,.*Enabled = (true|false) \},$", config, re.M) if on == "true"}
-    assert {e for e in effects if e.startswith("Hit_")} == hits | {"Hit_Guard"}
+    # as armas ligadas têm uma tabela só delas, com os três momentos: o golpe, a batida e o nocaute
+    on = [n for n, v in re.findall(r"^\t(\w+) = \{ Index = \d+,.*Enabled = (true|false) \},$", config, re.M) if v == "true"]
+    assert re.findall(r"^\| [^|`]+ \| `Swing_(\w+)` \| `Hit_(\w+)` \| `KO_(\w+)`: ", _section(3), re.M) == [(n, n, n) for n in on]
+    assert [e for e in effects if e.startswith("Hit_")] == ["Hit_Guard"]
+    assert 'FX.Template("Swing_" ..' in _read(SCREEN, "WeaponFX.luau") and 'FX.Template("KO_" ..' in _read(SCREEN, "KnockFX.luau") and '"Hit_"' in fx
     # os do roubo (caixas e vitrines) não têm função no FX: o RobStage pede o modelo pelo nome (FX.Template)
-    robbery = "".join([_read(SCREEN, "RobStage.luau"), _read(SHARED, "RobItemsBig.luau"), _read(SHARED, "RobItemsSmall.luau")])
-    asked = set(re.findall(r'"((?:Caixa|Item|Vidro)_\w+)"', robbery))
-    assert asked and {e for e in effects if re.match(r"(Caixa|Item|Vidro)_", e)} == asked
+    robbery = "".join([_read(SCREEN, "RobStage.luau"), _read(SCREEN, "VaultLock.luau"), *(_read(SHARED, f"RobItems{n}.luau") for n in ("Big", "Small", "Hack"))])
+    asked = set(re.findall(r'"((?:Caixa|Item|Vidro|Hack)_\w+)"', robbery))
+    assert asked and {e for e in effects if re.match(r"(Caixa|Item|Vidro|Hack)_", e)} == asked
     # os das cenas curtas (a base que melhora, o cofre que abre, o povo, a comemoração) também: cada módulo pede o seu pelo nome
     scenes = "".join(_read(SCREEN, name) for name in sorted(os.listdir(SCREEN)) if name.endswith(".luau") and name != "FX.luau")
-    short = set(re.findall(r'FX\.Template\("(\w+)"', scenes))
+    short = set(re.findall(r'FX\.Template\("(\w+)"[,)]', scenes))
     assert short and short <= set(effects)
-    for name in [e for e in effects if not e.startswith("Hit_") and e not in asked | short]:
+    # os das esteiras refeitas (Config.FX.Treadmill.New): o TreadmillFX pega cada um pelo nome do Config
+    belts = set(re.findall(r'Effect = "(Esteira_\w+)"', config))
+    assert belts and {e for e in effects if e.startswith("Esteira_")} == belts
+    for name in [e for e in effects if not e.startswith("Hit_") and e not in asked | short | belts]:
         assert f"handlers.{name} = function" in fx, name
     assert {"Smoke", "Slip", "HideShake", "SewerBurst", "SkateTrail"} <= set(effects)
     assert "EmitCount" in GUIDE and f"saem {re.search(r'VFXEmitCount = (\d+)', config).group(1)}" in GUIDE

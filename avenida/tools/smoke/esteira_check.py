@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
 Confere a esteira na tela de quem corre, num servidor do Roblox de verdade: a barra de baixo, a placa de melhorar o treino, as luzes e
-setas da lona, as peças que se mexem, o "+10" do passo e o letreiro de nível novo.
+setas da lona, as peças que se mexem, nada escrito em volta de quem corre e o letreiro de nível novo.
 
     python3 avenida/tools/smoke/esteira_check.py                  # confere
     python3 avenida/tools/smoke/esteira_check.py --dump ui.json   # também grava a árvore de cada tela (o estudo de composição usa)
 
 Os módulos são os de avenida/src (TreadmillRun e TreadmillFX), com o que só existe na tela de um jogador (o jogador, a câmera, o quadro
 de desenho, para onde ele anda, o remoto) como dublê. Não exercitado: o personagem de verdade parado em cima da lona, a animação de
-correr, o som, e como fica num celular de verdade.
+correr, o som, e como fica num celular de verdade. Os mini-jogos: esteira_jogos_check.py.
 """
 import json
 import os
@@ -25,15 +25,18 @@ import screens_check  # noqa: E402
 MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "ShineFX", "DeliveryCard", "TreadmillFX", "BaseSign", "TreadmillRun")
 
 
-def client_source(name):
+def client_source(name, games=False):
     text = screens_check.client_source(name)
     if name in ("TreadmillFX", "TreadmillRun", "BaseSign"):
         text = screens_check.swap(text, 'require(script.Parent:WaitForChild("FX"))', "_G.Tela.FX", name)
     if name == "TreadmillFX":
         text = screens_check.swap(text, "workspace.CurrentCamera", "_G.Tela.Camera", name)
-    if name == "TreadmillRun":
+    if name == "TreadmillRun":  # o Hud de verdade (quem abre o lugar da barra) é do screens_check
+        text = screens_check.swap(text, 'require(script.Parent:WaitForChild("Hud"))', "_G.Tela.Hud :: any", name)
         text = screens_check.swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("TreadmillRun", 20) :: any', "_G.Tela.RunRemote :: any", name)
         text = screens_check.swap(text, "humanoid.MoveDirection", "_G.Tela.Move", name)
+        if not games:  # os mini-jogos têm a conferência deles (esteira_jogos_check.py)
+            text = screens_check.swap(text, 'require(script.Parent:WaitForChild("TreadmillGames"))', "{ Hold = function() return false end } :: any", name)
     return text
 
 
@@ -63,11 +66,12 @@ local ok, err = pcall(function()
 	other.Name, other.Parent = "Plot2", plots
 	local theirs = treadmill(other, 2, CFrame.new(-30, 0, 30), 60, 3)
 	-- o modelo da esteira de agora: só as peças que se mexem importam aqui
-	local function skin(stage, kinds)
+	local function skin(stage, kinds, new)
 		for _, c in mine:GetChildren() do if c:GetAttribute("Stage") then c:Destroy() end end
 		local m = Instance.new("Model")
 		m.Name = "Esteira" .. stage
 		m:SetAttribute("Stage", stage)
+		if new then m:SetAttribute("Model3D", "EsteiraNova" .. stage) end
 		for i, kind in kinds do
 			local p = Instance.new("Part")
 			p.Name, p.Anchored, p.Size, p.CFrame, p.Parent = kind .. "_FF0000_Neon", true, Vector3.one, frame * CFrame.new(-8, 4 + i, 1.5), m
@@ -85,11 +89,23 @@ local ok, err = pcall(function()
 	local fxFolder = Instance.new("Folder")
 	fxFolder.Name, fxFolder.Parent = "FXCheck", Workspace
 	local sounds = {}
-	_G.Tela.FX = { Folder = function() return fxFolder end, Sound = function(name) table.insert(sounds, name) end, Play = function() end }
+	local asked, bursts = {}, 0
+	_G.Tela.FX = {
+		Folder = function() return fxFolder end, Sound = function(name) table.insert(sounds, name) end, Play = function() end,
+		Template = function(name) table.insert(asked, name) return false end, Puff = function() bursts += 1 end,
+	}
 	local humanoid = Instance.new("Humanoid")
 	humanoid.Parent = body
-	local onBelt = belt.CFrame * CFrame.new(0.8, belt.Size.Y / 2 + 3, 0.5)
-	root.CFrame = onBelt
+	local onBelt = belt.CFrame * CFrame.new(0.8, belt.Size.Y / 2 + 3, 0.5) -- de lado para o painel, fora do meio
+	local away = CFrame.new(-60, 5, -60)
+	root.CFrame = away
+	local leap = signal()
+	_G.Tela.UserInputService.JumpRequest = leap
+	local docked = nil
+	_G.Tela.Hud = {
+		Screen = function(dock) return { W = 1280, H = 720, Touch = false, Scale = UIKit.currentScale(), Inset = 58, Menu = 3, Small = 3, Dock = dock.Y, DockW = dock.X } end,
+		Dock = function(_, size) docked = size end,
+	}
 
 	local screen = Instance.new("ScreenGui")
 	screen.Name, screen.Parent = "Avenida", playerGui
@@ -99,13 +115,24 @@ local ok, err = pcall(function()
 	local ahead = -belt.CFrame.RightVector -- para o painel
 	local function frames(n) for _ = 1, n do _G.Tela.RunService.PreSimulation:Fire(1 / 60) _G.Tela.RunService.PreRender:Fire(1 / 60) task.wait() end end
 	local function look(name, gui, w, h) out.shots[name] = { w = w, h = h, lang = Locale.Language(), tree = round(dump(gui)) } end
+	local function turned() return math.deg(root.CFrame.LookVector:Angle(ahead)) end
 	frames(20)
 	task.wait(0.3)
-
-	-- 1) em cima dela, parado: a barra aparece e ensina
 	local bar = screen:FindFirstChild("TreadmillBar")
-	r.bar = bar ~= nil and bar.Visible
-	r.hint, r.title, r.level, r.speed, r.next = bar.Goal.Text, bar.Title.Text, bar.Medal.Level.Text, bar.Speed.Text, bar.After.Text
+	r.quiet = #told == 0 and bar ~= nil and bar.Visible == false and humanoid.AutoRotate
+
+	-- 1) subiu nela sem segurar nada: já corre sozinho, vira para o painel e vai para o meio; a barra aparece e diz como sair
+	root.CFrame = onBelt
+	r.sideways = turned()
+	frames(2)
+	r.auto = told[1] == true
+	frames(40)
+	task.wait(0.25)
+	r.turned, r.holds = turned(), humanoid.AutoRotate == false
+	local pull = belt.CFrame:VectorToObjectSpace(belt.AssemblyLinearVelocity)
+	r.pull = pull.X < -0.5 and pull.Z < -0.5 and math.abs(pull.Y) < 1e-3
+	r.bar = bar.Visible and docked ~= nil and docked.X == S.Bar.W and attributes:GetAttribute("HandsBusy") == true
+	r.tip, r.title, r.level, r.speed, r.next = bar.Goal.Text, bar.Title.Text, bar.Medal.Level.Text, bar.Speed.Text, bar.After.Text
 	-- nenhum texto da barra em cima de outro
 	r.crossed = {}
 	local list = {}
@@ -120,8 +147,7 @@ local ok, err = pcall(function()
 			end
 		end
 	end
-	r.still = #told
-	look("barra_parado", screen, 1280, 720)
+	look("barra_subiu", screen, 1280, 720)
 
 	-- 2) a placa: só na própria base; sem dinheiro não chama
 	local function sign() return fxFolder:FindFirstChild("TreadmillSign") end
@@ -132,7 +158,7 @@ local ok, err = pcall(function()
 	Run.Update(snapshot({ Wallet = 10 }))
 	r.poor = alert.Enabled == false and face().Buy.BackgroundColor3 == UIKit.Colors.Track
 	Run.Update(snapshot({ Wallet = 1e9 }))
-	r.rich = alert.Enabled == true and face().Buy.BackgroundColor3 == UIKit.Colors.Buy
+	r.rich = alert.Enabled == false and face().Buy.BackgroundColor3 == UIKit.Colors.Buy -- correndo, só o botão verde
 	r.sign, r.gain, r.price = face().Title.Text, face().Gain.Text, face().Buy:FindFirstChildOfClass("TextLabel").Text
 	r.wantPrice = PanelKit.Money(Rules.TierPrice(2))
 	look("placa", face(), 300, 186)
@@ -143,16 +169,20 @@ local ok, err = pcall(function()
 	r.after, r.wantAfter = face().Buy:FindFirstChildOfClass("TextLabel").Text, PanelKit.Money(Rules.TierPrice(3))
 	mine:SetAttribute("Tier", 2)
 
-	-- 3) andando para o painel: corre parado, avisa o servidor, sobe o +N
+	-- 3) empurrando para o painel: corre igual, parado no lugar; avisa o servidor. Em volta dele, nada escrito
 	_G.Tela.Move = ahead
 	frames(30)
 	task.wait(0.25)
-	r.told = told[1] == true and told[#told] == true
+	r.told = not table.find(told, false)
 	local push = belt.AssemblyLinearVelocity
 	r.push = push:Dot(-ahead) > humanoid.WalkSpeed * 0.7 and math.abs(push.Y) < 1e-3
-	local tag = root:FindFirstChild("StepPop")
-	r.step = tag and tag:FindFirstChild("Text") and tag:FindFirstChild("Text").Text or ""
-	r.wantStep = "+" .. Look.StepPoints(Rules.Rate(2))
+	task.wait(S.LeaveTip.Time) -- (e o "-$" da compra lá de cima, que é da compra, já sumiu)
+	r.loose = {}
+	for _, where in { body, fxFolder } do
+		for _, d in where:GetDescendants() do
+			if d:IsA("BillboardGui") and d.Enabled and d.Name ~= "TreadmillTag" then table.insert(r.loose, d:GetFullName()) end
+		end
+	end
 	r.goal = bar.Goal.Text
 	mine:SetAttribute("Bar", Rules.Need(4) * 0.6)
 	task.wait(0.55)
@@ -178,7 +208,10 @@ local ok, err = pcall(function()
 	local function count(view, name, neon) local n = 0 for _, p in view:GetChildren() do if p.Name == name and (not neon or p.Material == Enum.Material.Neon) then n += 1 end end return n end
 	r.lamps, r.lit, r.wantLit = count(v, "Lamp"), count(v, "Lamp", true), Look.Lit(4) * (count(v, "Lamp") / S.Lamps)
 	r.arrows = count(v, "Arrow")
-	r.tag = v.Shine.TreadmillTag.Step.Text
+	r.tag, r.wantTag = v.Shine.TreadmillTag.Step.Text, "+" .. Look.StepPoints(Rules.Rate(2)) .. "/passo"
+	r.tagOff = v.Shine.TreadmillTag.Enabled == false
+	local beside = viewOf(Locale.T("TREAD_NAME_" .. Look.Stage(60)))
+	r.tagTheirs = beside ~= nil and beside.Shine.TreadmillTag.Enabled
 	r.neighbour = viewOf(Locale.T("TREAD_NAME_" .. Look.Stage(60))) ~= nil
 	local arrow = v:FindFirstChild("Arrow")
 	local was = arrow.Position
@@ -212,23 +245,143 @@ local ok, err = pcall(function()
 	r.spins = (gira.Position - g).Magnitude > 0.05 and math.abs(ray(gira.Position) - ray(g)) < 0.05 and math.abs(gira.Position.Y - g.Y) < 0.01
 	r.bobs = math.abs(sobe.Position.Y - s.Y) > 0.005
 	r.burns = fogo.Transparency < 0.6
+	r.asked, r.bursts = table.concat(asked, ","), bursts
 	task.wait(S.NewTime)
 
-	-- 6) para de lado: a lona para, o servidor sabe; fora dela a barra some
-	_G.Tela.Move = belt.CFrame.LookVector
+	-- 5b) as esteiras refeitas, uma por uma (de mentira: só as peças que mexem): cada peça mexe com ela parada, e mais com alguém correndo;
+	-- partículas e peças soltas em volta; e o efeito do dono (VFX/Esteira_<nome>) entra no lugar das nossas
+	r.remade, r.remadeBad = 0, {}
+	local function remade(stage)
+		local kinds = {}
+		for kind in S.New[stage].Movers do table.insert(kinds, kind) end
+		local model = skin(stage, kinds, true)
+		local parts = model:GetChildren()
+		local home = {}
+		for i, p in parts do home[i] = p.CFrame end
+		task.wait(S.Scan + 0.1)
+		local extra
+		for _, view in fxFolder:GetChildren() do extra = extra or view:FindFirstChild("Extra") end
+		-- quanto cada peça sai do lugar em `n` quadros
+		local function moved(n)
+			local most = {}
+			for _ = 1, n do
+				frames(1)
+				for i, p in parts do
+					most[i] = math.max(most[i] or 0, (p.Position - home[i].Position).Magnitude + p.CFrame.LookVector:Angle(home[i].LookVector) + p.CFrame.UpVector:Angle(home[i].UpVector))
+				end
+			end
+			return most
+		end
+		return parts, extra, moved
+	end
+	local function rates(extra) local sum = 0 for _, d in extra:GetDescendants() do if d:IsA("ParticleEmitter") then sum += d.Rate end end return sum end
+	for stage, new in S.New do
+		root.CFrame = away
+		frames(3)
+		local parts, extra, moved = remade(stage)
+		if not extra then
+			table.insert(r.remadeBad, stage .. " sem efeito")
+			continue
+		end
+		local calm, calmRate = moved(70), rates(extra)
+		root.CFrame = onBelt
+		frames(30)
+		task.wait(S.Scan + 0.1)
+		local run, runRate = moved(70), rates(extra)
+		for i, p in parts do
+			if calm[i] < 0.004 then table.insert(r.remadeBad, stage .. " " .. p.Name .. " parada") end
+			if run[i] < calm[i] * 0.8 then table.insert(r.remadeBad, stage .. " " .. p.Name .. " menos viva correndo") end
+			r.remade += 1
+		end
+		if not (runRate > calmRate) then table.insert(r.remadeBad, stage .. " partículas " .. calmRate .. " > " .. runRate) end
+		local loose, seen = 0, 0
+		for _, p in extra:GetChildren() do if p.Name ~= "Puff" then loose += 1 if p.Transparency < 1 then seen += 1 end end end
+		local want = 0
+		for _, row in new.Loose do want += row.N end
+		if loose ~= want or (want > 0 and seen == 0) then table.insert(r.remadeBad, stage .. " soltas " .. loose .. "/" .. seen .. " de " .. want) end
+	end
+	local shelf = game:GetService("ReplicatedStorage")
+	local vfx = shelf:FindFirstChild("VFX") or Instance.new("Folder")
+	vfx.Name, vfx.Parent = "VFX", shelf
+	local own = Instance.new("Model")
+	own.Name = S.New[5].Effect
+	local middle = Instance.new("Part")
+	middle.Name, middle.Size, middle.Transparency, middle.Parent = "Meio", Vector3.one, 1, own
+	own.PrimaryPart = middle
+	Instance.new("ParticleEmitter").Parent = middle
+	own.Parent = vfx
+	root.CFrame = away
 	frames(3)
-	r.stops = told[#told] == false and belt.AssemblyLinearVelocity.Magnitude < 1e-3
+	local _, extra = remade(5)
+	local mark = extra and extra:FindFirstChild(own.Name)
+	local emitter = mark and mark:FindFirstChildWhichIsA("ParticleEmitter", true)
+	r.ownIdle = emitter ~= nil and emitter.Enabled == false and extra:FindFirstChild("Puff") == nil and (mark.Meio.Position - frame.Position).Magnitude < 0.01
+	root.CFrame = onBelt
+	frames(3)
+	task.wait(S.Scan + 0.1)
+	r.ownRuns = emitter ~= nil and emitter.Enabled
+	own:Destroy()
+	spinner = skin(5, { "Gira", "Fogo", "Sobe" })
+	fogo = spinner:FindFirstChild("Fogo_FF0000_Neon")
+	task.wait(S.Scan + 0.1)
+	frames(3)
+
+	-- 6) andando de lado ou para trás a lona solta, o servidor sabe e o boneco gira livre; soltou ainda em cima, corre de novo
+	local sideways = belt.CFrame.LookVector
+	_G.Tela.Move = sideways
+	frames(3)
+	r.stops = told[#told] == false and belt.AssemblyLinearVelocity.Magnitude < 1e-3 and humanoid.AutoRotate
 	task.wait(S.Scan + 0.1) frames(2)
 	r.fireOff = fogo.Transparency == 1
-	root.CFrame = CFrame.new(-60, 5, -60)
+	r.hint = bar.Goal.Text
+	_G.Tela.Move = -ahead
+	frames(3)
+	r.back = told[#told] == false
+	_G.Tela.Move = Vector3.zero
+	frames(3)
+	r.again = told[#told] == true
+	-- pular sai: um pulo para o lado, e ela não pega de novo sozinha; empurrou para a frente, pega
+	leap:Fire()
+	frames(2)
+	local fly = belt.CFrame:VectorToObjectSpace(root.AssemblyLinearVelocity)
+	r.hop = told[#told] == false and math.abs(fly.Z) > S.Hop.Speed * 0.9 and math.abs(fly.X) < 0.1
+	r.hopSide = fly.Z
+	frames(40)
+	r.stays = told[#told] == false
+	_G.Tela.Move = ahead
+	frames(3)
+	r.recalls = told[#told] == true
+	leap:Fire()
+	frames(3)
+	_G.Tela.Move = Vector3.zero
+	root.CFrame = away
+	frames(3)
 	task.wait(0.3)
-	r.hidden = bar.Visible == false
+	r.hidden = bar.Visible == false and docked == nil and attributes:GetAttribute("HandsBusy") == nil
+	Run.Update(snapshot({ Wallet = 1e15, Treadmill = { Tier = 2, Level = 4, Bar = 10 } }))
+	r.tagBack, r.alertBack = v.Shine.TreadmillTag.Enabled, alert.Enabled
+	-- atravessar de lado não prende; cair em cima e voltar depois de pular, corre
+	local before = #told
+	_G.Tela.Move = sideways
+	root.CFrame = onBelt
+	frames(10)
+	r.crosses = #told == before
+	root.CFrame = away
+	_G.Tela.Move = Vector3.zero
+	frames(3)
+	root.CFrame = onBelt * CFrame.new(0, 4, 0)
+	frames(5)
+	r.air = #told == before
+	root.CFrame = onBelt
+	frames(3)
+	r.returns = told[#told] == true
+	root.CFrame = away
+	frames(3)
 
 	-- 7) no fim: nível máximo e treino máximo, em inglês, com "Menos movimento" e "Gráficos leves"
 	Locale.Set("en")
 	attributes:SetAttribute("LessMotion", true) attributes:SetAttribute("LowGfx", true)
 	root.CFrame = onBelt
-	_G.Tela.Move = ahead
 	local top = Rules.TierPrice(2) and 2 or 1
 	while Rules.TierPrice(top + 1) do top += 1 end
 	local last = 0
@@ -236,13 +389,12 @@ local ok, err = pcall(function()
 	mine:SetAttribute("Level", last) mine:SetAttribute("Tier", top)
 	skin(#Config.Treadmill.Stages, { "Fogo", "Sobe" })
 	Run.Update(snapshot({ Wallet = 1e12, Treadmill = { Tier = top, Level = last, Bar = 0 } }))
-	for _, c in root:GetChildren() do if c.Name == "StepPop" then c:Destroy() end end
 	frames(20)
 	task.wait(0.3)
+	r.topTip = bar.Goal.Text
 	r.last, r.topTitle, r.topSpeed, r.topGoal = last, bar.Title.Text .. " " .. bar.Medal.Level.Text, bar.Speed.Text .. " " .. bar.After.Text, bar.Goal.Text
 	r.topSign = face().Title.Text
 	r.topButton = face().Buy.Visible
-	r.topPop = root:FindFirstChild("StepPop") ~= nil
 	look("barra_maximo", screen, 1280, 720)
 	Run.Level({ level = last, speed = Rules.Speed(last), from = Rules.Speed(last - 1), stage = #Config.Treadmill.Stages })
 	task.wait(0.4)
@@ -285,31 +437,42 @@ def check(result):
         lines.append(("ok     " if ok else "FALHOU ") + text)
 
     row(not get("err"), f"a esteira roda na tela sem erro {get('err') or ''}")
-    row(get("bar") and get("still") == 0, "em cima dela a barra aparece, e parado não avisa o servidor")
-    row(get("hint") == "ANDE PARA O PAINEL PARA CORRER" and get("title") == "ESTEIRA VELHA" and get("level") == "4" and get("speed") == "16,8" and get("next") == "> 17",
-        f"parado, a barra ensina a correr ({get('title')} | {get('level')} | {get('speed')} | {get('next')} | {get('hint')})")
+    row(get("quiet"), "fora dela: nada de barra, nem aviso ao servidor")
+    row(get("auto") and get("bar"), "subiu sem segurar nada: já corre, o servidor é avisado e a barra aparece")
+    row((get("sideways") or 0) > 60 and (get("turned") or 99) < 3 and get("holds"), f"o boneco vira sozinho para o painel (de {get('sideways') or 0:.0f} para {get('turned') or 0:.1f} graus)")
+    row(get("pull"), "e a lona leva ele para o meio")
+    row(get("tip") == "PULE PARA SAIR" and get("title") == "ESTEIRA VELHA" and get("level") == "4" and get("speed") == "16,8" and get("next") == "> 17",
+        f"a barra diz como sair ({get('title')} | {get('level')} | {get('speed')} | {get('next')} | {get('tip')})")
     row(not get("crossed"), f"nada na barra em cima de outra coisa {get('crossed') or ''}")
     row(get("signs") == 1, f"uma placa só, a da própria base ({get('signs')})")
-    row(get("poor") and get("rich"), "a placa só chama (verde e com o !) quando o dinheiro dá")
+    row(get("poor") and get("rich"), "a placa só chama quando o dinheiro dá: verde e, com ele fora da esteira, com o !")
     row(get("sign") == "MELHORAR TREINO" and get("price") == get("wantPrice"), f"a placa diz o que faz e quanto custa ({get('sign')} | {get('gain')} | {get('price')})")
     row(get("bought") and get("after") == get("wantAfter"), f"comprar pela placa manda a mesma compra do painel, e o preço vira o da próxima ({get('after')}, esperado {get('wantAfter')})")
-    row(get("told") and get("repeats"), "andando para o painel o servidor é avisado, e de novo a cada segundo")
+    row(get("told") and get("repeats"), "empurrando para o painel corre igual, e o servidor é avisado de novo a cada segundo")
     row(get("push"), "a lona anula o passo: ele corre parado")
-    row(get("step") == get("wantStep"), f"sobe o ganho do passo ({get('step')}, esperado {get('wantStep')})")
+    row(get("loose") in ([], {}) and get("tagOff") and get("tagTheirs") and get("tagBack") and get("alertBack"), f"correndo, nada escrito em volta dele: nem +N, nem o ! da placa, nem a etiqueta da própria esteira, que voltam quando ele sai (a do vizinho fica) ({get('loose')}, {get('tagOff')}, {get('tagTheirs')}, {get('tagBack')}, {get('alertBack')})")
     row(0.55 < (get("fill") or 0) < 0.65 and "/" in str(get("points")), f"a barra enche até onde o servidor diz ({get('fill')}, {get('points')})")
     row("NÍVEL 6" in str(get("goal")), f"correndo, a barra conta qual é a próxima esteira ({get('goal')})")
     row(get("views") == 2 and get("neighbour"), f"a do vizinho também ganha luzes e nome ({get('views')})")
     row(get("lamps") and get("lit") == get("wantLit"), f"as luzes acesas são as do nível ({get('lit')} de {get('lamps')}, esperado {get('wantLit')})")
     row(get("arrows") == 10 and get("rolls"), "as setas da lona rolam")
-    row("/passo" in str(get("tag")), f"a etiqueta diz quanto treina ({get('tag')})")
+    row(get("tag") and get("tag") == get("wantTag"), f"a etiqueta diz quanto treina ({get('tag')}, esperado {get('wantTag')})")
     row(get("up") == "NÍVEL 5!" and get("upGone"), f"o letreiro de nível aparece e some ({get('up')} | {get('upSpeed')})")
     row(get("new") == "ESTEIRA NEON!" and "Esteira nova" in str(get("newSub")) and get("renamed"), f"a esteira nova tem o letreiro dela ({get('new')} | {get('newSub')})")
     row(get("sounds") == "LevelUp,Legendary", f"os sons pedidos ({get('sounds')})")
     row(get("spins") and get("bobs") and get("burns"), f"as peças se mexem: gira no eixo {get('spins')}, sobe {get('bobs')}, fogo {get('burns')}")
-    row(get("stops") and get("fireOff"), "andando de lado a lona para, o fogo apaga e o servidor é avisado")
+    row(get("asked") == "EsteiraNivel,EsteiraTroca" and (get("bursts") or 0) >= 6, f"subir de nível: primeiro o efeito do dono, se existir, e senão o nosso ({get('asked')}, {get('bursts')} punhados)")
+    row((get("remade") or 0) >= 15 and not get("remadeBad"), f"nas esteiras refeitas cada peça mexe parada, e mais correndo ({get('remade')} peças) {get('remadeBad') or ''}")
+    row(get("ownIdle") and get("ownRuns"), "o efeito do dono entra no lugar do nosso, no meio da esteira, e só liga com alguém correndo")
+    row(get("stops") and get("back") and get("fireOff"), "andando para o lado ou para trás a lona solta, o fogo apaga e o servidor é avisado")
+    row(get("again") and get("hint") == "SOLTE O CONTROLE E CORRA!", f"soltou ainda em cima, corre de novo ({get('hint')})")
+    row(get("hop"), f"pular sai da esteira, com um pulo para o lado ({get('hopSide')})")
+    row(get("stays") and get("recalls"), "depois do pulo ela só pega de novo se empurrar para a frente")
+    row(get("crosses") and get("air"), "quem atravessa de lado, ou passa por cima no ar, não é agarrado")
+    row(get("returns"), "saiu e voltou: corre sozinho de novo")
     row(get("hidden"), "fora da esteira a barra some")
     row(get("last") == 80 and "DRAGON TREADMILL" in str(get("topTitle")) and get("topGoal") == "TOP SPEED!", f"no nível máximo, em inglês ({get('topTitle')} | {get('topSpeed')} | {get('topGoal')})")
-    row(get("topSign") == "TRAINING MAXED OUT" and get("topButton") is False and get("topPop") is False, "no máximo a placa não vende mais nada e o +N para")
+    row(get("topSign") == "TRAINING MAXED OUT" and get("topButton") is False, "no máximo a placa não vende mais nada")
     row(get("topNew") == "DRAGON TREADMILL!", "com menos movimento o letreiro também aparece")
     row(get("gone") and get("left") == 1, f"sem a esteira, a placa e as luzes dela somem (sobra a do vizinho: {get('left')})")
     errors = [q["text"][:220] for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[Treadmill", q["text"])]

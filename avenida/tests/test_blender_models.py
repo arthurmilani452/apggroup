@@ -834,7 +834,8 @@ def test_boat_shells_closed_and_facing_out():
 
 def test_every_model_shell_faces_out():
     """Em TODO modelo do build_all.SCRIPTS cada peça fechada (ilha de malha fechada) tem volume com sinal positivo (as
-    faces para fora): o Roblox só desenha a frente da face, então uma bolinha virada do avesso aparece oca ou some."""
+    faces para fora): o Roblox só desenha a frente da face, então uma bolinha virada do avesso aparece oca ou some.
+    O contorno das peças dos golpes (GolpesPecas) fica de fora: ali a casca do avesso é de propósito, só a beirada aparece, que é o traço de tinta."""
     pytest.importorskip("bpy")
     sys.path.insert(0, BLENDER)
     import importlib
@@ -858,7 +859,8 @@ def test_every_model_shell_faces_out():
                         vs = [v.co for v in f.verts]
                         for k in range(1, len(vs) - 1):
                             vol += vs[0].dot(vs[k].cross(vs[k + 1])) / 6
-                    if vol <= 0:
+                    ink = script == "GolpesPecas" and g["label"] == "Contorno"
+                    if vol <= 0 and not ink:
                         bad.append((m.name, g["label"], round(vol, 4)))
     assert bad == [], f"{len(bad)} peças viradas do avesso: {bad}"
 

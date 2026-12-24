@@ -4,8 +4,8 @@
 	      Smoke      o braço rola a bomba, ela estoura e a nuvem fica Seconds s
 	      Banana     o braço larga a casca (a casca no chão é do servidor)
 	      Slip       o policial ou segurança (Model) escorrega, fica caído e levanta em Seconds s; a casca voa
-	      SkateOn / SkateOff / SkateFall   o impulso ao subir, e a queda no golpe (o skate voa). Andar em cima dele, com o corpo
-	                 tombando nas curvas e o risco atrás, segue o atributo Skate do personagem (vale para quem entrou no meio)
+	      SkateOn / SkateOff / SkateFall   o pulo para cima dele, e a queda no golpe (o skate voa). Andar (a remada, a curva, a manobra no pulo:
+	                 SkateFX) e o risco atrás seguem o atributo Skate do personagem (vale para quem entrou no meio)
 	      HideIn / HideOut     o pulo para dentro da lixeira ou do arbusto (Place), que treme; e a saída
 	      SewerIn / SewerOut   a tampa desliza e ele pula no buraco; na saída (To) ela salta e ele sai de braços para cima
 	      Escaped    a comemoração
@@ -28,6 +28,7 @@ local EscapeFxRules = require(Shared:WaitForChild("EscapeFxRules"))
 local StoreRules = require(Shared:WaitForChild("StoreRules"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local SkateFX = require(script.Parent:WaitForChild("SkateFX"))
 
 local EscapeFX = {}
 
@@ -38,7 +39,7 @@ type Notice = { Kind: string, At: Vector3, To: Vector3?, Seconds: number?, Place
 
 local X = Config.FX.Escape
 local localPlayer = Players.LocalPlayer
-local riding: { [Model]: () -> () } = {}
+local riding: { [Model]: { Stop: () -> (), Ride: SkateFX.Ride? } } = {}
 local warned: { [string]: boolean } = {}
 
 local function lowGfx(): boolean
@@ -140,10 +141,10 @@ end
 ---------------------------------------------------------------------
 
 local function stopRide(model: Model)
-	local stop = riding[model]
-	if stop then
+	local now = riding[model]
+	if now then
 		riding[model] = nil
-		stop()
+		now.Stop()
 	end
 end
 
@@ -152,6 +153,7 @@ local function startRide(model: Model)
 	if riding[model] or not root then
 		return
 	end
+	local ride = SkateFX.Ride(model) -- o boneco antigo (R6) não tem: fica a pose parada, que só tomba na curva
 	-- o tombo na curva: a velocidade com que o rumo muda, alisada
 	local function heading(): number
 		local look = root.CFrame.LookVector
@@ -173,13 +175,31 @@ local function startRide(model: Model)
 			end
 			return lean
 		end,
+		pose = if ride then ride.Pose else nil,
 	})
 	FX.Play("SkateTrail", model, { on = true })
-	riding[model] = function()
-		if stop then
-			stop()
-		end
-		FX.Play("SkateTrail", model, { on = false })
+	riding[model] = {
+		Ride = ride,
+		Stop = function()
+			if stop then
+				stop()
+			end
+			if ride then
+				ride.Stop()
+			end
+			FX.Play("SkateTrail", model, { on = false })
+		end,
+	}
+end
+
+-- joga a prancha no chão e pula em cima (o ID do dono e o boneco antigo tocam o clipe)
+local function hopOn(model: Model)
+	startRide(model)
+	local ride = riding[model] and riding[model].Ride
+	if ride and not BodyAnim.HasId("SkateOn", model) then
+		ride.Mount()
+	else
+		BodyAnim.Play(model, "SkateOn")
 	end
 end
 
@@ -287,8 +307,7 @@ end
 function kinds.SkateOn(data)
 	FX.Sound("Skate", data.At)
 	if data.Model then
-		startRide(data.Model) -- por baixo do pulo: quando ele acaba, a pose de andar já está lá
-		BodyAnim.Play(data.Model, "SkateOn")
+		hopOn(data.Model)
 	end
 end
 
@@ -443,9 +462,14 @@ function EscapeFX.Start()
 		if conns[player] then
 			conns[player]:Disconnect()
 		end
+		local born = false -- quem entrou no meio já está andando: não sobe de novo
 		local function refresh()
 			if character:GetAttribute("Skate") == true then
 				startRide(character)
+				local ride = riding[character] and riding[character].Ride
+				if ride and born then
+					ride.Mount() -- depois da queda o servidor devolve o skate sem avisar: ele sobe de novo
+				end
 			else
 				stopRide(character)
 			end
@@ -459,6 +483,7 @@ function EscapeFX.Start()
 		task.spawn(function()
 			character:WaitForChild("HumanoidRootPart", 10)
 			refresh()
+			born = true
 		end)
 	end
 	local function onPlayer(player: Player)

@@ -5,7 +5,7 @@
 	  TreadmillScreen). O Plots.Rebuild refaz o Built e chama Treadmill.OnPlot(dono): a esteira nova é ligada (a lona guardada
 	  com o dono, parada, e o estado publicado no modelo).
 	- A cada Config.Treadmill.CheckEvery, Step(jogador, dt) para cada jogador com esteira: um raio para baixo da raiz (só nas
-	  lonas) diz em cima de qual lona ele está. Andando (Humanoid.MoveDirection de pelo menos MinMove) em cima da PRÓPRIA lona
+	  lonas) diz em cima de qual lona ele está. Correndo (a tela dele avisa; subiu, já corre sozinho) em cima da PRÓPRIA lona
 	  (TreadmillRules.Running), a barra enche TreadmillRules.Fill(tier, dt); cada nível novo vai para o save
 	  (data.Treadmill; o Main salva a cada 60 s e na saída), a velocidade para o personagem (Economy.applyMovement) e o Event
 	  "TreadmillLevel" { level, speed } para a tela dele (o aviso "Velocidade +0,2!"). Os outros podem subir na lona de
@@ -18,6 +18,8 @@
 	- A esteira fica do lado de fora do muro, à vista de todos. Quem corre na própria não leva golpe, tiro nem empurrão de outro jogador, e
 	  também não bate (Training; a regra é do CombatRules.CanHit: quem carrega o malote ou foi visto roubando não ganha isso). Quem sobe na
 	  de outra pessoa lê um aviso curto: de quem ela é e onde fica a dele (remind).
+	- Os mini-jogos (PULA! e PEGA!) são do Game/TreadmillReferee: a cada passo ele diz quantos segundos de corrida os acertos valem, e a barra
+	  ganha os dois juntos.
 	- O nível muda a cara (Shared/TreadmillLook): passou para a próxima das 15, PlotBuilder.SkinTreadmill troca só o modelo.
 	- A tela do painel é da tela de cada jogador (WorldSigns, no idioma dele): o servidor publica no modelo Treadmill os
 	  atributos Tier, Level e Bar (a barra do nível de agora, em centésimos) e os acerta a cada passo (a esteira comprada no
@@ -40,6 +42,7 @@ local TreadmillLook = require(ReplicatedStorage.Shared.TreadmillLook)
 local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
 local PlotBuilder = require(script.Parent.PlotBuilder)
 local Registry = require(script.Parent.Registry)
+local TreadmillReferee = require(script.Parent.TreadmillReferee)
 
 local Treadmill = {}
 
@@ -110,6 +113,7 @@ local function unhook(player: any)
 		return
 	end
 	hooks[player] = nil
+	TreadmillReferee.Drop(player)
 	ownerOf[hook.belt] = nil
 	setAttr(hook.model, "Running", false)
 	refreshParams()
@@ -227,16 +231,17 @@ function Treadmill.Step(player: any, dt: number)
 		running = TreadmillRules.Running(moveSize(player, humanoid), owner ~= nil, owner ~= nil and owner == player)
 	end
 	setAttr(hook.model, "Running", running)
-	if running then
+	local from = TreadmillRules.LevelOf(data)
+	local won = TreadmillReferee.Step(player, hook.model, running, TreadmillRules.Need(from) == nil) -- os acertos do mini-jogo
+	if running or won > 0 then
 		local tread = treadOf(data)
-		local seconds = math.clamp(if type(dt) == "number" and dt == dt then dt else 0, 0, MAX_STEP)
-		local from = TreadmillRules.LevelOf(data)
-		seconds *= if Registry.Store and Registry.Store.Train then Registry.Store.Train(player) else 1 -- o passe TREINO 2x
-		if TreadmillRules.Add(tread, TreadmillRules.Fill(TreadmillRules.TierOf(data), seconds)) > 0 then
+		local ran = if running then math.clamp(if type(dt) == "number" and dt == dt then dt else 0, 0, MAX_STEP) else 0
+		local twice = if Registry.Store and Registry.Store.Train then Registry.Store.Train(player) else 1 -- o passe TREINO 2x
+		if TreadmillRules.Add(tread, TreadmillRules.Fill(TreadmillRules.TierOf(data), (ran + won) * twice)) > 0 then
 			levelUp(player, data, hook, from)
 		end
-		if Registry.Missions then
-			Registry.Missions.Run(player, seconds)
+		if Registry.Missions and ran > 0 then
+			Registry.Missions.Run(player, ran * twice)
 		end
 	end
 	publish(hook, data)
@@ -244,11 +249,13 @@ end
 
 function Treadmill.OnPlayerRemoving(player: Player)
 	unhook(player)
+	TreadmillReferee.Forget(player)
 	told[player] = nil
 end
 
 function Treadmill.Init()
 	Registry.Remotes.TreadmillRun.OnServerEvent:Connect(Treadmill.OnRun)
+	Registry.Remotes.TreadmillPlay.OnServerEvent:Connect(TreadmillReferee.OnPress)
 	task.spawn(function()
 		while true do
 			local dt = task.wait(Config.Treadmill.CheckEvery)

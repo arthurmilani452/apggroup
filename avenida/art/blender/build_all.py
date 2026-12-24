@@ -20,7 +20,7 @@ import lowpoly as lp  # noqa: E402
 SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola",
            "Malote", "Decodificador", "Travas", "Cofre", "Caixa", "Macarico", "Ventosa", "SacoAreia", "Gota", "PanoMagico", "VaraPesca", "NotaChao",
            # modelos do mapa (fase 3): peça Pivot na origem, no chão
-           "Vulcao", "Arvores", "Carros", "Rua", "Interiores", "Itens", "Montanhas", "Casas", "Barcos", "Marcos", "Trampolim", "Praia", "CasasBase", "Natureza", "Fachadas", "Construcoes", "Portas", "Neon", "Praca", "Bases", "Esteiras", "Maquinas", "Bichinhos", "Tirolesa", "Mar", "Obras", "Sinalizacao", "DetalhesParede", "Enfeites", "DesertoPraca", "Museu",
+           "Vulcao", "Arvores", "Carros", "Rua", "Interiores", "Itens", "Montanhas", "Casas", "Barcos", "Marcos", "Trampolim", "Praia", "CasasBase", "Natureza", "Fachadas", "Construcoes", "Portas", "Neon", "Praca", "Bases", "Esteiras", "EsteirasNovas", "EsteirasNovas2", "Maquinas", "Bichinhos", "Tirolesa", "Mar", "Obras", "Sinalizacao", "DetalhesParede", "Enfeites", "DesertoPraca", "Museu",
            # as entradas das zonas e o tapume do fim da avenida (letras 3D por idioma: Letras3D.py)
            "Entradas",
            # a rua de cada zona: os postes, o que cruza a avenida no alto e a peça única de cada uma
@@ -57,8 +57,15 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Clima",
            # a casa por dentro (Shared/HomeLayout): os níveis 3 e 4, o pedestal dos troféus e as pilhas de dinheiro
            "CasaDentroB",
+           # as peças dos golpes: as luas, a estrela, o anel do chão, a poeira, o raio, o passarinho e a sola
+           "GolpesPecas",
            # o povo da rua: as peças do corpo, que todos dividem, e o modelo de cada pessoa (soldado no R15)
-           "Pedestres"]
+           "Pedestres",
+           # o portão das bases: as duas folhas que abrem e o cadeado mascarado
+           "Portoes"]
+
+# os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
+MOVES = ["Golpes", "Manobras"]
 
 STATS = os.path.join(lp.OUT, "models.json")
 SHEET = os.path.join(HERE, "preview.jpg")
@@ -92,6 +99,11 @@ def main(argv):
     if os.path.exists(STATS):
         with open(STATS, encoding="utf-8") as f:
             old = {row["name"]: row for row in json.load(f)}
+    for script in MOVES:
+        if not argv or any(a.lower() == script.lower() for a in argv):
+            importlib.import_module(script).main()
+    if argv and not wanted:
+        return
     for script in wanted:
         module = importlib.import_module(script)
         for row in lp.run(module.build):

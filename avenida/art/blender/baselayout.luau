@@ -137,6 +137,7 @@ local out = {
 		Sink = Look.Sink,
 		FloorTop = Look.FloorTop,
 		GateWidth = Look.GateWidth,
+		GateLeaf = Look.GateLeaf,
 		FenceHeight = heights,
 		Fence = Look.Fence,
 		Machine = Look.Machine,

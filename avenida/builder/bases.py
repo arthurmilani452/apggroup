@@ -52,6 +52,8 @@ YARD = dict(
     lamps=[(5.7, 26.4), (-5.7, 26.4), (5.7, 0.6), (-5.7, 0.6)],
 )
 TRIS = dict(Cerca1=1000, Cerca2=1000, Cerca3=1000, Farm=330, Esteira=560, LinhasBase=160, Quintal2=3400, PalcoEsteira=1800)
+PORTAO_TRIS = dict(Portao1=1150, Portao2=1400, Portao3=1450)  # as folhas do portão de cada cercado (art/blender/Portoes.py), como desenhadas; entra uma por base
+PORTAO_VELHO = {1: 210, 2: 186, 3: 247}  # o portão desenhado na Cerca<n> (peças Portao_): o PlotBuilder tira, então não conta no peso
 ESTEIRA_TRIS = 8300  # cada uma das 15 esteiras dos níveis (art/blender/Esteiras.py), como desenhada; no mapa entra uma por base
 MAQUINA_TRIS = 16500  # cada uma das 15 máquinas de dinheiro dos níveis (art/blender/Maquinas.py), como desenhada; no mapa entra uma por base
 LONGE_TRIS = 3300  # o que sobra de uma esteira ou máquina de nível vista de longe: o miúdo (as peças Perto) some da tela (Shared/CullRules.Near, BaseNear)

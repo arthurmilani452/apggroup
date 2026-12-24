@@ -452,16 +452,7 @@ local function refreshDoor(index: number, st: State, security: number, force: bo
 	end
 end
 
--- aberto: quase transparente (guarda a transparência de cada peça na primeira vez)
-local function fadeGatePart(part: BasePart, open: boolean)
-	local base = part:GetAttribute("BaseTransparency")
-	if type(base) ~= "number" then
-		base = part.Transparency
-		part:SetAttribute("BaseTransparency", base)
-	end
-	part.Transparency = if open then math.max(base :: number, Config.Gate.OpenTransparency) else base :: number
-end
-
+-- a passagem é a colisão da peça Gate; as folhas escancarando, a torta e o cadeado voando são da tela de cada um (GateFX, pelo atributo Open)
 local function showGate(index: number, open: boolean)
 	local gate = builtPart(index, "Gate")
 	if not gate then
@@ -469,13 +460,6 @@ local function showGate(index: number, open: boolean)
 	end
 	gate.CanCollide = not open
 	gate.CanQuery = not open -- tiro passa pelo vão aberto (CanQuery só desliga com CanCollide desligado)
-	fadeGatePart(gate, open)
-	-- grades, tábuas e cadeado do portão (PlotBuilder: filhos da peça Gate) somem junto
-	for _, d in gate:GetDescendants() do
-		if d:IsA("BasePart") then
-			fadeGatePart(d, open)
-		end
-	end
 	gate:SetAttribute("Open", open)
 end
 

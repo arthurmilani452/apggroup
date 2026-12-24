@@ -31,7 +31,7 @@ import plaza  # noqa: E402
 from decor import OVERLAY  # noqa: E402
 from test_builder import PART_CLASSES, _attrs, _corners, _kids, _name, _pos, _prop, _size, _walk  # noqa: E402
 
-RUNTIME = ("Cerca1", "Cerca2", "Cerca3", "Farm") + tuple(f"{kind}{n}" for kind in ("Esteira", "Maquina") for n in range(1, 16))  # o PlotBuilder troca na hora
+RUNTIME = ("Cerca1", "Cerca2", "Cerca3", "Portao1", "Portao2", "Portao3", "Farm") + tuple(f"{kind}{n}" for kind in ("Esteira", "Maquina") for n in range(1, 16))  # o PlotBuilder troca na hora
 EPS = 1e-3
 
 
@@ -506,7 +506,7 @@ def test_junk_pile_and_its_cars_moved_together():
 def test_bases_models_stats():
     """models.json: Cerca1..3, Farm, Esteira e LinhasBase do Bases.py, com a Pivot, no limite enxuto de cada um
     (bases.TRIS: as bases contam 7 vezes no orçamento por vista), peças <Rótulo>_<RRGGBB>[_<Material>] e os rótulos que o
-    PlotBuilder procura: Portao (as folhas do portão viram filhas da peça Gate), Tela (o alambrado, translúcida), Rolo e
+    PlotBuilder procura: Portao (o portão desenhado na cerca, que sai: as folhas são o Portao<n>), Tela (o alambrado, translúcida), Rolo e
     Nota (as peças que se mexem da Farm, no ponto e no eixo do Config) e Linha (repintada pela âncora)."""
     stats = _rows()
     moving = _layout()["look"]["Machine"]["Moving"]
@@ -755,6 +755,12 @@ def test_preview_bases_carry_the_runtime_models(tmp_path):
     plots = {p["index"]: p for p in data["plots"]}
     fences = sorted(p["fence"] for p in plots.values() if p["fence"] > 0)
     assert sorted(int(s["name"][5:]) for n in ("Cerca1", "Cerca2", "Cerca3") for s in by.get(n, [])) == fences
+    # as folhas do portão de cada cercado, no lugar do portão desenhado na cerca; a base invadida, com ele arrombado
+    assert sorted(int(s["name"][6:]) for n in (1, 2, 3) for s in by.get(f"Portao{n}", [])) == fences
+    assert all(s["alphas"]["Portao"] == 1 for n in (1, 2, 3) for s in by.get(f"Cerca{n}", []))
+    broken = [s for n in (1, 2, 3) for s in by.get(f"Portao{n}", []) if s.get("moves")]
+    assert [s["model"].split("/")[0] for s in broken] == [f"Plot{p['index']}" for p in plots.values() if p["open"]]
+    assert {m["label"] for m in broken[0]["moves"]} >= {"FolhaE", "FolhaD", "PertoE", "PertoD", "PertoCadeado", "PertoArgola"}
     # a máquina de dinheiro: uma por base, a do nível dela (as pequenas só entram sem o modelo grande)
     assert "Farm" not in by and sorted(int(s["name"][7:]) for s in data["swaps"] if s["name"].startswith("Maquina")) == sorted(p["farm"] for p in plots.values())
     assert sum(len(by.get(f"Esteira{n}", [])) for n in range(1, 16)) == len(plots)

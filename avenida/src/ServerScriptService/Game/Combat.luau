@@ -489,8 +489,10 @@ local function applyHit(attacker: Player, attackerRoot: BasePart, weaponId: stri
 		hit = ok and counted == true
 	end
 	if hit then
-		-- no carro-forte bate muita gente ao mesmo tempo: By = só a tela de quem bateu treme
-		effect("Hit_" .. (def.HitFx or weaponId), target.point, if target.kind == "truck" then { By = attacker.UserId, Truck = true } else nil)
+		-- by e on: quem e em quem, só para o desenho. No carro-forte bate muita gente ao mesmo tempo: By = só a tela de quem bateu treme
+		effect("Hit_" .. (def.HitFx or weaponId), target.point, if target.kind == "truck"
+			then { By = attacker.UserId, Truck = true, by = attacker.Character, on = target.instance }
+			else { by = attacker.Character, on = target.instance })
 	end
 	return hit
 end
@@ -574,9 +576,9 @@ local function doRanged(player: Player, character: Model, root: BasePart, weapon
 
 	local from = muzzlePosition(player, weaponId, origin)
 	if weaponId == "Chinelo" then
-		effect("Throw", from, { to = endPoint, weapon = weaponId }) -- o chinelo "volta para a mão": a ferramenta fica
+		effect("Throw", from, { to = endPoint, weapon = weaponId, by = character }) -- o chinelo "volta para a mão": a ferramenta fica
 	else
-		effect("Tracer", from, { to = endPoint, weapon = weaponId })
+		effect("Tracer", from, { to = endPoint, weapon = weaponId, by = character })
 	end
 
 	if result then

@@ -19,6 +19,9 @@ local BodyClips = luau.load(fs.readFile("avenida/src/ReplicatedStorage/Shared/Bo
 for name, clip in luau.load(fs.readFile("avenida/src/ReplicatedStorage/Shared/DanceClips.luau"))() :: any do
 	BodyClips.Clips[name] = clip -- as danças da loja (o StoreFX faz o mesmo no jogo)
 end
+for name, clip in luau.load(fs.readFile("avenida/src/ReplicatedStorage/Shared/BeltClips.luau"))() :: any do
+	BodyClips.Clips[name] = clip -- os mini-jogos da esteira (o TreadmillGames também)
+end
 local rig = serde.decode("json", fs.readFile(HERE .. "boneco_r15.json")) :: any
 
 type CF = { number } -- x, y, z e a matriz por linhas, como o CFrame:GetComponents()

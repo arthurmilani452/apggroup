@@ -325,7 +325,7 @@ A cada **10 minutos**, pelo relógio do servidor, um carro-forte sai do portão 
 | 10 | Bazuca de Grana | área (raio 12) | 140 | 120 | 3,0 s | nocauteia em área | $250M + Planta (Museu) | depois |
 
 - Compra no **Ferro-Velho** da praça. A Planta é consumida na compra.
-- Todas as armas compradas ficam com o jogador para sempre e aparecem na barra de ferramentas.
+- Todas as armas compradas ficam com o jogador para sempre, penduradas no cinto do ladrão, embaixo da tela.
 - O Soco é a mão vazia: clicar sem ferramenta equipada dá soco **(decisão minha)**.
 
 ### 9.2 Estrelas
@@ -389,6 +389,7 @@ No teste essas melhorias são **compradas** no painel da base. A esteira de trei
   - Um minuto antes do escudo de novato acabar, um aviso sugere comprar um pistão.
   - **Começo mais rápido (24/12/2026):** até a primeira entrega, quem é novo corre a 30 (a palavra TURBO aparece do lado da velocidade; com o malote, 22,5) e segue 20 notas no chão até a Pastelaria, de $2 cada ($40, uma vez por save). O primeiro roubo cai de uns 41 s para uns 30 s depois de entrar. Depois da entrega, a velocidade volta à da esteira e nada mais muda.
 - **Missões do dia (24/12/2026, ideia aprovada pelo dono, ainda não publicadas):** três por dia, numa segunda aba do celular do jogo (GOLPES e MISSÕES; nenhum botão novo na tela). São papéis presos no quadro com fita, cada um com o apelido, o desenho, a barra e o prêmio: Passa o troco! (caixa 3 vezes), Pastel pra viagem (2 itens da vitrine), Embaixo do colchão (levar dinheiro para a base), Foi o caramelo! (despistar a polícia), Queima a coxinha (60 s de esteira) e Faz um puxadinho (melhorar a base). Cada uma paga 2 minutos da máquina de dinheiro da pessoa; as três juntas dão também o Kit malandro (1 fumaça e 1 banana). Trocam à meia-noite de Brasília; o prêmio pronto que ninguém pegou entra sozinho na próxima visita (A VÓ GUARDOU!). Só começam depois do tutorial.
+- **Esteira que corre sozinha, com mini-jogos (24/12/2026, pedido do dono e dos jogadores, ainda não publicada):** subiu na sua esteira, o boneco já corre, sem segurar nada; pular ou andar para o lado sai. Uns 12 segundos depois vem um mini-jogo em 3D em cima da lona, e depois um a cada 35 a 40 segundos, revezando. No **PULA!** vêm cone de obra, chinelo gigante, casca de banana e o caramelo dormindo (ninguém machuca o bicho: ele acorda e vai embora pulando). No **PEGA!** vêm notas, moedas e coxinha em três faixas, e boletos bravos para desviar. Um placar de lâmpadas sobe num poste da própria esteira, mostra a palavra com o 3, 2, 1, depois a conta (3/6) e o PERFEITO!, e desce; é a única coisa escrita em volta de quem corre. Quem acerta tudo ganha 3,5 segundos de corrida (no máximo uns 10% a mais por hora); quem erra tropeça e continua. Sem Robux, sem dinheiro de prêmio e sem castigo. O tempo de cada nível, os preços e a velocidade não mudaram.
 - **Cartão LADRÃO FIEL:** um carimbo por dia em que a pessoa entra, sete por cartão, e no 7º um decodificador Raro. Faltar não zera. Só começa em 7 de janeiro, quando o presente do Ladrão Noel acaba: os dois nunca saem juntos.
 - **Celular:** botões grandes para atacar e para o prompt. Os painéis cabem em tela de celular deitado.
 - **Idiomas:** português e inglês, escolhidos pelo idioma do jogador, como no Zona Zero. O servidor manda chaves de texto, não frases.
@@ -502,6 +503,7 @@ A paleta muda para a do Avenida: painel azul-marinho escuro, dinheiro dourado, a
   - Um marcador de animação "hit" sincroniza o som e o efeito com o quadro do golpe.
   - **Atenção:** animação só toca se for publicada pela mesma conta ou grupo dono do jogo. É tarefa do dono, e os IDs vão para o `Config`.
   - Sem os IDs, o código usa as animações padrão do Roblox mais um balanço da arma feito por tween.
+  - **24/12 (estudo):** cada arma tem o seu jeito de sacar, segurar, bater (três golpes) e derrubar. Os golpes vêm do Blender (`WeaponClips`) e o jogo toca com o `WeaponFX` e o `KnockFX`. Um ID do dono continua ganhando (`docs/animacoes-do-dono.md`, parte 4).
 
 ### 13.5 Cutscenes
 As cutscenes são feitas com a câmera do Roblox: câmera em modo Scriptable, um caminho de pontos animado com TweenService, faixas pretas em cima e embaixo e um botão Pular. Ficam no código, sem vídeo. Reaproveita a câmera de suspense do ovo chocando do Steal a Critter.

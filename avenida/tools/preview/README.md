@@ -198,7 +198,7 @@ node avenida/tools/preview/render.mjs /tmp/m.json /tmp/clima --clima zona1 praia
 O `export.py` monta as 7 bases com o `PlotBuilder` **embutido no lugar** (o mesmo código que o servidor roda,
 no Lune, por `plots.luau`), cada terreno num nível: 1 Barraco sem cerca, 2 Casa de Madeira com cerca de madeira,
 3 Casa de Tijolo com alambrado, 4 Sobrado com muro e farm 10, 5 a 7 misturados, e o 6 **sendo invadido** (porta
-girada, travas recolhidas e portão quebrado, com as contas do `Invasion`). `--sem-bases` deixa os terrenos
+girada, travas recolhidas e portão arrombado, com as contas do `Invasion` e do `GateRules`). `--sem-bases` deixa os terrenos
 vazios. Um lugar antigo (outro `PlotBuilder`) também serve: é assim que sai a foto "antes".
 
 ```sh
@@ -244,6 +244,36 @@ python3 avenida/tools/preview/abertura.py /tmp/m.json /tmp/empe 6:1.6 --tamanho=
 É estudo de composição: os bonecos são de peças redondas e a luz é a da prévia. Por baixo ele usa o `render.mjs --quadros=<arquivo.json>`, que
 monta o mapa uma vez só e tira uma foto por quadro (o formato está no `main.js`, em "quadros de cena"). A prova no motor é o
 `avenida/tools/smoke/entrada_check.py --cena`.
+
+### O portão da base
+
+`portao.py` desenha o portão abrindo, fechando e sendo arrombado: a tela de verdade (`GateFX`, com as pessoas e o relógio de mentira do
+`telaportao.luau`, o mesmo do `portao_tela_spec`) diz o ângulo de cada folha e onde está o cadeado.
+
+```sh
+python3 avenida/tools/preview/portao.py /tmp/m.json /tmp/portao                    # fechado, abrindo, aberto e arrombado, nos três cercados
+python3 avenida/tools/preview/portao.py /tmp/m.json /tmp/portao --filme --fps=20    # o filme, com os sons do jogo
+```
+
+A prova no motor é o `avenida/tools/smoke/portao_check.py`.
+
+### As armas na mão
+
+`golpes.py` tira as fotos e faz o filme de estudo dos golpes: sacar, os golpes A, B e C e o nocaute de cada arma, num policial, na Praia. O
+`armas.luau` faz as contas com o `WeaponMoves` e o `HitShow` de verdade (as mesmas poses, luas, estrelas e poeiras que o jogo desenha) e mistura as
+camadas como o `BodyAnim`; a arma e as peças são as do Blender (`art/blender/out`).
+
+```sh
+python3 avenida/tools/preview/golpes.py /tmp/m.json /tmp/armas --folha                      # armas.jpg: hoje x novo, uma linha por arma
+python3 avenida/tools/preview/golpes.py /tmp/m.json /tmp/armas --filme                      # armas.mp4: de lado e na câmera de quem joga, com os sons do jogo
+python3 avenida/tools/preview/golpes.py /tmp/m.json /tmp/armas --fotos Chinelo              # os quadros de uma arma
+python3 avenida/tools/preview/golpes.py /tmp/m.json /tmp/armas --instantes=A-0.02,C+0.03T,K+0.4 Soco  # segundos em volta da pancada; T = por trás
+python3 avenida/tools/preview/golpes.py /tmp/m.json /tmp/armas --pecas                      # as peças do golpe, uma por uma
+```
+
+`--fundo=<pasta>` guarda as fotos do mapa atrás de cada tomada: na segunda vez só os bonecos são desenhados (`render.mjs --atores`). Os movimentos
+nascem no Blender (`art/blender/Golpes.py` escreve o `Shared/WeaponClips.luau`). É estudo: o boneco é de blocos. A prova no motor é o
+`avenida/tools/smoke/armas_check.py`.
 
 ## Arquivos
 

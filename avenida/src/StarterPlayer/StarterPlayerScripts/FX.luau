@@ -6,6 +6,7 @@
 	                               e apaga depois; senão usa a versão em código abaixo
 	  • FX.Sound(name, pos?, volume?, speed?) - toca Config.Sounds[name] (sem ID = mudo)
 	  • FX.Puff(at, kind, share?) - um punhado de partículas (vapor, faísca, poeira)
+	  • FX.SkateTrail(model, on) - o risco do skate que já está ligado para de nascer (no pulo) e volta (no chão)
 	Todo efeito também toca o som do nome e dá uma tremida pequena se acontece perto do jogador (Config.FX.ShakeRange).
 	"Gráficos baixos" (atributo LowGfx do jogador): não cria partículas nem luzes; mantém sons, estrelas, balões e anéis (e o
 	farol da sirene sem luz).
@@ -14,6 +15,8 @@
 	SewerBurst e SkateTrail.
 	Corpo (F-7, o BodyAnim toca): Swing é o golpe de outro jogador (quem ataca já viu o seu na hora do clique); o Hit_Guard faz o
 	segurança mais perto bater; o Dizzy balança o segurança tonto (o dos jogadores segue o atributo Knocked, no BodyAnim).
+	Armas: Swing, Throw, Tracer e Hit_<arma> passam antes pelo FX.Weapon (WeaponFX.On, que o ClientMain põe aqui): ele desenha o de cada
+	arma quando ela chega no alvo. O que está aqui é o desenho simples, para quando ele não cuida.
 	Sirene (parte D, Task 9): as luzes da loja ficam vermelhas pelo alarme e voltam, um farol gira em cima da peça Alarm e
 	FX.AlarmedShops() diz as lojas com alarme (a borda vermelha da tela de quem está dentro, ShopAlarmEdge); veja o Siren abaixo.
 	Segurando E (parte D, Task 8): o RobberyFX pede o Tchaching a cada quarto, a Gaveta quando ela abre e as Notas (as notas voando da
@@ -46,6 +49,7 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 
 local FX = {}
+FX.Weapon = nil :: ((string, any, any) -> boolean)? -- quem desenha as armas (WeaponFX.On); true = ele cuida deste aviso
 
 local player = Players.LocalPlayer
 local F = Config.FX
@@ -1694,6 +1698,20 @@ end
 
 -- o risco atrás do skate: extra.on = true liga no personagem, false desliga. O modelo VFX/SkateTrail (se existir) fica ligado atrás dele
 local trails: { [Instance]: { Instance } } = setmetatable({}, weak) :: any
+
+-- no ar ele não nasce: a fita em pé, entre a câmera e quem cai do pulo, vira um paredão de luz na cara de quem joga
+function FX.SkateTrail(model: Instance, on: boolean)
+	for _, d in trails[model] or {} do
+		local all = d:GetDescendants()
+		table.insert(all, d)
+		for _, e in all do
+			if e:IsA("Trail") or e:IsA("ParticleEmitter") or e:IsA("Beam") then
+				e.Enabled = on
+			end
+		end
+	end
+end
+
 handlers.SkateTrail = function(_, _, extra, _, at)
 	local old = trails[at]
 	if old then
@@ -1708,7 +1726,8 @@ handlers.SkateTrail = function(_, _, extra, _, at)
 	end
 	local humanoid = at:FindFirstChildOfClass("Humanoid")
 	local feet = root.Size.Y / 2 + (if humanoid then humanoid.HipHeight else 2)
-	local behind = CFrame.new(0, -feet + 0.6, 1.9) -- meio stud acima do chão: a fita larga não entra nele
+	-- deitada no chão e um pouco atrás do rabo: alta, colada nele e de frente para a câmera, a fita vista por trás virava uma bola branca de luz
+	local behind = CFrame.new(0, -feet + 0.14, 2.9)
 	local vfx = ReplicatedStorage:FindFirstChild("VFX")
 	local tpl = vfx and vfx:FindFirstChild("SkateTrail")
 	-- o estilo do skate (a loja de Robux) manda nas cores, na largura e nas faíscas; o efeito do dono é só do skate de sempre: quem
@@ -1754,28 +1773,33 @@ handlers.SkateTrail = function(_, _, extra, _, at)
 	trail.Attachment0, trail.Attachment1 = a0, a1
 	trail.Lifetime = cfg.Life
 	trail.MinLength = 0.2
-	trail.LightEmission = 0.5
+	trail.LightEmission = 0.3
 	local keys = {}
 	for i, hex in cfg.Colors do
 		table.insert(keys, ColorSequenceKeypoint.new((i - 1) / (#cfg.Colors - 1), Color3.fromHex(hex)))
 	end
 	trail.Color = ColorSequence.new(keys)
-	trail.Transparency = fade(cfg.Clear or 0.25, 1)
-	trail.FaceCamera = cfg.Clear ~= nil
-	trail.WidthScale = if cfg.Clear
-		then NumberSequence.new({ -- a larga nasce fina embaixo da prancha, abre e termina em ponta
-			NumberSequenceKeypoint.new(0, 0.3),
-			NumberSequenceKeypoint.new(0.12, 0.85),
-			NumberSequenceKeypoint.new(0.25, 1),
-			NumberSequenceKeypoint.new(1, 0),
-		})
-		else fade(1, 0.2)
+	trail.FaceCamera = false
+	-- nasce fina e invisível, abre e firma longe da prancha, e termina em ponta
+	trail.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.1, 0.6),
+		NumberSequenceKeypoint.new(0.28, cfg.Clear),
+		NumberSequenceKeypoint.new(0.6, 0.3 + cfg.Clear / 2),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	trail.WidthScale = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.12),
+		NumberSequenceKeypoint.new(0.12, 0.55),
+		NumberSequenceKeypoint.new(0.3, 1),
+		NumberSequenceKeypoint.new(1, 0.1),
+	})
 	a0.Parent, a1.Parent, trail.Parent = root, root, root
 	trails[at] = { trail, a0, a1 }
 	local spark = style.Spark
 	if spark then
 		local from = Instance.new("Attachment")
-		from.CFrame = behind
+		from.CFrame = behind * CFrame.new(0, 0.16, -0.3) -- rente ao rabo da prancha
 		local e = emitter(from, Color3.fromHex(spark.Color), spark.Size, spark.Life, 2, spark.Rate)
 		e.Acceleration = Vector3.new(0, spark.Rise, 0)
 		from.Parent = root
@@ -1831,6 +1855,12 @@ local NO_TEMPLATE = { SkateTrail = true } -- fica ligado: o handler cuida do mod
 function FX.Play(name: string, at: any, extra: any)
 	if type(name) ~= "string" then
 		return
+	end
+	if FX.Weapon then
+		local ok, done = pcall(FX.Weapon, name, at, extra)
+		if ok and done then
+			return
+		end
 	end
 	local pos, part = resolve(at)
 	if not pos then
