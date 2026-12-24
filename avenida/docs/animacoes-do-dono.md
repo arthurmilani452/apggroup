@@ -92,6 +92,14 @@ O golpe acerta na hora do clique. Por isso, deixe a batida bem no começo (até 
 | Nome | O que mostra | Duração |
 |---|---|---|
 | `Hack` | Mexendo no aparelho: a mão esquerda segura na frente do peito e a direita aperta os botões. **Repete** | 1,2 s |
+
+**Entrando em casa**
+
+| Nome | O que mostra | Duração |
+|---|---|---|
+| `HomeKey` | Na porta de casa: estica o braço direito, vira a chave e empurra a porta. Só da cintura para cima, porque as pernas continuam andando. O jogo ajusta para o tempo da porta | 1 s |
+| `HomeSneak` | Quem invade: anda agachado, pé ante pé, com a lanterna na mão direita. **Repete** | 0,72 s |
+
 **O boneco vivo**
 
 O jogo toca estas sozinho, e para na hora em que a pessoa anda, bate, sobe no skate ou pega o malote.

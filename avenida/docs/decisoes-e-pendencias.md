@@ -781,6 +781,22 @@ O dono: a porta da casa tem que ficar fechada, e entrar tem que levar para dentr
 - **Conferido:** selene sem erro e Lune 69 ok; no servidor do Roblox, `casa_check.py` com a casa ligada (51 itens) e desligada (`--antes`, 11 itens), e as conferências de porta, seguranças, polícia, começo e jogo.
 - **Não conferido:** jogador de verdade, atraso de rede, a animação da porta, a câmera, o cenário e o celular (é a parte da tela).
 
+## A casa por dentro: a entrada e o mundo de cada nível, na tela (24/12/2026, estudo: ainda não publicado)
+
+O dono: "uma animação de abrindo a porta e entrando na casa", "bem topzera", e "que a casa seja igual um mundo novo". A cena fica no `HomeScene`; o salão, no `HomeInside`; o cenário em peças simples, em `Shared/HomeRooms`; as contas, em `Shared/HomeSceneRules`; os números, em `Config.Home.Scene`, `.Inside` e `.Worlds`. Tudo é só da tela de cada um: nada daqui decide quem entra, quanto vale ou quanto tempo tem.
+
+- **Decisão CT1: a passagem é a porta.** Na hora do teleporte a tela está coberta por vãos de porta feitos de luz, um dentro do outro. Nada de tela preta.
+- **Decisão CT2: a apresentação é uma vez por partida.** A chave gira, as travas soltam, a porta abre para dentro e a pessoa anda até o vão (1,1 s). No salão, a câmera voa do cofre aos troféus e à máquina de dinheiro e para atrás da pessoa (até 3 s, com PULAR). Da segunda vez em diante, entrar ou sair leva menos de 1 s.
+- **Decisão CT3: invadir é outra cena.** Porta rangendo, corpo agachado, lanterna na mão, alarme vermelho piscando, e sempre madrugada, em qualquer casa. O nome que aparece é "CASA DE" e o dono dela.
+- **Decisão CT4: cada nível é um lugar.** Barraco Malandro: fim de tarde no alto do morro. Casinha da Vó: manhã de quintal. Sobrado do Chefe: noite de neon. Mansão do Patrão: noite dourada com a avenida embaixo. Hora, céu, ar, cor e som de fundo estão em `Config.Home.Worlds`. A luz da zona e a do clima maluco param enquanto a pessoa está dentro, e na saída vale a que estiver lá fora.
+- **Decisão CT5: sem o modelo do Blender também é um lugar.** O `HomeRooms` monta cada nível em peças simples, com as mesmas medidas, a vista de fora e o que se mexe.
+- **Decisão CT6: a tela não prende ninguém.** Se o servidor não responde em 2,5 s, a cena desiste e devolve a câmera. Se o aviso se perde, um clarão cobre a chegada. Quem cai no meio da cena volta com tudo limpo.
+- **Decisão CT7: nos pedestais, os três troféus que mais valem.** O lugar vazio mostra a sombra com "?". A lista vem do atributo `Trophies` do terreno.
+- As peças do cenário com `Gira_`, `Balanca_` ou `Pisca_` no começo do nome se mexem sozinhas. "Menos movimento" deixa tudo parado e troca a cena por um clarão; os gráficos leves deixam 3 luzes.
+- Outro módulo pode mostrar o salão com a pessoa na rua (`HomeInside.Show` e `Hide`): é assim que a máquina de dinheiro nova aparece na casa.
+- **Conferido:** selene sem erro, os specs do Lune e, no servidor do Roblox, `casa_cena_check.py`: a entrada, o salão, a saída, a invasão, as falhas, o vizinho entrando, o caminho da câmera nas quatro casas e seis tamanhos de tela.
+- **Não conferido:** ninguém jogou nem viu isto no Studio ou num celular de verdade, ninguém ouviu os sons, e o desempenho num aparelho não foi medido. As fotos e o filme são da prévia (`tools/preview/casa.py`), com boneco e luz de estudo.
+
 ## Polícia mais viva (24/12/2026, feita numa cópia separada, ainda não publicada)
 
 O dono pediu mais dinâmica quando os policiais vêm atrás. A polícia ganhou o bote, o cerco, a viatura que fecha a rua, um jeito para cada policial e uma tela mais tensa. Velocidade, dano, quantidade de policiais, tempo de desistir e ferramentas de fuga não mudaram. As contas ficam em `Shared/PoliceMoves` e `Shared/ChaseLook`; o servidor, em `Game/PoliceActs`, `Game/PoliceCar` e `Game/Pace`; a tela, em `PoliceFX` e `ChaseScreen`; os números, em `Config.Police`.

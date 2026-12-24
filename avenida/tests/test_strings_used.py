@@ -243,6 +243,8 @@ def prefix_rules():
         "BASE_ICON_": base_panel_kinds(),
         "BASE_NEXT_": base_panel_gains(),
         "TREAD_NAME_": [str(n) for n in range(1, treadmill_stages() + 1)],
+        "HOME_NAME_": [str(n) for n in range(1, 5)],  # o nome do lugar, um por nível da casa (HomeScene)
+        "HOME_JOKE_": [str(n) for n in range(1, 5)] + ["RAID"],  # a gracinha de baixo: a de cada nível e a de quem invade
         "MINT_NAME_": [str(n) for n in range(1, len(re.findall(r'MINT_NAME_\d+ = ', open(STRINGS, encoding="utf-8").read())) // 2 + 1)],
         # como cada máquina de dinheiro abre (MintLook.Need): pelo nível dela ou pelas entregas
         "MINT_NEED_": ["Level", "Delivered"],

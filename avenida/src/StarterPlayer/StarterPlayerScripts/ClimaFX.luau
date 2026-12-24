@@ -396,7 +396,8 @@ local function stepTorches(dt: number)
 		for _, who in Players:GetPlayers() do
 			local root = rootOf(who)
 			local far = if root then (root.Position - at).Magnitude else math.huge
-			if root and (who == player or (far < K.Near and not low())) then
+			-- dentro de casa (HomeIn) a luz é a do salão, e quem invade já leva a lanterna da cena
+			if root and who:GetAttribute("HomeIn") == nil and (who == player or (far < K.Near and not low())) then
 				table.insert(list, { Who = who, Root = root, Far = if who == player then -1 else far })
 			end
 		end
@@ -556,7 +557,7 @@ local fried: Show = {
 	end,
 	Step = function(_dt: number, now: number)
 		local at = eye()
-		if haze then
+		if haze and player:GetAttribute("HomeIn") == nil then -- dentro de casa a fumaça fica na rua
 			local root = rootOf(player)
 			haze.CFrame = CFrame.new(at.X, (if root then root.Position.Y - 3 else at.Y - 6) + P.Smoke.Up, at.Z)
 		end
