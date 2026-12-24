@@ -1643,8 +1643,8 @@ Config.FX.Treadmill = {
 	-- sozinho para o painel (Rate por segundo, até Dead graus); Hop = pular fora: a velocidade para o lado, por quanto tempo, e o que é "no meio"
 	Rest = 0.2, Feet = 0.7, Turn = { Rate = 12, Dead = 1.5 }, Hop = { Speed = 13, Time = 0.45, Middle = 0.35 }, LeaveTip = { Time = 6, Times = 3 },
 	Ring = { Size = 15, Time = 0.6 }, Burst = 26, NewBurst = 60, UpTime = 1.5, NewTime = 2.6, Punch = 6,
-	-- o "+10" com o tênis: um a cada Every s correndo; vale o que a barra encheu nesse tempo, vezes Points (só para o número ser bonito)
-	Step = { Every = 0.4, Points = 25, Life = 0.9, Rise = 2.6, Spread = 2.6, High = { 0.6, 3.2 }, W = 150, H = 46, Far = 60 },
+	-- o passo, na conta do "+10/passo" da etiqueta: o que a barra enche em Every s, vezes Points (só para o número ser bonito)
+	Step = { Every = 0.4, Points = 25 },
 	-- a placa de melhorar o treino, ao lado da própria esteira (no frame dela): só o dono vê
 	Sign = { X = -1, Z = 6.8, Turn = 35, W = 5, H = 3.1, Up = 3.1, Far = 70 },
 	Tag = { W = 260, H = 74, Up = 1.4, Far = 90 }, -- o nome e o "+10/passo" em cima de cada esteira
@@ -1839,27 +1839,41 @@ Config.FX.TreadmillPlay = {
 	-- a faixa de pedestre na frente dele, no PULA!: pisou nela, pula. É do tamanho do tempo que vale
 	Cross = { Bars = 5, Width = 0.52, Step = 0.94, High = 0.05, Color = { 246, 246, 250 }, Now = { 96, 240, 140 }, Fade = 0.25 },
 	Strip = { Width = 1.36, X0 = -3.9, X1 = 4.6, Color = { 120, 220, 255 }, Off = 0.93, On = 0.74 }, -- as três faixas do PEGA!
-	-- as letras de balão, sempre de frente para quem olha: Tall = a altura, Fat = a grossura do tubo, Gap = entre uma e outra, Back = o contorno por
-	-- trás, Rise = quanto acima do centro da câmera do jogo (para cima na TELA; menos, se não couber), Near = quanto mais perto da câmera (na frente do
-	-- aerofólio e do painel), Edge = até onde da tela elas vão, Under = o número embaixo da palavra. Lamp = a luz do
-	-- jogo: com letras no ar, na frente delas (Ahead para a câmera, Up para cima); sem, em cima da lona (Over, no frame da esteira, do lado da
-	-- câmera, alcance Wide), para ver o que vem mesmo de noite
-	Near = 3.8, Edge = 0.82,
-	Word = { Tall = 1.2, Fat = 0.32, Gap = 0.32, Back = 0.13, Rise = 2.7, Color = { 255, 214, 60 }, Edge = { 38, 22, 74 }, Each = 0.05, Pop = 0.24 },
-	Digit = { Tall = 1.32, Fat = 0.39, Back = 0.14, Under = 1.88, Colors = { { 255, 92, 92 }, { 255, 214, 60 }, { 104, 236, 128 } } },
-	Lamp = { Color = { 255, 244, 220 }, Range = 9, Bright = 1.2, Ahead = 3, Up = 1.1, Over = { -1, 6.6, 3 }, Wide = 14 },
+	-- o placar da esteira: a única coisa escrita em volta de quem corre. Quando vem um mini-jogo ele sobe num poste (Post: na beirada da lona, do lado de
+	-- lá da câmera; z e a grossura), vira de frente para quem olha e, no fim, desce. Mostra a palavra com o 3, 2, 1 do lado, depois quantos já foram
+	-- (3/6) e, no fim, PERFEITO!. O lugar dele é o Board da câmera de cada jogo, embaixo. W x H = a placa, Rim = o cano da moldura, Room = a largura para as letras, Rise = o tempo de subir,
+	-- Edge = até onde da tela ela vai (o celular em pé). As lâmpadas (Bulbs em cima e dos lados) correm em volta, Pace por segundo, e piscam Flash s:
+	-- verde acertou, vermelho errou
+	Board = {
+		Post = { 2.75, 0.46 },
+		W = 8.3, H = 2.5, Thick = 0.4, Rim = 0.42, Room = 7.3, Rise = 0.35, Edge = 0.92, Bulbs = { 7, 2 }, Bulb = 0.36, Pace = 4, Flash = 0.4,
+		Color = { 36, 24, 74 }, Frame = { 255, 150, 40 }, On = { 255, 246, 200 }, Off = { 196, 96, 24 }, Good = { 104, 236, 128 }, Bad = { 255, 72, 72 },
+	},
+	-- as letras: Tall = a altura, Fat = a grossura do tubo, Gap = entre uma e outra, Space = entre a palavra e o número, Each = uma depois da outra, Pop = o pulo
+	Word = { Tall = 1.25, Fat = 0.34, Gap = 0.18, Color = { 255, 214, 60 }, Each = 0.05, Pop = 0.24 },
+	Digit = { Tall = 1.25, Fat = 0.38, Space = 0.55, Colors = { { 255, 92, 92 }, { 255, 214, 60 }, { 104, 236, 128 } } },
+	Score = { Tall = 1.3, Fat = 0.36, Gap = 0.26, Color = { 255, 255, 255 } },
+	Lamp = { Color = { 255, 244, 220 }, Range = 14, Bright = 1.2, Over = { Hop = { -1, 6.6, 3 }, Catch = { 1.5, 9, 0 } } }, -- a luz do jogo, em cima da lona (no frame da esteira, do lado da câmera): de noite dá para ver o que vem
 	-- a câmera vira macio (Turn s) para um lugar de onde se vê a lona inteira e no fim volta para onde a pessoa estava olhando; mexeu na câmera no
 	-- meio, ela é da pessoa na hora (Let s). Com "menos movimento", nada disso. X e Y (acima da lona) = o centro da tela; graus: Yaw 0 = bem atrás
 	-- dele, Pitch para baixo; a distância é a dela, entre Near e Most (mais longe que Far, ou em primeira pessoa, fica como está). O PULA! é quase de
-	-- lado: a parede da base fica em x = Wall, e de trás só se via o muro. O PEGA!, e tudo com o celular em pé (a lente Tall), é do alto
+	-- lado (do lado em que a pessoa já está); o PEGA!, e tudo com o celular em pé (a lente Tall), é do alto, por trás. A esteira não conta com nada em
+	-- volta dela: se tem muro, casa ou poste no caminho, a câmera vai para o outro lado, ou para a Skin studs dele; sobrando menos que Least, ela fica
+	-- com a pessoa. Gente passando não conta (Crowd). No celular deitado a barra e o dinheiro cobrem o quarto de baixo da tela: a lente abre (até
+	-- Wide) e a câmera desce o que faltar para a faixa e os pés ficarem em cima deles. Tall = o alto da cabeça dele;
+	-- Board = o meio do placar (x, altura) e o x do poste, sempre atrás dele: por cima do que vem pela lona, na frente do painel e dos enfeites, longe
+	-- da cabeça dele
+	Tall = 5.4,
 	Camera = {
-		Turn = 0.8, Let = 0.3, Near = 11, Most = 16, Far = 26, Wall = 8.3, Tall = 66,
-		Hop = { Yaw = 58, Pitch = -33, Fov = 56, X = 1.6, Y = 4.6 }, Catch = { Yaw = 0, Pitch = -56, Fov = 54, X = 1.2, Y = 3.6 },
+		Turn = 0.8, Let = 0.3, Near = 12.5, Most = 16, Far = 26, Skin = 0.8, Least = 8.5, Tall = 66,
+		Hop = { Yaw = 58, Pitch = -33, Fov = 56, X = 1.6, Y = 4.6, Board = { -0.4, 6.8, -2.4 } }, Catch = { Yaw = 0, Pitch = -56, Fov = 54, Wide = 62, X = 1.2, Y = 3.6, Board = { -2.2, 6.2, -3.7 } },
 	},
+	-- a esteira mora do lado de fora, com gente em volta: quem para em cima da lona, ou até Side studs dela do lado da câmera (Back, atrás), fica quase
+	-- transparente só na tela de quem está jogando, para não tapar a faixa
+	Crowd = { Side = 5, Back = 2.5, Alpha = 0.75 },
 	Tap = { Hold = 0.14, Swipe = 26, Quick = 0.3 }, -- o dedo: quanto espera para virar toque, quantos pixels viram arrasto, o toque rápido na alavanca
 	Stick = { On = 0.55, Off = 0.3, Again = 0.32, Back = 0.45 }, -- a alavanca: vira faixa, solta, repete; Back = puxada para trás tanto tempo, sai
 	Tips = 3, TipTime = 4.6, After = 0.6, -- a plaquinha de como joga, nas primeiras vezes; depois do jogo o pulo não tira da esteira por After
-	Pop = { W = 150, H = 44, Life = 0.7, Rise = 2.2, Up = 4.4 },
 	Spark = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 12, Life = 0.45, Speed = 14, Spread = 80, Size = { 0.65, 0 }, Alpha = 0, Color = { 255, 226, 120 }, Glow = 1, Rise = -8, Drag = 2 },
 	Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 7, Life = 0.45, Speed = 6, Spread = 70, Size = { 0.5, 1.5 }, Alpha = 0.45, Color = { 236, 232, 240 }, Glow = 0.1, Rise = 2, Drag = 4 },
 }

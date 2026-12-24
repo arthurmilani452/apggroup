@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Confere a esteira na tela de quem corre, num servidor do Roblox de verdade: a barra de baixo, a placa de melhorar o treino, as luzes e
-setas da lona, as peças que se mexem, o "+10" do passo e o letreiro de nível novo.
+setas da lona, as peças que se mexem, nada escrito em volta de quem corre e o letreiro de nível novo.
 
     python3 avenida/tools/smoke/esteira_check.py                  # confere
     python3 avenida/tools/smoke/esteira_check.py --dump ui.json   # também grava a árvore de cada tela (o estudo de composição usa)
@@ -158,7 +158,7 @@ local ok, err = pcall(function()
 	Run.Update(snapshot({ Wallet = 10 }))
 	r.poor = alert.Enabled == false and face().Buy.BackgroundColor3 == UIKit.Colors.Track
 	Run.Update(snapshot({ Wallet = 1e9 }))
-	r.rich = alert.Enabled == true and face().Buy.BackgroundColor3 == UIKit.Colors.Buy
+	r.rich = alert.Enabled == false and face().Buy.BackgroundColor3 == UIKit.Colors.Buy -- correndo, só o botão verde
 	r.sign, r.gain, r.price = face().Title.Text, face().Gain.Text, face().Buy:FindFirstChildOfClass("TextLabel").Text
 	r.wantPrice = PanelKit.Money(Rules.TierPrice(2))
 	look("placa", face(), 300, 186)
@@ -169,17 +169,20 @@ local ok, err = pcall(function()
 	r.after, r.wantAfter = face().Buy:FindFirstChildOfClass("TextLabel").Text, PanelKit.Money(Rules.TierPrice(3))
 	mine:SetAttribute("Tier", 2)
 
-	-- 3) empurrando para o painel: corre igual, parado no lugar; avisa o servidor, sobe o +N
+	-- 3) empurrando para o painel: corre igual, parado no lugar; avisa o servidor. Em volta dele, nada escrito
 	_G.Tela.Move = ahead
 	frames(30)
 	task.wait(0.25)
 	r.told = not table.find(told, false)
 	local push = belt.AssemblyLinearVelocity
 	r.push = push:Dot(-ahead) > humanoid.WalkSpeed * 0.7 and math.abs(push.Y) < 1e-3
-	local tag = root:FindFirstChild("StepPop")
-	r.step = tag and tag:FindFirstChild("Text") and tag:FindFirstChild("Text").Text or ""
-	r.wantStep = "+" .. Look.StepPoints(Rules.Rate(2))
-	task.wait(S.LeaveTip.Time)
+	task.wait(S.LeaveTip.Time) -- (e o "-$" da compra lá de cima, que é da compra, já sumiu)
+	r.loose = {}
+	for _, where in { body, fxFolder } do
+		for _, d in where:GetDescendants() do
+			if d:IsA("BillboardGui") and d.Enabled and d.Name ~= "TreadmillTag" then table.insert(r.loose, d:GetFullName()) end
+		end
+	end
 	r.goal = bar.Goal.Text
 	mine:SetAttribute("Bar", Rules.Need(4) * 0.6)
 	task.wait(0.55)
@@ -205,7 +208,10 @@ local ok, err = pcall(function()
 	local function count(view, name, neon) local n = 0 for _, p in view:GetChildren() do if p.Name == name and (not neon or p.Material == Enum.Material.Neon) then n += 1 end end return n end
 	r.lamps, r.lit, r.wantLit = count(v, "Lamp"), count(v, "Lamp", true), Look.Lit(4) * (count(v, "Lamp") / S.Lamps)
 	r.arrows = count(v, "Arrow")
-	r.tag = v.Shine.TreadmillTag.Step.Text
+	r.tag, r.wantTag = v.Shine.TreadmillTag.Step.Text, "+" .. Look.StepPoints(Rules.Rate(2)) .. "/passo"
+	r.tagOff = v.Shine.TreadmillTag.Enabled == false
+	local beside = viewOf(Locale.T("TREAD_NAME_" .. Look.Stage(60)))
+	r.tagTheirs = beside ~= nil and beside.Shine.TreadmillTag.Enabled
 	r.neighbour = viewOf(Locale.T("TREAD_NAME_" .. Look.Stage(60))) ~= nil
 	local arrow = v:FindFirstChild("Arrow")
 	local was = arrow.Position
@@ -352,6 +358,8 @@ local ok, err = pcall(function()
 	frames(3)
 	task.wait(0.3)
 	r.hidden = bar.Visible == false and docked == nil and attributes:GetAttribute("HandsBusy") == nil
+	Run.Update(snapshot({ Wallet = 1e15, Treadmill = { Tier = 2, Level = 4, Bar = 10 } }))
+	r.tagBack, r.alertBack = v.Shine.TreadmillTag.Enabled, alert.Enabled
 	-- atravessar de lado não prende; cair em cima e voltar depois de pular, corre
 	local before = #told
 	_G.Tela.Move = sideways
@@ -381,14 +389,12 @@ local ok, err = pcall(function()
 	mine:SetAttribute("Level", last) mine:SetAttribute("Tier", top)
 	skin(#Config.Treadmill.Stages, { "Fogo", "Sobe" })
 	Run.Update(snapshot({ Wallet = 1e12, Treadmill = { Tier = top, Level = last, Bar = 0 } }))
-	for _, c in root:GetChildren() do if c.Name == "StepPop" then c:Destroy() end end
 	frames(20)
 	task.wait(0.3)
 	r.topTip = bar.Goal.Text
 	r.last, r.topTitle, r.topSpeed, r.topGoal = last, bar.Title.Text .. " " .. bar.Medal.Level.Text, bar.Speed.Text .. " " .. bar.After.Text, bar.Goal.Text
 	r.topSign = face().Title.Text
 	r.topButton = face().Buy.Visible
-	r.topPop = root:FindFirstChild("StepPop") ~= nil
 	look("barra_maximo", screen, 1280, 720)
 	Run.Level({ level = last, speed = Rules.Speed(last), from = Rules.Speed(last - 1), stage = #Config.Treadmill.Stages })
 	task.wait(0.4)
@@ -439,18 +445,18 @@ def check(result):
         f"a barra diz como sair ({get('title')} | {get('level')} | {get('speed')} | {get('next')} | {get('tip')})")
     row(not get("crossed"), f"nada na barra em cima de outra coisa {get('crossed') or ''}")
     row(get("signs") == 1, f"uma placa só, a da própria base ({get('signs')})")
-    row(get("poor") and get("rich"), "a placa só chama (verde e com o !) quando o dinheiro dá")
+    row(get("poor") and get("rich"), "a placa só chama quando o dinheiro dá: verde e, com ele fora da esteira, com o !")
     row(get("sign") == "MELHORAR TREINO" and get("price") == get("wantPrice"), f"a placa diz o que faz e quanto custa ({get('sign')} | {get('gain')} | {get('price')})")
     row(get("bought") and get("after") == get("wantAfter"), f"comprar pela placa manda a mesma compra do painel, e o preço vira o da próxima ({get('after')}, esperado {get('wantAfter')})")
     row(get("told") and get("repeats"), "empurrando para o painel corre igual, e o servidor é avisado de novo a cada segundo")
     row(get("push"), "a lona anula o passo: ele corre parado")
-    row(get("step") == get("wantStep"), f"sobe o ganho do passo ({get('step')}, esperado {get('wantStep')})")
+    row(get("loose") in ([], {}) and get("tagOff") and get("tagTheirs") and get("tagBack") and get("alertBack"), f"correndo, nada escrito em volta dele: nem +N, nem o ! da placa, nem a etiqueta da própria esteira, que voltam quando ele sai (a do vizinho fica) ({get('loose')}, {get('tagOff')}, {get('tagTheirs')}, {get('tagBack')}, {get('alertBack')})")
     row(0.55 < (get("fill") or 0) < 0.65 and "/" in str(get("points")), f"a barra enche até onde o servidor diz ({get('fill')}, {get('points')})")
     row("NÍVEL 6" in str(get("goal")), f"correndo, a barra conta qual é a próxima esteira ({get('goal')})")
     row(get("views") == 2 and get("neighbour"), f"a do vizinho também ganha luzes e nome ({get('views')})")
     row(get("lamps") and get("lit") == get("wantLit"), f"as luzes acesas são as do nível ({get('lit')} de {get('lamps')}, esperado {get('wantLit')})")
     row(get("arrows") == 10 and get("rolls"), "as setas da lona rolam")
-    row("/passo" in str(get("tag")), f"a etiqueta diz quanto treina ({get('tag')})")
+    row(get("tag") and get("tag") == get("wantTag"), f"a etiqueta diz quanto treina ({get('tag')}, esperado {get('wantTag')})")
     row(get("up") == "NÍVEL 5!" and get("upGone"), f"o letreiro de nível aparece e some ({get('up')} | {get('upSpeed')})")
     row(get("new") == "ESTEIRA NEON!" and "Esteira nova" in str(get("newSub")) and get("renamed"), f"a esteira nova tem o letreiro dela ({get('new')} | {get('newSub')})")
     row(get("sounds") == "LevelUp,Legendary", f"os sons pedidos ({get('sounds')})")
@@ -466,7 +472,7 @@ def check(result):
     row(get("returns"), "saiu e voltou: corre sozinho de novo")
     row(get("hidden"), "fora da esteira a barra some")
     row(get("last") == 80 and "DRAGON TREADMILL" in str(get("topTitle")) and get("topGoal") == "TOP SPEED!", f"no nível máximo, em inglês ({get('topTitle')} | {get('topSpeed')} | {get('topGoal')})")
-    row(get("topSign") == "TRAINING MAXED OUT" and get("topButton") is False and get("topPop") is False, "no máximo a placa não vende mais nada e o +N para")
+    row(get("topSign") == "TRAINING MAXED OUT" and get("topButton") is False, "no máximo a placa não vende mais nada")
     row(get("topNew") == "DRAGON TREADMILL!", "com menos movimento o letreiro também aparece")
     row(get("gone") and get("left") == 1, f"sem a esteira, a placa e as luzes dela somem (sobra a do vizinho: {get('left')})")
     errors = [q["text"][:220] for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[Treadmill", q["text"])]

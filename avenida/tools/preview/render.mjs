@@ -238,7 +238,7 @@ async function shoot(page) {
 		for (const frame of JSON.parse(fs.readFileSync(framesArg.slice('--quadros='.length), 'utf-8'))) {
 			const t0 = Date.now();
 			await page.evaluate((f) => window.quadro(f), frame);
-			await page.locator('#wrap').screenshot({ path: path.join(outDir, `${frame.name}.png`), timeout: Number(process.env.AVENIDA_ESPERA || 30) * 1000 });
+			await page.locator('#wrap').screenshot({ path: path.join(outDir, `${frame.name}.png`) });
 			console.log(`${frame.name} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 		}
 		return;

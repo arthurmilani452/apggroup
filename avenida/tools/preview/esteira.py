@@ -3,8 +3,9 @@
 Fotos de estudo dos mini-jogos da esteira (Config.TreadmillPlay): a base da prévia, com o corredor, o que vem pela lona, as letras e a câmera.
 
     python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx mapa.json
-    python3 avenida/tools/preview/esteira.py mapa.json <pasta> <jogo:semente:segundo[:nada][:en]> ...
-        [--tamanho=960x540] [--hora=14.5] [--base=1] [--longe=12.5] [--lado=1] [--yaw= --pitch= --fov=]   (jogo = Hop, Catch ou Run: só correndo)
+    python3 avenida/tools/preview/esteira.py mapa.json <pasta> <jogo:semente:segundo[:nada][:en][:e7]> ...   (e7 = no modelo Esteira7)
+        [--tamanho=960x540] [--celular=844x390] [--hora=14.5] [--base=1] [--longe=12.5] [--lado=1] [--yaw= --pitch= --fov=]
+        (jogo = Hop, Catch ou Run: só correndo; --celular = a tela de toque, em pixels: a barra e o dinheiro cobrem mais dela e a câmera desce)
 
 É ESTUDO DE COMPOSIÇÃO: o boneco é de peças redondas e a luz é a da prévia. As contas são as do jogo (esteira.luau lê o TreadmillPlay, o
 TreadmillToys e o Config; as poses são as do BeltClips). A câmera é a do jogo (Play.View). A prova é no Roblox.
@@ -39,6 +40,18 @@ def cross(a, b):
     return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 
 
+def looking(at, eye, up=(0, 1, 0)):
+    """O quadro em `at` com o +Z virado para `eye`."""
+    z = [e - a for e, a in zip(eye, at)]
+    n = math.sqrt(sum(v * v for v in z)) or 1
+    z = [v / n for v in z]
+    x = cross(up, z)
+    n = math.sqrt(sum(v * v for v in x)) or 1
+    x = [v / n for v in x]
+    y = cross(z, x)
+    return [*at, x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]]
+
+
 def pieces(cf, rows, k=1.0):
     out = []
     for p in rows:
@@ -46,17 +59,41 @@ def pieces(cf, rows, k=1.0):
         size = [v * k for v in p["Size"]]
         at = mul(cf, place(x * k, y * k, z * k, rx, ry, rz))
         shape = SHAPES[p["Shape"]]
-        out.append(part(shape, at, size, hexed(p["Color"]), "SmoothPlastic", radius=0.03 if shape == 5 else 0))
+        out.append(part(shape, at, size, hexed(p["Color"]), "Neon" if p.get("Neon") else "SmoothPlastic", radius=0.03 if shape == 5 else 0))
     return out
 
 
-def text(cf, glyphs):
-    """As letras de balão: cada uma um pouco torta, em arco."""
-    out, k = [], glyphs["Scale"]
-    for n, g in enumerate(glyphs["Glyphs"]):
-        at = mul(cf, place(g["X"] * k, 0.12 * math.sin(n * 1.3 + 1), 0, 0, 0, 5 * math.sin(n * 1.9 + 0.6)))
-        out += pieces(at, g["Back"], k) + pieces(at, g["Front"], k)
+def text(cf, sign, board, k):
+    """As letras no placar: cada uma um pouco torta."""
+    out, size = [], sign["fit"] * k
+    for n, g in enumerate(sign["glyphs"]):
+        at = mul(cf, place((sign["x"] + g["X"] * sign["fit"]) * k, 0.05 * math.sin(n * 1.3 + 1) - sign["tall"] / 2 * size, 0, 0, 0, 3 * math.sin((n + 1) * 1.9 + 0.6)))
+        out += pieces(at, g["Rows"], size)
     return out
+
+
+def struck(thing, age, frame, head, torso, sizes, top, look):
+    """Onde está a coisa que bateu nele (a conta do TreadmillGames.stumble) e o tamanho dela; None = já sumiu."""
+    x, y, z, rx, ry, rz = thing["at"]
+    name, high = thing["thing"], sizes["Head"][1]
+    if name == "Cone" and age < 1:  # vira chapéu
+        return mul(head, place(0, high * 0.4, 0, -7, 0, 9 * math.sin(age * 16))), 1
+    if name == "Boleto" and age < 1:  # monta nas costas
+        return mul(torso, place(0, -1.15, sizes["UpperTorso"][2] / 2 + 0.2, 0, 0, 8 * math.sin(age * 18))), 0.78
+    if name == "Caramelo":  # acorda e vai embora pulando
+        u = age / 1.1
+        if u >= 1:
+            return None
+        n = math.hypot(0.7, look)
+        sx, sz, hop = -0.7 / n, look / n, (u * 2) % 1
+        up = max(0, top + y - 3 * u) + math.sin(hop * math.pi) * (2.6 if u < 0.5 else 1.4)
+        return mul(frame, place(x + sx * 8.5 * u, up, z + sz * 8.5 * u, 20 * math.cos(hop * math.pi), math.degrees(math.atan2(-sx, -sz)), 0)), 1
+    fly = {"Chinelo": (9, 28, 6, 14), "Banana": (-4, 30, 5, 9), "Cone": (8, 24, 5, 8), "Boleto": (8, 24, 5, 8)}[name]
+    age -= 1 if name in ("Cone", "Boleto") else 0
+    up = top + y + fly[1] * age - 35 * age * age
+    if age > 1.1 or up < 0:
+        return None
+    return mul(frame, place(x + fly[0] * age, up, z + fly[2] * look * age, rx + math.degrees(fly[3] * 0.6 * age), ry + math.degrees(fly[3] * 0.4 * age), rz)), 1
 
 
 def main(args):
@@ -68,12 +105,16 @@ def main(args):
     side = int(options.get("--lado") or 1)
     far = float(options.get("--longe") or 12.5)
     wide, high = (int(v) for v in size.split("x"))
+    screen = [round(720 * wide / high), 720, False]
+    if options.get("--celular"):
+        screen = [*(int(v) for v in options["--celular"].split("x")), True]
     with open(source, encoding="utf-8") as f:
         data = json.load(f)
     which = "Plot%s/Built/Treadmill/" % (options.get("--base") or 4)
     mat = next(s for s in data["swaps"] if (s.get("model") or "").startswith(which))
     bx, by, bz = mat["pos"]
     frame = place(bx, by, bz, 0, mat["yaw"])
+    data["swaps"].remove(mat)  # a esteira vai em cada foto: dá para trocar o modelo
     # só a base dele: o resto do mapa quase não aparece e pesa em cada foto
     reach = float(options.get("--raio") or 62)
     data["swaps"] = [s for s in data["swaps"] if math.hypot(s["pos"][0] - bx, s["pos"][2] - bz) < reach]
@@ -86,7 +127,9 @@ def main(args):
     parsed = []
     for a in asks:
         bits = a.split(":")
-        parsed.append(dict(kind="Hop" if bits[0] == "Run" else bits[0], run=bits[0] == "Run", seed=int(bits[1]), t=float(bits[2]), play="nada" if "nada" in bits else "certo", lang="en" if "en" in bits else "pt", look=side, far=far, aspect=wide / high))
+        belt_name = next(("Esteira" + b[1:] for b in bits[3:] if b[0] == "e" and b[1:].isdigit()), mat["name"])
+        parsed.append(dict(kind="Hop" if bits[0] == "Run" else bits[0], run=bits[0] == "Run", seed=int(bits[1]), t=float(bits[2]), play="nada" if "nada" in bits else "certo", lang="en" if "en" in bits else "pt", look=side, far=far, screen=screen,
+                           esteira=belt_name))
     with tempfile.TemporaryDirectory() as tmp:
         answer = lune("esteira", parsed, tmp)
         V, P, belt = answer["fixos"]["V"], answer["fixos"]["P"], answer["fixos"]["Belt"]
@@ -104,12 +147,12 @@ def main(args):
             missed = [h for h in hits if h["result"] == "Miss" and h["thing"] in ("Cone", "Chinelo", "Banana", "Caramelo", "Boleto") and 0 <= ask["t"] - h["at"] < 0.95]
             if missed:
                 pose.update(clip="BeltTrip", t=ask["t"] - missed[-1]["at"])
-            if row.get("word") and ask["t"] > row["last"]:
+            if ask["t"] > row["last"] + 0.35 and row["perfect"]:
                 pose.update(clip="Escaped", t=min(1.3, ask["t"] - row["last"] - 0.35))
             poses.append(pose)
         rows = []
         for a, ask, row, posed in zip(asks, parsed, answer["quadros"], lune("poses", poses, tmp)):
-            parts, swaps = [], []
+            parts, swaps = [], [dict(name=ask["esteira"], model="Jogo/Esteira", pos=mat["pos"], rot=frame[3:], yaw=0, scale=1, colors={}, alphas={}, moves=[])]
             top = belt["Top"]
             run = 0.4 if ask["run"] else row["runX"]
             z = 0 if ask["run"] else row["lane"] * P["Catch"]["Lane"]
@@ -119,13 +162,17 @@ def main(args):
             if not ask["run"]:
                 for thing in row["things"]:
                     x, y, tz, rx, ry, rz = thing["at"]
-                    cf = mul(frame, place(x, top + y, tz, rx, ry, rz))
+                    cf, k, lift, age = mul(frame, place(x, top + y, tz, rx, ry, rz)), 1, thing.get("lift") or 0, thing.get("missed")
+                    if age is not None:
+                        spot = struck(thing, age, frame, mul(root, posed["parts"]["Head"]), mul(root, posed["parts"]["UpperTorso"]), sizes, top, side)
+                        if not spot:
+                            continue
+                        (cf, k), lift = spot, 0
                     if thing.get("model"):
-                        lift = thing["lift"]
                         swaps.append(dict(name=thing["model"], model="Jogo/%d" % len(swaps), pos=mul(cf, place(0, lift, 0))[:3], rot=cf[3:], yaw=0, scale=thing["scale"], colors={}, alphas={}, moves=[]))
                     else:
-                        parts += pieces(cf, thing["pieces"])
-                    if thing["at"][1] < 6 and x > belt["X0"]:  # a sombra
+                        parts += pieces(cf, thing["pieces"], k)
+                    if age is None and thing["at"][1] < 6 and x > belt["X0"]:  # a sombra
                         wide = 1.9 if ask["kind"] == "Hop" else 1.2
                         parts.append(part(2, mul(frame, place(x, top + 0.03, tz, 0, 0, 90)), (0.03, wide, wide), "101018", "SmoothPlastic", 0.6, 0))
                 if ask["kind"] == "Hop":
@@ -145,29 +192,24 @@ def main(args):
             back = (math.cos(rp) * math.cos(ry), math.sin(rp), math.cos(rp) * math.sin(ry))
             focus = (view["X"], top + view["Y"], 0)
             pos, look = (mul(frame, place(*(f + b * k for f, b in zip(focus, back))))[:3] for k in (dist, 0))
-            # as letras: acima do centro na tela (o "para cima" da câmera), de frente para ela
-            above = (-math.sin(rp) * math.cos(ry), math.cos(rp), -math.sin(rp) * math.sin(ry))
-            lights = []  # a luz do jogo: na frente das letras ou em cima da lona
-            for key in ("word", "digit"):
-                if row.get(key) and not ask["run"]:
-                    middle = (row["center"]["X"], top + row["center"]["Y"], 0)
-                    here = mul(frame, place(*(m + u * row[key]["Rise"] + b * V["Near"] for m, u, b in zip(middle, above, back))))[:3]
-                    z_ = [p - h for p, h in zip(pos, here)]
-                    n = math.sqrt(sum(v * v for v in z_))
-                    z_ = [v / n for v in z_]
-                    up = [a - b for a, b in zip(mul(frame, place(*above))[:3], mul(frame, place(0, 0, 0))[:3])]
-                    x_ = cross(up, z_)
-                    n = math.sqrt(sum(v * v for v in x_))
-                    x_ = [v / n for v in x_]
-                    y_ = cross(z_, x_)
-                    face = [*here, x_[0], y_[0], z_[0], x_[1], y_[1], z_[1], x_[2], y_[2], z_[2]]
-                    parts += text(face, row[key])
-                    L = V["Lamp"]
-                    if not lights and "--sem-luz" not in options:
-                        lights.append([*mul(face, place(0, L["Up"], L["Ahead"]))[:3], int(hexed(L["Color"]), 16), L["Range"], L["Bright"]])
-            L = V["Lamp"]
-            if not lights and not ask["run"] and "--sem-luz" not in options:
-                lights.append([*mul(frame, place(L["Over"][0], L["Over"][1], L["Over"][2] * side))[:3], int(hexed(L["Color"]), 16), L["Wide"], L["Bright"]])
+            lights = []
+            if not ask["run"]:  # o placar no poste, de frente para a câmera, e a luz do jogo em cima da lona
+                board, B, L = row["board"], V["Board"], V["Lamp"]
+                k = board["k"]
+                P0, (x0, y0, stem), X = B["Post"], board["at"], [mul(frame, place(*axis))[:3] for axis in ((0, 0, 0), (1, 0, 0))]
+                foot, bend, here = (mul(frame, place(x, top + y, z))[:3] for x, y, z in ((stem, -0.2, -P0[0] * side), (stem, y0 - 0.6, -P0[0] * side), (x0, y0, 0)))
+                parts += pieces(looking(here, pos), board["plate"], k)
+                parts += pieces(looking(here, pos), board["bulbs"], k)
+                for sign in board["texts"]:
+                    parts += text(looking(here, pos), sign, board, k)
+                behind = mul(looking(here, pos), place(0, 0, -0.45 * k))[:3]
+                for low, high_, up in ((foot, bend, [v - u for u, v in zip(*X)]), (bend, behind, (0, 1, 0))):
+                    pipe = mul(looking([(p + q) / 2 for p, q in zip(low, high_)], high_, up), place(0, 0, 0, 0, 90))
+                    parts.append(part(SHAPES["Cylinder"], pipe, (math.dist(low, high_), P0[1], P0[1]), hexed(B["Frame"]), "SmoothPlastic", 0))
+                parts.append(part(SHAPES["Ball"], place(*bend), [P0[1] * 1.25] * 3, hexed(B["Frame"]), "SmoothPlastic", 0))
+                if "--sem-luz" not in options:
+                    over = L["Over"][ask["kind"]]
+                    lights.append([*mul(frame, place(over[0], over[1], over[2] * side))[:3], int(hexed(L["Color"]), 16), L["Range"], L["Bright"]])
             rows.append(dict(name=a.replace(":", "_"), pos=pos, look=look, fov=fov, roll=0, parts=parts, swaps=swaps, lights=lights, cones=[], spots=[]))
         cut, path = os.path.join(tmp, "mapa.json"), os.path.join(tmp, "quadros.json")
         with open(cut, "w", encoding="utf-8") as f:
@@ -175,8 +217,7 @@ def main(args):
         with open(path, "w", encoding="utf-8") as f:
             json.dump(rows, f)
         with turn():
-            subprocess.run(["nice", "node", os.path.join(HERE, "render.mjs"), cut, out, "--tamanho=" + size, "--quadros=" + path, "--clock=" + (options.get("--hora") or "14.5")], cwd=AVENIDA, check=True,
-                           env={**os.environ, "AVENIDA_ESPERA": "240"})
+            subprocess.run(["nice", "node", os.path.join(HERE, "render.mjs"), cut, out, "--tamanho=" + size, "--quadros=" + path, "--clock=" + (options.get("--hora") or "14.5")], cwd=AVENIDA, check=True)
 
 
 if __name__ == "__main__":

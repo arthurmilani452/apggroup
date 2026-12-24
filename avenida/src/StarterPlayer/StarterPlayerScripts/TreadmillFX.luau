@@ -488,7 +488,7 @@ local function scan()
 				view.tier = tier
 				writeTag(view)
 			end
-			view.tag.Enabled = model:GetAttribute("Game") == nil -- num mini-jogo, em cima dela só as letras dele
+			view.tag.Enabled = model:GetAttribute("Game") == nil and not forced[model] -- num mini-jogo é o placar; e quem está correndo já tem o nome e o nível na barra
 			view.glint.Rate = if lowGfx() or UI.lessMotion() then 0 else (view.stage - 1) * S.Move.Glint
 			local speed = forced[model] or (if model:GetAttribute("Running") == true then TreadmillRules.Speed(level) else 0)
 			view.speed = speed
