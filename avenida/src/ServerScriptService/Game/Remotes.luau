@@ -22,7 +22,6 @@ Remotes.Notify = make("RemoteEvent", "Notify") -- servidor -> jogador(es): (chav
 Remotes.Alarm = make("RemoteEvent", "Alarm") -- servidor -> dono: (active, invaderName?, plotIndex?)
 Remotes.TitleDone = make("RemoteEvent", "TitleDone") -- jogador -> servidor: () saiu da tela de título
 Remotes.HeistKey = make("RemoteEvent", "HeistKey") -- jogador -> servidor: (step, key) o símbolo apertado no Museu do Sol
-Remotes.HackKey = make("RemoteEvent", "HackKey") -- jogador -> servidor: (id, step, a, b?) o aparelho da porta trancada; step "stop" = fechou a tela
 Remotes.SendFeedback = make("RemoteFunction", "SendFeedback") -- jogador -> servidor: (stars, text) -> (ok, reasonKey?) botão de opinião
 
 Remotes.Store = make("RemoteFunction", "Store") -- jogador -> servidor: ("Buy" | "Style" | "Pose", id?) -> (ok, reasonKey?) a loja de Robux

@@ -501,26 +501,6 @@ Cinco lojas pequenas para roubar, uma por zona: Padaria, Sorveteria, Brinquedos,
 
 **Não conferido:** nada foi visto no Studio nem num celular de verdade. As fotos são da prévia do mapa.
 
-## Portas trancadas (24/12/2026, estudo: ainda não publicado)
-
-As três lojas grandes do Deserto em diante têm pistões na porta da frente: 2 no Posto, 3 na Eletrônicos e 4 na Joalheria. Cada pistão desce com um desafio rápido. Bairro, Praia, lojinhas e Museu não mudaram. Os números ficam em `Config.Hacker`; as contas, em `Shared/HackRules`; quem manda é o servidor, `Game/Hacker`; a tela é `HackScreen`, `HackGame` e `LockFX`.
-
-- **Decisão H1: o preço das lojas não mudou.** Cada pistão que a pessoa derruba aumenta o próximo malote dela naquela loja (caixa ou item): 10% no Posto, 8% na Eletrônicos e 7% na Joalheria. Vale para um malote por abertura. Quem só passa pela porta que outro abriu recebe o valor de hoje. Assim o tempo do desafio se paga, e ninguém ganha mais por seguir os outros. Custo se errada: três números.
-- **Decisão H2: por minuto, de 9% a 12% a mais.** Conta a viagem inteira, com o desafio. O teto combinado é 15%, e o `hacker_spec` falha se alguma loja passar dele.
-- **Decisão H3: um desafio para cada loja.** Posto: parar o ponteiro no verde. Eletrônicos: repetir a ordem das luzes. Joalheria: ligar os fios de mesmo desenho (cor e símbolo, para quem não separa cores). Tudo é toque; nada é arrastar.
-- **Decisão H4: errar custa 4 segundos e o alarme.** O pistão que já desceu fica no chão. Se ninguém mexer na porta por 90 s, os pistões sobem de novo.
-- **Decisão H5: aberta, a loja fica 75 s aberta para todo mundo,** com aviso 10 s antes de trancar. Dois amigos podem abrir juntos, um pistão cada.
-- **Decisão H6: quem está dentro sempre sai.** Os pistões não têm colisão. Quem está na rua é segurado pela folha da porta e por uma parede que só existe na tela dele; o servidor devolve para a calçada quem aparecer dentro sem ter passado pela porta aberta, e não paga malote a quem entrou assim.
-- **Decisão H7: a porta com tranca abre só para dentro da loja.** Por fora ficam os pistões.
-- **Decisão H8: a cara é de gambiarra.** O aparelho é uma calculadora com fita isolante e antena de esponja de aço, "do meu tio"; a placa da porta é de papelão, escrita à mão, e responde ao que acontece.
-- **O peso do mapa:** a malha guardada ficou em 499.808 de 500.000 triângulos e as peças de bloco voltaram a caber em 10.000. O mapa inteiro passou do teto por 11 mil triângulos, e o teto do teste subiu de 1.250.000 para 1.262.000. A pior vista não mudou (565.894 de 600.000, na zona 1, longe das trancas). **A próxima novidade com modelo próprio precisa tirar peso de outro lugar.**
-
-**Falta enviar ao Roblox:** os modelos `TrancaPosto`, `TrancaEletronicos` e `TrancaJoalheria`. Sem eles, a porta usa uma versão simples, em peças redondas. Não há som nem imagem nova.
-
-**Conferido no servidor do Roblox** (`hacker_check.py`, com jogadores de mentira): as três lojas abertas do começo ao fim, o aumento em um malote só, o alarme no erro, trancar de novo com gente dentro, quem aparece dentro sem abrir a porta, e raios em volta das três lojas sem achar buraco.
-
-**Não conferido:** ninguém jogou o desafio num celular de verdade, ninguém ouviu os sons, e nada foi visto no Studio. O tempo médio de cada desafio é uma conta, não uma medida.
-
 ## Kit de telas desenhado (23/12/2026, publicado na v16)
 
 Todas as telas trocaram o retângulo liso por peças desenhadas: contorno de nanquim torto, sombra chapada, pincelada de luz e pontinhos de quadrinho. Botões, cartões, abas, balão de fala, painéis, avisos, os botões do canto e a barra da fuga usam as mesmas 23 imagens de `art/kit` (desenhadas por `art/kit/pecas.py`). Preços, prêmios, tempos, textos e toques não mudaram.

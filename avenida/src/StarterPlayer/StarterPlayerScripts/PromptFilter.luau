@@ -11,8 +11,6 @@
 	    fechada para este jogador (Cooldowns do State, em segundos Unix do servidor) ou se ela ficou sem estoque na
 	    rodada (atributo Closed do caixa, parte D, Task 1), menos para quem está no tutorial (atributo Tutorial do
 	    jogador até Config.Tutorial.Steps) e a loja é a dele (Config.Tutorial.TargetShop): essa nunca fecha para ele.
-	  • loja trancada por pistões (atributo local LockedForMe na loja, posto pelo LockFX): o E da porta vira "Fazer gambiarra", e o caixa e as
-	    vitrines somem para quem está do lado de fora. PromptFilter.Refresh() refaz tudo quando a tranca muda
 	  • um só: PromptFilter.Focus(prompt) deixa ligado só ele, até Focus(nil). Com vários prompts por perto, quem o Roblox mostra depende de para
 	    onde a CÂMERA olha: a câmera de uma cena trocaria o prompt que a pessoa está segurando, e o segurar cairia
 	  • desenho (Style local): PromptFilter.SetStyle(estilo) vale para todos os prompts de agora e os que chegarem. O PromptUI pede Custom
@@ -56,16 +54,6 @@ local function plotOf(prompt: ProximityPrompt): Instance?
 	return folder:FindFirstChild("Plot" .. index)
 end
 
--- o prompt fica numa loja trancada, e este jogador está do lado de fora
-local function lockedForMe(prompt: ProximityPrompt): boolean
-	local shops = workspace:FindFirstChild("Shops")
-	local at: Instance? = prompt
-	while at and at.Parent ~= shops do
-		at = at.Parent
-	end
-	return shops ~= nil and at ~= nil and at:GetAttribute("LockedForMe") == true
-end
-
 local function visibleForMe(prompt: ProximityPrompt): boolean
 	if focus and prompt ~= focus then
 		return false
@@ -87,9 +75,6 @@ local function visibleForMe(prompt: ProximityPrompt): boolean
 		return false -- item já levado na rodada, ou o Lendário que não saiu (parte D, Task 4)
 	end
 	local shopId = holder and holder:GetAttribute("ShopId")
-	if (type(shopId) == "string" or (item and item.Name == "LootItem")) and lockedForMe(prompt) then
-		return false
-	end
 	if type(shopId) == "string" then
 		local heldBy = holder:GetAttribute("HeldBy")
 		if type(heldBy) == "number" and heldBy ~= 0 and heldBy ~= player.UserId then
@@ -112,8 +97,6 @@ local function apply(prompt: ProximityPrompt)
 		local holder = prompt.Parent
 		if actionKey == "HIDE_PROMPT" and holder and player:GetAttribute("HidePlace") == holder.Name then
 			actionKey = "HIDE_LEAVE"
-		elseif actionKey == "PROMPT_DOOR_OPEN" and lockedForMe(prompt) then
-			actionKey = "PROMPT_HACK"
 		end
 		prompt.ActionText = Locale.T(actionKey)
 	end
@@ -226,8 +209,6 @@ function PromptFilter.Focus(prompt: ProximityPrompt?)
 	end
 	reevaluateAll()
 end
-
-PromptFilter.Refresh = reevaluateAll
 
 -- Guarda o último State (só interessam os Cooldowns) e reavalia na hora
 function PromptFilter.SetSnapshot(snapshot: { [string]: any })

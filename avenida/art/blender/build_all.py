@@ -31,8 +31,6 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Ranking",
            # as cinco lojinhas novas (parte D da noite): telhados e fachadas, itens, móveis
            "Lojinhas", "LojinhasItens", "LojinhasMoveis",
-           # as trancas de pistão das portas das lojas grandes
-           "Tranca",
            # o Natal: a árvore da praça, o varal, a bengala, o boneco de neve, o Ladrão Noel e o gorro dos bichinhos
            "Natal",
            # as três fantasias da loja de Robux (Shared/Costume): cada peça com a Pivot no centro do membro

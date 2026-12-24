@@ -213,16 +213,6 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 | 4 Cidade Neon | Arcade | 4,8 s | Pé de Cabra | $4,4K | Comum 15%, 2 Peças 60% | 90 s |
 | 5 Bairro Nobre | Relojoaria | 6 s | Estilingue | $22K | Comum 20% | 2 min |
 
-**Portas trancadas (estudo, ainda não publicado).** As lojas grandes das zonas 3 a 5 têm pistões na porta da frente. De fora, só se entra depois de baixar todos, com um desafio rápido por pistão; de dentro, sempre se sai. Os números ficam em `Config.Hacker`.
-
-| Loja | Pistões | Desafio | Aumento por pistão, no próximo malote de quem derrubou |
-|---|---|---|---|
-| Posto | 2 | Parar o ponteiro na faixa verde | 10% |
-| Eletrônicos | 3 | Repetir a ordem das luzes | 8% |
-| Joalheria | 4 | Ligar os fios de mesmo desenho | 7% |
-
-Errar toca o alarme e custa 4 s; o pistão que desceu fica no chão. Aberta, a loja fica 75 s aberta para todo mundo.
-
 ### 7.2 Como é um assalto
 1. Cada estabelecimento tem um **caixa** (ou cofre) com um ProximityPrompt. Segurar E leva **3, 4, 6, 8 e 10 s** nas zonas 1 a 5 e **12 s** nas próximas.
 2. Quando alguém **começa** a segurar, o **alarme** dispara por 30 s: luz vermelha, som e seguranças em alerta.

@@ -201,9 +201,6 @@ local function onHoldBegan(station: Station, player: Player)
 	if not root or (root.Position - station.register.Position).Magnitude > station.prompt.MaxActivationDistance + Config.Robbery.DistanceSlack then
 		return
 	end
-	if Registry.Hacker and not Registry.Hacker.MayRob(player, station.id) then
-		return -- a porta está trancada e ele está do lado de fora
-	end
 	local stock = Registry.ShopStock
 	if stock and not stock.CanRob(player, station.id) then
 		notify(player, "SHOP_FECHADA", nil, "bad") -- sem estoque até a rodada seguinte (vale para todo mundo)
@@ -294,7 +291,6 @@ local function onTriggered(station: Station, player: Player)
 		and carry ~= nil
 		and not carry.IsCarrying(player)
 		and not isKnocked(player)
-		and (Registry.Hacker == nil or Registry.Hacker.MayRob(player, station.id))
 	if not ok then
 		release(station)
 		return
@@ -307,13 +303,7 @@ local function onTriggered(station: Station, player: Player)
 		release(station)
 		return
 	end
-	-- quem baixou pistão da porta (Game/Hacker) leva mais neste malote, uma vez só
-	local hacker = Registry.Hacker
-	local amount = if hacker then hacker.Prize(player, station.id, shop.Money) else shop.Money
-	if carry.Give(player, { Kind = "shop", Amount = amount, ShopId = station.id }) then
-		if hacker then
-			hacker.Spend(player, station.id)
-		end
+	if carry.Give(player, { Kind = "shop", Amount = shop.Money, ShopId = station.id }) then
 		local list = cooldowns[player.UserId] or {}
 		cooldowns[player.UserId] = list
 		list[station.id] = os.time() + shop.Reopen

@@ -458,21 +458,6 @@ As fotos são as folhas 59 a 61 (`avenida/art/fase3`), posadas: nomes e valores 
 - Deve: nada trava o caminho da porta até o caixa; os três itens (Comum, Raro e Épico) giram no pedestal e somem quando alguém leva; de fora, o E não aparece através da parede. No telhado da loja de brinquedos, o robô acena.
 - Se falhar: diga a lojinha e tire uma foto do ponto em que ficou preso.
 
-### P2. As portas trancadas (Posto, Eletrônicos e Joalheria)
-
-**P2.1. Abrir as três**
-- Faça: chegue na porta do Posto e aperte E ("Fazer gambiarra"). Vença os dois pistões e roube o caixa. Depois faça o mesmo na Eletrônicos e na Joalheria. Teste no celular deitado e no computador.
-- Deve: o aparelho aparece embaixo, com os pistões à vista atrás. A cada acerto um pistão desce, com fumaça, faísca e som. No último, a porta abre e a placa conta o tempo. O malote seguinte vale mais: $1.800 no Posto.
-- Se falhar: diga a loja, o pistão e o que estava escrito na telinha do aparelho.
-
-**P2.2. Errar, desistir e sair**
-- Faça: erre de propósito; feche no X; afaste-se da porta no meio. Entre na loja e espere trancar com você dentro.
-- Deve: errar toca o alarme e libera de novo em 4 segundos, com o pistão que já desceu no chão. Trancada, a porta ainda abre por dentro. A mochila e os botões voltam sempre que o aparelho some.
-
-**P2.3. Dois amigos**
-- Faça: um amigo começa e o outro ajuda depois do primeiro pistão. Um terceiro só entra quando a porta abrir.
-- Deve: cada um ganha o aumento dos pistões que derrubou; o terceiro recebe o valor normal da loja.
-
 ### Q. A fuga
 
 As fotos são as folhas 56 a 58 (`avenida/art/fase3`).
@@ -584,7 +569,6 @@ Todos os números ficam em `ReplicatedStorage > Shared > Config`: renda, preços
 - Conferir o Natal num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/natal_check.py` (liga o evento só dentro da conferência: a árvore no lugar do chafariz, os enfeites, a neve nas âncoras, no chão e nos telhados, o presente do dia pago uma vez só, e os casos sem o modelo da árvore, sem o Ladrão Noel, fora do período e com a data acabando; os modelos ainda não enviados são de mentira e nenhum DataStore é tocado).
 - Conferir as missões do dia e o cartão num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/missoes_check.py` (`--servidor`: cada missão contando pelo código do jogo, os prêmios pagos uma vez só, as recusas, a virada do dia e os dois lados do 7 de janeiro; `--telas`: o quadro, os bilhetes e o cartão em seis tamanhos; `--dump <arquivo.json>` grava as telas montadas).
 - Conferir as lojinhas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/smallshops_check.py` (nas cinco: o roubo do caixa até a entrega, que paga uma vez só, e a polícia; em algumas: os itens dos pedestais, o estoque acabando, a virada da rodada e as recusas: longe, antes do tempo, dois no mesmo caixa, com malote nas costas, nocauteado).
-- Conferir as portas trancadas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/hacker_check.py` (as três portas abertas de verdade pela tela, o aumento em um malote só, o erro, o alarme, trancar com gente dentro e os raios em volta das lojas; `--dump <arquivo.json>` guarda as telas nos seis tamanhos).
 - Conferir as telas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/screens_check.py` (Ferro-Velho, cartão da entrega, Base, Ajustes e opinião, com dublês no lugar do jogador, do toque e da compra). `--dump <arquivo.json>` grava as telas montadas, para desenhar um estudo fora do Roblox.
 - Conferir o botão dos lugares (Assaltar, Pegar, Esconder...) num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/prompt_check.py`. Roda o `PromptUI` da tela de verdade com um dedo, um teclado e uma câmera de mentira e confere: o botão aparece e acompanha o lugar; segurar no teclado e no toque enche a volta; no toque só solta quando o mesmo dedo sobe, mesmo com o botão andando; o lugar que some, desliga ou o nocaute soltam; `Dock` leva para baixo e traz de volta sem soltar; e um erro devolve o botão do Roblox. O toque de verdade, num celular, continua na lista de teste à mão. Rode depois de mexer no `PromptUI`, no `PromptFilter` ou no `Config.UI.Prompt`.
 - Conferir os pedestres das calçadas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/pedestrians_check.py`. Roda o `Pedestrians` da tela de verdade com um jogador e uma câmera de mentira, as pistas do gerador (`Map.Walkways`) e os corpos do `PedestrianBodies`, e confere: sem os corpos em `Config.PedestrianLook.BodyWait` s, nenhum pedestre e nenhum aviso; com eles, `Config.Pedestrians.PerPlayer` bonecos sem colisão, consulta nem toque, cada um em cima de uma pista da zona da câmera, das vizinhas ou da praça, andando com a animação tocando; o alarme de uma loja faz quem está perto da porta correr para longe; "gráficos baixos" deixa `LowGfx` bonecos. Rode depois de mexer nos pedestres.
