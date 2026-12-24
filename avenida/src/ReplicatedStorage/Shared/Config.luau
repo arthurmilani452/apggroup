@@ -1288,10 +1288,9 @@ Config.Zipline = { Time = 6, Cooldown = 2, Drop = 0.4, Ease = 0.6, Hang = 4.5, R
 -- Placas no mundo (BillboardGui local)
 Config.Signs = {
 	Tick = 0.5, -- de quanto em quanto tempo os textos mudam (s)
-	OwnerMax = 300, DetailMax = 90, ZoneMax = 90, RegisterMax = 60, -- MaxDistance (studs)
+	OwnerMax = 300, DetailMax = 90, RegisterMax = 60, -- MaxDistance (studs)
 	Owner = { W = 300, H = 60 },
 	Detail = { W = 230, H = 92, Line = 26 },
-	Zone = { W = 260, H = 104, Offset = -1.5 },
 	Register = { W = 190, H = 40, Height = 4, HeistHeight = 8.4 }, -- HeistHeight = no pedestal do golpe grande, acima da máscara
 	Radius = 12,
 }
