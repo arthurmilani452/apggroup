@@ -2143,14 +2143,14 @@ Config.Clima = {
 	},
 	-- NEBLINA DE PASTEL: o óleo queimou e a fumaça da fritura cobre a rua. A polícia só vê quem está a até Sight studs (normal: Police.ChaseRadius) e
 	-- desiste Lost segundos antes. Smoke = os rolos de fumaça em volta da câmera (Rate por segundo; Low = a parte dele nos gráficos leves); Stove = de
-	-- onde ela sai, no telhado da Pastelaria; Burnt = o pastel queimado que o tacho cospe na rua, um a cada Gap s
+	-- onde ela sai, no telhado da Pastelaria, à esquerda do letreiro; Burnt = o pastel queimado que o tacho cospe na rua, um a cada Gap s
 	Pastel = {
 		Light = { Tint = { 255, 238, 204 }, Saturation = 0.02, Bloom = 0.5, SunRays = 0, Density = 0.56, Haze = 2.4, Air = { 238, 214, 168 }, Decay = { 206, 164, 104 } },
 		Sight = 20, Lost = 8,
 		Smoke = { Rate = 7, Low = 0.4, Box = { 96, 7, 96 }, Up = 4.5, Size = { 9, 17 }, Life = { 5, 8 }, Speed = { 0.4, 1.4 }, Alpha = 0.72, Color = { 250, 236, 206 } },
-		Stove = { At = { 171, 19.6, 36 }, Near = 420, Rate = 9, Size = { 4, 15 }, Life = { 4, 6 }, Speed = { 9, 13 }, Alpha = 0.35, Color = { 122, 98, 74 } },
+		Stove = { At = { 164, 19.6, 36 }, Near = 420, Rate = 9, Size = { 4, 15 }, Life = { 4, 6 }, Speed = { 9, 13 }, Alpha = 0.35, Color = { 122, 98, 74 } },
 		Burnt = {
-			Model = "ItemPastelGigante", Size = 3, Gap = 2.6, Near = 190, Life = 4.2, To = { X = { 146, 196 }, Z = { -9, 9 } }, Time = 1.5,
+			Model = "ItemPastelGigante", Size = 3, Gap = 2.6, Near = 190, Life = 4.2, To = { X = { 138, 166 }, Z = { -9, 9 } }, Time = 1.5,
 			Color = { 112, 60, 28 }, -- a massa torrada; Paint troca as cores do modelo: a borda de garfo virou carvão e a barquinha pegou fuligem
 			Paint = { E8A03C = { 112, 60, 28 }, FAC86E = { 34, 23, 20 }, E2342E = { 176, 40, 34 }, FAFAFA = { 150, 142, 138 } },
 			Smoke = { Rate = 14, Size = { 1.1, 3.4 }, Life = { 0.6, 1.1 }, Speed = { 0.2, 1 }, Alpha = 0.45, Color = { 74, 60, 50 } }, -- o rastro no ar
