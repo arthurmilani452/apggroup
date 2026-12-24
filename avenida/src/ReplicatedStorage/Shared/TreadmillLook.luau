@@ -12,8 +12,16 @@
 	  TreadmillLook.Lamps(): { { x, y, z, n } }   as luzes no frame da esteira (n = a ordem em que acende, de trás para o painel)
 	  TreadmillLook.Arrows(shift): { { x, alpha } }  as setas que rolam na lona: onde está cada uma depois de `shift` studs rolados e a
 	                                              transparência (somem nas duas pontas)
-	  TreadmillLook.Faces(size, toward): boolean  o jogador corre para o painel? size = o tamanho do MoveDirection, toward = quanto dele
-	                                              aponta para o painel. Para trás ou para o lado ele sai andando da esteira
+	  TreadmillLook.Wish(size, toward): string    o que o direcional pede em cima da lona (size = o tamanho do MoveDirection, toward = quanto dele
+	                                              aponta para o painel): "Rest" (solto), "Run" (para o painel) ou "Leave" (para o lado ou para trás)
+	  TreadmillLook.Grip(held, out, on, feet, wish, jumped): (boolean, boolean)
+	                                              um quadro da lona: ela segura o dono? (held) ele pulou fora? (out). Subiu, já corre sozinho; para o
+	                                              lado ou para trás a lona solta e ele sai andando; pulou, só corre de novo se sair de cima e
+	                                              voltar, ou se empurrar para a frente. on = em cima da lona; feet = com o pé nela (no ar ninguém
+	                                              é agarrado, mas quem já corria continua)
+	  TreadmillLook.HopSide(z, side): number      para que lado da lona (1 ou -1) ele cai quando pula fora: o que o direcional pede; solto, o lado
+	                                              em que está; no meio, o contrário da placa
+	  TreadmillLook.Turn(angle, dt): number       que parte do que falta girar até o painel ele gira neste quadro (0 a 1)
 	  TreadmillLook.Points(bar): number           a barra em pontos para mostrar (× Step.Points)
 	  TreadmillLook.StepPoints(rate): number      os pontos de um passo na esteira de treino `rate`: o que a barra enche em Step.Every
 	  TreadmillLook.Center(offset): number        a velocidade que traz o corredor de volta ao meio da lona (studs/s), por eixo
@@ -89,8 +97,41 @@ function TreadmillLook.Arrows(shift: number): { { x: number, alpha: number } }
 	return list
 end
 
-function TreadmillLook.Faces(size: number, toward: number): boolean
-	return size == size and toward == toward and size >= T.MinMove and toward >= size * FX.Toward
+function TreadmillLook.Wish(size: number, toward: number): string
+	if size ~= size or toward ~= toward or size < FX.Rest then
+		return "Rest"
+	end
+	return if toward >= size * FX.Toward then "Run" else "Leave"
+end
+
+function TreadmillLook.Grip(held: boolean, out: boolean, on: boolean, feet: boolean, wish: string, jumped: boolean): (boolean, boolean)
+	if not on then
+		return false, false
+	end
+	if jumped and held then
+		return false, true
+	end
+	if wish == "Leave" then
+		return false, out
+	end
+	if wish == "Run" then
+		return held or feet, out and not feet -- no ar do próprio pulo o "para a frente" ainda não chama de volta
+	end
+	return not out and (held or feet), out
+end
+
+function TreadmillLook.HopSide(z: number, side: number): number
+	if math.abs(side) >= FX.Rest then
+		return math.sign(side)
+	end
+	return if z > FX.Hop.Middle then 1 else -1
+end
+
+function TreadmillLook.Turn(angle: number, dt: number): number
+	if angle ~= angle or math.abs(angle) < math.rad(FX.Turn.Dead) then
+		return 0
+	end
+	return math.clamp(1 - math.exp(-FX.Turn.Rate * math.max(0, dt)), 0, 1)
 end
 
 function TreadmillLook.Points(bar: number): number

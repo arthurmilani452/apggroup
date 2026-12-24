@@ -80,14 +80,76 @@ return function(t: any)
 		T.near(Look.Arrows(0)[1].alpha, 1, 1e-6)
 	end)
 
-	T.test("treadmill look: correr é andar para o painel; para trás e para o lado, sai da esteira", function()
-		T.eq(Look.Faces(1, 1), true)
-		T.eq(Look.Faces(1, 0.7), true) -- o direcional do celular torto (45 graus)
-		T.eq(Look.Faces(1, 0), false)
-		T.eq(Look.Faces(1, -1), false)
-		T.eq(Look.Faces(0, 0), false)
-		T.eq(Look.Faces(Config.Treadmill.MinMove - 0.1, 1), false)
-		T.eq(Look.Faces(0 / 0, 1), false)
+	T.test("treadmill look: solto ou para o painel, corre; para o lado e para trás, sai andando", function()
+		T.eq(Look.Wish(0, 0), "Rest")
+		T.eq(Look.Wish(FX.Rest - 0.01, -1), "Rest") -- o dedo encostado no direcional sem empurrar
+		T.eq(Look.Wish(0 / 0, 0), "Rest")
+		T.eq(Look.Wish(1, 1), "Run")
+		T.eq(Look.Wish(1, 0.7), "Run") -- o direcional do celular torto (45 graus)
+		T.eq(Look.Wish(0.4, 0.4), "Run") -- empurrando de leve
+		T.eq(Look.Wish(1, 0), "Leave")
+		T.eq(Look.Wish(1, -1), "Leave")
+		T.eq(Look.Wish(0.3, -0.3), "Leave")
+	end)
+
+	-- uma pessoa em cima da lona, quadro a quadro
+	local function walk(list)
+		local held, out = false, false
+		for _, q in list do
+			held, out = Look.Grip(held, out, q.on ~= false, q.feet ~= false, q.wish or "Rest", q.jump == true)
+		end
+		return held, out
+	end
+
+	T.test("treadmill look: subiu na esteira, já corre sozinho, sem segurar nada", function()
+		T.eq(walk({ { on = false }, {} }), true)
+		T.eq(walk({ { on = false, wish = "Run" }, { wish = "Run" }, {} }), true) -- veio andando para a frente e soltou
+		T.eq(walk({ {}, {}, { feet = false }, {} }), true) -- um solavanco no ar não solta quem corria
+		T.eq(walk({ { on = false }, { feet = false } }), false) -- no ar, por cima dela, ninguém é agarrado
+		T.eq(walk({ { on = false }, { feet = false }, {} }), true) -- caiu em cima: corre
+	end)
+
+	T.test("treadmill look: quem só atravessa a lona de lado não fica preso; quem anda para fora sai", function()
+		T.eq(walk({ { on = false }, { wish = "Leave" }, { wish = "Leave" } }), false)
+		T.eq(walk({ {}, { wish = "Leave" } }), false)
+		T.eq(walk({ {}, { wish = "Leave" }, { on = false } }), false)
+		T.eq(walk({ {}, { wish = "Leave" }, {} }), true) -- soltou ainda em cima: volta a correr
+	end)
+
+	T.test("treadmill look: pular sai da esteira, e ela só pega de novo quem volta ou empurra para a frente", function()
+		local held, out = walk({ {}, { jump = true } })
+		T.eq(held, false)
+		T.eq(out, true)
+		T.eq(walk({ {}, { jump = true }, { feet = false }, {}, {} }), false) -- caiu ainda em cima: parado
+		T.eq(walk({ {}, { jump = true }, { feet = false, wish = "Run" } }), false) -- no ar do próprio pulo, segurando para a frente
+		T.eq(walk({ {}, { jump = true }, {}, { wish = "Run" }, {} }), true)
+		T.eq(walk({ {}, { jump = true }, { on = false }, {} }), true)
+		T.eq(walk({ {}, { jump = true }, { wish = "Leave" }, {} }), false)
+		T.eq(walk({ { wish = "Leave", jump = true }, {} }), true) -- o pulo de quem não corria não conta
+	end)
+
+	T.test("treadmill look: o pulo cai do lado que ele pede, ou do lado em que ele está", function()
+		T.eq(Look.HopSide(0, 1), 1)
+		T.eq(Look.HopSide(1.5, -0.7), -1)
+		T.eq(Look.HopSide(1.5, 0), 1)
+		T.eq(Look.HopSide(-1.5, 0), -1)
+		T.eq(Look.HopSide(0, 0), -1) -- no meio: longe da placa, que fica no +Z
+		T.ok(FX.Sign.Z > 0, "a placa fica no +Z")
+		local far = FX.Hop.Speed * FX.Hop.Time
+		T.ok(far > belt.Half + 1.5 and far < 8, "cai fora da lona, sem ir longe: " .. far)
+	end)
+
+	T.test("treadmill look: vira para o painel macio e para de girar quando já está de frente", function()
+		T.eq(Look.Turn(0, 1 / 60), 0)
+		T.eq(Look.Turn(math.rad(FX.Turn.Dead) / 2, 1 / 60), 0)
+		T.eq(Look.Turn(0 / 0, 1 / 60), 0)
+		local left = math.pi
+		for _ = 1, 30 do
+			local share = Look.Turn(left, 1 / 60)
+			T.ok(share >= 0 and share < 0.5, "sem tranco")
+			left *= 1 - share
+		end
+		T.ok(left < math.rad(2), "de costas até de frente em meio segundo: falta " .. math.deg(left))
 	end)
 
 	T.test("treadmill look: a lona puxa de volta para o meio, sem tranco", function()
