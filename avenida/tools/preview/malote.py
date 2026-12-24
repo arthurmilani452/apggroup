@@ -162,7 +162,7 @@ def photos():
     rows.append(("item_tras", "item, de trás", BACK, dict(amount=7200, times=[1.0], path=stand()), boia))
     rows.append(("item_frente", "item, uma mão em cada corda", FRONT, dict(amount=7200, times=[1.0], path=stand()), boia))
     rows.append(("item_prancha", "outro item, correndo", SIDE, dict(amount=7200, times=[0.0], path=line(16)), "ItemPrancha"))
-    rows.append(("notas", "corrida longa: escapam notas", (-118, 12.5, 5, 3.6, 40), dict(amount=40000, times=[1.5], path=line(16, at=1.5, end=9), notes=True), None))
+    rows.append(("notas", "corrida longa: escapam notas", (-112, 14, 5, 3.4, 40), dict(amount=40000, times=[2.5], path=line(16, at=2.5, end=9), notes=True), None))
     return rows
 
 
