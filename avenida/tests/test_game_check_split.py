@@ -1,5 +1,6 @@
 """O game_check.py roda em execuções separadas (as conferências e os specs, que se dividem quando não cabem) para caber no limite de
 1 MiB do Open Cloud. Usa as funções build_* de verdade, sem rede."""
+import base64
 import json
 import os
 import re
@@ -57,9 +58,27 @@ def test_lune_specs_stay_out_of_every_script():
 
 def test_each_script_is_under_the_size_limit():
     for name, script in [("conferências", game_check.build_checks_script())] + [("specs", s) for s in game_check.build_specs_scripts()]:
-        size = len(script.encode("utf-8"))
-        assert size < game_check.SIZE_LIMIT, f"a corrida {name} tem {size} bytes"
-    assert game_check.SIZE_LIMIT < 1_048_576
+        size, sent = len(script.encode("utf-8")), len(game_check.luau_exec.pack(script).encode("utf-8"))
+        assert size < game_check.SIZE_LIMIT and sent < game_check.SENT_LIMIT, f"a corrida {name} tem {size} bytes, e vão {sent}"
+    assert game_check.SENT_LIMIT < 1_048_576
+
+
+def test_the_packed_script_carries_the_same_text(monkeypatch):
+    """O que vai para o Roblox (luau_exec.pack) aberto de novo é o mesmo script: cada texto longo no lugar dele, sem mudar o número das linhas."""
+    pack = game_check.luau_exec.pack
+    zstandard = pytest.importorskip("zstandard")
+    assert pack("return 1") == "return 1"
+    monkeypatch.setattr(game_check.luau_exec, "PACK_FROM", 0)
+    small = 'local a = [==[\n\nação ]] "x" ]=] fim]==] -- [[comentário]]\nlocal b, c = "[[nem este]]", `{a}[=[`\nreturn a, b, c, [[y]]\n'
+    for script in [small, game_check.build_checks_script()]:
+        sent = pack(script)
+        head, body = sent.split(" end)() ", 1)
+        texts = json.loads(zstandard.ZstdDecompressor().decompress(base64.b64decode(re.search(r'fromstring\("([^"]+)"\)', head)[1]), max_output_size=64 << 20))
+        assert sent.count("\n") == script.count("\n") and "Z_[" in body
+        longs = [m for m in game_check.luau_exec.TOKENS.finditer(script) if m.group(3) is not None]
+        assert [m.group(3).removeprefix("\n") for m in longs] == texts
+        rest = re.sub(r"Z_\[(\d+)\](\n*)", lambda m: "\0", body)
+        assert rest.count("\0") == len(texts) and re.sub(r"\n+", "\n", rest) != ""
 
 
 def test_the_checks_script_carries_what_the_server_asks_for():
@@ -74,9 +93,12 @@ def test_the_checks_script_carries_what_the_server_asks_for():
 
 def test_the_specs_split_when_they_do_not_fit(monkeypatch):
     """Com o limite apertado saem mais corridas, todas dentro dele, e nenhum spec se perde nem se repete."""
-    monkeypatch.setattr(game_check, "SIZE_LIMIT", 850_000)
+    size = lambda script: len(script.encode("utf-8"))  # noqa: E731
+    alone, everyone = size(game_check.specs_script([])), size(game_check.specs_script(sorted(game_check.spec_texts())))
+    limit = alone + (everyone - alone) * 3 // 4  # o Shared inteiro vai em todas; os specs têm de se dividir
+    monkeypatch.setattr(game_check, "SPECS_LIMIT", limit)
     scripts = game_check.build_specs_scripts()
-    assert len(scripts) > 1 and max(len(s.encode("utf-8")) for s in scripts) < 850_000
+    assert len(scripts) > 1 and max(size(s) for s in scripts) < limit
     assert sorted(n for script in scripts for n in spec_names(script)) == pure_specs()
 
 

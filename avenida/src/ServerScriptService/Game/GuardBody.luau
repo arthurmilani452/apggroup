@@ -309,6 +309,110 @@ local function security(folder: Instance, head: BasePart, torso: BasePart, waist
 	return if vest then front else nil
 end
 
+-- uma peça redonda, do tamanho que quiser (um ovo): o detalhe de cada um da turma da patrulha
+local function egg(folder: Instance, limb: BasePart, name: string, size: Vector3, offset: CFrame, color: Color3): Part
+	local p = piece(folder, limb, name, size, offset, color)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = p
+	return p
+end
+
+-- o que só um deles tem (look.Extra, as fardas da turma da patrulha em Config.GuardLook.Kinds); `limb(nome)` = o membro do corpo
+local EXTRAS: { [string]: (folder: Instance, limb: (string) -> BasePart?) -> () } = {
+	-- Tenente Bigode: o bigodão de pontas viradas para cima
+	Bigode = function(folder, limb)
+		local head = limb("Head")
+		if head then
+			local H = head.Size
+			local color = Color3.fromRGB(58, 36, 26)
+			for _, k in { -1, 1 } do
+				local at = CFrame.new(0.2 * k, -H.Y * 0.12, -H.Z / 2 - 0.03)
+				egg(folder, head, "Moustache", Vector3.new(0.5, 0.24, 0.22), at * CFrame.Angles(0, 0, math.rad(-12 * k)), color)
+				egg(folder, head, "MoustacheTip", Vector3.new(0.26, 0.14, 0.14), at * CFrame.new(0.27 * k, 0.04, 0.03) * CFrame.Angles(0, 0, math.rad(38 * k)), color)
+			end
+		end
+	end,
+	-- Sargento Coxinha: a barriga por cima do cinto e a coxinha na mão esquerda
+	Barriga = function(folder, limb)
+		local torso, hand = limb("UpperTorso"), limb("LeftHand")
+		if torso then
+			local T = torso.Size
+			egg(folder, torso, "Belly", Vector3.new(T.X * 0.94, T.Y * 0.86, T.Z * 1.25), CFrame.new(0, -T.Y * 0.2, -T.Z * 0.24), torso.Color)
+			for i = 0, 1 do
+				egg(folder, torso, "BellyButton", Vector3.new(0.13, 0.13, 0.08), CFrame.new(0, -T.Y * (0.08 + 0.2 * i), -T.Z * 0.86), rgb(Config.GuardLook.Gold))
+			end
+		end
+		if hand then
+			local gold = Color3.fromRGB(222, 142, 52)
+			egg(folder, hand, "Coxinha", Vector3.new(0.62, 0.56, 0.62), CFrame.new(0, -0.34, -0.12), gold)
+			egg(folder, hand, "CoxinhaTop", Vector3.new(0.34, 0.6, 0.34), CFrame.new(0, -0.02, -0.12), gold)
+			egg(folder, hand, "CoxinhaBite", Vector3.new(0.3, 0.26, 0.2), CFrame.new(0, -0.4, -0.38), Color3.fromRGB(250, 226, 170))
+		end
+	end,
+	-- Cabo Lurdinha: coque, óculos redondos e o chinelo na mão
+	Vovo = function(folder, limb)
+		local head, hand = limb("Head"), limb("RightHand")
+		if head then
+			local H = head.Size
+			local hair = Color3.fromRGB(196, 190, 208)
+			egg(folder, head, "Hair", Vector3.new(H.X * 1.1, H.Y * 0.86, H.Z * 0.96), CFrame.new(0, H.Y * 0.06, H.Z * 0.16), hair)
+			egg(folder, head, "Bun", Vector3.new(0.6, 0.56, 0.56), CFrame.new(0, H.Y * 0.16, H.Z * 0.62), hair)
+			for _, k in { -1, 1 } do
+				local at = CFrame.new(0.26 * k, H.Y * 0.08, -H.Z / 2 - 0.05) * CFrame.Angles(0, math.rad(90), 0)
+				piece(folder, head, "GlassesRim", Vector3.new(0.05, 0.46, 0.46), at, rgb(Config.GuardLook.Gold), Enum.PartType.Cylinder)
+				local lens = piece(folder, head, "GlassesLens", Vector3.new(0.07, 0.36, 0.36), at, Color3.fromRGB(214, 240, 255), Enum.PartType.Cylinder)
+				lens.Transparency = 0.25
+			end
+		end
+		if hand then
+			-- aponta para a frente quando o braço está abaixado, como o cassetete
+			local at = CFrame.Angles(math.rad(-60), 0, 0) * CFrame.new(0, 0.02, -0.62)
+			local sole = Color3.fromRGB(255, 104, 160)
+			egg(folder, hand, "FlipFlop", Vector3.new(0.62, 0.2, 1.42), at, sole)
+			egg(folder, hand, "FlipFlopHeel", Vector3.new(0.5, 0.2, 0.7), at * CFrame.new(0, 0, 0.36), sole)
+			for _, k in { -1, 1 } do
+				egg(folder, hand, "FlipFlopStrap", Vector3.new(0.12, 0.12, 0.62), at * CFrame.new(0.13 * k, 0.13, -0.16) * CFrame.Angles(0, math.rad(26 * k), 0), Color3.fromRGB(255, 226, 92))
+			end
+		end
+	end,
+	-- Soldado Novato: a plaquinha de aprendiz pendurada nas costas, meio torta
+	Placa = function(folder, limb)
+		local torso = limb("UpperTorso")
+		if torso then
+			local T = torso.Size
+			local at = CFrame.new(0.04, 0.02, T.Z / 2 + 0.07) * CFrame.Angles(0, 0, math.rad(-7))
+			local cord = Color3.fromRGB(150, 104, 62)
+			for _, k in { -1, 1 } do
+				piece(folder, torso, "SignCord", Vector3.new(0.05, 0.62, 0.05), at * CFrame.new(0.34 * k, 0.5, 0) * CFrame.Angles(0, 0, math.rad(24 * k)), cord)
+			end
+			local plate = piece(folder, torso, "Sign", Vector3.new(1.44, 0.62, 0.08), at, Color3.fromRGB(255, 208, 62))
+			local gui = Instance.new("SurfaceGui")
+			gui.Name = "Letters"
+			gui.Face = Enum.NormalId.Back
+			gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			gui.PixelsPerStud = Config.GuardLook.VestLetters.PixelsPerStud
+			gui.MaxDistance = Config.GuardLook.VestLetters.Distance
+			gui.LightInfluence = 1
+			gui.AutoLocalize = false
+			local label = Instance.new("TextLabel")
+			label.Name = "Text"
+			label.AnchorPoint = Vector2.new(0.5, 0.5)
+			label.Position = UDim2.fromScale(0.5, 0.5)
+			label.Size = UDim2.fromScale(0.88, 0.78)
+			label.BackgroundTransparency = 1
+			label.TextScaled = true
+			label.Font = Enum.Font.LuckiestGuy
+			label.TextColor3 = Color3.fromRGB(40, 32, 30)
+			label.Text = Strings.pt.POLICE_ROOKIE
+			label.AutoLocalize = false
+			label:SetAttribute("TextKey", "POLICE_ROOKIE")
+			label.Parent = gui
+			gui.Parent = plate
+		end
+	end,
+}
+
 -- o uniforme de cada tipo (look.Outfit): as peças do Blender que chegaram e, por baixo, o que é feito por código
 local function dress(model: Model, look: any)
 	local head = model:FindFirstChild("Head")
@@ -398,6 +502,16 @@ local function dress(model: Model, look: any)
 		end
 	end
 	letters(folder, torso, look, front)
+	local extra = if look.Extra then EXTRAS[look.Extra] else nil
+	if extra then
+		local ok, err = pcall(extra, folder, function(name: string): BasePart?
+			local p = model:FindFirstChild(name)
+			return if p and p:IsA("BasePart") then p else nil
+		end)
+		if not ok then
+			warn("[GuardBody] o detalhe " .. look.Extra .. " não entrou:", err)
+		end
+	end
 end
 
 local function buildR15(name: string, kind: string, index: number): Model?

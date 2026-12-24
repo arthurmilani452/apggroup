@@ -250,6 +250,15 @@ function UIKit.viewport(): Vector2
 	return if camera then camera.ViewportSize else Vector2.new(s.RefW, s.RefH)
 end
 
+-- o tamanho de uma tela (ScreenGui): já vem sem o recorte da câmera do celular. Antes de ela existir (ou no meio de uma virada do celular, quando
+-- ela ainda não combina com a câmera), o tamanho da câmera
+function UIKit.area(gui: ScreenGui?): Vector2
+	local view = UIKit.viewport()
+	local size = if gui then gui.AbsoluteSize else Vector2.zero
+	local fits = size.X <= view.X + 1 and size.Y <= view.Y + 1 and size.X >= view.X * 0.7 and size.Y >= view.Y * 0.7
+	return if fits then size else view
+end
+
 function UIKit.currentScale(): number
 	local s = Config.UI.Scale
 	local size = UIKit.viewport()

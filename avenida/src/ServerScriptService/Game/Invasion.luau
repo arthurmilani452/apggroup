@@ -19,6 +19,8 @@
 	"Pistons" (porta ou portão abrindo).
 	A porta e as travas em 3D (os modelos Porta e Trava<Id>) quem anima é a tela de cada um (DoorFX), pelos atributos do Built: LocksOut (quantas
 	travas já soltaram), LocksBusy (tem decodificador trabalhando) e DoorOpen. A colisão é a peça Door, aqui.
+	Com a casa por dentro (Config.Home.On, Game/Home) a porta da rua nunca abre girando nem perde a colisão: "aberta" quer dizer que os de fora
+	podem entrar (o atributo DoorFree do Built, e o INVADIR no lugar do decodificador), e o cofre fica no salão. O resto é igual.
 ]]
 
 local Players = game:GetService("Players")
@@ -377,10 +379,14 @@ local function showDoor(index: number, open: boolean)
 	local closed = closedPivot(door) :: CFrame
 	local half = door.Size.X / 2
 	local swung = closed * CFrame.new(-half, 0, 0) * CFrame.Angles(0, math.rad(Inv.DoorSwing), 0) * CFrame.new(half, 0, 0)
-	local target = if open then swung else closed
-	door.CanCollide = not open
-	moveTo(door, target)
-	setLook(built, "DoorOpen", open)
+	local home = Config.Home.On -- a casa por dentro (Game/Home): a porta fica fechada e sólida
+	door.CanCollide = home or not open
+	moveTo(door, if open and not home then swung else closed)
+	if home then
+		setLook(built, "DoorFree", open)
+	else
+		setLook(built, "DoorOpen", open)
+	end
 	for _, child in built:GetChildren() do
 		local base = if child:IsA("BasePart") and string.match(child.Name, "^Piston%d+$") then closedPivot(child) else nil
 		if base then
@@ -420,6 +426,8 @@ local function ejectIntruders(index: number, st: State)
 	end
 end
 
+local attachDoorPrompt: (index: number) -> () -- os prompts ficam no fim do arquivo
+
 -- porta aberta = invasão abriu (ou casa sem segurança: destrancada para invasores). force: peças novas (Rebuild)
 local function refreshDoor(index: number, st: State, security: number, force: boolean?)
 	local want = st.rules.Open or security == 0
@@ -429,7 +437,17 @@ local function refreshDoor(index: number, st: State, security: number, force: bo
 	local wasOpen = st.doorShown
 	st.doorShown = want
 	showDoor(index, want)
-	if wasOpen == true and not want then
+	if Config.Home.On then
+		-- destrancada, quem é de fora tem o INVADIR (Game/Home) no lugar do decodificador; trancou, quem ficou lá dentro sai pela frente
+		local door = builtPart(index, "Door")
+		local decoder = door and door:FindFirstChild("DecoderPrompt")
+		if want and decoder then
+			decoder:Destroy()
+		elseif not want and door and not decoder then
+			attachDoorPrompt(index)
+		end
+		hook("Home", "OnDoor", index, want)
+	elseif wasOpen == true and not want then
 		ejectIntruders(index, st)
 	end
 end
@@ -894,6 +912,10 @@ local function tryVaultSteal(index: number, player: Player): boolean
 	local shown = math.floor(amount)
 	notify(st.owner, "VAULT_ROBBED", { name = player.DisplayName, amount = shown }, "bad")
 	notify(player, "YOU_STOLE", { amount = shown }, "good")
+	if Registry.Remotes then -- só para as cenas (StarterPlayerScripts/VaultCam): a câmera de segurança do dono e a luz do cofre no rosto de quem abriu
+		Registry.Remotes.Event:FireClient(st.owner, "VaultRobbed", { thief = player.UserId, plot = index })
+		Registry.Remotes.Event:FireClient(player, "VaultOpened", { plot = index })
+	end
 	if Registry.Plots then
 		Registry.Plots.SetSignAttributes(st.owner)
 	end
@@ -957,7 +979,7 @@ local function makePrompt(parent: BasePart, name: string, index: number, actionK
 	return prompt
 end
 
-local function attachPrompts(index: number)
+function attachDoorPrompt(index: number)
 	local door = builtPart(index, "Door")
 	if door then
 		local key = "Door" .. index
@@ -972,6 +994,10 @@ local function attachPrompts(index: number)
 			onDoorTriggered(index, player)
 		end)
 	end
+end
+
+local function attachPrompts(index: number)
+	attachDoorPrompt(index)
 	local vault = builtPart(index, "Vault")
 	if vault then
 		local prompt = makePrompt(vault, "StealPrompt", index, "PROMPT_STEAL", "PROMPT_VAULT", "Roubar", "Cofre", Inv.StealHold)

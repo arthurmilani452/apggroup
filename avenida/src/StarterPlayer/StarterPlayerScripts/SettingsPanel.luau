@@ -8,6 +8,7 @@
 	    começo. Os efeitos (FX.Sound, o Boing do trampolim) não mudam.
 	  - "Setas do caminho" (atributo RouteOff; o RouteGuide lê: o cartão da rota e o marco continuam), ligado no começo;
 	  - "Menos movimento" segue o sistema até a escolha do jogador.
+	Embaixo das chaves, o botão que abre o painel de Opinião (SettingsPanel.OnFeedback).
 	  • SettingsPanel.Open()
 ]]
 
@@ -22,6 +23,7 @@ local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local SettingsPanel = {}
+SettingsPanel.OnFeedback = nil :: (() -> ())?
 
 local C = UI.Colors
 local S = Config.UI.Settings
@@ -126,6 +128,15 @@ function SettingsPanel.Open()
 		player:SetAttribute("LessMotionManual", true)
 		player:SetAttribute("LessMotion", not UI.lessMotion())
 	end)
+	local ask, words = UI.button({
+		Name = "Feedback", Position = UDim2.fromOffset(0, 4 * (S.RowH + S.RowGap)), Size = UDim2.new(1, 0, 0, S.ButtonH), BackgroundColor3 = C.Purple, ZIndex = 3, Parent = body,
+	}, UI.upper(Locale.T("HUD_FEEDBACK")), function()
+		if SettingsPanel.OnFeedback then
+			SettingsPanel.OnFeedback()
+		end
+	end)
+	words.ZIndex = 4
+	PanelKit.Sticker(ask, "Icon", "opiniao", UDim2.new(0, 46, 0.5, -4), S.ButtonH + 10, 5, -6)
 end
 
 return SettingsPanel

@@ -49,7 +49,7 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 		for _, s in prop.Spin or {} do
 			table.insert(moves, { label = s[1], pivot = s[2], axis = s[3], deg = (t * s[4] * 360) % 360 })
 		end
-		table.insert(row.props, { key = prop.Id or prop.Model, model = prop.Model, at = at, yaw = yaw, turn = prop.Turn or 0, tilt = prop.Tilt, siren = prop.Siren, moves = moves })
+		table.insert(row.props, { key = prop.Id or prop.Model, model = prop.Model, at = at, yaw = yaw, turn = prop.Turn or 0, tilt = prop.Tilt, siren = prop.Siren, moves = moves, scale = O.Scale[prop.Model] or 1 })
 	end
 	if shot.Beam then
 		row.beam = { who = shot.Beam.Who, at = shot.Beam.At, to = Rules.Curve(shot.Beam.Path, t, 3), wide = shot.Beam.Wide }

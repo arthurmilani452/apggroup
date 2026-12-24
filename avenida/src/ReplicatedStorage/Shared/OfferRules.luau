@@ -1,6 +1,6 @@
 --[[
 	OfferRules (ModuleScript em ReplicatedStorage > Shared)
-	A oferta na hora certa (StoreOffer): quando pode aparecer e o que oferecer, sem serviços do Roblox (o Lune testa: offer_spec).
+	A oferta na hora certa (StoreOffer): quando pode aparecer, o que oferecer e onde o cartão fica, sem serviços do Roblox (o Lune testa: offer_spec).
 	cfg = Config.Store; own = { [chave] = true } (o StoreRules.State.Own); now = segundos de um relógio que só anda.
 	  OfferRules.New(now)                          -> a memória desta entrada: { Began, Last?, Shown, Count, Sum }
 	  OfferRules.Delivered(cfg, memory, amount)    -> guarda a entrega; true se foi "boa" (Rich vezes a média das outras, depois de Deliveries)
@@ -9,8 +9,12 @@
 	  OfferRules.Show(memory, key, now)            -> apareceu: conta o respiro (Every) e as vezes do item (PerItem)
 	  OfferRules.Calm(t)                           -> dá para mostrar agora? Nunca em perseguição, com o malote, caído, escondido, em cena, com um painel aberto ou no tutorial
 	  OfferRules.For(cfg, key)                     -> o que se compra quando a pessoa prova `key` (a dança do VIP vem no VIP)
+	  OfferRules.Spot(tela, altura)                -> em pixels: a beirada direita do cartão, o meio da altura dele e o x de fora da tela, por onde
+	                                                  entra e sai. tela = a do HudLayout (Hud.Screen()); altura antes da escala
 ]]
 
+local Config = require(script.Parent.Config)
+local HudLayout = require(script.Parent.HudLayout)
 local StoreRules = require(script.Parent.StoreRules)
 
 local OfferRules = {}
@@ -70,6 +74,24 @@ function OfferRules.Calm(t: { [string]: any }): boolean
 		end
 	end
 	return true
+end
+
+-- do lado direito, no meio da altura (no tablet, em cima do ATACAR). No celular, embaixo dos botões e do cartão da rota, do lado esquerdo, porque a
+-- direita é do ATACAR, da fuga e do pulo. Deitado, o canto de baixo à esquerda é do dedão que anda: o cartão encosta no boneco
+function OfferRules.Spot(s: HudLayout.Screen, height: number): (number, number, number)
+	local L, k = Config.UI.Offer, s.Scale
+	if not s.Touch or math.min(s.W, s.H) > Config.UI.Escape.SmallScreen then
+		local y = s.H * L.Y
+		if s.Touch then
+			y = math.min(y, HudLayout.Attack(s).Y - (height / 2 + L.HideY + L.HideH + L.Gap) * k)
+		end
+		return s.W - L.Margin, math.floor(y), s.W + math.ceil(L.W * k) + 60
+	end
+	local at = HudLayout.Of(s)
+	local route = at.CenterTop + (Config.Route.Card.H + L.Close / 2 - 8) * k + 2 -- a folga do dedo no X não pega o cartão da rota
+	local top = if at.Stacked then route else math.max(route, at.Menu.Y + at.Menu.H + L.Gap) -- com os botões em pé, na lateral, ele cabe do lado
+	local x = if s.W > s.H then s.W / 2 - L.Body * k else (L.Margin + L.W) * k
+	return math.floor(x), math.ceil(top + height * k / 2), -60
 end
 
 function OfferRules.For(cfg: any, key: string): string

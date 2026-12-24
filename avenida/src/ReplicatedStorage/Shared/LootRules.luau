@@ -4,9 +4,11 @@
 	- O Lendário de cada loja só existe na rodada em que sai nos Config.Loot.LegendaryChance (20%): o sorteio é determinístico
 	  por rodada e loja (Shared/Rng), então o servidor e o teste chegam ao mesmo resultado.
 	  LootRules.Hold(rarity): number                       quanto segurar E (s)
-	  LootRules.Value(shopMoney, rarity): number           o que o item vale na entrega: floor(dinheiro da loja x multiplicador)
+	  LootRules.Value(shopMoney, rarity, shine?): number   o que o item vale na entrega: floor(dinheiro da loja x multiplicador), com o acabamento
 	  LootRules.Roll(index, shopId): boolean               o Lendário da loja sai nesta rodada?
-	  LootRules.New(index, spots): State                   o estado de uma rodada: tudo na vitrine, menos o Lendário que não saiu
+	  LootRules.New(index, spots, seed?): State            o estado de uma rodada: tudo na vitrine, menos o Lendário que não saiu. Com seed (a do
+	                                                       servidor), sorteia também os dourados e arco-íris (Shared/ShineRules)
+	  LootRules.Shine(state, shopId, slot): string?        o acabamento do item nesta rodada ("Ouro", "ArcoIris" ou nil)
 	  LootRules.IsLive(state, shopId, slot): boolean       o item está na vitrine (não foi pego e, se Lendário, saiu)
 	  LootRules.CanTake(state, shopId, slot): boolean
 	  LootRules.Take(state, shopId, slot): boolean         marca como pego e devolve true; já pego ou ausente, false
@@ -15,6 +17,7 @@
 
 local Config = require(script.Parent.Config)
 local Rng = require(script.Parent.Rng)
+local ShineRules = require(script.Parent.ShineRules)
 
 local LootRules = {}
 
@@ -24,14 +27,15 @@ export type State = {
 	Legendary: { [string]: boolean }, -- por loja que tem Lendário: ele saiu nesta rodada?
 	Rarity: { [string]: string }, -- "<loja>:<lugar>" -> raridade
 	Taken: { [string]: boolean },
+	Shine: { [string]: string }, -- "<loja>:<lugar>" -> "Ouro" ou "ArcoIris"; o item de sempre não está aqui
 }
 
 function LootRules.Hold(rarity: string): number
 	return Config.Loot.Hold[rarity]
 end
 
-function LootRules.Value(shopMoney: number, rarity: string): number
-	return math.floor(shopMoney * Config.Loot.Value[rarity])
+function LootRules.Value(shopMoney: number, rarity: string, shine: string?): number
+	return ShineRules.Worth(shopMoney, Config.Loot.Value[rarity], shine)
 end
 
 function LootRules.Roll(index: number, shopId: string): boolean
@@ -42,15 +46,24 @@ local function keyOf(shopId: string, slot: number): string
 	return shopId .. ":" .. slot
 end
 
-function LootRules.New(index: number, spots: { Spot }): State
-	local state: State = { Index = index, Legendary = {}, Rarity = {}, Taken = {} }
+function LootRules.New(index: number, spots: { Spot }, seed: number?): State
+	local state: State = { Index = index, Legendary = {}, Rarity = {}, Taken = {}, Shine = {} }
 	for _, spot in spots do
 		state.Rarity[keyOf(spot.ShopId, spot.Slot)] = spot.Rarity
 		if spot.Rarity == "Lendario" and state.Legendary[spot.ShopId] == nil then -- loja sem lugar de Lendário (as lojinhas) não sorteia
 			state.Legendary[spot.ShopId] = LootRules.Roll(index, spot.ShopId)
 		end
 	end
+	for _, spot in if seed then spots else {} do -- só o que está na vitrine: Lendário que não saiu não nasce dourado
+		if LootRules.IsLive(state, spot.ShopId, spot.Slot) then
+			state.Shine[keyOf(spot.ShopId, spot.Slot)] = ShineRules.Roll(index, spot.ShopId, spot.Slot, seed :: number)
+		end
+	end
 	return state
+end
+
+function LootRules.Shine(state: State, shopId: string, slot: number): string?
+	return state.Shine[keyOf(shopId, slot)]
 end
 
 function LootRules.IsLive(state: State, shopId: string, slot: number): boolean

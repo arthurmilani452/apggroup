@@ -233,7 +233,7 @@ for _, now in ask.times or {} do
 	local row: any = {
 		t = now, phase = phase, at = t, loop = loop, parts = parts(state), cam = nums(cam), fov = fov, far = far, drawer = state.Drawer * (act.Slide or 0),
 		register = nums(state.Lift * shake), bag = state.Bag, bagAt = nums(state.BagAt), tool = state.Tool and nums(state.Tool) or nil, model = act.Model,
-		noteSize = (act.Money or {}).Scale or 1, bills = {}, coins = {}, wads = {}, bits = {}, sparks = {}, keys = {}, beats = {}, cut = {},
+		noteSize = (act.Money or {}).Scale or 1, drops = {}, bangs = {}, glints = {}, bills = {}, coins = {}, wads = {}, bits = {}, sparks = {}, keys = {}, beats = {}, cut = {},
 	}
 	for _, side in { "R", "L" } do
 		if state.Holding[side] then
@@ -252,6 +252,12 @@ for _, now in ask.times or {} do
 	end
 	for _, v in fly.Sparks do
 		table.insert(row.sparks, { vec(v[1]), v[2] })
+	end
+	for _, v in fly.Drops do
+		table.insert(row.drops, { vec(v[1]), v[2] })
+	end
+	for _, v in fly.Bangs do
+		table.insert(row.bangs, { nums(v[1]), v[2] })
 	end
 	for _, v in fly.Keys do
 		table.insert(row.keys, { vec(v[1]), v[2], v[3] })
@@ -309,11 +315,15 @@ for _, now in ask.times or {} do
 		end
 		if act.Break and broken then
 			row.solid = RobGlass.Solid(now - burst)
-			for _, v in RobGlass.Shards(act, now - burst) do
-				table.insert(row.shards, { nums(v[1]), vec(v[2]), v[3] })
+			for _, v in RobGlass.Shards(act, now - burst, 1, total - now) do
+				table.insert(row.shards, { nums(v[1]), vec(v[2]), v[3], v[4] })
 			end
-		elseif act.Break then
-			for _, v in RobGlass.Cracks(act, state.Web) do
+			for _, v in RobGlass.Glints(act, now - burst) do
+				table.insert(row.glints, { nums(CFrame.lookAt(v[1], cam.Position) * CFrame.Angles(0, 0, v[3])), v[2] })
+			end
+		end
+		if act.Break then
+			for _, v in RobGlass.Cracks(act, state.Web, if broken then now - burst else nil) do
 				local at, size = RobGlass.Plate(v[1], v[2], v[3])
 				table.insert(row.cracks, { vec(v[1]), vec(v[2]), v[3], nums(at), vec(size) })
 			end
@@ -345,8 +355,8 @@ for _, now in ask.times or {} do
 				table.insert(row.sparks, { vec(v[1]), v[2] })
 			end
 		end
-		if done >= 1 and state.Prop then
-			row.glassDisc = nums(state.Prop * CFrame.Angles(0, 0, math.pi / 2))
+		if after and done >= 1 and state.Prop then
+			row.glassDisc = nums(state.Prop * CFrame.new(0, 0, act.DiscAt or 0) * CFrame.Angles(0, 0, math.pi / 2))
 			row.glassDisc[13] = act.Cut[4]
 		end
 	elseif act.Cut then

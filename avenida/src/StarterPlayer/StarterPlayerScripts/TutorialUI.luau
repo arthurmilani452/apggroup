@@ -152,6 +152,7 @@ local function updateUiArrow()
 	if step == 4 and gui and gui.Enabled then
 		position, size = Hud.BaseRect()
 	end
+	Hud.Lead(position ~= nil and Hud.Stacked())
 	if not (position and size) then
 		holder.Visible = false
 		if arrowTween then
@@ -163,7 +164,7 @@ local function updateUiArrow()
 	local A = T.UiArrow
 	local scale = UI.currentScale()
 	holder.Size = UDim2.fromOffset(A.W * scale, A.H * scale)
-	if Hud.Stacked() then -- embaixo da Base fica o Golpes: a seta entra pela direita, deitada
+	if Hud.Stacked() then -- embaixo da Base fica o Golpes: a seta entra pela direita, deitada, no lugar dos botões pequenos
 		holder.Rotation = -90
 		holder.Position = UDim2.fromOffset(position.X + size.X + (A.Gap + A.H / 2) * scale, position.Y + (size.Y - A.H * scale) / 2)
 	else

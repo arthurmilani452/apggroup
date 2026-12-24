@@ -12,6 +12,7 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config)
 local RobGlass = require(Shared.RobGlass)
+local ShineRules = require(Shared.ShineRules)
 
 local FX = require(script.Parent.FX)
 
@@ -22,7 +23,7 @@ local PHASES = { Enter = 1, Work = 2, WorkB = 2, Last = 3, Grab = 4, Leave = 5 }
 type Lamp = { light: PointLight, def: any, on: number }
 export type Pen = { put: (kind: string, scale: number, at: CFrame) -> BasePart, bar: (kind: string, from: Vector3, to: Vector3, thick: number, color: { number }?) -> (), low: boolean, share: number }
 export type Case = {
-	act: any, frame: CFrame, veil: { BasePart }, sides: Model?, front: Model?, rim: Model?, holed: boolean, lift: number, glow: Color3, lamps: { Lamp }, last: number,
+	act: any, frame: CFrame, veil: { BasePart }, sides: Model?, front: Model?, rim: Model?, holed: boolean, lift: number, glow: Color3, rainbow: boolean, lamps: { Lamp }, last: number,
 }
 
 local function rgb(c: { number }): Color3
@@ -86,10 +87,11 @@ local RIM = { Edge = true }
 
 function RobCase.Open(act: any, frame: CFrame, inst: Instance, at: Vector3): Case
 	local rarity = inst:GetAttribute("Rarity")
-	local glow = Config.Loot.Glow[rarity] or { 255, 214, 120 }
+	local shine = ShineRules.Of(inst:GetAttribute("Shine"))
+	local glow = if shine then Config.Loot.Shine[shine].Glow else Config.Loot.Glow[rarity] or { 255, 214, 120 }
 	local case: Case = {
 		act = act, frame = frame, veil = if act.Case or act.Pane then glassAround(inst, at) else {}, sides = nil, front = nil, rim = nil, holed = false, lift = -1,
-		glow = rgb(glow):Lerp(Color3.new(1, 1, 0.92), 0.12), lamps = {}, last = 0,
+		glow = rgb(glow):Lerp(Color3.new(1, 1, 0.92), 0.12), rainbow = shine == "ArcoIris", lamps = {}, last = 0,
 	}
 	for _, part in case.veil do
 		veiled[part] = (veiled[part] or 0) + 1
@@ -213,17 +215,29 @@ function RobCase.Draw(case: Case, state: any, beats: { any }, now: number, phase
 	if act.Break then
 		if broken then
 			local eye, solid = workspace.CurrentCamera.CFrame.Position, RobGlass.Solid(now - burst.t)
-			for _, shard in RobGlass.Shards(act, now - burst.t, pen.share) do
+			for _, line in RobGlass.Cracks(act, state.Web, now - burst.t) do -- a beirada que ainda não soltou continua trincada
+				pen.bar("Crack", frame * line[1], frame * line[2], line[3])
+			end
+			for _, shard in RobGlass.Shards(act, now - burst.t, pen.share, left) do
 				local at = frame * shard[1]
 				local part = pen.put("Shard", 1, at)
 				if part.Size ~= shard[2] then
 					part.Size = shard[2]
 				end
 				-- o caco que passa rente à câmera fica transparente: de perto ele taparia tudo
-				local alpha = 1 - (0.3 + 0.55 * shard[3]) * solid * math.clamp(((at.Position - eye).Magnitude - 0.6) / 1.2, 0, 1)
+				local alpha = 1 - (0.3 + 0.55 * shard[3]) * shard[4] * solid * math.clamp(((at.Position - eye).Magnitude - 0.6) / 1.2, 0, 1)
 				if math.abs(part.Transparency - alpha) > 0.06 then
 					part.Transparency = alpha
 					part.Color = CHIP:Lerp(WHITE, shard[3])
+				end
+			end
+			if not pen.low then
+				for _, glint in RobGlass.Glints(act, now - burst.t, pen.share) do -- uma cruz de luz virada para a câmera
+					local at = frame * glint[1]
+					local cross = CFrame.lookAt(at, eye) * CFrame.Angles(0, 0, glint[3])
+					for i = 0, 1 do
+						pen.put("Glint", 1, cross * CFrame.Angles(0, 0, i * math.pi / 2)).Size = Vector3.new(glint[2] * (1.3 - 0.4 * i), 0.07 * glint[2] + 0.015, 0.03)
+					end
 				end
 			end
 		else
@@ -241,9 +255,9 @@ function RobCase.Draw(case: Case, state: any, beats: { any }, now: number, phase
 		local tall = act.Carry or 2.6
 		local middle = (frame * state.Item * CFrame.new(0, tall * 0.42, 0)).Position
 		local back = CFrame.lookAt(middle, camera.CFrame.Position) * CFrame.new(0, 0, 1.1)
-		for _, ray in RobGlass.Rays(clock, 3.4 * state.Glory) do
+		for i, ray in RobGlass.Rays(clock, 3.4 * state.Glory) do
 			local part = pen.put("Ray", 1, back * ray[1])
-			part.Size, part.Color = ray[2], case.glow
+			part.Size, part.Color = ray[2], if case.rainbow then Color3.fromHSV(i / 12, 0.7, 1) else case.glow
 		end
 	end
 	if act.Lights and not pen.low then

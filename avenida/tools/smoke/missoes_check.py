@@ -124,8 +124,8 @@ local ok, err = pcall(function()
 	local T = Config.UI.Toast
 	local function column(name)
 		screen(name)
-		UIKit.autoScale(hudGui.Left)
-		Hud.PlaceCounters()
+		for _, o in { hudGui.Left, hudGui.Stats, hudGui.Stamina, hudGui.Right } do UIKit.autoScale(o) end
+		Hud.Place()
 		local made = UIKit.create("Frame", { Name = "Toasts", AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 1, Position = UDim2.new(0.5, 0, 0, math.max(Hud.CenterTop(), UIKit.TOP_INSET + T.Margin)), Size = UDim2.fromOffset(T.Width, (T.Height + T.Gap) * T.Max), Parent = hudGui }, {
 			UIKit.create("UIListLayout", { Padding = UDim.new(0, T.Gap), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }),
 		})

@@ -118,7 +118,8 @@ return function(t: any)
 	t.eq(Look.Stage(p.Farm, p.MintLook, p.Delivered), 6)
 	t.check(Formulas.FarmIncome(6) > income, "e rende mais")
 
-	-- a renda da máquina é a de sempre: o visual não mexe em dinheiro
-	t.eq(Config.Farm.Base, 2)
-	t.eq(Config.Farm.Growth, 1.6)
+	-- o visual não mexe em dinheiro: a renda só depende do nível
+	p = profile({ Farm = 4 })
+	Purchase.Apply(p, "MintLook", "2")
+	t.eq(Formulas.FarmIncome(p.Farm), Config.Farm.Income[4], "outro visual, a mesma renda")
 end

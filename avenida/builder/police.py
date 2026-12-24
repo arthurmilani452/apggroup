@@ -19,8 +19,9 @@ from rbxlx import Inst
 from swap import anchor, hitbox
 
 ZONES = (2, 3, 4, 5)
-CAR_S = 1.15  # a escala de sempre do carro parado (props.CAR_SCALE)
-BODY_W, BODY_L = 4.4 * CAR_S, 8.6 * CAR_S  # a carroceria (largura, comprimento)
+CAR_S = 1.45  # a escala da viatura: o teto na altura da cabeça do boneco (a mesma do Config.Police.Post.Scale e da cena de abertura)
+BODY_W, BODY_L = 4.54 * CAR_S, 9.3 * CAR_S  # a carroceria (largura, comprimento): a do modelo do Blender, 6,6 por 13,5 studs
+BODY_H = 4.2 * CAR_S  # do chão ao alto do giroflex: 6,1 studs
 CURB = world.ROAD_HALF  # a beira da pista; a viatura fica encostada nela
 GAP = 0.6  # folga entre a viatura e o meio-fio (studs)
 LANE_MIN = 14.0  # só pistas com pelo menos isso de comprimento hospedam o posto (a viatura fica ao lado, com folga)
@@ -96,10 +97,10 @@ def build_police(m, shop_folder, walkways):
     spans = _lane_spans(walkways)
     parts = world._walk_parts([m, shop_folder])
     y0 = world.ROAD
-    # o que o carro bate: o que passa de step e fica abaixo de 4 studs de altura, e a pintura da pista que não pode ficar
-    # embaixo dele (a faixa de pedestre, que tem 0,05 de altura, e o bueiro)
+    # o que o carro bate: o que passa de step e fica abaixo do giroflex, e a pintura da pista que não pode ficar embaixo dele
+    # (a faixa de pedestre, que tem 0,05 de altura, e o bueiro)
     obstacles = [shape for p, shape, _ in parts
-                 if (shape[-1] > y0 + world.WALK["step"] and shape[-2] < y0 + 4.0) or p.name in ("Zebra", "Manhole")]
+                 if (shape[-1] > y0 + world.WALK["step"] and shape[-2] < y0 + BODY_H) or p.name in ("Zebra", "Manhole")]
     for zone in ZONES:
         center = world.zone_x0(zone) + world.ZL / 2
         # as pistas de cada lado, as mais perto do meio da zona primeiro; em cada uma, os lugares do meio para as pontas
@@ -125,7 +126,7 @@ def build_police(m, shop_folder, walkways):
         car = Inst("Model", f"Viatura_{zone}")
         car.attributes["Siren"] = True
         _body(car, px, cz, ry, y0)
-        anchor(car, "Viatura", px, y0, cz, ry=ry)
+        anchor(car, "Viatura", px, y0, cz, ry=ry, scale=CAR_S)
         hitbox(car, px, y0 + 0.6 * CAR_S + 0.8 * CAR_S, cz, BODY_W, 1.6 * CAR_S, BODY_L, ry=ry)
         folder.add(car)
     return folder

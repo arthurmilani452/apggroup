@@ -38,6 +38,23 @@ return function(t)
 	t.eq(R.For(Config, 99), nil, "zona que não existe")
 	t.eq(R.For(Config, -1), nil, "ainda sem zona")
 
+	-- de noite: os vagalumes no lugar das folhas do Bairro, e só lá; no Natal a neve ganha deles, e o resto fica como de dia
+	local flies = R.For(Config, byName["Bairro"], nil, true)
+	t.eq(flies, W.Night.Bairro, "de noite, vagalumes no Bairro")
+	t.eq(R.For(Config, byName["Bairro"], nil, false), W.Zones.Bairro, "de dia, as folhas de volta")
+	local snow = R.Event(Config, true)
+	t.eq(R.For(Config, byName["Bairro"], snow, true), snow, "no Natal neva também de noite")
+	t.eq(R.For(Config, 0, nil, true), nil, "a praça continua sem clima de noite")
+	for name, n in byName do
+		if name ~= "Bairro" then
+			t.eq(R.For(Config, n, nil, true), R.For(Config, n), name .. ": de noite igual ao de dia")
+			t.eq(W.Night[name], nil, name .. " não tem clima só da noite")
+		end
+	end
+	t.check(flies.Rate > 0 and flies.Rate <= 6 and flies.Life[2] <= 8, "uns vagalumes, não um enxame")
+	t.check(flies.Blink == true and flies.Floor - flies.Box[2] / 2 > 0 and flies.Floor + flies.Box[2] / 2 <= 10, "piscam e ficam perto do chão, sem entrar nele")
+	t.check(R.Texture({}, flies.Kind):find("sparkles", 1, true) ~= nil, "o vagalume é o brilho do Roblox, sem imagem nova")
+
 	-- os números de cada efeito
 	local count = 0
 	for name, fx in W.Zones do

@@ -108,6 +108,59 @@ return function(t)
 		t.eq(R.For(S, "Caramelo"), "Caramelo", "provar a dança do VIP vende o VIP; o resto vende a si mesmo")
 	end
 
+	-- o lugar do cartão: em tela nenhuma ele, o X ou o "não mostrar mais hoje" ficam em cima de um botão, do dinheiro ou do cartão da rota
+	do
+		local HudLayout = t.require("ReplicatedStorage/Shared/HudLayout")
+		local U = Config.UI
+		local L, E, C = U.Offer, U.Escape, Config.Route.Card
+		local function box(q: any): { number }
+			return { q.X, q.Y, q.X + q.W, q.Y + q.H }
+		end
+		local screens = {
+			{ 750, 381, true }, { 667, 375, true }, { 740, 360, true }, { 844, 390, true }, { 932, 430, true }, { 390, 844, true }, { 360, 740, true }, { 430, 932, true },
+			{ 1024, 768, true }, { 1375, 1032, true }, { 768, 1024, true }, { 1280, 720, false }, { 1366, 768, false }, { 1920, 1080, false },
+		}
+		for _, q in screens do
+			local w, h, touch = q[1], q[2], q[3]
+			local k = math.clamp(math.min(w / U.Scale.RefW, h / U.Scale.RefH), U.Scale.Min, U.Scale.Max)
+			local s = { W = w, H = h, Touch = touch, Scale = k, Inset = U.TopInset, Menu = 3, Small = 2, Dock = HudLayout.Slot(touch, k), DockW = HudLayout.DockWidth(6, touch, k) }
+			local at = HudLayout.Of(s)
+			local taken = {
+				botoes = box(at.Menu), armas = box(at.Dock),
+				-- o canto de baixo: o dinheiro na linha toda e, em cima dele, a velocidade (o tênis e o número), mais curta
+				dinheiro = { at.Stats.X, at.Stats.Y + at.Stats.H - (if touch then U.Hud.Touch.MoneyH else U.Hud.MoneyH) * k, at.Stats.X + at.Stats.W, at.Stats.Y + at.Stats.H },
+				velocidade = { at.Stats.X, at.Stats.Y, at.Stats.X + 130 * k, at.Stats.Y + at.Stats.H / 2 },
+				rota = { w / 2 - C.W * k / 2, at.CenterTop, w / 2 + C.W * k / 2, at.CenterTop + C.H * k },
+			}
+			if touch then
+				taken.atacar = box(HudLayout.Attack(s))
+			end
+			local right, low, tall = HudLayout.Escape(s)
+			local b = k * (if touch then E.TouchMul else 1)
+			local long, side = (E.Size * 3 + E.Gap * 2) * b, E.Size * b
+			taken.fuga = { w - right - (if tall then side else long), h - low - (if tall then long else side), w - right, h - low }
+			for _, height in { L.H, L.TryH } do
+				local x, y = R.Spot(s, height)
+				local card = { x - L.W * k, y - height * k / 2, x, y + height * k / 2 + 14 * k }
+				local cross = { x - (8 + L.Close / 2) * k, card[2] + (8 - L.Close / 2) * k, x + (L.Close / 2 - 8) * k, card[2] + (8 + L.Close / 2) * k }
+				local mine = { card, cross }
+				if height == L.H then
+					local mid = x - L.W * k / 2
+					local under = y + height * k / 2 + L.HideY * k
+					table.insert(mine, { mid - L.HideW * k / 2, under, mid + L.HideW * k / 2, under + L.HideH * k })
+				end
+				local name = w .. " x " .. h .. " (" .. height .. ")"
+				t.check(card[1] >= 0 and x + (U.Offer.Cross / 2 - 8) * k <= w and L.Close * k >= 45, "o cartão cabe inteiro em " .. name)
+				t.check(x < w / 2 or card[1] > w * 0.45 or w < h, "o meio da tela fica livre em " .. name)
+				for i, m in mine do
+					for what, z in taken do
+						t.check(not (m[1] < z[3] and z[1] < m[3] and m[2] < z[4] and z[2] < m[4]), "a oferta (" .. i .. ") em cima de " .. what .. " em " .. name)
+					end
+				end
+			end
+		end
+	end
+
 	-- cada oferta tem a frase nas duas línguas, e nada de arma, escudo ou sorteio
 	do
 		for moment, keys in O.Moments do
