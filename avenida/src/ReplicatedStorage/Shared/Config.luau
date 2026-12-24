@@ -535,8 +535,20 @@ Config.Hacker = {
 	-- lá dentro com a porta trancada volta
 	Inside = { W = { -73, -1.5 }, U = 44, Y = { -8, 13 } },
 	Doorway = { W = { -2.5, 3.5 }, U = 9 },
-	Wall = { W = { -0.2, 2.7 }, U = 8.2, H = 12 },
+	Wall = { W = { -0.2, 3.2 }, U = 8.2, H = 12 },
 	Out = 7,
+	-- a tranca no mapa (builder/doorlock.py e art/blender/Tranca.py): quanto o pistão desce, em studs
+	Look = { Travel = 7.3 },
+	-- a tela: o aparelho embaixo, no meio (tamanhos na referência de 1280 x 720; o UIKit.autoScale ajusta ao celular)
+	UI = { DisplayOrder = 12, W = 620, H = 296, Bottom = 16, Win = 1.8, Close = 0.25, Grace = 3 },
+	-- os efeitos na porta (StarterPlayerScripts/LockFX): Drop e Rise = o pistão descendo e subindo (s), Gap = um depois do outro, Kick = o tranco
+	-- para cima antes de descer (parte do curso, KickFor parte do tempo), Card = quanto a placa de papelão balança quando muda (graus; CardTilt = torta parada)
+	FX = {
+		Far = 170, LowFar = 90, Scan = 0.5,
+		Drop = 0.62, Rise = 0.26, Gap = 0.13, Kick = 0.045, KickFor = 0.2,
+		Shake = 0.07, Blink = 6, SparkEvery = 0.45, Card = 9, CardFor = 0.9, CardTilt = -3,
+		Locked = { 255, 62, 56 }, Busy = { 255, 206, 54 }, Free = { 70, 255, 120 },
+	},
 }
 
 Config.Alarm = { Duration = 30 } -- alarme da loja (sirene, seguranças correm, câmeras chamam reforço) (s)
@@ -1618,6 +1630,7 @@ Config.Animations = {
 	HideJump = "", HideOut = "", SewerDown = "", SewerUp = "", Escaped = "",
 	Leap = "", SewerPeek = "", -- a cena de abertura: o salto por cima da câmera e a espiada com a tampa do bueiro na cabeça
 	VipPose = "", -- a pose de quem tem o passe VIP
+	Hack = "", -- a gambiarra na porta trancada (laço)
 	-- Seguranças (Task 23): as animações R15 padrão do próprio Roblox (do Roblox, públicas: tocam em qualquer jogo).
 	-- São as do script Animate que o Players:CreateHumanoidModelFromDescription põe no boneco R15 (idle.Animation1,
 	-- walk.WalkAnim, run.RunAnim), conferidas num servidor de verdade pelo avenida/tools/smoke/guards_check.py.

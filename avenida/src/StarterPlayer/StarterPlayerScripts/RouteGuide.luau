@@ -53,6 +53,7 @@ local shown: string? = nil -- o alvo do cartão que está na tela
 local arrivedAt: number? = nil
 local carrying = false
 local chased = false
+local lockedGoal = false -- a loja da rota está trancada por pistões
 local target: Attachment? = nil
 local targetGoal: string? = nil
 local ticked = -1e9
@@ -139,6 +140,13 @@ local function place(withClear: boolean)
 	card.title.Size, card.caption.Size = UDim2.fromOffset(w, 28), UDim2.fromOffset(w, 22)
 end
 
+-- a loja da rota está trancada por pistões para este jogador (o LockFX escreve o atributo)
+local function shopLocked(goal: string): boolean
+	local shops = Workspace:FindFirstChild("Shops")
+	local shop = shops and shops:FindFirstChild(goal)
+	return shop ~= nil and shop:GetAttribute("LockedForMe") == true
+end
+
 local function paint(goal: string?)
 	local frame = card.frame
 	local new = goal ~= shown
@@ -161,6 +169,7 @@ local function paint(goal: string?)
 		then Locale.T("ROUTE_CHASED")
 		elseif carrying then Locale.T("ROUTE_BAG", { amount = Format.Number(bag, 0, if Locale.Language() == "pt" then "." else ",") })
 		elseif arrivedAt then RouteGuide.Name(goal)
+		elseif lockedGoal then Locale.T("ROUTE_LOCKED", { n = Config.Hacker.Shops[goal].Pistons })
 		else Locale.T("ROUTE_FOLLOW")
 	card.caption.TextColor3 = if chased then C.Danger else SOFT
 	place(not carrying and arrivedAt == nil)
@@ -182,7 +191,9 @@ local function step()
 	local bag = tonumber(character and character:GetAttribute("Carrying")) or 0
 	local goal = RouteRules.Goal({ Tutorial = tutorial, Carrying = bag, Mark = mark })
 	local nowCarrying, nowChased = goal ~= nil and bag > 0, player:GetAttribute("Chased") == true
-	local changed = goal ~= shown or nowCarrying ~= carrying or nowChased ~= chased
+	local nowLocked = goal ~= nil and Config.Hacker.Shops[goal] ~= nil and shopLocked(goal)
+	local changed = goal ~= shown or nowCarrying ~= carrying or nowChased ~= chased or nowLocked ~= lockedGoal
+	lockedGoal = nowLocked
 	if nowCarrying ~= carrying then
 		carrying = nowCarrying
 		arrivedAt = nil

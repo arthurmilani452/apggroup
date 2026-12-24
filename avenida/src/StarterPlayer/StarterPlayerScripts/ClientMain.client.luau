@@ -234,6 +234,21 @@ if not museumLoaded then
 	warn("[ClientMain] MuseumGame falhou ao carregar:", MuseumGame)
 	MuseumGame = { Start = function() end }
 end
+-- As portas trancadas por pistões: o aparelho (HackGame) e o que se vê na porta (LockFX)
+local hackLoaded, HackGame = pcall(function()
+	return require(script.Parent:WaitForChild("HackGame"))
+end)
+if not hackLoaded then
+	warn("[ClientMain] HackGame falhou ao carregar:", HackGame)
+	HackGame = { Start = function() end }
+end
+local lockLoaded, LockFX = pcall(function()
+	return require(script.Parent:WaitForChild("LockFX"))
+end)
+if not lockLoaded then
+	warn("[ClientMain] LockFX falhou ao carregar:", LockFX)
+	LockFX = { Start = function() end }
+end
 local comicLoaded, Comic = pcall(function()
 	return require(script.Parent:WaitForChild("Comic"))
 end)
@@ -784,6 +799,8 @@ for name, start in
 			TreadmillRun.Start(gui)
 		end,
 		MuseumGame = MuseumGame.Start,
+		HackGame = HackGame.Start,
+		LockFX = LockFX.Start,
 		EscapeBar = function()
 			EscapeBar.Start(gui)
 		end,

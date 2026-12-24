@@ -185,6 +185,13 @@ def loot_items():
         return sorted(set(big + re.findall(r'Item = "(\w+)"', f.read())))
 
 
+def locked_shops():
+    """As lojas de porta trancada (Config.Hacker.Shops) e o desafio de cada uma."""
+    text = open(CONFIG, encoding="utf-8").read()
+    block = text[text.index("Config.Hacker = {"):]
+    return dict(re.findall(r'\n\t\t(\w+) = \{ Pistons = \d+, Game = "(\w+)"', block[:block.index("\n}\n")]))
+
+
 def prefix_rules():
     weapons = config_ids("Weapons", True)
     shops = config_ids("Shops", True) + config_ids("SmallShops", True)
@@ -212,6 +219,8 @@ def prefix_rules():
         "FEEDBACK_SAY_": [str(n) for n in range(1, 6)],
         "STORE_": store_keys(),
         "STYLE_": skate_styles(),
+        "HACK_TIP_": sorted(set(locked_shops().values())),
+        "LOCK_": sorted(locked_shops()),
         "MUSEUM_SYMBOL_": [str(n) for n in range(1, museum_symbols() + 1)],
     }
 

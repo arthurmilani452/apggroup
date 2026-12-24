@@ -139,7 +139,8 @@ local function openDoor(door: Door, from: Vector3?)
 	if door.open then
 		return
 	end
-	local inside = from ~= nil and (from - door.center.Position):Dot(door.out) < 0
+	-- a porta com tranca abre sempre para dentro da loja: por fora ficam os pistões
+	local inside = not door.locked and from ~= nil and (from - door.center.Position):Dot(door.out) < 0
 	door.open = true
 	door.openedAt = os.clock()
 	setSolid(door, false)

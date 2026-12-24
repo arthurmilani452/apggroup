@@ -1,7 +1,7 @@
 --[[
 	Hacker: a tranca de pistões da porta da frente das lojas grandes do Deserto em diante (Config.Hacker; as contas no Shared/HackRules; a
 	porta em si é do ShopDoors). O prompt da porta, para quem está do lado de fora, cai em Hacker.Begin: a pessoa pega o primeiro pistão livre
-	e recebe uma rodada do desafio (Event "HackRound"); cada resposta vem pelo HackKey e só o servidor sabe se está certa.
+	e recebe uma rodada do desafio (Event "HackRound"); cada resposta vem pelo HackKey, e quem decide se está certa é o servidor.
 	- Venceu: o pistão desce, a pessoa ganha o bônus dele no próximo malote desta loja e o desafio do próximo pistão começa sozinho. Dois
 	  amigos mexem ao mesmo tempo, um pistão cada. Todos no chão: a loja abre para todo mundo por Open s, com as folhas abertas.
 	- Errou ou demorou: toca o alarme da loja (Shops.StartAlarm) e a mesma pessoa tenta de novo depois de Retry s. Os pistões que já desceram
@@ -291,6 +291,8 @@ function Hacker.Answer(player: Player, id: any, step: any, a: any, b: any)
 		win(r, now)
 	elseif result == "wrong" or result == "late" then
 		lose(r, result, now)
+	else
+		send(player, "HackNext", { id = r.id, step = round.Step }) -- a tela já mostrou o acerto; isto acerta o passo se ela discordou
 	end
 end
 
