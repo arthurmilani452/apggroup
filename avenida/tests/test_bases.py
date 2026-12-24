@@ -366,6 +366,21 @@ def test_treadmill_fits_the_stage():
     assert console["solid"] and sp[1] > console["pos"][1] + console["size"][1] / 2 + 0.5
 
 
+def test_from_the_gate_to_the_treadmill_counts_as_home():
+    """A esteira e a placa de melhorar o treino ficam do lado de fora do muro, e ali a pessoa também compra (Config.PlotLook.Treadmill.Near):
+    o raio, contado do meio da lona, cobre o portão inteiro, o caminho e o palco, sem buraco, e pouco mais do que isso."""
+    with open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8") as f:
+        config = f.read()
+    radius = float(re.search(r"Near = \{ Radius = ([\d.]+), Down", config).group(1))
+    belt = re.search(r"Belt = \{ X0 = (-?[\d.]+), X1 = (-?[\d.]+)", config)
+    middle, yaw = (float(belt.group(1)) + float(belt.group(2))) / 2, math.radians(bases.STAGE["yaw"])
+    x, z = bases.TREADMILL[0] + middle * math.cos(yaw), bases.TREADMILL[1] - middle * math.sin(yaw)
+    stage = math.dist((x, z), bases.STAGE["at"]) + bases.STAGE["radius"]
+    gate = max(math.dist((x, z), (u, 34)) for u in (-4, 4))  # a passagem do portão (âncora Gate em z = 34), da largura do caminho
+    need = max(stage, gate)
+    assert need <= radius <= need + 2, (stage, gate, radius)
+
+
 def test_stage_in_every_base(tmp_path):
     """O palco da esteira em todo terreno, com ou sem dono: a âncora do PalcoEsteira com a cor da base e as lentes que acendem de noite, a
     luz de noite na própria Anchor (uma só, apagada de dia, sem sombra), a reserva em peças sem colisão e as duas Hitbox redondas dos degraus

@@ -14,6 +14,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local HomeLayout = require(ReplicatedStorage.Shared.HomeLayout)
 local HomeRules = require(ReplicatedStorage.Shared.HomeRules)
+local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
 local TrophyRules = require(ReplicatedStorage.Shared.TrophyRules)
 local Registry = require(script.Parent.Registry)
 local PlotBuilder = require(script.Parent.PlotBuilder)
@@ -182,6 +183,20 @@ function Plots.IsInside(player: Player, plot: Model, strict: boolean?): boolean
 		return false
 	end
 	return pointInside(index, root.Position, strict)
+end
+
+-- perto da esteira do terreno, que fica do lado de fora do muro: ali a pessoa também compra as melhorias da base (Economy). Para todo o
+-- resto (entregar o malote, a proteção, a invasão), a base continua sendo do muro para dentro (IsInside)
+function Plots.NearTreadmill(player: Player, plot: Model): boolean
+	local root = rootOf(player)
+	local built = plot:FindFirstChild("Built")
+	local treadmill = built and built:FindFirstChild("Treadmill")
+	local belt = treadmill and treadmill:FindFirstChild("Belt")
+	if not (root and belt and belt:IsA("BasePart")) then
+		return false
+	end
+	local at = belt.CFrame:PointToObjectSpace(root.Position)
+	return TreadmillRules.Near(at.X, at.Y, at.Z)
 end
 
 function Plots.PlayersInside(plot: Model, strict: boolean?): { Player }

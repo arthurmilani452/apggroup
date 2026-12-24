@@ -4623,6 +4623,10 @@ Config.PlotLook = {
 		Yaw = 0, -- o giro (graus) sai do lugar, logo abaixo da tabela: quem corre olha reto para o centro da praça
 		Belt = { X0 = -4.2, X1 = 5, Half = 2.4, Top = 0.8 }, -- a lona: de X0 a X1, meia largura em z, topo
 		Console = { X0 = -5, Top = 4.4 }, -- o painel: de X0 até a lona, até Top
+		-- ela fica do lado de fora do muro, mas perto dela a pessoa também está em casa: o painel da base abre e as melhorias são vendidas (a
+		-- placa de melhorar o treino fica no palco). Contado do meio da lona (studs): o raio vai do portão até a outra beira do palco, sem buraco
+		-- no caminho (tests/test_bases.py), quanto para baixo e quanto para cima
+		Near = { Radius = 30, Down = 4, Up = 20 },
 		SignPoint = { -4.6, 5.8 }, -- a placa da esteira (parte D): x e y, no meio (z = 0)
 		Colors = { Belt = { 40, 42, 52 }, Frame = { 200, 206, 216 }, Screen = { 60, 190, 255 } },
 		-- o corpo de cada esteira do nível que não deixa passar, no frame dela, em caixas { X0, X1, Top, Half } (o desenho é o do Blender)
@@ -25283,6 +25287,8 @@ return Play
 	  TreadmillRules.Fill(tier, seconds)  quanto a barra enche correndo `seconds` na esteira `tier`: seconds × FillPerSecond ×
 	                                      Rate(tier); tempo ruim (negativo, NaN, infinito) não enche nada
 	  TreadmillRules.Progress(level, bar) a fração da barra do nível de agora (0 a 1) que a tela do painel mostra; 1 no máximo
+	  TreadmillRules.Near(x, y, z)        a pessoa está perto da própria esteira? (x, y, z) = o lugar dela no frame da lona. A esteira fica do
+	                                      lado de fora do muro, mas do portão até ela o painel da base abre e as compras valem
 ]]
 
 local Config = require(script.Parent.Config)
@@ -25365,6 +25371,11 @@ end
 
 function TreadmillRules.Running(move: number, onBelt: boolean, isOwner: boolean): boolean
 	return isOwner == true and onBelt == true and finite(move) and move >= T.MinMove
+end
+
+function TreadmillRules.Near(x: number, y: number, z: number): boolean
+	local N = Config.PlotLook.Treadmill.Near
+	return finite(x) and finite(y) and finite(z) and x * x + z * z <= N.Radius * N.Radius and y >= -N.Down and y <= N.Up
 end
 
 function TreadmillRules.Fill(tier: number, seconds: number): number
@@ -31758,8 +31769,10 @@ end
 -- (ok, motivo) conferindo onde o jogador está
 local function checkLocation(player: Player, kind: string): (boolean, string?)
 	if PLOT_KINDS[kind] then
-		local plot = Registry.Plots and Registry.Plots.Of(player)
-		if not plot or not Registry.Plots.IsInside(player, plot) then
+		local Plots = Registry.Plots
+		local plot = Plots and Plots.Of(player)
+		-- dentro da base, ou do portão até a própria esteira, que fica do lado de fora do muro
+		if not plot or not (Plots.IsInside(player, plot) or (Plots.NearTreadmill ~= nil and Plots.NearTreadmill(player, plot))) then
 			return false, "GO_HOME"
 		end
 	elseif SHOP_KINDS[kind] then
@@ -41281,6 +41294,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local HomeLayout = require(ReplicatedStorage.Shared.HomeLayout)
 local HomeRules = require(ReplicatedStorage.Shared.HomeRules)
+local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
 local TrophyRules = require(ReplicatedStorage.Shared.TrophyRules)
 local Registry = require(script.Parent.Registry)
 local PlotBuilder = require(script.Parent.PlotBuilder)
@@ -41449,6 +41463,20 @@ function Plots.IsInside(player: Player, plot: Model, strict: boolean?): boolean
 		return false
 	end
 	return pointInside(index, root.Position, strict)
+end
+
+-- perto da esteira do terreno, que fica do lado de fora do muro: ali a pessoa também compra as melhorias da base (Economy). Para todo o
+-- resto (entregar o malote, a proteção, a invasão), a base continua sendo do muro para dentro (IsInside)
+function Plots.NearTreadmill(player: Player, plot: Model): boolean
+	local root = rootOf(player)
+	local built = plot:FindFirstChild("Built")
+	local treadmill = built and built:FindFirstChild("Treadmill")
+	local belt = treadmill and treadmill:FindFirstChild("Belt")
+	if not (root and belt and belt:IsA("BasePart")) then
+		return false
+	end
+	local at = belt.CFrame:PointToObjectSpace(root.Position)
+	return TreadmillRules.Near(at.X, at.Y, at.Z)
 end
 
 function Plots.PlayersInside(plot: Model, strict: boolean?): { Player }
@@ -50274,10 +50302,10 @@ return BaseNear
 	Painel "MINHA BASE": uma casa de brinquedo (Toy), com uma janela por melhoria (Casa, Cercado, Farm, Esteira, Fôlego): o desenho, o nível na
 	bolinha, o que o próximo nível dá e o botão com o preço (verde: dá para comprar). No rodapé de tijolo, o cofre enchendo, a renda e a
 	segurança. Com o celular em pé ficam duas janelas por linha. A Esteira mostra o tier (1 a 5) e compra o próximo.
-	  BasePanel.Open(snapshot)   - só abre com o personagem dentro do próprio terreno; senão avisa GO_HOME
+	  BasePanel.Open(snapshot)   - só abre com o personagem dentro do próprio terreno ou perto da própria esteira; senão avisa GO_HOME
 	  BasePanel.Update(snapshot) - chamado a cada State: recalcula textos, preços e botões
 	  BasePanel.Close()
-	Fecha sozinho se o jogador sair do terreno. O servidor confere tudo de novo (Buy).
+	Fecha sozinho se o jogador sair de lá. O servidor confere tudo de novo (Buy).
 ]]
 
 local Players = game:GetService("Players")
@@ -50320,6 +50348,7 @@ type RowUi = { Kind: string, Gain: string, Frame: Frame, Level: TextLabel, Next:
 local latest: any = nil
 local state: { Shell: PanelKit.PanelShell, Rows: { RowUi }, Vault: TextLabel, Fill: (number, Color3?) -> (), Income: TextLabel, Security: TextLabel, Alive: boolean }? = nil
 
+-- em casa: no salão, dentro do muro ou perto da esteira, que fica do lado de fora (a mesma conta do servidor)
 local function insideOwnPlot(snapshot: any): boolean
 	local index = if type(snapshot) == "table" then snapshot.PlotIndex else nil
 	if index ~= nil and Players.LocalPlayer:GetAttribute("HomeIn") == index then
@@ -50332,7 +50361,17 @@ local function insideOwnPlot(snapshot: any): boolean
 	if not (box and box:IsA("BasePart") and root) then
 		return false
 	end
-	return PanelKit.Inside(box, root.Position)
+	if PanelKit.Inside(box, root.Position) then
+		return true
+	end
+	local built = plot:FindFirstChild("Built")
+	local treadmill = built and built:FindFirstChild("Treadmill")
+	local belt = treadmill and treadmill:FindFirstChild("Belt")
+	if not (belt and belt:IsA("BasePart")) then
+		return false
+	end
+	local at = belt.CFrame:PointToObjectSpace(root.Position)
+	return TreadmillRules.Near(at.X, at.Y, at.Z)
 end
 
 -- o nível que a linha mostra: o da tabela do save; na Esteira, o tier ({ Tier, Level, Bar })
@@ -50539,7 +50578,7 @@ function BasePanel.Open(snapshot: any)
 	state = { Shell = shell, Rows = rows, Vault = vault, Fill = fill, Income = income, Security = security, Alive = true }
 	refresh()
 
-	-- fecha sozinho se o jogador sair do terreno
+	-- fecha sozinho se o jogador sair do terreno e de perto da esteira
 	local mine = state
 	task.spawn(function()
 		while mine.Alive do

@@ -447,8 +447,10 @@ end
 -- (ok, motivo) conferindo onde o jogador está
 local function checkLocation(player: Player, kind: string): (boolean, string?)
 	if PLOT_KINDS[kind] then
-		local plot = Registry.Plots and Registry.Plots.Of(player)
-		if not plot or not Registry.Plots.IsInside(player, plot) then
+		local Plots = Registry.Plots
+		local plot = Plots and Plots.Of(player)
+		-- dentro da base, ou do portão até a própria esteira, que fica do lado de fora do muro
+		if not plot or not (Plots.IsInside(player, plot) or (Plots.NearTreadmill ~= nil and Plots.NearTreadmill(player, plot))) then
 			return false, "GO_HOME"
 		end
 	elseif SHOP_KINDS[kind] then

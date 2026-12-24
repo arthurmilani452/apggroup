@@ -295,6 +295,10 @@ Config.PlotLook = {
 		Yaw = 0, -- o giro (graus) sai do lugar, logo abaixo da tabela: quem corre olha reto para o centro da praça
 		Belt = { X0 = -4.2, X1 = 5, Half = 2.4, Top = 0.8 }, -- a lona: de X0 a X1, meia largura em z, topo
 		Console = { X0 = -5, Top = 4.4 }, -- o painel: de X0 até a lona, até Top
+		-- ela fica do lado de fora do muro, mas perto dela a pessoa também está em casa: o painel da base abre e as melhorias são vendidas (a
+		-- placa de melhorar o treino fica no palco). Contado do meio da lona (studs): o raio vai do portão até a outra beira do palco, sem buraco
+		-- no caminho (tests/test_bases.py), quanto para baixo e quanto para cima
+		Near = { Radius = 30, Down = 4, Up = 20 },
 		SignPoint = { -4.6, 5.8 }, -- a placa da esteira (parte D): x e y, no meio (z = 0)
 		Colors = { Belt = { 40, 42, 52 }, Frame = { 200, 206, 216 }, Screen = { 60, 190, 255 } },
 		-- o corpo de cada esteira do nível que não deixa passar, no frame dela, em caixas { X0, X1, Top, Half } (o desenho é o do Blender)

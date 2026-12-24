@@ -22,6 +22,8 @@
 	  TreadmillRules.Fill(tier, seconds)  quanto a barra enche correndo `seconds` na esteira `tier`: seconds × FillPerSecond ×
 	                                      Rate(tier); tempo ruim (negativo, NaN, infinito) não enche nada
 	  TreadmillRules.Progress(level, bar) a fração da barra do nível de agora (0 a 1) que a tela do painel mostra; 1 no máximo
+	  TreadmillRules.Near(x, y, z)        a pessoa está perto da própria esteira? (x, y, z) = o lugar dela no frame da lona. A esteira fica do
+	                                      lado de fora do muro, mas do portão até ela o painel da base abre e as compras valem
 ]]
 
 local Config = require(script.Parent.Config)
@@ -104,6 +106,11 @@ end
 
 function TreadmillRules.Running(move: number, onBelt: boolean, isOwner: boolean): boolean
 	return isOwner == true and onBelt == true and finite(move) and move >= T.MinMove
+end
+
+function TreadmillRules.Near(x: number, y: number, z: number): boolean
+	local N = Config.PlotLook.Treadmill.Near
+	return finite(x) and finite(y) and finite(z) and x * x + z * z <= N.Radius * N.Radius and y >= -N.Down and y <= N.Up
 end
 
 function TreadmillRules.Fill(tier: number, seconds: number): number

@@ -13,6 +13,7 @@
 	    Fill (FillPerSecond × a taxa do tier × o tempo); Progress (a barra da tela); o Treadmill do servidor na lista SYSTEMS depois do Plots e do
 	    Economy, o Plots.Rebuild religando a esteira (OnPlot) e o Event "TreadmillLevel". O dono falso correndo 2 s na lona
 	    de verdade fica no game_check (linha "esteira").
+	  - Near: perto da esteira, do lado de fora do muro, vale como a base para abrir o painel e comprar (tela e servidor).
 ]]
 return function(t)
 	local R = t.require("ReplicatedStorage/Shared/TreadmillRules")
@@ -239,4 +240,22 @@ return function(t)
 	end
 	t.check(string.find(server, "TreadmillRules.Running(", 1, true) ~= nil, "o servidor decide pelo TreadmillRules.Running")
 	t.check(string.find(server, '"TreadmillLevel"', 1, true) ~= nil, 'o Event "TreadmillLevel" sai no nível novo')
+
+	-- Near(x, y, z): a esteira mora do lado de fora do muro, e perto dela a pessoa também está em casa (o lugar no frame da lona)
+	local N = Config.PlotLook.Treadmill.Near
+	t.check(R.Near(0, 3, 0), "em pé na lona: está em casa")
+	t.check(R.Near(0, 3 + 12, 0), "no meio do pulo do mini-jogo também")
+	t.check(R.Near(N.Radius * 0.7, 2, N.Radius * 0.7), "na beira, na diagonal")
+	t.check(R.Near(-N.Radius, 0, 0) and not R.Near(-N.Radius - 0.1, 0, 0), "acaba no Radius")
+	t.check(not R.Near(0, N.Up + 0.1, 0) and not R.Near(0, -N.Down - 0.1, 0), "lá no alto (a tirolesa) e embaixo do chão, não")
+	for _, bad in { 0 / 0, math.huge, "1" :: any, nil :: any } do
+		t.check(not R.Near(bad, 0, 0) and not R.Near(0, bad, 0) and not R.Near(0, 0, bad), "lugar estragado não vale: " .. tostring(bad))
+	end
+	-- a tela e o servidor fazem a mesma conta: senão o painel abre e a compra volta "Vá até a sua base" (foi o defeito da versão 406)
+	local panel = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/BasePanel.luau")
+	t.check(string.find(plots, "TreadmillRules.Near(", 1, true) ~= nil, "o servidor (Plots) pergunta ao TreadmillRules.Near")
+	t.check(string.find(panel, "TreadmillRules.Near(", 1, true) ~= nil, "a tela (BasePanel) pergunta ao TreadmillRules.Near")
+	local economy = t.readFile("avenida/src/ServerScriptService/Game/Economy.luau")
+	local place = string.match(economy, "local function checkLocation%(.-\nend\n")
+	t.check(place ~= nil and string.find(place, "Plots.NearTreadmill(", 1, true) ~= nil, "a compra da base vale também perto da esteira")
 end

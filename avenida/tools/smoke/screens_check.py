@@ -549,6 +549,29 @@ task.spawn(function() ok, err = pcall(function()
 	r.baseTall = { find("RowHouse").Position.Y.Offset == find("RowFence").Position.Y.Offset, find("RowFarm").Position.Y.Offset > 0 }
 	shot("empe_base")
 	PanelKit.CloseCurrent()
+	do -- a esteira fica do lado de fora do muro: perto dela a Base também abre; na praça lá longe, não, e quem vai embora vê fechar
+		settle()
+		local built, tread, belt = Instance.new("Model"), Instance.new("Model"), Instance.new("Part")
+		built.Name, tread.Name, belt.Name = "Built", "Treadmill", "Belt"
+		belt.Anchored, belt.Size, belt.CFrame = true, Vector3.new(9.2, 0.8, 4.8), CFrame.new(17, 1.1, 53) * CFrame.Angles(0, math.rad(80), 0)
+		belt.Parent, tread.Parent, built.Parent = tread, built, plot
+		local open = function() return find("BasePanelScrim") ~= nil end
+		local home = root.CFrame
+		local far = CFrame.new(17, 4.5, 53 + Config.PlotLook.Treadmill.Near.Radius + 3) -- na praça, longe dela
+		root.CFrame = far
+		local told = #toasts
+		require(Client.BasePanel).Open(rich)
+		r.stageFar = { open(), #toasts - told, toasts[#toasts] == Locale.T("GO_HOME") }
+		root.CFrame = CFrame.new(17, 4.5, 53) -- correndo na lona
+		require(Client.BasePanel).Open(rich)
+		task.wait(Config.UI.Panel.CheckEvery * 2 + 0.1)
+		r.stage = { open(), #toasts - told }
+		root.CFrame = far
+		task.wait(Config.UI.Panel.CheckEvery * 2 + M.CloseTime + 0.2)
+		r.stageLeft = not open()
+		root.CFrame = home
+		built:Destroy()
+	end
 	for _, s in { { "opiniao", 1280, 720, "pt" }, { "celular_opiniao", 750, 381, "pt" }, { "empe_en_opiniao", 390, 844, "en" } } do
 		view = Vector2.new(s[2], s[3])
 		Locale.Set(s[4])
@@ -1565,6 +1588,8 @@ def check(result):
     row(cards.get("House") == ["2", "3 VAGAS", "$60K", "gray"] and cards.get("Farm") == get("farmWant") and get("baseVault") == 63,
         f"cinco janelas na Base, com o nível, o que o próximo dá e o preço (verde só se dá para comprar) ({cards}, cofre {get('baseVault')})")
     row(get("baseBuy") == "Farm" and get("baseTop") == ["MÁX", "4 VAGAS", "gray"] and get("baseTall") == [True, True], f"o cartão compra pelo mesmo caminho; no último nível diz MÁX; em pé, dois por linha ({get('baseBuy')}, {get('baseTop')}, {get('baseTall')})")
+    row(get("stageFar") == [False, 1, True] and get("stage") == [True, 1] and get("stageLeft") is True,
+        f"a Base abre também perto da esteira, do lado de fora do muro, e fecha para quem vai embora; na praça lá longe ela manda ir à base ({get('stageFar')}, {get('stage')}, {get('stageLeft')})")
     row(get("faces") == "cara_1 cara_2 cara_3 cara_3 cara_4" and len(set(get("says") or [])) == 5, f"na Opinião o ladrãozinho muda de cara e de fala em cada nota ({get('faces')})")
     row(get("switches") == 4 and get("switched") is True and get("askFeedback") == 1, f"Ajustes tem as quatro chaves, a do movimento funciona, e o botão da opinião mora embaixo ({get('switches')}, {get('askFeedback')})")
     row(get("cardWaits") is True and get("card") is True and get("cardStart") != "+$12.500" and get("prizeHidden") is True, f"a entrega vira um cartão e o número começa de baixo ({get('cardStart')})")

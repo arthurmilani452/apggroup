@@ -3,10 +3,10 @@
 	Painel "MINHA BASE": uma casa de brinquedo (Toy), com uma janela por melhoria (Casa, Cercado, Farm, Esteira, Fôlego): o desenho, o nível na
 	bolinha, o que o próximo nível dá e o botão com o preço (verde: dá para comprar). No rodapé de tijolo, o cofre enchendo, a renda e a
 	segurança. Com o celular em pé ficam duas janelas por linha. A Esteira mostra o tier (1 a 5) e compra o próximo.
-	  BasePanel.Open(snapshot)   - só abre com o personagem dentro do próprio terreno; senão avisa GO_HOME
+	  BasePanel.Open(snapshot)   - só abre com o personagem dentro do próprio terreno ou perto da própria esteira; senão avisa GO_HOME
 	  BasePanel.Update(snapshot) - chamado a cada State: recalcula textos, preços e botões
 	  BasePanel.Close()
-	Fecha sozinho se o jogador sair do terreno. O servidor confere tudo de novo (Buy).
+	Fecha sozinho se o jogador sair de lá. O servidor confere tudo de novo (Buy).
 ]]
 
 local Players = game:GetService("Players")
@@ -49,6 +49,7 @@ type RowUi = { Kind: string, Gain: string, Frame: Frame, Level: TextLabel, Next:
 local latest: any = nil
 local state: { Shell: PanelKit.PanelShell, Rows: { RowUi }, Vault: TextLabel, Fill: (number, Color3?) -> (), Income: TextLabel, Security: TextLabel, Alive: boolean }? = nil
 
+-- em casa: no salão, dentro do muro ou perto da esteira, que fica do lado de fora (a mesma conta do servidor)
 local function insideOwnPlot(snapshot: any): boolean
 	local index = if type(snapshot) == "table" then snapshot.PlotIndex else nil
 	if index ~= nil and Players.LocalPlayer:GetAttribute("HomeIn") == index then
@@ -61,7 +62,17 @@ local function insideOwnPlot(snapshot: any): boolean
 	if not (box and box:IsA("BasePart") and root) then
 		return false
 	end
-	return PanelKit.Inside(box, root.Position)
+	if PanelKit.Inside(box, root.Position) then
+		return true
+	end
+	local built = plot:FindFirstChild("Built")
+	local treadmill = built and built:FindFirstChild("Treadmill")
+	local belt = treadmill and treadmill:FindFirstChild("Belt")
+	if not (belt and belt:IsA("BasePart")) then
+		return false
+	end
+	local at = belt.CFrame:PointToObjectSpace(root.Position)
+	return TreadmillRules.Near(at.X, at.Y, at.Z)
 end
 
 -- o nível que a linha mostra: o da tabela do save; na Esteira, o tier ({ Tier, Level, Bar })
@@ -268,7 +279,7 @@ function BasePanel.Open(snapshot: any)
 	state = { Shell = shell, Rows = rows, Vault = vault, Fill = fill, Income = income, Security = security, Alive = true }
 	refresh()
 
-	-- fecha sozinho se o jogador sair do terreno
+	-- fecha sozinho se o jogador sair do terreno e de perto da esteira
 	local mine = state
 	task.spawn(function()
 		while mine.Alive do

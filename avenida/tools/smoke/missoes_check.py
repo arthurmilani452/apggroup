@@ -621,6 +621,23 @@ part("Base", function()
 	rig:PivotTo(rig:GetPivot() - Vector3.new(0, 30, 0))
 	Treadmill.Step(c, 1) Treadmill.Step(c, 1)
 	row.full = rows[1].Have -- passou da meta: para nela
+	c.profile.Data.Wallet = 1e6
+	do -- a esteira e a placa de melhorar o treino ficam do lado de fora do muro: do portão até elas a base vende; longe dali, não
+		local onBelt, plot = rig:GetPivot(), realPlots.Of(c)
+		local gate, sign = plot.Anchors.Gate.WorldPosition, Config.FX.Treadmill.Sign
+		local up, out = Vector3.new(0, legs, 0), ((gate - plot.Anchors.House.WorldPosition) * Vector3.new(1, 0, 1)).Unit
+		local spots = { -- o passo para fora do portão, no meio do caminho, na frente da placa, na lona, e a praça lá longe
+			gate + out * 3, gate:Lerp(belt.Position, 0.5), (belt.CFrame * CFrame.new(sign.X - 0.4, 0, sign.Z - 5)).Position,
+			belt.Position + Vector3.new(0, belt.Size.Y / 2, 0), belt.Position + belt.CFrame.ZVector * (Config.PlotLook.Treadmill.Near.Radius + 6),
+		}
+		row.near, row.inside = {}, {}
+		for i, spot in spots do
+			rig:PivotTo(CFrame.new(spot + up))
+			row.near[i], row.inside[i] = realPlots.NearTreadmill(c, plot), realPlots.IsInside(c, plot)
+		end
+		row.street = { Economy.Check.Buy(c, "Fence") } -- da praça
+		rig:PivotTo(onBelt)
+	end
 	c.profile.Data.Wallet = 0
 	row.poor = { Economy.Check.Buy(c, "Fence") }
 	row.poorHave = rows[2].Have
@@ -847,6 +864,8 @@ def check_servidor(result):
         f"a esteira conta só correndo na lona, soma as frações e para na meta ({[b.get(k) for k in ('still', 'run', 'run2', 'off', 'full')]})")
     row((b.get("poor") or [None])[0] is False and b.get("poorHave") == 0 and (b.get("bought") or [None])[0] is True and b.get("up") == 1 and b.get("fence") == 1,
         f"a melhoria comprada na base conta; sem dinheiro, nada ({b.get('poor')}, {b.get('bought')})")
+    row(b.get("street") == [False, "GO_HOME"] and b.get("near") == [True, True, True, True, False] and b.get("inside") == [False] * 5,
+        f"a base vende também do lado de fora do muro, do portão até a placa e a esteira; na praça lá longe, não ({b.get('street')}, {b.get('near')}, {b.get('inside')})")
     row((b.get("look") or [None])[0] is True and b.get("upLook") == 1, f"trocar só a cara da máquina não é melhoria ({b.get('look')})")
     row(b.get("state") is True and b.get("json") is True and b.get("pushed") is True, "a tela recebe as missões no State, com o progresso novo")
     row(b.get("cardToday") is True, "hoje: com o Natal no ar o cartão de carimbos não aparece")
