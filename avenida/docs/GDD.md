@@ -218,6 +218,16 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 
 "Começa em" é a distância em studs a partir da praça. Os itens de "Pode cair" são sorteados um a um, cada um com sua chance. "Peças ×N" sempre cai.
 
+**Hacker na vitrine do Lendário (estudo, ainda não publicado).** Nas cinco lojas grandes, o item Lendário (12 vezes a loja, em 20% das rodadas) fica trancado. Um toque em HACKEAR pluga o aparelho e cada desafio certo estoura uma trava. O alarme só toca no erro ou quando o item sai da vitrine. Com segurança perto a câmera volta e o aparelho avisa; andar larga na hora, e as travas soltas esperam 45 s. Os números ficam em `Config.Hacker`.
+
+| Loja | Travas | O Lendário paga | Tempo de quem acerta (conta) |
+|---|---|---|---|
+| Pastelaria | 2 | $720 | 8 s |
+| Quiosque | 2 | $3,6K | 8 s |
+| Posto | 3 | $18K | 12 s |
+| Eletrônicos | 3 | $96K | 12 s |
+| Joalheria | 4 | $480K | 15 s |
+
 **Lojinhas.** Cada zona de 1 a 5 tem também uma loja pequena, mais rápida e que paga menos por minuto que a grande. O assalto é o mesmo (7.2), com 2 roubos de caixa por rodada (a grande, 3), sem segurança próprio e sem item Lendário; os números ficam em `Config.SmallShops`.
 
 | Zona | Lojinha | Segurar | Arma recomendada | Grana | Pode cair | Reabre |
@@ -228,15 +238,6 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 | 4 Cidade Neon | Arcade | 4,8 s | Pé de Cabra | $4,4K | Comum 15%, 2 Peças 60% | 90 s |
 | 5 Bairro Nobre | Relojoaria | 6 s | Estilingue | $22K | Comum 20% | 2 min |
 
-**Portas trancadas (estudo, ainda não publicado).** As lojas grandes das zonas 3 a 5 têm pistões na porta da frente. De fora, só se entra depois de baixar todos, com um desafio rápido por pistão; de dentro, sempre se sai. Os números ficam em `Config.Hacker`.
-
-| Loja | Pistões | Desafio | Aumento por pistão, no próximo malote de quem derrubou |
-|---|---|---|---|
-| Posto | 2 | Parar o ponteiro na faixa verde | 10% |
-| Eletrônicos | 3 | Repetir a ordem das luzes | 8% |
-| Joalheria | 4 | Ligar os fios de mesmo desenho | 7% |
-
-Errar toca o alarme e custa 4 s; o pistão que desceu fica no chão. Aberta, a loja fica 75 s aberta para todo mundo.
 **Itens dourados e arco-íris.** A cada rodada das vitrines (5 min) o servidor sorteia cada item: 1 em 20 nasce **dourado** (2,5 vezes o preço) e 1 em 150 nasce **arco-íris** (6 vezes, com aviso para o servidor inteiro). Nenhum passa de 36 vezes o caixa da loja. Um boneco inflável gigante do item no telhado e um cavalete na calçada mostram onde ele está; quando alguém leva, o boneco se solta e sai voando. O ganho médio das vitrines sobe menos de 15%. Não existe sorteio pago.
 
 **Clima maluco.** A cada 10 minutos, no meio do caminho entre dois carros-fortes, a rua muda por 2 minutos, com aviso 12 segundos antes. São três, sem repetir o anterior: **apagão** (rua escura, câmera e laser das lojas desligados, vela na garrafa e lanterna do celular), **neblina de pastel** (a polícia enxerga a 20 studs em vez de 50 e desiste antes) e **chuva de dinheiro** (o helicóptero com o saco rasgado; cada um vê e pega as suas notas, que juntas valem um caixa da zona dele). No fim tudo volta ao que era.
@@ -274,7 +275,7 @@ Patrulha as zonas 2 a 5 (1, 2, 2 e 2 policiais). Nunca entra na zona 1, na praç
 - **QUASE!** Quem escapa por pouco ganha um instante de câmera lenta e corre 25% mais por 1 s.
 - **O cerco.** Com dois atrás da mesma pessoa, um persegue e o outro corta o caminho para sair na frente.
 - **A viatura.** Depois de 12 s de perseguição (5 s com item Épico, Lendário ou golpe grande), a viatura do posto atravessa a rua lá na frente por 10 s e volta para a vaga. Dá para passar pela calçada ou por cima do capô. O teto dela fica na altura da cabeça do boneco (13,5 studs de comprimento).
-- **A turma.** Soldado Novato, Sargento Coxinha, Cabo Magrela, Cabo Lurdinha e Tenente Bigode, cada um com o seu corpo e as suas falas. Quem desiste para com as mãos no joelho, bufando.
+- **A turma.** Soldado Novato, Sargento Coxinha, Cabo Magrela, Cabo Lurdinha e Tenente Bigode, cada um com o seu corpo. Ninguém da rua fala com texto: só um desenhinho pequeno em cima da cabeça, um de cada vez, quando acontece alguma coisa. Quem desiste para com as mãos no joelho, bufando.
 - **A tela.** Quanto mais perto ele está, mais a beirada bate em azul e vermelho. Uma sirene pequena com seta mostra de que lado ele vem quando está fora da tela.
 
 ### 7.5 Carro-forte

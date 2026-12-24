@@ -17,6 +17,7 @@
 	  • RobStage.Play(spec) -> Stage?      começa (Spec lá embaixo)
 	  • RobStage.Done(stage, now)          o segurar completou: a gaveta aberta e a volta
 	  • RobStage.Leave(stage, now)         acabou antes: volta para o lugar em Config.RobberyFX.Scene.Back s
+	  • RobStage.Cue(stage, parte, now)    na cena ao vivo (Act.Live, o Lendário): toca a Pop ou a Shock já e volta ao serviço
 	  • RobStage.Step(stage, now) -> boolean   um quadro; false = acabou (tudo no lugar)
 	  • RobStage.Flush()                   depois do último Step do quadro: leva as peças soltas ao lugar
 	  • RobStage.Stop(stage)               corta e devolve tudo já
@@ -74,6 +75,8 @@ export type Stage = {
 	prop: Model?, propAt: CFrame, propScale: number, case: RobCase.Case?, glory: boolean, -- case = o vidro da vitrine; glory = os raios já apareceram
 	disc: BasePart?, hole: BasePart?, lamp: PointLight?, key: PointLight?, limbs: { [BasePart]: boolean }, back: { [Instance]: boolean }, held: boolean, filmed: boolean,
 	share: number,
+	-- só na cena ao vivo: quando o serviço recomeça, a parte pedida (Cue), a que está passando e desde quando, a pose de antes e os chapéus
+	again: number, cue: { phase: string, at: number }?, part: string, partFrom: number, old: any, oldAt: number, hats: { { weld: Weld, rest: CFrame } },
 }
 
 local function lowGfx(): boolean
@@ -217,6 +220,16 @@ local function toolOf(name: any): (Model?, CFrame)
 		return nil, CFrame.identity
 	end
 	local model = FX.Prop(name)
+	if not model and def.Blocks then -- sem o modelo enviado: a versão em peças, no desenho dele
+		model = Instance.new("Model")
+		for _, b in def.Blocks do
+			local part = FX.Block(model, Vector3.new(b[2][1], b[2][2], b[2][3]), b[4], if b[6] then Enum.PartType[b[6]] else nil)
+			part.Name = b[1]
+			part.CFrame = CFrame.new(b[3][1], b[3][2], b[3][3]) * CFrame.Angles(0, 0, math.rad(b[5] or 0))
+		end
+		model.WorldPivot = CFrame.identity
+		return model, CFrame.identity
+	end
 	if not model then -- sem o modelo enviado: um cabo liso do mesmo tamanho
 		model = Instance.new("Model")
 		local size = Vector3.new(math.max(0.2, def.Size[1] * 0.5), def.Size[2], math.max(0.2, def.Size[3] * 0.4))
@@ -319,15 +332,17 @@ function RobStage.Play(spec: Spec): Stage?
 		end
 	end
 	local stage: Stage = {
-		act = act, character = character, root = root, rig = rig, frame = spec.frame, hold = spec.hold, begin = spec.begin, length = RobPose.Length(act), mine = spec.mine,
+		act = act, character = character, root = root, rig = rig, frame = spec.frame, hold = spec.hold, begin = spec.begin, mine = spec.mine,
+		length = RobPose.Length(act) + (if act.Live then act.Last.Length else 0), -- ao vivo a Last vem depois do segurar
 		parts = spec.parts, rest = rest, rel = rel, sliding = sliding, still = true,
-		beats = RobMoney.Plan(act, rig, spec.hold, home), played = 0, from = now,
+		beats = if act.Live then {} else RobMoney.Plan(act, rig, spec.hold, home), played = 0, from = now,
 		finished = nil, leaving = nil, leaveTime = S.Back, over = false,
 		last = nil, pose = {}, tool = tool, toolBox = toolBox, bag = nil, bagBase = 1, bagSize = 0,
 		item = item, itemAt = itemAt, itemSize = itemSize, itemScale = 1, itemTurn = turned, ghosts = ghosts,
 		prop = prop, propAt = propAt, propScale = 1, case = nil, glory = false,
 		disc = nil, hole = nil, lamp = nil, key = nil, limbs = {}, back = {}, held = false, filmed = false,
 		share = if lowGfx() then S.LowShare elseif spec.mine then 1 else S.OtherShare,
+		again = spec.begin + act.Enter.Length, cue = nil, part = "", partFrom = 0, old = nil, oldAt = 0, hats = {},
 	}
 	if spec.item then
 		local anchor = spec.item:FindFirstChild("Anchor")
@@ -348,7 +363,7 @@ function RobStage.Play(spec: Spec): Stage?
 		stage.held = true
 		root.Anchored = true
 		-- o vigia: a cena nunca prende ninguém além do tempo dela
-		task.delay(spec.hold + stage.length + 2, function()
+		task.delay((if act.Live then Config.Hacker.Session else spec.hold) + stage.length + 2, function()
 			if stage.held then
 				RobStage.Stop(stage)
 			end
@@ -361,7 +376,7 @@ end
 function RobStage.Mirror(stage: Stage)
 	local act = RobPose.Mirror(stage.act)
 	local home = stage.frame:ToObjectSpace(stage.root.CFrame * CFrame.new(0, -stage.rig.Stand, 0))
-	stage.act, stage.beats = act, RobMoney.Plan(act, stage.rig, stage.hold, home)
+	stage.act, stage.beats = act, if act.Live then {} else RobMoney.Plan(act, stage.rig, stage.hold, home)
 	if stage.case then
 		stage.case.act = act
 	end
@@ -422,8 +437,23 @@ local function showBack(stage: Stage, on: boolean)
 	end
 end
 
+-- o susto do choque: o chapéu e o cabelo pulam da cabeça (h de 0 a 1)
+local function raise(stage: Stage, h: number)
+	if h > 0.01 and #stage.hats == 0 then
+		for _, d in stage.character:GetDescendants() do
+			if d:IsA("Weld") and d.Name == "AccessoryWeld" and d.Part1 and d.Part1.Name == "Head" then
+				table.insert(stage.hats, { weld = d, rest = d.C1 })
+			end
+		end
+	end
+	for _, hat in stage.hats do
+		hat.weld.C1 = CFrame.new(0, 0.55 * h, 0) * hat.rest
+	end
+end
+
 local function clearProps(stage: Stage)
 	local slots = stage :: any
+	raise(stage, 0)
 	for _, part in stage.ghosts do -- o item de verdade volta a aparecer (se foi levado, o servidor já o escondeu)
 		part.LocalTransparencyModifier = 0
 	end
@@ -476,8 +506,43 @@ function RobStage.Leave(stage: Stage, now: number, time: number?)
 	showBack(stage, true)
 end
 
+-- a cena ao vivo: a parte de agora e quando ela começou. Enter uma vez; Work e WorkB até o fim, com a Pop e a Shock no meio; depois Last, Grab e Leave
+local function live(stage: Stage, now: number): (string, number)
+	local act = stage.act
+	if stage.finished then
+		local from = stage.finished :: number
+		for _, name in { "Last", "Grab" } do
+			if now < from + act[name].Length then
+				return name, from
+			end
+			from += act[name].Length
+		end
+		return "Leave", from
+	end
+	local cue = stage.cue
+	if cue and now - cue.at < act[cue.phase].Length then
+		return cue.phase, cue.at
+	end
+	if now < stage.again then
+		return "Enter", stage.begin
+	end
+	local round = act.Work.Length + act.WorkB.Length
+	local from = stage.again + math.floor((now - stage.again) / round) * round
+	return if now - from < act.Work.Length then "Work" else "WorkB", if now - from < act.Work.Length then from else from + act.Work.Length
+end
+
+function RobStage.Cue(stage: Stage, phase: string, now: number)
+	if stage.act.Live and not (stage.finished or stage.leaving or stage.over) then
+		stage.cue, stage.again = { phase = phase, at = now }, now + stage.act[phase].Length
+	end
+end
+
 function RobStage.Clock(stage: Stage, now: number): (string, number, number, number?)
 	local after = if stage.finished then now - stage.finished else nil
+	if stage.act.Live then
+		local phase, from = live(stage, now)
+		return phase, math.max(0, now - from), now - stage.begin, after
+	end
 	local at = if after then stage.hold + after else math.clamp(now - stage.begin, 0, stage.hold)
 	local phase, t = RobPose.At(stage.act, at, stage.hold, after)
 	return phase, t, at, after
@@ -497,11 +562,11 @@ local function lightAt(name: string, at: Vector3, color: { number }, range: numb
 	return light
 end
 
-local function flash(at: Vector3, power: number)
+local function flash(at: Vector3, power: number, color: { number }?)
 	if lowGfx() then
 		return
 	end
-	local light = lightAt("RobFlash", at, S.Flash.Color, S.Flash.Range, S.Flash.Brightness * power)
+	local light = lightAt("RobFlash", at, color or S.Flash.Color, S.Flash.Range, S.Flash.Brightness * power)
 	TweenService:Create(light, TweenInfo.new(S.Flash.Time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0 }):Play()
 	Debris:AddItem(light.Parent :: Instance, S.Flash.Time + 0.1)
 end
@@ -551,6 +616,23 @@ local function strike(stage: Stage, b: any, state: any)
 		end
 	elseif kind == "Step" then
 		FX.Puff(CFrame.lookAt(at, at + Vector3.yAxis, Vector3.xAxis), S.Dust, 0.4 * b.power)
+	elseif kind == "Plug" then
+		FX.Puff(CFrame.lookAt(at, at + out), S.Zap, 0.4)
+	elseif kind == "Shock" then -- a vitrine deu choque
+		FX.Puff(CFrame.lookAt(at, at + out), S.Zap, b.power)
+		flash(at + out * 1.5, 1.4 * b.power, S.Zap.Color)
+		if stage.mine and not stage.filmed then
+			Juice.Shake(S.Shake * b.power, 0.3)
+		end
+	elseif kind == "Open" then -- a fumaça sai pelos quatro cantos do pedestal e o ouro, da boca da vitrine
+		for _, x in { -1, 1 } do
+			for _, z in { -1, 1 } do
+				local way = frame:VectorToWorldSpace(Vector3.new(x, 0.25, z).Unit)
+				local corner = frame * Vector3.new(2.2 * x, 0.1, 2.2 * z)
+				FX.Puff(CFrame.lookAt(corner, corner + way), S.Steam, b.power * stage.share)
+			end
+		end
+		FX.Puff(CFrame.lookAt(at, at + Vector3.yAxis, Vector3.xAxis), S.Shine, b.power)
 	elseif kind == "Drop" or kind == "Click" then
 		FX.Puff(CFrame.lookAt(at, at + Vector3.yAxis, Vector3.xAxis), S.Cash, b.power)
 	end
@@ -657,7 +739,14 @@ local function drawItem(stage: Stage, state: any, now: number)
 	end
 	for i, line in state.Lines do
 		local def = act.Lines[i]
-		bar("Rope", frame * line[1], frame * line[2], def.Thick or 0.12, def.Color or KINDS.Rope.Color)
+		local from, to = frame * line[1], frame * line[2]
+		local n, last = if def.Sag then 7 else 1, from -- o fio mole (Sag) faz uma barriga
+		for k = 1, n do
+			local u = k / n
+			local point = from:Lerp(to, u) - Vector3.yAxis * (4 * (def.Sag or 0) * u * (1 - u))
+			bar("Rope", last, point, def.Thick or 0.12, def.Color or KINDS.Rope.Color)
+			last = point
+		end
 	end
 	if state.Beams > 0.02 then
 		for _, beam in RobMoney.Beams(act, now) do
@@ -791,6 +880,55 @@ local function drawCut(stage: Stage, state: any, C: CFrame, phase: string, at: n
 	end
 end
 
+-- a cena ao vivo entrou em outra parte: as batidas dela entram na fila (as que já tocaram ficam um pouco, por causa do que ainda está voando) e, no
+-- que corta o serviço no meio, a pose de antes fica guardada para emendar
+local function turn(stage: Stage, phase: string, now: number, home: CFrame)
+	local _, from = live(stage, now)
+	if stage.part == phase and stage.partFrom == from then
+		return
+	end
+	stage.part, stage.partFrom = phase, from
+	local at, start = now - stage.begin, from - stage.begin
+	local beats = {}
+	for i = 1, stage.played do
+		if stage.beats[i].t > at - 3 then
+			table.insert(beats, stage.beats[i])
+		end
+	end
+	stage.played = #beats
+	for _, b in RobMoney.Segment(stage.act, stage.rig, phase, start, home) do
+		table.insert(beats, b)
+		if b.t < at - 0.15 then -- quem chegou no meio não ouve o que já passou
+			stage.played = #beats
+		end
+	end
+	stage.beats = beats
+	if phase == "Pop" or phase == "Shock" or phase == "Last" then
+		stage.old, stage.oldAt = stage.last, now
+	end
+end
+
+-- os primeiros instantes da parte nova ainda têm um pouco da pose de antes
+local function meld(stage: Stage, state: any, now: number)
+	local old, u = stage.old, smooth((now - stage.oldAt) / 0.14)
+	if not old or u >= 1 then
+		stage.old = nil
+		return
+	end
+	state.Root = old.Root:Lerp(state.Root, u)
+	for name, cf in state.Joints do
+		state.Joints[name] = (old.Joints[name] or cf):Lerp(cf, u)
+	end
+	if old.Prop and state.Prop then
+		state.Prop = old.Prop:Lerp(state.Prop, u)
+	end
+	for i, line in state.Lines do
+		if old.Lines[i] then
+			line[1] = old.Lines[i][1]:Lerp(line[1], u)
+		end
+	end
+end
+
 local function advance(stage: Stage, now: number): boolean
 	if not stage.character:IsDescendantOf(workspace) or not stage.root.Parent then
 		return false
@@ -806,9 +944,16 @@ local function advance(stage: Stage, now: number): boolean
 	end
 	local phase, t, at, after = RobStage.Clock(stage, now)
 	local act, rig = stage.act, stage.rig
-	local shake = RobPose.Shake(act, stage.beats, at)
 	local home = stage.frame:ToObjectSpace(stage.root.CFrame * CFrame.new(0, -rig.Stand, 0))
+	if act.Live then
+		turn(stage, phase, now, home)
+	end
+	local shake = RobPose.Shake(act, stage.beats, at)
 	local state = RobPose.Solve(act, rig, phase, t, home, { Shake = shake, Progress = RobPose.Progress(act, at, stage.hold, after) })
+	if act.Live then
+		meld(stage, state, now)
+		raise(stage, state.Hair)
+	end
 	stage.last = state
 	wear(stage, state, smooth((now - stage.from) / S.In), 0)
 	local C = state.Lift * shake

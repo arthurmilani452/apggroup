@@ -1,7 +1,7 @@
 --[[
 	PhonePanel (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Os GOLPES: um mural de cortiça (Toy, "mural") com a foto de cada loja do jogo (Shared/HeistBook), o nome, quanto paga e o perigo em
-	sirenes acesas (o número da zona), o cadeado com o número de pistões de quem é trancada, mais duas fotos de atalho (Minha base e Ferro-Velho). A sugestão leva uma etiqueta; a
+	sirenes acesas (o número da zona), mais duas fotos de atalho (Minha base e Ferro-Velho). A sugestão leva uma etiqueta; a
 	loja fechada fica escura, com a hora em que volta carimbada; a arma recomendada só aparece enquanto falta.
 	Tocar numa foto traça a rota (RouteGuide) e fecha o mural; tocar na que já está marcada para a rota. Só mostra e guia: quem decide se um
 	roubo vale é o servidor.
@@ -82,13 +82,6 @@ local function build(list: Instance, goal: string, order: number): Tile
 		local want = UI.create("Frame", { Name = "Weapon", AnchorPoint = Vector2.new(1, 1), Position = at(230, 168), Size = at(58, 58), BackgroundColor3 = C.Paper, Skin = false, ZIndex = 6, Parent = button }, { UI.corner(99), UI.border(C.Danger, 3) })
 		PanelKit.Sticker(want, "Icon", ShopView.WeaponIcons[heist.Weapon], UDim2.fromScale(0.5, 0.5), 10, 7).Size = UDim2.fromScale(1.05, 1.05)
 		tile.Weapon = want
-		-- a loja de porta trancada: o cadeado e quantos pistões
-		local lock = Config.Hacker.Shops[goal]
-		if lock then
-			local tag = UI.create("Frame", { Name = "Lock", AnchorPoint = Vector2.new(0, 1), Position = at(8, 170), Size = at(92, 46), Rotation = -4, BackgroundColor3 = C.Ink, Skin = false, ZIndex = 6, Parent = button }, { UI.corner(14), UI.border(C.White, 2) })
-			PanelKit.Sticker(tag, "Icon", "kit_i_cadeado", UDim2.fromScale(0.28, 0.42), 10, 7).Size = UDim2.fromScale(0.62, 1.24)
-			UI.label({ Name = "Count", Position = UDim2.fromScale(0.52, 0.1), Size = UDim2.fromScale(0.42, 0.8), Text = "x" .. lock.Pistons, Font = UI.TitleFont, TextColor3 = C.White, StrokeThickness = 0, ZIndex = 7, Parent = tag })
-		end
 	end
 	tile.Tag = UI.create("Frame", { Name = "Tag", Position = at(-8, 18), Size = at(126, 40), Rotation = -6, BackgroundColor3 = C.Action, Skin = false, ZIndex = 7, Visible = false, Parent = button }, { UI.corner(8), UI.border(C.Ink, 3) })
 	UI.label({ Name = "TagText", Position = UDim2.fromScale(0.06, 0.12), Size = UDim2.fromScale(0.88, 0.76), Text = Locale.T("PHONE_PICK"), Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 8, Parent = tile.Tag })

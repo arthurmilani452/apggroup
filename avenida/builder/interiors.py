@@ -194,6 +194,12 @@ def pedestal_of(rarity):
     return PEDESTAL_LENDARIO if rarity == "Lendario" else PEDESTAL
 
 
+# a tranca de gambiarra da vitrine do Lendário (art/blender/TravaLendario.py): quantas travas cada loja usa (o Config.Hacker.Shops) e os
+# cantos do pedestal, na ordem das travas: as duas primeiras na frente
+VAULT_LOCKS = dict(Pastelaria=2, Quiosque=2, Posto=3, Eletronicos=3, Joalheria=4)
+VAULT_CORNERS = ((-1, -1), (1, -1), (1, 1), (-1, 1))
+
+
 def spot_top(s):
     """A altura (acima do piso) onde o item fica: o tampo do pedestal."""
     return pedestal_of(s["rarity"])["top"]

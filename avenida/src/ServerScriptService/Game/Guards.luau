@@ -6,7 +6,7 @@
 	  caminho direto está bloqueado, em outra thread e com intervalo mínimo.
 	- Vida zero: nocaute (tonto, parado, ancorado) por DownTime e volta cheio no posto. Reforço (Extra) só some.
 	- Câmeras (Eletronicos): com alarme, jogador no cone por SeeTime traz um reforço pela BackDoor.
-	- Lasers (Joalheria): ligam/desligam a cada Period; pisar num ligado tira fôlego e liga o alarme.
+	- Lasers (Joalheria): ligam/desligam a cada Period; pisar num ligado tira fôlego e liga o alarme (menos quem está abrindo a vitrine do Lendário).
 	- Corpo (Task 23): o GuardBody monta um R15 de verdade do Roblox com uniforme; o mesmo laço da IA escolhe a
 	  animação (Idle/Walk/Run, pelo GuardPose) pela velocidade no chão. Tonto não toca nada (as estrelas mostram).
 	- Porta da frente (Task 19): perseguindo, ou voltando para o posto, com a porta fechada da loja entre ele (ao alcance
@@ -698,7 +698,7 @@ local function laserStep(shop: Shop, state: { on: boolean, nextToggle: number })
 	end
 	for _, player in Players:GetPlayers() do
 		local root = rootOf(player)
-		if root and not laserHit[player] and not playerKnocked(player) then
+		if root and not laserHit[player] and not playerKnocked(player) and not (Registry.Hacker and Registry.Hacker.Busy(player)) then
 			for _, strip in shop.lasers do
 				local p = strip.CFrame:PointToObjectSpace(root.Position)
 				local half = strip.Size / 2

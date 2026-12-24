@@ -520,49 +520,42 @@ Config.SmallShops = {
 -- grande fica como sempre foi)
 Config.SmallShop = { PerRound = 2, PromptDistance = 7, RegisterZ = 43, DoorReach = 18, HudRow = 26 }
 
--- Portas trancadas (Game/Hacker; as contas no Shared/HackRules): a loja grande do Deserto em diante tem pistões na porta da frente. Cada pistão
--- desce quando alguém vence um desafio no aparelho de gambiarra; todos no chão, a loja fica aberta para todo mundo e depois tranca de novo.
--- O preço da loja (Config.Shops) não muda: quem baixa um pistão leva Bonus a mais por pistão no PRÓXIMO malote que tirar dela. Quem só
--- aproveita a porta aberta ganha o de sempre, então o ganho por minuto nunca sobe sem o tempo do desafio junto (teto do dono: 15%).
+-- O hacker da vitrine (pedido do dono, 2026-12-24): nas lojas grandes, a vitrine do item Lendário tem travas. O toque em HACKEAR pluga o aparelho
+-- e a pessoa joga um desafio por trava (servidor: Game/Hacker; as contas: Shared/HackRules; a cena: Shared/RobItemsHack; o aparelho:
+-- StarterPlayerScripts/HackGame e HackScreen; as travas que se veem: VaultLock). O que o Lendário paga não muda (Config.Loot.Value).
+-- Locks = as travas da loja; Level = a linha das listas abaixo em que a primeira trava começa (cada trava seguinte anda uma linha)
 Config.Hacker = {
 	Shops = {
-		Posto = { Pistons = 2, Game = "Dial", Bonus = 0.10 },
-		Eletronicos = { Pistons = 3, Game = "Lights", Bonus = 0.08 },
-		Joalheria = { Pistons = 4, Game = "Wires", Bonus = 0.07 },
+		Pastelaria = { Locks = 2, Level = 1 },
+		Quiosque = { Locks = 2, Level = 1 },
+		Posto = { Locks = 3, Level = 2 },
+		Eletronicos = { Locks = 3, Level = 2 },
+		Joalheria = { Locks = 4, Level = 1 },
 	},
-	-- os tempos, em segundos: Open = a porta aberta para todo mundo; Warn = o aviso antes de trancar; Wait = com gente no vão, espera até
-	-- isto; ResetAfter = pistão no chão e ninguém mexendo, sobem de novo; Lead = a tela aparece antes de valer; Pause = ver o pistão descer
-	-- antes do próximo; Retry = depois de errar; First = a mais na primeira vez naquela loja; LockGrace = trancou agora, quem está no vão sai
-	Open = 75, Warn = 10, Wait = 3, ResetAfter = 90, Lead = 0.7, Pause = 1.1, Retry = 4, First = 6, LockGrace = 1.5,
-	Leave = 13, AnswerRate = 12, Tick = 0.2, -- mais longe que Leave da porta (studs), perde o sinal; respostas por segundo; o laço do servidor
+	-- os tempos, em segundos: Plug = plugar o aparelho, antes da primeira trava valer (a Enter da cena); Lead = nas outras; Pause = ver a trava
+	-- estourar; Retry = depois do choque; First = a mais na primeira vez de cada desafio (com a dica na tela); Session = o máximo com a vitrine
+	-- presa a uma pessoa; ResetAfter = ninguém mexendo, as travas fecham de novo (mais que o alarme: dá para despistar o segurança e voltar)
+	Plug = 1.4, Lead = 0.3, Pause = 0.6, Retry = 3, First = 6, Session = 75, ResetAfter = 45,
+	-- a vitrine abriu: o alarme toca Ring s depois, quando o item sai de lá na mão dele, ou na hora em que a pessoa se afasta Near studs. Na
+	-- Joalheria o segurança fica a 14 studs: com o alarme antes, ninguém veria a abertura
+	Ring = 3.2, Near = 3,
+	AnswerRate = 12, Tick = 0.2, -- respostas por segundo; o laço do servidor
 	Slack = 0.6, -- folga da rede para a resposta que chega no fim do tempo (s)
-	-- Os três desafios. Cada lista vai do primeiro ao último pistão da porta (cresce um pouco a cada um).
 	-- Dial: o ponteiro vai e volta (Sweep s de ponta a ponta) e a pessoa bate Hits vezes na faixa (Band = o tamanho dela, de 0 a 1). Slop = folga
 	-- na borda; Gap = entre duas batidas; Early = quanto a hora do toque pode ser velha quando chega ao servidor (s)
-	Dial = { Seconds = 10, Hits = { 2, 3 }, Sweep = { 1.25, 1.1 }, Band = { 0.24, 0.2 }, Slop = 0.025, Gap = 0.12, Early = 1 },
+	Dial = { Seconds = 8, Hits = { 2, 2, 2, 2 }, Sweep = { 1.2, 1.1, 1, 0.92 }, Band = { 0.26, 0.23, 0.21, 0.19 }, Slop = 0.025, Gap = 0.12, Early = 1 },
 	-- Lights: Length luzes piscam (Flash s acesa, Rest s apagada) e a pessoa repete em Seconds
-	Lights = { Seconds = 8, Pads = 4, Length = { 3, 4, 5 }, Flash = 0.4, Rest = 0.14 },
+	Lights = { Seconds = 7, Pads = 4, Length = { 3, 3, 3, 4 }, Flash = 0.3, Rest = 0.12 },
 	-- Wires: Count fios de cores e desenhos diferentes, cada um no par dele
-	Wires = { Seconds = 10, Kinds = 5, Count = { 3, 4, 4, 5 } },
-	-- os lugares, em studs a partir do meio do vão (Center): W = para a rua (+) ou para dentro (-), U = de lado, Y = altura. Inside = dentro da
-	-- loja; Doorway = o vão, onde ninguém muda de lado; Wall = a parede invisível de quem está fora (só na tela dele); Out = onde quem apareceu
-	-- lá dentro com a porta trancada volta
-	Inside = { W = { -73, -1.5 }, U = 44, Y = { -8, 13 } },
-	Doorway = { W = { -2.5, 3.5 }, U = 9 },
-	Wall = { W = { -0.2, 3.2 }, U = 8.2, H = 12 },
-	Out = 7,
-	-- a tranca no mapa (builder/doorlock.py e art/blender/Tranca.py): quanto o pistão desce, em studs
-	Look = { Travel = 7.3 },
-	-- a tela: o aparelho embaixo, no meio (tamanhos na referência de 1280 x 720; o UIKit.autoScale ajusta ao celular)
-	UI = { DisplayOrder = 12, W = 620, H = 296, Bottom = 16, Win = 1.8, Close = 0.25, Grace = 3 },
-	-- os efeitos na porta (StarterPlayerScripts/LockFX): Drop e Rise = o pistão descendo e subindo (s), Gap = um depois do outro, Kick = o tranco
-	-- para cima antes de descer (parte do curso, KickFor parte do tempo), Card = quanto a placa de papelão balança quando muda (graus; CardTilt = torta parada)
-	FX = {
-		Far = 170, LowFar = 90, Scan = 0.5,
-		Drop = 0.62, Rise = 0.26, Gap = 0.13, Kick = 0.045, KickFor = 0.2,
-		Shake = 0.07, Blink = 6, SparkEvery = 0.45, Card = 9, CardFor = 0.9, CardTilt = -3,
-		Locked = { 255, 62, 56 }, Busy = { 255, 206, 54 }, Free = { 70, 255, 120 },
-	},
+	Wires = { Seconds = 8, Kinds = 5, Count = { 3, 3, 3, 4 } },
+	-- a tela: o aparelho embaixo, no meio, por cima das faixas pretas da cena (o cinema é 25, o título é 30). Tamanhos na referência de 1280 x 720; o
+	-- UIKit.autoScale ajusta ao celular. Lift e LiftBig = com a tela em pé (celular e tablet), a distância da beirada de baixo (pixels de verdade): fica
+	-- acima do botão de pulo e do direcional. Win = quanto ele fica depois da última trava: some logo, a vitrine está abrindo lá em cima. Look = de quanto em quanto tempo
+	-- olha se tem segurança chegando (s)
+	UI = { DisplayOrder = 26, W = 620, H = 296, Bottom = 16, Lift = 128, LiftBig = 226, Win = 0.7, Close = 0.25, Grace = 3, Look = 0.2 },
+	-- as travas que se veem na vitrine (VaultLock): as cores da lâmpada
+	-- Blink = quanto tempo piscam depois do choque (s)
+	Look = { Locked = { 255, 62, 56 }, Open = { 70, 255, 120 }, Off = { 96, 84, 92 }, Blink = 2 },
 }
 
 Config.Alarm = { Duration = 30 } -- alarme da loja (sirene, seguranças correm, câmeras chamam reforço) (s)
@@ -584,10 +577,10 @@ Config.Robbery = {
 Config.ShopStock = { Round = 300, PerRound = 3 }
 
 -- Itens das vitrines (parte D, Task 4): cada item sai uma vez por rodada, com estoque próprio (não gasta os roubos de caixa).
--- Hold: segurar E (s); Value: multiplicador do dinheiro do caixa da loja (valor = floor(Config.Shops[id].Money x Value));
+-- Hold: segurar E (s; o Lendário não se segura: Config.Hacker); Value: multiplicador do dinheiro do caixa da loja (valor = floor(Config.Shops[id].Money x Value));
 -- LegendaryChance: a chance, por rodada e loja, de o Lendário aparecer; Glow: a cor da luz da vitrine. As contas: Shared/LootRules.
 Config.Loot = {
-	Hold = { Comum = 1.5, Raro = 2.5, Epico = 4, Lendario = 6 },
+	Hold = { Comum = 1.5, Raro = 2.5, Epico = 4 },
 	Value = { Comum = 0.5, Raro = 1.5, Epico = 4, Lendario = 12 },
 	LegendaryChance = 0.2,
 	Glow = { Comum = { 80, 220, 100 }, Raro = { 70, 140, 255 }, Epico = { 175, 90, 255 }, Lendario = { 255, 200, 50 } },
@@ -664,6 +657,9 @@ Config.RobberyFX.Scene = {
 	Shine = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 22, Life = 0.7, Speed = 20, Spread = 60, Size = { 0.6, 0 }, Alpha = 0, Color = { 255, 210, 74 }, Glow = 1, Rise = -14, Drag = 2 },
 	Glint = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 26, Life = 0.6, Speed = 22, Spread = 70, Size = { 0.55, 0 }, Alpha = 0, Color = { 214, 242, 255 }, Glow = 1, Rise = -16, Drag = 2 }, -- o vidro
 	Cash = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 8, Life = 0.4, Speed = 7, Spread = 45, Size = { 0.45, 0 }, Alpha = 0, Color = { 150, 255, 170 }, Glow = 1, Rise = 0, Drag = 2 },
+	-- a vitrine do Lendário: o choque e a fumaça dos cantos
+	Zap = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 26, Life = 0.45, Speed = 17, Spread = 85, Size = { 0.7, 0 }, Alpha = 0, Color = { 120, 200, 255 }, Glow = 1, Rise = 0, Drag = 5 },
+	Steam = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.9, Speed = 12, Spread = 18, Size = { 0.6, 2.4 }, Alpha = 0.3, Color = { 244, 246, 252 }, Glow = 0.2, Rise = 4, Drag = 3 },
 	Flash = { Color = { 255, 222, 130 }, Range = 18, Brightness = 5, Time = 0.35 },
 	-- as vitrines: a loja escurece um pouco e o ladrão, o item e o vidro acendem (só na tela de quem rouba). Side = o quanto os lados da tela escurecem
 	Grade = { Brightness = -0.07, Contrast = 0.14, Saturation = 0.14, Side = 0.45 },
@@ -1387,7 +1383,7 @@ Config.UI = {
 		-- a cor por ação (o ActionKey do prompt); o que não está aqui é azul
 		Colors = {
 			PROMPT_ROB = "Red", PROMPT_STEAL = "Red", PROMPT_MUSEUM = "Red", PROMPT_GRAB = "Orange", PROMPT_PICKUP = "Orange", PROMPT_COLLECT = "Green",
-			PROMPT_SHOP = "Purple", PROMPT_DECODER = "Purple", HIDE_PROMPT = "Teal", SEWER_PROMPT = "Teal", NATAL_PROMPT = "Pink",
+			PROMPT_SHOP = "Purple", PROMPT_DECODER = "Purple", PROMPT_HACK = "Purple", HIDE_PROMPT = "Teal", SEWER_PROMPT = "Teal", NATAL_PROMPT = "Pink",
 			PROMPT_ENTER = "Green", PROMPT_RAID = "Red", PROMPT_LEAVE = "Teal",
 		},
 	},
@@ -2118,7 +2114,6 @@ Config.Animations = {
 	HideJump = "", HideOut = "", SewerDown = "", SewerUp = "", Escaped = "",
 	Leap = "", SewerPeek = "", -- a cena de abertura: o salto por cima da câmera e a espiada com a tampa do bueiro na cabeça
 	VipPose = "", -- a pose de quem tem o passe VIP
-	Hack = "", -- a gambiarra na porta trancada (laço)
 	HomeKey = "", HomeSneak = "", -- entrando em casa: a chave e o empurrão na porta; de quem invade, pé ante pé com a lanterna (laço)
 	-- a perseguição da polícia: o aviso do bote, o voo, a cara no chão, os braços abertos, o bufar de quem desiste e o tropeço de quem foge
 	DiveReady = "", Dive = "", DiveDown = "", Brace = "", Pant = "", Stumble = "",
@@ -2924,6 +2919,11 @@ Config.Critters = {
 -- muda (a Hitbox e as peças em blocos ficam); as âncoras com peça que se mexe (Pivot_<Rótulo>) não somem; a casca quase
 -- invisível das lojas e das portas (Config.Combat.WallModelAlpha, que colide e segura tiro no servidor) some só da tela.
 Config.LowGfx = { ModelCullRange = 300, SizeFactor = 6, CullMargin = 40, CullPerFrame = 40 }
+
+-- O miúdo de longe (o mesmo ModelCull, com qualquer gráfico): flor, arbusto, cone, pedra e banco, com o maior lado de até Size studs, somem da
+-- tela a ModelCullRange studs da câmera (com a folga CullMargin). A essa distância um banco tem uns 7 pixels num celular: ninguém sente falta, e
+-- a vista mais cheia do mapa perde uns 30.000 triângulos. Scan = quantas peças do mapa a primeira varredura olha por quadro (não trava a entrada).
+Config.Details = { Size = 5, ModelCullRange = 170, SizeFactor = 0, CullMargin = 25, Scan = 1500 }
 
 -- Eventos de analytics (GDD 14)
 Config.Analytics = {

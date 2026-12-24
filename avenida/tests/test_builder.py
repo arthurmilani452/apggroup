@@ -1900,7 +1900,17 @@ def _budget_numbers(ws):
     stats.update({name: {"triangles": tris} for name, tris in small_shops.max_triangles().items() if name in PENDING_MODELS})
     inside = outside = 0
     used = set()
-    seen = []  # (x, z, triângulos) de tudo que a conta por vista soma
+    # o miúdo (até Config.Details.Size studs, sem peça que se mexe) some da tela de longe, com qualquer gráfico (ModelCull)
+    tiny = {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", re.search(r"^Config\.Details = \{([^}]*)\}", _config(), re.M).group(1))}
+    details = set()
+    for m in _anchored(ws):
+        attrs = _attrs(m)
+        scale = attrs.get("Model3DScale", 1)
+        size = stats[attrs["Model3D"]].get("longest", 1e9) * (max(scale) if isinstance(scale, tuple) else scale)
+        if size <= tiny["Size"] and not any(k.startswith("Pivot_") for k in attrs):
+            x, _, z = _pos(_kids(m)["Anchor"])
+            details.add((attrs["Model3D"], round(x, 2), round(z, 2)))
+    seen = []  # (x, z, triângulos, até onde aparece) de tudo que a conta por vista soma
     for name, (x, _, z), _, _ in common.ANCHORS:
         assert name in stats, name
         used.add(name)
@@ -1909,7 +1919,8 @@ def _budget_numbers(ws):
             inside += tris
         else:
             outside += tris
-        seen.append((x, z, tris))
+        far = tiny["ModelCullRange"] + tiny["CullMargin"] if (name, round(x, 2), round(z, 2)) in details else VIEW_RADIUS
+        seen.append((x, z, tris, min(far, VIEW_RADIUS)))
     houses = [f"Casa{n}" for n in range(1, 5) if f"Casa{n}" in stats]
     locks = [name for name in stats if name.startswith("Trava") and stats[name]["script"] == "Travas.py"]
     per_plot = max((stats[h]["triangles"] for h in houses), default=0)
@@ -1957,7 +1968,7 @@ def _budget_numbers(ws):
     for _, name, (x, _, z), _, _ in _critter_spots(ws):
         tris = per_flock * stats["Pombo"]["triangles"] if name == "Pombos" else per_area * stats["Caranguejo"]["triangles"]
         critters += tris
-        seen.append((x, z, tris))
+        seen.append((x, z, tris, VIEW_RADIUS))
     pets = walkers // every * max(stats["Cachorro"]["triangles"], stats["Gato"]["triangles"])
     inside += critters + pets
     unique += sum(stats[name]["triangles"] for name in ("Pombo", "Caranguejo", "Cachorro", "Gato"))
@@ -1967,7 +1978,7 @@ def _budget_numbers(ws):
     def look(cx, cz):
         """(triângulos da vista de (cx, cz), o que as bases somam nela)."""
         r2 = VIEW_RADIUS * VIEW_RADIUS
-        tris = sum(t for x, z, t in seen if (x - cx) ** 2 + (z - cz) ** 2 <= r2)
+        tris = sum(t for x, z, t, reach_ in seen if (x - cx) ** 2 + (z - cz) ** 2 <= reach_ * reach_)
         base = sum(per_plot + sum(close if math.hypot(u - cx, w - cz) <= reach else far for close, far, u, w in at)
                    for x, z, at in plots if (x - cx) ** 2 + (z - cz) ** 2 <= r2)
         return tris + base + (pets if cx - VIEW_RADIUS <= walk_end else 0), base
@@ -2008,13 +2019,15 @@ def test_swap_triangle_budget(tmp_path):
         âncoras a até VIEW_RADIUS em (x, z) e as bases dos terrenos a até VIEW_RADIUS, até VIEW_CAP = 600.000 (R-A16b: as bases
         se veem da praça e da zona 1, então a vista conta o pior caso delas, e o teto sobe de 350.000 para 450.000; R-A16c: com
         as fachadas das lojas a zona 1 passou de 450.000 por pouco, e o teto vai a 500.000 até o teste no celular do dono decidir;
-        R-A16d: com os itens das vitrines (Task 18b) e o resto das bases em 3D (Task 27) o teto vai a 600.000);
+        R-A16d: com os itens das vitrines (Task 18b) e o resto das bases em 3D (Task 27) o teto vai a 600.000). O miúdo (flor, arbusto,
+        cone: Config.Details) some da tela a 195 studs e só conta até lá;
     (b) o mapa todo dentro dos muros, até 1.312.000 (R-A16d; era 1.000.000, 1.200.000 e 1.250.000; as entradas das zonas, #91, são os marcos da
         avenida: 34.000 a mais no mapa todo e 10.000 na pior vista, que vê uma ou duas de cada vez);
     (c) a malha guardada (o Roblox guarda a malha de um modelo uma vez: a soma dos triângulos de cada modelo diferente usado),
         até 500.000 (R-A16d dizia 400.000; as 7 máquinas de dinheiro e as 7 esteiras mais pesadas ao mesmo tempo somam 145.000, e só
         se as 7 bases tiverem as mais caras: a tela recebe só os modelos das bases que existem, ModelNames.ServerOnly); #91 leva a 540.000: as seis
-        entradas guardam o nome em duas línguas (21.000 de letras) e a tela desenha uma só (seen_triangles);
+        entradas guardam o nome em duas línguas (21.000 de letras) e a tela desenha uma só (seen_triangles). O pacote de 24/12 (cinco letreiros
+        em 3D, carro-forte, casas por dentro, estante, enfeites da rua) leva a 600.000: é memória guardada uma vez, não é desenho por quadro;
     (d) o horizonte fora dos muros (montanhas, vulcão, torres, árvores distantes e o farol), até 250.000.
     R-A16d (os tetos de agora): a malha guardada custa memória uma vez, não a cada quadro, e o Roblox simplifica sozinho as
     MeshParts de longe (LOD automático); o teste no celular do dono na próxima publicação decide, e os gráficos baixos
@@ -2033,7 +2046,7 @@ def test_swap_triangle_budget(tmp_path):
     worst, inside, unique, outside = numbers["pior por zona"], numbers["dentro"], numbers["malha"], numbers["horizonte"]
     assert all(v[0] <= VIEW_CAP for v in worst.values()), numbers  # R-A16d, do pior ponto de cada vista
     assert inside <= 1312000, numbers  # R-A16d e #91 (o mapa todo de perto ao mesmo tempo, que não acontece: a vista é a conta (a))
-    assert unique <= 540000, numbers  # R-A16d e #91
+    assert unique <= 600000, numbers  # R-A16d, #91 e o pacote de 24/12
     assert outside <= 250000, numbers
 
 

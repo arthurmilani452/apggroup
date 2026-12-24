@@ -322,8 +322,11 @@ ON = r"""
 		local model = Workspace.Homes["Home" .. a]
 		-- a sala inteira do mesmo jeito em cada nível: da porta ao cofre, à estante e aos pedestais
 		pivot(ana, hallOf(a) * CFrame.new(0, standing(ana), -5))
-		local way = { walk(ana, hallOf(a), { 0, -31 }) or "livre", walk(ana, hallOf(a), { -20, -30 }) or "livre", walk(ana, hallOf(a), { -20, -9 }) or "livre",
-			walk(ana, hallOf(a), { 0, -9 }) or "livre", walk(ana, hallOf(a), { 0, -36 }) or "livre" }
+		-- (do palco até os troféus se passa entre os dois primeiros pedestais: na casa 4, a estátua do caramelo fica na linha reta)
+		local way = {}
+		for _, to in { { 0, -31 }, { -8, -24 }, { -20, -24 }, { -20, -30 }, { -20, -9 }, { 0, -9 }, { 0, -36 } } do
+			table.insert(way, walk(ana, hallOf(a), to) or "livre")
+		end
 		task.wait(0.3)
 		table.insert(r.levels, { model:GetAttribute("Level"), (rootOf(ana).Position - before).Magnitude < 60 and inside(ana, a), way,
 			vaultPrompt(a, "Prompt") ~= nil and vaultPrompt(a, "StealPrompt") ~= nil and doorPrompt(a, "EnterPrompt") ~= nil and doorPrompt(a, "DecoderPrompt") ~= nil })
@@ -676,7 +679,7 @@ def check(result, on):
         row(z[0] and near(z[1], -5) and z[2], f"o móvel novo que aparece em cima da pessoa a manda para a entrada ({z})")
         lv = get("levels") or []
         row([x[0] for x in lv] == [1, 2, 3, 4] and all(x[1] for x in lv), f"comprar a casa nova lá dentro não tira ninguém do lugar e troca o nível ({[x[:2] for x in lv]})")
-        row(all(x[2] == ["livre"] * 5 for x in lv), f"nos quatro níveis se anda da porta ao cofre e à parede dos troféus ({[x[2] for x in lv]})")
+        row(all(x[2] == ["livre"] * 7 for x in lv), f"nos quatro níveis se anda da porta ao cofre e à parede dos troféus ({[x[2] for x in lv]})")
         row(all(x[3] for x in lv), "e os botões voltam nas peças novas")
         m = get("mint") or []
         row(len(m) == 15 and all(x[0] and x[2] for x in m) and all(get("mintAt") or [False]), f"a máquina de dinheiro no lugar dela do salão, no tamanho de lá, com o corpo sólido, nos 15 visuais ({[i + 1 for i, x in enumerate(m) if not (x[0] and x[2])] or 'todos'})")

@@ -105,7 +105,7 @@ return function(t)
 			local rig = { Stand = body.hip + 1, Scale = 1, Joints = joints, Item = size }
 			local floor = if not big then -3.2 elseif spot.Rarity == "Lendario" then -4.4 else -4
 			local home = CFrame.new(0.7, floor, -4.3) * CFrame.Angles(0, math.rad(172), 0)
-			local hold, length = Config.Loot.Hold[spot.Rarity], RobPose.Length(act)
+			local hold, length = Config.Loot.Hold[spot.Rarity] or act.Hold, RobPose.Length(act) -- (a cena ao vivo do Lendário traz o dela)
 			t.check(length > 1 and length < 3.2, ("%s: depois do segurar dura %.2f s"):format(id, length))
 			for _, h in { hold, hold - S.Wait } do
 				local beats = RobMoney.Plan(act, rig, h, home)
