@@ -31,9 +31,10 @@ Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois
 -- Treadmill (a esteira de cada base) depois do Plots e do Economy: o Plots.Rebuild a religa e ela usa o Economy.applyMovement.
 -- Bonus (quantas vezes mais rende o dinheiro de cada um) antes do Economy e do Carry, que perguntam a ele na hora de pagar.
 -- Ranking (a lista do canto e o Top 10) logo depois do Economy, de quem recebe cada mudança do dinheiro.
+-- NightVault (o cofre da noite) depois do Economy, que o chama ao carregar o save e no State.
 -- Newcomer (o começo de quem é novo: o turbo e as notas do caminho) depois do Tutorial, do Plots e do Economy, com quem fala.
 -- Store (a loja de Robux) depois do Escape, de quem pinta o skate, e do Economy, que manda o que o jogador tem.
-local SYSTEMS: { string } = { "Models", "Natal", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Bonus", "Economy", "Ranking", "Treadmill", "Carry", "ShopStock", "Loot", "Shops", "Museum", "ShopDoors", "Combat", "Chase", "Guards", "Police", "Escape", "Store", "PedestrianBodies", "Invasion", "Tutorial", "Newcomer", "Trampolines", "Zipline", "Feedback" }
+local SYSTEMS: { string } = { "Models", "Natal", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Bonus", "Economy", "Ranking", "NightVault", "Treadmill", "Carry", "ShopStock", "Loot", "Shops", "Museum", "ShopDoors", "Combat", "Chase", "Guards", "Police", "Escape", "Store", "PedestrianBodies", "Invasion", "Tutorial", "Newcomer", "Trampolines", "Zipline", "Feedback" }
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])

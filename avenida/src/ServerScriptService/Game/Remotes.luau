@@ -26,6 +26,7 @@ Remotes.SendFeedback = make("RemoteFunction", "SendFeedback") -- jogador -> serv
 
 Remotes.Store = make("RemoteFunction", "Store") -- jogador -> servidor: ("Buy" | "Style" | "Pose", id?) -> (ok, reasonKey?) a loja de Robux
 Remotes.TreadmillRun = make("RemoteEvent", "TreadmillRun") -- jogador -> servidor: (running) está correndo na esteira (o servidor confere onde ele está)
+Remotes.NightVault = make("RemoteFunction", "NightVault") -- jogador -> servidor: () -> (ok, quanto?) pegar o cofre da noite
 Remotes.Escape = make("RemoteFunction", "Escape") -- jogador -> servidor: ("Smoke" | "Banana" | "Skate" | "Leave") -> (ok, reasonKey?) a fuga
 
 folder.Parent = ReplicatedStorage

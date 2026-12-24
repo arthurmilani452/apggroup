@@ -62,6 +62,11 @@ Faça na ordem. Em cada item: **Faça** (o que fazer) e **Deve** (o que tem de a
 - Deve: o cofre enche sozinho; segurar E recolhe (o valor vai para a carteira e o cofre guarda a fração); Farm 2 tira $100 e aumenta a renda; ao voltar o cofre está cheio (até o limite da casa).
 - Deve: pistão, decodificador, arma e estrela só compram perto do balcão do Ferro-Velho (longe aparece "Vá até o Ferro-Velho"); melhorias da base só dentro do próprio terreno.
 
+**5b. Cofre da noite**
+- Faça: saia do jogo e volte depois de umas horas (com o acesso a API Services ligado).
+- Deve: depois da cena de abertura (e do presente do Natal, se houver) abre o cartão "COFRE DA NOITE": a noite passa, as notas voam da sua máquina para o cofre onde o Caramelo dorme de vigia, o dinheiro conta e aparece PASSA PRA CÁ!. Pegar paga uma vez só; o X também paga. Fora menos de uns 20 minutos (o que enche o cofre normal), nada aparece. O cofre da base enche como sempre.
+- Se falhar: diga quanto tempo ficou fora, o valor do cartão e o nível da máquina.
+
 **6. Painel da Base** (celular deitado)
 - Faça: dentro do terreno, toque no botão Base.
 - Deve: "MINHA BASE" abre pulando e cabe na tela; mostra cofre, renda, segurança e 5 linhas (Casa, Cercado, Farm, Esteira, Fôlego), cada uma com a sua imagem e as cinco cabendo sem rolar, com o "próximo:" certo (a Esteira mostra o tier, 1 a 5, e compra o próximo). Botão verde (MELHORAR) com dinheiro, cinza com o preço sem dinheiro, cinza "MÁX" no máximo. Dois toques rápidos compram uma vez só; sem dinheiro aparece o aviso e o botão treme. Fora do terreno o botão diz "Vá até a sua base"; sair com o painel aberto fecha o painel.

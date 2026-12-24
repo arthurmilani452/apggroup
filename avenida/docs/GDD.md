@@ -132,6 +132,7 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 - O dono **coleta** segurando E no cofre (0,5 s): tudo vai para a carteira.
 - Toda compra sai da carteira.
 - Enquanto o dono está fora do jogo, a farm continua enchendo o cofre até lotar. Quando ele volta, o cofre aparece com o que produziu, limitado ao tamanho **(decisão minha)**. Ninguém invade quem não está no servidor.
+- **Cofre da noite** (`Config.NightVault`): depois que o cofre enche, a máquina continua a 5% do ritmo, por até 8 horas, num cofre à parte que invasor não rouba. Uma noite inteira = 24 minutos da máquina. Na volta, um cartão mostra quanto juntou e a pessoa pega uma vez.
 
 ### 5.4 Segurança (pistões)
 - O jogador guarda pistões num inventário. A **segurança** da casa é a soma dos pontos dos melhores pistões que cabem nas vagas da casa.

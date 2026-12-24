@@ -859,6 +859,22 @@ Config.Treadmill = {
 }
 
 ---------------------------------------------------------------------
+-- COFRE DA NOITE (Shared/NightRules, Game/NightVault, StarterPlayerScripts/NightCard)
+---------------------------------------------------------------------
+-- Com a pessoa fora, o cofre da base enche até o limite da casa e para. O tempo que sobra junta à parte por até Hours horas, a Share da renda
+-- da máquina: 8 h × 0,05 = 24 minutos da máquina por noite inteira. Abaixo de MinMinutes contados, nada (não vale um cartão). Vai para a
+-- carteira, com o botão do cartão; quem invade a casa não o alcança. Não se compra com Robux
+Config.NightVault = {
+	Hours = 8,
+	Share = 0.05,
+	MinMinutes = 20,
+	Rate = 2, -- pedidos de pegar por segundo por jogador
+	Event = "cofre_da_noite", -- Analytics: valor = quanto pegou; horas = quantas contaram
+	Breath = 1.4, -- s: a tela livre por este tempo antes de o cartão abrir (a câmera termina de assentar depois do título)
+	Show = 2.6, -- s: a noite passando no cartão, até o botão
+}
+
+---------------------------------------------------------------------
 -- ZONAS E VISUAL (GDD 13.1, 13.2)
 ---------------------------------------------------------------------
 -- Cores em {r, g, b} (0-255). Light = luz da zona (transição de 1,5 s na tela do jogador)

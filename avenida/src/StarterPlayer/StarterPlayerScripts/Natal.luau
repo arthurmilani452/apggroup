@@ -4,7 +4,7 @@
 	  • Natal.Start({ Host, Order })  o ClientMain chama, num pcall: Host = a coluna dos avisos, Order() = a ordem do próximo aviso
 	  • Natal.SetSnapshot(snapshot)   recebe o State: Natal = { Count, Ready, NextAt }
 	  • Natal.Gift(data)              o Event "NatalGift" { number, items = { { kind, amount, id? } }, next? }: abre o cartão do presente.
-	                                  Espera a vez: nunca por cima do título, do tutorial, de um roubo, de uma fuga ou de outro painel
+	                                  Espera a vez (CardTurn): nunca por cima do título, do tutorial, de um roubo, de uma fuga ou de outro painel
 	  • Natal.Notice(host, ordem)     o aviso "tem um presente para você na praça" (uma vez por entrada; some sozinho ou no toque)
 	O que aparece:
 	  - as lâmpadas (peças Luz1_, Luz2_ e Luz3_ da árvore e dos varais) acendem em roda; com menos movimento ficam acesas, paradas;
@@ -19,7 +19,6 @@
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
-local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local TextService = game:GetService("TextService")
@@ -32,7 +31,7 @@ local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string 
 local Config = require(Shared:WaitForChild("Config")) :: any
 local Locale = require(Shared:WaitForChild("Locale"))
 local Rules = require(Shared:WaitForChild("NatalScreenRules"))
-local Alarm = require(script.Parent:WaitForChild("Alarm"))
+local CardTurn = require(script.Parent:WaitForChild("CardTurn"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
@@ -68,8 +67,6 @@ local TREE = Vector3.new(0, 14, 0) -- o meio da árvore, no centro da praça
 local GIVER = { 0, 1.3, 8.2 } -- o pé do Ladrão Noel, se o Config.Natal não disser
 local MUSIC = { Volume = 0.3, From = 12, Out = 6 } -- volume da caixinha; inteiro até From studs; Out = quanto além do alcance ela para
 local NEAR, FAR = 0.2, 1 -- s entre as voltas do laço
-local WAIT = 0.25 -- s entre as espiadas de quem espera a vez
-local HOLD = 20 -- s: nenhum prompt segura mais que isto (o que some da mão sem avisar não prende o cartão)
 local DIM = 0.7 -- a lâmpada apagada: quanto da cor dela vai para o escuro
 local RED, GREEN, WHITE = C.Danger, UI.deep(C.Buy), C.White
 local BULB = { C.Danger, C.Action, C.Gain, C.Blue }
@@ -77,7 +74,6 @@ local BULB = { C.Danger, C.Action, C.Gain, C.Blue }
 local started, running = false, false
 local natal: any = nil -- o Natal do último State
 local called = false
-local heldAt: number? = nil -- quando o jogador começou a segurar o botão de um prompt
 local serial = 0
 local folder: Folder? = nil
 local links: { RBXScriptConnection } = {}
@@ -311,43 +307,6 @@ local function stepMusic(distance: number)
 		end
 	end)
 	tween:Play()
-end
-
----------------------------------------------------------------------
--- A vez: o cartão e o aviso não entram por cima de nada
----------------------------------------------------------------------
-local function screens(): Instance
-	return player:WaitForChild("PlayerGui")
-end
-
-local function busy(): { [string]: boolean }
-	local gui = screens()
-	local character = player.Character
-	local function flag(name: string): any
-		return character and character:GetAttribute(name)
-	end
-	local step = tonumber(player:GetAttribute("Tutorial"))
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	return {
-		Title = gui:FindFirstChild("AvenidaTitle") ~= nil,
-		Cinema = gui:FindFirstChild("AvenidaCinema") ~= nil,
-		Comic = gui:FindFirstChild("AvenidaComic") ~= nil,
-		Museum = gui:FindFirstChild("AvenidaMuseum") ~= nil,
-		Tutorial = step ~= nil and step <= Config.Tutorial.Steps,
-		Chased = player:GetAttribute("Chased") == true,
-		Knocked = flag("Knocked") == true,
-		Alarm = Alarm.IsActive(),
-		Carrying = (tonumber(flag("Carrying")) or 0) > 0,
-		Hidden = flag("Hidden") == true,
-		Holding = heldAt ~= nil and os.clock() - heldAt < HOLD,
-		Dead = character == nil or (humanoid ~= nil and humanoid.Health <= 0),
-	}
-end
-
--- um painel do PanelKit na tela (o fundo escuro dele é o único botão solto ali)
-local function panelOpen(): boolean
-	local gui = screens():FindFirstChild("AvenidaPanels")
-	return gui ~= nil and gui:FindFirstChildWhichIsA("TextButton") ~= nil
 end
 
 ---------------------------------------------------------------------
@@ -605,10 +564,10 @@ function Natal.Gift(data: any)
 	end
 	serial += 1
 	local ticket = serial
-	while ticket == serial and (not Rules.Free(busy()) or panelOpen()) do
-		task.wait(WAIT)
-	end
-	if ticket ~= serial then
+	local turn = CardTurn.Wait(0, 0, function()
+		return ticket == serial
+	end)
+	if not turn then
 		return -- chegou outro presente enquanto este esperava
 	end
 	local words = sentence(Rules.Items(data.items))
@@ -701,15 +660,6 @@ local function open(map: Instance)
 	for _, child in map:GetChildren() do
 		scene(child)
 	end
-	-- segurando o botão de um prompt (o assalto a um caixa, por exemplo), o cartão espera
-	keep(ProximityPromptService.PromptButtonHoldBegan:Connect(function(_, who)
-		heldAt = if who == player then os.clock() else heldAt
-	end))
-	local function release(_: ProximityPrompt, who: Player)
-		heldAt = if who == player then nil else heldAt
-	end
-	keep(ProximityPromptService.PromptButtonHoldEnded:Connect(release))
-	keep(ProximityPromptService.PromptTriggered:Connect(release))
 end
 
 local function close()
@@ -726,7 +676,7 @@ local function close()
 	if folder then
 		folder:Destroy()
 	end
-	folder, sign, music, musicTween, musicOn, heldAt = nil, nil, nil, nil, false, nil
+	folder, sign, music, musicTween, musicOn = nil, nil, nil, nil, false
 end
 
 local function step(host: GuiObject?, order: (() -> number)?): number
@@ -737,7 +687,7 @@ local function step(host: GuiObject?, order: (() -> number)?): number
 	stepMusic(away)
 	if host and not called then
 		local ready = Rules.Sign(natal, Workspace:GetServerTimeNow(), over()) == "ready"
-		if ready and Rules.Call(called, Rules.Free(busy()), ready, panelOpen()) then
+		if ready and CardTurn.Free() then
 			called = true
 			Natal.Notice(host, if order then order() else 0)
 		end

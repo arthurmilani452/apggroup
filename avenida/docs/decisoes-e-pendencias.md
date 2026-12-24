@@ -678,3 +678,15 @@ Para quem é novo: velocidade 30 até a primeira entrega e 20 notas no chão, da
 - **Publicado com o sim do dono (24/12/2026, 13h39 de Brasília, versão 403 do lugar 72045209584971).** O código no ar é igual ao do arquivo, script por script.
 - **Conferido no servidor do Roblox:** o turbo ligando e desligando, as notas pagas uma vez só, o pulo de lugar, a porta, a abertura, as telas (pílula e TURBO sem encostar em nada) e os 140 lugares das notas no mapa, nas sete bases. O `comeco_check.py` roda o começo inteiro, com o servidor e a tela ligados um no outro.
 - **Não conferido:** nenhum jogador de verdade correu a trilha; ninguém ouviu o som das notas; nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido.
+
+## Cofre da noite (24/12/2026, pronto no ramo `base-nova`, ainda não publicado)
+
+Com a pessoa fora, o cofre enche até o limite da casa, como sempre. Depois de cheio, a máquina continua a 5% do ritmo num cofre à parte, por até 8 horas. Os números ficam em `Config.NightVault`; as contas, em `Shared/NightRules`; o servidor, em `Game/NightVault`; o cartão, em `NightCard`; a fila dos cartões, em `CardTurn`.
+
+- **Decisão N1: uma noite inteira vale 24 minutos da máquina** (nível 1, $2.880; nível 10, $197.912). O freio é um número só, `Share`. Nos níveis baixos uma noite ainda paga vários níveis de máquina: ir do 1 ao 10 custa só $35,7K.
+- **Decisão N2: o relógio nunca tira nem multiplica dinheiro.** Hora que volta para trás ou salto estranho conta zero ou, no máximo, as 8 horas. Entrar de novo sem ter salvado refaz a mesma conta, não soma outra.
+- **Decisão N3: pegar paga uma vez.** O valor sai do cofre da noite e entra na carteira na mesma alteração do perfil. O bônus de dinheiro ("Farm") vale aqui, como na máquina.
+- **Decisão N4: um cartão por vez:** a abertura, o presente do Natal, o cofre da noite e os carimbos entram na mesma fila (`CardTurn`).
+- **Decisão N5: o Caramelo, vira-lata da rua, é o vigia.** O desenho `caramelo` (`art/icones_base.py`) ainda não foi enviado ao Roblox: sem ele, o cartão mostra só o cofre.
+- **Conferido no servidor do Roblox** (`noite_check.py`, 31 linhas): as contas, os relógios estranhos, 20 pedidos pagando uma vez, só-leitura e saída sem perder nada, o cartão nos seis tamanhos, a fila com o Natal e os textos em inglês.
+- **Não conferido:** ninguém ouviu os sons, nada foi visto no Studio nem num celular de verdade, e nenhum jogador passou uma noite fora.
