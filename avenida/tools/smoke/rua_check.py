@@ -82,7 +82,8 @@ def pieces():
         name = i.attributes.get("Model3D")
         if name in MODELS:
             named.setdefault(name, i)
-    front = next(i for i in tree if "NightTone" in i.attributes)
+    # a fachada de uma lojinha: os arcos das zonas e os letreiros das lojas grandes também têm NightTone, com várias etiquetas
+    front = next(i for i in tree if "NightTone" in i.attributes and not i.attributes.get("Model3D", "").startswith(("Letreiro", "Arco")))
     sky = build.sky_inst(ids)
     lamps = {n: [(x, side) for side in (1, -1) for x in ruas.lamp_x(side, n, world.X0 + world.ZL * (n - 1))] for n in pools}
     return pools, named, front, sky, lamps
