@@ -1,8 +1,7 @@
 """Modelos 3D do mapa feitos no Blender (avenida/art/blender): o que o out/models.json diz deles, a peça Pivot do
 lowpoly e o models_check (que confere o asset enviado num servidor do Roblox) exigindo o Pivot.
 
-Os números do models.json saem do build_all.py (python3 avenida/art/blender/build_all.py Vulcao Arvores Carros Rua
-Placas)."""
+Os números do models.json saem do build_all.py (python3 avenida/art/blender/build_all.py Vulcao Arvores Carros Rua)."""
 import json
 import math
 import os
@@ -205,21 +204,16 @@ STREET_MODELS = {
     "Hidrante": (((-0.4, -0.05, -0.45), (0.4, 1.7, 0.45)), 1500),
     "PontoOnibus": (((-5.325, 0.0, -1.7), (4.325, 7.275, 2.1)), 1500),
     "Banca": (((-2.8, 0.0, -2.0), (2.8, 4.1, 2.2)), 1500),
-    "PlacaPastelaria": (SIGN, 1500),
-    "PlacaQuiosque": (SIGN, 1500),
-    "PlacaPosto": (SIGN, 1500),
-    "PlacaEletronicos": (SIGN, 1500),
-    "PlacaJoalheria": (SIGN, 1500),
 }
 STREET_SLACK = 0.15  # o tamanho e cada lado da caixa do modelo a até 15% do tamanho da versão em blocos naquele eixo
 
 
 def test_street_models_stats():
     stats = rows()
-    assert len(STREET_MODELS) == 16  # (os arcos das zonas têm o teste deles: test_entradas)
+    assert len(STREET_MODELS) == 11  # (os arcos das zonas e os letreiros das lojas têm os testes deles: test_entradas e test_letreiros)
     for name, ((lo, hi), limit) in STREET_MODELS.items():
         row = stats.get(name)
-        assert row is not None, f"{name} não está no models.json (rode o build_all.py Carros Rua Placas)"
+        assert row is not None, f"{name} não está no models.json (rode o build_all.py Carros Rua)"
         assert row.get("pivot") is True, f"{name}: sem \"pivot\": true"
         assert "Pivot" in row["parts"], f"{name}: sem a peça Pivot"
         assert row["limit"] == limit, f"{name}: limite {row['limit']} (esperado {limit})"
@@ -304,7 +298,7 @@ def test_street_block_boxes_are_todays_builders():
             sign_z = next(p for p in parts if p.name == "Sign").props["CFrame"].p[2]
             lo, hi = _visible_box(parts, origin=(shops.center_x(shop_id), roof_top, sign_z), turn=side < 0)
             # Task 16c: a placa em blocos é a da Task 6 inteira vezes S2 (a âncora tem Model3DScale = S2)
-            want = [v * shops.S2[shop_id] for v in _flat(STREET_MODELS["Placa" + shop_id][0])]
+            want = [v * shops.S2[shop_id] for v in _flat(SIGN)]
             assert _flat((lo, hi)) == pytest.approx(want, abs=0.002), shop_id
             roof = next(p for p in _walk_inst(shop) if p.name == "Roof")
             assert roof.props["CFrame"].p[1] + roof.props["Size"].y / 2 == pytest.approx(roof_top, abs=1e-6), shop_id
@@ -318,8 +312,6 @@ def test_street_block_boxes_are_todays_builders():
 # embaixo do texto fica 0,1 atrás da face da peça em blocos e nada do modelo fica na frente do texto.
 # (eixo da normal, face em blocos, para dentro +1/-1, faixa no outro eixo do chão, faixa em y, quanto atrás)
 TEXT_FACES = {
-    **{f"Placa{shop}": [("z", -0.45, 1, (-19.5, 19.5), (0.856, 8.633), 0.1)]
-       for shop in ("Pastelaria", "Quiosque", "Posto", "Eletronicos", "Joalheria")},
     # BANCA na frente da banca (4,6 x 0,8 x 0,12)
     "Banca": [("z", -1.36, 1, (-2.3, 2.3), (2.95, 3.75), 0.1)],
     # PONTO dos dois lados (1,7 x 1,2 x 0,12, olhando -X e +X): a placa em blocos é fina demais para 0,1 dos dois lados;
@@ -346,7 +338,7 @@ def _built_models(scripts):
 def test_sign_text_faces_sit_behind_the_block_faces():
     """Raios de fora para dentro numa grade sobre cada área de texto: o primeiro que o raio acerta no modelo é a face dele,
     a 0,1 (0,05 no PONTO) atrás da face da peça em blocos, em toda a área (nem buraco, nem nada na frente do texto)."""
-    models = _built_models(["Placas", "Rua", "Marcos"])
+    models = _built_models(["Rua", "Marcos"])
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
 
