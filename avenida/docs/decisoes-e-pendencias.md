@@ -610,7 +610,7 @@ Quatro vendas, todas de enfeite. Ninguém fica mais forte, mais rápido nem mais
 
 - A esteira não enchia para jogador de verdade, pela causa mais provável: o servidor lia o `MoveDirection`, que não chega direito do jogador. Agora a tela dele avisa que corre (`TreadmillRun`) e o servidor confere o lugar e o tempo.
 - Os 15 modelos ficam em `ServerStorage > Models3D` (`ModelNames.ServerOnly`): cada tela recebe só as esteiras das bases daquela partida.
-- **Pendente:** enviar os 15 modelos e o ícone do tênis (sem eles, vale a esteira antiga e o ícone antigo) e publicar, os dois com o sim do dono.
+- Os 15 modelos e o ícone do tênis foram enviados e tudo entrou no ar na versão 401 do lugar, com o sim do dono (ver a última seção).
 - **Não conferido:** nenhum jogador de verdade correu na esteira nova; nada foi visto no Studio nem num celular.
 
 ## Cena de abertura nova: a fuga da polícia (23/12/2026)
@@ -621,12 +621,12 @@ No lugar da cena de 11 s (Decisão E2), uma fuga de 15 s em seis quadros que ter
 - **Decisão A2: na primeira vez não há mais o botão JOGAR.** Ele só aparece se a cena não montar, der erro no meio ou não houver terreno para mostrar (e aí sai sozinho).
 - **Decisão A3: nos quadros da base a viatura passa pelo gramado.** Não existe rua na frente das bases.
 - **Decisão A4: os quatro primeiros quadros são no fim da tarde, com as luzes da rua acesas;** nos dois da base a hora já é a do jogo.
-- **Pendente (com o sim do dono):** enviar o modelo `Helicoptero`, pôr o ID no `Config.Models` e publicar. Sem ele, o quadro 4 tem só o farol.
+- O modelo `Helicoptero` foi enviado e a cena entrou no ar na versão 401 do lugar, com o sim do dono (ver a última seção).
 - **Conferido:** no servidor do Roblox, os quadros (deitado, em pé, gráficos leves, menos movimento, sem policial no mapa) e o título inteiro em 14 situações (`tools/smoke/entrada_check.py --cena`).
 - **Não conferido:** nenhum jogador de verdade entrou com ela; ninguém ouviu os sons; nada foi visto no Studio nem num celular; o desempenho não foi medido.
 
 
-## Interface nova, máquinas, porta e cenas de roubo (24/12/2026, esperando o sim do dono)
+## Interface nova, máquinas, porta e cenas de roubo (24/12/2026, publicadas na versão 401 do lugar)
 
 **Interface (estilo de brinquedo):** moldura grossa, botão com volume e ícone 3D em todas as telas (`Toy.luau`, `Skin.luau`, 60 imagens `toy_*` em `art/kit`). Tudo ficou menor, a velocidade foi para perto do dinheiro e a barra da esteira só aparece em cima dela. O menor texto tem 22 px na tela de referência e o menor botão 45 px.
 
@@ -646,6 +646,9 @@ No lugar da cena de 11 s (Decisão E2), uma fuga de 15 s em seis quadros que ter
 - **Decisão C2: a câmera nunca atravessa parede.** Se não há lugar de um lado, a cena entra espelhada; sem lugar nenhum, fica a câmera da pessoa.
 - **Decisão C3: os momentos fortes têm nome para o VFX Studio** (`docs/animacoes-do-dono.md`). Sem o efeito do dono, vale o nosso.
 - Quatro sons novos de vidro, feitos por conta (`art/sons/golpes.py`).
-- **Pendente (com o sim do dono):** enviar 43 modelos (`Esteira1` a `15`, `Maquina1` a `15`, porta, travas, quintal, helicóptero e as peças das cenas), 60 imagens `toy_*`, o ícone `tenis` e os 4 sons de vidro; pôr os números no `Config` e publicar. Sem eles, cada coisa usa o visual antigo ou fica muda, e nada quebra.
-- **Conferido:** no servidor do Roblox, as 28 conferências de `tools/smoke` (a dos modelos só acusa os 43 que faltam enviar); os 17 filmes de estudo vistos quadro a quadro.
+- **Publicada com o sim do dono (24/12/2026, 0h08 de Brasília, versão 401 do lugar 72045209584971):** tudo desta seção, as esteiras novas e a cena de abertura. Foram para o grupo 43 modelos, 61 imagens (as 60 do kit e o ícone `tenis`) e 4 sons, todos aprovados pelo Roblox. A LOJA de Robux está ligada: VIP, Skate e Festa têm ID; o servidor privado segue com `On = false`.
+- **A versão 400, conferida antes de publicar por cima:** alguém salvou o lugar às 22h06; objeto por objeto e script por script, era igual à v18 com os três IDs da LOJA. Nada se perdeu.
+- **Os modelos do grupo valem num jogo da conta pessoal?** No servidor do Roblox, os 108 arquivos novos abriram nesse lugar, e modelos de outras pessoas foram recusados: a permissão é mesmo conferida ali, e a nossa passa (o dono do grupo é o dono do jogo). Falta ver num servidor com jogador.
+- **Conferido antes:** os testes do código sem falha, Lune 61 ok, selene sem erro, `models_check` 1.579 ok, e os 17 filmes de estudo vistos quadro a quadro.
+- **Conferido no ar:** o código igual ao do arquivo (158 de 158 scripts) e as 29 conferências ao vivo de `tools/smoke`.
 - **Não conferido:** nenhum jogador de verdade viu as cenas; nada foi visto no Studio nem num celular; ninguém ouviu os sons; o desempenho num aparelho não foi medido. O VFX Studio não foi usado: ele só abre no computador do dono.
