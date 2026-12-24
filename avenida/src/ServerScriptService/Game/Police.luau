@@ -9,7 +9,7 @@
 	  Config.GuardAI.PatrolPause. Dormir (C-5): sem jogador na zona nem nas vizinhas, volta ao posto (Workspace.Police.Post_<zona>;
 	  sem ele, o meio da pista da zona) e fica parado, sem gastar o laço; confere a cada Config.Police.WakeCheck s.
 	- Alvo: a cada passo, PoliceRules.Pick. Persegue na velocidade da zona e bate com Damage a cada Cooldown no alcance de
-	  Config.GuardAI.AttackReach (Combat.DamagePlayer(alvo, Damage, nil, "police")). Desiste pelo PoliceRules.GiveUp (sem chegar a
+	  Config.GuardAI.AttackReach (Combat.DamagePlayer(alvo, Damage da zona, nil, "police")). Desiste pelo PoliceRules.GiveUp (sem chegar a
 	  Near do alvo por GiveUpAfter s) ou quando o alvo deixa de ser alvo (lugar seguro, outra zona, nocaute); volta à pista mais perto.
 	- Golpe do jogador (Combat.DamageGuard -> Police.OnHit): quem bateu vira o alvo, mesmo no meio de outra perseguição.
 	- Nocaute: tonto (Dizzy) por Config.Police.DownTime s e volta cheio no posto.
@@ -278,8 +278,8 @@ local function spawnOfficer(zone: number, n: number)
 	model:SetAttribute("Kind", "Policial")
 	model:SetAttribute("Who", who)
 	model:SetAttribute("Zone", zone)
-	model:SetAttribute("Health", P.Health)
-	model:SetAttribute("MaxHealth", P.Health)
+	model:SetAttribute("Health", PoliceRules.Health(zone))
+	model:SetAttribute("MaxHealth", PoliceRules.Health(zone))
 	model:SetAttribute("Knocked", false)
 	model:SetAttribute("Chasing", false)
 	for _, state in { Enum.HumanoidStateType.Seated, Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.Ragdoll, Enum.HumanoidStateType.Climbing } do
@@ -396,7 +396,7 @@ local function getUp(o: Officer, now: number)
 end
 
 local function recoverOfficer(o: Officer)
-	o.model:SetAttribute("Health", P.Health)
+	o.model:SetAttribute("Health", PoliceRules.Health(o.zone))
 	o.model:PivotTo(o.spawnCF) -- ainda ancorado: volta para o posto
 	o.root.AssemblyLinearVelocity = Vector3.zero
 	o.root.Anchored = false
@@ -799,7 +799,7 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 			stand(o)
 			o.nextAttack = now + P.Cooldown
 			local combat = Registry.Combat
-			if combat and combat.DamagePlayer(target, P.Damage, nil, "police") then
+			if combat and combat.DamagePlayer(target, PoliceRules.Damage(o.zone), nil, "police") then
 				effect("Hit_Guard", targetRoot.Position)
 			end
 		elseif alarm and pushDoor(o, alarm, targetRoot.Position, now) then

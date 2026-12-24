@@ -652,11 +652,11 @@ Config.ShopDoors = { Swing = 0.4, Angle = 95, AutoClose = 20, AutoCloseRadius = 
 
 -- Seguranças (7.3). Damage 0 = só grita (pasteleiro)
 Config.Guards = {
-	Pasteleiro = { Health = 60, Damage = 0, Cooldown = 1, Speed = 8 },
-	SalvaVidas = { Health = 60, Damage = 8, Cooldown = 1.4, Speed = 12 },
-	Posto = { Health = 100, Damage = 12, Cooldown = 1.2, Speed = 15 },
-	Eletronicos = { Health = 160, Damage = 16, Cooldown = 1.1, Speed = 16 },
-	Joalheria = { Health = 260, Damage = 22, Cooldown = 1.0, Speed = 17 },
+	Pasteleiro = { Health = 25, Damage = 0, Cooldown = 1, Speed = 8 },
+	SalvaVidas = { Health = 32, Damage = 15, Cooldown = 1.4, Speed = 12 },
+	Posto = { Health = 44, Damage = 20, Cooldown = 1.2, Speed = 15 },
+	Eletronicos = { Health = 66, Damage = 25, Cooldown = 1.1, Speed = 16 },
+	Joalheria = { Health = 110, Damage = 34, Cooldown = 1.0, Speed = 17 },
 }
 Config.GuardAI = {
 	ChaseRadius = 40,
@@ -684,8 +684,11 @@ Config.Police = {
 	PerZone = { [2] = 1, [3] = 2, [4] = 2, [5] = 2 },
 	Max = 8,
 	Speed = { [2] = 13, [3] = 15, [4] = 17, [5] = 19 },
-	Health = 100,
-	Damage = 12,
+	-- a briga, por zona: poucas pancadas dos dois lados. Health = a vida do policial (na Praia caem com 4 chinelos, no Deserto com 3 tacos, na
+	-- Neon com 3 pés de cabra); Damage = quanto cada cassetada tira do fôlego (100 sem melhoria: 5 na Praia, 4 no Deserto e na Neon, 3 no
+	-- Bairro Nobre). A fuga com estes números está no tests/policefuga_spec
+	Health = { [2] = 32, [3] = 44, [4] = 60, [5] = 80 },
+	Damage = { [2] = 20, [3] = 25, [4] = 25, [5] = 34 },
 	Cooldown = 1.2,
 	ChaseRadius = 50,
 	Near = 8,
@@ -1246,8 +1249,9 @@ Config.UI = {
 	-- embaixo, o dinheiro, a velocidade e as armas. O fôlego só aparece machucado; peças e decodificadores, quando mudam
 	Hud = {
 		Margin = 10, Gap = 6,
-		W = 330, StatsH = 98, Bag = 62, MoneyH = 54, Shoe = 46, SpeedH = 38, -- no computador: o dinheiro no canto de baixo e a velocidade em cima dele
-		RowW = 400, RowH = 46, RowShoe = 38, RowMoney = 42, RowSpeed = 34, RowTurbo = 26, RowGap = 16, -- no toque: os dois na mesma linha, no meio de baixo
+		W = 330, StatsH = 98, Bag = 62, MoneyH = 54, Shoe = 46, SpeedH = 38, -- o dinheiro no canto de baixo à esquerda e a velocidade em cima dele
+		Touch = { W = 238, StatsH = 76, Bag = 46, MoneyH = 42, Shoe = 36, SpeedH = 32, Step = 82, Drop = 2 }, -- no toque, os mesmos dois, menores; Step e Drop: os botões
+		Stick = { Small = 94, Big = 190 }, -- (px) do pé da tela até o alto do direcional do Roblox: no toque, o dinheiro fica em cima dele
 		AboveThumbs = 102, -- (px) com o celular em pé, a pilha de baixo passa por cima do direcional e do pulo do Roblox
 		TurboGap = 8, -- "TURBO", depois do número da velocidade
 		BreathW = 230, TubeH = 38, Heart = 46, BreathStay = 1.2, -- o fôlego: cheio de novo, some depois deste tempo (s)
@@ -1333,7 +1337,7 @@ Config.UI = {
 	Dance = { Size = 620, W = 190, H = 150, Mid = 178, Radius = 228, Doll = 1.12 },
 	-- o cartão pequeno do lado: a oferta na hora certa e o "Provando" (StoreOffer; o lugar, OfferRules.Spot). Y: a altura do meio dele na tela; no
 	-- celular deitado, Body é a metade do boneco (o meio da tela é dele) e Gap a folga até os botões do alto
-	Offer = { W = 340, H = 236, TryH = 190, Y = 0.43, Margin = 26, Body = 62, Gap = 5, Pic = 112, ButtonH = 54, Close = 84, Cross = 56, HideW = 310, HideH = 40, HideY = 16 },
+	Offer = { W = 340, H = 236, TryH = 190, Y = 0.43, Margin = 26, Body = 62, Gap = 5, Pic = 112, ButtonH = 54, Close = 84, Cross = 56, HideW = 250, HideH = 40, HideY = 16 },
 	Settings = { W = 720, H = 574, RowH = 92, RowGap = 12, Icon = 68, SwitchW = 116, SwitchH = 52, ButtonH = 62 }, -- painel de Ajustes (4 linhas: gráficos, som, setas e movimento; embaixo, o botão da opinião)
 	-- os Golpes: o mural com a foto de cada loja. Em pé (mais estreito que NarrowW) cabem duas por linha
 	Phone = { W = 900, H = 560, TallH = 1180, NarrowW = 800, Cols = 4, NarrowCols = 2, Photo = 0.76, NarrowPhoto = 1.06, Gap = 8, CardStep = 0.03, Tick = 0.5 },

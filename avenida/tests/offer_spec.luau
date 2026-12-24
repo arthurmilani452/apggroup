@@ -126,7 +126,10 @@ return function(t)
 			local s = { W = w, H = h, Touch = touch, Scale = k, Inset = U.TopInset, Menu = 3, Small = 2, Dock = HudLayout.Slot(touch, k), DockW = HudLayout.DockWidth(6, touch, k) }
 			local at = HudLayout.Of(s)
 			local taken = {
-				botoes = box(at.Menu), dinheiro = box(at.Stats), armas = box(at.Dock),
+				botoes = box(at.Menu), armas = box(at.Dock),
+				-- o canto de baixo: o dinheiro na linha toda e, em cima dele, a velocidade (o tênis e o número), mais curta
+				dinheiro = { at.Stats.X, at.Stats.Y + at.Stats.H - (if touch then U.Hud.Touch.MoneyH else U.Hud.MoneyH) * k, at.Stats.X + at.Stats.W, at.Stats.Y + at.Stats.H },
+				velocidade = { at.Stats.X, at.Stats.Y, at.Stats.X + 130 * k, at.Stats.Y + at.Stats.H / 2 },
 				rota = { w / 2 - C.W * k / 2, at.CenterTop, w / 2 + C.W * k / 2, at.CenterTop + C.H * k },
 			}
 			if touch then
