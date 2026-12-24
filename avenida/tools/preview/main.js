@@ -235,7 +235,7 @@ function textMesh(t) {
 	ctx.textBaseline = 'middle';
 	const color = hex(t.color);
 	let size = ch * 0.86;
-	const font = (s) => `900 ${s}px "DejaVu Sans", "Liberation Sans", sans-serif`;
+	const font = (s) => `${t.font ? 400 : 900} ${s}px ${t.font ? `"${t.font}", ` : ''}"DejaVu Sans", "Liberation Sans", sans-serif`;
 	ctx.font = font(size);
 	const width = ctx.measureText(t.text || '').width;
 	if (width > cw * 0.96) size *= (cw * 0.96) / width;
@@ -1383,6 +1383,8 @@ async function load() {
 		if (Number(t) > 0) im.renderOrder = 1;
 		scene.add(im);
 	}
+	// a letra pedida por um texto (a placa escrita à mão da estante): vem do link do index.html; sem internet, a de sempre
+	for (const name of new Set(DATA.texts.map((t) => t.font).filter(Boolean))) await document.fonts.load(`40px "${name}"`).catch(() => {});
 	for (const t of DATA.texts) if (t.text || t.bg !== undefined) scene.add(textMesh(t));
 	if (DATA.terrain) for (const mesh of terrainMeshes(DATA.terrain)) scene.add(mesh);
 	await loadSkyTextures();

@@ -43,6 +43,9 @@
 	  painel é o lugar da placa da esteira: a placa ScreenBoard (invisível, sem colisão) com a tela (SurfaceGui
 	  TreadmillScreen da Console: o título e a barra, que a tela de cada jogador preenche; o servidor, Game/Treadmill, faz a
 	  lona rolar e publica o estado no modelo).
+	- Built.Shelf: a estante de troféus (Config.Trophies, o modelo Estante), encostada na casa do lado direito da porta: a peça fantasma Anchor
+	  no frame dela (no chão, a frente +Z), a placa fantasma Board (o texto é da tela), a caixa Body que não deixa atravessar e o clone, sem
+	  as peças que não valem agora (skinShelf). As miniaturas são da tela (TrophyShelf); SkinShelf troca só ela.
 	As peças novas em blocos usam a cor exata (sem sorteio): o resto da base sorteia as mesmas cores de antes.
 	Modelo que ainda não chegou (LoadAsset lento): o Built leva o atributo WaitingModels com os nomes que tinham ID em
 	Config.Models e ficaram em blocos; PlotBuilder.Waits(built, nome) diz se esse nome falta, e o Plots refaz o terreno quando
@@ -58,6 +61,7 @@ local Rng = require(ReplicatedStorage.Shared.Rng)
 local MintLook = require(ReplicatedStorage.Shared.MintLook)
 local TreadmillLook = require(ReplicatedStorage.Shared.TreadmillLook)
 local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
+local TrophyRules = require(ReplicatedStorage.Shared.TrophyRules)
 
 local PlotBuilder = {}
 
@@ -1315,6 +1319,59 @@ local function buildOwnerSign(ctx: Ctx, sign: Vector3)
 	end
 end
 
+-- Os momentos da estante: cada prateleira é Pobre<zona> até a zona ficar completa, e aí Rico<zona> com o Enfeite<zona>; com todas, os pés viram de
+-- Ouro. O rótulo das peças miúdas leva Perto na frente (BaseNear)
+local function shelfKeeps(label: string, items: any): boolean
+	local kind, zone = string.match(string.gsub(label, "^Perto", ""), "^(%a+)(%d*)$")
+	if zone ~= nil and zone ~= "" then
+		local done = TrophyRules.Done(items, tonumber(zone))
+		return if kind == "Pobre" then not done else done
+	elseif kind == "Poste" or kind == "Ouro" then
+		return TrophyRules.Done(items) == (kind == "Ouro")
+	end
+	return true
+end
+
+local function buildShelf(ctx: Ctx, data: any)
+	local T = Config.Trophies
+	local items = data.Trophies and data.Trophies.Items
+	local m = Instance.new("Model")
+	m.Name = "Shelf"
+	local cf = CFrame.new(T.At[1], 0, T.At[2])
+	local ghost: Opts = { alpha = 1, shadow = false, exact = true }
+	put(ctx, m, "Anchor", Vector3.new(0.2, 0.2, 0.2), cf, { 255, 255, 255 }, "SmoothPlastic", ghost)
+	local clone = swapModel("Estante", ctx.base * cf, m, false)
+	if clone then
+		clone:SetAttribute("Stage", TrophyRules.Count(items)) -- o miúdo só de perto (BaseNear)
+		for _, part in clone:GetDescendants() do
+			if part:IsA("BasePart") and not shelfKeeps(string.match(part.Name, "^[^_%.]+") or "", items) then
+				part:Destroy()
+			end
+		end
+	else -- sem o modelo no grupo: as tábuas
+		local all = TrophyRules.Done(items)
+		local deco: Opts = { exact = true, shadow = false }
+		for _, sx in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				cyl(ctx, m, "Post", cf * CFrame.new(sx * 3.32, 4.31, sz * 0.78) * UP, 8.62, 0.28, if all then T.Gold elseif sx < 0 then { 216, 194, 90 } else { 233, 237, 242 }, if all then "Metal" else "SmoothPlastic", deco)
+			end
+		end
+		for zone, top in T.Tops do
+			local color = Config.Zones[zone].Colors[if zone == 4 then 2 else 1]
+			local done = TrophyRules.Done(items, zone)
+			put(ctx, m, "Plank", Vector3.new(6.5, 0.16, 2), cf * CFrame.new(0, top - 0.08, 0), if done then color else { 224, 167, 102 }, "SmoothPlastic", deco)
+			put(ctx, m, "Riser", Vector3.new(5.5, T.Step, 0.9), cf * CFrame.new(0, top + T.Step / 2, -0.5), if done then color else { 185, 123, 66 }, "SmoothPlastic", deco)
+		end
+		put(ctx, m, "Panel", Vector3.new(6.36, 7.9, 0.08), cf * CFrame.new(0, 4.5, -0.97), { 201, 154, 99 }, "SmoothPlastic", deco)
+		for i, y in { 9.42, 8.93 } do
+			put(ctx, m, "Sign", Vector3.new(4.5, 0.5, 0.14), cf * CFrame.new(0, y, 0.92) * CFrame.Angles(0, 0, if i == 1 then 0.02 else -0.014), if all then T.Gold else { 224, 167, 102 }, "SmoothPlastic", deco)
+		end
+	end
+	put(ctx, m, "Board", Vector3.new(T.Board[4], T.Board[5], 0.05), cf * CFrame.new(T.Board[1], T.Board[2], T.Board[3]), { 255, 255, 255 }, "SmoothPlastic", ghost)
+	solidBoxes(m, ctx.base * cf, { T.Body })
+	m.Parent = ctx.built
+end
+
 -- A tela do painel da esteira (parte D, Task 6): a placa ScreenBoard em cima do painel, no SignPoint, virada para quem corre
 -- (+X; invisível, sem colisão, toque nem consulta) e o SurfaceGui TreadmillScreen na Console, com Adornee na placa (face
 -- +X): o quadro Panel com o título Title (tier e nível) em cima e a barra Bar (o Fill enche) com a velocidade Speed dentro.
@@ -1492,6 +1549,20 @@ function PlotBuilder.SkinMint(built: Instance, data: any): boolean
 	return clone ~= nil
 end
 
+-- Uma prateleira ficou completa (ou o troféu novo mudou o que se vê): troca só a estante, sem refazer o terreno
+function PlotBuilder.SkinShelf(plot: Model, index: number, built: Instance, data: any): boolean
+	local anchors = plot:FindFirstChild("Anchors")
+	if not (anchors and anchors:IsA("BasePart") and built:IsA("Folder")) then
+		return false
+	end
+	local old = built:FindFirstChild("Shelf")
+	buildShelf({ base = anchors.CFrame, rng = Rng.new(index * 7919 + 17), built = built, index = index }, data)
+	if old then
+		old:Destroy()
+	end
+	return true
+end
+
 -- o Built espera o modelo `name` (ficou em blocos por falta dele, atributo WaitingModels)?
 function PlotBuilder.Waits(built: Instance, name: string): boolean
 	local list = built:GetAttribute("WaitingModels")
@@ -1544,6 +1615,7 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 		buildOwnerSign(ctx, signPos)
 	end
 	buildTreadmill(ctx, treadPos, TreadmillRules.LevelOf(data))
+	buildShelf(ctx, data)
 	local names = {}
 	for name in waiting do
 		table.insert(names, name)

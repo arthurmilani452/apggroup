@@ -214,6 +214,15 @@ if not mintLoaded then
 	MintFX = { Start = function() end, Update = function() end }
 end
 local MintPanel = require(script.Parent:WaitForChild("MintPanel"))
+local ShelfPanel = require(script.Parent:WaitForChild("ShelfPanel"))
+-- As miniaturas da estante de troféus das bases: puro enfeite, quem sabe o que cada um tem é o servidor
+local shelfLoaded, TrophyShelf = pcall(function()
+	return require(script.Parent:WaitForChild("TrophyShelf"))
+end)
+if not shelfLoaded then
+	warn("[ClientMain] TrophyShelf falhou ao carregar:", TrophyShelf)
+	TrophyShelf = { Start = function() end }
+end
 -- o começo de quem é novo (as notas no caminho e a fita do turbo): se falhar ao carregar, o tutorial segue com as setas
 local startLoaded, StartTrail = pcall(function()
 	return require(script.Parent:WaitForChild("StartTrail"))
@@ -352,6 +361,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	local ok, err = pcall(function()
 		BasePanel.Update(snapshot)
 		MintPanel.Update(snapshot)
+		ShelfPanel.Update(snapshot)
 		JunkShop.Update(snapshot)
 	end)
 	if not ok then
@@ -788,6 +798,7 @@ for name, start in
 		TreadmillFX = TreadmillFX.Start,
 		MintFX = MintFX.Start,
 		BaseNear = BaseNear.Start,
+		TrophyShelf = TrophyShelf.Start,
 		DoorFX = DoorFX.Start,
 		TreadmillRun = function()
 			TreadmillRun.Start(gui)

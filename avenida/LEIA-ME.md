@@ -67,6 +67,11 @@ Faça na ordem. Em cada item: **Faça** (o que fazer) e **Deve** (o que tem de a
 - Deve: depois da cena de abertura (e do presente do Natal, se houver) abre o cartão "COFRE DA NOITE": a noite passa, as notas voam da sua máquina para o cofre onde o Caramelo dorme de vigia, o dinheiro conta e aparece PASSA PRA CÁ!. Pegar paga uma vez só; o X também paga. Fora menos de uns 20 minutos (o que enche o cofre normal), nada aparece. O cofre da base enche como sempre.
 - Se falhar: diga quanto tempo ficou fora, o valor do cartão e o nível da máquina.
 
+**5c. Estante de relíquias**
+- Faça: roube um item de vitrine que você nunca entregou e leve para a base; depois abra BASE e toque em COLEÇÃO, na casa.
+- Deve: o cartão da entrega mostra a tábua "FOI PRA ESTANTE!" com quantos você tem; o item voa até a estante, à direita da porta da casa, e fica lá em miniatura; o que falta aparece em sombra. Entregar o mesmo item de novo não conta. Completar as duas lojas de um lugar troca a fileira pela versão chique, põe o enfeite e paga o prêmio uma vez só. Os outros jogadores veem a sua estante; os troféus continuam lá quando você volta.
+- Se falhar: diga qual item, de qual loja, e se ele aparece na COLEÇÃO.
+
 **6. Painel da Base** (celular deitado)
 - Faça: dentro do terreno, toque no botão Base.
 - Deve: "MINHA BASE" abre pulando e cabe na tela; mostra cofre, renda, segurança e 5 linhas (Casa, Cercado, Farm, Esteira, Fôlego), cada uma com a sua imagem e as cinco cabendo sem rolar, com o "próximo:" certo (a Esteira mostra o tier, 1 a 5, e compra o próximo). Botão verde (MELHORAR) com dinheiro, cinza com o preço sem dinheiro, cinza "MÁX" no máximo. Dois toques rápidos compram uma vez só; sem dinheiro aparece o aviso e o botão treme. Fora do terreno o botão diz "Vá até a sua base"; sair com o painel aberto fecha o painel.

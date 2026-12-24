@@ -875,6 +875,28 @@ Config.NightVault = {
 }
 
 ---------------------------------------------------------------------
+-- ESTANTE DE TROFÉUS (Shared/TrophyRules, Game/Trophies, StarterPlayerScripts/TrophyShelf e ShelfPanel)
+---------------------------------------------------------------------
+-- Cada item de vitrine entregue pela primeira vez fica em miniatura na estante da base, uma prateleira por zona. A prateleira completa vira
+-- chique, ganha o enfeite dela e paga Prize uma vez na vida: o caixa da loja grande da zona, fora do bônus. Tudo completo: a estante de ouro
+Config.Trophies = {
+	At = { 9.7, -0.15 }, -- no terreno (de lado, para a rua): à direita da porta, encostada na casa, antes do tapete da esteira
+	Tops = { 0.62, 2.22, 3.82, 5.42, 7.02 }, Step = 0.36, -- o tampo de cada prateleira e o degrau da fila de trás (art/blender/Estante.py)
+	Front = 0.5, Back = -0.48, Mini = { 1.16, 1.06, 0.9 }, -- as duas filas (z) e o tamanho máximo da miniatura
+	Body = { -3.45, 3.45, -1.1, 0.95, 8.6 }, -- a caixa que não deixa atravessar: { X0, X1, Z0, Z1, Top }
+	Board = { 0, 9.17, 1.02, 4.3, 1 }, -- a placa pintada à mão: o meio (x, y, z), a largura e a altura
+	Prize = { 60, 300, 1500, 8000, 40000 },
+	Event = "trofeu", EventZone = "estante_zona", -- Analytics: item e zona; valor da zona = o prêmio
+	Gold = { 255, 197, 61 }, Shade = { 58, 48, 92 }, -- o acabamento de ouro e a sombra dos que faltam (só o dono vê)
+	-- a tela (TrophyShelf): as miniaturas só nas estantes perto da câmera (as Max mais próximas), PerFrame por quadro; com gráficos leves só na própria
+	-- base e sem as sombras. MineFar: a própria, que se vê do portão na hora da entrega; ShadeFar: as sombras do que falta
+	Far = 46, MineFar = 74, LowFar = 40, ShadeFar = 30, Keep = 8, Max = 3, Scan = 0.35, PerFrame = 5, Hue = 0.16,
+	Fly = 1.05, FlyHigh = 5, Land = 0.42, Wait = 25, -- s: o troféu novo voa do dono até a estante e quica no tampo; Wait: espera a volta de câmera da primeira entrega
+	Light = { Color = { 255, 208, 140 }, Range = 11, Brightness = 0.9 },
+	Burst = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 40, Life = 0.8, Speed = 13, Spread = 70, Size = { 0.6, 0 }, Alpha = 0, Color = { 255, 214, 90 }, Glow = 1, Rise = -14, Drag = 2 },
+}
+
+---------------------------------------------------------------------
 -- ZONAS E VISUAL (GDD 13.1, 13.2)
 ---------------------------------------------------------------------
 -- Cores em {r, g, b} (0-255). Light = luz da zona (transição de 1,5 s na tela do jogador)
@@ -1035,7 +1057,7 @@ Config.UI = {
 	},
 	-- cartão da entrega: o número conta (Count), os prêmios pulam um a um (Step) e ele some em Life s (ou no toque). Settle: espera o
 	-- aviso de primeira entrega; OrbitGrace: e a volta de câmera dela começar
-	Delivery = { W = 640, HeadH = 146, Tile = 104, NameH = 32, Gap = 14, Pad = 14, BurstW = 336, PartsColor = "#56609A", Count = 0.5, Step = 0.14, Life = 4.4, Settle = 0.1, OrbitGrace = 0.7 },
+	Delivery = { W = 640, HeadH = 146, PlankH = 50, Tile = 104, NameH = 32, Gap = 14, Pad = 14, BurstW = 336, PartsColor = "#56609A", Count = 0.5, Step = 0.14, Life = 4.4, Settle = 0.1, OrbitGrace = 0.7 },
 	TopInset = 58, -- a barra do Roblox ocupa ~58 px no topo
 	Scale = { Min = 0.55, Max = 1.25, RefW = 1280, RefH = 720, SkipMul = 1.8 }, -- UIScale automático (celular/PC); SkipMul: o botão Pular (46 de altura) fica com 46 x 0,55 x 1,8 = 45 pt no celular 844 x 390
 	-- a tela do jogo, sem caixas: o malote e o dinheiro, o tubo do fôlego e os desenhos soltos com o nome embaixo. No computador os três
@@ -1117,6 +1139,8 @@ Config.UI = {
 	Phone = { W = 900, H = 560, TallH = 1180, NarrowW = 800, Cols = 4, NarrowCols = 2, Photo = 0.76, NarrowPhoto = 1.06, Gap = 8, CardStep = 0.03, Tick = 0.5 },
 	-- o álbum da máquina de dinheiro (MintPanel): a escolhida grande (StageW; em pé, StageTall de altura) e as 15 figurinhas. Cell: o quadrado de cada uma na toy_maquinas
 	Mint = { W = 900, H = 560, TallH = 1120, NarrowW = 800, Cell = 256, Cols = 5, NarrowCols = 3, StageW = 290, StageTall = 380, Gap = 10, ButtonH = 58, TileMin = 96 },
+	-- a coleção (ShelfPanel): uma prateleira por loja, com o retrato da loja na ponta. Cell e Cols: os quadros da toy_trofeus; Board: a faixa de cada zona nas toy_prateleira_*
+	Shelf = { W = 900, H = 580, TallH = 1140, NarrowW = 800, Cell = 146, Cols = 7, Board = { 1024, 202 }, BoardEdge = 20, Top = 18, TabH = 58, Gap = 8, FootH = 46, FootTall = 84, Tag = 30, TagTall = 50, LetterW = 13, CardStep = 0.035 },
 	Feedback = { W = 680, H = 612, Face = 148, BalloonH = 108, StarSize = 118, StarGap = 6, BoxH = 126, ButtonH = 62 }, -- painel de Opinião (o ladrãozinho que pergunta, estrelas, texto, Enviar)
 	-- celular: todo botão (painéis, abas, X, Base, Ajustes) pega o toque numa área de pelo menos MinPx px na tela,
 	-- já com o UIScale (a área invisível cresce em volta do botão; o desenho não muda)
@@ -1717,6 +1741,7 @@ Config.Models = {
 	DiscoNascer = 97695206098201,
 	Distintivo = 88950260781278,
 	Escada = 81925181507601,
+	Estante = 0, -- a estante de troféus da base: ainda não foi enviada (sem ela, o PlotBuilder monta as tábuas)
 	EstanteBrinquedos = 81011224543869,
 	EstatuaMascote = 112094876459089,
 	Esteira = 106987007715027,

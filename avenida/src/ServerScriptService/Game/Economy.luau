@@ -114,6 +114,7 @@ function Economy.Snapshot(player: Player): any
 		PlotIndex = if Registry.Plots then Registry.Plots.IndexOf(player) or 0 else 0,
 		Store = if Registry.Store and Registry.Store.State then Registry.Store.State(player) else nil, -- { Vip, Skate, Style, Owed }
 		Natal = if Registry.Natal and Registry.Natal.State then Registry.Natal.State(player) else nil, -- { Count, Ready, NextAt }: só com o evento
+		Trophies = if Registry.Trophies then Registry.Trophies.State(player) else nil, -- os troféus num texto (TrophyRules.Encode)
 		Night = if Registry.NightVault then Registry.NightVault.State(player) else nil, -- { Money, Away }: só com o cofre da noite esperando
 	}
 end

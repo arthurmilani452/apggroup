@@ -24,6 +24,7 @@ local TreadmillRules = require(Shared:WaitForChild("TreadmillRules"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local MintPanel = require(script.Parent:WaitForChild("MintPanel"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
+local ShelfPanel = require(script.Parent:WaitForChild("ShelfPanel"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 
 local C = UI.Colors
@@ -152,6 +153,13 @@ local function buildCard(list: Instance, order: number, def: any): RowUi
 			Name = "Look", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, B.Window - 17), Size = UDim2.fromOffset(B.LookW, B.LookH), BackgroundColor3 = C.Purple, Radius = 14, ZIndex = 7, Parent = frame,
 		}, Locale.T("MINT_LOOK"), function()
 			MintPanel.Open(latest)
+		end)
+	end
+	if def.Kind == "House" then -- a coleção de troféus da estante, que fica na frente da casa
+		UI.button({
+			Name = "Shelf", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, B.Window - 17), Size = UDim2.fromOffset(B.LookW + 14, B.LookH), BackgroundColor3 = C.Purple, Radius = 14, ZIndex = 7, Parent = frame,
+		}, Locale.T("SHELF_LOOK"), function()
+			ShelfPanel.Open(latest)
 		end)
 	end
 	return { Kind = def.Kind, Gain = def.Gain, Frame = frame, Level = level, Next = nextLabel, Button = button, Price = price, Machine = machine }

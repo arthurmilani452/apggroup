@@ -21,6 +21,8 @@
 	(WorldSigns) escreve o título e a velocidade e enche a barra pelos atributos que o servidor publica; aqui o mesmo, em
 	português, com a esteira de cada terreno do LEVELS (Treadmill = { Tier, Level, Bar }). Cada quadro e texto da tela vira um
 	item de `texts` (o formato do export.py, mais bg, radius, stroke e layer para os quadros), no pedaço da face que ocupa.
+	A estante de troféus (Built.Shelf) sai com o que a tela de cada um põe nela (TrophyShelf): as miniaturas dos primeiros `Trophies` da lista, de
+	ouro e de arco-íris nos números de Gold e Rainbow, as sombras do que falta (Shades = a própria estante) e a placa escrita à mão.
 	JSON: parts e lights (formato do export.py), texts, swaps e plots = [{ index, house, fence, farm, pistons, parts }].
 ]]
 
@@ -33,13 +35,13 @@ local Shim = require("./plotshim")
 
 -- terreno -> níveis (House, Fence, Farm, Pistons)
 local LEVELS = {
-	[1] = { House = 1, Fence = 0, Farm = 1, Pistons = {}, Treadmill = { Tier = 1, Level = 0, Bar = 8 } },
-	[2] = { House = 2, Fence = 1, Farm = 3, Pistons = { Ferro = 1 }, Treadmill = { Tier = 2, Level = 5, Bar = 30 } },
-	[3] = { House = 3, Fence = 2, Farm = 6, Pistons = { Ferro = 1, Aco = 2 }, Treadmill = { Tier = 2, Level = 9, Bar = 10 } },
-	[4] = { House = 4, Fence = 3, Farm = 10, Pistons = { Ferro = 1, Aco = 1, Blindado = 2 }, Treadmill = { Tier = 3, Level = 12, Bar = 50 } },
-	[5] = { House = 2, Fence = 3, Farm = 5, Pistons = { Aco = 2 }, Treadmill = { Tier = 5, Level = 80, Bar = 0 } },
-	[6] = { House = 3, Fence = 1, Farm = 9, Pistons = { Blindado = 1, Ferro = 1 }, Open = true, Treadmill = { Tier = 4, Level = 40, Bar = 600 } },
-	[7] = { House = 4, Fence = 2, Farm = 7, Pistons = { Ferro = 4 }, Treadmill = { Tier = 1, Level = 3, Bar = 20 } },
+	[1] = { House = 1, Fence = 0, Farm = 1, Pistons = {}, Treadmill = { Tier = 1, Level = 0, Bar = 8 }, Trophies = 0, Shades = true, Owner = "DUDA" },
+	[2] = { House = 2, Fence = 1, Farm = 3, Pistons = { Ferro = 1 }, Treadmill = { Tier = 2, Level = 5, Bar = 30 }, Trophies = 13, Gold = { 2 }, Rainbow = { 9 }, Shades = true, Owner = "BIA" },
+	[3] = { House = 3, Fence = 2, Farm = 6, Pistons = { Ferro = 1, Aco = 2 }, Treadmill = { Tier = 2, Level = 9, Bar = 10 }, Trophies = 22, Gold = { 3, 12 }, Owner = "TINHO" },
+	[4] = { House = 4, Fence = 3, Farm = 10, Pistons = { Ferro = 1, Aco = 1, Blindado = 2 }, Treadmill = { Tier = 3, Level = 12, Bar = 50 }, Trophies = 99, Gold = { 1, 11, 20, 29, 36 }, Rainbow = { 5, 24, 39 }, Owner = "NINA" },
+	[5] = { House = 2, Fence = 3, Farm = 5, Pistons = { Aco = 2 }, Treadmill = { Tier = 5, Level = 80, Bar = 0 }, Trophies = 34, Gold = { 7 }, Owner = "CAIO" },
+	[6] = { House = 3, Fence = 1, Farm = 9, Pistons = { Blindado = 1, Ferro = 1 }, Open = true, Treadmill = { Tier = 4, Level = 40, Bar = 600 }, Trophies = 27, Owner = "RAFA" },
+	[7] = { House = 4, Fence = 2, Farm = 7, Pistons = { Ferro = 4 }, Treadmill = { Tier = 1, Level = 3, Bar = 20 }, Trophies = 4, Owner = "GUTO" },
 }
 
 local args = process.args
@@ -70,7 +72,7 @@ local models = roblox.Instance.new("Folder")
 models.Name = "Models3D"
 local fbx = if sources.HouseLayout then args[3] else nil -- lugar antigo (sem a planta das casas): só os blocos
 local RUNTIME = { "Casa1", "Casa2", "Casa3", "Casa4", "Cerca1", "Cerca2", "Cerca3", "Farm", "PlacaDono", "Esteira",
-	"Porta", "TravaFerro", "TravaAco", "TravaBlindado", "TravaVazia" }
+	"Porta", "TravaFerro", "TravaAco", "TravaBlindado", "TravaVazia", "Estante" }
 for n = 1, 15 do
 	table.insert(RUNTIME, "Esteira" .. n) -- a esteira de cada nível (Shared/TreadmillLook)
 	table.insert(RUNTIME, "Maquina" .. n) -- a máquina de dinheiro de cada nível (Shared/MintLook)
@@ -107,9 +109,100 @@ local function vec(v: any): { number }
 	return { math.floor(v.X * 1000 + 0.5) / 1000, math.floor(v.Y * 1000 + 0.5) / 1000, math.floor(v.Z * 1000 + 0.5) / 1000 }
 end
 
+local strings = sources.Strings and load("Strings")
+local function strings_pt(): any
+	return strings.pt
+end
+-- a estante de troféus: quem tem o quê, e onde cada miniatura fica (as contas do TrophyShelf)
+local trophyRules = sources.TrophyRules and load("TrophyRules")
+local boxes: { [string]: any } = {}
+if trophyRules and fbx then
+	for _, row in serde.decode("json", fs.readFile(fbx .. "/models.json")) do
+		boxes[row.name] = row
+	end
+end
+local function trophyItems(data: any): any
+	local items = {}
+	for i, trophy in if trophyRules then trophyRules.List else {} do
+		if i <= (data.Trophies or 0) then
+			items[trophy.Item] = if table.find(data.Gold or {}, i) then 2 elseif table.find(data.Rainbow or {}, i) then 3 else 1
+		end
+	end
+	return items
+end
+local function shelfAlphas(items: any): { [string]: number }
+	local off = {}
+	local function hide(label: string)
+		off[label], off["Perto" .. label] = 1, 1
+	end
+	for z = 1, trophyRules.Zones do
+		if trophyRules.Done(items, z) then
+			hide("Pobre" .. z)
+		else
+			hide("Rico" .. z)
+			hide("Enfeite" .. z)
+		end
+	end
+	hide(if trophyRules.Done(items) then "Poste" else "Ouro")
+	return off
+end
+-- a cor de cada rótulo do modelo com o acabamento: 0 sombra, 2 ouro, 3 arco-íris
+local function paintOf(row: any, finish: number): { [string]: string }
+	local colors, k = {}, 0
+	if finish ~= 1 then
+		for part in row.part_centers or {} do
+			local label, r, g, b = string.match(part, "^([^_]+)_(%x%x)(%x%x)(%x%x)")
+			if label and not colors[label] then
+				k += 1
+				if finish == 0 then
+					local c = Config.Trophies.Shade
+					colors[label] = ("%02X%02X%02X"):format(c[1], c[2], c[3])
+				elseif finish == 2 then
+					local light = math.clamp((tonumber(r, 16) + tonumber(g, 16) + tonumber(b, 16)) / 765 - 0.45, 0, 0.55)
+					local c = Config.Trophies.Gold
+					colors[label] = ("%02X%02X%02X"):format(c[1] + (255 - c[1]) * light, c[2] + (245 - c[2]) * light, c[3] + (204 - c[3]) * light)
+				else
+					local hue = (k * 0.17) % 1 * 6
+					local x = 1 - 0.6 * math.abs(hue % 2 - 1)
+					local wheel = { { 1, x, 0.4 }, { x, 1, 0.4 }, { 0.4, 1, x }, { 0.4, x, 1 }, { x, 0.4, 1 }, { 1, 0.4, x } }
+					local c = wheel[math.floor(hue) + 1]
+					colors[label] = ("%02X%02X%02X"):format(c[1] * 255, c[2] * 255, c[3] * 255)
+				end
+			end
+		end
+	end
+	return colors
+end
+local function addShelf(shelf: any, data: any, path: string)
+	local items = trophyItems(data)
+	local T = Config.Trophies
+	local frame = shelf:FindFirstChild("Anchor").CFrame
+	for _, trophy in trophyRules.List do
+		local finish, row = items[trophy.Item] or (if data.Shades then 0 else nil), boxes[trophy.Model]
+		if finish and row then
+			local scale = math.min(T.Mini[1] / row.size[1], T.Mini[2] / row.size[2], T.Mini[3] / row.size[3])
+			local x, z, back = trophyRules.Spot(trophy)
+			local at = frame * roblox.CFrame.new(x, T.Tops[trophy.Zone] + (if back then T.Step else 0), z) * roblox.CFrame.Angles(0, math.pi + math.rad((trophy.Index * 37) % 17 - 8), 0)
+				* roblox.CFrame.new(-row.center[1] * scale, -row.min[2] * scale, -row.center[3] * scale)
+			local c = { at:GetComponents() }
+			table.insert(swaps, { name = trophy.Model, model = path .. "/" .. trophy.Item, pos = { c[1], c[2], c[3] }, yaw = math.deg(math.atan2(c[6], c[4])), scale = scale, colors = paintOf(row, finish), alphas = {} })
+		end
+	end
+	-- a placa (a face de trás da peça Board olha para a rua)
+	local board = shelf:FindFirstChild("Board")
+	local cf = board.CFrame
+	local n, all = trophyRules.Count(items), #trophyRules.List
+	local pt = strings_pt()
+	local title = if data.Shades then pt.SHELF_SIGN_MINE else (string.gsub(pt.SHELF_SIGN, "{name}", data.Owner or "?"))
+	local count = if n >= all then pt.SHELF_COUNT_ALL else (string.gsub(string.gsub(if data.Shades then pt.SHELF_COUNT_MINE else pt.SHELF_COUNT, "{n}", tostring(n)), "{all}", tostring(all)))
+	for i, line in { { title, 0.25, 0.44 }, { count, 0.76, 0.4 } } do
+		local c = cf * roblox.CFrame.new(0, board.Size.Y * (0.5 - line[2]), board.Size.Z / 2 + 0.02 * i)
+		table.insert(texts, { c = vec(c.Position), u = vec(cf.RightVector), v = vec(cf.UpVector), w = board.Size.X * 0.94, h = board.Size.Y * line[3], text = line[1], color = 0x2B2233, font = "Permanent Marker" })
+	end
+end
+
 -- a tela da esteira posada como a tela do jogo a deixa (WorldSigns), em português: o título, a velocidade e a barra
 local rules = sources.TreadmillRules and load("TreadmillRules")
-local strings = sources.Strings and load("Strings")
 local function poseScreen(gui: any, tread: any)
 	local panel = gui:FindFirstChild("Panel")
 	local bar = panel and panel:FindFirstChild("Bar")
@@ -177,6 +270,9 @@ for _, plot in plots:GetChildren() do
 	local index = plot:GetAttribute("Index")
 	local data = index and LEVELS[index]
 	if data then
+		local level = data
+		data = table.clone(level)
+		data.Trophies = { Items = trophyItems(level), Paid = {} } -- como no save
 		local built = Shim.Build(builder, plot, index, data)
 		local count = 0
 		local house = built and built:FindFirstChild("Casa" .. data.House)
@@ -274,6 +370,12 @@ for _, plot in plots:GetChildren() do
 				if child:GetAttribute("Stage") ~= nil then
 					esteira = child
 				end
+			end
+			local shelf = built:FindFirstChild("Shelf")
+			local estante = shelf and shelf:FindFirstChild("Estante")
+			if estante and trophyRules then
+				swap("Estante", estante, "Shelf/Estante", {}, shelfAlphas(data.Trophies.Items))
+				addShelf(shelf, level, "Plot" .. index .. "/Built/Shelf")
 			end
 			if esteira then
 				swap(esteira.Name, esteira, "Treadmill/" .. esteira.Name, {}, {})

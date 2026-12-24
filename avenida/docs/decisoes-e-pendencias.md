@@ -690,3 +690,17 @@ Com a pessoa fora, o cofre enche até o limite da casa, como sempre. Depois de c
 - **Decisão N5: o Caramelo, vira-lata da rua, é o vigia.** O desenho `caramelo` (`art/icones_base.py`) ainda não foi enviado ao Roblox: sem ele, o cartão mostra só o cofre.
 - **Conferido no servidor do Roblox** (`noite_check.py`, 31 linhas): as contas, os relógios estranhos, 20 pedidos pagando uma vez, só-leitura e saída sem perder nada, o cartão nos seis tamanhos, a fila com o Natal e os textos em inglês.
 - **Não conferido:** ninguém ouviu os sons, nada foi visto no Studio nem num celular de verdade, e nenhum jogador passou uma noite fora.
+
+## Estante de relíquias (24/12/2026, pronta no ramo `base-nova`, ainda não publicada)
+
+Os 41 itens de vitrine das dez lojas viram coleção. A lista sai sozinha do `LootSpots` e do `SmallLootSpots` (`Shared/TrophyRules`); o servidor guarda e paga em `Game/Trophies`; as miniaturas são desenhadas no aparelho de cada um (`TrophyShelf`); a página é o `ShelfPanel`, aberta pelo botão COLEÇÃO da casa, no painel da BASE. Os números ficam em `Config.Trophies`.
+
+- **Decisão E1: o lugar é na frente da casa, à direita da porta** (`At`). Aparece da rua e não encosta na porta, na esteira nem no caminho. Só uma caixa invisível segura quem anda.
+- **Decisão E2: a estante começa na gambiarra e vai ficando chique.** Cada fileira tem duas caras (tábua torta, prancha rachada e telha viram balcão, píer, borracharia, neon e joalheria) e um enfeite próprio: pipa, guarda-sol, cacto de óculos, robozinho e coroa. A placa é escrita à mão.
+- **Decisão E3: o prêmio da fileira é um caixa de loja grande da zona, uma vez na vida.** Fica abaixo de uma viagem de roubo e fora do bônus de dinheiro.
+- **Decisão E4: quem já joga começa com ela vazia.** O save guarda quantas entregas a pessoa fez, não quais.
+- **Decisão E5: um troféu aceita acabamento** (`TrophyRules.Finish`: normal, Ouro, ArcoIris). A entrega traz `Shine`; só melhora, nunca piora.
+- **Peso no celular:** no máximo três estantes com miniaturas de cada vez (a própria tem preferência), sombra só na própria, nada das outras com gráficos leves. As miniaturas usam os modelos que já existem.
+- **Falta enviar ao Roblox** (com o sim do dono): o modelo `Estante` (7.616 triângulos; sem ele, uma estante de tábuas de peças) e as imagens `toy_trofeus`, `toy_prateleira_pobre` e `toy_prateleira_rica` (sem elas, bolinhas da cor da raridade e madeira lisa).
+- **Conferido no servidor do Roblox** (`estante_check.py`, 40 linhas): item por item até fechar tudo, cada prêmio pago uma vez, save que não grava, miniaturas no lugar e sem encostar uma na outra, o voo do troféu novo, os vizinhos, gráficos leves, menos movimento, a página em sete telas e a tábua no cartão da entrega.
+- **Não conferido:** o desenho dos modelos dentro do Roblox (na conferência eles são caixas do mesmo tamanho), os sons, o desempenho num celular de verdade e nada foi visto no Studio.

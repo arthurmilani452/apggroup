@@ -57,6 +57,7 @@ local THEMES: { [string]: any } = {
 	vitrine = { Plain = "#FF5FA2", Top = { "toy_toldo", 212 }, Wall = { "vitrine", 46, 60, 46, 8 }, Side = 124, Up = 224, Down = 70, Sign = 58, Color = "#9A5BFF", X = { 34, 22 } },
 	galpao = { Plain = "#2BB3B1", Top = { "toy_topo", 208 }, Frame = "#FF8A1F", Wall = { "moldura", 8, 66, 8, 6 }, Back = { "toy_furos", 44 }, Strip = 40, Side = 58, Up = 196, Down = 66, Sign = 92, Color = "#FF4351", X = { 26, 60 } },
 	mural = { Plain = "#E3A661", Frame = "#8A4BFF", Wall = { "moldura", 8, 52, 8, 6 }, Back = { "toy_cortica" }, Bolts = true, Side = 58, Up = 122, Down = 60, Sign = 62, Color = "#FF8A1F", X = { 26, 66 } },
+	estante = { Plain = "#C98F57", Frame = "#8A5230", Wall = { "moldura", 8, 52, 8, 6 }, Back = { "toy_cortica" }, Bolts = true, Side = 52, Up = 120, Down = 56, Sign = 62, Color = "#2FA84F", X = { 26, 66 } },
 	caixa = { Plain = "#FFF1D6", Frame = true, Wall = { "moldura", 8, 52, 8, 6 }, Back = { "" }, Side = 62, Up = 132, Down = 64, Sign = 62, X = { 26, 66 } },
 }
 Toy.Themes = THEMES
