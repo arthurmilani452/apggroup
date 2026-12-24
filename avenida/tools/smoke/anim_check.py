@@ -186,9 +186,12 @@ local ok, err = xpcall(function()
 	me:SetAttribute("Carrying", 500)
 	task.wait(0.4)
 	r.carry = bent(me)
+	local held = {}
+	for name, joint in joints(me) do held[name] = joint.Transform end
 	BodyAnim.Play(me, "Punch")
 	task.wait(0.15)
-	r.punchOver = math.abs(bent(me) - r.carry)
+	r.punchOver = 0 -- junta por junta: a soma dos giros de duas poses diferentes pode dar o mesmo número
+	for name, joint in joints(me) do r.punchOver += math.deg((select(2, held[name]:ToObjectSpace(joint.Transform):ToAxisAngle()))) end
 	task.wait(0.6)
 	r.carryBack = math.abs(bent(me) - r.carry)
 	me:SetAttribute("Knocked", true)
