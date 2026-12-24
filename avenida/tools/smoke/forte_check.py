@@ -311,9 +311,8 @@ local ok, err = xpcall(function()
 	local slow, honked = 99, false
 	watch = function()
 		if truck() then slow = math.min(slow, truck():GetAttribute("Motion").Y) end
-		local horn = me.Gui:FindFirstChild("AvenidaHorn")
-		honked = honked or (horn ~= nil and horn.Enabled)
-		if horn and horn.Enabled then keep("buzina", horn) end
+		local said = board() and board():FindFirstChild("Say", true) -- a buzina é o balão dele: um letreiro só em cima do caminhão
+		if said and said.Visible and said.Text.Text == require(Shared.Locale).T("ARMORED_HORN") then honked = true keep("buzina", board()) end
 	end
 	r.braked = until_(6, function() return slow <= C.Speed.Crawl + 0.01 end)
 	task.wait(0.15)
@@ -406,17 +405,17 @@ local ok, err = xpcall(function()
 	r.other = wallet[idle]
 	put(idle, Vector3.new(80, 3, 14))
 	task.wait(1.2)
-	for _, p in drops[me].Points do
+	for i, p in drops[me].Points do
 		local at = Vector3.new(p.X or p[1], 3, p.Z or p[2])
 		local from = rootOf(me).Position
 		for k = 1, 4 do put(me, from:Lerp(at, k / 4)) task.wait(0.06) end
 		task.wait(0.12)
+		if i == 3 then keep("soma", me.Gui:FindFirstChild("AvenidaNoteSum")) end -- (no fim ela já está sumindo)
 	end
 	task.wait(0.8)
 	r.got = wallet[me]
 	local sum = me.Gui:FindFirstChild("AvenidaNoteSum")
 	r.sum = sum and sum:FindFirstChildWhichIsA("TextLabel", true) and sum:FindFirstChildWhichIsA("TextLabel", true).Text or ""
-	keep("soma", sum)
 
 	-- 8) vai embora mancando, o portão abre de novo e não sobra nada dele
 	put(me, Vector3.new(60, 3, 30))
@@ -430,7 +429,7 @@ local ok, err = xpcall(function()
 	r.gone = until_(14, function() return truck() == nil end)
 	r.gateEnds = until_(3, function() return Workspace.AvenidaFX:FindFirstChild("Gate") == nil end)
 	task.wait(0.1)
-	r.clean = { drawn() == nil, board() == nil, me.Gui:FindFirstChild("AvenidaHorn") == nil, Armored.Busy() == false }
+	r.clean = { drawn() == nil, board() == nil, Armored.Busy() == false }
 
 	-- 9) sem o modelo, menos movimento e gráficos leves: o caminhão de peças, parado de verdade, sem nada voando; ninguém quebrou, ele vai embora
 	models.Parent = nil
@@ -539,7 +538,7 @@ def check(result):
     row(get("other") == 0, f"outra pessoa em cima das minhas notas não leva nada ({get('other')})")
     row(get("got") == drops[1], f"peguei todas: ${get('got')} na carteira, uma vez cada ({get('sum')})")
     row(get("leaves") and get("solidOff") and get("gateAgain") and get("gone") and get("gateEnds"), "ele vai embora, o portão abre e fecha de novo")
-    row(get("clean") == [True] * 4, f"não sobra nada dele ({get('clean')})")
+    row(get("clean") == [True] * 3, f"não sobra nada dele ({get('clean')})")
     blocks, calm = get("blocks") or [0, 0], get("calm") or [9, 9, 9, False]
     row(get("secondParked") and blocks[0] > 30 and blocks[1] == 4, f"sem o modelo enviado, o caminhão de peças ({blocks})")
     row(calm[0] < 0.02 and calm[1] == 0 and calm[2] == 0 and calm[3], f"menos movimento e gráficos leves: a lata parada, nada voando, e a pancada conta ({calm})")

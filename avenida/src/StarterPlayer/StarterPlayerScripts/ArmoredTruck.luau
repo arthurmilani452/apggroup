@@ -40,7 +40,7 @@ type Truck = {
 	Folder: Folder, Pieces: { Piece }, Live: { Piece }, Parts: { BasePart }, Frames: { CFrame }, Carry: { [string]: CFrame },
 	Stage: number, Phase: string, Broken: boolean, Bites: number,
 	Kick: Vector3, KickV: Vector3, Lean: number, -- a mola do tranco: x = tomba, y = pula, z = empina
-	Anchor: BasePart, Solid: BasePart, Horn: BillboardGui, HornAt: number, Light: BasePart?, Lit: boolean, Board: Board, Painted: number, Smoked: number,
+	Anchor: BasePart, Solid: BasePart, HornAt: number, Light: BasePart?, Lit: boolean, Board: Board, Painted: number, Smoked: number,
 }
 local truck: Truck? = nil
 local leaked = 0
@@ -241,18 +241,18 @@ local function buildBoard(anchor: BasePart): Board
 	return { Gui = gui, Bar = bar, Fill = fill, Caption = caption, Say = say, Line = line, SayUntil = 0, Life = 1 }
 end
 
-local function say(t: Truck, key: string)
+local function say(t: Truck, key: string, seconds: number?)
 	local b = t.Board
 	b.Line.Text = Locale.T(key)
 	b.Say.Visible = true
-	b.SayUntil = os.clock() + L.SayTime
+	b.SayUntil = os.clock() + (seconds or L.SayTime)
 	UI.popIn(b.Say)
 end
 
 local function paint(t: Truck, now: number)
 	local b, B = t.Board, L.Bar
 	local scale = UI.currentScale()
-	local size = UDim2.fromOffset(B.W * scale, (B.Say + B.Gap + B.Caption + B.H) * scale)
+	local size = UDim2.fromOffset((B.W + B.Pad * 2) * scale, (B.Say + B.Gap + B.Caption + B.H + B.Pad * 2) * scale) -- (a folga é do contorno das letras)
 	if b.Gui.Size ~= size then
 		b.Gui.Size = size
 	end
@@ -279,20 +279,9 @@ local function honk(t: Truck)
 		return
 	end
 	t.HornAt = clock
-	local label = t.Horn:FindFirstChild("Text")
-	if label and label:IsA("TextLabel") then
-		local scale = UI.currentScale()
-		t.Horn.Size = UDim2.fromOffset(170 * scale, 52 * scale)
-		t.Horn.Enabled = true
-		UI.pulse(label, 0.45)
+	if not t.Board.Say.Visible then
+		say(t, "ARMORED_HORN", L.HornTime)
 	end
-end
-
-local function buildHorn(anchor: BasePart): BillboardGui
-	local gui = UI.create("BillboardGui", { Name = "AvenidaHorn", AlwaysOnTop = false, LightInfluence = 0, ResetOnSpawn = false, MaxDistance = L.Near, Enabled = false, Adornee = anchor, StudsOffset = Vector3.new(-2.5, -0.4, 0) })
-	UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.94, 0.8), Text = Locale.T("ARMORED_HORN"), Font = UI.TitleFont, TextColor3 = UI.Colors.Gold, StrokeThickness = 4, Rotation = -8, Parent = gui });
-	(gui :: BillboardGui).Parent = player:FindFirstChildOfClass("PlayerGui")
-	return gui
 end
 
 ---------------------------------------------------------------------
@@ -336,7 +325,7 @@ local function crownFor(id: number)
 	end
 	local scale = UI.currentScale()
 	local tag = UI.create("BillboardGui", { Name = "AvenidaCrown", AlwaysOnTop = false, LightInfluence = 0, ResetOnSpawn = false, MaxDistance = L.Near, Size = UDim2.fromOffset(K.TagW * scale, K.TagH * scale), StudsOffsetWorldSpace = Vector3.new(0, K.Up + K.TagUp, 0) })
-	UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 0.86), Text = UI.upper(Locale.T("ARMORED_CROWN")), Font = UI.TitleFont, TextColor3 = UI.Colors.Gold, StrokeThickness = 3.5, Parent = tag });
+	UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.58), Text = UI.upper(Locale.T("ARMORED_CROWN")), Font = UI.TitleFont, TextColor3 = UI.Colors.Gold, StrokeThickness = 3.5, Parent = tag });
 	(tag :: BillboardGui).Parent = player:FindFirstChildOfClass("PlayerGui");
 	(crown :: any).Tag = tag
 end
@@ -703,7 +692,7 @@ local function begin(model: Model)
 		Model = model, Start = tonumber(model:GetAttribute("Start")) or Workspace:GetServerTimeNow(), S = s, V = 0, Base = CFrame.identity, Slept = 0,
 		Folder = folder, Pieces = pieces, Live = {}, Parts = {}, Frames = {}, Carry = {},
 		Stage = 0, Phase = "", Broken = false, Bites = 0, Kick = Vector3.zero, KickV = Vector3.zero, Lean = 0,
-		Anchor = anchor, Solid = solid, Horn = buildHorn(anchor), HornAt = -1e9, Light = nil, Lit = true, Board = buildBoard(anchor), Painted = 0, Smoked = 0,
+		Anchor = anchor, Solid = solid, HornAt = -1e9, Light = nil, Lit = true, Board = buildBoard(anchor), Painted = 0, Smoked = 0,
 	}
 	for _, piece in pieces do
 		if piece.Label == "Luz" then
@@ -729,7 +718,6 @@ local function finish()
 	end
 	t.Folder:Destroy()
 	t.Board.Gui:Destroy()
-	t.Horn:Destroy()
 end
 
 local function step(dt: number)
@@ -772,9 +760,6 @@ local function step(dt: number)
 	-- parou no caminho com gente na frente: buzina
 	if t.Phase == "roll" and typeof(motion) == "Vector3" and motion.Y < C.Speed.Crawl + 0.5 and motion.X > C.Speed.GateLong and ArmoredRules.Eta(motion.X) > 1 then
 		honk(t)
-	end
-	if t.Horn.Enabled and os.clock() - t.HornAt > L.HornTime then
-		t.Horn.Enabled = false
 	end
 	if clock - t.Painted > 0.1 then
 		t.Painted = clock

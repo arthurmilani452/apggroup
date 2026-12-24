@@ -629,6 +629,7 @@ Config.NoteRain = {
 	Bounce = { Time = 0.45, High = 1.3 }, -- o pulinho ao bater no chão
 	Hurry = 4, -- nos últimos segundos elas piscam de tamanho: está acabando
 	Gap = 3.2, -- distância de uma nota à outra
+	Scale = 0.8, Lift = 2.2, Disc = { Size = 2.5, Alpha = 0.84 }, -- são muitas juntas: menores que as da trilha do começo, com a luz do chão mais fraca
 	Gold = { Bill = { 255, 196, 40 }, Glow = { 255, 170, 30 }, Scale = 1.25 }, -- as douradas (prêmio a mais)
 	Sum = { Hold = 1.3, Fade = 0.3, W = 190, H = 48, Up = 5.2 }, -- o "+$" que soma em cima da cabeça (e da coroa de quem mais bateu no carro-forte)
 }
@@ -673,15 +674,15 @@ Config.Armored.Look = {
 	-- o tranco de cada pancada (uma mola): Stiff e Damp; Tap = quanto a lata tomba; Hop = o pulo de quando estoura
 	Kick = { Stiff = 170, Damp = 11, Tap = 1.5, Lift = 2.2, Max = 5, Hop = 17 },
 	Bob = 0.05, Tremble = 0.014, Chew = 0.13, Duck = 0.3,
-	Bar = { W = 250, H = 34, Caption = 26, Say = 62, SayW = 250, Gap = 4, Up = 9.1, Max = 210, Text = 24 },
-	SayTime = 3.4, HornGap = 3, HornTime = 1,
+	Bar = { W = 250, H = 34, Caption = 26, Say = 62, SayW = 250, Gap = 4, Pad = 10, Up = 9.1, Max = 210, Text = 24 },
+	SayTime = 3.4, HornGap = 3, HornTime = 1.2,
 	Far = 230, FarStep = 0.12, Near = 120, -- além de Far, um passo a cada FarStep e sem os detalhes; os enfeites soltos, só até Near
 	Leak = { Gap = 0.14, Bill = { 1, 0.06, 0.55 }, Color = { 74, 200, 96 }, Life = 1.3, Bills = 16 }, -- a nota que escapa a cada pancada, e as Bills da explosão
 	Smoke = { Gap = 0.35, Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 4, Life = 1.1, Speed = 5, Spread = 24, Size = { 0.7, 2.6 }, Alpha = 0.35, Color = { 90, 94, 110 }, Glow = 0, Rise = 7, Drag = 2 },
 	Crumbs = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 8, Life = 0.6, Speed = 8, Spread = 60, Size = { 0.35, 0.1 }, Alpha = 0, Color = { 240, 178, 84 }, Glow = 0.1, Rise = -30, Drag = 1 },
 	-- o portão: o tapume enrola para cima como porta de garagem (só na tela), os cones saem da frente
 	Gate = { X = 1043, W = 11.6, H = 9.6, Post = 0.55, Time = 1.1, Shut = 1030, Back = 975, Cones = 6, ConeStep = 4.2, Hop = 2.4, Far = 340, Dark = { 16, 16, 26 }, Frame = { 255, 200, 61 }, Band = { 40, 40, 48 } },
-	Crown = { Size = 1.9, Up = 1.35, TagW = 170, TagH = 34, TagUp = 2.2 },
+	Crown = { Size = 1.9, Up = 1.35, TagW = 200, TagH = 50, TagUp = 2.2 },
 }
 -- Visual dos seguranças (Task 23): personagem R15 do Roblox (Players:CreateHumanoidModelFromDescription) com as
 -- cores do corpo do HumanoidDescription e peças de uniforme soldadas (sem colisão, sem massa). Cores em { R, G, B }.
