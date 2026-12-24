@@ -87,32 +87,37 @@ local function addLight(light: Light)
 	setLight(light)
 end
 
--- always: o letreiro (NightSign) acende sempre, na cor dele; as janelas entram no sorteio
-local function addGlow(part: BasePart, always: boolean?)
+-- always: o letreiro (NightSign) acende sempre, na cor dele (vezes tone, o NightTone); as janelas entram no sorteio
+local function addGlow(part: BasePart, always: boolean?, tone: number?)
 	if seen[part] then
 		return
 	end
 	seen[part] = true
 	local lit, tint = pick(part)
 	if always then
-		lit, tint = true, part.Color
+		lit, tint = true, Color3.new():Lerp(part.Color, tone or 1)
 	end
 	local g: Glow = { part = part, material = part.Material, color = part.Color, lit = lit, tint = tint }
 	table.insert(glows, g)
 	setGlow(g)
 end
 
--- o clone Model3D de uma âncora com NightGlow = "<Rótulo>": as peças <Rótulo>_... dele acendem
+-- o clone Model3D de uma âncora com NightGlow = "<Rótulo>[,<Rótulo>...]": as peças <Rótulo>_... dele acendem (o letreiro das
+-- lojas tem um nome por idioma: "NomePt,NomeEn")
 local function addModelWindows(clone: Instance)
 	local label = clone.Parent and clone.Parent:GetAttribute("NightGlow")
 	if type(label) ~= "string" or label == "" then
 		return
 	end
 	local always = clone.Parent and clone.Parent:GetAttribute("NightSign") == true
-	local prefix = label .. "_"
+	local tone = clone.Parent and clone.Parent:GetAttribute("NightTone")
+	local labels: { [string]: boolean } = {}
+	for name in string.gmatch(label, "[^,%s]+") do
+		labels[name] = true
+	end
 	for _, d in clone:GetDescendants() do
-		if d:IsA("BasePart") and string.sub(d.Name, 1, #prefix) == prefix then
-			addGlow(d, always)
+		if d:IsA("BasePart") and labels[string.match(d.Name, "^([^_]+)_") or ""] then
+			addGlow(d, always, if type(tone) == "number" then math.clamp(tone, 0, 1) else nil)
 		end
 	end
 end

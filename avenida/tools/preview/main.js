@@ -503,6 +503,10 @@ function puffLayer(list) {
 }
 
 const templates = new Map(); // cada FBX é lido uma vez só
+// a cor do letreiro aceso (NightTone da âncora: o tanto dela que sobra; sem ele, a cor cheia)
+const toned = (hex, tone) => (tone === undefined ? hex
+	: [0, 2, 4].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * tone).toString(16).padStart(2, '0')).join(''));
+
 async function placeSwaps(swaps, made = []) {
 	const cache = templates;
 	for (const name of new Set(swaps.map((s) => s.name))) {
@@ -525,7 +529,7 @@ async function placeSwaps(swaps, made = []) {
 		const look = NIGHT && s.glow ? (s.sign ? 'sign' : windowLook(...s.pos)) : null;
 		if (look) {
 			inst.traverse((o) => {
-				if (o.isMesh && o.name.startsWith(`${s.glow}_`)) o.material = modelMaterial(s.sign ? o.name.split('_')[1] : look, 'Neon');
+				if (o.isMesh && s.glow.split(',').includes(o.name.split('_')[0])) o.material = modelMaterial(s.sign ? toned(o.name.split('_')[1], s.tone) : look, 'Neon');
 			});
 		}
 		// a neve pousada do Natal (o export.py --natal): a cor de cada peça que o NatalRules cobre
