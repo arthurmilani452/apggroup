@@ -213,6 +213,7 @@ def prefix_rules():
         "STORE_": store_keys(),
         "STYLE_": skate_styles(),
         "MUSEUM_SYMBOL_": [str(n) for n in range(1, museum_symbols() + 1)],
+        "ARMORED_SAY_": [str(n) for n in range(1, 4)],  # o cachorro do carro-forte, um a cada amassado (Config.Armored.Stages)
     }
 
 

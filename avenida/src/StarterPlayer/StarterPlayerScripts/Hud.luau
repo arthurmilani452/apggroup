@@ -83,6 +83,9 @@ local characterConns: { RBXScriptConnection } = {}
 local stockChip: Frame? = nil
 local stockStrip: ScreenGui? = nil
 local stockTimer: TextLabel? = nil
+local stockCaption: TextLabel? = nil
+local truckIcon: ImageLabel? = nil
+Hud.Truck = nil :: (() -> number?)? -- quanto falta para o carro-forte parar na praça (ArmoredTruck.Eta), ou nil
 type ShopRow = { Frame: Frame, Icon: ImageLabel, Dots: Frame, Shut: TextLabel }
 local stockRows: { ShopRow } = {} -- 1 = a loja grande da zona, 2 = a lojinha
 local stockHidden = false
@@ -430,9 +433,13 @@ local function buildStock(root: Instance)
 	local strip = UI.create("ScreenGui", { Name = "AvenidaClock", ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets, ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = root.Parent })
 	local frame = UI.create("Frame", { Name = "Stock", AnchorPoint = Vector2.new(1, 0), Size = UDim2.fromOffset(S.W, S.LineH + S.ShopH), BackgroundTransparency = 1, Visible = false, Parent = strip })
 	stockChip, stockStrip = frame, strip
-	UI.label({
+	stockCaption = UI.label({
 		Name = "Caption", Position = UDim2.fromOffset(0, (S.LineH - S.CaptionH) // 2 + 1), Size = UDim2.new(1, -(S.TimeW + 6), 0, S.CaptionH), Text = UI.upper(Locale.T("HUD_STOCK")), Font = UI.TitleFont, StrokeThickness = 3,
 		TextXAlignment = Enum.TextXAlignment.Right, Parent = frame,
+	})
+	truckIcon = UI.create("ImageLabel", {
+		Name = "Truck", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -(S.TimeW + S.TruckW + 12), 0, S.LineH / 2), Size = UDim2.fromOffset(S.LineH + 4, S.LineH + 4), BackgroundTransparency = 1,
+		Image = AssetIds.carro_forte or AssetIds.caminhao or "", ScaleType = Enum.ScaleType.Fit, Visible = false, Parent = frame,
 	})
 	stockTimer = UI.label({
 		Name = "Timer", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(S.TimeW, S.LineH), Text = "", Font = UI.TitleFont, TextColor3 = C.Action, StrokeThickness = 3,
@@ -477,7 +484,13 @@ local function refreshStock()
 		return
 	end
 	local S = Config.UI.Stock
-	timer.Text = Locale.Time(math.max(0, endsAt - workspace:GetServerTimeNow()))
+	-- no último minuto antes de o carro-forte parar na praça, a linha de cima é a dele
+	local truck = Hud.Truck and Hud.Truck()
+	if stockCaption and truckIcon then
+		stockCaption.Text = UI.upper(Locale.T(if truck then "ARMORED_CLOCK" else "HUD_STOCK"))
+		truckIcon.Visible = truck ~= nil
+	end
+	timer.Text = Locale.Time(truck or math.max(0, endsAt - workspace:GetServerTimeNow()))
 	local zone = ZoneLight.Current()
 	-- a loja grande e a lojinha da zona; no tutorial só a grande: o primeiro alvo é um só
 	local step = Players.LocalPlayer:GetAttribute("Tutorial")

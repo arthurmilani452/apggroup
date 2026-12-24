@@ -657,6 +657,32 @@ Config.Armored = {
 	Rain = { X = 45.5, Z = -3.5, Inner = 2, Outer = 17, MinX = 26, MaxX = 66, MaxZ = 11.5, Off = 2.6 }, -- onde as notas caem: em volta das portas, fora da caixa dele
 	Event = "carro_forte", -- no Analytics: quantos bateram e se quebrou
 }
+-- Ele na tela (StarterPlayerScripts/ArmoredTruck). As medidas do modelo são as do art/blender/CarroForte.py (frente para -Z, chão em 0): o teste
+-- compara com o models.json. Tempos em segundos, distâncias em studs
+Config.Armored.Look = {
+	Model = "CarroForte", Ground = 0.1,
+	Wheel = 1.35, Axles = { RodaF = -4.45, RodaT = 3.7 }, -- o raio da roda e onde fica cada eixo
+	Hinge = { 2.36, 3.95, 6.3 }, -- a dobradiça das portas de trás (a da esquerda, com X negativo)
+	Head = { -1.05, 4.5, -3.2 }, Saint = { 1.25, 3.95, -4.15 }, Horn = { -1.75, 7.3, -3.6 }, Hang = { 0, 5.72, -0.4 }, Pole = { -2.5, 4.2, -4.1 },
+	-- os letreiros pintados: de que peça fazem parte, o lugar, o tamanho e o lado
+	Board = { X = 3.42, Y = 4.89, Z = 2.25, W = 5.1, H = 1.4 },
+	Bumper = { Y = 1.25, Z = 6.85, W = 5.4, H = 0.96 }, Sticker = { X = -1.32, Y = 4.95, Z = 6.62, W = 1.75, H = 1.15, Tilt = 5 },
+	Plate = { Y = 1.2, Z = -7.46, W = 1.7, H = 0.62, Text = "GR4N4" },
+	Paint = { Red = { 214, 40, 52 }, Navy = { 40, 46, 78 }, Yellow = { 255, 214, 74 }, Cream = { 255, 246, 220 }, White = { 255, 255, 255 } },
+	Snack = { Model = "ItemPastelGigante", Scale = 0.74, Y = 1.98, Z = -8.1, Eat = 2.5, Bites = 6, Crumb = { 232, 160, 60 } }, -- o pastel entra na boca aos poucos
+	-- o tranco de cada pancada (uma mola): Stiff e Damp; Tap = quanto a lata tomba; Hop = o pulo de quando estoura
+	Kick = { Stiff = 170, Damp = 11, Tap = 1.5, Lift = 2.2, Max = 5, Hop = 17 },
+	Bob = 0.05, Tremble = 0.014, Chew = 0.13, Duck = 0.3,
+	Bar = { W = 250, H = 34, Caption = 26, Say = 62, SayW = 250, Gap = 4, Up = 9.1, Max = 210, Text = 24 },
+	SayTime = 3.4, HornGap = 3, HornTime = 1,
+	Far = 230, FarStep = 0.12, Near = 120, -- além de Far, um passo a cada FarStep e sem os detalhes; os enfeites soltos, só até Near
+	Leak = { Gap = 0.14, Bill = { 1, 0.06, 0.55 }, Color = { 74, 200, 96 }, Life = 1.3, Bills = 16 }, -- a nota que escapa a cada pancada, e as Bills da explosão
+	Smoke = { Gap = 0.35, Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 4, Life = 1.1, Speed = 5, Spread = 24, Size = { 0.7, 2.6 }, Alpha = 0.35, Color = { 90, 94, 110 }, Glow = 0, Rise = 7, Drag = 2 },
+	Crumbs = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 8, Life = 0.6, Speed = 8, Spread = 60, Size = { 0.35, 0.1 }, Alpha = 0, Color = { 240, 178, 84 }, Glow = 0.1, Rise = -30, Drag = 1 },
+	-- o portão: o tapume enrola para cima como porta de garagem (só na tela), os cones saem da frente
+	Gate = { X = 1043, W = 11.6, H = 9.6, Post = 0.55, Time = 1.1, Shut = 1030, Back = 975, Cones = 6, ConeStep = 4.2, Hop = 2.4, Far = 340, Dark = { 16, 16, 26 }, Frame = { 255, 200, 61 }, Band = { 40, 40, 48 } },
+	Crown = { Size = 1.9, Up = 1.35, TagW = 170, TagH = 34, TagUp = 2.2 },
+}
 -- Visual dos seguranças (Task 23): personagem R15 do Roblox (Players:CreateHumanoidModelFromDescription) com as
 -- cores do corpo do HumanoidDescription e peças de uniforme soldadas (sem colisão, sem massa). Cores em { R, G, B }.
 -- Um modelo ReplicatedStorage > Models3D > <Kind> (com HumanoidRootPart) ainda troca o corpo inteiro.
@@ -1072,7 +1098,7 @@ Config.UI = {
 		Token = 60, CounterH = 46, TallView = 620,
 	},
 	-- o relógio das lojas, sem placa, no canto de cima à direita (quanto falta para elas encherem e, dentro de uma zona, o que ainda tem na loja dela)
-	Stock = { W = 250, LineH = 28, CaptionH = 23, TimeW = 60, ShopH = 28, IconGap = 5, Dot = 13, DotGap = 7, ShutW = 84, Gap = 12, Margin = 10 },
+	Stock = { W = 250, LineH = 28, CaptionH = 23, TimeW = 60, ShopH = 28, IconGap = 5, Dot = 13, DotGap = 7, ShutW = 84, Gap = 12, Margin = 10, TruckW = 142 }, -- TruckW: a largura do nome do carro-forte, no último minuto dele
 	Attack = { W = 140, H = 76, RightInset = 28, BottomInset = 200, ScaleMul = 1.7 }, -- botão ATACAR no celular (acima do pulo); ScaleMul compensa a escala mínima da tela (celular 844 x 390: 76 x 0,55 x 1,7 = 71 pt, mais que o pulo do Roblox)
 	Ammo = { W = 180, H = 40, Bottom = 84 }, -- contador de balas da Pistola: no meio de baixo, acima da barra de ferramentas
 	-- os botões da fuga (EscapeBar): no PC, no canto de baixo à direita. TouchSmall e TouchBig: recuo da direita e de baixo no celular (até
