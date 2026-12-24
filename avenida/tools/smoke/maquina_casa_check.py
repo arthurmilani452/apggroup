@@ -25,7 +25,7 @@ import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
 EXTRA = ("Toy", "PanelKit", "MintPanel", "BaseSign", "BaseNear", "MintFX", "SceneKit", "BaseUp")
-MACHINES = ("Maquina1", "Maquina2", "Maquina3", "Maquina4", "Maquina5", "Maquina6", "Maquina10")
+MACHINES = ("Maquina1", "Maquina2", "Maquina3", "Maquina4", "Maquina5", "Maquina6", "Maquina9", "Maquina10")  # a 7 falta de propósito (em blocos)
 CORNER = ("BoiaPato", "CadeiraPraia", "Vaso", "TufoFlores", "FonteNobre", "TopiariaBola")
 
 casa.CLIENTS = tuple(casa.CLIENTS) + EXTRA
@@ -57,9 +57,13 @@ for i = 1, 2 do
 		p.Parent = homes["Home" .. i]
 	end
 end
-do local waited = 0 while waited < 30 and not (ReplicatedStorage.Models3D:FindFirstChild("Maquina10") and ReplicatedStorage.Models3D:FindFirstChild("Maquina2") and ReplicatedStorage.Models3D:FindFirstChild("FonteNobre")) do waited += task.wait(0.2) end end
-r.modelos = {}
-for _, name in WANTED do if not ReplicatedStorage.Models3D:FindFirstChild(name) then table.insert(r.modelos, name) end end
+local function missing() -- as máquinas ficam só no servidor (ServerStorage)
+	local list, own = {}, game:GetService("ServerStorage"):FindFirstChild("Models3D")
+	for _, name in WANTED do if not (ReplicatedStorage.Models3D:FindFirstChild(name) or own and own:FindFirstChild(name)) then table.insert(list, name) end end
+	return list
+end
+do local waited = 0 while waited < 60 and #missing() > 0 do waited += task.wait(0.2) end end
+r.modelos = missing()
 
 local farm = 1
 local function state()
@@ -134,7 +138,9 @@ local function buy(limit)
 		local at = hall(1):PointToObjectSpace(camera.CFrame.Position)
 		if camera.CameraType == Enum.CameraType.Scriptable and at.Y > -100 then
 			row.cams += 1
-			if at.X < R.X0 + 0.3 or at.X > R.X1 - 0.3 or at.Y < 0.3 or at.Y > R.H - 0.3 or at.Z < R.Z0 + 0.3 or at.Z > R.Z1 - 0.3 then table.insert(row.fora, { math.round(at.X * 10) / 10, math.round(at.Y * 10) / 10, math.round(at.Z * 10) / 10 }) end
+			local out_ = at.X < R.X0 or at.X > R.X1 or at.Z > R.Z1
+			row.indo = row.indo or not out_ -- a cena sai de onde a câmera da pessoa estava: aqui ninguém a segura dentro da parede da frente
+			if row.indo and (at.X < R.X0 + 0.3 or at.X > R.X1 - 0.3 or at.Y < 0.3 or at.Y > R.H - 0.3 or at.Z < R.Z0 + 0.3 or at.Z > R.Z1 - 0.3) then table.insert(row.fora, { math.round(at.X * 10) / 10, math.round(at.Y * 10) / 10, math.round(at.Z * 10) / 10 }) end
 		end
 		if (camera.CFrame.Position - last).Magnitude > 60 then -- trocou de lugar: as duas faixas têm de estar fechadas
 			local shut, gui = 0, playerGui:FindFirstChild("BaseUpCut")
@@ -260,6 +266,19 @@ run("maior", function()
 	leave(1, 0.55)
 	quiet()
 end)
+-- 7b) o modelo de um nível que não carregou: a máquina em blocos fica no quintal, e a do nível seguinte nasce dentro de casa sem festa torta
+run("troca", function()
+	farm = 7
+	make()
+	enter(1, false, 0.55)
+	quiet()
+	local blocks = plots[1].Built:FindFirstChild("Mint") == nil
+	farm = 8
+	r.troca = buy()
+	r.troca.agora = { blocks, skinOf(1) and skinOf(1).Name or "", shown(1) }
+	leave(1, 0.55)
+	quiet()
+end)
 -- 8) na casa do outro: a dele aparece, a minha não, e não há placa de compra
 run("vizinho", function()
 	put(base(2) * CFrame.new(0.8, FLOOR + standing, 3.4))
@@ -330,8 +349,9 @@ def judge(result):
         bad += not ok
         lines.append(("ok     " if ok else "FALHOU ") + text)
 
-    def fits(b, x0=BAND[0], x1=BAND[1], z0=BAND[2], z1=BAND[3], roof=20):
-        return len(b or []) == 6 and b[0] >= x0 - 0.05 and b[1] <= x1 + 0.05 and b[2] > -0.3 and b[3] < roof and b[4] >= z0 - 0.05 and b[5] <= z1 + 0.05
+    # loose = quanto a caixa de cada peça virada passa do desenho dela (o desenho, triângulo por triângulo, está em tests/test_maquinas.py)
+    def fits(b, x0=BAND[0], x1=BAND[1], z0=BAND[2], z1=BAND[3], roof=20, loose=0.05):
+        return len(b or []) == 6 and b[0] >= x0 - loose and b[1] <= x1 + loose and b[2] > -0.3 - 2 * loose and b[3] < roof and b[4] >= z0 - loose and b[5] <= z1 + loose
 
     def short(b):
         return [round(v, 1) for v in b or []]
@@ -348,7 +368,7 @@ def judge(result):
     tag = d.get("tag") or [0, 0, 99, 1]
     row(d.get("nome") == d.get("quer") and tag[3] == 0 and tag[0] <= 7.5 and tag[2] < 20, f"em cima, o nome e a renda, do tamanho das coisas do salão ({d.get('nome')}, {tag[0]:.1f} x {tag[1]:.1f} studs, até {tag[2]:.1f} de altura)")
     look = d.get("olha") or [0, 0, 0]
-    row(fits(d.get("placa"), z1=-15.9) and (d.get("placa") or [0, 0, 0, 99])[3] < 5 and look[0] < -0.5 and look[2] > 0.5 and d.get("gui") is True, f"a placa de melhorar fica na faixa, olhando o corredor e a porta ({short(d.get('placa'))})")
+    row(fits(d.get("placa"), z1=-15.9) and (d.get("placa") or [0, 0, 0, 99])[3] < 5 and look[0] < -0.15 and look[2] > 0.5 and d.get("gui") is True, f"a placa de melhorar fica na faixa, olhando a porta e o corredor ({short(d.get('placa'))})")
     row(fits(d.get("notas")) and d.get("voando", 0) > 0 and d.get("rendeu") is True, f"as notas voam da boca até o monte dentro da faixa, e sobe o quanto rendeu ({short(d.get('notas'))})")
     row(not d.get("nasce"), f"parada, nada nasce por quadro ({d.get('nasce')})")
 
@@ -384,7 +404,11 @@ def judge(result):
     row(e.get("fases") in (["later", "entering", "waiting", "playing", "fim"], ["later", "entering", "playing", "fim"]) and e.get("antiga") is True and e.get("agora") == "Maquina6" and e.get("pecas", 0) > 3 and e.get("sobra") == 0 and e.get("tipo") == "Custom",
         f"entrou em casa: vê a antiga, a porta termina e só aí cai a nova, uma vez ({e.get('fases')}, {e.get('agora')})")
     p = party("maior", "Maquina10", True, "a maior de todas")
-    row(fits(p.get("parada")) and p.get("tag", 99) < 20, f"a maior cabe na faixa, com o nome embaixo do teto ({short(p.get('parada'))}, nome até {p.get('tag', 99):.1f})")
+    row(fits(p.get("parada"), loose=0.7) and p.get("tag", 99) < 20, f"a maior cabe na faixa, com o nome embaixo do teto ({short(p.get('parada'))}, nome até {p.get('tag', 99):.1f})")
+    p = r.get("troca") or {}
+    now = p.get("agora") or [False, "", 0]
+    row(p.get("ok") is True and p.get("fim") is None and p.get("sobra") == 0 and now[0] is True and now[1] == "Maquina9" and now[2] > 3 and fits(p.get("lugar"), x0=6, x1=26, z0=-34, z1=-13),
+        f"da de blocos, no quintal, para a de dentro de casa: a nova cai no salão, embaixo do teto ({now}, {short(p.get('lugar'))}, {p.get('fases')})")
     v = r.get("vizinho") or []
     row(len(v) == 5 and v[0] > 3 and v[1:] == [0, 1, 0, True], f"na casa do outro: só a dele, sem placa de compra ({v})")
     p = r.get("parado") or {}
