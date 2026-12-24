@@ -284,8 +284,9 @@ local function film(ask: Ask)
 		keep = KEEP,
 		blend = S.Blend,
 		out = S.Out,
-		-- ao vivo a pessoa pode pular para largar tudo: no celular o Pular sai de cima do botão de pulo (no tablet o de pulo já fica mais alto)
-		high = stage.act.Live and UserInputService.TouchEnabled and math.min(view.X, view.Y) <= 500,
+		-- no celular o Pular sai de cima do botão de pulo do Roblox: quem quer pular (ou largar tudo) não pula a cena sem querer (no tablet o de pulo
+		-- já fica mais alto)
+		high = UserInputService.TouchEnabled and math.min(view.X, view.Y) <= 500,
 		skip = function()
 			skipped = true
 			refused[ask.shop] = true
