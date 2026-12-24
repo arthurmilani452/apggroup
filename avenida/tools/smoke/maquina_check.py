@@ -6,7 +6,8 @@ que se mexem, o nome e a renda em cima, a placa de melhorar, a chegada da máqui
     python3 avenida/tools/smoke/maquina_check.py                  # confere
     python3 avenida/tools/smoke/maquina_check.py --dump ui.json   # também grava a árvore de cada tela (o estudo de composição usa)
 
-Os módulos são os de avenida/src (MintFX, MintPanel, BaseSign, BaseNear), com o que só existe na tela de um jogador como dublê. O modelo de
+A máquina aqui está no quintal, com Config.Home.On = false; dentro da casa é o maquina_casa_check. Os módulos são os de avenida/src (MintFX,
+MintPanel, BaseSign, BaseNear), com o que só existe na tela de um jogador como dublê. O modelo de
 cada máquina é um dublê com os nomes e os lugares das peças do modelo do Blender (models.json): a malha só existe depois do envio. Não
 exercitado: o desenho de verdade no Roblox, o som, e como fica num celular de verdade.
 """
@@ -31,6 +32,8 @@ def client_source(name):
     text = screens_check.client_source(name)
     if name in ("MintFX", "BaseSign"):
         text = screens_check.swap(text, 'require(script.Parent:WaitForChild("FX"))', "_G.Tela.FX", name)
+    if name == "MintFX":  # o salão da casa: aqui não há
+        text = screens_check.swap(text, 'require(script.Parent:WaitForChild("HomeInside"))', "_G.Tela.HomeInside", name)
     if name in ("MintFX", "BaseNear"):
         text = screens_check.swap(text, "workspace.CurrentCamera", "_G.Tela.Camera", name)
     return text
@@ -52,6 +55,7 @@ BODY = r"""
 local Look, Formulas = require(Shared.MintLook), require(Shared.Formulas)
 local ok, err = pcall(function()
 	local S, STAGES = Config.FX.Mint, Config.PlotLook.Mint.Stages
+	Config.Home.On = false -- a máquina no quintal, como sempre foi
 	Locale.Set("pt")
 	-- a máquina de uma base, como o PlotBuilder monta: o frame é o da peça Anchor, o modelo é o Stage
 	local function wear(m, at, stage)
@@ -97,6 +101,7 @@ local ok, err = pcall(function()
 	fxFolder.Name, fxFolder.Parent = "FXCheck", Workspace
 	local sounds = {}
 	_G.Tela.FX = { Folder = function() return fxFolder end, Sound = function(name) table.insert(sounds, name) end, Play = function() end }
+	_G.Tela.HomeInside = { Shown = function() return false end, Changed = signal() }
 	local Fx, Near, Panel = require(Client.MintFX), require(Client.BaseNear), require(Client.MintPanel)
 	local function tick() _G.Tela.RunService.PreRender:Fire(1 / 60) task.wait() end
 	local function during(seconds, fn) local from = os.clock() while os.clock() - from < seconds do tick() if fn then fn() end end end

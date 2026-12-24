@@ -141,6 +141,22 @@ def test_solid_bodies_follow_the_drawing_and_fit_the_lot():
         assert u + lo[0] > EDGE and u + hi[0] < PATH, (name, "o desenho no caminho ou no cercado", lo[0], hi[0])
 
 
+def test_inside_the_house_the_drawing_fits_its_band():
+    """Dentro de casa (HomeLayout.Machine) o desenho inteiro cabe na faixa dela, a um palmo da parede, e o nome em cima fica embaixo do teto."""
+    layout = open(os.path.join(SHARED, "HomeLayout.luau"), encoding="utf-8").read()
+    x, z, yaw, scale = map(float, re.search(r"Machine = \{ X = ([-\d.]+), Z = ([-\d.]+), Yaw = ([-\d.]+), Scale = ([-\d.]+) \}", layout).groups())
+    x0, x1, z0, z1 = map(float, re.search(r"\{ X0 = ([-\d.]+), X1 = ([-\d.]+), Z0 = ([-\d.]+), Z1 = ([-\d.]+) \}, -- a máquina de dinheiro", layout).groups())
+    wall, roof = map(float, re.search(r"Room = \{ X0 = [-\d.]+, X1 = ([-\d.]+), .*? H = ([-\d.]+) \}", layout).groups())
+    studs, up = re.search(r"Home = \{.*?Tag = \{ Studs = \{ [-\d.]+, ([-\d.]+) \}, Up = ([-\d.]+)", CONFIG, re.S).groups()
+    assert yaw == 180
+    stats = rows()
+    for name in NAMES:
+        lo, hi = stats[name]["min"], stats[name]["max"]
+        assert x0 < x - scale * hi[0] and x - scale * lo[0] < min(x1, wall) - 0.4, (name, "para os lados")
+        assert z0 < z - scale * hi[2] and z - scale * lo[2] < z1, (name, "para o fundo")
+        assert scale * hi[1] + float(up) + float(studs) / 2 < roof - 2, (name, "o nome no teto")
+
+
 def test_names_in_both_languages():
     for text in (STRINGS[:STRINGS.index("\ten = {")], STRINGS[STRINGS.index("\ten = {"):]):
         names = dict(re.findall(r'MINT_NAME_(\d+) = "([^"]+)"', text))

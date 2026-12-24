@@ -111,6 +111,79 @@ return function(t)
 			end
 		end
 	end
+	-- a placa de melhorar, em pé na frente dela, meio de lado: na faixa, sem cortar o corpo nem o monte de nenhuma das 15
+	local sign, spot = Config.FX.Mint.Home.Sign, L.Machine
+	t.eq(spot.Yaw, 180, "as contas da placa são para a máquina virada para o caminho do meio")
+	local mid, turn = { spot.X - sign.X, spot.Z - sign.Z }, math.rad(sign.Turn + 180)
+	local wide, deep = { -math.cos(turn), math.sin(turn) }, { -math.sin(turn), -math.cos(turn) } -- o lado e o fundo dela no salão
+	local halfW, halfD = sign.W / 2 + 0.2, 0.25
+	local spanX, spanZ = math.abs(wide[1]) * halfW + math.abs(deep[1]) * halfD, math.abs(wide[2]) * halfW + math.abs(deep[2]) * halfD
+	t.check(mid[1] - spanX > band.X0 - 0.01 and mid[1] + spanX < band.X1 and mid[2] - spanZ > band.Z0 and mid[2] + spanZ < band.Z1 + 0.01, "a placa na faixa da máquina")
+	t.check(-deep[1] < -0.5 and -deep[2] > 0.5, "olhando o caminho do meio e a porta")
+	for n, look in Config.PlotLook.Mint.Stages do
+		for k, b in R.Machine(look.Bodies) do
+			local cx, cz, hx, hz = (b[1] + b[2]) / 2 - mid[1], (b[5] + b[6]) / 2 - mid[2], (b[2] - b[1]) / 2, (b[6] - b[5]) / 2
+			local apart = math.abs(cx) > hx + spanX or math.abs(cz) > hz + spanZ
+			for _, axis in { { wide, halfW }, { deep, halfD } } do
+				local way = axis[1] :: { number }
+				apart = apart or math.abs(cx * way[1] + cz * way[2]) > hx * math.abs(way[1]) + hz * math.abs(way[2]) + (axis[2] :: number)
+			end
+			t.check(apart, "a placa não corta a máquina " .. n .. ", caixa " .. k)
+		end
+	end
+	-- ninguém fica preso atrás dela: de qualquer canto livre da faixa se anda até o caminho do meio, com cada uma das 15 e os móveis de cada nível
+	local function pocket(level: number, bodies: { { number } }): string?
+		local walls, body, step = R.Machine(bodies), 1, 0.5
+		for _, b in R.Solids(level) do
+			if b.Name == "Solid" then
+				table.insert(walls, { b.At[1] - b.Size[1] / 2, b.At[1] + b.Size[1] / 2, 0, b.At[2] + b.Size[2] / 2, b.At[3] - b.Size[3] / 2, b.At[3] + b.Size[3] / 2 })
+			end
+		end
+		local x0, z0 = 8, L.Room.Z0 + body
+		local wide, deep = math.floor((L.Room.X1 - body - x0) / step), math.floor((L.Room.Z1 - body - z0) / step)
+		local function free(i: number, j: number): boolean
+			local x, z = x0 + i * step, z0 + j * step
+			for _, b in walls do
+				if b[4] > 1.2 and x > b[1] - body and x < b[2] + body and z > b[5] - body and z < b[6] + body then -- mais baixo que isso se sobe andando
+					return false
+				end
+			end
+			return true
+		end
+		local reached, queue = {}, {}
+		local function visit(i: number, j: number)
+			local key = i * 1000 + j
+			if i >= 0 and i <= wide and j >= 0 and j <= deep and not reached[key] and free(i, j) then
+				reached[key] = true
+				table.insert(queue, key)
+			end
+		end
+		visit(0, math.floor((-24 - z0) / step)) -- o caminho do meio, na altura dela
+		while #queue > 0 do
+			local key = table.remove(queue) :: number
+			local i, j = key // 1000, key % 1000
+			visit(i + 1, j)
+			visit(i - 1, j)
+			visit(i, j + 1)
+			visit(i, j - 1)
+		end
+		for i = 0, wide do
+			for j = 0, deep do
+				local x, z = x0 + i * step, z0 + j * step
+				if x >= band.X0 and z >= band.Z0 and z <= band.Z1 and not reached[i * 1000 + j] and free(i, j) then
+					return `{x}, {z}`
+				end
+			end
+		end
+		return nil
+	end
+	for level = 1, L.Levels do
+		for n, look in Config.PlotLook.Mint.Stages do
+			t.eq(pocket(level, look.Bodies), nil, `casa {level}, máquina {n}: um canto sem saída`)
+		end
+	end
+	t.check(pocket(1, { { -10, 3, -6, 6, 9 }, { -8, 3, 6, 9.5, 9 }, { -8, 3, -9.5, -6, 9 } }) == nil and pocket(1, { { -5, 3, -9.8, 9.8, 9 }, { -10.3, -5, 8, 9.8, 9 }, { -10.3, -5, -9.8, -8, 9 } }) ~= nil,
+		"o teste acha um canto fechado")
 	local first = R.Machine(Config.PlotLook.Mint.Stages[1].Bodies)
 	t.check(first[2][1] < first[1][1], "o monte de notas do lado do caminho do meio")
 	t.check(R.InHouse(1, 0, 3, -5) and not R.InHouse(1, 0, 3, 2) and not R.InHouse(1, 40, 3, -5) and not R.InHouse(1, 0, 40, -5), "dentro da casinha")
