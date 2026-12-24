@@ -103,6 +103,7 @@ local ok, err = xpcall(function()
 	local gave, alarms, told, events, eventFn, robbed = {}, {}, {}, {}, nil, 0
 	local Hacker, Loot
 	Config.Loot.LegendaryChance = 1 -- só no teste: sai em todas
+	Config.Loot.Shine.Ouro.Chance, Config.Loot.Shine.ArcoIris.Chance = 0, 0 -- só no teste: nenhum nasce dourado (pagaria 2,5 ou 6 vezes), para conferir o preço
 	local Registry = require(GameFolder.Registry)
 	Registry.RateLimit = require(GameFolder.RateLimit)
 	Registry.ShopStock = { Round = function() return 77 end, OnRound = function() end }
