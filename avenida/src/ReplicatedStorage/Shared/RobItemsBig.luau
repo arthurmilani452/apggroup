@@ -34,7 +34,8 @@ Acts.Smash = {
 	Enter = { -- brota atrás do item, sobe demais, desce e amassa a cara no vidro, com as duas mãos espalmadas
 		Length = 0.5,
 		Keys = {
-			{ T = 0, Fit = 1, Item = { "S", 0, 0, 0, 0, 180, 0 } },
+			{ T = 0, Fit = 1, Item = { "C", 0, 0, 0, 0, 180, 0 } },
+			{ T = 0.16, Ease = "Out", Item = { "S", 0, 0, 0, 0, 180, 0 } },
 			{ T = 0.05, Ease = "Out", Mark = "Home", Root = { -14, 0, 0, 0, -0.75, 0 }, Waist = { -20, 0, 0 }, Neck = { 18, 0, 0 }, R = { "B", 1.4, -0.8, 0.7 }, L = { "B", -1.4, -0.8, 0.7 } },
 			{ T = 0.31, Ease = "Out", Arc = 0.4, Mark = { 0, 0, -3.1, 180 }, Root = { 4, 0, 0, 0, -0.25, 0.1 }, Waist = { 2, 0, 0 }, Neck = { 0, 0, 0 }, L = { "C", 1.25, 4.4, -2.3 }, R = { "C", -1.25, 4.4, -2.3 },
 				RF = { "M", 0.72, 0, -0.72 }, LF = { "M", -0.72, 0, -0.72 } },
@@ -285,7 +286,7 @@ Acts.Swap = {
 	Enter = {
 		Length = 1.15,
 		Keys = {
-			{ T = 0, Prop = { "R", 0, -1.1, 0, 0, 0, 0, 0.8 } },
+			{ T = 0, Mark = { 1.5, -4, -5.2, 236 }, Prop = { "R", 0, -1.1, 0, 0, 0, 0, 0.8 } },
 			-- mostra o saco para nós: joga para cima e pega, do tamanho do item que está ali do lado
 			{ T = 0.1, Ease = "Out", Mark = { 1, -4, -4.9, 252 }, Root = { -2, 0, 0, 0, -0.35, 0 }, Waist = { -4, 12, 0 }, Neck = { 2, 18, 6 }, R = { "B", 1.25, 0.7, -0.95 }, L = { "B", -1.55, -0.75, -0.25 }, RF = { "M", 0.6, 0, 0.1 }, LF = { "M", -0.6, 0, -0.1 }, Prop = { "R", 0, 0.12, 0, 0, 0, 0, 0.8 } },
 			{ T = 0.2, Ease = "Out", Root = { 0, 0, 0, 0, -0.15, 0 }, Neck = { 10, 24, 10 }, R = { "B", 1.25, 0.8, -0.95 }, Prop = { "R", 0, 0.85, 0, 0, 90, 20, 0.8 } },
@@ -379,16 +380,16 @@ Acts.Swap = {
 		},
 		Beats = { { 0.02, "Bang", 1.25, { 1.7, 3.0, -2.3 } }, { 0.1, "Sweat", 1 }, { 0.54, "Burst", 1.3, { 0.2, 2.2, -1.9 } }, { 1.24, "Step", 1.3 }, { 1.62, "Sweat", 0.6 }, { 1.86, "Hop", 0.4 }, { 2.14, "Step", 0.8 } },
 	},
-	Leave = {
-		Length = 0.4,
+	Leave = { -- o troféu nas costas; a volta é num corte, porque a pessoa pode estar do outro lado do pedestal
+		Length = 0.42,
 		Keys = {
 			{ T = 0.005, Ease = "Hold", Prop = false, Glory = 0 },
 			{ T = 0.13, Ease = "In", Item = { "B", 0, 1.6, 0.9 }, Fit = 1.5, R = { "B", 1.2, 1.6, 0.2 }, L = { "B", -1.2, 1.6, 0.2 }, Waist = { 0, 0, 0 }, Neck = { 0, 0, 0 } },
 			{ T = 0.14, Ease = "Hold", Item = false },
-			{ T = 0.32, Ease = "InOut", Arc = 0.4, Mark = "Home", R = { "B", 1.5, -0.2, -0.6 }, L = { "B", -1.5, -0.2, -0.6 }, RF = { "M", 0.5, 0, 0 }, LF = { "M", -0.5, 0, 0 } },
-			{ T = 0.4, Ease = "Out", Root = { 0, 0, 0 }, Waist = { 0, 0, 0 }, Neck = { 0, 0, 0 }, R = { "B", 1.5, -1, -0.3 }, L = { "B", -1.5, -1, -0.3 } },
+			{ T = 0.17, Ease = "Hold", Mark = "Home", Root = { -8, 0, 0, 0, -0.6, 0 }, Waist = { -8, 0, 0 }, Neck = { 10, 0, 0 }, R = { "B", 1.5, 0, -0.6 }, L = { "B", -1.5, 0, -0.6 }, RF = { "M", 0.7, 0, -0.2 }, LF = { "M", -0.7, 0, 0.2 } },
+			{ T = 0.42, Ease = "Out", Root = { 0, 0, 0 }, Waist = { 0, 0, 0 }, Neck = { 0, 0, 0 }, R = { "B", 1.5, -1, -0.3 }, L = { "B", -1.5, -1, -0.3 }, RF = { "M", 0.5, 0, 0 }, LF = { "M", -0.5, 0, 0 } },
 		},
-		Beats = { { 0.32, "Step", 0.6 } },
+		Beats = { { 0.17, "Step", 0.7 } },
 	},
 	Shots = {
 		-- de frente para a cara dele, com a vitrine ao lado: o saco e o item na mesma foto
@@ -408,7 +409,8 @@ Acts.Swap = {
 		{ Phase = "Grab", From = 0.449, To = 0.7427, A = { Pos = { 1.8, -0.6, -12.4 }, Look = { -0.3, -1.7, -5.6 }, Fov = 54, Roll = -4 }, B = { Pos = { 0.6, -1.9, -12.2 }, Look = { -0.4, -2.0, -6.6 }, Fov = 44, Roll = 1 }, Ease = "Out" },
 		-- o troféu
 		{ Phase = "Grab", From = 0.7427, To = 1, A = { Pos = { -1.8, -1.0, -12.4 }, Look = { 0, 1.3, -5.0 }, Fov = 54, Roll = -4 }, B = { Pos = { -0.7, -0.6, -11.9 }, Look = { 0, 1.45, -5.0 }, Fov = 53, Roll = 0 }, Ease = "Out" },
-		{ Phase = "Leave", A = { Pos = { 4.2, 1.6, -10.9 }, Look = { 0.3, 0.1, -4.8 }, Fov = 58 }, B = { Pos = { 4.9, 2, -11.4 }, Look = { 0.5, -0.2, -4.4 }, Fov = 62 } },
+		{ Phase = "Leave", From = 0, To = 0.4048, A = { Pos = { -0.7, -0.6, -11.9 }, Look = { 0, 1.45, -5.0 }, Fov = 53 }, B = { Pos = { -0.4, -0.4, -12.2 }, Look = { 0, 1.4, -5.0 }, Fov = 56 } },
+		{ Phase = "Leave", From = 0.4048, To = 1, A = { Pos = { 4.4, 1.8, -11 }, Look = { 0.3, -0.4, -4.2 }, Fov = 58 }, B = { Pos = { 4.9, 2.2, -11.4 }, Look = { 0.3, -0.6, -3.8 }, Fov = 60 }, Ease = "Out" },
 	},
 }
 
