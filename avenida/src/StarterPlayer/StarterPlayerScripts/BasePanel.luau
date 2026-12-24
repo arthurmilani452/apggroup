@@ -81,7 +81,8 @@ local function gives(kind: string, level: number): string
 	elseif kind == "Fence" then
 		return tostring(Config.Fence[level].Gate)
 	elseif kind == "Farm" then
-		return "$" .. PanelKit.Money(Formulas.FarmIncome(level)):sub(2) .. "/s"
+		local bonus = if type(latest) == "table" and type(latest.Bonus) == "table" then tonumber(latest.Bonus.Farm) or 1 else 1 -- o bônus dele (Game/Bonus)
+		return "$" .. PanelKit.Money(Formulas.FarmIncome(level) * bonus):sub(2) .. "/s"
 	elseif kind == "Treadmill" then
 		return if level > 0 then rateText(TreadmillRules.Rate(level)) .. "×" else "0"
 	end

@@ -310,6 +310,9 @@ Config.PlotLook = {
 ---------------------------------------------------------------------
 -- ECONOMIA (GDD 5.3)
 ---------------------------------------------------------------------
+-- o dinheiro a mais (Game/Bonus): o renascer, o passe e os eventos se multiplicam, no máximo até aqui
+Config.Bonus = { Max = 10 }
+
 Config.Economy = {
 	FarmTick = 1, -- de quanto em quanto tempo a farm soma no cofre (s)
 	PushRate = 4, -- máximo de State por segundo por jogador

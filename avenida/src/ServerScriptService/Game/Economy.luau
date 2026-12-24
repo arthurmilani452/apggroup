@@ -43,8 +43,18 @@ local function rootOf(player: Player): BasePart?
 	return nil
 end
 
-local function capOf(data: any): number
-	return Formulas.VaultCap(data.House or 1, data.Farm or 1)
+-- quantas vezes mais a máquina dele imprime (Game/Bonus)
+local function farmBonus(player: Player): number
+	return if Registry.Bonus then Registry.Bonus.Of(player, "Farm") else 1
+end
+
+-- o cofre é contado em minutos da máquina: rende o dobro, cabe o dobro
+local function capOf(player: Player, data: any): number
+	return math.floor(Formulas.VaultCap(data.House or 1, data.Farm or 1) * farmBonus(player) + 0.5)
+end
+
+local function incomeOf(player: Player, data: any): number
+	return Formulas.FarmIncome(data.Farm) * farmBonus(player)
 end
 
 ---------------------------------------------------------------------
@@ -80,8 +90,9 @@ function Economy.Snapshot(player: Player): any
 	return {
 		Wallet = data.Wallet,
 		Vault = math.floor(data.Vault),
-		VaultCap = capOf(data),
-		Income = Formulas.FarmIncome(data.Farm),
+		VaultCap = capOf(player, data),
+		Income = incomeOf(player, data),
+		Bonus = { Rob = if Registry.Bonus then Registry.Bonus.Of(player, "Rob") else 1, Farm = farmBonus(player) }, -- quantas vezes mais ele ganha
 		House = data.House,
 		Fence = data.Fence,
 		Farm = data.Farm,
@@ -193,7 +204,7 @@ function Economy.AddVault(player: Player, amount: number): number
 	if not data or not isNumber(amount) or amount <= 0 then
 		return 0
 	end
-	local cap = capOf(data)
+	local cap = capOf(player, data)
 	if data.Vault >= cap then
 		return 0
 	end
@@ -340,7 +351,7 @@ function Economy.OnLoaded(player: Player)
 	local now = os.time()
 	local lastSeen = tonumber(data.LastSeen) or 0
 	local before = data.Vault
-	data.Vault = Formulas.OfflineVault(data.Vault, Formulas.FarmIncome(data.Farm), capOf(data), lastSeen, now)
+	data.Vault = Formulas.OfflineVault(data.Vault, incomeOf(player, data), capOf(player, data), lastSeen, now)
 	earned(player, data.Vault - before)
 	data.LastSeen = now
 	loaded[player] = true
@@ -353,10 +364,10 @@ local function farmTick()
 		local ok, err = pcall(function()
 			local data = dataOf(player)
 			if data and type(data.Vault) == "number" then
-				local cap = capOf(data)
+				local cap = capOf(player, data)
 				if data.Vault < cap then
 					local before = data.Vault
-					data.Vault = math.min(cap, data.Vault + Formulas.FarmIncome(data.Farm) * Config.Economy.FarmTick)
+					data.Vault = math.min(cap, data.Vault + incomeOf(player, data) * Config.Economy.FarmTick)
 					earned(player, data.Vault - before)
 					Economy.Push(player)
 				end
