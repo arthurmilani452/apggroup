@@ -27,6 +27,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Fuga",
            # o helicóptero da polícia (a cena de abertura)
            "Helicoptero",
+           # o carro-forte de cada 10 minutos
+           "CarroForte",
            # o painel do ranking e a coroa do primeiro lugar
            "Ranking",
            # as cinco lojinhas novas (parte D da noite): telhados e fachadas, itens, móveis
