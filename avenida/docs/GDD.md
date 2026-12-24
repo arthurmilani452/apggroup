@@ -325,7 +325,7 @@ A cada **10 minutos**, pelo relógio do servidor, um carro-forte sai do portão 
 | 10 | Bazuca de Grana | área (raio 12) | 140 | 120 | 3,0 s | nocauteia em área | $250M + Planta (Museu) | depois |
 
 - Compra no **Ferro-Velho** da praça. A Planta é consumida na compra.
-- Todas as armas compradas ficam com o jogador para sempre e aparecem na barra de ferramentas.
+- Todas as armas compradas ficam com o jogador para sempre, penduradas no cinto do ladrão, embaixo da tela.
 - O Soco é a mão vazia: clicar sem ferramenta equipada dá soco **(decisão minha)**.
 
 ### 9.2 Estrelas
