@@ -201,8 +201,8 @@ return function(t: any)
 		T.eq(Look.HopSide(1.5, -0.7), -1)
 		T.eq(Look.HopSide(1.5, 0), 1)
 		T.eq(Look.HopSide(-1.5, 0), -1)
-		T.eq(Look.HopSide(0, 0), -1) -- no meio: longe da placa, que fica no +Z
-		T.ok(FX.Sign.Z > 0, "a placa fica no +Z")
+		T.eq(Look.HopSide(0, 0), 1) -- no meio: longe da placa, que fica no -Z (o lado do caminho do portão)
+		T.ok(FX.Sign.Z < 0, "a placa fica no -Z")
 		local far = FX.Hop.Speed * FX.Hop.Time
 		T.ok(far > belt.Half + 1.5 and far < 8, "cai fora da lona, sem ir longe: " .. far)
 	end)

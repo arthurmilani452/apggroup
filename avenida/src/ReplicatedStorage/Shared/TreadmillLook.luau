@@ -181,7 +181,10 @@ function TreadmillLook.HopSide(z: number, side: number): number
 	if math.abs(side) >= FX.Rest then
 		return math.sign(side)
 	end
-	return if z > FX.Hop.Middle then 1 else -1
+	if math.abs(z) > FX.Hop.Middle then
+		return math.sign(z)
+	end
+	return if FX.Sign.Z > 0 then -1 else 1
 end
 
 function TreadmillLook.Turn(angle: number, dt: number): number
