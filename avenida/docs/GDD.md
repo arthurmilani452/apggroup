@@ -239,6 +239,16 @@ São personagens do jogo controlados pelo servidor, não jogadores.
 
 Na velocidade inicial (16), o jogador sem malote empata com os mais rápidos e perde para eles com malote. Por isso as armas e a velocidade importam.
 
+### 7.4 Polícia
+Patrulha as zonas 2 a 5 (1, 2, 2 e 2 policiais). Nunca entra na zona 1, na praça nem nas bases, e não persegue quem está no tutorial. Persegue quem carrega malote, item ou dinheiro de invasão. Velocidade 13, 15, 17 e 19; cassetete de 12 de fôlego a cada 1,2 s; desiste depois de 15 s sem chegar perto. Os números ficam em `Config.Police`.
+
+- **O bote.** Ele apita, mostra um "!" e agacha por 0,45 s; então se joga em linha reta para onde a pessoa iria seguindo em frente. Quem muda de direção ou pula desvia, e ele fica 2 s de cara no chão. Se pegar, a pessoa tropeça por 0,9 s, sem perder fôlego nem malote. Um bote por vez em cada pessoa.
+- **QUASE!** Quem escapa por pouco ganha um instante de câmera lenta e corre 25% mais por 1 s.
+- **O cerco.** Com dois atrás da mesma pessoa, um persegue e o outro corta o caminho para sair na frente.
+- **A viatura.** Depois de 12 s de perseguição (5 s com item Épico, Lendário ou golpe grande), a viatura do posto atravessa a rua lá na frente por 10 s e volta para a vaga. Dá para passar pela calçada ou por cima do capô. O teto dela fica na altura da cabeça do boneco (13,5 studs de comprimento).
+- **A turma.** Soldado Novato, Sargento Coxinha, Cabo Magrela, Cabo Lurdinha e Tenente Bigode, cada um com o seu corpo e as suas falas. Quem desiste para com as mãos no joelho, bufando.
+- **A tela.** Quanto mais perto ele está, mais a beirada bate em azul e vermelho. Uma sirene pequena com seta mostra de que lado ele vem quando está fora da tela.
+
 ---
 
 ## 8. O malote

@@ -132,6 +132,9 @@ return function(t)
 	t.check(bx == 530 and bz == 4, "parado no lugar")
 	local sx, sz, side = M.Cut(565, 6, runner, 15, 3, 1)
 	t.eq(side, "side", "atrás dela: corre ao lado")
+	-- mesmo encostado nela, quem ficou para trás não entra na linha do outro (era assim que os dois corriam juntos)
+	t.eq(select(3, M.Cut(550, 6, runner, 15, 3, 1)), "side", "5 studs atrás: ainda ao lado")
+	t.eq(select(3, M.Cut(547, 12, runner, 15, 3, 1)), "direct", "ombro a ombro: vai nela")
 	t.check(sx < runner.X and math.abs(sz - runner.Z) >= C.Side - 0.1, "adiantado e aberto para o lado")
 	local other = select(2, M.Cut(565, 6, runner, 15, 3, -1))
 	t.check((other - runner.Z) * (sz - runner.Z) < 0, "o número dele escolhe o lado quando está bem atrás")
@@ -156,7 +159,7 @@ return function(t)
 	t.check(M.WantsCar(V.Rich, true) and not M.WantsCar(V.Rich - 0.1, true), "malote valioso chama antes")
 	for zone = 2, 5 do
 		local x0 = Config.Map.AvenueStartX + Config.Map.ZoneLength * (zone - 1)
-		for _, park in { { X = x0 + 60, Z = 14.87, Yaw = 90 }, { X = x0 + 150, Z = -14.87, Yaw = 270 } } do
+		for _, park in { { X = x0 + 60, Z = 14.11, Yaw = 90 }, { X = x0 + 150, Z = -14.11, Yaw = 270 } } do
 			local found = 0
 			for px = 20, 190, 10 do
 				local prey = { X = x0 + px, Z = 8, VX = -(R.Speed(zone) + 0.1), VZ = 0 }
@@ -164,7 +167,7 @@ return function(t)
 					found += 1
 					t.check(spot.X < prey.X and spot.X > x0, "na frente dela, na mesma zona")
 					t.check(math.abs(spot.Z) <= V.Mid, "no meio da pista: sobra passagem dos dois lados")
-					local free = Config.Map.AvenueWidth / 2 - math.abs(spot.Z) - 9.89 / 2
+					local free = Config.Map.AvenueWidth / 2 - math.abs(spot.Z) - 9.3 * Config.Police.Post.Scale / 2
 					t.check(free >= 7, ("sobra pelo menos 7 studs de pista de cada lado, fora a calçada (%.1f)"):format(free))
 					local plan = M.CarPlan(park, spot)
 					local reach = (prey.X - spot.X) / math.abs(prey.VX)

@@ -229,7 +229,7 @@ end
 -- A viatura
 ---------------------------------------------------------------------
 
-type Car = { rest: { [BasePart]: CFrame }, ride: RBXScriptConnection? }
+type Car = { rest: { [BasePart]: CFrame }, ride: RBXScriptConnection?, siren: Sound? }
 local cars: { [Model]: Car } = {}
 
 local function spotOf(model: Model, name: string): PoliceMoves.Spot
@@ -243,6 +243,18 @@ local function frame(x: number, z: number, yaw: number): CFrame
 	return CFrame.new(x, 0, z) * CFrame.Angles(0, math.rad(yaw), 0)
 end
 
+-- o passeio acaba (ou outro começa por cima): o laço para e a sirene some junto
+local function hush(car: Car)
+	if car.ride then
+		car.ride:Disconnect()
+		car.ride = nil
+	end
+	if car.siren then
+		car.siren:Destroy()
+		car.siren = nil
+	end
+end
+
 local function ride(model: Model, car: Car)
 	local started = tonumber(model:GetAttribute("RideAt"))
 	if not started then
@@ -252,19 +264,17 @@ local function ride(model: Model, car: Car)
 	if Workspace:GetServerTimeNow() - started >= plan.Home then
 		return -- chegou agora e ela já voltou
 	end
-	if car.ride then
-		car.ride:Disconnect()
-	end
+	hush(car)
 	-- onde cada peça fica no carro parado (o servidor nunca as move: quem chegou no meio também acha a vaga)
 	local home = frame(plan.Park.X, plan.Park.Z, plan.Park.Yaw):Inverse()
-	local siren: Sound? = nil
+	local k = P.Post.Scale -- a poeira sai das rodas de trás, no tamanho do carro
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") and part.Name ~= "Hitbox" then
 			if not car.rest[part] then
 				car.rest[part] = part.CFrame
 			end
-			if not siren then
-				siren = FX.Loop("Siren", part)
+			if not car.siren then
+				car.siren = FX.Loop("Siren", part)
 			end
 		end
 	end
@@ -285,17 +295,11 @@ local function ride(model: Model, car: Car)
 		if math.abs(push) > 0.25 and t >= puffAt then
 			puffAt = t + 0.07
 			for _, side in { -1.9, 1.9 } do
-				FX.Puff(at * CFrame.new(side, 0.4, -3.4) * UP, X.Dust, 0.25)
+				FX.Puff(at * CFrame.new(side * k, 0.4, -3 * k) * UP, X.Dust, 0.25)
 			end
 		end
 		if over then
-			if car.ride then
-				car.ride:Disconnect()
-				car.ride = nil
-			end
-			if siren then
-				siren:Destroy()
-			end
+			hush(car)
 		end
 	end)
 end
@@ -304,7 +308,7 @@ local function watchCar(model: Instance)
 	if not (model:IsA("Model") and string.match(model.Name, "^Viatura_%d+$")) or cars[model] then
 		return
 	end
-	local car: Car = { rest = {}, ride = nil }
+	local car: Car = { rest = {}, ride = nil, siren = nil }
 	cars[model] = car
 	model:GetAttributeChangedSignal("RideAt"):Connect(function()
 		ride(model, car)

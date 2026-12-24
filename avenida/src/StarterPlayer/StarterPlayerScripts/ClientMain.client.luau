@@ -161,6 +161,7 @@ local function chasePart(name: string): any
 	return { Start = function() end, On = function() end }
 end
 local PoliceFX = chasePart("PoliceFX")
+local ChaseScreen = chasePart("ChaseScreen")
 -- Segurando E com cara de filme (parte D, Task 8): braços, gaveta, notas, anel e tchaching; puro enfeite: se o módulo falhar ao
 -- carregar, o roubo segue sem ele
 local robberyLoaded, RobberyFX = pcall(function()
@@ -789,6 +790,7 @@ for name, start in
 		BodyAnim = BodyAnim.Start,
 		EscapeFX = EscapeFX.Start,
 		PoliceFX = PoliceFX.Start,
+		ChaseScreen = ChaseScreen.Start,
 		RobberyFX = RobberyFX.Start,
 		SoundFX = SoundFX.Start,
 		TreadmillFX = TreadmillFX.Start,

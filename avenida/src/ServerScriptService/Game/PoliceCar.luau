@@ -10,7 +10,7 @@
 	atropela ninguém (em movimento não colide) e só fecha a rua quando não há ninguém dentro dela.
 	  PoliceCar.Init(folder)                    acha as viaturas
 	  PoliceCar.Step(chased, trackOf, now)      a cada passo da IA: chased = { [player] = true }, trackOf(userId) = { X, Z, VX, VZ }
-	  PoliceCar.Send(zone, spot, now)           manda já (a conferência usa); false = não deu
+	  PoliceCar.Fits(zone, spot)                o caminho e o lugar estão livres agora?
 	  PoliceCar.State(zone)                     "home" | "go" | "stay" | "back" e a Hitbox
 ]]
 
@@ -29,7 +29,7 @@ local V = Config.Police.Car
 local FORGET = 3 -- (s) sem ninguém atrás por mais que isso, a perseguição seguinte é outra
 local RETRY = 4 -- (s) nenhum lugar livre: tenta de novo depois
 local TRIES = 5 -- lugares conferidos por vez
-local LOW, HIGH = 1, 3.6 -- (studs) a faixa de altura que precisa estar livre: acima da faixa de pedestre e do meio-fio
+local LOW, HIGH = 1, 6.2 -- (studs) a faixa de altura que precisa estar livre: acima da faixa de pedestre e do meio-fio, até o giroflex
 
 type Spot = PoliceMoves.Spot
 type Car = { model: Model, hitbox: BasePart, home: CFrame, park: Spot, plan: any?, start: number, rest: number, solid: boolean }
@@ -161,17 +161,9 @@ local function depart(car: Car, plan: any, now: number)
 	model:SetAttribute("RideAt", Workspace:GetServerTimeNow())
 end
 
-function PoliceCar.Send(zone: number, spot: Spot, now: number): boolean
+function PoliceCar.Fits(zone: number, spot: Spot): boolean
 	local car = cars[zone]
-	if not car or car.plan or car.model.Parent == nil then
-		return false
-	end
-	local plan = PoliceMoves.CarPlan(car.park, spot)
-	if not pathClear(car, plan, skip()) then
-		return false
-	end
-	depart(car, plan, now)
-	return true
+	return car ~= nil and pathClear(car, PoliceMoves.CarPlan(car.park, spot), skip())
 end
 
 local function drive(car: Car, now: number)
@@ -204,6 +196,12 @@ end
 -- Quando chamar
 ---------------------------------------------------------------------
 
+-- o carro-forte na avenida (Game/Armored) passa pelo mesmo lugar: enquanto ele não vai embora, a viatura não sai da vaga
+local function truckAround(): boolean
+	local truck = Registry.Armored
+	return truck ~= nil and truck.Busy ~= nil and truck.Busy()
+end
+
 local function rich(player: any): boolean
 	local carry = Registry.Carry
 	if not carry then
@@ -228,7 +226,7 @@ function PoliceCar.Step(chased: { [any]: boolean }, trackOf: (number) -> any?, n
 		local t = trackOf(id)
 		local zone = if t then PoliceRules.ZoneAt(t.X, t.Z) else nil
 		local car = if zone then cars[zone] else nil
-		if car and not car.plan and car.solid and now >= car.rest and PoliceMoves.WantsCar(now - c.Since, rich(player)) then
+		if car and not car.plan and car.solid and now >= car.rest and PoliceMoves.WantsCar(now - c.Since, rich(player)) and not truckAround() then
 			local params = skip()
 			car.rest = now + RETRY
 			for k, spot in PoliceMoves.CarSpots(car.park, t, zone) do

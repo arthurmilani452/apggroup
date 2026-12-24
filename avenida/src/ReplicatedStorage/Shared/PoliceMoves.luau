@@ -162,8 +162,8 @@ function PoliceMoves.Cut(ox: number, oz: number, t: Aim, speed: number, zone: nu
 	local along = rx * dx + rz * dz
 	if along > 0 and dist <= C.Brace then
 		return ox, oz, "brace" -- ela vem vindo: para no caminho, de braços abertos
-	elseif dist <= C.Direct then
-		return t.X, t.Z, "direct" -- passou raspando: vai atrás
+	elseif dist <= C.Direct and along > -C.Beside then
+		return t.X, t.Z, "direct" -- passou raspando: vai nela
 	elseif along > 0 then
 		-- ele está na frente dela: vai para onde ela vai passar, um pouco adiante
 		local meet = math.min(PoliceMoves.Meet(ox, oz, t.X, t.Z, t.VX, t.VZ, speed) or C.Lead, C.Lead)

@@ -712,7 +712,7 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 		o.attackerId = nil
 	end
 	-- dormir (C-5): sem jogador por perto e sem nada a fazer, volta ao posto e para
-	if not awakeZones[o.zone] and not alarm and not hasAttacker and o.targetId == nil then
+	if not awakeZones[o.zone] and not alarm and not hasAttacker and o.targetId == nil and o.pantUntil == nil then
 		if o.model:GetAttribute("Chasing") == true then
 			o.model:SetAttribute("Chasing", false)
 		end
