@@ -86,10 +86,10 @@ A casa dá as **vagas de pistão** e o **tamanho do cofre**. O tamanho do cofre 
 |---|---|---|---|---|
 | 1 | Barraco | 1 | 5 min | grátis |
 | 2 | Casa de Madeira | 2 | 10 min | $2K |
-| 3 | Casa de Tijolo | 3 | 15 min | $25K |
-| 4 | Sobrado | 4 | 20 min | $250K |
-| 5 | Mansão (depois) | 5 | 30 min | $2,5M |
-| 6 | Bunker de Luxo (depois) | 6 | 45 min | $25M |
+| 3 | Casa de Tijolo | 3 | 15 min | $60K |
+| 4 | Sobrado | 4 | 20 min | $2M |
+| 5 | Mansão (depois) | 5 | 30 min | $20M |
+| 6 | Bunker de Luxo (depois) | 6 | 45 min | $200M |
 
 A casa tem **uma porta**, que é por onde se entra. O **cofre** fica lá dentro. O visual muda a cada nível: maior, outro material, segundo andar no 4.
 
@@ -100,10 +100,10 @@ O cercado rodeia o terreno e tem **um portão** na frente.
 |---|---|---|---|
 | 0 | Sem cerca | — | — |
 | 1 | Cerca de Madeira (3 studs de altura: dá para pular) | 100 | $1K |
-| 2 | Alambrado (12 studs: não dá para pular) | 250 | $15K |
-| 3 | Muro de Tijolo | 600 | $150K |
-| 4 | Muro com Arame (depois) | 1.500 | $1,5M |
-| 5 | Muro Elétrico (depois): empurra quem encosta | 4.000 | $15M |
+| 2 | Alambrado (12 studs: não dá para pular) | 250 | $40K |
+| 3 | Muro de Tijolo | 600 | $1,2M |
+| 4 | Muro com Arame (depois) | 1.500 | $12M |
+| 5 | Muro Elétrico (depois): empurra quem encosta | 4.000 | $100M |
 
 - O dono passa pelo portão nos dois sentidos. Para os outros, o portão é sólido para **entrar**, mas quem já está dentro do terreno **sai** por ele a qualquer momento. O portão nunca prende ninguém **(decisão minha)**.
 - O portão perde vida com golpes de arma. O Pé de Cabra causa 3x de dano em portão.
@@ -115,17 +115,17 @@ O cercado rodeia o terreno e tem **um portão** na frente.
 Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lotar. Cofre cheio = a farm para.
 
 - **Renda** do nível N = `2 × 1,6^(N−1)` por segundo.
-- **Custo** para chegar ao nível N = `100 × 1,9^(N−2)`.
+- **Custo** para chegar em cada nível: a tabela `Config.Farm.Costs` (umas 3 vezes o anterior). Os três primeiros saem nos primeiros 10 minutos; o nível 10 leva umas 4 horas (conta minha, em `decisoes-e-pendencias.md`).
 - No teste a farm vai até o nível 10. No jogo completo vai até o 20.
 - Visual: 1 máquina no nível 1, 2 no 5, 3 no 10, 4 no 15 e 5 mais a Impressora Dourada no 20.
 
 | Nível | Renda | Custo para chegar |
 |---|---|---|
 | 1 | $2/s | grátis |
-| 5 | $13/s | $686 |
-| 10 | $137/s | $17K |
-| 15 | $1,4K/s | $420K |
-| 20 | $15K/s | $10,4M |
+| 5 | $13/s | $3K |
+| 10 | $137/s | $850K |
+| 15 | $1,4K/s | depois |
+| 20 | $15K/s | depois |
 
 **Cofre e carteira**
 - O dinheiro do **cofre** pode ser roubado. O dinheiro da **carteira** não.
@@ -142,8 +142,8 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 |---|---|---|---|
 | Ferro | 1 | Ferro-Velho, $3K | sim |
 | Aço | 2 | Ferro-Velho, $40K, ou cai nos Eletrônicos | sim |
-| Blindado | 3 | Ferro-Velho, $500K (no jogo completo também cai no Banco) | sim |
-| Titânio | 4 | Ferro-Velho, $5M | depois |
+| Blindado | 3 | Ferro-Velho, $1,5M (no jogo completo também cai no Banco) | sim |
+| Titânio | 4 | Ferro-Velho, $15M | depois |
 | Quântico | 6 | Só cai no Cofre do Vulcão | depois |
 
 ---
@@ -270,11 +270,11 @@ Na velocidade inicial (16), o jogador sem malote empata com os mais rápidos e p
 | 3 | Taco de Madeira | corpo a corpo | 15 | 6 | 0,8 s | empurrão de 10 studs | $5K | sim |
 | 4 | Pé de Cabra | corpo a corpo | 22 | 6 | 0,8 s | 3x dano em portão | $25K + Planta (Posto) | sim |
 | 5 | Estilingue | distância | 18 | 60 | 0,9 s | — | $80K | sim |
-| 6 | Taco de Alumínio | corpo a corpo | 40 | 7 | 1,0 s | acerta todos num raio de 7 em volta | $250K | sim |
-| 7 | Pistola | distância | 35 | 100 | 0,4 s, 8 tiros, recarga 1,5 s | — | $700K + Planta (Joalheria) | sim |
-| 8 | Lançador de Rede | distância | 10 | 50 | 2,0 s | prende 2,5 s | $3M | depois |
-| 9 | Escopeta de Espuma | cone curto | 70 | 20 | 1,2 s | empurra longe | $10M | depois |
-| 10 | Bazuca de Grana | área (raio 12) | 140 | 120 | 3,0 s | nocauteia em área | $40M + Planta (Museu) | depois |
+| 6 | Taco de Alumínio | corpo a corpo | 40 | 7 | 1,0 s | acerta todos num raio de 7 em volta | $1,2M | sim |
+| 7 | Pistola | distância | 35 | 100 | 0,4 s, 8 tiros, recarga 1,5 s | — | $4M + Planta (Joalheria) | sim |
+| 8 | Lançador de Rede | distância | 10 | 50 | 2,0 s | prende 2,5 s | $15M | depois |
+| 9 | Escopeta de Espuma | cone curto | 70 | 20 | 1,2 s | empurra longe | $60M | depois |
+| 10 | Bazuca de Grana | área (raio 12) | 140 | 120 | 3,0 s | nocauteia em área | $250M + Planta (Museu) | depois |
 
 - Compra no **Ferro-Velho** da praça. A Planta é consumida na compra.
 - Todas as armas compradas ficam com o jogador para sempre e aparecem na barra de ferramentas.

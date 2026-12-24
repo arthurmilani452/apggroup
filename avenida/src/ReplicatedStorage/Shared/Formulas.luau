@@ -21,11 +21,8 @@ end
 
 -- custo para chegar ao nível N (0 no nível 1)
 function Formulas.FarmCost(level: number): number
-	if level <= 1 then
-		return 0
-	end
-	local f = Config.Farm
-	return round(f.CostBase * f.CostGrowth ^ (level - 2))
+	local costs = Config.Farm.Costs
+	return costs[math.clamp(level, 1, #costs)]
 end
 
 function Formulas.VaultCap(houseLevel: number, farmLevel: number): number

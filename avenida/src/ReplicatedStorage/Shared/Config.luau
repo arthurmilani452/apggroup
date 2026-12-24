@@ -44,20 +44,20 @@ Config.Map = {
 Config.House = {
 	[1] = { Name = "Barraco", Slots = 1, Minutes = 5, Cost = 0, Enabled = true },
 	[2] = { Name = "Casa de Madeira", Slots = 2, Minutes = 10, Cost = 2000, Enabled = true },
-	[3] = { Name = "Casa de Tijolo", Slots = 3, Minutes = 15, Cost = 25000, Enabled = true },
-	[4] = { Name = "Sobrado", Slots = 4, Minutes = 20, Cost = 250000, Enabled = true },
-	[5] = { Name = "Mansao", Slots = 5, Minutes = 30, Cost = 2500000, Enabled = false },
-	[6] = { Name = "Bunker de Luxo", Slots = 6, Minutes = 45, Cost = 25000000, Enabled = false },
+	[3] = { Name = "Casa de Tijolo", Slots = 3, Minutes = 15, Cost = 60000, Enabled = true },
+	[4] = { Name = "Sobrado", Slots = 4, Minutes = 20, Cost = 2000000, Enabled = true },
+	[5] = { Name = "Mansao", Slots = 5, Minutes = 30, Cost = 20000000, Enabled = false },
+	[6] = { Name = "Bunker de Luxo", Slots = 6, Minutes = 45, Cost = 200000000, Enabled = false },
 }
 
 -- Cercado: Gate = vida do portão, Height = altura em studs
 Config.Fence = {
 	[0] = { Name = "Sem cerca", Gate = 0, Height = 0, Cost = 0, Enabled = true },
 	[1] = { Name = "Cerca de Madeira", Gate = 100, Height = 3, Cost = 1000, Enabled = true },
-	[2] = { Name = "Alambrado", Gate = 250, Height = 12, Cost = 15000, Enabled = true },
-	[3] = { Name = "Muro de Tijolo", Gate = 600, Height = 12, Cost = 150000, Enabled = true },
-	[4] = { Name = "Muro com Arame", Gate = 1500, Height = 14, Cost = 1500000, Enabled = false },
-	[5] = { Name = "Muro Eletrico", Gate = 4000, Height = 14, Cost = 15000000, Enabled = false },
+	[2] = { Name = "Alambrado", Gate = 250, Height = 12, Cost = 40000, Enabled = true },
+	[3] = { Name = "Muro de Tijolo", Gate = 600, Height = 12, Cost = 1200000, Enabled = true },
+	[4] = { Name = "Muro com Arame", Gate = 1500, Height = 14, Cost = 12000000, Enabled = false },
+	[5] = { Name = "Muro Eletrico", Gate = 4000, Height = 14, Cost = 100000000, Enabled = false },
 }
 Config.Gate = {
 	OpenFor = 30, -- com a vida zerada, abre por 30 s
@@ -71,8 +71,8 @@ Config.Gate = {
 Config.Farm = {
 	Base = 2, -- renda do nível 1 por segundo
 	Growth = 1.6,
-	CostBase = 100,
-	CostGrowth = 1.9,
+	-- preço para chegar em cada nível: os primeiros quase de graça (a pessoa vê a máquina mudar logo no começo), os últimos bem caros
+	Costs = { 0, 100, 300, 1000, 3000, 9000, 30000, 90000, 275000, 850000 },
 	MaxLevel = 10, -- no teste
 	MaxLevelFull = 20,
 	CollectHold = 0.5, -- segurar E no cofre
@@ -82,8 +82,8 @@ Config.Farm = {
 Config.Pistons = {
 	Ferro = { Points = 1, Price = 3000, Enabled = true },
 	Aco = { Points = 2, Price = 40000, Enabled = true },
-	Blindado = { Points = 3, Price = 500000, Enabled = true },
-	Titanio = { Points = 4, Price = 5000000, Enabled = false },
+	Blindado = { Points = 3, Price = 1500000, Enabled = true },
+	Titanio = { Points = 4, Price = 15000000, Enabled = false },
 	Quantico = { Points = 6, Price = nil, Enabled = false }, -- só cai no Cofre do Vulcão
 }
 
@@ -776,11 +776,11 @@ Config.Weapons = {
 	TacoMadeira = { Index = 3, Kind = "Melee", Damage = 15, Range = 6, Cooldown = 0.8, Price = 5000, Knockback = 10, Enabled = true },
 	PeDeCabra = { Index = 4, Kind = "Melee", Damage = 22, Range = 6, Cooldown = 0.8, Price = 25000, GateMult = 3, Blueprint = true, Enabled = true },
 	Estilingue = { Index = 5, Kind = "Ranged", Damage = 18, Range = 60, Cooldown = 0.9, Price = 80000, Enabled = true },
-	TacoAluminio = { Index = 6, Kind = "Melee", Damage = 40, Range = 7, Cooldown = 1.0, Price = 250000, Radius = 7, Enabled = true },
-	Pistola = { Index = 7, Kind = "Ranged", Damage = 35, Range = 100, Cooldown = 0.4, Price = 700000, Magazine = 8, Reload = 1.5, Blueprint = true, Enabled = true },
-	LancaRede = { Index = 8, Kind = "Ranged", Damage = 10, Range = 50, Cooldown = 2.0, Price = 3000000, Root = 2.5, Enabled = false },
-	EscopetaEspuma = { Index = 9, Kind = "Ranged", Damage = 70, Range = 20, Cooldown = 1.2, Price = 10000000, Knockback = 30, Enabled = false },
-	BazucaGrana = { Index = 10, Kind = "Ranged", Damage = 140, Range = 120, Cooldown = 3.0, Price = 40000000, Radius = 12, Blueprint = true, Enabled = false },
+	TacoAluminio = { Index = 6, Kind = "Melee", Damage = 40, Range = 7, Cooldown = 1.0, Price = 1200000, Radius = 7, Enabled = true },
+	Pistola = { Index = 7, Kind = "Ranged", Damage = 35, Range = 100, Cooldown = 0.4, Price = 4000000, Magazine = 8, Reload = 1.5, Blueprint = true, Enabled = true },
+	LancaRede = { Index = 8, Kind = "Ranged", Damage = 10, Range = 50, Cooldown = 2.0, Price = 15000000, Root = 2.5, Enabled = false },
+	EscopetaEspuma = { Index = 9, Kind = "Ranged", Damage = 70, Range = 20, Cooldown = 1.2, Price = 60000000, Knockback = 30, Enabled = false },
+	BazucaGrana = { Index = 10, Kind = "Ranged", Damage = 140, Range = 120, Cooldown = 3.0, Price = 250000000, Radius = 12, Blueprint = true, Enabled = false },
 }
 Config.Stars = { MaxTest = 3, Max = 5, DamagePerStar = 0.15, PunchPrice = 200, MoneyPct = 0.2, PartsPerStar = 2 }
 

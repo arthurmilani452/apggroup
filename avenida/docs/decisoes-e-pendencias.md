@@ -678,3 +678,21 @@ Para quem é novo: velocidade 30 até a primeira entrega e 20 notas no chão, da
 - **Publicado com o sim do dono (24/12/2026, 13h39 de Brasília, versão 403 do lugar 72045209584971).** O código no ar é igual ao do arquivo (161 de 161 scripts) e as 30 conferências ao vivo de `tools/smoke` passaram.
 - **Conferido no servidor do Roblox:** o turbo ligando e desligando, as notas pagas uma vez só, o pulo de lugar, a porta, a abertura, as telas (pílula e TURBO sem encostar em nada) e os 140 lugares das notas no mapa, nas sete bases. O `comeco_check.py` roda o começo inteiro, com o servidor e a tela ligados um no outro.
 - **Não conferido:** nenhum jogador de verdade correu a trilha; ninguém ouviu o som das notas; nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido.
+
+## Um caminho mais comprido (24/12/2026, espera o sim do dono)
+
+O dono: "o jogo não pode ser fácil de zerar". Pela conta (um simulador de um jogador sozinho, não medido com gente de verdade), a máquina chegava ao nível 10 em 25 minutos e a base ficava completa em 1h20.
+
+- **Decisão E1: o começo não muda, o fim encarece.** Máquina 2, casa 2 e cerca 1 custam o mesmo; dali em diante cada nível da máquina custa umas 3 vezes o anterior (`Config.Farm.Costs`). Casa 3 e 4: $60K e $2M; cerca 2 e 3: $40K e $1,2M; Taco de Alumínio $1,2M; Pistola $4M; pistão Blindado $1,5M. Os níveis ainda desligados subiram junto, para continuar mais caros que o anterior.
+- **Decisão E2: a esteira, o que as lojas pagam e a renda da máquina não mudam.** Quem segura a entrada nas zonas continua sendo a velocidade.
+- **Decisão E3: ninguém perde nada.** O save guarda o nível, não o preço: quem já subiu continua onde está e só o próximo nível custa mais.
+
+| Jogador normal, com as ideias novas rendendo uns 35% a mais | Antes | Agora |
+|---|---|---|
+| Máquina no 5 / no 7 / no 10 | 9 min / 14 min / 25 min | 14 min / 52 min / 4 h |
+| Casa 3 / base completa | 28 min / 1h20 | 1h10 / 5h30 |
+| Base, armas e travas | 7 h | 12 h |
+| Tudo, com a esteira no 80 e os 5 renascimentos | 28 h (sem renascer) | 41 h |
+| O mesmo com dinheiro 2x e treino 2x comprados | – | 21 h |
+
+- **Não conferido:** nenhum tempo destes foi medido com jogadores de verdade; depois do anúncio, comparar com os números do painel do Roblox.

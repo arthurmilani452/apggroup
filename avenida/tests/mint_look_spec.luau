@@ -118,9 +118,7 @@ return function(t: any)
 	t.eq(Look.Stage(p.Farm, p.MintLook, p.Delivered), 6)
 	t.check(Formulas.FarmIncome(6) > income, "e rende mais")
 
-	-- os números da economia da máquina são os de sempre: o visual novo não mexe em dinheiro
+	-- a renda da máquina é a de sempre: o visual não mexe em dinheiro
 	t.eq(Config.Farm.Base, 2)
 	t.eq(Config.Farm.Growth, 1.6)
-	t.eq(Config.Farm.CostBase, 100)
-	t.eq(Config.Farm.CostGrowth, 1.9)
 end
