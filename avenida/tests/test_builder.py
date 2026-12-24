@@ -3179,7 +3179,7 @@ def test_pedestrians_wired():
     client = open(os.path.join(src, "StarterPlayer", "StarterPlayerScripts", "ClientMain.client.luau"), encoding="utf-8").read()
     assert re.search(r'local pedestriansLoaded, Pedestrians = pcall\(function\(\)\n\treturn require\(script\.Parent:WaitForChild\("Pedestrians"\)\)', client)
     assert re.search(r"\bPedestrians = Pedestrians\.Start,", client)
-    assert re.search(r"^Config\.Pedestrians = \{ PerPlayer = 12, LowGfx = 6, Outfits = 8, Speed = \{ 4, 6\.5 \}, Pause = \{ 1, 3 \}, "
+    assert re.search(r"^Config\.Pedestrians = \{ PerPlayer = 12, LowGfx = 6, Outfits = 12, Speed = \{ 4, 6\.5 \}, Pause = \{ 2\.4, 5 \}, "
                      r"FleeRadius = 60, FleeTime = 6, FleeSpeed = 14 \}", _config(), re.M)
     # revisão final (T34): a pasta dos corpos vai para o ReplicatedStorage com o primeiro corpo pronto (o primeiro jogador num
     # servidor novo não fica sem pedestres), com Ready no fim; a tela espera o resto lendo o Count a cada volta (o servidor
@@ -3278,7 +3278,8 @@ def test_critter_spots(tmp_path):
 
 def test_critters_wired():
     """Task 35: a tela liga o Critters (ClientMain, num pcall como os outros do mundo na tela) passando o Pedestrians, que mostra os
-    pedestres só para ler (Pedestrians.Each: a vaga, o walker, a pista e se está perto); o Critters usa o Shared/CritterRules e o
+    pedestres só para ler (Pedestrians.Each: a vaga, o walker, a pista, se está perto, o boneco, se ele já toca um clipe dele e se está assustado); o
+    Critters usa o Shared/CritterRules e o
     Config.Critters tem os números da tarefa (8 studs, 1 em cada 4 pedestres, cachorros e gatos)."""
     src = os.path.join(HERE, "..", "src", "StarterPlayer", "StarterPlayerScripts")
     client = open(os.path.join(src, "ClientMain.client.luau"), encoding="utf-8").read()
@@ -3286,8 +3287,8 @@ def test_critters_wired():
     assert re.search(r"\bCritters = \{ Start = function\(\) end \}", client)
     assert re.search(r"\bCritters = function\(\)\n\t+Critters\.Start\(Pedestrians\)", client)
     peds = open(os.path.join(src, "Pedestrians.luau"), encoding="utf-8").read()
-    assert re.search(r"function Pedestrians\.Each\(fn: \(number, WalkPlan\.Walker, WalkPlan\.Lane, boolean, Model\) -> \(\)\)\n"
-                     r"\tfor k, ped in peds do\n\t\tfn\(k, ped\.walker, lanes\[ped\.walker\.Lane\], ped\.awake, ped\.model\)\n\tend\nend", peds)
+    assert re.search(r"function Pedestrians\.Each\(fn: \(number, WalkPlan\.Walker, WalkPlan\.Lane, boolean, Model, boolean, boolean\) -> \(\)\)\n"
+                     r"\tfor k, ped in peds do\n\t\tfn\(k, ped\.walker, lanes\[ped\.walker\.Lane\], ped\.awake, ped\.model, ped\.kind ~= nil, ped\.scared\)\n\tend\nend", peds)
     # as pistas levam o lado do bicho e os trechos bloqueados (os atributos do gerador) até o CritterRules.PetSpot
     assert 'PetSide = p:GetAttribute("PetSide"),' in peds and 'PetBlocks = p:GetAttribute("PetBlocks"),' in peds
     critters = open(os.path.join(src, "Critters.luau"), encoding="utf-8").read()

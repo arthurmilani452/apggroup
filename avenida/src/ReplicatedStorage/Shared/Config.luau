@@ -1886,9 +1886,12 @@ Config.VaultCam = {
 --           alto: ele sobe em engradados (Crate) até aparecer Show studs dele. Fica a Beside studs do caixa, Gap studs atrás do balcão. Espera a cena de
 --           quem está roubando acabar (no máximo Wait segundos). Na Pastelaria não aparece ninguém novo: o pasteleiro de sempre é que corre de braço
 --           para cima, depois da cena
---   Walker  o pedestre que foge corre de braço para cima (clipe Panic, por cima da corrida dele)
+--   Walker  o pedestre que foge corre do jeito dele (sem jeito próprio, de braço para cima: clipe Panic por cima da corrida)
 --   Dog     o cachorro de quem passeia pula latindo
---   Say     o balão de fala: um de cada vez, Every segundos entre dois. Quem está fugindo da polícia não vê nenhum
+--   Mood    ninguém fala com texto na tela (dono, 24/12): só um desenhinho em cima da cabeça, do módulo Mood (o tamanho e os limites são do
+--           Config.Mood). Até Scare segundos do alarme é o susto, depois o grito; se for o item da raridade Rarity que estão levando, quem passa filma
+--           com o celular. Up = studs acima do meio da cabeça; Dog = acima do chão, no cachorro; Front = só quem está na frente da câmera, para não
+--           gastar a vez fora da tela
 Config.Crowd = {
 	Near = 110,
 	Every = 9, -- a mesma loja não faz tudo de novo antes disto
@@ -1897,9 +1900,7 @@ Config.Crowd = {
 	Crate = { H = 1.7, W = 2.6, D = 2.1, Colors = { { 214, 58, 48 }, { 250, 190, 50 } }, Bottle = { 92, 60, 40 } },
 	Walker = { Time = 9, Tick = 0.12 },
 	Dog = { Time = 5, Near = 90, Jump = 1.1, Rate = 2.6 },
-	Say = { Time = 2.6, Every = 1.1, W = 250, H = 84, Text = 24, Rise = 1.1, MaxDistance = 100 },
-	Clerks = 6, -- quantas falas de cada um (Strings: CROWD_CLERK_1..6, CROWD_WALK_1..4, CROWD_DOG)
-	Walkers = 4,
+	Mood = { Scare = 1.2, Up = 2, Dog = 3.6, Front = 0.75, Rarity = "Lendario" },
 }
 
 -- O desenhinho em cima da cabeça de quem é da cidade (StarterPlayerScripts/Mood; as contas no Shared/MoodRules). Pedido do dono (24/12/2026): ninguém da
@@ -2411,12 +2412,25 @@ Config.Models = {
 	Parquinho = 133179554550299,
 	Passarela = 94394060856505,
 	PassarinhoTonto = 0,
+	PedCorpo = 0,
+	PedCraque = 0,
+	PedDJ = 0,
 	PeDeCabra = 81268903754360,
+	PedEntregador = 0,
+	PedEstudante = 0,
+	PedExecutivo = 0,
+	PedJardineiro = 0,
+	PedMadame = 0,
 	Pedra1 = 126958012800352,
 	Pedra2 = 111283687150090,
 	Pedra3 = 136713721353190,
 	PedraDeserto1 = 135240798986095,
 	PedraDeserto2 = 73634666815732,
+	PedRoqueiro = 0,
+	PedSurfista = 0,
+	PedTurista = 0,
+	PedVendedor = 0,
+	PedVo = 0,
 	Peixe = 77561295045102,
 	PeluciaGarra = 123436595599641,
 	Piao = 103850258396232,
@@ -2699,28 +2713,177 @@ Config.Clima = {
 -- (LowGfx com "gráficos baixos") nas pistas da zona dele, das vizinhas e da praça, com Outfits roupas; andam de Speed[1] a
 -- Speed[2] studs/s, param de Pause[1] a Pause[2] s na ponta da pista e, com o alarme de uma loja (Remotes.Effect "Siren") a
 -- até FleeRadius studs (da porta da frente da loja), correm para longe a FleeSpeed studs/s por FleeTime s.
-Config.Pedestrians = { PerPlayer = 12, LowGfx = 6, Outfits = 8, Speed = { 4, 6.5 }, Pause = { 1, 3 }, FleeRadius = 60, FleeTime = 6, FleeSpeed = 14 }
--- Os corpos dos pedestres (ServerScriptService/Game/PedestrianBodies): um R15 do Roblox por roupa de Clothes (na ordem; tantas
--- quanto Config.Pedestrians.Outfits), pelo mesmo caminho dos seguranças (Players:CreateHumanoidModelFromDescription, com o prazo
--- Config.GuardLook.BuildTimeout), em ReplicatedStorage.PedestrianBodies. Cada roupa: camisa (Shirt), calça (Pants), cabelo
--- (Hair), manga curta (ShortSleeves), bermuda (Shorts), boné (Cap, a cor) e o tamanho (Scale: altura, largura e profundidade);
--- a pele é Skins em roda. A tela espera a pasta dos corpos BodyWait s (sem ela, nenhum pedestre, sem aviso; ela aparece com o
--- primeiro corpo pronto) e mais BodyWait s pelos outros corpos, e só mexe nos pedestres a até Range studs da câmera. Cores em
--- { R, G, B }.
+Config.Pedestrians = { PerPlayer = 12, LowGfx = 6, Outfits = 12, Speed = { 4, 6.5 }, Pause = { 2.4, 5 }, FleeRadius = 60, FleeTime = 6, FleeSpeed = 14 }
+-- O povo da rua (quem monta os corpos: ServerScriptService/Game/PedestrianBodies; quem anda com eles: StarterPlayerScripts/Pedestrians; as contas:
+-- Shared/PedRig; o jeito de cada um se mexer: Shared/PedClips). Cada pessoa é um boneco com as juntas do R15 (Rig: o boneco em pé, o chão em 0 e a frente
+-- para -Z) feito das peças do modelo Body, que todos dividem, pintadas com as cores dela, mais o modelo só dela (Model: cabelo, roupa de volume e a
+-- tralha). Sem os modelos (ID 0, ou depois de ModelWait s), a pessoa é o R15 do Roblox com a mesma roupa pintada e as peças do Extras. Uma pessoa por
+-- número: Config.Pedestrians.Outfits é quantas são.
+--   Wear    o que se veste em cada parte: { peça do Body, cor da pessoa, peça soldada por cima, cor dela... }; a pessoa troca o que for diferente
+--   Turn    as peças que dão meia-volta no lado esquerdo
+--   People  Id, Name (só para as fotos), Model, Zones (as zonas dela; sem Zones anda em todas), Scale = { altura, largura }, Head = tamanho da cabeça, Colors,
+--           Wear, Scream = a boca do modelo dela (as outras trocam pela Susto do Body), Ball = a bola é uma peça solta, Clerk = também atende em loja
+--           (o Crowd) e Extras = a reserva em peças: { rótulo que começa pelo membro, forma, tamanho, onde (no quadro do membro), cor, giro, material };
+--           Cylinder fica em pé ({ altura, largura, fundo }) e Roll, deitado de lado
+-- Na tela: a pasta dos corpos é esperada BodyWait s (sem ela, nenhum pedestre, sem aviso; ela aparece com o primeiro corpo pronto) e mais BodyWait s pelos
+-- outros corpos; só se mexe quem está a até Range studs da câmera. O andar próprio, a mania, a cara e o tchau vão até Near studs (NearLow com gráficos baixos)
+-- e não tocam com "menos movimento": aí vale o andar do Roblox. TurnRate = o giro na meia-volta (rad/s).
+--   Scare   quem ouve o alarme pula de susto Time s antes de correr, cada um um pouco depois (o susto corre a Speed studs/s); Eyes e Mouth = quanto os
+--           olhos e a boca crescem
+--   Wave    o tchau para o jogador que passa a até Range studs: no máximo um a cada Every s em toda a rua, e o mesmo pedestre só depois de Again s
+--   Blink   de quanto em quanto tempo pisca (s) e quanto dura
+-- Cores em { R, G, B }.
 Config.PedestrianLook = {
 	BodyWait = 15,
+	ModelWait = 10,
 	Range = 300,
-	Shoes = { 46, 46, 54 },
-	Skins = { { 255, 214, 180 }, { 140, 92, 60 }, { 234, 184, 146 }, { 198, 140, 100 }, { 110, 72, 48 }, { 245, 200, 165 } },
-	Clothes = {
-		{ Shirt = { 255, 140, 60 }, Pants = { 60, 92, 150 }, Hair = { 60, 40, 28 }, ShortSleeves = true },
-		{ Shirt = { 46, 190, 180 }, Pants = { 196, 176, 128 }, Hair = { 24, 22, 24 } },
-		{ Shirt = { 255, 111, 181 }, Pants = { 240, 238, 230 }, Hair = { 230, 190, 100 }, Scale = { 0.95, 0.95, 0.95 } },
-		{ Shirt = { 255, 205, 60 }, Pants = { 62, 64, 76 }, Hair = { 40, 30, 24 }, ShortSleeves = true, Cap = { 200, 50, 50 } },
-		{ Shirt = { 150, 90, 220 }, Pants = { 34, 34, 44 }, Hair = { 110, 70, 40 } },
-		{ Shirt = { 90, 170, 80 }, Pants = { 222, 204, 160 }, Hair = { 150, 70, 40 }, ShortSleeves = true, Shorts = true },
-		{ Shirt = { 220, 60, 60 }, Pants = { 40, 60, 110 }, Hair = { 24, 22, 24 }, Cap = { 40, 90, 200 }, Scale = { 1.05, 1.05, 1 } },
-		{ Shirt = { 245, 245, 240 }, Pants = { 40, 52, 92 }, Hair = { 205, 205, 205 } },
+	Near = 90,
+	NearLow = 45,
+	TurnRate = 9,
+	Scare = { Time = 0.45, Speed = 130, Eyes = 1.22, Mouth = 2.2 },
+	Wave = { Range = 13, Every = 12, Again = 40 },
+	Blink = { Every = { 2.2, 6 }, Time = 0.11 },
+	Body = "PedCorpo",
+	Rig = {
+		Root = 3, -- a altura do meio da HumanoidRootPart
+		Joints = {
+			{ "Root", "HumanoidRootPart", "LowerTorso", { 0, 1.95, 0 } },
+			{ "Waist", "LowerTorso", "UpperTorso", { 0, 2.2, 0 } },
+			{ "Neck", "UpperTorso", "Head", { 0, 3.4, 0 } },
+			{ "RightShoulder", "UpperTorso", "RightUpperArm", { 0.8, 3.12, 0 } },
+			{ "RightElbow", "RightUpperArm", "RightLowerArm", { 0.93, 2.52, 0 } },
+			{ "RightWrist", "RightLowerArm", "RightHand", { 0.97, 1.92, 0 } },
+			{ "RightHip", "LowerTorso", "RightUpperLeg", { 0.36, 1.85, 0 } },
+			{ "RightKnee", "RightUpperLeg", "RightLowerLeg", { 0.38, 1.1, 0 } },
+			{ "RightAnkle", "RightLowerLeg", "RightFoot", { 0.39, 0.4, 0.03 } },
+		},
+	},
+	Turn = { "Braco", "Manga", "Antebraco", "Coxa", "Bermuda", "Canela" },
+	Wear = {
+		Mouth = { "BocaRiso", "Dentes" },
+		Torso = { "Tronco", "Shirt" },
+		Hip = { "Quadril", "Pants" },
+		Arm = { "Manga", "Shirt" },
+		Fore = { "Antebraco", "Skin" },
+		Hand = { "Mao", "Skin" },
+		Leg = { "Coxa", "Pants" },
+		Shin = { "Canela", "Pants" },
+		Foot = { "Tenis", "Shoes", "Sola", "Sole" },
+	},
+	People = {
+		{ -- anda em todas
+			Id = "Vo", Name = "Vó Cida", Model = "PedVo", Scale = { 0.84, 0.94 }, Head = 0.98, Clerk = true,
+			Colors = { Skin = { 206, 150, 112 }, Shirt = { 112, 84, 190 }, Pants = { 112, 84, 190 }, Shoes = { 255, 122, 172 }, Sole = { 255, 236, 222 } },
+			Wear = { Torso = { "Barriga", "Shirt" }, Shin = { "Canela", "Skin" } },
+			Extras = {
+				{ "HeadCabelo", "Ball", { 1.5, 1.1, 1.5 }, { 0, 0.35, 0.1 }, { 200, 198, 210 } }, { "HeadBobes", "Roll", { 0.8, 0.42, 0.42 }, { 0, 0.92, 0 }, { 255, 112, 168 } },
+				{ "HeadBobes", "Roll", { 0.7, 0.4, 0.4 }, { 0, 0.68, -0.52 }, { 255, 112, 168 } }, { "TorsoXale", "Block", { 2.1, 0.7, 1.2 }, { 0, 0.5, 0 }, { 255, 196, 92 } },
+				{ "HandRSacola", "Block", { 0.35, 0.9, 0.95 }, { 0, -0.65, 0 }, { 240, 84, 66 } },
+			},
+		},
+		{ -- anda em todas
+			Id = "Entregador", Name = "Jeferson", Model = "PedEntregador", Scale = { 1, 1 }, Head = 1,
+			Colors = { Skin = { 150, 98, 64 }, Shirt = { 232, 60, 52 }, Pants = { 46, 54, 84 }, Shoes = { 40, 42, 54 }, Sole = { 250, 250, 246 } },
+			Wear = { Fore = { "Antebraco", "Shirt" }, Hand = { "Mao", "Shoes" }, Mouth = { "BocaMeia" } },
+			Extras = {
+				{ "HeadCapacete", "Ball", { 1.6, 1.2, 1.5 }, { 0, 0.42, 0.16 }, { 255, 122, 28 } }, { "TorsoCaixa", "Block", { 2, 1.8, 1.4 }, { 0, 0.3, 1.25 }, { 255, 122, 28 } },
+				{ "TorsoTampa", "Block", { 2.1, 0.25, 1.5 }, { 0, 1.3, 1.25 }, { 38, 44, 66 } },
+			},
+		},
+		{ -- anda em todas
+			Id = "Executivo", Name = "Norberto", Model = "PedExecutivo", Scale = { 1.09, 0.92 }, Head = 0.94, Clerk = true,
+			Colors = { Skin = { 244, 200, 166 }, Shirt = { 250, 250, 248 }, Pants = { 52, 62, 104 }, Shoes = { 66, 40, 34 }, Sole = { 34, 28, 32 } },
+			Wear = { Arm = { "Manga", "Pants" }, Fore = { "Antebraco", "Pants" }, Mouth = { "BocaMeia" } },
+			Extras = {
+				{ "HeadCabelo", "Block", { 1.3, 0.5, 1.3 }, { 0, 0.5, 0.06 }, { 74, 50, 38 } }, { "TorsoGravata", "Block", { 0.36, 1.1, 0.06 }, { 0, 0.1, -0.54 }, { 236, 56, 64 } },
+				{ "HandLMaleta", "Block", { 0.35, 0.9, 1.3 }, { 0, -0.65, 0 }, { 150, 88, 48 } },
+			},
+		},
+		{ -- anda em todas
+			Id = "Estudante", Name = "Bia", Model = "PedEstudante", Scale = { 0.86, 0.9 }, Head = 1.04, Clerk = true,
+			Colors = { Skin = { 142, 92, 62 }, Shirt = { 250, 250, 248 }, Pants = { 38, 84, 196 }, Shoes = { 255, 98, 140 }, Sole = { 250, 250, 246 } },
+			Wear = { Leg = { "Coxa", "Skin" }, Shin = { "Canela", "Shirt" } },
+			Extras = {
+				{ "HeadCabelo", "Ball", { 1.45, 1, 1.45 }, { 0, 0.4, 0.1 }, { 44, 30, 30 } }, { "HeadCabelo", "Ball", { 0.85, 0.85, 0.85 }, { -0.62, 0.8, 0.1 }, { 44, 30, 30 } },
+				{ "HeadCabelo", "Ball", { 0.85, 0.85, 0.85 }, { 0.62, 0.8, 0.1 }, { 44, 30, 30 } }, { "TorsoMochila", "Block", { 1.5, 1.5, 0.8 }, { 0, 0, 0.9 }, { 36, 196, 178 } },
+			},
+		},
+		{
+			Id = "Craque", Name = "Juninho", Model = "PedCraque", Zones = { 0, 1 }, Scale = { 0.97, 0.95 }, Head = 1.02, Ball = "Bola", Clerk = true,
+			Colors = { Skin = { 112, 74, 50 }, Shirt = { 250, 250, 246 }, Pants = { 24, 96, 214 }, Shoes = { 255, 98, 40 }, Sole = { 250, 250, 246 } },
+			Wear = { Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Shirt" } },
+			Extras = {
+				{ "HeadLoiro", "Cylinder", { 0.35, 1.2, 1.2 }, { 0, 0.62, 0 }, { 255, 224, 130 } }, { "TorsoListra", "Block", { 0.5, 1.55, 1.04 }, { 0, 0, 0 }, { 24, 96, 214 } },
+				{ "RootBola", "Ball", { 0.84, 0.84, 0.84 }, { 0.36, -2.58, -1 }, { 250, 250, 246 } },
+			},
+		},
+		{
+			Id = "Surfista", Name = "Kauã", Model = "PedSurfista", Zones = { 2 }, Scale = { 1.05, 1 }, Head = 0.97,
+			Colors = { Skin = { 208, 138, 86 }, Pants = { 255, 98, 84 }, Shoes = { 24, 186, 196 } },
+			Wear = { Torso = { "Tronco", "Skin" }, Arm = { "Braco", "Skin" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Skin", "Chinelo", "Shoes" } },
+			Extras = {
+				{ "HeadCabelo", "Ball", { 1.5, 1.1, 1.5 }, { 0, 0.38, 0.12 }, { 232, 184, 96 } }, { "HeadCabelo", "Block", { 1.2, 1.1, 0.4 }, { 0, -0.35, 0.62 }, { 232, 184, 96 } },
+				{ "HandRPrancha", "Block", { 0.25, 1.3, 4.6 }, { 0.62, 0.4, 0 }, { 255, 246, 224 } }, { "HandRFaixa", "Block", { 0.28, 0.35, 4.62 }, { 0.62, 0.4, 0 }, { 255, 98, 84 } },
+			},
+		},
+		{
+			Id = "Vendedor", Name = "Seu Tião", Model = "PedVendedor", Zones = { 1, 2 }, Scale = { 0.98, 1 }, Head = 0.98, Scream = "HeadBoca",
+			Colors = { Skin = { 104, 68, 48 }, Shirt = { 255, 236, 120 }, Pants = { 246, 246, 240 }, Shoes = { 40, 150, 90 } },
+			Wear = { Fore = { "Antebraco", "Shirt" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Skin", "Chinelo", "Shoes" }, Mouth = {} },
+			Extras = {
+				{ "HeadBone", "Cylinder", { 0.4, 1.3, 1.3 }, { 0, 0.6, 0.03 }, { 248, 250, 252 } }, { "HeadAba", "Block", { 1.1, 0.1, 0.5 }, { 0, 0.45, -0.8 }, { 255, 128, 30 } },
+				{ "TorsoIsopor", "Block", { 2.1, 1, 1.1 }, { 0, -0.5, -1.1 }, { 248, 250, 252 } }, { "TorsoTampa", "Block", { 2.2, 0.18, 1.2 }, { 0, 0.1, -1.1 }, { 255, 128, 30 } },
+			},
+		},
+		{
+			Id = "Turista", Name = "Walter", Model = "PedTurista", Zones = { 2, 3 }, Scale = { 1.03, 1.08 }, Head = 0.98,
+			Colors = { Skin = { 252, 172, 146 }, Shirt = { 250, 248, 240 }, Floral = { 20, 168, 176 }, Pants = { 226, 200, 146 }, Shoes = { 122, 74, 44 } },
+			Wear = {
+				Torso = { "Barriga", "Shirt" }, Arm = { "Manga", "Floral" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Shirt" }, Foot = { "Pe", "Shirt", "Chinelo", "Shoes" },
+			},
+			Extras = {
+				{ "HeadPalha", "Cylinder", { 0.12, 2.3, 2.3 }, { 0, 0.5, 0 }, { 246, 210, 128 } }, { "HeadPalha", "Cylinder", { 0.5, 1.25, 1.25 }, { 0, 0.78, 0 }, { 246, 210, 128 } },
+				{ "HeadFita", "Cylinder", { 0.16, 1.3, 1.3 }, { 0, 0.62, 0 }, { 236, 74, 82 } }, { "TorsoCamera", "Block", { 0.9, 0.6, 0.5 }, { 0, 0.1, -0.75 }, { 44, 46, 58 } },
+			},
+		},
+		{
+			Id = "Roqueiro", Name = "Zeca", Model = "PedRoqueiro", Zones = { 3, 4 }, Scale = { 1.04, 0.92 }, Head = 0.97, Clerk = true,
+			Colors = { Skin = { 240, 198, 172 }, Shirt = { 236, 234, 230 }, Pants = { 62, 78, 128 }, Shoes = { 40, 34, 44 }, Sole = { 86, 80, 92 } },
+			Wear = { Mouth = { "BocaMeia" } },
+			Extras = {
+				{ "HeadMoicano", "Block", { 0.22, 0.9, 0.5 }, { 0, 0.95, -0.35 }, { 60, 226, 98 } }, { "HeadMoicano", "Block", { 0.22, 1.05, 0.5 }, { 0, 1.05, 0.05 }, { 60, 226, 98 } },
+				{ "HeadMoicano", "Block", { 0.22, 0.9, 0.5 }, { 0, 0.85, 0.45 }, { 60, 226, 98 } }, { "TorsoGuitarra", "Block", { 1.1, 1.5, 0.3 }, { 0.05, -0.1, 0.7 }, { 226, 44, 60 }, { 0, 0, 35 } },
+				{ "TorsoBraco", "Block", { 0.2, 2, 0.15 }, { -0.85, 1.1, 0.72 }, { 190, 130, 80 }, { 0, 0, 35 } },
+			},
+		},
+		{
+			Id = "DJ", Name = "DJ Nati", Model = "PedDJ", Zones = { 4 }, Scale = { 0.97, 0.92 }, Head = 1.02,
+			Colors = { Skin = { 98, 62, 46 }, Shirt = { 36, 34, 48 }, Jacket = { 92, 44, 168 }, Pants = { 36, 34, 48 }, Shoes = { 255, 60, 172 }, Sole = { 50, 240, 255 } },
+			Wear = { Arm = { "Manga", "Jacket" }, Fore = { "Antebraco", "Jacket" } },
+			Extras = {
+				{ "HeadCabelo", "Ball", { 1.5, 1.1, 1.5 }, { 0, 0.35, 0.1 }, { 48, 34, 52 } }, { "HeadOculos", "Block", { 1.1, 0.32, 0.16 }, { 0, 0.1, -0.6 }, { 255, 60, 172 }, nil, "Neon" },
+				{ "TorsoSom", "Block", { 0.7, 0.9, 1.7 }, { 1.25, 1.35, 0 }, { 36, 34, 48 } }, { "TorsoAlto", "Roll", { 0.08, 0.7, 0.7 }, { 1.62, 1.35, 0 }, { 255, 60, 172 }, nil, "Neon" },
+			},
+		},
+		{
+			Id = "Madame", Name = "Dona Vivi", Model = "PedMadame", Zones = { 5 }, Scale = { 1.02, 0.92 }, Head = 0.96, Clerk = true,
+			Colors = { Skin = { 232, 182, 148 }, Shirt = { 18, 140, 110 }, Pants = { 18, 140, 110 }, Gloves = { 252, 246, 238 }, Shoes = { 240, 66, 74 } },
+			Wear = { Hand = { "Mao", "Gloves" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Shoes" }, Mouth = {} },
+			Extras = {
+				{ "HeadLenco", "Ball", { 1.55, 1.2, 1.5 }, { 0, 0.34, 0.14 }, { 255, 84, 118 } }, { "HeadOculos", "Block", { 1.1, 0.34, 0.14 }, { 0, 0.1, -0.6 }, { 28, 26, 36 } },
+				{ "TorsoPele", "Cylinder", { 0.35, 1.7, 1.3 }, { 0, 0.75, 0 }, { 252, 246, 238 } }, { "HandLBolsa", "Block", { 0.4, 0.7, 1 }, { 0, -0.6, 0 }, { 240, 66, 74 } },
+			},
+		},
+		{
+			Id = "Jardineiro", Name = "Seu Zé", Model = "PedJardineiro", Zones = { 1, 5 }, Scale = { 0.97, 1.06 }, Head = 1,
+			Colors = { Skin = { 198, 144, 102 }, Shirt = { 244, 120, 84 }, Pants = { 54, 100, 176 }, Shoes = { 84, 150, 80 }, Sole = { 60, 110, 62 } },
+			Wear = { Torso = { "Barriga", "Shirt" }, Fore = { "Antebraco", "Shirt" }, Shin = { "Canela", "Shoes" }, Mouth = { "BocaMeia" } },
+			Extras = {
+				{ "HeadChapeu", "Cylinder", { 0.12, 2.1, 2.1 }, { 0, 0.45, 0 }, { 196, 214, 104 } }, { "HeadChapeu", "Cylinder", { 0.5, 1.3, 1.3 }, { 0, 0.72, 0 }, { 196, 214, 104 } },
+				{ "HandRRegador", "Cylinder", { 0.7, 0.7, 0.7 }, { 0, -0.55, 0 }, { 255, 190, 40 } }, { "TorsoVaso", "Cylinder", { 0.7, 0.9, 0.9 }, { -1.3, -0.2, -0.85 }, { 204, 96, 56 } },
+				{ "TorsoFolha", "Block", { 0.4, 1.9, 0.15 }, { -1.3, 1, -0.85 }, { 46, 148, 78 } },
+			},
+		},
 	},
 }
 

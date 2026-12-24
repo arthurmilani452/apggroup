@@ -1,13 +1,13 @@
 --[=[
 	Os pedestres das calçadas (Task 34) para a prévia: roda o Shared/WalkPlan e o Config EMBUTIDOS no lugar (o mesmo código da
 	tela, StarterPlayerScripts/Pedestrians) nas peças Lane do Workspace.Map.Walkways e escreve, para quem está em cada zona (0
-	a 5), onde cada pedestre começa (o WalkPlan.Spawn com Config.Pedestrians.PerPlayer e a semente WalkPlan.Seed da zona) e as
-	cores da roupa dele (Config.PedestrianLook). Usado pelo export.py.
+	a 5), onde cada pedestre começa (o WalkPlan.Spawn com Config.Pedestrians.PerPlayer e a semente WalkPlan.Seed da zona), quem
+	ele é (o Shared/PedRig escolhe entre as pessoas daquela rua) e as cores da roupa (Config.PedestrianLook). Usado pelo export.py.
 
 	  lune run avenida/tools/preview/pedestrians.luau <lugar.rbxlx> <saída.json>
 
-	JSON: lanes = [[ax, ay, az, bx, by, bz, zona]] (o pé no chão) e zones = { ["<zona>"] = [{ x, y, z, yaw, outfit, shirt, pants,
-	skin, hair }] } (cores em 0xRRGGBB). Lugar sem WalkPlan ou sem Walkways: lanes e zones vazios.
+	JSON: lanes = [[ax, ay, az, bx, by, bz, zona]] (o pé no chão) e zones = { ["<zona>"] = [{ x, y, z, yaw, outfit, person, shirt,
+	pants, skin, hair }] } (cores em 0xRRGGBB). Lugar sem WalkPlan, sem PedRig ou sem Walkways: lanes e zones vazios.
 ]=]
 
 local fs = require("@lune/fs")
@@ -34,7 +34,7 @@ end
 local out = { lanes = {}, zones = {} }
 local map = game:GetService("Workspace"):FindFirstChild("Map")
 local walkways = map and map:FindFirstChild("Walkways")
-if not (sources.WalkPlan and sources.Config and walkways) then
+if not (sources.WalkPlan and sources.PedRig and sources.Config and walkways) then
 	fs.writeFile(args[2], serde.encode("json", out))
 	return
 end
@@ -62,6 +62,7 @@ load = function(name: string): any
 end
 
 local Config = load("Config")
+local PedRig = load("PedRig")
 local WalkPlan = load("WalkPlan")
 local P, LOOK = Config.Pedestrians, Config.PedestrianLook
 
@@ -87,15 +88,35 @@ end
 for _, lane in lanes do
 	table.insert(out.lanes, { lane.A[1], lane.A[2], lane.A[3], lane.B[1], lane.B[2], lane.B[3], lane.Zone })
 end
+-- as cores de uma pessoa no boneco simples da prévia: a do tronco, a da perna, a da pele e a da primeira peça da cabeça
+local function paint(person: any): { [string]: number }
+	local limbs: { [string]: { number } } = {}
+	for _, piece in PedRig.Pieces(LOOK, person) do
+		if piece.main then
+			limbs[piece.limb] = piece.color
+		end
+	end
+	local hair = limbs.Head
+	for _, row in person.Extras do
+		if string.sub(row[1], 1, 4) == "Head" then
+			hair = row[5]
+			break
+		end
+	end
+	return { shirt = hex(limbs.UpperTorso), pants = hex(limbs.RightUpperLeg), skin = hex(limbs.Head), hair = hex(hair) }
+end
+
 for zone = 0, Config.Map.ActiveZones do
 	local list = {}
+	local used: { [number]: number } = {}
 	for _, w in WalkPlan.Spawn(lanes, WalkPlan.Near(lanes, zone), P.PerPlayer, WalkPlan.Seed(zone), P) do
 		local x, y, z, yaw = WalkPlan.At(w, lanes[w.Lane])
-		local clothes = LOOK.Clothes[w.Outfit]
+		local who = PedRig.Pick(LOOK, lanes[w.Lane].Zone, w.Outfit, used) -- como a tela: a pessoa daquela rua que menos aparece
+		used[who] = (used[who] or 0) + 1
+		local colors = paint(LOOK.People[who])
 		table.insert(list, {
-			x = x, y = y, z = z, yaw = yaw, outfit = w.Outfit,
-			shirt = hex(clothes.Shirt), pants = hex(clothes.Pants), hair = hex(clothes.Cap or clothes.Hair),
-			skin = hex(LOOK.Skins[(w.Outfit - 1) % #LOOK.Skins + 1]),
+			x = x, y = y, z = z, yaw = yaw, outfit = who, person = LOOK.People[who].Id,
+			shirt = colors.shirt, pants = colors.pants, hair = colors.hair, skin = colors.skin,
 		})
 	end
 	out.zones[tostring(zone)] = list

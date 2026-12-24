@@ -988,7 +988,7 @@ O dono pediu a rua de cada zona e a noite mais viva, sem encher o mapa, e avisou
 
 ## Cenas curtas (24/12/2026, no ramo `cenas`, ainda não publicadas)
 
-Sete coisas que aparecem e somem. Nenhuma peça fica no mapa, e não há modelo, imagem nem som novo para enviar. Preço, prêmio, tempo, polícia e save são os de antes. Os números ficam em `Config` (de `BaseUp` a `ZoneTitle`), as contas em módulos puros do `Shared` (testados no Lune) e o desenho em `StarterPlayerScripts`.
+Sete coisas que aparecem e somem. Nenhuma peça fica no mapa, e não há modelo nem som novo para enviar (as imagens são os seis desenhinhos de "O povo da rua"). Preço, prêmio, tempo, polícia e save são os de antes. Os números ficam em `Config` (de `BaseUp` a `ZoneTitle`), as contas em módulos puros do `Shared` (testados no Lune) e o desenho em `StarterPlayerScripts`.
 
 | Cena | Quando | Quanto dura | Tira a câmera? |
 |---|---|---|---|
@@ -1099,3 +1099,36 @@ As sete armas ligadas ganharam cada uma o seu jeito de sacar, segurar, bater e d
 - **Conferido:** @@CONFERIDO@@
 - **Não conferido:** ninguém viu no Studio nem num celular de verdade, e ninguém ouviu os sons. No servidor de teste as armas e as peças do golpe são as de reserva; os modelos do Blender só foram vistos na prévia (`tools/preview/golpes.py`).
 
+
+## O povo da rua (24/12/2026, no ramo `pedestres`, ainda não publicado)
+
+Os pedestres de antes eram oito corpos lisos do Roblox com a camisa pintada. Agora são 12 pessoas, cada uma com roupa, cabelo, tralha, andar e mania próprios. Os números e as cores ficam em `Config.PedestrianLook`; as contas do corpo, em `Shared/PedRig`; o jeito de se mexer, em `Shared/PedClips`; quem monta, em `Game/PedestrianBodies`; quem anda com eles, em `Pedestrians`.
+
+| Pessoa (código) | Onde anda | Parada | Quando foge |
+|---|---|---|---|
+| Vó Cida (`Vo`) | em toda parte | dá bronca de dedo em pé | roda a sacola no ar |
+| Jeferson (`Entregador`) | em toda parte | procura o número da casa coçando o capacete | segura o capacete |
+| Norberto (`Executivo`) | em toda parte | olha o relógio e bate o pé | põe a maleta na cabeça |
+| Bia (`Estudante`) | em toda parte | dança com o fone | corre de braços para trás |
+| Juninho (`Craque`) | praça e Bairro | faz embaixadinha | leva a bola debaixo do braço |
+| Seu Tião (`Vendedor`) | Bairro e Praia | grita o pregão do picolé | abraça o isopor |
+| Kauã (`Surfista`) | Praia | faz o sinal de boa onda | agarra a prancha |
+| Walter (`Turista`) | Praia e Deserto | agacha e tira foto | segura o chapéu |
+| Zeca (`Roqueiro`) | Deserto e Cidade Neon | toca guitarra no ar | protege o moicano |
+| DJ Nati (`DJ`) | Cidade Neon | mixa com a mão no fone | não larga a caixa de som |
+| Dona Vivi (`Madame`) | Bairro Nobre | se abana | passo miúdo de salto, a bolsa no alto |
+| Seu Zé (`Jardineiro`) | Bairro e Bairro Nobre | rega o canteiro | abraça a planta |
+
+- **Decisão PV1: um corpo que todos dividem e um modelo só de cada um.** O corpo (`PedCorpo`, 1.726 triângulos) é pintado com as cores da pessoa; por cima vai o modelo dela (670 a 950), com o cabelo, a roupa de volume e a tralha. A malha nova soma 11.998 triângulos, com teto de 12.000 (teste `test_pedestres.py`). As juntas são as do R15, então as animações do jogo continuam valendo.
+- **Decisão PV2: o número de gente na rua não mudou:** 12 por jogador e 6 com gráficos baixos, só na tela de quem está perto. Cada pessoa tem de 30 a 33 peças (a reserva, 19 a 21).
+- **Decisão PV3: ninguém é atropelado, machucado nem roubado.** Todos só levam susto e correm. O caminho nas calçadas (`WalkPlan`) é o de antes.
+- **Decisão PV4: o jeito próprio só toca perto** (90 studs; 45 com gráficos baixos). Mais longe, ou com "Menos movimento", vale o andar do Roblox, sem mania, pulo nem tchau.
+- **Decisão PV5: a parada na calçada passou de 1 a 3 s para 2,4 a 5 s**, para dar tempo de ver a mania.
+- **Decisão PV6: ninguém da rua fala com texto** (o dono: "vai ficar muita coisa poluída na tela; se for em PNG, aí dá pra querer"). As frases do atendente, de quem passa e do cachorro saíram do jogo. No lugar, um desenhinho de uns 40 pixels em cima da cabeça, sem caixa nem balão: o susto e depois o grito de quem corre, o celular filmando quando alguém está levando o Lendário, a cara brava no cachorro. O `Crowd` só diz quando; o módulo `Mood` (`Config.Mood`) garante um por vez na tela, com 6 s de respiro, só de perto e nunca durante uma cena ou com a polícia atrás.
+- **Decisão PV6b: sem a imagem não aparece nada** (nunca um texto no lugar). As seis imagens são `art/icons/mood_*.png`, desenhadas pelo `art/icones_base.py`, com três cores no máximo e contorno grosso; `mood_suor` e `mood_algema` são da polícia, e a cara brava serve para gente e para bicho.
+- **O pulo vem antes da corrida:** 0,45 s olhando para a porta da loja, de boca aberta.
+- **Decisão PV7: sem os modelos, a reserva.** Com ID 0, ou se um modelo não carregar em 10 s, a pessoa é o corpo do Roblox com a mesma roupa pintada e as peças do `Extras`, com as mesmas animações.
+- **Para enviar ao grupo (com o sim do dono):** `PedCorpo`, `PedVo`, `PedEntregador`, `PedExecutivo`, `PedEstudante`, `PedCraque`, `PedSurfista`, `PedVendedor`, `PedTurista`, `PedRoqueiro`, `PedDJ`, `PedMadame` e `PedJardineiro`. Eles carregam no `ServerStorage.Models3D`: só o corpo pronto vai para a tela. E seis imagens: `mood_susto`, `mood_grito`, `mood_celular`, `mood_bravo`, `mood_suor` e `mood_algema`.
+- **Conferido no servidor do Roblox (24/12/2026, sem física):** o `tools/smoke/pedestrians_check.py`, com os 13 modelos trocados por dublês das mesmas medidas; e a parte do povo do `tools/smoke/cenas_check.py`, com imagens de mentira: um desenhinho por vez e nenhum texto em cima de ninguém.
+- **Fotos de estudo:** `tools/preview/pedestres.py` (a turma, no Blender) e `tools/preview/pedestres_rua.py` (na rua de cada zona e no alarme).
+- **Não conferido:** os modelos de verdade no Roblox (faltam os IDs); nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido.

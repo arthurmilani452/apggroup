@@ -3,10 +3,10 @@
 ajustes e opiniao), o Museu do Sol na lista de golpes (museu) e os itens da fuga (fumaca, casca_banana e skate: os próprios
 modelos do mapa, do blender/Fuga.py, arredondados só na foto), as cinco lojinhas (a fachada e o marco do mapa, do
 blender/Lojinhas.py), o Natal (presente e noel: a caixa e a cabeça do Ladrão Noel do blender/Natal.py), o carro-forte (carro_forte) e as missões do
-dia (vitrine, colchao, caramelo e coxinha: o pastel gigante e o vira-lata são os do mapa). Os outros são modelos 3D próprios, renderizados no Blender
-(Cycles, CPU) com
+dia (vitrine, colchao, caramelo e coxinha: o pastel gigante e o vira-lata são os do mapa) e os seis desenhinhos em cima da cabeça de quem está na rua
+(mood_susto, mood_grito, mood_celular, mood_bravo, mood_suor e mood_algema, do módulo Mood). Os outros são modelos 3D próprios, renderizados no Blender (Cycles, CPU) com
 fundo transparente e o contorno escuro dos outros ícones do jogo. São só imagem: não viram modelo do mapa. Saída:
-avenida/art/icons/<nome>.png, 512 × 512.
+avenida/art/icons/<nome>.png, 512 × 512. Os mood_ aparecem com uns 40 pixels: poucas formas e o contorno mais grosso.
 
   python3 avenida/art/icones_base.py            # todos
   python3 avenida/art/icones_base.py casa farm  # só esses
@@ -34,6 +34,8 @@ OUT = os.path.join(HERE, "icons")
 SIZE = 512
 EDGE = 9  # contorno, em pixels da imagem final
 MARGIN = 14  # folga entre o contorno e a borda da imagem
+MOOD_EDGE = 24  # o contorno dos mood_, que aparecem pequenos
+MOOD_DARK = lp.rgb(24, 20, 52)  # o escuro de dentro deles, da cor do contorno: três cores no máximo em cada um
 INK = (14, 16, 39)
 
 CREAM, WHITE = lp.rgb(255, 238, 205), lp.rgb(246, 248, 255)
@@ -933,6 +935,107 @@ def coxinha():
     return m
 
 
+# os seis desenhinhos em cima da cabeça de quem está na rua (módulo Mood). Têm uns 40 pixels na tela: poucas formas, gordas, e nenhuma letra.
+
+# o perfil da gota de suor (raio, altura), lisa e com a ponta para cima
+GOTA = [(0.9 * math.sin(t) * math.sin(t / 2) ** 1.6, 0.21 + 0.99 * math.cos(t)) for t in (math.pi * k / 22 for k in range(22, -1, -1))]
+
+
+def mood_susto():
+    """O susto: a exclamação gorda, com as gotas de suor pulando."""
+    m = lp.Model("mood_susto", limit=9999, view=(0.2, 0.12, -1.25), sharp=math.radians(50))
+    ouro, torto = lp.rgb(255, 196, 16), (0, 0, 7)
+    base = lp.place((0, 0, 0), torto)
+    m.lathe("Risco", ouro, [(0.0, -1.1), (0.52, -1.0), (0.76, -0.66), (1.34, 2.3), (1.36, 2.85), (1.08, 3.35), (0.58, 3.62), (0.0, 3.7)], rot=torto, segments=48)
+    m.sphere("Ponto", ouro, 0.98, tuple(base @ Vector((0, -2.55, 0))), segments=40, rings=24)
+    for s in (-1, 1):
+        for graus, longe, k in ((30, 2.95, 1.12), (-16, 2.6, 0.8)):  # a ponta de cada gota aponta para o meio
+            t = math.radians(graus)
+            m.lathe("Gota", SCREEN, [(r * k, h * k) for r, h in GOTA], pos=(s * longe * math.cos(t), 1.0 + longe * math.sin(t), 0),
+                    rot=(0, 0, math.degrees(math.atan2(s * math.cos(t), -math.sin(t)))), segments=28)
+    return m
+
+
+def mood_grito():
+    """O grito: a boca escancarada, com os riscos do berro dos dois lados."""
+    m = lp.Model("mood_grito", limit=9999, view=(0.14, 0.08, -1.25), sharp=math.radians(50))
+    def boca(k):
+        return lp.rounded_outline([(-2.3 * k, -3.2 * k), (2.3 * k, -3.2 * k), (2.75 * k, 2.8 * k), (-2.75 * k, 2.8 * k)], 1.95 * k, steps=10)
+    vermelho = lp.rgb(240, 38, 60)
+    m.slab("Labio", vermelho, boca(1.0), 1.2, plane="XY", bevel=0.32)
+    m.slab("Fundo", MOOD_DARK, boca(0.8), 0.3, pos=(0, -0.02, -0.55), plane="XY", bevel=0.05)
+    m.sphere("Lingua", vermelho, 1.36, (0, -1.5, -0.62), scale=(1.04, 0.7, 0.42), segments=36, rings=20)
+    m.box("Dentes", WHITE, (2.95, 0.98, 0.5), (0, 1.62, -0.72), bevel=0.3, segments=5)
+    for s in (-1, 1):
+        for y, giro in ((2.5, 38), (0.0, 0), (-2.5, -38)):  # curtos e gordos, colados na boca
+            m.capsule("Berro", lp.rgb(255, 196, 16), 0.62, 0.44, (s * (3.72 if giro == 0 else 3.42), y - 0.1, 0), rot=(0, 0, s * (giro - 90)))
+    return m
+
+
+def mood_celular():
+    """Quem para tudo para filmar: o celular deitado, com a bola vermelha gravando."""
+    m = lp.Model("mood_celular", limit=9999, view=(0.2, 0.14, -1.25), sharp=math.radians(45))
+    torto = (0, 0, 9)
+    base = lp.place((0, 0, 0), torto)
+    def em(x, y, z):
+        return tuple(base @ Vector((x, y, z)))
+    m.slab("Corpo", lp.rgb(150, 92, 255), lp.rounded_outline([(-3.4, -2.1), (3.4, -2.1), (3.4, 2.1), (-3.4, 2.1)], 0.75, steps=6), 0.9, rot=torto, plane="XY", bevel=0.2)
+    m.slab("Tela", MOOD_DARK, lp.rounded_outline([(-2.85, -1.6), (2.85, -1.6), (2.85, 1.6), (-2.85, 1.6)], 0.4, steps=5), 0.16, pos=em(0, 0, -0.45), rot=torto, plane="XY")
+    for sx in (-1, 1):
+        for sy in (-1, 1):  # os cantos da mira
+            m.box("Mira", WHITE, (0.95, 0.3, 0.14), em(sx * 2.05, sy * 1.18, -0.56), rot=torto, bevel=0.06, segments=2)
+            m.box("Mira", WHITE, (0.3, 0.8, 0.14), em(sx * 2.38, sy * 0.93, -0.56), rot=torto, bevel=0.06, segments=2)
+    m.sphere("Gravando", lp.rgb(255, 36, 58), 1.02, em(0, 0, -0.62), scale=(1, 1, 0.55), segments=44, rings=26)
+    m.prism("Faisca", WHITE, estrela(1.5, dentro=0.34, pontas=4), 0.36, pos=em(3.1, 2.1, -0.7), rot=(0, 0, 20), plane="XY", bevel=0.08, **NEON)
+    return m
+
+
+def mood_bravo():
+    """A raiva, de gente ou de bicho: a cara vermelha de sobrancelha fechada e dente cerrado, soltando fumaça pelos dois lados."""
+    m = lp.Model("mood_bravo", limit=9999, view=(0.16, 0.08, -1.25), sharp=math.radians(55))
+    m.sphere("Cabeca", lp.rgb(240, 38, 60), 2.5, (0, 0, 0), scale=(1.08, 1.0, 0.88), segments=56, rings=34)
+    for s in (-1, 1):
+        for x, y, r in ((1.95, 2.35, 0.86), (2.85, 2.9, 0.66), (2.2, 3.35, 0.6)):  # a fumaça sobe dos dois lados da cabeça
+            m.sphere("Fumaca", WHITE, r, (s * x, y, 0.5), segments=30, rings=18)
+        m.sphere("Olho", WHITE, 0.92, (s * 1.1, 0.36, -1.86), scale=(1.0, 1.0, 0.45), segments=32, rings=20)
+        m.sphere("Pupila", MOOD_DARK, 0.5, (s * 0.84, 0.18, -2.24), scale=(1, 1.1, 0.42), segments=24, rings=14)
+        m.capsule("Testa", MOOD_DARK, 1.9, 0.42, (s * 1.16, 1.22, -2.12), rot=(0, 0, 90 + s * 30))  # as duas descem para o meio
+    boca = lp.rounded_outline([(-1.72, -0.72), (1.72, -0.72), (1.72, 0.72), (-1.72, 0.72)], 0.5, steps=6)
+    m.slab("Boca", MOOD_DARK, boca, 0.5, pos=(0, -1.38, -1.98), rot=(-10, 0, 0), plane="XY", bevel=0.08)
+    for x in (-0.92, 0.0, 0.92):  # os dentes cerrados: grandes, que ele aparece pequeno
+        for y in (-1.1, -1.7):
+            m.box("Dente", WHITE, (0.8, 0.5, 0.24), (x, y, -2.2 - (y + 1.38) * 0.18), rot=(-10, 0, 0), bevel=0.1, segments=3)
+    return m
+
+
+def mood_suor():
+    """O cansaço: a gota grande de suor e as duas pequenas, com o brilho."""
+    m = lp.Model("mood_suor", limit=9999, view=(0.18, 0.1, -1.25), sharp=math.radians(60))
+    agua, brilho = lp.rgb(48, 190, 255), lp.rgb(206, 246, 255)
+    for x, y, k, torto in ((0.5, 0.2, 2.7, -10), (-2.35, 1.5, 1.15, 14), (-2.15, -1.55, 1.45, 8)):
+        base = lp.place((x, y, 0), (0, 0, torto))
+        m.lathe("Gota", agua, [(r * k, h * k) for r, h in GOTA], pos=(x, y, 0), rot=(0, 0, torto), segments=48)
+        # a luz na barriga da gota, do lado de quem olha
+        m.sphere("Luz", brilho, 0.17 * k, tuple(base @ Vector((0.24 * k, 0.02 * k, -0.52 * k))), rot=(0, 0, torto - 18), scale=(0.75, 1.5, 0.5), segments=22, rings=14)
+    return m
+
+
+def mood_algema():
+    """Vai em cana: as duas argolas da algema na diagonal, com a corrente no meio."""
+    m = lp.Model("mood_algema", limit=9999, view=(0.22, 0.2, -1.25), sharp=math.radians(50))
+    ao = math.degrees(math.atan2(1.75, 2.25))  # a direção da corrente
+    for s in (-1, 1):
+        x, y = s * 2.45, s * 1.9
+        ux, uy = -s * math.cos(math.radians(ao)), -s * math.sin(math.radians(ao))  # da argola para o meio
+        m.torus("Argola", STEEL, 1.72, 0.36, (x, y, 0), rot=(90, 0, 0), segments=56, tube_segments=20, **METAL)
+        m.box("Trava", STEEL_DARK, (0.95, 1.6, 1.1), (x + 1.72 * ux, y + 1.72 * uy, 0), rot=(0, 0, ao), bevel=0.26, segments=4, **METAL)
+    for k, giro in ((-1, 0), (0, 90), (1, 0)):  # os elos: dois de frente e um de lado
+        t = math.radians(ao)
+        m.torus("Elo", GOLD, 0.44, 0.19, (0.56 * k * math.cos(t), 0.56 * k * math.sin(t), -0.1), rot=(90 + giro, 0, ao), scale=(1.3, 1, 0.95),
+                segments=34, tube_segments=14, **METAL)
+    return m
+
+
 ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "tenis": tenis, "folego": folego, "celular": celular, "ajustes": ajustes,
          "opiniao": opiniao, "museu": museu, "fumaca": item_da_fuga(Fuga.bomba_fumaca, (0.55, 0.35, -1.2)),
          "casca_banana": item_da_fuga(Fuga.casca_banana, (0.5, 0.75, -1.2)), "skate": item_da_fuga(Fuga.skate, (1.25, 0.85, -0.75)),
@@ -943,10 +1046,12 @@ ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "te
          "loja": loja, "vip": vip, "estilo": item_da_fuga(estilo, (0.2, 0.12, -1.25)), "festa": festa, "amigos": amigos,
          "presente": presente, "noel": item_da_fuga(noel, (0.3, 0.12, -1.2)),
          "vitrine": vitrine, "colchao": colchao, "caramelo": item_da_fuga(Bichinhos.cachorro, (0.5, 0.22, -1.25)),
-         "coxinha": coxinha, "vigia": vigia}
+         "coxinha": coxinha, "vigia": vigia,
+         "mood_susto": mood_susto, "mood_grito": mood_grito, "mood_celular": mood_celular, "mood_bravo": mood_bravo, "mood_suor": mood_suor,
+         "mood_algema": mood_algema}
 
 
-def render(model, path):
+def render(model, path, edge=EDGE):
     objects = model.realize()
     lp._enable_cycles()
     scene = bpy.context.scene
@@ -974,7 +1079,7 @@ def render(model, path):
     xs, ys = [p.dot(right) for p in points], [p.dot(up) for p in points]
     cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
     cam.location = right * cx + up * cy + look * 60
-    cam.data.ortho_scale = max(max(xs) - min(xs), max(ys) - min(ys)) * SIZE / (SIZE - 2 * (EDGE + MARGIN))
+    cam.data.ortho_scale = max(max(xs) - min(xs), max(ys) - min(ys)) * SIZE / (SIZE - 2 * (edge + MARGIN))
     scene.collection.objects.link(cam)
     scene.camera = cam
 
@@ -1002,7 +1107,7 @@ def render(model, path):
     # o contorno de tinta: a silhueta alargada, lisa, atrás do desenho
     art = Image.open(path).convert("RGBA")
     big = art.getchannel("A").resize((SIZE * 2, SIZE * 2), Image.LANCZOS).point(lambda a: 255 if a > 100 else 0)
-    for _ in range(EDGE):
+    for _ in range(edge):
         big = big.filter(ImageFilter.MaxFilter(5 if _ % 2 else 3))
     big = big.filter(ImageFilter.GaussianBlur(5)).point(lambda a: max(0, min(255, (a - 96) * 4)))
     out = Image.new("RGBA", art.size, INK + (0,))
@@ -1014,5 +1119,5 @@ def render(model, path):
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name in sys.argv[1:] or ICONS:
-        render(ICONS[name](), os.path.join(OUT, name + ".png"))
+        render(ICONS[name](), os.path.join(OUT, name + ".png"), MOOD_EDGE if name.startswith("mood_") else EDGE)
         print("ok", name)

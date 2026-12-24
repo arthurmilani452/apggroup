@@ -9,7 +9,6 @@
 	  CrowdRules.Crates(lift, H)    quantos engradados cabem em lift studs, e a altura de cada um
 	  CrowdRules.Up(t, C)           0 (abaixado atrás do balcão) a 1 (de pé), com um passinho a mais na subida
 	  CrowdRules.Jump(t, D)         a altura do pulo do cachorro latindo
-	  CrowdRules.Phrase(n, roll, last)  qual das n falas (nunca a mesma duas vezes seguidas); roll de 0 a 1
 ]]
 
 local CrowdRules = {}
@@ -63,14 +62,6 @@ function CrowdRules.Jump(t: number, D: any): number
 		return 0
 	end
 	return D.Jump * math.abs(math.sin(math.pi * D.Rate * t)) * math.min(1, (D.Time - t) * 2)
-end
-
-function CrowdRules.Phrase(n: number, roll: number, last: number?): number
-	local pick = math.clamp(1 + math.floor(roll * n), 1, n)
-	if pick == last and n > 1 then
-		pick = pick % n + 1
-	end
-	return pick
 end
 
 return CrowdRules
