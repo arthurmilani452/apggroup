@@ -767,7 +767,8 @@ return function(t)
 	t.check(clearWorst >= BODY - 1e-9, ("o bicho nunca encosta no corpo do dono (a menor folga: %.2f)"):format(clearWorst))
 	t.check(#offside == 0, "o bicho fica ao lado do dono (ou atrás, na linha): " .. table.concat(offside, " | ", 1, math.min(#offside, 4)))
 	t.check(#bad == 0, ("o bicho não sai da calçada nem atravessa nada (%d): "):format(#bad) .. table.concat(bad, " | ", 1, math.min(#bad, 6)))
-	t.check(besideCount >= 0.9 * total, ("ao lado do dono quase sempre (%d de %d pontos)"):format(besideCount, total))
+	-- eram 9 em cada 10 com as lixeiras pequenas; as de esconder (pedido do dono, 24/12) tomam a beira da calçada, e ali o bicho passa atrás do dono
+	t.check(besideCount >= 0.75 * total, ("ao lado do dono na maior parte do caminho (%d de %d pontos)"):format(besideCount, total))
 	-- revisão final (T35): os bichos dos pedestres rodam num pcall só deles; um erro ali não para os pombos e caranguejos
 	do
 		local src = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/Critters.luau")

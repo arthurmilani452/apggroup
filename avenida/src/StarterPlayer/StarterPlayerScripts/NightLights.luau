@@ -9,8 +9,11 @@
 	        Model3D (as janelas de um modelo do Blender são MeshParts avulsas, uma por cor, e uma peça de modelo não troca de
 	        material sozinha; por isso o clone é varrido quando chega: DescendantAdded, que também pega o modelo que chega
 	        depois do Swaps.Init). O modelo que nunca chega deixa a janela em blocos, que já acende.
-	        NightSign = true na mesma âncora: é um letreiro (o nome do Museu do Sol): acende sempre, na cor dele;
+	        NightSign = true na mesma âncora: é um letreiro (o nome do Museu do Sol): acende sempre, na cor dele, ou num tom
+	        mais fundo dela (NightTone, de 0 a 1: letra quase branca acesa no tom cheio vira um borrão de luz);
 	    Uma parte das janelas (uma em cada cinco, pela posição) fica apagada, para a vizinhança não parecer toda igual.
+	  • as poças de luz embaixo dos postes (SurfaceGui com o atributo NightPool: uma imagem no asfalto, do gerador, ruas.py) aparecem
+	    à noite e somem de dia; não são luz de verdade, então ficam também com "gráficos baixos", onde os postes não iluminam;
 	  • Config.DayCycle.NightLights = false desliga o ciclo: as janelas ficam como de dia e as luzes dos postes (que o gerador deixa
 	    apagadas) ficam sempre ligadas (DayCycle.LampsOn), em vez de mortas.
 	Como fica leve: um laço de meio em meio segundo só olha a hora e age quando o dia vira noite (ou a noite, dia); nenhum laço
@@ -41,10 +44,12 @@ type Glow = { part: BasePart, material: Enum.Material, color: Color3, lit: boole
 
 local lights: { Light } = {}
 local glows: { Glow } = {}
+local pools: { SurfaceGui } = {}
 local seen: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local night = false
 local started = false
 local held: boolean? = nil -- a noite da cena de abertura (nil: a do relógio)
+local dark = false -- o apagão do clima maluco: nenhum poste, janela ou letreiro acende
 
 function NightLights.IsNight(): boolean
 	return night
@@ -53,6 +58,8 @@ end
 local function nightNow(): boolean
 	if held ~= nil then
 		return held
+	elseif dark then
+		return false
 	end
 	return DayCycle.IsNight(DayCycle.ClockAt(Workspace:GetServerTimeNow(), CFG), CFG)
 end
@@ -63,6 +70,10 @@ end
 
 local function setLight(light: Light)
 	light.Enabled = DayCycle.LampsOn(night, CFG) and not lowGfx()
+end
+
+local function setPool(pool: SurfaceGui)
+	pool.Enabled = DayCycle.LampsOn(night, CFG)
 end
 
 local function setGlow(g: Glow)
@@ -132,6 +143,12 @@ local function consider(inst: Instance)
 		if inst:GetAttribute("NightGlow") == true then
 			addGlow(inst)
 		end
+	elseif inst:IsA("SurfaceGui") then
+		if inst:GetAttribute("NightPool") == true and not seen[inst] then
+			seen[inst] = true
+			table.insert(pools, inst)
+			setPool(inst)
+		end
 	elseif inst.Name == "Model3D" and inst:IsA("Model") then
 		addModelWindows(inst)
 	end
@@ -147,6 +164,16 @@ local function applyAll()
 			i += 1
 		else
 			table.remove(lights, i)
+		end
+	end
+	i = 1
+	while i <= #pools do
+		local pool = pools[i]
+		if pool.Parent then
+			setPool(pool)
+			i += 1
+		else
+			table.remove(pools, i)
 		end
 	end
 	i = 1
@@ -175,6 +202,19 @@ function NightLights.Hold(on: boolean?)
 	if started and CFG.NightLights then
 		check()
 	end
+end
+
+-- o apagão (ClimaFX); a cena de abertura ganha dele
+function NightLights.Dark(on: boolean)
+	dark = on
+	if started and CFG.NightLights then
+		check()
+	end
+end
+
+-- a luz ou a janela é deste módulo? (quem apaga o resto da rua não mexe nela)
+function NightLights.Owns(inst: Instance): boolean
+	return seen[inst] == true
 end
 
 function NightLights.Start()

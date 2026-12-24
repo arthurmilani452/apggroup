@@ -1014,6 +1014,7 @@ local HANDLERS: { [string]: any } = {
 		end,
 	},
 	Blink = {
+		power = true,
 		add = function(inst: Instance)
 			local labels = R.List(inst:GetAttribute("Blink"))
 			local p = placeOf(inst)
@@ -1243,6 +1244,7 @@ local HANDLERS: { [string]: any } = {
 	Fish = leaper("Peixe", W.Fish),
 	Dolphin = leaper("Golfinho", W.Dolphin),
 	Traffic = {
+		power = true,
 		add = function(inst: Instance)
 			local phase = inst:GetAttribute("Traffic")
 			local pos = placeOf(inst)
@@ -1451,6 +1453,7 @@ end
 
 local started = false
 local t0 = 0
+WorldLife.Out = false -- o apagão (ClimaFX): o que vive da tomada (neon que pisca, semáforo) dorme, e quem apaga e acende é ele
 
 local function step()
 	local camera = Workspace.CurrentCamera
@@ -1475,7 +1478,7 @@ local function step()
 			continue
 		end
 		local d = e.pos - eye
-		if R.Near(d.X, d.Y, d.Z, e.range) then
+		if R.Near(d.X, d.Y, d.Z, e.range) and not (WorldLife.Out and e.kind.power) then
 			e.awake = true
 			local ok, err = pcall(e.kind.step, e, t)
 			if not ok then

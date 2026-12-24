@@ -1,8 +1,8 @@
 --[[
 	WorldSigns (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Placas no mundo (BillboardGui só na tela do jogador, AlwaysOnTop desligado):
-	  • terreno: nome do dono (dourado para quem tem o VIP) grande no attachment Sign (de longe) + cartão embaixo com cofre, segurança e
-	    "protegida 2:31" / "escudo de novato" (de perto)
+	  • terreno: o nome do dono (dourado para quem tem o VIP) em cima da casa, no attachment Sign. O tamanho é em studs: de longe ele encolhe junto
+	    com a base. Só de perto aparecem o cofre e "protegida 2:31" / "escudo de novato", embaixo do nome, e "terreno livre" no que está vazio
 	  • caixa da loja e pedestal do golpe grande (o museu): "Reabre em 0:42", só para você (pelo Cooldowns do State)
 	  • placas do builder (SurfaceGui no mundo): todo TextLabel com o atributo TextKey ganha o texto no idioma do
 	    jogador (Locale.T); sem a chave nos Strings fica o texto que o builder escreveu
@@ -91,54 +91,53 @@ local function buildPlot(plot: Model)
 		return
 	end
 
-	-- nome do dono, grande, visto de longe
-	local ownerGui, ownerCard = board(sign, "OwnerSign", S.Owner.W, S.Owner.H, S.OwnerMax, 0.5)
-	local ownerLabel = UI.label({ Size = UDim2.new(1, -20, 1, -12), Position = UDim2.fromOffset(10, 6), Text = "", Parent = ownerCard })
-	ownerGui.Parent = anchors
-
-	-- cartão de detalhes, colado embaixo do nome, visto de perto
-	local d = S.Detail
-	local detailGui, detailCard = board(sign, "DetailSign", d.W, d.H, S.DetailMax, -0.5)
-	local lines: { TextLabel } = {}
-	for i = 1, 3 do
-		lines[i] = UI.label({
-			Size = UDim2.new(1, -20, 0, d.Line),
-			Position = UDim2.fromOffset(10, 6 + (i - 1) * d.Line),
-			TextXAlignment = Enum.TextXAlignment.Left,
-			StrokeThickness = 1.5,
-			Text = "",
-			Parent = detailCard,
+	-- um texto solto no mundo, sem caixa, com o tamanho em studs (e mais um tanto em px, igual de perto e de longe: Least)
+	local function words(name: string, size: { number }, far: number, anchorY: number): (BillboardGui, TextLabel)
+		local gui = UI.create("BillboardGui", {
+			Name = name, Adornee = sign, Size = UDim2.fromScale(size[1], size[2]), SizeOffset = Vector2.new(0, anchorY), MaxDistance = far, AlwaysOnTop = false, LightInfluence = 0, ResetOnSpawn = false,
 		})
+		return gui, UI.label({ Name = "Text", Size = UDim2.fromScale(1, 1), Font = UI.TitleFont, Text = "", Parent = gui })
 	end
-	detailGui.Parent = anchors
+	local P = S.Plot
+	local ownerGui, ownerLabel = words("OwnerSign", P.Name, P.Far, 0.5)
+	local detailGui, vaultLabel = words("DetailSign", P.Detail, P.Near, -0.5)
+	vaultLabel.Size, vaultLabel.TextColor3 = UDim2.fromScale(1, 0.5), C.Gold
+	local shieldLabel = UI.label({ Name = "Shield", Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(1, 0.42), Font = UI.TitleFont, TextColor3 = C.Teal, Text = "", Parent = detailGui })
+	ownerGui.Parent, detailGui.Parent = anchors, anchors
 
 	register(ownerGui, function()
 		local owned = (tonumber(plot:GetAttribute("Owner")) or 0) > 0
 		local name = plot:GetAttribute("OwnerName")
-		setText(ownerLabel, if owned and type(name) == "string" and name ~= "" then name else Locale.T("SIGN_FREE"))
+		setText(ownerLabel, if owned and type(name) == "string" and name ~= "" then name else UI.upper(Locale.T("SIGN_FREE")))
 		local owner = if owned then Players:GetPlayerByUserId(plot:GetAttribute("Owner")) else nil
 		local vip = owner ~= nil and owner:GetAttribute("Vip") == true
 		ownerLabel.TextColor3 = if vip then VIP_GOLD elseif owned then C.White else C.TextSoft
+		ownerGui.MaxDistance = if owned then P.Far else P.Near
 		detailGui.Enabled = owned
+		-- o contorno é em pixels e não encolhe sozinho: fica na proporção da letra, para o nome não virar um borrão de longe
+		local camera = workspace.CurrentCamera
+		local far = if camera then math.max(1, (camera.CFrame.Position - sign.WorldPosition).Magnitude) else P.Far
+		local least = P.Least * math.clamp((if camera then camera.ViewportSize.Y else 720) / 720, 0.8, 1.6) / P.Name[2]
+		for gui, size in { [ownerGui] = P.Name, [detailGui] = P.Detail } do
+			local new = UDim2.new(size[1], math.round(size[1] * least), size[2], math.round(size[2] * least))
+			if gui.Size ~= new then
+				gui.Size = new
+			end
+		end
+		for _, label in { ownerLabel, vaultLabel, shieldLabel } do
+			(label:FindFirstChildOfClass("UIStroke") :: UIStroke).Thickness = math.clamp(P.Stroke / far, 0.5, 4)
+		end
 		if not owned then
 			return
 		end
-		local vault = tonumber(plot:GetAttribute("Vault")) or 0
-		setText(lines[1], Locale.T("SIGN_VAULT", { amount = Format.Short(vault) }))
-		lines[1].TextColor3 = C.Gold
-		setText(lines[2], Locale.T("SIGN_SECURITY", { n = tonumber(plot:GetAttribute("Security")) or 0 }))
+		setText(vaultLabel, UI.upper(Locale.T("SIGN_VAULT", { amount = Format.Short(tonumber(plot:GetAttribute("Vault")) or 0) })))
 		local now = nowTime()
 		local protectedLeft = (tonumber(plot:GetAttribute("ProtectedUntil")) or 0) - now
 		local shieldLeft = (tonumber(plot:GetAttribute("ShieldUntil")) or 0) - now
-		if protectedLeft > 0 then
-			setText(lines[3], Locale.T("SIGN_PROTECTED", { time = Locale.Time(protectedLeft) }))
-			lines[3].TextColor3 = C.Teal
-		elseif shieldLeft > 0 then
-			setText(lines[3], Locale.T("SIGN_SHIELD", { time = Locale.Time(shieldLeft) }))
-			lines[3].TextColor3 = C.Teal
-		else
-			setText(lines[3], "")
-		end
+		setText(shieldLabel, UI.upper(if protectedLeft > 0
+			then Locale.T("SIGN_PROTECTED", { time = Locale.Time(protectedLeft) })
+			elseif shieldLeft > 0 then Locale.T("SIGN_SHIELD", { time = Locale.Time(shieldLeft) })
+			else ""))
 	end)
 end
 

@@ -54,6 +54,39 @@ return function(t)
 	t.eq(E.Arc(0.5), 1)
 	t.eq(E.Arc(7), 0)
 
+	-- o pulo no esconderijo: no arbusto, sai do chão e volta a ele; na lixeira, passa por cima da borda (1,12 do modelo na escala 2,2:
+	-- 2,46 studs) e acaba lá dentro, com a cabeça (que fica a 4,43 da sola quando ele se encolhe) abaixo dela
+	local bush, bin = F.Hide, F.Hide.Lixeira
+	t.eq(E.Hop(0, bush), 0)
+	t.eq(E.Hop(1, bush), 0)
+	t.eq(E.Hop(0.5, bush), bush.Arc)
+	local rim = 1.12 * 2.2
+	t.eq(E.Hop(0, bin), 0)
+	t.check(E.Hop(1, bin) + 4.43 < rim, "a cabeça fica para dentro")
+	for i = 0, 20 do
+		local u = i / 20
+		local far = bin.From * (1 - u) -- do meio do corpo ao meio da lixeira
+		if far >= 1.2 and far <= 2.4 then -- os pés (encolhidos, 0,9 acima da sola parada) por cima da borda
+			t.check(E.Hop(u, bin) + 0.9 > rim, "bate o pé na borda: " .. u)
+		end
+	end
+
+	-- a tampa: abre depressa, espera a pessoa cair lá dentro, bate e dá um pulinho pequeno; nunca entra na lixeira
+	local lid = F.HideShake.Lid
+	t.eq(E.Lid(0, 0.55, lid), 0)
+	t.eq(E.Lid(lid.Up, 0.55, lid), lid.Open)
+	t.eq(E.Lid(0.54, 0.55, lid), lid.Open)
+	t.check(math.abs(E.Lid(0.55 + lid.Down, 0.55, lid)) < 1e-6, "fechou")
+	t.check(math.abs(E.Lid(0.55 + 2 * lid.Down, 0.55, lid)) < 1e-6, "e parou no lugar")
+	for i = 0, 100 do
+		local a = E.Lid(i / 100, 0.55, lid)
+		t.check(a >= -1e-9 and a <= lid.Open + 1e-9, "tampa em " .. a)
+		if i / 100 > 0.55 + lid.Down then
+			t.check(a <= lid.Open * 0.15, "só um pulinho")
+		end
+	end
+	t.check(lid.Pop > lid.Up and lid.Open + 15 <= 90, "abre inteira antes de bater e não passa de deitada para trás")
+
 	-- o skate tomba para dentro da curva, com limite
 	t.check(E.Lean(1, F.Skate) > 0 and E.Lean(-1, F.Skate) < 0)
 	t.eq(E.Lean(100, F.Skate), F.Skate.Lean)

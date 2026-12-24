@@ -14,8 +14,8 @@
 	- Built.Gate: o portão (atributo GatePlot, grupo GatePlot<i>), uma caixa invisível que segura quem não é dono;
 	  as grades, tábuas e o cadeado são filhos dele (o Invasion apaga e acende os filhos junto ao abrir).
 	- Built.FarmMachine1..3: uma máquina de grana por faixa de nível.
-	- Cercado: as peças FenceL, FenceR, FenceBack, FenceFrontL e FenceFrontR (grupo GatePlot<i>) ficam na mesma
-	  linha de sempre (o Plots mede "dentro do cercado" por Config.PlotLook.Wall).
+	- Cercado: as peças FenceL, FenceR, FenceBack, FenceFrontL e FenceFrontR ficam na mesma linha de sempre (o Plots mede "dentro do
+	  cercado" por Config.PlotLook.Wall) e seguram todo mundo, o dono também: só o vão do portão dá passagem.
 	Enfeites não colidem, não são tocados e ficam fora das consultas; peça pequena não faz sombra. Cada peça varia
 	±6% no brilho com um sorteio fixo por terreno, e peças encostadas ficam afastadas 0,05 (sem cintilação).
 
@@ -35,9 +35,6 @@
 	  frame da máquina, o clone chamado Model3D, os atributos Pivot_<Rótulo>/Axis_<Rótulo> de cada peça que se mexe
 	  (Config.PlotLook.Machine.Moving: o Rolo e a Nota, cada um num Model filho do clone com o pivô no ponto e o UpVector no
 	  eixo), Spin e Print. Quem mexe é a Vida no mapa (Task 24).
-	- Built.NameSign: a placa do dono (PlacaDono): a moldura de neon na cor do terreno (Config.PlotLook.Colors) flutuando
-	  em volta do ponto Sign, atrás dele (a placa com o nome é da tela, WorldSigns, por cima); sem postes e sem nada que
-	  colida ou entre em consulta (não segura ninguém nem tiro).
 	- Built.Treadmill: a esteira de velocidade (Esteira1 a Esteira15 pelo nível, SkinTreadmill troca só ela; a parte D faz funcionar) na âncora Treadmill (o lugar antigo sem
 	  ela: Config.PlotLook.Treadmill.At): a lona Belt (onde se pisa) e o painel Console colidem, e o Attachment SignPoint do
 	  painel é o lugar da placa da esteira: a placa ScreenBoard (invisível, sem colisão) com a tela (SurfaceGui
@@ -1107,11 +1104,12 @@ local function buildFence(ctx: Ctx, gate: Vector3, level: number)
 	-- Na cerca de madeira (1) e no alambrado (2) a caixa é INVISÍVEL de propósito e os postes, ripas e tela são
 	-- enfeites: o Combat (CombatRules.SeeThrough) deixa golpe e tiro passarem por peça invisível, então dá para
 	-- atirar pelos vãos que se vê; o muro e o portão seguram. O plotbuilder_spec prende isso.
-	-- Com um modelo 3D (Cerca3) fazendo o visual, as caixas do muro ficam quase invisíveis (WallModelAlpha), mas
-	-- ainda abaixo do SeeThrough: o muro continua segurando golpe e tiro (R18).
+	-- Todas seguram o dono também (o grupo delas é o Default): quando ele atravessava o muro, a cabeça aparecia do outro lado, como se o muro
+	-- fosse transparente. Quem passa, passa pelo portão (grupo GatePlot<i>: o dono, e quem está dentro para sair).
+	-- Com um modelo 3D (Cerca3) fazendo o visual, as caixas do muro continuam opacas, escondidas 0,05 dentro dele: é por elas que a câmera do
+	-- Roblox chega para o lado da pessoa, em vez de ficar atrás do muro.
 	local wall = level == 3
-	local alpha: number? = if not wall then 1 elseif decor then Config.Combat.WallModelAlpha else nil
-	local pieceOpts: Opts = { solid = true, group = group, alpha = alpha, shadow = wall and not decor }
+	local pieceOpts: Opts = { solid = true, alpha = if wall then nil else 1, shadow = wall and not decor }
 	local function piece(name: string, sx: number, x: number, z: number, sz: number)
 		box(ctx, m, name, x, (H + SINK) / 2, z, sx, H - SINK, sz, look.Color, look.Material, pieceOpts)
 	end
@@ -1284,36 +1282,8 @@ local function buildFence(ctx: Ctx, gate: Vector3, level: number)
 end
 
 ---------------------------------------------------------------------
--- Placa do dono e esteira (Task 27)
+-- Esteira (Task 27)
 ---------------------------------------------------------------------
-
--- A placa do dono (Built.NameSign): a moldura de neon na cor do terreno flutuando em volta do ponto Sign, Back atrás dele (a
--- placa com o nome é da tela, WorldSigns, e fica por cima). Sem postes: nada aqui colide nem entra em consulta (não segura
--- ninguém nem tiro). Com o PlacaDono do Blender: o modelo faz o visual, o neon dele (Neon_...) na cor do terreno, e as
--- barras em blocos saem. Frame do modelo: no chão, embaixo do ponto Sign, Back para trás.
-local function buildOwnerSign(ctx: Ctx, sign: Vector3)
-	local S = Look.OwnerSign
-	local color = Look.Colors[ctx.index] or Look.Colors[1]
-	local m = model(ctx.built, "NameSign")
-	local x, z = sign.X, sign.Z - S.Back
-	-- a moldura: as barras de cima e de baixo de um lado ao outro, os lados por dentro, entre elas
-	local half, b = S.Half, S.Bar
-	local neon: Opts = { exact = true, shadow = false }
-	for _, y in { S.Bottom, S.Top } do
-		box(ctx, m, "SignFrame", x, y, z, 2 * half, b, b, color, "Neon", neon)
-	end
-	for _, s in { -1, 1 } do
-		span(ctx, m, "SignFrame", x + s * (half - b), x + s * half, S.Bottom + b / 2 + Gap, S.Top - b / 2 - Gap, z - b / 2, z + b / 2, color, "Neon", neon)
-	end
-	local clone = swapModel("PlacaDono", ctx.base * CFrame.new(x, 0, z), m, false)
-	if clone then
-		keepStructure(m, clone)
-		local c = Color3.fromRGB(color[1], color[2], color[3])
-		for _, part in labeled(clone, "Neon") do
-			part.Color = c
-		end
-	end
-end
 
 -- A tela do painel da esteira (parte D, Task 6): a placa ScreenBoard em cima do painel, no SignPoint, virada para quem corre
 -- (+X; invisível, sem colisão, toque nem consulta) e o SurfaceGui TreadmillScreen na Console, com Adornee na placa (face
@@ -1512,7 +1482,6 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 	local vaultPos = anchorLocal(anchors, "Vault")
 	local farmPos = anchorLocal(anchors, "Farm")
 	local gatePos = anchorLocal(anchors, "Gate")
-	local signPos = anchorLocal(anchors, "Sign")
 	-- a esteira (Task 27): o lugar antigo, sem a âncora Treadmill, usa a do Config
 	local treadPos = anchorLocal(anchors, "Treadmill") or Vector3.new(Look.Treadmill.At[1], 0, Look.Treadmill.At[2])
 	if not (doorPos and housePos and vaultPos and farmPos and gatePos) then
@@ -1540,9 +1509,6 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 		buildFarm(ctx, farmPos, math.floor(tonumber(data.Farm) or 1))
 	end
 	buildFence(ctx, gatePos, math.floor(tonumber(data.Fence) or 0))
-	if signPos then
-		buildOwnerSign(ctx, signPos)
-	end
 	buildTreadmill(ctx, treadPos, TreadmillRules.LevelOf(data))
 	local names = {}
 	for name in waiting do

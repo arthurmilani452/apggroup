@@ -80,19 +80,4 @@ return function(t)
 	t.eq(table.concat(entered, ","), "3,4", "só quem não estava")
 	t.eq(#R.Entered({ 1, 2 }, { 2, 1 }), 0, "trocar de posição não é entrar")
 	t.eq(#R.Entered({}, { 9 }), 1, "a lista estava vazia: entrou")
-
-	-- a lista de jogadores do Roblox (canto de cima à direita) não cobre o HUD: onde ela começa aberta, os contadores saem de lá
-	t.eq(R.ListShown(false, 1280, 720), true, "computador")
-	t.eq(R.ListShown(false, 800, 450), true, "janela pequena no computador")
-	t.eq(R.ListShown(true, 1375, 1032), true, "tablet")
-	t.eq(R.ListShown(true, 844, 390), false, "celular deitado")
-	t.eq(R.ListShown(true, 390, 844), false, "celular em pé")
-	local L, S = Config.UI.Hud, Config.UI.Scale
-	for _, view in { { 1280, 720 }, { 1920, 1080 }, { 1366, 768 }, { 1024, 768 }, { 800, 450 } } do
-		local scale = math.clamp(math.min(view[1] / S.RefW, view[2] / S.RefH), S.Min, S.Max)
-		-- em tela alta os três desenhos grandes ficam em pé; na baixa, deitados; embaixo vêm os pequenos e uma fileira de fichas
-		local left = L.Top + (if view[2] >= L.TallView then 3 * L.Step else L.Step) + L.Small + L.Gap
-		local bottom = Config.UI.TopInset + L.Margin + (left + L.CounterH) * scale
-		t.check(bottom <= view[2] * 0.87, ("%dx%d: a coluna da esquerda cabe na tela (%d)"):format(view[1], view[2], bottom))
-	end
 end

@@ -8,6 +8,7 @@
 	                                      |z| <= Config.Terrain.Edge.Side (o mundo todo entre os muros, não só as lojas)
 	  PoliceRules.Safe(x, z)              lugar seguro: a praça (distância da origem <= PlazaRadius) e tudo com ZoneAt == 0
 	  PoliceRules.Speed(zone)             WalkSpeed do policial da zona (Config.Police.Speed)
+	  PoliceRules.Health(zone)            a vida do policial da zona, e PoliceRules.Damage(zone), quanto a cassetada dele tira do fôlego
 	  PoliceRules.LevelToEscape(zone)     menor nível de esteira L com SpeedMult × (Base + Per × L) > Speed(zone): quem passa
 	                                      disso foge correndo (C-1)
 	  PoliceRules.Pick(officer, people, now)
@@ -80,6 +81,14 @@ end
 
 function PoliceRules.Speed(zone: number): number
 	return P.Speed[zone]
+end
+
+function PoliceRules.Health(zone: number): number
+	return P.Health[zone]
+end
+
+function PoliceRules.Damage(zone: number): number
+	return P.Damage[zone]
 end
 
 function PoliceRules.LevelToEscape(zone: number): number

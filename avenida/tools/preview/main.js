@@ -241,16 +241,17 @@ function textMesh(t) {
 	ctx.textAlign = 'center';
 	ctx.textBaseline = 'middle';
 	const color = hex(t.color);
-	const lines = (t.text || '').split('\n');
-	let size = (ch * 0.86) / lines.length;
-	const font = (s) => (FACES[t.font] ? `${s}px "${FACES[t.font]}"` : `900 ${s}px "DejaVu Sans", "Liberation Sans", sans-serif`);
+	const lines = (t.text || '').split('\n'); // (o texto de duas linhas das plaquinhas escritas à mão)
+	let size = (ch * 0.86) / (1 + (lines.length - 1) * 1.05);
+	const face = FACES[t.font] || (typeof t.font === 'string' && t.font) || (t.hand && 'Mao'); // a letra à mão dos cartazes e das entradas das zonas
+	const font = (s) => (face ? `400 ${s}px "${face}", ` : `900 ${s}px `) + '"DejaVu Sans", "Liberation Sans", sans-serif';
 	ctx.font = font(size);
 	const width = Math.max(...lines.map((l) => ctx.measureText(l).width));
 	if (width > cw * 0.96) size *= (cw * 0.96) / width;
 	ctx.font = font(size);
 	ctx.fillStyle = color;
 	lines.forEach((line, i) => {
-		const y = ch / 2 + size * 0.04 + (i - (lines.length - 1) / 2) * size * 1.08;
+		const y = ch / 2 + size * 0.04 + (i - (lines.length - 1) / 2) * size * 1.05;
 		if (line && t.textStroke !== undefined) {
 			ctx.lineWidth = size * 0.14;
 			ctx.lineJoin = 'round';
@@ -335,6 +336,72 @@ const skyMat = new THREE.ShaderMaterial({
 const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 48, 24), skyMat);
 sky.frustumCulled = false;
 scene.add(sky);
+
+// A lua e as estrelas (de noite, como no Roblox): a lua no caminho dela (moonDirection), com o Sky.MoonAngularSize do lugar em graus (11 sem ele)
+// e a imagem do MoonTextureId (art/ceu/lua.png; sem ela, um disco claro no lugar da lua do Roblox); StarCount estrelas (3000 sem ele)
+// espalhadas pelo céu. As duas somam ao céu, atrás de tudo do mapa.
+const nightSky = new THREE.Group();
+nightSky.visible = false;
+scene.add(nightSky);
+const moon = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false,
+	blending: THREE.AdditiveBlending, toneMapped: false }));
+moon.renderOrder = -1;
+const stars = new THREE.Group();
+nightSky.add(moon, stars);
+async function loadNightSky() {
+	const S = DATA.lighting.Sky || {};
+	const count = Math.round(S.StarCount ?? 3000), pos = [], col = [];
+	let seed = 11;
+	const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+	for (let k = 0; k < count; k++) {
+		const y = rnd() * 2 - 1, a = rnd() * Math.PI * 2, r = Math.sqrt(1 - y * y), b = 0.25 + 0.75 * rnd() ** 2;
+		pos.push(7600 * r * Math.cos(a), 7600 * y, 7600 * r * Math.sin(a));
+		col.push(b, b, b * 1.05);
+	}
+	const geo = new THREE.BufferGeometry();
+	geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+	geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+	const points = new THREE.Points(geo, new THREE.PointsMaterial({ size: 1.8, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false,
+		fog: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+	points.renderOrder = -2;
+	stars.add(points);
+	if (S.MoonImage) {
+		moon.material.map = await new THREE.TextureLoader().loadAsync(`/ceu/${S.MoonImage}.png`);
+		moon.material.map.colorSpace = THREE.SRGBColorSpace;
+	} else {
+		const cv = document.createElement('canvas');
+		cv.width = cv.height = 256;
+		const ctx = cv.getContext('2d');
+		ctx.fillStyle = '#d9d9d2';
+		ctx.beginPath();
+		ctx.arc(128, 128, 122, 0, Math.PI * 2);
+		ctx.fill();
+		moon.material.map = new THREE.CanvasTexture(cv);
+		moon.material.map.colorSpace = THREE.SRGBColorSpace;
+	}
+	moon.material.needsUpdate = true;
+	const size = 2 * 7400 * Math.tan(((S.MoonAngularSize ?? 11) / 2) * (Math.PI / 180));
+	moon.scale.set(size, size, 1);
+}
+// O caminho da lua é o do Roblox (Lighting:GetMoonDirection, medido num servidor em 24/12/2026): nasce às 18 h no fim da avenida (+X),
+// um pouco para o lado +Z, passa alta à meia-noite (72 graus) e se põe às 6 h do lado das bases. Não é o oposto do sol.
+const MOON_TILT = LATITUDE - THREE.MathUtils.degToRad(23.5);
+function moonDirection(clock) {
+	const h = THREE.MathUtils.degToRad(clock * 15);
+	return new THREE.Vector3(-Math.cos(MOON_TILT) * Math.sin(h), Math.cos(MOON_TILT) * Math.cos(h), Math.sin(MOON_TILT));
+}
+// as estrelas só no céu da noite; a lua sempre que aparece por cima do horizonte (também no fim de tarde, como na Cidade Neon)
+function placeNightSky(clock) {
+	const shown = (DATA.lighting.Sky || {}).CelestialBodiesShown !== false;
+	const dir = moonDirection(clock);
+	stars.visible = shown && skyPhase(clock) === 'noite';
+	moon.visible = shown && dir.y > -Math.sin(THREE.MathUtils.degToRad(((DATA.lighting.Sky || {}).MoonAngularSize ?? 11) / 2));
+	nightSky.visible = stars.visible || moon.visible;
+	nightSky.position.copy(camera.position);
+	moon.position.copy(dir).multiplyScalar(7400);
+	moon.lookAt(camera.position);
+}
+
 const skyScene = new THREE.Scene();
 skyScene.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), skyMat));
 
@@ -371,6 +438,8 @@ function sunDirection(clock) {
 // ?clock=<hora> (a opção --clock do render.mjs): a hora de todas as fotos; sem ela, cada zona usa a hora dela
 const CLOCK = new URLSearchParams(location.search).has('clock') ? Number(new URLSearchParams(location.search).get('clock')) : null;
 const SUNRISE = 6.5, SUNSET = 18.5; // Config.DayCycle
+// ?leve (a opção --leve do render.mjs): os "gráficos baixos" do jogo (atributo LowGfx): sem o brilho (Bloom) e com as luzes dos postes apagadas
+const LOW = new URLSearchParams(location.search).has('leve');
 const NIGHT = CLOCK !== null && (CLOCK >= SUNSET || CLOCK < SUNRISE);
 // as mesmas contas do NightLights.luau: uma janela em cada cinco fica apagada, e as acesas têm um de três tons quentes
 const WARM_HEX = ['FFD078', 'FFC460', 'FFE2A0'];
@@ -513,6 +582,32 @@ function puffLayer(list) {
 	for (const s of puffSprites(list || [])) scene.add(s);
 }
 
+// as cores e as transparências que a âncora (ou o quadro de um filme) pede para uma cópia do modelo
+function dye(inst, s) {
+	// Color_<Rótulo> da âncora: repinta as malhas chamadas <Rótulo>_... (como o Swaps do jogo)
+	for (const [label, hex] of Object.entries(s.colors || {})) {
+		inst.traverse((o) => {
+			if (!o.isMesh || !o.name.startsWith(`${label}_`)) return;
+			const m = FBX_NAME.exec(o.name);
+			o.material = modelMaterial(hex, m ? m[2] || 'Plastic' : 'Plastic');
+		});
+	}
+	// Alpha_<Rótulo> da âncora: as malhas <Rótulo>_... ficam com essa transparência (o vidro dos interiores, como o Swaps)
+	for (const [label, alpha] of Object.entries(s.alphas || {})) {
+		inst.traverse((o) => {
+			if (!o.isMesh || !o.name.startsWith(`${label}_`)) return;
+			if (alpha >= 1) { // invisível (o vidro da loja numa cena de vitrine)
+				o.visible = false;
+				return;
+			}
+			const m = FBX_NAME.exec(o.name);
+			const mat = material(m && m[2] ? m[2] : 'Plastic', alpha);
+			mat.color.copy(o.material.color);
+			o.material = mat;
+		});
+	}
+}
+
 const templates = new Map(); // cada FBX é lido uma vez só
 // a cor do letreiro aceso (NightTone da âncora: o tanto dela que sobra; sem ele, a cor cheia)
 const toned = (hex, tone) => (tone === undefined ? hex
@@ -550,28 +645,7 @@ async function placeSwaps(swaps, made = []) {
 				if (m) o.material = modelMaterial(s.snow[o.name], m[2] || 'Plastic');
 			});
 		}
-		// Color_<Rótulo> da âncora: repinta as malhas chamadas <Rótulo>_... (como o Swaps do jogo)
-		for (const [label, hex] of Object.entries(s.colors || {})) {
-			inst.traverse((o) => {
-				if (!o.isMesh || !o.name.startsWith(`${label}_`)) return;
-				const m = FBX_NAME.exec(o.name);
-				o.material = modelMaterial(hex, m ? m[2] || 'Plastic' : 'Plastic');
-			});
-		}
-		// Alpha_<Rótulo> da âncora: as malhas <Rótulo>_... ficam com essa transparência (o vidro dos interiores, como o Swaps)
-		for (const [label, alpha] of Object.entries(s.alphas || {})) {
-			inst.traverse((o) => {
-				if (!o.isMesh || !o.name.startsWith(`${label}_`)) return;
-				if (alpha >= 1) { // invisível (o vidro da loja numa cena de vitrine)
-					o.visible = false;
-					return;
-				}
-				const m = FBX_NAME.exec(o.name);
-				const mat = material(m && m[2] ? m[2] : 'Plastic', alpha);
-				mat.color.copy(o.material.color);
-				o.material = mat;
-			});
-		}
+		dye(inst, s);
 		// o semáforo (Task 32): só a lâmpada da vez acesa; as outras viram plástico escuro da cor delas (como a Vida no mapa)
 		const T = DATA.life && DATA.life.traffic;
 		if (s.traffic !== undefined && T) {
@@ -685,6 +759,27 @@ async function pictureLayer(list) {
 		plane.quaternion.setFromRotationMatrix(basis.makeBasis(u, v, new THREE.Vector3().crossVectors(u, v)));
 		plane.position.set(...f.c);
 		plane.renderOrder = 2;
+		scene.add(plane);
+	}
+}
+
+// As poças de luz dos postes (SurfaceGui com NightPool, builder/ruas.py), só de noite: a imagem de art/checker deitada no asfalto, sem
+// luz do ambiente (LightInfluence 0) e tingida pela ImageColor3, com o alfa dela vezes o do ImageLabel
+async function poolLayer(list) {
+	if (!NIGHT || !list.length) return;
+	const loader = new THREE.TextureLoader(), basis = new THREE.Matrix4(), mats = new Map();
+	for (const f of list) {
+		const key = `${f.image}|${f.color}|${f.alpha}`;
+		if (!mats.has(key)) {
+			const t = await loader.loadAsync(`/checker/${f.image}.png`);
+			t.colorSpace = THREE.SRGBColorSpace;
+			mats.set(key, new THREE.MeshBasicMaterial({ map: t, color: rgb(f.color), opacity: f.alpha, transparent: true, depthWrite: false, toneMapped: false }));
+		}
+		const plane = new THREE.Mesh(new THREE.PlaneGeometry(f.w, f.h), mats.get(key));
+		const u = new THREE.Vector3(...f.u), v = new THREE.Vector3(...f.v);
+		plane.quaternion.setFromRotationMatrix(basis.makeBasis(u, v, new THREE.Vector3().crossVectors(u, v)));
+		plane.position.set(...f.c);
+		plane.renderOrder = 1;
 		scene.add(plane);
 	}
 }
@@ -1004,15 +1099,17 @@ function weatherLayer(v) {
 		weatherPoints = null;
 	}
 	const W = DATA.weather;
-	const fx = W ? W.zones[String(v.zone ?? 0)] : null;
+	const dark = NIGHT && W?.nights ? W.nights[String(v.zone ?? 0)] : null; // de noite, o efeito da noite (os vagalumes) no lugar do da zona
+	const fx = dark || (W ? W.zones[String(v.zone ?? 0)] : null);
 	if (!fx) return;
+	const box = fx.box || W.box;
 	const count = Math.round(fx.rate * (fx.life[0] + fx.life[1]) / 2);
 	const pos = [];
 	let seed = 7;
 	const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 	const c = v.pos;
 	for (let k = 0; k < count; k++) {
-		pos.push(c.x + (rnd() - 0.5) * W.box[0], c.y + fx.drop + (rnd() - 0.5) * W.box[1], c.z + (rnd() - 0.5) * W.box[2]);
+		pos.push(c.x + (rnd() - 0.5) * box[0], (fx.floor ?? c.y + fx.drop) + (rnd() - 0.5) * box[1], c.z + (rnd() - 0.5) * box[2]);
 	}
 	const geo = new THREE.BufferGeometry();
 	geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -1029,6 +1126,7 @@ function weatherLayer(v) {
 	weatherPoints = new THREE.Points(geo, new THREE.PointsMaterial({ color: new THREE.Color().setHex(fx.color, THREE.SRGBColorSpace),
 		size: ((fx.size[0] + fx.size[1]) / 2) * 2.2, sizeAttenuation: true, map: new THREE.CanvasTexture(cv), transparent: true,
 		opacity: 0.95, depthWrite: false }));
+	if (dark) Object.assign(weatherPoints.material, { blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
 	weatherPoints.renderOrder = 4;
 	scene.add(weatherPoints);
 }
@@ -1398,6 +1496,11 @@ async function load() {
 		if (Number(t) > 0) im.renderOrder = 1;
 		scene.add(im);
 	}
+	if (DATA.texts.some((t) => t.hand)) {
+		try {
+			document.fonts.add(await new FontFace('Mao', 'url(/mao.ttf)').load()); // sem o arquivo, a letra de sempre
+		} catch { /* a letra de sempre */ }
+	}
 	await loadFaces(DATA.texts);
 	for (const t of DATA.texts) if (t.text || t.bg !== undefined) scene.add(textMesh(t));
 	if (DATA.terrain) for (const mesh of terrainMeshes(DATA.terrain)) scene.add(mesh);
@@ -1405,6 +1508,8 @@ async function load() {
 	await checkerLayer(DATA.checker || []);
 	await textureLayer(DATA.textures || []);
 	await pictureLayer(DATA.pictures || []);
+	await poolLayer(DATA.pools || []);
+	await loadNightSky();
 	if (DATA.life) {
 		lifeJets(DATA.life);
 		lifeGulls(DATA.life);
@@ -1543,6 +1648,7 @@ function setLighting(v) {
 	const sunCol = rgb3([255, 247, 232]).lerp(rgb3([255, 150, 80]), low);
 	skyUniforms.sunColor.value.copy(sunCol).multiplyScalar(day);
 	skyUniforms.sunDir.value.copy(dir);
+	placeNightSky(clock);
 
 	const sunUp = dir.y > 0.02 ? dir : new THREE.Vector3(-dir.x, 0.6, -dir.z).normalize(); // abaixo do horizonte: luz fraca (lua)
 	sun.color.copy(dir.y > 0.02 ? sunCol : rgb3([150, 160, 255]));
@@ -1593,7 +1699,7 @@ function setLighting(v) {
 	}
 	const alarmTint = A && A.siren ? rgb3(A.siren.Tint) : null;
 	extraLights.push(...sirenLights, ...(v.lights || []));
-	const near = [...extraLights, ...DATA.lights].filter((l) => !l[6] || NIGHT)
+	const near = [...extraLights, ...DATA.lights].filter((l) => !l[6] || (NIGHT && !LOW))
 		.map((l) => [l, look.distanceTo(new THREE.Vector3(l[0], l[1], l[2])) - (tinted.has(l) || extraLights.includes(l) ? 1e4 : 0)])
 		.filter((a) => a[1] < 260).sort((a, b) => a[1] - b[1]).slice(0, NIGHT ? 28 : 12);
 	for (const [l] of near) {
@@ -1620,7 +1726,7 @@ function setLighting(v) {
 	// pós: bloom e ColorCorrection (contraste, saturação, brilho e tom) pelo CSS do canvas
 	const cc = L.ColorCorrectionEffect || {};
 	const bl = L.BloomEffect || {};
-	bloom.strength = 0.6 * (zone?.Bloom ?? bl.Intensity ?? 0.8) / 0.8;
+	bloom.strength = LOW ? 0 : 0.6 * (zone?.Bloom ?? bl.Intensity ?? 0.8) / 0.8;
 	const sat = zone?.Saturation ?? cc.Saturation ?? 0.25;
 	renderer.domElement.style.filter = `contrast(${1 + (cc.Contrast ?? 0.2) * 0.6}) saturate(${1 + sat * 0.8}) brightness(${1 + (cc.Brightness ?? 0.02)})`;
 	const tint = zone?.Tint ? rgb3(zone.Tint) : rgb(cc.TintColor ?? 0xf8f4ff);
@@ -1731,7 +1837,8 @@ window.quadro = async (f) => {
 // ---------------------------------------------------------------- o filme de uma cena (render.mjs --filme): o mapa é montado uma vez e, a cada
 // quadro, mudam só os atores, os modelos que se mexem, o dinheiro e a fumaça. /filme.json = { luz: { pos, target, zone }, frames: [ {
 //   cam: [x, y, z, olha x, y, z, lente, tombo em graus], parts: [as mesmas linhas das peças da cena],
-//   models: [ { name, at: [x, y, z, r00..r22], scale, moves: { rótulo: [x, y, z] no quadro do modelo } } ], puffs: [ { at, size, color, alpha, glow } ] } ] }
+//   models: [ { name, at: [x, y, z, r00..r22], scale, moves: { rótulo: [x, y, z] no quadro do modelo }, colors, alphas (como nas âncoras; valem as do primeiro quadro) } ], puffs: [ { at, size, color, alpha, glow } ],
+//   luz: a deste quadro, se não for a do filme } ] }
 const film = { frames: [], group: new THREE.Group(), models: new Map(), mats: new Map(), lit: false };
 const roundGeos = new Map(); // as peças do boneco são sempre as mesmas: uma geometria por tamanho
 function roundGeo(p) {
@@ -1760,12 +1867,13 @@ function filmMaterial(mat, alpha, color) {
 	return film.mats.get(key);
 }
 // a cópia nº n do modelo, com as peças de cada rótulo que se mexe num grupo só delas
-function filmModel(name, n, labels) {
+function filmModel(name, n, labels, paint) {
 	const key = `${name}#${n}`;
 	if (!film.models.has(key)) {
 		const tpl = film.templates.get(name);
 		if (!tpl) return null;
 		const root = tpl.clone(true);
+		dye(root, paint);
 		const box = new THREE.Group();
 		box.add(root);
 		film.models.set(key, { box, groups: new Map() });
@@ -1804,7 +1912,7 @@ window.frame = (i) => {
 	const count = {};
 	for (const m of f.models) {
 		count[m.name] = (count[m.name] || 0) + 1;
-		const inst = filmModel(m.name, count[m.name], Object.keys(m.moves || {}));
+		const inst = filmModel(m.name, count[m.name], Object.keys(m.moves || {}), m);
 		if (!inst) continue;
 		inst.box.visible = true;
 		inst.box.matrixAutoUpdate = false;
@@ -1847,9 +1955,9 @@ window.frame = (i) => {
 	camera.rotateZ(THREE.MathUtils.degToRad(c[7] || 0));
 	camera.updateMatrixWorld();
 	sky.position.copy(camera.position);
-	if (!film.lit) { // a luz é uma só no filme todo: não pisca quando a câmera corta
-		film.lit = true;
-		const L = film.light;
+	const L = f.luz || film.light;
+	if (film.lit !== L) { // a luz é uma só no filme todo: não pisca quando a câmera corta (uma série de fotos traz uma luz por quadro: luz)
+		film.lit = L;
 		setLighting({ pos: new THREE.Vector3(...L.pos), target: new THREE.Vector3(...L.target), zone: L.zone });
 		bloom.strength *= 0.55; // de perto, a tela acesa do caixa ocuparia a foto toda com o brilho
 	}

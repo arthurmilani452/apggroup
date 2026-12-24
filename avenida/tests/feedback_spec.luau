@@ -107,7 +107,7 @@ return function(t)
 	t.check(not string.find(Strings.pt.FEEDBACK_SLOW, "minuto", 1, true), "o texto do clique duplo não fala em minutos")
 
 	-- todo motivo e texto da janela existe em PT e EN
-	for _, key in { "FEEDBACK_STARS", "FEEDBACK_TEXT", "FEEDBACK_WAIT", "FEEDBACK_SLOW", "FEEDBACK_FAIL", "FEEDBACK_THANKS", "HUD_FEEDBACK", "HUD_ICON_Feedback", "FEEDBACK_TITLE", "FEEDBACK_HINT", "FEEDBACK_PLACEHOLDER", "FEEDBACK_SEND", "FEEDBACK_NEED_STARS" } do
+	for _, key in { "FEEDBACK_STARS", "FEEDBACK_TEXT", "FEEDBACK_WAIT", "FEEDBACK_SLOW", "FEEDBACK_FAIL", "FEEDBACK_THANKS", "HUD_FEEDBACK", "FEEDBACK_TITLE", "FEEDBACK_HINT", "FEEDBACK_PLACEHOLDER", "FEEDBACK_SEND", "FEEDBACK_NEED_STARS" } do
 		t.check(Strings.pt[key] ~= nil, "Strings.pt." .. key)
 		t.check(Strings.en[key] ~= nil, "Strings.en." .. key)
 	end

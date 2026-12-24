@@ -1,0 +1,377 @@
+--[[
+	WeaponBar (ModuleScript em StarterPlayer > StarterPlayerScripts)
+	A barra das armas no nosso estilo, no lugar da barra cinza do Roblox: um quadradinho por arma que a pessoa tem, com o punho na frente. Os que
+	estão guardados são discretos; o escolhido sobe, cresce, ganha a cor da arma e diz o nome dela. Quem só tem o punho não vê barra nenhuma.
+	  • toque ou clique, teclas 1 a 7 e, no controle, LB e RB; escolher de novo a que está na mão volta para o punho
+	  • depois de cada golpe uma sombra desce do quadradinho até dar para bater de novo; na pistola, as balas no canto e, sem bala, ele enche de novo
+	  • some com o malote nas costas, no esconderijo, na gambiarra, no museu e em cima da esteira; nas cenas, some com a tela inteira
+	  WeaponBar.Start(screenGui)
+	  WeaponBar.Struck(arma)        o golpe saiu (AttackInput)
+	  WeaponBar.OnChange(função)    chama com a arma da mão, agora e a cada troca (o botão de atacar do celular muda o desenho)
+	Quem precisa do lugar ou das teclas liga o atributo HandsBusy do jogador (a esteira, o museu, a gambiarra).
+	A ferramenta continua na mochila do Roblox: aqui só se pede ao Humanoid para pegar ou guardar. Quem dá e tira é o servidor.
+]]
+
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AssetIds = require(Shared:WaitForChild("AssetIds"))
+local Config = require(Shared:WaitForChild("Config"))
+local HudLayout = require(Shared:WaitForChild("HudLayout"))
+local Locale = require(Shared:WaitForChild("Locale"))
+local ShopView = require(Shared:WaitForChild("ShopView"))
+local Hud = require(script.Parent:WaitForChild("Hud"))
+local Toy = require(script.Parent:WaitForChild("Toy"))
+local UI = require(script.Parent:WaitForChild("UIKit"))
+local UISound = require(script.Parent:WaitForChild("UISound"))
+
+local WeaponBar = {}
+
+local C = UI.Colors
+local W = Config.UI.Weapons
+local FIST = "Soco"
+local ORDER = ShopView.Weapons() -- na ordem da loja, o punho na frente
+local COLORS = Config.UI.Panel.Shop.CardColors
+local KEYS: { [Enum.KeyCode]: number } = {
+	[Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4, [Enum.KeyCode.Five] = 5, [Enum.KeyCode.Six] = 6, [Enum.KeyCode.Seven] = 7,
+}
+local PADS: { [Enum.KeyCode]: number } = { [Enum.KeyCode.ButtonL1] = -1, [Enum.KeyCode.ButtonR1] = 1 }
+
+type Slot = { Button: TextButton, Tile: Frame, Lit: Frame, Icon: GuiObject, Shade: UIGradient, Fill: UIGradient, Ammo: TextLabel? }
+
+local player = Players.LocalPlayer
+local bar: Frame? = nil
+local name: TextLabel? = nil
+local slots: { [string]: Slot } = {}
+local list: { string } = {} -- as armas da barra, em ordem
+local tools: { [string]: Tool } = {}
+local chosen = FIST
+local listeners: { (string) -> () } = {}
+local named = 0
+
+local function wear(id: string): boolean
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or character:GetAttribute("Knocked") == true then
+		return false
+	end
+	local tool = tools[id]
+	if tool and id ~= chosen then
+		humanoid:EquipTool(tool)
+	else
+		humanoid:UnequipTools()
+	end
+	return true
+end
+
+local function pick(id: string)
+	local host = bar
+	if host and host.Visible and wear(id) then
+		UISound.Play("UiEquip")
+	end
+end
+
+---------------------------------------------------------------------
+-- O desenho
+---------------------------------------------------------------------
+
+-- uma cortina que cobre de baixo até um corte reto; Offset.Y: 0.5 = nada, -0.5 = tudo
+local CURTAIN = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.499, 0), NumberSequenceKeypoint.new(0.501, 1), NumberSequenceKeypoint.new(1, 1),
+})
+local OPEN, SHUT = 0.5, -0.5
+
+local function curtain(host: Frame, label: string, color: Color3, alpha: number, z: number): UIGradient
+	local cover = UI.create("Frame", { Name = label, Size = UDim2.fromScale(1, 1), BackgroundColor3 = color, BackgroundTransparency = alpha, Skin = false, ZIndex = z, Parent = host }, { UI.corner(W.Radius) })
+	return UI.create("UIGradient", { Transparency = CURTAIN, Rotation = -90, Offset = Vector2.new(0, OPEN), Parent = cover })
+end
+
+local function run(shade: UIGradient, from: number, to: number, seconds: number)
+	shade.Offset = Vector2.new(0, from)
+	TweenService:Create(shade, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { Offset = Vector2.new(0, to) }):Play()
+end
+
+local function build(id: string, order: number, size: number): Slot
+	local color = Color3.fromHex(COLORS[id] or "#FF9A2E")
+	local button, text = UI.bare({ Name = id, Size = UDim2.fromOffset(size, size), AnchorPoint = Vector2.new(0, 1), Parent = bar }, "", function()
+		pick(id)
+	end)
+	text.Visible = false
+	button:SetAttribute("PressSound", "")
+	local tile = UI.create("Frame", {
+		Name = "Tile", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.Ink, BackgroundTransparency = W.Rest, Skin = false, ZIndex = 1, Parent = button,
+	}, { UI.corner(W.Radius), UI.create("UIStroke", { Name = "Rim", Color = C.White, Thickness = 2.5, Transparency = 0.45, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
+	-- a escolhida: a peça grossa de brinquedo com o miolo da cor da arma
+	local lit = UI.create("Frame", { Name = "Lit", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 1, Parent = tile })
+	Toy.Shadow(lit, 0.55, size * 0.1)
+	UI.create("Frame", { Name = "Heart", Position = UDim2.fromScale(0.08, 0.08), Size = UDim2.fromScale(0.84, 0.84), BackgroundColor3 = color, Skin = false, ZIndex = 1, Parent = lit }, { UI.corner(W.Radius * 0.7), UI.lid() })
+	Toy.Slice(lit, "Frame", "moldura", { ZIndex = 2 }, size * W.FrameScale, C.Action)
+	local shade = curtain(tile, "Shade", C.Ink, 0.4, 5)
+	local fill = curtain(tile, "Reload", C.Orange, 0.35, 3)
+	local icon = UI.icon({
+		Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(W.Icon, W.Icon), StrokeThickness = 1.5, ZIndex = 4, Parent = tile,
+	}, AssetIds[ShopView.WeaponIcons[id]], string.sub(Locale.T("WEAPON_" .. id), 1, 2))
+	if UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then
+		UI.label({ Name = "Key", Position = UDim2.fromOffset(-2, -5), Size = UDim2.fromOffset(W.KeyH, W.KeyH), Font = UI.TitleFont, TextColor3 = C.White, StrokeThickness = 3.5, Text = tostring(order), ZIndex = 6, Parent = tile })
+	end
+	local ammo = nil
+	if Config.Weapons[id].Magazine then
+		ammo = UI.label({
+			Name = "Ammo", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 3, 1, 5), Size = UDim2.fromOffset(size * 0.6, W.KeyH + 4), Font = UI.TitleFont, StrokeThickness = 3.5, TextXAlignment = Enum.TextXAlignment.Right, Text = "", ZIndex = 6, Parent = tile,
+		})
+	end
+	return { Button = button, Tile = tile, Lit = lit, Icon = icon, Shade = shade, Fill = fill, Ammo = ammo }
+end
+
+-- guardada: discreta. Na mão: sobe, cresce e acende
+local function dress(id: string, slot: Slot, now: boolean)
+	local on = id == chosen
+	slot.Lit.Visible = on
+	slot.Tile.BackgroundTransparency = if on then 1 else W.Rest;
+	(slot.Tile :: any).Rim.Enabled = not on
+	slot.Button.ZIndex = if on then 3 else 1
+	local info = TweenInfo.new(if now or UI.lessMotion() then 0 else W.Time, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	TweenService:Create(slot.Tile, info, { Position = UDim2.new(0.5, 0, 1, if on then -W.Rise else 0), Size = UDim2.fromScale(if on then W.Grow else 1, if on then W.Grow else 1) }):Play()
+	local size = if on then W.PickIcon else W.Icon
+	TweenService:Create(slot.Icon, info, { Size = UDim2.fromScale(size, size), Rotation = if on then -7 else 0 }):Play()
+end
+
+local function refreshAmmo()
+	for id, slot in slots do
+		local label, tool = slot.Ammo, tools[id]
+		if label then
+			local ammo = tool and tonumber(tool:GetAttribute("Ammo"))
+			label.Text = if ammo then tostring(math.floor(ammo)) else ""
+			label.TextColor3 = if ammo and ammo <= 2 then C.Orange else C.White
+		end
+	end
+end
+
+local function place()
+	local host = bar
+	if not host then
+		return
+	end
+	local touch, scale = UserInputService.TouchEnabled, UI.currentScale()
+	local size = Vector2.new(HudLayout.DockWidth(#list, touch, scale), HudLayout.Slot(touch, scale) + W.Rise)
+	local at = HudLayout.Of(Hud.Screen(size)).Dock
+	host.Position, host.Size = UDim2.fromOffset(at.X, at.Y), UDim2.fromOffset(size.X, size.Y)
+	Hud.Dock("Weapons", if host.Visible then size else nil)
+end
+
+local function sayName(id: string)
+	local label = name
+	if not label then
+		return
+	end
+	named += 1
+	local mine = named
+	label.Text, label.TextColor3 = UI.upper(Locale.T("WEAPON_" .. id)), Color3.fromHex(COLORS[id] or "#FF9A2E")
+	label.Position = UDim2.fromOffset(Hud.Screen().W / 2, Hud.Ledge() - 2)
+	label.Visible = true
+	UI.popIn(label)
+	task.delay(W.NameStay, function()
+		if named == mine then
+			label.Visible = false
+		end
+	end)
+end
+
+---------------------------------------------------------------------
+-- O que ele tem e o que está na mão
+---------------------------------------------------------------------
+
+local function show()
+	local host = bar
+	if not host then
+		return
+	end
+	local character = player.Character
+	local busy = player:GetAttribute("HandsBusy") == true
+		or character == nil
+		or (tonumber(character:GetAttribute("Carrying")) or 0) > 0
+		or character:GetAttribute("Hidden") == true
+	local on = #list > 1 and not busy
+	if on ~= host.Visible then
+		host.Visible = on
+		if on then
+			UI.popIn(host)
+		elseif name then
+			name.Visible = false
+		end
+		place()
+	end
+end
+
+local function refresh()
+	local host = bar
+	if not host then
+		return
+	end
+	table.clear(tools)
+	local character, backpack = player.Character, player:FindFirstChildOfClass("Backpack")
+	local hand = FIST
+	for _, holder in { backpack or false, character or false } :: { any } do
+		for _, tool in if holder then holder:GetChildren() else {} do
+			local id = tool:IsA("Tool") and tool:GetAttribute("WeaponId")
+			if type(id) == "string" and Config.Weapons[id] then
+				tools[id] = tool
+				hand = if holder == character then id else hand
+			end
+		end
+	end
+	local now = {}
+	for _, id in ORDER do
+		if id == FIST or tools[id] then
+			table.insert(now, id)
+		end
+	end
+	local changed = table.concat(now, " ") ~= table.concat(list, " ")
+	if changed then
+		for _, slot in slots do
+			slot.Button:Destroy()
+		end
+		table.clear(slots)
+		list = now
+		local touch, scale = UserInputService.TouchEnabled, UI.currentScale()
+		local size = HudLayout.Slot(touch, scale)
+		for i, id in list do
+			local slot = build(id, i, size)
+			slot.Button.Position = UDim2.new(0, (i - 1) * (size + W.Gap), 1, 0)
+			slots[id] = slot
+		end
+	end
+	local swapped = hand ~= chosen
+	chosen = hand
+	for id, slot in slots do
+		dress(id, slot, changed)
+	end
+	refreshAmmo()
+	show()
+	if changed then
+		place()
+	end
+	if swapped then
+		if host.Visible then
+			sayName(hand)
+		end
+		for _, listener in listeners do
+			listener(hand)
+		end
+	end
+end
+
+local queued = false
+local function later() -- trocar de arma tira uma da mão e põe outra: olha uma vez só, no fim
+	if not queued then
+		queued = true
+		task.defer(function()
+			queued = false
+			refresh()
+		end)
+	end
+end
+
+local function watchTool(tool: Instance)
+	if tool:IsA("Tool") and not tool:GetAttribute("BarWatched") then
+		tool:SetAttribute("BarWatched", true)
+		tool:GetAttributeChangedSignal("Ammo"):Connect(function()
+			refreshAmmo()
+			local id = tool:GetAttribute("WeaponId")
+			local slot, def = slots[id :: any], Config.Weapons[id :: any]
+			if slot and def and def.Reload and tool:GetAttribute("Ammo") == 0 then
+				run(slot.Fill, OPEN, SHUT, def.Reload) -- sem bala: a cor sobe enquanto recarrega
+				task.delay(def.Reload, function()
+					slot.Fill.Offset = Vector2.new(0, OPEN)
+				end)
+			end
+		end)
+	end
+end
+
+local function watch(holder: Instance)
+	for _, child in holder:GetChildren() do
+		watchTool(child)
+	end
+	holder.ChildAdded:Connect(function(child)
+		watchTool(child)
+		later()
+	end)
+	holder.ChildRemoved:Connect(later)
+end
+
+local function onCharacter(character: Model)
+	watch(character)
+	for _, attribute in { "Carrying", "Hidden" } do
+		character:GetAttributeChangedSignal(attribute):Connect(show)
+	end
+	local backpack = player:WaitForChild("Backpack", 10)
+	if backpack then
+		watch(backpack)
+	end
+	refresh()
+end
+
+---------------------------------------------------------------------
+-- Entradas
+---------------------------------------------------------------------
+
+function WeaponBar.Struck(id: string)
+	local slot, def = slots[id], Config.Weapons[id]
+	if slot and def then
+		run(slot.Shade, SHUT, OPEN, def.Cooldown)
+		UI.pulse(slot.Button, 0.08)
+	end
+end
+
+function WeaponBar.OnChange(listener: (string) -> ())
+	table.insert(listeners, listener)
+	listener(chosen)
+end
+
+function WeaponBar.Start(gui: ScreenGui)
+	-- a barra cinza do Roblox sai: as teclas 1 a 7 passam a ser daqui
+	task.spawn(function()
+		while not pcall(function()
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+		end) do
+			task.wait(0.5)
+		end
+	end)
+	bar = UI.create("Frame", { Name = "WeaponBar", BackgroundTransparency = 1, Visible = false, Parent = gui })
+	UI.autoScale(bar :: Frame)
+	name = UI.label({ Name = "WeaponName", AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(420, W.NameH), Font = UI.TitleFont, StrokeThickness = 3.5, Text = "", Visible = false, ZIndex = 3, Parent = gui })
+	UI.autoScale(name :: TextLabel)
+	player:GetAttributeChangedSignal("HandsBusy"):Connect(show)
+	player.CharacterAdded:Connect(onCharacter)
+	if player.Character then
+		task.spawn(onCharacter, player.Character)
+	end
+	-- outra tela, outro tamanho de quadradinho (no toque ele tem um mínimo): monta de novo
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		list = {}
+		refresh()
+	end)
+	UserInputService.InputBegan:Connect(function(input: InputObject, taken: boolean)
+		if taken or not (bar and bar.Visible) or UserInputService:GetFocusedTextBox() ~= nil then
+			return
+		end
+		local number, step = KEYS[input.KeyCode], PADS[input.KeyCode]
+		if number and list[number] then
+			pick(list[number])
+		elseif step and GuiService.SelectedObject == nil then
+			local at = table.find(list, chosen) or 1
+			local id = list[(at - 1 + step) % #list + 1]
+			if id ~= chosen then
+				pick(id)
+			end
+		end
+	end)
+end
+
+return WeaponBar

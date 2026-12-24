@@ -26,6 +26,7 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local PromptFilter = require(script.Parent:WaitForChild("PromptFilter"))
+local WeaponBar = require(script.Parent:WaitForChild("WeaponBar"))
 local AttackInput = require(script.Parent:WaitForChild("AttackInput"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local BasePanel = require(script.Parent:WaitForChild("BasePanel"))
@@ -132,6 +133,15 @@ if not natalLoaded then
 	warn("[ClientMain] Natal falhou ao carregar:", Natal)
 	Natal = { Start = function() end, SetSnapshot = function() end, Gift = function() end }
 end
+-- Missões do dia e o cartão de 7 carimbos: os avisos, os pedidos de prêmio e a hora do cartão. Se o módulo falhar ao carregar, a tela
+-- segue sem elas (quem conta e guarda o prêmio é o servidor)
+local missionsLoaded, Missions = pcall(function()
+	return require(script.Parent:WaitForChild("Missions"))
+end)
+if not missionsLoaded then
+	warn("[ClientMain] Missions falhou ao carregar:", Missions)
+	Missions = { Start = function() end, SetSnapshot = function() end, On = function() end, Take = function() end }
+end
 -- Gráficos baixos tirando os modelos 3D longe da câmera (revisão final, I3): se o módulo falhar ao carregar, a tela segue com o
 -- mapa inteiro
 local cullLoaded, ModelCull = pcall(function()
@@ -149,6 +159,19 @@ if not edgeLoaded then
 	warn("[ClientMain] ShopAlarmEdge falhou ao carregar:", ShopAlarmEdge)
 	ShopAlarmEdge = { Start = function() end }
 end
+-- A perseguição da polícia: o bote, as falas e a tela tensa; puro enfeite: se falhar ao carregar, a polícia segue sem isso
+local function chasePart(name: string): any
+	local ok, module = pcall(function()
+		return require(script.Parent:WaitForChild(name)) :: any
+	end)
+	if ok then
+		return module
+	end
+	warn("[ClientMain] " .. name .. " falhou ao carregar:", module)
+	return { Start = function() end, On = function() end }
+end
+local PoliceFX = chasePart("PoliceFX")
+local ChaseScreen = chasePart("ChaseScreen")
 -- Segurando E com cara de filme (parte D, Task 8): braços, gaveta, notas, anel e tchaching; puro enfeite: se o módulo falhar ao
 -- carregar, o roubo segue sem ele
 local robberyLoaded, RobberyFX = pcall(function()
@@ -206,6 +229,21 @@ if not mintLoaded then
 	MintFX = { Start = function() end, Update = function() end }
 end
 local MintPanel = require(script.Parent:WaitForChild("MintPanel"))
+-- os itens dourados e arco-íris: a roupa deles (ShineFX) e o que a rua vê (ShineStreet). Puro enfeite: sem eles o item vale o mesmo
+local shineLoaded, ShineFX = pcall(function()
+	return require(script.Parent:WaitForChild("ShineFX"))
+end)
+if not shineLoaded then
+	warn("[ClientMain] ShineFX falhou ao carregar:", ShineFX)
+	ShineFX = { Start = function() end }
+end
+local streetLoaded, ShineStreet = pcall(function()
+	return require(script.Parent:WaitForChild("ShineStreet"))
+end)
+if not streetLoaded then
+	warn("[ClientMain] ShineStreet falhou ao carregar:", ShineStreet)
+	ShineStreet = { Start = function() end }
+end
 -- o começo de quem é novo (as notas no caminho e a fita do turbo): se falhar ao carregar, o tutorial segue com as setas
 local startLoaded, StartTrail = pcall(function()
 	return require(script.Parent:WaitForChild("StartTrail"))
@@ -215,6 +253,32 @@ if not startLoaded then
 	StartTrail = { Start = function() end, Guiding = function()
 		return false
 	end }
+end
+-- a chuva de notas dos eventos (o carro-forte): se falhar ao carregar, o servidor paga do mesmo jeito quem passa por elas
+local rainLoaded, NoteRain = pcall(function()
+	return require(script.Parent:WaitForChild("NoteRain"))
+end)
+if not rainLoaded then
+	warn("[ClientMain] NoteRain falhou ao carregar:", NoteRain)
+	NoteRain = { Start = function() end }
+end
+-- o carro-forte: se falhar ao carregar, o servidor segue com ele (só não aparece nesta tela)
+local armoredLoaded, ArmoredTruck = pcall(function()
+	return require(script.Parent:WaitForChild("ArmoredTruck"))
+end)
+if not armoredLoaded then
+	warn("[ClientMain] ArmoredTruck falhou ao carregar:", ArmoredTruck)
+	ArmoredTruck = { Start = function() end, Eta = function()
+		return nil
+	end }
+end
+-- o clima maluco (apagão, neblina de pastel, chuva de dinheiro): sem ele o servidor avisa e paga do mesmo jeito, só não muda a rua
+local climaLoaded, ClimaFX = pcall(function()
+	return require(script.Parent:WaitForChild("ClimaFX"))
+end)
+if not climaLoaded then
+	warn("[ClientMain] ClimaFX falhou ao carregar:", ClimaFX)
+	ClimaFX = { Start = function() end }
 end
 local BaseNear = require(script.Parent:WaitForChild("BaseNear"))
 local DoorFX = require(script.Parent:WaitForChild("DoorFX"))
@@ -233,6 +297,21 @@ end)
 if not museumLoaded then
 	warn("[ClientMain] MuseumGame falhou ao carregar:", MuseumGame)
 	MuseumGame = { Start = function() end }
+end
+-- As portas trancadas por pistões: o aparelho (HackGame) e o que se vê na porta (LockFX)
+local hackLoaded, HackGame = pcall(function()
+	return require(script.Parent:WaitForChild("HackGame"))
+end)
+if not hackLoaded then
+	warn("[ClientMain] HackGame falhou ao carregar:", HackGame)
+	HackGame = { Start = function() end }
+end
+local lockLoaded, LockFX = pcall(function()
+	return require(script.Parent:WaitForChild("LockFX"))
+end)
+if not lockLoaded then
+	warn("[ClientMain] LockFX falhou ao carregar:", LockFX)
+	LockFX = { Start = function() end }
 end
 local comicLoaded, Comic = pcall(function()
 	return require(script.Parent:WaitForChild("Comic"))
@@ -268,15 +347,36 @@ local phoneLoaded, PhonePanel = pcall(function()
 end)
 if not phoneLoaded then
 	warn("[ClientMain] PhonePanel falhou ao carregar:", PhonePanel)
-	PhonePanel = { Toggle = function() end, Update = function() end }
+	PhonePanel = { Toggle = function() end, Show = function() end, Update = function() end }
 end
--- a loja de Robux e o que ela mostra na tela de todos (a festa e a pose do VIP)
+-- a loja de Robux e o que ela mostra na tela de todos (a festa, as danças, os rastros), a oferta na hora certa e a roda de danças
 local storeLoaded, StorePanel = pcall(function()
 	return require(script.Parent:WaitForChild("StorePanel"))
 end)
 if not storeLoaded then
 	warn("[ClientMain] StorePanel falhou ao carregar:", StorePanel)
-	StorePanel = { Toggle = function() end, Update = function() end, Pose = function() end }
+	StorePanel = { Toggle = function() end, Update = function() end }
+end
+local storeFxLoaded, StoreFX = pcall(function()
+	return require(script.Parent:WaitForChild("StoreFX"))
+end)
+if not storeFxLoaded then
+	warn("[ClientMain] StoreFX falhou ao carregar:", StoreFX)
+	StoreFX = { Start = function() end, Dance = function() end }
+end
+local offerLoaded, StoreOffer = pcall(function()
+	return require(script.Parent:WaitForChild("StoreOffer"))
+end)
+if not offerLoaded then
+	warn("[ClientMain] StoreOffer falhou ao carregar:", StoreOffer)
+	StoreOffer = { Start = function() end, Update = function() end, Delivered = function() end }
+end
+local wheelLoaded, DanceWheel = pcall(function()
+	return require(script.Parent:WaitForChild("DanceWheel"))
+end)
+if not wheelLoaded then
+	warn("[ClientMain] DanceWheel falhou ao carregar:", DanceWheel)
+	DanceWheel = { Start = function() end, Toggle = function() end, Button = function() end }
 end
 local partyLoaded, PartyFX = pcall(function()
 	return require(script.Parent:WaitForChild("PartyFX"))
@@ -303,6 +403,14 @@ if escapeFxLoaded then
 else
 	warn("[ClientMain] EscapeFX falhou ao carregar:", EscapeFX)
 	EscapeFX = { Start = function() end, On = function() end }
+end
+-- as cenas curtas que reagem ao jogo (melhorou a base, foto da delegacia, câmera de segurança, o povo, o boneco vivo…): puro enfeite
+local scenesLoaded, Scenes = pcall(function()
+	return require(script.Parent:WaitForChild("Scenes"))
+end)
+if not scenesLoaded then
+	warn("[ClientMain] Scenes falhou ao carregar:", Scenes)
+	Scenes = { Start = function() end, On = function() end }
 end
 
 local C = UI.Colors
@@ -351,6 +459,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	end
 	WorldSigns.SetSnapshot(snapshot) -- só guarda o State (o "Reabre em" lê o Cooldowns)
 	Natal.SetSnapshot(snapshot) -- também só guarda (o presente do dia)
+	Missions.SetSnapshot(snapshot) -- as missões do dia e o cartão de carimbos (abre sozinho quando a tela estiver livre)
 	pcall(MintFX.Update, snapshot) -- a placa da máquina de dinheiro e o cofre cheio
 	pcall(TreadmillRun.Update, snapshot) -- a placa de melhorar o treino (preço e o "!")
 	local tutorialOk, tutorialErr = pcall(TutorialUI.Update, snapshot)
@@ -362,6 +471,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 		PhonePanel.Update(snapshot)
 		EscapeBar.Update(snapshot)
 		StorePanel.Update(snapshot)
+		StoreOffer.Update(snapshot)
 	end)
 	if not routeOk then
 		warn("[ClientMain] rota falhou:", routeErr)
@@ -429,7 +539,11 @@ if not promptOk then
 	pcall(PromptFilter.SetStyle, Enum.ProximityPromptStyle.Default)
 end
 
--- ataque (clique, ferramenta ou botão ATACAR no celular); se falhar, o resto da tela continua
+-- a barra das armas e o ataque (clique, ferramenta ou o botão do celular); se falharem, o resto da tela continua
+local barOk, barErr = pcall(WeaponBar.Start, gui)
+if not barOk then
+	warn("[ClientMain] WeaponBar falhou:", barErr)
+end
 local attackOk, attackErr = pcall(AttackInput.Start, gui)
 if not attackOk then
 	warn("[ClientMain] AttackInput falhou:", attackErr)
@@ -549,7 +663,7 @@ Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key: any, args: an
 		fields.shop = Locale.T("SHOP_" .. fields.shop) -- `shop` chega como o id da loja; a tela põe o nome no idioma dela
 	end
 	toast(Locale.T(key, fields), if type(kind) == "string" then kind else "info")
-	if key == "LOOT_LEGENDARY" and os.clock() - lastLegendary >= Config.Sounds.LegendaryGap then
+	if (key == "LOOT_LEGENDARY" or key == "LOOT_RAINBOW") and os.clock() - lastLegendary >= Config.Sounds.LegendaryGap then
 		lastLegendary = os.clock() -- vários avisos juntos (uma loja cada) tocam o som uma vez só
 		FX.Sound("Legendary") -- o Lendário apareceu: todos ouvem, sem posição
 	end
@@ -606,6 +720,7 @@ local function showHeistTitle(filmed: boolean?)
 end
 
 Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: any)
+	Scenes.On(kind, data)
 	if kind == "Delivered" and type(data) == "table" then
 		local amount = tonumber(data.amount) or 0
 		local character = player.Character
@@ -621,10 +736,13 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 			toast(Locale.T("DELIVERED_TOAST", { amount = moneyText(amount) }), "good", true)
 			toastDrops(data.drops)
 		end
+		StoreOffer.Delivered(amount) -- uma entrega boa: daqui a pouco, "e se valesse o dobro?"
 	elseif kind == "Tutorial" and type(data) == "table" then
 		pcall(TutorialUI.SetStep, data.step)
 	elseif kind == "NatalGift" then
 		Natal.Gift(data) -- espera a vez dele e nunca derruba nada (o desenho é num pcall)
+	elseif kind == "MissionDone" or kind == "MissionLate" then
+		Missions.On(kind, data) -- também espera a vez
 	elseif kind == "Party" or kind == "VipPose" then
 		local ok, err
 		if kind == "Party" then
@@ -635,8 +753,12 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		if not ok then
 			warn("[ClientMain]", kind, "falhou:", err)
 		end
+	elseif kind == "Dance" then
+		StoreFX.Dance(data)
 	elseif kind == "EscapeAnim" then
 		EscapeFX.On(data)
+	elseif kind == "PoliceMove" then
+		PoliceFX.On(data)
 	elseif kind == "FirstDelivery" then
 		DeliveryCard.HoldForOrbit()
 		-- 2 s girando em volta da casa enquanto o dinheiro cai (não roda com nocaute, malote ou alarme)
@@ -726,10 +848,11 @@ local panelsOk, panelsErr = pcall(function()
 		requestOpen("Base")
 	end
 	Hud.OnPhone = PhonePanel.Toggle
+	PhonePanel.OnTake = Missions.Take
 	Hud.OnStore = StorePanel.Toggle
-	Hud.OnPose = StorePanel.Pose
+	Hud.OnDance = DanceWheel.Toggle
 	Hud.OnSettings = SettingsPanel.Open
-	Hud.OnFeedback = FeedbackPanel.Open
+	SettingsPanel.OnFeedback = FeedbackPanel.Open
 	JunkShop.Start(function()
 		requestOpen("Shop")
 	end)
@@ -742,11 +865,13 @@ end
 UserInputService.InputBegan:Connect(function(input, taken)
 	if not taken and (input.KeyCode == Enum.KeyCode.P or (input.KeyCode == Enum.KeyCode.DPadDown and GuiService.SelectedObject == nil)) then
 		PhonePanel.Toggle()
+	elseif not taken and input.KeyCode == DanceWheel.Button() then
+		DanceWheel.Toggle()
 	end
 end)
 
 ---------------------------------------------------------------------
--- Mundo na tela: placas, contornos, luz por zona, efeitos, Vida no mapa, pedestres, bichinhos, clima, Natal, som de fundo, o corte dos
+-- Mundo na tela: placas, contornos, luz por zona, efeitos, Vida no mapa, pedestres, bichinhos, clima, Natal, missões, som de fundo, o corte dos
 -- modelos longe com gráficos baixos, a borda vermelha do alarme da loja, o segurar E com cara de filme e alarme (cada um sozinho:
 -- um que falha não derruba os outros)
 ---------------------------------------------------------------------
@@ -769,11 +894,25 @@ for name, start in
 				return toastCount
 			end })
 		end,
+		Missions = function()
+			Missions.Start({
+				Host = toastHost,
+				Order = function()
+					toastCount += 1
+					return toastCount
+				end,
+				Open = function()
+					PhonePanel.Show("Missions")
+				end,
+			})
+		end,
 		Ambience = Ambience.Start,
 		ModelCull = ModelCull.Start,
 		ShopAlarmEdge = ShopAlarmEdge.Start,
 		BodyAnim = BodyAnim.Start,
 		EscapeFX = EscapeFX.Start,
+		PoliceFX = PoliceFX.Start,
+		ChaseScreen = ChaseScreen.Start,
 		RobberyFX = RobberyFX.Start,
 		SoundFX = SoundFX.Start,
 		TreadmillFX = TreadmillFX.Start,
@@ -784,11 +923,27 @@ for name, start in
 			TreadmillRun.Start(gui)
 		end,
 		MuseumGame = MuseumGame.Start,
+		HackGame = HackGame.Start,
+		LockFX = LockFX.Start,
 		EscapeBar = function()
 			EscapeBar.Start(gui)
 		end,
 		RankingBoards = RankingBoards.Start,
 		StartTrail = StartTrail.Start,
+		StoreFX = StoreFX.Start,
+		DanceWheel = function()
+			DanceWheel.Start(playerGui)
+		end,
+		StoreOffer = StoreOffer.Start,
+		NoteRain = NoteRain.Start,
+		ArmoredTruck = ArmoredTruck.Start,
+		ShineFX = ShineFX.Start,
+		ShineStreet = ShineStreet.Start,
+		ClimaFX = function()
+			Hud.Clima = ClimaFX.Eta
+			ClimaFX.Start()
+		end,
+		Scenes = Scenes.Start,
 	}
 do
 	task.spawn(function()
@@ -809,10 +964,7 @@ local function layoutTop()
 	pcall(RouteGuide.SetTop, base)
 	toastHost.Position = UDim2.new(0.5, 0, 0, base + math.max(tutorialShift, routeHeight * UI.currentScale()))
 end
-local camera = workspace.CurrentCamera
-if camera then
-	camera:GetPropertyChangedSignal("ViewportSize"):Connect(layoutTop) -- virou o celular
-end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutTop) -- virou o celular
 
 TutorialUI.Notes = StartTrail.Guiding -- enquanto as notas mostram o caminho, as setas do chão somem
 local tutorialStarted, tutorialStartErr = pcall(TutorialUI.Start, function(visible: boolean, height: number)
@@ -826,6 +978,7 @@ if latestState ~= nil then
 	pcall(TutorialUI.Update, latestState)
 end
 
+Hud.Truck = ArmoredTruck.Eta -- no último minuto, o relógio das lojas vira o do carro-forte
 RouteGuide.OnCarry = Hud.SetStockHidden -- com o malote na mão, o relógio das lojas some
 local routeStarted, routeStartErr = pcall(RouteGuide.Start, function(visible: boolean, height: number)
 	routeHeight = if visible then height else 0

@@ -27,7 +27,7 @@ import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
 MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "BodyAnim", "FX", "Alarm", "ZoneLight", "NightLights", "Opening", "Cutscenes", "PromptFilter", "PromptUI", "Wayfinder",
-           "RobCase", "RobStage", "RobberyScene", "RobberyFX")
+           "RobCase", "ShineFX", "RobStage", "RobberyScene", "RobberyFX")
 MODELS = os.path.join(os.path.dirname(game_check.SRC), "art", "blender", "out", "models.json")
 
 
@@ -619,7 +619,7 @@ MINE = r"""
 		return stages[1]
 	end
 	local s = again(1.2)
-	r.second = { filmed = s and s.filmed, custom = camera.CameraType.Name } -- o segundo roubo da mesma loja: sem câmera
+	r.second = { filmed = s and s.filmed, script = camera.CameraType.Name } -- o segundo roubo da mesma loja: a câmera também passa
 	held("Pastelaria", 0)
 	t0 = os.clock()
 	r.quick = until_(1, function() return s.over end) and os.clock() - t0
@@ -632,29 +632,67 @@ MINE = r"""
 	until_(3, function() return s.over end)
 	r.cheat = { os.clock() - t0, moved(P, rest), #titles }
 
-	-- 4) andou no meio: a pessoa sai na hora e o resto é do jeito simples (o anel); e com segurança atrás, nem começa
+	-- 4) andou no meio: a pessoa sai e o resto é do jeito simples (o anel); um toque no direcional não corta; correndo quando aperta, a cena
+	-- espera ela parar (com o jeito simples no lugar)
+	s = again(0.8)
+	me.Humanoid:Move(Vector3.zAxis)
+	r.moves = me.Humanoid.MoveDirection.Magnitude > 0.1
+	task.wait(0.1)
+	me.Humanoid:Move(Vector3.zero)
+	task.wait(0.3)
+	r.nudge = { s.leaving == nil, me.HumanoidRootPart.Anchored }
+	me.Humanoid:Move(Vector3.zAxis)
+	task.wait(0.45)
+	r.walked = { s.leaving ~= nil, not me.HumanoidRootPart.Anchored }
+	me.Humanoid:Move(Vector3.zero)
+	held("Pastelaria", 0)
+	task.wait(0.4)
+	local rings = Workspace:FindFirstChild("RobberyFX")
+	me.Humanoid:Move(Vector3.zAxis)
+	table.clear(stages) table.clear(titles)
+	held("Pastelaria", 1)
+	task.wait(0.9)
+	r.late = { #stages, rings and #rings:GetChildren() }
+	me.Humanoid:Move(Vector3.zero)
+	until_(0.5, function() return #stages > 0 end)
+	task.wait(0.1)
+	r.late[3], r.late[4], r.late[5] = #stages, rings and #rings:GetChildren(), stages[1] ~= nil and stages[1].hold
+	held("Pastelaria", 0)
+	task.wait(0.5)
 	s = again(0.8)
 	me.Humanoid.Jump = true
 	task.wait(0.1)
 	r.jump = { leaving = s.leaving ~= nil, free = not me.HumanoidRootPart.Anchored }
 	me.Humanoid.Jump = false
 	task.wait(0.5)
-	local rings = Workspace:FindFirstChild("RobberyFX")
 	r.simple = { rings and #rings:GetChildren(), #stages }
 	held("Pastelaria", 0)
 	task.wait(0.2)
 	r.simpleOff = { rings and #rings:GetChildren(), moved(P, rest) }
+	-- com alguém vindo atrás (o alarme chama gente em toda loja das zonas 2 a 5) a cena passa do mesmo jeito; perto, a câmera volta e o corpo segue
+	local guards = Instance.new("Folder") guards.Name = "Guards" guards.Parent = Workspace
+	local guard = Instance.new("Model") guard.Name = "SalvaVidas"
+	local chest = Instance.new("Part") chest.Name, chest.Anchored, chest.CanCollide, chest.CanQuery, chest.Parent = "HumanoidRootPart", true, false, false, guard
+	guard.PrimaryPart = chest guard:SetAttribute("Chasing", true) guard.Parent = guards
+	local function away(studs) guard:PivotTo(CFrame.new(me.HumanoidRootPart.Position + Vector3.new(0, 0, studs))) end
+	away(Config.RobberyFX.Scene.Danger + 6)
 	attrs[1]:SetAttribute("Chased", true)
-	s = again(0.3)
-	r.chased = { #stages, rings and #rings:GetChildren() }
+	s = again(0.7)
+	r.chased = { #stages, rings and #rings:GetChildren(), s ~= nil and s.filmed, camera.CameraType.Name }
+	away(Config.RobberyFX.Scene.Danger - 4)
+	task.wait(S.Out + 0.2)
+	r.chaseNear = { s ~= nil and s.leaving == nil and not s.over, s ~= nil and s.filmed, camera.CameraType.Name, hud.Enabled }
 	held("Pastelaria", 0)
-	attrs[1]:SetAttribute("Chased", nil)
-	s = again(0.6)
-	attrs[1]:SetAttribute("Chased", true)
+	task.wait(0.4)
+	s = again(0.7) -- ele já está perto quando a pessoa começa: a cena no corpo, sem a câmera
+	r.chaseHere = { s ~= nil, s ~= nil and s.filmed, camera.CameraType.Name }
+	me:SetAttribute("Knocked", true)
 	task.wait(0.1)
-	r.chaseMid = { s ~= nil and s.leaving ~= nil, not me.HumanoidRootPart.Anchored }
+	r.knocked = { s ~= nil and s.leaving ~= nil, not me.HumanoidRootPart.Anchored }
+	me:SetAttribute("Knocked", nil)
 	held("Pastelaria", 0)
 	attrs[1]:SetAttribute("Chased", nil)
+	guards:Destroy()
 	task.wait(0.4)
 	-- o R6 (outra pessoa): do jeito simples
 	table.clear(stages)
@@ -869,13 +907,18 @@ def check(result):
     row(after.get("back") == 0 and after.get("sack", 9) < 0.3 and after.get("notes") == 0, f"o malote fica reto nas costas e não sobra nota no ar ({after.get('sack')}, {after.get('notes')})")
     row(get("sounds", 0) >= 5, f"{get('sounds')} sons diferentes na cena")
     second, cut = get("second") or {}, get("cut") or {}
-    row(second.get("filmed") is False and second.get("custom") == "Custom", "no segundo roubo da mesma loja a cena passa sem mexer a câmera")
+    row(second.get("filmed") is True and second.get("script") == "Scriptable", f"no segundo roubo da mesma loja a câmera da cena passa de novo ({second})")
     quick = get("quick")
     row(isinstance(quick, (int, float)) and quick is not True and quick < 0.6 and cut.get("moved") == 0 and cut.get("anchored") is False and cut.get("titles") == 0 and cut.get("calm") is True, f"soltou no meio: em {quick} s está tudo no lugar, sem ASSALTO!")
     cheat = get("cheat") or [9, 9, 9]
     row(cheat[0] < 1.4 and cheat[1] == 0 and cheat[2] == 0, f"soltou um fio antes do fim: a festa para sozinha ({cheat[0]:.2f} s)")
     row(get("jump") == {"leaving": True, "free": True} and get("simple") == [1, 1] and get("simpleOff") == [0, 0], f"andou ou pulou: o controle volta na hora e o resto do segurar é do jeito simples ({get('jump')}, {get('simple')}, {get('simpleOff')})")
-    row(get("chased") == [0, 1] and get("chaseMid") == [True, True], f"com segurança atrás a cena não começa, e para se ele chega no meio ({get('chased')}, {get('chaseMid')})")
+    row(get("moves") is True and get("nudge") == [True, True] and get("walked") == [True, True], f"um toque de 0,1 s no direcional não corta a cena; andar corta ({get('moves')}, {get('nudge')}, {get('walked')})")
+    late = get("late") or []
+    row(late[:4] == [0, 1, 1, 0] and 1 <= late[4] <= 2.2, f"apertou correndo: o jeito simples até a pessoa parar, e aí a cena com o tempo que falta ({late})")
+    row(get("chased") == [1, 0, True, "Scriptable"], f"com segurança vindo atrás, longe: a cena passa inteira, com a câmera ({get('chased')})")
+    row(get("chaseNear") == [True, False, "Custom", True] and get("chaseHere") == [True, False, "Custom"], f"com ele perto: a câmera volta para a pessoa e a cena no corpo continua ({get('chaseNear')}, {get('chaseHere')})")
+    row(get("knocked") == [True, True], f"caiu tonta: a cena acaba e solta a pessoa ({get('knocked')})")
     row(get("r6") == [0, 1], f"boneco R6: do jeito simples ({get('r6')})")
     row(get("newShop") is True and get("skip") == ["Custom", False, True, True] and get("refused") is True, f"loja nova, câmera de novo; PULAR devolve a câmera, a cena segue, e ali ela não volta ({get('newShop')}, {get('skip')}, {get('refused')})")
     row(get("shaky") == [False, True], f"o segurar caiu com o dedo no botão: dali em diante a câmera espera o fim ({get('shaky')})")

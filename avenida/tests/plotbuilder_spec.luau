@@ -253,7 +253,7 @@ return function(t)
 				local fenceModel = built:FindFirstChild("Fence")
 				for _, name in { "FenceL", "FenceR", "FenceBack", "FenceFrontL", "FenceFrontR" } do
 					local piece = fenceModel and fenceModel:FindFirstChild(name)
-					t.check(piece and piece.CanCollide and piece.CollisionGroup == Config.Plots.Groups.Gate .. index, label .. ": " .. name .. " no grupo do portão")
+					t.check(piece and piece.CanCollide and piece.CollisionGroup == "Default", label .. ": " .. name .. " segura todo mundo, o dono também")
 					if piece then
 						-- linha de visão (decisão R18): madeira e alambrado deixam golpe e tiro passar (caixa invisível,
 						-- os vãos que se vê), o muro de tijolo segura; a caixa nunca é portão
@@ -416,7 +416,7 @@ return function(t)
 	b:Destroy()
 
 	-- R18 com modelo 3D: se existir um Cerca3 em Models3D, as caixas do muro continuam segurando golpe e tiro
-	-- (quase invisíveis, mas abaixo do SeeThrough); a madeira (1) com modelo continua com caixas que deixam passar
+	-- (opacas, dentro do modelo); a madeira (1) com modelo continua com caixas que deixam passar
 	local models = roblox.Instance.new("Folder")
 	models.Name = "Models3D"
 	for _, name in { "Cerca1", "Cerca2", "Cerca3" } do
@@ -435,7 +435,7 @@ return function(t)
 			if piece then
 				if fence == 3 then
 					t.check(not seeThrough(piece), "muro com modelo 3D: " .. name .. " segura golpe e tiro (R18)")
-					t.check(piece.Transparency > 0.5, "muro com modelo 3D: " .. name .. " não aparece por cima do modelo")
+					t.eq(piece.Transparency, 0, "muro com modelo 3D: " .. name .. " opaca, dentro do modelo (a câmera não passa para trás do muro)")
 				else
 					t.check(seeThrough(piece), "cerca " .. fence .. " com modelo: golpe e tiro passam por " .. name)
 				end
@@ -449,7 +449,7 @@ return function(t)
 	do
 		local plain = Shim.Build(builder, plot, 1, { House = 2, Fence = 3, Farm = 1, Pistons = {} })
 		local expected = 0
-		for _, name in { "Casa2", "Cerca3", "Cofre", "Porta", "Farm", "PlacaDono", "Esteira" } do
+		for _, name in { "Casa2", "Cerca3", "Cofre", "Porta", "Farm", "Esteira" } do
 			local id = Config.Models[name]
 			if type(id) == "number" and id > 0 then
 				expected += 1

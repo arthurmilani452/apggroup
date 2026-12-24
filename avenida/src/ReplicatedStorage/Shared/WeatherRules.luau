@@ -1,9 +1,11 @@
 --[[
 	WeatherRules: o mapa zona -> clima (Task 30), sem Roblox (o Lune testa). O Weather (StarterPlayerScripts) só liga os emissores.
-	  • For(config, zone, event?)   -> o efeito (Config.Weather.Zones[nome da zona]) da zona de número `zone` (a ordem do Config.Zones;
-	                                   0 = praça), ou nil se a zona não tem clima (ou não existe). É pelo NOME da zona, então mudar a
-	                                   ordem das zonas não troca o clima de lugar em silêncio. Com `event` (a neve do Natal), neva em
-	                                   todas, no lugar das folhas e da poeira, e na praça; a neve da Montanha e as cinzas do Vulcão ficam.
+	  • For(config, zone, event?, night?) -> o efeito (Config.Weather.Zones[nome da zona]) da zona de número `zone` (a ordem do
+	                                   Config.Zones; 0 = praça), ou nil se a zona não tem clima (ou não existe). É pelo NOME da zona, então
+	                                   mudar a ordem das zonas não troca o clima de lugar em silêncio. De noite (`night`) vale o efeito do
+	                                   Config.Weather.Night, se a zona tem um (os vagalumes do Bairro, no lugar das folhas). Com `event` (a
+	                                   neve do Natal), neva em todas, no lugar disso tudo, e na praça; a neve da Montanha e as cinzas do
+	                                   Vulcão ficam.
 	  • Event(config, on)           -> a neve do evento (Config.Natal.Weather; o que faltar nela vem da neve da Montanha Nevada), sempre a
 	                                   mesma tabela, ou nil com o evento desligado (on = atributo Natal do Workspace).
 	  • Wipe(kind, effect)          -> as partículas de `kind` que já caem somem na hora ao trocar para `effect`? Não, se é o mesmo tipo.
@@ -20,6 +22,7 @@ local BUILTIN: { [string]: string } = {
 	Folhas = "rbxasset://textures/particles/sparkles_main.dds",
 	Poeira = "rbxasset://textures/particles/smoke_main.dds",
 	Neve = "rbxasset://textures/particles/sparkles_main.dds",
+	Vagalumes = "rbxasset://textures/particles/sparkles_main.dds",
 	Cinzas = "rbxasset://textures/particles/smoke_main.dds",
 }
 
@@ -32,7 +35,7 @@ end
 local KEEPS: { [string]: boolean } = { Neve = true, Cinzas = true }
 local events: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any -- a neve pronta de cada Config.Natal.Weather
 
-function WeatherRules.For(config: any, zone: number, event: any?): any?
+function WeatherRules.For(config: any, zone: number, event: any?, night: boolean?): any?
 	if zone == 0 then
 		return event
 	end
@@ -40,7 +43,7 @@ function WeatherRules.For(config: any, zone: number, event: any?): any?
 	if not row then
 		return nil
 	end
-	local own = config.Weather.Zones[row.Name]
+	local own = (if night then config.Weather.Night[row.Name] else nil) or config.Weather.Zones[row.Name]
 	return if event and not (own and KEEPS[own.Kind]) then event else own
 end
 

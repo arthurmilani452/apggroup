@@ -46,7 +46,7 @@ return function(t)
 
 	-- o texto nunca discorda da regra do servidor: para toda arma e vários bolsos, Ok é o mesmo do Validate
 	for _, id in V.Weapons() do
-		for _, wallet in { 0, 99, 500, 24999, 25000, 700000, 1e9 } do
+		for _, wallet in { 0, 99, 500, 24999, 25000, 4000000, 1e9 } do
 			for _, parts in { 0, 3, 1000 } do
 				for star = 0, Config.Stars.MaxTest do
 					for _, plan in { false, true } do

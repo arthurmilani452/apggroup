@@ -12,18 +12,76 @@ return function(t)
 		S.Items[key] = table.clone(item)
 	end
 	S.Items.Vip.Id, S.Items.Skate.Id, S.Items.Party.Id, S.Items.Private.On = 101, 102, 201, true
+	local T = table.clone(S) -- tudo criado: também os itens novos, que ainda esperam o dono
+	T.Items = {}
+	local id = 300
+	local names = {}
+	for key in S.Items do
+		table.insert(names, key)
+	end
+	table.sort(names)
+	for _, key in names do
+		local item = table.clone(S.Items[key])
+		if item.Id == 0 then
+			id += 1
+			item.Id = id
+		end
+		T.Items[key] = item
+	end
+	local function none()
+		return {}
+	end
+	local function keys(pages)
+		local out = {}
+		for _, page in pages do
+			table.insert(out, page.Id .. "=" .. table.concat(page.Items, ","))
+		end
+		return table.concat(out, " ")
+	end
 
 	---------------------------------------------------------------------
 	-- o que está à venda
 	---------------------------------------------------------------------
-	t.eq(table.concat(C.Order, ","), "Vip,Skate,Party,Private", "as quatro que o dono aprovou, e só elas")
-	t.eq(C.Items.Vip.Price .. "," .. C.Items.Skate.Price .. "," .. C.Items.Party.Price .. "," .. C.Items.Private.Price, "149,99,49,49", "os preços aprovados")
-	t.check(Rules.ForSale(C, "Vip") and Rules.ForSale(C, "Skate") and Rules.ForSale(C, "Party"), "os três itens criados no Roblox têm ID: publicar com Id = 0 fecharia a LOJA")
-	t.eq(C.Items.Vip.Kind .. "," .. C.Items.Skate.Kind .. "," .. C.Items.Party.Kind .. "," .. C.Items.Private.Kind, "Pass,Pass,Product,Page", "passe, passe, produto e página")
+	t.eq(keys(Rules.Pages(C)), "Tudo=Vip,Skate,Party", "hoje a LOJA mostra as três que existem no Roblox, numa página só")
+	for _, key in { "Vip", "Skate", "Party" } do
+		t.check(Rules.ForSale(C, key), key .. " tem ID: publicar com Id = 0 fecharia a LOJA")
+	end
+	t.eq(C.Items.Vip.Price .. "," .. C.Items.Skate.Price .. "," .. C.Items.Party.Price .. "," .. C.Items.Private.Price, "149,99,49,49", "os preços que o dono aprovou")
+	local waiting = {}
+	for _, key in names do
+		if C.Items[key].Id == 0 then
+			table.insert(waiting, key)
+			t.check(not Rules.ForSale(C, key), key .. " espera o dono criar no Roblox: invisível")
+		end
+	end
+	t.eq(
+		table.concat(waiting, ","),
+		"Britadeira,Caramelo,DancePack,Kit,Money,Ninja,Pombo,Posto,Rabiola,Sanfona,Train,Troco,Turbo,Vovo",
+		"os novos, todos sem ID (número inventado nunca)"
+	)
+	t.eq(
+		keys(Rules.Pages(T)),
+		"Forte=Kit,Money,Train,Turbo,Party Estilo=Vip,Skate,Outfits,Dances,Trails,Private",
+		"com tudo criado, duas páginas"
+	)
+	t.eq(#Rules.Dances(C, none()), 2, "a roda de hoje: as duas de graça")
+	t.eq(#Rules.Dances(T, none()), 6, "a roda cheia: seis")
+	t.check(not Rules.ForSale(C, "Outfits") and Rules.ForSale(T, "Outfits") and not Rules.ForSale(T, "Dono"), "o grupo aparece com algum dele à venda; o que só vem junto, nunca")
+	t.check(Rules.Apart(T, "Kit") > T.Items.Kit.Price * 2, "o kit sai por menos da metade do separado")
+	t.eq(Rules.Apart(T, "Kit"), 69 + 39 + 49 + 29, "a conta do separado: fantasia, rastro, dança e turbo")
+	t.check(Rules.Apart(T, "DancePack") > T.Items.DancePack.Price, "as quatro juntas saem mais barato")
+	local order = Rules.Passes(T)
+	t.check(table.find(order, "Money") < table.find(order, "Vovo") and table.find(order, "Vip") < table.find(order, "Rabiola"), "pergunta primeiro os que mexem no dinheiro")
 	t.check(Rules.ForSale(S, "Vip") and Rules.ForSale(S, "Party") and Rules.ForSale(S, "Private"), "com ID está à venda")
 	t.check(not Rules.ForSale(S, "Moto") and not Rules.ForSale(S, nil) and not Rules.ForSale(nil, "Vip"), "o que não existe não está à venda")
-	local shut = { Order = C.Order, Items = { Vip = { Kind = "Pass", Id = 0 }, Skate = { Kind = "Pass", Id = -3 }, Party = { Kind = "Product", Id = 1.5 }, Private = { Kind = "Page", On = false } } }
-	for _, key in C.Order do
+	local shut = table.clone(C)
+	shut.Items = table.clone(T.Items)
+	for key, item in shut.Items do
+		item = table.clone(item)
+		item.Id, item.On = if key == "Skate" then -3 elseif key == "Party" then 1.5 else 0, false
+		shut.Items[key] = item
+	end
+	for _, key in names do
 		t.check(not Rules.ForSale(shut, key), key .. " sem ID de verdade não está à venda")
 	end
 	t.check(Rules.Open(S) and not Rules.Open(shut), "a LOJA só abre com alguma coisa à venda")
@@ -33,36 +91,79 @@ return function(t)
 	t.eq(tostring(Rules.ById(shut, "Pass", 0)), "nil", "ID 0 não casa com nada")
 
 	---------------------------------------------------------------------
-	-- nada do que se vende mexe no jogo: só visual
+	-- vende tempo e estilo; nunca arma, escudo, peças ou sorteio
 	---------------------------------------------------------------------
 	for key, item in C.Items do
-		for _, power in { "Money", "Speed", "Damage", "Shield", "Bonus", "Wallet", "Parts", "Chance" } do
+		for _, power in { "Damage", "Shield", "Wallet", "Parts", "Weapon", "Chance", "Random" } do
 			t.eq(tostring(item[power]), "nil", key .. " não dá " .. power)
 		end
+		t.check((item.Rob or 1) <= 2 and (item.Farm or 1) <= 2 and (item.Train or 1) <= 2 and (item.Speed or 1) <= 2, key .. ": no máximo o dobro")
+		for _, given in item.Gives or {} do
+			t.check(C.Items[given] ~= nil and C.Items[given].Type ~= nil, key .. " traz algo que existe: " .. given)
+		end
 	end
+
+	---------------------------------------------------------------------
+	-- ter: comprado, de graça ou vindo junto
+	---------------------------------------------------------------------
+	t.check(Rules.Owns(T, none(), "Varal") and not Rules.Owns(T, none(), "Pombo") and not Rules.Owns(T, none(), "Dono"), "só as de graça")
+	t.check(Rules.Owns(T, { Kit = true }, "Pombo") and Rules.Owns(T, { Kit = true }, "Ninja") and not Rules.Owns(T, { Kit = true }, "Posto"), "o que vem no kit")
+	t.check(Rules.Owns(T, { Vip = true }, "Dono") and not Rules.Owns(T, { Vip = false }, "Dono"), "a dança do VIP")
+	t.check(not Rules.Owns(T, { Vip = true }, "Moto") and not Rules.Owns(T, { Moto = true }, "Moto"), "o que não existe ninguém tem")
+	t.eq(Rules.Times(T, none(), "Rob") .. "," .. Rules.Times(T, { Money = true }, "Rob") .. "," .. Rules.Times(T, { Money = true, Vip = true }, "Farm"), "1,2,2.5", "os passes se multiplicam")
+	t.eq(Rules.Times(T, { Train = true }, "Train") .. "," .. Rules.Times(T, { Train = true }, "Rob") .. "," .. Rules.Times(T, { Money = true }, "Speed"), "2,1,1", "cada um na sua conta")
+	t.check(Rules.Useless(T, { DancePack = true }, "Posto") and Rules.Useless(T, { Britadeira = true, Sanfona = true, Pombo = true, Posto = true }, "DancePack"), "já tem tudo: não vende")
+	t.check(not Rules.Useless(T, { Pombo = true }, "DancePack") and not Rules.Useless(T, none(), "Money"), "falta alguma: vende")
+	local worn = {}
+	t.check(not Rules.Wear(T, none(), worn, "Outfit", "Vovo") and Rules.Worn(T, none(), worn, "Outfit") == nil, "roupa que não é dele não veste")
+	t.check(not Rules.Wear(T, { Vovo = true }, worn, "Trail", "Vovo") and not Rules.Wear(T, { Vovo = true }, worn, "Outfit", {}), "nem no lugar errado")
+	t.check(Rules.Wear(T, { Vovo = true }, worn, "Outfit", "Vovo"), "a dele veste")
+	t.eq(tostring(Rules.Worn(T, { Vovo = true }, worn, "Outfit")) .. "," .. tostring(Rules.Worn(T, none(), worn, "Outfit")), "Vovo,nil", "e some se o passe for devolvido")
+	t.check(Rules.Wear(T, { Vovo = true }, worn, "Outfit", nil) and Rules.Worn(T, { Vovo = true }, worn, "Outfit") == nil, "e tira")
+
+	---------------------------------------------------------------------
+	-- o turbo: segundos guardados
+	---------------------------------------------------------------------
+	local run = {}
+	t.eq(Rules.Turbo(run), 0, "sem turbo")
+	t.check(Rules.Add(T, run, "Turbo", "t1") and not Rules.Add(T, run, "Turbo", "t1"), "o recibo vale uma vez")
+	t.eq(Rules.Turbo(run) .. "," .. Rules.Owed(run), T.Items.Turbo.Seconds .. ",0", "dez minutos, e nenhuma festa")
+	t.eq(Rules.SpendTurbo(run, 100), T.Items.Turbo.Seconds - 100, "gasta andando")
+	t.eq(Rules.SpendTurbo(run, 1e9), 0, "e nunca fica negativo")
+	t.check(Rules.KitTurbo(T, run) and not Rules.KitTurbo(T, run), "o do kit entra uma vez na vida")
+	t.eq(Rules.Turbo(run), T.Items.Turbo.Seconds, "e são os mesmos dez minutos")
+	for i = 1, 100 do
+		Rules.Add(T, run, "Turbo", "m" .. i)
+	end
+	t.eq(Rules.Turbo(run), T.Items.Turbo.Max, "tem um teto")
+	t.eq(Rules.Turbo({ Store = { Turbo = 0 / 0 } }) + Rules.Turbo({ Store = { Turbo = -5 } }) + Rules.Turbo({ Store = 3 }), 0, "save estragado não corre em dobro")
+	t.check(not Rules.Add(T, run, "Vip", "v") and not Rules.Add(T, run, "Moto", "v"), "recibo só de produto")
+	t.check(not Rules.Quiet(run, 7), "ninguém pediu silêncio")
+	Rules.SetQuiet(run, 7)
+	t.check(Rules.Quiet(run, 7) and not Rules.Quiet(run, 8), "só por hoje")
 
 	---------------------------------------------------------------------
 	-- o recibo da festa: uma vez só
 	---------------------------------------------------------------------
 	local data = {}
 	t.check(not Rules.HasReceipt(data, "a"), "save sem o campo: nada comprado")
-	t.check(Rules.AddParty(S, data, "a"), "o primeiro entra")
+	t.check(Rules.Add(S, data, "Party", "a"), "o primeiro entra")
 	t.eq(data.Store.Owed, 1, "uma festa a dar")
 	t.check(Rules.HasReceipt(data, "a") and not Rules.HasReceipt(data, "b"), "guardou o número da compra")
-	t.check(not Rules.AddParty(S, data, "a"), "o mesmo recibo de novo não dá outra festa")
+	t.check(not Rules.Add(S, data, "Party", "a"), "o mesmo recibo de novo não dá outra festa")
 	t.eq(data.Store.Owed, 1, "e a conta fica como estava")
-	t.check(not Rules.AddParty(S, data, "") and not Rules.AddParty(S, data, nil), "recibo sem número não entra")
-	t.check(Rules.AddParty(S, data, "b"), "outra compra, outra festa")
+	t.check(not Rules.Add(S, data, "Party", "") and not Rules.Add(S, data, "Party", nil), "recibo sem número não entra")
+	t.check(Rules.Add(S, data, "Party", "b"), "outra compra, outra festa")
 	t.check(Rules.TakeParty(data) and Rules.TakeParty(data) and not Rules.TakeParty(data), "saem as duas, e mais nenhuma")
 	t.check(Rules.HasReceipt(data, "a"), "o recibo fica depois da festa")
 	for i = 1, S.Items.Party.Keep + 5 do
-		Rules.AddParty(S, data, "n" .. i)
+		Rules.Add(S, data, "Party", "n" .. i)
 	end
 	t.eq(#data.Store.Receipts, S.Items.Party.Keep, "a lista de recibos tem tamanho")
 	t.check(Rules.HasReceipt(data, "n" .. S.Items.Party.Keep + 5) and not Rules.HasReceipt(data, "a"), "saem os mais velhos")
 	local broken = { Store = { Owed = 0 / 0, Receipts = "x", Style = 7 } }
 	t.eq(Rules.Owed(broken), 0, "save estragado não deve festa")
-	t.check(Rules.AddParty(S, broken, "z") and broken.Store.Owed == 1, "e a compra nova entra mesmo assim")
+	t.check(Rules.Add(S, broken, "Party", "z") and broken.Store.Owed == 1, "e a compra nova entra mesmo assim")
 
 	---------------------------------------------------------------------
 	-- o estilo do skate
@@ -96,15 +197,26 @@ return function(t)
 	local state = Rules.State(S, { Vip = true }, { Store = { Style = "Fogo", Owed = 2, Receipts = { "segredo" } } })
 	t.eq(tostring(state.Vip) .. tostring(state.Skate) .. state.Style .. state.Owed, "truefalseClassico2", "só o que ele tem")
 	t.eq(tostring(state.Receipts), "nil", "os recibos nunca saem do servidor")
+	t.check(state.Own.Vip and state.Own.Dono and state.Own.Varal and not state.Own.Pombo, "e a lista do que é dele")
 
 	---------------------------------------------------------------------
 	-- textos nos dois idiomas
 	---------------------------------------------------------------------
-	for _, key in C.Order do
+	local shown = table.clone(names)
+	for key in C.Groups do
+		table.insert(shown, key)
+	end
+	for _, key in shown do
 		for _, part in { "STORE_" .. key, "STORE_" .. key .. "_WHAT" } do
 			t.check(type(Strings.pt[part]) == "string" and type(Strings.en[part]) == "string", "falta " .. part)
 		end
 	end
+	for _, moment in C.Offer.Moments do
+		for _, key in moment do
+			t.check(type(Strings.pt["OFFER_" .. key]) == "string" and type(Strings.en["OFFER_" .. key]) == "string", "falta a frase da oferta " .. key)
+		end
+	end
+	t.check(string.find(Strings.pt.STORE_Turbo_WHAT, "malote", 1, true) ~= nil, "a cartela do TURBO avisa do malote antes da compra")
 	for _, key in { "STORE_TITLE", "STORE_SOON", "STORE_YOURS", "STORE_OWNED", "STORE_FAILED", "STORE_NOT_YOURS", "STORE_THANKS", "PARTY_TITLE", "PARTY_BY", "PARTY_WAIT", "VIP_POSE_WAIT", "VIP_POSE_NOT_NOW" } do
 		t.check(type(Strings.pt[key]) == "string" and type(Strings.en[key]) == "string", "falta " .. key)
 	end
@@ -117,7 +229,7 @@ return function(t)
 	local function world(over)
 		local w = {
 			players = {}, owns = {}, saves = 0, saveOk = true, parties = {}, prompts = {}, changed = 0, notices = {}, granted = {}, poses = 0,
-			asks = 0, askFails = 0, now = 0, tasks = {}, poseOk = true, allow = true,
+			asks = 0, askFails = 0, now = 0, tasks = {}, poseOk = true, allow = true, bought = {}, over = 0, dressed = 0, dances = {}, speeds = {}, free = true, day = 9,
 		}
 		for k, v in over or {} do
 			w[k] = v
@@ -155,13 +267,26 @@ return function(t)
 				end
 				return w.owns[player.UserId .. ":" .. passId] == true
 			end,
+			Bought = function(player, passId)
+				if w.boughtFails and w.boughtFails > 0 then
+					w.boughtFails -= 1
+					error("rede")
+				end
+				return w.bought[player.UserId .. ":" .. passId] == true
+			end,
 			Prompt = function(player, kind, id) table.insert(w.prompts, player.UserId .. ":" .. kind .. ":" .. id) end,
 			Allow = function() return w.allow end,
 			Changed = function() w.changed += 1 end,
 			Granted = function(player, key) table.insert(w.granted, player.UserId .. ":" .. key) end,
 			Party = w.party or function(player, seconds) table.insert(w.parties, player.UserId .. ":" .. seconds) end,
+			PartyOver = function() w.over += 1 end,
 			Notify = function(player, key) table.insert(w.notices, player.UserId .. ":" .. key) end,
 			Pose = function() if w.poseOk then w.poses += 1 end return w.poseOk end,
+			Dance = function(player, id) if w.poseOk then table.insert(w.dances, id) end return w.poseOk end,
+			Dress = function() w.dressed += 1 end,
+			Free = function() return w.free end,
+			Speed = function(player, left) table.insert(w.speeds, left) end,
+			Day = function() return w.day end,
 			Restyle = function(player, style) w.restyled = player.UserId .. ":" .. style end,
 			Later = function(seconds, fn) table.insert(w.tasks, { at = w.now + seconds, fn = fn }) end,
 		})
@@ -197,7 +322,7 @@ return function(t)
 	t.eq(w.players[1].profile.Data.Store.Owed, 0, "festa dada")
 	-- o Roblox pergunta de novo pela mesma compra
 	t.check(buy(w, 1, "x1") == true, "a mesma compra: confirma de novo")
-	w.pass(500)
+	w.pass(5000)
 	t.eq(#w.parties, 1, "sem outra festa")
 
 	-- o save falhou: não confirma, não faz festa; na volta confirma e faz uma só
@@ -208,7 +333,7 @@ return function(t)
 	t.check(buy(w, 1, "x1") == false, "ainda sem gravar: continua sem confirmar, mesmo com o recibo na memória")
 	w.saveOk = true
 	t.check(buy(w, 1, "x1") == true, "agora sim")
-	w.pass(500)
+	w.pass(5000)
 	t.eq(#w.parties, 1, "uma festa, não três")
 
 	-- quem não está, quem ainda não carregou, quem está saindo, quem está só-leitura
@@ -251,7 +376,7 @@ return function(t)
 	t.eq(w.parties[2], "2:" .. P.Seconds, "depois a do outro jogador")
 	w.pass(P.Seconds + P.Gap)
 	t.eq(w.parties[3], "1:" .. P.Seconds, "e a segunda do primeiro")
-	w.pass(500)
+	w.pass(5000)
 	t.eq(#w.parties, 3, "acabou a fila")
 
 	-- saiu com a festa na fila: ela continua no save e acontece quando ele voltar
@@ -263,7 +388,7 @@ return function(t)
 	local saved = w.players[2].profile.Data
 	w.sys.Remove(bia)
 	w.players[2] = nil
-	w.pass(500)
+	w.pass(5000)
 	t.eq(#w.parties, 1, "sem ele, sem festa")
 	t.eq(saved.Store.Owed, 1, "a festa dele está guardada")
 	local back = w.join(2, saved)
@@ -296,7 +421,7 @@ return function(t)
 	w.sys.OnLoaded(ana)
 	w.sys.Remove(ana)
 	local asked = w.asks
-	w.pass(500)
+	w.pass(5000)
 	t.eq(w.asks, asked, "saiu: parou de perguntar")
 
 	-- comprou na hora: o servidor confere com o Roblox, não com o aviso
@@ -304,7 +429,7 @@ return function(t)
 	ana = w.join(1)
 	w.sys.OnPass(ana, 101, true)
 	t.eq(#w.granted, 0, "aviso de compra sem o passe de verdade não dá nada")
-	w.pass(500)
+	w.pass(5000)
 	w.owns["1:101"] = true
 	w.sys.OnPass(ana, 101, false)
 	t.eq(#w.granted, 0, "fechou a janela sem comprar")
@@ -359,7 +484,80 @@ return function(t)
 	w.allow = true
 	t.eq(ask(ana, "Robux", 1), "false:nil", "ação que não existe")
 
-	-- tudo desligado (como está hoje): ninguém pergunta nada ao Roblox
+	---------------------------------------------------------------------
+	-- os itens novos, com tudo criado
+	---------------------------------------------------------------------
+	local function sell(id, product, purchase)
+		return w.sys.Receipt({ PlayerId = id, ProductId = T.Items[product].Id, PurchaseId = purchase })
+	end
+	local function pass(player, key)
+		w.owns[player.UserId .. ":" .. T.Items[key].Id] = true
+		w.sys.OnPass(player, T.Items[key].Id, true)
+	end
+	-- a festa dobra o dinheiro de quem está no jogo, e só enquanto dura
+	w = world({ cfg = T })
+	ana, rui = w.join(1), w.join(2)
+	w.sys.OnReady(ana)
+	t.eq(w.sys.PartyTimes(ana, "Rob"), 1, "sem festa, normal")
+	sell(1, "Party", "f1")
+	t.eq(w.sys.PartyTimes(ana, "Rob") .. "," .. w.sys.PartyTimes(ana, "Farm") .. "," .. w.sys.PartyTimes(rui, "Rob"), "2,2,1", "em dobro; quem ainda está na tela de título, não")
+	w.sys.OnReady(rui)
+	t.eq(w.sys.PartyTimes(rui, "Rob"), 2, "entrou no jogo: vale para ele também")
+	w.pass(P.Seconds)
+	t.eq(w.sys.PartyTimes(ana, "Rob") .. "," .. w.over, "1,1", "acabou para todo mundo, na hora")
+	-- os passes de dinheiro e de treino
+	t.eq(w.sys.Times(ana, "Rob") .. "," .. w.sys.Times(ana, "Train"), "1,1", "sem passe, normal")
+	pass(ana, "Money")
+	pass(ana, "Train")
+	t.eq(w.sys.Times(ana, "Rob") .. "," .. w.sys.Times(ana, "Farm") .. "," .. w.sys.Times(ana, "Train") .. "," .. w.sys.Times(rui, "Rob"), "2,2,2,1", "só o dono do passe")
+	-- o turbo: grava, liga, gasta só sem o malote e acaba uma vez
+	t.eq(w.sys.SpeedTimes(ana), 1, "anda normal")
+	t.check(sell(1, "Turbo", "t1") and sell(1, "Turbo", "t1"), "confirmado, e de novo se o Roblox perguntar")
+	local minutes = T.Items.Turbo.Seconds
+	t.eq(w.sys.SpeedTimes(ana) .. "," .. w.speeds[#w.speeds] .. "," .. w.sys.State(ana).Turbo, "2," .. minutes .. "," .. minutes, "corre em dobro, dez minutos, uma vez")
+	w.sys.Step(60)
+	w.free = false
+	w.sys.Step(60)
+	t.eq(w.sys.State(ana).Turbo, minutes - 60, "com o malote o relógio para")
+	w.free = true
+	w.sys.Step(minutes)
+	t.eq(w.sys.SpeedTimes(ana) .. "," .. w.speeds[#w.speeds], "1,0", "acabou")
+	local told = #w.notices
+	w.sys.Step(1)
+	t.eq(#w.notices, told, "e avisa uma vez só")
+	-- o kit: a roupa já sai no corpo, o turbo entra uma vez na vida e só com a compra de verdade
+	w = world({ cfg = T, boughtFails = 1 })
+	ana = w.join(1)
+	pass(ana, "Kit")
+	t.eq(w.sys.State(ana).Outfit .. "," .. w.sys.State(ana).Trail .. "," .. tostring(w.sys.Has(ana, "Pombo")), "Ninja,Rabiola,true", "tudo o que vem nele")
+	t.eq(w.sys.State(ana).Turbo, 0, "teste grátis não ganha o turbo, que fica para sempre")
+	w.bought["1:" .. T.Items.Kit.Id] = true
+	w.pass(S.CheckWait)
+	t.eq(w.sys.State(ana).Turbo, minutes, "comprou de verdade: ganha")
+	local kept = w.players[1].profile.Data
+	w.sys.Remove(ana)
+	ana = w.join(1, kept)
+	w.sys.OnLoaded(ana)
+	t.eq(w.sys.State(ana).Turbo, minutes, "voltou outro dia: não ganha outro")
+	-- a dança, a roupa e o silêncio
+	t.eq(ask(ana, "Dance", "Pombo") .. " " .. ask(ana, "Dance", "Pombo"), "true:nil false:nil", "dança, com um respiro")
+	w.pass(5)
+	t.eq(ask(ana, "Dance", "Posto") .. " " .. ask(ana, "Dance", "Vovo") .. " " .. ask(ana, "Dance", {}), "false:STORE_NOT_YOURS false:STORE_NOT_YOURS false:STORE_NOT_YOURS", "só as dele, e só dança")
+	t.eq(ask(ana, "Dance", "Varal"), "true:nil", "a de graça é de todo mundo")
+	w.poseOk = false
+	w.pass(5)
+	t.eq(ask(ana, "Dance", "Varal"), "false:DANCE_NOT_NOW", "com o malote não")
+	t.eq(table.concat(w.dances, ","), "Pombo,Varal", "duas danças")
+	t.eq(ask(ana, "Wear", "Ninja") .. "," .. tostring(w.sys.State(ana).Outfit), "true:nil,nil", "tocar na que está usando tira")
+	t.eq(ask(ana, "Wear", "Ninja") .. "," .. w.sys.State(ana).Outfit, "true:nil,Ninja", "e de novo põe")
+	t.eq(ask(ana, "Wear", "Vovo") .. " " .. ask(ana, "Wear", "Pombo") .. " " .. ask(ana, "Wear", nil), "false:STORE_NOT_YOURS false:nil false:nil", "a dos outros não, e dança não se veste")
+	t.eq(tostring(w.sys.State(ana).Quiet) .. "," .. ask(ana, "Quiet") .. "," .. tostring(w.sys.State(ana).Quiet), "false,true:nil,true", "não mostrar mais hoje")
+	w.day += 1
+	t.eq(w.sys.State(ana).Quiet, false, "amanhã pode de novo")
+	-- não cobra pelo que a pessoa já tem dentro de outro
+	t.eq(ask(ana, "Buy", "Pombo") .. " " .. ask(ana, "Buy", "Vovo") .. " " .. ask(ana, "Buy", "Dono") .. " " .. ask(ana, "Buy", "Outfits"), "false:STORE_OWNED true:nil false:STORE_SOON false:STORE_SOON", "o que veio no kit já é dele")
+
+	-- tudo desligado: ninguém pergunta nada ao Roblox
 	w = world({ cfg = shut })
 	ana = w.join(1)
 	w.sys.OnLoaded(ana)

@@ -1,0 +1,84 @@
+--[[
+	ScreenTurn (ModuleScript em StarterPlayer > StarterPlayerScripts): a vez das telas que aparecem sozinhas (o presente do Natal, o cartão de 7
+	carimbos, o aviso de missão). Nenhuma entra por cima do título, do tutorial, de um roubo, de uma fuga, de um painel aberto ou de outra delas.
+	  ScreenTurn.Start()        - passa a olhar quem está segurando o botão de um prompt. Pode chamar de novo: só a primeira vez vale
+	  ScreenTurn.Busy()         - o que a pessoa está fazendo: { [motivo] = true ou false }, com os nomes do NatalScreenRules.Blocks
+	  ScreenTurn.PanelOpen()    - tem um painel do PanelKit na tela?
+	  ScreenTurn.Free(coluna?)  - pode aparecer agora? Com a coluna dos avisos, também não enquanto houver um cartão grande nela
+]]
+
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config")) :: any
+local Rules = require(Shared:WaitForChild("NatalScreenRules"))
+local Alarm = require(script.Parent:WaitForChild("Alarm"))
+
+local ScreenTurn = {}
+
+local HOLD = 20 -- s: nenhum prompt segura mais que isto (o que some da mão sem avisar não prende a tela)
+local CARDS = { "Delivery", "NatalCall", "MissionCall" } -- os cartões grandes da coluna dos avisos
+
+local player = Players.LocalPlayer
+local started = false
+local heldAt: number? = nil -- quando o jogador começou a segurar o botão de um prompt
+
+function ScreenTurn.Start()
+	if started then
+		return
+	end
+	started = true
+	ProximityPromptService.PromptButtonHoldBegan:Connect(function(_, who)
+		heldAt = if who == player then os.clock() else heldAt
+	end)
+	local function release(_: ProximityPrompt, who: Player)
+		heldAt = if who == player then nil else heldAt
+	end
+	ProximityPromptService.PromptButtonHoldEnded:Connect(release)
+	ProximityPromptService.PromptTriggered:Connect(release)
+end
+
+function ScreenTurn.Busy(): { [string]: boolean }
+	local gui = player:WaitForChild("PlayerGui")
+	local character = player.Character
+	local function flag(name: string): any
+		return character and character:GetAttribute(name)
+	end
+	local step = tonumber(player:GetAttribute("Tutorial"))
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return {
+		Title = gui:FindFirstChild("AvenidaTitle") ~= nil,
+		Cinema = gui:FindFirstChild("AvenidaCinema") ~= nil,
+		Comic = gui:FindFirstChild("AvenidaComic") ~= nil,
+		Museum = gui:FindFirstChild("AvenidaMuseum") ~= nil,
+		Tutorial = step ~= nil and step <= Config.Tutorial.Steps,
+		Chased = player:GetAttribute("Chased") == true,
+		Knocked = flag("Knocked") == true,
+		Alarm = Alarm.IsActive(),
+		Carrying = (tonumber(flag("Carrying")) or 0) > 0,
+		Hidden = flag("Hidden") == true,
+		Holding = heldAt ~= nil and os.clock() - heldAt < HOLD,
+		Dead = character == nil or (humanoid ~= nil and humanoid.Health <= 0),
+	}
+end
+
+-- (o fundo escuro de um painel é o único botão solto ali)
+function ScreenTurn.PanelOpen(): boolean
+	local gui = player:WaitForChild("PlayerGui"):FindFirstChild("AvenidaPanels")
+	return gui ~= nil and gui:FindFirstChildWhichIsA("TextButton") ~= nil
+end
+
+function ScreenTurn.Free(column: Instance?): boolean
+	if column then
+		for _, name in CARDS do
+			if column:FindFirstChild(name) then
+				return false
+			end
+		end
+	end
+	return Rules.Free(ScreenTurn.Busy()) and not ScreenTurn.PanelOpen()
+end
+
+return ScreenTurn
