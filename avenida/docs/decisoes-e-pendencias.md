@@ -1171,7 +1171,7 @@ O dono, com a foto do portão de grade: "isso aqui também dava pra abrir e fech
 - **Decisão PO5: nada fica transparente.** Saiu o `Config.Gate.OpenTransparency`: portão arrombado é folha escancarada, não portão sumindo.
 - **Decisão PO6: longe, só as folhas.** O miúdo (cadeado, chinelo, placa do cachorro, parafusos, os pinos no poste) some depois de `Config.FX.Near.Far`, como o das máquinas e das esteiras.
 - **Conferido no servidor do Roblox:** `portao_check.py` (75 de 75: os três cercados, com modelo e em peças), `game_check.py` (245 de 245) e `porta_check.py` (27 de 27).
-- **Peso:** até 7.900 triângulos a mais nas sete bases vistas de perto e 3.500 na malha guardada. Os tetos que já estavam estourados antes (malha guardada e a vista do Natal) continuam estourados.
+- **Peso:** 3.948 triângulos a mais na pior vista (587.622, teto 600.000) e 3.540 na malha guardada (578.402, teto 540.000: já passava antes). Os tetos que já estavam estourados antes (malha guardada e a vista do Natal) continuam estourados.
 - **Cuidado para quem mexer na frente da base:** deixar livre o caminho de X −4 a 4 e Z 34 a 38,5 (no quadro da base). O cadeado cai ali, e às vezes a folha abre para esse lado.
 - **Não conferido:** nenhum jogador de verdade viu; nada foi visto no Studio nem num celular; ninguém ouviu os sons no jogo.
 

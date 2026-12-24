@@ -4,6 +4,7 @@ Fotos e filme de estudo do portão da base abrindo, fechando e sendo arrombado: 
 
     python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx mapa.json
     python3 avenida/tools/preview/portao.py mapa.json <pasta> [--tamanho=960x640]                 fechado, abrindo, aberto e arrombado, nos três cercados
+        --so=2,3 --fotos=aberto,arrombado    só esses cercados e essas fotos
     python3 avenida/tools/preview/portao.py mapa.json <pasta> --filme [--fps=24] [--partes=3]     o filme (.mp4), com os sons do jogo
         --cenas=2,3    refaz só essas cenas (os quadros ficam em <pasta>/quadros/<cena>) e monta o filme de novo
 
@@ -40,7 +41,7 @@ HOURS = {1: 14, 2: 14, 3: 10}  # a hora em que o sol bate na frente de cada base
 def look(level, name):
     """A câmera da rua: de onde e para onde, no frame do portão, e a lente (arrombado: mais de frente, para ver a folha torta)."""
     if level > 1 and name == "arrombado":
-        return (2.4, 5.6, 17.4), (0, 5.3, 0), 46
+        return (2.2, 5.4, 19), (0, 4.5, 0), 48
     return {1: ((-5, 5.4, 14.5), (0.1, 2.3, 0), 40), 2: ((-6.5, 5.6, 19), (0, 5.4, 0), 44), 3: ((-6.5, 5.8, 19.5), (0, 5.6, 0), 44)}[level]
 
 
@@ -189,7 +190,7 @@ def shoot(data, level, frames, target, size, parts):
 def stills(data, out, fps, size, opts, folder, sizes):
     only = [int(v) for v in opts.get("so", "1,2,3").split(",")]
     scenes = [dict(level=n, seconds=4.6 if name == "arrombado" else 1.8, who="invasor" if name == "arrombado" else "dono", path=path, events=events, name=name, when=when)
-              for n in only for name, path, when, events in STILLS]
+              for n in only for name, path, when, events in STILLS if name in opts.get("fotos", name).split(",")]
     sims = simulate(data, scenes, fps, folder)
     for level in only:
         frames, names = [], []
