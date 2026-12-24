@@ -401,7 +401,7 @@ end)
 """
 
 TITULO = r"""
-local spawnAt = plot.Anchors.Spawn.WorldCFrame * CFrame.new(0, Config.Plots.SpawnLift or 3, 0)
+local spawnAt = plot.Anchors.Spawn.WorldCFrame * CFrame.new(0, Config.Plots.SpawnLift or 3, 0) * CFrame.Angles(0, math.pi, 0) -- quem é novo nasce virado para a rua (Plots.TeleportHome)
 local signTop = plot.Anchors.Sign.WorldPosition + Vector3.new(0, 5.75, 0) -- a ponta da estrela em cima da moldura de neon do nome
 local away = me:GetPivot()
 local binds = {}
@@ -428,6 +428,7 @@ local function title(name, opts)
 	attributes:SetAttribute("Plot", if opts.plotless then nil else 3)
 	for _, p in plots:GetChildren() do p:SetAttribute("Owner", if opts.plotless then 9 else 0) end
 	attributes:SetAttribute("TitleStage", nil)
+	attributes:SetAttribute("Landed", nil)
 	attributes:SetAttribute("LoadingGone", true)
 	O.Late, TC.CharWait = opts.late or LATE, opts.charWait or CHAR
 	table.clear(O.Shots)
@@ -481,6 +482,7 @@ local function title(name, opts)
 		local cena = playerGui:FindFirstChild("EntradaCena") ~= nil
 		if attributes:GetAttribute("TitleStage") and not one.readyAt then one.readyAt, one.sceneAtReady = now, cena end
 		if cena and not one.sceneAt then one.sceneAt = now end
+		if attributes:GetAttribute("Landed") == true and not one.landedAt then one.landedAt = now end
 		if one.sceneAt and not cena and not one.sceneEnd then
 			one.sceneEnd = now
 			if player.Character then -- onde a cena deixou a câmera, comparada com a do Roblox atrás dele
@@ -713,6 +715,7 @@ def check_titulo(result):
         if name != "parada":
             shown = one.get("shownAt", 0) - one["sceneAt"] - one["base"]
             bad += tell(lines, 4.8 < shown < 5.3, f"{label}: ele aparece dentro da nuvem de fumaça ({shown:.2f} s depois do primeiro quadro da base)")
+            bad += tell(lines, abs(one.get("landedAt", 0) - one.get("shownAt", 9)) < 0.12, f"{label}: as notas do caminho podem acender assim que ele aparece")
             gap, turn, lens = one.get("eye") or (99, 99, 0)
             bad += tell(lines, gap < 0.15 and turn < 0.5 and abs(lens - 70) < 0.5, f"{label}: a cena acaba na câmera do Roblox (a {gap:.2f} studs e {turn:.2f} graus dela, lente {lens:.0f})")
             bad += tell(lines, 1.2 < one.get("logoEnd", 0) - one.get("logoAt", 9) < 2, f"{label}: o logo fica um instante e sai ({one.get('logoEnd', 0) - one.get('logoAt', 9):.1f} s)")

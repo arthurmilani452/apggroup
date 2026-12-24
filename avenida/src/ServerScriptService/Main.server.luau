@@ -30,8 +30,9 @@ Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois
 -- Escape (a fuga: fumaça, casca, skate, esconderijos) depois da Police e do Guards, que perguntam a ele quem está sumido.
 -- Treadmill (a esteira de cada base) depois do Plots e do Economy: o Plots.Rebuild a religa e ela usa o Economy.applyMovement.
 -- Ranking (a lista do canto e o Top 10) logo depois do Economy, de quem recebe cada mudança do dinheiro.
+-- Newcomer (o começo de quem é novo: o turbo e as notas do caminho) depois do Tutorial, do Plots e do Economy, com quem fala.
 -- Store (a loja de Robux) depois do Escape, de quem pinta o skate, e do Economy, que manda o que o jogador tem.
-local SYSTEMS: { string } = { "Models", "Natal", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Economy", "Ranking", "Treadmill", "Carry", "ShopStock", "Loot", "Shops", "Museum", "ShopDoors", "Combat", "Chase", "Guards", "Police", "Escape", "Store", "PedestrianBodies", "Invasion", "Tutorial", "Trampolines", "Zipline", "Feedback" }
+local SYSTEMS: { string } = { "Models", "Natal", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Economy", "Ranking", "Treadmill", "Carry", "ShopStock", "Loot", "Shops", "Museum", "ShopDoors", "Combat", "Chase", "Guards", "Police", "Escape", "Store", "PedestrianBodies", "Invasion", "Tutorial", "Newcomer", "Trampolines", "Zipline", "Feedback" }
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])
@@ -73,6 +74,9 @@ local function onCharacter(player: Player, character: Model)
 
 	-- a esteira dá a velocidade (parte D, D-1); nível ruim ou ausente conta como 0 (TreadmillRules.Speed)
 	local baseSpeed = Formulas.WalkSpeed(if type(data.Treadmill) == "table" then data.Treadmill.Level else 0)
+	if Registry.Newcomer then
+		baseSpeed = Registry.Newcomer.Speed(player, baseSpeed) -- até a primeira entrega, a do começo
+	end
 	humanoid.WalkSpeed = baseSpeed
 	humanoid.UseJumpPower = true
 	humanoid.JumpPower = Config.Player.JumpPower

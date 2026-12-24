@@ -194,6 +194,17 @@ do -- o kit: sem as imagens fica o desenho antigo inteiro; quando elas chegam, o
 	local rim = early:FindFirstChildOfClass("UIStroke")
 	kit.plain = early.BackgroundTransparency == 0 and rim.Transparency == 0 and not early:FindFirstChild("SkinRing")
 	Skin.Enable()
+	-- toda moldura que aparecer na tela ou no mundo daqui em diante: quanto ela passa do objeto dela (o disco do marco já ganhou uma de 666 px)
+	kit.giants = {}
+	local function measure(label)
+		if label:IsA("ImageLabel") and string.sub(label.Name, 1, 4) == "Skin" and label.Name ~= "SkinLight" then
+			local grow = math.max(label.Size.X.Offset, label.Size.Y.Offset)
+			kit.widest = math.max(kit.widest or 0, grow)
+			if grow > 60 then table.insert(kit.giants, label.Parent:GetFullName() .. " " .. math.floor(grow)) end
+		end
+	end
+	playerGui.DescendantAdded:Connect(measure)
+	Workspace.DescendantAdded:Connect(measure)
 	local ring, fillImage, foot = early:FindFirstChild("SkinRing"), early:FindFirstChild("SkinFill"), early:FindFirstChild("SkinFoot")
 	kit.dressed = ring ~= nil and fillImage ~= nil and foot ~= nil and early.BackgroundTransparency == 1 and rim.Transparency == 1
 	early.BackgroundColor3, rim.Color = UIKit.Colors.Red, UIKit.Colors.Gold
@@ -624,6 +635,8 @@ local ok, err = pcall(function()
 	r.routeCard = frame.Visible and frame.Title.Text
 	r.routeMeters = tonumber((string.gsub(frame.Meters.Text, " m", "")))
 	r.routeArrows, r.routePin = arrows(), pin() ~= nil and pin().Enabled and pin().Adornee.Parent.Parent.Name
+	local face = pin() and pin():FindFirstChild("Face")
+	r.pinDisc = face ~= nil and face.BackgroundTransparency == 0 and face:FindFirstChildOfClass("UIStroke").Transparency == 0 and not face:FindFirstChild("SkinRing")
 	r.routeNeedle = frame.Dish.Dial.Rotation
 	-- as setas ficam na rua: nenhuma dentro de um prédio
 	r.routeInside = 0
@@ -725,15 +738,26 @@ local ok, err = pcall(function()
 	Hud.Update(rich)
 	r.hud = 0
 	for _, c in hudGui.Left:GetChildren() do if c:IsA("TextButton") and c:FindFirstChild("Icon") and c.Icon:IsA("ImageLabel") then r.hud += 1 end end
-	-- o chip do estoque: a loja grande na linha de sempre, a lojinha da zona na linha de baixo, e no tutorial só a grande
+	-- o relógio das lojas, no canto: o tempo em cima; embaixo a loja grande da zona e a lojinha, e no tutorial só a grande
 	player:SetAttribute("Tutorial", 6)
 	task.wait(0.35)
-	local stock = hudGui.Stock
-	r.chip = { big = stock.Big.ShopName.Text, bigY = stock.Big.Position.Y.Offset, small = stock.Small.Visible and stock.Small.ShopName.Text, dots = stock.Big.Dots:GetAttribute("Left"),
-		time = stock.Timer.Text, icon = images[stock.Big.Icon.Image], h = stock.Size.Y.Offset }
+	local clock = playerGui.AvenidaClock
+	local stock = clock.Stock
+	r.chip = { big = images[stock.Shops.Big.Icon.Image], small = stock.Shops.Small.Visible and images[stock.Shops.Small.Icon.Image], dots = stock.Shops.Big.Dots:GetAttribute("Left"), time = stock.Timer.Text,
+		inset = clock.ScreenInsets == Enum.ScreenInsets.TopbarSafeInsets, middle = hudGui:FindFirstChild("Stock") ~= nil }
+	-- em cada tela: a folga até a beirada, onde começa, onde acaba e a largura (a faixa dos botões do Roblox tem UI.TOP_INSET de altura)
+	r.chipFits = {}
+	for _, v in { { "celular", 750, 381 }, { "iphone", 832, 440 }, { "empe", 390, 844 }, { "tablet", 1180, 820 }, { "pc", 1280, 720 }, { "tv", 1920, 1080 } } do
+		view = Vector2.new(v[2], v[3])
+		Hud.PlaceCounters()
+		local size = stock:FindFirstChildOfClass("UIScale").Scale
+		r.chipFits[v[1]] = { -stock.Position.X.Offset, stock.Position.Y.Offset, stock.Position.Y.Offset + stock.Size.Y.Offset * size, stock.Size.X.Offset * size, UIKit.TOP_INSET }
+	end
+	view = Vector2.new(1280, 720)
+	Hud.PlaceCounters()
 	player:SetAttribute("Tutorial", 2)
 	task.wait(0.35)
-	r.chip.lesson = stock.Small.Visible == false and stock.Size.Y.Offset
+	r.chip.lesson = stock.Shops.Small.Visible == false and stock.Shops.Big.Visible
 	player:SetAttribute("Tutorial", 6)
 	local opened = {}
 	for _, name in { "OnBase", "OnPhone", "OnSettings", "OnFeedback", "OnStore", "OnPose" } do Hud[name] = function() table.insert(opened, name) end end
@@ -752,6 +776,7 @@ local ok, err = pcall(function()
 		root.CFrame = CFrame.lookAt(Vector3.new(100, 4, 10), Vector3.new(100 + 100 * x, 4, 10))
 		if Workspace.CurrentCamera then Workspace.CurrentCamera.CFrame = root.CFrame end
 	end
+	local lesson: ScreenGui? = nil -- a pílula do tutorial, na foto que tem ela
 	local function game_(name) -- o HUD e o cartão da rota juntos, como no jogo; só o computador não tem toque
 		local touch = _G.Tela.UserInputService.TouchEnabled
 		_G.Tela.UserInputService.TouchEnabled = string.match(name, "^pc") == nil
@@ -761,10 +786,9 @@ local ok, err = pcall(function()
 		r.counters[name] = { hudGui.Right.AnchorPoint.X, hudGui.Right.Position.X.Scale, hudGui.Right.Position.X.Offset, hudGui.Right.Position.Y.Offset }
 		local top = Hud.CenterTop()
 		Route.SetTop(top)
-		Hud.SetStockTop(top + (if frame.Visible then (Config.Route.Card.H + Config.Route.Card.Gap) * UIKit.currentScale() else 0))
 		task.wait(0.3)
-		local tree, extra = round(dump(hudGui)), round(dump(screen))
-		for _, c in extra.children do table.insert(tree.children, c) end
+		local tree = round(dump(hudGui))
+		for _, extra in { screen, clock, lesson } do for _, c in round(dump(extra)).children do table.insert(tree.children, c) end end
 		out.shots[name] = { w = view.X, h = view.Y, lang = Locale.Language(), tree = tree }
 		_G.Tela.UserInputService.TouchEnabled = touch
 	end
@@ -787,8 +811,67 @@ local ok, err = pcall(function()
 		end
 	end
 	Locale.Set("pt")
-	r.stockHidden = hudGui.Stock.Visible == true
+	r.stockHidden = clock.Stock.Visible == true
 	Route.Mark(nil)
+	-- o primeiro roubo no celular: a pílula do tutorial no meio, o relógio no canto e o marco (no mundo) do tamanho de um botão
+	view = Vector2.new(832, 440) -- um celular grande deitado, já sem o recorte da câmera
+	player:SetAttribute("Tutorial", 3)
+	local Lesson = require(Client.TutorialUI)
+	Lesson.Start(function() end)
+	Lesson.SetTop(Hud.CenterTop())
+	Route.Update(snapshot({ Tutorial = 3, Weapons = { Soco = 1 }, Parts = 0 }))
+	Hud.Update(snapshot({ Tutorial = 3, Wallet = 0, Income = 2, Weapons = { Soco = 1 }, Parts = 0, Decoders = {} }))
+	Lesson.Update(snapshot({ Tutorial = 3, Weapons = { Soco = 1 }, Parts = 0 }))
+	lesson = playerGui.AvenidaTutorial
+	game_("iphone_roubo")
+	r.lessonPill = lesson.Pill.Visible and lesson.Pill:FindFirstChild("Text", true).Text
+	-- o começo de quem é novo (Config.Start): o número dourado com a palavra TURBO do lado, e a pílula das notas sozinha no meio
+	r.start = { spots = {}, pills = {} }
+	do
+		local function spot(o) -- onde ele cai na tela (todos moram direto na tela): esquerda, cima, direita, baixo
+			local scale = o:FindFirstChildOfClass("UIScale")
+			local k = if scale then scale.Scale else 1
+			local w, h = o.Size.X.Offset * k, o.Size.Y.Offset * k
+			local x, y = o.Position.X.Scale * view.X + o.Position.X.Offset - o.AnchorPoint.X * w, o.Position.Y.Scale * view.Y + o.Position.Y.Offset - o.AnchorPoint.Y * h
+			return { math.floor(x), math.floor(y), math.ceil(x + w), math.ceil(y + h) }
+		end
+		local new = snapshot({ Tutorial = 1, Wallet = 0, Income = 2, Weapons = { Soco = 1 }, Parts = 0, Decoders = {} })
+		local value, tag = hudGui.Left.Speed.Value, hudGui.Left.Speed.Turbo
+		r.start.before = { tag.Visible, value.TextColor3 == UIKit.Colors.Gold }
+		player:SetAttribute("Tutorial", 1)
+		body:SetAttribute("BaseWalkSpeed", Config.Start.Speed)
+		player:SetAttribute("Turbo", true)
+		Lesson.Notes = function() return true end
+		for _, s in { { "iphone_comeco", 832, 440, "pt" }, { "celular_comeco", 750, 381, "pt" }, { "celular_comeco_en", 750, 381, "en" }, { "empe_comeco", 390, 844, "pt" }, { "pc_comeco", 1280, 720, "pt" } } do
+			view = Vector2.new(s[2], s[3])
+			Locale.Set(s[4])
+			UIKit.autoScale(lesson.Pill)
+			UIKit.autoScale(hudGui.Left)
+			Lesson.SetTop(Hud.CenterTop())
+			Route.Update(new) Hud.Update(new) Lesson.Update(new)
+			task.wait(0.8) -- a loja é procurada de tempos em tempos; achou, a pílula fala das notas
+			game_(s[1])
+			r.start.pills[s[1]] = lesson.Pill.Visible and lesson.Pill:FindFirstChild("Text", true).Text
+			r.start.spots[s[1]] = { pill = spot(lesson.Pill), left = spot(hudGui.Left), clock = spot(stock) }
+		end
+		Locale.Set("pt")
+		-- a largura das letras no maior tamanho que cabe na linha: o número acaba antes da palavra, e a palavra cabe no lugar dela
+		r.start.on = { value.Text, tag.Visible, value.TextColor3 == UIKit.Colors.Gold, tag.Text }
+		r.start.number, r.start.gap = measure(value).whole / 100 * value.Size.Y.Scale * hudGui.Left.Speed.Size.Y.Offset, tag.Position.X.Offset - value.Position.X.Offset
+		r.start.word, r.start.room = measure(tag).whole / 100 * tag.Size.Y.Offset, hudGui.Left.Size.X.Offset - tag.Position.X.Offset
+		player:SetAttribute("Turbo", nil)
+		body:SetAttribute("BaseWalkSpeed", 16)
+		task.wait()
+		r.start.off = { value.Text, tag.Visible, value.TextColor3 == UIKit.Colors.Gold }
+		body:SetAttribute("BaseWalkSpeed", nil)
+		Lesson.Notes = nil
+		view = Vector2.new(832, 440)
+	end
+	lesson:Destroy()
+	lesson = nil
+	player:SetAttribute("Tutorial", 6)
+	Hud.Update(rich)
+	Route.Update(taco)
 
 	-- 12) os botões da fuga
 	local Bar = require(Client.EscapeBar)
@@ -1387,6 +1470,8 @@ def skin_fit(shots):
                 count += 1
                 left, top, right, bottom, scale = child["slice"]
                 kind = child["image"]
+                if kind == "toy_sombra":  # a sombra é um borrão: numa placa baixinha (a pílula, os avisos) o Roblox encolhe os cantos dela e não aparece
+                    continue
                 w, h = art_size(kind)
                 size, mine = node["size"], child["size"]
                 for axis, borders in ((0, left + w - right), (2, top + h - bottom)):
@@ -1413,6 +1498,9 @@ def check(result):
     kit = get("kit") or {}
     row(kit.get("plain") is True and kit.get("dressed") is True, "sem as imagens do kit fica o desenho antigo; quando elas chegam, o que já estava na tela é vestido")
     row(kit.get("follows") is True and kit.get("fades") is True, "a cor do fundo e do contorno pinta as imagens do kit, e a transparência também")
+    giants = kit.get("giants") or []
+    row(0 < (kit.get("widest") or 0) <= 60 and not giants, f"nenhuma moldura do kit cresce demais (a maior passa {kit.get('widest')} px; gigantes: {giants[:4]})")
+    row(get("pinDisc") is True, "o marco em cima do alvo continua um disco pequeno, sem moldura de cartão")
     row(get("museumKit") is True, "a tela do Museu usa o mesmo kit")
     row((get("kitLeft") or 999) < (get("kitHeld") or 0) and (get("kitLeft") or 999) < 60, f"tela destruída sai da lista do kit ({get('kitHeld')} para {get('kitLeft')})")
     row(get("burst") is True, "o letreiro do ASSALTO! tem o estouro de quadrinho atrás e some inteiro")
@@ -1460,8 +1548,23 @@ def check(result):
     row(get("smallRoute") == "BRINQUEDOS" and get("smallInside") == 0 and re.fullmatch(r"FECHADA \d:\d\d", get("smallClosed") or "") is not None and get("bigOpen") == "TRAÇAR ROTA",
         f"a rota chega no caixa da lojinha pela rua; esgotada, ela fecha e a grande da zona não ({get('smallRoute')}, {get('smallInside')} dentro de prédio, {get('smallClosed')} / {get('bigOpen')})")
     c = get("chip") or {}
-    row(c.get("big") == "POSTO" and c.get("bigY") == 44 and c.get("small") == "BRINQUEDOS" and c.get("h") == 122 and c.get("lesson") == 90 and c.get("dots") == 2 and c.get("icon") == "posto" and re.fullmatch(r"\d:\d\d", c.get("time") or "") is not None,
-        f"o chip do estoque mostra a loja grande no lugar de sempre e a lojinha embaixo; no tutorial só a grande ({c})")
+    row(c.get("big") == "posto" and c.get("small") == "brinquedos" and c.get("lesson") is True and c.get("dots") == 2 and re.fullmatch(r"\d:\d\d", c.get("time") or "") is not None,
+        f"o relógio das lojas mostra o tempo, a loja grande da zona e a lojinha; no tutorial só a grande ({c})")
+    fits = get("chipFits") or {}
+    row(len(fits) == 6 and c.get("inset") is True and c.get("middle") is False and all(q[0] == 10 and q[1] >= 0 and q[2] <= q[4] + 1 and q[3] <= 190 * (1 if n == "empe" else 2) for n, q in fits.items()),
+        f"o relógio fica no canto de cima à direita, dentro da faixa dos botões do Roblox, em toda tela ({fits})")
+    row("casa" in (get("lessonPill") or ""), f"no primeiro roubo a pílula do tutorial fica sozinha no meio ({get('lessonPill')})")
+    st = get("start") or {}
+    row(st.get("before") == [False, False] and st.get("on") == ["30", True, True, "TURBO"] and st.get("off") == ["16", False, False],
+        f"quem é novo vê a velocidade dourada com a palavra TURBO do lado, só enquanto ela dura ({st.get('before')}, {st.get('on')}, {st.get('off')})")
+    row(0 < (st.get("number") or 0) < (st.get("gap") or 0) - 4 and 0 < (st.get("word") or 0) <= (st.get("room") or 0),
+        f"o número acaba antes da palavra e ela cabe na coluna (número {st.get('number')} de {st.get('gap')}, palavra {st.get('word')} de {st.get('room')})")
+    pills = st.get("pills") or {}
+    row(len(pills) == 5 and all(t == ("1/5  Follow the cash!" if n.endswith("_en") else "1/5  Siga as notas!") for n, t in pills.items()),
+        f"com as notas no chão a pílula manda seguir as notas ({pills})")
+    spots, apart = st.get("spots") or {}, lambda a, b: a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1]
+    row(len(spots) == 5 and all(q["pill"][0] >= 0 and q["pill"][2] <= {"iphone_comeco": 832, "empe_comeco": 390, "pc_comeco": 1280}.get(n, 750) and apart(q["pill"], q["left"]) and apart(q["pill"], q["clock"]) for n, q in spots.items()),
+        f"a pílula das notas não encosta na coluna da velocidade nem no relógio, em toda tela ({spots})")
     row(get("act") == "TRAÇAR ROTA" and re.fullmatch(r"FECHADA \d:\d\d", get("actClosed") or "") is not None and "fechada" in (get("closedTap") or ""), f"loja fechada diz quando volta e não traça rota ({get('actClosed')} / {get('closedTap')})")
     row(get("tapMarks") == "Posto" and get("flies") is True and get("phoneClosed") is True, "tocar traça a rota, o desenho voa e o celular fecha")
     row(get("actStop") == "INDO!" and get("tapStops") == "TRAÇAR ROTA", f"tocar de novo para a rota ({get('actStop')} / {get('tapStops')})")

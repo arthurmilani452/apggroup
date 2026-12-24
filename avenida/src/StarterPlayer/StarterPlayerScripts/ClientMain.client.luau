@@ -206,6 +206,16 @@ if not mintLoaded then
 	MintFX = { Start = function() end, Update = function() end }
 end
 local MintPanel = require(script.Parent:WaitForChild("MintPanel"))
+-- o começo de quem é novo (as notas no caminho e a fita do turbo): se falhar ao carregar, o tutorial segue com as setas
+local startLoaded, StartTrail = pcall(function()
+	return require(script.Parent:WaitForChild("StartTrail"))
+end)
+if not startLoaded then
+	warn("[ClientMain] StartTrail falhou ao carregar:", StartTrail)
+	StartTrail = { Start = function() end, Guiding = function()
+		return false
+	end }
+end
 local BaseNear = require(script.Parent:WaitForChild("BaseNear"))
 local DoorFX = require(script.Parent:WaitForChild("DoorFX"))
 -- Som de fundo de cada lugar (Task 23): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ele (em silêncio)
@@ -778,6 +788,7 @@ for name, start in
 			EscapeBar.Start(gui)
 		end,
 		RankingBoards = RankingBoards.Start,
+		StartTrail = StartTrail.Start,
 	}
 do
 	task.spawn(function()
@@ -788,31 +799,22 @@ do
 	end)
 end
 
--- o topo do meio, de cima para baixo: faixa do alarme, pílula do tutorial ou cartão da rota (nunca os dois), chip do relógio e do
--- estoque, avisos (cada um desce o seguinte)
+-- o topo do meio, de cima para baixo: faixa do alarme, pílula do tutorial ou cartão da rota (nunca os dois), avisos (cada um desce o seguinte)
 local alarmShift = 0
 local tutorialShift = 0
 local routeHeight = 0 -- antes da escala: virar o celular muda a escala
-local stockShift = 0
 local function layoutTop()
 	local base = math.max(Hud.CenterTop(), UI.TOP_INSET + T.Margin + alarmShift)
 	pcall(TutorialUI.SetTop, base)
 	pcall(RouteGuide.SetTop, base)
-	base += math.max(tutorialShift, routeHeight * UI.currentScale())
-	pcall(Hud.SetStockTop, base)
-	local stockGap = if stockShift > 0 then T.Gap else 0
-	toastHost.Position = UDim2.new(0.5, 0, 0, base + stockShift + stockGap)
+	toastHost.Position = UDim2.new(0.5, 0, 0, base + math.max(tutorialShift, routeHeight * UI.currentScale()))
 end
 local camera = workspace.CurrentCamera
 if camera then
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(layoutTop) -- virou o celular
 end
-Hud.OnStockHeight = function(height: number)
-	stockShift = height
-	layoutTop()
-end
-stockShift = Hud.StockHeight() -- o chip já pode ter aparecido antes (o Hud.Mount roda antes deste trecho)
 
+TutorialUI.Notes = StartTrail.Guiding -- enquanto as notas mostram o caminho, as setas do chão somem
 local tutorialStarted, tutorialStartErr = pcall(TutorialUI.Start, function(visible: boolean, height: number)
 	tutorialShift = if visible then height * UI.currentScale() else 0
 	layoutTop()
@@ -824,7 +826,7 @@ if latestState ~= nil then
 	pcall(TutorialUI.Update, latestState)
 end
 
-RouteGuide.OnCarry = Hud.SetStockHidden -- com o malote na mão, o topo é só da rota
+RouteGuide.OnCarry = Hud.SetStockHidden -- com o malote na mão, o relógio das lojas some
 local routeStarted, routeStartErr = pcall(RouteGuide.Start, function(visible: boolean, height: number)
 	routeHeight = if visible then height else 0
 	layoutTop()

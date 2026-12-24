@@ -8,6 +8,8 @@
 	  • TutorialUI.Update(snapshot)   - recebe o State (Tutorial, Wallet, PlotIndex)
 	  • TutorialUI.SetStep(step)      - recebe o Event "Tutorial"
 	  • TutorialUI.SetTop(y)          - altura da pílula (o ClientMain a coloca abaixo da faixa do alarme)
+	  • TutorialUI.Notes              - função que diz se as notas do começo mostram o caminho agora (o StartTrail): no lugar das setas do chão, e
+	                                    o passo 1 vira "Siga as notas!"
 	Sem emoji: a seta é feita de peças e de retângulos.
 ]]
 
@@ -26,6 +28,7 @@ local Hud = require(script.Parent:WaitForChild("Hud"))
 local Wayfinder = require(script.Parent:WaitForChild("Wayfinder"))
 
 local TutorialUI = {}
+TutorialUI.Notes = nil :: (() -> boolean)?
 
 local T = Config.Tutorial
 local C = UI.Colors
@@ -53,6 +56,7 @@ local ICONS = { "pastelaria", "pastelaria", "casa", "", "chinelo" }
 local target: Attachment? = nil
 local targetStep = 0
 local targetTried = -1e9
+local byNotes = false -- as notas do começo mostram o caminho
 
 local function money(n: number): string
 	return "$" .. Format.Number(n, 0, if Locale.Language() == "pt" then "." else ",")
@@ -83,9 +87,10 @@ local function render(popped: boolean)
 	if not show then
 		return
 	end
-	label.Text = step .. "/" .. T.Steps .. "  " .. Locale.T("TUT_" .. step)
+	label.Text = step .. "/" .. T.Steps .. "  " .. Locale.T(if step == 1 and byNotes then "TUT_1_NOTES" else "TUT_" .. step)
 	local withProgress = step == T.Steps
 	progress.Visible = withProgress
+	label.TextXAlignment = if withProgress then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
 	if withProgress then
 		local price = (Config.Weapons[T.WeaponId] or { Price = 0 }).Price
 		progress.Text = money(math.min(wallet, price)) .. " / " .. money(price)
@@ -219,7 +224,12 @@ local function updateWorld()
 		hideWorld()
 		return
 	end
-	guide:Show(root, goal, { Color = Config.Route.Color, Icon = ICONS[forStep], Arrive = T.Arrive, Arrows = true })
+	local led = forStep <= 2 and TutorialUI.Notes ~= nil and TutorialUI.Notes()
+	if led ~= byNotes then
+		byNotes = led
+		render(false)
+	end
+	guide:Show(root, goal, { Color = Config.Route.Color, Icon = ICONS[forStep], Arrive = T.Arrive, Arrows = not led })
 end
 
 ---------------------------------------------------------------------

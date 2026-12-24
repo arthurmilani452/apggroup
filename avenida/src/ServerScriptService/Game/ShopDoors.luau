@@ -16,7 +16,8 @@
 	  aonde ele vai; PushFor abre para longe dele e devolve quanto ele espera (PushDelay). O PathfindingModifier do Panel
 	  (PassThrough) deixa o caminho dos seguranças passar pela porta.
 	- Tutorial: a porta da loja do tutorial (Config.Tutorial.TargetShop, a Pastelaria) abre sozinha para quem ainda está
-	  nos passos 1 a 3 (ir até a loja, segurar E no caixa, levar o malote para casa) e chega ao alcance dela.
+	  nos passos 1 a 3 (ir até a loja, segurar E no caixa, levar o malote para casa) e chega a TutorialReach dela: mais
+	  longe que o E, porque ele vem correndo com o turbo do começo.
 	O texto do prompt é da tela (PromptFilter, pelo ActionKey PROMPT_DOOR_OPEN / PROMPT_DOOR_CLOSE); o servidor só troca o atributo.
 	  ShopDoors.Toggle(shopId, from?)              abre (para longe de `from`) ou fecha
 	  ShopDoors.IsOpen(shopId): boolean
@@ -227,7 +228,7 @@ function ShopDoors.Step(now: number, list: { Person }?)
 			end
 		elseif door.id == Config.Tutorial.TargetShop then
 			for _, p in here do
-				if p.tutorial ~= nil and p.tutorial <= TUTORIAL_LAST and (p.position - c).Magnitude <= door.reach then
+				if p.tutorial ~= nil and p.tutorial <= TUTORIAL_LAST and (p.position - c).Magnitude <= Config.ShopDoors.TutorialReach then
 					openDoor(door, p.position)
 					break
 				end

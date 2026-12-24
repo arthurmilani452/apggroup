@@ -1154,6 +1154,7 @@ do
 	local r = {{ exists = type(TM) == "table" and type(TM.Step) == "function" and type(TM.MoveOf) == "function",
 		every = TC.CheckEvery, fill = TC.FillPerSecond, tier = 3, rate = TC.Tiers[3].Rate }}
 	f.tread = r
+	profile.Data.Stats.Delivered = 1 -- já fez a primeira entrega: a velocidade é a da esteira, e não a do começo (o bloco 4g)
 	local built = plot and plot:FindFirstChild("Built")
 	local tread = built and built:FindFirstChild("Treadmill")
 	local belt = tread and tread:FindFirstChild("Belt")
@@ -1330,6 +1331,102 @@ do
 		FAKE.Character = nil
 		rig:Destroy()
 		profile.Data.Treadmill = {{ Tier = 1, Level = 0, Bar = 0 }}
+	end
+end
+-- 4g) o começo de quem é novo (Newcomer, Config.Start): o mesmo dono falso, com o save de quem nunca entregou nada e um boneco R15 posto à mão
+-- em cada lugar (sem física na sessão). Os passos são os do laço: Newcomer.Step a cada Check. Confere o turbo, as notas pagas uma vez só, o
+-- pulo de um lugar a outro, o tonto, para que lado ele nasce e a volta à velocidade de sempre na primeira entrega.
+do
+	local NC, S = Registry.Newcomer, require(Shared.StartRules)
+	local RouteRules = require(Shared.RouteRules)
+	local C = Config.Start
+	local r = {{ exists = type(NC) == "table" and type(NC.Step) == "function", speed = C.Speed, total = C.Notes * C.Value }}
+	f.start = r
+	local anchors = plot and plot:FindFirstChild("Anchors")
+	local spawn = anchors and anchors:FindFirstChild("Spawn")
+	local shop = require(Shared.HeistBook).Find(Config.Tutorial.TargetShop)
+	local okRig, rig = pcall(function()
+		return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+	end)
+	if not okRig then
+		r.err = "boneco: " .. tostring(rig)
+	elseif r.exists and spawn and shop then
+		rig.Name, rig.Parent = "GameCheck_start", Workspace
+		local root, humanoid = rig:FindFirstChild("HumanoidRootPart"), rig:FindFirstChildOfClass("Humanoid")
+		root.Anchored = true
+		FAKE.Character = rig
+		local D = profile.Data
+		local kept = {{ D.Tutorial, D.Stats.Delivered, D.Wallet, D.Trail }}
+		local realRemotes = Registry.Remotes
+		local notes = {{}}
+		Registry.Remotes = setmetatable({{ NotifyPlayer = function(_, key) table.insert(notes, key) end }}, {{ __index = realRemotes }})
+		local realDelay = C.EndDelay
+		local okRun, errRun = pcall(function()
+			D.Tutorial, D.Stats.Delivered, D.Wallet, D.Trail = 1, 0, 0, 0
+			local home = spawn.WorldPosition
+			local from = {{ X = home.X, Z = home.Z }}
+			local path = RouteRules.Path(from, shop.At, RouteRules.AllDoors())
+			local trail = S.Trail(from, shop.At)
+			local function at(x, z)
+				rig:PivotTo(CFrame.new(x, home.Y + 3, z))
+				NC.Step(FAKE)
+			end
+			-- nasce virado para a rua; o turbo liga e a tela fica sabendo
+			local out = (spawn.WorldCFrame * CFrame.Angles(0, math.pi, 0)).LookVector
+			r.homed = Registry.Plots.TeleportHome(FAKE)
+			r.faces = root.CFrame.LookVector:Dot(out)
+			r.away = root.CFrame.LookVector:Dot((Vector3.new(0, root.Position.Y, 0) - root.Position).Unit) -- para o meio da praça
+			NC.Step(FAKE)
+			r.turbo, r.trail = attrs.Turbo, attrs.Trail
+			Registry.Economy.RefreshSpeed(FAKE)
+			r.walk, r.base = humanoid.WalkSpeed, rig:GetAttribute("BaseWalkSpeed")
+			-- pula da base direto para o caixa: só vale o que está ali
+			local last = trail[#trail]
+			at(last.X, last.Z)
+			r.jumped, r.jumpPaid = C.Notes - S.Left(D.Trail), D.Wallet
+			-- tonto: não pega nada
+			D.Trail, D.Wallet = 0, 0
+			rig:SetAttribute("Knocked", true)
+			at(trail[3].X, trail[3].Z)
+			r.knocked = D.Wallet
+			rig:SetAttribute("Knocked", false)
+			-- corre o caminho inteiro, com a conferência a cada Check: pega todas e recebe por cada uma, uma vez só
+			at(home.X, home.Z)
+			local length = RouteRules.Length(path)
+			for d = 0, length, C.Speed * C.Check do
+				at(RouteRules.At(path, d))
+			end
+			r.left, r.paid, r.told = S.Left(D.Trail), D.Wallet, attrs.Trail == S.Full()
+			for d = length, 0, -C.Speed * C.Check do
+				at(RouteRules.At(path, d))
+			end
+			r.again = D.Wallet
+			-- com o malote (passo 3): a tela recolhe as notas; o turbo continua até a entrega
+			D.Tutorial = 3
+			NC.Step(FAKE)
+			r.carryTrail, r.carryTurbo = attrs.Trail == nil, attrs.Turbo
+			rig:SetAttribute("Carrying", 60)
+			Registry.Economy.RefreshSpeed(FAKE)
+			r.carryWalk = humanoid.WalkSpeed
+			rig:SetAttribute("Carrying", 0)
+			-- a primeira entrega: a velocidade volta na hora à da esteira, o aviso vem depois, e ele nasce virado para a casa
+			D.Tutorial, D.Stats.Delivered, D.Trail = 4, 1, 0
+			C.EndDelay = 0.2
+			NC.Step(FAKE)
+			r.endTurbo, r.endWalk, r.endBase = attrs.Turbo == nil, humanoid.WalkSpeed, rig:GetAttribute("BaseWalkSpeed")
+			at(trail[5].X, trail[5].Z)
+			r.endPaid = D.Wallet
+			Registry.Plots.TeleportHome(FAKE)
+			r.endFaces = root.CFrame.LookVector:Dot(out)
+			task.wait(0.5)
+			r.quiet = #notes -- o dono falso não está em jogo (sem Parent): o aviso não sai para quem já foi embora
+		end)
+		C.EndDelay = realDelay
+		Registry.Remotes = realRemotes
+		D.Tutorial, D.Stats.Delivered, D.Wallet, D.Trail = table.unpack(kept, 1, 4)
+		r.err = if okRun then false else tostring(errRun)
+		FAKE.Character = nil
+		rig:Destroy()
 	end
 end
 -- saída (o Main chama o OnPlayerRemoving de cada sistema, salva e solta o terreno)
@@ -1823,7 +1920,7 @@ do
 		local tdoor = doorOf(tid)
 		if tdoor then
 			local tlook = tdoor.Center.CFrame.LookVector
-			local spot = tdoor.Center.Position + tlook * 4
+			local spot = tdoor.Center.Position + tlook * (Config.ShopDoors.TutorialReach - 1) -- de longe: quem está começando chega correndo
 			try("ShopDoors.Step tutorial pronto", D.Step, os.clock(), {{ {{ position = spot, tutorial = 6 }} }})
 			r.tutorialDone = D.IsOpen(tid)
 			try("ShopDoors.Step tutorial", D.Step, os.clock(), {{ {{ position = spot, tutorial = 1 }} }})
@@ -2847,6 +2944,24 @@ def check(result):
     row(tr.get("attrTier") == tr.get("tier") and tr.get("attrLevel") == 0 and isinstance(tr.get("attrBar"), (int, float))
         and isinstance(gain, (int, float)) and abs(tr["attrBar"] - gain) < 0.01,
         f"esteira: a tela lê o modelo (atributos Tier {tr.get('attrTier')}, Level {tr.get('attrLevel')}, Bar {tr.get('attrBar')})")
+    st = f.get("start") or {}
+    fast, total = st.get("speed") or 0, st.get("total") or 0
+    row(st.get("exists") is True and st.get("err") is False, "começo: o Newcomer ligou e a corrida inteira foi conferida" + (f": {st.get('err')}" if st.get("err") else ""))
+    row(st.get("homed") is True and (st.get("faces") or 0) > 0.99 and (st.get("away") or 0) > 0.99,
+        f"começo: quem é novo nasce virado para a rua ({st.get('faces')}, para a praça {st.get('away')})")
+    row(st.get("turbo") is True and st.get("trail") == 0 and st.get("walk") == fast and st.get("base") == fast,
+        f"começo: o turbo liga (WalkSpeed {st.get('walk')}, BaseWalkSpeed {st.get('base')}) e a tela sabe (Turbo {st.get('turbo')}, Trail {st.get('trail')})")
+    row(1 <= (st.get("jumped") or 0) <= 2 and st.get("jumpPaid") == 2 * st["jumped"],
+        f"começo: levado da base ao caixa de uma vez, só vale a nota de onde ele está ({st.get('jumped')} nota, ${st.get('jumpPaid')})")
+    row(st.get("knocked") == 0, f"começo: tonto não pega nota (${st.get('knocked')})")
+    row(st.get("left") == 0 and st.get("paid") == total and st.get("told") is True and st.get("again") == total,
+        f"começo: correndo o caminho ele pega todas (faltaram {st.get('left')}) e recebe ${st.get('paid')} de ${total}; voltando por cima, nada de novo (${st.get('again')})")
+    row(st.get("carryTrail") is True and st.get("carryTurbo") is True and abs((st.get("carryWalk") or 0) - fast * 0.75) < 1e-3,
+        f"começo: com o malote as notas somem e o turbo continua (WalkSpeed {st.get('carryWalk')})")
+    row(st.get("endTurbo") is True and st.get("endWalk") == st.get("endBase") and 16 <= (st.get("endWalk") or 0) < 17 and st.get("endPaid") == total
+        and (st.get("endFaces") or 0) < -0.99,
+        f"começo: na primeira entrega o turbo acaba na hora (WalkSpeed {st.get('endWalk')}), nota nenhuma paga mais (${st.get('endPaid')}) e ele nasce virado para a casa ({st.get('endFaces')})")
+    row(st.get("quiet") == 0, f"começo: o aviso do fim do turbo não vai para quem já saiu ({st.get('quiet')})")
     p = result["play"]
     row(p.get("guard") and p.get("hit") is True and p.get("knocked") and p.get("anchored"),
         "segurança nocauteado pelo Combat.DamageGuard (Knocked, vida 0, parado)")
@@ -2983,7 +3098,7 @@ def check(result):
         row(doors.get("heldOpen") is True and doors.get("closedLater") is True,
             "ShopDoors.Step: um jogador a até AutoCloseRadius segura a porta aberta; longe, fecha depois de AutoClose")
         row(doors.get("tutorialDone") is False and doors.get("tutorialOpen") is True and doors.get("tutorialInward", 0) > 5,
-            f"tutorial: quem está nos passos 1 a 3 abre a porta da Pastelaria chegando perto (para dentro: "
+            f"tutorial: quem está nos passos 1 a 3 abre a porta da Pastelaria chegando perto (a TutorialReach; para dentro: "
             f"{doors.get('tutorialInward', 0):.1f}); quem terminou, não")
         push = doors.get("push") or {}
         row(push.get("first") == push.get("want") and push.get("second") == 0 and push.get("open") is True,

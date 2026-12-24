@@ -30,6 +30,14 @@ return function(t)
 	t.check(#Strings.pt.HUD_STOCK > 0 and #Strings.en.HUD_STOCK > 0, "o texto do relógio (o tempo fica do lado dele)")
 	t.check(Strings.pt.SHOP_FECHADA ~= nil and Strings.en.SHOP_FECHADA ~= nil, "FECHADA reaproveitada")
 
+	-- o relógio fica na faixa dos botões do Roblox: as duas linhas cabem na altura dela no computador de 1280 x 720 e as duas lojas na largura
 	local S = Config.UI.Stock
-	t.check(S and S.W > 0 and S.TimerH > 0 and S.ShopH > 0, "Config.UI.Stock")
+	t.check(S.LineH + S.ShopH <= Config.UI.TopInset, "duas linhas dentro da faixa do topo")
+	local widest = 0
+	for _, id in { "Pastelaria", "Brinquedos" } do
+		local per = t.require("ReplicatedStorage/Shared/ShopBook").PerRound(id)
+		widest += S.ShopH + S.IconGap + math.max(S.ShutW, per * (S.Dot + S.DotGap) - S.DotGap)
+	end
+	t.check(widest + S.Gap <= S.W, "a loja grande e a lojinha lado a lado, até fechadas: " .. widest + S.Gap)
+	t.check(S.CaptionH >= 22, "letra que se lê no celular")
 end

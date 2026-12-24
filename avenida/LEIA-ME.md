@@ -47,9 +47,9 @@ Faça na ordem. Em cada item: **Faça** (o que fazer) e **Deve** (o que tem de a
 **4. Tutorial, passo a passo**
 - Faça: siga a pílula do topo.
 - Deve (cada mudança de passo faz a pílula pular):
-  - "1/5 Vá até a Pastelaria": seta dourada no mundo até o caixa.
+  - "1/5 Siga as notas!": você já nasce virado para a rua, com 20 notas acesas marcando o caminho até a Pastelaria, e corre a 30 (a palavra TURBO do lado da velocidade e um risco dourado em cada pé). Encostar numa nota dá $2, com o "+$" somando em cima da cabeça; pegar todas dá $40, uma vez só. Longe das notas (mais de 45 studs), a pílula vira "1/5 Vá até a Pastelaria", com a seta dourada no mundo até o caixa. A porta da Pastelaria abre sozinha antes de você chegar.
   - Entrar na zona 1 vira "2/5 Segure E no caixa"; terminar de segurar E (o malote nas costas) vira "3/5 Leve para casa!" (seta até a base); soltar antes do fim continua no 2/5.
-  - A primeira entrega gira a câmera 2 s em volta da casa enquanto o dinheiro cai, com faixas pretas e "Pular ›", e vira "4/5 Melhore a farm" (uma seta de tela pula embaixo do botão Base).
+  - A primeira entrega gira a câmera 2 s em volta da casa enquanto o dinheiro cai, com faixas pretas e "Pular ›", e vira "4/5 Melhore a farm" (uma seta de tela pula embaixo do botão Base). A palavra TURBO some, a velocidade volta a 16 e um aviso diz para treinar na esteira.
   - Comprar Farm 2 vira "5/5 Compre o Chinelo  $N / $500" com seta até o balcão do Ferro-Velho.
   - Comprar o Chinelo mostra 2 s a Quiosque na avenida com "Novo na avenida: Quiosque!" (só se estiver na praça; o painel do Ferro-Velho fecha) e a pílula some.
   - Sair e entrar no meio retoma no mesmo passo (precisa do save: ligue de novo o acesso a API Services, passo 6); quem já tem Farm 2 pula o 4 e quem já tem o Chinelo pula o 5.
@@ -261,8 +261,8 @@ Aperte **Play** antes: parado, o mapa mostra os blocos (veja "Como abrir e testa
 A esteira da base é o item 6b e os efeitos de segurar E (braços, gaveta, notas, anel, sirene) estão no item 24; aqui ficam o resto da parte D e os pontos que só dá para conferir jogando.
 
 **46. Roubar até a loja ficar FECHADA**
-- Faça: na Pastelaria, olhe o chip do topo (relógio e pontinhos de estoque da loja da zona onde você está). Roube o caixa 3 vezes, uma de cada vez (ou com 2 jogadores, um em cada). Tente uma 4ª vez. Espere a rodada virar (a cada 5 minutos).
-- Deve: o relógio conta até a virada e cada roubo apaga um pontinho; sem estoque a loja mostra FECHADA no chip, na placa da porta e no aviso, e o prompt some; quem tenta com o estoque acabando ao mesmo tempo recebe "FECHADA" sem perder nada (só um leva o último); na virada a loja reabre com 3 de novo. Quem começa a segurar E antes da virada e termina depois confere o estoque na hora de terminar. No tutorial a Pastelaria nunca fica sem estoque.
+- Faça: na Pastelaria, olhe o canto de cima, à direita ("LOJAS CHEIAS EM", o tempo e, embaixo, o desenho e os pontinhos de estoque das lojas da zona onde você está). Roube o caixa 3 vezes, uma de cada vez (ou com 2 jogadores, um em cada). Tente uma 4ª vez. Espere a rodada virar (a cada 5 minutos).
+- Deve: o relógio conta até a virada e cada roubo apaga um pontinho; sem estoque a loja mostra FECHADA no canto, na placa da porta e no aviso, e o prompt some; quem tenta com o estoque acabando ao mesmo tempo recebe "FECHADA" sem perder nada (só um leva o último); na virada a loja reabre com 3 de novo. Quem começa a segurar E antes da virada e termina depois confere o estoque na hora de terminar. No tutorial a Pastelaria nunca fica sem estoque.
 - Se falhar: diga a loja, os pontinhos e o relógio que viu.
 
 **47. Item de cada raridade e o Lendário**

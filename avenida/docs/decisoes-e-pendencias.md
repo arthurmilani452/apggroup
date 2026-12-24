@@ -652,3 +652,29 @@ No lugar da cena de 11 s (Decisão E2), uma fuga de 15 s em seis quadros que ter
 - **Conferido antes:** os testes do código sem falha, Lune 61 ok, selene sem erro, `models_check` 1.579 ok, e os 17 filmes de estudo vistos quadro a quadro.
 - **Conferido no ar:** o código igual ao do arquivo (158 de 158 scripts) e as 29 conferências ao vivo de `tools/smoke`.
 - **Não conferido:** nenhum jogador de verdade viu as cenas; nada foi visto no Studio nem num celular; ninguém ouviu os sons; o desempenho num aparelho não foi medido. O VFX Studio não foi usado: ele só abre no computador do dono.
+
+## Consertos do celular (24/12/2026, publicados na versão 402 do lugar)
+
+O dono jogou no celular e mandou uma foto do primeiro roubo: uma placa amarela gigante cobria a tela, e a placa "LOJAS CHEIAS" tomava o meio do topo.
+
+- **A placa gigante era a moldura do marco da casinha.** O estilo novo (`Skin`) trocava o fundo do disco do marco por uma moldura e a aumentava na proporção do canto. O disco tem canto de 999 px, então ela crescia 27 vezes. Disco (canto maior que `MAX_RADIUS`) não vira mais cartão, e nenhuma moldura passa desse tamanho. As conferências antigas não pegavam porque mediam os botões e os cartões, não o marco.
+- **Decisão R1: o relógio das lojas fica no canto de cima, à direita, na linha dos botões do Roblox**, sem placa: o tempo e, dentro de uma zona, o desenho de cada loja com as moedas do estoque (o nome saiu; FECHADA continua escrito). O meio do topo fica só para o tutorial, a rota e os avisos. A faixa vem do próprio Roblox (`TopbarSafeInsets`), que desvia dos botões dele e do recorte da câmera do aparelho.
+- Prêmios, tempos, save e o resto das telas não mudaram.
+- **Publicada com o sim do dono (24/12/2026, 13h14 de Brasília, versão 402 do lugar 72045209584971).** Nenhum arquivo novo foi enviado ao Roblox.
+- **Conferido antes:** a suíte inteira, Lune e selene sem falha; no servidor do Roblox, as telas (`screens_check`, com duas conferências novas: nenhuma moldura gigante e o relógio dentro da faixa em seis telas), a loja, o Natal, a entrada, o museu, o botão de segurar, o ranking e as regras do jogo. A conferência nova, rodada no código antigo, acusa a placa gigante.
+- **Conferido no ar:** o código igual ao do arquivo (158 de 158 scripts) e as 29 conferências ao vivo de `tools/smoke`.
+- **Não conferido:** o conserto num celular de verdade.
+
+## Começo mais rápido (24/12/2026, publicado na versão 403 do lugar)
+
+Para quem é novo: velocidade 30 até a primeira entrega e 20 notas no chão, da base até o caixa da Pastelaria. O primeiro roubo fica pronto em 29,9 a 30,9 s depois de entrar, conforme a base (antes, 40,3 a 42,2 s): 15 s de abertura, 356 a 387 studs de corrida e 3 s segurando o caixa. A primeira entrega sai entre 45,7 e 48,1 s. Os números ficam em `Config.Start`; as contas, em `Shared/StartRules`; o servidor, em `Game/Newcomer`; a tela, em `StartTrail`.
+
+- **Decisão V1: o turbo é do servidor e acaba na primeira entrega.** A velocidade volta na hora à da esteira, e um aviso diz como correr assim de novo. Quem já entregou alguma vez nunca tem turbo. Preço, prêmio, polícia e tempo de segurar não mudaram.
+- **Decisão V2: as notas valem $40 no total, menos que o primeiro roubo ($60).** O servidor paga cada uma pela posição do jogador, uma vez por save (campo novo `Trail`, um número; quem já joga começa com 0). Pular de um lugar para outro não varre o caminho.
+- **Decisão V3: ele nasce virado para a rua** até roubar o caixa; depois, para a casa, como antes.
+- **Decisão V4: as notas ficam em cobra** (até 4 studs do meio, só nos trechos retos): em linha reta, o corpo escondia a fila inteira.
+- **Decisão V5: a porta da Pastelaria abre a 20 studs** (`Config.ShopDoors.TutorialReach`) para quem está no tutorial. Com os 8 de antes, ele bateria no vidro correndo a 30.
+- O modelo `NotaChao` foi enviado ao grupo em 24/12/2026, com o sim do dono, e abre na experiência do jogo (ID em `Config.Models`). Se um dia ele não carregar, o jogo usa uma nota de peças do mesmo tamanho.
+- **Publicado com o sim do dono (24/12/2026, 13h39 de Brasília, versão 403 do lugar 72045209584971).** O código no ar é igual ao do arquivo, script por script.
+- **Conferido no servidor do Roblox:** o turbo ligando e desligando, as notas pagas uma vez só, o pulo de lugar, a porta, a abertura, as telas (pílula e TURBO sem encostar em nada) e os 140 lugares das notas no mapa, nas sete bases. O `comeco_check.py` roda o começo inteiro, com o servidor e a tela ligados um no outro.
+- **Não conferido:** nenhum jogador de verdade correu a trilha; ninguém ouviu o som das notas; nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido.

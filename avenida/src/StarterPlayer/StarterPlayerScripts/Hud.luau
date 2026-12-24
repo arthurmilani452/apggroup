@@ -16,12 +16,10 @@
 	  Hud.BaseRect()        - posição e tamanho do botão Base na tela (a seta do tutorial aponta para ele)
 	  Hud.Stacked()         - os botões grandes estão um embaixo do outro (computador) ou lado a lado
 	  Hud.CenterTop()       - onde começa o topo do meio (com o celular em pé, embaixo das colunas)
-	  Hud.SetStockTop(y)    - onde fica o chip do relógio (topo do meio, o ClientMain o põe abaixo do alarme e do tutorial)
-	  Hud.SetStockHidden(b) - com o malote na mão o chip dá lugar ao cartão da rota
-	  Hud.StockHeight()     - a altura do chip na tela agora
-	  Hud.OnStockHeight     - função chamada com a altura do chip na tela (0 = escondido) quando ela muda (os avisos descem)
-	A placa do topo (parte D, Task 2): "Lojas cheias em 4:32" (Workspace.Shops.RoundEndsAt contra o relógio do servidor)
-	e, dentro de uma zona, o nome da loja dela com as bolinhas do estoque (atributo Stock da loja; "FECHADA" quando acaba).
+	  Hud.SetStockHidden(b) - com o malote na mão o relógio das lojas some
+	O relógio das lojas (parte D, Task 2), pequeno no canto de cima à direita: "Lojas cheias em 4:32" (Workspace.Shops.RoundEndsAt
+	contra o relógio do servidor) e, dentro de uma zona, o desenho da loja dela com as bolinhas do estoque (atributo Stock da loja;
+	"FECHADA" quando acaba).
 	O fôlego lê os atributos Stamina/MaxStamina do personagem ao vivo (não passa pelo State).
 	Textos pelo Locale; ícones por AssetIds[nome] (sem ID, mostra um rótulo curto de texto).
 ]]
@@ -47,12 +45,12 @@ local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
 
+local player = Players.LocalPlayer
 local Hud = {}
 Hud.OnBase = nil :: (() -> ())?
 Hud.OnPhone = nil :: (() -> ())?
 Hud.OnSettings = nil :: (() -> ())?
 Hud.OnFeedback = nil :: (() -> ())?
-Hud.OnStockHeight = nil :: ((number) -> ())?
 Hud.OnStore = nil :: (() -> ())?
 Hud.OnPose = nil :: (() -> ())?
 
@@ -73,22 +71,22 @@ local staminaHeart: GuiObject? = nil
 local staminaLow = false
 local speedLabel: TextLabel? = nil
 local lastSpeed: number? = nil
+local turboTag: TextLabel? = nil -- "TURBO", do lado do número, até a primeira entrega de quem é novo
+local SPEED = Color3.fromHex("#5FE1FF")
 local counterLabels: { [string]: TextLabel } = {}
 local counterColumn: Frame? = nil
 local leftColumn: Frame? = nil
 local menus: { [string]: TextButton } = {}
 local badge: Frame? = nil
 local phoneBadge: Frame? = nil
-local chains: { ImageLabel } = {}
 local lastWallet: number? = nil
 local lastCounts: { [string]: number } = {}
 local characterConns: { RBXScriptConnection } = {}
 local stockChip: Frame? = nil
+local stockStrip: ScreenGui? = nil
 local stockTimer: TextLabel? = nil
-type ShopRow = { Frame: Frame, Icon: ImageLabel, Name: TextLabel, Dots: Frame, Shut: TextLabel }
+type ShopRow = { Frame: Frame, Icon: ImageLabel, Dots: Frame, Shut: TextLabel }
 local stockRows: { ShopRow } = {} -- 1 = a loja grande da zona, 2 = a lojinha
-local stockTop = UI.TOP_INSET + Config.UI.Toast.Margin
-local stockHeightSent: number? = nil
 local stockHidden = false
 local SHOP_OF_ZONE: { [number]: string } = {} -- número da zona -> id da loja (Config.Shops[id].Zone)
 do
@@ -162,6 +160,22 @@ local function refreshSpeed(speed: number?)
 		UI.pulse(label, 0.25)
 	end
 	lastSpeed = speed
+end
+
+-- o turbo do começo (o atributo Turbo, do servidor): o número fica dourado, com a palavra do lado
+local function refreshTurbo()
+	local label, tag = speedLabel, turboTag
+	if not (label and tag) then
+		return
+	end
+	local on = player:GetAttribute("Turbo") == true
+	label.TextColor3 = if on then C.Gold else SPEED
+	if on and not tag.Visible then
+		tag.Visible = true
+		UI.popIn(tag)
+	elseif not on then
+		tag.Visible = false
+	end
 end
 
 local function bindCharacter(character: Model)
@@ -263,8 +277,14 @@ local function buildLeft(root: Instance)
 	local speed = UI.create("Frame", { Name = "Speed", Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(L.W, L.SpeedH), BackgroundTransparency = 1, Parent = column })
 	UI.icon({ Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, L.Bag / 2, 0.5, 0), Size = UDim2.fromOffset(L.Shoe, L.Shoe), Rotation = -6, ZIndex = 3, Parent = speed }, AssetIds.tenis or AssetIds.esteira, "")
 	speedLabel = UI.label({
-		Name = "Value", Size = UDim2.new(1, -x, 1, 0), Position = UDim2.fromOffset(x, 0), Font = UI.TitleFont, StrokeThickness = 3.5, Text = "", TextColor3 = Color3.fromHex("#5FE1FF"), TextXAlignment = Enum.TextXAlignment.Left, Parent = speed,
+		Name = "Value", Size = UDim2.new(1, -x, 1, 0), Position = UDim2.fromOffset(x, 0), Font = UI.TitleFont, StrokeThickness = 3.5, Text = "", TextColor3 = SPEED, TextXAlignment = Enum.TextXAlignment.Left, Parent = speed,
 	})
+	turboTag = UI.label({
+		Name = "Turbo", AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(L.TurboW, L.SpeedH - 8), Position = UDim2.new(0, x + L.TurboX, 0.5, 0), Rotation = -5, Font = UI.TitleFont, StrokeThickness = 3,
+		Text = Locale.T("HUD_TURBO"), TextColor3 = C.Orange, TextXAlignment = Enum.TextXAlignment.Left, Visible = false, ZIndex = 2, Parent = speed,
+	})
+	player:GetAttributeChangedSignal("Turbo"):Connect(refreshTurbo)
+	refreshTurbo()
 
 	-- o fôlego: a barra de geleia com o coração na ponta
 	local tube, fill = Toy.Bar(column, { Name = "Stamina", Position = UDim2.fromOffset(16, y + L.SpeedH + 4), Size = UDim2.fromOffset(L.W - 26, L.TubeH) }, C.Action, Color3.fromHex("#FF4F7B"))
@@ -346,9 +366,25 @@ local function buildRight(root: Instance)
 	end
 end
 
+-- o relógio das lojas cabe na faixa do topo: na altura dela e entre os botões do Roblox e a beirada (celular em pé)
+local function fitStock()
+	local frame, strip = stockChip, stockStrip
+	if not (frame and strip) then
+		return
+	end
+	local S, area, scale = Config.UI.Stock, strip.AbsoluteSize, UI.currentScale()
+	local high = if area.Y > 0 then math.min(area.Y, UI.TOP_INSET) else UI.TOP_INSET
+	local wide = if area.X > 0 then area.X else UI.viewport().X
+	local tall = (S.LineH + S.ShopH) * scale
+	local fit = math.min(1, high / tall, (wide - S.Margin) / (S.W * scale))
+	UI.autoScale(frame, fit)
+	frame.Position = UDim2.new(1, -S.Margin, 0, math.max(0, math.floor((high - tall * fit) / 2)))
+end
+
 -- os contadores: no canto da direita ou, onde a lista de jogadores do Roblox aparece, embaixo dos botões da esquerda
 function Hud.PlaceCounters()
 	placeLeft()
+	fitStock()
 	local column = counterColumn
 	if not column then
 		return
@@ -364,33 +400,28 @@ function Hud.PlaceCounters()
 end
 
 ---------------------------------------------------------------------
--- A placa do relógio e do estoque (topo do meio)
+-- O relógio das lojas (canto de cima à direita, na faixa dos botões do Roblox)
 ---------------------------------------------------------------------
 
--- uma loja no chip: o desenho dela, o nome e uma moeda por roubo que ainda cabe nesta rodada (ou FECHADA)
-local function shopRow(frame: Frame, name: string): ShopRow
+-- uma loja na linha de baixo: o desenho dela e uma moeda por roubo que ainda cabe nesta rodada (ou FECHADA)
+local function shopRow(line: Frame, name: string, order: number): ShopRow
 	local S = Config.UI.Stock
-	local row = UI.create("Frame", { Name = name, Size = UDim2.new(1, -56, 0, S.ShopH), BackgroundTransparency = 1, Visible = false, ZIndex = 3, Parent = frame })
-	local icon = UI.create("ImageLabel", {
-		Name = "Icon", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -2, 0.5, -1), Size = UDim2.fromOffset(S.ShopH + 4, S.ShopH + 4), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Parent = row,
-	})
-	local text = UI.label({
-		Name = "ShopName", Position = UDim2.fromOffset(S.ShopH + 8, 2), Size = UDim2.new(1, -(S.ShopH + 18 + S.DotsW), 1, -5), Font = UI.TitleFont, StrokeThickness = 3, TextXAlignment = Enum.TextXAlignment.Left, Parent = row,
-	})
-	local dots = UI.create("Frame", { Name = "Dots", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5), Size = UDim2.fromOffset(S.DotsW, S.Dot), BackgroundTransparency = 1, Parent = row }, {
-		UI.create("UIListLayout", { Padding = UDim.new(0, 5), FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, SortOrder = Enum.SortOrder.LayoutOrder }),
+	local row = UI.create("Frame", { Name = name, LayoutOrder = order, Size = UDim2.fromOffset(S.ShopH, S.ShopH), BackgroundTransparency = 1, Visible = false, Parent = line })
+	local icon = UI.create("ImageLabel", { Name = "Icon", Size = UDim2.fromOffset(S.ShopH, S.ShopH), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Parent = row })
+	local x = S.ShopH + S.IconGap
+	local dots = UI.create("Frame", { Name = "Dots", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, x, 0.5, 0), Size = UDim2.new(1, -x, 0, S.Dot), BackgroundTransparency = 1, Parent = row }, {
+		UI.create("UIListLayout", { Padding = UDim.new(0, S.DotGap), FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
 	local shut = UI.label({
-		Name = "Shut", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, S.DotsW, 1, -3), Text = UI.upper(Locale.T("SHOP_FECHADA")), Font = UI.TitleFont, TextColor3 = C.Action, StrokeThickness = 3,
-		TextXAlignment = Enum.TextXAlignment.Right, Visible = false, Parent = row,
+		Name = "Shut", Position = UDim2.fromOffset(x, 3), Size = UDim2.new(1, -x, 1, -5), Text = UI.upper(Locale.T("SHOP_FECHADA")), Font = UI.TitleFont, TextColor3 = C.Action, StrokeThickness = 3, Visible = false, Parent = row,
 	})
-	return { Frame = row, Icon = icon, Name = text, Dots = dots, Shut = shut }
+	return { Frame = row, Icon = icon, Dots = dots, Shut = shut }
 end
 
 local function paintDots(host: Frame, left: number, per: number)
 	local S = Config.UI.Stock
 	for i = 1, per do
-		local dot = host:FindFirstChild("Dot" .. i) or UI.create("Frame", { Name = "Dot" .. i, LayoutOrder = i, Size = UDim2.fromOffset(S.Dot, S.Dot), Parent = host }, { UI.corner(S.Dot), UI.border(C.Ink, 2.5) });
+		local dot = host:FindFirstChild("Dot" .. i) or UI.create("Frame", { Name = "Dot" .. i, LayoutOrder = i, Size = UDim2.fromOffset(S.Dot, S.Dot), Skin = false, Parent = host }, { UI.corner(S.Dot), UI.border(C.Ink, 2.5) });
 		(dot :: Frame).BackgroundColor3 = if i <= left then C.Action else C.Before
 	end
 	for _, dot in host:GetChildren() do
@@ -403,33 +434,24 @@ end
 
 local function buildStock(root: Instance)
 	local S = Config.UI.Stock
-	local frame = UI.create("Frame", {
-		Name = "Stock", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, stockTop), Size = UDim2.fromOffset(S.W, S.TimerH + S.Pad * 2), BackgroundTransparency = 1, Visible = false, Parent = root,
-	})
-	UI.autoScale(frame)
-	stockChip = frame
-	-- as correntes sobem até o alto da tela (placeChains)
-	for side = 0, 1 do
-		for link = 1, S.Links do
-			table.insert(chains, Toy.Image(frame, "Chain", "toy_corrente", {
-				AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.15 + 0.7 * side, 0, 0, 9 - (link - 1) * S.Link), Size = UDim2.fromOffset(S.Chain, math.floor(S.Chain * 96 / 28)), ZIndex = 1,
-			}))
-		end
-	end
-	Toy.Slice(frame, "Board", "rua", { ZIndex = 2 }, S.Slice)
-	for side = 0, 1 do
-		Toy.Image(frame, "Screw", "toy_parafuso", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(side, 22 - 44 * side, 0.5, 0), Size = UDim2.fromOffset(12, 12), ZIndex = 3 })
-	end
-	-- o texto acaba onde o tempo começa: os dois juntos ficam no meio da placa
+	-- TopbarSafeInsets: a tela já vem do tamanho do pedaço livre daquela faixa (sem os botões do Roblox e sem o recorte da câmera)
+	local strip = UI.create("ScreenGui", { Name = "AvenidaClock", ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets, ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = root.Parent })
+	local frame = UI.create("Frame", { Name = "Stock", AnchorPoint = Vector2.new(1, 0), Size = UDim2.fromOffset(S.W, S.LineH + S.ShopH), BackgroundTransparency = 1, Visible = false, Parent = strip })
+	stockChip, stockStrip = frame, strip
 	UI.label({
-		Name = "Caption", Position = UDim2.new(0, 30, 0, S.Pad + 2), Size = UDim2.new(0.68, -30, 0, S.TimerH - 4), Text = UI.upper(Locale.T("HUD_STOCK")), Font = UI.TitleFont, StrokeThickness = 3,
-		TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3, Parent = frame,
+		Name = "Caption", Position = UDim2.fromOffset(0, (S.LineH - S.CaptionH) // 2 + 1), Size = UDim2.new(1, -(S.TimeW + 6), 0, S.CaptionH), Text = UI.upper(Locale.T("HUD_STOCK")), Font = UI.TitleFont, StrokeThickness = 3,
+		TextXAlignment = Enum.TextXAlignment.Right, Parent = frame,
 	})
 	stockTimer = UI.label({
-		Name = "Timer", Position = UDim2.new(0.68, 8, 0, S.Pad), Size = UDim2.new(0.32, -38, 0, S.TimerH), Text = "", Font = UI.TitleFont, TextColor3 = C.Action, StrokeThickness = 3,
-		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = frame,
+		Name = "Timer", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(S.TimeW, S.LineH), Text = "", Font = UI.TitleFont, TextColor3 = C.Action, StrokeThickness = 3,
+		TextXAlignment = Enum.TextXAlignment.Right, Parent = frame,
 	})
-	stockRows = { shopRow(frame, "Big"), shopRow(frame, "Small") }
+	local line = UI.create("Frame", { Name = "Shops", Position = UDim2.fromOffset(0, S.LineH), Size = UDim2.new(1, 0, 0, S.ShopH), BackgroundTransparency = 1, Parent = frame }, {
+		UI.create("UIListLayout", { Padding = UDim.new(0, S.Gap), FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	stockRows = { shopRow(line, "Big", 1), shopRow(line, "Small", 2) }
+	fitStock()
+	strip:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitStock)
 end
 
 type Shop = { Id: string, Left: number, Per: number, Shut: boolean }
@@ -456,49 +478,29 @@ local function refreshStock()
 	if not (frame and timer) then
 		return
 	end
-	local S = Config.UI.Stock
 	local shops = workspace:FindFirstChild("Shops")
-	local endsAt = if shops then tonumber(shops:GetAttribute("RoundEndsAt")) else nil
-	local height = 0
-	if stockHidden then
-		endsAt = nil
-	end
-	if endsAt then
-		timer.Text = Locale.Time(math.max(0, endsAt - workspace:GetServerTimeNow()))
-		local zone = ZoneLight.Current()
-		-- a loja grande em cima, a lojinha embaixo; no tutorial só a grande: o primeiro alvo é um só
-		local step = Players.LocalPlayer:GetAttribute("Tutorial")
-		local learning = type(step) == "number" and step <= Config.Tutorial.Steps
-		local y = S.Pad + S.TimerH + 2
-		for i, shop in { currentShop(SHOP_OF_ZONE[zone]) or false, currentShop(if learning then nil else ShopBook.InZone(zone)) or false } :: { any } do
-			local row = stockRows[i]
-			row.Frame.Visible = shop ~= false
-			if shop then
-				row.Frame.Position = UDim2.fromOffset(28, y)
-				local heist = HeistBook.Find(shop.Id)
-				row.Icon.Image = heist and AssetIds[heist.Icon] or ""
-				row.Name.Text = UI.upper(Locale.T("SHOP_" .. shop.Id))
-				row.Dots.Visible, row.Shut.Visible = not shop.Shut, shop.Shut
-				paintDots(row.Dots, shop.Left, shop.Per)
-				y += S.ShopH
-			end
-		end
-		height = y + S.Pad
-		frame.Size = UDim2.fromOffset(S.W, height)
-	end
+	local endsAt = if shops and not stockHidden then tonumber(shops:GetAttribute("RoundEndsAt")) else nil
 	frame.Visible = endsAt ~= nil
-	local scaled = math.floor(height * UI.currentScale() + 0.5)
-	if scaled ~= stockHeightSent then
-		stockHeightSent = scaled
-		if Hud.OnStockHeight then
-			Hud.OnStockHeight(scaled)
+	if not endsAt then
+		return
+	end
+	local S = Config.UI.Stock
+	timer.Text = Locale.Time(math.max(0, endsAt - workspace:GetServerTimeNow()))
+	local zone = ZoneLight.Current()
+	-- a loja grande e a lojinha da zona; no tutorial só a grande: o primeiro alvo é um só
+	local step = Players.LocalPlayer:GetAttribute("Tutorial")
+	local learning = type(step) == "number" and step <= Config.Tutorial.Steps
+	for i, shop in { currentShop(SHOP_OF_ZONE[zone]) or false, currentShop(if learning then nil else ShopBook.InZone(zone)) or false } :: { any } do
+		local row = stockRows[i]
+		row.Frame.Visible = shop ~= false
+		if shop then
+			local heist = HeistBook.Find(shop.Id)
+			row.Icon.Image = heist and AssetIds[heist.Icon] or ""
+			row.Dots.Visible, row.Shut.Visible = not shop.Shut, shop.Shut
+			row.Frame.Size = UDim2.fromOffset(S.ShopH + S.IconGap + (if shop.Shut then S.ShutW else shop.Per * (S.Dot + S.DotGap) - S.DotGap), S.ShopH)
+			paintDots(row.Dots, shop.Left, shop.Per)
 		end
 	end
-end
-
--- a altura do chip na tela agora (0 = escondido)
-function Hud.StockHeight(): number
-	return stockHeightSent or 0
 end
 
 -- onde começa o topo do meio: com o celular em pé, embaixo das duas colunas (não cabe entre elas)
@@ -518,25 +520,12 @@ function Hud.SetStockHidden(hidden: boolean)
 	end
 end
 
-function Hud.SetStockTop(y: number)
-	stockTop = y
-	if stockChip then
-		stockChip.Position = UDim2.new(0.5, 0, 0, y)
-	end
-	-- a placa desceu demais (o cartão da rota ou um aviso em cima dela): as correntes passariam por cima deles
-	local reach = y / UI.currentScale() + 9
-	for i, chain in chains do
-		local link = (i - 1) % Config.UI.Stock.Links
-		chain.Visible = reach <= Config.UI.Stock.Links * Config.UI.Stock.Link and link * Config.UI.Stock.Link < reach
-	end
-end
-
 local function startStock()
 	task.spawn(function()
 		while true do
 			local ok, err = pcall(refreshStock)
 			if not ok then
-				warn("[Hud] chip do estoque falhou:", err)
+				warn("[Hud] o relógio das lojas falhou:", err)
 			end
 			task.wait(0.25) -- o texto só muda de segundo em segundo, mas a zona e o estoque pedem resposta rápida
 		end
@@ -561,10 +550,8 @@ function Hud.Mount(screenGui: ScreenGui)
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(Hud.PlaceCounters)
 	end
 	buildStock(screenGui)
-	Hud.SetStockTop(stockTop)
 	startStock()
 
-	local player = Players.LocalPlayer
 	if player.Character then
 		bindCharacter(player.Character)
 	end

@@ -337,6 +337,7 @@ No teste essas melhorias são **compradas** no painel da base. A esteira de trei
   5. Compre o Chinelo. (A seta aponta o Ferro-Velho, com o progresso "$320 / $500".)
   - O último passo era "compre um Pistão de Ferro" ($3K). Mudou para o Chinelo ($500), que abre a próxima zona: na pesquisa, os jogadores saíam logo depois do tutorial quando não tinham dinheiro para a próxima compra **(decisão minha)**.
   - Um minuto antes do escudo de novato acabar, um aviso sugere comprar um pistão.
+  - **Começo mais rápido (24/12/2026):** até a primeira entrega, quem é novo corre a 30 (a palavra TURBO aparece do lado da velocidade; com o malote, 22,5) e segue 20 notas no chão até a Pastelaria, de $2 cada ($40, uma vez por save). O primeiro roubo cai de uns 41 s para uns 30 s depois de entrar. Depois da entrega, a velocidade volta à da esteira e nada mais muda.
 - **Celular:** botões grandes para atacar e para o prompt. Os painéis cabem em tela de celular deitado.
 - **Idiomas:** português e inglês, escolhidos pelo idioma do jogador, como no Zona Zero. O servidor manda chaves de texto, não frases.
 - **Visual da interface:** regras e reaproveitamento na seção 13.3. As telas desenhadas ficam no Figma (13.7).

@@ -379,8 +379,13 @@ function Economy.applyMovement(player: Player, kind: string, data: any)
 		return
 	end
 	if kind == "Treadmill" then
-		-- o único lugar que escreve a velocidade: a da esteira mais a do skate (a fuga); com o malote, vezes o SpeedMult da Carry
-		local speed = Formulas.WalkSpeed(TreadmillRules.LevelOf(data)) + (if Registry.Escape then Registry.Escape.SpeedBonus(player) else 0)
+		-- o único lugar que escreve a velocidade: a da esteira (ou a do começo, para quem ainda não fez a primeira entrega: o Newcomer) mais a do
+		-- skate (a fuga); com o malote, vezes o SpeedMult da Carry
+		local speed = Formulas.WalkSpeed(TreadmillRules.LevelOf(data))
+		if Registry.Newcomer then
+			speed = Registry.Newcomer.Speed(player, speed)
+		end
+		speed += if Registry.Escape then Registry.Escape.SpeedBonus(player) else 0
 		character:SetAttribute("BaseWalkSpeed", speed)
 		humanoid.WalkSpeed = if (character:GetAttribute("Carrying") or 0) == 0 then speed else speed * Config.Carry.SpeedMult
 	elseif kind == "Stamina" then

@@ -1467,7 +1467,7 @@ DOOR_SLACK = 0.1  # folga que as folhas fechadas deixam no meio e em cada batent
 
 
 def _door_config():
-    """Config.ShopDoors: {Swing, Angle, AutoClose, AutoCloseRadius, PushDelay}."""
+    """Config.ShopDoors: {Swing, Angle, AutoClose, AutoCloseRadius, PushDelay, TutorialReach}."""
     m = re.search(r"^Config\.ShopDoors = \{([^}]*)\}", _config(), re.M)
     assert m, "Config.ShopDoors não encontrado"
     return {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", m.group(1))}
@@ -1604,7 +1604,8 @@ def test_open_front_doors_leave_the_shop_free(tmp_path):
     """Task 19 (regra R-A7, o jogo fica livre): as folhas abertas (Config.ShopDoors.Angle graus pela dobradiça, para dentro e
     para fora) deixam a passagem da porta com pelo menos 14 studs, não tapam a linha da câmera da revelação até o caixa e,
     mesmo se colidissem, os seguranças ainda chegam ao caixa, às vitrines, aos fundos e ao ponto do reforço."""
-    assert _door_config() == {"Swing": 0.4, "Angle": 95, "AutoClose": 20, "AutoCloseRadius": 10, "PushDelay": 0.8}
+    assert _door_config() == {"Swing": 0.4, "Angle": 95, "AutoClose": 20, "AutoCloseRadius": 10, "PushDelay": 0.8,
+                              "TutorialReach": 20}  # a do tutorial abre de longe para quem chega correndo (o começo)
     ws = _workspace(tmp_path)
     for sid, shop in _kids(_kids(ws)["Shops"]).items():
         u0, u1, _, d0, d1 = _door_gap(shop)
