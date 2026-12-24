@@ -285,6 +285,14 @@ Config.PlotLook = {
 			{ { -10.6, -5, 10, 2.8 }, { -8.8, -7, 7.4, 5.1 } }, -- foguete
 			{ { -11.6, -5, 8.4, 3.9 } }, -- dragão
 		},
+		-- o das esteiras refeitas (EsteiraNova<n>), que têm outro desenho: vale quando a nova é a que está na base
+		NewBodies = {
+			[1] = { { -8.9, -5, 8.2, 3.7 } }, -- velha
+			[2] = { { -10.4, -5, 7.2, 2.75 } }, -- academia
+			[3] = { { -8.8, -5, 7.5, 2.9 }, { -11, -8.8, 2.2, 3.8 } }, -- turbo
+			[4] = { { -11, -5, 7.2, 4 } }, -- tubarão
+			[5] = { { -8.8, -5, 8.2, 5.6 } }, -- neon
+		},
 		-- a tela do painel (parte D, Task 6): o SurfaceGui TreadmillScreen da Console, na placa ScreenBoard em cima do painel,
 		-- no SignPoint (o lugar que o Esteira do Blender deixou livre), virada para quem corre (+X): W de largura (z), H de
 		-- altura e Thick de grossura. A placa é invisível e não colide (o quadro do SurfaceGui faz o visual); na face do painel
@@ -1505,6 +1513,104 @@ Config.FX.Treadmill = {
 	-- a barra de baixo, só para quem está em cima da esteira (fica no lugar das armas): a medalha do nível, o nome, o tubo (Tube de altura) e, embaixo, a velocidade e a meta
 	Bar = { W = 520, H = 112, Medal = 88, Tube = 54, Belt = 3.2 },
 }
+-- As esteiras refeitas (EsteiraNova<n>, art/blender/EsteirasNovas.py), cada uma viva do seu jeito (TreadmillFX; as contas são do TreadmillLook).
+-- Movers = as peças que mexem, pelo rótulo do Blender: At e Axis são os do models.json; o jeito: Spin (radianos por segundo), Swing (graus para
+-- cada lado), Slide (studs para cada lado, no Axis), Hop (pulinho, no Axis), Rate (vezes por segundo), Phase (radianos), Snap (treme aos trancos,
+-- tantos por segundo), Flicker (some e aparece), Calm (quanto do balanço sobra com ela parada). Correndo, o relógio delas anda Move.Fast vezes.
+-- Puffs = partículas: { jeito (Kinds), onde, quantas por segundo parada, e correndo }. Loose = peças soltas em 3D: N na tela (Calm delas
+-- com ela parada), que saem de At (Mix = espalha), voam por Life segundos (Fly = para onde, Fall = a queda) e somem; são bolinhas
+-- (Size, Color, Alpha) ou uma peça do próprio modelo (Piece, do tamanho Scale). Effect = o efeito do dono em ReplicatedStorage/VFX: se
+-- existir, entra no lugar das Puffs e das Loose
+Config.FX.Treadmill.Kinds = {
+	Faisca = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Life = { 0.2, 0.45 }, Speed = { 5, 12 }, Spread = 75, Size = { 0.55, 0 }, Alpha = 0, Rise = -24, Glow = 1, Color = { 255, 226, 120 } },
+	Fumaca = { Texture = "rbxasset://textures/particles/smoke_main.dds", Life = { 0.7, 1.2 }, Speed = { 1.5, 3 }, Spread = 18, Size = { 0.5, 1.7 }, Alpha = 0.5, Rise = 2.4, Glow = 0, Color = { 214, 214, 224 } },
+	Poeira = { Texture = "rbxasset://textures/particles/smoke_main.dds", Life = { 0.35, 0.7 }, Speed = { 2, 5 }, Spread = 55, Size = { 0.5, 1.5 }, Alpha = 0.55, Rise = 0.6, Glow = 0, Color = { 226, 206, 176 } },
+	Brilho = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Life = { 0.5, 0.9 }, Speed = { 1, 3 }, Spread = 180, Size = { 0.8, 0 }, Alpha = 0, Rise = 1, Glow = 1, Color = { 255, 255, 255 } },
+}
+Config.FX.Treadmill.New = {
+	-- velha: o ventilador e a roda de bicicleta giram, a luva dá tchau, a antena treme e o chuvisco corre na TV; faísca na tomada e na antena, fumaça no
+	-- motor de máquina de lavar e porca pulando fora
+	[1] = {
+		Effect = "Esteira_Velha",
+		Movers = {
+			Helice = { At = { -5, 5.75, 4.75 }, Axis = { 1, 0, 0 }, Spin = 5 },
+			Roda = { At = { -1.7, 1.85, -3.7 }, Axis = { 0, 0, 1 }, Spin = 2.4 },
+			Luva = { At = { -6.9, 5.4, -3.6 }, Axis = { 1, 0, 0 }, Swing = 17, Rate = 0.8, Calm = 0.75 },
+			Antena = { At = { -6.7, 8.2, -0.2 }, Axis = { 1, 0, 0 }, Swing = 4, Snap = 8, Calm = 0.25 },
+			Chuvisco = { At = { -9, 5.8, -0.75 }, Axis = { 1, 0, 0 }, Swing = 9, Snap = 10, Flicker = 10, Calm = 1 },
+		},
+		Puffs = { { "Faisca", { 0.7, 0.8, 4.35 }, 1.5, 12 }, { "Faisca", { -6.7, 10.7, -2.3 }, 0.8, 7 }, { "Fumaca", { 1.3, 1.9, -3.9 }, 1, 9 }, { "Poeira", { 5, 0.5, 0 }, 0, 12 } },
+		Loose = { { N = 4, Calm = 0, At = { 1.3, 1.8, -3.9 }, Mix = { 0.4, 0, 0.3 }, Fly = { 1.2, 9, -1.6 }, Fall = -24, Life = 0.85, Size = 0.26, Color = { 178, 186, 204 }, Alpha = 0 } },
+	},
+	-- academia: o halterofilista ergue a barra, a ponta da faixa balança e os halteres pulam na estante; suor voando e vapor na testa
+	[2] = {
+		Effect = "Esteira_Academia",
+		Movers = {
+			Sobe = { At = { 0, 0, 0 }, Axis = { 0, 1, 0 }, Hop = 0.55, Rate = 0.32, Calm = 0.55 },
+			Faixa = { At = { -6.6, 6.17, 2.15 }, Axis = { 0, 1, 0 }, Swing = 16, Rate = 0.9, Calm = 0.6 },
+			PulaA = { At = { 0, 1.25, -4.35 }, Axis = { 0, 1, 0 }, Hop = 0.42, Rate = 0.6, Calm = 0.12 },
+			PulaB = { At = { 0, 1.25, -4.35 }, Axis = { 0, 1, 0 }, Hop = 0.42, Rate = 0.6, Phase = 1.6, Calm = 0.12 },
+		},
+		Puffs = { { "Fumaca", { -7.7, 7.6, 0 }, 0.6, 8 }, { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
+		Loose = { { N = 8, Calm = 2, At = { -8.6, 6.6, 0 }, Mix = { 0.6, 0.2, 2.2 }, Fly = { -3.2, 6.5, 0 }, Fall = -20, Life = 0.95, Size = 0.34, Color = { 128, 214, 255 }, Alpha = 0.12 } },
+	},
+	-- turbo: as quatro rodas giram, o cachecol e a bandeira voam, o semáforo troca; fumaça de pneu e de escapamento, faísca embaixo do carro
+	[3] = {
+		Effect = "Esteira_Turbo",
+		Movers = {
+			Roda = { At = { -8.5, 1.42, 0 }, Axis = { 0, 0, 1 }, Spin = 3.2 },
+			RodaT = { At = { 3.5, 1.5, 0 }, Axis = { 0, 0, 1 }, Spin = 3.2 },
+			Cachecol = { At = { -5.9, 6.05, -0.7 }, Axis = { 1, 0, 0 }, Swing = 13, Rate = 0.9, Calm = 0.4 },
+			Bandeira = { At = { -3.4, 6.2, 4.75 }, Axis = { 0, 1, 0 }, Swing = 24, Rate = 0.55, Calm = 0.45 },
+		},
+		Puffs = {
+			{ "Fumaca", { 4.4, 2.96, 3.34 }, 2, 6 }, { "Fumaca", { 4.4, 2.96, -3.34 }, 2, 6 }, { "Poeira", { 4.6, 0.3, 4.2 }, 0, 16 }, { "Poeira", { 4.6, 0.3, -4.2 }, 0, 16 },
+			{ "Faisca", { -7, 0.4, 0 }, 0, 12 },
+		},
+		Loose = {},
+	},
+	-- tubarão: morde o ar, abana o rabo e as nadadeiras, o patinho boia; bolhas subindo da poça e água espirrando
+	[4] = {
+		Effect = "Esteira_Tubarao",
+		Movers = {
+			Queixo = { At = { -5.6, 2.9, 0 }, Axis = { 0, 0, 1 }, Swing = 7, Rate = 0.45, Calm = 0.6 },
+			Cauda = { At = { 1.7, 1.6, -3.55 }, Axis = { 0, 1, 0 }, Swing = 15, Rate = 0.5, Calm = 0.5 },
+			NadaE = { At = { -2.6, 1.9, -3.9 }, Axis = { 1, 0, 0 }, Swing = 13, Rate = 0.6, Calm = 0.5 },
+			NadaD = { At = { -2.6, 1.9, 3.9 }, Axis = { 1, 0, 0 }, Swing = 13, Rate = 0.6, Phase = 3.14, Calm = 0.5 },
+			Boia = { At = { 1.6, 0.4, 5.2 }, Axis = { 0, 1, 0 }, Slide = 0.16, Swing = 9, Rate = 0.4, Calm = 0.8 },
+		},
+		Puffs = { { "Brilho", { -7.8, 0.4, 0 }, 0.5, 2 } },
+		Loose = {
+			{ N = 7, Calm = 4, At = { -3, 0.2, 0 }, Mix = { 6.6, 0, 5.4 }, Fly = { 0, 2.3, 0 }, Fall = 0, Life = 1.9, Size = 0.55, Color = { 206, 246, 255 }, Alpha = 0.35 },
+			{ N = 8, Calm = 0, At = { -1, 0.4, 0 }, Mix = { 3, 0, 5.2 }, Fly = { 0, 11, 0 }, Fall = -26, Life = 0.9, Size = 0.4, Color = { 96, 214, 246 }, Alpha = 0.1 },
+		},
+	},
+	-- neon: os olhos pulsam com a batida, os carretéis da fita e o globo giram, o equalizador sobe e desce; notas de música saindo
+	[5] = {
+		Effect = "Esteira_Neon",
+		Movers = {
+			Gira = { At = { -7, 11.6, 0 }, Axis = { 0, 1, 0 }, Spin = 1.2 },
+			FitaA = { At = { -9, 4.97, -0.72 }, Axis = { 1, 0, 0 }, Spin = -2.6 },
+			FitaB = { At = { -9, 4.97, 0.72 }, Axis = { 1, 0, 0 }, Spin = -2.6 },
+			OlhoE = { At = { -9, 6.1, -3 }, Axis = { 1, 0, 0 }, Hop = -0.26, Rate = 0.55, Calm = 0.55 },
+			OlhoD = { At = { -9, 6.1, 3 }, Axis = { 1, 0, 0 }, Hop = -0.26, Rate = 0.55, Phase = 1.57, Calm = 0.55 },
+			BarraA = { At = { 0, 0.8, 0 }, Axis = { 0, 1, 0 }, Slide = 0.5, Rate = 0.7, Calm = 0.6 },
+			BarraB = { At = { 0, 0.8, 0 }, Axis = { 0, 1, 0 }, Slide = 0.5, Rate = 0.9, Phase = 2.1, Calm = 0.6 },
+			BarraC = { At = { 0, 0.8, 0 }, Axis = { 0, 1, 0 }, Slide = 0.5, Rate = 0.8, Phase = 4.2, Calm = 0.6 },
+			Sobe = { At = { 0, 0, 0 }, Axis = { 0, 1, 0 }, Hop = 0.6, Rate = 0.4, Calm = 0.6 },
+		},
+		Puffs = { { "Brilho", { -7, 11.7, 0 }, 1.5, 6 } },
+		Loose = { { N = 6, Calm = 3, At = { -7, 8.6, 0 }, Mix = { 1.4, 0.3, 5 }, Fly = { 0, 2.4, 0 }, Fall = 0, Life = 2.4, Size = 0.5, Color = { 255, 255, 255 }, Alpha = 0, Piece = "Sobe", Scale = 0.42 } },
+	},
+}
+-- a festa de subir de nível em volta dela (além do anel e das faíscas): Kick = por quanto tempo a esteira inteira se agita; Star e Dust = o punhado
+-- que voa e a poeira que abre no chão (contas do FX.Puff); New = vezes isso quando chega uma esteira nova. O efeito do dono, se existir, é
+-- o VFX/EsteiraNivel e o VFX/EsteiraTroca
+Config.FX.Treadmill.Party = {
+	Kick = 1.1, New = 2,
+	Star = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 26, Life = 0.9, Speed = 24, Spread = 60, Size = { 1.3, 0 }, Alpha = 0, Glow = 1, Rise = -20, Drag = 1.5 },
+	Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 14, Life = 0.7, Speed = 13, Spread = 180, Size = { 0.9, 2.6 }, Alpha = 0.45, Color = { 246, 238, 224 }, Glow = 0, Rise = 1, Drag = 3 },
+}
 -- Os mini-jogos da esteira na tela (StarterPlayerScripts/TreadmillGames). Medidas em studs no frame da esteira (o painel fica no -X), tempos em
 -- segundos. RunX = onde ele corre durante o jogo (mais para trás, para ver o que vem); From, Out = de onde a coisa sai (dentro do painel) e até
 -- onde a lona leva; Late = os outros veem o jogo com esse atraso (o toque de quem joga chega antes)
@@ -2185,6 +2291,11 @@ Config.Models = {
 	Esteira7 = 114744130878852,
 	Esteira8 = 95369022739742,
 	Esteira9 = 111834166809512,
+	EsteiraNova1 = 0, -- as esteiras refeitas (EsteirasNovas.py): esperando o envio; até lá, fica a Esteira<n> de sempre
+	EsteiraNova2 = 0,
+	EsteiraNova3 = 0,
+	EsteiraNova4 = 0,
+	EsteiraNova5 = 0,
 	Estilingue = 107668064787151,
 	FachadaArcade = 92730288736636,
 	FachadaBrinquedos = 103552276959370,

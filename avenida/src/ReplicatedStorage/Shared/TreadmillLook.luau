@@ -2,11 +2,22 @@
 	TreadmillLook (ModuleScript em ReplicatedStorage > Shared)
 	Regras puras da cara da esteira e da corrida na tela. Sem serviços do Roblox: testadas no Lune (tests/treadmill_look_spec).
 	Config.Treadmill.Stages = as 15 esteiras do visual ({ Level = o nível em que aparece, Color, Belt }), uma nova a cada 5 ou 6 níveis; o modelo
-	da esteira n é o Esteira<n> do Blender (art/blender/Esteiras.py) e o nome é o texto TREAD_NAME_<n>. Nada aqui muda a velocidade, a
-	barra ou o preço (isso é do TreadmillRules).
+	da esteira n é o EsteiraNova<n> do Blender (art/blender/EsteirasNovas.py), se ele já foi enviado, e senão o Esteira<n> de sempre
+	(Esteiras.py); o nome é o texto TREAD_NAME_<n>. Nada aqui muda a velocidade, a barra ou o preço (isso é do TreadmillRules).
 
 	  TreadmillLook.Stage(level): number          qual das esteiras o nível mostra (1 a #Stages)
-	  TreadmillLook.Model(stage): string          o nome do modelo
+	  TreadmillLook.Models(stage, ids?): { string }  os modelos desta esteira, na ordem em que o servidor tenta: o novo (só se tem número no
+	                                              Config.Models), o de sempre e a esteira antiga
+	  TreadmillLook.Model(stage, ids?): string    o primeiro deles
+	  TreadmillLook.IsNew(name): boolean          é um EsteiraNova<n>?
+	  TreadmillLook.Bodies(name, stage): { { number } }  o corpo que não deixa passar, do modelo que entrou (o novo tem o dele)
+	  TreadmillLook.Pose(row, clock, live): (number, number, boolean)
+	                                              uma peça que mexe (Config.FX.Treadmill.New[n].Movers): quanto gira (radianos, em volta de Axis no
+	                                              ponto At), quanto anda no Axis (studs) e se aparece. clock = o relógio da esteira (corre mais
+	                                              rápido com alguém nela); live = 0 parada, 1 correndo
+	  TreadmillLook.Loose(row, i, clock): (number, number, number, number)
+	                                              a peça solta i (gota, bolha, nota, moeda): x, y, z no frame da esteira e a transparência (0 a 1);
+	                                              cada uma sai, voa e recomeça de outro lugar
 	  TreadmillLook.Next(level): (number?, number?)  a próxima esteira e o nível em que ela chega (nil na última)
 	  TreadmillLook.Lit(level): number            quantas luzes dos trilhos acendem: uma a cada nível; na última esteira, todas
 	  TreadmillLook.Lamps(): { { x, y, z, n } }   as luzes no frame da esteira (n = a ordem em que acende, de trás para o painel)
@@ -52,8 +63,54 @@ function TreadmillLook.Stage(level: number): number
 	return stage
 end
 
-function TreadmillLook.Model(stage: number): string
-	return "Esteira" .. math.clamp(math.floor(stage), 1, #T.Stages)
+function TreadmillLook.Models(stage: number, ids: { [string]: any }?): { string }
+	local n = math.clamp(math.floor(stage), 1, #T.Stages)
+	local new, id = "EsteiraNova" .. n, (ids or Config.Models :: any)["EsteiraNova" .. n]
+	return if type(id) == "number" and id > 0 then { new, "Esteira" .. n, "Esteira" } else { "Esteira" .. n, "Esteira" }
+end
+
+function TreadmillLook.Model(stage: number, ids: { [string]: any }?): string
+	return TreadmillLook.Models(stage, ids)[1]
+end
+
+function TreadmillLook.IsNew(name: any): boolean
+	return type(name) == "string" and string.match(name, "^EsteiraNova%d+$") ~= nil
+end
+
+function TreadmillLook.Bodies(name: any, stage: number): { { number } }
+	local look = Config.PlotLook.Treadmill
+	return (TreadmillLook.IsNew(name) and look.NewBodies[stage]) or look.Bodies[stage]
+end
+
+-- um número de 0 a 1 que parece sorteado, sempre o mesmo para as mesmas contas (a tela de todos vê igual, sem guardar nada)
+local function luck(a: number, b: number): number
+	local v = math.sin(a * 12.9898 + b * 78.233) * 43758.5453
+	return v - math.floor(v)
+end
+
+function TreadmillLook.Pose(row: any, clock: number, live: number): (number, number, boolean)
+	local wave = math.sin(clock * (row.Rate or 1) * 2 * math.pi + (row.Phase or 0))
+	if row.Snap then -- treme em tranquinhos, como coisa com mau contato
+		wave = luck(math.floor(clock * row.Snap), row.Phase or 0) * 2 - 1
+	end
+	local size = (row.Calm or 0.6) + (1 - (row.Calm or 0.6)) * math.clamp(live, 0, 1)
+	local angle = (row.Spin or 0) * clock + math.rad(row.Swing or 0) * wave * size
+	local slide = ((row.Slide or 0) * wave + (row.Hop or 0) * math.abs(wave)) * size
+	local shown = not row.Flicker or luck(math.floor(clock * row.Flicker), 3) > 0.3
+	return angle, slide, shown
+end
+
+function TreadmillLook.Loose(row: any, i: number, clock: number): (number, number, number, number)
+	local turn = clock / row.Life + (i - 1) / row.N
+	local lap = math.floor(turn)
+	local part = turn - lap
+	local t = part * row.Life
+	local function at(axis: number): number
+		local spread = (luck(i + axis * 7, lap + axis) - 0.5) * 2 * row.Mix[axis]
+		return row.At[axis] + spread + row.Fly[axis] * t * (0.8 + 0.4 * luck(i + axis * 3, lap)) + (if axis == 2 then row.Fall / 2 * t * t else 0)
+	end
+	-- nasce em um décimo do caminho e some no último terço
+	return at(1), at(2), at(3), math.clamp(math.max(1 - part / 0.1, (part - 0.67) / 0.33), 0, 1)
 end
 
 function TreadmillLook.Next(level: number): (number?, number?)

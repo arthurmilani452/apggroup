@@ -25,7 +25,75 @@ return function(t: any)
 		for i, row in S do
 			T.eq(#row.Color, 3)
 			T.eq(#row.Belt, 3)
-			T.eq(Look.Model(i), "Esteira" .. i)
+			T.eq(table.concat(Look.Models(i, {}), " "), "Esteira" .. i .. " Esteira")
+		end
+	end)
+
+	T.test("treadmill look: a esteira refeita entra só depois de enviada, e com o corpo dela", function()
+		for i in S do
+			local new = "EsteiraNova" .. i
+			T.eq(table.concat(Look.Models(i, { [new] = 0 }), " "), "Esteira" .. i .. " Esteira")
+			T.eq(table.concat(Look.Models(i, { [new] = 77 }), " "), new .. " Esteira" .. i .. " Esteira")
+			T.eq(Look.Model(i, { [new] = 77 }), new)
+			local id = Config.Models[new]
+			T.eq(Look.Model(i), if id and id > 0 then new else "Esteira" .. i)
+			T.ok(Look.IsNew(new) and not Look.IsNew("Esteira" .. i) and not Look.IsNew("Esteira") and not Look.IsNew(nil), "só a refeita é nova")
+			local bodies = Config.PlotLook.Treadmill
+			T.eq(Look.Bodies("Esteira" .. i, i), bodies.Bodies[i])
+			T.eq(Look.Bodies("Esteira", i), bodies.Bodies[i])
+			T.eq(Look.Bodies(new, i), bodies.NewBodies[i] or bodies.Bodies[i])
+			-- quem tem o modelo tem o corpo e o jeito de mexer
+			T.eq(id ~= nil, bodies.NewBodies[i] ~= nil)
+			T.eq(id ~= nil, FX.New[i] ~= nil)
+		end
+	end)
+
+	T.test("treadmill look: cada peça da esteira refeita mexe parada, e mais com alguém correndo", function()
+		for n, new in FX.New do
+			T.ok(string.match(new.Effect, "^Esteira_%a+$") ~= nil, "o nome do efeito do dono da " .. n)
+			local alive = 0
+			for label, row in new.Movers do
+				local name = n .. " " .. label
+				T.near(row.Axis[1] ^ 2 + row.Axis[2] ^ 2 + row.Axis[3] ^ 2, 1, 1e-6)
+				T.ok((row.Spin or row.Swing or row.Slide or row.Hop) ~= nil, name .. " não faz nada")
+				local most, turned = { 0, 0 }, { 0, 0 }
+				for k, live in { 0, 1 } do
+					local a0, s0 = Look.Pose(row, 0, live)
+					for step = 0, 600 do
+						local angle, slide = Look.Pose(row, step / 60, live)
+						if row.Spin then
+							turned[k] = math.max(turned[k], math.abs(angle - a0))
+						else
+							turned[k] = math.max(turned[k], math.abs(angle - a0))
+							T.ok(math.abs(angle) <= math.rad(row.Swing or 0) + 1e-6, name .. " gira demais")
+						end
+						most[k] = math.max(most[k], math.abs(slide - s0))
+						T.ok(math.abs(slide) <= (row.Slide or 0) + math.abs(row.Hop or 0) + 1e-6, name .. " anda demais")
+					end
+				end
+				T.ok(turned[1] > 0.01 or most[1] > 0.01, name .. " parada")
+				T.ok(turned[2] >= turned[1] - 1e-6 and most[2] >= most[1] - 1e-6, name .. " mexe menos correndo")
+				alive += 1
+			end
+			T.ok(alive >= 3, "a esteira " .. n .. " tem " .. alive .. " peças vivas")
+			for _, puff in new.Puffs do
+				T.ok(FX.Kinds[puff[1]] ~= nil and #puff[2] == 3, "partícula sem jeito na " .. n)
+				T.ok(puff[3] >= 0 and puff[4] > puff[3] and puff[4] <= 20, "mais partículas correndo, e nunca muitas (celular)")
+			end
+			local loose = 0
+			for _, row in new.Loose do
+				loose += row.N
+				T.ok(row.Calm >= 0 and row.Calm <= row.N, "peças soltas da " .. n)
+				for i = 1, row.N do
+					for step = 0, 200 do
+						local x, y, z, gone = Look.Loose(row, i, step * 0.037)
+						T.ok(gone >= 0 and gone <= 1, "transparência")
+						-- perto da esteira e fora de quem corre (a lona, até a altura de uma pessoa), menos o que já sumiu
+						T.ok(math.abs(x) < 14 and y > -6 and y < 18 and math.abs(z) < 11, "peça solta longe: " .. n .. " " .. x .. " " .. y .. " " .. z)
+					end
+				end
+			end
+			T.ok(loose <= 16, "no máximo 16 peças soltas por esteira")
 		end
 	end)
 

@@ -66,11 +66,12 @@ local ok, err = pcall(function()
 	other.Name, other.Parent = "Plot2", plots
 	local theirs = treadmill(other, 2, CFrame.new(-30, 0, 30), 60, 3)
 	-- o modelo da esteira de agora: só as peças que se mexem importam aqui
-	local function skin(stage, kinds)
+	local function skin(stage, kinds, new)
 		for _, c in mine:GetChildren() do if c:GetAttribute("Stage") then c:Destroy() end end
 		local m = Instance.new("Model")
 		m.Name = "Esteira" .. stage
 		m:SetAttribute("Stage", stage)
+		if new then m:SetAttribute("Model3D", "EsteiraNova" .. stage) end
 		for i, kind in kinds do
 			local p = Instance.new("Part")
 			p.Name, p.Anchored, p.Size, p.CFrame, p.Parent = kind .. "_FF0000_Neon", true, Vector3.one, frame * CFrame.new(-8, 4 + i, 1.5), m
@@ -88,7 +89,11 @@ local ok, err = pcall(function()
 	local fxFolder = Instance.new("Folder")
 	fxFolder.Name, fxFolder.Parent = "FXCheck", Workspace
 	local sounds = {}
-	_G.Tela.FX = { Folder = function() return fxFolder end, Sound = function(name) table.insert(sounds, name) end, Play = function() end }
+	local asked, bursts = {}, 0
+	_G.Tela.FX = {
+		Folder = function() return fxFolder end, Sound = function(name) table.insert(sounds, name) end, Play = function() end,
+		Template = function(name) table.insert(asked, name) return false end, Puff = function() bursts += 1 end,
+	}
 	local humanoid = Instance.new("Humanoid")
 	humanoid.Parent = body
 	local onBelt = belt.CFrame * CFrame.new(0.8, belt.Size.Y / 2 + 3, 0.5) -- de lado para o painel, fora do meio
@@ -234,7 +239,86 @@ local ok, err = pcall(function()
 	r.spins = (gira.Position - g).Magnitude > 0.05 and math.abs(ray(gira.Position) - ray(g)) < 0.05 and math.abs(gira.Position.Y - g.Y) < 0.01
 	r.bobs = math.abs(sobe.Position.Y - s.Y) > 0.005
 	r.burns = fogo.Transparency < 0.6
+	r.asked, r.bursts = table.concat(asked, ","), bursts
 	task.wait(S.NewTime)
+
+	-- 5b) as esteiras refeitas, uma por uma (de mentira: só as peças que mexem): cada peça mexe com ela parada, e mais com alguém correndo;
+	-- partículas e peças soltas em volta; e o efeito do dono (VFX/Esteira_<nome>) entra no lugar das nossas
+	r.remade, r.remadeBad = 0, {}
+	local function remade(stage)
+		local kinds = {}
+		for kind in S.New[stage].Movers do table.insert(kinds, kind) end
+		local model = skin(stage, kinds, true)
+		local parts = model:GetChildren()
+		local home = {}
+		for i, p in parts do home[i] = p.CFrame end
+		task.wait(S.Scan + 0.1)
+		local extra
+		for _, view in fxFolder:GetChildren() do extra = extra or view:FindFirstChild("Extra") end
+		-- quanto cada peça sai do lugar em `n` quadros
+		local function moved(n)
+			local most = {}
+			for _ = 1, n do
+				frames(1)
+				for i, p in parts do
+					most[i] = math.max(most[i] or 0, (p.Position - home[i].Position).Magnitude + p.CFrame.LookVector:Angle(home[i].LookVector) + p.CFrame.UpVector:Angle(home[i].UpVector))
+				end
+			end
+			return most
+		end
+		return parts, extra, moved
+	end
+	local function rates(extra) local sum = 0 for _, d in extra:GetDescendants() do if d:IsA("ParticleEmitter") then sum += d.Rate end end return sum end
+	for stage, new in S.New do
+		root.CFrame = away
+		frames(3)
+		local parts, extra, moved = remade(stage)
+		if not extra then
+			table.insert(r.remadeBad, stage .. " sem efeito")
+			continue
+		end
+		local calm, calmRate = moved(70), rates(extra)
+		root.CFrame = onBelt
+		frames(30)
+		task.wait(S.Scan + 0.1)
+		local run, runRate = moved(70), rates(extra)
+		for i, p in parts do
+			if calm[i] < 0.004 then table.insert(r.remadeBad, stage .. " " .. p.Name .. " parada") end
+			if run[i] < calm[i] * 0.8 then table.insert(r.remadeBad, stage .. " " .. p.Name .. " menos viva correndo") end
+			r.remade += 1
+		end
+		if not (runRate > calmRate) then table.insert(r.remadeBad, stage .. " partículas " .. calmRate .. " > " .. runRate) end
+		local loose, seen = 0, 0
+		for _, p in extra:GetChildren() do if p.Name ~= "Puff" then loose += 1 if p.Transparency < 1 then seen += 1 end end end
+		local want = 0
+		for _, row in new.Loose do want += row.N end
+		if loose ~= want or (want > 0 and seen == 0) then table.insert(r.remadeBad, stage .. " soltas " .. loose .. "/" .. seen .. " de " .. want) end
+	end
+	local shelf = game:GetService("ReplicatedStorage")
+	local vfx = shelf:FindFirstChild("VFX") or Instance.new("Folder")
+	vfx.Name, vfx.Parent = "VFX", shelf
+	local own = Instance.new("Model")
+	own.Name = S.New[5].Effect
+	local middle = Instance.new("Part")
+	middle.Name, middle.Size, middle.Transparency, middle.Parent = "Meio", Vector3.one, 1, own
+	own.PrimaryPart = middle
+	Instance.new("ParticleEmitter").Parent = middle
+	own.Parent = vfx
+	root.CFrame = away
+	frames(3)
+	local _, extra = remade(5)
+	local mark = extra and extra:FindFirstChild(own.Name)
+	local emitter = mark and mark:FindFirstChildWhichIsA("ParticleEmitter", true)
+	r.ownIdle = emitter ~= nil and emitter.Enabled == false and extra:FindFirstChild("Puff") == nil and (mark.Meio.Position - frame.Position).Magnitude < 0.01
+	root.CFrame = onBelt
+	frames(3)
+	task.wait(S.Scan + 0.1)
+	r.ownRuns = emitter ~= nil and emitter.Enabled
+	own:Destroy()
+	spinner = skin(5, { "Gira", "Fogo", "Sobe" })
+	fogo = spinner:FindFirstChild("Fogo_FF0000_Neon")
+	task.wait(S.Scan + 0.1)
+	frames(3)
 
 	-- 6) andando de lado ou para trás a lona solta, o servidor sabe e o boneco gira livre; soltou ainda em cima, corre de novo
 	local sideways = belt.CFrame.LookVector
@@ -371,6 +455,9 @@ def check(result):
     row(get("new") == "ESTEIRA NEON!" and "Esteira nova" in str(get("newSub")) and get("renamed"), f"a esteira nova tem o letreiro dela ({get('new')} | {get('newSub')})")
     row(get("sounds") == "LevelUp,Legendary", f"os sons pedidos ({get('sounds')})")
     row(get("spins") and get("bobs") and get("burns"), f"as peças se mexem: gira no eixo {get('spins')}, sobe {get('bobs')}, fogo {get('burns')}")
+    row(get("asked") == "EsteiraNivel,EsteiraTroca" and (get("bursts") or 0) >= 6, f"subir de nível: primeiro o efeito do dono, se existir, e senão o nosso ({get('asked')}, {get('bursts')} punhados)")
+    row((get("remade") or 0) >= 15 and not get("remadeBad"), f"nas esteiras refeitas cada peça mexe parada, e mais correndo ({get('remade')} peças) {get('remadeBad') or ''}")
+    row(get("ownIdle") and get("ownRuns"), "o efeito do dono entra no lugar do nosso, no meio da esteira, e só liga com alguém correndo")
     row(get("stops") and get("back") and get("fireOff"), "andando para o lado ou para trás a lona solta, o fogo apaga e o servidor é avisado")
     row(get("again") and get("hint") == "SOLTE O CONTROLE E CORRA!", f"soltou ainda em cima, corre de novo ({get('hint')})")
     row(get("hop"), f"pular sai da esteira, com um pulo para o lado ({get('hopSide')})")
