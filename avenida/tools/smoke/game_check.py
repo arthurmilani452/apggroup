@@ -9,7 +9,7 @@ Teste de fumaça do jogo inteiro num servidor do Roblox de verdade (Open Cloud, 
 São execuções separadas, uma depois da outra (o script tem limite de 1 MiB no Open Cloud): a corrida das conferências (tudo
 abaixo, menos os specs; do Shared vai só o que o servidor usa) e a dos specs (o Shared inteiro, os módulos do Game que os specs usam, os próprios specs e os arquivos de
 t.readFile; todo *_spec.luau novo sem "@lune/" entra sozinho), que se divide em mais de uma quando não cabe. Os scripts vão sem
-comentários nem recuo (slim). Cada um é medido antes de enviar: acima de SIZE_LIMIT (1.000.000 bytes) falha na hora, dizendo qual
+comentários nem recuo (slim). Cada um é medido antes de enviar: acima de SIZE_LIMIT, ou de SENT_LIMIT já compactado, falha na hora, dizendo qual
 corrida; o tamanho de cada um sai em uma linha. O total final soma todas e a saída é 1 se qualquer uma falhar ou não completar.
 
 A sessão roda a versão PUBLICADA do lugar (uma versão antiga, que já tem o mapa: Map, Plots, Zones, Shops) e NÃO roda
@@ -163,7 +163,9 @@ def default_data():
 # da sessão os lê do texto embutido, sem embutir duas vezes (o script tem limite de 1 MiB na Luau Execution)
 SHARED_PREFIX = "avenida/src/ReplicatedStorage/Shared/"
 GAME_PREFIX = "avenida/src/ServerScriptService/Game/"
-SIZE_LIMIT = 1_000_000  # bytes; o limite do Open Cloud é 1_048_576, a margem é de propósito
+SIZE_LIMIT = 2_400_000  # bytes de um script como ele é; ele vai compactado (luau_exec.pack, perto de um terço)
+SENT_LIMIT = 1_000_000  # bytes do que vai pela rede; o limite do Open Cloud é 1_048_576, a margem é de propósito
+SPECS_LIMIT = 1_700_000  # bytes de uma corrida de specs: acima disto eles se dividem, para cada corrida acabar logo
 
 
 def spec_texts():
@@ -2629,12 +2631,12 @@ def specs_script(group):
 
 
 def build_specs_scripts():
-    """As corridas dos specs, com todo spec sem Lune (um novo entra sozinho): uma só ou, se não couber em SIZE_LIMIT, quantas forem
+    """As corridas dos specs, com todo spec sem Lune (um novo entra sozinho): uma só ou, se não couber em SPECS_LIMIT, quantas forem
     precisas, com os specs maiores espalhados entre elas."""
     everyone = sorted(spec_texts(), key=lambda item: -len(item[1]))
     for parts in range(1, 7):
         scripts = [specs_script(sorted(everyone[k::parts])) for k in range(parts)]
-        if max(len(text.encode("utf-8")) for text in scripts) < SIZE_LIMIT:
+        if max(len(text.encode("utf-8")) for text in scripts) < SPECS_LIMIT:
             break
     return scripts
 
@@ -3159,12 +3161,12 @@ def check_specs(result):
 
 
 def sized(scripts):
-    """[(nome, script)] -> (linhas com o tamanho de cada um, nomes dos que passam de SIZE_LIMIT)."""
+    """[(nome, script)] -> (linhas com o tamanho de cada um, nomes dos que passam de SIZE_LIMIT, ou de SENT_LIMIT já compactados)."""
     lines, over = [], []
     for name, script in scripts:
-        size = len(script.encode("utf-8"))
-        lines.append(f"info  script da corrida {name}: {size} bytes de {SIZE_LIMIT} (limite do Open Cloud: 1048576)")
-        if size > SIZE_LIMIT:
+        size, sent = len(script.encode("utf-8")), len(luau_exec.pack(script).encode("utf-8"))
+        lines.append(f"info  script da corrida {name}: {size} bytes, vão {sent} de {SENT_LIMIT} (limite do Open Cloud: 1048576)")
+        if size > SIZE_LIMIT or sent > SENT_LIMIT:
             over.append((name, size))
     return lines, over
 
