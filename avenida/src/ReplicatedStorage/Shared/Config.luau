@@ -1275,8 +1275,8 @@ Config.UI = {
 	Store = {
 		W = 900, H = 600, TallH = 900, BigW = 1040, BigH = 690, BigTallH = 1130, NarrowW = 800, Gap = 12, CardStep = 0.06, Spin = 0.9,
 		CardH = 318, PicY = 28, ButtonH = 54, Hang = 20, CardArt = 0.8, NoteY = 32, -- Hang: quanto o botão passa do pé da cartela; NoteY: o aviso na base
-		TabW = 250, TabH = 46, Hero = 0.37, HeroTall = 372, SmallH = 162, SmallTallH = 200, SmallButtonH = 48, SmallHang = 12, SmallArt = 0.52, SmallPic = 0.44,
-		StageW = 300, StageTall = 330, TileH = 78, RowH = 66,
+		TabW = 250, TabH = 46, Hero = 0.37, HeroTall = 372, SmallH = 162, SmallTallH = 200, SmallButtonH = 48, SmallHang = 12, SmallArt = 0.52, SmallPic = 0.42, SmallWords = 52,
+		StageW = 300, StageTall = 330, TileH = 96, RowH = 86, TagW = 92, TagH = 34, -- a lista: a altura de cada uma (duas por linha; uma por linha) e a plaquinha do preço
 		SwapEvery = 1.6, LookEvery = 3.2, -- no cartão, o skate troca de estilo a cada tantos s; o boneco, de roupa, dança ou rastro
 		Plates = {
 			Vip = "#8A4BFF", Skate = "#2FA8FF", Party = "#FF8A1F", Private = "#35B862", Kit = "#FF4F7B", Money = "#1FA85A", Train = "#2F7BFF", Turbo = "#FF7A1F",
@@ -1284,9 +1284,10 @@ Config.UI = {
 		},
 	},
 	-- a roda de danças: o tamanho dela, de cada plaquinha (W x H) e do meio; em pé ou baixinha, encolhe até caber
-	Dance = { Size = 620, W = 176, H = 150, Mid = 168, Radius = 228, Doll = 1.12 },
-	-- o cartão pequeno do lado: a oferta na hora certa e o "Provando" (StoreOffer). Y: a altura do meio dele na tela
-	Offer = { W = 322, H = 236, TryH = 190, Y = 0.43, Margin = 14, Pic = 104, ButtonH = 54, Close = 84, Cross = 56 },
+	Dance = { Size = 620, W = 190, H = 150, Mid = 178, Radius = 228, Doll = 1.12 },
+	-- o cartão pequeno do lado: a oferta na hora certa e o "Provando" (StoreOffer; o lugar, OfferRules.Spot). Y: a altura do meio dele na tela; no
+	-- celular deitado, Body é a metade do boneco (o meio da tela é dele) e Gap a folga até os botões do alto
+	Offer = { W = 340, H = 236, TryH = 190, Y = 0.43, Margin = 26, Body = 62, Gap = 5, Pic = 112, ButtonH = 54, Close = 84, Cross = 56, HideW = 310, HideH = 40, HideY = 16 },
 	Settings = { W = 720, H = 574, RowH = 92, RowGap = 12, Icon = 68, SwitchW = 116, SwitchH = 52, ButtonH = 62 }, -- painel de Ajustes (4 linhas: gráficos, som, setas e movimento; embaixo, o botão da opinião)
 	-- os Golpes: o mural com a foto de cada loja. Em pé (mais estreito que NarrowW) cabem duas por linha
 	Phone = { W = 900, H = 560, TallH = 1180, NarrowW = 800, Cols = 4, NarrowCols = 2, Photo = 0.76, NarrowPhoto = 1.06, Gap = 8, CardStep = 0.03, Tick = 0.5 },

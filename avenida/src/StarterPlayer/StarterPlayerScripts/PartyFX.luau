@@ -39,7 +39,7 @@ end
 local function banner(parent: Instance, name: string)
 	local title, fade = UI.burst(parent, "PartyTitle", Locale.T("PARTY_TITLE"), 74, 0.27)
 	local by = UI.create("Frame", {
-		Name = "PartyBy", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.27, 0), Size = UDim2.fromOffset(440, 50), BackgroundColor3 = C.Action, Skin = {}, Parent = parent,
+		Name = "PartyBy", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.27, 0), Size = UDim2.fromOffset(480, 50), BackgroundColor3 = C.Action, Skin = {}, Parent = parent,
 	}, { UI.corner(16), UI.border(C.Ink, 4) })
 	UI.label({
 		Name = "Text", Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, -32, 1, -12), Text = Locale.T("PARTY_BY", { name = name }), TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 2, Parent = by,

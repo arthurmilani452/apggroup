@@ -699,6 +699,38 @@ Para quem é novo: velocidade 30 até a primeira entrega e 20 notas no chão, da
 - **Conferido no servidor do Roblox:** o turbo ligando e desligando, as notas pagas uma vez só, o pulo de lugar, a porta, a abertura, as telas (pílula e TURBO sem encostar em nada) e os 140 lugares das notas no mapa, nas sete bases. O `comeco_check.py` roda o começo inteiro, com o servidor e a tela ligados um no outro.
 - **Não conferido:** nenhum jogador de verdade correu a trilha; ninguém ouviu o som das notas; nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido.
 
+## Loja de Robux nova (24/12/2026, no código, fechada: os itens novos estão sem ID e não aparecem)
+
+O dono disse que VIP, Skate e Festa são difíceis de vender e pediu para vender velocidade e dinheiro. Os preços são propostas: quem aprova e cria no Roblox é o dono.
+
+| Item | Robux | Tipo | O que dá |
+|---|---|---|---|
+| DINHEIRO 2x | 199 | passe | dobra o que rouba e o que a máquina imprime, para sempre |
+| TREINO 2x | 149 | passe | a esteira enche em dobro, para sempre |
+| TURBO 2x | 29 | produto | corre em dobro por 10 minutos; com o malote nas costas, a velocidade normal |
+| KIT DO LADRÃO | 79 | passe | Ninja da Laje, rabiola, dança do pombo e um TURBO (separado, 186) |
+| VOVÓ DO CRIME, NINJA DA LAJE, VIRA-LATA CARAMELO | 69 cada | passe | fantasia por cima do boneco da pessoa |
+| BRITADEIRA, SANFONEIRO, POMBO DE PRAÇA, BONECO DE POSTO | 49 cada, 129 as quatro | passe | danças da roda (VENTILADOR e VARAL são de graça) |
+| RABIOLA, TROCO VOANDO | 39 cada | passe | rastro de quem corre |
+| VIP (já existe) | 149 | passe | agora também +25% de dinheiro e a dança DONO DA RUA |
+| SKATE (já existe) | 99 | passe | agora o skate do jogo vem junto |
+| FESTA 2x (já existe) | 49 | produto | agora são 5 minutos de dinheiro em dobro para o servidor inteiro, com o nome de quem deu |
+
+- **Decisão X1: item sem ID não existe.** Com `Id = 0` no `Config.Store`, o item não aparece na loja, na roda, na oferta nem na conta do servidor. As três melhorias (VIP, Skate e Festa) valem para quem já comprou assim que esta versão subir.
+- **Decisão X2: dinheiro em dobro é uma conta do servidor** (`Game/Bonus`): roubo e máquina. Missões, carimbos, Natal e o dinheiro do cofre de outro jogador ficam de fora. VIP e DINHEIRO 2x se multiplicam (2,5 vezes), com o teto do `Config.Bonus.Max`.
+- **Decisão X3: o cofre que encheu com a pessoa fora também dobra.** Quando o Roblox confirma o passe na entrada, o servidor refaz a conta e põe só a diferença, uma vez.
+- **Decisão X4: o TURBO nunca vale com o malote.** Fugir em dobro estragaria a polícia. A tela diz isso antes da compra. Enquanto a pessoa carrega, o relógio do turbo para e fica cinza; o tempo que resta fica no save. O relógio ("2x 9:41") fica ao lado da velocidade; o da festa ("2x 4:31"), no saco de dinheiro.
+- **Decisão X5: a pessoa experimenta antes.** PROVAR põe a roupa, a dança ou o rastro no boneco dela por 12 s, só na tela dela; o servidor não participa e nada fica com ela.
+- **Decisão X6: a oferta é um cartão pequeno do lado.** No computador, na televisão e no tablet, fica à direita; no celular, à esquerda e embaixo dos botões, porque à direita ficam ATACAR, as ferramentas de fuga e o pulo (deitado, encostado no boneco, longe do dedão que anda). A conta do lugar é `OfferRules.Spot`, testada em 14 tamanhos de tela: nunca em cima de botão, do dinheiro ou do cartão da rota. O botão do preço só vale 0,7 s depois que o cartão chega: quem já estava tocando ali não abre a compra sem querer. Aparece depois de uma entrega boa (DINHEIRO 2x ou VIP), depois de 150 s correndo na esteira (TREINO 2x) ou de 12 s parado na base (kit, turbo, fantasia, festa). Nunca nos primeiros 4 minutos, no tutorial, em perseguição, com o malote, na hora do hacker, em cena ou com painel aberto. No máximo uma a cada 5 minutos, duas do mesmo item por entrada, e nunca o que a pessoa já tem. Fecha no X, some em 14 s, e "não mostrar mais hoje" vale até a meia-noite de Brasília (fica no save).
+- **Decisão X7: sem contador falso, sem susto e sem caixa surpresa.** Tem criança jogando. Todo cartão diz o que dá, por quanto tempo e o preço em Robux, que é o que o Roblox responde (o do `Config` só enquanto ele não responde).
+- **Decisão X8: a loja tem duas páginas**, "GANHAR MAIS" e "ESTILO", com o boneco da própria pessoa dançando ou vestido na cartela. Com até quatro cartelas à venda, as abas somem: hoje são três. A cartela do Skate abre a escolha dos estilos (VER) e a compra fica lá dentro.
+- **Decisão X9: a roupa é por cima.** As 11 peças das fantasias (`art/blender/Fantasias.py`) são soldadas nas partes do corpo, não colidem, não pesam e não cobrem o malote. Enquanto não têm ID, saem em peças do Roblox (`Shared/Costume`). Vale para corpo R15 e R6.
+- **Recibo e reembolso:** cada recibo vale uma vez (o número fica no save); o item sai de quem pediu reembolso, porque a posse é sempre a resposta do Roblox na entrada. Quem perdeu o passe da fantasia que vestia fica sem ela.
+- **Campos novos no save** (`Store`), todos com padrão: `Turbo`, `Outfit`, `Trail`, `Quiet`, `Kit`. Save antigo abre igual.
+- **Conferido no servidor do Roblox:** `tools/smoke/loja_check.py` (40 pontos: a loja de hoje, a loja cheia com IDs de mentira só no teste, a prova, a roda, a oferta em cada momento, o cartão em seis telas).
+- **Falta, com o sim do dono:** enviar as 11 peças e o ícone `danca` ao Roblox; criar os 13 passes e o produto do TURBO; pôr os números no `Config.Store`; publicar. Trocar o nome e a descrição do VIP, do Skate e da Festa na página do Roblox, que ainda dizem o que eles davam antes.
+- **Não conferido:** nenhuma compra de verdade foi feita; ninguém viu a loja num celular de verdade; nada foi visto no Studio; o desempenho com muita gente fantasiada não foi medido.
+
 ## Um caminho mais comprido (24/12/2026, espera o sim do dono)
 
 O dono: "o jogo não pode ser fácil de zerar". Pela conta (um simulador de um jogador sozinho, não medido com gente de verdade), a máquina chegava ao nível 10 em 25 minutos e a base ficava completa em 1h20.
