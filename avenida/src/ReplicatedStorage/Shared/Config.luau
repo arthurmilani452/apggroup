@@ -1110,6 +1110,82 @@ Config.Treadmill = {
 }
 
 ---------------------------------------------------------------------
+-- COFRE DA NOITE (Shared/NightRules, Game/NightVault, StarterPlayerScripts/NightCard)
+---------------------------------------------------------------------
+-- Com a pessoa fora, o cofre da base enche até o limite da casa e para. O tempo que sobra junta à parte por até Hours horas, a Share da renda
+-- da máquina: 8 h × 0,05 = 24 minutos da máquina por noite inteira. Abaixo de MinMinutes contados, nada (não vale um cartão). Vai para a
+-- carteira, com o botão do cartão; quem invade a casa não o alcança. Não se compra com Robux
+Config.NightVault = {
+	Hours = 8,
+	Share = 0.05,
+	MinMinutes = 20,
+	Rate = 2, -- pedidos de pegar por segundo por jogador
+	Event = "cofre_da_noite", -- Analytics: valor = quanto pegou; horas = quantas contaram
+	Breath = 1, -- s: a tela livre por este tempo antes de o cartão abrir. Menos que o cartão de carimbos (Missions, 1,5 s): com os dois na fila, a noite vem antes
+	Show = 2.6, -- s: a noite passando no cartão, até o botão
+}
+
+---------------------------------------------------------------------
+-- ESTANTE DE TROFÉUS (Shared/TrophyRules, Game/Trophies, StarterPlayerScripts/TrophyShelf e ShelfPanel)
+---------------------------------------------------------------------
+-- Cada item de vitrine entregue pela primeira vez fica em miniatura na estante da base, uma prateleira por zona. A prateleira completa vira
+-- chique, ganha o enfeite dela e paga Prize uma vez na vida: o caixa da loja grande da zona, fora do bônus. Tudo completo: a estante de ouro
+Config.Trophies = {
+	At = { 9.7, -0.15 }, -- com a casa por dentro desligada (Config.Home.On): no terreno (de lado, para a rua), à direita da porta. Ligada, no salão
+	Tops = { 0.62, 2.22, 3.82, 5.42, 7.02 }, Step = 0.36, -- o tampo de cada prateleira e o degrau da fila de trás (art/blender/Estante.py)
+	Front = 0.5, Back = -0.48, Mini = { 1.16, 1.06, 0.9 }, -- as duas filas (z) e o tamanho máximo da miniatura
+	Body = { -3.45, 3.45, -1.1, 0.95, 8.6 }, -- a caixa que não deixa atravessar: { X0, X1, Z0, Z1, Top }
+	Board = { 0, 9.17, 1.02, 4.3, 1 }, -- a placa pintada à mão: o meio (x, y, z), a largura e a altura
+	Prize = { 60, 300, 1500, 8000, 40000 },
+	Event = "trofeu", EventZone = "estante_zona", -- Analytics: item e zona; valor da zona = o prêmio
+	Gold = { 255, 197, 61 }, Shade = { 58, 48, 92 }, -- os pés da estante completa e a sombra dos que faltam (só o dono vê); o ouro dos troféus é o das vitrines (ShineRules)
+	-- a tela (TrophyShelf): as miniaturas só nas estantes perto da câmera (as Max mais próximas), PerFrame por quadro; com gráficos leves só na própria
+	-- base e sem as sombras. MineFar: a própria, que se vê do portão na hora da entrega; ShadeFar: as sombras do que falta
+	Far = 46, MineFar = 74, LowFar = 40, ShadeFar = 30, Keep = 8, Max = 3, Scan = 0.35, PerFrame = 5, Hue = 0.16,
+	Fly = 1.05, FlyHigh = 5, Land = 0.42, Wait = 25, Next = 0.22, -- s: o troféu novo voa do dono até a estante e quica no tampo; Wait: espera a volta de câmera da primeira
+	-- entrega; Next: entre um e outro, quando chegam vários
+	Wall = 3, -- studs: quem está até tanto para fora da parede do salão (a câmera) ainda vê a estante dele
+	Light = { At = { 0, 6.2, 4.2 }, Color = { 255, 208, 140 }, Range = 16, Brightness = 1.4 }, -- uma só, na frente da estante: as cinco fileiras aparecem de noite
+	Burst = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 40, Life = 0.8, Speed = 13, Spread = 70, Size = { 0.6, 0 }, Alpha = 0, Color = { 255, 214, 90 }, Glow = 1, Rise = -14, Drag = 2 },
+}
+
+---------------------------------------------------------------------
+-- FICHA LIMPA, o renascer (Shared/RebirthRules, Game/Rebirth, StarterPlayerScripts/RebirthPanel e GoldLook)
+---------------------------------------------------------------------
+-- Quem já comprou tudo que a base vende (Need) e juntou Price[vez] pode limpar a ficha: dinheiro, casa, cercado, máquina, travas e armas voltam
+-- ao começo. Em troca, a cada vez, +Bonus para sempre no que rouba e no que a máquina rende, e mais uma peça de ouro no corpo, que todos veem.
+-- DESLIGADA até o dono aprovar as regras: com Enabled = false nada disto aparece e ninguém ganha bônus
+Config.Rebirth = {
+	Enabled = false,
+	Max = 5,
+	Price = { 1000000, 4000000, 12000000, 25000000, 50000000 },
+	Need = { House = 4, Fence = 3, Farm = 10 },
+	Bonus = 0.25,
+	Hold = 2, Slack = 0.7, Ask = 12, -- s segurando o carimbo; o servidor aceita a partir de Hold x Slack (a rede atrasa o começo) e até Ask
+	Rate = 3, -- pedidos por segundo por jogador
+	Event = "ficha_limpa", -- Analytics: valor = quantas vezes já limpou
+	-- as peças de ouro, uma por vez, por cima do personagem: o modelo (art/blender/Ouros.py), o membro do R15 em que encosta, o ponto da Pivot no
+	-- frame dele e o tamanho do membro no R15 padrão (a peça acompanha o tamanho do boneco de cada um)
+	Pieces = {
+		{ { Model = "OuroCordao", Part = "UpperTorso", At = { 0, 0.8, 0 }, Size = { 2, 1.6, 1 } } },
+		{ { Model = "OuroPochete", Part = "LowerTorso", At = { 0, 0, -0.5 }, Size = { 2, 0.4, 1 } } },
+		{ { Model = "OuroOculos", Part = "Head", At = { 0, 0.12, -0.6 }, Size = { 1.2, 1.2, 1.2 } } },
+		{ { Model = "OuroChinelo", Part = "LeftFoot", At = { 0, -0.15, 0 }, Size = { 1, 0.3, 1 } }, { Model = "OuroChinelo", Part = "RightFoot", At = { 0, -0.15, 0 }, Size = { 1, 0.3, 1 } } },
+		{ { Model = "OuroCaramelo", Part = "UpperTorso", At = { -1, 0.8, 0 }, Size = { 2, 1.6, 1 } } },
+	},
+	-- a tela (GoldLook): só nos Max jogadores mais perto da câmera (LowMax com gráficos leves), a até Far studs
+	Look = {
+		Far = 90, Keep = 10, Max = 8, LowMax = 3, Scan = 0.6, Gold = { 255, 197, 61 }, Shine = { Every = 2.6, Count = 5 },
+		-- o carimbo gigante que cai do céu em cima de quem limpou: studs e segundos. Settle: espera o servidor levar a pessoa para a frente da base;
+		-- Wait: na própria tela, espera a festa do painel; Print: o FICHA LIMPA no chão
+		Stamp = {
+			Scale = 3.4, High = 70, Fall = 0.34, Stay = 0.55, Rise = 0.5, Settle = 0.4, Wait = 8, Print = 5,
+			Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.8, Speed = 16, Spread = 24, Size = { 1.2, 3.6 }, Alpha = 0.35, Color = { 246, 234, 208 }, Glow = 0.1, Rise = 2, Drag = 4 },
+		},
+	},
+}
+
+---------------------------------------------------------------------
 -- ZONAS E VISUAL (GDD 13.1, 13.2)
 ---------------------------------------------------------------------
 -- Cores em {r, g, b} (0-255). Light = luz da zona (transição de 1,5 s na tela do jogador)
@@ -1270,7 +1346,7 @@ Config.UI = {
 	},
 	-- cartão da entrega: o número conta (Count), os prêmios pulam um a um (Step) e ele some em Life s (ou no toque). Settle: espera o
 	-- aviso de primeira entrega; OrbitGrace: e a volta de câmera dela começar
-	Delivery = { W = 640, HeadH = 146, Tile = 104, NameH = 32, Gap = 14, Pad = 14, BurstW = 336, PartsColor = "#56609A", Count = 0.5, Step = 0.14, Life = 4.4, Settle = 0.1, OrbitGrace = 0.7 },
+	Delivery = { W = 640, HeadH = 146, PlankH = 50, Tile = 104, NameH = 32, Gap = 14, Pad = 14, BurstW = 336, PartsColor = "#56609A", Count = 0.5, Step = 0.14, Life = 4.4, Settle = 0.1, OrbitGrace = 0.7 },
 	TopInset = 58, -- a barra do Roblox ocupa ~58 px no topo
 	Scale = { Min = 0.55, Max = 1.25, RefW = 1280, RefH = 720, SkipMul = 1.8 }, -- UIScale automático (celular/PC); SkipMul: o botão Pular (46 de altura) fica com 46 x 0,55 x 1,8 = 45 pt no celular 844 x 390
 	-- a tela do jogo, sem caixas (as contas de cada lugar no Shared/HudLayout). O meio é do jogo: em cima ficam só os botões e um recado por vez;
@@ -1372,6 +1448,10 @@ Config.UI = {
 	Phone = { W = 900, H = 560, TallH = 1180, NarrowW = 800, Cols = 4, NarrowCols = 2, Photo = 0.76, NarrowPhoto = 1.06, Gap = 8, CardStep = 0.03, Tick = 0.5 },
 	-- o álbum da máquina de dinheiro (MintPanel): a escolhida grande (StageW; em pé, StageTall de altura) e as 15 figurinhas. Cell: o quadrado de cada uma na toy_maquinas
 	Mint = { W = 900, H = 560, TallH = 1120, NarrowW = 800, Cell = 256, Cols = 5, NarrowCols = 3, StageW = 290, StageTall = 380, Gap = 10, ButtonH = 58, TileMin = 96 },
+	-- a coleção (ShelfPanel): uma prateleira por loja, com o retrato da loja na ponta. Cell e Cols: os quadros da toy_trofeus; Board: a faixa de cada zona nas toy_prateleira_*
+	Shelf = { W = 900, H = 580, TallH = 1140, NarrowW = 800, Cell = 146, Cols = 7, Board = { 1024, 202 }, BoardEdge = 20, Top = 18, TabH = 58, Gap = 8, FootH = 46, FootTall = 84, Tag = 30, TagTall = 50, LetterW = 13, CardStep = 0.035 },
+	-- a ficha limpa (RebirthPanel): a foto com a fila das cinco peças de um lado; do outro, o que vai, o que fica e o que ganha; embaixo o carimbo
+	Rebirth = { W = 900, H = 640, TallH = 980, NarrowW = 800, Cell = 256, Gap = 8, Photo = 262, PhotoH = 291, Slot = 48, FootH = 74, FootTall = 150, Icon = 58, Step = 0.07 },
 	Feedback = { W = 680, H = 612, Face = 148, BalloonH = 108, StarSize = 118, StarGap = 6, BoxH = 126, ButtonH = 62 }, -- painel de Opinião (o ladrãozinho que pergunta, estrelas, texto, Enviar)
 	-- celular: todo botão (painéis, abas, X, Base, Ajustes) pega o toque numa área de pelo menos MinPx px na tela,
 	-- já com o UIScale (a área invisível cresce em volta do botão; o desenho não muda)
@@ -2161,6 +2241,7 @@ Config.Models = {
 	DiscoNascer = 97695206098201,
 	Distintivo = 88950260781278,
 	Escada = 81925181507601,
+	Estante = 0, -- a estante de troféus da base: ainda não foi enviada (sem ela, o PlotBuilder monta as tábuas)
 	EstanteBrinquedos = 81011224543869,
 	EstatuaMascote = 112094876459089,
 	Esteira = 106987007715027,
@@ -2293,6 +2374,13 @@ Config.Models = {
 	Oculos = 79206441906222,
 	Operario = 111638520973929,
 	Ossada = 115154440067911,
+	-- as peças de ouro da ficha limpa e o carimbo: ainda não foram enviados (sem eles, a GoldLook veste formas simples)
+	OuroCaramelo = 0,
+	OuroCarimbo = 0,
+	OuroChinelo = 0,
+	OuroCordao = 0,
+	OuroOculos = 0,
+	OuroPochete = 0,
 	Outdoor = 84183645641064,
 	PainelRanking = 127986210553781,
 	PalmeiraImperial = 117403570490872,

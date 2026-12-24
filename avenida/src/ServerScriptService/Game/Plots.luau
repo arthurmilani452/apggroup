@@ -14,12 +14,13 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local HomeLayout = require(ReplicatedStorage.Shared.HomeLayout)
 local HomeRules = require(ReplicatedStorage.Shared.HomeRules)
+local TrophyRules = require(ReplicatedStorage.Shared.TrophyRules)
 local Registry = require(script.Parent.Registry)
 local PlotBuilder = require(script.Parent.PlotBuilder)
 
 local Plots = {}
 
-local SIGN_ATTRIBUTES = { "Owner", "OwnerName", "Vault", "Security", "ProtectedUntil", "ShieldUntil", "Alarm" }
+local SIGN_ATTRIBUTES = { "Owner", "OwnerName", "Vault", "Security", "ProtectedUntil", "ShieldUntil", "Alarm", "Trophies" }
 
 local models: { [number]: Model } = {}
 local bounds: { [number]: BasePart } = {}
@@ -208,6 +209,7 @@ function Plots.SetSignAttributes(player: Player)
 	plot:SetAttribute("Security", Formulas.Security(data.Pistons or {}, house.Slots))
 	plot:SetAttribute("ProtectedUntil", tonumber(data.ProtectedUntil) or 0)
 	plot:SetAttribute("ShieldUntil", tonumber(data.ShieldUntil) or 0)
+	plot:SetAttribute("Trophies", TrophyRules.Encode(data.Trophies and data.Trophies.Items)) -- a tela de cada um desenha as miniaturas
 	if plot:GetAttribute("Alarm") == nil then
 		plot:SetAttribute("Alarm", false)
 	end
@@ -272,6 +274,18 @@ function Plots.SkinMint(player: Player)
 		if not ok then
 			warn("[Plots] Home.OnPlot falhou:", err)
 		end
+	end
+end
+
+-- Uma prateleira da estante de troféus ficou completa: refaz só a estante
+function Plots.SkinShelf(player: Player)
+	local plot = Plots.Of(player)
+	local index = indexOf[player]
+	local profile = Registry.Data and Registry.Data.Get(player)
+	local built = plot and plot:FindFirstChild("Built")
+	if plot and index and built and profile then
+		PlotBuilder.SkinShelf(plot, index, built, profile.Data)
+		Plots.SetSignAttributes(player)
 	end
 end
 

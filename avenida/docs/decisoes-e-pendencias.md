@@ -699,6 +699,48 @@ Para quem é novo: velocidade 30 até a primeira entrega e 20 notas no chão, da
 - **Conferido no servidor do Roblox:** o turbo ligando e desligando, as notas pagas uma vez só, o pulo de lugar, a porta, a abertura, as telas (pílula e TURBO sem encostar em nada) e os 140 lugares das notas no mapa, nas sete bases. O `comeco_check.py` roda o começo inteiro, com o servidor e a tela ligados um no outro.
 - **Não conferido:** nenhum jogador de verdade correu a trilha; ninguém ouviu o som das notas; nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido.
 
+## Cofre da noite (24/12/2026, pronto no ramo `base-nova`, ainda não publicado)
+
+Com a pessoa fora, o cofre enche até o limite da casa, como sempre. Depois de cheio, a máquina continua a 5% do ritmo num cofre à parte, por até 8 horas. Os números ficam em `Config.NightVault`; as contas, em `Shared/NightRules`; o servidor, em `Game/NightVault`; o cartão, em `NightCard`; a fila dos cartões, em `ScreenTurn`.
+
+- **Decisão N1: uma noite inteira vale 24 minutos da máquina, em qualquer nível.** O freio é um número só, `Share` (0,05 de 8 horas). A renda sai sempre do `Config.Farm`: se a máquina mudar de preço ou de renda, a noite acompanha sozinha, e nenhum texto ou teste daqui guarda valor em dólar dela.
+- **Decisão N2: o relógio nunca tira nem multiplica dinheiro.** Hora que volta para trás ou salto estranho conta zero ou, no máximo, as 8 horas. Entrar de novo sem ter salvado refaz a mesma conta, não soma outra.
+- **Decisão N3: pegar paga uma vez.** O valor sai do cofre da noite e entra na carteira na mesma alteração do perfil. O bônus de dinheiro ("Farm") entra na hora de pegar (o Roblox só confirma o passe 2x depois da entrada), como na máquina.
+- **Decisão N4: um cartão por vez:** a abertura, o presente do Natal, o cofre da noite e os carimbos esperam a mesma vez (`ScreenTurn`, o das missões). Com a noite e os carimbos na fila, a noite abre primeiro.
+- **Decisão N5: o Caramelo, vira-lata da rua, é o vigia.** O desenho `vigia` (`art/icones_base.py`; o nome `caramelo` é do ícone das missões) ainda não foi enviado ao Roblox: sem ele, o cartão mostra só o cofre.
+- **Conferido no servidor do Roblox** (`noite_check.py`, 32 linhas): as contas, os relógios estranhos, 20 pedidos pagando uma vez, o passe 2x confirmado depois da entrada, só-leitura e saída sem perder nada, o cartão nos seis tamanhos, a fila com o Natal e os textos em inglês.
+- **Não conferido:** ninguém ouviu os sons, nada foi visto no Studio nem num celular de verdade, e nenhum jogador passou uma noite fora.
+
+## Estante de relíquias (24/12/2026, pronta no ramo `base-nova`, ainda não publicada)
+
+Os 41 itens de vitrine das dez lojas viram coleção. A lista sai sozinha do `LootSpots` e do `SmallLootSpots` (`Shared/TrophyRules`); o servidor guarda e paga em `Game/Trophies`; as miniaturas são desenhadas no aparelho de cada um (`TrophyShelf`); a página é o `ShelfPanel`, aberta pelo botão COLEÇÃO da casa, no painel da BASE. Os números ficam em `Config.Trophies`.
+
+- **Decisão E1 (trocada no mesmo dia, a pedido do dono): o lugar é na parede do salão da casa por dentro** (`HomeLayout.Shelf`). Com `Config.Home.On = false` ela volta para a rua, à direita da porta (`Config.Trophies.At`). Só uma caixa invisível segura quem anda. O que a pessoa entregou lá fora chega voando quando ela entra em casa, um atrás do outro.
+- **Para os pedestais do salão:** `TrophyRules.Top(texto, n)` devolve os que mais valem, do mais caro para o mais barato, cada um como `{ Trophy, Finish, Worth }`. O valor é o da entrega (dourado 2,5 vezes, arco-íris 6, com o teto dos itens dourados).
+- **Decisão E2: a estante começa na gambiarra e vai ficando chique.** Cada fileira tem duas caras (tábua torta, prancha rachada e telha viram balcão, píer, borracharia, neon e joalheria) e um enfeite próprio: pipa, guarda-sol, cacto de óculos, orelhão e coroa. A placa é escrita à mão.
+- **Decisão E3: o prêmio da fileira é um caixa de loja grande da zona, uma vez na vida.** Fica abaixo de uma viagem de roubo e fora do bônus de dinheiro.
+- **Decisão E4: quem já joga começa com ela vazia.** O save guarda quantas entregas a pessoa fez, não quais.
+- **Decisão E5: um troféu aceita acabamento** (`TrophyRules.Finish`: normal, Ouro, ArcoIris). A entrega traz `Shine`; só melhora, nunca piora. As cores são as da vitrine (`ShineRules`).
+- **Peso no celular:** dentro de casa só existe a estante do salão em que a pessoa está, e da rua nenhuma. Na rua (casa por dentro desligada), no máximo três de cada vez, e com gráficos leves só a própria. Sombra só na própria. As miniaturas usam os modelos que já existem. O teste do peso do mapa (`test_swap_triangle_budget`) não conta a estante: 7.616 triângulos, uma malha só para as sete bases.
+- **Falta enviar ao Roblox** (com o sim do dono): o modelo `Estante` (7.616 triângulos; sem ele, uma estante de tábuas de peças) e as imagens `toy_trofeus`, `toy_prateleira_pobre` e `toy_prateleira_rica` (sem elas, bolinhas da cor da raridade e madeira lisa).
+- **Conferido no servidor do Roblox** (`estante_check.py`, 44 linhas): item por item até fechar tudo, cada prêmio pago uma vez, save que não grava, miniaturas no lugar e sem encostar uma na outra, o voo do troféu novo, o lugar no salão e na rua, os vizinhos, gráficos leves, menos movimento, a página em sete telas e a tábua no cartão da entrega.
+- **Não conferido:** o desenho dos modelos dentro do Roblox (na conferência eles são caixas do mesmo tamanho), os sons, o desempenho num celular de verdade e nada foi visto no Studio.
+
+## Ficha limpa, o renascer (24/12/2026, pronta no ramo `base-nova`, DESLIGADA)
+
+Quem já comprou tudo que a base vende paga a taxa do cartório, zera a ficha e recomeça com mais dinheiro para sempre. As regras ficam em `Config.Rebirth`; as contas, em `Shared/RebirthRules`; o servidor, em `Game/Rebirth`; a tela, em `RebirthPanel`; o ouro no boneco, em `GoldLook`. Com `Enabled = false` não existe botão, bônus nem peça de ouro: o jogo é o de antes.
+
+- **Decisão F1: só depois de tudo no máximo, e cada vez mais caro.** Casa 4, cerca 3, máquina 10 e a taxa: $1M, $4M, $12M, $25M e $50M. Travas, armas e esteira não são exigidas (dá para pedir em `Need`).
+- **Decisão F2: o que fica é o que a pessoa conquistou ou comprou de verdade:** estante, esteira, fôlego, compras em Robux, missões, presentes, ranking e estatísticas. O dinheiro deixado para trás continua contando no painel dos mais ricos (`Rebirth.Left`).
+- **Decisão F3: +25% por vez, até cinco** (1,25 a 2,25 vezes), pelo `Game/Bonus` ("Renascer"): vale no roubo e na máquina, e não vale em missão, presente nem prêmio da estante.
+- **Decisão F4: a troca é inteira ou não é.** O servidor monta todos os campos novos e escreve de uma vez, sem parar no meio. Um save nesse instante grava a ficha velha inteira ou a nova inteira. O spec derruba o DataStore em cada ponto e confere.
+- **Decisão F5: segurar 2 s, contado pelo servidor.** A tela avisa quando o dedo encosta e quando o carimbo bate; pedido solto, cedo demais, de fora da base ou com malote na mão não faz nada.
+- **Decisão F6: o prêmio é para os outros verem.** Uma peça de ouro por vez, do cordão do pastel ao Caramelo no ombro, e o nome dourado na placa da base. Só nas oito pessoas mais perto (três com gráficos leves). Some junto com o corpo no esconderijo. Onde a fantasia da loja já tem peça, vale a da loja.
+- **Tempo de cada uma** (conta do simulador, jogador normal com as ideias novas rendendo 25% a mais, com a máquina e a base mais caras de 24/12): 9 h até a primeira e 7, 7, 7 e 10 h para as outras; 41 h no total. Com o dinheiro 2x comprado, 23 h. A máquina é quase todo o preço da volta: mudou o `Config.Farm`, a conta tem de ser refeita.
+- **Falta enviar ao Roblox** (com o sim do dono): os modelos `OuroCordao`, `OuroPochete`, `OuroOculos`, `OuroChinelo`, `OuroCaramelo` e `OuroCarimbo` (sem eles, formas simples do mesmo tamanho) e a imagem `toy_ouros` (sem ela, a ficha fica sem as figurinhas).
+- **Conferido no servidor do Roblox** (`renascer_check.py`, 52 linhas): a troca com a base de verdade, os pedidos fora de hora, o bônus, as peças no boneco grande, no antigo e com fantasia, o carimbo gigante, a ficha em sete telas, soltar antes e a recusa do servidor. Com a casa por dentro (`renascer_salao_check.py`, 14 linhas): a pessoa carimba dentro do salão, sai para a rua sem ficar presa, entra na casa pequena, e a estante e as redomas continuam com o que ela roubou.
+- **Não conferido:** o desenho dos modelos dentro do Roblox, os sons, a foto da pessoa na ficha, um celular de verdade e nada foi visto no Studio.
+
 ## Loja de Robux nova (24/12/2026, no código, fechada: os itens novos estão sem ID e não aparecem)
 
 O dono disse que VIP, Skate e Festa são difíceis de vender e pediu para vender velocidade e dinheiro. Os preços são propostas: quem aprova e cria no Roblox é o dono.
