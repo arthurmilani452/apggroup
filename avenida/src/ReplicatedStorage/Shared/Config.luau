@@ -622,17 +622,19 @@ Config.Loot.Shine = {
 -- do modelo, como o DrawerOut: no caixa, vezes a escala do clone; os itens vêm na escala 1).
 Config.RobberyFX = { Reach = 0.9, DrawerOut = 0.8, Bills = 8, RingRadius = 2.6 }
 -- A cena do roubo (cada loja tem a dela no Shared/RobActs; quem desenha é o StarterPlayerScripts/RobStage, a câmera é do RobberyScene). O que
--- está ali em cima vale para quem não tem cena: item sem ela, boneco R6, ou com segurança atrás. Tempos em s, distâncias em studs.
--- Wait: andando ou no ar, a cena espera isto para começar; Short: com menos segurar que isto pela frente, não começa. Slack: o caixa solto a
+-- está ali em cima vale para quem não tem cena: item sem ela, boneco R6, ou andando. Tempos em s, distâncias em studs.
+-- Wait: andando ou no ar, depois disto o jeito simples faz as vezes até a pessoa parar; Short: com menos segurar que isto pela frente, não
+-- começa. Nudge: andar menos que isto (um toque no direcional) não corta a cena. Danger: segurança ou polícia vindo atrás a menos disto, a
+-- câmera volta para a pessoa se defender (a cena no corpo continua). Slack: o caixa solto a
 -- menos disto do fim = roubo feito; Proof: até aqui o malote tem de estar com a pessoa, senão a cena acaba. Walk: andou isto, acaba também.
 -- In e Back: o corpo entrando na pose, e voltando para o lugar quando a cena é cortada. Loose: o malote a mais disto das costas ficou torto.
 -- LowShare e OtherShare: a parte do dinheiro que voa com gráficos baixos e na cena dos outros. Shake: a tremida sem a câmera da cena.
--- A câmera: no 1º roubo da loja nesta visita e a cada Every depois; pulou, não volta naquela loja (Skips pulos: em nenhuma). Blend e Out: a
+-- A câmera: 1 em cada Every roubos (Register = os caixas; as vitrines pela raridade); pulou, não volta naquela loja (Skips pulos: em nenhuma). Blend e Out: a
 -- câmera indo para a cena e voltando. Nas vitrines (Shared/RobItems): Float = o quanto o item flutua acima do tampo (o ITEM_FLOAT do
 -- builder/interiors.py); Lens = a folga em volta da câmera; Near = com menos desta parte da distância livre dos dois lados, a câmera não entra.
 Config.RobberyFX.Scene = {
-	Wait = 0.4, Short = 1, Slack = 0.35, Proof = 0.5, Walk = 1.5, In = 0.12, Back = 0.28, Loose = 2, LowShare = 0.35, OtherShare = 0.6, Shake = 0.35,
-	Every = 5, Skips = 3, Blend = 0.25, Out = 0.35, Float = 0.3, Lens = 0.35, Near = 0.55,
+	Wait = 0.4, Short = 1, Nudge = 0.3, Danger = 16, Slack = 0.35, Proof = 0.5, Walk = 1.5, In = 0.12, Back = 0.28, Loose = 2, LowShare = 0.35, OtherShare = 0.6, Shake = 0.35,
+	Every = { Register = 1, Comum = 3, Raro = 2, Epico = 1, Lendario = 1 }, Skips = 3, Blend = 0.25, Out = 0.35, Float = 0.3, Lens = 0.35, Near = 0.55,
 	Glass = "Vidro_B0E2F8", -- o começo do nome da malha que junta o vidro de todas as vitrines da loja: some na cena de um item, que desenha o dela
 	Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.6, Speed = 11, Spread = 70, Size = { 0.6, 2.2 }, Alpha = 0.4, Color = { 255, 246, 228 }, Glow = 0.1, Rise = 2, Drag = 4 },
 	Shine = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 22, Life = 0.7, Speed = 20, Spread = 60, Size = { 0.6, 0 }, Alpha = 0, Color = { 255, 210, 74 }, Glow = 1, Rise = -14, Drag = 2 },
