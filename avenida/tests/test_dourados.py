@@ -91,6 +91,20 @@ def test_giant_stands_on_the_roof(caixas):
         assert hits == [], (sid, hits)
 
 
+def test_rainbow_legs_are_on_the_roof():
+    """O arco-íris atrás do boneco: as duas pernas dele em cima do telhado."""
+    size, behind = map(float, re.search(r"Arch = \{ Size = ([\d.]+), Behind = ([\d.]+) \}", _config()).groups())
+    turn = float(re.search(r"Turn = (\d+), Floor", _config()).group(1))
+    wide = _models()["ArcoIris"]["max"][0]
+    for sid, (big, (x, y, z), _) in SPOTS.items():
+        unit = big / SPOTS["Pastelaria"][0]
+        cx, cz, w, d = shops.footprint(sid) if sid in common.SHOPS else small.footprint(sid)
+        a = math.radians(turn if z > 0 else 180 - turn)
+        for leg in (-wide * size * unit, wide * size * unit):
+            px, pz = x + math.cos(a) * leg + math.sin(a) * behind * unit, z - math.sin(a) * leg + math.cos(a) * behind * unit
+            assert abs(px - cx) <= w / 2 and abs(pz - cz) <= d / 2, (sid, round(px, 1), round(pz, 1))
+
+
 def test_board_stands_clear_on_the_walk(caixas):
     """O cavalete na calçada: fora da pista dos pedestres, sem encostar em poste, banco, lixeira, vaso ou na porta que abre para fora."""
     fits = list(map(float, re.search(r"Stand = \{ ([\d.]+), ([\d.]+) \}", _config()).groups()))
@@ -117,3 +131,11 @@ def test_models_match_their_drawing():
         assert m["triangles"] <= 1500 and m["pivot"] is True, name
         assert abs(m["size"][0] - wide) < 1.6 and abs(m["size"][1] - high) < 1.6, (name, m["size"])
         assert abs(m["min"][1]) < 0.15, (name, "o pé no chão")
+
+
+def test_screens_show_the_finish():
+    """O cartão da entrega, a cena do roubo e a rua usam o acabamento (a tela não cabe na corrida dos specs dentro do Roblox: a leitura fica aqui)."""
+    client = os.path.join(HERE, "..", "src", "StarterPlayer", "StarterPlayerScripts")
+    for file, piece in {"DeliveryCard.luau": "data.shine", "RobStage.luau": "ShineFX.Dress", "ClientMain.client.luau": "ShineStreet = ShineStreet.Start"}.items():
+        with open(os.path.join(client, file), encoding="utf-8") as f:
+            assert piece in f.read(), file

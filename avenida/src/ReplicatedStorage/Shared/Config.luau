@@ -548,17 +548,19 @@ Config.Loot.Shine = {
 	-- a cara. Ramp = as cores do ouro, do escuro ao claro da peça; Mirror = o quanto espelha o céu; Turn = voltas de cor por segundo; Bands = quantas
 	-- voltas de cor cabem na altura do item; Sat = a força da cor; Fps = quantas vezes por segundo ela anda; Near = até onde da câmera (studs)
 	Look = {
-		Ramp = { { 140, 62, 4 }, { 240, 136, 14 }, { 255, 188, 38 }, { 255, 236, 150 } }, Mirror = { Ouro = 0.2, ArcoIris = 0.06 },
+		Ramp = { { 140, 60, 4 }, { 238, 132, 12 }, { 255, 184, 30 }, { 255, 224, 104 } }, Mirror = { Ouro = 0.2, ArcoIris = 0.06 },
 		Turn = 0.16, Bands = 0.7, Sat = 0.78, Fps = 15, Near = 130, Calm = 0.03, -- Calm = o Turn de quem pediu menos movimento
-		Light = { Range = 15, Brightness = 3.2 }, Glints = 7,
+		Light = { Range = 15, Brightness = 3.2, Own = 1.8 }, Glints = 7, -- Light: a da vitrine muda para isto; Own = a que ele leva nas costas
 	},
 	-- na rua (StarterPlayerScripts/ShineStreet): no telhado enche um boneco inflável gigante do próprio item e na calçada aparece um cavalete com
 	-- o cartaz "HOJE TEM!"; quando alguém leva, o boneco sai voando feito bexiga solta e o cartaz ganha o carimbo "JÁ ERA!". Um de cada por loja (o
 	-- melhor item dela). Big = o lado maior do boneco nas lojas grandes e nas lojinhas; Fill e Empty = quanto demora para encher e para murchar;
 	-- Sway = o balanço (graus); Near = até onde da câmera ele mexe; Gone = quanto o "JÁ ERA!" fica; Turn = virado para quem chega (graus); Floor =
-	-- a altura da calçada; Stand = o tamanho do cavalete nas lojas grandes (a calçada delas é mais estreita) e nas lojinhas
+	-- a altura da calçada; Stand = o tamanho do cavalete nas lojas grandes (a calçada delas é mais estreita) e nas lojinhas; Arch = o
+	-- tamanho do arco-íris e quanto ele fica atrás do boneco (studs)
 	Street = {
 		Big = { 15, 10 }, Fill = 1.15, Empty = 1.5, Sway = 2.6, Near = 450, Gone = 9, Turn = 42, Floor = 0.2, Stand = { 0.86, 1 },
+		Arch = { Size = 1.3, Behind = 5.6 },
 		Light = { Range = 28, Brightness = 2.4 }, -- cada um dos dois refletores no pé dele: de noite é o que se vê de longe
 		-- Roof = o ponto livre do telhado (X, Y, Z) e Board = o da calçada (X, Z), do lado de quem chega da base. O tests/test_dourados.py confere
 		-- no mapa pronto que não há nada neles

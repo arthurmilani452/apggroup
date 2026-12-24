@@ -229,8 +229,8 @@ local ok, err = xpcall(function()
 	local low, high = box(s.Giant)
 	r.giant = { high.Y - low.Y, low.Y - spot("Pastelaria").Roof[2], ((low + high) / 2 - Vector3.new(spot("Pastelaria").Roof[1], (low.Y + high.Y) / 2, spot("Pastelaria").Roof[3])).Magnitude, high.X - low.X }
 	local set = place_of("Pastelaria")
-	local ringLow, ringHigh = box(set.BaseInflavel)
-	r.ring = { ringLow.Y - spot("Pastelaria").Roof[2], ringHigh.X - ringLow.X }
+	local ringLow = box(set.BaseInflavel)
+	r.ring = { ringLow.Y - spot("Pastelaria").Roof[2], set.BaseInflavel:GetExtentsSize().X } -- a largura no giro dela
 	r.ghosts, r.solid, r.count = true, 0, 0
 	for _, d in set:GetDescendants() do
 		if d:IsA("BasePart") then
@@ -444,7 +444,7 @@ def check(result):
     row(get("sweeps") is True and get("price") == 75, f"de tempos em tempos um brilho sobe por ele; vale ${get('price')}")
     row(get("swap") is True, "um arco-íris na mesma loja toma o lugar do dourado")
     arch = get("archAt") or [9, 0, 0, 0, 0]
-    row(get("arch") and abs(arch[0]) < 0.35 and 9.5 < arch[1] < 13 and arch[3] > 3, f"o arco de pé atrás do boneco ({', '.join('%.1f' % v for v in arch)})")
+    row(get("arch") and abs(arch[0]) < 0.35 and 13 < arch[1] < 16 and arch[3] > 3, f"o arco de pé atrás do boneco ({', '.join('%.1f' % v for v in arch)})")
     hues = get("hues") or [0, 0]
     row(len(hues) == 2 and abs(hues[0] - hues[1]) > 0.1 and get("turns") == [True, True], f"as cores passam pelo item, pelo boneco e pelos refletores ({hues}, {get('turns')})")
     row("ARCO-ÍRIS" in (get("boardName") or ""), f"o cartaz muda junto ({get('boardName')})")

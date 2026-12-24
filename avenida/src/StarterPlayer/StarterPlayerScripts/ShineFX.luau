@@ -145,10 +145,15 @@ local function settle(dress: Dress)
 	end
 	local fancy = not lowGfx()
 	if next(dress.tinted) == nil and big and fancy and not (dress.lamp and dress.lamp:IsDescendantOf(model)) then
+		-- do lado de fora, atrás de quem carrega: uma luz dentro da peça não acende o lado de fora dela
+		local spot = Instance.new("Attachment")
+		spot.Name = "ShineSpot"
+		spot.Parent = big
+		spot.WorldCFrame = at * CFrame.new(0, size * 0.35, size * 0.5 + 1)
 		local lamp = Instance.new("PointLight")
 		lamp.Name = "ShineLight"
-		lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = glow(dress.shine, os.clock()), L.Light.Range, L.Light.Brightness, false
-		lamp.Parent = big
+		lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = glow(dress.shine, os.clock()), L.Light.Range, L.Light.Own, false
+		lamp.Parent = spot
 		dress.lamp = lamp
 	end
 	if big and fancy and not (dress.glints and dress.glints:IsDescendantOf(model)) then
@@ -271,7 +276,7 @@ local function close(dress: Dress)
 	for lamp, was in dress.tinted do
 		lamp.Color, lamp.Range, lamp.Brightness = was[1], was[2], was[3]
 	end
-	for _, extra in { dress.lamp, dress.glints } :: { Instance? } do
+	for _, extra in { dress.lamp and dress.lamp.Parent, dress.glints } :: { Instance? } do
 		if extra then
 			extra:Destroy()
 		end

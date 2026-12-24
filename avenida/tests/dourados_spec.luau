@@ -209,8 +209,4 @@ return function(t)
 	t.check(string.find(loot, "LootRules.New(index, SPOTS, SEED)", 1, true) ~= nil, "o servidor sorteia com a semente dele")
 	t.check(string.find(loot, "Shine = shine", 1, true) ~= nil, "o malote leva o acabamento")
 	t.check(string.find(carry, "payload.shine", 1, true) ~= nil, "a entrega leva o acabamento")
-	local client = "avenida/src/StarterPlayer/StarterPlayerScripts/"
-	t.check(string.find(t.readFile(client .. "DeliveryCard.luau"), "data.shine", 1, true) ~= nil, "o cartão mostra")
-	t.check(string.find(t.readFile(client .. "RobStage.luau"), "ShineFX.Dress", 1, true) ~= nil, "a cena do roubo mostra")
-	t.check(string.find(t.readFile(client .. "ClientMain.client.luau"), "ShineStreet = ShineStreet.Start", 1, true) ~= nil, "a rua mostra")
 end

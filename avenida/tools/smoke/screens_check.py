@@ -566,8 +566,8 @@ local ok, err = pcall(function()
 	-- fotos do cartão, parado
 	player:SetAttribute("LessMotion", true)
 	for _, s in { { "pc_entrega", full, "pt" }, { "pc_entrega_malote", { amount = 1250, drops = { Decoders = { Comum = 1 }, Parts = 2, Blueprints = { Estilingue = true } } }, "pt" }, { "pc_entrega_simples", { amount = 320 }, "pt" }, { "en_entrega", full, "en" }, { "celular_entrega", full, "pt", 750, 381 },
-		{ "pc_entrega_ouro", { amount = 75, item = "Coxinha", rarity = "Comum", shine = "Ouro", drops = {} }, "pt" }, { "celular_entrega_arco", { amount = 72000, item = "BoiaFlamingo", rarity = "Epico", shine = "ArcoIris", drops = {} }, "pt", 750, 381 },
-		{ "en_entrega_arco", { amount = 72000, item = "BoiaFlamingo", rarity = "Epico", shine = "ArcoIris", drops = {} }, "en" } } do
+		{ "pc_entrega_ouro", { amount = 75, item = "Coxinha", rarity = "Comum", shine = "Ouro", drops = {} }, "pt" }, { "celular_entrega_arco", { amount = 7200, item = "BoiaFlamingo", rarity = "Epico", shine = "ArcoIris", drops = {} }, "pt", 750, 381 },
+		{ "en_entrega_arco", { amount = 7200, item = "BoiaFlamingo", rarity = "Epico", shine = "ArcoIris", drops = {} }, "en" } } do
 		Locale.Set(s[3])
 		view = Vector2.new(s[4] or 1280, s[5] or 720)
 		local old = column:FindFirstChildOfClass("UIScale")

@@ -262,7 +262,7 @@ local function open(shop: string, item: Instance, shine: string): Show
 	if rainbow then
 		local arc = made("ArcoIris")
 		if arc then
-			table.insert(set, { model = arc, at = root * CFrame.new(0, 0, 5.6 * unit), scale = unit })
+			table.insert(set, { model = arc, at = root * CFrame.new(0, 0, W.Arch.Behind * unit), scale = W.Arch.Size * unit })
 		end
 	end
 	for _, piece in set do
