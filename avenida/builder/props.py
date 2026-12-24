@@ -270,14 +270,16 @@ def planter(parent, x, z, ry, y0=SIDEWALK, box=(190, 184, 176), leaf=None, flowe
 
 def street_bench(parent, x, z, ry, y0=SIDEWALK, wood=(165, 112, 66), metal=(55, 58, 68)):
     """Banco de praça (assento, encosto e dois pés) com o encosto para trás (-Z local): âncora do modelo Banco a 0,88
-    (o banco desenhado tem 5 de largura); só a Hitbox (a caixa do assento) colide."""
+    (o banco desenhado tem 5 de largura), com a madeira e o ferro repintados quando a zona tem as cores dela (ruas.BENCH); só a
+    Hitbox (a caixa do assento) colide."""
     m = Inst("Model", "Bench")
     L = frame(x, z, ry)
     DL(m, "BenchSeat", L, 0, 0, y0 + 1.25, 4.4, 0.3, 1.4, wood, "WoodPlanks", ry)
     DL(m, "BenchBack", L, 0, -0.65, y0 + 2.1, 4.4, 1.2, 0.25, wood, "WoodPlanks", ry)
     for k in (-1, 1):
         DL(m, "BenchLeg", L, k * 1.8, -0.1, y0 + 0.55, 0.35, 1.1, 1.3, metal, "Metal", ry)
-    anchor(m, "Banco", x, y0, z, ry=ry, scale=0.88)
+    plain = (tuple(wood), tuple(metal)) == ((165, 112, 66), (55, 58, 68))
+    anchor(m, "Banco", x, y0, z, ry=ry, scale=0.88, colors=None if plain else {"Wood": wood, "Iron": metal})
     hitbox(m, x, y0 + 0.7, z, 4.4, 1.4, 1.4, ry=ry)
     parent.add(m)
     return m

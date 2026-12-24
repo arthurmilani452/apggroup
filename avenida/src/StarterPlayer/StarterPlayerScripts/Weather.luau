@@ -2,7 +2,7 @@
 	Weather (ModuleScript em StarterPlayer > StarterPlayerScripts): o clima de cada zona (Task 30, spec A.9 item 6), só na tela de cada
 	jogador: folhas (Bairro e Bairro Nobre), poeira (Deserto), neve (Montanha Nevada) e cinzas (Vulcão); nada na praça, na Praia, na
 	Cidade Neon e no Centro Financeiro. No Natal (o atributo Natal do Workspace, posto pelo servidor) neva em todas elas e na praça,
-	menos no Vulcão (Config.Natal.Weather). Puro enfeite: nada colide, entra em consulta ou dispara toque, e o servidor nem sabe.
+	menos no Vulcão (Config.Natal.Weather). De noite, no Bairro, uns vagalumes no lugar das folhas (Config.Weather.Night). Puro enfeite: nada colide, entra em consulta ou dispara toque, e o servidor nem sabe.
 	  • Weather.Start()   liga o laço (o ClientMain chama, num pcall)
 	Como funciona:
 	  - uma peça fantasma (Anchored, sem colisão, sem toque, sem consulta, Transparency 1) fica numa pasta só desta tela (Workspace.
@@ -26,6 +26,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local WeatherRules = require(Shared:WaitForChild("WeatherRules"))
 local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
+local NightLights = require(script.Parent:WaitForChild("NightLights"))
 
 local Weather = {}
 
@@ -39,6 +40,7 @@ local folder: Folder? = nil
 local follower: Part? = nil
 local emitters: { [any]: ParticleEmitter } = {} -- pelo efeito, não pelo tipo: a neve do Natal e a da Montanha têm números diferentes
 local drop = 0 -- a altura da caixa acima da câmera (do clima ligado)
+local floor: number? = nil -- ou a altura dela no mundo (os vagalumes, perto do chão)
 
 local function rgb(c: { number }): Color3
 	return Color3.fromRGB(c[1], c[2], c[3])
@@ -72,20 +74,32 @@ local function makeEmitter(fx: any): ParticleEmitter
 	e.EmissionDirection = Enum.NormalId.Bottom
 	e.Lifetime = NumberRange.new(fx.Life[1], fx.Life[2])
 	e.Speed = NumberRange.new(fx.Speed[1], fx.Speed[2])
-	e.SpreadAngle = Vector2.new(12, 12)
+	e.SpreadAngle = Vector2.new(fx.Spread or 12, fx.Spread or 12)
 	e.Acceleration = Vector3.new(fx.Wind, 0, 0)
 	e.Size = NumberSequence.new(fx.Size[1], fx.Size[2])
 	e.Rotation = NumberRange.new(0, 360)
 	e.RotSpeed = NumberRange.new(-fx.Spin, fx.Spin)
 	e.Color = ColorSequence.new(rgb(fx.Color))
-	e.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.15, 0.1),
-		NumberSequenceKeypoint.new(0.85, 0.1),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	e.LightEmission = if fx.Kind == "Cinzas" then 0.25 else 0
-	e.LightInfluence = 1
+	if fx.Blink then -- o vagalume: acende, quase apaga e acende de novo
+		e.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.18, 0),
+			NumberSequenceKeypoint.new(0.36, 0.9),
+			NumberSequenceKeypoint.new(0.54, 0),
+			NumberSequenceKeypoint.new(0.72, 0.9),
+			NumberSequenceKeypoint.new(0.86, 0),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+	else
+		e.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.15, 0.1),
+			NumberSequenceKeypoint.new(0.85, 0.1),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+	end
+	e.LightEmission = if fx.Blink then 1 elseif fx.Kind == "Cinzas" then 0.25 else 0
+	e.LightInfluence = if fx.Blink then 0 else 1
 	e.Rate = fx.Rate
 	e.Enabled = false
 	return e
@@ -93,7 +107,7 @@ end
 
 -- liga o clima da zona (e desliga o resto), com a taxa dos gráficos de agora
 local function apply(zone: number)
-	local fx = WeatherRules.For(Config, zone, WeatherRules.Event(Config, Workspace:GetAttribute("Natal") == true))
+	local fx = WeatherRules.For(Config, zone, WeatherRules.Event(Config, Workspace:GetAttribute("Natal") == true), NightLights.IsNight())
 	for effect, e in emitters do
 		if effect ~= fx then
 			e.Enabled = false
@@ -115,7 +129,11 @@ local function apply(zone: number)
 		e.Rate = WeatherRules.Rate(Config, fx, lowGfx())
 		e.Enabled = e.Rate > 0
 	end
-	drop = fx.Drop
+	drop, floor = fx.Drop, fx.Floor
+	local box = fx.Box or W.Box
+	if follower then
+		follower.Size = Vector3.new(box[1], box[2], box[3])
+	end
 end
 
 -- a pasta e a peça existem e estão no Workspace? Senão monta de novo (e os emissores, que morrem com a peça)
@@ -147,6 +165,7 @@ function Weather.Start()
 	end
 	started = true
 	local zone = -1
+	local night = false
 	local sinceCheck = CHECK_EVERY -- confere a zona já no primeiro quadro
 	local fails = 0
 	local gaveUp = false
@@ -169,13 +188,14 @@ function Weather.Start()
 		if rebuilt and zone >= 0 then
 			apply(zone) -- a peça foi refeita: liga o clima da zona de novo
 		end
-		part.CFrame = CFrame.new(camera.CFrame.Position + Vector3.new(0, drop, 0))
+		local at = camera.CFrame.Position
+		part.CFrame = CFrame.new(at.X, floor or at.Y + drop, at.Z)
 		sinceCheck += dt
 		if sinceCheck >= CHECK_EVERY then
 			sinceCheck = 0
-			local now = ZoneLight.Current()
-			if now ~= zone then
-				zone = now
+			local now, dark = ZoneLight.Current(), NightLights.IsNight()
+			if now ~= zone or dark ~= night then -- mudou de zona, ou virou noite ou dia
+				zone, night = now, dark
 				apply(zone)
 			end
 		end

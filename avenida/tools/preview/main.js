@@ -234,10 +234,11 @@ function textMesh(t) {
 	ctx.textAlign = 'center';
 	ctx.textBaseline = 'middle';
 	const color = hex(t.color);
-	let size = ch * 0.86;
-	const font = (s) => `900 ${s}px "DejaVu Sans", "Liberation Sans", sans-serif`;
+	const lines = (t.text || '').split('\n'); // (o texto de duas linhas das plaquinhas escritas à mão)
+	let size = (ch * 0.86) / (1 + (lines.length - 1) * 1.05);
+	const font = (s) => (t.hand ? `${s}px "Mao", ` : `900 ${s}px `) + '"DejaVu Sans", "Liberation Sans", sans-serif';
 	ctx.font = font(size);
-	const width = ctx.measureText(t.text || '').width;
+	const width = Math.max(...lines.map((l) => ctx.measureText(l).width));
 	if (width > cw * 0.96) size *= (cw * 0.96) / width;
 	ctx.font = font(size);
 	ctx.fillStyle = color;
@@ -247,7 +248,7 @@ function textMesh(t) {
 		ctx.strokeStyle = hex(t.textStroke);
 		ctx.strokeText(t.text, cw / 2, ch / 2 + size * 0.04);
 	}
-	if (t.text) ctx.fillText(t.text, cw / 2, ch / 2 + size * 0.04);
+	if (t.text) lines.forEach((l, i) => ctx.fillText(l, cw / 2, ch / 2 + size * (0.04 + (i - (lines.length - 1) / 2) * 1.05)));
 	const tex = new THREE.CanvasTexture(canvas);
 	tex.colorSpace = THREE.SRGBColorSpace;
 	tex.anisotropy = 4;
@@ -324,6 +325,59 @@ const skyMat = new THREE.ShaderMaterial({
 const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 48, 24), skyMat);
 sky.frustumCulled = false;
 scene.add(sky);
+
+// A lua e as estrelas (de noite, como no Roblox): a lua do lado oposto do sol, com o Sky.MoonAngularSize do lugar em graus (11 sem ele)
+// e a imagem do MoonTextureId (art/ceu/lua.png; sem ela, um disco claro no lugar da lua do Roblox); StarCount estrelas (3000 sem ele)
+// espalhadas pelo céu. As duas somam ao céu, atrás de tudo do mapa.
+const nightSky = new THREE.Group();
+nightSky.visible = false;
+scene.add(nightSky);
+const moon = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false,
+	blending: THREE.AdditiveBlending, toneMapped: false }));
+moon.renderOrder = -1;
+nightSky.add(moon);
+async function loadNightSky() {
+	const S = DATA.lighting.Sky || {};
+	const count = Math.round(S.StarCount ?? 3000), pos = [], col = [];
+	let seed = 11;
+	const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+	for (let k = 0; k < count; k++) {
+		const y = rnd() * 2 - 1, a = rnd() * Math.PI * 2, r = Math.sqrt(1 - y * y), b = 0.25 + 0.75 * rnd() ** 2;
+		pos.push(7600 * r * Math.cos(a), 7600 * y, 7600 * r * Math.sin(a));
+		col.push(b, b, b * 1.05);
+	}
+	const geo = new THREE.BufferGeometry();
+	geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+	geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+	const stars = new THREE.Points(geo, new THREE.PointsMaterial({ size: 1.8, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false,
+		fog: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+	stars.renderOrder = -2;
+	nightSky.add(stars);
+	if (S.MoonImage) {
+		moon.material.map = await new THREE.TextureLoader().loadAsync(`/ceu/${S.MoonImage}.png`);
+		moon.material.map.colorSpace = THREE.SRGBColorSpace;
+	} else {
+		const cv = document.createElement('canvas');
+		cv.width = cv.height = 256;
+		const ctx = cv.getContext('2d');
+		ctx.fillStyle = '#d9d9d2';
+		ctx.beginPath();
+		ctx.arc(128, 128, 122, 0, Math.PI * 2);
+		ctx.fill();
+		moon.material.map = new THREE.CanvasTexture(cv);
+		moon.material.map.colorSpace = THREE.SRGBColorSpace;
+	}
+	moon.material.needsUpdate = true;
+	const size = 2 * 7400 * Math.tan(((S.MoonAngularSize ?? 11) / 2) * (Math.PI / 180));
+	moon.scale.set(size, size, 1);
+}
+function placeNightSky(clock) {
+	nightSky.visible = skyPhase(clock) === 'noite' && (DATA.lighting.Sky || {}).CelestialBodiesShown !== false;
+	nightSky.position.copy(camera.position);
+	moon.position.copy(sunDirection(clock)).multiplyScalar(-7400);
+	moon.lookAt(camera.position);
+}
+
 const skyScene = new THREE.Scene();
 skyScene.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), skyMat));
 
@@ -503,6 +557,10 @@ function puffLayer(list) {
 }
 
 const templates = new Map(); // cada FBX é lido uma vez só
+// a cor do letreiro aceso (NightTone da âncora: o tanto dela que sobra; sem ele, a cor cheia)
+const toned = (hex, tone) => (tone === undefined ? hex
+	: [0, 2, 4].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * tone).toString(16).padStart(2, '0')).join(''));
+
 async function placeSwaps(swaps, made = []) {
 	const cache = templates;
 	for (const name of new Set(swaps.map((s) => s.name))) {
@@ -525,7 +583,7 @@ async function placeSwaps(swaps, made = []) {
 		const look = NIGHT && s.glow ? (s.sign ? 'sign' : windowLook(...s.pos)) : null;
 		if (look) {
 			inst.traverse((o) => {
-				if (o.isMesh && o.name.startsWith(`${s.glow}_`)) o.material = modelMaterial(s.sign ? o.name.split('_')[1] : look, 'Neon');
+				if (o.isMesh && o.name.startsWith(`${s.glow}_`)) o.material = modelMaterial(s.sign ? toned(o.name.split('_')[1], s.tone) : look, 'Neon');
 			});
 		}
 		// a neve pousada do Natal (o export.py --natal): a cor de cada peça que o NatalRules cobre
@@ -670,6 +728,27 @@ async function pictureLayer(list) {
 		plane.quaternion.setFromRotationMatrix(basis.makeBasis(u, v, new THREE.Vector3().crossVectors(u, v)));
 		plane.position.set(...f.c);
 		plane.renderOrder = 2;
+		scene.add(plane);
+	}
+}
+
+// As poças de luz dos postes (SurfaceGui com NightPool, builder/ruas.py), só de noite: a imagem de art/checker deitada no asfalto, sem
+// luz do ambiente (LightInfluence 0) e tingida pela ImageColor3, com o alfa dela vezes o do ImageLabel
+async function poolLayer(list) {
+	if (!NIGHT || !list.length) return;
+	const loader = new THREE.TextureLoader(), basis = new THREE.Matrix4(), mats = new Map();
+	for (const f of list) {
+		const key = `${f.image}|${f.color}|${f.alpha}`;
+		if (!mats.has(key)) {
+			const t = await loader.loadAsync(`/checker/${f.image}.png`);
+			t.colorSpace = THREE.SRGBColorSpace;
+			mats.set(key, new THREE.MeshBasicMaterial({ map: t, color: rgb(f.color), opacity: f.alpha, transparent: true, depthWrite: false, toneMapped: false }));
+		}
+		const plane = new THREE.Mesh(new THREE.PlaneGeometry(f.w, f.h), mats.get(key));
+		const u = new THREE.Vector3(...f.u), v = new THREE.Vector3(...f.v);
+		plane.quaternion.setFromRotationMatrix(basis.makeBasis(u, v, new THREE.Vector3().crossVectors(u, v)));
+		plane.position.set(...f.c);
+		plane.renderOrder = 1;
 		scene.add(plane);
 	}
 }
@@ -989,15 +1068,17 @@ function weatherLayer(v) {
 		weatherPoints = null;
 	}
 	const W = DATA.weather;
-	const fx = W ? W.zones[String(v.zone ?? 0)] : null;
+	const dark = NIGHT && W?.nights ? W.nights[String(v.zone ?? 0)] : null; // de noite, o efeito da noite (os vagalumes) no lugar do da zona
+	const fx = dark || (W ? W.zones[String(v.zone ?? 0)] : null);
 	if (!fx) return;
+	const box = fx.box || W.box;
 	const count = Math.round(fx.rate * (fx.life[0] + fx.life[1]) / 2);
 	const pos = [];
 	let seed = 7;
 	const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 	const c = v.pos;
 	for (let k = 0; k < count; k++) {
-		pos.push(c.x + (rnd() - 0.5) * W.box[0], c.y + fx.drop + (rnd() - 0.5) * W.box[1], c.z + (rnd() - 0.5) * W.box[2]);
+		pos.push(c.x + (rnd() - 0.5) * box[0], (fx.floor ?? c.y + fx.drop) + (rnd() - 0.5) * box[1], c.z + (rnd() - 0.5) * box[2]);
 	}
 	const geo = new THREE.BufferGeometry();
 	geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -1014,6 +1095,7 @@ function weatherLayer(v) {
 	weatherPoints = new THREE.Points(geo, new THREE.PointsMaterial({ color: new THREE.Color().setHex(fx.color, THREE.SRGBColorSpace),
 		size: ((fx.size[0] + fx.size[1]) / 2) * 2.2, sizeAttenuation: true, map: new THREE.CanvasTexture(cv), transparent: true,
 		opacity: 0.95, depthWrite: false }));
+	if (dark) Object.assign(weatherPoints.material, { blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
 	weatherPoints.renderOrder = 4;
 	scene.add(weatherPoints);
 }
@@ -1383,12 +1465,19 @@ async function load() {
 		if (Number(t) > 0) im.renderOrder = 1;
 		scene.add(im);
 	}
+	if (DATA.texts.some((t) => t.hand)) {
+		try {
+			document.fonts.add(await new FontFace('Mao', 'url(/mao.ttf)').load()); // sem o arquivo, a letra de sempre
+		} catch { /* a letra de sempre */ }
+	}
 	for (const t of DATA.texts) if (t.text || t.bg !== undefined) scene.add(textMesh(t));
 	if (DATA.terrain) for (const mesh of terrainMeshes(DATA.terrain)) scene.add(mesh);
 	await loadSkyTextures();
 	await checkerLayer(DATA.checker || []);
 	await textureLayer(DATA.textures || []);
 	await pictureLayer(DATA.pictures || []);
+	await poolLayer(DATA.pools || []);
+	await loadNightSky();
 	if (DATA.life) {
 		lifeJets(DATA.life);
 		lifeGulls(DATA.life);
@@ -1527,6 +1616,7 @@ function setLighting(v) {
 	const sunCol = rgb3([255, 247, 232]).lerp(rgb3([255, 150, 80]), low);
 	skyUniforms.sunColor.value.copy(sunCol).multiplyScalar(day);
 	skyUniforms.sunDir.value.copy(dir);
+	placeNightSky(clock);
 
 	const sunUp = dir.y > 0.02 ? dir : new THREE.Vector3(-dir.x, 0.6, -dir.z).normalize(); // abaixo do horizonte: luz fraca (lua)
 	sun.color.copy(dir.y > 0.02 ? sunCol : rgb3([150, 160, 255]));

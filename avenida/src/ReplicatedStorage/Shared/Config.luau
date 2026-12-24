@@ -2041,6 +2041,8 @@ Config.WorldLife = {
 -- Cada efeito: Kind (o nome), Rate (partículas por segundo na caixa inteira), Color {r,g,b}, Size {de, até} (studs), Life {de, até}
 -- (s), Speed {de, até} (studs/s, para baixo; negativo sobe), Wind (studs/s², vento no X), Drop (a altura da caixa acima da câmera) e
 -- Spin (giro, graus/s). Box = a caixa de emissão {x, y, z} (studs) em volta da câmera. LowGfx = a parte da taxa com "gráficos baixos".
+-- Night = o efeito que toma o lugar do da zona de noite: os vagalumes do Bairro, poucos e perto do chão (Box = a caixa só deles e Floor
+-- = a altura do meio dela no mundo, em vez de Drop acima da câmera; Blink = piscam e brilham no escuro; Spread = para todo lado).
 local LEAVES = { Kind = "Folhas", Rate = 24, Color = { 214, 150, 40 }, Size = { 0.45, 0.8 }, Life = { 5, 8 }, Speed = { 2, 4 }, Wind = 1.2, Drop = 24, Spin = 120 }
 Config.Weather = {
 	Box = { 90, 40, 90 },
@@ -2051,6 +2053,10 @@ Config.Weather = {
 		Deserto = { Kind = "Poeira", Rate = 36, Color = { 232, 190, 130 }, Size = { 0.6, 1.4 }, Life = { 3, 5 }, Speed = { 0, 0.6 }, Wind = 9, Drop = 14, Spin = 0 },
 		["Montanha Nevada"] = { Kind = "Neve", Rate = 60, Color = { 245, 250, 255 }, Size = { 0.25, 0.5 }, Life = { 6, 9 }, Speed = { 3, 5 }, Wind = 0.8, Drop = 30, Spin = 40 },
 		Vulcao = { Kind = "Cinzas", Rate = 36, Color = { 110, 100, 100 }, Size = { 0.3, 0.7 }, Life = { 5, 8 }, Speed = { 1.5, 3 }, Wind = 1.5, Drop = 30, Spin = 60 },
+	},
+	Night = {
+		Bairro = { Kind = "Vagalumes", Rate = 5, Color = { 214, 255, 116 }, Size = { 0.22, 0.34 }, Life = { 4, 7 }, Speed = { 0.3, 0.9 }, Wind = 0, Drop = 0, Spin = 0,
+			Box = { 80, 6, 80 }, Floor = 4, Blink = true, Spread = 180 },
 	},
 }
 

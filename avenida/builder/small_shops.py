@@ -35,6 +35,7 @@ SPOTS = (("Comum", -10.5, 9.5), ("Raro", 10.5, 9.5), ("Epico", 0.0, 20.5))  # (r
 PEDESTAL = dict(d=3.4, h=3.0, ring=0.2)
 ITEM_BLOCK = (1.8, 2.4, 1.8)  # o item na versão em blocos (o contrato pede uns 2,4 de altura)
 FURNITURE_U = 11.0
+NIGHT_TONE = 0.66  # o quanto do branco das letras do nome sobra aceso à noite (NightLights): creme quente que se lê de longe
 MARK_D = 6.0  # o meio do marco do telhado: perto da rua, com o fundo dele (até 8) em cima do telhado
 
 SHOPS = {
@@ -313,6 +314,7 @@ def build_shop(sid):
     _swap(front, f"Fachada{sid}", at(0, 0, 0), face, spec.get("glow"))
     front.attributes["NightGlow"] = "Letra"
     front.attributes["NightSign"] = True  # o nome acende sempre à noite, como o do Museu
+    front.attributes["NightTone"] = NIGHT_TONE  # (as letras são quase brancas: acesas no tom cheio viram um borrão de luz)
 
     mark = Inst("Model", "Marco")
     shop.add(mark)
