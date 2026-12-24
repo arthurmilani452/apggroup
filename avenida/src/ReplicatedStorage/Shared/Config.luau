@@ -648,9 +648,59 @@ Config.Police = {
 	DownTime = 20,
 	Reinforce = 1,
 	WakeCheck = 2,
+	-- A perseguição com emoção (Shared/PoliceMoves faz as contas; o Game/Police e o Game/PoliceCar decidem; o PoliceFX desenha). Nada
+	-- daqui muda a velocidade, o dano nem quantos policiais há.
+	-- Dive, o bote: Warn = o aviso (apito, "!" e o corpo abaixando; ele segue correndo); Speed = o voo (studs/s), em linha reta para onde a
+	--   pessoa estaria se seguisse em frente; só sai se o voo daqui a Warn s for de Fly[1] a Fly[2] s (dá tempo de reagir no celular);
+	--   Extra = passa um pouco do ponto; Front e Back = o corpo esticado na frente e atrás da raiz, Reach = o quanto alcança dos lados e
+	--   Jump = com os pés mais altos que isto passa por cima (studs); Almost = passou a menos disto sem pegar: QUASE!; Down = cara no chão
+	--   quando erra e Up = quando pega (s); Start = só depois de tanto tempo de perseguição; Rest = o descanso de cada policial (de, até) e
+	--   Breath = o respiro de cada jogador entre um bote e outro (s); Trip e Boost = a velocidade de quem tropeçou e de quem escapou por pouco
+	Dive = { Warn = 0.45, Speed = 36, Fly = { 0.36, 0.6 }, Extra = 0.06, Front = 2.2, Back = 1.6, Reach = 1.7, Jump = 2, Almost = 7,
+		Down = 2, Up = 0.8, Start = 1.5, Rest = { 6, 9 }, Breath = 4.5, Trip = { Mult = 0.45, Time = 0.9 }, Boost = { Mult = 1.25, Time = 1 } },
+	-- Cut, o cerco: com dois atrás da mesma pessoa, o mais perto persegue e o outro vai para onde ela vai passar (até Lead s na frente, mais
+	--   Ahead studs); com ela a Brace studs, para de braços abertos no caminho, feito goleiro (dá para passar do lado). Se já ficou para
+	--   trás, corre ao lado dela (Side studs), fechando a rua. Direct = a esta distância parte direto, se ela não passou dele mais que Beside
+	--   studs; Slow = pessoa mais devagar que isto não tem para onde cortar; Keep = não troca de papel antes disso (s); Street = até que |z|
+	--   ele vai; Wait = no alarme, o segundo espera na rua, tantos studs antes da porta, do lado da praça
+	Cut = { Lead = 2.6, Ahead = 5, Brace = 22, Side = 9, Direct = 8, Beside = 3, Slow = 5, Keep = 2, Street = 22.5, Wait = 42 },
+	-- Car, a viatura do posto (a que já fica parada na rua): vem de sirene depois de After s de perseguição, ou de Rich s com malote de valor
+	--   (raridade em Rarity ou um golpe grande), e atravessa parte da pista na frente da pessoa. Speed = na reta (studs/s); Out e In = sair da
+	--   vaga e a derrapada de atravessar (s); Stay = parada na rua (s); Rest = o descanso dela (s); Ahead = a que distância da pessoa
+	--   (mais perto, mais longe) e Gap = quanto ela ainda tem de faltar quando a viatura para (studs); Lane = a faixa em que anda e Mid = o
+	--   mais longe do meio que ela para (|z|); Edge = longe do começo e do fim da zona; Clear = a folga em volta dela
+	Car = { After = 12, Rich = 5, Rarity = { Epico = true, Lendario = true }, Speed = 52, Out = 0.9, In = 0.8, Stay = 10, Rest = 90,
+		Ahead = { 46, 100 }, Gap = 24, Lane = 6, Mid = 4.2, Edge = 14, Clear = 1.2 },
+	-- quem desiste para com as mãos no joelho, bufando (s); Say = as falas: Gap = o respiro de cada policial entre uma e outra (s), Time =
+	-- quanto o balão fica (s), Far = até onde aparece (studs), W e H = o balão e Up = a altura dele em cima da cabeça
+	Pant = 3.2,
+	Say = { Gap = 5, Time = 2, Far = 70, W = 250, H = 62, Up = 2.6 },
+	-- o jeito de cada um (o corpo e as falas: POLICE_<jeito>_<momento>_<n> no Strings): quem fica em cada zona, na ordem do número dele
+	Crew = { [2] = { "Novato" }, [3] = { "Coxinha", "Magrela" }, [4] = { "Lurdinha", "Bigode" }, [5] = { "Bigode", "Coxinha" } },
+	-- a tela de quem é perseguido (StarterPlayerScripts/ChaseScreen; contas no Shared/ChaseLook): Far e Close = longe disso não há tensão e
+	--   mais perto que isso ela é toda (studs); Ease = segundos para subir ou descer inteira; a beirada, azul de um lado e vermelha do outro:
+	--   Width = a grossura (fração do lado menor), Bright e Dim = a transparência no pico e no vale (LowBright com "gráficos leves"), Still =
+	--   parada, no "menos movimento"; Beat = o coração (s entre batidas, longe e perto) e LowBeat com "gráficos leves"; Fov = quanto a
+	--   câmera abre (graus); Step = quanto o passo acelera; Heart = o volume do coração. Arrow, o aviso de que lado ele vem: Size (px de
+	--   referência), Rx e Ry = a distância do meio da tela (fração), Say = a fala dele ao lado (px), Hints = quantas vezes escreve DESVIE!;
+	--   ele não tapa o cartão da rota (Card, px) nem o que mora na tela (HudLayout): se bater, sai pelo lado mais curto; Tip = quanto a
+	--   setinha de fora passa do prato (vezes a metade dele)
+	Screen = { Far = 42, Close = 9, Ease = 0.5, Width = 0.3, Bright = 0.12, Dim = 0.88, LowBright = 0.5, Still = 0.62, Beat = { 1.05, 0.42 }, LowBeat = 1.4, Fov = 6, Step = 0.16,
+		Heart = 0.35, DisplayOrder = -1, Arrow = { Size = 84, Rx = 0.3, Ry = 0.3, Tip = 1.5, Say = { 270, 66 }, Hints = 3, Card = 86 } },
+	-- o que se vê e se ouve do bote (StarterPlayerScripts/PoliceFX): Bubble = o tamanho do balão na escala da tela; Bang = o "!" (px); Whistle =
+	--   o volume do apito; Slow, SlowTime, SlowFov = a câmera lenta do "QUASE!" (quanto da velocidade das animações fica, por quantos s, e
+	--   quanto a câmera fecha); os tamanhos das palavras (px), a altura delas (fração da tela) e quanto tempo ficam; as poeiras são do FX.Puff
+	FX = { Bubble = 1.1, Bang = 74, Whistle = 0.55, Slow = 0.12, SlowTime = 0.36, SlowFov = 7, AlmostSize = 62, TripSize = 46, WordY = 0.27, WordHold = 0.6, Shake = 0.35, DisplayOrder = 21,
+		BreathEvery = 0.9, CarTilt = 5, -- CarTilt: quanto a viatura afunda o focinho na freada e levanta na arrancada (graus)
+		Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 16, Life = 0.7, Speed = 10, Spread = 80, Size = { 0.8, 2.6 }, Alpha = 0.35, Color = { 232, 222, 204 }, Glow = 0, Rise = 1, Drag = 4 },
+		Dash = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.55, Speed = 16, Spread = 18, Size = { 0.7, 2 }, Alpha = 0.3, Color = { 255, 255, 255 }, Glow = 0.2, Rise = 1, Drag = 3 },
+		Breath = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 4, Life = 0.6, Speed = 4, Spread = 16, Size = { 0.3, 1.1 }, Alpha = 0.35, Color = { 255, 255, 255 }, Glow = 0.2, Rise = 1, Drag = 3 },
+		Sweat = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 5, Life = 0.55, Speed = 9, Spread = 60, Size = { 0.35, 0.1 }, Alpha = 0, Color = { 120, 205, 255 }, Glow = 0.4, Rise = -30, Drag = 1 },
+	},
 	-- Posto policial e viatura parada (Task 3; WorldLife, atributo Siren): o giroflex pisca a cada Flash s, vermelho e azul
-	-- (Colors, na ordem do atributo Color 1 e 2); Light = alcance (studs) da luz da cor acesa, só com "gráficos bons"
-	Post = { Flash = 0.5, Colors = { { 255, 40, 40 }, { 40, 90, 255 } }, Light = 6 },
+	-- (Colors, na ordem do atributo Color 1 e 2); Light = alcance (studs) da luz da cor acesa, só com "gráficos bons"; Scale = quantas vezes o
+	-- modelo do Blender (o teto na altura da cabeça do boneco): a mesma do builder/police.py e das viaturas do Config.Opening
+	Post = { Flash = 0.5, Colors = { { 255, 40, 40 }, { 40, 90, 255 } }, Light = 9, Scale = 1.45 },
 }
 -- Visual dos seguranças (Task 23): personagem R15 do Roblox (Players:CreateHumanoidModelFromDescription) com as
 -- cores do corpo do HumanoidDescription e peças de uniforme soldadas (sem colisão, sem massa). Cores em { R, G, B }.
@@ -755,6 +805,28 @@ Config.GuardLook = {
 		Policial = {
 			Outfit = "Police", Shirt = { 44, 64, 124 }, Pants = { 30, 38, 70 }, Hat = { 30, 44, 92 },
 			Gear = { "Quepe", "Distintivo", "Radio", "Cassetete" },
+		},
+		-- a turma da patrulha (Config.Police.Crew): a mesma farda, cada um com o seu corpo e o seu detalhe (Extra, feito por código no GuardBody:
+		-- Placa de aprendiz nas costas, Barriga com a coxinha na mão, Vovo com coque, óculos e chinelo no lugar do cassetete, Bigode)
+		Novato = {
+			Outfit = "Police", Shirt = { 62, 92, 168 }, Pants = { 30, 38, 70 }, Hat = { 30, 44, 92 }, Scale = { 0.93, 0.9, 0.92 },
+			Gear = { "Quepe", "Distintivo", "Radio", "Cassetete" }, Extra = "Placa",
+		},
+		Coxinha = {
+			Outfit = "Police", Shirt = { 44, 64, 124 }, Pants = { 30, 38, 70 }, Hat = { 30, 44, 92 }, Scale = { 0.98, 1.2, 1.22 },
+			Gear = { "Quepe", "Radio", "Cassetete" }, Extra = "Barriga",
+		},
+		Magrela = {
+			Outfit = "Police", Shirt = { 44, 64, 124 }, Pants = { 30, 38, 70 }, Hat = { 30, 44, 92 }, Scale = { 1.1, 0.8, 0.84 }, ShortSleeves = true,
+			Gear = { "Quepe", "Distintivo", "Apito", "Cassetete" },
+		},
+		Lurdinha = {
+			Outfit = "Police", Shirt = { 44, 64, 124 }, Pants = { 30, 38, 70 }, Hat = { 30, 44, 92 }, Scale = { 0.87, 1.02, 1.04 },
+			Gear = { "Quepe", "Distintivo", "Radio" }, Extra = "Vovo",
+		},
+		Bigode = {
+			Outfit = "Police", Shirt = { 34, 48, 98 }, Pants = { 24, 30, 58 }, Hat = { 24, 34, 74 }, Scale = { 1.03, 1.05, 1.06 },
+			Gear = { "Quepe", "Distintivo", "Radio", "Cassetete" }, Extra = "Bigode",
 		},
 	},
 }
@@ -1167,6 +1239,7 @@ Config.Sounds = {
 	Hit_Soco = "rbxassetid://116969760560313", Hit_Chinelo = "rbxassetid://119943431379144", Hit_TacoMadeira = "rbxassetid://97566013570401", Hit_PeDeCabra = "rbxassetid://97242291361451", Hit_Estilingue = "rbxassetid://96236470669787", Hit_TacoAluminio = "rbxassetid://84974162668290", Hit_Pistola = "rbxassetid://121982664104108", Hit_Guard = "rbxassetid://129295823190915",
 	-- os da fuga (F-7). Estes, os Hit_*, Throw, Tracer, Dizzy, Decoder e Pistons têm o .ogg em art/sons/golpes: depois de enviar, o
 	-- golpes.py --ligar põe aqui os som_golpe_<nome> do Shared/AssetIds
+	Whistle = "", Heart = "", -- a polícia: o apito do bote e o coração de quem é perseguido (golpes/apito.ogg e golpes/coracao.ogg)
 	Smoke = "rbxassetid://75625815989293", Slip = "rbxassetid://126886877050168", Skate = "rbxassetid://82720858566083", HideIn = "rbxassetid://119808900733963", SewerIn = "rbxassetid://85499368946093", Escaped = "rbxassetid://138707115717794",
 	-- o vidro das vitrines (RobItemsBig; os vidro_*.ogg de art/sons/golpes, que o golpes.py --ligar põe aqui depois de enviar)
 	Glass_Crack = "rbxassetid://103039693414827", Glass_Break = "rbxassetid://78174410858757", Glass_Cut = "rbxassetid://85035037193188", Glass_Pop = "rbxassetid://83142717892418",
@@ -1500,6 +1573,7 @@ Config.Opening = {
 	Prepare = 4, TitleStay = 8, Late = 5, Clock = 19.4, DisplayOrder = 29, Bar = 0.06, Flash = 0.16, Word = 1.35, WordY = 0.2,
 	Siren = 0.3, Glow = { Range = 24, Brightness = 3 }, Fill = { Color = { 255, 233, 207 }, Range = 28, Brightness = 1.2 },
 	Cops = 3, Bag = { Scale = 1.45, At = { 0, -1.18, 1.45 } }, Cover = 0.07, Eye = { Back = 12.5, Up = 1.5, Tilt = 15 },
+	Scale = { Viatura = 1.45 }, -- quantas vezes o modelo do Blender (a viatura, no tamanho do mapa: Police.Post.Scale); o resto fica como veio
 	Pool = { Puffs = 66, Sparks = 22, Cash = 32 }, -- quantas nuvens, faíscas e notas a cena tem guardadas ("gráficos leves": metade)
 	Note = { 1.5, 0.09, 0.8 }, Mark = { Wide = 0.64, Tall = 0.8 }, -- o tamanho do logo na cena: deitado, a placa com o nome (e a estrela dela) fica livre embaixo dele
 	Shots = {
@@ -1520,23 +1594,23 @@ Config.Opening = {
 		{ -- a perseguição: a câmera corre ao lado, e duas viaturas entram derrapando
 			Id = "fuga", Time = 2.5, Still = 1.45, Verb = "OPENING_RUN", Wail = 1, Shake = 0.07,
 			Camera = {
-				{ 0, { 955, 2.4, -10.8 }, { 966, 4.6, 1.5 }, 54, 4 },
-				{ 1.25, { 931.5, 2.8, -10.8 }, { 942.6, 4.4, 1 }, 52, 0 },
-				{ 2.5, { 906.6, 3.2, -10.6 }, { 918, 4.2, 1.2 }, 50, -3 },
+				{ 0, { 955, 2.4, -9.4 }, { 966, 4.6, 2.4 }, 56, 4 },
+				{ 1.25, { 931.5, 2.8, -9.4 }, { 942.6, 4.4, 1.9 }, 54, 0 },
+				{ 2.5, { 906.6, 3.2, -9.6 }, { 918, 4.2, 1.9 }, 52, -3 },
 			},
 			Actors = {
 				{ Who = "Robber", Path = { { 0, 962, 0.12, 1 }, { 1.25, 938, 0.12, -1.2 }, { 2.5, 914, 0.12, 0.6 } } },
-				{ Who = "Cop1", Path = { { 0, 974, 0.12, 5 }, { 2.5, 924.5, 0.12, 4.6 } } },
-				{ Who = "Cop2", Path = { { 0, 977.5, 0.12, -1.4 }, { 2.5, 928, 0.12, -2.2 } } },
+				{ Who = "Cop1", Path = { { 0, 974, 0.12, 4.2 }, { 2.5, 924.5, 0.12, 4.2 } } },
+				{ Who = "Cop2", Path = { { 0, 977.5, 0.12, -1 }, { 2.5, 928, 0.12, -1.4 } } },
 				{ Who = "Cop3", Path = { { 0, 981, 0.12, 2 }, { 2.5, 932, 0.12, 1.6 } } },
 			},
 			Props = {
-				{ Id = "Viatura1", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 993, 0.12, 4, 58 }, { 0.7, 970.5, 0.12, 10.5, 50 }, { 1.4, 950, 0.12, 9.8, 78 }, { 2.5, 927.5, 0.12, 8.6, 92 } } },
-				{ Id = "Viatura2", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 1004, 0.12, -1, 98 }, { 0.8, 980, 0.12, -7, 134 }, { 1.6, 957, 0.12, -6.4, 108 }, { 2.5, 934.5, 0.12, -6, 90 } } },
+				{ Id = "Viatura1", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 997, 0.12, 6.5, 62 }, { 0.7, 975, 0.12, 12, 58 }, { 1.4, 954, 0.12, 11.4, 80 }, { 2.5, 930.5, 0.12, 10.4, 92 } } },
+				{ Id = "Viatura2", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 1016, 0.12, -2, 98 }, { 0.8, 991, 0.12, -7, 128 }, { 1.6, 965, 0.12, -6.2, 104 }, { 2.5, 941, 0.12, -6, 90 } } },
 			},
 			Smoke = {
-				{ Who = "Viatura1", From = 0, To = 1.8, Every = 0.045, Life = 0.7, At = { { -1.9, 0.2, 3 }, { 1.9, 0.2, 3 } }, Size = { 0.7, 2.3 }, Wide = 1.5, Rise = 1.1 },
-				{ Who = "Viatura2", From = 0, To = 1.9, Every = 0.045, Life = 0.7, At = { { -1.9, 0.2, 3 }, { 1.9, 0.2, 3 } }, Size = { 0.7, 2.3 }, Wide = 1.5, Rise = 1.1 },
+				{ Who = "Viatura1", From = 0, To = 1.8, Every = 0.045, Life = 0.7, At = { { -2.7, 0.2, 4.3 }, { 2.7, 0.2, 4.3 } }, Size = { 0.9, 2.8 }, Wide = 1.8, Rise = 1.1 },
+				{ Who = "Viatura2", From = 0, To = 1.9, Every = 0.045, Life = 0.7, At = { { -2.7, 0.2, 4.3 }, { 2.7, 0.2, 4.3 } }, Size = { 0.9, 2.8 }, Wide = 1.8, Rise = 1.1 },
 			},
 			Cash = { { Who = "Robber", From = 0, To = 2.5, Every = 0.14, Life = 1.4, At = { { 0, 4.2, 1.4 } }, Up = 9, Back = 6, Wide = 5, Fall = 5.5, Floor = 0.2 } },
 		},
@@ -1549,20 +1623,20 @@ Config.Opening = {
 			},
 			Actors = {
 				{ Who = "Robber", Path = { { 0, 935, 0.12, 1.6 }, { 1.9, 899, 0.12, 4 } } },
-				{ Who = "Cop1", Path = { { 0, 953, 0.12, 6.5 }, { 1.9, 933, 0.12, 8 } } },
+				{ Who = "Cop1", Path = { { 0, 953, 0.12, 7.8 }, { 1.9, 933, 0.12, 8.6 } } },
 				{ Who = "Cop2", Path = { { 0, 958, 0.12, 9 }, { 1.9, 938, 0.12, 5 } } },
 			},
 			Props = {
 				{ Model = "CascaBanana", Path = { { 0, 935.4, 4.6, 1.6, 0 }, { 0.2, 935.6, 3.2, 1.1, 90 }, { 0.36, 934.4, 0.12, 0.8, 160 }, { 0.52, 934.4, 0.12, 0.8, 160 }, { 0.86, 927, 5.4, -5, 600 }, { 1.25, 919, 0.12, -15, 900 } } },
-				{ Id = "Viatura1", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 958, 0.12, 2.2, 90 }, { 0.5, 937, 0.12, 1.2, 90 }, { 0.95, 930, 0.12, -1.6, 340 }, { 1.35, 926.8, 0.12, -4.2, 640 }, { 1.65, 926, 0.12, -5, 742 }, { 1.9, 926, 0.12, -5, 745 } } },
-				{ Id = "Viatura2", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 976, 0.12, -3.6, 92 }, { 0.8, 957, 0.12, -4.6, 104 }, { 1.4, 946, 0.12, -2.6, 140 }, { 1.9, 944, 0.12, -2, 150 } } },
+				{ Id = "Viatura1", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 958, 0.12, 2.2, 90 }, { 0.5, 937, 0.12, 1.2, 90 }, { 0.95, 931.6, 0.12, -0.4, 340 }, { 1.35, 929.4, 0.12, -2.2, 640 }, { 1.65, 928.8, 0.12, -2.8, 742 }, { 1.9, 928.8, 0.12, -2.8, 745 } } },
+				{ Id = "Viatura2", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 982, 0.12, -3, 92 }, { 0.8, 963, 0.12, -3.8, 104 }, { 1.4, 953, 0.12, -1.8, 140 }, { 1.9, 951, 0.12, -1.2, 150 } } },
 			},
 			Smoke = {
-				{ Who = "Viatura1", From = 0.48, To = 1.42, Every = 0.03, Life = 0.42, At = { { -2.1, 0.1, 3.4 }, { 2.1, 0.1, -3.4 } }, Size = { 0.5, 1.3 }, Wide = 1.4, Rise = 0.4 },
-				{ Who = "Viatura1", From = 1.3, To = 1.8, Every = 0.035, Life = 0.55, At = { { -2.6, 0.1, 3.4 }, { 2.6, 0.1, 3.4 } }, Size = { 0.5, 1.15 }, Wide = 1.4, Rise = 0.5 },
-				{ Who = "Viatura2", From = 0.5, To = 1.5, Every = 0.06, Life = 0.6, At = { { -1.9, 0.2, 3 }, { 1.9, 0.2, 3 } }, Size = { 0.7, 2 }, Wide = 1.3, Rise = 1 },
+				{ Who = "Viatura1", From = 0.48, To = 1.42, Every = 0.03, Life = 0.42, At = { { -3, 0.1, 4.9 }, { 3, 0.1, -4.9 } }, Size = { 0.6, 1.6 }, Wide = 1.6, Rise = 0.4 },
+				{ Who = "Viatura1", From = 1.3, To = 1.8, Every = 0.035, Life = 0.55, At = { { -3.7, 0.1, 4.9 }, { 3.7, 0.1, 4.9 } }, Size = { 0.6, 1.4 }, Wide = 1.6, Rise = 0.5 },
+				{ Who = "Viatura2", From = 0.5, To = 1.5, Every = 0.06, Life = 0.6, At = { { -2.7, 0.2, 4.3 }, { 2.7, 0.2, 4.3 } }, Size = { 0.9, 2.5 }, Wide = 1.6, Rise = 1 },
 			},
-			Sparks = { { Who = "Viatura1", From = 0.5, To = 1.5, Every = 0.02, Life = 0.4, At = { { -2, 0.3, -4 } }, Speed = 15, Up = 13, Size = 0.9 } },
+			Sparks = { { Who = "Viatura1", From = 0.5, To = 1.5, Every = 0.02, Life = 0.4, At = { { -2.9, 0.3, -5.8 } }, Speed = 15, Up = 13, Size = 0.9 } },
 		},
 		{ -- o helicóptero: a câmera desce com ele, o círculo de luz caça, e o ladrão some no bueiro da avenida
 			Id = "helicoptero", Time = 2.8, Still = 0.75, Wail = 0.5, Shake = 0.04, Star = { 916, 6 },
@@ -1590,8 +1664,8 @@ Config.Opening = {
 			},
 			Actors = { { Who = "Robber", Path = { { 0, 0, 0, 46, 180 }, { 1.72, 0, 0, 46, 180 }, { 2.05, 0, 0, 45.4, 340 }, { 2.4, 0, 0, 40.5, 360 } },
 				Clips = { { Name = "SewerPeek", T = 0, Seconds = 1.4 }, { Name = "SewerUp", T = 1.4, Seconds = 0.86 } } } },
-			Props = { { Id = "Viatura1", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0.7, -52, 0, 53, -90 }, { 1.7, 40, 0, 52.6, -90 } } } },
-			Smoke = { { Who = "Viatura1", From = 0.7, To = 1.7, Every = 0.022, Life = 0.42, At = { { 1.9, 0, 3.4 }, { 1.9, 0, 5 } }, Size = { 0.3, 1 }, Wide = 0.9, Rise = 0.5, Color = { 236, 224, 194 } } },
+			Props = { { Id = "Viatura1", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0.7, -52, 0, 52.4, -90 }, { 1.7, 40, 0, 52.1, -90 } } } },
+			Smoke = { { Who = "Viatura1", From = 0.7, To = 1.7, Every = 0.022, Life = 0.42, At = { { 2.7, 0, 4.9 }, { 2.7, 0, 7.2 } }, Size = { 0.4, 1.2 }, Wide = 1.1, Rise = 0.5, Color = { 236, 224, 194 } } },
 			Lid = { At = { 0, 0.14, 46 }, Keys = { { 0, 0, 0.1, 0, 0, 0, 0 }, { 0.2, 0, 1.5, 0, 0, 0, 5 }, { 0.5, 0, 1.5, 0, 0, 0, -6 }, { 0.82, 0, 1.5, 0, 0, 0, 5 }, { 1.02, 0, 0, 0, 0, 0, 0 },
 				{ 1.38, 0, 0, 0, 0, 0, 0 }, { 1.75, 3.4, 6, 2, 170, 0, 120 }, { 2.2, 2.6, 0.1, 2.9, 360, 0, 360 } } },
 		},
@@ -1638,6 +1712,8 @@ Config.Animations = {
 	Leap = "", SewerPeek = "", -- a cena de abertura: o salto por cima da câmera e a espiada com a tampa do bueiro na cabeça
 	VipPose = "", -- a pose de quem tem o passe VIP
 	Hack = "", -- a gambiarra na porta trancada (laço)
+	-- a perseguição da polícia: o aviso do bote, o voo, a cara no chão, os braços abertos, o bufar de quem desiste e o tropeço de quem foge
+	DiveReady = "", Dive = "", DiveDown = "", Brace = "", Pant = "", Stumble = "",
 	-- Seguranças (Task 23): as animações R15 padrão do próprio Roblox (do Roblox, públicas: tocam em qualquer jogo).
 	-- São as do script Animate que o Players:CreateHumanoidModelFromDescription põe no boneco R15 (idle.Animation1,
 	-- walk.WalkAnim, run.RunAnim), conferidas num servidor de verdade pelo avenida/tools/smoke/guards_check.py.

@@ -63,6 +63,17 @@ O golpe acerta na hora do clique. Por isso, deixe a batida bem no começo (até 
 | `SewerUp` | Sai do bueiro de braços para cima. Começa 7,5 studs para baixo e termina em pé | 0,9 s |
 | `Escaped` | Comemora: despistou a polícia | 1,4 s |
 
+**Perseguição da polícia**
+
+| Nome | O que mostra | Duração |
+|---|---|---|
+| `DiveReady` | O policial avisa que vai se jogar: braços para cima, depois abaixa e joga os braços para trás. As pernas seguem correndo | 0,45 s |
+| `Dive` | O bote: voa de barriga com os braços esticados. O jogo ajusta para o tempo do voo | 0,6 s |
+| `DiveDown` | De cara no chão, bate os pés e levanta. O jogo estica para 2 s | 1,6 s |
+| `Brace` | Fecha a rua feito goleiro, de braços abertos. **Repete** | 0,7 s |
+| `Pant` | Desistiu: mãos no joelho, bufando. **Repete** | 0,9 s |
+| `Stumble` | O jogador tropeça e quase cai. As pernas seguem correndo | 0,8 s |
+
 **Cena de abertura**
 
 | Nome | O que mostra | Duração |

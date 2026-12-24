@@ -20,6 +20,7 @@ local CarryRules = require(ReplicatedStorage.Shared.CarryRules)
 local Drops = require(ReplicatedStorage.Shared.Drops)
 local Rng = require(ReplicatedStorage.Shared.Rng)
 local ShopBook = require(ReplicatedStorage.Shared.ShopBook)
+local Pace = require(script.Parent.Pace)
 local Registry = require(script.Parent.Registry)
 
 local Carry = {}
@@ -663,8 +664,9 @@ local function step(player: Player, state: Carrier, now: number)
 		Carry.Drop(player, "timeout")
 		return
 	end
-	if humanoid.WalkSpeed ~= speed then
-		humanoid.WalkSpeed = speed -- mantém o -25% mesmo se a velocidade base mudar
+	local pace = speed * Pace.Of(character) -- o tropeço ou o arranque da perseguição (as conferências daqui seguem na velocidade de sempre)
+	if math.abs(humanoid.WalkSpeed - pace) > 0.001 then
+		humanoid.WalkSpeed = pace -- mantém o -25% mesmo se a velocidade base mudar
 	end
 	local plots = Registry.Plots
 	local plot = plots and plots.Of(player)

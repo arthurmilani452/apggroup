@@ -1,0 +1,251 @@
+--[[
+	policefuga_spec: a prova de que a polícia nova (o bote e o cerco, Shared/PoliceMoves) deixa a fuga tão difícil quanto antes para quem
+	tem a velocidade da zona, e que quem desvia bem sofre menos. Uma simulação da rua, vista de cima, com as MESMAS regras que o
+	Game/Police usa (PoliceRules.Pick e GiveUp, PoliceMoves, os números do Config) e o mesmo laço de 0,2 s; a pessoa corre para casa com o
+	malote desviando de quem vem de frente. As sementes são fixas: o resultado é sempre o mesmo.
+	  antes   = todos os policiais correm atrás na mesma linha e só batem de perto
+	  agora   = bote + cerco; "reto" nunca desvia do bote, "metade" desvia da metade e "bem" de 9 em cada 10
+	  AVENIDA_TABELA=1 lune run avenida/tests/run policefuga   mostra a tabela (a do valores.md)
+]]
+return function(t)
+	local process = require("@lune/process")
+	local R = t.require("ReplicatedStorage/Shared/PoliceRules")
+	local M = t.require("ReplicatedStorage/Shared/PoliceMoves")
+	local Config = t.require("ReplicatedStorage/Shared/Config")
+	local P, D, MAP, AI = Config.Police, Config.Police.Dive, Config.Map, Config.GuardAI
+
+	local DT = 1 / 30
+	local LAG = 0.15 -- quanto a tela do celular vê o policial atrasado e o servidor vê a pessoa atrasada, somados
+	local WALL = 26 -- a rua e as calçadas: além disso há parede
+
+	-- uma fuga. pace = a velocidade da pessoa com o malote; skill = nil (a polícia de antes) ou a chance de desviar de cada bote
+	local function run(seed: number, zone: number, pace: number, skill: number?)
+		local rng = seed * 7919 + zone * 104729 + 1
+		local function rand(a: number, b: number): number
+			rng = (rng * 1103515245 + 12345) % 2147483648
+			return a + (b - a) * (rng / 2147483648)
+		end
+		for _ = 1, 5 do
+			rand(0, 1)
+		end
+		local x0 = MAP.AvenueStartX + MAP.ZoneLength * (zone - 1)
+		local side = if rand(0, 1) < 0.5 then -1 else 1
+		local me = { x = x0 + rand(105, 185), z = side * rand(15, 22), vx = 0, vz = 0, stamina = Config.Upgrades.Stamina.Base, hitAt = -99, trip = 0, boost = 0,
+			dodge = nil :: any, up = 0 }
+		local alarm = rand(0, 1) < 0.6 -- a maioria das fugas sai de uma loja com alarme; o resto cruza a patrulha
+		local officers = {}
+		local speed = R.Speed(zone)
+		for n = 1, P.PerZone[zone] do
+			local ox, oz
+			if alarm and (n == 1 or not skill) then
+				local a, d = rand(0, 2 * math.pi), rand(9, 22)
+				ox, oz = me.x + math.cos(a) * d, me.z - side * math.abs(math.sin(a) * d)
+			elseif alarm then
+				ox, oz = M.Wait(me.x, me.z, zone)
+			else
+				ox, oz = x0 + rand(4, 196), (if n % 2 == 0 then 1 else -1) * 21.4
+			end
+			officers[n] = { id = "O" .. n, n = n, x = ox, z = oz, gx = ox, gz = oz, speed = speed, target = nil, near = 0, nextHit = 0, down = 0, rest = 0, since = 0,
+				ignored = false, dive = nil :: any, role = nil :: string? }
+		end
+		local breath, dives, caught, near, hits = 0, 0, 0, 0, 0
+		local lead, leadAt = nil, -99
+		local nextTick = rand(0, AI.Tick)
+		local now = 0
+		while now < 70 do
+			now += DT
+			-- a pessoa
+			local hx, hz = -1, 0
+			for _, o in officers do
+				local dx, dz = me.x - o.x, me.z - o.z
+				local d = math.sqrt(dx * dx + dz * dz)
+				if d < 17 and o.down < now then
+					local w = (17 - d) / 17 * 1.6
+					hx += dx / math.max(d, 0.1) * w
+					hz += dz / math.max(d, 0.1) * w + (if dx > 0 and math.abs(dz) < 6 then (if me.z > 0 then -1 else 1) * w else 0) -- vem de frente: contorna
+				end
+			end
+			if math.abs(me.z) > WALL - 6 then
+				hz -= math.sign(me.z) * (math.abs(me.z) - (WALL - 6)) / 6 * 1.5
+			end
+			me.up = 0
+			local g = me.dodge
+			if g and now >= g.from then
+				if now < g.to then
+					if g.jump then
+						me.up = 5
+					else
+						hx, hz = g.x, g.z
+					end
+				else
+					me.dodge = nil
+				end
+			end
+			local hl = math.max(math.sqrt(hx * hx + hz * hz), 1e-3)
+			local v = pace * (if now < me.trip then D.Trip.Mult elseif now < me.boost then D.Boost.Mult else 1)
+			me.vx, me.vz = hx / hl * v, hz / hl * v
+			me.x += me.vx * DT
+			me.z = math.clamp(me.z + me.vz * DT, -WALL, WALL)
+			if now - me.hitAt >= Config.Combat.RegenDelay then
+				me.stamina = math.min(Config.Upgrades.Stamina.Base, me.stamina + Config.Combat.Regen * DT)
+			end
+			if me.x <= x0 then
+				return true, me.stamina, dives, caught, near, hits, now
+			end
+			-- os policiais andam
+			for _, o in officers do
+				local b = o.dive
+				if b and b.fly then
+					o.x += b.dx * D.Speed * DT
+					o.z += b.dz * D.Speed * DT
+					local miss = M.Miss(o.x, o.z, b.dx, b.dz, me.x, me.z)
+					local what = M.Landed(miss, me.up)
+					if what == "caught" then
+						caught += 1
+						me.trip, me.boost, me.dodge = now + D.Trip.Time, 0, nil
+						o.dive, o.down = nil, now + D.Up
+					else
+						b.close = b.close or what == "almost"
+						if now >= b.to then
+							o.dive, o.down = nil, now + D.Down
+							if b.close then
+								near += 1
+								me.boost = now + D.Boost.Time
+							end
+						end
+					end
+				elseif o.down < now then
+					local dx, dz = o.gx - o.x, o.gz - o.z
+					local d = math.sqrt(dx * dx + dz * dz)
+					if d > 0.05 then
+						local s = math.min(o.speed * DT, d)
+						o.x += dx / d * s
+						o.z += dz / d * s
+					end
+					if b and now >= b.at then
+						b.dx, b.dz, b.time = M.Launch(o.x, o.z, b.aim, now)
+						b.fly, b.to = true, now + b.time
+					end
+				end
+			end
+			-- o laço da IA
+			if now >= nextTick then
+				nextTick += AI.Tick
+				local aim = { X = me.x, Z = me.z, VX = me.vx, VZ = me.vz, At = now }
+				local close = {}
+				for _, o in officers do
+					local dx, dz = me.x - o.x, me.z - o.z
+					o.dist = math.sqrt(dx * dx + dz * dz)
+					if o.target and o.down < now then
+						table.insert(close, { Id = o.id, Dist = o.dist })
+					end
+				end
+				if skill and #close > 1 and (now - leadAt >= P.Cut.Keep or lead == nil) then
+					local best = M.Lead(close, lead)
+					if best ~= lead then
+						lead, leadAt = best, now
+					end
+				end
+				for _, o in officers do
+					if o.down < now and not (o.dive and o.dive.fly) then
+						local data = { Zone = zone, X = o.x, Z = o.z, AttackerUntil = 0, Target = o.target }
+						local picked = if o.ignored then nil else R.Pick(data, { { Id = 1, X = me.x, Z = me.z, Carrying = true, Tutorial = false, Knocked = false } }, now)
+						if picked and not o.target then
+							o.near, o.since = now, now
+						end
+						o.target = picked
+						if picked then
+							if o.dist <= P.Near then
+								o.near = now
+							end
+							if R.GiveUp(o.near, now) then
+								o.ignored, o.target, o.gx, o.gz, o.dive = true, nil, o.x, o.z, nil
+								continue
+							end
+							if o.dive then
+								if not o.dive.still then
+									o.gx, o.gz = me.x, me.z
+								end
+								continue -- no aviso: só corre
+							end
+							o.gx, o.gz = me.x, me.z
+							if o.dist <= AI.AttackReach and now >= o.nextHit then
+								o.nextHit = now + P.Cooldown
+								o.gx, o.gz = o.x, o.z
+								me.stamina -= P.Damage
+								me.hitAt = now
+								hits += 1
+								if me.stamina <= 0 then
+									return false, 0, dives, caught, near, hits, now
+								end
+							elseif skill then
+								local cx, cz, how = me.x, me.z, "direct"
+								if lead and o.id ~= lead and #close > 1 then
+									cx, cz, how = M.Cut(o.x, o.z, aim, o.speed, zone, if o.n % 2 == 0 then 1 else -1)
+								end
+								o.gx, o.gz = cx, cz
+								local fly = M.FlyTime(o.x, o.z, if how == "brace" then 0 else o.speed, aim)
+								if M.CanDive(now, o.since, o.rest, breath, fly) then
+									o.dive = { aim = aim, at = now + D.Warn, still = how == "brace" }
+									o.rest, breath = now + rand(D.Rest[1], D.Rest[2]), now + D.Warn + (fly :: number) + D.Breath
+									dives += 1
+									if rand(0, 1) < skill then
+										local from = now + LAG + rand(0.28, 0.45)
+										local jump = rand(0, 1) < 0.3
+										-- de lado para a linha entre os dois: o lado que mais muda o caminho dela, se há rua para lá
+										local lx, lz = -(me.z - o.z) / math.max(o.dist, 0.1), (me.x - o.x) / math.max(o.dist, 0.1)
+										if lx * me.vx + lz * me.vz > 0 then
+											lx, lz = -lx, -lz
+										end
+										if (me.z + lz * 6 > WALL - 2) or (me.z + lz * 6 < -(WALL - 2)) then
+											lx, lz = -lx, -lz
+										end
+										me.dodge = { from = from, to = from + 0.45, jump = jump, x = lx - 0.35, z = lz }
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+		return true, me.stamina, dives, caught, near, hits, now
+	end
+
+	local show = process.env.AVENIDA_TABELA ~= nil
+	local RUNS = tonumber(process.env.AVENIDA_RUNS or "") or (if show then 1000 else 150)
+	local function rate(zone: number, pace: number, skill: number?)
+		local free, left, dives, caught, near, hits = 0, 0, 0, 0, 0, 0
+		for i = 1, RUNS do
+			local ok, stamina, d, c, n, h = run(i, zone, pace, skill)
+			free += if ok then 1 else 0
+			left += stamina
+			dives += d
+			caught += c
+			near += n
+			hits += h
+		end
+		return { free = free / RUNS * 100, left = left / RUNS, dives = dives / RUNS, caught = caught / RUNS, near = near / RUNS, hits = hits / RUNS }
+	end
+
+	local T, mult = Config.Treadmill, Config.Carry.SpeedMult
+	for zone = 2, 5 do
+		local level = R.LevelToEscape(zone)
+		for _, extra in if show then { -8, 0, 8 } else { 0 } do
+			local pace = mult * (T.Base + T.Per * math.max(0, level + extra))
+			local before, straight, half, well = rate(zone, pace, nil), rate(zone, pace, 0), rate(zone, pace, 0.5), rate(zone, pace, 0.9)
+			if show then
+				print(("zona %d nível %+d (%.2f de %d): escapa antes %.1f%% | reto %.1f%% | metade %.1f%% | bem %.1f%%   fôlego que sobra %.0f | %.0f | %.0f | %.0f   golpes %.2f | %.2f | %.2f | %.2f   botes %.2f, pegos %.2f/%.2f/%.2f, quase %.2f")
+					:format(zone, extra, pace, R.Speed(zone), before.free, straight.free, half.free, well.free, before.left, straight.left, half.left, well.left,
+						before.hits, straight.hits, half.hits, well.hits, well.dives, straight.caught, half.caught, well.caught, well.near))
+			end
+			if extra == 0 then
+				t.check(math.abs(half.free - before.free) <= 6, ("zona %d: quem tem a velocidade da zona escapa como antes (antes %.1f%%, agora %.1f%%)"):format(zone, before.free, half.free))
+				t.check(well.free >= before.free - 3, ("zona %d: quem desvia bem não escapa menos que antes (%.1f%% e %.1f%%)"):format(zone, before.free, well.free))
+				t.check(well.left >= straight.left - 1, ("zona %d: quem desvia bem não termina com menos fôlego (%.1f) que quem não desvia (%.1f)"):format(zone, well.left, straight.left))
+				t.check(well.caught < straight.caught * 0.72, ("zona %d: quem desvia bem é pego bem menos (%.2f e %.2f)"):format(zone, well.caught, straight.caught))
+				t.check(well.dives >= 0.3, ("zona %d: o bote acontece numa fuga (%.2f)"):format(zone, well.dives))
+			end
+		end
+	end
+end

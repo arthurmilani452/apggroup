@@ -16,6 +16,8 @@
 	- Alarme (Shops.AlarmOn) de uma loja de zona com polícia: os do PoliceRules.Reinforce correm até a porta da loja (AlarmShop);
 	  acabado o alarme, voltam para a pista. O HeldBy do caixa e dos itens diz quem segura (Person.Holding).
 	- Chased: a cada passo, Chase.Report("police", quem algum policial persegue); nunca inclui quem já saiu do jogo.
+	- O bote, o cerco, as falas e o bufar de quem desiste são do PoliceActs, que este módulo chama em poucos pontos (dive, fell, act...).
+	- A viatura que fecha a rua numa perseguição longa é do PoliceCar, chamado no fim de cada passo.
 	Violência Leve: cassetete, o Humanoid nunca morre.
 ]]
 
@@ -26,11 +28,14 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local GuardPose = require(ReplicatedStorage.Shared.GuardPose)
+local PoliceMoves = require(ReplicatedStorage.Shared.PoliceMoves)
 local PoliceRules = require(ReplicatedStorage.Shared.PoliceRules)
 local ShopBook = require(ReplicatedStorage.Shared.ShopBook)
 local WalkPlan = require(ReplicatedStorage.Shared.WalkPlan)
 local GuardBody = require(script.Parent.GuardBody)
 local Chase = require(script.Parent.Chase)
+local PoliceActs = require(script.Parent.PoliceActs)
+local PoliceCar = require(script.Parent.PoliceCar)
 local Registry = require(script.Parent.Registry)
 
 local Police = {}
@@ -82,6 +87,16 @@ type Officer = {
 	lastStepAt: number,
 	stuck: boolean,
 	anim: GuardBody.Anim?,
+	-- do PoliceActs
+	who: string, -- o jeito dele (Config.Police.Crew): o corpo e as falas
+	chaseSince: number?, -- desde quando persegue o alvo de agora
+	dive: any?, -- no meio de um bote: quem manda nele é o PoliceActs
+	diveRest: number?,
+	fell: number?, -- caiu do bote correndo atrás desta pessoa (UserId): ela continua perseguida
+	act: string?,
+	pantUntil: number?,
+	nextSay: number?,
+	shown: number?, -- o Target que a tela já sabe
 }
 
 local rng = Random.new()
@@ -246,7 +261,8 @@ local function spawnOfficer(zone: number, n: number)
 	local cf = CFrame.lookAt(pos, pos + dir)
 	local id = ("Officer_%d_%d"):format(zone, n)
 	count += 1
-	local model = GuardBody.Build(id, "Policial", count)
+	local who = PoliceMoves.Crew(zone, n)
+	local model = GuardBody.Build(id, if Config.GuardLook.Kinds[who] then who else "Policial", count)
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local root = model.PrimaryPart :: BasePart
 	humanoid.MaxHealth = math.huge -- Violência Leve: o Humanoid nunca morre; a vida é o atributo Health
@@ -260,6 +276,7 @@ local function spawnOfficer(zone: number, n: number)
 	model:SetAttribute("IsGuard", true)
 	model:SetAttribute("IsPolice", true)
 	model:SetAttribute("Kind", "Policial")
+	model:SetAttribute("Who", who)
 	model:SetAttribute("Zone", zone)
 	model:SetAttribute("Health", P.Health)
 	model:SetAttribute("MaxHealth", P.Health)
@@ -313,6 +330,7 @@ local function spawnOfficer(zone: number, n: number)
 		lastStepAt = 0,
 		stuck = false,
 		anim = if okAnim then anim else nil,
+		who = who,
 	}
 end
 
@@ -333,6 +351,7 @@ local function knockOfficer(o: Officer)
 	local now = os.clock()
 	o.knocked = true
 	o.slipUntil = nil
+	PoliceActs.Stop(o)
 	o.attackerId = nil
 	o.alarmShop = nil
 	o.goal = nil
@@ -346,22 +365,29 @@ local function knockOfficer(o: Officer)
 	effect("Dizzy", o.model, { seconds = o.downUntil - now })
 end
 
+-- no chão, ancorado por `seconds`: a casca de banana e o bote que acabou
+local function layDown(o: Officer, seconds: number)
+	o.slipUntil = os.clock() + seconds
+	GuardBody.SetPose(o.anim, nil, 1)
+	o.humanoid:MoveTo(o.root.Position)
+	o.root.AssemblyLinearVelocity = Vector3.zero
+	o.root.Anchored = true
+end
+
 -- escorregou na casca de banana: ancorado por `seconds`, sem andar nem bater; depois volta ao que fazia (o alvo fica)
 function Police.Slip(model: Model, seconds: number): boolean
 	local o = officers[model]
 	if not o or o.knocked or o.slipUntil then
 		return false
 	end
-	o.slipUntil = os.clock() + seconds
-	GuardBody.SetPose(o.anim, nil, 1)
-	o.humanoid:MoveTo(o.root.Position)
-	o.root.AssemblyLinearVelocity = Vector3.zero
-	o.root.Anchored = true
+	PoliceActs.Stop(o)
+	layDown(o, seconds)
 	return true
 end
 
 local function getUp(o: Officer, now: number)
 	o.slipUntil = nil
+	PoliceActs.Stop(o)
 	o.root.Anchored = false
 	giveToServer(o.root)
 	o.waypoints = nil
@@ -593,6 +619,7 @@ type Ctx = {
 	alarms: { [string]: boolean },
 	shopModels: { [string]: Model },
 	alarmZone: { [string]: number },
+	fair: { [number]: boolean }, -- UserId -> dá para perseguir: de pé, à vista e fora de lugar seguro
 }
 
 local function carrying(player: any, character: Instance): boolean
@@ -661,9 +688,18 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 	end
 	if o.slipUntil then
 		if now < o.slipUntil then
+			-- de cara no chão depois do bote: ele já levanta, então quem ele perseguia continua perseguido (se não chegou, caiu ou sumiu)
+			local prey = if o.fell then ctx.byId[o.fell] else nil
+			if prey and ctx.fair[o.fell :: number] then
+				chasedNow[prey] = true
+			end
 			return
 		end
 		getUp(o, now)
+	end
+	if o.dive then
+		chasedNow[o.dive.player] = true -- no meio do bote: o PoliceActs cuida dele até cair
+		return
 	end
 	local alarm = o.alarmShop
 	if alarm and not ctx.alarms[alarm] then
@@ -676,7 +712,7 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 		o.attackerId = nil
 	end
 	-- dormir (C-5): sem jogador por perto e sem nada a fazer, volta ao posto e para
-	if not awakeZones[o.zone] and not alarm and not hasAttacker and o.targetId == nil then
+	if not awakeZones[o.zone] and not alarm and not hasAttacker and o.targetId == nil and o.pantUntil == nil then
 		if o.model:GetAttribute("Chasing") == true then
 			o.model:SetAttribute("Chasing", false)
 		end
@@ -723,6 +759,8 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 		if picked ~= o.targetId then
 			o.targetId = picked
 			o.lastNear = now
+			o.chaseSince = now
+			PoliceActs.Say(o, "Start")
 		end
 		if (targetRoot.Position - o.root.Position).Magnitude <= P.Near then
 			o.lastNear = now
@@ -733,11 +771,15 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 				o.attackerId = nil
 			end
 			target, targetRoot = nil, nil
+			PoliceActs.Quit(o, now)
 		end
 	end
 	if not (target and targetRoot) then
 		if o.targetId ~= nil then
 			o.wasBusy = true
+			if o.pantUntil == nil then
+				PoliceActs.Stop(o)
+			end
 		end
 		dropTarget(o)
 		target, targetRoot = nil, nil
@@ -748,6 +790,7 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 		chasedNow[target] = true
 		o.wasBusy = true
 		o.goal = nil
+		o.pantUntil = nil
 		o.humanoid.WalkSpeed = PoliceRules.Speed(o.zone)
 		local dist = (targetRoot.Position - o.root.Position).Magnitude
 		if dist <= AI.AttackReach and now >= o.nextAttack and clearLine(o.root.Position, targetRoot.Position, target.Character) then
@@ -762,7 +805,10 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 		elseif alarm and pushDoor(o, alarm, targetRoot.Position, now) then
 			return
 		else
-			moveToward(o, targetRoot.Position, now)
+			local goal = PoliceActs.Goal(o, target, targetRoot, now)
+			if goal then
+				moveToward(o, goal, now)
+			end
 		end
 		return
 	end
@@ -775,11 +821,15 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 		if spot then
 			o.humanoid.WalkSpeed = PoliceRules.Speed(o.zone)
 			o.goal = nil
-			moveToward(o, spot, now)
+			o.pantUntil = nil
+			moveToward(o, PoliceActs.AlarmSpot(o, officers, alarm, spot), now)
 			return
 		end
 	end
 
+	if PoliceActs.Resting(o, now) then
+		return -- desistiu agora: mãos no joelho, bufando
+	end
 	if o.wasBusy then
 		o.wasBusy = false
 		backToLane(o, now)
@@ -806,6 +856,7 @@ local function resetOfficer(o: Officer)
 	warn("[Police] " .. o.id .. " perdido (" .. tostring(o.root.Position) .. "): volta ao posto")
 	dropTarget(o)
 	o.slipUntil = nil
+	PoliceActs.Stop(o)
 	o.attackerId = nil
 	o.attackerUntil = 0
 	o.alarmShop = nil
@@ -934,7 +985,14 @@ local function aiStep()
 		end
 	end
 
-	local ctx: Ctx = { now = now, people = people, byId = byId, alarms = alarms, shopModels = shopModels, alarmZone = alarmZone }
+	local fair: { [number]: boolean } = {}
+	for _, person in people do
+		fair[person.Id] = not (person.Knocked or person.Vanished or person.Tutorial or PoliceRules.Safe(person.X, person.Z))
+	end
+	PoliceActs.Measure(people, now)
+	PoliceActs.Roles(officers, now)
+
+	local ctx: Ctx = { now = now, people = people, byId = byId, alarms = alarms, shopModels = shopModels, alarmZone = alarmZone, fair = fair }
 	for model, o in officers do
 		local okLost, lost = pcall(isLost, o)
 		if okLost and not lost then
@@ -969,6 +1027,10 @@ local function aiStep()
 			end)
 		end
 	end
+	local okCar, errCar = pcall(PoliceCar.Step, chasedNow, PoliceActs.Track, now)
+	if not okCar then
+		warn("[Police] erro na viatura:", errCar)
+	end
 end
 
 ---------------------------------------------------------------------
@@ -994,11 +1056,16 @@ function Police.Forget(player: Player)
 			dropTarget(o)
 			o.wasBusy = true
 		end
+		if o.fell == id or (o.dive and o.dive.id == id) then
+			o.fell = nil
+			o.dive = nil
+		end
 		if o.attackerId == id then
 			o.attackerId = nil
 		end
 		o.ignored[id] = nil
 	end
+	PoliceActs.Forget(id)
 	chasedNow[player] = nil
 	report()
 end
@@ -1008,6 +1075,7 @@ function Police.OnPlayerRemoving(player: Player)
 end
 
 function Police.Init()
+	PoliceActs.Init({ Clear = clearLine, Stand = stand, Slip = layDown, ToServer = giveToServer })
 	folder = Workspace:FindFirstChild("Police") :: Folder
 	if not folder then
 		folder = Instance.new("Folder")
@@ -1019,6 +1087,7 @@ function Police.Init()
 			old:Destroy() -- servidor reaproveitado: nunca dois conjuntos de policiais
 		end
 	end
+	PoliceCar.Init(folder)
 
 	task.spawn(function()
 		while true do

@@ -159,6 +159,19 @@ if not edgeLoaded then
 	warn("[ClientMain] ShopAlarmEdge falhou ao carregar:", ShopAlarmEdge)
 	ShopAlarmEdge = { Start = function() end }
 end
+-- A perseguição da polícia: o bote, as falas e a tela tensa; puro enfeite: se falhar ao carregar, a polícia segue sem isso
+local function chasePart(name: string): any
+	local ok, module = pcall(function()
+		return require(script.Parent:WaitForChild(name)) :: any
+	end)
+	if ok then
+		return module
+	end
+	warn("[ClientMain] " .. name .. " falhou ao carregar:", module)
+	return { Start = function() end, On = function() end }
+end
+local PoliceFX = chasePart("PoliceFX")
+local ChaseScreen = chasePart("ChaseScreen")
 -- Segurando E com cara de filme (parte D, Task 8): braços, gaveta, notas, anel e tchaching; puro enfeite: se o módulo falhar ao
 -- carregar, o roubo segue sem ele
 local robberyLoaded, RobberyFX = pcall(function()
@@ -694,6 +707,8 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		StoreFX.Dance(data)
 	elseif kind == "EscapeAnim" then
 		EscapeFX.On(data)
+	elseif kind == "PoliceMove" then
+		PoliceFX.On(data)
 	elseif kind == "FirstDelivery" then
 		DeliveryCard.HoldForOrbit()
 		-- 2 s girando em volta da casa enquanto o dinheiro cai (não roda com nocaute, malote ou alarme)
@@ -846,6 +861,8 @@ for name, start in
 		ShopAlarmEdge = ShopAlarmEdge.Start,
 		BodyAnim = BodyAnim.Start,
 		EscapeFX = EscapeFX.Start,
+		PoliceFX = PoliceFX.Start,
+		ChaseScreen = ChaseScreen.Start,
 		RobberyFX = RobberyFX.Start,
 		SoundFX = SoundFX.Start,
 		TreadmillFX = TreadmillFX.Start,

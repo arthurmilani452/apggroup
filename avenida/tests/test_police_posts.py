@@ -24,6 +24,7 @@ import build  # noqa: E402
 from test_builder import _attrs, _box, _flag, _kids, _lanes, _name, _prop, _seg_point, _walk  # noqa: E402
 
 ZONES = (2, 3, 4, 5)
+SCALE = 1.45  # quantas vezes o modelo do Blender: builder/police.py, Config.Police.Post.Scale e Config.Opening.Scale
 _WS = {}
 
 
@@ -92,6 +93,9 @@ def test_car_anchor_and_hitbox_clear_of_lanes(tmp_path):
         anchor, hit = kids["Anchor"], kids["Hitbox"]
         assert not _flag(anchor, "CanCollide") and _prop(anchor, "Transparency").text == "1"
         assert _flag(hit, "CanCollide") and not _flag(hit, "CanTouch") and _flag(hit, "CanQuery")
+        # do tamanho do boneco: o teto (3,6 no modelo) na altura da cabeça dele (5,3), e o que colide cobre a carroceria toda
+        assert attrs["Model3DScale"] == SCALE and 3.6 * SCALE == pytest.approx(5.3, abs=0.2)
+        assert _box(hit)[2][0] * 2 == pytest.approx(4.52 * SCALE, abs=0.1) and _box(hit)[2][2] * 2 == pytest.approx(9.33 * SCALE, abs=0.1)
         rect = _rect(hit)
         for _, a, b, _zone in lanes:  # nenhuma pista (a faixa do pedestre inteira, com o corpo) passa por dentro do carro
             n = 40
@@ -123,7 +127,9 @@ def test_config_post_and_client_siren():
     config = _read("ReplicatedStorage", "Shared", "Config.luau")
     police = config[config.index("Config.Police = {"):]
     police = police[:police.index("\n}\n")]
-    assert re.search(r"Post = \{\s*Flash = 0\.5,\s*Colors = \{ \{ 255, 40, 40 \}, \{ 40, 90, 255 \} \},\s*Light = 6", police)
+    assert re.search(r"Post = \{\s*Flash = 0\.5,\s*Colors = \{ \{ 255, 40, 40 \}, \{ 40, 90, 255 \} \},\s*Light = 9,\s*Scale = 1\.45", police)
+    # a mesma viatura na cena de abertura
+    assert re.search(r"Scale = \{ Viatura = 1\.45 \}", config[config.index("Config.Opening = {"):]) and SCALE == 1.45
     life = _read("StarterPlayer", "StarterPlayerScripts", "WorldLife.luau")
     block = life[re.search(r"\n\tSiren = \{", life).start():]
     assert "R.SirenLit(" in block and "GetServerTimeNow()" in block and "Config.Police.Post" in life

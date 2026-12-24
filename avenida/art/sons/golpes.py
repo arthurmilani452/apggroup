@@ -239,11 +239,30 @@ def vidro_solta():
     return mix(0.72, (0, 0.9, pop), (0, 0.3, thump(0.05, 600, 2600, 140, 60)), (0.03, 0.45, ring))
 
 
+def apito():
+    # o apito do guarda antes do bote: duas notas quase iguais brigando e a bolinha tremendo lá dentro, um "pri-PRIII"
+    def blow(seconds, seed):
+        t = clock(seconds)
+        pea = 0.62 + 0.38 * np.sin(2 * np.pi * 34 * t)  # a bolinha
+        up = 1 + 0.05 * np.exp(-t / 0.03) * -1  # o sopro pega de baixo
+        tone = np.sin(2 * np.pi * np.cumsum(2350 * up) / RATE) + 0.7 * np.sin(2 * np.pi * np.cumsum(2560 * up) / RATE)
+        air = noise(seconds, 2000, 6000, seed) * 0.35
+        return soft((tone * pea + air) * (1 - 0.35 * t / seconds), 0.006, 0.04)
+
+    return mix(0.45, (0, 0.8, blow(0.09, 150)), (0.12, 1.0, blow(0.3, 151)))
+
+
+def coracao():
+    # o "tum-tum" de quem está sendo perseguido: grave, mas com corpo em 120-200 Hz para o alto-falante do celular
+    first = mix(0.2, (0, 1.0, sweep(150, 62, 0.16, 20, 0.6)), (0, 0.5, body([(128, 1, 26), (196, 0.45, 34)], 0.16)), (0, 0.12, thump(0.03, 120, 700, 160, 90)))
+    return mix(0.56, (0, 1.0, first), (0.17, 0.72, first * 0.9))
+
+
 SOUNDS = {
     "soco": soco, "chinelo": chinelo, "taco_madeira": taco_madeira, "pe_de_cabra": pe_de_cabra, "estilingue": estilingue,
     "taco_aluminio": taco_aluminio, "pistola": pistola, "seguranca": seguranca, "arremesso": arremesso, "tiro": tiro, "tonto": tonto,
     "decodificador": decodificador, "pistoes": pistoes, "fumaca": fumaca, "escorrega": escorrega, "skate": skate, "esconde": esconde,
-    "bueiro": bueiro, "escapou": escapou,
+    "bueiro": bueiro, "escapou": escapou, "apito": apito, "coracao": coracao,
     "vidro_trinca": vidro_trinca, "vidro_estouro": vidro_estouro, "vidro_corte": vidro_corte, "vidro_solta": vidro_solta,
 }
 # arquivo -> chave do Config.Sounds
@@ -251,7 +270,7 @@ KEYS = {
     "soco": "Hit_Soco", "chinelo": "Hit_Chinelo", "taco_madeira": "Hit_TacoMadeira", "pe_de_cabra": "Hit_PeDeCabra", "estilingue": "Hit_Estilingue",
     "taco_aluminio": "Hit_TacoAluminio", "pistola": "Hit_Pistola", "seguranca": "Hit_Guard", "arremesso": "Throw", "tiro": "Tracer", "tonto": "Dizzy",
     "decodificador": "Decoder", "pistoes": "Pistons", "fumaca": "Smoke", "escorrega": "Slip", "skate": "Skate", "esconde": "HideIn",
-    "bueiro": "SewerIn", "escapou": "Escaped",
+    "bueiro": "SewerIn", "escapou": "Escaped", "apito": "Whistle", "coracao": "Heart",
     "vidro_trinca": "Glass_Crack", "vidro_estouro": "Glass_Break", "vidro_corte": "Glass_Cut", "vidro_solta": "Glass_Pop",
 }
 

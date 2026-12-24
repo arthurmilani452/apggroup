@@ -31,14 +31,8 @@ return function(t)
 			if dock[3] > 0 then
 				rects.Dock = at.Dock
 			end
-			local right, bottom, column = HudLayout.Escape(screen)
-			local mul = if touch then E.TouchMul else 1
-			local ew, eh = (3 * E.Size + 2 * E.Gap) * k * mul, E.Size * k * mul
-			t.check(not touch or eh >= 44, name .. ": o dedo acerta os botões da fuga")
-			if column then
-				ew, eh = eh, ew
-			end
-			rects.Escape = { X = w - right - ew, Y = h - bottom - eh, W = ew, H = eh }
+			rects.Escape = HudLayout.EscapeRect(screen, 3)
+			t.check(not touch or math.min(rects.Escape.W, rects.Escape.H) >= 44, name .. ": o dedo acerta os botões da fuga")
 			if touch then
 				-- os do Roblox: o direcional parado e o pulo (o TouchJump e o DynamicThumbstick do PlayerModule)
 				local small = math.min(w, h) <= E.SmallScreen

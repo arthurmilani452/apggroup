@@ -331,7 +331,7 @@ Aqui não há polícia na zona 1 (tutorial), na praça nem nas bases. O jogo rod
 
 **57. A viatura piscando, de dia e de noite**
 - Faça: vá ao posto policial de cada zona de 2 a 5 (uma viatura parada na rua, junto da calçada) de dia e de novo à noite (espere a noite ou mude a hora no Studio).
-- Deve: o giroflex do teto alterna vermelho e azul a cada meio segundo, e todos os jogadores veem o mesmo momento; de noite a luz da cor pinta a rua perto da viatura, de dia o brilho é mais fraco. Nenhuma viatura na zona 1 nem na praça.
+- Deve: o giroflex do teto alterna vermelho e azul a cada meio segundo, e todos os jogadores veem o mesmo momento; de noite a luz da cor pinta a rua perto da viatura, de dia o brilho é mais fraco. Nenhuma viatura na zona 1 nem na praça. Do lado dela, o seu boneco bate mais ou menos na altura do teto.
 
 **58. Fardas novas**
 - Faça: vá ao Posto (zona 3) e depois aos Eletrônicos (zona 4), à Joalheria (zona 5), à Pastelaria (zona 1) e ao Quiosque (zona 2) e olhe cada segurança de perto; olhe também os policiais da patrulha.
@@ -354,6 +354,25 @@ Aqui não há polícia na zona 1 (tutorial), na praça nem nas bases. O jogo rod
   - Nocaute de 20 segundos: bata num policial até a vida acabar; ele fica tonto, com estrelinhas, por 20 segundos, e depois volta inteiro para o posto e retoma a patrulha. Quem bate nele vira o alvo dele.
   - Policial empurrando a porta da loja: com o alarme de uma loja ligado, pegue o caixa (ou um item) e corra para dentro da loja com a porta de vidro da frente fechada, com o policial atrás de você. Ele deve parar e empurrar a porta até abrir, em vez de ficar parado diante dela; só faz isso enquanto o alarme dessa loja está tocando.
 - Se falhar: diga a zona, o que o policial fez e o que era para fazer.
+
+**61a. O bote do policial** (as conferências automáticas provam as contas e as regras; o voo de verdade só se vê jogando)
+- Faça: com o malote, corra na frente de um policial. Quando ele apitar e aparecer o "!", vire para o lado; na vez seguinte, pule; na outra, siga reto.
+- Deve: ele agacha por menos de meio segundo e se joga em linha reta. Virando ou pulando, ele cai de cara e fica uns 2 segundos no chão; se foi por pouco, aparece "QUASE!" e você ganha um arranque curto. Seguindo reto, você tropeça por um instante e continua com o malote e com o mesmo fôlego.
+- Se falhar: diga a zona, se dava tempo de desviar no celular e onde ele caiu.
+
+**61b. O cerco e a viatura**
+- Faça: numa zona de 3 a 5, fuja de dois policiais ao mesmo tempo. Depois aguente uma perseguição de mais de 12 segundos; repita com um item Épico ou Lendário nas costas.
+- Deve: um corre atrás de você e o outro vai para a frente, de braços abertos. A viatura do posto liga a sirene, atravessa a rua longe de você, fica uns 10 segundos e volta para a vaga. Sempre dá para passar pela calçada ou por cima do capô. Ela nunca empurra nem atropela ninguém.
+- Se falhar: diga a zona e onde a viatura parou.
+
+**61c. A tela da perseguição, no celular**
+- Faça: deixe um policial chegar perto por trás e depois despiste. Repita com "menos movimento" e com "gráficos baixos".
+- Deve: a beirada bate em azul de um lado e vermelho do outro, mais depressa quanto mais perto ele está. Uma sirene pequena com seta aponta o lado dele, só quando ele está fora da tela. Nada cobre os botões, o dinheiro ou a rota. Despistou, tudo some em meio segundo. Com "menos movimento" a beirada fica parada e a câmera não mexe; com "gráficos baixos" ela fica mais fraca.
+- Se falhar: mande uma foto da tela e diga o aparelho.
+
+**61d. A turma da patrulha**
+- Faça: passe pelas zonas 2 a 5 e olhe cada policial. Deixe um desistir de você.
+- Deve: zona 2, o Soldado Novato (plaquinha APRENDIZ nas costas); zona 3, o Sargento Coxinha (barriga e coxinha na mão) e a Cabo Magrela (alta e fina); zona 4, a Cabo Lurdinha (óculos e chinelo na mão) e o Tenente Bigode; zona 5, o Tenente Bigode e o Sargento Coxinha. Falam em balõezinhos curtos, no idioma de cada jogador. Quem desiste para com as mãos no joelho, bufando.
 
 ### L. Mapa mais bem acabado (fase 3, parte E)
 Aqui o que mudou é só o que se vê: nada de regra nova de jogo. As fotos das folhas 45 a 50 (`avenida/art/fase3`) são da prévia 3D; a luz do Studio é um pouco diferente. Confira cada item de dia e de noite.

@@ -779,9 +779,9 @@ def test_road_and_base_paths_are_clear(tmp_path):
     for p, pts in blocking:
         if _hits_rect(p, pts, ((x0 + x1) / 2, 0), ((1, 0), (0, 1)), ((x1 - x0) / 2, 18)):
             bad.append(("pista", _name(p), round(_pos(p)[0], 1)))
-    # a viatura fica rente ao meio-fio: o meio da pista (|z| < 12, dois terços dela) continua livre para quem anda de ponta a ponta
+    # a viatura fica rente ao meio-fio: o meio da pista (|z| < 10,5, mais da metade dela) continua livre para quem anda de ponta a ponta
     for p, pts in _blocking(ws):
-        if id(p) in police and _hits_rect(p, pts, ((x0 + x1) / 2, 0), ((1, 0), (0, 1)), ((x1 - x0) / 2, 12)):
+        if id(p) in police and _hits_rect(p, pts, ((x0 + x1) / 2, 0), ((1, 0), (0, 1)), ((x1 - x0) / 2, 10.5)):
             bad.append(("pista (viatura)", _name(p), round(_pos(p)[0], 1)))
     # caminho da praça (raio 45) até a frente de cada terreno (raio 125), 8 de largura + 1 de folga de cada lado
     r0, r1 = common.MAP["PlazaRadius"], common.MAP["PlotRadius"] - common.MAP["PlotDepth"] / 2

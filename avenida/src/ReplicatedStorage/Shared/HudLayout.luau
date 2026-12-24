@@ -12,7 +12,7 @@
 	para cima do direcional e do pulo.
 	  HudLayout.Attack(tela) -> o quadrado do botão de atacar (só no toque), em cima do pulo do Roblox
 	  HudLayout.Escape(tela) -> os botões da fuga: o recuo da direita e o de baixo, em pixels, e se ficam um em cima do outro (celular em pé: ali o
-	                            boneco enche o meio da tela)
+	                            boneco enche o meio da tela); HudLayout.EscapeRect(tela, quantos) é o lugar que eles ocupam
 ]]
 
 local Config = require(script.Parent.Config)
@@ -104,6 +104,18 @@ function HudLayout.Escape(s: Screen): (number, number, boolean)
 	local tall = compact(s) and s.H > s.W
 	local at = if tall then E.TouchTall elseif compact(s) then E.TouchSmall else E.TouchBig
 	return at[1], at[2], tall
+end
+
+-- o lugar que os botões da fuga ocupam com `count` deles à mostra
+function HudLayout.EscapeRect(s: Screen, count: number): Rect
+	local E = Config.UI.Escape
+	local right, bottom, tall = HudLayout.Escape(s)
+	local k = s.Scale * (if s.Touch then E.TouchMul else 1)
+	local long, wide = (count * E.Size + (count - 1) * E.Gap) * k, E.Size * k
+	if tall then
+		long, wide = wide, long
+	end
+	return rect(s.W - right - long, s.H - bottom - wide, long, wide)
 end
 
 return HudLayout
