@@ -23,7 +23,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = ("UISound", "Skin", "UIKit", "Toy", "PanelKit", "JunkShop", "DeliveryCard", "Juice", "PromptFilter", "PromptUI")
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "PanelKit", "JunkShop", "ShineFX", "DeliveryCard", "Juice", "PromptFilter", "PromptUI")
 ART = ("toy_botao", "toy_anel", "toy_miolo", "toy_mao")
 
 

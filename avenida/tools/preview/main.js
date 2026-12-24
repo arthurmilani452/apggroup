@@ -235,7 +235,7 @@ function textMesh(t) {
 	ctx.textBaseline = 'middle';
 	const color = hex(t.color);
 	let size = ch * 0.86;
-	const font = (s) => `900 ${s}px "DejaVu Sans", "Liberation Sans", sans-serif`;
+	const font = (s) => (t.font ? `400 ${s}px "${t.font}"` : `900 ${s}px "DejaVu Sans", "Liberation Sans", sans-serif`); // font: a letra à mão dos cartazes
 	ctx.font = font(size);
 	const width = ctx.measureText(t.text || '').width;
 	if (width > cw * 0.96) size *= (cw * 0.96) / width;

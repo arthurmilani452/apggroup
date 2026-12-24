@@ -196,6 +196,8 @@ def prefix_rules():
         "SHOP_": shops,
         "SIGN_": shops,
         "ITEM_": loot_items(),
+        "SHINE_NAME_": ["Ouro", "Macico", "ArcoIris"],  # o nome do item dourado, do que já era de ouro e do arco-íris (ShineRules.Name)
+        "SHINE_JOKE_": ["1", "2", "3"],  # a gracinha de baixo do cartaz (ShineStreet)
         "HUD_DEC_": config_ids("Decoders", True),
         "HUD_PIS_": config_ids("Pistons", True),
         "HUD_ICON_": hud_counters(),

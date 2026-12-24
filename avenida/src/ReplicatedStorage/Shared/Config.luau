@@ -534,6 +534,49 @@ Config.Loot = {
 	Glow = { Comum = { 80, 220, 100 }, Raro = { 70, 140, 255 }, Epico = { 175, 90, 255 }, Lendario = { 255, 200, 50 } },
 }
 
+-- Itens dourados e arco-íris (Shared/ShineRules sorteia, Game/Loot põe na vitrine, StarterPlayerScripts/ShineFX e ShineStreet desenham). Na virada
+-- do estoque cada item de vitrine tem Chance de nascer com acabamento especial: vale Times vezes mais, e nunca mais que Cap vezes o caixa da loja
+-- dele (só segura o Lendário arco-íris). Na média as vitrines rendem uns 10% a mais e quem só pega o melhor da zona, até uns 14%: o
+-- tests/dourados_spec barra acima de 15%. Nada de sorteio pago: nasce igual para todo mundo e leva quem chegar primeiro.
+Config.Loot.Shine = {
+	Cap = 36,
+	Ouro = { Chance = 1 / 20, Times = 2.5, Glow = { 255, 196, 48 } },
+	ArcoIris = { Chance = 1 / 150, Times = 6, Glow = { 255, 110, 214 } },
+	Solid = { TachoOuro = true, CocoDourado = true, GalaoDourado = true, RoboOuro = true, RelogioOuro = true, SonhoOuro = true }, -- já são de ouro no nome: viram "maciço"
+	Names = { AnelPrata = "SHINE_ITEM_Anel" }, -- o nome que não combina com ouro ("Anel de prata de ouro") troca por este
+	Back = 1.4, -- nas costas ele vai maior que os outros
+	-- a cara. Ramp = as cores do ouro, do escuro ao claro da peça; Mirror = o quanto espelha o céu; Turn = voltas de cor por segundo; Bands = quantas
+	-- voltas de cor cabem na altura do item; Sat = a força da cor; Fps = quantas vezes por segundo ela anda; Near = até onde da câmera (studs)
+	Look = {
+		Ramp = { { 140, 62, 4 }, { 240, 136, 14 }, { 255, 188, 38 }, { 255, 236, 150 } }, Mirror = { Ouro = 0.2, ArcoIris = 0.06 },
+		Turn = 0.16, Bands = 0.7, Sat = 0.78, Fps = 15, Near = 130, Calm = 0.03, -- Calm = o Turn de quem pediu menos movimento
+		Light = { Range = 15, Brightness = 3.2 }, Glints = 7,
+	},
+	-- na rua (StarterPlayerScripts/ShineStreet): no telhado enche um boneco inflável gigante do próprio item e na calçada aparece um cavalete com
+	-- o cartaz "HOJE TEM!"; quando alguém leva, o boneco sai voando feito bexiga solta e o cartaz ganha o carimbo "JÁ ERA!". Um de cada por loja (o
+	-- melhor item dela). Big = o lado maior do boneco nas lojas grandes e nas lojinhas; Fill e Empty = quanto demora para encher e para murchar;
+	-- Sway = o balanço (graus); Near = até onde da câmera ele mexe; Gone = quanto o "JÁ ERA!" fica; Turn = virado para quem chega (graus); Floor =
+	-- a altura da calçada; Stand = o tamanho do cavalete nas lojas grandes (a calçada delas é mais estreita) e nas lojinhas
+	Street = {
+		Big = { 15, 10 }, Fill = 1.15, Empty = 1.5, Sway = 2.6, Near = 450, Gone = 9, Turn = 42, Floor = 0.2, Stand = { 0.86, 1 },
+		Light = { Range = 28, Brightness = 2.4 }, -- cada um dos dois refletores no pé dele: de noite é o que se vê de longe
+		-- Roof = o ponto livre do telhado (X, Y, Z) e Board = o da calçada (X, Z), do lado de quem chega da base. O tests/test_dourados.py confere
+		-- no mapa pronto que não há nada neles
+		Spots = {
+			Pastelaria = { Roof = { 156.5, 20.25, 31 }, Board = { 170, 22.2 } },
+			Quiosque = { Roof = { 358.5, 21.8, -31 }, Board = { 383, -22.2 } },
+			Posto = { Roof = { 556.5, 20.25, 31 }, Board = { 581.6, 22.2 } },
+			Eletronicos = { Roof = { 756.5, 20.25, -31 }, Board = { 783, -22.2 } },
+			Joalheria = { Roof = { 956.5, 20.25, 31 }, Board = { 970, 22.2 } },
+			Padaria = { Roof = { 101.1, 13.2, -38.5 }, Board = { 103.5, -25 } },
+			Sorveteria = { Roof = { 256.1, 13.2, -38.5 }, Board = { 259, -25 } },
+			Brinquedos = { Roof = { 488.1, 13.2, -38.5 }, Board = { 489, -25 } },
+			Arcade = { Roof = { 702.4, 13.2, 34 }, Board = { 701.8, 25 } },
+			Relojoaria = { Roof = { 892.6, 13.2, -38.5 }, Board = { 893, -25 } },
+		},
+	},
+}
+
 -- Segurando E com cara de filme (parte D, Task 8): o que a tela de quem está perto mostra enquanto alguém segura E num caixa ou
 -- num item (StarterPlayerScripts/RobberyFX; as contas no Shared/RobberyRules). Reach: o ângulo dos ombros no fundo da pegada
 -- (rad; os braços vão e voltam, uma pegada por quarto do segurar). DrawerOut: quanto a gaveta do caixa sai (studs do modelo do

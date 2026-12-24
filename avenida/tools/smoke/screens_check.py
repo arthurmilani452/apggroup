@@ -25,7 +25,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 
 CLIENT = os.path.join(game_check.SRC, "StarterPlayer", "StarterPlayerScripts")
-MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "MintPanel", "BasePanel",
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "ShineFX", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "MintPanel", "BasePanel",
            "Wayfinder", "RouteGuide", "PhonePanel", "Hud", "StorePanel", "PartyFX", "TutorialUI", "EscapeBar", "MuseumScreen", "Natal", "Weather")
 FAKES = ("Players", "GuiService", "UserInputService", "RunService", "ContextActionService", "ProximityPromptService")
 WEAPONS = ("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola")
@@ -565,7 +565,9 @@ local ok, err = pcall(function()
 	r.junk = pcall(Card.Show, column, 4, { amount = "x", drops = "y" }, money) and cards() == 1
 	-- fotos do cartão, parado
 	player:SetAttribute("LessMotion", true)
-	for _, s in { { "pc_entrega", full, "pt" }, { "pc_entrega_malote", { amount = 1250, drops = { Decoders = { Comum = 1 }, Parts = 2, Blueprints = { Estilingue = true } } }, "pt" }, { "pc_entrega_simples", { amount = 320 }, "pt" }, { "en_entrega", full, "en" }, { "celular_entrega", full, "pt", 750, 381 } } do
+	for _, s in { { "pc_entrega", full, "pt" }, { "pc_entrega_malote", { amount = 1250, drops = { Decoders = { Comum = 1 }, Parts = 2, Blueprints = { Estilingue = true } } }, "pt" }, { "pc_entrega_simples", { amount = 320 }, "pt" }, { "en_entrega", full, "en" }, { "celular_entrega", full, "pt", 750, 381 },
+		{ "pc_entrega_ouro", { amount = 75, item = "Coxinha", rarity = "Comum", shine = "Ouro", drops = {} }, "pt" }, { "celular_entrega_arco", { amount = 72000, item = "BoiaFlamingo", rarity = "Epico", shine = "ArcoIris", drops = {} }, "pt", 750, 381 },
+		{ "en_entrega_arco", { amount = 72000, item = "BoiaFlamingo", rarity = "Epico", shine = "ArcoIris", drops = {} }, "en" } } do
 		Locale.Set(s[3])
 		view = Vector2.new(s[4] or 1280, s[5] or 720)
 		local old = column:FindFirstChildOfClass("UIScale")

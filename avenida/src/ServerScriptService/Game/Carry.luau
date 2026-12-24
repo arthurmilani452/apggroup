@@ -5,12 +5,14 @@
 	- Malote caído é um modelo "MaloteDrop" em Workspace.Drops com prompt de pegar; dura Config.Carry.DropTime.
 	- Entrega ao entrar no próprio terreno, depois de conferir o tempo mínimo de corrida (MinDeliveryTime).
 	- Registro do malote: { Kind = "shop" | "invasion" | "loot", Amount, ShopId?, VictimId?, Item?, Rarity?, Slot?, Round?
-	  (o lugar e a rodada da vitrine: a polícia devolve o item), PickedAt (os.clock), PickPos }.
+	  (o lugar e a rodada da vitrine: a polícia devolve o item), Shine? ("Ouro" ou "ArcoIris": o acabamento, que vai até a
+	  entrega; o modelo das costas e do chão leva o atributo e a etiqueta Shine), PickedAt (os.clock), PickPos }.
 	- Nocaute dado pela polícia (Drop "police"): nada fica no chão. Assalto some; invasão volta para o cofre da vítima; item volta
 	  para a vitrine se a rodada é a mesma (CarryRules.OnPolice; Loot.Restore).
 	Tudo corre no mesmo thread sem yield entre conferir e mudar o estado, então não há corrida entre dois pedidos.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -19,6 +21,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local CarryRules = require(ReplicatedStorage.Shared.CarryRules)
 local Drops = require(ReplicatedStorage.Shared.Drops)
 local Rng = require(ReplicatedStorage.Shared.Rng)
+local ShineRules = require(ReplicatedStorage.Shared.ShineRules)
 local ShopBook = require(ReplicatedStorage.Shared.ShopBook)
 local Registry = require(script.Parent.Registry)
 
@@ -107,7 +110,7 @@ local function makeItemModel(m: any): (Model?, BasePart?)
 	local size = model:GetExtentsSize()
 	local longest = math.max(size.X, size.Y, size.Z)
 	if longest > 0 then
-		model:ScaleTo(model:GetScale() * Config.Carry.ItemBackSize / longest)
+		model:ScaleTo(model:GetScale() * Config.Carry.ItemBackSize / longest * (if ShineRules.Of(m.Shine) then Config.Loot.Shine.Back else 1))
 	end
 	return model, body
 end
@@ -159,6 +162,11 @@ local function makeBag(anchored: boolean, m: any?): (Model, BasePart)
 		end
 	end
 	model.Name = if anchored then "MaloteDrop" else "MaloteBack"
+	local shine = if type(m) == "table" then ShineRules.Of(m.Shine) else nil
+	if shine then -- item dourado ou arco-íris: a tela veste este aqui também (ShineFX)
+		model:SetAttribute("Shine", shine)
+		CollectionService:AddTag(model, "Shine")
+	end
 	return model, body :: BasePart
 end
 
@@ -595,7 +603,7 @@ local function deliver(player: Player, state: Carrier)
 	if Registry.Remotes then
 		local payload: { [string]: any } = { amount = amount, base = math.floor(m.Amount), drops = drops, origin = origin } -- base = sem o bônus
 		if m.Kind == "loot" then
-			payload.item, payload.rarity = m.Item, m.Rarity
+			payload.item, payload.rarity, payload.shine = m.Item, m.Rarity, ShineRules.Of(m.Shine)
 		end
 		Registry.Remotes.Event:FireClient(player, "Delivered", payload)
 		if first then

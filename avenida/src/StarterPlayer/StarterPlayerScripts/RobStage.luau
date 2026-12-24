@@ -37,6 +37,7 @@ local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local RobCase = require(script.Parent:WaitForChild("RobCase"))
+local ShineFX = require(script.Parent:WaitForChild("ShineFX"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local RobStage = {}
@@ -297,6 +298,9 @@ function RobStage.Play(spec: Spec): Stage?
 	if spec.item then
 		item, itemAt, itemSize = itemOf(spec.item)
 		rig.Item = itemSize
+		if item then
+			ShineFX.Dress(item, spec.item:GetAttribute("Shine")) -- dourado ou arco-íris: a cópia da cena também
+		end
 		for _, d in spec.item:GetDescendants() do
 			if d:IsA("BasePart") and d.Name ~= "Anchor" then
 				table.insert(ghosts, d)
