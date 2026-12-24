@@ -44,6 +44,7 @@ local NUMBERS = { [K.One] = 1, [K.Two] = 2, [K.Three] = 3, [K.Four] = 4, [K.Five
 local HIT = { [K.E] = 1, [K.Space] = 1, [K.ButtonA] = 1, [K.ButtonX] = 1 }
 local TITLES = { Dial = "HACK_DIAL", Lights = "HACK_LIGHTS", Wires = "HACK_WIRES" }
 local TONES = { 0.84, 1, 1.18, 1.4, 1.6 } -- cada luz e cada fio tem a sua nota
+local SAME = 0.05 -- o mesmo botão de novo em menos que isto (s) é o mesmo dedo: no celular o botão e a área de toque dele podem avisar os dois
 
 type Open = {
 	screen: any,
@@ -56,6 +57,8 @@ type Open = {
 	pad: number?, -- Lights: a luz acesa na demonstração
 	ready: boolean, -- os botões já valem
 	wire: number?, -- Wires: o fio da vez
+	key: number, -- o último botão apertado, e quando (os.clock)
+	keyAt: number,
 	doubt: number, -- achei que errou: até quando espero o servidor dizer
 	retry: number, -- quando começa a próxima (0 = não há)
 	alive: number, -- a última mensagem do servidor (os.clock)
@@ -140,9 +143,10 @@ function HackGame.Key(n: number)
 	end
 	local round = o.round
 	local now = clock()
-	if not round or round.Done or not o.ready or o.doubt > now then
+	if not round or round.Done or not o.ready or o.doubt > now or (n == o.key and os.clock() - o.keyAt < SAME) then
 		return
 	end
+	o.key, o.keyAt = n, os.clock()
 	local kind, step = round.Kind, round.Step
 	local a: number, b: number? = n, nil
 	if kind == "Dial" then
@@ -264,7 +268,7 @@ local function open(): Open
 	end)
 	local o: Open = {
 		screen = HackScreen.Build(gui, HackGame.Key, stop), gui = gui, round = nil, id = 0, pistons = 0, piston = 0, down = "", pad = nil, ready = false,
-		wire = nil, doubt = 0, retry = 0, alive = os.clock(), ended = false, backpack = backpack, prompts = ProximityPromptService.Enabled, conns = {},
+		wire = nil, key = 0, keyAt = 0, doubt = 0, retry = 0, alive = os.clock(), ended = false, backpack = backpack, prompts = ProximityPromptService.Enabled, conns = {},
 	}
 	current = o
 	pcall(function()

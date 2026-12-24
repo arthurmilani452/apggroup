@@ -171,8 +171,8 @@ end
 
 function ShopDoors.Toggle(shopId: string, from: Vector3?)
 	local door = doors[shopId]
-	if not door then
-		return
+	if not door or door.held then
+		return -- destrancada pelo Hacker: aberta para todo mundo, ninguém fecha antes da hora
 	end
 	if door.open then
 		closeDoor(door)

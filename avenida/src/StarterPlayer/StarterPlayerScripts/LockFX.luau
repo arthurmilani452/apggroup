@@ -399,6 +399,10 @@ local function drop(id: string)
 		link:Disconnect()
 	end
 	view.wall:Destroy()
+	if view.locked then
+		view.shop:SetAttribute("LockedForMe", nil) -- a vista nova escreve de novo, se for o caso
+		PromptFilter.Refresh()
+	end
 	-- as peças voltam ao lugar do desenho: da próxima vez as contas não saem do meio de um movimento
 	local parts, frames = {}, {}
 	for _, piece in view.card do
@@ -460,7 +464,9 @@ function LockFX.Scan()
 		local center = front and front:FindFirstChild("Center")
 		local count = if look then #look:GetDescendants() else 0
 		local view = views[id]
+		local inside = false
 		if view and (view.look ~= look or view.count ~= count) then
+			inside = view.inside -- o desenho trocou (chegou o modelo): quem estava lá dentro continua podendo sair
 			drop(id)
 			view = nil
 		end
@@ -469,6 +475,7 @@ function LockFX.Scan()
 		end
 		local fresh = build(id, def, shop :: Model, look, center :: BasePart, count)
 		views[id] = fresh
+		fresh.inside = inside
 		read(fresh)
 		snap(fresh)
 		local parts, frames = {}, {}

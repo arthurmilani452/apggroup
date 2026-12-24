@@ -304,7 +304,8 @@ local ok, err = xpcall(function()
 			end
 		elseif data.kind == "Lights" then
 			until_(6, function() return clock() > Rules.ShownAt(round) + 0.1 end)
-			for _, pad in data.order do HackGame.Key(pad) task.wait(0.12) end
+			-- duas vezes no mesmo instante: no celular, o botão e a área de toque dele podem avisar do mesmo dedo; vale uma
+			for _, pad in data.order do HackGame.Key(pad) HackGame.Key(pad) task.wait(0.12) end
 		else
 			until_(3, function() return clock() > data.start + 0.05 end)
 			for i, kind in data.top do HackGame.Key(table.find(data.bottom, kind)) task.wait(0.12) end
@@ -349,6 +350,11 @@ local ok, err = xpcall(function()
 	r.sounds = { heardOf("Pistons"), heardOf(Config.FX.Door.In.Name), heardOf("LevelUp"), puffs }
 	r.unlocked = { Workspace.Shops.Posto:GetAttribute("LockedForMe") == nil, LockFX.Views().Posto.wall.CanCollide == false, register.Posto[1].Enabled, register.Posto[2].Enabled }
 	r.leaves = Workspace.Shops.Posto.FrontDoor.Leaf1.Panel.CanCollide == false and Workspace.Shops.Posto.FrontDoor.Center.DoorPrompt.Enabled == false
+	put(friend, "Posto", 0, -3)
+	task.wait(0.1)
+	prompts.Posto(friend) -- lá de dentro, alguém tenta fechar a porta de todo mundo
+	task.wait(0.6)
+	r.stays = Workspace.Shops.Posto.FrontDoor.Leaf1.Panel.CanCollide == false and Registry.ShopDoors.IsOpen("Posto")
 	r.cardOpen = Workspace.Shops.Posto.DoorLock.Card.Gui.Big.Text .. " / " .. Workspace.Shops.Posto.DoorLock.Card.Gui.Small.Text
 	r.may = { Hacker.MayRob(me, "Posto"), Hacker.MayRob(friend, "Posto"), Hacker.Prize(me, "Posto", 1500), Hacker.Prize(friend, "Posto", 1500) }
 	Hacker.Spend(me, "Posto")
@@ -431,6 +437,12 @@ local ok, err = xpcall(function()
 	r.up = { heightOf("Joalheria", 1), heightOf("Joalheria", 4), v.pistons[1].lights[1].Color:ToHex() }
 	r.inside = { v.shop:GetAttribute("LockedForMe") == nil, v.wall.CanCollide == false, Hacker.MayRob(me, "Joalheria"), Hacker.MayRob(friend, "Joalheria"), v.shop.FrontDoor.Center.DoorPrompt.Enabled }
 	r.panel = v.shop.FrontDoor.Leaf1.Panel.CanCollide
+	-- o desenho da tranca troca com gente lá dentro (como quando o modelo chega): a pessoa continua podendo sair
+	Instance.new("Folder", v.look)
+	LockFX.Scan()
+	v = LockFX.Views().Joalheria
+	task.wait(0.1)
+	r.rebuilt = v.shop:GetAttribute("LockedForMe") == nil and v.wall.CanCollide == false and v.wall.Parent ~= nil
 	put(me, "Joalheria", 0, -3)
 	task.wait(0.25)
 	prompts.Joalheria(me) -- o E por dentro: abre
@@ -535,6 +547,7 @@ def check(result):
     sounds = get("sounds") or [0, 0, 0, 0]
     row(sounds[0] >= 2 and sounds[1] >= 2 and sounds[2] == 1 and sounds[3] >= 8 and get("green") == "46ff78", f"som, vapor e faísca em cada um, a luz fica verde ({sounds}, {get('green')})")
     row(get("unlocked") == [True, True, True, True] and get("leaves"), f"aberta para quem passar: sem parede, caixa e vitrine de volta, folhas abertas ({get('unlocked')})")
+    row(get("stays"), "aberta, ninguém fecha antes da hora, nem por dentro")
     row(str(get("cardOpen")).startswith("Liberou! / tranca em 1:"), f"a placa conta o tempo ({get('cardOpen')})")
     row(get("may") == [True, True, 1800, 1500] and get("spent") == 1500, f"quem baixou os dois leva $1.800, quem só entrou leva o de sempre, e o bônus vale um malote ({get('may')}, depois {get('spent')})")
     row(get("closes") and get("toolGone"), "o aparelho some e devolve a mochila, os botões e as teclas")
@@ -551,6 +564,7 @@ def check(result):
     row(get("warned") == "Corre!" and get("relocked") == ["0000", 0] and all(abs(y) < 0.01 for y in (get("up") or [9])[:2]) and get("up")[2] == "ff3e38", f"avisa e tranca de novo; os quatro sobem ({get('up')})")
     row(get("inside") == [True, True, True, False, True] and get("panel") is True, f"quem ficou dentro continua valendo, e o E da porta volta ({get('inside')})")
     row(get("exit") and get("middle") and get("outside") == [True, True, False] and get("shuts"), f"ele abre por dentro, passa e, na rua, a loja está trancada para ele ({get('outside')})")
+    row(get("rebuilt"), "o modelo chegou no lugar das peças com gente lá dentro: ela continua podendo sair")
     row(get("thrown"), "quem atravessou a parede volta para a calçada")
     calm = get("calm") or [9, 9, 9]
     row(abs(calm[0] + 7.3) < 0.01 and abs(calm[1]) < 0.01 and calm[2] == 0, f"menos movimento: direto para o fim, sem partícula ({calm})")
