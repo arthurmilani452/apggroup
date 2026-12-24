@@ -501,26 +501,6 @@ Cinco lojas pequenas para roubar, uma por zona: Padaria, Sorveteria, Brinquedos,
 
 **Não conferido:** nada foi visto no Studio nem num celular de verdade. As fotos são da prévia do mapa.
 
-## Portas trancadas (24/12/2026, estudo: ainda não publicado)
-
-As três lojas grandes do Deserto em diante têm pistões na porta da frente: 2 no Posto, 3 na Eletrônicos e 4 na Joalheria. Cada pistão desce com um desafio rápido. Bairro, Praia, lojinhas e Museu não mudaram. Os números ficam em `Config.Hacker`; as contas, em `Shared/HackRules`; quem manda é o servidor, `Game/Hacker`; a tela é `HackScreen`, `HackGame` e `LockFX`.
-
-- **Decisão H1: o preço das lojas não mudou.** Cada pistão que a pessoa derruba aumenta o próximo malote dela naquela loja (caixa ou item): 10% no Posto, 8% na Eletrônicos e 7% na Joalheria. Vale para um malote por abertura. Quem só passa pela porta que outro abriu recebe o valor de hoje. Assim o tempo do desafio se paga, e ninguém ganha mais por seguir os outros. Custo se errada: três números.
-- **Decisão H2: por minuto, de 9% a 12% a mais.** Conta a viagem inteira, com o desafio. O teto combinado é 15%, e o `hacker_spec` falha se alguma loja passar dele.
-- **Decisão H3: um desafio para cada loja.** Posto: parar o ponteiro no verde. Eletrônicos: repetir a ordem das luzes. Joalheria: ligar os fios de mesmo desenho (cor e símbolo, para quem não separa cores). Tudo é toque; nada é arrastar.
-- **Decisão H4: errar custa 4 segundos e o alarme.** O pistão que já desceu fica no chão. Se ninguém mexer na porta por 90 s, os pistões sobem de novo.
-- **Decisão H5: aberta, a loja fica 75 s aberta para todo mundo,** com aviso 10 s antes de trancar. Dois amigos podem abrir juntos, um pistão cada.
-- **Decisão H6: quem está dentro sempre sai.** Os pistões não têm colisão. Quem está na rua é segurado pela folha da porta e por uma parede que só existe na tela dele; o servidor devolve para a calçada quem aparecer dentro sem ter passado pela porta aberta, e não paga malote a quem entrou assim.
-- **Decisão H7: a porta com tranca abre só para dentro da loja.** Por fora ficam os pistões.
-- **Decisão H8: a cara é de gambiarra.** O aparelho é uma calculadora com fita isolante e antena de esponja de aço, "do meu tio"; a placa da porta é de papelão, escrita à mão, e responde ao que acontece.
-- **O peso do mapa:** a malha guardada ficou em 499.808 de 500.000 triângulos e as peças de bloco voltaram a caber em 10.000. O mapa inteiro passou do teto por 11 mil triângulos, e o teto do teste subiu de 1.250.000 para 1.262.000. A pior vista não mudou (565.894 de 600.000, na zona 1, longe das trancas). **A próxima novidade com modelo próprio precisa tirar peso de outro lugar.**
-
-**Falta enviar ao Roblox:** os modelos `TrancaPosto`, `TrancaEletronicos` e `TrancaJoalheria`. Sem eles, a porta usa uma versão simples, em peças redondas. Não há som nem imagem nova.
-
-**Conferido no servidor do Roblox** (`hacker_check.py`, com jogadores de mentira): as três lojas abertas do começo ao fim, o aumento em um malote só, o alarme no erro, trancar de novo com gente dentro, quem aparece dentro sem abrir a porta, e raios em volta das três lojas sem achar buraco.
-
-**Não conferido:** ninguém jogou o desafio num celular de verdade, ninguém ouviu os sons, e nada foi visto no Studio. O tempo médio de cada desafio é uma conta, não uma medida.
-
 ## Kit de telas desenhado (23/12/2026, publicado na v16)
 
 Todas as telas trocaram o retângulo liso por peças desenhadas: contorno de nanquim torto, sombra chapada, pincelada de luz e pontinhos de quadrinho. Botões, cartões, abas, balão de fala, painéis, avisos, os botões do canto e a barra da fuga usam as mesmas 23 imagens de `art/kit` (desenhadas por `art/kit/pecas.py`). Preços, prêmios, tempos, textos e toques não mudaram.
@@ -659,7 +639,7 @@ No lugar da cena de 11 s (Decisão E2), uma fuga de 15 s em seis quadros que ter
 
 **Botão de segurar:** desenhado por nós (`PromptUI`), com o anel enchendo e a tecla ou o toque certo de cada aparelho. Durante a câmera de cinema fica num lugar fixo no celular, para o dedo não perder o botão.
 
-**Cenas de roubo:** uma por caixa (dez) e uma por raridade de item (sete). Nas lojas grandes, com vidro: Comum quebra no soco, Raro corta com maçarico e ventosa, Épico troca por um saco de areia, Lendário desce do teto pela corda. Nas lojinhas: Comum pega de costas, Raro some com o pano de mágico, Épico pesca com a vara.
+**Cenas de roubo:** uma por caixa (dez) e uma por raridade de item (sete). Nas lojas grandes, com vidro: Comum quebra no soco, Raro corta com maçarico e ventosa, Épico troca por um saco de areia, Lendário é o hacker (ver "Hacker na vitrine do Lendário"). Nas lojinhas: Comum pega de costas, Raro some com o pano de mágico, Épico pesca com a vara.
 
 - O corpo, o caixa, o dinheiro e o vidro aparecem para todo mundo (`RobStage`); a câmera de cinema é só de quem rouba (`RobberyScene`), no primeiro roubo de cada jeito e depois a cada cinco, sempre com PULAR. Quem pula três vezes não vê mais nenhuma; com "Menos movimento", nunca.
 - **Decisão C1: o servidor não sabe da cena.** Tempo de segurar, prêmio, alarme e polícia são os de antes; se a cena falhar, o roubo vale do mesmo jeito.
@@ -824,6 +804,23 @@ O dono: "ta tendo que bater demais nos policias e os policiais tem que bater dem
 - **Decisão B2: o pasteleiro do Bairro continua sem bater**, e o tutorial continua sem polícia.
 - **Não conferido:** nenhuma briga foi vista com jogador de verdade.
 
+## Hacker na vitrine do Lendário (24/12/2026, estudo: ainda não publicado)
+
+O dono mudou o desenho: a tranca com pistões saiu das portas das lojas, e o hacker foi para dentro, só na vitrine do item Lendário das cinco lojas grandes (ele aparece em 20% das rodadas). As lojas ficam abertas, como sempre foram. Os números ficam em `Config.Hacker`; as contas, em `Shared/HackRules`; quem manda é o servidor, `Game/Hacker` (a sessão) e `Game/Loot` (o item e a entrega); a tela é `HackScreen`, `HackGame` e `VaultLock`; a cena é `Shared/RobItemsHack`.
+
+- **Decisão H1: o Lendário paga o mesmo de antes** (12 vezes a loja). Antes eram 6 segundos segurando o botão; agora são de 7 a 17 segundos de desafio, pela conta. Nada se compra com Robux.
+- **Decisão H2: uma trava por acerto, mais travas longe.** 2 na Pastelaria e no Quiosque, 3 no Posto e na Eletrônicos, 4 na Joalheria. Os três desafios (parar o ponteiro no verde, repetir as luzes, ligar os fios de mesmo desenho) se misturam. Tudo é toque; nada é arrastar.
+- **Decisão H3: em silêncio enquanto acerta.** O alarme só toca se errar ou depois que a vitrine abre: quando o item sai de lá na mão do ladrão (3,2 s), ou na hora em que a pessoa se afasta. Na Joalheria há um segurança a 14 studs da vitrine; com o alarme antes, ninguém veria a abertura. Errar dá choque e custa 3 segundos.
+- **Decisão H4: um hacker por vitrine.** Quem se afasta, fica tonto, já tem malote ou fecha no X larga o aparelho, sem alarme.
+- **Decisão H4b: com segurança por perto.** Longe, nada muda, mesmo que ele esteja vindo. A menos de 16 studs a câmera volta para a pessoa, o aparelho fica vermelho e avisa, e o desafio continua. Andar ou pular larga tudo na hora. Se ele acertar uma pancada, o aparelho cai da mão. As travas que já soltaram esperam 45 s (15 s a mais que o alarme): dá para despistar e terminar. Se o segurança já foi embora, a abertura passa na câmera. O laser da Joalheria não queima quem está na vitrine, porque ele passa bem onde a pessoa fica parada.
+- **Decisão H5: a cena dura o quanto a pessoa durar.** O boneco pluga, digita, comemora cada trava e leva choque; todo mundo por perto vê. A câmera é só de quem rouba e aparece em todo Lendário. PULAR tira a câmera, nunca o desafio.
+- **Decisão H6: a cara é de gambiarra.** O aparelho é uma calculadora com fita isolante e antena de esponja de aço; a tranca é uma extensão com pregadores e lâmpadas de Natal: vermelhas com o item lá, apagadas sem ele, verdes quando abrem. É a mesma malha nas cinco lojas (1.036 triângulos).
+- **O peso do mapa:** trocar as portas trancadas pela tranca do Lendário tira 10.041 triângulos da malha guardada (três modelos de 11.077 saem, um de 1.036 entra), 5.897 da soma do mapa e 11 peças. Nenhum teto do teste mudou por causa dela.
+
+**Falta enviar ao Roblox:** os modelos `TravaLendario` e `Geringonca`. Sem eles, a vitrine e o aparelho usam uma versão simples, em peças. Não há som nem ícone novo.
+
+**Não conferido:** ninguém jogou o desafio num celular de verdade, ninguém ouviu os sons, e nada foi visto no Studio. O tempo de cada loja é uma conta, não uma medida.
+
 ## Missões do dia e cartão LADRÃO FIEL (24/12/2026, estudo: ainda não publicado)
 
 Três missões por dia numa segunda aba do celular do jogo, e um cartão de sete carimbos para quem volta. As contas ficam em `Shared/MissionRules`; os números, em `Config.Missions`; o servidor, em `Game/Missions`; as telas, em `MissionBoard` (desenho) e `Missions` (quando aparecem). O save ganhou dois campos, `Missions` e `Card`; os antigos abrem com eles vazios. Preço, renda, polícia, estoque e esteira não mudaram.
@@ -880,7 +877,8 @@ O dono: "como se fosse um novo mundo bem feito". Por fora é uma casinha; por de
 - **Decisão CA2: até 20 mil triângulos por casa, com o lado de fora incluído.** `CasaDentro1` tem 19.633 (92 peças) e `CasaDentro2`, 19.962 (102 peças). Só quem está dentro desenha, e um salão por vez.
 - **Decisão CA3: o que é de cada cenário fica em três tabelas do `HomeLayout`.** `Solids` (os móveis que seguram o corpo, no servidor), `Lights` e `Moves` (as luzes e o que se mexe, na tela), para as quatro casas. Foram medidas nos modelos: mudou o modelo, mude a tabela. O `tests/test_casa_dentro_a.py` compara as duas coisas.
 - **Decisão CA4: todo canto tem caminho.** De quem entra se anda até o cofre, em volta dele e até os troféus, e nenhum pedaço de chão fica isolado, nas quatro casas. Na casa 4, a estátua de ouro fica entre o palco e os troféus: dá-se a volta nela. O `casa_check.py` anda por esse caminho.
-- **Falta:** enviar os modelos ao Roblox. Até lá aparece o salão em peças simples do `HomeRooms`, já com a colisão e as luzes daqui.
+- **Decisão CA5: sem o cenário, sem o corpo dos móveis.** Se o `CasaDentro<n>` não carregou, a tela mostra o salão simples do `HomeRooms`, que não tem esses móveis: a pessoa bateria em coisa invisível. O servidor só põe os corpos com o modelo em `Models3D`; se ele chegar atrasado, os corpos entram na próxima montagem da base.
+- **Falta:** enviar os modelos ao Roblox. Até lá aparece o salão simples.
 - **Não conferido:** nada disto foi visto no Studio nem num celular. A luz, as sombras e o brilho das fotos são da prévia, e o desempenho num aparelho não foi medido.
 
 ## Gente da rua sem texto (24/12/2026, no código, ainda não publicada)

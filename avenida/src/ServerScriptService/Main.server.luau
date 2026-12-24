@@ -26,6 +26,7 @@ Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois
 -- TerrainBuilder monta o chão (grama, areia, mar) antes de qualquer jogador nascer.
 -- ShopStock (o estoque da rodada) liga antes do Shops, que confere e gasta o estoque em cada roubo.
 -- Loot (os itens das vitrines) depois do ShopStock, de quem recebe a virada da rodada; o alarme e o malote ele pega no Registry na hora.
+-- Hacker (as travas da vitrine do Lendário) depois do Loot, de quem recebe as vitrines, e do Shops, de quem usa o alarme.
 -- Museum (o golpe do Museu do Sol) depois do Shops, de quem usa o alarme, a espera e o aviso do roubo.
 -- Escape (a fuga: fumaça, casca, skate, esconderijos) depois da Police e do Guards, que perguntam a ele quem está sumido.
 -- Treadmill (a esteira de cada base) depois do Plots e do Economy: o Plots.Rebuild a religa e ela usa o Economy.applyMovement.

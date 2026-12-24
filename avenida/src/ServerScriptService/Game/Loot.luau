@@ -7,6 +7,8 @@
 	  Pegar esconde o item (as peças e a luz) e marca Taken = true; na virada da rodada (ShopStock.OnRound) tudo volta, o
 	  Lendário de cada loja é sorteado de novo (Config.Loot.LegendaryChance) e, se saiu, todo mundo é avisado.
 	- O Lendário que não saiu fica escondido (Absent = true) e o servidor recusa pegar: o prompt na tela de alguém não vale.
+	- O Lendário das lojas grandes não se segura: o prompt dele é o HACKEAR, um toque que abre o desafio das travas (Game/Hacker); quem
+	  vence recebe o item por Loot.Vaults()[n].Deliver, a mesma entrega dos outros.
 	- Segurar E liga o alarme da loja (Shops.StartAlarm) e o servidor confere de novo no Triggered, com a rodada daquele instante.
 	  Quem pega leva o item como malote (Carry.Give, Kind = "loot"; valor = LootRules.Value(o Money da loja, raridade)).
 	  O registro leva Slot e Round: a polícia que nocauteia quem leva o item o devolve (Loot.Restore), só na rodada dele.
@@ -49,6 +51,7 @@ type Item = {
 	prompt: ProximityPrompt,
 	hidden: boolean,
 	originals: { [Instance]: number },
+	vault: any, -- só o Lendário das lojas grandes: o que o Game/Hacker usa
 }
 
 local items: { Item } = {}
@@ -228,24 +231,57 @@ local function inReach(item: Item, player: Player): boolean
 		and (root.Position - item.host.Position).Magnitude <= item.prompt.MaxActivationDistance + Config.Robbery.DistanceSlack
 end
 
+-- por que esta pessoa não pode pegar este item agora: a chave do aviso, "" = longe (sem aviso) ou nil = pode
+local function refuse(item: Item, player: Player): string?
+	if not inReach(item, player) then
+		return ""
+	elseif not LootRules.CanTake(current(), item.shopId, item.slot) then
+		return "LOOT_TAKEN"
+	elseif Registry.Carry and Registry.Carry.IsCarrying(player) then
+		return "ROB_CARRYING"
+	end
+	return if isKnocked(player) then "ROB_KNOCKED" else nil
+end
+
+-- O item vira malote na mão da pessoa, uma vez só: o único caminho de entrega (o E segurado e o desafio do Lendário). Devolve se saiu
+local function deliver(item: Item, player: Player): boolean
+	local s = current() -- a rodada deste instante: o item da rodada que acabou não vale
+	if not LootRules.CanTake(s, item.shopId, item.slot) then
+		notify(player, "LOOT_TAKEN", nil, "bad")
+		return false
+	end
+	-- Give e Take no mesmo thread, sem yield: dois jogadores no mesmo item, só o primeiro leva. O item só sai da vitrine se o
+	-- malote saiu.
+	local shine = LootRules.Shine(s, item.shopId, item.slot)
+	local value = LootRules.Value(ShopBook.Find(item.shopId).Money, item.rarity, shine)
+	local ok, key = Registry.Carry.Give(player, { Kind = "loot", Amount = value, ShopId = item.shopId, Item = item.name, Rarity = item.rarity, Shine = shine, Slot = item.slot, Round = s.Index })
+	if not ok then
+		if key then
+			notify(player, key, nil, "bad")
+		end
+		return false
+	end
+	LootRules.Take(s, item.shopId, item.slot)
+	if Registry.Shops then
+		-- um erro aqui não pode impedir o resto do saque
+		local okRobbed, errRobbed = pcall(Registry.Shops.Robbed, player, item.shopId, item.host)
+		if not okRobbed then
+			warn("[Loot] Shops.Robbed falhou:", errRobbed)
+		end
+	end
+	apply(item, s)
+	return true
+end
+
 local function onHoldBegan(item: Item, player: Player)
 	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "LootBegin", Config.Robbery.RateLimit) then
 		return
 	end
-	if not inReach(item, player) or (Registry.Hacker and not Registry.Hacker.MayRob(player, item.shopId)) then
-		return -- longe, ou do lado de fora de uma loja trancada
-	end
-	if not LootRules.CanTake(current(), item.shopId, item.slot) then
-		notify(player, "LOOT_TAKEN", nil, "bad")
-		return
-	end
-	local carry = Registry.Carry
-	if carry and carry.IsCarrying(player) then
-		notify(player, "ROB_CARRYING", nil, "bad")
-		return
-	end
-	if isKnocked(player) then
-		notify(player, "ROB_KNOCKED", nil, "bad")
+	local why = refuse(item, player)
+	if why then
+		if why ~= "" then
+			notify(player, why, nil, "bad")
+		end
 		return
 	end
 	claim(item, player)
@@ -289,42 +325,10 @@ local function onTriggered(item: Item, player: Player)
 		or not inReach(item, player)
 		or carry.IsCarrying(player)
 		or isKnocked(player)
-		or (Registry.Hacker ~= nil and not Registry.Hacker.MayRob(player, item.shopId))
 	then
 		return
 	end
-	local s = current() -- a rodada deste instante: o item da rodada que acabou não vale
-	if not LootRules.CanTake(s, item.shopId, item.slot) then
-		notify(player, "LOOT_TAKEN", nil, "bad")
-		return
-	end
-	-- Give e Take no mesmo thread, sem yield: dois jogadores no mesmo item, só o primeiro leva. O item só sai da vitrine se o
-	-- malote saiu.
-	local hacker = Registry.Hacker
-	local shine = LootRules.Shine(s, item.shopId, item.slot)
-	local value = LootRules.Value(ShopBook.Find(item.shopId).Money, item.rarity, shine)
-	if hacker then
-		value = hacker.Prize(player, item.shopId, value) -- baixou pistão da porta: leva mais neste malote
-	end
-	local ok, key = carry.Give(player, { Kind = "loot", Amount = value, ShopId = item.shopId, Item = item.name, Rarity = item.rarity, Shine = shine, Slot = item.slot, Round = s.Index })
-	if not ok then
-		if key then
-			notify(player, key, nil, "bad")
-		end
-		return
-	end
-	LootRules.Take(s, item.shopId, item.slot)
-	if hacker then
-		hacker.Spend(player, item.shopId)
-	end
-	if Registry.Shops then
-		-- um erro aqui não pode impedir o resto do saque
-		local okRobbed, errRobbed = pcall(Registry.Shops.Robbed, player, item.shopId, item.host)
-		if not okRobbed then
-			warn("[Loot] Shops.Robbed falhou:", errRobbed)
-		end
-	end
-	apply(item, s)
+	deliver(item, player)
 end
 
 local function setup(model: Model)
@@ -348,15 +352,16 @@ local function setup(model: Model)
 		end
 	end
 
+	local hacked = rarity == "Lendario" and Config.Hacker.Shops[shopId] ~= nil -- tem travas: um toque abre o desafio
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "GrabPrompt"
-	prompt.HoldDuration = LootRules.Hold(rarity)
+	prompt.HoldDuration = if hacked then 0 else LootRules.Hold(rarity)
 	prompt.MaxActivationDistance = ShopBook.PromptDistance(shopId)
 	prompt.RequiresLineOfSight = false
-	prompt.ActionText = "Pegar"
+	prompt.ActionText = if hacked then "Hackear" else "Pegar"
 	prompt.ObjectText = name
 	prompt:SetAttribute("For", "All")
-	prompt:SetAttribute("ActionKey", "PROMPT_GRAB")
+	prompt:SetAttribute("ActionKey", if hacked then "PROMPT_HACK" else "PROMPT_GRAB")
 	prompt:SetAttribute("ObjectKey", "ITEM_" .. name)
 	local item: Item = {
 		model = model,
@@ -368,17 +373,43 @@ local function setup(model: Model)
 		prompt = prompt,
 		hidden = false,
 		originals = {},
+		vault = nil,
 	}
 	table.insert(items, item)
-	prompt.PromptButtonHoldBegan:Connect(function(player: Player)
-		onHoldBegan(item, player)
-	end)
-	prompt.PromptButtonHoldEnded:Connect(function(player: Player)
-		onHoldEnded(item, player)
-	end)
-	prompt.Triggered:Connect(function(player: Player)
-		onTriggered(item, player)
-	end)
+	if hacked then
+		-- sem o segurar: quem confere e entrega é o Game/Hacker, com estas funções
+		item.vault = {
+			ShopId = shopId,
+			Model = model,
+			Refuse = function(player: Player): string?
+				return refuse(item, player)
+			end,
+			Round = function(): number
+				return current().Index
+			end,
+			Live = function(): boolean
+				return LootRules.IsLive(current(), shopId, slot)
+			end,
+			Deliver = function(player: Player): boolean
+				return deliver(item, player)
+			end,
+		}
+		prompt.Triggered:Connect(function(player: Player)
+			if Registry.Hacker then
+				Registry.Hacker.Begin(player, item.vault)
+			end
+		end)
+	else
+		prompt.PromptButtonHoldBegan:Connect(function(player: Player)
+			onHoldBegan(item, player)
+		end)
+		prompt.PromptButtonHoldEnded:Connect(function(player: Player)
+			onHoldEnded(item, player)
+		end)
+		prompt.Triggered:Connect(function(player: Player)
+			onTriggered(item, player)
+		end)
+	end
 	prompt.Parent = host
 	-- o modelo 3D pode chegar depois do Init (Swaps): peça nova num item escondido nasce escondida
 	model.DescendantAdded:Connect(function(d)
@@ -422,6 +453,17 @@ function Loot.Init()
 			setRound(index, true)
 		end)
 	end
+end
+
+-- as vitrines com travas (o Lendário de cada loja grande), para o Game/Hacker
+function Loot.Vaults(): { any }
+	local out = {}
+	for _, item in items do
+		if item.vault then
+			table.insert(out, item.vault)
+		end
+	end
+	return out
 end
 
 -- A polícia recuperou o item (Carry.Drop "police"): ele volta para a vitrine (Taken = false, peças, luz e prompt), mas só se ainda

@@ -287,7 +287,7 @@ A esteira da base é o item 6b e os efeitos de segurar E (braços, gaveta, notas
 - Se falhar: diga a loja, os pontinhos e o relógio que viu.
 
 **47. Item de cada raridade e o Lendário**
-- Faça: em cada loja, olhe as vitrines (brilho verde, azul, roxo e dourado) e pegue um item de cada raridade segurando E (Comum 1,5 s, Raro 2,5 s, Épico 4 s, Lendário 6 s). Procure o Lendário: ele só aparece em 20% das rodadas, vale 12 vezes o dinheiro da loja e, quando aparece, sai um aviso para todos.
+- Faça: em cada loja, olhe as vitrines (brilho verde, azul, roxo e dourado) e pegue um item de cada raridade segurando E (Comum 1,5 s, Raro 2,5 s, Épico 4 s; o Lendário é no item 49d). Procure o Lendário: ele só aparece em 20% das rodadas, vale 12 vezes o dinheiro da loja e, quando aparece, sai um aviso para todos.
 - Deve: o item some da vitrine para todos e só volta na rodada seguinte; dois jogadores no mesmo item: só um leva; o Lendário ausente não tem prompt; pegar item não gasta os roubos do caixa; o alarme toca ao começar a segurar.
 - Se falhar: diga a loja, a raridade e o que aconteceu.
 
@@ -301,12 +301,12 @@ A esteira da base é o item 6b e os efeitos de segurar E (braços, gaveta, notas
 
 **49b. A cena de roubar o caixa: uma por loja** (computador e celular; se der, com um amigo olhando)
 - Faça: roube o caixa das dez lojas, uma vez em cada. Depois roube a mesma loja mais cinco vezes. Em outra loja, aperte PULAR no meio. Numa das cenas, solte o botão antes do fim; em outra, saia andando.
-- Deve: no primeiro roubo de cada loja a tela vira cinema (faixas pretas e PULAR) e o seu boneco rouba de um jeito só daquela loja: **Pastelaria** no chute, **Quiosque** sacudindo o caixa, **Posto** com o pé de cabra, **Eletrônicos** como hacker, **Joalheria** com o maçarico, **Padaria** num soco só, **Sorveteria** virando o caixa de cabeça para baixo, **Brinquedos** como pinhata, **Arcade** no código dos botões e **Relojoaria** em silêncio. O dinheiro voa para o saco, você cai de volta no chão com o malote nas costas e a câmera volta para trás de você. Na mesma loja a câmera de cinema só volta cinco roubos depois; no meio, o boneco faz a cena com a câmera normal. Quem pula não vê mais a câmera daquela loja, e quem pula três não vê mais nenhuma. O amigo vê o seu boneco fazendo tudo, sem a câmera dele mexer. Soltar o botão, sair andando, apanhar ou ter segurança atrás para a cena na hora, e o tempo de segurar E não muda.
+- Deve: no primeiro roubo de cada loja a tela vira cinema (faixas pretas e PULAR; no celular o PULAR fica no canto de cima, longe do botão de pulo) e o seu boneco rouba de um jeito só daquela loja: **Pastelaria** no chute, **Quiosque** sacudindo o caixa, **Posto** com o pé de cabra, **Eletrônicos** como hacker, **Joalheria** com o maçarico, **Padaria** num soco só, **Sorveteria** virando o caixa de cabeça para baixo, **Brinquedos** como pinhata, **Arcade** no código dos botões e **Relojoaria** em silêncio. O dinheiro voa para o saco, você cai de volta no chão com o malote nas costas e a câmera volta para trás de você. No caixa a câmera de cinema passa em todo roubo; na vitrine, sempre no Épico e no Lendário, um sim e um não no Raro e um em cada três no Comum (nos outros, o boneco faz a cena com a câmera normal). Com segurança a menos de 16 studs a câmera volta para a pessoa. Quem pula não vê mais a câmera daquela loja, e quem pula três não vê mais nenhuma. O amigo vê o seu boneco fazendo tudo, sem a câmera dele mexer. Soltar o botão, sair andando, apanhar ou ter segurança atrás para a cena na hora, e o tempo de segurar E não muda.
 - Se falhar: diga a loja, o segundo da cena e o aparelho; print se a câmera entrar na parede ou se o segurar cair sozinho.
 
 **49c. A cena de pegar um item da vitrine: uma por raridade** (computador e celular)
 - Faça: nas lojas grandes pegue um item Comum, um Raro, um Épico e, quando aparecer, o Lendário. Nas lojinhas pegue os três. Repita uma vez chegando por outro lado da vitrine.
-- Deve: nas lojas grandes, **Comum** no soco que estoura o vidro, **Raro** com o corte redondo no vidro, **Épico** trocando o item por um saco de areia e **Lendário** descendo pela corda; nas lojinhas, **Comum** saindo de fininho, **Raro** com o truque do pano mágico e **Épico** pescando o item com a vara. O item vai para a mão, ele mostra para a câmera e guarda nas costas. O vidro quebrado volta inteiro no fim, a loja escurece um pouco só na sua tela e a câmera nunca atravessa parede (se não couber, a cena passa com a câmera normal). A câmera de cinema aparece na primeira vez de cada jeito e depois a cada cinco.
+- Deve: nas lojas grandes, **Comum** no soco que estoura o vidro, **Raro** com o corte redondo no vidro, **Épico** trocando o item por um saco de areia e **Lendário** com o hacker (item 49d); nas lojinhas, **Comum** saindo de fininho, **Raro** com o truque do pano mágico e **Épico** pescando o item com a vara. O item vai para a mão, ele mostra para a câmera e guarda nas costas. O vidro quebrado volta inteiro no fim, a loja escurece um pouco só na sua tela e a câmera nunca atravessa parede (se não couber, a cena passa com a câmera normal). A câmera de cinema aparece na primeira vez de cada jeito e depois a cada cinco.
 - Se falhar: diga a loja, a raridade e de que lado você estava; print se sobrar vidro, corda ou vara no lugar.
 
 **49d. Item dourado e item arco-íris** (computador e celular; ainda não publicado)
@@ -317,6 +317,11 @@ A esteira da base é o item 6b e os efeitos de segurar E (braços, gaveta, notas
 - Faça: fique no servidor meia hora. O clima vem de 10 em 10 minutos e dura 2: apagão, neblina de pastel ou chuva de dinheiro. No apagão, passe na frente de uma loja com câmera (Eletrônicos) e pelos lasers da Joalheria. Na neblina, roube e deixe a polícia te perseguir. Na chuva, passe por cima das notas do chão.
 - Deve: o reloginho do canto mostra "Clima maluco em" no último minuto e uma frase avisa 12 segundos antes. **Apagão:** a rua apaga por quarteirões, de longe até perto; câmera e laser ficam apagados; tem uma vela numa garrafa perto da porta das lojas e cada ladrão anda com a lanterna do celular; no fim a luz volta e nenhum letreiro fica apagado. **Neblina:** a rua fica dourada, sai fumaça do telhado da Pastelaria, caem pastéis queimados e a polícia te perde mais rápido. **Chuva:** o helicóptero passa com o saco rasgado e caem notas para você pegar 6 vezes; as notinhas que voam em volta do saco são enfeite. Quando você troca de zona, ele pula o arco sem encostar. No fim, tudo volta igual.
 - Se falhar: diga qual clima, a loja mais perto e o que não voltou ao normal; print do letreiro ou da luz. Se no apagão ficar escuro demais para jogar no sol, diga também.
+
+**49f. O hacker da vitrine do Lendário** (celular deitado e em pé, computador e, se tiver, controle)
+- Faça: quando sair o aviso do Lendário, vá até a vitrine dele (a que tem lâmpadas vermelhas) e toque em HACKEAR. Acerte uma trava, erre uma de propósito e depois abra a vitrine. Em outra rodada, feche no X no meio; e peça para um amigo tentar enquanto você mexe. Por último, erre com um segurança por perto (Joalheria): primeiro deixe ele chegar, depois saia andando e volte antes de 45 s.
+- Deve: o boneco pluga o aparelho e digita; cada acerto estoura um pregador e a lâmpada dele fica verde; o erro dá choque, toca o alarme e deixa tentar de novo em 3 s, sem fechar o que já abriu; na última, o vidro sobe com fumaça, o item sai girando e vai para as suas costas, com o valor de sempre. O aparelho não cobre o boneco, o direcional nem o pulo. PULAR tira a câmera, e o desafio continua (no celular, nesta cena, ele fica no canto de cima, longe do botão de pulo). O amigo vê a cena e não consegue entrar junto. Fechar no X não toca o alarme. Com o segurança chegando, a câmera volta para você e o aparelho avisa em vermelho; andar ou pular larga tudo na hora; uma pancada também; e, na volta, você continua da trava que faltava.
+- Se falhar: diga a loja, quantas travas já tinham ido e o que apareceu na tela; print se o aparelho cobrir alguma coisa.
 
 **50. Alarme de dia e de noite**
 - Faça: dispare o alarme de uma loja (segure E no caixa) durante o dia e de novo à noite (espere a noite ou mude a hora no Studio).
@@ -507,21 +512,6 @@ As fotos são as folhas 59 a 61 (`avenida/art/fase3`), posadas: nomes e valores 
 - Deve: nada trava o caminho da porta até o caixa; os três itens (Comum, Raro e Épico) giram no pedestal e somem quando alguém leva; de fora, o E não aparece através da parede. No telhado da loja de brinquedos, o robô acena.
 - Se falhar: diga a lojinha e tire uma foto do ponto em que ficou preso.
 
-### P2. As portas trancadas (Posto, Eletrônicos e Joalheria)
-
-**P2.1. Abrir as três**
-- Faça: chegue na porta do Posto e aperte E ("Fazer gambiarra"). Vença os dois pistões e roube o caixa. Depois faça o mesmo na Eletrônicos e na Joalheria. Teste no celular deitado e no computador.
-- Deve: o aparelho aparece embaixo, com os pistões à vista atrás. A cada acerto um pistão desce, com fumaça, faísca e som. No último, a porta abre e a placa conta o tempo. O malote seguinte vale mais: $1.800 no Posto.
-- Se falhar: diga a loja, o pistão e o que estava escrito na telinha do aparelho.
-
-**P2.2. Errar, desistir e sair**
-- Faça: erre de propósito; feche no X; afaste-se da porta no meio. Entre na loja e espere trancar com você dentro.
-- Deve: errar toca o alarme e libera de novo em 4 segundos, com o pistão que já desceu no chão. Trancada, a porta ainda abre por dentro. A mochila e os botões voltam sempre que o aparelho some.
-
-**P2.3. Dois amigos**
-- Faça: um amigo começa e o outro ajuda depois do primeiro pistão. Um terceiro só entra quando a porta abrir.
-- Deve: cada um ganha o aumento dos pistões que derrubou; o terceiro recebe o valor normal da loja.
-
 ### Q. A fuga
 
 As fotos são as folhas 56 a 58 (`avenida/art/fase3`).
@@ -666,7 +656,6 @@ Todos os números ficam em `ReplicatedStorage > Shared > Config`: renda, preços
 - Conferir as missões do dia e o cartão num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/missoes_check.py` (`--servidor`: cada missão contando pelo código do jogo, os prêmios pagos uma vez só, as recusas, a virada do dia e os dois lados do 7 de janeiro; `--telas`: o quadro, os bilhetes e o cartão em seis tamanhos; `--dump <arquivo.json>` grava as telas montadas).
 - Conferir as animações das armas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/armas_check.py`. Roda o `WeaponFX`, o `KnockFX` e o `BodyAnim` da tela com bonecos R15 e R6 e as armas do `WeaponBuilder`: sacar, segurar, andar, os três golpes de cada uma, o acerto na hora certa, quem apanha, o nocaute, cortar no meio, cena, malote, "menos movimento", gráficos baixos e o custo por quadro. As fotos e o filme de estudo saem do `avenida/tools/preview/golpes.py`. Os golpes são refeitos com `cd avenida; python3 art/blender/Golpes.py`.
 - Conferir as lojinhas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/smallshops_check.py` (nas cinco: o roubo do caixa até a entrega, que paga uma vez só, e a polícia; em algumas: os itens dos pedestais, o estoque acabando, a virada da rodada e as recusas: longe, antes do tempo, dois no mesmo caixa, com malote nas costas, nocauteado).
-- Conferir as portas trancadas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/hacker_check.py` (as três portas abertas de verdade pela tela, o aumento em um malote só, o erro, o alarme, trancar com gente dentro e os raios em volta das lojas; `--dump <arquivo.json>` guarda as telas nos seis tamanhos).
 - Conferir as telas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/screens_check.py` (Ferro-Velho, cartão da entrega, Base, Ajustes e opinião, com dublês no lugar do jogador, do toque e da compra). `--dump <arquivo.json>` grava as telas montadas, para desenhar um estudo fora do Roblox.
 - Conferir as telas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/screens_check.py` (Ferro-Velho, cartão da entrega, Base, Ajustes e opinião, com dublês no lugar do jogador, do toque e da compra). `--dump <arquivo.json>` grava as telas montadas, para desenhar um estudo fora do Roblox. `--telas` confere só a tela do jogo nos seis tamanhos, com o relógio das lojas e o do carro-forte.
 - Conferir o carro-forte num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/forte_check.py` (a volta inteira no mapa publicado, com três jogadores de mentira, dois batendo e um só olhando: o aviso, o caminho livre, a freada, os amassados, as notas de cada um pagas uma vez só, a coroa e a volta para casa). `--dump <arquivo.json>` grava as placas dele.

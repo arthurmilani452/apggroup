@@ -37,12 +37,12 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Ranking",
            # as cinco lojinhas novas (parte D da noite): telhados e fachadas, itens, móveis
            "Lojinhas", "LojinhasItens", "LojinhasMoveis",
-           # as trancas de pistão das portas das lojas grandes
-           "Tranca",
            # os letreiros gigantes das cinco lojas grandes, em cima do telhado
            "Letreiros",
            # o Natal: a árvore da praça, o varal, a bengala, o boneco de neve, o Ladrão Noel e o gorro dos bichinhos
            "Natal",
+           # o hacker da vitrine do Lendário: a tranca de gambiarra do pedestal e o aparelho na mão
+           "TravaLendario", "Geringonca",
            # a estante de troféus da base
            "Estante",
            # as peças de ouro da ficha limpa (o renascer), soldadas no R15 como as fardas, e o carimbo

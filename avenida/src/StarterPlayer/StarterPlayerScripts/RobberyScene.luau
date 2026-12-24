@@ -3,7 +3,8 @@
 	corpo, o caixa, o dinheiro) é o RobStage e aparece para todo mundo; as câmeras de cada loja são os Shots do Shared/RobActs.
 	Passa em todo roubo de caixa e, nas vitrines, quanto mais raro o item mais vezes (Config.RobberyFX.Scene.Every; a conta é do RobberyRules),
 	com as faixas pretas e o PULAR. Quem pula não vê mais aquela; quem pula Config.RobberyFX.Scene.Skips vezes não vê mais nenhuma. Com "menos
-	movimento", nunca. Segurança ou polícia vindo atrás não impede; a menos de Scene.Danger studs, ela não entra ou volta na hora.
+	movimento", nunca. Segurança ou polícia vindo atrás não impede; a menos de Scene.Danger studs, ela não entra ou volta na hora. A do Lendário
+	(Act.Live) tenta de novo na abertura da vitrine: é o prêmio de quem escapou do segurança e voltou.
 	As vitrines ficam perto de paredes e a pessoa pode estar de qualquer lado: a câmera da cena delas entra espelhada se do outro lado tem mais
 	espaço (a cena inteira passa para lá: RobPose.Mirror), gira em volta do ladrão até achar lugar, chega mais perto em vez de atravessar alguma coisa e, sem espaço nenhum (Scene.Near), não
 	entra: fica só a cena, com a câmera da pessoa.
@@ -17,6 +18,7 @@
 	  • RobberyScene.Step(stage)               a cada quadro dela
 	  • RobberyScene.Count(cena, comCâmera)    o roubo valeu
 	  • RobberyScene.Lost(stage, prompt)       o segurar caiu antes da hora
+	  • RobberyScene.Danger()                  segurança ou polícia chegando perto de mim?
 	  • RobberyScene.Fits(cena, quadro)        a câmera desta cena cabe neste lugar? (e de que lado)
 	  • RobberyScene.Sieve(quadro)             o que um raio em volta de uma vitrine atravessa: as pessoas, os enfeites da cena e a própria vitrine
 ]]
@@ -44,10 +46,12 @@ local RobberyScene = {}
 
 local S = Config.RobberyFX.Scene
 local player = Players.LocalPlayer
--- as telas que ficam: a própria cena, o botão que está sendo segurado, o ASSALTO!, a borda do alarme e os lados escuros das vitrines
-local KEEP = { AvenidaCinema = true, AvenidaPrompts = true, AvenidaHeist = true, AvenidaAlarmEdge = true, RobShade = true }
+-- as telas que ficam: a própria cena, o botão que está sendo segurado, o ASSALTO!, a borda do alarme, os lados escuros das vitrines e o aparelho
+-- do hacker (a pessoa joga no meio da cena do Lendário; pular tira a câmera, nunca o desafio)
+local KEEP = { AvenidaCinema = true, AvenidaPrompts = true, AvenidaHeist = true, AvenidaAlarmEdge = true, RobShade = true, AvenidaHacker = true }
 
-type Ask = { stage: RobStage.Stage, shop: string, prompt: ProximityPrompt, flip: boolean, turns: { [number]: number }? }
+-- last: a câmera só entra no fim (a abertura da vitrine do Lendário)
+type Ask = { stage: RobStage.Stage, shop: string, prompt: ProximityPrompt, flip: boolean, turns: { [number]: number }?, last: boolean? }
 local asked: Ask? = nil
 local robbed: { [string]: number } = {} -- quantas vezes cada cena valeu nesta visita
 local filmedAt: { [string]: number } = {} -- quantas tinham valido quando a câmera dela passou inteira pela última vez
@@ -156,10 +160,11 @@ local function danger(): boolean
 	end
 	return false
 end
+RobberyScene.Danger = danger
 
 function RobberyScene.Ask(stage: RobStage.Stage, shop: string, prompt: ProximityPrompt, kind: string?)
 	local turn = RobberyRules.Films(robbed[shop] or 0, filmedAt[shop], S.Every[kind or "Register"] or 1)
-	local wanted = not UI.lessMotion() and not refused[shop] and skips < S.Skips and turn and not danger()
+	local wanted = not UI.lessMotion() and not refused[shop] and skips < S.Skips and turn and (stage.act.Live or not danger())
 	local flip: boolean?, turns: { [number]: number }? = false, nil
 	if wanted and stage.item then
 		local fits, sides = RobberyScene.Fits(stage.act, stage.frame)
@@ -214,12 +219,25 @@ local function dim(G: any): () -> ()
 	end
 end
 
+-- com o aparelho do hacker aberto embaixo: quanto o ladrão tem de subir na tela (de 0 a 1 da altura) para ficar entre a faixa preta e ele
+local function above(): number
+	local gui = player:WaitForChild("PlayerGui"):FindFirstChild("AvenidaHacker")
+	local device = gui and gui:FindFirstChild("Hacker")
+	if not (gui and gui:IsA("ScreenGui") and device and device:IsA("GuiObject")) or gui.AbsoluteSize.Y < 1 then
+		return 0
+	end
+	local top = (device.AbsolutePosition.Y - gui.AbsolutePosition.Y) / gui.AbsoluteSize.Y
+	return math.clamp(0.5 - (Config.Cutscenes.BarFrac + top) / 2, 0, 0.3)
+end
+
 local function film(ask: Ask)
 	local stage = ask.stage
 	local bright = if stage.item then dim(stage.act.Grade or S.Grade) else nil
 	local humanoid = stage.character:FindFirstChildOfClass("Humanoid")
 	local health = if humanoid then humanoid.Health else 0
 	local params = if stage.item then sieve(stage.frame) else nil
+	local up, seen = 0, os.clock()
+	local skipped = false
 	local function at(): (CFrame?, number?)
 		local camera = workspace.CurrentCamera
 		if stage.over or stage.leaving or not (camera and humanoid) or humanoid.Health < health - 0.5 or Alarm.IsActive() or danger() then
@@ -233,6 +251,12 @@ local function film(ask: Ask)
 			local look = cf.Position + cf.LookVector * far
 			cf += cf.LookVector * math.max(0, far - room(look, cf.Position, params))
 		end
+		if stage.act.Live then
+			local want, now = if stage.finished then 0 else above(), os.clock()
+			up += (want - up) * math.min(1, (now - seen) * 6)
+			seen = now
+			cf *= CFrame.Angles(-math.atan(2 * up * math.tan(math.rad(fov) / 2)), 0, 0)
+		end
 		return cf, fov
 	end
 	local function free()
@@ -244,18 +268,27 @@ local function film(ask: Ask)
 		PromptFilter.Focus(nil)
 		PromptUI.Dock(false)
 		Wayfinder.Veil(false)
+		if stage.act.Live and not (skipped or stage.finished or stage.over or stage.leaving) then
+			ask.last = true
+			asked = ask
+		end
 	end
 	stage.filmed = true
 	Wayfinder.Veil(true)
-	if not stage.finished then
+	if not (stage.finished or stage.act.Live) then
 		PromptFilter.Focus(ask.prompt)
 		PromptUI.Dock(true)
 	end
+	local view = UI.viewport()
 	local on = Cutscenes.Film(at, {
 		keep = KEEP,
 		blend = S.Blend,
 		out = S.Out,
+		-- no celular o Pular sai de cima do botão de pulo do Roblox: quem quer pular (ou largar tudo) não pula a cena sem querer (no tablet o de pulo
+		-- já fica mais alto)
+		high = UserInputService.TouchEnabled and math.min(view.X, view.Y) <= 500,
 		skip = function()
+			skipped = true
 			refused[ask.shop] = true
 			skips += 1
 		end,
@@ -276,10 +309,13 @@ function RobberyScene.Step(stage: RobStage.Stage)
 		return
 	end
 	local steady = not shaky and (PromptUI.Ready() or UserInputService:GetLastInputType() ~= Enum.UserInputType.Touch)
-	if stage.finished or steady then
+	if stage.finished or (not ask.last and (steady or stage.act.Live)) then
 		asked = nil
 		if not danger() then
 			film(ask)
+		elseif stage.act.Live and not stage.finished then
+			ask.last = true
+			asked = ask
 		end
 	end
 end

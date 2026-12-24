@@ -69,7 +69,6 @@ local function signal()
 	return s
 end
 local faces = {}
-_G.Tela.Mood = { Pop = function(kind) table.insert(faces, kind) return true end }
 local RealRun = game:GetService("RunService")
 local place = Instance.new("Folder")
 place.Name, place.Parent = "ForteStage", Workspace
@@ -104,6 +103,7 @@ local Fake = {
 }
 _G.Tela = {
 	Players = Fake,
+	Mood = { Pop = function(kind) table.insert(faces, kind) return true end },
 	GuiService = { ReducedMotionEnabled = false, GetGuiInset = function() return Vector2.new(0, 58) end, IsTenFootInterface = function() return false end, GetPropertyChangedSignal = function() return signal() end },
 	UserInputService = { TouchEnabled = true, KeyboardEnabled = false, MouseEnabled = false, GamepadEnabled = false, PreferredInput = Enum.PreferredInput.Touch, InputBegan = signal(), InputEnded = signal(), InputChanged = signal(),
 		GetLastInputType = function() return Enum.UserInputType.Touch end, GetPropertyChangedSignal = function() return signal() end },
