@@ -2316,6 +2316,16 @@ Config.Natal = {
 }
 
 ---------------------------------------------------------------------
+-- A CASA POR DENTRO (Shared/HomeLayout tem as medidas; Game/Home é o servidor; HomeInside e HomeScene, a tela). On = false: tudo como era,
+-- com o cofre na casinha de fora e a porta aberta para o dono.
+---------------------------------------------------------------------
+Config.Home = {
+	On = true,
+	EnterEvery = 1, -- (s) entre uma entrada ou saída e outra da mesma pessoa
+	Prompt = 9, -- de quantos studs a porta da rua oferece ENTRAR
+}
+
+---------------------------------------------------------------------
 -- A LOJA de Robux (Shared/StoreRules, Game/Store, StorePanel, PartyFX). Só visual: ninguém fica mais forte.
 -- Id = 0 e On = false: não está à venda, e sem nada à venda o botão da LOJA nem aparece. Os números são os que o dono criou na
 -- experiência 10768216418 (lugar 72045209584971), a do jogo no ar: nunca inventar um, nunca publicar com Id = 0. Price é
