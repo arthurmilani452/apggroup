@@ -778,7 +778,12 @@ for id, def in Config.Shops do
 			local alarm = shop:FindFirstChild("Alarm")
 			need("Shops/" .. id .. "/Alarm (com luz)", isA(alarm, "BasePart") and alarm:FindFirstChildWhichIsA("Light") ~= nil)
 			need("Shops/" .. id .. "/GuardPosts", shop:FindFirstChild("GuardPosts") ~= nil)
-			need("Shops/" .. id .. "/Sign", isA(shop:FindFirstChild("Sign", true), "BasePart"))
+			-- a caixa registradora do Blender olha para a pista (Z = 0): a cena do roubo e a gaveta saem para esse lado
+			local caixa = shop:FindFirstChild("Caixa3D")
+			if ReplicatedStorage.Models3D:FindFirstChild("Caixa") then
+				need("Shops/" .. id .. "/Caixa3D de frente para a pista", caixa ~= nil and register ~= nil
+					and caixa:GetPivot().LookVector.Z * (if register.Position.Z > 0 then -1 else 1) > 0.99)
+			end
 		end
 	end
 end
