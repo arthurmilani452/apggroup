@@ -129,14 +129,15 @@ return function(t)
 		end
 	end)
 
-	part("os avisos existem nas duas línguas e são curtos", function()
+	-- o aviso do topo tem 404 de largura: com mais de uns 36 sinais a letra fica menor que 22 e some no celular
+	part("os avisos existem nas duas línguas e cabem no aviso do topo com letra que se lê no celular", function()
 		for lang, texts in { pt = Strings.pt, en = Strings.en } do
 			for _, kind in { "Apagao", "Pastel", "Dinheiro" } do
 				for _, key in { "CLIMA_SOON_" .. kind, "CLIMA_ON_" .. kind } do
-					t.check(type(texts[key]) == "string" and #texts[key] <= 64, lang .. " " .. key)
+					t.check(type(texts[key]) == "string" and utf8.len(texts[key]) <= 36, lang .. " " .. key)
 				end
 			end
-			t.check(texts.CLIMA_CLOCK and texts.CLIMA_OFF_Apagao, lang)
+			t.check(texts.CLIMA_CLOCK and utf8.len(texts.CLIMA_OFF_Apagao) <= 36, lang)
 		end
 	end)
 end

@@ -33,7 +33,7 @@ def test_o_dinheiro_da_chuva_so_sai_pelo_noterain():
 
 @pytest.fixture(scope="module")
 def solid():
-    """as caixas do mapa que ocupam lugar perto do chão"""
+    """as caixas do mapa que ocupam lugar perto do chão: tudo que se vê, também os blocos que um modelo do Blender troca (o vaso da porta)"""
     import sys
     sys.path.insert(0, str(ROOT))
     import xml.etree.ElementTree as ET
@@ -42,7 +42,7 @@ def solid():
         if item.get("class") != "Part":
             continue
         props = {p.get("name"): p for p in item.find("Properties")}
-        if props["CanCollide"].text != "true" if "CanCollide" in props else False:
+        if "Transparency" in props and float(props["Transparency"].text) >= 1:
             continue
         cf, size = props["CFrame"], props["size"] if "size" in props else props["Size"]
         x, y, z = (float(cf.find(a).text) for a in "XYZ")

@@ -185,9 +185,17 @@ def loot_items():
         return sorted(set(big + re.findall(r'Item = "(\w+)"', f.read())))
 
 
+def climates():
+    """Os climas malucos da fila (Config.Clima.Order)."""
+    m = re.search(r"Config\.Clima = \{.*?Order = \{([^}]*)\}", open(CONFIG, encoding="utf-8").read(), re.S)
+    assert m, "Config.Clima.Order não achado"
+    return sorted(set(re.findall(r'"(\w+)"', m.group(1))))
+
+
 def prefix_rules():
     weapons = config_ids("Weapons", True)
     shops = config_ids("Shops", True) + config_ids("SmallShops", True)
+    clima = climates()
     return {
         "WEAPON_": weapons,
         "SHOP_SAY_": weapons + ["Smoke", "Banana", "Skate"],
@@ -198,6 +206,8 @@ def prefix_rules():
         "ITEM_": loot_items(),
         "SHINE_NAME_": ["Ouro", "Macico", "ArcoIris"],  # o nome do item dourado, do que já era de ouro e do arco-íris (ShineRules.Name)
         "SHINE_JOKE_": ["1", "2", "3"],  # a gracinha de baixo do cartaz (ShineStreet)
+        "CLIMA_SOON_": clima,  # o aviso antes de cada clima maluco
+        "CLIMA_ON_": clima,
         "HUD_DEC_": config_ids("Decoders", True),
         "HUD_PIS_": config_ids("Pistons", True),
         "HUD_ICON_": hud_counters(),

@@ -332,7 +332,7 @@ local function stepCandles(now: number)
 	end
 end
 
-type Torch = { beam: Attachment, phone: Model?, hand: BasePart? }
+type Torch = { beam: Attachment, tip: Attachment, phone: Model?, hand: BasePart? }
 local torches: { [Player]: Torch } = {}
 local torchTurn = 0
 
@@ -341,6 +341,7 @@ local function dropTorch(who: Player)
 	if t then
 		torches[who] = nil
 		t.beam:Destroy()
+		t.tip:Destroy()
 		if t.phone then
 			t.phone:Destroy()
 		end
@@ -361,6 +362,17 @@ local function giveTorch(who: Player, root: BasePart)
 		around.Range, around.Brightness, around.Color, around.Shadows = K.Own, 1, rgb(K.Color), false
 		around.Parent = beam
 	end
+	-- o facho que se vê no ar: fino na lente, largo e sumindo na ponta
+	local tip = Instance.new("Attachment")
+	tip.Name = "LanternaPonta"
+	tip.CFrame = beam.CFrame * CFrame.new(0, 0, -K.Shaft.Long)
+	local shaft = Instance.new("Beam")
+	shaft.Attachment0, shaft.Attachment1 = beam, tip
+	shaft.Width0, shaft.Width1, shaft.Segments, shaft.FaceCamera = 0.25, K.Shaft.Wide, 1, true
+	shaft.Color, shaft.LightEmission, shaft.LightInfluence = ColorSequence.new(rgb(K.Color)), 1, 0
+	shaft.Transparency = NumberSequence.new(K.Shaft.Alpha, 1)
+	shaft.Parent = beam
+	tip.Parent = root
 	beam.Parent = root
 	local hand = character:FindFirstChild("LeftHand") or character:FindFirstChild("Left Arm")
 	local phone = if hand and hand:IsA("BasePart") then FX.Made(K.Model) else nil
@@ -371,7 +383,7 @@ local function giveTorch(who: Player, root: BasePart)
 		eyeglass.CFrame = phone:GetPivot() * CFrame.new(0.12, 1.05, 0.08)
 		phone.Parent = place()
 	end
-	torches[who] = { beam = beam, phone = phone, hand = if hand and hand:IsA("BasePart") then hand else nil }
+	torches[who] = { beam = beam, tip = tip, phone = phone, hand = if hand and hand:IsA("BasePart") then hand else nil }
 end
 
 local function stepTorches(dt: number)
@@ -693,6 +705,7 @@ local money: Show = {
 	Start = function()
 		land()
 		takeOff()
+		fly(0, os.clock()) -- já no lugar, longe: nem um quadro no meio da praça
 	end,
 	Step = fly,
 	Stop = function()
