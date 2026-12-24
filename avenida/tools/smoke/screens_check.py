@@ -764,13 +764,13 @@ local ok, err = pcall(function()
 	player:SetAttribute("Tutorial", 6)
 	local opened = {}
 	for _, name in { "OnBase", "OnPhone", "OnSettings", "OnFeedback", "OnStore", "OnDance" } do Hud[name] = function() table.insert(opened, name) end end
-	for _, name in { "Base", "Phone", "Settings", "Feedback", "Store", "Pose" } do press[hudGui.Left[name]]() end
+	for _, name in { "Base", "Phone", "Settings", "Feedback", "Store", "Dance" } do press[hudGui.Left[name]]() end
 	r.hudPress = table.concat(opened, " ")
-	-- a POSE só aparece para quem é VIP, embaixo da LOJA
-	local storeB, poseB = hudGui.Left.Store, hudGui.Left.Pose
-	r.hudStore = { poseB.Visible, storeB.Position.X.Offset }
+	-- a DANÇA é de todo mundo: um pequeno, do lado do das opiniões, com o VIP ou sem ele
+	local storeB, danceB = hudGui.Left.Store, hudGui.Left.Dance
+	r.hudStore = { danceB.Visible, storeB.Position.X.Offset }
 	Hud.Update(snapshot({ Store = { Vip = true, Skate = false, Style = "Classico", Owed = 0 } }))
-	r.hudVip = { poseB.Visible, poseB.Position.X.Offset }
+	r.hudVip = { danceB.Visible, danceB.Position.X.Offset }
 	r.tokens = {} -- as fichas: o que está em zero não aparece
 	for _, n in { "Comum", "Raro", "Epico", "Parts" } do table.insert(r.tokens, hudGui.Right[n].Visible and hudGui.Right[n].Count.Text or "-") end
 	Hud.Update(rich)
@@ -1425,7 +1425,7 @@ def check(result):
     row(get("actStop") == "INDO!" and get("tapStops") == "TRAÇAR ROTA", f"tocar de novo para a rota ({get('actStop')} / {get('tapStops')})")
     row(get("phoneLeft") == 0 and "tutorial" in (get("phoneTutorial") or ""), f"vinte e poucas aberturas e nada sobra; no tutorial ele explica ({get('phoneTutorial')})")
     row(get("hud") == 6 and get("hudPress") == "OnBase OnPhone OnSettings OnFeedback OnStore OnDance" and get("stockHidden") is True, f"os seis botões do canto têm desenho e abrem o que dizem ({get('hud')}, {get('hudPress')})")
-    row(get("hudStore") == [False, 172] and get("hudVip") == [True, 192] and get("tokens") == ["3", "1", "-", "14"], f"três botões grandes; a POSE só aparece para quem é VIP, embaixo da LOJA; ficha em zero não aparece ({get('hudStore')}, {get('hudVip')}, {get('tokens')})")
+    row(get("hudStore") == [True, 172] and get("hudVip") == [True, 192] and get("tokens") == ["3", "1", "-", "14"], f"três botões grandes; a DANÇA, pequena, embaixo da LOJA, é de todo mundo; ficha em zero não aparece ({get('hudStore')}, {get('hudVip')}, {get('tokens')})")
     row(get("escapeRows") == 3 and get("escapeName") == "CASCA DE BANANA" and get("escapeCall") == "Escape Banana", f"a aba {get('escapeTab')} tem três itens e compra pelo mesmo caminho ({get('escapeRows')}, {get('escapeName')}, {get('escapeBuy')}, {get('escapeCall')})")
     row(get("barEmpty") is True and get("barOwned") is True and get("barCount") == "x2", f"a barra da fuga só mostra o que ele tem ({get('barCount')})")
     row(get("barCalls") == "Smoke Skate Smoke", f"toque, tecla e controle pedem ao servidor; o que ele não tem não pede ({get('barCalls')})")

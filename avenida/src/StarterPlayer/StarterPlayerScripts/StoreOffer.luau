@@ -16,6 +16,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -40,7 +41,7 @@ local O = S.Offer
 local TICK = 0.5
 local AFTER = 5 -- a oferta da entrega espera o cartão da entrega sair
 
-type Card = { Key: string, Frame: Frame, Trying: boolean, Stop: (() -> ())? }
+type Card = { Key: string, Frame: Frame, Trying: boolean, Away: UDim2, Stop: (() -> ())? }
 
 local gui: ScreenGui? = nil
 local card: Card? = nil
@@ -69,6 +70,18 @@ end
 ---------------------------------------------------------------------
 -- O cartão
 ---------------------------------------------------------------------
+-- onde ele para e por onde entra e sai. Do lado direito; no celular deitado a direita é do ATACAR, do pulo e da fuga: ele desce do outro lado,
+-- entre a coluna do dinheiro e o meio da tela, embaixo do cartão da rota
+local function spot(height: number): (UDim2, UDim2)
+	local view, scale = UI.viewport(), UI.currentScale()
+	if UserInputService.TouchEnabled and view.X > view.Y and view.Y <= Config.UI.Escape.SmallScreen then
+		local x = math.floor((L.LowX + L.W) * scale)
+		local y = UI.TOP_INSET + (L.LowY + height / 2) * scale
+		return UDim2.fromOffset(x, math.floor(y)), UDim2.fromOffset(x, -math.ceil(height * scale))
+	end
+	return UDim2.new(1, -L.Margin, L.Y, 0), UDim2.new(1, math.ceil(L.W * scale) + 60, L.Y, 0)
+end
+
 function StoreOffer.Close()
 	local old = card
 	if not old then
@@ -82,7 +95,7 @@ function StoreOffer.Close()
 	if UI.lessMotion() then
 		frame:Destroy()
 	else
-		local out = TweenService:Create(frame, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.new(1, frame.AbsoluteSize.X + 40, L.Y, 0) })
+		local out = TweenService:Create(frame, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = old.Away })
 		out.Completed:Once(function()
 			frame:Destroy()
 		end)
@@ -101,7 +114,7 @@ local function build(key: string, trying: string?): Card?
 	StoreOffer.Close()
 	local height = if trying then L.TryH else L.H
 	local color = Color3.fromHex(Config.UI.Store.Plates[key] or Config.UI.Store.Plates.Outfits)
-	local rest = UDim2.new(1, -L.Margin, L.Y, 0)
+	local rest, away = spot(height)
 	local frame = UI.create("Frame", { Name = "Offer", AnchorPoint = Vector2.new(1, 0.5), Position = rest, Size = UDim2.fromOffset(L.W, height), BackgroundTransparency = 1, Active = true, Parent = screen })
 	UI.autoScale(frame)
 	local paper = UI.create("Frame", { Name = "Paper", Size = UDim2.fromScale(1, 1), BackgroundColor3 = color, ZIndex = 2, Parent = frame }, { UI.corner(18), UI.border(C.Ink, 3) })
@@ -123,7 +136,7 @@ local function build(key: string, trying: string?): Card?
 	local item = S.Items[key]
 	local left = 14
 	if not trying then -- o desenho, passando da quina
-		local pic = UI.create("Frame", { Name = "Picture", Position = UDim2.fromOffset(-16, 26), Size = UDim2.fromOffset(L.Pic + 8, L.Pic + 14), BackgroundTransparency = 1, ZIndex = 5, Parent = frame })
+		local pic = UI.create("Frame", { Name = "Picture", Position = UDim2.fromOffset(-14, 40), Size = UDim2.fromOffset(L.Pic + 8, L.Pic + 20), BackgroundTransparency = 1, ZIndex = 5, Parent = frame })
 		local look: Doll.Look? = nil
 		if key == "Kit" then
 			look = { Costume = item.Gives[1], Clip = "Dance_" .. item.Gives[3] }
@@ -135,7 +148,7 @@ local function build(key: string, trying: string?): Card?
 		if not look or not Doll.New(pic, look) then
 			PanelKit.Sticker(pic, "Icon", ICONS[key] or "presente", UDim2.fromScale(0.5, 0.5), L.Pic, 6, -6)
 		end
-		left = L.Pic - 4
+		left = L.Pic - 2
 	end
 	local shown: string = trying or key
 	local buy: TextButton, price: TextLabel
@@ -148,11 +161,11 @@ local function build(key: string, trying: string?): Card?
 		local note = if S.Items[shown].Type == "Trail" then "STORE_TRY_RUN" else if key ~= shown then "STORE_TRY_IN" else "STORE_ONCE"
 		text("Term", Locale.T(note, { name = Locale.T("STORE_" .. key) }), left, 75, 26, { TextColor3 = C.Paper })
 	else
-		text("Say", Locale.T("OFFER_" .. key), left, 12, 46, { Font = UI.TitleFont, TextColor3 = C.Action, TextWrapped = true, Right = 40 })
-		text("Item", Locale.T("STORE_" .. key), left, 59, 33, { Font = UI.TitleFont })
-		local tells = text("What", Locale.T("STORE_" .. key .. "_WHAT"), left, 93, 50, { TextColor3 = C.Paper, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
+		text("Say", Locale.T("OFFER_" .. key), 16, 12, 27, { Font = UI.TitleFont, TextColor3 = C.Action, Right = 42 })
+		text("Item", Locale.T("STORE_" .. key), left, 42, 33, { Font = UI.TitleFont })
+		local tells = text("What", Locale.T("STORE_" .. key .. "_WHAT"), left, 76, 94, { TextColor3 = C.Paper, TextWrapped = true })
 		UI.create("UITextSizeConstraint", { MaxTextSize = 24, Parent = tells })
-		text("Term", Locale.T("OFFER_TERM", { term = if S.Groups[key] then Locale.T("STORE_ONCE") else StorePanel.Term(key) }), 16, 145, 25, { TextColor3 = C.White, TextXAlignment = Enum.TextXAlignment.Center, Right = 16 })
+		text("Term", Locale.T("OFFER_TERM", { term = if S.Groups[key] then Locale.T("STORE_ONCE") else StorePanel.Term(key) }), 16, 172, 26, { TextColor3 = C.White, TextXAlignment = Enum.TextXAlignment.Center, Right = 16 })
 	end
 	buy, price = UI.button({
 		Name = "Buy", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 14), Size = UDim2.new(1, -28, 0, L.ButtonH), BackgroundColor3 = C.Buy, ZIndex = 7, Parent = frame,
@@ -183,7 +196,7 @@ local function build(key: string, trying: string?): Card?
 		end
 	end)
 	if not trying then
-		local hide = UI.bare({ Name = "Hide", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 16), Size = UDim2.fromOffset(230, 56), ZIndex = 7, Parent = frame }, Locale.T("OFFER_HIDE"), function()
+		local hide = UI.bare({ Name = "Hide", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 16), Size = UDim2.fromOffset(310, 56), ZIndex = 7, Parent = frame }, Locale.T("OFFER_HIDE"), function()
 			StoreOffer.Close()
 			StorePanel.Own().Quiet = true -- o State confirma logo depois
 			StorePanel.Ask(nil, "Quiet")
@@ -191,10 +204,10 @@ local function build(key: string, trying: string?): Card?
 		local words = hide:FindFirstChildOfClass("TextLabel") :: TextLabel
 		words.Font, words.TextSize, words.TextScaled = UI.Font, 24, false
 	end
-	local made: Card = { Key = key, Frame = frame, Trying = trying ~= nil, Stop = nil }
+	local made: Card = { Key = key, Frame = frame, Trying = trying ~= nil, Away = away, Stop = nil }
 	card = made
 	if not UI.lessMotion() then -- entra deslizando do lado, sem pulo nem barulho de susto
-		frame.Position = UDim2.new(1, L.W + 60, L.Y, 0)
+		frame.Position = away
 		TweenService:Create(frame, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = rest }):Play()
 	end
 	return made

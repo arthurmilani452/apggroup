@@ -1027,7 +1027,7 @@ Config.UI = {
 	Hud = {
 		Margin = 10, Gap = 6, W = 260,
 		Bag = 72, MoneyH = 44, IncomeH = 23, Shoe = 54, SpeedH = 36, TubeH = 46, Heart = 56, -- SpeedH: a linha do tênis com a velocidade de agora
-		TurboX = 54, TurboW = 110, -- "TURBO", depois do número da velocidade
+		TurboX = 54, TurboDigit = 21, TurboW = 110, -- "TURBO" (ou "2x 9:41", do comprado) depois do número da velocidade: TurboX com dois algarismos, mais TurboDigit por letra a mais
 		Top = 164, Icon = 78, Name = 26, Step = 92, Col = 86, Small = 46, SmallStep = 54, Badge = 28,
 		Token = 60, CounterH = 46, TallView = 620,
 	},
@@ -1093,8 +1093,8 @@ Config.UI = {
 	Store = {
 		W = 900, H = 600, TallH = 900, BigW = 1040, BigH = 690, BigTallH = 1130, NarrowW = 800, Gap = 12, CardStep = 0.06, Spin = 0.9,
 		CardH = 318, PicY = 28, ButtonH = 54, Hang = 20, CardArt = 0.8, NoteY = 32, -- Hang: quanto o botão passa do pé da cartela; NoteY: o aviso na base
-		TabW = 250, TabH = 46, Hero = 0.37, HeroTall = 372, SmallH = 162, SmallTallH = 200, SmallButtonH = 48, SmallHang = 12, SmallArt = 0.52, SmallPic = 0.44,
-		StageW = 300, StageTall = 330, TileH = 78, RowH = 66,
+		TabW = 250, TabH = 46, Hero = 0.37, HeroTall = 372, SmallH = 162, SmallTallH = 200, SmallButtonH = 48, SmallHang = 12, SmallArt = 0.52, SmallPic = 0.42, SmallWords = 52,
+		StageW = 300, StageTall = 330, TileH = 96, RowH = 86, TagW = 92, TagH = 34, -- a lista: a altura de cada uma (duas por linha; uma por linha) e a plaquinha do preço
 		SwapEvery = 1.6, LookEvery = 3.2, -- no cartão, o skate troca de estilo a cada tantos s; o boneco, de roupa, dança ou rastro
 		Plates = {
 			Vip = "#8A4BFF", Skate = "#2FA8FF", Party = "#FF8A1F", Private = "#35B862", Kit = "#FF4F7B", Money = "#1FA85A", Train = "#2F7BFF", Turbo = "#FF7A1F",
@@ -1102,9 +1102,10 @@ Config.UI = {
 		},
 	},
 	-- a roda de danças: o tamanho dela, de cada plaquinha (W x H) e do meio; em pé ou baixinha, encolhe até caber
-	Dance = { Size = 620, W = 176, H = 150, Mid = 168, Radius = 228, Doll = 1.12 },
-	-- o cartão pequeno do lado: a oferta na hora certa e o "Provando" (StoreOffer). Y: a altura do meio dele na tela
-	Offer = { W = 322, H = 236, TryH = 190, Y = 0.43, Margin = 14, Pic = 104, ButtonH = 54, Close = 84, Cross = 56 },
+	Dance = { Size = 620, W = 190, H = 150, Mid = 178, Radius = 228, Doll = 1.12 },
+	-- o cartão pequeno do lado: a oferta na hora certa e o "Provando" (StoreOffer). Y: a altura do meio dele na tela. No celular deitado a direita é
+	-- do ATACAR, do pulo e da fuga: ele fica do outro lado, depois da coluna do dinheiro (LowX) e embaixo do cartão da rota (LowY)
+	Offer = { W = 340, H = 256, TryH = 190, Y = 0.43, Margin = 26, Pic = 112, ButtonH = 54, Close = 84, Cross = 56, LowX = 296, LowY = 104 },
 	Settings = { W = 720, H = 500, RowH = 92, RowGap = 12, Icon = 68, SwitchW = 116, SwitchH = 52 }, -- painel de Ajustes (4 linhas: gráficos, som, setas e movimento)
 	-- os Golpes: o mural com a foto de cada loja. Em pé (mais estreito que NarrowW) cabem duas por linha
 	Phone = { W = 900, H = 560, TallH = 1180, NarrowW = 800, Cols = 4, NarrowCols = 2, Photo = 0.76, NarrowPhoto = 1.06, Gap = 8, CardStep = 0.03, Tick = 0.5 },

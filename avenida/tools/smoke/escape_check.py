@@ -196,7 +196,8 @@ local ok, err = pcall(function()
 	r.skBase = hum.WalkSpeed
 	-- o estilo da loja de Robux: quem não tem o passe anda no de sempre; quem tem troca até andando
 	local style = "Classico"
-	Registry.Store = { StyleOf = function() return style end }
+	local pass = false -- o passe Skate
+	Registry.Store = { StyleOf = function() return style end, Has = function(_, key) return pass and key == "Skate" end }
 	local function deck(label)
 		for _, d in who.Character.Skate:GetDescendants() do if d:IsA("BasePart") and string.match(d.Name, "^" .. label .. "_") then return string.upper(d.Color:ToHex()) end end
 		return nil
@@ -232,6 +233,9 @@ local ok, err = pcall(function()
 	who.profile.Data.Escape.Skate = false
 	who.Character:SetAttribute("Knocked", false)
 	r.skNone = select(2, Escape.Use(who, "Skate"))
+	pass = true -- quem tem o passe da loja anda sem ter comprado o do Ferro-Velho, e isso não vai para o save
+	task.wait(0.4)
+	r.skPass = Escape.Use(who, "Skate") == true and Escape.OnSkate(who) and Escape.Owned(who).Skate == true and who.profile.Data.Escape.Skate == false
 	drop(who)
 
 	-- 6) esconderijo
@@ -418,8 +422,8 @@ ROWS = [  # (texto, {campo: valor esperado, ou uma função que diz se o valor s
      dict(skPlain=["FF6A5A", "Classico"], skGold=["C98A12", "Ouro"], skBackToPlain=True)),
     ("um golpe derruba do skate (12 com o malote) e em 3 s ele volta (14,25)",
      dict(skHit=12, skHitModel=True, skFell=True, skBack=True, skBackSpeed=14.25)),
-    ("skate não liga na base, desliga ao entrar nela e no nocaute, e sem comprar recusa SKATE_NONE",
-     dict(skHome="SKATE_NOT_HERE", skEnter=True, skKnock=True, skNone="SKATE_NONE")),
+    ("skate não liga na base, desliga ao entrar nela e no nocaute, sem comprar recusa SKATE_NONE e com o passe da loja liga",
+     dict(skHome="SKATE_NOT_HERE", skEnter=True, skKnock=True, skNone="SKATE_NONE", skPass=True)),
     ("esconderijo: com o policial a 5 studs recusa HIDE_SEEN, de longe (60 studs) nada acontece",
      dict(hidePre=True, hideSeen="HIDE_SEEN", hideFar=True)),
     ("[decisão] escondido: o policial larga, nenhuma peça do corpo aparece, ninguém o acerta e ele não é achado até sair",

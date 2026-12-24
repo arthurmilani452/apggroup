@@ -70,7 +70,7 @@ local staminaHeart: GuiObject? = nil
 local staminaLow = false
 local speedLabel: TextLabel? = nil
 local lastSpeed: number? = nil
-local turboTag: TextLabel? = nil -- "TURBO", do lado do número: o do começo (até a primeira entrega) e o comprado, com o tempo que resta
+local turboTag: TextLabel? = nil -- do lado do número: "TURBO", o do começo (até a primeira entrega), ou "2x 9:41", o comprado, com o tempo que resta
 local partyTag: TextLabel? = nil -- "2x 4:32", na malinha, enquanto dura a FESTA 2x
 local SPEED = Color3.fromHex("#5FE1FF")
 local counterLabels: { [string]: TextLabel } = {}
@@ -148,19 +148,6 @@ local function refreshStamina(character: Model)
 	staminaLow = low
 end
 
--- a velocidade de verdade do personagem (a da esteira e a do skate; o malote pesa à parte); antes de ele nascer, a do save
-local function refreshSpeed(speed: number?)
-	local label = speedLabel
-	if not label or not speed then
-		return
-	end
-	label.Text = Format.Number(speed, if speed % 1 == 0 then 0 else 1, "", if Locale.Language() == "pt" then "," else ".")
-	if lastSpeed and speed > lastSpeed then
-		UI.pulse(label, 0.25)
-	end
-	lastSpeed = speed
-end
-
 -- o turbo do começo (o atributo Turbo, do servidor) e o comprado (TurboLeft, os segundos que restam): o número fica dourado, com a palavra
 -- do lado. Com o malote nas costas a velocidade é a normal e o relógio do turbo para: a palavra se apaga
 local function refreshTurbo()
@@ -173,7 +160,11 @@ local function refreshTurbo()
 	local character = player.Character
 	local paused = left ~= nil and character ~= nil and (tonumber(character:GetAttribute("Carrying")) or 0) > 0
 	label.TextColor3 = if on and not paused then C.Gold else SPEED
-	tag.Text = Locale.T("HUD_TURBO") .. (if left then " " .. Format.Time(left) else "")
+	tag.Text = if left then "2x " .. Format.Time(left) else Locale.T("HUD_TURBO")
+	-- "27,5" é mais comprido que "16": a palavra anda junto (a vírgula vale menos de meia letra)
+	local wide = utf8.len(label.Text) or 2
+	local comma = if string.find(label.Text, "[,.]") then 0.6 else 0
+	tag.Position = UDim2.new(0, L.Bag + 4 + L.TurboX + math.floor(math.max(0, wide - 2 - comma) * L.TurboDigit), 0.5, 0)
 	tag.TextColor3 = if paused then C.Off else C.Orange
 	if on and not tag.Visible then
 		tag.Visible = true
@@ -181,6 +172,20 @@ local function refreshTurbo()
 	elseif not on then
 		tag.Visible = false
 	end
+end
+
+-- a velocidade de verdade do personagem (a da esteira e a do skate; o malote pesa à parte); antes de ele nascer, a do save
+local function refreshSpeed(speed: number?)
+	local label = speedLabel
+	if not label or not speed then
+		return
+	end
+	label.Text = Format.Number(speed, if speed % 1 == 0 then 0 else 1, "", if Locale.Language() == "pt" then "," else ".")
+	if lastSpeed and speed > lastSpeed then
+		UI.pulse(label, 0.25)
+	end
+	lastSpeed = speed
+	refreshTurbo()
 end
 
 -- a FESTA 2x: quanto falta, pelo relógio do servidor
@@ -272,7 +277,7 @@ local function buildLeft(root: Instance)
 		Name = "Icon", Size = UDim2.fromOffset(L.Bag, L.Bag), Position = UDim2.fromOffset(-2, -4), Rotation = -4, TextColor3 = C.Gold, ZIndex = 3, Parent = wallet,
 	}, AssetIds.malote or AssetIds.kit_i_malote, Locale.T("HUD_ICON_Wallet"))
 	partyTag = UI.label({
-		Name = "Party", AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(L.Bag + 14, 25), Position = UDim2.fromOffset(L.Bag / 2, L.Bag + 2), Rotation = -4, Font = UI.TitleFont, StrokeThickness = 3.5,
+		Name = "Party", AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(L.Bag + 6, 25), Position = UDim2.fromOffset(L.Bag / 2 - 4, L.Bag + 4), Rotation = -4, Font = UI.TitleFont, StrokeThickness = 3.5,
 		Text = "", TextColor3 = C.Action, Visible = false, ZIndex = 4, Parent = wallet,
 	})
 	local x = L.Bag + 4

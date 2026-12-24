@@ -587,7 +587,7 @@ O dono aprovou a abordagem A junto com o rascunho, na seção "Como vamos produz
 - Zonas 6 a 8, armas 8 a 10, Titânio, Quântico e Lendário. Casa 5 e 6, cercado 4 e 5, farm até 20.
 - Objetos de valor expostos na casa (opção B).
 - Veículos na avenida, defesas extras (câmera, cão de guarda, cola), vingança e polícia em eventos.
-- Robux: passes e produtos (por exemplo "Trancar Tudo" por 10 min), a decidir com os números do teste.
+- Robux: dinheiro e treino em dobro, turbo, kit, fantasias, danças e rastros, com oferta na hora certa. A lista, os preços propostos e as regras ficam em decisoes-e-pendencias.md, "Loja de Robux nova". Nunca à venda: arma, escudo de base e caixa surpresa.
 - Placar semanal, eventos de fim de semana, Luva de Ouro e rebirth.
 - Modelos das casas 5 e 6 e das zonas 6 a 8, efeitos novos e o trailer no Higgsfield.
 - **Zonas 6 a 8** (anotado em 17/12; bloco próprio depois do mapa, da interface e da polícia, já no padrão 3D novo e com a
