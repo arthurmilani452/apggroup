@@ -683,12 +683,12 @@ Para quem é novo: velocidade 30 até a primeira entrega e 20 notas no chão, da
 
 Com a pessoa fora, o cofre enche até o limite da casa, como sempre. Depois de cheio, a máquina continua a 5% do ritmo num cofre à parte, por até 8 horas. Os números ficam em `Config.NightVault`; as contas, em `Shared/NightRules`; o servidor, em `Game/NightVault`; o cartão, em `NightCard`; a fila dos cartões, em `ScreenTurn`.
 
-- **Decisão N1: uma noite inteira vale 24 minutos da máquina** (nível 1, $2.880; nível 10, $197.912). O freio é um número só, `Share`. Nos níveis baixos uma noite ainda paga vários níveis de máquina: ir do 1 ao 10 custa só $35,7K.
+- **Decisão N1: uma noite inteira vale 24 minutos da máquina, em qualquer nível.** O freio é um número só, `Share` (0,05 de 8 horas). A renda sai sempre do `Config.Farm`: se a máquina mudar de preço ou de renda, a noite acompanha sozinha, e nenhum texto ou teste daqui guarda valor em dólar dela.
 - **Decisão N2: o relógio nunca tira nem multiplica dinheiro.** Hora que volta para trás ou salto estranho conta zero ou, no máximo, as 8 horas. Entrar de novo sem ter salvado refaz a mesma conta, não soma outra.
 - **Decisão N3: pegar paga uma vez.** O valor sai do cofre da noite e entra na carteira na mesma alteração do perfil. O bônus de dinheiro ("Farm") entra na hora de pegar (o Roblox só confirma o passe 2x depois da entrada), como na máquina.
 - **Decisão N4: um cartão por vez:** a abertura, o presente do Natal, o cofre da noite e os carimbos esperam a mesma vez (`ScreenTurn`, o das missões). Com a noite e os carimbos na fila, a noite abre primeiro.
 - **Decisão N5: o Caramelo, vira-lata da rua, é o vigia.** O desenho `vigia` (`art/icones_base.py`; o nome `caramelo` é do ícone das missões) ainda não foi enviado ao Roblox: sem ele, o cartão mostra só o cofre.
-- **Conferido no servidor do Roblox** (`noite_check.py`, 31 linhas): as contas, os relógios estranhos, 20 pedidos pagando uma vez, só-leitura e saída sem perder nada, o cartão nos seis tamanhos, a fila com o Natal e os textos em inglês.
+- **Conferido no servidor do Roblox** (`noite_check.py`, 32 linhas): as contas, os relógios estranhos, 20 pedidos pagando uma vez, o passe 2x confirmado depois da entrada, só-leitura e saída sem perder nada, o cartão nos seis tamanhos, a fila com o Natal e os textos em inglês.
 - **Não conferido:** ninguém ouviu os sons, nada foi visto no Studio nem num celular de verdade, e nenhum jogador passou uma noite fora.
 
 ## Estante de relíquias (24/12/2026, pronta no ramo `base-nova`, ainda não publicada)
@@ -716,7 +716,7 @@ Quem já comprou tudo que a base vende paga a taxa do cartório, zera a ficha e 
 - **Decisão F4: a troca é inteira ou não é.** O servidor monta todos os campos novos e escreve de uma vez, sem parar no meio. Um save nesse instante grava a ficha velha inteira ou a nova inteira. O spec derruba o DataStore em cada ponto e confere.
 - **Decisão F5: segurar 2 s, contado pelo servidor.** A tela avisa quando o dedo encosta e quando o carimbo bate; pedido solto, cedo demais, de fora da base ou com malote na mão não faz nada.
 - **Decisão F6: o prêmio é para os outros verem.** Uma peça de ouro por vez, do cordão do pastel ao Caramelo no ombro, e o nome dourado na placa da base. Só nas oito pessoas mais perto (três com gráficos leves). Some junto com o corpo no esconderijo. Onde a fantasia da loja já tem peça, vale a da loja.
-- **Tempo de cada uma** (conta do simulador, jogador normal, com os preços mais caros propostos na tarefa 92): 7 h até a primeira e 10, 10, 12 e 16 h para as outras; 54 h no total. Com os preços de hoje: 5,4 h e depois 4 a 18 h.
+- **Tempo de cada uma** (conta do simulador, jogador normal com as ideias novas rendendo 25% a mais, com a máquina e a base mais caras de 24/12): 9 h até a primeira e 7, 7, 7 e 10 h para as outras; 41 h no total. Com o dinheiro 2x comprado, 23 h. A máquina é quase todo o preço da volta: mudou o `Config.Farm`, a conta tem de ser refeita.
 - **Falta enviar ao Roblox** (com o sim do dono): os modelos `OuroCordao`, `OuroPochete`, `OuroOculos`, `OuroChinelo`, `OuroCaramelo` e `OuroCarimbo` (sem eles, formas simples do mesmo tamanho) e a imagem `toy_ouros` (sem ela, a ficha fica sem as figurinhas).
 - **Conferido no servidor do Roblox** (`renascer_check.py`, 52 linhas): a troca com a base de verdade, os pedidos fora de hora, o bônus, as peças no boneco grande, no antigo e com fantasia, o carimbo gigante, a ficha em sete telas, soltar antes e a recusa do servidor.
 - **Não conferido:** o desenho dos modelos dentro do Roblox, os sons, a foto da pessoa na ficha, um celular de verdade e nada foi visto no Studio.

@@ -51,7 +51,7 @@ return function(t)
 	end
 	local one = add(nil, 8 * HOUR)
 	t.eq(one.Money, N.Full(C, income), "a noite inteira")
-	t.eq(one.Money, 2880, "nível 1: $2.880")
+	t.eq(one.Money, income * 24 * 60, "24 minutos da máquina")
 	t.eq(one.Away, 8 * HOUR, "8 horas")
 	t.eq(add({ Money = 0, Away = 0 }, HOUR).Money, 360, "uma hora: $360")
 	local two = add(add(nil, 3 * HOUR), 3 * HOUR)
@@ -61,7 +61,7 @@ return function(t)
 	for _ = 1, 50 do
 		many = add(many, 8 * HOUR)
 	end
-	t.eq(many.Money, 2880, "sem pegar, nunca passa de uma noite inteira")
+	t.eq(many.Money, one.Money, "sem pegar, nunca passa de uma noite inteira")
 	t.eq(many.Away, 8 * HOUR, "nem de 8 horas")
 	t.eq(add({ Money = 50000, Away = HOUR }, 8 * HOUR).Money, 50000, "o que esperava nunca diminui (a máquina ficou menor)")
 	t.eq(add({ Money = 900, Away = HOUR }, 0).Money, 900, "voltou logo: o que esperava continua")
@@ -82,7 +82,10 @@ return function(t)
 	t.eq(N.Clock(59 * 60 + 40), "1h", "arredonda")
 	t.eq(N.Clock(nil), "0min", "torto")
 
-	-- o servidor, com o perfil de mentira -------------------------------------------------------------------------------
+	-- o servidor, com o perfil de mentira. A renda da máquina vem sempre do Config: ela pode mudar sem mexer aqui ---------------------
+	local RATE = Formulas.FarmIncome(1)
+	local CAP = RATE * 300 -- o cofre da base cheio em 5 minutos
+	local NIGHT = math.floor(RATE * 24 * 60) -- a noite inteira: 24 minutos da máquina
 	local luau = require("@lune/luau")
 	local Shared = setmetatable({}, { __index = function(_, name) return name end })
 	local source = t.readFile("avenida/src/ServerScriptService/Game/NightVault.luau")
@@ -112,7 +115,7 @@ return function(t)
 				if w.broken then error("caiu") end
 			end,
 		})
-		function w.enter(now) w.system.OnLoaded("p", 2, 600, w.data.LastSeen, now) end
+		function w.enter(now) w.system.OnLoaded("p", RATE, CAP, w.data.LastSeen, now) end
 		function w.claim() local ok, amount = w.system.Claim("p") return tostring(ok) .. ":" .. tostring(amount) end
 		return w
 	end
@@ -120,31 +123,32 @@ return function(t)
 	local w = world()
 	w.enter(T0 + 8 * HOUR + 300)
 	t.eq(w.data.Vault, 0, "o cofre da base é do Economy: aqui não muda")
-	t.eq(w.data.Night.Money, 2880, "a noite no save")
+	t.eq(w.data.Night.Money, NIGHT, "a noite no save")
 	local state = w.system.State("p")
-	t.eq(state and state.Money, 2880, "o State mostra")
+	t.eq(state and state.Money, NIGHT, "o State mostra")
 	t.eq(state and state.Away, 8 * HOUR, "com o tempo")
-	t.eq(w.claim(), "true:2880", "pega")
-	t.eq(w.data.Wallet, 2980, "na carteira")
+	t.eq(w.claim(), "true:" .. NIGHT, "pega")
+	t.eq(w.data.Wallet, 100 + NIGHT, "na carteira")
 	t.eq(w.data.Night.Money, 0, "zerado")
-	t.eq(table.concat(w.done, " "), "2880:28800", "o depois, uma vez")
+	t.eq(table.concat(w.done, " "), NIGHT .. ":28800", "o depois, uma vez")
 	t.eq(w.claim(), "false:nil", "de novo: nada")
-	t.eq(w.data.Wallet, 2980, "e a carteira fica")
+	t.eq(w.data.Wallet, 100 + NIGHT, "e a carteira fica")
 	t.eq(w.system.State("p"), nil, "sem cartão")
 
 	-- dinheiro em dobro: o Roblox confirma o passe depois da entrada, e a noite inteira vale em dobro do mesmo jeito
 	w = world()
 	w.enter(T0 + 8 * HOUR + 300)
 	w.bonus = 2
-	t.eq(w.data.Night.Money, 2880, "espera sem o bônus")
-	t.eq(w.system.State("p").Money, 5760, "a tela já mostra em dobro")
-	t.eq(w.claim(), "true:5760", "e paga em dobro, uma vez")
-	t.eq(w.data.Wallet .. " " .. w.done[1] .. " " .. w.claim(), "5860 5760:28800 false:nil", "na carteira e no ranking o que entrou")
+	local double = 2 * NIGHT
+	t.eq(w.data.Night.Money, NIGHT, "espera sem o bônus")
+	t.eq(w.system.State("p").Money, double, "a tela já mostra em dobro")
+	t.eq(w.claim(), "true:" .. double, "e paga em dobro, uma vez")
+	t.eq(w.data.Wallet .. " " .. w.done[1] .. " " .. w.claim(), (100 + double) .. " " .. double .. ":28800 false:nil", "na carteira e no ranking o que entrou")
 	-- com a máquina já rendendo em dobro na entrada (a ficha limpa), o cofre da base enche no mesmo tempo e o bônus não entra duas vezes
 	w = world()
 	w.bonus = 2
-	w.system.OnLoaded("p", 4, 1200, T0, T0 + 8 * HOUR + 300)
-	t.eq(w.claim(), "true:5760", "em dobro uma vez só")
+	w.system.OnLoaded("p", 2 * RATE, 2 * CAP, T0, T0 + 8 * HOUR + 300)
+	t.eq(w.claim(), "true:" .. double, "em dobro uma vez só")
 
 	-- o "depois" que falha não desfaz nem repete
 	w = world({ Night = { Money = 500, Away = HOUR } })
@@ -176,7 +180,7 @@ return function(t)
 	t.eq(w.system.State("p"), nil, "save antigo: nada")
 	t.eq(w.claim(), "false:nil", "save antigo: nada para pegar")
 	w.enter(T0 + 2 * HOUR + 300)
-	t.eq(w.data.Night.Money, 720, "save antigo: junta na primeira volta")
+	t.eq(w.data.Night.Money, NIGHT / 4, "save antigo: junta na primeira volta")
 	w = world({ Night = { Money = 0 / 0, Away = -1 } })
 	t.eq(w.claim(), "false:nil", "NaN não vai para a carteira")
 	t.eq(w.data.Wallet, 100, "a carteira não vira NaN")
