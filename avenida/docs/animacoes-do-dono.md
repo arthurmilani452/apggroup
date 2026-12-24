@@ -209,7 +209,9 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Esteira_Cofre` | Moedas voando da boca do cofre e brilho no ouro. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_Disco` | Luz verde subindo no raio da vaca e brilho na cabine. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_Ouro` | Moedas pulando em volta do rei sapo e brilho no ouro. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_Diamante` | Brilho estourando na pedra e beijinhos cor-de-rosa saindo da boca. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_Vulcao` | Fumaça, faísca e bolas de lava saindo da cratera. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_Foguete` | Fogo nos bocais, fumaça da decolagem no chão e faísca atrás. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_Dragao` | Fogo da boca do dragão e brilho no tesouro. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 
 Os que começam com `Caixa_`, `Item_` e `Vidro_` são das cenas de roubo. Se faltar um dos `Vidro_`, o jogo usa o `Item_` do mesmo momento; se faltar esse também, usa o nosso.

@@ -10,9 +10,11 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+from mathutils import Vector  # noqa: E402
+
 import lowpoly as lp  # noqa: E402
 from Bases import CHROME, GOLD, INK, METAL, NEON, RED, WHITE, rbox  # noqa: E402
-from Esteiras import gem, soft, star  # noqa: E402
+from Esteiras import crystal, gem, soft, star  # noqa: E402
 from EsteirasNovas import Nova, Sub, WOOD, _taper, capsule_between, curve, disc, nail  # noqa: E402
 
 c = lp.rgb
@@ -787,7 +789,390 @@ def ouro():
     return e.done()
 
 
-ALL = {7: pirata, 8: robo, 10: ovni, 11: ouro}
+# ------------------------------------------------------------------------------------------------------------------------------------------ 12
+
+
+def shape_facets(bm, faces, core):
+    """As faces de uma pedra lapidada: cada uma é uma cunha até o miolo, para a cor poder mudar de face em face."""
+    for f in faces:
+        vs = [bm.verts.new(p) for p in f]
+        heart = bm.verts.new(core)
+        bm.faces.new(vs)
+        for a, b in zip(vs, vs[1:] + vs[:1]):
+            bm.faces.new((b, a, heart))
+
+
+def jewel(m, label, colors, levels, pos, rot=(0, 0, 0), **mat):
+    """A pedra em faces de várias cores. levels: de baixo para cima, listas com o mesmo número de pontos (ou um só, a ponta)."""
+    picks, core = {}, [sum(p[k] for lv in levels for p in lv) / sum(len(lv) for lv in levels) for k in range(3)]
+    n = max(len(lv) for lv in levels)
+    for q, (a, b) in enumerate(zip(levels, levels[1:])):
+        for k in range(n):
+            if len(a) == 1:
+                tris = [((a[0], b[(k + 1) % n], b[k]), k + q)]
+            elif len(b) == 1:
+                tris = [((a[k], a[(k + 1) % n], b[0]), k + q)]
+            else:
+                tris = [((a[k], a[(k + 1) % n], b[k]), k + q), ((a[(k + 1) % n], b[(k + 1) % n], b[k]), k + q + 1)]
+            for tri, c0 in tris:
+                picks.setdefault(colors[c0 % len(colors)], []).append(tri)
+    if len(levels[-1]) > 2:
+        picks.setdefault(colors[0], []).append(levels[-1][::-1])
+    for color, faces in picks.items():
+        m.add(label, color, shape_facets, lp.place(pos, rot), mat.get("material", ""), faces=faces, core=core)
+
+
+def diamante():
+    """O diamante rainha do Carnaval: a pedra com cílio, sombra e beicinho piscando para a praça, de salto alto na caixinha de veludo aberta, o cocar
+    de penas em leque, o espelho na mão e a estola de pluma. Quem corre vê a penteadeira com as lâmpadas em volta da tela; do lado, o chihuahua na bolsa
+    e os cristais."""
+    ice, sky, blue, deep = c(206, 248, 255), c(120, 226, 255), c(62, 190, 246), c(30, 148, 226)
+    velvet, plum, satin, hot, rose = c(118, 52, 188), c(74, 34, 128), c(255, 216, 236), c(255, 62, 146), c(255, 142, 200)
+    violet, lilac, ivory = c(156, 84, 240), c(196, 142, 255), c(255, 246, 250)
+    cx, gy = -8.0, 8.1
+    e = Nova(12, plum, c(92, 44, 150), GOLD, mat=c(64, 30, 112), keep=("Diamante", "Caixa"), movers={
+        "Penas": ((-7.9, 9.7, 0), (1, 0, 0)), "Espelho": ((-8.2, 7.4, 3.1), (1, 0, 0)), "Olhar": ((-10.4, 7.35, -1.25), (0, 0, 1)), "Perna": ((-8.1, 4.9, -0.8), (1, 0, 0)),
+        "Cao": ((-0.7, 1.6, -5.6), (0, 1, 0)), "BrilhoA": ((-10.2, 9.55, -2.9), (1, 0, 0)), "BrilhoB": ((-9.7, 5.35, 2.9), (1, 0, 0))})
+    m = e.m
+
+    # a caixinha de veludo aberta: o fundo com o friso de ouro, a almofada de cetim em dois rolos e a tampa em pé atrás
+    soft(m, "Caixa", velvet, (5.2, 1.7, 7.8), (-7.85, 0.86, 0), 1.3, plane="XZ", bevel=0.24, segments=1, material="Fabric")
+    soft(m, "FrisoCaixa", GOLD, (5.36, 0.24, 7.96), (-7.85, 1.42, 0), 1.35, plane="XZ", bevel=0.08, segments=1, steps=3, **METAL)
+    for x in (-9.0, -6.9):
+        soft(m, "Cetim", satin, (2.0, 0.9, 6.7), (x, 1.75, 0), 0.8, plane="XZ", bevel=0.36, segments=1, material="Fabric")
+    m.prism("Fecho", GOLD, [(-0.62, 0.42), (-0.32, 0.72), (0.0, 0.46), (0.32, 0.72), (0.62, 0.42), (0.5, 0.0), (0.0, -0.56), (-0.5, 0.0)][::-1], 0.22, pos=(-10.5, 0.9, 0), plane="ZY", bevel=0.05, **METAL)
+    m.sphere("Fecho", hot, 0.2, pos=(-10.62, 0.98, 0), scale=(0.5, 1, 1), segments=6, rings=4)
+    soft(m, "TampaOuro", GOLD, (0.34, 7.7, 7.9), (-5.36, 5.35, 0), 1.7, plane="ZY", bevel=0.08, segments=1, **METAL)
+    soft(m, "Tampa", velvet, (0.66, 7.3, 7.5), (-5.2, 5.35, 0), 1.55, plane="ZY", bevel=0.2, segments=1, material="Fabric")
+    soft(m, "CetimTampa", satin, (0.24, 6.9, 7.1), (-5.58, 5.4, 0), 1.45, plane="ZY", bevel=0.1, segments=1, steps=3, material="Fabric")
+    for h in (3.1, 5.2, 7.3):
+        for z in (-2.9, 2.9):
+            m.dome("BotaoCetim", GOLD, 0.2, 0.14, pos=(-5.7, h, z), rot=(0, 0, 90), segments=6, rings=1, **METAL)
+
+    # a pedra: oito lados com a frente larga, em quatro azuis
+    ring = [(-1.0, -0.56), (-1.0, 0.56), (-0.5, 1.0), (0.5, 1.0), (1.0, 0.56), (1.0, -0.56), (0.5, -1.0), (-0.5, -1.0)]
+    def lv(h, a, b):
+        return [(x * a, h, z * b) for x, z in ring]
+    jewel(m, "Diamante", (sky, blue, ice, deep), [[(0, -4.1, 0)], lv(-2.0, 1.8, 2.5), lv(0.0, 2.2, 3.55), lv(0.34, 2.2, 3.55), lv(1.55, 1.5, 2.35)], (cx, gy, 0))
+
+    # o rosto: um olho aberto com sombra e cílios, o outro piscando, o beicinho e a pinta
+    ez, ey = 1.25, 7.35
+    m.sphere("Olho", WHITE, 0.98, pos=(-9.98, ey, -ez), scale=(0.5, 1, 0.9), segments=12, rings=7)
+    m.sphere("Olhar", violet, 0.54, pos=(-10.36, ey - 0.08, -ez + 0.06), scale=(0.4, 1.05, 1), segments=10, rings=5)
+    m.sphere("Olhar", INK, 0.32, pos=(-10.53, ey - 0.08, -ez + 0.06), scale=(0.4, 1.1, 1), segments=8, rings=4)
+    m.sphere("Olhar", WHITE, 0.16, pos=(-10.64, ey + 0.14, -ez - 0.12), scale=(0.5, 1, 1), segments=5, rings=3)
+    m.dome("Sombra", violet, 1.06, 0.98, pos=(-9.98, ey + 0.2, -ez), rot=(0, 0, 14), scale=(0.56, 1, 0.92), segments=12, rings=3)
+    m.sphere("Sombra", violet, 0.98, pos=(-9.95, ey, ez), scale=(0.46, 0.96, 0.92), segments=12, rings=6)
+    m.tube("Boca", INK, [(-10.1 - 0.26 * math.cos(t * 1.25), ey - 0.32 * math.cos(t * 1.4) - 0.02, ez + 0.92 * t) for t in (-1, -0.6, -0.2, 0.2, 0.6, 1)], 0.1, segments=5, cap_rings=1)
+    for s, base in ((-1, ey + 0.28), (1, ey - 0.02)):
+        for k in range(3):
+            z0 = s * (ez + 0.42 + 0.24 * k)
+            h0 = base + (0.12 - 0.2 * k if s < 0 else -0.16 + 0.12 * k)
+            d = (0.36 + 0.1 * k, (0.62 - 0.16 * k) if s < 0 else (-0.42 + 0.14 * k))
+            m.tube("Cilio", INK, [(-10.36 + 0.12 * k, h0, z0), (-10.66 + 0.12 * k, h0 + d[1] * 0.5, z0 + s * d[0] * 0.7), (-10.72 + 0.12 * k, h0 + d[1] * 1.15, z0 + s * d[0] * 1.15)], [0.1, 0.08, 0.02], segments=4, cap_rings=1)
+    lips = [(-0.8, 0.08), (-0.36, 0.42), (0.0, 0.24), (0.36, 0.42), (0.8, 0.08), (0.46, -0.32), (0.0, -0.44), (-0.46, -0.32)]
+    m.prism("Boca", hot, lips[::-1], 0.42, pos=(-9.86, 5.98, 0.15), rot=(-7, 0, 6), plane="ZY", bevel=0.13)
+    m.tube("Boca", c(170, 20, 84), [(-10.12, 6.06, -0.5), (-10.17, 5.96, -0.15), (-10.17, 6.0, 0.15), (-10.17, 5.98, 0.45), (-10.12, 6.12, 0.8)], 0.05, segments=4, cap_rings=1)
+    m.sphere("Boca", INK, 0.1, pos=(-9.9, 6.42, 1.35), segments=5, rings=3)
+    for z in (-2.0, 2.15):
+        m.sphere("Rosado", rose, 0.36, pos=(-9.68, 6.42, z), scale=(0.3, 0.72, 1), segments=8, rings=4)
+
+    # as pernas de salto alto, uma batendo o pé
+    for z, lab in ((-1.0, "Perna"), (1.05, "PernaD")):
+        s = 1 if z > 0 else -1
+        m.tube(lab, deep, curve([(-8.1, 4.9, z * 0.8), (-8.25, 3.9, z * 1.12), (-8.15, 3.05, z * 1.05)], None, 2), 0.27, segments=7, cap_rings=1)
+        t = Sub(m, (-8.35, 2.05, z * 1.05), (0, -14 * s, 0), label=lab, scale=(1.25, 1.25, 1.25))
+        t.prism(lab, hot, [(-0.98, 0.02), (-0.94, 0.26), (-0.42, 0.42), (0.1, 0.96), (0.5, 0.98), (0.5, 0.62), (0.05, 0.34), (-0.36, 0.02)][::-1], 0.62, plane="XY", bevel=0.1)
+        t.cylinder(lab, hot, 0.72, 0.1, pos=(0.4, 0.36, 0), radius2=0.17, segments=6)
+        t.sphere(lab, GOLD, 0.15, pos=(-0.62, 0.42, 0), segments=5, rings=3, **METAL)
+
+    # os braços de luva comprida: um na cintura, o outro com o espelho
+    m.tube("Braco", violet, curve([(-8.1, 7.45, -3.1), (-8.55, 6.55, -4.75), (-9.2, 5.75, -2.75)], None, 3), [0.34, 0.37, 0.4, 0.42, 0.4, 0.36, 0.34], segments=8, cap_rings=2)
+    m.sphere("Braco", violet, 0.5, pos=(-9.3, 5.72, -2.5), scale=(0.75, 0.85, 1.1), segments=9, rings=5)
+    for k in range(3):
+        m.sphere("Braco", violet, 0.2, pos=(-9.6, 5.98 - 0.3 * k, -2.12), rot=(0, 14, 0), scale=(0.8, 0.9, 2.1), segments=6, rings=4)
+    m.tube("Espelho", violet, curve([(-8.1, 7.45, 3.1), (-8.7, 6.7, 4.65), (-9.3, 8.0, 4.8)], None, 3), [0.34, 0.37, 0.4, 0.42, 0.4, 0.36, 0.34], segments=8, cap_rings=2)
+    h = Sub(m, (-9.4, 8.25, 4.8), (0, -20, 0), label="Espelho")
+    h.sphere("Espelho", violet, 0.48, segments=8, rings=5)
+    for k in range(3):
+        h.sphere("Espelho", violet, 0.2, pos=(-0.38, 0.28 - 0.28 * k, 0.02), scale=(0.8, 0.9, 1.9), segments=6, rings=4)
+    h.cylinder("Espelho", GOLD, 1.9, 0.15, pos=(0, 0.6, 0), segments=6, **METAL)
+    h.cylinder("Espelho", GOLD, 0.34, 1.16, pos=(0, 2.45, 0), axis="X", segments=16, **METAL)
+    disc(h, "Espelho", c(206, 244, 255), 0.9, (-0.19, 2.45, 0), "-X", 16)
+    for q, w in ((-0.22, 0.2), (0.16, 0.1)):
+        h.prism("Espelho", WHITE, [(-w, -0.62), (w, -0.62), (w + 0.3, 0.62), (0.3 - w, 0.62)][::-1], 0.04, pos=(-0.2, 2.45, q), plane="ZY")
+    h.lathe("Espelho", hot, [(0.0, -0.24), (0.26, 0.0), (0.0, 0.3)], pos=(0, 3.68, 0), segments=6)
+
+    # a estola de pluma caindo dos braços
+    for s in (-1, 1):
+        for k, p in enumerate(curve([(-7.0, 7.3, s * 4.0), (-8.0, 6.75, s * 4.75), (-8.75, 5.6, s * 5.0), (-8.85, 4.3, s * 4.9), (-9.0, 3.2, s * 4.5)], None, 2)[1:]):
+            m.sphere("Estola", (rose, c(255, 180, 220))[k % 2], (0.7, 0.78)[k % 2] - 0.025 * k, pos=(p[0] + (0.14, -0.12, 0.05)[k % 3], p[1], p[2] + s * (-0.1, 0.12)[k % 2]), rot=(17 * k, 0, 23 * k), scale=(1, 0.84, 1), segments=9, rings=5, material="Fabric")
+
+    # o cocar: a faixa de ouro com a pedra e as penas em leque
+    k2 = Sub(m, (-7.9, 9.62, 0), (0, 0, 4), label="Penas")
+    fan = ((-62, 2.7, violet), (-40, 3.4, hot), (-19, 3.9, violet), (0, 4.3, hot), (19, 3.9, violet), (40, 3.4, hot), (62, 2.7, violet))
+    for q, (a, size, col) in enumerate(fan):
+        f = Sub(k2, (0.12 * (q % 2), 0.0, a / 62 * 1.35), (a * 0.92, 0, 0), label="Penas")
+        w = 0.62 if abs(a) > 50 else 0.7
+        half = [(0.12, 0.0), (w * 0.62, size * 0.3), (w * 0.92, size * 0.5), (w, size * 0.68), (w * 0.86, size * 0.84), (w * 0.5, size * 0.96)]
+        f.prism("Penas", col, (half + [(0.0, size)] + [(-x, h) for x, h in half[::-1]])[::-1], 0.2, plane="ZY")
+        disc(f, "Penas", GOLD, w * 0.62, (-0.115, size * 0.7, 0), "-X", 9, **METAL)
+        disc(f, "Penas", sky, w * 0.4, (-0.13, size * 0.71, 0), "-X", 8)
+    k2.tube("Penas", GOLD, [(-0.6, 0.02, -2.0), (-1.2, 0.16, -1.15), (-1.45, 0.3, 0), (-1.2, 0.16, 1.15), (-0.6, 0.02, 2.0)], 0.24, segments=6, cap_rings=1, **METAL)
+    k2.lathe("Penas", hot, [(0.0, -0.5), (0.48, 0.0), (0.4, 0.18), (0.0, 0.24)], pos=(-1.62, 0.52, 0), rot=(0, 0, 78), segments=8)
+    for z in (-0.95, 0.95):
+        k2.sphere("Penas", sky, 0.24, pos=(-1.46, 0.3, z), segments=6, rings=4)
+    for lab, at, r in (("BrilhoA", (-10.2, 9.55, -2.9), 0.78), ("BrilhoB", (-9.7, 5.35, 2.9), 0.55)):
+        m.prism(lab, WHITE, star(r, 0.24, 4), 0.14, pos=at, plane="ZY", **NEON)
+
+    # a penteadeira de quem corre: as lâmpadas em volta da tela e a prateleira com o perfume, o pó e o batom
+    e.tela(plum, GOLD, w=4.9, h=2.4)
+    k = 0
+    for h2, zs in ((7.72, (-2.5, -1.25, 0, 1.25, 2.5)), (3.9, (-2.5, -1.25, 0, 1.25, 2.5)), (6.55, (-3.1, 3.1)), (5.1, (-3.1, 3.1))):
+        for z in zs:
+            k += 1
+            m.dome("PiscaA" if k % 2 else "PiscaB", (c(255, 240, 170), rose)[k % 2], 0.3, 0.34, pos=(-4.84, h2, z), rot=(0, 0, -90), segments=8, rings=2, **NEON)
+    soft(m, "Prateleira", ivory, (1.1, 0.3, 5.6), (-4.4, 2.35, 0), 0.4, plane="XZ", bevel=0.1, segments=1, steps=2)
+    m.lathe("Perfume", hot, [(0.0, 0.0), (0.42, 0.0), (0.5, 0.36), (0.3, 0.72), (0.12, 0.76), (0.12, 0.95), (0.24, 1.0), (0.2, 1.25), (0.0, 1.27)], pos=(-4.35, 2.5, -1.75), segments=8)
+    m.cylinder("Po", satin, 0.3, 0.46, pos=(-4.3, 2.66, -0.1), segments=10)
+    m.sphere("Po", rose, 0.36, pos=(-4.3, 2.92, -0.1), scale=(1, 0.6, 1), segments=8, rings=4)
+    m.cylinder("BatomP", GOLD, 0.5, 0.2, pos=(-4.3, 2.74, 1.7), segments=7, **METAL)
+    m.cylinder("BatomP", hot, 0.42, 0.14, pos=(-4.3, 3.15, 1.7), segments=6)
+
+    # os lados: a passarela com as lâmpadas, o corrimão de ouro e o batom gigante na ponta
+    for s in (-1, 1):
+        z = s * 3.2
+        soft(m, "Passarela", ivory, (9.8, 0.95, 1.4), (0.35, 0.5, z), 0.45, plane="XZ", bevel=0.16, segments=1, steps=2)
+        rbox(m, "Filete", GOLD, (9.4, 0.16, 1.46), (0.35, 0.3, z), bevel=0.04, **METAL)
+        for q in range(5):
+            m.dome("PiscaB" if q % 2 else "PiscaA", (rose, c(255, 240, 170))[q % 2], 0.27, 0.22, pos=(-3.6 + 1.9 * q, 0.66, s * 3.88), rot=(s * 90, 0, 0), segments=8, rings=1, **NEON)
+        m.tube("Corrimao", GOLD, curve([(-4.9, 4.4, s * 3.3), (-2.6, 4.15, s * 3.25), (-0.4, 3.3, s * 3.2), (0.6, 1.9, s * 3.2), (0.7, 0.9, s * 3.2)], None, 2), 0.2, segments=7, cap_rings=1, **METAL)
+        m.sphere("Corrimao", rose, 0.34, pos=(-0.35, 3.3, z), segments=8, rings=5)
+        b = Sub(m, (3.7, 0.95, z), (0, 0, 0))
+        b.cylinder("Batom", INK, 1.0, 0.56, pos=(0, 0.5, 0), segments=10, bevel=0.08)
+        b.cylinder("Batom", GOLD, 0.75, 0.46, pos=(0, 1.3, 0), segments=10, **METAL)
+        b.tube("Batom", (hot, violet)[s > 0], [(0, 1.5, 0), (0, 2.5, 0), (-0.05, 3.0, 0)], [0.36, 0.36, 0.2], segments=9, cap_rings=2)
+
+    # o chihuahua na bolsa, tremendo com a coleira de pérola
+    g = Sub(m, (-0.7, 0, -5.65), (0, 12, 0))
+    g.prism("Bolsa", hot, [(-1.6, 0.12), (1.6, 0.12), (1.35, 1.75), (-1.35, 1.75)][::-1], 1.7, plane="XY", bevel=0.22)
+    for x in (-0.75, 0.0, 0.75):
+        g.tube("Costura", c(214, 30, 112), [(x - 0.42, 0.42, -0.88), (x + 0.42, 1.45, -0.88)], 0.05, segments=3, cap_rings=1)
+        g.tube("Costura", c(214, 30, 112), [(x + 0.42, 0.42, -0.88), (x - 0.42, 1.45, -0.88)], 0.05, segments=3, cap_rings=1)
+    g.sphere("Costura", GOLD, 0.3, pos=(0, 1.5, -0.9), scale=(1, 0.8, 0.5), segments=8, rings=4, **METAL)
+    g.tube("Alca", GOLD, curve([(-1.2, 1.6, 0.55), (-0.8, 3.0, 0.75), (0.8, 3.0, 0.75), (1.2, 1.6, 0.55)], None, 2), 0.13, segments=5, cap_rings=1, **METAL)
+    fur, light = c(214, 146, 84), c(250, 226, 190)
+    d = Sub(m, (-0.85, 1.55, -5.75), (0, 26, 0), label="Cao")
+    d.sphere("Cao", fur, 0.85, pos=(0.1, 1.15, 0), scale=(0.95, 0.88, 1), segments=11, rings=6)
+    d.sphere("Cao", light, 0.42, pos=(-0.66, 0.9, 0), scale=(1.05, 0.75, 0.9), segments=8, rings=4)
+    d.sphere("Cao", INK, 0.15, pos=(-1.08, 1.04, 0), segments=6, rings=3)
+    d.tube("Cao", fur, [(0.15, 0.7, 0), (0.2, -0.1, 0)], 0.5, segments=8, cap_rings=1)
+    d.torus("Cao", ivory, 0.52, 0.14, pos=(0.12, 0.42, 0), rot=(0, 0, -6), segments=9, tube_segments=4)
+    for s in (-1, 1):
+        d.sphere("Cao", WHITE, 0.32, pos=(-0.52, 1.3, s * 0.42), scale=(0.6, 1, 0.9), segments=8, rings=4)
+        d.sphere("Cao", INK, 0.24, pos=(-0.63, 1.3, s * 0.42), scale=(0.6, 1, 0.9), segments=7, rings=4)
+        d.sphere("Cao", WHITE, 0.08, pos=(-0.79, 1.42, s * 0.42 - 0.06), segments=4, rings=2)
+        d.prism("Cao", fur, [(-0.34, 0.0), (0.34, 0.0), (0.42, 0.62), (0.05, 1.3), (-0.3, 0.75)][::-1], 0.2, pos=(0.15, 1.62, s * 0.58), rot=(s * 34, 90, 0), plane="XY", bevel=0.07)
+        d.prism("Cao", rose, [(-0.18, 0.1), (0.18, 0.1), (0.24, 0.55), (0.02, 0.98), (-0.16, 0.6)][::-1], 0.08, pos=(0.03, 1.64, s * 0.6), rot=(s * 34, 90, 0), plane="XY")
+        d.sphere("Cao", light, 0.24, pos=(-0.55, 0.12, s * 0.42), scale=(1.1, 0.8, 1), segments=6, rings=4)
+
+    # os cristais e o perfume do outro lado
+    for x, z, r, size, col, rot in ((-2.9, 5.7, 0.62, 2.9, sky, (-6, 0, 4)), (-3.75, 5.75, 0.46, 1.9, violet, (-4, 0, 24)), (-2.0, 5.75, 0.48, 2.1, rose, (2, 0, -20)), (-3.3, 6.5, 0.42, 1.5, rose, (26, 0, 10)),
+                                (-2.4, 6.5, 0.4, 1.3, sky, (30, 0, -14)), (-4.4, 5.5, 0.3, 1.0, sky, (-10, 0, 42)), (-1.35, 5.95, 0.3, 1.0, violet, (4, 0, -44))):
+        crystal(m, "Cristal", col, r, size, (x, 0.0, z), rot)
+    p2 = Sub(m, (1.7, 0, 5.6), (0, 0, 0))
+    soft(p2, "Frasco", rose, (1.9, 1.7, 1.3), (0, 0.9, 0), 0.42, plane="XY", bevel=0.16, segments=1, steps=2)
+    p2.cylinder("Frasco", GOLD, 0.34, 0.36, pos=(0, 1.9, 0), segments=8, **METAL)
+    p2.prism("Frasco", ice, [(-0.7, 0.3), (-0.36, 0.62), (0.0, 0.36), (0.36, 0.62), (0.7, 0.3), (0.56, -0.12), (0.0, -0.66), (-0.56, -0.12)][::-1], 0.6, pos=(0, 2.65, 0), plane="XY", bevel=0.12)
+    p2.prism("Frasco", ivory, star(0.5, 0.5), 0.08, pos=(0, 0.9, 0.67), plane="XY")
+    return e.done()
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------------ 14
+
+
+def foguete():
+    """O foguete barrigudo decolando com o vira-lata caramelo de capacete na escotilha, a língua de fora e as patas na borda; os propulsores do lado
+    soltam fogo, a fumaça sobe e a torre recolhe a ponte. Quem corre vê o painel da missão com o botão vermelho; do lado, a Lua com a bandeira da pata,
+    o pote de ração e a antena."""
+    white, pale, red, wine = c(250, 250, 255), c(214, 222, 240), c(236, 56, 50), c(168, 28, 40)
+    orange, sun, navy, sky = c(255, 138, 40), c(255, 214, 74), c(34, 46, 98), c(92, 190, 255)
+    fur, cream, dark, steel = c(224, 146, 66), c(255, 228, 184), c(150, 84, 34), c(120, 132, 158)
+    cx = -7.9
+    e = Nova(14, navy, c(38, 44, 84), orange, mat=c(28, 36, 74), keep=("Foguete", "Casco"), movers={
+        "Cao": ((-9.4, 6.9, 0), (1, 0, 0)), "Lingua": ((-11.2, 7.25, 0.12), (1, 0, 0)), "Orbita": ((cx, 12.0, 0), (0.17, 0.98, 0.1)), "Ponte": ((-6.0, 8.6, -4.9), (0, 1, 0)),
+        "Botao": ((-4.3, 3.3, 0), (0, 1, 0)), "Bandeira": ((-2.9, 3.6, 5.8), (0, 1, 0)), "Prato": ((-1.2, 2.0, -5.7), (0, 1, 0))})
+    m = e.m
+
+    # o foguete: o casco branco, o bico vermelho, as faixas e o bocal
+    m.lathe("Foguete", white, [(1.35, 3.0), (1.75, 3.5), (2.45, 5.2), (2.75, 7.0), (2.7, 8.6), (2.3, 10.2), (1.85, 11.2)], pos=(cx, 0, 0), segments=17)
+    m.lathe("Foguete", red, [(1.8, 11.1), (2.02, 11.12), (1.95, 11.5), (1.4, 12.6), (0.7, 13.4), (0.0, 13.75)], pos=(cx, 0, 0), segments=14)
+    m.sphere("Foguete", sun, 0.34, pos=(cx, 13.95, 0), segments=8, rings=5, **METAL)
+    m.lathe("Faixa", red, [(2.0, 4.0), (2.1, 4.0), (2.42, 4.8), (2.3, 4.85)], pos=(cx, 0, 0), segments=17)
+    m.lathe("Faixa", sky, [(2.38, 9.7), (2.5, 9.74), (2.36, 10.18)], pos=(cx, 0, 0), segments=17)
+    m.lathe("Bocal", steel, [(1.0, 3.05), (1.3, 3.0), (1.62, 2.35), (1.35, 2.3)], pos=(cx, 0, 0), segments=11, **METAL)
+
+    # a escotilha e o caramelo de capacete
+    m.cylinder("Casco", orange, 1.1, 2.24, pos=(-9.6, 7.6, 0), axis="X", segments=18)
+    m.torus("Casco", orange, 2.12, 0.3, pos=(-10.15, 7.6, 0), rot=(0, 0, 90), segments=18, tube_segments=5)
+    disc(m, "Escuro", navy, 1.95, (-10.17, 7.6, 0), "-X", 18)
+    for k in range(8):
+        a = 2 * math.pi * (k + 0.5) / 8
+        m.dome("Parafuso", sun, 0.19, 0.12, pos=(-10.42, 7.6 + 2.14 * math.sin(a), 2.14 * math.cos(a)), rot=(0, 0, 90), segments=6, rings=1, **METAL)
+    # a pegada do vira-lata pintada na faixa
+    for u, h, r0 in ((0.0, 4.36, 0.3), (-0.36, 4.68, 0.14), (0.0, 4.8, 0.15), (0.36, 4.68, 0.14)):
+        m.sphere("Pegada", white, r0, pos=(cx - 2.37 + 0.12 * abs(u), h, u), scale=(0.4, 0.85, 1), segments=7, rings=3)
+    d = Sub(m, (-9.4, 8.05, 0), label="Cao")
+    shell = [(1.86 * math.sin(math.radians(t)), 1.86 * math.cos(math.radians(t))) for t in (0, 32, 64, 96, 128.5)]
+    d.lathe("Cao", white, shell + [(0.0, shell[-1][1])], rot=(0, 0, -90), segments=14)
+    d.torus("Cao", red, 1.44, 0.21, pos=(-1.16, 0, 0), rot=(0, 0, 90), segments=14, tube_segments=4)
+    d.sphere("Cao", fur, 1.42, pos=(-0.5, -0.04, 0), segments=13, rings=7)
+    d.sphere("Cao", cream, 0.74, pos=(-1.62, -0.48, 0), scale=(0.72, 0.7, 1.08), segments=9, rings=5)
+    d.sphere("Cao", INK, 0.28, pos=(-2.04, -0.16, 0), scale=(0.7, 0.75, 1.15), segments=7, rings=4)
+    d.tube("Cao", dark, [(-1.9, -0.66, -0.6), (-2.05, -0.84, -0.3), (-2.12, -0.68, 0), (-2.05, -0.84, 0.3), (-1.9, -0.66, 0.6)], 0.07, segments=3, cap_rings=1)
+    d.sphere("Cao", cream, 0.34, pos=(-1.79, 0.62, 0), scale=(0.4, 1.5, 0.7), segments=7, rings=4)
+    for s in (-1, 1):
+        d.sphere("Cao", WHITE, 0.43, pos=(-1.68, 0.36, s * 0.6), scale=(0.5, 1.05, 0.9), segments=8, rings=5)
+        d.sphere("Cao", INK, 0.32, pos=(-1.81, 0.34, s * 0.56), scale=(0.45, 1.05, 0.9), segments=8, rings=4)
+        d.sphere("Cao", WHITE, 0.12, pos=(-1.95, 0.5, s * 0.56 - 0.1), segments=5, rings=3)
+        d.capsule("Cao", dark, 0.09, 0.4, pos=(-1.62, 0.98, s * 0.62), rot=(90 + s * 16, 0, 0), segments=4, rings=1)
+        d.cylinder("Cao", red, 0.2, 0.42, pos=(-0.2, 0.05, s * 1.86), axis="Z", segments=9)
+    # uma orelha em pé e a outra dobrada, para fora do capacete
+    d.prism("Cao", fur, [(-1.42, 1.0), (-0.5, 1.5), (-0.62, 2.1), (-1.18, 2.85), (-1.6, 2.0)], 0.34, pos=(-1.3, 0, 0), plane="ZY", bevel=0.09)
+    d.prism("Cao", cream, [(-1.3, 1.3), (-0.75, 1.55), (-0.84, 2.0), (-1.16, 2.45), (-1.42, 1.95)], 0.1, pos=(-1.49, 0, 0), plane="ZY")
+    d.prism("Cao", fur, [(0.5, 1.5), (1.42, 1.0), (1.85, 1.9), (1.3, 2.25), (0.72, 2.1)], 0.34, pos=(-1.3, 0, 0), plane="ZY", bevel=0.09)
+    d.prism("Cao", dark, [(0.95, 2.2), (1.25, 1.2), (1.72, 0.78), (2.02, 1.2), (1.9, 1.95), (1.4, 2.3)], 0.2, pos=(-1.54, 0, 0), plane="ZY", bevel=0.06)
+    m.prism("Lingua", c(255, 104, 134), [(-0.26, 0.0), (0.26, 0.0), (0.33, -0.55), (0.2, -0.92), (-0.2, -0.92), (-0.33, -0.55)], 0.18, pos=(-11.26, 7.28, 0.16), rot=(-8, 0, -7), plane="ZY", bevel=0.06)
+    for s in (-1, 1):
+        m.sphere("Pata", white, 0.62, pos=(-10.42, 5.9, s * 1.15), scale=(0.86, 0.78, 1), segments=9, rings=5)
+        for k in (-1, 0, 1):
+            m.sphere("Pata", white, 0.27, pos=(-10.86, 5.74, s * 1.15 + 0.34 * k), scale=(1, 0.9, 0.9), segments=7, rings=4)
+        m.torus("Punho", orange, 0.46, 0.16, pos=(-10.02, 6.14, s * 1.15), rot=(0, 0, 60), segments=8, tube_segments=3)
+
+    # os propulsores do lado, as asas e o fogo
+    for s in (-1, 1):
+        z = s * 3.6
+        m.lathe("Tanque", pale, [(0.55, 3.3), (0.86, 3.6), (0.9, 7.2)], pos=(cx, 0, z), segments=10)
+        m.lathe("Tanque", orange, [(0.94, 7.1), (0.92, 7.6), (0.62, 8.3), (0.0, 8.85)], pos=(cx, 0, z), segments=10)
+        m.lathe("Bocal", steel, [(0.6, 3.35), (0.84, 2.7), (0.4, 2.8)], pos=(cx, 0, z), segments=9, **METAL)
+        m.lathe("Faixa", sun, [(0.97, 4.5), (0.97, 5.0)], pos=(cx, 0, z), segments=10)
+        rbox(m, "Suporte", steel, (0.6, 0.5, 1.0), (cx, 5.9, s * 2.75), bevel=0.1, **METAL)
+        m.prism("Asa", red, [(s * 4.3, 6.2), (s * 5.1, 5.3), (s * 5.75, 3.7), (s * 5.85, 2.1), (s * 5.2, 2.5), (s * 4.3, 3.6)][::-s], 0.42, pos=(cx, 0, 0), plane="ZY", bevel=0.12)
+        for r0, h1, col in ((0.62, 0.7, orange), (0.42, 1.2, sun)):
+            m.lathe("Fogo", col, [(0.0, h1), (r0 * 0.62, h1 + 0.6), (r0, 2.35), (r0 * 0.6, 2.85)], pos=(cx - 0.26 * (r0 < 0.5), 0, z), segments=7, **NEON)
+    for r0, h1, col in ((1.2, 0.3, orange), (0.86, 0.75, sun), (0.5, 1.2, WHITE)):
+        m.lathe("Fogo", col, [(0.0, h1), (r0 * 0.6, h1 + 0.7), (r0, 2.0), (r0 * 0.7, 2.6)], pos=(cx - (1.2 - r0) * 1.12, 0, 0), segments=8, **NEON)
+
+    # a fumaça da decolagem
+    for k, (x, z, r0) in enumerate(((-10.0, 0.0, 1.3), (-9.6, 2.3, 1.45), (-9.6, -2.3, 1.45), (-8.3, 4.5, 1.6), (-8.3, -4.5, 1.6), (-6.4, 5.5, 1.1), (-10.75, 1.15, 0.7), (-10.75, -1.15, 0.7), (-9.95, 3.75, 0.75), (-9.95, -3.75, 0.75), (-8.0, 6.05, 0.75), (-8.0, -6.05, 0.75))):
+        m.dome("Nuvem", (white, pale)[k % 2], r0, r0 * 0.98, pos=(x, -0.05, z), segments=11 if r0 > 1 else 10, rings=3)
+
+    # a órbita em volta do bico, com o planetinha e a estrela
+    o = Sub(m, (cx, 12.0, 0), (-5.8, 0, 9.8), label="Orbita")
+    o.torus("Orbita", sky, 2.95, 0.07, segments=22, tube_segments=3, **NEON)
+    o.sphere("Orbita", orange, 0.56, pos=(0, 0, 2.95), segments=9, rings=5)
+    o.torus("Orbita", sun, 0.86, 0.09, pos=(0, 0, 2.95), rot=(24, 0, 12), scale=(1, 0.6, 1), segments=10, tube_segments=3)
+    o.prism("Orbita", sun, star(0.52, 0.48), 0.2, pos=(-2.95, 0, 0), plane="ZY", **NEON)
+    o.sphere("Orbita", c(120, 226, 150), 0.34, pos=(1.5, 0, -2.54), segments=7, rings=4)
+
+    # a torre de lançamento com a ponte que recolhe
+    tx, tz, w = -5.95, -5.55, 0.62
+    for a in (-1, 1):
+        for b in (-1, 1):
+            m.tube("Torre", red, [(tx + a * w, 0.0, tz + b * w), (tx + a * w * 0.8, 9.6, tz + b * w * 0.8)], 0.16, segments=5, cap_rings=1)
+    for q in range(3):
+        h0, h1 = 0.4 + 3.0 * q, 3.4 + 3.0 * q
+        k0 = w * (1 - 0.02 * h1)
+        for a in (-1, 1):
+            m.tube("Torre", wine, [(tx + a * k0, h1, tz - k0), (tx + a * k0, h1, tz + k0)], 0.11, segments=3, cap_rings=1)
+            m.tube("Torre", wine, [(tx - k0, h1, tz + a * k0), (tx + k0, h1, tz + a * k0)], 0.11, segments=3, cap_rings=1)
+            m.tube("Torre", red, [(tx + a * k0, h0, tz - k0 * (-1) ** q), (tx + a * k0, h1, tz + k0 * (-1) ** q)], 0.1, segments=3, cap_rings=1)
+    soft(m, "Topo", sun, (1.9, 0.3, 1.9), (tx, 9.7, tz), 0.35, plane="XZ", bevel=0.1, segments=1, steps=1)
+    m.sphere("PiscaA", red, 0.36, pos=(tx, 10.2, tz), segments=8, rings=5, **NEON)
+    soft(m, "Ponte", sun, (0.8, 0.24, 2.5), (-6.0, 8.5, -3.95), 0.3, plane="XZ", bevel=0.08, segments=1, steps=1)
+    for a in (-0.36, 0.36):
+        m.tube("Ponte", white, [(-6.0 + a, 8.6, -5.0), (-6.0 + a, 9.15, -4.8), (-6.0 + a, 9.15, -3.0), (-6.0 + a, 8.6, -2.85)], 0.08, segments=3, cap_rings=1)
+
+    # o painel da missão, com o botão vermelho
+    soft(m, "Console", white, (0.9, 7.0, 6.3), (-5.2, 4.35, 0), 1.0, plane="ZY", bevel=0.24, segments=1)
+    soft(m, "Beirada", orange, (0.5, 7.4, 6.7), (-5.36, 4.4, 0), 1.15, plane="ZY", bevel=0.12, segments=1)
+    e.tela(navy, sky, w=4.9, h=2.4)
+    m.prism("Mesa", pale, [(-4.9, 1.6), (-3.75, 1.6), (-3.6, 2.7), (-4.9, 3.4)][::-1], 5.2, plane="XY", bevel=0.12)
+    m.cylinder("BotaoBase", INK, 0.24, 0.72, pos=(-4.26, 3.16, 0), rot=(0, 0, -28), segments=12)
+    m.dome("Botao", red, 0.54, 0.42, pos=(-4.2, 3.27, 0), rot=(0, 0, -28), segments=11, rings=3)
+    for k, z in enumerate((-2.1, -1.55, -1.0, 1.0, 1.55, 2.1)):
+        m.cylinder("PiscaA" if k % 2 else "PiscaB", (sun, c(110, 240, 140), sky)[k % 3], 0.16, 0.2, pos=(-4.2, 3.12, z), rot=(0, 0, -28), segments=7, **NEON)
+        m.capsule("Chave", steel, 0.07, 0.34, pos=(-3.88, 3.02, z), rot=(0, 0, -28 + 30 * (-1) ** k), segments=4, rings=1, **METAL)
+    for z in (-1.7, 0.0, 1.7):
+        m.cylinder("Relogio", navy, 0.16, 0.46, pos=(-3.62, 2.12, z), rot=(0, 0, 7.8), axis="X", segments=10)
+        m.tube("Relogio", sun, [(-3.5, 2.0, z), (-3.5, 2.36, z + 0.2)], 0.05, segments=3, cap_rings=1)
+    for z in (-2.3, 2.3):
+        for h in (7.0,):
+            m.sphere("PiscaB" if z > 0 else "PiscaA", (sun, red)[z > 0], 0.26, pos=(-4.72, h + 0.45, z), scale=(0.6, 1, 1), segments=7, rings=4, **NEON)
+
+    # os lados: dois foguetinhos deitados, com a janelinha acesa, o bocal e o fogo para trás; a mangueira é o corrimão
+    for s in (-1, 1):
+        z = s * 3.2
+        soft(m, "Lado", white, (9.7, 1.0, 1.4), (0.3, 0.55, z), 0.5, plane="ZY", bevel=0.14, segments=1, steps=2)
+        rbox(m, "Listra", red, (9.8, 0.26, 1.46), (0.3, 0.3, z), bevel=0.06)
+        for k in range(4):
+            disc(m, "Janela", steel, 0.4, (-3.3 + 2.4 * k, 0.72, s * 3.93), "Z" if s > 0 else "-Z", 11, **METAL)
+            disc(m, "PiscaA" if k % 2 else "PiscaB", (sky, sun)[k % 2], 0.28, (-3.3 + 2.4 * k, 0.72, s * 3.96), "Z" if s > 0 else "-Z", 9, **NEON)
+        m.lathe("Bocal", steel, [(0.42, 0.0), (0.62, 0.55), (0.4, 0.5)], pos=(5.1, 0.55, z), rot=(0, 0, -90), segments=9, **METAL)
+        m.lathe("Fogo", orange, [(0.0, 0.2), (0.44, 0.35), (0.3, 0.85), (0.0, 1.3)], pos=(5.1, 0.55, z), rot=(0, 0, -90), segments=7, **NEON)
+        hose = curve([(-4.9, 4.5, s * 3.25), (-2.9, 4.5, s * 3.3), (-1.3, 3.5, s * 3.2), (-0.9, 1.0, s * 3.2)], None, 2)
+        m.tube("Mangueira", orange, hose, 0.22, segments=7, cap_rings=1)
+        for k in (2, 4):
+            m.sphere("Mangueira", steel, 0.33, pos=hose[k], segments=7, rings=4, **METAL)
+
+    # a Lua com a bandeira da pata, o pote de ração e o osso
+    m.dome("Lua", c(226, 228, 240), 1.75, 1.65, pos=(-2.6, -0.04, 5.75), segments=13, rings=4)
+    for x, z, r0 in ((-1.75, 6.55, 0.42), (-3.3, 6.75, 0.34), (-3.85, 5.5, 0.38), (-1.6, 5.35, 0.3)):
+        dx, dz = x + 2.6, z - 5.75
+        h = 1.65 * math.sqrt(max(0.0, 1 - (dx * dx + dz * dz) / 1.75 ** 2))
+        turn = Vector((0, 1, 0)).rotation_difference(Vector((dx, h, dz)).normalized()).to_euler()
+        m.lathe("Cratera", c(176, 180, 206), [(0.0, 0.05), (r0 * 0.62, 0.03), (r0 * 0.85, 0.16), (r0 * 1.12, -0.08)], pos=(x, h - 0.02, z), rot=tuple(math.degrees(v) for v in turn), segments=8)
+    m.tube("Mastro", steel, [(-2.9, 1.3, 5.8), (-2.9, 4.3, 5.8)], 0.09, segments=5, cap_rings=1, **METAL)
+    m.sphere("Mastro", sun, 0.17, pos=(-2.9, 4.36, 5.8), segments=6, rings=4, **METAL)
+    rows = [[(-2.85 + 0.42 * q, h - 0.05 * q, 5.8 + 0.12 * math.sin(1.5 * q)) for q in range(5)] for h in (4.2, 3.0)]
+    m.add("Bandeira", sky, shape_flag, None, "Fabric", rows=rows, thick=0.1)
+    for q, h, r0 in ((0.8, 3.36, 0.24), (0.52, 3.68, 0.12), (0.8, 3.78, 0.12), (1.08, 3.66, 0.12)):
+        m.sphere("Bandeira", white, r0, pos=(-2.85 + q, h - 0.1, 5.8 + 0.12 * math.sin(1.5 * q / 0.42) + 0.05), scale=(1, 1, 0.9), segments=7, rings=3)
+    m.lathe("Pote", red, [(1.15, 0.0), (0.92, 0.72), (0.74, 0.72), (0.7, 0.45), (0.0, 0.45)], pos=(1.5, 0, 5.75), segments=12)
+    m.dome("Racao", dark, 0.76, 0.42, pos=(1.5, 0.5, 5.75), segments=9, rings=2)
+    for x, z in ((1.2, 5.55), (1.75, 5.5), (1.5, 6.05), (1.05, 5.95), (1.95, 5.95)):
+        m.sphere("Racao", fur, 0.2, pos=(x, 0.9, z), segments=5, rings=3)
+    b = Sub(m, (2.9, 0.62, 5.6), (0, 26, 62))
+    b.cylinder("Osso", cream, 1.3, 0.2, axis="X", segments=6)
+    for x in (-0.72, 0.72):
+        for z in (-0.2, 0.2):
+            b.sphere("Osso", cream, 0.3, pos=(x, 0, z), segments=7, rings=3)
+
+    # a antena que procura sinal, do outro lado
+    soft(m, "Caixote", sky, (1.9, 1.1, 1.7), (-1.2, 0.56, -5.7), 0.25, plane="XZ", bevel=0.12, segments=1, steps=1)
+    m.cylinder("Caixote", steel, 0.9, 0.2, pos=(-1.2, 1.5, -5.7), segments=7, **METAL)
+    a = Sub(m, (-1.2, 2.35, -5.7), (-30, 0, 34), label="Prato")
+    a.lathe("Prato", white, [(0.0, 0.0), (0.7, 0.16), (1.25, 0.62), (1.2, 0.72), (0.62, 0.3), (0.0, 0.16)], segments=13)
+    a.tube("Prato", steel, [(0, 0.1, 0), (0, 1.05, 0)], 0.06, segments=4, cap_rings=1, **METAL)
+    a.sphere("Prato", red, 0.2, pos=(0, 1.12, 0), segments=7, rings=4)
+    return e.done()
+
+
+def shape_flag(bm, rows, thick):
+    """A bandeira: a grade de pontos e a mesma `thick` para -Z, com a beirada fechada."""
+    a = [[bm.verts.new(p) for p in row] for row in rows]
+    b = [[bm.verts.new((x, y, z - thick)) for x, y, z in row] for row in rows]
+    w = len(rows[0])
+    for k in range(w - 1):
+        bm.faces.new((a[0][k], a[0][k + 1], a[1][k + 1], a[1][k]))
+        bm.faces.new((b[0][k], b[1][k], b[1][k + 1], b[0][k + 1]))
+        bm.faces.new((a[0][k + 1], a[0][k], b[0][k], b[0][k + 1]))
+        bm.faces.new((a[1][k], a[1][k + 1], b[1][k + 1], b[1][k]))
+    bm.faces.new((a[0][0], a[1][0], b[1][0], b[0][0]))
+    bm.faces.new((a[1][-1], a[0][-1], b[0][-1], b[1][-1]))
+
+
+ALL = {7: pirata, 8: robo, 10: ovni, 11: ouro, 12: diamante, 14: foguete}
 
 
 def build():
