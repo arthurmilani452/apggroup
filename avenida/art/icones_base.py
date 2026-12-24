@@ -621,6 +621,36 @@ def caminhao():
     return m
 
 
+def danca():
+    """A roda de dancinhas: o ladrão apontando para o alto, um braço na cintura, com a nota de música do lado."""
+    m = lp.Model("danca", limit=9999, view=(0.22, 0.14, -1.25), sharp=math.radians(45))
+    pele, calca = lp.rgb(255, 204, 158), lp.rgb(52, 70, 170)
+    # as pernas abertas, uma dobrada, e os tênis
+    for pts, pe, giro in (([(0.5, -0.75), (1.55, -1.55), (1.2, -2.85)], (1.42, -3.12), 0), ([(-0.45, -0.75), (-1.2, -1.75), (-2.05, -2.7)], (-2.3, -2.98), 14)):
+        m.tube("Perna", calca, [(x, y, 0.05) for x, y in pts], 0.52, segments=16, cap_rings=4)
+        m.sphere("Tenis", WHITE, 0.62, (pe[0], pe[1], -0.22), rot=(0, 0, giro), scale=(1.25, 0.68, 1.15), segments=24, rings=16)
+    # a camisa listrada e os braços: um para o alto, o outro na cintura
+    m.box("Camisa", ROSA, (2.0, 2.2, 1.15), (0.02, 0.15, 0), rot=(0, 0, 7), bevel=0.42, segments=5)
+    m.box("Listra", WHITE, (2.06, 0.42, 1.2), (0.0, 0.2, 0), rot=(0, 0, 7), bevel=0.14, segments=3)
+    m.tube("Braco", ROSA, [(-0.8, 0.85, 0), (-1.6, 1.65, 0)], 0.46, segments=16, cap_rings=4)
+    m.tube("Braco", pele, [(-1.6, 1.65, 0), (-2.55, 2.75, 0)], 0.4, segments=16, cap_rings=4)
+    m.sphere("Mao", pele, 0.56, (-2.75, 2.98, 0), segments=20, rings=14)
+    m.tube("Braco", ROSA, [(0.85, 0.8, 0), (1.95, 0.35, 0)], 0.46, segments=16, cap_rings=4)
+    m.tube("Braco", pele, [(1.95, 0.35, 0), (1.15, -0.55, -0.35)], 0.4, segments=16, cap_rings=4)
+    # a cabeça tombada para o braço que aponta, com o gorro e a máscara
+    m.sphere("Cabeca", pele, 1.12, (0.12, 2.1, 0), segments=32, rings=22)
+    m.dome("Gorro", DARKER, 1.2, 1.12, (0.16, 2.42, 0.02), rot=(-8, 0, 9), segments=32, rings=9)
+    m.torus("Dobra", DARK, 1.08, 0.24, (0.15, 2.45, 0.02), rot=(-8, 0, 9), segments=32, tube_segments=12)
+    m.box("Mascara", DARKER, (1.9, 0.56, 0.5), (0.08, 1.98, -0.82), rot=(0, 0, 7), bevel=0.2, segments=4)
+    for x in (-0.42, 0.42):
+        m.sphere("Olho", WHITE, 0.23, (0.08 + x, 1.98 + x * 0.12, -1.08), segments=16, rings=12)
+    # a nota de música
+    m.sphere("Nota", GOLD, 0.66, (2.75, 1.45, -0.1), rot=(0, 0, -20), scale=(1.15, 0.85, 0.9), segments=24, rings=16)
+    m.tube("Nota", GOLD, [(2.12, 1.55, -0.1), (2.12, 3.35, -0.1)], 0.2, segments=12)
+    m.prism("Nota", GOLD, [(2.3, 3.5), (1.95, 3.5), (1.05, 2.75), (1.05, 2.1), (1.95, 2.75), (2.3, 2.75)], 0.42, pos=(0, 0, -0.1), plane="XY", bevel=0.1)
+    return m
+
+
 def som():
     """Som de fundo: o alto-falante com as ondas."""
     m = lp.Model("som", limit=9999, view=(0.3, 0.2, -1.25), sharp=math.radians(42))
@@ -717,7 +747,7 @@ ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "te
          "casca_banana": item_da_fuga(Fuga.casca_banana, (0.5, 0.75, -1.2)), "skate": item_da_fuga(Fuga.skate, (1.25, 0.85, -0.75)),
          "padaria": lojinha("Padaria", lp.rgb(240, 150, 70), WOOD_DARK, 1.75), "sorveteria": lojinha("Sorveteria", lp.rgb(255, 170, 190), lp.rgb(20, 150, 150), 1.55), "brinquedos": lojinha("Brinquedos", lp.rgb(90, 160, 245), RED, 1.6),
          "arcade": lojinha("Arcade", lp.rgb(110, 70, 215), DARKER, 1.7), "relojoaria": lojinha("Relojoaria", lp.rgb(50, 110, 92), DARKER, 1.65, {"Ponteiro": 60, "PonteiroMin": -60}),
-         "cofre": cofre, "escudo": escudo, "sirene": sirene, "caminhao": caminhao, "som": som, "setas": setas, "imagem": imagem, "calma": calma,
+         "cofre": cofre, "escudo": escudo, "sirene": sirene, "caminhao": caminhao, "som": som, "danca": danca, "setas": setas, "imagem": imagem, "calma": calma,
          "cara_1": cara(1), "cara_2": cara(2), "cara_3": cara(3), "cara_4": cara(4),
          "loja": loja, "vip": vip, "estilo": item_da_fuga(estilo, (0.2, 0.12, -1.25)), "festa": festa, "amigos": amigos,
          "presente": presente, "noel": item_da_fuga(noel, (0.3, 0.12, -1.2))}

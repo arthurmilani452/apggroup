@@ -126,7 +126,8 @@ local function term(key: string): string
 	if item and item.Seconds then
 		return Locale.T("STORE_MIN", { n = item.Seconds // 60 })
 	end
-	return Locale.T(if key == "Private" then "STORE_MONTH" else "STORE_ONCE")
+	local word = if key == "Private" then "STORE_MONTH" else "STORE_ONCE"
+	return Locale.T(word)
 end
 StorePanel.Term = term
 
@@ -301,7 +302,8 @@ local function refreshCard(card: Card)
 		text, under = Locale.T("STORE_HOW"), priceText(key) .. " " .. under
 	elseif done(key) then
 		under = Locale.T("STORE_YOURS")
-		text = Locale.T(if key == "Vip" then "STORE_POSE" elseif key == "Skate" then "STORE_PICK" elseif key == "Kit" then "STORE_LOOK" else "STORE_ON")
+		local word = if key == "Vip" then "STORE_POSE" elseif key == "Skate" then "STORE_PICK" elseif key == "Kit" then "STORE_LOOK" else "STORE_ON"
+		text = Locale.T(word)
 		look = if key == "Money" or key == "Train" then "gray" else "green"
 	else
 		text = priceText(key)
@@ -525,6 +527,7 @@ function openPick(open: PanelKit.PanelShell, key: string)
 	local entries = entriesOf(key)
 	local skate = key == "Skate"
 	local kind = if key == "Outfits" then "Outfit" elseif key == "Trails" then "Trail" else nil
+	local use = if key == "Dances" then "STORE_DANCE" elseif key == "Outfits" then "STORE_WEAR" else "STYLE_USE"
 	local picked = entries[1]
 	for i, entry in entries do
 		local now = own()
@@ -592,7 +595,7 @@ function openPick(open: PanelKit.PanelShell, key: string)
 		elseif using(picked) then
 			PanelKit.Style(action, actionText, "gray", Locale.T(if skate then "STYLE_USING" else "STORE_TAKEOFF"))
 		else
-			PanelKit.Style(action, actionText, "green", Locale.T(if key == "Dances" then "STORE_DANCE" elseif key == "Outfits" then "STORE_WEAR" else "STYLE_USE"))
+			PanelKit.Style(action, actionText, "green", Locale.T(use))
 		end
 		if try then
 			try.Visible = not mine and not picked.Pack

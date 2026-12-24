@@ -171,7 +171,7 @@ local function refreshTurbo()
 	local left = tonumber(player:GetAttribute("TurboLeft"))
 	local on = player:GetAttribute("Turbo") == true or left ~= nil
 	local character = player.Character
-	local paused = left ~= nil and character ~= nil and character:GetAttribute("Carrying") == true
+	local paused = left ~= nil and character ~= nil and (tonumber(character:GetAttribute("Carrying")) or 0) > 0
 	label.TextColor3 = if on and not paused then C.Gold else SPEED
 	tag.Text = Locale.T("HUD_TURBO") .. (if left then " " .. Format.Time(left) else "")
 	tag.TextColor3 = if paused then C.Off else C.Orange

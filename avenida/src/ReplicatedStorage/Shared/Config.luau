@@ -1104,7 +1104,7 @@ Config.UI = {
 	-- a roda de danças: o tamanho dela, de cada plaquinha (W x H) e do meio; em pé ou baixinha, encolhe até caber
 	Dance = { Size = 620, W = 176, H = 150, Mid = 168, Radius = 228, Doll = 1.12 },
 	-- o cartão pequeno do lado: a oferta na hora certa e o "Provando" (StoreOffer). Y: a altura do meio dele na tela
-	Offer = { W = 322, H = 236, TryH = 190, Y = 0.43, Margin = 14, Pic = 104, ButtonH = 54, Close = 46 },
+	Offer = { W = 322, H = 236, TryH = 190, Y = 0.43, Margin = 14, Pic = 104, ButtonH = 54, Close = 84, Cross = 56 },
 	Settings = { W = 720, H = 500, RowH = 92, RowGap = 12, Icon = 68, SwitchW = 116, SwitchH = 52 }, -- painel de Ajustes (4 linhas: gráficos, som, setas e movimento)
 	-- os Golpes: o mural com a foto de cada loja. Em pé (mais estreito que NarrowW) cabem duas por linha
 	Phone = { W = 900, H = 560, TallH = 1180, NarrowW = 800, Cols = 4, NarrowCols = 2, Photo = 0.76, NarrowPhoto = 1.06, Gap = 8, CardStep = 0.03, Tick = 0.5 },

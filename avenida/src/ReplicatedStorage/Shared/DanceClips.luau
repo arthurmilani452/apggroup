@@ -206,12 +206,12 @@ do
 		-- o pé no alto
 		table.insert(keys, { T = i * BEAT, Ease = "Out", Pose = step({
 			Root = { 0, turn, side * 5, side * 0.06, 0, 0 }, Waist = { 5, -turn * 0.4, side * 8 }, Neck = { 6, side * 14, -side * 8 },
-			RightShoulder = { 44, 0, wide }, RightElbow = { 82, 0, 0 }, LeftShoulder = { 44, 0, -wide }, LeftElbow = { 82, 0, 0 },
+			RightShoulder = { 24, 0, wide }, RightElbow = { 82, 0, 0 }, LeftShoulder = { 24, 0, -wide }, LeftElbow = { 82, 0, 0 },
 		}, 0.36, side, 12) })
 		-- e no chão, com o corpo descendo junto
 		table.insert(keys, { T = (i + 0.5) * BEAT, Ease = "In", Pose = crouch({
 			Root = { 0, turn, side * 2, 0, 0, 0 }, Waist = { -5, -turn * 0.4, side * 3 }, Neck = { -8, side * 6, -side * 3 },
-			RightShoulder = { 40, 0, wide * 0.8 + 4 }, RightElbow = { 88, 0, 0 }, LeftShoulder = { 40, 0, -wide * 0.8 - 4 }, LeftElbow = { 88, 0, 0 },
+			RightShoulder = { 20, 0, wide * 0.8 + 4 }, RightElbow = { 88, 0, 0 }, LeftShoulder = { 20, 0, -wide * 0.8 - 4 }, LeftElbow = { 88, 0, 0 },
 		}, 0.2) })
 	end
 	dance("Sanfona", 8 * BEAT, keys)

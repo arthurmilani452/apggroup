@@ -59,7 +59,7 @@ local function busy(): { [string]: any }
 		return value ~= nil and value ~= false and value ~= 0
 	end
 	return {
-		Chased = on("Chased"), Carrying = on("Carrying"), Knocked = on("Knocked"), Hidden = on("Hidden"),
+		Chased = player:GetAttribute("Chased") == true, Carrying = on("Carrying"), Knocked = on("Knocked"), Hidden = on("Hidden"),
 		Scene = camera ~= nil and camera.CameraType == Enum.CameraType.Scriptable, Panel = PanelKit.IsOpen(),
 		Tutorial = type(step) ~= "number" or step <= Config.Tutorial.Steps, -- ainda sem o atributo: carregando
 		Dead = not humanoid or humanoid.Health <= 0,
@@ -144,12 +144,12 @@ local function build(key: string, trying: string?): Card?
 	end
 	if trying then
 		text("Say", UI.upper(Locale.T("STORE_TRYING")), left, 12, 25, { Font = UI.TitleFont, TextColor3 = C.Action, Right = 44 })
-		text("Name", Locale.T("STORE_" .. shown), left, 40, 34, { Font = UI.TitleFont })
+		text("Item", Locale.T("STORE_" .. shown), left, 40, 34, { Font = UI.TitleFont })
 		local note = if S.Items[shown].Type == "Trail" then "STORE_TRY_RUN" else if key ~= shown then "STORE_TRY_IN" else "STORE_ONCE"
 		text("Term", Locale.T(note, { name = Locale.T("STORE_" .. key) }), left, 75, 26, { TextColor3 = C.Paper })
 	else
 		text("Say", Locale.T("OFFER_" .. key), left, 12, 46, { Font = UI.TitleFont, TextColor3 = C.Action, TextWrapped = true, Right = 40 })
-		text("Name", Locale.T("STORE_" .. key), left, 59, 33, { Font = UI.TitleFont })
+		text("Item", Locale.T("STORE_" .. key), left, 59, 33, { Font = UI.TitleFont })
 		local tells = text("What", Locale.T("STORE_" .. key .. "_WHAT"), left, 93, 50, { TextColor3 = C.Paper, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
 		UI.create("UITextSizeConstraint", { MaxTextSize = 24, Parent = tells })
 		text("Term", Locale.T("OFFER_TERM", { term = if S.Groups[key] then Locale.T("STORE_ONCE") else StorePanel.Term(key) }), 16, 145, 25, { TextColor3 = C.White, TextXAlignment = Enum.TextXAlignment.Center, Right = 16 })
@@ -171,11 +171,19 @@ local function build(key: string, trying: string?): Card?
 			end
 		end)
 	end
-	UI.button({
-		Name = "Close", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(L.Close, L.Close), BackgroundColor3 = C.Danger, Radius = 99, ZIndex = 9, Parent = frame,
-	}, "X", StoreOffer.Close)
+	-- o X é do tamanho do X dos painéis, mas o dedo tem folga em volta: fechar tem de ser fácil no celular
+	local cross = UI.button({
+		Name = "Close", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(L.Close, L.Close), BackgroundTransparency = 1, Skin = false, Radius = 99, ZIndex = 9, Parent = frame,
+	}, "X", StoreOffer.Close);
+	(cross:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
+	Skin.When(function()
+		if cross.Parent then
+			(cross:FindFirstChildOfClass("TextLabel") :: TextLabel).Visible = false
+			Toy.Image(cross, "Cross", "toy_xis", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(L.Cross, L.Cross), ScaleType = Enum.ScaleType.Fit, ZIndex = 9 })
+		end
+	end)
 	if not trying then
-		local hide = UI.bare({ Name = "Hide", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 20), Size = UDim2.fromOffset(210, 34), ZIndex = 7, Parent = frame }, Locale.T("OFFER_HIDE"), function()
+		local hide = UI.bare({ Name = "Hide", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 16), Size = UDim2.fromOffset(230, 56), ZIndex = 7, Parent = frame }, Locale.T("OFFER_HIDE"), function()
 			StoreOffer.Close()
 			StorePanel.Own().Quiet = true -- o State confirma logo depois
 			StorePanel.Ask(nil, "Quiet")

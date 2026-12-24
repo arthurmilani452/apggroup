@@ -4,7 +4,7 @@ Confere o Ferro-Velho, o cartão da entrega, a rota, o celular e os outros pain�
 
     python3 avenida/tools/smoke/screens_check.py                 # roda e confere (sai com 1 se algo falhar)
     python3 avenida/tools/smoke/screens_check.py --dump <a.json> # também grava a árvore das telas, para desenhar o estudo de composição
-    python3 avenida/tools/smoke/screens_check.py --loja          # só a loja de Robux (os cartões, os estilos, o canto do jogo e o cartaz da festa)
+    python3 avenida/tools/smoke/screens_check.py --loja          # só a loja de Robux (é o loja_check.py: a vitrine, a prova, a roda, a oferta e a festa)
     python3 avenida/tools/smoke/screens_check.py --natal         # só a parte do Natal (as luzes, a placa, o aviso, a música e o cartão)
 
 Os módulos são os de avenida/src. O que só existe na tela de um jogador (o jogador, teclas, controle, RenderStepped, o convite de compra ao
@@ -254,6 +254,7 @@ end
 ---------------------------------------------------------------------
 local images = {}
 for name, id in AssetIds do images[id] = name end
+local dolls = setmetatable({}, { __mode = "k" }) -- ViewportFrame do Doll -> o que o boneco está fazendo
 local function hex(c) return c:ToHex() end
 local function u2(v) return { v.X.Scale, v.X.Offset, v.Y.Scale, v.Y.Offset } end
 local function measure(o)
@@ -299,6 +300,8 @@ local function dump(o)
 			end
 		elseif o:IsA("ScrollingFrame") then
 			n.scroll = { o.CanvasPosition.X, o.CanvasPosition.Y }
+		elseif dolls[o] then
+			n.doll = dolls[o]
 		elseif o:IsA("ViewportFrame") and o.CurrentCamera then
 			-- o quadro se ajusta ao tamanho dele: a distância da câmera é refeita no desenho com a mesma conta (JunkShop.show3D)
 			local model = o:FindFirstChildOfClass("Model")
@@ -760,7 +763,7 @@ local ok, err = pcall(function()
 	r.chip.lesson = stock.Shops.Small.Visible == false and stock.Shops.Big.Visible
 	player:SetAttribute("Tutorial", 6)
 	local opened = {}
-	for _, name in { "OnBase", "OnPhone", "OnSettings", "OnFeedback", "OnStore", "OnPose" } do Hud[name] = function() table.insert(opened, name) end end
+	for _, name in { "OnBase", "OnPhone", "OnSettings", "OnFeedback", "OnStore", "OnDance" } do Hud[name] = function() table.insert(opened, name) end end
 	for _, name in { "Base", "Phone", "Settings", "Feedback", "Store", "Pose" } do press[hudGui.Left[name]]() end
 	r.hudPress = table.concat(opened, " ")
 	-- a POSE só aparece para quem é VIP, embaixo da LOJA
@@ -959,154 +962,6 @@ return HttpService:JSONEncode(out)
 """
 
 # O Natal (StarterPlayerScripts/Natal), numa corrida à parte: --natal roda só esta
-LOJA = r"""
-local ok, err = pcall(function()
-	Locale.Set("pt")
-	player:SetAttribute("LessMotion", true)
-	local StorePanel = require(Client.StorePanel)
-	local function store(over, escape)
-		return snapshot({ Escape = { Smoke = 2, Banana = 0, Skate = escape == true }, Store = over or { Vip = false, Skate = false, Style = "Classico", Owed = 0 } })
-	end
-	local function cards_() return panels.StoreScrim.Store.Body.Cards end
-	local function number(text) return (string.gsub(text, "[^%d]", "")) end
-	local function face_(button) return button:FindFirstChildOfClass("TextLabel").Text end
-	view = Vector2.new(1280, 720)
-	StorePanel.Update(store())
-	StorePanel.Toggle()
-	task.wait(0.4)
-	r.storeCards, r.storePrices = {}, {}
-	for _, key in Config.Store.Order do
-		local card = cards_():FindFirstChild(key)
-		if card then
-			table.insert(r.storeCards, key)
-			table.insert(r.storePrices, number(if key == "Private" then card.Term.Text else face_(card:FindFirstChild("Primary") or card.Action)))
-			if key == "Private" then r.storeHow = face_(card.Action) end
-		end
-	end
-	for _, key in { "Vip", "Skate", "Party" } do press[cards_()[key]:FindFirstChild("Primary") or cards_()[key].Action]() task.wait() end
-	r.storeOrders = table.concat(orders, " ")
-	local said = #toasts
-	press[cards_().Private.Action]()
-	r.storeWhere = #toasts == said + 1 and #orders == 3
-	orderAnswer = function() return false, "STORE_OWNED" end
-	press[cards_().Party.Action]()
-	r.storeRefused = #toasts == said + 2
-	orderAnswer = function() return true end
-	table.clear(orders)
-	StorePanel.Toggle() settle()
-	-- sem ID, nada à venda
-	local kept = Config.Store.Items.Party.Id
-	Config.Store.Items.Party.Id = 0
-	StorePanel.Toggle() task.wait(0.2)
-	press[cards_().Party.Action]()
-	r.storeSoon = { face_(cards_().Party.Action), #orders }
-	Config.Store.Items.Party.Id = kept
-	StorePanel.Toggle() settle()
-	-- os estilos: sem o passe e sem o skate do jogo; depois com os dois
-	StorePanel.Toggle() task.wait(0.2)
-	press[cards_().Skate.Picture.Look]()
-	local function side() return panels.StoreScrim.Store.Body.Side end
-	r.styleTiles = 0
-	for _, id in Config.Store.Skates.Order do if side():FindFirstChild(id) then r.styleTiles += 1 end end
-	r.styleNeed = string.find(panels.StoreScrim.Store.Body.Need.Text, "60", 1, true) ~= nil
-	press[side().Neon]()
-	r.styleFree = { number(face_(side().Primary)) }
-	press[side().Classico]()
-	table.insert(r.styleFree, face_(side().Primary)) -- (EM USO para quem nunca trocou)
-	StorePanel.Update(store({ Vip = true, Skate = true, Style = "Neon", Owed = 0 }, true))
-	r.styleFree[2] = face_(side().Primary)
-	local function deck()
-		for _, d in panels.StoreScrim.Store.Body.Stage:GetDescendants() do if d:IsA("BasePart") and string.match(d.Name, "^Prancha_") then return "#" .. string.upper(d.Color:ToHex()) end end
-		return nil
-	end
-	press[side().Fogo]()
-	r.stylePaint = deck() == Config.Store.Skates.Styles.Fogo.Colors.Prancha
-	press[side().Primary]() task.wait()
-	r.styleCall = table.concat(orders, " ")
-	r.styleNow = { face_(side().Primary), side().Fogo.Tag.Visible }
-	table.clear(orders)
-	press[side().Back]() task.wait(0.1)
-	r.storeOwned = { face_(cards_().Vip:FindFirstChild("Primary")), face_(cards_().Skate.Action) }
-	press[cards_().Vip:FindFirstChild("Primary")]() settle()
-	r.storePose = panels:FindFirstChild("StoreScrim") == nil and orders[1] == "Pose"
-	player:SetAttribute("LessMotion", false) player:SetAttribute("LessMotionManual", true)
-	for _ = 1, 10 do StorePanel.Toggle() task.wait(0.12) StorePanel.Toggle() task.wait(0.05) end
-	settle()
-	r.storeLeft = #panels:GetChildren()
-	player:SetAttribute("LessMotion", true)
-	for _, s in { { "pc", 1280, 720, "pt" }, { "celular", 750, 381, "pt" }, { "celular_en", 750, 381, "en" }, { "empe", 390, 844, "pt" }, { "tablet", 1375, 1032, "pt" } } do
-		view = Vector2.new(s[2], s[3])
-		Locale.Set(s[4])
-		StorePanel.Update(store())
-		StorePanel.Toggle() task.wait(0.2)
-		shot(s[1] .. "_loja")
-		press[cards_().Skate.Picture.Look]() task.wait(0.1)
-		press[side().Fogo]()
-		shot(s[1] .. "_estilos")
-		StorePanel.Toggle() settle()
-	end
-	Locale.Set("pt")
-	view = Vector2.new(1280, 720)
-	StorePanel.Update(store({ Vip = true, Skate = true, Style = "Neon", Owed = 0 }, true))
-	StorePanel.Toggle() task.wait(0.2)
-	shot("pc_loja_dono")
-	press[cards_().Skate.Action]()
-	for _, id in Config.Store.Skates.Order do
-		press[side()[id]]()
-		shot("pc_skate_" .. id)
-	end
-	StorePanel.Toggle() settle()
-	-- o canto do jogo: sem nada comprado e com o VIP
-	local Hud = require(Client.Hud)
-	local hudGui = Instance.new("ScreenGui")
-	hudGui.Name, hudGui.Parent = "AvenidaHud", playerGui
-	for k, v in { MaxStamina = 100, Stamina = 82 } do body:SetAttribute(k, v) end
-	player.CharacterAdded = signal()
-	Hud.Mount(hudGui)
-	task.wait(0.3)
-	for _, s in { { "pc", 1280, 720 }, { "celular", 750, 381 }, { "empe", 390, 844 } } do
-		view = Vector2.new(s[2], s[3])
-		_G.Tela.UserInputService.TouchEnabled = s[1] ~= "pc"
-		UIKit.autoScale(hudGui.Left)
-		Hud.PlaceCounters()
-		for name, mine in { _canto = false, _canto_vip = true } do
-			Hud.Update(store({ Vip = mine, Skate = mine, Style = "Classico", Owed = 0 }))
-			out.shots[s[1] .. name] = { w = view.X, h = view.Y, lang = "pt", tree = round(dump(hudGui)) }
-		end
-		-- os botões cabem na tela, em cima dos dedos do jogo ou não
-		local left = hudGui.Left
-		local k = left:FindFirstChildOfClass("UIScale").Scale
-		r.storeBottom = r.storeBottom or {}
-		r.storeBottom[s[1]] = math.floor(left.Position.Y.Offset + (left.Store.Position.Y.Offset + left.Store.Size.Y.Offset) * k)
-	end
-	-- a festa: o cartaz com o nome, e a festa de alguém no meio de outra recomeça
-	local Party = require(Client.PartyFX)
-	r.rockets = #_G.Tela.Rockets
-	for _, s in { { "pc_festa", 1280, 720, "pt" }, { "celular_festa", 750, 381, "pt" }, { "celular_en_festa", 750, 381, "en" }, { "empe_festa", 390, 844, "pt" } } do
-		view = Vector2.new(s[2], s[3])
-		Locale.Set(s[4])
-		player:SetAttribute("LessMotion", false) player:SetAttribute("LessMotionManual", true)
-		Party.Start(playerGui, { Name = "Bia_Relampago", Seconds = 3 })
-		task.wait(1.1)
-		local gui
-		r.parties = 0
-		for _, g in playerGui:GetChildren() do if g.Name == "AvenidaParty" then gui = g r.parties += 1 end end
-		r.partyText = { gui.PartyTitle.Text.Text, gui.PartyBy.Text.Text }
-		out.shots[s[1]] = { w = view.X, h = view.Y, lang = s[4], tree = round(dump(gui)) }
-	end
-	Locale.Set("pt")
-	r.rockets = #_G.Tela.Rockets - r.rockets
-	r.rocketHigh = true
-	for _, q in _G.Tela.Rockets do if q.Y < Config.Store.Party.Height[1] or q.Y > Config.Store.Party.Height[2] then r.rocketHigh = false end end
-	Party.Start(playerGui, { Name = 5 }) Party.Start(playerGui, nil) Party.Pose(nil) Party.Pose({ Model = body })
-	task.wait(6.5)
-	r.partyGone = playerGui:FindFirstChild("AvenidaParty") == nil
-end)
-if not ok then r.err = tostring(err) end
-playerGui:Destroy() Client:Destroy()
-return game:GetService("HttpService"):JSONEncode(out)
-"""
-
 NATAL = r"""
 local ok, err = pcall(function()
 	Locale.Set("pt")
@@ -1569,7 +1424,7 @@ def check(result):
     row(get("tapMarks") == "Posto" and get("flies") is True and get("phoneClosed") is True, "tocar traça a rota, o desenho voa e o celular fecha")
     row(get("actStop") == "INDO!" and get("tapStops") == "TRAÇAR ROTA", f"tocar de novo para a rota ({get('actStop')} / {get('tapStops')})")
     row(get("phoneLeft") == 0 and "tutorial" in (get("phoneTutorial") or ""), f"vinte e poucas aberturas e nada sobra; no tutorial ele explica ({get('phoneTutorial')})")
-    row(get("hud") == 6 and get("hudPress") == "OnBase OnPhone OnSettings OnFeedback OnStore OnPose" and get("stockHidden") is True, f"os seis botões do canto têm desenho e abrem o que dizem ({get('hud')}, {get('hudPress')})")
+    row(get("hud") == 6 and get("hudPress") == "OnBase OnPhone OnSettings OnFeedback OnStore OnDance" and get("stockHidden") is True, f"os seis botões do canto têm desenho e abrem o que dizem ({get('hud')}, {get('hudPress')})")
     row(get("hudStore") == [False, 172] and get("hudVip") == [True, 192] and get("tokens") == ["3", "1", "-", "14"], f"três botões grandes; a POSE só aparece para quem é VIP, embaixo da LOJA; ficha em zero não aparece ({get('hudStore')}, {get('hudVip')}, {get('tokens')})")
     row(get("escapeRows") == 3 and get("escapeName") == "CASCA DE BANANA" and get("escapeCall") == "Escape Banana", f"a aba {get('escapeTab')} tem três itens e compra pelo mesmo caminho ({get('escapeRows')}, {get('escapeName')}, {get('escapeBuy')}, {get('escapeCall')})")
     row(get("barEmpty") is True and get("barOwned") is True and get("barCount") == "x2", f"a barra da fuga só mostra o que ele tem ({get('barCount')})")
@@ -1588,37 +1443,6 @@ def check(result):
 def output_errors(result):
     found = [q for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(JunkShop|StorePanel|PartyFX|Models|ClientMain|PanelKit|Hud|RouteGuide|TutorialUI|PhonePanel|EscapeBar|Natal)", q["text"])]
     return [q["text"][:200] for q in found[:4]]
-
-
-def check_loja(result):
-    lines, bad = [], 0
-
-    def row(ok, text):
-        nonlocal bad
-        bad += 0 if ok else 1
-        lines.append(("ok     " if ok else "FALHOU ") + "loja de Robux: " + text)
-
-    get = result["r"].get
-    row(not get("err"), f"a tela monta sem erro {get('err') or ''}")
-    row(get("storeCards") == ["Vip", "Skate", "Party", "Private"] and get("storePrices") == ["129", "99", "49", "49"] and get("storeHow") == "COMO TER",
-        f"a LOJA tem os quatro cartões, com o preço que o Roblox respondeu ({get('storeCards')}, {get('storePrices')})")
-    row(get("storeOrders") == "Buy Vip Buy Skate Buy Party" and get("storeWhere") is True and get("storeRefused") is True,
-        f"cada botão pede a compra ao servidor; o servidor privado ensina onde fica, e a recusa vira aviso ({get('storeOrders')})")
-    row(get("storeSoon") == ["EM BREVE", 0], f"sem ID no Roblox o botão diz EM BREVE e não pede nada ({get('storeSoon')})")
-    row(get("storeOwned") == ["FAZER A POSE", "ESCOLHER"] and get("storePose") is True, f"comprado, o botão usa o que é dele; a pose fecha a loja ({get('storeOwned')})")
-    row(get("styleTiles") == 6 and get("styleNeed") is True and get("stylePaint") is True and get("styleCall") == "Style Fogo" and get("styleNow") == ["EM USO", True],
-        f"seis estilos; a prancha muda de cor, quem não tem o skate do jogo fica sabendo antes, e escolher vale na hora ({get('styleTiles')}, {get('styleCall')}, {get('styleNow')})")
-    row(get("styleFree") == ["99", "USAR"], f"sem o passe, os cinco estilos mostram o preço e o Clássico é de graça ({get('styleFree')})")
-    row(get("storeLeft") == 0, f"dez aberturas da LOJA e nada sobra ({get('storeLeft')})")
-    bottoms = get("storeBottom") or {}
-    row(len(bottoms) == 3 and bottoms["pc"] < 520 and bottoms["celular"] < 290 and bottoms["empe"] < 420, f"os botões do canto acabam bem antes do fim da tela ({bottoms})")
-    row(get("parties") == 1 and get("partyText") == ["FESTA NA AVENIDA!", "por conta de Bia_Relampago"], f"a festa: um cartaz por vez, com o nome de quem deu ({get('parties')}, {get('partyText')})")
-    row((get("rockets") or 0) >= 6 and get("rocketHigh") is True and get("partyGone") is True, f"os foguetes estouram no alto e a festa some sozinha ({get('rockets')})")
-    sliced, tight = skin_fit(result.get("shots") or {})
-    row(sliced > 100 and not tight, f"as bordas do kit cabem em tudo ({sliced} imagens; apertadas: {tight[:6]})")
-    errors = output_errors(result)
-    row(not errors, f"o Output fica sem erro nem aviso {errors}")
-    return lines, bad
 
 
 def check_natal(result):
@@ -1680,14 +1504,17 @@ def check_natal(result):
 
 
 def main():
-    only = NATAL if "--natal" in sys.argv else LOJA if "--loja" in sys.argv else None
+    if "--loja" in sys.argv:
+        import loja_check
+        return loja_check.main()
+    only = NATAL if "--natal" in sys.argv else None
     script = build_script(only)
     if "--script" in sys.argv:
         print(script)
         return 0
     result = {"shots": {}}
     lines, bad = [], 0
-    for name, body, judge in (("das telas", None, check), ("da loja de Robux", LOJA, check_loja), ("do Natal", NATAL, check_natal)):
+    for name, body, judge in (("das telas", None, check), ("do Natal", NATAL, check_natal)):
         if only and body is not only:
             continue
         one = game_check.run_one(name, build_script(body), "180s")
@@ -1704,8 +1531,10 @@ def main():
         print(f"\n{len(lines) - bad} ok, {bad} falharam")
         return 1 if bad else 0
     import anim_check  # as animações, os efeitos da fuga e as cenas: uma corrida à parte (precisa de um boneco de verdade)
-    more, worse = anim_check.run()
-    lines, bad = lines + more, bad + worse
+    import loja_check  # a loja de Robux: também
+    for part in (anim_check, loja_check):
+        more, worse = part.run()
+        lines, bad = lines + more, bad + worse
     print("\n".join(lines))
     print(f"\n{len(lines) - bad} ok, {bad} falharam")
     return 1 if bad else 0

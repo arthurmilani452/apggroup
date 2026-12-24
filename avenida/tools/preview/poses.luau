@@ -17,7 +17,7 @@ local serde = require("@lune/serde")
 local HERE = "avenida/tools/preview/"
 local BodyClips = luau.load(fs.readFile("avenida/src/ReplicatedStorage/Shared/BodyClips.luau"))() :: any
 for name, clip in luau.load(fs.readFile("avenida/src/ReplicatedStorage/Shared/DanceClips.luau"))() :: any do
-	BodyClips.Clips[name] = clip -- as danças da loja (o DanceFX faz o mesmo no jogo)
+	BodyClips.Clips[name] = clip -- as danças da loja (o StoreFX faz o mesmo no jogo)
 end
 local rig = serde.decode("json", fs.readFile(HERE .. "boneco_r15.json")) :: any
 

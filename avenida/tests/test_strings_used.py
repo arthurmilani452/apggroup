@@ -162,13 +162,25 @@ def museum_symbols():
     return int(m.group(1))
 
 
+def store_block(name):
+    """As chaves de uma tabela do Config.Store (Items, Groups)."""
+    m = re.search(r"^\t" + name + r" = \{\n(.*?)^\t\}", _config_block("Store"), re.S | re.M)
+    assert m, f"Config.Store.{name} não achado"
+    return re.findall(r"^\t\t(\w+) = \{", m.group(1), re.M)
+
+
 def store_keys():
-    """O nome e a descrição de cada cartão da loja, na ordem do StoreRules/StorePanel."""
-    text = open(os.path.join(SRC, "StarterPlayer", "StarterPlayerScripts", "StorePanel.luau"), encoding="utf-8").read()
-    m = re.search(r"local TERMS = \{([^}]*)\}", text)
-    assert m, "TERMS do StorePanel não achado"
-    keys = re.findall(r"(\w+) = ", m.group(1))
+    """O nome e a descrição de tudo que a LOJA vende ou dá, e das cartelas que abrem uma escolha."""
+    keys = store_block("Items") + store_block("Groups")
+    assert len(keys) > 20, "Config.Store mudou de forma"
     return keys + [k + "_WHAT" for k in keys]
+
+
+def store_offers():
+    """O que o cartão da hora certa oferece (Config.Store.Offer.Moments)."""
+    m = re.search(r"\t\tMoments = \{(.*?)^\t\t\}", _config_block("Store"), re.S | re.M)
+    assert m, "Config.Store.Offer.Moments não achado"
+    return sorted(set(re.findall(r'"(\w+)"', m.group(1))))
 
 
 def skate_styles():
@@ -211,6 +223,8 @@ def prefix_rules():
         "MINT_OPEN_": ["Level", "Delivered"],
         "FEEDBACK_SAY_": [str(n) for n in range(1, 6)],
         "STORE_": store_keys(),
+        "STORE_PAGE_": re.findall(r'\{ Id = "(\w+)", Items = ', _config_block("Store")),
+        "OFFER_": store_offers(),
         "STYLE_": skate_styles(),
         "MUSEUM_SYMBOL_": [str(n) for n in range(1, museum_symbols() + 1)],
     }
