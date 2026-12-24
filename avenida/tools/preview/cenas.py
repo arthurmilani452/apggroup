@@ -27,7 +27,7 @@ from roubo import at, turn  # noqa: E402
 mul, HIP, STAND = abertura.mul, abertura.HIP, abertura.STAND
 HOUSE = ("Casa", "Porta", "Trava", "PlacaDono")
 SHOWS = dict(  # peça do Config.BaseUp, a base onde acontece, a base de onde vem a peça nova, os modelos dela e onde a pessoa fica (no frame da base)
-    casa=("House", "Plot2", "Plot3", HOUSE, (2.2, 15.5, 8)),
+    casa=("House", "Plot2", "Plot3", HOUSE, (-5, 8, -27)),
     maquina=("Farm", "Plot2", "Plot3", ("Maquina",), (-9, 20, 40)),
 )
 
@@ -125,7 +125,7 @@ def base_up(data, name, times, folder, sizes, aspect):
     gone = [s for s, _ in old]
     out = dict(data)
     out["swaps"] = [s for s in data["swaps"] if s not in gone]
-    if "PlacaDono" in names:  # a placa cai sem o nome escrito, como no jogo
+    if "PlacaDono" in names:  # a placa do dono conta no tamanho, mas aqui não aparece: o nome é de quem joga, e vazia ela parece defeito
         sign = next(mul(base, rel) for s, rel in old if s["name"] == "PlacaDono")
         out["texts"] = [t for t in data["texts"] if math.dist((t["c"][0], t["c"][2]), (sign[0], sign[2])) > 7]
     (mid_old, _), (mid, size) = box_of(old), box_of(new)
@@ -168,6 +168,8 @@ def base_up(data, name, times, folder, sizes, aspect):
         def put(pieces, frame, middle, extra, tall, wide):
             back = inverse(middle)
             for s, rel in pieces:
+                if s["name"] == "PlacaDono":
+                    continue
                 cf = mul(mul(frame, extra), scaled(mul(back, rel), tall, wide))
                 models.append(dict(name=s["name"], at=cf, scale=s.get("scale") or 1, moves={}, colors=s.get("colors") or {}, alphas=s.get("alphas") or {}))
         if r["old"]["size"] > 0:

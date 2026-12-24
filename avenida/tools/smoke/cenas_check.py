@@ -570,20 +570,50 @@ part("cofre", function(o)
 	for _, d in safe:GetDescendants() do
 		if d:IsA("BasePart") and string.find(d.Name, "Door") then door = d end
 	end
-	local rest, most, lit = door.CFrame, 0, 0
 	o.model = safe.Name
-	table.clear(sounds)
-	Scenes.On("VaultOpened", { plot = plotIndex })
-	local t0 = os.clock()
-	while os.clock() - t0 < V.Open.Life + 0.4 do
-		most = math.max(most, math.deg(math.acos(math.clamp(rest.LookVector:Dot(door.CFrame.LookVector), -1, 1))), math.deg(math.acos(math.clamp(rest.RightVector:Dot(door.CFrame.RightVector), -1, 1))))
-		for _, d in FX.Folder():GetDescendants() do
-			if d:IsA("SpotLight") then lit = math.max(lit, d.Brightness) end
+	local function opened(part)
+		local rest, most, lit, far = part.CFrame, 0, 0, 0
+		table.clear(sounds)
+		Scenes.On("VaultOpened", { plot = plotIndex })
+		local t0 = os.clock()
+		while os.clock() - t0 < V.Open.Life + 0.4 do
+			most = math.max(most, math.deg(math.acos(math.clamp(rest.LookVector:Dot(part.CFrame.LookVector), -1, 1))), math.deg(math.acos(math.clamp(rest.RightVector:Dot(part.CFrame.RightVector), -1, 1))))
+			for _, d in FX.Folder():GetDescendants() do
+				if d:IsA("SpotLight") then lit = math.max(lit, d.Brightness) end
+				if d.Name == "SceneVault" and d:IsA("BasePart") then far = math.max(far, (d.Position - built.Vault.Position).Magnitude) end
+			end
+			task.wait()
 		end
-		task.wait()
+		return { most, lit, (part.CFrame.Position - rest.Position).Magnitude, fxCount("SceneVault"), table.concat(sounds, " "), far }
 	end
-	o.open = { most, lit, (door.CFrame.Position - rest.Position).Magnitude, fxCount("SceneVault"), table.concat(sounds, " ") }
+	o.open = opened(door)
 	o.again = safe:GetAttribute("SceneOpen") == nil
+	-- com a casa por dentro: no terreno fica só a peça invisível, maior e lá no alto, e quem desenha o cofre é a tela
+	local hall = Instance.new("Folder")
+	hall.Name, hall.Parent = "AvenidaHome", Workspace
+	local vault = built.Vault
+	local was, size = vault.CFrame, vault.Size
+	vault.Size, vault.CFrame = size * 2.1, was + Vector3.new(0, 260, 0)
+	local big = Instance.new("Model")
+	big.Name = "Cofre"
+	local pivot = FX.Block(big, Vector3.new(3.2, 3, 2.2) * 2.1, { 60, 62, 72 })
+	pivot.Name, pivot.CFrame, big.PrimaryPart = "Body", vault.CFrame, pivot
+	local leaf = FX.Block(big, Vector3.new(2.5, 2.4, 0.2) * 2.1, { 84, 88, 102 })
+	leaf.Name, leaf.CFrame = "Door", vault.CFrame * CFrame.new(0, 0, 1.2 * 2.1)
+	safe.Parent = nil
+	o.nothing = VaultCam.Open(plotIndex) == false -- a tela ainda não montou o salão: nada, sem erro
+	big.Parent = hall
+	o.hall = opened(leaf)
+	-- o dono dentro da própria casa vê o ladrão de verdade: sem TV, e nenhuma cena leva a câmera para o quintal
+	me:PivotTo(home)
+	task.wait(V.Every)
+	local SceneKit = require(Client.SceneKit)
+	local calm = SceneKit.Calm()
+	player:SetAttribute("HomeIn", plotIndex)
+	o.home = { calm, SceneKit.Calm(), robbed(0.5).seen }
+	player:SetAttribute("HomeIn", nil)
+	hall:Destroy()
+	vault.Size, vault.CFrame, safe.Parent = size, was, built
 	me:PivotTo(home)
 end)
 """
@@ -893,6 +923,7 @@ part("vivo", function(o)
 	during(0.3)
 	o.friendFar = 0
 	during(2, function() if LiveBody.Of(friend) then o.friendFar += 1 end end)
+	thief:PivotTo(CFrame.new(HOME + Vector3.new(0, 3, -400))) -- ele vai embora: o maço dele não conta no "nada sobra" desta pessoa
 	look(CFrame.lookAt(SPOT + Vector3.new(0, 4, -14), SPOT))
 	-- treinando na esteira: nada
 	local plot, anchors = newPlot({ House = 1, Fence = 0, Farm = 1, Pistons = { Madeira = 1 }, Treadmill = { Tier = 1, Level = 0, Bar = 0 } })
@@ -1105,6 +1136,9 @@ def check_cofre(b, row):
     o = b.get("open") or [0, 0, 9, 9, ""]
     row(o[0] > 100 and o[1] > 5 and o[2] < 1e-3 and o[3] == 0 and b.get("again") is True, f"cofre: a porta abre {o[0]:.0f} graus, a luz acende ({o[1]:.1f}) e tudo volta ao lugar ({b.get('model')})")
     row("Gaveta" in (o[4] or ""), f"cofre: som da porta ({o[4]})")
+    h, w = b.get("hall") or [0, 0, 9, 9, "", 99], b.get("home") or [None, None, 9]
+    row(b.get("nothing") is True and h[0] > 100 and h[1] > 5 and h[2] < 1e-3 and h[3] == 0 and 1 < h[5] < 8, f"cofre: com a casa por dentro, o do salão abre igual ({h[0]:.0f} graus, luz {h[1]:.1f}, a {h[5]:.1f} studs do meio dele)")
+    row(w[1] is False and w[2] == 0, f"cofre: o dono dentro da própria casa não vê TV, e a câmera não sai de lá ({w})")
     row((b.get("slowest") or 1) < 0.02, f"cofre: o quadro mais pesado levou {1000 * (b.get('slowest') or 0):.1f} ms")
 
 

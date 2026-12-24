@@ -700,6 +700,7 @@ Sete coisas que aparecem e somem. Nenhuma peça fica no mapa, e não há modelo,
 - **Decisão K4: na Pastelaria não entra atendente novo.** A cena do caixa que o dono aprovou ficou igual; o pasteleiro de sempre é quem corre, depois dela.
 - **Decisão K5: um jeito só de tocar um clipe:** `BodyAnim.Play(boneco, "Nome", { looped, speed, seconds })`, que devolve a função que para. A receita de um clipe novo está no alto do `BodyAnim.luau`; as dancinhas pagas entram por ali.
 - **Decisão K6: o dono troca o que quiser.** Animação do corpo em `Config.Animations` e efeito em `ReplicatedStorage/VFX` (`MelhoriaBase`, `CofreAberto`, `Comemoracao`): `docs/animacoes-do-dono.md`. Sem eles, vale o nosso.
+- **Decisão K7: com a casa por dentro** (`Config.Home`), a cena do cofre abre o cofre grande do salão, sem precisar de aviso nenhum; o dono que está na sala com o ladrão não recebe a TV; e a câmera da melhoria não sai de dentro da casa para mostrar o quintal: a peça nova só aparece no lugar.
 - **Conferido no servidor do Roblox:** o `tools/smoke/cenas_check.py` roda as sete partes com bonecos R15 e R6, em duas línguas e seis telas; e as conferências que já existiam e usam os arquivos mexidos.
 - **Fotos e filmes de estudo:** `tools/preview/cenas.py` desenha as cenas no mapa de verdade, com as contas do jogo.
 - **Não conferido:** nenhum jogador de verdade viu as cenas; nada foi visto no Studio nem num celular; ninguém ouviu os sons; o desempenho num aparelho não foi medido. As animações de corpo são as nossas, feitas em código.

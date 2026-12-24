@@ -3,10 +3,11 @@
 	(Game/Invasion), que avisa os dois lados (Remotes.Event):
 	  VaultRobbed { thief, plot }   para o dono: uma TV velha, com palha de aço na antena, aparece no canto direito por Config.VaultCam.Life s. Chuvisco,
 	                                REC piscando, o relógio que ninguém acertou, e o boneco de verdade do ladrão enchendo os braços, reparando na
-	                                câmera e dando tchauzinho. Não tira a câmera nem o controle. Perto do próprio cofre, carregando malote ou com
-	                                polícia atrás ela não aparece.
+	                                câmera e dando tchauzinho. Não tira a câmera nem o controle. Perto do próprio cofre (ou dentro da própria casa),
+	                                carregando malote ou com polícia atrás ela não aparece.
 	  VaultOpened { plot }          para quem rouba: a porta do cofre abre de verdade no mapa (só nesta tela), a luz dourada bate no rosto, saem notas e
-	                                ela fecha sozinha.
+	                                ela fecha sozinha. O cofre é o do terreno (Built.Cofre ou Safe) ou, com a casa por dentro (Config.Home), o
+	                                modelo "Cofre" que a tela desenha no salão, no mesmo lugar do Built.Vault: não precisa avisar nada aqui.
 	  VaultCam.Build(parent, thief) -> (a TV, a imagem, o quadro(t))   monta parada (o teste e as fotos usam)
 	  VaultCam.Show(thief) -> boolean; VaultCam.Close(); VaultCam.Open(plot) -> boolean
 	"Menos movimento": a TV mostra uma imagem parada (o tchau), sem chuvisco; a porta do cofre só abre e fecha.
@@ -260,34 +261,50 @@ function VaultCam.Show(thief: Model): boolean
 	return true
 end
 
+-- o cofre que se vê: o do terreno ou, com a casa por dentro, o grande que a tela montou no salão, no lugar da peça invisível do servidor
+local function shown(built: Instance, body: BasePart): Instance?
+	local safe = built:FindFirstChild("Cofre") or built:FindFirstChild("Safe")
+	if safe then
+		return safe
+	end
+	for _, folder in workspace:GetChildren() do
+		local model = if folder:IsA("Folder") then folder:FindFirstChild("Cofre") else nil
+		if model and model:IsA("Model") and (model:GetPivot().Position - body.Position).Magnitude < body.Size.Magnitude then
+			return model
+		end
+	end
+	return nil
+end
+
 -- quem rouba: a porta abre, a luz bate no rosto e ela fecha sozinha
 function VaultCam.Open(index: number): boolean
 	local plots = workspace:FindFirstChild("Plots")
 	local plot = plots and plots:FindFirstChild("Plot" .. index)
 	local built = plot and plot:FindFirstChild("Built")
 	local body = built and built:FindFirstChild("Vault")
-	local safe = built and (built:FindFirstChild("Cofre") or built:FindFirstChild("Safe"))
+	local safe = if built and body and body:IsA("BasePart") then shown(built, body) else nil
 	if not (body and body:IsA("BasePart") and safe) or safe:GetAttribute("SceneOpen") then
 		return false
 	end
 	safe:SetAttribute("SceneOpen", true)
 	local O = V.Open
 	local frame, size = body.CFrame, body.Size
+	local big = size.Y / Config.PlotLook.Vault.Size[2] -- o do salão é maior que o do terreno
 	local swing = hinged(safe, frame)
-	local face = frame * CFrame.new(0, 0.1, size.Z / 2 - 0.12)
+	local face = frame * CFrame.new(0, 0.1 * big, size.Z / 2 - 0.12 * big)
 	local made: { Instance } = {}
 	local inside = FX.Block(FX.Folder(), Vector3.new(size.X * 0.72, size.Y * 0.66, 0.1), V.Glow)
 	inside.Name, inside.Material, inside.CFrame = "SceneVault", Enum.Material.Neon, face
 	table.insert(made, inside)
 	for i = 0, 2 do
-		local cash = FX.Block(FX.Folder(), Vector3.new(0.6, 0.3 * (3 - i), 0.34), V.Cash)
-		cash.Name, cash.CFrame = "SceneVault", face * CFrame.new((i - 1) * 0.68, -size.Y * 0.33 + 0.15 * (3 - i), 0.1)
+		local cash = FX.Block(FX.Folder(), Vector3.new(0.6, 0.3 * (3 - i), 0.34) * big, V.Cash)
+		cash.Name, cash.CFrame = "SceneVault", face * CFrame.new((i - 1) * 0.68 * big, -size.Y * 0.33 + 0.15 * (3 - i) * big, 0.1 * big)
 		table.insert(made, cash)
 	end
 	local lamp = FX.Block(FX.Folder(), Vector3.one * 0.2, V.Glow)
 	lamp.Name, lamp.Transparency, lamp.CFrame = "SceneVault", 1, face * CFrame.Angles(math.rad(14), math.pi, 0) -- a frente da peça olha para fora e um pouco para cima: o rosto
 	local spot = Instance.new("SpotLight")
-	spot.Color, spot.Range, spot.Angle, spot.Brightness, spot.Parent = rgb(O.Light.Color), O.Light.Range, O.Light.Angle, 0, lamp
+	spot.Color, spot.Range, spot.Angle, spot.Brightness, spot.Parent = rgb(O.Light.Color), math.min(60, O.Light.Range * big), O.Light.Angle, 0, lamp
 	table.insert(made, lamp)
 	local yours = FX.Template("CofreAberto", face, O.Life) -- o efeito do dono, se houver, entra no lugar das notas voando
 	FX.Sound("Gaveta", face.Position, 0.8, 0.75)
@@ -295,7 +312,7 @@ function VaultCam.Open(index: number): boolean
 	if character and root and (root.Position - face.Position).Magnitude < 14 then
 		BodyAnim.Play(character, "GrabCash", { seconds = O.Grab, looped = true })
 	end
-	SceneKit.Notes(face.Position + frame:VectorToWorldSpace(Vector3.new(0, 0, 0.6)), frame.Y - size.Y / 2, if yours or SceneKit.Still() then 0 else O.Notes, Config.BaseUp.Note)
+	SceneKit.Notes(face.Position + frame:VectorToWorldSpace(Vector3.new(0, 0, 0.6)), frame.Y - size.Y / 2 - Config.PlotLook.Vault.Feet * big, if yours or SceneKit.Still() then 0 else O.Notes, Config.BaseUp.Note)
 	local t0 = os.clock()
 	local link: RBXScriptConnection
 	link = RunService.PreRender:Connect(function()
@@ -327,8 +344,9 @@ function VaultCam.On.VaultRobbed(data: any)
 	if not (character and root and other and other:FindFirstChild("HumanoidRootPart")) then
 		return
 	end
-	-- em perseguição, no chão, com malote nas costas ou no meio de outra cena: nada na tela
-	if localPlayer:GetAttribute("Chased") == true or character:GetAttribute("Knocked") == true or (tonumber(character:GetAttribute("Carrying")) or 0) > 0 or Cutscenes.Busy() then
+	-- em perseguição, no chão, com malote nas costas, no meio de outra cena ou na mesma sala que o ladrão (a casa por dentro): nada na tela
+	local home = localPlayer:GetAttribute("HomeIn")
+	if (home ~= nil and home == data.plot) or localPlayer:GetAttribute("Chased") == true or character:GetAttribute("Knocked") == true or (tonumber(character:GetAttribute("Carrying")) or 0) > 0 or Cutscenes.Busy() then
 		return
 	end
 	local plots = workspace:FindFirstChild("Plots")

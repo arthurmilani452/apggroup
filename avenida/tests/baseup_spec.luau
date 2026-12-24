@@ -42,7 +42,8 @@ return function(t)
 	end
 	t.check(not R.Mine("House", "Vault"), "o cofre fica no lugar")
 	local builder = t.readFile("avenida/src/ServerScriptService/Game/PlotBuilder.luau")
-	for _, name in { '"Locks"', '"NameSign"', '"Treadmill"', '"Mint"', '"FarmMachine"', '"Fence"', '"Gate"', '"Door"' } do
+	-- (a "NameSign", a placa de neon do dono, fica fora: a tela nova do jogo tirou ela do mapa, e o nome sobra na lista sem fazer nada)
+	for _, name in { '"Locks"', '"Treadmill"', '"Mint"', '"FarmMachine"', '"Fence"', '"Gate"', '"Door"' } do
 		t.check(string.find(builder, name, 1, true) ~= nil, "o PlotBuilder ainda monta " .. name)
 	end
 
