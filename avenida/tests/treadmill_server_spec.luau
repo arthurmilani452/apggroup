@@ -16,8 +16,6 @@ return function(t)
 		Plots = { Of = function(player) return plots[player] end },
 		Remotes = { NotifyPlayer = function(player, key, args, kind) table.insert(w.notices, { player = player, key = key, args = args, kind = kind }) end },
 	}
-	-- os mini-jogos têm o teste deles (treadmill_referee_spec): aqui ninguém está jogando
-	local Referee: any = { Step = function() return 0 end, Drop = function() end, Forget = function() end, OnPress = function() end }
 	local services: any = {
 		Players = { GetPlayers = function() return {} end },
 		ReplicatedStorage = { Shared = Shared },
@@ -30,7 +28,8 @@ return function(t)
 			game = { GetService = function(_, name) return services[name] end },
 			require = function(name)
 				return if name == "Registry" then Registry elseif name == "PlotBuilder" then { SkinTreadmill = function() end }
-					elseif name == "TreadmillReferee" then Referee else t.require("ReplicatedStorage/Shared/" .. name)
+					elseif name == "TreadmillReferee" then { Drop = function() end, Step = function() return 0 end, Forget = function() end } -- sem mini-jogo
+					else t.require("ReplicatedStorage/Shared/" .. name)
 			end,
 			RaycastParams = { new = function() return {} end },
 			Enum = { RaycastFilterType = { Include = 1 }, HumanoidRigType = { R6 = 1, R15 = 2 } },

@@ -55,25 +55,25 @@ def test_gate_models_stats():
     for n in LEVELS:
         row = rows[f"Portao{n}"]
         assert row["script"] == "Portoes.py" and row["pivot"] is True
-        assert row["limit"] == bases.PORTAO_TRIS[f"Portao{n}"] and row["triangles"] <= 1300, (n, row["triangles"])
-        assert {p.split("_")[0] for p in row["parts"]} == {"FolhaE", "FolhaD", "PertoE", "PertoD", "PertoCadeado", "PertoArgola", "Pivot"}, row["parts"]
+        assert row["limit"] == bases.PORTAO_TRIS[f"Portao{n}"] and row["triangles"] <= 1350, (n, row["triangles"])
+        assert {p.split("_")[0] for p in row["parts"]} - {"PertoGonzo"} == {"FolhaE", "FolhaD", "PertoE", "PertoD", "PertoCadeado", "PertoArgola", "Pivot"}, row["parts"]
         assert row["triangles"] - row["near"] <= 900, (n, row["triangles"], row["near"])  # de longe, só as folhas (BaseNear)
-        assert len(row["parts"]) <= 19, (n, len(row["parts"]))  # uma MeshPart por cor e folha
+        assert len(row["parts"]) <= 20, (n, len(row["parts"]))  # uma MeshPart por cor e folha
         for label, side in (("FolhaE", -1), ("FolhaD", 1)):
             axis = row["spin_axes"][label]
             assert axis["point"] == pytest.approx([side * cfg["hinge"], 0, 0], abs=1e-3) and axis["axis"] == pytest.approx([0, 1, 0], abs=1e-4)
-        assert -cfg["width"] / 2 <= row["min"][0] and row["max"][0] <= cfg["width"] / 2, (n, row["min"], row["max"])
         assert re.search(rf"^\tPortao{n} = \d+,", cfg["text"], re.M), "falta no Config.Models"
     assert "Portoes" in open(os.path.join(BLENDER, "build_all.py"), encoding="utf-8").read()
 
 
 def test_closed_leaves_fill_the_gateway():
     """Fechado: cada folha no lado dela, da dobradiça ao meio, sem sobrar vão para passar a mão; o cadeado na frente, na altura do peito."""
+    cfg = _config()
     for n in LEVELS:
         mesh = _mesh(f"Portao{n}")
         for label, side in (("FolhaE", -1), ("FolhaD", 1)):
             xs = [side * p[0] for _, pts in mesh[label] for p in pts]
-            assert min(xs) >= -0.02 and min(xs) <= 0.3 and max(xs) >= 3.7, (n, label, min(xs), max(xs))
+            assert min(xs) >= -0.02 and min(xs) <= 0.3 and 3.7 <= max(xs) <= cfg["width"] / 2, (n, label, min(xs), max(xs))
         lock = [p for _, pts in mesh["PertoCadeado"] for p in pts]
         assert min(p[2] for p in lock) > 0 and all(abs(p[0]) < 1.1 for p in lock), n
 
@@ -109,6 +109,19 @@ def test_open_leaves_miss_the_posts():
                         depth = -way * d * math.sin(a) + z * math.cos(a)
                         for inner, y0, y1, z0, z1 in posts:
                             assert not (out > inner + 0.05 and y0 < y < y1 and z0 < depth < z1), (n, label, way, step, round(out, 3), round(depth, 3), inner)
+
+
+def test_the_hinges_are_held_by_the_posts():
+    """Ninguém vê dobradiça no ar: debaixo de cada tubo tem um gonzo que entra no poste e fica parado (no de ferro, o tubo já encosta no pilar)."""
+    cfg = _config()
+    for n in LEVELS:
+        mesh, inner = _mesh(f"Portao{n}"), min(p[0] for p in _posts(n))
+        for side in (-1, 1):
+            pins = [side * p[0] for _, pts in mesh.get("PertoGonzo", []) for p in pts if side * p[0] > 0]
+            if n == 3:
+                assert not pins and max(side * p[0] for _, pts in mesh["FolhaD" if side > 0 else "FolhaE"] for p in pts) >= inner, n
+            else:
+                assert min(pins) < cfg["hinge"] and inner < max(pins) < inner + 0.2, (n, side, min(pins), max(pins), inner)
 
 
 def test_old_gate_weight_is_what_the_budget_discounts():
