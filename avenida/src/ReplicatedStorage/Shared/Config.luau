@@ -897,6 +897,34 @@ Config.Trophies = {
 }
 
 ---------------------------------------------------------------------
+-- FICHA LIMPA, o renascer (Shared/RebirthRules, Game/Rebirth, StarterPlayerScripts/RebirthPanel e GoldLook)
+---------------------------------------------------------------------
+-- Quem já comprou tudo que a base vende (Need) e juntou Price[vez] pode limpar a ficha: dinheiro, casa, cercado, máquina, travas e armas voltam
+-- ao começo. Em troca, a cada vez, +Bonus para sempre no que rouba e no que a máquina rende, e mais uma peça de ouro no corpo, que todos veem.
+-- DESLIGADA até o dono aprovar as regras: com Enabled = false nada disto aparece e ninguém ganha bônus
+Config.Rebirth = {
+	Enabled = false,
+	Max = 5,
+	Price = { 1000000, 4000000, 12000000, 25000000, 50000000 },
+	Need = { House = 4, Fence = 3, Farm = 10 },
+	Bonus = 0.25,
+	Hold = 2, Slack = 0.7, Ask = 12, -- s segurando o carimbo; o servidor aceita a partir de Hold x Slack (a rede atrasa o começo) e até Ask
+	Rate = 3, -- pedidos por segundo por jogador
+	Event = "ficha_limpa", -- Analytics: valor = quantas vezes já limpou
+	-- as peças de ouro, uma por vez, por cima do personagem: o modelo (art/blender/Ouros.py), o membro do R15 em que encosta, o ponto da Pivot no
+	-- frame dele e o tamanho do membro no R15 padrão (a peça acompanha o tamanho do boneco de cada um)
+	Pieces = {
+		{ { Model = "OuroCordao", Part = "UpperTorso", At = { 0, 0.8, 0 }, Size = { 2, 1.6, 1 } } },
+		{ { Model = "OuroPochete", Part = "LowerTorso", At = { 0, 0, -0.5 }, Size = { 2, 0.4, 1 } } },
+		{ { Model = "OuroOculos", Part = "Head", At = { 0, 0.12, -0.6 }, Size = { 1.2, 1.2, 1.2 } } },
+		{ { Model = "OuroChinelo", Part = "LeftFoot", At = { 0, -0.15, 0 }, Size = { 1, 0.3, 1 } }, { Model = "OuroChinelo", Part = "RightFoot", At = { 0, -0.15, 0 }, Size = { 1, 0.3, 1 } } },
+		{ { Model = "OuroCaramelo", Part = "UpperTorso", At = { 0.8, 0.8, 0 }, Size = { 2, 1.6, 1 } } },
+	},
+	-- a tela (GoldLook): só nos Max jogadores mais perto da câmera (LowMax com gráficos leves), a até Far studs
+	Look = { Far = 90, Keep = 10, Max = 8, LowMax = 3, Scan = 0.6, Gold = { 255, 197, 61 }, Shine = { Every = 2.6, Count = 5 } },
+}
+
+---------------------------------------------------------------------
 -- ZONAS E VISUAL (GDD 13.1, 13.2)
 ---------------------------------------------------------------------
 -- Cores em {r, g, b} (0-255). Light = luz da zona (transição de 1,5 s na tela do jogador)
