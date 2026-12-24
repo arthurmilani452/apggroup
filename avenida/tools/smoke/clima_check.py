@@ -429,7 +429,7 @@ local ok, err = xpcall(function()
 	-- eu passo por cima das minhas, uma de cada vez; o amigo fica parado no beco dele
 	friend.Character:PivotTo(CFrame.new(700, 60, 0))
 	local visited, high, flights, bags, close, spinning = {}, math.huge, 0, 0, 0, {}
-	local billsUp, billLow = 0, 99
+	local billsUp, billLow, walked, overArch = 0, 99, false, 99
 	while Screen.Now().Kind == "Dinheiro" do
 		for _, d in drops[1] do
 			for i, p in d.Points do
@@ -441,12 +441,17 @@ local ok, err = xpcall(function()
 				end
 			end
 		end
+		if not walked and #drops[1] >= 3 then -- no meio da chuva eu passo para a Praia: ele tem de pular o arco
+			walked = true
+			me.Character:PivotTo(CFrame.new(262, 3.2, 6))
+		end
 		local f = Screen.Now().Flight
 		if f then
 			flights += 1
 			local low = math.huge
 			for _, d in f.bag:GetDescendants() do if d:IsA("BasePart") then low = math.min(low, d.Position.Y - d.Size.Y / 2) end end
 			high = math.min(high, low)
+			if math.abs((f.at.X - Config.Map.AvenueStartX + 100) % Config.Map.ZoneLength - 100) < 9 then overArch = math.min(overArch, low) end
 			close = math.abs(f.at.X - me.Character.HumanoidRootPart.Position.X)
 			for _, d in f.model:GetDescendants() do if string.sub(d.Name, 1, 6) == "Rotor_" and flights % 7 == 0 then spinning[string.format("%.1f", d.CFrame.XVector.X)] = true end end
 			local up = 0
@@ -464,7 +469,7 @@ local ok, err = xpcall(function()
 	r.paid = { wallet[1], wallet[2], wallet[3] }
 	local turns = 0
 	for _ in spinning do turns += 1 end
-	r.heli = { flights > 0, high, close, turns, billsUp, billLow }
+	r.heli = { flights > 0, high, close, turns, billsUp, billLow, overArch }
 	r.rainTold = { #told[1], #told[3] }
 	r.leaves = { until_(1, function() local f = Screen.Now().Flight return f ~= nil and f.leaving ~= nil end), until_(7, function() return Screen.Now().Flight == nil end), left() }
 	task.wait(0.5)
@@ -586,8 +591,9 @@ def check(result):
     row(values[0] == get("prize") and values[0][0] > values[0][1] > 0 and values[1][0] <= 9.5 and values[1][2] == 0, f"  juntas valem uma viagem da zona de cada um, e caem do céu na avenida ({values}, {get('prize')})")
     paid = get("paid") or [0, 0, 0]
     row(paid[0] == values[0][0] and paid[1] == 0 and paid[2] == 0, f"  quem pega todas recebe exatamente isso, uma vez; quem está longe não recebe ({paid})")
-    heli = get("heli") or [False, 0, 99, 0, 0, 0]
-    row(heli[0] and heli[1] > 12 and heli[2] < 60 and heli[3] > 3, f"  o helicóptero acompanha a pessoa, com a hélice girando e o saco bem acima da cabeça ({[v if isinstance(v, bool) else round(v, 1) for v in heli]})")
+    heli = get("heli") or [False, 0, 999, 0, 0, 0, 0]
+    row(heli[0] and heli[1] > 12 and heli[2] < 100 and heli[3] > 3, f"  o helicóptero acompanha a pessoa, com a hélice girando e o saco bem acima da cabeça ({[v if isinstance(v, bool) else round(v, 1) for v in heli]})")
+    row(38.9 < heli[6] < 99, f"  ele pula o arco da zona: o saco passa a {heli[6]:.1f} do chão (o arco mais alto tem 38,4)")
     row(heli[4] >= 15 and heli[5] > 3, f"  as notas de enfeite somem antes do chão ({heli[4]} no ar, a mais baixa em {heli[5]:.1f})")
     row(get("leaves") == [True, True, 0], f"  acabou: ele vai embora e não sobra nada ({get('leaves')})")
     row(get("rainSky") in ([], {}), f"  e a luz volta ({get('rainSky')})")

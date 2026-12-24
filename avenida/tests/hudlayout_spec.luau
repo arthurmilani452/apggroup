@@ -6,7 +6,7 @@ return function(t)
 	local L, S, W, E = UI.Hud, UI.Scale, UI.Weapons, UI.Escape
 
 	local SCREENS = {
-		{ "celular", 750, 381, true }, { "celular pequeno", 667, 375, true }, { "iphone", 832, 440, true }, { "celular em pé", 390, 844, true }, { "celular estreito", 360, 640, true },
+		{ "celular", 750, 381, true }, { "celular pequeno", 667, 375, true }, { "android", 640, 360, true }, { "android comprido", 800, 360, true }, { "iphone", 832, 440, true }, { "celular em pé", 390, 844, true }, { "celular estreito", 360, 640, true },
 		{ "tablet", 1180, 820, true }, { "tablet grande", 1375, 1032, true }, { "tablet em pé", 820, 1180, true },
 		{ "pc", 1280, 720, false }, { "notebook", 1366, 657, false }, { "janela pequena", 800, 450, false }, { "tv", 1920, 1080, false }, { "tela larga", 2560, 1080, false },
 	}
@@ -73,6 +73,8 @@ return function(t)
 	t.check(at.Stats.X <= 12 and at.Stats.Y + at.Stats.H >= 700, "no computador o dinheiro fica no canto de baixo")
 	t.check(at.Menu.Y > 58 + 200, "o canto de cima fica para o bate-papo")
 	local phone = HudLayout.Of({ W = 750, H = 381, Touch = true, Scale = 0.55, Inset = 58, Menu = 3, Small = 2, Dock = 0, DockW = 0 })
-	t.check(phone.Stats.Y > 381 * 0.8, "no celular o dinheiro fica embaixo")
+	t.check(phone.Stats.X <= 12 and phone.Stats.Y > 381 * 0.6 and phone.Stats.Y + phone.Stats.H <= 381 - 93, "no celular o dinheiro fica no canto de baixo à esquerda, em cima do direcional")
+	t.eq(phone.Stacked, true, "no celular deitado os botões ficam um embaixo do outro")
+	t.check(phone.Menu.X <= 12 and phone.Menu.Y <= 58 + 8 and phone.Menu.X + phone.Menu.W < 750 * 0.16, "na lateral, logo embaixo da barra do Roblox")
 	t.eq(HudLayout.DockWidth(0, false, 1), 0, "sem arma não tem barra")
 end

@@ -431,6 +431,50 @@ return function(t)
 		t.eq(bodies, #STAGES[stage].Bodies, label .. ": as caixas do corpo")
 		return built
 	end
+	-- o canto que ela deixou no quintal: um jardinzinho por casa, em cima do piso dela; o que colide são só as caixas
+	do
+		local corner = module("Config").PlotLook.Corner
+		for _, row in corner.Houses do
+			for _, item in row.Items do
+				if not models:FindFirstChild(item[1]) then
+					fake(item[1], { { "Pivot", CF.identity }, { "Corpo_3A3E4A", CF.new(0, 1, 0.5) }, { "Agua_46B9EB_Glass", CF.new(0, 1, 0) } })
+				end
+			end
+		end
+		for _, on in { true, false } do
+			HomeOf.On = on
+			for house, row in corner.Houses do
+				local plot = plotModel(house)
+				local built = Shim.Build(big, plot, house, { House = house, Fence = 1, Farm = 1, Pistons = {} })
+				local label = ("o canto da casa %d"):format(house)
+				local m = built:FindFirstChild("Corner")
+				t.eq(m ~= nil, on, label .. ": só com a máquina dentro de casa")
+				if m then
+					local at = local3(plot, "Farm")
+					local frame = plot:FindFirstChild("Anchors").CFrame * CF.new(at.X, 0, at.Z)
+					local things, bodies = 0, 0
+					for _, child in m:GetChildren() do
+						if child.Name == "Body" then
+							bodies += 1
+							t.check(child.CanCollide and child.Anchored and math.abs(child.Transparency - hidden) < EPS, label .. ": a caixa colide, quase invisível")
+							continue
+						end
+						things += 1
+						local item = row.Items[things]
+						t.eq(child.Name, item[1], label .. ": o modelo " .. things)
+						modelParts(child, label)
+						local body, water = child:FindFirstChild("Corpo_3A3E4A"), child:FindFirstChild("Agua_46B9EB_Glass")
+						local want = CF.new(item[2], 0, item[3]) * CF.Angles(0, math.rad(item[4]), 0) * V3.new(0, item[5], item[5] / 2)
+						t.check(near(frame:ToObjectSpace(body.CFrame).Position, want), label .. ": " .. item[1] .. " no lugar e no tamanho")
+						t.check(math.abs(water.Transparency - corner.Clear.Agua) < EPS, label .. ": a água é clara")
+					end
+					t.eq(things, #row.Items, label .. ": tudo entrou")
+					t.eq(bodies, #row.Bodies, label .. ": as caixas")
+				end
+				built:Destroy()
+			end
+		end
+	end
 	for _, on in { false, true } do
 		HomeOf.On = on
 		for level = 1, Config.Farm.MaxLevel do

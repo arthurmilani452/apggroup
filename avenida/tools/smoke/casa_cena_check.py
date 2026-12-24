@@ -597,6 +597,11 @@ run("modelo", function()
 	fake("CasaDentro4", HALL)
 	fake("PedestalTrofeu", { { "Pivot", 0, 0, 0 }, { "Base_FAF8F2", 0, 1.5, 0 }, { "Vidro_Redoma_Glass", 0, 4.8, 0 } })
 	for i = 1, 3 do fake("PilhaGrana" .. i, { { "Pivot", 0, 0, 0 }, { "Notas_4AC860", 0, 0.5 * i, 0 } }) end
+	-- as luzes e o ponto de giro que as frentes do cenário põem no HomeLayout: aqui o chafariz gira em volta de um ponto a 4 de distância do meio dele
+	local spin, lit, layout = { 4, 0, -62.5, 0, 1, 0 }, {}, L :: any
+	for i = 1, 8 do lit[i] = { i, 10, -4 * i, 30, 1, 255, 200, 100 } end
+	local before = { layout.Moves, layout.Lights }
+	layout.Moves, layout.Lights = { [4] = { Gira_Agua = spin } }, { [4] = lit }
 	homes.Home1:SetAttribute("Level", 3) -- o salão guardado era o de peças: troca de nível e volta
 	atStreet(1)
 	enter(1, false, 0.55)
@@ -607,8 +612,17 @@ run("modelo", function()
 	local list, moved, blink = {}, {}, {}
 	for _, d in home.Cenario:GetDescendants() do if d:IsA("BasePart") then list[d] = { d.CFrame, d.Color } end end
 	local one, two, same, states = home.Cenario:FindFirstChild("Pisca_PistaA_FF2020_Neon", true), home.Cenario:FindFirstChild("Pisca_PistaB_2060FF_Neon", true), 0, {}
+	local water, ring, seen = nil, { math.huge, 0 }, { math.huge, -math.huge }
+	for d in list do if string.sub(d.Name, 1, 9) == "Gira_Agua" then water = water or d end end
+	local lampsOn = 0
+	for _, d in home:GetDescendants() do if d:IsA("PointLight") and d.Parent.Name == "Lamp" and d.Enabled then lampsOn += 1 end end
 	local t0 = os.clock()
 	while os.clock() - t0 < 4 do
+		if water then
+			local at = hall(1):PointToObjectSpace(water.Position)
+			local far = Vector2.new(at.X - spin[1], at.Z - spin[3]).Magnitude
+			ring[1], ring[2], seen[1], seen[2] = math.min(ring[1], far), math.max(ring[2], far), math.min(seen[1], at.X), math.max(seen[2], at.X)
+		end
 		if one.Material == two.Material then same += 1 end
 		states[one.Material.Name] = true
 		for d, row in list do
@@ -624,7 +638,8 @@ run("modelo", function()
 	local floor = home.Cenario:FindFirstChild("Piso_FFFAF2", true)
 	local front, hid = 0, 0
 	for d in list do if string.sub(d.Name, 1, 6) == "Frente" then front += 1 if d.LocalTransparencyModifier == 1 then hid += 1 end end end
-	r.modelo = { reveza = { same, states.Neon == true and states.SmoothPlastic == true }, simples = home.Cenario:GetAttribute("Simple"), mexe = names, pisca = lights, lugar = floor and { hall(1):PointToObjectSpace(floor.Position).X, hall(1):PointToObjectSpace(floor.Position).Y, hall(1):PointToObjectSpace(floor.Position).Z }, frente = { front, hid },
+	layout.Moves, layout.Lights = before[1], before[2]
+	r.modelo = { orbita = { ring[1], ring[2], seen[2] - seen[1] }, luzes = lampsOn, reveza = { same, states.Neon == true and states.SmoothPlastic == true }, simples = home.Cenario:GetAttribute("Simple"), mexe = names, pisca = lights, lugar = floor and { hall(1):PointToObjectSpace(floor.Position).X, hall(1):PointToObjectSpace(floor.Position).Y, hall(1):PointToObjectSpace(floor.Position).Z }, frente = { front, hid },
 		redoma = home.Pedestal1:FindFirstChild("Vidro_Redoma_Glass", true).Transparency, pilhas = home:FindFirstChild("PilhaGrana3") ~= nil or home:FindFirstChild("Notas_4AC860", true) ~= nil, camera = hall(1):PointToObjectSpace(camera.CFrame.Position).Z }
 	leave(1, 0.55)
 	quiet()
@@ -898,6 +913,8 @@ def judge(result):
         moving = {re.match(r"[A-Za-z]+_[A-Za-z]+", z)[0] for z in m.get("mexe") or {}}
         row({"Balanca_Lustre", "Gira_Agua", "Giraz_Roda"} <= moving and len(m.get("pisca") or []) >= 1, f"com o modelo do Blender, o que gira, balança e pisca se mexe ({sorted(moving)}, {m.get('pisca')})")
         row("simples" not in m and m.get("lugar") == [0, 10, -22] and m.get("frente", [0, 1])[0] == m["frente"][1] > 0 and m.get("camera", 0) > 0 and near(m.get("redoma"), 0.82, 0.01), f"no lugar certo, com a parede da porta sumindo para a câmera ({m.get('lugar')}, {m.get('frente')})")
+        o = m.get("orbita") or [0, 9, 0]
+        row(o[1] - o[0] < 0.05 and o[0] > 1 and o[2] > 0.3 and m.get("luzes") == 13, f"gira em volta do ponto dado no HomeLayout, e as oito luzes dele acendem, com a da entrada, a da máquina e a dos três troféus ({o}, {m.get('luzes')} luzes)")
         row(m.get("reveza") == [0, True], f"as luzes em par se revezam ({m.get('reveza')})")
     z = (r.get("mostra") or [[], []])
     u = z[0]

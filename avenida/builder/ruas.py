@@ -62,7 +62,7 @@ OUT = {1: ("bin", "planter", "hydrant"), 2: ("planter", "hydrant"), 3: ("planter
 TREES = {  # (modelo, escala)
     1: ("ArvoreRedonda", 1.0, ((1, 87.5, 25.7), (1, 126.5, 25.7), (-1, 152.5, 25.7), (-1, 219.5, 25.7))),
     2: ("Coqueiro", 1.12, ((1, 325.0, 26.8), (1, 371.0, 26.8), (-1, 312.0, 26.8))),
-    3: ("Cacto", 1.45, ((1, 472.0, 27.0), (1, 532.0, 27.0), (-1, 466.0, 27.0), (-1, 625.0, 27.0))),
+    3: ("Cacto", 1.45, ((1, 472.0, 27.0), (-1, 466.0, 27.0), (-1, 625.0, 27.0))),
 }
 TRUNK = {"ArvoreRedonda": 1.3, "Coqueiro": 1.3, "Cacto": 1.4}  # o tronco que colide, na escala 1
 BEDS = ((1, 885.0), (1, 925.0), (-1, 875.0), (-1, 955.0))  # canteiro no pé da palmeira do Bairro Nobre (o meio é o do tronco)

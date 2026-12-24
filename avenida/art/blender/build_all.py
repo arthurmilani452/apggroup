@@ -20,7 +20,7 @@ import lowpoly as lp  # noqa: E402
 SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola",
            "Malote", "Decodificador", "Travas", "Cofre", "Caixa", "Macarico", "Ventosa", "SacoAreia", "Gota", "PanoMagico", "VaraPesca", "NotaChao",
            # modelos do mapa (fase 3): peça Pivot na origem, no chão
-           "Vulcao", "Arvores", "Carros", "Rua", "Placas", "Interiores", "Itens", "Montanhas", "Casas", "Barcos", "Marcos", "Trampolim", "Praia", "CasasBase", "Natureza", "Fachadas", "Construcoes", "Portas", "Neon", "Praca", "Bases", "Esteiras", "Maquinas", "Bichinhos", "Tirolesa", "Mar", "Obras", "Sinalizacao", "DetalhesParede", "Enfeites", "DesertoPraca", "Museu",
+           "Vulcao", "Arvores", "Carros", "Rua", "Interiores", "Itens", "Montanhas", "Casas", "Barcos", "Marcos", "Trampolim", "Praia", "CasasBase", "Natureza", "Fachadas", "Construcoes", "Portas", "Neon", "Praca", "Bases", "Esteiras", "Maquinas", "Bichinhos", "Tirolesa", "Mar", "Obras", "Sinalizacao", "DetalhesParede", "Enfeites", "DesertoPraca", "Museu",
            # as entradas das zonas e o tapume do fim da avenida (letras 3D por idioma: Letras3D.py)
            "Entradas",
            # a rua de cada zona: os postes, o que cruza a avenida no alto e a peça única de cada uma

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Confere a casa por dentro (Game/Home) num servidor do Roblox de verdade (Open Cloud): a porta fechada, o ENTRAR, o salão, recolher lá dentro, a
-invasão inteira com o cofre no salão, e ninguém preso nem perdido.
+máquina de dinheiro no lugar dela, a invasão inteira com o cofre no salão, e ninguém preso nem perdido.
 
     python3 avenida/tools/smoke/casa_check.py            # confere com a casa por dentro ligada
     python3 avenida/tools/smoke/casa_check.py --antes    # confere que Config.Home.On = false volta à casa de antes
@@ -199,6 +199,25 @@ local function goIn(p, i, name)
 	return got
 end
 local function bagOnFloor(kind) for _, d in Workspace.Drops:GetChildren() do if d:GetAttribute("Kind") == kind then return d end end return nil end
+-- a máquina de dinheiro: aqui só o corpo e o lugar, com um modelo de mentira por visual (o de verdade e a tela são do maquina_casa_check)
+local ServerStorage = game:GetService("ServerStorage")
+local STAGES = Config.PlotLook.Mint.Stages
+local function machines()
+	local shelf = ServerStorage:FindFirstChild("Models3D") or Instance.new("Folder")
+	shelf.Name, shelf.Parent = "Models3D", ServerStorage
+	for n in STAGES do
+		if not shelf:FindFirstChild("Maquina" .. n) then
+			local m, p = Instance.new("Model"), Instance.new("Part")
+			m.Name, p.Name = "Maquina" .. n, "Body"
+			p.Anchored, p.CanCollide, p.Size, p.CFrame = true, false, Vector3.new(2, 2, 2), CFrame.new(0, 1, 0)
+			m.WorldPivot = CFrame.identity
+			p.Parent, m.Parent = m, shelf
+		end
+	end
+end
+local function mintOf(i) return builtOf(i) and builtOf(i):FindFirstChild("Mint") end
+local function mintBodies(i) local list = {} for _, d in mintOf(i):GetChildren() do if d.Name == "Body" and d:IsA("BasePart") then table.insert(list, d) end end return list end
+local function mintStage(i) for _, d in mintOf(i):GetChildren() do if d:GetAttribute("Stage") then return d:GetAttribute("Stage"), d end end return nil end
 local function isFront(v) return math.abs(v[1]) <= C.Side + 0.1 and math.abs(v[3] - (Inv.EjectOut - 2)) < 0.2 end -- a porta fica em z = -2
 
 local ok, err = pcall(function()
@@ -309,6 +328,51 @@ ON = r"""
 		table.insert(r.levels, { model:GetAttribute("Level"), (rootOf(ana).Position - before).Magnitude < 60 and inside(ana, a), way,
 			vaultPrompt(a, "Prompt") ~= nil and vaultPrompt(a, "StealPrompt") ~= nil and doorPrompt(a, "EnterPrompt") ~= nil and doorPrompt(a, "DecoderPrompt") ~= nil })
 	end
+
+	-- 5b) a máquina de dinheiro: uma só, no salão, do tamanho de lá, com o corpo sólido. Quem está no lugar quando ela troca sai para a frente dela, e
+	-- quem está atrás consegue sair andando
+	machines()
+	d.Stats = d.Stats or {}
+	d.Stats.Delivered = 1e6
+	d.House, d.Farm, d.MintLook = 1, 1, 0
+	Plots.Rebuild(ana)
+	r.mint, r.mintAt = {}, {}
+	for n, look in STAGES do
+		local boxes = R.Machine(look.Bodies)
+		pivot(ana, hallOf(a) * CFrame.new((boxes[1][1] + boxes[1][2]) / 2, standing(ana), (boxes[1][5] + boxes[1][6]) / 2))
+		if n <= Config.Farm.MaxLevel then
+			d.Farm = n
+			Plots.Rebuild(ana)
+		else
+			d.MintLook = n -- só a cara: não refaz o terreno
+			Plots.SkinMint(ana)
+		end
+		local v = at(ana, hallOf(a))
+		local out = v[1] < boxes[1][1] - 1 and math.abs(v[2] - standing(ana)) < 0.2 and inside(ana, a)
+		-- o corpo: as caixas do Config no lugar do contrato, sólidas, e nada mais dela segura ninguém
+		local good, bodies = 0, mintBodies(a)
+		for _, part in bodies do
+			local rel = hallOf(a):ToObjectSpace(part.CFrame)
+			local size = (rel - rel.Position):VectorToWorldSpace(part.Size)
+			for _, b in boxes do
+				if math.abs(rel.X - (b[1] + b[2]) / 2) + math.abs(rel.Z - (b[5] + b[6]) / 2) < 0.02 and math.abs(math.abs(size.X) - (b[2] - b[1])) < 0.02
+					and math.abs(math.abs(size.Z) - (b[6] - b[5])) < 0.02 and math.abs(rel.Y - b[4] / 2) < 0.02 and part.CanCollide and part.Anchored then good += 1 end
+			end
+		end
+		local stage, clone = mintStage(a)
+		local rel = hallOf(a):ToObjectSpace(clone:GetPivot())
+		table.insert(r.mintAt, (rel.Position - Vector3.new(L.Machine.X, 0, L.Machine.Z)).Magnitude < 0.02 and math.abs(clone:GetScale() - L.Machine.Scale) < 0.001)
+		local way = walk(ana, hallOf(a), { 8, -17 }) or walk(ana, hallOf(a), { 8, -29 }) or "livre"
+		pivot(ana, hallOf(a) * CFrame.new(24.9, standing(ana), -30)) -- atrás dela, no fundo da faixa: volta pela frente
+		local back = walk(ana, hallOf(a), { 8, -30.4 }) or "livre"
+		table.insert(r.mint, { stage == n, out, #bodies == #boxes and good == #boxes, way, back })
+		pivot(ana, hallOf(a) * CFrame.new(0, standing(ana), -5))
+	end
+	local mints = 0
+	for _, x in builtOf(a):GetDescendants() do if x.Name == "Mint" then mints += 1 end end
+	r.mintOne = { mints, mintOf(a):GetAttribute("Scale"), mintOf(a):GetAttribute("Level"), builtOf(a):FindFirstChild("FarmMachine1") == nil }
+	d.Farm, d.MintLook = 1, 0
+	Plots.Rebuild(ana)
 
 	-- 6) sai andando para o vão da porta: na frente da casa, olhando a rua, com o chão embaixo, em qualquer casa
 	r.out = {}
@@ -502,6 +566,12 @@ OFF = r"""
 	local v = baseOf(a):PointToObjectSpace(vault.Position)
 	r.old = { v.Y < 5, math.abs(v.Z + 14) < 0.1, vault.Transparency < 1 or built:FindFirstChild("Cofre") ~= nil, doorPrompt(a, "EnterPrompt") == nil, doorPrompt(a, "RaidPrompt") == nil,
 		doorPrompt(a, "DecoderPrompt") ~= nil, vaultPrompt(a, "Prompt") ~= nil, PhysicsService:CollisionGroupsAreCollidable(Config.Plots.Groups.Owner .. a, door.CollisionGroup) }
+	machines()
+	Plots.Rebuild(ana)
+	local m = baseOf(a):PointToObjectSpace(select(2, mintStage(a)):GetPivot().Position)
+	r.mint = { m.Y < 5 and m.Z > 0, mintOf(a):GetAttribute("Scale"), #mintBodies(a) == #STAGES[1].Bodies, builtOf(a):FindFirstChild("Corner") == nil }
+	built = builtOf(a)
+	door, vault = built.Door, built.Vault
 	atDoor(ana, a)
 	r.enter = { Home.Enter(ana, a), Home.InsideOf(ana) == nil, #signals }
 	pivot(ana, baseOf(a) * CFrame.new(0, standing(ana) + 0.35, -10))
@@ -570,6 +640,7 @@ def check(result, on):
     if not on:
         row(get("halls") == [True], "desligada: nenhum salão no mapa")
         row(get("old") == [True] * 7 + [False], f"o cofre na casinha, os botões de antes e o dono atravessando a porta ({get('old')})")
+        row(get("mint") == [True, 1, True, True], f"a máquina de dinheiro no quintal, do tamanho de sempre, sem o cantinho novo no lugar dela ({get('mint')})")
         row(get("enter") == [False, True, 0], f"ninguém é levado para lugar nenhum ({get('enter')})")
         c = get("collect") or [False, 0]
         row(c[0] and c[1] >= 500, f"recolhe como antes ({c})")
@@ -607,6 +678,11 @@ def check(result, on):
         row([x[0] for x in lv] == [1, 2, 3, 4] and all(x[1] for x in lv), f"comprar a casa nova lá dentro não tira ninguém do lugar e troca o nível ({[x[:2] for x in lv]})")
         row(all(x[2] == ["livre"] * 5 for x in lv), f"nos quatro níveis se anda da porta ao cofre e à parede dos troféus ({[x[2] for x in lv]})")
         row(all(x[3] for x in lv), "e os botões voltam nas peças novas")
+        m = get("mint") or []
+        row(len(m) == 15 and all(x[0] and x[2] for x in m) and all(get("mintAt") or [False]), f"a máquina de dinheiro no lugar dela do salão, no tamanho de lá, com o corpo sólido, nos 15 visuais ({[i + 1 for i, x in enumerate(m) if not (x[0] and x[2])] or 'todos'})")
+        row(all(x[1] for x in m), f"quem está no lugar dela quando ela troca vai para a frente dela ({[i + 1 for i, x in enumerate(m) if not x[1]] or 'todos'})")
+        row(all(x[3] == x[4] == "livre" for x in m), f"dá para andar na frente e sair de trás dela ({[(i + 1, x[3], x[4]) for i, x in enumerate(m) if x[3] != 'livre' or x[4] != 'livre'] or 'livre'})")
+        row(get("mintOne") == [1, 0.76, 10, True], f"uma por base, e nenhuma no quintal ({get('mintOne')})")
         o = get("out") or []
         row(len(o) == 4 and all(x[0] == "livre" and x[1] == 1 and 0.5 <= x[2] <= 1.0 for x in o), f"andar para o vão da porta sai, uma vez só ({[x[:3] for x in o]})")
         row(all(x[3] and x[4] > 0.999 and x[6] for x in o), f"na frente da porta, olhando a rua ({[x[3:5] for x in o]})")

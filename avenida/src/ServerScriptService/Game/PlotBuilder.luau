@@ -1040,6 +1040,30 @@ local function buildMint(ctx: Ctx, farm: Vector3, data: any): boolean
 	return true
 end
 
+-- Built.Corner: o canto que a máquina deixou no quintal quando foi para dentro de casa (Look.Corner), com o jardim daquela casa
+local function buildCorner(ctx: Ctx, farm: Vector3, level: number)
+	local look = Look.Corner.Houses[level]
+	local m, frame = Instance.new("Model"), ctx.base * CFrame.new(farm)
+	m.Name = "Corner"
+	for _, item in look.Items do
+		local clone = swapModel(item[1], frame * CFrame.new(item[2], 0, item[3]) * CFrame.Angles(0, math.rad(item[4]), 0), m, false)
+		if clone and clone:IsA("Model") and item[5] ~= 1 then
+			clone:ScaleTo(item[5])
+		end
+		for label, alpha in if clone then Look.Corner.Clear else {} do
+			for _, part in labeled(clone :: Instance, label) do
+				part.Transparency = alpha
+			end
+		end
+	end
+	if #m:GetChildren() == 0 then
+		m:Destroy() -- os modelos ainda não chegaram
+		return
+	end
+	solidBoxes(m, frame, look.Bodies, 1)
+	m.Parent = ctx.built
+end
+
 -- sem o modelo da máquina grande no grupo: as máquinas pequenas de sempre
 local function buildFarm(ctx: Ctx, farm: Vector3, farmLevel: number)
 	local count = machineCount(farmLevel)
@@ -1528,6 +1552,8 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 	buildVault(ctx, vaultPos)
 	if not buildMint(ctx, farmPos, data) then
 		buildFarm(ctx, farmPos, math.floor(tonumber(data.Farm) or 1))
+	elseif Config.Home.On then
+		buildCorner(ctx, farmPos, lv)
 	end
 	buildFence(ctx, gatePos, math.floor(tonumber(data.Fence) or 0))
 	buildTreadmill(ctx, treadPos, TreadmillRules.LevelOf(data))

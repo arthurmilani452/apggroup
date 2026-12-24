@@ -34,7 +34,7 @@ def client_source(name):
     text = screens_check.client_source(name)
     if name == "ZoneLight":  # a zona é a que o teste disser
         text = "return { Start = function() end, Current = function() return _G.Tela.Zone end }"
-    if name in ("Pedestrians", "Critters"):
+    if name in ("Pedestrians", "Critters", "HomeInside", "HomeScene"):  # o salão da casa e a cena da porta são do maquina_casa_check
         text = f"return _G.Tela.{name}"
     return text
 
@@ -46,7 +46,7 @@ def wanted(name):
 def build():
     game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in GAME]
     names = [n for n in MODULES if os.path.exists(os.path.join(screens_check.CLIENT, n + ".luau"))]
-    names += [n for n in ("Pedestrians", "Critters") if n not in names]
+    names += [n for n in ("Pedestrians", "Critters", "HomeInside", "HomeScene") if n not in names]
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),
@@ -117,6 +117,8 @@ _G.Tela = {
 	Zone = 0,
 	Pedestrians = { Each = function() end },
 	Critters = { Pets = function() end },
+	HomeInside = { Frame = function() return nil end, Prepare = function() end, Show = function() return false end, Hide = function() end, Shown = function() return false end, Changed = signal() },
+	HomeScene = { Busy = function() return false end },
 }
 local slowest = 0
 RealRun.Heartbeat:Connect(function(dt)

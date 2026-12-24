@@ -1,9 +1,9 @@
 --[[
 	Hud (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	A tela fixa do jogo, sem caixas (Toy). O meio é do jogo; o lugar de cada coisa vem do Shared/HudLayout:
-	  Stats    o malote com o dinheiro e o tênis com a velocidade: no computador, no canto de baixo à esquerda; no toque, numa linha no meio de baixo
-	  Left     os desenhos que abrem as telas (Base, Golpes — o celular — e LOJA) e os pequenos (Ajustes e DANÇA; Opinião mora nos Ajustes). O "!"
-	           na Base avisa que dá para melhorar alguma coisa; no celular, que uma missão pronta espera o prêmio
+	  Stats    o malote com o dinheiro e, em cima dele, o tênis com a velocidade: no canto de baixo à esquerda (no toque, em cima do direcional)
+	  Left     os desenhos que abrem as telas, um embaixo do outro na lateral: Base, Golpes (o celular) e LOJA, com os dois pequenos do lado (Ajustes
+	           e DANÇA; Opinião mora nos Ajustes). O "!" na Base avisa que dá para melhorar alguma coisa; no celular, que uma missão pronta espera o prêmio
 	  Stamina  o fôlego: só enquanto não está cheio, em cima das armas
 	  Right    as fichas (decodificadores e peças): só um instante, quando uma muda, e perto de uma porta que pede uma
 	O canto de cima à direita (AvenidaClock, na faixa dos botões do Roblox) tem um recado por vez: o evento que está chegando (Hud.Truck,
@@ -17,7 +17,7 @@
 	  Hud.Ledge()           - (px) onde acaba a pilha do meio de baixo
 	  Hud.Place()           - põe tudo no lugar (a tela mudou de tamanho)
 	  Hud.BaseRect()        - posição e tamanho do botão Base na tela (a seta do tutorial aponta para ele)
-	  Hud.Stacked()         - os botões grandes estão um embaixo do outro (computador) ou lado a lado
+	  Hud.Stacked()         - os botões grandes estão um embaixo do outro (tela deitada) ou lado a lado
 	  Hud.CenterTop()       - onde começa o topo do meio (com o celular em pé, embaixo dos botões)
 	  Hud.SetStockHidden(b) - com o malote na mão as lojas somem do canto
 	O estoque lê Workspace.Shops.RoundEndsAt e o atributo Stock da loja contra o relógio do servidor; o fôlego, os atributos do personagem.
@@ -156,7 +156,7 @@ local function put(object: GuiObject?, at: HudLayout.Rect)
 	end
 end
 
--- o dinheiro e a velocidade: no computador, um em cima do outro; no toque, na mesma linha, os dois no meio dela
+-- a velocidade em cima e o dinheiro embaixo, no canto (no toque, menores)
 local function arrange()
 	local host, wallet, speed = stats, walletFrame, speedFrame
 	local bag, shoe, amount, value, tag = walletIcon, speedIcon, walletLabel, speedLabel, turboTag
@@ -167,28 +167,13 @@ local function arrange()
 		icon.Position, icon.Size = UDim2.new(0, box / 2, 0.5, 0), UDim2.fromOffset(size, size)
 		label.Position, label.Size = UDim2.new(0, box + 4, 0.5, 0), UDim2.fromOffset(w, letters)
 	end
-	if not UserInputService.TouchEnabled then
-		wallet.Position, wallet.Size = UDim2.fromOffset(0, L.StatsH - L.MoneyH), UDim2.fromOffset(L.W, L.MoneyH)
-		speed.Position, speed.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(L.W, L.SpeedH)
-		seat(bag, amount, L.Bag, L.Bag, L.MoneyH, L.W - L.Bag - 4)
-		local number = wide(value.Text, L.SpeedH) + 4
-		seat(shoe, value, L.Bag, L.Shoe, L.SpeedH, number)
-		tag.Position, tag.Size = UDim2.new(0, L.Bag + 4 + number + L.TurboGap, 0.5, 0), UDim2.fromOffset(wide(tag.Text, L.SpeedH - 10) + 4, L.SpeedH - 10)
-		return
-	end
-	local cash, number = wide(amount.Text, L.RowMoney) + 4, wide(value.Text, L.RowSpeed) + 4
-	local turbo = if tag.Visible then wide(tag.Text, L.RowTurbo) + 4 else 0
-	local first, second = L.RowH + 4 + cash, L.RowShoe + 4 + number + (if tag.Visible then L.TurboGap + turbo else 0)
-	-- não coube: os números encolhem um pouco, os desenhos não
-	local fit = math.min(1, (L.RowW - L.RowH - L.RowShoe - L.RowGap - 8) / (cash + number + (if tag.Visible then L.TurboGap + turbo else 0)))
-	cash, number, turbo = cash * fit, number * fit, turbo * fit
-	first, second = L.RowH + 4 + cash, L.RowShoe + 4 + number + (if tag.Visible then L.TurboGap + turbo else 0)
-	local x = (L.RowW - first - L.RowGap - second) / 2
-	wallet.Position, wallet.Size = UDim2.fromOffset(x, 0), UDim2.fromOffset(first, L.RowH)
-	speed.Position, speed.Size = UDim2.fromOffset(x + first + L.RowGap, 0), UDim2.fromOffset(second, L.RowH)
-	seat(bag, amount, L.RowH, L.RowH + 4, L.RowMoney * fit, cash)
-	seat(shoe, value, L.RowShoe, L.RowShoe, L.RowSpeed * fit, number)
-	tag.Position, tag.Size = UDim2.new(0, L.RowShoe + 4 + number + L.TurboGap, 0.5, 0), UDim2.fromOffset(turbo, L.RowTurbo * fit)
+	local Z = if UserInputService.TouchEnabled then L.Touch else L
+	wallet.Position, wallet.Size = UDim2.fromOffset(0, Z.StatsH - Z.MoneyH), UDim2.fromOffset(Z.W, Z.MoneyH)
+	speed.Position, speed.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(Z.W, Z.SpeedH)
+	seat(bag, amount, Z.Bag, Z.Bag, Z.MoneyH, Z.W - Z.Bag - 4)
+	local number, word = wide(value.Text, Z.SpeedH) + 4, Z.SpeedH - 8
+	seat(shoe, value, Z.Bag, Z.Shoe, Z.SpeedH, number)
+	tag.Position, tag.Size = UDim2.new(0, Z.Bag + 4 + number + L.TurboGap, 0.5, 0), UDim2.fromOffset(wide(tag.Text, word) + 4, word)
 end
 
 -- o recado do canto cabe na faixa do topo: na altura dela e entre os botões do Roblox e a beirada (celular em pé)
@@ -212,11 +197,12 @@ function Hud.Place()
 	put(breath, at.Breath)
 	put(tokenRow, at.Tokens)
 	for i, name in BIG do
-		menus[name].Position = if at.Stacked then UDim2.fromOffset(0, L.SmallStep + (i - 1) * L.Step) else UDim2.fromOffset((i - 1) * L.Col, 0)
+		menus[name].Position = if at.Stacked then UDim2.fromOffset(0, (i - 1) * at.Step) else UDim2.fromOffset((i - 1) * L.Col, 0)
+		menus[name].Size = UDim2.fromOffset(L.Col, (if at.Stacked then at.Step else L.Step) - 4)
 	end
 	for i, name in SMALL do
 		menus[name].Position = if at.Stacked
-			then UDim2.fromOffset((i - 1) * L.SmallStep, 0)
+			then UDim2.fromOffset(L.Col + (at.Cell - L.Small) // 2, (i - 1) * at.Step + (L.Icon - L.Small) // 2)
 			else UDim2.fromOffset((#BIG + i - 1) * L.Col + (L.Col - L.Small) // 2, (L.Icon - L.Small) // 2)
 	end
 	arrange()
@@ -232,7 +218,7 @@ end
 
 function Hud.Ledge(): number
 	local at = HudLayout.Of(Hud.Screen())
-	return if breath and breath.Visible then at.Breath.Y else at.Breath.Y + at.Breath.H
+	return at.Ledge or (if breath and breath.Visible then at.Breath.Y else at.Breath.Y + at.Breath.H)
 end
 
 function Hud.Stacked(): boolean
@@ -644,6 +630,16 @@ function Hud.BaseRect(): (Vector2?, Vector2?)
 		return button.AbsolutePosition, button.AbsoluteSize
 	end
 	return nil, nil
+end
+
+-- com os botões um embaixo do outro, os pequenos ficam ao lado da BASE: enquanto a seta do tutorial aponta para ela, eles saem da frente
+function Hud.Lead(on: boolean)
+	for _, name in SMALL do
+		local button = menus[name]
+		if button and button.Visible == on then
+			button.Visible = not on
+		end
+	end
 end
 
 function Hud.Mount(screenGui: ScreenGui)
