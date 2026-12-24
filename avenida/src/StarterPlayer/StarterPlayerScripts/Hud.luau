@@ -97,7 +97,7 @@ local lastCounts: { [string]: number } = {}
 local characterConns: { RBXScriptConnection } = {}
 local doorNear = false -- perto de uma porta que pede decodificador
 type ShopRow = { Frame: Frame, Icon: ImageLabel, Dots: Frame, Shut: TextLabel }
-type Chip = { Frame: Frame, Strip: ScreenGui, Caption: TextLabel, Timer: TextLabel, Image: ImageLabel, Line: Frame, Rows: { ShopRow } }
+type Chip = { Frame: Frame, Strip: ScreenGui, Caption: TextLabel, Timer: TextLabel, Image: ImageLabel, Rows: { ShopRow } }
 local chip: Chip? = nil
 local stockHidden = false
 local SHOP_OF_ZONE: { [number]: string } = {} -- número da zona -> id da loja (Config.Shops[id].Zone)
@@ -134,8 +134,7 @@ end
 ---------------------------------------------------------------------
 
 function Hud.Screen(dock: Vector2?): HudLayout.Screen
-	-- a tela do ScreenGui já vem sem o recorte da câmera do celular; antes de ela existir, a da câmera
-	local area = if screen and screen.AbsoluteSize.X > 0 then screen.AbsoluteSize else UI.viewport()
+	local area = UI.area(screen)
 	local size = dock or Vector2.zero
 	if not dock then
 		for _, taken in docks do
@@ -547,7 +546,7 @@ local function buildChip(root: Instance)
 	end
 	local image = UI.create("ImageLabel", { Name = "Event", LayoutOrder = 1, Size = UDim2.fromOffset(S.LineH + 4, S.LineH + 4), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Visible = false, Parent = frame })
 	chip = {
-		Frame = frame, Strip = strip, Image = image, Caption = text("Caption", 2, C.White), Rows = { shopRow(frame, "Big", 3), shopRow(frame, "Small", 4) }, Timer = text("Timer", 5, C.Action), Line = frame,
+		Frame = frame, Strip = strip, Image = image, Caption = text("Caption", 2, C.White), Rows = { shopRow(frame, "Big", 3), shopRow(frame, "Small", 4) }, Timer = text("Timer", 5, C.Action),
 	}
 	fitChip()
 	strip:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitChip)

@@ -286,6 +286,14 @@ local function round(v)
 	end
 	return v
 end
+local function answer_(all) -- a resposta: as fotos passam do que o Open Cloud devolve (4 MB), então ela vai compactada
+	local text = HttpService:JSONEncode(all)
+	local packed, small = pcall(function()
+		local Encoding = game:GetService("EncodingService")
+		return buffer.tostring(Encoding:Base64Encode(Encoding:CompressBuffer(buffer.fromstring(text), Enum.CompressionAlgorithm.Zstd)))
+	end)
+	return if packed then "zstd:" .. small else text
+end
 local function dump(o)
 	local n = { class = o.ClassName, name = o.Name, children = {} }
 	if o:IsA("GuiObject") then
@@ -330,6 +338,7 @@ local function dump(o)
 	elseif o:IsA("UITextSizeConstraint") then n.max, n.min = o.MaxTextSize, o.MinTextSize
 	elseif o:IsA("UIGradient") then
 		n.rot, n.colors, n.alphas = o.Rotation, {}, {}
+		if o.Offset ~= Vector2.zero then n.off = { o.Offset.X, o.Offset.Y } end
 		for _, k in o.Color.Keypoints do table.insert(n.colors, { k.Time, hex(k.Value) }) end
 		for _, k in o.Transparency.Keypoints do table.insert(n.alphas, { k.Time, k.Value }) end
 	elseif o:IsA("UIAspectRatioConstraint") then n.ratio = o.AspectRatio
@@ -1107,7 +1116,7 @@ r.err = if ok then false else tostring(err)
 r.kit = kit
 for _, name in { "AvenidaRouteFX", "AvenidaTutorialFX" } do local fx = Workspace:FindFirstChild(name) if fx then fx:Destroy() end end
 playerGui:Destroy() body:Destroy() map:Destroy() plots:Destroy() Client:Destroy()
-return HttpService:JSONEncode(out)
+return answer_(out)
 """
 
 # O Natal (StarterPlayerScripts/Natal), numa corrida à parte: --natal roda só esta
@@ -1448,7 +1457,7 @@ local ok, err = pcall(function()
 end)
 r.err = if ok then false else tostring(err)
 playerGui:Destroy() body:Destroy() map:Destroy() plots:Destroy() Client:Destroy()
-return HttpService:JSONEncode(out)
+return answer_(out)
 """
 
 
@@ -1585,7 +1594,7 @@ def check(result):
     row(get("tokens") == ["- - - -", "- - - 17", "3 1 - 14"], f"as fichas ficam escondidas: só a que mudou aparece um instante, e perto de uma porta que pede uma aparecem as que ele tem ({get('tokens')})")
     row(get("breath") == [False, True, False], f"o fôlego só aparece quando gasta, e some cheio ({get('breath')})")
     arms = get("arms") or {}
-    row(arms.get("robloxBar") is True and arms.get("alone") is True and arms.get("shown") is True and arms.get("row") == "Soco Chinelo TacoMadeira Estilingue PeDeCabra TacoAluminio Pistola",
+    row(arms.get("robloxBar") is True and arms.get("alone") is True and arms.get("shown") is True and arms.get("row") == "Soco Chinelo TacoMadeira PeDeCabra Estilingue TacoAluminio Pistola",
         f"a barra das armas é nossa (a do Roblox sai), some com só o punho e mostra uma por arma, na ordem da loja ({arms})")
     row(arms.get("hand") == "TACO DE MADEIRA" and arms.get("ammo") == "6", f"a arma na mão sobe, acende e diz o nome; a pistola mostra as balas ({arms.get('hand')}, {arms.get('ammo')})")
     row(arms.get("shade") is True and arms.get("ready") is True and arms.get("reload") is True, "bateu: o quadradinho escurece e clareia até dar para bater de novo; sem bala, a barrinha da recarga")

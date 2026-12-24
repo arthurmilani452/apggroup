@@ -3177,7 +3177,12 @@ def run_one(name, script, timeout):
         if logs:
             print(json.dumps(logs, ensure_ascii=False)[:4000])
         return None
-    return json.loads(results[0])
+    text = results[0]
+    if text.startswith("zstd:"):  # resposta grande: veio compactada (screens_check)
+        import base64
+        import zstandard
+        text = zstandard.ZstdDecompressor().decompress(base64.b64decode(text[5:]), max_output_size=64 << 20).decode("utf-8")
+    return json.loads(text)
 
 
 def main():
