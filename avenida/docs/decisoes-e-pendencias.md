@@ -686,8 +686,8 @@ Com a pessoa fora, o cofre enche até o limite da casa, como sempre. Depois de c
 - **Decisão N1: uma noite inteira vale 24 minutos da máquina** (nível 1, $2.880; nível 10, $197.912). O freio é um número só, `Share`. Nos níveis baixos uma noite ainda paga vários níveis de máquina: ir do 1 ao 10 custa só $35,7K.
 - **Decisão N2: o relógio nunca tira nem multiplica dinheiro.** Hora que volta para trás ou salto estranho conta zero ou, no máximo, as 8 horas. Entrar de novo sem ter salvado refaz a mesma conta, não soma outra.
 - **Decisão N3: pegar paga uma vez.** O valor sai do cofre da noite e entra na carteira na mesma alteração do perfil. O bônus de dinheiro ("Farm") vale aqui, como na máquina.
-- **Decisão N4: um cartão por vez:** a abertura, o presente do Natal, o cofre da noite e os carimbos entram na mesma fila (`CardTurn`).
-- **Decisão N5: o Caramelo, vira-lata da rua, é o vigia.** O desenho `caramelo` (`art/icones_base.py`) ainda não foi enviado ao Roblox: sem ele, o cartão mostra só o cofre.
+- **Decisão N4: um cartão por vez:** a abertura, o presente do Natal, o cofre da noite e os carimbos esperam a mesma vez (`ScreenTurn`, o das missões). Com a noite e os carimbos na fila, a noite abre primeiro.
+- **Decisão N5: o Caramelo, vira-lata da rua, é o vigia.** O desenho `vigia` (`art/icones_base.py`; o nome `caramelo` é do ícone das missões) ainda não foi enviado ao Roblox: sem ele, o cartão mostra só o cofre.
 - **Conferido no servidor do Roblox** (`noite_check.py`, 31 linhas): as contas, os relógios estranhos, 20 pedidos pagando uma vez, só-leitura e saída sem perder nada, o cartão nos seis tamanhos, a fila com o Natal e os textos em inglês.
 - **Não conferido:** ninguém ouviu os sons, nada foi visto no Studio nem num celular de verdade, e nenhum jogador passou uma noite fora.
 

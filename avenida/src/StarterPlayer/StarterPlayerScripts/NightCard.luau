@@ -1,7 +1,7 @@
 --[[
 	NightCard (ModuleScript em StarterPlayer > StarterPlayerScripts): o cartão do cofre da noite, "enquanto você roncava...". Quem vigiou foi o
 	Caramelo, o vira-lata da rua, dormindo em serviço em cima do cofre.
-	  NightCard.SetSnapshot(snapshot)  o ClientMain entrega cada State. Com Night = { Money, Away } o cartão espera a vez dele (CardTurn: nunca
+	  NightCard.SetSnapshot(snapshot)  o ClientMain entrega cada State. Com Night = { Money, Away } o cartão espera a vez dele (ScreenTurn: nunca
 	                                   por cima do título, do tutorial, de um roubo ou de outro cartão) e abre uma vez por entrada
 	A noite passa em Config.NightVault.Show segundos: a lua atravessa o céu, a máquina da pessoa cospe notas que pulam para o cofre, o tempo
 	enche o tubo, o dinheiro conta e amanhece. Aí vem o botão PEGAR. Tudo é função de um número só (0 = anoiteceu, 1 = amanheceu): com menos
@@ -19,10 +19,10 @@ local Config = require(Shared:WaitForChild("Config")) :: any
 local Locale = require(Shared:WaitForChild("Locale"))
 local MintLook = require(Shared:WaitForChild("MintLook"))
 local Rules = require(Shared:WaitForChild("NightRules"))
-local CardTurn = require(script.Parent:WaitForChild("CardTurn"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local MintPanel = require(script.Parent:WaitForChild("MintPanel"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
+local ScreenTurn = require(script.Parent:WaitForChild("ScreenTurn"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local UISound = require(script.Parent:WaitForChild("UISound"))
@@ -63,6 +63,8 @@ local TOWN = {
 	{ 0.075, 58, 74, 2, "Tank" }, { 0.2, 70, 112, 2, "Aerial" }, { 0.335, 50, 62, 1 }, { 0.44, 64, 92, 2, "Tank" }, { 0.565, 54, 70, 2, "Aerial" }, { 0.68, 74, 104, 3 }, { 0.8, 52, 66, 1 }, { 0.93, 58, 98, 2, "Tank" },
 }
 local STARS = { { 0.05, 0.12, 5 }, { 0.14, 0.3, 4 }, { 0.22, 0.08, 6 }, { 0.31, 0.42, 4 }, { 0.42, 0.05, 4 }, { 0.6, 0.07, 6 }, { 0.71, 0.36, 4 }, { 0.79, 0.1, 5 }, { 0.88, 0.27, 6 }, { 0.95, 0.09, 4 }, { 0.52, 0.45, 4 } }
+
+local WAIT = 0.25 -- s entre as espiadas de quem espera a vez
 
 local latest: any = nil
 local shown = false
@@ -161,7 +163,7 @@ local function scene(stage: Frame, machine: number): (number) -> ()
 	local safe = PanelKit.Sticker(stage, "Safe", "cofre", to, K.Safe, 9)
 	safe.AnchorPoint = Vector2.new(0.5, 1)
 	-- o vigia em cima do cofre, roncando
-	local dog = PanelKit.Sticker(stage, "Dog", "caramelo", to, K.Dog, 11)
+	local dog = PanelKit.Sticker(stage, "Dog", "vigia", to, K.Dog, 11)
 	dog.AnchorPoint = Vector2.new(0.5, 1)
 	local snores = {}
 	for i = 1, if dog.Image ~= "" then 3 else 0 do
@@ -368,9 +370,15 @@ function NightCard.SetSnapshot(snapshot: any)
 		return
 	end
 	shown = true
+	ScreenTurn.Start()
 	task.spawn(function()
-		local turn = CardTurn.Wait(1, V.Breath)
-		if not turn or type(latest.Night) ~= "table" then
+		-- a vez é a mesma das outras telas que se abrem sozinhas. Entre a última espiada e o desenho não há espera: nunca abrem duas
+		local calm = 0
+		while calm < V.Breath do
+			task.wait(WAIT)
+			calm = if ScreenTurn.Free() then calm + WAIT else 0
+		end
+		if type(latest.Night) ~= "table" then
 			return -- o dinheiro continua guardado no servidor
 		end
 		local ok, err = pcall(draw, latest)

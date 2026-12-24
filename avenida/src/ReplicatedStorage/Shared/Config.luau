@@ -870,7 +870,7 @@ Config.NightVault = {
 	MinMinutes = 20,
 	Rate = 2, -- pedidos de pegar por segundo por jogador
 	Event = "cofre_da_noite", -- Analytics: valor = quanto pegou; horas = quantas contaram
-	Breath = 1.4, -- s: a tela livre por este tempo antes de o cartão abrir (a câmera termina de assentar depois do título)
+	Breath = 1, -- s: a tela livre por este tempo antes de o cartão abrir. Menos que o cartão de carimbos (Missions, 1,5 s): com os dois na fila, a noite vem antes
 	Show = 2.6, -- s: a noite passando no cartão, até o botão
 }
 

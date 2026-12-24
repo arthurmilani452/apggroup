@@ -142,7 +142,7 @@ return HttpService:JSONEncode(out)
 SCREEN = r"""
 local ok, err = xpcall(function()
 	local Night = require(Client.NightCard)
-	local Turn = require(Client.CardTurn)
+	local Turn = require(Client.ScreenTurn)
 	local V = Config.NightVault
 	local asks, pay = 0, function() return true, 30199 end
 	_G.Tela.NightVault = { InvokeServer = function() asks += 1 return pay() end }
@@ -239,11 +239,14 @@ local ok, err = xpcall(function()
 	local pair = visit()
 	local busy = Instance.new("ScreenGui")
 	busy.Name, busy.Parent = "AvenidaCinema", playerGui
-	task.spawn(function()
-		if Turn.Wait(2, 0.2) then
-			table.insert(order, "carimbos")
-			PanelKit.Shell({ Name = "Stamps", Width = 400, Height = 300, Title = "X" })
+	task.spawn(function() -- como o cartão dos carimbos espera a vez dele (Missions): 1,5 s com a tela livre
+		local calm = 0
+		while calm < 1.5 do
+			task.wait(0.25)
+			calm = if Turn.Free() then calm + 0.25 else 0
 		end
+		table.insert(order, "carimbos")
+		PanelKit.Shell({ Name = "Stamps", Width = 400, Height = 300, Title = "X" })
 	end)
 	pair.SetSnapshot(night())
 	task.wait(0.4)
@@ -355,7 +358,7 @@ def check_screen(result):
     get = r.get
     row(not get("err"), f"tudo monta sem erro {get('err') or ''}")
     row(get("none") is True, "sem dinheiro no cofre da noite não há cartão")
-    row(get("waitsTitle") is True and get("waitsLoot") is True and get("opened") is True and 1.3 <= (get("breath") or 0) <= 2.4,
+    row(get("waitsTitle") is True and get("waitsLoot") is True and get("opened") is True and 0.7 <= (get("breath") or 0) <= 1.8,
         f"espera a cena de abertura e o malote na mão; abre {get('breath') or 0:.1f} s depois de a tela ficar livre")
     row(get("first") == ["+$0", "Plantão do Caramelo: 0min", True], f"começa do zero, sem botão ({get('first')})")
     row((get("flying") or 0) >= 1 and get("moon") is True and get("mid") not in (None, "+$0", "+$30.199"), f"a lua atravessa, as notas voam ({get('flying')} juntas) e o dinheiro conta ({get('mid')} no meio da noite)")

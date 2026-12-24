@@ -25,8 +25,8 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 
 CLIENT = os.path.join(game_check.SRC, "StarterPlayer", "StarterPlayerScripts")
-MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "MintPanel", "ShelfPanel", "RebirthPanel", "BasePanel",
-           "Wayfinder", "RouteGuide", "PhonePanel", "Hud", "StorePanel", "PartyFX", "TutorialUI", "EscapeBar", "MuseumScreen", "CardTurn", "NightCard", "Natal", "Weather")
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "PrizeWords", "ScreenTurn", "JunkShop", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "MintPanel", "ShelfPanel", "RebirthPanel", "BasePanel",
+           "Wayfinder", "RouteGuide", "PhonePanel", "Hud", "StorePanel", "PartyFX", "TutorialUI", "EscapeBar", "MuseumScreen", "NightCard", "Natal", "Weather")
 FAKES = ("Players", "GuiService", "UserInputService", "RunService", "ContextActionService", "ProximityPromptService")
 WEAPONS = ("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola")
 
@@ -61,7 +61,7 @@ def client_source(name):
         text = swap(text, "local camera = Workspace.CurrentCamera\n	if not camera then", "local camera = { CFrame = CFrame.new(0, 10, 0) }\n	if not camera then", name)
     if name == "Hud":  # a zona do jogador vem do ZoneLight (luz do mapa): aqui, sempre o Deserto
         text = swap(text, 'require(script.Parent:WaitForChild("ZoneLight"))', "{ Current = function() return 3 end }", name)
-    if name == "CardTurn":  # o alarme da base é da tela do jogador
+    if name == "ScreenTurn":  # o alarme da base é da tela do jogador
         text = swap(text, 'require(script.Parent:WaitForChild("Alarm"))', "_G.Tela.Alarm", name)
     if name == "RebirthPanel":  # quem carimba é o servidor: aqui, o do teste
         text = swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Rebirth", 20) :: any', "_G.Tela.Rebirth :: any", name)

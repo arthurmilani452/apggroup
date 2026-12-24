@@ -571,11 +571,11 @@ def cofre():
     return m
 
 
-def caramelo():
+def vigia():
     """O vigia do cofre da noite: o vira-lata caramelo (o Cachorro do Bichinhos.py, com as curvas lisas) dormindo em serviço, de quepe torto."""
     pelo, orelha, sonho = lp.rgb(222, 150, 74), lp.rgb(138, 86, 48), lp.rgb(34, 24, 40)
     farda, aba = lp.rgb(52, 74, 158), lp.rgb(28, 34, 78)
-    m = lp.Model("caramelo", limit=10**9, view=(0.62, 0.5, -1.2), sharp=math.radians(60))
+    m = lp.Model("vigia", limit=10**9, view=(0.62, 0.5, -1.2), sharp=math.radians(60))
     liso = {"segments": 32, "rings": 20}
     # o corpo esparramado, de barriga no chão, com as quatro patas para a frente
     m.sphere("Pelo", pelo, 1.0, (0, 0.82, 0.7), scale=(1.06, 0.8, 1.5), **liso)
@@ -760,7 +760,7 @@ ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "te
          "cofre": cofre, "escudo": escudo, "sirene": sirene, "caminhao": caminhao, "som": som, "setas": setas, "imagem": imagem, "calma": calma,
          "cara_1": cara(1), "cara_2": cara(2), "cara_3": cara(3), "cara_4": cara(4),
          "loja": loja, "vip": vip, "estilo": item_da_fuga(estilo, (0.2, 0.12, -1.25)), "festa": festa, "amigos": amigos,
-         "presente": presente, "noel": item_da_fuga(noel, (0.3, 0.12, -1.2)), "caramelo": caramelo}
+         "presente": presente, "noel": item_da_fuga(noel, (0.3, 0.12, -1.2)), "vigia": vigia}
 
 
 def render(model, path):
