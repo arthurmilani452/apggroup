@@ -516,7 +516,10 @@ local function title(name, opts)
 		held = holding()
 		if held then camera.CameraType = Enum.CameraType.Custom end -- como se o Roblox soltasse a câmera no meio
 		local dt = task.wait()
-		if held and holding() and camera.CameraType ~= Enum.CameraType.Scriptable then one.loose += 1 end
+		if held and holding() and camera.CameraType ~= Enum.CameraType.Scriptable then
+			dt += task.wait() -- na saída, a câmera volta ao jogador um quadro antes de a tela começar a sumir: isso é o certo e não conta
+			if holding() then one.loose += 1 end
+		end
 		quiet = if gui.Parent == nil and camera.CameraType == Enum.CameraType.Custom then quiet + dt else 0
 	end
 	one.endAt = os.clock() - began
