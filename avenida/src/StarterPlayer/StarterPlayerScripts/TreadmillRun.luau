@@ -11,7 +11,7 @@
 	  • a animação de correr do personagem (parado no mundo, o Roblox acha que ele está parado): toca a dele mesmo;
 	  • a barra embaixo da tela enquanto ele está na esteira: a velocidade de agora, bem grande, e a do próximo nível; o nome da esteira, o
 	    nível, quanto falta e qual é a próxima esteira a liberar;
-	  • a cada passo (Step.Every) sobe um "+10" com o tênis: é o que a barra encheu nesse tempo, em pontos (TreadmillLook.StepPoints);
+	  • em volta de quem corre não tem texto nenhum (pedido do dono, 24/12): o ganho é a barra enchendo;
 	  • a placa de melhorar o treino ao lado da própria esteira (só o dono vê): quanto treina agora e depois, o preço e o botão, que faz a
 	    mesma compra do painel da base; com dinheiro para comprar, um "!" pula em cima dela;
 	  • a festa de cada nível (Level): o letreiro com a velocidade nova; quando chega uma esteira nova, maior e com confete.
@@ -23,7 +23,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -71,10 +70,8 @@ local runs, runSince = 0, 0 -- quantas vezes já correu nesta visita e desde qua
 local toldAt = 0
 local track: AnimationTrack? = nil
 local trackOf: Animator? = nil
-local steppedAt = 0
 local snapshot: any = nil
 local sign: any = nil -- a BaseSign da própria esteira, com o Model dela
-local random = Random.new()
 
 local function speedText(speed: number): string
 	return Format.Number(speed, if speed % 1 == 0 then 0 else 1, "", if Locale.Language() == "pt" then "," else ".")
@@ -222,44 +219,6 @@ local function tell(on: boolean)
 	running = on
 end
 
--- um "+10" com o tênis, que pula perto do corredor e sobe
-local function pop(root: BasePart, tier: number, tone: Color3)
-	local P = S.Step
-	local side = root.CFrame.RightVector * random:NextNumber(-P.Spread, P.Spread)
-	local from = side + Vector3.new(0, random:NextNumber(P.High[1], P.High[2]), 0)
-	local tag = Instance.new("BillboardGui")
-	tag.Name = "StepPop"
-	tag.Size = UDim2.fromOffset(P.W, P.H)
-	tag.StudsOffsetWorldSpace = from
-	tag.LightInfluence = 0
-	tag.AlwaysOnTop = true
-	tag.MaxDistance = P.Far
-	tag.Adornee = root
-	local icon = Instance.new("ImageLabel")
-	icon.BackgroundTransparency = 1
-	icon.Size = UDim2.new(0, P.H, 1, 0)
-	icon.Image = AssetIds.tenis or AssetIds.esteira
-	icon.ScaleType = Enum.ScaleType.Fit
-	icon.Parent = tag
-	local label = UI.label({
-		Name = "Text", Position = UDim2.fromOffset(P.H + 4, 0), Size = UDim2.new(1, -P.H - 4, 1, 0), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = tone, StrokeThickness = 3,
-		Text = "+" .. TreadmillLook.StepPoints(TreadmillRules.Rate(tier)), Parent = tag,
-	})
-	tag.Parent = root
-	local out = TweenInfo.new(P.Life * 0.4, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, P.Life * 0.6)
-	local stroke = label:FindFirstChildOfClass("UIStroke")
-	TweenService:Create(label, out, { TextTransparency = 1 }):Play()
-	TweenService:Create(icon, out, { ImageTransparency = 1 }):Play()
-	if stroke then
-		TweenService:Create(stroke, out, { Transparency = 1 }):Play()
-	end
-	if not UI.lessMotion() then
-		UI.popIn(label)
-		TweenService:Create(tag, TweenInfo.new(P.Life, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { StudsOffsetWorldSpace = from + Vector3.new(0, P.Rise, 0) }):Play()
-	end
-	task.delay(P.Life + 0.05, tag.Destroy, tag)
-end
-
 local function dropSign()
 	if sign then
 		sign.Drop()
@@ -275,12 +234,14 @@ local function paintSign()
 	local tier = if type(snapshot) == "table" then TreadmillRules.TierOf(snapshot) else tonumber(s.Model:GetAttribute("Tier")) or 1
 	local price = TreadmillRules.TierPrice(tier + 1)
 	local now = TreadmillLook.StepPoints(TreadmillRules.Rate(tier))
+	local can = price ~= nil and type(snapshot) == "table" and PurchaseRules.Validate(snapshot, "Treadmill", nil) == true
 	s.Paint(
 		Locale.T(if price then "TREAD_SIGN" else "TREAD_SIGN_MAX"),
 		if price then Locale.T("TREAD_SIGN_GAIN", { now = now, next = TreadmillLook.StepPoints(TreadmillRules.Rate(tier + 1)) }) else Locale.T("TREAD_STEP", { n = now }),
 		if price then PanelKit.Money(price) else nil,
-		price ~= nil and type(snapshot) == "table" and PurchaseRules.Validate(snapshot, "Treadmill", nil) == true
+		can
 	)
+	s.Alert.Enabled = can and not running -- correndo, nada escrito no ar em volta dele: o botão verde já chama
 end
 
 -- a placa ao lado da própria esteira; some e volta com a base
@@ -486,14 +447,12 @@ local function step(dt: number)
 		local tile = arrows.TileSize.X.Offset
 		arrows.Position = UDim2.fromOffset(-tile + (os.clock() * humanoid.WalkSpeed * B.Belt) % tile, 0)
 	end
+	local changed = on ~= running
 	tell(on)
-	animate(character, humanoid, on)
-	if on and not toX and os.clock() - steppedAt >= S.Step.Every then
-		steppedAt = os.clock()
-		if TreadmillRules.Need(tonumber(m:GetAttribute("Level")) or 0) then -- no último nível a barra não enche mais
-			pop(root, tonumber(m:GetAttribute("Tier")) or 1, C.Action)
-		end
+	if changed then
+		paintSign()
 	end
+	animate(character, humanoid, on)
 end
 
 function TreadmillRun.Start(screen: ScreenGui)

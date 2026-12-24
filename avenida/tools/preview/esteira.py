@@ -40,6 +40,18 @@ def cross(a, b):
     return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 
 
+def looking(at, eye, up=(0, 1, 0)):
+    """O quadro em `at` com o +Z virado para `eye`."""
+    z = [e - a for e, a in zip(eye, at)]
+    n = math.sqrt(sum(v * v for v in z)) or 1
+    z = [v / n for v in z]
+    x = cross(up, z)
+    n = math.sqrt(sum(v * v for v in x)) or 1
+    x = [v / n for v in x]
+    y = cross(z, x)
+    return [*at, x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]]
+
+
 def pieces(cf, rows, k=1.0):
     out = []
     for p in rows:
@@ -47,16 +59,16 @@ def pieces(cf, rows, k=1.0):
         size = [v * k for v in p["Size"]]
         at = mul(cf, place(x * k, y * k, z * k, rx, ry, rz))
         shape = SHAPES[p["Shape"]]
-        out.append(part(shape, at, size, hexed(p["Color"]), "SmoothPlastic", radius=0.03 if shape == 5 else 0))
+        out.append(part(shape, at, size, hexed(p["Color"]), "Neon" if p.get("Neon") else "SmoothPlastic", radius=0.03 if shape == 5 else 0))
     return out
 
 
-def text(cf, glyphs):
-    """As letras de balão: cada uma um pouco torta, em arco."""
-    out, k = [], glyphs["Scale"]
-    for n, g in enumerate(glyphs["Glyphs"]):
-        at = mul(cf, place(g["X"] * k, 0.12 * math.sin(n * 1.3 + 1), 0, 0, 0, 5 * math.sin(n * 1.9 + 0.6)))
-        out += pieces(at, g["Back"], k) + pieces(at, g["Front"], k)
+def text(cf, sign, board, k):
+    """As letras no placar: cada uma um pouco torta."""
+    out, size = [], sign["fit"] * k
+    for n, g in enumerate(sign["glyphs"]):
+        at = mul(cf, place((sign["x"] + g["X"] * sign["fit"]) * k, 0.05 * math.sin(n * 1.3 + 1) - sign["tall"] / 2 * size, 0, 0, 0, 3 * math.sin((n + 1) * 1.9 + 0.6)))
+        out += pieces(at, g["Rows"], size)
     return out
 
 
@@ -135,7 +147,7 @@ def main(args):
             missed = [h for h in hits if h["result"] == "Miss" and h["thing"] in ("Cone", "Chinelo", "Banana", "Caramelo", "Boleto") and 0 <= ask["t"] - h["at"] < 0.95]
             if missed:
                 pose.update(clip="BeltTrip", t=ask["t"] - missed[-1]["at"])
-            if row.get("word") and ask["t"] > row["last"]:
+            if ask["t"] > row["last"] + 0.35 and row["perfect"]:
                 pose.update(clip="Escaped", t=min(1.3, ask["t"] - row["last"] - 0.35))
             poses.append(pose)
         rows = []
@@ -180,29 +192,23 @@ def main(args):
             back = (math.cos(rp) * math.cos(ry), math.sin(rp), math.cos(rp) * math.sin(ry))
             focus = (view["X"], top + view["Y"], 0)
             pos, look = (mul(frame, place(*(f + b * k for f, b in zip(focus, back))))[:3] for k in (dist, 0))
-            # as letras: acima do centro na tela (o "para cima" da câmera), de frente para ela
-            above = (-math.sin(rp) * math.cos(ry), math.cos(rp), -math.sin(rp) * math.sin(ry))
-            aside = cross(above, back)
-            lights = []  # a luz do jogo: na frente das letras ou em cima da lona
-            for key in ("word", "digit"):
-                if row.get(key) and not ask["run"]:
-                    here = mul(frame, place(*(m + u * row[key]["Rise"] + r * row[key]["Right"] + b * V["Near"] for m, u, r, b in zip(focus, above, aside, back))))[:3]
-                    z_ = [p - h for p, h in zip(pos, here)]
-                    n = math.sqrt(sum(v * v for v in z_))
-                    z_ = [v / n for v in z_]
-                    up = [a - b for a, b in zip(mul(frame, place(*above))[:3], mul(frame, place(0, 0, 0))[:3])]
-                    x_ = cross(up, z_)
-                    n = math.sqrt(sum(v * v for v in x_))
-                    x_ = [v / n for v in x_]
-                    y_ = cross(z_, x_)
-                    face = [*here, x_[0], y_[0], z_[0], x_[1], y_[1], z_[1], x_[2], y_[2], z_[2]]
-                    parts += text(face, row[key])
-                    L = V["Lamp"]
-                    if not lights and "--sem-luz" not in options:
-                        lights.append([*mul(face, place(0, L["Up"], L["Ahead"]))[:3], int(hexed(L["Color"]), 16), L["Range"], L["Bright"]])
-            L = V["Lamp"]
-            if not lights and not ask["run"] and "--sem-luz" not in options:
-                lights.append([*mul(frame, place(L["Over"][0], L["Over"][1], L["Over"][2] * side))[:3], int(hexed(L["Color"]), 16), L["Wide"], L["Bright"]])
+            lights = []
+            if not ask["run"]:  # o placar no poste, de frente para a câmera, e a luz do jogo em cima da lona
+                board, B, L = row["board"], V["Board"], V["Lamp"]
+                k = board["k"]
+                P0, X = B["Post"], [mul(frame, place(*axis))[:3] for axis in ((0, 0, 0), (1, 0, 0))]
+                foot, bend, here = (mul(frame, place(x, top + y, z))[:3] for x, y, z in ((P0[0], -0.2, -P0[1] * side), (P0[0], board["at"][1] - 0.6, -P0[1] * side), (*board["at"], 0)))
+                parts += pieces(looking(here, pos), board["plate"], k)
+                parts += pieces(looking(here, pos), board["bulbs"], k)
+                for sign in board["texts"]:
+                    parts += text(looking(here, pos), sign, board, k)
+                behind = mul(looking(here, pos), place(0, 0, -0.45 * k))[:3]
+                for low, high_, up in ((foot, bend, [v - u for u, v in zip(*X)]), (bend, behind, (0, 1, 0))):
+                    pipe = mul(looking([(p + q) / 2 for p, q in zip(low, high_)], high_, up), place(0, 0, 0, 0, 90))
+                    parts.append(part(SHAPES["Cylinder"], pipe, (math.dist(low, high_), P0[2], P0[2]), hexed(B["Frame"]), "SmoothPlastic", 0))
+                parts.append(part(SHAPES["Ball"], place(*bend), [P0[2] * 1.25] * 3, hexed(B["Frame"]), "SmoothPlastic", 0))
+                if "--sem-luz" not in options:
+                    lights.append([*mul(frame, place(L["Over"][0], L["Over"][1], L["Over"][2] * side))[:3], int(hexed(L["Color"]), 16), L["Range"], L["Bright"]])
             rows.append(dict(name=a.replace(":", "_"), pos=pos, look=look, fov=fov, roll=0, parts=parts, swaps=swaps, lights=lights, cones=[], spots=[]))
         cut, path = os.path.join(tmp, "mapa.json"), os.path.join(tmp, "quadros.json")
         with open(cut, "w", encoding="utf-8") as f:

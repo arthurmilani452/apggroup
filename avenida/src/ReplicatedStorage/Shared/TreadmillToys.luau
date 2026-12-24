@@ -4,8 +4,10 @@
 	listas de peças: a tela (TreadmillGames) e a prévia fora do Roblox (tools/preview/esteira) montam as mesmas.
 	Uma peça = { Shape = "Ball" | "Block" | "Cylinder" (o cilindro corre no X), Size = { x, y, z }, At = { x, y, z, rx, ry, rz } (graus),
 	Color = { r, g, b }, Neon = true? }. Tudo olha para o +Z, com o pé (ou o meio) na origem.
-	  Toys.Text(text, look): Glyphs     as letras, uma tabela por letra: { Front = peças, Back = peças do contorno, X = o meio dela }; look = { Tall, Fat,
-	                                    Gap, Back }. Letra que não existe vira espaço. Glyphs.Width = a largura inteira
+	  Toys.Text(text, look): Glyphs     as letras, uma tabela por letra: { Rows = peças, X = o meio dela }; look = { Tall, Fat, Gap, Color }. Letra que não
+	                                    existe vira espaço. Glyphs.Width = a largura inteira
+	  Toys.Beside(word, digit, space): (number, number)   o meio de cada um, no placar, com a palavra e o número lado a lado (as larguras deles)
+	  Toys.Board(look): (peças, peças)  o placar (Config.FX.TreadmillPlay.Board): a placa com a moldura de cano, e as lâmpadas, em volta e na ordem
 	  Toys.Has(text): boolean           dá para escrever isso em balão?
 	  Toys.Rows(thing): peças           a coisa em peças: o boleto (1,8 x 2,9 studs, com código de barras, cara feia e pés), a moeda de pé (1,1 stud) e,
 	                                    enquanto o modelo do Blender não chega na tela, uma versão simples das outras
@@ -21,7 +23,7 @@ local Config = require(script.Parent.Config)
 local Toys = {}
 
 export type Piece = { Shape: string, Size: { number }, At: { number }, Color: { number }, Neon: boolean? }
-export type Glyph = { Front: { Piece }, Back: { Piece }, X: number }
+export type Glyph = { Rows: { Piece }, X: number }
 
 Toys.Models = {
 	Cone = { Model = "Cone", Scale = 0.8, Lift = 0 },
@@ -40,6 +42,17 @@ local LETTERS: { [string]: { { { number } } } } = {
 		{ { 0, 0.88 }, { 0.14, 0.98 }, { 0.32, 1 }, { 0.52, 0.92 }, { 0.58, 0.76 }, { 0.48, 0.6 }, { 0.26, 0.54 } },
 		{ { 0.26, 0.54 }, { 0.5, 0.47 }, { 0.62, 0.27 }, { 0.53, 0.08 }, { 0.31, 0 }, { 0.12, 0.03 }, { 0, 0.14 } },
 	},
+	["0"] = { { { 0.31, 1 }, { 0.1, 0.9 }, { 0, 0.68 }, { 0, 0.32 }, { 0.1, 0.1 }, { 0.31, 0 }, { 0.52, 0.1 }, { 0.62, 0.32 }, { 0.62, 0.68 }, { 0.52, 0.9 }, { 0.31, 1 } } },
+	["4"] = { { { 0.46, 0 }, { 0.46, 1 }, { 0, 0.3 }, { 0.64, 0.3 } } },
+	["5"] = { { { 0.55, 1 }, { 0.08, 1 }, { 0.04, 0.56 }, { 0.3, 0.63 }, { 0.53, 0.53 }, { 0.62, 0.31 }, { 0.53, 0.08 }, { 0.3, 0 }, { 0.1, 0.03 }, { 0, 0.13 } } },
+	["6"] = { { { 0.48, 1 }, { 0.2, 0.8 }, { 0.04, 0.52 }, { 0, 0.3 }, { 0.1, 0.08 }, { 0.31, 0 }, { 0.52, 0.08 }, { 0.62, 0.3 }, { 0.52, 0.51 }, { 0.31, 0.58 }, { 0.08, 0.47 } } },
+	["7"] = { { { 0, 1 }, { 0.6, 1 }, { 0.2, 0 } } },
+	["8"] = {
+		{ { 0.31, 0.55 }, { 0.11, 0.64 }, { 0.06, 0.8 }, { 0.14, 0.95 }, { 0.31, 1 }, { 0.48, 0.95 }, { 0.56, 0.8 }, { 0.51, 0.64 }, { 0.31, 0.55 } },
+		{ { 0.31, 0.55 }, { 0.08, 0.43 }, { 0, 0.25 }, { 0.1, 0.06 }, { 0.31, 0 }, { 0.52, 0.06 }, { 0.62, 0.25 }, { 0.54, 0.43 }, { 0.31, 0.55 } },
+	},
+	["9"] = { { { 0.14, 0 }, { 0.42, 0.2 }, { 0.58, 0.48 }, { 0.62, 0.7 }, { 0.52, 0.92 }, { 0.31, 1 }, { 0.1, 0.92 }, { 0, 0.7 }, { 0.1, 0.49 }, { 0.31, 0.42 }, { 0.54, 0.53 } } },
+	["/"] = { { { 0, 0 }, { 0.42, 1 } } },
 	["!"] = { { { 0, 1 }, { 0, 0.36 } }, { { 0, 0 } } },
 	A = { { { 0, 0 }, { 0.32, 1 }, { 0.64, 0 } }, { { 0.12, 0.33 }, { 0.52, 0.33 } } },
 	B = { { { 0, 0 }, { 0, 1 }, { 0.33, 1 }, { 0.51, 0.91 }, { 0.53, 0.73 }, { 0.4, 0.57 }, { 0, 0.54 } }, { { 0.4, 0.55 }, { 0.6, 0.4 }, { 0.6, 0.16 }, { 0.42, 0 }, { 0, 0 } } },
@@ -70,14 +83,14 @@ local function widthOf(letter: { { { number } } }?): number
 end
 
 -- um traço vira um cano por pedaço e uma bola em cada ponta
-local function tubes(out: { Piece }, stroke: { { number } }, tall: number, fat: number, z: number, x0: number, color: { number })
+local function tubes(out: { Piece }, stroke: { { number } }, tall: number, fat: number, x0: number, color: { number })
 	for n, p in stroke do
 		local x, y = x0 + p[1] * tall, p[2] * tall
-		table.insert(out, { Shape = "Ball", Size = { fat, fat, fat }, At = { x, y, z, 0, 0, 0 }, Color = color })
+		table.insert(out, { Shape = "Ball", Size = { fat, fat, fat }, At = { x, y, 0, 0, 0, 0 }, Color = color })
 		local q = stroke[n + 1]
 		if q then
 			local dx, dy = (q[1] - p[1]) * tall, (q[2] - p[2]) * tall
-			table.insert(out, { Shape = "Cylinder", Size = { math.sqrt(dx * dx + dy * dy), fat, fat }, At = { x + dx / 2, y + dy / 2, z, 0, 0, math.deg(math.atan2(dy, dx)) }, Color = color })
+			table.insert(out, { Shape = "Cylinder", Size = { math.sqrt(dx * dx + dy * dy), fat, fat }, At = { x + dx / 2, y + dy / 2, 0, 0, 0, math.deg(math.atan2(dy, dx)) }, Color = color })
 		end
 	end
 end
@@ -94,7 +107,6 @@ end
 function Toys.Text(text: string, look: any): { Width: number, Glyphs: { Glyph } }
 	local tall, fat = look.Tall, look.Fat
 	local gap = look.Gap or fat
-	local front, back = look.Color or { 255, 255, 255 }, look.Edge or { 0, 0, 0 }
 	local width = -gap
 	for letter in string.gmatch(text, ".") do
 		width += widthOf(LETTERS[letter]) * tall + fat + gap
@@ -104,15 +116,41 @@ function Toys.Text(text: string, look: any): { Width: number, Glyphs: { Glyph } 
 	for letter in string.gmatch(text, ".") do
 		local shape = LETTERS[letter]
 		local w = widthOf(shape) * tall
-		local glyph: Glyph = { Front = {}, Back = {}, X = x + w / 2 }
+		local glyph: Glyph = { Rows = {}, X = x + w / 2 }
 		for _, stroke in shape or {} do
-			tubes(glyph.Front, stroke, tall, fat, 0, -w / 2, front)
-			tubes(glyph.Back, stroke, tall, fat + look.Back * 2, -(fat / 2 + look.Back * 0.6), -w / 2, back)
+			tubes(glyph.Rows, stroke, tall, fat, -w / 2, look.Color or { 255, 255, 255 })
 		end
 		table.insert(glyphs, glyph)
 		x += w + fat + gap
 	end
 	return { Width = width, Glyphs = glyphs }
+end
+
+function Toys.Beside(word: number, digit: number, space: number): (number, number)
+	return -(space + digit) / 2, (word + space) / 2
+end
+
+function Toys.Board(look: any): ({ Piece }, { Piece })
+	local rim, w, h, z = look.Rim, look.W - look.Rim, look.H - look.Rim, -0.12
+	local plate: { Piece } = { { Shape = "Block", Size = { w, h, look.Thick }, At = { 0, 0, z - look.Thick / 2, 0, 0, 0 }, Color = look.Color } }
+	local bulbs: { Piece } = {}
+	for _, k in { -1, 1 } do
+		table.insert(plate, { Shape = "Cylinder", Size = { w, rim, rim }, At = { 0, k * h / 2, z, 0, 0, 0 }, Color = look.Frame })
+		table.insert(plate, { Shape = "Cylinder", Size = { h, rim, rim }, At = { k * w / 2, 0, z, 0, 0, 90 }, Color = look.Frame })
+		for _, j in { -1, 1 } do
+			table.insert(plate, { Shape = "Ball", Size = { rim, rim, rim }, At = { k * w / 2, j * h / 2, z, 0, 0, 0 }, Color = look.Frame })
+		end
+	end
+	for side = 1, 4 do -- em cima, à direita, embaixo, à esquerda
+		local flat = side % 2 == 1
+		local count, turn = look.Bulbs[if flat then 1 else 2], if side <= 2 then 1 else -1
+		for i = 1, count do
+			local along = ((i - 0.5) / count - 0.5) * turn
+			local x, y = if flat then along * w else turn * w / 2, if flat then turn * h / 2 else -along * h
+			table.insert(bulbs, { Shape = "Ball", Size = { look.Bulb, look.Bulb, look.Bulb }, At = { x, y, z + rim * 0.45, 0, 0, 0 }, Color = look.On, Neon = true })
+		end
+	end
+	return plate, bulbs
 end
 
 local PAPER, INK, RED, BLUE, GREY = { 250, 250, 246 }, { 32, 30, 46 }, { 232, 50, 52 }, { 44, 110, 226 }, { 178, 184, 200 }

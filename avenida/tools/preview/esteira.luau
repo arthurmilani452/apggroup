@@ -4,7 +4,7 @@
 	  lune run avenida/tools/preview/esteira entrada.json saida.json     (rode da pasta do repositório)
 	entrada: [ { kind = "Hop" | "Catch", seed, t, lang = "pt" | "en", play = "certo" | "nada", screen = { W, H, toque } }, ... ]  (t = segundos desde
 	o começo do jogo; screen = a tela, em pixels: o que mora embaixo nela empurra a câmera, HudLayout)
-	saída: { fixos, quadros = [ { things = [ { model, scale, lift, at } | { pieces, at } ], word, digit, press = o último toque, lane, ... } ] }, tudo no
+	saída: { fixos, quadros = [ { things = [ { model, scale, lift, at } | { pieces, at } ], board = o placar, press = o último toque, lane, ... } ] }, tudo no
 	frame da esteira
 ]]
 local fs = require("@lune/fs")
@@ -70,17 +70,35 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 		end
 	end
 	row.near = near
-	local words = WORDS[ask.lang or "pt"]
-	local count = Play.Count(t)
-	if count then
-		local look = table.clone(V.Digit)
-		look.Color, look.Edge = V.Digit.Colors[count], V.Word.Edge
-		row.digit = Toys.Text(tostring(count), look)
+	-- o placar: a palavra com o 3, 2, 1 do lado, a conta dos acertos, ou PERFEITO!
+	local words, count = WORDS[ask.lang or "pt"], Play.Count(t)
+	local function write(text: string, spec: any, tone: any, x: number)
+		local look = table.clone(spec)
+		look.Color = tone
+		local shape = Toys.Text(text, look)
+		table.insert(row.board.texts, { x = x, fit = math.min(1, V.Board.Room / shape.Width), tall = spec.Tall, glyphs = shape.Glyphs })
 	end
-	if t < P.Beat * 3 + 0.3 then
-		row.word = Toys.Text(words[ask.kind], V.Word)
-	elseif t > game.Last + 0.35 and ask.play ~= "nada" then
-		row.word = Toys.Text(words.Perfect, V.Word)
+	local plate, bulbs = Toys.Board(V.Board)
+	row.board = { plate = plate, bulbs = bulbs, texts = {} }
+	local good = 0
+	for _, hit in row.hits do
+		good += if hit.result == "Hit" then 1 else 0
+	end
+	local perfect = t > game.Last + 0.35 and good >= game.Good
+	row.perfect = perfect
+	for n, bulb in bulbs do
+		bulb.Color = if (n + math.floor(t * V.Board.Pace)) % 2 == 0 then (if perfect then V.Board.Good else V.Board.On) else (if perfect then V.Board.On else V.Board.Off)
+	end
+	if t < P.Beat * 3 then
+		local at, beside = Toys.Beside(Toys.Text(words[ask.kind], V.Word).Width, Toys.Text("3", V.Digit).Width, V.Digit.Space)
+		write(words[ask.kind], V.Word, V.Word.Color, at)
+		if count then
+			write(tostring(count), V.Digit, V.Digit.Colors[count], beside)
+		end
+	elseif perfect then
+		write(words.Perfect, V.Word, V.Word.Color, 0)
+	else
+		write(good .. "/" .. game.Good, V.Score, V.Score.Color, 0)
 	end
 	local w, h, touch = ask.screen[1], ask.screen[2], ask.screen[3]
 	local S, BAR = Config.UI.Scale, Config.FX.Treadmill.Bar
@@ -88,12 +106,9 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 		W = w, H = h, Touch = touch, Scale = math.clamp(math.min(w / S.RefW, h / S.RefH), S.Min, S.Max), Inset = Config.UI.TopInset, Menu = 3, Small = 2, Dock = BAR.H, DockW = BAR.W,
 	}).Breath
 	row.view, row.runX = Play.View(ask.kind, ask.far or 12.5, ask.look or 1, w / h, (pile.Y + pile.H) / h), game.RunX
-	for key, spec in { word = V.Word, digit = V.Digit } :: { [string]: any } do
-		local sign = row[key]
-		if sign then
-			sign.Scale, sign.Rise, sign.Right = Play.Fit(sign.Width, row.view.Far - V.Near, row.view.Fov, w / h, spec.Under, if key == "digit" and row.view.Aside then row.word.Width else nil)
-		end
-	end
+	local spot = Play.Spot(ask.kind, w / h).Board
+	local _, depth = Play.Height(row.view, spot[1], spot[2], 0)
+	row.board.at, row.board.k = spot, Play.Fit(V.Board.W, depth, row.view.Fov, w / h)
 	table.insert(out, row)
 end
 fs.writeFile(process.args[2], serde.encode("json", { fixos = { V = V, P = { Hop = P.Hop, Catch = P.Catch, Beat = P.Beat }, Belt = Config.PlotLook.Treadmill.Belt }, quadros = out }))

@@ -180,8 +180,7 @@ return function(t)
 				end
 			end
 		end
-		local tight, loose = Play.View(kind, 12.5, 1, 2.16, 0.72), Play.View(kind, 12.5, 1, 16 / 9, 0.82)
-		t.check(tight.Aside == (kind == "Hop") and not loose.Aside and Play.View(kind, 12.5, 1, 16 / 9).Y == V.Camera[kind].Y, "o 3, 2, 1 vai para o lado só quando a cabeça chega nele")
+		t.check(Play.View(kind, 12.5, 1, 16 / 9).Y == V.Camera[kind].Y, "sem nada embaixo, a câmera não desce")
 		t.check(Play.View(kind, V.Camera.Far + 1, 1, 1.7) == nil and Play.View(kind, 0.5, 1, 1.7) == nil, "de longe ou em primeira pessoa, nada muda")
 	end
 
@@ -195,42 +194,77 @@ return function(t)
 		end
 	end
 
-	-- as letras: tudo que se escreve em 3D tem desenho, nos dois idiomas, e cabe na tela deitada e em pé
+	-- o placar: tudo que se escreve nele tem desenho, nos dois idiomas, e cabe entre a moldura; a palavra e o 3, 2, 1 lado a lado, sem se encostar
 	local Toys = t.require("ReplicatedStorage/Shared/TreadmillToys")
 	local Strings = t.require("ReplicatedStorage/Shared/Strings")
-	local HALF = V.Word.Tall + V.Word.Fat
+	local B = V.Board
+	local function span(shape, fat: number, x: number, fit: number): (number, number)
+		local left, right = math.huge, -math.huge
+		for _, glyph in shape.Glyphs do
+			t.check(#glyph.Rows > 0, "letra vazia")
+			for _, piece in glyph.Rows do
+				left, right = math.min(left, x + (glyph.X + piece.At[1] - fat / 2) * fit), math.max(right, x + (glyph.X + piece.At[1] + fat / 2) * fit)
+			end
+		end
+		return left, right
+	end
+	t.check(B.Room <= B.W - 2 * B.Rim and V.Word.Tall + V.Word.Fat < B.H - 2 * B.Rim + 0.05 and V.Score.Tall + V.Score.Fat < B.H - 2 * B.Rim + 0.05, "as letras entram na moldura")
+	local three = Toys.Text("3", V.Digit)
 	for _, lang in { "pt", "en" } do
 		for _, key in { "TREAD_PLAY_HOP", "TREAD_PLAY_CATCH", "TREAD_PLAY_PERFECT" } do
 			local word = Strings[lang][key]
 			t.check(Toys.Has(word), "sem letra para " .. word)
 			local shape = Toys.Text(word, V.Word)
-			t.check(#shape.Glyphs == #word and shape.Width > HALF, word)
-			local left, right = math.huge, -math.huge
-			for _, glyph in shape.Glyphs do
-				t.check(#glyph.Front > 0 and #glyph.Front == #glyph.Back, "letra vazia em " .. word)
-				for _, piece in glyph.Front do
-					left, right = math.min(left, glyph.X + piece.At[1] - V.Word.Fat / 2), math.max(right, glyph.X + piece.At[1] + V.Word.Fat / 2)
-				end
-			end
+			t.check(#shape.Glyphs == #word, word)
+			local left, right = span(shape, V.Word.Fat, 0, 1)
 			t.check(math.abs(left + right) < 0.02 and math.abs(right - left - shape.Width) < 0.02, word .. " não está no meio")
-			for _, case in { { 16 / 9, 56 }, { 2.16, 54 }, { 0.46, 66 }, { 4 / 3, 70 } } do
-				local depth = 12.5 - V.Near
-				local half = math.tan(math.rad(case[2]) / 2) * depth
-				local k, rise = Play.Fit(shape.Width, depth, case[2], case[1])
-				t.check(k > 0.2 and k <= 1 and shape.Width * k <= half * 2 * case[1] * V.Edge + 1e-6, word .. " não cabe de lado")
-				t.check(rise + (V.Word.Tall + V.Word.Fat / 2) * k <= half * V.Edge + 1e-6 and rise > 0, word .. " sai por cima")
-				-- o número fica embaixo da palavra, sem encostar nela; ou do lado, na mesma linha, e cabe na tela deitada
-				t.check(V.Digit.Under * k > (V.Digit.Tall + V.Digit.Fat / 2 + V.Word.Fat / 2) * k, "o número encosta na palavra")
-				local three = Toys.Text("3", V.Digit).Width
-				local under, drop, right = Play.Fit(three, depth, case[2], case[1], V.Digit.Under)
-				t.check(right == 0 and drop < rise and under == 1, "o número embaixo")
-				local size, foot, along = Play.Fit(three, depth, case[2], case[1], V.Digit.Under, shape.Width)
-				t.check(along - three * size / 2 > shape.Width / 2 and math.abs(foot - rise) < 0.7, "o número do lado")
-				t.check(case[1] < 2 or key == "TREAD_PLAY_PERFECT" or along + three * size / 2 <= half * case[1] * V.Edge, "o número sai pelo lado")
+			t.check(math.min(1, B.Room / shape.Width) * V.Word.Tall > 0.85, word .. " fica miúda")
+			if key ~= "TREAD_PLAY_PERFECT" then
+				local at, beside = Toys.Beside(shape.Width, three.Width, V.Digit.Space)
+				local a, b = span(shape, V.Word.Fat, at, 1)
+				local c, d = span(three, V.Digit.Fat, beside, 1)
+				t.check(a >= -B.Room / 2 - 0.02 and d <= B.Room / 2 + 0.02 and math.abs(a + d) < 0.02 and c - b > 0.3, `{word} 3: não cabe no placar ({a} a {b}, {c} a {d})`)
 			end
 		end
 	end
-	t.check(Toys.Has("321") and not Toys.Has("ÇÃO") and not Toys.Has(""), "Has")
+	for good = 1, 24 do
+		for hits = 0, good do
+			local score = hits .. "/" .. good
+			t.check(Toys.Has(score) and Toys.Text(score, V.Score).Width <= B.Room, "a conta não cabe: " .. score)
+		end
+	end
+	t.check(Toys.Has("0123456789/") and not Toys.Has("ÇÃO") and not Toys.Has(""), "Has")
+	local plate, bulbs = Toys.Board(B)
+	t.check(#plate == 9 and #bulbs == 2 * (B.Bulbs[1] + B.Bulbs[2]), "a placa e as lâmpadas")
+	for n, bulb in bulbs do -- na ordem, em volta: cada uma perto da outra
+		local after = bulbs[n % #bulbs + 1]
+		t.check(math.abs(math.abs(bulb.At[1]) - (B.W - B.Rim) / 2) < 1e-6 or math.abs(math.abs(bulb.At[2]) - (B.H - B.Rim) / 2) < 1e-6, "lâmpada fora da moldura")
+		t.check(math.sqrt((bulb.At[1] - after.At[1]) ^ 2 + (bulb.At[2] - after.At[2]) ^ 2) < 1.4, "as lâmpadas correm em volta")
+	end
+
+	-- onde ele fica na tela, dos dois lados e no celular: inteiro, sem tapar a cabeça de quem corre nem o lugar de onde as coisas saem
+	for _, kind in { "Hop", "Catch" } do
+		for _, case in { { 2.16, 0.82 }, { 2.16, 0.72 }, { 16 / 9, 0.82 }, { 4 / 3, 0.82 }, { 0.46, 0.8 } } do
+			for _, far in { 12.5, 16 } do
+				local aspect = case[1]
+				local view = Play.View(kind, far, 1, aspect, case[2])
+				local spot = Play.Spot(kind, aspect).Board
+				local at, depth = Play.Height(view, spot[1], spot[2], 0)
+				local lens = 2 * depth * math.tan(math.rad(view.Fov) / 2)
+				local k = Play.Fit(B.W, depth, view.Fov, aspect)
+				local high, wide = B.H * k / lens / 2, B.W * k / lens / aspect / 2
+				local x = 0.5 + (spot[1] - view.X) * math.sin(math.rad(view.Yaw)) / (lens * aspect)
+				local name = `{kind} {aspect} {case[2]} {far}`
+				-- girado para a câmera, a ponta dele não entra no painel (os enfeites ficam do -4 para a frente)
+				t.check(spot[1] - B.W * k / 2 * math.sin(math.rad(view.Yaw)) > -4 and spot[2] - B.H / 2 > 4.3, name .. ": o placar entra no painel")
+				t.check(k > 0.8 and at - high > 0.02 and x - wide > 0.02 and x + wide < 0.98, name .. ": o placar sai da tela")
+				local head, near_ = Play.Height(view, V.RunX[kind], V.Tall, 0)
+				local side = 0.5 + (V.RunX[kind] - view.X) * math.sin(math.rad(view.Yaw)) / (2 * near_ * math.tan(math.rad(view.Fov) / 2) * aspect)
+				t.check(at + high < head or x + wide < side - 0.02, name .. ": o placar tapa a cabeça dele")
+				t.check(1.2 * V.Word.Tall / lens > 0.05, name .. ": letra miúda")
+			end
+		end
+	end
 
 	-- as coisas: todas têm modelo ou peças, nada entra na lona no caminho e o caramelo fica deitado quietinho
 	local made: { [string]: boolean } = {}
