@@ -524,6 +524,10 @@ task.spawn(function() ok, err = pcall(function()
 		local value = c.Upgrade:FindFirstChildOfClass("TextLabel")
 		r.baseCards[k] = { c.Badge.Level.Text, c.Next.Text, value.Text, c.Upgrade:GetAttribute("State") or "green" }
 	end
+	do -- o que a janela da máquina tem de dizer sai do Config.Farm, que muda de preço
+		local F, up = require(Shared.Formulas), rich.Farm + 1
+		r.farmWant = { tostring(rich.Farm), "+" .. PanelKit.Money(F.FarmIncome(up)) .. "/S", PanelKit.Money(F.FarmCost(up)), if rich.Wallet >= F.FarmCost(up) then "green" else "gray" }
+	end
 	r.baseVault = math.floor(find("Track").Room.Fill.Size.X.Scale * 1000 + 0.5)
 	do -- a compra passa pelo mesmo caminho das outras; no último nível não há o que comprar; sem dinheiro, o botão diz quanto falta
 		settle(Config.UI.Motion.BuyQuiet + 0.1)
@@ -1558,7 +1562,7 @@ def check(result):
     row(get("hidden") == "", f"a arma escolhida aparece na lista, em pé e deitado (escondida em: {get('hidden') or 'nenhum'})")
     row(get("base") is True and get("narrowRow") == 204, f"a Base abre com o topo novo; com o celular em pé os ganchos ficam três por linha em todas as abas ({get('narrowRow')})")
     cards = get("baseCards") or {}
-    row(cards.get("House") == ["2", "3 VAGAS", "$60K", "gray"] and cards.get("Farm") == ["3", "+$8/S", "$1K", "green"] and get("baseVault") == 63,
+    row(cards.get("House") == ["2", "3 VAGAS", "$60K", "gray"] and cards.get("Farm") == get("farmWant") and get("baseVault") == 63,
         f"cinco janelas na Base, com o nível, o que o próximo dá e o preço (verde só se dá para comprar) ({cards}, cofre {get('baseVault')})")
     row(get("baseBuy") == "Farm" and get("baseTop") == ["MÁX", "4 VAGAS", "gray"] and get("baseTall") == [True, True], f"o cartão compra pelo mesmo caminho; no último nível diz MÁX; em pé, dois por linha ({get('baseBuy')}, {get('baseTop')}, {get('baseTall')})")
     row(get("faces") == "cara_1 cara_2 cara_3 cara_3 cara_4" and len(set(get("says") or [])) == 5, f"na Opinião o ladrãozinho muda de cara e de fala em cada nota ({get('faces')})")
