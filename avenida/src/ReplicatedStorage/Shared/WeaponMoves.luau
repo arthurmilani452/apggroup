@@ -16,9 +16,13 @@
 	  Root, RF, LF      só com ele parado: o corpo abaixa ou avança { x, y, z, px, py, pz } e cada pé pisa em { x, z, altura, ponta do pé em graus }
 	Coisa que não aparece em nenhum quadro não é mexida: continua com a animação do Roblox (o braço esquerdo balança sozinho ao andar).
 
-	  • WeaponMoves.Kits[arma]       { Draw, Hold, Run, Strikes, Guard?, Hurt } (nomes de movimentos) e as medidas da arma
+	Os laços (segurar, andar, guarda) vêm do WeaponKits, nesses quadros. Sacar, bater, apanhar e o nocaute vêm prontos do Blender (WeaponClips): cada
+	junta já tem o seu giro, com poucos quadros. As respostas daqui são as mesmas para os dois.
+
+	  • WeaponMoves.Kits[arma]       { Draw, Hold, Run, Strikes, Guard?, Hurt, KO } (nomes de movimentos) e as medidas da arma
 	  • WeaponMoves.Clips            [nome] = clipe do BodyClips (as juntas de cima); o WeaponFX dá todos ao BodyClips.Add
-	  • WeaponMoves.Legs[nome]       o nome do clipe das pernas, se o movimento tem
+	  • WeaponMoves.Legs[nome]       o nome do clipe das pernas, se o movimento tem (o nocaute é um clipe só, com o corpo inteiro)
+	  • WeaponMoves.Behind[nome]     o nome do mesmo tranco para quem levou pelas costas
 	  • WeaponMoves.Grip(nome)       o clipe (junta "Grip") de como a arma fica na mão, ou nil: gira o RightGrip
 	  • WeaponMoves.At(nome, t)      a pose resolvida: { Joints, Tool?, PalmR, PalmL }, para os testes e as fotos
 	  • WeaponMoves.Path(nome, d, de, até, n)   por onde passa o ponto a d studs da mão: { { posição, velocidade } } (as fotos)
@@ -28,6 +32,8 @@
 ]]
 
 local ArmIK = require(script.Parent.ArmIK)
+local BodyClips = require(script.Parent.BodyClips)
+local WeaponClips = require(script.Parent.WeaponClips)
 local WeaponKits = require(script.Parent.WeaponKits)
 
 local WeaponMoves = {}
@@ -46,10 +52,19 @@ export type Move = {
 	Trail: { number }?, -- o rastro acende de um segundo ao outro (sem isso, em volta do Hit)
 	Sweep: { number }?, -- a arma dá a volta neste pedaço: cada um apanha quando ela passa por ele
 	Smoke: number?, -- o segundo em que sai a fumacinha do cano
-	Keys: { Key },
+	Special: boolean?, -- o terceiro golpe seguido: maior
+	Slam: boolean?, -- termina no chão: a onda abre onde bateu
+	Keys: { Key }?, -- os quadros por conta (WeaponKits)...
+	Whole: boolean?, -- o nocaute: o corpo inteiro num clipe só, com as pernas
+	Joints: { [string]: string }?, -- ...ou as juntas prontas do Blender (WeaponClips), com o pião (Turn) e a borracha (Pull)
+	Turn: string?,
+	Pull: string?,
 }
 
-local Moves: { [string]: Move } = WeaponKits.Moves
+local Moves: { [string]: Move } = table.clone(WeaponKits.Moves) :: any
+for name, move in WeaponClips :: any do
+	Moves[name] = move
+end
 WeaponMoves.Moves = Moves
 WeaponMoves.Kits = WeaponKits.Kits
 
@@ -93,6 +108,20 @@ type Point = { t: number, ease: string, v: { any } }
 type Track = { Point }
 
 local CHANNELS = { "Waist", "Neck", "R", "L", "Re", "Le", "Aim", "Face", "Spin", "Slip", "Turn", "Root", "RF", "LF", "Lw", "Pull" }
+-- "milésimos números|milésimos números": uma junta pronta do Blender, com o tempo já em segundos
+local function parse(text: string): { { number } }
+	local rows = {}
+	for part in string.gmatch(text, "[^|]+") do
+		local row = {}
+		for n in string.gmatch(part, "%S+") do
+			table.insert(row, tonumber(n) :: number)
+		end
+		row[1] /= 1000
+		table.insert(rows, row)
+	end
+	return rows
+end
+
 local tracksOf: { [string]: { [string]: Track } } = {}
 
 local function tracks(name: string): { [string]: Track }
@@ -101,7 +130,7 @@ local function tracks(name: string): { [string]: Track }
 		return out
 	end
 	out = {}
-	for _, key in Moves[name].Keys do
+	for _, key in Moves[name].Keys or {} do
 		for _, channel in CHANNELS do
 			local v = key[channel]
 			if v ~= nil then
@@ -110,6 +139,13 @@ local function tracks(name: string): { [string]: Track }
 				table.insert(list, { t = key.T, ease = key.Ease or "InOut", v = if type(v) == "table" then v else { v } })
 			end
 		end
+	end
+	for channel, text in { Turn = Moves[name].Turn, Pull = Moves[name].Pull } :: { [string]: string } do
+		local list = {}
+		for i, row in parse(text) do
+			list[i] = { t = row[1], ease = "Linear", v = { row[2] } }
+		end
+		out[channel] = list
 	end
 	tracksOf[name] = out
 	return out
@@ -238,9 +274,45 @@ local function rest(name: string, t: number): CFrame
 	return cf
 end
 
+-- o mesmo para os que vêm do Blender: as juntas já estão prontas, falta só seguir o braço até a arma
+local function ready(name: string, t: number): Pose
+	local joints: { [string]: CFrame } = {}
+	local function read(clip: any)
+		for joint, v in BodyClips.Sample(clip, t) do
+			joints[joint] = CFrame.new(v[4], v[5], v[6]) * CFrame.Angles(v[1], v[2], v[3])
+		end
+	end
+	read(WeaponMoves.Clips[name])
+	if WeaponMoves.Legs[name] then
+		read(WeaponMoves.Clips[WeaponMoves.Legs[name]])
+	end
+	local none = CFrame.new()
+	local torso = CFrame.new(0, -0.5995, 0) * (joints.Waist or none) * CFrame.new(0, 0.849, 0)
+	local pose: Pose = { Joints = joints, Turn = angles({ 0, (sample(tracks(name).Turn, t) or { 0 })[1], 0 }), Far = {} }
+	for side, word in { [1] = "Right", [-1] = "Left" } do
+		local fore = torso * CFrame.new(side * SHOULDER.X, SHOULDER.Y, 0) * (joints[word .. "Shoulder"] or none) * CFrame.new(side * UPPER.X, UPPER.Y, 0) * (joints[word .. "Elbow"] or none)
+		if side < 0 then
+			pose.PalmL = fore * LOWER
+			continue
+		end
+		pose.PalmR = fore * LOWER
+		local clip = WeaponMoves.Grip(name)
+		if clip then
+			local v = BodyClips.Sample(clip, t).Grip
+			local grip = CFrame.new(v[4], v[5], v[6]) * CFrame.Angles(v[1], v[2], v[3])
+			local hand = CFrame.new(fore * (LOWER + Vector3.new(0, WRIST, 0))) * fore.Rotation * (joints.RightWrist or none) * CFrame.new(0, -WRIST, 0)
+			pose.Grip, pose.Tool = grip, hand * GRIP * grip
+		end
+	end
+	return pose
+end
+
 -- o corpo no segundo t do movimento. Tool, PalmR e PalmL são no quadro da raiz, sem o Root (que só entra com ele parado)
 function WeaponMoves.At(name: string, t: number): Pose
 	local move = Moves[name]
+	if move.Joints then
+		return ready(name, t)
+	end
 	local list = tracks(name)
 	local loop = if move.Looped then move.Length else nil
 	local kit = WeaponMoves.Kits[move.Weapon or ""]
@@ -389,8 +461,9 @@ local baked: { [string]: Baked } = {}
 local function times(move: Move): { number }
 	local step = if move.Looped then COARSE else FINE
 	local out = { 0 }
-	for i = 2, #move.Keys do
-		local from, to = move.Keys[i - 1].T, move.Keys[i].T
+	local keys = move.Keys :: { Key }
+	for i = 2, #keys do
+		local from, to = keys[i - 1].T, keys[i].T
 		local count = math.max(1, math.floor((to - from) / step + 0.5))
 		for k = 1, count do
 			table.insert(out, if k == count then to else from + (to - from) * k / count)
@@ -406,6 +479,19 @@ local function bake(name: string): Baked
 	end
 	local move = Moves[name]
 	local out: Baked = { Upper = {}, Legs = {}, Grip = {} }
+	if move.Joints then
+		for joint, text in move.Joints do
+			local list: { Key } = if joint == "Grip" then out.Grip :: { Key } elseif LEG[joint] and not move.Whole then out.Legs else out.Upper
+			for _, row in parse(text) do
+				table.insert(list, { T = row[1], Ease = "Linear", Pose = { [joint] = { row[2], row[3], row[4], row[5], row[6], row[7] } } })
+			end
+		end
+		for _, row in if move.Turn then parse(move.Turn) else {} do -- correndo, o pião gira o corpo com as pernas do Roblox
+			table.insert(out.Upper, { T = row[1], Ease = "Linear", Pose = { Root = { 0, row[2], 0, 0, 0, 0 } } })
+		end
+		baked[name] = out
+		return out
+	end
 	local last: { [string]: { number } } = {}
 	local turning = tracks(name).Turn ~= nil
 	for _, t in times(move) do
@@ -558,8 +644,22 @@ end
 -- Os clipes
 ---------------------------------------------------------------------
 
+-- quem leva pelas costas é jogado para a frente: o tranco de frente, virado
+local function behind(name: string): { Key }
+	local out = {}
+	for i, key in bake(name).Upper do
+		local pose = {}
+		for joint, v in key.Pose do
+			pose[joint] = if joint == "Waist" or joint == "Neck" then { -v[1], v[2], v[3] } else v
+		end
+		out[i] = { T = key.T, Ease = key.Ease, Pose = pose }
+	end
+	return out
+end
+
 WeaponMoves.Clips = {} :: { [string]: any }
 WeaponMoves.Legs = {} :: { [string]: string }
+WeaponMoves.Behind = {} :: { [string]: string }
 for name, move in Moves do
 	local function clip(part: string): any
 		return {
@@ -576,9 +676,17 @@ for name, move in Moves do
 	end
 	WeaponMoves.Clips[name] = clip("Upper")
 	local list = tracks(name)
-	if list.Root or list.RF or list.LF then
+	if if move.Joints then move.Joints.Root ~= nil and not move.Whole else (list.Root or list.RF or list.LF) ~= nil then
 		WeaponMoves.Clips[name .. "Legs"] = clip("Legs")
 		WeaponMoves.Legs[name] = name .. "Legs"
+	end
+	if move.Joints and not move.Weapon and not move.Whole then
+		local back = clip("Upper")
+		back.Make = function(): { Key }
+			return behind(name)
+		end
+		WeaponMoves.Clips[name .. "Behind"] = back
+		WeaponMoves.Behind[name] = name .. "Behind"
 	end
 end
 
