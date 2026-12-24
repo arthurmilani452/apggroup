@@ -34636,6 +34636,773 @@
   "script": "Fantasias.py"
  },
  {
+  "name": "CasaDentro4",
+  "triangles": 19420,
+  "limit": 20000,
+  "parts": [
+   "Arbusto_2E8A58",
+   "Avenida_28223C",
+   "Balanca_Lustre_E8F2FF",
+   "Balanca_Lustre_FAF8F2",
+   "Balanca_Lustre_FFC83E",
+   "Balanca_Lustre_FFD680_Neon",
+   "Barrado_282E7A",
+   "Barrado_FFC83E",
+   "Bico_FF7A24",
+   "Bigode_4A2C22",
+   "Borda_CEF8BE",
+   "Ceu_1C1643_Neon",
+   "Ceu_281A53_Neon",
+   "Ceu_361E60_Neon",
+   "Ceu_4B2065_Neon",
+   "Ceu_612364_Neon",
+   "Ceu_762762_Neon",
+   "Ceu_8F325D_Neon",
+   "Ceu_A63C57_Neon",
+   "Ceu_B54C51_Neon",
+   "Ceu_C4604A_Neon",
+   "Chinelo_2C7AE8",
+   "Cinta_FFECAA",
+   "Cloche_D6DCE8",
+   "Cortina_CC1C32",
+   "Cupula_583A9C",
+   "Cupula_CE5CA0",
+   "Cupula_FFAA8C",
+   "Entrada_D6C2A8",
+   "EstatuaOrelha_CE8E22",
+   "Estrela_FFF0D6_Neon",
+   "Faixa_46DCFF_Neon",
+   "Faixa_A06EFF_Neon",
+   "Faixa_FF50BE_Neon",
+   "Faixa_FFC846_Neon",
+   "Farol_FFEEB4_Neon",
+   "Folha_2C9660",
+   "Folha_46B870",
+   "Frente_Almofada_CC1C32",
+   "Frente_Batente_FFC83E",
+   "Frente_Cabelo_CECEDC",
+   "Frente_Chinelo_2C7AE8",
+   "Frente_Cornija_FAF8F2",
+   "Frente_Friso_FFC83E",
+   "Frente_Lambri_D6C2A8",
+   "Frente_Lente_FAF8F2",
+   "Frente_Oculos_24202E",
+   "Frente_Parede_FFEC96",
+   "Frente_Parede_FFFAF2",
+   "Frente_Pastel_FFCE6E",
+   "Frente_Porta_8E0E2C",
+   "Frente_Raio_46A8A0",
+   "Frente_Recheio_EC9A30",
+   "Frente_Rosto_EEB284",
+   "Frente_Tela_227A80",
+   "Frente_Tela_8E54B2",
+   "Frente_Tira_FAF8F2",
+   "Frente_Vestido_FA7EA0",
+   "Gira_Agua_5CCEF6_Neon",
+   "Giraz_Roda_78E6FF_Neon",
+   "Giraz_Roda_FF5AAA_Neon",
+   "Giraz_Roda_FFD65A_Neon",
+   "Gramado_26684A",
+   "Janela_96ECFF_Neon",
+   "Janela_FFBA54_Neon",
+   "Janela_FFDE82_Neon",
+   "Lago_5CCEF6_Neon",
+   "Lava_FF7828_Neon",
+   "Losango_ECDECA",
+   "Lua_702A64_Neon",
+   "Lua_883A62_Neon",
+   "Lua_B0805C_Neon",
+   "Lua_CEA070_Neon",
+   "Luz_Arandela1_FFD680_Neon",
+   "Luz_Arandela2_FFD680_Neon",
+   "Luz_Arandela3_FFD680_Neon",
+   "Luz_Escada1_FFD680_Neon",
+   "Luz_Escada2_FFD680_Neon",
+   "Luz_Lustre_FFD680_Neon",
+   "Maco_4AC860",
+   "Mascara_24202E",
+   "Meio_FFB43C_Neon",
+   "Montinho_228E46",
+   "Morro_162830_Neon",
+   "Morro_1E203E_Neon",
+   "Morro_2A204A_Neon",
+   "Morro_3A2252_Neon",
+   "Morro_502456_Neon",
+   "Morro_6C2C58_Neon",
+   "PalcoAro_FFD680_Neon",
+   "Palco_FAF8F2",
+   "Palmito_60BE68",
+   "Pastel_F0A83E",
+   "Patinho_FFD628",
+   "PeRoda_463278",
+   "Pisca_Estrela_FFFFFF_Neon",
+   "Pisca_Farol_FF4660_Neon",
+   "Piso_FFFAF2",
+   "Pivot",
+   "Predio_2C3E74_Neon",
+   "Predio_382E74_Neon",
+   "Predio_5C3070_Neon",
+   "Predio_803258_Neon",
+   "Predio_8E4246_Neon",
+   "Raio_FFEC96",
+   "Rosto_F0B482",
+   "Taca_C4E260",
+   "TapeteBanho_E8F2FF",
+   "Tapete_8E0E2C",
+   "Tapete_E23038",
+   "Telefone_284ABE",
+   "Torre_302860",
+   "Tronco_E8D6C8",
+   "Vidro_Brilho_FAF8F2_Glass",
+   "Visor_78F0AA_Neon",
+   "Vulcao_462452"
+  ],
+  "part_centers": {
+   "Arbusto_2E8A58": [
+    0.0,
+    -1.0,
+    -56.795
+   ],
+   "Avenida_28223C": [
+    -1.596,
+    4.689,
+    -84.054
+   ],
+   "Balanca_Lustre_E8F2FF": [
+    0.0,
+    13.44,
+    -19.0
+   ],
+   "Balanca_Lustre_FAF8F2": [
+    -0.174,
+    15.75,
+    -19.0
+   ],
+   "Balanca_Lustre_FFC83E": [
+    -0.104,
+    18.875,
+    -18.976
+   ],
+   "Balanca_Lustre_FFD680_Neon": [
+    -0.177,
+    16.625,
+    -19.0
+   ],
+   "Barrado_282E7A": [
+    0.0,
+    10.03,
+    -22.0
+   ],
+   "Barrado_FFC83E": [
+    0.0,
+    10.113,
+    -31.516
+   ],
+   "Bico_FF7A24": [
+    18.266,
+    5.34,
+    -15.833
+   ],
+   "Bigode_4A2C22": [
+    24.85,
+    10.94,
+    -12.7
+   ],
+   "Borda_CEF8BE": [
+    18.514,
+    1.711,
+    -15.468
+   ],
+   "Ceu_1C1643_Neon": [
+    0.0,
+    62.761,
+    -57.294
+   ],
+   "Ceu_281A53_Neon": [
+    0.0,
+    53.78,
+    -65.066
+   ],
+   "Ceu_361E60_Neon": [
+    0.0,
+    42.447,
+    -69.433
+   ],
+   "Ceu_4B2065_Neon": [
+    0.0,
+    32.444,
+    -71.703
+   ],
+   "Ceu_612364_Neon": [
+    0.0,
+    24.638,
+    -72.922
+   ],
+   "Ceu_762762_Neon": [
+    0.0,
+    18.549,
+    -73.606
+   ],
+   "Ceu_8F325D_Neon": [
+    0.0,
+    13.656,
+    -73.992
+   ],
+   "Ceu_A63C57_Neon": [
+    0.0,
+    9.519,
+    -74.21
+   ],
+   "Ceu_B54C51_Neon": [
+    0.0,
+    5.906,
+    -74.307
+   ],
+   "Ceu_C4604A_Neon": [
+    0.0,
+    0.885,
+    -74.307
+   ],
+   "Chinelo_2C7AE8": [
+    15.376,
+    0.262,
+    -15.511
+   ],
+   "Cinta_FFECAA": [
+    19.376,
+    3.803,
+    -16.265
+   ],
+   "Cloche_D6DCE8": [
+    18.406,
+    3.857,
+    -36.05
+   ],
+   "Cortina_CC1C32": [
+    2.778,
+    9.6,
+    -26.475
+   ],
+   "Cupula_583A9C": [
+    0.0,
+    24.85,
+    -19.0
+   ],
+   "Cupula_CE5CA0": [
+    0.0,
+    23.8,
+    -19.0
+   ],
+   "Cupula_FFAA8C": [
+    0.0,
+    22.15,
+    -19.0
+   ],
+   "Entrada_D6C2A8": [
+    0.0,
+    0.8,
+    -19.8
+   ],
+   "EstatuaOrelha_CE8E22": [
+    14.56,
+    7.95,
+    -24.279
+   ],
+   "Estrela_FFF0D6_Neon": [
+    -1.384,
+    44.008,
+    -74.604
+   ],
+   "Faixa_46DCFF_Neon": [
+    -8.157,
+    13.757,
+    -85.952
+   ],
+   "Faixa_A06EFF_Neon": [
+    35.242,
+    15.148,
+    -87.52
+   ],
+   "Faixa_FF50BE_Neon": [
+    -4.865,
+    12.605,
+    -87.03
+   ],
+   "Faixa_FFC846_Neon": [
+    39.401,
+    7.771,
+    -74.783
+   ],
+   "Farol_FFEEB4_Neon": [
+    -0.109,
+    4.809,
+    -84.175
+   ],
+   "Folha_2C9660": [
+    1.097,
+    15.864,
+    -59.419
+   ],
+   "Folha_46B870": [
+    -0.87,
+    15.871,
+    -59.253
+   ],
+   "Frente_Almofada_CC1C32": [
+    15.1,
+    8.4,
+    -0.64
+   ],
+   "Frente_Batente_FFC83E": [
+    0.0,
+    6.1,
+    -0.3
+   ],
+   "Frente_Cabelo_CECEDC": [
+    -14.3,
+    12.225,
+    -0.6
+   ],
+   "Frente_Chinelo_2C7AE8": [
+    -18.4,
+    12.5,
+    -0.9
+   ],
+   "Frente_Cornija_FAF8F2": [
+    0.0,
+    19.1,
+    -0.3
+   ],
+   "Frente_Friso_FFC83E": [
+    0.0,
+    9.2,
+    -0.186
+   ],
+   "Frente_Lambri_D6C2A8": [
+    0.0,
+    1.5,
+    -0.22
+   ],
+   "Frente_Lente_FAF8F2": [
+    -14.3,
+    11.55,
+    -1.04
+   ],
+   "Frente_Oculos_24202E": [
+    -14.3,
+    11.767,
+    -1.025
+   ],
+   "Frente_Parede_FFEC96": [
+    0.0,
+    4.25,
+    0.5
+   ],
+   "Frente_Parede_FFFAF2": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "Frente_Pastel_FFCE6E": [
+    15.1,
+    10.498,
+    -0.75
+   ],
+   "Frente_Porta_8E0E2C": [
+    0.0,
+    4.2,
+    0.69
+   ],
+   "Frente_Raio_46A8A0": [
+    15.1,
+    11.689,
+    -0.7
+   ],
+   "Frente_Recheio_EC9A30": [
+    15.1,
+    10.301,
+    -1.0
+   ],
+   "Frente_Rosto_EEB284": [
+    -15.611,
+    10.773,
+    -0.725
+   ],
+   "Frente_Tela_227A80": [
+    15.1,
+    10.8,
+    -0.46
+   ],
+   "Frente_Tela_8E54B2": [
+    -15.1,
+    10.8,
+    -0.46
+   ],
+   "Frente_Tira_FAF8F2": [
+    -18.38,
+    12.761,
+    -1.211
+   ],
+   "Frente_Vestido_FA7EA0": [
+    -14.3,
+    8.6,
+    -0.64
+   ],
+   "Gira_Agua_5CCEF6_Neon": [
+    0.0,
+    4.914,
+    -62.5
+   ],
+   "Giraz_Roda_78E6FF_Neon": [
+    -19.727,
+    8.538,
+    -84.446
+   ],
+   "Giraz_Roda_FF5AAA_Neon": [
+    -19.727,
+    8.538,
+    -84.446
+   ],
+   "Giraz_Roda_FFD65A_Neon": [
+    -19.727,
+    8.538,
+    -84.346
+   ],
+   "Gramado_26684A": [
+    0.0,
+    -1.4,
+    -62.8
+   ],
+   "Janela_96ECFF_Neon": [
+    -5.346,
+    4.741,
+    -79.229
+   ],
+   "Janela_FFBA54_Neon": [
+    -2.115,
+    4.8,
+    -80.156
+   ],
+   "Janela_FFDE82_Neon": [
+    -4.07,
+    4.786,
+    -83.044
+   ],
+   "Lago_5CCEF6_Neon": [
+    0.0,
+    2.265,
+    -62.5
+   ],
+   "Lava_FF7828_Neon": [
+    6.377,
+    16.649,
+    -104.169
+   ],
+   "Losango_ECDECA": [
+    0.0,
+    4.58,
+    -34.992
+   ],
+   "Lua_702A64_Neon": [
+    -1.578,
+    21.005,
+    -104.254
+   ],
+   "Lua_883A62_Neon": [
+    -1.572,
+    20.929,
+    -104.016
+   ],
+   "Lua_B0805C_Neon": [
+    -1.991,
+    20.85,
+    -103.251
+   ],
+   "Lua_CEA070_Neon": [
+    -1.558,
+    20.764,
+    -103.492
+   ],
+   "Luz_Arandela1_FFD680_Neon": [
+    -25.477,
+    9.85,
+    -6.3
+   ],
+   "Luz_Arandela2_FFD680_Neon": [
+    -25.477,
+    9.85,
+    -33.0
+   ],
+   "Luz_Arandela3_FFD680_Neon": [
+    25.477,
+    9.85,
+    -24.2
+   ],
+   "Luz_Escada1_FFD680_Neon": [
+    -9.42,
+    4.15,
+    -32.75
+   ],
+   "Luz_Escada2_FFD680_Neon": [
+    9.42,
+    4.15,
+    -32.75
+   ],
+   "Luz_Lustre_FFD680_Neon": [
+    0.0,
+    15.0,
+    -19.0
+   ],
+   "Maco_4AC860": [
+    18.585,
+    2.268,
+    -15.465
+   ],
+   "Mascara_24202E": [
+    2.842,
+    8.945,
+    -23.453
+   ],
+   "Meio_FFB43C_Neon": [
+    -1.554,
+    4.809,
+    -84.086
+   ],
+   "Montinho_228E46": [
+    19.4,
+    3.403,
+    -16.4
+   ],
+   "Morro_162830_Neon": [
+    0.0,
+    -2.373,
+    -58.499
+   ],
+   "Morro_1E203E_Neon": [
+    0.0,
+    -0.231,
+    -61.627
+   ],
+   "Morro_2A204A_Neon": [
+    0.0,
+    2.116,
+    -64.754
+   ],
+   "Morro_3A2252_Neon": [
+    0.0,
+    4.566,
+    -67.881
+   ],
+   "Morro_502456_Neon": [
+    0.0,
+    7.089,
+    -71.008
+   ],
+   "Morro_6C2C58_Neon": [
+    0.0,
+    9.67,
+    -74.136
+   ],
+   "PalcoAro_FFD680_Neon": [
+    0.0,
+    5.54,
+    -29.263
+   ],
+   "Palco_FAF8F2": [
+    0.0,
+    9.95,
+    -34.0
+   ],
+   "Palmito_60BE68": [
+    0.003,
+    15.198,
+    -59.506
+   ],
+   "Pastel_F0A83E": [
+    17.913,
+    3.816,
+    -34.894
+   ],
+   "Patinho_FFD628": [
+    18.548,
+    4.982,
+    -16.917
+   ],
+   "PeRoda_463278": [
+    -19.727,
+    5.638,
+    -84.846
+   ],
+   "Pisca_Estrela_FFFFFF_Neon": [
+    1.654,
+    42.929,
+    -83.004
+   ],
+   "Pisca_Farol_FF4660_Neon": [
+    -2.358,
+    4.809,
+    -84.467
+   ],
+   "Piso_FFFAF2": [
+    0.0,
+    10.0,
+    -22.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Predio_2C3E74_Neon": [
+    4.983,
+    3.938,
+    -83.425
+   ],
+   "Predio_382E74_Neon": [
+    -5.079,
+    6.244,
+    -86.287
+   ],
+   "Predio_5C3070_Neon": [
+    -6.925,
+    4.39,
+    -84.772
+   ],
+   "Predio_803258_Neon": [
+    -5.624,
+    6.72,
+    -81.263
+   ],
+   "Predio_8E4246_Neon": [
+    -1.414,
+    4.376,
+    -78.17
+   ],
+   "Raio_FFEC96": [
+    0.0,
+    10.515,
+    -27.7
+   ],
+   "Rosto_F0B482": [
+    25.18,
+    11.95,
+    -12.7
+   ],
+   "Taca_C4E260": [
+    19.284,
+    4.19,
+    -33.992
+   ],
+   "TapeteBanho_E8F2FF": [
+    19.171,
+    0.082,
+    -16.06
+   ],
+   "Tapete_8E0E2C": [
+    0.0,
+    8.35,
+    -21.5
+   ],
+   "Tapete_E23038": [
+    0.0,
+    8.035,
+    -21.455
+   ],
+   "Telefone_284ABE": [
+    -18.583,
+    5.3,
+    -36.411
+   ],
+   "Torre_302860": [
+    -0.753,
+    12.059,
+    -83.71
+   ],
+   "Tronco_E8D6C8": [
+    0.005,
+    6.79,
+    -59.511
+   ],
+   "Vidro_Brilho_FAF8F2_Glass": [
+    -0.921,
+    6.55,
+    -44.53
+   ],
+   "Visor_78F0AA_Neon": [
+    -18.325,
+    5.72,
+    -36.176
+   ],
+   "Vulcao_462452": [
+    6.523,
+    13.449,
+    -104.169
+   ]
+  },
+  "min": [
+   -63.873,
+   -3.5,
+   -110.668
+  ],
+  "max": [
+   63.873,
+   66.0,
+   14.0
+  ],
+  "center": [
+   0.0,
+   31.25,
+   -48.334
+  ],
+  "size": [
+   127.747,
+   69.5,
+   124.668
+  ],
+  "longest": 127.747,
+  "pivot": true,
+  "spin_axes": {
+   "Balanca_Lustre": {
+    "point": [
+     0.0,
+     25.0,
+     -19.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Gira_Agua": {
+    "point": [
+     0.0,
+     0.0,
+     -62.5
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Giraz_Roda": {
+    "point": [
+     -19.7267,
+     8.5377,
+     -84.4457
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 19994,
+  "script": "CasaDentroB.py"
+ },
+ {
   "name": "PedestalTrofeu",
   "triangles": 594,
   "limit": 700,
