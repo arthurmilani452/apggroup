@@ -76,6 +76,10 @@ function PanelKit.Full(n: number): string
 	return Format.Number(math.floor(n + 0.5), 0, if Locale.Language() == "pt" then "." else ",")
 end
 
+function PanelKit.IsOpen(): boolean
+	return current ~= nil
+end
+
 function PanelKit.CloseCurrent()
 	if current then
 		current.Close()

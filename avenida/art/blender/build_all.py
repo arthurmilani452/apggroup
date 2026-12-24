@@ -32,7 +32,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # as cinco lojinhas novas (parte D da noite): telhados e fachadas, itens, móveis
            "Lojinhas", "LojinhasItens", "LojinhasMoveis",
            # o Natal: a árvore da praça, o varal, a bengala, o boneco de neve, o Ladrão Noel e o gorro dos bichinhos
-           "Natal"]
+           "Natal",
+           # as três fantasias da loja de Robux (Shared/Costume): cada peça com a Pivot no centro do membro
+           "Fantasias"]
 
 STATS = os.path.join(lp.OUT, "models.json")
 SHEET = os.path.join(HERE, "preview.jpg")

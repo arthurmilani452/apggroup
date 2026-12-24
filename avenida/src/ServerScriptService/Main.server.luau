@@ -79,7 +79,8 @@ local function onCharacter(player: Player, character: Model)
 	if Registry.Newcomer then
 		baseSpeed = Registry.Newcomer.Speed(player, baseSpeed) -- até a primeira entrega, a do começo
 	end
-	humanoid.WalkSpeed = baseSpeed
+	local free = baseSpeed * (if Registry.Store then Registry.Store.SpeedTimes(player) else 1) -- o turbo da loja: em dobro sem o malote
+	humanoid.WalkSpeed = free
 	humanoid.UseJumpPower = true
 	humanoid.JumpPower = Config.Player.JumpPower
 	humanoid.RequiresNeck = false
@@ -92,6 +93,7 @@ local function onCharacter(player: Player, character: Model)
 	character:SetAttribute("Stamina", maxStamina)
 	character:SetAttribute("Knocked", false)
 	character:SetAttribute("Carrying", 0)
+	character:SetAttribute("FreeWalkSpeed", free)
 	character:SetAttribute("BaseWalkSpeed", baseSpeed)
 	character:SetAttribute("Plot", if plots then plots.IndexOf(player) or 0 else 0)
 	if plots then

@@ -1,0 +1,332 @@
+--[[
+	StoreOffer (ModuleScript em StarterPlayer > StarterPlayerScripts)
+	O cartão pequeno do lado direito, um por vez:
+	  • a oferta na hora certa (Shared/OfferRules): depois de uma entrega boa, na esteira e parado na própria base. Diz o que dá, por quanto
+	    tempo e o preço em Robux; fecha no X, some sozinha e tem "não mostrar hoje". Sem relógio de promoção, sem tapar o meio da tela;
+	  • o "Provando": a dança, a fantasia ou o rastro no próprio boneco, por Config.Store.Try segundos, só nesta tela.
+	Começou perseguição, pegou o malote, abriu painel ou entrou uma cena: o cartão sai na hora.
+	  StoreOffer.Start()            - liga (chamar uma vez)
+	  StoreOffer.Update(snapshot)   - recebe o State: o que foi comprado sai da frente
+	  StoreOffer.Delivered(amount)  - o malote chegou na base com esse valor
+	  StoreOffer.Try(chave)         - prova no próprio boneco, com o cartão do preço
+	  StoreOffer.Show(chave)        - mostra a oferta dessa chave agora (a conferência usa)
+	  StoreOffer.Close()
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Locale = require(Shared:WaitForChild("Locale"))
+local OfferRules = require(Shared:WaitForChild("OfferRules"))
+local Doll = require(script.Parent:WaitForChild("Doll"))
+local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
+local Skin = require(script.Parent:WaitForChild("Skin"))
+local StoreFX = require(script.Parent:WaitForChild("StoreFX"))
+local StorePanel = require(script.Parent:WaitForChild("StorePanel"))
+local Toy = require(script.Parent:WaitForChild("Toy"))
+local UI = require(script.Parent:WaitForChild("UIKit"))
+
+local StoreOffer = {}
+
+local player = Players.LocalPlayer
+local C = UI.Colors
+local L = Config.UI.Offer
+local S = Config.Store
+local O = S.Offer
+local TICK = 0.5
+local AFTER = 5 -- a oferta da entrega espera o cartão da entrega sair
+
+type Card = { Key: string, Frame: Frame, Trying: boolean, Stop: (() -> ())? }
+
+local gui: ScreenGui? = nil
+local card: Card? = nil
+local memory = OfferRules.New(os.clock())
+local due: { Moment: string, At: number }? = nil -- a hora que já veio e espera a calma
+local treadFor, homeFor = 0, 0
+local plotIndex: number? = nil
+
+local function busy(): { [string]: any }
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local camera = Workspace.CurrentCamera
+	local step = player:GetAttribute("Tutorial")
+	local function on(name: string): boolean
+		local value = character and character:GetAttribute(name)
+		return value ~= nil and value ~= false and value ~= 0
+	end
+	return {
+		Chased = player:GetAttribute("Chased") == true, Carrying = on("Carrying"), Knocked = on("Knocked"), Hidden = on("Hidden"),
+		Scene = camera ~= nil and camera.CameraType == Enum.CameraType.Scriptable, Panel = PanelKit.IsOpen(),
+		Tutorial = type(step) ~= "number" or step <= Config.Tutorial.Steps, -- ainda sem o atributo: carregando
+		Dead = not humanoid or humanoid.Health <= 0,
+	}
+end
+
+---------------------------------------------------------------------
+-- O cartão
+---------------------------------------------------------------------
+function StoreOffer.Close()
+	local old = card
+	if not old then
+		return
+	end
+	card = nil
+	if old.Stop then
+		old.Stop()
+	end
+	local frame = old.Frame
+	if UI.lessMotion() then
+		frame:Destroy()
+	else
+		local out = TweenService:Create(frame, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.new(1, frame.AbsoluteSize.X + 40, L.Y, 0) })
+		out.Completed:Once(function()
+			frame:Destroy()
+		end)
+		out:Play()
+	end
+end
+
+local ICONS = { Money = "malote", Train = "esteira", Turbo = "tenis", Party = "festa" }
+
+-- monta o cartão; `trying`: a prova (com a barrinha do tempo), em vez da oferta
+local function build(key: string, trying: string?): Card?
+	local screen = gui
+	if not screen then
+		return nil
+	end
+	StoreOffer.Close()
+	local height = if trying then L.TryH else L.H
+	local color = Color3.fromHex(Config.UI.Store.Plates[key] or Config.UI.Store.Plates.Outfits)
+	local rest = UDim2.new(1, -L.Margin, L.Y, 0)
+	local frame = UI.create("Frame", { Name = "Offer", AnchorPoint = Vector2.new(1, 0.5), Position = rest, Size = UDim2.fromOffset(L.W, height), BackgroundTransparency = 1, Active = true, Parent = screen })
+	UI.autoScale(frame)
+	local paper = UI.create("Frame", { Name = "Paper", Size = UDim2.fromScale(1, 1), BackgroundColor3 = color, ZIndex = 2, Parent = frame }, { UI.corner(18), UI.border(C.Ink, 3) })
+	Skin.When(function()
+		if paper.Parent then
+			paper.BackgroundTransparency = 1;
+			(paper:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
+			Toy.Shadow(paper, 0.55, 7)
+			Toy.Slice(paper, "Art", "cartela", { ZIndex = 2 }, 0.52, color)
+		end
+	end)
+	local function text(name: string, words: string, x: number, y: number, h: number, props: { [string]: any }): TextLabel
+		props.Name, props.Text, props.Position, props.Size, props.ZIndex, props.Parent = name, words, UDim2.fromOffset(x, y), UDim2.new(1, -x - (props.Right or 14), 0, h), 6, frame
+		props.Right = nil
+		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
+		props.StrokeThickness = 3
+		return UI.label(props)
+	end
+	local item = S.Items[key]
+	local left = 14
+	if not trying then -- o desenho, passando da quina
+		local pic = UI.create("Frame", { Name = "Picture", Position = UDim2.fromOffset(-16, 26), Size = UDim2.fromOffset(L.Pic + 8, L.Pic + 14), BackgroundTransparency = 1, ZIndex = 5, Parent = frame })
+		local look: Doll.Look? = nil
+		if key == "Kit" then
+			look = { Costume = item.Gives[1], Clip = "Dance_" .. item.Gives[3] }
+		elseif key == "Vip" then
+			look = { Clip = "VipPose" }
+		elseif S.Groups[key] then
+			look = StorePanel.LookOf(S.Groups[key][1])
+		end
+		if not look or not Doll.New(pic, look) then
+			PanelKit.Sticker(pic, "Icon", ICONS[key] or "presente", UDim2.fromScale(0.5, 0.5), L.Pic, 6, -6)
+		end
+		left = L.Pic - 4
+	end
+	local shown: string = trying or key
+	local buy: TextButton, price: TextLabel
+	local function priceNow(): string
+		return if S.Groups[key] then Locale.T("STORE_LOOK") else StorePanel.Price(key)
+	end
+	if trying then
+		text("Say", UI.upper(Locale.T("STORE_TRYING")), left, 12, 25, { Font = UI.TitleFont, TextColor3 = C.Action, Right = 44 })
+		text("Item", Locale.T("STORE_" .. shown), left, 40, 34, { Font = UI.TitleFont })
+		local note = if S.Items[shown].Type == "Trail" then "STORE_TRY_RUN" else if key ~= shown then "STORE_TRY_IN" else "STORE_ONCE"
+		text("Term", Locale.T(note, { name = Locale.T("STORE_" .. key) }), left, 75, 26, { TextColor3 = C.Paper })
+	else
+		text("Say", Locale.T("OFFER_" .. key), left, 12, 46, { Font = UI.TitleFont, TextColor3 = C.Action, TextWrapped = true, Right = 40 })
+		text("Item", Locale.T("STORE_" .. key), left, 59, 33, { Font = UI.TitleFont })
+		local tells = text("What", Locale.T("STORE_" .. key .. "_WHAT"), left, 93, 50, { TextColor3 = C.Paper, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
+		UI.create("UITextSizeConstraint", { MaxTextSize = 24, Parent = tells })
+		text("Term", Locale.T("OFFER_TERM", { term = if S.Groups[key] then Locale.T("STORE_ONCE") else StorePanel.Term(key) }), 16, 145, 25, { TextColor3 = C.White, TextXAlignment = Enum.TextXAlignment.Center, Right = 16 })
+	end
+	buy, price = UI.button({
+		Name = "Buy", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 14), Size = UDim2.new(1, -28, 0, L.ButtonH), BackgroundColor3 = C.Buy, ZIndex = 7, Parent = frame,
+	}, priceNow(), function()
+		if S.Groups[key] then
+			StoreOffer.Close()
+			StorePanel.Open(key)
+		else
+			StorePanel.Ask(buy, "Buy", key)
+		end
+	end)
+	if not S.Groups[key] then
+		StorePanel.Price(key, function()
+			if price.Parent then
+				price.Text = priceNow()
+			end
+		end)
+	end
+	-- o X é do tamanho do X dos painéis, mas o dedo tem folga em volta: fechar tem de ser fácil no celular
+	local cross = UI.button({
+		Name = "Close", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(L.Close, L.Close), BackgroundTransparency = 1, Skin = false, Radius = 99, ZIndex = 9, Parent = frame,
+	}, "X", StoreOffer.Close);
+	(cross:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
+	Skin.When(function()
+		if cross.Parent then
+			(cross:FindFirstChildOfClass("TextLabel") :: TextLabel).Visible = false
+			Toy.Image(cross, "Cross", "toy_xis", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(L.Cross, L.Cross), ScaleType = Enum.ScaleType.Fit, ZIndex = 9 })
+		end
+	end)
+	if not trying then
+		local hide = UI.bare({ Name = "Hide", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 16), Size = UDim2.fromOffset(230, 56), ZIndex = 7, Parent = frame }, Locale.T("OFFER_HIDE"), function()
+			StoreOffer.Close()
+			StorePanel.Own().Quiet = true -- o State confirma logo depois
+			StorePanel.Ask(nil, "Quiet")
+		end)
+		local words = hide:FindFirstChildOfClass("TextLabel") :: TextLabel
+		words.Font, words.TextSize, words.TextScaled = UI.Font, 24, false
+	end
+	local made: Card = { Key = key, Frame = frame, Trying = trying ~= nil, Stop = nil }
+	card = made
+	if not UI.lessMotion() then -- entra deslizando do lado, sem pulo nem barulho de susto
+		frame.Position = UDim2.new(1, L.W + 60, L.Y, 0)
+		TweenService:Create(frame, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = rest }):Play()
+	end
+	return made
+end
+
+function StoreOffer.Show(key: string)
+	local made = build(key, nil)
+	if made then
+		task.delay(O.Stay, function()
+			if card == made then
+				StoreOffer.Close()
+			end
+		end)
+	end
+end
+
+function StoreOffer.Try(key: string)
+	StoreOffer.Close()
+	local from = busy()
+	from.Tutorial, from.Panel, from.Chased = nil, nil, nil
+	local stop = if OfferRules.Calm(from) then StoreFX.Try(key) else nil
+	if not stop then
+		PanelKit.Toast("DANCE_NOT_NOW", "info")
+		return
+	end
+	local sold = OfferRules.For(S, key)
+	local made = build(sold, key)
+	if not made then
+		stop()
+		return
+	end
+	made.Stop = stop
+	-- a barrinha: quanto falta da prova
+	local track = UI.create("Frame", { Name = "Left", Position = UDim2.fromOffset(16, 108), Size = UDim2.new(1, -32, 0, 14), BackgroundColor3 = C.Ink, Skin = false, ZIndex = 5, Parent = made.Frame }, { UI.corner(7), UI.border(C.Ink, 2) })
+	local fill = UI.create("Frame", { Name = "Fill", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.Action, Skin = false, ZIndex = 6, Parent = track }, { UI.corner(7) })
+	TweenService:Create(fill, TweenInfo.new(S.Try, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(0, 1) }):Play()
+	task.delay(S.Try, function()
+		if made.Stop then
+			made.Stop = nil
+			stop()
+		end
+		task.wait(3) -- o preço fica mais um pouco para quem gostou
+		if card == made then
+			StoreOffer.Close()
+		end
+	end)
+end
+
+---------------------------------------------------------------------
+-- A hora certa
+---------------------------------------------------------------------
+local function skips(): { [string]: boolean }
+	local ends = tonumber(Workspace:GetAttribute("PartyUntil"))
+	return {
+		Turbo = player:GetAttribute("TurboLeft") ~= nil or player:GetAttribute("Turbo") ~= nil,
+		Party = #Players:GetPlayers() < 3 or ends ~= nil and ends > Workspace:GetServerTimeNow(), -- festa é para a rua cheia
+	}
+end
+
+local function atHome(root: BasePart?): boolean
+	local plots = Workspace:FindFirstChild("Plots")
+	local plot = plotIndex and plots and plots:FindFirstChild("Plot" .. plotIndex)
+	local box = plot and plot:FindFirstChild("Bounds")
+	return root ~= nil and box ~= nil and box:IsA("BasePart") and PanelKit.Inside(box, root.Position)
+end
+
+local function tick()
+	local now = busy()
+	if card then
+		if card.Trying then
+			now.Tutorial = nil -- provar pode sempre: foi a pessoa que pediu
+		end
+		if not OfferRules.Calm(now) then
+			StoreOffer.Close()
+		end
+		return
+	end
+	local calm = OfferRules.Calm(now)
+	local root = PanelKit.RootPart()
+	local still = root ~= nil and root.AssemblyLinearVelocity.Magnitude < 1.5
+	local treading = player:GetAttribute("Treading") == true
+	treadFor = if treading then treadFor + TICK else math.max(0, treadFor - TICK / 4) -- desceu um pouco e voltou: continua contando
+	homeFor = if still and not treading and atHome(root) then homeFor + TICK else 0
+	if not calm or StorePanel.Own().Quiet == true then
+		return
+	end
+	local moment: string? = nil
+	local clock = os.clock()
+	if due and clock >= due.At then
+		moment, due = due.Moment, nil
+	elseif treading and treadFor >= O.Tread then
+		moment = "Tread"
+	elseif homeFor >= O.Home then
+		moment = "Home"
+	end
+	local key = if moment then OfferRules.Pick(S, memory, StorePanel.Own().Own, moment, clock, skips()) else nil
+	if key then
+		OfferRules.Show(memory, key, clock)
+		treadFor, homeFor = 0, 0
+		StoreOffer.Show(key)
+	end
+end
+
+function StoreOffer.Delivered(amount: any)
+	if OfferRules.Delivered(S, memory, amount) then
+		due = { Moment = "Delivery", At = os.clock() + AFTER }
+	end
+end
+
+function StoreOffer.Update(snapshot: any)
+	if type(snapshot) ~= "table" then
+		return
+	end
+	plotIndex = tonumber(snapshot.PlotIndex) or plotIndex
+	if card and not OfferRules.Wants(S, StorePanel.Own().Own, card.Key) then
+		StoreOffer.Close() -- comprou: já está valendo
+	end
+end
+
+function StoreOffer.Start()
+	gui = UI.create("ScreenGui", {
+		Name = "AvenidaOffer", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = Config.UI.Panel.DisplayOrder - 1, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui"),
+	})
+	StorePanel.OnTry = StoreOffer.Try
+	while true do
+		task.wait(TICK)
+		local ok, err = pcall(tick)
+		if not ok then
+			warn("[StoreOffer]", err)
+			task.wait(10) -- sem repetir o erro a cada volta
+		end
+	end
+end
+
+return StoreOffer

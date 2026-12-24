@@ -1,0 +1,506 @@
+#!/usr/bin/env python3
+"""
+Confere a loja de Robux num servidor do Roblox de verdade: a vitrine de hoje (só o que existe) e a cheia, o boneco da pessoa nos quadros, a
+prova, a roda de danças, a oferta na hora certa, o relógio do turbo e da festa no canto da tela, e o cartaz da festa.
+
+    python3 avenida/tools/smoke/loja_check.py                 # roda e confere (sai com 1 se algo falhar)
+    python3 avenida/tools/smoke/loja_check.py --dump <a.json> # também grava a árvore das telas, para desenhar o estudo de composição
+
+Os módulos são os de avenida/src, com um boneco R15 criado pelo Roblox. Os IDs dos itens novos são de mentira SÓ aqui dentro: no Config eles
+estão em 0. Nenhuma compra é feita. Não exercitado: o dedo num botão, o som, o desenho numa tela de verdade e o convite de compra do Roblox.
+"""
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import game_check  # noqa: E402
+import museum_check  # noqa: E402
+import screens_check  # noqa: E402
+
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "BodyAnim", "FX", "StoreFX", "Doll", "StorePanel", "StoreOffer", "DanceWheel",
+           "Hud", "PartyFX")
+
+
+def build_script():
+    game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in ("Models", "Registry")]
+    return "\n".join([
+        "local SHARED_SOURCES = " + game_check.lua_list([(n, game_check.slim(t)) for n, t in screens_check.shared_sources()]),
+        "local GAME_SOURCES = " + game_check.lua_list(game),
+        "local CLIENT_SOURCES = " + game_check.lua_list([(n, game_check.slim(screens_check.client_source(n))) for n in MODULES]),
+        "local ICONS_WITHOUT_ID = { " + ", ".join(f'"{n}"' for n in screens_check.icons_without_id()) + " }",
+        "local WEAPONS = {" + ", ".join(f'"{w}"' for w in screens_check.WEAPONS) + "}",
+        museum_check.HEAD, screens_check.PRELUDE, BODY,
+    ])
+
+
+BODY = r"""
+local ok, err = pcall(function()
+	local Store = Config.Store
+	Locale.Set("pt")
+	---------------------------------------------------------------------
+	-- um boneco de verdade no lugar do de mentira, e os quadros que só a tela tem
+	---------------------------------------------------------------------
+	local floor = Instance.new("Part")
+	floor.Size, floor.Anchored, floor.CFrame, floor.Parent = Vector3.new(400, 1, 400), true, CFrame.new(0, 0.5, 0), map
+	local me = Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+	me.Parent = map
+	me.HumanoidRootPart.Anchored = true
+	local HOME = CFrame.new(0, 1 + me.HumanoidRootPart.Size.Y / 2 + me.Humanoid.HipHeight, 0)
+	me:PivotTo(HOME)
+	player.Character = me
+	player.CharacterAdded = signal()
+	_G.Tela.Players.GetPlayers = function() return { player, player, player } end
+	local pre, sim = signal(), signal()
+	_G.Tela.RunService.PreRender, _G.Tela.RunService.PreSimulation = pre, sim
+	local pump = game:GetService("RunService").Heartbeat:Connect(function(dt) sim:Fire(dt) pre:Fire(dt) end)
+	local realBare = UIKit.bare
+	UIKit.bare = function(props, text, fn) local b, t = realBare(props, text, fn) press[b] = fn return b, t end
+	local Doll = require(Client.Doll)
+	local newDoll = Doll.New
+	r.dolls = 0
+	Doll.New = function(area, look)
+		local doll = newDoll(area, look)
+		if doll then
+			r.dolls += 1
+			dolls[doll.View] = table.clone(look)
+			local show = doll.Show
+			doll.Show = function(other) dolls[doll.View] = table.clone(other) show(other) end
+		end
+		return doll
+	end
+	local StorePanel, StoreOffer, StoreFX, DanceWheel = require(Client.StorePanel), require(Client.StoreOffer), require(Client.StoreFX), require(Client.DanceWheel)
+	StoreFX.Start()
+	DanceWheel.Start(playerGui)
+	task.spawn(StoreOffer.Start)
+	task.wait()
+	local offers, wheels = playerGui.AvenidaOffer, playerGui.AvenidaDance
+
+	local function owned(own, over)
+		local s = { Vip = own.Vip == true, Skate = own.Skate == true, Style = "Classico", Owed = 0, Own = own }
+		for k, v in over or {} do s[k] = v end
+		return s
+	end
+	local state = {}
+	local function mine(own, over)
+		state = snapshot({ Escape = { Smoke = 2, Banana = 0, Skate = own.Skate == true }, Store = owned(own, over) })
+		StorePanel.Update(state)
+		StoreOffer.Update(state)
+	end
+	local function body() local s = panels:FindFirstChild("StoreScrim") return s and s.Store.Body end
+	local function face(button) return button:FindFirstChildOfClass("TextLabel").Text end
+	local function number(text) return (string.gsub(text, "[^%d]", "")) end
+	local function button(card) return card:FindFirstChild("Primary") or card:FindFirstChild("Action") end
+	local function listed()
+		local names = {}
+		for _, page in require(Shared.StoreRules).Pages(Store) do
+			for _, key in page.Items do if body().Cards:FindFirstChild(key) then table.insert(names, key) end end
+		end
+		return names
+	end
+	local function grab(name, tree) out.shots[name] = { w = view.X, h = view.Y, lang = Locale.Language(), tree = round(dump(tree)) } end
+	local function calm(on) player:SetAttribute("LessMotion", on) player:SetAttribute("LessMotionManual", true) end
+	-- quantas peças o boneco do quadro tem e o quanto a mão dele andou em meio segundo
+	local function alive(area)
+		local d = area:FindFirstChild("Doll", true)
+		if not d then return { 0, 0 } end
+		local model, n = d:FindFirstChildOfClass("Model"), 0
+		for _, p in d:GetDescendants() do if p:IsA("BasePart") then n += 1 end end
+		local hand = model:FindFirstChild("RightHand")
+		local from, far = hand.Position, 0
+		for _ = 1, 12 do task.wait(0.05) far = math.max(far, (hand.Position - from).Magnitude) end
+		return { n, math.floor(far * 100) / 100 }
+	end
+	calm(false)
+
+	---------------------------------------------------------------------
+	-- hoje: só o VIP, o SKATE e a FESTA existem no Roblox
+	---------------------------------------------------------------------
+	Store.Items.Private.On = false
+	mine({})
+	view = Vector2.new(1280, 720)
+	StorePanel.Toggle() task.wait(0.8)
+	r.today = listed()
+	r.todayTabs = body():FindFirstChild("TabForte") ~= nil
+	r.todayPrices = {}
+	for _, key in r.today do table.insert(r.todayPrices, number(face(button(body().Cards[key])))) end
+	r.todayTerm = { body().Cards.Vip.Term.Text, body().Cards.Party.Term.Text }
+	for _, key in r.today do press[button(body().Cards[key])]() task.wait() end
+	r.todayOrders = table.concat(orders, " ")
+	local said = #toasts
+	orderAnswer = function() return false, "STORE_OWNED" end
+	press[button(body().Cards.Party)]()
+	r.refused = #toasts - said
+	orderAnswer = function() return true end
+	table.clear(orders)
+	r.vipDoll = alive(body().Cards.Vip)
+	StorePanel.Toggle() settle()
+	-- a roda de hoje: as duas de graça e, no meio, a do VIP com o preço
+	DanceWheel.Open() task.wait(0.5)
+	local function plates()
+		local names = {}
+		for _, b in wheels.Wheel.Ring:GetChildren() do if b:IsA("TextButton") then table.insert(names, b.Name .. (if b:FindFirstChild("Price") then "=" .. number(b.Price.Text.Text) else "")) end end
+		table.sort(names)
+		return table.concat(names, " ")
+	end
+	r.wheelToday = plates()
+	press[wheels.Wheel.Ring.Ventilador]() task.wait()
+	r.wheelAsk = orders[1]
+	r.wheelShut = wheels:FindFirstChild("Wheel") == nil
+	table.clear(orders)
+	-- cada tela de hoje, nos tamanhos
+	calm(true)
+	local SIZES = { { "pc", 1280, 720, "pt" }, { "celular", 750, 381, "pt" }, { "celular_en", 750, 381, "en" }, { "empe", 390, 844, "pt" }, { "tablet", 1375, 1032, "pt" }, { "tv", 1920, 1080, "pt" } }
+	for _, s in { SIZES[1], SIZES[2], SIZES[4] } do
+		view = Vector2.new(s[2], s[3])
+		StorePanel.Toggle() task.wait(0.1)
+		grab(s[1] .. "_hoje", panels)
+		StorePanel.Toggle() settle()
+	end
+
+	---------------------------------------------------------------------
+	-- com tudo criado (IDs de mentira): duas páginas
+	---------------------------------------------------------------------
+	local id = 100
+	for _, item in Store.Items do
+		if (item.Kind == "Pass" or item.Kind == "Product") and item.Id == 0 then id += 1 item.Id = id end
+	end
+	_G.Tela.MarketplaceService.GetProductInfo = function(_, asked)
+		for _, item in Store.Items do if item.Id == asked then return { PriceInRobux = item.Price } end end
+		error("sem resposta")
+	end
+	calm(false)
+	view = Vector2.new(1280, 720)
+	StorePanel.Toggle() task.wait(0.8)
+	r.full = { table.concat(listed(), " ") }
+	r.kit = { number(body().Cards.Kit.Picture.Apart.Text.Text), number(face(button(body().Cards.Kit))) }
+	r.kitDoll = alive(body().Cards.Kit)
+	r.turboSays = body().Cards.Turbo.What.Text .. " / " .. body().Cards.Turbo.Term.Text
+	press[body().TabEstilo]() task.wait(0.8)
+	table.insert(r.full, (table.concat(listed(), " ")))
+	r.trailDoll = alive(body().Cards.Trails)
+	-- as fantasias: tocar troca a roupa do boneco; PROVAR fecha a loja e veste a pessoa, só nesta tela, e sai sozinho
+	press[button(body().Cards.Outfits)]() task.wait(0.2)
+	local function clothes(model) local n = 0 for _, f in model:GetChildren() do if f:IsA("Folder") and string.match(f.Name, "^Fantasia") then n += #f:GetDescendants() end end return n end
+	local function staged() return body().Stage:FindFirstChild("Doll", true):FindFirstChildOfClass("Model") end
+	r.outfits = { body().Stage.PickName.Text, clothes(staged()) }
+	press[body().Side.Caramelo]() task.wait(0.1)
+	table.insert(r.outfits, body().Stage.PickName.Text)
+	table.insert(r.outfits, clothes(staged()))
+	r.outfitBuy = face(body().Side.Primary)
+	press[body().Side.Primary]() task.wait()
+	r.outfitOrder = table.concat(orders, " ") table.clear(orders)
+	Store.Try = 1.5
+	press[body().Side.Try]() task.wait(0.6)
+	r.trying = { panels:FindFirstChild("StoreScrim") == nil, me:FindFirstChild("FantasiaProva") ~= nil, offers:FindFirstChild("Offer") ~= nil, if offers:FindFirstChild("Offer") then offers.Offer.Item.Text else "" }
+	task.wait(1.4)
+	r.tryGone = me:FindFirstChild("FantasiaProva") == nil
+	task.wait(3.2)
+	r.tryCard = offers:FindFirstChild("Offer") == nil
+	-- a dança provada: o corpo mexe, com o objeto na mão, e para
+	StoreOffer.Try("Sanfona") task.wait(0.5)
+	local function bent() local sum = 0 for _, d in me:GetDescendants() do if d:IsA("Motor6D") or d:IsA("AnimationConstraint") then local _, a = d.Transform:ToAxisAngle() sum += math.deg(math.abs(a)) end end return math.floor(sum) end
+	local function props(name) local f = Workspace:FindFirstChild(Config.FX.Folder) return f ~= nil and f:FindFirstChild(name) ~= nil end
+	r.danceTry = { bent(), props("DancaSanfona") }
+	task.wait(1.8)
+	r.danceStop = { bent(), props("DancaSanfona") }
+	StoreOffer.Close()
+	-- o que é dele: vestir, dançar, tirar
+	StorePanel.Open("Outfits") task.wait(0.3)
+	mine({ Ninja = true, Pombo = true }) task.wait()
+	press[body().Side.Ninja]()
+	r.wear = { face(body().Side.Primary), body().Side.Try.Visible }
+	press[body().Side.Primary]() task.wait()
+	table.insert(r.wear, face(body().Side.Primary))
+	table.insert(r.wear, table.concat(orders, " ")) table.clear(orders)
+	settle()
+	StorePanel.Open("Dances") task.wait(0.3)
+	press[body().Side.Pombo]() press[body().Side.Primary]() task.wait() settle()
+	r.dance = { orders[1], panels:FindFirstChild("StoreScrim") == nil } table.clear(orders)
+	mine({ Money = true, Train = true, Vip = true }) StorePanel.Open("Money") task.wait(0.4)
+	r.done = { face(button(body().Cards.Money)), body().Cards.Money.Term.Text }
+	StorePanel.Toggle() settle()
+	-- os estilos do skate continuam como eram
+	mine({ Skate = true }, { Skate = true, Style = "Neon" }) StorePanel.Open("Skate") task.wait(0.2)
+	press[body().Side.Fogo]() press[body().Side.Primary]() task.wait()
+	r.style = { orders[1], face(body().Side.Primary) } table.clear(orders)
+	StorePanel.Toggle() settle()
+	calm(false)
+	for _ = 1, 10 do StorePanel.Toggle() task.wait(0.12) StorePanel.Toggle() task.wait(0.05) end
+	settle()
+	r.left, r.preLeft = #panels:GetChildren(), pre:Count()
+	mine({})
+
+	---------------------------------------------------------------------
+	-- a roda cheia: as de graça tocam; as outras têm preço, e tocar é provar
+	---------------------------------------------------------------------
+	DanceWheel.Toggle() task.wait(0.6)
+	r.wheel = plates()
+	r.wheelDoll = alive(wheels.Wheel.Ring.Pombo)
+	press[wheels.Wheel.Ring.Posto]() task.wait(0.4)
+	r.wheelTry = offers:FindFirstChild("Offer") ~= nil and offers.Offer.Item.Text
+	StoreOffer.Close()
+	mine({ Vip = true }) DanceWheel.Toggle() task.wait(0.4)
+	r.wheelVip = plates()
+	press[wheels.Wheel.Ring.VipPose]() task.wait()
+	r.wheelPose = orders[#orders] table.clear(orders)
+	mine({})
+
+	---------------------------------------------------------------------
+	-- a oferta: só na calma, com respiro, e "não mostrar hoje"
+	---------------------------------------------------------------------
+	local O = Store.Offer
+	O.First, O.Every, O.Home, O.Stay = 0, 3, 1, 30
+	local function card() local c = offers:FindFirstChild("Offer") return c and c.Item.Text or false end
+	local function wait_(seconds) -- espera o cartão aparecer; devolve o nome dele e quanto demorou
+		local t = os.clock()
+		while os.clock() - t < seconds do if card() then return { card(), math.floor((os.clock() - t) * 10) / 10 } end task.wait(0.1) end
+		return { false, seconds }
+	end
+	player:SetAttribute("Tutorial", 3) task.wait(2.5)
+	r.offerTutorial = card()
+	player:SetAttribute("Tutorial", Config.Tutorial.Steps + 1)
+	r.offerHome = wait_(5)
+	if card() then
+		r.offerWords = { offers.Offer.Say.Text, offers.Offer.What.Text, offers.Offer.Term.Text, number(face(offers.Offer.Buy)) }
+		press[offers.Offer.Buy]() task.wait()
+		r.offerBuy = orders[1] table.clear(orders)
+		press[offers.Offer.Close]() task.wait(0.4)
+	end
+	r.offerClosed = card()
+	r.offerNext = wait_(6)
+	player:SetAttribute("Chased", true) task.wait(1)
+	r.offerChased = card()
+	player:SetAttribute("Chased", nil)
+	me:PivotTo(HOME + Vector3.new(300, 0, 0)) -- longe da base: agora só a entrega chama
+	O.Home = 1e6
+	for _, amount in { 1000, 1000, 1000, 9000 } do StoreOffer.Delivered(amount) end
+	r.offerSoon = wait_(3)
+	r.offerDelivery = wait_(7)
+	if card() then
+		me:SetAttribute("Carrying", 5000) task.wait(1)
+		r.offerCarry = card()
+		me:SetAttribute("Carrying", 0)
+	end
+	StoreOffer.Show("Vip") task.wait(0.5)
+	press[offers.Offer.Hide]() task.wait(0.4)
+	r.offerQuiet = { orders[1], card() } table.clear(orders)
+	O.Home = 1 me:PivotTo(HOME)
+	r.offerHushed = wait_(5)
+	mine({}, { Quiet = true })
+
+	---------------------------------------------------------------------
+	-- as fotos, com "menos movimento" (tudo no lugar), em cada tela
+	---------------------------------------------------------------------
+	calm(true)
+	r.offerFits = {}
+	for _, s in SIZES do
+		view = Vector2.new(s[2], s[3])
+		Locale.Set(s[4])
+		mine({}, { Quiet = true })
+		StorePanel.Open("Kit") task.wait(0.1)
+		grab(s[1] .. "_ganhar", panels)
+		press[body().TabEstilo]() task.wait(0.05)
+		grab(s[1] .. "_estilo", panels)
+		if s[1] ~= "tablet" and s[1] ~= "tv" then
+			press[button(body().Cards.Outfits)]() task.wait(0.05)
+			grab(s[1] .. "_fantasias", panels)
+			if s[1] ~= "celular_en" then
+				StorePanel.Toggle() settle()
+				StorePanel.Open("Dances") task.wait(0.1)
+				grab(s[1] .. "_dancas", panels)
+			end
+		end
+		StorePanel.Toggle() settle()
+		DanceWheel.Open() task.wait(0.05)
+		grab(s[1] .. "_roda", wheels)
+		DanceWheel.Close()
+		StoreOffer.Show("Money") task.wait(0.05)
+		local offer = offers.Offer
+		local k = offer:FindFirstChildOfClass("UIScale").Scale
+		-- o cartão, com o botão e o "não mostrar", em pontos da tela: de onde a onde ele vai
+		local w, h = Config.UI.Offer.W * k, Config.UI.Offer.H * k
+		r.offerFits[s[1]] = { math.floor(view.X - (Config.UI.Offer.Margin + Config.UI.Offer.W + 16) * k), math.floor(view.Y * Config.UI.Offer.Y - h / 2 - 16 * k), math.floor(view.Y * Config.UI.Offer.Y + h / 2 + 54 * k), math.floor(Config.UI.Offer.Close * k) }
+		grab(s[1] .. "_oferta", offers)
+		if s[1] ~= "tablet" and s[1] ~= "tv" then
+			StoreOffer.Show("Kit") task.wait(0.05)
+			grab(s[1] .. "_oferta_kit", offers)
+			StoreOffer.Try("Pombo") task.wait(0.05)
+			grab(s[1] .. "_provando", offers)
+		end
+		StoreOffer.Close()
+		task.wait(0.05)
+	end
+	Locale.Set("pt")
+
+	---------------------------------------------------------------------
+	-- o canto da tela: DANÇA para todo mundo, o relógio do turbo e o da festa
+	---------------------------------------------------------------------
+	local Hud = require(Client.Hud)
+	local hudGui = Instance.new("ScreenGui")
+	hudGui.Name, hudGui.Parent = "AvenidaHud", playerGui
+	for k, v in { MaxStamina = 100, Stamina = 82, BaseWalkSpeed = 27.5 } do me:SetAttribute(k, v) end
+	Hud.Mount(hudGui)
+	local danced = 0
+	Hud.OnDance = function() danced += 1 end
+	Hud.Update(state)
+	task.wait(0.3)
+	press[hudGui.Left.Dance]()
+	r.hudDance = danced
+	local function tag(name) return hudGui.Left:FindFirstChild(name, true) end
+	r.hudCalm = { tag("Party").Visible }
+	player:SetAttribute("TurboLeft", 581)
+	Workspace:SetAttribute("PartyUntil", Workspace:GetServerTimeNow() + 272)
+	task.wait(0.5)
+	r.hudParty = { tag("Party").Visible, tag("Party").Text }
+	for _, d in hudGui.Left:GetDescendants() do if d:IsA("TextLabel") and string.find(d.Text, "9:41", 1, true) then r.hudTurbo = d.Text r.turboColor = d.TextColor3:ToHex() me:SetAttribute("Carrying", 900) r.turboPaused = d.TextColor3:ToHex() me:SetAttribute("Carrying", 0) end end
+	r.bottom = {}
+	for _, s in SIZES do
+		view = Vector2.new(s[2], s[3])
+		_G.Tela.UserInputService.TouchEnabled = s[1] ~= "pc" and s[1] ~= "tv"
+		UIKit.autoScale(hudGui.Left)
+		Hud.PlaceCounters()
+		local left = hudGui.Left
+		local k = left:FindFirstChildOfClass("UIScale").Scale
+		local low = 0
+		for _, name in { "Store", "Dance" } do local b = left[name] low = math.max(low, left.Position.Y.Offset + (b.Position.Y.Offset + b.Size.Y.Offset) * k) end
+		r.bottom[s[1]] = math.floor(low)
+		grab(s[1] .. "_canto", hudGui)
+	end
+	player:SetAttribute("TurboLeft", nil)
+	Workspace:SetAttribute("PartyUntil", nil)
+	task.wait(0.5)
+	r.hudOff = tag("Party").Visible == false
+
+	---------------------------------------------------------------------
+	-- a festa: o cartaz com o nome, e a festa de alguém no meio de outra recomeça
+	---------------------------------------------------------------------
+	local Party = require(Client.PartyFX)
+	r.rockets = #_G.Tela.Rockets
+	calm(false)
+	for _, s in { { "pc_festa", 1280, 720, "pt" }, { "celular_festa", 750, 381, "pt" }, { "celular_en_festa", 750, 381, "en" }, { "empe_festa", 390, 844, "pt" } } do
+		view = Vector2.new(s[2], s[3])
+		Locale.Set(s[4])
+		Party.Start(playerGui, { Name = "Bia_Relampago", Seconds = 3 })
+		task.wait(1.1)
+		local gui
+		r.parties = 0
+		for _, g in playerGui:GetChildren() do if g.Name == "AvenidaParty" then gui = g r.parties += 1 end end
+		if s[1] == "pc_festa" then r.partyText = { gui.PartyTitle.Text.Text, gui.PartyBy.Text.Text } end
+		grab(s[1], gui)
+	end
+	Locale.Set("pt")
+	r.rockets = #_G.Tela.Rockets - r.rockets
+	Party.Start(playerGui, { Name = 5 }) Party.Start(playerGui, nil) Party.Pose(nil) Party.Pose({ Model = me })
+	task.wait(6.5)
+	r.partyGone = playerGui:FindFirstChild("AvenidaParty") == nil
+	pump:Disconnect()
+end)
+if not ok then r.err = tostring(err) end
+playerGui:Destroy() map:Destroy() plots:Destroy() Client:Destroy()
+return game:GetService("HttpService"):JSONEncode(out)
+"""
+
+
+def check(result):
+    lines, bad = [], 0
+
+    def row(ok, text):
+        nonlocal bad
+        bad += 0 if ok else 1
+        lines.append(("ok     " if ok else "FALHOU ") + "loja de Robux: " + text)
+
+    get = result["r"].get
+    row(not get("err"), f"a tela monta sem erro {get('err') or ''}")
+    # hoje
+    row(get("today") == ["Vip", "Skate", "Party"] and get("todayTabs") is False, f"hoje: só os três que existem no Roblox, numa página só; os novos, invisíveis ({get('today')})")
+    row(get("todayPrices") == ["129", "99", "49"], f"o preço é o que o Roblox respondeu, e o do Config enquanto ele não responde ({get('todayPrices')})")
+    row(get("todayTerm") == ["PARA SEMPRE", "POR 5 MINUTOS"], f"cada cartela diz por quanto tempo ({get('todayTerm')})")
+    row(get("todayOrders") == "Buy Vip Buy Skate Buy Party" and get("refused") == 1, f"cada botão pede a compra ao servidor, e a recusa vira aviso ({get('todayOrders')})")
+    vip = get("vipDoll") or [0, 0]
+    row(vip[0] >= 15 and vip[1] > 0.1, f"o boneco da própria pessoa dança na cartela do VIP (peças, quanto a mão andou: {vip})")
+    row(get("wheelToday") == "Dono=129 Varal Ventilador" and get("wheelAsk") == "Dance Ventilador" and get("wheelShut") is True,
+        f"a roda de hoje: as duas de graça e a do VIP com o preço; tocar pede a dança e fecha ({get('wheelToday')}, {get('wheelAsk')})")
+    # cheia
+    row(get("full") == ["Kit Money Train Turbo Party", "Vip Skate Outfits Dances Trails"], f"com tudo criado: duas páginas ({get('full')})")
+    row(get("kit") == ["186", "79"], f"o kit mostra a soma de verdade do que vem nele ({get('kit')})")
+    row("malote" in (get("turboSays") or "") and "10" in (get("turboSays") or ""), f"o TURBO diz antes da compra que com o malote a velocidade é a normal, e por quanto tempo ({get('turboSays')})")
+    for name, what in (("kitDoll", "do kit"), ("trailDoll", "do rastro"), ("wheelDoll", "da roda")):
+        d = get(name) or [0, 0]
+        row(d[0] >= 15 and d[1] > 0.1, f"o boneco {what} se mexe ({d})")
+    o = get("outfits") or ["", 0, "", 0]
+    row(o[0] == "VOVÓ DO CRIME" and o[2] == "VIRA-LATA CARAMELO" and o[1] > 4 and o[3] > 4 and o[1] != o[3], f"tocar numa fantasia veste o boneco do palco ({o})")
+    row((get("outfitBuy") or "").endswith("69 PARA SEMPRE") and get("outfitOrder") == "Buy Caramelo", f"o botão diz o preço e que é para sempre ({get('outfitBuy')}, {get('outfitOrder')})")
+    row(get("trying") == [True, True, True, "VIRA-LATA CARAMELO"] and get("tryGone") is True and get("tryCard") is True,
+        f"PROVAR fecha a loja, veste a pessoa só nesta tela, mostra o preço do lado e sai sozinho ({get('trying')}, {get('tryGone')}, {get('tryCard')})")
+    dance, stop = get("danceTry") or [0, False], get("danceStop") or [99, True]
+    row(dance[0] > 60 and dance[1] is True and stop[1] is False and stop[0] < dance[0] / 3, f"a dança em prova mexe o corpo, com a sanfona na mão, e para ({dance}, {stop})")
+    row(get("wear") == ["VESTIR", False, "TIRAR", "Wear Ninja"], f"a fantasia comprada: vestir e tirar, sem PROVAR ({get('wear')})")
+    row(get("dance") == ["Dance Pombo", True], f"a dança comprada fecha a loja e dança ({get('dance')})")
+    row(get("done") == ["LIGADO", "É SEU!"], f"o DINHEIRO 2x comprado diz que está ligado ({get('done')})")
+    row(get("style") == ["Style Fogo", "EM USO"], f"os estilos do skate continuam ({get('style')})")
+    row(get("left") == 0 and (get("preLeft") or 99) <= 2, f"dez aberturas e nada sobra na tela nem rodando ({get('left')}, {get('preLeft')})")
+    row(get("wheel") == "Britadeira=49 Dono=129 Pombo=49 Posto=49 Sanfona=49 Varal Ventilador" and get("wheelTry") == "BONECO DE POSTO",
+        f"a roda cheia: seis em volta, quatro com preço; tocar numa que não é dele é provar ({get('wheel')}, {get('wheelTry')})")
+    row("VipPose" in (get("wheelVip") or "") and "Dono " in (get("wheelVip") or "") and get("wheelPose") == "Pose", f"quem tem o VIP ganha a dança e continua com a pose ({get('wheelVip')}, {get('wheelPose')})")
+    # a oferta
+    row(get("offerTutorial") is False, f"nenhuma oferta no tutorial ({get('offerTutorial')})")
+    home, nxt = get("offerHome") or [False, 0], get("offerNext") or [False, 0]
+    row(home[0] == "KIT DO LADRÃO" and get("offerClosed") is False, f"parado na base: um cartão, que fecha no X ({home}, {get('offerClosed')})")
+    words = get("offerWords") or ["", "", "", ""]
+    row("Robux" in words[2] and words[3] == "79" and get("offerBuy") == "Buy Kit", f"o cartão diz o que dá, por quanto tempo e que é Robux ({words})")
+    row(nxt[0] not in (False, "KIT DO LADRÃO") and nxt[1] >= 1.5, f"a próxima só depois do respiro, e é outra coisa ({nxt})")
+    row(get("offerChased") is False and get("offerCarry") is False, f"começou a perseguição ou pegou o malote: o cartão sai na hora ({get('offerChased')}, {get('offerCarry')})")
+    soon, late = get("offerSoon") or [True, 0], get("offerDelivery") or [False, 0]
+    row(soon[0] is False and late[0] == "DINHEIRO 2x", f"depois de uma entrega boa, com calma: o DINHEIRO 2x ({soon}, {late})")
+    row(get("offerQuiet") == ["Quiet", False] and (get("offerHushed") or [1])[0] is False, f"\"não mostrar hoje\" vale na hora ({get('offerQuiet')}, {get('offerHushed')})")
+    fits = get("offerFits") or {}
+    wide = {"pc": 1280, "celular": 750, "celular_en": 750, "empe": 390, "tablet": 1375, "tv": 1920}
+    high = {"pc": 720, "celular": 381, "celular_en": 381, "empe": 844, "tablet": 1032, "tv": 1080}
+    bad_fit = [k for k, (x, top, low, touch) in fits.items() if top < 40 or low > high[k] * 0.86 or touch < 45 or (k != "empe" and x < wide[k] * 0.62)]
+    row(len(fits) == 6 and not bad_fit, f"o cartão fica do lado direito, sem tapar o meio, nos seis tamanhos ({fits})")
+    # o canto da tela e a festa
+    row(get("hudDance") == 1, "o botão DANÇA abre a roda, para todo mundo")
+    row(get("hudTurbo") == "TURBO 9:41" and get("turboColor") != get("turboPaused"), f"o relógio do turbo aparece, e se apaga com o malote ({get('hudTurbo')}, {get('turboColor')}, {get('turboPaused')})")
+    row(get("hudCalm") == [False] and (get("hudParty") or [False, ""])[0] is True and re.match(r"2x 4:3[12]$", (get("hudParty") or [0, ""])[1]) is not None and get("hudOff") is True,
+        f"o relógio da FESTA 2x aparece só durante a festa ({get('hudParty')})")
+    b = get("bottom") or {}
+    row(len(b) == 6 and b["pc"] < 600 and b["celular"] < 300 and b["empe"] < 430, f"os botões do canto acabam bem antes do fim da tela ({b})")
+    row(get("parties") == 1 and get("partyText") == ["FESTA NA AVENIDA!", "dinheiro em dobro, por conta de Bia_Relampago"], f"a festa: um cartaz por vez, com o nome de quem deu ({get('partyText')})")
+    row((get("rockets") or 0) >= 6 and get("partyGone") is True, f"os foguetes estouram e a festa some sozinha ({get('rockets')})")
+    sliced, tight = screens_check.skin_fit(result.get("shots") or {})
+    row(sliced > 100 and not tight, f"as bordas do kit cabem em tudo ({sliced} imagens; apertadas: {tight[:6]})")
+    errors = [q["text"][:200] for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(Store|Doll|Dance|PartyFX|PanelKit|Hud)", q["text"])][:4]
+    row(not errors, f"o Output fica sem erro nem aviso {errors}")
+    return lines, bad
+
+
+LAST = {}
+
+
+def run():
+    result = game_check.run_one("da loja de Robux", build_script(), "240s")
+    if result is None:
+        return ["FALHOU loja de Robux: a corrida não completou"], 1
+    LAST.update(result)
+    return check(result)
+
+
+def main():
+    if "--script" in sys.argv:
+        print(build_script())
+        return 0
+    lines, bad = run()
+    if "--dump" in sys.argv:
+        with open(sys.argv[sys.argv.index("--dump") + 1], "w", encoding="utf-8") as f:
+            json.dump(LAST, f, ensure_ascii=False)
+    print("\n".join(lines))
+    print(f"\n{len(lines) - bad} ok, {bad} falharam")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

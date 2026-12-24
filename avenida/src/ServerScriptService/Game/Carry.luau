@@ -203,8 +203,8 @@ local function releaseVisuals(state: Carrier)
 	if character.Parent then
 		character:SetAttribute("Carrying", 0)
 		local humanoid = humanoidOf(character)
-		local base = baseSpeed(character)
-		if humanoid and base then
+		local base = character:GetAttribute("FreeWalkSpeed") or baseSpeed(character) -- sem o malote o turbo da loja volta a valer (Economy)
+		if humanoid and type(base) == "number" then
 			humanoid.WalkSpeed = base
 		end
 	end
