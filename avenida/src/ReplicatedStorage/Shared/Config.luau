@@ -1645,8 +1645,9 @@ Config.FX.Treadmill = {
 	Ring = { Size = 15, Time = 0.6 }, Burst = 26, NewBurst = 60, UpTime = 1.5, NewTime = 2.6, Punch = 6,
 	-- o passo, na conta do "+10/passo" da etiqueta: o que a barra enche em Every s, vezes Points (só para o número ser bonito)
 	Step = { Every = 0.4, Points = 25 },
-	-- a placa de melhorar o treino, ao lado da própria esteira (no frame dela): só o dono vê
-	Sign = { X = -1, Z = 6.8, Turn = 35, W = 5, H = 3.1, Up = 3.1, Far = 70 },
+	-- a placa de melhorar o treino, em cima do palco, do lado do caminho do portão e virada para quem sai dele (no frame da esteira, que olha
+	-- para o centro da praça): só o dono vê. Longe de todas as esteiras, dos holofotes e das pedras por onde se chega (tests/test_bases.py)
+	Sign = { X = 0.25, Z = -8, Turn = 160, W = 5, H = 3.1, Up = 3.1, Far = 70 },
 	Tag = { W = 260, H = 74, Up = 1.4, Far = 90 }, -- o nome e o "+10/passo" em cima de cada esteira
 	-- a barra de baixo, só para quem está em cima da esteira (fica no lugar das armas): a medalha do nível, o nome, o tubo (Tube de altura) e, embaixo, a velocidade e a meta
 	Bar = { W = 520, H = 112, Medal = 88, Tube = 54, Belt = 3.2 },

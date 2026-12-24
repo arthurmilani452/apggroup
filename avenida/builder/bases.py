@@ -18,8 +18,8 @@ dinheiro, a placa do dono e a esteira) ficam no Config.PlotLook e chegam ao Blen
                      "tem que ir pro centro de onde tá a árvore"); ele sai do lugar do palco (atan2), nunca à mão, e o Config faz a mesma
                      conta. `back` quanto a origem dela fica atrás do centro (as frentes compridas e as curtas ficam no meio), `clear` a
                      folga em volta sem enfeite do sorteio, `sight` a meia largura da linha até a praça sem nada alto (clear_stages),
-                     `spots` os holofotes: a que ângulo da frente fica cada um dos dois lados (a frente e a subida ficam livres), `light`
-                     a luz de noite em cima do palco (uma PointLight só, apagada de dia e com gráficos baixos) e `pool` a poça de
+                     `spots` os holofotes: a que ângulo da frente fica cada um dos dois lados (a frente e a subida ficam livres), `stones`
+                     as pedras que levam do caminho do portão até a subida, `light` a luz de noite em cima do palco (uma PointLight só, apagada de dia e com gráficos baixos) e `pool` a poça de
                      luz na grama em volta (a imagem das poças dos postes, que fica também com gráficos baixos)
   TREADMILL          a âncora Treadmill do terreno (x, z), em cima do palco; com STAGE["yaw"] e STAGE["top"], a mesma do
                      Config.PlotLook.Treadmill (At, Yaw, Up)
@@ -38,6 +38,7 @@ from common import MAP
 COLORS = [(255, 90, 80), (255, 160, 60), (255, 220, 70), (90, 200, 110), (60, 190, 230), (110, 120, 250), (230, 110, 220)]
 LINES = dict(inset=2.0, front=32.5, width=0.8, radius=3.0, gap=4.4, thick=0.04, edge=0.15)
 STAGE = dict(at=(17.0, 56.0), radius=10.0, inner=8.8, step=0.35, top=0.7, back=2.5, clear=1.2, sight=2.0, spots=(62, 90, 118),
+             stones=((-11.3, -4.4), (-9.2, -6.9)),
              light=dict(y=7.0, range=42.0, brightness=2.3, color=(255, 214, 140)), pool=dict(size=40.0, y=0.2, alpha=0.45))
 STAGE["yaw"] = round(math.degrees(math.atan2(MAP["PlotRadius"] - STAGE["at"][1], STAGE["at"][0])), 2)
 TREADMILL = (round(STAGE["at"][0] + STAGE["back"] * math.cos(math.radians(STAGE["yaw"])), 2),

@@ -224,6 +224,34 @@ def test_treadmill_anchor_in_every_base(tmp_path):
     assert (farm[0], farm[2]) == bases.MINT
 
 
+def test_training_sign_reads_from_the_gate():
+    """A placa de melhorar o treino (Config.FX.Treadmill.Sign, na tela do dono) fica em cima do palco e virada para quem sai do portão pelo
+    caminho: os dois pés no tampo, longe dos holofotes, das pedras por onde se chega e de quem corre."""
+    sign, S = _layout()["trainingSign"], bases.STAGE
+    yaw = math.radians(S["yaw"])
+
+    def at(x, z):  # do frame da esteira para o do terreno (u, w)
+        return (bases.TREADMILL[0] + x * math.cos(yaw) + z * math.sin(yaw), bases.TREADMILL[1] - x * math.sin(yaw) + z * math.cos(yaw))
+
+    turn = math.radians(sign["Turn"] + 180)  # o mesmo giro do TreadmillRun; a face da placa é o -Z
+    middle = at(sign["X"], sign["Z"])
+    face = at(sign["X"] - math.sin(turn), sign["Z"] - math.cos(turn))
+    face = (face[0] - middle[0], face[1] - middle[1])
+    for w in (38, 45, 50):  # do portão até a altura do palco, no meio do caminho
+        d = (-middle[0], w - middle[1])
+        assert (face[0] * d[0] + face[1] * d[1]) / math.hypot(*d) > 0.85, w
+    half = sign["W"] * 0.32  # onde ficam os dois pés (BaseSign)
+    feet = [at(sign["X"] + k * half * math.cos(turn), sign["Z"] - k * half * math.sin(turn)) for k in (-1, 1)]
+    front = 180 - S["yaw"]
+    spots = [(S["at"][0] + 9.35 * math.cos(math.radians(front + k * a)), S["at"][1] + 9.35 * math.sin(math.radians(front + k * a)))
+             for a in S["spots"] for k in (-1, 1)]
+    for foot in feet:
+        assert math.dist(foot, S["at"]) < S["inner"] - 0.1, foot
+        assert min(math.dist(foot, p) for p in spots) > 0.75, foot
+        assert min(math.dist(foot, (S["at"][0] + x, S["at"][1] + z)) for x, z in S["stones"]) > 2, foot
+    assert abs(sign["Z"]) > 6  # longe da lona e de quem corre
+
+
 def _origin(i):
     """o meio do terreno i no mundo (x, z)"""
     a = math.radians(common.MAP["PlotAngles"][i - 1])

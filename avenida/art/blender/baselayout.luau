@@ -9,7 +9,7 @@
 	JSON: plot (width, depth), anchors (nome -> { x, y, z } no frame do terreno), look (Wall, Sink, FloorTop, GateWidth,
 	FenceHeight, Fence, Machine, FarmMachines, FarmSpacing, Treadmill, Colors, Lamp, WallModelAlpha), fences =
 	[{ level, blocks (Built.Fence), gate (Built.Gate e as filhas) }] no frame do terreno, machine/treadmill = { frame
-	(o ponto do frame no terreno), blocks } e treadmill.signPoint. Cada peça: { name, class, shape, pos, rot (9, por linhas),
+	(o ponto do frame no terreno), blocks } e treadmill.signPoint; trainingSign = o Config.FX.Treadmill.Sign. Cada peça: { name, class, shape, pos, rot (9, por linhas),
 	size, color, material, alpha, solid, parent }. As cores saem sem a variação de brilho por peça (Jitter = 0).
 ]]
 
@@ -156,6 +156,7 @@ local out = {
 		blocks = rows(built:FindFirstChild("Treadmill"), treadFrame),
 		signPoint = { round(point.X), round(point.Y), round(point.Z) },
 	},
+	trainingSign = Config.FX.Treadmill.Sign,
 }
 built:Destroy()
 fs.writeFile(args[2], serde.encode("json", out))
