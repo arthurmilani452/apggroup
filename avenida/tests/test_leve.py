@@ -20,7 +20,9 @@ sys.path.insert(0, BLENDER)
 import test_builder as tb  # noqa: E402
 
 LOW = 0.35  # a loja fica na calçada e a grama do lado é mais baixa: até isto abaixo do pé do modelo ainda aparece
-PARTS_IN_GAME_CAP = 12000  # peças do mapa com tudo trocado: os blocos que ficam mais as dos modelos (eram 17.588 na versão 13)
+# peças do mapa com tudo trocado: os blocos que ficam mais as dos modelos (eram 17.588 na versão 13). #93: os letreiros das lojas grandes têm 173
+# (uma por cor, e as letras em duas línguas; a tela desenha só uma) no lugar das 33 das tábuas, e o teto vai de 12.000 a 12.200
+PARTS_IN_GAME_CAP = 12200
 
 
 def _rows():
