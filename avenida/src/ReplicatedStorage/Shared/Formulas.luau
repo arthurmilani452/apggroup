@@ -1,7 +1,7 @@
 --[[
 	Formulas (ModuleScript em ReplicatedStorage > Shared)
 	Regras numéricas puras (sem serviços do Roblox). Todo número vem do Config.
-	Dinheiro é arredondado com math.floor(x + 0.5); FarmIncome fica sem arredondar.
+	Dinheiro é arredondado com math.floor(x + 0.5).
 ]]
 
 local Config = require(script.Parent.Config)
@@ -15,8 +15,8 @@ end
 
 -- renda por segundo do nível N
 function Formulas.FarmIncome(level: number): number
-	local f = Config.Farm
-	return f.Base * f.Growth ^ (level - 1)
+	local income = Config.Farm.Income
+	return income[math.clamp(level, 1, #income)]
 end
 
 -- custo para chegar ao nível N (0 no nível 1)

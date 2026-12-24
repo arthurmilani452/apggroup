@@ -75,7 +75,7 @@ return function(t)
 	pin(C.Fence[5], { Gate = 4000, Enabled = false }, "Fence[5]")
 	pin(C.Gate, { OpenFor = 30, RegenIdle = 10, RegenPercent = 0.05, AlarmEvery = 20 }, "Gate")
 	-- 5.3 Farm
-	pin(C.Farm, { Base = 2, Growth = 1.6, MaxLevel = 10, MaxLevelFull = 20, CollectHold = 0.5 }, "Farm")
+	pin(C.Farm, { MaxLevel = 10, MaxLevelFull = 20, CollectHold = 0.5 }, "Farm")
 	-- 5.4 Pistões e 6.1 Decodificadores
 	pin(C.Pistons.Ferro, { Points = 1, Price = 3000, Enabled = true }, "Pistons.Ferro")
 	pin(C.Pistons.Aco, { Points = 2, Price = 40000, Enabled = true }, "Pistons.Aco")

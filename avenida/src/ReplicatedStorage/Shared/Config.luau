@@ -69,10 +69,10 @@ Config.Gate = {
 }
 
 Config.Farm = {
-	Base = 2, -- renda do nível 1 por segundo
-	Growth = 1.6,
-	-- preço para chegar em cada nível: os primeiros quase de graça (a pessoa vê a máquina mudar logo no começo), os últimos bem caros
-	Costs = { 0, 100, 300, 1000, 3000, 9000, 30000, 90000, 275000, 850000 },
+	-- "mais difícil de upar e ganhar mais dinheiro" (o dono, 24/12): Income = o que cada nível rende por segundo, quase o dobro do anterior;
+	-- Costs = o preço para chegar nele: os primeiros quase de graça (a máquina muda logo no começo), os últimos para muitas horas de jogo.
+	Income = { 2, 4, 8, 15, 30, 55, 100, 190, 350, 650 },
+	Costs = { 0, 100, 500, 2500, 12000, 50000, 200000, 750000, 2500000, 8000000 },
 	MaxLevel = 10, -- no teste
 	MaxLevelFull = 20,
 	CollectHold = 0.5, -- segurar E no cofre
