@@ -1419,6 +1419,34 @@ Config.Cutscenes = {
 	Escaped = { Seconds = 1.5, Pull = 0.75, Up = 2.5, Size = 84, Y = 0.28, Fade = 0.3 },
 }
 
+-- As cenas curtas que reagem ao jogo (StarterPlayerScripts/Scenes): tudo aparece e some, só na tela de quem vê, e nada mexe em prêmio, preço,
+-- tempo ou dificuldade. Tempos em s, distâncias em studs, telas em pixels da referência (1280 x 720). Os lugares para o dono trocar por animação
+-- e efeito dele estão em docs/animacoes-do-dono.md.
+-- 1. Melhorou a base (BaseUp; contas no Shared/BaseUpRules): a peça antiga treme (Shake), some num puf (Puff), a nova cai do alto (Fall), quica
+-- como borracha (Bounce) e solta notas e luz; a câmera olha mais Stay. Kinds = o que cada compra troca: Names = o começo do nome dos filhos do
+-- Built; Film = os níveis em que a câmera vai até lá (a primeira vez e os grandes); Height = de que altura cai; Hop = o pulo; Spread = quanto
+-- alarga ao amassar; Eye = a câmera (Far = distância, em partes do tamanho da peça, mais Add; Up = graus para baixo). Wait = a base nova tem
+-- tanto tempo para chegar do servidor; Panel = com um painel aberto, a festa espera ele fechar no máximo isto; Near = as luzes da esteira a até
+-- isto dela somem junto.
+Config.BaseUp = {
+	Shake = 0.42, Puff = 0.14, Fall = 0.42, Bounce = 0.62, Stay = 0.5, Wait = 2, Panel = 6, Near = 14,
+	Tilt = 3.2, Jolt = 0.16, -- a antiga tremendo: graus e studs
+	Blend = 0.3, Out = 0.45, Fov = 58, Drift = 12, Push = 0.14, Quake = 0.55, -- a câmera: entra, volta, lente, gira (graus), chega perto (parte) e treme na batida
+	Kinds = {
+		House = { Names = { "House", "Casa", "Door", "Porta", "Locks", "NameSign" }, Film = { 2, 3, 4 }, Height = 52, Hop = 2.2, Spread = 0.45, Eye = { Far = 1.05, Add = 10, Up = 17 }, Notes = 26, Puffs = 7 },
+		Fence = { Names = { "Fence", "Gate" }, Film = { 1, 3 }, Height = 30, Hop = 1.6, Spread = 0.03, Eye = { Far = 0.72, Add = 12, Up = 36 }, Notes = 24, Puffs = 8 },
+		Farm = { Names = { "Mint", "FarmMachine" }, Film = { 2, 5, 10 }, Height = 34, Hop = 1.8, Spread = 0.6, Eye = { Far = 1.1, Add = 11, Up = 18 }, Notes = 22, Puffs = 3 },
+		Treadmill = { Names = { "Treadmill" }, Film = { 2, 5 }, Height = 30, Hop = 1.6, Spread = 0.6, Eye = { Far = 1.1, Add = 11, Up = 18 }, Notes = 16, Puffs = 3 },
+	},
+	LowNotes = 0.4, -- a parte das notas com gráficos baixos
+	Note = { Size = { 1.5, 0.06, 0.76 }, Color = { 70, 201, 107 }, Face = { 216, 247, 200 }, Life = 1.7, Up = { 20, 34 }, Out = { 6, 17 }, Fall = 40, Drag = 1.4 },
+	Light = { Color = { 255, 226, 140 }, Brightness = 5, Time = 0.55 },
+	Ring = { Time = 0.5, Grow = 1.7, Color = { 255, 236, 170 } },
+	Smoke = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 9, Life = 0.7, Speed = 10, Spread = 180, Size = { 2.4, 5.6 }, Alpha = 0.15, Color = { 255, 250, 240 }, Glow = 0.15, Rise = 5, Drag = 4 },
+	Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 5, Life = 0.6, Speed = 20, Spread = 16, Size = { 1.4, 4 }, Alpha = 0.3, Color = { 238, 222, 196 }, Glow = 0.05, Rise = 2, Drag = 5 },
+	Spark = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 34, Life = 0.9, Speed = 30, Spread = 180, Size = { 1, 0 }, Alpha = 0, Color = { 255, 214, 84 }, Glow = 1, Rise = -18, Drag = 2 },
+}
+
 -- A cena de abertura (StarterPlayerScripts/Opening; as contas no Shared/OpeningRules): a fuga da polícia que passa uma vez, para quem entra
 -- pela primeira vez (Tutorial = 0). Rouba a joalheria, foge pela avenida, some no bueiro, sai na frente da própria base e a câmera desce até
 -- virar a do jogo, sem corte e sem JOGAR. Tudo só na tela dele, no mapa de verdade.

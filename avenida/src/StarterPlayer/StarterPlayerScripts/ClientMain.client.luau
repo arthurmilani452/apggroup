@@ -304,6 +304,14 @@ else
 	warn("[ClientMain] EscapeFX falhou ao carregar:", EscapeFX)
 	EscapeFX = { Start = function() end, On = function() end }
 end
+-- as cenas curtas que reagem ao jogo (melhorou a base, foto da delegacia, câmera de segurança, o povo, o boneco vivo…): puro enfeite
+local scenesLoaded, Scenes = pcall(function()
+	return require(script.Parent:WaitForChild("Scenes"))
+end)
+if not scenesLoaded then
+	warn("[ClientMain] Scenes falhou ao carregar:", Scenes)
+	Scenes = { Start = function() end, On = function() end }
+end
 
 local C = UI.Colors
 local T = Config.UI.Toast
@@ -606,6 +614,7 @@ local function showHeistTitle(filmed: boolean?)
 end
 
 Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: any)
+	Scenes.On(kind, data)
 	if kind == "Delivered" and type(data) == "table" then
 		local amount = tonumber(data.amount) or 0
 		local character = player.Character
@@ -789,6 +798,7 @@ for name, start in
 		end,
 		RankingBoards = RankingBoards.Start,
 		StartTrail = StartTrail.Start,
+		Scenes = Scenes.Start,
 	}
 do
 	task.spawn(function()
