@@ -25,6 +25,8 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             "ArcoBairro": 60, "ArcoPraia": 60, "ArcoDeserto": 60, "ArcoNeon": 60, "ArcoNobre": 60, "ArcoObra": 60,
             "Helicoptero": None,  # a cena de abertura chega bem perto, e é uma cópia só
             "CarroForte": 25,  # a turma bate nele de perto; também é uma cópia só
+            # os letreiros gigantes das lojas grandes (Letreiros.py): em cima do telhado, a mais de 35 studs de quem passa na rua
+            "LetreiroPastelaria": 45, "LetreiroQuiosque": 45, "LetreiroPosto": 45, "LetreiroEletronicos": 45, "LetreiroJoalheria": 45,
             # por dentro e de pertinho: lojas, museu, bases
             "Interior": 15, "Fachada": 15, "PortaLoja": 15, "MuseuPredio": 15, "FerroVelho": 15, "Casa1": 15, "Casa2": 15,
             "Casa3": 15, "Casa4": 15, "Cofre": 15, "Farm": 15, "Esteira": 15,

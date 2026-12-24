@@ -22,6 +22,7 @@ import common  # noqa: E402
 import ground as ground_mod  # noqa: E402
 import ruas  # noqa: E402
 import placas  # noqa: E402
+import letreiros  # noqa: E402
 import small_shops  # noqa: E402
 import trampolines  # noqa: E402
 from test_blender_models import seen as seen_triangles  # noqa: E402
@@ -2071,21 +2072,22 @@ def test_shop_sign_text_kept(tmp_path):
     assert len(shops) == 5
     for shop in shops:
         sid = _name(shop)
-        holders = [c for c in shop.findall("Item") if c.get("class") == "Model" and _attrs(c).get("Model3D") == f"Placa{sid}"]
+        holders = [c for c in shop.findall("Item") if c.get("class") == "Model" and _attrs(c).get("Model3D") == letreiros.model_name(sid)]
         assert len(holders) == 1, sid
         holder = holders[0]
         sign = _kids(holder)["Sign"]
         gui = sign.find("Item[@class='SurfaceGui']")
         assert gui is not None and gui.find("Item[@class='TextLabel']") is not None, sid  # o texto fica na peça em blocos
+        assert _attrs(gui)["BlockOnly"] is True, sid  # e sai quando o letreiro de letras 3D chega (Swaps)
         assert _attrs(gui.find("Item[@class='TextLabel']"))["TextKey"] == f"SIGN_{sid}"
         ghost = _kids(holder)["Anchor"]
         s = shops_mod.SIDE[sid]
         gx, gy, gz = _pos(ghost)
-        # Task 16c: a 1,5 da frente no desenho (d = 3; no Quiosque, 2,25), no topo do telhado (20,2), S2 vezes maior que a
-        # placa da Task 6
+        # Task 16c: a 1,5 da frente no desenho (d = 3; no Quiosque, 2,25), no topo do telhado (20,2); o letreiro novo já nasce no
+        # tamanho da loja (letreiros.py), sem escala
         k = shops_mod.S2[sid]
         assert gx == shops_mod.center_x(sid) and abs(gz - s * (24 + 2.25 * k)) < 1e-6 and abs(gy - 20.2) < 1e-6, (sid, gx, gy, gz)
-        assert _attrs(holder).get("Model3DScale", 1) == k, sid
+        assert _attrs(holder).get("Model3DScale", 1) == 1, sid
         sx, sy, sz = _pos(sign)
         assert abs(sx - gx) < 1e-6 and abs(sz - gz) < 1e-6 and sy > gy, sid  # a placa sobe do telhado, no mesmo eixo
         assert "Hitbox" not in _kids(holder), sid  # a placa fica no telhado: sem colisão
@@ -2094,28 +2096,28 @@ def test_shop_sign_text_kept(tmp_path):
 
 
 def test_shop_signs_clear_of_neighbours_and_arches(tmp_path):
-    """As placas dos modelos (44,6 de largura vezes a escala da âncora, S2: 59,5; a de blocos tem 52) não encostam na da
-    loja do lado nem nos arcos das zonas."""
+    """Os letreiros das lojas (até 80 de largura; a placa em blocos tem 52) não encostam no da loja do lado nem nos arcos das zonas."""
     ws = _workspace(tmp_path)
     stats = _models_json()
     arches = {a["model"] for a in placas.ARCHES.values()}
+    big = {letreiros.model_name(sid) for sid in common.SHOPS}
     signs = []
     for m in _anchored(ws):
         name = _attrs(m)["Model3D"]
-        if name[5:] in common.SHOPS and name.startswith("Placa") or name in arches:  # (a PlacaRua é da calçada)
+        if name in big or name in arches:
             ghost = next(p for p in _parts(m) if _name(p) == "Anchor")
-            x, _, z = _pos(ghost)
-            k = _attrs(m).get("Model3DScale", 1)  # a placa da loja entra S2 vezes maior (Task 16c)
-            half_x = k * max(abs(stats[name]["min"][0]), abs(stats[name]["max"][0]))
-            half_z = k * max(abs(stats[name]["min"][2]), abs(stats[name]["max"][2]))
-            signs.append((name, x, z, half_x, half_z))  # a placa girada 180 ocupa o mesmo retângulo
-    assert sum(1 for s in signs if s[0].startswith("Placa")) == 5 and sum(1 for s in signs if s[0] in arches) == 5
+            place, axes, _ = _box(ghost)
+            k = _attrs(m).get("Model3DScale", 1)
+            corners = [[place[i] + k * (stats[name][ex][0] * axes[0][i] + stats[name][ez][2] * axes[2][i]) for i in (0, 2)]
+                       for ex in ("min", "max") for ez in ("min", "max")]
+            lo, hi = [min(c[i] for c in corners) for i in (0, 1)], [max(c[i] for c in corners) for i in (0, 1)]
+            signs.append((name, lo, hi))  # o retângulo no chão, virado como a âncora (o letreiro não é igual dos dois lados)
+    assert sum(1 for s in signs if s[0] in big) == 5 and sum(1 for s in signs if s[0] in arches) == 5
     for i, a in enumerate(signs):
         for b in signs[i + 1:]:
             if a[0] in arches and b[0] in arches:
                 continue
-            gap_x = abs(a[1] - b[1]) - a[3] - b[3]
-            gap_z = abs(a[2] - b[2]) - a[4] - b[4]
+            gap_x, gap_z = (max(a[1][i] - b[2][i], b[1][i] - a[2][i]) for i in (0, 1))
             assert gap_x >= 5 or gap_z >= 5, (a[0], b[0], gap_x, gap_z)
 
 

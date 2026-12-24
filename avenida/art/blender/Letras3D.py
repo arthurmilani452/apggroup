@@ -1,4 +1,4 @@
-"""Nomes em letras 3D gordinhas, com borda e sombra, uma malha por idioma. Um arquivo só, de propósito: usam os arcos das zonas (Entradas.py) e
+"""Nomes em letras 3D gordinhas, com borda e sombra, uma malha por idioma. Um arquivo só, de propósito: usam as entradas das zonas (Entradas.py) e
 os letreiros das lojas (Letreiros.py). Não gera modelo nenhum sozinho.
 
 COMO USAR (uma linha):
@@ -15,7 +15,7 @@ OLHA_X (arcos: quem lê vem andando para +X, a cara olha -X) ou OLHA_Z (lojas: a
 As camadas, de trás para a frente: a sombra (uma chapa só, escorrida para o lado, como o pintor de placa faz), a borda (a palavra inteira
 engordada numa peça só) e as letras (com a beirada chanfrada, ou estufadas como boia com almofada=). Nada tem costas (o nome encosta numa
 placa), a não ser com costas=True. Duas linhas numa borda só (o logo): escreve() cada uma, contorno() com as duas, corpo() em cada uma.
-Letra: arquivos .ttf livres (OFL ou Apache) em fontes/."""
+Letra: arquivos .ttf livres (OFL) em fontes/. Letra de tubo (luz) e de tábua pregada: tubos() e tabuas(), com o alfabeto TRACOS."""
 import math
 import os
 import sys
@@ -226,6 +226,7 @@ def mancha(lacos, gordura=0.0, escorre=None, tol=.06, px=22):
     k = px * fino
     w, h = int((u1 - u0) * k) + 1, int((v1 - v0) * k) + 1
     im = Image.new("L", (w, h), 0)
+    d = ImageDraw.Draw(im)
     passos = max(1, int(math.hypot(du, dv) / .06)) if escorre else 1
 
     def tela(p, t):

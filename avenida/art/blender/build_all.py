@@ -39,6 +39,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Lojinhas", "LojinhasItens", "LojinhasMoveis",
            # as trancas de pistão das portas das lojas grandes
            "Tranca",
+           # os letreiros gigantes das cinco lojas grandes, em cima do telhado
+           "Letreiros",
            # o Natal: a árvore da praça, o varal, a bengala, o boneco de neve, o Ladrão Noel e o gorro dos bichinhos
            "Natal",
            # as três fantasias da loja de Robux (Shared/Costume): cada peça com a Pivot no centro do membro

@@ -865,3 +865,18 @@ Sete coisas que aparecem e somem. Nenhuma peça fica no mapa, e não há modelo,
 - **Conferido no servidor do Roblox:** o `tools/smoke/cenas_check.py` roda as sete partes com bonecos R15 e R6, em duas línguas e seis telas; e as conferências que já existiam e usam os arquivos mexidos.
 - **Fotos e filmes de estudo:** `tools/preview/cenas.py` desenha as cenas no mapa de verdade, com as contas do jogo.
 - **Não conferido:** nenhum jogador de verdade viu as cenas; nada foi visto no Studio nem num celular; ninguém ouviu os sons; o desempenho num aparelho não foi medido. As animações de corpo são as nossas, feitas em código.
+
+## Letreiros das cinco lojas grandes (24/12/2026, estudo: ainda não está no jogo)
+
+O dono achou as placas "muito genéricas": eram cinco tábuas retangulares iguais, com texto e bolinhas de luz, e o telhado cobria metade do nome da Joalheria e do Quiosque para quem olha da rua. Agora cada loja se reconhece pela forma, sem ler, e em cada letreiro um bicho mascarado está roubando alguma coisa.
+
+- **Pastel & Cia:** o pastel de feira gigante mordido, e o pombo puxando o queijo. **Quiosque Maré:** a prancha mordida, e o tubarão que nada na palha do telhado com o guarda-sol da praia. **Posto Estrada:** a bomba antiga, a mangueira em volta do nome na estrada, e o jegue bebendo gasolina atrás do cartaz "FIADO SÓ AMANHÃ" ("FREE GAS TOMORROW"). **Eletro Zap:** o gato de luz tomando choque no poste, e o benjamim de três andares lotado de tomadas. **Joalheria Estrela:** o anel gigante com a pedra girando, e o papagaio madame com o colar de pérolas.
+- **Decisão LT1: letreiro e fachada são modelos separados.** Os cinco `Letreiro<Loja>` (`art/blender/Letreiros.py`) ficam em cima do telhado, pela âncora de `builder/letreiros.py`; o pastel, a xícara e o diamante que ficavam soltos no telhado das fachadas saíram, porque ficavam na frente do nome ou repetiam a ideia. Nenhuma peça nova ocupa o chão.
+- **Decisão LT2: o nome é letra 3D, uma malha por idioma**, igual às entradas das zonas (`Letras3D.py` e `SignRules`): cada tela mostra só a da pessoa, e o servidor já entrega o inglês escondido. O texto continua sendo o `SIGN_<Loja>`.
+- **Decisão LT3: sem o modelo, fica a tábua antiga com o nome escrito.** Os cinco modelos ainda não foram enviados (ID 0 em `Config.Models`).
+- **Decisão LT4: de noite só o nome e as luzinhas acendem**, e cada nome no seu tom (`NightTone`): letra clara no tom cheio vira um borrão. As letras de neon do Eletro Zap ficam acesas também de dia.
+- **Decisão LT5: a câmera da tela de título voa mais alto** (de 26 a 34 para 44 studs de altura): os voos de antes passavam a menos de 1 stud do letreiro do Posto e por dentro das entradas novas das zonas.
+- **Peso:** com os dois idiomas, de 6.171 a 8.098 triângulos por letreiro; cada pessoa desenha no máximo 6.521 (só o idioma dela). Passa dos 5 mil que eu queria em quatro dos cinco. As três fachadas que perderam a peça do telhado ficaram 1.370 triângulos mais leves.
+- **Conferido:** `tests/test_letreiros.py` (nome inteiro visto da rua, vindo dos dois lados e no celular; nada encosta em tirolesa, trampolim, porta ou câmera de roubo) e, num servidor de verdade do Roblox, `tools/smoke/letreiros_check.py` com 0 falhas.
+- **Não conferido:** nenhum jogador de verdade viu os letreiros; nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido. As fotos são da prévia, que imita a luz do Roblox sem ser igual a ela.
+- **Pendência:** os cinco modelos antigos `Placa<Loja>` (`Placas.py`) ficaram sem uso; saem do código quando as duas frentes se juntarem.
