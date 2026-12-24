@@ -502,6 +502,32 @@ function puffLayer(list) {
 	for (const s of puffSprites(list || [])) scene.add(s);
 }
 
+// as cores e as transparências que a âncora (ou o quadro de um filme) pede para uma cópia do modelo
+function dye(inst, s) {
+	// Color_<Rótulo> da âncora: repinta as malhas chamadas <Rótulo>_... (como o Swaps do jogo)
+	for (const [label, hex] of Object.entries(s.colors || {})) {
+		inst.traverse((o) => {
+			if (!o.isMesh || !o.name.startsWith(`${label}_`)) return;
+			const m = FBX_NAME.exec(o.name);
+			o.material = modelMaterial(hex, m ? m[2] || 'Plastic' : 'Plastic');
+		});
+	}
+	// Alpha_<Rótulo> da âncora: as malhas <Rótulo>_... ficam com essa transparência (o vidro dos interiores, como o Swaps)
+	for (const [label, alpha] of Object.entries(s.alphas || {})) {
+		inst.traverse((o) => {
+			if (!o.isMesh || !o.name.startsWith(`${label}_`)) return;
+			if (alpha >= 1) { // invisível (o vidro da loja numa cena de vitrine)
+				o.visible = false;
+				return;
+			}
+			const m = FBX_NAME.exec(o.name);
+			const mat = material(m && m[2] ? m[2] : 'Plastic', alpha);
+			mat.color.copy(o.material.color);
+			o.material = mat;
+		});
+	}
+}
+
 const templates = new Map(); // cada FBX é lido uma vez só
 async function placeSwaps(swaps, made = []) {
 	const cache = templates;
@@ -535,28 +561,7 @@ async function placeSwaps(swaps, made = []) {
 				if (m) o.material = modelMaterial(s.snow[o.name], m[2] || 'Plastic');
 			});
 		}
-		// Color_<Rótulo> da âncora: repinta as malhas chamadas <Rótulo>_... (como o Swaps do jogo)
-		for (const [label, hex] of Object.entries(s.colors || {})) {
-			inst.traverse((o) => {
-				if (!o.isMesh || !o.name.startsWith(`${label}_`)) return;
-				const m = FBX_NAME.exec(o.name);
-				o.material = modelMaterial(hex, m ? m[2] || 'Plastic' : 'Plastic');
-			});
-		}
-		// Alpha_<Rótulo> da âncora: as malhas <Rótulo>_... ficam com essa transparência (o vidro dos interiores, como o Swaps)
-		for (const [label, alpha] of Object.entries(s.alphas || {})) {
-			inst.traverse((o) => {
-				if (!o.isMesh || !o.name.startsWith(`${label}_`)) return;
-				if (alpha >= 1) { // invisível (o vidro da loja numa cena de vitrine)
-					o.visible = false;
-					return;
-				}
-				const m = FBX_NAME.exec(o.name);
-				const mat = material(m && m[2] ? m[2] : 'Plastic', alpha);
-				mat.color.copy(o.material.color);
-				o.material = mat;
-			});
-		}
+		dye(inst, s);
 		// o semáforo (Task 32): só a lâmpada da vez acesa; as outras viram plástico escuro da cor delas (como a Vida no mapa)
 		const T = DATA.life && DATA.life.traffic;
 		if (s.traffic !== undefined && T) {
@@ -1715,7 +1720,8 @@ window.quadro = async (f) => {
 // ---------------------------------------------------------------- o filme de uma cena (render.mjs --filme): o mapa é montado uma vez e, a cada
 // quadro, mudam só os atores, os modelos que se mexem, o dinheiro e a fumaça. /filme.json = { luz: { pos, target, zone }, frames: [ {
 //   cam: [x, y, z, olha x, y, z, lente, tombo em graus], parts: [as mesmas linhas das peças da cena],
-//   models: [ { name, at: [x, y, z, r00..r22], scale, moves: { rótulo: [x, y, z] no quadro do modelo } } ], puffs: [ { at, size, color, alpha, glow } ] } ] }
+//   models: [ { name, at: [x, y, z, r00..r22], scale, moves: { rótulo: [x, y, z] no quadro do modelo }, colors, alphas (como nas âncoras; valem as do primeiro quadro) } ], puffs: [ { at, size, color, alpha, glow } ],
+//   luz: a deste quadro, se não for a do filme } ] }
 const film = { frames: [], group: new THREE.Group(), models: new Map(), mats: new Map(), lit: false };
 const roundGeos = new Map(); // as peças do boneco são sempre as mesmas: uma geometria por tamanho
 function roundGeo(p) {
@@ -1744,12 +1750,13 @@ function filmMaterial(mat, alpha, color) {
 	return film.mats.get(key);
 }
 // a cópia nº n do modelo, com as peças de cada rótulo que se mexe num grupo só delas
-function filmModel(name, n, labels) {
+function filmModel(name, n, labels, paint) {
 	const key = `${name}#${n}`;
 	if (!film.models.has(key)) {
 		const tpl = film.templates.get(name);
 		if (!tpl) return null;
 		const root = tpl.clone(true);
+		dye(root, paint);
 		const box = new THREE.Group();
 		box.add(root);
 		film.models.set(key, { box, groups: new Map() });
@@ -1788,7 +1795,7 @@ window.frame = (i) => {
 	const count = {};
 	for (const m of f.models) {
 		count[m.name] = (count[m.name] || 0) + 1;
-		const inst = filmModel(m.name, count[m.name], Object.keys(m.moves || {}));
+		const inst = filmModel(m.name, count[m.name], Object.keys(m.moves || {}), m);
 		if (!inst) continue;
 		inst.box.visible = true;
 		inst.box.matrixAutoUpdate = false;
@@ -1831,9 +1838,9 @@ window.frame = (i) => {
 	camera.rotateZ(THREE.MathUtils.degToRad(c[7] || 0));
 	camera.updateMatrixWorld();
 	sky.position.copy(camera.position);
-	if (!film.lit) { // a luz é uma só no filme todo: não pisca quando a câmera corta
-		film.lit = true;
-		const L = film.light;
+	const L = f.luz || film.light;
+	if (film.lit !== L) { // a luz é uma só no filme todo: não pisca quando a câmera corta (uma série de fotos traz uma luz por quadro: luz)
+		film.lit = L;
 		setLighting({ pos: new THREE.Vector3(...L.pos), target: new THREE.Vector3(...L.target), zone: L.zone });
 		bloom.strength *= 0.55; // de perto, a tela acesa do caixa ocuparia a foto toda com o brilho
 	}

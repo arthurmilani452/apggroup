@@ -430,6 +430,10 @@ part("foto", function(o)
 	end
 	local bag = { Kind = "loot", ShopId = "Pastelaria", Item = "Coxinha", Amount = 1250 }
 	o.guard = knock("guard", bag, function(gui, t, row)
+		if t > 0.07 and not row.early then -- o clarão ainda na tela e o cartão chegando (a foto do meio da tirinha do dono)
+			row.early = true
+			shot("foto_clarao", gui)
+		end
 		if t > 1.5 and not row.crime then
 			row.crime, row.loss, row.stamp, row.tall = gui:FindFirstChild("Crime", true).Text, gui:FindFirstChild("Loss", true).Text, gui:FindFirstChild("Stamp", true).Visible, gui:FindFirstChild("Tall", true).Text
 			row.flash = gui.Flash.BackgroundTransparency
@@ -540,6 +544,8 @@ part("cofre", function(o)
 		local gui = Instance.new("ScreenGui")
 		gui.Name, gui.Parent = "SceneVaultCam", playerGui
 		local box, _, frame = VaultCam.Build(gui, me)
+		gui:FindFirstChild("Scene", true):SetAttribute("Who", "ladrao") -- a foto de estudo veste o boneco do teste de ladrão
+		if size[1] == "janela" then frame(0.12) shot("tv_0", gui) end
 		frame(0.75)
 		if size[1] == "janela" then shot("tv_1", gui) frame(1.8) shot("tv_2", gui) end
 		frame(2.32)
