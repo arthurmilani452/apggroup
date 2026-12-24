@@ -262,7 +262,11 @@ Config.PlotLook = {
 	-- corre no eixo X e o painel fica no -X (quem corre olha para o caminho do meio). Colidem a lona (Belt, onde se pisa) e o
 	-- painel (Console, com o Attachment SignPoint da placa da esteira); o resto é enfeite.
 	Treadmill = {
-		At = { 20, 8 }, -- (x, z) no terreno: o lugar antigo, sem a âncora Treadmill, usa este
+		-- o lugar da esteira no terreno, do lado de fora do muro, em cima do palco virado para a praça (os mesmos números do builder/bases.py,
+		-- STAGE e TREADMILL): (x, z) no frame do terreno, o giro em graus e a altura do palco. Vale quando o mapa não tem a âncora Treadmill
+		At = { 15.55, 49.83 },
+		Yaw = 120,
+		Up = 0.7,
 		Belt = { X0 = -4.2, X1 = 5, Half = 2.4, Top = 0.8 }, -- a lona: de X0 a X1, meia largura em z, topo
 		Console = { X0 = -5, Top = 4.4 }, -- o painel: de X0 até a lona, até Top
 		SignPoint = { -4.6, 5.8 }, -- a placa da esteira (parte D): x e y, no meio (z = 0)
@@ -1081,6 +1085,7 @@ Config.Treadmill = {
 	},
 	RunRate = 6, -- avisos "estou correndo" por segundo por jogador (o remoto TreadmillRun)
 	RunFresh = 2.5, -- s: sem aviso novo por este tempo, o servidor entende que ele parou
+	GuestGap = 15, -- s: o aviso de quem sobe na esteira dos outros (de quem ela é, onde fica a dele) não se repete antes disto
 }
 
 ---------------------------------------------------------------------
@@ -1188,11 +1193,12 @@ Config.Terrain = {
 		Road = { Half = 28 }, -- pista, guias e calçadas (|z| até 24) nas zonas de Grass, com folga
 		Plaza = { Radius = 50 }, -- 16 lados em volta da praça (raio da praça 45)
 		Path = { Width = 20, Inside = 4 }, -- caminho de 8 + bordas de pedra (9,3) + folga de voxel e de mistura
-		Pads = { -- no referencial da base (U: tangente, W: frente); são o Walk, o HousePad, o FarmPad e o TreadPad do gerador
+		Pads = { -- no referencial da base (U: tangente, W: frente); são o Walk, o HousePad, o FarmPad, a mesa do plano e o palco da esteira
 			{ U = 0, W = 17, SizeU = 8, SizeW = 36 },
 			{ U = 0, W = -14, SizeU = 30, SizeW = 24 },
 			{ U = -18.1, W = 8, SizeU = 17.8, SizeW = 18.6 },
-			{ U = 17.9, W = 8, SizeU = 18.2, SizeW = 14 },
+			{ U = 17.4, W = 9, SizeU = 10.4, SizeW = 10.4 },
+			{ U = 16.8, W = 52, SizeU = 20, SizeW = 20 },
 		},
 		PadMargin = 5,
 		-- lojas em chão de Grass: piso da loja (88 x 72 a partir de |z| = 24, lado em Config.Shops[id].Side) com folga
@@ -2244,6 +2250,7 @@ Config.Models = {
 	Ossada = 115154440067911,
 	Outdoor = 84183645641064,
 	PainelRanking = 127986210553781,
+	PalcoEsteira = 0, -- o palco da esteira, do lado de fora da base (Bases.py): esperando o envio; até lá, o disco em peças
 	PalmeiraImperial = 117403570490872,
 	PanoMagico = 108242193565275,
 	PaoFrances = 71578783345851,
@@ -2283,7 +2290,8 @@ Config.Models = {
 	PredioObra4 = 127109130822246,
 	PredioObra5 = 131440487530346,
 	Quepe = 79380880224621,
-	Quintal = 132622799209487,
+	Quintal = 132622799209487, -- o de antes (com o tapete da esteira): fica enquanto o jogo no ar usa
+	Quintal2 = 0, -- o quintal sem a esteira, com a mesa do plano (Bases.py): esperando o envio; até lá, o piso e a mesa em peças
 	QuiosquePraia = 103834246216121,
 	Radio = 76702728893221,
 	RedeVolei = 78915168197018,

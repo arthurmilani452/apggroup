@@ -3,7 +3,8 @@
 	sem e com modelos 3D falsos em Models3D (Cerca1..3, Farm, Esteira1, Maquina1..15), confere:
 	- em cima da base não há peça nenhuma: o nome do dono é da tela (WorldSigns) e encolhe de longe;
 	- sem modelo (versão em blocos, nada some): a esteira (Treadmill: a lona Belt e o painel Console colidem, a placa da parte D
-	  no Attachment SignPoint do painel) em todo terreno, na âncora Treadmill (o lugar antigo sem a âncora usa o Config);
+	  no Attachment SignPoint do painel) em todo terreno, na âncora Treadmill, com o giro e a altura do palco dela, do lado de fora do
+	  muro, com o painel (-X) para a praça e tudo em cima do palco (sem a âncora: At, Yaw e Up do Config);
 	- com a Farm do Blender: o FarmMachine<k> fica como uma âncora do mapa (a peça fantasma Anchor no frame da máquina, o
 	  clone Model3D sem a Pivot, os atributos Pivot_/Axis_ de cada peça que se mexe, Spin e Print do Config) e o Rolo e a
 	  Nota viram Models filhos do clone com o pivô no ponto e o UpVector no eixo; a base e o corpo em blocos ficam colidindo,
@@ -76,6 +77,7 @@ return function(t)
 		return plot:FindFirstChild("Anchors"):FindFirstChild(name).CFrame.Position
 	end
 	local T, M = Look.Treadmill, Look.Machine
+	local SPOT = CF.new(T.At[1], T.Up, T.At[2]) * CF.Angles(0, math.rad(T.Yaw), 0) -- o lugar da esteira, no frame do terreno
 
 	-- a tela da esteira (parte D, Task 6): a placa ScreenBoard no SignPoint (em cima do painel, invisível, sem colisão, toque
 	-- nem consulta, W × H virada para a lona) e o SurfaceGui TreadmillScreen na Console com Adornee na placa, na face +X, com o
@@ -126,9 +128,11 @@ return function(t)
 		-- a esteira
 		local tread = built:FindFirstChild("Treadmill")
 		t.check(tread ~= nil, label .. ": Treadmill")
-		local at = local3(plot, "Treadmill")
-		t.check(math.abs(at.X - T.At[1]) < EPS and math.abs(at.Z - T.At[2]) < EPS, label .. ": âncora no lugar do Config")
-		local frame = base * CF.new(at.X, 0, at.Z)
+		local spot = plot:FindFirstChild("Anchors"):FindFirstChild("Treadmill").CFrame
+		t.check(near(spot.Position, SPOT.Position) and near(spot.RightVector, SPOT.RightVector) and near(spot.UpVector, V3.yAxis),
+			label .. ": âncora no lugar, no giro e na altura do Config")
+		t.check(spot.Position.Z > Config.Map.PlotDepth / 2 and -spot.RightVector.Z > 0.8, label .. ": do lado de fora do muro, o painel para a praça")
+		local frame = base * spot
 		local belt = tread and tread:FindFirstChild("Belt")
 		local console = tread and tread:FindFirstChild("Console")
 		t.check(belt and belt.CanCollide and belt.CanQuery and belt.Transparency == 0, label .. ": lona sólida")
@@ -146,6 +150,15 @@ return function(t)
 				t.check(near(p, V3.new(T.SignPoint[1], T.SignPoint[2], 0)), label .. ": SignPoint no lugar " .. tostring(p))
 			end
 			checkScreen(tread, frame, label)
+		end
+		-- a esteira inteira em cima do palco (Under.Pads diz onde ele fica), e nada enterrado nele nem no ar
+		local pad = Config.Terrain.Under.Pads[#Config.Terrain.Under.Pads]
+		local stage = V3.new(pad.U, 0, pad.W)
+		for _, part in Shim.Parts(tread) do
+			local rel = base:ToObjectSpace(part.CFrame).Position
+			local reach = V3.new(part.Size.X, 0, part.Size.Z).Magnitude / 2
+			t.check((V3.new(rel.X, 0, rel.Z) - stage).Magnitude + reach <= pad.SizeU / 2, label .. ": " .. part.Name .. " em cima do palco")
+			t.check(rel.Y + part.Size.Magnitude / 2 > T.Up, label .. ": " .. part.Name .. " acima do tampo do palco")
 		end
 		for _, part in Shim.Parts(tread) do
 			if part.Name ~= "Belt" and part.Name ~= "Console" then
@@ -166,9 +179,10 @@ return function(t)
 		local built = Shim.Build(plain, plot, 3, { House = 2, Fence = 1, Farm = 1, Pistons = {} })
 		local belt = built:FindFirstChild("Treadmill") and built.Treadmill:FindFirstChild("Belt")
 		local base = plot:FindFirstChild("Anchors").CFrame
-		local rel = belt and base:ToObjectSpace(belt.CFrame).Position
-		t.check(rel ~= nil and math.abs(rel.Z - T.At[2]) < EPS and math.abs(rel.X - (T.At[1] + (T.Belt.X0 + T.Belt.X1) / 2)) < EPS,
-			"sem a âncora Treadmill: a esteira no Config.PlotLook.Treadmill.At")
+		local rel = belt and (base * SPOT):ToObjectSpace(belt.CFrame)
+		t.check(rel ~= nil and math.abs(rel.Position.Z) < EPS and math.abs(rel.Position.X - (T.Belt.X0 + T.Belt.X1) / 2) < EPS
+			and math.abs(rel.Position.Y + belt.Size.Y / 2 - T.Belt.Top) < EPS and near(rel.RightVector, V3.xAxis),
+			"sem a âncora Treadmill: a esteira no At, no Yaw e no Up do Config.PlotLook.Treadmill")
 		att.Parent = plot:FindFirstChild("Anchors")
 		built:Destroy()
 	end
@@ -325,8 +339,7 @@ return function(t)
 		t.eq(lights, if levels.Fence == 3 then 2 else 0, label .. ": as luzes dos lampiões do portão")
 		-- a esteira
 		local tread = built:FindFirstChild("Treadmill")
-		local at = local3(plot, "Treadmill")
-		local frame = base * CF.new(at.X, 0, at.Z)
+		local frame = base * plot:FindFirstChild("Anchors"):FindFirstChild("Treadmill").CFrame
 		local esteira = tread and tread:FindFirstChild("Esteira1")
 		t.check(esteira ~= nil, label .. ": a Esteira1 (nível 0) entrou")
 		t.eq(esteira and esteira:GetAttribute("Stage"), 1, label .. ": o Stage no modelo")

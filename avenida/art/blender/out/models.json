@@ -17962,6 +17962,117 @@
   "script": "Bases.py"
  },
  {
+  "name": "PalcoEsteira",
+  "triangles": 1722,
+  "limit": 1800,
+  "parts": [
+   "Aco_3A3E50",
+   "Caixa_22242C",
+   "Cor_FAFAF8",
+   "Cromo_E2E8F0_Metal",
+   "Fita_FFD678_Neon",
+   "Friso_60667E",
+   "Lampada_FFF7DE",
+   "MarcaAmarela_FFC83D",
+   "MarcaVermelha_E23A34",
+   "Marca_FAFAF8",
+   "Ouro_FFC83D_Metal",
+   "Piso_F0E2C6",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Aco_3A3E50": [
+    0.0,
+    0.65,
+    0.0
+   ],
+   "Caixa_22242C": [
+    0.0,
+    1.067,
+    0.0
+   ],
+   "Cor_FAFAF8": [
+    0.0,
+    0.35,
+    0.0
+   ],
+   "Cromo_E2E8F0_Metal": [
+    0.0,
+    0.84,
+    0.0
+   ],
+   "Fita_FFD678_Neon": [
+    0.0,
+    0.475,
+    0.0
+   ],
+   "Friso_60667E": [
+    0.0,
+    0.76,
+    0.0
+   ],
+   "Lampada_FFF7DE": [
+    0.0,
+    1.301,
+    0.0
+   ],
+   "MarcaAmarela_FFC83D": [
+    1.336,
+    0.74,
+    2.904
+   ],
+   "MarcaVermelha_E23A34": [
+    2.904,
+    0.74,
+    4.976
+   ],
+   "Marca_FAFAF8": [
+    0.0,
+    0.345,
+    0.0
+   ],
+   "Ouro_FFC83D_Metal": [
+    0.0,
+    1.259,
+    0.0
+   ],
+   "Piso_F0E2C6": [
+    -11.35,
+    0.05,
+    -2.3
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -12.1,
+   -0.06,
+   -10.0
+  ],
+  "max": [
+   10.0,
+   1.907,
+   10.0
+  ],
+  "center": [
+   -1.05,
+   0.924,
+   0.0
+  ],
+  "size": [
+   22.1,
+   1.967,
+   20.0
+  ],
+  "longest": 22.1,
+  "pivot": true,
+  "drawn": 1782,
+  "script": "Bases.py"
+ },
+ {
   "name": "Quintal",
   "triangles": 2924,
   "limit": 3300,
@@ -18148,6 +18259,183 @@
   "longest": 54.0,
   "pivot": true,
   "drawn": 3230,
+  "script": "Bases.py"
+ },
+ {
+  "name": "Quintal2",
+  "triangles": 3044,
+  "limit": 3400,
+  "parts": [
+   "Beirada_ECE8DE",
+   "Caixote_B27440",
+   "Cor_FAFAF8",
+   "Corda_D69624",
+   "Emenda_DECCAA",
+   "Faixa_586096",
+   "Flor2_FFCE3C",
+   "Flor3_FAFAF8",
+   "Flor_FF78B0",
+   "FolhaClara_64D34F",
+   "FolhaEscura_418933",
+   "Folha_54B042",
+   "Lampada_FFE296_Neon",
+   "Marca_E23A34",
+   "Miolo_FFC428",
+   "Nota_60AA56",
+   "Ouro_FFC83D_Metal",
+   "Papel_FAEECE",
+   "Piso_F0E2C6",
+   "Pivot",
+   "Poste_22242C",
+   "Ripa_E4AE6C",
+   "Saco_D6B076",
+   "Terra_704C32"
+  ],
+  "part_centers": {
+   "Beirada_ECE8DE": [
+    0.0,
+    0.3,
+    29.9
+   ],
+   "Caixote_B27440": [
+    -1.817,
+    2.26,
+    16.248
+   ],
+   "Cor_FAFAF8": [
+    -2.2,
+    0.05,
+    8.0
+   ],
+   "Corda_D69624": [
+    -19.858,
+    1.692,
+    24.658
+   ],
+   "Emenda_DECCAA": [
+    -18.1,
+    0.215,
+    8.0
+   ],
+   "Faixa_586096": [
+    17.412,
+    2.74,
+    9.364
+   ],
+   "Flor2_FFCE3C": [
+    -0.761,
+    2.004,
+    19.316
+   ],
+   "Flor3_FAFAF8": [
+    0.758,
+    1.198,
+    29.871
+   ],
+   "Flor_FF78B0": [
+    0.008,
+    2.104,
+    19.097
+   ],
+   "FolhaClara_64D34F": [
+    0.4,
+    1.9,
+    29.8
+   ],
+   "FolhaEscura_418933": [
+    0.0,
+    0.6,
+    29.9
+   ],
+   "Folha_54B042": [
+    -0.007,
+    1.202,
+    29.901
+   ],
+   "Lampada_FFE296_Neon": [
+    6.19,
+    3.1,
+    13.5
+   ],
+   "Marca_E23A34": [
+    17.718,
+    2.86,
+    9.166
+   ],
+   "Miolo_FFC428": [
+    -0.0,
+    1.264,
+    29.896
+   ],
+   "Nota_60AA56": [
+    15.75,
+    2.83,
+    9.75
+   ],
+   "Ouro_FFC83D_Metal": [
+    0.0,
+    2.62,
+    13.5
+   ],
+   "Papel_FAEECE": [
+    17.4,
+    2.83,
+    9.0
+   ],
+   "Piso_F0E2C6": [
+    -2.2,
+    0.075,
+    8.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Poste_22242C": [
+    6.769,
+    1.495,
+    13.5
+   ],
+   "Ripa_E4AE6C": [
+    -1.83,
+    2.25,
+    16.262
+   ],
+   "Saco_D6B076": [
+    -19.925,
+    1.17,
+    24.725
+   ],
+   "Terra_704C32": [
+    0.0,
+    0.33,
+    29.9
+   ]
+  },
+  "min": [
+   -27.0,
+   -0.07,
+   -1.3
+  ],
+  "max": [
+   26.314,
+   4.5,
+   31.292
+  ],
+  "center": [
+   -0.343,
+   2.215,
+   14.996
+  ],
+  "size": [
+   53.314,
+   4.57,
+   32.592
+  ],
+  "longest": 53.314,
+  "pivot": true,
+  "drawn": 3348,
   "script": "Bases.py"
  },
  {

@@ -153,7 +153,7 @@ def test_border_lines_painted_around_each_base(tmp_path):
         assert all(abs(a - b) < 1e-4 for a, b in zip(gr, ar)), i  # o giro do terreno
         strips = [p for p in lines.findall("Item") if p.get("class") in PART_CLASSES and _name(p) == "Line"]
         assert len(strips) == len(bases.line_strips()), (i, len(strips))
-        pads = [_footprint_uw(plot, kids[n]) for n in ("Walk", "HousePad", "FarmPad", "TreadPad")]
+        pads = [_footprint_uw(plot, kids[n]) for n in ("Walk", "HousePad", "FarmPad")]
         got = []
         for s in strips:
             assert _color(s) == bases.COLORS[i - 1], i
@@ -186,48 +186,157 @@ def test_border_line_strips_leave_the_walkway_and_stay_inside():
     assert L["front"] <= 34 - 0.5 - 1.0  # 1 stud antes do portão (Gate, z = 34, espessura Wall)
 
 
-# ---------------------------------------------------------------- esteira: a âncora
+# ---------------------------------------------------------------- esteira: a âncora e o palco, do lado de fora do muro
+
+def _yaw(degrees):
+    """A matriz (por linhas) de um giro em volta de Y, como o CFrame."""
+    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    return [c, 0, s, 0, 1, 0, -s, 0, c]
+
 
 def test_treadmill_anchor_in_every_base(tmp_path):
-    """A âncora Treadmill (onde o PlotBuilder monta a esteira) fica igual em todo terreno, no lugar do Config (o lugar
-    antigo, sem a âncora, usa o Config), do outro lado do caminho em frente à máquina de dinheiro."""
+    """A âncora Treadmill (onde o PlotBuilder monta a esteira) fica igual em todo terreno, no lugar, no giro e na altura do Config (o At,
+    o Yaw e o Up, que valem sem a âncora): do lado de fora do muro, em cima do palco, com o painel (o -X dela) para a praça."""
     data = _layout()
-    at = data["look"]["Treadmill"]["At"]
-    assert tuple(at) == bases.TREADMILL
+    look, S = data["look"]["Treadmill"], bases.STAGE
+    assert (tuple(look["At"]), look["Yaw"], look["Up"]) == (bases.TREADMILL, S["yaw"], S["top"])
     for i, plot in _plots(tmp_path).items():
         anchors = _kids(_kids(plot)["Anchors"])
         assert "Treadmill" in anchors, i
         cf = _prop(anchors["Treadmill"], "CFrame")
-        x, y, z = (float(cf.find(c).text) for c in "XYZ")
-        assert (x, y, z) == (bases.TREADMILL[0], 0.0, bases.TREADMILL[1]), (i, x, y, z)
+        assert tuple(float(cf.find(c).text) for c in "XYZ") == (bases.TREADMILL[0], S["top"], bases.TREADMILL[1]), i
+        turn = [float(cf.find(f"R{r}{c}").text) for r in range(3) for c in range(3)]
+        assert turn == pytest.approx(_yaw(S["yaw"]), abs=1e-4), (i, turn)
+    ahead = (-math.cos(math.radians(S["yaw"])), math.sin(math.radians(S["yaw"])))  # para onde o painel e quem corre olham, em (u, w)
+    assert ahead[1] > 0.8  # a praça
+    # o caminho fica no -u: de quem vem andando por ele, a frente aparece de lado (30 graus ou mais), senão o enfeite tapa quem corre
+    for w in (70, 85, 100):
+        to = (-S["at"][0], w - S["at"][1])
+        assert math.degrees(math.acos((to[0] * ahead[0] + to[1] * ahead[1]) / math.hypot(*to))) > 30, w
+    # a câmera de quem corre (12,5 studs atrás dele) não encosta no muro da frente
+    assert (bases.TREADMILL[1] - common.MAP["PlotDepth"] / 2 - 0.5) / ahead[1] > 12.5 + 1
     farm = data["anchors"]["Farm"]
-    assert (farm[0], farm[2]) == bases.MINT and at[0] > 4 > -4 > farm[0] and at[1] == farm[2]
+    assert (farm[0], farm[2]) == bases.MINT
 
 
-def test_treadmill_fits_the_base():
-    """As peças em blocos da esteira ficam dentro das linhas pintadas e fora do caminho do portão, da
-    farm e da casa; a lona da esteira tem lugar para correr e a placa da esteira (parte D) fica em cima do painel."""
+def test_treadmill_fits_the_stage():
+    """As peças em blocos da esteira cabem no palco; o frame dela não mudou: a lona tem lugar para correr e a placa da esteira (parte D)
+    fica em cima do painel."""
     data = _layout()
-    strips = bases.line_strips()
-    inner_u = min(abs(u) for r in strips for u in r[:2] if abs(u) > 20)
-    for key in ("treadmill",):
-        fx, _, fz = data[key]["frame"]
-        for b in data[key]["blocks"]:
-            hx, hz = _half_xz(b)
-            u0, u1 = fx + b["pos"][0] - hx, fx + b["pos"][0] + hx
-            w0, w1 = fz + b["pos"][2] - hz, fz + b["pos"][2] + hz
-            assert -inner_u < u0 and u1 < inner_u, (key, b["name"], u0, u1)
-            if b["pos"][1] - b["size"][1] / 2 < 6:  # o que fica na altura de quem anda
-                assert u1 <= -4.0 or u0 >= 4.0, (key, b["name"], "no caminho")  # o Walk tem 8 de largura
-            assert w0 > -2.0, (key, b["name"], "na casa")
-            assert not (u1 > -27 and u0 < -13 and w1 > -1 and w0 < 17), (key, b["name"], "na farm")
-    T = data["look"]["Treadmill"]
+    S, T = bases.STAGE, data["look"]["Treadmill"]
+    for b in data["treadmill"]["blocks"]:
+        hx, hz = _half_xz(b)
+        reach = max(math.hypot(b["pos"][0] + S["back"] + sx * hx, b["pos"][2] + sz * hz) for sx in (-1, 1) for sz in (-1, 1))
+        assert reach <= S["inner"] - 0.2, (b["name"], reach)
+        assert b["pos"][1] - b["size"][1] / 2 > -S["top"], b["name"]  # nada fura o palco
     belt = next(b for b in data["treadmill"]["blocks"] if b["name"] == "Belt")
     assert belt["solid"] and belt["size"][0] >= 8.5 and belt["size"][2] >= 4.5  # quem corre cabe
     assert belt["pos"][1] + belt["size"][1] / 2 == pytest.approx(T["Belt"]["Top"])
     sp = data["treadmill"]["signPoint"]
     console = next(b for b in data["treadmill"]["blocks"] if b["name"] == "Console")
     assert console["solid"] and sp[1] > console["pos"][1] + console["size"][1] / 2 + 0.5
+
+
+def test_stage_in_every_base(tmp_path):
+    """O palco da esteira em todo terreno, com ou sem dono: a âncora do PalcoEsteira com a cor da base e as lentes que acendem de noite, a
+    luz de noite na própria Anchor (uma só, apagada de dia, sem sombra), a reserva em peças sem colisão e as duas Hitbox redondas dos degraus
+    (baixos: sobe andando). Fora do terreno, do caminho e do canteiro, sem encostar em Hitbox nenhuma e sem flor, arbusto ou tufo do sorteio
+    embaixo."""
+    S = bases.STAGE
+    assert S["at"][1] - S["radius"] > 39.6 and S["at"][0] - S["radius"] > 4.65 + 0.5  # o canteiro de fora e a beirada do caminho
+    assert 0 < S["step"] <= 0.5 and 0 < S["top"] - S["step"] <= 0.5
+    ws = _ws(tmp_path)
+    stages = {}
+    for i, plot in _plots(tmp_path).items():
+        stage = _kids(plot)["Stage"]
+        attrs = _attrs(stage)
+        assert attrs["Model3D"] == "PalcoEsteira" and attrs["Color_Cor"] == bases.COLORS[i - 1], (i, attrs)
+        assert attrs["NightGlow"] == "Lampada" and attrs["NightSign"] is True, (i, attrs)
+        (_, _, _), turn = _cf(_kids(stage)["Anchor"])
+        assert turn == pytest.approx(_cf(_kids(plot)["Anchors"])[1], abs=1e-4), i
+        rim = _kids(stage)["StageRim"]
+        u0, u1, w0, w1 = _footprint_uw(plot, rim)
+        assert ((u0 + u1) / 2, (w0 + w1) / 2) == pytest.approx(S["at"], abs=EPS) and _size(rim)[1] == pytest.approx(2 * S["radius"], abs=EPS), i
+        boxes = [p for p in stage.findall("Item") if _name(p) == "Hitbox"]
+        assert sorted(round(_ys(b)[1] - 0.1, 3) for b in boxes) == [S["step"], S["top"]], i
+        assert all(int(_prop(b, "shape").text) == common.CYL and _flag(b, "CanCollide") for b in boxes), i
+        for p in stage.findall("Item"):
+            if p.get("class") in PART_CLASSES and _name(p) != "Hitbox":
+                assert not _flag(p, "CanCollide") and not _flag(p, "CanQuery"), (i, _name(p))
+        x, _, z = _pos(_kids(stage)["Anchor"])
+        stages[i] = (x, z, set(map(id, boxes)))
+        lamps = [d for d in _walk(stage) if d.get("class") in ("PointLight", "SpotLight", "SurfaceLight")]
+        assert lamps == list(_kids(_kids(stage)["Anchor"])["NightSpot"].findall("Item")) and len(lamps) == 1, i
+        assert _attrs(lamps[0]).get("NightLight") is True and not _flag(lamps[0], "Enabled") and not _flag(lamps[0], "Shadows"), i
+    for hit in _walk(ws):
+        if hit.get("class") not in PART_CLASSES or _name(hit) != "Hitbox" or _ys(hit)[0] > 6:
+            continue
+        shape = _prop(hit, "shape")
+        for i, (x, z, own) in stages.items():
+            if id(hit) in own:
+                continue
+            if shape is not None and int(shape.text) == common.CYL:
+                hx, _, hz = _pos(hit)
+                gap = math.hypot(hx - x, hz - z) - _size(hit)[1] / 2
+            else:
+                gap = _seg_polygon(_hull([(c[0], c[2]) for c in _corners(hit)]), (x, z), (x + 1e-6, z))
+            assert gap > S["radius"], (i, _pos(hit), gap)
+    for name, at, _, _ in common.ANCHORS:
+        if name in ("PalcoEsteira", "LinhasBase", "Quintal2"):
+            continue
+        for i, (x, z, _) in stages.items():
+            assert math.hypot(at[0] - x, at[2] - z) > S["radius"] + 1, (i, name, at)
+
+
+def test_stage_glow_on_the_grass(monkeypatch):
+    """A poça de luz na grama em volta do palco (a imagem das poças dos postes, que só entra no mapa depois de enviada): uma peça invisível,
+    sem colisão, deitada e centrada nele, apagada de dia (NightPool: a tela a acende de noite, também com gráficos baixos)."""
+    import world
+
+    S = bases.STAGE
+    at = lambda u, w: (u, w)
+    boxes, anchors = list(common.BOXES), list(common.ANCHORS)
+    monkeypatch.delitem(world.ASSET_IDS, "poca_luz", raising=False)
+    try:
+        assert "StagePool" not in {c.name for c in world.build_stage(at, 0.0, (1, 2, 3)).children}  # sem a imagem, nada de peça vazia
+        monkeypatch.setitem(world.ASSET_IDS, "poca_luz", "rbxassetid://1")
+        pool = next(c for c in world.build_stage(at, 0.0, (1, 2, 3)).children if c.name == "StagePool")
+    finally:
+        common.BOXES[:], common.ANCHORS[:] = boxes, anchors
+    assert pool.props["Transparency"] == 1 and pool.props["CanCollide"] is False and pool.props["CanQuery"] is False
+    x, y, z = pool.props["CFrame"].p
+    assert (x, z) == S["at"] and world.TOP + 0.05 < y < world.TOP + S["step"]  # por cima da grama e do caminho, dentro do degrau
+    gui = pool.children[0]
+    assert gui.props["Enabled"] is False and gui.attributes["NightPool"] is True and gui.props["LightInfluence"] == 0
+    assert S["pool"]["size"] / 2 > S["radius"] + 6  # ilumina a grama em volta, não só o palco
+
+
+def test_stage_model():
+    """O PalcoEsteira: o tampo e o degrau nas alturas das Hitbox (quem corre pisa no que vê), a origem no meio, o anel na cor da base e a
+    frente do velocímetro (o vermelho) do lado do painel da esteira. Os holofotes em volta: a caixa escura, o aro dourado e a lente em cada um,
+    no aro do palco, com um vão na frente (o bico da esteira) e outro atrás (por onde se sobe na lona); nada mais alto que o joelho."""
+    m, S = _models()["PalcoEsteira"], bases.STAGE
+    top = _verts(m, {"Aco"})
+    assert max(c.y for c in top if math.hypot(c.x, c.z) < S["inner"] - 0.3) == pytest.approx(S["top"], abs=0.01)
+    ring = _verts(m, {"Cor"})
+    assert max(c.y for c in ring) == pytest.approx(S["step"], abs=0.01)
+    assert S["radius"] - 0.5 < max(math.hypot(c.x, c.z) for c in ring) <= S["radius"]
+    lo, hi = _box(_verts(m))
+    assert hi[1] <= 2 and lo[1] >= -0.1, (lo, hi)
+    red = _verts(m, {"MarcaVermelha"})
+    ahead = (-math.cos(math.radians(S["yaw"])), math.sin(math.radians(S["yaw"])))
+    mean = [sum(v) / len(red) for v in ((c.x for c in red), (c.z for c in red))]
+    assert (mean[0] * ahead[0] + mean[1] * ahead[1]) / math.hypot(*mean) > 0.99
+    step, front = 360 / S["spots"], 180 - S["yaw"]
+    for label in ("Caixa", "Ouro", "Lampada"):
+        around = {}
+        for c in _verts(m, {label}):
+            turn = (math.degrees(math.atan2(c.z, c.x)) - front) / step
+            around.setdefault(math.floor(turn) % S["spots"], []).append(c)
+            assert abs(turn % 1 - 0.5) * step < 5, (label, turn)  # no meio da fatia dele: os vãos da frente e de trás ficam livres
+        assert len(around) == S["spots"], (label, sorted(around))
+        for part in around.values():
+            assert S["inner"] - 0.3 < min(math.hypot(c.x, c.z) for c in part) and max(math.hypot(c.x, c.z) for c in part) < S["radius"] + 0.4, label
 
 
 def _half_xz(b):
