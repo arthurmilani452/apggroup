@@ -652,3 +652,16 @@ No lugar da cena de 11 s (Decisão E2), uma fuga de 15 s em seis quadros que ter
 - **Conferido antes:** os testes do código sem falha, Lune 61 ok, selene sem erro, `models_check` 1.579 ok, e os 17 filmes de estudo vistos quadro a quadro.
 - **Conferido no ar:** o código igual ao do arquivo (158 de 158 scripts) e as 29 conferências ao vivo de `tools/smoke`.
 - **Não conferido:** nenhum jogador de verdade viu as cenas; nada foi visto no Studio nem num celular; ninguém ouviu os sons; o desempenho num aparelho não foi medido. O VFX Studio não foi usado: ele só abre no computador do dono.
+
+## Começo mais rápido (24/12/2026, pronto para mostrar, ainda não publicado)
+
+Para quem é novo: velocidade 30 até a primeira entrega e 20 notas no chão, da base até o caixa da Pastelaria. O primeiro roubo fica pronto em 29,9 a 30,9 s depois de entrar, conforme a base (antes, 40,3 a 42,2 s): 15 s de abertura, 356 a 387 studs de corrida e 3 s segurando o caixa. A primeira entrega sai entre 45,7 e 48,1 s. Os números ficam em `Config.Start`; as contas, em `Shared/StartRules`; o servidor, em `Game/Newcomer`; a tela, em `StartTrail`.
+
+- **Decisão V1: o turbo é do servidor e acaba na primeira entrega.** A velocidade volta na hora à da esteira, e um aviso diz como correr assim de novo. Quem já entregou alguma vez nunca tem turbo. Preço, prêmio, polícia e tempo de segurar não mudaram.
+- **Decisão V2: as notas valem $40 no total, menos que o primeiro roubo ($60).** O servidor paga cada uma pela posição do jogador, uma vez por save (campo novo `Trail`, um número; quem já joga começa com 0). Pular de um lugar para outro não varre o caminho.
+- **Decisão V3: ele nasce virado para a rua** até roubar o caixa; depois, para a casa, como antes.
+- **Decisão V4: as notas ficam em cobra** (até 4 studs do meio, só nos trechos retos): em linha reta, o corpo escondia a fila inteira.
+- **Decisão V5: a porta da Pastelaria abre a 20 studs** (`Config.ShopDoors.TutorialReach`) para quem está no tutorial. Com os 8 de antes, ele bateria no vidro correndo a 30.
+- O modelo `NotaChao` está pronto, mas não foi enviado. Até ter ID em `Config.Models`, o jogo usa uma nota de peças do mesmo tamanho.
+- **Conferido no servidor do Roblox:** o turbo ligando e desligando, as notas pagas uma vez só, o pulo de lugar, a porta, a abertura, as telas (pílula e TURBO sem encostar em nada) e os 140 lugares das notas no mapa, nas sete bases.
+- **Não conferido:** nenhum jogador de verdade correu a trilha; ninguém ouviu o som das notas; nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido.

@@ -75,10 +75,10 @@ return function(t)
 			local before = if i == 1 then from else trail[i - 1]
 			local d = math.sqrt((p.X - before.X) ^ 2 + (p.Z - before.Z) ^ 2)
 			if i == 1 then
-				t.check(math.abs(d - C.First) < 0.01, "a primeira na frente dele")
+				t.check(math.abs(d - math.sqrt(C.First ^ 2 + C.Sway ^ 2)) < 0.01, "a primeira na frente dele, um pouco para o lado")
 			else
 				gap = gap or d
-				t.check(d > 8 and d <= (length - C.First - C.Last) / (C.Notes - 1) + 0.01, "base " .. n .. ": a " .. i .. " a " .. math.floor(d) .. " studs da outra")
+				t.check(d > 8 and d <= (length - C.First - C.Last) / (C.Notes - 1) + 1, "base " .. n .. ": a " .. i .. " a " .. math.floor(d) .. " studs da outra")
 			end
 			t.check(math.sqrt(p.X ^ 2 + p.Z ^ 2) > 15, "nenhuma em cima do chafariz")
 		end
@@ -99,6 +99,7 @@ return function(t)
 		end
 		t.eq(got, S.Full(), "base " .. n .. ": pegou todas andando")
 	end
+	t.check(C.Sway + 1 < C.Reach, "quem corre pelo meio, sem ziguezague, também pega todas")
 	t.check(slowest <= 14 and quickest >= 8, "da base ao caixa em até 14 s: " .. slowest)
 
 	-- a varrida: pega só o que falta, dentro do alcance, no trecho andado

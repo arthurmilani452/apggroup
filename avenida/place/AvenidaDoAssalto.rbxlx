@@ -2918,8 +2918,9 @@ Config.RobberyFX.Scene = {
 
 -- Portas da frente das lojas (Task 19, spec A.7): apertar E gira as duas folhas Angle graus pela dobradiça em Swing s, para
 -- longe de quem abriu; aberta sem jogador a AutoCloseRadius studs, fecha sozinha em AutoClose s; o segurança que empurra a
--- porta fechada fica parado PushDelay s
-Config.ShopDoors = { Swing = 0.4, Angle = 95, AutoClose = 20, AutoCloseRadius = 10, PushDelay = 0.8 }
+-- porta fechada fica parado PushDelay s; a da loja do tutorial abre sozinha quando quem está começando chega a TutorialReach
+-- (mais longe que o E: ele vem correndo a Start.Speed e bateria no vidro)
+Config.ShopDoors = { Swing = 0.4, Angle = 95, AutoClose = 20, AutoCloseRadius = 10, PushDelay = 0.8, TutorialReach = 20 }
 
 -- Seguranças (7.3). Damage 0 = só grita (pasteleiro)
 Config.Guards = {
@@ -3668,27 +3669,28 @@ Config.Tutorial = {
 -- corre mais, e as notas que caíram do saco na fuga marcam o caminho até a loja do tutorial: ele já nasce virado para elas. O servidor decide a
 -- velocidade e paga cada nota, uma vez por save. Depois da primeira entrega tudo é como sempre foi. Medidas em studs, tempos em segundos
 Config.Start = {
-	Speed = 28, -- a velocidade até a primeira entrega (a da esteira no nível 60); com o malote, menos 25% como sempre
+	Speed = 30, -- a velocidade até a primeira entrega (a da esteira no nível 70, de 80); com o malote, menos 25% como sempre
 	Steps = 3, -- até este passo do tutorial (o 3 acaba na primeira entrega)
 	NoteSteps = 2, -- as notas ficam no chão até este passo: do 3 em diante ele volta para casa
 	Notes = 20, Value = 2, -- quantas, e quanto vale cada uma: 40 no total, menos que o primeiro roubo (60)
-	First = 16, Last = 13, -- pelo caminho: a primeira a tanto de onde ele nasce, a última a tanto do caixa
+	First = 12, Last = 13, -- pelo caminho: a primeira a tanto de onde ele nasce, a última a tanto do caixa
+	Sway = 4, -- em cobra onde o caminho é reto: a até tanto do meio, de um lado e do outro, para nem ele nem a de trás esconderem a da frente
 	Reach = 5.5, Slack = 3.5, -- a tela pega a nota a até tanto do corpo; o servidor aceita mais Slack (a rede atrasa)
 	Check = 0.15, Jump = 40, -- o servidor confere a cada tanto; de uma conferência à outra, mais longe que Jump é pulo de lugar e não varre o caminho
 	Wait = 1.5, -- a nota que a tela pegou e o servidor não confirmou volta para o chão
 	Lost = 45, -- mais longe que isto da nota mais perto, as setas do tutorial aparecem de novo
 	EndDelay = 5.5, -- o aviso de que o turbo acabou espera o cartão da primeira entrega e a volta de câmera
-	-- a nota: Lift = a altura do meio dela; Bob, BobTime = sobe e desce; Spin = graus por segundo; Tilt = deitada para trás; nascem em onda, uma a
-	-- cada Wave, crescendo em Pop; ao pegar, voam para o corpo em Fly; Near = mais longe que isto da câmera ficam paradas (gráficos leves: a
-	-- metade); Above = o chão é procurado de tanto acima dele (abaixo do teto da loja); Glow = a luz no chão. Bill, Pale e Gold são as cores da
-	-- nota de peças, enquanto a do Blender (NotaChao) não foi enviada
-	Look = { Lift = 2.3, Bob = 0.3, BobTime = 1.7, Spin = 130, Tilt = 16, Pop = 0.3, Wave = 0.05, Fly = 0.2, Near = 130, Above = 8,
-		Glow = { Size = 2.9, Alpha = 0.5, Color = { 255, 214, 96 } }, Bill = { 74, 200, 96 }, Pale = { 206, 248, 190 }, Gold = { 255, 206, 50 } },
+	-- a nota: Scale = o tamanho dela (1 = 3,3 x 1,9 studs); Lift = a altura do meio; Bob, BobTime = sobe e desce; Spin = graus por segundo;
+	-- Tilt = deitada para trás; nascem em onda, uma a cada Wave, crescendo em Pop; ao pegar, voam para o corpo em Fly; Near = mais longe que isto
+	-- da câmera ficam paradas (gráficos leves: a metade); Above = o chão é procurado de tanto acima dele (abaixo do teto da loja); Glow = a luz
+	-- no chão. Bill, Pale e Gold são as cores da nota de peças, enquanto a do Blender (NotaChao) não foi enviada
+	Look = { Scale = 1.35, Lift = 2.7, Bob = 0.3, BobTime = 1.7, Spin = 130, Tilt = 16, Pop = 0.3, Wave = 0.05, Fly = 0.2, Near = 130, Above = 8,
+		Glow = { Size = 3.4, Alpha = 0.75, Color = { 255, 214, 96 } }, Bill = { 74, 200, 96 }, Pale = { 206, 248, 190 }, Gold = { 255, 206, 50 } },
 	Spark = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 7, Life = 0.4, Speed = 11, Spread = 70, Size = { 0.6, 0 }, Alpha = 0, Color = { 255, 226, 120 }, Glow = 1, Rise = 0, Drag = 3 },
 	Pitch = { From = 0.9, To = 1.6 }, Volume = 0.55, -- o som de cada nota, mais alto (no tom) que o da nota de antes
-	-- o "+$12" em cima da cabeça, que soma as notas; e a fita dourada nos pés de quem está com o turbo
+	-- o "+$12" em cima da cabeça, que soma as notas; e o risco dourado de cada pé de quem está com o turbo (Side, Up = o lugar; Width = a grossura)
 	Sum = { Hold = 1.1, Fade = 0.3, W = 150, H = 44, Up = 4.2 },
-	Streak = { Color = { 255, 214, 84 }, Tip = { 255, 146, 40 }, Life = 0.22, Wide = 0.5, Alpha = 0.35, Least = 6 },
+	Streak = { Color = { 255, 214, 84 }, Tip = { 255, 146, 40 }, Life = 0.24, Side = 0.5, Up = 0.35, Width = 0.24, Alpha = 0.3, Least = 6 },
 }
 
 -- A rota até o golpe e até a base (Shared/RouteRules, StarterPlayerScripts/Wayfinder e RouteGuide): as setas seguem a calçada, contornam
@@ -12483,7 +12485,7 @@ return SoundRules
 	  StartRules.Speed(base, data)           - a velocidade: a do começo, se for maior que a dele
 	  StartRules.Street(data)                - ainda vai para a loja do tutorial? (nasce virado para a rua)
 	  StartRules.Notes(data)                 - as notas estão no chão para ele?
-	  StartRules.Trail(de, até)              - onde fica cada nota, no caminho das setas do tutorial (RouteRules)
+	  StartRules.Trail(de, até)              - onde fica cada nota: em cobra em volta do caminho das setas do tutorial (RouteRules)
 	  StartRules.Sweep(notas, mask, a, b, r) - as que faltam a até r studs do trecho de a até b (os índices)
 	  StartRules.Near(notas, mask, p)        - a distância até a mais perto das que faltam (nil = nenhuma)
 	  StartRules.Has / Add(mask, i)          - já pegou a i? / a marca com a i
@@ -12558,8 +12560,21 @@ function StartRules.Trail(from: Point, to: Point): { Point }
 	local gap = (RouteRules.Length(path) - C.First - C.Last) / (C.Notes - 1)
 	local out = {}
 	for i = 1, C.Notes do
-		local x, z = RouteRules.At(path, C.First + (i - 1) * gap)
-		out[i] = { X = x or to.X, Z = z or to.Z }
+		local d = C.First + (i - 1) * gap
+		local x, z, ux, uz = RouteRules.At(path, d)
+		if not (x and z and ux and uz) then
+			out[i] = { X = to.X, Z = to.Z }
+			continue
+		end
+		-- à direita, no meio, à esquerda, no meio... só onde o caminho é reto: nas curvas e na porta da loja, pelo meio
+		local side = if i < C.Notes - 1 then C.Sway * math.sin(i * math.pi / 2) else 0
+		for _, near in { d - gap / 2, d + gap / 2 } do
+			local _, _, vx, vz = RouteRules.At(path, near)
+			if not (vx and vz) or ux * vx + uz * vz < 0.98 then
+				side = 0
+			end
+		end
+		out[i] = { X = x - uz * side, Z = z + ux * side }
 	end
 	return out
 end
@@ -27530,7 +27545,8 @@ return Remotes
 	  aonde ele vai; PushFor abre para longe dele e devolve quanto ele espera (PushDelay). O PathfindingModifier do Panel
 	  (PassThrough) deixa o caminho dos seguranças passar pela porta.
 	- Tutorial: a porta da loja do tutorial (Config.Tutorial.TargetShop, a Pastelaria) abre sozinha para quem ainda está
-	  nos passos 1 a 3 (ir até a loja, segurar E no caixa, levar o malote para casa) e chega ao alcance dela.
+	  nos passos 1 a 3 (ir até a loja, segurar E no caixa, levar o malote para casa) e chega a TutorialReach dela: mais
+	  longe que o E, porque ele vem correndo com o turbo do começo.
 	O texto do prompt é da tela (PromptFilter, pelo ActionKey PROMPT_DOOR_OPEN / PROMPT_DOOR_CLOSE); o servidor só troca o atributo.
 	  ShopDoors.Toggle(shopId, from?)              abre (para longe de `from`) ou fecha
 	  ShopDoors.IsOpen(shopId): boolean
@@ -27741,7 +27757,7 @@ function ShopDoors.Step(now: number, list: { Person }?)
 			end
 		elseif door.id == Config.Tutorial.TargetShop then
 			for _, p in here do
-				if p.tutorial ~= nil and p.tutorial <= TUTORIAL_LAST and (p.position - c).Magnitude <= door.reach then
+				if p.tutorial ~= nil and p.tutorial <= TUTORIAL_LAST and (p.position - c).Magnitude <= Config.ShopDoors.TutorialReach then
 					openDoor(door, p.position)
 					break
 				end
@@ -39239,6 +39255,7 @@ local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
 
+local player = Players.LocalPlayer
 local Hud = {}
 Hud.OnBase = nil :: (() -> ())?
 Hud.OnPhone = nil :: (() -> ())?
@@ -39738,7 +39755,6 @@ function Hud.Mount(screenGui: ScreenGui)
 	buildStock(screenGui)
 	startStock()
 
-	local player = Players.LocalPlayer
 	if player.Character then
 		bindCharacter(player.Character)
 	end
@@ -49760,12 +49776,12 @@ return SoundFX
           <string name="Source"><![CDATA[--[[
 	StartTrail (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	O começo de quem é novo, na tela (Config.Start; as contas no Shared/StartRules), só para ele: as notas que caíram do saco na fuga, no caminho
-	até a loja do tutorial, e a fita dourada nos pés enquanto ele está com o turbo.
+	até a loja do tutorial, e o risco dourado de cada pé enquanto ele está com o turbo.
 	O servidor (Game/Newcomer) decide, por dois atributos do jogador: Trail = as notas que ele já pegou (nil = não há notas no chão) e Turbo =
 	ainda corre mais. A tela pega a nota na hora em que ele encosta (ela voa para o corpo, o som sobe um tom e o "+$" soma); se o servidor não
 	confirmar em Config.Start.Wait segundos, ela volta para o chão. O dinheiro é sempre o do servidor.
 	As notas acendem quando ele aparece no fim da cena de abertura (o atributo Landed, do Cutscenes) ou, sem a cena, quando a tela de título sai.
-	Menos movimento: paradas, de frente para quem vem. Gráficos leves: sem o brilho no chão, a fita e as estrelinhas.
+	Menos movimento: paradas, de frente para quem vem. Gráficos leves: sem o brilho no chão, os riscos e as estrelinhas.
 	  StartTrail.Start()
 	  StartTrail.Guiding()   - true = há notas perto dele mostrando o caminho (o TutorialUI troca as setas do chão por elas)
 ]]
@@ -49842,6 +49858,7 @@ end
 local function noteModel(): Model
 	local made = FX.Prop("NotaChao")
 	if made then
+		made:ScaleTo(made:GetScale() * L.Scale)
 		return made
 	end
 	local model = Instance.new("Model")
@@ -49859,6 +49876,7 @@ local function noteModel(): Model
 	local seal = FX.Block(model, Vector3.new(0.52, 0.95, 0.95), L.Gold, Enum.PartType.Cylinder)
 	seal.CFrame = CFrame.Angles(0, math.rad(90), 0)
 	model.WorldPivot = CFrame.identity
+	model:ScaleTo(L.Scale)
 	return model
 end
 
@@ -50003,44 +50021,51 @@ local function paintSum(now: number)
 end
 
 ---------------------------------------------------------------------
--- A fita dourada nos pés
+-- Os riscos dourados dos pés
 ---------------------------------------------------------------------
 
-local streak: Trail? = nil
+local streaks: { Trail } = {} -- um de cada pé
 local streakRoot: BasePart? = nil
 
 local function updateStreak(root: BasePart?)
 	local wants = player:GetAttribute("Turbo") == true and root ~= nil and landed() and not low()
-	if streak and (not wants or streakRoot ~= root or not streak.Parent) then
-		for _, end_ in { streak.Attachment0, streak.Attachment1 } do
-			(end_ :: Attachment):Destroy()
+	if #streaks > 0 and (not wants or streakRoot ~= root or not streaks[1].Parent) then
+		for _, streak in streaks do
+			for _, end_ in { streak.Attachment0, streak.Attachment1 } do
+				(end_ :: Attachment):Destroy()
+			end
+			streak:Destroy()
 		end
-		streak:Destroy()
-		streak, streakRoot = nil, nil
+		table.clear(streaks)
+		streakRoot = nil
 	end
 	if not (wants and root) then
 		return
 	end
 	local T = S.Streak
-	if not streak then
+	if #streaks == 0 then
 		local character = root.Parent
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local feet = root.Size.Y / 2 + (if humanoid then humanoid.HipHeight else 2)
-		local ends = {}
-		for k, side in { -1, 1 } do
-			ends[k] = UI.create("Attachment", { Name = "TurboStreak", Position = Vector3.new(side * T.Wide, 0.7 - feet, 0.6), Parent = root })
+		for _, side in { -1, 1 } do
+			local ends = {}
+			for k, high in { T.Up, T.Up + T.Width } do
+				ends[k] = UI.create("Attachment", { Name = "TurboStreak", Position = Vector3.new(side * T.Side, high - feet, 0.5), Parent = root })
+			end
+			table.insert(streaks, UI.create("Trail", {
+				Name = "TurboStreak", Attachment0 = ends[1], Attachment1 = ends[2], Lifetime = T.Life, MinLength = 0.2, LightEmission = 0.6, LightInfluence = 0, FaceCamera = true,
+				Color = ColorSequence.new(rgb(T.Color), rgb(T.Tip)), Enabled = false, Parent = root,
+				Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, T.Alpha), NumberSequenceKeypoint.new(1, 1) }),
+				WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.2) }),
+			}))
 		end
-		streak = UI.create("Trail", {
-			Name = "TurboStreak", Attachment0 = ends[1], Attachment1 = ends[2], Lifetime = T.Life, MinLength = 0.2, LightEmission = 0.6, LightInfluence = 0, FaceCamera = false,
-			Color = ColorSequence.new(rgb(T.Color), rgb(T.Tip)), Enabled = false, Parent = root,
-			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, T.Alpha), NumberSequenceKeypoint.new(1, 1) }),
-			WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.2) }),
-		})
 		streakRoot = root
 	end
 	local flat = root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
 	local character = root.Parent :: Instance
-	;(streak :: Trail).Enabled = flat.Magnitude > T.Least and character:GetAttribute("Skate") ~= true and character:GetAttribute("Hidden") ~= true
+	for _, streak in streaks do
+		streak.Enabled = flat.Magnitude > T.Least and character:GetAttribute("Skate") ~= true and character:GetAttribute("Hidden") ~= true
+	end
 end
 
 ---------------------------------------------------------------------
@@ -50184,7 +50209,7 @@ function StartTrail.Start()
 		while conn do
 			task.wait(2)
 			local over = player:GetAttribute("Loaded") == true and player:GetAttribute("Turbo") == nil and player:GetAttribute("Trail") == nil
-			if over and landed() and not folder and not streak and (tonumber(player:GetAttribute("Tutorial")) or 0) > S.Steps then
+			if over and landed() and not folder and #streaks == 0 and (tonumber(player:GetAttribute("Tutorial")) or 0) > S.Steps then
 				conn:Disconnect()
 				conn = nil
 				if sumGui then
@@ -51842,6 +51867,7 @@ local function render(popped: boolean)
 	label.Text = step .. "/" .. T.Steps .. "  " .. Locale.T(if step == 1 and byNotes then "TUT_1_NOTES" else "TUT_" .. step)
 	local withProgress = step == T.Steps
 	progress.Visible = withProgress
+	label.TextXAlignment = if withProgress then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
 	if withProgress then
 		local price = (Config.Weapons[T.WeaponId] or { Price = 0 }).Price
 		progress.Text = money(math.min(wallet, price)) .. " / " .. money(price)

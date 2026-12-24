@@ -90,6 +90,7 @@ local function render(popped: boolean)
 	label.Text = step .. "/" .. T.Steps .. "  " .. Locale.T(if step == 1 and byNotes then "TUT_1_NOTES" else "TUT_" .. step)
 	local withProgress = step == T.Steps
 	progress.Visible = withProgress
+	label.TextXAlignment = if withProgress then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
 	if withProgress then
 		local price = (Config.Weapons[T.WeaponId] or { Price = 0 }).Price
 		progress.Text = money(math.min(wallet, price)) .. " / " .. money(price)

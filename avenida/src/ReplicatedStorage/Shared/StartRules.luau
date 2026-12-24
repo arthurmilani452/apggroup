@@ -6,7 +6,7 @@
 	  StartRules.Speed(base, data)           - a velocidade: a do começo, se for maior que a dele
 	  StartRules.Street(data)                - ainda vai para a loja do tutorial? (nasce virado para a rua)
 	  StartRules.Notes(data)                 - as notas estão no chão para ele?
-	  StartRules.Trail(de, até)              - onde fica cada nota, no caminho das setas do tutorial (RouteRules)
+	  StartRules.Trail(de, até)              - onde fica cada nota: em cobra em volta do caminho das setas do tutorial (RouteRules)
 	  StartRules.Sweep(notas, mask, a, b, r) - as que faltam a até r studs do trecho de a até b (os índices)
 	  StartRules.Near(notas, mask, p)        - a distância até a mais perto das que faltam (nil = nenhuma)
 	  StartRules.Has / Add(mask, i)          - já pegou a i? / a marca com a i
@@ -81,8 +81,21 @@ function StartRules.Trail(from: Point, to: Point): { Point }
 	local gap = (RouteRules.Length(path) - C.First - C.Last) / (C.Notes - 1)
 	local out = {}
 	for i = 1, C.Notes do
-		local x, z = RouteRules.At(path, C.First + (i - 1) * gap)
-		out[i] = { X = x or to.X, Z = z or to.Z }
+		local d = C.First + (i - 1) * gap
+		local x, z, ux, uz = RouteRules.At(path, d)
+		if not (x and z and ux and uz) then
+			out[i] = { X = to.X, Z = to.Z }
+			continue
+		end
+		-- à direita, no meio, à esquerda, no meio... só onde o caminho é reto: nas curvas e na porta da loja, pelo meio
+		local side = if i < C.Notes - 1 then C.Sway * math.sin(i * math.pi / 2) else 0
+		for _, near in { d - gap / 2, d + gap / 2 } do
+			local _, _, vx, vz = RouteRules.At(path, near)
+			if not (vx and vz) or ux * vx + uz * vz < 0.98 then
+				side = 0
+			end
+		end
+		out[i] = { X = x - uz * side, Z = z + ux * side }
 	end
 	return out
 end

@@ -1723,6 +1723,62 @@
   "script": "VaraPesca.py"
  },
  {
+  "name": "NotaChao",
+  "triangles": 1084,
+  "limit": 1200,
+  "parts": [
+   "Cifrao_96540E",
+   "Moeda_FFC82C_Neon",
+   "Moldura_CEF8BE_Neon",
+   "Nota_4AC860"
+  ],
+  "part_centers": {
+   "Cifrao_96540E": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Moeda_FFC82C_Neon": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Moldura_CEF8BE_Neon": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Nota_4AC860": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.65,
+   -0.93,
+   -0.509
+  ],
+  "max": [
+   1.65,
+   0.93,
+   0.509
+  ],
+  "center": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "size": [
+   3.3,
+   1.86,
+   1.018
+  ],
+  "longest": 3.3,
+  "drawn": 1084,
+  "script": "NotaChao.py"
+ },
+ {
   "name": "Vulcao",
   "triangles": 11496,
   "limit": 20000,

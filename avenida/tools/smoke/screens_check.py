@@ -825,6 +825,48 @@ local ok, err = pcall(function()
 	lesson = playerGui.AvenidaTutorial
 	game_("iphone_roubo")
 	r.lessonPill = lesson.Pill.Visible and lesson.Pill:FindFirstChild("Text", true).Text
+	-- o começo de quem é novo (Config.Start): o número dourado com a palavra TURBO do lado, e a pílula das notas sozinha no meio
+	r.start = { spots = {}, pills = {} }
+	do
+		local function spot(o) -- onde ele cai na tela (todos moram direto na tela): esquerda, cima, direita, baixo
+			local scale = o:FindFirstChildOfClass("UIScale")
+			local k = if scale then scale.Scale else 1
+			local w, h = o.Size.X.Offset * k, o.Size.Y.Offset * k
+			local x, y = o.Position.X.Scale * view.X + o.Position.X.Offset - o.AnchorPoint.X * w, o.Position.Y.Scale * view.Y + o.Position.Y.Offset - o.AnchorPoint.Y * h
+			return { math.floor(x), math.floor(y), math.ceil(x + w), math.ceil(y + h) }
+		end
+		local new = snapshot({ Tutorial = 1, Wallet = 0, Income = 2, Weapons = { Soco = 1 }, Parts = 0, Decoders = {} })
+		local value, tag = hudGui.Left.Speed.Value, hudGui.Left.Speed.Turbo
+		r.start.before = { tag.Visible, value.TextColor3 == UIKit.Colors.Gold }
+		player:SetAttribute("Tutorial", 1)
+		body:SetAttribute("BaseWalkSpeed", Config.Start.Speed)
+		player:SetAttribute("Turbo", true)
+		Lesson.Notes = function() return true end
+		for _, s in { { "iphone_comeco", 832, 440, "pt" }, { "celular_comeco", 750, 381, "pt" }, { "celular_comeco_en", 750, 381, "en" }, { "empe_comeco", 390, 844, "pt" }, { "pc_comeco", 1280, 720, "pt" } } do
+			view = Vector2.new(s[2], s[3])
+			Locale.Set(s[4])
+			UIKit.autoScale(lesson.Pill)
+			UIKit.autoScale(hudGui.Left)
+			Lesson.SetTop(Hud.CenterTop())
+			Route.Update(new) Hud.Update(new) Lesson.Update(new)
+			task.wait(0.8) -- a loja é procurada de tempos em tempos; achou, a pílula fala das notas
+			game_(s[1])
+			r.start.pills[s[1]] = lesson.Pill.Visible and lesson.Pill:FindFirstChild("Text", true).Text
+			r.start.spots[s[1]] = { pill = spot(lesson.Pill), left = spot(hudGui.Left), clock = spot(stock) }
+		end
+		Locale.Set("pt")
+		-- a largura das letras no maior tamanho que cabe na linha: o número acaba antes da palavra, e a palavra cabe no lugar dela
+		r.start.on = { value.Text, tag.Visible, value.TextColor3 == UIKit.Colors.Gold, tag.Text }
+		r.start.number, r.start.gap = measure(value).whole / 100 * value.Size.Y.Scale * hudGui.Left.Speed.Size.Y.Offset, tag.Position.X.Offset - value.Position.X.Offset
+		r.start.word, r.start.room = measure(tag).whole / 100 * tag.Size.Y.Offset, hudGui.Left.Size.X.Offset - tag.Position.X.Offset
+		player:SetAttribute("Turbo", nil)
+		body:SetAttribute("BaseWalkSpeed", 16)
+		task.wait()
+		r.start.off = { value.Text, tag.Visible, value.TextColor3 == UIKit.Colors.Gold }
+		body:SetAttribute("BaseWalkSpeed", nil)
+		Lesson.Notes = nil
+		view = Vector2.new(832, 440)
+	end
 	lesson:Destroy()
 	lesson = nil
 	player:SetAttribute("Tutorial", 6)
@@ -1512,6 +1554,17 @@ def check(result):
     row(len(fits) == 6 and c.get("inset") is True and c.get("middle") is False and all(q[0] == 10 and q[1] >= 0 and q[2] <= q[4] + 1 and q[3] <= 190 * (1 if n == "empe" else 2) for n, q in fits.items()),
         f"o relógio fica no canto de cima à direita, dentro da faixa dos botões do Roblox, em toda tela ({fits})")
     row("casa" in (get("lessonPill") or ""), f"no primeiro roubo a pílula do tutorial fica sozinha no meio ({get('lessonPill')})")
+    st = get("start") or {}
+    row(st.get("before") == [False, False] and st.get("on") == ["30", True, True, "TURBO"] and st.get("off") == ["16", False, False],
+        f"quem é novo vê a velocidade dourada com a palavra TURBO do lado, só enquanto ela dura ({st.get('before')}, {st.get('on')}, {st.get('off')})")
+    row(0 < (st.get("number") or 0) < (st.get("gap") or 0) - 4 and 0 < (st.get("word") or 0) <= (st.get("room") or 0),
+        f"o número acaba antes da palavra e ela cabe na coluna (número {st.get('number')} de {st.get('gap')}, palavra {st.get('word')} de {st.get('room')})")
+    pills = st.get("pills") or {}
+    row(len(pills) == 5 and all(t == ("1/5  Follow the cash!" if n.endswith("_en") else "1/5  Siga as notas!") for n, t in pills.items()),
+        f"com as notas no chão a pílula manda seguir as notas ({pills})")
+    spots, apart = st.get("spots") or {}, lambda a, b: a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1]
+    row(len(spots) == 5 and all(q["pill"][0] >= 0 and q["pill"][2] <= {"iphone_comeco": 832, "empe_comeco": 390, "pc_comeco": 1280}.get(n, 750) and apart(q["pill"], q["left"]) and apart(q["pill"], q["clock"]) for n, q in spots.items()),
+        f"a pílula das notas não encosta na coluna da velocidade nem no relógio, em toda tela ({spots})")
     row(get("act") == "TRAÇAR ROTA" and re.fullmatch(r"FECHADA \d:\d\d", get("actClosed") or "") is not None and "fechada" in (get("closedTap") or ""), f"loja fechada diz quando volta e não traça rota ({get('actClosed')} / {get('closedTap')})")
     row(get("tapMarks") == "Posto" and get("flies") is True and get("phoneClosed") is True, "tocar traça a rota, o desenho voa e o celular fecha")
     row(get("actStop") == "INDO!" and get("tapStops") == "TRAÇAR ROTA", f"tocar de novo para a rota ({get('actStop')} / {get('tapStops')})")

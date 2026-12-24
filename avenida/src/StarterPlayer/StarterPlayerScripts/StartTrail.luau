@@ -1,12 +1,12 @@
 --[[
 	StartTrail (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	O começo de quem é novo, na tela (Config.Start; as contas no Shared/StartRules), só para ele: as notas que caíram do saco na fuga, no caminho
-	até a loja do tutorial, e a fita dourada nos pés enquanto ele está com o turbo.
+	até a loja do tutorial, e o risco dourado de cada pé enquanto ele está com o turbo.
 	O servidor (Game/Newcomer) decide, por dois atributos do jogador: Trail = as notas que ele já pegou (nil = não há notas no chão) e Turbo =
 	ainda corre mais. A tela pega a nota na hora em que ele encosta (ela voa para o corpo, o som sobe um tom e o "+$" soma); se o servidor não
 	confirmar em Config.Start.Wait segundos, ela volta para o chão. O dinheiro é sempre o do servidor.
 	As notas acendem quando ele aparece no fim da cena de abertura (o atributo Landed, do Cutscenes) ou, sem a cena, quando a tela de título sai.
-	Menos movimento: paradas, de frente para quem vem. Gráficos leves: sem o brilho no chão, a fita e as estrelinhas.
+	Menos movimento: paradas, de frente para quem vem. Gráficos leves: sem o brilho no chão, os riscos e as estrelinhas.
 	  StartTrail.Start()
 	  StartTrail.Guiding()   - true = há notas perto dele mostrando o caminho (o TutorialUI troca as setas do chão por elas)
 ]]
@@ -83,6 +83,7 @@ end
 local function noteModel(): Model
 	local made = FX.Prop("NotaChao")
 	if made then
+		made:ScaleTo(made:GetScale() * L.Scale)
 		return made
 	end
 	local model = Instance.new("Model")
@@ -100,6 +101,7 @@ local function noteModel(): Model
 	local seal = FX.Block(model, Vector3.new(0.52, 0.95, 0.95), L.Gold, Enum.PartType.Cylinder)
 	seal.CFrame = CFrame.Angles(0, math.rad(90), 0)
 	model.WorldPivot = CFrame.identity
+	model:ScaleTo(L.Scale)
 	return model
 end
 
@@ -244,44 +246,51 @@ local function paintSum(now: number)
 end
 
 ---------------------------------------------------------------------
--- A fita dourada nos pés
+-- Os riscos dourados dos pés
 ---------------------------------------------------------------------
 
-local streak: Trail? = nil
+local streaks: { Trail } = {} -- um de cada pé
 local streakRoot: BasePart? = nil
 
 local function updateStreak(root: BasePart?)
 	local wants = player:GetAttribute("Turbo") == true and root ~= nil and landed() and not low()
-	if streak and (not wants or streakRoot ~= root or not streak.Parent) then
-		for _, end_ in { streak.Attachment0, streak.Attachment1 } do
-			(end_ :: Attachment):Destroy()
+	if #streaks > 0 and (not wants or streakRoot ~= root or not streaks[1].Parent) then
+		for _, streak in streaks do
+			for _, end_ in { streak.Attachment0, streak.Attachment1 } do
+				(end_ :: Attachment):Destroy()
+			end
+			streak:Destroy()
 		end
-		streak:Destroy()
-		streak, streakRoot = nil, nil
+		table.clear(streaks)
+		streakRoot = nil
 	end
 	if not (wants and root) then
 		return
 	end
 	local T = S.Streak
-	if not streak then
+	if #streaks == 0 then
 		local character = root.Parent
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local feet = root.Size.Y / 2 + (if humanoid then humanoid.HipHeight else 2)
-		local ends = {}
-		for k, side in { -1, 1 } do
-			ends[k] = UI.create("Attachment", { Name = "TurboStreak", Position = Vector3.new(side * T.Wide, 0.7 - feet, 0.6), Parent = root })
+		for _, side in { -1, 1 } do
+			local ends = {}
+			for k, high in { T.Up, T.Up + T.Width } do
+				ends[k] = UI.create("Attachment", { Name = "TurboStreak", Position = Vector3.new(side * T.Side, high - feet, 0.5), Parent = root })
+			end
+			table.insert(streaks, UI.create("Trail", {
+				Name = "TurboStreak", Attachment0 = ends[1], Attachment1 = ends[2], Lifetime = T.Life, MinLength = 0.2, LightEmission = 0.6, LightInfluence = 0, FaceCamera = true,
+				Color = ColorSequence.new(rgb(T.Color), rgb(T.Tip)), Enabled = false, Parent = root,
+				Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, T.Alpha), NumberSequenceKeypoint.new(1, 1) }),
+				WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.2) }),
+			}))
 		end
-		streak = UI.create("Trail", {
-			Name = "TurboStreak", Attachment0 = ends[1], Attachment1 = ends[2], Lifetime = T.Life, MinLength = 0.2, LightEmission = 0.6, LightInfluence = 0, FaceCamera = false,
-			Color = ColorSequence.new(rgb(T.Color), rgb(T.Tip)), Enabled = false, Parent = root,
-			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, T.Alpha), NumberSequenceKeypoint.new(1, 1) }),
-			WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.2) }),
-		})
 		streakRoot = root
 	end
 	local flat = root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
 	local character = root.Parent :: Instance
-	;(streak :: Trail).Enabled = flat.Magnitude > T.Least and character:GetAttribute("Skate") ~= true and character:GetAttribute("Hidden") ~= true
+	for _, streak in streaks do
+		streak.Enabled = flat.Magnitude > T.Least and character:GetAttribute("Skate") ~= true and character:GetAttribute("Hidden") ~= true
+	end
 end
 
 ---------------------------------------------------------------------
@@ -425,7 +434,7 @@ function StartTrail.Start()
 		while conn do
 			task.wait(2)
 			local over = player:GetAttribute("Loaded") == true and player:GetAttribute("Turbo") == nil and player:GetAttribute("Trail") == nil
-			if over and landed() and not folder and not streak and (tonumber(player:GetAttribute("Tutorial")) or 0) > S.Steps then
+			if over and landed() and not folder and #streaks == 0 and (tonumber(player:GetAttribute("Tutorial")) or 0) > S.Steps then
 				conn:Disconnect()
 				conn = nil
 				if sumGui then

@@ -563,8 +563,9 @@ Config.RobberyFX.Scene = {
 
 -- Portas da frente das lojas (Task 19, spec A.7): apertar E gira as duas folhas Angle graus pela dobradiça em Swing s, para
 -- longe de quem abriu; aberta sem jogador a AutoCloseRadius studs, fecha sozinha em AutoClose s; o segurança que empurra a
--- porta fechada fica parado PushDelay s
-Config.ShopDoors = { Swing = 0.4, Angle = 95, AutoClose = 20, AutoCloseRadius = 10, PushDelay = 0.8 }
+-- porta fechada fica parado PushDelay s; a da loja do tutorial abre sozinha quando quem está começando chega a TutorialReach
+-- (mais longe que o E: ele vem correndo a Start.Speed e bateria no vidro)
+Config.ShopDoors = { Swing = 0.4, Angle = 95, AutoClose = 20, AutoCloseRadius = 10, PushDelay = 0.8, TutorialReach = 20 }
 
 -- Seguranças (7.3). Damage 0 = só grita (pasteleiro)
 Config.Guards = {
@@ -1313,27 +1314,28 @@ Config.Tutorial = {
 -- corre mais, e as notas que caíram do saco na fuga marcam o caminho até a loja do tutorial: ele já nasce virado para elas. O servidor decide a
 -- velocidade e paga cada nota, uma vez por save. Depois da primeira entrega tudo é como sempre foi. Medidas em studs, tempos em segundos
 Config.Start = {
-	Speed = 28, -- a velocidade até a primeira entrega (a da esteira no nível 60); com o malote, menos 25% como sempre
+	Speed = 30, -- a velocidade até a primeira entrega (a da esteira no nível 70, de 80); com o malote, menos 25% como sempre
 	Steps = 3, -- até este passo do tutorial (o 3 acaba na primeira entrega)
 	NoteSteps = 2, -- as notas ficam no chão até este passo: do 3 em diante ele volta para casa
 	Notes = 20, Value = 2, -- quantas, e quanto vale cada uma: 40 no total, menos que o primeiro roubo (60)
-	First = 16, Last = 13, -- pelo caminho: a primeira a tanto de onde ele nasce, a última a tanto do caixa
+	First = 12, Last = 13, -- pelo caminho: a primeira a tanto de onde ele nasce, a última a tanto do caixa
+	Sway = 4, -- em cobra onde o caminho é reto: a até tanto do meio, de um lado e do outro, para nem ele nem a de trás esconderem a da frente
 	Reach = 5.5, Slack = 3.5, -- a tela pega a nota a até tanto do corpo; o servidor aceita mais Slack (a rede atrasa)
 	Check = 0.15, Jump = 40, -- o servidor confere a cada tanto; de uma conferência à outra, mais longe que Jump é pulo de lugar e não varre o caminho
 	Wait = 1.5, -- a nota que a tela pegou e o servidor não confirmou volta para o chão
 	Lost = 45, -- mais longe que isto da nota mais perto, as setas do tutorial aparecem de novo
 	EndDelay = 5.5, -- o aviso de que o turbo acabou espera o cartão da primeira entrega e a volta de câmera
-	-- a nota: Lift = a altura do meio dela; Bob, BobTime = sobe e desce; Spin = graus por segundo; Tilt = deitada para trás; nascem em onda, uma a
-	-- cada Wave, crescendo em Pop; ao pegar, voam para o corpo em Fly; Near = mais longe que isto da câmera ficam paradas (gráficos leves: a
-	-- metade); Above = o chão é procurado de tanto acima dele (abaixo do teto da loja); Glow = a luz no chão. Bill, Pale e Gold são as cores da
-	-- nota de peças, enquanto a do Blender (NotaChao) não foi enviada
-	Look = { Lift = 2.3, Bob = 0.3, BobTime = 1.7, Spin = 130, Tilt = 16, Pop = 0.3, Wave = 0.05, Fly = 0.2, Near = 130, Above = 8,
-		Glow = { Size = 2.9, Alpha = 0.5, Color = { 255, 214, 96 } }, Bill = { 74, 200, 96 }, Pale = { 206, 248, 190 }, Gold = { 255, 206, 50 } },
+	-- a nota: Scale = o tamanho dela (1 = 3,3 x 1,9 studs); Lift = a altura do meio; Bob, BobTime = sobe e desce; Spin = graus por segundo;
+	-- Tilt = deitada para trás; nascem em onda, uma a cada Wave, crescendo em Pop; ao pegar, voam para o corpo em Fly; Near = mais longe que isto
+	-- da câmera ficam paradas (gráficos leves: a metade); Above = o chão é procurado de tanto acima dele (abaixo do teto da loja); Glow = a luz
+	-- no chão. Bill, Pale e Gold são as cores da nota de peças, enquanto a do Blender (NotaChao) não foi enviada
+	Look = { Scale = 1.35, Lift = 2.7, Bob = 0.3, BobTime = 1.7, Spin = 130, Tilt = 16, Pop = 0.3, Wave = 0.05, Fly = 0.2, Near = 130, Above = 8,
+		Glow = { Size = 3.4, Alpha = 0.75, Color = { 255, 214, 96 } }, Bill = { 74, 200, 96 }, Pale = { 206, 248, 190 }, Gold = { 255, 206, 50 } },
 	Spark = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 7, Life = 0.4, Speed = 11, Spread = 70, Size = { 0.6, 0 }, Alpha = 0, Color = { 255, 226, 120 }, Glow = 1, Rise = 0, Drag = 3 },
 	Pitch = { From = 0.9, To = 1.6 }, Volume = 0.55, -- o som de cada nota, mais alto (no tom) que o da nota de antes
-	-- o "+$12" em cima da cabeça, que soma as notas; e a fita dourada nos pés de quem está com o turbo
+	-- o "+$12" em cima da cabeça, que soma as notas; e o risco dourado de cada pé de quem está com o turbo (Side, Up = o lugar; Width = a grossura)
 	Sum = { Hold = 1.1, Fade = 0.3, W = 150, H = 44, Up = 4.2 },
-	Streak = { Color = { 255, 214, 84 }, Tip = { 255, 146, 40 }, Life = 0.22, Wide = 0.5, Alpha = 0.35, Least = 6 },
+	Streak = { Color = { 255, 214, 84 }, Tip = { 255, 146, 40 }, Life = 0.24, Side = 0.5, Up = 0.35, Width = 0.24, Alpha = 0.3, Least = 6 },
 }
 
 -- A rota até o golpe e até a base (Shared/RouteRules, StarterPlayerScripts/Wayfinder e RouteGuide): as setas seguem a calçada, contornam
