@@ -20,7 +20,7 @@ return function(t)
 	-- um servidor de mentira: w.go(segundos, bot) anda o relógio de quadro em quadro, com um Step a cada CheckEvery
 	local function world(over: any?): any
 		local Shared = setmetatable({}, { __index = function(_, name) return name end })
-		local w: any = { now = 1000, running = true, top = false, gain = 0, player = {}, model = model(), games = {}, allow = true, tick = 0 }
+		local w: any = { now = 1000, running = true, top = false, gain = 0, player = {}, other = {}, model = model(), games = {}, allow = true, tick = 0 }
 		for k, v in over or {} do
 			w[k] = v
 		end
@@ -117,7 +117,7 @@ return function(t)
 	t.check(w.games[1].Kind == "Hop" and math.abs(w.gain - P.Hit * (P.Hop.Count - 1) / P.Hop.Count) < 1e-6, "errou uma: " .. w.gain)
 
 	-- trapaça: número errado, hora velha, hora do futuro, lixo e metralhadora não pagam mais que jogar
-	for _, trick in { "numero", "velho", "futuro", "lixo", "metralhadora", "limite" } do
+	for _, trick in { "numero", "velho", "futuro", "lixo", "vizinho", "metralhadora", "limite" } do
 		w = world({ allow = trick ~= "limite" })
 		w.go(80, function(call)
 			local id = if call then call.Id else 1
@@ -127,6 +127,8 @@ return function(t)
 				w.referee.OnPress(w.player, id, w.now - P.Lag - 0.01, 0)
 			elseif trick == "futuro" then
 				w.referee.OnPress(w.player, id, w.now + P.Ahead + 0.01, 0)
+			elseif trick == "vizinho" then -- outra pessoa, mesmo em cima da minha lona, não joga o meu jogo
+				w.referee.OnPress(w.other, id, w.now, 0)
 			elseif trick == "lixo" then
 				for _, bad in { "x", 0 / 0, math.huge, {}, true } :: { any } do
 					w.referee.OnPress(w.player, id, bad, 0)

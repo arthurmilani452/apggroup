@@ -157,24 +157,42 @@ return function(t)
 	t.eq(Play.Pull(0), 0)
 	t.check(Play.Pull(1) == -Play.Pull(-1) and math.abs(Play.Pull(1)) > math.abs(Play.Pull(0.5)) and math.abs(Play.Pull(50)) <= V.PullMax + 1e-9, "a força da lona")
 
-	-- a câmera: nunca atrás da parede da base (a face dela em x = 9,05, até 14,5 de altura), dos dois lados: ou fica na frente dela, ou olha por cima;
-	-- longe demais ou em primeira pessoa fica como está
-	local WALL_X, WALL_TOP = 9.05, 14.5
-	local TOP = Config.PlotLook.Treadmill.Belt.Top
+	-- a câmera, dos dois lados e em toda tela: a conta é toda no frame da esteira (o que tem em volta é o desenho que confere, com uma linha até a
+	-- câmera); longe demais ou em primeira pessoa fica como está
 	for _, kind in { "Hop", "Catch" } do
 		for _, far in { 2.5, 8, 12.5, 16, 26 } do
 			for _, aspect in { 2.16, 16 / 9, 4 / 3, 0.46 } do
 				for _, side in { 1, -1 } do
-					local view = Play.View(kind, far, side, aspect)
-					t.check(view.Far >= V.Camera.Near and view.Far <= V.Camera.Most, "a distância")
-					local back = math.cos(math.rad(view.Pitch)) * math.cos(math.rad(view.Yaw))
-					local over = TOP + view.Y + (WALL_X - view.X) / back * math.sin(math.rad(-view.Pitch)) -- a altura da vista na parede
-					t.check(view.X + view.Far * back < WALL_X - 0.5 or over > WALL_TOP + 1, kind .. ": a parede na frente da câmera")
-					t.check(view.Yaw * side >= 0 and view.Pitch < 0 and view.Fov >= 40 and view.Fov <= 70, "o lado e a lente")
+					for _, ledge in { 1, 0.82, 0.72 } do
+						local view = Play.View(kind, far, side, aspect, ledge)
+						t.check(view.Far >= V.Camera.Near and view.Far <= V.Camera.Most, "a distância")
+						t.check(near(math.abs(view.Yaw), Play.Spot(kind, aspect).Yaw) and view.Yaw * side >= 0 and view.Pitch < 0 and view.Fov >= 40 and view.Fov <= 70, "o lado e a lente")
+						-- o meio da tela é o centro dela; em cima do que mora embaixo na tela cabem os pés dele e o meio da faixa de pedestre, com ele
+						-- ainda inteiro na tela e no lugar em que as coisas nascem
+						t.check(near(Play.Height(view, view.X, view.Y, 0), 0.5), "o centro da tela")
+						t.check(Play.Height(view, V.RunX[kind], 0, 0) < ledge + 0.02, kind .. ": os pés atrás da barra")
+						if kind == "Hop" then
+							local a, b = Play.Zone(g)
+							t.check(Play.Height(view, (a + b) / 2, 0, side * ((V.Cross.Bars - 1) / 2 * V.Cross.Step + V.Cross.Width / 2)) < ledge + 0.02, "a faixa atrás da barra")
+						end
+						t.check(Play.Height(view, V.RunX[kind], V.Tall, 0) > 0.28 and Play.Height(view, V.From, V.High, 0) > 0.12, kind .. ": a cabeça ou o painel saem por cima")
+					end
 				end
 			end
 		end
+		local tight, loose = Play.View(kind, 12.5, 1, 2.16, 0.72), Play.View(kind, 12.5, 1, 16 / 9, 0.82)
+		t.check(tight.Aside == (kind == "Hop") and not loose.Aside and Play.View(kind, 12.5, 1, 16 / 9).Y == V.Camera[kind].Y, "o 3, 2, 1 vai para o lado só quando a cabeça chega nele")
 		t.check(Play.View(kind, V.Camera.Far + 1, 1, 1.7) == nil and Play.View(kind, 0.5, 1, 1.7) == nil, "de longe ou em primeira pessoa, nada muda")
+	end
+
+	-- gente parada na frente da câmera: em cima da lona e, no PULA!, do lado em que a câmera está; do outro lado e longe, ninguém some
+	for _, side in { 1, -1 } do
+		for _, case in {
+			{ "Hop", 16 / 9, 2, 0, true }, { "Hop", 16 / 9, 2, 5, true }, { "Hop", 16 / 9, 7, 4, true }, { "Hop", 16 / 9, 2, -4, false }, { "Hop", 16 / 9, 2, 9, false }, { "Hop", 16 / 9, 9, 4, false }, { "Hop", 16 / 9, -6, 3, false },
+			{ "Catch", 16 / 9, 2, 0, true }, { "Catch", 16 / 9, 7, 1, true }, { "Catch", 16 / 9, 2, 4, false }, { "Catch", 16 / 9, 2, -4, false }, { "Hop", 0.46, 7, 1, true }, { "Hop", 0.46, 2, 4, false },
+		} do
+			t.check(Play.InTheWay(case[1], case[2], side, case[3], case[4] * side) == case[5], `{case[1]} {case[2]}: quem está em {case[3]}, {case[4]}`)
+		end
 	end
 
 	-- as letras: tudo que se escreve em 3D tem desenho, nos dois idiomas, e cabe na tela deitada e em pé
@@ -201,8 +219,14 @@ return function(t)
 				local k, rise = Play.Fit(shape.Width, depth, case[2], case[1])
 				t.check(k > 0.2 and k <= 1 and shape.Width * k <= half * 2 * case[1] * V.Edge + 1e-6, word .. " não cabe de lado")
 				t.check(rise + (V.Word.Tall + V.Word.Fat / 2) * k <= half * V.Edge + 1e-6 and rise > 0, word .. " sai por cima")
-				-- o número fica embaixo da palavra, sem encostar nela
+				-- o número fica embaixo da palavra, sem encostar nela; ou do lado, na mesma linha, e cabe na tela deitada
 				t.check(V.Digit.Under * k > (V.Digit.Tall + V.Digit.Fat / 2 + V.Word.Fat / 2) * k, "o número encosta na palavra")
+				local three = Toys.Text("3", V.Digit).Width
+				local under, drop, right = Play.Fit(three, depth, case[2], case[1], V.Digit.Under)
+				t.check(right == 0 and drop < rise and under == 1, "o número embaixo")
+				local size, foot, along = Play.Fit(three, depth, case[2], case[1], V.Digit.Under, shape.Width)
+				t.check(along - three * size / 2 > shape.Width / 2 and math.abs(foot - rise) < 0.7, "o número do lado")
+				t.check(case[1] < 2 or key == "TREAD_PLAY_PERFECT" or along + three * size / 2 <= half * case[1] * V.Edge, "o número sai pelo lado")
 			end
 		end
 	end

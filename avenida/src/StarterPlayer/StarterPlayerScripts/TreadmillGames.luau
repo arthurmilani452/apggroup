@@ -59,11 +59,12 @@ type Piece = {
 	item: any, body: Model, lift: number, scale: number, shadow: BasePart, landed: number,
 	grown: boolean, taken: number?, worn: number?, from: CFrame, sleep: BillboardGui?,
 }
-type Sign = { glyphs: any, spec: any, width: number, born: number, till: number, made: { [number]: Model }, sizes: { [number]: number } }
+type Sign = { glyphs: any, spec: any, width: number, word: number?, born: number, till: number, made: { [number]: Model }, sizes: { [number]: number } }
 type Show = {
 	model: Model, frame: CFrame, id: number, game: any, start: number, mine: boolean, runner: Player?, folder: Folder,
 	presses: { any }, acts: number, played: number, pieces: { [number]: Piece }, used: { [number]: boolean }, judged: number, hits: number, combo: number,
 	signs: { Sign }, lamp: BasePart?, marks: { BasePart }, count: number?, went: boolean, cheered: boolean, look: number,
+	wide: number, middle: Vector3?, aside: boolean, -- a largura da palavra; o centro da câmera do jogo; o 3, 2, 1 do lado da palavra (tela baixinha)
 }
 -- a câmera do jogo: yaw, lift = de que lado do centro at ela fica (radianos, no frame da esteira); home = de onde a pessoa olhava; w = quanto já é nossa
 type Ride = { frame: CFrame, yaw: number, lift: number, far: number, lens: number, at: Vector3, home: { number }?, w: number, goal: number, rate: number, last: Vector3?, center: Vector3, dist: number }
@@ -75,7 +76,8 @@ local shield: TextButton? = nil -- com o dedo, no PEGA!: segura o toque para a c
 local remote: RemoteEvent? = nil
 local shows: { [Model]: Show } = {}
 local ended: { [Model]: number } = {} -- o jogo que já acabou de desenhar: não volta enquanto o atributo não muda
-local runaways: { { body: Model, from: CFrame, side: Vector3, t0: number, floor: number } } = {}
+local runaways: { { body: Model, from: Vector3, side: Vector3, t0: number, low: { number } } } = {}
+local ghosts: { [Model]: { [any]: number } } = {} -- quem está quase transparente e como cada peça dele era
 local own: Show? = nil
 local pulled = 0
 local quietTill = 0
@@ -119,6 +121,86 @@ local function bodyOf(show: Show): (Model?, BasePart?, BasePart?)
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local head = character and character:FindFirstChild("Head")
 	return character, if root and root:IsA("BasePart") then root else nil, if head and head:IsA("BasePart") then head else nil
+end
+
+---------------------------------------------------------------------
+-- O que tem em volta: a esteira mora do lado de fora da base, com muro, chão de outra altura e gente passando
+---------------------------------------------------------------------
+
+local function personOf(part: Instance): Model?
+	local model = part:FindFirstAncestorOfClass("Model")
+	while model and not model:FindFirstChildOfClass("Humanoid") do
+		model = model:FindFirstAncestorOfClass("Model")
+	end
+	return model
+end
+
+-- onde a linha bate em coisa firme: a mesma regra do golpe e do tiro (o que colide e não é invisível). A esteira, o que o jogo desenha, gente e o
+-- que anda solto não contam: quem passa na rua não mexe na câmera de ninguém
+local function firm(show: Show, from: Vector3, ray: Vector3): Vector3?
+	local params = RaycastParams.new()
+	params.RespectCanCollide = true
+	local skip: { Instance } = { show.model, show.folder }
+	for _ = 1, 12 do
+		params.FilterDescendantsInstances = skip
+		local hit = workspace:Raycast(from, ray, params)
+		if not hit then
+			return nil
+		end
+		local part = hit.Instance :: BasePart
+		local who = personOf(part)
+		if not who and part.Anchored and part.Transparency < Config.Combat.SeeThrough then
+			return hit.Position
+		end
+		table.insert(skip, who or part)
+	end
+	return nil
+end
+
+-- a altura do chão embaixo de um ponto; sem chão nenhum, a do pé da esteira
+local function ground(show: Show, at: Vector3): number
+	local hit = firm(show, at + Vector3.new(0, 3, 0), Vector3.new(0, -16, 0))
+	return if hit then hit.Y else show.frame.Position.Y
+end
+
+local function ghost(who: Model, on: boolean)
+	local old, alpha = ghosts[who], V.Crowd.Alpha
+	if on and not old then
+		local list: { [any]: number } = {}
+		for _, d in who:GetDescendants() do
+			if (d:IsA("BasePart") or d:IsA("Decal")) and d.LocalTransparencyModifier < alpha then
+				list[d], d.LocalTransparencyModifier = d.LocalTransparencyModifier, alpha
+			end
+		end
+		ghosts[who] = list
+	elseif old and not on then
+		ghosts[who] = nil
+		for d, was in old do
+			if d.LocalTransparencyModifier == alpha then -- outra coisa mexeu nele no meio: fica como ela deixou
+				d.LocalTransparencyModifier = was
+			end
+		end
+	end
+end
+
+-- quem para entre a câmera e a lona de quem está jogando
+local function clearCrowd(show: Show?, camera: Camera)
+	local aspect = camera.ViewportSize.X / math.max(1, camera.ViewportSize.Y)
+	local near: { [Model]: boolean } = {}
+	for _, other in if show then Players:GetPlayers() else {} do
+		local who = if other ~= player then other.Character else nil
+		local root = who and who:FindFirstChild("HumanoidRootPart")
+		if show and who and root and root:IsA("BasePart") then
+			local at = show.frame:PointToObjectSpace(root.Position)
+			near[who] = math.abs(at.Y) < 12 and Play.InTheWay(show.game.Kind, aspect, show.look, at.X, at.Z)
+			ghost(who, near[who])
+		end
+	end
+	for who in table.clone(ghosts) do
+		if not near[who] then
+			ghost(who, false)
+		end
+	end
 end
 
 ---------------------------------------------------------------------
@@ -209,20 +291,23 @@ local function toss(show: Show, n: number, velocity: Vector3, spin: number)
 	local piece = show.pieces[n]
 	if piece then
 		dropPiece(show, n, true)
-		FX.Toss(piece.body, piece.body:GetPivot(), show.frame:VectorToWorldSpace(velocity), Vector3.new(random:NextNumber(-spin, spin), random:NextNumber(-spin, spin), random:NextNumber(-spin, spin)), 1.1, show.frame.Position.Y + 0.2)
+		local from, way = piece.body:GetPivot(), show.frame:VectorToWorldSpace(velocity)
+		local low = ground(show, from.Position + Vector3.new(way.X, 0, way.Z) * 0.8) -- onde ela vai cair
+		FX.Toss(piece.body, from, way, Vector3.new(random:NextNumber(-spin, spin), random:NextNumber(-spin, spin), random:NextNumber(-spin, spin)), 1.1, low + 0.2)
 	end
 end
 
--- o caramelo levanta e vai embora pulando para o lado da câmera
-local function runAway(show: Show, n: number)
+-- o caramelo levanta e vai embora pulando para o lado da câmera (ahead: um pouco para a frente, < 0, ou para trás da esteira)
+local function runAway(show: Show, n: number, ahead: number)
 	local piece = show.pieces[n]
 	if piece then
 		if piece.sleep then
 			piece.sleep:Destroy()
 		end
 		dropPiece(show, n, true)
-		local side = show.frame:VectorToWorldSpace(Vector3.new(0.5, 0, show.look)).Unit
-		table.insert(runaways, { body = piece.body, from = CFrame.new(piece.body:GetPivot().Position + Vector3.new(0, -piece.lift, 0)), side = side, t0 = os.clock(), floor = show.frame.Position.Y })
+		local side = show.frame:VectorToWorldSpace(Vector3.new(ahead, 0, show.look)).Unit * 8.5
+		local from = piece.body:GetPivot().Position - Vector3.new(0, piece.lift, 0)
+		table.insert(runaways, { body = piece.body, from = from, side = side, t0 = os.clock(), low = { from.Y, ground(show, from + side / 2), ground(show, from + side) } })
 	end
 end
 
@@ -237,19 +322,21 @@ local function stepRunaways()
 			dog.body:Destroy()
 			table.remove(runaways, i)
 		else
-			local flat = dog.from.Position + dog.side * 7.5 * u
-			local y = math.max(dog.floor, dog.from.Position.Y - 3 * u) + math.abs(math.sin(u * math.pi * 3)) * 1.3
+			local leg, hop = if u < 0.5 then 1 else 2, (u * 2) % 1 -- dois pulos compridos: o primeiro passa por cima da beirada
+			local flat = dog.from + dog.side * u
+			local y = dog.low[leg] + (dog.low[leg + 1] - dog.low[leg]) * hop + math.sin(hop * math.pi) * (if leg == 1 then 2.6 else 1.4)
 			local at = Vector3.new(flat.X, y, flat.Z)
-			dog.body:PivotTo(CFrame.lookAt(at, at + dog.side) * CFrame.Angles(math.rad(14) * math.cos(u * math.pi * 6), 0, 0))
+			dog.body:PivotTo(CFrame.lookAt(at, at + dog.side) * CFrame.Angles(math.rad(20) * math.cos(hop * math.pi), 0, 0))
 		end
 	end
 end
 
-local function newSign(show: Show, text: string, spec: any, tone: { number }, born: number, till: number)
+local function newSign(show: Show, text: string, spec: any, tone: { number }, born: number, till: number, word: number?): number
 	local look = table.clone(spec)
 	look.Color, look.Edge = tone, V.Word.Edge
 	local shape = Toys.Text(UI.upper(text), look)
-	table.insert(show.signs, { glyphs = shape.Glyphs, width = shape.Width, spec = spec, born = born, till = till, made = {}, sizes = {} })
+	table.insert(show.signs, { glyphs = shape.Glyphs, width = shape.Width, spec = spec, word = word, born = born, till = till, made = {}, sizes = {} })
+	return shape.Width
 end
 
 -- uma luz só por jogo: na frente das letras (de dia elas ficam na sombra, e de noite sumiam) ou em cima da lona
@@ -275,11 +362,11 @@ local function drawSign(show: Show, sign: Sign, t: number, camera: Camera): (boo
 	local spec, still = sign.spec, UI.lessMotion()
 	local eye, aspect = camera.CFrame, camera.ViewportSize.X / math.max(1, camera.ViewportSize.Y)
 	local center = Play.Spot(show.game.Kind, aspect)
-	local middle = (show.frame * CFrame.new(center.X, BELT.Top + center.Y, 0)).Position
+	local middle = show.middle or (show.frame * CFrame.new(center.X, BELT.Top + center.Y, 0)).Position
 	local depth = math.max(2, (middle - eye.Position):Dot(eye.LookVector) - V.Near)
-	local k, rise = Play.Fit(sign.width, depth, camera.FieldOfView, aspect)
+	local k, rise, right = Play.Fit(sign.width, depth, camera.FieldOfView, aspect, spec.Under, sign.word)
 	k = math.floor(k * 50 + 0.5) / 50
-	local here = middle + eye.UpVector * (rise - (spec.Under or 0) * k)
+	local here = middle + eye.UpVector * rise + eye.RightVector * right
 	local toward = (eye.Position - here).Unit
 	local face = CFrame.lookAt(here + toward * V.Near, eye.Position, eye.UpVector) * CFrame.Angles(0, math.pi, 0)
 	local each, alive = spec.Each or 0, false
@@ -433,14 +520,14 @@ local function stumble(show: Show, n: number, item: any)
 	pop(show, Locale.T(OOPS[thing]), C.White, 1.25, 1)
 	if thing == "Caramelo" then
 		sound(show, "Boing", 0.5, 1.35)
-		runAway(show, n)
+		runAway(show, n, -0.7)
 	elseif thing == "Banana" then
 		sound(show, "Slip", 0.7)
 		toss(show, n, Vector3.new(-4, 30, 5 * show.look), 9)
 	elseif thing == "Chinelo" then
 		sound(show, "Hit_Chinelo", 0.7)
 		toss(show, n, Vector3.new(9, 28, 6 * show.look), 14)
-	elseif piece then -- o cone vira chapéu e o boleto gruda na cara
+	elseif piece then -- o cone vira chapéu e o boleto monta nas costas
 		sound(show, if thing == "Cone" then "Hit_TacoMadeira" else "Hit_Chinelo", 0.5, 1.2)
 		piece.worn = clockNow()
 	end
@@ -511,16 +598,17 @@ local function drawPiece(show: Show, n: number, piece: Piece, way: any, t: numbe
 		end
 		return
 	elseif piece.worn then
-		local _, _, head = bodyOf(show)
+		local character, _, head = bodyOf(show)
 		local age = clockNow() - piece.worn
 		piece.shadow.Transparency = 1
 		if not head or age > 1 then
 			toss(show, n, Vector3.new(8, 24, 5 * show.look), 8)
 		elseif item.Thing == "Cone" then
 			piece.body:PivotTo(head.CFrame * CFrame.new(0, head.Size.Y * 0.4, 0) * CFrame.Angles(math.rad(-7), 0, math.rad(9 * math.sin(age * 16))))
-		else
-			piece.body:ScaleTo(piece.scale * 0.6)
-			piece.body:PivotTo(head.CFrame * CFrame.new(0, -1.1, -head.Size.Z / 2 - 0.12) * CFrame.Angles(0, math.pi, math.rad(8 * math.sin(age * 18))))
+		else -- nas costas: é o que a câmera do PEGA! vê
+			local torso = (character and character:FindFirstChild("UpperTorso") or head) :: BasePart
+			piece.body:ScaleTo(piece.scale * 0.78)
+			piece.body:PivotTo(torso.CFrame * CFrame.new(0, -1.15, torso.Size.Z / 2 + 0.2) * CFrame.Angles(0, 0, math.rad(8 * math.sin(age * 18))))
 		end
 		return
 	end
@@ -545,7 +633,7 @@ local function drawPiece(show: Show, n: number, piece: Piece, way: any, t: numbe
 	end
 	if way.X >= (if item.Thing == "Caramelo" then BELT.X1 - 0.7 else V.Out) then
 		if item.Thing == "Caramelo" then
-			runAway(show, n)
+			runAway(show, n, 0.9)
 		else
 			toss(show, n, Vector3.new(7, 11, 0), 5)
 		end
@@ -583,7 +671,7 @@ local function draw(show: Show, camera: Camera)
 	if count ~= show.count then
 		show.count = count
 		if count then
-			newSign(show, tostring(count), V.Digit, V.Digit.Colors[count], t, (4 - count) * P.Beat - 0.02)
+			newSign(show, tostring(count), V.Digit, V.Digit.Colors[count], t, (4 - count) * P.Beat - 0.02, if show.aside then show.wide else nil)
 			sound(show, "UiTab", 1, 1 + 0.12 * (3 - count))
 		elseif t >= P.Beat * 3 and not show.went then
 			show.went = true
@@ -663,21 +751,45 @@ local function steer(dt: number)
 	end
 end
 
+-- quanto a câmera pode se afastar do centro da tela, até a distância que ela quer
+local function room(show: Show, view: any): number
+	local rp, ry, skin = math.rad(-view.Pitch), math.rad(view.Yaw), V.Camera.Skin
+	local from = (show.frame * CFrame.new(view.X, BELT.Top + view.Y, 0)).Position
+	local back = show.frame:VectorToWorldSpace(Vector3.new(math.cos(rp) * math.cos(ry), math.sin(rp), math.cos(rp) * math.sin(ry)))
+	local hit = firm(show, from, back * (view.Far + skin))
+	return if hit then math.min(view.Far, (hit - from).Magnitude - skin) else view.Far
+end
+
 local function aim(show: Show)
 	local camera = workspace.CurrentCamera
 	if not camera or UI.lessMotion() or camera.CameraType ~= Enum.CameraType.Custom or UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
 		return -- com a trava de mira o boneco vira junto com a câmera: nela ninguém mexe
 	end
-	local screen = camera.ViewportSize
-	local view = Play.View(show.game.Kind, (camera.CFrame.Position - camera.Focus.Position).Magnitude, show.look, screen.X / math.max(1, screen.Y))
-	if not view then
+	local eye, screen = camera.ViewportSize, Hud.Screen(Vector2.new(BAR.W, BAR.H))
+	local pile = HudLayout.Of(screen)
+	local ledge = (pile.Ledge or pile.Breath.Y + pile.Breath.H) / screen.H -- a barra da esteira e o que mora em cima dela: daí para baixo a tela é deles
+	local far = (camera.CFrame.Position - camera.Focus.Position).Magnitude
+	local function from(side: number): (any, number)
+		local seat = Play.View(show.game.Kind, far, side, eye.X / math.max(1, eye.Y), ledge)
+		return seat, if seat then room(show, seat) else 0
+	end
+	local view, free = from(show.look)
+	if view and view.Yaw ~= 0 and free < view.Far then -- tem muro desse lado
+		local twin, more = from(-show.look)
+		if more > free then
+			view, free, show.look = twin, more, -show.look
+		end
+	end
+	if not view or free < V.Camera.Least then
 		return
 	end
+	view.Far = free
+	show.middle, show.aside = (show.frame * CFrame.new(view.X, BELT.Top + view.Y, 0)).Position, view.Aside
 	local old = ride
 	local yaw, lift = sideOf(show.frame, camera.CFrame.LookVector)
 	local wide = math.abs((math.rad(view.Yaw) - yaw + math.pi) % (2 * math.pi) - math.pi)
 	ride = {
-		frame = show.frame, yaw = math.rad(view.Yaw), lift = math.rad(-view.Pitch), far = view.Far, lens = view.Fov, at = (show.frame * CFrame.new(view.X, BELT.Top + view.Y, 0)).Position,
+		frame = show.frame, yaw = math.rad(view.Yaw), lift = math.rad(-view.Pitch), far = view.Far, lens = view.Fov, at = show.middle,
 		home = if old then old.home else { yaw, lift }, w = if old then old.w else 0, goal = 1, rate = 1 / (V.Camera.Turn * (0.6 + wide / 2.6)), last = nil, center = Vector3.zero, dist = 0,
 	}
 	if not old then
@@ -946,11 +1058,11 @@ local function open(model: Model, belt: BasePart, call: any, runner: Player?)
 	local show: Show = {
 		model = model, frame = frame, id = call.Id, game = Play.Make(call.Kind, call.Seed), start = call.Start, mine = mine, runner = runner, folder = folder,
 		presses = {}, acts = 0, played = 0, pieces = {}, used = {}, judged = 0, hits = 0, combo = 0, signs = {}, lamp = nil, marks = {}, count = nil, went = false, cheered = false,
-		look = if camera and frame:PointToObjectSpace(camera.CFrame.Position).Z < 0 then -1 else 1,
+		look = if camera and frame:PointToObjectSpace(camera.CFrame.Position).Z < 0 then -1 else 1, wide = 0, middle = nil, aside = false,
 	}
 	shows[model] = show
 	buildMarks(show)
-	newSign(show, Locale.T(WORDS[call.Kind]), V.Word, V.Word.Color, -P.Lead + 0.1, P.Beat * 3 + 0.3)
+	show.wide = newSign(show, Locale.T(WORDS[call.Kind]), V.Word, V.Word.Color, -P.Lead + 0.1, P.Beat * 3 + 0.3)
 	if mine then
 		takeOver(show)
 	end
@@ -1033,6 +1145,7 @@ local function step(dt: number)
 		draw(show, camera)
 	end
 	stepRunaways()
+	clearCrowd(own, camera)
 	if tip and tip.Visible and os.clock() > tipTill then
 		tip.Visible = false
 	end

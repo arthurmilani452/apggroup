@@ -20,11 +20,16 @@
 	  Play.Way(t, item, runX): Way            onde a coisa está: X (o -X é o painel), Y (acima da lona), S (0 saindo, 1 no pé dele), Landed (quantas quicadas)
 	  Play.Zone(game): (number, number)       o começo e o fim da faixa de pedestre em x: enquanto a coisa está nela, o toque vale
 	  Play.Pull(offset): number               a força (studs/s) com que a lona leva ele de volta, a offset do lugar
-	  Play.View(kind, far, side, aspect): View?   de onde a câmera olha: Yaw e Pitch em graus, contando de trás dele (side = 1 ou -1: de que lado), a lente
-	                                          Fov, a distância Far e o centro da tela X, Y (acima da lona). aspect = largura / altura. nil = fica como está
+	  Play.View(kind, far, side, aspect, ledge): View?   de onde a câmera olha: Yaw e Pitch em graus, contando de trás dele (side = 1 ou -1: de que lado),
+	                                          a lente Fov, a distância Far e o centro da tela X, Y (acima da lona). aspect = largura / altura; ledge = onde
+	                                          começa o que mora embaixo na tela (0 a 1: a barra e, no celular, o dinheiro): a faixa e os pés ficam em cima
+	                                          disso. Aside = a cabeça dele chega no 3, 2, 1: o número vai para o lado da palavra. nil = fica como está
+	  Play.Height(view, x, y, z): (number, number)   a altura na tela (0 = em cima, 1 = embaixo) de um ponto da lona nessa câmera, e a distância até ele
+	  Play.InTheWay(kind, aspect, side, x, z): boolean   quem está nesse ponto, no frame da esteira, tapa o jogo de quem joga?
 	  Play.Spot(kind, aspect): lugar          qual dos lugares do Config.FX.TreadmillPlay.Camera é o desse jogo nessa tela (em pé, os dois são do alto)
-	  Play.Fit(width, depth, fov, aspect): (number, number)   as letras de balão (width studs de largura, a depth studs da câmera) na tela de agora:
-	                                          quanto elas encolhem para caber de lado a lado e quanto acima do centro fica o pé da palavra
+	  Play.Fit(width, depth, fov, aspect, under, word): (number, number, number)   as letras de balão (width studs de largura, a depth studs da câmera)
+	                                          na tela de agora: quanto elas encolhem para caber de lado a lado, quanto acima do centro fica o pé delas e
+	                                          quanto para a direita. O número: under = quanto embaixo da palavra; ou do lado dela, com word = a largura dela
 ]]
 
 local Config = require(script.Parent.Config)
@@ -41,7 +46,7 @@ export type Game = { Kind: string, Seed: number, Items: { Item }, Good: number, 
 export type Press = { T: number, V: number }
 export type Call = { Id: number, Kind: string, Seed: number, Start: number }
 export type Way = { X: number, Y: number, S: number, Landed: number }
-export type View = { Yaw: number, Pitch: number, Fov: number, Far: number, X: number, Y: number }
+export type View = { Yaw: number, Pitch: number, Fov: number, Far: number, X: number, Y: number, Aside: boolean }
 
 local function finite(x: any): boolean
 	return type(x) == "number" and x == x and math.abs(x) < math.huge
@@ -245,24 +250,59 @@ function Play.Spot(kind: string, aspect: number): any
 	return if kind == "Hop" and aspect >= 1 then V.Camera.Hop else V.Camera.Catch
 end
 
-function Play.View(kind: string, far: number, side: number, aspect: number): View?
-	local C = V.Camera
+function Play.Height(view: View, x: number, y: number, z: number): (number, number)
+	local rp, ry = math.rad(-view.Pitch), math.rad(view.Yaw)
+	local along, dy = (x - view.X) * math.cos(ry) + z * math.sin(ry), y - view.Y
+	local depth = view.Far - along * math.cos(rp) - dy * math.sin(rp)
+	return 0.5 - (dy * math.cos(rp) - along * math.sin(rp)) / (2 * depth * math.tan(math.rad(view.Fov) / 2)), depth
+end
+
+function Play.View(kind: string, far: number, side: number, aspect: number, ledge: number?): View?
+	local C, X = V.Camera, V.Cross
 	if far > C.Far or far < 2 then
 		return nil
 	end
-	local view = Play.Spot(kind, aspect)
-	local dist, yaw = math.clamp(far, C.Near, C.Most), view.Yaw
-	if yaw > 0 then -- não passa da parede atrás dele
-		yaw = math.max(yaw, math.deg(math.acos(math.min(1, (C.Wall - view.X) / (dist * math.cos(math.rad(view.Pitch)))))))
+	local spot = Play.Spot(kind, aspect)
+	local view: View = { Yaw = spot.Yaw, Pitch = spot.Pitch, Fov = if aspect < 1 then C.Tall else spot.Fov, Far = math.clamp(far, C.Near, C.Most), X = spot.X, Y = spot.Y, Aside = false }
+	local rp = math.rad(-view.Pitch)
+	-- o que não pode ficar atrás da barra: no PULA!, o meio da beirada de cá da faixa de pedestre; no PEGA!, os pés dele
+	local x, z = V.RunX.Catch + 0.3, 0
+	if kind == "Hop" then
+		x, z = V.RunX.Hop - (P.Hop.Early - P.Hop.Late) / 2 * (V.RunX.Hop - V.From) / P.Fly, (X.Bars - 1) / 2 * X.Step + X.Width / 2
 	end
-	return { Yaw = yaw * (if side < 0 then -1 else 1), Pitch = view.Pitch, Fov = if aspect < 1 then C.Tall else view.Fov, Far = dist, X = view.X, Y = view.Y }
+	local edge = math.clamp(ledge or 1, 0.6, 1)
+	local over = (Play.Height(view, x, 0, z) - 0.5) / (edge - 0.5)
+	if over > 1 and spot.Wide then -- do alto, a lente abre: descendo a câmera, o painel sumia por cima
+		view.Fov = math.clamp(math.deg(2 * math.atan(math.tan(math.rad(view.Fov) / 2) * over)), view.Fov, math.max(view.Fov, spot.Wide))
+	end
+	local at, depth = Play.Height(view, x, 0, z)
+	if at > edge then -- a câmera desce, e na tela tudo sobe
+		local lens = 2 * math.tan(math.rad(view.Fov) / 2)
+		view.Y -= (at - edge) * lens * depth / (math.cos(rp) - (edge - 0.5) * lens * math.sin(rp))
+	end
+	view.Aside = Play.Height(view, V.RunX[kind], V.Tall, 0) < C.Aside
+	if side < 0 then
+		view.Yaw = -view.Yaw
+	end
+	return view
 end
 
-function Play.Fit(width: number, depth: number, fov: number, aspect: number): (number, number)
+function Play.InTheWay(kind: string, aspect: number, side: number, x: number, z: number): boolean
+	local B, W = Config.PlotLook.Treadmill.Belt, V.Crowd
+	local beside = Play.Spot(kind, aspect).Yaw ~= 0
+	local out = z * side -- quanto ele está para o lado da câmera
+	return x > B.X0 and x < B.X1 + W.Back and out > -B.Half and out < B.Half + (if beside then W.Side else 0)
+end
+
+function Play.Fit(width: number, depth: number, fov: number, aspect: number, under: number?, word: number?): (number, number, number)
 	local W = V.Word
 	local half = math.tan(math.rad(fov) / 2) * depth * V.Edge -- do centro até a beirada que as letras podem usar
 	local k = math.min(1, half * 2 * aspect / width)
-	return k, math.min(W.Rise, half - (W.Tall + W.Fat / 2 + W.Back) * k)
+	local rise = math.min(W.Rise, half - (W.Tall + W.Fat / 2 + W.Back) * k)
+	if word then
+		return k, rise - (V.Digit.Tall - W.Tall) / 2 * k, ((word + width) / 2 + W.Gap * 2) * k
+	end
+	return k, rise - (under or 0) * k, 0
 end
 
 return Play

@@ -64,23 +64,38 @@ local ok, err = pcall(function()
 		m.Parent = built
 		return m, belt
 	end
-	local frame = CFrame.new(20, 0, 30) * CFrame.Angles(0, math.rad(50), 0)
+	-- lá em cima, longe do mapa de verdade, com o chão (terreno) dois studs mais baixo que o pé da esteira: ela mora do lado de fora, num palco
+	local HIGH, DOWN = 402, 2
+	Workspace.Terrain:FillBlock(CFrame.new(20, HIGH - DOWN - 8, 30), Vector3.new(120, 16, 120), Enum.Material.Grass)
+	local frame = CFrame.new(20, HIGH, 30) * CFrame.Angles(0, math.rad(50), 0)
 	local mine, belt = treadmill(plot, 1, frame)
 	local other = Instance.new("Folder")
 	other.Name, other.Parent = "Plot2", plots
-	local there = CFrame.new(-20, 0, 30)
+	local there = CFrame.new(-20, HIGH, 30)
 	local theirs = treadmill(other, 2, there)
 	local neighbourBody = body:Clone()
-	neighbourBody.HumanoidRootPart.CFrame, neighbourBody.Parent = there * CFrame.new(2.5, B.Top + 3, 0), Workspace
+	Instance.new("Humanoid").Parent = neighbourBody
+	local coat = Instance.new("Part") -- largo e que colide, para a linha da câmera bater nele
+	coat.Name, coat.Anchored, coat.Size, coat.Parent = "UpperTorso", true, Vector3.new(4, 5, 4), neighbourBody
+	local function stranger(at) for _, d in neighbourBody:GetChildren() do if d:IsA("BasePart") then d.CFrame = at end end end
+	local HOME = there * CFrame.new(2.5, B.Top + 3, 0)
+	stranger(HOME)
+	neighbourBody.Parent = Workspace
 	local neighbour = { Character = neighbourBody, UserId = 2 }
 	TELA.Players.GetPlayerByUserId = function(_, id) return if id == 1 then player elseif id == 2 then neighbour else nil end
+	TELA.Players.GetPlayers = function() return { player, neighbour } end
+	local function wall(side)
+		local p = Instance.new("Part")
+		p.Name, p.Anchored, p.Size, p.CFrame, p.Parent = "Muro", true, Vector3.new(30, 24, 1), frame * CFrame.new(3, 10, 5 * side), Workspace
+		return p
+	end
 
 	-- o corpo: em cima da lona, o que a esteira empurra e o que ele anda
 	local humanoid = Instance.new("Humanoid")
 	humanoid.Parent = body
 	local head = Instance.new("Part")
 	head.Name, head.Anchored, head.Size, head.Parent = "Head", true, Vector3.new(1.2, 1.2, 1.2), body
-	local STAND = B.Top + 3
+	local STAND = HIGH + B.Top + 3
 	root.CFrame = CFrame.new(-60, STAND, -60)
 
 	-- os dublês da tela
@@ -116,10 +131,18 @@ local ok, err = pcall(function()
 			local from = not TELA.NoModels and ReplicatedStorage.Models3D:FindFirstChild(name)
 			return if from then from:Clone() else nil
 		end,
-		Toss = function(thing) table.insert(tossed, thing.Name) thing:Destroy() end,
+		Toss = function(thing, _, _, _, _, floor)
+			table.insert(tossed, thing.Name)
+			r.floors = r.floors or { 99, -99 }
+			r.floors[1], r.floors[2] = math.min(r.floors[1], floor - HIGH), math.max(r.floors[2], floor - HIGH)
+			thing:Destroy()
+		end,
 	}
 	TELA.BodyAnim = { Play = function(who, name) table.insert(clips, { who = who, name = name, at = now }) return function() end end }
-	TELA.Hud = { Screen = function(dock) return { W = 1280, H = 720, Touch = false, Scale = UIKit.currentScale(), Inset = 58, Menu = 3, Small = 3, Dock = dock.Y, DockW = dock.X } end, Dock = function() end }
+	TELA.Hud = { Screen = function(dock)
+		local w, h, S = camera.ViewportSize.X, camera.ViewportSize.Y, Config.UI.Scale
+		return { W = w, H = h, Touch = TELA.Phone == true, Scale = math.clamp(math.min(w / S.RefW, h / S.RefH), S.Min, S.Max), Inset = Config.UI.TopInset, Menu = 3, Small = 2, Dock = dock.Y, DockW = dock.X }
+	end, Dock = function() end }
 	local overGui = {}
 	playerGui:SetAttribute("Fake", true)
 	player.FindFirstChildOfClass = function(_, class) return if class == "PlayerGui" then { GetGuiObjectsAtPosition = function() return overGui end } elseif class == "Backpack" then bag else nil end
@@ -186,6 +209,12 @@ local ok, err = pcall(function()
 	local function folderOf() return fxFolder:FindFirstChild("TreadmillGame") end
 	local function clipCount(name, who) local n = 0 for _, c in clips do if c.name == name and c.who == (who or body) then n += 1 end end return n end
 	local function reset() table.clear(clips) table.clear(sent) table.clear(sounds) table.clear(told) table.clear(tossed) gain, puffs, TELA.Jumped = 0, 0, 0 end
+	local function eyeSide() return if frame:PointToObjectSpace(camera.CFrame.Position).Z >= 0 then 1 else -1 end -- de que lado da lona está a câmera
+	local function dogs() -- até onde o caramelo desce quando vai embora
+		for _, d in fxFolder:GetDescendants() do
+			if d.Name == "CoisaCaramelo" and d:IsA("Model") then r.dog = math.min(r.dog or 99, d:GetPivot().Position.Y - HIGH) end
+		end
+	end
 	local function angle(a, b) return math.deg(math.acos(math.clamp(a:Dot(b), -1, 1))) end
 	local function pops() local list = {} for _, d in root:GetChildren() do if d.Name == "PlayPop" then table.insert(list, d:FindFirstChild("Text").Text) end end return list end
 	local function touchAt(x, y) return { UserInputType = Enum.UserInputType.Touch, KeyCode = Enum.KeyCode.Unknown, Position = Vector3.new(x, y, 0) } end
@@ -197,6 +226,7 @@ local ok, err = pcall(function()
 	root.CFrame = belt.CFrame * CFrame.new(1, belt.Size.Y / 2 + 3, 0.5)
 	frames(20)
 	reset()
+	stranger(frame * CFrame.new(3.8, 8.1, -3.6)) -- o vizinho bem na linha entre o meio da cena e o lugar da câmera
 	local began = now
 	local game1 = waitGame(20)
 	r.first = game1 and { kind = game1.Kind, after = now - began }
@@ -292,8 +322,18 @@ local ok, err = pcall(function()
 			views.x = math.max(views.x or -99, frame:PointToObjectSpace(camera.CFrame.Position).X)
 		end
 	end
+	local crowd = {}
+	local function meet(t, g) -- o vizinho para do lado da câmera, depois do outro lado, e volta: fica ali até o fim
+		note(t, g)
+		dogs()
+		if t > 3 then
+			stranger(frame * CFrame.new(3, STAND - HIGH, if t >= 5 and t < 7 then 5 else -4))
+			if t > 3.2 and t < 5 then crowd.near = coat.LocalTransparencyModifier elseif t > 5.2 and t < 7 then crowd.far = coat.LocalTransparencyModifier elseif t > 7.2 then crowd.again = coat.LocalTransparencyModifier end
+			Referee.OnPress(neighbour, game1.Id, now, 0) -- e tenta jogar no meu jogo
+		end
+	end
 	if game1 then
-		local g, most = play(game1, jumpBot, note)
+		local g, most = play(game1, jumpBot, meet)
 		r.hop = { gain = gain, sent = #sent, hops = clipCount("BeltHop"), trips = clipCount("BeltTrip"), cheers = clipCount("Escaped"), most = most, left = not table.find(told, false), jumped = TELA.Jumped,
 			sounds = table.concat(sounds, ","), id = sent[1] and sent[1].id == game1.Id, late = 0 }
 		for i, s in sent do r.hop.late = math.max(r.hop.late, math.abs((s.at - game1.Start) - (g.Items[i].At - 0.25))) end
@@ -302,7 +342,10 @@ local ok, err = pcall(function()
 		r.hop.clean = folderOf() == nil and next(steps) == nil
 		r.hop.back, r.hop.lens = angle(camera.CFrame.LookVector, START.LookVector), camera.FieldOfView
 		r.hop.tip = screen:FindFirstChild("TreadmillTip") ~= nil and screen.TreadmillTip.Visible == false
+		crowd.after = coat.LocalTransparencyModifier
+		r.crowd = crowd
 	end
+	stranger(HOME)
 
 	-- 3) PEGA! perfeito: tecla, toque num lado, arrasto e alavanca; com a câmera que segue o boneco
 	reset() table.clear(words) table.clear(views)
@@ -353,15 +396,47 @@ local ok, err = pcall(function()
 	end
 	r.seen = seen
 
-	-- 4) ninguém toca: seis tropeços, nada de prêmio, e a corrida continua
+	-- 4) ninguém toca, e agora num celular deitado: seis tropeços, nada de prêmio, e a corrida continua; a faixa de pedestre fica em cima da barra
+	-- da esteira e do dinheiro, e o 3, 2, 1 não tapa a cabeça dele
+	-- e tem um muro do lado em que a câmera da pessoa está
 	reset() follow = false
+	camera.ViewportSize, TELA.Phone = Vector2.new(844, 390), true
+	local from = eyeSide()
+	local fence = wall(from)
 	local game3 = waitGame(45)
 	local seenOops = {}
+	local function spot(at) -- na tela, de 0 a 1 (de cima para baixo) e o lado, na mesma medida
+		local p = camera.CFrame:PointToObjectSpace(at)
+		local whole = 2 * math.tan(math.rad(camera.FieldOfView) / 2) * -p.Z
+		return 0.5 - p.Y / whole, p.X / whole
+	end
 	if game3 then
-		play(game3, nil, function() for _, text in pops() do seenOops[text] = true end end)
+		local pile = require(Shared.HudLayout).Of(TELA.Hud.Screen(Vector2.new(Config.FX.Treadmill.Bar.W, Config.FX.Treadmill.Bar.H))).Breath
+		r.phone = { ledge = (pile.Y + pile.H) / 390, low = 0, cover = 9, letters = 0 }
+		play(game3, nil, function(t, g)
+			for _, text in pops() do seenOops[text] = true end
+			dogs()
+			if t > 3 and t < g.Last then r.walled = { from = from, at = eyeSide(), lens = camera.FieldOfView } end
+			local f = folderOf()
+			if not f or t < 1 or t > g.Last then return end
+			local high, wide = spot(head.Position)
+			for _, d in f:GetChildren() do
+				if d.Name == "Faixa" then
+					r.phone.low = math.max(r.phone.low, (spot(d.Position)))
+				elseif d.Name == "Letra" then
+					r.phone.letters += 1
+					for _, part in d:GetChildren() do
+						local y, x = spot(part.Position)
+						r.phone.cover = math.min(r.phone.cover, math.max(math.abs(y - high), math.abs(x - wide)))
+					end
+				end
+			end
+		end)
 		r.miss = { gain = gain, trips = clipCount("BeltTrip"), cheers = clipCount("Escaped"), running = not table.find(told, false), oops = {} }
 		for text in seenOops do table.insert(r.miss.oops, text) end
 	end
+	fence:Destroy()
+	camera.ViewportSize, TELA.Phone = Vector2.new(1280, 720), nil
 	frames(75)
 
 	-- 5) no meio do jogo a pessoa gira a câmera: ela é dela na hora, sem tranco
@@ -382,11 +457,14 @@ local ok, err = pcall(function()
 	frames(75)
 	r.panLens = camera.FieldOfView
 
-	-- 6) puxou para trás no meio: a lona solta e o jogo some; desceu, o juiz apaga o dele
+	-- 6) puxou para trás no meio: a lona solta e o jogo some; desceu, o juiz apaga o dele. Num beco, com muro dos dois lados, a câmera é a da pessoa
 	reset()
+	local alley = { wall(1), wall(-1) }
 	local game5 = waitGame(45)
 	if game5 then
+		local before = camera.CFrame.LookVector
 		frames(90)
+		r.alley = { kind = game5.Kind, moved = angle(before, camera.CFrame.LookVector), lens = camera.FieldOfView }
 		local look = camera.CFrame.LookVector * Vector3.new(1, 0, 1)
 		TELA.Move = -look.Unit
 		frames(20)
@@ -396,6 +474,7 @@ local ok, err = pcall(function()
 		frames(45)
 		r.quit.over, r.quit.lens, r.quit.gain = call() == nil, camera.FieldOfView, gain
 	end
+	for _, p in alley do p:Destroy() end
 
 	-- 7) o jogo do vizinho: a tela mostra, com o pulo dele, sem mexer na câmera nem nos toques daqui
 	reset()
@@ -484,6 +563,15 @@ def check(result):
     row(hop.get("left") and hop.get("jumped") == 0, f"pular no jogo não tira ele da esteira ({hop.get('jumped')} pulos de verdade)")
     words = hop.get("words") or {}
     row((words.get("start") or 0) >= 6 and (words.get("last") or 0) >= 8 and not words.get("middle") and words.get("lamp"), f"as letras em 3D: PULA! e 3 no começo, PERFEITO! no fim, nada no meio ({words})")
+    crowd = of("crowd")
+    row(crowd.get("near") == 0.75 and crowd.get("again") == 0.75 and crowd.get("far") == 0 and crowd.get("after") == 0,
+        f"gente parada na frente da câmera fica quase transparente só na minha tela, e volta no fim; do outro lado, ninguém muda ({crowd})")
+    walled, alley = of("walled"), of("alley")
+    row(walled.get("at") and walled["at"] == -walled["from"] and walled["lens"] < 66, f"com um muro do lado da câmera, ela vai para o outro ({walled})")
+    row(alley.get("kind") == "Hop" and alley["moved"] < 0.1 and abs(alley["lens"] - 70) < 0.01, f"num beco ela fica com a pessoa ({alley})")
+    floors = r.get("floors") or [99, 99]
+    row(abs(floors[0] + 1.8) < 0.4 and abs(floors[1] + 1.8) < 0.4 and -2.6 < (r.get("dog") or 0) < -1.4,
+        f"o que voa e o caramelo vão até o chão de verdade, 2 studs abaixo do pé da esteira ({floors}, {r.get('dog')})")
     row((words.get("edge") or 9) < 0.95 and ((catch.get("words") or {}).get("edge") or 9) < 0.95, f"as letras cabem na tela (1 = a beirada): {words.get('edge')} e {(catch.get('words') or {}).get('edge')}")
     for name, g in (("PULA!", hop), ("PEGA!", catch)):
         view = g.get("view") or {}
@@ -503,6 +591,9 @@ def check(result):
     for thing in ("Nota", "Coxinha", "Moeda", "Boleto"):
         s = seen.get(thing)
         row(bool(s) and s["low"] > -0.2 and s["high"] < 4.6 and s["wide"] < 3, f"{thing}: dentro da faixa e na altura da mão ({ {k: round(v, 2) for k, v in s.items()} if s else s})")
+    phone = of("phone")
+    row(phone.get("letters") and phone["low"] <= phone["ledge"] + 0.01 and phone["cover"] > 0.07,
+        f"celular deitado: a faixa de pedestre em cima da barra e do dinheiro, e as letras longe da cabeça dele ({ {k: round(v, 3) for k, v in phone.items()} })")
     miss = of("miss")
     row(miss.get("gain") == 0 and miss.get("trips") == 6 and miss.get("cheers") == 0 and miss.get("running"), f"sem tocar: seis tropeços, nenhum prêmio, e continua correndo ({miss.get('trips')})")
     row(len([t for t in miss.get("oops") or [] if not t.startswith("+")]) >= 4, f"cada tropeço tem a piada dele ({miss.get('oops')})")

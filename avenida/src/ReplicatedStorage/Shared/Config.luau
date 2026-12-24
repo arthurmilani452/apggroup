@@ -1340,11 +1340,19 @@ Config.FX.TreadmillPlay = {
 	-- a câmera vira macio (Turn s) para um lugar de onde se vê a lona inteira e no fim volta para onde a pessoa estava olhando; mexeu na câmera no
 	-- meio, ela é da pessoa na hora (Let s). Com "menos movimento", nada disso. X e Y (acima da lona) = o centro da tela; graus: Yaw 0 = bem atrás
 	-- dele, Pitch para baixo; a distância é a dela, entre Near e Most (mais longe que Far, ou em primeira pessoa, fica como está). O PULA! é quase de
-	-- lado: a parede da base fica em x = Wall, e de trás só se via o muro. O PEGA!, e tudo com o celular em pé (a lente Tall), é do alto
+	-- lado (do lado em que a pessoa já está); o PEGA!, e tudo com o celular em pé (a lente Tall), é do alto, por trás. A esteira não conta com nada em
+	-- volta dela: se tem muro, casa ou poste no caminho, a câmera vai para o outro lado, ou para a Skin studs dele; sobrando menos que Least, ela fica
+	-- com a pessoa. Gente passando não conta (Crowd). No celular deitado a barra e o dinheiro cobrem o quarto de baixo da tela: a lente abre (até
+	-- Wide) e a câmera desce o que faltar para a faixa e os pés ficarem em cima deles. Com a cabeça dele (Tall studs acima da lona) mais alta que
+	-- Aside da tela, o 3, 2, 1 vai para o lado da palavra: embaixo dela, ia tapar a cara dele
+	Tall = 5.4,
 	Camera = {
-		Turn = 0.8, Let = 0.3, Near = 11, Most = 16, Far = 26, Wall = 8.3, Tall = 66,
-		Hop = { Yaw = 58, Pitch = -33, Fov = 56, X = 1.6, Y = 4.6 }, Catch = { Yaw = 0, Pitch = -56, Fov = 54, X = 1.2, Y = 3.6 },
+		Turn = 0.8, Let = 0.3, Near = 12.5, Most = 16, Far = 26, Skin = 0.8, Least = 8.5, Tall = 66, Aside = 0.44,
+		Hop = { Yaw = 58, Pitch = -33, Fov = 56, X = 1.6, Y = 4.6 }, Catch = { Yaw = 0, Pitch = -56, Fov = 54, Wide = 62, X = 1.2, Y = 3.6 },
 	},
+	-- a esteira mora do lado de fora, com gente em volta: quem para em cima da lona, ou até Side studs dela do lado da câmera (Back, atrás), fica quase
+	-- transparente só na tela de quem está jogando, para não tapar a faixa
+	Crowd = { Side = 5, Back = 2.5, Alpha = 0.75 },
 	Tap = { Hold = 0.14, Swipe = 26, Quick = 0.3 }, -- o dedo: quanto espera para virar toque, quantos pixels viram arrasto, o toque rápido na alavanca
 	Stick = { On = 0.55, Off = 0.3, Again = 0.32, Back = 0.45 }, -- a alavanca: vira faixa, solta, repete; Back = puxada para trás tanto tempo, sai
 	Tips = 3, TipTime = 4.6, After = 0.6, -- a plaquinha de como joga, nas primeiras vezes; depois do jogo o pulo não tira da esteira por After
