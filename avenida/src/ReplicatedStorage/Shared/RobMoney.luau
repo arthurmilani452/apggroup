@@ -7,7 +7,7 @@
 	  Mouth = { x, y, z, giro, meia largura, chuva? }     de onde sai, no quadro do caixa (que pode estar no ar); -Z = para onde voa; chuva = só cai
 	E as batidas dela (Beats) fazem voar:
 	  Burst = o estouro; Pour = um punhado (a força diz quanto); Pull = as notas que vão da gaveta para o saco; Spark = faíscas da ferramenta (ou
-	  do lugar da batida); Key = um número verde que sobe do aparelho; Tune = uma notinha de música (o assobio)
+	  do lugar da batida); Key = um número verde que sobe do aparelho; Tune = uma notinha de música (o assobio; com lugar, ela voa até lá)
 	  • RobMoney.Plan(act, rig, hold, casa) -> batidas com o lugar de onde cada coisa sai (uma vez só, no começo da cena)
 	  • RobMoney.Flying(act, batidas, agora, parte?) -> { Bills = { CFrame }, Coins = { CFrame }, Confetti = { { CFrame, cor } }, Sparks = { { Vector3, tamanho } }, Keys = { { Vector3, número, idade } } }
 	  • RobMoney.Torch(act, instante, hold, casaDoCaixa) -> { { Vector3, tamanho } }       as faíscas do maçarico
@@ -64,7 +64,8 @@ function RobMoney.Plan(act: any, rig: any, hold: number, home: CFrame): { Beat }
 		elseif b.kind == "Burst" or b.kind == "Pour" then -- o dinheiro sai sempre da boca (Mouth); o lugar da batida é só o da pancada
 			b.from = RobPose.Mouth(act, state)
 		elseif b.kind == "Tune" then -- da boca dele
-			b.from = CFrame.new((state.Torso * CFrame.new(0, 1.75 * rig.Scale, -0.8 * rig.Scale)).Position)
+			b.from = CFrame.new((state.Torso * CFrame.new(0, 1.25 * rig.Scale, -0.8 * rig.Scale)).Position)
+			b.to = if b.at then state.Lift * Vector3.new(b.at[1], b.at[2], b.at[3]) else nil
 		elseif b.at then
 			b.from = state.Lift * CFrame.new(b.at[1], b.at[2], b.at[3])
 		else
@@ -171,7 +172,9 @@ function RobMoney.Flying(act: any, beats: { Beat }, now: number, share: number?)
 			table.insert(out.Keys, { b.from.Position + Vector3.new((hash(base, 41) - 0.5) * 1.6, 0.4 + 2.2 * age, (hash(base, 42) - 0.5) * 0.6), math.floor(hash(base, 43) * 10), age })
 		elseif b.kind == "Tune" and age < RobMoney.TuneTime then
 			local u = age / RobMoney.TuneTime
-			local at = b.from * CFrame.new((k % 2 - 0.5) * 1.8 * u + 0.35 * math.sin(age * 7 + k), 0.3 + 2.2 * u, -0.3 - 0.5 * u)
+			local at = if b.to
+				then CFrame.new(b.from.Position:Lerp(b.to, 1 - (1 - u) ^ 2)) * CFrame.new(0.18 * math.sin(age * 7 + k), 0, 0)
+				else b.from * CFrame.new((k % 2 - 0.5) * 1.8 * u + 0.35 * math.sin(age * 7 + k), 0.3 + 2.2 * u, -0.3 - 0.5 * u)
 			table.insert(out.Tunes, { at * CFrame.Angles(0, 0, 0.35 * math.sin(age * 6 + k)), u, k % 3 == 0 })
 		end
 	end

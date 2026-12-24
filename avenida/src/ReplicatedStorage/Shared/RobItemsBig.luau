@@ -239,8 +239,8 @@ Acts.Cut = {
 }
 
 ---------------------------------------------------------------------
--- Épico (4 s): a troca do explorador. "Shhh", sobe na beirada, levanta o vidro, sente o peso do saco de areia, os dedos coçando... e troca num
--- piscar. Congela. Nada. Olha para a câmera, enxuga a testa... CLANC: o saco afunda, tudo fica vermelho e ele foge com o item na cabeça
+-- Épico (4 s): a troca do explorador. Mostra o saco de areia, sobe na beirada, levanta o vidro, sente o peso, os dedos coçando... e troca num
+-- piscar. Congela. Nada. Enxuga a testa... CLANC: o saco afunda, tudo fica vermelho e ele foge correndo com o item na cabeça
 ---------------------------------------------------------------------
 
 Acts.Swap = {
@@ -252,11 +252,13 @@ Acts.Swap = {
 	Kick = 1.6,
 	Lights = {
 		{ -2.8, 4.1, -0.5, 12, 1.9, 255, 236, 204, false, "Grab" }, -- o rosto e o item, do lado de cá do vidro
-		{ 5.6, 1.6, -8, 11, 2, 255, 238, 210, "Enter", "Work" }, -- o "shhh"
+		{ 5.6, 1.6, -8, 11, 1.8, 255, 238, 210, "Enter", "Work" }, -- mostrando o saco
+		{ 4.6, 4.2, -2.6, 10, 1.4, 255, 236, 206, "Work", "Last" }, -- de lado
 		{ 0, 1.6, -0.5, 6, 1.1, 255, 206, 110, "Work", "Grab" }, -- o brilho do tesouro na cara dele
-		{ -2.6, 4.4, 1.2, 14, 3, 255, 44, 40, "Grab", false, 3 }, -- o alarme
-		{ 4.5, 3, -9.5, 15, 2.6, 255, 44, 40, "Grab", false, 3 },
-		{ -1.6, 1.8, -13.6, 14, 2.2, 255, 240, 214, "Grab", false }, -- de frente: a fuga
+		{ 1.4, 1.9, 3.2, 5.5, 1.3, 255, 238, 214, "Enter", "Grab" }, -- a frente do item, do lado da câmera
+		{ -2.6, 4.4, 1.2, 14, 1.5, 255, 44, 40, "Grab", false, 3 }, -- o alarme
+		{ 5.4, 3.4, -5.6, 11, 1, 255, 44, 40, "Grab", false, 3 },
+		{ -1.6, 1.8, -13.6, 15, 3, 255, 240, 214, "Grab", false }, -- de frente: a fuga
 	},
 	Sounds = {
 		Hop = { { "Pistons", 0.5, 1.6 }, { "Throw", 0.6, 0.9 } }, -- o vidro sobe
@@ -267,89 +269,91 @@ Acts.Swap = {
 		Length = 1.15,
 		Keys = {
 			{ T = 0, Prop = { "R", 0, -1.1, 0, 0, 0, 0, 0.8 } },
-			-- vira para nós: "shhh"
-			{ T = 0.14, Ease = "Out", Mark = { 0.9, -4, -4.8, 240 }, Root = { -4, 0, 0, 0, -0.45, 0 }, Waist = { -8, 22, 0 }, Neck = { 6, 24, 8 }, L = { "B", -0.32, 1.14, -0.98 }, R = { "B", 1.45, -0.1, -0.7 }, RF = { "M", 0.65, 0, 0.1 }, LF = { "M", -0.65, 0, -0.1 } },
-			{ T = 0.25, Ease = "InOut", Root = { -8, 0, 0, 0, -0.6, 0 }, Neck = { 8, 24, 12 } },
-			{ T = 0.35, Ease = "InOut", Mark = { 0.9, -4, -4.8, 240 }, Root = { -8, 0, 0, 0, -0.55, 0 }, Waist = { -8, 22, 0 }, Neck = { 8, 24, 12 }, L = { "B", -0.32, 1.14, -0.98 } },
-			{ T = 0.48, Ease = "In", Mark = { 0.6, -4, -4.3, 184 }, Root = { -14, 0, 0, 0, -0.9, 0 }, Waist = { -14, 0, 0 }, Neck = { 14, 0, 0 }, L = { "B", -1.3, -0.4, -0.9 }, R = { "B", 1.4, -0.3, 0.5 } },
-			{ T = 0.49, Ease = "Hold", Fit = 0.8, Item = { "C", 0, 0.3, 0, 0, 180, 0 } },
+			-- mostra o saco para nós: joga para cima e pega, do tamanho do item que está ali do lado
+			{ T = 0.1, Ease = "Out", Mark = { 1, -4, -4.9, 252 }, Root = { -2, 0, 0, 0, -0.35, 0 }, Waist = { -4, 12, 0 }, Neck = { 2, 18, 6 }, R = { "B", 1.25, 0.7, -0.95 }, L = { "B", -1.55, -0.75, -0.25 }, RF = { "M", 0.6, 0, 0.1 }, LF = { "M", -0.6, 0, -0.1 }, Prop = { "R", 0, 0.12, 0, 0, 0, 0, 0.8 } },
+			{ T = 0.2, Ease = "Out", Root = { 0, 0, 0, 0, -0.15, 0 }, Neck = { 10, 24, 10 }, R = { "B", 1.25, 0.8, -0.95 }, Prop = { "R", 0, 0.85, 0, 0, 90, 20, 0.8 } },
+			{ T = 0.31, Ease = "In", Mark = { 1, -4, -4.9, 252 }, Root = { -6, 0, 0, 0, -0.55, 0 }, Waist = { -4, 12, 0 }, Neck = { -4, 18, -4 }, R = { "B", 1.25, 0.5, -0.95 }, L = { "B", -1.55, -0.75, -0.25 }, Prop = { "R", 0, 0.12, 0, 0, 180, 0, 0.8 } },
+			{ T = 0.48, Ease = "In", Mark = { 0.6, -4, -4.3, 184 }, Root = { -14, 0, 0, 0, -0.9, 0 }, Waist = { -14, 0, 0 }, Neck = { 14, 0, 0 }, L = { "B", -1.3, -0.4, -0.9 }, R = { "B", 1.4, -0.3, -0.5 } },
+			{ T = 0.48, Ease = "Hold", Fit = 0.8, Item = { "C", 0, 0.3, 0, 0, 180, 0 } },
 			-- na beirada, colado no vidro
 			{ T = 0.68, Ease = "Out", Arc = 0.7, Mark = { 0.1, 0, -2.75, 180 }, Root = { -4, 0, 0, 0, -0.75, 0 }, Waist = { -2, 0, 0 }, Neck = { 6, 0, 0 }, L = { "C", 1.05, 2.0, -2.2 }, R = { "B", 1.65, -0.1, -0.2 }, RF = { "M", 0.85, 0, -0.6 }, LF = { "M", -0.85, 0, -0.6 } },
 			{ T = 0.78, Ease = "InOut", Root = { -8, 0, 0, 0, -1.05, 0 }, Neck = { 12, 0, 0 }, L = { "C", 1.05, 1.5, -2.2 }, Pane = 0 },
-			{ T = 0.92, Ease = "In", Root = { -2, 4, -4, 0, -0.5, 0 }, Waist = { 0, 0, 0 }, Neck = { 0, 0, 0 }, L = { "C", 1.05, 4.0, -2.2 }, Pane = 0.52 },
-			{ T = 1.04, Ease = "Out", Pane = 1, L = { "C", 1.25, 3.7, -1.9 } },
-			{ T = 1.15, Ease = "InOut", Mark = { 0, 0, -2.6, 180 }, Root = { -12, 0, 0, 0, -0.95, 0 }, Waist = { -8, 0, 0 }, Neck = { 12, 0, 0 }, R = { "C", -1.35, 2.7, -1.45 }, L = { "C", 1.35, 2.9, -1.3 }, Prop = { "R", 0, 0.12, 0, 0, 0, 0, 0.75 } },
+			{ T = 0.92, Ease = "In", Root = { -2, 4, -4, 0, -0.75, 0 }, Waist = { 0, 0, 0 }, Neck = { 2, 0, 0 }, L = { "C", 1.05, 3.8, -2.2 }, Pane = 0.52 },
+			{ T = 1.04, Ease = "Out", Pane = 1, L = { "C", 1.25, 3.6, -1.9 } },
+			{ T = 1.15, Ease = "InOut", Mark = { 0, 0, -2.6, 180 }, Root = { -16, 0, 0, 0, -1.3, 0 }, Waist = { -12, 0, 0 }, Neck = { 20, 0, 0 }, R = { "C", -1.5, 2.35, -1.3 }, L = { "C", 1.5, 2.55, -1.2 }, Prop = { "R", 0, 0.12, 0, 0, 0, 0, 0.75 } },
 		},
-		Beats = { { 0.68, "Step", 0.7 }, { 0.8, "Hop", 1 } },
+		Beats = { { 0.31, "Step", 0.2 }, { 0.68, "Step", 0.7 }, { 0.8, "Hop", 1 } },
 	},
 	Work = { -- sente o peso do saco e compara com o item
 		Length = 0.8,
 		Keys = {
-			{ T = 0.12, Ease = "In", Root = { -10, -6, -3, 0, -1.05, 0 }, Waist = { -8, -8, -3 }, Neck = { 10, -30, 0 }, R = { "C", -1.4, 2.45, -1.45 } },
-			{ T = 0.24, Ease = "Out", Root = { -10, -6, -3, 0, -0.85, 0 }, R = { "C", -1.4, 3.05, -1.45 }, Prop = { "R", 0, 0.7, 0, 0, 40, 0, 0.75 } },
-			{ T = 0.36, Ease = "In", Root = { -10, -6, -6, 0, -1.1, 0 }, Neck = { 14, -34, -6 }, R = { "C", -1.4, 2.4, -1.45 }, Prop = { "R", 0, 0.12, 0, 0, 80, 0, 0.75 } },
-			{ T = 0.5, Ease = "InOut", Root = { -14, 4, 2, 0, -1.0, 0 }, Waist = { -10, 6, 2 }, Neck = { 24, 6, 6 }, L = { "C", 1.3, 2.6, -1.1 } },
-			{ T = 0.57, Ease = "InOut", L = { "C", 1.2, 2.95, -1.2 } },
-			{ T = 0.64, Ease = "InOut", L = { "C", 1.35, 2.65, -1.0 } },
-			{ T = 0.71, Ease = "InOut", L = { "C", 1.2, 2.95, -1.2 } },
-			{ T = 0.8, Ease = "InOut", Root = { -12, 0, 0, 0, -0.95, 0 }, Waist = { -8, 0, 0 }, Neck = { 12, 0, 0 }, R = { "C", -1.35, 2.7, -1.45 }, L = { "C", 1.35, 2.9, -1.3 }, Prop = { "R", 0, 0.12, 0, 0, 0, 0, 0.75 } },
+			{ T = 0.12, Ease = "In", Root = { -14, -6, -3, 0, -1.4, 0 }, Waist = { -12, -8, -3 }, Neck = { 16, -30, 0 }, R = { "C", -1.55, 2.1, -1.3 } },
+			{ T = 0.24, Ease = "Out", Root = { -14, -6, -3, 0, -1.2, 0 }, R = { "C", -1.55, 2.7, -1.3 }, Prop = { "R", 0, 0.7, 0, 0, 40, 0, 0.75 } },
+			{ T = 0.36, Ease = "In", Root = { -14, -6, -6, 0, -1.45, 0 }, Neck = { 20, -34, -6 }, R = { "C", -1.55, 2.05, -1.3 }, Prop = { "R", 0, 0.12, 0, 0, 80, 0, 0.75 } },
+			{ T = 0.5, Ease = "InOut", Root = { -18, 4, 2, 0, -1.35, 0 }, Waist = { -14, 6, 2 }, Neck = { 30, 6, 6 }, L = { "C", 1.45, 2.25, -1.0 } },
+			{ T = 0.57, Ease = "InOut", L = { "C", 1.35, 2.6, -1.05 } },
+			{ T = 0.64, Ease = "InOut", L = { "C", 1.5, 2.3, -0.9 } },
+			{ T = 0.71, Ease = "InOut", L = { "C", 1.35, 2.6, -1.05 } },
+			{ T = 0.8, Ease = "InOut", Root = { -16, 0, 0, 0, -1.3, 0 }, Waist = { -12, 0, 0 }, Neck = { 20, 0, 0 }, R = { "C", -1.5, 2.35, -1.3 }, L = { "C", 1.5, 2.55, -1.2 }, Prop = { "R", 0, 0.12, 0, 0, 0, 0, 0.75 } },
 		},
 		Beats = { { 0.1, "Heart", 0.5 }, { 0.36, "Step", 0.2 }, { 0.6, "Heart", 0.5 } },
 	},
 	WorkB = { -- as mãos chegam perto, tremem, e ele engole em seco
 		Length = 0.8,
 		Keys = {
-			{ T = 0.18, Ease = "InOut", Root = { -20, 0, 0, 0, -1.05, 0 }, Waist = { -12, 0, 0 }, Neck = { 24, 0, 0 }, R = { "C", -1.15, 2.35, -1.2 }, L = { "C", 1.15, 2.45, -1.0 } },
+			{ T = 0.18, Ease = "InOut", Root = { -20, 0, 0, 0, -1.3, 0 }, Waist = { -14, 0, 0 }, Neck = { 28, 0, 0 }, R = { "C", -1.15, 2.35, -1.2 }, L = { "C", 1.15, 2.45, -1.0 } },
 			{ T = 0.25, Ease = "Linear", R = { "C", -1.05, 2.5, -1.2 }, L = { "C", 1.2, 2.3, -1.0 } },
 			{ T = 0.32, Ease = "Linear", R = { "C", -1.2, 2.3, -1.2 }, L = { "C", 1.05, 2.5, -1.0 } },
 			{ T = 0.39, Ease = "Linear", R = { "C", -1.05, 2.5, -1.2 }, L = { "C", 1.2, 2.3, -1.0 } },
-			{ T = 0.46, Ease = "Linear", R = { "C", -1.15, 2.35, -1.2 }, L = { "C", 1.1, 2.45, -1.0 }, Root = { -20, 0, 0, 0, -1.05, 0 } },
-			{ T = 0.59, Ease = "Out", Root = { -6, 0, 0, 0, -0.8, 0 }, Waist = { -4, 0, 0 }, Neck = { 2, 0, 8 }, R = { "C", -1.45, 2.9, -1.7 }, L = { "C", 1.45, 3.1, -1.6 } },
-			{ T = 0.69, Ease = "InOut", Neck = { 2, 0, 8 }, Root = { -6, 0, 0, 0, -0.85, 0 } },
-			{ T = 0.8, Ease = "InOut", Root = { -12, 0, 0, 0, -0.95, 0 }, Waist = { -8, 0, 0 }, Neck = { 12, 0, 0 }, R = { "C", -1.35, 2.7, -1.45 }, L = { "C", 1.35, 2.9, -1.3 }, Prop = { "R", 0, 0.12, 0, 0, 0, 0, 0.75 } },
+			{ T = 0.46, Ease = "Linear", R = { "C", -1.15, 2.35, -1.2 }, L = { "C", 1.1, 2.45, -1.0 }, Root = { -20, 0, 0, 0, -1.3, 0 } },
+			{ T = 0.58, Ease = "Out", Root = { -12, 0, 0, 0, -1.2, 0 }, Waist = { -8, 8, 0 }, Neck = { 8, 42, 6 }, R = { "C", -1.4, 2.6, -1.6 }, L = { "C", 1.4, 2.5, -1.5 } },
+			{ T = 0.7, Ease = "InOut", Neck = { 4, 42, 10 }, Root = { -12, 0, 0, 0, -1.3, 0 }, Waist = { -8, 8, 0 } },
+			{ T = 0.8, Ease = "InOut", Root = { -16, 0, 0, 0, -1.3, 0 }, Waist = { -12, 0, 0 }, Neck = { 20, 0, 0 }, R = { "C", -1.5, 2.35, -1.3 }, L = { "C", 1.5, 2.55, -1.2 }, Prop = { "R", 0, 0.12, 0, 0, 0, 0, 0.75 } },
 		},
 		Beats = { { 0.08, "Heart", 0.5 }, { 0.38, "Heart", 0.5 }, { 0.66, "Heart", 0.5 } },
 	},
 	Last = { -- arma o bote... troca num piscar... congela... e respira
 		Length = 1.3,
 		Keys = {
-			{ T = 0.18, Ease = "Out", Root = { 8, 0, 0, 0, -0.75, 0.15 }, Waist = { 4, 0, 0 }, Neck = { -2, 0, 0 }, R = { "C", -1.6, 3.3, -2.2 }, L = { "C", 1.6, 3.4, -2.1 } },
-			{ T = 0.32, Ease = "InOut", Mark = { 0, 0, -2.6, 180 }, Fit = 0.8, Root = { 10, 0, 0, 0, -0.85, 0.2 }, R = { "C", -1.65, 3.35, -2.3 }, L = { "C", 1.65, 3.45, -2.2 }, Item = { "C", 0, 0.3, 0, 0, 180, 0 }, Prop = { "R", 0, 0.12, 0, 0, 0, 0, 0.75 } },
-			{ T = 0.42, Ease = "Slam", Mark = { -0.4, 0, -2.6, 180 }, Fit = 1, Root = { -22, 6, 0, 0, -1.15, 0 }, Waist = { -10, 6, 0 }, Neck = { 24, -8, 0 }, R = { "C", -1.05, 1.5, -1.0 }, Prop = { "C", -0.35, 0.02, -0.6, 0, 20, 0, 0.85 }, Item = { "C", 0.95, 1.6, -2.3, 0, 195, 0 }, L = { "I", -0.3, 0.02, 0 } },
-			-- congelado: só os olhos mexem
-			{ T = 0.52, Ease = "Out", Root = { -20, 4, 0, 0, -1.1, 0 }, R = { "C", -1.35, 2.2, -1.1 } },
-			{ T = 0.66, Ease = "InOut", Neck = { 26, 4, 10 } },
-			{ T = 0.8, Ease = "InOut", Neck = { 26, -8, -10 }, R = { "C", -1.35, 2.25, -1.1 }, Root = { -20, 4, 0, 0, -1.1, 0 }, Waist = { -10, 6, 0 } },
+			{ T = 0.16, Ease = "Out", Root = { 2, 0, 0, 0, -1.25, 0.15 }, Waist = { 0, 0, 0 }, Neck = { 4, 0, 0 }, R = { "C", -1.7, 2.75, -2.1 }, L = { "C", 1.7, 2.85, -2.0 } },
+			{ T = 0.3, Ease = "InOut", Mark = { 0, 0, -2.6, 180 }, Fit = 0.8, Root = { 4, 0, 0, 0, -1.35, 0.2 }, R = { "C", -1.75, 2.8, -2.2 }, L = { "C", 1.75, 2.9, -2.1 }, Item = { "C", 0, 0.3, 0, 0, 180, 0 }, Prop = { "R", 0, 0.12, 0, 0, 0, 0, 0.75 } },
+			{ T = 0.4, Ease = "Slam", Mark = { -0.65, 0, -2.6, 180 }, Fit = 1, Root = { -18, 8, 0, 0, -1.3, 0 }, Waist = { -8, 8, 0 }, Neck = { 20, -10, 0 }, R = { "C", -0.85, 1.55, -1.0 }, Prop = { "C", -0.25, 0.02, -0.6, 0, 20, 0, 0.85 }, Item = { "C", 0.85, 1.3, -2.1, 0, 192, 0 }, L = { "I", -0.2, 0.1, 0.5 } },
+			-- congelado: só a cabeça mexe
+			{ T = 0.5, Ease = "Out", Root = { -16, 6, 0, 0, -1.25, 0 }, R = { "C", -1.35, 2.2, -1.2 } },
+			{ T = 0.64, Ease = "InOut", Neck = { 22, 6, 10 } },
+			{ T = 0.78, Ease = "InOut", Neck = { 22, -14, -10 }, R = { "C", -1.35, 2.25, -1.2 }, Root = { -16, 6, 0, 0, -1.25, 0 }, Waist = { -8, 8, 0 } },
 			-- "ufa": olha para nós e enxuga a testa
-			{ T = 0.95, Ease = "InOut", Root = { -4, 4, 0, 0, -0.75, 0 }, Waist = { -2, 4, 0 }, Neck = { 2, -8, 0 }, R = { "B", 0.95, 1.8, -0.55 } },
-			{ T = 1.1, Ease = "InOut", Root = { -2, 4, 2, 0, -0.95, 0 }, Neck = { -4, -8, 10 }, R = { "B", 0.72, 1.95, -0.5 } },
-			{ T = 1.24, Ease = "Out", R = { "B", 1.6, 1.3, -0.5 }, Neck = { 0, -8, 6 }, Prop = { "C", -0.35, 0.02, -0.6, 0, 20, 0, 0.85 } },
-			{ T = 1.3, Ease = "Slam", Mark = { -0.4, 0, -2.6, 180 }, Prop = { "C", -0.35, -0.42, -0.6, 0, 20, 0, 0.85 }, Item = { "C", 0.95, 1.6, -2.3, 0, 195, 0 }, L = { "I", -0.3, 0.02, 0 }, Root = { -2, 4, 2, 0, -0.95, 0 }, Waist = { -2, 4, 0 } },
+			{ T = 0.93, Ease = "InOut", Root = { -4, 6, 0, 0, -1.3, 0 }, Waist = { -2, 6, 0 }, Neck = { 4, -10, 0 }, R = { "B", 0.95, 1.75, -0.55 } },
+			{ T = 1.07, Ease = "InOut", Root = { -2, 6, 2, 0, -1.4, 0 }, Neck = { 0, -10, 10 }, R = { "B", 0.72, 1.9, -0.5 } },
+			{ T = 1.2, Ease = "Out", R = { "B", 1.6, 1.1, -0.5 }, Neck = { 2, -10, 6 }, Prop = { "C", -0.25, 0.02, -0.6, 0, 20, 0, 0.85 } },
+			{ T = 1.3, Ease = "Slam", Mark = { -0.65, 0, -2.6, 180 }, Prop = { "C", -0.25, -0.5, -0.6, 0, 20, 0, 0.85 }, Item = { "C", 0.85, 1.3, -2.1, 0, 192, 0 }, L = { "I", -0.2, 0.1, 0.5 }, Root = { -2, 6, 2, 0, -1.4, 0 }, Waist = { -2, 6, 0 } },
 		},
-		Beats = { { 0.18, "Heart", 0.6 }, { 0.42, "Click", 1, { 0.4, 1.4, -0.6 } }, { 0.7, "Heart", 0.6 }, { 1.05, "Tune", 1 }, { 1.3, "Hit", 0.45, { -0.35, 0.3, -0.6 } } },
+		Beats = { { 0.16, "Heart", 0.6 }, { 0.4, "Click", 1, { 0.85, 1.9, -1.6 } }, { 0.64, "Heart", 0.6 }, { 1.05, "Tune", 1 }, { 1.3, "Hit", 0.35, { 0, -0.2, -2.4 } } },
 	},
 	Grab = {
 		Length = 1.45,
 		Keys = {
-			-- o susto
-			{ T = 0.1, Ease = "Out", Root = { 4, 0, 0, 0, -0.35, 0.1 }, Waist = { 4, 0, 0 }, Neck = { 20, -6, 0 }, R = { "B", 1.5, 1.5, -0.5 } },
-			{ T = 0.24, Ease = "InOut", Root = { -2, 0, 0, 0, -0.6, 0.1 }, Neck = { 24, -6, 0 }, R = { "B", 1.45, 1.35, -0.6 } },
-			{ T = 0.36, Ease = "InOut", Neck = { 0, -4, 12 }, R = { "B", 1.45, 0.5, -0.9 }, Root = { 0, 0, 0, 0, -0.7, 0.1 }, Waist = { 4, 0, 0 } },
-			{ T = 0.47, Ease = "InOut", Mark = { -0.4, 0, -2.6, 180 }, Neck = { 0, -4, 14 }, Item = { "C", 0.95, 1.6, -2.3, 0, 195, 0 }, L = { "I", -0.3, 0.02, 0 } },
-			-- pula para trás, virando, com o item na cabeça
-			{ T = 0.62, Ease = "Linear", Arc = 0.6, Mark = { 0.1, -1.4, -4.7, 90 }, Root = { -10, 0, 0, 0, -0.3, 0 }, Waist = { 0, 0, 0 }, Neck = { 0, 0, 0 }, Item = { "B", 0, 2.25, 0 }, R = { "I", 0.85, 0.04, 0 }, L = { "I", -0.85, 0.04, 0 }, RF = { "M", 0.5, 0.6, -0.6, 20 }, LF = { "M", -0.5, 0.5, 0.4, -20 } },
-			{ T = 0.76, Ease = "In", Mark = { 0, -4, -6.2, 0 }, Root = { -8, 0, 0, 0, -0.75, 0 }, Neck = { 6, 0, 0 }, RF = { "M", 0.6, 0, -0.3 }, LF = { "M", -0.6, 0, 0.3 } },
-			{ T = 0.77, Ease = "Hold", Glory = 0 },
-			-- corre sem sair do lugar, olhando para os dois lados
-			{ T = 0.86, Ease = "Out", Root = { -10, 6, 4, 0, -0.1, 0 }, Neck = { 6, 26, 0 }, RF = { "M", 0.5, 0.9, -0.5, 30 }, LF = { "M", -0.5, 0, 0.3 }, Glory = 1 },
-			{ T = 0.95, Ease = "InOut", Root = { -10, -6, -4, 0, -0.1, 0 }, Neck = { 6, 26, 0 }, RF = { "M", 0.5, 0, 0.3 }, LF = { "M", -0.5, 0.9, -0.5, 30 } },
-			{ T = 1.04, Ease = "InOut", Root = { -10, 6, 4, 0, -0.1, 0 }, Neck = { 6, -26, 0 }, RF = { "M", 0.5, 0.9, -0.5, 30 }, LF = { "M", -0.5, 0, 0.3 } },
-			{ T = 1.13, Ease = "InOut", Root = { -10, -6, -4, 0, -0.1, 0 }, Neck = { 6, -26, 0 }, RF = { "M", 0.5, 0, 0.3 }, LF = { "M", -0.5, 0.9, -0.5, 30 } },
-			{ T = 1.22, Ease = "InOut", Root = { -10, 6, 4, 0, -0.1, 0 }, Neck = { 2, 0, 0 }, RF = { "M", 0.5, 0.9, -0.5, 30 }, LF = { "M", -0.5, 0, 0.3 } },
-			{ T = 1.31, Ease = "InOut", Root = { -10, -6, -4, 0, -0.1, 0 }, Neck = { 2, 0, 0 }, RF = { "M", 0.5, 0, 0.3 }, LF = { "M", -0.5, 0.9, -0.5, 30 } },
-			{ T = 1.45, Ease = "InOut", Mark = { -0.2, -4, -7.4, 0 }, Root = { -10, 0, 0, 0, -0.2, 0 }, Neck = { 2, 0, 0 }, RF = { "M", 0.55, 0, 0.1 }, LF = { "M", -0.55, 0, -0.1 }, Item = { "B", 0, 2.25, 0 }, R = { "I", 0.85, 0.04, 0 }, L = { "I", -0.85, 0.04, 0 }, Glory = 1 },
+			-- o susto: olha o saco, olha para nós
+			{ T = 0.08, Ease = "Out", Root = { 6, 6, 0, 0, -1.0, 0.15 }, Waist = { 4, 6, 0 }, Neck = { 14, -8, 0 }, R = { "B", 1.5, 1.45, -0.5 } },
+			{ T = 0.22, Ease = "InOut", Root = { 0, 6, 0, 0, -1.15, 0.15 }, Neck = { 24, -8, 0 }, R = { "B", 1.45, 1.3, -0.6 } },
+			{ T = 0.33, Ease = "InOut", Neck = { 0, -6, 12 }, R = { "B", 1.45, 0.6, -0.9 } },
+			{ T = 0.42, Ease = "InOut", Root = { 0, 6, 0, 0, -1.2, 0.15 }, Waist = { 4, 6, 0 }, Neck = { 0, -6, 14 } },
+			{ T = 0.5, Ease = "InOut", Mark = { -0.65, 0, -2.6, 180 }, Root = { -10, 4, 0, 0, -1.35, 0 }, Waist = { 0, 0, 0 }, Neck = { 10, 0, 0 }, Item = { "C", 0.85, 1.3, -2.1, 0, 192, 0 }, L = { "I", -0.2, 0.1, 0.5 } },
+			-- salta de costas, com o item indo para cima da cabeça
+			{ T = 0.66, Ease = "Linear", Arc = 0.5, Mark = { -0.3, -1.8, -4.8, 180 }, Root = { 8, 0, 0, 0, -0.2, 0 }, Neck = { 4, 0, 0 }, Item = { "B", 0, 2.25, 0 }, R = { "I", 0.85, 0.04, 0 }, L = { "I", -0.85, 0.04, 0 }, RF = { "M", 0.55, 0.7, -0.6, 20 }, LF = { "M", -0.55, 0.5, 0.3, -20 } },
+			-- (corte) já no chão, virado para a rua
+			{ T = 0.66, Ease = "Hold", Mark = { 0, -4, -4.5, 0 }, Root = { -8, 0, 0, 0, -0.95, 0 }, Neck = { 8, 0, 0 }, RF = { "M", 0.65, 0, -0.2 }, LF = { "M", -0.65, 0, 0.2 }, Glory = 0 },
+			-- corre com os joelhos lá em cima, olhando para os dois lados
+			{ T = 0.78, Ease = "Out", Root = { -12, 8, 5, 0, 0, 0 }, Neck = { 6, 24, -4 }, RF = { "M", 0.5, 1.15, -0.85, 35 }, LF = { "M", -0.5, 0, 0.45, -15 }, Glory = 1 },
+			{ T = 0.9, Ease = "InOut", Root = { -12, -8, -5, 0, 0, 0 }, Neck = { 6, 24, 4 }, RF = { "M", 0.5, 0, 0.45, -15 }, LF = { "M", -0.5, 1.15, -0.85, 35 } },
+			{ T = 1.02, Ease = "InOut", Root = { -12, 8, 5, 0, 0, 0 }, Neck = { 6, -24, -4 }, RF = { "M", 0.5, 1.15, -0.85, 35 }, LF = { "M", -0.5, 0, 0.45, -15 } },
+			{ T = 1.14, Ease = "InOut", Root = { -12, -8, -5, 0, 0, 0 }, Neck = { 6, -24, 4 }, RF = { "M", 0.5, 0, 0.45, -15 }, LF = { "M", -0.5, 1.15, -0.85, 35 } },
+			{ T = 1.26, Ease = "InOut", Root = { -12, 8, 5, 0, 0, 0 }, Neck = { 2, 0, -4 }, RF = { "M", 0.5, 1.15, -0.85, 35 }, LF = { "M", -0.5, 0, 0.45, -15 } },
+			{ T = 1.38, Ease = "InOut", Root = { -12, -8, -5, 0, 0, 0 }, Neck = { 2, 0, 4 }, RF = { "M", 0.5, 0, 0.45, -15 }, LF = { "M", -0.5, 1.15, -0.85, 35 } },
+			{ T = 1.44, Ease = "Linear", Mark = { 0, -4, -5.3, 0 } },
+			{ T = 1.45, Ease = "InOut", Root = { -10, 0, 0, 0, -0.2, 0 }, Neck = { 2, 0, 0 }, RF = { "M", 0.55, 0, 0.1 }, LF = { "M", -0.55, 0, -0.1 }, Item = { "B", 0, 2.25, 0 }, R = { "I", 0.85, 0.04, 0 }, L = { "I", -0.85, 0.04, 0 }, Glory = 1 },
 		},
-		Beats = { { 0.76, "Step", 1 }, { 0.95, "Step", 0.7 }, { 1.13, "Step", 0.7 }, { 1.31, "Step", 0.7 } },
+		Beats = { { 0.67, "Step", 1 }, { 0.84, "Step", 0.6 }, { 1.08, "Step", 0.6 }, { 1.32, "Step", 0.6 } },
 	},
 	Leave = {
 		Length = 0.38,
@@ -363,19 +367,159 @@ Acts.Swap = {
 		Beats = { { 0.3, "Step", 0.6 } },
 	},
 	Shots = {
-		-- de frente para a cara dele, com a vitrine ao lado: "shhh"
-		{ Phase = "Enter", From = 0, To = 0.417, A = { Pos = { 6.6, -0.6, -6.6 }, Look = { 0.7, 0, -4.7 }, Fov = 44, Roll = 4 }, B = { Pos = { 5.9, -0.4, -6.3 }, Look = { 0.8, 0, -4.7 }, Fov = 42, Roll = 1 }, Ease = "Out" },
+		-- de frente para a cara dele, com a vitrine ao lado: o saco e o item na mesma foto
+		{ Phase = "Enter", From = 0, To = 0.4174, A = { Pos = { 6.8, 0.2, -6.6 }, Look = { 0.8, 0.5, -4.4 }, Fov = 46, Roll = 4 }, B = { Pos = { 6.2, 0.3, -6.3 }, Look = { 0.8, 0.5, -4.4 }, Fov = 44, Roll = 1 }, Ease = "Out" },
 		-- de dentro: o vidro sobe na frente da cara dele
-		{ Phase = "Enter", From = 0.417, To = 1, A = { Pos = { 0.9, 4.7, 4.8 }, Look = { 0, 2.7, -2.2 }, Fov = 51, Roll = -3 }, B = { Pos = { 0.6, 4.7, 4.4 }, Look = { 0, 2.8, -2.0 }, Fov = 50, Roll = 0 }, Ease = "Out", Turn = 15 },
-		{ Phase = "Work", A = { Pos = { 0.6, 4.7, 4.4 }, Look = { 0, 2.8, -2.0 }, Fov = 50, Roll = 0 }, B = { Pos = { 0.3, 4.6, 3.8 }, Look = { 0, 2.85, -1.9 }, Fov = 48, Roll = 2 }, Ease = "InOut", Turn = 15 },
-		{ Phase = "WorkB", A = { Pos = { -0.8, 4.2, 3.8 }, Look = { 0, 2.85, -1.7 }, Fov = 46, Roll = -3 }, B = { Pos = { -0.5, 4.1, 3.2 }, Look = { 0, 3.0, -1.8 }, Fov = 45, Roll = -1 }, Ease = "InOut", Turn = 15 },
-		-- a troca, e a cara dele chegando perto
-		{ Phase = "Last", From = 0, To = 0.36, A = { Pos = { 0.2, 4.0, 4.6 }, Look = { 0, 2.5, -1.8 }, Fov = 54, Roll = 0 }, B = { Pos = { 0.2, 3.9, 4.3 }, Look = { 0.05, 2.3, -1.6 }, Fov = 54, Roll = 0 }, Ease = "InOut", Turn = 15 },
-		{ Phase = "Last", From = 0.36, To = 1, A = { Pos = { 0.2, 3.9, 4.3 }, Look = { 0.05, 2.2, -1.6 }, Fov = 54, Roll = 0 }, B = { Pos = { 0.1, 3.9, 3.7 }, Look = { 0.05, 2.5, -1.7 }, Fov = 54, Roll = -2 }, Ease = "InOut", Turn = 15 },
-		{ Phase = "Grab", From = 0, To = 0.33, A = { Pos = { 0.1, 3.9, 3.7 }, Look = { 0.05, 2.5, -1.7 }, Fov = 55, Roll = -4 }, B = { Pos = { 0, 4.0, 3.2 }, Look = { 0, 2.9, -1.9 }, Fov = 52, Roll = 4 }, Ease = "InOut", Turn = 15 },
-		-- da rua: foge na nossa direção
-		{ Phase = "Grab", From = 0.33, To = 1, A = { Pos = { -2.4, -2.2, -14.0 }, Look = { 0.1, 1.2, -5.2 }, Fov = 58, Roll = -5 }, B = { Pos = { -1.2, -1.6, -14.8 }, Look = { -0.1, 1.0, -7.2 }, Fov = 54, Roll = 2 }, Ease = "Out" },
-		{ Phase = "Leave", A = { Pos = { 4.5, 1.2, -12.5 }, Look = { 0.3, -1.4, -5 }, Fov = 56 }, B = { Pos = { 5.2, 1.8, -13.5 }, Look = { 0.5, -1.4, -4.6 }, Fov = 60 } },
+		{ Phase = "Enter", From = 0.4174, To = 1, A = { Pos = { 0.9, 3.2, 5.3 }, Look = { 0, 2.2, -2.0 }, Fov = 62, Roll = -3 }, B = { Pos = { 0.6, 3.2, 4.9 }, Look = { 0, 1.8, -2.0 }, Fov = 60, Roll = 0 }, Ease = "Out", Turn = 15 },
+		{ Phase = "Work", From = 0, To = 0.5, A = { Pos = { 0.6, 3.2, 4.9 }, Look = { 0, 1.8, -2.0 }, Fov = 60, Roll = 0 }, B = { Pos = { 0.3, 3.2, 4.5 }, Look = { 0, 1.75, -1.9 }, Fov = 60, Roll = 2 }, Ease = "InOut", Turn = 15 },
+		-- de lado: a mão tremendo perto do item, e ele olha para nós
+		{ Phase = "Work", From = 0.5, To = 1, A = { Pos = { 5.0, 3.2, 2.4 }, Look = { 0, 1.9, -0.9 }, Fov = 55, Roll = 4 }, B = { Pos = { 4.6, 3.2, 2.0 }, Look = { 0, 1.95, -1.0 }, Fov = 57, Roll = 0 }, Ease = "InOut", Turn = 15 },
+		-- a troca e o silêncio, tudo na mesma foto: o saco embaixo, o item do lado
+		{ Phase = "Last", From = 0, To = 0.34, A = { Pos = { 0.2, 3.2, 4.7 }, Look = { 0, 1.8, -1.8 }, Fov = 60, Roll = 0 }, B = { Pos = { 0.15, 3.2, 4.8 }, Look = { 0, 1.8, -1.7 }, Fov = 60, Roll = 0 }, Ease = "InOut", Turn = 15 },
+		{ Phase = "Last", From = 0.34, To = 1, A = { Pos = { 0.15, 3.2, 4.8 }, Look = { 0, 1.8, -1.7 }, Fov = 60, Roll = 0 }, B = { Pos = { 0.1, 3.1, 4.3 }, Look = { 0, 1.95, -1.7 }, Fov = 60, Roll = -2 }, Ease = "InOut", Turn = 15 },
+		{ Phase = "Grab", From = 0, To = 0.4552, A = { Pos = { 0.1, 3.0, 4.3 }, Look = { 0, 1.9, -1.7 }, Fov = 60, Roll = -4 }, B = { Pos = { -0.3, 3.3, 3.6 }, Look = { -0.3, 2.7, -2.1 }, Fov = 52, Roll = 6 }, Ease = "Out", Turn = 15 },
+		-- da rua: vem correndo na nossa direção
+		{ Phase = "Grab", From = 0.4552, To = 1, A = { Pos = { -2.3, 1.5, -11.5 }, Look = { 0, 1.05, -4.4 }, Fov = 63, Roll = -6 }, B = { Pos = { 1.5, 1.6, -11.8 }, Look = { 0, 1.2, -5.2 }, Fov = 64, Roll = 4 }, Ease = "InOut" },
+		{ Phase = "Leave", A = { Pos = { 4.2, 1.6, -10.9 }, Look = { 0.3, 0.1, -4.8 }, Fov = 58 }, B = { Pos = { 4.9, 2, -11.4 }, Look = { 0.5, -0.2, -4.4 }, Fov = 62 } },
+	},
+}
+
+---------------------------------------------------------------------
+-- Lendário (6 s): a corda. De cabeça para baixo, ele espia pelo alçapão do teto, desce de uma vez e para a um palmo dos lasers. Uma gota de suor
+-- incha na boina, cai... e ele mergulha e pega a gota em cima do laser. Ufa. Gira na corda, levanta o vidro, pega o tesouro com as duas mãos, é
+-- puxado para cima com ele, posa pendurado no meio dos raios dourados e some pelo alçapão
+---------------------------------------------------------------------
+
+Acts.Rope = {
+	Style = "Rope",
+	Carry = 2.6,
+	Case = { 2.2, 5 },
+	Prop = "Gota",
+	Pane = { 0, 0.05, -2.2, 4.2, 4.9, 4.7 },
+	Floor = -4.4,
+	Kick = 1.6,
+	Lines = {
+		{ From = { "H", 0, -2.2, 0 }, To = { "C", 0, 13.6, -3.7 }, Thick = 0.17, Color = { 238, 206, 132 } }, -- a corda
+		{ From = { "C", 0, 13.3, -3.7 }, To = { "C", 0, 13.5, -3.7 }, Thick = 4.3, Color = { 120, 128, 146 } }, -- o alçapão: o aro e o buraco
+		{ From = { "C", 0, 13.24, -3.7 }, To = { "C", 0, 13.34, -3.7 }, Thick = 3.6, Color = { 12, 14, 22 } },
+		{ From = { "C", 0, -4.4, -6.1 }, To = { "C", 0, 1.3, -6.1 }, Thick = 0.4, Color = { 44, 50, 66 } }, -- os postes do laser que passa embaixo dele
+		{ From = { "C", 0, 0, -2.42 }, To = { "C", 0, 1.25, -2.42 }, Thick = 0.22, Color = { 44, 50, 66 } },
+	},
+	Beams = {
+		{ { 0, 1, -6 }, { 0, 1, -2.45 } }, -- o que quase leva a gota
+		{ { 3.5, 0.1, -6.4 }, { 3.5, -2.8, 3.2 }, 0.1 },
+		{ { 3.5, -3, -6.4 }, { 3.5, -0.1, 3.2 }, 0.1 },
+		{ { -3.4, 13.4, -7 }, { -3.8, -4.4, 2 } },
+		{ { -3.6, 13.4, 1.4 }, { -3.4, -4.4, -6.6 } },
+		{ { -3.5, 1.6, -6.6 }, { -3.5, 4.4, 3.4 }, 0.15 },
+		{ { -3.4, -0.6, -6.2 }, { 3.4, -2.6, -6.2 } },
+		{ { -3.4, -1.2, 3.3 }, { 3.4, -1.2, 3.3 } },
+	},
+	Lights = {
+		{ 6.5, 1.5, -7, 14, 2.2, 255, 238, 212, false, "Last" }, -- o rosto, na descida e na gota
+		{ 0, 4.4, 1.2, 7, 2, 255, 214, 120, false, "Grab" }, -- o tesouro aceso dentro da caixa
+		{ 0, 12, -4.4, 12, 1.6, 190, 216, 255, false, false }, -- a luz fria do alçapão
+		{ 3.4, 4.2, 1.5, 12, 1.8, 255, 236, 204, "Last", "Grab" },
+		{ 5.5, 3, -7, 15, 2.4, 255, 240, 214, "Grab", false },
+	},
+	Sounds = {
+		Hop = { { "Slip", 0.9, 0.7 }, { "Throw", 0.7, 0.6 } }, -- a corda correndo
+		Hit = { { "Pistons", 0.8, 1.3 }, { "Hit_TacoMadeira", 0.4, 0.6 } }, -- o tranco
+		Spark = { { "Slip", 0.6, 2.2 }, { "Tracer", 0.5, 1.7 } }, -- pegou a gota
+		Click = { { "Grab_Lendario", 1, 1 }, { "Throw", 0.7, 1.3 } },
+	},
+	Enter = {
+		Length = 1.8,
+		Keys = {
+			{ T = 0, Mark = { 0, 14.1, -3.7, 110 }, Root = { 180, 0, 0 }, Neck = { 0, 0, 0 }, R = { "B", -0.3, 0.05, -0.85 }, L = { "B", 0.32, 0.32, -0.9 }, RF = { "H", 0.3, -2.12, 0, 30 }, LF = { "H", -0.22, -1.62, -0.55, 20 }, Line = 1, Beam = 0, Item = { "C", 0, 0.3, 0, 0, 180, 0 }, Prop = false },
+			{ T = 0.14, Ease = "InOut", Neck = { 6, 38, 0 }, Beam = 1 },
+			{ T = 0.3, Ease = "InOut", Neck = { 6, -38, 0 } },
+			{ T = 0.42, Ease = "InOut", Mark = { 0, 14.5, -3.7, 110 }, Neck = { 0, 0, 0 } },
+			{ T = 0.86, Ease = "In", Mark = { 0, 3.2, -3.7, 110 }, Root = { 180, 0, 0 } },
+			{ T = 1, Ease = "Out", Mark = { 0, 4.3, -3.7, 110 }, Root = { 180, 0, 5 } },
+			{ T = 1.12, Ease = "InOut", Mark = { 0, 3.7, -3.7, 110 }, Root = { 180, 0, -4 } },
+			{ T = 1.12, Ease = "Hold", Fit = 0.8 },
+			{ T = 1.3, Ease = "InOut", Neck = { 10, 30, 0 }, Root = { 180, 0, 3 }, Mark = { 0, 3.85, -3.7, 110 } },
+			{ T = 1.52, Ease = "InOut", Neck = { 10, -30, 0 }, Root = { 180, 0, -2 } },
+			{ T = 1.52, Ease = "Hold", Prop = { "C", 0.1, 2.5, -4.5, 0, -70, 0, 0.2 } },
+			{ T = 1.8, Ease = "InOut", Mark = { 0, 3.81, -3.7, 110 }, Root = { 180, 0, 0 }, Neck = { 6, -20, 0 }, R = { "B", -0.3, 0.05, -0.85 }, L = { "B", 0.32, 0.32, -0.9 }, Prop = { "C", 0.1, 2.35, -4.5, 0, -70, 0, 0.7 } },
+		},
+		Beats = { { 0.44, "Hop", 1 }, { 0.86, "Hit", 0.5, { 0, 12.6, -3.7 } } },
+	},
+	Work = { -- a gota cai, e ele mergulha
+		Length = 1.1,
+		Keys = {
+			{ T = 0.25, Ease = "InOut", Prop = { "C", 0.1, 2.2, -4.5, 0, -70, 0, 1 }, Neck = { 6, -34, 0 } },
+			{ T = 0.5, Ease = "Linear", Mark = { 0, 3.95, -3.7, 110 }, R = { "B", 0.9, 0.4, -0.9 } },
+			{ T = 0.66, Ease = "In", Prop = { "C", 0.1, 1.5, -4.5, 0, -70, 0, 1 } },
+			{ T = 0.68, Ease = "Slam", Mark = { 0, 2.8, -3.7, 110 }, R = { "C", 0.1, 1.4, -4.6 }, L = { "B", -1.5, 0.9, 0.2 } },
+			{ T = 0.68, Ease = "Hold", Prop = { "R", 0, 0.12, 0, 0, -70, 0, 1 } },
+			{ T = 1.1, Ease = "InOut", Mark = { 0, 2.8, -3.7, 110 }, Root = { 180, 0, 0 }, Neck = { 6, -20, 0 }, R = { "C", 0.1, 1.4, -4.6 }, L = { "B", -1.5, 0.9, 0.2 }, Prop = { "R", 0, 0.12, 0, 0, -70, 0, 1 } },
+		},
+		Beats = { { 0.06, "Heart", 0.6 }, { 0.36, "Heart", 0.6 }, { 0.68, "Spark", 0.6, { 0.1, 1.35, -4.5 } }, { 0.92, "Heart", 0.6 } },
+	},
+	WorkB = { -- ufa. Joga a gota fora, gira na corda e levanta o vidro
+		Length = 1.1,
+		Keys = {
+			{ T = 0.22, Ease = "InOut", Mark = { 0, 3.8, -3.7, 110 }, Neck = { 6, 0, 10 }, R = { "B", 1.3, 1.3, -0.9 } },
+			{ T = 0.36, Ease = "Out", R = { "B", 1.7, 0.4, -0.3 }, Prop = { "C", 4.6, 2.2, -7, 0, -70, 60, 0.5 } },
+			{ T = 0.37, Ease = "Hold", Prop = false },
+			{ T = 0.4, Ease = "Linear", Mark = { 0, 3.8, -3.7, 110 }, R = { "B", 1.2, 0.6, -0.8 }, L = { "B", -1.2, 0.6, -0.8 } },
+			{ T = 0.62, Ease = "InOut", Mark = { 0, 3.8, -3.7, 0 }, Neck = { 0, 0, 0 }, R = { "C", 0.9, 3, -2.32 }, L = { "C", -0.9, 3, -2.32 }, Pane = 0 },
+			{ T = 0.86, Ease = "In", R = { "C", 0.9, 4.7, -2.32 }, L = { "C", -0.9, 4.7, -2.32 }, Pane = 0.36 },
+			{ T = 1, Ease = "Out", Pane = 1 },
+			{ T = 1.1, Ease = "InOut", Mark = { 0, 3.8, -3.7, 0 }, Root = { 180, 0, 0 }, Neck = { 0, 0, 0 }, R = { "C", 1.4, 3.5, -2.6 }, L = { "C", -1.4, 3.5, -2.6 } },
+		},
+		Beats = { { 0.3, "Hop", 0.4 }, { 0.84, "Hop", 0.6 } },
+	},
+	Last = {
+		Length = 2,
+		Keys = {
+			{ T = 0.3, Ease = "InOut", Mark = { 0, 3.1, -3.3, 0 }, Root = { 158, 0, 0 }, Neck = { -8, 0, 0 }, R = { "C", 1.8, 3.3, -1.4 }, L = { "C", -1.8, 3.3, -1.4 }, Item = { "C", 0, 0.3, 0, 0, 180, 0 }, Fit = 0.8 },
+			{ T = 0.42, Ease = "Slam", Mark = { 0, 3.01, -3.2, 0 }, Root = { 155, 0, 0 }, R = { "I", -0.62, 0.93, 0.6 }, L = { "I", 0.62, 0.93, 0.6 } },
+			{ T = 0.66, Ease = "InOut", Mark = { 0, 2.95, -3.2, 0 }, Root = { 155, 0, 0 }, Neck = { -8, 26, 0 }, Item = { "C", 0, 0.3, 0, 0, 180, 0 } },
+			{ T = 1.2, Ease = "InOut", Mark = { 0, 4.51, -3.5, 0 }, Root = { 162, 0, 0 }, Neck = { 0, 0, 0 }, Item = { "C", 0, 1.35, -0.7, 0, 180, 0 }, Fit = 1 },
+			{ T = 1.5, Ease = "InOut", Mark = { 0, 5.7, -3.9, 20 }, Root = { 172, 0, 0 }, Item = { "C", 0, 1.8, -2.4, 0, 190, 0 } },
+			{ T = 2, Ease = "InOut", Mark = { 0, 5.9, -3.7, 110 }, Root = { 180, 0, 0 }, Neck = { 4, 0, 0 }, Item = { "B", 0, 4.75, -0.1, 0, 0, 180 }, R = { "I", -0.7, 0.93, 0 }, L = { "I", 0.7, 0.93, 0 } },
+		},
+		Beats = { { 0.1, "Heart", 0.6 }, { 0.42, "Click", 1, { 0, 2.6, -1.4 } }, { 0.8, "Hop", 0.5 } },
+	},
+	Grab = {
+		Length = 1.75,
+		Keys = {
+			{ T = 0.12, Ease = "InOut", Mark = { 0, 5.55, -3.7, 110 } },
+			{ T = 0.42, Ease = "In", Mark = { 0, 8.9, -3.7, 110 } },
+			{ T = 0.56, Ease = "Out", Mark = { 0, 8.1, -3.7, 118 }, Glory = 0, Neck = { 10, 0, 0 } },
+			{ T = 0.7, Ease = "Back", Mark = { 0, 8.4, -3.7, 118 }, Glory = 1, Neck = { 14, 0, 8 } },
+			{ T = 1.02, Ease = "InOut", Mark = { 0, 8.35, -3.7, 104 }, Neck = { 14, 16, -8 } },
+			{ T = 1.32, Ease = "InOut", Mark = { 0, 8.4, -3.7, 118 }, Neck = { 14, -16, 8 } },
+			{ T = 1.45, Ease = "InOut", Mark = { 0, 8, -3.7, 112 }, Neck = { 4, 0, 0 } },
+			{ T = 1.75, Ease = "In", Mark = { 0, 18, -3.7, 112 }, Glory = 1, Root = { 180, 0, 0 }, Item = { "B", 0, 4.75, -0.1, 0, 0, 180 }, R = { "I", -0.7, 0.93, 0 }, L = { "I", 0.7, 0.93, 0 } },
+		},
+		Beats = { { 0.14, "Hop", 1 }, { 0.6, "Click", 0.6, { 0, 5, -3.7 } }, { 1.46, "Hop", 1 } },
+	},
+	Leave = {
+		Length = 0.6,
+		Keys = {
+			{ T = 0.005, Ease = "Hold", Item = false, Prop = false, Line = 0, Beam = 0, Glory = 0, Pane = 0, Mark = { 0.7, 0.6, -4.3, 172 }, Root = { 4, 0, 0, 0, 0, 0 }, Neck = { 0, 0, 0 }, R = { "B", 1.6, 1.2, -0.2 }, L = { "B", -1.6, 1.2, -0.2 }, RF = { "M", 0.55, 0.2, -0.3, 15 }, LF = { "M", -0.55, 0, 0.2, -10 } },
+			{ T = 0.22, Ease = "In", Mark = "Home" },
+			{ T = 0.32, Ease = "Out", Root = { -10, 0, 0, 0, -1, 0 }, R = { "B", 1.5, -0.4, -0.7 }, L = { "B", -1.5, -0.4, -0.7 }, RF = { "M", 0.6, 0, 0 }, LF = { "M", -0.6, 0, 0 } },
+			{ T = 0.6, Ease = "InOut", Root = { 0, 0, 0 }, R = { "B", 1.5, -1, -0.3 }, L = { "B", -1.5, -1, -0.3 }, RF = { "M", 0.5, 0, 0 }, LF = { "M", -0.5, 0, 0 } },
+		},
+		Beats = { { 0.22, "Step", 1 } },
+	},
+	Shots = {
+		-- aberta: o alçapão, a corda, os lasers e a vitrine
+		{ Phase = "Enter", From = 0, To = 0.622, A = { Pos = { 9.5, -3, -7 }, Look = { 0, 4.6, -2.6 }, Fov = 62, Roll = 3 }, B = { Pos = { 9.2, -2.8, -7 }, Look = { 0, 3.6, -2.4 }, Fov = 57, Roll = 0 }, Ease = "InOut" },
+		{ Phase = "Enter", From = 0.622, To = 1, A = { Pos = { 7, 0.9, -6 }, Look = { 0, 2.5, -2.5 }, Fov = 48, Roll = -2 }, B = { Pos = { 6.6, 1.1, -5.9 }, Look = { 0, 2.4, -2.6 }, Fov = 46, Roll = 0 }, Ease = "InOut" },
+		{ Phase = "Work", From = 0, To = 0.76, A = { Pos = { 6.6, 1.1, -5.9 }, Look = { 0, 2.4, -2.6 }, Fov = 46, Roll = 0 }, B = { Pos = { 6.2, 1.2, -5.8 }, Look = { 0, 2.2, -2.7 }, Fov = 45, Roll = 3 }, Ease = "InOut" },
+		{ Phase = "Work", From = 0.76, To = 1, A = { Pos = { 0.8, 4.7, 5.8 }, Look = { 0, 2.4, -1.8 }, Fov = 50, Roll = -2 }, B = { Pos = { 0.6, 4.7, 5.6 }, Look = { 0, 2.5, -1.8 }, Fov = 48, Roll = 0 }, Ease = "Out" },
+		{ Phase = "Last", From = 0, To = 0.6, A = { Pos = { 5, 4.3, 3 }, Look = { -0.2, 2.4, -1.2 }, Fov = 50, Roll = 3 }, B = { Pos = { 4.8, 4.2, 2.7 }, Look = { -0.1, 2.8, -1.4 }, Fov = 48, Roll = 0 }, Ease = "InOut" },
+		{ Phase = "Last", From = 0.6, To = 1, A = { Pos = { 6.4, 3, -6 }, Look = { 0, 3.6, -3 }, Fov = 48, Roll = -3 }, B = { Pos = { 5.8, 3.2, -6 }, Look = { 0, 4, -3.7 }, Fov = 44, Roll = 0 }, Ease = "Out" },
+		{ Phase = "Grab", From = 0, To = 0.2, A = { Pos = { 5.8, 3.2, -6 }, Look = { 0, 4, -3.7 }, Fov = 44, Roll = 0 }, B = { Pos = { 5.8, 3.2, -6 }, Look = { 0, 5, -3.7 }, Fov = 48, Roll = -4 }, Ease = "In" },
+		{ Phase = "Grab", From = 0.2, To = 0.8, A = { Pos = { 8, 1.5, -7 }, Look = { 0, 6.4, -3.7 }, Fov = 52, Roll = 4 }, B = { Pos = { 7.4, 2, -7 }, Look = { 0, 6.6, -3.7 }, Fov = 48, Roll = 0 }, Ease = "Out" },
+		{ Phase = "Grab", From = 0.8, To = 1, A = { Pos = { 7.4, 2, -7 }, Look = { 0, 6.6, -3.7 }, Fov = 48, Roll = 0 }, B = { Pos = { 7.4, 1.4, -7 }, Look = { 0, 11.5, -3.7 }, Fov = 56, Roll = -5 }, Ease = "In" },
+		{ Phase = "Leave", A = { Pos = { 6.6, 0.6, -7 }, Look = { 0.6, -1.6, -4 }, Fov = 56 }, B = { Pos = { 6.8, 1, -7 }, Look = { 0.6, -2, -4 }, Fov = 58 } },
 	},
 }
 

@@ -150,13 +150,13 @@ def shop_window(row, place, item, parts, models, eye):
         d = row["glassDisc"]
         parts.append([2, *mul(place, d[:12]), 0.08, 2 * d[12], 2 * d[12], 0xCDF0FF, "SmoothPlastic", 0.55, 0])
     for cf, u, double in row["tunes"]:
-        k = min(1, u * 8) * (1 - max(0, min(1, u * 2 - 1)))
+        k = 1.6 * min(1, u * 8) * (1 - max(0, min(1, u * 2 - 1)))
         w = mul(place, cf)
         for i in range(2 if double else 1):
-            parts.append([1, *mul(w, at(i * 0.42 * k, 0, 0)), 0.3 * k, 0.22 * k, 0.12 * k, 0x282434, "SmoothPlastic", 0, 0])
-            parts.append([1, *mul(w, at((0.13 + i * 0.42) * k, 0.3 * k, 0)), 0.07 * k, 0.62 * k, 0.07 * k, 0x282434, "SmoothPlastic", 0, 0])
+            parts.append([1, *mul(w, at(i * 0.42 * k, 0, 0)), 0.3 * k, 0.22 * k, 0.12 * k, 0xFFD63C, "SmoothPlastic", 0, 0])
+            parts.append([1, *mul(w, at((0.13 + i * 0.42) * k, 0.3 * k, 0)), 0.07 * k, 0.62 * k, 0.07 * k, 0xFFD63C, "SmoothPlastic", 0, 0])
         if double:
-            parts.append([1, *mul(w, at(0.34 * k, 0.58 * k, 0)), 0.49 * k, 0.12 * k, 0.07 * k, 0x282434, "SmoothPlastic", 0, 0])
+            parts.append([1, *mul(w, at(0.34 * k, 0.58 * k, 0)), 0.49 * k, 0.12 * k, 0.07 * k, 0xFFD63C, "SmoothPlastic", 0, 0])
 
 
 def ball(x, y, z, size, color, material="SmoothPlastic", alpha=0):
@@ -454,6 +454,9 @@ def main(args):
     place = at(pos[0], pos[1] - reg[1] / 2, pos[2], yaw)
     if item:  # o quadro: o meio do tampo do pedestal, a frente para o lado do ladrão
         pos = item["pos"]
+        for p in base["parts"]:  # os lasers do chão da Joalheria, apagados (no jogo eles piscam; Config.Lasers.OffTransparency)
+            if p[17] == "Neon" and p[16] == 0xFF283C and p[13] > 40:
+                p[17], p[18] = "SmoothPlastic", 0.85
         for s in base["swaps"]:  # o vidro da loja (uma malha para todas as vitrines) some: a cena desenha o dela (Config.RobberyFX.Scene.Glass)
             if s["name"] == "Interior" + shop:
                 s["alphas"] = {"Vidro_FFECAA": 0.55, "Vidro_B0E2F8": 1}

@@ -90,10 +90,10 @@ local function render(popped: boolean)
 		local price = (Config.Weapons[T.WeaponId] or { Price = 0 }).Price
 		progress.Text = money(math.min(wallet, price)) .. " / " .. money(price)
 		frame.Size = UDim2.fromOffset(T.PillWProgress, T.PillH)
-		label.Size = UDim2.new(1, -(T.ProgressW + 28), 1, -10)
+		label.Size = UDim2.new(1, -(T.ProgressW + 48), 1, -18)
 	else
 		frame.Size = UDim2.fromOffset(T.PillW, T.PillH)
-		label.Size = UDim2.new(1, -24, 1, -10)
+		label.Size = UDim2.new(1, -40, 1, -18)
 	end
 	if popped then
 		UI.popIn(frame)

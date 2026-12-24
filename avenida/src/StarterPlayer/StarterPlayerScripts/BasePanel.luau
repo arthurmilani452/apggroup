@@ -146,9 +146,9 @@ local function buildCard(list: Instance, order: number, def: any): RowUi
 			UI.pulse(badge, 0.4) -- subiu de nível
 		end
 	end)
-	if def.Kind == "Farm" then -- trocar o visual: abre o álbum das máquinas
+	if def.Kind == "Farm" then -- trocar o visual: abre o álbum das máquinas (acima do nome, para não tapar o acento dele)
 		UI.button({
-			Name = "Look", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, B.Window - 9), Size = UDim2.fromOffset(B.LookW, B.LookH), BackgroundColor3 = C.Purple, Radius = 14, ZIndex = 7, Parent = frame,
+			Name = "Look", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, B.Window - 17), Size = UDim2.fromOffset(B.LookW, B.LookH), BackgroundColor3 = C.Purple, Radius = 14, ZIndex = 7, Parent = frame,
 		}, Locale.T("MINT_LOOK"), function()
 			MintPanel.Open(latest)
 		end)

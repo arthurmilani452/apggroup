@@ -481,9 +481,11 @@ function puffTexture() {
 }
 
 // vapor, poeira e faísca parados num instante: [{at, size, color, alpha, glow}], discos macios de frente para a câmera
-function puffLayer(list) {
-	if (!list || !list.length) return;
-	const map = puffTexture();
+let puffMap = null;
+function puffSprites(list) {
+	const made = [];
+	if (list.length && !puffMap) puffMap = puffTexture();
+	const map = puffMap;
 	for (const p of list) {
 		const mat = new THREE.SpriteMaterial({ map, color: new THREE.Color(`#${p.color}`), transparent: true, opacity: p.alpha, depthWrite: false,
 			blending: p.glow ? THREE.AdditiveBlending : THREE.NormalBlending });
@@ -492,8 +494,12 @@ function puffLayer(list) {
 		s.position.set(...p.at);
 		s.scale.setScalar(p.size);
 		s.renderOrder = 4;
-		scene.add(s);
+		made.push(s);
 	}
+	return made;
+}
+function puffLayer(list) {
+	for (const s of puffSprites(list || [])) scene.add(s);
 }
 
 const templates = new Map(); // cada FBX é lido uma vez só
@@ -1636,7 +1642,8 @@ window.view = (name) => {
 // ---------------------------------------------------------------- quadros de cena (render.mjs --quadros=<arquivo>; quem monta é o abertura.py)
 // Um quadro é uma câmera (pos, look, fov e roll em graus) e o que a cena põe por cima do mesmo mapa: parts (as mesmas filas do mapa, e a forma
 // 5 = caixa de cantos redondos, com o raio no fim), swaps (modelos, com o giro inteiro em rot), lights, texts, cones (o facho de um farol:
-// { from, to, r0, r1, color, alpha }) e spots (a luz que ele faz no chão: { from, to, color, power, angle }). O mapa só é montado uma vez.
+// { from, to, r0, r1, color, alpha }), spots (a luz que ele faz no chão: { from, to, color, power, angle }) e puffs (fumaça e faísca:
+// { at, size, color, alpha, glow }). O mapa só é montado uma vez.
 let stagePieces = [];
 function stagePart(p) {
 	const [shape, x, y, z, ...r] = p;
@@ -1681,6 +1688,7 @@ window.quadro = async (f) => {
 	for (const p of f.parts || []) stagePieces.push(stagePart(p));
 	for (const c of f.cones || []) stagePieces.push(stageCone(c));
 	for (const t of f.texts || []) stagePieces.push(textMesh(t));
+	stagePieces.push(...puffSprites(f.puffs || []));
 	for (const o of stagePieces) scene.add(o);
 	await placeSwaps(f.swaps || [], stagePieces);
 	const v = { pos: new THREE.Vector3(...f.pos), target: new THREE.Vector3(...f.look), lights: f.lights };

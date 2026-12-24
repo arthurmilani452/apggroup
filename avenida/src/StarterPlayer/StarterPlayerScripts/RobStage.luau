@@ -114,8 +114,8 @@ local KINDS: { [string]: any } = {
 	Ray = { Size = Vector3.new(0.04, 1, 0.3), Color = { 255, 230, 150 }, Shape = Enum.PartType.Wedge, Material = Enum.Material.Neon, Alpha = 0.45 },
 	Rope = { Size = Vector3.one * 0.12, Color = { 214, 178, 120 }, Shape = Enum.PartType.Cylinder, Material = Enum.Material.Fabric },
 	Beam = { Size = Vector3.one * 0.09, Color = { 255, 48, 64 }, Shape = Enum.PartType.Cylinder, Material = Enum.Material.Neon },
-	Tune = { Size = Vector3.new(0.3, 0.22, 0.12), Color = { 40, 36, 52 } },
-	Stem = { Size = Vector3.new(0.07, 0.62, 0.07), Color = { 40, 36, 52 } },
+	Tune = { Size = Vector3.new(0.3, 0.22, 0.12), Color = { 255, 214, 60 } },
+	Stem = { Size = Vector3.new(0.07, 0.62, 0.07), Color = { 255, 214, 60 } },
 }
 
 local function put(kind: string, scale: number, at: CFrame): BasePart
@@ -689,7 +689,7 @@ local function drawMoney(stage: Stage, state: any, now: number)
 		put("Shard", 1, frame * shard[1]).Size = Vector3.new(0.05, shard[2], shard[2] * 0.8)
 	end
 	for _, tune in fly.Tunes do -- a cabeça, a haste e, na dupla, a outra
-		local at, k = frame * tune[1], math.min(1, tune[2] * 8) * (1 - smooth(tune[2] * 2 - 1))
+		local at, k = frame * tune[1], 1.6 * math.min(1, tune[2] * 8) * (1 - smooth(tune[2] * 2 - 1))
 		for i = 0, if tune[3] then 1 else 0 do
 			put("Tune", 1, at * CFrame.new(i * 0.42 * k, 0, 0) * CFrame.Angles(0, 0, 0.35)).Size = KINDS.Tune.Size * k
 			put("Stem", 1, at * CFrame.new((0.13 + i * 0.42) * k, 0.3 * k, 0)).Size = KINDS.Stem.Size * k
