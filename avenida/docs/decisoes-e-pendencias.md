@@ -703,3 +703,34 @@ Sete coisas que aparecem e somem. Nenhuma peça fica no mapa, e não há modelo,
 - **Conferido no servidor do Roblox:** o `tools/smoke/cenas_check.py` roda as sete partes com bonecos R15 e R6, em duas línguas e seis telas; e as conferências que já existiam e usam os arquivos mexidos.
 - **Fotos e filmes de estudo:** `tools/preview/cenas.py` desenha as cenas no mapa de verdade, com as contas do jogo.
 - **Não conferido:** nenhum jogador de verdade viu as cenas; nada foi visto no Studio nem num celular; ninguém ouviu os sons; o desempenho num aparelho não foi medido. As animações de corpo são as nossas, feitas em código.
+
+## O povo da rua (24/12/2026, no ramo `pedestres`, ainda não publicado)
+
+Os pedestres de antes eram oito corpos lisos do Roblox com a camisa pintada. Agora são 12 pessoas, cada uma com roupa, cabelo, tralha, andar e mania próprios. Os números e as cores ficam em `Config.PedestrianLook`; as contas do corpo, em `Shared/PedRig`; o jeito de se mexer, em `Shared/PedClips`; quem monta, em `Game/PedestrianBodies`; quem anda com eles, em `Pedestrians`.
+
+| Pessoa (código) | Onde anda | Parada | Quando foge |
+|---|---|---|---|
+| Vó Cida (`Vo`) | em toda parte | dá bronca de dedo em pé | roda a sacola no ar |
+| Jeferson (`Entregador`) | em toda parte | procura o número da casa coçando o capacete | segura o capacete |
+| Norberto (`Executivo`) | em toda parte | olha o relógio e bate o pé | põe a maleta na cabeça |
+| Bia (`Estudante`) | em toda parte | dança com o fone | corre de braços para trás |
+| Juninho (`Craque`) | praça e Bairro | faz embaixadinha | leva a bola debaixo do braço |
+| Seu Tião (`Vendedor`) | Bairro e Praia | grita o pregão do picolé | abraça o isopor |
+| Kauã (`Surfista`) | Praia | faz o sinal de boa onda | agarra a prancha |
+| Walter (`Turista`) | Praia e Deserto | agacha e tira foto | segura o chapéu |
+| Zeca (`Roqueiro`) | Deserto e Cidade Neon | toca guitarra no ar | protege o moicano |
+| DJ Nati (`DJ`) | Cidade Neon | mixa com a mão no fone | não larga a caixa de som |
+| Dona Vivi (`Madame`) | Bairro Nobre | se abana | passo miúdo de salto, a bolsa no alto |
+| Seu Zé (`Jardineiro`) | Bairro e Bairro Nobre | rega o canteiro | abraça a planta |
+
+- **Decisão PV1: um corpo que todos dividem e um modelo só de cada um.** O corpo (`PedCorpo`, 1.726 triângulos) é pintado com as cores da pessoa; por cima vai o modelo dela (670 a 950), com o cabelo, a roupa de volume e a tralha. A malha nova soma 11.998 triângulos, com teto de 12.000 (teste `test_pedestres.py`). As juntas são as do R15, então as animações do jogo continuam valendo.
+- **Decisão PV2: o número de gente na rua não mudou:** 12 por jogador e 6 com gráficos baixos, só na tela de quem está perto. Cada pessoa tem de 30 a 33 peças (a reserva, 19 a 21).
+- **Decisão PV3: ninguém é atropelado, machucado nem roubado.** Todos só levam susto e correm. O caminho nas calçadas (`WalkPlan`) é o de antes.
+- **Decisão PV4: o jeito próprio só toca perto** (90 studs; 45 com gráficos baixos). Mais longe, ou com "Menos movimento", vale o andar do Roblox, sem mania, pulo nem tchau.
+- **Decisão PV5: a parada na calçada passou de 1 a 3 s para 2,4 a 5 s**, para dar tempo de ver a mania.
+- **Decisão PV6: cada pessoa tem a sua frase no alarme** (`CROWD_PED_…`, em português e inglês), no balão que o `Crowd` já usava. O pulo vem antes: 0,45 s olhando para a porta da loja, de boca aberta.
+- **Decisão PV7: sem os modelos, a reserva.** Com ID 0, ou se um modelo não carregar em 10 s, a pessoa é o corpo do Roblox com a mesma roupa pintada e as peças do `Extras`, com as mesmas animações.
+- **Para enviar ao grupo (com o sim do dono):** `PedCorpo`, `PedVo`, `PedEntregador`, `PedExecutivo`, `PedEstudante`, `PedCraque`, `PedSurfista`, `PedVendedor`, `PedTurista`, `PedRoqueiro`, `PedDJ`, `PedMadame` e `PedJardineiro`. Eles carregam no `ServerStorage.Models3D`: só o corpo pronto vai para a tela.
+- **Conferido no servidor do Roblox (24/12/2026, sem física):** o `tools/smoke/pedestrians_check.py`, com os 13 modelos trocados por dublês das mesmas medidas: 35 conferências, nenhuma falha.
+- **Fotos de estudo:** `tools/preview/pedestres.py` (a turma, no Blender) e `tools/preview/pedestres_rua.py` (na rua de cada zona e no alarme).
+- **Não conferido:** os modelos de verdade no Roblox (faltam os IDs); nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido.

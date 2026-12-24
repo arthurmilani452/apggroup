@@ -94,7 +94,19 @@ O jogo toca estas sozinho, e para na hora em que a pessoa anda, bate, sobe no sk
 | Nome | O que mostra | Duração |
 |---|---|---|
 | `HandsUp` | O atendente atrás do balcão: mãos para o alto, tremendo inteiro. **Repete** | 0,44 s |
-| `Panic` | O pedestre fugindo: braços para cima, balançando. Só da cintura para cima, porque as pernas continuam correndo. **Repete** | 0,5 s |
+| `Panic` | Quem foge sem ter corrida própria (o atendente das lojas): braços para cima, balançando. Só da cintura para cima, porque as pernas continuam correndo. **Repete** | 0,5 s |
+
+**O povo da rua**
+
+Cada pessoa tem quatro animações só dela, feitas em código (`Shared/PedClips`). No lugar de `Nome` vai o código da pessoa: `Vo`, `Entregador`, `Executivo`, `Estudante`, `Craque`, `Surfista`, `Vendedor`, `Turista`, `Roqueiro`, `DJ`, `Madame` ou `Jardineiro`.
+
+| Nome | O que mostra | Duração |
+|---|---|---|
+| `PedNomeAnda` | O andar dela, um passo de cada pé. O jogo acerta a velocidade para o pé não patinar. **Repete** | 1 s |
+| `PedNomeMania` | O que ela faz parada (a bronca da vó, a embaixadinha, a foto do turista). **Repete** | 0,9 a 2,4 s |
+| `PedNomeSusto` | O pulo quando o alarme toca | 0,5 s |
+| `PedNomeFuga` | A corrida dela. **Repete** | 1 s |
+| `PedAcenoR` e `PedAcenoL` | O tchau, com a mão direita ou a esquerda (a que está livre) | 1,4 s |
 
 **A comemoração da entrega**
 
