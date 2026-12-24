@@ -207,8 +207,10 @@ local ok, err = xpcall(function()
 	local due = Rules.Next(1000)
 	Armored.Step(0.1, due - C.Warn - 1)
 	r.quiet = #told
+	r.held = { Armored.Busy() }
 	Armored.Step(0.1, due - C.Warn + 0.5)
 	Armored.Step(0.1, due - C.Warn + 1)
+	r.held[2] = Armored.Busy()
 	r.warned = { said("Eu:ARMORED_SOON"), said("Amigo:ARMORED_SOON"), said("Olha:ARMORED_SOON"), Workspace:FindFirstChild("CarroForte") == nil }
 
 	-- o quadro: o servidor a cada 0,1 s, a tela a cada quadro, a câmera perto dele
@@ -497,6 +499,7 @@ def check(result):
     road = get("road") or [0, ["?"]]
     row(road[0] > 600 and not road[1], f"no mapa publicado, nada sólido no caminho dele, da ida à volta ({road[0]} pontos) {road[1][:4] or ''}")
     row(get("quiet") == 0 and get("warned") == [1, 1, 0, True], f"o aviso sai uma vez, 30 s antes, só para quem já passou da lição ({get('warned')})")
+    row(get("held") == [False, True], f"desde o aviso a avenida é dele: a viatura que fecha a rua espera ({get('held')})")
     pieces = get("pieces") or [0] * 7
     row(get("out") and pieces[0] > 55 and pieces[1:] == [3, 0, 0, 1, 0, 2], f"ele aparece inteiro, com a lata nova e sem os machucados ({pieces})")
     eta = get("eta") or [False, 0]

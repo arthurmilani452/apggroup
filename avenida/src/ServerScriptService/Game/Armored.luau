@@ -5,7 +5,7 @@
 	  Armored.Hitbox(): BasePart?                  - onde bater nele agora (nil = não está na rua, já estourou ou está indo embora). O Combat pergunta
 	  Armored.Hit(player, weaponId, damage): boolean - uma pancada que o Combat já conferiu
 	  Armored.Behind(from, vector): RaycastResult? - o tiro que passou por alguém da turma acerta nele?
-	  Armored.Busy(): boolean                      - ele está na avenida ou na praça? (quem fecha a rua espera)
+	  Armored.Busy(): boolean                      - ele está na avenida ou na praça, ou o aviso já saiu? (quem fecha a rua espera)
 	  Armored.Step(dt, now)                        - um passo (o laço chama; a conferência ao vivo também)
 	A tela desenha pelos atributos do Workspace.CarroForte: Phase, Motion (quanto andou, a velocidade, segundos desde Start), Start, Life, Until e Top.
 ]]
@@ -30,6 +30,7 @@ local model: Model? = nil
 local hitbox: BasePart? = nil
 local nextAt = 0
 local warnedFor = 0 -- a saída que já foi avisada
+local clock = 0 -- a hora do último passo
 
 local function rootOf(player: Player): BasePart?
 	local character = player.Character
@@ -162,8 +163,9 @@ function Armored.Hitbox(): BasePart?
 	return if r and (r.Phase == "roll" or r.Phase == "parked") and r.Life > 0 then hitbox else nil
 end
 
+-- desde o aviso: a viatura que já estava atravessada na rua tem Warn segundos para voltar à vaga antes de ele sair
 function Armored.Busy(): boolean
-	return run ~= nil
+	return run ~= nil or clock >= nextAt - C.Warn
 end
 
 function Armored.Behind(from: Vector3, vector: Vector3): RaycastResult?
@@ -196,6 +198,7 @@ function Armored.Hit(player: Player, weaponId: string, damage: number): boolean
 end
 
 function Armored.Step(dt: number, now: number)
+	clock = now
 	local r = run
 	if not r then
 		if #Players:GetPlayers() == 0 then

@@ -124,8 +124,8 @@ def _road():
 
 
 def test_nothing_solid_on_the_way(tmp_path):
-    """Do portão à vaga, na meia-volta e na volta, a caixa dele não encosta em nada sólido do mapa (o tapume do portão enrola na tela;
-    os carros do trânsito e a viatura são da tela e do servidor, conferidos no forte_check)."""
+    """Do portão à vaga, na meia-volta e na volta, a caixa dele não encosta em nada sólido do mapa (o tapume do portão enrola na tela).
+    Os carros da rua e a viatura do posto ficam parados no mapa: entram na conta."""
     size = _table(ARMORED, "Size")
     long, wide, high = _num(size, "Long") / 2, _num(size, "Wide") / 2, _num(size, "High")
     road = _road()
