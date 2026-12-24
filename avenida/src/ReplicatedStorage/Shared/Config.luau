@@ -1107,7 +1107,7 @@ Config.Trophies = {
 	Board = { 0, 9.17, 1.02, 4.3, 1 }, -- a placa pintada à mão: o meio (x, y, z), a largura e a altura
 	Prize = { 60, 300, 1500, 8000, 40000 },
 	Event = "trofeu", EventZone = "estante_zona", -- Analytics: item e zona; valor da zona = o prêmio
-	Gold = { 255, 197, 61 }, Shade = { 58, 48, 92 }, -- o acabamento de ouro e a sombra dos que faltam (só o dono vê)
+	Gold = { 255, 197, 61 }, Shade = { 58, 48, 92 }, -- os pés da estante completa e a sombra dos que faltam (só o dono vê); o ouro dos troféus é o das vitrines (ShineRules)
 	-- a tela (TrophyShelf): as miniaturas só nas estantes perto da câmera (as Max mais próximas), PerFrame por quadro; com gráficos leves só na própria
 	-- base e sem as sombras. MineFar: a própria, que se vê do portão na hora da entrega; ShadeFar: as sombras do que falta
 	Far = 46, MineFar = 74, LowFar = 40, ShadeFar = 30, Keep = 8, Max = 3, Scan = 0.35, PerFrame = 5, Hue = 0.16,

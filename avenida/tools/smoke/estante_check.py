@@ -68,7 +68,7 @@ def world_script():
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),
-        "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "TrophyShelf")]),
+        "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "ShineFX", "DeliveryCard", "TrophyShelf")]),
         "local ICONS_WITHOUT_ID = {}", "local WEAPONS = {}", models(), museum_check.HEAD, screens_check.PRELUDE, WORLD,
     ])
 
@@ -279,14 +279,14 @@ local ok, err = xpcall(function()
 	r.bad = bad
 	-- olhando para a rua: a frente do item (-Z) vira para +Z da estante, um tiquinho torta
 	r.faces = frame:VectorToObjectSpace(folder(mine)[Rules.List[2].Item]:GetPivot().LookVector).Z > 0.95
-	-- o acabamento: ouro de metal, arco-íris com outra cor a cada volta
+	-- o acabamento: o ouro e o arco-íris das vitrines (ShineRules), este com outra cor a cada volta
 	local gold, rainbow
 	for _, one in Rules.Zone(3) do
 		local f = (one.Index % 3) + 1
 		if f == 2 then gold = one.Item elseif f == 3 then rainbow = one.Item end
 	end
 	local function skin(name) return folder(mine)[name].Corpo_E0A766 end
-	r.gold = skin(gold).Material == Enum.Material.Metal and skin(gold).Color.R > skin(gold).Color.B
+	r.gold = skin(gold).Reflectance > 0.1 and skin(gold).Color.R > skin(gold).Color.B
 	local before = skin(rainbow).Color
 	Fx.Scan(eye) Fx.Scan(eye)
 	r.rainbow = before ~= skin(rainbow).Color
@@ -584,7 +584,7 @@ def check_world(result):
     row(get("sign") == ["MINHAS RELÍQUIAS", f"{get('have')}/{total} · NÃO MEXER!", True, "PermanentMarker"] and get("light") is True, f"a placa escrita à mão, com a luz ({get('sign')})")
     row(get("bad") == [], f"cada miniatura em pé no lugar dela, na tábua, sem encostar na vizinha ({(get('bad') if get('bad') is not None else ['?'])[:8]})")
     row(get("faces") is True, "todas de frente para a rua")
-    row(get("gold") is True and get("rainbow") is True, "a de ouro é de metal dourado e a de arco-íris vai mudando de cor")
+    row(get("gold") is True and get("rainbow") is True, "a de ouro tem o ouro das vitrines e a de arco-íris vai mudando de cor")
     f = get("flight") or [99, 0, 0, False]
     row(get("waits") is True, "a cena de câmera da primeira entrega segura o voo")
     row(f[0] < 8 and f[1] > 9 and f[2] > 2 and f[3] is True, f"o troféu novo sai do dono, faz o arco e pousa no lugar ({[round(x, 2) if not isinstance(x, bool) else x for x in f]})")
@@ -616,7 +616,7 @@ def check_screen(result):
     row(first[0] == "Fechou a prateleira, levou: $300 e o guarda-sol" and first[3] == f"{zones[0]}/{zones[0]}" and c.get("have", 0) + c.get("miss", 0) == zones[1] and c.get("shops") == 2 and get("boards") == 2,
         f"abre na primeira prateleira que falta, com o prêmio dela ({first})")
     one = get("one") or ["", {}]
-    row(one[0] == "Prateleira fechada! Olha a pipa lá fora" and one[1].get("have") == zones[0] and one[1].get("star") == 2, f"a aba da zona fechada; o de ouro e o de arco-íris com estrela ({one})")
+    row(one[0] == "Prateleira fechada! Olha a pipa na estante" and one[1].get("have") == zones[0] and one[1].get("star") == 2, f"a aba da zona fechada; o de ouro e o de arco-íris com estrela ({one})")
     row(get("same") is True and get("fresh") == "Fechou TUDO! O Caramelo de ouro subiu na estante" and get("closed") is True, f"State igual não refaz; troféu novo refaz ({get('fresh')})")
     row(get("fromBase") is True, "o botão COLEÇÃO do cartão da casa abre a coleção")
     row(get("old") == "Fechou a prateleira, levou: $60 e a pipa", f"save antigo, sem o campo, abre com tudo em sombra ({get('old')})")

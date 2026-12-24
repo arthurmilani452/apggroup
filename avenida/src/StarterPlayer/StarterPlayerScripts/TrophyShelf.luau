@@ -3,7 +3,7 @@
 	modelos que a pessoa carregou. Puro enfeite: quem sabe o que cada um tem é o servidor (atributo Trophies do terreno, TrophyRules.Encode).
 	  • com a casa por dentro (Config.Home), só na estante do salão em que se está; sem ela, nas da rua perto da câmera, no máximo Max de uma vez
 	    e, com gráficos leves, só na própria (números no Config.Trophies);
-	  • na própria estante, de perto, o que falta aparece em sombra; o de ouro e o de arco-íris ganham a cor deles;
+	  • na própria estante, de perto, o que falta aparece em sombra; o de ouro e o de arco-íris têm as cores que tinham na vitrine (ShineRules);
 	  • o troféu novo voa do dono até o lugar dele, gira, encolhe e quica no tampo (os que ele entregou lá fora, quando entra em casa, um atrás
 	    do outro); nas estantes dos outros ele só pula para fora;
 	  • a placa de tábua: de quem é e quantos já tem, na letra de quem pintou.
@@ -20,6 +20,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local HomeLayout = require(Shared:WaitForChild("HomeLayout"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local ShineRules = require(Shared:WaitForChild("ShineRules"))
 local TrophyRules = require(Shared:WaitForChild("TrophyRules"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
@@ -27,12 +28,14 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 local TrophyShelf = {}
 
 local S = Config.Trophies
+local MIRROR = Config.Loot.Shine.Look.Mirror
 local INK = Color3.fromHex("#2B2233")
 local SHADE = 0 -- o "acabamento" de quem falta
 local player = Players.LocalPlayer
 local random = Random.new()
 
-type Mini = { finish: number, model: Model, at: CFrame, scale: number, busy: boolean, parts: { BasePart }? }
+type Tint = { part: BasePart, light: number, high: number } -- o claro/escuro da peça e a altura dela no item (0 a 1)
+type Mini = { finish: number, model: Model, at: CFrame, scale: number, busy: boolean, parts: { Tint }? }
 type View = { shelf: Instance, plot: Instance, frame: CFrame, folder: Folder, mine: boolean, minis: { [number]: Mini }, title: TextLabel, count: TextLabel, lang: string? }
 
 local views: { [Instance]: View } = {}
@@ -52,29 +55,30 @@ end
 -- Uma miniatura
 ---------------------------------------------------------------------
 
-local function paint(model: Model, finish: number): { BasePart }?
-	local parts = {}
+local function paint(model: Model, finish: number): { Tint }?
+	local tints: { Tint } = {}
+	local box, size = model:GetBoundingBox()
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") and part.Transparency < 1 then
-			table.insert(parts, part)
+			local c = part.Color
+			local light = ShineRules.Light(c.R, c.G, c.B)
 			if finish == SHADE then
 				part.Color, part.Material = rgb(S.Shade), Enum.Material.SmoothPlastic
 			elseif finish == TrophyRules.Finish.Ouro then
-				local c = part.Color -- o desenho continua: o claro fica mais claro
-				local gold = rgb(S.Gold)
-				part.Color = gold:Lerp(Color3.new(1, 0.96, 0.8), math.clamp((c.R + c.G + c.B) / 3 - 0.45, 0, 0.55))
-				part.Material, part.Reflectance = Enum.Material.Metal, 0.12
+				part.Color = Color3.new(ShineRules.Gold(light))
+				part.Material, part.Reflectance = Enum.Material.SmoothPlastic, MIRROR.Ouro
 			elseif finish == TrophyRules.Finish.ArcoIris then
-				part.Material = Enum.Material.SmoothPlastic
+				part.Material, part.Reflectance = Enum.Material.SmoothPlastic, MIRROR.ArcoIris
+				table.insert(tints, { part = part, light = light, high = math.clamp(box:PointToObjectSpace(part.Position).Y / size.Y + 0.5, 0, 1) })
 			end
 		end
 	end
-	return if finish == TrophyRules.Finish.ArcoIris then parts else nil
+	return if finish == TrophyRules.Finish.ArcoIris then tints else nil
 end
 
-local function rainbow(parts: { BasePart })
-	for i, part in parts do
-		part.Color = Color3.fromHSV((hue + i / #parts) % 1, 0.6, 1)
+local function rainbow(tints: { Tint })
+	for _, tint in tints do
+		tint.part.Color = Color3.fromHSV(ShineRules.Rainbow(tint.high, tint.light, hue, 1))
 	end
 end
 
