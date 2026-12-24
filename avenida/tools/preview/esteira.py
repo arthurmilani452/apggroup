@@ -210,8 +210,7 @@ def main(args):
         with open(path, "w", encoding="utf-8") as f:
             json.dump(rows, f)
         with turn():
-            subprocess.run(["nice", "node", os.path.join(HERE, "render.mjs"), cut, out, "--tamanho=" + size, "--quadros=" + path, "--clock=" + (options.get("--hora") or "14.5")], cwd=AVENIDA, check=True,
-                           env={**os.environ, "AVENIDA_ESPERA": "240"})
+            subprocess.run(["nice", "node", os.path.join(HERE, "render.mjs"), cut, out, "--tamanho=" + size, "--quadros=" + path, "--clock=" + (options.get("--hora") or "14.5")], cwd=AVENIDA, check=True)
 
 
 if __name__ == "__main__":

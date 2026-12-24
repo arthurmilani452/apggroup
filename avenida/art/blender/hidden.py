@@ -43,15 +43,18 @@ FLOATS = {
 }
 FLOATS |= {"ArbustoEsconde", "BombaFumaca", "CascaBanana", "Coroa", "Skate"}  # na mão, no ar, na cabeça ou no lugar do Arbusto2
 FLOATS |= {"Porta", "TravaFerro", "TravaAco", "TravaBlindado", "TravaVazia"}  # o frame da porta e das travas é no meio delas
-FLOATS |= {"Helicoptero"}  # voa: a cena de abertura passa por baixo dele
+FLOATS |= {"Helicoptero", "SacoRasgado"}  # voam: a cena de abertura e a chuva de dinheiro passam por baixo deles
 FLOATS |= {"GorroNatal", "VaralNatal"}  # o Natal (Natal.py): na cabeça dos bichinhos e no alto da praça
-FLOATS_PREFIX = ("Item", "Placa")
+FLOATS |= {"Bandeirinhas"}  # a rua de cada zona (RuaZonas.py): atravessa a avenida no alto dos postes
+FLOATS_PREFIX = ("Item", "Placa", "CasaDentro")
 # modelos em ladeira ou na beira da água (medido no mapa: o chão desce de 0,4 a 7 studs em volta): também se veem por baixo
 FLOATS |= {"Calha", "Coqueiro", "FachadaQuiosque", "Farol", "Mesa", "MontanhaNeve2", "MontanhaPedra1", "Morro", "RodaGigante", "Vulcao"}
 # as lojinhas novas (Lojinhas*.py): o marco em cima do telhado e o item no pedestal
 FLOATS |= {"TelhadoPadaria", "TelhadoSorveteria", "TelhadoBrinquedos", "TelhadoArcade", "TelhadoRelojoaria",
            "PaoFrances", "BoloMorango", "SonhoOuro", "Picole", "MilkShake", "SorveteDiamante", "Piao", "RoboCorda", "UrsoGigante",
            "FichasArcade", "CartuchoRaro", "PeluciaGarra", "Despertador", "RelogioCuco", "RelogioBolso"}
+# os letreiros gigantes das lojas grandes (Letreiros.py): em cima do telhado, vistos da rua, de baixo para cima
+FLOATS |= {"LetreiroPastelaria", "LetreiroQuiosque", "LetreiroPosto", "LetreiroEletronicos", "LetreiroJoalheria"}
 FOOT = 1e-3  # a câmera nunca desce abaixo do pé do modelo: ela precisa de meio GAP acima do chão, e o chão está a no máximo 0,35
 SINK = 0.9  # quanto o chão pode ficar abaixo do pé dos outros, em parte do GAP (no mapa: até 0,35 stud)
 # quanto o mapa aumenta o modelo (o maior Model3DScale das âncoras, com folga): o vão da câmera e a tolerância encolhem junto. O
@@ -62,8 +65,12 @@ SCALE = {
     "Pedra3": 4.0, "MontanhaPedra1": 4.0, "Pedra2": 4.0, "MontanhaPedra2": 3.5, "Pedra1": 3.5, "TufoFlores": 3.2, "Toco": 2.5,
     "Holofote": 2.4, "BolaMato": 2.4, "Coqueiro": 2.0, "Morro": 1.8, "PredioFinanceiro1": 1.8, "Cacto": 1.7, "Arbusto2": 1.7, "ArbustoEsconde": 1.7,
     "CercaViva": 1.6, "ArvoreAlta": 1.6, "PredioNeon1": 1.6, "Canteiro": 1.6, "ArvoreFlorida": 1.6, "Ossada": 1.6,
-    "TorreHorizonte": 1.6,
+    "TorreHorizonte": 1.6, "ChineloPerdido": 1.6,
 }
+# os que o mapa aumentou depois de enviados (props.BIN_SCALE e BIN_HIDE, carros.SCALE, police.CAR_S): o arquivo continua o mesmo, feito para USUAL_SCALE.
+# Refeitos para a escala nova sairiam quase iguais (de 0,3 a 7% de triângulos a mais, nas curvas): não vale enviar de novo
+BIGGER_NOW = {"LixeiraEsconde": 2.2, "Lixeira": 1.7, "CarroHatch": 1.45, "CarroSeda": 1.45, "CarroPicape": 1.45, "CarroVelho": 1.45,
+              "Viatura": 1.45}
 
 
 def on_floor(name):

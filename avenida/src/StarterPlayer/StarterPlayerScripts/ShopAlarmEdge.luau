@@ -75,6 +75,9 @@ local function boxOf(shop: Model): Box
 	return box
 end
 
+-- a caixa de uma loja, para quem mais precisar saber se alguém está dentro (LiveBody)
+ShopAlarmEdge.Box = boxOf
+
 -- a grossura das faixas em pixels: Width do lado menor da tela
 local function layout()
 	local g = gui

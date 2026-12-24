@@ -180,7 +180,7 @@ local function fake(name, id, tutorial, carrying)
 	if not ok then error("sem corpo R15: " .. tostring(rig)) end
 	rig.Name, rig.Parent = name, Workspace
 	rig.HumanoidRootPart.Anchored = true
-	rig:SetAttribute("Stamina", 10) -- um golpe do policial (Damage 12) derruba
+	rig:SetAttribute("Stamina", 10) -- um golpe do policial derruba
 	local a = { Tutorial = tutorial }
 	local p = { Name = name, UserId = id, Parent = Players, Character = rig, CharacterRemoving = noop, attrs = a,
 		GetAttribute = function(_, k) return a[k] end, SetAttribute = function(_, k, v) a[k] = v end }
@@ -412,7 +412,7 @@ if officer and PO then
 			other:Destroy()
 			r.rebuilt = waitFor(function()
 				local m = folder:FindFirstChild(otherName)
-				return m ~= nil and m ~= other and #list() >= r.want and m:GetAttribute("Health") == P.Health
+				return m ~= nil and m ~= other and #list() >= r.want and m:GetAttribute("Health") == P.Health[m:GetAttribute("Zone")]
 			end, 15)
 			local m = folder:FindFirstChild(otherName)
 			r.rebuiltAtPost = m ~= nil and m:FindFirstChild("HumanoidRootPart") ~= nil and (m.HumanoidRootPart.Position - spawnAt[other]).Magnitude < 4
@@ -430,7 +430,7 @@ if officer and PO then
 		r.officerWake = waitFor(function() return officer:GetAttribute("Knocked") == false end, P.DownTime + 8)
 		r.downSeconds = os.clock() - t1
 		r.atPost = (root.Position - spawnAt[officer]).Magnitude
-		r.healthBack = officer:GetAttribute("Health") == P.Health
+		r.healthBack = officer:GetAttribute("Health") == P.Health[officer:GetAttribute("Zone")]
 		r.free = not root.Anchored
 	end)
 	r.err = if ok then false else tostring(err)

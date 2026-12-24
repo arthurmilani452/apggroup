@@ -183,16 +183,17 @@ def frame_of(f, posed, sizes, home):
         tilt = p.get("tilt") or [0, 0]
         cf = mul(mul(base, place(x, y, z, tilt[0], p["yaw"], tilt[1])), place(0, 0, 0, 0, p["turn"]))
         where[p["key"]] = cf
-        model(p["model"], cf, moves=p["moves"])
+        k = p["scale"]
+        model(p["model"], cf, k, p["moves"])
         if p.get("siren") and p["model"] == "Helicoptero":
             for side, color, lit in ((-1.36, 0xFF2828, first), (1.36, 0x2F6BFF, not first)):
                 if lit:
                     lights.append([*mul(cf, place(side, 5.6, 0.35))[:3], color, 16, 1.2])
         elif p.get("siren"):
             for side, color, lit in ((-0.74, "FF2828", first), (0.74, "2F6BFF", not first)):
-                parts.append(part(5, mul(cf, place(side, 3.98, -0.6)), (1.36, 0.62, 0.9), color, "Neon" if lit else "SmoothPlastic", 0 if lit else 0.15, radius=0.2))
+                parts.append(part(5, mul(cf, place(side * k, 3.98 * k, -0.6 * k)), (1.36 * k, 0.62 * k, 0.9 * k), color, "Neon" if lit else "SmoothPlastic", 0 if lit else 0.15, radius=0.2 * k))
                 if lit:
-                    lights.append([*mul(cf, place(side, 5.2, -0.6))[:3], int(color, 16), 24, 1.7])
+                    lights.append([*mul(cf, place(side * k, 5.2 * k, -0.6 * k))[:3], int(color, 16), 24, 1.7])
     for x, y, z, size, *color in f["puffs"]:
         tone = "%02X%02X%02X" % tuple(color[0]) if color and color[0] else "F2EFEA"
         parts.append(part(0, [*spot([x, y, z]), 1, 0, 0, 0, 1, 0, 0, 0, 1], (size, size, size), tone, "SmoothPlastic", 0, 0))

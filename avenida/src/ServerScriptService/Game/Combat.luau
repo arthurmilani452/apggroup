@@ -2,7 +2,8 @@
 	Combat: fôlego, nocaute e armas (GDD 9 e 10). O servidor decide tudo; o cliente só pede "ataquei" (Attack).
 	- Fôlego nos atributos do personagem (Stamina, MaxStamina, LastHit). Zerou: nocaute (Knocked) sem sangue e sem morte.
 	- Attack(weaponId, aimPoint?): confere dono da arma, ferramenta na mão, intervalo, carga, nocaute; corpo a corpo usa
-	  cone + linha de visão; arma de longe usa raycast a partir da cabeça. Alvos: jogadores, seguranças (IsGuard) e portões (GatePlot).
+	  cone + linha de visão; arma de longe usa raycast a partir da cabeça. Alvos: jogadores, seguranças (IsGuard), portões (GatePlot) e o
+	  carro-forte (Game/Armored: ele diz onde está e conta as pancadas).
 	- Empurrão: em jogador, quem aplica é o cliente da vítima (Event "Knockback"); em segurança, o servidor.
 	- Segurança e portão: Combat.DamageGuard baixa o atributo Health e avisa o Guards; o portão vai para o Invasion.
 ]]
@@ -176,11 +177,14 @@ function Combat.Knock(player: Player, by: string?)
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.Anchored = true
 	effect("Dizzy", character, { seconds = Config.Combat.KnockTime })
+	local lost = nil -- o que ele levava: a tela dele faz a foto da delegacia (MugShot), só enfeite
 	if Registry.Carry then
+		local bag = Registry.Carry.Get and Registry.Carry.Get(player)
+		lost = if bag then { Kind = bag.Kind, ShopId = bag.ShopId, Item = bag.Item, Amount = bag.Amount } else nil
 		Registry.Carry.Drop(player, if by == "police" then "police" else "knocked")
 	end
 	if player.Parent and Registry.Remotes then
-		Registry.Remotes.Event:FireClient(player, "Knocked", { seconds = Config.Combat.KnockTime })
+		Registry.Remotes.Event:FireClient(player, "Knocked", { seconds = Config.Combat.KnockTime, by = by, bag = lost })
 	end
 	local serial = (knockSerial[player] or 0) + 1
 	knockSerial[player] = serial
@@ -322,6 +326,10 @@ local function collectMelee(attacker: Player, from: Vector3): { Target }
 			end
 		end
 	end
+	local truck = Registry.Armored and Registry.Armored.Hitbox()
+	if truck then
+		table.insert(list, { kind = "truck", instance = truck, point = closestPoint(truck, from) })
+	end
 	return list
 end
 
@@ -349,7 +357,7 @@ local function canSeeThrough(part: Instance): boolean
 	end
 	return CombatRules.SeeThrough({
 		IsPart = true,
-		Gate = part:GetAttribute("GatePlot") ~= nil,
+		Gate = part:GetAttribute("GatePlot") ~= nil or part:GetAttribute("ArmoredTruck") == true, -- invisíveis, e sempre alvo
 		Transparency = part.Transparency,
 		CanCollide = part.CanCollide,
 		Character = inCharacter,
@@ -400,6 +408,8 @@ local function resolveHit(instance: Instance, hitPoint: Vector3): Target?
 		local gate = instance:GetAttribute("GatePlot")
 		if type(gate) == "number" then
 			return { kind = "gate", gatePart = instance, plotIndex = gate, instance = instance, point = hitPoint }
+		elseif instance:GetAttribute("ArmoredTruck") == true then
+			return { kind = "truck", instance = instance, point = hitPoint }
 		end
 	end
 	local model = instance:FindFirstAncestorOfClass("Model")
@@ -469,11 +479,25 @@ local function applyHit(attacker: Player, attackerRoot: BasePart, weaponId: stri
 	elseif target.kind == "gate" and target.plotIndex then
 		damageGate(target.plotIndex, CombatRules.Damage(weaponId, star, false, "gate"), attacker)
 		hit = true
+	elseif target.kind == "truck" and Registry.Armored then
+		local ok, counted = pcall(Registry.Armored.Hit, attacker, weaponId, CombatRules.Damage(weaponId, star, false, "truck"))
+		if not ok then
+			warn("[Combat] Armored.Hit falhou:", counted)
+		end
+		hit = ok and counted == true
 	end
 	if hit then
-		effect("Hit_" .. (def.HitFx or weaponId), target.point)
+		-- no carro-forte bate muita gente ao mesmo tempo: By = só a tela de quem bateu treme
+		effect("Hit_" .. (def.HitFx or weaponId), target.point, if target.kind == "truck" then { By = attacker.UserId, Truck = true } else nil)
 	end
 	return hit
+end
+
+-- em volta do carro-forte cabe todo mundo: gente da turma na frente não segura a pancada (parede e segurança seguram)
+local function reachesTruck(attackerCharacter: Model, from: Vector3, target: Target): boolean
+	local result = castSolid(attackerCharacter, from, target.point - from)
+	local first = result and resolveHit(result.Instance, result.Position)
+	return result == nil or (first ~= nil and (first.kind == "truck" or first.kind == "player"))
 end
 
 local function doMelee(player: Player, character: Model, root: BasePart, weaponId: string, star: number)
@@ -487,12 +511,13 @@ local function doMelee(player: Player, character: Model, root: BasePart, weaponI
 
 	local found: { Target } = {}
 	for _, target in collectMelee(player, root.Position) do
-		local inReach = if all
+		local inReach = if all or target.kind == "truck" -- (o carro-forte é grande: perto dele, qualquer lado serve)
 			then (target.point - root.Position).Magnitude <= reach + slack
 			else CombatRules.InCone(root.Position, look, target.point, reach + slack, Config.Combat.MeleeCone)
 		if inReach then
 			if target.kind ~= "player" or (target.player and canHitPlayer(player, character, root, target.player)) then
-				if lineOfSight(character, from, target) then
+				local clear = if target.kind == "truck" then reachesTruck(character, from, target) else lineOfSight(character, from, target)
+				if clear then
 					table.insert(found, target)
 				end
 			end
@@ -501,6 +526,12 @@ local function doMelee(player: Player, character: Model, root: BasePart, weaponI
 	table.sort(found, function(a: Target, b: Target)
 		return (a.point - root.Position).Magnitude < (b.point - root.Position).Magnitude
 	end)
+	for _, target in found do
+		if target.kind == "truck" then
+			applyHit(player, root, weaponId, star, target) -- no meio da turma, a pancada é dele: ninguém leva sem querer
+			return
+		end
+	end
 	for _, target in found do
 		applyHit(player, root, weaponId, star, target)
 		if not all then
@@ -529,6 +560,14 @@ local function doRanged(player: Player, character: Model, root: BasePart, weapon
 	end
 	local direction = delta.Unit * def.Range -- sai da cabeça do servidor, no máximo até o alcance da arma
 	local result = castSolid(character, origin, direction)
+	-- alguém da turma no caminho, na praça, onde ninguém leva tiro: passa por ele e acerta o carro-forte
+	local truck = result and Registry.Armored and Registry.Armored.Behind(origin, direction)
+	if result and truck then
+		local first = resolveHit(result.Instance, result.Position)
+		if first and first.kind == "player" and first.player and not canHitPlayer(player, character, root, first.player) then
+			result = truck
+		end
+	end
 	local endPoint = if result then result.Position else origin + direction
 
 	local from = muzzlePosition(player, weaponId, origin)

@@ -25,6 +25,7 @@ local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local ShineRules = require(Shared:WaitForChild("ShineRules"))
 
 local PromptFilter = {}
 
@@ -119,7 +120,9 @@ local function apply(prompt: ProximityPrompt)
 	end
 	local objectKey = prompt:GetAttribute("ObjectKey")
 	if type(objectKey) == "string" then
-		prompt.ObjectText = Locale.T(objectKey)
+		local thing = prompt.Parent and prompt.Parent.Parent
+		local shine = if thing and thing.Name == "LootItem" then ShineRules.Of(thing:GetAttribute("Shine")) else nil -- "Coxinha de ouro"
+		prompt.ObjectText = if thing and shine then ShineRules.Name(Locale.T, thing:GetAttribute("Item"), shine) else Locale.T(objectKey)
 	end
 	if prompt:GetAttribute("For") ~= nil then
 		local visible = visibleForMe(prompt)

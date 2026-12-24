@@ -13,8 +13,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local ShineRules = require(Shared:WaitForChild("ShineRules"))
 
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
+local ShineFX = require(script.Parent:WaitForChild("ShineFX"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local UISound = require(script.Parent:WaitForChild("UISound"))
@@ -157,17 +159,21 @@ local function draw(host: GuiObject, order: number, data: any, money: (number) -
 		Font = UI.TitleFont, StrokeThickness = 4, ZIndex = 4, Parent = shout,
 	})
 
-	-- o item da vitrine numa etiqueta da cor da raridade; o malote não tem linha de item
+	-- o item da vitrine numa etiqueta da cor da raridade (a do dourado e a do arco-íris têm a faixa de cores deles); o malote não tem linha de item
 	local item = type(data.item) == "string"
 	local left = D.BurstW - 44
 	if item then
 		local glow = Config.Loot.Glow[data.rarity] or { 255, 255, 255 }
-		local color = Color3.fromRGB(glow[1], glow[2], glow[3])
+		local shine = ShineRules.Of(data.shine)
+		local color = if shine then C.White else Color3.fromRGB(glow[1], glow[2], glow[3])
 		local tag = UI.create("Frame", {
-			Name = "Tag", Position = UDim2.fromOffset(left + 14, 16), Size = UDim2.fromOffset(D.W - left - 14 - D.Pad, 40), Rotation = 1.2, BackgroundColor3 = color, Skin = { Button = true }, ZIndex = 2, Parent = card,
+			Name = "Tag", Position = UDim2.fromOffset(left + 14, 16), Size = UDim2.fromOffset(D.W - left - 14 - D.Pad, 40), Rotation = 1.2, BackgroundColor3 = color, Skin = if shine then false else { Button = true }, ZIndex = 2, Parent = card,
 		}, { UI.corner(12), UI.border(C.Ink, 3) })
 		local dark = color.R * 0.299 + color.G * 0.587 + color.B * 0.114 < 0.6
-		text(tag, "Item", UDim2.fromOffset(12, 4), UDim2.new(1, -24, 1, -13), { Text = Locale.T("ITEM_" .. data.item), TextColor3 = if dark then C.White else C.Ink, ZIndex = 3 })
+		text(tag, "Item", UDim2.fromOffset(12, 4), UDim2.new(1, -24, 1, -13), { Text = ShineRules.Name(Locale.T, data.item, shine), TextColor3 = if dark then C.White else C.Ink, ZIndex = 3 })
+		if shine then
+			ShineFX.Band(tag, shine)
+		end
 	end
 	local value = UI.label({
 		Name = "Amount", Position = UDim2.fromOffset(left, if item then 60 else 34), Size = UDim2.fromOffset(D.W - left - D.Pad, if item then 70 else 78), Text = "",

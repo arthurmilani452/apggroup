@@ -3,6 +3,8 @@
 	chafariz na praça, rua tranquila no Bairro, mar e gaivotas na Praia, vento no Deserto, música eletrônica baixa na Cidade Neon e
 	passarinhos no Bairro Nobre (no Natal, a praça toca o som do Bairro: a árvore está no lugar do chafariz). Puro enfeite: o servidor nem sabe.
 	  • Ambience.Start()   liga o laço (o ClientMain chama, num pcall)
+	  • Ambience.Room(casa?)  dentro de casa (HomeInside): { Id, Volume (vezes o de sempre), Speed, Muffle = { agudos, médios } em dB } toca no lugar
+	                          do som da zona, abafado pela parede; nil devolve o da zona, limpo
 	Como funciona:
 	  - a zona vem do ZoneLight.Current() (olhada a cada Config.Lighting.ZoneCheck s); a conta zona -> som é do Shared/AmbienceRules
 	    (Config.Ambience.Zones e o ID som_<nome> do Shared/AssetIds). Zona sem som (em obra) ou som ainda sem ID = silêncio;
@@ -35,6 +37,8 @@ local CHECK_EVERY = Config.Lighting.ZoneCheck -- de quanto em quanto tempo olha 
 type Slot = { Sound: Sound?, Tween: Tween?, Name: string }
 local slots: { Slot } = { { Name = "AmbienceA" }, { Name = "AmbienceB" } }
 local started = false
+type Room = { Id: string, Volume: number, Speed: number, Muffle: { number } }
+local room: Room? = nil
 local lastId: string? = nil -- o som que o último apply pediu ("" = silêncio)
 local lastVolume: number? = nil
 
@@ -112,6 +116,7 @@ local function apply(id: string, volume: number)
 		s:Stop()
 		s.Volume = 0
 		s.SoundId = id
+		s.PlaybackSpeed = 1
 		keep = slot
 	end
 	local chosen = keep :: Slot
@@ -127,10 +132,35 @@ local function apply(id: string, volume: number)
 	end
 end
 
+-- a parede come os agudos: um equalizador em cada som de fundo enquanto a pessoa está em casa
+local function muffle()
+	for _, slot in slots do
+		local s = slot.Sound
+		if s and s.Parent then
+			local wall = s:FindFirstChild("Wall") :: EqualizerSoundEffect?
+			if room then
+				if not wall then
+					wall = Instance.new("EqualizerSoundEffect")
+					wall.Name = "Wall"
+					wall.LowGain = 0
+					wall.Parent = s
+				end
+				wall.HighGain, wall.MidGain = room.Muffle[1], room.Muffle[2]
+				s.PlaybackSpeed = if s.SoundId == room.Id then room.Speed else 1
+			else
+				if wall then
+					wall:Destroy()
+				end
+				s.PlaybackSpeed = 1
+			end
+		end
+	end
+end
+
 -- confere a zona e o botão; só mexe quando um dos dois muda
 local function step()
-	local id = AmbienceRules.SoundId(Config, AssetIds, ZoneLight.Current(), Workspace:GetAttribute("Natal") == true)
-	local volume = AmbienceRules.Volume(Config, isOff())
+	local id = if room then room.Id else AmbienceRules.SoundId(Config, AssetIds, ZoneLight.Current(), Workspace:GetAttribute("Natal") == true)
+	local volume = AmbienceRules.Volume(Config, isOff()) * (if room then room.Volume else 1)
 	for _, slot in slots do
 		local s = slot.Sound
 		if not (s and s.Parent == SoundService) then
@@ -142,6 +172,20 @@ local function step()
 	end
 	lastId, lastVolume = id, volume
 	apply(id, volume)
+	muffle()
+end
+
+function Ambience.Room(at: Room?)
+	room = at
+	if started then
+		local ok, err = pcall(function()
+			step()
+			muffle() -- o mesmo som da zona, agora abafado (ou o contrário)
+		end)
+		if not ok then
+			warn("[Ambience]", err)
+		end
+	end
 end
 
 function Ambience.Start()

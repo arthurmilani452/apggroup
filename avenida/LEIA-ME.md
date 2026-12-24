@@ -3,11 +3,11 @@
 Arquivo para abrir no Roblox Studio: **`avenida/place/AvenidaDoAssalto.rbxlx`**
 
 ## Como o jogo funciona
-- **Base:** cada jogador nasce no próprio terreno (7 terrenos), com cofre, farm, casa e portão. O cofre enche sozinho; segure E nele para recolher.
+- **Base:** cada jogador nasce no próprio terreno (7 terrenos), com farm, casa e portão. A porta da casa fica fechada: aperte ENTRAR nela para ir ao salão, onde está o cofre. Ele enche sozinho; segure E nele para recolher.
 - **Avenida:** a praça leva a 5 zonas, cada uma com luz própria e estabelecimentos (Pastelaria, Quiosque, Posto, Eletrônicos, Joalheria). Cada zona tem também uma lojinha, mais rápida e que paga menos (Padaria, Sorveteria, Brinquedos, Arcade, Relojoaria).
 - **Assalto:** segure E no caixa da loja. Toca o alarme, os seguranças correm atrás de você. Leve o malote para a base e ganhe dinheiro e itens.
 - **Malote:** dá para derrubar e roubar de quem carrega. Caído no chão, some em 20 s.
-- **Invasão:** decodificadores abrem a porta de outra base e dão 40% do cofre (o segundo invasor pega 40% do que sobrou). Depois a base fica protegida por 3 min.
+- **Invasão:** decodificadores destrancam a porta de outra base; INVADIR leva para o salão, e o roubo dá 40% do cofre (o segundo invasor pega 40% do que sobrou). Depois a base fica protegida por 3 min.
 - **Ferro-Velho:** balcão da praça para comprar armas (Soco, Chinelo, Taco de Madeira, Pé de Cabra, Estilingue, Taco de Alumínio, Pistola), pistões e decodificadores.
 - **Combate:** sem sangue. Fôlego zero deixa o alvo tonto por 3 s. Na praça só leva dano quem carrega malote.
 - **Progresso salvo:** dinheiro, base, armas, tutorial (DataStore). **Idiomas:** português e inglês, automático.
@@ -129,20 +129,20 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 
 **17. Porta e decodificador**
 - Faça: B e C seguram E na porta de A por 1 s cada. Teste afastar-se mais de 10 studs com o decodificador trabalhando.
-- Deve: cada um gasta 1 Comum (o contador do HUD cai) e A recebe o alarme (faixa vermelha) já no primeiro decodificador. Afastar mais de 10 studs ou ser nocauteado perde o decodificador ("Decodificador perdido!"). Com os dois perto, em 1,5 s os pontos somam 2/2, as travas (hastes cromadas que atravessam a porta) recolhem para dentro dos cilindros à esquerda, a porta gira para dentro com a maçaneta e as almofadas junto e fica sem colisão por 25 s.
-- Se falhar: diga se a porta gira de um jeito feio ou atravessa a parede, se a maçaneta ou as almofadas ficam paradas no ar (devem girar soldadas na porta), se alguma haste fica atravessando o vão depois de abrir, e como ficam os pistões e o portão com e sem modelos 3D (veja Models3D abaixo).
+- Deve: cada um gasta 1 Comum (o contador do HUD cai) e A recebe o alarme (faixa vermelha) já no primeiro decodificador. Afastar mais de 10 studs ou ser nocauteado perde o decodificador ("Decodificador perdido!"). Com os dois perto, em 1,5 s os pontos somam 2/2, as travas (hastes cromadas que atravessam a porta) recolhem para dentro dos cilindros à esquerda e, por 25 s, o INVADIR aparece no lugar do decodificador. A porta continua fechada e sólida: quem aperta é levado para o salão da casa.
+- Se falhar: diga se dá para atravessar a porta, se o ENTRAR (dono) ou o INVADIR (os outros) não aparece ou aparece para a pessoa errada, se alguma haste fica atravessando o vão depois de destrancar, e como ficam os pistões e o portão com e sem modelos 3D (veja Models3D abaixo).
 
 **18. Cofre durante a invasão**
-- Faça: com a porta aberta, A segura E no cofre; depois B segura E no cofre por 3 s; depois C; depois B tenta de novo.
+- Faça: com a porta destrancada, A entra (ENTRAR), B e C também (INVADIR). No salão, A segura E no cofre; depois B segura E no cofre por 3 s; depois C; depois B tenta de novo.
 - Deve: A vê "O cofre está trancado durante o alarme!". B sai com o malote de 40% (o cofre e a placa caem na hora) e A recebe "B roubou $X"; C pega 40% do que sobrou; B de novo vê "Você já pegou um malote nesta abertura".
 
 **19. Porta fecha e proteção**
-- Faça: espere a porta fechar com alguém dentro da casa; tente invadir A de novo.
-- Deve: as travas voltam a atravessar a porta; quem ficou dentro sai pela frente da porta (não fica preso); o alarme desliga; A fica 3 min protegido (a placa mostra o tempo): o portão não toma dano e a porta recusa decodificador ("Base protegida!"). Comprar um pistão, cercado ou casa no meio da invasão mantém os prompts (sem duplicar), o portão aberto, a porta aberta e os pistões recuados.
+- Faça: espere o tempo acabar com alguém dentro do salão; tente invadir A de novo.
+- Deve: as travas voltam a atravessar a porta; quem ficou dentro volta para a frente da porta, com o malote que tiver; A pode continuar lá dentro; o alarme desliga; A fica 3 min protegido (a placa mostra o tempo): o portão não toma dano e a porta recusa decodificador ("Base protegida!"). Comprar um pistão, cercado ou casa no meio da invasão mantém os prompts (sem duplicar), o portão aberto, a porta destrancada e os pistões recuados, e não tira ninguém do salão.
 
 **20. Casa sem pistão (segurança 0) e o dono foge**
 - Faça: (a) invada uma casa sem pistões e segure E no cofre; solte antes de 3 s; segure de novo em menos de 20 s; (b) com decodificador trabalhando e B e C dentro, A sai do jogo.
-- Deve (a): a porta fica aberta para todos; segurar E tranca o cofre de A só durante os 3 s (mais 1 s de folga) e liga o alarme; soltar antes destranca na hora e desliga o alarme, sem proteção; repetir em menos de 20 s não repete o alarme; o roubo completo deixa o cofre trancado 25 s e dá 3 min de proteção quando a porta fechar.
+- Deve (a): o INVADIR aparece para todos; segurar E tranca o cofre de A só durante os 3 s (mais 1 s de folga) e liga o alarme; soltar antes destranca na hora e desliga o alarme, sem proteção; repetir em menos de 20 s não repete o alarme; o roubo completo deixa o cofre trancado 25 s e dá 3 min de proteção quando a porta fechar.
 - Deve (b): B e C recebem "O dono fugiu! +$X" (o mesmo valor para cada um, 40% do cofre, direto na carteira); quando A volta, o cofre está com 60%. Sair sem invasão não tira nada; um invasor que sai perde o decodificador e os pontos dele não contam; o dono que volta dentro dos 3 min continua protegido.
 
 **21. Escudo de novato** (opcional, para testar o escudo)
@@ -152,7 +152,7 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 ### G. Mundo, efeitos e visual
 **22. Luz e placas**
 - Faça: ande da praça até o fim da zona 5 e volte.
-- Deve: a luz muda em 1,5 s ao cruzar cada arco (1 sol, 2 praia clara, 3 deserto quente com mais névoa, 4 neon roxo com mais brilho, 5 dourado com raios de sol) e volta ao normal na praça e nas bases. As placas só aparecem de perto e não atravessam paredes: o nome do dono de longe (até 300 studs), o cartão "Cofre / Segurança / Protegida 2:31 ou Escudo de novato" a menos de 90 studs, em cada arco o nome da zona, o perigo e a arma recomendada, e "Reabre em 0:42" sobre o caixa só para quem acabou de assaltar.
+- Deve: a luz muda em 1,5 s ao cruzar cada arco (1 sol, 2 praia clara, 3 deserto quente com mais névoa, 4 neon roxo com mais brilho, 5 dourado com raios de sol) e volta ao normal na praça e nas bases. As placas só aparecem de perto e não atravessam paredes: o nome do dono de longe (até 300 studs), o cartão "Cofre / Segurança / Protegida 2:31 ou Escudo de novato" a menos de 90 studs, e "Reabre em 0:42" sobre o caixa só para quem acabou de assaltar.
 
 **23. Contornos**
 - Faça: olhe outros jogadores e seguranças, inclusive atrás de parede.
@@ -290,6 +290,15 @@ A esteira da base é o item 6b e os efeitos de segurar E (braços, gaveta, notas
 - Deve: nas lojas grandes, **Comum** no soco que estoura o vidro, **Raro** com o corte redondo no vidro, **Épico** trocando o item por um saco de areia e **Lendário** descendo pela corda; nas lojinhas, **Comum** saindo de fininho, **Raro** com o truque do pano mágico e **Épico** pescando o item com a vara. O item vai para a mão, ele mostra para a câmera e guarda nas costas. O vidro quebrado volta inteiro no fim, a loja escurece um pouco só na sua tela e a câmera nunca atravessa parede (se não couber, a cena passa com a câmera normal). A câmera de cinema aparece na primeira vez de cada jeito e depois a cada cinco.
 - Se falhar: diga a loja, a raridade e de que lado você estava; print se sobrar vidro, corda ou vara no lugar.
 
+**49d. Item dourado e item arco-íris** (computador e celular; ainda não publicado)
+- Faça: ande pela avenida até ver um boneco inflável gigante em cima de uma loja (nascem um ou dois dourados no mapa todo a cada virada de 5 minutos; um arco-íris a cada 20 minutos, mais ou menos, com aviso para todos). Entre, pegue o item, corra para casa e entregue. Repita deixando a polícia te pegar no caminho.
+- Deve: o item da vitrine é o mesmo modelo, todo dourado com um brilho passando, ou com as cores do arco-íris subindo por ele; ele continua assim na cena do roubo e nas costas (um pouco maior que o normal). Na calçada, um cavalete com cartaz escrito à mão diz o nome dele. Quando alguém pega, o boneco se solta e sai voando até murchar, e o cartaz leva o carimbo "JÁ ERA!"; os dois somem em 9 segundos. O cartão da entrega mostra "Coxinha de ouro" ou "Coxinha arco-íris" e paga 2,5 ou 6 vezes o preço. Pego pela polícia na mesma rodada, o item volta para a vitrine com o mesmo acabamento e o boneco enche de novo. Na rodada seguinte tudo volta à cor normal.
+
+**49e. Clima maluco** (computador e celular; ainda não publicado)
+- Faça: fique no servidor meia hora. O clima vem de 10 em 10 minutos e dura 2: apagão, neblina de pastel ou chuva de dinheiro. No apagão, passe na frente de uma loja com câmera (Eletrônicos) e pelos lasers da Joalheria. Na neblina, roube e deixe a polícia te perseguir. Na chuva, passe por cima das notas do chão.
+- Deve: o reloginho do canto mostra "Clima maluco em" no último minuto e uma frase avisa 12 segundos antes. **Apagão:** a rua apaga por quarteirões, de longe até perto; câmera e laser ficam apagados; tem uma vela numa garrafa perto da porta das lojas e cada ladrão anda com a lanterna do celular; no fim a luz volta e nenhum letreiro fica apagado. **Neblina:** a rua fica dourada, sai fumaça do telhado da Pastelaria, caem pastéis queimados e a polícia te perde mais rápido. **Chuva:** o helicóptero passa com o saco rasgado e caem notas para você pegar 6 vezes; as notinhas que voam em volta do saco são enfeite. Quando você troca de zona, ele pula o arco sem encostar. No fim, tudo volta igual.
+- Se falhar: diga qual clima, a loja mais perto e o que não voltou ao normal; print do letreiro ou da luz. Se no apagão ficar escuro demais para jogar no sol, diga também.
+
 **50. Alarme de dia e de noite**
 - Faça: dispare o alarme de uma loja (segure E no caixa) durante o dia e de novo à noite (espere a noite ou mude a hora no Studio).
 - Deve: farol vermelho girando no telhado, luzes de dentro vermelhas (e de volta à cor delas no fim) e a borda da tela pulsando em vermelho para quem está dentro. À noite o vermelho aparece forte; de dia ele é mais fraco (as luzes de dentro são recoloridas, não ganham luz nova).
@@ -333,7 +342,7 @@ Aqui não há polícia na zona 1 (tutorial), na praça nem nas bases. O jogo rod
 
 **57. A viatura piscando, de dia e de noite**
 - Faça: vá ao posto policial de cada zona de 2 a 5 (uma viatura parada na rua, junto da calçada) de dia e de novo à noite (espere a noite ou mude a hora no Studio).
-- Deve: o giroflex do teto alterna vermelho e azul a cada meio segundo, e todos os jogadores veem o mesmo momento; de noite a luz da cor pinta a rua perto da viatura, de dia o brilho é mais fraco. Nenhuma viatura na zona 1 nem na praça.
+- Deve: o giroflex do teto alterna vermelho e azul a cada meio segundo, e todos os jogadores veem o mesmo momento; de noite a luz da cor pinta a rua perto da viatura, de dia o brilho é mais fraco. Nenhuma viatura na zona 1 nem na praça. Do lado dela, o seu boneco bate mais ou menos na altura do teto.
 
 **58. Fardas novas**
 - Faça: vá ao Posto (zona 3) e depois aos Eletrônicos (zona 4), à Joalheria (zona 5), à Pastelaria (zona 1) e ao Quiosque (zona 2) e olhe cada segurança de perto; olhe também os policiais da patrulha.
@@ -357,6 +366,25 @@ Aqui não há polícia na zona 1 (tutorial), na praça nem nas bases. O jogo rod
   - Policial empurrando a porta da loja: com o alarme de uma loja ligado, pegue o caixa (ou um item) e corra para dentro da loja com a porta de vidro da frente fechada, com o policial atrás de você. Ele deve parar e empurrar a porta até abrir, em vez de ficar parado diante dela; só faz isso enquanto o alarme dessa loja está tocando.
 - Se falhar: diga a zona, o que o policial fez e o que era para fazer.
 
+**61a. O bote do policial** (as conferências automáticas provam as contas e as regras; o voo de verdade só se vê jogando)
+- Faça: com o malote, corra na frente de um policial. Quando ele apitar e aparecer o "!", vire para o lado; na vez seguinte, pule; na outra, siga reto.
+- Deve: ele agacha por menos de meio segundo e se joga em linha reta. Virando ou pulando, ele cai de cara e fica uns 2 segundos no chão; se foi por pouco, aparece "QUASE!" e você ganha um arranque curto. Seguindo reto, você tropeça por um instante e continua com o malote e com o mesmo fôlego.
+- Se falhar: diga a zona, se dava tempo de desviar no celular e onde ele caiu.
+
+**61b. O cerco e a viatura**
+- Faça: numa zona de 3 a 5, fuja de dois policiais ao mesmo tempo. Depois aguente uma perseguição de mais de 12 segundos; repita com um item Épico ou Lendário nas costas.
+- Deve: um corre atrás de você e o outro vai para a frente, de braços abertos. A viatura do posto liga a sirene, atravessa a rua longe de você, fica uns 10 segundos e volta para a vaga. Sempre dá para passar pela calçada ou por cima do capô. Ela nunca empurra nem atropela ninguém.
+- Se falhar: diga a zona e onde a viatura parou.
+
+**61c. A tela da perseguição, no celular**
+- Faça: deixe um policial chegar perto por trás e depois despiste. Repita com "menos movimento" e com "gráficos baixos".
+- Deve: a beirada bate em azul de um lado e vermelho do outro, mais depressa quanto mais perto ele está. Uma sirene pequena com seta aponta o lado dele, só quando ele está fora da tela. Nada cobre os botões, o dinheiro ou a rota. Despistou, tudo some em meio segundo. Com "menos movimento" a beirada fica parada e a câmera não mexe; com "gráficos baixos" ela fica mais fraca.
+- Se falhar: mande uma foto da tela e diga o aparelho.
+
+**61d. A turma da patrulha**
+- Faça: passe pelas zonas 2 a 5 e olhe cada policial. Deixe um desistir de você.
+- Deve: zona 2, o Soldado Novato (plaquinha APRENDIZ nas costas); zona 3, o Sargento Coxinha (barriga e coxinha na mão) e a Cabo Magrela (alta e fina); zona 4, a Cabo Lurdinha (óculos e chinelo na mão) e o Tenente Bigode; zona 5, o Tenente Bigode e o Sargento Coxinha. Falam em balõezinhos curtos, no idioma de cada jogador. Quem desiste para com as mãos no joelho, bufando.
+
 ### L. Mapa mais bem acabado (fase 3, parte E)
 Aqui o que mudou é só o que se vê: nada de regra nova de jogo. As fotos das folhas 45 a 50 (`avenida/art/fase3`) são da prévia 3D; a luz do Studio é um pouco diferente. Confira cada item de dia e de noite.
 
@@ -377,9 +405,9 @@ Aqui o que mudou é só o que se vê: nada de regra nova de jogo. As fotos das f
 - Faça: ande pelo Deserto longe da avenida, olhe o Quiosque e ande até a praça para ver o ponto de nascer (o disco fica do lado do chafariz que dá para a avenida). Quem entra no jogo vai direto para a própria base, então quase nunca nasce em cima do disco: vá até ele a pé e pise nele.
 - Deve: ossadas, placas velhas e postes tortos na areia (na placa e no poste só o pé bate); no ponto de nascer, um disco redondo com uma estrela dourada, rente ao chão: em cima dele os pés não afundam e ninguém esbarra nele; o telhado do Quiosque em fileiras de palha.
 
-**66. O portal NOVAS ZONAS e as zonas 6 a 8 (folha 49)**
+**66. O tapume NOVAS ZONAS e as zonas 6 a 8**
 - Faça: vá ao fim da zona 5 e olhe a barreira; depois olhe as zonas 6, 7 e 8 por cima dela (câmera livre no Studio).
-- Deve: um arco amarelo com lâmpadas coloridas e o letreiro NOVAS ZONAS (NEW ZONES em inglês), com a placa EM BREVE e as três artes atrás. Ninguém passa pela barreira nem pelo arco, e os pilares ficam logo depois da borda de fora da calçada (a 25 studs do meio da avenida), longe da pista dos pedestres. Atrás: praças com árvores, canteiros, tocos, pedras, poças de lava no Vulcão e cerca de obra na frente dos prédios em obra. Nenhuma loja, item, porta ou polícia lá.
+- Deve: um tapume de portas e tábuas velhas entre dois andaimes, com NOVAS ZONAS (NEW ZONES em inglês) em letras laranja e amarelas, um tatu mascarado com um cone na cabeça, a tábua "EM BREVE (SE O PEDREIRO VIER)" e a plaquinha "FUI TOMAR CAFÉ. VOLTO JÁ!"; as três artes ficam embaixo. Ninguém passa pela barreira, e os andaimes ficam logo depois da borda de fora da calçada (a 25 studs do meio da avenida), longe da pista dos pedestres. Atrás: praças com árvores, canteiros, tocos, pedras, poças de lava no Vulcão e cerca de obra na frente dos prédios em obra. Nenhuma loja, item, porta ou polícia lá.
 
 **67. Se um modelo não carregar**
 - Faça: com o jogo no Studio sem internet para o Roblox (ou com um id de modelo apagado no `Config.Models`), olhe os itens 62 a 66.
@@ -531,6 +559,37 @@ Ainda não publicado. O cartão só aparece a partir de 7 de janeiro (`Config.Na
 - Deve: o cartão abre uma vez por dia, com os dias pegos carimbados de vermelho e o de hoje em verde. Os dois jeitos de fechar pagam o prêmio. Pular um dia não apaga os carimbos.
 - Se falhar: diga o dia do cartão e o que ele mostrou.
 
+### S. As cenas curtas
+
+Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com "Menos movimento" as cenas ficam paradas ou nem aparecem.
+
+**88. Melhorar a base**
+- Faça: dentro do terreno, compre um nível da máquina, um da casa, um da cerca e uma esteira nova. Compre outro nível de cada uma. Toque em PULAR numa das cenas.
+- Deve: quando o painel fecha, a peça antiga treme e some num puf, e a nova cai do alto, amassa como borracha e solta notas e luz. Na primeira vez de cada coisa e nos níveis grandes a câmera vai até lá; nas outras você continua andando. PULAR devolve a câmera na hora.
+- Se falhar: diga o que comprou e se alguma peça ficou solta no ar, torta ou invisível.
+
+**89. A foto da delegacia e a câmera de segurança (2 jogadores)**
+- Faça: roube uma loja e deixe o policial ou o segurança derrubar você com o malote. Depois, longe da sua base, peça para o outro jogador abrir o seu cofre.
+- Deve: no chão, a tela dá um clarão e mostra a sua ficha, com o seu boneco segurando o papelão com o crime e o prejuízo; um toque tira, e outra só sai depois de 4 minutos. Quando abrem o seu cofre, uma TV velha aparece no canto por 3 segundos com o boneco do ladrão enchendo os braços. O ladrão vê a porta do cofre abrir e a luz bater nele.
+- Se falhar: mande uma foto da tela e diga qual era o aparelho.
+
+**90. O povo, o boneco parado e as entregas**
+- Faça: acione o alarme de uma loja e olhe em volta. Fique parado uns 10 segundos na rua; entre numa loja sem roubar; corra até acabar o fôlego; pule de um lugar alto. Entregue um malote pequeno e um grande. Entre numa zona pela primeira vez.
+- Deve: o atendente levanta as mãos atrás do balcão, quem está na calçada corre de braço para cima e o cachorro late (na Pastelaria, quem corre é o pasteleiro). Parado, o boneco conta notas, joga moeda ou olha para os lados; na loja anda na ponta dos pés; sem fôlego põe as mãos no joelho; na queda dá uma cambalhota. A festa da entrega cresce com o valor: soco no ar, chuva de notas, escorregão de joelho e dancinha do chinelo. O nome da zona aparece grande por 2 segundos.
+- Se falhar: diga o que você estava fazendo; bater, carregar malote, andar de skate ou treinar na esteira tem que parar a animação na hora.
+
+### S. Os letreiros das lojas grandes
+
+**88. O nome de longe**
+- Faça: corra da praça até o fim da zona 5 e volte, de dia e de noite. Olhe o telhado das cinco lojas grandes: Pastel & Cia, Quiosque Maré, Posto Estrada, Eletro Zap e Joalheria Estrela. Troque o idioma nos Ajustes.
+- Deve: dá para saber a loja pela forma, sem ler: o pastel mordido com o pombo puxando o queijo; a prancha mordida com o tubarão levando o guarda-sol; a bomba antiga com o jegue bebendo da mangueira, atrás do cartaz "FIADO SÓ AMANHÃ"; o gato tomando choque no poste, com o benjamim cheio de tomadas; o anel gigante com o papagaio de colar. O nome aparece inteiro, sem telhado, árvore ou enfeite na frente. O bicho balança de leve, as luzinhas correm e a pedra do anel gira. De noite só o nome e as luzes acendem (no Eletro Zap, onde é sempre fim de tarde, ficam acesos o tempo todo). Em inglês, o nome e o cartaz do jegue mudam de língua.
+- Se falhar: diga a loja, de onde você estava olhando e a hora do jogo. Se apareceu uma tábua lisa com o nome escrito, o modelo 3D não carregou.
+
+**89. Com menos movimento**
+- Faça: ligue "menos movimento" nos Ajustes e olhe os cinco letreiros.
+- Deve: os bichos e a pedra ficam parados, e todas as luzinhas ficam acesas.
+- Se falhar: diga a loja e o que continuou se mexendo.
+
 ## Modelos 3D, efeitos, sons e animações (opcionais)
 O jogo já vem com tudo montado com peças. Para trocar por algo melhor:
 - **`ReplicatedStorage > Models3D`:** um Model com o nome exato troca a peça (uma MeshPart sozinha também serve para as peças do terreno e para as armas; o `Malote`, a `Caixa` e os seguranças precisam ser um Model). Nomes: `Casa1` a `Casa4`, `Cerca1` a `Cerca3`, `Farm`, `Cofre`, `Porta` (a porta da casa), `TravaFerro`, `TravaAco`, `TravaBlindado` e `TravaVazia` (as travas da porta, uma por vaga de pistão), `Malote`, o id de cada arma (`Soco`, `Chinelo`, `TacoMadeira`, `PeDeCabra`, `Estilingue`, `TacoAluminio`, `Pistola`) e o tipo de cada segurança (`Pasteleiro`, `SalvaVidas`, `Posto`, `Eletronicos`, `Joalheria`; o modelo de segurança precisa de `HumanoidRootPart` e troca o personagem R15 de uniforme inteiro; só anda animado se for um R15 com `Humanoid > Animator`) e `Caixa` (a caixa registradora das lojas). Scripts que vierem junto são ignorados. Gere o modelo no gerador de 3D do Studio ou importe `.glb`/`.fbx` (os do Blender estão prontos: veja a seção abaixo).
@@ -588,10 +647,19 @@ Todos os números ficam em `ReplicatedStorage > Shared > Config`: renda, preços
 - Conferir as lojinhas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/smallshops_check.py` (nas cinco: o roubo do caixa até a entrega, que paga uma vez só, e a polícia; em algumas: os itens dos pedestais, o estoque acabando, a virada da rodada e as recusas: longe, antes do tempo, dois no mesmo caixa, com malote nas costas, nocauteado).
 - Conferir as portas trancadas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/hacker_check.py` (as três portas abertas de verdade pela tela, o aumento em um malote só, o erro, o alarme, trancar com gente dentro e os raios em volta das lojas; `--dump <arquivo.json>` guarda as telas nos seis tamanhos).
 - Conferir as telas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/screens_check.py` (Ferro-Velho, cartão da entrega, Base, Ajustes e opinião, com dublês no lugar do jogador, do toque e da compra). `--dump <arquivo.json>` grava as telas montadas, para desenhar um estudo fora do Roblox.
+- Conferir as telas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/screens_check.py` (Ferro-Velho, cartão da entrega, Base, Ajustes e opinião, com dublês no lugar do jogador, do toque e da compra). `--dump <arquivo.json>` grava as telas montadas, para desenhar um estudo fora do Roblox. `--telas` confere só a tela do jogo nos seis tamanhos, com o relógio das lojas e o do carro-forte.
+- Conferir o carro-forte num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/forte_check.py` (a volta inteira no mapa publicado, com três jogadores de mentira, dois batendo e um só olhando: o aviso, o caminho livre, a freada, os amassados, as notas de cada um pagas uma vez só, a coroa e a volta para casa). `--dump <arquivo.json>` grava as placas dele.
+- Conferir a loja de Robux num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/loja_check.py`. Roda a loja, a prova, a roda de danças, a oferta do lado e a festa da tela de verdade, com um boneco R15, sem comprar nada: primeiro como está hoje, depois com IDs de mentira que só existem no teste. `--dump <arquivo.json>` guarda as telas.
+- Abrir um item novo da loja de Robux: crie o passe (ou o produto) no Creator Hub com o preço aprovado e ponha o número em `Config.Store.Items.<Item>.Id`. Com 0, o item não existe para o jogador. O preço que a tela mostra é o que o Roblox responde.
 - Conferir o botão dos lugares (Assaltar, Pegar, Esconder...) num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/prompt_check.py`. Roda o `PromptUI` da tela de verdade com um dedo, um teclado e uma câmera de mentira e confere: o botão aparece e acompanha o lugar; segurar no teclado e no toque enche a volta; no toque só solta quando o mesmo dedo sobe, mesmo com o botão andando; o lugar que some, desliga ou o nocaute soltam; `Dock` leva para baixo e traz de volta sem soltar; e um erro devolve o botão do Roblox. O toque de verdade, num celular, continua na lista de teste à mão. Rode depois de mexer no `PromptUI`, no `PromptFilter` ou no `Config.UI.Prompt`.
 - Conferir os pedestres das calçadas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/pedestrians_check.py`. Roda o `Pedestrians` da tela de verdade com um jogador e uma câmera de mentira, as pistas do gerador (`Map.Walkways`) e os corpos do `PedestrianBodies`, e confere: sem os corpos em `Config.PedestrianLook.BodyWait` s, nenhum pedestre e nenhum aviso; com eles, `Config.Pedestrians.PerPlayer` bonecos sem colisão, consulta nem toque, cada um em cima de uma pista da zona da câmera, das vizinhas ou da praça, andando com a animação tocando; o alarme de uma loja faz quem está perto da porta correr para longe; "gráficos baixos" deixa `LowGfx` bonecos. Rode depois de mexer nos pedestres.
 - Conferir os bichinhos num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/critters_check.py`. Roda o `Critters` da tela de verdade com um jogador, uma câmera e uma lista de jogadores de mentira, os lugares do gerador (`Map.Critters`: os bandos de pombos da praça e os trechos de areia da Praia) e 12 pedestres de mentira, e confere: sem os modelos, bichinhos de blocos; quando os modelos chegam, viram o Pombo, o Caranguejo, o Cachorro e o Gato do `Config.Models`; nada colide, entra em consulta ou toca; os pombos bicam no lugar deles, voam quando um jogador chega a 8 studs (batendo as asas) e pousam de novo depois; os caranguejos andam de lado dentro da areia; 1 em cada 4 pedestres anda com o bicho certo, ao lado dele (a `Config.Critters.Pets.Side` de lado, no máximo 0,8 na frente), que vai junto com o dono; "gráficos baixos" deixa metade dos pombos. Rode depois de mexer nos bichinhos.
+- Conferir a porta da casa e as travas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/porta_check.py`. Um ladrão de mentira encaixa os decodificadores com o `Invasion` de verdade e o teste acompanha o `DoorFX` quadro a quadro: a trava da vez treme com a luz piscando, solta com vapor e som, as outras esperam, a porta só abre depois da última, e no fim tudo volta ao lugar. É a porta que gira, com `Config.Home.On = false`.
+- Conferir a casa por dentro num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/casa_check.py`. Roda os terrenos, a economia, o malote, o combate, a invasão e a casa de verdade com jogadores de mentira: a porta fechada e sólida, entrar, andar até o cofre, recolher, comprar a casa nova lá dentro, sair; a invasão do decodificador à entrega; o tempo que acaba, o desmaio, o malote no chão, o dono que sai do jogo, o dono novo e quem renasce, cai ou aparece onde não devia. Com `--antes`, confere que `Config.Home.On = false` volta à casa de antes.
+- Conferir a entrada da casa e o salão na tela num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/casa_cena_check.py`. Roda o `HomeScene` e o `HomeInside` de verdade com um boneco R15 e um servidor de mentira que leva e avisa, e confere quadro a quadro: a chave, a porta, o corpo, a câmera, a passagem na hora do teleporte, o voo da primeira vez, o nome do lugar, a luz de cada mundo indo e voltando, o cofre, as pilhas, os troféus, a invasão, o que dá errado (sem resposta, aviso perdido, queda no meio), o vizinho entrando e o caminho da câmera nas quatro casas. `--dump <arquivo.json>` guarda tudo. Não mostra como fica na tela: para isso há a prévia, `python3 avenida/tools/preview/casa.py` (fotos e filme de estudo).
+- Conferir a rua de cada zona, a noite, as lixeiras e os carros parados num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/rua_check.py`. Roda o `NightLights`, o `ZoneLight` e o `Weather` da tela com um jogador e uma câmera de mentira e as peças do gerador, e confere: as poças de luz acendem de noite e ficam com gráficos baixos, cada imagem embaixo do poste dela, as letras das lojinhas, os vagalumes só no Bairro e só de noite, a lua e as estrelas aceitas pelo Roblox, e a lixeira e os quatro carros, com os modelos enviados, na altura certa e dentro da colisão. Não mostra como a luz aparece na tela.
 - Conferir a porta da casa e as travas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/porta_check.py`. Um ladrão de mentira encaixa os decodificadores com o `Invasion` de verdade e o teste acompanha o `DoorFX` quadro a quadro: a trava da vez treme com a luz piscando, solta com vapor e som, as outras esperam, a porta só abre depois da última, e no fim tudo volta ao lugar.
+- Conferir os letreiros das lojas grandes num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/letreiros_check.py`. Põe as cinco âncoras do gerador e um modelo de mentira com as peças do `out/models.json` no lugar certo, e liga o `Swaps`, o `WorldSigns`, o `NightLights` e o `WorldLife` de verdade: a tábua com o nome enquanto o modelo não chega, a troca, o nome no idioma da pessoa, o que acende à noite, o balanço e o giro em volta do ponto certo, as luzinhas correndo e tudo parado com menos movimento.
 - Conferir os modelos 3D num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/models_check.py`. Carrega cada ID de `Config.Models` e confere: o tamanho e os eixos batem com o Blender (`out/models.json`; modelo deitado ou virado falha), o `Models.Init` de verdade põe todos em `Models3D` sem scripts, cada peça pintada pela cor do nome, o cofre e o malote no tamanho das peças que trocam, e cada arma do `WeaponBuilder` com o modelo 3D na mão, no tamanho dela. Rode depois de enviar ou refazer um modelo.
 - Conferir o jogo inteiro num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/game_check.py`. Põe os ModuleScripts de `avenida/src` (Shared e Game) no lugar publicado, liga os sistemas como o `Main` (na mesma ordem, cada `Init` num `pcall`) e confere: nenhum erro nem aviso no Output, os 10 remotes, um segurança por posto, o chão de terreno, os nomes do mapa que o código procura (o que falta só no lugar publicado, que é antigo, mas existe no `.rbxlx` gerado agora vira aviso), o `PlotBuilder` em todos os terrenos, a entrada e a saída de um jogador falso (cofre, placa, portão, `Snapshot`), um segurança nocauteado e de pé de novo, o alarme e os lasers de uma loja, o nocaute no ar descendo até o chão, os objetos do mapa trocados pelos modelos 3D (a linha "trocas", logo abaixo) e os specs puros de `avenida/tests` rodando dentro do Roblox. Sem jogadores de verdade: o que precisa de clique ou de `FireClient` continua na lista de teste do Studio. Rode antes de publicar.
   - A linha "trocas" confere que todo objeto trocável do mapa (uma âncora: o Model com o atributo `Model3D`) que tem modelo enviado virou o modelo 3D pelo `Swaps`, e que você não atravessa o que vê nem bate no que não vê. Ela FALHA quando:

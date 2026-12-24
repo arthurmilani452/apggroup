@@ -31,7 +31,7 @@ local R = Config.Route
 local K = R.Chevron
 local player = Players.LocalPlayer
 local doors = RouteRules.AllDoors()
-local veiled = false
+local veiled, indoors = false, false
 
 ---------------------------------------------------------------------
 -- Onde fica cada alvo
@@ -89,6 +89,11 @@ end
 
 function Wayfinder.Veil(on: boolean)
 	veiled = on
+end
+
+-- dentro da casa (HomeInside): lá não há para onde apontar. À parte do Veil, que a cena do roubo liga e desliga
+function Wayfinder.Indoors(on: boolean)
+	indoors = on
 end
 
 function Wayfinder.new(name: string)
@@ -166,7 +171,7 @@ function Wayfinder:pathTo(root: BasePart, goal: Attachment): { RouteRules.Point 
 end
 
 function Wayfinder:Show(root: BasePart, goal: Attachment, x: { Color: { number }, Icon: string, Arrive: number, Arrows: boolean })
-	if veiled then
+	if veiled or indoors then
 		self:Hide()
 		return
 	end
