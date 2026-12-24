@@ -196,27 +196,95 @@ def _yaw(degrees):
 
 def test_treadmill_anchor_in_every_base(tmp_path):
     """A âncora Treadmill (onde o PlotBuilder monta a esteira) fica igual em todo terreno, no lugar, no giro e na altura do Config (o At,
-    o Yaw e o Up, que valem sem a âncora): do lado de fora do muro, em cima do palco, com o painel (o -X dela) para a praça."""
+    o Yaw e o Up, que valem sem a âncora): do lado de fora do muro, em cima do palco. Quem corre olha RETO para o centro da praça (0, 0), onde
+    ficam a fonte e a árvore de Natal: no mundo, menos de 1 grau entre o -X da âncora e a direção do centro, nas sete bases."""
     data = _layout()
     look, S = data["look"]["Treadmill"], bases.STAGE
-    assert (tuple(look["At"]), look["Yaw"], look["Up"]) == (bases.TREADMILL, S["yaw"], S["top"])
+    assert (tuple(look["At"]), look["Up"]) == (bases.TREADMILL, S["top"])
+    assert look["Yaw"] == pytest.approx(S["yaw"], abs=0.05)  # as duas contas (o gerador e o Config) dão o mesmo giro
     for i, plot in _plots(tmp_path).items():
         anchors = _kids(_kids(plot)["Anchors"])
         assert "Treadmill" in anchors, i
         cf = _prop(anchors["Treadmill"], "CFrame")
-        assert tuple(float(cf.find(c).text) for c in "XYZ") == (bases.TREADMILL[0], S["top"], bases.TREADMILL[1]), i
+        x, y, z = (float(cf.find(c).text) for c in "XYZ")
         turn = [float(cf.find(f"R{r}{c}").text) for r in range(3) for c in range(3)]
+        ux, uz, wx, wz = _axes(i)  # os eixos do terreno no mundo: o u e o w
+        ox, oz = _origin(i)
+        px, pz = ox + ux * x + wx * z, oz + uz * x + wz * z
+        assert (x, y, z) == (bases.TREADMILL[0], S["top"], bases.TREADMILL[1]), i
         assert turn == pytest.approx(_yaw(S["yaw"]), abs=1e-4), (i, turn)
-    ahead = (-math.cos(math.radians(S["yaw"])), math.sin(math.radians(S["yaw"])))  # para onde o painel e quem corre olham, em (u, w)
-    assert ahead[1] > 0.8  # a praça
-    # o caminho fica no -u: de quem vem andando por ele, a frente aparece de lado (30 graus ou mais), senão o enfeite tapa quem corre
-    for w in (70, 85, 100):
-        to = (-S["at"][0], w - S["at"][1])
-        assert math.degrees(math.acos((to[0] * ahead[0] + to[1] * ahead[1]) / math.hypot(*to))) > 30, w
+        fu, fw = -turn[0], -turn[6]  # o -X da âncora no frame do terreno, e no mundo
+        fx, fz = fu * ux + fw * wx, fu * uz + fw * wz
+        off = math.degrees(math.acos(min(1, (fx * -px + fz * -pz) / (math.hypot(px, pz) * math.hypot(fx, fz)))))
+        assert off < 1, (i, off)
+    ahead = math.sin(math.radians(S["yaw"]))  # quanto do olhar vai para longe do muro
     # a câmera de quem corre (12,5 studs atrás dele) não encosta no muro da frente
-    assert (bases.TREADMILL[1] - common.MAP["PlotDepth"] / 2 - 0.5) / ahead[1] > 12.5 + 1
+    assert (bases.TREADMILL[1] - common.MAP["PlotDepth"] / 2 - 0.5) / ahead > 12.5 + 4
     farm = data["anchors"]["Farm"]
     assert (farm[0], farm[2]) == bases.MINT
+
+
+def _origin(i):
+    """o meio do terreno i no mundo (x, z)"""
+    a = math.radians(common.MAP["PlotAngles"][i - 1])
+    return common.MAP["PlotRadius"] * math.cos(a), common.MAP["PlotRadius"] * math.sin(a)
+
+
+def _axes(i):
+    """os eixos u (para o lado) e w (para a praça) do terreno i no mundo: (ux, uz, wx, wz)"""
+    a = math.radians(common.MAP["PlotAngles"][i - 1])
+    return -math.sin(a), math.cos(a), -math.cos(a), -math.sin(a)
+
+
+def _tall_things(ws, knee):
+    """Tudo o que se vê e passa do joelho no mapa: (nome, os cantos no mundo). Uma âncora com modelo do Blender vale a caixa do modelo
+    (models.json); peça invisível (região, parede do mapa) não tapa nada."""
+    with open(MODELS_JSON, encoding="utf-8") as f:
+        sizes = {r["name"]: (r["min"], r["max"]) for r in json.load(f)}
+    out, todo = [], [ws]
+    while todo:
+        item = todo.pop()
+        name = _attrs(item).get("Model3D") if item.get("class") == "Model" else None
+        if name in sizes and "Anchor" in _kids(item):
+            p, r = _cf(_kids(item)["Anchor"])
+            scale = _attrs(item).get("Model3DScale", 1)
+            scale = scale if isinstance(scale, (tuple, list)) else (scale,) * 3
+            lo, hi = sizes[name]
+            box = [[(lo, hi)[pick >> k & 1][k] for k in range(3)] for pick in range(8)]
+            if name == "PosteJardim":  # o poste é redondo: em pé, um círculo com a largura da caixa
+                box = [[hi[0] * math.cos(n * math.pi / 8), y, hi[0] * math.sin(n * math.pi / 8)] for n in range(16) for y in (lo[1], hi[1])]
+            corners = []
+            for spot in box:
+                v = [spot[k] * scale[k] for k in range(3)]
+                corners.append(tuple(p[row] + sum(r[row * 3 + k] * v[k] for k in range(3)) for row in range(3)))
+        elif item.get("class") in PART_CLASSES:
+            alpha = _prop(item, "Transparency")
+            if alpha is not None and float(alpha.text) >= 1:
+                continue
+            name, corners = _name(item), _corners(item)
+        else:
+            todo += item.findall("Item")
+            continue
+        if max(c[1] for c in corners) > knee:
+            out.append((name, corners))
+    return out
+
+
+def test_nothing_tall_between_the_stage_and_the_plaza(tmp_path):
+    """Quem corre vê a fonte e a árvore: nas sete bases, um corredor de 4 studs do palco até a beira da praça, na linha do centro, sem nada
+    mais alto que o joelho (poste, banco, árvore, arbusto, toco, tufo alto); as florzinhas podem ficar."""
+    S = bases.STAGE
+    assert S["sight"] == 2.0  # a meia largura do corredor
+    things = [(name, _hull([(round(x, 4), round(z, 4)) for x, _, z in corners])) for name, corners in _tall_things(_ws(tmp_path), 1.9)
+              if name != "PalcoEsteira"]  # os próprios palcos ficam de fora (o vizinho mais perto está a mais de 60 studs)
+    for i in range(1, 8):
+        (ox, oz), (ux, uz, wx, wz) = _origin(i), _axes(i)
+        sx, sz = ox + ux * S["at"][0] + wx * S["at"][1], oz + uz * S["at"][0] + wz * S["at"][1]
+        far = math.hypot(sx, sz)
+        a, b = ((sx * k, sz * k) for k in (1 - S["radius"] / far, common.MAP["PlazaRadius"] / far))
+        gaps = sorted((_seg_polygon(poly, a, b), name) for name, poly in things if len(poly) > 2)
+        assert gaps[0][0] >= S["sight"], (i, gaps[:4])
+        assert gaps[0][0] < 6, (i, gaps[0])  # a conta passou pelo gramado: o poste do caminho fica logo do lado
 
 
 def test_treadmill_fits_the_stage():
@@ -327,14 +395,16 @@ def test_stage_model():
     ahead = (-math.cos(math.radians(S["yaw"])), math.sin(math.radians(S["yaw"])))
     mean = [sum(v) / len(red) for v in ((c.x for c in red), (c.z for c in red))]
     assert (mean[0] * ahead[0] + mean[1] * ahead[1]) / math.hypot(*mean) > 0.99
-    step, front = 360 / S["spots"], 180 - S["yaw"]
+    front, want = 180 - S["yaw"], sorted(side * deg for side in (-1, 1) for deg in S["spots"])
+    assert min(map(abs, want)) >= 50 and max(map(abs, want)) <= 130  # a frente (o bico da esteira) e a subida, atrás, ficam livres
     for label in ("Caixa", "Ouro", "Lampada"):
         around = {}
         for c in _verts(m, {label}):
-            turn = (math.degrees(math.atan2(c.z, c.x)) - front) / step
-            around.setdefault(math.floor(turn) % S["spots"], []).append(c)
-            assert abs(turn % 1 - 0.5) * step < 5, (label, turn)  # no meio da fatia dele: os vãos da frente e de trás ficam livres
-        assert len(around) == S["spots"], (label, sorted(around))
+            turn = (math.degrees(math.atan2(c.z, c.x)) - front + 180) % 360 - 180
+            spot = min(want, key=lambda deg: abs(deg - turn))
+            around.setdefault(spot, []).append(c)
+            assert abs(turn - spot) < 6, (label, turn)
+        assert sorted(around) == want, (label, sorted(around))
         for part in around.values():
             assert S["inner"] - 0.3 < min(math.hypot(c.x, c.z) for c in part) and max(math.hypot(c.x, c.z) for c in part) < S["radius"] + 0.4, label
 

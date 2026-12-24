@@ -1954,7 +1954,7 @@ def build_plot(i, ang):
     anchors = ghost(plot, "Anchors", x, TOP, z, 1, 0.2, 1, ry=ry)
     for name, (u, y, w) in dict(House=(0, 0, -14), Door=(0, 0, -2), Vault=(0, 1, -14), Farm=(bases.MINT[0], 0, bases.MINT[1]), Gate=(0, 0, 34), Sign=(0, 24, 2), Spawn=(0, 0, 24)).items():
         anchors.add(Inst("Attachment", name, CFrame=CF(u, y, w)))
-    # a esteira de velocidade fica do lado de fora, em cima do palco, com o lado enfeitado (o -X dela) virado para a praça (bases.STAGE)
+    # a esteira de velocidade fica do lado de fora, em cima do palco; quem corre (o -X dela) olha reto para o centro da praça (bases.STAGE)
     S = bases.STAGE
     anchors.add(Inst("Attachment", "Treadmill", CFrame=CF.angles(bases.TREADMILL[0], S["top"], bases.TREADMILL[1], 0, math.radians(S["yaw"]), 0)))
     return plot
@@ -1999,8 +1999,9 @@ def build_stage(L, ry, flag):
 
 
 def clear_stages(deco):
-    """Tira do gramado das bases o que o sorteio pôs embaixo dos palcos da esteira (bases.STAGE): flores, tufos, arbustos. O sorteio já
-    aconteceu, então o resto do mapa fica onde estava; as contas do build (BOXES, ANCHORS e os pedaços do gramado) acompanham."""
+    """Tira do gramado das bases o que o sorteio pôs embaixo dos palcos da esteira (bases.STAGE): flores, tufos, arbustos; e o que é alto
+    na linha de cada um até a praça (quem corre vê a fonte e a árvore). O sorteio já aconteceu, então o resto do mapa fica onde estava; as
+    contas do build (BOXES, ANCHORS e os pedaços do gramado) acompanham."""
     S = bases.STAGE
     spots = []
     for ang in MAP["PlotAngles"]:
@@ -2019,9 +2020,17 @@ def clear_stages(deco):
         for child in inst.children:
             forget(child)
 
-    for prop in [p for p in deco.children if p.cls == "Model" and p.name in ("Flowers", "Bush", "LawnTuft", "LawnStump", "Rock")]:
+    def in_sight(x, z, sx, sz):
+        """a distância de (x, z) até a linha reta do palco à beira da praça"""
+        d = math.hypot(sx, sz)
+        k = min(max(1 - (x * sx + z * sz) / d ** 2, 0), 1 - MAP["PlazaRadius"] / d)
+        return math.hypot(x - sx * (1 - k), z - sz * (1 - k))
+
+    tall = {"Bush": 1.6, "LawnTuft": 2.5, "LawnStump": 1.9, "Rock": 1.5}  # o raio de cada um
+    for prop in [p for p in deco.children if p.cls == "Model" and p.name in ("Flowers", *tall)]:
         x, z = small_shops._spot_of(prop)
-        if any(math.hypot(x - sx, z - sz) < S["radius"] + S["clear"] for sx, sz in spots):
+        if any(math.hypot(x - sx, z - sz) < S["radius"] + S["clear"]
+               or prop.name in tall and in_sight(x, z, sx, sz) < S["sight"] + tall[prop.name] for sx, sz in spots):
             forget(prop)
             deco.children.remove(prop)
     lawn.PIECES[:] = [(a, b) for a, b in lawn.PIECES if b > a]

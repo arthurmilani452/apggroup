@@ -534,10 +534,10 @@ LENS = lp.rgb(255, 247, 222)  # a lente do holofote: vidro claro de dia, acesa d
 PAPER = lp.rgb(250, 238, 206)
 
 
-def spot(m, deg, r, y):
+def spot(m, deg, r, y, look):
     """Um holofote do palco, em pé no aro, na direção `deg`: o pezinho e o garfo de ferro, a caixa escura, o aro dourado e a lente, que olha
-    para fora e um pouco para cima (de quem vem da praça ela aparece inteira, e a luz cai na grama em volta)."""
-    M = lp.place((0, 0, 0), (0, -deg, 0)) @ lp.place((r, y, 0))
+    para `look` e um pouco para cima (da praça ela aparece quase de frente, e a luz cai na grama em volta)."""
+    M = lp.place((r * math.cos(math.radians(deg)), y, r * math.sin(math.radians(deg))), (0, -look, 0))
     m.add("Ferro", STEEL_LIGHT, lp.shape_box, M @ lp.place((0, 0.06, 0)), size=(0.56, 0.12, 1.3))
     for side in (-1, 1):
         m.add("Ferro", STEEL_LIGHT, lp.shape_box, M @ lp.place((0, 0.44, 0.59 * side)), size=(0.26, 0.76, 0.1))
@@ -574,17 +574,19 @@ def palco():
     m.add("Marca", WHITE, shape_ticks, None, rows=ticks["white"], y=top + 0.04)
     m.add("MarcaAmarela", GOLD, shape_ticks, None, rows=ticks["gold"], y=top + 0.04)
     m.add("MarcaVermelha", RED, shape_ticks, None, rows=ticks["red"], y=top + 0.04)
-    # os holofotes: o bico da esteira passa entre dois deles, e quem sobe para correr entra entre os dois de trás
-    for k in range(S["spots"]):
-        spot(m, front + 360 / S["spots"] * (k + 0.5), (out - 0.34 + inner) / 2, step)
+    # os holofotes: dos dois lados, meio virados para a praça; a frente (o bico da esteira) e a subida, atrás, ficam livres
+    for side in (-1, 1):
+        for deg in S["spots"]:
+            spot(m, front + side * deg, (out + inner) / 2 - 0.05, step, front + side * (deg - 30))
     # o volante do cofre, no meio (a esteira fica em cima dele)
     m.add("Cromo", CHROME, shape_shell, None, "Metal", profile=[(2.75, top), (2.75, top + 0.14), (2.25, top + 0.14), (2.25, top)], segments=16)
     for k in range(5):
         M = lp.place((0, 0, 0), (0, 72 * k, 0))
         m.add("Cromo", CHROME, lp.shape_box, M @ lp.place((1.35, top + 0.06, 0)), "Metal", size=(2.0, 0.12, 0.34))
     m.add("Cromo", CHROME, shape_shell, None, "Metal", profile=[(0.72, top), (0.72, top + 0.2), (0, top + 0.28)], segments=10)
-    # a lajota que chega do caminho do portão (do lado -X do terreno), no vão entre dois holofotes
-    pad(m, "Piso", CREAM, -11.35, -2.3, 1.5, 4.4, 0.5, 0.16, thick=0.22, steps=2)
+    # as duas pedras que levam do caminho do portão (do lado -X do terreno) para a subida, atrás
+    for x, z in ((-11.3, -4.4), (-9.2, -6.9)):
+        round_pad(m, "Piso", CREAM, x, z, 1.05, 0.14, thick=0.2, segments=8)
     m.pivot()
     return m
 

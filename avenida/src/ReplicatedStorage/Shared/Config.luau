@@ -262,11 +262,11 @@ Config.PlotLook = {
 	-- corre no eixo X e o painel fica no -X (quem corre olha para o caminho do meio). Colidem a lona (Belt, onde se pisa) e o
 	-- painel (Console, com o Attachment SignPoint da placa da esteira); o resto é enfeite.
 	Treadmill = {
-		-- o lugar da esteira no terreno, do lado de fora do muro, em cima do palco virado para a praça (os mesmos números do builder/bases.py,
-		-- STAGE e TREADMILL): (x, z) no frame do terreno, o giro em graus e a altura do palco. Vale quando o mapa não tem a âncora Treadmill
-		At = { 15.55, 49.83 },
-		Yaw = 120,
+		-- o lugar da esteira no terreno, do lado de fora do muro, em cima do palco (os mesmos números do builder/bases.py, STAGE e
+		-- TREADMILL): (x, z) no frame do terreno e a altura do palco. Vale quando o mapa não tem a âncora Treadmill
+		At = { 17.4, 53.53 },
 		Up = 0.7,
+		Yaw = 0, -- o giro (graus) sai do lugar, logo abaixo da tabela: quem corre olha reto para o centro da praça
 		Belt = { X0 = -4.2, X1 = 5, Half = 2.4, Top = 0.8 }, -- a lona: de X0 a X1, meia largura em z, topo
 		Console = { X0 = -5, Top = 4.4 }, -- o painel: de X0 até a lona, até Top
 		SignPoint = { -4.6, 5.8 }, -- a placa da esteira (parte D): x e y, no meio (z = 0)
@@ -300,6 +300,10 @@ Config.PlotLook = {
 		},
 	},
 }
+do -- a esteira de velocidade: do lugar dela até o centro da praça (0, 0), onde ficam a fonte e a árvore de Natal (o painel é o -X dela)
+	local T = Config.PlotLook.Treadmill
+	T.Yaw = math.deg(math.atan2(Config.Map.PlotRadius - T.At[2], T.At[1]))
+end
 
 ---------------------------------------------------------------------
 -- ECONOMIA (GDD 5.3)
@@ -1198,7 +1202,7 @@ Config.Terrain = {
 			{ U = 0, W = -14, SizeU = 30, SizeW = 24 },
 			{ U = -18.1, W = 8, SizeU = 17.8, SizeW = 18.6 },
 			{ U = 17.4, W = 9, SizeU = 10.4, SizeW = 10.4 },
-			{ U = 16.8, W = 52, SizeU = 20, SizeW = 20 },
+			{ U = 17, W = 56, SizeU = 20, SizeW = 20 },
 		},
 		PadMargin = 5,
 		-- lojas em chão de Grass: piso da loja (88 x 72 a partir de |z| = 24, lado em Config.Shops[id].Side) com folga

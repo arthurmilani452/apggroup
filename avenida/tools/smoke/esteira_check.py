@@ -42,7 +42,7 @@ local Rules, Look = require(Shared.TreadmillRules), require(Shared.TreadmillLook
 local ok, err = pcall(function()
 	local S, T = Config.FX.Treadmill, Config.PlotLook.Treadmill
 	Locale.Set("pt")
-	-- a base do jogador, com a esteira virada para um lado qualquer, e a de um vizinho
+	-- a base do jogador, com a esteira no lugar, na altura e no giro do palco do lado de fora do muro, e a de um vizinho
 	local function treadmill(where, owner, at, level, tier)
 		where:SetAttribute("Owner", owner)
 		local built = Instance.new("Folder")
@@ -57,7 +57,7 @@ local ok, err = pcall(function()
 		m.Parent = built
 		return m, belt
 	end
-	local frame = CFrame.new(20, 0, 30) * CFrame.Angles(0, math.rad(50), 0)
+	local frame = CFrame.new(T.At[1], T.Up, T.At[2]) * CFrame.Angles(0, math.rad(T.Yaw), 0)
 	local mine, belt = treadmill(plot, 1, frame, 4, 1)
 	local other = Instance.new("Folder")
 	other.Name, other.Parent = "Plot2", plots
