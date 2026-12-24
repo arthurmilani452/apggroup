@@ -1112,7 +1112,7 @@ As sete armas ligadas ganharam cada uma o seu jeito de sacar, segurar, bater e d
 | Taco de Alumínio | pesado | vem arrastado no chão | o pião (acerta em volta), a volta de baixo e a marretada com pulo | afunda no chão feito prego |
 | Pistola | herói de filme | gira no dedo | dois tiros com tranco e um de lado, girando no dedo; no fim sopra o cano | pisca o esqueletinho e cai chamuscado |
 
-- **Decisão W1: o servidor continua decidindo tudo.** Dano, alcance, intervalo, mira e quem foi acertado são os de antes. Ele só passou a dizer, no aviso que já mandava, quem bateu e em quem, para o desenho saber. O pedido sai no toque do botão, como antes; a conta do desenho leva menos de 1 ms.
+- **Decisão W1: o servidor continua decidindo tudo.** Dano, alcance, intervalo, mira e quem foi acertado são os de antes. Ele só passou a dizer, no aviso que já mandava, quem bateu e em quem, para o desenho saber. O pedido sai no toque do botão, como antes; a conta do desenho leva de 0,4 a 1,2 ms (medida no servidor do Roblox).
 - **Decisão W2: o desenho do acerto espera a arma chegar** (de 0,05 a 0,24 s; no chinelo e na pedrinha, o tempo do voo). O dano já entrou; só o som, a estrela e o corpo de quem apanhou esperam, para a pancada parecer pancada.
 - **Decisão W3: a paradinha (0,05 a 0,08 s) é só na tela de quem bateu.** Ninguém para de andar por causa dela, e "menos movimento" desliga.
 - **Decisão W4: bater corta o sacar na hora.** Quem troca de arma e clica no mesmo instante bate no mesmo instante.
@@ -1123,7 +1123,7 @@ As sete armas ligadas ganharam cada uma o seu jeito de sacar, segurar, bater e d
 - **Decisão W9: a barra das armas é o cinto do ladrão.** Cada arma fica enfiada na alça dela, sem caixa; a escolhida pula do cinto e ganha a cor dela. Lugar, tamanho e toque são os mesmos.
 - O dono pode trocar qualquer um dos 57 movimentos por um dele (parte 4 do `animacoes-do-dono.md`) e o efeito de cada balanço, acerto e nocaute por um do VFX Studio (parte 3).
 - **Precisa enviar ao Roblox, depois do sim do dono, 11 modelos pequenos:** LuaSoco, LuaChinelo, LuaTaco, LuaPeDeCabra, LuaAluminio, EstrelaPancada, AnelChao, PoeiraRedonda, RaioChoque, PassarinhoTonto e SolaCarimbo. Até lá entra uma versão de reserva em peças simples, com as mesmas cores.
-- **Conferido:** @@CONFERIDO@@
+- **Conferido:** no código já junto com a casa, o malote e os pedestres: selene sem erro nem aviso; Lune inteiro, 93 ok; os testes em Python do guia, dos golpes, dos textos e dos modelos, 104 passaram. No servidor do Roblox, em lugar de teste e sem jogador de verdade: `armas_check.py` 136 ok (sacar, segurar, os 21 golpes, os 7 nocautes, o quepe que voa e volta, "menos movimento", gráficos baixos e dez pessoas batendo juntas: 1,5 ms por quadro), `anim_check.py` 21 ok, `screens_check.py` 161 ok (a barra) e `malote_check.py` 41 ok.
 - **Não conferido:** ninguém viu no Studio nem num celular de verdade, e ninguém ouviu os sons. No servidor de teste as armas e as peças do golpe são as de reserva; os modelos do Blender só foram vistos na prévia (`tools/preview/golpes.py`).
 
 
