@@ -496,6 +496,25 @@ As fotos são as folhas 80 a 83 (`avenida/art/fase3`). O evento liga e desliga s
 - Deve: cada bichinho usa um gorro que acompanha a cabeça; com "gráficos baixos" os gorros somem e cai metade da neve. O Vulcão continua com cinzas, sem neve.
 - Se falhar: diga qual bichinho e se o gorro ficou solto no ar.
 
+### S. As cenas curtas
+
+Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com "Menos movimento" as cenas ficam paradas ou nem aparecem.
+
+**88. Melhorar a base**
+- Faça: dentro do terreno, compre um nível da máquina, um da casa, um da cerca e uma esteira nova. Compre outro nível de cada uma. Toque em PULAR numa das cenas.
+- Deve: quando o painel fecha, a peça antiga treme e some num puf, e a nova cai do alto, amassa como borracha e solta notas e luz. Na primeira vez de cada coisa e nos níveis grandes a câmera vai até lá; nas outras você continua andando. PULAR devolve a câmera na hora.
+- Se falhar: diga o que comprou e se alguma peça ficou solta no ar, torta ou invisível.
+
+**89. A foto da delegacia e a câmera de segurança (2 jogadores)**
+- Faça: roube uma loja e deixe o policial ou o segurança derrubar você com o malote. Depois, longe da sua base, peça para o outro jogador abrir o seu cofre.
+- Deve: no chão, a tela dá um clarão e mostra a sua ficha, com o seu boneco segurando o papelão com o crime e o prejuízo; um toque tira, e outra só sai depois de 4 minutos. Quando abrem o seu cofre, uma TV velha aparece no canto por 3 segundos com o boneco do ladrão enchendo os braços. O ladrão vê a porta do cofre abrir e a luz bater nele.
+- Se falhar: mande uma foto da tela e diga qual era o aparelho.
+
+**90. O povo, o boneco parado e as entregas**
+- Faça: acione o alarme de uma loja e olhe em volta. Fique parado uns 10 segundos na rua; entre numa loja sem roubar; corra até acabar o fôlego; pule de um lugar alto. Entregue um malote pequeno e um grande. Entre numa zona pela primeira vez.
+- Deve: o atendente levanta as mãos atrás do balcão, quem está na calçada corre de braço para cima e o cachorro late (na Pastelaria, quem corre é o pasteleiro). Parado, o boneco conta notas, joga moeda ou olha para os lados; na loja anda na ponta dos pés; sem fôlego põe as mãos no joelho; na queda dá uma cambalhota. A festa da entrega cresce com o valor: soco no ar, chuva de notas, escorregão de joelho e dancinha do chinelo. O nome da zona aparece grande por 2 segundos.
+- Se falhar: diga o que você estava fazendo; bater, carregar malote, andar de skate ou treinar na esteira tem que parar a animação na hora.
+
 ## Modelos 3D, efeitos, sons e animações (opcionais)
 O jogo já vem com tudo montado com peças. Para trocar por algo melhor:
 - **`ReplicatedStorage > Models3D`:** um Model com o nome exato troca a peça (uma MeshPart sozinha também serve para as peças do terreno e para as armas; o `Malote`, a `Caixa` e os seguranças precisam ser um Model). Nomes: `Casa1` a `Casa4`, `Cerca1` a `Cerca3`, `Farm`, `Cofre`, `Porta` (a porta da casa), `TravaFerro`, `TravaAco`, `TravaBlindado` e `TravaVazia` (as travas da porta, uma por vaga de pistão), `Malote`, o id de cada arma (`Soco`, `Chinelo`, `TacoMadeira`, `PeDeCabra`, `Estilingue`, `TacoAluminio`, `Pistola`) e o tipo de cada segurança (`Pasteleiro`, `SalvaVidas`, `Posto`, `Eletronicos`, `Joalheria`; o modelo de segurança precisa de `HumanoidRootPart` e troca o personagem R15 de uniforme inteiro; só anda animado se for um R15 com `Humanoid > Animator`) e `Caixa` (a caixa registradora das lojas). Scripts que vierem junto são ignorados. Gere o modelo no gerador de 3D do Studio ou importe `.glb`/`.fbx` (os do Blender estão prontos: veja a seção abaixo).
