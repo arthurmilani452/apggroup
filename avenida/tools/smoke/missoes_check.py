@@ -441,6 +441,7 @@ def build_servidor():
 
 SERVIDOR = r"""
 local Config = require(Shared.Config)
+Config.Loot.Shine.Ouro.Chance, Config.Loot.Shine.ArcoIris.Chance = 0, 0 -- sem sorte aqui: o preço esperado é o normal (o sorteio é do dourados_check)
 for name in table.clone(Config.Models) do
 	if name ~= "Malote" then Config.Models[name] = nil end -- os modelos têm a conferência deles
 end

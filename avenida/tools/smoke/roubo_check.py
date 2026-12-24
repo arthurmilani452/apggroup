@@ -206,6 +206,7 @@ camera = Workspace.CurrentCamera
 local Client = makeFolder(ReplicatedStorage, "ClientCheck", CLIENT_SOURCES)
 require(Shared.Locale).Set("pt")
 local Config = require(Shared.Config)
+Config.Loot.Shine.Ouro.Chance, Config.Loot.Shine.ArcoIris.Chance = 0, 0 -- sem sorte aqui: o preço esperado é o normal (o sorteio é do dourados_check)
 local S = Config.RobberyFX.Scene
 local UIKit = require(Client.UIKit)
 local press = setmetatable({}, { __mode = "k" })

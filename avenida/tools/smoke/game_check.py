@@ -537,6 +537,7 @@ end
 
 -- 2) o que o Main faz ao ligar
 local Config = require(Shared.Config)
+Config.Loot.Shine.Ouro.Chance, Config.Loot.Shine.ArcoIris.Chance = 0, 0 -- sem sorte aqui: o preço esperado é o normal (o sorteio é do dourados_check)
 Config.Natal.Until = 0 -- o jogo de todo dia, em qualquer data: quem confere o Natal ligado é o natal_check.py
 local Registry
 local okBase, errBase = pcall(function()

@@ -83,6 +83,7 @@ def build_script():
 BODY = r"""
 buildNode(TREE, Workspace)
 local Config = require(Shared.Config)
+Config.Loot.Shine.Ouro.Chance, Config.Loot.Shine.ArcoIris.Chance = 0, 0 -- sem sorte aqui: o preço esperado é o normal (o sorteio é do dourados_check)
 -- só os modelos das lojinhas que já têm número (o models_check confere todos)
 local only = { Malote = true, Caixa = true }
 for _, name in SMALL_MODELS do
