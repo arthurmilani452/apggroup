@@ -115,7 +115,7 @@ _G.Tela = {
 	ProximityPromptService = { Enabled = true, PromptTriggered = signal(), PromptButtonHoldBegan = signal(), PromptButtonHoldEnded = signal() },
 	Buy = { InvokeServer = function(_, kind, id) return bought(kind, id) end },
 	Zone = 0,
-	Pedestrians = { Each = function() end },
+	Pedestrians = { Each = function() end, Face = function() end },
 	Critters = { Pets = function() end },
 }
 local slowest = 0

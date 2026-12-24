@@ -1,6 +1,6 @@
 --[[
 	Crowd (ModuleScript em StarterPlayer > StarterPlayerScripts): o povo reage ao alarme de uma loja. O atendente pula atrás do balcão de mãos para o
-	alto, tremendo; quem passa na calçada foge de braço para cima; o cachorro de quem passeia pula latindo. Só nesta tela, com os bonecos que já
+	alto, tremendo; quem passa na calçada foge gritando a fala dele; o cachorro de quem passeia pula latindo. Só nesta tela, com os bonecos que já
 	existem (os do Pedestrians e do Critters), e tudo some sozinho. Os tamanhos e tempos são do Config.Crowd; as contas, do Shared/CrowdRules.
 	  Crowd.Start()        escuta o Remotes.Effect "Siren" (o Scenes chama)
 	  Crowd.Alarm(peça)    o alarme daquela loja tocou (a peça Alarm dela)
@@ -23,6 +23,7 @@ local Rules = require(Shared:WaitForChild("CrowdRules"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local Pedestrians = require(script.Parent:WaitForChild("Pedestrians"))
 local SceneKit = require(script.Parent:WaitForChild("SceneKit"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
@@ -165,6 +166,16 @@ function Crowd.Clerk(shop: Instance): boolean
 	if not floor then
 		return false
 	end
+	local staff = {} -- quem também atende em loja (sem ninguém marcado, qualquer um)
+	for _, body in list do
+		local person = Config.PedestrianLook.People[tonumber(body:GetAttribute("Outfit")) or 0]
+		if person and person.Clerk then
+			table.insert(staff, body)
+		end
+	end
+	if #staff > 0 then
+		list = staff
+	end
 	local source = list[#shop.Name % #list + 1] -- cada loja com o seu, sempre o mesmo
 	local archivable = source.Archivable
 	source.Archivable = true
@@ -180,6 +191,13 @@ function Crowd.Clerk(shop: Instance): boolean
 		end
 	end
 	model.Name = "CrowdClerk"
+	local wear = model:FindFirstChild("Wear")
+	for _, d in if wear then wear:GetChildren() else {} do -- mãos para o alto: o que estava nelas (e a bola) fica de fora
+		if string.sub(d.Name, 1, 4) == "Hand" or string.sub(d.Name, 1, 4) == "Root" then
+			d:Destroy()
+		end
+	end
+	Pedestrians.Face(model, true)
 	local n, height = Rules.Crates(lift, W.Crate.H)
 	local stand = (tonumber(model:GetAttribute("HipHeight")) or 2) + root.Size.Y / 2
 	local tall = stand + 2.4 -- da sola ao alto dos braços, com folga: abaixado, nada aparece por cima do balcão
@@ -251,7 +269,6 @@ end
 ---------------------------------------------------------------------
 
 local function street()
-	local Pedestrians = require(script.Parent:WaitForChild("Pedestrians"))
 	local okPets, Critters = pcall(function()
 		return require(script.Parent:WaitForChild("Critters", 5))
 	end)
@@ -260,13 +277,16 @@ local function street()
 	local t0, still = os.clock(), SceneKit.Still()
 	local spoken, barked = false, false
 	local nextLook = 0
-	local function walkerNow(_: any, walker: any, _: any, awake: boolean, model: Model)
+	local function walkerNow(_: any, walker: any, _: any, awake: boolean, model: Model, acting: boolean?)
 		local fleeing = awake and (walker.FleeLeft or 0) > 0
 		if fleeing then
-			waving[model] = waving[model] or BodyAnim.Play(model, "Panic", { seconds = W.Walker.Time }) or function() end
+			-- quem já corre do jeito dele (Pedestrians, os clipes do PedClips) não precisa do Panic
+			waving[model] = waving[model] or (if acting then nil else BodyAnim.Play(model, "Panic", { seconds = W.Walker.Time })) or function() end
 			local root = model:FindFirstChild("HumanoidRootPart")
 			if not spoken and not clerkWaits and root then
-				spoken = Crowd.Say(line("CROWD_WALK", W.Walkers), function()
+				local who = model:GetAttribute("Person")
+				local own = type(who) == "string" and random:NextNumber() < W.Walker.Own
+				spoken = Crowd.Say(if own then Locale.T("CROWD_PED_" .. string.upper(who)) else line("CROWD_WALK", W.Walkers), function()
 					return if root.Parent then (root :: BasePart).Position + Vector3.new(0, 3.4, 0) else nil
 				end)
 			end

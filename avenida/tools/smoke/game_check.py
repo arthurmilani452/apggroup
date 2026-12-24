@@ -2779,7 +2779,7 @@ def check(result):
         f"{gg.get('letters')} de {gg.get('wantLetters')}")
     pd = result.get("pedestrians") or {}
     bodies = pd.get("bodies") or []
-    row(pd.get("folder") and pd.get("count") == pd.get("want") == len(bodies) == 8 and pd.get("ready") is True,
+    row(pd.get("folder") and pd.get("count") == pd.get("want") == len(bodies) == 12 and pd.get("ready") is True,
         f"ReplicatedStorage.PedestrianBodies: {len(bodies)} bonecos (Count {pd.get('count')}, Outfits {pd.get('want')}, "
         f"Ready {pd.get('ready')}) em {pd.get('seconds', 0):.1f} s; a pasta apareceu com {pd.get('firstSeen')} corpo(s) pronto(s)")
     outfits = sorted(b.get("outfit") or 0 for b in bodies)

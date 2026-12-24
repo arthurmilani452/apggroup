@@ -33762,5 +33762,1485 @@
   "pivot": true,
   "drawn": 426,
   "script": "Natal.py"
+ },
+ {
+  "name": "PedCorpo",
+  "triangles": 1726,
+  "limit": 1730,
+  "parts": [
+   "Antebraco_96A0B0",
+   "Barriga_96A0B0",
+   "Bermuda_96A0B0",
+   "BocaMeia_1E1A22",
+   "BocaRiso_601A28",
+   "Braco_96A0B0",
+   "Cabeca_D6A076",
+   "Canela_96A0B0",
+   "Chinelo_96A0B0",
+   "Coxa_96A0B0",
+   "Dentes_FCFAF6",
+   "Manga_96A0B0",
+   "Mao_D6A076",
+   "Olho_FCFAF6",
+   "Pe_D6A076",
+   "Pivot",
+   "Pupila_1E1A22",
+   "Quadril_96A0B0",
+   "Sola_FCFAF6",
+   "Susto_601A28",
+   "Tenis_96A0B0",
+   "Tronco_96A0B0"
+  ],
+  "part_centers": {
+   "Antebraco_96A0B0": [
+    0.94,
+    2.25,
+    0.0
+   ],
+   "Barriga_96A0B0": [
+    0.0,
+    2.785,
+    -0.1
+   ],
+   "Bermuda_96A0B0": [
+    0.387,
+    1.6,
+    0.01
+   ],
+   "BocaMeia_1E1A22": [
+    0.019,
+    3.829,
+    -0.613
+   ],
+   "BocaRiso_601A28": [
+    0.0,
+    3.793,
+    -0.582
+   ],
+   "Braco_96A0B0": [
+    0.864,
+    2.845,
+    0.0
+   ],
+   "Cabeca_D6A076": [
+    -0.0,
+    4.2,
+    -0.058
+   ],
+   "Canela_96A0B0": [
+    0.38,
+    0.765,
+    0.0
+   ],
+   "Chinelo_96A0B0": [
+    0.39,
+    0.169,
+    -0.108
+   ],
+   "Coxa_96A0B0": [
+    0.355,
+    1.48,
+    0.0
+   ],
+   "Dentes_FCFAF6": [
+    0.0,
+    3.856,
+    -0.654
+   ],
+   "Manga_96A0B0": [
+    0.884,
+    2.93,
+    0.0
+   ],
+   "Mao_D6A076": [
+    0.987,
+    1.69,
+    -0.05
+   ],
+   "Olho_FCFAF6": [
+    0.0,
+    4.28,
+    -0.666
+   ],
+   "Pe_D6A076": [
+    0.39,
+    0.265,
+    -0.12
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Pupila_1E1A22": [
+    0.0,
+    4.27,
+    -0.704
+   ],
+   "Quadril_96A0B0": [
+    0.0,
+    1.93,
+    0.0
+   ],
+   "Sola_FCFAF6": [
+    0.39,
+    0.085,
+    -0.12
+   ],
+   "Susto_601A28": [
+    0.0,
+    3.79,
+    -0.557
+   ],
+   "Tenis_96A0B0": [
+    0.39,
+    0.325,
+    -0.11
+   ],
+   "Tronco_96A0B0": [
+    0.0,
+    2.81,
+    0.0
+   ]
+  },
+  "min": [
+   -0.784,
+   -0.05,
+   -0.782
+  ],
+  "max": [
+   1.2,
+   5.0,
+   0.665
+  ],
+  "center": [
+   0.208,
+   2.475,
+   -0.058
+  ],
+  "size": [
+   1.984,
+   5.05,
+   1.448
+  ],
+  "longest": 5.05,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1726,
+  "script": "Pedestres.py"
+ },
+ {
+  "name": "PedCraque",
+  "triangles": 670,
+  "limit": 950,
+  "parts": [
+   "ArmLFaixa_FFCE46",
+   "HeadCabelo_201E28",
+   "HeadLoiro_FFE082",
+   "Pivot",
+   "RootBola_FAFAF6",
+   "RootGomos_201E28",
+   "TorsoListra_1860D6",
+   "TorsoNumero_FAFAF6"
+  ],
+  "part_centers": {
+   "ArmLFaixa_FFCE46": [
+    -0.92,
+    2.7,
+    0.0
+   ],
+   "HeadCabelo_201E28": [
+    0.0,
+    4.498,
+    0.034
+   ],
+   "HeadLoiro_FFE082": [
+    0.0,
+    4.858,
+    0.068
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "RootBola_FAFAF6": [
+    0.36,
+    0.42,
+    -1.0
+   ],
+   "RootGomos_201E28": [
+    0.363,
+    0.42,
+    -0.997
+   ],
+   "TorsoListra_1860D6": [
+    0.0,
+    2.74,
+    -0.007
+   ],
+   "TorsoNumero_FAFAF6": [
+    0.002,
+    2.814,
+    0.496
+   ]
+  },
+  "min": [
+   -1.25,
+   -0.05,
+   -1.42
+  ],
+  "max": [
+   0.807,
+   5.216,
+   0.787
+  ],
+  "center": [
+   -0.222,
+   2.583,
+   -0.316
+  ],
+  "size": [
+   2.057,
+   5.266,
+   2.207
+  ],
+  "longest": 5.266,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 670,
+  "script": "Pedestres.py"
+ },
+ {
+  "name": "PedDJ",
+  "triangles": 929,
+  "limit": 950,
+  "parts": [
+   "HeadArco_32F0FF",
+   "HeadCabelo_302234",
+   "HeadPonta_32F0FF_Neon",
+   "HeadPonta_FF3CAC_Neon",
+   "Pivot",
+   "TorsoAlto_FF3CAC_Neon",
+   "TorsoCone_78748C",
+   "TorsoJaqueta_5C2CA8",
+   "TorsoSom_242230",
+   "TorsoZiper_32F0FF_Neon"
+  ],
+  "part_centers": {
+   "HeadArco_32F0FF": [
+    0.0,
+    4.728,
+    -0.037
+   ],
+   "HeadCabelo_302234": [
+    0.0,
+    3.763,
+    0.089
+   ],
+   "HeadPonta_32F0FF_Neon": [
+    0.0,
+    3.49,
+    0.03
+   ],
+   "HeadPonta_FF3CAC_Neon": [
+    0.0,
+    3.295,
+    0.042
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoAlto_FF3CAC_Neon": [
+    1.37,
+    3.871,
+    0.0
+   ],
+   "TorsoCone_78748C": [
+    1.39,
+    3.851,
+    0.0
+   ],
+   "TorsoJaqueta_5C2CA8": [
+    0.0,
+    2.9,
+    0.008
+   ],
+   "TorsoSom_242230": [
+    1.05,
+    3.86,
+    0.0
+   ],
+   "TorsoZiper_32F0FF_Neon": [
+    0.404,
+    3.408,
+    -0.04
+   ]
+  },
+  "min": [
+   -0.99,
+   -0.05,
+   -0.95
+  ],
+  "max": [
+   1.43,
+   5.156,
+   0.95
+  ],
+  "center": [
+   0.22,
+   2.553,
+   0.0
+  ],
+  "size": [
+   2.42,
+   5.206,
+   1.9
+  ],
+  "longest": 5.206,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 929,
+  "script": "Pedestres.py"
+ },
+ {
+  "name": "PedEntregador",
+  "triangles": 802,
+  "limit": 950,
+  "parts": [
+   "HandRCelular_262C42",
+   "HandRTela_78E2FF_Neon",
+   "HeadCapacete_FF7A1C",
+   "HeadFaixa_FCFAF6",
+   "HeadViseira_282A36",
+   "Pivot",
+   "TorsoCaixa_FF7A1C",
+   "TorsoFaixa_E8F4AA",
+   "TorsoRaio_FCFAF6",
+   "TorsoTampa_262C42"
+  ],
+  "part_centers": {
+   "HandRCelular_262C42": [
+    0.86,
+    1.52,
+    -0.22
+   ],
+   "HandRTela_78E2FF_Neon": [
+    0.805,
+    1.52,
+    -0.22
+   ],
+   "HeadCapacete_FF7A1C": [
+    0.0,
+    4.383,
+    0.108
+   ],
+   "HeadFaixa_FCFAF6": [
+    0.008,
+    4.607,
+    0.136
+   ],
+   "HeadViseira_282A36": [
+    0.0,
+    4.137,
+    -0.583
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoCaixa_FF7A1C": [
+    0.0,
+    3.02,
+    1.24
+   ],
+   "TorsoFaixa_E8F4AA": [
+    0.0,
+    2.53,
+    0.74
+   ],
+   "TorsoRaio_FCFAF6": [
+    0.0,
+    3.2,
+    1.477
+   ],
+   "TorsoTampa_262C42": [
+    0.0,
+    3.209,
+    0.733
+   ]
+  },
+  "min": [
+   -1.1,
+   -0.05,
+   -0.998
+  ],
+  "max": [
+   1.1,
+   5.218,
+   1.99
+  ],
+  "center": [
+   0.0,
+   2.584,
+   0.496
+  ],
+  "size": [
+   2.2,
+   5.268,
+   2.988
+  ],
+  "longest": 5.268,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 802,
+  "script": "Pedestres.py"
+ },
+ {
+  "name": "PedEstudante",
+  "triangles": 937,
+  "limit": 950,
+  "parts": [
+   "HeadArco_FAFAF6",
+   "HeadCabelo_2C1E1E",
+   "HeadElastico_FFCE46",
+   "HeadFone_FF628C",
+   "HipSaia_2654C4",
+   "Pivot",
+   "TorsoBolso_FFCE46",
+   "TorsoEstrela_FF628C",
+   "TorsoFaixa_2654C4",
+   "TorsoMochila_24C4B2"
+  ],
+  "part_centers": {
+   "HeadArco_FAFAF6": [
+    0.0,
+    4.728,
+    -0.037
+   ],
+   "HeadCabelo_2C1E1E": [
+    0.013,
+    4.692,
+    0.07
+   ],
+   "HeadElastico_FFCE46": [
+    0.0,
+    4.91,
+    0.297
+   ],
+   "HeadFone_FF628C": [
+    0.0,
+    4.149,
+    0.03
+   ],
+   "HipSaia_2654C4": [
+    0.0,
+    1.83,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoBolso_FFCE46": [
+    0.0,
+    2.92,
+    1.219
+   ],
+   "TorsoEstrela_FF628C": [
+    0.667,
+    2.207,
+    1.44
+   ],
+   "TorsoFaixa_2654C4": [
+    0.0,
+    2.71,
+    0.0
+   ],
+   "TorsoMochila_24C4B2": [
+    0.0,
+    2.74,
+    0.491
+   ]
+  },
+  "min": [
+   -1.16,
+   -0.05,
+   -0.697
+  ],
+  "max": [
+   1.185,
+   5.627,
+   1.654
+  ],
+  "center": [
+   0.013,
+   2.789,
+   0.479
+  ],
+  "size": [
+   2.345,
+   5.677,
+   2.35
+  ],
+  "longest": 5.677,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 937,
+  "script": "Pedestres.py"
+ },
+ {
+  "name": "PedExecutivo",
+  "triangles": 782,
+  "limit": 950,
+  "parts": [
+   "ForeLRelogio_FFCE54",
+   "HandLFecho_FFCE54",
+   "HandLMaleta_965830",
+   "HandRCopo_FCFAF6",
+   "HandRTampa_965830",
+   "HeadCabelo_4A3226",
+   "Pivot",
+   "TorsoGravata_EC3840",
+   "TorsoLapela_262E52",
+   "TorsoPaleto_343E68"
+  ],
+  "part_centers": {
+   "ForeLRelogio_FFCE54": [
+    -0.975,
+    2.02,
+    0.0
+   ],
+   "HandLFecho_FFCE54": [
+    -1.08,
+    1.22,
+    0.0
+   ],
+   "HandLMaleta_965830": [
+    -1.08,
+    1.016,
+    0.0
+   ],
+   "HandRCopo_FCFAF6": [
+    0.86,
+    1.63,
+    -0.26
+   ],
+   "HandRTampa_965830": [
+    0.86,
+    1.895,
+    -0.26
+   ],
+   "HeadCabelo_4A3226": [
+    0.0,
+    4.457,
+    0.039
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoGravata_EC3840": [
+    -0.5,
+    3.334,
+    -0.001
+   ],
+   "TorsoLapela_262E52": [
+    0.0,
+    2.974,
+    -0.387
+   ],
+   "TorsoPaleto_343E68": [
+    0.0,
+    2.55,
+    0.031
+   ]
+  },
+  "min": [
+   -1.28,
+   -0.05,
+   -0.816
+  ],
+  "max": [
+   1.07,
+   5.088,
+   0.814
+  ],
+  "center": [
+   -0.105,
+   2.519,
+   -0.001
+  ],
+  "size": [
+   2.35,
+   5.138,
+   1.63
+  ],
+  "longest": 5.138,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 782,
+  "script": "Pedestres.py"
+ },
+ {
+  "name": "PedJardineiro",
+  "triangles": 948,
+  "limit": 950,
+  "parts": [
+   "HandRBico_EC5A3C",
+   "HandRRegador_FFBE28",
+   "HeadCabelo_968E8C",
+   "HeadChapeu_C4D668",
+   "Pivot",
+   "TorsoBeirada_E8DE6E",
+   "TorsoBolso_284E90",
+   "TorsoBotao_FFBE28",
+   "TorsoFolha_2E944E",
+   "TorsoMacacao_3664B0",
+   "TorsoVaso_CC6038"
+  ],
+  "part_centers": {
+   "HandRBico_EC5A3C": [
+    1.12,
+    1.274,
+    -0.908
+   ],
+   "HandRRegador_FFBE28": [
+    1.131,
+    1.064,
+    -0.218
+   ],
+   "HeadCabelo_968E8C": [
+    0.0,
+    4.667,
+    0.187
+   ],
+   "HeadChapeu_C4D668": [
+    0.023,
+    4.815,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoBeirada_E8DE6E": [
+    -1.179,
+    3.643,
+    -0.354
+   ],
+   "TorsoBolso_284E90": [
+    0.0,
+    2.61,
+    -0.743
+   ],
+   "TorsoBotao_FFBE28": [
+    -0.0,
+    2.94,
+    -0.621
+   ],
+   "TorsoFolha_2E944E": [
+    -1.179,
+    3.599,
+    -0.389
+   ],
+   "TorsoMacacao_3664B0": [
+    0.0,
+    2.797,
+    -0.018
+   ],
+   "TorsoVaso_CC6038": [
+    -1.146,
+    2.23,
+    -0.34
+   ]
+  },
+  "min": [
+   -1.629,
+   -0.05,
+   -1.064
+  ],
+  "max": [
+   1.48,
+   5.569,
+   1.199
+  ],
+  "center": [
+   -0.075,
+   2.759,
+   0.067
+  ],
+  "size": [
+   3.109,
+   5.619,
+   2.263
+  ],
+  "longest": 5.619,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 948,
+  "script": "Pedestres.py"
+ },
+ {
+  "name": "PedMadame",
+  "triangles": 927,
+  "limit": 950,
+  "parts": [
+   "FootLSalto_F0424A",
+   "FootRSalto_F0424A",
+   "HandLBolsa_F0424A",
+   "HandLCaramelo_DE964E",
+   "HandLFecho_FFCE54",
+   "HandLFocinho_1C1A24",
+   "HeadBatom_D61E3C",
+   "HeadBolinha_FCFAF6",
+   "HeadCabelo_783A24",
+   "HeadLenco_FF5476",
+   "HeadOculos_1C1A24",
+   "HipVestido_128C6E",
+   "Pivot",
+   "TorsoColar_FFCE54",
+   "TorsoPele_FCF6EE"
+  ],
+  "part_centers": {
+   "FootLSalto_F0424A": [
+    -0.39,
+    0.1,
+    0.2
+   ],
+   "FootRSalto_F0424A": [
+    0.39,
+    0.1,
+    0.2
+   ],
+   "HandLBolsa_F0424A": [
+    -1.12,
+    1.025,
+    0.0
+   ],
+   "HandLCaramelo_DE964E": [
+    -1.16,
+    1.385,
+    -0.241
+   ],
+   "HandLFecho_FFCE54": [
+    -1.45,
+    0.8,
+    0.0
+   ],
+   "HandLFocinho_1C1A24": [
+    -1.17,
+    1.339,
+    -0.5
+   ],
+   "HeadBatom_D61E3C": [
+    0.0,
+    3.795,
+    -0.599
+   ],
+   "HeadBolinha_FCFAF6": [
+    0.005,
+    4.574,
+    0.181
+   ],
+   "HeadCabelo_783A24": [
+    -0.034,
+    4.836,
+    -0.557
+   ],
+   "HeadLenco_FF5476": [
+    0.0,
+    4.087,
+    -0.018
+   ],
+   "HeadOculos_1C1A24": [
+    0.0,
+    4.31,
+    -0.602
+   ],
+   "HipVestido_128C6E": [
+    0.0,
+    1.64,
+    0.01
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoColar_FFCE54": [
+    0.0,
+    3.005,
+    -0.485
+   ],
+   "TorsoPele_FCF6EE": [
+    0.0,
+    3.34,
+    0.0
+   ]
+  },
+  "min": [
+   -1.49,
+   -0.05,
+   -0.81
+  ],
+  "max": [
+   0.897,
+   5.182,
+   0.752
+  ],
+  "center": [
+   -0.297,
+   2.566,
+   -0.029
+  ],
+  "size": [
+   2.387,
+   5.232,
+   1.562
+  ],
+  "longest": 5.232,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 927,
+  "script": "Pedestres.py"
+ },
+ {
+  "name": "PedRoqueiro",
+  "triangles": 830,
+  "limit": 950,
+  "parts": [
+   "HeadBrinco_D6DCE6_Metal",
+   "HeadCabelo_28222C",
+   "HeadMoicano_3CE262",
+   "Pivot",
+   "TorsoBraco_BE8250",
+   "TorsoColete_2E2A36",
+   "TorsoCorreia_28222C",
+   "TorsoRaio_E22C3C",
+   "TorsoTacha_D6DCE6_Metal"
+  ],
+  "part_centers": {
+   "HeadBrinco_D6DCE6_Metal": [
+    -0.84,
+    3.906,
+    0.04
+   ],
+   "HeadCabelo_28222C": [
+    0.0,
+    4.495,
+    0.024
+   ],
+   "HeadMoicano_3CE262": [
+    0.0,
+    5.007,
+    0.192
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoBraco_BE8250": [
+    -0.854,
+    3.721,
+    0.79
+   ],
+   "TorsoColete_2E2A36": [
+    0.0,
+    2.78,
+    0.034
+   ],
+   "TorsoCorreia_28222C": [
+    -0.01,
+    2.888,
+    0.036
+   ],
+   "TorsoRaio_E22C3C": [
+    -0.475,
+    3.303,
+    0.19
+   ],
+   "TorsoTacha_D6DCE6_Metal": [
+    0.0,
+    2.775,
+    0.176
+   ]
+  },
+  "min": [
+   -1.84,
+   -0.05,
+   -0.857
+  ],
+  "max": [
+   0.89,
+   5.917,
+   1.24
+  ],
+  "center": [
+   -0.475,
+   2.933,
+   0.192
+  ],
+  "size": [
+   2.73,
+   5.967,
+   2.097
+  ],
+  "longest": 5.967,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 830,
+  "script": "Pedestres.py"
+ },
+ {
+  "name": "PedSurfista",
+  "triangles": 840,
+  "limit": 950,
+  "parts": [
+   "HeadCabelo_966834",
+   "HeadCabelo_E8B860",
+   "LegLFlor_FFF6E0",
+   "LegRFlor_FFF6E0",
+   "Pivot",
+   "TorsoColar_FFF6E0",
+   "TorsoFaixa2_18BAC4",
+   "TorsoFaixa_FF6254"
+  ],
+  "part_centers": {
+   "HeadCabelo_966834": [
+    0.0,
+    4.56,
+    -0.634
+   ],
+   "HeadCabelo_E8B860": [
+    -0.018,
+    3.907,
+    0.087
+   ],
+   "LegLFlor_FFF6E0": [
+    -0.563,
+    1.51,
+    -0.005
+   ],
+   "LegRFlor_FFF6E0": [
+    0.563,
+    1.51,
+    -0.005
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoColar_FFF6E0": [
+    0.209,
+    2.429,
+    -0.12
+   ],
+   "TorsoFaixa2_18BAC4": [
+    1.0,
+    2.24,
+    -0.12
+   ],
+   "TorsoFaixa_FF6254": [
+    1.0,
+    2.24,
+    -0.12
+   ]
+  },
+  "min": [
+   -0.933,
+   -0.05,
+   -2.54
+  ],
+  "max": [
+   1.107,
+   5.174,
+   2.3
+  ],
+  "center": [
+   0.087,
+   2.562,
+   -0.12
+  ],
+  "size": [
+   2.04,
+   5.224,
+   4.84
+  ],
+  "longest": 5.224,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 840,
+  "script": "Pedestres.py"
+ },
+ {
+  "name": "PedTurista",
+  "triangles": 869,
+  "limit": 950,
+  "parts": [
+   "HeadCabelo_D68442",
+   "HeadFita_EC4A52",
+   "HeadPalha_F6D280",
+   "HeadProtetor_FCFAF6",
+   "Pivot",
+   "TorsoAro_C4CCD8",
+   "TorsoCamera_2C2E3A",
+   "TorsoCamisa_14A8B0",
+   "TorsoCorreia_EC4A52",
+   "TorsoFlor_FFD652"
+  ],
+  "part_centers": {
+   "HeadCabelo_D68442": [
+    -0.0,
+    4.446,
+    0.036
+   ],
+   "HeadFita_EC4A52": [
+    0.0,
+    4.81,
+    0.0
+   ],
+   "HeadPalha_F6D280": [
+    0.0,
+    4.901,
+    0.0
+   ],
+   "HeadProtetor_FCFAF6": [
+    0.0,
+    4.1,
+    -0.697
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoAro_C4CCD8": [
+    0.047,
+    2.842,
+    -1.1
+   ],
+   "TorsoCamera_2C2E3A": [
+    0.0,
+    2.78,
+    -1.058
+   ],
+   "TorsoCamisa_14A8B0": [
+    0.0,
+    2.783,
+    -0.048
+   ],
+   "TorsoCorreia_EC4A52": [
+    0.0,
+    3.225,
+    -0.347
+   ],
+   "TorsoFlor_FFD652": [
+    0.0,
+    2.7,
+    0.006
+   ]
+  },
+  "min": [
+   -1.3,
+   -0.05,
+   -1.373
+  ],
+  "max": [
+   1.3,
+   5.26,
+   1.217
+  ],
+  "center": [
+   0.0,
+   2.605,
+   -0.078
+  ],
+  "size": [
+   2.6,
+   5.31,
+   2.589
+  ],
+  "longest": 5.31,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 869,
+  "script": "Pedestres.py"
+ },
+ {
+  "name": "PedVendedor",
+  "triangles": 822,
+  "limit": 950,
+  "parts": [
+   "HeadAba_FF801E",
+   "HeadBoca_601A28",
+   "HeadBone_F8FAFC",
+   "HeadCabelo_ECEAE8",
+   "Pivot",
+   "TorsoCorreia_302C36",
+   "TorsoIsopor_F8FAFC",
+   "TorsoLetra_1496DC",
+   "TorsoPicole1_FF5C82",
+   "TorsoPicole2_78D660",
+   "TorsoPicole3_FFCE3E",
+   "TorsoPicole4_8056DC",
+   "TorsoTampa_FF801E"
+  ],
+  "part_centers": {
+   "HeadAba_FF801E": [
+    0.0,
+    4.047,
+    -0.18
+   ],
+   "HeadBoca_601A28": [
+    0.0,
+    3.78,
+    -0.661
+   ],
+   "HeadBone_F8FAFC": [
+    0.0,
+    4.733,
+    0.073
+   ],
+   "HeadCabelo_ECEAE8": [
+    0.0,
+    4.061,
+    -0.5
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoCorreia_302C36": [
+    0.001,
+    3.099,
+    -0.401
+   ],
+   "TorsoIsopor_F8FAFC": [
+    0.0,
+    2.18,
+    -1.06
+   ],
+   "TorsoLetra_1496DC": [
+    0.0,
+    2.06,
+    -1.58
+   ],
+   "TorsoPicole1_FF5C82": [
+    -0.62,
+    3.0,
+    -1.16
+   ],
+   "TorsoPicole2_78D660": [
+    -0.2,
+    3.0,
+    -0.92
+   ],
+   "TorsoPicole3_FFCE3E": [
+    0.24,
+    3.0,
+    -1.18
+   ],
+   "TorsoPicole4_8056DC": [
+    0.64,
+    3.0,
+    -0.94
+   ],
+   "TorsoTampa_FF801E": [
+    0.0,
+    2.64,
+    -1.06
+   ]
+  },
+  "min": [
+   -0.97,
+   -0.05,
+   -1.62
+  ],
+  "max": [
+   0.97,
+   5.16,
+   0.797
+  ],
+  "center": [
+   0.0,
+   2.555,
+   -0.412
+  ],
+  "size": [
+   1.94,
+   5.21,
+   2.417
+  ],
+  "longest": 5.21,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 822,
+  "script": "Pedestres.py"
+ },
+ {
+  "name": "PedVo",
+  "triangles": 880,
+  "limit": 950,
+  "parts": [
+   "HandRListra_FFEED6",
+   "HandRPao_E6A456",
+   "HandRSacola_F05442",
+   "HandRVerde_68BE4A",
+   "HeadBobes_FF70A8",
+   "HeadCabelo_C8C6D2",
+   "HeadOculos_783E28",
+   "HipFlores_FFE078",
+   "HipVestido_7054BE",
+   "Pivot",
+   "TorsoXale_FFC45C"
+  ],
+  "part_centers": {
+   "HandRListra_FFEED6": [
+    1.16,
+    0.65,
+    0.0
+   ],
+   "HandRPao_E6A456": [
+    1.3,
+    1.3,
+    0.34
+   ],
+   "HandRSacola_F05442": [
+    1.16,
+    0.885,
+    0.0
+   ],
+   "HandRVerde_68BE4A": [
+    1.2,
+    1.12,
+    -0.304
+   ],
+   "HeadBobes_FF70A8": [
+    0.0,
+    4.971,
+    0.0
+   ],
+   "HeadCabelo_C8C6D2": [
+    0.0,
+    4.444,
+    0.027
+   ],
+   "HeadOculos_783E28": [
+    0.0,
+    4.26,
+    -0.713
+   ],
+   "HipFlores_FFE078": [
+    0.002,
+    1.27,
+    -0.024
+   ],
+   "HipVestido_7054BE": [
+    0.0,
+    1.51,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoXale_FFC45C": [
+    0.0,
+    3.03,
+    -0.05
+   ]
+  },
+  "min": [
+   -0.989,
+   -0.05,
+   -0.846
+  ],
+  "max": [
+   1.54,
+   5.366,
+   0.814
+  ],
+  "center": [
+   0.276,
+   2.658,
+   -0.016
+  ],
+  "size": [
+   2.529,
+   5.416,
+   1.659
+  ],
+  "longest": 5.416,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 880,
+  "script": "Pedestres.py"
  }
 ]

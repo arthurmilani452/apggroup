@@ -89,14 +89,14 @@ return function(t)
 	-- o Config (valores da Task 34)
 	t.eq(cfg.PerPlayer, 12, "12 pedestres por jogador")
 	t.eq(cfg.LowGfx, 6, "6 com gráficos baixos")
-	t.eq(cfg.Outfits, 8, "8 roupas")
+	t.eq(cfg.Outfits, 12, "12 pessoas")
 	t.check(cfg.Speed[1] == 4 and cfg.Speed[2] == 6.5, "velocidade de 4 a 6,5")
-	t.check(cfg.Pause[1] == 1 and cfg.Pause[2] == 3, "pausa de 1 a 3 s")
+	t.check(cfg.Pause[1] == 2.4 and cfg.Pause[2] == 5, "pausa de 2,4 a 5 s (dá para ver a mania de cada um)")
 	t.eq(cfg.FleeRadius, 60, "corre do alarme a até 60 studs")
 	t.eq(cfg.FleeTime, 6, "corre por 6 s")
 	t.eq(cfg.FleeSpeed, 14, "a 14 studs/s")
 	local look = Config.PedestrianLook
-	t.eq(#look.Clothes, cfg.Outfits, "uma roupa por corpo")
+	t.eq(#look.People, cfg.Outfits, "uma pessoa por corpo")
 	t.eq(look.BodyWait, 15, "sem corpos em 15 s: sem pedestres")
 
 	---------------------------------------------------------------- Lanes
@@ -245,7 +245,7 @@ return function(t)
 		local dt = 1 / 30
 		local still, moved, stopAt = 0, false, nil
 		local px = WalkPlan.At(w, lane)
-		for i = 1, 30 * 4 do -- 0,2 s até B, 3 s parado e 0,8 s voltando (não chega em A)
+		for i = 1, 30 * 6 do -- 0,2 s até B, 5 s parado e 0,8 s voltando (não chega em A)
 			local x = WalkPlan.Step(w, lane, dt, rand, cfg)
 			if stopAt == nil and w.Wait > 0 then
 				stopAt = i
