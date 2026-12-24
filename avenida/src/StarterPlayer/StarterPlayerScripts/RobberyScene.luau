@@ -3,7 +3,8 @@
 	corpo, o caixa, o dinheiro) é o RobStage e aparece para todo mundo; as câmeras de cada loja são os Shots do Shared/RobActs.
 	Passa em todo roubo de caixa e, nas vitrines, quanto mais raro o item mais vezes (Config.RobberyFX.Scene.Every; a conta é do RobberyRules),
 	com as faixas pretas e o PULAR. Quem pula não vê mais aquela; quem pula Config.RobberyFX.Scene.Skips vezes não vê mais nenhuma. Com "menos
-	movimento", nunca. Segurança ou polícia vindo atrás não impede; a menos de Scene.Danger studs, ela não entra ou volta na hora.
+	movimento", nunca. Segurança ou polícia vindo atrás não impede; a menos de Scene.Danger studs, ela não entra ou volta na hora. A do Lendário
+	(Act.Live) tenta de novo na abertura da vitrine: é o prêmio de quem escapou do segurança e voltou.
 	As vitrines ficam perto de paredes e a pessoa pode estar de qualquer lado: a câmera da cena delas entra espelhada se do outro lado tem mais
 	espaço (a cena inteira passa para lá: RobPose.Mirror), gira em volta do ladrão até achar lugar, chega mais perto em vez de atravessar alguma coisa e, sem espaço nenhum (Scene.Near), não
 	entra: fica só a cena, com a câmera da pessoa.
@@ -17,6 +18,7 @@
 	  • RobberyScene.Step(stage)               a cada quadro dela
 	  • RobberyScene.Count(cena, comCâmera)    o roubo valeu
 	  • RobberyScene.Lost(stage, prompt)       o segurar caiu antes da hora
+	  • RobberyScene.Danger()                  segurança ou polícia chegando perto de mim?
 	  • RobberyScene.Fits(cena, quadro)        a câmera desta cena cabe neste lugar? (e de que lado)
 	  • RobberyScene.Sieve(quadro)             o que um raio em volta de uma vitrine atravessa: as pessoas, os enfeites da cena e a própria vitrine
 ]]
@@ -48,7 +50,8 @@ local player = Players.LocalPlayer
 -- do hacker (a pessoa joga no meio da cena do Lendário; pular tira a câmera, nunca o desafio)
 local KEEP = { AvenidaCinema = true, AvenidaPrompts = true, AvenidaHeist = true, AvenidaAlarmEdge = true, RobShade = true, AvenidaHacker = true }
 
-type Ask = { stage: RobStage.Stage, shop: string, prompt: ProximityPrompt, flip: boolean, turns: { [number]: number }? }
+-- last: a câmera só entra no fim (a abertura da vitrine do Lendário)
+type Ask = { stage: RobStage.Stage, shop: string, prompt: ProximityPrompt, flip: boolean, turns: { [number]: number }?, last: boolean? }
 local asked: Ask? = nil
 local robbed: { [string]: number } = {} -- quantas vezes cada cena valeu nesta visita
 local filmedAt: { [string]: number } = {} -- quantas tinham valido quando a câmera dela passou inteira pela última vez
@@ -147,10 +150,11 @@ local function danger(): boolean
 	end
 	return false
 end
+RobberyScene.Danger = danger
 
 function RobberyScene.Ask(stage: RobStage.Stage, shop: string, prompt: ProximityPrompt, kind: string?)
 	local turn = RobberyRules.Films(robbed[shop] or 0, filmedAt[shop], S.Every[kind or "Register"] or 1)
-	local wanted = not UI.lessMotion() and not refused[shop] and skips < S.Skips and turn and not danger()
+	local wanted = not UI.lessMotion() and not refused[shop] and skips < S.Skips and turn and (stage.act.Live or not danger())
 	local flip: boolean?, turns: { [number]: number }? = false, nil
 	if wanted and stage.item then
 		local fits, sides = RobberyScene.Fits(stage.act, stage.frame)
@@ -223,6 +227,7 @@ local function film(ask: Ask)
 	local health = if humanoid then humanoid.Health else 0
 	local params = if stage.item then sieve(stage.frame) else nil
 	local up, seen = 0, os.clock()
+	local skipped = false
 	local function at(): (CFrame?, number?)
 		local camera = workspace.CurrentCamera
 		if stage.over or stage.leaving or not (camera and humanoid) or humanoid.Health < health - 0.5 or Alarm.IsActive() or danger() then
@@ -253,6 +258,10 @@ local function film(ask: Ask)
 		PromptFilter.Focus(nil)
 		PromptUI.Dock(false)
 		Wayfinder.Veil(false)
+		if stage.act.Live and not (skipped or stage.finished or stage.over or stage.leaving) then
+			ask.last = true
+			asked = ask
+		end
 	end
 	stage.filmed = true
 	Wayfinder.Veil(true)
@@ -265,6 +274,7 @@ local function film(ask: Ask)
 		blend = S.Blend,
 		out = S.Out,
 		skip = function()
+			skipped = true
 			refused[ask.shop] = true
 			skips += 1
 		end,
@@ -285,10 +295,13 @@ function RobberyScene.Step(stage: RobStage.Stage)
 		return
 	end
 	local steady = not shaky and (PromptUI.Ready() or UserInputService:GetLastInputType() ~= Enum.UserInputType.Touch)
-	if stage.finished or steady or stage.act.Live then
+	if stage.finished or (not ask.last and (steady or stage.act.Live)) then
 		asked = nil
 		if not danger() then
 			film(ask)
+		elseif stage.act.Live and not stage.finished then
+			ask.last = true
+			asked = ask
 		end
 	end
 end

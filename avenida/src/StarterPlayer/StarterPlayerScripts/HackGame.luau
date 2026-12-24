@@ -10,6 +10,8 @@
 	  HackKey (id, step, a, b?)                      a resposta; (id, "stop") = fechou no X
 	Bate no verde: E, espaço, clique ou A do controle. Pisca-pisca: 1 a 4 ou X Y B A. Fios: 1 a 5 ou X Y B A R1. No celular, os botões da tela.
 	O boneco, a vitrine e a câmera são de outros (RobStage, RobCase, VaultLock, RobberyScene): sem eles o desafio funciona igual.
+	Ninguém fica preso: andar de verdade (mais que Config.RobberyFX.Scene.Nudge s) ou pular larga o aparelho na hora, como o X, e as travas que já
+	soltaram esperam a volta. Com segurança chegando (RobberyScene.Danger) o aparelho avisa em vermelho; levou uma pancada, o servidor o tira da mão.
 	Enquanto o aparelho está aberto a barra das armas (atributo HandsBusy do jogador) e os botões de E do mapa somem; os dois voltam em qualquer fim, inclusive se o servidor sumir.
 	  • HackGame.Start()
 	  • HackGame.On(kind, data)   uma mensagem do servidor (as conferências também usam)
@@ -28,8 +30,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local HackRules = require(Shared:WaitForChild("HackRules"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local RobberyRules = require(Shared:WaitForChild("RobberyRules"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local HackScreen = require(script.Parent:WaitForChild("HackScreen"))
+local RobberyScene = require(script.Parent:WaitForChild("RobberyScene"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local UISound = require(script.Parent:WaitForChild("UISound"))
 
@@ -60,6 +64,9 @@ type Open = {
 	doubt: number, -- achei que errou: até quando espero o servidor dizer
 	retry: number, -- quando começa a próxima (0 = não há)
 	alive: number, -- a última mensagem do servidor (os.clock)
+	still: boolean, -- a pessoa já parou uma vez com ele aberto (quem tocou correndo não larga por isso)
+	walk: number?, -- desde quando ela anda (os.clock)
+	looked: number, -- a última olhada em volta, atrás de segurança (os.clock)
 	ended: boolean,
 	prompts: boolean,
 	conns: { RBXScriptConnection },
@@ -210,7 +217,36 @@ local function demo(round: any, now: number): number?
 	return if round.Order[i] and t - (i - 1) * beat < L.Flash then round.Order[i] else nil
 end
 
+local function stop()
+	local o = current
+	if o and remote then
+		remote:FireServer(o.id, "stop")
+		close(o, 0) -- não espera a resposta
+	end
+end
+
+-- a pessoa saiu andando ou pulou?
+local function leaving(o: Open): boolean
+	local character = Players.LocalPlayer.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return false
+	end
+	local moving = humanoid.MoveDirection.Magnitude > 0.1 or humanoid.Jump
+	o.walk = if moving then o.walk or os.clock() else nil
+	o.still = o.still or not moving
+	return o.still and (humanoid.Jump or RobberyRules.Walked(o.walk, os.clock(), Config.RobberyFX.Scene.Nudge))
+end
+
 local function step(o: Open)
+	if leaving(o) then
+		stop()
+		return
+	end
+	if os.clock() - o.looked >= M.Look then
+		o.looked = os.clock()
+		o.screen.Warn(RobberyScene.Danger())
+	end
 	local now = clock()
 	local round = o.round
 	if round then
@@ -254,14 +290,6 @@ local function step(o: Open)
 	end
 end
 
-local function stop()
-	local o = current
-	if o and remote then
-		remote:FireServer(o.id, "stop")
-		close(o, 0) -- não espera a resposta
-	end
-end
-
 local function open(): Open
 	local gui = UI.create("ScreenGui", {
 		Name = "AvenidaHacker", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = M.DisplayOrder, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
@@ -269,7 +297,7 @@ local function open(): Open
 	})
 	local o: Open = {
 		screen = HackScreen.Build(gui, HackGame.Key, stop), gui = gui, round = nil, id = 0, locks = 0, plugged = false, pad = nil, ready = false,
-		wire = nil, key = 0, keyAt = 0, doubt = 0, retry = 0, alive = os.clock(), ended = false, prompts = ProximityPromptService.Enabled, conns = {},
+		wire = nil, key = 0, keyAt = 0, doubt = 0, retry = 0, alive = os.clock(), still = false, walk = nil, looked = 0, ended = false, prompts = ProximityPromptService.Enabled, conns = {},
 	}
 	current = o
 	Players.LocalPlayer:SetAttribute("HandsBusy", true) -- as teclas 1 a 5 são daqui

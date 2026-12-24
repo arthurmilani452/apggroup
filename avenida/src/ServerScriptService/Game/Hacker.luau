@@ -3,16 +3,18 @@
 	entrega são do Loot; aqui mora a sessão. O toque em HACKEAR cai em Hacker.Begin: um hacker por vitrine, uma trava por acerto.
 	- O servidor manda em tudo: sorteia a rodada (Event "HackRound"), recebe cada resposta pelo HackKey, conta o tempo, confere a cada passo a
 	  distância, o tonto, o malote na mão e se o item ainda está lá e é desta rodada (vault.Refuse, a mesma conferência de pegar os outros itens).
-	- Acertou: a trava estoura e a próxima começa sozinha. Na última o alarme toca e o item é entregue uma vez só (vault.Deliver, o mesmo caminho
-	  dos outros itens da vitrine).
+	- Acertou: a trava estoura e a próxima começa sozinha. Na última o item é entregue uma vez só (vault.Deliver, o mesmo caminho dos outros itens
+	  da vitrine) e o alarme toca quando ele sai de lá: Ring s depois, ou na hora em que a pessoa se afasta.
 	- Errou ou demorou: a vitrine dá um choque, o alarme da loja toca (Shops.StartAlarm) e a mesma trava recomeça depois de Retry s. As que já
 	  estouraram ficam assim; sem ninguém mexendo por ResetAfter s, fecham de novo.
-	- Longe, tonto, com malote ou fora do jogo: acaba sem alarme e a vitrine fica livre para outro.
+	- Levou uma pancada (o LastHit que o Combat escreve no boneco), foi para longe, ficou tonto, com malote ou saiu do jogo: larga o aparelho, sem
+	  alarme, e a vitrine fica livre. As travas que já soltou esperam: despistou o segurança, continua de onde parou.
 	Atributos no LootItem (o servidor escreve, a tela lê): HeldBy (quem está hackeando, 0 = ninguém), Locks (quantas travas), Popped (quantas já
 	estouraram) e Shock (conta os choques).
 	  Hacker.Begin(player, vault)           o toque em HACKEAR
 	  Hacker.Answer(player, id, step, a, b) a resposta (nada do que chega é confiável); step "stop" = fechou o aparelho
 	  Hacker.Release(player)                larga a vitrine (a fuga e quem sai do jogo). Devolve se largou alguma
+	  Hacker.Busy(player)                   está numa vitrine agora? (o laser da Joalheria passa na frente dela: não queima quem está parado ali)
 	  Hacker.Step(now)                      um passo do laço
 ]]
 
@@ -37,8 +39,9 @@ export type Vault = {
 	Live: () -> boolean, -- o item está lá?
 	Deliver: (Player) -> boolean, -- entrega o item (uma vez só)
 }
-type Case = { vault: Vault, level: number, locks: number, popped: number, plan: { string }, index: number, touched: number, run: any }
-type Run = { player: Player, case: Case, round: HackRules.Round?, id: number, began: number, nextAt: number, lead: number, tried: boolean }
+type Ring = { player: Player, at: number, from: Vector3? } -- o alarme da vitrine aberta: a hora, e de onde a pessoa ainda não saiu
+type Case = { vault: Vault, level: number, locks: number, popped: number, plan: { string }, index: number, touched: number, run: any, ring: Ring? }
+type Run = { player: Player, case: Case, round: HackRules.Round?, id: number, began: number, nextAt: number, lead: number, tried: boolean, hurt: any }
 
 local cases: { [Model]: Case } = {}
 local runs: { [Player]: Run } = {}
@@ -72,6 +75,17 @@ local function alarm(case: Case)
 	end
 end
 
+local function lastHit(player: Player): any
+	local character = player.Character
+	return character and character:GetAttribute("LastHit")
+end
+
+local function place(player: Player): Vector3?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root.Position else nil
+end
+
 local function setPopped(case: Case, count: number)
 	case.popped = count
 	case.vault.Model:SetAttribute("Popped", count)
@@ -89,6 +103,7 @@ end
 ---------------------------------------------------------------------
 
 local ENDS = { ROB_KNOCKED = "knocked", ROB_CARRYING = "stop", LOOT_TAKEN = "gone" }
+local NOTES = { away = "HACK_AWAY", gone = "HACK_GONE", hit = "HACK_HURT" }
 
 local function finish(r: Run, reason: string)
 	if runs[r.player] ~= r then
@@ -100,8 +115,8 @@ local function finish(r: Run, reason: string)
 	case.run, case.touched = nil, clock()
 	case.vault.Model:SetAttribute("HeldBy", 0)
 	send(r.player, "HackEnd", { reason = reason, shop = case.vault.ShopId })
-	if reason == "away" or reason == "gone" then
-		notify(r.player, if reason == "away" then "HACK_AWAY" else "HACK_GONE", "bad")
+	if NOTES[reason] then
+		notify(r.player, NOTES[reason], "bad")
 	end
 end
 
@@ -134,7 +149,7 @@ local function win(r: Run, now: number)
 		r.nextAt = now + H.Pause
 		return
 	end
-	alarm(case) -- a vitrine abriu: como em todo roubo
+	case.ring = { player = r.player, at = now + H.Ring, from = place(r.player) }
 	finish(r, if case.vault.Deliver(r.player) then "open" else "gone")
 end
 
@@ -180,7 +195,7 @@ function Hacker.Begin(player: Player, vault: Vault)
 	if Registry.Escape then
 		Registry.Escape.Reveal(player) -- roubar acaba com o sumiço da fumaça
 	end
-	local r: Run = { player = player, case = case, round = nil, id = 0, began = now, nextAt = now, lead = H.Plug, tried = false }
+	local r: Run = { player = player, case = case, round = nil, id = 0, began = now, nextAt = now, lead = H.Plug, tried = false, hurt = lastHit(player) }
 	runs[player], case.run = r, r
 	vault.Model:SetAttribute("HeldBy", player.UserId)
 	begin(r, now)
@@ -225,6 +240,18 @@ function Hacker.Release(player: Player): boolean
 	return r ~= nil
 end
 
+function Hacker.Busy(player: Player): boolean
+	if runs[player] then
+		return true
+	end
+	for _, case in cases do
+		if case.ring and case.ring.player == player then
+			return true
+		end
+	end
+	return false
+end
+
 function Hacker.OnPlayerRemoving(player: Player)
 	Hacker.Release(player)
 	seen[player] = nil
@@ -239,6 +266,8 @@ local function stepRun(r: Run, now: number)
 	local why = case.vault.Refuse(r.player)
 	if why then
 		finish(r, ENDS[why] or "away")
+	elseif lastHit(r.player) ~= r.hurt then
+		finish(r, "hit")
 	elseif case.vault.Round() ~= case.index then
 		finish(r, "gone") -- a loja trocou a vitrine
 	elseif now - r.began > H.Session then
@@ -250,6 +279,15 @@ local function stepRun(r: Run, now: number)
 		end
 	elseif now >= r.nextAt then
 		begin(r, now)
+	end
+end
+
+-- a vitrine aberta: o alarme de todo roubo, quando o item sai de lá
+local function stepRing(case: Case, ring: Ring, now: number)
+	local at = place(ring.player)
+	if now >= ring.at or not at or not ring.from or (at - ring.from).Magnitude > H.Near then
+		case.ring = nil
+		alarm(case)
 	end
 end
 
@@ -267,6 +305,9 @@ function Hacker.Step(now: number)
 		stepRun(r, now)
 	end
 	for _, case in cases do
+		if case.ring then
+			stepRing(case, case.ring, now)
+		end
 		if not case.run then
 			stepCase(case, now)
 		end

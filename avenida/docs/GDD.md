@@ -203,7 +203,7 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 
 "Começa em" é a distância em studs a partir da praça. Os itens de "Pode cair" são sorteados um a um, cada um com sua chance. "Peças ×N" sempre cai.
 
-**Hacker na vitrine do Lendário (estudo, ainda não publicado).** Nas cinco lojas grandes, o item Lendário (12 vezes a loja, em 20% das rodadas) fica trancado. Um toque em HACKEAR pluga o aparelho e cada desafio certo estoura uma trava. O alarme só toca no erro ou quando a vitrine abre. Os números ficam em `Config.Hacker`.
+**Hacker na vitrine do Lendário (estudo, ainda não publicado).** Nas cinco lojas grandes, o item Lendário (12 vezes a loja, em 20% das rodadas) fica trancado. Um toque em HACKEAR pluga o aparelho e cada desafio certo estoura uma trava. O alarme só toca no erro ou quando o item sai da vitrine. Com segurança perto a câmera volta e o aparelho avisa; andar larga na hora, e as travas soltas esperam 45 s. Os números ficam em `Config.Hacker`.
 
 | Loja | Travas | O Lendário paga | Tempo de quem acerta (conta) |
 |---|---|---|---|

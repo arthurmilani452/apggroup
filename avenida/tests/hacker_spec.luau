@@ -208,7 +208,7 @@ return function(t)
 		local text = Strings[lang]
 		for _, key in {
 			"PROMPT_HACK", "HACK_PLUG", "HACK_DIAL", "HACK_LIGHTS_SHOW", "HACK_LIGHTS", "HACK_WIRES", "HACK_WRONG", "HACK_LATE", "HACK_OPEN", "HACK_DOWN_1",
-			"HACK_DOWN_2", "HACK_DOWN_3", "HACK_RETRY", "HACK_BUSY", "HACK_AWAY", "HACK_GONE", "HACK_TIP_Dial", "HACK_TIP_Lights", "HACK_TIP_Wires",
+			"HACK_DOWN_2", "HACK_DOWN_3", "HACK_RETRY", "HACK_BUSY", "HACK_AWAY", "HACK_GONE", "HACK_RUN", "HACK_HURT", "HACK_TIP_Dial", "HACK_TIP_Lights", "HACK_TIP_Wires",
 		} do
 			t.check(type(text[key]) == "string" and #text[key] > 0, lang .. ": falta " .. key)
 		end
@@ -344,7 +344,33 @@ return function(t)
 		end
 		return w
 	end
-	local ana, beto = { UserId = 11, Parent = true }, { UserId = 22, Parent = true }
+	-- uma pessoa de mentira: o boneco parado num lugar (x), com os atributos dele
+	local function person(id)
+		local p: any = { UserId = id, Parent = true, x = 0, hits = {} }
+		local root = setmetatable({
+			IsA = function()
+				return true
+			end,
+		}, {
+			__index = function(_, key)
+				return if key == "Position" then setmetatable({ x = p.x }, {
+					__sub = function(a, b)
+						return { Magnitude = math.abs(a.x - b.x) }
+					end,
+				}) else nil
+			end,
+		})
+		p.Character = {
+			GetAttribute = function(_, key)
+				return p.hits[key]
+			end,
+			FindFirstChild = function()
+				return root
+			end,
+		}
+		return p
+	end
+	local ana, beto = person(11), person(22)
 
 	for id, def in H.Shops do
 		-- a rodada boa: uma trava por acerto, sem alarme até abrir, e o item uma vez só
@@ -370,7 +396,13 @@ return function(t)
 			end
 		end
 		t.check(kinds[1] ~= kinds[2], id .. ": os desafios misturam")
-		t.eq(w.alarms, 1, id .. ": a vitrine abriu, o alarme toca")
+		t.eq(w.alarms, 0, id .. ": abriu, e a cena passa em silêncio")
+		t.eq(w.sys.Busy(ana), true, id .. ": e o laser ainda não queima quem está ali")
+		w.step(H.Ring - H.Tick)
+		t.eq(w.alarms, 0)
+		w.step(H.Tick * 2)
+		t.eq(w.alarms, 1, id .. ": o item saiu de lá, o alarme toca")
+		t.eq(w.sys.Busy(ana), false)
 		t.eq(w.delivered, 1)
 		t.eq(w.last("HackEnd").reason, "open")
 		t.eq(w.attrs.HeldBy, 0)
@@ -384,6 +416,43 @@ return function(t)
 		w.step(H.Tick * 2)
 		t.eq(w.attrs.Popped, 0, id .. ": item de volta, vitrine trancada")
 	end
+
+	-- pegou e já saiu correndo: o alarme toca na hora
+	local quick = world("Pastelaria")
+	quick.sys.Begin(ana, quick.vault)
+	quick.play(ana, nil)
+	quick.step(H.Pause + H.Tick)
+	quick.play(ana, nil)
+	quick.step(H.Tick * 2)
+	t.eq(quick.alarms, 0)
+	ana.x += H.Near + 0.1
+	quick.step(H.Tick)
+	t.eq(quick.alarms, 1, "saiu do lugar com o item")
+	quick.step(H.Ring * 2)
+	t.eq(quick.alarms, 1, "um alarme só")
+
+	-- o segurança acertou: larga o aparelho, sem outro alarme, e a trava que já soltou espera
+	local guard = world("Eletronicos")
+	ana.hits.LastHit = 900 -- a pancada de antes de começar não conta
+	t.eq(guard.sys.Busy(ana), false)
+	guard.sys.Begin(ana, guard.vault)
+	t.eq(guard.sys.Busy(ana), true)
+	guard.play(ana, nil)
+	guard.step(H.Pause)
+	t.eq(guard.attrs.HeldBy, 11)
+	ana.hits.LastHit = guard.now
+	guard.step(H.Tick)
+	t.eq(guard.last("HackEnd").reason, "hit")
+	t.eq(guard.notes[#guard.notes], "HACK_HURT")
+	t.eq(guard.attrs.HeldBy, 0)
+	t.eq(guard.alarms, 0)
+	t.eq(guard.sys.Busy(ana), false)
+	guard.step(Config.Alarm.Duration + 5)
+	t.eq(guard.attrs.Popped, 1, "o alarme acabou e a trava ainda está solta: dá para voltar")
+	guard.sys.Begin(ana, guard.vault)
+	t.eq(guard.last("HackRound").lock, 2, "e continua de onde parou")
+	guard.sys.Release(ana)
+	t.check(string.find(t.readFile("avenida/src/ServerScriptService/Game/Guards.luau"), "Registry.Hacker.Busy(player)", 1, true) ~= nil, "o laser da Joalheria passa na frente da vitrine")
 
 	-- errou: choque, alarme, e a trava que faltava continua
 	local w = world("Joalheria")
@@ -413,7 +482,7 @@ return function(t)
 	t.check(w.last("HackRound").id ~= v.id and w.last("HackRound").kind == v.kind and w.last("HackRound").lock == 2, "a mesma trava de novo")
 	w.sys.Answer(ana, v.id, 1, 1, 1)
 	t.eq(w.attrs.Shock, 1, "resposta da rodada velha não vale")
-	-- foi embora: sem alarme, a vitrine fica livre e, um tempo depois, fecha tudo
+	-- foi embora: sem outro alarme, a vitrine fica livre e, um tempo depois, fecha tudo
 	w.why[ana] = ""
 	local solved = w.last("HackRound")
 	w.now = R.ShownAt({ Stop = solved.stop, Seconds = solved.seconds }) + 0.4

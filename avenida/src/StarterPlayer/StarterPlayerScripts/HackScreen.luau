@@ -13,6 +13,7 @@
 	      Flash(pad?), SetPads(on)         Lights: acende uma (nil = nenhuma); os botões valem ou não
 	      Pick(n?), Link(n, to)            Wires: o fio da vez; ligou o fio n no encaixe `to`
 	      Press(n), Fail(), Win()          o botão apertado; errou; a vitrine abriu
+	      Warn(on)                         segurança chegando: o bilhete e a beirada ficam vermelhos, e ele diz como largar tudo
 	      SetKeys(kind)                    "keyboard", "gamepad" ou "touch" (sem legenda)
 	Cada cor vem com um desenho: dá para jogar sem ver as cores. Com a tela em pé ele sobe, para cima do botão de pulo e do direcional. Tamanhos em Config.Hacker.UI, na referência de 1280 x 720.
 ]]
@@ -181,6 +182,7 @@ function HackScreen.Build(parent: Instance, onKey: (number) -> (), onClose: () -
 	UI.border(C.Ink, 3).Parent = note
 	local tip = UI.label({ Name = "Tip", Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 1, -16), Text = "", TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 4, Parent = note })
 	note.Visible = false
+	local first, guarded = false, false -- o bilhete tem a dica; e o segurança está chegando
 
 	local area = UI.create("Frame", { Name = "Game", Position = UDim2.fromOffset(AREA.X, AREA.Y), Size = UDim2.fromOffset(AREA.W, AREA.H), BackgroundTransparency = 1, ZIndex = 2, Skin = false, Parent = root })
 
@@ -370,14 +372,33 @@ function HackScreen.Build(parent: Instance, onKey: (number) -> (), onClose: () -
 		charge.BackgroundColor3 = if share > 0.35 then LCD_INK else rgb(190, 34, 28)
 	end
 
+	local function paper()
+		note.Visible = first or guarded
+		note.BackgroundColor3 = if guarded then RED else rgb(255, 250, 226)
+		tip.Text = if guarded then Locale.T("HACK_RUN") elseif kindNow then Locale.T("HACK_TIP_" .. kindNow) else ""
+		tip.TextColor3 = if guarded then C.White else C.Ink
+		shell.BackgroundColor3 = if guarded then RED else C.Ink
+	end
+
+	function handle.Warn(on: boolean)
+		if on == guarded then
+			return
+		end
+		guarded = on
+		paper()
+		if on and not calm then
+			UI.pulse(note, 0.12)
+		end
+	end
+
 	function handle.SetRound(view: any)
 		area:ClearAllChildren()
 		table.clear(keys)
 		handle.SetPointer, handle.Hit, handle.Flash, handle.SetPads, handle.Pick, handle.Link = nil, nil, nil, nil, nil, nil
 		kindNow = view.kind
 		build[view.kind](view)
-		note.Visible = view.first == true
-		tip.Text = Locale.T("HACK_TIP_" .. view.kind)
+		first = view.first == true
+		paper()
 		handle.SetKeys(inputKind)
 		handle.SetTime(1)
 	end
@@ -426,7 +447,7 @@ function HackScreen.Build(parent: Instance, onKey: (number) -> (), onClose: () -
 		handle.Rest(true)
 		shell.BackgroundColor3 = RED
 		task.delay(0.6, function()
-			shell.BackgroundColor3 = C.Ink
+			paper()
 		end)
 		if not calm then
 			UI.shake(root)

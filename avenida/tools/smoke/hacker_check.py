@@ -270,6 +270,7 @@ local ok, err = xpcall(function()
 	r.after = { held = vaults.Pastelaria.Model:GetAttribute("HeldBy"), alarm = alarms.Pastelaria, busy = mine:GetAttribute("HandsBusy"), prompts = PPS.Enabled, keys = binds.AvenidaHackKeys == nil, said = said() }
 	local t0 = os.clock()
 	r.closed = until_(3, function() return gui() == nil end) and os.clock() - t0
+	r.rang = until_(5, function() return alarms.Pastelaria == 2 end) and { os.clock() - t0, RobStage.Clock(s, os.clock()) }
 	r.over = until_(8, function() return s.over end)
 	r.seen, r.gap, r.ropes, r.tool = seen, far, ropes, tool
 	task.wait(S.Out + 0.3)
@@ -323,7 +324,8 @@ local ok, err = xpcall(function()
 	end
 	r.calm = { openAll("Eletronicos"), stages[1] and stages[1].filmed == true, camera.CameraType.Name, table.clone(gave), alarms.Eletronicos }
 	r.cost = { cost / math.max(1, frames) * 1000, worst * 1000, frames }
-	until_(8, function() return stages[1] == nil or stages[1].over end)
+	until_(8, function() return (stages[1] == nil or stages[1].over) and alarms.Eletronicos end)
+	r.calm[5] = alarms.Eletronicos
 	mine:SetAttribute("LessMotion", nil) mine:SetAttribute("LowGfx", nil)
 	me:SetAttribute("Carrying", 0)
 	idle(me)
@@ -350,9 +352,83 @@ local ok, err = xpcall(function()
 	for _, e in events[mine] do if e[1] == "HackRound" then done[e[2].id] = true end end
 	table.clear(stages)
 	local all = openAll("Joalheria")
-	r.joia = { all, table.clone(gave), alarms.Joalheria, stages[1] and stages[1].filmed == true }
-	until_(8, function() return stages[1] == nil or stages[1].over end)
+	r.joia = { all, table.clone(gave), alarms.Joalheria or 0, stages[1] and stages[1].filmed == true }
+	until_(8, function() return (stages[1] == nil or stages[1].over) and alarms.Joalheria end)
+	r.joiaRang = alarms.Joalheria
 	r.joiaLook = look("Joalheria")
+	me:SetAttribute("Carrying", 0)
+
+	-- 5b) o segurança, no Quiosque. Longe: tudo segue, com a câmera. Perto: a câmera volta para a pessoa, o aparelho avisa e o desafio continua
+	H.ResetAfter = 45
+	table.clear(stages) table.clear(gave)
+	home = put(mine, "Quiosque", 5)
+	behind = CFrame.lookAt(home * Vector3.new(2, 4, 9), home.Position)
+	view(behind)
+	task.wait(0.4)
+	local kiosk = vaults.Quiosque.Model
+	local guards, guard, chest = Instance.new("Folder"), Instance.new("Model"), Instance.new("Part")
+	guards.Name = "Guards"
+	chest.Name, chest.Anchored, chest.CanCollide, chest.CanQuery, chest.Parent = "HumanoidRootPart", true, false, false, guard
+	guard.PrimaryPart = chest
+	guard:SetAttribute("Chasing", true)
+	guard.Parent, guards.Parent = guards, Workspace
+	local function away(studs) guard:PivotTo(CFrame.new(me.HumanoidRootPart.Position + Vector3.new(0, 0, studs))) end
+	local function warned() local g = gui() return g ~= nil and g.Hacker.Note.Visible and g.Hacker.Note.Tip.Text == Locale.T("HACK_RUN") end
+	mine:SetAttribute("Chased", true)
+	away(S.Danger + 6)
+	Hacker.Begin(mine, vaults.Quiosque)
+	until_(2, function() return #stages > 0 end)
+	task.wait(0.7)
+	local g = stages[1]
+	r.guardFar = { g.filmed == true, camera.CameraType.Name, warned() }
+	away(S.Danger - 4)
+	task.wait(S.Out + 0.5)
+	r.guardNear = { g.filmed == true, camera.CameraType.Name, hud.Enabled, warned(), g.leaving == nil and not g.over, kiosk:GetAttribute("HeldBy") }
+	local q = nextRound(mine)
+	answers(q, byScreen)
+	task.wait(0.15)
+	r.guardPop = { kiosk:GetAttribute("Popped"), alarms.Quiosque or 0 }
+	me.Humanoid:Move(Vector3.zAxis)
+	task.wait(0.1)
+	me.Humanoid:Move(Vector3.zero)
+	task.wait(0.35)
+	r.nudge = { gui() ~= nil, kiosk:GetAttribute("HeldBy") }
+	me:SetAttribute("LastHit", clock()) -- ele acertou a pessoa
+	r.hit = { until_(1, function() return kiosk:GetAttribute("HeldBy") == 0 end), until_(1, function() return gui() == nil end), told[#told], kiosk:GetAttribute("Popped"), alarms.Quiosque or 0, until_(2, function() return g.over end), mine:GetAttribute("HandsBusy") == nil }
+	-- despistou e voltou: continua na trava que faltava; e andar larga na hora
+	away(300)
+	task.wait(0.6)
+	table.clear(stages)
+	Hacker.Begin(mine, vaults.Quiosque)
+	q = nextRound(mine)
+	until_(1, function() return #stages > 0 end)
+	task.wait(0.4)
+	r.resume = q and q.lock
+	me.Humanoid:Move(Vector3.zAxis)
+	local t2 = os.clock()
+	r.walk = { until_(1, function() return kiosk:GetAttribute("HeldBy") == 0 end), 0, mine:GetAttribute("HandsBusy") == nil, PPS.Enabled, binds.AvenidaHackKeys == nil, until_(0.6, function() return not me.HumanoidRootPart.Anchored end), alarms.Quiosque or 0 }
+	r.walk[2] = os.clock() - t2
+	me.Humanoid:Move(Vector3.zero)
+	task.wait(1)
+	-- ele do lado quando a pessoa começa: sem câmera; foi embora: a abertura passa na câmera
+	table.clear(stages)
+	put(mine, "Quiosque", 5)
+	view(behind)
+	away(S.Danger - 4)
+	Hacker.Begin(mine, vaults.Quiosque)
+	q = nextRound(mine)
+	until_(1, function() return #stages > 0 end)
+	task.wait(0.5)
+	r.finale = { stages[1].filmed == true }
+	away(300)
+	task.wait(0.3)
+	r.finale[2] = stages[1].filmed == true
+	answers(q, byScreen)
+	until_(1, function() return stages[1].filmed == true end)
+	r.finale[3], r.finale[4], r.finale[5] = stages[1].filmed == true, camera.CameraType.Name, #gave
+	until_(8, function() return stages[1].over end)
+	guards:Destroy()
+	mine:SetAttribute("Chased", nil)
 	me:SetAttribute("Carrying", 0)
 	spy:Disconnect()
 	task.wait(S.Out + 0.3)
@@ -402,6 +478,7 @@ local ok, err = xpcall(function()
 			build(at, lang, z[1] .. "_erro", "Dial", 2, 2, 1, function(q) q.Say(T("HACK_WRONG"), "bad") q.SetPointer(0.1) q.Hit(1) q.SetTime(0.3) end)
 			build(at, lang, z[1] .. "_livre", "Wires", 4, 4, 4, function(q, d) q.Say(T("HACK_OPEN"), "good") for i, k in d.top do q.Link(i, table.find(d.bottom, k)) end q.Pick(nil) end)
 			build(at, lang, z[1] .. "_primeira", "Lights", 1, 2, 0, function(q) q.Say(T("HACK_PLUG")) q.Flash(nil) end)
+			build(at, lang, z[1] .. "_perigo", "Dial", 2, 3, 1, function(q) q.Say(T("HACK_DIAL")) q.SetPointer(0.35) q.SetTime(0.6) q.Warn(true) end)
 		end
 		Locale.Set("pt")
 	end
@@ -437,7 +514,9 @@ def check(result):
     row(str(get("retry")).startswith("DE NOVO EM") and get("again") == [2, True], f"conta e traz outra rodada da mesma trava ({get('retry')}, {get('again')})")
     row(get("opened") is True and get("gave") == [[1, "Pastelaria", "Lendario", 720]] and get("robbed") == 1, f"abriu: o item é entregue uma vez, pelo preço de sempre ({get('gave')})")
     after = get("after") or {}
-    row(after.get("held") == 0 and after.get("alarm") == 2 and "busy" not in after and after.get("prompts") is True and after.get("keys") is True and after.get("said") == "ABRIU! É NOSSO!" and (get("closed") or 9) < 1.3, f"o alarme toca ao abrir, tudo volta para a pessoa e o aparelho some em {get('closed')} s ({after})")
+    row(after.get("held") == 0 and after.get("alarm") == 1 and "busy" not in after and after.get("prompts") is True and after.get("keys") is True and after.get("said") == "ABRIU! É NOSSO!" and (get("closed") or 9) < 1.3, f"abriu, ainda em silêncio: tudo volta para a pessoa e o aparelho some em {get('closed')} s ({after})")
+    rang = get("rang") or [9, ""]
+    row(2.8 < rang[0] < 4 and rang[1] in ("Grab", "Leave"), f"o alarme da abertura toca {rang[0]:.1f} s depois, com o item já na mão dele ({rang[1]})")
     order = get("seen") or []
     row(order[:1] == ["Enter"] and "Work" in order and "Pop" in order and "Shock" in order and order[-3:] == ["Last", "Grab", "Leave"] and get("over") is True, f"a cena inteira, ao vivo: {' > '.join(order)}")
     row((get("gap") or 9) < 0.06 and (get("ropes") or 0) >= 7 and (get("tool") or 0) > 8, f"as mãos no lugar (erro de {get('gap') or 9:.3f}), o fio pendurado ({get('ropes')} pedaços) e o aparelho na mão ({get('tool')} peças)")
@@ -460,7 +539,14 @@ def check(result):
     row(get("bag") == [0, "1 ROB_CARRYING"], f"com malote na mão não começa ({get('bag')})")
     row(get("knocked") is True, "tonto larga o aparelho")
     joia = get("joia") or [-1, [], 0, False]
-    row(joia[0] > 0 and joia[1] == [[1, "Joalheria", "Lendario", 480000]] and joia[2] == 1 and joia[3] is True, f"Joalheria: quatro travas sem errar em {joia[0]:.1f} s, um alarme só, na hora de abrir ({joia[1]})")
+    row(joia[0] > 0 and joia[1] == [[1, "Joalheria", "Lendario", 480000]] and joia[2] == 0 and get("joiaRang") == 1 and joia[3] is True, f"Joalheria: quatro travas sem errar em {joia[0]:.1f} s em silêncio, e um alarme só, depois de abrir ({joia[1]})")
+    row(get("guardFar") == [True, "Scriptable", False], f"segurança atrás, longe: a câmera e o desafio seguem ({get('guardFar')})")
+    row(get("guardNear") == [False, "Custom", True, True, True, 1], f"chegou perto: a câmera volta para a pessoa, o aparelho avisa em vermelho e o desafio continua ({get('guardNear')})")
+    row(get("guardPop") == [1, 0] and get("nudge") == [True, 1], f"com ele perto dá para acertar, em silêncio, e um toque de 0,1 s no direcional não larga ({get('guardPop')}, {get('nudge')})")
+    row(get("hit") == [True, True, "1 HACK_HURT", 1, 0, True, True], f"levou uma pancada: larga tudo, sem alarme, e a trava que já soltou espera ({get('hit')})")
+    walk = get("walk") or [False, 9]
+    row(get("resume") == 2 and walk[0] is True and walk[1] < 0.9 and walk[2:] == [True, True, True, True, 0], f"voltou: continua na trava 2; andou: larga em {walk[1]:.2f} s e está livre para fugir ({walk})")
+    row(get("finale") == [False, False, True, "Scriptable", 1], f"começou com ele perto, sem câmera; ele foi embora: a abertura passa na câmera ({get('finale')})")
     row(get("left") == 0, f"nada sobra no mapa ({get('left')})")
     sits, clear = get("sits") or {}, {}
     for name, (width, height) in {"celular": (750, 381), "empe": (390, 844), "tablet_empe": (1032, 1375)}.items():

@@ -520,8 +520,11 @@ Config.Hacker = {
 	},
 	-- os tempos, em segundos: Plug = plugar o aparelho, antes da primeira trava valer (a Enter da cena); Lead = nas outras; Pause = ver a trava
 	-- estourar; Retry = depois do choque; First = a mais na primeira vez de cada desafio (com a dica na tela); Session = o máximo com a vitrine
-	-- presa a uma pessoa; ResetAfter = ninguém mexendo, as travas fecham de novo
-	Plug = 1.4, Lead = 0.3, Pause = 0.6, Retry = 3, First = 6, Session = 75, ResetAfter = 30,
+	-- presa a uma pessoa; ResetAfter = ninguém mexendo, as travas fecham de novo (mais que o alarme: dá para despistar o segurança e voltar)
+	Plug = 1.4, Lead = 0.3, Pause = 0.6, Retry = 3, First = 6, Session = 75, ResetAfter = 45,
+	-- a vitrine abriu: o alarme toca Ring s depois, quando o item sai de lá na mão dele, ou na hora em que a pessoa se afasta Near studs. Na
+	-- Joalheria o segurança fica a 14 studs: com o alarme antes, ninguém veria a abertura
+	Ring = 3.2, Near = 3,
 	AnswerRate = 12, Tick = 0.2, -- respostas por segundo; o laço do servidor
 	Slack = 0.6, -- folga da rede para a resposta que chega no fim do tempo (s)
 	-- Dial: o ponteiro vai e volta (Sweep s de ponta a ponta) e a pessoa bate Hits vezes na faixa (Band = o tamanho dela, de 0 a 1). Slop = folga
@@ -533,8 +536,9 @@ Config.Hacker = {
 	Wires = { Seconds = 8, Kinds = 5, Count = { 3, 3, 3, 4 } },
 	-- a tela: o aparelho embaixo, no meio, por cima das faixas pretas da cena (o cinema é 25, o título é 30). Tamanhos na referência de 1280 x 720; o
 	-- UIKit.autoScale ajusta ao celular. Lift e LiftBig = com a tela em pé (celular e tablet), a distância da beirada de baixo (pixels de verdade): fica
-	-- acima do botão de pulo e do direcional. Win = quanto ele fica depois da última trava: some logo, a vitrine está abrindo lá em cima
-	UI = { DisplayOrder = 26, W = 620, H = 296, Bottom = 16, Lift = 128, LiftBig = 226, Win = 0.7, Close = 0.25, Grace = 3 },
+	-- acima do botão de pulo e do direcional. Win = quanto ele fica depois da última trava: some logo, a vitrine está abrindo lá em cima. Look = de quanto em quanto tempo
+	-- olha se tem segurança chegando (s)
+	UI = { DisplayOrder = 26, W = 620, H = 296, Bottom = 16, Lift = 128, LiftBig = 226, Win = 0.7, Close = 0.25, Grace = 3, Look = 0.2 },
 	-- as travas que se veem na vitrine (VaultLock): as cores da lâmpada
 	-- Blink = quanto tempo piscam depois do choque (s)
 	Look = { Locked = { 255, 62, 56 }, Open = { 70, 255, 120 }, Off = { 96, 84, 92 }, Blink = 2 },
