@@ -1856,9 +1856,10 @@ do
 			return -tip:Dot(look), math.deg(math.acos(math.clamp(a:Dot(b), -1, 1)))
 		end
 		local swing = Config.ShopDoors.Swing + 0.25
-		local id = if doorOf("Posto") then "Posto" else nil
+		-- uma loja de porta comum (as três com pistões, do Config.Hacker, são do hacker_check: abrem só para dentro e obedecem à tranca)
+		local id = if doorOf("Quiosque") then "Quiosque" else nil
 		for k in byId do
-			if not id and doorOf(k) then
+			if not id and doorOf(k) and not Config.Hacker.Shops[k] then
 				id = k
 			end
 		end

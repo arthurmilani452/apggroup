@@ -44,20 +44,20 @@ Config.Map = {
 Config.House = {
 	[1] = { Name = "Barraco", Slots = 1, Minutes = 5, Cost = 0, Enabled = true },
 	[2] = { Name = "Casa de Madeira", Slots = 2, Minutes = 10, Cost = 2000, Enabled = true },
-	[3] = { Name = "Casa de Tijolo", Slots = 3, Minutes = 15, Cost = 25000, Enabled = true },
-	[4] = { Name = "Sobrado", Slots = 4, Minutes = 20, Cost = 250000, Enabled = true },
-	[5] = { Name = "Mansao", Slots = 5, Minutes = 30, Cost = 2500000, Enabled = false },
-	[6] = { Name = "Bunker de Luxo", Slots = 6, Minutes = 45, Cost = 25000000, Enabled = false },
+	[3] = { Name = "Casa de Tijolo", Slots = 3, Minutes = 15, Cost = 60000, Enabled = true },
+	[4] = { Name = "Sobrado", Slots = 4, Minutes = 20, Cost = 2000000, Enabled = true },
+	[5] = { Name = "Mansao", Slots = 5, Minutes = 30, Cost = 20000000, Enabled = false },
+	[6] = { Name = "Bunker de Luxo", Slots = 6, Minutes = 45, Cost = 200000000, Enabled = false },
 }
 
 -- Cercado: Gate = vida do portão, Height = altura em studs
 Config.Fence = {
 	[0] = { Name = "Sem cerca", Gate = 0, Height = 0, Cost = 0, Enabled = true },
 	[1] = { Name = "Cerca de Madeira", Gate = 100, Height = 3, Cost = 1000, Enabled = true },
-	[2] = { Name = "Alambrado", Gate = 250, Height = 12, Cost = 15000, Enabled = true },
-	[3] = { Name = "Muro de Tijolo", Gate = 600, Height = 12, Cost = 150000, Enabled = true },
-	[4] = { Name = "Muro com Arame", Gate = 1500, Height = 14, Cost = 1500000, Enabled = false },
-	[5] = { Name = "Muro Eletrico", Gate = 4000, Height = 14, Cost = 15000000, Enabled = false },
+	[2] = { Name = "Alambrado", Gate = 250, Height = 12, Cost = 40000, Enabled = true },
+	[3] = { Name = "Muro de Tijolo", Gate = 600, Height = 12, Cost = 1200000, Enabled = true },
+	[4] = { Name = "Muro com Arame", Gate = 1500, Height = 14, Cost = 12000000, Enabled = false },
+	[5] = { Name = "Muro Eletrico", Gate = 4000, Height = 14, Cost = 100000000, Enabled = false },
 }
 Config.Gate = {
 	OpenFor = 30, -- com a vida zerada, abre por 30 s
@@ -71,8 +71,8 @@ Config.Gate = {
 Config.Farm = {
 	Base = 2, -- renda do nível 1 por segundo
 	Growth = 1.6,
-	CostBase = 100,
-	CostGrowth = 1.9,
+	-- preço para chegar em cada nível: os primeiros quase de graça (a pessoa vê a máquina mudar logo no começo), os últimos bem caros
+	Costs = { 0, 100, 300, 1000, 3000, 9000, 30000, 90000, 275000, 850000 },
 	MaxLevel = 10, -- no teste
 	MaxLevelFull = 20,
 	CollectHold = 0.5, -- segurar E no cofre
@@ -82,8 +82,8 @@ Config.Farm = {
 Config.Pistons = {
 	Ferro = { Points = 1, Price = 3000, Enabled = true },
 	Aco = { Points = 2, Price = 40000, Enabled = true },
-	Blindado = { Points = 3, Price = 500000, Enabled = true },
-	Titanio = { Points = 4, Price = 5000000, Enabled = false },
+	Blindado = { Points = 3, Price = 1500000, Enabled = true },
+	Titanio = { Points = 4, Price = 15000000, Enabled = false },
 	Quantico = { Points = 6, Price = nil, Enabled = false }, -- só cai no Cofre do Vulcão
 }
 
@@ -506,6 +506,51 @@ Config.SmallShops = {
 -- grande fica como sempre foi)
 Config.SmallShop = { PerRound = 2, PromptDistance = 7, RegisterZ = 43, DoorReach = 18, HudRow = 26 }
 
+-- Portas trancadas (Game/Hacker; as contas no Shared/HackRules): a loja grande do Deserto em diante tem pistões na porta da frente. Cada pistão
+-- desce quando alguém vence um desafio no aparelho de gambiarra; todos no chão, a loja fica aberta para todo mundo e depois tranca de novo.
+-- O preço da loja (Config.Shops) não muda: quem baixa um pistão leva Bonus a mais por pistão no PRÓXIMO malote que tirar dela. Quem só
+-- aproveita a porta aberta ganha o de sempre, então o ganho por minuto nunca sobe sem o tempo do desafio junto (teto do dono: 15%).
+Config.Hacker = {
+	Shops = {
+		Posto = { Pistons = 2, Game = "Dial", Bonus = 0.10 },
+		Eletronicos = { Pistons = 3, Game = "Lights", Bonus = 0.08 },
+		Joalheria = { Pistons = 4, Game = "Wires", Bonus = 0.07 },
+	},
+	-- os tempos, em segundos: Open = a porta aberta para todo mundo; Warn = o aviso antes de trancar; Wait = com gente no vão, espera até
+	-- isto; ResetAfter = pistão no chão e ninguém mexendo, sobem de novo; Lead = a tela aparece antes de valer; Pause = ver o pistão descer
+	-- antes do próximo; Retry = depois de errar; First = a mais na primeira vez naquela loja; LockGrace = trancou agora, quem está no vão sai
+	Open = 75, Warn = 10, Wait = 3, ResetAfter = 90, Lead = 0.7, Pause = 1.1, Retry = 4, First = 6, LockGrace = 1.5,
+	Leave = 13, AnswerRate = 12, Tick = 0.2, -- mais longe que Leave da porta (studs), perde o sinal; respostas por segundo; o laço do servidor
+	Slack = 0.6, -- folga da rede para a resposta que chega no fim do tempo (s)
+	-- Os três desafios. Cada lista vai do primeiro ao último pistão da porta (cresce um pouco a cada um).
+	-- Dial: o ponteiro vai e volta (Sweep s de ponta a ponta) e a pessoa bate Hits vezes na faixa (Band = o tamanho dela, de 0 a 1). Slop = folga
+	-- na borda; Gap = entre duas batidas; Early = quanto a hora do toque pode ser velha quando chega ao servidor (s)
+	Dial = { Seconds = 10, Hits = { 2, 3 }, Sweep = { 1.25, 1.1 }, Band = { 0.24, 0.2 }, Slop = 0.025, Gap = 0.12, Early = 1 },
+	-- Lights: Length luzes piscam (Flash s acesa, Rest s apagada) e a pessoa repete em Seconds
+	Lights = { Seconds = 8, Pads = 4, Length = { 3, 4, 5 }, Flash = 0.4, Rest = 0.14 },
+	-- Wires: Count fios de cores e desenhos diferentes, cada um no par dele
+	Wires = { Seconds = 10, Kinds = 5, Count = { 3, 4, 4, 5 } },
+	-- os lugares, em studs a partir do meio do vão (Center): W = para a rua (+) ou para dentro (-), U = de lado, Y = altura. Inside = dentro da
+	-- loja; Doorway = o vão, onde ninguém muda de lado; Wall = a parede invisível de quem está fora (só na tela dele); Out = onde quem apareceu
+	-- lá dentro com a porta trancada volta
+	Inside = { W = { -73, -1.5 }, U = 44, Y = { -8, 13 } },
+	Doorway = { W = { -2.5, 3.5 }, U = 9 },
+	Wall = { W = { -0.2, 3.2 }, U = 8.2, H = 12 },
+	Out = 7,
+	-- a tranca no mapa (builder/doorlock.py e art/blender/Tranca.py): quanto o pistão desce, em studs
+	Look = { Travel = 7.3 },
+	-- a tela: o aparelho embaixo, no meio (tamanhos na referência de 1280 x 720; o UIKit.autoScale ajusta ao celular)
+	UI = { DisplayOrder = 12, W = 620, H = 296, Bottom = 16, Win = 1.8, Close = 0.25, Grace = 3 },
+	-- os efeitos na porta (StarterPlayerScripts/LockFX): Drop e Rise = o pistão descendo e subindo (s), Gap = um depois do outro, Kick = o tranco
+	-- para cima antes de descer (parte do curso, KickFor parte do tempo), Card = quanto a placa de papelão balança quando muda (graus; CardTilt = torta parada)
+	FX = {
+		Far = 170, LowFar = 90, Scan = 0.5,
+		Drop = 0.62, Rise = 0.26, Gap = 0.13, Kick = 0.045, KickFor = 0.2,
+		Shake = 0.07, Blink = 6, SparkEvery = 0.45, Card = 9, CardFor = 0.9, CardTilt = -3,
+		Locked = { 255, 62, 56 }, Busy = { 255, 206, 54 }, Free = { 70, 255, 120 },
+	},
+}
+
 Config.Alarm = { Duration = 30 } -- alarme da loja (sirene, seguranças correm, câmeras chamam reforço) (s)
 
 -- Assalto ao caixa (7.2): o prompt do Register e as conferências do servidor
@@ -776,11 +821,11 @@ Config.Weapons = {
 	TacoMadeira = { Index = 3, Kind = "Melee", Damage = 15, Range = 6, Cooldown = 0.8, Price = 5000, Knockback = 10, Enabled = true },
 	PeDeCabra = { Index = 4, Kind = "Melee", Damage = 22, Range = 6, Cooldown = 0.8, Price = 25000, GateMult = 3, Blueprint = true, Enabled = true },
 	Estilingue = { Index = 5, Kind = "Ranged", Damage = 18, Range = 60, Cooldown = 0.9, Price = 80000, Enabled = true },
-	TacoAluminio = { Index = 6, Kind = "Melee", Damage = 40, Range = 7, Cooldown = 1.0, Price = 250000, Radius = 7, Enabled = true },
-	Pistola = { Index = 7, Kind = "Ranged", Damage = 35, Range = 100, Cooldown = 0.4, Price = 700000, Magazine = 8, Reload = 1.5, Blueprint = true, Enabled = true },
-	LancaRede = { Index = 8, Kind = "Ranged", Damage = 10, Range = 50, Cooldown = 2.0, Price = 3000000, Root = 2.5, Enabled = false },
-	EscopetaEspuma = { Index = 9, Kind = "Ranged", Damage = 70, Range = 20, Cooldown = 1.2, Price = 10000000, Knockback = 30, Enabled = false },
-	BazucaGrana = { Index = 10, Kind = "Ranged", Damage = 140, Range = 120, Cooldown = 3.0, Price = 40000000, Radius = 12, Blueprint = true, Enabled = false },
+	TacoAluminio = { Index = 6, Kind = "Melee", Damage = 40, Range = 7, Cooldown = 1.0, Price = 1200000, Radius = 7, Enabled = true },
+	Pistola = { Index = 7, Kind = "Ranged", Damage = 35, Range = 100, Cooldown = 0.4, Price = 4000000, Magazine = 8, Reload = 1.5, Blueprint = true, Enabled = true },
+	LancaRede = { Index = 8, Kind = "Ranged", Damage = 10, Range = 50, Cooldown = 2.0, Price = 15000000, Root = 2.5, Enabled = false },
+	EscopetaEspuma = { Index = 9, Kind = "Ranged", Damage = 70, Range = 20, Cooldown = 1.2, Price = 60000000, Knockback = 30, Enabled = false },
+	BazucaGrana = { Index = 10, Kind = "Ranged", Damage = 140, Range = 120, Cooldown = 3.0, Price = 250000000, Radius = 12, Blueprint = true, Enabled = false },
 }
 Config.Stars = { MaxTest = 3, Max = 5, DamagePerStar = 0.15, PunchPrice = 200, MoneyPct = 0.2, PartsPerStar = 2 }
 
@@ -1022,23 +1067,31 @@ Config.UI = {
 	Delivery = { W = 640, HeadH = 146, Tile = 104, NameH = 32, Gap = 14, Pad = 14, BurstW = 336, PartsColor = "#56609A", Count = 0.5, Step = 0.14, Life = 4.4, Settle = 0.1, OrbitGrace = 0.7 },
 	TopInset = 58, -- a barra do Roblox ocupa ~58 px no topo
 	Scale = { Min = 0.55, Max = 1.25, RefW = 1280, RefH = 720, SkipMul = 1.8 }, -- UIScale automático (celular/PC); SkipMul: o botão Pular (46 de altura) fica com 46 x 0,55 x 1,8 = 45 pt no celular 844 x 390
-	-- a tela do jogo, sem caixas: o malote e o dinheiro, o tubo do fôlego e os desenhos soltos com o nome embaixo. No computador os três
-	-- grandes ficam em pé, um embaixo do outro (Step); com toque, ou em tela baixa (TallView px de altura), ficam deitados (Col), longe do direcional
+	-- a tela do jogo, sem caixas (as contas de cada lugar no Shared/HudLayout). O meio é do jogo: em cima ficam só os botões e um recado por vez;
+	-- embaixo, o dinheiro, a velocidade e as armas. O fôlego só aparece machucado; peças e decodificadores, quando mudam
 	Hud = {
-		Margin = 10, Gap = 6, W = 260,
-		Bag = 72, MoneyH = 44, IncomeH = 23, Shoe = 54, SpeedH = 36, TubeH = 46, Heart = 56, -- SpeedH: a linha do tênis com a velocidade de agora
-		TurboX = 54, TurboDigit = 21, TurboW = 110, -- "TURBO" (ou "2x 9:41", do comprado) depois do número da velocidade: TurboX com dois algarismos, mais TurboDigit por letra a mais
-		Top = 164, Icon = 78, Name = 26, Step = 92, Col = 86, Small = 46, SmallStep = 54, Badge = 28,
-		Token = 60, CounterH = 46, TallView = 620,
+		Margin = 10, Gap = 6,
+		W = 330, StatsH = 98, Bag = 62, MoneyH = 54, Shoe = 46, SpeedH = 38, -- no computador: o dinheiro no canto de baixo e a velocidade em cima dele
+		RowW = 400, RowH = 46, RowShoe = 38, RowMoney = 42, RowSpeed = 34, RowTurbo = 26, RowGap = 16, -- no toque: os dois na mesma linha, no meio de baixo
+		AboveThumbs = 102, -- (px) com o celular em pé, a pilha de baixo passa por cima do direcional e do pulo do Roblox
+		TurboGap = 8, -- "TURBO", depois do número da velocidade
+		BreathW = 230, TubeH = 38, Heart = 46, BreathStay = 1.2, -- o fôlego: cheio de novo, some depois deste tempo (s)
+		Icon = 70, Name = 25, Step = 86, Col = 82, Small = 42, SmallStep = 50, Badge = 28, Lift = 12, Drop = 8,
+		Token = 60, CounterH = 46, TokensW = 258, TokenStay = 4, TallView = 620,
 	},
-	-- o relógio das lojas, sem placa, no canto de cima à direita (quanto falta para elas encherem e, dentro de uma zona, o que ainda tem na loja dela)
-	Stock = { W = 250, LineH = 28, CaptionH = 23, TimeW = 60, ShopH = 28, IconGap = 5, Dot = 13, DotGap = 7, ShutW = 84, Gap = 12, Margin = 10 },
-	Attack = { W = 140, H = 76, RightInset = 28, BottomInset = 200, ScaleMul = 1.7 }, -- botão ATACAR no celular (acima do pulo); ScaleMul compensa a escala mínima da tela (celular 844 x 390: 76 x 0,55 x 1,7 = 71 pt, mais que o pulo do Roblox)
-	Ammo = { W = 180, H = 40, Bottom = 84 }, -- contador de balas da Pistola: no meio de baixo, acima da barra de ferramentas
-	-- os botões da fuga (EscapeBar): no PC, no canto de baixo à direita. TouchSmall e TouchBig: recuo da direita e de baixo no celular (até
-	-- SmallScreen px no lado menor o pulo do Roblox é pequeno: a barra fica entre ele e o ATACAR; no tablet, à esquerda do pulo).
-	-- TouchMul compensa a escala mínima (72 x 0,55 x 1,3 = 51 pt)
-	Escape = { Size = 76, Gap = 6, Right = 20, Bottom = 24, TouchMul = 1.3, SmallScreen = 500, TouchSmall = { 28, 130 }, TouchBig = { 196, 60 }, CountW = 44, CountH = 28, KeySize = 26 },
+	-- a barra das armas (WeaponBar): só as que a pessoa tem. A escolhida sobe e ganha a cor dela. TouchPx: o menor tamanho no toque
+	Weapons = {
+		Slot = 62, Gap = 6, TouchPx = 45, Radius = 17, FrameScale = 0.0055, Rest = 0.5, Rise = 9, Grow = 1.12, Icon = 0.86, PickIcon = 1.06,
+		KeyH = 24, NameH = 28, NameStay = 1.1, Time = 0.16,
+	},
+	-- o recado do canto de cima à direita, sem placa: uma linha só (o evento que chega ou, dentro de uma zona, o que ainda tem nas lojas dela)
+	Stock = { W = 344, LineH = 34, TextH = 26, TimeW = 62, IconGap = 5, Dot = 14, DotGap = 6, ShutW = 84, Gap = 14, Margin = 10 },
+	-- o botão redondo de atacar do celular, com a arma da mão: em cima do pulo do Roblox, que é pequeno na tela de até Escape.SmallScreen px no lado
+	-- menor (Small) e grande no tablet (Big). Px, Right e Bottom em pixels da tela; Size é a medida do desenho dele
+	Attack = { Size = 92, Icon = 0.8, NameH = 24, Small = { Px = 86, Right = 28, Bottom = 200 }, Big = { Px = 116, Right = 52, Bottom = 224 } },
+	-- os botões da fuga (EscapeBar): no PC, no canto de baixo à direita. No toque, o recuo da direita e o de baixo, em pixels: TouchSmall entre o pulo
+	-- e o de atacar; TouchTall (celular em pé) em cima do de atacar, um em cima do outro; TouchBig (tablet) do lado esquerdo do de atacar
+	Escape = { Size = 76, Gap = 6, Right = 20, Bottom = 24, TouchMul = 1.3, SmallScreen = 500, TouchSmall = { 28, 130 }, TouchTall = { 28, 296 }, TouchBig = { 184, 236 }, CountW = 44, CountH = 28, KeySize = 26 },
 	-- o botão dos lugares (Assaltar, Pegar, Esconder...; PromptUI): redondo e solto, com o verbo e o nome do lugar do lado
 	Prompt = {
 		DisplayOrder = 4, DockOrder = 27, -- em cima da tela do jogo (0); preso embaixo, em cima das faixas da cena (25)
@@ -1103,10 +1156,10 @@ Config.UI = {
 	},
 	-- a roda de danças: o tamanho dela, de cada plaquinha (W x H) e do meio; em pé ou baixinha, encolhe até caber
 	Dance = { Size = 620, W = 190, H = 150, Mid = 178, Radius = 228, Doll = 1.12 },
-	-- o cartão pequeno do lado: a oferta na hora certa e o "Provando" (StoreOffer). Y: a altura do meio dele na tela. No celular deitado a direita é
-	-- do ATACAR, do pulo e da fuga: ele fica do outro lado, depois da coluna do dinheiro (LowX) e embaixo do cartão da rota (LowY)
-	Offer = { W = 340, H = 256, TryH = 190, Y = 0.43, Margin = 26, Pic = 112, ButtonH = 54, Close = 84, Cross = 56, LowX = 296, LowY = 104 },
-	Settings = { W = 720, H = 500, RowH = 92, RowGap = 12, Icon = 68, SwitchW = 116, SwitchH = 52 }, -- painel de Ajustes (4 linhas: gráficos, som, setas e movimento)
+	-- o cartão pequeno do lado: a oferta na hora certa e o "Provando" (StoreOffer; o lugar, OfferRules.Spot). Y: a altura do meio dele na tela; no
+	-- celular deitado, Body é a metade do boneco (o meio da tela é dele) e Gap a folga até os botões do alto
+	Offer = { W = 340, H = 236, TryH = 190, Y = 0.43, Margin = 26, Body = 62, Gap = 5, Pic = 112, ButtonH = 54, Close = 84, Cross = 56, HideW = 310, HideH = 40, HideY = 16 },
+	Settings = { W = 720, H = 574, RowH = 92, RowGap = 12, Icon = 68, SwitchW = 116, SwitchH = 52, ButtonH = 62 }, -- painel de Ajustes (4 linhas: gráficos, som, setas e movimento; embaixo, o botão da opinião)
 	-- os Golpes: o mural com a foto de cada loja. Em pé (mais estreito que NarrowW) cabem duas por linha
 	Phone = { W = 900, H = 560, TallH = 1180, NarrowW = 800, Cols = 4, NarrowCols = 2, Photo = 0.76, NarrowPhoto = 1.06, Gap = 8, CardStep = 0.03, Tick = 0.5 },
 	-- o álbum da máquina de dinheiro (MintPanel): a escolhida grande (StageW; em pé, StageTall de altura) e as 15 figurinhas. Cell: o quadrado de cada uma na toy_maquinas
@@ -1240,8 +1293,8 @@ Config.FX.Treadmill = {
 	-- a placa de melhorar o treino, ao lado da própria esteira (no frame dela): só o dono vê
 	Sign = { X = -1, Z = 6.8, Turn = 35, W = 5, H = 3.1, Up = 3.1, Far = 70 },
 	Tag = { W = 260, H = 74, Up = 1.4, Far = 90 }, -- o nome e o "+10/passo" em cima de cada esteira
-	-- a barra de baixo, só para quem está em cima da esteira: a medalha do nível, o nome, o tubo (Tube de altura) e, embaixo, a velocidade e a meta
-	Bar = { W = 520, H = 112, Medal = 88, Tube = 54, Belt = 3.2, Bottom = 100, TouchBottom = 20 },
+	-- a barra de baixo, só para quem está em cima da esteira (fica no lugar das armas): a medalha do nível, o nome, o tubo (Tube de altura) e, embaixo, a velocidade e a meta
+	Bar = { W = 520, H = 112, Medal = 88, Tube = 54, Belt = 3.2 },
 }
 -- A máquina de dinheiro na tela (MintFX; contas no Shared/MintLook): uma nota a cada Every s (do nível 1 ao 10), que sai Push studs pela boca (na
 -- parte PushPart do voo), sobe Rise e cai no monte (PileTop de altura) em Fly s, descansa Rest e some em Fade
@@ -1298,9 +1351,9 @@ Config.Zipline = { Time = 6, Cooldown = 2, Drop = 0.4, Ease = 0.6, Hang = 4.5, R
 -- Placas no mundo (BillboardGui local)
 Config.Signs = {
 	Tick = 0.5, -- de quanto em quanto tempo os textos mudam (s)
-	OwnerMax = 300, DetailMax = 90, ZoneMax = 90, RegisterMax = 60, -- MaxDistance (studs)
-	Owner = { W = 300, H = 60 },
-	Detail = { W = 230, H = 92, Line = 26 },
+	DetailMax = 90, ZoneMax = 90, RegisterMax = 60, -- MaxDistance (studs)
+	-- o nome em cima da base, em studs (largura, altura): encolhe junto com ela. Far e Near: até onde se vê o nome e o cofre; Stroke: o contorno (px a 1 stud)
+	Plot = { Name = { 12, 2.2 }, Detail = { 10, 2.7 }, Far = 220, Near = 55, Stroke = 130 },
 	Zone = { W = 260, H = 104, Offset = -1.5 },
 	Register = { W = 190, H = 40, Height = 4, HeistHeight = 8.4 }, -- HeistHeight = no pedestal do golpe grande, acima da máscara
 	Radius = 12,
@@ -1373,7 +1426,7 @@ Config.Route = {
 	Chevron = { Count = 11, Spacing = 5, Speed = 7, Range = 54, Size = { 0.5, 0.3, 2.2 }, Arm = 1.6, FootDrop = 2.6, Lift = 0.3 },
 	Fly = 0.26, -- o desenho do golpe voa do celular até o cartão
 	-- o cartão do topo, em pixels da tela de referência
-	Card = { W = 470, H = 62, Icon = 88, Needle = 54, Clear = 46, Gap = 16 },
+	Card = { W = 420, H = 54, Icon = 76, Needle = 46, Clear = 40, Gap = 14, Meters = 80 },
 }
 
 -- Cutscenes (GDD 13.5): tudo em segundos, studs e graus. Pos/Look em coordenadas do mundo (a avenida corre no +X).
@@ -1595,6 +1648,7 @@ Config.Animations = {
 	HideJump = "", HideOut = "", SewerDown = "", SewerUp = "", Escaped = "",
 	Leap = "", SewerPeek = "", -- a cena de abertura: o salto por cima da câmera e a espiada com a tampa do bueiro na cabeça
 	VipPose = "", -- a pose de quem tem o passe VIP
+	Hack = "", -- a gambiarra na porta trancada (laço)
 	-- Seguranças (Task 23): as animações R15 padrão do próprio Roblox (do Roblox, públicas: tocam em qualquer jogo).
 	-- São as do script Animate que o Players:CreateHumanoidModelFromDescription põe no boneco R15 (idle.Animation1,
 	-- walk.WalkAnim, run.RunAnim), conferidas num servidor de verdade pelo avenida/tools/smoke/guards_check.py.
@@ -2180,6 +2234,8 @@ Config.Analytics = {
 	TopNow = "top10_geral", -- ranking: entrou no Top 10 dos mais ricos
 	TopWeek = "top10_semana", -- ranking: entrou no Top 10 de quem mais ganhou na semana
 	NatalGift = "natal_presente", -- Natal: abriu o presente do dia (valor: o número do presente)
+	MissionDone = "missao_cumprida", MissionKit = "missao_kit", -- missões do dia (campos: kind, zone) e o prêmio de quem faz as três
+	DayCard = "cartao_dia", -- pegou o prêmio por voltar (valor: o número do carimbo)
 }
 
 -- Ranking dos mais ricos (Game/Ranking, as contas no Shared/RankingRules, os painéis em StarterPlayerScripts/RankingBoards).
@@ -2254,6 +2310,60 @@ Config.Natal = {
 	-- a neve que cai (na tela, StarterPlayerScripts/Weather): em todas as zonas e na praça, menos no Vulcão; os campos são os do
 	-- Config.Weather (a da Montanha Nevada, mais leve)
 	Weather = { Kind = "Neve", Rate = 45, Color = { 245, 250, 255 }, Size = { 0.25, 0.5 }, Life = { 6, 9 }, Speed = { 3, 5 }, Wind = 0.8, Drop = 30, Spin = 40 },
+}
+
+---------------------------------------------------------------------
+-- A CASA POR DENTRO (Shared/HomeLayout tem as medidas; Game/Home é o servidor; HomeInside e HomeScene, a tela). On = false: tudo como era,
+-- com o cofre na casinha de fora e a porta aberta para o dono.
+---------------------------------------------------------------------
+Config.Home = {
+	On = true,
+	EnterEvery = 1, -- (s) entre uma entrada ou saída e outra da mesma pessoa
+	Prompt = 9, -- de quantos studs a porta da rua oferece ENTRAR
+}
+
+---------------------------------------------------------------------
+-- MISSÕES DO DIA e cartão de 7 carimbos (as contas no Shared/MissionRules, o servidor em Game/Missions, as telas em MissionBoard). O dinheiro é
+-- sempre em segundos da renda da máquina de quem recebe, como o presente do Natal: cresce com a pessoa e nunca passa na frente do jogo.
+---------------------------------------------------------------------
+Config.Missions = {
+	UtcOffset = -3, -- o dia vira à meia-noite de Brasília
+	PerDay = 3,
+	MaxHeists = 2, -- das três, no máximo duas são de roubar
+	PaySeconds = 120, -- cada missão: 2 minutos da renda
+	Kit = { Smoke = 1, Banana = 1 }, -- quem faz as três
+	FullSeconds = 30, -- a ferramenta que não cabe na mochila vira isto da renda (não o preço da loja: ninguém junta para vender)
+	UpgradeSeconds = 600, -- "melhore algo na base" só sai se a melhoria mais barata cabe no que a pessoa tem mais isto de renda
+	Escape = { Chase = 3, Clear = 2 }, -- despistou a polícia: perseguido por este tempo (s) e livre dela por este outro, sem cair
+	Tick = 5, -- de quanto em quanto tempo o servidor olha se o dia virou (s)
+	Rate = 4, -- pedidos de prêmio por segundo
+	Order = { "Caixas", "Vitrine", "Dinheiro", "Fuga", "Esteira", "Melhorar" },
+	Kinds = { -- Heist: é de roubar; Zone: a partir de que zona sai; Shops: a meta é tantas vezes o caixa da loja da pessoa; Art: o desenho dela
+		-- (art/icones_base.py); enquanto ele não tem ID, aparece o Icon
+		Caixas = { Goal = 3, Heist = true, Icon = "pastelaria", Color = "#FF5A4E" },
+		Vitrine = { Goal = 2, Heist = true, Icon = "joalheria", Art = "vitrine", Color = "#B05CFF" },
+		Dinheiro = { Shops = 4, Heist = true, Icon = "malote", Art = "colchao", Color = "#2FC46B" },
+		Fuga = { Goal = 1, Zone = 2, Icon = "sirene", Art = "caramelo", Color = "#2F8DF0" },
+		Esteira = { Goal = 60, Icon = "esteira", Art = "coxinha", Color = "#19C7B0" }, -- segundos correndo
+		Melhorar = { Goal = 1, Icon = "casa", Color = "#FF9A2E" },
+	} :: { [string]: any },
+	-- o prêmio por voltar: um carimbo por dia em que a pessoa entra; começa quando o Natal acaba (Config.Natal.Until). Seconds = da renda
+	Card = {
+		{ Seconds = 120 },
+		{ Banana = 2 },
+		{ Seconds = 180 },
+		{ Smoke = 2 },
+		{ Seconds = 300 },
+		{ Parts = 10 },
+		{ Seconds = 600, Decoder = "Raro" },
+	} :: { { Seconds: number?, Banana: number?, Smoke: number?, Parts: number?, Decoder: string? } },
+}
+-- as medidas das telas delas (MissionBoard), em pixels de referência
+Config.UI.Missions = {
+	Tab = 86, TabOff = 66, TabGap = 6, -- as placas das abas: a aberta e a outra
+	Top = 18, TopTall = 30, Gap = 13, GapTall = 22, Strip = 76, StripTall = 126, StripReady = 186, RowMax = 290, Take = 74,
+	Notice = { W = 424, H = 86, Pad = 9, Life = 7 },
+	Card = { W = 900, H = 560, TallH = 880, Color = "#2F8DF0", Back = "#FFC927", Gap = 14, Foot = 84, FootTall = 176, Take = 260, Stay = 1.4 }, -- Stay: quanto o cartão fica na tela depois do carimbo (s)
 }
 
 ---------------------------------------------------------------------

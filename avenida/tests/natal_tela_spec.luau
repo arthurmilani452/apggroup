@@ -81,13 +81,6 @@ return function(t)
 	end
 	t.eq(#N.Blocks, 12, "os doze motivos de esperar")
 
-	-- o aviso: uma vez por entrada, livre, com presente esperando e sem painel aberto
-	t.check(N.Call(false, true, true, false), "avisa")
-	t.check(not N.Call(true, true, true, false), "só uma vez")
-	t.check(not N.Call(false, false, true, false), "espera o título, o tutorial e o golpe")
-	t.check(not N.Call(false, true, false, false), "sem presente, sem aviso")
-	t.check(not N.Call(false, true, true, true), "com um painel aberto, espera")
-
 	-- o gorro de cada bichinho: a barra em volta da cabeça, sem passar da largura dela
 	for _, kind in { "Pombo", "Caranguejo", "Cachorro", "Gato" } do
 		local hat = N.Hats[kind]

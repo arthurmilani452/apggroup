@@ -22,18 +22,19 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Format = require(Shared:WaitForChild("Format"))
+local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local PurchaseRules = require(Shared:WaitForChild("PurchaseRules"))
 local TreadmillLook = require(Shared:WaitForChild("TreadmillLook"))
 local TreadmillRules = require(Shared:WaitForChild("TreadmillRules"))
 local BaseSign = require(script.Parent:WaitForChild("BaseSign"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local Hud = require(script.Parent:WaitForChild("Hud"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local TreadmillFX = require(script.Parent:WaitForChild("TreadmillFX"))
@@ -236,12 +237,24 @@ function TreadmillRun.Update(data: any)
 	paintSign()
 end
 
+-- a barra fica no lugar das armas: enquanto ela está ali, elas saem
+local function place()
+	local at = HudLayout.Of(Hud.Screen(Vector2.new(B.W, B.H))).Dock
+	card.frame.Position = UDim2.fromOffset(at.X + at.W / 2, at.Y + at.H)
+end
+
 local function show(standing: boolean)
 	local c, m = card, model
 	if not c then
 		return
 	end
-	c.frame.Visible = standing and m ~= nil
+	local on = standing and m ~= nil
+	if on ~= c.frame.Visible then
+		c.frame.Visible = on
+		player:SetAttribute("HandsBusy", if on then true else nil)
+		Hud.Dock("Treadmill", if on then Vector2.new(B.W, B.H) else nil)
+		place()
+	end
 	if not (standing and m) then
 		return
 	end
@@ -270,9 +283,8 @@ local function show(standing: boolean)
 end
 
 local function build(screen: ScreenGui)
-	local touch = UserInputService.TouchEnabled
 	local frame = UI.create("Frame", {
-		Name = "TreadmillBar", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -(if touch then B.TouchBottom else B.Bottom)), Size = UDim2.fromOffset(B.W, B.H),
+		Name = "TreadmillBar", AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(B.W, B.H),
 		BackgroundTransparency = 1, Visible = false, Parent = screen,
 	})
 	UI.autoScale(frame)
@@ -294,6 +306,8 @@ local function build(screen: ScreenGui)
 	local after = text("After", x + 84, foot, 92, 24, { TextColor3 = C.Gain, StrokeThickness = 3, TextXAlignment = Enum.TextXAlignment.Left })
 	local goal = text("Goal", x + 178, foot + 1, B.W - x - 190, 22, { StrokeThickness = 3, TextXAlignment = Enum.TextXAlignment.Right })
 	card = { frame = frame, title = title, level = level, medal = medal, speed = speed, after = after, goal = goal, fill = fill, arrows = arrows, points = points, last = 0 }
+	place()
+	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 end
 
 function TreadmillRun.Level(data: any)

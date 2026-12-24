@@ -259,7 +259,7 @@ local PICKS = { Skate = true, Outfits = true, Dances = true, Trails = true }
 -- o aviso fica na base cor-de-rosa da vitrine, embaixo do balcão
 local function baseNote(open: PanelKit.PanelShell)
 	UI.label({
-		Name = "Note", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, L.NoteY), Size = UDim2.new(1, 0, 0, 25), Text = UI.upper(Locale.T("STORE_NOTE")), Font = UI.TitleFont, TextColor3 = C.White, StrokeThickness = 3, ZIndex = 6, Parent = open.Body,
+		Name = "Note", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, L.NoteY), Size = UDim2.new(1, 50, 0, 26), Text = UI.upper(Locale.T("STORE_NOTE")), Font = UI.TitleFont, TextColor3 = C.White, StrokeThickness = 3, ZIndex = 6, Parent = open.Body,
 	})
 end
 
@@ -368,7 +368,7 @@ local function buildCard(list: Instance, key: string, open: PanelKit.PanelShell,
 	local left = if big then nil else Enum.TextXAlignment.Left
 	local title = label("Title", Locale.T("STORE_" .. key), { TextXAlignment = left })
 	local tells = label("What", what(key), { Font = UI.Font, TextColor3 = C.Paper, TextWrapped = true, TextXAlignment = left })
-	UI.create("UITextSizeConstraint", { MaxTextSize = 24, Parent = tells })
+	UI.create("UITextSizeConstraint", { MaxTextSize = math.ceil(24 * math.max(1, UI.currentScale())), Parent = tells })
 	card.Term = label("Term", "", { TextColor3 = C.Action, TextXAlignment = left })
 	card.Button, card.Text = UI.button({ Name = if tilt == 0 then "Primary" else "Action", AnchorPoint = Vector2.new(1, 1), BackgroundColor3 = C.Buy, ZIndex = 8, Parent = frame }, "", function()
 		press(card, open)
@@ -379,17 +379,17 @@ local function buildCard(list: Instance, key: string, open: PanelKit.PanelShell,
 			local foot = L.ButtonH + 6
 			card.Button.Position, card.Button.Size = UDim2.new(1, -8, 1, 0), UDim2.new(1, -16, 0, L.ButtonH)
 			card.Term.Position, card.Term.Size = UDim2.new(0, 8, 1, -foot - 25), UDim2.new(1, -16, 0, 25)
-			local lines = if w > 280 then 52 else 70
+			local lines = if w > 280 then 58 else 70
 			tells.Position, tells.Size = UDim2.new(0, 14, 1, -foot - 28 - lines), UDim2.new(1, -28, 0, lines)
 			title.Position, title.Size = UDim2.new(0, 8, 1, -foot - 28 - lines - 35), UDim2.new(1, -16, 0, 35)
 			pic.Position, pic.Size = UDim2.fromOffset(14, L.PicY), UDim2.new(1, -28, 1, -L.PicY - foot - 28 - lines - 38)
 		else
 			-- o nome e o que dá na largura toda; embaixo, o desenho na quina e, do lado dele, por quanto tempo e o botão
 			local side = math.floor(w * L.SmallPic)
-			local words = math.min(L.SmallWords, h - 42 - L.SmallButtonH - 27)
+			local words = math.min(L.SmallWords, h - 42 - L.SmallButtonH - 28)
 			title.Position, title.Size = UDim2.fromOffset(13, 8), UDim2.new(1, -26, 0, 32)
 			tells.Position, tells.Size = UDim2.fromOffset(13, 41), UDim2.new(1, -26, 0, words)
-			card.Term.Position, card.Term.Size = UDim2.new(0, side, 1, -L.SmallButtonH - 27), UDim2.new(1, -side - 10, 0, 26)
+			card.Term.Position, card.Term.Size = UDim2.new(0, side, 1, -L.SmallButtonH - 28), UDim2.new(1, -side - 10, 0, 27)
 			card.Button.Position, card.Button.Size = UDim2.new(1, -8, 1, 0), UDim2.new(1, -side - 8, 0, L.SmallButtonH)
 			pic.Position, pic.Size = UDim2.fromOffset(-8, 41 + words - 4), UDim2.fromOffset(side + 6, h - 41 - words + 6)
 		end
@@ -554,7 +554,7 @@ function openPick(open: PanelKit.PanelShell, key: string)
 	local title = UI.label({ Name = "PickName", Position = UDim2.fromOffset(12, 10), Size = UDim2.new(1, -24, 0, 38), Text = "", Font = UI.TitleFont, StrokeThickness = 4, ZIndex = 8, Parent = left })
 	-- embaixo: o que é; no skate, o rastro do estilo com as cores na ordem em que saem do pé
 	local tells = UI.label({ Name = "What", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -28, 0, 72), Text = "", TextWrapped = true, StrokeThickness = 3, Visible = not skate, ZIndex = 8, Parent = left })
-	UI.create("UITextSizeConstraint", { MaxTextSize = 24, Parent = tells })
+	UI.create("UITextSizeConstraint", { MaxTextSize = math.ceil(24 * math.max(1, UI.currentScale())), Parent = tells })
 	local trailShine = UI.create("UIGradient", {})
 	if skate then
 		UI.create("Frame", { Name = "Trail", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.new(1, -40, 0, 18), BackgroundColor3 = C.White, ZIndex = 8, Parent = left }, { UI.corner(9), UI.border(C.Ink, 3), trailShine })

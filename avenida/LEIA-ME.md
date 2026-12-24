@@ -458,6 +458,21 @@ As fotos são as folhas 59 a 61 (`avenida/art/fase3`), posadas: nomes e valores 
 - Deve: nada trava o caminho da porta até o caixa; os três itens (Comum, Raro e Épico) giram no pedestal e somem quando alguém leva; de fora, o E não aparece através da parede. No telhado da loja de brinquedos, o robô acena.
 - Se falhar: diga a lojinha e tire uma foto do ponto em que ficou preso.
 
+### P2. As portas trancadas (Posto, Eletrônicos e Joalheria)
+
+**P2.1. Abrir as três**
+- Faça: chegue na porta do Posto e aperte E ("Fazer gambiarra"). Vença os dois pistões e roube o caixa. Depois faça o mesmo na Eletrônicos e na Joalheria. Teste no celular deitado e no computador.
+- Deve: o aparelho aparece embaixo, com os pistões à vista atrás. A cada acerto um pistão desce, com fumaça, faísca e som. No último, a porta abre e a placa conta o tempo. O malote seguinte vale mais: $1.800 no Posto.
+- Se falhar: diga a loja, o pistão e o que estava escrito na telinha do aparelho.
+
+**P2.2. Errar, desistir e sair**
+- Faça: erre de propósito; feche no X; afaste-se da porta no meio. Entre na loja e espere trancar com você dentro.
+- Deve: errar toca o alarme e libera de novo em 4 segundos, com o pistão que já desceu no chão. Trancada, a porta ainda abre por dentro. A mochila e os botões voltam sempre que o aparelho some.
+
+**P2.3. Dois amigos**
+- Faça: um amigo começa e o outro ajuda depois do primeiro pistão. Um terceiro só entra quando a porta abrir.
+- Deve: cada um ganha o aumento dos pistões que derrubou; o terceiro recebe o valor normal da loja.
+
 ### Q. A fuga
 
 As fotos são as folhas 56 a 58 (`avenida/art/fase3`).
@@ -495,6 +510,24 @@ As fotos são as folhas 80 a 83 (`avenida/art/fase3`). O evento liga e desliga s
 - Faça: procure pombos, caranguejos, cachorros e gatos. Depois ligue "gráficos baixos" nos Ajustes.
 - Deve: cada bichinho usa um gorro que acompanha a cabeça; com "gráficos baixos" os gorros somem e cai metade da neve. O Vulcão continua com cinzas, sem neve.
 - Se falhar: diga qual bichinho e se o gorro ficou solto no ar.
+
+### S. As missões do dia e o cartão de carimbos
+
+Ainda não publicado. O cartão só aparece a partir de 7 de janeiro (`Config.Natal.Until`); para ver antes no Studio, ponha `Config.Natal.Until = 0` e desfaça antes de publicar.
+
+**88. Uma missão**
+- Faça: depois do tutorial, abra Golpes e toque na aba MISSÕES. Faça uma das três, volte ao celular e toque em É MEU!. Toque duas vezes bem rápido. Repita com o celular em pé e deitado.
+- Deve: a barra anda sozinha; ao terminar, um bilhete verde desce no alto da tela e o botão Golpes ganha um "!". O papel vira TÁ PAGO! e o dinheiro entra uma vez só. Com as três feitas, o Kit malandro solta uma fumaça e uma banana.
+- Se falhar: diga qual missão, o que a barra mostrava e quanto dinheiro você tinha antes e depois.
+
+**89. A virada do dia**
+- Faça: deixe uma missão pronta sem pegar e volte depois da meia-noite de Brasília.
+- Deve: aparece o bilhete A VÓ GUARDOU! com o prêmio de ontem, que já está na carteira, e as três missões são outras.
+
+**90. O cartão LADRÃO FIEL**
+- Faça: entre em dois dias seguidos, de 7 de janeiro em diante. Num deles, feche no X em vez de tocar em CARIMBA!.
+- Deve: o cartão abre uma vez por dia, com os dias pegos carimbados de vermelho e o de hoje em verde. Os dois jeitos de fechar pagam o prêmio. Pular um dia não apaga os carimbos.
+- Se falhar: diga o dia do cartão e o que ele mostrou.
 
 ## Modelos 3D, efeitos, sons e animações (opcionais)
 O jogo já vem com tudo montado com peças. Para trocar por algo melhor:
@@ -549,7 +582,9 @@ Todos os números ficam em `ReplicatedStorage > Shared > Config`: renda, preços
 - Conferir o golpe do Museu do Sol num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/museum_check.py` (o golpe inteiro com jogadores de mentira: prêmio pago uma vez, alarme, espera, polícia, nocaute, saída) e `python3 avenida/tools/smoke/museum_ui_check.py` (a tela dos símbolos e a cena em quadrinhos, com dublês no lugar das teclas e da mochila).
 - Conferir o ranking num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/ranking_check.py` (grava e lê DataStores de verdade, só os de nome terminado em `_check`; os painéis do gerador com as linhas da tela; o boneco do primeiro com roupa, sem roupa e com o Roblox demorando).
 - Conferir o Natal num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/natal_check.py` (liga o evento só dentro da conferência: a árvore no lugar do chafariz, os enfeites, a neve nas âncoras, no chão e nos telhados, o presente do dia pago uma vez só, e os casos sem o modelo da árvore, sem o Ladrão Noel, fora do período e com a data acabando; os modelos ainda não enviados são de mentira e nenhum DataStore é tocado).
+- Conferir as missões do dia e o cartão num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/missoes_check.py` (`--servidor`: cada missão contando pelo código do jogo, os prêmios pagos uma vez só, as recusas, a virada do dia e os dois lados do 7 de janeiro; `--telas`: o quadro, os bilhetes e o cartão em seis tamanhos; `--dump <arquivo.json>` grava as telas montadas).
 - Conferir as lojinhas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/smallshops_check.py` (nas cinco: o roubo do caixa até a entrega, que paga uma vez só, e a polícia; em algumas: os itens dos pedestais, o estoque acabando, a virada da rodada e as recusas: longe, antes do tempo, dois no mesmo caixa, com malote nas costas, nocauteado).
+- Conferir as portas trancadas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/hacker_check.py` (as três portas abertas de verdade pela tela, o aumento em um malote só, o erro, o alarme, trancar com gente dentro e os raios em volta das lojas; `--dump <arquivo.json>` guarda as telas nos seis tamanhos).
 - Conferir as telas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/screens_check.py` (Ferro-Velho, cartão da entrega, Base, Ajustes e opinião, com dublês no lugar do jogador, do toque e da compra). `--dump <arquivo.json>` grava as telas montadas, para desenhar um estudo fora do Roblox.
 - Conferir a loja de Robux num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/loja_check.py`. Roda a loja, a prova, a roda de danças, a oferta do lado e a festa da tela de verdade, com um boneco R15, sem comprar nada: primeiro como está hoje, depois com IDs de mentira que só existem no teste. `--dump <arquivo.json>` guarda as telas.
 - Abrir um item novo da loja de Robux: crie o passe (ou o produto) no Creator Hub com o preço aprovado e ponha o número em `Config.Store.Items.<Item>.Id`. Com 0, o item não existe para o jogador. O preço que a tela mostra é o que o Roblox responde.

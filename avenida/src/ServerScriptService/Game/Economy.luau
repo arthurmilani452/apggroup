@@ -115,6 +115,8 @@ function Economy.Snapshot(player: Player): any
 		PlotIndex = if Registry.Plots then Registry.Plots.IndexOf(player) or 0 else 0,
 		Store = if Registry.Store and Registry.Store.State then Registry.Store.State(player) else nil, -- { Vip, Skate, Style, Owed }
 		Natal = if Registry.Natal and Registry.Natal.State then Registry.Natal.State(player) else nil, -- { Count, Ready, NextAt }: só com o evento
+		Missions = if Registry.Missions then Registry.Missions.State(player) else nil, -- { Left, Kit, List }: as missões do dia, depois do tutorial
+		Card = if Registry.Missions then Registry.Missions.Card(player) else nil, -- { Stamp, Income }: só quando pode carimbar hoje
 	}
 end
 
@@ -483,6 +485,9 @@ local function onBought(player: Player, kind: string, id: string?, data: any)
 	end
 	if Registry.Tutorial and Registry.Tutorial.OnEvent then
 		Registry.Tutorial.OnEvent(player, "Bought", { kind = kind, id = id })
+	end
+	if Registry.Missions and PLOT_KINDS[kind] then
+		Registry.Missions.Count(player, "Melhorar", 1)
 	end
 	Economy.Push(player)
 end

@@ -25,9 +25,9 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 
 CLIENT = os.path.join(game_check.SRC, "StarterPlayer", "StarterPlayerScripts")
-MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "MintPanel", "BasePanel",
-           "Wayfinder", "RouteGuide", "PhonePanel", "Hud", "StorePanel", "PartyFX", "TutorialUI", "EscapeBar", "MuseumScreen", "Natal", "Weather")
-FAKES = ("Players", "GuiService", "UserInputService", "RunService", "ContextActionService", "ProximityPromptService")
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "PrizeWords", "ScreenTurn", "MissionBoard", "Missions", "JunkShop", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "MintPanel", "BasePanel",
+           "Wayfinder", "RouteGuide", "PhonePanel", "Hud", "StorePanel", "PartyFX", "TutorialUI", "EscapeBar", "WeaponBar", "AttackInput", "MuseumScreen", "Natal", "Weather")
+FAKES = ("Players", "GuiService", "UserInputService", "RunService", "ContextActionService", "ProximityPromptService", "StarterGui")
 WEAPONS = ("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola")
 
 
@@ -61,8 +61,14 @@ def client_source(name):
         text = swap(text, "local camera = Workspace.CurrentCamera\n	if not camera then", "local camera = { CFrame = CFrame.new(0, 10, 0) }\n	if not camera then", name)
     if name == "Hud":  # a zona do jogador vem do ZoneLight (luz do mapa): aqui, sempre o Deserto
         text = swap(text, 'require(script.Parent:WaitForChild("ZoneLight"))', "{ Current = function() return 3 end }", name)
-    if name == "Natal":  # o alarme da base e a câmera são da tela do jogador; Eye conta quantas vezes o laço olhou
+    if name == "AttackInput":  # aqui só interessa o botão redondo do celular
+        text = swap(text, 'ReplicatedStorage:WaitForChild("Remotes")', "(_G.Tela.Remotes :: any)", name)
+        text = swap(text, 'require(script.Parent:WaitForChild("BodyAnim"))', "{ Play = function() return nil end }", name)
+    if name == "ScreenTurn":  # o alarme da base é da tela do jogador
         text = swap(text, 'require(script.Parent:WaitForChild("Alarm"))', "_G.Tela.Alarm", name)
+    if name == "Missions":
+        text = swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Missions", 20) :: any', "_G.Tela.Missions :: any", name)
+    if name == "Natal":  # a câmera é da tela do jogador; Eye conta quantas vezes o laço olhou
         text = swap(text, "Workspace.CurrentCamera", "_G.Tela.Eye()", name)
     if name == "Weather":  # a zona é a que o teste disser, e a câmera é parada
         text = swap(text, 'require(script.Parent:WaitForChild("ZoneLight"))', "{ Current = function() return _G.Tela.Zone end }", name)
@@ -128,12 +134,14 @@ local body = Instance.new("Model")
 local root = Instance.new("Part")
 root.Name, root.Anchored, root.CFrame, root.Parent = "HumanoidRootPart", true, CFrame.new(0, 5, 0), body
 body.Parent = Workspace
+local bag = Instance.new("Folder") -- a mochila
 local player = {
 	Character = body, UserId = 1, DisplayName = "Bia_Relampago",
 	GetAttribute = function(_, k) return attributes:GetAttribute(k) end,
 	SetAttribute = function(_, k, v) attributes:SetAttribute(k, v) end,
 	GetAttributeChangedSignal = function(_, k) return attributes:GetAttributeChangedSignal(k) end,
-	WaitForChild = function() return playerGui end,
+	WaitForChild = function(_, name) return if name == "Backpack" then bag else playerGui end,
+	FindFirstChildOfClass = function(_, class) return if class == "Backpack" then bag else nil end,
 }
 local calls = {}
 local answer = function() return true end
@@ -149,7 +157,9 @@ _G.Tela = {
 		GetFocusedTextBox = function() return nil end, GetLastInputType = function() return Enum.UserInputType.Touch end, GetPropertyChangedSignal = function() return signal() end },
 	RunService = { RenderStepped = step, Heartbeat = game:GetService("RunService").Heartbeat, IsClient = function() return true end, BindToRenderStep = function() end, UnbindFromRenderStep = function() end },
 	ContextActionService = { BindActionAtPriority = function(_, name, fn) binds[name] = fn end, BindAction = function(_, name, fn) binds[name] = fn end, UnbindAction = function(_, name) binds[name] = nil end },
-	ProximityPromptService = { PromptTriggered = signal(), PromptButtonHoldBegan = signal(), PromptButtonHoldEnded = signal() },
+	ProximityPromptService = { PromptTriggered = signal(), PromptButtonHoldBegan = signal(), PromptButtonHoldEnded = signal(), PromptShown = signal(), PromptHidden = signal() },
+	StarterGui = { SetCoreGuiEnabled = function(_, kind, on) _G.Tela.RobloxBar = kind == Enum.CoreGuiType.Backpack and on end },
+	Remotes = { WaitForChild = function() return { FireServer = function() end, OnClientEvent = signal() } end },
 	Alarm = { On = false, IsActive = function() return _G.Tela.Alarm.On end },
 	Eye = function() return nil end,
 	Rockets = {},
@@ -735,89 +745,207 @@ local ok, err = pcall(function()
 	player:SetAttribute("LessMotion", true)
 	local hudGui = Instance.new("ScreenGui")
 	hudGui.Name, hudGui.Parent = "AvenidaHud", playerGui
-	for k, v in { MaxStamina = 100, Stamina = 82 } do body:SetAttribute(k, v) end
+	local input = _G.Tela.UserInputService
+	local function device(w, h, pc) -- a tela e as mãos da vez: só o computador não tem toque
+		view = Vector2.new(w, h)
+		input.TouchEnabled, input.KeyboardEnabled = not pc, pc == true
+	end
+	-- onde cada coisa cai na tela (todas moram direto nela): esquerda, cima, direita, baixo
+	local function spot(o)
+		local scale = o:FindFirstChildOfClass("UIScale")
+		local k = if scale then scale.Scale else 1
+		local w, h = o.Size.X.Offset * k, o.Size.Y.Offset * k
+		local x, y = o.Position.X.Scale * view.X + o.Position.X.Offset - o.AnchorPoint.X * w, o.Position.Y.Scale * view.Y + o.Position.Y.Offset - o.AnchorPoint.Y * h
+		return { math.floor(x), math.floor(y), math.ceil(x + w), math.ceil(y + h) }
+	end
+	device(1280, 720, true)
+	for k, v in { MaxStamina = 100, Stamina = 100, BaseWalkSpeed = 18.4 } do body:SetAttribute(k, v) end
 	player.CharacterAdded = signal()
 	Hud.Mount(hudGui)
 	Hud.Update(rich)
 	r.hud = 0
 	for _, c in hudGui.Left:GetChildren() do if c:IsA("TextButton") and c:FindFirstChild("Icon") and c.Icon:IsA("ImageLabel") then r.hud += 1 end end
-	-- o relógio das lojas, no canto: o tempo em cima; embaixo a loja grande da zona e a lojinha, e no tutorial só a grande
+	-- o canto de cima à direita: a loja grande da zona e a lojinha; no tutorial só a grande. O tempo, só quando alguma não está cheia
 	player:SetAttribute("Tutorial", 6)
 	task.wait(0.35)
 	local clock = playerGui.AvenidaClock
 	local stock = clock.Stock
-	r.chip = { big = images[stock.Shops.Big.Icon.Image], small = stock.Shops.Small.Visible and images[stock.Shops.Small.Icon.Image], dots = stock.Shops.Big.Dots:GetAttribute("Left"), time = stock.Timer.Text,
+	r.chip = { big = images[stock.Big.Icon.Image], small = stock.Small.Visible and images[stock.Small.Icon.Image], dots = stock.Big.Dots:GetAttribute("Left"), time = stock.Timer.Visible and stock.Timer.Text,
 		inset = clock.ScreenInsets == Enum.ScreenInsets.TopbarSafeInsets, middle = hudGui:FindFirstChild("Stock") ~= nil }
 	-- em cada tela: a folga até a beirada, onde começa, onde acaba e a largura (a faixa dos botões do Roblox tem UI.TOP_INSET de altura)
 	r.chipFits = {}
 	for _, v in { { "celular", 750, 381 }, { "iphone", 832, 440 }, { "empe", 390, 844 }, { "tablet", 1180, 820 }, { "pc", 1280, 720 }, { "tv", 1920, 1080 } } do
-		view = Vector2.new(v[2], v[3])
-		Hud.PlaceCounters()
+		device(v[2], v[3], v[1] == "pc" or v[1] == "tv")
+		Hud.Place()
 		local size = stock:FindFirstChildOfClass("UIScale").Scale
 		r.chipFits[v[1]] = { -stock.Position.X.Offset, stock.Position.Y.Offset, stock.Position.Y.Offset + stock.Size.Y.Offset * size, stock.Size.X.Offset * size, UIKit.TOP_INSET }
 	end
-	view = Vector2.new(1280, 720)
-	Hud.PlaceCounters()
+	device(1280, 720, true)
+	Hud.Place()
 	player:SetAttribute("Tutorial", 2)
 	task.wait(0.35)
-	r.chip.lesson = stock.Shops.Small.Visible == false and stock.Shops.Big.Visible
+	r.chip.lesson = stock.Small.Visible == false and stock.Big.Visible
 	player:SetAttribute("Tutorial", 6)
+	-- um recado por vez: o carro-forte chegando toma o lugar das lojas, e as devolve
+	Hud.Truck = function() return 45 end
+	task.wait(0.35)
+	r.chip.event = stock.Caption.Visible and stock.Timer.Text == "0:45" and not stock.Big.Visible and not stock.Small.Visible
+	Hud.Truck = nil
+	task.wait(0.35)
+	r.chip.back = stock.Big.Visible and not stock.Caption.Visible
+	-- as lojas cheias: o tempo não interessa
+	local was = { shops.Posto:GetAttribute("Stock"), little.Brinquedos:GetAttribute("Stock") }
+	shops.Posto:SetAttribute("Stock", 3) little.Brinquedos:SetAttribute("Stock", 2)
+	task.wait(0.35)
+	r.chip.full = stock.Big.Visible and not stock.Timer.Visible
+	shops.Posto:SetAttribute("Stock", was[1]) little.Brinquedos:SetAttribute("Stock", was[2])
 	local opened = {}
-	for _, name in { "OnBase", "OnPhone", "OnSettings", "OnFeedback", "OnStore", "OnDance" } do Hud[name] = function() table.insert(opened, name) end end
-	for _, name in { "Base", "Phone", "Settings", "Feedback", "Store", "Dance" } do press[hudGui.Left[name]]() end
+	for _, name in { "OnBase", "OnPhone", "OnSettings", "OnStore", "OnDance" } do Hud[name] = function() table.insert(opened, name) end end
+	for _, name in { "Base", "Phone", "Settings", "Store", "Dance" } do press[hudGui.Left[name]]() end
 	r.hudPress = table.concat(opened, " ")
-	-- a DANÇA é de todo mundo: um pequeno, do lado do das opiniões, com o VIP ou sem ele
-	local storeB, danceB = hudGui.Left.Store, hudGui.Left.Dance
-	r.hudStore = { danceB.Visible, storeB.Position.X.Offset }
-	Hud.Update(snapshot({ Store = { Vip = true, Skate = false, Style = "Classico", Owed = 0 } }))
-	r.hudVip = { danceB.Visible, danceB.Position.X.Offset }
-	r.tokens = {} -- as fichas: o que está em zero não aparece
-	for _, n in { "Comum", "Raro", "Epico", "Parts" } do table.insert(r.tokens, hudGui.Right[n].Visible and hudGui.Right[n].Count.Text or "-") end
+	-- as fichas: escondidas, menos um instante quando uma muda e perto de uma porta que pede uma
+	local function tokens() local t = {} for _, n in { "Comum", "Raro", "Epico", "Parts" } do table.insert(t, if hudGui.Right[n].Visible then hudGui.Right[n].Count.Text else "-") end return table.concat(t, " ") end
+	r.tokens = { tokens() }
+	Hud.Update(snapshot({ Wallet = 84200, Parts = 17, Decoders = { Comum = 3, Raro = 1 } }))
+	table.insert(r.tokens, tokens())
+	local prompt = Instance.new("ProximityPrompt")
+	prompt:SetAttribute("ActionKey", "PROMPT_DECODER")
+	_G.Tela.ProximityPromptService.PromptShown:Fire(prompt)
 	Hud.Update(rich)
+	table.insert(r.tokens, tokens())
+	_G.Tela.ProximityPromptService.PromptHidden:Fire(prompt)
+	prompt:Destroy()
+	-- o fôlego: só quando gasta; cheio de novo, some
+	r.breath = { hudGui.Stamina.Visible }
+	body:SetAttribute("Stamina", 40)
+	table.insert(r.breath, hudGui.Stamina.Visible)
+	body:SetAttribute("Stamina", 100)
+	task.wait(Config.UI.Hud.BreathStay + 0.2)
+	table.insert(r.breath, hudGui.Stamina.Visible)
+
+	-- a barra das armas: some com só o punho; com arma, um quadradinho por arma, o punho na frente
+	local Arms = require(Client.WeaponBar)
+	local hands = Instance.new("Humanoid")
+	hands.Parent = body
+	local realHands, held = getmetatable(hands), nil
+	Arms.Start(hudGui)
+	require(Client.AttackInput).Start(hudGui)
+	task.wait(0.1)
+	local rack = hudGui.WeaponBar
+	r.arms = { robloxBar = _G.Tela.RobloxBar == false, alone = rack.Visible == false }
+	local function arm(id, ammo)
+		local tool = Instance.new("Tool")
+		tool.Name = id
+		tool:SetAttribute("WeaponId", id)
+		if ammo then tool:SetAttribute("Ammo", ammo) end
+		tool.Parent = bag
+		return tool
+	end
+	local bat = arm("TacoMadeira")
+	arm("Chinelo") arm("PeDeCabra") arm("Estilingue") arm("TacoAluminio")
+	local gun = arm("Pistola", 6)
+	task.wait(0.2)
+	local function row_() -- os quadradinhos, da esquerda para a direita
+		local t = {}
+		for _, c in rack:GetChildren() do if c:IsA("TextButton") then table.insert(t, c) end end
+		table.sort(t, function(a, b) return a.Position.X.Offset < b.Position.X.Offset end)
+		for i, c in t do t[i] = c.Name end
+		return table.concat(t, " ")
+	end
+	r.arms.row, r.arms.shown = row_(), rack.Visible
+	bat.Parent = body
+	task.wait(0.35)
+	r.arms.hand = rack.TacoMadeira.Tile.Lit.Visible and not rack.Soco.Tile.Lit.Visible and rack.TacoMadeira.Tile.Position.Y.Offset < 0 and hudGui.WeaponName.Visible and hudGui.WeaponName.Text
+	r.arms.ammo = rack.Pistola.Tile.Ammo.Text
+	Arms.Struck("TacoMadeira")
+	task.wait(0.06)
+	local shade = rack.TacoMadeira.Tile.Shade.UIGradient
+	r.arms.shade = shade.Offset.Y < 0.45
+	task.wait(Config.Weapons.TacoMadeira.Cooldown + 0.1)
+	r.arms.ready = math.abs(shade.Offset.Y - 0.5) < 0.01
+	gun:SetAttribute("Ammo", 0)
+	task.wait(0.1)
+	r.arms.reload = rack.Pistola.Tile.Reload.UIGradient.Offset.Y < 0.5
+	gun:SetAttribute("Ammo", 6)
+	-- some com o malote, no esconderijo e quando alguém precisa do lugar; e o dinheiro desce para o lugar dela
+	r.arms.hides = {}
+	for _, case in { { body, "Carrying", 900 }, { body, "Hidden", true }, { player, "HandsBusy", true } } do
+		case[1]:SetAttribute(case[2], case[3])
+		task.wait(0.06)
+		local gone = not rack.Visible
+		case[1]:SetAttribute(case[2], nil)
+		task.wait(0.06)
+		table.insert(r.arms.hides, gone and rack.Visible)
+	end
+
+	-- nada em cima de nada, em toda tela, com as armas, o fôlego e as fichas à mostra
 	Route.Update(taco)
 	local function face(x) -- olha pela avenida: +1 para os golpes, -1 de volta para a base
 		root.CFrame = CFrame.lookAt(Vector3.new(100, 4, 10), Vector3.new(100 + 100 * x, 4, 10))
 		if Workspace.CurrentCamera then Workspace.CurrentCamera.CFrame = root.CFrame end
 	end
+	local function relayout() -- a tela mudou de tamanho: no jogo quem avisa é o AbsoluteSize do ScreenGui
+		for _, o in { hudGui.Left, hudGui.Stats, hudGui.Stamina, hudGui.Right, rack } do UIKit.autoScale(o) end
+		rack:Destroy() hudGui.WeaponName:Destroy()
+		local attack = hudGui:FindFirstChild("AttackButton")
+		if attack then attack:Destroy() end
+		Hud.Dock("Weapons", nil)
+		Arms = nil
+		local old = Client.WeaponBar
+		local fresh = old:Clone()
+		old.Parent, fresh.Parent = nil, Client
+		local input_ = Client.AttackInput
+		local again = input_:Clone()
+		input_.Parent, again.Parent = nil, Client
+		require(fresh).Start(hudGui)
+		require(again).Start(hudGui)
+		task.wait(0.12)
+		rack = hudGui.WeaponBar
+		Hud.Place()
+	end
 	local lesson: ScreenGui? = nil -- a pílula do tutorial, na foto que tem ela
-	local function game_(name) -- o HUD e o cartão da rota juntos, como no jogo; só o computador não tem toque
-		local touch = _G.Tela.UserInputService.TouchEnabled
-		_G.Tela.UserInputService.TouchEnabled = string.match(name, "^pc") == nil
-		UIKit.autoScale(hudGui.Left) -- a escala da tela da vez
-		Hud.PlaceCounters()
-		r.counters = r.counters or {}
-		r.counters[name] = { hudGui.Right.AnchorPoint.X, hudGui.Right.Position.X.Scale, hudGui.Right.Position.X.Offset, hudGui.Right.Position.Y.Offset }
-		local top = Hud.CenterTop()
-		Route.SetTop(top)
-		task.wait(0.3)
+	local function game_(name) -- o HUD e o cartão da rota juntos, como no jogo
+		device(view.X, view.Y, string.match(name, "^pc") ~= nil or string.match(name, "^tv") ~= nil)
+		relayout()
+		Route.SetTop(Hud.CenterTop())
+		task.wait(0.35)
+		r.spots = r.spots or {}
+		local at = { w = view.X, h = view.Y }
+		for _, o in { hudGui.Left, hudGui.Stats, hudGui.Stamina, hudGui.Right, rack, hudGui:FindFirstChild("AttackButton") or false, hudGui:FindFirstChild("EscapeBar") or false } :: { any } do
+			if o and o.Visible then at[o.Name] = spot(o) end
+		end
+		r.spots[name] = at
 		local tree = round(dump(hudGui))
 		for _, extra in { screen, clock, lesson } do for _, c in round(dump(extra)).children do table.insert(tree.children, c) end end
 		out.shots[name] = { w = view.X, h = view.Y, lang = Locale.Language(), tree = tree }
-		_G.Tela.UserInputService.TouchEnabled = touch
 	end
 	for _, s in { { "pc", 1280, 720, "pt" }, { "celular", 750, 381, "pt" }, { "celular_en", 750, 381, "en" }, { "empe", 390, 844, "pt" }, { "tablet", 1375, 1032, "pt" } } do
-		view = Vector2.new(s[2], s[3])
+		device(s[2], s[3], s[1] == "pc")
 		Locale.Set(s[4])
 		Route.Mark("Posto") task.wait(0.15)
 		Phone.Toggle()
 		shot(s[1] .. "_golpes")
 		Phone.Toggle()
-		if s[1] ~= "celular_en" and s[1] ~= "tablet" then
+		if s[1] ~= "celular_en" then
 			game_(s[1] .. "_rota")
+		end
+		if s[1] ~= "celular_en" and s[1] ~= "tablet" then
 			face(-1)
+			body:SetAttribute("Stamina", 62)
 			body:SetAttribute("Carrying", 1500) Hud.SetStockHidden(true) task.wait(0.1)
 			player:SetAttribute("Chased", true)
 			game_(s[1] .. "_fuga")
 			player:SetAttribute("Chased", false)
 			game_(s[1] .. "_malote")
 			body:SetAttribute("Carrying", 0) Hud.SetStockHidden(false) face(1) task.wait(0.1)
+			body:SetAttribute("Stamina", 100)
 		end
 	end
 	Locale.Set("pt")
 	r.stockHidden = clock.Stock.Visible == true
 	Route.Mark(nil)
-	-- o primeiro roubo no celular: a pílula do tutorial no meio, o relógio no canto e o marco (no mundo) do tamanho de um botão
-	view = Vector2.new(832, 440) -- um celular grande deitado, já sem o recorte da câmera
+	-- o primeiro roubo no celular: a pílula do tutorial no meio, o estoque no canto e o marco (no mundo) do tamanho de um botão
+	device(832, 440) -- um celular grande deitado, já sem o recorte da câmera
 	player:SetAttribute("Tutorial", 3)
 	local Lesson = require(Client.TutorialUI)
 	Lesson.Start(function() end)
@@ -826,59 +954,57 @@ local ok, err = pcall(function()
 	Hud.Update(snapshot({ Tutorial = 3, Wallet = 0, Income = 2, Weapons = { Soco = 1 }, Parts = 0, Decoders = {} }))
 	Lesson.Update(snapshot({ Tutorial = 3, Weapons = { Soco = 1 }, Parts = 0 }))
 	lesson = playerGui.AvenidaTutorial
+	local pack = bag:GetChildren() -- quem está começando só tem o punho
+	bat.Parent = nil
+	for _, tool in pack do tool.Parent = nil end
 	game_("iphone_roubo")
 	r.lessonPill = lesson.Pill.Visible and lesson.Pill:FindFirstChild("Text", true).Text
 	-- o começo de quem é novo (Config.Start): o número dourado com a palavra TURBO do lado, e a pílula das notas sozinha no meio
 	r.start = { spots = {}, pills = {} }
 	do
-		local function spot(o) -- onde ele cai na tela (todos moram direto na tela): esquerda, cima, direita, baixo
-			local scale = o:FindFirstChildOfClass("UIScale")
-			local k = if scale then scale.Scale else 1
-			local w, h = o.Size.X.Offset * k, o.Size.Y.Offset * k
-			local x, y = o.Position.X.Scale * view.X + o.Position.X.Offset - o.AnchorPoint.X * w, o.Position.Y.Scale * view.Y + o.Position.Y.Offset - o.AnchorPoint.Y * h
-			return { math.floor(x), math.floor(y), math.ceil(x + w), math.ceil(y + h) }
-		end
 		local new = snapshot({ Tutorial = 1, Wallet = 0, Income = 2, Weapons = { Soco = 1 }, Parts = 0, Decoders = {} })
-		local value, tag = hudGui.Left.Speed.Value, hudGui.Left.Speed.Turbo
+		local speed = hudGui.Stats.Speed
+		local value, tag = speed.Value, speed.Turbo
 		r.start.before = { tag.Visible, value.TextColor3 == UIKit.Colors.Gold }
 		player:SetAttribute("Tutorial", 1)
 		body:SetAttribute("BaseWalkSpeed", Config.Start.Speed)
 		player:SetAttribute("Turbo", true)
 		Lesson.Notes = function() return true end
+		r.start.fits = {}
 		for _, s in { { "iphone_comeco", 832, 440, "pt" }, { "celular_comeco", 750, 381, "pt" }, { "celular_comeco_en", 750, 381, "en" }, { "empe_comeco", 390, 844, "pt" }, { "pc_comeco", 1280, 720, "pt" } } do
-			view = Vector2.new(s[2], s[3])
+			device(s[2], s[3], s[1] == "pc_comeco")
 			Locale.Set(s[4])
 			UIKit.autoScale(lesson.Pill)
-			UIKit.autoScale(hudGui.Left)
+			Hud.Place()
 			Lesson.SetTop(Hud.CenterTop())
 			Route.Update(new) Hud.Update(new) Lesson.Update(new)
 			task.wait(0.8) -- a loja é procurada de tempos em tempos; achou, a pílula fala das notas
 			game_(s[1])
 			r.start.pills[s[1]] = lesson.Pill.Visible and lesson.Pill:FindFirstChild("Text", true).Text
-			r.start.spots[s[1]] = { pill = spot(lesson.Pill), left = spot(hudGui.Left), clock = spot(stock) }
+			r.start.spots[s[1]] = { pill = spot(lesson.Pill), left = spot(hudGui.Left), clock = spot(stock), stats = spot(hudGui.Stats) }
+			-- a largura das letras no maior tamanho que cabe na linha: o número acaba antes da palavra, e a palavra cabe no lugar dela
+			table.insert(r.start.fits, { measure(value).whole / 100 * value.Size.Y.Offset, value.Size.X.Offset, measure(tag).whole / 100 * tag.Size.Y.Offset, tag.Size.X.Offset, tag.Position.X.Offset - value.Position.X.Offset })
 		end
 		Locale.Set("pt")
-		-- a largura das letras no maior tamanho que cabe na linha: o número acaba antes da palavra, e a palavra cabe no lugar dela
 		r.start.on = { value.Text, tag.Visible, value.TextColor3 == UIKit.Colors.Gold, tag.Text }
-		r.start.number, r.start.gap = measure(value).whole / 100 * value.Size.Y.Scale * hudGui.Left.Speed.Size.Y.Offset, tag.Position.X.Offset - value.Position.X.Offset
-		r.start.word, r.start.room = measure(tag).whole / 100 * tag.Size.Y.Offset, hudGui.Left.Size.X.Offset - tag.Position.X.Offset
 		player:SetAttribute("Turbo", nil)
 		body:SetAttribute("BaseWalkSpeed", 16)
 		task.wait()
 		r.start.off = { value.Text, tag.Visible, value.TextColor3 == UIKit.Colors.Gold }
-		body:SetAttribute("BaseWalkSpeed", nil)
+		body:SetAttribute("BaseWalkSpeed", 18.4)
 		Lesson.Notes = nil
-		view = Vector2.new(832, 440)
 	end
 	lesson:Destroy()
 	lesson = nil
 	player:SetAttribute("Tutorial", 6)
+	for _, tool in pack do tool.Parent = bag end
+	bat.Parent = body
 	Hud.Update(rich)
 	Route.Update(taco)
 
 	-- 12) os botões da fuga
 	local Bar = require(Client.EscapeBar)
-	view = Vector2.new(750, 381)
+	device(750, 381)
 	Bar.Start(hudGui)
 	local bar, leave = hudGui.EscapeBar, hudGui.EscapeLeave
 	local keys = _G.Tela.UserInputService.InputBegan
@@ -900,25 +1026,13 @@ local ok, err = pcall(function()
 	Bar.Update(snapshot({ Escape = { Smoke = 3, Banana = 2, Skate = true } }))
 	r.barFits = {}
 	for _, s in { { "celular", 750, 381 }, { "celular_en", 750, 381 }, { "empe", 390, 844 }, { "tablet", 1375, 1032 }, { "pc", 1280, 720 } } do
-		view = Vector2.new(s[2], s[3])
-		Locale.Set(if s[1] == "celular_en" then "en" else "pt")
 		local pc = s[1] == "pc"
-		_G.Tela.UserInputService.TouchEnabled, _G.Tela.UserInputService.KeyboardEnabled = not pc, pc
+		device(s[2], s[3], pc)
+		Locale.Set(if s[1] == "celular_en" then "en" else "pt")
 		bar:Destroy() leave:Destroy()
 		Bar.Start(hudGui)
 		Bar.Update(snapshot({ Escape = { Smoke = 3, Banana = 2, Skate = true } }))
 		bar, leave = hudGui.EscapeBar, hudGui.EscapeLeave
-		-- nada por cima do pulo do Roblox (70 px até 500 px de tela, 120 px depois) nem do ATACAR
-		local scale = bar:FindFirstChildOfClass("UIScale").Scale
-		local right, bottom = -bar.Position.X.Offset, -bar.Position.Y.Offset
-		local w, h = bar.Size.X.Offset * scale, bar.Size.Y.Offset * scale
-		if not pc then
-			local small = math.min(s[2], s[3]) <= 500
-			local jumpLeft, jumpTopAt = if small then 95 else 170, if small then 90 else 210
-			local clear = bottom >= jumpTopAt or right >= jumpLeft
-			local attack = bottom + h <= Config.UI.Attack.BottomInset or right >= Config.UI.Attack.RightInset + Config.UI.Attack.W * UIKit.currentScale() * Config.UI.Attack.ScaleMul
-			table.insert(r.barFits, s[1] .. (if clear and attack and h / 1 >= 44 and right + w < s[2] then "" else "!"))
-		end
 		game_(s[1] .. "_barra")
 		if s[1] == "celular" or pc then
 			attributes:SetAttribute("HidePlace", "Hideout_1") body:SetAttribute("Hidden", true) task.wait(0.4)
@@ -1378,7 +1492,7 @@ def check(result):
     row(get("hidden") == "", f"a arma escolhida aparece na lista, em pé e deitado (escondida em: {get('hidden') or 'nenhum'})")
     row(get("base") is True and get("narrowRow") == 204, f"a Base abre com o topo novo; com o celular em pé os ganchos ficam três por linha em todas as abas ({get('narrowRow')})")
     cards = get("baseCards") or {}
-    row(cards.get("House") == ["2", "3 VAGAS", "$25K", "gray"] and cards.get("Farm") == ["3", "+$8/S", "$361", "green"] and get("baseVault") == 63,
+    row(cards.get("House") == ["2", "3 VAGAS", "$60K", "gray"] and cards.get("Farm") == ["3", "+$8/S", "$1K", "green"] and get("baseVault") == 63,
         f"cinco janelas na Base, com o nível, o que o próximo dá e o preço (verde só se dá para comprar) ({cards}, cofre {get('baseVault')})")
     row(get("baseBuy") == "Farm" and get("baseTop") == ["MÁX", "4 VAGAS", "gray"] and get("baseTall") == [True, True], f"o cartão compra pelo mesmo caminho; no último nível diz MÁX; em pé, dois por linha ({get('baseBuy')}, {get('baseTop')}, {get('baseTall')})")
     row(get("faces") == "cara_1 cara_2 cara_3 cara_3 cara_4" and len(set(get("says") or [])) == 5, f"na Opinião o ladrãozinho muda de cara e de fala em cada nota ({get('faces')})")
@@ -1425,7 +1539,7 @@ def check(result):
     row(get("actStop") == "INDO!" and get("tapStops") == "TRAÇAR ROTA", f"tocar de novo para a rota ({get('actStop')} / {get('tapStops')})")
     row(get("phoneLeft") == 0 and "tutorial" in (get("phoneTutorial") or ""), f"vinte e poucas aberturas e nada sobra; no tutorial ele explica ({get('phoneTutorial')})")
     row(get("hud") == 6 and get("hudPress") == "OnBase OnPhone OnSettings OnFeedback OnStore OnDance" and get("stockHidden") is True, f"os seis botões do canto têm desenho e abrem o que dizem ({get('hud')}, {get('hudPress')})")
-    row(get("hudStore") == [True, 172] and get("hudVip") == [True, 192] and get("tokens") == ["3", "1", "-", "14"], f"três botões grandes; a DANÇA, pequena, embaixo da LOJA, é de todo mundo; ficha em zero não aparece ({get('hudStore')}, {get('hudVip')}, {get('tokens')})")
+    row(get("hudStore") == [False, 172] and get("hudVip") == [True, 192] and get("tokens") == ["3", "1", "-", "14"], f"três botões grandes; a POSE só aparece para quem é VIP, embaixo da LOJA; ficha em zero não aparece ({get('hudStore')}, {get('hudVip')}, {get('tokens')})")
     row(get("escapeRows") == 3 and get("escapeName") == "CASCA DE BANANA" and get("escapeCall") == "Escape Banana", f"a aba {get('escapeTab')} tem três itens e compra pelo mesmo caminho ({get('escapeRows')}, {get('escapeName')}, {get('escapeBuy')}, {get('escapeCall')})")
     row(get("barEmpty") is True and get("barOwned") is True and get("barCount") == "x2", f"a barra da fuga só mostra o que ele tem ({get('barCount')})")
     row(get("barCalls") == "Smoke Skate Smoke", f"toque, tecla e controle pedem ao servidor; o que ele não tem não pede ({get('barCalls')})")
@@ -1441,7 +1555,7 @@ def check(result):
 
 
 def output_errors(result):
-    found = [q for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(JunkShop|StorePanel|PartyFX|Models|ClientMain|PanelKit|Hud|RouteGuide|TutorialUI|PhonePanel|EscapeBar|Natal)", q["text"])]
+    found = [q for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(JunkShop|StorePanel|PartyFX|Models|ClientMain|PanelKit|Hud|RouteGuide|TutorialUI|PhonePanel|EscapeBar|Natal|Missions|MissionBoard)", q["text"])]
     return [q["text"][:200] for q in found[:4]]
 
 

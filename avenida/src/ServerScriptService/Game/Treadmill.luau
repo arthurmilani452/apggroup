@@ -203,6 +203,9 @@ function Treadmill.Step(player: any, dt: number)
 		if TreadmillRules.Add(tread, TreadmillRules.Fill(TreadmillRules.TierOf(data), seconds)) > 0 then
 			levelUp(player, data, hook, from)
 		end
+		if Registry.Missions then
+			Registry.Missions.Run(player, seconds)
+		end
 	end
 	publish(hook, data)
 end

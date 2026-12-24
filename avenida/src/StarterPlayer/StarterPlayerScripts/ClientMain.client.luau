@@ -26,6 +26,7 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local PromptFilter = require(script.Parent:WaitForChild("PromptFilter"))
+local WeaponBar = require(script.Parent:WaitForChild("WeaponBar"))
 local AttackInput = require(script.Parent:WaitForChild("AttackInput"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local BasePanel = require(script.Parent:WaitForChild("BasePanel"))
@@ -132,6 +133,15 @@ if not natalLoaded then
 	warn("[ClientMain] Natal falhou ao carregar:", Natal)
 	Natal = { Start = function() end, SetSnapshot = function() end, Gift = function() end }
 end
+-- Missões do dia e o cartão de 7 carimbos: os avisos, os pedidos de prêmio e a hora do cartão. Se o módulo falhar ao carregar, a tela
+-- segue sem elas (quem conta e guarda o prêmio é o servidor)
+local missionsLoaded, Missions = pcall(function()
+	return require(script.Parent:WaitForChild("Missions"))
+end)
+if not missionsLoaded then
+	warn("[ClientMain] Missions falhou ao carregar:", Missions)
+	Missions = { Start = function() end, SetSnapshot = function() end, On = function() end, Take = function() end }
+end
 -- Gráficos baixos tirando os modelos 3D longe da câmera (revisão final, I3): se o módulo falhar ao carregar, a tela segue com o
 -- mapa inteiro
 local cullLoaded, ModelCull = pcall(function()
@@ -234,6 +244,21 @@ if not museumLoaded then
 	warn("[ClientMain] MuseumGame falhou ao carregar:", MuseumGame)
 	MuseumGame = { Start = function() end }
 end
+-- As portas trancadas por pistões: o aparelho (HackGame) e o que se vê na porta (LockFX)
+local hackLoaded, HackGame = pcall(function()
+	return require(script.Parent:WaitForChild("HackGame"))
+end)
+if not hackLoaded then
+	warn("[ClientMain] HackGame falhou ao carregar:", HackGame)
+	HackGame = { Start = function() end }
+end
+local lockLoaded, LockFX = pcall(function()
+	return require(script.Parent:WaitForChild("LockFX"))
+end)
+if not lockLoaded then
+	warn("[ClientMain] LockFX falhou ao carregar:", LockFX)
+	LockFX = { Start = function() end }
+end
 local comicLoaded, Comic = pcall(function()
 	return require(script.Parent:WaitForChild("Comic"))
 end)
@@ -268,7 +293,7 @@ local phoneLoaded, PhonePanel = pcall(function()
 end)
 if not phoneLoaded then
 	warn("[ClientMain] PhonePanel falhou ao carregar:", PhonePanel)
-	PhonePanel = { Toggle = function() end, Update = function() end }
+	PhonePanel = { Toggle = function() end, Show = function() end, Update = function() end }
 end
 -- a loja de Robux e o que ela mostra na tela de todos (a festa, as danças, os rastros), a oferta na hora certa e a roda de danças
 local storeLoaded, StorePanel = pcall(function()
@@ -372,6 +397,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	end
 	WorldSigns.SetSnapshot(snapshot) -- só guarda o State (o "Reabre em" lê o Cooldowns)
 	Natal.SetSnapshot(snapshot) -- também só guarda (o presente do dia)
+	Missions.SetSnapshot(snapshot) -- as missões do dia e o cartão de carimbos (abre sozinho quando a tela estiver livre)
 	pcall(MintFX.Update, snapshot) -- a placa da máquina de dinheiro e o cofre cheio
 	pcall(TreadmillRun.Update, snapshot) -- a placa de melhorar o treino (preço e o "!")
 	local tutorialOk, tutorialErr = pcall(TutorialUI.Update, snapshot)
@@ -451,7 +477,11 @@ if not promptOk then
 	pcall(PromptFilter.SetStyle, Enum.ProximityPromptStyle.Default)
 end
 
--- ataque (clique, ferramenta ou botão ATACAR no celular); se falhar, o resto da tela continua
+-- a barra das armas e o ataque (clique, ferramenta ou o botão do celular); se falharem, o resto da tela continua
+local barOk, barErr = pcall(WeaponBar.Start, gui)
+if not barOk then
+	warn("[ClientMain] WeaponBar falhou:", barErr)
+end
 local attackOk, attackErr = pcall(AttackInput.Start, gui)
 if not attackOk then
 	warn("[ClientMain] AttackInput falhou:", attackErr)
@@ -648,6 +678,8 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		pcall(TutorialUI.SetStep, data.step)
 	elseif kind == "NatalGift" then
 		Natal.Gift(data) -- espera a vez dele e nunca derruba nada (o desenho é num pcall)
+	elseif kind == "MissionDone" or kind == "MissionLate" then
+		Missions.On(kind, data) -- também espera a vez
 	elseif kind == "Party" or kind == "VipPose" then
 		local ok, err
 		if kind == "Party" then
@@ -751,10 +783,11 @@ local panelsOk, panelsErr = pcall(function()
 		requestOpen("Base")
 	end
 	Hud.OnPhone = PhonePanel.Toggle
+	PhonePanel.OnTake = Missions.Take
 	Hud.OnStore = StorePanel.Toggle
 	Hud.OnDance = DanceWheel.Toggle
 	Hud.OnSettings = SettingsPanel.Open
-	Hud.OnFeedback = FeedbackPanel.Open
+	SettingsPanel.OnFeedback = FeedbackPanel.Open
 	JunkShop.Start(function()
 		requestOpen("Shop")
 	end)
@@ -773,7 +806,7 @@ UserInputService.InputBegan:Connect(function(input, taken)
 end)
 
 ---------------------------------------------------------------------
--- Mundo na tela: placas, contornos, luz por zona, efeitos, Vida no mapa, pedestres, bichinhos, clima, Natal, som de fundo, o corte dos
+-- Mundo na tela: placas, contornos, luz por zona, efeitos, Vida no mapa, pedestres, bichinhos, clima, Natal, missões, som de fundo, o corte dos
 -- modelos longe com gráficos baixos, a borda vermelha do alarme da loja, o segurar E com cara de filme e alarme (cada um sozinho:
 -- um que falha não derruba os outros)
 ---------------------------------------------------------------------
@@ -796,6 +829,18 @@ for name, start in
 				return toastCount
 			end })
 		end,
+		Missions = function()
+			Missions.Start({
+				Host = toastHost,
+				Order = function()
+					toastCount += 1
+					return toastCount
+				end,
+				Open = function()
+					PhonePanel.Show("Missions")
+				end,
+			})
+		end,
 		Ambience = Ambience.Start,
 		ModelCull = ModelCull.Start,
 		ShopAlarmEdge = ShopAlarmEdge.Start,
@@ -811,6 +856,8 @@ for name, start in
 			TreadmillRun.Start(gui)
 		end,
 		MuseumGame = MuseumGame.Start,
+		HackGame = HackGame.Start,
+		LockFX = LockFX.Start,
 		EscapeBar = function()
 			EscapeBar.Start(gui)
 		end,
@@ -841,10 +888,7 @@ local function layoutTop()
 	pcall(RouteGuide.SetTop, base)
 	toastHost.Position = UDim2.new(0.5, 0, 0, base + math.max(tutorialShift, routeHeight * UI.currentScale()))
 end
-local camera = workspace.CurrentCamera
-if camera then
-	camera:GetPropertyChangedSignal("ViewportSize"):Connect(layoutTop) -- virou o celular
-end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutTop) -- virou o celular
 
 TutorialUI.Notes = StartTrail.Guiding -- enquanto as notas mostram o caminho, as setas do chão somem
 local tutorialStarted, tutorialStartErr = pcall(TutorialUI.Start, function(visible: boolean, height: number)

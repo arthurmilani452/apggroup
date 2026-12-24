@@ -86,10 +86,10 @@ A casa dá as **vagas de pistão** e o **tamanho do cofre**. O tamanho do cofre 
 |---|---|---|---|---|
 | 1 | Barraco | 1 | 5 min | grátis |
 | 2 | Casa de Madeira | 2 | 10 min | $2K |
-| 3 | Casa de Tijolo | 3 | 15 min | $25K |
-| 4 | Sobrado | 4 | 20 min | $250K |
-| 5 | Mansão (depois) | 5 | 30 min | $2,5M |
-| 6 | Bunker de Luxo (depois) | 6 | 45 min | $25M |
+| 3 | Casa de Tijolo | 3 | 15 min | $60K |
+| 4 | Sobrado | 4 | 20 min | $2M |
+| 5 | Mansão (depois) | 5 | 30 min | $20M |
+| 6 | Bunker de Luxo (depois) | 6 | 45 min | $200M |
 
 A casa tem **uma porta**, que é por onde se entra. O **cofre** fica lá dentro. O visual muda a cada nível: maior, outro material, segundo andar no 4.
 
@@ -100,10 +100,10 @@ O cercado rodeia o terreno e tem **um portão** na frente.
 |---|---|---|---|
 | 0 | Sem cerca | — | — |
 | 1 | Cerca de Madeira (3 studs de altura: dá para pular) | 100 | $1K |
-| 2 | Alambrado (12 studs: não dá para pular) | 250 | $15K |
-| 3 | Muro de Tijolo | 600 | $150K |
-| 4 | Muro com Arame (depois) | 1.500 | $1,5M |
-| 5 | Muro Elétrico (depois): empurra quem encosta | 4.000 | $15M |
+| 2 | Alambrado (12 studs: não dá para pular) | 250 | $40K |
+| 3 | Muro de Tijolo | 600 | $1,2M |
+| 4 | Muro com Arame (depois) | 1.500 | $12M |
+| 5 | Muro Elétrico (depois): empurra quem encosta | 4.000 | $100M |
 
 - O dono passa pelo portão nos dois sentidos. Para os outros, o portão é sólido para **entrar**, mas quem já está dentro do terreno **sai** por ele a qualquer momento. O portão nunca prende ninguém **(decisão minha)**.
 - O portão perde vida com golpes de arma. O Pé de Cabra causa 3x de dano em portão.
@@ -115,17 +115,17 @@ O cercado rodeia o terreno e tem **um portão** na frente.
 Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lotar. Cofre cheio = a farm para.
 
 - **Renda** do nível N = `2 × 1,6^(N−1)` por segundo.
-- **Custo** para chegar ao nível N = `100 × 1,9^(N−2)`.
+- **Custo** para chegar em cada nível: a tabela `Config.Farm.Costs` (umas 3 vezes o anterior). Os três primeiros saem nos primeiros 10 minutos; o nível 10 leva umas 4 horas (conta minha, em `decisoes-e-pendencias.md`).
 - No teste a farm vai até o nível 10. No jogo completo vai até o 20.
 - Visual: 1 máquina no nível 1, 2 no 5, 3 no 10, 4 no 15 e 5 mais a Impressora Dourada no 20.
 
 | Nível | Renda | Custo para chegar |
 |---|---|---|
 | 1 | $2/s | grátis |
-| 5 | $13/s | $686 |
-| 10 | $137/s | $17K |
-| 15 | $1,4K/s | $420K |
-| 20 | $15K/s | $10,4M |
+| 5 | $13/s | $3K |
+| 10 | $137/s | $850K |
+| 15 | $1,4K/s | depois |
+| 20 | $15K/s | depois |
 
 **Cofre e carteira**
 - O dinheiro do **cofre** pode ser roubado. O dinheiro da **carteira** não.
@@ -142,8 +142,8 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 |---|---|---|---|
 | Ferro | 1 | Ferro-Velho, $3K | sim |
 | Aço | 2 | Ferro-Velho, $40K, ou cai nos Eletrônicos | sim |
-| Blindado | 3 | Ferro-Velho, $500K (no jogo completo também cai no Banco) | sim |
-| Titânio | 4 | Ferro-Velho, $5M | depois |
+| Blindado | 3 | Ferro-Velho, $1,5M (no jogo completo também cai no Banco) | sim |
+| Titânio | 4 | Ferro-Velho, $15M | depois |
 | Quântico | 6 | Só cai no Cofre do Vulcão | depois |
 
 ---
@@ -213,6 +213,16 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 | 4 Cidade Neon | Arcade | 4,8 s | Pé de Cabra | $4,4K | Comum 15%, 2 Peças 60% | 90 s |
 | 5 Bairro Nobre | Relojoaria | 6 s | Estilingue | $22K | Comum 20% | 2 min |
 
+**Portas trancadas (estudo, ainda não publicado).** As lojas grandes das zonas 3 a 5 têm pistões na porta da frente. De fora, só se entra depois de baixar todos, com um desafio rápido por pistão; de dentro, sempre se sai. Os números ficam em `Config.Hacker`.
+
+| Loja | Pistões | Desafio | Aumento por pistão, no próximo malote de quem derrubou |
+|---|---|---|---|
+| Posto | 2 | Parar o ponteiro na faixa verde | 10% |
+| Eletrônicos | 3 | Repetir a ordem das luzes | 8% |
+| Joalheria | 4 | Ligar os fios de mesmo desenho | 7% |
+
+Errar toca o alarme e custa 4 s; o pistão que desceu fica no chão. Aberta, a loja fica 75 s aberta para todo mundo.
+
 ### 7.2 Como é um assalto
 1. Cada estabelecimento tem um **caixa** (ou cofre) com um ProximityPrompt. Segurar E leva **3, 4, 6, 8 e 10 s** nas zonas 1 a 5 e **12 s** nas próximas.
 2. Quando alguém **começa** a segurar, o **alarme** dispara por 30 s: luz vermelha, som e seguranças em alerta.
@@ -270,11 +280,11 @@ Na velocidade inicial (16), o jogador sem malote empata com os mais rápidos e p
 | 3 | Taco de Madeira | corpo a corpo | 15 | 6 | 0,8 s | empurrão de 10 studs | $5K | sim |
 | 4 | Pé de Cabra | corpo a corpo | 22 | 6 | 0,8 s | 3x dano em portão | $25K + Planta (Posto) | sim |
 | 5 | Estilingue | distância | 18 | 60 | 0,9 s | — | $80K | sim |
-| 6 | Taco de Alumínio | corpo a corpo | 40 | 7 | 1,0 s | acerta todos num raio de 7 em volta | $250K | sim |
-| 7 | Pistola | distância | 35 | 100 | 0,4 s, 8 tiros, recarga 1,5 s | — | $700K + Planta (Joalheria) | sim |
-| 8 | Lançador de Rede | distância | 10 | 50 | 2,0 s | prende 2,5 s | $3M | depois |
-| 9 | Escopeta de Espuma | cone curto | 70 | 20 | 1,2 s | empurra longe | $10M | depois |
-| 10 | Bazuca de Grana | área (raio 12) | 140 | 120 | 3,0 s | nocauteia em área | $40M + Planta (Museu) | depois |
+| 6 | Taco de Alumínio | corpo a corpo | 40 | 7 | 1,0 s | acerta todos num raio de 7 em volta | $1,2M | sim |
+| 7 | Pistola | distância | 35 | 100 | 0,4 s, 8 tiros, recarga 1,5 s | — | $4M + Planta (Joalheria) | sim |
+| 8 | Lançador de Rede | distância | 10 | 50 | 2,0 s | prende 2,5 s | $15M | depois |
+| 9 | Escopeta de Espuma | cone curto | 70 | 20 | 1,2 s | empurra longe | $60M | depois |
+| 10 | Bazuca de Grana | área (raio 12) | 140 | 120 | 3,0 s | nocauteia em área | $250M + Planta (Museu) | depois |
 
 - Compra no **Ferro-Velho** da praça. A Planta é consumida na compra.
 - Todas as armas compradas ficam com o jogador para sempre e aparecem na barra de ferramentas.
@@ -338,6 +348,8 @@ No teste essas melhorias são **compradas** no painel da base. A esteira de trei
   - O último passo era "compre um Pistão de Ferro" ($3K). Mudou para o Chinelo ($500), que abre a próxima zona: na pesquisa, os jogadores saíam logo depois do tutorial quando não tinham dinheiro para a próxima compra **(decisão minha)**.
   - Um minuto antes do escudo de novato acabar, um aviso sugere comprar um pistão.
   - **Começo mais rápido (24/12/2026):** até a primeira entrega, quem é novo corre a 30 (a palavra TURBO aparece do lado da velocidade; com o malote, 22,5) e segue 20 notas no chão até a Pastelaria, de $2 cada ($40, uma vez por save). O primeiro roubo cai de uns 41 s para uns 30 s depois de entrar. Depois da entrega, a velocidade volta à da esteira e nada mais muda.
+- **Missões do dia (24/12/2026, ideia aprovada pelo dono, ainda não publicadas):** três por dia, numa segunda aba do celular do jogo (GOLPES e MISSÕES; nenhum botão novo na tela). São papéis presos no quadro com fita, cada um com o apelido, o desenho, a barra e o prêmio: Passa o troco! (caixa 3 vezes), Pastel pra viagem (2 itens da vitrine), Embaixo do colchão (levar dinheiro para a base), Foi o caramelo! (despistar a polícia), Queima a coxinha (60 s de esteira) e Faz um puxadinho (melhorar a base). Cada uma paga 2 minutos da máquina de dinheiro da pessoa; as três juntas dão também o Kit malandro (1 fumaça e 1 banana). Trocam à meia-noite de Brasília; o prêmio pronto que ninguém pegou entra sozinho na próxima visita (A VÓ GUARDOU!). Só começam depois do tutorial.
+- **Cartão LADRÃO FIEL:** um carimbo por dia em que a pessoa entra, sete por cartão, e no 7º um decodificador Raro. Faltar não zera. Só começa em 7 de janeiro, quando o presente do Ladrão Noel acaba: os dois nunca saem juntos.
 - **Celular:** botões grandes para atacar e para o prompt. Os painéis cabem em tela de celular deitado.
 - **Idiomas:** português e inglês, escolhidos pelo idioma do jogador, como no Zona Zero. O servidor manda chaves de texto, não frases.
 - **Visual da interface:** regras e reaproveitamento na seção 13.3. As telas desenhadas ficam no Figma (13.7).

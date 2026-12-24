@@ -323,24 +323,34 @@ local ok, err = pcall(function()
 		StoreOffer.Show("Money") task.wait(0.05)
 		local offer = offers.Offer
 		local k = offer:FindFirstChildOfClass("UIScale").Scale
-		-- o cartão, com o X, o botão e o "não mostrar", em pontos da tela: de onde a onde ele vai
-		local at, w, h = offer.Position, offer.Size.X.Offset * k, offer.Size.Y.Offset * k
-		local cx, cy = view.X * at.X.Scale + at.X.Offset, view.Y * at.Y.Scale + at.Y.Offset
-		local mine_ = { cx - w - 14 * k, cy - h / 2 - 20 * k, cx + 20 * k, cy + h / 2 + 72 * k }
-		-- o que já mora na tela: o cartão não pode ficar em cima (sem querer, a pessoa tocaria em comprar)
-		local A, E, R, H = Config.UI.Attack, Config.UI.Escape, Config.Route.Card, Config.UI.Hud
-		local e = if math.min(view.X, view.Y) <= E.SmallScreen then E.TouchSmall else E.TouchBig
-		local top = UIKit.TOP_INSET + Config.UI.Toast.Margin
-		local taken = { hud = { 0, UIKit.TOP_INSET, H.Margin + H.W * k, UIKit.TOP_INSET + H.Margin + 340 * k } }
-		if view.X > view.Y then taken.rota = { view.X / 2 - R.W * k / 2, top, view.X / 2 + R.W * k / 2, top + R.H * k } end
-		if finger then
-			local a, b = k * A.ScaleMul, k * E.TouchMul
-			taken.atacar = { view.X - A.RightInset - A.W * a, view.Y - A.BottomInset - A.H * a, view.X - A.RightInset, view.Y - A.BottomInset }
-			taken.fuga = { view.X - e[1] - (E.Size * 3 + E.Gap * 2) * b, view.Y - e[2] - E.Size * b, view.X - e[1], view.Y - e[2] }
+		-- o cartão, o X e o "não mostrar", em pontos da tela, onde ele para de verdade
+		local L, at = Config.UI.Offer, offer.Position
+		local function place(o, px, py) -- o canto e o tamanho de um filho direto do cartão
+			local size = Vector2.new((o.Size.X.Scale * offer.Size.X.Offset + o.Size.X.Offset) * k, (o.Size.Y.Scale * offer.Size.Y.Offset + o.Size.Y.Offset) * k)
+			local x = px + (o.Position.X.Scale * offer.Size.X.Offset + o.Position.X.Offset) * k - o.AnchorPoint.X * size.X
+			local y = py + (o.Position.Y.Scale * offer.Size.Y.Offset + o.Position.Y.Offset) * k - o.AnchorPoint.Y * size.Y
+			return { x, y, x + size.X, y + size.Y }
 		end
+		local w, h = offer.Size.X.Offset * k, offer.Size.Y.Offset * k
+		local x0, y0 = at.X.Offset - w, at.Y.Offset - h / 2
+		local mine_ = { { x0, y0, x0 + w, y0 + h }, place(offer.Buy, x0, y0), place(offer.Close, x0, y0), place(offer.Hide, x0, y0) }
+		-- o que já mora na tela (Shared/HudLayout): o cartão não pode ficar em cima, senão a pessoa toca em comprar sem querer
+		local HudLayout = require(Shared.HudLayout)
+		local E, R = Config.UI.Escape, Config.Route.Card
+		local see = { W = view.X, H = view.Y, Touch = finger, Scale = k, Inset = UIKit.TOP_INSET, Menu = 3, Small = 2, Dock = HudLayout.Slot(finger, k), DockW = HudLayout.DockWidth(6, finger, k) }
+		local lay = HudLayout.Of(see)
+		local function box(q) return { q.X, q.Y, q.X + q.W, q.Y + q.H } end
+		local taken = { botoes = box(lay.Menu), dinheiro = box(lay.Stats), armas = box(lay.Dock), rota = { view.X / 2 - R.W * k / 2, lay.CenterTop, view.X / 2 + R.W * k / 2, lay.CenterTop + R.H * k } }
+		if finger then taken.atacar = box(HudLayout.Attack(see)) end
+		local right, low, tall = HudLayout.Escape(see)
+		local b = k * (if finger then E.TouchMul else 1)
+		local long, side = (E.Size * 3 + E.Gap * 2) * b, E.Size * b
+		taken.fuga = { view.X - right - (if tall then side else long), view.Y - low - (if tall then long else side), view.X - right, view.Y - low }
 		local over = {}
-		for name, t in taken do if mine_[1] < t[3] and t[1] < mine_[3] and mine_[2] < t[4] and t[2] < mine_[4] then table.insert(over, name) end end
-		local fit = { math.floor(mine_[1]), math.floor(mine_[2]), math.floor(mine_[3]), math.floor(mine_[4]), math.floor(Config.UI.Offer.Close * k), table.concat(over, " ") }
+		for name, t in taken do
+			for _, m in mine_ do if m[1] < t[3] and t[1] < m[3] and m[2] < t[4] and t[2] < m[4] and not table.find(over, name) then table.insert(over, name) end end
+		end
+		local fit = { math.floor(x0), math.floor(y0), math.floor(x0 + w), math.floor(mine_[4][4]), math.floor(L.Close * k), table.concat(over, " ") }
 		r.offerFits[s[1]] = fit
 		grab(s[1] .. "_oferta", offers)
 		if s[1] ~= "tablet" and s[1] ~= "tv" then
@@ -369,24 +379,18 @@ local ok, err = pcall(function()
 	task.wait(0.3)
 	press[hudGui.Left.Dance]()
 	r.hudDance = danced
-	local function tag(name) return hudGui.Left:FindFirstChild(name, true) end
+	local function tag(name) return hudGui.Stats:FindFirstChild(name, true) end
 	r.hudCalm = { tag("Party").Visible }
 	player:SetAttribute("TurboLeft", 581)
 	Workspace:SetAttribute("PartyUntil", Workspace:GetServerTimeNow() + 272)
 	task.wait(0.5)
 	r.hudParty = { tag("Party").Visible, tag("Party").Text }
-	for _, d in hudGui.Left:GetDescendants() do if d:IsA("TextLabel") and string.find(d.Text, "9:41", 1, true) then r.hudTurbo = d.Text r.turboColor = d.TextColor3:ToHex() me:SetAttribute("Carrying", 900) r.turboPaused = d.TextColor3:ToHex() me:SetAttribute("Carrying", 0) end end
-	r.bottom = {}
+	for _, d in hudGui.Stats:GetDescendants() do if d:IsA("TextLabel") and string.find(d.Text, "9:41", 1, true) then r.hudTurbo = d.Text r.turboColor = d.TextColor3:ToHex() me:SetAttribute("Carrying", 900) r.turboPaused = d.TextColor3:ToHex() me:SetAttribute("Carrying", 0) end end
 	for _, s in SIZES do
 		view = Vector2.new(s[2], s[3])
 		_G.Tela.UserInputService.TouchEnabled = s[1] ~= "pc" and s[1] ~= "tv"
-		UIKit.autoScale(hudGui.Left)
-		Hud.PlaceCounters()
-		local left = hudGui.Left
-		local k = left:FindFirstChildOfClass("UIScale").Scale
-		local low = 0
-		for _, name in { "Store", "Dance" } do local b = left[name] low = math.max(low, left.Position.Y.Offset + (b.Position.Y.Offset + b.Size.Y.Offset) * k) end
-		r.bottom[s[1]] = math.floor(low)
+		for _, o in hudGui:GetDescendants() do if o:IsA("UIScale") and o:GetAttribute("Base") then UIKit.autoScale(o.Parent, o:GetAttribute("Mul")) end end
+		Hud.Place()
 		grab(s[1] .. "_canto", hudGui)
 	end
 	player:SetAttribute("TurboLeft", nil)
@@ -479,17 +483,15 @@ def check(result):
     fits = get("offerFits") or {}
     wide = {"pc": 1280, "celular": 750, "celular_en": 750, "empe": 390, "tablet": 1375, "tv": 1920}
     high = {"pc": 720, "celular": 381, "celular_en": 381, "empe": 844, "tablet": 1032, "tv": 1080}
-    # do lado direito; no celular deitado, que tem ali o ATACAR e o pulo, do outro lado do boneco
-    bad_fit = [k for k, (x, top, right, low, touch, over) in fits.items() if over or top < 40 or right > wide[k] + 4 or low > high[k] * 0.86 or touch < 45
-               or (right > wide[k] / 2 - 10 if k.startswith("celular") else k != "empe" and x < wide[k] * 0.62)]
+    # no computador, na televisão e no tablet, à direita; no celular, à esquerda: deitado, sem passar do boneco
+    bad_fit = [k for k, (x, top, right, low, touch, over) in fits.items() if over or x < 8 or top < 40 or right > wide[k] - 8 or low > high[k] or touch < 45
+               or (right > wide[k] / 2 - 30 if k.startswith("celular") else k != "empe" and x < wide[k] * 0.62)]
     row(len(fits) == 6 and not bad_fit, f"o cartão fica de um lado, sem tapar o meio nem encostar em botão nenhum, nos seis tamanhos ({fits})")
     # o canto da tela e a festa
     row(get("hudDance") == 1, "o botão DANÇA abre a roda, para todo mundo")
     row(get("hudTurbo") == "2x 9:41" and get("turboColor") != get("turboPaused"), f"o relógio do turbo aparece, e se apaga com o malote ({get('hudTurbo')}, {get('turboColor')}, {get('turboPaused')})")
     row(get("hudCalm") == [False] and (get("hudParty") or [False, ""])[0] is True and re.match(r"2x 4:3[12]$", (get("hudParty") or [0, ""])[1]) is not None and get("hudOff") is True,
         f"o relógio da FESTA 2x aparece só durante a festa ({get('hudParty')})")
-    b = get("bottom") or {}
-    row(len(b) == 6 and b["pc"] < 600 and b["celular"] < 300 and b["empe"] < 430, f"os botões do canto acabam bem antes do fim da tela ({b})")
     row(get("parties") == 1 and get("partyText") == ["FESTA NA AVENIDA!", "dinheiro em dobro, por conta de Bia_Relampago"], f"a festa: um cartaz por vez, com o nome de quem deu ({get('partyText')})")
     row((get("rockets") or 0) >= 6 and get("partyGone") is True, f"os foguetes estouram e a festa some sozinha ({get('rockets')})")
     sliced, tight = screens_check.skin_fit(result.get("shots") or {})

@@ -501,6 +501,26 @@ Cinco lojas pequenas para roubar, uma por zona: Padaria, Sorveteria, Brinquedos,
 
 **Não conferido:** nada foi visto no Studio nem num celular de verdade. As fotos são da prévia do mapa.
 
+## Portas trancadas (24/12/2026, estudo: ainda não publicado)
+
+As três lojas grandes do Deserto em diante têm pistões na porta da frente: 2 no Posto, 3 na Eletrônicos e 4 na Joalheria. Cada pistão desce com um desafio rápido. Bairro, Praia, lojinhas e Museu não mudaram. Os números ficam em `Config.Hacker`; as contas, em `Shared/HackRules`; quem manda é o servidor, `Game/Hacker`; a tela é `HackScreen`, `HackGame` e `LockFX`.
+
+- **Decisão H1: o preço das lojas não mudou.** Cada pistão que a pessoa derruba aumenta o próximo malote dela naquela loja (caixa ou item): 10% no Posto, 8% na Eletrônicos e 7% na Joalheria. Vale para um malote por abertura. Quem só passa pela porta que outro abriu recebe o valor de hoje. Assim o tempo do desafio se paga, e ninguém ganha mais por seguir os outros. Custo se errada: três números.
+- **Decisão H2: por minuto, de 9% a 12% a mais.** Conta a viagem inteira, com o desafio. O teto combinado é 15%, e o `hacker_spec` falha se alguma loja passar dele.
+- **Decisão H3: um desafio para cada loja.** Posto: parar o ponteiro no verde. Eletrônicos: repetir a ordem das luzes. Joalheria: ligar os fios de mesmo desenho (cor e símbolo, para quem não separa cores). Tudo é toque; nada é arrastar.
+- **Decisão H4: errar custa 4 segundos e o alarme.** O pistão que já desceu fica no chão. Se ninguém mexer na porta por 90 s, os pistões sobem de novo.
+- **Decisão H5: aberta, a loja fica 75 s aberta para todo mundo,** com aviso 10 s antes de trancar. Dois amigos podem abrir juntos, um pistão cada.
+- **Decisão H6: quem está dentro sempre sai.** Os pistões não têm colisão. Quem está na rua é segurado pela folha da porta e por uma parede que só existe na tela dele; o servidor devolve para a calçada quem aparecer dentro sem ter passado pela porta aberta, e não paga malote a quem entrou assim.
+- **Decisão H7: a porta com tranca abre só para dentro da loja.** Por fora ficam os pistões.
+- **Decisão H8: a cara é de gambiarra.** O aparelho é uma calculadora com fita isolante e antena de esponja de aço, "do meu tio"; a placa da porta é de papelão, escrita à mão, e responde ao que acontece.
+- **O peso do mapa:** a malha guardada ficou em 499.808 de 500.000 triângulos e as peças de bloco voltaram a caber em 10.000. O mapa inteiro passou do teto por 11 mil triângulos, e o teto do teste subiu de 1.250.000 para 1.262.000. A pior vista não mudou (565.894 de 600.000, na zona 1, longe das trancas). **A próxima novidade com modelo próprio precisa tirar peso de outro lugar.**
+
+**Falta enviar ao Roblox:** os modelos `TrancaPosto`, `TrancaEletronicos` e `TrancaJoalheria`. Sem eles, a porta usa uma versão simples, em peças redondas. Não há som nem imagem nova.
+
+**Conferido no servidor do Roblox** (`hacker_check.py`, com jogadores de mentira): as três lojas abertas do começo ao fim, o aumento em um malote só, o alarme no erro, trancar de novo com gente dentro, quem aparece dentro sem abrir a porta, e raios em volta das três lojas sem achar buraco.
+
+**Não conferido:** ninguém jogou o desafio num celular de verdade, ninguém ouviu os sons, e nada foi visto no Studio. O tempo médio de cada desafio é uma conta, não uma medida.
+
 ## Kit de telas desenhado (23/12/2026, publicado na v16)
 
 Todas as telas trocaram o retângulo liso por peças desenhadas: contorno de nanquim torto, sombra chapada, pincelada de luz e pontinhos de quadrinho. Botões, cartões, abas, balão de fala, painéis, avisos, os botões do canto e a barra da fuga usam as mesmas 23 imagens de `art/kit` (desenhadas por `art/kit/pecas.py`). Preços, prêmios, tempos, textos e toques não mudaram.
@@ -710,3 +730,38 @@ O dono disse que VIP, Skate e Festa são difíceis de vender e pediu para vender
 - **Conferido no servidor do Roblox:** `tools/smoke/loja_check.py` (40 pontos: a loja de hoje, a loja cheia com IDs de mentira só no teste, a prova, a roda, a oferta em cada momento, o cartão em seis telas).
 - **Falta, com o sim do dono:** enviar as 11 peças e o ícone `danca` ao Roblox; criar os 13 passes e o produto do TURBO; pôr os números no `Config.Store`; publicar. Trocar o nome e a descrição do VIP, do Skate e da Festa na página do Roblox, que ainda dizem o que eles davam antes.
 - **Não conferido:** nenhuma compra de verdade foi feita; ninguém viu a loja num celular de verdade; nada foi visto no Studio; o desempenho com muita gente fantasiada não foi medido.
+
+## Um caminho mais comprido (24/12/2026, espera o sim do dono)
+
+O dono: "o jogo não pode ser fácil de zerar". Pela conta (um simulador de um jogador sozinho, não medido com gente de verdade), a máquina chegava ao nível 10 em 25 minutos e a base ficava completa em 1h20.
+
+- **Decisão E1: o começo não muda, o fim encarece.** Máquina 2, casa 2 e cerca 1 custam o mesmo; dali em diante cada nível da máquina custa umas 3 vezes o anterior (`Config.Farm.Costs`). Casa 3 e 4: $60K e $2M; cerca 2 e 3: $40K e $1,2M; Taco de Alumínio $1,2M; Pistola $4M; pistão Blindado $1,5M. Os níveis ainda desligados subiram junto, para continuar mais caros que o anterior.
+- **Decisão E2: a esteira, o que as lojas pagam e a renda da máquina não mudam.** Quem segura a entrada nas zonas continua sendo a velocidade.
+- **Decisão E3: ninguém perde nada.** O save guarda o nível, não o preço: quem já subiu continua onde está e só o próximo nível custa mais.
+
+| Jogador normal, com as ideias novas rendendo uns 35% a mais | Antes | Agora |
+|---|---|---|
+| Máquina no 5 / no 7 / no 10 | 9 min / 14 min / 25 min | 14 min / 52 min / 4 h |
+| Casa 3 / base completa | 28 min / 1h20 | 1h10 / 5h30 |
+| Base, armas e travas | 7 h | 12 h |
+| Tudo, com a esteira no 80 e os 5 renascimentos | 28 h (sem renascer) | 41 h |
+| O mesmo com dinheiro 2x e treino 2x comprados | – | 21 h |
+
+- **Não conferido:** nenhum tempo destes foi medido com jogadores de verdade; depois do anúncio, comparar com os números do painel do Roblox.
+
+## Missões do dia e cartão LADRÃO FIEL (24/12/2026, estudo: ainda não publicado)
+
+Três missões por dia numa segunda aba do celular do jogo, e um cartão de sete carimbos para quem volta. As contas ficam em `Shared/MissionRules`; os números, em `Config.Missions`; o servidor, em `Game/Missions`; as telas, em `MissionBoard` (desenho) e `Missions` (quando aparecem). O save ganhou dois campos, `Missions` e `Card`; os antigos abrem com eles vazios. Preço, renda, polícia, estoque e esteira não mudaram.
+
+- **Decisão N1: cada missão paga 2 minutos da máquina de dinheiro da pessoa** (`PaySeconds = 120`): de $384 na máquina 2 a $16.493 na 10. As três valem de 2 a 5 minutos de jogo. O bônus de dinheiro (`Game/Bonus`) não entra nelas, nem no cartão, nem na conta de "Embaixo do colchão".
+- **Decisão N2: só sai missão que a pessoa consegue fazer.** Nada depende de outro jogador, de zona fechada ou de Robux; das três, no máximo duas são de roubar. A da polícia só sai para quem encara a Praia ou mais longe (não há polícia no Bairro), e a de melhorar a base só se a melhoria mais barata cabe no bolso mais 10 minutos de renda.
+- **Decisão N3: dinheiro tirado da base de outro jogador não conta**, para dois amigos não se roubarem só para fechar a missão.
+- **Decisão N4: despistou quem a polícia perseguiu por 3 s e perdeu por 2 s, de pé.** Vale a lista que a própria polícia manda a cada passo: correr até a praça ou a base serve, com ou sem fumaça. Cair não conta.
+- **Decisão N5: a ferramenta que não cabe na mochila vira no máximo 30 s da renda**, e não o preço da loja (a fumaça de $2.500 valeria mais que as três missões de quem está começando).
+- **Decisão N6: a marca de pago e o prêmio mudam juntos no mesmo save**, sem esperar nada no meio. Dois pedidos juntos pagam uma vez; se o servidor cair antes de gravar, os dois voltam atrás juntos. Não há um salvamento extra depois de pagar: vale o de sempre (a cada minuto e ao sair).
+- **Decisão N7: o cartão espera o Natal acabar** (`Config.Natal.Until`, 7 de janeiro à meia-noite). Faltar não zera; depois do sétimo carimbo vem outro cartão. O X também pega o prêmio.
+- **Decisão N8: os avisos esperam a vez.** O cartão, o bilhete verde de missão pronta e o da vó não abrem por cima de cena, fuga, alarme, tutorial, presente do Natal ou outra tela aberta.
+- Para outra parte do jogo ganhar uma missão: um nome em `Order`, uma linha em `Kinds`, os dois textos e um `Registry.Missions.Count(player, "<nome>", quanto)` no servidor.
+- **Conferido:** selene sem erro e Lune 66 ok; no servidor do Roblox, `missoes_check.py` (27 itens do servidor e 21 das telas): o caixa, a vitrine, a entrega, o museu, a esteira, a compra e a fuga contando pelo código de verdade; dois pedidos juntos; mochila cheia; perfil só leitura, saindo e no tutorial; save antigo; a meia-noite com o dedo no botão; os dois lados do 7 de janeiro; e as telas em seis tamanhos.
+- **Falta enviar ao Roblox, com o sim do dono:** quatro ícones (`vitrine`, `colchao`, `caramelo`, `coxinha`, em `art/icons`). Enquanto não têm ID, aparece o ícone antigo mais parecido.
+- **Não conferido:** nenhum jogador de verdade fez uma missão; nada foi visto no Studio nem num celular; ninguém ouviu os sons.
