@@ -132,6 +132,9 @@ local function win(r: Run)
 	if not okRobbed then
 		warn("[Museum] Robbed falhou:", err)
 	end
+	if Registry.Missions then
+		Registry.Missions.Count(r.player, "Caixas", 1)
+	end
 	push(r.player)
 	-- como no caixa das lojas: quem está no começo do tutorial já aprendeu a roubar, e a seta aponta para a base
 	if Registry.Tutorial and Registry.Tutorial.OnEvent then

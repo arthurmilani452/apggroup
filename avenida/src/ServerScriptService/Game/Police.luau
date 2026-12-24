@@ -834,6 +834,9 @@ local function report()
 		end
 	end
 	Chase.Report("police", set)
+	if Registry.Missions then
+		Registry.Missions.Chased(set)
+	end
 end
 
 local function aiStep()

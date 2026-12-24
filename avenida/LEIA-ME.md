@@ -496,6 +496,24 @@ As fotos são as folhas 80 a 83 (`avenida/art/fase3`). O evento liga e desliga s
 - Deve: cada bichinho usa um gorro que acompanha a cabeça; com "gráficos baixos" os gorros somem e cai metade da neve. O Vulcão continua com cinzas, sem neve.
 - Se falhar: diga qual bichinho e se o gorro ficou solto no ar.
 
+### S. As missões do dia e o cartão de carimbos
+
+Ainda não publicado. O cartão só aparece a partir de 7 de janeiro (`Config.Natal.Until`); para ver antes no Studio, ponha `Config.Natal.Until = 0` e desfaça antes de publicar.
+
+**88. Uma missão**
+- Faça: depois do tutorial, abra Golpes e toque na aba MISSÕES. Faça uma das três, volte ao celular e toque em É MEU!. Toque duas vezes bem rápido. Repita com o celular em pé e deitado.
+- Deve: a barra anda sozinha; ao terminar, um bilhete verde desce no alto da tela e o botão Golpes ganha um "!". O papel vira TÁ PAGO! e o dinheiro entra uma vez só. Com as três feitas, o Kit malandro solta uma fumaça e uma banana.
+- Se falhar: diga qual missão, o que a barra mostrava e quanto dinheiro você tinha antes e depois.
+
+**89. A virada do dia**
+- Faça: deixe uma missão pronta sem pegar e volte depois da meia-noite de Brasília.
+- Deve: aparece o bilhete A VÓ GUARDOU! com o prêmio de ontem, que já está na carteira, e as três missões são outras.
+
+**90. O cartão LADRÃO FIEL**
+- Faça: entre em dois dias seguidos, de 7 de janeiro em diante. Num deles, feche no X em vez de tocar em CARIMBA!.
+- Deve: o cartão abre uma vez por dia, com os dias pegos carimbados de vermelho e o de hoje em verde. Os dois jeitos de fechar pagam o prêmio. Pular um dia não apaga os carimbos.
+- Se falhar: diga o dia do cartão e o que ele mostrou.
+
 ## Modelos 3D, efeitos, sons e animações (opcionais)
 O jogo já vem com tudo montado com peças. Para trocar por algo melhor:
 - **`ReplicatedStorage > Models3D`:** um Model com o nome exato troca a peça (uma MeshPart sozinha também serve para as peças do terreno e para as armas; o `Malote`, a `Caixa` e os seguranças precisam ser um Model). Nomes: `Casa1` a `Casa4`, `Cerca1` a `Cerca3`, `Farm`, `Cofre`, `Porta` (a porta da casa), `TravaFerro`, `TravaAco`, `TravaBlindado` e `TravaVazia` (as travas da porta, uma por vaga de pistão), `Malote`, o id de cada arma (`Soco`, `Chinelo`, `TacoMadeira`, `PeDeCabra`, `Estilingue`, `TacoAluminio`, `Pistola`) e o tipo de cada segurança (`Pasteleiro`, `SalvaVidas`, `Posto`, `Eletronicos`, `Joalheria`; o modelo de segurança precisa de `HumanoidRootPart` e troca o personagem R15 de uniforme inteiro; só anda animado se for um R15 com `Humanoid > Animator`) e `Caixa` (a caixa registradora das lojas). Scripts que vierem junto são ignorados. Gere o modelo no gerador de 3D do Studio ou importe `.glb`/`.fbx` (os do Blender estão prontos: veja a seção abaixo).
@@ -549,6 +567,7 @@ Todos os números ficam em `ReplicatedStorage > Shared > Config`: renda, preços
 - Conferir o golpe do Museu do Sol num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/museum_check.py` (o golpe inteiro com jogadores de mentira: prêmio pago uma vez, alarme, espera, polícia, nocaute, saída) e `python3 avenida/tools/smoke/museum_ui_check.py` (a tela dos símbolos e a cena em quadrinhos, com dublês no lugar das teclas e da mochila).
 - Conferir o ranking num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/ranking_check.py` (grava e lê DataStores de verdade, só os de nome terminado em `_check`; os painéis do gerador com as linhas da tela; o boneco do primeiro com roupa, sem roupa e com o Roblox demorando).
 - Conferir o Natal num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/natal_check.py` (liga o evento só dentro da conferência: a árvore no lugar do chafariz, os enfeites, a neve nas âncoras, no chão e nos telhados, o presente do dia pago uma vez só, e os casos sem o modelo da árvore, sem o Ladrão Noel, fora do período e com a data acabando; os modelos ainda não enviados são de mentira e nenhum DataStore é tocado).
+- Conferir as missões do dia e o cartão num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/missoes_check.py` (`--servidor`: cada missão contando pelo código do jogo, os prêmios pagos uma vez só, as recusas, a virada do dia e os dois lados do 7 de janeiro; `--telas`: o quadro, os bilhetes e o cartão em seis tamanhos; `--dump <arquivo.json>` grava as telas montadas).
 - Conferir as lojinhas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/smallshops_check.py` (nas cinco: o roubo do caixa até a entrega, que paga uma vez só, e a polícia; em algumas: os itens dos pedestais, o estoque acabando, a virada da rodada e as recusas: longe, antes do tempo, dois no mesmo caixa, com malote nas costas, nocauteado).
 - Conferir as telas num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/screens_check.py` (Ferro-Velho, cartão da entrega, Base, Ajustes e opinião, com dublês no lugar do jogador, do toque e da compra). `--dump <arquivo.json>` grava as telas montadas, para desenhar um estudo fora do Roblox.
 - Conferir o botão dos lugares (Assaltar, Pegar, Esconder...) num servidor do Roblox de verdade (a mesma chave): `python3 avenida/tools/smoke/prompt_check.py`. Roda o `PromptUI` da tela de verdade com um dedo, um teclado e uma câmera de mentira e confere: o botão aparece e acompanha o lugar; segurar no teclado e no toque enche a volta; no toque só solta quando o mesmo dedo sobe, mesmo com o botão andando; o lugar que some, desliga ou o nocaute soltam; `Dock` leva para baixo e traz de volta sem soltar; e um erro devolve o botão do Roblox. O toque de verdade, num celular, continua na lista de teste à mão. Rode depois de mexer no `PromptUI`, no `PromptFilter` ou no `Config.UI.Prompt`.

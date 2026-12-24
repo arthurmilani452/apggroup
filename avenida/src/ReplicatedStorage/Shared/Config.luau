@@ -2170,6 +2170,8 @@ Config.Analytics = {
 	TopNow = "top10_geral", -- ranking: entrou no Top 10 dos mais ricos
 	TopWeek = "top10_semana", -- ranking: entrou no Top 10 de quem mais ganhou na semana
 	NatalGift = "natal_presente", -- Natal: abriu o presente do dia (valor: o número do presente)
+	MissionDone = "missao_cumprida", MissionKit = "missao_kit", -- missões do dia (campos: kind, zone) e o prêmio de quem faz as três
+	DayCard = "cartao_dia", -- pegou o prêmio por voltar (valor: o número do carimbo)
 }
 
 -- Ranking dos mais ricos (Game/Ranking, as contas no Shared/RankingRules, os painéis em StarterPlayerScripts/RankingBoards).
@@ -2244,6 +2246,50 @@ Config.Natal = {
 	-- a neve que cai (na tela, StarterPlayerScripts/Weather): em todas as zonas e na praça, menos no Vulcão; os campos são os do
 	-- Config.Weather (a da Montanha Nevada, mais leve)
 	Weather = { Kind = "Neve", Rate = 45, Color = { 245, 250, 255 }, Size = { 0.25, 0.5 }, Life = { 6, 9 }, Speed = { 3, 5 }, Wind = 0.8, Drop = 30, Spin = 40 },
+}
+
+---------------------------------------------------------------------
+-- MISSÕES DO DIA e cartão de 7 carimbos (as contas no Shared/MissionRules, o servidor em Game/Missions, as telas em MissionBoard). O dinheiro é
+-- sempre em segundos da renda da máquina de quem recebe, como o presente do Natal: cresce com a pessoa e nunca passa na frente do jogo.
+---------------------------------------------------------------------
+Config.Missions = {
+	UtcOffset = -3, -- o dia vira à meia-noite de Brasília
+	PerDay = 3,
+	MaxHeists = 2, -- das três, no máximo duas são de roubar
+	PaySeconds = 120, -- cada missão: 2 minutos da renda
+	Kit = { Smoke = 1, Banana = 1 }, -- quem faz as três
+	FullSeconds = 30, -- a ferramenta que não cabe na mochila vira isto da renda (não o preço da loja: ninguém junta para vender)
+	UpgradeSeconds = 600, -- "melhore algo na base" só sai se a melhoria mais barata cabe no que a pessoa tem mais isto de renda
+	Escape = { Chase = 3, Clear = 2 }, -- despistou a polícia: perseguido por este tempo (s) e livre dela por este outro, sem cair
+	Tick = 5, -- de quanto em quanto tempo o servidor olha se o dia virou (s)
+	Rate = 4, -- pedidos de prêmio por segundo
+	Order = { "Caixas", "Vitrine", "Dinheiro", "Fuga", "Esteira", "Melhorar" },
+	Kinds = { -- Heist: é de roubar; Zone: a partir de que zona sai; Shops: a meta é tantas vezes o caixa da loja da pessoa; Art: o desenho dela
+		-- (art/icones_base.py); enquanto ele não tem ID, aparece o Icon
+		Caixas = { Goal = 3, Heist = true, Icon = "pastelaria", Color = "#FF5A4E" },
+		Vitrine = { Goal = 2, Heist = true, Icon = "joalheria", Art = "vitrine", Color = "#B05CFF" },
+		Dinheiro = { Shops = 4, Heist = true, Icon = "malote", Art = "colchao", Color = "#2FC46B" },
+		Fuga = { Goal = 1, Zone = 2, Icon = "sirene", Art = "caramelo", Color = "#2F8DF0" },
+		Esteira = { Goal = 60, Icon = "esteira", Art = "coxinha", Color = "#19C7B0" }, -- segundos correndo
+		Melhorar = { Goal = 1, Icon = "casa", Color = "#FF9A2E" },
+	} :: { [string]: any },
+	-- o prêmio por voltar: um carimbo por dia em que a pessoa entra; começa quando o Natal acaba (Config.Natal.Until). Seconds = da renda
+	Card = {
+		{ Seconds = 120 },
+		{ Banana = 2 },
+		{ Seconds = 180 },
+		{ Smoke = 2 },
+		{ Seconds = 300 },
+		{ Parts = 10 },
+		{ Seconds = 600, Decoder = "Raro" },
+	} :: { { Seconds: number?, Banana: number?, Smoke: number?, Parts: number?, Decoder: string? } },
+}
+-- as medidas das telas delas (MissionBoard), em pixels de referência
+Config.UI.Missions = {
+	Tab = 86, TabOff = 66, TabGap = 6, -- as placas das abas: a aberta e a outra
+	Top = 18, TopTall = 30, Gap = 13, GapTall = 22, Strip = 76, StripTall = 126, StripReady = 186, RowMax = 290, Take = 74,
+	Notice = { W = 424, H = 86, Pad = 9, Life = 7 },
+	Card = { W = 900, H = 560, TallH = 880, Color = "#2F8DF0", Back = "#FFC927", Gap = 14, Foot = 84, FootTall = 176, Take = 260, Stay = 1.4 }, -- Stay: quanto o cartão fica na tela depois do carimbo (s)
 }
 
 ---------------------------------------------------------------------

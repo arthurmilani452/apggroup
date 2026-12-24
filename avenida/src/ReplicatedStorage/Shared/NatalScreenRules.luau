@@ -8,8 +8,8 @@
 	                                presente até o evento acabar) ou nil (sem placa). natal = o campo Natal do State; fim = Config.Natal.Until
 	  • Left(segundos)           -> "5h 12min"; na última hora, "42:10"
 	  • Items(lista)             -> o que veio no presente { Kind, Amount, Id?, Icon }, na ordem do servidor; o que a tela não conhece sai
-	  • Free(motivos)            -> true se nenhum motivo de Blocks está ligado: o cartão e o aviso podem aparecer
-	  • Call(já, livre, tem, painel) -> hora do aviso "tem um presente para você"? Uma vez por entrada no jogo
+	  • Free(motivos)            -> true se nenhum motivo de Blocks está ligado: o cartão e o aviso podem aparecer (quem olha a tela e
+	                                junta os motivos é o StarterPlayerScripts/ScreenTurn)
 	  • Hats                     -> o gorro de cada bichinho: Scale (o GorroNatal tem 1 stud de largura na barra), At (o centro da barra, com
 	                                o pé do bicho na origem e a frente em -Z) e Tilt (graus para trás, para não tapar os olhos)
 ]]
@@ -99,10 +99,6 @@ function NatalScreenRules.Free(busy: { [string]: boolean }): boolean
 		end
 	end
 	return true
-end
-
-function NatalScreenRules.Call(called: boolean, free: boolean, ready: boolean, panelOpen: boolean): boolean
-	return not called and free and ready and not panelOpen
 end
 
 return NatalScreenRules
