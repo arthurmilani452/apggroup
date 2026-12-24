@@ -182,7 +182,8 @@ Clips.Shoot = {
 -- O golpe: pegar o dinheiro, levar o malote e ficar tonto
 ---------------------------------------------------------------------
 
--- as mãos na alça do malote, na frente dos ombros, e o corpo inclinado com o peso (as pernas seguem correndo)
+-- o malote no ombro direito: a mão puxa a corda na frente do peito e o corpo se inclina com o peso (as pernas e o braço esquerdo seguem
+-- correndo). É a reserva: no R15 quem dá a pose, com o balanço e o peso de verdade, é o BagLife (Shared/BagRules)
 Clips.Carry = {
 	Length = 0.8,
 	Looped = true,
@@ -191,20 +192,18 @@ Clips.Carry = {
 	Out = 0.25,
 	Keys = {
 		{ T = 0, Pose = {
-			Waist = { -16, 4, 2 }, Neck = { 12, -4, 0 },
-			RightShoulder = { 30, 0, 4 }, RightElbow = { 128, 0, 0 }, RightWrist = { -8, 0, 0 },
-			LeftShoulder = { 26, 0, -4 }, LeftElbow = { 130, 0, 0 }, LeftWrist = { -8, 0, 0 },
+			Waist = { -11, 8, 5 }, Neck = { 9, -6, -3 },
+			RightShoulder = { -6, 55, -3 }, RightElbow = { 127, 0, 0 }, RightWrist = { -14, 0, 0 },
 		} },
-		{ T = 0.2, Ease = "Spline", Pose = { Waist = { -20, 0, 0 }, Neck = { 15, 0, 0 }, RightShoulder = { 24, 0, 5 }, LeftShoulder = { 24, 0, -5 } } },
+		{ T = 0.2, Ease = "Spline", Pose = { Waist = { -15, 6, 5 }, Neck = { 12, -4, -3 } } },
 		{ T = 0.4, Ease = "Spline", Pose = {
-			Waist = { -16, -4, -2 }, Neck = { 12, 4, 0 },
-			RightShoulder = { 26, 0, 4 }, RightElbow = { 130, 0, 0 }, LeftShoulder = { 30, 0, -4 }, LeftElbow = { 128, 0, 0 },
+			Waist = { -11, 4, 5 }, Neck = { 9, -2, -3 },
+			RightShoulder = { -4, 55, -3 }, RightElbow = { 125, 0, 0 }, RightWrist = { -14, 0, 0 },
 		} },
-		{ T = 0.6, Ease = "Spline", Pose = { Waist = { -20, 0, 0 }, Neck = { 15, 0, 0 }, RightShoulder = { 24, 0, 5 }, LeftShoulder = { 24, 0, -5 } } },
+		{ T = 0.6, Ease = "Spline", Pose = { Waist = { -15, 6, 5 }, Neck = { 12, -4, -3 } } },
 		{ T = 0.8, Ease = "Spline", Pose = {
-			Waist = { -16, 4, 2 }, Neck = { 12, -4, 0 },
-			RightShoulder = { 30, 0, 4 }, RightElbow = { 128, 0, 0 }, RightWrist = { -8, 0, 0 },
-			LeftShoulder = { 26, 0, -4 }, LeftElbow = { 130, 0, 0 }, LeftWrist = { -8, 0, 0 },
+			Waist = { -11, 8, 5 }, Neck = { 9, -6, -3 },
+			RightShoulder = { -6, 55, -3 }, RightElbow = { 127, 0, 0 }, RightWrist = { -14, 0, 0 },
 		} },
 	},
 }
