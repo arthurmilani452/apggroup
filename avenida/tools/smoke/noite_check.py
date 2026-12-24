@@ -156,9 +156,15 @@ local ok, err = xpcall(function()
 	local Night = require(Client.NightCard)
 	local Turn = require(Client.ScreenTurn)
 	local V = Config.NightVault
-	local asks, pay = 0, function() return true, 30199 end
+	-- a noite inteira da máquina 6 e 3,8 horas da 2: a renda vem do Config, que pode mudar
+	local Formulas = require(Shared.Formulas)
+	local FULL = math.floor(Formulas.FarmIncome(6) * 24 * 60)
+	local SHORT = math.floor(Formulas.FarmIncome(2) * 24 * 60 * 3.8 / 8)
+	Locale.Set("pt")
+	r.full = "$" .. PanelKit.Full(FULL)
+	local asks, pay = 0, function() return true, FULL end
 	_G.Tela.NightVault = { InvokeServer = function() asks += 1 return pay() end }
-	local function night(over) return snapshot(over or { Farm = 6, House = 3, Night = { Money = 30199, Away = 8 * 3600 } }) end
+	local function night(over) return snapshot(over or { Farm = 6, House = 3, Night = { Money = FULL, Away = 8 * 3600 } }) end
 	-- cada cartão é uma entrada nova no jogo: o módulo em folha
 	local visits = 0
 	local function visit()
@@ -213,7 +219,7 @@ local ok, err = xpcall(function()
 	r.moon = #moons > 10 and moons[#moons] - moons[1] > 0.7
 	r.last = { words("Amount"), words("Time"), label("Primary"), words("Away"), words("Title") }
 	-- 4) o botão pede uma vez, a festa acontece, e o cartão sai sozinho
-	pay = function() task.wait(0.2) return true, 30199 end
+	pay = function() task.wait(0.2) return true, FULL end
 	for _ = 1, 8 do task.spawn(tap, "Primary") end
 	task.wait(0.35)
 	r.asks = asks
@@ -230,7 +236,7 @@ local ok, err = xpcall(function()
 	wait(8, function() return find("Primary") ~= nil end)
 	tap("Primary") task.wait(0.2)
 	r.refused = { asks, find("Primary") ~= nil and find("Primary"):GetAttribute("Busy") == nil, card() ~= nil }
-	pay = function() return true, 30199 end
+	pay = function() return true, FULL end
 	tap("Primary") task.wait(0.1)
 	r.retry = asks
 	wait(3, function() return card() == nil end)
@@ -295,7 +301,7 @@ local ok, err = xpcall(function()
 		view = Vector2.new(v[1], v[2])
 		Locale.Set(v[3])
 		local one = visit()
-		one.SetSnapshot(night(if name == "celular" then { Farm = 2, House = 1, Night = { Money = 2184, Away = 3.8 * 3600 } } else nil))
+		one.SetSnapshot(night(if name == "celular" then { Farm = 2, House = 1, Night = { Money = SHORT, Away = 3.8 * 3600 } } else nil))
 		wait(6, function() return find("Primary") ~= nil end)
 		shot(name)
 		local b, panel = find("Primary"), find("NightCard")
@@ -371,18 +377,19 @@ def check_screen(result):
     r = result["r"]
     get = r.get
     row(not get("err"), f"tudo monta sem erro {get('err') or ''}")
+    paid = f"+{get('full')}"
     row(get("none") is True, "sem dinheiro no cofre da noite não há cartão")
     row(get("waitsTitle") is True and get("waitsLoot") is True and get("opened") is True and 0.7 <= (get("breath") or 0) <= 1.8,
         f"espera a cena de abertura e o malote na mão; abre {get('breath') or 0:.1f} s depois de a tela ficar livre")
     row(get("first") == ["+$0", "Plantão do Caramelo: 0min", True], f"começa do zero, sem botão ({get('first')})")
-    row((get("flying") or 0) >= 1 and get("moon") is True and get("mid") not in (None, "+$0", "+$30.199"), f"a lua atravessa, as notas voam ({get('flying')} juntas) e o dinheiro conta ({get('mid')} no meio da noite)")
-    row(get("last") == ["+$30.199", "Deu 8h! O Caramelo bateu o ponto", "PASSA PRA CÁ!", "Enquanto você roncava...", "COFRE DA NOITE"], f"termina no valor, com o botão ({get('last')})")
+    row((get("flying") or 0) >= 1 and get("moon") is True and get("mid") not in (None, "+$0", paid), f"a lua atravessa, as notas voam ({get('flying')} juntas) e o dinheiro conta ({get('mid')} no meio da noite)")
+    row(get("last") == [paid, "Deu 8h! O Caramelo bateu o ponto", "PASSA PRA CÁ!", "Enquanto você roncava...", "COFRE DA NOITE"], f"termina no valor, com o botão ({get('last')})")
     row(get("asks") == 1 and (get("confetti") or 0) >= 20 and get("closes") is True and get("after") == [1, 0], f"oito toques, um pedido, confete, e fecha sozinho ({get('asks')}, {get('confetti')} papéis, {get('after')})")
     row(get("onceOnly") is True, "uma vez por entrada no jogo")
     row(get("refused") == [1, True, True] and get("retry") == 2, f"recusado, o cartão fica e o botão volta a valer ({get('refused')}, {get('retry')})")
-    row(get("x") == [1, "O Caramelo guardou $30.199 para você", True, True], f"fechar no X também pega, e um aviso diz quanto ({get('x')})")
+    row(get("x") == [1, f"O Caramelo guardou {get('full')} para você", True, True], f"fechar no X também pega, e um aviso diz quanto ({get('x')})")
     row(get("both") is True and get("stillOne") is True and get("order") == "noite carimbos", f"dois cartões na fila: um de cada vez, a noite primeiro ({get('order')})")
-    row(get("calm") == ["+$30.199", True, True] and get("enter") == 1, f"menos movimento: nasce pronto; o controle nasce no botão e o Enter pega ({get('calm')})")
+    row(get("calm") == [paid, True, True] and get("enter") == 1, f"menos movimento: nasce pronto; o controle nasce no botão e o Enter pega ({get('calm')})")
     fit = result.get("fit") or {}
     row(len(fit) == 7 and fit.get("celular", [0, 0, ""])[2] == "Plantão do Caramelo: 3h 48min" and fit.get("pc_en", [0, 0, ""])[2] == "8h done! Caramelo clocked out", f"as sete telas ({ {k: v[2:] for k, v in fit.items()} })")
     row(get("left") == 0 and get("binds") is True, "nada sobra na tela")
