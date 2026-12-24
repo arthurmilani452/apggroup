@@ -128,6 +128,22 @@ local function saved(player: any): any?
 	return data.Escape
 end
 
+-- o skate do jogo: comprado com dinheiro ou, enquanto valer, o do passe Skate (que não vai para o save)
+local function hasSkate(player: any, own: any): boolean
+	return own.Skate == true or (Registry.Store ~= nil and Registry.Store.Has(player, "Skate"))
+end
+
+-- o que ele tem, para a tela
+function Escape.Owned(player: any): any
+	local own = saved(player)
+	if not own then
+		return {}
+	end
+	local out = table.clone(own)
+	out.Skate = hasSkate(player, own)
+	return out
+end
+
 local function anim(player: any, kind: string, at: Vector3, extra: { [string]: any }?)
 	if not Registry.Remotes then
 		return
@@ -553,7 +569,7 @@ local function toggleSkate(player: any, s: State, own: any, root: BasePart, char
 		skateOff(player, s)
 		return true, nil
 	end
-	if own.Skate ~= true then
+	if not hasSkate(player, own) then
 		return false, "SKATE_NONE"
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")

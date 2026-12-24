@@ -2247,20 +2247,65 @@ Config.Natal = {
 }
 
 ---------------------------------------------------------------------
--- A LOJA de Robux (Shared/StoreRules, Game/Store, StorePanel, PartyFX). Só visual: ninguém fica mais forte.
--- Id = 0 e On = false: não está à venda, e sem nada à venda o botão da LOJA nem aparece. Os números são os que o dono criou na
--- experiência 10768216418 (lugar 72045209584971), a do jogo no ar: nunca inventar um, nunca publicar com Id = 0. Price é
--- só o preço escrito enquanto o Roblox não responde: quem manda é o preço do item lá.
+-- A LOJA de Robux (Shared/StoreRules, Game/Store, StorePanel, StoreOffer, DanceWheel, Shared/Costume, PartyFX). Vende tempo (dinheiro e treino
+-- em dobro, correr em dobro sem o malote) e estilo (roupa, dança, rastro). Nunca arma, escudo da base nem caixa com prêmio no sorteio.
+-- Id = 0 e On = false: não está à venda e NÃO aparece em lugar nenhum. Os números são os que o dono criou na experiência 10768216418
+-- (lugar 72045209584971), a do jogo no ar: nunca inventar um. Os de Id 0 esperam o dono criar o item no Roblox: é só pôr o número aqui.
+-- Price é só o preço escrito enquanto o Roblox não responde: quem manda é o preço do item lá.
+-- Kind: "Pass" (uma vez, para sempre), "Product" (cada compra), "Free" (de todo mundo), "Gift" (só vem dentro de outro) e "Page" (na página do jogo).
+-- Type: "Dance" | "Outfit" | "Trail" (o que a pessoa escolhe usar). Gives: o que vem junto. Rob / Farm: quantas vezes o roubo e a máquina rendem.
 ---------------------------------------------------------------------
 Config.Store = {
-	Order = { "Vip", "Skate", "Party", "Private" }, -- a ordem na tela
+	-- as páginas da loja: a primeira cartela é a grande. Uma cartela com nada à venda some, e a página vazia também
+	Pages = {
+		{ Id = "Forte", Items = { "Kit", "Money", "Train", "Turbo", "Party" } },
+		{ Id = "Estilo", Items = { "Vip", "Skate", "Outfits", "Dances", "Trails", "Private" } },
+	},
+	-- as cartelas que abrem uma escolha: tudo do Type, na ordem
+	Groups = {
+		Outfits = { "Vovo", "Ninja", "Caramelo" },
+		Dances = { "Britadeira", "Sanfona", "Pombo", "Posto" },
+		Trails = { "Rabiola", "Troco" },
+	} :: { [string]: { string } },
 	Items = {
-		Vip = { Kind = "Pass", Id = 2132713781, Price = 149 },
-		Skate = { Kind = "Pass", Id = 2128976122, Price = 99 },
-		-- Seconds: quanto a festa dura; Gap: o respiro entre duas; Keep: quantos recibos ficam no save de cada jogador
-		Party = { Kind = "Product", Id = 3750728327, Price = 49, Seconds = 25, Gap = 4, Keep = 40 },
+		Vip = { Kind = "Pass", Id = 2132713781, Price = 149, Rob = 1.25, Farm = 1.25, Gives = { "Dono" } },
+		Skate = { Kind = "Pass", Id = 2128976122, Price = 99 }, -- os estilos e o próprio skate do jogo (o de $ 60.000), enquanto tiver o passe
+		-- Seconds: quanto a festa dura; Gap: o respiro entre duas; Keep: quantos recibos ficam no save de cada jogador; Fireworks: os foguetes
+		Party = { Kind = "Product", Id = 3750728327, Price = 49, Seconds = 300, Gap = 4, Keep = 40, Rob = 2, Farm = 2, Fireworks = 25 },
 		Private = { Kind = "Page", On = false, Price = 49 }, -- compra-se na página do jogo: aqui é só o aviso
+		-- os novos (preços propostos: quem aprova e cria é o dono)
+		Money = { Kind = "Pass", Id = 0, Price = 199, Rob = 2, Farm = 2 },
+		Train = { Kind = "Pass", Id = 0, Price = 149, Train = 2 },
+		Turbo = { Kind = "Product", Id = 0, Price = 29, Seconds = 600, Speed = 2, Max = 36000 }, -- Max: quanto tempo cabe guardado
+		Kit = { Kind = "Pass", Id = 0, Price = 79, Gives = { "Ninja", "Rabiola", "Pombo" }, Turbos = 1 },
+		DancePack = { Kind = "Pass", Id = 0, Price = 129, Gives = { "Britadeira", "Sanfona", "Pombo", "Posto" } },
+		Ventilador = { Kind = "Free", Type = "Dance" },
+		Varal = { Kind = "Free", Type = "Dance" },
+		Britadeira = { Kind = "Pass", Id = 0, Price = 49, Type = "Dance" },
+		Sanfona = { Kind = "Pass", Id = 0, Price = 49, Type = "Dance" },
+		Pombo = { Kind = "Pass", Id = 0, Price = 49, Type = "Dance" },
+		Posto = { Kind = "Pass", Id = 0, Price = 49, Type = "Dance" },
+		Dono = { Kind = "Gift", Type = "Dance" }, -- a dança de quem tem o VIP
+		Vovo = { Kind = "Pass", Id = 0, Price = 69, Type = "Outfit" },
+		Ninja = { Kind = "Pass", Id = 0, Price = 69, Type = "Outfit" },
+		Caramelo = { Kind = "Pass", Id = 0, Price = 69, Type = "Outfit" },
+		Rabiola = { Kind = "Pass", Id = 0, Price = 39, Type = "Trail" },
+		Troco = { Kind = "Pass", Id = 0, Price = 39, Type = "Trail" },
 	} :: { [string]: any },
+	-- a roda de danças (DanceWheel): a ordem em volta; no meio, a do VIP. Every: o respiro entre duas (s)
+	Wheel = { Order = { "Ventilador", "Britadeira", "Sanfona", "Varal", "Pombo", "Posto" }, Vip = "Dono", Every = 1.2, Button = "H" },
+	Try = 12, -- experimentar uma roupa, uma dança ou um rastro: tantos segundos, só na tela de quem experimenta
+	-- a oferta na hora certa (Shared/OfferRules, StoreOffer): um cartão pequeno do lado. First: nunca antes de tantos s de jogo; Every: o respiro entre
+	-- duas; Stay: some sozinha; PerItem: no máximo tantas do mesmo item por entrada; Rich: a entrega "boa" (vezes a média das outras dele);
+	-- Tread: tantos s correndo na esteira; Home: tantos s parado na base. Moments: o que oferecer em cada hora, o primeiro que servir
+	Offer = {
+		First = 240, Every = 300, Stay = 14, PerItem = 2, Rich = 1.2, Deliveries = 3, Tread = 150, Home = 12,
+		Moments = {
+			Delivery = { "Money", "Vip" },
+			Tread = { "Train" },
+			Home = { "Kit", "Turbo", "Outfits", "Party" },
+		} :: { [string]: { string } },
+	},
 	UseRate = 4, -- pedidos ao remoto Store por segundo por jogador
 	CheckTries = 4, -- quantas vezes o servidor pergunta ao Roblox se o jogador tem o passe, e de quanto em quanto tempo (s)
 	CheckWait = 5,

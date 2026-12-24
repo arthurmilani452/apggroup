@@ -199,6 +199,7 @@ function Treadmill.Step(player: any, dt: number)
 		local tread = treadOf(data)
 		local seconds = math.clamp(if type(dt) == "number" and dt == dt then dt else 0, 0, MAX_STEP)
 		local from = TreadmillRules.LevelOf(data)
+		seconds *= if Registry.Store and Registry.Store.Train then Registry.Store.Train(player) else 1 -- o passe TREINO 2x
 		if TreadmillRules.Add(tread, TreadmillRules.Fill(TreadmillRules.TierOf(data), seconds)) > 0 then
 			levelUp(player, data, hook, from)
 		end

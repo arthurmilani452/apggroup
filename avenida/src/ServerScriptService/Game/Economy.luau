@@ -23,6 +23,7 @@ local PLOT_KINDS = { House = true, Fence = true, Farm = true, Treadmill = true, 
 local SHOP_KINDS = { Piston = true, Decoder = true, Weapon = true, Star = true, Escape = true }
 
 local loaded: { [Player]: boolean } = {}
+local away: { [Player]: { Vault: number, Seen: number, Now: number, Given: number } } = {} -- o cofre que encheu com ele fora (TopUp)
 local pushState: { [Player]: { last: number, pending: boolean } } = {}
 
 local function dataOf(player: Player): any?
@@ -105,7 +106,7 @@ function Economy.Snapshot(player: Player): any
 		Parts = data.Parts,
 		Blueprints = copy(data.Blueprints),
 		Weapons = copy(data.Weapons),
-		Escape = copy(data.Escape), -- { Smoke, Banana, Skate }
+		Escape = if Registry.Escape and Registry.Escape.Owned then Registry.Escape.Owned(player) else copy(data.Escape), -- { Smoke, Banana, Skate }
 		Security = Formulas.Security(data.Pistons or {}, house.Slots),
 		ProtectedUntil = tonumber(data.ProtectedUntil) or 0,
 		ShieldLeft = shield,
@@ -351,9 +352,23 @@ function Economy.OnLoaded(player: Player)
 	local before = data.Vault
 	data.Vault = Formulas.OfflineVault(data.Vault, incomeOf(player, data), capOf(player, data), lastSeen, now)
 	earned(player, data.Vault - before)
+	away[player] = { Vault = before, Seen = lastSeen, Now = now, Given = data.Vault - before }
 	data.LastSeen = now
 	loaded[player] = true
 	Economy.Push(player)
+end
+
+-- o Roblox confirmou um passe de dinheiro depois da entrada: refaz a conta do cofre de quem estava fora e põe só a diferença (a Store chama)
+function Economy.TopUp(player: Player)
+	local data, a = dataOf(player), away[player]
+	if not data or not a then
+		return
+	end
+	local full = Formulas.OfflineVault(a.Vault, incomeOf(player, data), capOf(player, data), a.Seen, a.Now) - a.Vault
+	if full > a.Given then
+		earned(player, Economy.AddVault(player, full - a.Given))
+		a.Given = full
+	end
 end
 
 local function farmTick()
@@ -397,8 +412,11 @@ function Economy.applyMovement(player: Player, kind: string, data: any)
 			speed = Registry.Newcomer.Speed(player, speed)
 		end
 		speed += if Registry.Escape then Registry.Escape.SpeedBonus(player) else 0
+		-- o turbo da loja só vale sem o malote: a BaseWalkSpeed (a das contas do Carry e do antitrapaça) continua a de sempre
+		local free = speed * (if Registry.Store and Registry.Store.SpeedTimes then Registry.Store.SpeedTimes(player) else 1)
 		character:SetAttribute("BaseWalkSpeed", speed)
-		humanoid.WalkSpeed = if (character:GetAttribute("Carrying") or 0) == 0 then speed else speed * Config.Carry.SpeedMult
+		character:SetAttribute("FreeWalkSpeed", free)
+		humanoid.WalkSpeed = if (character:GetAttribute("Carrying") or 0) == 0 then free else speed * Config.Carry.SpeedMult
 	elseif kind == "Stamina" then
 		local maxStamina = Formulas.MaxStamina(data.Stamina)
 		character:SetAttribute("MaxStamina", maxStamina)
@@ -523,6 +541,7 @@ function Economy.Init()
 
 	Players.PlayerRemoving:Connect(function(player)
 		loaded[player] = nil
+		away[player] = nil
 		pushState[player] = nil
 	end)
 end

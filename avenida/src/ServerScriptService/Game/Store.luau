@@ -1,16 +1,21 @@
 --[[
-	Store (servidor): a loja de Robux. Quem cobra é o Roblox; daqui sai só o que foi comprado, e só visual.
-	  • passes (VIP e Skate de estilo): o servidor pergunta ao Roblox na entrada e logo depois da compra. O aviso de compra sozinho não
-	    vale nada, e a posse nunca vai para o save: reembolso e compra pelo site funcionam sem mexer aqui;
-	  • produto (Festa na Avenida): o recibo e a festa a dar entram JUNTOS no save, e a compra só é confirmada depois de gravada. O
-	    Roblox pergunta de novo até ouvir o sim: o mesmo recibo nunca dá duas festas, e uma festa paga que não aconteceu (o servidor
-	    caiu, a pessoa saiu com ela na fila) acontece na próxima entrada. Uma festa por vez no servidor;
+	Store (servidor): a loja de Robux. Quem cobra é o Roblox; daqui sai só o que foi comprado (o que é cada coisa: Config.Store).
+	  • passes: o servidor pergunta ao Roblox na entrada e logo depois da compra. O aviso de compra sozinho não vale nada, e a posse nunca vai
+	    para o save: reembolso, compra pelo site e o teste grátis do Roblox funcionam sem mexer aqui. Só o turbo que vem no kit é para sempre:
+	    ele exige a compra de verdade (o campo Owned), e entra uma vez na vida;
+	  • produtos (Festa 2x e Turbo): o recibo e o que foi comprado entram JUNTOS no save, e a compra só é confirmada depois de gravada. O
+	    Roblox pergunta de novo até ouvir o sim: o mesmo recibo nunca dá duas vezes, e uma festa paga que não aconteceu (o servidor caiu, a
+	    pessoa saiu com ela na fila) acontece na próxima entrada. Uma festa por vez no servidor;
+	  • o dinheiro em dobro (passes e festa) são contas do Game/Bonus; o turbo é o SpeedTimes, que o Economy põe na velocidade de quem está sem
+	    o malote (com ele, a velocidade e a checagem de teleporte são as de sempre, e o relógio do turbo para);
 	  • servidor privado: compra-se na página do jogo (a tela só mostra onde);
-	  • o estilo do skate (vai para o save) e a pose do VIP, pedidos pela tela no remoto Store.
-	Com os IDs em 0 (Config.Store.Items) nada é vendido nem perguntado.
+	  • o que a pessoa escolhe (estilo do skate, roupa, rastro, dança, pose, "não mostrar mais ofertas hoje"), pedido no remoto Store.
+	Item com ID 0 (Config.Store.Items) não é vendido nem perguntado.
 	  Store.Make(deps)            - a conta toda, com o mundo de fora em deps (o store_spec testa com um mundo falso)
-	  Store.State(player)         - { Vip, Skate, Style, Owed } para o State
-	  Store.Has(player, key)      - tem o passe? ("Vip" | "Skate")
+	  Store.State(player)         - o StoreRules.State para o State
+	  Store.Has(player, key)      - tem? (comprado, de graça ou vindo dentro de outro)
+	  Store.Train(player)         - quantas vezes a esteira enche para ele
+	  Store.SpeedTimes(player)    - quantas vezes ele corre sem o malote (o turbo)
 	  Store.StyleOf(player)       - o estilo do skate que aparece agora
 	  Store.OnLoaded(player) / Store.OnReady(player) (já nasceu) / Store.OnPlayerRemoving(player)
 ]]
@@ -30,17 +35,24 @@ export type Deps = {
 	Profile: (player: any) -> any?, -- o perfil carregado (Data.Get)
 	Save: (player: any) -> boolean, -- grava agora e espera; true só se gravou
 	Owns: (player: any, passId: number) -> boolean, -- pergunta ao Roblox (pode dar erro)
+	Bought: (player: any, passId: number) -> boolean, -- comprou mesmo? (no teste grátis o Owns diz sim e este diz não)
 	Prompt: (player: any, kind: string, id: number) -> (), -- abre a janela de compra do Roblox
 	Allow: (player: any) -> boolean, -- a taxa de pedidos
 	Changed: (player: any) -> (), -- manda o State
 	Granted: (player: any, key: string, bought: boolean) -> (), -- o passe passou a valer (bought = acabou de comprar)
-	Party: (player: any, seconds: number) -> (), -- a festa na tela de todo mundo
-	Notify: (player: any, key: string) -> (),
+	Party: (player: any, seconds: number) -> (), -- a festa começou: na tela e no dinheiro de todo mundo
+	PartyOver: () -> (),
+	Notify: (player: any, key: string, args: any?) -> (),
 	Pose: (player: any) -> boolean, -- faz a pose para todos; false = agora não dá
+	Dance: (player: any, id: string) -> boolean, -- a mesma coisa com uma dança
+	Dress: (player: any) -> (), -- veste no boneco a roupa e o rastro escolhidos
 	Restyle: (player: any, style: string) -> (), -- troca o skate que já está nos pés
+	Free: (player: any) -> boolean, -- no mundo e sem o malote: só assim o relógio do turbo anda
+	Speed: (player: any, left: number) -> (), -- o turbo começou, andou um segundo ou acabou
+	Day: () -> number, -- o dia de hoje (para o "não mostrar mais hoje")
 	Later: (seconds: number, fn: () -> ()) -> (),
 }
-type Seat = { owned: { [string]: boolean }, posedAt: number?, gone: boolean }
+type Seat = { owned: { [string]: boolean }, posedAt: number?, dancedAt: number?, ready: boolean?, gone: boolean }
 
 -- um erro num aviso ou num enfeite nunca desfaz uma compra
 local function try(what: string, fn: (...any) -> ...any, ...: any): (boolean, any)
@@ -58,6 +70,7 @@ function Store.Make(deps: Deps)
 	local unsaved: { [string]: boolean } = {} -- recibos que estão na memória mas ainda não foram gravados
 	local queue: { any } = {}
 	local running = false
+	local partying = false -- a festa está valendo (o respiro entre duas não conta)
 
 	local function seatOf(player: any): Seat
 		local seat = seats[player]
@@ -79,7 +92,29 @@ function Store.Make(deps: Deps)
 	---------------------------------------------------------------------
 	function system.Has(player: any, key: string): boolean
 		local seat = seats[player]
-		return seat ~= nil and seat.owned[key] == true
+		return seat ~= nil and Rules.Owns(cfg, seat.owned, key)
+	end
+
+	-- quantas vezes os passes dele valem ("Rob" | "Farm" | "Train")
+	function system.Times(player: any, what: string): number
+		local seat = seats[player]
+		return if seat then Rules.Times(cfg, seat.owned, what) else 1
+	end
+
+	-- e a festa, para quem já está no jogo (o cofre de quem ficou fora não ganha com a festa que está rolando na chegada)
+	function system.PartyTimes(player: any, what: string): number
+		local seat = seats[player]
+		return if partying and seat and seat.ready then cfg.Items.Party[what] or 1 else 1
+	end
+
+	-- o turbo que resta, em segundos
+	local function turbo(player: any): number
+		local profile = deps.Profile(player)
+		return if profile then Rules.Turbo(profile.Data) else 0
+	end
+
+	function system.SpeedTimes(player: any): number
+		return if turbo(player) > 0 then cfg.Items.Turbo.Speed else 1
 	end
 
 	function system.StyleOf(player: any): string
@@ -88,14 +123,45 @@ function Store.Make(deps: Deps)
 		return Rules.Style(cfg, system.Has(player, "Skate"), if type(store) == "table" then store.Style else nil)
 	end
 
+	-- o turbo que vem no kit: para sempre no save, então só com a compra de verdade
+	local function kitTurbo(player: any, attempt: number)
+		local profile = writable(player)
+		if not profile or seatOf(player).gone then
+			return
+		end
+		local ok, bought = pcall(deps.Bought, player, cfg.Items.Kit.Id)
+		if not ok and attempt < cfg.CheckTries then
+			deps.Later(cfg.CheckWait, function()
+				kitTurbo(player, attempt + 1)
+			end)
+		elseif ok and bought == true and Rules.KitTurbo(cfg, profile.Data) then
+			try("o save", deps.Save, player)
+			try("o turbo", deps.Speed, player, Rules.Turbo(profile.Data))
+			try("o State", deps.Changed, player)
+		end
+	end
+
 	local function grant(player: any, key: string, bought: boolean)
 		local seat = seatOf(player)
 		if seat.owned[key] then
 			return
 		end
 		seat.owned[key] = true
+		local item, profile = cfg.Items[key], deps.Profile(player)
+		if bought and profile then -- acabou de comprar uma roupa ou um rastro: já sai usando
+			for _, id in item.Gives or { key } do
+				local kind = cfg.Items[id].Type
+				if kind == "Outfit" or kind == "Trail" then
+					Rules.Wear(cfg, seat.owned, profile.Data, kind, id)
+				end
+			end
+		end
 		try("o passe " .. key, deps.Granted, player, key, bought)
+		try("a roupa", deps.Dress, player)
 		try("o State", deps.Changed, player)
+		if key == "Kit" then
+			kitTurbo(player, 1)
+		end
 	end
 
 	-- pergunta ao Roblox. Com erro (ou, logo depois da compra, ainda sem o passe), tenta de novo algumas vezes
@@ -125,7 +191,7 @@ function Store.Make(deps: Deps)
 	end
 
 	---------------------------------------------------------------------
-	-- A festa
+	-- Os produtos: a festa e o turbo
 	---------------------------------------------------------------------
 	local function nextParty()
 		running = false
@@ -133,9 +199,14 @@ function Store.Make(deps: Deps)
 			local player = table.remove(queue, 1)
 			local profile = writable(player)
 			if profile and Rules.TakeParty(profile.Data) then
-				running = true
-				try("a festa", deps.Party, player, cfg.Items.Party.Seconds)
-				deps.Later(cfg.Items.Party.Seconds + cfg.Items.Party.Gap, nextParty)
+				local seconds = cfg.Items.Party.Seconds
+				running, partying = true, true
+				try("a festa", deps.Party, player, seconds)
+				deps.Later(seconds, function()
+					partying = false
+					try("o fim da festa", deps.PartyOver)
+				end)
+				deps.Later(seconds + cfg.Items.Party.Gap, nextParty)
 				return
 			end
 		end
@@ -153,7 +224,8 @@ function Store.Make(deps: Deps)
 	-- o recibo de um produto: true = entregue (o Roblox fica com o Robux e não pergunta mais); false = pergunte de novo depois
 	function system.Receipt(info: any): boolean
 		local purchase = type(info) == "table" and info.PurchaseId
-		if type(purchase) ~= "string" or purchase == "" or Rules.ById(cfg, "Product", info.ProductId) ~= "Party" then
+		local key = type(info) == "table" and Rules.ById(cfg, "Product", info.ProductId)
+		if type(purchase) ~= "string" or purchase == "" or not key then
 			return false
 		end
 		local player = deps.PlayerById(info.PlayerId)
@@ -167,29 +239,53 @@ function Store.Make(deps: Deps)
 			end
 		else
 			unsaved[purchase] = true
-			Rules.AddParty(cfg, profile.Data, purchase)
+			Rules.Add(cfg, profile.Data, key, purchase)
 		end
 		if not deps.Save(player) then
 			return false -- fica no save da memória; a próxima pergunta grava e confirma
 		end
-		if unsaved[purchase] then -- duas perguntas juntas: só uma põe a festa na fila
+		if unsaved[purchase] then -- duas perguntas juntas: só uma entrega
 			unsaved[purchase] = nil
-			enqueue(player)
+			if key == "Party" then
+				enqueue(player)
+			else
+				try("o turbo", deps.Speed, player, Rules.Turbo(profile.Data))
+				try("o aviso", deps.Notify, player, "TURBO_ON", { min = math.ceil(Rules.Turbo(profile.Data) / 60) })
+				try("o State", deps.Changed, player)
+			end
 		end
 		return true
+	end
+
+	-- o relógio do turbo: anda só com a pessoa no mundo e sem o malote
+	function system.Step(seconds: number)
+		for player, seat in seats do
+			local profile = deps.Profile(player)
+			if profile and not seat.gone and Rules.Turbo(profile.Data) > 0 and deps.Free(player) then
+				local left = Rules.SpendTurbo(profile.Data, seconds)
+				try("o turbo", deps.Speed, player, left)
+				if left <= 0 then
+					try("o aviso", deps.Notify, player, "TURBO_OFF")
+					try("o State", deps.Changed, player)
+				end
+			end
+		end
 	end
 
 	---------------------------------------------------------------------
 	-- Os pedidos da tela
 	---------------------------------------------------------------------
 	local function buy(player: any, key: any): (boolean, string?)
-		if not Rules.ForSale(cfg, key) or cfg.Items[key].Kind == "Page" then
+		local it = cfg.Items[key]
+		if not it or it.Kind == "Page" or not Rules.ForSale(cfg, key) then
 			return false, "STORE_SOON"
 		end
-		local it = cfg.Items[key]
 		if it.Kind == "Pass" then
+			if Rules.Useless(cfg, seatOf(player).owned, key) then
+				return false, "STORE_OWNED" -- já tem tudo o que vem nele: ninguém paga duas vezes
+			end
 			local ok, owns = pcall(deps.Owns, player, it.Id)
-			if system.Has(player, key) or (ok and owns == true) then
+			if ok and owns == true then
 				grant(player, key, true) -- comprou pelo site: vale sem cobrar de novo
 				return false, "STORE_OWNED"
 			end
@@ -232,7 +328,51 @@ function Store.Make(deps: Deps)
 		return true, nil
 	end
 
-	local actions: { [string]: (any, any) -> (boolean, string?) } = { Buy = buy, Style = style, Pose = pose }
+	-- uma dança para todos verem: a dele, com o corpo livre (o mesmo que a pose pede)
+	local function dance(player: any, id: any): (boolean, string?)
+		local it = if type(id) == "string" then cfg.Items[id] else nil
+		if not it or it.Type ~= "Dance" or not system.Has(player, id) then
+			return false, "STORE_NOT_YOURS"
+		end
+		local seat = seatOf(player)
+		if seat.dancedAt and deps.Now() - seat.dancedAt < cfg.Wheel.Every then
+			return false, nil
+		end
+		if not deps.Dance(player, id) then
+			return false, "DANCE_NOT_NOW"
+		end
+		seat.dancedAt = deps.Now()
+		return true, nil
+	end
+
+	-- veste a roupa ou o rastro; o que já está usando sai
+	local function wear(player: any, id: any): (boolean, string?)
+		local it = if type(id) == "string" then cfg.Items[id] else nil
+		local profile = deps.Profile(player)
+		if not it or not profile or (it.Type ~= "Outfit" and it.Type ~= "Trail") then
+			return false, nil
+		end
+		local owned = seatOf(player).owned
+		local now = Rules.Worn(cfg, owned, profile.Data, it.Type)
+		if not Rules.Wear(cfg, owned, profile.Data, it.Type, if now == id then nil else id) then
+			return false, "STORE_NOT_YOURS"
+		end
+		try("a roupa", deps.Dress, player)
+		try("o State", deps.Changed, player)
+		return true, nil
+	end
+
+	local function quiet(player: any): (boolean, string?)
+		local profile = deps.Profile(player)
+		if not profile then
+			return false, nil
+		end
+		Rules.SetQuiet(profile.Data, deps.Day())
+		try("o State", deps.Changed, player)
+		return true, nil
+	end
+
+	local actions: { [string]: (any, any) -> (boolean, string?) } = { Buy = buy, Style = style, Pose = pose, Dance = dance, Wear = wear, Quiet = quiet }
 
 	function system.Request(player: any, action: any, id: any): (boolean, string?)
 		local run = if type(action) == "string" then actions[action] else nil
@@ -247,19 +387,22 @@ function Store.Make(deps: Deps)
 	---------------------------------------------------------------------
 	function system.State(player: any): any
 		local profile = deps.Profile(player)
-		return if profile then Rules.State(cfg, seatOf(player).owned, profile.Data) else nil
+		return if profile then Rules.State(cfg, seatOf(player).owned, profile.Data, deps.Day()) else nil
 	end
 
 	function system.OnLoaded(player: any)
-		for key, it in cfg.Items do
-			if it.Kind == "Pass" and Rules.ForSale(cfg, key) then
-				check(player, seatOf(player), key, false, 1)
-			end
+		for _, key in Rules.Passes(cfg) do
+			check(player, seatOf(player), key, false, 1)
 		end
 	end
 
-	-- já nasceu (fora da tela de título): as festas pagas que não chegaram a acontecer
+	-- já nasceu (fora da tela de título): vale a festa que está rolando, e saem as pagas que não chegaram a acontecer
 	function system.OnReady(player: any)
+		seatOf(player).ready = true
+		local left = turbo(player)
+		if left > 0 then
+			try("o turbo", deps.Speed, player, left)
+		end
 		local profile = writable(player)
 		for _ = 1, if profile then Rules.Owed(profile.Data) else 0 do
 			enqueue(player)
@@ -285,6 +428,7 @@ end
 
 local system: any = nil
 local C = Config.Store
+local Players: any, Workspace: any, Costume: any = nil, nil, nil -- o Init põe (o store_spec carrega este módulo fora do Roblox)
 
 function Store.State(player: Player): any
 	return if system then system.State(player) else nil
@@ -292,6 +436,14 @@ end
 
 function Store.Has(player: Player, key: string): boolean
 	return system ~= nil and system.Has(player, key)
+end
+
+function Store.Train(player: Player): number
+	return if system then system.Times(player, "Train") else 1
+end
+
+function Store.SpeedTimes(player: Player): number
+	return if system then system.SpeedTimes(player) else 1
 end
 
 function Store.StyleOf(player: Player): string
@@ -339,36 +491,88 @@ local function nameTag(player: Player, character: Model)
 	gui.Parent = character
 end
 
+-- o cofre que encheu com a pessoa fora foi contado antes de o Roblox confirmar o passe: agora entra a diferença. A festa que estiver rolando não conta
+local topping = false
+local function topUp(player: Player)
+	topping = true
+	local ok, err = pcall(Registry.Economy.TopUp, player)
+	topping = false
+	if not ok then
+		warn("[Store] a diferença do cofre falhou:", err)
+	end
+end
+
 local function granted(player: Player, key: string, bought: boolean)
+	local item = C.Items[key]
 	if key == "Vip" then
 		player:SetAttribute("Vip", true) -- as telas: o nome dourado no bate-papo e na placa da base, e o botão da pose
 		if player.Character then
 			task.spawn(nameTag, player, player.Character)
 		end
-	elseif Registry.Escape and Registry.Escape.Restyle then
+	elseif key == "Skate" and Registry.Escape and Registry.Escape.Restyle then
 		Registry.Escape.Restyle(player, Store.StyleOf(player))
+	end
+	if item.Farm and not bought then
+		topUp(player) -- quem comprou agora estava fora sem o passe: nada a completar
 	end
 	if bought then
 		Registry.Remotes.NotifyPlayer(player, "STORE_THANKS", nil, "good")
+		Registry.Remotes.Event:FireClient(player, "Bought", { kind = "Robux", id = key })
 	end
 end
 
--- de pé, livre e com o corpo à vista: só assim a pose (o corpo inteiro) faz sentido
-local function pose(player: Player): boolean
+-- a roupa e o rastro escolhidos, no boneco de agora (o rastro quem desenha é a tela de cada um: StoreFX)
+local function dress(player: Player)
+	local character, profile = player.Character, Registry.Data.Get(player)
+	if not system or not character or not profile then
+		return
+	end
+	local state = system.State(player)
+	Costume.Wear(character, state.Outfit)
+	character:SetAttribute("RunTrail", state.Trail)
+end
+
+local function carrying(character: Model): boolean
+	return (tonumber(character:GetAttribute("Carrying")) or 0) > 0
+end
+
+-- de pé, livre e com o corpo à vista: só assim a pose e a dança (o corpo inteiro) fazem sentido
+local function free(player: Player): Model?
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not character or not humanoid or humanoid.Health <= 0 or not root or not root:IsA("BasePart") then
-		return false
+		return nil
 	end
-	if character:GetAttribute("Knocked") == true or (tonumber(character:GetAttribute("Carrying")) or 0) > 0 or character:GetAttribute("Skate") == true then
-		return false
+	if character:GetAttribute("Knocked") == true or carrying(character) or character:GetAttribute("Skate") == true then
+		return nil
 	end
 	if root.Anchored or humanoid.FloorMaterial == Enum.Material.Air then
-		return false -- escondido, numa cena ou no ar
+		return nil -- escondido, numa cena ou no ar
 	end
-	Registry.Remotes.Event:FireAllClients("VipPose", { UserId = player.UserId, Model = character })
-	return true
+	return character
+end
+
+local function show(kind: string): (player: Player, id: string?) -> boolean
+	return function(player, id)
+		local character = free(player)
+		if character then
+			Registry.Remotes.Event:FireAllClients(kind, { UserId = player.UserId, Model = character, Id = id })
+		end
+		return character ~= nil
+	end
+end
+
+-- a festa: o dinheiro em dobro é a conta do Bonus; as telas leem no Workspace até quando vai e quem deu (vale para quem entra no meio)
+local function party(player: Player?, seconds: number?)
+	Workspace:SetAttribute("PartyBy", if player then player.DisplayName else nil)
+	Workspace:SetAttribute("PartyUntil", if seconds then Workspace:GetServerTimeNow() + seconds else nil)
+	for _, other in Players:GetPlayers() do
+		Registry.Economy.Push(other)
+	end
+	if player then
+		Registry.Remotes.Event:FireAllClients("Party", { UserId = player.UserId, Name = player.DisplayName, Seconds = C.Items.Party.Fireworks })
+	end
 end
 
 function Store.OnLoaded(player: Player)
@@ -390,7 +594,8 @@ function Store.OnPlayerRemoving(player: Player)
 end
 
 function Store.Init()
-	local Players = game:GetService("Players")
+	Players, Workspace = game:GetService("Players"), game:GetService("Workspace")
+	Costume = require(ReplicatedStorage.Shared.Costume)
 	local Market = game:GetService("MarketplaceService")
 
 	local made = Store.Make({
@@ -403,6 +608,9 @@ function Store.Init()
 		Save = Registry.Data.Save,
 		Owns = function(player, passId)
 			return Market:UserOwnsGamePassAsync(player.UserId, passId)
+		end,
+		Bought = function(player, passId)
+			return (Market :: any):GetPassOwnershipAsync(player, passId).Owned == true
 		end,
 		Prompt = function(player, kind, id)
 			if kind == "Pass" then
@@ -418,13 +626,29 @@ function Store.Init()
 			Registry.Economy.Push(player)
 		end,
 		Granted = granted,
-		Party = function(player, seconds)
-			Registry.Remotes.Event:FireAllClients("Party", { UserId = player.UserId, Name = player.DisplayName, Seconds = seconds })
+		Party = party,
+		PartyOver = party,
+		Notify = function(player, key, args)
+			Registry.Remotes.NotifyPlayer(player, key, args, "good")
 		end,
-		Notify = function(player, key)
-			Registry.Remotes.NotifyPlayer(player, key, nil, "good")
+		Pose = show("VipPose"),
+		Dance = show("Dance"),
+		Dress = dress,
+		Free = function(player)
+			local character = player.Character
+			return character ~= nil and character.Parent ~= nil and character:GetAttribute("BaseWalkSpeed") ~= nil and not carrying(character)
 		end,
-		Pose = pose,
+		Speed = function(player, left)
+			player:SetAttribute("TurboLeft", if left > 0 then left else nil)
+			local character = player.Character
+			local on = character and character:GetAttribute("FreeWalkSpeed") ~= character:GetAttribute("BaseWalkSpeed")
+			if on ~= (left > 0) then -- só quando liga ou desliga: a velocidade não muda no meio
+				Registry.Economy.RefreshSpeed(player)
+			end
+		end,
+		Day = function()
+			return (os.time() - 3 * 3600) // 86400 -- o dia do Brasil
+		end,
 		Restyle = function(player, id)
 			if Registry.Escape and Registry.Escape.Restyle then
 				Registry.Escape.Restyle(player, id)
@@ -440,7 +664,11 @@ function Store.Init()
 	local function watch(player: Player)
 		player.CharacterAdded:Connect(function(character)
 			if made.Has(player, "Vip") then
-				nameTag(player, character)
+				task.spawn(nameTag, player, character)
+			end
+			if character:WaitForChild("UpperTorso", 10) or character:FindFirstChild("Torso") then
+				task.wait(0.3) -- o corpo de quem joga chega em pedaços: a roupa entra por cima dele inteiro
+				dress(player)
 			end
 		end)
 	end
@@ -448,6 +676,18 @@ function Store.Init()
 	for _, player in Players:GetPlayers() do
 		watch(player)
 	end
+	if Registry.Bonus then
+		Registry.Bonus.Add("Passes", made.Times)
+		Registry.Bonus.Add("Festa", function(player, kind)
+			return if topping then 1 else made.PartyTimes(player, kind)
+		end)
+	end
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			made.Step(1)
+		end
+	end)
 	if not Rules.Open(C) then
 		return -- nada à venda: nem fala com o Roblox
 	end
