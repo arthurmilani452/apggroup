@@ -639,7 +639,7 @@ No lugar da cena de 11 s (Decisão E2), uma fuga de 15 s em seis quadros que ter
 
 **Botão de segurar:** desenhado por nós (`PromptUI`), com o anel enchendo e a tecla ou o toque certo de cada aparelho. Durante a câmera de cinema fica num lugar fixo no celular, para o dedo não perder o botão.
 
-**Cenas de roubo:** uma por caixa (dez) e uma por raridade de item (sete). Nas lojas grandes, com vidro: Comum quebra no soco, Raro corta com maçarico e ventosa, Épico troca por um saco de areia, Lendário desce do teto pela corda. Nas lojinhas: Comum pega de costas, Raro some com o pano de mágico, Épico pesca com a vara.
+**Cenas de roubo:** uma por caixa (dez) e uma por raridade de item (sete). Nas lojas grandes, com vidro: Comum quebra no soco, Raro corta com maçarico e ventosa, Épico troca por um saco de areia, Lendário é o hacker (ver "Hacker na vitrine do Lendário"). Nas lojinhas: Comum pega de costas, Raro some com o pano de mágico, Épico pesca com a vara.
 
 - O corpo, o caixa, o dinheiro e o vidro aparecem para todo mundo (`RobStage`); a câmera de cinema é só de quem rouba (`RobberyScene`), no primeiro roubo de cada jeito e depois a cada cinco, sempre com PULAR. Quem pula três vezes não vê mais nenhuma; com "Menos movimento", nunca.
 - **Decisão C1: o servidor não sabe da cena.** Tempo de segurar, prêmio, alarme e polícia são os de antes; se a cena falhar, o roubo vale do mesmo jeito.
@@ -696,6 +696,22 @@ O dono: "o jogo não pode ser fácil de zerar". Pela conta (um simulador de um j
 | O mesmo com dinheiro 2x e treino 2x comprados | – | 21 h |
 
 - **Não conferido:** nenhum tempo destes foi medido com jogadores de verdade; depois do anúncio, comparar com os números do painel do Roblox.
+
+## Hacker na vitrine do Lendário (24/12/2026, estudo: ainda não publicado)
+
+O dono mudou o desenho: a tranca com pistões saiu das portas das lojas, e o hacker foi para dentro, só na vitrine do item Lendário das cinco lojas grandes (ele aparece em 20% das rodadas). As lojas ficam abertas, como sempre foram. Os números ficam em `Config.Hacker`; as contas, em `Shared/HackRules`; quem manda é o servidor, `Game/Hacker` (a sessão) e `Game/Loot` (o item e a entrega); a tela é `HackScreen`, `HackGame` e `VaultLock`; a cena é `Shared/RobItemsHack`.
+
+- **Decisão H1: o Lendário paga o mesmo de antes** (12 vezes a loja). Antes eram 6 segundos segurando o botão; agora são de 7 a 17 segundos de desafio, pela conta. Nada se compra com Robux.
+- **Decisão H2: uma trava por acerto, mais travas longe.** 2 na Pastelaria e no Quiosque, 3 no Posto e na Eletrônicos, 4 na Joalheria. Os três desafios (parar o ponteiro no verde, repetir as luzes, ligar os fios de mesmo desenho) se misturam. Tudo é toque; nada é arrastar.
+- **Decisão H3: em silêncio enquanto acerta.** O alarme só toca se errar ou quando a vitrine abre. Errar dá choque e custa 3 segundos; a trava que já abriu continua aberta. Se ninguém mexer por 30 s, elas fecham de novo.
+- **Decisão H4: um hacker por vitrine.** Quem se afasta, fica tonto, já tem malote ou fecha no X larga o aparelho, sem alarme.
+- **Decisão H5: a cena dura o quanto a pessoa durar.** O boneco pluga, digita, comemora cada trava e leva choque; todo mundo por perto vê. A câmera é só de quem rouba e aparece em todo Lendário. PULAR tira a câmera, nunca o desafio.
+- **Decisão H6: a cara é de gambiarra.** O aparelho é uma calculadora com fita isolante e antena de esponja de aço; a tranca é uma extensão com pregadores e lâmpadas de Natal: vermelhas com o item lá, apagadas sem ele, verdes quando abrem. É a mesma malha nas cinco lojas (1.036 triângulos).
+- **O peso do mapa:** sem as portas trancadas, a malha guardada caiu de 499.808 para 489.767 triângulos (o limite é 500.000) e as peças foram de 9.982 para 9.971. A soma do mapa inteiro passou do teto do teste, que subiu de 1.250.000 para 1.256.000. A pior vista ficou em 567.966 de 600.000.
+
+**Falta enviar ao Roblox:** os modelos `TravaLendario` e `Geringonca`. Sem eles, a vitrine e o aparelho usam uma versão simples, em peças. Não há som nem ícone novo.
+
+**Não conferido:** ninguém jogou o desafio num celular de verdade, ninguém ouviu os sons, e nada foi visto no Studio. O tempo de cada loja é uma conta, não uma medida.
 
 ## Missões do dia e cartão LADRÃO FIEL (24/12/2026, estudo: ainda não publicado)
 

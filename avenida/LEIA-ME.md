@@ -266,7 +266,7 @@ A esteira da base é o item 6b e os efeitos de segurar E (braços, gaveta, notas
 - Se falhar: diga a loja, os pontinhos e o relógio que viu.
 
 **47. Item de cada raridade e o Lendário**
-- Faça: em cada loja, olhe as vitrines (brilho verde, azul, roxo e dourado) e pegue um item de cada raridade segurando E (Comum 1,5 s, Raro 2,5 s, Épico 4 s, Lendário 6 s). Procure o Lendário: ele só aparece em 20% das rodadas, vale 12 vezes o dinheiro da loja e, quando aparece, sai um aviso para todos.
+- Faça: em cada loja, olhe as vitrines (brilho verde, azul, roxo e dourado) e pegue um item de cada raridade segurando E (Comum 1,5 s, Raro 2,5 s, Épico 4 s; o Lendário é no item 49d). Procure o Lendário: ele só aparece em 20% das rodadas, vale 12 vezes o dinheiro da loja e, quando aparece, sai um aviso para todos.
 - Deve: o item some da vitrine para todos e só volta na rodada seguinte; dois jogadores no mesmo item: só um leva; o Lendário ausente não tem prompt; pegar item não gasta os roubos do caixa; o alarme toca ao começar a segurar.
 - Se falhar: diga a loja, a raridade e o que aconteceu.
 
@@ -285,8 +285,13 @@ A esteira da base é o item 6b e os efeitos de segurar E (braços, gaveta, notas
 
 **49c. A cena de pegar um item da vitrine: uma por raridade** (computador e celular)
 - Faça: nas lojas grandes pegue um item Comum, um Raro, um Épico e, quando aparecer, o Lendário. Nas lojinhas pegue os três. Repita uma vez chegando por outro lado da vitrine.
-- Deve: nas lojas grandes, **Comum** no soco que estoura o vidro, **Raro** com o corte redondo no vidro, **Épico** trocando o item por um saco de areia e **Lendário** descendo pela corda; nas lojinhas, **Comum** saindo de fininho, **Raro** com o truque do pano mágico e **Épico** pescando o item com a vara. O item vai para a mão, ele mostra para a câmera e guarda nas costas. O vidro quebrado volta inteiro no fim, a loja escurece um pouco só na sua tela e a câmera nunca atravessa parede (se não couber, a cena passa com a câmera normal). A câmera de cinema aparece na primeira vez de cada jeito e depois a cada cinco.
+- Deve: nas lojas grandes, **Comum** no soco que estoura o vidro, **Raro** com o corte redondo no vidro, **Épico** trocando o item por um saco de areia e **Lendário** com o hacker (item 49d); nas lojinhas, **Comum** saindo de fininho, **Raro** com o truque do pano mágico e **Épico** pescando o item com a vara. O item vai para a mão, ele mostra para a câmera e guarda nas costas. O vidro quebrado volta inteiro no fim, a loja escurece um pouco só na sua tela e a câmera nunca atravessa parede (se não couber, a cena passa com a câmera normal). A câmera de cinema aparece na primeira vez de cada jeito e depois a cada cinco.
 - Se falhar: diga a loja, a raridade e de que lado você estava; print se sobrar vidro, corda ou vara no lugar.
+
+**49d. O hacker da vitrine do Lendário** (celular deitado e em pé, computador e, se tiver, controle)
+- Faça: quando sair o aviso do Lendário, vá até a vitrine dele (a que tem lâmpadas vermelhas) e toque em HACKEAR. Acerte uma trava, erre uma de propósito e depois abra a vitrine. Em outra rodada, feche no X no meio; e peça para um amigo tentar enquanto você mexe.
+- Deve: o boneco pluga o aparelho e digita; cada acerto estoura um pregador e a lâmpada dele fica verde; o erro dá choque, toca o alarme e deixa tentar de novo em 3 s, sem fechar o que já abriu; na última, o vidro sobe com fumaça, o item sai girando e vai para as suas costas, com o valor de sempre. O aparelho não cobre o boneco, o direcional nem o pulo. PULAR tira a câmera, e o desafio continua. O amigo vê a cena e não consegue entrar junto. Fechar no X não toca o alarme.
+- Se falhar: diga a loja, quantas travas já tinham ido e o que apareceu na tela; print se o aparelho cobrir alguma coisa.
 
 **50. Alarme de dia e de noite**
 - Faça: dispare o alarme de uma loja (segure E no caixa) durante o dia e de novo à noite (espere a noite ou mude a hora no Studio).

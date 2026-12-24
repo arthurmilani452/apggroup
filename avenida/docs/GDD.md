@@ -203,6 +203,16 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 
 "Começa em" é a distância em studs a partir da praça. Os itens de "Pode cair" são sorteados um a um, cada um com sua chance. "Peças ×N" sempre cai.
 
+**Hacker na vitrine do Lendário (estudo, ainda não publicado).** Nas cinco lojas grandes, o item Lendário (12 vezes a loja, em 20% das rodadas) fica trancado. Um toque em HACKEAR pluga o aparelho e cada desafio certo estoura uma trava. O alarme só toca no erro ou quando a vitrine abre. Os números ficam em `Config.Hacker`.
+
+| Loja | Travas | O Lendário paga | Tempo de quem acerta (conta) |
+|---|---|---|---|
+| Pastelaria | 2 | $720 | 8 s |
+| Quiosque | 2 | $3,6K | 8 s |
+| Posto | 3 | $18K | 12 s |
+| Eletrônicos | 3 | $96K | 12 s |
+| Joalheria | 4 | $480K | 15 s |
+
 **Lojinhas.** Cada zona de 1 a 5 tem também uma loja pequena, mais rápida e que paga menos por minuto que a grande. O assalto é o mesmo (7.2), com 2 roubos de caixa por rodada (a grande, 3), sem segurança próprio e sem item Lendário; os números ficam em `Config.SmallShops`.
 
 | Zona | Lojinha | Segurar | Arma recomendada | Grana | Pode cair | Reabre |

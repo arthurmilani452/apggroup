@@ -4,7 +4,8 @@
 	  lune run avenida/tools/preview/roubo entrada.json saida.json     (rode da pasta do repositório)
 	entrada: { shop, hold? (sem ele, o segurar da loja), aspect, home = { x, y, z, giro }, high = altura do caixa, times = { segundos desde o
 	começo do segurar }, check? = a conferência (mãos que não chegam, o caixa fora da tela), item? = { rarity, size = { x, y, z } }: a cena do item
-	de vitrine dessa raridade (Shared/RobItems), no lugar da do caixa; flip? = a câmera espelhada; turns? = o giro de cada câmera (graus) }
+	de vitrine dessa raridade (Shared/RobItems), no lugar da do caixa; flip? = a câmera espelhada; turns? = o giro de cada câmera (graus);
+	part? = "Pop" ou "Shock": as partes que só tocam ao vivo (RobItemsHack), e aí times conta do começo dela }
 	saída:   por instante: as peças do corpo, a câmera, o caixa, a gaveta, o saco, a ferramenta e o dinheiro, tudo no quadro do caixa
 ]]
 local fs = require("@lune/fs")
@@ -82,12 +83,16 @@ if ask.item then
 	(RIG :: any).Item = Vector3.new(ask.item.size[1], ask.item.size[2], ask.item.size[3])
 end
 local home = CFrame.new(ask.home[1], ask.home[2], ask.home[3]) * CFrame.Angles(0, math.rad(ask.home[4]), 0)
-local beats = RobMoney.Plan(act, RIG, hold, home)
+local LIVE = if ask.part then act.Enter.Length + 0.35 * act.Drift else 0 -- a parte ao vivo toca no meio do serviço
+local beats = if ask.part then RobMoney.Segment(act, RIG, ask.part, LIVE, home) else RobMoney.Plan(act, RIG, hold, home)
 local total = hold + RobPose.Length(act)
 
 local function at(now: number): (any, string, number, number, any)
 	local after = if now >= hold then now - hold else nil
 	local phase, t, loop = RobPose.At(act, now, hold, after)
+	if ask.part then
+		phase, t, loop = ask.part, math.min(now - LIVE, act[ask.part].Length), 1
+	end
 	local shake = RobPose.Shake(act, beats, now)
 	local state = RobPose.Solve(act, RIG, phase, t, home, { Shake = shake, Progress = RobPose.Progress(act, now, hold, after) })
 	return state, phase, t, loop, shake
@@ -226,7 +231,8 @@ if ask.tune then
 end
 
 local out = {}
-for _, now in ask.times or {} do
+for _, when in ask.times or {} do
+	local now = when + LIVE
 	local state, phase, t, loop, shake = at(now)
 	local after = if now >= hold then now - hold else nil
 	local cam, fov, far = RobPose.Camera(act, phase, t, hold, aspect, beats, now, ask.flip == true, ask.turns)
@@ -257,7 +263,7 @@ for _, now in ask.times or {} do
 		table.insert(row.keys, { vec(v[1]), v[2], v[3] })
 	end
 	if ask.item then
-		row.item, row.itemScale = state.Item and nums(state.Item) or nil, state.ItemScale
+		row.item, row.itemScale, row.hair = state.Item and nums(state.Item) or nil, state.ItemScale, state.Hair
 		row.prop, row.propScale, row.propModel = state.Prop and nums(state.Prop) or nil, state.PropScale, act.Prop
 		row.glass, row.lines, row.beams, row.tunes = {}, {}, {}, {}
 		for _, v in fly.Glass do
@@ -268,7 +274,13 @@ for _, now in ask.times or {} do
 		end
 		for i, line in state.Lines do
 			local def = act.Lines[i]
-			table.insert(row.lines, { vec(line[1]), vec(line[2]), def.Thick or 0.12, def.Color or { 214, 178, 120 } })
+			local n, last = if def.Sag then 7 else 1, line[1] -- (a barriga do fio mole: como no RobStage)
+			for k = 1, n do
+				local u = k / n
+				local point = line[1]:Lerp(line[2], u) - Vector3.yAxis * (4 * (def.Sag or 0) * u * (1 - u))
+				table.insert(row.lines, { vec(last), vec(point), def.Thick or 0.12, def.Color or { 214, 178, 120 } })
+				last = point
+			end
 		end
 		if state.Beams > 0.02 then
 			for _, v in RobMoney.Beams(act, now) do
@@ -325,9 +337,12 @@ for _, now in ask.times or {} do
 				table.insert(row.rays, { nums(back * v[1]), vec(v[2]) })
 			end
 		end
-		local order = { Enter = 1, Work = 2, WorkB = 2, Last = 3, Grab = 4, Leave = 5 }
+		local order = { Enter = 1, Work = 2, WorkB = 2, Pop = 2, Shock = 2, Last = 3, Grab = 4, Leave = 5 }
 		for i, v in act.Lights or {} do
 			local lit = order[phase] >= order[v[9] or "Enter"] and order[phase] < (if v[10] then order[v[10]] else 9)
+			if v[12] then -- só na parte dela
+				lit = phase == v[9]
+			end
 			local pulse = if v[11] then 0.25 + 0.75 * math.max(0, math.sin(now * 2 * math.pi * v[11])) else 1
 			row.lamps[i] = { v[1], v[2], v[3], v[4], if lit then v[5] * pulse else 0, v[6], v[7], v[8] }
 		end

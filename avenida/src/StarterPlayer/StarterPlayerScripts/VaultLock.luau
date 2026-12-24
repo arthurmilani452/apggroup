@@ -90,7 +90,7 @@ local function burst(view: View, n: number)
 	end
 	if not UI.lessMotion() and player:GetAttribute("LowGfx") ~= true then
 		pin.WorldPivot = at
-		FX.Toss(pin, at, out * 13 + Vector3.new(0, 24, 0), Vector3.new(13, 5, 9), 1.4, view.base.Position.Y - FLOOR + 0.2)
+		FX.Toss(pin, at, out * 8 + Vector3.new(0, 13, 0), Vector3.new(13, 5, 9), 1.4, view.base.Position.Y - FLOOR + 0.2)
 	end
 end
 

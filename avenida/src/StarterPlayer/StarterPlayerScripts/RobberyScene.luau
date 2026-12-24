@@ -183,7 +183,7 @@ end
 
 -- com o aparelho do hacker aberto embaixo: quanto o ladrão tem de subir na tela (de 0 a 1 da altura) para ficar entre a faixa preta e ele
 local function above(): number
-	local gui = player.PlayerGui:FindFirstChild("AvenidaHacker")
+	local gui = player:WaitForChild("PlayerGui"):FindFirstChild("AvenidaHacker")
 	local device = gui and gui:FindFirstChild("Hacker")
 	if not (gui and gui:IsA("ScreenGui") and device and device:IsA("GuiObject")) or gui.AbsoluteSize.Y < 1 then
 		return 0
