@@ -710,6 +710,7 @@ local function fly(dt: number, now: number)
 	f.rope.CFrame = CFrame.lookAt((hook + knot) / 2, knot, Vector3.xAxis)
 	f.bag:PivotTo(CFrame.new(knot) * hang.Rotation * CFrame.Angles(0, math.rad(20) + (if still then 0 else math.sin(now * 0.8) * 0.5), 0))
 	local mouth = hang * Vector3.new(0.4, -K.Rope - 7.2 * K.BagScale, -0.5)
+	local cam = eye()
 	for i, b in f.bills do
 		local k = now / F.Time + i / #f.bills
 		local turn = math.floor(k)
@@ -724,9 +725,10 @@ local function fly(dt: number, now: number)
 		local a = b.seed * 7
 		local at = b.from + Vector3.new(math.cos(a) * drift * 0.7, 0, math.sin(a) * drift * 0.5) * (0.35 + 0.65 * (b.seed % 1))
 			+ Vector3.new(math.sin(p * 9 + a) * 1.3, 0, math.cos(p * 7 + a) * 1.1)
-		local size = math.min(1, p * 9, (1 - p) * 8)
+		at = Vector3.new(at.X, b.from.Y + (F.Stop - b.from.Y) * p, at.Z)
+		local size = math.min(1, p * 9, (1 - p) * 8, ((at - cam).Magnitude - F.Clear[1]) / (F.Clear[2] - F.Clear[1]))
 		b.part.Size = Vector3.new(F.Size[1], F.Size[2], F.Size[3]) * math.max(size, 0.02)
-		b.part.CFrame = CFrame.new(at.X, b.from.Y + (F.Stop - b.from.Y) * p, at.Z) * CFrame.Angles(math.sin(p * 11 + a) * 0.9, p * 7 + a, math.cos(p * 9 + a) * 0.9)
+		b.part.CFrame = CFrame.new(at) * CFrame.Angles(math.sin(p * 11 + a) * 0.9, p * 7 + a, math.cos(p * 9 + a) * 0.9)
 	end
 end
 
