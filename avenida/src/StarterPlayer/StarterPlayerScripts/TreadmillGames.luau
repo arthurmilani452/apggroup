@@ -359,7 +359,8 @@ local function buildBoard(show: Show)
 	if not lowGfx() then -- a luz do jogo, em cima da lona: de noite dá para ver o que vem e o placar
 		local lamp = FX.Block(show.folder, Vector3.new(0.2, 0.2, 0.2), L.Color)
 		lamp.Name, lamp.Transparency = "Luz", 1
-		lamp.CFrame = show.frame * CFrame.new(L.Over[1], L.Over[2], L.Over[3] * show.look)
+		local over = L.Over[show.game.Kind]
+		lamp.CFrame = show.frame * CFrame.new(over[1], over[2], over[3] * show.look)
 		local light = Instance.new("PointLight")
 		light.Name, light.Color, light.Brightness, light.Range, light.Parent = "Luz", color(L.Color), L.Bright, L.Range, lamp
 	end

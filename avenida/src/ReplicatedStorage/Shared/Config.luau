@@ -1555,7 +1555,7 @@ Config.FX.TreadmillPlay = {
 	Word = { Tall = 1.25, Fat = 0.34, Gap = 0.18, Color = { 255, 214, 60 }, Each = 0.05, Pop = 0.24 },
 	Digit = { Tall = 1.25, Fat = 0.38, Space = 0.55, Colors = { { 255, 92, 92 }, { 255, 214, 60 }, { 104, 236, 128 } } },
 	Score = { Tall = 1.3, Fat = 0.36, Gap = 0.26, Color = { 255, 255, 255 } },
-	Lamp = { Color = { 255, 244, 220 }, Range = 14, Bright = 1.2, Over = { -1, 6.6, 3 } }, -- a luz do jogo, em cima da lona (no frame da esteira, do lado da câmera): de noite dá para ver o que vem
+	Lamp = { Color = { 255, 244, 220 }, Range = 14, Bright = 1.2, Over = { Hop = { -1, 6.6, 3 }, Catch = { 1.5, 9, 0 } } }, -- a luz do jogo, em cima da lona (no frame da esteira, do lado da câmera): de noite dá para ver o que vem
 	-- a câmera vira macio (Turn s) para um lugar de onde se vê a lona inteira e no fim volta para onde a pessoa estava olhando; mexeu na câmera no
 	-- meio, ela é da pessoa na hora (Let s). Com "menos movimento", nada disso. X e Y (acima da lona) = o centro da tela; graus: Yaw 0 = bem atrás
 	-- dele, Pitch para baixo; a distância é a dela, entre Near e Most (mais longe que Far, ou em primeira pessoa, fica como está). O PULA! é quase de
@@ -1568,7 +1568,7 @@ Config.FX.TreadmillPlay = {
 	Tall = 5.4,
 	Camera = {
 		Turn = 0.8, Let = 0.3, Near = 12.5, Most = 16, Far = 26, Skin = 0.8, Least = 8.5, Tall = 66,
-		Hop = { Yaw = 58, Pitch = -33, Fov = 56, X = 1.6, Y = 4.6, Board = { -0.4, 6.8, -2.4 } }, Catch = { Yaw = 0, Pitch = -56, Fov = 54, Wide = 62, X = 1.2, Y = 3.6, Board = { -2.8, 5.8, -3.7 } },
+		Hop = { Yaw = 58, Pitch = -33, Fov = 56, X = 1.6, Y = 4.6, Board = { -0.4, 6.8, -2.4 } }, Catch = { Yaw = 0, Pitch = -56, Fov = 54, Wide = 62, X = 1.2, Y = 3.6, Board = { -2.2, 6.2, -3.7 } },
 	},
 	-- a esteira mora do lado de fora, com gente em volta: quem para em cima da lona, ou até Side studs dela do lado da câmera (Back, atrás), fica quase
 	-- transparente só na tela de quem está jogando, para não tapar a faixa

@@ -208,7 +208,8 @@ def main(args):
                     parts.append(part(SHAPES["Cylinder"], pipe, (math.dist(low, high_), P0[1], P0[1]), hexed(B["Frame"]), "SmoothPlastic", 0))
                 parts.append(part(SHAPES["Ball"], place(*bend), [P0[1] * 1.25] * 3, hexed(B["Frame"]), "SmoothPlastic", 0))
                 if "--sem-luz" not in options:
-                    lights.append([*mul(frame, place(L["Over"][0], L["Over"][1], L["Over"][2] * side))[:3], int(hexed(L["Color"]), 16), L["Range"], L["Bright"]])
+                    over = L["Over"][ask["kind"]]
+                    lights.append([*mul(frame, place(over[0], over[1], over[2] * side))[:3], int(hexed(L["Color"]), 16), L["Range"], L["Bright"]])
             rows.append(dict(name=a.replace(":", "_"), pos=pos, look=look, fov=fov, roll=0, parts=parts, swaps=swaps, lights=lights, cones=[], spots=[]))
         cut, path = os.path.join(tmp, "mapa.json"), os.path.join(tmp, "quadros.json")
         with open(cut, "w", encoding="utf-8") as f:
