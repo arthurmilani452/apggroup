@@ -24,10 +24,11 @@ return function(t)
 	local Treadmill = luau.load(t.readFile("avenida/src/ServerScriptService/Game/Treadmill.luau"), {
 		debugName = "Treadmill",
 		environment = setmetatable({
-			script = { Parent = { Registry = "Registry", PlotBuilder = "PlotBuilder" } },
+			script = { Parent = { Registry = "Registry", PlotBuilder = "PlotBuilder", TreadmillReferee = "TreadmillReferee" } },
 			game = { GetService = function(_, name) return services[name] end },
 			require = function(name)
 				return if name == "Registry" then Registry elseif name == "PlotBuilder" then { SkinTreadmill = function() end }
+					elseif name == "TreadmillReferee" then { Drop = function() end, Step = function() return 0 end, Forget = function() end } -- sem mini-jogo
 					else t.require("ReplicatedStorage/Shared/" .. name)
 			end,
 			RaycastParams = { new = function() return {} end },
