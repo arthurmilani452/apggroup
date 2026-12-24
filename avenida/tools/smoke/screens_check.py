@@ -738,15 +738,26 @@ local ok, err = pcall(function()
 	Hud.Update(rich)
 	r.hud = 0
 	for _, c in hudGui.Left:GetChildren() do if c:IsA("TextButton") and c:FindFirstChild("Icon") and c.Icon:IsA("ImageLabel") then r.hud += 1 end end
-	-- o chip do estoque: a loja grande na linha de sempre, a lojinha da zona na linha de baixo, e no tutorial só a grande
+	-- o relógio das lojas, no canto: o tempo em cima; embaixo a loja grande da zona e a lojinha, e no tutorial só a grande
 	player:SetAttribute("Tutorial", 6)
 	task.wait(0.35)
-	local stock = hudGui.Stock
-	r.chip = { big = stock.Big.ShopName.Text, bigY = stock.Big.Position.Y.Offset, small = stock.Small.Visible and stock.Small.ShopName.Text, dots = stock.Big.Dots:GetAttribute("Left"),
-		time = stock.Timer.Text, icon = images[stock.Big.Icon.Image], h = stock.Size.Y.Offset }
+	local clock = playerGui.AvenidaClock
+	local stock = clock.Stock
+	r.chip = { big = images[stock.Shops.Big.Icon.Image], small = stock.Shops.Small.Visible and images[stock.Shops.Small.Icon.Image], dots = stock.Shops.Big.Dots:GetAttribute("Left"), time = stock.Timer.Text,
+		inset = clock.ScreenInsets == Enum.ScreenInsets.TopbarSafeInsets, middle = hudGui:FindFirstChild("Stock") ~= nil }
+	-- em cada tela: a folga até a beirada, onde começa, onde acaba e a largura (a faixa dos botões do Roblox tem UI.TOP_INSET de altura)
+	r.chipFits = {}
+	for _, v in { { "celular", 750, 381 }, { "iphone", 832, 440 }, { "empe", 390, 844 }, { "tablet", 1180, 820 }, { "pc", 1280, 720 }, { "tv", 1920, 1080 } } do
+		view = Vector2.new(v[2], v[3])
+		Hud.PlaceCounters()
+		local size = stock:FindFirstChildOfClass("UIScale").Scale
+		r.chipFits[v[1]] = { -stock.Position.X.Offset, stock.Position.Y.Offset, stock.Position.Y.Offset + stock.Size.Y.Offset * size, stock.Size.X.Offset * size, UIKit.TOP_INSET }
+	end
+	view = Vector2.new(1280, 720)
+	Hud.PlaceCounters()
 	player:SetAttribute("Tutorial", 2)
 	task.wait(0.35)
-	r.chip.lesson = stock.Small.Visible == false and stock.Size.Y.Offset
+	r.chip.lesson = stock.Shops.Small.Visible == false and stock.Shops.Big.Visible
 	player:SetAttribute("Tutorial", 6)
 	local opened = {}
 	for _, name in { "OnBase", "OnPhone", "OnSettings", "OnFeedback", "OnStore", "OnPose" } do Hud[name] = function() table.insert(opened, name) end end
@@ -765,6 +776,7 @@ local ok, err = pcall(function()
 		root.CFrame = CFrame.lookAt(Vector3.new(100, 4, 10), Vector3.new(100 + 100 * x, 4, 10))
 		if Workspace.CurrentCamera then Workspace.CurrentCamera.CFrame = root.CFrame end
 	end
+	local lesson: ScreenGui? = nil -- a pílula do tutorial, na foto que tem ela
 	local function game_(name) -- o HUD e o cartão da rota juntos, como no jogo; só o computador não tem toque
 		local touch = _G.Tela.UserInputService.TouchEnabled
 		_G.Tela.UserInputService.TouchEnabled = string.match(name, "^pc") == nil
@@ -774,10 +786,9 @@ local ok, err = pcall(function()
 		r.counters[name] = { hudGui.Right.AnchorPoint.X, hudGui.Right.Position.X.Scale, hudGui.Right.Position.X.Offset, hudGui.Right.Position.Y.Offset }
 		local top = Hud.CenterTop()
 		Route.SetTop(top)
-		Hud.SetStockTop(top + (if frame.Visible then (Config.Route.Card.H + Config.Route.Card.Gap) * UIKit.currentScale() else 0))
 		task.wait(0.3)
-		local tree, extra = round(dump(hudGui)), round(dump(screen))
-		for _, c in extra.children do table.insert(tree.children, c) end
+		local tree = round(dump(hudGui))
+		for _, extra in { screen, clock, lesson } do for _, c in round(dump(extra)).children do table.insert(tree.children, c) end end
 		out.shots[name] = { w = view.X, h = view.Y, lang = Locale.Language(), tree = tree }
 		_G.Tela.UserInputService.TouchEnabled = touch
 	end
@@ -800,8 +811,25 @@ local ok, err = pcall(function()
 		end
 	end
 	Locale.Set("pt")
-	r.stockHidden = hudGui.Stock.Visible == true
+	r.stockHidden = clock.Stock.Visible == true
 	Route.Mark(nil)
+	-- o primeiro roubo no celular: a pílula do tutorial no meio, o relógio no canto e o marco (no mundo) do tamanho de um botão
+	view = Vector2.new(832, 440) -- um celular grande deitado, já sem o recorte da câmera
+	player:SetAttribute("Tutorial", 3)
+	local Lesson = require(Client.TutorialUI)
+	Lesson.Start(function() end)
+	Lesson.SetTop(Hud.CenterTop())
+	Route.Update(snapshot({ Tutorial = 3, Weapons = { Soco = 1 }, Parts = 0 }))
+	Hud.Update(snapshot({ Tutorial = 3, Wallet = 0, Income = 2, Weapons = { Soco = 1 }, Parts = 0, Decoders = {} }))
+	Lesson.Update(snapshot({ Tutorial = 3, Weapons = { Soco = 1 }, Parts = 0 }))
+	lesson = playerGui.AvenidaTutorial
+	game_("iphone_roubo")
+	r.lessonPill = lesson.Pill.Visible and lesson.Pill:FindFirstChild("Text", true).Text
+	lesson:Destroy()
+	lesson = nil
+	player:SetAttribute("Tutorial", 6)
+	Hud.Update(rich)
+	Route.Update(taco)
 
 	-- 12) os botões da fuga
 	local Bar = require(Client.EscapeBar)
@@ -1400,6 +1428,8 @@ def skin_fit(shots):
                 count += 1
                 left, top, right, bottom, scale = child["slice"]
                 kind = child["image"]
+                if kind == "toy_sombra":  # a sombra é um borrão: numa placa baixinha (a pílula, os avisos) o Roblox encolhe os cantos dela e não aparece
+                    continue
                 w, h = art_size(kind)
                 size, mine = node["size"], child["size"]
                 for axis, borders in ((0, left + w - right), (2, top + h - bottom)):
@@ -1476,8 +1506,12 @@ def check(result):
     row(get("smallRoute") == "BRINQUEDOS" and get("smallInside") == 0 and re.fullmatch(r"FECHADA \d:\d\d", get("smallClosed") or "") is not None and get("bigOpen") == "TRAÇAR ROTA",
         f"a rota chega no caixa da lojinha pela rua; esgotada, ela fecha e a grande da zona não ({get('smallRoute')}, {get('smallInside')} dentro de prédio, {get('smallClosed')} / {get('bigOpen')})")
     c = get("chip") or {}
-    row(c.get("big") == "POSTO" and c.get("bigY") == 44 and c.get("small") == "BRINQUEDOS" and c.get("h") == 122 and c.get("lesson") == 90 and c.get("dots") == 2 and c.get("icon") == "posto" and re.fullmatch(r"\d:\d\d", c.get("time") or "") is not None,
-        f"o chip do estoque mostra a loja grande no lugar de sempre e a lojinha embaixo; no tutorial só a grande ({c})")
+    row(c.get("big") == "posto" and c.get("small") == "brinquedos" and c.get("lesson") is True and c.get("dots") == 2 and re.fullmatch(r"\d:\d\d", c.get("time") or "") is not None,
+        f"o relógio das lojas mostra o tempo, a loja grande da zona e a lojinha; no tutorial só a grande ({c})")
+    fits = get("chipFits") or {}
+    row(len(fits) == 6 and c.get("inset") is True and c.get("middle") is False and all(q[0] == 10 and q[1] >= 0 and q[2] <= q[4] + 1 and q[3] <= 190 * (1 if n == "empe" else 2) for n, q in fits.items()),
+        f"o relógio fica no canto de cima à direita, dentro da faixa dos botões do Roblox, em toda tela ({fits})")
+    row("casa" in (get("lessonPill") or ""), f"no primeiro roubo a pílula do tutorial fica sozinha no meio ({get('lessonPill')})")
     row(get("act") == "TRAÇAR ROTA" and re.fullmatch(r"FECHADA \d:\d\d", get("actClosed") or "") is not None and "fechada" in (get("closedTap") or ""), f"loja fechada diz quando volta e não traça rota ({get('actClosed')} / {get('closedTap')})")
     row(get("tapMarks") == "Posto" and get("flies") is True and get("phoneClosed") is True, "tocar traça a rota, o desenho voa e o celular fecha")
     row(get("actStop") == "INDO!" and get("tapStops") == "TRAÇAR ROTA", f"tocar de novo para a rota ({get('actStop')} / {get('tapStops')})")

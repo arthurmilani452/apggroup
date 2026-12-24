@@ -1026,8 +1026,8 @@ Config.UI = {
 		Top = 164, Icon = 78, Name = 26, Step = 92, Col = 86, Small = 46, SmallStep = 54, Badge = 28,
 		Token = 60, CounterH = 46, TallView = 620,
 	},
-	-- a placa de rua do topo (quanto falta para as lojas encherem e, dentro de uma zona, o que ainda tem na loja dela), pendurada em correntes
-	Stock = { W = 336, TimerH = 28, ShopH = 32, Pad = 14, Dot = 17, DotsW = 84, Slice = 0.66, Chain = 19, Link = 58, Links = 3 },
+	-- o relógio das lojas, sem placa, no canto de cima à direita (quanto falta para elas encherem e, dentro de uma zona, o que ainda tem na loja dela)
+	Stock = { W = 250, LineH = 28, CaptionH = 23, TimeW = 60, ShopH = 28, IconGap = 5, Dot = 13, DotGap = 7, ShutW = 84, Gap = 12, Margin = 10 },
 	Attack = { W = 140, H = 76, RightInset = 28, BottomInset = 200, ScaleMul = 1.7 }, -- botão ATACAR no celular (acima do pulo); ScaleMul compensa a escala mínima da tela (celular 844 x 390: 76 x 0,55 x 1,7 = 71 pt, mais que o pulo do Roblox)
 	Ammo = { W = 180, H = 40, Bottom = 84 }, -- contador de balas da Pistola: no meio de baixo, acima da barra de ferramentas
 	-- os botões da fuga (EscapeBar): no PC, no canto de baixo à direita. TouchSmall e TouchBig: recuo da direita e de baixo no celular (até
