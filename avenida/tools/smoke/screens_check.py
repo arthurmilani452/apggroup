@@ -1471,6 +1471,8 @@ def skin_fit(shots):
     def walk(node, name):
         nonlocal count
         for child in node.get("children") or []:
+            if child.get("visible") is False:  # escondido (a barra vazia): ninguém vê
+                continue
             if child.get("slice"):
                 count += 1
                 left, top, right, bottom, scale = child["slice"]

@@ -69,6 +69,13 @@ function RebirthPanel.Picture(parent: Instance, n: number, props: { [string]: an
 	return label
 end
 
+-- a placa dourada com os raios: sem o corte da PanelKit.Plate, que deixa as quinas escuras em cima do papel claro
+local function golden(parent: Instance, name: string, props: { [string]: any }): Frame
+	local plate = PanelKit.Plate(parent, name, GOLD, props)
+	plate.ClipsDescendants = false
+	return plate
+end
+
 -- escrito à mão, de caneta
 local function hand(parent: Instance, name: string, text: string, color: Color3, max: number, props: { [string]: any }): TextLabel
 	props.Name, props.Text, props.TextColor3, props.Parent = name, text, color, parent
@@ -153,8 +160,8 @@ local function mugshot(parent: Instance, count: number): Frame
 		UI.create("Frame", { Name = "Plain", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.White, Skin = false, ZIndex = 4, Parent = photo }, { UI.corner(10), UI.border(INK, 3) })
 	end
 	hand(photo, "Who", if player then player.DisplayName else "", INK, 32, { Position = UDim2.fromScale(0.1, 0.66), Size = UDim2.new(0.8, 0, 0, 38), ZIndex = 8 })
-	hand(photo, "Crime", Locale.T("REBIRTH_CRIME"), RED, 24, { Position = UDim2.new(0.07, 0, 0.66, 38), Size = UDim2.new(0.86, 0, 0, 28), Rotation = -1, ZIndex = 8 })
-	Toy.Image(photo, "Pin", "toy_pino", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.02), Size = UDim2.fromOffset(34, 34), ImageColor3 = rgb("#FF5A5F"), ZIndex = 9 })
+	hand(photo, "Crime", Locale.T("REBIRTH_CRIME_" .. count + 1), RED, 24, { Position = UDim2.new(0.07, 0, 0.66, 38), Size = UDim2.new(0.86, 0, 0, 28), Rotation = -1, ZIndex = 8 })
+	Toy.Image(photo, "Pin", "toy_pino", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.66, 0.02), Size = UDim2.fromOffset(34, 34), ImageColor3 = rgb("#FF5A5F"), ZIndex = 9 })
 	return photo
 end
 
@@ -183,7 +190,7 @@ function RebirthPanel.Button(shell: PanelKit.PanelShell, current: () -> any)
 	hand(paper, "Text", Locale.T("REBIRTH_TITLE"), RED, 24, { Position = UDim2.fromOffset(6, 2), Size = UDim2.new(1, -12, 1, -4), ZIndex = 12 })
 	local function place()
 		local k = math.max(shell.Panel.Size.X.Offset / 1200, 0.62)
-		button.Position = UDim2.fromOffset(104 * k, 78 * k)
+		button.Position = UDim2.fromOffset(104 * k - (1 - k) * 16, 78 * k) -- em pé, um tico para fora: o nome do painel fica livre
 	end
 	place()
 	shell.Fitted.Event:Connect(place)
@@ -201,7 +208,7 @@ end
 local function party(shell: PanelKit.PanelShell, count: number, alive: () -> boolean)
 	local body, calm = shell.Body, UI.lessMotion()
 	local mark = UI.create("Frame", {
-		Name = "Mark", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(520, 128), Rotation = -8, BackgroundTransparency = 1, Visible = false, ZIndex = 20, Parent = body,
+		Name = "Ink", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(520, 128), Rotation = -8, BackgroundTransparency = 1, Visible = false, ZIndex = 20, Parent = body,
 	}, { UI.corner(20), UI.border(RED, 9) })
 	UI.create("Frame", { Name = "Inner", Position = UDim2.fromOffset(12, 12), Size = UDim2.new(1, -24, 1, -24), BackgroundTransparency = 1, Skin = false, ZIndex = 20, Parent = mark }, { UI.corner(12), UI.border(RED, 3) })
 	UI.create("TextLabel", { Name = "Text", Position = UDim2.fromOffset(24, 22), Size = UDim2.new(1, -48, 1, -44), BackgroundTransparency = 1, Font = UI.TitleFont, Text = Locale.T("REBIRTH_TITLE"), TextColor3 = RED, TextScaled = true, ZIndex = 20, Parent = mark })
@@ -241,7 +248,7 @@ local function party(shell: PanelKit.PanelShell, count: number, alive: () -> boo
 		return
 	end
 	-- o prêmio, na folha inteira
-	local prize = PanelKit.Plate(body, "Prize", GOLD, { Position = UDim2.fromOffset(-4, -4), Size = UDim2.new(1, 8, 1, 8), Radius = 22, ZIndex = 30 })
+	local prize = golden(body, "Prize", { Position = UDim2.fromOffset(-4, -4), Size = UDim2.new(1, 8, 1, 8), Radius = 22, ZIndex = 30 })
 	local _, high = shell.Room()
 	local size = math.min(300, high * 0.52)
 	local picture = RebirthPanel.Picture(prize, count, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.33), Size = UDim2.fromOffset(size, size), ZIndex = 32 })
@@ -323,7 +330,7 @@ function RebirthPanel.Open(snapshot: any)
 
 	-- o que ganha: a peça grande, por cima da beirada
 	local gain = UI.create("Frame", { Name = "Gain", BackgroundTransparency = 1, ZIndex = 5, Parent = body })
-	PanelKit.Plate(gain, "Gold", GOLD, { Size = UDim2.fromScale(1, 1), Radius = 18, ZIndex = 5 })
+	golden(gain, "Gold", { Size = UDim2.fromScale(1, 1), Radius = 18, ZIndex = 5 })
 	if not legend then
 		tape(gain, Locale.T("REBIRTH_GAIN"), rgb("#8A4BFF"), 164)
 	end
@@ -341,7 +348,7 @@ function RebirthPanel.Open(snapshot: any)
 		local tint = Toy.Plate(chip, RED, 0.4)
 		PanelKit.Sticker(chip, "Icon", STEP_ICON[step.Kind], UDim2.new(0, 31, 0.5, 0), 46, 7)
 		local text = UI.label({ Name = "Text", Position = UDim2.fromOffset(56, 10), Size = UDim2.new(1, -66, 1, -20), Text = "", Font = UI.TitleFont, StrokeThickness = 3, ZIndex = 7, Parent = chip })
-		chips[i] = { Frame = chip, Text = text, Tint = tint, Wide = if step.Kind == "Wallet" then 1.75 else 1 }
+		chips[i] = { Frame = chip, Text = text, Tint = tint, Wide = if step.Kind == "Wallet" then 2 else 1 }
 	end
 	local bar, fill = Toy.Bar(foot, { Name = "Bar", Size = UDim2.fromOffset(400, 70), ZIndex = 6 }, GOLD, RED)
 	local word = UI.label({ Name = "Word", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 26, 0.5, -6), Size = UDim2.new(1, -120, 0, 34), Text = Locale.T("REBIRTH_PRESS"), Font = UI.TitleFont, StrokeThickness = 3.5, ZIndex = 12, Parent = bar })
@@ -355,15 +362,20 @@ function RebirthPanel.Open(snapshot: any)
 		local narrow = shell.Panel.Size.X.Offset < L.NarrowW
 		local left, gap = L.Photo + 20, L.Gap
 		local footH = if legend then 0 elseif narrow then L.FootTall else L.FootH
-		file.Position, file.Size = UDim2.fromOffset(4, 0), UDim2.fromOffset(L.Photo, 30)
-		photo.Position = UDim2.fromOffset(4, 38)
-		local row = 38 + L.PhotoH + 14
+		local head = if narrow then 9 else 0 -- em pé, a placa do nome passa por cima do canto
+		file.Position, file.Size = UDim2.fromOffset(4, head), UDim2.fromOffset(L.Photo, 30)
+		local from = if narrow and legend then (wide - L.Photo) / 2 else 4 -- a lenda em pé: a foto no meio, feito diploma
+		photo.Position = UDim2.fromOffset(from, 38 + head)
+		local row = 38 + head + L.PhotoH + 14
 		for i, slot in slots do
-			slot.Position = UDim2.fromOffset(4 + (i - 1) * ((L.Photo - L.Slot) / (#slots - 1)), row)
+			slot.Position = UDim2.fromOffset(from + (i - 1) * ((L.Photo - L.Slot) / (#slots - 1)), row)
 		end
 		local card = 20 + L.Icon + 38
-		if narrow then
-			gain.Position, gain.Size = UDim2.fromOffset(left, 18), UDim2.fromOffset(wide - left, row + L.Slot - 18)
+		if narrow and legend then
+			local top = row + L.Slot + 22
+			gain.Position, gain.Size = UDim2.fromOffset(0, top), UDim2.fromOffset(wide, high - top)
+		elseif narrow then
+			gain.Position, gain.Size = UDim2.fromOffset(left, 32), UDim2.fromOffset(wide - left, row + L.Slot - 32)
 			local y = row + L.Slot + 34
 			lose.Position, lose.Size = UDim2.fromOffset(0, y), UDim2.fromOffset(wide, card)
 			keep.Position, keep.Size = UDim2.fromOffset(0, y + card + 28), UDim2.fromOffset(wide, card)
@@ -371,11 +383,11 @@ function RebirthPanel.Open(snapshot: any)
 			spreadKeep(wide)
 		else
 			local w = wide - left
-			lose.Position, lose.Size = UDim2.fromOffset(left, 14), UDim2.fromOffset(w, card)
-			keep.Position, keep.Size = UDim2.fromOffset(left, 14 + card + 22), UDim2.fromOffset(w, card)
+			lose.Position, lose.Size = UDim2.fromOffset(left, 20), UDim2.fromOffset(w, card)
+			keep.Position, keep.Size = UDim2.fromOffset(left, 20 + card + 21), UDim2.fromOffset(w, card)
 			spreadLose(w)
 			spreadKeep(w)
-			local top = if legend then 14 else 14 + 2 * (card + 22)
+			local top = if legend then 14 else 20 + 2 * (card + 21)
 			gain.Position, gain.Size = UDim2.fromOffset(left, top), UDim2.fromOffset(w, high - footH - gap - top)
 		end
 		local gw, gh = gain.Size.X.Offset, gain.Size.Y.Offset
@@ -388,10 +400,10 @@ function RebirthPanel.Open(snapshot: any)
 		else -- a peça de um lado, maior que o cartão
 			local size = gh + 34
 			big.Position, big.Size = UDim2.new(1, -size * 0.52, 0.5, -10), UDim2.fromOffset(size, size)
-			local w = gw - size - 26
-			title.Position, title.Size = UDim2.fromOffset(16, 21), UDim2.fromOffset(w, (gh - 30) * 0.32)
-			more.Position, more.Size = UDim2.fromOffset(16, 21 + (gh - 30) * 0.32), UDim2.fromOffset(w, (gh - 30) * 0.38)
-			sub.Position, sub.Size = UDim2.fromOffset(16, 21 + (gh - 30) * 0.7), UDim2.fromOffset(w, (gh - 30) * 0.3)
+			local w, room = gw - size - 26, gh - 36
+			title.Position, title.Size = UDim2.fromOffset(16, 27), UDim2.fromOffset(w, room * 0.33)
+			more.Position, more.Size = UDim2.fromOffset(16, 27 + room * 0.33), UDim2.fromOffset(w, room * 0.4)
+			sub.Position, sub.Size = UDim2.fromOffset(16, 27 + room * 0.73), UDim2.fromOffset(w, room * 0.27)
 		end
 		foot.Size = UDim2.new(1, 0, 0, footH)
 		local noteW = if narrow then wide else 250

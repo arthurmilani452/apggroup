@@ -97,7 +97,7 @@ local ok, err = xpcall(function()
 	root.Name, root.Size, root.Anchored, root.Parent = "HumanoidRootPart", Vector3.new(2, 2, 1), true, body
 	body.PrimaryPart, body.Parent = root, workspace
 	local data = defaultData()
-	local top = { House = R.Need.House, Fence = R.Need.Fence, Farm = R.Need.Farm, Wallet = R.Price[1] + 777, Vault = 5000, Night = 40, Weapons = { Soco = 1, Chinelo = 3, Pistola = 1 }, Pistons = { Titanio = 2 } }
+	local top = { House = R.Need.House, Fence = R.Need.Fence, Farm = R.Need.Farm, Wallet = R.Price[1] + 777, Vault = 5000, Night = { Money = 40, Away = 100 }, Weapons = { Soco = 1, Chinelo = 3, Pistola = 1 }, Pistons = { Titanio = 2 } }
 	for k, v in top do data[k] = v end
 	data.Trophies = { Items = { Coxinha = 1 }, Paid = {} }
 	local tier = data.Treadmill and data.Treadmill.Tier
@@ -130,7 +130,9 @@ local ok, err = xpcall(function()
 	r.start = { ask(p, "Start") }
 	task.wait(R.Hold)
 	r.done = { ask(p, "Stamp") }
-	r.fresh = { data.House, data.Fence, data.Farm, data.Wallet, data.Vault, next(data.Pistons) == nil, given }
+	local locks = 0
+	for _, n in data.Pistons do locks += n end
+	r.fresh = { data.House, data.Fence, data.Farm, data.Wallet, data.Vault, data.Night.Money, locks, given }
 	r.kept = data.Trophies.Items.Coxinha == 1 and (data.Treadmill == nil or data.Treadmill.Tier == tier)
 	r.count = { data.Rebirth.Count, data.Rebirth.Left, attributes:GetAttribute("Rebirths") }
 	r.base = { big, parts(), plot.Built ~= old }
@@ -443,15 +445,26 @@ local ok, err = xpcall(function()
 	table.clear(asks) table.clear(toasts)
 	reply = function(what) return true, nil, if what == "Stamp" then 1 else nil end
 	view = Vector2.new(1280, 720)
-	binds.AvenidaRebirthHold(nil, Enum.UserInputState.Begin)
+	local function wait(name) -- a foto demora: espera a coisa, não o relógio
+		local limit = os.clock() + 6
+		while os.clock() < limit do
+			local o = find(name)
+			if o and o.Visible then return o end
+			task.wait()
+		end
+		return nil
+	end
+	task.spawn(binds.AvenidaRebirthHold, nil, Enum.UserInputState.Begin) -- no jogo cada tecla já vem numa linha só dela
 	task.wait(R.Hold * 0.7)
 	shot("pc_segurando")
-	task.wait(R.Hold * 0.3 + 0.32)
+	r.mark = wait("Ink") ~= nil -- a marca de tinta do carimbo na folha
 	shot("pc_carimbo")
-	task.wait(1.6)
-	shot("pc_premio")
-	local prize = find("Prize")
+	task.wait(0.5) -- o carimbo já subiu: a marca sozinha na folha
+	shot("pc_carimbado")
+	local prize = wait("Prize")
 	r.prize = prize and { prize.Piece.Text, prize.Times.Text }
+	task.wait(0.35)
+	shot("pc_premio")
 	task.spawn(Panel.Hold, true)
 	task.wait(3)
 	r.once = { table.concat(asks, " "), closed(), binds.AvenidaRebirthHold == nil }
@@ -524,7 +537,7 @@ def check_server(result):
     row(get("early") == [True, False, "REBIRTH_HOLD"] and get("same") is True, f"soltou cedo: nada mudou no save, na base nem no Output ({get('early')})")
     row(get("start") == [True] and get("done") == [True, None, 1], f"segurou os 2 s: carimbou ({get('done')})")
     fresh = get("fresh") or []
-    row(fresh[:5] == [1, 0, 0, 0, 0] or fresh[:3] == [1, 0, 1], f"casa, cercado, máquina, dinheiro e cofre no começo; sem travas; {fresh[-1] if fresh else '?'} arma ({fresh})")
+    row(fresh == [1, 0, 1, 0, 0, 0, 0, 1], f"casa 1, sem cercado, máquina 1, dinheiro, cofre e cofre da noite vazios, nenhuma trava e só o soco ({fresh})")
     row(get("kept") is True, "a estante e a esteira ficam")
     row((get("count") or [0])[0] == 1 and (get("count") or [0, 0, 0])[2] == 1, f"a conta, o que ficou para trás (ranking) e o atributo que todos veem ({get('count')})")
     b = get("base") or [0, 0, False]
@@ -587,7 +600,7 @@ def check_screen(result):
     row(get("dropped") == ["Start", "Segura até o carimbo bater!", "SEGURA PRA CARIMBAR", False, "Start"], f"soltou antes: desiste, sem carimbar ({get('dropped')})")
     row(get("refused") == ["Start", "Entrega o malote primeiro!", "SEGURA PRA CARIMBAR"], f"o servidor não deixou começar: para na hora e diz por quê ({get('refused')})")
     row(get("late") == ["Start Stamp", "Segura até o carimbo bater!", True, "SEGURA PRA CARIMBAR"], f"recusado no fim: volta ao começo ({get('late')})")
-    row(get("prize") == ["CORDÃO DO PASTEL", "DINHEIRO x1,25"] and get("once") == ["Start Stamp", True, True], f"até o fim, com o Enter: um carimbo só, a festa e fecha sozinha ({get('prize')}, {get('once')})")
+    row(get("mark") is True and get("prize") == ["CORDÃO DO PASTEL", "DINHEIRO x1,25"] and get("once") == ["Start Stamp", True, True], f"até o fim, com o Enter: um carimbo só, a festa e fecha sozinha ({get('prize')}, {get('once')})")
     m = get("missing") or []
     row(m == ["Antes, tudo no máximo:", False, "4/4", "7/10", "$420K/$1M", 0], f"falta coisa: mostra quanto, e segurar não faz nada ({m})")
     row(get("became") == ["Taxa do cartório: $1M", True, False], f"comprou o que faltava com a ficha aberta: a barra aparece ({get('became')})")

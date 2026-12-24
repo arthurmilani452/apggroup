@@ -75,10 +75,10 @@ local function defaultData()
 	}
 end
 
--- Completa o que faltar (inclusive dentro das subtabelas) sem mexer no que já existe
 -- o save de quem entra pela primeira vez (a ficha limpa volta a ele); sempre uma tabela nova
 Data.Default = defaultData
 
+-- Completa o que faltar (inclusive dentro das subtabelas) sem mexer no que já existe
 local function fill(data: any, defaults: any)
 	for key, value in defaults do
 		if data[key] == nil then

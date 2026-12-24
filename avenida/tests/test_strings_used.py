@@ -222,6 +222,7 @@ def prefix_rules():
         # a ficha limpa: o que vai e o que fica (as listas LOSE e KEEP da tela) e uma peça de ouro por vez
         "REBIRTH_ITEM_": rebirth_lists(),
         "REBIRTH_PIECE_": [str(n) for n in range(1, config_number("Rebirth", "Max") + 1)],
+        "REBIRTH_CRIME_": [str(n) for n in range(1, config_number("Rebirth", "Max") + 2)],
         "FEEDBACK_SAY_": [str(n) for n in range(1, 6)],
         "STORE_": store_keys(),
         "STYLE_": skate_styles(),

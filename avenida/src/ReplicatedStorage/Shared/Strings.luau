@@ -255,7 +255,12 @@ return {
 		SHELF_FULL = "ESTANTE DE OURO! +{prize}",
 		REBIRTH_TITLE = "FICHA LIMPA", -- o renascer
 		REBIRTH_FILE = "FICHA Nº 171",
-		REBIRTH_CRIME = "crime: roubar pastel",
+		REBIRTH_CRIME_1 = "crime: roubar pastel", -- um por ficha limpa, da zona 1 à 5; a lenda não deve nada
+		REBIRTH_CRIME_2 = "crime: sumir com chinelo",
+		REBIRTH_CRIME_3 = "crime: calote no posto",
+		REBIRTH_CRIME_4 = "crime: zerar o fliperama",
+		REBIRTH_CRIME_5 = "crime: coroa emprestada",
+		REBIRTH_CRIME_6 = "nada consta!",
 		REBIRTH_LOSE = "VAI EMBORA",
 		REBIRTH_KEEP = "FICA COM VOCÊ",
 		REBIRTH_GAIN = "VOCÊ GANHA",
@@ -850,7 +855,12 @@ return {
 		SHELF_FULL = "GOLDEN SHELF! +{prize}",
 		REBIRTH_TITLE = "CLEAN RECORD", -- the rebirth
 		REBIRTH_FILE = "FILE No. 171",
-		REBIRTH_CRIME = "crime: pastry theft",
+		REBIRTH_CRIME_1 = "crime: pastry theft",
+		REBIRTH_CRIME_2 = "crime: flip-flop heist",
+		REBIRTH_CRIME_3 = "crime: gas and dash",
+		REBIRTH_CRIME_4 = "crime: robbed the arcade",
+		REBIRTH_CRIME_5 = "crime: borrowed a crown",
+		REBIRTH_CRIME_6 = "squeaky clean!",
 		REBIRTH_LOSE = "SAY BYE TO",
 		REBIRTH_KEEP = "YOU KEEP",
 		REBIRTH_GAIN = "YOU GET",
