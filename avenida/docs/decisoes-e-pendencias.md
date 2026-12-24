@@ -699,6 +699,48 @@ Para quem é novo: velocidade 30 até a primeira entrega e 20 notas no chão, da
 - **Conferido no servidor do Roblox:** o turbo ligando e desligando, as notas pagas uma vez só, o pulo de lugar, a porta, a abertura, as telas (pílula e TURBO sem encostar em nada) e os 140 lugares das notas no mapa, nas sete bases. O `comeco_check.py` roda o começo inteiro, com o servidor e a tela ligados um no outro.
 - **Não conferido:** nenhum jogador de verdade correu a trilha; ninguém ouviu o som das notas; nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido.
 
+## Cofre da noite (24/12/2026, pronto no ramo `base-nova`, ainda não publicado)
+
+Com a pessoa fora, o cofre enche até o limite da casa, como sempre. Depois de cheio, a máquina continua a 5% do ritmo num cofre à parte, por até 8 horas. Os números ficam em `Config.NightVault`; as contas, em `Shared/NightRules`; o servidor, em `Game/NightVault`; o cartão, em `NightCard`; a fila dos cartões, em `ScreenTurn`.
+
+- **Decisão N1: uma noite inteira vale 24 minutos da máquina, em qualquer nível.** O freio é um número só, `Share` (0,05 de 8 horas). A renda sai sempre do `Config.Farm`: se a máquina mudar de preço ou de renda, a noite acompanha sozinha, e nenhum texto ou teste daqui guarda valor em dólar dela.
+- **Decisão N2: o relógio nunca tira nem multiplica dinheiro.** Hora que volta para trás ou salto estranho conta zero ou, no máximo, as 8 horas. Entrar de novo sem ter salvado refaz a mesma conta, não soma outra.
+- **Decisão N3: pegar paga uma vez.** O valor sai do cofre da noite e entra na carteira na mesma alteração do perfil. O bônus de dinheiro ("Farm") entra na hora de pegar (o Roblox só confirma o passe 2x depois da entrada), como na máquina.
+- **Decisão N4: um cartão por vez:** a abertura, o presente do Natal, o cofre da noite e os carimbos esperam a mesma vez (`ScreenTurn`, o das missões). Com a noite e os carimbos na fila, a noite abre primeiro.
+- **Decisão N5: o Caramelo, vira-lata da rua, é o vigia.** O desenho `vigia` (`art/icones_base.py`; o nome `caramelo` é do ícone das missões) ainda não foi enviado ao Roblox: sem ele, o cartão mostra só o cofre.
+- **Conferido no servidor do Roblox** (`noite_check.py`, 32 linhas): as contas, os relógios estranhos, 20 pedidos pagando uma vez, o passe 2x confirmado depois da entrada, só-leitura e saída sem perder nada, o cartão nos seis tamanhos, a fila com o Natal e os textos em inglês.
+- **Não conferido:** ninguém ouviu os sons, nada foi visto no Studio nem num celular de verdade, e nenhum jogador passou uma noite fora.
+
+## Estante de relíquias (24/12/2026, pronta no ramo `base-nova`, ainda não publicada)
+
+Os 41 itens de vitrine das dez lojas viram coleção. A lista sai sozinha do `LootSpots` e do `SmallLootSpots` (`Shared/TrophyRules`); o servidor guarda e paga em `Game/Trophies`; as miniaturas são desenhadas no aparelho de cada um (`TrophyShelf`); a página é o `ShelfPanel`, aberta pelo botão COLEÇÃO da casa, no painel da BASE. Os números ficam em `Config.Trophies`.
+
+- **Decisão E1 (trocada no mesmo dia, a pedido do dono): o lugar é na parede do salão da casa por dentro** (`HomeLayout.Shelf`). Com `Config.Home.On = false` ela volta para a rua, à direita da porta (`Config.Trophies.At`). Só uma caixa invisível segura quem anda. O que a pessoa entregou lá fora chega voando quando ela entra em casa, um atrás do outro.
+- **Para os pedestais do salão:** `TrophyRules.Top(texto, n)` devolve os que mais valem, do mais caro para o mais barato, cada um como `{ Trophy, Finish, Worth }`. O valor é o da entrega (dourado 2,5 vezes, arco-íris 6, com o teto dos itens dourados).
+- **Decisão E2: a estante começa na gambiarra e vai ficando chique.** Cada fileira tem duas caras (tábua torta, prancha rachada e telha viram balcão, píer, borracharia, neon e joalheria) e um enfeite próprio: pipa, guarda-sol, cacto de óculos, orelhão e coroa. A placa é escrita à mão.
+- **Decisão E3: o prêmio da fileira é um caixa de loja grande da zona, uma vez na vida.** Fica abaixo de uma viagem de roubo e fora do bônus de dinheiro.
+- **Decisão E4: quem já joga começa com ela vazia.** O save guarda quantas entregas a pessoa fez, não quais.
+- **Decisão E5: um troféu aceita acabamento** (`TrophyRules.Finish`: normal, Ouro, ArcoIris). A entrega traz `Shine`; só melhora, nunca piora. As cores são as da vitrine (`ShineRules`).
+- **Peso no celular:** dentro de casa só existe a estante do salão em que a pessoa está, e da rua nenhuma. Na rua (casa por dentro desligada), no máximo três de cada vez, e com gráficos leves só a própria. Sombra só na própria. As miniaturas usam os modelos que já existem. O teste do peso do mapa (`test_swap_triangle_budget`) não conta a estante: 7.616 triângulos, uma malha só para as sete bases.
+- **Falta enviar ao Roblox** (com o sim do dono): o modelo `Estante` (7.616 triângulos; sem ele, uma estante de tábuas de peças) e as imagens `toy_trofeus`, `toy_prateleira_pobre` e `toy_prateleira_rica` (sem elas, bolinhas da cor da raridade e madeira lisa).
+- **Conferido no servidor do Roblox** (`estante_check.py`, 44 linhas): item por item até fechar tudo, cada prêmio pago uma vez, save que não grava, miniaturas no lugar e sem encostar uma na outra, o voo do troféu novo, o lugar no salão e na rua, os vizinhos, gráficos leves, menos movimento, a página em sete telas e a tábua no cartão da entrega.
+- **Não conferido:** o desenho dos modelos dentro do Roblox (na conferência eles são caixas do mesmo tamanho), os sons, o desempenho num celular de verdade e nada foi visto no Studio.
+
+## Ficha limpa, o renascer (24/12/2026, pronta no ramo `base-nova`, DESLIGADA)
+
+Quem já comprou tudo que a base vende paga a taxa do cartório, zera a ficha e recomeça com mais dinheiro para sempre. As regras ficam em `Config.Rebirth`; as contas, em `Shared/RebirthRules`; o servidor, em `Game/Rebirth`; a tela, em `RebirthPanel`; o ouro no boneco, em `GoldLook`. Com `Enabled = false` não existe botão, bônus nem peça de ouro: o jogo é o de antes.
+
+- **Decisão F1: só depois de tudo no máximo, e cada vez mais caro.** Casa 4, cerca 3, máquina 10 e a taxa: $1M, $4M, $12M, $25M e $50M. Travas, armas e esteira não são exigidas (dá para pedir em `Need`).
+- **Decisão F2: o que fica é o que a pessoa conquistou ou comprou de verdade:** estante, esteira, fôlego, compras em Robux, missões, presentes, ranking e estatísticas. O dinheiro deixado para trás continua contando no painel dos mais ricos (`Rebirth.Left`).
+- **Decisão F3: +25% por vez, até cinco** (1,25 a 2,25 vezes), pelo `Game/Bonus` ("Renascer"): vale no roubo e na máquina, e não vale em missão, presente nem prêmio da estante.
+- **Decisão F4: a troca é inteira ou não é.** O servidor monta todos os campos novos e escreve de uma vez, sem parar no meio. Um save nesse instante grava a ficha velha inteira ou a nova inteira. O spec derruba o DataStore em cada ponto e confere.
+- **Decisão F5: segurar 2 s, contado pelo servidor.** A tela avisa quando o dedo encosta e quando o carimbo bate; pedido solto, cedo demais, de fora da base ou com malote na mão não faz nada.
+- **Decisão F6: o prêmio é para os outros verem.** Uma peça de ouro por vez, do cordão do pastel ao Caramelo no ombro, e o nome dourado na placa da base. Só nas oito pessoas mais perto (três com gráficos leves). Some junto com o corpo no esconderijo. Onde a fantasia da loja já tem peça, vale a da loja.
+- **Tempo de cada uma** (conta do simulador, jogador normal com as ideias novas rendendo 25% a mais, com a máquina e a base mais caras de 24/12): 9 h até a primeira e 7, 7, 7 e 10 h para as outras; 41 h no total. Com o dinheiro 2x comprado, 23 h. A máquina é quase todo o preço da volta: mudou o `Config.Farm`, a conta tem de ser refeita.
+- **Falta enviar ao Roblox** (com o sim do dono): os modelos `OuroCordao`, `OuroPochete`, `OuroOculos`, `OuroChinelo`, `OuroCaramelo` e `OuroCarimbo` (sem eles, formas simples do mesmo tamanho) e a imagem `toy_ouros` (sem ela, a ficha fica sem as figurinhas).
+- **Conferido no servidor do Roblox** (`renascer_check.py`, 52 linhas): a troca com a base de verdade, os pedidos fora de hora, o bônus, as peças no boneco grande, no antigo e com fantasia, o carimbo gigante, a ficha em sete telas, soltar antes e a recusa do servidor. Com a casa por dentro (`renascer_salao_check.py`, 14 linhas): a pessoa carimba dentro do salão, sai para a rua sem ficar presa, entra na casa pequena, e a estante e as redomas continuam com o que ela roubou.
+- **Não conferido:** o desenho dos modelos dentro do Roblox, os sons, a foto da pessoa na ficha, um celular de verdade e nada foi visto no Studio.
+
 ## Loja de Robux nova (24/12/2026, no código, fechada: os itens novos estão sem ID e não aparecem)
 
 O dono disse que VIP, Skate e Festa são difíceis de vender e pediu para vender velocidade e dinheiro. Os preços são propostas: quem aprova e cria no Roblox é o dono.
@@ -811,7 +853,7 @@ O dono: a porta da casa tem que ficar fechada, e entrar tem que levar para dentr
 - **Decisão CD6: ninguém fica preso.** A cada 0,1 s o servidor confere quem está dentro: quem renasceu, foi levado para casa ou caiu do salão volta à rua, e quem aparece num salão sem ter entrado também. Comprar a casa nova lá dentro troca o nível em volta da pessoa; se um móvel grande do nível novo aparecer onde ela está, ela volta para a entrada.
 - Os avisos da invasão dizem "destrancada", e não mais "aberta": a porta não se escancara mais.
 - `Config.Home.On = false` volta à porta que gira e ao cofre na casinha.
-- **Conferido:** selene sem erro e Lune 69 ok; no servidor do Roblox, `casa_check.py` com a casa ligada (51 itens) e desligada (`--antes`, 11 itens), e as conferências de porta, seguranças, polícia, começo e jogo.
+- **Conferido:** selene sem erro e Lune 69 ok; no servidor do Roblox, `casa_check.py` com a casa ligada (55 itens) e desligada (`--antes`, 12 itens), e as conferências de porta, seguranças, polícia, começo e jogo.
 - **Não conferido:** jogador de verdade, atraso de rede, a animação da porta, a câmera, o cenário e o celular (é a parte da tela).
 
 ## A casa por dentro: a entrada e o mundo de cada nível, na tela (24/12/2026, estudo: ainda não publicado)
@@ -820,15 +862,29 @@ O dono: "uma animação de abrindo a porta e entrando na casa", "bem topzera", e
 
 - **Decisão CT1: a passagem é a porta.** Na hora do teleporte a tela está coberta por vãos de porta feitos de luz, um dentro do outro. Nada de tela preta.
 - **Decisão CT2: a apresentação é uma vez por partida.** A chave gira, as travas soltam, a porta abre para dentro e a pessoa anda até o vão (1,1 s). No salão, a câmera voa do cofre aos troféus e à máquina de dinheiro e para atrás da pessoa (até 3 s, com PULAR). Da segunda vez em diante, entrar ou sair leva menos de 1 s.
-- **Decisão CT3: invadir é outra cena.** Porta rangendo, corpo agachado, lanterna na mão, alarme vermelho piscando, e sempre madrugada, em qualquer casa. O nome que aparece é "CASA DE" e o dono dela.
+- **Decisão CT3: invadir é outra cena.** Porta rangendo, corpo agachado, lanterna na mão, alarme vermelho piscando, e sempre madrugada, em qualquer casa. O nome que aparece é "CASA DE" e o dono dela. O céu pintado do cenário escurece junto e o sol vira lua (`Config.Home.Inside.Raid.Night`). A lanterna é uma só, da porta da rua até a saída, e aponta para onde a pessoa vai. Lá dentro ela anda na ponta dos pés; na própria casa, não.
 - **Decisão CT4: cada nível é um lugar.** Barraco Malandro: fim de tarde no alto do morro. Casinha da Vó: manhã de quintal. Sobrado do Chefe: noite de neon. Mansão do Patrão: noite dourada com a avenida embaixo. Hora, céu, ar, cor e som de fundo estão em `Config.Home.Worlds`. A luz da zona e a do clima maluco param enquanto a pessoa está dentro, e na saída vale a que estiver lá fora.
 - **Decisão CT5: sem o modelo do Blender também é um lugar.** O `HomeRooms` monta cada nível em peças simples, com as mesmas medidas, a vista de fora e o que se mexe.
 - **Decisão CT6: a tela não prende ninguém.** Se o servidor não responde em 2,5 s, a cena desiste e devolve a câmera. Se o aviso se perde, um clarão cobre a chegada. Quem cai no meio da cena volta com tudo limpo.
 - **Decisão CT7: nos pedestais, os três troféus que mais valem.** O lugar vazio mostra a sombra com "?". A lista vem do atributo `Trophies` do terreno.
-- As peças do cenário com `Gira_`, `Balanca_` ou `Pisca_` no começo do nome se mexem sozinhas. "Menos movimento" deixa tudo parado e troca a cena por um clarão; os gráficos leves deixam 3 luzes.
+- As peças do cenário com `Gira_`, `Balanca_` ou `Pisca_` no começo do nome se mexem sozinhas; duas que terminam em A e B (`Pisca_PistaA`, `Pisca_PistaB`) se revezam. O ponto e o eixo de cada uma vêm do `HomeLayout.Moves`, e as luzes, do `HomeLayout.Lights`: sem o `Moves`, a peça gira no próprio meio, e algumas (o catavento, os peixes) ficam erradas. "Menos movimento" deixa tudo parado e troca a cena por um clarão; os gráficos leves deixam 3 luzes.
 - Outro módulo pode mostrar o salão com a pessoa na rua (`HomeInside.Show` e `Hide`): é assim que a máquina de dinheiro nova aparece na casa.
-- **Conferido:** selene sem erro, os specs do Lune e, no servidor do Roblox, `casa_cena_check.py`: a entrada, o salão, a saída, a invasão, as falhas, o vizinho entrando, o caminho da câmera nas quatro casas e seis tamanhos de tela.
+- **Conferido:** selene sem erro, os specs do Lune e, no servidor do Roblox, `casa_cena_check.py`: a entrada, o salão, a saída, a invasão, as falhas, o vizinho entrando, o que gira nas quatro casas, o caminho da câmera e seis tamanhos de tela. Também numa cópia junta com a frente da base, com o `TrophyRules` de verdade.
 - **Não conferido:** ninguém jogou nem viu isto no Studio ou num celular de verdade, ninguém ouviu os sons, e o desempenho num aparelho não foi medido. As fotos e o filme são da prévia (`tools/preview/casa.py`), com boneco e luz de estudo.
+
+## A máquina de dinheiro dentro da casa (24/12/2026, estudo: ainda não publicado)
+
+O dono: "a máquina de dinheiro poderia ser dentro da base e mais difícil de upar e ganhar mais dinheiro". Aqui está o lugar; os preços e a renda são a decisão E4. O lugar fica em `HomeLayout.Machine`; o que muda nela no salão, em `Config.FX.Mint.Home`, `Config.BaseUp.Room` e `Config.PlotLook.Corner`.
+
+- **Decisão MC1: no salão, do lado direito, virada para o caminho do meio.** É o mesmo modelo com 76% do tamanho: as 15 cabem numa faixa de 15,5 x 15 studs, sem encostar na parede nem passar de 14 studs de altura (o teto está em 20). O servidor põe só a colisão dela e nenhum cálculo de renda ou de cofre mudou.
+- **Decisão MC2: só vê e só roda para quem está dentro daquela casa.** A tela tira o modelo do mundo enquanto a pessoa não está no salão: da rua não há máquina, nota nem nome no céu, e as máquinas dos vizinhos não custam nada no celular.
+- **Decisão MC3: a placa de melhorar fica do lado do cofre**, virada para quem entra, sem tapar a cara da máquina. O nome, a renda e o "+$" têm o tamanho das coisas do salão e somem de longe.
+- **Decisão MC4: a festa da compra acontece lá dentro.** A máquina nova nasce pequena embaixo do teto, cresce caindo e amassa no chão. Comprou da rua: a tela fecha como uma pálpebra, mostra o salão por dentro e volta para onde a pessoa estava, em uns 2 s, com PULAR. Se não dá para sair da rua agora (polícia atrás, malote na mão, casa de outro), aparece um aviso só, e a festa toca quando ela entrar em casa.
+- **Decisão MC5: ninguém fica preso.** Quem está no lugar quando a máquina troca de tamanho vai para a frente dela. O teste anda por cada canto livre em volta das 15.
+- **Decisão MC6: o lugar antigo do quintal virou um cantinho de cada casa**, com modelos que já estavam no jogo: boia de pato e cadeira de praia, vasos e flores, até o chafariz com topiárias da mansão. Tem no máximo 2 peças de colisão, fica fora do caminho e da esteira e pesa menos que a máquina que saiu dali (de 2.900 a 3.500 triângulos, contra 4.900 a 14.700).
+- `Config.Home.On = false` devolve a máquina ao quintal, do tamanho de antes. Se o modelo de um nível não carregar, a máquina em blocos daquele nível também aparece no quintal.
+- **Conferido:** selene sem erro e os specs do Lune; no servidor do Roblox, `maquina_casa_check.py` (34 itens: a rua, o salão, as notas, a compra lá dentro, da rua, perseguido, a maior de todas, o vizinho e "menos movimento"), `casa_check.py` com a casa ligada (55) e desligada (12), `maquina_check.py` no quintal (26) e o jogo inteiro (246). A placa e o que gira nas 15 máquinas foram medidos no desenho, triângulo por triângulo.
+- **Não conferido:** jogador de verdade, o celular, o peso num aparelho e os sons. As fotos são de estudo, com a luz da prévia.
 
 ## Polícia mais viva (24/12/2026, feita numa cópia separada, ainda não publicada)
 
@@ -948,7 +1004,7 @@ O dono achou as placas "muito genéricas": eram cinco tábuas retangulares iguai
 - **Não conferido:** nenhum jogador de verdade viu os letreiros; nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido. As fotos são da prévia, que imita a luz do Roblox sem ser igual a ela.
 - **Feito ao juntar:** os cinco modelos antigos `Placa<Loja>` e o `Placas.py` saíram do código (nada mais os usava).
 
-## Consertos do jogo no ar (24/12/2026: prontos e testados, esperam o sim do dono)
+## Consertos do jogo no ar (24/12/2026, publicados na versão 404 do lugar)
 
 O dono, testando a versão 403: "quando vai roubar do caixa nao esta fazendo as animacoes que ja fizemos" e "o muro ta transparente".
 
@@ -956,7 +1012,8 @@ O dono, testando a versão 403: "quando vai roubar do caixa nao esta fazendo as 
 - **A câmera passa em todo roubo de caixa** (era no primeiro e depois a cada cinco). Nas vitrines, quanto mais raro, mais vezes: Comum 1 em 3, Raro 1 em 2, Épico e Lendário sempre (`Scene.Every`). Quem pulou não vê de novo naquela loja.
 - **O muro segura o dono também.** As peças do cercado estavam no grupo de colisão do portão, que o dono atravessa; a cabeça aparecia do outro lado. Agora só o vão do portão dá passagem, e as caixas do muro ficaram opacas dentro do modelo, para a câmera do Roblox não passar para trás dele.
 - **Conferido no servidor do Roblox:** `roubo_check.py --caixas` (41 pontos) e `--itens` (25) e `game_check.py` (253, com os cinco lados do cercado nas sete bases).
-- **Não conferido:** nenhum jogador de verdade viu ainda.
+- **Publicado com o sim do dono (24/12/2026, 17h36 de Brasília, versão 404 do lugar 72045209584971)**, só com estes dois consertos. O código no ar é igual ao do arquivo (161 de 161 scripts), a cena do caixa passou de novo no jogo no ar (41 pontos) e os servidores foram reiniciados às 17h39.
+- **Não conferido:** a cena e o muro na tela de um jogador de verdade.
 
 ## Entradas das zonas (24/12/2026, ainda não publicadas)
 
@@ -1015,8 +1072,8 @@ Os pedestres de antes eram oito corpos lisos do Roblox com a camisa pintada. Ago
 - **Decisão PV3: ninguém é atropelado, machucado nem roubado.** Todos só levam susto e correm. O caminho nas calçadas (`WalkPlan`) é o de antes.
 - **Decisão PV4: o jeito próprio só toca perto** (90 studs; 45 com gráficos baixos). Mais longe, ou com "Menos movimento", vale o andar do Roblox, sem mania, pulo nem tchau.
 - **Decisão PV5: a parada na calçada passou de 1 a 3 s para 2,4 a 5 s**, para dar tempo de ver a mania.
-- **Decisão PV6: ninguém da rua fala com texto** (o dono: "vai ficar muita coisa poluída na tela; se for em PNG, aí dá pra querer"). As frases do atendente, de quem passa e do cachorro saíram do jogo. No lugar, um desenhinho de uns 40 pixels em cima da cabeça, sem caixa nem balão: o susto e depois o grito de quem corre, o celular filmando quando alguém está levando o Lendário, o cachorro bravo. O `Crowd` só diz quando; o módulo `Mood` (`Config.Mood`) garante um por vez na tela, com 6 s de respiro, só de perto e nunca durante uma cena ou com a polícia atrás.
-- **Decisão PV6b: sem a imagem não aparece nada** (nunca um texto no lugar). As seis imagens são `art/icons/mood_*.png`, desenhadas pelo `art/icones_base.py`; `mood_suor` e `mood_algema` são da polícia.
+- **Decisão PV6: ninguém da rua fala com texto** (o dono: "vai ficar muita coisa poluída na tela; se for em PNG, aí dá pra querer"). As frases do atendente, de quem passa e do cachorro saíram do jogo. No lugar, um desenhinho de uns 40 pixels em cima da cabeça, sem caixa nem balão: o susto e depois o grito de quem corre, o celular filmando quando alguém está levando o Lendário, a cara brava no cachorro. O `Crowd` só diz quando; o módulo `Mood` (`Config.Mood`) garante um por vez na tela, com 6 s de respiro, só de perto e nunca durante uma cena ou com a polícia atrás.
+- **Decisão PV6b: sem a imagem não aparece nada** (nunca um texto no lugar). As seis imagens são `art/icons/mood_*.png`, desenhadas pelo `art/icones_base.py`, com três cores no máximo e contorno grosso; `mood_suor` e `mood_algema` são da polícia, e a cara brava serve para gente e para bicho.
 - **O pulo vem antes da corrida:** 0,45 s olhando para a porta da loja, de boca aberta.
 - **Decisão PV7: sem os modelos, a reserva.** Com ID 0, ou se um modelo não carregar em 10 s, a pessoa é o corpo do Roblox com a mesma roupa pintada e as peças do `Extras`, com as mesmas animações.
 - **Para enviar ao grupo (com o sim do dono):** `PedCorpo`, `PedVo`, `PedEntregador`, `PedExecutivo`, `PedEstudante`, `PedCraque`, `PedSurfista`, `PedVendedor`, `PedTurista`, `PedRoqueiro`, `PedDJ`, `PedMadame` e `PedJardineiro`. Eles carregam no `ServerStorage.Models3D`: só o corpo pronto vai para a tela. E seis imagens: `mood_susto`, `mood_grito`, `mood_celular`, `mood_bravo`, `mood_suor` e `mood_algema`.

@@ -583,6 +583,46 @@ def cofre():
     return m
 
 
+def vigia():
+    """O vigia do cofre da noite: o vira-lata caramelo (o Cachorro do Bichinhos.py, com as curvas lisas) dormindo em serviço, de quepe torto."""
+    pelo, orelha, sonho = lp.rgb(222, 150, 74), lp.rgb(138, 86, 48), lp.rgb(34, 24, 40)
+    farda, aba = lp.rgb(52, 74, 158), lp.rgb(28, 34, 78)
+    m = lp.Model("vigia", limit=10**9, view=(0.62, 0.5, -1.2), sharp=math.radians(60))
+    liso = {"segments": 32, "rings": 20}
+    # o corpo esparramado, de barriga no chão, com as quatro patas para a frente
+    m.sphere("Pelo", pelo, 1.0, (0, 0.82, 0.7), scale=(1.06, 0.8, 1.5), **liso)
+    m.sphere("Pelo", pelo, 0.85, (0, 0.78, 1.75), scale=(1.3, 0.92, 0.95), **liso)
+    for s in (-1, 1):
+        m.capsule("Pelo", pelo, 1.0, 0.33, (s * 1.12, 0.33, 1.15), rot=(90, 0, s * 8), segments=20, rings=8)
+        m.capsule("Pelo", pelo, 1.25, 0.32, (s * 0.62, 0.32, -1.25), rot=(90, 0, s * 6), segments=20, rings=8)
+        m.sphere("Focinho", WHITE, 0.36, (s * 0.68, 0.32, -2.05), scale=(1.0, 0.86, 1.05), **liso)
+    # a cabeça grande deitada em cima das patas; o focinho branco, a língua de lado
+    m.sphere("Pelo", pelo, 1.12, (0, 1.42, -1.25), rot=(0, 0, 7), scale=(1.04, 0.92, 0.94), **liso)
+    m.sphere("Focinho", WHITE, 0.62, (0.03, 1.02, -2.1), scale=(1.2, 0.78, 0.95), **liso)
+    m.sphere("Nariz", sonho, 0.23, (0.02, 1.4, -2.62), scale=(1.35, 0.95, 0.8), **liso)
+    m.sphere("Lingua", lp.rgb(255, 116, 146), 0.26, (0.42, 0.62, -2.5), rot=(24, 0, -14), scale=(0.9, 1.25, 0.4), **liso)
+    for s in (-1, 1):
+        # o olho fechado, sorrindo; a orelha caída
+        arco = []
+        for k in range(9):
+            a = math.radians(200 + 140 * k / 8)
+            x, y = s * 0.5 + 0.25 * math.cos(a) + 0.05, 1.72 + 0.2 * math.sin(a)
+            z = -1.25 - 1.05 * math.sqrt(max(0.05, 1 - (x / 1.17) ** 2 - ((y - 1.42) / 1.03) ** 2)) - 0.02
+            arco.append((x, y, z))
+        m.tube("Nariz", sonho, arco, 0.065, segments=12, cap_rings=3)
+        m.sphere("Orelha", orelha, 0.62, (s * 1.13, 1.32 + s * 0.12, -1.12), rot=(8, 0, s * 13 + 5), scale=(0.27, 1.12, 0.72), **liso)
+    # o rabo enrolado, a coleira e a plaquinha
+    rabo = [(0.2 + 1.62 * math.sin(math.radians(9 * k)), 0.85 - 0.02 * k, 1.45 + 1.15 * math.cos(math.radians(11 * k))) for k in range(17)]
+    m.tube("Pelo", pelo, rabo, [0.28 - 0.005 * k for k in range(17)], segments=18, cap_rings=6)
+    m.torus("Coleira", RED, 0.86, 0.14, (0, 1.08, -0.5), rot=(-68, 0, 0), segments=40, tube_segments=14)
+    # o quepe de vigia, torto, com a estrela
+    m.cylinder("Faixa", aba, 0.36, 0.9, (-0.16, 2.44, -1.2), rot=(-8, 0, 16), segments=40, bevel=0.05)
+    m.sphere("Quepe", farda, 1.12, (-0.24, 2.78, -1.12), rot=(-8, 0, 16), scale=(1.06, 0.36, 1.04), **liso)
+    m.sphere("Aba", aba, 0.86, (-0.12, 2.3, -1.98), rot=(16, 0, 16), scale=(1.0, 0.14, 0.62), **liso)
+    m.prism("Estrela", GOLD, estrela(0.34), 0.16, pos=(-0.12, 2.62, -2.2), rot=(-14, 0, 16), plane="XY", bevel=0.04, **METAL)
+    return m
+
+
 def escudo():
     """A segurança da base: o escudo com o cadeado."""
     m = lp.Model("escudo", limit=9999, view=(0.34, 0.2, -1.25), sharp=math.radians(42))
@@ -951,23 +991,20 @@ def mood_celular():
 
 
 def mood_bravo():
-    """O cachorro bravo: a cara do caramelo, de sobrancelha fechada e dente de fora."""
-    m = lp.Model("mood_bravo", limit=9999, view=(0.16, 0.06, -1.25), sharp=math.radians(55))
-    pelo, orelha = lp.rgb(226, 142, 58), lp.rgb(122, 70, 40)
-    m.sphere("Cabeca", pelo, 2.4, (0, 0.2, 0), scale=(1.06, 1.0, 0.9), segments=56, rings=34)
+    """A raiva, de gente ou de bicho: a cara vermelha de sobrancelha fechada e dente cerrado, soltando fumaça pelos dois lados."""
+    m = lp.Model("mood_bravo", limit=9999, view=(0.16, 0.08, -1.25), sharp=math.radians(55))
+    m.sphere("Cabeca", lp.rgb(240, 38, 60), 2.5, (0, 0, 0), scale=(1.08, 1.0, 0.88), segments=56, rings=34)
     for s in (-1, 1):
-        m.sphere("Orelha", orelha, 1.25, (s * 2.35, 1.0, 0.1), rot=(0, 0, s * 24), scale=(0.55, 1.35, 0.5), segments=36, rings=22)
-        m.sphere("Olho", WHITE, 0.66, (s * 0.98, 0.62, -1.95), scale=(1.0, 1.0, 0.5), segments=30, rings=18)
-        m.sphere("Pupila", DARKER, 0.36, (s * 0.8, 0.52, -2.24), segments=24, rings=14, scale=(1, 1.1, 0.45))
-        m.capsule("Testa", DARKER, 1.5, 0.3, (s * 1.02, 1.3, -2.12), rot=(0, 0, 90 + s * 27))  # as duas descem para o meio
-        m.sphere("Focinho", WHITE, 1.0, (s * 0.62, -0.72, -2.0), scale=(1.0, 0.8, 0.75), segments=34, rings=20)
-    m.sphere("Nariz", DARKER, 0.5, (0, -0.12, -2.75), scale=(1.3, 0.85, 0.7), segments=28, rings=16)
-    m.sphere("Brilho", WHITE, 0.13, (0.2, 0.06, -3.02), segments=12, rings=8)
-    boca = lp.rounded_outline([(-1.35, -0.62), (1.35, -0.62), (1.45, 0.5), (-1.45, 0.5)], 0.45, steps=5)
-    m.slab("Boca", MOOD_DARK, boca, 0.6, pos=(0, -1.72, -2.05), plane="XY", bevel=0.08)
-    dente = [(-0.32, 0.36), (0.32, 0.36), (0.0, -0.5)]
-    for x, k, y in ((-0.98, 1.0, -1.55), (0.98, 1.0, -1.55), (-0.32, 0.62, -1.42), (0.32, 0.62, -1.42)):
-        m.prism("Dente", WHITE, [(px * k, py * k) for px, py in dente], 0.34, pos=(x, y, -2.42), plane="XY", bevel=0.05)
+        for x, y, r in ((1.95, 2.35, 0.86), (2.85, 2.9, 0.66), (2.2, 3.35, 0.6)):  # a fumaça sobe dos dois lados da cabeça
+            m.sphere("Fumaca", WHITE, r, (s * x, y, 0.5), segments=30, rings=18)
+        m.sphere("Olho", WHITE, 0.92, (s * 1.1, 0.36, -1.86), scale=(1.0, 1.0, 0.45), segments=32, rings=20)
+        m.sphere("Pupila", MOOD_DARK, 0.5, (s * 0.84, 0.18, -2.24), scale=(1, 1.1, 0.42), segments=24, rings=14)
+        m.capsule("Testa", MOOD_DARK, 1.9, 0.42, (s * 1.16, 1.22, -2.12), rot=(0, 0, 90 + s * 30))  # as duas descem para o meio
+    boca = lp.rounded_outline([(-1.72, -0.72), (1.72, -0.72), (1.72, 0.72), (-1.72, 0.72)], 0.5, steps=6)
+    m.slab("Boca", MOOD_DARK, boca, 0.5, pos=(0, -1.38, -1.98), rot=(-10, 0, 0), plane="XY", bevel=0.08)
+    for x in (-0.92, 0.0, 0.92):  # os dentes cerrados: grandes, que ele aparece pequeno
+        for y in (-1.1, -1.7):
+            m.box("Dente", WHITE, (0.8, 0.5, 0.24), (x, y, -2.2 - (y + 1.38) * 0.18), rot=(-10, 0, 0), bevel=0.1, segments=3)
     return m
 
 
@@ -1009,7 +1046,7 @@ ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "te
          "loja": loja, "vip": vip, "estilo": item_da_fuga(estilo, (0.2, 0.12, -1.25)), "festa": festa, "amigos": amigos,
          "presente": presente, "noel": item_da_fuga(noel, (0.3, 0.12, -1.2)),
          "vitrine": vitrine, "colchao": colchao, "caramelo": item_da_fuga(Bichinhos.cachorro, (0.5, 0.22, -1.25)),
-         "coxinha": coxinha,
+         "coxinha": coxinha, "vigia": vigia,
          "mood_susto": mood_susto, "mood_grito": mood_grito, "mood_celular": mood_celular, "mood_bravo": mood_bravo, "mood_suor": mood_suor,
          "mood_algema": mood_algema}
 

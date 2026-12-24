@@ -2,7 +2,8 @@
 	DeliveryCard (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	A entrega num cartão só: o ENTREGUE! no estouro de gibi, o item levado, o dinheiro contando e os prêmios em quadros na cor de cada um,
 	pulando um a um. Some sozinho em Config.UI.Delivery.Life s, ou no toque. Fica na coluna dos avisos (abaixo do objetivo e do relógio das lojas), sem cobrir a tela.
-	  DeliveryCard.Show(coluna, ordem, dados, escreverDinheiro) - dados = o "Delivered" do servidor { amount, drops, item?, rarity? }
+	  DeliveryCard.Show(coluna, ordem, dados, escreverDinheiro) - dados = o "Delivered" do servidor { amount, drops, item?, rarity?, trophy? }
+	                                                              trophy = o item que foi para a estante (Game/Trophies): a tábua embaixo do cartão
 	  DeliveryCard.HoldForOrbit()                               - primeira entrega: o cartão espera a volta de câmera acabar
 	Uma entrega nova troca o cartão da anterior (nunca empilha). A espera pela câmera veio do lote do Codex, testada por ele no Studio.
 ]]
@@ -122,9 +123,36 @@ local function addPrize(card: Instance, i: number, total: number, prize: Prize)
 	end)
 end
 
+-- o item foi para a estante: a tábua pregada no pé do cartão, com o recado escrito à mão
+local function addPlank(card: GuiObject, news: any)
+	local plank = UI.create("Frame", {
+		Name = "Shelf", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -D.Pad - 2), Size = UDim2.new(1, -D.Pad * 2 - 16, 0, D.PlankH - 6), Rotation = -0.8, BackgroundColor3 = Color3.fromHex(if news.done then "#FFC53D" else "#E0A766"),
+		Skin = false, ZIndex = 4, Parent = card,
+	}, { UI.corner(8), UI.border(C.Ink, 3) })
+	for i = 0, 1 do
+		UI.create("Frame", { Name = "Nail" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(i, 16 - 32 * i, 0.5, 0), Size = UDim2.fromOffset(9, 9), BackgroundColor3 = Color3.fromHex("#8D94A8"), Skin = false, ZIndex = 5, Parent = plank }, { UI.corner(5), UI.border(C.Ink, 1.5) })
+	end
+	local key = if news.full then "SHELF_FULL" elseif news.done then "SHELF_DONE" elseif news.better then "SHELF_BETTER" else "SHELF_NEW"
+	text(plank, "Text", UDim2.fromOffset(30, 3), UDim2.new(1, -60, 1, -6), {
+		Text = Locale.T(key, { have = news.have, all = news.all, prize = PanelKit.Money(tonumber(news.prize) or 0) }), Font = Enum.Font.PermanentMarker, TextColor3 = C.Ink, ZIndex = 5,
+	})
+	if UI.lessMotion() then
+		return
+	end
+	plank.Visible = false
+	task.delay(D.Count, function()
+		if current == card then
+			plank.Visible = true
+			UI.popIn(plank)
+			UISound.Play(if news.done then "UiBuy" else "UiTab")
+		end
+	end)
+end
+
 local function draw(host: GuiObject, order: number, data: any, money: (number) -> string)
 	local list = prizes(data.drops)
 	local amount = tonumber(data.amount) or 0
+	local news = if type(data.trophy) == "table" then data.trophy else nil
 	local card = UI.create("TextButton", {
 		Name = "Delivery",
 		LayoutOrder = order,
@@ -132,7 +160,7 @@ local function draw(host: GuiObject, order: number, data: any, money: (number) -
 		AutoButtonColor = false,
 		Selectable = false, -- no controle, não rouba a seleção de quem está jogando; some sozinho
 		Skin = false,
-		Size = UDim2.fromOffset(D.W, if #list > 0 then D.HeadH + D.Tile + D.NameH + D.Pad else D.HeadH),
+		Size = UDim2.fromOffset(D.W, (if #list > 0 then D.HeadH + D.Tile + D.NameH + D.Pad else D.HeadH) + (if news then D.PlankH else 0)),
 		Parent = host,
 	})
 	Toy.Plate(card, C.Buy, 0.72)
@@ -187,6 +215,9 @@ local function draw(host: GuiObject, order: number, data: any, money: (number) -
 	end
 	for i, prize in list do
 		addPrize(card, i, #list, prize)
+	end
+	if news then
+		addPlank(card, news)
 	end
 	UI.popIn(card)
 	UI.popIn(shout)

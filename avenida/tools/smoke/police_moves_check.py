@@ -94,7 +94,7 @@ end
 local noop = { Connect = function() return { Disconnect = function() end } end }
 local says = {}
 local rec = { FireClient = function() end, FireAllClients = function(_, kind, data)
-	if kind == "PoliceMove" and data.Move == "Say" then table.insert(says, { who = data.Model:GetAttribute("Who"), key = data.Key, at = os.clock(), model = data.Model }) end
+	if kind == "PoliceMove" and data.Move == "Mood" then table.insert(says, { kind = data.Kind, at = os.clock(), model = data.Model }) end
 end }
 Registry.Remotes = { Event = rec, Effect = rec, Alarm = rec, Notify = rec, State = rec, NotifyPlayer = function() end, NotifyAll = function() end }
 Registry.Analytics = { Log = function() end }
@@ -408,8 +408,8 @@ running = false
 r.says, r.badSays, r.tooClose = #says, {}, 0
 local lastBy = {}
 for _, s in says do
-	if Strings.pt[s.key] == nil or Strings.en[s.key] == nil or not string.find(string.upper(s.key), "POLICE_" .. string.upper(s.who) .. "_", 1, true) then table.insert(r.badSays, s.key) end
-	if lastBy[s.model] and s.at - lastBy[s.model] < P.Say.Gap - 0.3 and not string.find(s.key, "_Quit_", 1, true) then r.tooClose += 1 end -- (a de quem desiste vem na hora)
+	if Config.Mood.Icons[s.kind] == nil then table.insert(r.badSays, tostring(s.kind)) end
+	if lastBy[s.model] and s.at - lastBy[s.model] < P.MoodGap - 0.3 and s.kind ~= P.Moods.Quit then r.tooClose += 1 end -- (a de quem desiste vem na hora)
 	lastBy[s.model] = s.at
 end
 PO.Source = nil
@@ -470,7 +470,7 @@ def check(result):
     row(all((spots.get(k) or {}).get("park") and spots[k]["good"] / max(1, spots[k]["all"]) >= 0.6 for k in "2345"),
         "a viatura acha lugar livre no mapa de verdade: " + ", ".join(f"zona {k}: {s['good']} de {s['all']}" for k, s in sorted(spots.items())))
     row((r.get("says") or 0) >= 5 and not r.get("badSays") and r.get("tooClose") == 0,
-        f"as falas: {r.get('says')} ditas, todas do dono certo e nos dois idiomas (erradas: {r.get('badSays') or 'nenhuma'}), sem tagarelar ({r.get('tooClose')} coladas)")
+        f"a cara dos policiais: {r.get('says')} desenhinhos, todos conhecidos (errados: {r.get('badSays') or 'nenhum'}), com o respiro de cada um ({r.get('tooClose')} colados), nenhum texto")
     errors = [x for x in result["logs"] if x["kind"] == "MessageError" or any(t in x["text"] for t in ("[Police]", "[Chase]", "[Combat]", "[Carry]", "[Pace]"))]
     row(not errors, f"o Output fica sem erro nem aviso do jogo ({len(result['logs'])} linhas, {len(errors)} do jogo) " + "; ".join(x["text"][:200] for x in errors[:4]))
     return lines, bad

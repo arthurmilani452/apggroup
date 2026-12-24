@@ -501,7 +501,10 @@ VAULT = r"""
 part("cofre", function(o)
 	local VaultCam = require(Client.VaultCam)
 	local V = Config.VaultCam
+	local indoors = Config.Home.On
+	Config.Home.On = false -- primeiro o cofre do terreno; o do salão vem no fim
 	local plot, anchors = newPlot({ House = 2, Fence = 1, Farm = 2, Pistons = { Madeira = 1 }, Treadmill = { Tier = 1, Level = 0, Bar = 0 } })
+	Config.Home.On = indoors
 	local plotIndex = 1
 	local function tv() return playerGui:FindFirstChild("SceneVaultCam") end
 	-- longe do cofre: a TV aparece com o boneco do ladrão, some sozinha
@@ -640,7 +643,7 @@ part("povo", function(o)
 	-- (os desenhinhos que se vê agora, os textos em cima de alguém)
 	local function above()
 		local n, words = 0, 0
-		for _, home in { FX.Folder(), playerGui, stage, Workspace:FindFirstChild("Guards") or stage } do
+		for _, home in { Workspace.Terrain, FX.Folder(), playerGui, stage, Workspace:FindFirstChild("Guards") } do
 			for _, board in home:GetDescendants() do
 				if board:IsA("BillboardGui") then
 					for _, d in board:GetDescendants() do
@@ -1195,8 +1198,8 @@ def check_povo(b, row):
     row(b.get("arms", -9) > 0.8 and b.get("armsAfter", 9) < 0.5, f"povo: quem foge corre de braço para cima, e abaixa quando para ({b.get('arms')} / {b.get('armsAfter')})")
     row(0.6 < b.get("jump", 0) < 1.4 and b.get("catJump") == 0, f"povo: o cachorro pula latindo, o gato não ({b.get('jump')} / {b.get('catJump')})")
     pops = [(k, round(t, 1)) for k, t in b.get("pops") or []]
-    row([k for k, _ in pops[:5]] == ["Susto", "Bravo", "Celular", "Grito", "Susto"],
-        f"povo: o susto de quem passa, o cachorro bravo, o celular quando levam o Lendário ({b.get('rare')}) e o grito do atendente ({pops})")
+    row([k for k, _ in pops[:5]] == ["Susto", "Bravo", "Celular", "Grito", "Grito"],
+        f"povo: o susto de quem passa, o cachorro bravo, o celular quando levam o Lendário ({b.get('rare')}), o grito do atendente e o de quem corre ({pops})")
     row(b.get("two") == 1 and pops and all(y[1] - x[1] >= 6 for x, y in zip(pops, pops[1:])), f"povo: um desenhinho de cada vez na tela, com 6 s ou mais entre dois ({b.get('two')})")
     row(b.get("words") == 0, f"povo: nenhum texto em cima de quem passa, do atendente, do pasteleiro nem do cachorro ({b.get('words')})")
     row(b.get("blank") == [False, 0], f"povo: sem o ID da imagem não aparece nada ({b.get('blank')})")

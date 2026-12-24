@@ -605,6 +605,7 @@ local function deliver(player: Player, state: Carrier)
 		local payload: { [string]: any } = { amount = amount, base = math.floor(m.Amount), drops = drops, origin = origin } -- base = sem o bônus
 		if m.Kind == "loot" then
 			payload.item, payload.rarity, payload.shine = m.Item, m.Rarity, ShineRules.Of(m.Shine)
+			payload.trophy = if Registry.Trophies then Registry.Trophies.OnDelivered(player, m.Item, m.Shine) else nil -- a primeira vez vai para a estante
 		end
 		Registry.Remotes.Event:FireClient(player, "Delivered", payload)
 		if first then
