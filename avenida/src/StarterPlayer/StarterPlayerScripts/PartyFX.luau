@@ -39,7 +39,7 @@ end
 local function banner(parent: Instance, name: string)
 	local title, fade = UI.burst(parent, "PartyTitle", Locale.T("PARTY_TITLE"), 74, 0.27)
 	local by = UI.create("Frame", {
-		Name = "PartyBy", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.27, 0), Size = UDim2.fromOffset(440, 50), BackgroundColor3 = C.Action, Skin = {}, Parent = parent,
+		Name = "PartyBy", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.27, 0), Size = UDim2.fromOffset(480, 50), BackgroundColor3 = C.Action, Skin = {}, Parent = parent,
 	}, { UI.corner(16), UI.border(C.Ink, 4) })
 	UI.label({
 		Name = "Text", Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, -32, 1, -12), Text = Locale.T("PARTY_BY", { name = name }), TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 2, Parent = by,
@@ -100,7 +100,7 @@ function PartyFX.Start(playerGui: Instance, data: any)
 	if type(data) ~= "table" or type(data.Name) ~= "string" then
 		return
 	end
-	local seconds = if type(data.Seconds) == "number" and data.Seconds == data.Seconds then math.clamp(data.Seconds, 1, 120) else Config.Store.Items.Party.Seconds
+	local seconds = if type(data.Seconds) == "number" and data.Seconds == data.Seconds then math.clamp(data.Seconds, 1, 120) else Config.Store.Items.Party.Fireworks
 	serial += 1
 	local mine = serial
 	if gui then

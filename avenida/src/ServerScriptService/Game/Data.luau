@@ -67,7 +67,9 @@ local function defaultData()
 		Stats = { Robberies = 0, Invasions = 0, Loot = 0, Delivered = 0, InvasionTries = 0, FirstHeistLogged = false, FirstInvasionLogged = false, ShopsRobbed = {} },
 		SaveSeq = 0,
 		Week = { Key = "", Earned = 0 }, -- ranking: o que ganhou na semana Key (RankingRules.AddEarned zera na semana nova)
-		Store = { Style = "Classico", Owed = 0, Receipts = {} }, -- a loja de Robux: o skate escolhido, festas pagas a dar e os recibos
+		-- a loja de Robux: o skate escolhido, festas pagas a dar, os recibos, o turbo que resta (s), se o turbo do kit já entrou, a roupa e o rastro
+		-- escolhidos e o dia em que pediu para não ver mais ofertas (StoreRules)
+		Store = { Style = "Classico", Owed = 0, Receipts = {}, Turbo = 0, Kit = false, Outfit = "", Trail = "", Quiet = 0 },
 		Natal = { Day = 0, Count = 0 }, -- Natal: o dia do último presente (NatalRules.Day) e quantos já pegou
 		Missions = { Day = 0, List = {}, Kit = false }, -- as missões do dia: List = { { Kind, Goal, Have, Paid } } (Shared/MissionRules)
 		Card = { Day = 0, Stamp = 0 }, -- o cartão de 7 carimbos: o dia do último e quantos já tem

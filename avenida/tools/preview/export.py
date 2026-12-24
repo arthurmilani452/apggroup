@@ -110,6 +110,7 @@ MATERIAL_NAMES = {
     1536: "Ice", 1552: "Glacier", 1568: "Glass", 1584: "ForceField",
 }
 # Enum.NormalId: Right, Top, Back, Left, Bottom, Front
+HAND = (32, 38)  # Enum.Font LuckiestGuy (a gordinha) e PermanentMarker (o pincel): as letras das entradas, das ruas e dos outdoors (main.js FACES)
 FACES = {0: (1, 0, 0), 1: (0, 1, 0), 2: (0, 0, 1), 3: (-1, 0, 0), 4: (0, -1, 0), 5: (0, 0, -1)}
 
 
@@ -195,6 +196,9 @@ class Frame(tuple):
     alpha = 0.0
 
 
+HAND_FONTS = (37, 38)  # Enum.Font PatrickHand e PermanentMarker: a letra escrita à mão das plaquinhas da rua
+
+
 class Exporter:
     def __init__(self):
         self.parts, self.lights, self.texts = [], [], []
@@ -202,7 +206,7 @@ class Exporter:
         self.swaps = []
         self.checker = []
         self.textures, self.images = [], {}  # images: {url: nome} do Shared/AssetIds embutido no lugar
-        self.pictures = []
+        self.pictures, self.pools = [], []
         self.model = None  # caminho do Model de âncora em que o walk está
         self.door_angle = None  # Config.ShopDoors.Angle (graus), do Config embutido: as folhas da porta das lojas
         self.marks = dict(plots=[], shops={}, zones=[], spawn=None, barrier=None, arch=None)
@@ -240,7 +244,7 @@ class Exporter:
         frame.alpha = transparency
         return frame
 
-    def gui(self, gui, part_frame):
+    def gui(self, gui, part_frame, pool=False):
         props = props_of(gui)
         face = int(props["Face"].text) if "Face" in props else 5
         p, r, size = part_frame
@@ -254,16 +258,27 @@ class Exporter:
             u = (0, 0, -1) if face == 0 else (0, 0, 1)
             v = (0, 1, 0)
             w, h, d = size[2], size[1], size[0]
+        elif face == 1:  # a de cima: o X da tela corre pelo Z da peça (medido num servidor do Roblox: AbsoluteSize, tools/smoke/rua_check.py)
+            u, v = (0, 0, 1), (1, 0, 0)
+            w, h, d = size[2], size[0], size[1]
         else:
-            u = (1, 0, 0)
-            v = (0, 0, -1) if face == 1 else (0, 0, 1)
+            u, v = (1, 0, 0), (0, 0, 1)
             w, h, d = size[0], size[2], size[1]
         center = local_to_world(p, r, [n[i] * (d / 2 + 0.03) for i in range(3)])
         for lab in gui.iter("Item"):
             if lab.get("class") == "ImageLabel":
                 image = props_of(lab).get("Image")
                 url = image.find("url").text if image is not None and image.find("url") is not None else None
-                if url in self.images:
+                if url in self.images and pool:  # a poça de luz do poste (NightPool): só nas fotos de noite, por cima do asfalto
+                    look = props_of(lab)
+                    pps = num(props.get("PixelsPerStud"), 50.0)
+                    (px, py), (sx, sy) = udim2(look.get("Position"), (0, 0, 0, 0), w, h, pps), udim2(look.get("Size"), (1, 0, 1, 0), w, h, pps)
+                    ru, rv = rot(r, u), rot(r, v)
+                    at = [center[i] + (px + sx / 2 - w / 2) * ru[i] + (h / 2 - (py + sy / 2)) * rv[i] for i in range(3)]
+                    self.pools.append(dict(c=[round(x, 3) for x in at], u=[round(x, 5) for x in ru], v=[round(x, 5) for x in rv],
+                                           w=round(sx, 3), h=round(sy, 3), image=self.images[url], color=color3(look.get("ImageColor3")),
+                                           alpha=round(1 - num(look.get("ImageTransparency"), 0), 3)))
+                elif url in self.images:
                     self.pictures.append(dict(c=[round(x, 3) for x in center], u=[round(x, 5) for x in rot(r, u)],
                                               v=[round(x, 5) for x in rot(r, v)], w=round(w, 3), h=round(h, 3), image=self.images[url]))
                 continue
@@ -280,7 +295,12 @@ class Exporter:
             c = [center[i] + du * ru[i] + dv * rv[i] for i in range(3)]
             self.texts.append(dict(c=[round(x, 3) for x in c], u=[round(x, 5) for x in ru], v=[round(x, 5) for x in rv],
                                    w=round(sx, 3), h=round(sy, 3), text=text, color=color3(lp.get("TextColor3")),
-                                   key=attributes(lp).get("TextKey")))
+                                   key=attributes(lp).get("TextKey"), **({"hand": True} if num(lp.get("Font"), 0) in HAND_FONTS else {})))
+            if "Font" in lp and int(lp["Font"].text) in HAND:
+                self.texts[-1]["font"] = int(lp["Font"].text)
+            border = next((i for i in lab.findall("Item") if i.get("class") == "UIStroke"), None)
+            if border is not None:
+                self.texts[-1]["textStroke"] = color3(props_of(border).get("Color"))
 
     def closed_sign(self, item, props, here):
         """A placa FECHADA de uma loja (Workspace/Shops/<Id>/FechadoSign): vai para closed[<Id>] como o servidor a acende (a
@@ -317,6 +337,8 @@ class Exporter:
                 self.swaps[-1]["door"] = door
             if isinstance(attrs.get("NightGlow"), str):
                 self.swaps[-1]["glow"] = attrs["NightGlow"]
+                if attrs.get("NightTone") is not None:
+                    self.swaps[-1]["tone"] = attrs["NightTone"]
                 if attrs.get("NightSign") is True:
                     self.swaps[-1]["sign"] = True
             if isinstance(attrs.get("Traffic"), (int, float)):  # o semáforo (Task 32): a fase
@@ -465,6 +487,8 @@ class Exporter:
             only_block = self.model and attributes(props).get("BlockOnly") is True  # a troca pelo modelo tira (Swaps.Apply)
             if not only_block and (props.get("Enabled") is None or props["Enabled"].text != "false"):  # desligada não aparece (como no Roblox)
                 self.gui(item, frame)
+            elif attributes(props).get("NightPool") is True:
+                self.gui(item, frame, pool=True)
             return
         elif cls == "Texture" and frame is not None:
             self.texture(item, frame)
@@ -723,7 +747,7 @@ def dress(data, xmas, roofs):
         data["critters"]["hats"] = xmas["hats"]
 
 
-def lighting(root):
+def lighting(root, images=None):
     lt = next(i for i in root.findall("Item") if i.get("class") == "Lighting")
     out = {}
     for item in [lt, *lt.findall("Item")]:
@@ -735,6 +759,8 @@ def lighting(root):
                 d[key] = float(el.text)
             elif el.tag == "bool":
                 d[key] = el.text == "true"
+            elif key == "MoonTextureId" and el.find("url") is not None:
+                d["MoonImage"] = (images or {}).get(el.find("url").text)
         out[item.get("class")] = d
     return out
 
@@ -761,9 +787,9 @@ def export(place, out_path, bases=True, xmas=False):
     ex.life["fountain"], ex.life["gull"] = life_config(root)
     ex.life["sea"] = sea_config(root)
     ex.life["traffic"] = traffic_config(root)
-    data = dict(parts=ex.parts, lights=ex.lights, texts=ex.texts, lighting=lighting(root), zones=zone_lights(root), marks=ex.marks,
+    data = dict(parts=ex.parts, lights=ex.lights, texts=ex.texts, lighting=lighting(root, ex.images), zones=zone_lights(root), marks=ex.marks,
                 terrain=ground, swaps=ex.swaps, glows=ex.glows, checker=ex.checker, textures=ex.textures, bases=built["plots"] if built else None,
-                pictures=ex.pictures, life=ex.life, pedestrians=pedestrians(place), weather=weather(root),
+                pictures=ex.pictures, pools=ex.pools, life=ex.life, pedestrians=pedestrians(place), weather=weather(root),
                 critters=critters(place), closed=ex.closed, alarms=dict(shops=ex.alarms, siren=siren_config(root)),
                 sirens=ex.sirens, posts=ex.posts, robbery=dict(shops=ex.robbery, config=robbery_config(root)))
     if xmas:

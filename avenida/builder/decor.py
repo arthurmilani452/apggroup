@@ -1,6 +1,6 @@
 """
 Props reaproveitáveis do mapa (Task 20): poste, banco, árvore, palmeira, cacto, arbusto, canteiro,
-faixa de pedestre, placa e arco de zona, toldo listrado, caixa de correio (as manchas de grama agora são terreno).
+faixa de pedestre, placa, toldo listrado, caixa de correio (as manchas de grama agora são terreno).
 Fase 3, Task 19b: o arbusto, as flores, o canteiro, a cerca viva e a pedra são âncoras dos modelos do Blender
 (art/blender/Natureza.py; medidas em nature.py), sorteando o mesmo que os blocos de antes (o mapa é semeado).
 
@@ -26,6 +26,7 @@ FLOOR = TERRAIN["Top"] - 0.1  # pé dos props no chão de terreno
 OVERLAY = TERRAIN["Top"] + 0.1  # fundo das camadas finas por cima do terreno
 SIDEWALK = 0.30  # topo da calçada
 FONT_BLACK, FACE_FRONT, FACE_BACK, SIZING_PPS = 20, 5, 2, 1
+FONT_HAND, FONT_FAT = 38, 32  # Enum.Font: PermanentMarker (o pincel) e LuckiestGuy (a gordinha dos títulos da tela); as duas com todos os acentos
 
 WARM = (255, 214, 150)  # luz quente dos postes
 LEAF = [(70, 150, 60), (90, 170, 70), (55, 125, 55), (110, 180, 75)]
@@ -92,13 +93,16 @@ def light(part_, color=WARM, rng=24.0, brightness=1.2, night=False):
 # ------------------------------------------------------------------ letreiros
 
 def sign(parent, name, cx, cy, cz, sx, sy, sz, color, text, text_color, ry=0.0, key=None, back=False, mat="SmoothPlastic",
-         solid=False, shadow=None):
-    """Tábua com texto (SurfaceGui + TextLabel) na face da frente (-Z local) e, com back=True, também atrás.
-    key vira o atributo TextKey do TextLabel (a tela troca o texto pelo idioma do jogador)."""
+         solid=False, shadow=None, font=FONT_BLACK, stroke=None):
+    """Tábua com texto (SurfaceGui + TextLabel, na letra `font`) na face da frente (-Z local) e, com back=True, também atrás.
+    key vira o atributo TextKey do TextLabel (a tela troca o texto pelo idioma do jogador). stroke: a cor da borda da letra, que faz
+    ela se ler em qualquer fundo."""
     board = D(parent, name, cx, cy, cz, sx, sy, sz, color, mat, ry, solid=solid, shadow=shadow, exact=True)
     for face in (FACE_FRONT, FACE_BACK) if back else (FACE_FRONT,):
         label = Inst("TextLabel", "Text", Size=UDim2(1, 0, 1, 0), BackgroundTransparency=1.0, Text=text, TextScaled=True,
-                     Font=Token(FONT_BLACK), TextColor3=Color.rgb(*text_color), attributes={"TextKey": key} if key else {})
+                     Font=Token(font), TextColor3=Color.rgb(*text_color), attributes={"TextKey": key} if key else {})
+        if stroke:
+            label.add(Inst("UIStroke", "Stroke", Color=Color.rgb(*stroke), Thickness=4.0))
         board.add(Inst("SurfaceGui", "Gui" if face == FACE_FRONT else "GuiBack", Face=Token(face), SizingMode=Token(SIZING_PPS),
                        PixelsPerStud=24.0, LightInfluence=0.0, AutoLocalize=False, children=[label]))
     return board
@@ -106,11 +110,12 @@ def sign(parent, name, cx, cy, cz, sx, sy, sz, color, text, text_color, ry=0.0, 
 
 # ------------------------------------------------------------------ postes
 
-def street_lamp(parent, x, z, side, y0=SIDEWALK, glow=WARM, pole=(64, 66, 78), neon=None, lit=True, h=12.0):
+def street_lamp(parent, x, z, side, y0=SIDEWALK, glow=WARM, pole=(64, 66, 78), neon=None, lit=True, h=12.0, model=None):
     """Poste da calçada no lado `side` (+1/-1 em Z): base e coluna sólidas, braço e lanterna sobre a guia.
     neon = cor: na Cidade Neon a coluna é de neon e a luz tem a cor dela.
     Âncora do modelo PosteRua (desenhado com h = 12 e o braço para -Z, o de side = +1; side = -1 gira 180): Color_Iron,
-    Color_Bulb e Color_Gold repintam o ferro e a luz das variantes neon e dourada. Só a Hitbox (a coluna) colide."""
+    Color_Bulb e Color_Gold repintam o ferro e a luz da variante neon. model: o poste da zona (ruas.LAMPS), no mesmo frame e já nas
+    cores dele. Só a Hitbox (a coluna) colide."""
     m = Inst("Model", "StreetLamp")
     D(m, "Base", x, y0 + 0.5, z, 1.6, 1.0, 1.6, pole, "Metal", shadow=False)
     colors = {}
@@ -120,9 +125,9 @@ def street_lamp(parent, x, z, side, y0=SIDEWALK, glow=WARM, pole=(64, 66, 78), n
         colors = {"Iron": neon, "Bulb": neon, "Gold": (235, 235, 245)}
     else:
         C(m, "Pole", x, y0 + 1 + h / 2, z, h, 0.7, pole, "Metal")
-        if tuple(pole) != (64, 66, 78):
+        if not model and tuple(pole) != (64, 66, 78):
             colors["Iron"] = pole
-        if tuple(glow) != WARM:
+        if not model and tuple(glow) != WARM:
             colors["Bulb"] = glow
     top = y0 + 1 + h
     D(m, "Arm", x, top - 0.2, z - side * 1.6, 0.4, 0.4, 3.6, pole, "Metal")
@@ -130,7 +135,7 @@ def street_lamp(parent, x, z, side, y0=SIDEWALK, glow=WARM, pole=(64, 66, 78), n
     g = D(m, "Glow", x, top - 0.95, z - side * 3.2, 1.0, 0.2, 1.5, glow, "Neon", exact=True)
     if lit:
         light(g, glow, 30.0, 1.3, night=True)
-    anchor(m, "PosteRua", x, y0, z, ry=0 if side > 0 else 180, scale=(1 + h) / 13, colors=colors)
+    anchor(m, model or "PosteRua", x, y0, z, ry=0 if side > 0 else 180, scale=(1 + h) / 13, colors=colors)
     hitbox(m, x, y0 + (1 + h) / 2, z, 0.7, 1 + h, 0.7, round_=True)
     parent.add(m)
     return m
@@ -576,43 +581,3 @@ def awning(parent, cx, cy, cz, w, d, colors, ry=0.0, n=None, rise=1.4):
     for k in range(n):
         u = -w / 2 + sw * (k + 0.5)
         DL(parent, "AwningValance", L, u, -d / 2 - 0.1, cy - 0.35, sw, 0.7, 0.2, colors[(k + 1) % len(colors)], ry=ry, exact=True)
-
-
-# ------------------------------------------------------------------ arcos de zona
-
-# as bandeirinhas embaixo da viga dos arcos (art/blender/Placas.py, pennants: nas zonas ARCH_FLAGS) balançam (Task 24, a Vida
-# no mapa): as peças Flag_ do modelo são a peça que se mexe Flag, girando em volta da linha de onde pendem (o pé da viga, a
-# H - 2 = 15 do chão, ao longo de Z), até PENNANT_SWAY graus (o atributo Sway = "Flag:<graus>")
-ARCH_FLAGS = (2, 3, 5)
-PENNANTS = {"Flag": ((0.0, 15.0, 0.0), (0.0, 0.0, 1.0))}
-PENNANT_SWAY = 10.0
-
-
-def zone_arch(parent, n, x, text, key, pillar, beam, board, text_color, neon=None, y0=SIDEWALK, half=25.0, h=17.0):
-    """Arco "N · NOME" sobre a pista na entrada da zona n: dois pilares fora da pista, viga e placa sem colisão (a placa
-    tem texto dos dois lados). O Attachment SignPoint é o apoio da placa da zona. Âncora do modelo ArcoZona<n> (desenhado
-    com half = 26 e h = 17, nas cores de cada zona); só as 2 Hitboxes (os pilares) colidem. Nas zonas com bandeirinhas
-    (ARCH_FLAGS), elas balançam (Sway e a peça que se mexe Flag, PENNANTS: a Vida no mapa)."""
-    m = Inst("Model", f"ZoneArch{n}", attributes={"Zone": n})
-    for k in (-1, 1):
-        D(m, "Pillar", x, y0 + 0.05 + h / 2, k * half, 3.2, h, 3.2, pillar, "Concrete")
-        D(m, "PillarCap", x, y0 + h + 0.4, k * half, 4.0, 0.8, 4.0, beam, "Concrete")
-        D(m, "PillarFoot", x, y0 + 0.6, k * half, 4.0, 1.2, 4.0, beam, "Concrete")
-        if neon:
-            D(m, "PillarNeon", x - 1.65, y0 + h / 2, k * half, 0.15, h - 2, 0.5, neon, "Neon", exact=True, shadow=False)
-    D(m, "Beam", x, y0 + h - 1.0, 0, 2.6, 2.0, 2 * half - 3.2 - 0.1, beam, "Concrete")
-    y = y0 + h + 0.8 + 2.6
-    s = sign(m, "Sign", x, y, 0, 26, 5.2, 0.8, board, text, text_color, ry=90, key=key, back=True)
-    s.add(Inst("Attachment", "SignPoint", CFrame=CF(0, 4.5, 0)))
-    for k in (-1, 1):
-        D(m, "SignLeg", x, y0 + h + 0.4, k * 9, 1.0, 0.8, 1.0, beam, "Metal", exact=False)
-    if neon:
-        D(m, "SignNeon", x, y - 2.85, 0, 0.9, 0.3, 26.4, neon, "Neon", exact=True, shadow=False)
-    flags = n in ARCH_FLAGS
-    anchor(m, f"ArcoZona{n}", x, y0, 0, parts=PENNANTS if flags else None)
-    if flags:
-        m.attributes["Sway"] = f"Flag:{PENNANT_SWAY:g}"
-    for k in (-1, 1):
-        hitbox(m, x, y0 + (h + 0.05) / 2, k * half, 3.6, h + 0.05, 3.6)
-    parent.add(m)
-    return m

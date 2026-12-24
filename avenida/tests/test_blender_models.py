@@ -1,8 +1,7 @@
 """Modelos 3D do mapa feitos no Blender (avenida/art/blender): o que o out/models.json diz deles, a peça Pivot do
 lowpoly e o models_check (que confere o asset enviado num servidor do Roblox) exigindo o Pivot.
 
-Os números do models.json saem do build_all.py (python3 avenida/art/blender/build_all.py Vulcao Arvores Carros Rua
-Placas)."""
+Os números do models.json saem do build_all.py (python3 avenida/art/blender/build_all.py Vulcao Arvores Carros Rua)."""
 import json
 import math
 import os
@@ -45,6 +44,13 @@ def rows():
 # modelos de âncora ainda sem linha no models.json: hoje, os das lojinhas (a lista esvazia sozinha quando eles chegam; o
 # test_builder.py conta cada um pelo máximo do contrato)
 PENDING_MODELS = frozenset(small_shops.max_triangles()) - set(rows())
+
+
+def seen(row):
+    """Os triângulos do modelo que uma pessoa vê. O nome em letras 3D tem uma malha por idioma ("languages" no models.json, do lowpoly) e a tela
+    de cada um mostra só a do dela (WorldSigns.localizeMesh): conta a língua mais pesada."""
+    by = (row.get("languages") or {}).values()
+    return row["triangles"] - sum(by) + max(by, default=0)
 
 
 def test_map_models_stats():
@@ -182,12 +188,10 @@ def test_mountain_strips_face_out(monkeypatch):
 #   carros: props.car(s = 1), frente +Z: carroceria 4,4 x 8,6, rodas 0,2 para fora de cada lado, faróis 0,1 à frente
 #   PosteRua: decor.street_lamp(side = +1), braço para -Z (side = -1 é o mesmo modelo girado 180)
 #   PosteJardim: decor.garden_lamp(h = 7); Banco: decor.bench (o props.street_bench é ele na escala 0,88)
-#   ArcoZona1: world.build_main_arch (o arco grande com o nome do jogo); ArcoZona2 a 5: decor.zone_arch(half = 26)
 #   Placa<Loja>: a placa do nome e as duas pernas (shops.build_shop) da loja da Task 6, origem no topo do telhado embaixo
 #   do centro da placa, girada para olhar a pista (frente -Z); na loja da Task 16c tudo vezes S2 (Model3DScale da âncora)
 CAR = ((-2.4, 0.0, -4.4), (2.4, 3.6, 4.4))
 SIGN = ((-19.5, 0.078, -0.45), (19.5, 8.633, 0.45))
-ARCH = ((-2.0, 0.0, -28.0), (2.0, 23.0, 28.0))
 STREET_MODELS = {
     "CarroHatch": (CAR, 2500),
     "CarroSeda": (CAR, 2500),
@@ -200,26 +204,16 @@ STREET_MODELS = {
     "Hidrante": (((-0.4, -0.05, -0.45), (0.4, 1.7, 0.45)), 1500),
     "PontoOnibus": (((-5.325, 0.0, -1.7), (4.325, 7.275, 2.1)), 1500),
     "Banca": (((-2.8, 0.0, -2.0), (2.8, 4.1, 2.2)), 1500),
-    "ArcoZona1": (((-2.8, -0.05, -28.8), (2.8, 30.7, 28.8)), 1500),
-    "ArcoZona2": (ARCH, 1500),
-    "ArcoZona3": (ARCH, 1500),
-    "ArcoZona4": (ARCH, 1500),
-    "ArcoZona5": (ARCH, 1500),
-    "PlacaPastelaria": (SIGN, 1500),
-    "PlacaQuiosque": (SIGN, 1500),
-    "PlacaPosto": (SIGN, 1500),
-    "PlacaEletronicos": (SIGN, 1500),
-    "PlacaJoalheria": (SIGN, 1500),
 }
 STREET_SLACK = 0.15  # o tamanho e cada lado da caixa do modelo a até 15% do tamanho da versão em blocos naquele eixo
 
 
 def test_street_models_stats():
     stats = rows()
-    assert len(STREET_MODELS) == 21
+    assert len(STREET_MODELS) == 11  # (os arcos das zonas e os letreiros das lojas têm os testes deles: test_entradas e test_letreiros)
     for name, ((lo, hi), limit) in STREET_MODELS.items():
         row = stats.get(name)
-        assert row is not None, f"{name} não está no models.json (rode o build_all.py Carros Rua Placas)"
+        assert row is not None, f"{name} não está no models.json (rode o build_all.py Carros Rua)"
         assert row.get("pivot") is True, f"{name}: sem \"pivot\": true"
         assert "Pivot" in row["parts"], f"{name}: sem a peça Pivot"
         assert row["limit"] == limit, f"{name}: limite {row['limit']} (esperado {limit})"
@@ -284,14 +278,10 @@ def test_street_block_boxes_are_todays_builders():
         "PosteRua": lambda m: decor.street_lamp(m, 0, 0, 1, y0=0),
         "PosteJardim": lambda m: decor.garden_lamp(m, 0, 0, y0=0),
         "Banco": lambda m: decor.bench(m, 0, 0, 0, y0=0),
-        "Lixeira": lambda m: props.bin_(m, 0, 0, y0=0),
+        "Lixeira": lambda m: props.bin_(m, 0, 0, y0=0, s=1.0),
         "Hidrante": lambda m: props.hydrant(m, 0, 0, y0=0),
         "PontoOnibus": lambda m: props.bus_stop(m, 0, 0, 0, y0=0),
         "Banca": lambda m: props.newsstand(m, 0, 0, 0, y0=0),
-        "ArcoZona2": lambda m: decor.zone_arch(m, 2, 0, "2", "ZONE_2", (1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1), y0=0,
-                                               half=26.0),
-        "ArcoZona4": lambda m: decor.zone_arch(m, 4, 0, "4", "ZONE_4", (1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1),
-                                               neon=(1, 1, 1), y0=0, half=26.0),
     }
     state, boxes, anchors = common.RNG.getstate(), len(common.BOXES), len(common.ANCHORS)
     try:
@@ -300,10 +290,6 @@ def test_street_block_boxes_are_todays_builders():
             build(parent)
             lo, hi = _visible_box(list(_walk_inst(parent)))
             assert _flat((lo, hi)) == pytest.approx(_flat(STREET_MODELS[name][0]), abs=0.002), name
-        arch = Inst("Model", "Test")
-        world.build_main_arch(arch)
-        lo, hi = _visible_box(list(_walk_inst(arch)), origin=(world.X0 + 2, decor.FLOOR, 0))
-        assert _flat((lo, hi)) == pytest.approx(_flat(STREET_MODELS["ArcoZona1"][0]), abs=0.002)
         roof_top = shops.FLOOR_TOP + (shops.H0 + 1) * shops.SY
         for shop_id, side in shops.SIDE.items():
             shop = shops.build_shop(shop_id)
@@ -312,7 +298,7 @@ def test_street_block_boxes_are_todays_builders():
             sign_z = next(p for p in parts if p.name == "Sign").props["CFrame"].p[2]
             lo, hi = _visible_box(parts, origin=(shops.center_x(shop_id), roof_top, sign_z), turn=side < 0)
             # Task 16c: a placa em blocos é a da Task 6 inteira vezes S2 (a âncora tem Model3DScale = S2)
-            want = [v * shops.S2[shop_id] for v in _flat(STREET_MODELS["Placa" + shop_id][0])]
+            want = [v * shops.S2[shop_id] for v in _flat(SIGN)]
             assert _flat((lo, hi)) == pytest.approx(want, abs=0.002), shop_id
             roof = next(p for p in _walk_inst(shop) if p.name == "Roof")
             assert roof.props["CFrame"].p[1] + roof.props["Size"].y / 2 == pytest.approx(roof_top, abs=1e-6), shop_id
@@ -326,14 +312,6 @@ def test_street_block_boxes_are_todays_builders():
 # embaixo do texto fica 0,1 atrás da face da peça em blocos e nada do modelo fica na frente do texto.
 # (eixo da normal, face em blocos, para dentro +1/-1, faixa no outro eixo do chão, faixa em y, quanto atrás)
 TEXT_FACES = {
-    **{f"Placa{shop}": [("z", -0.45, 1, (-19.5, 19.5), (0.856, 8.633), 0.1)]
-       for shop in ("Pastelaria", "Quiosque", "Posto", "Eletronicos", "Joalheria")},
-    # o nome da zona, dos dois lados da placa (26 x 5,2 x 0,8, olhando -X e +X)
-    **{f"ArcoZona{n}": [("x", -0.4, 1, (-13, 13), (17.8, 23.0), 0.1), ("x", 0.4, -1, (-13, 13), (17.8, 23.0), 0.1)]
-       for n in range(2, 6)},
-    # o nome do jogo (56 x 8 x 1,6) e a placa da zona 1 pendurada embaixo (22 x 4,4 x 0,8), dos dois lados
-    "ArcoZona1": [("x", -0.8, 1, (-28, 28), (22.4, 30.4), 0.1), ("x", 0.8, -1, (-28, 28), (22.4, 30.4), 0.1),
-                  ("x", -0.4, 1, (-11, 11), (13.4, 17.8), 0.1), ("x", 0.4, -1, (-11, 11), (13.4, 17.8), 0.1)],
     # BANCA na frente da banca (4,6 x 0,8 x 0,12)
     "Banca": [("z", -1.36, 1, (-2.3, 2.3), (2.95, 3.75), 0.1)],
     # PONTO dos dois lados (1,7 x 1,2 x 0,12, olhando -X e +X): a placa em blocos é fina demais para 0,1 dos dois lados;
@@ -360,7 +338,7 @@ def _built_models(scripts):
 def test_sign_text_faces_sit_behind_the_block_faces():
     """Raios de fora para dentro numa grade sobre cada área de texto: o primeiro que o raio acerta no modelo é a face dele,
     a 0,1 (0,05 no PONTO) atrás da face da peça em blocos, em toda a área (nem buraco, nem nada na frente do texto)."""
-    models = _built_models(["Placas", "Rua", "Marcos"])
+    models = _built_models(["Rua", "Marcos"])
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
 
@@ -2431,3 +2409,136 @@ def test_wall_detail_models_are_rounded():
             if n:
                 sharp.append((name, g["label"], n))
     assert sharp == [], f"quinas vivas: {sharp}"
+
+
+# ---------------------------------------------------------------- a casa por dentro: os cenários 3 e 4 e as peças do cofre
+
+HOME_ROOMS = {"CasaDentro3": "sobrado", "CasaDentro4": "mansao"}
+HOME_ROOM_TRIS = 20000  # o salão inteiro com o mundo do lado de fora: só um aparece por vez, e só para quem está dentro
+HOME_ROOM_PARTS = 125
+HOME_PIECES = {"PedestalTrofeu": 700, "PilhaGrana1": 500, "PilhaGrana2": 500, "PilhaGrana3": 500}
+HOME_LAYOUT = os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "HomeLayout.luau")
+HOME_LAMPS = 8  # as peças Luz_ viram lâmpadas de verdade na tela
+# o lugar da máquina de dinheiro (Maquina1 a Maquina15, em X 18,2 e Z -23,5, escala 0,76): livre do piso até 14 de altura. A maior vai até
+# X 25,2; daí até a parede, só o relevo dela
+HOME_MACHINE = (10.5, 25.1, 0.3, 13.9, -31.0, -16.0)
+
+
+def _home_layout():
+    """O que o HomeLayout.luau reserva: as faixas Clear, os pedestais, a estante, o cofre e as pilhas (x0, x1, z0, z1)."""
+    source = open(HOME_LAYOUT, encoding="utf-8").read()
+    num = r"(-?[\d.]+)"
+    clear = re.search(r"\tClear = \{(.*?)\n\t\}", source, re.S).group(1)
+    strips = [tuple(map(float, row)) for row in re.findall(rf"X0 = {num}, X1 = {num}, Z0 = {num}, Z1 = {num}", clear)]
+    heroes = [tuple(map(float, row)) for row in re.findall(rf"\{{ {num}, {num} \}}", re.search(r"Heroes = (.*)", source).group(1))]
+    piles = [tuple(map(float, row)) for row in re.findall(rf"\{{ {num}, {num} \}}", re.search(r"Piles = (.*?), --|Piles = (.*)", source).group(0))]
+    top = float(re.search(r"Heroes = \{ Top = ([\d.]+)", source).group(1))
+    vault = tuple(map(float, re.search(rf"Vault = \{{ X = {num}, Z = {num}, Scale = {num}", source).groups()))
+    shelf = tuple(map(float, re.search(rf"Shelf = \{{ X = {num}, Z = {num}", source).groups()))
+    assert len(strips) >= 3 and len(heroes) == 3 and len(piles) == 4, (strips, heroes, piles)
+    return dict(clear=strips, heroes=heroes, piles=piles, top=top, vault=vault, shelf=shelf)
+
+
+def _cut_by_box(poly, box):
+    """O pedaço do polígono dentro da caixa (x0, x1, y0, y1, z0, z1): vazio quando ele não entra nela."""
+    for axis in range(3):
+        for side, limit in ((1, box[2 * axis]), (-1, box[2 * axis + 1])):
+            out = []
+            for k, b in enumerate(poly):
+                a = poly[k - 1]
+                da, db = side * (a[axis] - limit), side * (b[axis] - limit)
+                if (da > 0) != (db > 0):
+                    t = da / (da - db)
+                    out.append(tuple(a[i] + (b[i] - a[i]) * t for i in range(3)))
+                if db > 0:
+                    out.append(b)
+            poly = out
+            if not poly:
+                return poly
+    return poly
+
+
+@pytest.fixture(scope="module")
+def home_rooms():
+    """Os dois salões montados de novo pelo CasaDentroB.py: nome -> [(rótulos do grupo, polígono)]."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import CasaDentroB
+
+    out = {}
+    for name, build in HOME_ROOMS.items():
+        model = getattr(CasaDentroB, build)()
+        assert model.name == name
+        out[name] = [(g["label"], [tuple(v.co) for v in face.verts]) for g in model.groups.values() if not g.get("exact") for face in g["bm"].faces]
+    return out
+
+
+def test_home_room_models_stats():
+    """models.json: CasaDentro3 e CasaDentro4 (CasaDentroB.py), com a Pivot, até 20 mil triângulos com o mundo de fora, poucas peças, até 8
+    lâmpadas, a parede da porta em peças Frente_ e o que se mexe com o ponto e o eixo do giro."""
+    stats = rows()
+    for name in HOME_ROOMS:
+        row = stats.get(name)
+        assert row is not None, f"{name} não está no models.json (rode o build_all.py CasaDentroB)"
+        assert row.get("script") == "CasaDentroB.py" and row.get("pivot") is True and "Pivot" in row["parts"], name
+        assert row["limit"] == HOME_ROOM_TRIS and row["triangles"] <= HOME_ROOM_TRIS, (name, row["limit"], row["triangles"])
+        assert len(row["parts"]) <= HOME_ROOM_PARTS, f"{name}: {len(row['parts'])} peças"
+        lamps = {p.rsplit("_", 2)[0] for p in row["parts"] if p.startswith("Luz_")}
+        assert 4 <= len(lamps) <= HOME_LAMPS, (name, sorted(lamps))
+        assert any(p.startswith("Frente_") for p in row["parts"]), f"{name}: a parede da porta tem de sumir (Frente_)"
+        moving = {p.split("_")[0] + "_" + p.split("_")[1] for p in row["parts"] if p.startswith(("Gira", "Balanca"))}
+        assert len(moving) >= 3 and moving <= set(row["spin_axes"]), (name, sorted(moving), sorted(row["spin_axes"]))
+        assert row["min"][2] < -90 and row["max"][1] > 40, f"{name}: sem o mundo do lado de fora ({row['min']}, {row['max']})"
+
+
+def test_home_pieces_stats():
+    """models.json: o pedestal com o tampo na altura do HomeLayout.Heroes, a redoma (Vidro) e o aro (Neon), e as três pilhas, cada uma maior."""
+    stats, layout = rows(), _home_layout()
+    for name, limit in HOME_PIECES.items():
+        row = stats.get(name)
+        assert row is not None, f"{name} não está no models.json (rode o build_all.py CasaDentroB)"
+        assert row.get("script") == "CasaDentroB.py" and row.get("pivot") is True and "Pivot" in row["parts"], name
+        assert row["limit"] == limit and row["triangles"] <= limit, (name, row["limit"], row["triangles"])
+        assert -0.1 <= row["min"][1] <= 0.05, f"{name}: o pé em y = {row['min'][1]}"
+    parts = stats["PedestalTrofeu"]["parts"]
+    assert any(p.startswith("Vidro") for p in parts) and any(p.endswith("_Neon") for p in parts), parts
+    assert stats["PedestalTrofeu"]["max"][1] > layout["top"] + 2.5, "a redoma tem de cobrir o troféu"
+    volumes = [math.prod(stats[f"PilhaGrana{k}"]["size"]) for k in (1, 2, 3)]
+    assert volumes[0] < volumes[1] < volumes[2], volumes
+
+
+def test_home_rooms_leave_the_way_free(home_rooms):
+    """Nenhuma face do cenário nas faixas Clear (acima do palco), em cima dos pedestais, na frente da estante, em volta do cofre, nas pilhas nem no
+    lugar da máquina de dinheiro."""
+    layout = _home_layout()
+    boxes = {}
+    for k, (x0, x1, z0, z1) in enumerate(layout["clear"]):
+        # do palco para trás, a faixa começa no tampo dele; o último palmo antes da porta é o batente dela
+        for a, b, low in ((max(z0, -31.6), min(z1, -1.2), 0.3), (z0, min(z1, -31.6), 1.0)):
+            if a < b:
+                boxes[f"Clear{k + 1} a partir de {low}"] = (x0, x1, low, 9.5, a, b)
+    for k, (x, z) in enumerate(layout["heroes"]):
+        boxes[f"pedestal {k + 1}"] = (x - 1.6, x + 1.6, 0.3, 8.0, z - 1.6, z + 1.6)
+    for k, (x, z) in enumerate(layout["piles"]):
+        boxes[f"pilha {k + 1}"] = (x - 1.3, x + 1.3, 1.0, 4.0, z - 1.3, z + 1.3)
+    x, z, scale = layout["vault"]
+    boxes["cofre"] = (x - 1.6 * scale, x + 1.6 * scale, 1.0, 0.8 + 3 * scale, z - 1.2 * scale, z + 1.2 * scale)
+    x, z = layout["shelf"]
+    boxes["estante"] = (x - 0.9, x + 1.5, 0.3, 11.9, z - 4.9, z + 4.9)
+    boxes["maquina"] = HOME_MACHINE
+    bad = {}
+    for name, faces in home_rooms.items():
+        for label, poly in faces:
+            for where, box in boxes.items():
+                if _cut_by_box(poly, box):
+                    bad.setdefault((name, where), set()).add(label)
+    assert bad == {}, bad
+
+
+def test_home_rooms_door_wall_disappears(home_rooms):
+    """A parede da porta inteira (as faces de pé rentes a z = 0) está em peças Frente_: a tela some com ela quando a câmera recua."""
+    for name, faces in home_rooms.items():
+        stuck = {label for label, poly in faces if not label.startswith("Frente")
+                 and all(z > -0.6 and abs(x) < 25 and 0.5 < y < 19 and z < 1.5 for x, y, z in poly)}
+        assert stuck == set(), f"{name}: na parede da porta sem Frente_: {sorted(stuck)}"
+        assert any(label.startswith("Frente") for label, _ in faces), name

@@ -8,8 +8,8 @@
 	(só a peça Pivot): o PlotBuilder monta a casa como no jogo com o modelo (a estrutura quase invisível, sem enfeites em
 	blocos, as luzes da planta) e o JSON ganha swaps = [{ name, model, pos, yaw, scale, colors, alphas }] no frame da casa
 	(o mesmo formato das âncoras do export.py): a prévia põe o FBX ali. Task 27: o mesmo para os outros modelos que o
-	PlotBuilder troca na hora (Cerca1..3, Farm, PlacaDono, Esteira1..15, Maquina1..15, Porta e as travas), cada um no frame em que o PlotBuilder o
-	pôs (o pivô do clone); a moldura da placa do dono leva Color_Neon na cor do terreno, a tela do alambrado o alpha da tela, a porta a cor da casa e
+	PlotBuilder troca na hora (Cerca1..3, Farm, Esteira1..15, Maquina1..15, Porta e as travas), cada um no frame em que o PlotBuilder o
+	pôs (o pivô do clone); a tela do alambrado o alpha da tela, a porta a cor da casa e
 	o portão de um terreno sendo invadido o alpha do portão aberto. As travas saem na ordem das vagas (slot), e as de um terreno sendo invadido com o
 	movimento de recolhidas e a porta de escancarada (moves, o que o DoorFX faz na tela).
 
@@ -69,11 +69,14 @@ assert(sources.PlotBuilder, "o lugar não tem o PlotBuilder")
 local models = roblox.Instance.new("Folder")
 models.Name = "Models3D"
 local fbx = if sources.HouseLayout then args[3] else nil -- lugar antigo (sem a planta das casas): só os blocos
-local RUNTIME = { "Casa1", "Casa2", "Casa3", "Casa4", "Cerca1", "Cerca2", "Cerca3", "Farm", "PlacaDono", "Esteira",
+local RUNTIME = { "Casa1", "Casa2", "Casa3", "Casa4", "Cerca1", "Cerca2", "Cerca3", "Farm", "Esteira",
 	"Porta", "TravaFerro", "TravaAco", "TravaBlindado", "TravaVazia" }
 for n = 1, 15 do
 	table.insert(RUNTIME, "Esteira" .. n) -- a esteira de cada nível (Shared/TreadmillLook)
 	table.insert(RUNTIME, "Maquina" .. n) -- a máquina de dinheiro de cada nível (Shared/MintLook)
+end
+for _, name in { "ArvoreFlorida", "Banco", "BoiaPato", "CadeiraPraia", "Flores", "FonteNobre", "GuardaSol", "TopiariaBola", "TufoFlores", "Vaso" } do
+	table.insert(RUNTIME, name) -- o cantinho do quintal, com a máquina dentro de casa (Config.PlotLook.Corner)
 end
 for _, name in RUNTIME do
 	if fbx and fs.isFile(fbx .. "/" .. name .. ".fbx") then
@@ -236,13 +239,17 @@ for _, plot in plots:GetChildren() do
 			for _, child in mint and mint:GetChildren() or {} do
 				if child:GetAttribute("Stage") ~= nil then
 					swap(child.Name, child, "Mint/" .. child.Name, {}, {})
+					swaps[#swaps].scale = mint:GetAttribute("Scale") or 1
 				end
 			end
-			local sign = built:FindFirstChild("NameSign")
-			local placa = sign and sign:FindFirstChild("PlacaDono")
-			if placa then
-				local rgb = Config.PlotLook.Colors[index]
-				swap("PlacaDono", placa, "NameSign/PlacaDono", { Neon = ("%02X%02X%02X"):format(rgb[1], rgb[2], rgb[3]) }, {})
+			local corner, thing = built:FindFirstChild("Corner"), 0
+			for _, child in corner and corner:GetChildren() or {} do
+				if child:IsA("Model") then
+					thing += 1
+					local row = Config.PlotLook.Corner
+					swap(child.Name, child, "Corner/" .. thing, {}, row.Clear)
+					swaps[#swaps].scale = row.Houses[data.House].Items[thing][5]
+				end
 			end
 			-- a porta da casa e as travas (os pistões): aberta, como o DoorFX deixa na tela
 			local porta = built:FindFirstChild("Porta")

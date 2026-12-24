@@ -2,8 +2,9 @@
 Ícones das telas: as cinco linhas do painel MINHA BASE (casa, cercado, farm, esteira e folego), o passo da esteira (tenis), os botões do canto (celular,
 ajustes e opiniao), o Museu do Sol na lista de golpes (museu) e os itens da fuga (fumaca, casca_banana e skate: os próprios
 modelos do mapa, do blender/Fuga.py, arredondados só na foto), as cinco lojinhas (a fachada e o marco do mapa, do
-blender/Lojinhas.py), o Natal (presente e noel: a caixa e a cabeça do Ladrão Noel do blender/Natal.py) e as missões do dia (vitrine, colchao, caramelo e
-coxinha: o pastel gigante e o vira-lata são os do mapa). Os outros são modelos 3D próprios, renderizados no Blender (Cycles, CPU) com
+blender/Lojinhas.py), o Natal (presente e noel: a caixa e a cabeça do Ladrão Noel do blender/Natal.py), o carro-forte (carro_forte) e as missões do
+dia (vitrine, colchao, caramelo e coxinha: o pastel gigante e o vira-lata são os do mapa). Os outros são modelos 3D próprios, renderizados no Blender
+(Cycles, CPU) com
 fundo transparente e o contorno escuro dos outros ícones do jogo. São só imagem: não viram modelo do mapa. Saída:
 avenida/art/icons/<nome>.png, 512 × 512.
 
@@ -21,6 +22,7 @@ import bpy  # noqa: E402
 import bmesh  # noqa: E402  (depois do bpy)
 import lowpoly as lp  # noqa: E402
 import Bichinhos  # noqa: E402  (depois do bpy)
+import CarroForte  # noqa: E402
 import Fuga  # noqa: E402
 import Itens  # noqa: E402
 import Lojinhas  # noqa: E402
@@ -629,6 +631,62 @@ def caminhao():
     return m
 
 
+def danca():
+    """A roda de dancinhas: o ladrão apontando para o alto, um braço na cintura, com a nota de música do lado."""
+    m = lp.Model("danca", limit=9999, view=(0.22, 0.14, -1.25), sharp=math.radians(45))
+    pele, calca = lp.rgb(255, 204, 158), lp.rgb(52, 70, 170)
+    # as pernas abertas, uma dobrada, e os tênis
+    for pts, pe, giro in (([(0.5, -0.75), (1.55, -1.55), (1.2, -2.85)], (1.42, -3.12), 0), ([(-0.45, -0.75), (-1.2, -1.75), (-2.05, -2.7)], (-2.3, -2.98), 14)):
+        m.tube("Perna", calca, [(x, y, 0.05) for x, y in pts], 0.52, segments=16, cap_rings=4)
+        m.sphere("Tenis", WHITE, 0.62, (pe[0], pe[1], -0.22), rot=(0, 0, giro), scale=(1.25, 0.68, 1.15), segments=24, rings=16)
+    # a camisa listrada e os braços: um para o alto, o outro na cintura
+    m.box("Camisa", ROSA, (2.0, 2.2, 1.15), (0.02, 0.15, 0), rot=(0, 0, 7), bevel=0.42, segments=5)
+    m.box("Listra", WHITE, (2.06, 0.42, 1.2), (0.0, 0.2, 0), rot=(0, 0, 7), bevel=0.14, segments=3)
+    m.tube("Braco", ROSA, [(-0.8, 0.85, 0), (-1.6, 1.65, 0)], 0.46, segments=16, cap_rings=4)
+    m.tube("Braco", pele, [(-1.6, 1.65, 0), (-2.55, 2.75, 0)], 0.4, segments=16, cap_rings=4)
+    m.sphere("Mao", pele, 0.56, (-2.75, 2.98, 0), segments=20, rings=14)
+    m.tube("Braco", ROSA, [(0.85, 0.8, 0), (1.95, 0.35, 0)], 0.46, segments=16, cap_rings=4)
+    m.tube("Braco", pele, [(1.95, 0.35, 0), (1.15, -0.55, -0.35)], 0.4, segments=16, cap_rings=4)
+    # a cabeça tombada para o braço que aponta, com o gorro e a máscara
+    m.sphere("Cabeca", pele, 1.12, (0.12, 2.1, 0), segments=32, rings=22)
+    m.dome("Gorro", DARKER, 1.2, 1.12, (0.16, 2.42, 0.02), rot=(-8, 0, 9), segments=32, rings=9)
+    m.torus("Dobra", DARK, 1.08, 0.24, (0.15, 2.45, 0.02), rot=(-8, 0, 9), segments=32, tube_segments=12)
+    m.box("Mascara", DARKER, (1.9, 0.56, 0.5), (0.08, 1.98, -0.82), rot=(0, 0, 7), bevel=0.2, segments=4)
+    for x in (-0.42, 0.42):
+        m.sphere("Olho", WHITE, 0.23, (0.08 + x, 1.98 + x * 0.12, -1.08), segments=16, rings=12)
+    # a nota de música
+    m.sphere("Nota", GOLD, 0.66, (2.75, 1.45, -0.1), rot=(0, 0, -20), scale=(1.15, 0.85, 0.9), segments=24, rings=16)
+    m.tube("Nota", GOLD, [(2.12, 1.55, -0.1), (2.12, 3.35, -0.1)], 0.2, segments=12)
+    m.prism("Nota", GOLD, [(2.3, 3.5), (1.95, 3.5), (1.05, 2.75), (1.05, 2.1), (1.95, 2.75), (2.3, 2.75)], 0.42, pos=(0, 0, -0.1), plane="XY", bevel=0.1)
+    return m
+
+
+def carro_forte():
+    """O reloginho do carro-forte: só a cara de buldogue dele (blender/CarroForte.py), que é o que se lê pequeno."""
+    m = CarroForte.build((0,))
+    for key in [k for k, g in m.groups.items() if g["labels"] <= {"Bandeira", "Roxo", "Curativo", "Galo", "Cao", "CaoCabeca", "Santo"}]:
+        del m.groups[key]
+    plain = m.realize
+
+    def front():
+        objects = plain()
+        for o in objects:
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            behind = []
+            for f in bm.faces:
+                c = o.matrix_world @ f.calc_center_median()
+                y, z = c.z, -c.y  # como no jogo: y para cima, a frente no -Z
+                if z > -2.9 or y > 4.95 or (y > 3.8 and z > -4.95):
+                    behind.append(f)
+            bmesh.ops.delete(bm, geom=behind, context="FACES")
+            bm.to_mesh(o.data)
+            bm.free()
+        return [o for o in objects if o.data.polygons]
+    m.realize = front
+    return m
+
+
 def som():
     """Som de fundo: o alto-falante com as ondas."""
     m = lp.Model("som", limit=9999, view=(0.3, 0.2, -1.25), sharp=math.radians(42))
@@ -677,6 +735,32 @@ def calma():
     for x, y, t in ((0.75, 0.55, 0.62), (2.1, 1.95, 0.86)):  # o Z Z do sono
         z = [(-t, t), (t, t), (t, t * 0.62), (-t * 0.35, -t * 0.62), (t, -t * 0.62), (t, -t), (-t, -t), (-t, -t * 0.62), (t * 0.35, t * 0.62), (-t, t * 0.62)]
         m.prism("Zz", WHITE, [(-px + x, py + y) for px, py in z][::-1], 0.5, pos=(0, 0, -0.2), rot=(0, 0, 10), plane="XY", bevel=0.05)
+    return m
+
+
+def clima():
+    """O clima maluco: a nuvem doida, com um olho maior que o outro, a língua de fora e o raio saindo por baixo."""
+    m = lp.Model("clima", limit=9999, view=(0.18, 0.1, -1.25), sharp=math.radians(50))
+    nuvem, sombra, boca = lp.rgb(236, 243, 255), lp.rgb(150, 176, 236), lp.rgb(112, 30, 66)
+    for x, y, r in ((-2.15, 0.0, 1.35), (-0.95, 1.05, 1.62), (0.95, 1.3, 1.75), (2.35, 0.2, 1.4), (0.1, -0.15, 1.75)):
+        m.sphere("Nuvem", nuvem, r, (x, y, 0), scale=(1, 1, 0.82), segments=44, rings=28)
+    for x, r in ((-2.0, 1.12), (-0.5, 1.2), (1.05, 1.24), (2.3, 1.1)):  # a barriga, mais escura
+        m.sphere("Sombra", sombra, r, (x, -0.62, 0.12), scale=(1, 0.8, 0.86), segments=36, rings=22)
+    for x, y, r, dx, dy in ((-0.85, 0.72, 0.98, 0.2, 0.16), (1.2, 0.98, 0.68, -0.14, -0.14)):  # cada olho para um lado
+        m.sphere("Aro", DARK, r + 0.13, (x, y, -1.42), scale=(1, 1.06, 0.34), segments=40, rings=22)
+        m.sphere("Olho", WHITE, r, (x, y, -1.52), scale=(1, 1.06, 0.46), segments=36, rings=22)
+        m.sphere("Pupila", DARKER, r * 0.44, (x + dx, y + dy, -1.52 - r * 0.38), scale=(1, 1.05, 0.5), segments=26, rings=16)
+        m.sphere("Brilho", WHITE, r * 0.15, (x + dx - r * 0.16, y + dy + r * 0.18, -1.54 - r * 0.58), segments=14, rings=8)
+    # o sorriso torto e a língua
+    borda = [(1.05 * math.cos(t), -0.78 * abs(math.sin(t))) for t in (math.pi * k / 20 for k in range(21))]
+    m.prism("Boca", boca, borda, 0.5, pos=(0.35, -0.5, -1.4), rot=(0, 0, 9), plane="XY", bevel=0.08)
+    m.capsule("Lingua", ROSA, 0.62, 0.42, (0.6, -1.36, -1.62), rot=(-8, 0, 12))
+    # o raio
+    raio = [(0.35, 0.0), (1.5, 0.0), (0.75, -1.25), (1.6, -1.25), (-0.55, -3.7), (0.02, -1.95), (-0.95, -1.95)]
+    m.prism("Raio", lp.rgb(255, 212, 40), [(1.25 * x, 1.05 * y) for x, y in raio][::-1], 0.8, pos=(-1.35, -1.15, -0.35), plane="XY", bevel=0.13)
+    # uma nota caindo do outro lado
+    m.box("Nota", BILL, (1.75, 0.95, 0.16), (2.15, -2.35, -0.5), rot=(0, -14, -24), bevel=0.06, segments=2)
+    m.cylinder("Nota", lp.rgb(214, 255, 214), 0.22, 0.3, (2.15, -2.35, -0.55), rot=(0, -14, -24), axis="Z", segments=20)
     return m
 
 
@@ -814,7 +898,7 @@ ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "te
          "casca_banana": item_da_fuga(Fuga.casca_banana, (0.5, 0.75, -1.2)), "skate": item_da_fuga(Fuga.skate, (1.25, 0.85, -0.75)),
          "padaria": lojinha("Padaria", lp.rgb(240, 150, 70), WOOD_DARK, 1.75), "sorveteria": lojinha("Sorveteria", lp.rgb(255, 170, 190), lp.rgb(20, 150, 150), 1.55), "brinquedos": lojinha("Brinquedos", lp.rgb(90, 160, 245), RED, 1.6),
          "arcade": lojinha("Arcade", lp.rgb(110, 70, 215), DARKER, 1.7), "relojoaria": lojinha("Relojoaria", lp.rgb(50, 110, 92), DARKER, 1.65, {"Ponteiro": 60, "PonteiroMin": -60}),
-         "cofre": cofre, "escudo": escudo, "sirene": sirene, "caminhao": caminhao, "som": som, "setas": setas, "imagem": imagem, "calma": calma,
+         "cofre": cofre, "escudo": escudo, "sirene": sirene, "caminhao": caminhao, "carro_forte": item_da_fuga(carro_forte, (0.2, 0.18, -1.25)), "som": som, "danca": danca, "clima": clima, "setas": setas, "imagem": imagem, "calma": calma,
          "cara_1": cara(1), "cara_2": cara(2), "cara_3": cara(3), "cara_4": cara(4),
          "loja": loja, "vip": vip, "estilo": item_da_fuga(estilo, (0.2, 0.12, -1.25)), "festa": festa, "amigos": amigos,
          "presente": presente, "noel": item_da_fuga(noel, (0.3, 0.12, -1.2)),

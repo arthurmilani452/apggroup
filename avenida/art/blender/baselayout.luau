@@ -7,8 +7,8 @@
 	  lune run avenida/art/blender/baselayout.luau <raiz do repositório> <saída.json>
 
 	JSON: plot (width, depth), anchors (nome -> { x, y, z } no frame do terreno), look (Wall, Sink, FloorTop, GateWidth,
-	FenceHeight, Fence, Machine, FarmMachines, FarmSpacing, OwnerSign, Treadmill, Colors, Lamp, WallModelAlpha), fences =
-	[{ level, blocks (Built.Fence), gate (Built.Gate e as filhas) }] no frame do terreno, machine/sign/treadmill = { frame
+	FenceHeight, Fence, Machine, FarmMachines, FarmSpacing, Treadmill, Colors, Lamp, WallModelAlpha), fences =
+	[{ level, blocks (Built.Fence), gate (Built.Gate e as filhas) }] no frame do terreno, machine/treadmill = { frame
 	(o ponto do frame no terreno), blocks } e treadmill.signPoint. Cada peça: { name, class, shape, pos, rot (9, por linhas),
 	size, color, material, alpha, solid, parent }. As cores saem sem a variação de brilho por peça (Jitter = 0).
 ]]
@@ -116,10 +116,9 @@ for level = 1, 3 do
 end
 
 local built = Shim.Build(builder, plot, 1, { House = 1, Fence = 0, Farm = 1, Pistons = {} })
-local farm, sign = anchors.Farm, anchors.Sign
+local farm = anchors.Farm
 local tread = anchors.Treadmill or { Look.Treadmill.At[1], 0, Look.Treadmill.At[2] }
 local machineAt = { farm[1], 0, farm[3] }
-local signAt = { sign[1], 0, round(sign[3] - Look.OwnerSign.Back) }
 local treadAt = { tread[1], 0, tread[3] }
 local function frameOf(at: { number }): any
 	return roblox.CFrame.new(at[1], at[2], at[3])
@@ -140,7 +139,6 @@ local out = {
 		Machine = Look.Machine,
 		FarmMachines = Look.FarmMachines,
 		FarmSpacing = Look.FarmSpacing,
-		OwnerSign = Look.OwnerSign,
 		Treadmill = Look.Treadmill,
 		Colors = Look.Colors,
 		Lamp = Look.Lamp,
@@ -149,7 +147,6 @@ local out = {
 	},
 	fences = fences,
 	machine = { frame = machineAt, blocks = rows(built:FindFirstChild("FarmMachine1"), frameOf(machineAt)) },
-	sign = { frame = signAt, blocks = rows(built:FindFirstChild("NameSign"), frameOf(signAt)) },
 	treadmill = {
 		frame = treadAt,
 		blocks = rows(built:FindFirstChild("Treadmill"), frameOf(treadAt)),
@@ -158,4 +155,4 @@ local out = {
 }
 built:Destroy()
 fs.writeFile(args[2], serde.encode("json", out))
-print(("%s: %d cercas, %d peças da máquina, %d da placa, %d da esteira"):format(args[2], #fences, #out.machine.blocks, #out.sign.blocks, #out.treadmill.blocks))
+print(("%s: %d cercas, %d peças da máquina, %d da esteira"):format(args[2], #fences, #out.machine.blocks, #out.treadmill.blocks))

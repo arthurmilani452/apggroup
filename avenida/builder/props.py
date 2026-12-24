@@ -36,14 +36,15 @@ import street
 import structures
 import trampolines
 from common import CF, CYL, RNG, vary
-from decor import (FACE_BACK, FACE_FRONT, FLOOR, FONT_BLACK, OVERLAY, SIDEWALK, SIZING_PPS, B, C, D, DL, Wg, awning, flower_tuft, frame,
+from decor import (FACE_BACK, FACE_FRONT, FLOOR, FONT_FAT, FONT_HAND, OVERLAY, SIDEWALK, SIZING_PPS, B, C, D, DL, Wg, awning, flower_tuft, frame,
                    light, rod, sign)
 from rbxlx import Color, Inst, Token, UDim2
 from swap import anchor, hitbox, hitboxes
 
 CAR_MODELS = ("CarroHatch", "CarroSeda", "CarroPicape")
 # a caixa no chão (largura, comprimento; studs, escala 1) dos modelos de CAR_MODELS, a maior dos três (models.json; o
-# test_rua_detalhe confere): o modelo passa um pouco da carroceria em blocos (a Hitbox). E a escala de sempre do carro parado
+# test_rua_detalhe confere): o modelo passa um pouco da carroceria em blocos (a Hitbox). E a escala com que o mapa sorteia e reserva o
+# lugar de cada carro parado (a do jogo é a carros.SCALE)
 CAR_DRAWN = (4.54, 9.22)
 CAR_SCALE = 1.15
 CAR_COLORS = [(220, 55, 50), (40, 120, 220), (255, 200, 61), (250, 250, 250), (46, 190, 180), (255, 140, 50),
@@ -88,14 +89,16 @@ def structure_anchor(m, parent, name, x, y0, z, ry=0.0, scale=1.0, colors=None, 
 
 # ------------------------------------------------------------------ carros e barcos
 
-def car(parent, x, z, ry, color=None, y0=FLOOR, s=CAR_SCALE, rusty=False, neon=False):
+def car(parent, x, z, ry, color=None, y0=FLOOR, s=CAR_SCALE, rusty=False, neon=False, model=None):
     """Carro parado de brinquedo (frente para +Z local): carroceria, cabine, faixa de vidro em volta da cabine, 4 rodas,
     farol e lanterna. rusty=True: carcaça enferrujada sem vidro (o Deserto).
     Âncora do modelo CarroVelho (rusty) ou CarroHatch, CarroSeda ou CarroPicape (sorteio do RNG), desenhados em s = 1 (a escala
-    da âncora é o s); Color_Body repinta a carroceria na cor do carro. Só a Hitbox (a caixa da carroceria) colide."""
+    da âncora é o s); Color_Body repinta a carroceria na cor do carro. Só a Hitbox (a caixa da carroceria) colide. No fim do mapa o
+    carros.grow refaz cada um no tamanho do boneco, com o `spec` guardado aqui (e o modelo já sorteado)."""
     color = color or RNG.choice(CAR_COLORS)
-    model = "CarroVelho" if rusty else RNG.choice(CAR_MODELS)
+    model = model or ("CarroVelho" if rusty else RNG.choice(CAR_MODELS))
     m = Inst("Model", "ParkedCar")
+    m.spec = dict(x=x, z=z, ry=ry, color=color, y0=y0, rusty=rusty, neon=neon, model=model)
     L = frame(x, z, ry)
     body = (150, 85, 55) if rusty else color
     mat = "CorrodedMetal" if rusty else "SmoothPlastic"
@@ -225,13 +228,18 @@ def pier(parent, x, z, ry, y0=FLOOR):
 
 # ------------------------------------------------------------------ calçada
 
-def bin_(parent, x, z, y0=SIDEWALK, color=(60, 140, 90)):
-    """Lixeira redonda com tampa: âncora do modelo Lixeira (Color_Bin = a cor da zona); só a Hitbox (cilindro) colide."""
+# A lixeira no tamanho do boneco (5,3 de altura; o dono: "a lixeira ... está muito pequena"): a comum fica com 3 studs de altura e a de se
+# esconder com 3,9 por 2,9 de largura, para dar para acreditar que cabe alguém. BIN_R = o raio do modelo na escala 1 (models.json)
+BIN_SCALE, BIN_HIDE, BIN_R = 1.7, 2.2, 0.66
+
+
+def bin_(parent, x, z, y0=SIDEWALK, color=(60, 140, 90), s=BIN_SCALE):
+    """Lixeira redonda com tampa, na escala s: âncora do modelo Lixeira (Color_Bin = a cor da zona); só a Hitbox (cilindro) colide."""
     m = Inst("Model", "Bin")
-    C(m, "Bin", x, y0 + 0.7, z, 1.5, 1.1, color, "Metal", shadow=False)
-    C(m, "BinLid", x, y0 + 1.55, z, 0.2, 1.3, (60, 62, 70), "Metal", shadow=False)
-    anchor(m, "Lixeira", x, y0, z, colors={"Bin": color})
-    hitbox(m, x, y0 + 0.85, z, 1.3, 1.7, 1.3, round_=True)
+    C(m, "Bin", x, y0 + 0.7 * s, z, 1.5 * s, 1.1 * s, color, "Metal", shadow=False)
+    C(m, "BinLid", x, y0 + 1.55 * s, z, 0.2 * s, 1.3 * s, (60, 62, 70), "Metal", shadow=False)
+    anchor(m, "Lixeira", x, y0, z, scale=s, colors={"Bin": color})
+    hitbox(m, x, y0 + 0.85 * s, z, 1.3 * s, 1.7 * s, 1.3 * s, round_=True)
     parent.add(m)
     return m
 
@@ -270,14 +278,16 @@ def planter(parent, x, z, ry, y0=SIDEWALK, box=(190, 184, 176), leaf=None, flowe
 
 def street_bench(parent, x, z, ry, y0=SIDEWALK, wood=(165, 112, 66), metal=(55, 58, 68)):
     """Banco de praça (assento, encosto e dois pés) com o encosto para trás (-Z local): âncora do modelo Banco a 0,88
-    (o banco desenhado tem 5 de largura); só a Hitbox (a caixa do assento) colide."""
+    (o banco desenhado tem 5 de largura), com a madeira e o ferro repintados quando a zona tem as cores dela (ruas.BENCH); só a
+    Hitbox (a caixa do assento) colide."""
     m = Inst("Model", "Bench")
     L = frame(x, z, ry)
     DL(m, "BenchSeat", L, 0, 0, y0 + 1.25, 4.4, 0.3, 1.4, wood, "WoodPlanks", ry)
     DL(m, "BenchBack", L, 0, -0.65, y0 + 2.1, 4.4, 1.2, 0.25, wood, "WoodPlanks", ry)
     for k in (-1, 1):
         DL(m, "BenchLeg", L, k * 1.8, -0.1, y0 + 0.55, 0.35, 1.1, 1.3, metal, "Metal", ry)
-    anchor(m, "Banco", x, y0, z, ry=ry, scale=0.88)
+    plain = (tuple(wood), tuple(metal)) == ((165, 112, 66), (55, 58, 68))
+    anchor(m, "Banco", x, y0, z, ry=ry, scale=0.88, colors=None if plain else {"Wood": wood, "Iron": metal})
     hitbox(m, x, y0 + 0.7, z, 4.4, 1.4, 1.4, ry=ry)
     parent.add(m)
     return m
@@ -286,7 +296,6 @@ def street_bench(parent, x, z, ry, y0=SIDEWALK, wood=(165, 112, 66), metal=(55, 
 SIGNAL_DARK = (52, 56, 66)  # o ferro do semáforo e da placa de rua
 SIGNAL_HEAD = (36, 38, 46)
 SIGNAL_LAMPS = {"Vermelho": (235, 52, 46), "Amarelo": (255, 190, 40), "Verde": (40, 220, 110)}
-SIGN_BLUE = (30, 80, 160)
 
 
 def traffic_light(parent, x, z, side, phase, y0=SIDEWALK):
@@ -319,29 +328,31 @@ def traffic_light(parent, x, z, side, phase, y0=SIDEWALK):
 
 
 def street_sign(parent, x, z, name, y0=SIDEWALK, ry=0.0):
-    """Placa de rua (Task 32; street.SIGN): o pé e a haste, e a placa azul com o texto do jogo nas duas faces (SurfaceGui): o
+    """Placa de rua (Task 32; street.SIGN): o pé e a haste, e a placa com o texto do jogo nas duas faces (SurfaceGui): o
     nome do jogo por cima, pequeno (chave GAME_NAME), e o nome da rua embaixo (name = (texto em PT, chave STREET_*), como em
-    street.STREETS: a tela troca o texto pela chave, no idioma do jogador). Âncora do modelo PlacaRua (a moldura branca fica
-    em volta da placa; o Swaps deixa a placa em blocos transparente e o texto continua). Só a Hitbox (a haste) colide; nada
-    sorteia."""
+    street.STREETS: a tela troca o texto pela chave, no idioma do jogador). As cores e a letra são as da entrada da zona
+    (street.LOOKS, pela chave). Âncora do modelo PlacaRua com Color_Placa e Color_Moldura (a moldura fica em volta da placa; o
+    Swaps deixa a placa em blocos transparente e o texto continua). Só a Hitbox (a haste) colide; nada sorteia."""
     S = street.SIGN
+    plate, border, ink, letter = street.LOOKS.get(name[1], street.PLAIN)
+    font = {"hand": FONT_HAND, "fat": FONT_FAT}[letter]
     w, h, d = S["board"]
     bd, bh = S["base"]
     low = S["board_y"] - h / 2
     m = Inst("Model", "StreetSign")
     C(m, "SignBase", x, y0 + bh / 2, z, bh, bd, SIGNAL_DARK, "Metal", exact=True, shadow=False)
     C(m, "SignPole", x, y0 + low / 2, z, low, S["pole"], SIGNAL_DARK, "Metal", exact=True, shadow=False)
-    board = D(m, "SignBoard", x, y0 + S["board_y"], z, w, h, d, SIGN_BLUE, "SmoothPlastic", ry, exact=True, shadow=False)
+    board = D(m, "SignBoard", x, y0 + S["board_y"], z, w, h, d, plate, "SmoothPlastic", ry, exact=True, shadow=False)
     pad, top = S["pad"], S["top"]
     for face, gui in ((FACE_FRONT, "Gui"), (FACE_BACK, "GuiBack")):
         lines = [Inst("TextLabel", label, Position=UDim2(pad, 0, y, 0), Size=UDim2(1 - 2 * pad, 0, size, 0),
-                      BackgroundTransparency=1.0, Text=text, TextScaled=True, Font=Token(FONT_BLACK),
-                      TextColor3=Color.rgb(255, 255, 255), attributes={"TextKey": k})
+                      BackgroundTransparency=1.0, Text=text, TextScaled=True, Font=Token(font),
+                      TextColor3=Color.rgb(*ink), attributes={"TextKey": k})
                  for label, y, size, text, k in (("Top", 0.0, top, "AVENIDA DO ASSALTO", "GAME_NAME"),
                                                  ("Name", top, 1 - top, *name))]
         board.add(Inst("SurfaceGui", gui, Face=Token(face), SizingMode=Token(SIZING_PPS), PixelsPerStud=24.0, LightInfluence=0.0,
                        AutoLocalize=False, children=lines))
-    return structure_anchor(m, parent, "PlacaRua", x, y0, z, ry=ry, spec=street)
+    return structure_anchor(m, parent, "PlacaRua", x, y0, z, ry=ry, colors={"Placa": plate, "Moldura": border}, spec=street)
 
 
 def bus_stop(parent, x, z, ry, y0=SIDEWALK, roof=(46, 160, 200), ad=(255, 200, 61), ad_neon=False):
@@ -1007,8 +1018,9 @@ def neon_blade(parent, bx, by, bz, text, key, color, side):
     return m
 
 
-def billboard(parent, x, z, side, text, colors, y0=FLOOR):
-    """Outdoor de poste da Cidade Neon virado para a pista (lado `side`): a tela com o texto do jogo, a moldura atrás, o poste,
+def billboard(parent, x, z, side, text, colors, y0=FLOOR, key=None):
+    """Outdoor de poste da Cidade Neon virado para a pista (lado `side`): a tela com o texto do jogo (key: a chave do Strings), na letra
+    gordinha, branca com borda azul-noite (se lê em qualquer cor de tela); a moldura atrás, o poste,
     a faixa de neon embaixo e (novas, sem sortear) as 3 luminárias em cima. Âncora do modelo Outdoor (neon.py) com
     Color_Tela = a cor sorteada do painel, Color_Neon = a do neon e Blink = "Neon"; só a Hitbox (o poste, o bloco que
     colidia) colide. Sorteia o mesmo que os blocos de antes (world.biome_neon)."""
@@ -1021,7 +1033,7 @@ def billboard(parent, x, z, side, text, colors, y0=FLOOR):
     c = RNG.choice(colors)
     D(m, "BillboardPost", x, y0 + sh / 2, z + side * sz, sw, sh, sd, (60, 60, 75), "Metal", shadow=True)
     D(m, "BillboardFrame", x, y0 + py, z + side * fz, fw, fh, ft, (40, 40, 52), "Metal", shadow=True)
-    sign(m, "Billboard", x, y0 + py, z, pw, ph, pt, c, text, (255, 255, 255), ry=ry)
+    sign(m, "Billboard", x, y0 + py, z, pw, ph, pt, c, text, (255, 255, 255), ry=ry, key=key, font=FONT_FAT, stroke=(28, 22, 64))
     nw, nh, nd, ny, nz = neon.OUTDOOR["neon"]
     glow = RNG.choice(colors)
     D(m, "BillboardNeon", x, y0 + ny, z + side * nz, nw, nh, nd, glow, "Neon", exact=True, shadow=False)

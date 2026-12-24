@@ -52,6 +52,10 @@ VARAL = dict(length=22.0, sag=0.6, bulbs=4, drop=0.45, ball=0.65, cable=0.12)
 # Outdoor: o painel (largura, altura, grossura, centro em y), a moldura em blocos (atrás), o poste, o neon e as luminárias
 OUTDOOR = dict(panel=(15.0, 6.0, 0.4, 17.0), frame=(16.0, 7.0, 0.4, 0.4), post=(1.0, 14.0, 1.0, 0.9), neon=(16.2, 0.3, 0.5, 13.35, -0.05),
                lamps=(-5.0, 0.0, 5.0), lamp=(0.8, 0.8, 0.8, 20.9, -1.4))
+# o que os outdoors dizem: (o texto em PT, a chave do Strings), em três linhas curtas; o sorteio é o de sempre (dois por lado)
+OUTDOOR_JOKES = [("ABERTO 24H\n(FECHA PRO\nALMOÇO)", "OUTDOOR_24H"), ("VOCÊ LEU?\nAGORA É\nCÚMPLICE!", "OUTDOOR_READ"),
+                 ("DINHEIRO NÃO\nDÁ EM ÁRVORE.\nJÁ OLHEI!", "OUTDOOR_TREE"), ("SORRIA,\nLADRÃO! VOCÊ\nESTÁ NA TV", "OUTDOOR_TV"),
+                 ("HOTEL\n3 ESTRELAS\n(2 QUEIMADAS)", "OUTDOOR_HOTEL")]
 # Holofote: a base (raio, altura), a altura do eixo do canhão, o comprimento e o raio dele e o giro para cima (graus do chão)
 SPOT = dict(base=(1.6, 0.6), pivot=2.0, barrel=(2.4, 0.9), tilt=70.0)  # 20 graus da vertical: o Config.WorldLife.Sky.Tilt
 # Carro voador: o tamanho (largura, altura, comprimento)
@@ -98,10 +102,11 @@ SCREEN = dict(width=0.58, max=14.0, ratio=9 / 16, border=0.6, depth=0.5, face=0.
 SCREENS = ("tela_1", "tela_2", "tela_3", "tela_4", "tela_5", "tela_6")  # as imagens dos telões (art/neon/telas, Shared/AssetIds)
 PUDDLES = dict(count=10, d=(3.0, 6.0), z=(1.5, 14.3), thick=0.02, lift=0.005, color=(40, 44, 70), reflect=0.5, alpha=0.25)
 WET = dict(reflect=0.25, color=(78, 78, 92))  # a pista da Cidade Neon molhada
-# as rotas do céu dos carros voadores: (altura, velocidade, cor, pontos (x a partir do começo da zona, z)); o laço fecha
+# as rotas do céu dos carros voadores: (altura, velocidade, cor, pontos (x a partir do começo da zona, z)); o laço fecha. As duas
+# baixas ficam a 35 studs ou mais das entradas da zona 4 (0) e da 5 (200): em cima do nome de uma zona nada voa
 SKY_ROUTES = [
-    (36.0, 34.0, (255, 111, 181), [(-30, -6), (60, -10), (140, -6), (230, -8), (230, 8), (140, 6), (60, 10), (-30, 8)]),
-    (44.0, 28.0, (46, 230, 214), [(230, 4), (150, 0), (70, 4), (-30, 0), (-30, -14), (70, -18), (150, -14), (230, -18)]),
+    (36.0, 34.0, (255, 111, 181), [(35, -6), (80, -10), (120, -6), (165, -8), (165, 8), (120, 6), (80, 10), (35, 8)]),
+    (44.0, 28.0, (46, 230, 214), [(165, 4), (125, 0), (75, 4), (35, 0), (35, -14), (75, -18), (125, -14), (165, -18)]),
     (90.0, 40.0, (255, 214, 60), [(20, -150), (100, -60), (180, 40), (200, 150), (120, 100), (60, -20)]),
     (100.0, 36.0, (163, 91, 255), [(180, -170), (110, -40), (30, 60), (10, 170), (90, 110), (150, 0)]),
 ]

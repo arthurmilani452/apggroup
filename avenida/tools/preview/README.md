@@ -98,7 +98,9 @@ node avenida/tools/preview/render.mjs /tmp/m.json /tmp/caixa --caixa=Pastelaria 
 `render.mjs ... --clock=<hora>` (0 a 24) tira todas as fotos na hora dada, como o ciclo do jogo: o sol e o céu seguem a hora e, de
 18,5 às 6,5, é noite: as luzes dos postes (atributo `NightLight`) e as janelas (atributo `NightGlow`, nas peças em blocos e nas
 peças `Janela_...` dos modelos) acendem. A Cidade Neon (zona com `FixedClock`) mantém o fim de tarde no céu. Sem a opção, cada zona
-usa a hora dela, como antes.
+usa a hora dela, como antes. De noite aparecem também as poças de luz embaixo dos postes (`NightPool`) e a lua do jogo
+(`art/ceu/lua.png`), no caminho medido num servidor do Roblox; `--leve` mostra os gráficos baixos (postes sem luz, poças acesas). As
+plaquinhas escritas à mão pedem a fonte: `AVENIDA_HAND_FONT=/caminho/PermanentMarker.ttf` (sem ela, sai a letra comum).
 
 ```sh
 node avenida/tools/preview/render.mjs /tmp/m.json /tmp/dia --clock=14 zona1 nobre aereo
@@ -182,6 +184,7 @@ node avenida/tools/preview/render.mjs /tmp/m.json /tmp/bichos --bichos=1 "cam:-4
 
 No jogo, a tela de cada jogador (`StarterPlayerScripts/Weather`) liga partículas que seguem a câmera conforme a zona: folhas (Bairro e
 Bairro Nobre), poeira (Deserto), neve (Montanha Nevada) e cinzas (Vulcão); Praia, Cidade Neon, Centro Financeiro e a praça ficam sem.
+De noite (`--clock`), o Bairro troca as folhas pelos vagalumes (`Config.Weather.Night`).
 O `export.py` roda o `Config` e o `WeatherRules` **embutidos no lugar** no Lune (`weather.luau`) e guarda em `weather` a caixa em
 volta da câmera e o efeito de cada zona. `render.mjs --clima` desenha, na zona de cada câmera, as partículas como pontos soltos na
 caixa (tantos quanto o emissor tem vivos); sem a opção, nada muda. A folha de contato leva os textos de `sheet.py ... --rotulos`.
@@ -266,8 +269,8 @@ python3 avenida/tools/preview/armas.py /tmp/m.json /tmp/armas --instantes=1.2,1.
   `PlotBuilder` e o `Config` embutidos no lugar e escreve as peças e luzes no formato do `export.py` (o `export.py` chama
   sozinho, com `art/blender/out`). Cada `Casa<n>.fbx` que existir entra como modelo de mentira em `Models3D`: a base sai
   como no jogo com a casa do Blender (estrutura em blocos quase invisível, luzes da planta) e o JSON ganha `swaps` com a
-  casa no frame da âncora Door, que a prévia põe como as outras âncoras. Task 27: o mesmo com `Cerca1..3`, `Farm`,
-  `PlacaDono` e `Esteira` (cada troca no frame em que o `PlotBuilder` pôs o modelo; a moldura leva a cor do terreno, a
+  casa no frame da âncora Door, que a prévia põe como as outras âncoras. Task 27: o mesmo com `Cerca1..3`, `Farm` e
+  `Esteira` (cada troca no frame em que o `PlotBuilder` pôs o modelo; a
   tela do alambrado e o portão de um terreno invadido o alpha deles). Parte D (Task 6): a tela da esteira (o SurfaceGui
   `TreadmillScreen`, na placa em cima do painel) sai **posada** em português, com a esteira e o nível de cada terreno do
   `LEVELS` (no jogo quem escreve é a tela de cada jogador); cada quadro e texto dela vai para `texts` com `bg`, `radius`,

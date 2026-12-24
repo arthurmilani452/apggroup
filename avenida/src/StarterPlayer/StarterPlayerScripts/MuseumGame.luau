@@ -4,8 +4,8 @@
 	  Event "MuseumStep" { step, total, key, left, seconds }  abre a tela (ou troca o símbolo)
 	  Event "MuseumEnd"  { reason }                           fecha: "won" na hora; "wrong", "late" e "away" depois de tremer
 	  HeistKey (step, key)                                    a resposta; uma por símbolo, e nunca antes de Config.MuseumUI.Accept s
-	Teclas 1 a 4, os botões da tela ou, no controle, X Y B A. Enquanto a tela está aberta a mochila some (as teclas 1 a 4 são dela) e os
-	botões de E do mapa também; os dois voltam em qualquer fim, inclusive se o servidor sumir.
+	Teclas 1 a 4, os botões da tela ou, no controle, X Y B A. Enquanto a tela está aberta a barra das armas some (as teclas 1 a 4 são dela;
+	atributo HandsBusy do jogador) e os botões de E do mapa também; os dois voltam em qualquer fim, inclusive se o servidor sumir.
 	Quem acabou de levar a máscara não a vê no pedestal até o museu reabrir para ele (só na tela dele; os outros veem).
 	  • MuseumGame.Start()
 ]]
@@ -14,7 +14,6 @@ local ContextActionService = game:GetService("ContextActionService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -46,8 +45,7 @@ type Open = {
 	shownAt: number, -- quando o símbolo da vez apareceu
 	sentAt: number?, -- a resposta dele já foi
 	ended: boolean,
-	backpack: boolean, -- como a mochila e os prompts estavam antes
-	prompts: boolean,
+	prompts: boolean, -- como os prompts estavam antes
 	conns: { RBXScriptConnection },
 }
 
@@ -58,7 +56,7 @@ local remote: RemoteEvent? = nil
 -- Abrir e fechar
 ---------------------------------------------------------------------
 
--- devolve a mochila, os prompts e as teclas: roda uma vez só, em qualquer fim
+-- devolve a barra das armas, os prompts e as teclas: roda uma vez só, em qualquer fim
 local function release(o: Open)
 	if o.ended then
 		return
@@ -69,9 +67,7 @@ local function release(o: Open)
 	end
 	ContextActionService:UnbindAction(ACTION)
 	ProximityPromptService.Enabled = o.prompts
-	pcall(function()
-		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, o.backpack)
-	end)
+	Players.LocalPlayer:SetAttribute("HandsBusy", nil)
 end
 
 local function close(o: Open, after: number)
@@ -118,18 +114,12 @@ local function open(): Open
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),
 	})
-	local backpack = true
-	pcall(function()
-		backpack = StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.Backpack)
-	end)
 	local o: Open = {
 		screen = MuseumScreen.Build(gui, answer), gui = gui, step = 0, stop = os.clock(), seconds = 1, shownAt = 0, sentAt = nil, ended = false,
-		backpack = backpack, prompts = ProximityPromptService.Enabled, conns = {},
+		prompts = ProximityPromptService.Enabled, conns = {},
 	}
 	current = o
-	pcall(function()
-		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
-	end)
+	Players.LocalPlayer:SetAttribute("HandsBusy", true)
 	ProximityPromptService.Enabled = false
 	local codes = {}
 	for code in KEYS do

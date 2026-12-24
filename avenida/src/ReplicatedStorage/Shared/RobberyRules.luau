@@ -18,6 +18,12 @@
 	                                    do segurar (t = elapsed / (hold / 4)). Entrada ruim (não número, NaN, infinito): 0, 0.
 	  RobberyRules.Bills(lowGfx)        as notas que voam a cada quarto: Config.RobberyFX.Bills; com gráficos baixos, metade
 	                                    (pelo menos 1).
+	A cena do roubo (RobberyFX e RobberyScene):
+	  RobberyRules.Films(robbed, last, every)  a câmera de cinema passa neste roubo? robbed = quantos daquela cena já valeram nesta visita; last =
+	                                    quantos tinham valido quando ela passou inteira pela última vez (nil = ainda não passou); every = 1 em
+	                                    todos, 2 um sim e um não... Roubo sem câmera (perigo perto) não gasta a vez.
+	  RobberyRules.Walked(since, now, nudge)   a pessoa está andando de verdade? since = desde quando ela anda sem parar (nil = parada); um toque
+	                                    mais curto que nudge s não conta.
 ]]
 
 local Config = require(script.Parent.Config)
@@ -75,6 +81,14 @@ end
 function RobberyRules.Bills(lowGfx: boolean): number
 	local n = Config.RobberyFX.Bills
 	return if lowGfx then math.max(1, n // 2) else n
+end
+
+function RobberyRules.Films(robbed: number, last: number?, every: number): boolean
+	return last == nil or robbed - last >= every - 1
+end
+
+function RobberyRules.Walked(since: number?, now: number, nudge: number): boolean
+	return since ~= nil and now - since >= nudge
 end
 
 return RobberyRules

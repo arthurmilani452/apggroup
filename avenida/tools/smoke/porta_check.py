@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Confere a porta da casa e as travas (os pistões) num servidor do Roblox de verdade: um ladrão encaixa os decodificadores, as travas soltam uma
-por uma na tela, a porta escancara, e no fim tudo fecha e volta para o lugar do desenho.
+por uma na tela, a porta escancara, e no fim tudo fecha e volta para o lugar do desenho. É a porta com Config.Home.On = false; com a casa por
+dentro ela fica fechada, e quem confere é o casa_check.py.
 
     python3 avenida/tools/smoke/porta_check.py                    # confere
     python3 avenida/tools/smoke/porta_check.py --dump porta.json  # também grava os quadros da animação (as fotos de estudo usam)
@@ -63,6 +64,7 @@ local Config = require(Shared.Config)
 local ok, err = pcall(function()
 	local Inv, S, P = Config.Invasion, Config.FX.Door, Config.PlotLook.Piston
 	Inv.OpenFor = 3 -- só neste teste: a porta fecha logo
+	Config.Home.On = false -- a porta que gira é a de quem não tem a casa por dentro (com ela a porta não abre: casa_check.py)
 	-- os modelos (dublês) e o terreno 1 do lugar publicado, vazio
 	local folder = Instance.new("Folder")
 	folder.Name = "Models3D"

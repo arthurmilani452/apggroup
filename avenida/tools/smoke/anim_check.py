@@ -211,8 +211,18 @@ local ok, err = xpcall(function()
 	bin.Name = "Model3D"
 	local tub = Instance.new("Part")
 	tub.Anchored, tub.Size, tub.CFrame, tub.Parent = true, Vector3.new(2, 3, 2), CFrame.new(HOME + Vector3.new(6, 1.5, 6)), bin
+	local lid = Instance.new("Part")
+	lid.Name, lid.Anchored, lid.Size, lid.CFrame, lid.Parent = "Lid_4E566A", true, Vector3.new(1.4, 0.2, 1.3), CFrame.new(HOME + Vector3.new(6, 1.25, 6)), bin
+	bin.WorldPivot = CFrame.new(HOME + Vector3.new(6, 0, 6))
+	bin:ScaleTo(2.2) -- o tamanho dela no mapa (props.BIN_HIDE): o gonzo da tampa acompanha
 	bin.Parent = anchor anchor.Parent = stage
-	local binAt = tub.CFrame
+	local binAt, lidAt = tub.CFrame, lid.CFrame
+	-- quantos graus a tampa abriu, e quanto o gonzo dela saiu do lugar
+	local function lidOpen()
+		local hinge = bin.WorldPivot:PointToWorldSpace(Vector3.new(table.unpack(Config.FX.Escape.HideShake.Lid.Hinge)) * 2.2)
+		local _, turn = (lidAt:Inverse() * lid.CFrame):ToAxisAngle()
+		return { math.deg(math.abs(turn)), (lid.CFrame * lidAt:PointToObjectSpace(hinge) - hinge).Magnitude, lid.CFrame.Y - lidAt.Y }
+	end
 	local function send(kind, extra)
 		local data = { Kind = kind, UserId = 1, Model = me, At = me.HumanoidRootPart.Position }
 		for k, v in extra or {} do data[k] = v end
@@ -302,10 +312,12 @@ local ok, err = xpcall(function()
 	r.ghost = ghost ~= nil and #ghost:GetChildren() > 5 and ghost:FindFirstChildWhichIsA("LuaSourceContainer", true) == nil
 	task.wait(0.3)
 	r.ghostPose = ghost and ghost.Parent and bent(ghost)
+	r.lidUp = lidOpen()
 	task.wait(0.35)
 	r.shook = (tub.CFrame.Position - binAt.Position).Magnitude + select(2, (binAt:Inverse() * tub.CFrame):ToAxisAngle()) > 1e-3
 	task.wait(1)
 	r.binBack = (tub.CFrame.Position - binAt.Position).Magnitude < 1e-3
+	r.lidDown = lidOpen()[1]
 	r.ghostGone = fxCount("EscapeGhost") == 0
 	send("HideOut", { Place = place })
 	task.wait(0.3)
@@ -411,8 +423,12 @@ local ok, err = xpcall(function()
 	attributes:SetAttribute("LessMotion", true)
 	look(startCF)
 	send("HideIn", { At = place.Position, Place = place })
-	task.wait(0.65)
+	task.wait(0.15)
+	r.calmLid = lidOpen()[1]
 	r.calmBin = (tub.CFrame.Position - binAt.Position).Magnitude < 1e-3
+	task.wait(1) -- o pulo inteiro e a tampa batendo
+	r.calmBin = r.calmBin and (tub.CFrame.Position - binAt.Position).Magnitude < 1e-3
+	r.calmShut = lidOpen()[1]
 	Cutscenes.Sewer(entry, exit, 0.6)
 	task.wait(0.1)
 	r.calmCamera = (camera.CFrame.Position - startCF.Position).Magnitude
@@ -478,6 +494,9 @@ def check(result):
     row((get("partyParts") or 0) >= 4 and (get("partyClean") or 0) <= 0, f"o foguete da festa e o brilho da pose aparecem e somem ({get('partyParts')} peças, sobraram {get('partyClean')})")
     row(get("ghost") is True and get("ghostArm") is True and num("ghostPose") > 25 and get("ghostGone") is True and get("shook") is True and get("binBack") is True and num("hideOut") > 25,
         "esconderijo: a cópia pula dentro e some, a lixeira treme e volta ao lugar")
+    lid = get("lidUp") or [0, 99, 0]
+    row(lid[0] > 60 and lid[1] < 0.02 and lid[2] > 0.4 and 0 <= num("lidDown") < 0.1,
+        f"a tampa da lixeira abre no gonzo quando ele pula ({lid[0]:.0f} graus, sobe {lid[2]:.1f}) e fecha certinho ({num('lidDown'):.2f})")
     row(get("scriptable") is True and get("bars") is True and get("lid") is True and num("dark") < 0.05 and num("rings") >= 7,
         f"bueiro: faixas, botão Pular, tampa que desliza e túnel escuro ({num('rings'):.0f} anéis e gotas)")
     row(1.7 <= num("sceneTime") <= 2.5 and 0 <= num("landing") < 3 and num("sewerUp") > 25, f"a cena dura a viagem ({num('sceneTime'):.2f} s), termina com a câmera de jogo na saída (a {num('landing'):.2f}) e ele sai pulando")
@@ -488,7 +507,8 @@ def check(result):
         f"ESCAPOU!: a câmera se afasta {num('pull'):.0f} studs e volta sem pulo ({num('endGap'):.2f}); perseguido, só o bueiro tem cena")
     row(get("lowBalls") == 7 and get("lowGhost") == 0 and get("lowParticles") == 0 and get("lowTrail") is False and get("lowEscaped") is True,
         f"gráficos baixos: nuvem de {get('lowBalls')} bolas, sem cópia, partícula nem risco, e só o letreiro")
-    row(get("calmBin") is True and 0 <= num("calmCamera") < 0.1 and get("calmRings") == 0, "menos movimento: nada treme, e o bueiro só escurece e abre")
+    row(get("calmBin") is True and num("calmLid") > 40 and 0 <= num("calmShut") < 0.1 and 0 <= num("calmCamera") < 0.1 and get("calmRings") == 0,
+        f"menos movimento: nada treme (só a tampa abre, {num('calmLid'):.0f} graus, e fecha, {num('calmShut'):.2f}), e o bueiro só escurece e abre")
     row(num("left", 99) == 0 and get("farSkipped") is True and get("gui") == 0 and 0 <= num("finalBent") < 1 and get("cameraEnd") == "Custom",
         f"aviso torto não quebra e nada sobra (efeitos {get('left')}, telas {get('gui')}, juntas {num('finalBent'):.2f})")
     noise = [q for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(FX|EscapeFX|BodyAnim|Cutscenes|ClientMain)", q["text"])]

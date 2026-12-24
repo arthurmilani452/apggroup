@@ -2,14 +2,13 @@
 	AttackInput (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Pede o ataque ao servidor e mostra o golpe. A tela só pede ("ataquei, mirei aqui"); o servidor decide.
 	  • PC: clique esquerdo (que a interface não usou). Com arma na mão, o Activated da ferramenta; sem ferramenta, Soco.
-	  • Celular: botão ATACAR grande, em cima do botão de pulo; mira no centro da câmera.
+	  • Celular: o botão redondo de atacar, em cima do de pulo, com o desenho da arma que está na mão; mira no centro da câmera.
 	  • O golpe é do WeaponFX (AttackInput.Strike, que o ClientMain põe aqui): o de cada arma, na hora do clique. Sem ele, o clipe
 	    simples do BodyAnim. As outras telas recebem o efeito "Swing" do servidor, um por ataque aceito (FX).
 	  • Evento "Knockback": o servidor manda o empurrão e a tela da vítima aplica na raiz do personagem.
 	  • Evento "Launch": o trampolim (o servidor conferiu quem, onde e o intervalo) manda a velocidade para cima e a tela de
 	    quem pulou a põe na raiz (Formulas.LaunchSpeed confere a mensagem), do mesmo jeito: o cliente é dono do corpo.
-	  • Contador de balas: com uma arma de pente na mão (Pistola), um quadrinho no meio de baixo, acima da barra de
-	    ferramentas, mostra o atributo Ammo da ferramenta (o servidor conta) ou "RECARREGANDO...".
+	  • Trocar de arma, as balas e a espera de cada golpe aparecem na WeaponBar.
 ]]
 
 local Players = game:GetService("Players")
@@ -18,13 +17,20 @@ local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local BodyClips = require(Shared:WaitForChild("BodyClips"))
 local Config = require(Shared:WaitForChild("Config"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
+local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local ShopView = require(Shared:WaitForChild("ShopView"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
+local Hud = require(script.Parent:WaitForChild("Hud"))
+local Skin = require(script.Parent:WaitForChild("Skin"))
+local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
+local WeaponBar = require(script.Parent:WaitForChild("WeaponBar"))
 
 local AttackInput = {}
 AttackInput.Strike = nil :: ((Model, string) -> boolean)? -- o golpe da arma na tela (WeaponFX.Strike); false = não deu
@@ -116,6 +122,7 @@ local function attack(tool: Tool?)
 		BodyAnim.Play(player.Character :: Model, BodyClips.ForWeapon(weaponId, def.Kind))
 	end
 	Remotes:WaitForChild("Attack"):FireServer(weaponId, aimPoint())
+	WeaponBar.Struck(weaponId)
 end
 
 local function hookTool(tool: Instance)
@@ -151,67 +158,40 @@ local function onCharacter(character: Model)
 end
 
 ---------------------------------------------------------------------
--- Contador de balas (atributo Ammo da ferramenta na mão; quem conta é o servidor)
+-- O botão de atacar do celular: o mesmo botão redondo dos lugares, com a arma da mão saltando para fora
 ---------------------------------------------------------------------
-local function buildAmmo(gui: ScreenGui)
-	local A = Config.UI.Ammo
+local function buildButton(gui: ScreenGui): TextButton
+	local A = Config.UI.Attack
 	local C = UI.Colors
-	local chip = UI.create("Frame", {
-		Name = "Ammo",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -A.Bottom),
-		Size = UDim2.fromOffset(A.W, A.H),
-		BackgroundColor3 = C.Panel,
-		Visible = false,
-		Parent = gui,
-	}, { UI.corner(10), UI.border(C.Dark, 3) })
-	UI.autoScale(chip)
-	local label = UI.label({
-		Name = "Count",
-		Size = UDim2.new(1, -16, 1, -8),
-		Position = UDim2.fromOffset(8, 4),
-		Text = "",
-		StrokeThickness = 1.5,
-		Parent = chip,
-	})
-	local toolConn: RBXScriptConnection? = nil
-	local function refresh()
-		local tool = equippedTool()
-		local ammo = if tool then tool:GetAttribute("Ammo") else nil
-		local def = if tool then Config.Weapons[tool:GetAttribute("WeaponId")] else nil
-		if type(ammo) ~= "number" or not (def and def.Magazine) then
-			chip.Visible = false
-			return
-		end
-		chip.Visible = true
-		if ammo <= 0 then
-			label.Text = Locale.T("RELOADING")
-			label.TextColor3 = C.Orange
-		else
-			label.Text = Locale.T("AMMO", { ammo = math.floor(ammo), max = def.Magazine })
-			label.TextColor3 = C.White
-		end
+	local button, text = UI.bare({
+		Name = "AttackButton", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(A.Size, A.Size), Parent = gui,
+	}, Locale.T("ATTACK_BUTTON"), function()
+		attack(equippedTool())
+	end)
+	button:SetAttribute("PressSound", "") -- quem faz barulho é o golpe
+	local function layer(name: string, image: string, size: number, z: number, tint: Color3?): ImageLabel
+		return Toy.Image(button, name, image, {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(size, size), ZIndex = z, ImageColor3 = if tint then Skin.Tint(tint) else C.White,
+		})
 	end
-	local function watchTool()
-		if toolConn then
-			toolConn:Disconnect()
-			toolConn = nil
-		end
-		local tool = equippedTool()
-		if tool then
-			toolConn = tool:GetAttributeChangedSignal("Ammo"):Connect(refresh)
-		end
-		refresh()
+	layer("Case", "toy_botao", 1.1, 1)
+	layer("Dome", "toy_miolo", 1.36, 2, C.Red)
+	local icon = layer("Icon", "soco", A.Icon, 3)
+	icon.ScaleType, icon.Rotation = Enum.ScaleType.Fit, -8
+	text.AnchorPoint, text.Position, text.Size, text.ZIndex = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, 5), UDim2.new(1, 8, 0, A.NameH), 4;
+	(text:FindFirstChildOfClass("UIStroke") :: UIStroke).Thickness = 3
+	WeaponBar.OnChange(function(weaponId)
+		icon.Image = AssetIds[ShopView.WeaponIcons[weaponId]] or ""
+		UI.pulse(icon, 0.25)
+	end)
+	local function place()
+		local at = HudLayout.Attack(Hud.Screen())
+		button.Position = UDim2.fromOffset(at.X + at.W / 2, at.Y + at.H / 2)
+		UI.autoScale(button, at.W / (A.Size * UI.currentScale()))
 	end
-	local function watchHands(character: Model)
-		character.ChildAdded:Connect(watchTool)
-		character.ChildRemoved:Connect(watchTool)
-		watchTool()
-	end
-	player.CharacterAdded:Connect(watchHands)
-	if player.Character then
-		watchHands(player.Character)
-	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	place()
+	return button
 end
 
 ---------------------------------------------------------------------
@@ -233,21 +213,8 @@ function AttackInput.Start(gui: ScreenGui)
 		end
 	end)
 
-	-- celular: botão ATACAR
 	if UserInputService.TouchEnabled then
-		local A = Config.UI.Attack
-		local button = UI.button({
-			Name = "AttackButton",
-			AnchorPoint = Vector2.new(1, 1),
-			Position = UDim2.new(1, -A.RightInset, 1, -A.BottomInset),
-			Size = UDim2.fromOffset(A.W, A.H),
-			BackgroundColor3 = UI.Colors.Red,
-			Parent = gui,
-		}, Locale.T("ATTACK_BUTTON"), function()
-			attack(equippedTool())
-		end)
-		button:SetAttribute("PressSound", "") -- quem faz barulho é o golpe
-		UI.autoScale(button, A.ScaleMul)
+		local button = buildButton(gui)
 		local function refresh()
 			local character = player.Character
 			button.Visible = canAttackNow() and character ~= nil
@@ -261,11 +228,6 @@ function AttackInput.Start(gui: ScreenGui)
 		if player.Character then
 			watchCharacter(player.Character)
 		end
-	end
-
-	local ammoOk, ammoErr = pcall(buildAmmo, gui)
-	if not ammoOk then
-		warn("[AttackInput] contador de balas falhou:", ammoErr)
 	end
 
 	Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: any)

@@ -18,18 +18,17 @@ Cada loja (desenho animado: cantos chanfrados, formas redondas, cor forte):
     vitrines, portal da porta, telhado de beiral redondo com platibanda, o portal da porta dos fundos com a luminária;
     por dentro, o forro das paredes com rodapé e sanca, o piso com o desenho da loja, o forro do teto com luminárias e a
     divisória com os batentes do vão;
-  - Pastelaria: azulejo xadrez vermelho e branco embaixo das vitrines e no piso, toldo redondo listrado com a franja, o
-    pastel gigante dourado de borda franzida no telhado (com o vapor), a placa redonda de bandeira na quina e o cavalete
-    do cardápio;
+  - Pastelaria: azulejo xadrez vermelho e branco embaixo das vitrines e no piso, toldo redondo listrado com a franja, a
+    placa redonda de bandeira na quina e o cavalete do cardápio;
   - Quiosque: tábuas brancas de cabana, postes de bambu nas quinas, o telhado de palha em três saias com a franja, o coco
     gigante com canudo e guarda-chuvinha, as pranchas encostadas, a boia na parede e as estrelas-do-mar;
   - Posto: a loja de conveniência de beira de estrada: faixa verde da fachada, toldos laranja, o totem de preços (o "$" é
-    o texto da placa em blocos, na frente do modelo), a pilha de pneus, a caixa de gelo, os tambores e o copo gigante de
-    refrigerante no telhado;
+    o texto da placa em blocos, na frente do modelo), a pilha de pneus, a caixa de gelo e os tambores;
   - Eletrônicos: a loja de neon: a parede escura com o contorno de neon, as molduras de neon das vitrines, a marquise da
     porta, as trilhas de circuito, o raio de neon numa moldura e o notebook gigante no telhado;
   - Joalheria: mármore com veios e acabamento dourado, as colunas da porta com o frontão e o diamante no meio, os toldos
-    verdes, o tapete vermelho com os pedestais e a corda, os topiários em vasos dourados e o diamante gigante no telhado.
+    verdes, o tapete vermelho com os pedestais e a corda e os topiários em vasos dourados.
+O pastel, o copo e o diamante gigantes que ficavam no telhado saíram: ali agora estão os letreiros (Letreiros.py).
 
 Rodar: python3 avenida/art/blender/build_all.py Fachadas"""
 import math
@@ -513,21 +512,6 @@ def pastelaria():
         f.span("Faixa", RED, x0, x1, 4.6, 5.3, z0, z1)
     # o toldo redondo listrado na frente toda, com a franja
     f.awning(-W / 2 + 2.6, W / 2 - 2.6, 16.0, 6.6, 3.2, [RED, WHITE], n=14)
-    # o pastel gigante no telhado (atrás da placa): meia-lua dourada e gorda, borda franzida, bolhas e o vapor
-    top = f.roof_hi[1]
-    z = 9.0
-    f.span("Suporte", RED, -9.0, 9.0, top - 0.1, top + 8.7, z - 3.0, z + 3.0, bevel=0.7, seg=2)
-    f.span("Suporte", WHITE, -12.6, 12.6, top + 8.3, top + 9.0, z - 3.4, z + 3.4, bevel=0.3, seg=1)
-    r, cy = 12.0, top + 9.0
-    f.m.slab("Pastel", lp.rgb(240, 172, 70), half_disc_up(r, steps=10, cy=cy), 4.6, pos=(0, 0, z), plane="XY", bevel=1.4,
-             segments=3)
-    rim = [(r * math.cos(math.pi * k / 22), cy + r * math.sin(math.pi * k / 22) + 0.05, z) for k in range(23)]
-    f.m.sweep("Pastel", lp.rgb(214, 136, 52), rim, [0.95 if k % 2 == 0 else 1.35 for k in range(23)], segments=6)
-    for x, y, rr in ((-5.0, cy + 5.5, 1.0), (2.5, cy + 8.0, 0.8), (6.0, cy + 3.6, 0.9), (-1.5, cy + 2.6, 0.7)):
-        for dz in (-2.25, 2.25):
-            f.m.sphere("Pastel", lp.rgb(250, 200, 110), rr, pos=(x, y, z + dz), scale=(1, 1, 0.45), segments=6, rings=4)
-    for k, (x, y, rr) in enumerate(((-4.6, cy + r + 0.3, 1.1), (4.2, cy + r - 0.2, 0.9))):
-        f.m.blob("Vapor", WHITE, rr, pos=(x, y, z), scale=(1, 0.8, 0.7), subdivisions=1, lumps=0.12, seed=k)
     # nos lados: a cinta vermelha e os painéis de azulejo xadrez emoldurados
     f.belt(RED, 8.6, 9.4, bevel=0.0)
 
@@ -731,16 +715,8 @@ def posto():
         x = gx - math.copysign(3.6 + 2.6 * k, gx)  # os tambores ao lado da caixa, para o lado da porta
         f.cyl("Tambor", RED if k == 0 else BLUE, 3.6, 1.15, pos=(x, 1.9, -1.9), seg=10, bevel=0.15)
         f.cyl("Tambor", lp.rgb(60, 60, 70), 0.25, 1.2, pos=(x, 2.4, -1.9), seg=10)
-    # no telhado: o copo gigante de refrigerante com a tampa e o canudo, e as caixas do ar-condicionado
+    # no telhado: as caixas do ar-condicionado (a bomba e o jegue são do Letreiros.py)
     top = f.roof_hi[1]
-    cz = 14.0
-    f.m.lathe("Copo", RED, [(0.0, top), (3.6, top), (4.0, top + 0.4), (5.2, top + 11.0), (0.0, top + 11.0)], pos=(0, 0, cz),
-              segments=12)
-    f.m.lathe("Copo", WHITE, [(0.0, top + 3.8), (4.55, top + 3.8), (4.85, top + 6.6), (0.0, top + 6.6)], pos=(0, 0, cz),
-              segments=12)
-    f.m.lathe("Copo", WHITE, [(0.0, top + 10.8), (5.5, top + 10.8), (5.3, top + 11.8), (3.0, top + 12.5), (0.0, top + 12.6)],
-              pos=(0, 0, cz), segments=12)
-    f.m.sweep("Copo", YELLOW, [(0.6, top + 12.0, cz), (0.6, top + 16.0, cz), (2.4, top + 17.6, cz)], 0.5, segments=6)
     for x in (-24.0, 24.0):
         f.rbox("ArCondicionado", lp.rgb(214, 218, 226), (6.0, 3.0, 5.0), (x, top + 1.45, 40.0), bevel=0.4)
         f.cyl("ArCondicionado", DARK, 0.3, 1.8, pos=(x, top + 3.0, 40.0), seg=10)
@@ -942,25 +918,6 @@ def joalheria():
                   material=METAL)
         f.m.blob("Topiario", LEAF_DARK, 1.6, pos=(px, 3.7, pz), subdivisions=2, lumps=0.06, seed=7)
         f.m.blob("Topiario", LEAF_DARK, 1.0, pos=(px, 6.0, pz), subdivisions=1, lumps=0.06, seed=8)
-    # o diamante gigante no telhado, num pedestal dourado: a coroa e o pavilhão de vidro, o miolo aceso e o brilho
-    stand = f.box("Shell/GemStand")
-    gems = f.all_boxes("Shell/Gem")
-    gx, gz = (stand[0][0] + stand[1][0]) / 2, (stand[0][2] + stand[1][2]) / 2
-    top = f.roof_hi[1]
-    f.m.lathe("Pedestal", gold, [(0.0, top - 0.1), (3.2, top - 0.1), (3.2, top + 0.8), (1.6, top + 1.6),
-                                 (1.4, stand[1][1] + 0.4), (2.6, stand[1][1] + 1.4), (0.0, stand[1][1] + 1.4)], pos=(gx, 0, gz),
-              segments=10, material=METAL)
-    y0, y1 = min(g[0][1] for g in gems), max(g[1][1] for g in gems)
-    lift = 1.4  # um pouco mais alto que o de blocos: a coroa aparece inteira por cima da placa
-    y0, y1 = y0 + lift, y1 + lift
-    rr = max(g[1][0] - g[0][0] for g in gems) / 2
-    girdle = y0 + (y1 - y0) * 0.62
-    f.m.lathe("Vidro", lp.rgb(150, 236, 255), [(0.0, y0), (rr, girdle), (rr * 0.62, y1), (0.0, y1)], pos=(gx, 0, gz), segments=8,
-              material="Glass")
-    f.m.lathe("Diamante", CYAN, [(0.0, y0 + 1.5), (rr * 0.55, girdle), (rr * 0.3, y1 - 1.2), (0.0, y1 - 1.2)], pos=(gx, 0, gz),
-              segments=8, material=NEON)
-    for k, (dx, dy, s) in enumerate(((-rr - 2.0, girdle + 1.5, 1.4), (rr + 1.6, y1 - 1.2, 1.0), (rr + 2.4, y0 + 1.0, 0.8))):
-        f.m.prism("Brilho", WHITE, star_outline(s, s * 0.3, n=4), 0.3, pos=(gx + dx, dy, gz), plane="XY", material=NEON)
     # por dentro: o piso de mármore com losangos dourados
     for i in range(-3, 4):
         for z in (f.t + 6.0, 26.0, 46.0, 64.0):
