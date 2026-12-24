@@ -261,8 +261,8 @@ Aperte **Play** antes: parado, o mapa mostra os blocos (veja "Como abrir e testa
 A esteira da base é o item 6b e os efeitos de segurar E (braços, gaveta, notas, anel, sirene) estão no item 24; aqui ficam o resto da parte D e os pontos que só dá para conferir jogando.
 
 **46. Roubar até a loja ficar FECHADA**
-- Faça: na Pastelaria, olhe o chip do topo (relógio e pontinhos de estoque da loja da zona onde você está). Roube o caixa 3 vezes, uma de cada vez (ou com 2 jogadores, um em cada). Tente uma 4ª vez. Espere a rodada virar (a cada 5 minutos).
-- Deve: o relógio conta até a virada e cada roubo apaga um pontinho; sem estoque a loja mostra FECHADA no chip, na placa da porta e no aviso, e o prompt some; quem tenta com o estoque acabando ao mesmo tempo recebe "FECHADA" sem perder nada (só um leva o último); na virada a loja reabre com 3 de novo. Quem começa a segurar E antes da virada e termina depois confere o estoque na hora de terminar. No tutorial a Pastelaria nunca fica sem estoque.
+- Faça: na Pastelaria, olhe o canto de cima, à direita ("LOJAS CHEIAS EM", o tempo e, embaixo, o desenho e os pontinhos de estoque das lojas da zona onde você está). Roube o caixa 3 vezes, uma de cada vez (ou com 2 jogadores, um em cada). Tente uma 4ª vez. Espere a rodada virar (a cada 5 minutos).
+- Deve: o relógio conta até a virada e cada roubo apaga um pontinho; sem estoque a loja mostra FECHADA no canto, na placa da porta e no aviso, e o prompt some; quem tenta com o estoque acabando ao mesmo tempo recebe "FECHADA" sem perder nada (só um leva o último); na virada a loja reabre com 3 de novo. Quem começa a segurar E antes da virada e termina depois confere o estoque na hora de terminar. No tutorial a Pastelaria nunca fica sem estoque.
 - Se falhar: diga a loja, os pontinhos e o relógio que viu.
 
 **47. Item de cada raridade e o Lendário**
