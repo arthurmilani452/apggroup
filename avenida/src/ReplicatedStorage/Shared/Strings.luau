@@ -469,8 +469,6 @@ return {
 		SIGN_SECURITY = "Segurança {n}",
 		SIGN_PROTECTED = "Protegida {time}",
 		SIGN_SHIELD = "Escudo de novato {time}",
-		SIGN_DANGER = "Perigo",
-		SIGN_WEAPON = "Arma: {weapon}",
 		SIGN_REOPEN = "Reabre em {time}",
 		-- placas de rua (Task 32): o nome engraçado da rua de cada zona (embaixo do nome do jogo)
 		STREET_PASTEL = "Rua do Pastel",
@@ -991,8 +989,6 @@ return {
 		SIGN_SECURITY = "Security {n}",
 		SIGN_PROTECTED = "Protected {time}",
 		SIGN_SHIELD = "Newbie shield {time}",
-		SIGN_DANGER = "Danger",
-		SIGN_WEAPON = "Weapon: {weapon}",
 		SIGN_REOPEN = "Reopens in {time}",
 		-- street signs (Task 32)
 		STREET_PASTEL = "Pastry Street",

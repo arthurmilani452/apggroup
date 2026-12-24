@@ -3,10 +3,13 @@
 	Placas no mundo (BillboardGui só na tela do jogador, AlwaysOnTop desligado):
 	  • terreno: nome do dono (dourado para quem tem o VIP) grande no attachment Sign (de longe) + cartão embaixo com cofre, segurança e
 	    "protegida 2:31" / "escudo de novato" (de perto)
-	  • arco da zona: nome, perigo em estrelas e arma recomendada, no attachment SignPoint
 	  • caixa da loja e pedestal do golpe grande (o museu): "Reabre em 0:42", só para você (pelo Cooldowns do State)
 	  • placas do builder (SurfaceGui no mundo): todo TextLabel com o atributo TextKey ganha o texto no idioma do
 	    jogador (Locale.T); sem a chave nos Strings fica o texto que o builder escreveu
+	  • nomes em letras 3D (os arcos das zonas e os letreiros das lojas): o modelo traz uma malha por idioma, com o rótulo
+	    terminado em Pt ou En (NomePt_FFC83D, NomeEn_FFC83D; art/blender/Letras3D.py); aqui fica à vista só a do idioma do
+	    jogador, a outra vai para Transparency 1 (localizeMesh, Shared/SignRules). Para usar em outra placa: o rótulo no fim
+	    certo e, na âncora, Alpha_<Rótulo>En = 1 (sem a tela, vale o português). Nada flutua em cima dos arcos
 	  • tela da esteira de cada base (o SurfaceGui TreadmillScreen que o PlotBuilder põe na Console; parte D): "ESTEIRA 3 ·
 	    Nv. 12" e a barra do nível com "Velocidade 18,4", pelos atributos Tier, Level e Bar que o servidor (Treadmill) publica
 	    no modelo Treadmill; o Built é refeito a cada compra, então a tela nova é achada pelo DescendantAdded
@@ -23,6 +26,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local SignRules = require(Shared:WaitForChild("SignRules"))
 local TreadmillLook = require(Shared:WaitForChild("TreadmillLook"))
 local TreadmillRules = require(Shared:WaitForChild("TreadmillRules"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
@@ -139,73 +143,6 @@ local function buildPlot(plot: Model)
 end
 
 ---------------------------------------------------------------------
--- Arcos das zonas
----------------------------------------------------------------------
-local function recommendedWeapon(zone: number): string?
-	local best: string? = nil
-	for _, def in Config.Shops do
-		if def.Zone == zone and def.Enabled and def.Weapon then
-			best = def.Weapon
-			break
-		end
-	end
-	return best
-end
-
-local function buildZone(arch: Model)
-	local zone = arch:GetAttribute("Zone")
-	local point = arch:FindFirstChild("SignPoint", true)
-	if not point then
-		local signPart = arch:WaitForChild("Sign", 15) -- o SignPoint é filho da peça Sign
-		point = signPart and signPart:WaitForChild("SignPoint", 15)
-	end
-	if type(zone) ~= "number" or not (point and point:IsA("Attachment")) or not point.Parent then
-		return
-	end
-	if point.Parent:FindFirstChild("ZoneInfoSign") then
-		return
-	end
-	local z = S.Zone
-	local gui, card = board(point, "ZoneInfoSign", z.W, z.H, S.ZoneMax, 0.5, Vector3.new(0, z.Offset, 0))
-	UI.label({
-		Size = UDim2.new(1, -20, 0, 36),
-		Position = UDim2.fromOffset(10, 6),
-		Text = Locale.T("ZONE_" .. zone),
-		Parent = card,
-	})
-	local stars = math.clamp(zone, 0, Config.Stars.Max)
-	UI.label({
-		Size = UDim2.new(1, -20, 0, 26),
-		Position = UDim2.fromOffset(10, 44),
-		-- estrelas cheias e apagadas como no Ferro-Velho (★ dourada / ★ cinza)
-		Text = string.format(
-			'%s <font color="#%s">%s</font><font color="#%s">%s</font>',
-			Locale.T("SIGN_DANGER"),
-			C.Gold:ToHex(),
-			string.rep("★", stars),
-			C.Gray:ToHex(),
-			string.rep("★", Config.Stars.Max - stars)
-		),
-		RichText = true,
-		TextColor3 = C.Orange,
-		StrokeThickness = 1.5,
-		Parent = card,
-	})
-	local weapon = recommendedWeapon(zone)
-	if weapon then
-		UI.label({
-			Size = UDim2.new(1, -20, 0, 26),
-			Position = UDim2.fromOffset(10, 72),
-			Text = Locale.T("SIGN_WEAPON", { weapon = Locale.T("WEAPON_" .. weapon) }),
-			TextColor3 = C.TextSoft,
-			StrokeThickness = 1.5,
-			Parent = card,
-		})
-	end
-	gui.Parent = point.Parent
-end
-
----------------------------------------------------------------------
 -- Caixas das lojas (tempo para reabrir, só para você)
 ---------------------------------------------------------------------
 local function buildRegister(shopId: string, registerPart: BasePart, height: number)
@@ -286,21 +223,31 @@ local function localizeLabel(obj: Instance)
 	end
 end
 
+-- o nome em letras 3D: cada pessoa vê a malha do idioma dela
+local function localizeMesh(obj: Instance)
+	if not obj:IsA("MeshPart") then
+		return
+	end
+	local transparency = SignRules.Transparency(obj.Name, Locale.Language())
+	if transparency and obj.Transparency ~= transparency then
+		obj.Transparency = transparency
+	end
+end
+
+local function localize(obj: Instance)
+	local ok, err = pcall(localizeLabel, obj)
+	if not ok then
+		warn("[WorldSigns] TextKey:", err)
+	end
+	localizeMesh(obj)
+	treadmillScreen(obj)
+end
+
 local function localizeWorld()
 	for _, obj in workspace:GetDescendants() do
-		local ok, err = pcall(localizeLabel, obj)
-		if not ok then
-			warn("[WorldSigns] TextKey:", err)
-		end
-		treadmillScreen(obj)
+		localize(obj)
 	end
-	workspace.DescendantAdded:Connect(function(obj)
-		local ok, err = pcall(localizeLabel, obj)
-		if not ok then
-			warn("[WorldSigns] TextKey:", err)
-		end
-		treadmillScreen(obj)
-	end)
+	workspace.DescendantAdded:Connect(localize)
 end
 
 ---------------------------------------------------------------------
@@ -334,12 +281,6 @@ function WorldSigns.Start()
 	watch(plots, function(plot)
 		if plot:IsA("Model") then
 			buildPlot(plot)
-		end
-	end)
-	local map = workspace:WaitForChild("Map", 30)
-	watch(map, function(child)
-		if child:IsA("Model") and string.sub(child.Name, 1, 8) == "ZoneArch" then
-			buildZone(child)
 		end
 	end)
 	for name, height in { Shops = S.Register.Height, SmallShops = S.Register.Height, BigHeists = S.Register.HeistHeight } do
