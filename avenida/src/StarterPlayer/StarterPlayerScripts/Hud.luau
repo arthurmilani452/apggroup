@@ -37,6 +37,7 @@ local Format = require(Shared:WaitForChild("Format"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local PurchaseRules = require(Shared:WaitForChild("PurchaseRules"))
 local HeistBook = require(Shared:WaitForChild("HeistBook"))
+local MissionRules = require(Shared:WaitForChild("MissionRules"))
 local ShopBook = require(Shared:WaitForChild("ShopBook"))
 local StockRules = require(Shared:WaitForChild("StockRules"))
 local RankingRules = require(Shared:WaitForChild("RankingRules"))
@@ -77,6 +78,7 @@ local counterColumn: Frame? = nil
 local leftColumn: Frame? = nil
 local menus: { [string]: TextButton } = {}
 local badge: Frame? = nil
+local phoneBadge: Frame? = nil
 local chains: { ImageLabel } = {}
 local lastWallet: number? = nil
 local lastCounts: { [string]: number } = {}
@@ -225,6 +227,15 @@ local function menu(column: Frame, name: string, color: Color3, image: string, k
 	menus[name] = button
 end
 
+-- a bolinha vermelha com "!", na quina de um botão
+local function alert(name: string): Frame
+	local ball = UI.create("Frame", { Name = "Badge", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(L.Badge, L.Badge), BackgroundColor3 = C.Red, Skin = false, Visible = false, ZIndex = 4, Parent = menus[name] }, {
+		UI.corner(L.Badge), UI.border(C.Ink, 3),
+	})
+	UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.8), Font = UI.TitleFont, Text = "!", StrokeThickness = 0, ZIndex = 5, Parent = ball })
+	return ball
+end
+
 local function buildLeft(root: Instance)
 	local column = UI.create("Frame", {
 		Name = "Left", BackgroundTransparency = 1, Position = UDim2.fromOffset(L.Margin, UI.TOP_INSET + L.Margin), Size = UDim2.fromOffset(L.W, leftHeight()), Parent = root,
@@ -284,11 +295,8 @@ local function buildLeft(root: Instance)
 			Hud.OnFeedback()
 		end
 	end)
-	-- o "!" vermelho: dá para comprar alguma melhoria da Base agora
-	badge = UI.create("Frame", { Name = "Badge", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(L.Badge, L.Badge), BackgroundColor3 = C.Red, Skin = false, Visible = false, ZIndex = 4, Parent = menus.Base }, {
-		UI.corner(L.Badge), UI.border(C.Ink, 3),
-	})
-	UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.8), Font = UI.TitleFont, Text = "!", StrokeThickness = 0, ZIndex = 5, Parent = badge })
+	-- o "!" vermelho: dá para comprar alguma melhoria da Base agora; no celular, uma missão pronta espera o prêmio
+	badge, phoneBadge = alert("Base"), alert("Phone")
 	if table.find(BIG, "Store") then
 		menu(column, "Store", C.Green, "loja", "HUD_STORE", function()
 			if Hud.OnStore then
@@ -595,6 +603,9 @@ function Hud.Update(snapshot: { [string]: any })
 			can = can or (ok and valid == true)
 		end
 		badge.Visible = can
+	end
+	if phoneBadge then
+		phoneBadge.Visible = MissionRules.Waiting(snapshot.Missions)
 	end
 	local decoders = snapshot.Decoders
 	for _, name in COUNTERS do

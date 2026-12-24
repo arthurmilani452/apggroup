@@ -185,6 +185,13 @@ def loot_items():
         return sorted(set(big + re.findall(r'Item = "(\w+)"', f.read())))
 
 
+def mission_kinds():
+    """Os tipos de missão do dia (Config.Missions.Order)."""
+    text = open(CONFIG, encoding="utf-8").read()
+    order = re.search(r"^Config\.Missions = \{.*?\bOrder = \{([^}]*)\}", text, re.S | re.M).group(1)
+    return re.findall(r'"(\w+)"', order)
+
+
 def prefix_rules():
     weapons = config_ids("Weapons", True)
     shops = config_ids("Shops", True) + config_ids("SmallShops", True)
@@ -213,6 +220,7 @@ def prefix_rules():
         "STORE_": store_keys(),
         "STYLE_": skate_styles(),
         "MUSEUM_SYMBOL_": [str(n) for n in range(1, museum_symbols() + 1)],
+        "MISSION_": mission_kinds(),
     }
 
 

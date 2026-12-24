@@ -2211,6 +2211,46 @@ Config.Natal = {
 }
 
 ---------------------------------------------------------------------
+-- MISSÕES DO DIA e cartão de 7 dias (ESTUDO, ainda não ligado a nada: as contas no Shared/MissionRules). O dinheiro é sempre em segundos da
+-- renda da máquina de quem recebe, como o presente do Natal: cresce com a pessoa e nunca passa na frente do jogo.
+---------------------------------------------------------------------
+Config.Missions = {
+	UtcOffset = -3, -- o dia vira à meia-noite de Brasília
+	PerDay = 3,
+	MaxHeists = 2, -- das três, no máximo duas são de roubar
+	PaySeconds = 120, -- cada missão: 2 minutos da renda
+	Kit = { Smoke = 1, Banana = 1 }, -- quem faz as três
+	FullSeconds = 30, -- a ferramenta que não cabe na mochila vira isto da renda (não o preço da loja: ninguém junta para vender)
+	UpgradeSeconds = 600, -- "melhore algo na base" só sai se a melhoria mais barata cabe no que a pessoa tem mais isto de renda
+	Order = { "Caixas", "Vitrine", "Dinheiro", "Fuga", "Esteira", "Melhorar" },
+	Kinds = { -- Heist: é de roubar; Zone: a partir de que zona sai; Shops: a meta é tantas vezes o caixa da loja da pessoa
+		Caixas = { Goal = 3, Heist = true, Icon = "pastelaria", Color = "#FF5A4E" },
+		Vitrine = { Goal = 2, Heist = true, Icon = "joalheria", Color = "#B05CFF" },
+		Dinheiro = { Shops = 4, Heist = true, Icon = "malote", Color = "#2FC46B" },
+		Fuga = { Goal = 1, Zone = 2, Icon = "sirene", Color = "#2F8DF0" },
+		Esteira = { Goal = 60, Icon = "esteira", Color = "#FF9A2E" }, -- segundos correndo
+		Melhorar = { Goal = 1, Icon = "casa", Color = "#19C7B0" },
+	} :: { [string]: any },
+	-- o prêmio por voltar: um carimbo por dia em que a pessoa entra; começa quando o Natal acaba (Config.Natal.Until). Seconds = da renda
+	Card = {
+		{ Seconds = 120 },
+		{ Banana = 2 },
+		{ Seconds = 180 },
+		{ Smoke = 2 },
+		{ Seconds = 300 },
+		{ Parts = 10 },
+		{ Seconds = 600, Decoder = "Raro" },
+	} :: { { Seconds: number?, Banana: number?, Smoke: number?, Parts: number?, Decoder: string? } },
+}
+-- as medidas das telas delas (MissionBoard), em pixels de referência
+Config.UI.Missions = {
+	Tab = 86, TabOff = 66, TabGap = 6, -- as placas das abas: a aberta e a outra
+	Top = 18, TopTall = 30, Gap = 13, GapTall = 22, Strip = 76, StripTall = 126, StripReady = 186, RowMax = 290, Take = 74,
+	Notice = { W = 424, H = 86, Pad = 9, Life = 7 },
+	Card = { W = 900, H = 560, TallH = 880, Color = "#2F8DF0", Back = "#FFC927", Gap = 14, Foot = 84, FootTall = 176, Take = 260 },
+}
+
+---------------------------------------------------------------------
 -- A LOJA de Robux (Shared/StoreRules, Game/Store, StorePanel, PartyFX). Só visual: ninguém fica mais forte.
 -- Id = 0 e On = false: não está à venda, e sem nada à venda o botão da LOJA nem aparece. Os números são os que o dono criou na
 -- experiência 10768216418 (lugar 72045209584971), a do jogo no ar: nunca inventar um, nunca publicar com Id = 0. Price é
