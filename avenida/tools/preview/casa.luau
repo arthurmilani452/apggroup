@@ -3,8 +3,8 @@
 	contas do jogo (Shared/HomeSceneRules, HomeRooms e Config).
 	  lune run avenida/tools/preview/casa entrada.json saida.json     (rode da pasta do repositório)
 	entrada: { kind = "Own" | "Raid" | "Leave", time = o tempo de andar, first = a primeira visita, from = { x, z } de quem anda, back = a distância da
-	câmera do jogador, level, times = { segundos desde o pedido aceito }, w, h = a tela }
-	saída: { rows = um por segundo pedido, parts, lights, moves = o salão do nível, world = o mundo dele, fixed = os números que a foto usa }
+	câmera do jogador, level, times = { segundos desde o pedido aceito }, w, h = a tela, neon = as peças de neon do cenário do Blender }
+	saída: { rows = um por segundo pedido, parts, lights, moves = o salão do nível, world = o mundo dele, dusk = a cor do neon na casa invadida, fixed = os números que a foto usa }
 ]]
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -24,6 +24,26 @@ local open = if ask.kind == "Raid" then S.Open.Raid elseif ask.first then S.Open
 local keys = table.clone(S.Fly)
 local eye, look = Rules.Behind(Layout.Enter[1], Layout.Enter[2], ask.back, S.Behind.Tilt)
 keys[#keys] = { keys[#keys][1], eye, look, S.Behind.Lens }
+
+-- de madrugada, na casa invadida: a cor de cada peça de neon do cenário do Blender (o que o HomeInside faz)
+local BRIGHT = { "Pisca", "Luz", "Estrela", "Lua", "Janela", "Farol", "Ceu_Janela", "Ceu_Farol", "Ceu_Lua" }
+local dusk = {}
+for _, name in ask.neon or {} do
+	local keep = false
+	for _, one in BRIGHT do
+		keep = keep or string.sub(name, 1, #one) == one
+	end
+	local n = tonumber(string.match(name, "_(%x%x%x%x%x%x)$"), 16) :: number
+	if string.sub(name, 1, 3) == "Luz" then -- a lâmpada do cenário apagada
+		local function off(v: number, to: number): number
+			return math.round(v + (to - v) * 0.72)
+		end
+		dusk[name] = string.format("%02X%02X%02X", off(n // 65536, 15), off(n // 256 % 256, 15), off(n % 256, 26))
+	elseif not keep then
+		local r, g, b = Rules.Dusk(n // 65536 / 255, n // 256 % 256 / 255, n % 256 / 255, string.sub(name, 1, 3) == "Ceu", Config.Home.Inside.Raid.Night)
+		dusk[name] = string.format("%02X%02X%02X", math.round(r * 255), math.round(g * 255), math.round(b * 255))
+	end
+end
 
 local rows = {}
 for _, t in ask.times do
@@ -60,7 +80,11 @@ for _, t in ask.times do
 		if ask.first and ask.kind == "Own" then
 			row.eye = { Rules.Fly(keys, after) }
 		else
-			row.eye = { eye[1], eye[2], eye[3], look[1], look[2], look[3], S.Behind.Lens }
+			if ask.kind == "Raid" and after > open then -- já com o controle: vai entrando na ponta dos pés, com a câmera de sempre atrás
+				row.z = math.max(row.z - (after - open) * 7, -24)
+			end
+			local e, l = Rules.Behind(row.x, row.z, ask.back, S.Behind.Tilt)
+			row.eye = { e[1], e[2], e[3], l[1], l[2], l[3], S.Behind.Lens }
 		end
 		row.red = math.floor(after / S.Red.Every) % 2 == 0
 	end
@@ -79,7 +103,7 @@ for lang, list in Strings do
 	end
 end
 fs.writeFile(process.args[2], serde.encode("json", {
-	rows = rows, parts = Rooms.Parts(ask.level), lights = Rooms.Lights(ask.level), moves = Rooms.Moves(ask.level), world = Config.Home.Worlds[ask.level], texts = texts,
+	rows = rows, dusk = dusk, parts = Rooms.Parts(ask.level), lights = Rooms.Lights(ask.level), moves = Rooms.Moves(ask.level), world = Config.Home.Worlds[ask.level], texts = texts,
 	fixed = {
 		open = open,
 		scene = { Name = S.Name, NameColors = S.NameColors, RaidColor = S.RaidColor, Color = def.Color or def.Day, Core = def.Core, Rim = def.Rim, Dust = def.Dust, Count = S.Dust, Ring = S.Ring, Steps = S.Steps, Light = S.Light, Red = S.Red, Torch = S.Torch, Flash = S.Flash, Open = open },

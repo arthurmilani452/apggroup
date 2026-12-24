@@ -16,6 +16,7 @@ import json
 import math
 import os
 import random
+import re
 import subprocess
 import sys
 import tempfile
@@ -75,6 +76,12 @@ def facts(name):
     return found or {}
 
 
+def neon(level):
+    """As peças de neon do cenário do Blender (nome e cor, sem o _Neon do fim), lidas do próprio .fbx."""
+    with open(os.path.join(OUT, "CasaDentro%d.fbx" % level), "rb") as f:
+        return sorted({v.decode() for v in re.findall(rb"([A-Za-z0-9]+(?:_[A-Za-z0-9]+)*_[0-9A-F]{6})_Neon", f.read())})
+
+
 def moving(level, data, t):
     """O que gira e balança no cenário do Blender, como o HomeInside: pelo nome da peça."""
     out, I = [], data["fixed"]["inside"]
@@ -91,14 +98,14 @@ def machine(layout):
     return layout.get("Machine") or {"X": 18.2, "Z": -23.5, "Yaw": 180, "Scale": 0.76}
 
 
-def dress(data, heroes, level, model, t, behind=False):
+def dress(data, heroes, level, model, t, behind=False, raid=False):
     """O que o HomeInside põe no salão: o cofre, as pilhas, os pedestais com os troféus e a estante. behind = a câmera está atrás da parede da porta."""
     L, swaps, parts, lights = data["fixed"]["layout"], [], [], []
 
     def put(name, cf, scale=1, colors=None, alphas=None, moves=None):
         swaps.append(dict(name=name, model="Casa/%d" % len(swaps), pos=cf[:3], rot=cf[3:], yaw=0, scale=scale, colors=colors or {}, alphas=alphas or {}, moves=moves or []))
     if model:
-        put("CasaDentro%d" % level, place(0, 0, 0), alphas={"Frente": 1} if behind else {}, moves=moving(level, data, t))
+        put("CasaDentro%d" % level, place(0, 0, 0), colors=data["dusk"] if raid else {}, alphas={"Frente": 1} if behind else {}, moves=moving(level, data, t))
     v = L["Vault"]
     put("Cofre", place(v["X"], L["Stage"]["Top"] + 1.85 * v["Scale"], v["Z"]), v["Scale"])
     for i, (x, z) in enumerate(L["Piles"]):
@@ -330,9 +337,6 @@ def outside(row, data, home, sizes, pose, raid, door_colors, locks, cam):
     root = mul(at, place(row["x"], abertura.HIP, row["z"], 0, 0))
     shape, _ = abertura.body(dict(who="Robber", bare=not raid), root, pose["parts"], sizes)
     parts += shape
-    if raid:  # a lanterna na mão e o facho dela
-        hand = mul(root, pose["parts"]["RightHand"])
-        parts.append(abertura.part(5, mul(hand, place(0, -0.35, -0.2, 90)), (0.34, 1.1, 0.34), "2B2F4A", radius=0.1))
     if row.get("key", 1) < 1 and not raid:
         cf = mul(at, place(1.5, 3.3, 0, 0, 0, -90 * row["key"]))
         parts.append(abertura.part(5, mul(cf, place(0, 0, 0.2)), (0.14, 0.14, 0.9), "FFC83D", "Metal", radius=0.05))
@@ -342,11 +346,21 @@ def outside(row, data, home, sizes, pose, raid, door_colors, locks, cam):
     fov = 70 + (e[6] - 70) * smooth(lead)
     out = dict(pos=mul(at, place(*pos))[:3], look=mul(at, place(*look))[:3], fov=fov, roll=e[7] * smooth(lead), parts=parts, swaps=swaps, lights=lights, puffs=puffs, cones=[], spots=[])
     if raid:
-        a = mul(hand, place(0, -0.9, -0.3))[:3]
-        b = mul(at, place(0.4, 2.2, -4))[:3]
-        out["cones"].append({"from": a, "to": b, "r0": 0.15, "r1": 1.5, "color": "FFF4D6", "alpha": 0.16, "end": 0.2})
-        out["spots"].append({"from": a, "to": b, "color": "FFF4D6", "power": 60, "angle": 22})
+        lantern(out, root, pose, fixed["scene"]["Torch"])
     return out
+
+
+def lantern(frame, root, pose, T):
+    """A lanterna de quem invade, como a do HomeInside.Lantern: a peça na mão direita, o facho e a luz, para onde a pessoa vai."""
+    body = mul(root, [*T["At"], *angles(-T["Tilt"], 0, 0)])
+    hand = [*mul(root, pose["parts"]["RightHand"])[:3], *body[3:]]
+    long, color = T["Body"][1], rgb(T["Color"])
+    frame["parts"].append(abertura.part(2, mul(hand, place(0, 0, -long * 0.2, 0, 90)), (long, T["Body"][0], T["Body"][0]), "2B2F4A"))
+    frame["parts"].append(abertura.part(2, mul(hand, place(0, 0, -long * 0.72, 0, 90)), (T["Glass"][1], T["Glass"][0], T["Glass"][0]), color, "Neon", 0, 0))
+    w0, w1, far, alpha = T["Beam"]
+    a, b = mul(hand, place(0, 0, -long * 0.85))[:3], mul(hand, place(0, 0, -long * 0.72 - far))[:3]
+    frame["cones"].append({"from": a, "to": b, "r0": w0 / 2, "r1": w1 / 2, "color": color, "alpha": 1 - alpha, "end": 0})
+    frame["spots"].append({"from": body[:3], "to": mul(body, place(0, 0, -T["Range"]))[:3], "color": color, "power": 7 * T["Brightness"], "angle": T["Angle"] / 2})
 
 
 def smooth(t):
@@ -357,7 +371,7 @@ def smooth(t):
 def inside(row, data, heroes, sizes, pose, opts, camera=None):
     e = camera or row["eye"]
     behind = e[2] >= -data["fixed"]["inside"]["Wall"]
-    swaps, parts, lights = dress(data, heroes, opts["level"], opts["model"], row["t"], behind)
+    swaps, parts, lights = dress(data, heroes, opts["level"], opts["model"], row["t"], behind, opts["kind"] == "Raid")
     root = place(row["x"], abertura.HIP, row["z"], 0, 0)
     raid = opts["kind"] == "Raid"
     if camera is None:
@@ -371,9 +385,8 @@ def inside(row, data, heroes, sizes, pose, opts, camera=None):
     if raid:
         dim = data["fixed"]["inside"]["Raid"]["Dim"]
         frame["lights"] = [[*v[:5], v[5] * dim] for v in lights] + [[-20, 15, -36, 0xFF2C28, 40, 1.8 if row["red"] else 0.05], [20, 15, -14, 0xFF2C28, 40, 1.6 if row["red"] else 0.05]]
-        a, b = [0.9, 3.6, -6.2], [0, 3.4, -39]
-        frame["spots"].append({"from": a, "to": b, "color": "FFF4D6", "power": 420, "angle": 19})
-        frame["cones"].append({"from": a, "to": [0, 3.4, -30], "r0": 0.3, "r1": 8, "color": "FFF4D6", "alpha": 0.05, "end": 0.0})
+        if camera is None:
+            lantern(frame, root, pose, data["fixed"]["scene"]["Torch"])
     return frame
 
 
@@ -440,15 +453,17 @@ def main(args):
         sizes = json.load(f)["parts"]
     name = flags.get("nome", "%s%d" % (kind.lower(), level))
     with tempfile.TemporaryDirectory() as tmp:
-        ask = dict(kind=kind, time=walk, first=not opts["back"], **{"from": [2.4, 7.5]}, back=12.5, level=level, times=times, w=w, h=h, locks=sum(1 for v in locks if v[0] != "TravaVazia"))
+        ask = dict(kind=kind, time=walk, first=not opts["back"], **{"from": [2.4, 7.5]}, back=12.5, level=level, neon=neon(level) if opts["model"] else [], times=times, w=w, h=h, locks=sum(1 for v in locks if v[0] != "TravaVazia"))
         data = abertura.lune("casa", ask, tmp)
         heroes = hero_items(data, ["Skate", "Lampiao"][:0] or flags.get("herois", "Coroa,Trofeu,Colar").split(",")) if flags.get("herois") else []
         poses = []
         for r in data["rows"]:
             moving = r["where"] == "fora"
             speed = 2 * math.pi * 1.25
-            if kind == "Raid" and moving:
+            if kind == "Raid" and (moving or r["after"] < data["fixed"]["open"]):  # agachado até a passagem acabar de abrir; depois, na ponta dos pés
                 poses.append(dict(base=abertura.STAND, clip="HomeSneak", t=max(r["t"], 0) % 0.72))
+            elif kind == "Raid":
+                poses.append(dict(base=abertura.STAND, clip="TipToe", t=(r["after"] - data["fixed"]["open"]) * 1.2 % 1))
             else:
                 p = dict(base=walk_pose(r["t"] * speed, 1 if moving else 0))
                 if moving and r["t"] >= 0:

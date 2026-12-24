@@ -2779,7 +2779,9 @@ Config.Home.Scene = {
 		Leave = { { 0.45, "Throw", 0.35, 0.85 } },
 	},
 	Red = { Color = { 255, 44, 40 }, Range = 30, Brightness = 5, Every = 0.42 }, -- o alarme: aceso, apagado, a cada tanto (s)
-	Torch = { Color = { 255, 244, 214 }, Range = 60, Brightness = 7, Angle = 42, At = { 0.5, 0.4, -0.9 } }, -- a lanterna, no tronco
+	-- a lanterna: a luz sai de At (no quadro do corpo em pé: agachado ele olha para o chão, e a luz não), Tilt graus para baixo; Body e Glass são
+	-- a peça na mão direita (largura e comprimento) e Beam o facho que se vê: { começa, acaba, comprimento, transparência }
+	Torch = { Color = { 255, 244, 214 }, Range = 60, Brightness = 4, Angle = 42, At = { 0.9, 0.2, -1 }, Tilt = 5, Body = { 0.36, 1.1 }, Glass = { 0.46, 0.22 }, Beam = { 0.4, 9, 22, 0.86 } },
 	-- a primeira visita da sessão, no quadro do salão: sai do cofre no palco, passa pelos troféus e pela máquina de dinheiro e para atrás da
 	-- pessoa. A última chave é a câmera de sempre
 	Fly = {
@@ -2812,7 +2814,8 @@ Config.Home.Inside = {
 	}, -- o troféu na redoma: graus por segundo, a caixa em que cabe, e a luzinha de cada um
 	Shade = { 38, 44, 74 }, -- a sombra do pedestal vazio
 	-- invadindo é sempre de madrugada, em qualquer casa: as luzes caem para tanto (Dim) e sobram a lanterna, a lua e o vermelho do alarme
-	Raid = { Clock = 1.2, Dim = 0.25, Brightness = 0.8, Ambient = { 50, 54, 98 }, Outdoor = { 62, 68, 124 }, Shift = { 96, 112, 210 }, Tint = { 220, 226, 255 },
+	-- Night: o céu pintado do cenário vai para entre Low e High (Keep = o que sobra da cor dele), e o neon da casa cai para Glow
+	Raid = { Night = { Low = { 10, 12, 34 }, High = { 150, 164, 214 }, Curve = 1.5, Keep = 0.15, Glow = 0.4 }, Clock = 1.2, Dim = 0.25, Brightness = 0.8, Ambient = { 50, 54, 98 }, Outdoor = { 62, 68, 124 }, Shift = { 96, 112, 210 }, Tint = { 220, 226, 255 },
 		Air = { Density = 0.3, Haze = 1, Glare = 0, Offset = 0, Color = { 60, 68, 128 }, Decay = { 24, 26, 60 } } },
 	Zoom = 26, -- lá dentro a câmera não passa de tantos studs
 	Near = 26, -- a até tantos studs da porta de casa o salão já vai sendo montado
@@ -2839,7 +2842,7 @@ Config.Home.Worlds = {
 	{ -- SOBRADO DO CHEFE: noite azul e rosa de neon
 		Clock = 21.6, Brightness = 1.5, Ambient = { 92, 76, 150 }, Outdoor = { 76, 66, 138 }, Shift = { 170, 104, 255 },
 		Air = { Density = 0.34, Haze = 1.5, Glare = 0, Offset = 0, Color = { 122, 92, 208 }, Decay = { 62, 32, 118 } },
-		Grade = { Tint = { 240, 230, 255 }, Saturation = 0.36, Contrast = 0.2, Brightness = 0.02 }, Bloom = 1.2,
+		Grade = { Tint = { 240, 230, 255 }, Saturation = 0.36, Contrast = 0.2, Brightness = 0.02 }, Bloom = 0.85,
 		Lamp = { 255, 116, 220 }, Sound = "som_neon", Volume = 0.6, Speed = 1, Muffle = { -14, -4 },
 	},
 	{ -- MANSÃO DO PATRÃO: noite dourada, com a avenida acesa lá embaixo

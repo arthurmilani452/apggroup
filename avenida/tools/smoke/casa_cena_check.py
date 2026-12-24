@@ -24,7 +24,7 @@ import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
 CLIENTS = ("UISound", "Skin", "UIKit", "Juice", "BodyAnim", "FX", "Alarm", "ZoneLight", "NightLights", "Opening", "Cutscenes", "DoorFX", "Ambience", "Weather", "Wayfinder",
-           "HomeInside", "HomeScene")
+           "HomeInside", "HomeScene", "SceneKit", "ShopAlarmEdge", "LiveBody")
 SERVER = ("Registry", "PlotBuilder", "Models")
 MODELS = ("Casa1", "Casa2", "Casa3", "Casa4", "Maquina1", "Porta", "TravaVazia", "TravaFerro", "TravaAco", "TravaBlindado", "Cofre", "ItemCoroa", "ItemCetro", "ItemDiamanteGigante", "ItemRelogio")
 OUT = os.path.join(os.path.dirname(game_check.SRC), "art", "blender", "out")
@@ -100,6 +100,7 @@ def stand_ins():
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f:
             rows = [f'{{ "{n}", {x}, {y}, {z} }}' for n, (x, y, z) in json.load(f)["part_centers"].items()]
+        rows += ['{ "Pisca_PistaA_FF2020_Neon", 3, 1, -20 }', '{ "Pisca_PistaB_2060FF_Neon", -3, 1, -20 }']  # as luzes em par do sobrado
     return "local HALL: any = { " + ", ".join(rows) + " }"
 
 
@@ -437,7 +438,10 @@ run("invade", function()
 	atStreet(2)
 	jumps = {}
 	local text, flew, t0, hole = nil, 0, os.clock(), false
+	local knee, bent = me:FindFirstChild("LeftKnee", true), 0
+	local function fold() local _, a = knee.Transform:ToAxisAngle() return math.deg(math.abs(a)) end
 	watch = function(dt)
+		if knee and Inside.Now() == 2 and playerGui.HomeDoor.Enabled then bent = math.max(bent, fold()) end
 		if camera.CameraType == Enum.CameraType.Scriptable then flew += dt end
 		local gui = playerGui:FindFirstChild("HomeName")
 		if gui then text = text or { gui.Group.Box.Place.Text, gui.Group.Box.Paper.Joke.Text } end
@@ -448,14 +452,37 @@ run("invade", function()
 	local took = os.clock() - t0
 	task.wait(0.8)
 	watch = nil
-	local body = me:FindFirstChild("UpperTorso")
 	local red = {}
 	for _, d in stageOf():GetDescendants() do if d:IsA("PointLight") and d.Parent.Name == "Alarm" then table.insert(red, { d.Enabled, d.Brightness }) end end
-	r.invade = { quieto = done, tempo = took, saltos = table.clone(jumps), voo = flew, nome = text, lanterna = hole, mao = body and body:FindFirstChild("HomeTorch") ~= nil, vermelho = red, hora = Lighting.ClockTime, nivel = stageOf():FindFirstChild("Cenario"):GetAttribute("Simple"),
+	r.invade = { quieto = done, tempo = took, saltos = table.clone(jumps), voo = flew, nome = text, lanterna = hole, mao = root:FindFirstChild("HomeTorch") ~= nil, vermelho = red, hora = Lighting.ClockTime, nivel = stageOf():FindFirstChild("Cenario"):GetAttribute("Simple"),
 		pecas = #stageOf():GetDescendants(), dentro = Inside.Now() }
+	local edge, lantern = stageOf().Cenario:FindFirstChild("PalcoBorda"), stageOf():FindFirstChild("HomeLantern")
+	local grip = lantern and lantern:FindFirstChild("Cabo")
+	r.invade.neon = edge and math.max(edge.Color.R, edge.Color.G, edge.Color.B)
+	r.invade.peca = grip and { (grip.Position - me.RightHand.Position).Magnitude, grip.CFrame.RightVector:Dot(root.CFrame.LookVector), lantern:FindFirstChildWhichIsA("Beam", true) ~= nil }
+	r.invade.agachado = { bent, knee and fold() }
+	-- andando na casa dos outros, na ponta dos pés; na própria, não (o LiveBody, que é das cenas curtas)
+	local Live = require(Client.LiveBody)
+	local function stroll(house)
+		local held = root.Anchored
+		root.Anchored = false -- preso no lugar, ele acha que outra coisa cuida do corpo
+		for i = 1, 4 do
+			put(hall(house) * CFrame.new(0, standing, L.Enter[2] - i * 1.2))
+			task.wait(0.1)
+			Live.Step(0.1)
+		end
+		root.Anchored = held
+		return Live.Of(player) or "nada"
+	end
+	player:SetAttribute("Plot", 1)
+	r.invade.passo = { stroll(2) }
+	player:SetAttribute("Plot", 2)
+	r.invade.passo[2] = stroll(2)
+	player:SetAttribute("Plot", 1)
 	leave(2, 0.55)
 	quiet()
-	r.invade.maoFica = body and body:FindFirstChild("HomeTorch") ~= nil
+	r.invade.pecaFica = lantern ~= nil and lantern.Parent ~= nil
+	r.invade.maoFica = me:FindFirstChild("HomeTorch", true) ~= nil
 end)
 -- 6) o pedido não valeu ("out" no meio), o aviso que se perdeu, e o corpo que chega antes do atributo
 run("falhas", function()
@@ -579,8 +606,11 @@ run("modelo", function()
 	local home = stageOf()
 	local list, moved, blink = {}, {}, {}
 	for _, d in home.Cenario:GetDescendants() do if d:IsA("BasePart") then list[d] = { d.CFrame, d.Color } end end
+	local one, two, same, states = home.Cenario:FindFirstChild("Pisca_PistaA_FF2020_Neon", true), home.Cenario:FindFirstChild("Pisca_PistaB_2060FF_Neon", true), 0, {}
 	local t0 = os.clock()
 	while os.clock() - t0 < 4 do
+		if one.Material == two.Material then same += 1 end
+		states[one.Material.Name] = true
 		for d, row in list do
 			if d.CFrame ~= row[1] then moved[d.Name] = true end
 			if d.Color ~= row[2] then blink[d.Name] = true end
@@ -594,7 +624,7 @@ run("modelo", function()
 	local floor = home.Cenario:FindFirstChild("Piso_FFFAF2", true)
 	local front, hid = 0, 0
 	for d in list do if string.sub(d.Name, 1, 6) == "Frente" then front += 1 if d.LocalTransparencyModifier == 1 then hid += 1 end end end
-	r.modelo = { simples = home.Cenario:GetAttribute("Simple"), mexe = names, pisca = lights, lugar = floor and { hall(1):PointToObjectSpace(floor.Position).X, hall(1):PointToObjectSpace(floor.Position).Y, hall(1):PointToObjectSpace(floor.Position).Z }, frente = { front, hid },
+	r.modelo = { reveza = { same, states.Neon == true and states.SmoothPlastic == true }, simples = home.Cenario:GetAttribute("Simple"), mexe = names, pisca = lights, lugar = floor and { hall(1):PointToObjectSpace(floor.Position).X, hall(1):PointToObjectSpace(floor.Position).Y, hall(1):PointToObjectSpace(floor.Position).Z }, frente = { front, hid },
 		redoma = home.Pedestal1:FindFirstChild("Vidro_Redoma_Glass", true).Transparency, pilhas = home:FindFirstChild("PilhaGrana3") ~= nil or home:FindFirstChild("Notas_4AC860", true) ~= nil, camera = hall(1):PointToObjectSpace(camera.CFrame.Position).Z }
 	leave(1, 0.55)
 	quiet()
@@ -618,6 +648,17 @@ run("mostra", function()
 	task.wait(1)
 	shown[11] = stageOf() == nil
 	Config.Home.Inside.Borrow = 15
+	-- o céu pintado: de tarde na casa da própria pessoa, de madrugada na dos outros
+	local mine, sky = plots[1]:GetAttribute("Owner"), {}
+	for k, owner in { mine, 999, mine } do
+		plots[1]:SetAttribute("Owner", owner)
+		Inside.Show(1, 1)
+		task.wait(0.2)
+		local sun = stageOf().Cenario:FindFirstChild("Ceu_Sol")
+		sky[k] = sun and { sun.Color.R, sun.Color.G, sun.Color.B }
+		Inside.Hide()
+	end
+	r.ceu = sky
 	Inside.Show(1)
 	enter(1, false, 0.55) -- entrou com ele emprestado: vira o de quem está dentro
 	quiet()
@@ -834,6 +875,11 @@ def judge(result):
     row(v.get("quieto") is True and v.get("saltos") == [True] and v.get("voo") == 0 and v.get("lanterna") is True and v.get("tempo", 9) < 2, f"invadindo: outra passagem, a da lanterna, sem voo ({v.get('tempo', 9):.2f} s)")
     row((v.get("nome") or [""])[0] == "CASA DE MR BINHO", f"o nome do dono da casa ({v.get('nome')})")
     row(v.get("mao") is True and v.get("maoFica") is False and near(v.get("hora"), 1.2, 0.05) and len(v.get("vermelho") or []) == 2 and all(q[0] for q in v["vermelho"]), f"madrugada, com a lanterna no corpo e o alarme aceso, e a lanterna sai com ele ({v.get('vermelho')})")
+    row(near(v.get("neon"), 0.4, 0.05) and (v.get("peca") or [9])[0] < 1.2 and v["peca"][1] > 0.98 and v["peca"][2] is True and v.get("pecaFica") is False, f"o neon da casa cai, a lanterna está na mão e aponta para a frente, com o facho, e some na saída ({v.get('neon')}, {v.get('peca')})")
+    row((v.get("agachado") or [0])[0] > 60 and v["agachado"][1] < 8, f"agachado até a passagem acabar de abrir, e depois em pé (joelho {v.get('agachado')} graus)")
+    row(v.get("passo") == ["TipToe", "nada"], f"na casa dos outros anda na ponta dos pés; na dele, não ({v.get('passo')})")
+    k = r.get("ceu") or [[0, 0, 0]] * 3
+    row(k[0] == k[2] and k[0][0] > 0.9 and k[0][2] < 0.5 and k[1][2] > k[1][0] and k[1][0] < 0.6, f"o sol pintado do barraco vira lua para quem invade, e volta ({k})")
     o = r.get("out") or []
     row(o == [True, True, 70, False, False, True], f"o pedido não valeu: a cena para e tudo volta ({o})")
     g = r.get("sumiu") or [False, 9, False, True]
@@ -852,6 +898,7 @@ def judge(result):
         moving = {re.match(r"[A-Za-z]+_[A-Za-z]+", z)[0] for z in m.get("mexe") or {}}
         row({"Balanca_Lustre", "Gira_Agua", "Giraz_Roda"} <= moving and len(m.get("pisca") or []) >= 1, f"com o modelo do Blender, o que gira, balança e pisca se mexe ({sorted(moving)}, {m.get('pisca')})")
         row("simples" not in m and m.get("lugar") == [0, 10, -22] and m.get("frente", [0, 1])[0] == m["frente"][1] > 0 and m.get("camera", 0) > 0 and near(m.get("redoma"), 0.82, 0.01), f"no lugar certo, com a parede da porta sumindo para a câmera ({m.get('lugar')}, {m.get('frente')})")
+        row(m.get("reveza") == [0, True], f"as luzes em par se revezam ({m.get('reveza')})")
     z = (r.get("mostra") or [[], []])
     u = z[0]
     row(len(u) == 14 and all(u[k] is True for k in (0, 1, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13)) and u[2] is False and u[9][0] < 0.01, f"outro módulo mostra o salão com a pessoa na rua, e tira ({u})")

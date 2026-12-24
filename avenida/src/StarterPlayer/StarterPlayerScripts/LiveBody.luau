@@ -138,6 +138,12 @@ local function quietShop(at: Vector3): boolean
 	return false
 end
 
+-- na casa dos outros também se pisa leve
+local function burgling(player: Player): boolean
+	local at = tonumber(player:GetAttribute("HomeIn"))
+	return at ~= nil and at ~= tonumber(player:GetAttribute("Plot"))
+end
+
 local function stepOne(player: Player, dt: number, eye: Vector3)
 	local character, root, humanoid = SceneKit.Body(player)
 	local live = lives[player]
@@ -174,7 +180,7 @@ local function stepOne(player: Player, dt: number, eye: Vector3)
 	local most = tonumber(character:GetAttribute("MaxStamina")) or 0
 	local breath = if most > 0 then (tonumber(character:GetAttribute("Stamina")) or most) / most else 1
 	local want = LiveRules.Decide(live.memory, {
-		free = free, moving = walking, air = math.abs(moved.Y) > L.Roll.Falling, fell = fell, breath = breath, shop = free and quietShop(at), armed = character:FindFirstChildOfClass("Tool") ~= nil,
+		free = free, moving = walking, air = math.abs(moved.Y) > L.Roll.Falling, fell = fell, breath = breath, shop = free and (burgling(player) or quietShop(at)), armed = character:FindFirstChildOfClass("Tool") ~= nil,
 	}, os.clock(), L, random:NextNumber())
 	local pace = if want == "TipToe" then LiveRules.Speed(math.max(speed, L.Move), L.TipToe) else 1
 	if want ~= live.name or (want == "TipToe" and math.abs(pace - live.speed) > 0.05) then
