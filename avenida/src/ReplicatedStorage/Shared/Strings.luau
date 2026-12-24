@@ -93,6 +93,14 @@ return {
 		SHINE_JOKE_2 = "fiado, só amanhã",
 		SHINE_JOKE_3 = "olhar é de graça",
 		SHINE_GONE = "JÁ ERA!",
+		-- o clima maluco: o aviso antes, o que mudou e, no apagão, a volta da luz
+		CLIMA_SOON_Apagao = "Esqueceram de pagar a conta de luz. Vai apagar tudo!",
+		CLIMA_ON_Apagao = "APAGÃO! Câmera e laser das lojas não funcionam.",
+		CLIMA_OFF_Apagao = "Pagaram a conta. A luz voltou!",
+		CLIMA_SOON_Pastel = "O tio do pastel esqueceu o óleo no fogo. Lá vem fumaça!",
+		CLIMA_ON_Pastel = "NEBLINA DE PASTEL! A polícia te perde mais fácil.",
+		CLIMA_SOON_Dinheiro = "O helicóptero ia devolver o dinheiro e o saco rasgou!",
+		CLIMA_ON_Dinheiro = "CHUVA DE DINHEIRO! Corre para a avenida.",
 		LOOT_TAKEN = "Esse item já foi levado!",
 		PEGA_LADRAO = "PEGA LADRÃO!",
 		SIGN_Pastelaria = "PASTEL & CIA",
@@ -143,6 +151,7 @@ return {
 		ROUTE_CHASED = "Polícia atrás de você!",
 		ROUTE_ARRIVED = "Chegou!",
 		HUD_STOCK = "Lojas cheias em", -- o chip do topo: o tempo fica do lado, maior
+		CLIMA_CLOCK = "Clima maluco em", -- no mesmo lugar, só no último minuto
 		HUD_INCOME = "+${amount}/s no cofre",
 		HUD_DIZZY = "Tonto!",
 		HUD_PARTS = "Peças",
@@ -627,6 +636,14 @@ return {
 		SHINE_JOKE_2 = "no refunds, no robbers",
 		SHINE_JOKE_3 = "looking is free",
 		SHINE_GONE = "TOO LATE!",
+		-- the crazy weather: the heads-up, what changed and, in the blackout, the lights coming back
+		CLIMA_SOON_Apagao = "Nobody paid the electric bill. Lights out soon!",
+		CLIMA_ON_Apagao = "BLACKOUT! Shop cameras and lasers are off.",
+		CLIMA_OFF_Apagao = "Bill paid. The lights are back!",
+		CLIMA_SOON_Pastel = "Somebody left the fryer on. Here comes the smoke!",
+		CLIMA_ON_Pastel = "FRIED FOG! The police lose you more easily.",
+		CLIMA_SOON_Dinheiro = "The chopper was returning the cash and the bag ripped!",
+		CLIMA_ON_Dinheiro = "MONEY RAIN! Run to the avenue.",
 		LOOT_TAKEN = "That item is already gone!",
 		PEGA_LADRAO = "STOP, THIEF!",
 		SIGN_Pastelaria = "PASTRY & CO.",
@@ -655,6 +672,7 @@ return {
 		UI_BUYING = "Buying…",
 		DELIVERY_TITLE = "DELIVERED!",
 		HUD_STOCK = "Shops refill in", -- the chip at the top: the time sits next to it, bigger
+		CLIMA_CLOCK = "Crazy weather in", -- same spot, only in the last minute
 		HUD_BASE = "Base",
 		HUD_PHONE = "Heists",
 		HUD_ICON_Phone = "H",

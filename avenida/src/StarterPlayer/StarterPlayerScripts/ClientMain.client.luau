@@ -239,6 +239,14 @@ if not rainLoaded then
 	warn("[ClientMain] NoteRain falhou ao carregar:", NoteRain)
 	NoteRain = { Start = function() end }
 end
+-- o clima maluco (apagão, neblina de pastel, chuva de dinheiro): sem ele o servidor avisa e paga do mesmo jeito, só não muda a rua
+local climaLoaded, ClimaFX = pcall(function()
+	return require(script.Parent:WaitForChild("ClimaFX"))
+end)
+if not climaLoaded then
+	warn("[ClientMain] ClimaFX falhou ao carregar:", ClimaFX)
+	ClimaFX = { Start = function() end }
+end
 local BaseNear = require(script.Parent:WaitForChild("BaseNear"))
 local DoorFX = require(script.Parent:WaitForChild("DoorFX"))
 -- Som de fundo de cada lugar (Task 23): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ele (em silêncio)
@@ -815,6 +823,10 @@ for name, start in
 		ShineFX = ShineFX.Start,
 		ShineStreet = ShineStreet.Start,
 		NoteRain = NoteRain.Start,
+		ClimaFX = function()
+			Hud.Clima = ClimaFX.Eta
+			ClimaFX.Start()
+		end,
 	}
 do
 	task.spawn(function()

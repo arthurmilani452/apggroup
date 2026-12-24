@@ -2117,6 +2117,52 @@ Config.Weather = {
 	},
 }
 
+-- Clima maluco (as contas no Shared/ClimaRules; Game/Clima manda; StarterPlayerScripts/ClimaFX desenha): a cada Every segundos, no meio do caminho
+-- entre dois carros-fortes (os dele são em 150 + 600n) e antes de as lojas encherem, o mapa muda por Long segundos. Order = a fila, sempre a mesma
+-- em todos os servidores (trocar de servidor não adianta) e nunca com dois iguais seguidos, nem na emenda. Warn = o aviso engraçado, tanto antes;
+-- Counter = o contador junto do relógio das lojas, só no último minuto; Fade = a luz entra e sai devagar. Quem ainda está na lição não vê nada disto.
+Config.Clima = {
+	Every = 600, Offset = 450, Long = 120, Warn = 12, Counter = 60, Fade = 4,
+	Order = { "Apagao", "Dinheiro", "Pastel", "Apagao", "Pastel", "Dinheiro" },
+	-- APAGÃO: "não pagaram a conta de luz". Escurece como noite sem lua, a rua apaga quarteirão por quarteirão, de longe para perto (Wave s, em Steps
+	-- vezes), e a câmera e o laser das lojas não funcionam. Light = o alvo do ZoneLight (Clock = a hora; Ambient e Outdoor = o claro da sombra; Moon =
+	-- o Brightness). Candles = onde fica cada vela na calçada ({ X, Z }, junto da porta das lojas); Torch = a lanterna do celular na mão de cada um
+	-- (as People pessoas mais perto; gráficos leves: só a sua)
+	Apagao = {
+		Light = { Clock = 23.5, Tint = { 214, 222, 255 }, Saturation = 0.12, Bloom = 0.9, Ambient = { 44, 50, 84 }, Outdoor = { 58, 66, 112 }, Moon = 1.4 },
+		Wave = 1.7, Steps = 7, Dead = 0.62, -- Dead = quanto o neon apagado escurece
+		Folders = { "Map", "Shops", "SmallShops" }, -- o Museu tem gerador: fica aceso no meio do escuro
+		Keep = { Lasers = true, LootItems = true, CashRegister = true, Doors = true, Alarm = true, FechadoSign = true }, -- quem mexe nestes é outro módulo
+		Candle = { Model = "VelaGarrafa", Near = 170, Flame = 3.62, Range = 20, Brightness = 2.1, Color = { 255, 164, 70 }, Pop = 0.45, Floor = 0.2 },
+		Candles = {
+			{ 205.5, 22 }, { 405.5, -22 }, { 605.5, 22 }, { 805.5, -22 }, { 980.5, 22 },
+			{ 108.6, -25 }, { 264.1, -25 }, { 494.1, -25 }, { 696.7, 25.2 }, { 898.1, -25.2 },
+		},
+		Torch = { Model = "ItemCelular", Scale = 0.36, People = 6, Near = 130, Range = 50, Angle = 66, Brightness = 3.4, Color = { 255, 244, 214 }, Own = 11 },
+	},
+	-- NEBLINA DE PASTEL: o óleo queimou e a fumaça da fritura cobre a rua. A polícia só vê quem está a até Sight studs (normal: Police.ChaseRadius) e
+	-- desiste Lost segundos antes. Smoke = os rolos de fumaça em volta da câmera (Rate por segundo; Low = a parte dele nos gráficos leves); Stove = de
+	-- onde ela sai, no telhado da Pastelaria; Burnt = o pastel queimado que o tacho cospe na rua, um a cada Gap s
+	Pastel = {
+		Light = { Tint = { 255, 238, 204 }, Saturation = 0.02, Bloom = 0.5, SunRays = 0, Density = 0.56, Haze = 2.4, Air = { 238, 214, 168 }, Decay = { 206, 164, 104 } },
+		Sight = 20, Lost = 8,
+		Smoke = { Rate = 7, Low = 0.4, Box = { 96, 7, 96 }, Up = 4.5, Size = { 9, 17 }, Life = { 5, 8 }, Speed = { 0.4, 1.4 }, Alpha = 0.72, Color = { 250, 236, 206 } },
+		Stove = { At = { 171, 19.6, 36 }, Near = 420, Rate = 9, Size = { 4, 15 }, Life = { 4, 6 }, Speed = { 9, 13 }, Alpha = 0.35, Color = { 122, 98, 74 } },
+		Burnt = { Model = "ItemPastelGigante", Size = 3, Gap = 2.6, Near = 190, Life = 4.2, Color = { 58, 40, 30 }, To = { X = { 146, 196 }, Z = { -9, 9 } }, Time = 1.5 },
+	},
+	-- CHUVA DE DINHEIRO: o helicóptero da polícia ia devolver o dinheiro e o saco rasgou. Cada um vê e pega as suas notas (Game/NoteRain): Waves vezes,
+	-- uma a cada Gap s, caem Notes na avenida, perto de onde a pessoa está, e ficam Stay s. Todas juntas valem Trips viagem de roubo da zona dela (o
+	-- caixa da loja grande que a arma dela já encara), nunca menos que Least. Street = até onde podem cair
+	Dinheiro = {
+		Light = { Tint = { 247, 255, 234 }, Saturation = 0.34 },
+		Trips = 1, Least = 60, Waves = 6, Notes = 5, Gap = 18, First = 3, Stay = 21,
+		Inner = 5, Outer = 28, Apart = 9, Street = { From = 52, To = 1036, Half = 9.5 },
+		Chopper = { Model = "Helicoptero", Scale = 0.9, High = 33, Rope = 5, Bag = "SacoRasgado", BagScale = 0.9, Speed = 30, Ahead = 24, Sway = 7, Near = 330, Rotor = 900 },
+		-- as notas de enfeite que caem do saco (Low = quantas nos gráficos leves): somem antes de encostar no chão, para ninguém confundir com as de pegar
+		Fall = { Bills = 26, Low = 9, Time = 3.4, Wide = 15, Size = { 1.5, 0.07, 0.72 }, Color = { 84, 206, 104 }, Pale = { 206, 255, 210 }, Stop = 3.2 },
+	},
+}
+
 -- Pedestres nas calçadas (Task 34, spec A.5): gente andando nas calçadas e na praça, só na tela de cada jogador
 -- (StarterPlayerScripts/Pedestrians; as contas no Shared/WalkPlan; as pistas são as peças Lane da pasta Map.Walkways). Puro
 -- enfeite: sem colisão, toque nem consulta; não mexem no jogo, nos seguranças nem na polícia. PerPlayer pedestres por jogador

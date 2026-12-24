@@ -465,6 +465,9 @@ local function currentShop(id: string?): Shop?
 	return { Id = id, Left = if exempt then per elseif shut then 0 else math.min(left or per, per), Per = per, Shut = shut }
 end
 
+Hud.Clima = nil :: (() -> number?)? -- quanto falta para o clima maluco, só no último minuto (ClimaFX.Eta), ou nil
+local countsClima = false
+
 local function refreshStock()
 	local frame, timer = stockChip, stockTimer
 	if not (frame and timer) then
@@ -492,6 +495,16 @@ local function refreshStock()
 			row.Frame.Size = UDim2.fromOffset(S.ShopH + S.IconGap + (if shop.Shut then S.ShutW else shop.Per * (S.Dot + S.DotGap) - S.DotGap), S.ShopH)
 			paintDots(row.Dots, shop.Left, shop.Per)
 		end
+	end
+	-- o último minuto antes do clima maluco: a mesma linha conta para ele, e depois volta a ser a das lojas
+	local clima = Hud.Clima and Hud.Clima()
+	local caption = frame:FindFirstChild("Caption")
+	if caption and caption:IsA("TextLabel") and (clima or countsClima) then
+		countsClima = clima ~= nil
+		caption.Text = UI.upper(Locale.T(if clima then "CLIMA_CLOCK" else "HUD_STOCK"))
+	end
+	if clima then
+		timer.Text = Locale.Time(clima)
 	end
 end
 

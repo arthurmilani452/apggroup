@@ -93,22 +93,10 @@ end
 -- As peças
 ---------------------------------------------------------------------
 
--- o modelo do Blender com o pivô de volta na origem do desenho (a peça Pivot): o que chega ao jogo tem o pivô no meio da caixa (Game/Models)
-local function made(name: string): Model?
-	local model = FX.Prop(name)
-	local pivot = model and model:FindFirstChild("Pivot", true)
-	if model and pivot and pivot:IsA("BasePart") then
-		model.PrimaryPart = nil
-		model.WorldPivot = pivot.CFrame
-		pivot:Destroy()
-	end
-	return model
-end
-
 -- a cópia do item, com o lado maior de `big` studs e a origem no meio da base
 local function giantOf(item: Instance, big: number): Body
 	local name = item:GetAttribute("Model3D")
-	local model = if type(name) == "string" then made(name) else nil
+	local model = if type(name) == "string" then FX.Made(name) else nil
 	if not model then -- o modelo do item não foi enviado: uma bexiga
 		model = Instance.new("Model")
 		FX.Block(model, Vector3.new(3, 3, 3), { 255, 220, 120 }, Enum.PartType.Ball)
@@ -156,7 +144,7 @@ end
 
 -- a boia com o ventilador, ou duas rodas deitadas enquanto ela não foi enviada
 local function ringModel(): Model
-	local ring = made("BaseInflavel")
+	local ring = FX.Made("BaseInflavel")
 	if ring then
 		return ring
 	end
@@ -190,7 +178,7 @@ end
 
 -- o cavalete, com as duas folhas escritas (quem vem e quem volta). Devolve também os carimbos
 local function boardModel(item: Instance, shine: string): (Model, { UIScale })
-	local model = made("CavaleteOferta")
+	local model = FX.Made("CavaleteOferta")
 	if not model then
 		local blocks = Instance.new("Model")
 		for s = 0, 1 do
@@ -260,7 +248,7 @@ local function open(shop: string, item: Instance, shine: string): Show
 	local fit = math.clamp((giant.wide / 2 + 1) / RING.Radius, 0.62 * unit, 1.1 * unit)
 	table.insert(set, { model = ring, at = root, scale = fit })
 	if rainbow then
-		local arc = made("ArcoIris")
+		local arc = FX.Made("ArcoIris")
 		if arc then
 			table.insert(set, { model = arc, at = root * CFrame.new(0, 0, W.Arch.Behind * unit), scale = W.Arch.Size * unit })
 		end
