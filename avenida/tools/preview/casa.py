@@ -7,7 +7,8 @@ Fotos e filme de estudo da cena de entrar em casa (Config.Home.Scene) e do salã
         [--hora=18] [--nome=saida] [--modelo] [--lingua=pt] [--limpa]
         segundos desde o pedido aceito (0); de --tempo em diante já é o salão. --volta = não é a primeira visita; --modelo = o CasaDentro<n> do Blender
     python3 avenida/tools/preview/casa.py mapa.json <pasta> --salao=x,y,z:x,y,z[:lente] [--nivel=1]      só o salão, dessa câmera (no quadro dele)
-    python3 avenida/tools/preview/casa.py mapa.json <pasta> --filme [--fps=24] [--partes=3]                o filme (.mp4), com os sons do jogo
+    python3 avenida/tools/preview/casa.py mapa.json <pasta> --filme [--fps=24] [--trecho=a:b] [--partes=3] [--guarda=pasta]      o filme (.mp4), com os
+        sons do jogo; --guarda = os quadros crus ficam na pasta, e o filme que parou no meio continua de onde estava
 
 É ESTUDO DE COMPOSIÇÃO: o boneco é de peças redondas (no jogo é o avatar de quem joga), a luz é a da prévia e o que é da tela (a passagem, o nome) é
 desenhado por cima, com as mesmas contas (casa.luau lê o HomeSceneRules). A prova é no Roblox.
@@ -481,8 +482,9 @@ def main(args):
             f = inside(r, data, heroes, sizes, posed[i], opts, camera) if r["where"] == "dentro" else outside(r, data, home, sizes, posed[i], kind == "Raid", door_colors, locks, cam)
             f["name"] = "%s_%04d" % (name, i)
             groups[r["where"]].append((r, f))
-        shots = os.path.join(tmp, "q")
-        os.makedirs(shots)
+        shots, done = flags.get("guarda") or os.path.join(tmp, "q"), os.path.join(tmp, "pronto")
+        os.makedirs(shots, exist_ok=True)
+        os.makedirs(done)
         jobs = []
         for where, rows in groups.items():
             if not rows:
@@ -515,15 +517,15 @@ def main(args):
                 if "limpa" not in flags and "salao" not in flags:
                     photo = overlay(photo, r, data, f, home, opts)
                 if film:
-                    photo.save(path)
+                    photo.save(os.path.join(done, f["name"] + ".png"))
                 else:
                     target = os.path.join(folder, f["name"] + ".png")
                     photo.save(target)
                     files.append(target)
         if film:
             target, wav = os.path.join(folder, name + ".mp4"), os.path.join(tmp, "som.wav")
-            sound = ["-i", wav] if soundtrack(kind, walk, times[0], len(times) / fps, wav) else []
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(shots, name + "_%04d.png"), *sound, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "19",
+            sound = ["-i", wav] if soundtrack(data["beats"], times[0], len(times) / fps, wav) else []
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(done, name + "_%04d.png"), *sound, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "19",
                             *(["-c:a", "aac", "-b:a", "160k"] if sound else []), "-movflags", "+faststart", target], check=True)
             print(target, len(times), "quadros")
         else:
@@ -540,19 +542,23 @@ def walk_pose(phase, amount):
     }
 
 
-def soundtrack(kind, walk, start, length, wav):
-    beats = []
-    if kind == "Own":
-        beats = [dict(kind="Hit_PeDeCabra", t=walk * 0.12, speed=1.7, volume=0.35), dict(kind="Pistons", t=walk * 0.16, speed=1.05, volume=0.75), dict(kind="Hit_TacoMadeira", t=walk * 0.4, speed=0.7, volume=0.8),
-                 dict(kind="LevelUp", t=walk + 0.05, speed=0.8, volume=0.5), dict(kind="Notas", t=walk + 0.5, speed=1, volume=0.5)]
-    else:
-        beats = [dict(kind="Hit_PeDeCabra", t=0.02, speed=0.45, volume=0.6), dict(kind="Hit_TacoMadeira", t=walk * 0.35, speed=0.5, volume=0.5), dict(kind="Decoder", t=walk * 0.6, speed=0.7, volume=0.5)]
-    try:
-        roubo.soundtrack([dict(b, t=b["t"] - start) for b in beats], length, wav)
-        return True
-    except Exception as e:  # noqa: BLE001  o filme sai mudo, mas sai
-        print("sem som:", e)
+def soundtrack(beats, start, length, wav):
+    """Os sons do jogo na hora deles (os números vêm do Config, pelo casa.luau); o de fundo do lugar entra devagar e toca até o fim."""
+    calls, chains = [], []
+    for b in beats:
+        path = os.path.join(roubo.SONS, (roubo.FILES.get(b["name"]) or b["name"].replace("som_", "")) + ".ogg")
+        ms = max(0, int((b["t"] - start) * 1000))
+        if not os.path.exists(path):
+            print("sem o som", b["name"])
+        elif ms < length * 1000:
+            calls += (["-stream_loop", "-1"] if b["loop"] else []) + ["-i", path]
+            chains.append("[%d:a]aresample=44100,asetrate=%d,aresample=44100,aformat=channel_layouts=stereo,volume=%.3f%s,adelay=%d|%d[s%d]" % (
+                len(chains), 44100 * b["speed"], b["volume"], ",afade=t=in:d=0.7" if b["loop"] else "", ms, ms, len(chains)))
+    if not chains:
         return False
+    mix = ";".join(chains) + ";" + "".join("[s%d]" % i for i in range(len(chains))) + "amix=inputs=%d:normalize=0,alimiter=limit=0.9,apad,atrim=0:%.3f[out]" % (len(chains), length)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *calls, "-filter_complex", mix, "-map", "[out]", "-ac", "2", wav], check=True)
+    return True
 
 
 if __name__ == "__main__":

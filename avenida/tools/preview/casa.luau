@@ -4,7 +4,8 @@
 	  lune run avenida/tools/preview/casa entrada.json saida.json     (rode da pasta do repositório)
 	entrada: { kind = "Own" | "Raid" | "Leave", time = o tempo de andar, first = a primeira visita, from = { x, z } de quem anda, back = a distância da
 	câmera do jogador, level, times = { segundos desde o pedido aceito }, w, h = a tela, neon = as peças de neon do cenário do Blender }
-	saída: { rows = um por segundo pedido, parts, lights, moves = o salão do nível, world = o mundo dele, dusk = a cor do neon na casa invadida, fixed = os números que a foto usa }
+	saída: { rows = um por segundo pedido, parts, lights, moves = o salão do nível, world = o mundo dele, dusk = a cor do neon na casa invadida, beats = os sons
+	{ t, name, volume, speed, loop } para o filme, fixed = os números que a foto usa }
 ]]
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -91,6 +92,29 @@ for _, t in ask.times do
 	table.insert(rows, row)
 end
 
+-- os sons do filme, na hora deles: os da cena, as travas e a porta (o DoorFX), a chegada e o som de fundo do lugar
+local beats = {}
+local function beat(t: number, name: string, volume: number, speed: number, loop: boolean?)
+	table.insert(beats, { t = t, name = name, volume = volume, speed = speed, loop = loop == true })
+end
+for _, b in S.Beats[ask.kind] do
+	beat(b[1] * T, b[2], b[3], b[4])
+end
+local D = Config.FX.Door
+if def.Locks then
+	local count = math.max(ask.locks or 1, 1)
+	local long = (def.Locks[2] - def.Locks[1]) * T
+	for k = 1, count do
+		beat(def.Locks[1] * T + (1 - def.LockFor) * long * (k - 1) / math.max(count - 1, 1), D.Out.Name, D.Out.Volume, D.Out.Speed * (1 + D.Pitch * (k - 1)))
+	end
+end
+beat(def.Door[1] * T, D.Open.Name, D.Open.Volume, D.Open.Speed)
+if ask.kind == "Own" then
+	beat(T + 0.02, "LevelUp", if ask.first then 0.4 else 0.18, 0.85)
+end
+local W = Config.Home.Worlds[ask.level]
+beat(T, W.Sound, W.Volume, W.Speed, true)
+
 local texts = {}
 for lang, list in Strings do
 	if type(list) == "table" and list.HOME_NAME_1 then
@@ -103,7 +127,7 @@ for lang, list in Strings do
 	end
 end
 fs.writeFile(process.args[2], serde.encode("json", {
-	rows = rows, dusk = dusk, parts = Rooms.Parts(ask.level), lights = Rooms.Lights(ask.level), moves = Rooms.Moves(ask.level), world = Config.Home.Worlds[ask.level], texts = texts,
+	rows = rows, dusk = dusk, beats = beats, parts = Rooms.Parts(ask.level), lights = Rooms.Lights(ask.level), moves = Rooms.Moves(ask.level), world = Config.Home.Worlds[ask.level], texts = texts,
 	fixed = {
 		open = open,
 		scene = { Name = S.Name, NameColors = S.NameColors, RaidColor = S.RaidColor, Color = def.Color or def.Day, Core = def.Core, Rim = def.Rim, Dust = def.Dust, Count = S.Dust, Ring = S.Ring, Steps = S.Steps, Light = S.Light, Red = S.Red, Torch = S.Torch, Flash = S.Flash, Open = open },
