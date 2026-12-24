@@ -37,7 +37,6 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BodyClips = require(Shared:WaitForChild("BodyClips"))
 local Config = require(Shared:WaitForChild("Config"))
-local Locale = require(Shared:WaitForChild("Locale"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
 local EscapeFxRules = require(Shared:WaitForChild("EscapeFxRules"))
 local RobberyRules = require(Shared:WaitForChild("RobberyRules"))
@@ -872,39 +871,11 @@ handlers.Tracer = function(pos, _, extra, fancy)
 	end
 end
 
--- Balão "PEGA LADRÃO!" sobre a cabeça do segurança
+-- O segurança viu um ladrão: a cara de bravo em cima da cabeça dele (o Mood usa este módulo: o require fica para a hora)
 handlers.Shout = function(_, part)
-	if not part then
-		return
+	if part then
+		require(script.Parent:WaitForChild("Mood")).Pop("Bravo", part, nil, true)
 	end
-	local cfg = F.Shout
-	local gui = UI.create("BillboardGui", {
-		Name = "ShoutBubble",
-		Adornee = part,
-		Size = UDim2.fromOffset(cfg.W, cfg.H),
-		StudsOffsetWorldSpace = Vector3.new(0, cfg.Height, 0),
-		LightInfluence = 0,
-		AlwaysOnTop = false,
-		MaxDistance = cfg.MaxDistance,
-		Parent = part,
-	}, {
-		UI.create("Frame", {
-			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = C.White,
-			Skin = false,
-		}, {
-			UI.corner(14),
-			UI.border(C.Dark, 3),
-			UI.label({
-				Size = UDim2.new(1, -16, 1, -10),
-				Position = UDim2.fromOffset(8, 5),
-				Text = Locale.T("PEGA_LADRAO"),
-				TextColor3 = C.Red,
-				StrokeThickness = 1.5,
-			}),
-		}),
-	})
-	Debris:AddItem(gui, cfg.Time)
 end
 
 -- Câmera de segurança: cone vermelho (Beam) e luz enquanto vê alguém. spots[câmera] = { instâncias }

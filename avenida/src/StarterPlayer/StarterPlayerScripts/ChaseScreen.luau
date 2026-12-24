@@ -4,7 +4,7 @@
 	  • a beirada: azul de um lado, vermelha do outro, cada batida acende um; mais perto, mais forte e mais rápida
 	  • o coração (Config.Sounds.Heart) bate junto, o passo acelera um pouco e a câmera abre até Fov graus
 	  • a sirene em volta do personagem, com a seta para o lado de onde ele vem, só quando ele está fora da tela (no celular não dá para olhar
-	    para trás); a fala dele aparece ao lado. No aviso do bote ela vira um "!" e, nas primeiras vezes, escreve DESVIE!
+	    para trás). No aviso do bote ela vira um "!" e, nas primeiras vezes, escreve DESVIE!
 	Despistou, tudo some em Ease s. "Menos movimento": beirada parada, sem câmera nem pulo. "Gráficos leves": mais fraca e mais calma.
 	  • ChaseScreen.Start()     confere a cada Check s; os quadros só rodam durante a perseguição
 	  • ChaseScreen.Step(dt)    um quadro (a conferência chama)
@@ -22,7 +22,6 @@ local ChaseLook = require(Shared:WaitForChild("ChaseLook"))
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
-local PoliceFX = require(script.Parent:WaitForChild("PoliceFX"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
@@ -38,7 +37,7 @@ local BLUE, RED = Color3.fromRGB(38, 96, 255), Color3.fromRGB(255, 38, 52)
 
 local player = Players.LocalPlayer
 
-type Badge = { holder: Frame, spin: Frame, ring: ImageLabel, icon: GuiObject, bang: Frame, hint: TextLabel, talk: Frame, line: TextLabel, scale: UIScale }
+type Badge = { holder: Frame, spin: Frame, ring: ImageLabel, icon: GuiObject, bang: Frame, hint: TextLabel, scale: UIScale }
 
 local gui: ScreenGui? = nil
 local left: Frame? = nil
@@ -53,7 +52,6 @@ local lens: number? = nil -- o FieldOfView que esta tela deixou (nil = não mexe
 local steps: { sound: Sound, speed: number }? = nil
 local hints = 0
 local warned: { [Model]: number } = {} -- o aviso de bote que já contou
-local talkUntil, talker = 0, nil :: Model?
 local loop: RBXScriptConnection? = nil
 
 local function lowGfx(): boolean
@@ -101,13 +99,7 @@ local function build()
 		Name = "Hint", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 1.02), Size = UDim2.fromOffset(200, 34), Text = Locale.T("POLICE_DODGE"), Font = UI.TitleFont, TextColor3 = C.White,
 		StrokeThickness = 4, Visible = false, ZIndex = 6, Parent = holder,
 	})
-	local talk = UI.create("Frame", { Name = "Talk", Size = UDim2.fromOffset(A.Say[1], A.Say[2]), BackgroundColor3 = C.White, Visible = false, Skin = false, ZIndex = 4, Parent = holder }, {
-		UI.corner(16), UI.border(C.Dark, 3),
-	})
-	local line = UI.label({
-		Name = "Line", Position = UDim2.fromOffset(10, 5), Size = UDim2.new(1, -20, 1, -10), Text = "", Font = UI.TitleFont, TextColor3 = C.Red, StrokeThickness = 0, ZIndex = 5, Parent = talk,
-	})
-	badge = { holder = holder, spin = spin, ring = ring, icon = icon, bang = bang, hint = hint, talk = talk, line = line, scale = UI.autoScale(holder) }
+	badge = { holder = holder, spin = spin, ring = ring, icon = icon, bang = bang, hint = hint, scale = UI.autoScale(holder) }
 
 	-- o coração: um som só, que recomeça a cada batida; sem o arquivo dele, o soco bem grave faz o "tum"
 	local id, speed = Config.Sounds.Heart, 1
@@ -220,7 +212,6 @@ local function point(b: Badge, camera: Camera, me: Vector3, pulse: number, still
 	local d = who.Position - me
 	local look = camera.CFrame.LookVector
 	local angle = ChaseLook.Angle(d.X, d.Z, look.X, look.Z)
-	local view = UI.viewport()
 	local x, y = ChaseLook.Place(angle, Hud.Screen())
 	b.holder.Position = UDim2.fromOffset(x, y)
 	b.spin.Rotation = angle
@@ -239,13 +230,6 @@ local function point(b: Badge, camera: Camera, me: Vector3, pulse: number, still
 		end
 	end
 	b.hint.Visible = diving and hints <= A.Hints
-	local talking = not diving and talker == model and os.clock() < talkUntil
-	b.talk.Visible = talking
-	if talking then -- do lado de dentro da tela
-		local toRight = x <= view.X / 2
-		b.talk.AnchorPoint = Vector2.new(if toRight then 0 else 1, 0.5)
-		b.talk.Position = UDim2.new(if toRight then 1 else 0, if toRight then 12 else -12, 0.5, 0)
-	end
 end
 
 local function calm()
@@ -324,12 +308,6 @@ function ChaseScreen.Start()
 		return
 	end
 	build()
-	PoliceFX.Heard = function(model: Model, text: string)
-		if badge and model:GetAttribute("Target") == player.UserId then
-			talker, talkUntil = model, os.clock() + Config.Police.Say.Time
-			badge.line.Text = text
-		end
-	end
 	while true do
 		scan()
 		if #chasers > 0 and not loop then

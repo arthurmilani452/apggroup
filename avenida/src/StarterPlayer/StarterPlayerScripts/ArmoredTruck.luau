@@ -22,6 +22,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
+local Mood = require(script.Parent:WaitForChild("Mood"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
@@ -33,7 +34,7 @@ local player = Players.LocalPlayer
 
 type Piece = { Part: BasePart, Rel: CFrame, Label: string }
 type Board = {
-	Gui: BillboardGui, Bar: Frame, Fill: (number, Color3?, number?) -> (), Caption: TextLabel, Say: Frame, Line: TextLabel, SayUntil: number, Life: number,
+	Gui: BillboardGui, Bar: Frame, Fill: (number, Color3?, number?) -> (), Caption: TextLabel, Life: number,
 }
 type Truck = {
 	Model: Model, Start: number, S: number, V: number, Base: CFrame, Slept: number,
@@ -220,44 +221,35 @@ local function arrange(t: Truck)
 end
 
 ---------------------------------------------------------------------
--- A vida, o balão do cachorro e a buzina
+-- A vida, a cara do cachorro e a buzina
 ---------------------------------------------------------------------
 
 local function buildBoard(anchor: BasePart): Board
 	local B = L.Bar
-	local high = B.Say + B.Gap + B.Caption + B.H
+	local high = B.Caption + B.H
 	local gui = UI.create("BillboardGui", { Name = "AvenidaArmored", AlwaysOnTop = true, LightInfluence = 0, ResetOnSpawn = false, MaxDistance = B.Max, SizeOffset = Vector2.new(0, 0.5), Adornee = anchor })
 	local root = UI.create("Frame", { Name = "Root", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(B.W, high), BackgroundTransparency = 1, Parent = gui })
 	UI.autoScale(root)
-	local say = UI.create("Frame", { Name = "Say", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, B.Say), Size = UDim2.fromOffset(B.SayW, B.Say - 4), BackgroundColor3 = UI.Colors.White, Skin = false, Visible = false, Parent = root }, {
-		UI.corner(18), UI.border(UI.Colors.Dark, 3),
-	})
-	local line = UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -18, 1, -8), Text = "", TextWrapped = true, TextColor3 = UI.Colors.Dark, StrokeThickness = 0, Parent = say })
-	UI.create("UITextSizeConstraint", { MaxTextSize = B.Text, Parent = line })
-	local caption = UI.label({ Name = "Caption", Position = UDim2.fromOffset(0, B.Say + B.Gap), Size = UDim2.new(1, 0, 0, B.Caption), Text = "", Font = UI.TitleFont, StrokeThickness = 3.5, Parent = root })
-	local bar, fill = Toy.Bar(root, { Name = "Life", Position = UDim2.fromOffset(0, B.Say + B.Gap + B.Caption), Size = UDim2.new(1, 0, 0, B.H) }, UI.Colors.Green, UI.Colors.Gold)
+	local caption = UI.label({ Name = "Caption", Size = UDim2.new(1, 0, 0, B.Caption), Text = "", Font = UI.TitleFont, StrokeThickness = 3.5, Parent = root })
+	local bar, fill = Toy.Bar(root, { Name = "Life", Position = UDim2.fromOffset(0, B.Caption), Size = UDim2.new(1, 0, 0, B.H) }, UI.Colors.Green, UI.Colors.Gold)
 	fill(1);
 	(gui :: BillboardGui).Parent = player:FindFirstChildOfClass("PlayerGui")
-	return { Gui = gui, Bar = bar, Fill = fill, Caption = caption, Say = say, Line = line, SayUntil = 0, Life = 1 }
+	return { Gui = gui, Bar = bar, Fill = fill, Caption = caption, Life = 1 }
 end
 
-local function say(t: Truck, key: string, seconds: number?)
-	local b = t.Board
-	b.Line.Text = Locale.T(key)
-	b.Say.Visible = true
-	b.SayUntil = os.clock() + (seconds or L.SayTime)
-	UI.popIn(b.Say)
+-- a cara do cachorro: um desenhinho em cima da cabine (Mood), nunca um texto
+local function mood(t: Truck, kind: string)
+	Mood.Pop(kind, function(): Vector3?
+		return if t.Model.Parent then (t.Base * CFrame.new(L.Face[1], L.Face[2], L.Face[3])).Position else nil
+	end, 0)
 end
 
 local function paint(t: Truck, now: number)
 	local b, B = t.Board, L.Bar
 	local scale = UI.currentScale()
-	local size = UDim2.fromOffset((B.W + B.Pad * 2) * scale, (B.Say + B.Gap + B.Caption + B.H + B.Pad * 2) * scale) -- (a folga é do contorno das letras)
+	local size = UDim2.fromOffset((B.W + B.Pad * 2) * scale, (B.Caption + B.H + B.Pad * 2) * scale) -- (a folga é do contorno das letras)
 	if b.Gui.Size ~= size then
 		b.Gui.Size = size
-	end
-	if b.Say.Visible and os.clock() > b.SayUntil then
-		b.Say.Visible = false
 	end
 	local fighting = t.Phase == "roll" or t.Phase == "parked"
 	b.Bar.Visible, b.Caption.Visible = fighting, fighting
@@ -279,9 +271,7 @@ local function honk(t: Truck)
 		return
 	end
 	t.HornAt = clock
-	if not t.Board.Say.Visible then
-		say(t, "ARMORED_HORN", L.HornTime)
-	end
+	mood(t, "Bravo")
 end
 
 ---------------------------------------------------------------------
@@ -483,7 +473,7 @@ local function dent(t: Truck, stage: number)
 	local face = t.Base * CFrame.new(0, 4, 0)
 	FX.Sound("Glass_Crack", face.Position)
 	kick(t, if stage % 2 == 0 then -1 else 1, 2)
-	say(t, "ARMORED_SAY_" .. stage)
+	mood(t, if stage % 2 == 0 then "Bravo" else "Suor")
 	if not near(face.Position) or low() then
 		return
 	end
@@ -501,7 +491,7 @@ local function burst(t: Truck)
 	local calm = UI.lessMotion()
 	FX.Sound("Glass_Break", rear.Position)
 	FX.Play("Heist", rear.Position - Vector3.new(0, 3.5, 0))
-	say(t, "ARMORED_SAY_4")
+	mood(t, "Susto")
 	if calm then
 		return
 	end
@@ -649,7 +639,7 @@ local function look(t: Truck, first: boolean?)
 	if phase == t.Phase and stage == t.Stage and broken == t.Broken and not first then
 		return
 	end
-	local parked, broke, left = phase == "parked" and t.Phase ~= "parked", broken and not t.Broken, phase == "leave" and t.Phase ~= "leave"
+	local parked, broke = phase == "parked" and t.Phase ~= "parked", broken and not t.Broken
 	local worse = stage > t.Stage
 	if not first then
 		if broke then
@@ -665,8 +655,6 @@ local function look(t: Truck, first: boolean?)
 	end
 	if parked then
 		honk(t)
-	elseif left and not broken then
-		say(t, "ARMORED_SAY_5")
 	end
 	local top = tonumber(t.Model:GetAttribute("Top"))
 	if broke and top then

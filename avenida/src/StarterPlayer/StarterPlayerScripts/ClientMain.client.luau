@@ -133,6 +133,14 @@ if not natalLoaded then
 	warn("[ClientMain] Natal falhou ao carregar:", Natal)
 	Natal = { Start = function() end, SetSnapshot = function() end, Gift = function() end }
 end
+-- O cofre da noite: o cartão "enquanto você estava fora..." (espera a vez dele, uma vez por entrada).
+local nightLoaded, NightCard = pcall(function()
+	return require(script.Parent:WaitForChild("NightCard"))
+end)
+if not nightLoaded then
+	warn("[ClientMain] NightCard falhou ao carregar:", NightCard)
+	NightCard = { SetSnapshot = function() end }
+end
 -- Missões do dia e o cartão de 7 carimbos: os avisos, os pedidos de prêmio e a hora do cartão. Se o módulo falhar ao carregar, a tela
 -- segue sem elas (quem conta e guarda o prêmio é o servidor)
 local missionsLoaded, Missions = pcall(function()
@@ -229,6 +237,24 @@ if not mintLoaded then
 	MintFX = { Start = function() end, Update = function() end }
 end
 local MintPanel = require(script.Parent:WaitForChild("MintPanel"))
+local ShelfPanel = require(script.Parent:WaitForChild("ShelfPanel"))
+local RebirthPanel = require(script.Parent:WaitForChild("RebirthPanel"))
+-- O ouro de quem limpou a ficha: puro enfeite, quem conta é o servidor (atributo Rebirths)
+local goldLoaded, GoldLook = pcall(function()
+	return require(script.Parent:WaitForChild("GoldLook"))
+end)
+if not goldLoaded then
+	warn("[ClientMain] GoldLook falhou ao carregar:", GoldLook)
+	GoldLook = { Start = function() end }
+end
+-- As miniaturas da estante de troféus das bases: puro enfeite, quem sabe o que cada um tem é o servidor
+local shelfLoaded, TrophyShelf = pcall(function()
+	return require(script.Parent:WaitForChild("TrophyShelf"))
+end)
+if not shelfLoaded then
+	warn("[ClientMain] TrophyShelf falhou ao carregar:", TrophyShelf)
+	TrophyShelf = { Start = function() end }
+end
 -- os itens dourados e arco-íris: a roupa deles (ShineFX) e o que a rua vê (ShineStreet). Puro enfeite: sem eles o item vale o mesmo
 local shineLoaded, ShineFX = pcall(function()
 	return require(script.Parent:WaitForChild("ShineFX"))
@@ -460,6 +486,8 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	local ok, err = pcall(function()
 		BasePanel.Update(snapshot)
 		MintPanel.Update(snapshot)
+		ShelfPanel.Update(snapshot)
+		RebirthPanel.Update(snapshot)
 		JunkShop.Update(snapshot)
 	end)
 	if not ok then
@@ -467,6 +495,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	end
 	WorldSigns.SetSnapshot(snapshot) -- só guarda o State (o "Reabre em" lê o Cooldowns)
 	Natal.SetSnapshot(snapshot) -- também só guarda (o presente do dia)
+	NightCard.SetSnapshot(snapshot) -- com dinheiro no cofre da noite, o cartão entra na fila
 	Missions.SetSnapshot(snapshot) -- as missões do dia e o cartão de carimbos (abre sozinho quando a tela estiver livre)
 	pcall(MintFX.Update, snapshot) -- a placa da máquina de dinheiro e o cofre cheio
 	pcall(TreadmillRun.Update, snapshot) -- a placa de melhorar o treino (preço e o "!")
@@ -926,6 +955,8 @@ for name, start in
 		TreadmillFX = TreadmillFX.Start,
 		MintFX = MintFX.Start,
 		BaseNear = BaseNear.Start,
+		TrophyShelf = TrophyShelf.Start,
+		GoldLook = GoldLook.Start,
 		DoorFX = DoorFX.Start,
 		HomeInside = Home.Inside,
 		HomeScene = Home.Scene,

@@ -20,7 +20,7 @@ def source(name):
         for who in ("camera", "cam"):
             text = screens_check.swap(text, f"TweenService:Create({who}, ", f"_G.Tela.CamTween({who}, ", name)
     if name == "PoliceFX":
-        for need in ("FX", "BodyAnim"):
+        for need in ("FX", "BodyAnim", "Mood"):
             text = screens_check.swap(text, f'require(script.Parent:WaitForChild("{need}"))', f"_G.Tela.{need}", name)
         # a palavra e a cor da câmera lenta vão para um objeto de verdade (a câmera do check é uma mesa)
         text = screens_check.swap(text, "effect.Parent = camera", "effect.Parent = _G.Tela.Lens", name)
@@ -61,6 +61,8 @@ local played, puffs, clips = {}, 0, {}
 _G.Tela.FX.Sound = function(name) played[name] = (played[name] or 0) + 1 end
 _G.Tela.FX.Puff = function() puffs += 1 end
 _G.Tela.FX.Loop = function(name, part) played[name] = (played[name] or 0) + 1 local s = Instance.new("Sound") s.Name = "SirenLoop" s.Parent = part return s end
+local moods = {}
+_G.Tela.Mood = { Pop = function(kind, part, _, chase) table.insert(moods, { kind, part.Name, chase == true }) return true end }
 _G.Tela.BodyAnim = { Play = function(_, clip) clips[clip] = (clips[clip] or 0) + 1 return function() clips["-" .. clip] = (clips["-" .. clip] or 0) + 1 end end }
 _G.Tela.Players.GetPlayers = function() return {} end
 _G.Tela.Players.PlayerAdded = signal()
@@ -198,12 +200,12 @@ local ok, err = pcall(function()
 	r.others = badge.Bang.Visible
 	other:SetAttribute("Act", nil) other:SetAttribute("ActAt", 2001)
 	chase(other, nil)
-	-- 4) a fala de quem está fora da tela aparece ao lado, no idioma da pessoa; a de quem não me persegue, não
+	-- 4) a cara dele é um desenhinho em cima da cabeça (Mood), sem texto nenhum
 	at(cop, 14, 3) frames(0.1)
-	PoliceFX.On({ Move = "Say", Model = cop, Key = "POLICE_Coxinha_Start_1" })
+	PoliceFX.On({ Move = "Mood", Model = cop, Kind = "Bravo" })
 	frames(0.05)
-	r.talk = { badge.Talk.Visible, badge.Talk.Line.Text, Locale.T("POLICE_Coxinha_Start_1") }
-	r.longest = 0
+	r.moods, r.words = moods[1], 0
+	for _, d in cop:GetDescendants() do if d:IsA("TextLabel") and d.Text ~= "!" then r.words += 1 end end
 	-- 5) a palavra na tela
 	PoliceFX.On({ Move = "Almost", Model = cop })
 	task.wait()
@@ -283,28 +285,6 @@ local ok, err = pcall(function()
 	r.ride.back, r.ride.moving, r.ride.done = true, moving, step:Count() - count
 	for p, cf in rest do if p.CFrame ~= cf then r.ride.back = false end end
 	r.ride.sirenOff = car:FindFirstChild("SirenLoop", true) == nil
-	-- 10) as frases: a mais comprida de cada idioma cabe nos balões
-	r.lines = {}
-	for _, lang in { "pt", "en" } do
-		local text = require(Shared.Strings)[lang]
-		local worst, size = "", 99
-		for key, line in text do
-			if string.find(key, "^POLICE_%a+_%a+_%d") then
-				for name, box in { balao = { P.Say.W - 16, P.Say.H - 10 }, tela = { S.Arrow.Say[1] - 20, S.Arrow.Say[2] - 10 } } do
-					local best = 0
-					for px = 40, 8, -1 do
-						local s = TextService:GetTextSize(line, px, UIKit.TitleFont, Vector2.new(box[1], 1e4))
-						local whole = true
-						for word in string.gmatch(line, "%S+") do if TextService:GetTextSize(word, px, UIKit.TitleFont, Vector2.new(1e4, 1e4)).X > box[1] then whole = false end end
-						if s.Y <= box[2] and whole then best = px break end
-					end
-					if best < size then size, worst = best, name .. ": " .. line end
-				end
-			end
-		end
-		r.lines[lang] = { size, worst }
-	end
-
 	-- as fotos: o HUD de sempre com a perseguição por cima
 	player:SetAttribute("Tutorial", 6)
 	for _, s in { { "celular", 750, 381, "pt" }, { "celular_en", 750, 381, "en" }, { "iphone", 832, 440, "pt" }, { "empe", 390, 844, "pt" }, { "tablet", 1180, 820, "pt" }, { "pc", 1280, 720, "pt" } } do
@@ -321,8 +301,6 @@ local ok, err = pcall(function()
 			if pose == "bote" then
 				cop:SetAttribute("ActFor", 1) cop:SetAttribute("Act", "Ready") cop:SetAttribute("ActAt", 5000 + s[2])
 				badge.Hint.Text = Locale.T("POLICE_DODGE")
-			else
-				PoliceFX.On({ Move = "Say", Model = cop, Key = "POLICE_Coxinha_Start_1" })
 			end
 			task.wait() frames(0.6)
 			for _ = 1, 200 do step:Fire(1 / 120) if gui.Left.BackgroundTransparency < 0.24 then break end end -- no pico da batida
@@ -370,8 +348,7 @@ def check(result):
         f"com dois, mostra o mais perto; quem avisa o bote em mim vira \"!\" ({r.get('bangs')} de 5), {r.get('hintText')} só nas primeiras {r.get('hints')}; bote nos outros não aparece")
     c = r.get("clips") or {}
     row(c.get("ready") == 5 and c.get("stopped") == 5 and c.get("whistle") == 5, f"cada aviso toca a pose e o apito uma vez e para ({c})")
-    t = r.get("talk") or [None] * 3
-    row(t[0] is True and t[1] == t[2] and bool(t[1]), f"a fala de quem está fora da tela aparece ao lado: {t[1]!r}")
+    row(r.get("moods") == ["Bravo", "Head", True] and r.get("words") == 0, f"a cara do policial é um desenhinho em cima da cabeça ({r.get('moods')}), sem texto ({r.get('words')})")
     row(r.get("word") == "QUASE!" and r.get("tint") == 1 and r.get("tintOff") == 0 and r.get("wordOff") == 0, f"{r.get('word')} entra com a câmera lenta e sai sozinho (sobraram {r.get('wordOff')} e {r.get('tintOff')})")
     q = r.get("punch") or [0, 0, 0]
     row(q[1] < q[0] - 2 and abs(q[2] - q[0]) < 0.6 and r.get("stuck") == 0, f"o soco de câmera do QUASE! fecha ({f(q[0])} para {f(q[1])}), volta ({f(q[2])}) e nunca deixa a câmera presa ({r.get('stuck')} de 12)")
@@ -385,8 +362,6 @@ def check(result):
     d = r.get("ride") or {}
     row(d.get("moved", 99) < 4 and d.get("hitbox") is True and d.get("siren", 0) >= 1 and d.get("count") == 1 and d.get("moving") is True and d.get("back") is True and d.get("done") == 0 and d.get("sirenOff") is True,
         f"a viatura: quem chega no meio já a vê atravessada (a {f(d.get('moved'))} studs do ponto), a Hitbox é do servidor ({d.get('hitbox')}), e no fim cada peça volta exatamente ({d.get('back')}), sem laço nem sirene")
-    ls = r.get("lines") or {}
-    row(all((ls.get(x) or [0])[0] >= 22 for x in ("pt", "en")), f"a fala mais comprida cabe com letra de 22 px ou mais: {ls}")
     errors = [x for x in result["logs"] if x["kind"] == "MessageError" or "[ChaseScreen]" in x["text"] or "[Police" in x["text"]]
     row(not errors, f"o Output fica sem erro ({len(errors)}) " + "; ".join(x["text"][:200] for x in errors[:4]))
     return lines, bad
