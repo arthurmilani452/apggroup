@@ -25,7 +25,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 
 CLIENT = os.path.join(game_check.SRC, "StarterPlayer", "StarterPlayerScripts")
-MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "MintPanel", "ShelfPanel", "BasePanel",
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "MintPanel", "ShelfPanel", "RebirthPanel", "BasePanel",
            "Wayfinder", "RouteGuide", "PhonePanel", "Hud", "StorePanel", "PartyFX", "TutorialUI", "EscapeBar", "MuseumScreen", "CardTurn", "NightCard", "Natal", "Weather")
 FAKES = ("Players", "GuiService", "UserInputService", "RunService", "ContextActionService", "ProximityPromptService")
 WEAPONS = ("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola")
@@ -63,6 +63,8 @@ def client_source(name):
         text = swap(text, 'require(script.Parent:WaitForChild("ZoneLight"))', "{ Current = function() return 3 end }", name)
     if name == "CardTurn":  # o alarme da base é da tela do jogador
         text = swap(text, 'require(script.Parent:WaitForChild("Alarm"))', "_G.Tela.Alarm", name)
+    if name == "RebirthPanel":  # quem carimba é o servidor: aqui, o do teste
+        text = swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Rebirth", 20) :: any', "_G.Tela.Rebirth :: any", name)
     if name == "NightCard":  # quem paga é o servidor: aqui, o do teste
         text = swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("NightVault", 20) :: any', "_G.Tela.NightVault :: any", name)
     if name == "Natal":  # a câmera é da tela do jogador; Eye conta quantas vezes o laço olhou

@@ -24,6 +24,7 @@ local TreadmillRules = require(Shared:WaitForChild("TreadmillRules"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local MintPanel = require(script.Parent:WaitForChild("MintPanel"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
+local RebirthPanel = require(script.Parent:WaitForChild("RebirthPanel"))
 local ShelfPanel = require(script.Parent:WaitForChild("ShelfPanel"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 
@@ -155,7 +156,7 @@ local function buildCard(list: Instance, order: number, def: any): RowUi
 			MintPanel.Open(latest)
 		end)
 	end
-	if def.Kind == "House" then -- a coleção de troféus da estante, que fica na frente da casa
+	if def.Kind == "House" then -- a coleção da estante de troféus
 		UI.button({
 			Name = "Shelf", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, B.Window - 17), Size = UDim2.fromOffset(B.LookW + 14, B.LookH), BackgroundColor3 = C.Purple, Radius = 14, ZIndex = 7, Parent = frame,
 		}, Locale.T("SHELF_LOOK"), function()
@@ -245,6 +246,11 @@ function BasePanel.Open(snapshot: any)
 	end
 	place()
 	shell.Fitted.Event:Connect(place)
+	if type(latest) == "table" and latest.Rebirth then -- a ficha limpa ligada: o carimbo no telhado
+		RebirthPanel.Button(shell, function()
+			return latest
+		end)
+	end
 	if not UI.lessMotion() then
 		for i, card in rows do
 			card.Frame.Visible = false

@@ -215,6 +215,15 @@ if not mintLoaded then
 end
 local MintPanel = require(script.Parent:WaitForChild("MintPanel"))
 local ShelfPanel = require(script.Parent:WaitForChild("ShelfPanel"))
+local RebirthPanel = require(script.Parent:WaitForChild("RebirthPanel"))
+-- O ouro de quem limpou a ficha: puro enfeite, quem conta é o servidor (atributo Rebirths)
+local goldLoaded, GoldLook = pcall(function()
+	return require(script.Parent:WaitForChild("GoldLook"))
+end)
+if not goldLoaded then
+	warn("[ClientMain] GoldLook falhou ao carregar:", GoldLook)
+	GoldLook = { Start = function() end }
+end
 -- As miniaturas da estante de troféus das bases: puro enfeite, quem sabe o que cada um tem é o servidor
 local shelfLoaded, TrophyShelf = pcall(function()
 	return require(script.Parent:WaitForChild("TrophyShelf"))
@@ -362,6 +371,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 		BasePanel.Update(snapshot)
 		MintPanel.Update(snapshot)
 		ShelfPanel.Update(snapshot)
+		RebirthPanel.Update(snapshot)
 		JunkShop.Update(snapshot)
 	end)
 	if not ok then
@@ -799,6 +809,7 @@ for name, start in
 		MintFX = MintFX.Start,
 		BaseNear = BaseNear.Start,
 		TrophyShelf = TrophyShelf.Start,
+		GoldLook = GoldLook.Start,
 		DoorFX = DoorFX.Start,
 		TreadmillRun = function()
 			TreadmillRun.Start(gui)

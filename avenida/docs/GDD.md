@@ -139,6 +139,13 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 - São cinco fileiras, uma por zona. A fileira completa é reformada, ganha um enfeite e paga uma vez na vida: $60, $300, $1.500, $8.000 e $40.000 (o valor do caixa da loja grande da zona). Completar tudo deixa os pés dourados e põe o Caramelo de ouro em cima.
 - Um troféu repetido só muda o acabamento, se vier dourado ou arco-íris. Quem já jogava começa com a estante vazia: o save antigo não tem essa lista.
 
+**Ficha limpa, o renascer** (`Config.Rebirth`, **desligada** até o dono aprovar as regras)
+- Para quem está com a casa, a cerca e a máquina no máximo e junta a taxa do cartório: $1M, $4M, $12M, $25M e $50M, uma por vez, até cinco.
+- **Volta ao começo:** o dinheiro (carteira, cofre e cofre da noite), a casa, a cerca, a máquina, as travas e as armas.
+- **Fica:** a estante, a esteira, as compras em Robux, as missões, os presentes, o ranking e as estatísticas.
+- **Ganha:** +25% para sempre no que rouba e no que a máquina rende (até 2,25 vezes) e uma peça de ouro no boneco, que todo mundo vê: cordão do pastel, pochete de tiozão, óculos de camelô, chinelo com meia e o Caramelo no ombro.
+- Na ficha da delegacia, a pessoa segura o carimbo por 2 s. Soltou antes, nada acontece. Quem está perto vê um carimbo gigante cair do céu em cima dela.
+
 ### 5.4 Segurança (pistões)
 - O jogador guarda pistões num inventário. A **segurança** da casa é a soma dos pontos dos melhores pistões que cabem nas vagas da casa.
 - Os pistões entram sozinhos nas vagas, sempre os mais fortes primeiro. Não existe tela de montar **(decisão minha)**.

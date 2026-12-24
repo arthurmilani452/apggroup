@@ -632,9 +632,8 @@ def check_screen(result):
     return lines, bad[0]
 
 
-def main():
-    parts = [("do servidor", server_script, check_server, "--servidor"), ("do mundo", world_script, check_world, "--mundo"),
-             ("da tela", lambda: screens_check.build_script(SCREEN), check_screen, "--tela")]
+def run(parts):
+    """As corridas pedidas na linha de comando (ou todas): (nome, script, quem julga, a opção)."""
     only = [p for p in parts if p[3] in sys.argv] or parts
     if "--script" in sys.argv:
         for _, script, _, _ in only:
@@ -653,6 +652,11 @@ def main():
     print("\n".join(lines))
     print(f"\n{len(lines) - bad} ok, {bad} falharam")
     return 1 if bad else 0
+
+
+def main():
+    return run([("do servidor", server_script, check_server, "--servidor"), ("do mundo", world_script, check_world, "--mundo"),
+                ("da tela", lambda: screens_check.build_script(SCREEN), check_screen, "--tela")])
 
 
 if __name__ == "__main__":

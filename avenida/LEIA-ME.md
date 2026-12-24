@@ -72,6 +72,12 @@ Faça na ordem. Em cada item: **Faça** (o que fazer) e **Deve** (o que tem de a
 - Deve: o cartão da entrega mostra a tábua "FOI PRA ESTANTE!" com quantos você tem; quando você entra em casa, o item voa até a estante, na parede da esquerda do salão, e fica lá em miniatura; o que falta aparece em sombra. Entregar o mesmo item de novo não conta. Completar as duas lojas de um lugar troca a fileira pela versão chique, põe o enfeite e paga o prêmio uma vez só. Quem entra na sua casa vê a sua estante; os troféus continuam lá quando você volta.
 - Se falhar: diga qual item, de qual loja, e se ele aparece na COLEÇÃO.
 
+**5d. Ficha limpa** (o renascer; só com `Config.Rebirth.Enabled = true`)
+- Faça: com casa, cerca e máquina no máximo e $1M na carteira, abra BASE e toque no carimbo do telhado; segure SEGURA PRA CARIMBAR até o fim.
+- Deve: a ficha mostra riscado o que vai embora, marcado o que fica, e a peça de ouro que vem; soltar antes de 2 s não faz nada. No fim o carimbo bate na ficha, aparece a peça nova, e você está na frente da base, com a casa 1 e sem dinheiro; um carimbo gigante cai do céu e o FICHA LIMPA fica no chão uns segundos. A estante, a esteira e o que foi comprado com Robux continuam lá. O dinheiro passa a render 1,25x.
+- Deve: com ela desligada não existe carimbo no painel, nem bônus, nem peça de ouro.
+- Se falhar: diga o que sumiu ou ficou errado, e quanto você tinha antes.
+
 **6. Painel da Base** (celular deitado)
 - Faça: dentro do terreno, toque no botão Base.
 - Deve: "MINHA BASE" abre pulando e cabe na tela; mostra cofre, renda, segurança e 5 linhas (Casa, Cercado, Farm, Esteira, Fôlego), cada uma com a sua imagem e as cinco cabendo sem rolar, com o "próximo:" certo (a Esteira mostra o tier, 1 a 5, e compra o próximo). Botão verde (MELHORAR) com dinheiro, cinza com o preço sem dinheiro, cinza "MÁX" no máximo. Dois toques rápidos compram uma vez só; sem dinheiro aparece o aviso e o botão treme. Fora do terreno o botão diz "Vá até a sua base"; sair com o painel aberto fecha o painel.

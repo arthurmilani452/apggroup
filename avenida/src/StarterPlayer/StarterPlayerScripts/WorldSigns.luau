@@ -113,8 +113,8 @@ local function buildPlot(plot: Model)
 		local name = plot:GetAttribute("OwnerName")
 		setText(ownerLabel, if owned and type(name) == "string" and name ~= "" then name else Locale.T("SIGN_FREE"))
 		local owner = if owned then Players:GetPlayerByUserId(plot:GetAttribute("Owner")) else nil
-		local vip = owner ~= nil and owner:GetAttribute("Vip") == true
-		ownerLabel.TextColor3 = if vip then VIP_GOLD elseif owned then C.White else C.TextSoft
+		local golden = owner ~= nil and (owner:GetAttribute("Vip") == true or owner:GetAttribute("Rebirths") ~= nil) -- VIP, ou quem já limpou a ficha
+		ownerLabel.TextColor3 = if golden then VIP_GOLD elseif owned then C.White else C.TextSoft
 		detailGui.Enabled = owned
 		if not owned then
 			return

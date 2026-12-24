@@ -34503,5 +34503,490 @@
   "pivot": true,
   "drawn": 10440,
   "script": "Estante.py"
+ },
+ {
+  "name": "OuroCaramelo",
+  "triangles": 1770,
+  "limit": 1800,
+  "parts": [
+   "Brilho_FAFAFA",
+   "Cao_FFC53D_Metal",
+   "Coleira_E83C3C",
+   "Lingua_FF6EA0",
+   "Olho_261C2E",
+   "Orelha_D68A1C_Metal",
+   "Peito_FFF4D6",
+   "Pivot",
+   "Quepe_543EBE"
+  ],
+  "part_centers": {
+   "Brilho_FAFAFA": [
+    -0.06,
+    0.952,
+    -0.338
+   ],
+   "Cao_FFC53D_Metal": [
+    0.016,
+    0.518,
+    0.012
+   ],
+   "Coleira_E83C3C": [
+    -0.005,
+    0.657,
+    -0.037
+   ],
+   "Lingua_FF6EA0": [
+    -0.021,
+    0.682,
+    -0.391
+   ],
+   "Olho_261C2E": [
+    -0.031,
+    0.967,
+    -0.348
+   ],
+   "Orelha_D68A1C_Metal": [
+    -0.001,
+    0.871,
+    -0.144
+   ],
+   "Peito_FFF4D6": [
+    -0.021,
+    0.341,
+    -0.147
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Quepe_543EBE": [
+    0.043,
+    1.159,
+    -0.118
+   ]
+  },
+  "min": [
+   -0.351,
+   -0.067,
+   -0.482
+  ],
+  "max": [
+   0.383,
+   1.307,
+   0.479
+  ],
+  "center": [
+   0.016,
+   0.62,
+   -0.002
+  ],
+  "size": [
+   0.734,
+   1.373,
+   0.961
+  ],
+  "longest": 1.373,
+  "pivot": true,
+  "attach": {
+   "part": "UpperTorso",
+   "point": [
+    -1.0,
+    0.8,
+    0.0
+   ],
+   "size": [
+    2.0,
+    1.6,
+    1.0
+   ]
+  },
+  "drawn": 1770,
+  "script": "Ouros.py"
+ },
+ {
+  "name": "OuroCarimbo",
+  "triangles": 849,
+  "limit": 1000,
+  "parts": [
+   "Borracha_C42C42",
+   "Brilho_FFF4D6",
+   "Cabo_BA5C30",
+   "Cinta_FFC53D_Metal",
+   "Friso_D68A1C_Metal",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Borracha_C42C42": [
+    0.0,
+    0.11,
+    0.0
+   ],
+   "Brilho_FFF4D6": [
+    -0.32,
+    2.28,
+    -0.42
+   ],
+   "Cabo_BA5C30": [
+    0.0,
+    1.64,
+    0.0
+   ],
+   "Cinta_FFC53D_Metal": [
+    0.0,
+    0.817,
+    0.0
+   ],
+   "Friso_D68A1C_Metal": [
+    0.0,
+    0.42,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.53,
+   -0.05,
+   -0.749
+  ],
+  "max": [
+   1.53,
+   2.68,
+   0.749
+  ],
+  "center": [
+   0.0,
+   1.315,
+   0.0
+  ],
+  "size": [
+   3.06,
+   2.73,
+   1.498
+  ],
+  "longest": 3.06,
+  "pivot": true,
+  "drawn": 992,
+  "script": "Ouros.py"
+ },
+ {
+  "name": "OuroChinelo",
+  "triangles": 1020,
+  "limit": 1100,
+  "parts": [
+   "Listra_FFC53D_Metal",
+   "Meia_FAFAFA",
+   "Pata_D68A1C_Metal",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Listra_FFC53D_Metal": [
+    0.0,
+    0.369,
+    -0.1
+   ],
+   "Meia_FAFAFA": [
+    0.0,
+    0.485,
+    -0.08
+   ],
+   "Pata_D68A1C_Metal": [
+    0.0,
+    0.515,
+    -0.472
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.66,
+   -0.05,
+   -0.88
+  ],
+  "max": [
+   0.66,
+   1.001,
+   0.68
+  ],
+  "center": [
+   0.0,
+   0.475,
+   -0.1
+  ],
+  "size": [
+   1.32,
+   1.051,
+   1.56
+  ],
+  "longest": 1.56,
+  "pivot": true,
+  "attach": {
+   "part": "RightFoot",
+   "point": [
+    0.0,
+    -0.15,
+    0.0
+   ],
+   "size": [
+    1.0,
+    0.3,
+    1.0
+   ]
+  },
+  "drawn": 1020,
+  "script": "Ouros.py"
+ },
+ {
+  "name": "OuroCordao",
+  "triangles": 1650,
+  "limit": 1650,
+  "parts": [
+   "Elo_D68A1C_Metal",
+   "Elo_FFC53D_Metal",
+   "Pivot",
+   "Queijo_FFF096"
+  ],
+  "part_centers": {
+   "Elo_D68A1C_Metal": [
+    -0.0,
+    -0.502,
+    -0.159
+   ],
+   "Elo_FFC53D_Metal": [
+    0.0,
+    -0.496,
+    -0.186
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Queijo_FFF096": [
+    0.259,
+    -1.052,
+    -0.725
+   ]
+  },
+  "min": [
+   -0.774,
+   -1.27,
+   -0.851
+  ],
+  "max": [
+   0.774,
+   0.277,
+   0.518
+  ],
+  "center": [
+   -0.0,
+   -0.496,
+   -0.167
+  ],
+  "size": [
+   1.547,
+   1.547,
+   1.369
+  ],
+  "longest": 1.547,
+  "pivot": true,
+  "attach": {
+   "part": "UpperTorso",
+   "point": [
+    0.0,
+    0.8,
+    0.0
+   ],
+   "size": [
+    2.0,
+    1.6,
+    1.0
+   ]
+  },
+  "drawn": 1650,
+  "script": "Ouros.py"
+ },
+ {
+  "name": "OuroOculos",
+  "triangles": 1178,
+  "limit": 1200,
+  "parts": [
+   "Aro_FFC53D_Metal",
+   "Brilho_FAFAFA",
+   "Etiqueta_FFF4D6",
+   "Fio_261C2E",
+   "Lente_FF703C_Glass",
+   "Pivot",
+   "Preco_E83C3C"
+  ],
+  "part_centers": {
+   "Aro_FFC53D_Metal": [
+    0.0,
+    -0.013,
+    0.34
+   ],
+   "Brilho_FAFAFA": [
+    -0.074,
+    0.06,
+    -0.134
+   ],
+   "Etiqueta_FFF4D6": [
+    -0.823,
+    -0.402,
+    0.269
+   ],
+   "Fio_261C2E": [
+    -0.771,
+    -0.085,
+    0.28
+   ],
+   "Lente_FF703C_Glass": [
+    0.0,
+    -0.013,
+    -0.089
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Preco_E83C3C": [
+    -0.811,
+    -0.415,
+    0.246
+   ]
+  },
+  "min": [
+   -0.974,
+   -0.64,
+   -0.21
+  ],
+  "max": [
+   0.734,
+   0.22,
+   0.89
+  ],
+  "center": [
+   -0.12,
+   -0.21,
+   0.34
+  ],
+  "size": [
+   1.708,
+   0.859,
+   1.1
+  ],
+  "longest": 1.708,
+  "pivot": true,
+  "attach": {
+   "part": "Head",
+   "point": [
+    0.0,
+    0.12,
+    -0.6
+   ],
+   "size": [
+    1.2,
+    1.2,
+    1.2
+   ]
+  },
+  "drawn": 1178,
+  "script": "Ouros.py"
+ },
+ {
+  "name": "OuroPochete",
+  "triangles": 948,
+  "limit": 1000,
+  "parts": [
+   "Cinto_D68A1C_Metal",
+   "Fivela_FFC53D_Metal",
+   "Nota_58CC78",
+   "Pente_FF6EA0",
+   "Pivot",
+   "Puxador_FFF4D6",
+   "Ziper_261C2E"
+  ],
+  "part_centers": {
+   "Cinto_D68A1C_Metal": [
+    0.0,
+    -0.068,
+    0.302
+   ],
+   "Fivela_FFC53D_Metal": [
+    0.0,
+    -0.07,
+    0.36
+   ],
+   "Nota_58CC78": [
+    -0.27,
+    0.33,
+    -0.24
+   ],
+   "Pente_FF6EA0": [
+    0.235,
+    0.35,
+    -0.24
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Puxador_FFF4D6": [
+    0.012,
+    0.192,
+    -0.362
+   ],
+   "Ziper_261C2E": [
+    0.0,
+    0.123,
+    -0.442
+   ]
+  },
+  "min": [
+   -1.105,
+   -0.38,
+   -0.521
+  ],
+  "max": [
+   1.105,
+   0.552,
+   1.15
+  ],
+  "center": [
+   0.0,
+   0.086,
+   0.314
+  ],
+  "size": [
+   2.21,
+   0.932,
+   1.671
+  ],
+  "longest": 2.21,
+  "pivot": true,
+  "attach": {
+   "part": "LowerTorso",
+   "point": [
+    0.0,
+    0.0,
+    -0.5
+   ],
+   "size": [
+    2.0,
+    0.4,
+    1.0
+   ]
+  },
+  "drawn": 948,
+  "script": "Ouros.py"
  }
 ]

@@ -705,3 +705,18 @@ Os 41 itens de vitrine das dez lojas viram coleção. A lista sai sozinha do `Lo
 - **Falta enviar ao Roblox** (com o sim do dono): o modelo `Estante` (7.616 triângulos; sem ele, uma estante de tábuas de peças) e as imagens `toy_trofeus`, `toy_prateleira_pobre` e `toy_prateleira_rica` (sem elas, bolinhas da cor da raridade e madeira lisa).
 - **Conferido no servidor do Roblox** (`estante_check.py`, 44 linhas): item por item até fechar tudo, cada prêmio pago uma vez, save que não grava, miniaturas no lugar e sem encostar uma na outra, o voo do troféu novo, o lugar no salão e na rua, os vizinhos, gráficos leves, menos movimento, a página em sete telas e a tábua no cartão da entrega.
 - **Não conferido:** o desenho dos modelos dentro do Roblox (na conferência eles são caixas do mesmo tamanho), os sons, o desempenho num celular de verdade e nada foi visto no Studio.
+
+## Ficha limpa, o renascer (24/12/2026, pronta no ramo `base-nova`, DESLIGADA)
+
+Quem já comprou tudo que a base vende paga a taxa do cartório, zera a ficha e recomeça com mais dinheiro para sempre. As regras ficam em `Config.Rebirth`; as contas, em `Shared/RebirthRules`; o servidor, em `Game/Rebirth`; a tela, em `RebirthPanel`; o ouro no boneco, em `GoldLook`. Com `Enabled = false` não existe botão, bônus nem peça de ouro: o jogo é o de antes.
+
+- **Decisão F1: só depois de tudo no máximo, e cada vez mais caro.** Casa 4, cerca 3, máquina 10 e a taxa: $1M, $4M, $12M, $25M e $50M. Travas, armas e esteira não são exigidas (dá para pedir em `Need`).
+- **Decisão F2: o que fica é o que a pessoa conquistou ou comprou de verdade:** estante, esteira, fôlego, compras em Robux, missões, presentes, ranking e estatísticas. O dinheiro deixado para trás continua contando no painel dos mais ricos (`Rebirth.Left`).
+- **Decisão F3: +25% por vez, até cinco** (1,25 a 2,25 vezes), pelo `Game/Bonus` ("Renascer"): vale no roubo e na máquina, e não vale em missão, presente nem prêmio da estante.
+- **Decisão F4: a troca é inteira ou não é.** O servidor monta todos os campos novos e escreve de uma vez, sem parar no meio. Um save nesse instante grava a ficha velha inteira ou a nova inteira. O spec derruba o DataStore em cada ponto e confere.
+- **Decisão F5: segurar 2 s, contado pelo servidor.** A tela avisa quando o dedo encosta e quando o carimbo bate; pedido solto, cedo demais, de fora da base ou com malote na mão não faz nada.
+- **Decisão F6: o prêmio é para os outros verem.** Uma peça de ouro por vez, do cordão do pastel ao Caramelo no ombro, e o nome dourado na placa da base. Só nas oito pessoas mais perto (três com gráficos leves). Some junto com o corpo no esconderijo. Onde a fantasia da loja já tem peça, vale a da loja.
+- **Tempo de cada uma** (conta do simulador, jogador normal, com os preços mais caros propostos na tarefa 92): 7 h até a primeira e 10, 10, 12 e 16 h para as outras; 54 h no total. Com os preços de hoje: 5,4 h e depois 4 a 18 h.
+- **Falta enviar ao Roblox** (com o sim do dono): os modelos `OuroCordao`, `OuroPochete`, `OuroOculos`, `OuroChinelo`, `OuroCaramelo` e `OuroCarimbo` (sem eles, formas simples do mesmo tamanho) e a imagem `toy_ouros` (sem ela, a ficha fica sem as figurinhas).
+- **Conferido no servidor do Roblox** (`renascer_check.py`, LINHAS linhas): a troca com a base de verdade, os pedidos fora de hora, o bônus, as peças no boneco grande, no antigo e com fantasia, o carimbo gigante, a ficha em sete telas, soltar antes e a recusa do servidor.
+- **Não conferido:** o desenho dos modelos dentro do Roblox, os sons, a foto da pessoa na ficha, um celular de verdade e nada foi visto no Studio.

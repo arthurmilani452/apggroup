@@ -177,6 +177,13 @@ def skate_styles():
     return re.findall(r'"(\w+)"', m.group(1))
 
 
+def rebirth_lists():
+    text = open(os.path.join(SRC, "StarterPlayer", "StarterPlayerScripts", "RebirthPanel.luau"), encoding="utf-8").read()
+    rows = re.findall(r"^local (?:LOSE|KEEP) = \{(.*)\}$", text, re.M)
+    assert len(rows) == 2, "as listas LOSE e KEEP do RebirthPanel não achadas"
+    return [name for row in rows for name in re.findall(r'\{ "(\w+)"', row)]
+
+
 def loot_items():
     """Os itens das vitrines (o Item de cada lugar do LootSpots, gerado pelo build.py)."""
     with open(os.path.join(SHARED, "LootSpots.luau"), encoding="utf-8") as f:
@@ -212,6 +219,9 @@ def prefix_rules():
         # a estante de relíquias: uma prateleira (e um enfeite) por zona
         "SHELF_TAB_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
         "SHELF_DECO_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
+        # a ficha limpa: o que vai e o que fica (as listas LOSE e KEEP da tela) e uma peça de ouro por vez
+        "REBIRTH_ITEM_": rebirth_lists(),
+        "REBIRTH_PIECE_": [str(n) for n in range(1, config_number("Rebirth", "Max") + 1)],
         "FEEDBACK_SAY_": [str(n) for n in range(1, 6)],
         "STORE_": store_keys(),
         "STYLE_": skate_styles(),

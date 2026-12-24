@@ -920,10 +920,18 @@ Config.Rebirth = {
 		{ { Model = "OuroPochete", Part = "LowerTorso", At = { 0, 0, -0.5 }, Size = { 2, 0.4, 1 } } },
 		{ { Model = "OuroOculos", Part = "Head", At = { 0, 0.12, -0.6 }, Size = { 1.2, 1.2, 1.2 } } },
 		{ { Model = "OuroChinelo", Part = "LeftFoot", At = { 0, -0.15, 0 }, Size = { 1, 0.3, 1 } }, { Model = "OuroChinelo", Part = "RightFoot", At = { 0, -0.15, 0 }, Size = { 1, 0.3, 1 } } },
-		{ { Model = "OuroCaramelo", Part = "UpperTorso", At = { 0.8, 0.8, 0 }, Size = { 2, 1.6, 1 } } },
+		{ { Model = "OuroCaramelo", Part = "UpperTorso", At = { -1, 0.8, 0 }, Size = { 2, 1.6, 1 } } },
 	},
 	-- a tela (GoldLook): só nos Max jogadores mais perto da câmera (LowMax com gráficos leves), a até Far studs
-	Look = { Far = 90, Keep = 10, Max = 8, LowMax = 3, Scan = 0.6, Gold = { 255, 197, 61 }, Shine = { Every = 2.6, Count = 5 } },
+	Look = {
+		Far = 90, Keep = 10, Max = 8, LowMax = 3, Scan = 0.6, Gold = { 255, 197, 61 }, Shine = { Every = 2.6, Count = 5 },
+		-- o carimbo gigante que cai do céu em cima de quem limpou: studs e segundos. Settle: espera o servidor levar a pessoa para a frente da base;
+		-- Wait: na própria tela, espera a festa do painel; Print: o FICHA LIMPA no chão
+		Stamp = {
+			Scale = 3.4, High = 70, Fall = 0.34, Stay = 0.55, Rise = 0.5, Settle = 0.4, Wait = 8, Print = 5,
+			Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.8, Speed = 16, Spread = 24, Size = { 1.2, 3.6 }, Alpha = 0.35, Color = { 246, 234, 208 }, Glow = 0.1, Rise = 2, Drag = 4 },
+		},
+	},
 }
 
 ---------------------------------------------------------------------
@@ -1171,6 +1179,8 @@ Config.UI = {
 	Mint = { W = 900, H = 560, TallH = 1120, NarrowW = 800, Cell = 256, Cols = 5, NarrowCols = 3, StageW = 290, StageTall = 380, Gap = 10, ButtonH = 58, TileMin = 96 },
 	-- a coleção (ShelfPanel): uma prateleira por loja, com o retrato da loja na ponta. Cell e Cols: os quadros da toy_trofeus; Board: a faixa de cada zona nas toy_prateleira_*
 	Shelf = { W = 900, H = 580, TallH = 1140, NarrowW = 800, Cell = 146, Cols = 7, Board = { 1024, 202 }, BoardEdge = 20, Top = 18, TabH = 58, Gap = 8, FootH = 46, FootTall = 84, Tag = 30, TagTall = 50, LetterW = 13, CardStep = 0.035 },
+	-- a ficha limpa (RebirthPanel): a foto com a fila das cinco peças de um lado; do outro, o que vai, o que fica e o que ganha; embaixo o carimbo
+	Rebirth = { W = 900, H = 640, TallH = 980, NarrowW = 800, Cell = 256, Gap = 8, Photo = 262, PhotoH = 291, Slot = 48, FootH = 74, FootTall = 150, Icon = 58, Step = 0.07 },
 	Feedback = { W = 680, H = 612, Face = 148, BalloonH = 108, StarSize = 118, StarGap = 6, BoxH = 126, ButtonH = 62 }, -- painel de Opinião (o ladrãozinho que pergunta, estrelas, texto, Enviar)
 	-- celular: todo botão (painéis, abas, X, Base, Ajustes) pega o toque numa área de pelo menos MinPx px na tela,
 	-- já com o UIScale (a área invisível cresce em volta do botão; o desenho não muda)
@@ -1899,6 +1909,13 @@ Config.Models = {
 	Oculos = 79206441906222,
 	Operario = 111638520973929,
 	Ossada = 115154440067911,
+	-- as peças de ouro da ficha limpa e o carimbo: ainda não foram enviados (sem eles, a GoldLook veste formas simples)
+	OuroCaramelo = 0,
+	OuroCarimbo = 0,
+	OuroChinelo = 0,
+	OuroCordao = 0,
+	OuroOculos = 0,
+	OuroPochete = 0,
 	Outdoor = 84183645641064,
 	PainelRanking = 127986210553781,
 	PalmeiraImperial = 117403570490872,

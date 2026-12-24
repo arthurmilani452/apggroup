@@ -34,7 +34,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # o Natal: a árvore da praça, o varal, a bengala, o boneco de neve, o Ladrão Noel e o gorro dos bichinhos
            "Natal",
            # a estante de troféus da base
-           "Estante"]
+           "Estante",
+           # as peças de ouro da ficha limpa (o renascer), soldadas no R15 como as fardas, e o carimbo
+           "Ouros"]
 
 STATS = os.path.join(lp.OUT, "models.json")
 SHEET = os.path.join(HERE, "preview.jpg")
