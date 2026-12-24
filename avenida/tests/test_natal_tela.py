@@ -171,7 +171,7 @@ def test_hats_use_the_same_batch_and_leave_low_graphics():
 def test_christmas_fits_the_view_budget(tmp_path):
     """O pior ponto do mapa (a conta do test_builder) mais o Natal inteiro: um gorro em cada bichinho do mapa, mesmo os que não se veem
     dali, e a cena da praça no teto do plano, ou no tamanho dos modelos de verdade quando já estão no models.json e a lista
-    Config.Natal.Scene existe. A árvore entra sem descontar o chafariz que sai."""
+    Config.Natal.Scene existe. A árvore entra no lugar do chafariz e da estátua dele, que saem do mapa (Natal.plantTree)."""
     ws = tb._workspace(tmp_path)
     worst = tb._budget_numbers(ws)["pior"]
     stats = tb._models_json()
@@ -185,6 +185,9 @@ def test_christmas_fits_the_view_budget(tmp_path):
     scene = re.search(r"^\tScene = \{(.*?)^\t\}", config, re.S | re.M)
     names = re.findall(r'\{ "(\w+)"', scene.group(1)) + ["ArvoreNatal", "LadraoNoel"] if scene else []
     total = sum(stats[n]["triangles"] for n in names) if names and all(n in stats for n in names) else SCENE_LIMIT
+    server = _read(AVENIDA, "src", "ServerScriptService", "Game", "Natal.luau")
+    assert 'plantTree(fountain, fountainGhost, findAnchor(map, "EstatuaMascote"))' in server
+    total -= stats["Chafariz"]["triangles"] + stats["EstatuaMascote"]["triangles"]
     print(f"pior vista {worst[0]}; {count} gorros x {hat} = {count * hat}; cena {total}{'' if names else ' (o teto do plano)'}")
     assert worst[0] + count * hat + total <= tb.VIEW_CAP, (worst, count, hat, total)
 

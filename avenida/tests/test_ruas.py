@@ -298,7 +298,7 @@ def test_no_new_dynamic_light(ruas_do_mapa):
 
 
 def test_signs_light_up_at_night(lugar):
-    """À noite acendem a tábua das cinco lojas grandes, as lâmpadas dos postes e das bandeirinhas (NightSign: sempre) e o nome das cinco
+    """À noite acendem (além dos letreiros das lojas grandes: test_letreiros) as lâmpadas dos postes e das bandeirinhas (NightSign: sempre) e o nome das cinco
     lojinhas num tom mais fundo (NightTone), que se lê de longe em vez de virar um borrão de luz."""
     import small_shops
     lit = collections.Counter()
@@ -306,11 +306,11 @@ def test_signs_light_up_at_night(lugar):
     for m, _ in _walk(lugar):
         if m.cls == "Model" and m.attributes.get("Model3D") and m.attributes.get("NightSign") is True:
             lit[m.attributes["Model3D"]] += 1
-            if "NightTone" in m.attributes:
-                toned += 1
-                assert m.attributes["NightTone"] == small_shops.NIGHT_TONE and 0.4 < small_shops.NIGHT_TONE < 0.9
+            if not m.attributes["Model3D"].startswith(("Letreiro", "Arco")):  # o tom de cada letreiro e de cada arco: test_letreiros, test_entradas
+                if "NightTone" in m.attributes:
+                    toned += 1
+                    assert m.attributes["NightTone"] == small_shops.NIGHT_TONE and 0.4 < small_shops.NIGHT_TONE < 0.9
     assert toned == 5
-    assert {f"Placa{s}" for s in ("Pastelaria", "Quiosque", "Posto", "Eletronicos", "Joalheria")} <= set(lit)
     assert all(lit[row["model"]] == 10 for row in ruas.LAMPS.values()) and lit["Bandeirinhas"] == 1
     src = open(os.path.join(AVENIDA, "src", "StarterPlayer", "StarterPlayerScripts", "NightLights.luau"), encoding="utf-8").read()
     for name in ("NightPool", "NightTone", "NightSign"):

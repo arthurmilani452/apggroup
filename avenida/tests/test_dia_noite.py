@@ -83,7 +83,7 @@ def test_night_windows_are_window_sized(window_area):
     exatamente os modelos com Janela_ de janelas."""
     import swap
 
-    small = {n for n, a in window_area.items() if a <= MAX_WINDOW_AREA}
+    small = {n for n, a in window_area.items() if a <= MAX_WINDOW_AREA and not n.startswith("CasaDentro")}  # o salão da casa não fica na rua
     assert swap.NIGHT_WINDOWS == small, (swap.NIGHT_WINDOWS ^ small, window_area)
     for name in swap.NIGHT_WINDOWS:
         assert window_area[name] <= MAX_WINDOW_AREA, (name, window_area[name])
