@@ -1,10 +1,15 @@
 """Os letreiros do telhado das cinco lojas grandes: cada um se reconhece pela forma, sem ler, e em cada um um bicho mascarado está roubando
 alguma coisa (na Avenida até os bichos roubam):
-  LetreiroPastelaria    o pastel de feira gigante mordido e o pombo puxando o queijo (o pombo puxa e solta: Sway);
-  LetreiroQuiosque      a prancha mordida e o tubarão que nada na palha com o guarda-sol da praia (balança: Sway).
+  LetreiroPastelaria    o pastel de feira gigante mordido e o pombo puxando o queijo;
+  LetreiroQuiosque      a prancha mordida e o tubarão que nada na palha com o guarda-sol da praia;
+  LetreiroPosto         a bomba antiga e o jegue bebendo da mangueira, atrás do cartaz de "fiado só amanhã";
+  LetreiroEletronicos   o gato de luz tomando choque no poste e o benjamim de três andares;
+  LetreiroJoalheria     o anel gigante (a pedra gira) e o papagaio madame com o colar de pérolas.
+Cada bicho é um rótulo que balança (Sway, WorldLife), e Lamp<A a C>_ e Lampada_ (Neon) são as lâmpadas que correm (Blink).
 
-O nome é de letra 3D, uma malha por idioma (NomePt_ e NomeEn_, veja o Letras3D.py): a tela de cada pessoa mostra a do idioma dela.
-Lampada_ (Neon) é o que pisca (Blink da âncora) e as peças que se mexem são rótulos com spin (Pivot_ e Axis_ da âncora, shops.SIGN_MOVES).
+O nome é de letra 3D, uma malha por idioma (veja o Letras3D.py): NomePt_ e NomeEn_ são a cara das letras (o que acende à noite),
+ContornoPt_ e ContornoEn_ a parede, a borda e a sombra (e FiadoPt_/FiadoEn_ o cartaz do jegue). Cada tela mostra a do idioma da pessoa.
+Quem põe no mapa é o builder/letreiros.py, que repete os pontos do "spin_axes" do models.json.
 
 Coordenadas daqui: (u, v, w), o quadro de quem lê da rua: u para a direita, v para cima (0 no telhado da loja) e w para a rua (0 na linha da
 âncora, 3 studs para dentro da fachada). `Frente` leva para o frame do modelo (a frente em -Z). Em studs de verdade: a âncora é na escala 1.
@@ -19,10 +24,10 @@ import lowpoly as lp  # noqa: E402  (o bpy antes do bmesh)
 import Letras3D as L3  # noqa: E402
 import bmesh  # noqa: E402
 import numpy as np  # noqa: E402
-from mathutils import Vector  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
 from mathutils.geometry import delaunay_2d_cdt  # noqa: E402
 
-LETREIRO_TRIS = 12000
+LETREIRO_TRIS = 9000  # com os dois idiomas; cada pessoa vê só o dela (de 5 a 7 mil)
 VISTA = (0.25, 0.1, -1.0)
 NEON = "Neon"
 # o que a tela esconde (o outro idioma) ou pisca sozinho nunca junta com outra peça da mesma cor
@@ -34,7 +39,6 @@ CREME = lp.rgb(255, 244, 214)
 PRETO = lp.rgb(28, 28, 36)
 VERMELHO = lp.rgb(214, 40, 38)
 LUZ = lp.rgb(255, 232, 160)
-BORRACHA = lp.rgb(38, 38, 48)
 CROMO = lp.rgb(206, 214, 226)
 
 
@@ -42,9 +46,10 @@ CROMO = lp.rgb(206, 214, 226)
 class Frente:
     """Um lp.Model desenhado em (u, v, w): direita de quem lê, para cima, para a rua."""
 
-    def __init__(self, nome):
+    def __init__(self, nome, du=0.0):
+        """du: o desenho inteiro anda tanto para a direita (o bicho pesa de um lado; no telhado, o conjunto fica no meio)."""
         self.m = lp.Model(nome, limit=LETREIRO_TRIS, view=VISTA, sharp=lp.ORGANIC_ANGLE)
-        self.base = L3.OLHA_Z
+        self.base = L3.OLHA_Z @ Matrix.Translation((du, 0, 0))
         for rotulo in SOZINHOS:
             self.m.separate(rotulo)
 
@@ -181,16 +186,20 @@ def shape_placa(bm, partes, w0, w1, bisel=0.0, almofada=0, costas=True):
         L3.shape_chapa(bm, parte, w0, w1, L3._cabe(parte, bisel) if bisel else 0.0, almofada, viva=not almofada, costas=costas)
 
 
-def shape_letra(bm, parte, w0, w1, bisel):
-    """Uma letra com corpo, de w0 a w1, a cara chanfrada: como o L3.shape_chapa, com a cara fechada por Delaunay (as serifas finas da letra
-    de joalheria se cruzam quando o contorno encolhe, e o fechamento comum deixava buraco nelas)."""
+def shape_letra(bm, parte, w0, w1, bisel, parede=False):
+    """Uma letra caixa, de w0 a w1: a cara chanfrada ou só a parede (que vai noutra cor: quem corre pela rua vê o nome quase de lado, e a
+    cara clara tem de se soltar da parede). Como o L3.shape_chapa, com a cara fechada por Delaunay (as serifas finas da letra de joalheria
+    se cruzam quando o contorno encolhe, e o fechamento comum deixava buraco nelas)."""
     b = L3._cabe(parte, bisel) if bisel else 0.0
-    aneis = [[[bm.verts.new((u, v, w)) for u, v in (L3.encolhe(laco, d) if d else laco)] for laco in parte] for d, w in (((0, w0), (0, w1 - b), (b, w1)) if b else ((0, w0), (0, w1)))]
+    niveis = ((0, w0), (0, w1 - b)) if parede else ((0, w1 - b), (b, w1)) if b else ((0, w1),)
+    aneis = [[[bm.verts.new((u, v, w)) for u, v in (L3.encolhe(laco, d) if d else laco)] for laco in parte] for d, w in niveis]
     for baixo, cima in zip(aneis, aneis[1:]):
         for p, q in zip(baixo, cima):
             for i in range(len(p)):
                 j = (i + 1) % len(p)
                 bm.faces.new((p[i], p[j], q[j], q[i]))
+    if parede:
+        return
     vs, lig = [v for laco in aneis[-1] for v in laco], []
     for laco in aneis[-1]:
         n = len(lig)
@@ -216,10 +225,10 @@ def lampadas(k, pontos, raio=0.6, cor=LUZ, rotulo="Lampada", segments=6, rings=2
         k(rotulo, cor, lp.shape_dome, (u, v, w), (90, 0, 0), radius=raio, height=raio * 0.9, segments=segments, rings=rings, material=NEON)
 
 
-def mascara(k, rotulo, centro, raio, altura, olhos, lado=(1.0, 1.0, 1.0), no=None, pupila=0.45):
-    """A máscara de ladrão numa cabeça redonda: a faixa preta em volta, os olhos por cima e o nó com duas pontas. olhos: [(u, v, w, raio,
+def mascara(k, rotulo, centro, raio, altura, olhos, lado=(1.0, 1.0, 1.0), no=None, pupila=0.45, faixa=PRETO):
+    """A máscara de ladrão numa cabeça redonda: a faixa (preta) em volta, os olhos por cima e o nó com duas pontas. olhos: [(u, v, w, raio,
     giro em volta do v)...]; no: (u, v, w, tamanho, giro)."""
-    k(rotulo, PRETO, lp.shape_lathe, centro, (0, 0, 0), lado, segments=14, profile=[(raio * 0.97, -altura / 2), (raio * 1.06, -altura / 4),
+    k(rotulo, faixa, lp.shape_lathe, centro, (0, 0, 0), lado, segments=14, profile=[(raio * 0.97, -altura / 2), (raio * 1.06, -altura / 4),
                                                                                    (raio * 1.06, altura / 4), (raio * 0.97, altura / 2)])
     for ou, ov, ow, r, giro in olhos:
         with k.no((ou, ov, ow), (0, giro, 0)):
@@ -243,10 +252,10 @@ def fumaca(k, u, v, w, alto, cor=BRANCO, giro=0.0, raio=0.62):
         k("Fumaca", cor, lp.shape_tube, points=pts, radius=[raio * r for r in (0.35, 0.8, 1.0, 0.95, 0.85, 0.7, 0.5, 0.25)], segments=6, cap_rings=1)
 
 
-def duas_linhas(k, rotulo, linhas, fonte, w, cor, borda, sombra, fundo=0.75, bisel=0.2, onda=None, pneus=False, espaco=1.0, fura=True, tol=0.024, folga=0.09):
+def duas_linhas(k, rotulo, linhas, fonte, w, cor, parede, borda, sombra, fundo=0.75, bisel=0.2, onda=None, pneus=False, espaco=1.0, fura=True, tol=0.038, folga=0.13):
     """O nome em linhas [(texto, altura, (u, v), largura máxima, arco)...] com uma borda só em volta de tudo. borda: (cor, quanto engorda,
-    grossura); sombra: (cor, du, dv), pintada na placa. w: a face em que o nome encosta. A borda e a sombra são do rótulo Contorno<idioma>:
-    de noite (NightGlow) só a letra acende. onda(u) -> (sobe, gira): a linha do nome ondulada. pneus: cada O é um pneu com calota."""
+    grossura); sombra: (cor, du, dv), pintada na placa. w: a face em que o nome encosta. A parede da letra, a borda e a sombra são do rótulo
+    Contorno<idioma>: de noite (NightGlow) só a cara da letra acende. onda(u) -> (sobe, gira): a linha do nome ondulada. pneus: cada O é um pneu com calota."""
     letras = []
     for texto, alt, pos, largura, arco in linhas:
         linha = L3.escreve(texto, fonte, alt, (pos[0], 0) if onda else pos, largura, espaco, tol=tol, arco=arco)
@@ -266,13 +275,15 @@ def duas_linhas(k, rotulo, linhas, fonte, w, cor, borda, sombra, fundo=0.75, bis
         letras = [q for q in letras if q["ch"] != "O"]
     for q in letras:
         for parte in q["partes"]:
-            L3.junta(k.m, rotulo, cor, shape_letra, lugar, "", parte=parte, w0=0.06 + borda[2], w1=0.06 + borda[2] + fundo, bisel=bisel)
+            medidas = dict(parte=parte, w0=0.06 + borda[2], w1=0.06 + borda[2] + fundo, bisel=bisel)
+            L3.junta(k.m, fora, parede, shape_letra, lugar, "", parede=True, **medidas)
+            L3.junta(k.m, rotulo, cor, shape_letra, lugar, "", **medidas)
 
 
 def pneu(k, rotulo, centro, raio, giro=(0, 0, 0)):
     """Um pneu de frente (o eixo para a rua), com a faixa branca e a calota de estrela."""
     with k.no(centro, giro):
-        k(rotulo, BORRACHA, lp.shape_torus, (0, 0, 0), (90, 0, 0), (1, 1.25, 1), radius=raio * 0.73, tube=raio * 0.27, segments=15, tube_segments=6)
+        k(rotulo, PRETO, lp.shape_torus, (0, 0, 0), (90, 0, 0), (1, 1.25, 1), radius=raio * 0.73, tube=raio * 0.27, segments=15, tube_segments=6)
         k(rotulo, CREME, lp.shape_torus, (0, 0, raio * 0.17), (90, 0, 0), (1, 0.6, 1), radius=raio * 0.58, tube=raio * 0.09, segments=14, tube_segments=4)
         k(rotulo, CROMO, lp.shape_dome, (0, 0, -raio * 0.08), (90, 0, 0), radius=raio * 0.52, height=raio * 0.3, segments=14, rings=2)
         k(rotulo, VERMELHO, lp.shape_dome, (0, 0, raio * 0.17), (90, 0, 0), radius=raio * 0.2, height=raio * 0.14, segments=8, rings=2)
@@ -284,11 +295,11 @@ PREGA = lp.rgb(248, 156, 74)  # as pregas da borda
 TORRADO = lp.rgb(172, 86, 28)  # o fundo do garfo
 MIOLO = lp.rgb(255, 242, 208)  # a massa por dentro, na dentada
 CARNE = lp.rgb(140, 58, 36)
-QUEIJO = lp.rgb(255, 222, 118)
+QUEIJO = lp.rgb(255, 230, 146)
 
 
 def pastelaria():
-    k = Frente("LetreiroPastelaria")
+    k = Frente("LetreiroPastelaria", du=-5.0)
     a, b, v0 = 28.5, 23.5, 1.4
     caixa = (-31, 31, -1, 27)
     # a dentada, em cima à direita: um círculo grande com os dentes em volta
@@ -361,7 +372,7 @@ def pastelaria():
     k("Pe", CREME, lp.shape_box, (0, 1.75, 0), size=(43, 0.5, 4.9), bevel=0.2)
 
     def escreve(rotulo, texto):
-        duas_linhas(k, rotulo, [(texto[0], 6.4, (-4.2, 11.9), 32, 4.3), (texto[1], 5.6, (-3.8, 7.4), 24, 0)], "TitanOne-Regular", 4.1, VERMELHO,
+        duas_linhas(k, rotulo, [(texto[0], 6.4, (-4.2, 11.9), 32, 4.3), (texto[1], 5.6, (-3.8, 7.4), 24, 0)], "TitanOne-Regular", 4.1, VERMELHO, lp.rgb(150, 20, 26),
                     (CREME, 0.62, 0.4), (lp.rgb(168, 84, 28), 0.75, -0.7))
 
     k.nome({"Pt": ("PASTEL", "& CIA"), "En": ("PASTRY", "& CO.")}, escreve)
@@ -394,7 +405,7 @@ def pombo(k, r):
     k(r, claro, lp.shape_sphere, (7.4, -1.6, 0), (0, 0, 12), (1.36, 1.0, 0.98), radius=2.9, segments=12, rings=8)
     k(r, lp.rgb(46, 150, 128), lp.shape_capsule, (4.3, 0.0, 0), (0, 0, 52), length=1.6, radius=1.85, radius2=1.5, segments=12, rings=3)
     k(r, cinza, lp.shape_sphere, (2.9, 1.3, 0), radius=1.8, segments=12, rings=8)
-    k(r, lp.rgb(64, 60, 72), lp.shape_cylinder, (0.75, 0.42, 0), (0, 0, 112), length=1.9, radius=0.62, radius2=0.12, segments=8)
+    k(r, PRETO, lp.shape_cylinder, (0.75, 0.42, 0), (0, 0, 112), length=1.9, radius=0.62, radius2=0.12, segments=8)
     k(r, BRANCO, lp.shape_sphere, (1.35, 1.0, 0), radius=0.5, scale=(1, 0.7, 1.1), segments=6, rings=4)
     mascara(k, r, (2.9, 1.62, 0), 1.8, 1.15, [(2.15, 1.72, 1.62, 0.8, -24), (2.15, 1.72, -1.62, 0.8, 204)], no=(4.75, 1.7, 0, 0.8, 0))
     for g in (-14, 0, 14):  # o rabo em leque
@@ -421,7 +432,7 @@ BAMBU = lp.rgb(206, 172, 92)
 
 
 def quiosque():
-    k = Frente("LetreiroQuiosque")
+    k = Frente("LetreiroQuiosque", du=-4.0)
     meio, comp, alto = (-6.0, 15.2), 27.5, 8.6  # o meio da prancha, a meia largura e a meia altura
     dentes = [(26.6, 5.2, 4.2), (24.0, -0.4, 3.9), (26.9, -5.8, 4.3)]
 
@@ -449,7 +460,7 @@ def quiosque():
             k("Prancha", CORAL, lp.shape_box, (u, 0, 1.55), size=(larg, 2 * h, 0.2))
 
         def escreve(rotulo, linhas):
-            duas_linhas(k, rotulo, linhas, "Shrikhand-Regular", 1.5, BRANCO, (MAR, 0.62, 0.4), (lp.rgb(228, 152, 26), 0.7, -0.65))
+            duas_linhas(k, rotulo, linhas, "Shrikhand-Regular", 1.5, BRANCO, MAR, (MAR, 0.62, 0.4), (lp.rgb(228, 152, 26), 0.7, -0.65))
 
         k.nome({"Pt": [("Quiosque", 5.6, (1.8, 3.4), 32, 0), ("MARÉ", 6.2, (1.8, -3.9), 26, 0)],
                 "En": [("Tide", 5.6, (1.8, 3.4), 32, 0), ("KIOSK", 6.2, (1.8, -3.9), 28, 0)]}, escreve)
@@ -457,7 +468,7 @@ def quiosque():
         k("Bambu", BAMBU, lp.shape_cylinder, (u, 9.5, -1.7), length=21, radius=0.95, segments=8)
         for v in (3.5, 8.5, 13.5, 18.5):
             k("Bambu", lp.rgb(168, 134, 62), lp.shape_cylinder, (u, v, -1.7), length=0.5, radius=1.12, segments=8)
-        k("Bambu", lp.rgb(226, 206, 160), lp.shape_dome, (u, 20.0, -1.7), radius=0.95, height=0.5, segments=8, rings=1)
+        k("Bambu", lp.rgb(248, 216, 146), lp.shape_dome, (u, 20.0, -1.7), radius=0.95, height=0.5, segments=8, rings=1)
     # o varal de luzinhas embaixo da prancha
     pts = [(-30 + 47 * i / 14, 8.4 - 3.0 * abs(math.sin(i / 14 * math.pi * 3)) + i / 7, 2.2) for i in range(15)]
     k("Fio", PRETO, lp.shape_sweep, points=[(u, v + 0.45, w) for u, v, w in pts], radius=0.13, segments=4)
@@ -479,7 +490,7 @@ def quiosque():
 
 def tubarao(k, r):
     """O tubarão em pé, de frente, com a cabeça para fora da palha (v = 0), mordendo o cabo do guarda-sol aberto."""
-    azul, barriga, boca = lp.rgb(84, 122, 158), lp.rgb(238, 244, 248), lp.rgb(150, 30, 44)
+    azul, barriga, boca = lp.rgb(84, 122, 158), BRANCO, lp.rgb(150, 30, 44)
     # o corpo: um torpedo em pé que termina no focinho, um pouco inclinado para trás, e a barriga clara na frente
     perfil = [(0.0, -1.0), (4.9, -1.0), (5.2, 2.0), (5.0, 5.0), (4.4, 8.2), (3.3, 11.2), (1.9, 13.4), (0.7, 14.5), (0.0, 14.7)]
     k(r, azul, lp.shape_lathe, (0, 0, 0), (-6, 0, 0), (1, 1, 0.92), profile=perfil, segments=14)
@@ -534,7 +545,7 @@ PAPELAO = lp.rgb(226, 178, 118)
 
 
 def posto():
-    k = Frente("LetreiroPosto")
+    k = Frente("LetreiroPosto", du=-2.0)
     topo, onda_, larga = 14.6, 1.5, 8.2
 
     def meio(u):  # o meio da estrada, que ondula
@@ -559,7 +570,7 @@ def posto():
             n += 1
 
     def escreve(rotulo, linhas):
-        duas_linhas(k, rotulo, linhas, "Bungee-Regular", 0.95, CREME, (VERDE, 0.5, 0.4), (lp.rgb(38, 40, 56), 0.7, -0.65),
+        duas_linhas(k, rotulo, linhas, "Bungee-Regular", 0.95, CREME, VERDE, (VERDE, 0.5, 0.4), (PRETO, 0.7, -0.65),
                     onda=lambda u: (float(meio(u)) - topo, ladeira(u)), pneus=True)
 
     k.nome({"Pt": [("POSTO", 5.4, (0, topo + 3.85), 30, 0), ("ESTRADA", 5.0, (0, topo - 3.55), 36, 0)],
@@ -571,11 +582,12 @@ def posto():
         bomba(k)
     # a mangueira por cima do nome, com os goles de gasolina correndo até a boca do jegue
     ctrl = [(-24.2, 11.6, 0.6), (-22.7, 8.6, 1.2), (-21.9, 13.5, 1.6), (-20.4, 20.6, 1.4), (-16.0, 23.4, 1.0)]
-    ctrl += [(u, float(meio(u)) + 9.5, 0.6) for u in (-10, -4, 3, 10)] + [(16.0, 25.2, 1.4), (20.4, 22.4, 3.6), (23.4, 18.6, 6.4)]
+    ctrl += [(u, float(meio(u)) + 9.5, 0.6) for u in (-10, -4, 3, 10)] + [(16.4, 25.0, 0.8), (21.6, 22.4, 1.4), (25.4, 18.6, 3.0)]
     fio = curva_lisa(ctrl, 2)
     goles = [len(fio) - 4, len(fio) - 9, len(fio) - 14]
     k("Mangueira", LARANJA, lp.shape_tube, points=fio, radius=[0.72 + 0.62 * max(math.exp(-((i - g) / 0.7) ** 2) for g in goles) for i in range(len(fio))], segments=6, cap_rings=1)
-    jegue(k)
+    with k.no((2.0, 0, -3.4)):  # atrás da linha do nome: quem vem do começo da avenida lê o nome antes do fiado
+        jegue(k)
     k.m.pivot()
     return k.m
 
@@ -620,11 +632,11 @@ def bomba(k):
     k(r, PRETO, lp.shape_box, (0, 10.35, 3.45), size=(6.4, 1.9, 0.5), bevel=0.15)
     for q in L3.escreve("9999", "Bungee-Regular", 1.25, (0, 10.35), 5.6, tol=0.05, espaco=1.25):
         for parte in q["partes"]:
-            k.aberta("Numero", AMBAR, L3.shape_chapa, (0, 0, 3.75), parte=parte, w0=0, w1=0, material=NEON)
+            k.aberta("Globo", LUZ, L3.shape_chapa, (0, 0, 3.75), parte=parte, w0=0, w1=0, material=NEON)
     k(r, CREME, lp.shape_prism, (0, 5.9, 3.2), outline=estrela(2.4, 1.05), depth=0.5, plane="XY", bevel=0.12)
     # o globo aceso, com a gota
     k(r, CROMO, lp.shape_lathe, (0, 19.4, 0), segments=12, profile=[(0, 0), (2.4, 0), (1.5, 0.7), (1.3, 1.4), (0, 1.4)], material=METAL)
-    k("Globo", lp.rgb(255, 226, 164), lp.shape_sphere, (0, 23.7, 0), radius=3.6, scale=(1, 1, 0.55), segments=14, rings=6, material=NEON)
+    k("Globo", LUZ, lp.shape_sphere, (0, 23.7, 0), radius=3.6, scale=(1, 1, 0.55), segments=14, rings=6, material=NEON)
     k(r, verm, lp.shape_torus, (0, 23.7, 0), (90, 0, 0), radius=3.6, tube=0.42, segments=16, tube_segments=5)
     k(r, lp.rgb(190, 30, 34), lp.shape_prism, (0, 23.3, 2.3), outline=[(0, 2.5), (-1.1, 0.4)] + arco(0, -0.3, 1.35, 1.3, 170, 370, 7) + [(1.1, 0.4)], depth=0.5, plane="XY", bevel=0.12)
     # o descanso do bico, do lado do nome
@@ -637,13 +649,13 @@ def jegue(k):
     r, base = "Jegue", "JegueCorpo"
     pelo, claro, casco = lp.rgb(182, 160, 150), lp.rgb(244, 228, 208), lp.rgb(74, 62, 66)
     for v, du, raio in ((1.6, 0.0, 4.5), (4.5, 0.5, 4.2)):  # os pneus deitados
-        k("Pneu", BORRACHA, lp.shape_torus, (30.0 + du, v, 1.0), (0, 0, 0), (1, 1.1, 1), radius=raio, tube=1.55, segments=14, tube_segments=6)
+        k("Pneu", PRETO, lp.shape_torus, (30.0 + du, v, 1.0), (0, 0, 0), (1, 1.1, 1), radius=raio, tube=1.55, segments=14, tube_segments=6)
     k(base, pelo, lp.shape_capsule, (30.2, 9.6, 0.4), (0, 0, 3), (1, 1, 0.9), length=5.0, radius=4.0, radius2=2.9, segments=10, rings=2)
     # a placa de papelão, escrita à mão
     with k.no((30.4, 8.3, 6.9), (-3, 0, -4)):
         k("Placa", PAPELAO, lp.shape_prism, outline=[(-6.4, -4.1), (6.2, -4.3), (6.5, 4.0), (0.4, 4.3), (-6.3, 4.0)], depth=0.5, plane="XY", bevel=0.1)
-        for u, g in ((-5.9, 42), (6.0, 38)):  # a fita crepe
-            k("Placa", CREME, lp.shape_box, (u, -3.7, 0.3), (0, 0, g), size=(2.6, 0.9, 0.12))
+        for u, g in ((-6.6, 42), (6.5, 38)):  # a fita crepe
+            k("Placa", CREME, lp.shape_box, (u, -4.4, 0.3), (0, 0, g), size=(2.6, 0.9, 0.12))
         for u in (-4.6, 4.6):
             k(base, pelo, lp.shape_capsule, (u, 5.0, -1.4), (62, 0, 0), length=3.4, radius=1.0, radius2=0.95, segments=8, rings=2)
             k(base, casco, lp.shape_capsule, (u, 4.6, 0.7), (10, 0, 0), length=0.8, radius=1.05, radius2=0.95, segments=8, rings=2)
@@ -664,11 +676,11 @@ def jegue(k):
         k(r, pelo, lp.shape_sphere, (0, 0, 0), radius=2.85, scale=(1.12, 1.05, 0.98), segments=14, rings=9)
         k(r, claro, lp.shape_capsule, (-3.2, -0.9, 0), (0, 0, 97), (1, 1, 1), length=2.4, radius=2.0, radius2=2.25, segments=12, rings=3)
         for s in (1, -1):
-            k(r, lp.rgb(255, 186, 170), lp.shape_sphere, (-3.7, -1.2, 1.75 * s), radius=1.2, scale=(1, 1, 0.85), segments=8, rings=6)  # a bochecha cheia
+            k(r, lp.rgb(255, 178, 164), lp.shape_sphere, (-3.7, -1.2, 1.75 * s), radius=1.2, scale=(1, 1, 0.85), segments=8, rings=6)  # a bochecha cheia
             k(r, casco, lp.shape_dome, (-5.7, 0.75, 0.8 * s), (0, 0, 60), radius=0.42, height=0.25, segments=6, rings=1)
             with k.no((0.5, 2.3, 1.5 * s), (16 * s, 0, -14)):  # a orelhona, por dentro do chapéu
                 k(r, pelo, lp.shape_sphere, (0, 3.6, 0), radius=1.0, scale=(0.75, 4.0, 1.15), segments=7, rings=6)
-                k(r, lp.rgb(255, 170, 158), lp.shape_sphere, (-0.42, 3.6, 0.12 * s), radius=1.0, scale=(0.5, 3.1, 0.75), segments=5, rings=5)
+                k(r, lp.rgb(255, 178, 164), lp.shape_sphere, (-0.42, 3.6, 0.12 * s), radius=1.0, scale=(0.5, 3.1, 0.75), segments=5, rings=5)
         k(r, casco, lp.shape_torus, (-6.0, -1.7, 0), (0, 0, 97), radius=0.95, tube=0.42, segments=10, tube_segments=5)
         mascara(k, r, (0, 0.95, 0), 2.86, 1.8, [(-1.95, 1.3, 1.75, 1.05, -48), (-1.95, 1.3, -1.75, 1.05, -132)], no=(2.9, 1.0, 0, 1.0, 0), pupila=0.42)
         with k.no((0.5, 2.55, 0), (0, 0, -6)):  # o chapéu de palha
@@ -680,8 +692,9 @@ def jegue(k):
 # ------------------------------------------------------------------------------------------------- Eletro Zap
 CIANO = lp.rgb(0, 140, 205)
 ROSA = lp.rgb(225, 0, 112)
-RAIO = lp.rgb(236, 140, 0)
+LIMAO = lp.rgb(80, 215, 30)  # o verde que se destaca no céu rosa da Cidade Neon
 NOITE = lp.rgb(18, 14, 40)
+FAISCA = lp.rgb(250, 190, 0)
 for _letra, _traco in (("L", (.58, [[(0, 1), (0, 0), (1, 0)]])), ("Z", (.78, [[(0, 1), (1, 1), (0, 0), (1, 0)]])),
                        ("P", (.72, [[(0, 0), (0, 1), (.6, 1), (.95, .86), (.95, .6), (.6, .46), (0, .46)]]))):
     L3.TRACOS.setdefault(_letra, _traco)
@@ -710,18 +723,18 @@ def longe(tracos):
 
 
 def eletronicos():
-    k = Frente("LetreiroEletronicos")
+    k = Frente("LetreiroEletronicos", du=-1.5)
     def escreve(rotulo, linhas):
         fora = rotulo.replace("Nome", "Contorno")
         letras = [(cor, traco) for texto, alt, pos, cor, torta in linhas for letra in riscos(texto, alt, pos, torta=torta) for traco in letra]
         d = longe([t for _, t in letras])
-        chapa = [[p[0]] for p in contornos(lambda u, v: 2.1 - d(u, v), (-24, 24, 0, 26), 0, 0.3, 0.12)]
+        chapa = [[p[0]] for p in contornos(lambda u, v: 2.1 - d(u, v), (-24, 24, 0, 26), 0, 0.3, 0.2)]
         k.aberta(fora, NOITE, shape_placa, partes=chapa, w0=-0.9, w1=0.7, bisel=0.35)
         zap = next(pos for texto, _, pos, _, _ in linhas if texto == "ZAP")
         for s in (1, -1):  # um raio de cada lado do ZAP
             raio = [(zap[0] + s * (16.2 + x) + 0.6, zap[1] + y) for x, y in ((1.4, 6.4), (-2.9, -0.5), (-0.3, -0.4), (-2.0, -6.4), (3.2, 1.0), (0.6, 0.9), (4.0, 6.4))][::s]
             k.aberta(fora, NOITE, shape_placa, partes=[[L3.encolhe(raio, -0.85)]], w0=-1.6, w1=0.2, bisel=0.3)
-            k.aberta(fora, ROSA, shape_placa, partes=[[raio]], w0=0.1, w1=0.9, bisel=0.25, costas=False, material=NEON)
+            k.aberta(fora, FAISCA, shape_placa, partes=[[raio]], w0=0.1, w1=0.9, bisel=0.25, costas=False, material=NEON)
         for cor, t in letras:
             pts = [(u, v, 1.35) for u, v in t]
             if math.hypot(t[0][0] - t[-1][0], t[0][1] - t[-1][1]) < 0.05:
@@ -729,8 +742,8 @@ def eletronicos():
             else:
                 k(rotulo, cor, lp.shape_tube, points=pts, radius=0.5, segments=6, cap_rings=1, material=NEON)
 
-    k.nome({"Pt": [("ELETRO", 6.0, (0, 17.4), CIANO, {5: (-13, -0.5)}), ("ZAP", 8.0, (0, 7.8), RAIO, None)],
-            "En": [("ZAP", 8.0, (0, 16.6), RAIO, None), ("ELECTRONICS", 3.9, (0, 6.6), CIANO, {10: (-13, -0.4)})]}, escreve)
+    k.nome({"Pt": [("ELETRO", 6.0, (0, 17.4), CIANO, {5: (-13, -0.5)}), ("ZAP", 8.0, (0, 7.8), LIMAO, None)],
+            "En": [("ZAP", 8.0, (0, 16.6), LIMAO, None), ("ELECTRONICS", 3.9, (0, 6.6), CIANO, {10: (-13, -0.4)})]}, escreve)
     poste(k)
     benjamim(k)
     k.m.pivot()
@@ -739,13 +752,13 @@ def eletronicos():
 
 def poste(k):
     """O poste da rua com o ninho de fios, e o gato fazendo gato de luz: de pelo em pé, pendurado no fio."""
-    cimento, madeira, louca = lp.rgb(196, 192, 206), lp.rgb(176, 116, 78), lp.rgb(250, 236, 220)
+    cimento, madeira, louca = lp.rgb(196, 192, 206), lp.rgb(176, 116, 78), lp.rgb(255, 250, 238)
     k("Poste", cimento, lp.shape_cylinder, (-33.0, 15.5, -1.0), length=31, radius=1.35, radius2=0.95, segments=8)
     for v, larg in ((29.0, 15.0), (24.6, 11.0)):
         k("Poste", madeira, lp.shape_box, (-31.6, v, 0.3), size=(larg, 1.1, 1.1), bevel=0.15)
         for du in (-0.44, 0.02, 0.44):
             k("Poste", louca, lp.shape_lathe, (-31.6 + larg * du, v + 0.5, 0.3), segments=6, profile=[(0, 0), (0.75, 0), (0.45, 0.45), (0.75, 0.6), (0.3, 1.35)])
-    k("Poste", lp.rgb(120, 128, 158), lp.shape_lathe, (-36.4, 15.5, -0.4), segments=12, profile=[(0, 0), (2.2, 0), (2.5, 0.5), (2.5, 5.0), (2.0, 5.8), (0, 6.0)])
+    k("Poste", lp.rgb(120, 120, 154), lp.shape_lathe, (-36.4, 15.5, -0.4), segments=12, profile=[(0, 0), (2.2, 0), (2.5, 0.5), (2.5, 5.0), (2.0, 5.8), (0, 6.0)])
     for v, giro, raio in ((21.6, 14, 2.3), (20.8, -20, 2.0), (22.2, 40, 1.7)):  # o ninho de fios enrolados
         k("Fio", PRETO, lp.shape_torus, (-33.0, v, 0.7), (90 + giro * 0.4, giro, 0), (1, 1, 0.8), radius=raio, tube=0.17, segments=10, tube_segments=3)
     fios = [((-38.4, 30.3, 0.3), (-20.0, 20.0, -0.4), 3.2), ((-31.3, 30.3, 0.3), (-17.0, 21.4, -0.4), 2.6), ((-25.0, 30.3, 0.3), (-12.0, 21.8, -0.6), 1.0),
@@ -760,8 +773,9 @@ def poste(k):
 
 
 def gato(k, r):
-    """O gato tomando choque, de frente: o pelo todo em pé, os braços para cima no fio, a máscara e o rabo de raio. (0, 0, 0) é a barriga."""
-    pelo, claro, sombra = lp.rgb(255, 150, 52), lp.rgb(255, 236, 206), lp.rgb(226, 104, 34)
+    """O gato frajola tomando choque, de frente: o pelo todo em pé, os braços para cima no fio, a máscara vermelha e o rabo de raio.
+    Preto porque o céu da Cidade Neon é claro: a silhueta aparece de longe. (0, 0, 0) é a barriga."""
+    pelo, claro, sombra = lp.rgb(46, 40, 76), lp.rgb(255, 250, 238), lp.rgb(96, 82, 156)
     k(r, pelo, lp.shape_sphere, (0, 0, 0), radius=2.9, scale=(1, 1.15, 0.9), segments=12, rings=8)
     k(r, claro, lp.shape_sphere, (0, -0.2, 1.35), radius=1.9, scale=(0.95, 1.15, 0.75), segments=8, rings=5)
     k(r, pelo, lp.shape_sphere, (0, 4.6, 0.6), radius=2.75, scale=(1.12, 0.98, 0.95), segments=14, rings=9)
@@ -775,7 +789,7 @@ def gato(k, r):
             k(r, pelo if i % 2 else sombra, lp.shape_cylinder, (3.5 * c, 3.7 * s, 0), (0, 0, g - 90), length=2.4, radius=0.85, radius2=0.03, segments=4)
     for s in (1, -1):
         k(r, pelo, lp.shape_cylinder, (1.75 * s, 7.6, 0.5), (0, 0, -16 * s), length=2.4, radius=1.05, radius2=0.05, segments=4)
-        k(r, lp.rgb(255, 150, 160), lp.shape_cylinder, (1.72 * s, 7.45, 0.95), (0, 0, -16 * s), length=1.5, radius=0.6, radius2=0.03, segments=4)
+        k(r, lp.rgb(255, 130, 146), lp.shape_cylinder, (1.72 * s, 7.45, 0.95), (0, 0, -16 * s), length=1.5, radius=0.6, radius2=0.03, segments=4)
         # os braços agarrados no fio, com os grampos da chupeta, e as pernas esticadas
         k(r, pelo, lp.shape_tube, points=[(2.0 * s, 1.6, 0.2), (3.9 * s, 5.4, 0.2), (3.4 * s, 9.6, -0.4)], radius=[1.0, 0.85, 0.85], segments=8)
         k(r, claro, lp.shape_sphere, (3.4 * s, 9.9, -0.3), radius=1.15, segments=7, rings=5)
@@ -783,25 +797,32 @@ def gato(k, r):
         k(r, claro, lp.shape_sphere, (5.0 * s, -4.9, 1.6), radius=1.15, scale=(1, 1.15, 0.9), segments=7, rings=5)
     # a cara: o focinho, os dentes batendo, a máscara e o olhão
     k(r, claro, lp.shape_sphere, (0, 3.7, 2.4), radius=1.35, scale=(1.35, 0.85, 0.7), segments=10, rings=6)
-    k(r, lp.rgb(255, 110, 130), lp.shape_sphere, (0, 4.35, 3.35), radius=0.38, scale=(1.3, 0.9, 0.8), segments=6, rings=4)
+    k(r, lp.rgb(255, 130, 146), lp.shape_sphere, (0, 4.35, 3.35), radius=0.38, scale=(1.3, 0.9, 0.8), segments=6, rings=4)
     dente = [(-1.35, 0.32), (1.35, 0.32), (1.45, -0.32), (-1.45, -0.32)]
     k(r, PRETO, lp.shape_prism, (0, 3.25, 3.25), outline=[(u * 1.12, v * 1.5) for u, v in dente], depth=0.4, plane="XY")
     k(r, BRANCO, lp.shape_prism, (0, 3.25, 3.45), outline=dente, depth=0.2, plane="XY")
     for i in range(4):
         k(r, PRETO, lp.shape_box, (-0.84 + 0.56 * i, 3.25, 3.6), (0, 0, 24 if i % 2 else -24), size=(0.12, 0.72, 0.08))
-    mascara(k, r, (0, 5.25, 0.6), 2.98, 1.75, [(-1.25, 5.3, 2.95, 1.1, -14), (1.25, 5.3, 2.95, 1.1, 14)], lado=(1.03, 1, 0.94), pupila=0.24)
+    mascara(k, r, (0, 5.25, 0.6), 2.98, 1.75, [(-1.25, 5.3, 2.95, 1.1, -14), (1.25, 5.3, 2.95, 1.1, 14)], lado=(1.03, 1, 0.94), pupila=0.24, faixa=VERMELHO)
+    # o gato de luz: o bigode e as listras são de neon
+    for s in (1, -1):
+        for v, sobe in ((4.0, 0.9), (3.4, -0.5)):
+            k(r, LUZ, lp.shape_sweep, points=[(1.3 * s, v, 3.0), (3.0 * s, v + sobe * 0.6, 3.1), (4.9 * s, v + sobe, 2.7)], radius=0.13, segments=3, material=NEON)
+        for v, larg in ((1.7, 0.75), (0.1, 0.55), (-1.5, 0.8)):
+            k(r, LUZ, lp.shape_sweep, points=[(2.95 * s, v + 0.35, 0.7), ((2.95 - larg * 0.5) * s, v, 1.75), ((2.95 - larg * 1.5) * s, v + 0.1, 2.35)], radius=0.2, segments=3, material=NEON)
     # o rabo de raio
     rabo = [(0, 0), (2.8, -1.6), (2.2, -0.2), (5.2, -1.4), (4.4, 0.4), (7.4, 0.2), (4.2, 2.0), (4.6, 0.9), (1.8, 1.7), (2.2, 0.6), (0, 1.3)]
     with k.no((1.8, -1.6, -1.6), (0, 0, -38)):
-        k(r, sombra, lp.shape_prism, outline=rabo, depth=0.9, plane="XY", bevel=0.15)
+        k(r, AMARELO, lp.shape_prism, outline=rabo, depth=0.9, plane="XY", bevel=0.15)
 
 
 def benjamim(k):
     """A gambiarra: benjamim em cima de benjamim, cheio de tomada de toda cor, soltando faísca."""
-    marfim, velho, furo = lp.rgb(255, 255, 250), lp.rgb(255, 232, 170), lp.rgb(24, 18, 40)
+    marfim, velho, furo = lp.rgb(255, 250, 238), lp.rgb(255, 232, 170), PRETO
 
-    def tomada(u, v, w, r):  # a cara da tomada: dois furinhos que parecem olhos e um de boca
-        k("Tomada", lp.rgb(120, 112, 150), lp.shape_cylinder, (u, v, w), (90, 0, 0), length=0.3, radius=r, segments=8)
+    def tomada(u, v, w, r, rot):  # a cara da tomada: dois furinhos que parecem olhos e um de boca, e o aro de luz que corre
+        k(rot, FAISCA, lp.shape_torus, (u, v, w + 0.1), (90, 0, 0), radius=r * 1.14, tube=0.26, segments=12, tube_segments=3, material=NEON)
+        k("Tomada", lp.rgb(120, 120, 154), lp.shape_cylinder, (u, v, w), (90, 0, 0), length=0.3, radius=r, segments=8)
         for du, dv in ((-0.42, 0.12), (0.42, 0.12), (0, -0.28)):
             k("Tomada", furo, lp.shape_dome, (u + du * r, v + dv * r, w + 0.12), (90, 0, 0), radius=r * 0.21, height=0.12, segments=6, rings=1)
 
@@ -812,10 +833,11 @@ def benjamim(k):
 
     # a extensão laranja, no telhado, e os três andares
     k("Tomada", lp.rgb(255, 128, 34), lp.shape_box, (30.0, 2.0, 0), size=(10.5, 4.0, 7.5), bevel=0.8)
-    for (u, v), giro, (a, b, c), cor in (((30.0, 8.8), 0, (9.4, 8.2, 7.4), marfim), ((30.5, 17.0), -7, (7.6, 7.0, 6.4), velho), ((29.3, 24.0), 9, (6.0, 5.6, 5.4), marfim)):
+    for (u, v), giro, (a, b, c), cor, rot in (((30.0, 8.8), 0, (9.4, 8.2, 7.4), marfim, "LampA"), ((30.5, 17.0), -7, (7.6, 7.0, 6.4), velho, "LampB"),
+                                              ((29.3, 24.0), 9, (6.0, 5.6, 5.4), marfim, "LampC")):
         with k.no((u, v, 0), (0, 0, giro)):
             k("Tomada", cor, lp.shape_box, size=(a, b, c), bevel=0.9, segments=2)
-            tomada(0, 0.2, c / 2 + 0.05, b * 0.34)
+            tomada(0, 0.2, c / 2 + 0.05, b * 0.34, rot)
     for u, v, w, giro, cor, fio, s in (
             (34.6, 9.0, 0.4, -90, lp.rgb(36, 196, 110), [(38.0, 9.0, 0.4), (39.4, 6.5, 0.6), (38.6, 2.0, 0.8)], 1.0),
             (25.4, 8.6, 0.4, 90, ROSA, [(22.0, 8.6, 0.4), (20.4, 6.0, 0.8), (17.0, 3.0, 0.4), (12.0, 3.4, -1.0)], 1.0),
@@ -830,11 +852,11 @@ def benjamim(k):
         for v in (-0.95, 0.95):
             k("Tomada", CROMO, lp.shape_capsule, (-2.2, v, 0), (0, 0, 90), length=2.6, radius=0.42, segments=6, rings=2, material=METAL)
         k("Plugue", roxo, lp.shape_lathe, (-1.0, 0, 0), (0, 0, -90), segments=10, profile=[(0, 0), (2.0, 0), (2.25, 0.6), (2.1, 2.6), (1.1, 4.4), (0.7, 5.6), (0, 5.7)])
-    k("Plugue", lp.rgb(176, 96, 255), lp.shape_tube, points=curva_lisa([(40.4, 29.6, 1.2), (42.0, 28.6, 0.8), (41.8, 22.0, -0.4), (41.0, 10.0, -1.0), (40.0, 1.6, -1.0)], 3), radius=0.55,
+    k("Plugue", lp.rgb(176, 96, 255), lp.shape_tube, points=curva_lisa([(39.6, 29.6, 1.2), (40.5, 28.4, 0.8), (40.3, 22.0, -0.4), (39.7, 10.0, -1.0), (39.0, 1.6, -1.0)], 3), radius=0.55,
       segments=5, cap_rings=1)
     # as faíscas e a fumacinha
     for u, v, w, raio, giro, rot in ((32.9, 26.6, 2.2, 2.3, 12, "LampA"), (25.0, 28.0, 1.6, 1.6, 30, "LampB"), (-21.6, 25.8, 2.6, 1.9, 0, "LampB"), (-36.8, 21.4, 3.4, 1.7, 24, "LampC"), (-20.6, 11.4, 4.0, 1.5, 10, "LampA")):
-        k(rot, lp.rgb(255, 238, 130), lp.shape_prism, (u, v, w), (0, 0, giro), outline=estrela(raio, raio * 0.36, 4), depth=0.5, plane="XY", material=NEON)
+        k(rot, FAISCA, lp.shape_prism, (u, v, w), (0, 0, giro), outline=estrela(raio, raio * 0.36, 4), depth=0.5, plane="XY", material=NEON)
     fumaca(k, 29.0, 27.0, -0.6, 7.0, lp.rgb(150, 140, 190), giro=-6, raio=0.9)
 
 
@@ -887,7 +909,8 @@ def joalheria():
         k("Ouro", OURO, lp.shape_lathe, (u, 0, -1.4), segments=8, profile=[(2.4, 0), (2.4, 0.8), (1.2, 1.6), (0.9, 4.0), (1.7, 5.6), (1.2, 7.4)], material=METAL)
 
     def escreve(rotulo, linhas):
-        duas_linhas(k, rotulo, linhas, "PlayfairDisplaySC-Black", 4.4, OURO, (VELUDO2, 0.5, 0.35), (lp.rgb(112, 8, 38), 0.6, -0.55), fundo=0.85, bisel=0, espaco=1.07, fura=False, tol=0.021, folga=0.13)
+        duas_linhas(k, rotulo, linhas, "PlayfairDisplaySC-Black", 4.4, OURO, lp.rgb(160, 84, 26), (VELUDO2, 0.5, 0.35), (lp.rgb(112, 8, 38), 0.6, -0.55),
+                    fundo=0.85, bisel=0, espaco=1.07, fura=False, tol=0.03, folga=0.16)
 
     k.nome({"Pt": [("JOALHERIA", 4.3, (cu, cv + 2.7), 37, 0), ("ESTRELA", 5.0, (cu, cv - 2.9), 34, 0)],
             "En": [("STAR", 4.9, (cu, cv + 2.8), 34, 0), ("JEWELERS", 4.7, (cu, cv - 2.9), 37, 0)]}, escreve)
@@ -915,12 +938,12 @@ def joalheria():
         s = comp[-1] * i / n
         p = tuple(float(np.interp(s, comp, [q[j] for q in passo])) for j in range(3))
         if i % 3 == 1:
-            k("Lamp" + "ABC"[i // 3 % 3], lp.rgb(255, 224, 170), lp.shape_sphere, p, radius=0.74, segments=6, rings=4, material=NEON)
+            k("Lamp" + "ABC"[i // 3 % 3], lp.rgb(255, 236, 196), lp.shape_sphere, p, radius=0.74, segments=6, rings=4, material=NEON)
         else:
             k("Perola", PEROLA, lp.shape_sphere, p, radius=0.92, segments=6, rings=4)
     # os brilhos de quatro pontas
     for u, v, w, raio, rot in ((19.0, 30.0, 3.0, 1.9, "LampA"), (32.8, 27.6, 3.4, 1.5, "LampB"), (18.6, 4.6, 3.0, 1.3, "LampC")):
-        k(rot, lp.rgb(255, 250, 226), lp.shape_prism, (u, v, w), outline=estrela(raio, raio * 0.26, 4), depth=0.35, plane="XY", material=NEON)
+        k(rot, lp.rgb(255, 236, 196), lp.shape_prism, (u, v, w), outline=estrela(raio, raio * 0.26, 4), depth=0.35, plane="XY", material=NEON)
     k.m.pivot()
     return k.m
 
@@ -961,7 +984,7 @@ def papagaio(k):
         k(r, verde, lp.shape_sphere, (0, 9.2, 0.2), radius=2.7, scale=(1.05, 1, 1), segments=14, rings=9)
         k(r, amarelo, lp.shape_sphere, (0, 8.7, 0.95), radius=2.2, scale=(1.05, 0.9, 0.95), segments=12, rings=7)
         k(r, bico, lp.shape_tube, points=[(0, 9.2, 2.5), (0, 9.2, 3.9), (0, 8.3, 4.8), (0, 7.2, 4.7)], radius=[1.1, 1.0, 0.72, 0.18], segments=8, cap_rings=1)
-        k(r, lp.rgb(120, 70, 60), lp.shape_sphere, (0, 7.8, 3.2), radius=0.75, scale=(0.9, 0.7, 1.2), segments=8, rings=5)
+        k(r, PRETO, lp.shape_sphere, (0, 7.8, 3.2), radius=0.75, scale=(0.9, 0.7, 1.2), segments=8, rings=5)
         mascara(k, r, (0, 9.85, 0.2), 2.8, 2.1, [(-1.35, 10.0, 2.35, 1.0, -20), (1.35, 10.0, 2.35, 1.0, 20)], lado=(1.05, 1, 1), no=(-2.8, 9.9, -0.4, 0.9, 180), pupila=0.42)
         for s in (1, -1):  # a pálpebra de esnobe
             k(r, claro, lp.shape_dome, (1.35 * s, 10.42, 2.42), (52, 20 * s, 0), radius=1.08, height=0.62, segments=8, rings=2)

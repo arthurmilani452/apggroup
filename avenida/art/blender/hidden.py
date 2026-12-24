@@ -52,6 +52,8 @@ FLOATS |= {"Calha", "Coqueiro", "FachadaQuiosque", "Farol", "Mesa", "MontanhaNev
 FLOATS |= {"TelhadoPadaria", "TelhadoSorveteria", "TelhadoBrinquedos", "TelhadoArcade", "TelhadoRelojoaria",
            "PaoFrances", "BoloMorango", "SonhoOuro", "Picole", "MilkShake", "SorveteDiamante", "Piao", "RoboCorda", "UrsoGigante",
            "FichasArcade", "CartuchoRaro", "PeluciaGarra", "Despertador", "RelogioCuco", "RelogioBolso"}
+# os letreiros gigantes das lojas grandes (Letreiros.py): em cima do telhado, vistos da rua, de baixo para cima
+FLOATS |= {"LetreiroPastelaria", "LetreiroQuiosque", "LetreiroPosto", "LetreiroEletronicos", "LetreiroJoalheria"}
 FOOT = 1e-3  # a câmera nunca desce abaixo do pé do modelo: ela precisa de meio GAP acima do chão, e o chão está a no máximo 0,35
 SINK = 0.9  # quanto o chão pode ficar abaixo do pé dos outros, em parte do GAP (no mapa: até 0,35 stud)
 # quanto o mapa aumenta o modelo (o maior Model3DScale das âncoras, com folga): o vão da câmera e a tolerância encolhem junto. O

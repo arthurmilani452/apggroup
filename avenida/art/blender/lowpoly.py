@@ -763,6 +763,13 @@ class Model:
         stats["triangles"] -= self.lighten(objects)
         if self.far is not None:  # o que a tela esconde de longe
             stats["near"] = sum(len(o.data.polygons) for o in objects if o.name.startswith(NEAR))  # Perto_ e PertoGira_
+        spoken = {}  # um nome em letras 3D por idioma (Letras3D.py): cada pessoa vê só a malha do dela, e a conta do celular desconta a outra
+        for o in objects:
+            label = o.name.split("_")[0]
+            if label.endswith(("Pt", "En")):
+                spoken[label[-2:]] = spoken.get(label[-2:], 0) + len(o.data.polygons)
+        if spoken:
+            stats["languages"] = spoken
         export_fbx(os.path.join(out_dir, self.name + ".fbx"), turn=True)
         if render:
             render_preview(os.path.join(out_dir, self.name + ".png"), self.view)

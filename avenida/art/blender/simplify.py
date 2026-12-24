@@ -22,6 +22,8 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             # o Natal (Natal.py): o jogador encosta neles, e as listras de duas cores dividem a mesma beirada
             "BengalaDoce": None, "BonecoNeve": None, "GorroNatal": None, "LadraoNoel": None, "VaralNatal": None,
             "Helicoptero": None,  # a cena de abertura chega bem perto, e é uma cópia só
+            # os letreiros gigantes das lojas grandes (Letreiros.py): em cima do telhado, a mais de 35 studs de quem passa na rua
+            "LetreiroPastelaria": 45, "LetreiroQuiosque": 45, "LetreiroPosto": 45, "LetreiroEletronicos": 45, "LetreiroJoalheria": 45,
             # por dentro e de pertinho: lojas, museu, bases
             "Interior": 15, "Fachada": 15, "PortaLoja": 15, "MuseuPredio": 15, "FerroVelho": 15, "Casa1": 15, "Casa2": 15,
             "Casa3": 15, "Casa4": 15, "Cofre": 15, "Farm": 15, "Esteira": 15, "PlacaDono": 15,

@@ -160,6 +160,7 @@ const port = server.address().port;
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 try {
 	const page = await browser.newPage({ viewport: { width: photoW, height: photoH }, deviceScaleFactor: 1 });
+	page.setDefaultTimeout(300000); // com o computador cheio, uma foto grande passa dos 30 s de sempre
 	page.on('pageerror', (e) => console.error('erro na página:', e.message));
 	// um FBX que não existe devolve 404 de propósito (a versão em blocos fica): não é erro
 	page.on('console', (m) => { if (m.type() === 'error' && !m.location().url.includes('/models/')) console.error('console:', m.text()); });
@@ -181,7 +182,7 @@ try {
 	if (debugArg) query.push('debug=1');
 	if (sizeArg) query.push(`tamanho=${photoW}x${photoH}`);
 	await page.goto(`http://127.0.0.1:${port}/` + (query.length ? `?${query.join('&')}` : ''));
-	await page.waitForFunction(() => window.ready !== undefined, null, { timeout: 60000 });
+	await page.waitForFunction(() => window.ready !== undefined, null);
 	await page.evaluate(() => window.ready);
 	if (checkModels) process.exitCode = await checkBoxes(page);
 	else if (filmPath) await shootFilm(page);

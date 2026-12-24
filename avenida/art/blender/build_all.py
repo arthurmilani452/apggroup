@@ -31,6 +31,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Ranking",
            # as cinco lojinhas novas (parte D da noite): telhados e fachadas, itens, móveis
            "Lojinhas", "LojinhasItens", "LojinhasMoveis",
+           # os letreiros gigantes das cinco lojas grandes, em cima do telhado
+           "Letreiros",
            # o Natal: a árvore da praça, o varal, a bengala, o boneco de neve, o Ladrão Noel e o gorro dos bichinhos
            "Natal"]
 

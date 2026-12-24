@@ -63,12 +63,16 @@ def test_floor_and_scale_tables_match_the_map(anchors):
 
 
 def test_see_through_labels_never_hide_anything(anchors):
-    """Todo rótulo que uma âncora deixa translúcido (Alpha_<Rótulo>) está na lista do hidden.py: atrás dele se vê."""
+    """Todo rótulo que uma âncora deixa translúcido (Alpha_<Rótulo>) está na lista do hidden.py: atrás dele se vê. Os nomes por idioma (NomeEn,
+    PiscaEn: a tela mostra só um) não precisam: são peças que se separam (Model.separate), e o hidden.py já não deixa uma delas esconder o resto."""
     pytest.importorskip("bpy")
     import hidden
 
     labels = {k[6:] for _, attrs, _, _ in anchors[1] for k in attrs if k.startswith("Alpha_")}
-    assert labels and labels <= hidden.SEE_THROUGH, labels - hidden.SEE_THROUGH
+    spoken = {k for k in labels if k.endswith(("Pt", "En"))}
+    assert labels - spoken and labels - spoken <= hidden.SEE_THROUGH, labels - spoken - hidden.SEE_THROUGH
+    movers = {k for row in _rows().values() for k in row.get("spin_axes", {})}
+    assert spoken and not spoken & hidden.SEE_THROUGH and not spoken & movers, spoken
 
 
 # ---------------------------------------------------------------- as regras, em formas simples

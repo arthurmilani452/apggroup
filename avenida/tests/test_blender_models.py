@@ -47,6 +47,13 @@ def rows():
 PENDING_MODELS = frozenset(small_shops.max_triangles()) - set(rows())
 
 
+def seen(row):
+    """Os triângulos do modelo que uma pessoa vê. O nome em letras 3D tem uma malha por idioma ("languages" no models.json, do lowpoly) e a tela
+    de cada um mostra só a do dela (WorldSigns.localizeMesh): conta a língua mais pesada."""
+    by = (row.get("languages") or {}).values()
+    return row["triangles"] - sum(by) + max(by, default=0)
+
+
 def test_map_models_stats():
     stats = rows()
     for name, (height, limit) in MAP_MODELS.items():

@@ -1381,19 +1381,20 @@ Config.Cutscenes = {
 		LogoY = 0.31, LogoRotation = -4, PulseEvery = 1.4, PulseAmount = 0.07,
 		Stamp = { X = 578, Y = 34, W = 142, H = 54, Rotation = 12 }, -- o selo BETA no logo (o centro dele; a tela de carregamento tem o mesmo)
 		Gold = { 255, 200, 61 },
+		-- os dois voos passam por cima dos arcos das zonas (até 38,4 de altura) e longe dos letreiros gigantes das lojas (test_letreiros.py)
 		-- voo longo (primeira vez, ~9 s): praça -> avenida até a zona 5 -> volta -> desce até o terreno do jogador
 		Long = {
 			{ Pos = { -70, 46, -90 }, Look = { 40, 8, 0 }, Time = 0 },
-			{ Pos = { 260, 30, 0 }, Look = { 520, 12, 0 }, Time = 1.8, Style = "Quad", Dir = "In" },
-			{ Pos = { 980, 34, 0 }, Look = { 1180, 14, 0 }, Time = 2.6, Style = "Linear", Dir = "Out" },
+			{ Pos = { 260, 44, 0 }, Look = { 520, 12, 0 }, Time = 1.8, Style = "Quad", Dir = "In" },
+			{ Pos = { 980, 44, 0 }, Look = { 1180, 14, 0 }, Time = 2.6, Style = "Linear", Dir = "Out" },
 			{ Pos = { 760, 90, 70 }, Look = { 220, 6, 0 }, Time = 2.2, Style = "Sine", Dir = "InOut" },
 		},
 		LongLand = { Time = 2.4, Back = 70, Up = 34 }, -- último trecho: até o terreno (recuado e acima, olhando a base)
 		LongNoPlot = { Pos = { -20, 50, 80 }, Look = { 0, 4, 0 } }, -- sem terreno ainda: olha a praça
 		-- voo curto (depois da primeira vez): vai e volta devagar pela avenida atrás do logo
 		Short = {
-			From = { Pos = { 70, 26, -50 }, Look = { 320, 10, 0 } },
-			To = { Pos = { 640, 32, 44 }, Look = { 900, 10, 0 } },
+			From = { Pos = { 70, 44, -50 }, Look = { 320, 10, 0 } },
+			To = { Pos = { 540, 44, 30 }, Look = { 900, 10, 0 } },
 			Time = 16,
 		},
 	},
@@ -1784,7 +1785,12 @@ Config.Models = {
 	JanelaLateral = 115291857152022,
 	LadraoNoel = 75330069942424,
 	Lancha = 84428653413556,
+	LetreiroEletronicos = 0, -- os letreiros gigantes das lojas (Letreiros.py): esperando o envio; até lá, a placa em blocos com o nome escrito
+	LetreiroJoalheria = 0,
 	LetreiroNeon = 109376867981614,
+	LetreiroPastelaria = 0,
+	LetreiroPosto = 0,
+	LetreiroQuiosque = 0,
 	LinhasBase = 98659707675263,
 	Lixeira = 91196379322679,
 	LixeiraEsconde = 83223598166733,
@@ -1848,11 +1854,6 @@ Config.Models = {
 	Pinheiro = 138213117433106,
 	Pistola = 118461033566476,
 	PlacaDono = 84691633657015,
-	PlacaEletronicos = 79213646192362,
-	PlacaJoalheria = 118931804808328,
-	PlacaPastelaria = 105273872952637,
-	PlacaPosto = 125228411650497,
-	PlacaQuiosque = 84876104863628,
 	PlacaRua = 89770152939494,
 	PlacaVelha = 139167619450365,
 	PlantaPraia = 93831900787256,

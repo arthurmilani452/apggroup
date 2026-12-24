@@ -327,6 +327,7 @@ No teste essas melhorias são **compradas** no painel da base. A esteira de trei
 - **Painel da Base:** Casa, Cercado, Farm, Velocidade e Fôlego, cada um com nível atual, o que o próximo nível dá, o preço e o botão Melhorar. Mostra também o cofre, a renda por segundo e a segurança.
 - **Ferro-Velho** (prompt no balcão da praça): abas **Armas** (comprar e subir estrela), **Pistões** e **Decodificadores** (só o Comum se compra).
 - **Alarme:** faixa vermelha no topo com "Fulano está invadindo sua casa!" e uma seta no mundo apontando para a base.
+- **Letreiros das lojas grandes:** um por loja, em cima do telhado, reconhecido pela forma antes da leitura, com o nome em letras 3D no idioma da pessoa e um bicho mascarado roubando alguma coisa: o pombo no pastel, o tubarão com o guarda-sol, o jegue na bomba, o gato de luz no poste e o papagaio na joalheria.
 - **Placas no mundo:** em cada base (dono, cofre, segurança e proteção), em cada zona (nome, perigo de 1 a 5 estrelas e arma recomendada) e em cada caixa (tempo para reabrir, só para você).
 - **Avisos curtos** no meio da tela: "+$1.500", "Decodificador Raro!", "Malote perdido!", "Estabelecimento fechado: 0:42".
 - **Tutorial** em 5 passos, cada um com no máximo 4 palavras e uma seta 3D até o alvo (13.3), salvo para não repetir:
@@ -459,7 +460,7 @@ As cutscenes são feitas com a câmera do Roblox: câmera em modo Scriptable, um
   2. malote, os 3 decodificadores, os 3 pistões (visíveis na porta), o cofre e a caixa registradora;
   3. as fachadas dos 5 estabelecimentos e as casas dos níveis 1 a 4.
 - **Limites:**
-  - até 1.500 triângulos por arma, 3.000 por objeto e 8.000 por fachada;
+  - até 1.500 triângulos por arma, 3.000 por objeto, 8.000 por fachada e 9.000 por letreiro de loja grande (com os dois idiomas; cada pessoa desenha só o dela, até 7.000);
   - sem textura: cada cor vira uma MeshPart com `Color`, que combina com o estilo de desenho;
   - origem e escala em studs iguais às peças que o modelo substitui.
 - **Como entram no jogo:**

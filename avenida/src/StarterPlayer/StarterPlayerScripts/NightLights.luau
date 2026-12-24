@@ -5,7 +5,7 @@
 	    apagadas, ligam à noite e apagam de dia; "gráficos baixos" (atributo LowGfx do jogador) as deixa apagadas;
 	  • as janelas viram Neon (luz de janela, quente) à noite e voltam ao que eram de dia:
 	      - NightGlow = true numa peça: a janela em blocos (casas, mansões, casinhas de adobe, faixas de vidro dos prédios);
-	      - NightGlow = "<Rótulo>" numa âncora (o gerador põe "Janela"): depois da troca, as peças <Rótulo>_<cor> do clone
+	      - NightGlow = "<Rótulo>[,<Rótulo>...]" numa âncora (o gerador põe "Janela"): depois da troca, as peças <Rótulo>_<cor> do clone
 	        Model3D (as janelas de um modelo do Blender são MeshParts avulsas, uma por cor, e uma peça de modelo não troca de
 	        material sozinha; por isso o clone é varrido quando chega: DescendantAdded, que também pega o modelo que chega
 	        depois do Swaps.Init). O modelo que nunca chega deixa a janela em blocos, que já acende.

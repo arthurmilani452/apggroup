@@ -26,9 +26,9 @@ import build  # noqa: E402
 import common  # noqa: E402
 import decor  # noqa: E402
 import landmarks  # noqa: E402
+import letreiros  # noqa: E402
 import neon  # noqa: E402
 import plaza  # noqa: E402
-import shops  # noqa: E402
 import world  # noqa: E402
 from rbxlx import Inst  # noqa: E402
 from test_blender_models import rows  # noqa: E402
@@ -186,16 +186,17 @@ def test_gulls_fly_over_the_sea(mapa):
 # ---------------------------------------------------------------------------- letreiros que piscam
 
 def test_shop_signs_blink(mapa):
-    """A placa de cada loja (Placa<Loja>) pisca as lâmpadas de neon (Blink = shops.SIGN_BLINK, "Bulb" e, nos Eletrônicos, o
-    raio também) e os letreiros da Cidade Neon continuam piscando o neon (Task 21). Todo rótulo do Blink tem peças de Neon
-    no modelo."""
+    """O letreiro de cada loja grande (Letreiro<Loja>) pisca as lâmpadas de neon do jeito dele (Blink e BlinkMode de
+    letreiros.LETREIROS) e os letreiros da Cidade Neon continuam piscando o neon (Task 21). Todo rótulo do Blink tem peças de
+    Neon no modelo."""
     mp, _ = mapa
     stats = rows()
-    signs = _anchors(mp, lambda m: m.attributes["Model3D"].startswith("Placa") and m.attributes["Model3D"] not in ("PlacaRua", "PlacaVelha"))  # (a PlacaVelha é o enfeite do Deserto)
-    assert {m.attributes["Model3D"] for m in signs} == {f"Placa{s}" for s in shops.SIGN_BLINK}
-    for m in signs:
-        shop = m.attributes["Model3D"][5:]
-        assert m.attributes["Blink"] == shops.SIGN_BLINK[shop]
+    signs = {letreiros.model_name(shop): spec for shop, spec in letreiros.LETREIROS.items()}
+    found = _anchors(mp, lambda m: m.attributes["Model3D"] in signs)
+    assert sorted(m.attributes["Model3D"] for m in found) == sorted(signs)
+    for m in found:
+        spec = signs[m.attributes["Model3D"]]
+        assert m.attributes["Blink"] == spec["blink"] and m.attributes["BlinkMode"] == spec["mode"]
     blinking = _anchors(mp, lambda m: "Blink" in m.attributes)
     kinds = {m.attributes["Model3D"] for m in blinking}
     assert {"LetreiroNeon", "Outdoor", "BarracaLanche"} <= kinds
