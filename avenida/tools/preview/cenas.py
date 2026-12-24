@@ -6,7 +6,7 @@ Fotos e filme de estudo das cenas curtas (Config.BaseUp, MugShot, Crowd, LiveBod
     python3 avenida/tools/preview/cenas.py mapa.json <pasta> <cena> [segundo ...] [--tamanho=960x540] [--hora=14]    uma foto por instante
     python3 avenida/tools/preview/cenas.py mapa.json <pasta> <cena> --filme [--fps=24] [--partes=2]                  o filme sem som (.mp4)
 
-    cenas: casa e maquina (a base melhorou; pedem os segundos), queda (o tombo antes da foto da delegacia), balcao e rua (o povo reage), vivo (o boneco
+    cenas: casa e maquina (a base melhorou; pedem os segundos; a maquina vale enquanto ela morar no quintal), queda (o tombo antes da foto da delegacia), balcao e rua (o povo reage), vivo (o boneco
     parado), entrega1 a entrega4 (as comemorações) e zona1 a zona5 (a chegada). As paradas aceitam várias da mesma hora de uma vez: balcao,rua,vivo
 
 É ESTUDO: o boneco é de peças redondas (no jogo é o avatar de quem joga) e a luz e a fumaça são as da prévia. As contas são as do jogo (cenas.luau lê o
@@ -125,6 +125,11 @@ def base_up(data, name, times, folder, sizes, aspect):
     gone = [s for s, _ in old]
     out = dict(data)
     out["swaps"] = [s for s in data["swaps"] if s not in gone]
+    if name == "casa":  # a máquina e o cofre vão morar dentro da casa: no estudo o quintal já aparece sem eles
+        out["swaps"] = [s for s in out["swaps"] if not s["model"].startswith(here + "/Built/Mint/")]
+        safe = mul(base, at(0, 0, -14))
+        # as peças do cofre descem para fora da vista (tirar da lista mudaria o número das outras, e as luzes apontam por número)
+        out["parts"] = [[*q[:2], -500, *q[3:]] if max(q[13], q[15]) < 8 and math.dist((q[1], q[3]), (safe[0], safe[2])) < 4 else q for q in data["parts"]]
     if "PlacaDono" in names:  # a placa do dono conta no tamanho, mas aqui não aparece: o nome é de quem joga, e vazia ela parece defeito
         sign = next(mul(base, rel) for s, rel in old if s["name"] == "PlacaDono")
         out["texts"] = [t for t in data["texts"] if math.dist((t["c"][0], t["c"][2]), (sign[0], sign[2])) > 7]
