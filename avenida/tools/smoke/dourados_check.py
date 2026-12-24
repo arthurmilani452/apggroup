@@ -42,7 +42,8 @@ def models():
 
 
 def build_script():
-    game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in ("Registry", "Models", "Swaps", "Loot", "Carry")]
+    # Pace: o tropeço da perseguição, que o Carry pergunta (só existe depois de juntar a polícia nova)
+    game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in ("Registry", "Models", "Swaps", "Pace", "Loot", "Carry")]
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),

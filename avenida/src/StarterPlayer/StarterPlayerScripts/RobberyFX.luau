@@ -7,11 +7,13 @@
 	A CENA, quando dá: no caixa (Shared/RobActs: cada loja tem a dela) a pessoa sobe no balcão, arrebenta o caixa e enche o saco; no item da
 	vitrine (Shared/RobItems: um jeito por raridade) quebra ou corta o vidro, troca por areia, desce de corda... Quem desenha é o RobStage e a
 	câmera é do RobberyScene; aqui fica o quando:
-	  • começa se há cena para o lugar, o boneco é R15 e ninguém está atrás dele (Chased) nem ele está tonto. A minha espera eu parar no chão
-	    (até Config.RobberyFX.Scene.Wait s) e não começa com menos de Scene.Short s pela frente;
+	  • começa se há cena para o lugar, o boneco é R15 e não está tonto. Espera a pessoa parar no chão (depois de Config.RobberyFX.Scene.Wait s
+	    o jeito simples faz as vezes, até ela parar) e não começa com menos de Scene.Short s pela frente;
+	  • ter alguém atrás (Chased) NÃO tira a cena: das zonas 2 a 5 o alarme chama o segurança e a polícia no primeiro instante, e com essa regra
+	    a cena só passava na zona 1. Com o perigo perto, quem volta é a câmera (RobberyScene);
 	  • o HeldBy volta a 0 no fim do tempo: o roubo valeu, vêm a gaveta aberta e a volta. Antes do fim: ela volta para o lugar;
-	  • acaba na hora se chega segurança, se a pessoa cai tonta, se eu ando ou pulo (o controle nunca é tirado de mim), se o outro anda, ou se o
-	    malote não veio. Ainda segurando, o resto do segurar segue do jeito simples.
+	  • acaba na hora se a pessoa cai tonta, se eu pulo ou ando de verdade (mais que Scene.Nudge s; depois do segurar, qualquer passo: o controle
+	    nunca é tirado de mim), se o outro anda, ou se o malote não veio. Ainda segurando, o resto do segurar segue do jeito simples.
 	O JEITO SIMPLES, nos outros casos:
 	  • os braços de quem segura vão e voltam (RobberyRules.ArmPose, uma pegada por quarto do segurar: a mão direita e depois a esquerda), pelo
 	    Transform dos ombros (RightShoulder e LeftShoulder do R15) a cada RunService.PreSimulation, que vem depois das animações do quadro. Os
@@ -77,6 +79,7 @@ type Show = {
 	who: Player,
 	humanoid: Humanoid,
 	from: Vector3, -- onde ele estava quando começou
+	walk: number?, -- desde quando eu ando sem parar
 	title: ((boolean) -> ())?, -- o ASSALTO!, esperando a hora
 }
 type Arm = { joint: any, side: number } -- Motor6D ou AnimationConstraint (os bonecos novos); side 1 = o ombro direito, 2 = o esquerdo
@@ -414,17 +417,18 @@ local function ready(target: Target, now: number): boolean?
 	local character = who and who.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local prompt = promptOf(target)
-	if not (act and who and character and humanoid and prompt) or who:GetAttribute("Chased") == true or character:GetAttribute("Knocked") == true then
+	if not (act and who and character and humanoid and prompt) or character:GetAttribute("Knocked") == true then
 		return false
 	end
 	local spent = now - target.since
 	if prompt.HoldDuration - spent < C.Short or not RobStage.Can(character) then
 		return false
 	end
-	if who == localPlayer and (moving(humanoid) or humanoid.FloorMaterial == Enum.Material.Air) then
-		return if spent < C.Wait then nil else false
+	if who == localPlayer then
+		return if moving(humanoid) or humanoid.FloorMaterial == Enum.Material.Air then nil else true
 	end
-	return true
+	local root = character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") and (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude > C.Walk then nil else true
 end
 
 local function open(target: Target, now: number): Show?
@@ -432,8 +436,8 @@ local function open(target: Target, now: number): Show?
 	local character = who.Character :: Model
 	local prompt = promptOf(target) :: ProximityPrompt
 	local mine = who == localPlayer
-	-- a minha começa agora, com o que falta segurar; a dos outros já vinha andando
-	local begin = if mine then now else target.since
+	-- a minha começa agora, com o que falta segurar; a dos outros já vinha andando (a menos que a pessoa também tenha demorado para parar)
+	local begin = if mine or now - target.since > C.Wait then now else target.since
 	local frame, parts, drawer = placeOf(target, (character:FindFirstChild("HumanoidRootPart") :: BasePart).Position)
 	local stage = RobStage.Play({
 		act = target.act, character = character, frame = frame, hold = prompt.HoldDuration - (begin - target.since), begin = begin,
@@ -443,11 +447,11 @@ local function open(target: Target, now: number): Show?
 		return nil
 	end
 	local show: Show = {
-		stage = stage, target = target, who = who, humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid, from = stage.root.Position, title = nil,
+		stage = stage, target = target, who = who, humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid, from = stage.root.Position, walk = nil, title = nil,
 	}
 	table.insert(shows, show)
 	if mine then
-		RobberyScene.Ask(stage, target.scene, prompt)
+		RobberyScene.Ask(stage, target.scene, prompt, if target.register then nil else target.inst:GetAttribute("Rarity"))
 	end
 	return show
 end
@@ -455,14 +459,15 @@ end
 -- a cena tem de acabar agora?
 local function broken(show: Show, now: number): boolean
 	local stage = show.stage
-	if show.who:GetAttribute("Chased") == true or stage.character:GetAttribute("Knocked") == true or show.humanoid.Health <= 0 then
+	if stage.character:GetAttribute("Knocked") == true or show.humanoid.Health <= 0 then
 		return true
 	end
 	if stage.finished and now - stage.finished > C.Proof and (tonumber(stage.character:GetAttribute("Carrying")) or 0) <= 0 then
 		return true -- soltou no último instante: não levou nada
 	end
 	if stage.mine then
-		return moving(show.humanoid)
+		show.walk = if moving(show.humanoid) then show.walk or now else nil
+		return show.humanoid.Jump or RobberyRules.Walked(show.walk, now, if stage.finished then 0 else C.Nudge)
 	end
 	return (stage.root.Position - show.from).Magnitude > C.Walk
 end
@@ -508,14 +513,17 @@ local function step(dt: number)
 		local s = sessions[target]
 		local live = target.holder ~= 0 and target.inst.Parent ~= nil and target.at.Parent ~= nil
 		if live and eye and (target.at.Position - eye).Magnitude <= Config.Sounds.MaxDistance then
-			if not s and not target.show and not target.plain then
+			local waiting = false
+			if not target.show and not target.plain then
 				local go = ready(target, now)
 				if go then
-					target.show = open(target, now)
+					stop(target) -- o jeito simples, que fazia as vezes enquanto a pessoa andava
+					s, target.show = nil, open(target, now)
 				end
 				target.plain = go == false or (go == true and not target.show)
+				waiting = go == nil and now - target.since >= C.Wait
 			end
-			if target.plain then
+			if target.plain or waiting then
 				s = s or start(target, now)
 				if s then
 					update(target, s, now, dt)
@@ -611,7 +619,7 @@ function RobberyFX.Robbed(shopId: any, title: (boolean) -> ()): boolean
 		local stage = show.stage
 		if stage.mine and show.target.shopId == shopId and not (stage.leaving or stage.over) then
 			RobStage.Done(stage, os.clock()) -- o aviso pode chegar antes do HeldBy
-			RobberyScene.Count(show.target.scene)
+			RobberyScene.Count(show.target.scene, stage.filmed)
 			show.title = title
 			return true
 		end

@@ -46,7 +46,7 @@ local function registerGroups()
 		end
 	end
 	for i = 1, Config.Map.PlotCount do
-		-- o portão e a cerca não seguram o dono nem quem está dentro e quer sair
+		-- o portão não segura o dono nem quem está dentro e quer sair (a cerca e o muro seguram todo mundo)
 		PhysicsService:CollisionGroupSetCollidable(groupName("Owner", i), groupName("Gate", i), false)
 		PhysicsService:CollisionGroupSetCollidable(groupName("Exit", i), groupName("Gate", i), false)
 		-- a porta da casa só o dono atravessa (a invasão abre a porta para os outros). Com a casa por dentro (Game/Home) ela segura todo mundo:
