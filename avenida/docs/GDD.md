@@ -71,7 +71,7 @@ Tudo é plano, num terreno de grama. A praça fica no centro, as bases em volta 
 
 No teste, só as zonas 1 a 5 têm estabelecimento funcionando. As zonas 6 a 8 aparecem como canteiro de obras, com o tapume NOVAS ZONAS ("em breve, se o pedreiro vier") e uma barreira no fim da zona 5 **(decisão minha)**.
 
-Cada zona tem uma **entrada só dela** em cima da avenida, reconhecida de longe sem ler o nome: postes de madeira com fio embolado e o caramelo (Bairro, embaixo do nome do jogo), duas pranchas e a gaivota ladra (Praia), cactos com tábuas pregadas e o bode (Deserto), torres de caixa de som com letras roubadas e o mico (Cidade Neon), colunas com arbusto em cifrão e a capivara de cartola (Bairro Nobre). O nome é em letras 3D, no idioma de cada pessoa, o número é uma peça do cenário, e quem volta com o malote lê uma piada nas costas. De noite o nome acende. Nada flutua em cima delas.
+Cada zona tem uma **entrada só dela** em cima da avenida, reconhecida de longe sem ler o nome: postes de madeira com fio embolado e o caramelo (Bairro, embaixo do nome do jogo), duas pranchas e a gaivota ladra (Praia), cactos com tábuas pregadas e o bode (Deserto), torres de caixa de som com letras roubadas e o mico (Cidade Neon), colunas com arbusto em cifrão e a capivara de peruca de barão (Bairro Nobre). O nome é em letras 3D, no idioma de cada pessoa, o número é uma peça do cenário, e quem volta com o malote lê uma piada nas costas. De noite o nome acende. Nada flutua em cima delas.
 
 **Biomas** (só visuais): 1 Bairro (grama, casinhas), 2 Praia (areia, água, coqueiros), 3 Deserto (areia laranja, cactos, rochas), 4 Cidade Neon (asfalto escuro, prédios com neon), 5 Bairro Nobre (jardins, cercas vivas, mansões), 6 Centro Financeiro, 7 Montanha Nevada e 8 Vulcão.
 
