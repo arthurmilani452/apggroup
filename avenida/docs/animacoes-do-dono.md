@@ -181,6 +181,7 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Hit_Guard` | Batida do segurança ou do policial | em quem apanhou | até 0,5 s |
 | `MelhoriaBase` | A peça nova da base batendo no chão: poeira, anel de luz e notas | na peça, no chão | até 3 s |
 | `CofreAberto` | O dinheiro pulando do cofre aberto (a porta e a luz são nossas) | na boca do cofre | até 1,7 s |
+| `Portao` | O portão da base arrombado: a faísca do trinco (as folhas e o cadeado voando são nossos) | no trinco | até 1 s |
 | `Comemoracao` | A chuva de notas da entrega | no pé de quem entregou | até 2 s |
 | `Caixa_Pancada` | Cada pancada no caixa da loja | onde a ferramenta bate | até 0,5 s |
 | `Caixa_Estouro` | A gaveta (ou a tampa) do caixa abrindo de uma vez | na boca da gaveta | até 1 s |

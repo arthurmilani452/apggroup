@@ -883,3 +883,18 @@ O dono achou as placas "muito genéricas": eram cinco tábuas retangulares iguai
 - **Pendência LT6: os tetos de peso do mapa.** Com os letreiros, o mapa tem 1.273.315 triângulos (teto 1.250.000) e 518.833 em modelos diferentes (teto 500.000), então `test_swap_triangle_budget` acusa; antes deles eram 1.249.709 e 488.731. O que o celular desenha de um lugar só, no pior ponto da avenida, é 573.392 (teto 600.000) e cabe. As peças do mapa foram a 12.072 e o teto delas subiu de 12.000 para 12.200, como nas entradas das zonas. Quem juntar as partes decide: subir os dois tetos ou cortar triângulos.
 - **Não conferido:** nenhum jogador de verdade viu os letreiros; nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido. As fotos são da prévia, que imita a luz do Roblox sem ser igual a ela.
 - **Feito ao juntar:** os cinco modelos antigos `Placa<Loja>` e o `Placas.py` saíram do código (nada mais os usava).
+
+## Portão da base que abre e fecha (24/12/2026, no ramo `portao`, ainda não publicado)
+
+O dono, com a foto do portão de grade: "isso aqui também dava pra abrir e fechar". Agora as duas folhas giram quando ele (ou quem pode passar) chega, dos dois lados, e fecham sozinhas atrás dele. Para quem vem invadir, fica trancado, treme a cada pancada e só abre arrombado: as folhas escancaram, uma fica torta e o cadeado voa para a rua.
+
+- **Decisão PO1: o servidor não mudou de regra.** Vida do portão, tempo aberto, quem passa e a colisão continuam no `Invasion` e no `Plots`. Cada tela só desenha (`GateFX`, com as contas do `Shared/GateRules`): se a animação falhar, o portão vale do mesmo jeito.
+- **Decisão PO2: três modelos novos, com nome novo** (`Portao1`, `Portao2` e `Portao3`, de `art/blender/Portoes.py`): 955, 1.247 e 1.218 triângulos. As folhas desenhadas dentro do `Cerca1` a `Cerca3` somem no `PlotBuilder`; os três modelos antigos não mudam. Sem o modelo enviado (ID 0), as folhas saem em peças e se mexem igual.
+- **Decisão PO3: a folha nunca passa por dentro de quem anda.** Para quem corre, ela sai mais cedo e mais depressa; para quem já está perto do vão, abre para a rua. Aberta, não encosta no poste nem no pilar (`tests/test_portoes.py`).
+- **Decisão PO4: com um estranho por perto, o portão quase não espera.** Ele abre em cima da hora e fecha logo depois do dono, para não parecer que dá para entrar junto. Quem decide se o estranho passa é a colisão, como antes.
+- **Decisão PO5: nada fica transparente.** Saiu o `Config.Gate.OpenTransparency`: portão arrombado é folha escancarada, não portão sumindo.
+- **Decisão PO6: longe, só as folhas.** O miúdo (cadeado, chinelo, placa do cachorro, parafusos) some depois de `Config.FX.Near.Far`, como o das máquinas e das esteiras.
+- **Conferido no servidor do Roblox:** `portao_check.py` (75 de 75: os três cercados, com modelo e em peças), `game_check.py` (245 de 245) e `porta_check.py` (27 de 27).
+- **Peso:** até 7.400 triângulos a mais nas sete bases e 3.400 na malha guardada. Os tetos que já estavam estourados antes (malha guardada e a vista do Natal) continuam estourados.
+- **Cuidado para quem mexer na frente da base:** deixar livre o caminho de X −4 a 4 e Z 34 a 38,5 (no quadro da base). O cadeado cai ali, e às vezes a folha abre para esse lado.
+- **Não conferido:** nenhum jogador de verdade viu; nada foi visto no Studio nem num celular; ninguém ouviu os sons no jogo.

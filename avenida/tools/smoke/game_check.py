@@ -933,13 +933,18 @@ for index, plot in plotModels do
 				local fenceModel = built:FindFirstChild("Fence")
 				local cerca = fenceModel and fenceModel:FindFirstChild("Cerca" .. fenceLv)
 				local gate = built:FindFirstChild("Gate")
-				local c = {{ level = fenceLv, present = cerca ~= nil, leaves = 0, lights = 0 }}
+				local c = {{ level = fenceLv, present = cerca ~= nil, leaves = 0, old = 0, lights = 0 }}
 				if cerca then c.parts, c.solid = modelParts(cerca) end
-				for _, d in gate and gate:GetChildren() or {{}} do
-					if d:IsA("BasePart") and string.sub(d.Name, 1, 7) == "Portao_" and not d.CanCollide and not d.CanQuery then
+				-- as folhas que a tela gira (o Portao<n>, ou as em blocos): cada peça diz de que folha é; o portão desenhado na cerca saiu
+				for _, d in gate and gate:GetDescendants() or {{}} do
+					if d:IsA("BasePart") and string.match(d:GetAttribute("Leaf") or d.Name, "^Folha[ED]") and not d.CanCollide and not d.CanQuery then
 						c.leaves += 1
 					end
 				end
+				for _, d in cerca and cerca:GetDescendants() or {{}} do
+					if string.sub(d.Name, 1, 7) == "Portao_" then c.old += 1 end
+				end
+				c.model = gate ~= nil and gate:FindFirstChild("Portao" .. fenceLv) ~= nil
 				c.gateOk = gate ~= nil and gate.Transparency >= 1 and gate.CanCollide and gate.CanQuery
 				-- o cercado segura o dono e quem está dentro também; só o vão do portão dá passagem para eles
 				local PhysicsService = game:GetService("PhysicsService")
@@ -2827,10 +2832,10 @@ def check(result):
         c = t.get("cerca")
         if c:
             seen27.add("Cerca")
-            row(c.get("present") and c.get("parts", 0) > 3 and c.get("solid") == 0 and c.get("leaves", 0) > 0 and c.get("gateOk")
+            row(c.get("present") and c.get("parts", 0) > 3 and c.get("solid") == 0 and c.get("leaves", 0) > 3 and c.get("old") == 0 and c.get("gateOk")
                 and c.get("lights") == (2 if c.get("level") == 3 else 0),
                 f"{where}: Cerca{c.get('level')} sem colisão ({c.get('parts')} peças, {c.get('solid')} colidem), {c.get('leaves')} "
-                f"folhas do portão na peça Gate (invisível e sólida: {c.get('gateOk')}), {c.get('lights')} luzes")
+                f"peças de folha do portão na peça Gate ({'o modelo' if c.get('model') else 'em blocos'}; invisível e sólida: {c.get('gateOk')}), {c.get('lights')} luzes")
             row(c.get("holds") == 5 and c.get("passes") and c.get("opaque") == (5 if c.get("level") == 3 else 0),
                 f"{where}: o cercado segura o dono também ({c.get('holds')}/5 lados) e só o portão dá passagem ({c.get('passes')}); "
                 f"{c.get('opaque')} lados opacos por dentro do modelo")
