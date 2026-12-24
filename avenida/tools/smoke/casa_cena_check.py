@@ -26,7 +26,7 @@ import screens_check  # noqa: E402
 CLIENTS = ("UISound", "Skin", "UIKit", "Juice", "BodyAnim", "FX", "Alarm", "ZoneLight", "NightLights", "Opening", "Cutscenes", "DoorFX", "Ambience", "Weather", "Wayfinder",
            "HomeInside", "HomeScene")
 SERVER = ("Registry", "PlotBuilder", "Models")
-MODELS = ("Casa1", "Casa2", "Casa3", "Casa4", "Porta", "TravaVazia", "TravaFerro", "TravaAco", "TravaBlindado", "Cofre", "ItemCoroa", "ItemCetro", "ItemDiamanteGigante", "ItemRelogio")
+MODELS = ("Casa1", "Casa2", "Casa3", "Casa4", "Maquina1", "Porta", "TravaVazia", "TravaFerro", "TravaAco", "TravaBlindado", "Cofre", "ItemCoroa", "ItemCetro", "ItemDiamanteGigante", "ItemRelogio")
 OUT = os.path.join(os.path.dirname(game_check.SRC), "art", "blender", "out")
 SIZES = ((568, 320), (844, 390), (390, 844), (1024, 768), (1280, 720), (1920, 1080))
 
@@ -138,7 +138,7 @@ require(Shared.Locale).Set("pt")
 local Config = require(Shared.Config)
 for name in table.clone(Config.Models) do if not table.find(WANTED, name) then Config.Models[name] = nil end end
 require(GameFolder.Models).Init()
-do local waited = 0 while waited < 25 and not (ReplicatedStorage:FindFirstChild("Models3D") and ReplicatedStorage.Models3D:FindFirstChild("Porta") and ReplicatedStorage.Models3D:FindFirstChild("ItemCoroa") and ReplicatedStorage.Models3D:FindFirstChild("Casa4")) do waited += task.wait(0.2) end end
+do local waited = 0 while waited < 25 and not (ReplicatedStorage:FindFirstChild("Models3D") and ReplicatedStorage.Models3D:FindFirstChild("Porta") and ReplicatedStorage.Models3D:FindFirstChild("ItemCoroa") and ReplicatedStorage.Models3D:FindFirstChild("Casa4") and ReplicatedStorage.Models3D:FindFirstChild("Maquina1")) do waited += task.wait(0.2) end end
 local UIKit = require(Client.UIKit)
 UIKit.viewport = function() return view end
 local press = setmetatable({}, { __mode = "k" })
@@ -149,6 +149,7 @@ local L, HS, W = require(Shared.HomeLayout), Config.Home.Scene, Config.Home.Worl
 local Inside, Scene, Cutscenes, DoorFX, FX = require(Client.HomeInside), require(Client.HomeScene), require(Client.Cutscenes), require(Client.DoorFX), require(Client.FX)
 local ZoneLight, Weather, NightLights, Ambience, Wayfinder = require(Client.ZoneLight), require(Client.Weather), require(Client.NightLights), require(Client.Ambience), require(Client.Wayfinder)
 local Gate = Scene.Gate
+L.Machine = L.Machine or { X = 18.2, Z = -23.5, Yaw = 180, Scale = 0.76 } -- o canto da máquina de dinheiro lá dentro
 
 -- as casas de verdade: a da pessoa é a do nível 4, a do outro é a do nível 1
 local Builder = require(GameFolder.PlotBuilder)
@@ -346,6 +347,10 @@ run("salao", function()
 	local lamps, on = 0, 0
 	for _, d in home:GetDescendants() do if d:IsA("PointLight") then lamps += 1 if d.Enabled then on += 1 end end end
 	r.salao.luzes = { lamps, on }
+	local corner = hall(1) * Vector3.new(L.Machine.X, 4, L.Machine.Z)
+	for _, d in home:GetDescendants() do
+		if d:IsA("PointLight") and d.Enabled and d.Brightness > 0.5 and d.Parent:IsA("Attachment") and (d.Parent.WorldPosition - corner).Magnitude < 10 then r.salao.maquina = math.round((d.Parent.WorldPosition - corner).Magnitude * 10) / 10 end
+	end
 	local sounds = {}
 	for _, d in SoundService:GetDescendants() do if d:IsA("Sound") and d.Playing then table.insert(sounds, { d.Name, d.SoundId, d.Volume }) end end
 	r.salao.sons = sounds
@@ -808,6 +813,7 @@ def judge(result):
     row((s.get("luz") or [9])[0] < 0.01 and near(s.get("hora"), 22.8, 0.01) and s.get("noite") is False, f"o mundo do nível 4: a luz, o ar, a cor e a hora dele ({s.get('luz')}, {s.get('hora')} h), com a luz de rua quieta")
     row(near(s.get("cofre"), -39.5, 0.1) and 5 < s.get("altura", 0) < 8, f"o cofre grande no palco ({s.get('altura', 0):.1f} studs de altura)")
     row(any(x[2] > 0.05 for x in s.get("sons") or []), f"o som de fundo da casa toca ({[(x[0], round(x[2], 2)) for x in s.get('sons') or []]})")
+    row(0 < s.get("maquina", 99) < 10, f"o canto da máquina de dinheiro tem a luz dele (a {s.get('maquina')} studs)")
     p = r.get("pilhas") or [[0, 0]] * 5
     row(len(p) == 5 and p[0][1] < p[1][1] < p[2][1] < p[3][1] < p[4][1], f"as pilhas crescem em quatro tamanhos com o cofre, pelo que cabe na casa 4 com a máquina 7 ({p})")
     row((r.get("placas") or [0, 0])[1:] == [["DIAMANTE GIGANTE", "COROA", "?"]] and r["placas"][0] == ["?", "?", "?"], f"os pedestais: a sombra com ?, e depois o nome dos que mais valem ({r.get('placas')})")
