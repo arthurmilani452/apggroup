@@ -7,10 +7,10 @@
 	          ArmoredRules.ParkAt() / End()   - o s da vaga na praça / de volta atrás do portão
 	          ArmoredRules.Eta(s)             - quanto falta, andando no ritmo dele, até parar na praça
 	          ArmoredRules.Local(s, x, z)     - o ponto visto do carro: quanto à frente do meio e quanto de lado (positivo = direita)
-	          ArmoredRules.Blocked(s, x, z)   - tem gente ali? (na frente, no caminho)
+	          ArmoredRules.Gap(s, x, z)       - gente na mão dele: a quantos studs do para-choque (nil = fora do caminho)
 	  O estado (uma saída): ArmoredRules.New(now) -> { Phase, S, V, Since, Life, Hits }; Phase: "roll" (na rua), "parked" (na praça), "cash"
 	  (estourado) e "leave" (indo embora)
-	          ArmoredRules.Tick(run, dt, now, blocked)       - anda; devolve "parked", "leave" ou "gone" quando muda
+	          ArmoredRules.Tick(run, dt, now, gap)           - anda (gap = quem está na frente, em studs); devolve "parked", "leave" ou "gone" quando muda
 	          ArmoredRules.Strike(run, id, weapon, damage, now) - uma pancada: devolve true se contou e true se foi ela que estourou
 	          ArmoredRules.Stage(life)        - o amassado: 0 (novo) a 3
 	          ArmoredRules.Top(run)           - quem mais bateu: em segundos de pancada, para a arma fraca disputar de igual para igual
@@ -90,10 +90,11 @@ function ArmoredRules.Local(s: number, x: number, z: number): (number, number)
 	return dx * ux + dz * uz, dz * ux - dx * uz
 end
 
-function ArmoredRules.Blocked(s: number, x: number, z: number): boolean
+-- gente na mão dele: a quantos studs do para-choque; nil = fora do caminho
+function ArmoredRules.Gap(s: number, x: number, z: number): number?
 	local front, side = ArmoredRules.Local(s, x, z)
-	local nose = C.Size.Long / 2
-	return front > nose - 1.5 and front < nose + C.Ahead.Long and math.abs(side) < C.Ahead.Half
+	local gap = front - C.Size.Long / 2
+	return if gap > -1.5 and math.abs(side) < C.Ahead.Half then gap else nil
 end
 
 -- a velocidade que ele quer ter ali: devagar no portão e na volta, e freando para a vaga
@@ -143,18 +144,21 @@ local function enter(run: Run, phase: string, now: number): string
 	return phase
 end
 
-function ArmoredRules.Tick(run: Run, dt: number, now: number, blocked: boolean): string?
+function ArmoredRules.Tick(run: Run, dt: number, now: number, gap: number?): string?
 	if run.Phase == "parked" then
 		return if now - run.Since >= C.Stay then enter(run, "leave", now) else nil
 	elseif run.Phase == "cash" then
 		return if now - run.Since >= C.Cash then enter(run, "leave", now) else nil
 	end
 	local want = cruise(run.S)
-	if blocked then
+	if gap and gap < C.Ahead.Long then
 		run.Wait += dt
 		want = math.min(want, if run.Wait < C.Ahead.Patience then V.Crawl else V.Push)
 	else
 		run.Wait = 0
+		if gap then -- vê a pessoa de longe e freia a tempo de parar antes dela
+			want = math.min(want, math.sqrt(V.Crawl ^ 2 + 2 * V.Down * 0.8 * (gap - C.Ahead.Long)))
+		end
 	end
 	run.S, run.V = drive(run.S, run.V, want, dt)
 	if run.Phase == "roll" and run.S >= PARK then

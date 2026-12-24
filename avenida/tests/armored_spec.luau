@@ -45,7 +45,25 @@ return function(t)
 	t.check(math.sqrt(x * x + z * z) < Config.Map.PlazaRadius, "para dentro da praça")
 	local front, side = A.Local(park, x - 5, z + 2)
 	t.check(math.abs(front - 5) < 1e-6 and math.abs(side + 2) < 1e-6, "o ponto visto do carro")
-	t.check(A.Blocked(300, (A.At(300)) - 10, -5) and not A.Blocked(300, (A.At(300)) - 10, 5) and not A.Blocked(300, (A.At(300)) + 12, -5), "gente na frente é só na frente")
+	local gap = A.Gap(300, (A.At(300)) - 10, -5)
+	t.check(gap and math.abs(gap - (10 - C.Size.Long / 2)) < 1e-6 and not A.Gap(300, (A.At(300)) - 10, 5) and not A.Gap(300, (A.At(300)) + 12, -5), "gente na frente é só na frente")
+	-- alguém parado na rua: ele vê de longe, freia a tempo e chega nela devagar, na ida e na volta (mais depressa)
+	for _, case in { { 300, "roll", C.Speed.Road }, { park + math.pi * P.Turn + 500, "leave", C.Speed.Home } } do
+		local run, now = A.New(0), 0
+		run.S, run.V, run.Phase = case[1], case[3], case[2]
+		local px2, pz2 = A.At(case[1] + 90)
+		local close = math.huge
+		while run.S < case[1] + 90 - C.Size.Long / 2 - 1 and now < 60 do
+			now += 0.1
+			local ahead = A.Gap(run.S, px2, pz2)
+			A.Tick(run, 0.1, now, ahead)
+			if ahead and ahead < C.Ahead.Long - 1.5 and run.Wait < C.Ahead.Patience then
+				close = math.min(close, C.Speed.Crawl + 1.5 - run.V)
+			end
+		end
+		t.check(close > 0 and close < math.huge, string.format("chega devagar em quem está parado (%s: %.1f)", case[2], close))
+		t.check(run.V <= C.Speed.Push + 1e-6, "e nunca passa correndo por ela")
+	end
 
 	-- a viagem inteira, sem ninguém: uns 50 s até a praça, a pausa, e embora. O contador bate com a viagem de verdade
 	local function ride(blocked)
@@ -54,7 +72,7 @@ return function(t)
 		while now < 400 do
 			now += 0.1
 			local eta = A.Eta(run.S)
-			local what = A.Tick(run, 0.1, now, blocked ~= nil and blocked(run, now))
+			local what = A.Tick(run, 0.1, now, if blocked then blocked(run) else nil)
 			if run.Phase == "roll" and not blocked then
 				worst = math.max(worst, math.abs(eta + now - 0.1 - A.Eta(0)))
 			end
@@ -70,9 +88,9 @@ return function(t)
 	t.check(gone and gone - left < 45, "volta mais depressa: " .. tostring(gone))
 	t.eq(A.Eta(park), 0)
 	-- com gente parada na frente ele freia, espera um pouco e segue devagar: nunca fica preso
-	local slow, _, over = ride(function(run) return run.S > 300 and run.S < 330 end)
+	local slow, _, over = ride(function(run) return if run.S > 300 and run.S < 330 then 3 else nil end)
 	t.check(slow > parked + 2 and slow < parked + 12 and over, "alguém na frente atrasa pouco: " .. slow)
-	t.check(select(3, ride(function() return true end)) ~= nil or select(1, ride(function() return true end)) ~= nil, "mesmo com gente o caminho inteiro ele chega")
+	t.check((ride(function() return 3 end)) ~= nil, "mesmo com gente o caminho inteiro ele chega")
 
 	-- a pancadaria: um sozinho, com qualquer arma, dá conta dentro da pausa; com 7 dura uns 30 a 45 s
 	local function fight(list, uptime, phase)

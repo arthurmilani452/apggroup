@@ -106,22 +106,23 @@ local function finish()
 	run, model, hitbox = nil, nil, nil
 end
 
--- tem gente (ou policial) logo na frente dele?
-local function someoneAhead(s: number): boolean
+-- a quantos studs do para-choque está a pessoa (ou o policial) mais perto na mão dele; nil = caminho livre
+local function gapAhead(s: number): number?
+	local least = math.huge
 	for _, player in Players:GetPlayers() do
 		local root = rootOf(player)
-		if root and root.Position.Y < C.Size.High and ArmoredRules.Blocked(s, root.Position.X, root.Position.Z) then
-			return true
+		if root and root.Position.Y < C.Size.High then
+			least = math.min(least, ArmoredRules.Gap(s, root.Position.X, root.Position.Z) or math.huge)
 		end
 	end
 	local police = Workspace:FindFirstChild("Police")
 	for _, body in if police then police:GetChildren() else {} do
 		local root = if body:IsA("Model") and body:GetAttribute("IsGuard") == true then body.PrimaryPart else nil
-		if root and ArmoredRules.Blocked(s, root.Position.X, root.Position.Z) then
-			return true
+		if root then
+			least = math.min(least, ArmoredRules.Gap(s, root.Position.X, root.Position.Z) or math.huge)
 		end
 	end
-	return false
+	return if least < math.huge then least else nil
 end
 
 -- estourou: as notas de cada um que bateu, saindo das portas de trás
@@ -219,7 +220,7 @@ function Armored.Step(dt: number, now: number)
 		return
 	end
 	local moving = r.Phase == "roll" or r.Phase == "leave"
-	local what = ArmoredRules.Tick(r, dt, now, moving and someoneAhead(r.S))
+	local what = ArmoredRules.Tick(r, dt, now, if moving then gapAhead(r.S) else nil)
 	if what == "gone" then
 		finish()
 		return

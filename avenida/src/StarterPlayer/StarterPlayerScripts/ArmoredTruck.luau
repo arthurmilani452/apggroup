@@ -117,7 +117,7 @@ local function build(): { Piece }
 	for _, b in BLOCKS do
 		local size, at = b[2], b[3]
 		local part = FX.Block(FX.Folder(), Vector3.new(size[1], size[2], size[3]), b[4], if b[5] then (Enum.PartType :: any)[b[5]] else nil)
-		part.CastShadow = true
+		part.Name, part.CastShadow = b[1], true
 		part.Parent = nil
 		table.insert(pieces, { Part = part, Rel = CFrame.new(at[1], at[2], at[3]) * CFrame.Angles(0, math.rad(b[6] or 0), math.rad(b[7] or 0)), Label = b[1] })
 	end
@@ -299,7 +299,7 @@ end
 -- A coroa de quem mais bateu
 ---------------------------------------------------------------------
 
-local crown: { Player: Player, Model: Model?, Tag: BillboardGui, Until: number }? = nil
+local crown: { Player: Player, Model: Model?, Tag: BillboardGui?, Until: number }? = nil -- (o letreiro é para os outros: em cima da própria cabeça sobe o "+$")
 
 local function uncrown()
 	local c = crown
@@ -307,7 +307,9 @@ local function uncrown()
 		if c.Model then
 			c.Model:Destroy()
 		end
-		c.Tag:Destroy()
+		if c.Tag then
+			c.Tag:Destroy()
+		end
 		crown = nil
 	end
 end
@@ -328,11 +330,15 @@ local function crownFor(id: number)
 		model:ScaleTo(model:GetScale() * K.Size)
 		model.Name, model.Parent = "Crown", FX.Folder()
 	end
+	crown = { Player = who, Model = model, Tag = nil, Until = os.clock() + C.Prize.Crown }
+	if who == player then
+		return
+	end
 	local scale = UI.currentScale()
 	local tag = UI.create("BillboardGui", { Name = "AvenidaCrown", AlwaysOnTop = false, LightInfluence = 0, ResetOnSpawn = false, MaxDistance = L.Near, Size = UDim2.fromOffset(K.TagW * scale, K.TagH * scale), StudsOffsetWorldSpace = Vector3.new(0, K.Up + K.TagUp, 0) })
 	UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 0.86), Text = UI.upper(Locale.T("ARMORED_CROWN")), Font = UI.TitleFont, TextColor3 = UI.Colors.Gold, StrokeThickness = 3.5, Parent = tag });
-	(tag :: BillboardGui).Parent = player:FindFirstChildOfClass("PlayerGui")
-	crown = { Player = who, Model = model, Tag = tag, Until = os.clock() + C.Prize.Crown }
+	(tag :: BillboardGui).Parent = player:FindFirstChildOfClass("PlayerGui");
+	(crown :: any).Tag = tag
 end
 
 local function wear()
@@ -345,7 +351,9 @@ local function wear()
 	if os.clock() > c.Until or not c.Player.Parent then
 		uncrown()
 	elseif head and head:IsA("BasePart") then
-		c.Tag.Adornee = head
+		if c.Tag then
+			c.Tag.Adornee = head
+		end
 		if c.Model then
 			c.Model:PivotTo(CFrame.new(head.Position + Vector3.new(0, head.Size.Y / 2 + 0.25, 0)) * CFrame.Angles(0, if UI.lessMotion() then 0 else os.clock() * 1.6, 0))
 		end
@@ -490,7 +498,7 @@ local function dent(t: Truck, stage: number)
 	if not near(face.Position) or low() then
 		return
 	end
-	FX.Puff(face * CFrame.new(0, 3, 0) * CFrame.Angles(math.rad(90), 0, 0), Config.FX.Pistons and Config.FX.Pistons.Dust or L.Smoke)
+	FX.Puff(face * CFrame.new(0, 3, 0) * CFrame.Angles(math.rad(90), 0, 0), Config.FX.Door.Dust)
 	if stage == 2 and not UI.lessMotion() then
 		local tooth = copyOf(t, "Dente")
 		if tooth then
@@ -762,7 +770,7 @@ local function step(dt: number)
 	eat(t, now)
 	pose(t, clock, now)
 	-- parou no caminho com gente na frente: buzina
-	if t.Phase == "roll" and typeof(motion) == "Vector3" and motion.Y < 1 and motion.X > C.Speed.GateLong and ArmoredRules.Eta(motion.X) > 1 then
+	if t.Phase == "roll" and typeof(motion) == "Vector3" and motion.Y < C.Speed.Crawl + 0.5 and motion.X > C.Speed.GateLong and ArmoredRules.Eta(motion.X) > 1 then
 		honk(t)
 	end
 	if t.Horn.Enabled and os.clock() - t.HornAt > L.HornTime then

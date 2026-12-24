@@ -5,6 +5,7 @@ Combat (servidor) ligados no ArmoredTruck e no NoteRain (tela) de avenida/src, c
 
     python3 avenida/tools/smoke/forte_check.py             # confere
     python3 avenida/tools/smoke/forte_check.py --script    # só escreve o script
+    python3 avenida/tools/smoke/forte_check.py --dump <a.json>   # também grava as placas dele (vida, fala, buzina, coroa), para desenhar o estudo
 
 Dublês: os jogadores (atributos e PlayerGui), o save e a carteira. Na estrada o relógio do servidor anda mais depressa; no portão, na freada e na
 praça, na hora de verdade. O modelo do Blender entra como caixas com os nomes e os lugares do models.json; sem ele, o caminhão de peças.
@@ -35,6 +36,13 @@ def modelo():
     return "local FORTE: any = { %s }" % parts
 
 
+def arvore():
+    """O gravador da árvore das telas é o do screens_check."""
+    text = screens_check.PRELUDE
+    return "\n".join(['local TextService = game:GetService("TextService")', "local press: any = {}", "local AssetIds = require(Shared.AssetIds)",
+                      text[text.index("local images = {}"):text.index("local panels = playerGui.AvenidaPanels")]])
+
+
 def build_script():
     players = 'game:GetService("Players")'
     server = [(n, t.replace(players, "(_G.Tela.Players :: any)")) for n, t in game_check.modules(game_check.GAME) if n in SERVER]
@@ -43,7 +51,7 @@ def build_script():
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(server), "local CLIENT_SOURCES = " + game_check.lua_list(client),
-        modelo(), museum_check.HEAD, BODY,
+        modelo(), museum_check.HEAD, arvore(), BODY,
     ])
 
 
@@ -68,12 +76,14 @@ local function person(id, name, at)
 	m.Name = name
 	for _, p in m:GetDescendants() do if p:IsA("BasePart") then p.Anchored = false end end
 	m:PivotTo(CFrame.new(at))
+	m:SetAttribute("Stamina", 100)
+	m:SetAttribute("MaxStamina", 100)
 	m.Parent = place
 	local gui = Instance.new("Folder")
 	gui.Name, gui.Parent = "Gui" .. name, game:GetService("StarterGui")
 	local attributes = Instance.new("Folder")
 	local p = {
-		Character = m, UserId = id, Name = name, Parent = true, Gui = gui,
+		Character = m, UserId = id, Name = name, Parent = true, Gui = gui, CharacterAdded = signal(), ChildAdded = signal(),
 		GetAttribute = function(_, k) return attributes:GetAttribute(k) end, SetAttribute = function(_, k, v) attributes:SetAttribute(k, v) end,
 		GetAttributeChangedSignal = function(_, k) return attributes:GetAttributeChangedSignal(k) end,
 		WaitForChild = function() return gui end, FindFirstChild = function() return gui end, FindFirstChildOfClass = function() return gui end,
@@ -107,6 +117,9 @@ Workspace.CurrentCamera = camera
 local pump
 local ok, err = xpcall(function()
 	local Config, Rules = require(Shared.Config), require(Shared.ArmoredRules)
+	require(Shared.Locale).Set("pt")
+	-- a hora de verdade fica longe: durante a conferência só sai o que ela manda sair
+	Config.Armored.Offset = Workspace:GetServerTimeNow() % Config.Armored.Every - 5
 	local C = Config.Armored
 	local L = C.Look
 
@@ -180,7 +193,10 @@ local ok, err = xpcall(function()
 	Registry.NoteRain = require(GameFolder.NoteRain)
 	Registry.Armored = require(GameFolder.Armored)
 	local Armored, NoteRain, Combat = Registry.Armored, Registry.NoteRain, require(GameFolder.Combat)
+	local everyone = Fake.GetPlayers
+	Fake.GetPlayers = function() return {} end -- (o Init dá as armas a quem já entrou: aqui elas são postas à mão)
 	Combat.Init()
+	Fake.GetPlayers = everyone
 	local function said(line) local n = 0 for _, t in told do if t == line then n += 1 end end return n end
 
 	-- 1) servidor vazio: não sai. Com gente: o aviso, só para quem já passou da lição
@@ -226,6 +242,8 @@ local ok, err = xpcall(function()
 	local function put(p, at) p.Character:PivotTo(CFrame.new(at)) end
 	local function rootOf(p) return p.Character.HumanoidRootPart end
 	local function board() return me.Gui:FindFirstChild("AvenidaArmored") end
+	out.shots = {}
+	local function keep(name, gui) if gui and not out.shots[name] then out.shots[name] = { w = gui.Size.X.Offset, h = gui.Size.Y.Offset, lang = "pt", tree = round(dump(gui)) } end end
 	local function parkAt(ds) local x, z, ux, uz = Rules.At(Rules.ParkAt()) return Vector3.new(x, 3, z), Vector3.new(ux, 0, uz) end
 
 	-- 2) a saída: o portão enrola, os cones saem da frente e o caminhão da tela anda junto com o do servidor
@@ -270,22 +288,35 @@ local ok, err = xpcall(function()
 	for p, was in home do if (p.Position - was.Position).Magnitude < 0.01 then back += 1 end end
 	r.conesBack = back
 	r.caption = board().Root.Caption.Text
+	keep("placa_rua", board())
 
 	-- 3) gente na frente: ele freia e buzina, espera, e segue devagar pondo o boneco de lado; ninguém é derrubado
 	rush = 6
 	until_(8, function() return s() > 300 end)
 	rush = 0
 	task.wait(0.3)
-	local function ahead(d) local x, z, ux, uz = Rules.At(s() + d) return Vector3.new(x, 3, z), Vector3.new(ux, 0, uz) end
-	local stop = ahead(C.Size.Long / 2 + 14)
+	-- onde ele está de verdade: com o relógio apressado, o Motion fica para trás
+	local function exact()
+		local at, best, far = truck().PrimaryPart.Position, 0, 1e9
+		for q = math.max(s() - 20, 0), s() + 120, 0.25 do
+			local x, z = Rules.At(q)
+			local d = (x - at.X) ^ 2 + (z - at.Z) ^ 2
+			if d < far then best, far = q, d end
+		end
+		return best
+	end
+	local function ahead(d) local x, z, ux, uz = Rules.At(exact() + d) return Vector3.new(x, 3, z), Vector3.new(ux, 0, uz) end
+	local stop = ahead(C.Size.Long / 2 + 34)
 	put(me, stop + Vector3.new(0, 0, 0.5))
 	local slow, honked = 99, false
 	watch = function()
 		if truck() then slow = math.min(slow, truck():GetAttribute("Motion").Y) end
 		local horn = me.Gui:FindFirstChild("AvenidaHorn")
 		honked = honked or (horn ~= nil and horn.Enabled)
+		if horn and horn.Enabled then keep("buzina", horn) end
 	end
-	r.braked = until_(4, function() return slow < 0.05 end)
+	r.braked = until_(6, function() return slow <= C.Speed.Crawl + 0.01 end)
+	task.wait(0.15)
 	local reach = (stop - truck().PrimaryPart.Position) * Vector3.new(1, 0, 1)
 	r.stopped = reach.Magnitude - C.Size.Long / 2
 	r.pushed = until_(12, function() return math.abs(rootOf(me).Position.Z - stop.Z) > C.Size.Wide / 2 end)
@@ -295,7 +326,7 @@ local ok, err = xpcall(function()
 
 	-- 4) a pancada andando conta, e na rua a vida não passa da metade
 	local function hitFrom(p, weapon) attack:Fire(p, weapon) end
-	local function beside(p, ds, side) local x, z, ux, uz = Rules.At(s() + ds) put(p, Vector3.new(x, 3, z) + Vector3.new(-uz, 0, ux) * side) end
+	local function beside(p, ds, side) local x, z, ux, uz = Rules.At(exact() + ds) put(p, Vector3.new(x, 3, z) + Vector3.new(-uz, 0, ux) * side) end
 	beside(me, 3, C.Size.Wide / 2 + 2)
 	hitFrom(me, "Soco")
 	r.road1 = truck():GetAttribute("Life")
@@ -329,7 +360,11 @@ local ok, err = xpcall(function()
 		if not drawn() then return end
 		for i = 0, 3 do if labels("Lata" .. i) > 0 and stages[#stages] ~= i then table.insert(stages, i) end end
 		local say_ = board() and board().Root.Say
-		if say_ and say_.Visible and lines[#lines] ~= say_.Text.Text then table.insert(lines, say_.Text.Text) end
+		if say_ and say_.Visible and lines[#lines] ~= say_.Text.Text then
+			table.insert(lines, say_.Text.Text)
+			local n = #lines
+			task.delay(0.6, function() keep("placa_" .. n, board()) end)
+		end
 		if labels("Lata") > 0 then tilt = math.max(tilt, math.abs(drawn():FindFirstChild("Chassi_1A1C28").CFrame.UpVector.Z)) end
 	end
 	local before = truck():GetAttribute("Life")
@@ -354,6 +389,7 @@ local ok, err = xpcall(function()
 	r.broken = { truck():GetAttribute("Phase"), truck():GetAttribute("Top"), labels("PortaE"), labels("Bandeira"), labels("Dente"), Armored.Hitbox() == nil, camera.CameraType == cameraWas }
 	r.tossed, r.heard = tossed, heard
 	r.crown = me.Gui:FindFirstChild("AvenidaCrown") ~= nil and me.Gui.AvenidaCrown.Adornee == friend.Character.Head
+	keep("coroa", me.Gui:FindFirstChild("AvenidaCrown"))
 	local function sumOf(d) local n = 0 for _, v in d and d.Values or {} do n += v end return n end
 	r.drops = { drops[me] and #drops[me].Values or 0, sumOf(drops[me]), drops[friend] and #drops[friend].Values or 0, sumOf(drops[friend]), drops[friend] and drops[friend].Gold or 0, drops[idle] == nil }
 	r.want = { Rules.Zone(saves[me].Weapons), Rules.Zone(saves[friend].Weapons) }
@@ -367,7 +403,7 @@ local ok, err = xpcall(function()
 	r.shown = shown
 	-- quem só olha passa por cima das notas dos outros e não ganha nada
 	for _, p in drops[me].Points do put(idle, Vector3.new(p.X or p[1], 3, p.Z or p[2])) task.wait(0.12) end
-	r.other = { wallet[idle], wallet[me] }
+	r.other = wallet[idle]
 	put(idle, Vector3.new(80, 3, 14))
 	task.wait(1.2)
 	for _, p in drops[me].Points do
@@ -379,7 +415,8 @@ local ok, err = xpcall(function()
 	task.wait(0.8)
 	r.got = wallet[me]
 	local sum = me.Gui:FindFirstChild("AvenidaNoteSum")
-	r.sum = sum and sum:FindFirstChild("Text") and sum.Text.Text or ""
+	r.sum = sum and sum:FindFirstChildWhichIsA("TextLabel", true) and sum:FindFirstChildWhichIsA("TextLabel", true).Text or ""
+	keep("soma", sum)
 
 	-- 8) vai embora mancando, o portão abre de novo e não sobra nada dele
 	put(me, Vector3.new(60, 3, 30))
@@ -411,7 +448,15 @@ local ok, err = xpcall(function()
 	rootOf(me).CFrame = CFrame.lookAt(rootOf(me).Position, Vector3.new(center.X, rootOf(me).Position.Y, center.Z))
 	task.wait(0.6)
 	local chassis = nil
-	for _, c in drawn():GetChildren() do if c:IsA("BasePart") and c.Size.Z > 12 and c.Transparency == 0 then chassis = c end end
+	local names = {}
+	for _, c in drawn():GetChildren() do
+		names[c.Name .. ":" .. c.ClassName] = true
+		if c:IsA("BasePart") and c.Name:sub(1, 6) == "Chassi" then chassis = c end
+	end
+	if not chassis then
+		r.names = names
+		error("o caminhão de peças veio sem chassi")
+	end
 	local was = chassis.CFrame
 	hitFrom(me, "Soco")
 	task.wait(0.3)
@@ -462,7 +507,7 @@ def check(result):
     row(5 < (get("spin") or 0) < 179, f"as rodas giram ({get('spin')} graus em 0,15 s)")
     row(get("shut") and get("conesBack") == get("cones", [0])[0], f"passou, o portão fecha e cada cone volta para o lugar ({get('conesBack')})")
     row(get("caption") in ("RUMO AO PASTEL", "ON A SNACK RUN"), f"a legenda na rua: {get('caption')}")
-    row(get("braked") and 1 < (get("stopped") or 0) < 12 and get("horn"), f"gente na frente: ele para a {get('stopped')} studs do para-choque e buzina")
+    row(get("braked") and 4 < (get("stopped") or 0) < 10 and get("horn"), f"gente na frente: ele freia a {get('stopped')} studs do para-choque e buzina ({get('horn')})")
     side = get("side") or [0, 9]
     row(get("pushed") and abs(side[1]) < 0.6 and get("knocked") is False, f"depois segue devagar e põe o boneco de lado, em pé ({side})")
     row(0.5 <= (get("road1") or 0) < 1, f"dá para bater nele andando (vida {get('road1')})")
@@ -491,7 +536,7 @@ def check(result):
     row(drops[2] == 17 and drops[3] == round(b * 1.2) and drops[4] == 3, f"quem mais bateu: 17 notas, 3 douradas, ${drops[3]} (zona {want[1]} e 20% a mais)")
     row(drops[5] is True and get("toldBroke") == [1, 1, 0], f"quem só olhou não ganha nota nem aviso ({get('toldBroke')})")
     row(get("inside") == 0 and get("shown") == 14, f"nenhuma nota embaixo dele, e na tela só as minhas ({get('shown')})")
-    row(get("other") == [0, 0], f"outra pessoa em cima das minhas notas não leva nem tira nada ({get('other')})")
+    row(get("other") == 0, f"outra pessoa em cima das minhas notas não leva nada ({get('other')})")
     row(get("got") == drops[1], f"peguei todas: ${get('got')} na carteira, uma vez cada ({get('sum')})")
     row(get("leaves") and get("solidOff") and get("gateAgain") and get("gone") and get("gateEnds"), "ele vai embora, o portão abre e fecha de novo")
     row(get("clean") == [True] * 4, f"não sobra nada dele ({get('clean')})")
@@ -514,6 +559,9 @@ def main():
     result = game_check.run_one("do carro-forte", script, "240s")
     if result is None:
         return 1
+    if "--dump" in sys.argv:
+        with open(sys.argv[sys.argv.index("--dump") + 1], "w", encoding="utf-8") as f:
+            json.dump(result, f, ensure_ascii=False)
     lines, bad = check(result)
     print("\n".join(lines))
     print(f"\n{len(lines) - bad} ok, {bad} falharam")

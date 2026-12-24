@@ -490,6 +490,13 @@ local function applyHit(attacker: Player, attackerRoot: BasePart, weaponId: stri
 	return hit
 end
 
+-- em volta do carro-forte cabe todo mundo: gente da turma na frente não segura a pancada (parede e segurança seguram)
+local function reachesTruck(attackerCharacter: Model, from: Vector3, target: Target): boolean
+	local result = castSolid(attackerCharacter, from, target.point - from)
+	local first = result and resolveHit(result.Instance, result.Position)
+	return result == nil or (first ~= nil and (first.kind == "truck" or first.kind == "player"))
+end
+
 local function doMelee(player: Player, character: Model, root: BasePart, weaponId: string, star: number)
 	local def = Config.Weapons[weaponId]
 	local head = headOf(character) or root
@@ -506,7 +513,8 @@ local function doMelee(player: Player, character: Model, root: BasePart, weaponI
 			else CombatRules.InCone(root.Position, look, target.point, reach + slack, Config.Combat.MeleeCone)
 		if inReach then
 			if target.kind ~= "player" or (target.player and canHitPlayer(player, character, root, target.player)) then
-				if lineOfSight(character, from, target) then
+				local clear = if target.kind == "truck" then reachesTruck(character, from, target) else lineOfSight(character, from, target)
+				if clear then
 					table.insert(found, target)
 				end
 			end

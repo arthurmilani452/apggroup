@@ -630,7 +630,7 @@ Config.NoteRain = {
 	Hurry = 4, -- nos últimos segundos elas piscam de tamanho: está acabando
 	Gap = 3.2, -- distância de uma nota à outra
 	Gold = { Bill = { 255, 196, 40 }, Glow = { 255, 170, 30 }, Scale = 1.25 }, -- as douradas (prêmio a mais)
-	Sum = { Hold = 1.3, Fade = 0.3, W = 190, H = 48, Up = 4.4 }, -- o "+$" que soma em cima da cabeça
+	Sum = { Hold = 1.3, Fade = 0.3, W = 190, H = 48, Up = 5.2 }, -- o "+$" que soma em cima da cabeça (e da coroa de quem mais bateu no carro-forte)
 }
 
 -- O carro-forte (Shared/ArmoredRules, Game/Armored, StarterPlayerScripts/ArmoredTruck): a cada Every segundos ele sai do portão das NOVAS ZONAS,
@@ -643,7 +643,7 @@ Config.Armored = {
 	-- o caminho: sai pelo meio do portão, vem pela mão dele (Z = -Lane), encosta na baia da praça e volta pela outra mão, dando a volta com raio Turn
 	Path = { Gate = 1054, Clear = 1030, Merge = 990, Lane = 5, Mouth = 75, Bay = 50, BayZ = 8, Park = 35.5, Turn = 6.5 },
 	Speed = { Gate = 7, GateLong = 40, Road = 20, Turn = 10, Home = 32, Up = 10, Down = 14, Crawl = 2.5, Push = 8 },
-	-- gente na frente (até Long do para-choque, Half para cada lado): ele freia e buzina; depois de Patience, segue devagar e a tela de cada um
+	-- gente na frente (Half para cada lado): ele freia a tempo, anda quase parado a Long dela e buzina; depois de Patience, segue devagar e a tela de cada um
 	-- põe o próprio boneco de lado (Slide studs/s). Nunca derruba nem machuca
 	Ahead = { Long = 8, Half = 4.4, Patience = 3, Slide = 26 },
 	Stay = 70, Cash = 9, -- a pausa do pastel; e, estourado, quanto ainda fica antes de ir embora mancando
