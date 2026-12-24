@@ -617,6 +617,21 @@ Config.Police = {
 	-- (Colors, na ordem do atributo Color 1 e 2); Light = alcance (studs) da luz da cor acesa, só com "gráficos bons"
 	Post = { Flash = 0.5, Colors = { { 255, 40, 40 }, { 40, 90, 255 } }, Light = 6 },
 }
+
+-- A chuva de notas (Shared/NoteRules, Game/NoteRain, StarterPlayerScripts/NoteRain): notas no chão que só o dono vê e pega. Quem chama diz onde
+-- caem e quanto vale cada uma; o servidor paga pela posição, uma vez cada, como nas notas do começo (de onde vem a cara delas: Config.Start.Look)
+Config.NoteRain = {
+	Seconds = 20, -- quanto tempo ficam no chão, se quem chama não disser
+	Most = 20, Drops = 6, -- notas por chuva; e chuvas abertas ao mesmo tempo para a mesma pessoa
+	Reach = 5.5, Slack = 3.5, High = 14, -- a tela pega a até tanto do corpo; o servidor aceita mais Slack (a rede atrasa); acima de High do chão, não
+	Check = 0.15, Jump = 40, Wait = 1.5, -- de quanto em quanto tempo o servidor confere; mais longe que Jump é pulo de lugar; sem a confirmação, a nota volta
+	Wave = 0.045, Flight = 0.8, Arc = 9, Fall = 1.7, Height = 34, Sway = 2.2, -- saem uma a cada Wave: do lugar que estourou, num arco; ou caem do céu balançando
+	Bounce = { Time = 0.45, High = 1.3 }, -- o pulinho ao bater no chão
+	Hurry = 4, -- nos últimos segundos elas piscam de tamanho: está acabando
+	Gap = 3.2, -- distância de uma nota à outra
+	Gold = { Bill = { 255, 196, 40 }, Glow = { 255, 170, 30 }, Scale = 1.25 }, -- as douradas (prêmio a mais)
+	Sum = { Hold = 1.3, Fade = 0.3, W = 190, H = 48, Up = 4.4 }, -- o "+$" que soma em cima da cabeça
+}
 -- Visual dos seguranças (Task 23): personagem R15 do Roblox (Players:CreateHumanoidModelFromDescription) com as
 -- cores do corpo do HumanoidDescription e peças de uniforme soldadas (sem colisão, sem massa). Cores em { R, G, B }.
 -- Um modelo ReplicatedStorage > Models3D > <Kind> (com HumanoidRootPart) ainda troca o corpo inteiro.

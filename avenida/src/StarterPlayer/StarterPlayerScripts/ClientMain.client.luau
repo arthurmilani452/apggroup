@@ -216,6 +216,14 @@ if not startLoaded then
 		return false
 	end }
 end
+-- a chuva de notas dos eventos (o carro-forte): se falhar ao carregar, o servidor paga do mesmo jeito quem passa por elas
+local rainLoaded, NoteRain = pcall(function()
+	return require(script.Parent:WaitForChild("NoteRain"))
+end)
+if not rainLoaded then
+	warn("[ClientMain] NoteRain falhou ao carregar:", NoteRain)
+	NoteRain = { Start = function() end }
+end
 local BaseNear = require(script.Parent:WaitForChild("BaseNear"))
 local DoorFX = require(script.Parent:WaitForChild("DoorFX"))
 -- Som de fundo de cada lugar (Task 23): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ele (em silêncio)
@@ -789,6 +797,7 @@ for name, start in
 		end,
 		RankingBoards = RankingBoards.Start,
 		StartTrail = StartTrail.Start,
+		NoteRain = NoteRain.Start,
 	}
 do
 	task.spawn(function()
