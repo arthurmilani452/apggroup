@@ -48966,6 +48966,7 @@ local NEEDED = {
 local WARM = { "kit_estouro", "kit_i_estrela", "toy_foto", "toy_pino", "toy_rua", "toy_corrente", "toy_etiqueta", "toy_cartela", "toy_parafuso", "toy_sombra", "toy_rabisco", "toy_barra", "toy_barra_aro", "toy_barra_vidro", "toy_geleia", "toy_setas", "toy_medalha", "toy_bussola", "toy_seta", "toy_botao", "toy_anel", "toy_miolo", "toy_mao", "toy_janela_1", "toy_janela_2", "toy_janela_3", "toy_janela_4", "toy_janela_5" }
 local LIP = Config.UI.Motion.Lip
 local MIN_RADIUS = 8 -- canto menor que isto é tracinho de enfeite, não cartão
+local MAX_RADIUS = 60 -- maior que isto é disco ou pílula (o canto 999), não cartão; e a moldura nunca cresce mais que a deste canto
 local TRIES, RETRY = 4, 6 -- quantas vezes tenta baixar as imagens, e de quantos em quantos segundos
 
 Skin.On = false
@@ -49061,7 +49062,8 @@ local function dress(target: GuiObject, options: Options)
 			break
 		end
 	end
-	local scale = radiusOf(target) / kind.Radius
+	local radius = math.min(radiusOf(target), MAX_RADIUS)
+	local scale = radius / kind.Radius
 	local look: any = { Target = target, Stroke = stroke, Alpha = target.BackgroundTransparency, Home = {} }
 	local button = options.Button == true and kind.Body ~= nil
 	local tall = if button then 1 - LIP else 1
@@ -49082,8 +49084,8 @@ local function dress(target: GuiObject, options: Options)
 		light.ScaleType = Enum.ScaleType.Slice
 		light.SliceCenter = Rect.new(26, 23, 190, 25)
 		light.SliceScale = h / 48
-		light.Position = UDim2.fromOffset(radiusOf(target) * 0.7, math.max(3, tallPx * 0.07))
-		light.Size = UDim2.new(1, -radiusOf(target) * 1.4, 0, h)
+		light.Position = UDim2.fromOffset(radius * 0.7, math.max(3, tallPx * 0.07))
+		light.Size = UDim2.new(1, -radius * 1.4, 0, h)
 		light.ZIndex = 0
 		light.Parent = target
 		look.Light = light
@@ -49136,7 +49138,7 @@ function Skin.IsCard(target: Instance): boolean
 	end
 	local radius, size = radiusOf(target), target.Size
 	local stroke = target:FindFirstChildOfClass("UIStroke")
-	if not stroke or stroke.ApplyStrokeMode ~= Enum.ApplyStrokeMode.Border or radius < MIN_RADIUS then
+	if not stroke or stroke.ApplyStrokeMode ~= Enum.ApplyStrokeMode.Border or radius < MIN_RADIUS or radius > MAX_RADIUS then
 		return false
 	end
 	local function round(axis: UDim): boolean

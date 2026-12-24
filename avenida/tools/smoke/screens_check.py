@@ -194,6 +194,17 @@ do -- o kit: sem as imagens fica o desenho antigo inteiro; quando elas chegam, o
 	local rim = early:FindFirstChildOfClass("UIStroke")
 	kit.plain = early.BackgroundTransparency == 0 and rim.Transparency == 0 and not early:FindFirstChild("SkinRing")
 	Skin.Enable()
+	-- toda moldura que aparecer na tela ou no mundo daqui em diante: quanto ela passa do objeto dela (o disco do marco já ganhou uma de 666 px)
+	kit.giants = {}
+	local function measure(label)
+		if label:IsA("ImageLabel") and string.sub(label.Name, 1, 4) == "Skin" and label.Name ~= "SkinLight" then
+			local grow = math.max(label.Size.X.Offset, label.Size.Y.Offset)
+			kit.widest = math.max(kit.widest or 0, grow)
+			if grow > 60 then table.insert(kit.giants, label.Parent:GetFullName() .. " " .. math.floor(grow)) end
+		end
+	end
+	playerGui.DescendantAdded:Connect(measure)
+	Workspace.DescendantAdded:Connect(measure)
 	local ring, fillImage, foot = early:FindFirstChild("SkinRing"), early:FindFirstChild("SkinFill"), early:FindFirstChild("SkinFoot")
 	kit.dressed = ring ~= nil and fillImage ~= nil and foot ~= nil and early.BackgroundTransparency == 1 and rim.Transparency == 1
 	early.BackgroundColor3, rim.Color = UIKit.Colors.Red, UIKit.Colors.Gold
@@ -624,6 +635,8 @@ local ok, err = pcall(function()
 	r.routeCard = frame.Visible and frame.Title.Text
 	r.routeMeters = tonumber((string.gsub(frame.Meters.Text, " m", "")))
 	r.routeArrows, r.routePin = arrows(), pin() ~= nil and pin().Enabled and pin().Adornee.Parent.Parent.Name
+	local face = pin() and pin():FindFirstChild("Face")
+	r.pinDisc = face ~= nil and face.BackgroundTransparency == 0 and face:FindFirstChildOfClass("UIStroke").Transparency == 0 and not face:FindFirstChild("SkinRing")
 	r.routeNeedle = frame.Dish.Dial.Rotation
 	-- as setas ficam na rua: nenhuma dentro de um prédio
 	r.routeInside = 0
@@ -1413,6 +1426,9 @@ def check(result):
     kit = get("kit") or {}
     row(kit.get("plain") is True and kit.get("dressed") is True, "sem as imagens do kit fica o desenho antigo; quando elas chegam, o que já estava na tela é vestido")
     row(kit.get("follows") is True and kit.get("fades") is True, "a cor do fundo e do contorno pinta as imagens do kit, e a transparência também")
+    giants = kit.get("giants") or []
+    row(0 < (kit.get("widest") or 0) <= 60 and not giants, f"nenhuma moldura do kit cresce demais (a maior passa {kit.get('widest')} px; gigantes: {giants[:4]})")
+    row(get("pinDisc") is True, "o marco em cima do alvo continua um disco pequeno, sem moldura de cartão")
     row(get("museumKit") is True, "a tela do Museu usa o mesmo kit")
     row((get("kitLeft") or 999) < (get("kitHeld") or 0) and (get("kitLeft") or 999) < 60, f"tela destruída sai da lista do kit ({get('kitHeld')} para {get('kitLeft')})")
     row(get("burst") is True, "o letreiro do ASSALTO! tem o estouro de quadrinho atrás e some inteiro")
