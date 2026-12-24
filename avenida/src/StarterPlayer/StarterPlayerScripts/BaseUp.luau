@@ -227,7 +227,7 @@ end
 
 local function impact(show: Show, rig: Rig)
 	local at, size, row = rig.frame.Position, rig.size, show.row
-	FX.Template("MelhoriaBase", rig.frame, 3)
+	local yours = FX.Template("MelhoriaBase", rig.frame, 3) -- o efeito do dono, se houver, entra no lugar da poeira, do anel e das notas
 	SceneKit.Flash(at + Vector3.yAxis * (size.Y * 0.5 + 2), B.Light, math.max(size.X, size.Z) + 14)
 	local pitch = if show.kind == "House" then 0.78 elseif show.kind == "Fence" then 0.9 else 1.05
 	FX.Sound("Boing", at, 0.55, pitch)
@@ -243,6 +243,9 @@ local function impact(show: Show, rig: Rig)
 	local root = PanelKit.RootPart()
 	local far = if root then (root.Position - at).Magnitude else math.huge
 	Juice.Shake(B.Quake * math.clamp(1.3 - far / 90, 0, 1), 0.35)
+	if yours then
+		return
+	end
 	for i = 1, row.Puffs + 3 do -- a poeira sai pela beirada, para fora
 		local a = (i + random:NextNumber(-0.3, 0.3)) / (row.Puffs + 3) * 2 * math.pi
 		local side = Vector3.new(math.cos(a), 0, math.sin(a))

@@ -76,6 +76,37 @@ O golpe acerta na hora do clique. Por isso, deixe a batida bem no começo (até 
 |---|---|---|
 | `VipPose` | A pose do VIP: agacha, pula girando, cai num joelho com o braço para o céu e termina de braços cruzados | 3,4 s |
 
+**O boneco vivo**
+
+O jogo toca estas sozinho, e para na hora em que a pessoa anda, bate, sobe no skate ou pega o malote.
+
+| Nome | O que mostra | Duração |
+|---|---|---|
+| `CountCash` | Parado: conta o maço de notas que está na mão esquerda. **Repete** | 0,9 s |
+| `CoinFlip` | Parado: joga a moeda para cima com a mão direita e pega. A moeda sai da mão em 0,34 s e volta em 1,14 s | 1,8 s |
+| `LookAround` | Parado: olha para um lado e depois para o outro, com a mão na testa, procurando a polícia | 2,8 s |
+| `TipToe` | Dentro da loja, antes do alarme: anda na ponta dos pés, curvado. **Repete**; vai mais rápido se a pessoa anda mais rápido | 1 s |
+| `Winded` | Acabou o fôlego: mãos no joelho, o corpo subindo e descendo. **Repete** | 1 s |
+| `RollLand` | Caiu de muito alto: dá uma cambalhota para a frente e sai de pé | 0,74 s |
+
+**O povo no alarme**
+
+| Nome | O que mostra | Duração |
+|---|---|---|
+| `HandsUp` | O atendente atrás do balcão: mãos para o alto, tremendo inteiro. **Repete** | 0,44 s |
+| `Panic` | O pedestre fugindo: braços para cima, balançando. Só da cintura para cima, porque as pernas continuam correndo. **Repete** | 0,5 s |
+
+**A comemoração da entrega**
+
+Quanto mais vale a entrega, maior a festa.
+
+| Nome | O que mostra | Duração |
+|---|---|---|
+| `CheerPunch` | Entrega pequena: pula e dá um soco no ar | 1 s |
+| `CheerRain` | Entrega boa: joga as notas para cima e fica embaixo da chuva, de braços abertos | 1,9 s |
+| `KneeSlide` | Entrega grande: o escorregão de joelho de quem fez gol | 1,7 s |
+| `ChineloDance` | Entrega de cinema: a dancinha do chinelo, com o chinelo na mão direita e a outra na cintura | 2,6 s |
+
 Em `SewerDown` e `SewerUp`, para descer ou subir o corpo inteiro, mova a peça **LowerTorso**.
 
 Com a sua animação no `SkateRide`, o corpo não se inclina sozinho nas curvas. Isso só existe na nossa versão.
@@ -132,6 +163,8 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Hit_TacoAluminio` | Batida do taco de alumínio | onde acertou | até 0,5 s |
 | `Hit_Pistola` | Dardo de espuma | onde acertou | até 0,5 s |
 | `Hit_Guard` | Batida do segurança ou do policial | em quem apanhou | até 0,5 s |
+| `MelhoriaBase` | A peça nova da base batendo no chão: poeira, anel de luz e notas | na peça, no chão | até 3 s |
+| `CofreAberto` | O dinheiro pulando do cofre aberto (a porta e a luz são nossas) | na boca do cofre | até 1,7 s |
 | `Caixa_Pancada` | Cada pancada no caixa da loja | onde a ferramenta bate | até 0,5 s |
 | `Caixa_Estouro` | A gaveta (ou a tampa) do caixa abrindo de uma vez | na boca da gaveta | até 1 s |
 | `Caixa_Dinheiro` | As notas entrando no saco | na boca do saco | até 0,5 s |

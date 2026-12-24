@@ -37,7 +37,7 @@ def _clips():
 
 def test_guide_lists_every_animation():
     clips = _clips()
-    assert len(clips) == 21
+    assert len(clips) == 33
     rows = dict(re.findall(r"^\| `(\w+)` \| (.*) \|$", _section(1), re.M))
     assert set(rows) == set(clips)
     config = _read(SHARED, "Config.luau")
@@ -61,7 +61,11 @@ def test_guide_lists_every_scene_and_effect():
     robbery = "".join([_read(SCREEN, "RobStage.luau"), _read(SHARED, "RobItemsBig.luau"), _read(SHARED, "RobItemsSmall.luau")])
     asked = set(re.findall(r'"((?:Caixa|Item|Vidro)_\w+)"', robbery))
     assert asked and {e for e in effects if re.match(r"(Caixa|Item|Vidro)_", e)} == asked
-    for name in [e for e in effects if not e.startswith("Hit_") and e not in asked]:
+    # os das cenas curtas (a base que melhora, o cofre que abre, o povo, a comemoração) também: cada módulo pede o seu pelo nome
+    scenes = "".join(_read(SCREEN, name) for name in sorted(os.listdir(SCREEN)) if name.endswith(".luau") and name != "FX.luau")
+    short = set(re.findall(r'FX\.Template\("(\w+)"', scenes))
+    assert short and short <= set(effects)
+    for name in [e for e in effects if not e.startswith("Hit_") and e not in asked | short]:
         assert f"handlers.{name} = function" in fx, name
     assert {"Smoke", "Slip", "HideShake", "SewerBurst", "SkateTrail"} <= set(effects)
     assert "EmitCount" in GUIDE and f"saem {re.search(r'VFXEmitCount = (\d+)', config).group(1)}" in GUIDE
@@ -104,7 +108,8 @@ def poses(tmp_path_factory):
 
 def test_no_pose_is_buried_or_flying(poses):
     """As poses no boneco padrão: nada enterrado (menos quem está no bueiro), e só quem pula sai do chão."""
-    jumps = ("SewerUp", "HideJump", "HideOut", "SkateOn", "SkateFall", "Escaped", "Slip", "VipPose", "Leap")
+    jumps = ("SewerUp", "HideJump", "HideOut", "SkateOn", "SkateFall", "Escaped", "Slip", "VipPose", "Leap",
+             "RollLand", "CheerPunch", "KneeSlide", "ChineloDance")
     for pose in poses:
         if pose["clip"] in ("SewerDown", "SewerPeek"):
             continue

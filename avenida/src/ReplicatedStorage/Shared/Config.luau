@@ -1467,6 +1467,110 @@ Config.MugShot = {
 	Wall = { { 176, 196, 206 }, { 128, 152, 170 } },
 }
 
+-- A câmera de segurança (StarterPlayerScripts/VaultCam; as contas no Shared/VaultCamRules). Abriram o cofre da pessoa: uma TV velha com palha de aço na
+-- antena aparece no canto direito por Life s e mostra o ladrão (o boneco de verdade dele) enchendo os braços, reparando na câmera e dando
+-- tchauzinho. Near = a pessoa já está a menos de tantos studs do cofre: ela vê ao vivo, sem TV; Every = segundos entre duas vezes.
+-- On = quanto o chuvisco leva para virar imagem; Off = a imagem encolhendo até o pontinho; Speck = os riscos do chuvisco (quantos e a cada quanto
+-- tempo mudam); W, H, Screen e Y na medida de 1280 x 720 (Y = abaixo da linha do relógio das lojas); Eye e Look = onde a câmera fica, com o cofre
+-- no zero e a frente dele em +Z; Stand = onde o ladrão fica; Clip = o que ele faz (as convenções do BodyClips), e Still = o quadro do "menos movimento".
+-- Open = para quem rouba: a porta do cofre abre Turn graus em Time s, a luz bate no rosto e ela fecha sozinha em Life s.
+Config.VaultCam = {
+	Life = 3.2, Near = 20, Every = 6, On = 0.4, Off = 0.22, DisplayOrder = 18, W = 306, H = 206, Y = 104, Margin = 14, Screen = { 14, 14, 226, 158 },
+	Speck = { Count = 26, Every = 0.07 }, Lens = 50, Eye = { -3.7, 6.9, -4.6 }, Look = { 0.1, 4, 3.1 }, Stand = { 0.1, 3.1 }, Still = 2.35, Date = "01/01/2000 00:0", -- o relógio que ninguém nunca acertou
+	Case = { 122, 74, 46 }, CaseDark = { 84, 48, 32 }, Panel = { 206, 198, 180 }, Tape = { 246, 238, 206 }, Ink = { 44, 34, 52 }, Rec = { 255, 59, 48 }, Tint = { 196, 236, 208 },
+	Wall = { 196, 184, 162 }, Floor = { 120, 96, 78 }, Rug = { 176, 58, 52 }, Glow = { 255, 214, 110 }, Cash = { 74, 200, 96 },
+	Clip = {
+		Length = 3.2, Priority = 3, In = 0, Out = 0,
+		Keys = {
+			{ T = 0, Pose = {
+				Waist = { -22, 0, 0 }, Neck = { -6, 0, 0 }, RightShoulder = { 78, 0, -6 }, RightElbow = { 12, 0, 0 }, LeftShoulder = { 30, 0, -4 }, LeftElbow = { 74, 0, 0 },
+				RightHip = { 4, 0, 6 }, LeftHip = { 4, 0, -6 }, Root = { 0, 0, 0, 0, 0, 0 },
+			} },
+			{ T = 0.32, Ease = "InOut", Pose = { Waist = { -26, -16, 0 }, Neck = { -4, 10, 0 }, RightShoulder = { 30, 0, 4 }, RightElbow = { 86, 0, 0 }, LeftShoulder = { 82, 0, 6 }, LeftElbow = { 8, 0, 0 } } },
+			{ T = 0.64, Ease = "InOut", Pose = { Waist = { -28, 16, 0 }, Neck = { -4, -10, 0 }, RightShoulder = { 84, 0, -6 }, RightElbow = { 8, 0, 0 }, LeftShoulder = { 30, 0, -4 }, LeftElbow = { 86, 0, 0 } } },
+			{ T = 0.96, Ease = "InOut", Pose = { Waist = { -26, -16, 0 }, Neck = { -4, 10, 0 }, RightShoulder = { 30, 0, 4 }, RightElbow = { 92, 0, 0 }, LeftShoulder = { 82, 0, 6 }, LeftElbow = { 8, 0, 0 } } },
+			{ T = 1.28, Ease = "InOut", Pose = { Waist = { -14, 0, 0 }, Neck = { -2, 0, 0 }, RightShoulder = { 44, 0, -8 }, RightElbow = { 96, 0, 0 }, LeftShoulder = { 44, 0, 8 }, LeftElbow = { 96, 0, 0 } } },
+			-- reparou: para, levanta a cabeça para a lente
+			{ T = 1.5, Ease = "Out", Pose = { Waist = { 4, 6, 0 }, Neck = { 12, 26, 0 }, RightShoulder = { 40, 0, -8 }, RightElbow = { 100, 0, 0 }, LeftShoulder = { 44, 0, 8 }, LeftElbow = { 98, 0, 0 } } },
+			{ T = 1.9, Ease = "Linear", Pose = { Waist = { 5, 7, 0 }, Neck = { 13, 27, 0 }, RightShoulder = { 40, 0, -8 }, RightElbow = { 100, 0, 0 }, LeftShoulder = { 44, 0, 8 }, LeftElbow = { 98, 0, 0 } } },
+			-- e dá tchauzinho
+			{ T = 2.1, Ease = "Out", Pose = { Waist = { 4, 14, 4 }, Neck = { 12, 22, -10 }, RightShoulder = { 158, 0, 34 }, RightElbow = { 24, 0, 0 }, LeftShoulder = { 46, 0, 8 }, LeftElbow = { 100, 0, 0 } } },
+			{ T = 2.32, Ease = "InOut", Pose = { Waist = { 4, 14, 4 }, Neck = { 12, 22, -10 }, RightShoulder = { 160, 0, 4 }, RightElbow = { 20, 0, 0 }, LeftShoulder = { 46, 0, 8 }, LeftElbow = { 100, 0, 0 } } },
+			{ T = 2.54, Ease = "InOut", Pose = { Waist = { 4, 14, 4 }, Neck = { 12, 22, -10 }, RightShoulder = { 158, 0, 36 }, RightElbow = { 24, 0, 0 }, LeftShoulder = { 46, 0, 8 }, LeftElbow = { 100, 0, 0 } } },
+			{ T = 2.76, Ease = "InOut", Pose = { Waist = { 4, 14, 4 }, Neck = { 12, 22, -10 }, RightShoulder = { 160, 0, 4 }, RightElbow = { 20, 0, 0 }, LeftShoulder = { 46, 0, 8 }, LeftElbow = { 100, 0, 0 } } },
+			{ T = 2.98, Ease = "InOut", Pose = { Waist = { 4, 14, 4 }, Neck = { 12, 22, -10 }, RightShoulder = { 158, 0, 34 }, RightElbow = { 24, 0, 0 }, LeftShoulder = { 46, 0, 8 }, LeftElbow = { 100, 0, 0 } } },
+			{ T = 3.2, Ease = "InOut", Pose = {
+				Waist = { 4, 14, 4 }, Neck = { 12, 22, -10 }, RightShoulder = { 160, 0, 6 }, RightElbow = { 20, 0, 0 }, LeftShoulder = { 46, 0, 8 }, LeftElbow = { 100, 0, 0 },
+				RightHip = { 4, 0, 6 }, LeftHip = { 4, 0, -6 }, Root = { 0, 0, 0, 0, 0, 0 },
+			} },
+		},
+	},
+	Open = { Turn = 112, Time = 0.3, Life = 1.7, Grab = 1.1, Light = { Color = { 255, 212, 110 }, Brightness = 7, Range = 18, Angle = 110 }, Notes = 7 },
+}
+
+-- O povo reage ao alarme (StarterPlayerScripts/Crowd, contas no Shared/CrowdRules): só na tela de quem está a até Near studs da porta da loja, com os
+-- bonecos que já existem, e tudo some. Nada disto cobra, paga ou segura ninguém.
+--   Clerk   o atendente pula atrás do balcão de mãos para o alto, tremendo (clipe HandsUp), fica Time segundos e se abaixa. O balcão das lojas grandes é
+--           alto: ele sobe em engradados (Crate) até aparecer Show studs dele. Fica a Beside studs do caixa, Gap studs atrás do balcão. Espera a cena de
+--           quem está roubando acabar (no máximo Wait segundos). Na Pastelaria não aparece ninguém novo: o pasteleiro de sempre é que corre de braço
+--           para cima, depois da cena
+--   Walker  o pedestre que foge corre de braço para cima (clipe Panic, por cima da corrida dele)
+--   Dog     o cachorro de quem passeia pula latindo
+--   Say     o balão de fala: um de cada vez, Every segundos entre dois. Quem está fugindo da polícia não vê nenhum
+Config.Crowd = {
+	Near = 110,
+	Every = 9, -- a mesma loja não faz tudo de novo antes disto
+	Wait = 9,
+	Clerk = { Time = 5.2, Rise = 0.3, Drop = 0.28, Over = 0.16, Show = 3, Gap = 1.5, Beside = 1.6, Edge = 0.9, Box = { 2.2, 4.6, 1.8 } },
+	Crate = { H = 1.7, W = 2.6, D = 2.1, Colors = { { 214, 58, 48 }, { 250, 190, 50 } }, Bottle = { 92, 60, 40 } },
+	Walker = { Time = 9, Tick = 0.12 },
+	Dog = { Time = 5, Near = 90, Jump = 1.1, Rate = 2.6 },
+	Say = { Time = 2.6, Every = 1.1, W = 250, H = 84, Text = 24, Rise = 1.1, MaxDistance = 100 },
+	Clerks = 6, -- quantas falas de cada um (Strings: CROWD_CLERK_1..6, CROWD_WALK_1..4, CROWD_DOG)
+	Walkers = 4,
+}
+
+-- O boneco vivo (StarterPlayerScripts/LiveBody; quem decide o que ele faz é o Shared/LiveRules): parado After segundos, conta notas, joga moeda ou olha para os
+-- lados (Acts = quanto dura cada uma; 0 = o clipe inteiro), e de novo a cada Gap segundos. Dentro da loja, antes do alarme, anda na ponta dos pés. Com
+-- o fôlego abaixo de Winded.Low (parte do total), mãos no joelho até passar de Winded.High. Caiu Roll.Fall studs ou mais: cambalhota. Para na hora
+-- com malote, golpe, skate, esteira, esconderijo ou nocaute, e nada disto roda com "menos movimento". Near = até onde vale para os outros
+-- jogadores (gráficos baixos: só o da própria pessoa); Move = acima desta velocidade (studs/s) ele está andando; Treadmill = perto assim da
+-- esteira ele está treinando.
+Config.LiveBody = {
+	Tick = 0.1, Near = 70, Move = 1.5, Treadmill = 8,
+	After = 7, ShopAfter = 1.8, Gap = { 6, 12 },
+	Acts = { CountCash = 4.5, CoinFlip = 1.8, LookAround = 2.8 },
+	TipToe = { Stride = 9, Slowest = 0.9, Fastest = 2.4, Step = 0.3 }, -- studs por volta do clipe; a velocidade dele anda de Step em Step
+	Winded = { Low = 0.3, High = 0.55 },
+	Roll = { Fall = 22, Falling = 12, Landed = 4, Time = 0.74 },
+	Wad = { Size = { 0.95, 0.36, 0.5 }, Bill = { 0.95, 0.05, 0.5 }, Color = { 70, 201, 107 }, Band = { 250, 236, 190 } },
+	Coin = { Size = 0.62, Thick = 0.12, Color = { 255, 200, 61 }, Out = 0.34, Back = 1.14, High = 3.4, Spin = 5 },
+}
+
+-- A comemoração da entrega (StarterPlayerScripts/Cheer; a escolha no Shared/CheerRules): quanto mais dinheiro, maior a festa; item raro sobe junto (Rarity).
+-- From = a partir de quanto dinheiro; Stand = só com a pessoa parada (espera Settle segundos; se ela não para, vai o soco no ar); Notes = notas voando.
+-- Quem anda corta a que é parada. Não tira a câmera nem o controle, e não toca com menos movimento, nocaute, skate ou alguém atrás.
+Config.Cheer = {
+	Settle = 1.4, Leave = 0.35,
+	Tiers = {
+		{ Clip = "CheerPunch", From = 0, Notes = 5, At = 0.2 },
+		{ Clip = "CheerRain", From = 250, Notes = 26, At = 0.18, Stand = true },
+		{ Clip = "KneeSlide", From = 2500, Notes = 16, At = 0.24 },
+		{ Clip = "ChineloDance", From = 20000, Notes = 30, At = 1.6, Stand = true, Prop = "Chinelo" },
+	},
+	Rarity = { Raro = 2, Epico = 3, Lendario = 4 },
+	Sandal = { Size = { 0.5, 0.16, 1.2 }, Color = { 52, 120, 230 }, Strap = { 250, 250, 250 }, Speed = { 0, 30, 9 }, Spin = { 9, 3, 0 }, Life = 1.6 },
+	Others = 7, -- a comemoração dos outros: o soco no ar de quem está a até tantos studs do dinheiro caindo
+}
+
+-- O nome da zona na primeira vez que a pessoa entra nela (StarterPlayerScripts/ZoneTitle): In + Hold + Out segundos, sem travar nada. Só com a pessoa em paz
+-- (senão espera a próxima vez); Tip = a linha da planta que as lojas de lá dão.
+Config.ZoneTitle = {
+	Check = 0.4, In = 0.22, Hold = 1.5, Out = 0.3, Y = 0.27, W = 760, DisplayOrder = 21,
+	Name = 92, Joke = 30, Tip = 24, Tilt = -3, Paper = { 246, 238, 206 }, Ink = { 44, 34, 52 },
+	Colors = { { 120, 214, 98 }, { 74, 208, 236 }, { 255, 176, 70 }, { 238, 96, 214 }, { 255, 214, 84 } },
+}
+
 -- A cena de abertura (StarterPlayerScripts/Opening; as contas no Shared/OpeningRules): a fuga da polícia que passa uma vez, para quem entra
 -- pela primeira vez (Tutorial = 0). Rouba a joalheria, foge pela avenida, some no bueiro, sai na frente da própria base e a câmera desce até
 -- virar a do jogo, sem corte e sem JOGAR. Tudo só na tela dele, no mapa de verdade.
@@ -1633,6 +1737,9 @@ Config.Animations = {
 	HideJump = "", HideOut = "", SewerDown = "", SewerUp = "", Escaped = "",
 	Leap = "", SewerPeek = "", -- a cena de abertura: o salto por cima da câmera e a espiada com a tampa do bueiro na cabeça
 	VipPose = "", -- a pose de quem tem o passe VIP
+	-- as cenas curtas: o povo no alarme, o boneco parado (e na ponta dos pés, sem fôlego, caindo de alto) e as comemorações da entrega
+	HandsUp = "", Panic = "", CountCash = "", CoinFlip = "", LookAround = "", TipToe = "", Winded = "", RollLand = "",
+	CheerPunch = "", CheerRain = "", KneeSlide = "", ChineloDance = "",
 	-- Seguranças (Task 23): as animações R15 padrão do próprio Roblox (do Roblox, públicas: tocam em qualquer jogo).
 	-- São as do script Animate que o Players:CreateHumanoidModelFromDescription põe no boneco R15 (idle.Animation1,
 	-- walk.WalkAnim, run.RunAnim), conferidas num servidor de verdade pelo avenida/tools/smoke/guards_check.py.

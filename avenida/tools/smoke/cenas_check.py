@@ -34,8 +34,8 @@ def client_source(name):
     text = screens_check.client_source(name)
     if name == "ZoneLight":  # a zona é a que o teste disser
         text = "return { Start = function() end, Current = function() return _G.Tela.Zone end }"
-    if name == "Pedestrians":
-        text = "return _G.Tela.Pedestrians"
+    if name in ("Pedestrians", "Critters"):
+        text = f"return _G.Tela.{name}"
     return text
 
 
@@ -46,13 +46,12 @@ def wanted(name):
 def build():
     game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in GAME]
     names = [n for n in MODULES if os.path.exists(os.path.join(screens_check.CLIENT, n + ".luau"))]
-    if "Pedestrians" not in names:
-        names.append("Pedestrians")
+    names += [n for n in ("Pedestrians", "Critters") if n not in names]
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),
         "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in names]),
-        museum_check.HEAD, WORLD, DUMP, *(text for name, text in PARTS if wanted(name)), "return HttpService:JSONEncode(out)",
+        museum_check.HEAD, WORLD, PLOT, DUMP, *(text for name, text in PARTS if wanted(name)), "return HttpService:JSONEncode(out)",
     ])
 
 
@@ -117,6 +116,7 @@ _G.Tela = {
 	Buy = { InvokeServer = function(_, kind, id) return bought(kind, id) end },
 	Zone = 0,
 	Pedestrians = { Each = function() end },
+	Critters = { Pets = function() end },
 }
 local slowest = 0
 RealRun.Heartbeat:Connect(function(dt)
@@ -206,6 +206,15 @@ for name, size in PROPS do
 	p.Name, p.Size, p.Anchored, p.Parent = "Modelo_" .. name, Vector3.new(size[1], size[2], size[3]), true, model
 	model.Name, model.PrimaryPart, model.Parent = name, p, models3D
 end
+do -- o cofre com a porta separada, com os nomes das peças do modelo do Blender (ela abre nas cenas)
+	local safe = models3D.Cofre
+	safe:ClearAllChildren()
+	for name, at in { Body_3C3E48_Metal = { 3.2, 2.7, 2.3, 0, 0.15, -0.1 }, Feet_24262C = { 3, 2.5, 2.2, 0, -0.245, 0.065 }, Door_545866_Metal = { 2.3, 2.1, 0.16, 0, 0.15, 1.04 }, Bolt_FFC83D = { 2, 1.8, 0.08, 0, 0.15, 1.115 }, Wheel_CDD4DE_Metal = { 0.8, 0.8, 0.2, 0.65, 0.05, 1.228 } } do
+		local p = Instance.new("Part")
+		p.Name, p.Size, p.CFrame, p.Anchored, p.Parent = name, Vector3.new(at[1], at[2], at[3]), CFrame.new(at[4], at[5], at[6]), true, safe
+	end
+	safe.PrimaryPart = safe.Body_3C3E48_Metal
+end
 local function shot(name, gui) out.shots[name] = { w = view.X, h = view.Y, lang = Locale.Language(), tree = round(dump(gui)) } end
 local SIZES = { { "pc", 1920, 1080 }, { "janela", 1280, 720 }, { "tablet", 1024, 768 }, { "celular", 844, 390 }, { "celular_pequeno", 667, 375 }, { "celular_em_pe", 390, 844 } }
 -- cada texto visível: o tamanho da letra que cabe na caixa, em pixels de referência (o TextScaled do Roblox não dá para ler no servidor)
@@ -222,11 +231,12 @@ local function letters(gui)
 end
 """
 
-BASEUP = r"""
-part("base", function(o)
+PLOT = r"""
+-- um terreno de verdade (PlotBuilder), com a base dos dados
+local function newPlot(data)
 	local Builder = require(GameFolder.PlotBuilder)
-	local BaseUp = require(Client.BaseUp)
-	local B = Config.BaseUp
+	local before = Workspace:FindFirstChild("Plots")
+	if before then before:Destroy() end
 	local plots = Instance.new("Folder")
 	plots.Name, plots.Parent = "Plots", Workspace
 	local plot = Instance.new("Model")
@@ -239,7 +249,6 @@ part("base", function(o)
 		a.Name, a.CFrame, a.Parent = name, CFrame.new(at[1], at[2], at[3]), anchors
 	end
 	plot.Parent = plots
-	local data = { House = 1, Fence = 0, Farm = 1, Pistons = { Madeira = 1 }, Treadmill = { Tier = 1, Level = 0, Bar = 0 } }
 	local function rebuild()
 		local built = Builder.Build(plot, 1, data)
 		local old = plot:FindFirstChild("Built")
@@ -247,6 +256,16 @@ part("base", function(o)
 		built.Parent = plot
 	end
 	rebuild()
+	return plot, anchors, rebuild
+end
+"""
+
+BASEUP = r"""
+part("base", function(o)
+	local BaseUp = require(Client.BaseUp)
+	local B = Config.BaseUp
+	local data = { House = 1, Fence = 0, Farm = 1, Pistons = { Madeira = 1 }, Treadmill = { Tier = 1, Level = 0, Bar = 0 } }
+	local plot, anchors, rebuild = newPlot(data)
 	Scenes.Start()
 	task.wait(0.2)
 	o.hooked = PanelKit.OnBuy ~= nil
@@ -455,7 +474,255 @@ part("foto", function(o)
 end)
 """
 
-PARTS = [("base", BASEUP), ("foto", MUG)]
+VAULT = r"""
+part("cofre", function(o)
+	local VaultCam = require(Client.VaultCam)
+	local V = Config.VaultCam
+	local plot, anchors = newPlot({ House = 2, Fence = 1, Farm = 2, Pistons = { Madeira = 1 }, Treadmill = { Tier = 1, Level = 0, Bar = 0 } })
+	local plotIndex = 1
+	local function tv() return playerGui:FindFirstChild("SceneVaultCam") end
+	-- longe do cofre: a TV aparece com o boneco do ladrão, some sozinha
+	local home = me.HumanoidRootPart.CFrame
+	me:PivotTo(CFrame.new(anchors.Position + Vector3.new(160, 4, 90)))
+	local function robbed(seconds, watch)
+		local row, t0 = { seen = 0 }, os.clock()
+		Scenes.On("VaultRobbed", { thief = 2, plot = plotIndex })
+		while os.clock() - t0 < seconds do
+			local gui = tv()
+			if gui then
+				row.first, row.last, row.seen = row.first or os.clock() - t0, os.clock() - t0, row.seen + 1
+				if watch then watch(gui, os.clock() - t0, row) end
+			end
+			task.wait()
+		end
+		row.left = tv() ~= nil
+		return row
+	end
+	o.far = robbed(3.7, function(gui, t, row)
+		local statue = gui:FindFirstChild("Statue", true)
+		local head = statue and statue:FindFirstChild("Head")
+		if t > 0.9 and not row.grab then row.grab, row.rec, row.tape = true, gui:FindFirstChild("Rec", true).Text, gui:FindFirstChild("Tape", true):FindFirstChild("Text").Text end
+		if t > 2.2 and t < 2.9 and head then
+			local camera = gui:FindFirstChild("Scene", true)
+			row.eye = math.max(row.eye or -1, head.CFrame.LookVector:Dot((camera.CurrentCamera.CFrame.Position - head.Position).Unit))
+			local arm = statue:FindFirstChild("RightHand") or statue:FindFirstChild("Right Arm")
+			row.hand = math.max(row.hand or -99, (arm.CFrame * Vector3.new(0, -arm.Size.Y / 2, 0)).Y - head.Position.Y)
+		end
+	end)
+	o.soon = robbed(0.5) -- em seguida: não repete
+	task.wait(V.Every)
+	player:SetAttribute("Chased", true)
+	o.chased = robbed(0.5)
+	player:SetAttribute("Chased", nil)
+	me:PivotTo(plot.Built.Vault.CFrame * CFrame.new(0, 1, 6))
+	o.near = robbed(0.5)
+	-- as telas, com o ladrão R15 (o próprio boneco do teste)
+	o.fit = {}
+	for _, size in SIZES do
+		view = Vector2.new(size[2], size[3])
+		local gui = Instance.new("ScreenGui")
+		gui.Name, gui.Parent = "SceneVaultCam", playerGui
+		local box, _, frame = VaultCam.Build(gui, me)
+		frame(0.75)
+		if size[1] == "janela" then shot("tv_1", gui) frame(1.8) shot("tv_2", gui) end
+		frame(2.32)
+		shot("tv_" .. size[1], gui)
+		local k = box.Fit.Scale
+		table.insert(o.fit, { size[1], 1 - (V.Margin + V.W * k) / size[2], (box.Position.Y.Offset - 40 * k) / size[3], (box.Position.Y.Offset + V.H * k) / size[3], 26 * k })
+		gui:Destroy()
+	end
+	view = Vector2.new(1280, 720)
+	attributes:SetAttribute("LessMotion", true)
+	local gui = Instance.new("ScreenGui")
+	gui.Parent = playerGui
+	local _, _, frame = VaultCam.Build(gui, thief)
+	frame(0.1)
+	o.still = gui:FindFirstChild("Speck", true) == nil and gui:FindFirstChild("Scene", true) ~= nil
+	gui:Destroy()
+	attributes:SetAttribute("LessMotion", nil)
+	-- quem rouba: a porta abre no mapa, a luz acende e tudo volta ao lugar
+	local built = plot.Built
+	local safe = built:FindFirstChild("Cofre") or built.Safe
+	local door
+	for _, d in safe:GetDescendants() do
+		if d:IsA("BasePart") and string.find(d.Name, "Door") then door = d end
+	end
+	local rest, most, lit = door.CFrame, 0, 0
+	o.model = safe.Name
+	table.clear(sounds)
+	Scenes.On("VaultOpened", { plot = plotIndex })
+	local t0 = os.clock()
+	while os.clock() - t0 < V.Open.Life + 0.4 do
+		most = math.max(most, math.deg(math.acos(math.clamp(rest.LookVector:Dot(door.CFrame.LookVector), -1, 1))), math.deg(math.acos(math.clamp(rest.RightVector:Dot(door.CFrame.RightVector), -1, 1))))
+		for _, d in FX.Folder():GetDescendants() do
+			if d:IsA("SpotLight") then lit = math.max(lit, d.Brightness) end
+		end
+		task.wait()
+	end
+	o.open = { most, lit, (door.CFrame.Position - rest.Position).Magnitude, fxCount("SceneVault"), table.concat(sounds, " ") }
+	o.again = safe:GetAttribute("SceneOpen") == nil
+	me:PivotTo(home)
+end)
+"""
+
+CROWD = r"""
+part("povo", function(o)
+	local Crowd = require(Client.Crowd)
+	local W = Config.Crowd
+	-- os corpos dos pedestres, como o servidor monta: R15 sem Humanoid
+	local bodies = Instance.new("Folder")
+	bodies.Name = "PedestrianBodies"
+	for i = 1, 3 do
+		local m = rig("R15", HOME)
+		m:SetAttribute("HipHeight", m.Humanoid.HipHeight)
+		m:SetAttribute("Outfit", i)
+		m.Humanoid:Destroy()
+		Instance.new("Animator", Instance.new("AnimationController", m))
+		m.Parent = bodies
+	end
+	local old = ReplicatedStorage:FindFirstChild("PedestrianBodies")
+	if old then old:Destroy() end
+	bodies.Parent = ReplicatedStorage
+	local function count(name) local n = 0 for _, d in FX.Folder():GetChildren() do if d.Name == name then n += 1 end end return n end
+	local function clerks() local out = {} for _, d in FX.Folder():GetChildren() do if d.Name == "CrowdClerk" then table.insert(out, d) end end return out end
+	local function bubble() return FX.Folder():FindFirstChild("CrowdSay", true) end
+	-- em toda loja do mapa publicado cabe um atendente atrás do balcão
+	o.shops = {}
+	local all = {}
+	for _, home in { "Shops", "SmallShops" } do
+		for _, shop in Workspace[home]:GetChildren() do
+			if shop:FindFirstChild("Register") then table.insert(all, shop) end
+		end
+	end
+	local before = {}
+	for _, shop in all do
+		local ok = Crowd.Clerk(shop)
+		local model
+		for _, m in clerks() do if not before[m] then model = m before[m] = true end end
+		table.insert(o.shops, { name = shop.Name, ok = ok, model = model, shop = shop })
+	end
+	during(1.1)
+	for _, s in o.shops do
+		local m, shop = s.model, s.shop
+		if m then
+			local root, head, hand = m.HumanoidRootPart, m.Head, m.RightHand
+			local door, counter = shop.FrontDoor.Center.Position, shop.Counter
+			local toDoor = (door - root.Position) * Vector3.new(1, 0, 1)
+			s.over = head.Position.Y - (counter.Position.Y + counter.Size.Y / 2)
+			s.hands = hand.Position.Y - head.Position.Y
+			s.faces = root.CFrame.LookVector:Dot(toDoor.Unit)
+			s.behind = (root.Position - counter.Position):Dot(-toDoor.Unit)
+			local params = OverlapParams.new()
+			params.FilterType = Enum.RaycastFilterType.Include
+			params.FilterDescendantsInstances = { shop }
+			s.inside = 0
+			for _, name in { "UpperTorso", "Head", "LowerTorso" } do s.inside += #Workspace:GetPartsInPart(m[name], params) end
+			local low = m.LeftFoot.Position.Y - m.LeftFoot.Size.Y / 2
+			local floorY = counter.Position.Y - counter.Size.Y / 2
+			s.lift = low - floorY
+		end
+		s.model, s.shop = nil, nil
+	end
+	o.crates = count("Crate")
+	during(W.Clerk.Time - 0.6)
+	o.left = { count("CrowdClerk"), count("Crate"), count("CrowdSpot") }
+
+	-- o alarme de verdade: espera a cena de quem rouba (o corpo preso) acabar
+	local posto = Workspace.Shops:FindFirstChild("Posto")
+	local center = posto.FrontDoor.Center.Position
+	look(CFrame.lookAt(center + Vector3.new(0, 12, -40), center))
+	local dog = { kind = "Cachorro", x = center.X + 6, y = 0, z = center.Z - 6 }
+	local cat = { kind = "Gato", x = center.X - 6, y = 0, z = center.Z - 6 }
+	local walker = { FleeLeft = 30 }
+	_G.Tela.Pedestrians.Each = function(fn) fn(1, walker, {}, true, thief) end
+	_G.Tela.Critters.Pets = function(fn) fn(dog) fn(cat) end
+	me.HumanoidRootPart.Anchored = true
+	local t0, texts = os.clock(), {}
+	local alarm = posto:FindFirstChild("Alarm")
+	task.spawn(Crowd.Alarm, alarm)
+	o.jump, o.catJump, o.arms, o.talks = 0, 0, -99, 0
+	local two = 0
+	while os.clock() - t0 < 10.5 do
+		local t = os.clock() - t0
+		if t > 1.6 and me.HumanoidRootPart.Anchored then
+			o.early = count("CrowdClerk")
+			me.HumanoidRootPart.Anchored = false
+			o.freed = t
+		end
+		if not o.clerkAt and count("CrowdClerk") > 0 then o.clerkAt = t end
+		o.jump, o.catJump = math.max(o.jump, dog.jump or 0), math.max(o.catJump, cat.jump or 0)
+		if t < 4 then o.arms = math.max(o.arms, thief["Right Arm"].Position.Y - thief.Torso.Position.Y) elseif walker.FleeLeft > 0 then walker.FleeLeft = 0 end
+		if t > 5.5 then o.armsAfter = math.max(o.armsAfter or -99, thief["Right Arm"].Position.Y - thief.Torso.Position.Y) end
+		two = math.max(two, count("CrowdSpot"))
+		local gui = bubble()
+		if gui then
+			local text = gui:FindFirstChild("Text", true).Text
+			if not texts[text] then
+				texts[text] = true
+				o.talks += 1
+				if not o.shot and t > 0.4 then
+					o.shot = true
+					local flat = Instance.new("ScreenGui")
+					flat.Name = "CrowdStudy"
+					local copy = gui.Bubble:Clone()
+					copy.Position, copy.UIScale.Scale, copy.Parent = UDim2.fromScale(0.5, 0.5), 1, flat
+					flat.Parent = playerGui
+					view = Vector2.new(480, 270)
+					shot("balao", flat)
+					view = Vector2.new(1280, 720)
+					flat:Destroy()
+				end
+			end
+		end
+		task.wait()
+	end
+	o.two, o.texts = two, {}
+	for text in texts do table.insert(o.texts, text) end
+	o.after = { dog.jump or 0, count("CrowdClerk"), count("Crate"), count("CrowdSpot") }
+	-- de novo em seguida: a loja não repete; longe, nada; fugindo, sem balão; gráficos baixos, sem atendente
+	table.clear(sounds)
+	local function quiet(seconds, fn) fn() local n, spots = 0, 0 during(seconds, function() n, spots = math.max(n, count("CrowdClerk")), math.max(spots, count("CrowdSpot")) end) return { n, spots } end
+	local joalheria = Workspace.Shops.Joalheria
+	o.farAway = quiet(1, function() task.spawn(Crowd.Alarm, joalheria.Alarm) end)
+	look(CFrame.lookAt(joalheria.FrontDoor.Center.Position + Vector3.new(0, 12, -40), joalheria.FrontDoor.Center.Position))
+	me:SetAttribute("Chased", true)
+	o.running = quiet(1.4, function() task.spawn(Crowd.Alarm, joalheria.Alarm) end)
+	me:SetAttribute("Chased", nil)
+	o.repeated = quiet(1, function() task.spawn(Crowd.Alarm, joalheria.Alarm) end)
+	during(5)
+	attributes:SetAttribute("LowGfx", true)
+	o.low = Crowd.Clerk(joalheria)
+	attributes:SetAttribute("LowGfx", nil)
+	attributes:SetAttribute("LessMotion", true)
+	Crowd.Clerk(joalheria)
+	during(0.1)
+	local calm = clerks()[1]
+	o.still = calm and calm.Head.Position.Y - (joalheria.Counter.Position.Y + joalheria.Counter.Size.Y / 2)
+	attributes:SetAttribute("LessMotion", nil)
+	-- a Pastelaria: ninguém novo atrás do balcão; o pasteleiro de sempre levanta os braços
+	local guards = Instance.new("Folder")
+	guards.Name, guards.Parent = "Guards", Workspace
+	local pastelaria = Workspace.Shops.Pastelaria
+	local cook = rig("R15", pastelaria.FrontDoor.Center.Position + Vector3.new(0, 0, 14))
+	cook:SetAttribute("Kind", "Pasteleiro")
+	cook.Parent = guards
+	during(5.5)
+	look(CFrame.lookAt(pastelaria.FrontDoor.Center.Position + Vector3.new(0, 12, -40), pastelaria.FrontDoor.Center.Position))
+	local hip = cook.LeftUpperLeg.CFrame
+	task.spawn(Crowd.Alarm, pastelaria.Alarm)
+	during(1.4)
+	o.cook = { count("CrowdClerk"), cook.RightHand.Position.Y - cook.Head.Position.Y, (cook.LeftUpperLeg.CFrame.Position - hip.Position).Magnitude }
+	guards:Destroy()
+	during(6)
+	o.end_ = { count("CrowdClerk"), count("Crate"), count("CrowdSpot") }
+	me.HumanoidRootPart.Anchored = true
+	me:PivotTo(CFrame.new(HOME + Vector3.new(0, me.HumanoidRootPart.Size.Y / 2 + me.Humanoid.HipHeight, 60)))
+	_G.Tela.Pedestrians.Each = function() end
+	_G.Tela.Critters.Pets = function() end
+end)
+"""
+
+PARTS = [("base", BASEUP), ("foto", MUG), ("cofre", VAULT), ("povo", CROWD)]
 
 
 def check_base(b, row):
@@ -498,7 +765,42 @@ def check_foto(b, row):
     row((b.get("slowest") or 1) < 0.02, f"foto: o quadro mais pesado levou {1000 * (b.get('slowest') or 0):.1f} ms")
 
 
-CHECKS = {"base": check_base, "foto": check_foto}
+def check_cofre(b, row):
+    row(not b.get("err"), f"cofre: monta sem erro {b.get('err') or ''}")
+    x = b.get("far") or {}
+    row(x.get("seen", 0) > 30 and x.get("first", 9) < 0.3 and 2.9 < x.get("last", 0) < 3.5 and not x.get("left"), f"cofre: a TV do dono aparece e some sozinha ({x.get('first')} a {x.get('last')} s)")
+    row(x.get("rec") == "REC" and x.get("tape") == "SUA BASE", f"cofre: REC e a fita ({x.get('rec')} / {x.get('tape')})")
+    row(x.get("eye", 0) > 0.93 and x.get("hand", -9) > 0, f"cofre: ele olha para a câmera e dá tchau (olhar {x.get('eye')}, mão {x.get('hand')})")
+    row(all((b.get(k) or {}).get("seen") == 0 for k in ("soon", "chased", "near")), "cofre: não repete em seguida, nem em perseguição, nem do lado do próprio cofre")
+    bad = [f for f in b.get("fit") or [] if (f[1] < 0.6 and f[0] != "celular_em_pe") or f[1] < 0.5 or f[2] < 0 or f[3] > 0.62]
+    row(len(b.get("fit") or []) == 6 and not bad, f"cofre: no canto direito, longe do meio e do botão de pular {bad or b.get('fit')}")
+    row(b.get("still") is True, "cofre: com menos movimento a imagem fica parada")
+    o = b.get("open") or [0, 0, 9, 9, ""]
+    row(o[0] > 100 and o[1] > 5 and o[2] < 1e-3 and o[3] == 0 and b.get("again") is True, f"cofre: a porta abre {o[0]:.0f} graus, a luz acende ({o[1]:.1f}) e tudo volta ao lugar ({b.get('model')})")
+    row("Gaveta" in (o[4] or ""), f"cofre: som da porta ({o[4]})")
+    row((b.get("slowest") or 1) < 0.02, f"cofre: o quadro mais pesado levou {1000 * (b.get('slowest') or 0):.1f} ms")
+
+
+def check_povo(b, row):
+    row(not b.get("err"), f"povo: monta sem erro {b.get('err') or ''}")
+    shops = b.get("shops") or []
+    bad = [s for s in shops if not s.get("ok") or not 1.4 < s.get("over", -9) < 4 or s.get("hands", -9) < 0.3 or s.get("faces", -1) < 0.9 or s.get("behind", -9) < 1.4 or s.get("inside")]
+    row(len(shops) == 10 and not bad, f"povo: em cada uma das {len(shops)} lojas o atendente aparece atrás do balcão, de mãos para o alto, olhando para a porta {bad}")
+    row(b.get("crates") == 10 and b.get("left") == [0, 0, 0], f"povo: engradados só nas lojas grandes, e tudo some ({b.get('crates')}, {b.get('left')})")
+    row(b.get("early") == 0 and (b.get("clerkAt") or 0) > (b.get("freed") or 9), f"povo: espera a cena do roubo acabar ({b.get('freed')} -> {b.get('clerkAt')})")
+    row(b.get("arms", -9) > 0.8 and (b.get("armsAfter") or 9) < 0.5, f"povo: quem foge corre de braço para cima, e abaixa quando para ({b.get('arms')} / {b.get('armsAfter')})")
+    row(0.6 < b.get("jump", 0) < 1.4 and b.get("catJump") == 0, f"povo: o cachorro pula latindo, o gato não ({b.get('jump')} / {b.get('catJump')})")
+    row(b.get("two") == 1 and b.get("talks", 0) >= 2, f"povo: um balão de cada vez ({b.get('texts')})")
+    row(b.get("after") == [0, 0, 0, 0], f"povo: tudo some ({b.get('after')})")
+    row(b.get("farAway") == [0, 0] and b.get("running", [0, 1])[1] == 0 and b.get("repeated", [9])[0] <= 1, f"povo: longe nada acontece, e quem está fugindo não vê balão ({b.get('farAway')} {b.get('running')} {b.get('repeated')})")
+    row(b.get("low") is False and (b.get("still") or 0) > 1.4, f"povo: gráficos baixos sem atendente; menos movimento, ele já aparece de pé ({b.get('still')})")
+    c = b.get("cook") or [9, -9, 9]
+    row(c[0] == 0 and c[1] > 0 and c[2] < 0.3, f"povo: na Pastelaria ninguém novo; o pasteleiro levanta os braços e as pernas seguem livres ({c})")
+    row(b.get("end_") == [0, 0, 0], f"povo: nada sobra no fim ({b.get('end_')})")
+    row((b.get("slowest") or 1) < 0.02, f"povo: o quadro mais pesado levou {1000 * (b.get('slowest') or 0):.1f} ms")
+
+
+CHECKS = {"base": check_base, "foto": check_foto, "cofre": check_cofre, "povo": check_povo}
 
 
 def check(result):
