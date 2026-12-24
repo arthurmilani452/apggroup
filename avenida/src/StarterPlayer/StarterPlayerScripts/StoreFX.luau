@@ -2,9 +2,10 @@
 	StoreFX (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	O que se compra na LOJA de Robux, na tela de cada um: as danças (com o objeto de cada uma na mão), os rastros de quem corre e a prova, que só
 	a própria pessoa vê. Só enfeite: nada colide, nada pesa e o servidor não muda nada.
-	  StoreFX.Start()              - as danças entram no BodyClips e os rastros passam a seguir o atributo RunTrail dos bonecos
+	  StoreFX.Start()              - os rastros passam a seguir o atributo RunTrail dos bonecos (as danças entram no BodyClips ao carregar)
 	  StoreFX.Dance({ Model, Id }) - dança até andar, pular, sentar, pegar o malote, se esconder ou cair (o Event "Dance" do servidor). Devolve se dançou
 	  StoreFX.Try(key) -> stop?    - prova no próprio boneco, só nesta tela: a dança, a fantasia ou o rastro
+	  StoreFX.Hold(model, id, pai?) -> stop?  e  StoreFX.Trail(id, pai?)  - o objeto da dança nas mãos e o rastro, também para o boneco dos quadros (Doll)
 	Longe não desenha nada. Gráficos baixos: só o rastro da própria pessoa, sem objeto nos outros. "Menos movimento": a dança vira uma pose
 	(BodyAnim), a rabiola não balança e o troco cai de vez em quando.
 ]]
@@ -25,6 +26,10 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local StoreFX = {}
 
+for name, clip in DanceClips do -- as danças entram no BodyClips: o BodyAnim e o boneco dos quadros (Doll) as acham pelo nome
+	BodyClips.Clips[name] = clip
+end
+
 local player = Players.LocalPlayer
 local FAR = Config.FX.Escape.Far -- longe disso (studs) nada disto é desenhado
 local CROWD = 6 -- no máximo tantos rastros ao mesmo tempo, os mais perto
@@ -37,6 +42,12 @@ end
 local function rootOf(model: any): BasePart?
 	local root = typeof(model) == "Instance" and model:IsA("Model") and model.Parent and model:FindFirstChild("HumanoidRootPart")
 	return if root and root:IsA("BasePart") then root else nil
+end
+
+-- a altura do chão embaixo dos pés de quem está de pé
+local function floorOf(model: Model, root: BasePart): number
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	return root.Position.Y - root.Size.Y / 2 - (if humanoid then humanoid.HipHeight else 2)
 end
 
 local function distance(root: BasePart): number
@@ -137,11 +148,11 @@ local PROPS: { [string]: () -> Prop } = {
 }
 
 -- põe o objeto nas mãos a cada quadro; devolve quem tira
-local function hold(model: Model, id: string): (() -> ())?
+function StoreFX.Hold(model: Model, id: string, parent: Instance?): (() -> ())?
 	local make = PROPS[id]
 	local left, right = model:FindFirstChild("LeftHand") or model:FindFirstChild("Left Arm"), model:FindFirstChild("RightHand") or model:FindFirstChild("Right Arm")
-	local root, humanoid = rootOf(model), model:FindFirstChildOfClass("Humanoid")
-	if not make or not root or not humanoid or not (left and left:IsA("BasePart") and right and right:IsA("BasePart")) then
+	local root = rootOf(model)
+	if not make or not root or not (left and left:IsA("BasePart") and right and right:IsA("BasePart")) then
 		return nil
 	end
 	local prop = make()
@@ -150,7 +161,7 @@ local function hold(model: Model, id: string): (() -> ())?
 	for _, part in prop.Parts do
 		part.Parent = box
 	end
-	box.Parent = FX.Folder()
+	box.Parent = parent or FX.Folder()
 	local function grip(part: BasePart): Vector3 -- a palma: no boneco antigo, a ponta do braço
 		return if part.Size.Y > 1.5 then (part.CFrame * CFrame.new(0, -part.Size.Y * 0.42, 0)).Position else part.Position
 	end
@@ -164,7 +175,7 @@ local function hold(model: Model, id: string): (() -> ())?
 		local back = -(root :: BasePart).CFrame.LookVector
 		local up = back:Cross(x)
 		local mid = CFrame.fromMatrix((a + b) / 2, x, if up.Magnitude > 0.05 then up.Unit else Vector3.yAxis)
-		prop.Place(mid, across.Magnitude, (root :: BasePart).Position.Y - (root :: BasePart).Size.Y / 2 - (humanoid :: Humanoid).HipHeight)
+		prop.Place(mid, across.Magnitude, floorOf(model, root :: BasePart))
 	end)
 	return function()
 		conn:Disconnect()
@@ -195,7 +206,7 @@ function StoreFX.Dance(data: any): boolean
 		return false
 	end
 	local mine = model == player.Character
-	local drop = if not mine and lowGfx() then nil else hold(model, id)
+	local drop = if not mine and lowGfx() then nil else StoreFX.Hold(model, id)
 	local conns: { RBXScriptConnection } = {}
 	local function finish()
 		if not dancing[model] or dancing[model] ~= finish then
@@ -248,12 +259,13 @@ end
 ---------------------------------------------------------------------
 -- Os rastros de quem corre
 ---------------------------------------------------------------------
-type Trail = { Step: (root: BasePart, running: boolean, dt: number, own: boolean) -> boolean, Destroy: () -> () }
+-- Step: onde está o corpo, a velocidade dele, a altura do chão, se corre e o tempo que passou; devolve se ainda há o que mostrar
+export type Trail = { Step: (at: CFrame, v: Vector3, floor: number, running: boolean, dt: number) -> boolean, Destroy: () -> () }
 
 local BOWS = { "#FF4B4B", "#FFD23F", "#2FA8FF", "#4CD964", "#FF7AC8", "#FFFAF0" }
 
 -- a rabiola: uma linha com laços de pano que vem atrás balançando
-local function rabiola(): Trail
+local function rabiola(parent: Instance): Trail
 	local COUNT, GAP = 6, 1.15
 	local box = Instance.new("Model")
 	box.Name = "Rabiola"
@@ -267,22 +279,23 @@ local function rabiola(): Trail
 		end
 		strings[i].Parent = box
 	end
-	box.Parent = FX.Folder()
+	box.Parent = parent
 	local grown, clock = 0, 0
 	return {
-		Step = function(root, running, dt, _)
+		Step = function(root, _, floor, running, dt)
 			local calm = UI.lessMotion()
 			clock += dt
 			grown = math.clamp(grown + (if running then dt / 0.3 else -dt / 0.5), 0, 1)
-			local from = (root.CFrame * CFrame.new(0, -0.55, 0.75)).Position
-			local side = root.CFrame.RightVector
+			local from = (root * CFrame.new(0, -0.55, 0.75)).Position
+			local side = root.RightVector
 			local last = from
 			for i = 1, COUNT do
-				local now = at[i] or from + root.CFrame.LookVector * -i * GAP
-				now -= Vector3.yAxis * dt * 2.4 -- a ponta vai caindo
+				local now = at[i] or from + root.LookVector * -i * GAP
+				now -= Vector3.yAxis * dt * 2.4 -- a ponta vai caindo, até o chão
 				local pull = now - last
-				local dir = if pull.Magnitude > 0.01 then pull.Unit else -root.CFrame.LookVector
+				local dir = if pull.Magnitude > 0.01 then pull.Unit else -root.LookVector
 				now = last + dir * GAP
+				now = Vector3.new(now.X, math.max(now.Y, floor + 0.35), now.Z)
 				at[i] = now
 				local wave = if calm then 0 else i / COUNT
 				local p = now + side * math.sin(clock * 11 - i * 0.95) * 0.5 * wave + Vector3.yAxis * math.cos(clock * 9 - i * 0.8) * 0.28 * wave
@@ -311,7 +324,7 @@ local function rabiola(): Trail
 end
 
 -- o troco: moeda e nota pulando do bolso
-local function troco(): Trail
+local function troco(parent: Instance): Trail
 	local POOL, EVERY, LIFE = 9, 0.11, 0.95
 	local box = Instance.new("Model")
 	box.Name = "Troco"
@@ -327,24 +340,23 @@ local function troco(): Trail
 		part.Parent = box
 		bits[i] = { Part = part, Size = part.Size, At = Vector3.zero, V = Vector3.zero, Turn = Vector3.zero, Spin = Vector3.zero, Age = LIFE }
 	end
-	box.Parent = FX.Folder()
+	box.Parent = parent
 	local due, nextOne = 0, 1
 	return {
-		Step = function(root, running, dt, _)
+		Step = function(root, v, floor, running, dt)
 			due -= dt
 			if running and due <= 0 then
 				due = if UI.lessMotion() then EVERY * 5 else EVERY
 				local bit = bits[nextOne]
 				nextOne = nextOne % POOL + 1
 				local side = if math.random() < 0.5 then -1 else 1
-				bit.At = (root.CFrame * CFrame.new(side * 0.85, -0.9, 0.45)).Position
-				bit.V = root.AssemblyLinearVelocity * Vector3.new(0.55, 0, 0.55) + root.CFrame.RightVector * side * (2 + math.random() * 4) + Vector3.yAxis * (13 + math.random() * 7)
+				bit.At = (root * CFrame.new(side * 0.85, -0.9, 0.45)).Position
+				bit.V = v * Vector3.new(0.55, 0, 0.55) + root.RightVector * side * (2 + math.random() * 4) + Vector3.yAxis * (13 + math.random() * 7)
 				bit.Spin = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 22
 				bit.Age = 0
 				bit.Part.Transparency = 0
 			end
 			local alive = false
-			local floor = root.Position.Y - 2.9
 			for _, bit in bits do
 				if bit.Age >= LIFE then
 					continue
@@ -353,8 +365,8 @@ local function troco(): Trail
 				bit.Age += dt
 				bit.V -= Vector3.yAxis * 62 * dt
 				bit.At += bit.V * dt
-				if bit.At.Y < floor then
-					bit.At = Vector3.new(bit.At.X, floor, bit.At.Z)
+				if bit.At.Y < floor + 0.1 then
+					bit.At = Vector3.new(bit.At.X, floor + 0.1, bit.At.Z)
 					bit.V = Vector3.new(bit.V.X * 0.4, math.abs(bit.V.Y) * 0.42, bit.V.Z * 0.4)
 				end
 				bit.Turn += bit.Spin * dt
@@ -371,7 +383,12 @@ local function troco(): Trail
 	}
 end
 
-local TRAILS: { [string]: () -> Trail } = { Rabiola = rabiola, Troco = troco }
+local TRAILS: { [string]: (Instance) -> Trail } = { Rabiola = rabiola, Troco = troco }
+
+function StoreFX.Trail(id: string, parent: Instance?): Trail?
+	local make = TRAILS[id]
+	return if make then make(parent or FX.Folder()) else nil
+end
 
 type Runner = { Id: string, Trail: Trail }
 local runners: { [Model]: Runner } = {}
@@ -401,7 +418,7 @@ local function trails(dt: number)
 		if model and root and type(id) == "string" and TRAILS[id] and (own or not lowGfx()) then
 			local far = distance(root)
 			if far <= FAR then
-				table.insert(near, { Model = model, Root = root, Id = id, Own = own, Far = if own then -1 else far })
+				table.insert(near, { Model = model, Root = root, Id = id, Far = if own then -1 else far })
 			end
 		end
 	end
@@ -421,10 +438,11 @@ local function trails(dt: number)
 			runner = nil :: any
 		end
 		if not runner and on then
-			runner = { Id = it.Id, Trail = TRAILS[it.Id]() }
+			runner = { Id = it.Id, Trail = TRAILS[it.Id](FX.Folder()) }
 			runners[it.Model] = runner
 		end
-		if runner and not runner.Trail.Step(it.Root, on, dt, it.Own) then
+		local root: BasePart = it.Root
+		if runner and not runner.Trail.Step(root.CFrame, root.AssemblyLinearVelocity, floorOf(it.Model, root), on, dt) then
 			drop(it.Model) -- parou e sumiu: a próxima corrida começa do zero
 		end
 	end
@@ -471,9 +489,6 @@ function StoreFX.Try(key: string): (() -> ())?
 end
 
 function StoreFX.Start()
-	for name, clip in DanceClips do
-		BodyClips.Clips[name] = clip
-	end
 	RunService.PreRender:Connect(trails)
 end
 

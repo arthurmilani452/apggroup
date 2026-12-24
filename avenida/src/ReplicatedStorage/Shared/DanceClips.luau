@@ -312,4 +312,9 @@ do
 	dance("Dono", 8 * BEAT, keys)
 end
 
+-- o segundo que melhor mostra cada uma: a foto parada dela na roda e na loja
+for id, at in { Ventilador = 1.6, Varal = 0.8, Britadeira = 0.4, Sanfona = 0.42, Pombo = 0.17, Posto = 0.9, Dono = 0.5 } do
+	Dances["Dance_" .. id].Still = at
+end
+
 return Dances

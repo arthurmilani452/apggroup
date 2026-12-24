@@ -100,7 +100,7 @@ function PartyFX.Start(playerGui: Instance, data: any)
 	if type(data) ~= "table" or type(data.Name) ~= "string" then
 		return
 	end
-	local seconds = if type(data.Seconds) == "number" and data.Seconds == data.Seconds then math.clamp(data.Seconds, 1, 120) else Config.Store.Items.Party.Seconds
+	local seconds = if type(data.Seconds) == "number" and data.Seconds == data.Seconds then math.clamp(data.Seconds, 1, 120) else Config.Store.Items.Party.Fireworks
 	serial += 1
 	local mine = serial
 	if gui then

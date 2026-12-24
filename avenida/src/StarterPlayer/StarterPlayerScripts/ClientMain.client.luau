@@ -270,13 +270,34 @@ if not phoneLoaded then
 	warn("[ClientMain] PhonePanel falhou ao carregar:", PhonePanel)
 	PhonePanel = { Toggle = function() end, Update = function() end }
 end
--- a loja de Robux e o que ela mostra na tela de todos (a festa e a pose do VIP)
+-- a loja de Robux e o que ela mostra na tela de todos (a festa, as danças, os rastros), a oferta na hora certa e a roda de danças
 local storeLoaded, StorePanel = pcall(function()
 	return require(script.Parent:WaitForChild("StorePanel"))
 end)
 if not storeLoaded then
 	warn("[ClientMain] StorePanel falhou ao carregar:", StorePanel)
-	StorePanel = { Toggle = function() end, Update = function() end, Pose = function() end }
+	StorePanel = { Toggle = function() end, Update = function() end }
+end
+local storeFxLoaded, StoreFX = pcall(function()
+	return require(script.Parent:WaitForChild("StoreFX"))
+end)
+if not storeFxLoaded then
+	warn("[ClientMain] StoreFX falhou ao carregar:", StoreFX)
+	StoreFX = { Start = function() end, Dance = function() end }
+end
+local offerLoaded, StoreOffer = pcall(function()
+	return require(script.Parent:WaitForChild("StoreOffer"))
+end)
+if not offerLoaded then
+	warn("[ClientMain] StoreOffer falhou ao carregar:", StoreOffer)
+	StoreOffer = { Start = function() end, Update = function() end, Delivered = function() end }
+end
+local wheelLoaded, DanceWheel = pcall(function()
+	return require(script.Parent:WaitForChild("DanceWheel"))
+end)
+if not wheelLoaded then
+	warn("[ClientMain] DanceWheel falhou ao carregar:", DanceWheel)
+	DanceWheel = { Start = function() end, Toggle = function() end, Button = function() end }
 end
 local partyLoaded, PartyFX = pcall(function()
 	return require(script.Parent:WaitForChild("PartyFX"))
@@ -362,6 +383,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 		PhonePanel.Update(snapshot)
 		EscapeBar.Update(snapshot)
 		StorePanel.Update(snapshot)
+		StoreOffer.Update(snapshot)
 	end)
 	if not routeOk then
 		warn("[ClientMain] rota falhou:", routeErr)
@@ -621,6 +643,7 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 			toast(Locale.T("DELIVERED_TOAST", { amount = moneyText(amount) }), "good", true)
 			toastDrops(data.drops)
 		end
+		StoreOffer.Delivered(amount) -- uma entrega boa: daqui a pouco, "e se valesse o dobro?"
 	elseif kind == "Tutorial" and type(data) == "table" then
 		pcall(TutorialUI.SetStep, data.step)
 	elseif kind == "NatalGift" then
@@ -635,6 +658,8 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		if not ok then
 			warn("[ClientMain]", kind, "falhou:", err)
 		end
+	elseif kind == "Dance" then
+		StoreFX.Dance(data)
 	elseif kind == "EscapeAnim" then
 		EscapeFX.On(data)
 	elseif kind == "FirstDelivery" then
@@ -727,7 +752,7 @@ local panelsOk, panelsErr = pcall(function()
 	end
 	Hud.OnPhone = PhonePanel.Toggle
 	Hud.OnStore = StorePanel.Toggle
-	Hud.OnPose = StorePanel.Pose
+	Hud.OnDance = DanceWheel.Toggle
 	Hud.OnSettings = SettingsPanel.Open
 	Hud.OnFeedback = FeedbackPanel.Open
 	JunkShop.Start(function()
@@ -742,6 +767,8 @@ end
 UserInputService.InputBegan:Connect(function(input, taken)
 	if not taken and (input.KeyCode == Enum.KeyCode.P or (input.KeyCode == Enum.KeyCode.DPadDown and GuiService.SelectedObject == nil)) then
 		PhonePanel.Toggle()
+	elseif not taken and input.KeyCode == DanceWheel.Button() then
+		DanceWheel.Toggle()
 	end
 end)
 
@@ -789,6 +816,11 @@ for name, start in
 		end,
 		RankingBoards = RankingBoards.Start,
 		StartTrail = StartTrail.Start,
+		StoreFX = StoreFX.Start,
+		DanceWheel = function()
+			DanceWheel.Start(playerGui)
+		end,
+		StoreOffer = StoreOffer.Start,
 	}
 do
 	task.spawn(function()

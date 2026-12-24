@@ -1,7 +1,7 @@
 --[[
 	Hud (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	A tela fixa do jogo, sem caixas (Toy): o malote com o dinheiro e a renda, o tênis com a velocidade e a barra do fôlego no canto de cima à esquerda, os desenhos grandes
-	(Base, Golpes — o celular — e LOJA) e os pequenos (Ajustes, Opinião e a POSE do VIP) logo abaixo, e na direita os contadores
+	(Base, Golpes — o celular — e LOJA) e os pequenos (Ajustes, Opinião e DANÇA) logo abaixo, e na direita os contadores
 	(decodificadores e Peças): o desenho e o número; o que ele não tem não aparece. O "!" na Base avisa que dá para melhorar alguma coisa.
 	No computador e no tablet o canto de cima à direita é da lista de jogadores do Roblox (a leaderstats do ranking): lá os
 	contadores ficam embaixo dos botões. No celular a lista começa escondida e eles continuam na direita.
@@ -10,7 +10,7 @@
 	  Hud.OnBase            - função chamada ao tocar em Base (a Tarefa 14 liga o painel da base)
 	  Hud.OnPhone           - função chamada ao tocar em Golpes (o celular com a lista)
 	  Hud.OnStore           - função chamada ao tocar em LOJA (a de Robux; o botão só existe com alguma coisa à venda)
-	  Hud.OnPose            - função chamada ao tocar em POSE (o botão só aparece para quem tem o VIP)
+	  Hud.OnDance           - função chamada ao tocar em DANÇA (a roda de danças)
 	  Hud.OnSettings        - função chamada ao tocar em Ajustes (painel de gráficos baixos)
 	  Hud.OnFeedback        - função chamada ao tocar em Opinião (painel de estrelas e texto)
 	  Hud.BaseRect()        - posição e tamanho do botão Base na tela (a seta do tutorial aponta para ele)
@@ -51,12 +51,12 @@ Hud.OnPhone = nil :: (() -> ())?
 Hud.OnSettings = nil :: (() -> ())?
 Hud.OnFeedback = nil :: (() -> ())?
 Hud.OnStore = nil :: (() -> ())?
-Hud.OnPose = nil :: (() -> ())?
+Hud.OnDance = nil :: (() -> ())?
 
 local C = UI.Colors
 local L = Config.UI.Hud
 local BIG = if StoreRules.Open(Config.Store) then { "Base", "Phone", "Store" } else { "Base", "Phone" } -- a LOJA só existe com alguma coisa à venda
-local SMALL = { "Settings", "Feedback", "Pose" }
+local SMALL = { "Settings", "Feedback", "Dance" }
 local UPGRADES = { "House", "Fence", "Farm", "Treadmill", "Stamina" }
 local COUNTERS = { "Comum", "Raro", "Epico", "Parts" } -- ordem dos contadores da direita
 -- ícone de cada contador: nome do arquivo em avenida/art/icons (chave de AssetIds)
@@ -70,7 +70,8 @@ local staminaHeart: GuiObject? = nil
 local staminaLow = false
 local speedLabel: TextLabel? = nil
 local lastSpeed: number? = nil
-local turboTag: TextLabel? = nil -- "TURBO", do lado do número, até a primeira entrega de quem é novo
+local turboTag: TextLabel? = nil -- "TURBO", do lado do número: o do começo (até a primeira entrega) e o comprado, com o tempo que resta
+local partyTag: TextLabel? = nil -- "2x 4:32", na malinha, enquanto dura a FESTA 2x
 local SPEED = Color3.fromHex("#5FE1FF")
 local counterLabels: { [string]: TextLabel } = {}
 local counterColumn: Frame? = nil
@@ -160,18 +161,43 @@ local function refreshSpeed(speed: number?)
 	lastSpeed = speed
 end
 
--- o turbo do começo (o atributo Turbo, do servidor): o número fica dourado, com a palavra do lado
+-- o turbo do começo (o atributo Turbo, do servidor) e o comprado (TurboLeft, os segundos que restam): o número fica dourado, com a palavra
+-- do lado. Com o malote nas costas a velocidade é a normal e o relógio do turbo para: a palavra se apaga
 local function refreshTurbo()
 	local label, tag = speedLabel, turboTag
 	if not (label and tag) then
 		return
 	end
-	local on = player:GetAttribute("Turbo") == true
-	label.TextColor3 = if on then C.Gold else SPEED
+	local left = tonumber(player:GetAttribute("TurboLeft"))
+	local on = player:GetAttribute("Turbo") == true or left ~= nil
+	local character = player.Character
+	local paused = left ~= nil and character ~= nil and character:GetAttribute("Carrying") == true
+	label.TextColor3 = if on and not paused then C.Gold else SPEED
+	tag.Text = Locale.T("HUD_TURBO") .. (if left then " " .. Format.Time(left) else "")
+	tag.TextColor3 = if paused then C.Off else C.Orange
 	if on and not tag.Visible then
 		tag.Visible = true
 		UI.popIn(tag)
 	elseif not on then
+		tag.Visible = false
+	end
+end
+
+-- a FESTA 2x: quanto falta, pelo relógio do servidor
+local function refreshParty()
+	local tag = partyTag
+	if not tag then
+		return
+	end
+	local ends = tonumber(workspace:GetAttribute("PartyUntil"))
+	local left = if ends then ends - workspace:GetServerTimeNow() else 0
+	if left > 0 then
+		tag.Text = "2x " .. Format.Time(left)
+		if not tag.Visible then
+			tag.Visible = true
+			UI.popIn(tag)
+		end
+	else
 		tag.Visible = false
 	end
 end
@@ -192,19 +218,13 @@ local function bindCharacter(character: Model)
 	for _, name in { "Stamina", "MaxStamina", "Knocked" } do
 		table.insert(characterConns, character:GetAttributeChangedSignal(name):Connect(refresh))
 	end
+	table.insert(characterConns, character:GetAttributeChangedSignal("Carrying"):Connect(refreshTurbo))
 	refresh()
 end
 
 ---------------------------------------------------------------------
 -- Montagem
 ---------------------------------------------------------------------
-
--- a POSE é de quem tem o VIP
-local function showPose(on: boolean)
-	if menus.Pose then
-		menus.Pose.Visible = on
-	end
-end
 
 -- onde cada botão fica nesta tela
 local function placeLeft()
@@ -251,6 +271,10 @@ local function buildLeft(root: Instance)
 	UI.icon({
 		Name = "Icon", Size = UDim2.fromOffset(L.Bag, L.Bag), Position = UDim2.fromOffset(-2, -4), Rotation = -4, TextColor3 = C.Gold, ZIndex = 3, Parent = wallet,
 	}, AssetIds.malote or AssetIds.kit_i_malote, Locale.T("HUD_ICON_Wallet"))
+	partyTag = UI.label({
+		Name = "Party", AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(L.Bag + 14, 25), Position = UDim2.fromOffset(L.Bag / 2, L.Bag + 2), Rotation = -4, Font = UI.TitleFont, StrokeThickness = 3.5,
+		Text = "", TextColor3 = C.Action, Visible = false, ZIndex = 4, Parent = wallet,
+	})
 	local x = L.Bag + 4
 	walletLabel = UI.label({
 		Name = "Amount", Size = UDim2.new(1, -x, 0, L.MoneyH), Position = UDim2.fromOffset(x, 0), Font = UI.TitleFont, StrokeThickness = 4, Text = money(0), TextColor3 = C.Gain,
@@ -273,6 +297,7 @@ local function buildLeft(root: Instance)
 		Text = Locale.T("HUD_TURBO"), TextColor3 = C.Orange, TextXAlignment = Enum.TextXAlignment.Left, Visible = false, ZIndex = 2, Parent = speed,
 	})
 	player:GetAttributeChangedSignal("Turbo"):Connect(refreshTurbo)
+	player:GetAttributeChangedSignal("TurboLeft"):Connect(refreshTurbo)
 	refreshTurbo()
 
 	-- o fôlego: a barra de geleia com o coração na ponta
@@ -315,13 +340,12 @@ local function buildLeft(root: Instance)
 				Hud.OnStore()
 			end
 		end)
-		menu(column, "Pose", C.Pink, "vip", "HUD_POSE", function()
-			if Hud.OnPose then
-				Hud.OnPose()
-			end
-		end)
 	end
-	showPose(false)
+	menu(column, "Dance", C.Pink, "danca", "HUD_DANCE", function()
+		if Hud.OnDance then
+			Hud.OnDance()
+		end
+	end)
 	placeLeft()
 end
 
@@ -519,6 +543,7 @@ local function startStock()
 			if not ok then
 				warn("[Hud] o relógio das lojas falhou:", err)
 			end
+			pcall(refreshParty)
 			task.wait(0.25) -- o texto só muda de segundo em segundo, mas a zona e o estoque pedem resposta rápida
 		end
 	end)
@@ -570,7 +595,6 @@ function Hud.Update(snapshot: { [string]: any })
 	if income and incomeLabel then
 		incomeLabel.Text = UI.upper(Locale.T("HUD_INCOME", { amount = Format.Number(income, 0, if Locale.Language() == "pt" then "." else ",") }))
 	end
-	showPose(type(snapshot.Store) == "table" and snapshot.Store.Vip == true)
 	local character = Players.LocalPlayer.Character
 	if not (character and character:GetAttribute("BaseWalkSpeed")) and type(snapshot.Treadmill) == "table" then
 		refreshSpeed(TreadmillRules.Speed(tonumber(snapshot.Treadmill.Level) or 0))

@@ -23,8 +23,8 @@ return function(t)
 	t.eq(free, 2) -- duas grátis para todo mundo
 
 	-- os pés, pelas medidas do R15 padrão (as mesmas do tools/preview/boneco_r15.json)
-	local function turn(m: { number }, a: { number }): { number }
-		local cx, sx, cy, sy, cz, sz = math.cos(math.rad(a[1])), math.sin(math.rad(a[1])), math.cos(math.rad(a[2])), math.sin(math.rad(a[2])), math.cos(math.rad(a[3])), math.sin(math.rad(a[3]))
+	local function turn(m: { number }, a: { number }): { number } -- o Sample já devolve radianos
+		local cx, sx, cy, sy, cz, sz = math.cos(a[1]), math.sin(a[1]), math.cos(a[2]), math.sin(a[2]), math.cos(a[3]), math.sin(a[3])
 		local r = { cy * cz, -cy * sz, sy, cx * sz + sx * sy * cz, cx * cz - sx * sy * sz, -sx * cy, sx * sz - cx * sy * cz, sx * cz + cx * sy * sz, cx * cy }
 		local o = {}
 		for i = 0, 2 do

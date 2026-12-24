@@ -146,6 +146,9 @@ local function tell(on: boolean)
 		toldAt = now
 		remote:FireServer(on)
 	end
+	if on ~= running then
+		player:SetAttribute("Treading", if on then true else nil) -- só nesta tela: a oferta do TREINO 2x espera uns minutos de esteira (StoreOffer)
+	end
 	running = on
 end
 
