@@ -34,6 +34,7 @@ local S = Config.UI.Missions
 local ORANGE, PURPLE = Color3.fromHex("#FF8A1F"), Color3.fromHex("#8A4BFF")
 local PIN = { "#FF3B4A", "#FFC927", "#2F8DF0" }
 local TAPE, MARKER, INK_RED = Color3.fromHex("#FFEDA6"), Enum.Font.PermanentMarker, Color3.fromHex("#E0263A") -- a fita crepe, o canetão e a tinta do carimbo
+local TEETH = 4 -- os dentes de cada ponta da fita
 local TICK = 5 -- s entre as voltas do relógio das novas
 local TABS = { { "Heists", "PHONE_TITLE" }, { "Missions", "MISSIONS_TITLE" } }
 local LEFT, CENTER, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center, Enum.TextXAlignment.Right
@@ -54,9 +55,24 @@ end
 -- a fita crepe, com o nome escrito de canetão
 local function tape(parent: Instance, name: string, text: string, center: UDim2, w: number, h: number, tilt: number, z: number)
 	local strip = UI.create("Frame", {
-		Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = center, Size = UDim2.fromOffset(w, h), Rotation = tilt, BackgroundColor3 = TAPE, BackgroundTransparency = 0.04, BorderSizePixel = 0, Skin = false, ZIndex = z, Parent = parent,
+		Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = center, Size = UDim2.fromOffset(w, h), Rotation = tilt, BackgroundColor3 = TAPE, BorderSizePixel = 0, Skin = false, ZIndex = z, Parent = parent,
 	})
-	UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -12, 0, h * 0.72), Text = text, Font = MARKER, TextColor3 = C.Ink, StrokeThickness = 0, Parent = strip })
+	for i = 1, 2 * TEETH do -- as pontas rasgadas no serrote do rolo: dentes de um lado e do outro
+		local tooth = h / TEETH
+		UI.create("Frame", {
+			Name = "Tooth", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new((i - 1) // TEETH, 0, 0, tooth * ((i - 1) % TEETH + 0.5)), Size = UDim2.fromOffset(tooth * 0.7, tooth * 0.7), Rotation = 45,
+			BackgroundColor3 = TAPE, BorderSizePixel = 0, Skin = false, ZIndex = z, Parent = strip,
+		})
+	end
+	UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -12, 0, h * 0.72), Text = text, Font = MARKER, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = z + 1, Parent = strip })
+end
+
+-- o botão verde de pegar o prêmio. A letra é menor que a dos outros botões: o acento do É cabe dentro dele
+local function takeButton(props: { [string]: any }, key: string, act: () -> ())
+	local tall = props.Size.Y.Offset
+	props.Name, props.BackgroundColor3 = "Primary", C.Buy
+	local _, text = UI.button(props, Locale.T(key), act)
+	text.AnchorPoint, text.Position, text.Size = Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 1), UDim2.new(1, -24, 0, math.floor(tall * 0.62))
 end
 
 -- um carimbo caindo no papel
@@ -177,7 +193,7 @@ local function note(parent: Instance, i: number, mission: any, box: Box, flat: b
 	local paid = mission.Paid
 	local ready = not paid and mission.Have >= mission.Goal
 	local pad = 15
-	local shotW, shotH = if flat then w - 2 * pad else math.floor(w * 0.37), if flat then math.floor(h * 0.42) else h - 2 * pad
+	local shotW, shotH = if flat then w - 2 * pad else math.floor(w * 0.37), if flat then math.floor(h * 0.4) else h - 2 * pad
 	local shot = rays(paper, "Shot", Color3.fromHex(M.Kinds[mission.Kind].Color), { Position = UDim2.fromOffset(pad, pad), Size = UDim2.fromOffset(shotW, shotH), Radius = 12, ZIndex = 3 })
 	local under = if flat then 14 else 46 -- quanto da figura a fita cobre
 	local front = UI.create("Frame", { Name = "Front", Position = shot.Position, Size = UDim2.fromOffset(shotW, shotH - under), BackgroundTransparency = 1, ZIndex = 4, Parent = paper })
@@ -186,21 +202,21 @@ local function note(parent: Instance, i: number, mission: any, box: Box, flat: b
 	Toy.Image(paper, "Pin", "toy_pino", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 3), Size = UDim2.fromOffset(36, 36), ImageColor3 = Color3.fromHex(PIN[i]), ZIndex = 8 })
 
 	-- o lado das palavras: embaixo da figura, ou à direita dela
-	local x, y = if flat then pad else shotW + 2 * pad + 8, if flat then shotH + pad + 24 else pad + 12
-	local wide, foot = w - x - pad - (if flat then 0 else 6), h - pad -- foot: o pé do papel
-	local head = if flat then 54 else 88
+	local x, y = if flat then pad else shotW + 2 * pad + 8, if flat then shotH + pad + 21 else pad + 12
+	local wide, foot = w - x - pad - (if flat then 0 else 6), h - (if flat then 12 else pad) -- foot: o pé do papel
+	local head = if flat then 52 else 88
 	if ready and flat then
 		head = 0 -- já fez: o lugar é do prêmio e do botão
 	else
-		words(paper, "Title", title(mission), if flat then 27 else 40, { X = x, Y = y, W = wide, H = head }, { Top = not flat, TextXAlignment = if flat then CENTER else LEFT, TextTransparency = if paid then 0.45 else 0, ZIndex = 3 })
+		words(paper, "Title", title(mission), if flat then 26 else 40, { X = x, Y = y, W = wide, H = head }, { Top = not flat, TextXAlignment = if flat then CENTER else LEFT, TextTransparency = if paid then 0.45 else 0, ZIndex = 3 })
 	end
-	local tube, line = if flat then 34 else 44, if flat then 46 else 62
+	local tube, line = if flat then 32 else 44, if flat then 42 else 62
 	local prizeY = foot - line
 	if ready then
 		local height = if flat then S.Take else S.Take + 10
 		local button = foot - height - (if flat then 0 else 4)
 		prizeY = (y + head + button - line) / 2 - (if flat then 4 else 0)
-		UI.button({ Name = "Primary", Position = UDim2.fromOffset(x, button), Size = UDim2.fromOffset(wide, height), BackgroundColor3 = C.Buy, ZIndex = 5, Parent = paper }, Locale.T("MISSION_TAKE"), act)
+		takeButton({ Position = UDim2.fromOffset(x, button), Size = UDim2.fromOffset(wide, height), ZIndex = 5, Parent = paper }, "MISSION_TAKE", act)
 	elseif paid then
 		prizeY = (y + head + foot - line) / 2 -- sem a barra: o prêmio apagado fica no meio do que sobra
 		UI.create("Frame", { Name = "Shade", Position = shot.Position, Size = shot.Size, BackgroundColor3 = C.White, BackgroundTransparency = 0.3, BorderSizePixel = 0, Skin = false, ZIndex = 6, Parent = paper }, { UI.corner(12) })
@@ -212,7 +228,7 @@ local function note(parent: Instance, i: number, mission: any, box: Box, flat: b
 			slam(mark)
 		end
 	else
-		local bar, fill = Toy.Tube(paper, { Name = "Progress", Position = UDim2.fromOffset(x, prizeY - tube - (if flat then 6 else 14)), Size = UDim2.fromOffset(wide, tube), ZIndex = 3 }, C.Buy)
+		local bar, fill = Toy.Tube(paper, { Name = "Progress", Position = UDim2.fromOffset(x, prizeY - tube - (if flat then 5 else 14)), Size = UDim2.fromOffset(wide, tube), ZIndex = 3 }, C.Buy)
 		fill(mission.Have / mission.Goal)
 		local have = if M.Kinds[mission.Kind].Shops then PanelKit.Money(mission.Have) .. "/" .. PanelKit.Money(mission.Goal) else mission.Have .. "/" .. mission.Goal
 		UI.label({ Name = "Count", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -30, 0, tube * 0.8), Text = have, Font = UI.TitleFont, StrokeThickness = 3, ZIndex = 6, Parent = bar })
@@ -248,9 +264,7 @@ local function strip(open: any, parent: Instance, state: any, box: Box, flat: bo
 		-- as três feitas: o botão do kit entra no lugar do relógio
 		local long = if flat then box.W - x - 16 else box.W - 24
 		local tall = if flat then box.H - 14 else S.Take + 8
-		UI.button({
-			Name = "Primary", AnchorPoint = Vector2.new(1, 0.5), Position = if flat then UDim2.new(1, -12, 0.5, 0) else UDim2.new(1, -12, 1, -12 - tall / 2), Size = UDim2.fromOffset(long, tall), BackgroundColor3 = C.Buy, ZIndex = 6, Parent = bar,
-		}, Locale.T("MISSION_TAKE"), act)
+		takeButton({ AnchorPoint = Vector2.new(1, 0.5), Position = if flat then UDim2.new(1, -12, 0.5, 0) else UDim2.new(1, -12, 1, -12 - tall / 2), Size = UDim2.fromOffset(long, tall), ZIndex = 6, Parent = bar }, "MISSION_TAKE", act)
 		return
 	end
 	local clock = words(
@@ -309,7 +323,7 @@ function MissionBoard.Notice(host: GuiObject, order: number, notice: any): TextB
 		PanelKit.Sticker(face, "Icon", notice.Icon, UDim2.fromScale(0.5, 0.5), size, 5)
 	end
 	local x = size + 2 * N.Pad + 8
-	UI.label({ Name = "Title", Position = UDim2.fromOffset(x, 11), Size = UDim2.new(1, -x - 16, 0, 35), Text = notice.Title, Font = UI.TitleFont, TextColor3 = C.Buy, StrokeThickness = 3.5, TextXAlignment = LEFT, ZIndex = 2, Parent = card })
+	UI.label({ Name = "Title", Position = UDim2.fromOffset(x, 11), Size = UDim2.new(1, -x - 16, 0, 35), Text = notice.Title, Font = UI.TitleFont, TextColor3 = C.Buy, StrokeThickness = 3, TextXAlignment = LEFT, ZIndex = 2, Parent = card })
 	local items = notice.Items or {}
 	local long = N.W - x - 16
 	if #items > 0 then
@@ -327,6 +341,7 @@ function MissionBoard.Notice(host: GuiObject, order: number, notice: any): TextB
 		words(card, "Amount" .. i, amount, 27, { X = at, Y = 45, W = wide, H = 30 }, { TextXAlignment = LEFT, ZIndex = 2 })
 		at += wide + 8
 	end
+	card.Size = UDim2.fromOffset(math.max(N.W, at + N.Pad), N.H) -- com três prêmios ele cresce para os dois lados
 	UI.popIn(card)
 	local gone = false
 	local function close()
@@ -380,11 +395,14 @@ local function stamp(parent: Instance, day: number, state: string, box: Box, inc
 	end
 	local foot = 36
 	if taken then
-		-- o carimbo: a cara do ladrão, um pouco torta, e PEGO! no lugar do prêmio
-		PanelKit.Sticker(tile, "Stamp", "cara_3", UDim2.new(0.5, 0, 0, 10 + (h - foot - 22) / 2), math.min(h - foot - 22, w * 0.6), 5, ({ -12, 9, -7, 12, -9, 8, -10 })[day])
-		UI.label({
-			Name = "Got", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -9), Size = UDim2.fromOffset(math.min(w - 14, 162), foot), Text = Locale.T("CARD_TAKEN"), Font = UI.TitleFont, TextColor3 = C.Mute, StrokeThickness = 0, ZIndex = 4, Parent = tile,
-		})
+		-- o carimbo de borracha: a cara do ladrão num anel de tinta e PEGO! por cima do pé dele, cada um torto do seu jeito
+		local tilt = ({ -12, 9, -7, 12, -9, 8, -10 })[day]
+		local size = math.min(h - 32, w * 0.68)
+		local mark = UI.create("Frame", { Name = "Stamp", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 4, 0.5, 0), Size = UDim2.fromOffset(size, size), Rotation = tilt, BackgroundTransparency = 1, ZIndex = 5, Parent = tile })
+		UI.create("Frame", { Name = "Ring", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -10, 1, -10), BackgroundTransparency = 1, Parent = mark }, { UI.corner(999), UI.border(INK_RED, 5) })
+		PanelKit.Sticker(mark, "Face", "cara_3", UDim2.fromScale(0.5, 0.4), size * 0.68, 2)
+		local band = UI.create("Frame", { Name = "Band", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromOffset(size * 1.12, size * 0.32), BackgroundColor3 = C.White, Skin = false, ZIndex = 3, Parent = mark }, { UI.corner(10), UI.border(INK_RED, 5) })
+		UI.label({ Name = "Got", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -16, 0.8, 0), Text = Locale.T("CARD_TAKEN"), Font = UI.TitleFont, TextColor3 = INK_RED, StrokeThickness = 0, ZIndex = 4, Parent = band })
 	else
 		local list = gift(M.Card[day], income)
 		local slot = math.min(w / #list, 176)
@@ -443,10 +461,10 @@ function MissionBoard.Card(state: any, take: () -> ()): any
 			words(page, "Keep", text, 30, { X = 0, Y = y, W = w, H = if got then foot else 76 }, { ZIndex = 3 })
 		end
 		if not got then
-			UI.button({
-				Name = "Primary", AnchorPoint = if flat then Vector2.new(1, 0.5) else Vector2.new(0.5, 1), Position = if flat then UDim2.fromOffset(w, y + foot / 2) else UDim2.fromOffset(w / 2, h),
-				Size = UDim2.fromOffset(K.Take, S.Take + 4), BackgroundColor3 = C.Buy, ZIndex = 5, Parent = page,
-			}, Locale.T("CARD_TAKE"), claim)
+			takeButton({
+				AnchorPoint = if flat then Vector2.new(1, 0.5) else Vector2.new(0.5, 1), Position = if flat then UDim2.fromOffset(w, y + foot / 2) else UDim2.fromOffset(w / 2, h),
+				Size = UDim2.fromOffset(K.Take, S.Take + 4), ZIndex = 5, Parent = page,
+			}, "CARD_TAKE", claim)
 		end
 	end
 	draw()
