@@ -394,7 +394,8 @@ end
 ---------------------------------------------------------------------
 
 -- Caixa registradora do Blender (Models3D.Caixa): fica no lugar do Register e da tela, com a frente (-Z)
--- virada para a pista (para onde a placa da loja olha), a base na base do Register e a largura dele.
+-- virada para a pista, a base na base do Register e a largura dele. A placa da loja não serve de guia: a troca pelo
+-- letreiro 3D (Swaps) apaga a de blocos antes de o Shops ligar.
 -- O Register continua lá, invisível: o prompt e os atributos não mudam. O clone (Caixa3D) leva o atributo Scale.
 local function dressRegister(model: Model, register: BasePart)
 	local models = ReplicatedStorage:FindFirstChild("Models3D")
@@ -410,15 +411,10 @@ local function dressRegister(model: Model, register: BasePart)
 		clone:ScaleTo(clone:GetScale() * width / longest)
 	end
 	local box, scaled = clone:GetBoundingBox()
-	local sign = model:FindFirstChild("Sign", true) -- a placa fica dentro da âncora Placa<ShopId>
-	local look = if sign and sign:IsA("BasePart") then sign.CFrame.LookVector else register.CFrame.LookVector
-	look = Vector3.new(look.X, 0, look.Z)
-	if look.Magnitude < 1e-3 then
-		look = Vector3.new(0, 0, -1)
-	end
+	local look = Vector3.new(0, 0, if register.Position.Z > 0 then -1 else 1) -- a pista corre no Z = 0
 	local base = register.Position - Vector3.new(0, register.Size.Y / 2, 0)
 	local center = base + Vector3.new(0, scaled.Y / 2, 0)
-	clone:PivotTo(CFrame.lookAt(center, center + look.Unit) * box:ToObjectSpace(clone:GetPivot()))
+	clone:PivotTo(CFrame.lookAt(center, center + look) * box:ToObjectSpace(clone:GetPivot()))
 	for _, d in clone:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.Anchored = true

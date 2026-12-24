@@ -56,6 +56,18 @@ def _world_box(placa, row):
     return [min(c[i] for c in corners) for i in range(3)], [max(c[i] for c in corners) for i in range(3)]
 
 
+def test_every_shop_front_looks_at_the_road(placas):
+    """A pista corre no Z = 0 e a caixa registradora do Blender olha para ela (Shops.dressRegister): só vale enquanto toda loja olhar também.
+    A placa em blocos não pode ser o guia: a troca pelo letreiro 3D a apaga antes de o Shops ligar."""
+    for shop_id in SHOPS:
+        ghost, = [c for c in placas[shop_id].children if c.name == "Anchor"]
+        cf = ghost.props["CFrame"]
+        look = (-cf.r[2], -cf.r[8])  # o -Z da âncora, em x e z
+        assert cf.p[2] * look[1] < 0 and abs(look[1]) > 0.99, (shop_id, cf.p, look)
+    code = open(os.path.join(AVENIDA, "src", "ServerScriptService", "Game", "Shops.luau"), encoding="utf-8").read()
+    assert 'if register.Position.Z > 0 then -1 else 1' in code and 'FindFirstChild("Sign"' not in code
+
+
 def test_every_big_shop_has_its_own_sign():
     assert SHOPS == sorted(common.SHOPS)
     stats = rows()
