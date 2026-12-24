@@ -10,8 +10,8 @@ correndo para +X), os dois pilares em z = ±26 (a colisão é a das Hitboxes do 
                galão de água roubado
   ArcoNeon     (4): duas torres de caixa de som, o 4 aceso num alto-falante, cada letra tirada de um letreiro diferente (o O falha) e o mico
                fugindo com uma lâmpada
-  ArcoNobre    (5): colunas de mármore com um cifrão podado no vaso, o nome numa moldura de museu, a medalha com o 5 e a capivara de cartola
-               com os talheres de ouro
+  ArcoNobre    (5): colunas de mármore com um cifrão podado no vaso, o nome numa moldura de museu, a medalha com o 5 e a capivara de
+               peruca de barão com os talheres de prata
   ArcoObra     (o fim da avenida): o tapume de portas velhas e andaimes, NOVAS ZONAS em letra de placa de obra e o tatu de cone na cabeça
 
 O nome é uma malha por idioma (NomePt e NomeEn, Letras3D.py): a tela de cada pessoa mostra só a do idioma dela. O número da zona é uma peça
@@ -648,7 +648,7 @@ def mico(m, u, v, w, s):
     tubo(m, "Mao", MICO_E, [q(hu - 0.36, hv - 0.8, hw + 1.6), q(hu, hv - 0.94, hw + 1.7), q(hu + 0.4, hv - 0.74, hw + 1.58)], 0.06 * s, 4)
     mascara(m, "Mascara", *q(hu, hv - 0.2, hw + 0.45), 1.22 * s, 1.08 * s, 1.0 * s, [(-0.44, 0.86), (0.44, 0.86)], olha=(-0.3, 0.0), sobe=0.24, alt=0.52, gordo=1.12)
     # a lâmpada acesa no colo
-    b("Lampada", C(255, 236, 120), -0.05, 1.95, 2.05, 1.3, 1.3, 1.25, 0, 14, 9)
+    b("Lampada", funde(N_SOL, 0.42), -0.05, 1.95, 2.05, 1.3, 1.3, 1.25, 0, 14, 9, "Neon")  # mansa: com a cor cheia a luz apaga a cara dele
     b("Brilho", WHITE, -0.55, 2.5, 3.0, 0.2, 0.34, 0.16, -30, 7, 4)
     m.lathe("Rosca", STEEL, [(0.0, 0.0), (0.42 * s, 0.05 * s), (0.62 * s, 0.35 * s), (0.56 * s, 0.6 * s), (0.66 * s, 0.85 * s), (0.72 * s, 1.15 * s)],
             pos=P(*q(-0.42, -0.1, 2.05)), rot=G(-14), segments=9)
@@ -959,8 +959,9 @@ def coroa(m, u, v, w, r, giro=0.0):
 
 
 def capivara(m, u, v, w, s):
-    """A capivara mascarada de cartola e gravata, sentada na moldura com os talheres de prata da casa num braço só (o do lado de fora: o rosto
-    fica livre para quem vem pela rua). A cabeça (Cabeca, com a cartola) vira de um lado para o outro."""
+    """A capivara mascarada de peruca branca de barão e babado de renda, sentada na moldura com os talheres de prata da casa num braço só (o do lado de fora: o rosto
+    fica livre para quem vem pela rua). A cabeça (Cabeca, com a peruca) vira de um lado para o outro. Nada de
+    cartola nem de gravata-borboleta: num bicho marrom isso lembra o urso de outro jogo."""
     def q(a, b, c=0.0):
         return u + a * s, v + b * s, w + c * s
 
@@ -995,23 +996,32 @@ def capivara(m, u, v, w, s):
     # a cabeça comprida, de focinho quadrado e cara de quem não fez nada
     m.spin("Cabeca", P(*q(0.0, 3.2, 0.3)), P(0, 1, 0))
     g = "Cabeca"
-    b(g, CAPI, 0.0, 4.35, 0.2, 1.72, 1.6, 1.5, 0, 13, 8)
+    b(g, CAPI, 0.0, 4.35, 0.2, 1.72, 1.6, 1.5, 0, 11, 6)  # a peruca tapa quase tudo
     m.box(g, CAPI, (2.5 * s, 2.45 * s, 2.3 * s), pos=P(*q(0.0, 3.42, 1.5)), rot=(0, 0, 0), bevel=0.6 * s, segments=2)
     m.box(g, CAPI_E, (0.44 * s, 0.72 * s, 1.85 * s), pos=P(*q(0.0, 4.16, 2.6)), rot=(0, 0, 0), bevel=0.2 * s)
     for l in (-1, 1):
         b(g, INK, 0.52 * l, 4.18, 2.83, 0.2, 0.16, 0.08, 30 * l, 6, 4)
-        b(g, CAPI, 1.72 * l, 5.5, -0.1, 0.55, 0.6, 0.3, -24 * l, 8, 5)
-        b(g, CAPI_E, 1.76 * l, 5.5, 0.14, 0.32, 0.38, 0.14, -24 * l, 7, 4)
+        b(g, CAPI, 2.05 * l, 6.55, -0.05, 0.5, 0.62, 0.3, -38 * l, 8, 5)  # as orelhas furam a peruca
+        b(g, CAPI_E, 2.07 * l, 6.55, 0.19, 0.29, 0.4, 0.14, -38 * l, 7, 4)
     tubo(m, g, INK, [q(-0.62, 2.86, 2.72), q(0.1, 2.8, 2.77), q(0.78, 3.06, 2.68)], 0.09 * s, 4)
     mascara(m, g, *q(0.0, 4.35, 0.2), 1.72 * s, 1.6 * s, 1.5 * s, [(-0.58, 0.8), (0.58, 0.8)], olha=(-0.1, -0.1), sobe=0.38, alt=0.46, gordo=1.0)
-    # a cartola torta e a gravata-borboleta
-    cu, cv, cw = q(0.12, 6.0, -0.25)
-    m.lathe(g, INK, [(1.4 * s, 0.0), (1.4 * s, 0.2 * s), (0.95 * s, 0.24 * s)], pos=P(cu, cv, cw), rot=G(-8), segments=14)
-    m.lathe(g, RED, [(0.95 * s, 0.22 * s), (0.97 * s, 0.7 * s)], pos=P(cu, cv, cw), rot=G(-8), segments=14)
-    m.lathe(g, INK, [(0.94 * s, 0.7 * s), (1.14 * s, 1.95 * s), (0.0, 1.98 * s)], pos=P(cu, cv, cw), rot=G(-8), segments=14)
-    inclina(m, g, q(0.0, 3.2, 0.3), G(0, -14, 14))
+    # a peruca de rei: repartida no meio, os cachos descendo até o peito e, atrás, o rabicho com laço preto (quem volta vê)
     for l in (-1, 1):
-        chapa(m, "Gravata", RED, [(0.0, -0.16 * s), (0.85 * s * l, -0.5 * s), (0.85 * s * l, 0.5 * s), (0.0, 0.16 * s)], w + 1.95 * s, w + 2.2 * s, 0.05, q(0.1, 2.0)[:2], -6, costas=True)
+        for a0, b0, c0, ru, rv, rw in ((0.82, 6.3, 0.0, 1.0, 0.95, 1.25), (1.72, 5.4, 0.1, 0.72, 0.76, 0.95), (2.12, 4.4, 0.25, 0.74, 0.7, 0.86),
+                                       (2.28, 3.4, 0.4, 0.78, 0.7, 0.86), (2.24, 2.42, 0.6, 0.74, 0.68, 0.8)):
+            b(g, WHITE, a0 * l, b0, c0, ru, rv, rw, 0, 8, 5)
+    b(g, WHITE, 0.0, 4.3, -0.95, 1.9, 2.0, 0.95, 0, 9, 5)
+    b(g, WHITE, 0.0, 2.0, -1.95, 0.5, 1.2, 0.42, 0, 6, 4)
+    for l in (-1, 1):
+        chapa(m, g, INK, [(0.0, -0.14 * s), (0.95 * s * l, -0.55 * s), (0.95 * s * l, 0.55 * s), (0.0, 0.14 * s)][::l], w - 2.3 * s, w - 2.05 * s, 0.0, q(0.0, 3.35)[:2], 0, costas=True)
+    inclina(m, g, q(0.0, 3.2, 0.3), G(0, -14, 14))
+    # o babado de renda, em dois leques
+    for larg, topo, pe, w0 in ((1.05, 2.45, 0.95, 1.6), (0.8, 2.5, 1.45, 1.85)):
+        pts = [(-0.3, topo), (0.3, topo)]
+        for k in range(9):  # a barra em ondas
+            t = 1.0 - k / 4.0
+            pts.append((larg * t, pe + (0.0 if k % 2 else 0.26) + 0.22 * t * t))
+        chapa(m, "Babado", WHITE, [(x * s, y * s) for x, y in pts[::-1]], w + w0 * s, w + (w0 + 0.2) * s, 0.0, q(0.1, 0.0)[:2], -4, costas=True)
 
 
 def arco_nobre():
