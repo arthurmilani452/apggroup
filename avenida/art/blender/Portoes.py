@@ -3,7 +3,8 @@
 O PlotBuilder põe o Portao<n> dentro da peça Gate (que segura quem não é dono); quem gira, treme e arromba é a tela de cada um
 (StarterPlayerScripts/GateFX, contas no Shared/GateRules). O frame é o do portão: a origem no chão, no meio do vão, +Z = a rua, X ao longo
 do muro; desenhado fechado. Rótulos: FolhaE (a dobradiça em -Hinge), FolhaD (em +Hinge) e o miúdo que some de longe (BaseNear): PertoE e PertoD
-(vão com a folha), PertoCadeado (o corpo) e PertoArgola: cada um numa MeshPart por cor, só dele. A dobradiça é o Config.PlotLook.GateLeaf.Hinge.
+(vão com a folha), PertoCadeado (o corpo), PertoArgola e PertoGonzo (o pino chumbado no poste, onde a dobradiça se apoia: fica parado): cada um
+numa MeshPart por cor, só dele. A dobradiça é o Config.PlotLook.GateLeaf.Hinge.
   Portao1  madeira: tábuas de cabeça redonda, tortinhas e de duas cores, as ferragens pretas e um chinelo pregado de puxador
   Portao2  alambrado: a moldura de cano, a tela, o remendo de telha de zinco, a placa do vira-lata caramelo e a corrente dentro da mangueira
            de jardim
@@ -55,6 +56,16 @@ def stick(m, label, color, a, b, w, d, material=""):
     dx, dy = b[0] - a[0], b[1] - a[1]
     m.box(label, color, (math.hypot(dx, dy), w, d), pos=((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2),
           rot=(0, 0, math.degrees(math.atan2(dy, dx))), material=material)
+
+
+def gudgeons(m, heights, half, post):
+    """Os gonzos: debaixo de cada tubo da dobradiça (centro em `heights`, `half` de meia altura), a barra que sai do poste (a face dele em
+    X = `post`) e segura a folha. Quem gira é a folha; eles ficam."""
+    m.separate("PertoGonzo")
+    near, far = HINGE - 0.1, post + 0.06
+    for s in (-1, 1):
+        for y in heights:
+            m.box("PertoGonzo", IRON, (far - near, 0.16, 0.2), pos=(s * (near + far) / 2, y - half - 0.08, 0.02), **METAL)
 
 
 def pipe(m, label, color, a, b, r, segments=6, material="Metal"):
@@ -121,6 +132,7 @@ def portao1():
             m.cylinder(label, IRON, 0.44, 0.15, pos=(s * HINGE, y, 0.02), segments=8, **METAL)
             for u in (2.75, 3.4):
                 m.cylinder("Perto" + label[-1], GOLD_DARK, 0.06, 0.075, pos=(s * u, y, 0.18), axis="Z", radius2=0.03, segments=5, **METAL)
+    gudgeons(m, (0.66, 2.02), 0.22, 4.2)
     # o chinelo pregado de puxador, na folha da direita
     sole = [(0.0, -0.62), (0.2, -0.56), (0.31, -0.36), (0.3, -0.12), (0.22, 0.12), (0.23, 0.38), (0.14, 0.57), (0.0, 0.62),
             (-0.14, 0.57), (-0.23, 0.38), (-0.22, 0.12), (-0.3, -0.12), (-0.31, -0.36), (-0.2, -0.56)]
@@ -175,6 +187,7 @@ def portao2():
         m.box(label, MESH, (outer - inner - 0.1, hi - lo - 0.1, 0.05), pos=(s * (inner + outer) / 2, (lo + hi) / 2, 0), material="DiamondPlate")
         for y in (1.5, 6.0, 10.6):  # as abraçadeiras da dobradiça
             m.cylinder(label, IRON, 0.5, 0.22, pos=(s * HINGE, y, 0), segments=6, **METAL)
+    gudgeons(m, (1.5, 6.0, 10.6), 0.25, 4.22)
     # o remendo de telha de zinco, amarrado torto na folha da esquerda
     waves = 7
     wide, high = 2.9, 2.5
