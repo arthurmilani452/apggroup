@@ -1013,7 +1013,8 @@ As manobras: Clássico roda no eixo comprido, Neon gira deitada, Fogo faz as dua
 - **Decisão SK5: quem está longe gasta menos.** Até 45 studs, todo quadro; até 90, um quadro em três; mais longe, quatro vezes por segundo; depois de 130 (70 com gráficos baixos), nada. Gráficos baixos: metade das vezes, sem poeira e sem faísca. "Menos movimento": a pose de andar, parada.
 - O boneco antigo (R6) e quem puser um ID no `SkateRide` ficam com a pose de antes, que só tomba na curva.
 - **Não precisa enviar nada ao Roblox:** sem modelo, imagem ou som novo.
-- **Conferido:** @@CONFERIDO-SKATE@@
+- **Conferido com números** (`tests/skate_spec.luau`, quatro tamanhos de boneco): o pé plantado fica a menos de 0,01 stud da lixa e do chão, e nenhum pé pula mais que 0,44 stud de um quadro para o outro. O `tests/test_skate.py` confere que a prancha das contas é a do modelo e que o `SkateMoves` é o que o Blender grava.
+- **Conferido no servidor do Roblox** (`anim_check.py`, 23 pontos): com um skate soldado como o do jogo, a prancha rola parada, a remada varre o chão com poeira, a manobra gira, a freada empina e tudo volta ao encaixe. A conta de um quadro leva 26 microssegundos por pessoa nesse servidor; um celular é mais lento.
 - **Não conferido:** ninguém viu no Studio nem num celular de verdade, e o custo num aparelho não foi medido. O rastro só foi visto na nossa prévia, que imita o do Roblox.
 
 ## Animações das armas (24/12/2026, estudo: ainda não publicado)

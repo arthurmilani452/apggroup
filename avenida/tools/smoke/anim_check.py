@@ -301,6 +301,17 @@ local ok, err = xpcall(function()
 		end
 	end
 	r.skRoll, r.skGap, r.skStep, r.skFloor, r.skPuffs, r.skFlip, r.skBrake = { 9, -9 }, 0, { 9, -9 }, 9, 0, 0, 0
+	do -- quanto custa a conta de um quadro de uma pessoa (neste servidor; um celular é bem mais lento)
+		local rider = SkateRules.New()
+		local rolling = { Speed = 24, Turn = 0.5, Rise = 0, Ground = true, Height = 0, Gravity = 196.2, Carry = false, Still = false }
+		local rigged = SkateRules.Rig(links, board, links.RightAnkle.C1.Position.Y + me.RightFoot.Size.Y / 2)
+		local t1 = os.clock()
+		for _ = 1, 600 do
+			SkateRules.Step(rider, rolling, 1 / 60, "Classico", Config.FX.Escape.Skate)
+			SkateRules.Solve(rigged, rider)
+		end
+		r.skCost = (os.clock() - t1) / 600 * 1e6
+	end
 
 	me:SetAttribute("Skate", true)
 	send("SkateOn")
@@ -570,8 +581,8 @@ def check(result):
     roll, step = get("skRoll") or [0, 0], get("skStep") or [0, 0]
     row(roll[1] - roll[0] > 0.3 and step[1] - step[0] > 2 and num("skPuffs") >= 1 and num("skFlip") > 90 and num("skBrake") > 5 and 0 <= num("skBack") < 1e-4,
         f"skate vivo: parado a prancha rola {roll[1] - roll[0]:.1f} studs, a remada varre {step[1] - step[0]:.1f} com poeira, a manobra roda {num('skFlip'):.0f} graus, a freada empina {num('skBrake'):.0f} e a prancha volta ao lugar")
-    row(0 <= num("skGap") < 0.05 and -0.08 < num("skFloor", -9) and abs(num("skStand", 9)) < 0.1,
-        f"o pé não fura nem flutua: na lixa até {num('skGap'):.3f} stud, no chão {num('skStand', 9):.3f} e nunca abaixo de {num('skFloor', -9):.3f}")
+    row(0 <= num("skGap") < 0.05 and -0.08 < num("skFloor", -9) and abs(num("skStand", 9)) < 0.1 and 0 < num("skCost") < 1000,
+        f"o pé não fura nem flutua: na lixa até {num('skGap'):.3f} stud, no chão {num('skStand', 9):.3f} e nunca abaixo de {num('skFloor', -9):.3f}; a conta leva {num('skCost'):.0f} microssegundos por quadro")
     row(get("plainTrail") == [1, 2, "#FF5AA0", 0] and get("rainbow") == [1, 6, "#FF3B4E", 0] and get("fire") == [1, 3, "#FFE45C", 1] and get("oddStyle") == [1, 2, "#FF5AA0", 0],
         f"o rastro segue o estilo do skate, um por vez; estilo inventado vira o de sempre ({get('plainTrail')}, {get('rainbow')}, {get('fire')}, {get('oddStyle')})")
     row((get("partyParts") or 0) >= 4 and (get("partyClean") or 0) <= 0, f"o foguete da festa e o brilho da pose aparecem e somem ({get('partyParts')} peças, sobraram {get('partyClean')})")
