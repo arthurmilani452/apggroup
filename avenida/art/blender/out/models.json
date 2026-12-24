@@ -51038,5 +51038,917 @@
   "drawn": 8570,
   "near": 4877,
   "script": "EsteirasNovas3.py"
+ },
+ {
+  "name": "EsteiraNova10",
+  "triangles": 8298,
+  "limit": 9400,
+  "parts": [
+   "Alavanca_E23A34",
+   "Alavanca_E2E8F0_Metal",
+   "AnelA_84FF70_Neon",
+   "AnelB_84FF70_Neon",
+   "Aro_7EE8FF_Neon",
+   "Aro_FF5CBE_Neon",
+   "Aro_FFDE50_Neon",
+   "Corpo_3E2E76",
+   "Cupula_7EE8FF",
+   "Disco_CED4F0_Metal",
+   "Et_22242C",
+   "Et_285C28",
+   "Et_54B23E",
+   "Et_7CDC56",
+   "Et_7E56DC",
+   "Et_FAFAF8",
+   "Et_FF8C96",
+   "Et_FFDE50",
+   "Lona_382C62",
+   "Perto_16122E",
+   "Perto_1E1840",
+   "Perto_22242C",
+   "Perto_3E2E76",
+   "Perto_423474",
+   "Perto_4AAC3E",
+   "Perto_54B23E",
+   "Perto_68C44E",
+   "Perto_7CDC56",
+   "Perto_7E56DC",
+   "Perto_7EE8FF_Neon",
+   "Perto_84FF70",
+   "Perto_84FF70_Neon",
+   "Perto_969CCC",
+   "Perto_969CCC_Metal",
+   "Perto_B6743E_Wood",
+   "Perto_C4583C",
+   "Perto_CE8E54_Wood",
+   "Perto_CED4F0_Metal",
+   "Perto_D6F6FF",
+   "Perto_D6FFBE_Neon",
+   "Perto_DE9E5C_Wood",
+   "Perto_DEAA3E",
+   "Perto_E23A34",
+   "Perto_ECECF8",
+   "Perto_F6C858_Fabric",
+   "Perto_FAFAF8",
+   "Perto_FF9628",
+   "Perto_FF9646",
+   "Perto_FFDE50",
+   "PiscaA_7EE8FF_Neon",
+   "PiscaA_FF5CBE_Neon",
+   "PiscaB_84FF70_Neon",
+   "PiscaB_FF5CBE_Neon",
+   "PiscaB_FFDE50_Neon",
+   "Pivot",
+   "Tchau_54B23E",
+   "Tchau_7CDC56",
+   "Tchau_7E56DC",
+   "Vaca_22242C",
+   "Vaca_781E30",
+   "Vaca_B04A62",
+   "Vaca_FAE2A0",
+   "Vaca_FAFAF8",
+   "Vaca_FFA0B2",
+   "Vaca_FFC83D_Metal"
+  ],
+  "part_centers": {
+   "Alavanca_E23A34": [
+    -4.161,
+    4.287,
+    1.415
+   ],
+   "Alavanca_E2E8F0_Metal": [
+    -4.397,
+    3.757,
+    1.4
+   ],
+   "AnelA_84FF70_Neon": [
+    -8.2,
+    1.55,
+    0.0
+   ],
+   "AnelB_84FF70_Neon": [
+    -8.2,
+    5.7,
+    0.0
+   ],
+   "Aro_7EE8FF_Neon": [
+    -6.818,
+    9.51,
+    0.607
+   ],
+   "Aro_FF5CBE_Neon": [
+    -7.991,
+    9.282,
+    0.0
+   ],
+   "Aro_FFDE50_Neon": [
+    -6.818,
+    9.51,
+    -0.607
+   ],
+   "Corpo_3E2E76": [
+    0.15,
+    0.36,
+    0.0
+   ],
+   "Cupula_7EE8FF": [
+    -6.046,
+    10.445,
+    0.0
+   ],
+   "Disco_CED4F0_Metal": [
+    -7.019,
+    8.954,
+    0.0
+   ],
+   "Et_22242C": [
+    -9.664,
+    11.768,
+    0.0
+   ],
+   "Et_285C28": [
+    -9.645,
+    10.892,
+    0.0
+   ],
+   "Et_54B23E": [
+    -8.598,
+    13.439,
+    0.0
+   ],
+   "Et_7CDC56": [
+    -8.291,
+    11.933,
+    0.0
+   ],
+   "Et_7E56DC": [
+    -7.601,
+    9.958,
+    0.036
+   ],
+   "Et_FAFAF8": [
+    -10.001,
+    11.828,
+    -0.064
+   ],
+   "Et_FF8C96": [
+    -9.392,
+    11.047,
+    0.0
+   ],
+   "Et_FFDE50": [
+    -7.822,
+    10.698,
+    0.0
+   ],
+   "Lona_382C62": [
+    0.15,
+    0.75,
+    0.0
+   ],
+   "Perto_16122E": [
+    -4.9,
+    5.8,
+    0.0
+   ],
+   "Perto_1E1840": [
+    -5.84,
+    3.9,
+    0.0
+   ],
+   "Perto_22242C": [
+    -2.226,
+    3.14,
+    -5.063
+   ],
+   "Perto_3E2E76": [
+    -2.73,
+    6.291,
+    0.0
+   ],
+   "Perto_423474": [
+    0.35,
+    -0.035,
+    0.0
+   ],
+   "Perto_4AAC3E": [
+    -9.203,
+    0.511,
+    -0.0
+   ],
+   "Perto_54B23E": [
+    -9.86,
+    9.265,
+    1.5
+   ],
+   "Perto_68C44E": [
+    -8.2,
+    0.08,
+    0.0
+   ],
+   "Perto_7CDC56": [
+    -9.532,
+    9.527,
+    1.5
+   ],
+   "Perto_7E56DC": [
+    -3.121,
+    5.275,
+    0.0
+   ],
+   "Perto_7EE8FF_Neon": [
+    5.16,
+    0.9,
+    -0.011
+   ],
+   "Perto_84FF70": [
+    0.065,
+    3.615,
+    0.0
+   ],
+   "Perto_84FF70_Neon": [
+    -8.121,
+    3.615,
+    0.0
+   ],
+   "Perto_969CCC": [
+    -6.836,
+    7.712,
+    0.0
+   ],
+   "Perto_969CCC_Metal": [
+    -0.431,
+    5.834,
+    0.984
+   ],
+   "Perto_B6743E_Wood": [
+    -1.986,
+    2.02,
+    0.271
+   ],
+   "Perto_C4583C": [
+    0.1,
+    1.12,
+    5.6
+   ],
+   "Perto_CE8E54_Wood": [
+    -3.6,
+    0.952,
+    6.86
+   ],
+   "Perto_CED4F0_Metal": [
+    0.2,
+    1.403,
+    0.0
+   ],
+   "Perto_D6F6FF": [
+    -1.824,
+    3.15,
+    -5.275
+   ],
+   "Perto_D6FFBE_Neon": [
+    -8.2,
+    0.16,
+    0.0
+   ],
+   "Perto_DE9E5C_Wood": [
+    -1.4,
+    0.54,
+    -5.5
+   ],
+   "Perto_DEAA3E": [
+    0.479,
+    1.12,
+    6.417
+   ],
+   "Perto_E23A34": [
+    -1.19,
+    2.865,
+    -5.703
+   ],
+   "Perto_ECECF8": [
+    -1.198,
+    2.1,
+    -5.609
+   ],
+   "Perto_F6C858_Fabric": [
+    0.1,
+    1.12,
+    5.6
+   ],
+   "Perto_FAFAF8": [
+    -1.385,
+    2.379,
+    -5.547
+   ],
+   "Perto_FF9628": [
+    -1.868,
+    2.085,
+    -5.356
+   ],
+   "Perto_FF9646": [
+    -4.86,
+    1.9,
+    -1.487
+   ],
+   "Perto_FFDE50": [
+    -7.004,
+    5.323,
+    0.0
+   ],
+   "PiscaA_7EE8FF_Neon": [
+    -1.15,
+    2.15,
+    0.0
+   ],
+   "PiscaA_FF5CBE_Neon": [
+    -4.483,
+    7.61,
+    -1.732
+   ],
+   "PiscaB_84FF70_Neon": [
+    -0.25,
+    2.15,
+    0.0
+   ],
+   "PiscaB_FF5CBE_Neon": [
+    -4.483,
+    11.736,
+    2.538
+   ],
+   "PiscaB_FFDE50_Neon": [
+    -4.54,
+    3.4,
+    -0.23
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tchau_54B23E": [
+    -8.889,
+    12.234,
+    -2.95
+   ],
+   "Tchau_7CDC56": [
+    -8.705,
+    11.662,
+    -2.95
+   ],
+   "Tchau_7E56DC": [
+    -8.32,
+    10.582,
+    -1.848
+   ],
+   "Vaca_22242C": [
+    -7.992,
+    3.237,
+    0.0
+   ],
+   "Vaca_781E30": [
+    -10.695,
+    3.987,
+    0.0
+   ],
+   "Vaca_B04A62": [
+    -10.638,
+    4.424,
+    0.0
+   ],
+   "Vaca_FAE2A0": [
+    -9.263,
+    5.42,
+    0.0
+   ],
+   "Vaca_FAFAF8": [
+    -8.012,
+    3.458,
+    0.0
+   ],
+   "Vaca_FFA0B2": [
+    -8.955,
+    3.395,
+    0.039
+   ],
+   "Vaca_FFC83D_Metal": [
+    -9.553,
+    3.44,
+    0.022
+   ]
+  },
+  "min": [
+   -11.588,
+   -0.07,
+   -6.703
+  ],
+  "max": [
+   5.9,
+   14.009,
+   7.284
+  ],
+  "center": [
+   -2.844,
+   6.97,
+   0.291
+  ],
+  "size": [
+   17.488,
+   14.079,
+   13.986
+  ],
+  "longest": 17.488,
+  "pivot": true,
+  "spin_axes": {
+   "Alavanca": {
+    "point": [
+     -4.5,
+     3.6,
+     1.4
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "AnelA": {
+    "point": [
+     -8.2,
+     1.9,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "AnelB": {
+    "point": [
+     -8.2,
+     5.4,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Aro": {
+    "point": [
+     -7.0,
+     8.7,
+     0.0
+    ],
+    "axis": [
+     -0.190333,
+     0.98172,
+     0.0
+    ]
+   },
+   "Et": {
+    "point": [
+     -7.6,
+     10.4,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Tchau": {
+    "point": [
+     -7.3,
+     10.1,
+     -1.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Vaca": {
+    "point": [
+     -8.5,
+     3.4,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 8710,
+  "near": 5071,
+  "script": "EsteirasNovas3.py"
+ },
+ {
+  "name": "EsteiraNova11",
+  "triangles": 8158,
+  "limit": 9400,
+  "parts": [
+   "Arminho_FFF8EA_Fabric",
+   "Capa_622EA8_Fabric",
+   "Cetro_D08416_Metal",
+   "Cetro_FF3A60",
+   "Cetro_FFC226_Metal",
+   "Cetro_FFE27A_Metal",
+   "Coroa_36E082",
+   "Coroa_50AAFF",
+   "Coroa_D01E3C_Fabric",
+   "Coroa_FF3A60",
+   "Coroa_FFC226_Metal",
+   "Corpo_D08416",
+   "Degrau_FFF8EA",
+   "Lona_BA1C38",
+   "Moeda_FFC226_Metal",
+   "Moeda_FFE88C",
+   "Olhar_22242C",
+   "Olhar_FAFAF8",
+   "Olho_FAFAF8",
+   "Ovo_FFC226_Metal",
+   "Papo_FFE27A",
+   "Perto_22242C",
+   "Perto_36E082",
+   "Perto_36E082_Neon",
+   "Perto_50AAFF",
+   "Perto_50AAFF_Neon",
+   "Perto_622EA8_Fabric",
+   "Perto_78460E",
+   "Perto_8C1230",
+   "Perto_D01E3C_Fabric",
+   "Perto_D08416",
+   "Perto_ECEEFA",
+   "Perto_EEA61C_Metal",
+   "Perto_FAFAF8",
+   "Perto_FF3A60",
+   "Perto_FF3A60_Neon",
+   "Perto_FF9228",
+   "Perto_FFB022_Metal",
+   "Perto_FFC226",
+   "Perto_FFC226_Metal",
+   "Perto_FFE27A",
+   "Perto_FFE27A_Metal",
+   "Perto_FFE88C",
+   "PiscaA_36E082_Neon",
+   "PiscaA_FF3A60_Neon",
+   "PiscaB_50AAFF_Neon",
+   "Pivot",
+   "Sapo_FFC226_Metal",
+   "Tapete_801636"
+  ],
+  "part_centers": {
+   "Arminho_FFF8EA_Fabric": [
+    -7.318,
+    5.348,
+    0.001
+   ],
+   "Capa_622EA8_Fabric": [
+    -6.394,
+    3.25,
+    0.0
+   ],
+   "Cetro_D08416_Metal": [
+    -9.8,
+    0.4,
+    -4.485
+   ],
+   "Cetro_FF3A60": [
+    -9.764,
+    7.8,
+    -4.5
+   ],
+   "Cetro_FFC226_Metal": [
+    -9.8,
+    3.825,
+    -4.5
+   ],
+   "Cetro_FFE27A_Metal": [
+    -9.79,
+    7.897,
+    -4.706
+   ],
+   "Coroa_36E082": [
+    -7.594,
+    9.957,
+    0.0
+   ],
+   "Coroa_50AAFF": [
+    -7.594,
+    9.957,
+    0.0
+   ],
+   "Coroa_D01E3C_Fabric": [
+    -7.355,
+    8.933,
+    0.0
+   ],
+   "Coroa_FF3A60": [
+    -7.594,
+    9.183,
+    0.0
+   ],
+   "Coroa_FFC226_Metal": [
+    -7.33,
+    8.96,
+    0.0
+   ],
+   "Corpo_D08416": [
+    0.15,
+    0.36,
+    0.0
+   ],
+   "Degrau_FFF8EA": [
+    -2.775,
+    0.488,
+    0.0
+   ],
+   "Lona_BA1C38": [
+    0.15,
+    0.75,
+    0.0
+   ],
+   "Moeda_FFC226_Metal": [
+    -10.62,
+    5.42,
+    0.0
+   ],
+   "Moeda_FFE88C": [
+    -10.629,
+    5.482,
+    0.0
+   ],
+   "Olhar_22242C": [
+    -9.34,
+    7.84,
+    0.014
+   ],
+   "Olhar_FAFAF8": [
+    -9.52,
+    8.1,
+    -0.166
+   ],
+   "Olho_FAFAF8": [
+    -8.62,
+    7.92,
+    0.0
+   ],
+   "Ovo_FFC226_Metal": [
+    0.7,
+    1.38,
+    -5.386
+   ],
+   "Papo_FFE27A": [
+    -9.0,
+    4.95,
+    0.044
+   ],
+   "Perto_22242C": [
+    -5.756,
+    4.888,
+    -0.516
+   ],
+   "Perto_36E082": [
+    2.6,
+    0.319,
+    6.7
+   ],
+   "Perto_36E082_Neon": [
+    -0.9,
+    0.62,
+    0.0
+   ],
+   "Perto_50AAFF": [
+    -4.3,
+    0.311,
+    5.6
+   ],
+   "Perto_50AAFF_Neon": [
+    1.6,
+    0.62,
+    0.0
+   ],
+   "Perto_622EA8_Fabric": [
+    -0.8,
+    0.45,
+    -5.6
+   ],
+   "Perto_78460E": [
+    -10.24,
+    7.02,
+    0.011
+   ],
+   "Perto_8C1230": [
+    -4.9,
+    5.8,
+    0.0
+   ],
+   "Perto_D01E3C_Fabric": [
+    -2.732,
+    2.623,
+    0.0
+   ],
+   "Perto_D08416": [
+    -9.528,
+    6.317,
+    0.0
+   ],
+   "Perto_ECEEFA": [
+    -1.132,
+    1.757,
+    -5.722
+   ],
+   "Perto_EEA61C_Metal": [
+    -8.62,
+    8.372,
+    0.0
+   ],
+   "Perto_FAFAF8": [
+    -1.724,
+    2.384,
+    -5.641
+   ],
+   "Perto_FF3A60": [
+    0.8,
+    0.329,
+    5.0
+   ],
+   "Perto_FF3A60_Neon": [
+    0.35,
+    0.62,
+    0.0
+   ],
+   "Perto_FF9228": [
+    -3.251,
+    3.579,
+    -4.925
+   ],
+   "Perto_FFB022_Metal": [
+    -1.44,
+    0.64,
+    5.75
+   ],
+   "Perto_FFC226": [
+    5.0,
+    0.42,
+    0.0
+   ],
+   "Perto_FFC226_Metal": [
+    -2.837,
+    4.184,
+    -0.054
+   ],
+   "Perto_FFE27A": [
+    -7.708,
+    4.115,
+    -0.415
+   ],
+   "Perto_FFE27A_Metal": [
+    0.75,
+    3.7,
+    0.0
+   ],
+   "Perto_FFE88C": [
+    -0.337,
+    0.203,
+    5.741
+   ],
+   "PiscaA_36E082_Neon": [
+    -4.72,
+    4.32,
+    0.0
+   ],
+   "PiscaA_FF3A60_Neon": [
+    -4.66,
+    7.42,
+    0.0
+   ],
+   "PiscaB_50AAFF_Neon": [
+    -4.72,
+    3.27,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sapo_FFC226_Metal": [
+    -2.576,
+    4.75,
+    0.0
+   ],
+   "Tapete_801636": [
+    0.35,
+    -0.035,
+    0.0
+   ]
+  },
+  "min": [
+   -10.899,
+   -0.481,
+   -6.891
+  ],
+  "max": [
+   5.9,
+   10.438,
+   7.056
+  ],
+  "center": [
+   -2.499,
+   4.979,
+   0.083
+  ],
+  "size": [
+   16.799,
+   10.919,
+   13.946
+  ],
+  "longest": 16.799,
+  "pivot": true,
+  "spin_axes": {
+   "Cetro": {
+    "point": [
+     -9.8,
+     0.4,
+     -4.5
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Coroa": {
+    "point": [
+     -7.3,
+     8.3,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Moeda": {
+    "point": [
+     -10.6,
+     5.5,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Olhar": {
+    "point": [
+     -9.4,
+     8.1,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Ovo": {
+    "point": [
+     0.7,
+     0.75,
+     -5.5
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Papo": {
+    "point": [
+     -9.0,
+     4.9,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 8942,
+  "near": 5128,
+  "script": "EsteirasNovas3.py"
  }
 ]

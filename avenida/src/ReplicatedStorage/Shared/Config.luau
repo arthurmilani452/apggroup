@@ -326,6 +326,8 @@ Config.PlotLook = {
 			[7] = { { -9.9, -5, 8.2, 3.9 } }, -- pirata
 			[8] = { { -10.2, -5, 11, 3.4 } }, -- robô
 			[9] = { { -9.7, -5, 8.2, 4.1 } }, -- cofre
+			[10] = { { -5.9, -5, 7.4, 2.7 } }, -- disco voador
+			[11] = { { -10.3, -5, 7.6, 3.9 } }, -- ouro
 			[13] = { { -10.6, -5, 8, 3.6 } }, -- vulcão
 			[15] = { { -10.4, -5, 6.5, 3.4 }, { -9, -5.6, 11, 1.5 } }, -- dragão: o peito, e o pescoço com a cabeça
 		},
@@ -1833,6 +1835,37 @@ Config.FX.Treadmill.New = {
 		Puffs = { { "Brilho", { -7.35, 10.7, 0 }, 1.5, 6 }, { "Brilho", { 0.3, 2.2, 3.25 }, 0.8, 4 }, { "Brilho", { 0.3, 2.2, -3.25 }, 0.8, 4 } },
 		Loose = { { N = 8, Calm = 2, At = { -10.1, 2.7, 0 }, Mix = { 0.1, 0.2, 1.7 }, Fly = { -2.6, 7.5, 0 }, Fall = -24, Life = 0.85, Size = 0.5, Color = { 255, 214, 92 }, Alpha = 0, Piece = "Moeda", Scale = 0.75 } },
 	},
+	-- disco voador: o ET dá tchau da cabine e espia, o aro de luzes do disco gira, a vaca balança no raio subindo e descendo, os anéis verdes sobem e a
+	-- alavanca mexe sozinha; brilho verde subindo no raio e estrelinhas
+	[10] = {
+		Effect = "Esteira_Disco",
+		Movers = {
+			Aro = { At = { -7, 8.7, 0 }, Axis = { -0.190333, 0.98172, 0 }, Spin = 0.9 },
+			Et = { At = { -7.6, 10.4, 0 }, Axis = { 1, 0, 0 }, Swing = 5, Rate = 0.5, Calm = 0.6 },
+			Tchau = { At = { -7.3, 10.1, -1 }, Axis = { 1, 0, 0 }, Swing = 20, Rate = 1.1, Calm = 0.75 },
+			Vaca = { At = { -8.5, 3.4, 0 }, Axis = { 0, 1, 0 }, Swing = 26, Slide = 0.45, Rate = 0.35, Calm = 0.6 },
+			AnelA = { At = { -8.2, 1.9, 0 }, Axis = { 0, 1, 0 }, Slide = 0.9, Rate = 0.55, Calm = 0.7 },
+			AnelB = { At = { -8.2, 5.4, 0 }, Axis = { 0, 1, 0 }, Slide = 0.9, Rate = 0.55, Phase = 0.5, Calm = 0.7 },
+			Alavanca = { At = { -4.5, 3.6, 1.4 }, Axis = { 0, 0, 1 }, Swing = 22, Rate = 0.7, Snap = 8, Calm = 0.3 },
+		},
+		Puffs = { { "Brilho", { -8.2, 1, 0 }, 3, 14 }, { "Brilho", { -8.2, 6.6, 0 }, 1, 6 }, { "Poeira", { 5.2, 0.3, 3.4 }, 0, 9 }, { "Poeira", { 5.2, 0.3, -3.4 }, 0, 9 } },
+		Loose = { { N = 7, Calm = 3, At = { -8.2, 0.6, 0 }, Mix = { 1.5, 0.2, 1.5 }, Fly = { 0, 5.5, 0 }, Fall = 0, Life = 1.1, Size = 0.26, Color = { 150, 255, 130 }, Alpha = 0.15 } },
+	},
+	-- ouro: o rei sapo olha de lado com preguiça, o papo enche, a coroa pula, a moeda na boca vira e o cetro bate no degrau; o ovo de ouro da gansa
+	-- balança; brilho no ouro e moedas voando
+	[11] = {
+		Effect = "Esteira_Ouro",
+		Movers = {
+			Coroa = { At = { -7.3, 8.3, 0 }, Axis = { 0, 1, 0 }, Hop = 0.45, Swing = 5, Rate = 0.6, Calm = 0.35 },
+			Olhar = { At = { -9.4, 8.1, 0 }, Axis = { 0, 0, 1 }, Slide = 0.16, Rate = 0.22, Calm = 0.9 },
+			Papo = { At = { -9, 4.9, 0 }, Axis = { 1, 0, 0 }, Slide = 0.22, Rate = 0.45, Calm = 0.7 },
+			Moeda = { At = { -10.6, 5.5, 0 }, Axis = { 1, 0, 0 }, Swing = 26, Rate = 0.5, Calm = 0.45 },
+			Cetro = { At = { -9.8, 0.4, -4.5 }, Axis = { 1, 0, 0 }, Swing = 5, Rate = 0.5, Calm = 0.6 },
+			Ovo = { At = { 0.7, 0.75, -5.5 }, Axis = { 0, 1, 0 }, Hop = 0.35, Swing = 10, Rate = 0.9, Calm = 0.45 },
+		},
+		Puffs = { { "Brilho", { -7.3, 9.6, 0 }, 1.5, 7 }, { "Brilho", { -9.8, 8, -4.5 }, 0.8, 4 }, { "Brilho", { 0.7, 1.6, -5.5 }, 0.8, 3 }, { "Brilho", { -0.9, 1.6, 5.7 }, 0.8, 4 } },
+		Loose = { { N = 8, Calm = 2, At = { -7.4, 9, 0 }, Mix = { 0.4, 0.2, 2.2 }, Fly = { -1.6, 7.5, 0 }, Fall = -24, Life = 0.9, Size = 0.5, Color = { 255, 214, 92 }, Alpha = 0, Piece = "Moeda", Scale = 0.75 } },
+	},
 	-- vulcão: resmunga com o queixo e as sobrancelhas, bate os braços de pedra um de cada vez, as labaredas sobem e descem na cratera, a lava anda
 	-- nas canaletas e a gotinha pula; fumaça e bolas de lava voando
 	[13] = {
@@ -2667,6 +2700,8 @@ Config.Models = {
 	Esteira8 = 95369022739742,
 	Esteira9 = 111834166809512,
 	EsteiraNova1 = 140274521379606,
+	EsteiraNova10 = 0,
+	EsteiraNova11 = 0,
 	EsteiraNova13 = 127301745351468,
 	EsteiraNova15 = 71012285654292,
 	EsteiraNova2 = 74887780717944,
