@@ -674,6 +674,6 @@ Para quem é novo: velocidade 30 até a primeira entrega e 20 notas no chão, da
 - **Decisão V3: ele nasce virado para a rua** até roubar o caixa; depois, para a casa, como antes.
 - **Decisão V4: as notas ficam em cobra** (até 4 studs do meio, só nos trechos retos): em linha reta, o corpo escondia a fila inteira.
 - **Decisão V5: a porta da Pastelaria abre a 20 studs** (`Config.ShopDoors.TutorialReach`) para quem está no tutorial. Com os 8 de antes, ele bateria no vidro correndo a 30.
-- O modelo `NotaChao` está pronto, mas não foi enviado. Até ter ID em `Config.Models`, o jogo usa uma nota de peças do mesmo tamanho.
-- **Conferido no servidor do Roblox:** o turbo ligando e desligando, as notas pagas uma vez só, o pulo de lugar, a porta, a abertura, as telas (pílula e TURBO sem encostar em nada) e os 140 lugares das notas no mapa, nas sete bases.
+- O modelo `NotaChao` foi enviado ao grupo em 24/12/2026, com o sim do dono, e abre na experiência do jogo (ID em `Config.Models`). Se um dia ele não carregar, o jogo usa uma nota de peças do mesmo tamanho.
+- **Conferido no servidor do Roblox:** o turbo ligando e desligando, as notas pagas uma vez só, o pulo de lugar, a porta, a abertura, as telas (pílula e TURBO sem encostar em nada) e os 140 lugares das notas no mapa, nas sete bases. O `comeco_check.py` roda o começo inteiro, com o servidor e a tela ligados um no outro.
 - **Não conferido:** nenhum jogador de verdade correu a trilha; ninguém ouviu o som das notas; nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido.

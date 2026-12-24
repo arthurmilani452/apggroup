@@ -1820,6 +1820,7 @@ Config.Models = {
 	MuroDeserto = 128434683468965,
 	MuseuPredio = 125734409253572,
 	MuseuReliquia = 98741350572712,
+	NotaChao = 72657330909988,
 	Obelisco = 108188894877586,
 	Oculos = 79206441906222,
 	Operario = 111638520973929,
