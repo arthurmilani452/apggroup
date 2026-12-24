@@ -207,12 +207,13 @@ local function hideBars(top: Frame, bottom: Frame)
 	end
 end
 
--- botão "Pular ›" pequeno (cinza), no canto de baixo à direita (dentro da faixa preta)
-local function skipButton(parent: Instance, onClick: () -> ()): TextButton
+-- botão "Pular ›" pequeno (cinza), no canto de baixo à direita (dentro da faixa preta); high = no canto de cima (Extra)
+local function skipButton(parent: Instance, onClick: () -> (), high: boolean?): TextButton
+	local edge = if high then 0 else 1
 	local button = UI.button({
 		Name = "Skip",
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -20, 1, -10),
+		AnchorPoint = Vector2.new(1, edge),
+		Position = UDim2.new(1, -20, edge, if high then 10 else -10),
 		Size = UDim2.fromOffset(150, 46),
 		BackgroundColor3 = C.Gray,
 		ZIndex = 5,
@@ -333,10 +334,11 @@ end
 -- (senão nenhuma cutscene rodaria mais nesta sessão)
 -- extra: setup(tela) monta o que vai por cima; clock(segundos) -> alpha (a cena acaba em 1) no lugar de alpha = segundos/seconds;
 -- blend = quanto dura a mistura com a câmera do jogador (s); out = a volta deslizando (s; sem ele, corta); keep = esconde as outras telas do
--- jogo, menos estas; skip() = apertou o Pular; done() = a câmera já é do jogador
+-- jogo, menos estas; skip() = apertou o Pular; done() = a câmera já é do jogador; high = o Pular no alto: no celular ele fica por cima do
+-- botão de pulo do Roblox, e há cena em que a pessoa joga e pode pular (o hacker da vitrine)
 type Extra = {
 	setup: ((ScreenGui) -> ())?, clock: ((number) -> number)?, blend: number?, out: number?, keep: { [string]: boolean }?, skip: (() -> ())?,
-	done: (() -> ())?,
+	done: (() -> ())?, high: boolean?,
 }
 local function runCinema(seconds: number, frameAt: (number, CFrame) -> (CFrame, number?), caption: string?, stillOk: (() -> boolean)?, extra: Extra?)
 	cinemaActive = true
@@ -358,7 +360,7 @@ local function runCinema(seconds: number, frameAt: (number, CFrame) -> (CFrame, 
 		top, bottom = buildBars(screen)
 		skipButton(screen, function()
 			skipped = true
-		end)
+		end, extra and extra.high)
 		if extra and extra.keep then
 			showScreens = hideScreens(extra.keep)
 		end

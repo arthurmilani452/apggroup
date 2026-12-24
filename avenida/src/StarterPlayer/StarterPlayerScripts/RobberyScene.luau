@@ -279,10 +279,13 @@ local function film(ask: Ask)
 		PromptFilter.Focus(ask.prompt)
 		PromptUI.Dock(true)
 	end
+	local view = UI.viewport()
 	local on = Cutscenes.Film(at, {
 		keep = KEEP,
 		blend = S.Blend,
 		out = S.Out,
+		-- ao vivo a pessoa pode pular para largar tudo: no celular o Pular sai de cima do botão de pulo (no tablet o de pulo já fica mais alto)
+		high = stage.act.Live and UserInputService.TouchEnabled and math.min(view.X, view.Y) <= 500,
 		skip = function()
 			skipped = true
 			refused[ask.shop] = true
